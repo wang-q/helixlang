@@ -84,14 +84,14 @@ fn every_tutorial_compiles() {
 /// in the colour of the line each one names.
 #[test]
 fn the_first_tutorial_teaches_what_it_says() {
-    let source = include_str!("../docs/tutorials/01-a-picture-for-karls-students.hxs");
+    let source = include_str!("../docs/tutorials/01-a-first-picture.hxs");
     let figure = compile(source).unwrap_or_else(|diags| {
         let message = diags
             .iter()
             .map(|d| d.to_string())
             .collect::<Vec<_>>()
             .join("\n");
-        panic!("01-a-picture-for-karls-students.hxs 编不过：\n{message}");
+        panic!("01-a-first-picture.hxs 编不过：\n{message}");
     });
 
     let (width, height) = figure.bounds.size();
@@ -136,36 +136,73 @@ fn the_first_tutorial_teaches_what_it_says() {
     assert!(document.contains("单位圆上的 30°"));
 }
 
-/// The second one is about nodes: a shape sized by the words inside it, and a
-/// path that stops on a shape's border. Both are properties of the picture, so
-/// both are checked on the picture.
+/// The second one is the manual's whole picture: two nets, the capacity `s ≤ 3`
+/// on the left, the two red places `s` and `s̄` on the right, the tokens, and the
+/// snaked arrow with its three-line caption in between.
+///
+/// What is checked is what the prose promises: eleven places, four transitions,
+/// twenty-eight edges that stop on a shape's border, seven tokens, two fitted
+/// panels, and a caption whose `capacity` and `two places` wear another ink.
 #[test]
-fn the_second_tutorial_joins_shapes_at_their_borders() {
-    let source = include_str!("../docs/tutorials/02-a-petri-net-for-hagen.hxs");
+fn the_second_tutorial_draws_the_whole_petri_net() {
+    let source = include_str!("../docs/tutorials/02-a-petri-net.hxs");
     let figure = compile(source).unwrap_or_else(|diags| {
         let message = diags
             .iter()
             .map(|d| d.to_string())
             .collect::<Vec<_>>()
             .join("\n");
-        panic!("02-a-petri-net-for-hagen.hxs 编不过：\n{message}");
+        panic!("02-a-petri-net.hxs 编不过：\n{message}");
     });
 
     let mut circles = Vec::new();
     let mut maths = Vec::new();
+    let mut texts = Vec::new();
+    let mut panels = 0;
+    let mut waves = 0;
     for item in &figure.items {
         match item {
             Item::Circle { center, r, .. } => circles.push((*center, *r)),
             Item::Math { latex, .. } => maths.push(latex.as_str()),
+            Item::Text { text, color, .. } => texts.push((text.as_str(), *color)),
+            Item::Rect { radius, .. } if *radius > 0.0 => panels += 1,
+            Item::Line { pts, .. } if pts.len() > 64 => waves += 1,
             _ => {}
         }
     }
-    // Five places, their labels, and the legend's example: the places are not
-    // drawn at a radius anyone wrote down, they come out of `min=` and the text.
-    for name in ["p_1", "p_2", "p_3", "p_4", "p_5"] {
-        assert!(maths.contains(&name), "缺库所名 {name}");
+
+    // 十一个库所、七个令牌（四个单点，三颗在 s̄ 上）。
+    assert_eq!(circles.len(), 18, "十一个库所加七颗令牌：{}", circles.len());
+    // 四个变迁是方块，两块圆角底也是 `Item::Rect`。
+    assert_eq!(panels, 2, "两张网各一块圆角底");
+    assert_eq!(waves, 1, "中间那条蛇形箭头");
+
+    for name in ["$s \\le 3$", "$s$", "$\\bar s$"] {
+        assert!(maths.contains(&name), "缺标签 {name}；实际有 {maths:?}");
     }
-    assert!(circles.len() >= 5, "五个库所加图例：{}", circles.len());
+    assert_eq!(
+        maths.iter().filter(|m| **m == "2").count(),
+        4,
+        "四条弧上各一个 2"
+    );
+
+    // 说明三行，红的是那两个词。
+    let caption: Vec<&str> = texts.iter().map(|(t, _)| *t).collect();
+    assert!(caption.contains(&"replacement of"));
+    assert!(caption.contains(&"capacity"));
+    assert!(caption.contains(&"two places"));
+    let red = texts
+        .iter()
+        .find(|(t, _)| *t == "capacity")
+        .map(|(_, c)| *c)
+        .unwrap();
+    assert_eq!(red, helixlang::palette::get("miss").unwrap(), "capacity 是红的");
+    let plain = texts
+        .iter()
+        .find(|(t, _)| *t == "replacement of")
+        .map(|(_, c)| *c)
+        .unwrap();
+    assert_ne!(plain, red, "正文那句话不变色");
 
     // Every path that names a shape must stop on it, not inside it.
     let mut ends = 0;

@@ -474,24 +474,27 @@ impl Shape {
     ///
     /// The nine words are the compass points and `center`, spelled with
     /// underscores because a coordinate may not contain a space.
-    /// Where a ray from the centre towards `toward` leaves the shape.
+    /// Where a ray from the centre along `dir` leaves the shape.
     ///
     /// TikZ trims every path that names a node to that node's border
     /// (`\pgfpointshapeborder`), which is what makes `(a) -- (b)` look like two
     /// boxes joined instead of two centres joined. A box is met where the ray
     /// crosses one of its sides; a circle where it crosses the rim.
-    pub fn border(&self, toward: P) -> P {
-        let d = (toward.x - self.center.x, toward.y - self.center.y);
-        let len = (d.0 * d.0 + d.1 * d.1).sqrt();
+    ///
+    /// The direction is the path's **own** — the way it is travelling when it
+    /// arrives — not the way to the other end. For a straight line the two are
+    /// the same thing; for a bent one they are not, and using the chord leaves
+    /// the arrow stabbing the shape at 45° when it should graze it
+    /// (`tikzlibrarytopaths.code.tex:252-345`).
+    pub fn border_dir(&self, dir: (f32, f32)) -> P {
+        let (dx, dy) = dir;
+        let len = (dx * dx + dy * dy).sqrt();
         if len == 0.0 {
             return self.center;
         }
         if self.round {
             let r = (self.u.0 * self.u.0 + self.u.1 * self.u.1).sqrt();
-            return P::new(
-                self.center.x + d.0 / len * r,
-                self.center.y + d.1 / len * r,
-            );
+            return P::new(self.center.x + dx / len * r, self.center.y + dy / len * r);
         }
         // In the shape's own frame the box is |α|, |β| ≤ 1 around the centre, so
         // the ray reaches a side when max(|α|, |β|) = 1: dividing the offset by
@@ -500,16 +503,18 @@ impl Shape {
         if det.abs() < 1e-9 {
             return self.center;
         }
-        let a = (d.0 * self.v.1 - d.1 * self.v.0) / det;
-        let b = (self.u.0 * d.1 - self.u.1 * d.0) / det;
+        let a = (dx * self.v.1 - dy * self.v.0) / det;
+        let b = (self.u.0 * dy - self.u.1 * dx) / det;
         let reach = a.abs().max(b.abs());
         if reach == 0.0 {
             return self.center;
         }
-        P::new(
-            self.center.x + d.0 / reach,
-            self.center.y + d.1 / reach,
-        )
+        P::new(self.center.x + dx / reach, self.center.y + dy / reach)
+    }
+
+    /// The same, for a ray aimed at a point: `border(at + dir)`.
+    pub fn border(&self, toward: P) -> P {
+        self.border_dir((toward.x - self.center.x, toward.y - self.center.y))
     }
 
     pub fn anchor(&self, word: &str) -> Option<P> {

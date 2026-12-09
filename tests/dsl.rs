@@ -247,13 +247,16 @@ fn a_open_line_has_no_fill() {
 }
 
 #[test]
-fn bend_lifts_the_midpoint_off_the_chord() {
-    let fig = ok("bend (0,0) (100,0) lift=30 stroke=text;");
+fn bend_arcs_off_the_chord() {
+    // 30°：两个控制点各在端点 0.3915 × 100 = 39.15 处、偏 30° 与 150°，所以
+    // 抬到 39.15 × sin 30° ≈ 19.6，弧顶是它的四分之三 ≈ 14.7。
+    let fig = ok("bend (0,0) (100,0) angle=30 stroke=text;");
     let Item::Curve { c1, c2, .. } = &fig.items[0] else {
         panic!("bend 应该变成一条三次曲线");
     };
-    assert!(c1.y > 10.0 && c2.y > 10.0, "控制点要抬到弦上方");
-    assert!(fig.bounds.max.y > 25.0, "弧顶应该接近 lift");
+    assert!((c1.y - 19.575).abs() < 0.01, "控制点抬到弦上方：{c1:?}");
+    assert!((c2.y - 19.575).abs() < 0.01, "另一头一样高：{c2:?}");
+    assert!(fig.bounds.max.y > 14.0, "弧顶约 14.7：{}", fig.bounds.max.y);
 }
 
 #[test]

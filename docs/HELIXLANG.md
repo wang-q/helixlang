@@ -10,7 +10,7 @@
 > 这份文档仍是白名单的正式文本：解析器照它实现，测试照它查，超出范围的写法必须报错。
 > 与实现不一致的地方以本文档为准，改实现而不是改规则——除非规则本身错了。
 
-第一次读，先看 [`tutorials/01-a-picture-for-karls-students.md`](tutorials/01-a-picture-for-karls-students.md)：
+第一次读，先看 [`tutorials/01-a-first-picture.md`](tutorials/01-a-first-picture.md)：
 它从空白画布画到一张完整的图，再回来看这里的条目会容易得多。教程与 TikZ 手册的对照表在
 [`tutorials/README.md`](tutorials/README.md)。
 
@@ -92,9 +92,9 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 
 | 语句 | 形状 | 说明 |
 | --- | --- | --- |
-| `line` | `line <坐标> <坐标> [<坐标>…] [close] [corner=<数>] 键…;` | 折线；`close` 收口；`corner=` 把每个顶角磨圆 |
+| `line` | `line <坐标> <坐标> [<坐标>…] [close] [corner=<数>] 键…;` | 折线；`close` 收口；`corner=` 把每个顶角磨圆；两点的开口线可以写 `wave=`（§2.2 的键表） |
 | `curve` | `curve <p0> <c1> <c2> <p1> 键…;` | 三次贝塞尔，四个点都要写 |
-| `bend` | `bend <起点> <终点> lift=<数> 键…;` | 二次弧：**弧顶**离弦 `lift`（控制点因此抬 2×`lift`） |
+| `bend` | `bend <起点> <终点> [angle=<度>] 键…;` | 三次弧：两端各偏弦 `angle`（默认 30，即 TikZ 的 `bend angle`），控制点在各端 `0.3915` 处 |
 | `arc` | `arc center=<坐标> r=<数> from=<度> to=<度> 键…;` | 圆弧，角度逆时针 |
 | `wedge` | `wedge center=<坐标> inner=<数> outer=<数> from=<度> to=<度> 键…;` | 环形扇区（轮盘、进度环那一格）；两条半径夹一圈带子，`fill` 填带子、`stroke` 描轮廓 |
 | `rect` | `rect <角> <角> 键…;` / `rect <点> size=(宽, 高) [anchor=<方位>] 键…;` / `rect fit <坐标>… [pad=<数>] 键…;` | 三种写法，见下；`corner=` 磨圆角，`name=` 给九个方位（§2.4） |
@@ -214,6 +214,8 @@ circle fit (load) (write) pad=8;
 | `fill` | 颜色或 `none` | `none` |
 | `width` | 数（逻辑像素） | `1.0` |
 | `dash` | `a,b`（段长,间隔）或 `solid` | `solid` |
+| `angle` | 度（仅 `bend`）：路径离开弦的角度，TikZ 的 `bend angle`；正数往行进方向的左侧拐 | `30` |
+| `wave` | `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与 `corner=` 互斥 | 不写即直线 |
 | `arrow` | `start` / `end` / `both` / `none`（仅 `line`（不闭合）/ `curve` / `bend` / `arc`，且要开笔画：其余图元与 `line … close` 都报“没有端点”） | `none` |
 | `cap` | `butt` / `round` | `butt` |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角 | `0` |
@@ -243,8 +245,8 @@ circle fit (load) (write) pad=8;
 | `inline` / `display` | 裸标志，互斥（仅 `math`） | 不写即 `display` |
 
 `arrow` 写在长度为零的路径上也报错：没有方向，画不出箭头。语法上查不出来，要看几何——两端
-重合的 `line`、`from` 与 `to` 相同的 `arc`、两点重合的 `bend`（`bend (0, 0) (0, 0) lift=20`：
-`lift` 再大，两个控制点也还落在同一个点上）、四点重合的 `curve`，`length` 都是 `0`。图元那条
+重合的 `line`、`from` 与 `to` 相同的 `arc`、两点重合的 `bend`（`bend (0, 0) (0, 0) angle=45`：
+弦没有方向，两个控制点于是也落在那个点上）、四点重合的 `curve`，`length` 都是 `0`。图元那条
 （谁能挂箭头）与零长这条（有没有方向）都是“收下再忘掉”的反面——图里写了，就要么画出来，
 要么说清楚。
 
@@ -291,8 +293,11 @@ circle fit (load) (write) pad=8;
   - **把形状名当端点用，路径裁到边界。** `line (a) (b)` 的两端停在两个形状的边上，不是停在
     中心——这就是 TikZ 的 `\pgfpointshapeborder`：画出来是"两个盒子接起来"，不是"两个中心
     接起来、线从盒子里穿出来"。只裁两端，中间的形状要同时满足两个方向（TikZ 取角平分线），
-    没有图这么写；`(a.west)` 这种写了方位的坐标是作者点的位置，不再裁。弯边按**弦**的方向裁，
-    所以 `lift` 很大时端点可能偏进形状一两个像素，TikZ 用曲线自己的切线，那里它更准。
+    没有图这么写；`(a.west)` 这种写了方位的坐标是作者点的位置，不再裁。
+  - **弧按它自己的方向裁。** `line` 的切向就是弦，所以直线那一句没有第二种说法；`bend` 的
+    两端在"弦转过弯角"的那条射线上（`bend left=45` 从弦上方 45° 出去、从另一头 45° 进来），
+    `curve` 的两端朝着相邻的控制点。所以一条 45° 的弧是横着贴上圆的，不是斜着扎进圆心——
+    TikZ 在 `tikzlibrarytopaths.code.tex:252-345` 里就是这么放两端的。
 - **重名报错。** 点、形状同在一张表里，一个词只能是一个东西：`point (0,0) name=frame` 与
   `rect … name=frame` 同图时，在第二个上报“名字 `frame` 已经有主：第 N 行的 `point` 用了
   它”。TikZ 在这里直接覆盖，前一个名字悄悄消失——那正是“改错一个名字只能靠眼睛找”。
@@ -320,8 +325,35 @@ circle fit (load) (write) pad=8;
 - `math <位置> "…"` 是公式，引号里是 LaTeX。**数学只能出现在这条语句里**，`text` 里没有
   `$…$`。
 
-**一条 `text` 只有一行**：字符串里不认换行，也不按盒子宽度折行；要两行就写两条 `text`，各自
-给坐标。行距、对齐都由调用方定，语言不替它排段。
+**一条 `text` 可以不只一行，也可以不只一个颜色**，但换行与换色都是作者写出来的：`\n` 断行，
+`[墨|字]` 让这几个字换个颜色（下一节）。**按宽度折行不做**——那是排版器断行，要有"这段多宽"
+这个输入，而 `text` 的宽度是量出来的结果。
+
+#### 多行与行内换色
+
+TikZ 里这两件事是 `align=center` 加 `\\`，和 `\textcolor`。这里都在字符串里：
+
+```text
+text (360, 272) "replacement of\nthe [miss|capacity]\nby [miss|two places]" size=18 anchor=c valign=bottom;
+```
+
+| 写法 | 意思 |
+| --- | --- |
+| `\n` | 断行。行距 1.2 个字号（TeX 的 `\baselineskip`） |
+| `[墨\|字]` | 这一段字用 `墨` 这个颜色；`墨` 是调色板名，`@alpha` 照旧 |
+| `\[` | 字面的 `[` |
+| `\\` | 字面的反斜杠 |
+
+三件事与一行一段时不同：
+
+- **锚点量的是整块。** `anchor=` 管每一行的左右对齐（块内各行按同一侧对齐），`valign=top` /
+  `base` 与行数无关，`middle` / `bottom` 随行数下沉——所以"坐在一条线的上方"写
+  `valign=bottom`，不必知道有几行。
+- **一块字里每段都是一个 `Item::Text`。** 写出端照旧，读回端不需要知道它们原本是一句话。
+- **一行一段仍走原来那条路，字节不变。** 多行或多色才逐段算位置。
+
+两条不行：**转过的多行字**（`rotate=` / `sloped=`）报错——转过去要逐段算位置；`bg=` 可以，
+底框盖住整块。
 
 #### 值：一句话，或一个数
 
@@ -592,7 +624,7 @@ tree (0, 0) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 
 ```text
 // RNA 的一对碱基：bend 画弧，字挂在弧顶上方
-bend (120, 300) (200, 300) lift=26 stroke=warm width=1.2;
+bend (120, 300) (200, 300) angle=45 stroke=warm width=1.2;
 text (160, 332) "A–U" size=11 color=text_dim anchor=c;
 ```
 
@@ -1298,7 +1330,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 - **形状没有端点**：`rect` / `circle` / `wedge` / `tree` / `point` / `text` / `math` 与
   `line … close` 报“没有端点，画不了箭头”，按图元判，不看几何。
 - **端点凑不出方向**：`line (0,0) (0,0)`、`arc … from=x to=x`（`arc` 不查跨度）、
-  `bend (0,0) (0,0) lift=…`（控制点落在起点上，`lift` 抬不起来）、四点重合的 `curve` 都编得过
+  `bend (0,0) (0,0) angle=…`（弦没有方向，控制点落在起点上）、四点重合的 `curve` 都编得过
   （`line` 只看坐标个数），`resolve` 之后 `length == 0`，报“这条路径没有长度”。这一处要等
   图元建好。
 - **没有笔画**：开了 `arrow` 但没写 `stroke=`，报“要开笔画”。SVG 出口与消费方都不会为它选一个颜色。
@@ -1323,8 +1355,9 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
   还没有 `glyf`/`CFF` 轮廓，届时补轮廓读取（或引依赖）。虚线按段走，不能只依赖
   `stroke-dasharray`。
 
-**golden**：`primer.svg` 变过两次，都是有意——`bend … arrow=end` 那一支从弦方向转到切线
-（40.6°，一删一增两行），以及 `text (hb, 0.75)` 那一句（多一行 `A`）。`tree.svg` 逐字节不变。
+**golden**：`primer.svg` 变过三次，都是有意——`bend … arrow=end` 那一支从弦方向转到切线
+（40.6°，一删一增两行）、`text (hb, 0.75)` 那一句（多一行 `A`），以及 `bend` 换成 PGF 的
+`angle=` 与 `0.3915` 之后（弧顶 24 → 23.3，箭头跟着转 2°，三行）。`tree.svg` 逐字节不变。
 
 ## 4. SVG：只做写出端，第一版
 
@@ -1546,7 +1579,7 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   第一张粗线急折角的图——miter 在尖上会戳出一截，越过上限又退成 bevel，缺一块。
 - **包围盒与 clip**：图超出 `size` 时现在不裁；渲染端按 `size` 摆位，超出部分自己溢出。
   是否要 `clip`，等出现第一张溢出的图再定。
-- **`bend` 画 S 形**：`out=` / `in=` + `tension=` 让两端各给自己的高度与方向，`lift` 只能画
+- **`bend` 画 S 形**：`out=` / `in=` + `tension=` 让两端各给自己的角度与方向，`angle=` 只能画
   对称的弓形。触发条件：第一张两端要往不同方向甩的图。（路径名、`(名字, t)`、`sloped`、
   `above=` / `below=` 已经落地，见 §2.4 与 §3.1。`left=` / `right=` 没做：沿切向挪位置是
   `anchor=` 的事，两套一起给会让同一件事有两个说法。）

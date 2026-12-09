@@ -14,6 +14,10 @@ use crate::ir::{Item, P, Seg as IrSeg};
 /// Samples used to measure a cubic Bézier and to invert its arc length.
 const CUBIC_STEPS: usize = 64;
 
+/// Samples taken inside each of a wave's two eases, so the last step is short
+/// enough to read as the chord's own direction.
+const EASE_STEPS: usize = 48;
+
 /// Step into a cubic whose first derivative is zero at the point asked about,
 /// to read the heading of the term that carries it. Only a direction is wanted;
 /// the step never enters length or position.
@@ -645,4 +649,74 @@ pub fn rounded(
         }
     }
     Ok((start, segs))
+}
+
+/// Why a segment cannot be decorated with a wave.
+#[derive(Debug, Clone, Copy)]
+pub enum NoWave {
+    /// Every period must be positive: an amplitude or a wavelength of zero is
+    /// the straight line, and saying so twice is not a decoration.
+    NotAPositivePeriod,
+}
+
+/// A straight segment drawn as a wave — PGF's `snake` decoration.
+///
+/// `amplitude` is how far the crest sits off the chord, `wavelength` how much
+/// chord one full sine takes. Whole wavelengths are used and the rest of the
+/// chord is left straight, which is what the decoration does: it walks states of
+/// a fixed width and falls through to `final` when what is left is too short.
+///
+/// Both ends are eased over PGF's `0.3125` of a wavelength — the initial state
+/// climbs from the chord to the first crest, the end state comes back down — so
+/// a head drawn here points along the chord instead of along a slope.
+pub fn wave(a: P, b: P, amplitude: f32, wavelength: f32) -> Result<Vec<P>, NoWave> {
+    if amplitude <= 0.0 || wavelength <= 0.0 {
+        return Err(NoWave::NotAPositivePeriod);
+    }
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    let chord = (dx * dx + dy * dy).sqrt();
+    if chord <= 0.0 {
+        return Err(NoWave::NotAPositivePeriod);
+    }
+    // Thirty-two samples per period: at a wavelength of a few pixels a polyline
+    // is already smoother than the stroke that draws it.
+    let periods = (chord / wavelength).floor().max(1.0);
+    let span = periods * wavelength;
+    let ease = wavelength * 5.0 / 16.0;
+    let steps = (periods * 32.0).ceil() as usize;
+    let (ux, uy) = (dx / chord, dy / chord);
+    // The normal is the one on the left of travel, the same side `above=` uses.
+    let (nx, ny) = (-uy, ux);
+    // Samples along the chord: an even walk, plus a finer one inside each
+    // ease. The fine ends matter because the head is aimed by the last step:
+    // a coarse step there reads a slope the curve does not have.
+    let mut along: Vec<f32> = (0..=steps).map(|i| span * i as f32 / steps as f32).collect();
+    for k in 1..EASE_STEPS {
+        let d = ease * k as f32 / EASE_STEPS as f32;
+        along.push(d);
+        along.push(span - d);
+    }
+    along.sort_by(|p, q| p.total_cmp(q));
+    along.dedup_by(|p, q| (*p - *q).abs() < 1e-6);
+    let mut out = Vec::with_capacity(along.len() + 1);
+    for s in along {
+        // `sin²` and not `sin`: the ease has to arrive with zero slope as well
+        // as zero offset, or the last sample still leans and the head it aims
+        // would lean with it.
+        let edge = s.min(span - s);
+        let ramp = if edge < ease {
+            let t = (std::f32::consts::PI * edge / ease).cos();
+            (1.0 - t) / 2.0
+        } else {
+            1.0
+        };
+        let off = amplitude * ramp * (std::f32::consts::TAU * s / wavelength).sin();
+        out.push(P::new(a.x + ux * s + nx * off, a.y + uy * s + ny * off));
+    }
+    // Land exactly on the chord's two ends: the samples are floats, and the
+    // last one is the point the next statement may name.
+    out[0] = a;
+    out.pop();
+    out.push(b);
+    Ok(out)
 }

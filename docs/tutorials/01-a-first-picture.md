@@ -1,4 +1,4 @@
-# 01 · A Picture for Karl's Students：从一张单位圆开始
+# 01 · 第一张图：从单位圆开始
 
 > TikZ 手册 Part I 有五篇 tutorial（`ref/pgf_3.1.12.tds/pgf/pgfmanual-en-tutorial*.tex`），
 > 我们按同样的顺序一篇篇对照着画。索引与进度在 [`README.md`](README.md)。每篇是一个三件套：
@@ -6,9 +6,9 @@
 
 TikZ 的手册用一篇 tutorial 开场：先画一条线，再加一个圆，最后得到一张能用的图。HelixLang 也需要同样的入口。参考手册 [`../HELIXLANG.md`](../HELIXLANG.md) 是按条目写的，适合查语法；这篇反过来，只画一张图，从空白画布走到能运行的 `.hxs`，并说明每一步为什么这样写。
 
-终点是 [`01-a-picture-for-karls-students.hxs`](01-a-picture-for-karls-students.hxs)：
+终点是 [`01-a-first-picture.hxs`](01-a-first-picture.hxs)：
 
-![单位圆上的 30°](01-a-picture-for-karls-students.png)
+![单位圆上的 30°](01-a-first-picture.png)
 
 （这张 PNG 是 SVG 的栅格预览；改完 `.hxs` 后，以 `hxs` 重新编出的 SVG 为准。）
 
@@ -19,7 +19,7 @@ TikZ 的手册用一篇 tutorial 开场：先画一条线，再加一个圆，�
 一个 `.hxs` 文件就是一组语句，语句之间用 `;` 分开，`//` 到行尾是注释。没有导言区，没有 `\begin{document}`。编译：
 
 ```console
-$ hxs docs/tutorials/01-a-picture-for-karls-students.hxs -o out/karls.svg
+$ hxs docs/tutorials/01-a-first-picture.hxs -o out/circle.svg
 ```
 
 `hxs` 的输出路径由 `-o` 指定；不给 `-o` 时写在源文件旁边。坐标是逻辑像素，**y 向上**，原点在画布左下角。SVG 的 y 向下，这个翻转只发生在最后的 writer 里，写图的人不必管。
@@ -242,7 +242,7 @@ text (526, 366) "红线的长度" size=11 color=text_dim;
 
 ## 7. 完整文件
 
-把上面的片段按顺序拼起来，就是 [`01-a-picture-for-karls-students.hxs`](01-a-picture-for-karls-students.hxs)：
+把上面的片段按顺序拼起来，就是 [`01-a-first-picture.hxs`](01-a-first-picture.hxs)：
 
 ```hxs
 layer 0;
@@ -352,8 +352,8 @@ text (526, 200) "所有长度都按 r = 130 px 量" size=11 color=text_dim;
 ## 8. 跑起来、看输出、改它
 
 ```console
-$ cargo run --bin hxs -- docs/tutorials/01-a-picture-for-karls-students.hxs -o out/karls.svg
-$ hxs docs/tutorials/01-a-picture-for-karls-students.hxs -o out/karls.html -H
+$ cargo run --bin hxs -- docs/tutorials/01-a-first-picture.hxs -o out/circle.svg
+$ hxs docs/tutorials/01-a-first-picture.hxs -o out/circle.html -H
 ```
 
 第一条产出 SVG；第二条用 `-H` 包一层 HTML，方便直接丢给浏览器。用浏览器打开 SVG 就够了：公式是同一层里的 `<g>`，图形、公式、文字都在一个文档里，栅格化工具不必"进入"第二个视口。
@@ -419,6 +419,6 @@ TikZ 的 tutorial 教的是一个通用绘图语言：相对坐标、极坐标�
 - 为什么刻度的数字要带一块底色；
 - 哪些 TikZ 习惯（相对坐标、循环、裁剪）在这里要换一种写法。
 
-参考文档在 [`docs/HELIXLANG.md`](../HELIXLANG.md)；更多完整例子在 [`figures/`](../../figures/)；这张图的源文件在 [`01-a-picture-for-karls-students.hxs`](01-a-picture-for-karls-students.hxs)。
+参考文档在 [`docs/HELIXLANG.md`](../HELIXLANG.md)；更多完整例子在 [`figures/`](../../figures/)；这张图的源文件在 [`01-a-first-picture.hxs`](01-a-first-picture.hxs)。
 
 其余四篇 tutorial 见 [`README.md`](README.md)：它们各自需要新的能力（`node` 与 `matrix`、`foreach`、`clip`、图与链），所以还在排队，没有先画一张残缺的。

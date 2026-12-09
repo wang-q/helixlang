@@ -198,3 +198,28 @@ fn a_named_node_puts_its_anchors_where_it_is_drawn() {
     );
     assert!((shape.v.1 - r).abs() < 1e-3, "`north` 也落在圆周上");
 }
+
+/// A bent edge is met where its own heading crosses the rim, not where the chord
+/// does (`\pgfpointshapeborder` is handed the direction the path is travelling;
+/// `tikzlibrarytopaths.code.tex:252-345`).
+///
+/// The far circle here is 45° above the near one and the bend is 45°, so the two
+/// points are a quarter turn apart: the chord would stab the rim at 45°, aiming
+/// at the centre, while the heading grazes it at the west point. That is the
+/// difference the Petri net's top circle shows — its two arrows come in
+/// horizontally, at the ends of a horizontal diameter.
+#[test]
+fn a_bent_edge_lands_on_the_horizontal_diameter() {
+    let fig = ok("circle (0, 0) r=20 name=b;\ncircle (70, 70) r=20 name=a;\nbend (b) (a) angle=45 stroke=text;\n");
+    let Some(Item::Curve { p0, p3, .. }) = fig.items.iter().find(|i| matches!(i, Item::Curve { .. })) else {
+        panic!("`bend` 应当变成一条曲线");
+    };
+    assert!(
+        (p0.x - 0.0).abs() < 1e-3 && (p0.y - 20.0).abs() < 1e-3,
+        "起点在 b 的正北（弧是竖着出去的）：{p0:?}"
+    );
+    assert!(
+        (p3.x - 50.0).abs() < 1e-3 && (p3.y - 70.0).abs() < 1e-3,
+        "终点在 a 的正西（弧是横着进来的）：{p3:?}"
+    );
+}

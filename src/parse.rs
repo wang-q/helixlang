@@ -140,14 +140,15 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `bend a b lift=n keys;`
+    /// `bend a b angle=n keys;`
     Bend {
         /// Endpoints.
         from: Coord,
         /// Endpoints.
         to: Coord,
-        /// Perpendicular lift of the control point.
-        lift: f32,
+        /// How far the path is turned off the chord as it leaves and meets its
+        /// two ends, in degrees: PGF's `bend angle`.
+        angle: f32,
         /// Options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.
@@ -1396,24 +1397,29 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             let mut it = coords.into_iter();
             let from = it.next().expect("two");
             let to = it.next().expect("two");
-            let mut lift = None;
+            // PGF's default: `\def\tikz@to@bend{30}` — a `bend` with no angle is
+            // the 30° one, and `bend angle=45` moves it for the whole picture.
+            let mut angle = 30.0;
+            let mut bad_angle = false;
             keys.retain(|k| {
-                if k.name == "lift" {
-                    if let Some(Value::Num(n)) = k.value {
-                        lift = Some(n);
-                    }
-                    false
-                } else {
-                    true
+                if k.name != "angle" {
+                    return true;
                 }
+                match k.value {
+                    Some(Value::Num(n)) => angle = n as f32,
+                    _ => bad_angle = true,
+                }
+                false
             });
-            let Some(lift) = lift.map(|n| n as f32) else {
-                return Err(bad("`bend` 要一个 `lift=`，它决定弧抬起多少".to_string()));
-            };
+            if bad_angle {
+                return Err(bad(
+                    "`bend` 的 `angle=` 要一个数（度），这里写的是别的".to_string(),
+                ));
+            }
             Ok(Stmt::Bend {
                 from,
                 to,
-                lift,
+                angle,
                 keys,
                 line,
             })

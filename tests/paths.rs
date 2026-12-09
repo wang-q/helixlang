@@ -41,15 +41,15 @@ fn close(a: f32, b: f32, tol: f32) -> bool {
     (a - b).abs() <= tol
 }
 
-/// The middle of a symmetric `bend` is half way along and one `lift` up: the
-/// quadratic reaches half its control height, and a cubic built from it the
-/// same, so `(hb, 0.5)` lands on the crown.
+/// The middle of a symmetric `bend` is half way along and one crown up: the
+/// control points sit `0.3915 × 100` out at 45°, and a cubic reaches three
+/// quarters of their height, so `(hb, 0.5)` lands at 0.2936 × 100 ≈ 20.77.
 #[test]
 fn a_point_half_way_along_a_bend_is_its_crown() {
-    let fig = compile_ok("bend (0, 0) (100, 0) lift=20 name=hb; text (hb, 0.5) \"A\";");
+    let fig = compile_ok("bend (0, 0) (100, 0) angle=45 name=hb; text (hb, 0.5) \"A\";");
     let (pos, rotate) = text(&fig);
     assert!(close(pos.x, 50.0, 0.5), "{pos:?}");
-    assert!(close(pos.y, 20.0, 0.5), "{pos:?}");
+    assert!(close(pos.y, 20.77, 0.5), "{pos:?}");
     assert_eq!(rotate, 0.0);
 }
 
@@ -91,7 +91,7 @@ fn above_and_below_move_along_the_normal() {
 /// the `point` that defines it.
 #[test]
 fn a_run_may_name_a_path_written_below_it() {
-    let fig = compile_ok("text (hb, 0.5) \"A\";\nbend (0, 0) (100, 0) lift=20 name=hb;");
+    let fig = compile_ok("text (hb, 0.5) \"A\";\nbend (0, 0) (100, 0) angle=45 name=hb;");
     let (pos, _) = text(&fig);
     assert!(close(pos.x, 50.0, 0.5), "{pos:?}");
 }

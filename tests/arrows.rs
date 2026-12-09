@@ -111,7 +111,7 @@ fn an_arrow_on_a_path_with_no_length_is_reported() {
         "line (0, 0) (0, 0) arrow=end;",
         "arc center=(0, 0) r=10 from=0 to=0 arrow=end;",
         "curve (0, 0) (0, 0) (0, 0) (0, 0) arrow=end;",
-        "bend (0, 0) (0, 0) lift=20 arrow=end;",
+        "bend (0, 0) (0, 0) angle=45 arrow=end;",
     ] {
         let d = diags(src);
         assert_eq!(d.len(), 1, "{src} → {d:?}");
@@ -132,7 +132,7 @@ fn arrows_on_open_paths_are_accepted() {
     ok("line (0, 0) (10, 0) (0, 0) arrow=both stroke=text;");
     ok("curve (0, 0) (3, 3) (7, 3) (10, 0) arrow=end stroke=text;");
     ok("arc center=(0, 0) r=10 from=0 to=90 arrow=end stroke=text;");
-    ok("bend (0, 0) (10, 0) lift=4 arrow=both stroke=text;");
+    ok("bend (0, 0) (10, 0) angle=30 arrow=both stroke=text;");
     // A loop with no chord is not the zero-length case either: only its start
     // is blind, and `at` still has a heading there.
     ok("curve (0, 0) (0, 0) (100, 100) (0, 0) arrow=both stroke=text;");
@@ -159,15 +159,16 @@ fn a_looping_curve_head_does_not_collapse() {
 
 #[test]
 fn a_curve_arrow_follows_the_tangent_and_lands_on_the_flipped_side() {
-    // `bend` (0,0) → (10,0), lift 4: the end tangent is (3.33, −5.33), 58° below
-    // the chord. In SVG that is down-right, not the chord's straight right.
+    // `bend` (0,0) → (10,0) at 60°: the control points sit 3.915 out at 60° and
+    // 120°, so the end tangent is (0.5, −0.866) — 60° below the chord. In SVG
+    // that is down-right, not the chord's straight right.
     let svg = helixlang::svg::to_svg(&compile_ok(
-        "bend (0, 0) (10, 0) lift=4 arrow=end stroke=text;",
+        "bend (0, 0) (10, 0) angle=60 arrow=end stroke=text;",
     ));
     let heads = head_vectors(&svg);
     assert_eq!(heads.len(), 1, "one head, got {heads:?}\n{svg}");
-    assert!((heads[0].0 - 0.53).abs() < 0.01, "x {:?}", heads[0]);
-    assert!((heads[0].1 - 0.848).abs() < 0.01, "y {:?}", heads[0]);
+    assert!((heads[0].0 - 0.5).abs() < 0.01, "x {:?}", heads[0]);
+    assert!((heads[0].1 - 0.866).abs() < 0.01, "y {:?}", heads[0]);
 }
 
 #[test]

@@ -221,10 +221,11 @@ fn a_wedge_with_no_inner_radius_still_has_a_length() {
 
 #[test]
 fn a_cubic_matches_a_256_step_walk() {
-    // The `bend` of `figures/primer.hxs`: (88, 20) → (200, 20), lift 24.
+    // The `bend` of `figures/primer.hxs`: (88, 20) → (200, 20) at 45°, so the
+    // control points are 0.3915 × 112 = 43.848 out, at 45° and 135°.
     let p0 = P::new(88.0, 20.0);
-    let c1 = P::new(125.333_33, 52.0);
-    let c2 = P::new(162.666_67, 52.0);
+    let c1 = P::new(119.005, 51.005);
+    let c2 = P::new(168.995, 51.005);
     let p3 = P::new(200.0, 20.0);
     let p = path(&curve(
         (p0.x, p0.y),

@@ -8,7 +8,7 @@ use crate::ir::{
     ANCHORS, Anchor, Arrow, Bounds, Cap, Figure, Item, MathStyle, P, Place, Rgba, Seg,
     Shape, Style,
 };
-use crate::{geom, math, palette, parse, vars};
+use crate::{geom, math, palette, parse, runs, vars};
 use parse::{Coord, Diag, Key, Stmt, Value, nearest};
 
 /// A grid line that lands within this of the far corner counts as on it: the
@@ -522,6 +522,15 @@ impl Compiler {
                     .map(|c| self.silent_point(c, xf))
                     .collect::<Option<_>>()?;
                 let pts = self.trim_ends(&pts, written);
+                // A wave changes the geometry the path table reports for the
+                // same reason a corner does: a label at `(name, 0.5)` belongs on
+                // the line the figure draws, not on the chord under it.
+                let pts = match (pts.len(), self.pair_in(keys, "wave", 0)) {
+                    (2, Some((amp, len))) if !*closed => {
+                        geom::wave(pts[0], pts[1], amp, len).unwrap_or(pts)
+                    }
+                    _ => pts,
+                };
                 // A corner changes the geometry the path table reports, so it
                 // has to be read here too — otherwise a label at `(name, 0.5)`
                 // would sit on the sharp polyline the figure does not draw.
@@ -558,17 +567,22 @@ impl Compiler {
                     style,
                 })
             }
-            Stmt::Bend { from, to, lift, .. } => {
+            Stmt::Bend {
+                from,
+                to,
+                angle,
+                ..
+            } => {
                 let a = self.silent_point(from, xf)?;
                 let b = self.silent_point(to, xf)?;
-                let a = self.border_of(from, a, b);
-                let b = self.border_of(to, b, a);
-                let (c1, c2) = bend_controls(a, b, *lift);
+                let shape_a = self.shape_named(from);
+                let shape_b = self.shape_named(to);
+                let (p0, c1, c2, p3) = bend_curve(a, b, shape_a, shape_b, *angle);
                 Some(Item::Curve {
-                    p0: a,
+                    p0,
                     c1,
                     c2,
-                    p3: b,
+                    p3,
                     style,
                 })
             }
@@ -688,9 +702,14 @@ impl Compiler {
                         msg: "闭合的 `line` 没有端点，取不了名字".into(),
                     });
                 }
+                let wave = keys.pair("wave", &mut self.diags);
                 let corner = self.corner(&mut keys, line);
                 let style = self.resolve_style(&mut keys);
                 self.report_leftovers(&keys);
+                let pts = match wave {
+                    Some((amp, len)) => self.waved(pts, amp, len, *closed, corner, line),
+                    None => pts,
+                };
                 let item = self.stroked(pts, *closed, corner, style, line);
                 if *closed {
                     self.no_ends(&style, line, "闭合的 `line`");
@@ -719,25 +738,25 @@ impl Compiler {
             Stmt::Bend {
                 from,
                 to,
-                lift,
+                angle,
                 keys,
                 ..
             } => {
                 let line = stmt.line();
                 let a = self.point(from, xf, line);
                 let b = self.point(to, xf, line);
-                let a = self.border_of(from, a, b);
-                let b = self.border_of(to, b, a);
+                let shape_a = self.shape_named(from);
+                let shape_b = self.shape_named(to);
+                let (p0, c1, c2, p3) = bend_curve(a, b, shape_a, shape_b, *angle);
                 let mut keys = self.keys(keys.clone());
                 let _ = keys.take("name");
                 let style = self.resolve_style(&mut keys);
                 self.report_leftovers(&keys);
-                let (c1, c2) = bend_controls(a, b, *lift);
                 let item = Item::Curve {
-                    p0: a,
+                    p0,
                     c1,
                     c2,
-                    p3: b,
+                    p3,
                     style,
                 };
                 self.no_direction(&item, &style, line);
@@ -1182,10 +1201,37 @@ impl Compiler {
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`text`");
                 let face = if mono { Face::Mono } else { Face::Ui };
+                // A string may hold more than one line (`\n`) and more than one
+                // ink (`[ink|words]`) — TikZ's `align=center` plus `\\`, and its
+                // `\textcolor`. One line of one run is what almost every `text`
+                // is, and it keeps the code path (and the bytes) it always had.
+                let lines = match runs::parse(text) {
+                    Ok(lines) => lines,
+                    Err(bad) => {
+                        self.diags.push(Diag {
+                            line,
+                            col: 1,
+                            msg: bad.msg,
+                        });
+                        return;
+                    }
+                };
+                let simple = lines.len() == 1 && lines[0].len() <= 1;
+                if !simple && (sloped || rotate.is_some()) {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "多行或多色的字还不能转：转过去要逐段算位置，先用 `group rotate=`"
+                            .into(),
+                    });
+                }
                 // The point a run is placed on is its baseline; a figure that
                 // is laid out in rows thinks in the middle of a line, and the
                 // distance between the two is the face's own numbers.
-                let mut pos = P::new(pos.x, pos.y + valign.shift(face, size, font));
+                let mut pos = P::new(
+                    pos.x,
+                    pos.y + valign.shift(face, size, font, lines.len()),
+                );
                 let mut rotate = rotate.unwrap_or(0.0);
                 // A point on a path is already in world space, `group` included,
                 // so the group's own turn is not added on top. The normal is the
@@ -1204,11 +1250,13 @@ impl Compiler {
                     xf.degrees()
                 };
                 if let Some(bg) = bg {
+                    let widths = self.line_widths(&lines, face, size, font);
                     self.backdrop(
                         pos,
                         Patch {
-                            w: face.width(font, text, size),
-                            up: face.ascent(font) * size,
+                            w: widths.iter().copied().fold(0.0, f32::max),
+                            up: face.ascent(font) * size
+                                + (lines.len().saturating_sub(1)) as f32 * line_gap(size),
                             down: face.descent(font) * size,
                             anchor,
                             inset,
@@ -1218,15 +1266,49 @@ impl Compiler {
                         line,
                     );
                 }
-                self.push(Item::Text {
-                    pos,
-                    anchor,
-                    text: text.clone(),
-                    size,
-                    color,
-                    face,
-                    rotate: rotate + turn,
-                });
+                if simple {
+                    let ink = match self.ink(lines[0].first(), color, line) {
+                        Some(ink) => ink,
+                        None => return,
+                    };
+                    self.push(Item::Text {
+                        pos,
+                        anchor,
+                        text: runs::plain(&lines[0]),
+                        size,
+                        color: ink,
+                        face,
+                        rotate: rotate + turn,
+                    });
+                    return;
+                }
+                // A block: every line is one row of runs, laid from the line's
+                // own left edge — the anchor is the block's, not each run's.
+                let widths = self.line_widths(&lines, face, size, font);
+                for (k, line_runs) in lines.iter().enumerate() {
+                    let baseline = P::new(pos.x, pos.y - k as f32 * line_gap(size));
+                    let mut x = match anchor {
+                        Anchor::West => pos.x,
+                        Anchor::Center => pos.x - widths[k] / 2.0,
+                        Anchor::East => pos.x - widths[k],
+                    };
+                    for run in line_runs {
+                        let ink = match self.ink(Some(run), color, line) {
+                            Some(ink) => ink,
+                            None => continue,
+                        };
+                        self.push(Item::Text {
+                            pos: P::new(x, baseline.y),
+                            anchor: Anchor::West,
+                            text: run.text.clone(),
+                            size,
+                            color: ink,
+                            face,
+                            rotate: rotate + turn,
+                        });
+                        x += face.width(font, &run.text, size);
+                    }
+                }
             }
             Stmt::Math {
                 at, latex, keys, ..
@@ -1425,6 +1507,79 @@ impl Compiler {
     /// both directions satisfied (TikZ bisects them), and no figure has asked
     /// for that yet. An anchored coordinate — `(a.west)` — is a point the author
     /// chose, so it is left where it was put.
+    /// A `line` carrying `wave=`: PGF's snake.
+    ///
+    /// Only an open, two-point `line` is a chord to walk. A polyline would need
+    /// the decoration to follow its own arc length, and a closed one has no ends
+    /// for the head to aim at — both say so instead of drawing something close.
+    fn waved(
+        &mut self,
+        pts: Vec<P>,
+        amp: f32,
+        len: f32,
+        closed: bool,
+        corner: f32,
+        line: u32,
+    ) -> Vec<P> {
+        let gripe = if closed {
+            Some("闭合的 `line` 收不了口：`wave=` 要一条有头有尾的线".to_string())
+        } else if pts.len() != 2 {
+            Some(format!(
+                "`wave=` 只画一段直线：这条 `line` 有 {} 个点，先拆成一条条两点的线",
+                pts.len()
+            ))
+        } else if corner > 0.0 {
+            Some("`wave=` 与 `corner=` 不能同时写：蛇形线处处是弯，没有直边可磨".to_string())
+        } else {
+            None
+        };
+        if let Some(msg) = gripe {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg,
+            });
+            return pts;
+        }
+        match geom::wave(pts[0], pts[1], amp, len) {
+            Ok(waved) => waved,
+            Err(geom::NoWave::NotAPositivePeriod) => {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: format!("`wave=` 要两个正数（振幅,波长），这里收到 `{amp},{len}`"),
+                });
+                pts
+            }
+        }
+    }
+
+    /// How wide each line of a block is, in pixels.
+    fn line_widths(
+        &self,
+        lines: &[Vec<runs::Run>],
+        face: Face,
+        size: f32,
+        font: &Font,
+    ) -> Vec<f32> {
+        lines
+            .iter()
+            .map(|line| {
+                line.iter()
+                    .map(|run| face.width(font, &run.text, size))
+                    .sum()
+            })
+            .collect()
+    }
+
+    /// The ink one run wears: its own `[ink|…]`, or the statement's `color=`.
+    fn ink(&mut self, run: Option<&runs::Run>, color: Rgba, line: u32) -> Option<Rgba> {
+        match run.and_then(|r| r.ink.as_deref()) {
+            None => Some(color),
+            Some(name) => ink_named(name, line, &mut self.diags),
+        }
+    }
+
     fn trim_ends(&self, pts: &[P], written: &[Coord]) -> Vec<P> {
         let mut out = pts.to_vec();
         if pts.len() < 2 {
@@ -1440,12 +1595,20 @@ impl Compiler {
     /// One end of a path, moved to the border of the shape it names — if it
     /// names one.
     fn border_of(&self, c: &Coord, at: P, toward: P) -> P {
+        match self.shape_named(c) {
+            Some(shape) => shape.border(toward),
+            None => at,
+        }
+    }
+
+    /// The shape a coordinate names, if it names one rather than a point.
+    fn shape_named(&self, c: &Coord) -> Option<&Shape> {
         let Coord::Named(name) = c else {
-            return at;
+            return None;
         };
         match self.names.get(name) {
-            Some(Place::Shape(shape)) => shape.border(toward),
-            _ => at,
+            Some(Place::Shape(shape)) => Some(shape),
+            _ => None,
         }
     }
 
@@ -2804,11 +2967,11 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 35] = [
+pub const KEY_NAMES: [&str; 37] = [
     "stroke", "fill", "width", "dash", "arrow", "cap", "opacity", "anchor", "valign",
     "size", "color", "mono", "name", "style", "at", "rotate", "scale", "corner", "gap",
     "depth", "mode", "support", "inline", "display", "sloped", "above", "below", "pad",
-    "fit", "bg", "inset", "text", "math", "font", "min",
+    "fit", "bg", "inset", "text", "math", "font", "min", "wave", "angle",
 ];
 
 /// How many statements a tree holds that put a name in the place table, groups
@@ -2862,27 +3025,65 @@ fn keyed_name(keys: &[Key]) -> Option<&str> {
     })
 }
 
-/// The two cubic control points of a `bend`: the control point of the quadratic
-/// through the chord's midpoint, lifted `lift` above it, turned into a cubic so
-/// the IR has one curve type only. A quadratic reaches half its control height,
-/// hence the factor of two.
-fn bend_controls(a: P, b: P, lift: f32) -> (P, P) {
-    let dx = b.x - a.x;
-    let dy = b.y - a.y;
-    let len = (dx * dx + dy * dy).sqrt().max(1e-4);
-    let ctrl = P::new(
-        (a.x + b.x) * 0.5 - dy / len * lift * 2.0,
-        (a.y + b.y) * 0.5 + dx / len * lift * 2.0,
-    );
-    let c1 = P::new(
-        a.x + (ctrl.x - a.x) * 2.0 / 3.0,
-        a.y + (ctrl.y - a.y) * 2.0 / 3.0,
-    );
-    let c2 = P::new(
-        b.x + (ctrl.x - b.x) * 2.0 / 3.0,
-        b.y + (ctrl.y - b.y) * 2.0 / 3.0,
-    );
-    (c1, c2)
+/// A `bend`: where it sits on its two shapes, and the two control points that
+/// make the arc — PGF's `bend left=<angle>`
+/// (`tikzlibrarytopaths.code.tex:252-345`).
+///
+/// PGF does not put either end where the chord meets the shape. It puts it
+/// where a ray turned by the bend angle does: the path is *leaving* along
+/// `chord + angle` and *arriving* along `chord + 180 − angle`, so those are the
+/// directions its ends are attached by. With a 45° chord and a 45° bend that
+/// makes the far end the circle's west (or east) point, and the arrow arrives
+/// horizontally — the manual's picture. Cutting on the chord instead leaves it
+/// stabbing the rim at 45°, pointing at the centre.
+///
+/// The control points then sit `0.3915` of the distance between those two ends
+/// away, at the same two angles, measured in the frame of the ends themselves
+/// (`\tikz@to@compute@distance@main`).
+fn bend_curve(
+    a: P,
+    b: P,
+    shape_a: Option<&Shape>,
+    shape_b: Option<&Shape>,
+    angle: f32,
+) -> (P, P, P, P) {
+    const LOOSENESS: f32 = 0.3915;
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    if dx == 0.0 && dy == 0.0 {
+        return (a, a, a, a);
+    }
+    let phi = dy.atan2(dx);
+    // `bend left` turns the path counter-clockwise out of the chord, so both
+    // ends are met an `angle` away from it; the far one is met from the far
+    // side, hence `π − angle`.
+    let out = angle.to_radians();
+    let far = std::f32::consts::PI - out;
+    let dir = |t: f32| (t.cos(), t.sin());
+    let start = match shape_a {
+        Some(shape) => shape.border_dir(dir(phi + out)),
+        None => a,
+    };
+    let end = match shape_b {
+        Some(shape) => shape.border_dir(dir(phi + far)),
+        None => b,
+    };
+    // The frame is built on the two ends, not on the two centres: they are what
+    // the curve actually runs between.
+    let (ex, ey) = (end.x - start.x, end.y - start.y);
+    let span = (ex * ex + ey * ey).sqrt();
+    if span == 0.0 {
+        return (start, start, start, start);
+    }
+    let psi = ey.atan2(ex);
+    let reach = LOOSENESS * span;
+    let (cx1, cy1) = dir(psi + out);
+    let (cx2, cy2) = dir(psi + far);
+    (
+        start,
+        P::new(start.x + cx1 * reach, start.y + cy1 * reach),
+        P::new(end.x + cx2 * reach, end.y + cy2 * reach),
+        end,
+    )
 }
 
 struct Keys {
@@ -2903,15 +3104,27 @@ enum VAlign {
 }
 
 impl VAlign {
-    /// How far the baseline sits from the named edge, in pixels, upwards.
-    fn shift(self, face: Face, size: f32, font: &Font) -> f32 {
+    /// How far the baseline sits from the named edge, in pixels, upwards, for
+    /// a block of `lines` lines whose baselines are one `line_gap` apart.
+    ///
+    /// Only the lines *below* the first matter: the anchor names the edge of the
+    /// whole block, and every line after the first sits lower. `top` and `base`
+    /// are therefore the same whatever the count is.
+    fn shift(self, face: Face, size: f32, font: &Font, lines: usize) -> f32 {
+        let below = (lines.saturating_sub(1)) as f32 * line_gap(size);
         match self {
             VAlign::Base => 0.0,
-            VAlign::Middle => -face.half(font) * size,
+            VAlign::Middle => -face.half(font) * size + below / 2.0,
             VAlign::Top => -face.ascent(font) * size,
-            VAlign::Bottom => face.descent(font) * size,
+            VAlign::Bottom => face.descent(font) * size + below,
         }
     }
+}
+
+/// Distance between the baselines of two lines of one block, in pixels —
+/// TeX's `\baselineskip`, 1.2 em.
+fn line_gap(size: f32) -> f32 {
+    size * 1.2
 }
 
 impl Keys {
@@ -3204,8 +3417,38 @@ fn color_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Rgba>> {
     }
 }
 
-fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
-    if let Some(k) = keys.take("stroke")
+/// One colour by name, with `@alpha` allowed — the reading `color=` gets,
+/// factored out for the inks a string may name inside itself.
+fn ink_named(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<Rgba> {
+    let (base, opacity) = split_alpha(name);
+    let Some(c) = palette::get(base) else {
+        let hint = nearest(base, &palette::NAMES)
+            .map(|n| format!("，是不是 `{n}`？"))
+            .unwrap_or_default();
+        diags.push(Diag {
+            line,
+            col: 1,
+            msg: format!("没有叫 `{base}` 的颜色{hint}"),
+        });
+        return None;
+    };
+    let Some(spec) = opacity else {
+        return Some(c);
+    };
+    match spec.parse::<f32>() {
+        Ok(a) if (0.0..=1.0).contains(&a) => Some(Rgba::with_alpha(c.r, c.g, c.b, a)),
+        _ => {
+            diags.push(Diag {
+                line,
+                col: 1,
+                msg: format!("`@{spec}` 要是 0 到 1 之间的不透明度"),
+            });
+            None
+        }
+    }
+}
+
+fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {    if let Some(k) = keys.take("stroke")
         && let Some(c) = color_of(&k, diags)
     {
         style.stroke = c;

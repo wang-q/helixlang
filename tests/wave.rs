@@ -1,0 +1,140 @@
+//! `wave=`：把一条直线画成蛇形，也就是 PGF 的 `snake` 装饰。
+//!
+//! 第二章那张 Petri 网中间有一条"替换"的箭头：一条波浪线，尾巴上是箭头。
+//! TikZ 靠 `decorations.pathmorphing` 的 `decoration=snake` 画它，参数两个——
+//! 振幅与波长；这里也是两个，写在 `wave=振幅,波长` 里。
+//!
+//! 守在这道门上的几条：波形用整段波长，剩下的弦画直线（装饰走完固定宽度就
+//! 落到 `final`）；两端各用四分之一个波长的正弦收拢，箭头才顺着弦而不是顺着
+//! 某个斜率为最大的零点；只有两点的开口线是"一段弦"，别的写法说出来而不是
+//! 画个近似。
+
+use helixlang::{Item, P, compile};
+
+fn ok(src: &str) -> helixlang::Figure {
+    match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn err(src: &str) -> String {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(diags) => diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+/// 图里那条线。
+fn pts(fig: &helixlang::Figure) -> &[P] {
+    let Some(Item::Line { pts, .. }) = fig.items.iter().find(|i| matches!(i, Item::Line { .. }))
+    else {
+        panic!("图里应该有一条 Item::Line");
+    };
+    pts
+}
+
+#[test]
+fn a_wave_is_many_points_between_its_two_ends() {
+    let fig = ok("line (0, 0) (140, 0) wave=4,14;\n");
+    let pts = pts(&fig);
+    assert!(pts.len() > 10 * 32, "十个波长，每个至少三十二个采样");
+    assert_eq!(pts[0], P::new(0.0, 0.0), "起点就是写的那个点");
+    assert_eq!(*pts.last().unwrap(), P::new(140.0, 0.0), "终点也是");
+}
+
+#[test]
+fn the_crest_stays_inside_the_amplitude() {
+    let fig = ok("line (0, 0) (100, 0) wave=6,10;\n");
+    for p in pts(&fig) {
+        assert!(p.y.abs() <= 6.0 + 1e-3, "起伏不超过振幅：{p:?}");
+    }
+    // 也不能只是贴着弦：中间总得离弦有一段路。
+    let top = pts(&fig).iter().fold(0.0f32, |m, p| m.max(p.y.abs()));
+    assert!(top > 5.0, "真的上下摆了：最高 {top}");
+}
+
+#[test]
+fn a_slanted_chord_keeps_its_direction() {
+    // 45° 的弦：波峰在法向上，两个端点还在写的点上。
+    let fig = ok("line (0, 0) (100, 100) wave=5,20;\n");
+    let pts = pts(&fig);
+    assert_eq!(pts[0], P::new(0.0, 0.0));
+    assert_eq!(*pts.last().unwrap(), P::new(100.0, 100.0));
+    // 弦是 y = x：每个采样点到这条直线的距离不超过振幅。
+    for p in pts {
+        let off = (p.x - p.y).abs() / 2f32.sqrt();
+        assert!(off <= 5.0 + 1e-2, "离弦 {off}，不该超过 5：{p:?}");
+    }
+}
+
+#[test]
+fn the_head_points_along_the_chord() {
+    // 两端收拢之后，最后一个采样点和终点之间只剩弦的方向：箭头因此水平。
+    let fig = ok("line (0, 0) (120, 0) wave=4,12 stroke=text arrow=end;\n");
+    let pts = pts(&fig);
+    // 弦长整好是十个波长时没有直尾巴，最后一步是采样的最后一段：`sin²` 收拢
+    // 让它只剩不到一度的斜率，箭头看起来仍旧顺着弦。
+    let (a, b) = (pts[pts.len() - 2], pts[pts.len() - 1]);
+    let tilt = (b.y - a.y).abs() / (b.x - a.x).abs();
+    assert!(tilt < 0.05, "最后一步的斜率 {tilt}，箭头该顺着弦");
+}
+
+#[test]
+fn a_short_line_still_gets_one_whole_wave() {
+    // 弦比一个波长还短：画满一个波长（波长被挤短），不是画一条直线。
+    let fig = ok("line (0, 0) (6, 0) wave=2,10;\n");
+    let pts = pts(&fig);
+    assert!(pts.len() > 2, "短也要摆");
+    assert_eq!(*pts.last().unwrap(), P::new(6.0, 0.0));
+}
+
+#[test]
+fn a_wave_with_no_height_is_refused() {
+    let message = err("line (0, 0) (100, 0) wave=0,10;\n");
+    assert!(message.contains("两个正数"), "{message}");
+}
+
+#[test]
+fn a_wave_with_no_wavelength_is_refused() {
+    let message = err("line (0, 0) (100, 0) wave=3,0;\n");
+    assert!(message.contains("两个正数"), "{message}");
+}
+
+#[test]
+fn a_polyline_is_refused_instead_of_approximated() {
+    let message = err("line (0, 0) (50, 0) (100, 0) wave=3,10;\n");
+    assert!(message.contains("只画一段直线"), "{message}");
+}
+
+#[test]
+fn a_closed_line_has_no_ends_to_wave_between() {
+    let message = err("line (0, 0) (100, 0) (100, 100) close wave=3,10;\n");
+    assert!(message.contains("收不了口"), "{message}");
+}
+
+#[test]
+fn a_corner_and_a_wave_are_two_answers_to_one_question() {
+    let message = err("line (0, 0) (100, 0) wave=3,10 corner=6;\n");
+    assert!(message.contains("没有直边可磨"), "{message}");
+}
+
+#[test]
+fn a_bend_cannot_take_one_yet() {
+    let message = err("bend (0, 0) (100, 0) angle=45 wave=3,10;\n");
+    assert!(
+        message.contains("键 `wave` 不能用在这条语句上"),
+        "曲线上的蛇形还没做，键要说出来：{message}"
+    );
+}
