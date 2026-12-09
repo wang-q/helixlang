@@ -1,6 +1,6 @@
 # 坐标
 
-图上的每个位置都是一个坐标。这一页只讲坐标怎么写：十六张卡片，每张一句规则、四五行动
+图上的每个位置都是一个坐标。这一页只讲坐标怎么写：十七张卡片，每张一句规则、四五行动
 代码、一张图。图里的网格可以用来核对位置。
 
 每张 SVG 图都由它上面的那段代码生成，`tests/topics.rs` 核对两者是否一致。规则见
@@ -123,6 +123,53 @@ line (a) (180, 120) stroke=accent width=1.6;
 <path d="M 60 -60 L 180 -120" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
 </svg>
 <!-- /fig -->
+
+### 连两个形状
+
+`line (a) (b)` 的两端停在两个形状的边界上，不停在中心。形状名没写方位时，端点取两个中心
+连线的方向与边界的交点，两端各算各的。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+group at=(80, 110) rotate=10 {
+  rect (0, 0) size=(96, 48) name=a corner=6 inset=12 text="一个矩形" stroke=text_dim fill=track;
+}
+circle (190, 50) r=34 name=b text="一个圆" stroke=text_dim fill=track;
+line (a) (b) width=2 stroke=accent;
+```
+
+<!-- fig to-shapes -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 42.81 -79.07 L 125.53 -93.66 C 128.79 -94.23, 130.97 -97.35, 130.4 -100.61 L 124.15 -136.06 C 123.57 -139.33, 120.46 -141.5, 117.19 -140.93 L 34.47 -126.34 C 31.21 -125.77, 29.03 -122.65, 29.6 -119.39 L 35.85 -83.94 C 36.43 -80.67, 39.54 -78.5, 42.81 -79.07 Z" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
+<text x="80" y="-105.2" transform="rotate(-10 80 -110)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个矩形</text>
+<circle cx="190" cy="-50" r="34" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
+<text x="190" y="-45.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个圆</text>
+<path d="M 113.76 -91.58 L 160.15 -66.28" fill="none" stroke="#73d9ff" stroke-width="2"/>
+</svg>
+<!-- /fig -->
+
+图中矩形转过 10°，线从它的一条长边出发；圆的边界是弧，端点落在弧上。写了方位的
+`(a.west)` 是作者给的位置，不再裁。折线中间的形状不裁，线经过的是写下的那个坐标。
+手册那一幅是椭圆与圆，这一门语言还没有 `ellipse`，这里换成矩形与圆，端点落在边界的
+规则相同。
 
 ### 名字上的方位
 

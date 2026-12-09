@@ -121,7 +121,7 @@ keeps every tutorial compiling and every figure next to its prose.
 
 [`docs/topics/`](docs/topics) is the other format, for the chapters of the manual
 that are reference rather than narrative. One page per subject, each example a few
-lines of code and the picture those lines draw — `coordinates.md` is fourteen ways
+lines of code and the picture those lines draw — `coordinates.md` is seventeen ways
 to say where a point is: a literal pair, a name, an anchor, an angle on that
 anchor, a polar angle, a `t` along a path, a cross (`-|`), an offset, `!…!` in its
 three moods, a foot of a perpendicular — each with a 240×180 card the reader can
