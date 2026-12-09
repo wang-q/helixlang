@@ -1,13 +1,13 @@
 //! Names on paths, and the text that hangs off them.
 //!
-//! `(name, t)` is the arc-length parameter of the named path (`docs/HELIXSVG.md`
+//! `(name, t)` is the arc-length parameter of the named path (`docs/HELIXLANG.md`
 //! §3.1), and `sloped` / `above=` / `below=` are the path speaking about the run
 //! placed on it. The rest is diagnostics: a name that is not there, a `t` outside
 //! `0..=1`, and the two keys that make no sense off a path.
 
-use helixsvg::{Diag, Item, P, compile};
+use helixlang::{Diag, Item, P, compile};
 
-fn compile_ok(src: &str) -> helixsvg::Figure {
+fn compile_ok(src: &str) -> helixlang::Figure {
     match compile(src) {
         Ok(figure) => figure,
         Err(diags) => panic!(
@@ -28,7 +28,7 @@ fn diags(src: &str) -> Vec<Diag> {
     }
 }
 
-fn text(fig: &helixsvg::Figure) -> (P, f32) {
+fn text(fig: &helixlang::Figure) -> (P, f32) {
     let Some(Item::Text { pos, rotate, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Text { .. }))
     else {
@@ -155,7 +155,7 @@ fn a_zero_length_path_has_no_t() {
 #[test]
 fn a_point_may_sit_on_a_path_written_below_it() {
     // A half turn, not a full one: a full turn has no single `A` and is refused
-    // (`docs/HELIXSVG.md` §10.1); a ring is a `circle`, which takes no name.
+    // (`docs/HELIXLANG.md` §10.1); a ring is a `circle`, which takes no name.
     let fig = compile_ok(
         "point (arc, 0.5) name=middle;\ntext (middle) \"q\";\narc center=(0, 0) r=20 from=0 to=180 name=arc;",
     );

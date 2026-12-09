@@ -6,14 +6,14 @@
 //!
 //! The source extension is the tool's name; `tree.hxs → tree.svg` reads as
 //! "the hxs compiler ate it". It used to be `.fig`, which collided with XFig
-//! for no benefit (`docs/HELIXSVG.md` §9).
+//! for no benefit (`docs/HELIXLANG.md` §9).
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::Parser;
-use helixsvg::{Font, Vars, compile_with_font, svg};
+use helixlang::{Font, Vars, compile_with_font, svg};
 
 /// Compile `.hxs` figure sources to SVG.
 #[derive(Parser)]

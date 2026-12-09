@@ -5,9 +5,9 @@
 //! list of pieces with positions. These tests pin that list: which pieces, where,
 //! how big, and which face.
 
-use helixsvg::MathStyle;
-use helixsvg::ir::{MathPart, Rgba};
-use helixsvg::math;
+use helixlang::MathStyle;
+use helixlang::ir::{MathPart, Rgba};
+use helixlang::math;
 
 const INK: Rgba = Rgba::rgb(1.0, 1.0, 1.0);
 
@@ -206,10 +206,10 @@ fn the_box_outside_is_still_the_figures_business() {
 }
 
 /// The measured box of the first (and only) formula a source compiles to.
-fn boxed(src: &str) -> helixsvg::MathBox {
-    let figure = helixsvg::compile(src).unwrap_or_else(|d| panic!("{src}: {d:?}"));
+fn boxed(src: &str) -> helixlang::MathBox {
+    let figure = helixlang::compile(src).unwrap_or_else(|d| panic!("{src}: {d:?}"));
     match figure.items.first() {
-        Some(helixsvg::Item::Math { metrics, .. }) => *metrics,
+        Some(helixlang::Item::Math { metrics, .. }) => *metrics,
         other => panic!("expected one formula, got {other:?}"),
     }
 }
@@ -269,7 +269,7 @@ fn a_formula_stands_alone_unless_it_asks_for_inline() {
 #[test]
 fn inline_and_display_together_are_named() {
     let diags =
-        helixsvg::compile(r#"math (0, 0) "x" inline display;"#).expect_err("both");
+        helixlang::compile(r#"math (0, 0) "x" inline display;"#).expect_err("both");
     assert!(
         diags.iter().any(|d| d.msg.contains("只能写一个")),
         "{diags:?}"
@@ -278,7 +278,8 @@ fn inline_and_display_together_are_named() {
 
 #[test]
 fn a_flag_with_a_value_is_not_a_key() {
-    let diags = helixsvg::compile(r#"math (0, 0) "x" inline=true;"#).expect_err("value");
+    let diags =
+        helixlang::compile(r#"math (0, 0) "x" inline=true;"#).expect_err("value");
     assert!(diags.iter().any(|d| d.msg.contains("裸标志")), "{diags:?}");
 }
 
@@ -288,14 +289,14 @@ fn each_face_states_its_own_baseline() {
     // reason one `BASELINE_EM` for the family was wrong: an italic variable and
     // a roman digit do not sit on the same line when they share it.
     let (ascent, descent) =
-        helixsvg::math::vertical("Main-Regular").expect("Main-Regular");
+        helixlang::math::vertical("Main-Regular").expect("Main-Regular");
     assert!((ascent - 0.903).abs() < 1e-4, "{ascent}");
     assert!((descent - 0.272).abs() < 1e-4, "{descent}");
     let (ascent, descent) =
-        helixsvg::math::vertical("Math-Italic").expect("Math-Italic");
+        helixlang::math::vertical("Math-Italic").expect("Math-Italic");
     assert!((ascent - 0.717).abs() < 1e-4, "{ascent}");
     assert!((descent - 0.218).abs() < 1e-4, "{descent}");
     // A name with no embedded file has no metrics, and says so rather than
     // borrowing another face's.
-    assert!(helixsvg::math::vertical("Cjk-Regular").is_none());
+    assert!(helixlang::math::vertical("Cjk-Regular").is_none());
 }

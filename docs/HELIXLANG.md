@@ -1,4 +1,4 @@
-# helixsvg：图形语言、IR 与两层契约
+# HelixLang：图形语言、IR 与两层契约
 
 > **状态：第一版已落地（原型）。** 本仓已经有解析器、IR、SVG 写出端和
 > `math` 的第一版，并带一个命令行 `hxs`：`figures/tree.hxs` 编成一张带公式的树，浏览器
@@ -164,7 +164,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 
 两份数字确实会漂，所以两边各有一条测试：`palette.rs` 自己的那条查"名单与查表是否一致"，
 `theme.rs` 的 `every_colour_a_figure_can_name_is_this_file_s_constant` 逐个名字比 sRGBA——
-改一边不改另一边就红。**调色板不搬进 `helixsvg`**：真要 `theme.rs` 反过来引用，是等出现第三个
+改一边不改另一边就红。**调色板不搬进 `helixlang`**：真要 `theme.rs` 反过来引用，是等出现第三个
 取色路径再说，现在只有两份、且有测试盯着。
 
 ### 2.4 作用域与命名
@@ -294,7 +294,7 @@ text (…) $fills:label size=$( $bar_size * ( width( $fills:label, $bar_size ) +
    份表，所以图里按行心排的字和渲染端画出来的行盒不会差半个像素。`math` 只有基线：公式的
    descent 比文字深（`\frac` 的分母会往下探），按包围盒对齐会让同一行的公式与文字错开半
    个行高，这是排版上最刺眼的错。宽度、ascent、descent 取字体表，不许自己估。
-4. **正文的宽度取自字体字节，不是估的**。`helixsvg::Font` 在编译时读 TTF 的 `head`
+4. **正文的宽度取自字体字节，不是估的**。`helixlang::Font` 在编译时读 TTF 的 `head`
    （upm）、`hhea`（ascent/descent）与 `hmtx`/`cmap`（每个字符的 advance），所以 `anchor=e`
    正好结束在给的点上，包围盒是**行盒**——比字形墨迹高一点，上边留给大写字母、下边留给
    descender。**不再有一张旁路的字宽表**：表与子集是一份数据的两份抄本，改字体时只会有一份
@@ -450,8 +450,8 @@ let mut vars = Vars::new();
 vars.insert("gutter_x".into(), Var::Num(-688.0));
 vars.insert("dy_m3".into(), Var::Num(268.0));
 vars.insert("text".into(), Var::Num(26.0));
-let figure = helixsvg::compile_with(source, &vars)?;          // 量字用 crate 内置的 ASCII 面
-let figure = helixsvg::compile_with_font(source, &vars, &font)?; // 量字用调用方画字的那份字节
+let figure = helixlang::compile_with(source, &vars)?;          // 量字用 crate 内置的 ASCII 面
+let figure = helixlang::compile_with_font(source, &vars, &font)?; // 量字用调用方画字的那份字节
 ```
 
 十种值：四种标量、四种序列，外加一行（`Record`）与一列行（`Records`）。
@@ -825,7 +825,7 @@ layer 2;   // 压在柱上的两条规则
 ### 2.12 字体的数：五个总是绑好的名字
 
 一张图要把一行字"坐在"一条线上，得知道这个 face 的行心离基线多远；要算一格够不够宽，
-得知道等宽字一个字符多宽。这些是**字体的数**，不是版面的数——而 `helixsvg` 自己就能量：
+得知道等宽字一个字符多宽。这些是**字体的数**，不是版面的数——而 `helixlang` 自己就能量：
 `Font::from_bytes` 读 TTF 的 `head`/`hhea`/`hmtx`，渲染端画的是同一份字节，所以它们**
 在每份图里都绑好了**，不用场景往袋里搬：
 
@@ -1143,7 +1143,7 @@ em 作单位、**y 向下、基线在布局空间 `y = height` 处**。那套换
 
 ### 5.3 与过程式绘制的关系
 
-- `helixsvg`（文字入口）：声明式，写字符串，编译成 `Figure`。适合"形状一次定型"的东西。
+- `helixlang`（文字入口）：声明式，写字符串，编译成 `Figure`。适合"形状一次定型"的东西。
 - `ink`（过程式入口）：在 Rust 里推 `Item`，同一个渲染端。适合逐拍变化的几何——`taxonomy`
   的树就是每拍重算一遍再 repaint。
 
@@ -1197,7 +1197,7 @@ assets/scenes/linkage/figure.hxs    // 整屏：染色体与三处位点、两�
   "这个 p 落在轴的哪儿"都是文件自己的 `log10`；场景只交原始数与轴的两端 `$log_min` /
   `$log_span`（`LESSONS.md` §180）。**排序**也进了语言（`sort( $列, 字段 )`，§2.10.1）：
   它要的不是比较，是"按这一项排"——并列的稳定次序由语言给，场景不必再自己排一遍再绑成
-  `mark_1..3`。**字体不在这张单子上**：`helixsvg` 自己从图的字体字节里量（`Font`，§2.12），
+  `mark_1..3`。**字体不在这张单子上**：`helixlang` 自己从图的字体字节里量（`Font`，§2.12），
   `$ui_ascent` / `$ui_half` / `$mono_half` / `$mono_advance` 在每份图里都绑好，场景一个
   字体数都不用交。
 - 变量由场景从布局算（§2.9）。文件里读到的不是魔法常数，而是 `$base`、`$gy`、`$bar_a`
@@ -1250,7 +1250,7 @@ assets/scenes/linkage/figure.hxs    // 整屏：染色体与三处位点、两�
 `Main-Regular` 0.914、`Math-Italic` 0.846；规则给出的对应值是 1.000 / 0.935 / 0.916 / 0.850。
 **按字面各算各的**——0.916 与 0.850 差 0.066 em，
 一行里混了斜体变量与正体数字就看得出来。`math` 因此按 `MathPart::Glyph` 的 `face` 查
-`helixsvg::math::vertical`，不再有一个家族的常数。正文的 `hhea` 由 `Font` 从子集 TTF 里
+`helixlang::math::vertical`，不再有一个家族的常数。正文的 `hhea` 由 `Font` 从子集 TTF 里
 读（`ui_font::face()`，`ascender()/descender()`）；等宽那套是 Bevy 自带的 Fira Mono 子集，
 不在那张图里，按上表的 0.935 用常数。
 推导与量法见 `LESSONS.md` §62。
@@ -1341,7 +1341,7 @@ hxs figures/tree.hxs --font faces/noto.ttf   # 量字改用它，不再用内置
   一个输入、`-o *.html` 出一页，都由 `tests/cli.rs` 跑**真二进制**盯着：`src/bin/hxs.rs`
   自己的单测只看得到 `destination()`。
 - 基准文件就是它自己的输出：`hxs figures/tree.hxs -o tests/golden/tree.svg` 出基准，
-  `cargo test -p helixsvg` 比对。两张样例分工写在 `tests/golden.rs` 顶上（`tree` 管布局、
+  `cargo test -p helixlang` 比对。两张样例分工写在 `tests/golden.rs` 顶上（`tree` 管布局、
   `primer` 管写出端），`figures/` 与 `golden/` 两个集合必须相等。
 - `--html` 的页面底色取自调色板的 `bg`，不写死十六进制——换主题时预览跟着换。
 
@@ -1388,7 +1388,7 @@ hxs figures/tree.hxs --font faces/noto.ttf   # 量字改用它，不再用内置
 
 - **`arc_to_cubics` 的非弧入参**：只接 `Seg::Arc`，非弧返回 `None`，不做“原样返回”的静默
   分支。函数还不存在，等 `pdf.rs` 那一步。
-- **名字**：先不改（`helixsvg` / `hxs` / `.hxs`），到写 `pdf.rs` 之前做一次机械改名（候选
+- **名字**：先不改（`helixlang` / `hxs` / `.hxs`），到写 `pdf.rs` 之前做一次机械改名（候选
   `helixfig` / `.hxf` / `hxf`），范围见 §2.1（后缀的五处）、§8 末的代码位置与
   `LESSONS.md` §133。
 

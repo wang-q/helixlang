@@ -2,7 +2,7 @@
 //!
 //! The language is data, not a program: there are no variables, no loops and no
 //! expressions. Every statement ends with `;`, every option is `key=value`, and
-//! a coordinate is either `(x, y)` or `(name)`. See `docs/HELIXSVG.md` §2.
+//! a coordinate is either `(x, y)` or `(name)`. See `docs/HELIXLANG.md` §2.
 
 use crate::ir::Rgba;
 
@@ -34,7 +34,7 @@ pub enum Coord {
     /// `(name)`, resolved once every `point` is known.
     Named(String),
     /// `(name, t)`, a point on a named path: `t` is the arc-length parameter,
-    /// `0` at the start and `1` at the end (`docs/HELIXSVG.md` §3.1).
+    /// `0` at the start and `1` at the end (`docs/HELIXLANG.md` §3.1).
     OnPath { name: String, t: f32 },
 }
 

@@ -1,4 +1,4 @@
-# helixsvg
+# HelixLang
 
 A small declarative figure language. A `.hxs` file compiles to an IR and writes
 SVG (or HTML); formulas go through [ratex](https://crates.io/crates/ratex-layout)
@@ -20,10 +20,10 @@ $ hxs --help
 As a library:
 
 ```rust
-let vars = helixsvg::Vars::new();
-let figure = helixsvg::compile(source, &vars)?;   // built-in face
-let figure = helixsvg::compile_with_font(source, &vars, &font)?; // your face
-let svg = helixsvg::svg::to_svg(&figure);
+let vars = helixlang::Vars::new();
+let figure = helixlang::compile(source, &vars)?;   // built-in face
+let figure = helixlang::compile_with_font(source, &vars, &font)?; // your face
+let svg = helixlang::svg::to_svg(&figure);
 ```
 
 ## What is in the box
@@ -35,7 +35,7 @@ let svg = helixsvg::svg::to_svg(&figure);
 - `figures/*.hxs` — worked examples; `tests/golden/*.svg` — byte-for-byte
   baselines for the layout and for the writer.
 
-The grammar and the rules are in [`docs/HELIXSVG.md`](docs/HELIXSVG.md). The
+The grammar and the rules are in [`docs/HELIXLANG.md`](docs/HELIXLANG.md). The
 examples in `figures/` are the shortest way to see each feature.
 
 ## Fonts

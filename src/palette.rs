@@ -48,7 +48,7 @@ pub fn get(name: &str) -> Option<Rgba> {
     Some(c)
 }
 
-/// Every name `get` accepts, in the order `docs/HELIXSVG.md` lists them.
+/// Every name `get` accepts, in the order `docs/HELIXLANG.md` lists them.
 pub const NAMES: [&str; 28] = [
     "bg",
     "accent",

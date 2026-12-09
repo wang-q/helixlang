@@ -1,10 +1,10 @@
 //! Where an arrow may go, and which way it points.
 //!
-//! The diagnostics half is the rule in `docs/HELIXSVG.md` §3.1: an `arrow`
+//! The diagnostics half is the rule in `docs/HELIXLANG.md` §3.1: an `arrow`
 //! on a shape with no ends, or on a path with no length, is an error instead of
 //! being accepted and silently dropped.
 
-use helixsvg::{Diag, compile};
+use helixlang::{Diag, compile};
 
 /// The tip-to-base direction of every arrow head in a document, in SVG
 /// coordinates (y down). A head is the one path that closes with `Z`.
@@ -34,7 +34,7 @@ fn head_vectors(svg: &str) -> Vec<(f32, f32)> {
         .collect()
 }
 
-fn compile_ok(src: &str) -> helixsvg::Figure {
+fn compile_ok(src: &str) -> helixlang::Figure {
     match compile(src) {
         Ok(figure) => figure,
         Err(diags) => panic!(
@@ -143,7 +143,7 @@ fn arrows_on_open_paths_are_accepted() {
 /// its own tip, which `head_vectors` would divide by zero on.
 #[test]
 fn a_looping_curve_head_does_not_collapse() {
-    let svg = helixsvg::svg::to_svg(&compile_ok(
+    let svg = helixlang::svg::to_svg(&compile_ok(
         "curve (0, 0) (0, 0) (100, 100) (0, 0) arrow=both stroke=text;",
     ));
     let heads = head_vectors(&svg);
@@ -161,7 +161,7 @@ fn a_looping_curve_head_does_not_collapse() {
 fn a_curve_arrow_follows_the_tangent_and_lands_on_the_flipped_side() {
     // `bend` (0,0) → (10,0), lift 4: the end tangent is (3.33, −5.33), 58° below
     // the chord. In SVG that is down-right, not the chord's straight right.
-    let svg = helixsvg::svg::to_svg(&compile_ok(
+    let svg = helixlang::svg::to_svg(&compile_ok(
         "bend (0, 0) (10, 0) lift=4 arrow=end stroke=text;",
     ));
     let heads = head_vectors(&svg);
@@ -172,7 +172,7 @@ fn a_curve_arrow_follows_the_tangent_and_lands_on_the_flipped_side() {
 
 #[test]
 fn an_arc_gets_a_head_along_its_end_tangent() {
-    let svg = helixsvg::svg::to_svg(&compile_ok(
+    let svg = helixlang::svg::to_svg(&compile_ok(
         "arc center=(0, 0) r=10 from=0 to=90 arrow=end stroke=text;",
     ));
     let heads = head_vectors(&svg);
@@ -184,7 +184,7 @@ fn an_arc_gets_a_head_along_its_end_tangent() {
 
 #[test]
 fn both_ends_of_a_line_get_a_head() {
-    let svg = helixsvg::svg::to_svg(&compile_ok(
+    let svg = helixlang::svg::to_svg(&compile_ok(
         "line (0, 0) (10, 0) arrow=both stroke=text;",
     ));
     assert_eq!(head_vectors(&svg).len(), 2);

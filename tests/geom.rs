@@ -1,12 +1,12 @@
 //! The geometry every backend reads: segments, length, arc length, ends.
 //!
-//! The numbers here are the acceptance criteria of `docs/HELIXSVG.md` §3.1:
+//! The numbers here are the acceptance criteria of `docs/HELIXLANG.md` §3.1:
 //! a quarter arc is `πr/2`, a cubic is measured against a 256-sample walk, a
 //! rounded rectangle loses `8r` and gains `2πr`, and a zero-length segment in
 //! the middle of a path does not kill the path.
 
-use helixsvg::geom::{self, Path, Seg};
-use helixsvg::ir::{Item, P, Style};
+use helixlang::geom::{self, Path, Seg};
+use helixlang::ir::{Item, P, Style};
 use std::f32::consts::FRAC_1_SQRT_2;
 
 const TOL: f32 = 1e-3;
@@ -417,11 +417,11 @@ fn points_and_text_have_no_path() {
     assert!(
         geom::resolve(&Item::Text {
             pos: P::new(0.0, 0.0),
-            anchor: helixsvg::Anchor::West,
+            anchor: helixlang::Anchor::West,
             text: "x".into(),
             size: 12.0,
-            color: helixsvg::Rgba::rgb(1.0, 1.0, 1.0),
-            face: helixsvg::Face::Ui,
+            color: helixlang::Rgba::rgb(1.0, 1.0, 1.0),
+            face: helixlang::Face::Ui,
             rotate: 0.0,
         })
         .is_none()

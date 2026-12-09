@@ -1,8 +1,8 @@
 //! Parser, styles and the IR contract, all without a GPU.
 
-use helixsvg::{Anchor, Item, P, compile};
+use helixlang::{Anchor, Item, P, compile};
 
-fn ok(src: &str) -> helixsvg::Figure {
+fn ok(src: &str) -> helixlang::Figure {
     match compile(src) {
         Ok(figure) => figure,
         Err(diags) => panic!(
@@ -29,7 +29,7 @@ fn err(src: &str) -> String {
 
 /// The diagnostics themselves, for the tests that assert on the line a mistake
 /// is reported on rather than on its wording.
-fn diags(src: &str) -> Vec<helixsvg::Diag> {
+fn diags(src: &str) -> Vec<helixlang::Diag> {
     match compile(src) {
         Ok(_) => panic!("这份源码应该报错：{src}"),
         Err(diags) => diags,
@@ -97,7 +97,7 @@ fn a_style_chain_resolves_outside_in() {
         panic!("第一个图元应该是线");
     };
     assert_eq!(style.width, 5.0);
-    assert_eq!(style.stroke, Some(helixsvg::palette::get("warm").unwrap()));
+    assert_eq!(style.stroke, Some(helixlang::palette::get("warm").unwrap()));
 }
 
 #[test]
@@ -171,7 +171,7 @@ fn a_named_ink_can_carry_its_opacity() {
         panic!("第一个图元应该是线");
     };
     let ink = style.stroke.expect("线要有颜色");
-    let gap = helixsvg::palette::get("gap").expect("`gap` 是名字");
+    let gap = helixlang::palette::get("gap").expect("`gap` 是名字");
     assert_eq!(
         (ink.r, ink.g, ink.b),
         (gap.r, gap.g, gap.b),
@@ -256,13 +256,13 @@ fn a_real_key_in_the_wrong_statement_is_not_a_typo() {
     // "unknown key `color`, did you mean `color`?" was the hint pointing at the
     // word itself; the two cases have to be told apart.
     let diags =
-        helixsvg::compile("line (0, 0) (10, 10) color=accent;").expect_err("color");
+        helixlang::compile("line (0, 0) (10, 10) color=accent;").expect_err("color");
     let msg = &diags[0].msg;
     assert!(msg.contains("不能用在这条语句上"), "{msg}");
     assert!(!msg.contains("是不是"), "{msg}");
 
     let diags =
-        helixsvg::compile("line (0, 0) (10, 10) strok=accent;").expect_err("typo");
+        helixlang::compile("line (0, 0) (10, 10) strok=accent;").expect_err("typo");
     let msg = &diags[0].msg;
     assert!(msg.contains("是不是 `stroke`"), "{msg}");
 }
@@ -461,7 +461,7 @@ fn a_column_counts_characters() {
 
 // ---------------------------------------------------------------- 算术
 
-use helixsvg::{Var, Vars, compile_with};
+use helixlang::{Var, Vars, compile_with};
 
 /// A `let` and a `$()` fold before parsing, so the parser only ever reads a
 /// number — which is what keeps the IR, the diagnostics and the font subset
@@ -544,7 +544,7 @@ fn a_count_is_the_length_of_the_run_it_names() {
 fn a_run_sorts_by_a_field_and_reads_back_row_by_row() {
     let mut vars = Vars::new();
     let row = |at: f64, name: &str| {
-        let mut record = helixsvg::Record::new();
+        let mut record = helixlang::Record::new();
         record.insert("at".to_string(), Var::Num(at));
         record.insert("name".to_string(), Var::Text(name.to_string()));
         record
@@ -656,7 +656,7 @@ fn valign_places_a_line_by_its_middle() {
     let Item::Text { pos, .. } = &fig.items[0] else {
         panic!("应该是一段文字");
     };
-    let want = -(helixsvg::font::ascent() - helixsvg::font::descent()) * 0.5 * 10.0;
+    let want = -(helixlang::font::ascent() - helixlang::font::descent()) * 0.5 * 10.0;
     assert!((pos.y - want).abs() < 1e-4, "{} vs {want}", pos.y);
 }
 
@@ -676,7 +676,7 @@ fn text_still_lands_on_its_baseline_by_default() {
 fn a_turned_run_turns_in_place() {
     let flat = ok("text (0, 0) \"abc\" size=10 mono anchor=c valign=middle;");
     let up = ok("text (0, 0) \"abc\" size=10 mono anchor=c valign=middle rotate=90;");
-    let centre = |fig: &helixsvg::Figure| {
+    let centre = |fig: &helixlang::Figure| {
         P::new(
             (fig.bounds.min.x + fig.bounds.max.x) * 0.5,
             (fig.bounds.min.y + fig.bounds.max.y) * 0.5,
@@ -688,7 +688,7 @@ fn a_turned_run_turns_in_place() {
         "中点不动"
     );
     // 三个字母、字号 10：横着是 18 宽 12 高，竖起来正好换过来。
-    let size = |fig: &helixsvg::Figure| {
+    let size = |fig: &helixlang::Figure| {
         (
             fig.bounds.max.x - fig.bounds.min.x,
             fig.bounds.max.y - fig.bounds.min.y,
@@ -980,7 +980,7 @@ fn a_value_can_be_chosen_between_two_names() {
     };
     assert_eq!(
         style.fill,
-        Some(helixsvg::palette::get("accent").expect("a colour"))
+        Some(helixlang::palette::get("accent").expect("a colour"))
     );
 
     let fig = ok("rect (0, 0) (10, 10) fill=pick( 2 < 1, accent, gap );");
@@ -989,26 +989,26 @@ fn a_value_can_be_chosen_between_two_names() {
     };
     assert_eq!(
         style.fill,
-        Some(helixsvg::palette::get("gap").expect("a colour"))
+        Some(helixlang::palette::get("gap").expect("a colour"))
     );
 }
 
 /// 两臂里也能有 `$`，所以一条按行取色的语句不必先在场景里摊成两列。
 #[test]
 fn a_chosen_arm_is_spelled_like_any_other_name() {
-    let mut vars = helixsvg::Vars::new();
+    let mut vars = helixlang::Vars::new();
     vars.insert(
         "rows".to_string(),
-        helixsvg::Var::Records(vec![
-            [("n".to_string(), helixsvg::Var::Num(1.0))]
+        helixlang::Var::Records(vec![
+            [("n".to_string(), helixlang::Var::Num(1.0))]
                 .into_iter()
                 .collect(),
-            [("n".to_string(), helixsvg::Var::Num(0.0))]
+            [("n".to_string(), helixlang::Var::Num(0.0))]
                 .into_iter()
                 .collect(),
         ]),
     );
-    let figure = match helixsvg::compile_with(
+    let figure = match helixlang::compile_with(
         "rect (0, 0) (10, 10) fill=pick( $rows:n > 0.5, accent, gap );",
         &vars,
     ) {
@@ -1043,7 +1043,7 @@ fn a_pick_can_be_an_arm_of_a_pick() {
     };
     assert_eq!(
         style.fill,
-        Some(helixsvg::palette::get("match").expect("a colour"))
+        Some(helixlang::palette::get("match").expect("a colour"))
     );
 }
 
@@ -1086,8 +1086,8 @@ fn a_colour_can_be_mixed_from_two() {
     let Item::Rect { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是矩形");
     };
-    let bg = helixsvg::palette::get("bg").expect("a colour");
-    let accent = helixsvg::palette::get("accent").expect("a colour");
+    let bg = helixlang::palette::get("bg").expect("a colour");
+    let accent = helixlang::palette::get("accent").expect("a colour");
     // 混出来的颜色写成 `#rrggbbaa`，所以它回来时是八个位一通道的那个数——
     // 这是搬图唯一有损的一步（`LESSONS.md` §139），差不超过一档。
     let near = |got: f32, want: f32| (got - want).abs() <= 1.0 / 255.0;
@@ -1118,19 +1118,19 @@ fn a_mix_amount_is_clamped() {
 /// 两臂与量都照常过一遍替换：一条按行取色的语句不必先摊成三列。
 #[test]
 fn a_mix_takes_its_amount_from_the_bag() {
-    let mut vars = helixsvg::Vars::new();
+    let mut vars = helixlang::Vars::new();
     vars.insert(
         "rows".to_string(),
-        helixsvg::Var::Records(vec![
-            [("t".to_string(), helixsvg::Var::Num(0.0))]
+        helixlang::Var::Records(vec![
+            [("t".to_string(), helixlang::Var::Num(0.0))]
                 .into_iter()
                 .collect(),
-            [("t".to_string(), helixsvg::Var::Num(1.0))]
+            [("t".to_string(), helixlang::Var::Num(1.0))]
                 .into_iter()
                 .collect(),
         ]),
     );
-    let figure = match helixsvg::compile_with(
+    let figure = match helixlang::compile_with(
         "rect (0, 0) (10, 10) fill=mix( bg, accent, $rows:t );",
         &vars,
     ) {
@@ -1144,7 +1144,7 @@ fn a_mix_takes_its_amount_from_the_bag() {
                 .join("\n")
         ),
     };
-    let fills: Vec<helixsvg::Rgba> = figure
+    let fills: Vec<helixlang::Rgba> = figure
         .items
         .iter()
         .filter_map(|item| match item {
@@ -1154,18 +1154,18 @@ fn a_mix_takes_its_amount_from_the_bag() {
         .collect();
     assert_eq!(fills.len(), 2);
     // 两端就是两个本色，但都过了 `#rrggbbaa` 那一道（一档之内）。
-    let near = |got: helixsvg::Rgba, want: helixsvg::Rgba| {
+    let near = |got: helixlang::Rgba, want: helixlang::Rgba| {
         (got.r - want.r).abs() <= 1.0 / 255.0
             && (got.g - want.g).abs() <= 1.0 / 255.0
             && (got.b - want.b).abs() <= 1.0 / 255.0
     };
     assert!(near(
         fills[0],
-        helixsvg::palette::get("bg").expect("a colour")
+        helixlang::palette::get("bg").expect("a colour")
     ));
     assert!(near(
         fills[1],
-        helixsvg::palette::get("accent").expect("a colour")
+        helixlang::palette::get("accent").expect("a colour")
     ));
 }
 
@@ -1186,10 +1186,10 @@ fn a_zero_size_text_is_not_written() {
         "let wide = 0;\ntext (0, 0) \"A1 860\" size=$( 15 * $wide );\nrect (0, 0) (10, 10) fill=accent;",
     );
     assert_eq!(fig.items.len(), 2, "IR 里两条都在，宽为零而已");
-    let svg = helixsvg::svg::to_svg(&fig);
+    let svg = helixlang::svg::to_svg(&fig);
     assert!(!svg.contains("<text"), "{svg}");
     assert!(svg.contains("<rect"), "别的照写：{svg}");
 
     let fig = ok("let wide = 1;\ntext (0, 0) \"A1 860\" size=$( 15 * $wide );");
-    assert!(helixsvg::svg::to_svg(&fig).contains("font-size=\"15\""));
+    assert!(helixlang::svg::to_svg(&fig).contains("font-size=\"15\""));
 }

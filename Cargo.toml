@@ -1,5 +1,5 @@
 [package]
-name = "helixsvg"
+name = "helixlang"
 description = "A small declarative figure language: DSL to IR to SVG, with real math typesetting."
 version = "0.1.0"
 edition = "2024"

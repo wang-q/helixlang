@@ -8,10 +8,10 @@
 
 use std::path::Path;
 
-use helixsvg::font;
+use helixlang::font;
 
-fn ok(src: &str) -> helixsvg::Figure {
-    helixsvg::compile(src).unwrap_or_else(|d| panic!("{src}: {d:?}"))
+fn ok(src: &str) -> helixlang::Figure {
+    helixlang::compile(src).unwrap_or_else(|d| panic!("{src}: {d:?}"))
 }
 
 #[test]

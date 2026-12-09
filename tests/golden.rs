@@ -9,8 +9,8 @@
 //! `group`). Regenerate after a *deliberate* change and read the diff:
 //!
 //! ```text
-//! cargo run -p helixsvg --bin hxs -- crates/helixsvg/figures/tree.hxs \
-//!     -o crates/helixsvg/tests/golden/tree.svg
+//! cargo run -p helixlang --bin hxs -- crates/helixlang/figures/tree.hxs \
+//!     -o crates/helixlang/tests/golden/tree.svg
 //! ```
 //!
 //! Line endings are not normalised here: `.gitattributes` pins `eol=lf`, so the
@@ -18,7 +18,7 @@
 
 use std::path::{Path, PathBuf};
 
-use helixsvg::{compile, svg};
+use helixlang::{compile, svg};
 
 fn check(name: &str, source: &str, golden: &str) {
     let figure = match compile(source) {

@@ -2,7 +2,7 @@
 //!
 //! `src/bin/hxs.rs`'s own tests decide where a path lands; these run the
 //! executable and check what a *batch* does — which is the promise
-//! `HELIXSVG.md` §7 makes and no unit test over `destination()` can keep.
+//! `HELIXLANG.md` §7 makes and no unit test over `destination()` can keep.
 //!
 //! Every case works in its own directory under the system temp dir, so the
 //! tests can run in parallel and leave no files behind.

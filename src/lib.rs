@@ -6,7 +6,7 @@
 //! up**, so a figure reads the same way it is laid out in world space; the one
 //! flip to SVG's y-down lives in [`svg`].
 //!
-//! Command line: `hxs`. Spec: `docs/HELIXSVG.md`. Renderer: `helixplay-app`.
+//! Command line: `hxs`. Spec: `docs/HELIXLANG.md`. Renderer: `helixplay-app`.
 
 pub mod calc;
 pub mod font;

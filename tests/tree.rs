@@ -4,9 +4,9 @@
 //! and the layout (four properties that make a drawing a tree rather than a
 //! pile of segments).
 
-use helixsvg::ir::{Anchor, Item, P, Rgba, Style};
-use helixsvg::newick::{self, Node};
-use helixsvg::tree::{self, Mode, Options};
+use helixlang::ir::{Anchor, Item, P, Rgba, Style};
+use helixlang::newick::{self, Node};
+use helixlang::tree::{self, Mode, Options};
 
 fn opt(mode: Mode) -> Options {
     Options {
@@ -194,7 +194,7 @@ fn a_single_taxon_is_a_label_and_nothing_else() {
 
 #[test]
 fn the_statement_puts_the_root_where_it_was_asked_to() {
-    let figure = helixsvg::compile(
+    let figure = helixlang::compile(
         "tree (100, 50) \"((A:1,B:1):1,C:2);\" depth=200 gap=40 size=12;",
     )
     .expect("compiles");
@@ -219,7 +219,7 @@ fn the_statement_puts_the_root_where_it_was_asked_to() {
 
 #[test]
 fn a_group_scales_a_tree_with_it() {
-    let figure = helixsvg::compile(
+    let figure = helixlang::compile(
         "group at=(200, 0) scale=2 { tree (0, 0) \"(A:1,B:1);\" depth=100 gap=20 size=10; }",
     )
     .expect("compiles");
@@ -245,17 +245,18 @@ fn a_group_scales_a_tree_with_it() {
 
 #[test]
 fn what_a_tree_cannot_be_told_says_so() {
-    let err = helixsvg::compile("tree (0, 0) \"(A,B);\" depth=100;");
+    let err = helixlang::compile("tree (0, 0) \"(A,B);\" depth=100;");
     assert!(err.is_ok(), "sanity: this one is fine");
 
     let missing =
-        helixsvg::compile("tree (0, 0) \"(A,B);\" gap=20;").expect_err("no depth");
+        helixlang::compile("tree (0, 0) \"(A,B);\" gap=20;").expect_err("no depth");
     assert!(missing[0].msg.contains("depth="), "{}", missing[0].msg);
 
-    let broken = helixsvg::compile("tree (0, 0) \"(A,B;\" depth=100;").expect_err("bad");
+    let broken =
+        helixlang::compile("tree (0, 0) \"(A,B;\" depth=100;").expect_err("bad");
     assert!(broken[0].msg.contains("第 "), "{}", broken[0].msg);
 
-    let mode = helixsvg::compile("tree (0, 0) \"(A,B);\" depth=100 mode=radial;")
+    let mode = helixlang::compile("tree (0, 0) \"(A,B);\" depth=100 mode=radial;")
         .expect_err("bad");
     assert!(mode[0].msg.contains("cladogram"), "{}", mode[0].msg);
 }
