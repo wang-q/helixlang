@@ -1,8 +1,8 @@
 //! Variables: `$name` in a figure source, filled from the caller.
 //!
-//! A figure that a scene draws is not a picture, it is a picture *of some
-//! numbers*. The scene knows them — where the plot's axis stands, how tall the
-//! window is, what this language calls the axis — and the drawing should not
+//! A figure is not a picture, it is a picture *of some numbers*. The caller
+//! knows them — where the plot's axis stands, how tall the window is, what this
+//! language calls the axis — and the drawing should not
 //! have to be rewritten to take them. So the language has one binding form:
 //!
 //! ```text
@@ -50,7 +50,7 @@
 //!
 //! # A column of numbers, not one number
 //!
-//! A bar chart is one mark per datum, and a scene should not have to write that
+//! A bar chart is one mark per datum, and a caller should not have to write that
 //! loop in Rust — a chart with twenty-eight bars would be twenty-eight variables
 //! or twenty-eight statements, neither of which is a drawing. So a variable may
 //! hold a **run**: a list of numbers, of points, or of strings. A statement that
@@ -68,39 +68,40 @@
 //!
 //! # 一条记录，一行里几个值
 //!
-//! A table row is several values that belong together: one locus has two
-//! frequencies, a name, a gap, three inks. Handing those over as twelve parallel
-//! runs means twelve lists that must be built in step and twelve places to
-//! forget one — and the file cannot say that they are the same row. So a run may
-//! be a run of **records**, and a statement names the field it wants:
+//! A table row is several values that belong together: a measurement, a label,
+//! a colour. Handing those over as three parallel runs means three lists that
+//! must be built in step and three places to forget one — and the file cannot
+//! say that they are the same row. So a run may be a run of **records**, and a
+//! statement names the field it wants:
 //!
 //! ```text
-//! rect ($bar1_x, $row_y) ($( $bar1_x + $bar_w * $loci:p1 ), $row_y + 10) fill=$loci:bar1;
-//! text ($page_left, $row_y) $loci:name size=15 mono;
+//! rect ($x0, $y) ($( $x0 + $w * $items:value ), $y + 10) fill=$items:ink;
+//! text ($x0, $y) $items:name size=15 mono;
 //! ```
 //!
-//! `$loci:p1` is the `p1` field of the *i*-th record in the *i*-th copy, exactly
-//! where `$p1` would have been the *i*-th element of a run of numbers. All fields
-//! of one record travel together, so a field added to a row is one entry in one
-//! place, and a misspelt field is reported where the `$` is rather than printing
-//! the wrong column's value.
+//! `$items:value` is the `value` field of the *i*-th record in the *i*-th copy,
+//! exactly where `$value` would have been the *i*-th element of a run of numbers.
+//! All fields of one record travel together, so a field added to a row is one
+//! entry in one place, and a misspelt field is reported where the `$` is rather
+//! than printing the wrong column's value.
 //!
-//! A record is not a value a slot can take: `$loci` alone, or a scalar with a
+//! A record is not a value a slot can take: `$items` alone, or a scalar with a
 //! `:field` after it, is a mistake and says so.
 //!
 //! # 一句话里的洞
 //!
 //! A line of prose is data too, and it is not always the same sentence: "第 3
-//! 个位点：两群 0.8 和 0.4" changes every tick. The sentence lives in the
-//! scene's copy file, the numbers live in the bag the scene hands over — so a
-//! string value may carry `{name}` holes, and they are filled from the same bag
-//! the drawing reads ([`interpolate`]):
+//! 项：0.8 和 0.4" changes with the data. The template lives with the caller,
+//! the numbers live in the bag the caller hands over — so a string value may
+//! carry `{name}` holes, and they are filled from the same bag the drawing reads
+//! ([`interpolate`]):
 //!
 //! ```text
-//! text ($page_left, $foot) $strip size=20;
+//! text ($x0, $footer) $caption size=20;
 //! ```
 //!
-//! with `strip.walk: 第 {index:0} 位点：两群 {p1:2} 和 {p2:2}` in the copy file.
+//! with `caption.walk: 第 {index:0} 项：{value:2} 和 {other:2}` in the caller's
+//! text table.
 //! `{name}` is two places after the point, `{name:0}` a whole number, and a
 //! text value inside a hole is inserted as it stands (a sentence may name
 //! another sentence). The pass runs at substitution time, so the parser still
@@ -133,7 +134,7 @@ pub type Record = BTreeMap<String, Var>;
 #[derive(Clone, Debug, PartialEq)]
 pub enum Var {
     /// A number: a coordinate component, a radius, a size — and the reading a
-    /// sentence prints. Kept as `f64` so a value a scene computed is the value
+    /// sentence prints. Kept as `f64` so a value a caller computed is the value
     /// the language writes out: narrowing it to `f32` on the way in would move
     /// `0.495` to the far side of its own rounding and print one digit off.
     Num(f64),
@@ -179,9 +180,9 @@ pub fn record<const N: usize>(pairs: [(&str, Var); N]) -> Record {
 ///
 /// A picture that sets a word on a line has to know how far that face's middle
 /// sits above its baseline, and how wide a monospaced character is. Those are
-/// facts about the font, not about the screen, and this crate is the one that
+/// facts about the font, not about the figure, and this crate is the one that
 /// ships the table ([`crate::font`]) — so they are bound here rather than
-/// carried through the scene's bag. All five are in **em**: multiply by the
+/// carried through the caller's bag. All five are in **em**: multiply by the
 /// size the statement is set at.
 ///
 /// ```text
@@ -192,7 +193,7 @@ pub fn record<const N: usize>(pairs: [(&str, Var); N]) -> Record {
 /// A `let` may not take one of these names ([`bind`] refuses a second
 /// definition), which is the point: one metric, one definition, in the table
 /// the renderer also reads. A caller that binds one of them anyway wins, which
-/// is how a test pins a metric — never how a scene should lay a page out.
+/// is how a test pins a metric — never how a figure should lay out a page.
 pub fn font_vars() -> Vars {
     font_vars_of(Font::builtin())
 }
@@ -216,8 +217,8 @@ pub fn font_vars_of(font: &Font) -> Vars {
 
 /// Expands every `$name` in `src`, leaving strings and comments alone.
 ///
-/// Reports every problem it meets rather than stopping at the first: a scene
-/// that forgot two variables should hear about both in one run, and a scene
+/// Reports every problem it meets rather than stopping at the first: a caller
+/// that forgot two variables should hear about both in one run, and a caller
 /// whose two runs disagree about their length should hear about that too.
 pub fn substitute(src: &str, vars: &Vars) -> Result<String, Vec<Diag>> {
     substitute_with(src, vars, Font::builtin())
@@ -267,7 +268,7 @@ fn expand_all(
     let mut diags = Vec::new();
     // `let` binds for the rest of the file, on top of what the caller gave —
     // and the font's numbers sit underneath both, so a picture can set a word
-    // on a line without the scene carrying a metric over. A caller that names
+    // on a line without the caller carrying a metric over. A caller that names
     // one of them still wins, which is how a test pins it.
     let mut scope = font_vars_of(font);
     scope.extend(
@@ -304,7 +305,7 @@ fn expand_all(
 
 /// The name whose value is which copy of a statement this is, from one.
 ///
-/// Reserved: a scene cannot bind it, and a statement that mentions it is never
+/// Reserved: a caller cannot bind it, and a statement that mentions it is never
 /// taken for one that runs.
 const COPY: &str = "i";
 
@@ -506,9 +507,9 @@ fn run_name(src: &str, scope: &Vars) -> Option<usize> {
 
 /// `count( $列 )`: how many entries the column has.
 ///
-/// The length is the column's, so a scene that hands a column over never hands
+/// The length is the column's, so a caller that hands a column over never hands
 /// its length over as well — two copies of one number drift, and a drawing that
-/// drifts draws past its own data (`LESSONS.md` §192).
+/// drifts draws past its own data.
 fn counted(one: &str, scope: &Vars) -> Option<usize> {
     run_name(one, scope)
 }
@@ -522,7 +523,7 @@ fn counted(one: &str, scope: &Vars) -> Option<usize> {
 ///
 /// `n` is a number, not only a run of digits: the row a statement wants is
 /// often the one a number already names — the row under the cursor, the one
-/// after it — and asking the scene to hand that row over a second time, as a
+/// after it — and asking the caller to hand that row over a second time, as a
 /// separate one-row run, puts the same judgement in two places.
 fn item_of(
     list: &str,
@@ -682,7 +683,7 @@ fn defined(
     at: (u32, u32),
 ) -> Result<f32, Vec<Diag>> {
     let mut lookup = |name: &str, _pos: usize| -> Result<f32, String> {
-        // A field of a row is a number like any other: `$loci:p1`.
+        // A field of a row is a number like any other: `$items:value`.
         if split_field(name).0 == COPY {
             return match index {
                 Some(i) => Ok((i + 1) as f32),
@@ -744,7 +745,7 @@ fn computed(
 /// The value one `$名字` names, already picked out of the copy being built and
 /// with its `:field` applied: both closures above start from here.
 fn named(scope: &Vars, row: Option<usize>, name: &str) -> Result<Var, String> {
-    // `$loci:p1` names a field, not a bag entry; `loci` is the entry.
+    // `$items:value` names a field, not a bag entry; `items` is the entry.
     let (base, field) = split_field(name);
     let Some(value) = scope.get(base) else {
         return Err(format!("没有给 `$` 变量 `{base}` 定值"));
@@ -862,8 +863,8 @@ fn expand(seg: &Seg, vars: &Vars, font: &Font) -> Result<String, Vec<Diag>> {
         if name == COPY {
             continue;
         }
-        // `$says[$stage]` names one row already: the table it comes from has as
-        // many rows as there are stages, and repeating the statement once per
+        // `$lines[$key]` names one row already: the table it comes from has as
+        // many rows as there are keys, and repeating the statement once per
         // row would draw the same sentence five times.
         if *indexed {
             continue;
@@ -955,7 +956,7 @@ fn head(text: &str) -> usize {
 }
 
 /// Every `$name` a statement mentions, with where it appears and whether a
-/// bracket comes right after it (`$says[$stage]` — one row, not a run).
+/// bracket comes right after it (`$lines[$key]` — one row, not a run).
 fn scan(text: &str, line: u32, col: u32) -> Vec<(u32, u32, String, bool)> {
     let chars: Vec<char> = text.chars().collect();
     let mut out = Vec::new();
@@ -1008,8 +1009,8 @@ fn scan(text: &str, line: u32, col: u32) -> Vec<(u32, u32, String, bool)> {
             i += 1;
         }
         // A field (`:p1`) belongs to the reference, not to the name: the run
-        // length and the "did you mean" hint are about `loci`. A bracket right
-        // after the name (`$says[$stage]`) says the reference names one row of
+        // length and the "did you mean" hint are about `items`. A bracket right
+        // after the name (`$lines[$key]`) says the reference names one row of
         // a table, which is why the statement is not repeated once per row —
         // the bracket's own `$` is picked up by the next turn of this loop.
         let indexed = chars.get(i) == Some(&'[');
@@ -1139,10 +1140,10 @@ fn choose(
 
 /// `mix( 甲, 乙, 量 )`：两个颜色按量调成一个，量夹在 0..1。
 ///
-/// 混的是 sRGB 的四个通道（透明度一起），与场景里 `theme::mix` 同一个式子：
+/// 混的是 sRGB 的四个通道（透明度一起），与图里其余颜色的写法同一个式子：
 /// 这是"一个颜色再弱一点"的唯一写法。出来是一个字面颜色，图里其余部分照旧只认
 /// 名字——所以混的**档位**归图（`mix( $own, bg, 0.70 )`），被混的**色相**若来自
-/// 数据映射（碱基、氨基酸家族）仍由场景交（§210）。
+/// 数据映射，仍由调用方交。
 fn blend(
     chars: &[char],
     arms: &[(usize, usize)],
@@ -1360,11 +1361,11 @@ fn render(
             name.push(chars[i]);
             i += 1;
         }
-        // `$says[$stage]` — the row a name picks out of a table. The bracket
+        // `$lines[$key]` — the row a name picks out of a table. The bracket
         // holds one name (`$stage`), one field of the row this copy is on
         // (`$keys:mark`), or one bare word (`open`, `place.inner`); the row is
         // the one whose `key` is that word, and `:field` follows as usual.
-        // Which row a picture wants is often a word the scene already had to
+        // Which row a picture wants is often a word the caller already had to
         // work out, so the whole table travels and the file says which row it
         // reads, instead of receiving that one row pre-assembled. A field is
         // what lets a table of keys read a second table: each copy of the
@@ -1383,7 +1384,7 @@ fn render(
                 diags.push(Diag {
                     line: start.0,
                     col: bracket_at,
-                    msg: "`[` 没有关上：`$says[$stage]:strip`".to_string(),
+                    msg: "`[` 没有关上：`$lines[$key]:value`".to_string(),
                 });
                 break;
             }
@@ -1466,8 +1467,8 @@ fn render(
             select = Some(key);
             i = k + 1;
         }
-        // `$loci:p1` — the field of a row. The colon is part of the reference,
-        // not of the name the scene bound, so `loci` stays one bag entry.
+        // `$items:value` — the field of a row. The colon is part of the reference,
+        // not of the name the caller bound, so `items` stays one bag entry.
         let mut field = String::new();
         if chars.get(i) == Some(&':') {
             let colon_at = i;
@@ -1480,7 +1481,7 @@ fn render(
                 diags.push(Diag {
                     line: start.0,
                     col: start.1 + (colon_at - bang) as u32,
-                    msg: "`:` 后面要一个字段名：`$loci:p1`".to_string(),
+                    msg: "`:` 后面要一个字段名：`$items:value`".to_string(),
                 });
                 continue;
             }
@@ -1513,7 +1514,7 @@ fn render(
         } else {
             Some(field.as_str())
         };
-        // The reference as the author wrote it, for the diagnostic: `$loci:gap`.
+        // The reference as the author wrote it, for the diagnostic: `$items:gap`.
         let shown = match field {
             Some(field) => format!("{name}:{field}"),
             None => name.clone(),
@@ -1620,7 +1621,7 @@ impl Var {
     /// ([`spell`]), so a sentence handed over as a template prints the numbers
     /// the figure has rather than a string some caller had to assemble.
     ///
-    /// A number a scene computed is written **as itself** ([`exact`]), not at
+    /// A number a caller computed is written **as itself** ([`exact`]), not at
     /// six places: the value may be printed rather than measured — `$gap`
     /// under a label — and how it rounds at two places depends on which side of
     /// the tie it sits, which six places forgets. Geometry narrows to `f32`
@@ -1651,8 +1652,8 @@ impl Var {
 
 /// Splits `$name:field` in two; a name with no colon has no field.
 ///
-/// The colon lives in the reference, not in the variable's name, so a scene
-/// binds `loci` once and the file says which column of it this statement wants.
+/// The colon lives in the reference, not in the variable's name, so a caller
+/// binds `items` once and the file says which column of it this statement wants.
 fn split_field(name: &str) -> (&str, Option<&str>) {
     match name.split_once(':') {
         Some((base, field)) => (base, Some(field)),
@@ -1684,7 +1685,7 @@ fn field_of(value: Var, field: Option<&str>) -> Result<Var, String> {
 
 /// The row whose `key` is `key`, out of a table.
 ///
-/// A table read by name rather than by position: the name is a word the scene
+/// A table read by name rather than by position: the name is a word the caller
 /// already carries (`$stage`), so which row it means is the drawing's question.
 /// A miss lists the keys the table does have — the same courtesy [`field_of`]
 /// shows for a misspelt field, and the reason a bracket does not quietly fall
@@ -1752,10 +1753,10 @@ fn quoted(text: &str) -> Result<String, String> {
     Ok(format!("\"{text}\""))
 }
 
-/// A number a scene computed, written as itself.
+/// A number a caller computed, written as itself.
 ///
 /// The shortest decimal that reads back as the same `f64`, so the lexer gives
-/// the drawing — and any label it prints — the value the scene had. [`number`]
+/// the drawing — and any label it prints — the value the caller had. [`number`]
 /// keeps six places, which is enough for a length and no use at all to a number
 /// that is about to be rounded to two: `0.045` sits on one side of that tie or
 /// the other depending on the bits past the sixth place.
@@ -1793,7 +1794,7 @@ fn number(n: f64) -> String {
 /// zeroes dropped, and one place kept so a zero still reads `0.0` rather than
 /// `0.` — which is what `fst::show` used to do in Rust.
 ///
-/// Two places is the default because that is what a screen shows: `0.14` is a
+/// Two places is the default because that is what a reader expects: `0.14` is a
 /// reading, `0.1428571` is a number the reader has to round in their head.
 /// A number at a fixed count of places, trailing zeros and all.
 ///
@@ -1824,15 +1825,11 @@ pub fn spell(value: f64, digits: usize) -> String {
 
 /// 图上共有几种"印法"，报错时整串说出来。
 ///
-/// 每个名字各有它在等的屏：`p` 是 `fdr` 的二十个 p 值与三处截止线，`sci` 是
-/// `evalue` 的期望次数，`si` 是 `spectrum` 的两个计数，`bases` 是 `evalue` 的
-/// 库大小（Mb / Gb / Tb），`plain` 是 `codon` 氨基酸卡的五项测量值。五种都曾
-/// 写在场景里（`fdr::show_p`、`evalue::scientific`、`spectrum::compact`、
-/// `evalue::size`、`codon::trimmed`）——它们不是内容，是"这个数印成什么样"的
-/// 规则，所以归语言（`docs/LESSONS.md` §179、§181）。`num`、`signed`、`tally`
-/// 是后来补的三种"差额"：量出来的小数、带符号的份额、带符号的计数。`score` 与
-/// `bits` 是同一件事的两种位数：半位分（`blosum` 十六格）与整位分（`profile`
-/// 的价目表）。
+/// 每个名字对应一类量：`p` 是一个概率，`sci` 是一个期望次数，`si` 是一个计数，
+/// `bases` 是一个以 Mb / Gb / Tb 计的量，`plain` 是一项普通测量值。这些不是内容，
+/// 是"这个数印成什么样"的规则，所以归语言而不是调用方。`num`、`signed`、`tally`
+/// 是三种"差额"：量出来的小数、带符号的份额、带符号的计数。`score` 与 `bits`
+/// 是同一件事的两种位数：半位分与整位分。
 pub const FORMATS: &str = "p/sci/si/bases/plain/num/signed/bits/score/tally";
 
 /// 一个数按 `format=` 说的印法写出来。
@@ -1843,30 +1840,28 @@ pub const FORMATS: &str = "p/sci/si/bases/plain/num/signed/bits/score/tally";
 ///   像"一个检验都没有"，所以改走指数（`1e-6`）。
 /// - `sci`：`1e-3..1e2` 平写，小数位按指数定（越小的数印得越细），范围外
 ///   `1.1e-6`。这是"一个期望次数"：`0.0034` 有三位有效数字，`1.1e-6` 不必。
-/// - `si`：`1.2M`、`12k`——一个计数写短，只到千与百万，因为再大就不是
-///   `spectrum` 的数了。
-/// - `bases`：`1.5 Tb`、`800 Mb`——碱基数按 Mb/Gb/Tb，整数不带 `.0`。
-/// - `plain`：两位去尾零，整数不带点：`6`、`32.5`、`0.2`。卡片与句子表里的
-///   测量值用它（`codon` 的氨基酸卡，§181）——它不是 `p`，因为这里没有
-///   小到要换指数的那一类数，也不是 `spell`，因为 `6.0` 该读成 `6`。
+/// - `si`：`1.2M`、`12k`——一个计数写短，只到千与百万。
+/// - `bases`：`1.5 Tb`、`800 Mb`——按 Mb/Gb/Tb，整数不带 `.0`。
+/// - `plain`：两位去尾零，整数不带点：`6`、`32.5`、`0.2`。一项测量值用它——
+///   它不是 `p`，因为这里没有小到要换指数的那一类数，也不是 `spell`，因为
+///   `6.0` 该读成 `6`。
 /// - `num`：和 `plain` 同一件事，四位：一张表按概率加权相加出来的分数
 ///   （`0.0625`、`-0.5`、`0`）。两位会把这个数印成 `0.06`，而 `spell` 会把
 ///   整整一格（`-1`）印成 `-1.0`——它是量出来的，不是仪表读数。
-/// - `signed`：三位，**符号常在**：`+0.250`、`-0.180`、`+0.000`。`ld` 的 D 与
-///   它那个上下界用它：那个数"往哪边差"是它的一半意思，三位是份额的写法
-///   （`decimals=3` 的正数没有加号，负号只在负的时候出现）。
-/// - `score`：一位，**符号常在**：`+0.9`、`-2.1`、`+0.0`。`blosum` 的十六格
-///   用它：一个对数几率分数看的是"比随机多多少"，所以符号是它的一半意思，
-///   而两位小数在这个量上没有意义（分数本来就只有一位）。一次也没数到的对
-///   没有分数可印，那一格是文案里的 `-inf`，不经过这里。
-/// - `tally`：整数，**正号常在**：`+1`、`+0`、`-2`。`lambda` 格子里的分数用它：
-///   那个数是一个计数之差，"偏好哪一边"比差多少更要说，而它没有小数位可留
-///   （`signed` 会把它印成 `+1.000`）。零照 `{:+}` 的规矩印成 `+0`。
-/// - `bits`：两位，**符号常在**：`+2.06`、`-0.26`、`+0.00`。`profile` 的价目表
-///   与两条总分用它：一位价目太小（五档只差 0.74 一档）、三位比它的来源更准
-///   （价目是百分之一位，第三位永远是 0），而符号是它的一半意思——这一列多给
-///   还是少给。它与 `score` 是同一个意思的两种位数：`score` 是比随机多多少的
-///   半位分（`blosum`），`bits` 是整位分。
+/// - `signed`：三位，**符号常在**：`+0.250`、`-0.180`、`+0.000`。量出来的份额
+///   用它：那个数"往哪边差"是它的一半意思，三位是份额的写法（`decimals=3` 的
+///   正数没有加号，负号只在负的时候出现）。
+/// - `score`：一位，**符号常在**：`+0.9`、`-2.1`、`+0.0`。一个对数几率分数用它：
+///   看的是"比随机多多少"，所以符号是它的一半意思，而两位小数在这个量上没有
+///   意义（分数本来就只有一位）。没有分数可印时那一格是文案里的 `-inf`，不经过
+///   这里。
+/// - `tally`：整数，**正号常在**：`+1`、`+0`、`-2`。一个计数之差用它："偏好哪
+///   一边"比差多少更要说，而它没有小数位可留（`signed` 会把它印成 `+1.000`）。
+///   零照 `{:+}` 的规矩印成 `+0`。
+/// - `bits`：两位，**符号常在**：`+2.06`、`-0.26`、`+0.00`。一个以位计的分数用
+///   它：一位太小、三位比它的来源更准，而符号是它的一半意思——这一列多给还是
+///   少给。它与 `score` 是同一个意思的两种位数：`score` 是半位分，`bits` 是
+///   整位分。
 pub fn printed(value: f64, form: &str) -> String {
     match form {
         "p" => {
@@ -2006,7 +2001,7 @@ pub fn printed(value: f64, form: &str) -> String {
 ///
 /// This is the same pass a `Var::Text` gets when it enters the figure, so a
 /// sentence and the marks it talks about are spelled from one bag of values;
-/// `copy::say` calls it too, for the lines that are said rather than drawn.
+/// A caller that prints the same sentence outside a figure can call it directly.
 pub fn interpolate(text: &str, vars: &Vars) -> Result<String, String> {
     if !text.contains('{') {
         return Ok(text.to_owned());
@@ -2113,7 +2108,7 @@ mod tests {
     fn a_variable_is_written_as_the_number_it_holds() {
         // 0.8 − 0.1 − 0.6 is 0.10000000000000003, not 0.1. Six places would
         // print `0.1`, and a label rounded from that would be rounding a
-        // different number than the one the screen computed.
+        // different number than the one the figure computed.
         let n = 0.8 - 0.1 - 0.6;
         let out = substitute("size=$n;", &vars(&[("n", Var::Num(n))])).expect("bound");
         assert_eq!(out, format!("size={n};"));
@@ -2140,7 +2135,7 @@ mod tests {
     }
 
     /// A point goes where a whole coordinate goes — `circle $at r=3` — which
-    /// is the shape a scene's layout hands over: one Vec2 per landmark.
+    /// is the shape a caller's layout hands over: one Vec2 per landmark.
     #[test]
     fn a_point_fills_a_whole_coordinate() {
         let out = substitute("circle $at r=3;", &vars(&[("at", Var::Point(1.5, 2.0))]))
@@ -2159,7 +2154,7 @@ mod tests {
     }
 
     /// `item` 的第二个参数是一条算式，不只是一个数：那一行常常是某个数已经
-    /// 指着的行（光标下那一行、它后面那一行），让场景再交一份"只有这一行的
+    /// 指着的行（光标下那一行、它后面那一行），让调用方再交一份"只有这一行的
     /// 列"就是把同一个判据写两遍。
     #[test]
     fn an_item_is_named_by_a_number_the_figure_computes() {
@@ -2189,8 +2184,8 @@ mod tests {
         assert!(found[0].msg.contains("第二个参数"), "{found:?}");
     }
 
-    /// `$表[$词]:字段`：按名字取行。名字常常是场景已经算出来的词（阶段名），
-    /// 所以整张表交过来、由图说读哪一行，而不是场景把那一行先挑好。
+    /// `$表[$词]:字段`：按名字取行。名字常常是调用方已经算出来的词（阶段名），
+    /// 所以整张表交过来、由图说读哪一行，而不是调用方把那一行先挑好。
     #[test]
     fn a_bracket_picks_the_row_its_name_names() {
         let rows = || {
@@ -2320,7 +2315,7 @@ mod tests {
     }
 
     /// A table row: several values that are one datum. Reading them by field
-    /// keeps the row together — a scene builds one row, not six lists that must
+    /// keeps the row together — a caller builds one row, not six lists that must
     /// line up — and a statement says which column it wants.
     #[test]
     fn a_record_column_reads_one_field_per_copy() {
@@ -2369,7 +2364,7 @@ mod tests {
     }
 
     /// A run of words is how a chart colours its own bars: the classification
-    /// is the scene's, the colour is the file's.
+    /// is the caller's, the colour is the file's.
     #[test]
     fn a_run_of_words_fills_the_same_slot_each_time() {
         let out = substitute(
@@ -2466,7 +2461,7 @@ mod tests {
             shadow[0].msg
         );
 
-        // 场景可以顶掉一个——这是测试钉住一个度量的方式，也是唯一的正经理由。
+        // 调用方可以顶掉一个——这是测试钉住一个度量的方式，也是唯一的正经理由。
         let pinned =
             substitute(src, &vars(&[("mono_half", Var::Num(1.0))])).expect("bound");
         assert_eq!(pinned, "text (0, 12) \"x\" mono;");
@@ -2517,10 +2512,10 @@ mod tests {
         assert_eq!(diags.len(), 2);
     }
 
-    /// Two places is the default because that is what a screen shows; the
+    /// Two places is the default because that is what a reader expects; the
     /// point's last zero stays so a zero reads `0.0` and not `0.`.
     #[test]
-    fn a_sentence_spells_a_number_the_way_the_screen_has_always() {
+    fn a_sentence_spells_a_number_the_way_the_figure_has() {
         assert_eq!(spell(0.14, 2), "0.14");
         assert_eq!(spell(0.4, 2), "0.4");
         assert_eq!(spell(0.0, 2), "0.0");
@@ -2595,7 +2590,7 @@ mod tests {
             .expect_err("not a count of places");
         assert!(diags.contains("位数"), "{diags}");
         let too_fine = interpolate("{gap:7}", &vars(&[("gap", Var::Num(0.5))]))
-            .expect_err("finer than a screen");
+            .expect_err("finer than a figure");
         assert!(too_fine.contains("最多六位"), "{too_fine}");
     }
 
@@ -2649,7 +2644,7 @@ mod tests {
         assert_eq!(interpolate("{flat:score}", &bag).unwrap(), "+0.0");
     }
 
-    /// 一个整位分：两位、符号常在。`profile` 的价目只到百分之一位，第三位
+    /// 一个整位分：两位、符号常在。它的来源只到百分之一位，第三位
     /// 永远是 0——`signed` 会把每一格印成 `+2.060`。
     #[test]
     fn a_bit_score_keeps_two_places_and_its_sign() {
@@ -2688,7 +2683,7 @@ mod tests {
         // `.` 后面只能跟位数：写个别的字，两种写法都要在报错里点名。
         let diags = interpolate("{half:.x}", &bag).expect_err("not a count of places");
         assert!(diags.contains("位数") && diags.contains("印法"), "{diags}");
-        let too_fine = interpolate("{half:.7}", &bag).expect_err("finer than a screen");
+        let too_fine = interpolate("{half:.7}", &bag).expect_err("finer than a figure");
         assert!(too_fine.contains("最多六位"), "{too_fine}");
     }
 

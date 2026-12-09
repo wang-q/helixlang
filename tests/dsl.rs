@@ -163,7 +163,7 @@ fn comments_do_not_eat_colours() {
 /// A named ink can say "the same colour, fainter". The language does no
 /// arithmetic on colours, so an opacity rides along as part of the literal
 /// (`gap@0.55`); without it a figure that draws the same ink at two weights has
-/// to ask the scene to mix both and hand them over as `#rrggbbaa`.
+/// to ask the caller to mix both and hand them over as `#rrggbbaa`.
 #[test]
 fn a_named_ink_can_carry_its_opacity() {
     let fig = ok("line (0,0) (10,0) stroke=gap@0.55;");
@@ -515,7 +515,7 @@ fn the_number_of_copies_can_come_from_the_caller() {
 
 /// 一列有几项，是这一列自己的事：`count( $列 )`。
 ///
-/// 场景交了一列，就不该再交一次它的长度——两处说的同一个数，迟早有一处忘改，
+/// 调用方交了一列，就不该再交一次它的长度——两处说的同一个数，迟早有一处忘改，
 /// 而图的错误是"画到数据外面去"。
 #[test]
 fn a_count_is_the_length_of_the_run_it_names() {
@@ -591,7 +591,7 @@ fn a_count_of_an_expression_is_refused() {
 
 /// 份数也可以直接写成一摞值：一列有几个，就复制几份。
 ///
-/// 文件里已经有这一列时，再让场景另交一个「几项」是同一个数说两遍；`for` 收一摞
+/// 文件里已经有这一列时，再让调用方另交一个「几项」是同一个数说两遍；`for` 收一摞
 /// 值就是在说「一列一列地来」，和语句那边的规则是一样的。
 #[test]
 fn the_number_of_copies_can_be_a_run_itself() {
@@ -743,7 +743,7 @@ fn a_turn_is_not_a_key_of_a_line() {
     assert!(message.contains("rotate"), "{message}");
 }
 
-/// 文字槽也收数：几位小数、补几位、前面加什么，都由这一句说，场景不必先把它拼成字。
+/// 文字槽也收数：几位小数、补几位、前面加什么，都由这一句说，调用方不必先把它拼成字。
 #[test]
 fn a_text_slot_prints_a_number_the_way_the_statement_says() {
     let fig = ok("text (0, 0) 0.083333 decimals=2;\n\
@@ -762,7 +762,7 @@ fn a_text_slot_prints_a_number_the_way_the_statement_says() {
     assert_eq!(printed, vec!["0.08", "L01", "+0.4", "12.0"]);
 }
 
-/// 五种印法是场景里那五个格式化函数的搬运：同样的数印同样的字，画面才不会动。
+/// 五种印法是语言自己的格式化规则：同样的数印同样的字，画面才不会动。
 #[test]
 fn a_text_slot_prints_a_quantity_the_way_the_library_prints_it() {
     let fig = ok("text (0, 0) 0.05 format=p;\n\
@@ -784,7 +784,7 @@ fn a_text_slot_prints_a_quantity_the_way_the_library_prints_it() {
             _ => None,
         })
         .collect();
-    // 四位去零 / 小于 1e-4 走指数 / 期望次数 / 计数写短 / 碱基单位 / 卡片平写。
+    // 四位去零 / 小于 1e-4 走指数 / 期望次数 / 计数写短 / 以 Mb/Gb/Tb 计 / 普通测量值。
     assert_eq!(
         printed,
         vec![
@@ -845,7 +845,7 @@ fn a_diff_keeps_its_sign() {
     assert_eq!(printed, vec!["+0.250", "-0.180", "+0.000", "+0.643"]);
 }
 
-/// 一个计数之差：整数、正号常在，零也带号——`lambda` 格子里的分数。
+/// 一个计数之差：整数、正号常在，零也带号。
 ///
 /// 与 `signed` 分开是因为它们不是同一类数：份额要三位小数（`+0.250`），
 /// 计数没有小数位可留，`signed` 会把 `+1` 印成 `+1.000`。
@@ -969,9 +969,8 @@ fn an_expression_takes_one_number_and_not_a_column() {
 
 /// 值位置上可以取一：`pick( 条件, 这一个, 那一个 )`。
 ///
-/// 这是"图需要挑一个名字"的唯一写法，也是排序之外图里唯一还缺的东西
-/// （`docs/LESSONS.md` §182）。条件是一条算式，所以 `>`、`&&` 都能写；
-/// 两臂是名字，于是颜色不必先在场景里挑好再当一列交上来。
+/// 这是"图需要挑一个名字"的唯一写法。条件是一条算式，所以 `>`、`&&` 都能写；
+/// 两臂是名字，于是颜色不必先在调用方那里挑好再当一列交上来。
 #[test]
 fn a_value_can_be_chosen_between_two_names() {
     let fig = ok("rect (0, 0) (10, 10) fill=pick( 1 < 2, accent, gap );");
@@ -993,7 +992,7 @@ fn a_value_can_be_chosen_between_two_names() {
     );
 }
 
-/// 两臂里也能有 `$`，所以一条按行取色的语句不必先在场景里摊成两列。
+/// 两臂里也能有 `$`，所以一条按行取色的语句不必先在调用方那里摊成两列。
 #[test]
 fn a_chosen_arm_is_spelled_like_any_other_name() {
     let mut vars = helixlang::Vars::new();
@@ -1077,9 +1076,8 @@ fn a_picked_name_carries_no_blanks() {
 
 /// 两个颜色按量调成一个：`mix( 甲, 乙, 量 )`。
 ///
-/// 与场景里 `theme::mix` 同一个式子（sRGB 四通道线性插值，量夹在 0..1），
-/// 出来是 `#rrggbbaa`。这是"一个颜色弱一点"的唯一写法，也是最后一样只写在
-/// Rust 里的算术（`docs/LESSONS.md` §183）。
+/// sRGB 四通道线性插值，量夹在 0..1，出来是 `#rrggbbaa`。这是"一个颜色弱
+/// 一点"的唯一写法。
 #[test]
 fn a_colour_can_be_mixed_from_two() {
     let fig = ok("rect (0, 0) (10, 10) fill=mix( bg, accent, 0.5 );");
@@ -1089,7 +1087,7 @@ fn a_colour_can_be_mixed_from_two() {
     let bg = helixlang::palette::get("bg").expect("a colour");
     let accent = helixlang::palette::get("accent").expect("a colour");
     // 混出来的颜色写成 `#rrggbbaa`，所以它回来时是八个位一通道的那个数——
-    // 这是搬图唯一有损的一步（`LESSONS.md` §139），差不超过一档。
+    // 这是搬图唯一有损的一步，差不超过一档。
     let near = |got: f32, want: f32| (got - want).abs() <= 1.0 / 255.0;
     let half = style.fill.expect("a colour");
     assert!(near(half.r, (bg.r + accent.r) / 2.0), "{}", half.r);
@@ -1192,4 +1190,100 @@ fn a_zero_size_text_is_not_written() {
 
     let fig = ok("let wide = 1;\ntext (0, 0) \"A1 860\" size=$( 15 * $wide );");
     assert!(helixlang::svg::to_svg(&fig).contains("font-size=\"15\""));
+}
+
+// ---- grid ----
+
+/// 相位挂在角上：70 到 510、step=40，正好十二条，框边自己就是一条线。
+#[test]
+fn a_grid_is_phased_on_its_corner() {
+    let fig = ok("grid (70, 40) (510, 420) step=40 stroke=text;");
+    let mut xs = Vec::new();
+    let mut ys = Vec::new();
+    for item in &fig.items {
+        let Item::Line { pts, closed, .. } = item else {
+            panic!("grid 只发线：{item:?}");
+        };
+        assert!(!closed);
+        if pts[0].x == pts[1].x {
+            xs.push(pts[0].x);
+        } else {
+            ys.push(pts[0].y);
+        }
+    }
+    assert_eq!(
+        xs,
+        (0..12).map(|k| 70.0 + k as f32 * 40.0).collect::<Vec<_>>()
+    );
+    assert_eq!(xs.len(), 12, "70…510 每 40 一条");
+    assert_eq!(ys.len(), 10, "40…400：420 不是 step 的整数倍，末边不补");
+    assert_eq!(*ys.last().expect("ten"), 400.0);
+}
+
+/// `step=(x, y)`：两个轴的步长各走各的。
+#[test]
+fn a_grid_takes_a_step_per_axis() {
+    let fig = ok("grid (0, 0) (100, 100) step=(25, 50) stroke=text;");
+    let vertical = fig
+        .items
+        .iter()
+        .filter(|i| matches!(i, Item::Line { pts, .. } if pts[0].x == pts[1].x))
+        .count();
+    assert_eq!(vertical, 5, "0..100 每 25 一条");
+    assert_eq!(fig.items.len(), 5 + 3, "横线 0、50、100");
+}
+
+#[test]
+fn a_grid_refuses_a_step_that_draws_nothing() {
+    assert!(err("grid (0,0) (100,100) step=0;").contains("大于 0"));
+    assert!(err("grid (0,0) (100,100) step=-5;").contains("大于 0"));
+    assert!(
+        err("grid (0,0) (100,100) step=200;").contains("只放得下一条边线"),
+        "step 比跨度还大"
+    );
+    assert!(err("grid (0,0) (100,100) step=0.01;").contains("太密"));
+    assert!(
+        err("grid (0,0) (10,0) step=5;").contains("跨度"),
+        "重合的角点没有网格可画"
+    );
+}
+
+/// 一组线没有面、也没有一个名字：`fill=` 会静默什么也不画，`name=` 会指向
+/// 一堆线里的一条。两个都在写下的地方拦下。
+#[test]
+fn a_grid_has_no_face_and_no_name() {
+    assert!(err("grid (0,0) (10,10) step=5 fill=warm;").contains("可填的面"));
+    assert!(err("grid (0,0) (10,10) step=5 name=g;").contains("路径名"));
+    assert!(err("grid (0,0) (10,10) step=5 arrow=end;").contains("箭头"));
+}
+
+/// 转过的 group 里网格跟着转：先在局部算线再逐点过 `xf`，转出来仍是正网格。
+#[test]
+fn a_grid_in_a_turned_group_turns_with_it() {
+    let fig = ok(
+        "group at=(100, 100) rotate=90 { grid (0, 0) (40, 40) step=40 stroke=text; }",
+    );
+    assert_eq!(fig.items.len(), 4, "2 竖 + 2 横");
+    let Item::Line { pts, .. } = &fig.items[0] else {
+        panic!("第一条应当是线");
+    };
+    assert!(
+        (pts[0].x - 100.0).abs() < 1e-3 && (pts[0].y - 100.0).abs() < 1e-3,
+        "局部 (0,0) 落在 group 的原点：{:?}",
+        pts[0]
+    );
+    assert!(
+        (pts[1].x - 60.0).abs() < 1e-3 && (pts[1].y - 100.0).abs() < 1e-3,
+        "局部 (0,40) 转 90° 后是左边 40：{:?}",
+        pts[1]
+    );
+}
+
+/// 命名点是世界坐标，转不回局部：这个缺口与 `rect` 是同一个。
+#[test]
+fn a_grid_in_a_turned_group_needs_written_corners() {
+    let message = err(
+        "point (0,0) name=o; group at=(0,0) rotate=10 { grid (o) (40,40) step=20; }",
+    );
+    assert!(message.contains("绝对坐标"), "{message}");
 }

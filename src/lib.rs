@@ -1,12 +1,12 @@
 //! A small declarative figure language: DSL → IR → SVG.
 //!
-//! Standalone on purpose — it knows nothing about Bevy, this repository or its
-//! scenarios, so the same crate serves any project that wants vector figures
+//! Standalone on purpose — it knows nothing about a renderer, this repository or
+//! its scenarios, so the same crate serves any project that wants vector figures
 //! with real math typesetting. Coordinates are logical pixels with **y pointing
 //! up**, so a figure reads the same way it is laid out in world space; the one
 //! flip to SVG's y-down lives in [`svg`].
 //!
-//! Command line: `hxs`. Spec: `docs/HELIXLANG.md`. Renderer: `helixplay-app`.
+//! Command line: `hxs`. Spec: `docs/HELIXLANG.md`.
 
 pub mod calc;
 pub mod font;

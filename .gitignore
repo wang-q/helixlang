@@ -1,1 +1,63 @@
+# IDE / agent scratch
+.trae
+.workbuddy
+.zed
+.idea
+
+#----------------------------#
+# Rust / Cargo
+#----------------------------#
 /target
+
+# Debug screenshots and captures
+/shots
+
+# What `hxs -o out/…` writes (README quick start)
+/out
+
+# Release bundles
+/dist
+/dist-web
+
+# Offline copies of third-party material (provenance in docs/REFERENCE.md).
+# Slides, syllabi and scraped pages stay out of the repository; re-fetch them
+# from the addresses recorded there instead of committing them.
+/ref
+*.orig
+*.rej
+
+#----------------------------#
+# IDE
+#----------------------------#
+.idea
+.vscode
+.zed
+.trae
+
+#----------------------------#
+# macOS
+#----------------------------#
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+#----------------------------#
+# Windows
+#----------------------------#
+Thumbs.db
+Desktop.ini
+
+#----------------------------#
+# Logs / diagnostics
+#----------------------------#
+*.log
+
+# Manual screenshots from F12
+helixplay-screenshot.png
+
+#----------------------------#
+# Python
+#----------------------------#
+__pycache__/
+*.pyc

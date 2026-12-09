@@ -16,12 +16,14 @@ use crate::ir::{MathBox, MathPart, MathStyle, P, PathCmd, Rgba};
 pub struct Fragment {
     /// Inner markup: paths, text and rules, in the fragment's own viewport.
     pub body: String,
-    /// `viewBox` of that viewport, copied from the engine's own document.
-    pub view_box: String,
-    /// Viewport width in logical pixels.
-    pub width: f32,
-    /// Viewport height in logical pixels.
-    pub height: f32,
+    /// That viewport, as `left`, `top`, `width`, `height` in logical pixels.
+    ///
+    /// The units are the figure's own — a formula is laid out at its final size,
+    /// never scaled on the way in — so a writer only has to move this corner to
+    /// the place the caller asked for. The engine's `width`/`height` attributes
+    /// are not used for this: they are the same numbers printed with fewer
+    /// decimals, and taking the rounded one would invent a scale of 0.99996.
+    pub view_box: [f32; 4],
     /// Distance from the top of the viewport down to the baseline.
     pub ascent: f32,
 }
@@ -234,21 +236,26 @@ pub fn fragment(
     let Some(body_at) = doc.rfind("</svg>") else {
         return Err("公式 SVG 没有收尾".to_string());
     };
-    let width = attr(open, "width").unwrap_or(b.width as f32 * size);
-    let height = attr(open, "height").unwrap_or((b.height + b.depth) as f32 * size);
-    let view_box =
-        attr_str(open, "viewBox").unwrap_or_else(|| format!("0 0 {width} {height}"));
+    let view_box = attr_str(open, "viewBox")
+        .and_then(|text| four(&text))
+        .unwrap_or([
+            0.0,
+            0.0,
+            b.width as f32 * size,
+            (b.height + b.depth) as f32 * size,
+        ]);
     Ok(Fragment {
         body: doc[close_at + 1..body_at].to_string(),
         view_box,
-        width,
-        height,
         ascent: b.height as f32 * size,
     })
 }
 
-fn attr(tag: &str, name: &str) -> Option<f32> {
-    attr_str(tag, name)?.parse().ok()
+/// The four numbers of a `viewBox`. Anything else — a percent, a fifth number —
+/// is no view box, and the caller falls back to the measured box.
+fn four(text: &str) -> Option<[f32; 4]> {
+    let mut it = text.split_whitespace().map(|v| v.parse::<f32>().ok());
+    Some([it.next()??, it.next()??, it.next()??, it.next()??])
 }
 
 fn attr_str(tag: &str, name: &str) -> Option<String> {

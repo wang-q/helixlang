@@ -1,5 +1,5 @@
 //! 算式：`let` 与 `$( … )` 里的 `+ - * / min max clamp abs round floor ceil`，
-//! 以及 `sin cos atan2 sqrt`。
+//! 以及 `sin cos tan atan2 sqrt`。
 //!
 //! 这门语言仍然是数据。算式**在解析前**就折成一个数：`$( 62 + 20 )` 到了语法树里
 //! 只有 `82`，到了 IR 里还是 `82`，SVG 里也是 `82`。所以三道代价都不存在——
@@ -76,14 +76,12 @@ pub fn eval(
 /// 全部函数名，报错时整串说出来。
 ///
 /// `sin`/`cos` 收度、`atan2` 还度，与 `wedge from=`、`rotate=` 同一个单位；`sqrt` 与
-/// `abs` 是长度那一类。`ln`/`log10`/`exp` 是对数轴那一类：一条 p 值轴、一条期望
-/// 次数轴、一条测序深度轴都是"按十进位等距"的，位置是 `log10` 之后才成比例，而
-/// 图上没有第二条式子能替代它（`fdr`、`evalue`、`spectrum` 三屏都在等，见
-/// `docs/LESSONS.md` §179）。`width` 是唯一收**一句话**的函数：一行字接着另一行字
-/// 画时，起点等于前一句的宽（`net` 的"空位"与它后面那串空位，§207）。没有 `tan`、
-/// 没有 `asin`：图里还没有一句话需要它们，加了就是一份没人读的名单（§175）。
+/// `abs` 是长度那一类。`ln`/`log10`/`exp` 是对数轴那一类：一条按十进位等距的轴，
+/// 位置是 `log10` 之后才成比例，图上没有第二条式子能替代它。`width` 是唯一收
+/// **一句话**的函数：一行字接着另一行字画时，起点等于前一句的宽。没有 `tan`、
+/// 没有 `asin`：图里还没有一句话需要它们，加了就是一份没人读的名单。
 const FUNCTIONS: &str =
-    "min/max/clamp/abs/round/floor/ceil/sin/cos/atan2/sqrt/ln/log10/exp/width";
+    "min/max/clamp/abs/round/floor/ceil/sin/cos/tan/atan2/sqrt/ln/log10/exp/width";
 
 /// 递归下降：`value` 管或，`and` 管与，`cmp` 管比较，`sum` 管加减，`term` 管乘除，
 /// `unary` 管负号，`primary` 管数与括号。
@@ -356,7 +354,7 @@ impl Parser<'_> {
         let wanted = match name.as_str() {
             "min" | "max" | "atan2" => 2,
             "clamp" => 3,
-            "abs" | "round" | "floor" | "ceil" | "sin" | "cos" | "sqrt" => 1,
+            "abs" | "round" | "floor" | "ceil" | "sin" | "cos" | "tan" | "sqrt" => 1,
             "ln" | "log10" | "exp" => 1,
             _ => {
                 return Err(Fail::new(
@@ -393,6 +391,24 @@ impl Parser<'_> {
             "ceil" => args[0].ceil(),
             "sin" => degrees(args[0]).sin() as f32,
             "cos" => degrees(args[0]).cos() as f32,
+            // 正切只在 `|cos|` 还量得出来时有定义。`degrees(90).cos()` 是 6e-17，
+            // 那不是"没有定义"的信号，直接除会得到一个 1.6e16 的数是更坏的结果：
+            // 它一路写进 SVG，`viewBox` 跟着炸，图缩成一个点，编译器一声不响。
+            // 1e-6 是**输出精度**的界，不是数学的界——过了它，切线已经有一百万
+            // 像素长，比任何画布大三个数量级。
+            "tan" => {
+                let (sin, cos) = (degrees(args[0]).sin(), degrees(args[0]).cos());
+                if cos.abs() < 1e-6 {
+                    return Err(Fail::new(
+                        at,
+                        format!(
+                            "`tan` 在 90° 的奇数倍附近没有定义：{}° 的 |cos| 小于 1e-6",
+                            args[0]
+                        ),
+                    ));
+                }
+                (sin / cos) as f32
+            }
             "atan2" => {
                 let (y, x) = (f64::from(args[0]), f64::from(args[1]));
                 if y == 0.0 && x == 0.0 {
@@ -550,7 +566,7 @@ mod tests {
                 .contains("要 3 个参数")
         );
         assert!(plain("clamp(1, 3, 2)").unwrap_err().msg.contains("下界"));
-        assert!(plain("tan(45)").unwrap_err().msg.contains("没有叫 `tan`"));
+        assert!(plain("asin(45)").unwrap_err().msg.contains("没有叫 `asin`"));
         assert!(plain("sin(1, 2)").unwrap_err().msg.contains("要 1 个参数"));
         assert!(plain("sqrt(-1)").unwrap_err().msg.contains("负数"));
         assert!(plain("atan2(0, 0)").unwrap_err().msg.contains("原点"));
@@ -640,5 +656,25 @@ mod tests {
         )
         .unwrap();
         assert_eq!(x, 100.0);
+    }
+
+    /// 正切在 90° 的奇数倍上没有定义，而 `cos` 在那儿不是 0，是 6e-17。阈值因此
+    /// 只能按"这个数还能不能当坐标"定，不能按数学：过了界，切线有一百万像素长，
+    /// `viewBox` 跟着炸，图缩成一个点。
+    #[test]
+    fn the_tangent_refuses_the_poles_and_keeps_the_rest() {
+        assert_eq!(plain("tan(0)").unwrap(), 0.0);
+        assert_eq!(plain("tan(45)").unwrap(), 1.0);
+        assert_eq!(plain("tan(135)").unwrap(), -1.0);
+        assert_eq!(plain("tan(-45)").unwrap(), -1.0);
+        // 89.99° 已经出了画布，但它是一个算得出来的数，不拦。角度按 `f32` 进来
+        // （89.98999786…），所以是 5728，不是纸上算的 5729.6。
+        let slope = plain("tan(89.99)").unwrap();
+        assert!((5728.0..5730.0).contains(&slope), "{slope}");
+        for pole in ["tan(90)", "tan(270)", "tan(-90)", "tan(450)"] {
+            let fail = plain(pole).unwrap_err();
+            assert!(fail.msg.contains("没有定义"), "{pole}: {}", fail.msg);
+            assert!(fail.msg.contains("|cos|"), "{pole}: {}", fail.msg);
+        }
     }
 }

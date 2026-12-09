@@ -4,9 +4,9 @@
 //! The numbers come from the font bytes the caller hands in — `head` for the
 //! units per em, `hhea` for the vertical metrics, `cmap`/`hmtx` for advances —
 //! so a figure and the renderer that draws it are measured from the same file.
-//! Before this the crate carried a generated table for the app's subset, which
-//! only answered for that one face and only for the characters someone had
-//! remembered to list.
+//! Before this the crate carried a generated table for one face, which only
+//! answered for that face and only for the characters someone had remembered
+//! to list.
 //!
 //! Nothing is summarised up front: a lookup parses the face and asks it. Parsing
 //! is a zero-copy walk over the tables and the questions are binary searches, so
@@ -18,7 +18,7 @@
 //!
 //! A character the face has no glyph for is not an error. ASCII falls back to
 //! [`ASCII_ADVANCE`], everything else to one em — the rule that holds for the
-//! ideographs and full-width punctuation the app draws with. [`Font::measured`]
+//! ideographs and full-width punctuation a CJK face is set with. [`Font::measured`]
 //! says which of the two happened.
 
 use std::fmt;
@@ -36,7 +36,7 @@ const ASCII_ADVANCE: f32 = 0.55;
 
 /// The face a figure with no font of its own is measured in.
 ///
-/// Printable ASCII, cut from the same Noto Sans SC the app loads. A CJK
+/// Printable ASCII, cut from Noto Sans SC. A CJK
 /// character it does not have falls back to one em, which is that face's own
 /// width for it, so the built-in face still answers correctly for Chinese text
 /// in a `.hxs` rendered by `hxs` alone.
@@ -200,9 +200,9 @@ pub fn descent() -> f32 {
 
 /// The two faces a figure's text can be set in.
 ///
-/// One is the UI face the caller brings; the other is the monospaced face the
-/// app uses for residues, numbers and gene names, whose every glyph is the same
-/// width — which is the only fact a figure needs about it. A figure that prints
+/// One is the UI face the caller brings; the other is a monospaced face, whose
+/// every glyph is the same width — which is the only fact a figure needs about
+/// it. A figure that prints
 /// `16` under a tick wants that second one: digits that do not wander when the
 /// number changes are half of what an axis is.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]

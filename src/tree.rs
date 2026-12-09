@@ -6,12 +6,12 @@
 //! - [`Mode::Phylogram`] reads the branch lengths: `x` is the distance from the
 //!   root, scaled so the deepest tip lands exactly `depth` to the right.
 //! - [`Mode::Cladogram`] ignores lengths: every node sits at its depth count,
-//!   evenly divided over `depth`. This is what the taxonomy screens draw, and
+//!   evenly divided over `depth`. This is what a cladogram draws, and
 //!   it is also the fallback when every length is zero — a tree with no lengths
 //!   means "these are the groups", not "everything happened at once".
 //!
 //! Tips are numbered top to bottom in the order the file writes them, so a
-//! screenshot can be read against the source. Internal nodes sit at the midpoint
+//! rendered figure can be read against the source. Internal nodes sit at the midpoint
 //! of their first and last child, which is what makes a rectangular tree look
 //! like a tree and not like a bar chart.
 

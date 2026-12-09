@@ -1,0 +1,82 @@
+// 单位圆上的 30°：正弦、余弦、正切三条线。
+//
+// 这张图是 `docs/TUTORIAL.md` 的终点。它只用 `line` / `circle` / `wedge` /
+// `text` / `math` 和 `let`，没有循环、没有相对坐标；每个坐标都能在纸上算出来。
+
+// 版面：800×480，y 向上。背景先铺满，图的包围盒正好是这张画布。
+layer 0;
+rect (0, 0) (800, 480) fill=bg;
+
+// 网格：轴的刻度感。颜色是半透明的 border，压在背景上不抢线。
+style grid = stroke=border width=1 dash=2,4;
+line (110, 40) (110, 420) style=grid;
+line (170, 40) (170, 420) style=grid;
+line (230, 40) (230, 420) style=grid;
+line (310, 40) (310, 420) style=grid;
+line (370, 40) (370, 420) style=grid;
+line (430, 40) (430, 420) style=grid;
+line (490, 40) (490, 420) style=grid;
+line (70, 100) (510, 100) style=grid;
+line (70, 160) (510, 160) style=grid;
+line (70, 280) (510, 280) style=grid;
+line (70, 340) (510, 340) style=grid;
+
+// 两条轴。箭头只挂在有端点的 path 上，所以轴是 line，不是 rect。
+style axis = stroke=text_secondary width=1.4 cap=round arrow=end;
+line (70, 220) (510, 220) style=axis;
+line (270, 30) (270, 430) style=axis;
+
+// 圆心、半径、角度。三角函数收的是度，不必自己乘 π/180。
+let cx = 270;
+let cy = 220;
+let r = 120;
+let deg = 30;
+let c = $( cos($deg) );
+let s = $( sin($deg) );
+let px = $( $cx + $r * $c );
+let py = $( $cy + $r * $s );
+let tx = $( $cx + $r );
+let ty = $( $cy + $r * tan($deg) );
+
+point ($cx, $cy) name=o;
+point ($px, $py) name=p;
+point ($px, $cy) name=f;
+point ($tx, $ty) name=t;
+
+// 图元。圆、扇形、三条彩色线，各用调色板里的一支。
+layer 1;
+circle (o) r=$r stroke=text_secondary width=1.2;
+
+wedge center=(o) inner=54 outer=62 from=0 to=30 fill=warm@0.25 stroke=warm width=1;
+
+line (o) (f) stroke=accent width=2.4 cap=round;
+line (f) (p) stroke=miss width=2.4 cap=round;
+line (o) (t) stroke=warm width=1.5;
+line (t) ($tx, $cy) stroke=warm width=2.2;
+line (p) (t) stroke=warm width=1 dash=4,4;
+
+// 文字与公式。`text` 是正文，`math` 是 LaTeX；两者都以基线定位。
+layer 2;
+math (518, 204) "x" size=16 color=text_secondary anchor=w;
+math (278, 436) "y" size=16 color=text_secondary anchor=w;
+math (255, 208) "O" size=13 color=text_dim anchor=e;
+
+math (342, 236) "\alpha" size=17 color=warm anchor=c;
+math (380, 298) "\sin\alpha" size=14 color=miss anchor=w;
+math (322, 196) "\cos\alpha" size=14 color=accent anchor=c;
+math (398, 258) "\tan\alpha" size=14 color=warm anchor=w;
+
+text (546, 380) "单位圆上的 30°" size=20 color=text;
+text (546, 344) "正弦是红线的长度，" size=14 color=text_secondary;
+text (546, 322) "余弦是蓝线的长度，" size=14 color=text_secondary;
+text (546, 300) "正切是橙线的长度。" size=14 color=text_secondary;
+
+math (546, 260) "\sin 30^\circ = 1/2" size=21 color=text;
+math (546, 228) "\cos 30^\circ = \sqrt{3}/2" size=21 color=text;
+math (546, 196) "\tan 30^\circ = 1/\sqrt{3}" size=21 color=warm;
+
+// 转过一点的小卡片：group 里的坐标都跟着 at / rotate 走。
+group at=(660, 92) rotate=-6 {
+    rect (-108, -28) (108, 28) fill=neutral stroke=border width=1;
+    text (0, -4) "所有长度都按 r = 120 px 量" size=12 color=text_secondary anchor=c;
+}

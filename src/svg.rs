@@ -1,4 +1,4 @@
-//! SVG writer. One of two consumers of the IR; the other is the Bevy renderer.
+//! SVG writer. One consumer of the IR; a renderer is another.
 //!
 //! This is a *preview* channel: a figure written here is meant to be opened in a
 //! browser or diffed in a test, not read back. Text goes out as `<text>` with a
@@ -12,7 +12,7 @@ use crate::math;
 
 const FONT_STACK: &str =
     "Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif";
-/// The monospaced stack, matching the subset the app bundles (Fira Mono).
+/// The monospaced stack: the first face with a glyph wins.
 const MONO_STACK: &str = "Fira Mono, DejaVu Sans Mono, ui-monospace, monospace";
 
 /// Writes a figure as an SVG document.
@@ -242,13 +242,16 @@ fn write_item(out: &mut String, item: &Item, font: &Font) {
                 Anchor::Center => pos.x - metrics.width * 0.5,
                 Anchor::East => pos.x - metrics.width,
             };
+            // Flattened, not nested: a formula used to go out as an `<svg>`
+            // inside the `<svg>` — a document a browser knows how to enter and
+            // a rasteriser or Illustrator may not. The fragment's units are
+            // already pixels, so a group at the right corner draws the same
+            // thing, and nothing that reads the file needs a second document.
+            let [left, top, ..] = frag.view_box;
             out.push_str(&format!(
-                "<svg x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" viewBox=\"{}\">{}</svg>\n",
-                fmt(x),
-                fmt(-pos.y - frag.ascent),
-                fmt(frag.width),
-                fmt(frag.height),
-                frag.view_box,
+                "<g transform=\"translate({} {})\">{}</g>\n",
+                fmt(x - left),
+                fmt(-pos.y - frag.ascent - top),
                 frag.body
             ));
         }

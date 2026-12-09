@@ -32,7 +32,7 @@ ratex-svg = { version = "0.1.16", features = ["embed-fonts"] }
 # Which face a glyph comes from, and which character of that face it is: the
 # renderer needs both to ask for the same glyph the typesetter chose.
 ratex-font = "0.1.16"
-# The same KaTeX faces the preview embeds, handed to the renderer as bytes.
+# The same KaTeX faces, as bytes, for callers that draw the glyphs themselves.
 ratex-katex-fonts = "0.1.16"
 
 [[bin]]

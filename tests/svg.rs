@@ -1,0 +1,70 @@
+//! What the writer is allowed to put in a file.
+//!
+//! The golden files pin the bytes; these pin two shapes the bytes must keep.
+//! A formula used to go out as an `<svg>` inside the `<svg>`, which a browser
+//! enters happily and a rasteriser may not — so the first test is that the
+//! document is a single one. The second is that flattening did not quietly
+//! rescale the formula: the group's corner is the corner the caller asked for.
+
+use helixlang::{compile, svg};
+
+fn drawn(src: &str) -> String {
+    let figure = match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    };
+    svg::to_svg(&figure)
+}
+
+#[test]
+fn a_formula_is_not_a_document_inside_the_document() {
+    let out =
+        drawn(r#"math (40, 60) "x^2" size=16; math (40, 20) "\frac{1}{2}" size=16;"#);
+    assert_eq!(
+        out.matches("<svg").count(),
+        1,
+        "根之外不该还有 svg：\n{out}"
+    );
+    assert_eq!(out.matches("</svg>").count(), 1);
+    assert!(
+        out.matches("<path").count() >= 2,
+        "公式的路径要留在文件里：\n{out}"
+    );
+}
+
+#[test]
+fn a_formula_sits_at_the_corner_the_caller_asked_for() {
+    let out = drawn(r#"math (200, 100) "x" size=20;"#);
+    let start =
+        out.find("translate(").expect("公式应当写成一条平移的 g") + "translate(".len();
+    let rest = &out[start..];
+    let end = rest.find(')').expect("translate 要收尾");
+    let at: Vec<f32> = rest[..end]
+        .split_whitespace()
+        .map(|v| v.parse().expect("translate 只有两个数"))
+        .collect();
+    assert_eq!(at[0], 200.0, "`anchor=w` 的左边就是给的 x");
+    assert!(
+        at[1] < -100.0 && at[1] > -140.0,
+        "y 是基线上移一个 ascent，落在 -100 与 -140 之间，实际 {}",
+        at[1]
+    );
+}
+
+#[test]
+fn nothing_carries_an_id() {
+    let out = drawn(
+        r#"math (0, 0) "\sqrt{2}" size=14; math (0, 40) "\alpha + \beta" size=14;"#,
+    );
+    assert!(
+        !out.contains("id=\""),
+        "文件里不该有 id：同一张图的两份公式会撞同一个名字：\n{out}"
+    );
+}

@@ -1,9 +1,8 @@
 //! The names a figure may use for colours.
 //!
-//! These numbers mirror `helixplay-app/src/theme.rs`. Duplicating them keeps the
-//! crate Bevy-free; the drift check lives in that file's tests
-//! (`every_colour_a_figure_can_name_is_this_file_s_constant`), because the app
-//! is the side that owns the colour and has to fix it.
+//! These are HelixLang's own defaults, so a figure written against them renders
+//! the same with `hxs` alone. A consumer that draws the IR sees resolved sRGB
+//! values; it can map them onto its own theme without consulting this table.
 
 use crate::ir::Rgba;
 
@@ -21,7 +20,7 @@ pub fn get(name: &str) -> Option<Rgba> {
         "miss" => Rgba::rgb(1.0, 0.55, 0.45),
         "gap" => Rgba::rgb(0.52, 0.58, 0.70),
         "neutral" => Rgba::rgb(0.075, 0.095, 0.130),
-        // 一格还空着：常数，不是判据（`table` 与两个网格屏的底）。
+        // 一格还空着：常数，不是判据（`table` 与网格的底）。
         "unfilled" => Rgba::rgb(0.045, 0.055, 0.072),
         "positive" => Rgba::rgb(0.10, 0.50, 0.58),
         "negative" => Rgba::rgb(0.52, 0.20, 0.25),
@@ -34,13 +33,12 @@ pub fn get(name: &str) -> Option<Rgba> {
         "base_c" => Rgba::rgb(0.35, 0.62, 0.95),
         "base_a" => Rgba::rgb(0.95, 0.60, 0.30),
         "base_g" => Rgba::rgb(0.35, 0.80, 0.52),
-        // 一条链来自哪一组，说的就是这一支色（`net` 的三种来源，`codon` 的五类）。
+        // 一组分类的色相，按名字里的类别分：一格属于哪一类，说的就是这一支色。
         "group_nonpolar" => Rgba::rgb(0.90, 0.74, 0.36),
         "group_polar" => Rgba::rgb(0.38, 0.76, 0.80),
         "group_acidic" => Rgba::rgb(0.92, 0.48, 0.42),
         "group_basic" => Rgba::rgb(0.56, 0.56, 0.96),
-        // 一个色相往"亮一点"那边走时混进去的近白。不是纯白：这是主题里那支色，
-        // 一族三档明度混的就是它（`codon` 的家族带）。
+        // 一个色相往"亮一点"那边走时混进去的近白。不是纯白：一族三档明度混的就是它。
         "lift" => Rgba::rgb(0.98, 0.99, 1.0),
         "none" => return None,
         _ => return None,
@@ -89,8 +87,8 @@ mod tests {
     /// here is a colour nobody can discover, and a name here that `get` drops
     /// is dead documentation.
     ///
-    /// The colour *values* are checked against `theme.rs` on the app side; this
-    /// only checks that the list and the lookup agree.
+    /// The colour *values* are this crate's defaults; this only checks that the
+    /// list and the lookup agree.
     #[test]
     fn every_listed_name_resolves_and_none_of_them_repeat() {
         let mut seen = std::collections::HashSet::new();

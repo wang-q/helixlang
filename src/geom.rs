@@ -22,8 +22,8 @@ const CUBIC_PROBE: f32 = 0.01;
 /// Half the width of an arrow head, as a fraction of its length.
 ///
 /// A head shape has two numbers, this one and [`head_len`]; both backends read
-/// them from here. `0.42` was the screen's value, the one looked at most often,
-/// not a number either reference project dictates.
+/// them from here. `0.42` was chosen when the first renderer was written — the
+/// one looked at most often — not a number a spec dictates.
 pub const ARROW_HEAD_HALF: f32 = 0.42;
 
 /// How long an arrow head is on a stroke of this width: `6 + 2·width`, a little

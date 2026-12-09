@@ -5,8 +5,8 @@ SVG (or HTML); formulas go through [ratex](https://crates.io/crates/ratex-layout
 and become paths, so the output has no web-font or KaTeX dependency.
 
 The crate knows nothing about any application. It has no window, no GPU and no
-Bevy: geometry, text widths and line placement all come from the file's own
-`let`s and from the data a caller passes in.
+application layer: geometry, text widths and line placement all come from the
+file's own `let`s and from the data a caller passes in.
 
 ## Quick start
 
@@ -17,14 +17,26 @@ $ hxs figures/tree.hxs --font face.ttf # measure text in another face
 $ hxs --help
 ```
 
+## Tutorial
+
+[`docs/TUTORIAL.md`](docs/TUTORIAL.md) builds one figure from a blank canvas to a
+compiled SVG: coordinates, styles, layers, `let`, a circle and an annular wedge,
+text and formulas, and a rotated group. Its source is
+[`tutorial/unit-circle.hxs`](tutorial/unit-circle.hxs); `tests/tutorial.rs` keeps
+the file compiling and keeps the constructs the prose names.
+
 As a library:
 
 ```rust
-let vars = helixlang::Vars::new();
-let figure = helixlang::compile(source, &vars)?;   // built-in face
-let figure = helixlang::compile_with_font(source, &vars, &font)?; // your face
+let figure = helixlang::compile(source)?;
 let svg = helixlang::svg::to_svg(&figure);
 ```
+
+With `$variables` to fill in, call `compile_with(source, &vars)`; to measure in
+your own face as well, `compile_with_font(source, &vars, &font)`. Those are the
+whole ladder — `compile` is `compile_with(source, &Vars::new())` and
+`compile_with` is `compile_with_font(…, Font::builtin())` — so a caller that
+never touches variables or faces does not have to mention them.
 
 ## What is in the box
 

@@ -8,6 +8,13 @@ use crate::ir::{Anchor, Arrow, Bounds, Cap, Figure, Item, MathStyle, P, Rgba, St
 use crate::{geom, math, palette, parse, vars};
 use parse::{Coord, Diag, Key, Stmt, Value, nearest};
 
+/// A grid line that lands within this of the far corner counts as on it: the
+/// last line is eleven additions of `step`, not exactly the corner.
+const GRID_TOL: f32 = 1e-3;
+
+/// Past this many lines on one axis the lattice is shot noise, not a figure.
+const GRID_MAX: i32 = 2048;
+
 /// Compiles a figure source into the IR. Reports every error it finds.
 ///
 /// A figure with no variables is compiled as it stands; one that names values
@@ -608,6 +615,116 @@ impl Compiler {
                     });
                 }
             }
+            Stmt::Grid {
+                a, b, step, keys, ..
+            } => {
+                let line = stmt.line();
+                let mut keys = self.keys(keys.clone());
+                // A lattice is a set of strokes: there is no face to fill and no
+                // single path to name. `fill=` left to the style would paint
+                // nothing and say nothing, and a name would point at one line of
+                // many — both are refused where they are written.
+                while let Some(k) = keys.take("fill") {
+                    self.diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "`grid` 是一组线，没有可填的面；要底色另写一条 `rect`"
+                            .into(),
+                    });
+                }
+                while let Some(k) = keys.take("name") {
+                    self.diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "`grid` 是一组线，没有单一的路径名可用".into(),
+                    });
+                }
+                let style = self.resolve_style(&mut keys);
+                self.report_leftovers(&keys);
+                self.no_ends(&style, line, "`grid`");
+
+                // The lattice is phased on the lower corner, not on the canvas
+                // origin: a data box starts wherever the author put it, and an
+                // origin phase would leave the frame's left edge without a line.
+                let turned = xf.sin.abs() > f32::EPSILON;
+                let (lo, hi, step) = if turned {
+                    match (a, b) {
+                        (Coord::Abs(ax, ay), Coord::Abs(bx, by)) => (
+                            P::new(ax.min(*bx), ay.min(*by)),
+                            P::new(ax.max(*bx), ay.max(*by)),
+                            *step,
+                        ),
+                        _ => {
+                            self.diags.push(Diag {
+                                line,
+                                col: 1,
+                                msg: "旋转的 group 里 grid 的两个角都要写绝对坐标：命名点已经\
+                                      是世界坐标，转不回去了"
+                                    .into(),
+                            });
+                            return;
+                        }
+                    }
+                } else {
+                    let pa = self.point(a, xf, line);
+                    let pb = self.point(b, xf, line);
+                    (
+                        P::new(pa.x.min(pb.x), pa.y.min(pb.y)),
+                        P::new(pa.x.max(pb.x), pa.y.max(pb.y)),
+                        (step.0 * xf.s, step.1 * xf.s),
+                    )
+                };
+                let span = (hi.x - lo.x, hi.y - lo.y);
+                if step.0 <= 0.0 || step.1 <= 0.0 {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: format!(
+                            "`grid` 的 `step=` 要大于 0，这里 {}",
+                            step.0.min(step.1)
+                        ),
+                    });
+                    return;
+                }
+                if span.0 <= 0.0 || span.1 <= 0.0 {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "`grid` 的两个角点在 x 和 y 上都要有跨度，否则没有网格可画"
+                            .into(),
+                    });
+                    return;
+                }
+                let (Some(nx), Some(ny)) = (
+                    self.grid_steps(span.0, step.0, "x", line),
+                    self.grid_steps(span.1, step.1, "y", line),
+                ) else {
+                    return;
+                };
+                let place = |x: f32, y: f32| {
+                    if turned {
+                        xf.apply(P::new(x, y))
+                    } else {
+                        P::new(x, y)
+                    }
+                };
+                for k in 0..=nx {
+                    let x = lo.x + k as f32 * step.0;
+                    self.push(Item::Line {
+                        pts: vec![place(x, lo.y), place(x, hi.y)],
+                        closed: false,
+                        style,
+                    });
+                }
+                for k in 0..=ny {
+                    let y = lo.y + k as f32 * step.1;
+                    self.push(Item::Line {
+                        pts: vec![place(lo.x, y), place(hi.x, y)],
+                        closed: false,
+                        style,
+                    });
+                }
+            }
             Stmt::Circle {
                 center, r, keys, ..
             } => {
@@ -1041,6 +1158,41 @@ impl Compiler {
             msg: msg.into(),
         });
         None
+    }
+
+    /// How many steps one axis takes, or a diagnostic. A step that leaves only
+    /// the corner line is not a lattice, and one that makes thousands is shot
+    /// noise — both are said here instead of drawn.
+    fn grid_steps(
+        &mut self,
+        span: f32,
+        step: f32,
+        axis: &str,
+        line: u32,
+    ) -> Option<i32> {
+        let last = ((span + GRID_TOL) / step).floor();
+        if last < 1.0 {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: format!(
+                    "`grid` 的 `step=` 太大：{axis} 向跨度 {span} 只放得下一条边线，不成网格"
+                ),
+            });
+            return None;
+        }
+        if last > GRID_MAX as f32 {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: format!(
+                    "`grid` 太密：{axis} 向会有 {} 条线，上限是 {GRID_MAX}；把 `step=` 调大",
+                    last + 1.0
+                ),
+            });
+            return None;
+        }
+        Some(last as i32)
     }
 
     /// Rejects `arrow` on an open path with no length: the head would have no
@@ -1580,7 +1732,7 @@ fn color_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Rgba>> {
             // no arithmetic on colours, so "the same ink, fainter" has to be
             // written as one literal; a figure that names its inks this way can
             // keep a state's whole palette in a `let` instead of asking the
-            // scene to mix it.
+            // caller to mix it.
             let (base, opacity) = split_alpha(name);
             let Some(c) = palette::get(base) else {
                 let hint = nearest(base, &palette::NAMES)

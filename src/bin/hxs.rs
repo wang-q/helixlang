@@ -1,8 +1,8 @@
 //! `hxs` — compile `.hxs` sources to SVG.
 //!
 //!     hxs figures/tree.hxs                     # writes figures/tree.svg
-//!     hxs figures/tree.hxs -o shots/tree.html -H
-//!     hxs figures/*.hxs -o shots/fig            # one file per input
+//!     hxs figures/tree.hxs -o out/tree.html -H
+//!     hxs figures/*.hxs -o out/fig              # one file per input
 //!
 //! The source extension is the tool's name; `tree.hxs → tree.svg` reads as
 //! "the hxs compiler ate it". It used to be `.fig`, which collided with XFig
@@ -151,16 +151,16 @@ mod tests {
     #[test]
     fn an_out_with_an_extension_names_the_file() {
         assert_eq!(
-            destination(Path::new("a.hxs"), Some(Path::new("shots/a.html")), "html"),
-            PathBuf::from("shots/a.html")
+            destination(Path::new("a.hxs"), Some(Path::new("out/a.html")), "html"),
+            PathBuf::from("out/a.html")
         );
     }
 
     #[test]
     fn any_other_out_is_a_directory() {
         assert_eq!(
-            destination(Path::new("a.hxs"), Some(Path::new("shots/fig")), "svg"),
-            PathBuf::from("shots/fig/a.svg")
+            destination(Path::new("a.hxs"), Some(Path::new("out/fig")), "svg"),
+            PathBuf::from("out/fig/a.svg")
         );
     }
 }

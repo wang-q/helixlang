@@ -169,6 +169,23 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
+    /// `grid a b step=… keys;`
+    ///
+    /// Two corners and a step: every line of the lattice they span, phased on
+    /// the lower corner. One statement instead of twelve, while the twelve stay
+    /// twelve `Item::Line`s — the IR gains no "grid" for a renderer to learn.
+    Grid {
+        /// Opposite corners.
+        a: Coord,
+        /// Opposite corners.
+        b: Coord,
+        /// Step along each axis, in the statement's own space.
+        step: (f32, f32),
+        /// Options.
+        keys: Vec<Key>,
+        /// Line the statement starts on, for diagnostics.
+        line: u32,
+    },
     /// `circle c r=… keys;`
     Circle {
         /// Centre.
@@ -248,9 +265,9 @@ pub enum Stmt {
     ///
     /// Switches the layer every following statement is drawn in. Naming a stack
     /// of marks is not the same as naming a depth: the file says *what belongs
-    /// together* (the grid, the bars, the rules), the scene says *what sits in
-    /// front of what* (0.2, 0.4, 0.6), because the scene is what knows the rest
-    /// of the screen.
+    /// together* (the grid, the bars, the rules) and the caller says *what sits
+    /// in front of what* (0.2, 0.4, 0.6), because only the caller knows what
+    /// else shares the figure.
     Layer {
         /// Layer number, starting at 0 and going up by one.
         n: u32,
@@ -271,6 +288,7 @@ impl Stmt {
             | Stmt::Arc { line, .. }
             | Stmt::Wedge { line, .. }
             | Stmt::Rect { line, .. }
+            | Stmt::Grid { line, .. }
             | Stmt::Circle { line, .. }
             | Stmt::Text { line, .. }
             | Stmt::Math { line, .. }
@@ -977,9 +995,9 @@ impl Parser {
 
 /// The number a `text` statement prints, already written the way it says.
 ///
-/// A label is often a measurement or an index — a locus's frequency, a signed
+/// A label is often a measurement or an index — a measured number, a signed
 /// contribution, a row named `L01` — and spelling it into a string first would
-/// make the *scene* the one that knows how many places the drawing shows. So the
+/// make the *caller* the one that knows how many places the drawing shows. So the
 /// text slot takes a bare number and the statement states its form, all four
 /// keys consumed here:
 ///
@@ -988,7 +1006,7 @@ impl Parser {
 ///   zeros go, because a width is what the number meant (`0.40` is `0.4`);
 /// - `fixed=` the same, except the places stay. A dial reads `0.00` and not `0.0`
 ///   — a column of readings that drop a zero per row is a column of different
-///   widths — so the statement says so instead of the scene printing it. It is
+///   widths — so the statement says so instead of the caller printing it. It is
 ///   also a sentence's `{name:.2}`;
 /// - `pad=` digits in front, so `pad=2` writes `01`;
 /// - `prefix=` what goes before the number, such as `"+"` or a row's letter;
@@ -1270,6 +1288,54 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 line,
             })
         }
+        "grid" => {
+            if coords.len() != 2 {
+                return Err(bad(format!(
+                    "`grid` 要两个角坐标，这里给了 {} 个",
+                    coords.len()
+                )));
+            }
+            // One number for both axes, or one coordinate for the two: `step=40`
+            // and `step=(40, 60)`. A bare `40,60` is the pair spelling and means
+            // the same thing, because every other key writes a pair that way.
+            let mut step = None;
+            let mut wrong = None;
+            keys.retain(|k| {
+                if k.name != "step" {
+                    return true;
+                }
+                step = match k.value {
+                    Some(Value::Num(n)) => Some((n as f32, n as f32)),
+                    Some(Value::Pair(a, b)) => Some((a, b)),
+                    Some(Value::Coord(Coord::Abs(a, b))) => Some((a, b)),
+                    _ => {
+                        wrong = Some((k.line, k.col));
+                        None
+                    }
+                };
+                false
+            });
+            if let Some((line, col)) = wrong {
+                return Err(Diag {
+                    line,
+                    col,
+                    msg: "`step=` 要一个数或一个坐标 `(x, y)`".to_string(),
+                });
+            }
+            let Some(step) = step else {
+                return Err(bad(
+                    "`grid` 要一个 `step=`：`step=40`，或 `step=(40, 60)`".to_string()
+                ));
+            };
+            let mut it = coords.into_iter();
+            Ok(Stmt::Grid {
+                a: it.next().expect("two"),
+                b: it.next().expect("two"),
+                step,
+                keys,
+                line,
+            })
+        }
         "circle" => {
             if coords.len() != 1 {
                 return Err(bad("`circle` 要一个圆心坐标".to_string()));
@@ -1396,9 +1462,9 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
 }
 
 /// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 14] = [
-    "line", "curve", "bend", "arc", "wedge", "rect", "circle", "text", "math", "point",
-    "tree", "group", "style", "layer",
+pub const STATEMENTS: [&str; 15] = [
+    "line", "curve", "bend", "arc", "wedge", "rect", "grid", "circle", "text", "math",
+    "point", "tree", "group", "style", "layer",
 ];
 
 fn nearest_suffix(word: &str, candidates: &[&str]) -> String {

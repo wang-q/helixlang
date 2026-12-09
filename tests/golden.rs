@@ -4,13 +4,14 @@
 //! change in what a browser shows. Either the language grew, or the writer
 //! drifted — both deserve a diff in the review rather than a quiet new output.
 //!
-//! Two samples, two jobs: `tree.hxs` is the layout (Newick → coordinates) and
+//! Three samples, three jobs: `tree.hxs` is the layout (Newick → coordinates),
 //! `primer.hxs` is the writer (every statement once, both `math` forms, a turned
-//! `group`). Regenerate after a *deliberate* change and read the diff:
+//! `group`), and `bars.hxs` is a data box — `grid`, bars on top of it, ticks
+//! outside. Regenerate after a *deliberate* change and read the diff:
 //!
 //! ```text
-//! cargo run -p helixlang --bin hxs -- crates/helixlang/figures/tree.hxs \
-//!     -o crates/helixlang/tests/golden/tree.svg
+//! cargo run -p helixlang --bin hxs -- figures/tree.hxs \
+//!     -o tests/golden/tree.svg
 //! ```
 //!
 //! Line endings are not normalised here: `.gitattributes` pins `eol=lf`, so the
@@ -80,6 +81,15 @@ fn primer_matches_its_golden() {
         "primer",
         include_str!("../figures/primer.hxs"),
         include_str!("golden/primer.svg"),
+    );
+}
+
+#[test]
+fn bars_matches_its_golden() {
+    check(
+        "bars",
+        include_str!("../figures/bars.hxs"),
+        include_str!("golden/bars.svg"),
     );
 }
 

@@ -1,7 +1,7 @@
 //! Figure IR: a flat list of items in absolute, y-up logical pixels.
 //!
 //! Everything the renderer and the SVG writer see goes through this module.
-//! Nothing here knows about Bevy, about the DSL, or about LaTeX — a `Math`
+//! Nothing here knows about a renderer, about the DSL, or about LaTeX — a `Math`
 //! item carries the source string only so the writer can ask the typesetter
 //! for a second pass.
 
@@ -33,8 +33,8 @@ impl P {
 
 /// An sRGB colour with straight alpha, all channels in `0..=1`.
 ///
-/// The numbers mirror `helixplay-app`'s `theme.rs`; the crate boundary forbids
-/// reaching into the app for them.
+/// Colours are plain sRGB values, so the IR carries them resolved: a consumer
+/// never has to look a palette name up.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Rgba {
     /// Red.
@@ -434,9 +434,9 @@ pub struct Figure {
     ///
     /// A layer is a stack of items that has to be drawn as a unit against
     /// everything outside it — a grid under the bars, a rule over them. The
-    /// figure does not say at what depth each layer sits: that is the scene's
-    /// knowledge, because it is the scene that knows what shares the screen
-    /// with the drawing. Empty for a file that never says `layer`, which is
+    /// figure does not say at what depth each layer sits: that is the caller's
+    /// knowledge, because only the caller knows what shares the figure with the
+    /// drawing. Empty for a file that never says `layer`, which is
     /// almost every file.
     pub splits: Vec<usize>,
     /// The numbers the file defined for itself, by the name it gave them.
@@ -481,7 +481,7 @@ impl Figure {
     /// run of them, or as a word — gets `None` and has to decide what that
     /// means. It is deliberately not a panic and not a zero: a missing number
     /// is the caller's assumption being wrong, and only the caller can say
-    /// whether that is a build bug or a state the screen may be in.
+    /// whether that is a build bug or a state the figure may be in.
     pub fn number(&self, name: &str) -> Option<f64> {
         match self.lets.get(name) {
             Some(crate::vars::Var::Num(n)) => Some(*n),
