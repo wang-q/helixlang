@@ -1,0 +1,73 @@
+# AGENTS.md
+
+HelixLang：`.hxs` 声明式作图语言 → IR → SVG / HTML。几何、字宽、行的摆放都来自文件自己的
+`let` 与调用方传入的数据；crate 不认识任何应用层，也没有窗口与 GPU。
+
+## 命令
+
+```console
+$ cargo test                                   # 全量
+$ cargo fmt                                    # rustfmt.toml 已定风格
+$ cargo clippy --all-targets
+$ HXS_FILL=1 cargo test --test topics          # 改完 topics 里的图，写回页面
+$ python tools/preview.py --page coordinates   # 把这一页的图并排看
+$ python tools/svg2png.py figures/tree.hxs     # 出 2× PNG，调本机无头浏览器
+```
+
+## 先读哪份
+
+| 要查的东西 | 文件 |
+| --- | --- |
+| 语法、语义、报错口径 | `docs/HELIXLANG.md`（冲突时以它为准） |
+| 为什么这样定、TikZ 里怎么做 | `docs/DESIGN.md` |
+| 一篇文章配一张图 | `docs/tutorials/` |
+| 一个主题配十几张小图 | `docs/topics/` |
+| 说明文怎么写 | `docs/WRITING.md` |
+
+改语法或语义，`HELIXLANG.md` 同一批改。
+
+## 写文档的字
+
+`docs/` 下的说明文按 `docs/WRITING.md` 写。动笔前读一遍，交稿前按它的清单过一遍。要点：
+
+- 句子次序：是什么 → 怎么写 → 边界情况 → 图里哪一处对得上。
+- 不写对偶加点评（"好处是…代价是…"）、比喻拟人（"网格就是尺子"、"一条路有尽头"）、
+  加粗的短断言、成串的破折号、招呼读者的话（"剩下的你自己数格子"）。
+- 正文写横坐标、纵坐标。**路径**是一条语句画出来的线（`(s, t)` 量它），**直线**是两点之间
+  那条（`!t!` 量它），两者不互称"线"。
+- 交稿前划掉"值得、其实、显然、干脆、说白了"。
+
+## 图
+
+- `docs/topics/*.md` 里的 SVG 不是贴上去的：`tests/topics.rs` 抽出上面的 `hxs` 块编译，
+  与 `<!-- fig … -->` 之间的字节逐一比。改了代码就跑 `HXS_FILL=1 cargo test --test topics`，
+  不要手改 SVG。
+- `docs/tutorials/`、`figures/` 的 `.png` 由 `tools/svg2png.py` 从同一 stem 的 `.hxs` 生成，
+  不单独保存别的版本。
+- 坐标是逻辑像素，y 向上。
+
+## 改代码
+
+- 一次只加一种能力，从解析器到写出端走完、测试与文档补齐，再开下一项。
+- 不静默降级：语法不认识就报错，语义做不了就报错。
+- 每条能力一个测试文件（`tests/<name>.rs`），含正例、错例和一条真实图。
+- 行尾一律 LF：`.gitattributes` 写死了 `eol=lf`，编辑工具不要写成 CRLF。
+
+## 源码
+
+```
+src/parse.rs     词法与递归下降
+src/calc.rs      `let` 与 `$( … )` 的算式，解析前折成数
+src/compile.rs   AST → IR：样式、组变换、名字表、坐标算子
+src/ir.rs        IR：扁平、y 向上、逻辑像素
+src/geom.rs      一条路径的几何：段、弧长、任意比例的点与切线
+src/font.rs      字体的字宽与上下高度
+src/runs.rs      多行、多色、多字重的字符串
+src/math.rs      与 LaTeX 引擎的唯一接口
+src/newick.rs    Newick 解析
+src/tree.rs      树布局
+src/table.rs     TSV → 记录
+src/vars.rs      `$name` 变量
+src/palette.rs   颜色名
+src/svg.rs       写出端
+```
