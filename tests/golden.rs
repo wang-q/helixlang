@@ -9,11 +9,15 @@
 //! `group`), `bars.hxs` is a data box — `grid`, bars on top of it, ticks
 //! outside — and `callout.hxs` is the annotation: leaders routed with `-|`,
 //! rounded with `corner=`, labelled at `!0.5!`, no elbow of it written as a
-//! number. Regenerate after a *deliberate* change and read the diff:
+//! number. `coverage.hxs` is the fifth and the first one with data: its points
+//! are `figures/coverage.tsv`, read here the same way `hxs --data` reads them.
+//! Regenerate after a *deliberate* change and read the diff:
 //!
 //! ```text
 //! cargo run -p helixlang --bin hxs -- figures/tree.hxs \
 //!     -o tests/golden/tree.svg
+//! cargo run -p helixlang --bin hxs -- figures/coverage.hxs \
+//!     --data figures/coverage.tsv -o tests/golden/coverage.svg
 //! ```
 //!
 //! Line endings are not normalised here: `.gitattributes` pins `eol=lf`, so the
@@ -21,10 +25,14 @@
 
 use std::path::{Path, PathBuf};
 
-use helixlang::{compile, svg};
+use helixlang::{Vars, compile_with, svg};
 
 fn check(name: &str, source: &str, golden: &str) {
-    let figure = match compile(source) {
+    check_with(name, source, &Vars::new(), golden);
+}
+
+fn check_with(name: &str, source: &str, vars: &Vars, golden: &str) {
+    let figure = match compile_with(source, vars) {
         Ok(figure) => figure,
         Err(diags) => {
             let message = diags
@@ -104,6 +112,25 @@ fn callout_matches_its_golden() {
     );
 }
 
+/// The first sample with a table behind it: read the `.tsv` the same way
+/// `hxs --data` does, then compile. A figure whose data is a file the test
+/// cannot find is a figure whose baseline can never be regenerated.
+#[test]
+fn coverage_matches_its_golden() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text = std::fs::read_to_string(root.join("figures").join("coverage.tsv"))
+        .expect("读不了 figures/coverage.tsv");
+    let table = helixlang::table::read(&text).expect("coverage.tsv 应该读得出来");
+    let mut vars = Vars::new();
+    vars.insert("coverage".to_string(), table.rows);
+    check_with(
+        "coverage",
+        include_str!("../figures/coverage.hxs"),
+        &vars,
+        include_str!("golden/coverage.svg"),
+    );
+}
+
 /// A sample without a golden is a sample nobody compares, and a golden without
 /// a sample is a file that can never be regenerated. Keep the two sets equal.
 #[test]
@@ -115,6 +142,15 @@ fn every_figure_has_a_golden() {
         figures, goldens,
         "figures/ 与 tests/golden/ 要一一对应：新样例先用 hxs 出一份 .svg 基准"
     );
+}
+
+/// A table next to a figure is not a figure; the set above must not see it.
+#[test]
+fn a_table_is_not_a_sample() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let figures = stems(&root.join("figures"), "hxs");
+    assert!(figures.contains(&PathBuf::from("coverage")));
+    assert!(!figures.contains(&PathBuf::from("coverage.tsv")));
 }
 
 fn stems(dir: &Path, extension: &str) -> Vec<PathBuf> {

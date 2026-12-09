@@ -1,0 +1,330 @@
+//! One table, read from tab-separated text.
+//!
+//! A figure is a picture of some numbers, and the numbers usually already exist
+//! as a table somewhere. `hxs --data a.tsv` is the shortest path from that table
+//! to a [`Var::Records`]: one row becomes one [`Record`], one column becomes one
+//! field, and the statement form the language already has (`$t:depth`, `for`,
+//! `count`, `sort`, `item`) does the rest.
+//!
+//! Three decisions are worth stating here, because they are what the reader will
+//! hit first:
+//!
+//! * **Tab, not comma.** A text column holds sentences; sentences hold commas.
+//!   CSV then needs quotes and escapes (RFC 4180) to tell a comma in a field
+//!   from a comma between fields. A tab in a field is a typo, not prose.
+//! * **The type is the column's, not the cell's.** If every cell of a column
+//!   reads as a number, the column is numbers; otherwise it is text. A column
+//!   that is *mostly* numbers and then has `n/a` is an error, not a text column:
+//!   falling back to text would move the failure twenty lines away, to the first
+//!   `$( $t:depth * 2 )` that meets a string.
+//! * **No scaling, no fitting.** The numbers in the table are the numbers in the
+//!   figure (logical pixels). Mapping `0..3.0 kb` onto `80..600 px` is the
+//!   caller's business — the language still has no idea what a unit is.
+//!
+//! Reading happens before [`crate::compile_with`], so the compiler stays a
+//! function of its source and its variables.
+
+use crate::vars::{Record, Var};
+
+/// A table that was read.
+#[derive(Debug)]
+pub struct Table {
+    /// The header, in the order it was written. A `Record` is a map and would
+    /// sort these; a diagnostic quotes them in the reader's order.
+    pub columns: Vec<String>,
+    /// The rows, as the run of records a statement walks with `$name:field`.
+    pub rows: Var,
+}
+
+/// Where reading stopped.
+///
+/// `line` and `col` are what an editor needs to jump there: a character column,
+/// counted from one, like every other diagnostic this crate emits.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TableError {
+    pub line: u32,
+    pub col: u32,
+    pub msg: String,
+}
+
+impl TableError {
+    fn at(line: u32, col: u32, msg: impl Into<String>) -> Self {
+        Self {
+            line,
+            col,
+            msg: msg.into(),
+        }
+    }
+}
+
+impl std::fmt::Display for TableError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}:{}: {}", self.line, self.col, self.msg)
+    }
+}
+
+/// How one column was read.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Number,
+    Text,
+}
+
+/// Reads one tab-separated table.
+///
+/// The first line that is neither blank nor a comment is the header. Blank lines
+/// and lines starting with `#` are skipped anywhere; a line number in a
+/// diagnostic is always the number in the file, so `sed -n '14p'` lands on the
+/// cell the message names.
+pub fn read(text: &str) -> Result<Table, TableError> {
+    // Excel writes a byte-order mark; it is a fact about the encoding, not a
+    // character in the first column's name.
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+
+    let mut header: Option<(u32, Vec<&str>)> = None;
+    let mut body: Vec<(u32, Vec<&str>)> = Vec::new();
+    for (index, raw) in text.lines().enumerate() {
+        let line = index as u32 + 1;
+        let row = raw.strip_suffix('\r').unwrap_or(raw);
+        if row.trim().is_empty() || row.trim_start().starts_with('#') {
+            continue;
+        }
+        let cells: Vec<&str> = row.split('\t').collect();
+        match &header {
+            None => header = Some((line, cells)),
+            Some((_, names)) => {
+                if cells.len() != names.len() {
+                    return Err(TableError::at(
+                        line,
+                        1,
+                        format!(
+                            "这一行有 {} 个字段，表头是 {} 列（{}）",
+                            cells.len(),
+                            names.len(),
+                            names.join("、")
+                        ),
+                    ));
+                }
+                body.push((line, cells));
+            }
+        }
+    }
+
+    let Some((header_line, names)) = header else {
+        return Err(TableError::at(1, 1, "这张表是空的"));
+    };
+    if body.is_empty() {
+        return Err(TableError::at(
+            header_line,
+            1,
+            "这张表只有表头，没有一行数据",
+        ));
+    }
+
+    let mut columns: Vec<String> = Vec::with_capacity(names.len());
+    for (i, name) in names.iter().enumerate() {
+        if !is_field(name) {
+            return Err(TableError::at(
+                header_line,
+                cell_col(&names, i),
+                format!(
+                    "第 {} 列的名字 `{name}` 不是标识符：字段要 `[A-Za-z_][A-Za-z0-9_]*`，\
+                     图里写 `$表:字段`",
+                    i + 1
+                ),
+            ));
+        }
+        if let Some(seen) = columns.iter().position(|c| c == name) {
+            return Err(TableError::at(
+                header_line,
+                cell_col(&names, i),
+                format!(
+                    "表头里 `{name}` 出现了两次（第 {} 列与第 {} 列）",
+                    seen + 1,
+                    i + 1
+                ),
+            ));
+        }
+        columns.push((*name).to_string());
+    }
+
+    let mut kinds: Vec<Kind> = Vec::with_capacity(columns.len());
+    for (i, name) in columns.iter().enumerate() {
+        let mut kind: Option<(Kind, u32)> = None;
+        for (line, cells) in &body {
+            let cell = cells[i];
+            let this = if number(cell).is_some() {
+                Kind::Number
+            } else {
+                Kind::Text
+            };
+            match kind {
+                None => kind = Some((this, *line)),
+                Some((seen, seen_line)) if seen != this => {
+                    let what = if cell.is_empty() {
+                        "这一格是空的".to_string()
+                    } else {
+                        format!("这一格是 `{cell}`")
+                    };
+                    return Err(TableError::at(
+                        *line,
+                        cell_col(cells, i),
+                        format!(
+                            "`{name}` 这一列不是一种东西：第 {seen_line} 行起是{}，{what}；\
+                             一列要么都是数，要么都是字",
+                            if seen == Kind::Number { "数" } else { "字" }
+                        ),
+                    ));
+                }
+                Some(_) => {}
+            }
+        }
+        // A column with every cell blank was never given a kind; it is text, and
+        // every field is the empty string.
+        kinds.push(kind.map(|(k, _)| k).unwrap_or(Kind::Text));
+    }
+
+    let mut rows = Vec::with_capacity(body.len());
+    for (_, cells) in &body {
+        let mut record = Record::new();
+        for (i, name) in columns.iter().enumerate() {
+            let value = match kinds[i] {
+                Kind::Number => Var::Num(number(cells[i]).expect("整列都验过")),
+                Kind::Text => Var::Text(cells[i].to_string()),
+            };
+            record.insert(name.clone(), value);
+        }
+        rows.push(record);
+    }
+
+    Ok(Table {
+        columns,
+        rows: Var::Records(rows),
+    })
+}
+
+/// A cell that is a number this language can carry, or `None`.
+///
+/// `inf` and `NaN` parse as `f64` and then poison every coordinate they touch, so
+/// they are not numbers here either — the same line `$( … )` draws at its own
+/// poles (`docs/HELIXLANG.md` §2.9.1).
+fn number(cell: &str) -> Option<f64> {
+    let value: f64 = cell.trim().parse().ok()?;
+    value.is_finite().then_some(value)
+}
+
+/// A column name that can be written as `$table:name`.
+fn is_field(name: &str) -> bool {
+    let mut chars = name.chars();
+    match chars.next() {
+        Some(c) if c.is_ascii_alphabetic() || c == '_' => {}
+        _ => return false,
+    }
+    chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// The character column a cell starts at, counted from one.
+fn cell_col(cells: &[&str], i: usize) -> u32 {
+    (cells[..i]
+        .iter()
+        .map(|cell| cell.chars().count() + 1)
+        .sum::<usize>()
+        + 1) as u32
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rows(table: &Table) -> &Vec<Record> {
+        match &table.rows {
+            Var::Records(rows) => rows,
+            other => panic!("应该是一列记录：{other:?}"),
+        }
+    }
+
+    fn message(text: &str) -> TableError {
+        read(text).expect_err("这份表应该读不了")
+    }
+
+    #[test]
+    fn one_row_becomes_one_record_and_one_column_one_field() {
+        let table = read("pos\tdepth\n0\t12.5\n7.5\t14\n").expect("应该读得出来");
+        assert_eq!(table.columns, ["pos", "depth"]);
+        let rows = rows(&table);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["pos"], Var::Num(0.0));
+        assert_eq!(rows[1]["depth"], Var::Num(14.0));
+    }
+
+    #[test]
+    fn a_column_of_words_stays_words() {
+        let table = read("name\tvalue\nL01\t3\nL02\t4\n").expect("应该读得出来");
+        let rows = rows(&table);
+        assert_eq!(rows[0]["name"], Var::Text("L01".into()));
+        assert_eq!(rows[1]["name"], Var::Text("L02".into()));
+    }
+
+    #[test]
+    fn a_number_in_a_column_of_words_is_an_error_not_a_fallback() {
+        let err = message("name\nL01\n12\n");
+        assert_eq!(err.line, 3);
+        assert!(err.msg.contains("`name`"), "{}", err.msg);
+        assert!(err.msg.contains("第 2 行起是字"), "{}", err.msg);
+    }
+
+    #[test]
+    fn an_empty_cell_in_a_column_of_numbers_says_so() {
+        let err = message("pos\tdepth\n0\t12\n1\t\n");
+        assert_eq!(err.line, 3);
+        assert!(err.msg.contains("这一格是空的"), "{}", err.msg);
+        assert!(err.msg.contains("`depth`"), "{}", err.msg);
+    }
+
+    #[test]
+    fn a_short_row_names_both_counts() {
+        let err = message("pos\tdepth\n0\t12\t9\n");
+        assert_eq!(err.line, 2);
+        assert!(err.msg.contains("3 个字段"), "{}", err.msg);
+        assert!(err.msg.contains("2 列"), "{}", err.msg);
+    }
+
+    #[test]
+    fn a_header_that_is_not_an_identifier_is_refused() {
+        let err = message("head.gap\tvalue\n1\t2\n");
+        assert_eq!(err.line, 1);
+        assert!(err.msg.contains("`head.gap`"), "{}", err.msg);
+        assert_eq!(err.col, 1);
+    }
+
+    #[test]
+    fn a_repeated_column_is_refused() {
+        let err = message("pos\tpos\n1\t2\n");
+        assert!(err.msg.contains("出现了两次"), "{}", err.msg);
+    }
+
+    #[test]
+    fn a_table_with_only_a_header_says_so() {
+        assert!(message("pos\tdepth\n").msg.contains("只有表头"));
+        assert!(message("\n\n").msg.contains("是空的"));
+    }
+
+    #[test]
+    fn a_mark_and_windows_line_ends_do_not_become_part_of_the_first_name() {
+        let table = read("\u{feff}pos\tdepth\r\n0\t1\r\n").expect("应该读得出来");
+        assert_eq!(table.columns, ["pos", "depth"]);
+        assert_eq!(rows(&table)[0]["depth"], Var::Num(1.0));
+    }
+
+    #[test]
+    fn a_comment_and_a_blank_line_are_not_rows() {
+        let table = read("# 位置与深度\npos\tdepth\n\n0\t1\n").expect("应该读得出来");
+        assert_eq!(rows(&table).len(), 1);
+    }
+
+    #[test]
+    fn a_column_of_blanks_is_a_column_of_empty_words() {
+        let table = read("a\tb\n1\t\n2\t\n").expect("应该读得出来");
+        assert_eq!(rows(&table)[0]["b"], Var::Text(String::new()));
+    }
+}

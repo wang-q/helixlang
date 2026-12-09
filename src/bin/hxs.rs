@@ -3,6 +3,7 @@
 //!     hxs figures/tree.hxs                     # writes figures/tree.svg
 //!     hxs figures/tree.hxs -o out/tree.html -H
 //!     hxs figures/*.hxs -o out/fig              # one file per input
+//!     hxs figures/coverage.hxs --data figures/coverage.tsv
 //!
 //! The source extension is the tool's name; `tree.hxs → tree.svg` reads as
 //! "the hxs compiler ate it". It used to be `.fig`, which collided with XFig
@@ -43,6 +44,15 @@ struct Cli {
     /// has the characters.
     #[arg(long, value_name = "PATH")]
     font: Option<PathBuf>,
+
+    /// Read a tab-separated table into `$name`, where `name` is the file's stem.
+    ///
+    /// The header gives the fields (`pos` is read as `$t:pos`), one row is one
+    /// record, and a column is numbers when every cell of it is a number.
+    /// Repeat the flag for more than one table; two tables with one name is an
+    /// error.
+    #[arg(long, value_name = "PATH")]
+    data: Vec<PathBuf>,
 }
 
 fn main() -> ExitCode {
@@ -90,7 +100,7 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
         }
         None => Font::builtin().clone(),
     };
-    let figure = compile_with_font(&src, &Vars::new(), &font).map_err(|diags| {
+    let figure = compile_with_font(&src, &tables(cli)?, &font).map_err(|diags| {
         diags
             .iter()
             .map(|d| format!("{}:{}", input.display(), d))
@@ -118,6 +128,59 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
         path.display(),
         figure.items.len()
     ))
+}
+
+/// Every `--data` table, read into the name its file gives it.
+///
+/// Read once per invocation, not once per input: a batch of figures drawn from
+/// one table is the normal case, and reading it five times would only be five
+/// more chances to disagree with itself.
+///
+/// This is the whole of what the command line does with data. The library keeps
+/// its one signature — source plus variables — so `compile_with` stays a
+/// function of its arguments, and a caller who has the numbers in memory does
+/// not go through a file at all.
+fn tables(cli: &Cli) -> Result<Vars, String> {
+    let mut vars = Vars::new();
+    for path in &cli.data {
+        let name = table_name(path)?;
+        if vars.contains_key(&name) {
+            return Err(format!(
+                "{}: 表名 `{name}` 前面已经用过（一张图里一个名字只能是一张表）",
+                path.display()
+            ));
+        }
+        let text =
+            fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let table = helixlang::table::read(&text)
+            .map_err(|e| format!("{}:{e}", path.display()))?;
+        vars.insert(name, table.rows);
+    }
+    Ok(vars)
+}
+
+/// The name a table file gives its variable: the stem, if the stem can be an
+/// identifier.
+///
+/// A file named `2x.tsv` or `coverage-2024.tsv` has no name the language can
+/// spell (`$2x` is not a reference, `$coverage-2024` reads as a subtraction), so
+/// the file is refused rather than renamed: the figure and the file should be
+/// able to say the same word.
+fn table_name(path: &Path) -> Result<String, String> {
+    let stem = path
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or_default();
+    let ok = matches!(stem.chars().next(), Some(c) if c.is_ascii_alphabetic() || c == '_')
+        && stem.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    if ok {
+        Ok(stem.to_string())
+    } else {
+        Err(format!(
+            "{}: 文件名 `{stem}` 不是标识符（表名要字母或 `_` 开头），图里写 `$表:字段`",
+            path.display()
+        ))
+    }
 }
 
 /// Where a source writes to. A `-o` with an `.svg` / `.html` extension names the

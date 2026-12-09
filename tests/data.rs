@@ -1,10 +1,11 @@
 //! 曲线由数据来：`Var::Polyline` 是这门外语里唯一一条"一列点进一条线"的口子。
 //!
-//! 这一份没有 `.hxs` 样本，`hxs` 也不绑数据（§3.4 的例外）：基准文件里只能有字面量，
-//! 而这条能力的存在意义正是不把采样点写进文件。所以验收落在这里——一张真的数据图，
-//! 轴、刻度、折线、峰值的点，全从同一列数长出来。
+//! 它现在有 `.hxs` 样本了：`figures/coverage.hxs` 的 53 个点写在 `figures/coverage.tsv`
+//! 里，`hxs --data` 把那张表读成一条 `Var::Records`（`PLAN2.md` §7 那条例外已取消）。
+//! 这一份留在库里，测的是库那一层：调用方直接交 `Vars`，以及 `points()` 把两列接成
+//! 一条线时的四种错法。
 
-use helixlang::{Item, P, Var, Vars, compile_with};
+use helixlang::{Item, P, Var, Vars, compile_with, record};
 
 fn vars() -> Vars {
     // 四分之三周期的正弦，41 个采样点，单位是从 0 到 300 的像素。
@@ -98,4 +99,116 @@ fn a_polyline_of_one_point_is_still_a_broken_line() {
     vars.insert("lonely".to_string(), Var::Polyline(vec![(1.0, 2.0)]));
     let diags = compile_with("line $lonely stroke=text;", &vars).expect_err("要报错");
     assert!(diags[0].msg.contains("两个坐标"), "{}", diags[0]);
+}
+
+/// 一张表：两行，`depth` 故意是倒序的，好看出 `sort` 有没有被 `points` 跟住。
+fn table() -> Vars {
+    let mut vars = Vars::new();
+    vars.insert(
+        "t".to_string(),
+        Var::Records(vec![
+            record([
+                ("pos", Var::Num(0.0)),
+                ("depth", Var::Num(30.0)),
+                ("name", Var::Text("L01".into())),
+            ]),
+            record([
+                ("pos", Var::Num(10.0)),
+                ("depth", Var::Num(10.0)),
+                ("name", Var::Text("L02".into())),
+            ]),
+        ]),
+    );
+    vars
+}
+
+fn one_line(figure: &helixlang::Figure) -> &[P] {
+    figure
+        .items
+        .iter()
+        .find_map(|item| match item {
+            Item::Line { pts, .. } => Some(pts.as_slice()),
+            _ => None,
+        })
+        .expect("图里应该有一条折线")
+}
+
+fn complained(source: &str) -> String {
+    let diags = compile_with(source, &table()).expect_err("应该报错");
+    diags
+        .iter()
+        .map(|d| d.to_string())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// `points()` 把两列接成一条线：一行一个点，行序就是点序。
+#[test]
+fn two_columns_become_one_stroke() {
+    let figure = compile_with(
+        "let curve = points( $t, pos, depth );\nline $curve stroke=accent;",
+        &table(),
+    )
+    .expect("应该画得出来");
+    assert_eq!(one_line(&figure), [P::new(0.0, 30.0), P::new(10.0, 10.0)]);
+}
+
+/// 排过序的那一列接出来，就是排过的线：`sort` 给的是同一列的另一次序，
+/// `points` 照着它的行序走。
+#[test]
+fn a_sorted_table_draws_a_sorted_line() {
+    let figure = compile_with(
+        "let s = sort( $t, depth );\nlet curve = points( $s, pos, depth );\n\
+         line $curve stroke=accent;",
+        &table(),
+    )
+    .expect("应该画得出来");
+    assert_eq!(one_line(&figure), [P::new(10.0, 10.0), P::new(0.0, 30.0)]);
+}
+
+/// 字段名拼错：说的是这张表有哪些字段，不是一个空点。
+#[test]
+fn a_misspelt_field_lists_the_ones_the_table_has() {
+    let message =
+        complained("let curve = points( $t, pos, depht );\nline $curve stroke=accent;");
+    assert!(message.contains("没有 `depht`"), "{message}");
+    assert!(message.contains("depth"), "{message}");
+}
+
+/// 字画不成坐标：说清是哪一列，不悄悄当成 0。
+#[test]
+fn a_column_of_words_is_not_a_coordinate() {
+    let message =
+        complained("let curve = points( $t, pos, name );\nline $curve stroke=accent;");
+    assert!(message.contains("是一列字"), "{message}");
+    assert!(message.contains("`name`"), "{message}");
+}
+
+/// 与 `count` / `sort` / `item` 同族：占满右端，不能加一。
+#[test]
+fn points_takes_the_whole_right_hand_side() {
+    let message = complained(
+        "let curve = points( $t, pos, depth ) + 1;\nline $curve stroke=accent;",
+    );
+    assert!(message.contains("只能占满右端"), "{message}");
+}
+
+/// 表没交进来时说的是"没定值"，不是"写法不对"：前者去补 `--data`，后者去改括号。
+#[test]
+fn a_call_on_a_missing_table_says_the_name_is_unbound() {
+    let diags = compile_with(
+        "let curve = points( $coverage, pos, depth );\nline $curve stroke=accent;",
+        &Vars::new(),
+    )
+    .expect_err("要报错");
+    let message = diags
+        .iter()
+        .map(|d| d.to_string())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(
+        message.contains("没有给 `$` 变量 `coverage` 定值"),
+        "{message}"
+    );
+    assert!(!message.contains("写法不对"), "{message}");
 }

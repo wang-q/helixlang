@@ -95,3 +95,80 @@ fn an_out_with_an_html_extension_is_one_page() {
     assert!(page.contains("<!doctype html>"));
     let _ = fs::remove_dir_all(&dir);
 }
+
+/// `--data` 的全部作用：把一张表变成 `$名字`，图的其余部分一个字都不改。
+#[test]
+fn a_data_file_becomes_a_table_the_figure_can_read() {
+    let dir = scratch("data");
+    fs::write(dir.join("t.tsv"), "pos\tdepth\n0\t12.5\n").unwrap();
+    fs::write(dir.join("fig.hxs"), "text (0, 0) $t:depth;\n").unwrap();
+
+    let out = run(&dir, &["fig.hxs", "--data", "t.tsv", "-o", "fig.svg"]);
+    assert!(out.status.success(), "{out:?}");
+    let svg = fs::read_to_string(dir.join("fig.svg")).unwrap();
+    assert!(svg.contains("12.5"), "表里的数要印在图上：{svg}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// 表坏了就停在表上，带文件名与行号，不写半截 SVG。
+#[test]
+fn a_broken_table_stops_before_the_figure() {
+    let dir = scratch("bad-table");
+    fs::write(dir.join("t.tsv"), "pos\tdepth\n0\t12\n1\n").unwrap();
+    fs::write(dir.join("fig.hxs"), "text (0, 0) $t:depth;\n").unwrap();
+
+    let out = run(&dir, &["fig.hxs", "--data", "t.tsv"]);
+    assert!(!out.status.success(), "表坏了就不该出图");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("t.tsv"), "要说清是哪张表：{stderr}");
+    assert!(stderr.contains("3"), "要说清是第几行：{stderr}");
+    assert!(stderr.contains("表头是 2 列"), "{stderr}");
+    assert!(!dir.join("fig.svg").exists());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_missing_data_file_is_named() {
+    let dir = scratch("no-table");
+    fs::write(dir.join("fig.hxs"), GOOD).unwrap();
+
+    let out = run(&dir, &["fig.hxs", "--data", "nope.tsv"]);
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("nope.tsv"),
+        "{out:?}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// 文件名不是标识符：图里写不出 `$2x`，所以整张表都不收。
+#[test]
+fn a_table_name_the_language_cannot_spell_is_refused() {
+    let dir = scratch("bad-name");
+    fs::write(dir.join("2x.tsv"), "pos\n0\n").unwrap();
+    fs::write(dir.join("fig.hxs"), GOOD).unwrap();
+
+    let out = run(&dir, &["fig.hxs", "--data", "2x.tsv"]);
+    assert!(!out.status.success());
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("不是标识符"), "{stderr}");
+    assert!(stderr.contains("2x"), "{stderr}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// 两张表算出一个名字：后一张不覆盖前一张。
+#[test]
+fn two_files_with_one_stem_are_refused() {
+    let dir = scratch("two-tables");
+    fs::write(dir.join("a.tsv"), "pos\n0\n").unwrap();
+    fs::write(dir.join("a.txt"), "pos\n1\n").unwrap();
+    fs::write(dir.join("fig.hxs"), GOOD).unwrap();
+
+    let out = run(&dir, &["fig.hxs", "--data", "a.tsv", "--data", "a.txt"]);
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("只能是一张表"),
+        "{out:?}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}

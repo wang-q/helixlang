@@ -12,6 +12,7 @@ file's own `let`s and from the data a caller passes in.
 
 ```console
 $ hxs figures/tree.hxs                 # writes figures/tree.svg
+$ hxs figures/coverage.hxs --data figures/coverage.tsv   # its points are a table
 $ hxs figures/tree.hxs -o out/tree.html -H
 $ hxs figures/tree.hxs --font face.ttf # measure text in another face
 $ hxs --help
@@ -43,9 +44,11 @@ never touches variables or faces does not have to mention them.
 - `src/parse.rs` — the DSL parser, `src/vars.rs` — `$( … )` arithmetic and
   sentence holes, `src/compile.rs` — IR building, `src/svg.rs` — the writer.
 - `src/math.rs` — formulas through ratex; `src/newick.rs` / `src/tree.rs` —
-  trees and their layout; `src/geom.rs` — paths and arrows.
-- `figures/*.hxs` — worked examples; `tests/golden/*.svg` — byte-for-byte
-  baselines for the layout and for the writer.
+  trees and their layout; `src/geom.rs` — paths and arrows; `src/table.rs` —
+  the TSV reader behind `--data`.
+- `figures/*.hxs` — worked examples (`coverage.hxs` reads `coverage.tsv`);
+  `tests/golden/*.svg` — byte-for-byte baselines for the layout and for the
+  writer.
 
 The grammar and the rules are in [`docs/HELIXLANG.md`](docs/HELIXLANG.md). The
 examples in `figures/` are the shortest way to see each feature.

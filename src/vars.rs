@@ -375,9 +375,10 @@ fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<D
     };
 
     // A definition may also be about a run as a whole — its length, one entry
-    // of it, or the same run in another order. Those three never go through the
-    // expression: an expression is one number, and a run is not. The shapes are
-    // fixed (`count( $列 )`, `item( $列, n )`, `sort( $列, 字段 )`) because a
+    // of it, the same run in another order, or two of its columns read as one
+    // stroke. Those four never go through the expression: an expression is one
+    // number, and a run is not. The shapes are fixed (`count( $列 )`,
+    // `item( $列, n )`, `sort( $列, 字段 )`, `points( $表, x, y )`) because a
     // definition is read by a person, not only by the compiler.
     if let Some((call, args)) = call_head(expr) {
         let run = match (call, args.as_slice()) {
@@ -385,6 +386,7 @@ fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<D
             ("item", [list, index]) => item_of(list, index, scope, font),
             ("sort", [list]) => sorted_run(list, None, scope),
             ("sort", [list, field]) => sorted_run(list, Some(field), scope),
+            ("points", [list, x, y]) => polyline_of(list, x, y, scope),
             _ => None,
         };
         if let Some(run) = run {
@@ -401,11 +403,22 @@ fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<D
             scope.insert(name.to_string(), value.clone());
             return Ok((name.to_string(), value));
         }
-        if matches!(call, "count" | "item" | "sort") {
+        if matches!(call, "count" | "item" | "sort" | "points") {
+            // A name that was never bound is not a misspelt shape. The two read
+            // the same from here — the call got no value — but they send the
+            // author to two different places: the table they forgot to pass, or
+            // the argument they wrote wrong.
+            if let Some(missing) = args.first().and_then(|first| unbound(first, scope)) {
+                return fail(
+                    expr_at,
+                    format!("没有给 `$` 变量 `{missing}` 定值，`{call}` 取不到东西"),
+                );
+            }
             return fail(
                 expr_at,
                 format!(
-                    "`{call}` 的写法不对：`count( $列 )` / `item( $列, 0 )` / `sort( $列, 字段 )`"
+                    "`{call}` 的写法不对：`count( $列 )` / `item( $列, 0 )` / \
+                     `sort( $列, 字段 )` / `points( $表, x, y )`"
                 ),
             );
         }
@@ -417,12 +430,11 @@ fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<D
             expr_at,
             format!(
                 "`{call}` 只能占满右端：`{call}( $列{} )`；要加减，先定一个数再算",
-                if call == "item" {
-                    ", 0"
-                } else if call == "sort" {
-                    ", 字段"
-                } else {
-                    ""
+                match call {
+                    "item" => ", 0",
+                    "sort" => ", 字段",
+                    "points" => ", x, y",
+                    _ => "",
                 }
             ),
         );
@@ -490,11 +502,13 @@ fn call_head(src: &str) -> Option<(&str, Vec<&str>)> {
 /// number the file could not write, and "是一串值" is not where the author
 /// went wrong.
 fn run_called(src: &str) -> Option<&'static str> {
-    ["count", "item", "sort"].into_iter().find(|word| {
-        src.trim_start()
-            .strip_prefix(word)
-            .is_some_and(|rest| rest.trim_start().starts_with('('))
-    })
+    ["count", "item", "sort", "points"]
+        .into_iter()
+        .find(|word| {
+            src.trim_start()
+                .strip_prefix(word)
+                .is_some_and(|rest| rest.trim_start().starts_with('('))
+        })
 }
 
 /// A bare `$name` as the whole argument, or `None`.
@@ -507,6 +521,18 @@ fn run_name(src: &str, scope: &Vars) -> Option<usize> {
         Some(value) => value.run_len(),
         None => None,
     }
+}
+
+/// A bare `$name` that the scope does not have.
+///
+/// A run-shaped call whose first argument is missing looks exactly like a call
+/// written wrong; only one of the two is fixed by passing the table in.
+fn unbound<'a>(src: &'a str, scope: &Vars) -> Option<&'a str> {
+    let name = src.trim().strip_prefix('$')?;
+    if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+        return None;
+    }
+    (!scope.contains_key(name)).then_some(name)
 }
 
 /// `count( $列 )`: how many entries the column has.
@@ -619,6 +645,57 @@ fn sorted_run(
         }
         _ => Err("`sort` 要的是一列，不是一个数".to_string()),
     })
+}
+
+/// `points( $表, x, y )`: two columns of a table read as one stroke.
+///
+/// `line` wants a run of points in one coordinate slot ([`Var::Polyline`]), and
+/// a table hands over records. This is that join, in one place: each row's `x`
+/// field and `y` field become one point, in the order the rows are in — after a
+/// `sort`, the sorted order, because the name holds the run that `sort` gave it.
+///
+/// The two field names are bare words, not `$`-references: they name columns,
+/// not values. Written `$x` they would read as "the number called x", which is
+/// the one thing they are not.
+fn polyline_of(
+    list: &str,
+    x: &str,
+    y: &str,
+    scope: &Vars,
+) -> Option<Result<Var, String>> {
+    let name = list.trim().strip_prefix('$')?;
+    let value = scope.get(name)?;
+    Some(match value {
+        Var::Records(rows) => points_of_rows(name, rows, x.trim(), y.trim()),
+        Var::Points(_) => {
+            Err(format!("`${name}` 已经是一列点，`points` 要一张带字段的表"))
+        }
+        _ => Err("`points` 的第一个参数要一张表：`points( $表, x, y )`".to_string()),
+    })
+}
+
+fn points_of_rows(name: &str, rows: &[Record], x: &str, y: &str) -> Result<Var, String> {
+    let mut points = Vec::with_capacity(rows.len());
+    for row in rows {
+        let at = |field: &str| -> Result<f32, String> {
+            match row.get(field) {
+                Some(Var::Num(n)) => Ok(*n as f32),
+                Some(_) => Err(format!("`${name}` 的 `{field}` 是一列字，画不成坐标")),
+                None => Err(format!(
+                    "`${name}` 没有 `{field}` 这一项（有：{}）",
+                    row.keys()
+                        .map(String::as_str)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )),
+            }
+        };
+        match (at(x), at(y)) {
+            (Ok(px), Ok(py)) => points.push((px, py)),
+            (Err(msg), _) | (_, Err(msg)) => return Err(msg),
+        }
+    }
+    Ok(Var::Polyline(points))
 }
 
 /// The length of the run a `for` names outright, if that is what it names.

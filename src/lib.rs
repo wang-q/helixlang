@@ -17,6 +17,7 @@ pub mod newick;
 pub mod palette;
 pub mod parse;
 pub mod svg;
+pub mod table;
 pub mod tree;
 pub mod vars;
 
