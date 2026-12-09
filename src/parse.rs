@@ -41,6 +41,16 @@ pub const DIRS: [(&str, (i8, i8)); 4] = [
     ("right", (1, 0)),
 ];
 
+/// The same four words, spelled out for an error message.
+pub const DIR_WORDS: &str = "`above` `below` `left` `right`";
+
+/// What one direction word stands for, or `None` for any other word.
+pub fn dir_of(word: &str) -> Option<(i8, i8)> {
+    DIRS.iter()
+        .find(|(name, _)| *name == word)
+        .map(|(_, dir)| *dir)
+}
+
 /// A coordinate as written in the source.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Coord {
@@ -218,7 +228,7 @@ pub enum Stmt {
     ///
     /// Which of the three a statement is, is decided where the keys are read:
     /// `size=` may arrive through a `style=`, and a statement cannot be parsed
-    /// against a style it has not looked up yet (`docs/PLAN4.md` §8.6).
+    /// against a style it has not looked up yet (`docs/DESIGN.md`).
     Rect {
         /// Two corners, the one point a sized box hangs by, or the things a
         /// fitted box wraps.
@@ -247,12 +257,18 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `circle (圆心) r=… keys;`, or `circle fit (…) keys;`
+    /// `circle (圆心) r=… keys;`, `circle (圆心) through=名字 keys;`, or
+    /// `circle fit (…) keys;`
     Circle {
         /// The centre, or the things a fitted circle wraps.
         pts: Vec<Coord>,
-        /// Radius; absent when `fit` computes one.
+        /// Radius; absent when `fit` or `through=` computes one.
         r: Option<f32>,
+        /// `through=`: the radius is the distance to this name — TikZ's
+        /// `circle through=(B)`, the `through` library. A length cannot be
+        /// written as a number here because it is not one yet: the two points
+        /// are named, and the distance between them is the circle.
+        through: Option<String>,
         /// `fit`: the coordinates name things to wrap, and the radius comes
         /// from their bounding box.
         fit: bool,
@@ -293,6 +309,24 @@ pub enum Stmt {
         dot: bool,
         /// Options.
         keys: Vec<Key>,
+        /// Line the statement starts on, for diagnostics.
+        line: u32,
+    },
+    /// `meet (D) (E) take=above name=C;`
+    ///
+    /// Where two circles cross: TikZ's `intersections` library, cut down to the
+    /// one case a construction needs. `take=` names a direction — the same four
+    /// words `(名字 below 42)` takes — and the crossing further that way wins, so
+    /// "the upper one" is written rather than counted.
+    Meet {
+        /// The two circles, by name.
+        a: Coord,
+        /// The two circles, by name.
+        b: Coord,
+        /// Which of the two crossings: signs, as in [`DIRS`].
+        take: Option<(i8, i8)>,
+        /// The name the crossing takes.
+        name: String,
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
@@ -357,6 +391,7 @@ impl Stmt {
             | Stmt::Text { line, .. }
             | Stmt::Math { line, .. }
             | Stmt::Point { line, .. }
+            | Stmt::Meet { line, .. }
             | Stmt::Tree { line, .. }
             | Stmt::Group { line, .. }
             | Stmt::Style { line, .. }
@@ -1736,7 +1771,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             // How many coordinates a `rect` takes depends on whether it is
             // sized or fitted, and `size=` may come from a style. Parse takes
             // any number and the compiler says which form was meant, so one
-            // question has one answer (`docs/PLAN4.md` §8.6).
+            // question has one answer (`docs/DESIGN.md`).
             let fit = take_flag(&mut keys, "fit");
             if coords.is_empty() {
                 return Err(bad(
@@ -1807,29 +1842,50 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 ));
             }
             let mut r = None;
+            let mut through = None;
+            let mut bad_through = false;
             keys.retain(|k| {
                 if k.name == "r" {
                     if let Some(Value::Num(n)) = k.value {
                         r = Some(n);
                     }
                     false
+                } else if k.name == "through" {
+                    match &k.value {
+                        Some(Value::Ident(n)) => through = Some(n.clone()),
+                        _ => bad_through = true,
+                    }
+                    false
                 } else {
                     true
                 }
             });
+            if bad_through {
+                return Err(bad(
+                    "`through=` 收一个名字：`circle (A) through=B`，半径就是这两点的距离"
+                        .to_string(),
+                ));
+            }
+            if r.is_some() && through.is_some() {
+                return Err(bad(
+                    "`r=` 与 `through=` 只能写一个：半径要么写出来，要么是到另一个点的距离"
+                        .to_string(),
+                ));
+            }
             // A circle that holds words takes its radius from them, the way a
             // node's shape does; `r=` is then the written-down form of the same
             // thing, and the two are refused together farther in.
             let words = keys.iter().any(|k| k.name == "text" || k.name == "math");
-            if !fit && r.is_none() && !words {
+            if !fit && r.is_none() && through.is_none() && !words {
                 return Err(bad(
-                    "`circle` 要一个 `r=`，或者一个 `text=` / `math=` 让它自己长大"
+                    "`circle` 要一个 `r=` / `through=`，或者一个 `text=` / `math=` 让它自己长大"
                         .to_string(),
                 ));
             }
             Ok(Stmt::Circle {
                 pts: coords,
                 r: r.map(|n| n as f32),
+                through,
                 fit,
                 keys,
                 line,
@@ -1923,6 +1979,69 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 line,
             })
         }
+        "meet" => {
+            if coords.len() != 2 {
+                return Err(bad(
+                    "`meet` 要两个圆的名字：`meet (D) (E) take=above name=C;`"
+                        .to_string(),
+                ));
+            }
+            let mut name = None;
+            let mut take = None;
+            for k in &keys {
+                match (k.name.as_str(), &k.value) {
+                    ("name", Some(Value::Ident(n))) => name = Some(n.clone()),
+                    ("take", Some(Value::Ident(word))) => match dir_of(word) {
+                        Some(d) => take = Some(d),
+                        None => {
+                            return Err(Diag {
+                                line: k.line,
+                                col: k.col,
+                                msg: format!(
+                                    "`take=` 要一个方向词（{}），这里写的是 `{word}`",
+                                    DIR_WORDS
+                                ),
+                            });
+                        }
+                    },
+                    ("take", None) => {
+                        return Err(Diag {
+                            line: k.line,
+                            col: k.col,
+                            msg: format!("`take=` 要一个方向词（{}）", DIR_WORDS),
+                        });
+                    }
+                    ("name", _) => {
+                        return Err(Diag {
+                            line: k.line,
+                            col: k.col,
+                            msg: "`name=` 收一个名字：`name=C`".to_string(),
+                        });
+                    }
+                    _ => {
+                        return Err(Diag {
+                            line: k.line,
+                            col: k.col,
+                            msg: format!(
+                                "`meet` 上的键只有 `take=` 与 `name=`，这里写的是 `{}`",
+                                k.name
+                            ),
+                        });
+                    }
+                }
+            }
+            let Some(name) = name else {
+                return Err(bad("`meet` 要一个 `name=`：交点得有个名字".to_string()));
+            };
+            let mut it = coords.into_iter();
+            Ok(Stmt::Meet {
+                a: it.next().expect("two"),
+                b: it.next().expect("two"),
+                take,
+                name,
+                line,
+            })
+        }
         "group" => Ok(Stmt::Group {
             keys,
             body: Vec::new(),
@@ -1936,9 +2055,9 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
 }
 
 /// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 16] = [
+pub const STATEMENTS: [&str; 17] = [
     "line", "curve", "bend", "arc", "wedge", "rect", "grid", "circle", "text", "math",
-    "point", "tree", "group", "style", "layer", "edges",
+    "point", "meet", "tree", "group", "style", "layer", "edges",
 ];
 
 fn nearest_suffix(word: &str, candidates: &[&str]) -> String {

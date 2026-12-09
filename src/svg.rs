@@ -220,7 +220,9 @@ fn write_item(out: &mut String, item: &Item, font: &Font) {
             size,
             color,
             face,
+            cut,
             rotate,
+            text_length,
         } => {
             // 零号字就是不画：一句放不下的名字，图里把字号乘成 0（`net` 的条标签，
             // 宽要问字体才量得出来）。写一条看不见的元素没有意义——`size=0`
@@ -239,7 +241,7 @@ fn write_item(out: &mut String, item: &Item, font: &Font) {
             let turn = if *rotate == 0.0 {
                 String::new()
             } else {
-                let w = face.width(font, text, *size);
+                let w = face.width(font, *cut, text, *size);
                 let (x0, x1) = span(pos.x, w, *anchor);
                 format!(
                     " transform=\"rotate({} {} {})\"",
@@ -248,8 +250,39 @@ fn write_item(out: &mut String, item: &Item, font: &Font) {
                     fmt(-(pos.y + face.half(font) * size))
                 )
             };
+            // A run that another colour follows carries the width it was laid
+            // out at. The layout added up advances from a font the viewer may
+            // not have, and a viewer without it draws the next colour inside
+            // this word; `textLength` says how wide this one is meant to be.
+            // `spacing` rather than `spacingAndGlyphs`: the letters keep their
+            // shapes, and only the gaps between them take up the difference.
+            let fit = match text_length {
+                Some(w) => {
+                    format!(" textLength=\"{}\" lengthAdjust=\"spacing\"", fmt(*w))
+                }
+                None => String::new(),
+            };
+            // A run set heavier or leaning says so, and only the runs that are:
+            // a plain one writes neither attribute, so the bytes of every figure
+            // that was already here stay as they were. `700` is the weight the
+            // bold cut was taken at; a leaning run is the upright face with
+            // `font-style` on it, which is what a family with no italic cut gets
+            // — the renderer leans it over and no advance moves.
+            let heaviness = match (cut.bold(), cut.italic()) {
+                (false, false) => String::new(),
+                (bold, italic) => {
+                    let mut out = String::new();
+                    if bold {
+                        out.push_str(" font-weight=\"700\"");
+                    }
+                    if italic {
+                        out.push_str(" font-style=\"italic\"");
+                    }
+                    out
+                }
+            };
             out.push_str(&format!(
-                "<text x=\"{}\" y=\"{}\"{turn} font-family=\"{stack}\" font-size=\"{}\" fill=\"{}\" text-anchor=\"{}\">{}</text>\n",
+                "<text x=\"{}\" y=\"{}\"{turn}{fit} font-family=\"{stack}\" font-size=\"{}\"{heaviness} fill=\"{}\" text-anchor=\"{}\">{}</text>\n",
                 fmt(pos.x),
                 fmt(-pos.y),
                 fmt(*size),

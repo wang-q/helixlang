@@ -29,7 +29,7 @@ their own ground (`bg=`), text and formulas side by side. The second draws the
 manual's whole Petri net: two nets on fitted, rounded panels, edges that stop on a
 shape's border instead of its centre, tokens placed by the petri library's own
 table, a snaked arrow (`wave=`) with a three-line caption whose two words wear
-another ink (`[miss|capacity]`).
+another ink (`[capacity]{color=miss}`).
 [`docs/tutorials/README.md`](docs/tutorials/README.md) is the index, the status,
 and the list of abilities each remaining chapter asks for. `tests/tutorials.rs`
 keeps every tutorial compiling and every figure next to its prose.
@@ -58,8 +58,10 @@ never touches variables or faces does not have to mention them.
   `tests/golden/*.svg` — byte-for-byte baselines for the layout and for the
   writer.
 
-The grammar and the rules are in [`docs/HELIXLANG.md`](docs/HELIXLANG.md). The
-examples in `figures/` are the shortest way to see each feature.
+The grammar and the rules are in [`docs/HELIXLANG.md`](docs/HELIXLANG.md); the
+decisions behind them — why a rule is what it is, and what TikZ does instead —
+are in [`docs/DESIGN.md`](docs/DESIGN.md). The examples in `figures/` are the
+shortest way to see each feature.
 
 ## Fonts
 

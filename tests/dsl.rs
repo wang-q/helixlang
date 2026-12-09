@@ -303,7 +303,7 @@ fn a_rect_in_a_turned_group_keeps_all_four_corners() {
 
 /// A turned rectangle may name its corners: `Xf::unapply` puts a world point
 /// back in the statement's own frame, which is what the two coordinate
-/// operators have been doing since `PLAN2.md` §3.1. The box keeps the size its
+/// operators have been doing since `docs/DESIGN.md`. The box keeps the size its
 /// corners describe, whatever the group did to them.
 #[test]
 fn a_turned_rect_reads_its_named_corners_in_its_own_frame() {

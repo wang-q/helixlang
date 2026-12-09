@@ -133,7 +133,7 @@ math ($( $px - 8 ), 300) "\sin\alpha" anchor=e;
 命名的点还能**算**，不必把分量抄回算式。四个算子，左结合：
 
 ```hxs
-point (f -| t) name=corner;    // 过 f 的竖线、过 t 的横线，交在哪就是哪
+point (f -| t) name=corner;    // 过 f 的横线、过 t 的竖线，交在哪就是哪
 point (o + (0, -12)) name=low; // 从 o 往下挪 12
 point (o ! 0.5 ! f) name=mid;  // o 与 f 的一半
 ```

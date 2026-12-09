@@ -24,7 +24,8 @@ docs/tutorials/
 | --- | --- | --- | --- | --- |
 | 1 | 开篇：一条线、一个圆、一个 30° 角<br>`pgfmanual-en-tutorial.tex` | [`01-a-unit-circle`](01-a-unit-circle.md) | **开篇那张图已画** | 绝对坐标、`grid`、圆与弧、`node[fill=white]`（→ `bg=`）、`clip`、`scale`、`\foreach` 加刻度（→ `each`） |
 | 2 | 一个 Petri 网：把库所的容量换成两个库所<br>`pgfmanual-en-tutorial-nodes.tex` | [`02-a-petri-net`](02-a-petri-net.md) | **已画**（整张图） | node（形状由字撑开、`min=` 当下限）、边裁到形状边界（弧按自己的切向）、`pre`/`post`（→ `arrow=start`/`end`）、`bend` 弯边、`edge` 挂边（→ `edges`）、`below=of`（→ `(名字 below 60)`）、令牌、`fit` 加背景层、`wave=`（蛇形线）、多行与行内换色 |
-| 3 | 欧几里得《原本》的一个命题<br>`pgfmanual-en-tutorial-Euclid.tex` | `03-euclids-elements` | 未开始 | 坐标代数再深一层：投影 `($(a)!(p)!(b)$)`、`!0.5!` 的中点与分量、`\foreach`、两圆交点、`\clip` |
+| 3 | 欧几里得《原本》的两个命题<br>`pgfmanual-en-tutorial-Euclid.tex` | [`03-euclids-elements`](03-euclids-elements.md)（命题 I） | **已画** | 半径是两点之间的距离（`circle through=(B)` → `through=`）、两圆交点（`intersections` → `meet`）、`take=` 挑哪一个、背景层（`pgfonlayer` → `layer 0`）、行内换色、字面（`\textbf`/`\emph` → `{cut=bold}`/`{cut=italic}`，可以套着写） |
+| 3b | 同上，命题 II<br>（同一章的后半） | [`03b-euclids-second`](03b-euclids-second.md) | **已画** | 圆与**一段线**的交点（`name path` → 给线起 `name=`，`meet` 照旧收两个名字）、`!3.75!` 往延长线上取点、把命题 I 当子程序用（两个 `stroke=none` 的圆）、圆的 135° 方位 |
 | 4 | 一张课程表<br>`pgfmanual-en-tutorial-map.tex` | `04-a-lecture-map` | 未开始 | 折行的 `node`（`text width`）、12 处 `\clip`、背景层（`pgfonlayer`）、双向箭头、带阴影的卡片 |
 | 5 | 把图写成简单的 graph<br>`pgfmanual-en-tutorial-chains.tex` | `05-diagrams-as-simple-graphs` | 未开始 | `\graph`（8）、`\matrix`（8）、`chains`、150 个 `\node` 的自动摆放 |
 
@@ -36,17 +37,37 @@ docs/tutorials/
 中间的蛇形箭头与三行说明。两篇合起来算是把 TikZ 那一章里真正用到的语法都写了一遍——包括
 `\foreach` 与 `edge`：前者是 `each`，后者是 `edges` 块，`below=of` 是坐标 `(名字 below 60)`。
 还没跟的只剩两处排版细节：`auto`/`pos=` 与 `text width` 的自动断行，那两处的位置与断点是
-手写的（见那篇 §12）。代码量对比如下（口径见 [`PLAN9.md`](../PLAN9.md) §4）：
+手写的（见那篇 §12）。第 3 篇是尺规作图：两个点随便落在哪儿，第三个点是**作**出来的——两个圆各过对方的圆心，
+交点就是等边三角形的顶。这一篇补的是"算出来的点"：半径来自两点距离（`through=`），
+交点来自两个圆（`meet`），压在最底下的填色来自 `layer 0`。末尾那段说明又逼出一样：
+`\textbf` 与 `\emph`，也就是 `{cut=bold}` 与 `{cut=italic}`——加粗是另一份字面（真的更宽，
+所以参与排版），倾斜是同一条进格上的倾角（宽度一个数不动），两者还可以套在换色里（见那篇 §7）。
+
+同一章的后半（`03b`）是命题 II：拿命题 I 当工具，把一条给定的长度搬到给定的一点上。这一篇补
+的是 `meet` 的**另一半**——一边是圆、一边是**一段线**，解是一元二次，而且只算画出来的那一段
+（所以图里 `G`、`L` 各只有一个交点，不必写 `take=`）。两个圆是命题 I 的复用，`stroke=none`
+拿走墨、留下几何；`E`、`F` 用 `! 3.75 !` 落在 `DA`、`DB` 的延长线上。
+
+代码量对比如下（口径见 [`DESIGN.md`](../DESIGN.md) 的「代码量与口径」）：
 
 | | 我们 | TikZ |
 | --- | --- | --- |
 | 01 行 / 语句 | 72 / 68 | 62 / 13 |
 | 02 行 / 语句 | 62 / 82（顶层 54） | 81 / 22 |
+| 03 行 / 语句 | 29 / 29 | 53 / 11 |
+| 03b 行 / 语句 | 55 / 55 | 72 / 18 |
+
+03 的行数只有 TikZ 的六成，语句数却是两倍多：源码那 11 条里有一条是整块说明（五段正文、
+七行 `\node {…}`），我们这边是三行 `text`，而它的 53 行里有一半是那段话的正文。
+
+03b 第一次反过来：我们 55 行，TikZ 72 行。差别不在能力，在断行——它的说明是一整块 node，源码
+按 80 列硬折成四十来行；我们每行一条 `text`，断点由作者写，一行就是一句话。字符数倒是几乎
+一样（3196 对 3086），因为两边抄的是同一段话。
 
 ## 加一篇的步骤
 
 1. **读源码，不读印出来的图。** `…tex` 里那段 `\begin{tikzpicture}` 是唯一的判据；PDF 里
-   看到的和源码不一致时，以源码为准（`PLAN5.md` 就是这么找出六处错的）。
+   看到的和源码不一致时，以源码为准——第 1 篇的图就是这么核出六处不对的。
 2. **写 `.hxs`。** 能用已有能力写的就照写；写着卡住的地方记下来——那是语言缺的东西，不是
    这张图的特殊要求。指标是"卡住的地方能不能用一句话说清"，说不清就是能力没设计好。
 3. **出 `.png`。** 先 `hxs` 出 `.svg`（不留在仓库里），再用浏览器 headless 按画布尺寸截：
@@ -67,4 +88,4 @@ docs/tutorials/
 的配对检查不用维护任何名单。
 
 在 2026-12-09 之前，第 1 篇的图在 `tutorial/unit-circle.hxs`、讲解在 `docs/TUTORIAL.md`；
-`PLAN2.md`～`PLAN5.md` 里写的还是那两个旧路径，按日期读就好。
+更早的计划文件里写的还是那两个旧路径，那些文件已并入 [`DESIGN.md`](../DESIGN.md)。

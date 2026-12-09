@@ -279,7 +279,7 @@ impl Parser<'_> {
             return Err(Fail::new(at, "`width` 只收一句话与一个字号"));
         }
         self.pos += 1;
-        Ok(crate::font::Face::Ui.width(self.font, &text, size))
+        Ok(crate::font::Face::Ui.width(self.font, crate::font::Cut::Plain, &text, size))
     }
 
     fn name(&mut self) -> String {

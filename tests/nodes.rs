@@ -1,4 +1,4 @@
-//! A shape and the words it holds (`docs/PLAN6.md`).
+//! A shape and the words it holds (`docs/DESIGN.md`).
 //!
 //! TikZ's node is one object: the shape is sized from its text plus `inner sep`,
 //! and moving the text moves nothing else because there is nothing else. A box

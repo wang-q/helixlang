@@ -27,7 +27,7 @@ mod compile;
 pub use compile::{
     KEY_NAMES, compile, compile_with, compile_with_font, figure_of, figure_of_with,
 };
-pub use font::{Face, Font, text_width};
+pub use font::{Cut, Face, Font, text_width};
 pub use ir::{
     ANCHORS, Anchor, Arrow, Bounds, Cap, Figure, Item, MathBox, MathStyle, P, Place,
     Rgba, Seg, Shape, Style,

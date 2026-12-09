@@ -1,6 +1,6 @@
 //! `corner=`: how far each edge is cut back at a vertex.
 //!
-//! The number is TikZ's *inset*, not a radius (`docs/PLAN2.md` §3.3): each of
+//! The number is TikZ's *inset*, not a radius (`docs/DESIGN.md`): each of
 //! the two edges is shortened by `d` and the two cut points are joined by one
 //! cubic whose handles point at the vertex, `κ = 0.5522847` of the way — a
 //! quarter circle on a right angle, and the same curve TikZ draws there. On any
@@ -60,7 +60,7 @@ fn same(p: P, x: f32, y: f32) -> bool {
     close(p.x, x) && close(p.y, y)
 }
 
-/// The right angle PLAN2 §3.3 writes out: `P0 = (90,0)`, `P3 = (100,10)`,
+/// The right angle `docs/DESIGN.md` writes out: `P0 = (90,0)`, `P3 = (100,10)`,
 /// `C1 = (95.52, 0)`, `C2 = (100, 4.48)`.
 #[test]
 fn a_right_angle_comes_out_as_a_quarter_circle() {
@@ -104,7 +104,7 @@ fn the_inset_does_not_follow_scale() {
 
 /// On a 60° corner the cut is still 10 along each edge; the curve is *not* an
 /// arc of radius 10 (it would be 5.77 wide there), and this is the decision
-/// PLAN2 §3.3 records: `corner` always means "this much of the corner is gone".
+/// `docs/DESIGN.md` records: `corner` always means "this much of the corner is gone".
 #[test]
 fn a_shallow_corner_is_still_cut_by_the_same_amount() {
     // (0,0) → (100,0) → (100 + 60·cos60°, 60·sin60°) = (130, 51.96)

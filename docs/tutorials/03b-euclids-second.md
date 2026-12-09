@@ -1,0 +1,311 @@
+# 03b · 欧几里得《原本》命题 II：把一个长度搬到别处
+
+> 第 3 章的第二张图。索引与进度在 [`README.md`](README.md)，三件套：这篇 `.md`、同名 `.hxs`、
+> 同名 `.png`。判据是 `ref/pgf_3.1.12.tds/pgf/pgfmanual-en-tutorial-Euclid.tex` 的
+> **Book I, Proposition II**（437–508 行），不是印出来的那张图。
+
+命题 I 造的是**一个点**：两个圆相交，交点就是等边三角形的第三个顶点。命题 II 拿它当工具，
+造的是**一个长度**：
+
+> 给定一点 `A` 与一条线段 `BC`，在 `A` 上放一条与 `BC` 等长的线段。
+
+结果是那条红线 `AL`。它和 `BC` 一样长，而这两个数从头到尾没有出现过——`BC` 是量出来的，
+`AL` 是作出来的，最后一段说"所以 `AL` 等于 `BC`"，那是结论，不是输入。
+
+终点是 [`03b-euclids-second.hxs`](03b-euclids-second.hxs)：
+
+![欧几里得命题二：把 BC 的长度搬到 A 上](03b-euclids-second.png)
+
+## 1. 先看源码在说什么
+
+```tex
+\coordinate [label=left:\A]  (A) at ($ (0,0) + .1*(rand,rand) $);
+\coordinate [label=right:\B] (B) at ($ (1,0.2) + .1*(rand,rand) $);
+\coordinate [label=above:\C] (C) at ($ (1,2) + .1*(rand,rand) $);
+
+\draw [input] (B) -- (C);              % 给定的线段
+\draw [help lines] (A) -- (B);         % 只是连一下
+
+\coordinate [label=above:\D] (D) at ($ (A)!.5!(B) ! {sin(60)*2} ! 90:(B) $);
+
+\draw [help lines] (D) -- ($ (D)!3.75!(A) $) coordinate (E);   % DA 延长
+\draw [help lines] (D) -- ($ (D)!3.75!(B) $) coordinate (F);   % DB 延长
+
+\node (H) at (B) [name path=H, circle through=(C), help lines] {};   % 心 B，过 C
+\path [name path=B--F] (B) -- (F);
+\path [name intersections={of=H and B--F}] coordinate (G) at (intersection-1);
+
+\node (K) at (D) [name path=K, circle through=(G), help lines] {};   % 心 D，过 G
+\path [name path=A to E line] (A) -- (E);
+\path [name intersections={of=K and A to E line}] coordinate (L) at (intersection-1);
+
+\draw [output] (A) -- (L);
+```
+
+（`\begin{tikzpicture}` 那一行带了 `thick` 与 `help lines` 的定义，`\foreach` 把六个点涂黑，
+`\node` 是右边那段话——三处都略了。）
+
+四件事值得先指出来：
+
+- **`D` 是命题 I。** 源码没重作那两个圆：它用 `!.5!` 取 `AB` 的中点，再用 `!{sin(60)*2}!90:`
+  把长度转 90°，一步算出顶点。那是条捷径，不是作图。
+- **`!3.75!` 不是长度，是倍数。** `$(D)!3.75!(A)$` 是"从 `D` 往 `A` 走 3.75 倍"。
+- **`G` 与 `L` 都由"圆 × 线"算出来**，而这两处用的线都是**一段**，不是整条直线。
+- **`BC` 与 `AL` 一样长，但文件里没有这个数。** 这句话就是命题本身。
+
+## 2. 三个数
+
+```hxs
+point (220, 232) name=A;
+point (290, 246) name=B;
+point (290, 372) name=C;
+```
+
+整张图就这三个。`A` 是给的**点**，`B`、`C` 是给的**线段**的两头；其余七个字母（`D` `E` `F`
+`G` `H` `K` `L`）的位置在任何一条语句里都找不到。
+
+三道弧的半径也都是二手的：`BC` 是这两点之间的距离（约 126），`DG` 是从 `D` 到算出来的 `G`
+（约 197）。真要知道半径多大，得算；文件不需要知道。
+
+`rand` 的抖动照旧没有（见 `03-euclids-elements.md` §2）：每次编译都换样子的图进不了测试。
+源码的基准是 `(0,0)`、`(1,0.2)`、`(1,2)`，1cm 折 70，就是这里的三个点。
+
+## 3. `D`：把命题 I 当工具
+
+```hxs
+circle (A) through=B stroke=none name=around_a;
+circle (B) through=A stroke=none name=around_b;
+meet (around_a) (around_b) take=above name=D;
+```
+
+源码那一条 `($ (A)!.5!(B)!{sin(60)*2}!90:(B)$)` 是捷径：中点、乘 `sin 60 · 2`、转 90°。
+数学上它等于等边三角形的顶点，但它跳过了一件事——**Euclid 的原话是"作"**："Join the straight
+line AB… and construct the equilateral triangle DAB on it."（§1 引的那句）
+
+这里照原话作：两个圆各过对方的圆心，交点就是第三个顶点。三行换一行，多出来的两行是**两个不画
+出来的圆**，`stroke=none`——它拿走的是墨，不是几何：圆照样有名字、有半径、能被 `meet` 相交。
+
+TikZ 手册自己也承认这条捷径是"省事"：那一节的小标题叫 *Using Partway Calculations for the
+Construction of D*，正文说"要重画这些圆太麻烦了"。**麻烦是真的，所以更要看它省掉的是什么。**
+我们还没有把"中点再转 90°"写成一条算式的写法（旋转这一步没有），所以照原话作反而更短。
+
+## 4. 延长：`! 3.75 !`
+
+```hxs
+line (D) (D ! 3.75 ! A) name=ray_a style=help;
+line (D) (D ! 3.75 ! B) name=ray_b style=help;
+```
+
+`(D ! 3.75 ! A)` 与 `(D ! 0.5 ! A)` 是同一个算子：`D + 3.75·(A − D)`。倍率大于 1 就落在
+**延长线**上，`E` 就是这么来的——不是"再往那个方向 210 个像素"，是"再走 2.75 个 `DA`"。
+
+`3.75` 不是量出来的，是"画得够远"。够远的意思是 `E` 要落在圆 `K` 外面：`K` 的半径是
+`DG ≈ 197`，`DA ≈ 71`，所以倍率要大于 `197 / 71 ≈ 2.76`。TikZ 选了 `3.75`，这里照抄——照抄的
+好处是两张图能叠在一起比。
+
+两行末尾都带 `name=`：一条线起了名字，才可以被 `meet` 拿来相交（下一节）。
+
+## 5. 圆与一条线：`meet` 收两个名字，其中可以有一条线
+
+```hxs
+circle (B) through=C name=H style=help;
+meet (H) (ray_b) name=G;
+```
+
+这是这张图逼出来的新东西。命题 I 里 `meet` 的两边都是圆；这里一边是圆，一边是**线段**。
+
+```tex
+\path [name path=B--F] (B) -- (F);
+\path [name intersections={of=H and B--F}] coordinate (G) at (intersection-1);
+```
+
+TikZ 的做法是给那条线一个 `name path`，然后 `of=H and B--F`。这里一模一样：`line … name=ray_b`
+把这条线放进路径表，`meet (H) (ray_b)` 拿它当另一边。**`meet` 没有多一个参数**——它收的仍然
+是两个名字，只是名字底下可以是一个圆，也可以是一条线。
+
+解也不用采样：一段直线与一个圆是**一元二次**，两个根都是闭式。`rim_stroke` 把每一段都代入
+`|a + t·e − c|² = r²`，只有落在 `0 ≤ t ≤ 1` 的根算数。
+
+**"落在这一段上"是关键。** 源码写的 `(B) -- (F)` 是一段，不是穿过 B 与 F 的整条直线；我们
+也照这个意思：`ray_b` 从 `D` 出发、到 `F` 为止，圆 `H` 只穿它**一次**。另一半（在 `D` 那一侧
+的交点）不在这一段上，所以不算。
+
+一次，就不必说 `take=`。这是上一篇定下的那条规矩的另一半：两个交点要说话，**一个交点不用**。要是
+换成一条穿过圆心的弦，两个交点都在段上，那就得写 `take=right` 或 `take=left`——`tests/meet.rs`
+里两边都有。
+
+顺便说清三件它**不**做的事（都有测试）：
+
+| 写什么 | 结果 |
+| --- | --- |
+| `meet (ray_a) (ray_b)`：两条线 | 报错"两条线的交点还没算"——一次方程，但还没有图要它 |
+| 一条 `bend` 或 `arc` 起的名字 | 报错"`meet` 现在只算直线段"——三次的根没有闭式 |
+| `meet (A) (ray_b)`：一个点 | 报错"`…` 是一个点"——点不是边，没有东西可穿 |
+
+## 6. 第二个圆，以及为什么 `L` 也只有一个
+
+```hxs
+circle (D) through=G name=K style=help;
+meet (K) (ray_a) name=L;
+```
+
+`K` 是"以 `D` 为心、过 `G`"的圆——半径又是两点之间的距离，不是数。它与 `ray_a`（`D` 经 `A`
+到 `E` 的那一段）只有一个交点：`D` 是圆心，`A` 在里面（`DA ≈ 71 < 197`），`E` 在外面
+（`DE = 3.75 · 71 ≈ 268 > 197`）。所以 `L` 也不用 `take=`。
+
+到这里为止，图里每一个字母都齐了，而**只用到了四样东西**：写下来的（`A` `B` `C`）、
+两点距离撑出来的圆（`H` `K`）、交点（`D` `G` `L`）、倍数（`E` `F`）。
+
+## 7. 十个字母：圆的 135° 不是 `north_west`
+
+```hxs
+math (H.north_west ! 0.28 ! B) "$H$" size=17 anchor=center;
+math (K.north_west ! 0.28 ! D) "$K$" size=17 anchor=center;
+```
+
+源码是 `label=135:\H`：`label` 沿**形状的边框**走，圆的边框就是圆周，所以 `H` 落在圆周的
+左上方一点。
+
+我们的九个方位是**盒子的九个点**。一个圆的 `north_west` 是它外接正方形的角，离圆心 `√2 r`，
+不在圆周上——直接用它，`K` 那个字母会落到离 `D` 有 `1.41 × 197 ≈ 280` 像素的地方，也就是画布
+的左上角，离它要标的那条弧差着八十多个像素。
+
+从盒角往圆心退一点就到圆周上了：`1 − 1/√2 ≈ 0.293`。这里写 `0.28`，落在圆周外面一点点，
+正好是 TikZ 的 `label` 那种"贴着边框但不压线"的位置。
+
+其余八个字母没有这个问题，它们是点，没有边框：
+
+| 源码 | 这里 |
+| --- | --- |
+| `label=left:\A` | `(A + (-11, 0))`，`anchor=east` |
+| `label=right:\B` / `\G` | `(B + (11, 0))` / `(G + (11, 0))`，`anchor=west` |
+| `label=above:\C` / `\D` | `+ (0, 12)` / `+ (-10, 10)`，`anchor=center` |
+| `label=-135:\E` | `(ray_a, 1)`，`anchor=east` |
+| `label=-45:\F` | `(ray_b, 1)`，`anchor=west` |
+| `label=below:\L` | `(L + (-13, -5))`，`anchor=east` |
+
+`E`、`F` 两处用的是 `(ray_a, 1)`——路径参数 `1` 就是这条线的**尽头**。位置来自那条线，不来自
+写下来的数：改 `3.75`，字跟着走。
+
+## 8. 右边那段话：五段，十五行
+
+```hxs
+text (520, 505) "[Proposition II]{cut=bold}" size=17 color=text;
+text (520, 476) "[To place a [straight line]{color=miss} equal to a]{cut=italic}" size=15 color=text_secondary;
+text (520, 452) "[given [straight line]{color=accent} with one end at a [given point]{color=warm}.]{cut=italic}" size=15 color=text_secondary;
+text (520, 410) "Let [A]{color=warm} be the given point, and [BC]{color=accent} the given" size=15 color=text_secondary;
+...
+```
+
+源码是一整块 `text width=9cm, align=justify` 的 node，**六段**：命题、作法、延长、证明、
+结论。这里排了**五段**（省掉的是证明那一段），一共十五行，每行一条 `text`。
+
+为什么省证明：那一段是"因为 `B` 是圆 `CGH` 的心，所以 `BC` 等于 `BG`……"的推理链，七行字里
+有十来个字母要换色。它不是图，是文章；抄进来要再多二十来条 `text`，而推导本身在这个页面里
+讲比在图上讲清楚（§1 末尾引的那句"therefore `AL` also equals `BC`"就是它的结论）。
+
+对齐与断行也没有：`text` 的宽度是量出来的结果，不是输入，所以"折到这一栏宽"这件事没有
+（手册 §2.5）。断点全是作者写的——这里恰好每行都不到 400 像素，右栏有 470，看起来像是排过。
+
+`[A]{color=warm}[L]{color=miss}` 这两个方括号是**挨着的**，中间没有空格：源码写的是 `\A\L`，
+A 是橙的、L 是红的，所以这里也是两段，不是一段。
+
+## 9. 完整文件
+
+源文件 106 行，注释里逐条对到源码；这里只留骨架：
+
+```hxs
+layer 0;
+rect (0, 0) (1000, 550) fill=bg;
+
+point (220, 232) name=A;
+point (290, 246) name=B;
+point (290, 372) name=C;
+
+layer 1;
+style input = stroke=accent width=1.7;
+style output = stroke=miss width=1.7;
+style help = stroke=text_dim@0.5 width=0.9;
+style dot = fill=text@0.55 stroke=none;
+...
+
+circle (A) through=B stroke=none name=around_a;
+circle (B) through=A stroke=none name=around_b;
+meet (around_a) (around_b) take=above name=D;
+
+line (D) (D ! 3.75 ! A) name=ray_a style=help;
+line (D) (D ! 3.75 ! B) name=ray_b style=help;
+
+circle (B) through=C name=H style=help;
+meet (H) (ray_b) name=G;
+
+circle (D) through=G name=K style=help;
+meet (K) (ray_a) name=L;
+
+line (B) (C) style=input;
+line (A) (B) style=help;
+line (A) (L) style=output;
+...
+```
+
+（`...` 处是六个点、十个字母与十五行说明，见上几节。）
+
+## 10. 跑起来、改它
+
+```console
+$ hxs docs/tutorials/03b-euclids-second.hxs -o /tmp/euclid2.svg
+$ msedge --headless=new --force-device-scale-factor=2 --window-size=1000,550 \
+    --screenshot=docs/tutorials/03b-euclids-second.png file:///tmp/euclid2.svg
+```
+
+想验一验命题本身，就动 `BC` 的长度——把 `C` 往下挪：
+
+```hxs
+point (290, 372) name=C;   →   point (290, 330) name=C;
+```
+
+`H` 的半径跟着小，`G` 落到新的位置，`K` 跟着缩，`L` 跟着挪，红线 `AL` 跟着变短——**它还是
+等于新的 `BC`**。这一串没有一处需要改数，因为一个数都没有。
+
+也可以把 `3.75` 改成 `3.2`：只要还大于 `2.76`，图就照旧对，只是两条延长线短一点。
+
+## 11. 和 TikZ 的关系
+
+照抄的：
+
+- **`circle through=(C)`** → `circle (B) through=C`。半径都是"到那个点的距离"。
+- **`$(D)!3.75!(A)$`** → `(D ! 3.75 ! A)`。同一个算子，同一个倍率。
+- **`name path` + `name intersections`** → 给线起 `name=`，`meet (H) (ray_b)` 直接取。
+- **`label=left` / `=right` / `=above`** → 点加偏移配 `anchor=`。
+
+换写法的：
+
+- **`D` 照原话作，不走 `!sin(60)*2!90:` 那条捷径。** 见 §3。
+- **圆的 `135°` 写成"盒角退 28%"。** 我们的九个方位是盒子的；TikZ 的 `label` 沿形状边框。
+  见 §7。
+- **抖动量写下来，不用 `rand`。** 见 §2。
+
+没做的：
+
+- **`!{sin(60)*2}!90:(B)`：中点再转 90°。** 这不是一个数的问题，是坐标算子里没有"转"这一步。
+  真要它，得再添一个算子，而不是把 `meet` 换个写法绕过去。
+- **`text width` 自动断行与两端对齐。** 见 §8。
+- **`\A` 这样的宏。** 源码用 `\def\A{\textcolor{orange}{$A$}}` 把"橙 A"包起来，十处用到它；
+  这里每处各写一遍——因为那十处本来就在讲不同的东西。
+- **`\clip`。** 这一章没有，第 4 章（课程表）才有。
+
+## 12. 这一篇验证了什么
+
+`tests/meet.rs` 从十二条变成二十四条。新增的十二条约一半是**算对了**：一头在圆内的线段只穿
+一次、穿过圆心的弦穿两次且 `take=` 分左右、闭合的角是同一个交点（两段都找到它）、`stroke=none`
+的线照样能算；另一半是**不肯猜**：画在圆外的段不算"延长后会相交"、报错里给出圆心到这一段的
+最近距离、曲线不收、两条线还没算、点不是边、组挪动时圆与线一起挪。
+
+`tests/tutorials.rs` 里这一篇的那条：`AL` 与 `BC` 等长（命题本身）、`D` 到 `A`、`B` 的距离
+都等于 `AB`（命题 I 被复用了）、`G` 在圆 `H` 上、`L` 在圆 `K` 上、画出来的是两个圆（另两个只
+用来算 `D`）、六个点、十个字母、`BC` 是 `accent`、`AL` 是 `miss`、标题粗体、那句斜体、正文
+不斜。
+
+参考：[`docs/HELIXLANG.md`](../HELIXLANG.md) §2.2（`meet` 语句）、§2.3（`through=` / `take=` /
+`!t!`）、§2.4（名字与方位）、[`docs/DESIGN.md`](../DESIGN.md)（`meet` 的另一半：只算这一段、
+闭合线的收口边、"作"与"算"）。

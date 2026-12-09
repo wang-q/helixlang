@@ -214,24 +214,24 @@ line (r1) (r2) wave=2.4,12 stroke=text width=1.4 arrow=end;
 是同一个意图（那条 1mm 的缝这里交给裁边）。
 
 波形照 PGF 的蛇形装饰：整段波长铺满，剩下的弦画直线（它在走完固定宽度之后就落到 `final`），
-两端各用 0.3125 个波长把振幅收拢到零——所以箭头顺着弦，不顺着某个零点上的斜率。差别写在第
-`PLAN7.md` 里：PGF 的收拢是一段四分之一正弦的贝塞尔，这里是一段 `sin²` 的包络，画出来一样。
+两端各用 0.3125 个波长把振幅收拢到零——所以箭头顺着弦，不顺着某个零点上的斜率。差别写在
+`docs/DESIGN.md` 里：PGF 的收拢是一段四分之一正弦的贝塞尔，这里是一段 `sin²` 的包络，画出来一样。
 
 `wave=` 只认**一条两点的开口线**。折线的每一段要按弧长走、曲线要沿切线摆，那是把装饰做成
 真的 decoration；没做，就报错，不画近似。
 
-## 9. 三行说明：`\n` 与 `[墨|字]`
+## 9. 三行说明：`\n` 与 `[字]{color=墨}`
 
 说明是三个词的分量：`capacity` 和 `two places` 是红的，"换成两个"这件事全在这两个词上。
 TikZ 里它是 `align=center` 加 `\textcolor`；这里是一个字符串里的两种记号：
 
 ```hxs
-text (360, 272) "replacement of\nthe [miss|capacity]\nby [miss|two places]" size=18 anchor=c valign=bottom;
+text (360, 272) "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=c valign=bottom;
 ```
 
 - `\n` 断行。行距是 1.2 个字号（TeX 的 `\baselineskip`）；`valign=bottom` 量的是**整块**的
   下沿，所以这三行坐在线的上方 8 像素处，不管有几行。
-- `[墨|字]` 让这一段字换个颜色，`墨` 是调色板里的名字（`miss`、`accent`、`text@0.5` 都行）。
+- `[字]{color=墨}` 让这一段字换个颜色，`墨` 是调色板里的名字（`miss`、`accent`、`text@0.5` 都行）。
 - `\[` 是字面的方括号，`\\` 是字面的反斜杠。
 
 **断点是我们写的，不是排版器断的。** 源码用 `text width=3cm` 让 TeX 自己断，断出来正好是这
@@ -281,7 +281,7 @@ math (s + (0, 24)) "$s \le 3$" size=17 style=note anchor=c;
 
 layer 4;
 line (r1) (r2) wave=2.4,12 stroke=text width=1.4 arrow=end;
-text (360, 272) "replacement of\nthe [miss|capacity]\nby [miss|two places]" size=18 anchor=c valign=bottom;
+text (360, 272) "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=c valign=bottom;
 ```
 
 ## 11. 跑起来、改它
@@ -297,7 +297,7 @@ $ hxs docs/tutorials/02-a-petri-net.hxs -o out/petri.svg
 **把 `wave=` 改成 `wave=6,24`。** 振幅翻两倍半、波长翻一倍，箭头还是原来那两个端点：波形是
 弦上长出来的东西，端点由写的两个形状名决定。
 
-**把说明改成两行。** 去掉中间那个 `\n`，`the [miss|capacity]` 会接到第一行后面，整块往上收
+**把说明改成两行。** 去掉中间那个 `\n`，`the [capacity]{color=miss}` 会接到第一行后面，整块往上收
 一行——`valign=bottom` 量的是块，块变矮了，上沿就下来。
 
 ## 12. 和 TikZ 的关系
@@ -315,7 +315,7 @@ $ hxs docs/tutorials/02-a-petri-net.hxs -o out/petri.svg
 - **`fit` + 背景层 + 圆角**：`rect fit … pad= … corner=` 加 `layer`。
 - **`tokens`**：一颗落中心，三颗照库里的表。
 - **`decoration=snake`**：`wave=振幅,波长`。
-- **`align=center` + `\textcolor`**：`\n` 与 `[墨|字]`。
+- **`align=center` + `\textcolor`**：`\n` 与 `[字]{color=墨}`。
 
 没跟的，和为什么：
 
@@ -336,7 +336,7 @@ $ hxs docs/tutorials/02-a-petri-net.hxs -o out/petri.svg
 命名形状的锚点落在画出来的地方，以及一条弯边在 45° 的弦上落在圆的正西——这一篇最上面那两个
 箭头就是它。
 
-`tests/blocks.rs` 十一条：`\n` 断行与 1.2 的字距、`[墨|字]` 接过上一段、锚点量整块、
+`tests/blocks.rs` 十一条：`\n` 断行与 1.2 的字距、`[字]{color=墨}` 接过上一段、锚点量整块、
 `valign=bottom` 量块底、空行占高度、`\[` 是字面方括号、三种写坏了的报错、转过的不收、
 一行一段仍是老样子。
 
@@ -356,5 +356,5 @@ $ hxs docs/tutorials/02-a-petri-net.hxs -o out/petri.svg
 讲一个不存在的例子。
 
 参考：[`docs/HELIXLANG.md`](../HELIXLANG.md) §2.5（文本与数学，多行与行内换色）、§2.2 的键表
-（`wave`、`edges`、`(名字 below 42)`）、[`docs/PLAN7.md`](../PLAN7.md)（蛇形与多行那几轮的
-决定）、[`docs/PLAN9.md`](../PLAN9.md)（`edges` 与相对摆放、`each`）。
+（`wave`、`edges`、`(名字 below 42)`）、[`docs/DESIGN.md`](../DESIGN.md)（蛇形包络、多行与
+换色、`edges` 与相对摆放、`each` 各自为什么是那个形状）。

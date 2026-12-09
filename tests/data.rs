@@ -1,7 +1,7 @@
 //! 曲线由数据来：`Var::Polyline` 是这门外语里唯一一条"一列点进一条线"的口子。
 //!
 //! 它现在有 `.hxs` 样本了：`figures/coverage.hxs` 的 53 个点写在 `figures/coverage.tsv`
-//! 里，`hxs --data` 把那张表读成一条 `Var::Records`（`PLAN2.md` §7 那条例外已取消）。
+//! 里，`hxs --data` 把那张表读成一条 `Var::Records`（那条例外已取消，见 `docs/DESIGN.md`）。
 //! 这一份留在库里，测的是库那一层：调用方直接交 `Vars`，以及 `points()` 把两列接成
 //! 一条线时的四种错法。
 

@@ -1,0 +1,161 @@
+//! A circle whose radius is a distance (`docs/DESIGN.md`).
+//!
+//! TikZ's `circle through=(B)`, the `through` library. The point of it is that
+//! the radius is not a number the author knows: the two points are named, and
+//! the circle is the one that reaches from one to the other. Moving either point
+//! moves the circle with it, which is what a construction needs.
+
+use helixlang::{Item, Place, compile};
+
+fn ok(src: &str) -> helixlang::Figure {
+    match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn err(src: &str) -> String {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(diags) => diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+/// The radius the figure actually drew.
+fn radius(fig: &helixlang::Figure) -> f32 {
+    let Some(Item::Circle { r, .. }) =
+        fig.items.iter().find(|i| matches!(i, Item::Circle { .. }))
+    else {
+        panic!("图里应该有一个圆");
+    };
+    *r
+}
+
+/// The radius of a named circle, as its anchors see it.
+fn named_radius(fig: &helixlang::Figure, name: &str) -> f32 {
+    match fig.names.get(name) {
+        Some(Place::Shape(s)) => (s.u.0 * s.u.0 + s.u.1 * s.u.1).sqrt(),
+        other => panic!("`{name}` 应该是一个形状，实际是 {other:?}"),
+    }
+}
+
+/// 3-4-5: the circle around A through B has radius 5, and no `r=5` was written.
+#[test]
+fn the_radius_is_the_distance_to_the_other_point() {
+    let fig = ok("point (0, 0) name=a;\npoint (3, 4) name=b;\ncircle (a) through=b;");
+    assert!((radius(&fig) - 5.0).abs() < 1e-4, "半径是 {}", radius(&fig));
+}
+
+/// Moving the far point moves the circle: the radius is not frozen at what it
+/// was when the statement was read.
+#[test]
+fn the_circle_follows_the_point_it_goes_through() {
+    let fig = ok("point (0, 0) name=a;\npoint (10, 0) name=b;\ncircle (a) through=b;");
+    assert!((radius(&fig) - 10.0).abs() < 1e-4);
+}
+
+/// A name stands for a shape's centre, so `through` a circle is the distance
+/// between the two centres.
+#[test]
+fn through_a_shape_means_through_its_centre() {
+    let fig = ok("circle (0, 0) r=10 name=b;\ncircle (30, 40) through=b name=c;");
+    assert!(
+        (named_radius(&fig, "c") - 50.0).abs() < 1e-4,
+        "50 是 30-40-50 那条边：{}",
+        named_radius(&fig, "c")
+    );
+}
+
+/// The radius is measured to where the point **is**, not to where the group's
+/// transform would put it: a name is a place on the page. So a circle inside a
+/// scaled group still goes through `b` where `b` was drawn — while `r=` written
+/// in that group is a length of the group, and does scale.
+#[test]
+fn the_circle_goes_through_the_drawn_point() {
+    let fig = ok("point (0, 0) name=a;\n\
+         point (10, 0) name=b;\n\
+         group scale=3 { circle (a) through=b name=c; }");
+    assert!(
+        (named_radius(&fig, "c") - 10.0).abs() < 1e-3,
+        "画出来的 b 在 10 处，半径就是 10：{}",
+        named_radius(&fig, "c")
+    );
+    let written = ok("group scale=3 { circle (0, 0) r=10; }");
+    assert!(
+        (radius(&written) - 30.0).abs() < 1e-3,
+        "`r=` 是这组自己的长度，跟着缩：{}",
+        radius(&written)
+    );
+}
+
+/// Both points inside the group: the radius grows with them, because the two
+/// places themselves are three times further apart.
+#[test]
+fn two_points_of_the_same_group_carry_their_own_distance() {
+    let fig = ok("group scale=3 {\n\
+           point (0, 0) name=a;\n\
+           point (10, 0) name=b;\n\
+           circle (a) through=b name=c;\n\
+         }");
+    assert!(
+        (named_radius(&fig, "c") - 30.0).abs() < 1e-3,
+        "两点都在组里，距离本来就是 30：{}",
+        named_radius(&fig, "c")
+    );
+}
+
+/// One radius, said once: two ways to write it is one too many.
+#[test]
+fn a_radius_cannot_be_written_and_reached_at_once() {
+    let message = err("point (10, 0) name=b;\ncircle (0, 0) r=10 through=b;");
+    assert!(message.contains("只能写一个"), "{message}");
+}
+
+/// `fit` measures what it wraps; `through` measures between two points.
+#[test]
+fn through_is_not_a_way_to_fit_a_circle() {
+    let message = err("point (0, 0) name=a;\n\
+         circle fit (a) through=a;");
+    assert!(message.contains("围出来的"), "{message}");
+}
+
+/// The value is a name, not a pair of numbers: a radius written as `(3, 4)`
+/// would be two numbers made into one, and no such thing is a distance.
+#[test]
+fn through_takes_a_name() {
+    let message = err("point (0, 0) name=a;\ncircle (a) through=5;");
+    assert!(message.contains("`through=` 收一个名字"), "{message}");
+}
+
+/// Without a radius there is no circle to draw, and the message says which two
+/// ways there are to give one.
+#[test]
+fn a_circle_still_needs_a_radius() {
+    let message = err("circle (0, 0) style=plain;");
+    assert!(message.contains("`r=` / `through=`"), "{message}");
+}
+
+/// The centre is where it was asked for, and the anchor table is the circle's
+/// own — `east` on the rim, not on the corner of a box around it.
+#[test]
+fn the_centre_stays_put() {
+    let fig =
+        ok("point (0, 0) name=a;\npoint (0, 8) name=b;\ncircle (a) through=b name=c;");
+    let east = match fig.names.get("c") {
+        Some(Place::Shape(s)) => s.anchor("east").expect("east"),
+        other => panic!("{other:?}"),
+    };
+    assert!((east.x - 8.0).abs() < 1e-4, "east 在 8 处：{east:?}");
+    assert!(east.y.abs() < 1e-4, "{east:?}");
+}

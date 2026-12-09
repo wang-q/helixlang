@@ -1,4 +1,4 @@
-//! Several edges out of one place (`docs/PLAN9.md`).
+//! Several edges out of one place (`docs/DESIGN.md`).
 //!
 //! TikZ hangs edges off a node: `\node (e1) {} edge (w1) edge (c1);` is one
 //! statement and three paths. It is the one sugar in the manual's Petri net that

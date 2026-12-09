@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::font::{Face, Font};
+use crate::font::{Cut, Face, Font};
 use crate::ir::{
     ANCHORS, Anchor, Arrow, Bounds, Cap, Figure, Item, MathStyle, P, Place, Rgba, Seg,
     Shape, Style,
@@ -222,6 +222,7 @@ impl Compiler {
             }
             let (name, what) = match stmt {
                 Stmt::Point { name, .. } => (Some(name.as_str()), "point"),
+                Stmt::Meet { name, .. } => (Some(name.as_str()), "meet"),
                 Stmt::Rect { keys, .. } => (keyed_name(keys), "rect"),
                 Stmt::Circle { keys, .. } => (keyed_name(keys), "circle"),
                 _ => (None, ""),
@@ -311,15 +312,25 @@ impl Compiler {
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
                 Stmt::Circle {
-                    pts, r, fit, keys, ..
+                    pts,
+                    r,
+                    through,
+                    fit,
+                    keys,
+                    ..
                 } => {
                     let Some(name) = keyed_name(keys) else {
                         continue;
                     };
                     let k = self.box_keys(keys, font);
-                    let Some((c, r)) =
-                        self.circle_at(pts, *r, *fit, &k, At::collecting(xf))
-                    else {
+                    let Some((c, r)) = self.circle_at(
+                        pts,
+                        *r,
+                        through.as_deref(),
+                        *fit,
+                        &k,
+                        At::collecting(xf),
+                    ) else {
                         continue;
                     };
                     // A circle has no width and height apart: both vectors are
@@ -337,6 +348,13 @@ impl Compiler {
                     };
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
+                Stmt::Meet {
+                    a, b, take, name, ..
+                } => {
+                    if let Some(p) = self.meet_at(a, b, *take, At::collecting(xf)) {
+                        self.names.insert(name.clone(), Place::Point(p));
+                    }
+                }
                 Stmt::Group { keys, body, .. } => {
                     let inner = self.group_xf(keys, xf);
                     self.collect_pass(body, inner, font);
@@ -347,8 +365,9 @@ impl Compiler {
         self.styles.pop();
     }
 
-    /// Every stroke that carries `name=`: the same four shapes `arrow` accepts,
-    /// because a name names a stroke with two ends and a length to walk.
+    /// Every stroke that carries `name=`: a name is a start, a direction and a
+    /// length to walk, which a closed stroke has as much as an open one — the
+    /// walk simply comes back to where it began.
     fn collect_paths(&mut self, stmts: &[Stmt], xf: Xf) {
         self.styles.push(BTreeMap::new());
         for stmt in stmts {
@@ -361,9 +380,6 @@ impl Compiler {
             }
             if let Stmt::Group { keys, body, .. } = stmt {
                 self.collect_paths(body, self.group_xf(keys, xf));
-                continue;
-            }
-            if let Stmt::Line { closed: true, .. } = stmt {
                 continue;
             }
             let Some(name) = path_name(stmt) else {
@@ -738,16 +754,8 @@ impl Compiler {
                 let pts = self.trim_ends(&pts, written);
                 let mut keys = self.keys(keys.clone());
                 // The name was read in the collect pass; take it so it is not
-                // reported as a key this statement cannot use. A closed line has
-                // no end to walk from, so it cannot carry one.
-                let named = keys.take("name");
-                if *closed && named.is_some() {
-                    self.diags.push(Diag {
-                        line,
-                        col: 1,
-                        msg: "闭合的 `line` 没有端点，取不了名字".into(),
-                    });
-                }
+                // reported as a key this statement cannot use.
+                let _ = keys.take("name");
                 let wave = keys.pair("wave", &mut self.diags);
                 let corner = self.corner(&mut keys, line);
                 let style = self.resolve_style(&mut keys);
@@ -1125,7 +1133,12 @@ impl Compiler {
                 }
             }
             Stmt::Circle {
-                pts, r, fit, keys, ..
+                pts,
+                r,
+                through,
+                fit,
+                keys,
+                ..
             } => {
                 let line = stmt.line();
                 let node = node_in(keys, font, &mut self.diags);
@@ -1169,9 +1182,14 @@ impl Compiler {
                     node: node.as_ref().map(|n| self.node_box(n)),
                     min: keys.num("min", &mut self.diags),
                 };
-                let Some((local_center, r)) =
-                    self.circle_at(pts, *r, *fit, &k, At::writing(xf, line))
-                else {
+                let Some((local_center, r)) = self.circle_at(
+                    pts,
+                    *r,
+                    through.as_deref(),
+                    *fit,
+                    &k,
+                    At::writing(xf, line),
+                ) else {
                     return;
                 };
                 // The plain form keeps reading its centre the way it always has:
@@ -1250,7 +1268,7 @@ impl Compiler {
                 self.no_ends(&style, line, "`text`");
                 let face = if mono { Face::Mono } else { Face::Ui };
                 // A string may hold more than one line (`\n`) and more than one
-                // ink (`[ink|words]`) — TikZ's `align=center` plus `\\`, and its
+                // ink (`[words]{color=ink}`) — TikZ's `align=center` plus `\\`, and its
                 // `\textcolor`. One line of one run is what almost every `text`
                 // is, and it keeps the code path (and the bytes) it always had.
                 let lines = match runs::parse(text) {
@@ -1322,9 +1340,11 @@ impl Compiler {
                         pos,
                         anchor,
                         text: runs::plain(&lines[0]),
+                        text_length: None,
                         size,
                         color: ink,
                         face,
+                        cut: lines[0].first().map(|r| r.cut).unwrap_or_default(),
                         rotate: rotate + turn,
                     });
                     return;
@@ -1344,16 +1364,48 @@ impl Compiler {
                             Some(ink) => ink,
                             None => continue,
                         };
-                        self.push(Item::Text {
-                            pos: P::new(x, baseline.y),
-                            anchor: Anchor::West,
-                            text: run.text.clone(),
+                        // A run often opens or closes with the space that joins
+                        // it to the word beside it — `an [equilateral]{color=warm} on`
+                        // is three runs, and the space belongs to neither word.
+                        // It is spent in the coordinate instead: SVG drops a
+                        // text node's edge whitespace (whether it does depends
+                        // on `xml:space`, which a rasteriser may ignore), and a
+                        // run that *keeps* the space has to stretch its letters
+                        // over it to stay the measured width, which is what puts
+                        // the next colour inside the last letter. So the run is
+                        // its ink, the space is a gap, and the width the layout
+                        // added up is the one the two of them occupy.
+                        let words = run.text.trim();
+                        let lead = face.width(
+                            font,
+                            run.cut,
+                            &run.text[..run.text.len() - run.text.trim_start().len()],
                             size,
-                            color: ink,
-                            face,
-                            rotate: rotate + turn,
-                        });
-                        x += face.width(font, &run.text, size);
+                        );
+                        if !words.is_empty() {
+                            // A run starts on a whole pixel. Glyph origins are
+                            // rounded to the pixel grid by whoever draws the
+                            // text, and a run that starts at 513.76 rounds every
+                            // one of its twenty letters up: it comes out eight
+                            // pixels wider than it was measured, and the next
+                            // colour starts inside it. On the grid, the error
+                            // stays under half a pixel, which is what makes a
+                            // run's measured width mean anything.
+                            self.push(Item::Text {
+                                pos: P::new((x + lead).round(), baseline.y),
+                                anchor: Anchor::West,
+                                text: words.to_string(),
+                                size,
+                                color: ink,
+                                face,
+                                cut: run.cut,
+                                rotate: rotate + turn,
+                                text_length: Some(
+                                    face.width(font, run.cut, words, size),
+                                ),
+                            });
+                        }
+                        x += face.width(font, run.cut, &run.text, size);
                     }
                 }
             }
@@ -1491,6 +1543,14 @@ impl Compiler {
                     self.push(mapped(item, place));
                 }
             }
+            // Nothing to draw: a crossing is a place, and the collect pass has
+            // already put it in the table. This is where it may speak, with a
+            // line to blame, which the collect pass has not got.
+            Stmt::Meet {
+                a, b, take, line, ..
+            } => {
+                let _ = self.meet_at(a, b, *take, At::writing(xf, *line));
+            }
             Stmt::Group { .. }
             | Stmt::Point { .. }
             | Stmt::Style { .. }
@@ -1614,13 +1674,13 @@ impl Compiler {
             .iter()
             .map(|line| {
                 line.iter()
-                    .map(|run| face.width(font, &run.text, size))
+                    .map(|run| face.width(font, run.cut, &run.text, size))
                     .sum()
             })
             .collect()
     }
 
-    /// The ink one run wears: its own `[ink|…]`, or the statement's `color=`.
+    /// The ink one run wears: its own `[…]{color=ink}`, or the statement's `color=`.
     fn ink(&mut self, run: Option<&runs::Run>, color: Rgba, line: u32) -> Option<Rgba> {
         match run.and_then(|r| r.ink.as_deref()) {
             None => Some(color),
@@ -2062,7 +2122,7 @@ impl Compiler {
         });
     }
 
-    // ---- boxes whose geometry comes from somewhere else (`docs/PLAN4.md`) ----
+    // ---- boxes whose geometry comes from somewhere else (`docs/DESIGN.md`) ----
 
     /// Reports, unless this is the collect pass.
     ///
@@ -2099,7 +2159,9 @@ impl Compiler {
                 size: n.size,
                 color: n.color,
                 face,
+                cut: Cut::Plain,
                 rotate: turn,
+                text_length: None,
             }),
             NodeBody::Math { latex, style, set } => self.push(Item::Math {
                 pos,
@@ -2147,7 +2209,7 @@ impl Compiler {
 
     /// The two corners a `rect` occupies, in its own space.
     ///
-    /// Three ways to know a box, one answer (`docs/PLAN4.md` §3.1): two corners
+    /// Three ways to know a box, one answer (`docs/DESIGN.md`): two corners
     /// as written, one point plus `size=` and the anchor the box hangs by, or a
     /// list of things to wrap. Which one was meant cannot be decided while
     /// parsing, because `size=` may arrive through a `style=`.
@@ -2298,7 +2360,7 @@ impl Compiler {
     ///
     /// Every item contributes the corners it occupies, pulled back through the
     /// frame: a frame inside a turned `group` therefore hugs along the group's
-    /// own axes and turns with it (`docs/PLAN4.md` §3.5).
+    /// own axes and turns with it (`docs/DESIGN.md`).
     fn fit_corners(&mut self, pts: &[Coord], pad: f32, at: At) -> Option<(P, P)> {
         let mut b: Option<(P, P)> = None;
         for c in pts {
@@ -2341,7 +2403,7 @@ impl Compiler {
     ///
     /// A named shape contributes four; everything else is one point — including
     /// `(名字.center)` and `(路径名, t)`, which are coordinates and not shapes
-    /// (`docs/PLAN4.md` §3.2).
+    /// (`docs/DESIGN.md`).
     fn item_corners(&mut self, c: &Coord, at: At) -> Option<Vec<P>> {
         if let Coord::Named(name) = c {
             match self.names.get(name) {
@@ -2382,10 +2444,12 @@ impl Compiler {
     /// that box's radius vector — the half diagonal, not half a side: PGF's
     /// `circle` shape is built that way (`pgfmoduleshapes.code.tex:1187-1250`),
     /// so a circle around a wide box clears its corners.
+    #[allow(clippy::too_many_arguments)]
     fn circle_at(
         &mut self,
         pts: &[Coord],
         r: Option<f32>,
+        through: Option<&str>,
         fit: bool,
         k: &BoxKeys,
         at: At,
@@ -2397,6 +2461,16 @@ impl Compiler {
                     format!(
                         "`circle fit` 的半径是围出来的，不再写 `r={}`；要指定半径就围不住东西",
                         fmt_num(r)
+                    ),
+                );
+                return None;
+            }
+            if let Some(name) = through {
+                self.note(
+                    at,
+                    format!(
+                        "`circle fit` 的半径是围出来的，不再写 `through={name}`；\
+                         要穿过一个点就别写 `fit`"
                     ),
                 );
                 return None;
@@ -2440,6 +2514,21 @@ impl Compiler {
             return None;
         }
         let c = self.local_maybe(&pts[0], at)?;
+        // `through=B`: the radius is the distance to `B`, read in this frame —
+        // a circle drawn inside a turned, scaled group goes through `B` there,
+        // and `r * xf.s` on the way out carries it to the page.
+        if let Some(name) = through {
+            if k.node.is_some() {
+                self.note(
+                    at,
+                    "字撑开的圆与 `through=` 只能写一个：半径要么是字，要么是到那个点的距离"
+                        .into(),
+                );
+                return None;
+            }
+            let t = self.local_maybe(&Coord::Named(name.to_string()), at)?;
+            return Some((c, (t.x - c.x).hypot(t.y - c.y)));
+        }
         let Some((tw, th)) = k.node else {
             if k.min.is_some() {
                 self.note(at, "`min=` 是字撑开的圆的下限：没有字，半径写 `r=`".into());
@@ -2474,6 +2563,270 @@ impl Compiler {
             }
             Some(r) => Some((c, r)),
             None => Some((c, need)),
+        }
+    }
+
+    /// Where two named things cross, the one further along `take`.
+    ///
+    /// TikZ asks its `intersections` library, which walks both paths and finds
+    /// every crossing by numbers. These meet in closed form — two rims by the
+    /// chord they share, a rim and a straight segment by a quadratic — so the
+    /// answer is algebra instead of a search, and exact rather than as good as
+    /// the sampling step.
+    ///
+    /// `take=` is the four direction words `(名字 below 42)` reads, not a count:
+    /// which crossing to keep is what the *picture* wants ("the upper one"), not
+    /// what the path happens to list first.
+    fn meet_at(
+        &mut self,
+        a: &Coord,
+        b: &Coord,
+        take: Option<(i8, i8)>,
+        at: At,
+    ) -> Option<P> {
+        let (an, bn) = match (a, b) {
+            (Coord::Named(a), Coord::Named(b)) => (a, b),
+            _ => {
+                self.note(
+                    at,
+                    "`meet` 收两个名字：两个圆，或者一个圆与一条有 `name=` 的线".into(),
+                );
+                return None;
+            }
+        };
+        let (here, there) = (self.crossable_of(an, at)?, self.crossable_of(bn, at)?);
+        let (spots, what) = match (here, there) {
+            (
+                Crossable::Rim {
+                    center: c1,
+                    radius: r1,
+                },
+                Crossable::Rim {
+                    center: c2,
+                    radius: r2,
+                },
+            ) => (self.rim_rim(an, bn, (c1, r1), (c2, r2), at)?, "两个圆"),
+            (Crossable::Rim { center, radius }, Crossable::Stroke(path)) => (
+                self.rim_stroke(an, bn, center, radius, &path, at)?,
+                "这条线与圆",
+            ),
+            (Crossable::Stroke(path), Crossable::Rim { center, radius }) => (
+                self.rim_stroke(bn, an, center, radius, &path, at)?,
+                "这条线与圆",
+            ),
+            (Crossable::Stroke(_), Crossable::Stroke(_)) => {
+                self.note(
+                    at,
+                    "两条线的交点还没算：`meet` 收两个圆，或者一个圆一条线".into(),
+                );
+                return None;
+            }
+        };
+        self.pick(spots, take, at, what)
+    }
+
+    /// The two rims' crossings, from the chord they share: `along` from the
+    /// first centre, then `h` either side of the chord's middle.
+    fn rim_rim(
+        &mut self,
+        an: &str,
+        bn: &str,
+        (ca, ra): (P, f32),
+        (cb, rb): (P, f32),
+        at: At,
+    ) -> Option<Vec<P>> {
+        let d = (cb.x - ca.x).hypot(cb.y - ca.y);
+        if d < 1e-6 {
+            self.note(at, format!("两个圆心重合（都在 `{an}` 那里），交不出一点"));
+            return None;
+        }
+        if d > ra + rb + 1e-4 || d < (ra - rb).abs() - 1e-4 {
+            self.note(
+                at,
+                format!(
+                    "`{an}` 与 `{bn}` 没有交点：圆心距 {}，半径 {} 与 {}",
+                    fmt_num(d),
+                    fmt_num(ra),
+                    fmt_num(rb)
+                ),
+            );
+            return None;
+        }
+        let along = (ra * ra - rb * rb + d * d) / (2.0 * d);
+        let h = (ra * ra - along * along).max(0.0).sqrt();
+        let (ux, uy) = ((cb.x - ca.x) / d, (cb.y - ca.y) / d);
+        let base = P::new(ca.x + along * ux, ca.y + along * uy);
+        let p = P::new(base.x - h * uy, base.y + h * ux);
+        if h < 1e-4 {
+            // Rims that touch: one place, whatever `take=` says.
+            return Some(vec![p]);
+        }
+        Some(vec![p, P::new(base.x + h * uy, base.y - h * ux)])
+    }
+
+    /// Where a rim crosses a named stroke: every **straight** segment puts its
+    /// two roots in, and only the roots that land on the segment count.
+    ///
+    /// Counting the segment and not the whole line through it is what TikZ does
+    /// too — `(B) -- (F)` is the piece that was written — and it is what makes a
+    /// circle crossed once need no `take=`.
+    ///
+    /// A closed stroke brings its closing edge: it is a segment like the rest,
+    /// the one TikZ adds when it reads `cycle` as a `--` back to the start.
+    fn rim_stroke(
+        &mut self,
+        rim: &str,
+        line: &str,
+        c: P,
+        r: f32,
+        path: &geom::Path,
+        at: At,
+    ) -> Option<Vec<P>> {
+        let mut segs: Vec<(P, P)> = Vec::new();
+        for seg in &path.segs {
+            match seg {
+                geom::Seg::Line { a, b } => segs.push((*a, *b)),
+                _ => {
+                    self.note(at, format!("`{line}` 里有曲线：`meet` 现在只算直线段"));
+                    return None;
+                }
+            }
+        }
+        // The closing edge is not in `segs`: a closed path stores it as a flag,
+        // not a segment. A loop is a loop at every point, so a `meet` against
+        // one has to see the last edge as well.
+        if path.closed
+            && let (Some(&(_, last)), Some(&(first, _))) = (segs.last(), segs.first())
+            && (last.x - first.x).hypot(last.y - first.y) > 1e-9
+        {
+            segs.push((last, first));
+        }
+        let mut spots: Vec<P> = Vec::new();
+        let mut nearest = f32::INFINITY;
+        for (a, b) in &segs {
+            let (ex, ey) = (b.x - a.x, b.y - a.y);
+            let ee = ex * ex + ey * ey;
+            let (dx, dy) = (a.x - c.x, a.y - c.y);
+            // How close the segment comes to the centre, for the message when
+            // nothing lands: the foot of the perpendicular, clamped to the piece.
+            let t = (-(dx * ex + dy * ey) / ee).clamp(0.0, 1.0);
+            nearest = nearest.min((a.x + t * ex - c.x).hypot(a.y + t * ey - c.y));
+            if ee < 1e-12 {
+                continue;
+            }
+            // |a + t·e − c|² = r², in t.
+            let de = dx * ex + dy * ey;
+            let dd = dx * dx + dy * dy - r * r;
+            let disc = de * de - ee * dd;
+            let tol = 1e-6 * (de * de).abs().max((ee * dd).abs()).max(1.0);
+            if disc < -tol {
+                continue;
+            }
+            let root = disc.max(0.0).sqrt();
+            for t in [(-de - root) / ee, (-de + root) / ee] {
+                if !(-1e-5..=1.0 + 1e-5).contains(&t) {
+                    continue;
+                }
+                let p = P::new(a.x + t * ex, a.y + t * ey);
+                // A vertex joins two segments, and both find the same place.
+                if !spots
+                    .iter()
+                    .any(|q| (q.x - p.x).abs() < 1e-3 && (q.y - p.y).abs() < 1e-3)
+                {
+                    spots.push(p);
+                }
+            }
+        }
+        if spots.is_empty() {
+            self.note(
+                at,
+                format!(
+                    "`{rim}` 与 `{line}` 没有交点：这一段离圆心最近 {}，半径 {}",
+                    fmt_num(nearest),
+                    fmt_num(r)
+                ),
+            );
+            return None;
+        }
+        Some(spots)
+    }
+
+    /// Which of the crossings `take=` names, or the message that says why the
+    /// statement cannot tell them apart.
+    fn pick(
+        &mut self,
+        spots: Vec<P>,
+        take: Option<(i8, i8)>,
+        at: At,
+        what: &str,
+    ) -> Option<P> {
+        if spots.len() == 1 {
+            return spots.first().copied();
+        }
+        let Some(dir) = take else {
+            let count = if spots.len() == 2 {
+                "两".to_string()
+            } else {
+                spots.len().to_string()
+            };
+            self.note(
+                at,
+                format!("{what}交于{count}点：`take=above`（或 below / left / right）说要哪一个"),
+            );
+            return None;
+        };
+        // The direction is read in the statement's own frame, the same way a
+        // relative placement is: a turned group turns "above" with it.
+        let dir = {
+            let here = at.xf.apply(P::new(0.0, 0.0));
+            let step = at.xf.apply(P::new(f32::from(dir.0), f32::from(dir.1)));
+            (step.x - here.x, step.y - here.y)
+        };
+        let mut scored: Vec<(f32, P)> = spots
+            .into_iter()
+            .map(|p| (p.x * dir.0 + p.y * dir.1, p))
+            .collect();
+        scored.sort_by(|a, b| b.0.total_cmp(&a.0));
+        if (scored[0].0 - scored[1].0).abs() < 1e-4 {
+            self.note(
+                at,
+                "几个交点在这个方向上分不出先后：`take=` 换一个方向".into(),
+            );
+            return None;
+        }
+        Some(scored[0].1)
+    }
+
+    /// What a name in a `meet` stands for: a rim to cross, or a stroke to walk.
+    fn crossable_of(&mut self, name: &str, at: At) -> Option<Crossable> {
+        if let Some(path) = self.paths.get(name) {
+            return Some(Crossable::Stroke(path.clone()));
+        }
+        match self.names.get(name) {
+            Some(Place::Shape(s)) if s.round => Some(Crossable::Rim {
+                center: s.center,
+                radius: (s.u.0 * s.u.0 + s.u.1 * s.u.1).sqrt(),
+            }),
+            Some(Place::Shape(_)) => {
+                self.note(
+                    at,
+                    format!("`{name}` 是个盒子：`meet` 收两个圆，或者一个圆一条线"),
+                );
+                None
+            }
+            Some(Place::Point(_)) => {
+                self.note(
+                    at,
+                    format!(
+                        "`{name}` 是一个点：`meet` 要一个圆的边，或者一条有 `name=` 的线"
+                    ),
+                );
+                None
+            }
+            None => {
+                self.note(at, format!("没有叫 `{name}` 的圆，也没有叫 `{name}` 的线"));
+                None
+            }
         }
     }
 
@@ -2608,16 +2961,33 @@ impl At {
     }
 }
 
+/// What one side of a `meet` is.
+///
+/// Two things can be crossed, and both of them are already in a table: a round
+/// `Place` has a centre and a radius, and a stroke with `name=` is in the path
+/// table. The box and the point are named only to say why they are neither.
+enum Crossable {
+    /// A circle, as the rim sees itself.
+    Rim {
+        /// Middle, in world space.
+        center: P,
+        /// Radius, in world space.
+        radius: f32,
+    },
+    /// A named stroke, to walk segment by segment.
+    Stroke(geom::Path),
+}
+
 /// The three keys that describe a box's geometry, already read.
 ///
 /// `size=` and `pad=` are lengths; `hang` is where the box's anchor sits, as a
 /// multiple of each half-side. Both passes need the same three numbers, so they
-/// are read once here and passed on rather than re-read (`docs/PLAN4.md` §3.1).
+/// are read once here and passed on rather than re-read (`docs/DESIGN.md`).
 struct BoxKeys {
     size: Option<(f32, f32)>,
     hang: Option<(f32, f32)>,
     pad: Option<f32>,
-    /// The frame the shape's words need, if it holds any (`docs/PLAN6.md`).
+    /// The frame the shape's words need, if it holds any (`docs/DESIGN.md`).
     node: Option<(f32, f32)>,
     /// TikZ's `minimum size`: a floor under the frame, not a size.
     min: Option<f32>,
@@ -2745,10 +3115,11 @@ fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
             text,
             size,
             face,
+            cut,
             rotate,
             ..
         } => {
-            let w = face.width(font, text, *size);
+            let w = face.width(font, *cut, text, *size);
             let (x0, x1) = anchor_span(pos.x, w, *anchor);
             // The em box, not the ink: a figure reserves room for the font,
             // which leaves a little air above a Latin capital and none above
@@ -2873,7 +3244,7 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
         };
         let face = Face::Ui;
         let (w, up, down) = (
-            face.width(font, &body, size),
+            face.width(font, Cut::Plain, &body, size),
             face.ascent(font) * size,
             face.descent(font) * size,
         );
@@ -3022,7 +3393,9 @@ fn mapped(item: Item, xf: Xf) -> Item {
             size,
             color,
             face,
+            cut,
             rotate,
+            text_length,
         } => Item::Text {
             pos: xf.apply(pos),
             anchor,
@@ -3030,7 +3403,9 @@ fn mapped(item: Item, xf: Xf) -> Item {
             size,
             color,
             face,
+            cut,
             rotate: rotate + xf.degrees(),
+            text_length,
         },
         other => other,
     }

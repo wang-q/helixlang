@@ -1,14 +1,27 @@
-//! A string that holds more than one line, and more than one ink.
+//! A string that holds more than one line, more than one ink, and more than one
+//! cut.
 //!
-//! TikZ gets both from TeX: `align=center` plus `\\` for the lines, and
-//! `\textcolor` for the words that change colour mid-sentence. A figure that
-//! says "the **capacity** is replaced by **two places**" needs the second one —
-//! colour is half of what that caption means.
+//! TikZ gets all three from TeX: `align=center` plus `\\` for the lines,
+//! `\textcolor` for the words that change colour mid-sentence, and `\textbf` /
+//! `\emph` for the words that change weight or lean. A figure that says "the
+//! **capacity** is replaced by *two places*" needs the last two — they are as
+//! much of what a caption means as the colour is.
 //!
-//! The markup is two things, both inside the string:
+//! The markup is three things, all inside the string:
 //!
 //! - `\n` breaks the line;
-//! - `[ink|words]` lets `words` wear the colour `ink`.
+//! - `[words]{color=ink}` sets the colour of `words`;
+//! - `[words]{cut=bold}`, `{cut=italic}`, `{cut=bold-italic}` set their cut,
+//!   and the two axes can be written together: `{color=warm cut=bold}`.
+//!
+//! The attributes sit *after* the words, the way Pandoc's bracketed spans and
+//! djot's spans put them (`[français]{lang=fr}`). The bracket holds words and
+//! nothing else, so there is no separator to invent and no second meaning for
+//! `[` to carry.
+//!
+//! Spans nest, because prose does: the italic sentence of a caption has a
+//! coloured phrase inside it, and that phrase is still italic. A span that says
+//! nothing about one axis leaves that axis as the sentence had it.
 //!
 //! A literal `[` is `\[` and a literal backslash is `\\`. Anything else after a
 //! backslash is kept as written, so a string that already had a backslash in it
@@ -19,13 +32,18 @@
 
 use std::fmt;
 
-/// One run of words wearing one ink, or the sentence's own.
+use crate::font::Cut;
+
+/// One run of words wearing one ink, in one cut.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Run {
     /// The words, escapes already resolved.
     pub text: String,
-    /// The colour named in `[…]`, unresolved. `None` is the sentence's ink.
+    /// The colour named in `{color=…}`, unresolved. `None` is the sentence's ink.
     pub ink: Option<String>,
+    /// The cut the words are set in: inherited from the span they sit in, if
+    /// any.
+    pub cut: Cut,
 }
 
 /// A parse failure, with the offending piece quoted.
@@ -41,74 +59,254 @@ impl fmt::Display for Bad {
     }
 }
 
-const HINT: &str = "换色的字写 `[颜色|字]`，字面的 `[` 写 `\\[`";
+const HINT: &str = "属性写在方括号后面：`[字]{color=墨}`、`[字]{cut=bold}`、`[字]{cut=italic}`；\
+字面的 `[` 写 `\\[`";
+
+/// The two things a span can set, and the state that inherits them.
+#[derive(Clone, PartialEq, Eq)]
+struct Worn {
+    ink: Option<String>,
+    cut: Cut,
+}
+
+/// One piece of a string, once every `[` has been paired with its `]`.
+enum Piece {
+    /// Words, escapes already resolved.
+    Text(String),
+    Newline,
+    /// A span opens here: what it asks for, if anything.
+    Open(Option<String>, Option<Cut>),
+    /// The `]` that ends the innermost span.
+    Close,
+}
 
 /// Splits a string into lines of runs.
 ///
 /// One line of one run is what almost every `text` is, and it comes back as
-/// `[[Run]]` with no ink — the caller draws that one the way it always did.
+/// `[[Run]]` with no ink and a plain cut — the caller draws that one the way it
+/// always did.
 pub fn parse(text: &str) -> Result<Vec<Vec<Run>>, Bad> {
+    let chars: Vec<char> = text.chars().collect();
+    let pieces = lex(&chars)?;
+
     let mut lines: Vec<Vec<Run>> = vec![Vec::new()];
     let mut buf = String::new();
-    let mut chars = text.chars();
-    while let Some(ch) = chars.next() {
+    let mut worn = Worn {
+        ink: None,
+        cut: Cut::Plain,
+    };
+    let mut open: Vec<Worn> = Vec::new();
+    for piece in pieces {
+        match piece {
+            Piece::Text(s) => buf.push_str(&s),
+            Piece::Newline => {
+                flush(&mut lines, &mut buf, &worn);
+                lines.push(Vec::new());
+            }
+            Piece::Open(ink, cut) => {
+                // What came before the span belongs to the enclosing state.
+                flush(&mut lines, &mut buf, &worn);
+                open.push(worn.clone());
+                worn = Worn {
+                    // A span that names no ink keeps the ink it was written in;
+                    // the sentence's own ink is `None`, and it inherits too.
+                    ink: ink.or(worn.ink),
+                    cut: cut.unwrap_or(worn.cut),
+                };
+            }
+            Piece::Close => {
+                flush(&mut lines, &mut buf, &worn);
+                worn = open.pop().expect("lex pairs every `]`");
+            }
+        }
+    }
+    debug_assert!(open.is_empty(), "lex pairs every `]`");
+    flush(&mut lines, &mut buf, &worn);
+    Ok(lines)
+}
+
+/// Turns the string into pieces: every `[` is paired with its `]`, and the
+/// attributes that follow that `]` are read there.
+///
+/// A `]` that closes nothing is a bracket, so a string that escaped its `[`
+/// still reads the way it did. A `{` that does not follow a `]` is a brace.
+fn lex(cs: &[char]) -> Result<Vec<Piece>, Bad> {
+    let mut out = Vec::new();
+    let mut buf = String::new();
+    let mut i = 0;
+    while i < cs.len() {
+        let ch = cs[i];
+        i += 1;
         match ch {
-            '\\' => match chars.next() {
-                Some('n') => {
-                    flush(&mut lines, &mut buf, None);
-                    lines.push(Vec::new());
-                }
-                Some('[') => buf.push('['),
-                Some('\\') => buf.push('\\'),
-                // Nothing else is an escape: keep what was written.
-                Some(other) => {
+            '\\' => {
+                let Some(&next) = cs.get(i) else {
                     buf.push('\\');
-                    buf.push(other);
-                }
-                None => buf.push('\\'),
-            },
-            '[' => {
-                let mut inner = String::new();
-                let mut closed = false;
-                for ch in chars.by_ref() {
-                    if ch == ']' {
-                        closed = true;
-                        break;
+                    break;
+                };
+                i += 1;
+                match next {
+                    'n' => {
+                        pour(&mut out, &mut buf);
+                        out.push(Piece::Newline);
                     }
-                    inner.push(ch);
+                    '[' => buf.push('['),
+                    '\\' => buf.push('\\'),
+                    // Nothing else is an escape: keep what was written.
+                    other => {
+                        buf.push('\\');
+                        buf.push(other);
+                    }
                 }
-                if !closed {
+            }
+            '[' => {
+                // Find the `]` that closes this one, skipping escaped pairs so
+                // that `\[` is not counted as an opening bracket.
+                let start = i;
+                let mut depth = 1usize;
+                let mut j = i;
+                while j < cs.len() {
+                    match cs[j] {
+                        '\\' => j += 2,
+                        '[' => {
+                            depth += 1;
+                            j += 1;
+                        }
+                        ']' => {
+                            depth -= 1;
+                            j += 1;
+                            if depth == 0 {
+                                break;
+                            }
+                        }
+                        _ => j += 1,
+                    }
+                }
+                if depth > 0 {
                     return Err(Bad {
                         msg: format!("有一个 `[` 没有关上：{HINT}"),
                     });
                 }
-                let Some((ink, words)) = inner.split_once('|') else {
+                let end = j - 1;
+                if start == end {
                     return Err(Bad {
-                        msg: format!("`[{inner}]` 里少一个 `|`：{HINT}"),
-                    });
-                };
-                let ink = ink.trim();
-                if ink.is_empty() {
-                    return Err(Bad {
-                        msg: format!("`[{inner}]` 的 `|` 前面要写颜色名：{HINT}"),
+                        msg: format!("`[]` 里没有字：{HINT}"),
                     });
                 }
-                // What came before the span belongs to the sentence's ink;
-                // the span's words go into the buffer and are flushed at its
-                // `]`, so an empty span pushes nothing at all.
-                flush(&mut lines, &mut buf, None);
-                buf.push_str(words);
-                flush(&mut lines, &mut buf, Some(ink.to_string()));
+                // The attributes follow the `]` at once. A space between them
+                // would make `[a] {b}` two things, and this language does not
+                // guess which.
+                if cs.get(j) != Some(&'{') {
+                    let words: String = cs[start..end].iter().collect();
+                    return Err(Bad {
+                        msg: format!(
+                            "`[{words}]` 后面要跟 `{{…}}`，说清这段字穿什么：{HINT}"
+                        ),
+                    });
+                }
+                let mut k = j + 1;
+                let mut attrs = String::new();
+                while let Some(&c) = cs.get(k) {
+                    if c == '}' {
+                        break;
+                    }
+                    attrs.push(c);
+                    k += 1;
+                }
+                if cs.get(k) != Some(&'}') {
+                    return Err(Bad {
+                        msg: format!("有一个 `{{` 没有关上：{HINT}"),
+                    });
+                }
+                let (ink, cut) = spoken(&attrs)?;
+                pour(&mut out, &mut buf);
+                out.push(Piece::Open(ink, cut));
+                // The words between the brackets are a string of their own: they
+                // may hold spans, and they may hold a line break.
+                out.extend(lex(&cs[start..end])?);
+                out.push(Piece::Close);
+                i = k + 1;
             }
             _ => buf.push(ch),
         }
     }
-    flush(&mut lines, &mut buf, None);
-    Ok(lines)
+    pour(&mut out, &mut buf);
+    Ok(out)
 }
 
-/// Hands whatever is in `buf` to the last line, wearing `ink`.
-fn flush(lines: &mut [Vec<Run>], buf: &mut String, ink: Option<String>) {
+/// What a span asks for: an ink, a cut, or both.
+///
+/// The attributes are key/value pairs, and the keys are the two the sentence
+/// already has words for: `color=` takes a palette name, `cut=` takes one of
+/// three. Both are checked here, so that a span never reaches the compiler
+/// asking for something the palette has no answer for.
+fn spoken(attrs: &str) -> Result<(Option<String>, Option<Cut>), Bad> {
+    let mut ink = None;
+    let mut cut = None;
+    for item in attrs.split_whitespace() {
+        let Some((key, value)) = item.split_once('=') else {
+            return Err(Bad {
+                msg: format!("`{{{attrs}}}` 里的 `{item}` 不是 `键=值`：{HINT}"),
+            });
+        };
+        match key {
+            "color" => {
+                if ink.is_some() {
+                    return Err(Bad {
+                        msg: format!("`{{{attrs}}}` 里只能写一个 `color=`：{HINT}"),
+                    });
+                }
+                if value.is_empty() {
+                    return Err(Bad {
+                        msg: format!("`color=` 后面要写颜色名：{HINT}"),
+                    });
+                }
+                ink = Some(value.to_string());
+            }
+            "cut" => {
+                if cut.is_some() {
+                    return Err(Bad {
+                        msg: format!("`{{{attrs}}}` 里只能写一个 `cut=`：{HINT}"),
+                    });
+                }
+                cut = Some(match value {
+                    "bold" => Cut::Bold,
+                    "italic" => Cut::Italic,
+                    "bold-italic" => Cut::BoldItalic,
+                    other => {
+                        return Err(Bad {
+                            msg: format!(
+                                "`cut=` 收 `bold` `italic` `bold-italic`，不收 `{other}`：{HINT}"
+                            ),
+                        });
+                    }
+                });
+            }
+            other => {
+                return Err(Bad {
+                    msg: format!(
+                        "行内只有 `color=` 与 `cut=` 两个键，没有 `{other}=`：{HINT}"
+                    ),
+                });
+            }
+        }
+    }
+    if ink.is_none() && cut.is_none() {
+        return Err(Bad {
+            msg: format!("`{{{attrs}}}` 里要写 `color=` 或 `cut=`：{HINT}"),
+        });
+    }
+    Ok((ink, cut))
+}
+
+/// Hands whatever is in `buf` to the pieces, unless it is empty.
+fn pour(out: &mut Vec<Piece>, buf: &mut String) {
+    if !buf.is_empty() {
+        out.push(Piece::Text(std::mem::take(buf)));
+    }
+}
+
+/// Hands whatever is in `buf` to the last line, wearing `worn`.
+fn flush(lines: &mut [Vec<Run>], buf: &mut String, worn: &Worn) {
     if buf.is_empty() {
         return;
     }
@@ -117,7 +315,8 @@ fn flush(lines: &mut [Vec<Run>], buf: &mut String, ink: Option<String>) {
     };
     line.push(Run {
         text: std::mem::take(buf),
-        ink,
+        ink: worn.ink.clone(),
+        cut: worn.cut,
     });
 }
 
@@ -139,6 +338,7 @@ mod tests {
         assert_eq!(lines[0].len(), 1);
         assert_eq!(lines[0][0].text, "hello");
         assert!(lines[0][0].ink.is_none());
+        assert_eq!(lines[0][0].cut, Cut::Plain);
     }
 
     #[test]
@@ -151,14 +351,76 @@ mod tests {
 
     #[test]
     fn a_bracket_names_the_ink_of_its_words() {
-        let lines = parse("the [miss|capacity] by").unwrap();
+        let lines = parse("the [capacity]{color=miss} by").unwrap();
         assert_eq!(lines[0].len(), 3);
         assert_eq!(lines[0][0].text, "the ");
         assert!(lines[0][0].ink.is_none());
         assert_eq!(lines[0][1].text, "capacity");
         assert_eq!(lines[0][1].ink.as_deref(), Some("miss"));
+        assert_eq!(lines[0][1].cut, Cut::Plain);
         assert_eq!(lines[0][2].text, " by");
         assert_eq!(plain(&lines[0]), "the capacity by");
+    }
+
+    #[test]
+    fn a_bold_span_sets_the_cut_and_leaves_the_ink_alone() {
+        let lines = parse("[Proposition I]{cut=bold}").unwrap();
+        assert_eq!(lines[0].len(), 1);
+        assert_eq!(lines[0][0].text, "Proposition I");
+        assert!(lines[0][0].ink.is_none());
+        assert_eq!(lines[0][0].cut, Cut::Bold);
+    }
+
+    #[test]
+    fn the_two_axes_can_be_written_together() {
+        let lines = parse("[x]{cut=bold-italic}").unwrap();
+        assert_eq!(lines[0][0].cut, Cut::BoldItalic);
+    }
+
+    #[test]
+    fn a_span_can_name_a_colour_and_a_cut() {
+        let lines = parse("a [x]{color=warm cut=bold} b").unwrap();
+        assert_eq!(lines[0].len(), 3);
+        assert_eq!(lines[0][1].ink.as_deref(), Some("warm"));
+        assert_eq!(lines[0][1].cut, Cut::Bold);
+        // The order of the two keys does not matter.
+        let lines = parse("a [x]{cut=bold color=warm} b").unwrap();
+        assert_eq!(lines[0][1].ink.as_deref(), Some("warm"));
+        assert_eq!(lines[0][1].cut, Cut::Bold);
+    }
+
+    #[test]
+    fn a_span_inside_a_span_keeps_what_it_does_not_say() {
+        // The sentence's own shape: an italic line with a coloured phrase in it.
+        let lines =
+            parse("[To construct an [equilateral triangle]{color=warm} on]{cut=italic}")
+                .unwrap();
+        let runs = &lines[0];
+        assert_eq!(runs.len(), 3);
+        assert_eq!(runs[0].text, "To construct an ");
+        assert_eq!(runs[0].cut, Cut::Italic);
+        assert!(runs[0].ink.is_none());
+        assert_eq!(runs[1].text, "equilateral triangle");
+        assert_eq!(runs[1].ink.as_deref(), Some("warm"));
+        assert_eq!(runs[1].cut, Cut::Italic);
+        assert_eq!(runs[2].text, " on");
+        assert!(runs[2].ink.is_none());
+        assert_eq!(runs[2].cut, Cut::Italic);
+    }
+
+    #[test]
+    fn a_span_inside_a_span_can_add_a_cut() {
+        let lines = parse("[a [b]{cut=bold} c]{color=warm}").unwrap();
+        let runs = &lines[0];
+        assert_eq!(runs.len(), 3);
+        assert_eq!(
+            (runs[1].ink.as_deref(), runs[1].cut),
+            (Some("warm"), Cut::Bold)
+        );
+        assert_eq!(
+            (runs[2].ink.as_deref(), runs[2].cut),
+            (Some("warm"), Cut::Plain)
+        );
     }
 
     #[test]
@@ -169,6 +431,14 @@ mod tests {
     }
 
     #[test]
+    fn a_brace_of_its_own_is_a_brace() {
+        // Only a `{` that follows a `]` is attributes; prose keeps its braces.
+        let lines = parse("a {b} c").unwrap();
+        assert_eq!(lines[0].len(), 1);
+        assert_eq!(lines[0][0].text, "a {b} c");
+    }
+
+    #[test]
     fn a_backslash_that_is_not_an_escape_stays() {
         let lines = parse(r"C:\temp").unwrap();
         assert_eq!(lines[0][0].text, r"C:\temp");
@@ -176,14 +446,50 @@ mod tests {
 
     #[test]
     fn an_unclosed_bracket_says_so() {
-        let bad = parse("[miss|capacity").unwrap_err();
-        assert!(bad.msg.contains("没有关上"), "{bad}");
+        let bad = parse("the [capacity").unwrap_err();
+        assert!(bad.msg.contains("`[` 没有关上"), "{bad}");
     }
 
     #[test]
-    fn a_bracket_without_a_bar_says_so() {
-        let bad = parse("[miss capacity]").unwrap_err();
-        assert!(bad.msg.contains("少一个 `|`"), "{bad}");
+    fn an_unclosed_brace_says_so() {
+        let bad = parse("[capacity]{color=miss").unwrap_err();
+        assert!(bad.msg.contains("`{` 没有关上"), "{bad}");
+    }
+
+    #[test]
+    fn a_span_without_attributes_says_so() {
+        let bad = parse("[capacity]").unwrap_err();
+        assert!(bad.msg.contains("后面要跟"), "{bad}");
+    }
+
+    #[test]
+    fn a_span_of_no_words_says_so() {
+        let bad = parse("[]{color=warm}").unwrap_err();
+        assert!(bad.msg.contains("没有字"), "{bad}");
+    }
+
+    #[test]
+    fn a_span_of_no_attributes_says_so() {
+        let bad = parse("[x]{}").unwrap_err();
+        assert!(bad.msg.contains("`color=` 或 `cut=`"), "{bad}");
+    }
+
+    #[test]
+    fn two_colours_in_one_span_say_so() {
+        let bad = parse("[x]{color=warm color=miss}").unwrap_err();
+        assert!(bad.msg.contains("只能写一个 `color=`"), "{bad}");
+    }
+
+    #[test]
+    fn a_key_that_is_not_one_of_the_two_says_so() {
+        let bad = parse("[x]{ink=warm}").unwrap_err();
+        assert!(bad.msg.contains("只有 `color=` 与 `cut=`"), "{bad}");
+    }
+
+    #[test]
+    fn a_cut_that_is_not_one_of_three_says_so() {
+        let bad = parse("[x]{cut=heavy}").unwrap_err();
+        assert!(bad.msg.contains("`cut=` 收"), "{bad}");
     }
 
     #[test]

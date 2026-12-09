@@ -423,7 +423,9 @@ fn points_and_text_have_no_path() {
             size: 12.0,
             color: helixlang::Rgba::rgb(1.0, 1.0, 1.0),
             face: helixlang::Face::Ui,
+            cut: helixlang::Cut::Plain,
             rotate: 0.0,
+            text_length: None,
         })
         .is_none()
     );

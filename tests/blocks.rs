@@ -69,7 +69,7 @@ fn a_break_starts_a_second_line_one_baselineskip_down() {
 
 #[test]
 fn a_span_wears_its_own_ink_and_starts_where_the_last_run_ends() {
-    let fig = ok("text (0, 0) \"the [miss|capacity] by\" size=10 anchor=w;\n");
+    let fig = ok("text (0, 0) \"the [capacity]{color=miss} by\" size=10 anchor=w;\n");
     let parts = runs(&fig);
     assert_eq!(parts.len(), 3, "三段：前、红、后");
     assert_eq!(parts[1].0, "capacity");
@@ -121,20 +121,20 @@ fn an_escaped_bracket_is_a_bracket() {
 }
 
 #[test]
-fn a_closed_bracket_that_never_closes_says_so() {
-    let message = err("text (0, 0) \"[miss|capacity\";\n");
-    assert!(message.contains("没有关上"), "{message}");
+fn a_bracket_that_never_closes_says_so() {
+    let message = err("text (0, 0) \"the [capacity\";\n");
+    assert!(message.contains("`[` 没有关上"), "{message}");
 }
 
 #[test]
-fn a_span_without_a_bar_says_so() {
-    let message = err("text (0, 0) \"[miss capacity]\";\n");
-    assert!(message.contains("少一个 `|`"), "{message}");
+fn a_span_without_attributes_says_so() {
+    let message = err("text (0, 0) \"[capacity]\";\n");
+    assert!(message.contains("后面要跟"), "{message}");
 }
 
 #[test]
 fn an_ink_that_does_not_exist_is_named() {
-    let message = err("text (0, 0) \"[nope|x]\";\n");
+    let message = err("text (0, 0) \"[x]{color=nope}\";\n");
     assert!(message.contains("没有叫 `nope` 的颜色"), "{message}");
 }
 

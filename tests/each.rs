@@ -1,4 +1,4 @@
-//! Repeating a block (`docs/PLAN9.md`).
+//! Repeating a block (`docs/DESIGN.md`).
 //!
 //! TikZ's `\foreach`: the one place the manual's examples save lines by writing
 //! a rule instead of its instances. It belongs where `let` lives — in the pass

@@ -131,18 +131,35 @@ fn above_and_below_are_one_side_and_not_two() {
     assert!(d[0].msg.contains("只能写一个"), "{}", d[0]);
 }
 
-/// A name marks a stroke with two ends: a rectangle has a path but no end to
-/// walk from, and a closed line is the same shape said in one statement.
+/// A name on a `rect` is an anchor; a name on a closed `line` is a walk. Same
+/// word, two tables — and the walk starts where the statement started writing,
+/// so a full turn comes back to that point.
 #[test]
-fn a_closed_shape_takes_a_name_but_a_closed_line_does_not() {
+fn a_closed_line_walks_its_perimeter() {
     // A named shape is a place with eight more around it; `(r)` is its middle.
     let fig = compile_ok("rect (0, 0) (10, 10) name=r;\ntext (r.north) \"x\";");
     assert_eq!(fig.names["r"].at(), P::new(5.0, 5.0));
 
-    // A closed *line* still cannot: a name there would mean "walk along it",
-    // and a ring has no end to start from.
-    let d = diags("line (0, 0) (10, 0) (0, 10) close name=l;");
-    assert!(d[0].msg.contains("取不了名字"), "{}", d[0]);
+    // A 10×10 square is 40 long: half way round is the corner opposite the
+    // start, which only the closing edge could reach.
+    let fig = compile_ok(
+        "line (0, 0) (10, 0) (10, 10) (0, 10) close name=l;\ntext (l, 0.5) \"x\";",
+    );
+    let (pos, _) = text(&fig);
+    assert!(
+        close(pos.x, 10.0, 1e-3) && close(pos.y, 10.0, 1e-3),
+        "{pos:?}"
+    );
+
+    // One full turn is the start again — the far end of a loop is its start.
+    let fig = compile_ok(
+        "line (0, 0) (10, 0) (10, 10) (0, 10) close name=l;\ntext (l, 1) \"x\";",
+    );
+    let (pos, _) = text(&fig);
+    assert!(
+        close(pos.x, 0.0, 1e-3) && close(pos.y, 0.0, 1e-3),
+        "{pos:?}"
+    );
 }
 
 /// A path with no length has no `t`: `0.5` of nothing is nowhere.

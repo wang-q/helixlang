@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::font::{Face, Font};
+use crate::font::{Cut, Face, Font};
 
 /// A point in logical pixels, y up.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -353,10 +353,26 @@ pub enum Item {
         /// Which face the run is set in: prose, or the monospaced one for
         /// numbers and residues.
         face: Face,
+        /// Which cut of that face: upright, bold, leaning, or both.
+        ///
+        /// This is what the words were *measured* in, not only what they look
+        /// like: a bold run is wider, and a viewer that draws it in a face of
+        /// its own still gets the positions the layout gave it.
+        cut: Cut,
         /// How far the run is turned, in degrees counter-clockwise, about the
         /// middle of its own box. `0.0` for an upright run, which is almost
         /// every run: this is for labels that read along a radius.
         rotate: f32,
+        /// The width this run was measured at, when another colour follows it
+        /// on the same line.
+        ///
+        /// A line of several inks is laid out by adding up measured widths, so
+        /// the position of the second colour is a claim about how wide the
+        /// first one is. A viewer whose font is not the one those numbers came
+        /// from draws the second word inside the first; SVG can be told the
+        /// width instead (`textLength`), so the number travels with the run.
+        /// `None` for a run that stands alone: its own width is nobody's move.
+        text_length: Option<f32>,
     },
     /// Formula set by the math engine.
     ///
@@ -530,7 +546,7 @@ impl Shape {
     ///
     /// The same table serves both readers of an anchor — a coordinate asking for
     /// a point, and a `rect` asking which of its corners is the one it is hung
-    /// by (`docs/PLAN4.md` §3.1) — so the two can never disagree.
+    /// by (`docs/DESIGN.md`) — so the two can never disagree.
     pub fn sign(word: &str) -> Option<(f32, f32)> {
         Some(match word {
             "center" => (0.0, 0.0),
@@ -551,7 +567,7 @@ impl Shape {
     /// Four corners rather than the four compass anchors: a shape that a
     /// `group` has turned has its anchors on the middle of its edges, and the
     /// box through those cuts its corners off. A `fit` frame has to cover, so
-    /// it takes the corners and accepts the extra room (`docs/PLAN4.md` §3.2).
+    /// it takes the corners and accepts the extra room (`docs/DESIGN.md`).
     pub fn extent(&self) -> Bounds {
         let dx = self.u.0.abs() + self.v.0.abs();
         let dy = self.u.1.abs() + self.v.1.abs();

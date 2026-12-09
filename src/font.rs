@@ -42,6 +42,20 @@ const ASCII_ADVANCE: f32 = 0.55;
 /// in a `.hxs` rendered by `hxs` alone.
 const BUILTIN: &[u8] = include_bytes!("../assets/fonts/NotoSansSC-ascii.ttf");
 
+/// The same characters, cut at weight 700 — what a `bold` run is measured in.
+///
+/// Both cuts come out of one variable font, so this is not a second typeface:
+/// it is the same family at a different point on its weight axis, which is what
+/// a renderer draws when it is asked for bold and has the family. The numbers
+/// matter: bold letters are genuinely wider — 13% over a line of prose, twelve
+/// pixels at size 16 — which is enough that a guessed width would put the next
+/// colour in the wrong place.
+///
+/// There is no italic cut to go with it. Noto Sans SC has none, and a slant is a
+/// transform rather than a second set of advances: an italic run is measured in
+/// the upright face and the renderer leans it over, so the widths stay right.
+const BUILTIN_BOLD: &[u8] = include_bytes!("../assets/fonts/NotoSansSC-ascii-bold.ttf");
+
 /// A face to measure text in: its bytes plus the vertical metrics.
 ///
 /// Cloning shares the bytes; the three numbers are copied.
@@ -97,6 +111,15 @@ impl Font {
         static FONT: OnceLock<Arc<Font>> = OnceLock::new();
         FONT.get_or_init(|| Arc::new(Font::builtin().clone()))
             .clone()
+    }
+
+    /// The built-in face's bold cut, for runs set in `bold`.
+    pub fn builtin_bold() -> &'static Font {
+        static FONT: OnceLock<Font> = OnceLock::new();
+        FONT.get_or_init(|| {
+            Font::from_bytes(BUILTIN_BOLD)
+                .expect("the built-in bold face is a valid TrueType font")
+        })
     }
 
     fn face(&self) -> Option<TtfFace<'_>> {
@@ -198,6 +221,65 @@ pub fn descent() -> f32 {
     Font::builtin().descent()
 }
 
+/// Which cut of the prose face a run is set in: its weight, and whether it leans.
+///
+/// Two axes, four values. `bold italic` is a real combination and a writer will
+/// ask for it, so it is spelled as one value rather than as two flags that can
+/// drift apart: every place that asks "how wide is this" asks the cut.
+///
+/// The two axes are not the same kind of thing. `bold` is a second face, with
+/// its own advances, and it changes how much room the words take. `italic` is
+/// the upright face leaned over — same advances, same widths — so it changes the
+/// drawing and not the layout.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Cut {
+    /// Upright, regular weight: everything a figure said before this existed.
+    #[default]
+    Plain,
+    /// A second face, wider than the upright one.
+    Bold,
+    /// The upright face, leaned over by whoever draws it.
+    Italic,
+    /// Both: the bold advances, leaned.
+    BoldItalic,
+}
+
+impl Cut {
+    /// The cut made of these two answers.
+    pub fn new(bold: bool, italic: bool) -> Self {
+        match (bold, italic) {
+            (false, false) => Cut::Plain,
+            (true, false) => Cut::Bold,
+            (false, true) => Cut::Italic,
+            (true, true) => Cut::BoldItalic,
+        }
+    }
+
+    /// Whether the words are set heavier than the prose around them.
+    pub fn bold(self) -> bool {
+        matches!(self, Cut::Bold | Cut::BoldItalic)
+    }
+
+    /// Whether the words lean.
+    pub fn italic(self) -> bool {
+        matches!(self, Cut::Italic | Cut::BoldItalic)
+    }
+
+    /// The face these words are measured in.
+    ///
+    /// A leaning run is measured upright — the lean changes no advance — and a
+    /// heavy one is measured in the crate's own bold cut. A caller that brought
+    /// a face of its own gets its face for everything but bold: there is one
+    /// bold here, and it is the built-in one.
+    fn face(self, font: &Font) -> &Font {
+        if self.bold() {
+            Font::builtin_bold()
+        } else {
+            font
+        }
+    }
+}
+
 /// The two faces a figure's text can be set in.
 ///
 /// One is the UI face the caller brings; the other is a monospaced face, whose
@@ -226,10 +308,13 @@ impl Face {
     /// Descent of that face, from its `hhea`: 265/1000.
     const MONO_DESCENT: f32 = 0.265;
 
-    /// How wide `text` is at `size`, in logical pixels.
-    pub fn width(self, font: &Font, text: &str, size: f32) -> f32 {
+    /// How wide `text` is at `size` in this cut, in logical pixels.
+    pub fn width(self, font: &Font, cut: Cut, text: &str, size: f32) -> f32 {
         match self {
-            Face::Ui => font.width(text, size),
+            Face::Ui => cut.face(font).width(text, size),
+            // A monospaced bold is the same grid at a heavier stroke, so the
+            // advance is the same number: the cut changes the drawing, never
+            // the layout.
             Face::Mono => text.chars().count() as f32 * Self::MONO_ADVANCE * size,
         }
     }

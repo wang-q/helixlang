@@ -1,0 +1,344 @@
+//! Where two things cross (`docs/DESIGN.md`).
+//!
+//! TikZ's `intersections` library finds every crossing of two arbitrary paths by
+//! walking them. A construction needs two cases: two rims, which have a closed
+//! form, and a rim with a straight edge, which is a quadratic. Both are algebra
+//! here instead of a search, so the answer is exact rather than as good as the
+//! sampling step.
+//!
+//! A line counts as the piece that was drawn, not the whole line through it —
+//! which is TikZ's reading of `(B) -- (F)` as well, and the reason a circle
+//! crossed once needs no `take=`.
+//!
+//! `take=` is not an index. Which crossing to keep is what the picture wants,
+//! said with the same four words `(名字 below 42)` reads, so a turned group turns
+//! the choice with it.
+
+use helixlang::{P, Place, compile};
+
+fn ok(src: &str) -> helixlang::Figure {
+    match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn err(src: &str) -> String {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(diags) => diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+/// Where a name landed.
+fn at(fig: &helixlang::Figure, name: &str) -> P {
+    match fig.names.get(name) {
+        Some(Place::Point(p)) => *p,
+        other => panic!("`{name}` 应该是一个点，实际是 {other:?}"),
+    }
+}
+
+/// The two circles of a compass construction, and the crossing above them.
+const TRIANGLE: &str = "\
+point (0, 0) name=a;
+point (75, 15) name=b;
+circle (a) through=b name=d;
+circle (b) through=a name=e;
+";
+
+/// Euclid's Proposition I: two circles through each other's centre, so the
+/// crossing is the third vertex of an equilateral triangle.
+#[test]
+fn the_crossing_is_equilateral() {
+    let fig = ok(&format!("{TRIANGLE}meet (d) (e) take=above name=c;"));
+    let (a, b, c) = (at(&fig, "a"), at(&fig, "b"), at(&fig, "c"));
+    let side = (b.x - a.x).hypot(b.y - a.y);
+    for (from, what) in [(a, "AC"), (b, "BC")] {
+        let got = (c.x - from.x).hypot(c.y - from.y);
+        assert!(
+            (got - side).abs() < 1e-3,
+            "{what} 应当等于 AB={side}，实际 {got}"
+        );
+    }
+    assert!(c.y > a.y && c.y > b.y, "`take=above` 取上面那个：{c:?}");
+}
+
+/// The other crossing is the mirror of the first through the centre line, and
+/// `take=below` names it.
+#[test]
+fn the_other_crossing_is_a_mirror() {
+    let up = ok(&format!("{TRIANGLE}meet (d) (e) take=above name=c;"));
+    let down = ok(&format!("{TRIANGLE}meet (d) (e) take=below name=c;"));
+    let (a, b) = (at(&up, "a"), at(&up, "b"));
+    let mid = P::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+    let (p, q) = (at(&up, "c"), at(&down, "c"));
+    // Both sit on the perpendicular through the middle, at the same distance.
+    let (dp, dq) = (
+        (p.x - mid.x).hypot(p.y - mid.y),
+        (q.x - mid.x).hypot(q.y - mid.y),
+    );
+    assert!((dp - dq).abs() < 1e-3, "{dp} 与 {dq} 应当一样远");
+    assert!((p.x + q.x - 2.0 * mid.x).abs() < 1e-3, "关于中线对称");
+    assert!((p.y + q.y - 2.0 * mid.y).abs() < 1e-3, "关于中线对称");
+}
+
+/// A direction names a side, not an order: `left` picks the crossing with the
+/// smaller x, whichever the algebra happened to produce first.
+#[test]
+fn a_direction_is_a_side_not_an_index() {
+    let fig = ok(&format!("{TRIANGLE}meet (d) (e) take=left name=c;"));
+    let c = at(&fig, "c");
+    let mid = (at(&fig, "a").x + at(&fig, "b").x) / 2.0;
+    assert!(c.x < mid, "`left` 取左边那个：{c:?}");
+}
+
+/// `take=` is read in the statement's own frame, so a turned group turns the
+/// choice with it — the same rule a relative placement follows.
+#[test]
+fn a_turned_group_turns_the_choice() {
+    let plain = ok(&format!("{TRIANGLE}meet (d) (e) take=above name=c;"));
+    let turned = ok(&format!(
+        "group rotate=90 at=(400, 400) {{ {TRIANGLE} meet (d) (e) take=above name=c; }}"
+    ));
+    let c = at(&turned, "c");
+    let p = at(&plain, "c");
+    // Turning (x, y) by 90° sends it to (−y, x).
+    let want = P::new(400.0 - p.y, 400.0 + p.x);
+    assert!(
+        (c.x - want.x).abs() < 1e-3 && (c.y - want.y).abs() < 1e-3,
+        "转到 {want:?}，实际 {c:?}"
+    );
+}
+
+/// Two crossings and no word to choose between them is a question, not an
+/// answer: say so rather than picking one.
+#[test]
+fn two_crossings_need_a_word() {
+    let message = err(&format!("{TRIANGLE}meet (d) (e) name=c;"));
+    assert!(message.contains("两个圆交于两点"), "{message}");
+}
+
+/// Circles that do not reach each other have no crossing, and the message gives
+/// the two numbers that say why.
+#[test]
+fn circles_that_are_apart_do_not_meet() {
+    let message = err("point (0, 0) name=a;\n\
+         point (100, 0) name=b;\n\
+         circle (a) r=10 name=d;\n\
+         circle (b) r=10 name=e;\n\
+         meet (d) (e) take=above name=c;");
+    assert!(message.contains("没有交点"), "{message}");
+    assert!(message.contains("100"), "圆心距要说出来：{message}");
+}
+
+/// One circle inside the other, touching nothing.
+#[test]
+fn one_circle_inside_another_does_not_meet() {
+    let message = err("circle (0, 0) r=40 name=d;\n\
+         circle (5, 0) r=10 name=e;\n\
+         meet (d) (e) take=above name=c;");
+    assert!(message.contains("没有交点"), "{message}");
+}
+
+/// A tangent pair crosses in one place, so no word is needed — and none would
+/// change the answer.
+#[test]
+fn a_tangent_pair_meets_without_a_word() {
+    let fig = ok("circle (0, 0) r=10 name=d;\n\
+         circle (20, 0) r=10 name=e;\n\
+         meet (d) (e) name=c;");
+    let c = at(&fig, "c");
+    assert!((c.x - 10.0).abs() < 1e-3 && c.y.abs() < 1e-3, "{c:?}");
+}
+
+/// A box is not a circle: it has no single radius to intersect with.
+#[test]
+fn a_box_is_not_a_circle() {
+    let message = err("rect (0, 0) (20, 20) name=d;\n\
+         circle (30, 10) r=20 name=e;\n\
+         meet (d) (e) take=above name=c;");
+    assert!(message.contains("是个盒子"), "{message}");
+}
+
+/// The statement wants two names, not two expressions: a crossing is of two
+/// shapes, and a shape is a word.
+#[test]
+fn meet_wants_two_names() {
+    let message = err("circle (0, 0) r=10 name=d;\n\
+         circle (10, 0) r=10 name=e;\n\
+         meet (d) (d.center) take=above name=c;");
+    assert!(message.contains("两个名字"), "{message}");
+}
+
+/// A name is one thing: the crossing cannot quietly take a word already spoken
+/// for.
+#[test]
+fn a_crossing_cannot_take_a_taken_name() {
+    let message = err(&format!(
+        "{TRIANGLE}point (0, 0) name=c;\nmeet (d) (e) take=above name=c;"
+    ));
+    assert!(message.contains("已经有主"), "{message}");
+}
+
+/// `take=` is one of the four words, and a typo is told which four.
+#[test]
+fn take_is_one_of_four_words() {
+    let message = err(&format!("{TRIANGLE}meet (d) (e) take=up name=c;"));
+    assert!(message.contains("`above`"), "{message}");
+}
+
+// ---------------------------------------------------------------------------
+// A rim and a stroke.
+//
+// The stroke is anything with `name=` on it: `line`, and later `bend` and `arc`
+// when those learn to be crossed. Only the piece that was written counts, which
+// is TikZ's reading of `(B) -- (F)` too — and which is why a circle crossed once
+// needs no word from the author.
+// ---------------------------------------------------------------------------
+
+/// One end inside the rim and one end outside: a single crossing, so the
+/// statement says nothing about which one it wants.
+#[test]
+fn a_stroke_that_leaves_the_rim_crosses_it_once() {
+    let fig = ok("circle (0, 0) r=10 name=c;\n\
+         line (0, 0) (40, 0) name=ray;\n\
+         meet (c) (ray) name=g;");
+    let g = at(&fig, "g");
+    assert!((g.x - 10.0).abs() < 1e-3 && g.y.abs() < 1e-3, "{g:?}");
+}
+
+/// Either name may come first: which side of the `meet` a thing is written on
+/// says nothing about the figure.
+#[test]
+fn the_two_sides_of_a_meet_are_interchangeable() {
+    let fig = ok("circle (0, 0) r=10 name=c;\n\
+         line (0, 0) (40, 0) name=ray;\n\
+         meet (ray) (c) name=g;");
+    let g = at(&fig, "g");
+    assert!((g.x - 10.0).abs() < 1e-3 && g.y.abs() < 1e-3, "{g:?}");
+}
+
+/// A chord through the middle crosses twice, and then the word decides.
+#[test]
+fn a_chord_crosses_twice() {
+    let fig = ok("circle (0, 0) r=10 name=c;\n\
+         line (-20, 0) (20, 0) name=chord;\n\
+         meet (c) (chord) take=right name=east;\n\
+         meet (c) (chord) take=left name=west;");
+    let (e, w) = (at(&fig, "east"), at(&fig, "west"));
+    assert!((e.x - 10.0).abs() < 1e-3 && e.y.abs() < 1e-3, "{e:?}");
+    assert!((w.x + 10.0).abs() < 1e-3 && w.y.abs() < 1e-3, "{w:?}");
+}
+
+/// Two crossings and no word is the one thing `meet` will not guess.
+#[test]
+fn a_chord_without_a_word_says_so() {
+    let message = err("circle (0, 0) r=10 name=c;\n\
+         line (-20, 0) (20, 0) name=chord;\n\
+         meet (c) (chord) name=east;");
+    assert!(message.contains("这条线与圆交于两点"), "{message}");
+}
+
+/// The piece that was drawn is the piece that counts: a stroke that would reach
+/// the rim if it were extended does not reach it.
+#[test]
+fn a_stroke_stops_where_it_stops() {
+    let message = err("circle (100, 0) r=10 name=c;\n\
+         line (0, 0) (40, 0) name=short;\n\
+         meet (c) (short) name=g;");
+    assert!(message.contains("没有交点"), "{message}");
+    assert!(message.contains("60"), "最近距离要说出来：{message}");
+}
+
+/// A vertex joins two segments and both of them find the same place: one
+/// crossing, not two.
+#[test]
+fn a_vertex_on_the_rim_is_one_crossing() {
+    let fig = ok("circle (0, 0) r=10 name=c;\n\
+         line (0, 0) (10, 0) (10, 30) name=bent;\n\
+         meet (c) (bent) name=g;");
+    let g = at(&fig, "g");
+    assert!((g.x - 10.0).abs() < 1e-3 && g.y.abs() < 1e-3, "{g:?}");
+}
+
+/// A closed stroke is a stroke like any other, and its closing edge is the last
+/// segment of it: a `meet` against a loop sees all three sides of this
+/// triangle, including the hypotenuse the statement never wrote out.
+#[test]
+fn a_closed_stroke_keeps_its_closing_edge() {
+    // The rim sits on the hypotenuse `y = x`, 5 from each of the other sides,
+    // which miss. Both roots land on the closing edge the statement never wrote.
+    let fig = ok("line (0, 0) (20, 0) (20, 20) close name=hull;\n\
+         circle (5, 5) r=3 name=c;\n\
+         meet (c) (hull) take=above name=g;");
+    let g = at(&fig, "g");
+    let d = 3.0 / 2.0f32.sqrt();
+    assert!(
+        (g.x - (5.0 + d)).abs() < 1e-3 && (g.y - (5.0 + d)).abs() < 1e-3,
+        "{g:?}"
+    );
+}
+
+/// A stroke with no ink is still a path: `stroke=none` takes the ink away, not
+/// the geometry, which is how a construction line is named without being seen.
+#[test]
+fn a_stroke_with_no_ink_is_still_a_path() {
+    let fig = ok("circle (0, 0) r=10 name=c;\n\
+         line (0, 0) (40, 0) name=ray stroke=none;\n\
+         meet (c) (ray) name=g;");
+    let g = at(&fig, "g");
+    assert!((g.x - 10.0).abs() < 1e-3, "{g:?}");
+}
+
+/// A group moves the rim and the chord together, because both are read in world
+/// space by the time `meet` asks.
+#[test]
+fn a_group_shifts_the_rim_and_the_chord_together() {
+    let fig = ok("group at=(100, 0) {\n\
+           circle (0, 0) r=10 name=c;\n\
+           line (-20, 0) (20, 0) name=chord;\n\
+           meet (c) (chord) take=right name=g;\n\
+         }");
+    let g = at(&fig, "g");
+    assert!((g.x - 110.0).abs() < 1e-3 && g.y.abs() < 1e-3, "{g:?}");
+}
+
+/// A curve is a cubic's worth of roots, which this does not solve yet. The
+/// message says which line to straighten instead of answering approximately.
+#[test]
+fn a_curve_is_not_walked_yet() {
+    let message = err("circle (0, 0) r=10 name=c;\n\
+         bend (0, -20) (0, 20) angle=40 name=swell;\n\
+         meet (c) (swell) name=g;");
+    assert!(message.contains("只算直线段"), "{message}");
+}
+
+/// Two strokes cross each other as plainly as anything — but no figure has
+/// asked for it yet, and `meet` would rather say so than be wrong.
+#[test]
+fn two_strokes_are_not_met_yet() {
+    let message = err("line (0, 0) (20, 20) name=up;\n\
+         line (0, 20) (20, 0) name=down;\n\
+         meet (up) (down) name=x;");
+    assert!(message.contains("两条线"), "{message}");
+}
+
+/// A point is a place, not an edge: there is nothing there to cross.
+#[test]
+fn a_point_is_not_an_edge() {
+    let message = err("point (0, 0) name=p;\n\
+         line (-20, 0) (20, 0) name=chord;\n\
+         meet (p) (chord) name=g;");
+    assert!(message.contains("是一个点"), "{message}");
+}

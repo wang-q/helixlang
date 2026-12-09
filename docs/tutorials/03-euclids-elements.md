@@ -1,0 +1,277 @@
+# 03 · 欧几里得《原本》命题 I：作出来的点
+
+> 第 3 篇。索引与进度在 [`README.md`](README.md)，三件套：这篇 `.md`、同名 `.hxs`、同名 `.png`。
+> 判据是 `ref/pgf_3.1.12.tds/pgf/pgfmanual-en-tutorial-Euclid.tex` 的 **Book I, Proposition I**
+> （38–101 行）与 **The Complete Code**（906–990 行），不是印出来的那张图。
+
+前两篇的图，每个点都能手算：库所离多远、圆多大、弧转几度，都是写下来的数。这一篇不一样——
+**图里只有一个点是"定"的，其余全是作出来的**：
+
+> 设 `AB` 是给定的一条有限直线。以 `A` 为心、过 `B` 画圆；以 `B` 为心、过 `A` 再画一个圆。
+> 两圆相交于 `C`，连 `CA`、`CB`。则 `AB = AC = BC`，三角形等边。
+
+这是《原本》第一卷第一命题，也是尺规作图最小的一张图：两条弧、一条线段，剩下的都在"交点"
+两个字里。TikZ 这一章引进的正是这两样能力——**`through` 库**（半径是两点之间的距离）与
+**`intersections` 库**（两条路径的交点）。两个现在都有了，写法分别是 `through=` 与 `meet`。
+
+终点是 [`03-euclids-elements.hxs`](03-euclids-elements.hxs)：
+
+![欧几里得命题一：两圆交出等边三角形的第三个顶点](03-euclids-elements.png)
+
+## 1. 先看源码在说什么
+
+源码开头有一段注释，说的是这张图的**论点**，不是它的画法：
+
+```tex
+\coordinate [label=left:\A]  (A) at ($ (0,0) + .1*(rand,rand) $);
+\coordinate [label=right:\B] (B) at ($ (1.25,0.25) + .1*(rand,rand) $);
+
+\draw [input] (A) -- (B);
+
+\node [name path=D,help lines,draw,label=left:\D]   (D) at (A) [circle through=(B)] {};
+\node [name path=E,help lines,draw,label=right:\E]  (E) at (B) [circle through=(A)] {};
+
+\path [name intersections={of=D and E,by={[label=above:\C]C}}];
+
+\draw [output] (A) -- (C) -- (B);
+```
+
+三件事值得先指出来：
+
+- **`(0,0)` 与 `(1.25,0.25)` 后面挂着 `rand`。** 作者故意让 A、B 落在"随便哪儿"，因为命题
+  说的是"给定一条线段"，不是"给定这条线段"。位置随便，结论照样成立——这才是这张图要证的东西。
+- **`circle through=(B)` 里没有半径。** 半径是 `A` 到 `B` 的距离，而这距离是画出来的，不是算出来的。
+- **`C` 没有坐标。** 它是两个圆的交点，`name intersections` 把它算出来。
+
+## 2. 两个点：随便在哪，但要写在文件里
+
+```hxs
+point (148, 118) name=A;
+point (226, 133) name=B;
+```
+
+整张图只有这四个数。源码那两个 `rand` 我们**没有**实现：一张每次编译都换样子的图进不了测试，
+也进不了逐字节比对，而这张图的价值恰恰在于"C 是算出来的"——A、B 落在哪儿并不重要，重要的是
+C 只从 A、B 来。
+
+所以抖动量写下来了：源码的基准是 `(0,0)` 与 `(1.25, 0.25)`，1cm 折 60，就是 `(0,0)` 与
+`(75,15)`；这里写的是 `(148,118)` 与 `(226,133)`，相差 `(78,15)`——多的那 3 就是"不许落在
+格点上"的意思。真要换一组位置，改这两行，后面一个字都不用动。
+
+## 3. 圆：半径是两点之间的距离
+
+```hxs
+circle (A) through=B name=D style=help;
+circle (B) through=A name=E style=help;
+```
+
+`through=` 就是 `circle through=(B)`：**半径是圆心到这个点的距离**，在这条语句自己的坐标系里量。
+于是"半径"这个数从头到尾没有出现过——它是图的一部分，不是文字的一部分。
+
+这和 `r=` 有一个区别值得记住：`r=` 是**这条语句的长度**，跟着 `group scale=` 缩；`through=`
+量的是**那个点在纸上的位置**，点在组外就不缩。同一个圆在同一个组里，两种写法的半径可以不一样，
+因为一个说的是"多大"，一个说的是"多远"。
+
+`name=D` 让这个圆有了名字，于是它也有了九个方位：`(D.west)` 是它最左边那一点。这一篇后面
+两处要用。
+
+## 4. 交点：两个圆给出两个点，取哪个是图的事
+
+```hxs
+meet (D) (E) take=above name=C;
+```
+
+TikZ 的 `intersections` 是通用的：两条任意路径，走一遍，把每个交点按顺序编号
+（`intersection-1`、`intersection-2`）。通用是要付代价的——它靠采样加二分找根，答案的好坏取决于
+步长。两个圆不需要那一套：联立两个圆的方程有闭式解，弦长 `a` 与弓高 `h` 都是一次开方，答案
+是精确的。
+
+**`take=` 不是一个序号，是一个方向。** 两个圆交于两点，图要的是"上面那个"；写 `take=above`
+就是这个意思，用的是 `(名字 below 42)` 那四个词。为什么不按索引挑？因为索引是**算出来的顺序**，
+而作者眼里只有"上面那个"——把顺序写进文件，等于把一道与图无关的算术题抄进源码。方向词在语句
+自己的坐标系里读，所以转过 90° 的组里，"上面"也跟着转过去。
+
+`name=C` 之后，`C` 就是一个普通的点：可以算 `(C + (0, 10))`，也可以当路径端点。
+
+## 5. 三角形：压在底下
+
+```hxs
+layer 0;
+meet (D) (E) take=above name=C;
+line (A) (C) (B) close fill=warm@0.34 stroke=none;
+
+layer 1;
+...
+```
+
+源码把这块填色写在最后，却放在 `background` 层：
+
+```tex
+\begin{pgfonlayer}{background}
+  \fill[triangle!80] (A) -- (C) -- (B) -- cycle;
+\end{pgfonlayer}
+```
+
+`layer 0` 是同一个意思：**这一段的图元排在别的下面**。填色没有描边（`stroke=none`），所以三角形
+的边是后面那两条 `line` 画的——一条 `input` 色的 `AB`，一条 `output` 色的折线 `A → C → B`。
+
+顺带一件：`meet` 写在填色之前，而 `D`、`E` 要到第 4 节才画。这不矛盾——**名字可以先用后写**
+（§2.4）。编译器先扫一遍把名字都定下来，再画。
+
+## 6. 五个字母：`(D.west)` 是圆的边缘
+
+```hxs
+math (D.west + (-8, -5)) "$D$" size=17 style=plain_word anchor=e;
+math (E.east + (8, -5))  "$E$" size=17 style=plain_word anchor=w;
+```
+
+源码是 `label=left:$D$`。`label` 在 TikZ 里是"挂在节点框外面"的意思：节点是那个圆，所以 D 落在
+**圆的左边缘**外面一点。这里不用再算半径——`(D.west)` 就是圆的左边缘，`+ (-8, -5)` 是"再往左
+八个、往下五个"，让字的中心对着边缘。
+
+`-5` 那一下是因为 `math` 的锚点是**基线**，不是字心：一个 17 号的字母，字心在基线上方大约五个。
+`anchor=e` 说的是横向——这一句的右边落在这一点上。
+
+A、B、C 三个字母用同样的办法贴在各自的点旁边，只是没有"边缘"可言（它们是点，不是形状），
+所以偏移量直接写：
+
+```hxs
+math (A + (-9, -5)) "$A$" size=17 style=in_word anchor=e;
+math (B + (9, -5))  "$B$" size=17 style=in_word anchor=w;
+math (C + (0, 10))  "$C$" size=17 style=out_word anchor=c;
+```
+
+三个样式就是三种墨：`input`（已知的）、`output`（作出来的）、`plain_word`（圆的代号，淡写）。
+源码里那三个 `\colorlet` 换成了调色板上最接近的三支：`accent`、`miss`、`text_secondary`。
+
+## 7. 右边那段话：三行，两种墨，两种字面
+
+```hxs
+text (400, 310) "[Proposition I]{cut=bold}" size=16 color=text;
+text (400, 284) "[To construct an [equilateral triangle]{color=warm} on a given [finite straight line]{color=accent}.]{cut=italic}" size=16 color=text_secondary;
+text (400, 244) "Let [AB]{color=accent} be the given [finite straight line]{color=accent}. ..." size=16 color=text_secondary;
+```
+
+源码是一整块 `text width=10cm, align=justify` 的 node，里面有 `\textbf`、`\emph`、
+`\textcolor`、`\par`、`\vskip1em`。对上的是四样：
+
+| 源码 | 这里 |
+| --- | --- |
+| `\textbf{Proposition I}` | `[Proposition I]{cut=bold}`：换粗的那一档 |
+| `\emph{To construct …}` | `[…]{cut=italic}`：倾斜 |
+| `\textcolor{triangle}{…}` | `[…]{color=warm}`：换一支墨 |
+| `\par` + `\vskip1em` | 另起一条 `text`，y 上让出 40 |
+
+第二行那两个方括号是**套着的**：外面那个管斜体，里面三处管颜色。斜体那一层里没再说 `italic`
+的段，跟着外面那一层走——文章本来就是这么套的，所以标记也这么套。属性写在句子后面：外层那
+个 `{cut=italic}` 在**句号之后**，因为它管的是整句；里面三处的 `{color=…}` 各跟在自己的短语
+后面。
+
+加粗与倾斜不是同一种东西，这是这一篇顺手补的：加粗换的是**另一份字面**（同一族在同一条变量
+轴上取的 700），一排字母真的更宽——`Proposition I` 在 16 号上从 89.79 变成 101.57，所以它
+参与排版，量错了下一个颜色的起点就错了；倾斜只是同一条进格上的**倾角**，这个字族没有斜体那
+一份，倾角由渲染端施加，宽度一个数都不动。手册 §2.5 里写了这一层区别。
+
+三行写成三条语句而不是一条带 `\n` 的，是因为它们的行距不一样：正文行距是 1.2 个字号，段与段
+之间还要再空一行。`\n` 只给前一种。
+
+## 8. 完整文件
+
+源文件 80 行，注释里逐条对到源码；这里只留骨架：
+
+```hxs
+layer 0;
+rect (0, 0) (940, 360) fill=bg;
+
+point (148, 118) name=A;
+point (226, 133) name=B;
+
+meet (D) (E) take=above name=C;
+line (A) (C) (B) close fill=warm@0.34 stroke=none;
+
+layer 1;
+style input = stroke=accent width=1.7;
+style output = stroke=miss width=1.7;
+style help = stroke=text_dim@0.5 width=0.9;
+style dot = fill=text@0.55 stroke=none;
+...
+
+circle (A) through=B name=D style=help;
+circle (B) through=A name=E style=help;
+
+line (A) (B) style=input;
+line (A) (C) (B) style=output;
+
+circle (A) r=4.2 style=dot;
+circle (B) r=4.2 style=dot;
+circle (C) r=4.2 style=dot;
+...
+```
+
+（`...` 处是五个字母与三行说明，见上两节。）
+
+## 9. 跑起来、改它
+
+```console
+$ hxs docs/tutorials/03-euclids-elements.hxs -o /tmp/euclid.svg
+$ msedge --headless=new --force-device-scale-factor=2 --window-size=940,360 \
+    --screenshot=docs/tutorials/03-euclids-elements.png file:///tmp/euclid.svg
+```
+
+想看看"作出来的点"是什么意思，就动 `B`：
+
+```hxs
+point (226, 133) name=B;   →   point (250, 90) name=B;
+```
+
+两个圆跟着换半径，`C` 自己跑到新的交点上，三角形仍然是等边的。**没有一个数需要改。** 把
+`take=above` 改成 `take=below`，三角形翻到线段下面——同样不用改别的。
+
+## 10. 和 TikZ 的关系
+
+照抄的：
+
+- **`circle through=(B)`** → `circle (A) through=B`。半径都是"到那个点的距离"，不是数。
+- **`name path` + `name intersections`** → 圆本来就有名字，`meet (D) (E)` 直接取交点。
+- **`background` 层** → `layer 0`。
+- **`label=left:$D$`** → `(D.west)` 加一小段偏移。位置都是从形状的边框量的，半径变了字跟着走。
+- **`\textbf` / `\emph`** → `{cut=bold}` / `{cut=italic}`，写在方括号后面，和 `{color=…}` 是同一套
+  属性（§7）。
+
+换写法的：
+
+- **`take=above` 代替 `intersection-1`。** TikZ 按路径走一遍的顺序编号；我们按方向挑。理由是
+  前者把一道算术题写进了源码，后者写的是图。
+- **抖动量写下来，不用 `rand`。** 见 §2。
+
+没做的：
+
+- **`text width` 自动断行与两端对齐。** 这里三行都是整行写完的，断点是作者写的——这一处恰好
+  三行都不需要断，所以看不出来。
+- **`\A` 这样的宏。** 源码用 `\def\A{\textcolor{input}{$A$}}` 把一个"蓝 A"包起来，一共七处
+  用到它。我们这边没有宏，七处各写一遍——因为那七处本来就在讲不同的东西（两条线的端点、
+  两个圆的中心）。
+
+## 11. 这一篇验证了什么
+
+`tests/through.rs` 十条：半径就是两点距离、点动半径跟着动、`through` 一个形状取的是它的中心、
+组里的两点各自带着自己的距离、`r=` 与 `through=` 互斥、`fit` 与 `through=` 互斥、`through=`
+收名字不收数、没有半径要报错、圆心不挪且 `east` 落在圆周上。
+
+`tests/meet.rs` 十二条：两圆相交于两点的两个解都是等边三角形的顶（`AC = BC = AB`）、`below`
+取的是镜像、方向词说的是"哪一侧"不是"第几个"、转过 90° 的组把"上面"一起转、两个交点时必须
+说一个、两圆分开/一个套一个都报"没有交点"并给出圆心距与两个半径、相切只要一个点不用说、
+盒子不是圆、名字而不是表达式、重名、`take=` 的四个词。
+
+`tests/cut.rs` 十条：正体一个属性都不多写（`figures/` 的金样因此没动）、加粗真的更宽、斜体
+一点不宽、斜体里嵌的三处换色仍然是斜的、下一个颜色落在粗体那段量出来的宽之后、等宽的粗体还是
+同一套格子、`bold` 在这一格是保留词而不是颜色名。
+
+`tests/tutorials.rs` 里这一篇的那条：两圆半径相同、`C` 到三个点的距离相等、三角形是一块填色
+且没有描边、三个顶点各一个小圆点、五个字母在正确的方位、三行说明里 `equilateral triangle`
+是 `warm`、`finite straight line` 是 `accent`、`Proposition I` 是粗体、斜体那句里五段都斜、
+正文那行不斜。
+
+参考：[`docs/HELIXLANG.md`](../HELIXLANG.md) §2.2（`meet` 语句）、§2.3（`through=` / `take=`）、
+§2.5（多行、换色与字面）、[`docs/DESIGN.md`](../DESIGN.md)（`meet` 的闭式与"取哪一侧"、
+粗体为什么是另一份字面、多段字的宽度为什么写进 SVG）。

@@ -14,7 +14,7 @@
 
 use std::path::{Path, PathBuf};
 
-use helixlang::{Item, P, compile, svg};
+use helixlang::{Cut, Item, P, compile, svg};
 
 fn dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -182,7 +182,9 @@ fn the_second_tutorial_draws_the_whole_petri_net() {
         match item {
             Item::Circle { center, r, .. } => circles.push((*center, *r)),
             Item::Math { latex, .. } => maths.push(latex.as_str()),
-            Item::Text { text, color, .. } => texts.push((text.as_str(), *color)),
+            Item::Text {
+                text, color, cut, ..
+            } => texts.push((text.as_str(), *color, *cut)),
             Item::Rect { radius, .. } if *radius > 0.0 => panels += 1,
             Item::Line { pts, .. } if pts.len() > 64 => waves += 1,
             _ => {}
@@ -205,14 +207,14 @@ fn the_second_tutorial_draws_the_whole_petri_net() {
     );
 
     // 说明三行，红的是那两个词。
-    let caption: Vec<&str> = texts.iter().map(|(t, _)| *t).collect();
+    let caption: Vec<&str> = texts.iter().map(|(t, _, _)| *t).collect();
     assert!(caption.contains(&"replacement of"));
     assert!(caption.contains(&"capacity"));
     assert!(caption.contains(&"two places"));
     let red = texts
         .iter()
-        .find(|(t, _)| *t == "capacity")
-        .map(|(_, c)| *c)
+        .find(|(t, _, _)| *t == "capacity")
+        .map(|(_, c, _)| *c)
         .unwrap();
     assert_eq!(
         red,
@@ -221,8 +223,8 @@ fn the_second_tutorial_draws_the_whole_petri_net() {
     );
     let plain = texts
         .iter()
-        .find(|(t, _)| *t == "replacement of")
-        .map(|(_, c)| *c)
+        .find(|(t, _, _)| *t == "replacement of")
+        .map(|(_, c, _)| *c)
         .unwrap();
     assert_ne!(plain, red, "正文那句话不变色");
 
@@ -246,4 +248,315 @@ fn the_second_tutorial_draws_the_whole_petri_net() {
         }
     }
     assert!(ends > 0, "图里应当有从形状出发的路径");
+}
+
+/// The third one is a compass construction: two circles through each other's
+/// centre, the crossing above them, and the triangle that follows. What the
+/// prose promises is exactly that — no coordinate for `C` anywhere, two equal
+/// radii, a filled triangle on the bottom layer, and three dots on its corners.
+#[test]
+fn the_third_tutorial_constructs_its_point() {
+    let source = include_str!("../docs/tutorials/03-euclids-elements.hxs");
+    let figure = compile(source).unwrap_or_else(|diags| {
+        let message = diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n");
+        panic!("03-euclids-elements.hxs 编不过：\n{message}");
+    });
+
+    // §3 与 §4 讲的是这两样：半径是两点之间的距离，交点是算出来的。
+    assert!(
+        source.contains("through="),
+        "正文 §3 讲 `through=`，源文件里得真用它画圆"
+    );
+    assert!(
+        source.contains("meet (") && source.contains("take=above"),
+        "正文 §4 讲 `meet` 与 `take=`，源文件里得真用它求交点"
+    );
+
+    let (a, b, c) = (
+        point(&figure, "A"),
+        point(&figure, "B"),
+        point(&figure, "C"),
+    );
+    // 命题 I：三条边相等。半径是 `AB`，所以两个圆互相过对方的圆心。
+    let side = (b.x - a.x).hypot(b.y - a.y);
+    for from in [a, b] {
+        let got = (c.x - from.x).hypot(c.y - from.y);
+        assert!(
+            (got - side).abs() < 1e-3,
+            "等边三角形：边长 {side}，这里 {got}"
+        );
+    }
+    assert!(c.y > a.y && c.y > b.y, "`take=above` 取上面那个：{c:?}");
+
+    let mut rims = Vec::new();
+    let mut dots = 0;
+    let mut filled = 0;
+    let mut maths = Vec::new();
+    let mut texts = Vec::new();
+    for item in &figure.items {
+        match item {
+            Item::Circle { r, style, .. } => {
+                if (r - side).abs() < 1e-3 && style.fill.is_none() {
+                    rims.push(*r);
+                } else {
+                    dots += 1;
+                }
+            }
+            // 三角形：闭合、填了色、没有描边（边由两条 `line` 画）。
+            Item::Line {
+                closed: true,
+                style,
+                pts,
+                ..
+            } if style.stroke.is_none() && style.fill.is_some() => {
+                filled += 1;
+                assert_eq!(pts.len(), 3, "三角形三个顶点");
+            }
+            Item::Math { latex, .. } => maths.push(latex.as_str()),
+            Item::Text {
+                text, color, cut, ..
+            } => texts.push((text.as_str(), *color, *cut)),
+            _ => {}
+        }
+    }
+    assert_eq!(rims.len(), 2, "两个圆，半径都是 {side}");
+    assert_eq!(dots, 3, "三个顶点各一个小圆点");
+    assert_eq!(filled, 1, "一块填色的三角形");
+
+    for name in ["$A$", "$B$", "$C$", "$D$", "$E$"] {
+        assert!(maths.contains(&name), "缺字母 {name}；实际有 {maths:?}");
+    }
+
+    // 说明里那两处换色：源码的 `\textcolor{triangle}` 与 `\textcolor{input}`。
+    let ink = |word: &str| {
+        texts
+            .iter()
+            .find(|(t, _, _)| *t == word)
+            .map(|(_, c, _)| *c)
+            .unwrap_or_else(|| panic!("说明里缺 `{word}`：{texts:?}"))
+    };
+    assert_eq!(
+        ink("equilateral triangle"),
+        helixlang::palette::get("warm").unwrap()
+    );
+    assert_eq!(
+        ink("finite straight line"),
+        helixlang::palette::get("accent").unwrap()
+    );
+    assert_ne!(ink("Proposition I"), ink("equilateral triangle"));
+
+    // 源码的 `\textbf{Proposition I}` 与 `\emph{To construct an …}`：标题是粗
+    // 体，说明那一行是斜体，而斜体里嵌的三处换色也都还是斜的。再下面那行是
+    // 正体 —— 斜体只到那句话为止。
+    let cut = |word: &str| {
+        texts
+            .iter()
+            .find(|(t, _, _)| *t == word)
+            .map(|(_, _, c)| *c)
+            .unwrap_or_else(|| panic!("说明里缺 `{word}`：{texts:?}"))
+    };
+    assert_eq!(cut("Proposition I"), Cut::Bold, "标题是 `\\textbf`");
+    for word in [
+        "To construct an",
+        "equilateral triangle",
+        "on a given",
+        "finite straight line",
+        ".",
+    ] {
+        assert_eq!(cut(word), Cut::Italic, "斜体那句里的 `{word}` 也要斜");
+    }
+    assert_eq!(cut("Let"), Cut::Plain, "换色不换字面：正文那一行不该跟着斜");
+}
+
+/// The third chapter's second figure: one proposition further. `D` is
+/// Proposition I reused, `E` and `F` are the two lines *produced* by `!3.75!`,
+/// and `G` and `L` are a rim crossed with a straight piece — the case that
+/// needed `meet` to take a stroke and not only a circle.
+///
+/// What the prose promises: `AL` really is as long as `BC` (the whole point of
+/// the proposition), `D` is the third vertex of the equilateral triangle on
+/// `AB`, `G` sits on the rim of `H`, and `L` on the rim of `K`.
+#[test]
+fn the_second_euclid_tutorial_places_the_length() {
+    let source = include_str!("../docs/tutorials/03b-euclids-second.hxs");
+    let figure = compile(source).unwrap_or_else(|diags| {
+        let message = diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n");
+        panic!("03b-euclids-second.hxs 编不过：\n{message}");
+    });
+
+    // §4 讲延长、§5 讲圆与一条有名字的线，源文件里两样都得真用上。
+    assert!(
+        source.contains("! 3.75 !"),
+        "正文 §4 讲 `!t!`，源文件里得真把 DA、DB 延长出去"
+    );
+    assert!(
+        source.contains("meet (H) (ray_b)") && source.contains("meet (K) (ray_a)"),
+        "正文 §5 讲圆与线相交，源文件里得真这么算 G 与 L"
+    );
+    assert!(
+        source.contains("through="),
+        "两个圆都是 `through=`：半径是到那个点的距离"
+    );
+
+    let (a, b, c) = (
+        point(&figure, "A"),
+        point(&figure, "B"),
+        point(&figure, "C"),
+    );
+    let (d, g, l) = (
+        point(&figure, "D"),
+        point(&figure, "G"),
+        point(&figure, "L"),
+    );
+    let gap = |p: P, q: P| (q.x - p.x).hypot(q.y - p.y);
+
+    // 命题 II 本身：放下的那条 AL 与给定的 BC 等长。
+    let (bc, al) = (gap(b, c), gap(a, l));
+    assert!(
+        (al - bc).abs() < 1e-2,
+        "命题 II 要的正是这个：AL = {al}，BC = {bc}"
+    );
+
+    // D 是 AB 上的等边三角形顶点 —— 命题 I 在这张图里被引用了一次。
+    let ab = gap(a, b);
+    for from in [a, b] {
+        let got = gap(from, d);
+        assert!(
+            (got - ab).abs() < 1e-2,
+            "D 到 A、B 都该是 AB：{got} 对 {ab}"
+        );
+    }
+    assert!(d.y > a.y && d.y > b.y, "`take=above` 取 AB 上面那个：{d:?}");
+
+    // G 在圆 H 上（半径 BC），L 在圆 K 上（半径 DG）。
+    assert!((gap(b, g) - bc).abs() < 1e-2, "G 是圆 H 与 BF 的交点");
+    let dg = gap(d, g);
+    assert!((gap(d, l) - dg).abs() < 1e-2, "L 是圆 K 与 AE 的交点");
+
+    let mut rims = Vec::new();
+    let mut dots = 0;
+    let mut strokes = Vec::new();
+    let mut maths = Vec::new();
+    let mut texts = Vec::new();
+    for item in &figure.items {
+        match item {
+            // 四个圆里只有两个画得出来：另两个是 `stroke=none` 的作图圆，
+            // 它们只用来算 D，不进这一笔。
+            Item::Circle { r, style, .. } => {
+                if style.fill.is_some() {
+                    dots += 1;
+                } else if style.stroke.is_some() {
+                    rims.push(*r);
+                }
+            }
+            Item::Line { pts, style, .. } => {
+                if let Some(ink) = style.stroke {
+                    strokes.push((pts.clone(), ink));
+                }
+            }
+            Item::Math { latex, .. } => maths.push(latex.as_str()),
+            Item::Text {
+                text, color, cut, ..
+            } => texts.push((text.as_str(), *color, *cut)),
+            _ => {}
+        }
+    }
+    rims.sort_by(f32::total_cmp);
+    let want = {
+        let mut two = [bc, dg];
+        two.sort_by(f32::total_cmp);
+        two
+    };
+    assert_eq!(
+        rims.len(),
+        2,
+        "画出来的是两个圆：半径 BC 与 DG（另两个只用来算 D，`stroke=none`）"
+    );
+    for (got, want) in rims.iter().zip(want) {
+        assert!((got - want).abs() < 1e-2, "圆的半径：{got} 对 {want}");
+    }
+    assert_eq!(dots, 6, "A B C D G L 六个点");
+
+    // 已知的那条线穿 `input`（蓝），所求的那条穿 `output`（红）。
+    let ink_of = |from: P, to: P| {
+        strokes
+            .iter()
+            .find(|(pts, _)| {
+                pts.len() == 2
+                    && ((pts[0].x - from.x).abs() < 1e-2
+                        && (pts[1].x - to.x).abs() < 1e-2
+                        || (pts[0].x - to.x).abs() < 1e-2
+                            && (pts[1].x - from.x).abs() < 1e-2)
+            })
+            .map(|(_, ink)| *ink)
+    };
+    assert_eq!(
+        ink_of(b, c).expect("BC 那条线"),
+        helixlang::palette::get("accent").unwrap(),
+        "BC 是 input"
+    );
+    assert_eq!(
+        ink_of(a, l).expect("AL 那条线"),
+        helixlang::palette::get("miss").unwrap(),
+        "AL 是 output"
+    );
+
+    for name in [
+        "$A$", "$B$", "$C$", "$D$", "$E$", "$F$", "$G$", "$H$", "$K$", "$L$",
+    ] {
+        assert!(maths.contains(&name), "缺字母 {name}；实际有 {maths:?}");
+    }
+
+    // 说明：标题 `\textbf`、那句话 `\emph`，换色的字各穿各的墨。
+    let cut = |word: &str| {
+        texts
+            .iter()
+            .find(|(t, _, _)| *t == word)
+            .map(|(_, _, c)| *c)
+            .unwrap_or_else(|| panic!("说明里缺 `{word}`：{texts:?}"))
+    };
+    let ink = |word: &str| {
+        texts
+            .iter()
+            .find(|(t, _, _)| *t == word)
+            .map(|(_, c, _)| *c)
+            .unwrap_or_else(|| panic!("说明里缺 `{word}`：{texts:?}"))
+    };
+    assert_eq!(cut("Proposition II"), Cut::Bold, "标题是 `\\textbf`");
+    assert_eq!(cut("To place a"), Cut::Italic, "那句是 `\\emph`");
+    assert_eq!(cut("given"), Cut::Italic, "斜体不止一行");
+    assert_eq!(cut("Let"), Cut::Plain, "正文那几行不跟着斜");
+    assert_eq!(
+        ink("given point"),
+        helixlang::palette::get("warm").unwrap(),
+        "given point 是源码的 `\\textcolor{{orange}}`"
+    );
+    assert_eq!(
+        ink("BC"),
+        helixlang::palette::get("accent").unwrap(),
+        "BC 是 input"
+    );
+    // `AL` 是两个字母两种墨：A 是给出来的那个点（橘），L 是求出来的端点（红）。
+    // 源码里也正是 `\A\L` 两个宏拼的，所以这一段是两条 run，不是一条。
+    assert_eq!(
+        ink("L"),
+        helixlang::palette::get("miss").unwrap(),
+        "L 是 output"
+    );
+}
+
+/// Where a name landed, for the construction tests above.
+fn point(figure: &helixlang::Figure, name: &str) -> P {
+    match figure.names.get(name) {
+        Some(helixlang::Place::Point(p)) => *p,
+        other => panic!("`{name}` 应该是一个点，实际是 {other:?}"),
+    }
 }

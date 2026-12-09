@@ -1,4 +1,4 @@
-//! A box whose geometry comes from somewhere else (`docs/PLAN4.md`).
+//! A box whose geometry comes from somewhere else (`docs/DESIGN.md`).
 //!
 //! Two halves, one idea. `size=` hangs a box of a known size by one of its nine
 //! points, so "the next box, 40 to the right of this one" is a coordinate and a
@@ -132,7 +132,7 @@ fn a_fitted_frame_holds_the_things_it_names() {
 
 /// TikZ takes the four edge midpoints; a turned shape's box through those cuts
 /// its corners off, so this one takes the corners and accepts the extra room
-/// (`docs/PLAN4.md` §3.2).
+/// (`docs/DESIGN.md`).
 #[test]
 fn a_fitted_frame_covers_a_turned_shape_to_its_corners() {
     // A 40×20 box at 30°: its corners reach 40·cos30 + 20·sin30 = 44.64 across

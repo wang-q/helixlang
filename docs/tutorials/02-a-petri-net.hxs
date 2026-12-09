@@ -19,7 +19,7 @@
 //   `(e1) (w1)` 这种端点    写在形状名上，裁到边界：沿弧自己的切向，不是弦
 //   `angle=45`             `bend left=45`：离弦方向转 45°，控制点在各端的 0.3915 处
 //   `wave=2.4,12`          `decoration={snake,amplitude=.4mm,segment length=2mm}`
-//   三行居中 + `[miss|…]`   `node[above,text width=3cm,align=center]` 与 `\textcolor`
+//   三行居中 + `[字]{color=miss}`   `node[above,text width=3cm,align=center]` 与 `\textcolor`
 //   `rect fit … corner=8`  `\node[fill=black!10,rounded corners,fit=(w1)(w2)…]`
 //
 // 一处照抄不了：TikZ 的说明由 TeX 按 `text width=3cm` 自己断行，这里是作者写的
@@ -126,4 +126,4 @@ math (s2 + (24, -5)) "$\bar s$" size=17 style=note anchor=w;
 // 中间的蛇形箭头：两端写在两块底上，裁到边界。
 layer 4;
 line (r1) (r2) wave=2.4,12 stroke=text width=1.4 arrow=end;
-text (360, 272) "replacement of\nthe [miss|capacity]\nby [miss|two places]" size=18 anchor=c valign=bottom;
+text (360, 272) "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=c valign=bottom;

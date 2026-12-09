@@ -1,4 +1,4 @@
-//! Placing a shape off another's edge (`docs/PLAN9.md`).
+//! Placing a shape off another's edge (`docs/DESIGN.md`).
 //!
 //! TikZ's `below=of w1` is one of the two things the `positioning` library is
 //! for: the gap is measured from border to border, so a shape that grows does
