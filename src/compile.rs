@@ -479,6 +479,7 @@ impl Compiler {
     fn silent_point(&self, c: &Coord, xf: Xf) -> Option<P> {
         match c {
             Coord::Abs(x, y) => Some(xf.apply(P::new(*x, *y))),
+            Coord::Polar { angle, radius } => Some(xf.apply(polar(*angle, *radius))),
             Coord::Named(n) => self.names.get(n).map(Place::at),
             Coord::Anchor { name, anchor } => {
                 self.names.get(name).and_then(|place| match place {
@@ -521,6 +522,7 @@ impl Compiler {
     fn silent_local(&self, c: &Coord, xf: Xf) -> Option<P> {
         match c {
             Coord::Abs(x, y) => Some(P::new(*x, *y)),
+            Coord::Polar { angle, radius } => Some(polar(*angle, *radius)),
             Coord::Named(n) => self.names.get(n).map(|p| xf.unapply(p.at())),
             Coord::Anchor { name, anchor } => self
                 .names
@@ -565,9 +567,13 @@ impl Compiler {
                 P::new(p.x, o.y)
             }
             parse::Op::Offset(dx, dy) => P::new(p.x + dx, p.y + dy),
-            parse::Op::Partway(t, c) => {
-                let o = self.silent_local(c, xf)?;
-                P::new(p.x + t * (o.x - p.x), p.y + t * (o.y - p.y))
+            parse::Op::Along { step, turn, to } => {
+                along(p, self.silent_local(to, xf)?, *step, *turn)?
+            }
+            parse::Op::Foot { through, onto } => {
+                let a = self.silent_local(through, xf)?;
+                let c = self.silent_local(onto, xf)?;
+                foot(p, a, c)?
             }
         })
     }
@@ -1730,6 +1736,7 @@ impl Compiler {
     fn point(&mut self, c: &Coord, xf: Xf, line: u32) -> P {
         match c {
             Coord::Abs(x, y) => xf.apply(P::new(*x, *y)),
+            Coord::Polar { angle, radius } => xf.apply(polar(*angle, *radius)),
             Coord::Named(name) => match self.names.get(name) {
                 Some(place) => place.at(),
                 None => {
@@ -1762,9 +1769,37 @@ impl Compiler {
                             P::new(p.x, o.y)
                         }
                         parse::Op::Offset(dx, dy) => P::new(p.x + dx, p.y + dy),
-                        parse::Op::Partway(t, c) => {
-                            let o = self.local_point(c, xf, line);
-                            P::new(p.x + t * (o.x - p.x), p.y + t * (o.y - p.y))
+                        parse::Op::Along { step, turn, to } => {
+                            let o = self.local_point(to, xf, line);
+                            match along(p, o, *step, *turn) {
+                                Some(q) => q,
+                                None => {
+                                    self.diags.push(Diag {
+                                        line,
+                                        col: 1,
+                                        msg: "`!…!` 要一个方向，可是链的起点与那个点是同一个点"
+                                            .to_string(),
+                                    });
+                                    p
+                                }
+                            }
+                        }
+                        parse::Op::Foot { through, onto } => {
+                            let a = self.local_point(through, xf, line);
+                            let c = self.local_point(onto, xf, line);
+                            match foot(p, a, c) {
+                                Some(q) => q,
+                                None => {
+                                    self.diags.push(Diag {
+                                        line,
+                                        col: 1,
+                                        msg: "投影片要一条线，可是它的两端是同一个点——\
+                                              没有方向可投"
+                                            .to_string(),
+                                    });
+                                    p
+                                }
+                            }
                         }
                     };
                 }
@@ -1779,6 +1814,7 @@ impl Compiler {
     fn local_point(&mut self, c: &Coord, xf: Xf, line: u32) -> P {
         match c {
             Coord::Abs(x, y) => P::new(*x, *y),
+            Coord::Polar { angle, radius } => polar(*angle, *radius),
             Coord::Named(name) => match self.names.get(name) {
                 Some(place) => xf.unapply(place.at()),
                 None => {
@@ -1818,12 +1854,20 @@ impl Compiler {
         }
     }
 
-    /// One of a shape's nine anchors, in world space, or a diagnostic saying
-    /// what went wrong: no such name, a name that is a bare point, an anchor
-    /// word that does not exist.
+    /// One of a shape's nine anchors, or an angle, in world space, or a
+    /// diagnostic saying what went wrong: no such name, a name that is a bare
+    /// point, a name that is a path, an anchor word that does not exist.
     fn anchor_at(&mut self, name: &str, anchor: &str, line: u32) -> P {
         let failed = |msg: String| Diag { line, col: 1, msg };
         match self.names.get(name) {
+            // A path has a `t` and no border, so `(l.30)` is a different mistake
+            // from `(nope.30)` and says which one it is.
+            None if self.paths.contains_key(name) => {
+                self.diags.push(failed(format!(
+                    "`{name}` 是一条路径，只有 `({name}, t)`；方位是形状的事"
+                )));
+                P::new(0.0, 0.0)
+            }
             None => {
                 self.diags.push(failed(format!("没有叫 `{name}` 的点")));
                 P::new(0.0, 0.0)
@@ -3371,6 +3415,60 @@ fn anchor_span(x: f32, w: f32, anchor: Anchor) -> (f32, f32) {
         Anchor::Center => (x - w * 0.5, x + w * 0.5),
         Anchor::East => (x - w, x),
     }
+}
+
+/// `(30:60)`: degrees counterclockwise from `+x`, on a canvas where y points up.
+/// No unit conversion, because the language has one unit — a radius of `60` is
+/// the same sixty pixels as a `60` in a pair, and `1cm` was always `60` here.
+fn polar(angle: f32, radius: f32) -> P {
+    let (sin, cos) = angle.to_radians().sin_cos();
+    P::new(radius * cos, radius * sin)
+}
+
+/// `a ! t ! b`, `a ! 1cm ! b`, `a ! 1cm ! 90: b`: a step out from `a` along
+/// the ray to `b`.
+///
+/// A share of the ray needs no direction — half of an empty ray is the same
+/// point — so `None` is reserved for the one case that really is undefined: a
+/// length along a ray that has none.
+///
+/// The turn is applied to the ray, not to the result, and the length is read
+/// off the unturned ray: `1cm` is a distance whichever way the ray points.
+fn along(p: P, to: P, step: parse::Step, turn: Option<f32>) -> Option<P> {
+    let (dx, dy) = (to.x - p.x, to.y - p.y);
+    let len = (dx * dx + dy * dy).sqrt();
+    let (dx, dy) = match turn {
+        Some(deg) => {
+            let (sin, cos) = deg.to_radians().sin_cos();
+            (dx * cos - dy * sin, dx * sin + dy * cos)
+        }
+        None => (dx, dy),
+    };
+    let k = match step {
+        parse::Step::Part(t) => t,
+        parse::Step::Length(d) => {
+            if len == 0.0 {
+                return None;
+            }
+            d / len
+        }
+    };
+    Some(P::new(p.x + dx * k, p.y + dy * k))
+}
+
+/// The foot of the perpendicular from `through` on the line `p`–`onto`.
+///
+/// The line, not the segment: TikZ's `($(b)!(a)!(c)$)` drops it on the line
+/// through the two points, so a foot beyond an end is an answer, not an error.
+/// `None` only when the two points that name the line are the same point.
+fn foot(p: P, through: P, onto: P) -> Option<P> {
+    let (dx, dy) = (onto.x - p.x, onto.y - p.y);
+    let d2 = dx * dx + dy * dy;
+    if d2 == 0.0 {
+        return None;
+    }
+    let t = ((through.x - p.x) * dx + (through.y - p.y) * dy) / d2;
+    Some(P::new(p.x + t * dx, p.y + t * dy))
 }
 
 /// The box a turned run covers: its four corners swung about its own middle.

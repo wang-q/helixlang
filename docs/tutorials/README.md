@@ -83,13 +83,12 @@ docs/tutorials/
    看到的和源码不一致时，以源码为准——第 1 篇的图就是这么核出六处不对的。
 2. **写 `.hxs`。** 能用已有能力写的就照写；写着卡住的地方记下来——那是语言缺的东西，不是
    这张图的特殊要求。指标是"卡住的地方能不能用一句话说清"，说不清就是能力没设计好。
-3. **出 `.png`。** 先 `hxs` 出 `.svg`（不留在仓库里），再用浏览器 headless 按画布尺寸截：
+3. **出 `.png`。** 一条命令，2 倍像素，画布尺寸取自 SVG 自己：
    ```console
-   $ hxs docs/tutorials/01-a-unit-circle.hxs -o .tmp/a.svg
-   $ msedge --headless=new --force-device-scale-factor=2 --window-size=800,540 \
-       --screenshot=docs/tutorials/01-a-unit-circle.png \
-       file:///…/.tmp/a.svg
+   $ python tools/svg2png.py docs/tutorials/01-a-unit-circle.hxs
    ```
+   它用 headless 浏览器渲染（浏览器就是这张图最终被看的地方），不装任何东西；
+   参数与手工命令见 `README.md` 的 PNG 一节。
 4. **写 `.md`。** 一节一段，每段回答"为什么这样写"，不重复 `HELIXLANG.md` 的键表。末尾
    一节固定写"和 TikZ 的关系"：哪些习惯照抄，哪些换写法，哪些干脆没做。
 5. **在上面的表里加一行。** 状态只有三种：未开始 / 已画（缺什么）/ 完成。

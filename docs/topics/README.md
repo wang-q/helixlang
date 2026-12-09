@@ -1,0 +1,76 @@
+# Topics
+
+一页一个题目。对着 TikZ 手册的一章读：手册那一章是参考（声明 + 键表 + 论证），
+这一页只留它**给画图人的那 30%**——同一句话在纸上长什么样。
+
+```text
+docs/topics/
+  README.md              这份规则
+  coordinates.md         手册 §13 Specifying Coordinates
+```
+
+一篇 = 一个 `.md`，里面十几段 `hxs` 代码，每段下面跟着它画出来的图。没有 `.hxs`、
+没有 `.png`：这一页的图是**从页面里的代码生成的**，不是另存一份再贴上来。
+
+## 图怎么来的
+
+每段代码下面两行注释框住那张图，中间是生成的 SVG：
+
+````text
+```hxs
+point (60, 60) dot;
+```
+
+<!-- fig absolute -->
+<svg …>…</svg>
+<!-- /fig -->
+````
+
+`tests/topics.rs` 管着这件事：它抽出每个 `hxs` 块、编译、把结果与页面里那张图逐字节比。
+不一致就红——**图和代码分家是不可能的**，因为只有一份代码。改完代码要重出：
+
+```console
+$ HXS_FILL=1 cargo test --test topics -- --nocapture
+docs/topics/coordinates.md：重出了 1 张图
+```
+
+`-- --nocapture` 是为了看见这一行：cargo 只在测试失败时打 stdout，成功的测试里那行提示会被吞掉。
+
+它**整页跑一遍，但只写回不一致的那几张**——比的是每一张，写的是变了的。改三个数，diff 里就
+只有三张图，别的图一个字节不动。全量 0.4 秒，所以没有\"只重放一张\"的开关：那种开关省不了什么，
+却会让\"改了语言、别的图跟着漂了\"这一类漏过去。图自己动了，要么语言长了，要么写出端漂了，
+两种都该在 review 里看见——这也是图放在页面里、不放 `.png` 的原因（`.png` 没人 diff）。
+
+## 一起看
+
+十几张卡散在正文里，一张一张翻会看漏：某张挤在角上、某两张对不上、某张其实是空的。
+并排看就一眼：
+
+```console
+$ python tools/preview.py                      # 每页每张 → out/preview/index.html
+$ python tools/preview.py --page coordinates   # 只一页
+$ python tools/preview.py --only foot,turned --cols 2
+$ python tools/preview.py --png                # 顺手截图 → out/preview/index.png
+```
+
+它也能直接吃一张 `.hxs`（用编好的 `hxs` 编译）或一张 `.svg`：
+
+```console
+$ python tools/preview.py figures/primer.hxs --png
+```
+
+只写 `out/preview/`，不碰 `docs/`——页面里的图仍然是唯一的一份，这个脚本只是换个看法。
+它出的 PNG 带灰底和卡片框，是给自己并排看的；要**一张干净的成品**（贴进幻灯片、发给别人），
+用 `tools/svg2png.py`，满幅、无底色、2 倍像素：
+
+```console
+$ python tools/svg2png.py docs/topics/coordinates.md -o out/cards/   # 整页一组
+$ python tools/svg2png.py out/tree.hxs -o out/tree.png               # 单张
+```
+
+## 加一页
+
+1. 抄 `coordinates.md` 的形状：一句规则、一段代码、一张图。
+2. 每张图都从 `rect (0, 0) (宽, 高) fill=bg;` 起笔——图自带底纸，才能贴在任意颜色的页面上。
+3. 例子要小：一张图 3–6 行，格子当尺子。读者是来**核对**一句话的，不是来看画的。
+4. 加进上面的目录，跑 `HXS_FILL=1 cargo test --test topics`。

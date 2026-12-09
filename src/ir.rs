@@ -585,7 +585,20 @@ impl Shape {
         self.border_dir((toward.x - self.center.x, toward.y - self.center.y))
     }
 
+    /// One of the nine anchor words, or an angle: `(a.north)`, `(a.30)`.
+    ///
+    /// An angle means the place a ray at that angle leaves the border, which is
+    /// TikZ's unnamed node anchor (`\pgfpointborderrectangle`). The ray is read
+    /// in the shape's **own** frame — `u` and `v` are its half-axes — so a box
+    /// inside a turned `group` has `a.30` turned with it, exactly as `a.north`
+    /// is.
     pub fn anchor(&self, word: &str) -> Option<P> {
+        if let Ok(deg) = word.parse::<f32>() {
+            let (sin, cos) = deg.to_radians().sin_cos();
+            let (ux, uy) = unit(self.u);
+            let (vx, vy) = unit(self.v);
+            return Some(self.border_dir((cos * ux + sin * vx, cos * uy + sin * vy)));
+        }
         let (sx, sy) = Shape::sign(word)?;
         Some(P::new(
             self.center.x + sx * self.u.0 + sy * self.v.0,
@@ -627,6 +640,20 @@ impl Shape {
             min: P::new(self.center.x - dx, self.center.y - dy),
             max: P::new(self.center.x + dx, self.center.y + dy),
         }
+    }
+}
+
+/// A half-axis as a direction: the shape's own x or y, with the length dropped.
+///
+/// A shape squeezed flat on that axis has no direction there, and says so with
+/// `(0, 0)` — a zero vector contributes nothing to the sum, which is the
+/// honest answer for a box of no height asked for `a.90`.
+fn unit(v: (f32, f32)) -> (f32, f32) {
+    let len = (v.0 * v.0 + v.1 * v.1).sqrt();
+    if len == 0.0 {
+        (0.0, 0.0)
+    } else {
+        (v.0 / len, v.1 / len)
     }
 }
 

@@ -56,6 +56,16 @@ pub fn dir_of(word: &str) -> Option<(i8, i8)> {
 pub enum Coord {
     /// Literal `(x, y)`.
     Abs(f32, f32),
+    /// `(30:60)`: `60` logical pixels from the origin, at `30` degrees
+    /// counterclockwise from `+x`. Degrees, because a figure says `rotate=30`
+    /// and not `rotate=0.5236`; pixels, because every other length is pixels and
+    /// there is no second unit for it to disagree with.
+    Polar {
+        /// Degrees counterclockwise from the positive x axis.
+        angle: f32,
+        /// How far along that ray, never negative.
+        radius: f32,
+    },
     /// `(name)`, resolved once every `point` is known.
     Named(String),
     /// `(name, t)`, a point on a named path: `t` is the arc-length parameter,
@@ -89,9 +99,9 @@ pub enum Coord {
 
 /// One operator in a derived coordinate.
 ///
-/// The right-hand side of `-|`, `|-` and `!t!` is a coordinate *atom* — a literal
-/// pair, a name, or a point on a path — because the operator asks for one place,
-/// not for another expression. Only a chain is an expression.
+/// The right-hand side of `-|`, `|-` and `!…!` is a coordinate *atom* — a
+/// literal pair, a name, or a point on a path — because the operator asks for
+/// one place, not for another expression. Only a chain is an expression.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Op {
     /// `a -| b` = `(b.x, a.y)`: across from `a`, down from `b`.
@@ -100,9 +110,39 @@ pub enum Op {
     Down(Coord),
     /// `a + (dx, dy)`: a literal displacement, positive or negative.
     Offset(f32, f32),
-    /// `a ! t ! b` = `a + t·(b − a)`. `t` outside `0..=1` lands on the
-    /// extension, which is what makes it useful for leaders that overshoot.
-    Partway(f32, Coord),
+    /// `a ! t ! b`, `a ! 1cm ! b`, `a ! 1cm ! 90: b`: step out from `a` along
+    /// the ray to `b`, by a share of that ray or by a length.
+    Along {
+        /// How far to go.
+        step: Step,
+        /// Degrees to turn the ray before stepping, counterclockwise.
+        turn: Option<f32>,
+        /// The point the ray aims at.
+        to: Coord,
+    },
+    /// `(b ! (a) ! (c))`: the foot of the perpendicular from `a` on the line
+    /// through `b` and `c` — TikZ's `($(b)!(a)!(c)$)`. The line is the infinite
+    /// one, so the foot may land outside the segment.
+    Foot {
+        /// The point the perpendicular comes from.
+        through: Coord,
+        /// The other end of the line it is dropped on.
+        onto: Coord,
+    },
+}
+
+/// How far `!…!` goes: a share of the ray, or a length along it.
+///
+/// TikZ tells the two apart by the unit — `!0.5!` is a share, `!1cm!` is a
+/// length — and so do we; `cm` here is the word "this is a length", not a unit
+/// the rest of the language knows about. One centimetre is 60 pixels, the same
+/// sixty that a figure already writes for a gap.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Step {
+    /// `!t!`: `t` of the way from the start to `b`, `t` outside `0..=1` welcome.
+    Part(f32),
+    /// `!1cm!`: that many pixels from the start, along the same ray.
+    Length(f32),
 }
 
 /// Value on the right-hand side of `key=`.
@@ -427,6 +467,8 @@ enum Tok {
     Bang,
     /// `..`, between the two ends of a shade: `fill=paper..mist`.
     Range,
+    /// `:`, between the angle and the radius of a polar coordinate: `(30:60)`.
+    Colon,
 }
 
 #[derive(Clone, Debug)]
@@ -528,6 +570,14 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                 i += 1;
                 col += 1;
                 Tok::Comma
+            }
+            // `(30:60)`: one token, because a colon has no other job in a
+            // figure — the palette does not name colours with one, and a label
+            // is inside quotes.
+            ':' => {
+                i += 1;
+                col += 1;
+                Tok::Colon
             }
             ';' => {
                 i += 1;
@@ -691,13 +741,14 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                         col += 1;
                     }
                 }
-                // `frame.west`: a name and one of its anchors, one word. The dot
-                // joins them only when a letter follows, so a stray `.` outside
+                // `frame.west`, `p.30`: a name and one of its anchors, one word.
+                // The dot joins them only when a name can follow — a letter for
+                // a compass point, a digit for an angle — so a stray `.` outside
                 // a number still reports as an unknown character.
                 if chars.get(i) == Some(&'.')
                     && chars
                         .get(i + 1)
-                        .is_some_and(|c| c.is_alphabetic() || *c == '_')
+                        .is_some_and(|c| c.is_alphanumeric() || *c == '_')
                 {
                     text.push('.');
                     i += 1;
@@ -1208,6 +1259,14 @@ impl Parser {
                         msg: "`..` 只在 `fill=` 里用：`fill=上..下`".to_string(),
                     });
                 }
+                Tok::Colon => {
+                    return Err(Diag {
+                        line,
+                        col,
+                        msg: "`:` 只在极坐标里用，写成 `(30:60)`：角度在前，半径在后"
+                            .to_string(),
+                    });
+                }
             }
         }
     }
@@ -1252,14 +1311,54 @@ impl Parser {
                 }
                 Some(Tok::Bang) => {
                     self.at += 1;
-                    let t = self.number()?;
-                    if !t.is_finite() {
+                    // `(b ! (a) ! (c))`: a coordinate between the bangs is a
+                    // foot of a perpendicular, TikZ's `($(b)!(a)!(c)$)`. A
+                    // number there would be a share or a length instead, and
+                    // the two never compete — an operand always starts with
+                    // `(`, and a share always starts with a digit.
+                    if matches!(self.peek().map(|t| t.tok.clone()), Some(Tok::LParen)) {
+                        let through = self.coord()?;
+                        if !self.eat(&Tok::Bang) {
+                            let (line, col) = self.here();
+                            return Err(Diag {
+                                line,
+                                col,
+                                msg: "投影写三个点：`(b ! (a) ! (c))`，`(a)` 前后各一个 `!`"
+                                    .to_string(),
+                            });
+                        }
+                        let onto = self.coord()?;
+                        ops.push(Op::Foot { through, onto });
+                        continue;
+                    }
+                    let n = self.number()?;
+                    if !n.is_finite() {
                         return Err(Diag {
                             line,
                             col,
-                            msg: "`!t!` 里的 `t` 要是有限的数".to_string(),
+                            msg: "`!…!` 里的数要是有限的".to_string(),
                         });
                     }
+                    // `1cm`: the word says this is a length, not a share. Any
+                    // other word here is a unit we do not have, and guessing
+                    // which one was meant would be a silent conversion.
+                    let step = match self.peek().map(|t| t.tok.clone()) {
+                        Some(Tok::Ident(w)) if w == "cm" => {
+                            self.at += 1;
+                            Step::Length(n * 60.0)
+                        }
+                        Some(Tok::Ident(w)) => {
+                            return Err(Diag {
+                                line,
+                                col,
+                                msg: format!(
+                                    "`!{n}{w}!` 不认这个单位。`!…!` 只有两种写法：\
+                                     比例 `!0.5!`，或长度 `!1cm!`（1cm = 60px）"
+                                ),
+                            });
+                        }
+                        _ => Step::Part(n),
+                    };
                     if !self.eat(&Tok::Bang) {
                         let (line, col) = self.here();
                         return Err(Diag {
@@ -1269,7 +1368,28 @@ impl Parser {
                                 .to_string(),
                         });
                     }
-                    ops.push(Op::Partway(t, self.coord_operand("!t!")?));
+                    // `!1cm!90:`: the ray turned before the step is taken. The
+                    // angle is told from a literal pair by the colon that must
+                    // follow it — `! 10, 4` is a point, `! 90: 10, 4` is a turn.
+                    let turned = matches!(
+                        (
+                            self.peek().map(|t| t.tok.clone()),
+                            self.tokens.get(self.at + 1).map(|t| t.tok.clone())
+                        ),
+                        (Some(Tok::Num(_)), Some(Tok::Colon))
+                    );
+                    let turn = if turned {
+                        let angle = self.number()?;
+                        self.eat(&Tok::Colon);
+                        Some(angle)
+                    } else {
+                        None
+                    };
+                    ops.push(Op::Along {
+                        step,
+                        turn,
+                        to: self.coord_operand("!t!")?,
+                    });
                 }
                 _ => break,
             }
@@ -1346,6 +1466,26 @@ impl Parser {
             }
             _ => {
                 let x = self.number()?;
+                // `(30:60)`: degrees, then a length. Written before the comma
+                // is asked for, because the two forms share their first number
+                // and only the next token says which one this is.
+                if self.eat(&Tok::Colon) {
+                    let (line, col) = self.here();
+                    let radius = self.number()?;
+                    if radius < 0.0 {
+                        return Err(Diag {
+                            line,
+                            col,
+                            msg: format!(
+                                "极坐标的半径是负数：`({x}:{radius})`。往反方向走要改角度，\
+                                 写成 `({}:{})`",
+                                x + 180.0,
+                                -radius
+                            ),
+                        });
+                    }
+                    return Ok((Coord::Polar { angle: x, radius }, AtomKind::Pair));
+                }
                 if !self.eat(&Tok::Comma) {
                     let (line, col) = self.here();
                     return Err(Diag {

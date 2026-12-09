@@ -18,6 +18,33 @@ $ hxs figures/tree.hxs --font face.ttf # measure text in another face
 $ hxs --help
 ```
 
+## PNG
+
+`hxs` writes SVG and HTML, not PNG. A PNG is a rasterisation of the SVG, and the
+thing that rasterises it is whatever will show the picture — in practice a
+browser. So the crate has no image library and this repository gains no
+dependency: `tools/svg2png.py` asks a headless Edge or Chrome to render the SVG at
+2× and writes the PNG where you point it.
+
+```console
+$ python tools/svg2png.py figures/tree.hxs        # → figures/tree.png, 2×
+$ python tools/svg2png.py figures/tree.svg -o out/tree.png
+$ python tools/svg2png.py a.hxs b.svg -o out/ --scale 3
+```
+
+It finds the browser itself (Edge on Windows, Chrome or Chromium elsewhere; pass
+`--browser` if yours lives somewhere unusual). By hand it is one call (the
+executable is `msedge` on Windows, `google-chrome` or `chromium` elsewhere):
+
+```console
+$ msedge --headless=new --force-device-scale-factor=2 \
+    --window-size=800,540 --screenshot=tree.png file:///…/tree.svg
+```
+
+The window must equal the SVG's `width` and `height`: a browser lays an SVG out as
+a document, so a wider window leaves a margin and a narrower one crops. That is
+also why the script reads the size from the SVG instead of asking you for it.
+
 ## Tutorials
 
 [`docs/tutorials/`](docs/tutorials) walks the five tutorials of the TikZ manual in
@@ -33,6 +60,19 @@ another ink (`[capacity]{color=miss}`).
 [`docs/tutorials/README.md`](docs/tutorials/README.md) is the index, the status,
 and the list of abilities each remaining chapter asks for. `tests/tutorials.rs`
 keeps every tutorial compiling and every figure next to its prose.
+
+## Topics
+
+[`docs/topics/`](docs/topics) is the other format, for the chapters of the manual
+that are reference rather than narrative. One page per subject, each example a few
+lines of code and the picture those lines draw — `coordinates.md` is fourteen ways
+to say where a point is: a literal pair, a name, an anchor, an angle on that
+anchor, a polar angle, a `t` along a path, a cross (`-|`), an offset, `!…!` in its
+three moods, a foot of a perpendicular — each with a 240×180 card the reader can
+check against the grid. The picture is not pasted: it is written into the page from
+the code above it, and `tests/topics.rs` fails when the two drift apart, so a stale
+figure cannot survive a `cargo test`. `tools/preview.py` lays a page's figures out
+side by side, and screenshots them, when the point is to compare them at once.
 
 As a library:
 
@@ -57,6 +97,10 @@ never touches variables or faces does not have to mention them.
 - `figures/*.hxs` — worked examples (`coverage.hxs` reads `coverage.tsv`);
   `tests/golden/*.svg` — byte-for-byte baselines for the layout and for the
   writer.
+- `tools/svg2png.py` — a figure as a PNG, through a headless browser;
+  `tools/preview.py` — a topic page's figures on one sheet;
+  `tools/figures.py` and `tools/shot.py` are what those two share;
+  `tools/make_font_subset.py` — rebuilds the built-in faces.
 
 The grammar and the rules are in [`docs/HELIXLANG.md`](docs/HELIXLANG.md); the
 decisions behind them — why a rule is what it is, and what TikZ does instead —

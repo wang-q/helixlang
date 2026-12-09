@@ -214,8 +214,7 @@ circle (C) r=4.2 style=dot;
 
 ```console
 $ hxs docs/tutorials/03-euclids-elements.hxs -o /tmp/euclid.svg
-$ msedge --headless=new --force-device-scale-factor=2 --window-size=940,360 \
-    --screenshot=docs/tutorials/03-euclids-elements.png file:///tmp/euclid.svg
+$ python tools/svg2png.py docs/tutorials/03-euclids-elements.hxs
 ```
 
 想看看"作出来的点"是什么意思，就动 `B`：

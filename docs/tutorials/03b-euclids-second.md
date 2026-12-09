@@ -87,7 +87,9 @@ line AB… and construct the equilateral triangle DAB on it."（§1 引的那句
 
 TikZ 手册自己也承认这条捷径是"省事"：那一节的小标题叫 *Using Partway Calculations for the
 Construction of D*，正文说"要重画这些圆太麻烦了"。**麻烦是真的，所以更要看它省掉的是什么。**
-我们还没有把"中点再转 90°"写成一条算式的写法（旋转这一步没有），所以照原话作反而更短。
+这一条现在也写得出来了——`(A ! 1 ! 60: B)` 就是 `D`，整条 `AB` 转 60°，长度自然不变。
+这里仍然照原话作两个圆：三行与一行说的是同一件事，而那两个圆说的是**为什么**是它，
+而且下一步恰好要用它们。
 
 ## 4. 延长：`! 3.75 !`
 
@@ -254,8 +256,7 @@ line (A) (L) style=output;
 
 ```console
 $ hxs docs/tutorials/03b-euclids-second.hxs -o /tmp/euclid2.svg
-$ msedge --headless=new --force-device-scale-factor=2 --window-size=1000,550 \
-    --screenshot=docs/tutorials/03b-euclids-second.png file:///tmp/euclid2.svg
+$ python tools/svg2png.py docs/tutorials/03b-euclids-second.hxs
 ```
 
 想验一验命题本身，就动 `BC` 的长度——把 `C` 往下挪：

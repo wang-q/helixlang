@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Read a figure from wherever it lives: a topic page, an `.hxs`, or an `.svg`.
+
+Three inputs, one shape out — a name and the SVG text, plus the canvas size the
+SVG declares for itself. `preview.py` collects many of them onto one page;
+`svg2png.py` turns one into pixels.
+"""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRATCH = ROOT / "out" / "scratch"
+
+# One figure block, as `docs/topics/*.md` writes it: a slug and one SVG.
+# The `xmlns` is what tells a figure apart from a placeholder shown in prose —
+# a section of the rules writes `<svg …>…</svg>` between the same markers to
+# explain them, and that must not count as a figure.
+FIGURE = re.compile(
+    r"<!-- fig (?P<slug>[A-Za-z0-9_-]+) -->\n"
+    r'(?P<svg><svg\b[^>]*xmlns="http://www\.w3\.org/2000/svg"[^>]*>.*?</svg>)\n'
+    r"<!-- /fig -->",
+    re.S,
+)
+
+# A fence long enough to hold a shorter one inside it (````text around ```hxs).
+# What it holds is an example about examples, not a figure, so it is dropped
+# before anything is read.
+LONG_FENCE = re.compile(r"^(`{4,})[^\n]*\n.*?^\1[ \t]*$", re.M | re.S)
+HXS_FENCE = re.compile(r"^```hxs[ \t]*$", re.M)
+FIG_MARK = re.compile(r"<!-- fig ([A-Za-z0-9_-]+) -->")
+
+
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def canvas(svg: str) -> tuple[float, float]:
+    """The figure's width and height, from its own attributes."""
+    m = re.search(r'\bwidth="([\d.]+)"\s+height="([\d.]+)"', svg)
+    if m:
+        return float(m.group(1)), float(m.group(2))
+    m = re.search(r'viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"', svg)
+    if m:
+        return float(m.group(1)), float(m.group(2))
+    return 240.0, 180.0
+
+
+def hxs_binary() -> Path | None:
+    for name in ("hxs.exe", "hxs"):
+        for profile in ("debug", "release"):
+            candidate = ROOT / "target" / profile / name
+            if candidate.exists():
+                return candidate
+    return None
+
+
+def compile_hxs(path: Path) -> str:
+    """Compile one `.hxs` and read back the SVG. The file itself is scratch."""
+    binary = hxs_binary()
+    if binary is None:
+        raise SystemExit("没有编好的 hxs：先 cargo build")
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    svg_path = SCRATCH / (path.stem + ".svg")
+    done = subprocess.run(
+        [str(binary), str(path), "-o", str(svg_path)],
+        capture_output=True,
+        text=True,
+    )
+    if done.returncode != 0:
+        sys.stderr.write(done.stdout + done.stderr)
+        raise SystemExit(f"{path} 编不过")
+    return read(svg_path)
+
+
+def from_markdown(path: Path) -> list[tuple[str, str]]:
+    """Every figure on a topic page, in the order it appears.
+
+    A figure belongs to the `hxs` block above it, so the page is read in those
+    blocks: everything from one fence to the next, take the first `fig` block in
+    it. That is also why a page can show the markers inside a ``text`` fence
+    without pretending to be a figure.
+    """
+    text = LONG_FENCE.sub("", read(path))
+    parts = HXS_FENCE.split(text)
+    found: list[tuple[str, str]] = []
+    for part in parts[1:]:
+        m = FIGURE.search(part)
+        if m:
+            found.append((m.group("slug"), m.group("svg")))
+        elif "<!-- fig " in part:
+            mark = FIG_MARK.search(part)
+            raise SystemExit(
+                f"{path}：图 `{mark.group(1) if mark else '?'}` 的标记在，"
+                "但中间不是一张 SVG（缺 xmlns？）"
+            )
+    if not found and "<!-- fig " in text:
+        raise SystemExit(f"{path}：有 `<!-- fig … -->`，但没有一个跟在 ```hxs 块后面")
+    return found
+
+
+def as_figure(path: Path) -> list[tuple[str, str]]:
+    """Whatever the suffix is, give back (name, SVG) pairs."""
+    if path.suffix == ".md":
+        return from_markdown(path)
+    if path.suffix == ".hxs":
+        return [(path.stem, compile_hxs(path))]
+    if path.suffix == ".svg":
+        return [(path.stem, read(path))]
+    raise SystemExit(f"不认识的输入：{path}（要 .md / .hxs / .svg）")

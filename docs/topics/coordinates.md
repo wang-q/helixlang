@@ -1,0 +1,616 @@
+# 坐标
+
+一个图里所有的位置都是坐标。这一页只讲"怎么说一个点"：十四种说法，分三组，每种一张小卡片——
+一句规则、四五行代码、一张图。剩下的你自己数格子，图里的网格就是尺子。
+
+**图不是贴的。** 每段代码下面那张 SVG 是这段代码画出来的，`tests/topics.rs` 保证它没走样。
+规则在 [`README.md`](README.md)。
+
+## 一个点
+
+一对数就够了。其余几种是把这对数换个说法：起个名字、问到它的边上、问它在某个方向
+上出去多远、或者干脆换成角度加距离。
+
+### 两个数
+
+`(x, y)`，y 向上。格子只是参照：`60` 落在第二格线上，不是"两格宽"。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+circle (60, 60) r=4 fill=warm;
+```
+
+<!-- fig absolute -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<circle cx="60" cy="-60" r="4" fill="#ffb861"/>
+</svg>
+<!-- /fig -->
+
+### 一个名字
+
+`(a)` 是同一个点的第二个说法。数在文件里只写一次，之后都靠名字——挪动它，整张图跟着动。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+point (60, 60) name=a dot fill=warm;
+line (a) (180, 120) stroke=accent width=1.6;
+```
+
+<!-- fig named -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<circle cx="60" cy="-60" r="2" fill="#ffb861"/>
+<path d="M 60 -60 L 180 -120" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
+</svg>
+<!-- /fig -->
+
+### 名字上的方位
+
+`rect … name=b` 的九个方位各是一个坐标：`(b.north)`、`(b.east)`、`(b.center)`。
+它们能进任何收坐标的地方，所以"从框的上边到框的右边"就是一条线的两个端点。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+rect (90, 80) size=(90, 60) name=b corner=8 fill=track stroke=text_dim width=1;
+line (b.north) (b.east) stroke=accent width=1.6;
+circle (b.west) r=4 fill=warm;
+```
+
+<!-- fig anchors -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<rect x="45" y="-110" width="90" height="60" rx="8" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
+<path d="M 90 -110 L 135 -80" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
+<circle cx="45" cy="-80" r="4" fill="#ffb861"/>
+</svg>
+<!-- /fig -->
+
+### 名字上的角度
+
+`(b.30)` 是从中心朝 30° 出去、碰到边上的那个点。九个方位词是四个方向的特例，角度能写它们
+写不出来的方向；盒子按"先碰到哪条边"算——30° 落在右边的边上，135° 落在上边。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+rect (120, 90) size=(120, 80) name=b corner=8 fill=track stroke=text_dim width=1;
+line (b.center) (b.30) stroke=text_dim dash=3,3;
+circle (b.30) r=5 fill=accent;
+circle (b.135) r=5 fill=warm;
+```
+
+<!-- fig angle-on-box -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<rect x="60" y="-130" width="120" height="80" rx="8" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
+<path d="M 120 -90 L 180 -124.64" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<circle cx="180" cy="-124.64" r="5" fill="#73d9ff"/>
+<circle cx="80" cy="-130" r="5" fill="#ffb861"/>
+</svg>
+<!-- /fig -->
+
+### 一个角度
+
+`(30:120)`：30 度、120 像素。极坐标永远从原点量起，没有"从哪个点"这一说；度数是逆时针的
+（y 向上，所以 30° 朝右上），半径和别处的长度是同一个 px。两条虚线是它的分解：x 是 104，y 是 60。
+
+```hxs
+rect (-20, -20) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+line (0, 0) (30:120) stroke=accent width=1.6;
+circle (0, 0) r=4 fill=warm;
+line (30:120) (0, 0 -| 30:120) stroke=text_dim dash=3,3;
+line (0, 0) (0, 0 -| 30:120) stroke=text_dim dash=3,3;
+circle (30:120) r=4 fill=warm;
+```
+
+<!-- fig polar -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -180.5 260.5 200.5" width="260.5" height="200.5">
+<rect x="-20" y="-180" width="260" height="200" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 103.92 -60" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
+<circle cx="0" cy="-0" r="4" fill="#ffb861"/>
+<path d="M 103.92 -60 L 103.92 -0" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 0 -0 L 103.92 -0" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<circle cx="103.92" cy="-60" r="4" fill="#ffb861"/>
+</svg>
+<!-- /fig -->
+
+## 别的点
+
+位置不直接写，由别的点算出来。好处是改一个数，算出来的都跟着走；代价是读的时候
+要在脑子里把那条式子走一遍。
+
+### 路上的一段
+
+`(s, t)` 里的 `t` 是**弧长**的比例，不是 x 的比例。一条折线总长 180，走一半就落在拐角上，
+不是两端连线的中间。`t` 写成 `1.5` 不会顺着延长线跑出去，它停在末端：一条路有尽头。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+line (30, 120) (120, 120) (120, 30) name=s stroke=text_dim width=1.6;
+circle (s, 0.25) r=4 fill=warm;
+circle (s, 0.5) r=4 fill=match;
+circle (s, 0.75) r=4 fill=warm;
+```
+
+<!-- fig onpath -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -120 L 120 -120 L 120 -30" fill="none" stroke="#808ca6" stroke-width="1.6"/>
+<circle cx="75" cy="-120" r="4" fill="#ffb861"/>
+<circle cx="120" cy="-120" r="4" fill="#6bf2ad"/>
+<circle cx="120" cy="-75" r="4" fill="#ffb861"/>
+</svg>
+<!-- /fig -->
+
+### 两条线的十字
+
+`a -| b` 取 `b` 的 x 与 `a` 的 y，`a |- b` 反过来：两个拐角。它们只是算术，不画线——
+图里那两条折线是为了让拐角看得见另外写的，虚线走 `-|`，实线走 `|-`。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+point (60, 60) name=a dot fill=warm;
+point (180, 120) name=b dot fill=warm;
+line (a) (a -| b) (b) stroke=text_dim dash=3,3;
+line (a) (a |- b) (b) stroke=accent width=1.6;
+```
+
+<!-- fig cross -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<circle cx="60" cy="-60" r="2" fill="#ffb861"/>
+<circle cx="180" cy="-120" r="2" fill="#ffb861"/>
+<path d="M 60 -60 L 180 -60 L 180 -120" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 60 -60 L 60 -120 L 180 -120" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
+</svg>
+<!-- /fig -->
+
+### 加一段位移
+
+`+ (dx, dy)` 是两个数直接挪：不要方向、不要另一个点。它常接在别的算子后面——
+`(a -| b) + (0, 30)` 是"先对齐到 `b` 的竖线，再抬三十"。右操作数必须是**一对字面数**，
+括号不能省；`+ b` 是向量加法，那个不做。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+point (60, 45) name=a dot fill=warm;
+point (180, 150) name=b dot fill=warm;
+line (a) (a -| b) stroke=text_dim dash=3,3;
+line (b) (a -| b) stroke=text_dim dash=3,3;
+circle (a -| b) r=4 fill=match;
+line (a -| b) (a -| b + (0, 45)) stroke=accent width=1.6;
+circle (a -| b + (0, 45)) r=5 fill=accent;
+```
+
+<!-- fig offset -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<circle cx="60" cy="-45" r="2" fill="#ffb861"/>
+<circle cx="180" cy="-150" r="2" fill="#ffb861"/>
+<path d="M 60 -45 L 180 -45" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 180 -150 L 180 -45" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<circle cx="180" cy="-45" r="4" fill="#6bf2ad"/>
+<path d="M 180 -45 L 180 -90" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
+<circle cx="180" cy="-90" r="5" fill="#73d9ff"/>
+</svg>
+<!-- /fig -->
+
+### 从边上让开一段
+
+`(r right 90)` 从 `r` 的**右边**起步，再走 90。量的是边，不是中心——所以框长大一圈，间隙还是 90。
+四个方向词可以连写成角，`right` 与 `above` 一起写就是右上角。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+rect (60, 60) size=(70, 50) name=r corner=6 fill=track stroke=text_dim width=1;
+line (r.east) (r right 90) stroke=text_dim dash=3,3;
+circle (r right 90) r=4 fill=accent;
+line (r right above 0) (r right above 40) stroke=text_dim dash=3,3;
+circle (r right above 40) r=4 fill=match;
+```
+
+<!-- fig aside -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<rect x="25" y="-85" width="70" height="50" rx="6" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
+<path d="M 95 -60 L 185 -60" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<circle cx="185" cy="-60" r="4" fill="#73d9ff"/>
+<path d="M 85 -85 L 125 -125" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<circle cx="125" cy="-125" r="4" fill="#6bf2ad"/>
+</svg>
+<!-- /fig -->
+
+### 两点之间的几分之几
+
+`(a ! 0.25 ! b)` 是那一段的四分之一处。它量的是**直线**，`(s, t)` 量的是**路**——两件事，
+所以是两个写法。也因为它量的不是路，`t` 可以出界：`1.25` 落在 `b` 之外的延长线上。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+point (30, 30) name=a dot fill=warm;
+point (210, 150) name=b dot fill=warm;
+line (a) (b) stroke=text_dim;
+circle (a ! 0.25 ! b) r=4 fill=accent;
+circle (a ! 0.75 ! b) r=4 fill=accent;
+```
+
+<!-- fig partway -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<circle cx="30" cy="-30" r="2" fill="#ffb861"/>
+<circle cx="210" cy="-150" r="2" fill="#ffb861"/>
+<path d="M 30 -30 L 210 -150" fill="none" stroke="#808ca6" stroke-width="1"/>
+<circle cx="75" cy="-60" r="4" fill="#73d9ff"/>
+<circle cx="165" cy="-120" r="4" fill="#73d9ff"/>
+</svg>
+<!-- /fig -->
+
+### 按长度走
+
+`!1cm!` 是沿这条线走 60 像素，`!0.5!` 是走一半。一半跟着 `b` 跑，六十不跟——量的是"从起点
+走了多远"，不是"剩下多少"。图上那条线长 180：蓝点走了两格（六十），绿点走了三格（一半）。
+
+`cm` 在这里只是"这是个长度"的记号，不是单位系统：这个语言只有 px，一厘米就是 60，与
+`(名字 below 42)` 不写距离时那个 60 是同一个数。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+point (30, 60) name=a dot fill=warm;
+point (210, 60) name=b dot fill=warm;
+line (a) (b) stroke=text_dim;
+circle (a ! 1cm ! b) r=5 fill=accent;
+circle (a ! 0.5 ! b) r=5 fill=match;
+```
+
+<!-- fig distance -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<circle cx="30" cy="-60" r="2" fill="#ffb861"/>
+<circle cx="210" cy="-60" r="2" fill="#ffb861"/>
+<path d="M 30 -60 L 210 -60" fill="none" stroke="#808ca6" stroke-width="1"/>
+<circle cx="90" cy="-60" r="5" fill="#73d9ff"/>
+<circle cx="120" cy="-60" r="5" fill="#6bf2ad"/>
+</svg>
+<!-- /fig -->
+
+### 转过去再走
+
+`!90:` 把射线先转 90° 再走。这是"从一条线上往旁边让开一段"的写法——引线、标注、法向的刻度
+都要它：`(a ! 1cm ! 90: b)` 是"站在 `a` 上，朝着 `b`，往左让一厘米"。逆时针为正，y 向上，
+所以朝着右边的那条线，90° 是往上。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+point (60, 90) name=a dot fill=warm;
+point (200, 90) name=b dot fill=warm;
+line (a) (b) stroke=text_dim;
+line (a) (a ! 1cm ! 90: b) stroke=accent width=1.2;
+line (a) (a ! 1cm ! -90: b) stroke=warm width=1.2;
+circle (a ! 1cm ! 90: b) r=5 fill=accent;
+circle (a ! 1cm ! -90: b) r=5 fill=warm;
+```
+
+<!-- fig turned-length -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<circle cx="60" cy="-90" r="2" fill="#ffb861"/>
+<circle cx="200" cy="-90" r="2" fill="#ffb861"/>
+<path d="M 60 -90 L 200 -90" fill="none" stroke="#808ca6" stroke-width="1"/>
+<path d="M 60 -90 L 60 -150" fill="none" stroke="#73d9ff" stroke-width="1.2"/>
+<path d="M 60 -90 L 60 -30" fill="none" stroke="#ffb861" stroke-width="1.2"/>
+<circle cx="60" cy="-150" r="5" fill="#73d9ff"/>
+<circle cx="60" cy="-30" r="5" fill="#ffb861"/>
+</svg>
+<!-- /fig -->
+
+### 垂足
+
+`(b ! (a) ! (c))` 是 `a` 到 `bc` 那条直线的垂足，TikZ 的 `($(b)!(a)!(c)$)`。它问的是一条线，
+所以要两个括号；`!0.5!` 只问一个方向，那边就只写 `b`。量的是**直线**不是线段，垂足落在延长线
+上也算答案——图上这个落在段内。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+point (40, 40) name=b dot fill=warm;
+point (200, 140) name=c dot fill=warm;
+point (110, 165) name=a dot fill=warm;
+line (b) (c) stroke=text_dim;
+line (a) (b ! (a) ! (c)) stroke=accent width=1.6 dash=4,3;
+circle (b ! (a) ! (c)) r=5 fill=accent;
+```
+
+<!-- fig foot -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<circle cx="40" cy="-40" r="2" fill="#ffb861"/>
+<circle cx="200" cy="-140" r="2" fill="#ffb861"/>
+<circle cx="110" cy="-165" r="2" fill="#ffb861"/>
+<path d="M 40 -40 L 200 -140" fill="none" stroke="#808ca6" stroke-width="1"/>
+<path d="M 110 -165 L 146.52 -106.57" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-dasharray="4 3"/>
+<circle cx="146.52" cy="-106.57" r="5" fill="#73d9ff"/>
+</svg>
+<!-- /fig -->
+
+## 整个坐标系
+
+最后一种不管单个点：组一转，上面所有的说法都跟着转。
+
+### 转过之后
+
+同一个拐角，在转 20° 的组里再画一遍（实线），起点是同一个点，拐角却挪了。算子在
+**语句自己的坐标系**里做，整条坐标再跟着组转——所以转过 90° 的组里，"横线"也跟着转，
+它不是"先算成世界坐标再转一次"。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+line (60, 60) (60, 60 -| 180, 120) (180, 120) stroke=text_dim dash=3,3;
+circle (60, 60 -| 180, 120) r=5 fill=text_dim;
+group at=(60, 60) rotate=20 {
+  line (0, 0) (0, 0 -| 120, 60) (120, 60) stroke=accent width=1.6;
+  circle (0, 0 -| 120, 60) r=5 fill=accent;
+}
+```
+
+<!-- fig turned -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -60 L 180 -60 L 180 -120" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<circle cx="180" cy="-60" r="5" fill="#808ca6"/>
+<path d="M 60 -60 L 172.76 -101.04 L 152.24 -157.42" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
+<circle cx="172.76" cy="-101.04" r="5" fill="#73d9ff"/>
+</svg>
+<!-- /fig -->
+
+## 没有的
+
+手册这一章还有几样，我们不打算有：
+
+- `++`、`turn`：都要"当前点"这个隐式状态，`line`、`curve`、`bend` 得各自定义"从哪儿算"，
+  与"图是数据"冲突。要挪动就写一条 `point`——名字是这门语言现成的中间值。
+- 重心坐标 `barycentric cs:a=1,b=2`：它就是点的加权和，也就是向量算术；`!t!` 已经盖住两点
+  的情形，而图里没有"三个点按权重混"的地方。
+- 三维的 `xyz` 与 `tangent`：输出是二维的。
+- 显式坐标系 `(canvas polar cs:angle=30,radius=1cm)`：与 `(30:60)` 同义，存在的理由是让库作者
+  接自己的坐标系。我们不开放自定义坐标系，所以这一半是零信息。
+- 坐标前面的选项 `([shift={(10, 0)}] 1, 1)`：坐标本来就有算子与 `group` 两个口子，再加一层
+  选项就是同一件事的第三个说法。
+- `name intersections`：拆成了两条语句——`name=` 给路径取名，`meet` 算交点。圆与直线、圆与圆
+  都有闭式解，不用采样二分（[`HELIXLANG.md`](../HELIXLANG.md) §2.2 的 `meet`）。
