@@ -12,6 +12,10 @@ read on something with more pixels than a 96-dpi screen.
     python tools/svg2png.py figures/tree.svg -o out.png
     python tools/svg2png.py a.hxs b.svg -o out/          # → out/a.png, out/b.png
     python tools/svg2png.py docs/topics/coordinates.md -o out/cards/
+
+`--engine resvg` swaps the browser for resvg, for places without one. It is not
+the better picture: see `resvg.py` for what changes, and for why a rendering
+that loses every label is reported as a failure.
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import figures
+import resvg
 import shot
 
 PNG_FALLBACK = figures.ROOT / "out" / "png"
@@ -44,7 +49,14 @@ def main() -> int:
         help="a .png path, or a directory (trailing slash, or one that exists)",
     )
     parser.add_argument("--scale", type=float, default=2.0, help="pixels per unit (default 2)")
+    parser.add_argument(
+        "--engine",
+        choices=("browser", "resvg"),
+        default="browser",
+        help="what rasterises the SVG (default browser: it is what the reader sees)",
+    )
     parser.add_argument("--browser", help="browser executable, if it is not found")
+    parser.add_argument("--resvg", help="resvg executable, if it is not found")
     args = parser.parse_args()
 
     jobs: list[tuple[str, str, Path]] = []
@@ -57,10 +69,16 @@ def main() -> int:
     if out is not None and len(jobs) > 1 and not (looks_like_dir(args.output) or out.is_dir()):
         raise SystemExit(f"{len(jobs)} 张图不能写进一个文件：`-o` 给一个目录")
 
-    exe = shot.find(args.browser)
-    if exe is None:
-        sys.stderr.write("没找到浏览器：用 --browser 指定 chrome / msedge 的路径\n")
-        return 1
+    if args.engine == "browser":
+        exe = shot.find(args.browser)
+        if exe is None:
+            sys.stderr.write("没找到浏览器：用 --browser 指定 chrome / msedge 的路径\n")
+            return 1
+    else:
+        exe = resvg.find(args.resvg)
+        if exe is None:
+            sys.stderr.write("没找到 resvg：cargo install resvg，或用 --resvg 指定路径\n")
+            return 1
 
     failed = 0
     for name, svg, source in jobs:
@@ -73,14 +91,18 @@ def main() -> int:
             target = out / f"{name}.png"
 
         w, h = figures.canvas(svg)
-        # The browser renders from a file, so the SVG has to exist somewhere.
+        px, py = int(round(w * args.scale)), int(round(h * args.scale))
+        # The renderers read from a file, so the SVG has to exist somewhere.
         svg_path = figures.SCRATCH / f"{name}.svg"
         svg_path.parent.mkdir(parents=True, exist_ok=True)
         svg_path.write_text(svg, encoding="utf-8", newline="\n")
 
-        if shot.capture(svg_path, target, int(w), int(h), args.scale, exe):
-            px = f"{int(round(w * args.scale))}×{int(round(h * args.scale))}"
-            print(f"{name} → {target}  ({px})")
+        if args.engine == "resvg":
+            done = resvg.render(svg_path, target, px, py, exe)
+        else:
+            done = shot.capture(svg_path, target, int(w), int(h), args.scale, exe)
+        if done:
+            print(f"{name} → {target}  ({px}×{py})")
         else:
             sys.stderr.write(f"{name}：没出 PNG\n")
             failed += 1

@@ -87,8 +87,8 @@ docs/tutorials/
    ```console
    $ python tools/svg2png.py docs/tutorials/01-a-unit-circle.hxs
    ```
-   它用 headless 浏览器渲染（浏览器就是这张图最终被看的地方），不装任何东西；
-   参数与手工命令见 `README.md` 的 PNG 一节。
+   它用 headless 浏览器渲染（浏览器就是这张图最终被看的地方），不装任何东西；没有桌面的
+   机器上加 `--engine resvg`，两者的区别见 `README.md` 的 PNG 一节。
 4. **写 `.md`。** 一节一段，每段回答"为什么这样写"，不重复 `HELIXLANG.md` 的键表。末尾
    一节固定写"和 TikZ 的关系"：哪些习惯照抄，哪些换写法，哪些干脆没做。
 5. **在上面的表里加一行。** 状态只有三种：未开始 / 已画（缺什么）/ 完成。

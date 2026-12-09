@@ -45,6 +45,26 @@ The window must equal the SVG's `width` and `height`: a browser lays an SVG out 
 a document, so a wider window leaves a margin and a narrower one crops. That is
 also why the script reads the size from the SVG instead of asking you for it.
 
+`--engine resvg` does the same job with [resvg](https://github.com/linebender/resvg)
+instead: no window, no desktop, which is what a build box has. It is not the better
+picture. The two agree on geometry — a fill, a dash, a gradient, an arrow land
+within a fraction of a pixel — and disagree on text, because resvg takes the first
+face it finds walking `font-family` while a browser follows the CSS rules. On one
+machine the difference is a pixel of antialiasing; on two machines it is two
+typefaces. So a resvg PNG is for a pixel test, and the browser stays the way to
+show a figure.
+
+Two details of that path are not obvious. Sizes go to resvg as whole pixels rather
+than a zoom factor: it rounds a fractional canvas up, the browser truncates it, and
+a 319.6-unit figure came out 640 px wide one way against 638 the other. And resvg,
+finding no face at all, writes the picture with the labels missing, exits 0, and
+says `No match for` on stderr only — `tools/resvg.py` treats that line as a
+failure, since a diagram without its labels still looks like a diagram.
+
+```console
+$ python tools/svg2png.py figures/tree.hxs --engine resvg
+```
+
 ## Tutorials
 
 [`docs/tutorials/`](docs/tutorials) walks the five tutorials of the TikZ manual in
