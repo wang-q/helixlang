@@ -73,8 +73,8 @@ fn points_still_copy_the_statement() {
         Var::Words(vec!["t1".into(), "t2".into(), "t3".into()]),
     );
     // 复制出来的每条都要有自己的名字：一个名字只对应一个地方。
-    let figure =
-        compile_with("point $p name=$w dot;", &vars).expect("三个点应该画得出来");
+    let figure = compile_with("point $p name=$w dot fill=warm;", &vars)
+        .expect("三个点应该画得出来");
     assert_eq!(figure.items.len(), 3);
     assert!(figure.names.contains_key("t3"));
 }

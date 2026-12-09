@@ -359,11 +359,13 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
             style,
             ..
         } => {
-            let ink = style
-                .fill
-                .map(|p| p.at(1.0))
-                .or(style.stroke)
-                .unwrap_or(Rgba::rgb(0.45, 0.85, 1.0));
+            // `dot` without ink is rejected at compile time, so there is always
+            // a colour here; a figure built by hand still may not have one, and
+            // then the dot is not drawn rather than drawn in a colour nobody
+            // asked for.
+            let Some(ink) = style.fill.map(|p| p.at(1.0)).or(style.stroke) else {
+                return;
+            };
             out.push_str(&format!(
                 "<circle cx=\"{}\" cy=\"{}\" r=\"2\" fill=\"{}\"/>\n",
                 fmt(pos.x),
@@ -390,7 +392,9 @@ fn arrows(out: &mut String, item: &Item, style: &Style) {
     let Some(ends) = geom::arrow_ends(&path) else {
         return;
     };
-    let ink = style.stroke.unwrap_or(Rgba::rgb(0.45, 0.85, 1.0));
+    let Some(ink) = style.stroke else {
+        return;
+    };
     let size = geom::head_len(style.width);
     if matches!(style.arrow, Arrow::End | Arrow::Both) {
         head(out, base(ends.end, size), ends.end.tip, size, ink);

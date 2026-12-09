@@ -811,6 +811,7 @@ impl Compiler {
                 self.no_ends(&style, line, "`point`");
                 self.names.insert(name.clone(), Place::Point(p));
                 if *dot {
+                    self.dot_has_ink(&style, line);
                     self.push(Item::Point {
                         pos: p,
                         name: name.clone(),
@@ -2166,6 +2167,24 @@ impl Compiler {
                 line,
                 col: 1,
                 msg: format!("{subject} 没有端点，画不了箭头"),
+            });
+        }
+    }
+
+    /// Rejects `dot` with neither `fill=` nor `stroke=`: the dot is the one thing
+    /// a `point` draws, and with no ink it draws nothing at all.
+    ///
+    /// `point (1, 1) name=a;` is TikZ's `\coordinate` — a place, deliberately
+    /// invisible — so an empty `point` stays legal. Only the written `dot` says
+    /// "draw this one", and that verb carries the ink the way `\fill` does. The
+    /// writer used to fall back to a hard-coded accent blue here; a colour that
+    /// nobody wrote is not a default, it is a silent decision about byte output.
+    fn dot_has_ink(&mut self, style: &Style, line: u32) {
+        if style.fill.is_none() && style.stroke.is_none() {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "`dot` 要开墨（`fill=` 或 `stroke=`）：不写就什么都看不见".into(),
             });
         }
     }

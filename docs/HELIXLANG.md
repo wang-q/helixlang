@@ -124,7 +124,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `meet` | `meet (<圆>) (<圆>) …;` / `meet (<圆>) (<线>) …;`（都要 `[take=<方向>] name=<标识>`） | 两个圆，或一个圆与一条有 `name=` 的线的交点；`take=` 按方向挑一个，只有一个交点时可以不写 |
 | `text` | `text <位置> "文本" 键…;` | 正文；横向锚点由 `anchor=` 给，纵向默认基线，`valign=` 可以改；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `above` |
 | `math` | `math <位置> "LaTeX" [inline] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义 |
-| `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点 |
+| `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，要开墨（`fill=` 或 `stroke=`，§2.3） |
 | `tree` | `tree <位置> "Newick" depth=<数> 键…;` | 一棵树；`<位置>` 是根，y 上是叶子的中点 |
 | `group` | `group [at=<坐标>] [rotate=<度>] [scale=<数>] { … }` | 作用域 + 变换 |
 | `style` | `style <标识> = 键…;` | 命名样式 |
@@ -385,6 +385,10 @@ rect (c1 left 60) size=(24, 24) name=e1;
 弦没有方向，两个控制点于是也落在那个点上）、四点重合的 `curve`，`length` 都是 `0`。图元那条
 （谁能挂箭头）与零长这条（有没有方向）都是“收下再忘掉”的反面——图里写了，就要么画出来，
 要么说清楚。
+
+`dot` 与 `arrow` 一样要开墨：`point … dot` 画的就是那一个点，写了 `dot` 而既不写 `fill=` 也不写
+`stroke=` 时报错（“`dot` 要开墨（`fill=` 或 `stroke=`）：不写就什么都看不见”）。不写 `dot` 的
+`point` 什么都不画，那是 TikZ 的 `\coordinate`：它记的是一个位置，不是一样看得见的东西。
 
 颜色只有三种写法：调色板名字，`名字@不透明度`，或 `#rrggbb` / `#rrggbbaa`。调色板共 28 个
 名字：**27 个颜色**加一个 `none`（= 不画，`palette::get` 对它返回 `None`）。27 个颜色是
@@ -1118,7 +1122,7 @@ vars.insert("curve".into(), Var::Polyline(samples));
 ```
 
 - 与 `Var::Points` 的区别只有一条：`Points` 复制语句，`Polyline` 填满一个坐标槽。
-  所以 `point $p name=$w dot` 画 N 个点，`line $curve` 画一条线。
+  所以 `point $p name=$w dot fill=warm` 画 N 个点，`line $curve` 画一条线。
 - 它只能写在**坐标**的位置上。`circle r=$curve` 报"`$curve` 是一条线，只能写在坐标的位置
   上；`=` 右边要一个数"——展开成一串坐标之后没有人会把它读成半径。
 - 这是 `plot coordinates` 的对应物，不是 `plot (\x, {sin(\x)})`：**曲线由数据来，采样在

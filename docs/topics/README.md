@@ -18,7 +18,7 @@ docs/topics/
 
 ````text
 ```hxs
-point (60, 60) dot;
+point (60, 60) dot fill=warm;
 ```
 
 <!-- fig absolute -->

@@ -261,3 +261,27 @@ fn a_floor_needs_words_to_hold() {
     let message = err("rect (0, 0) size=(20, 20) min=52;\n");
     assert!(message.contains("`min=`"), "{message}");
 }
+
+/// `dot` 画的就是那一个点，所以它要墨——`arrow` 早就这样（`tests/arrows.rs`）。
+/// 写出端从前替没墨的点挑一个 accent 蓝：谁也没写的颜色不是默认值。
+#[test]
+fn a_dot_must_be_told_what_colour_to_be() {
+    let message = err("point (10, 10) name=a dot;\n");
+    assert!(message.contains("`dot` 要开墨"), "{message}");
+    assert!(message.contains("fill="), "{message}");
+    assert!(message.starts_with("1:1"), "报在这一句上：{message}");
+    for ink in ["fill=warm", "stroke=accent"] {
+        let drawn = ok(&format!("point (10, 10) name=a dot {ink};\n"))
+            .items
+            .len();
+        assert_eq!(drawn, 1, "{ink} 是一支墨：点要画出来");
+    }
+}
+
+/// 不写 `dot` 的 `point` 是一个地方，不是一样东西：它进名字表，不进图元表。
+#[test]
+fn a_point_without_dot_is_a_place_and_draws_nothing() {
+    let figure = ok("point (10, 10) name=a;\n");
+    assert_eq!(figure.items.len(), 0, "没有 `dot` 就没有图元");
+    assert!(figure.names.contains_key("a"));
+}

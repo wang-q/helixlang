@@ -77,7 +77,7 @@ fn a_closed_shape_has_no_ends_to_hang_an_arrow_on() {
             "wedge center=(0, 0) inner=4 outer=8 from=0 to=90 arrow=end;",
             "`wedge`",
         ),
-        ("point (1, 1) name=p dot arrow=end;", "`point`"),
+        ("point (1, 1) name=p dot fill=warm arrow=end;", "`point`"),
         ("text (0, 0) \"x\" arrow=end;", "`text`"),
         ("math (0, 0) \"x^2\" arrow=end;", "`math`"),
         ("tree (0, 0) \"(A,B);\" depth=100 arrow=end;", "`tree`"),
