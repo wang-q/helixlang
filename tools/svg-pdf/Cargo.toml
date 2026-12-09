@@ -1,0 +1,29 @@
+[package]
+name = "helixlang-pdf"
+description = "Turns one SVG page into one PDF page, with no browser in the room."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+publish = false
+
+# Its own crate rather than a feature of the library: the figure language needs
+# no PDF writer to compile a figure, and a caller who links `helixlang` should
+# not be handed eighty more packages because a tool in `tools/` wants one. The
+# scripts reach this binary through `cargo build --manifest-path`. The directory
+# is spelled with a hyphen so it cannot shadow `tools/svgpdf.py` in `import`.
+[workspace]
+
+[[bin]]
+name = "svgpdf"
+path = "src/main.rs"
+
+[dependencies]
+# The PDF writer, and the SVG reader it shares with resvg: `usvg` turns the file
+# into the same tree resvg walks, `krilla-svg` draws that tree into a document.
+krilla = "0.8"
+krilla-svg = "0.8"
+usvg = "0.47"
+# `usvg` says which face it could not find through `log`, and `log` is silent
+# until something listens. The listener is here so a page with no labels is
+# reported instead of written.
+log = "0.4"

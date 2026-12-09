@@ -1,0 +1,5 @@
+# One target directory for the whole tree, tools included. `tools/pdf` is a
+# crate of its own, and a second `target/` beside it would hold a copy of every
+# dependency it shares with the library.
+[build]
+target-dir = "target"

@@ -14,6 +14,8 @@ $ python tools/preview.py --page coordinates   # 把这一页的图并排看
 $ python tools/svg2png.py figures/tree.hxs     # 出 2× PNG，调本机无头浏览器
 $ python tools/svg2png.py figures/tree.hxs --engine resvg   # 同上，不用浏览器
 $ python tools/svg2pdf.py figures/tree.hxs     # 出 PDF，页面就是图的大小
+$ cargo build --manifest-path tools/svg-pdf/Cargo.toml   # 编 svgpdf，只在用 krilla 时
+$ python tools/svg2pdf.py figures/tree.hxs --engine krilla   # 同上，不用浏览器
 ```
 
 ## 先读哪份
@@ -48,7 +50,11 @@ $ python tools/svg2pdf.py figures/tree.hxs     # 出 PDF，页面就是图的大
   不单独保存别的版本。默认走浏览器（读者所见）；`--engine resvg` 是给没有桌面环境的
   机器的，两者的几何一致、字不一致，一个 PNG 只能有一个来源，不要混着出。
 - 要矢量、要贴进论文，用 `tools/svg2pdf.py` 出 `.pdf`，不把 PDF 当成仓库里的金样：
-  页面尺寸被打印引擎量化过，逐像素比不稳，那一层比的是 PNG。
+  页面尺寸随引擎变，逐像素比不稳，那一层比的是 PNG。默认走浏览器（读者所见）；
+  `--engine krilla` 是给没有浏览器的机器的，顺带页面尺寸精确、中文是 CID 可选。
+  它自己一个 crate（`tools/svg-pdf`），不进 `helixlang` 的依赖：编它要
+  `cargo build --manifest-path tools/svg-pdf/Cargo.toml`，`.cargo/config.toml` 把它的
+  target 指回仓库根，不另起一份。
 - `assets/fonts/` 的八份子集由 `tools/make_font_subset.py` 重切，不要手改。斜体那一对
   （Arimo / Tinos）是真斜体，且与 Arial / Times New Roman 逐字同宽：换掉它们等于换掉
   所有斜体字的宽度。中文在斜体段里留在正体，这是有意的。

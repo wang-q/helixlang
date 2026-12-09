@@ -68,8 +68,8 @@ $ python tools/svg2png.py figures/tree.hxs --engine resvg
 ## PDF
 
 A PDF is the same drawing in a container that a paper, a slide deck and a print
-shop all accept — and it is where TikZ ends up. `tools/svg2pdf.py` prints the SVG
-with the same browser, so nothing new is installed either:
+shop all accept, and it is where TikZ ends up. `tools/svg2pdf.py` prints the SVG
+with the same browser, so nothing new is installed:
 
 ```console
 $ python tools/svg2pdf.py figures/tree.hxs          # → figures/tree.pdf
@@ -81,12 +81,25 @@ The page is the figure: one unit is one pixel is 0.75 pt, no margin, so a 640×4
 figure becomes a 480×300 pt page and `\includegraphics` needs no scaling. One
 figure, one page; several figures, several files, as with the PNG step.
 
-Vector, and the type travels with it — that is the reason to want this over a PNG.
-It is also where the two stop being the same thing: a Latin label goes in as a
-TrueType subset and stays selectable, a Chinese one comes out as Type3 outlines,
-identical on every machine and not searchable. The page size is quantised too
-(319.62 units of canvas came back as 240 pt where 239.72 was meant), which nobody
-sees on paper and which is why a pixel test stays on the PNG.
+`--engine krilla` writes the page without a browser, for a CI runner or a
+container. It needs one build first, and then runs like the other engines:
+
+```console
+$ cargo build --manifest-path tools/svg-pdf/Cargo.toml
+$ python tools/svg2pdf.py figures/tree.hxs --engine krilla
+```
+
+That route draws with the parser and font database resvg uses, so its picture is
+the resvg picture, and it keeps two things the print dialog drops. The page is
+the figure's size exactly: 190.99 units is 143.24 pt, where the browser answered
+143.04. Chinese is embedded as a CID font and stays selectable, where the browser
+writes those words as Type3 outlines. A face the machine does not have is named
+on stderr and the figure is not written, as with the resvg PNG.
+
+The browser stays the default because it is what a reader sees. Both routes are
+vector and carry their type, and neither puts a picture in the file. A pixel
+test stays on the PNG: two pages that differ in the second decimal of a point
+are not what such a test compares.
 
 ## Tutorials
 
