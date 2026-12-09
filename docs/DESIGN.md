@@ -486,6 +486,41 @@ PGF 的 snake 走固定宽度的状态，剩下的弦画直线
 
 三条限制，都是"说不清就不画"：只有两点的开口线；与 `corner=` 互斥；两端不在形状上裁。
 
+## 墨
+
+### 默认墨
+
+`circle (60, 45) r=20;` 的作者意思是"画一个圆"。这句话里没有墨，谁来补，两家参照答得不一样。
+
+TikZ 把答案放在动词上。`\draw` 就是 `\path[draw]`（`frontendlayer/tikz/tikz.code.tex:1951`），
+`\fill`、`\filldraw`、`\clip` 同理（`:1953-1957`）。路径读完选项，Step 10 把开关拼成一条
+`\pgfusepath{fill, draw, clip}`（`:2387`），三个都为假就什么都不做——`\path` 是合法的写法。
+颜色另算：`draw=` 除了开开关还设 `\tikz@strokecolor`，而 `draw=none` 关掉的是开关（`:519-531`），
+所以 TikZ 里没有"用 none 色描边"这种话。不写颜色就用 PGF 当前的描边色，通常是黑；线宽在复位
+时设成 0.4pt（`basiclayer/pgfcorelayers.code.tex:108`）。
+
+CeTZ 把答案放在表里。`src/styles.typ:3` 的 `default` 写着 `fill: none`、
+`stroke: (paint: black, thickness: 1pt)`；每个形状在 `styles.resolve(ctx.style, merge: style,
+root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），格里的 `auto` 表示往上问，
+`src/canvas.typ:51` 把 `styles.default` 放成栈底。只给几何写 `stroke: none`，留在那儿但不画是
+`hide()`（`src/draw/grouping.typ:34`）。
+
+我们的语句名字是图元，不是动词，墨挂在键上。TikZ 的办法没有地方可挂，CeTZ 的有：`Style` 就是
+那个槽，缺的是"每个语句的默认是什么"这一格。于是定成一条按语句索引的默认：一个墨键都没写时，
+`line` `curve` `bend` `arc` `rect` `circle` `grid` `wedge` `tree` 描一条 `stroke=text`，
+`point … dot` 填一片 `fill=text`。
+
+三处后果是定这条时要的：
+
+- 只写 `fill=` 的语句不出边框。语料里 59 条这样写（`fill=bg` 铺底、实心圆点、树里的叶子），
+  无条件补描边等于把 `\fill` 改成 `\filldraw`。
+- `line (0, 0) (30, 0) arrow=end;` 从此能画。TikZ 的 `\draw[->]` 本来如此：箭头画在 `\draw`
+  开出来的那条描边上。写了 `stroke=none` 再要 `arrow=` 仍报错，没有笔画，箭头没有落脚的地方。
+- `rect … text="x"` 不补描边。它是 `\node {x}`：字是内容，框是形状，只写字不画框。
+
+按语料实测，178 条路径与形状语句里没有一条落在"一个墨键都没写"上，所以这条规则落地时一张
+已有的图都不动，金样逐字节比得出来。
+
 ## 刻意不跟 TikZ 的地方
 
 判据是第 3 条与"不静默降级"。要么要求运行期求值，要么要求一个我们不打算拥有的输出模型。

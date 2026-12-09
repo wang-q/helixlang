@@ -262,14 +262,19 @@ fn a_floor_needs_words_to_hold() {
     assert!(message.contains("`min=`"), "{message}");
 }
 
-/// `dot` 画的就是那一个点，所以它要墨——`arrow` 早就这样（`tests/arrows.rs`）。
-/// 写出端从前替没墨的点挑一个 accent 蓝：谁也没写的颜色不是默认值。
+/// `point … dot` 画的就是那一个点，所以它拿默认墨里的填充：一个点是这一句的
+/// 全部产出，和 `\fill` 默认黑是同一件事（`tests/ink.rs` 管着那一张表）。
 #[test]
-fn a_dot_must_be_told_what_colour_to_be() {
-    let message = err("point (10, 10) name=a dot;\n");
-    assert!(message.contains("`dot` 要开墨"), "{message}");
-    assert!(message.contains("fill="), "{message}");
-    assert!(message.starts_with("1:1"), "报在这一句上：{message}");
+fn a_dot_with_no_colour_is_filled_with_the_body_ink() {
+    let figure = ok("point (10, 10) name=a dot;\n");
+    let [Item::Point { style, .. }] = &figure.items[..] else {
+        panic!("应该只有一个点：{:?}", figure.items);
+    };
+    assert_eq!(
+        style.fill,
+        Some(helixlang::Paint::Solid(helixlang::palette::text()))
+    );
+    assert!(style.stroke.is_none(), "点是一条面，不是一圈线");
     for ink in ["fill=warm", "stroke=accent"] {
         let drawn = ok(&format!("point (10, 10) name=a dot {ink};\n"))
             .items

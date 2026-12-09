@@ -124,7 +124,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `meet` | `meet (<圆>) (<圆>) …;` / `meet (<圆>) (<线>) …;`（都要 `[take=<方向>] name=<标识>`） | 两个圆，或一个圆与一条有 `name=` 的线的交点；`take=` 按方向挑一个，只有一个交点时可以不写 |
 | `text` | `text <位置> "文本" 键…;` | 正文；横向锚点由 `anchor=` 给，纵向默认基线，`valign=` 可以改；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `above` |
 | `math` | `math <位置> "LaTeX" [inline] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义 |
-| `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，要开墨（`fill=` 或 `stroke=`，§2.3） |
+| `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，默认 `fill=text` |
 | `tree` | `tree <位置> "Newick" depth=<数> 键…;` | 一棵树；`<位置>` 是根，y 上是叶子的中点 |
 | `group` | `group [at=<坐标>] [rotate=<度>] [scale=<数>] { … }` | 作用域 + 变换 |
 | `style` | `style <标识> = 键…;` | 命名样式 |
@@ -338,7 +338,7 @@ rect (c1 left 60) size=(24, 24) name=e1;
 
 | 键 | 取值 | 默认 |
 | --- | --- | --- |
-| `stroke` | 颜色或 `none` | `none` |
+| `stroke` | 颜色或 `none` | `none`；语句一个墨键都没写时补一条 `stroke=text`（见下「默认墨」） |
 | `fill` | 颜色、`上..下`（竖向渐变）或 `none` | `none` |
 | `width` | 数（逻辑像素） | `1.0` |
 | `dash` | `a,b`（段长,间隔）或 `solid` | `solid` |
@@ -346,7 +346,7 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `through` | 名字（仅 `circle`）：半径是圆心到这个点的距离，TikZ 的 `circle through`；与 `r=`、`fit`、`text=` 互斥 | 无 |
 | `take` | 方向词 `above` / `below` / `left` / `right`（可连写成角，仅 `meet`）：两个交点取哪一个 | 只有一个交点时无 |
 | `wave` | `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与 `corner=` 互斥 | 不写即直线 |
-| `arrow` | `start` / `end` / `both` / `none`（仅 `line`（不闭合）/ `curve` / `bend` / `arc`，且要开笔画：其余图元与 `line … close` 都报“没有端点”） | `none` |
+| `arrow` | `start` / `end` / `both` / `none`（仅 `line`（不闭合）/ `curve` / `bend` / `arc`，且要有一条描边：默认墨给的算，`stroke=none` 的不算；其余图元与 `line … close` 都报“没有端点”） | `none` |
 | `cap` | `butt` / `round` | `butt` |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角 | `0` |
 | `opacity` | `0..1` | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
@@ -386,9 +386,21 @@ rect (c1 left 60) size=(24, 24) name=e1;
 （谁能挂箭头）与零长这条（有没有方向）都是“收下再忘掉”的反面——图里写了，就要么画出来，
 要么说清楚。
 
-`dot` 与 `arrow` 一样要开墨：`point … dot` 画的就是那一个点，写了 `dot` 而既不写 `fill=` 也不写
-`stroke=` 时报错（“`dot` 要开墨（`fill=` 或 `stroke=`）：不写就什么都看不见”）。不写 `dot` 的
-`point` 什么都不画，那是 TikZ 的 `\coordinate`：它记的是一个位置，不是一样看得见的东西。
+**默认墨。** 一条画得出东西的语句，一个墨键都没写时，描一条 `stroke=text`：`line` `curve`
+`bend` `arc` `rect` `circle` `grid` `wedge` `tree` 都是这样。`point … dot` 是 `fill=text`，
+它画的就是一小片墨。
+
+写了 `stroke=`、`fill=`、`style=` 中的任意一个，就不再补：`rect (0, 0) (240, 180) fill=bg;`
+只铺面，不出边框。形状里的 `text=` / `math=` 也算写了，`rect … text="x"` 是一个有字没有框的
+盒子，也就是 TikZ 的 `\node {x}`。不写 `dot` 的 `point` 什么都不画，它是 `\coordinate`：
+记一个位置。
+
+要这一句只给几何，写 `stroke=none`：它是唯一一处明说“不落墨”的写法。写了它再要 `arrow=`
+仍然报错，没有笔画，箭头没有落脚的地方。
+
+补墨的是语句，不是键：`stroke` 这个键自己没有默认颜色，缺省仍是 `none`，上面那条是语句在
+说话。TikZ 把这件事放在动词上（`\draw` 就是 `\path[draw]`），CeTZ 放在一张默认表里，理由在
+`DESIGN.md` 的「墨」。
 
 颜色只有三种写法：调色板名字，`名字@不透明度`，或 `#rrggbb` / `#rrggbbaa`。调色板共 28 个
 名字：**27 个颜色**加一个 `none`（= 不画，`palette::get` 对它返回 `None`）。27 个颜色是
@@ -1122,7 +1134,7 @@ vars.insert("curve".into(), Var::Polyline(samples));
 ```
 
 - 与 `Var::Points` 的区别只有一条：`Points` 复制语句，`Polyline` 填满一个坐标槽。
-  所以 `point $p name=$w dot fill=warm` 画 N 个点，`line $curve` 画一条线。
+  所以 `point $p name=$w dot` 画 N 个点，`line $curve` 画一条线。
 - 它只能写在**坐标**的位置上。`circle r=$curve` 报"`$curve` 是一条线，只能写在坐标的位置
   上；`=` 右边要一个数"——展开成一串坐标之后没有人会把它读成半径。
 - 这是 `plot coordinates` 的对应物，不是 `plot (\x, {sin(\x)})`：**曲线由数据来，采样在

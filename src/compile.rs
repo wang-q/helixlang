@@ -806,12 +806,11 @@ impl Compiler {
                 let line = stmt.line();
                 let p = self.point(at, xf, line);
                 let mut keys = self.keys(keys.clone());
-                let style = self.resolve_style(&mut keys);
+                let style = self.resolve_ink(&mut keys, Ink::Fill);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`point`");
                 self.names.insert(name.clone(), Place::Point(p));
                 if *dot {
-                    self.dot_has_ink(&style, line);
                     self.push(Item::Point {
                         pos: p,
                         name: name.clone(),
@@ -839,7 +838,7 @@ impl Compiler {
                 let _ = keys.take("name");
                 let wave = keys.pair("wave", &mut self.diags);
                 let corner = self.corner(&mut keys, line);
-                let style = self.resolve_style(&mut keys);
+                let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 let pts = match wave {
                     Some((amp, len)) => self.waved(pts, amp, len, *closed, corner, line),
@@ -858,7 +857,7 @@ impl Compiler {
                 let p = self.curve_points(pts, xf, line);
                 let mut keys = self.keys(keys.clone());
                 let _ = keys.take("name");
-                let style = self.resolve_style(&mut keys);
+                let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 let item = Item::Curve {
                     p0: self.border_of(&pts[0], p[0], p[1]),
@@ -885,7 +884,7 @@ impl Compiler {
                 let (p0, c1, c2, p3) = bend_curve(a, b, shape_a, shape_b, *angle);
                 let mut keys = self.keys(keys.clone());
                 let _ = keys.take("name");
-                let style = self.resolve_style(&mut keys);
+                let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 let item = Item::Curve {
                     p0,
@@ -909,7 +908,7 @@ impl Compiler {
                 let c = self.point(center, xf, line);
                 let mut keys = self.keys(keys.clone());
                 let _ = keys.take("name");
-                let style = self.resolve_style(&mut keys);
+                let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 let Some(span) = self.arc_span(*from, *to, line) else {
                     return;
@@ -950,7 +949,7 @@ impl Compiler {
                 let line = stmt.line();
                 let c = self.point(center, xf, line);
                 let mut keys = self.keys(keys.clone());
-                let style = self.resolve_style(&mut keys);
+                let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`wedge`");
                 if (to - from).abs() > 360.0 {
@@ -1030,7 +1029,7 @@ impl Compiler {
                     min: keys.num("min", &mut self.diags),
                 };
                 let corner = self.corner(&mut keys, line);
-                let style = self.resolve_style(&mut keys);
+                let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`rect`");
                 let turned = xf.sin.abs() > f32::EPSILON;
@@ -1137,7 +1136,7 @@ impl Compiler {
                         msg: "`grid` 是一组线，没有单一的路径名可用".into(),
                     });
                 }
-                let style = self.resolve_style(&mut keys);
+                let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`grid`");
 
@@ -1257,7 +1256,7 @@ impl Compiler {
                     node: node.as_ref().map(|n| self.node_box(n)),
                     min: keys.num("min", &mut self.diags),
                 };
-                let style = self.resolve_style(&mut keys);
+                let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`circle`");
                 if node.is_some() && (xf.s - 1.0).abs() > 1e-6 {
@@ -1575,7 +1574,7 @@ impl Compiler {
             } => {
                 let line = stmt.line();
                 let mut keys = self.keys(keys.clone());
-                let style = self.resolve_style(&mut keys);
+                let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.no_ends(&style, line, "`tree`");
                 let size = keys.num("size", &mut self.diags).unwrap_or(12.0);
                 let color = keys
@@ -2087,6 +2086,26 @@ impl Compiler {
         style
     }
 
+    /// The style of a statement that draws something, with the default ink of
+    /// its kind filled in when the statement wrote none of its own.
+    ///
+    /// `docs/HELIXLANG.md` §2.3, 默认墨: a `line` or a `rect` with no ink key is
+    /// still a line or a box, and draws in the body ink — TikZ's `\draw`, whose
+    /// verb carries the 0.4pt black. `fill=` alone stays a fill with no
+    /// outline, which is `\fill`.
+    fn resolve_ink(&mut self, keys: &mut Keys, kind: Ink) -> Style {
+        // The default goes in first, then the keys: `opacity=` fades whatever
+        // colour is already there, so a default added afterwards would come out
+        // at full strength. With `wrote_ink` false there is no `stroke=` /
+        // `fill=` / `style=` / words in the list, so the two cannot collide.
+        let mut style = Style::default();
+        if !keys.wrote_ink {
+            kind.apply(&mut style);
+        }
+        apply_style_keys(&mut style, keys, &mut self.diags);
+        style
+    }
+
     /// Builds a key list, splicing the referenced styles in at the end so this
     /// statement's own keys win: `take` always finds the first match.
     fn keys(&mut self, items: Vec<Key>) -> Keys {
@@ -2167,24 +2186,6 @@ impl Compiler {
                 line,
                 col: 1,
                 msg: format!("{subject} 没有端点，画不了箭头"),
-            });
-        }
-    }
-
-    /// Rejects `dot` with neither `fill=` nor `stroke=`: the dot is the one thing
-    /// a `point` draws, and with no ink it draws nothing at all.
-    ///
-    /// `point (1, 1) name=a;` is TikZ's `\coordinate` — a place, deliberately
-    /// invisible — so an empty `point` stays legal. Only the written `dot` says
-    /// "draw this one", and that verb carries the ink the way `\fill` does. The
-    /// writer used to fall back to a hard-coded accent blue here; a colour that
-    /// nobody wrote is not a default, it is a silent decision about byte output.
-    fn dot_has_ink(&mut self, style: &Style, line: u32) {
-        if style.fill.is_none() && style.stroke.is_none() {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: "`dot` 要开墨（`fill=` 或 `stroke=`）：不写就什么都看不见".into(),
             });
         }
     }
@@ -3836,8 +3837,46 @@ fn bend_curve(
     )
 }
 
+/// The ink a statement takes when it writes none of its own.
+///
+/// Two kinds, one row each, in one place — `docs/HELIXLANG.md` §2.3 keeps the
+/// rule, this keeps the two colours. A statement that outlines something takes
+/// `Stroke`, which is TikZ's `\draw`: the verb itself carries a 0.4pt black.
+/// `point … dot` is the ink rather than an outline of it, so it takes `Fill`,
+/// the way `\fill` does.
+///
+/// CeTZ keeps the same pair in a table (`ref/cetz-0.5.3/src/styles.typ:3`:
+/// `fill: none, stroke: (paint: black, …)`), and `docs/DESIGN.md`「墨」says why
+/// this language needs the statement rather than the key to carry it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Ink {
+    /// A line in the body ink.
+    Stroke,
+    /// A patch of the body ink.
+    Fill,
+}
+
+impl Ink {
+    fn apply(self, style: &mut Style) {
+        let ink = palette::text();
+        match self {
+            Ink::Stroke => style.stroke = Some(ink),
+            Ink::Fill => style.fill = Some(Paint::Solid(ink)),
+        }
+    }
+}
+
 struct Keys {
     items: Vec<Key>,
+    /// Whether the statement said anything about ink at all: `stroke=`,
+    /// `fill=`, a `style=` that carries either, or the words a shape holds
+    /// (`text=` / `math=`, which draws itself).
+    ///
+    /// Read once, when the list is built, because resolving the keys takes them
+    /// out: by the time the style exists, the evidence is gone. It decides one
+    /// thing — whether the statement's default ink applies
+    /// (`docs/HELIXLANG.md` §2.3, 默认墨).
+    wrote_ink: bool,
 }
 
 /// Which part of a line of text its point names.
@@ -3879,7 +3918,13 @@ fn line_gap(size: f32) -> f32 {
 
 impl Keys {
     fn new(items: Vec<Key>) -> Self {
-        Self { items }
+        let wrote_ink = items.iter().any(|k| {
+            matches!(
+                k.name.as_str(),
+                "stroke" | "fill" | "style" | "text" | "math"
+            )
+        });
+        Self { items, wrote_ink }
     }
 
     /// Removes every entry with this name and returns the first, so a key can be

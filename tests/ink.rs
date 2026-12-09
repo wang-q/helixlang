@@ -1,0 +1,174 @@
+//! 语句一个墨键都没写时拿到的默认（`docs/HELIXLANG.md` §2.3「默认墨」）。
+//!
+//! TikZ 把这件事放在动词上：`\draw` 就是 `\path[draw]`
+//! （`ref/pgf_3.1.12.tds/tex/generic/pgf/frontendlayer/tikz/tikz.code.tex:1951`），
+//! 动词自带 0.4pt 黑。CeTZ 放在一张默认表里（`ref/cetz-0.5.3/src/styles.typ:3`）。
+//! 我们的语句名字是图元，墨挂在键上，于是默认只能属于语句：一张表，两行，一处定义。
+//! 这个文件管那张表，也管它不该伸到哪儿去。
+
+use helixlang::{Figure, Item, Paint, Style, compile, palette};
+
+fn ok(src: &str) -> Figure {
+    match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn err(src: &str) -> String {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(diags) => diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+/// 这一样东西的墨。`text` / `math` 没有样式：它们的墨是 `color=`，自己带。
+fn style_of(item: &Item) -> Option<&Style> {
+    match item {
+        Item::Line { style, .. }
+        | Item::Curve { style, .. }
+        | Item::Arc { style, .. }
+        | Item::Wedge { style, .. }
+        | Item::Rect { style, .. }
+        | Item::Circle { style, .. }
+        | Item::Point { style, .. } => Some(style),
+        _ => None,
+    }
+}
+
+/// 九个画得出东西的语句，一个墨键都不写，线条都是正文墨；`grid` 与 `tree` 发的是
+/// 一串 `Line`，每一段都一样。
+#[test]
+fn every_statement_that_draws_takes_the_body_ink() {
+    for src in [
+        "line (0, 0) (10, 0);",
+        "curve (0, 0) (3, 3) (7, 3) (10, 0);",
+        "bend (0, 0) (10, 0);",
+        "arc center=(0, 0) r=10 from=0 to=90;",
+        "wedge center=(0, 0) inner=4 outer=8 from=0 to=90;",
+        "rect (0, 0) (10, 10);",
+        "circle (5, 5) r=5;",
+        "grid (0, 0) (10, 10) step=5;",
+        "tree (0, 0) \"(A,B);\" depth=40;",
+    ] {
+        let figure = ok(src);
+        assert!(!figure.items.is_empty(), "{src} 要画出东西");
+        for item in &figure.items {
+            let Some(style) = style_of(item) else {
+                continue;
+            };
+            assert_eq!(style.stroke, Some(palette::text()), "{src} → {item:?}");
+            assert!(style.fill.is_none(), "{src} 默认只是描边，不填面");
+        }
+    }
+}
+
+/// 点是它自己那一片墨，不是一圈线。
+#[test]
+fn a_dot_takes_a_fill_rather_than_an_outline() {
+    let figure = ok("point (1, 1) name=a dot;");
+    let style = style_of(&figure.items[0]).unwrap();
+    assert_eq!(style.fill, Some(Paint::Solid(palette::text())));
+    assert!(style.stroke.is_none());
+}
+
+/// 只写 `fill=` 的语句不出边框：`fill=bg` 铺底、实心圆点都靠这一条，补一圈边等于
+/// 把 `\fill` 改成 `\filldraw`。
+#[test]
+fn a_written_fill_is_not_an_outline() {
+    let figure = ok("rect (0, 0) (10, 10) fill=warm;");
+    let style = style_of(&figure.items[0]).unwrap();
+    assert!(style.stroke.is_none());
+    assert_eq!(
+        style.fill,
+        Some(Paint::Solid(palette::get("warm").unwrap()))
+    );
+}
+
+/// `style=` 是作者对墨说的话，哪怕那个样式里只有别的键：不再补默认。
+/// 引用一个只写 `stroke=none` 的样式，同样是有意为之的“只要几何”。
+#[test]
+fn a_style_counts_as_saying_what_the_ink_is() {
+    let figure = ok("style bare = stroke=none;\nrect (0, 0) (10, 10) style=bare;");
+    assert!(style_of(&figure.items[0]).unwrap().stroke.is_none());
+
+    let figure = ok("style wide = width=4;\nline (0, 0) (10, 0) style=wide;");
+    let style = style_of(&figure.items[0]).unwrap();
+    assert!(style.stroke.is_none(), "写了 style 就不再补");
+}
+
+/// 形状里的字算墨：`rect … text="x"` 是 `\node {x}`，字是内容，框是形状，只写字
+/// 不画框。
+#[test]
+fn words_are_ink_enough() {
+    let figure = ok("rect (0, 0) text=\"x\";");
+    let style = style_of(&figure.items[0]).unwrap();
+    assert!(style.stroke.is_none(), "有字的盒子不补边框");
+    assert!(style.fill.is_none());
+}
+
+/// 明说 `stroke=none` 仍是一个合法的写法：这一条不把“写得出、看不见”变成错。
+#[test]
+fn an_explicit_none_is_still_a_legal_statement() {
+    let figure = ok("line (0, 0) (10, 0) stroke=none;");
+    assert!(style_of(&figure.items[0]).unwrap().stroke.is_none());
+}
+
+/// 默认墨给了描边，箭头也就有了落脚的地方；同 TikZ 的 `\draw[->]`。
+#[test]
+fn an_arrow_alone_rides_on_the_default_stroke() {
+    let figure = ok("line (0, 0) (10, 0) arrow=end;");
+    let style = style_of(&figure.items[0]).unwrap();
+    assert_eq!(style.stroke, Some(palette::text()));
+    assert_eq!(style.arrow, helixlang::Arrow::End);
+
+    let message = err("line (0, 0) (10, 0) arrow=end stroke=none;");
+    assert!(message.contains("stroke"), "{message}");
+}
+
+/// 一张按默认墨写的图：写出来的每一样都看得见。这条是整张表的意思，别的一条一条
+/// 查完也就这一句。
+#[test]
+fn a_figure_written_without_ink_leaves_nothing_invisible() {
+    let figure = ok("rect (0, 0) (160, 100) fill=bg;\n\
+         grid (20, 20) (140, 80) step=20 stroke=border;\n\
+         line (20, 20) (140, 80);\n\
+         circle (80, 50) r=16;\n\
+         rect (100, 20) (140, 40);\n\
+         point (80, 50) name=mid dot;\n");
+    for item in &figure.items {
+        let Some(style) = style_of(item) else {
+            continue;
+        };
+        assert!(
+            style.stroke.is_some() || style.fill.is_some(),
+            "这一样什么都不画：{item:?}"
+        );
+    }
+}
+
+/// `opacity=` 淡的是当时已经有的颜色，所以默认墨要先落下去，再由它淡：顺序反了，
+/// 一条只写 `opacity=0.5` 的线会画成全不透明。
+#[test]
+fn opacity_fades_the_default_ink() {
+    let figure = ok("line (0, 0) (10, 0) opacity=0.5;");
+    let stroke = style_of(&figure.items[0]).unwrap().stroke.unwrap();
+    assert!((stroke.a - 0.5).abs() < 1e-6, "{stroke:?}");
+
+    let figure = ok("point (1, 1) name=a dot opacity=0.25;");
+    let Some(Paint::Solid(fill)) = style_of(&figure.items[0]).unwrap().fill else {
+        panic!("点是一个面");
+    };
+    assert!((fill.a - 0.25).abs() < 1e-6, "{fill:?}");
+}

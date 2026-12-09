@@ -77,7 +77,7 @@ fn a_closed_shape_has_no_ends_to_hang_an_arrow_on() {
             "wedge center=(0, 0) inner=4 outer=8 from=0 to=90 arrow=end;",
             "`wedge`",
         ),
-        ("point (1, 1) name=p dot fill=warm arrow=end;", "`point`"),
+        ("point (1, 1) name=p dot arrow=end;", "`point`"),
         ("text (0, 0) \"x\" arrow=end;", "`text`"),
         ("math (0, 0) \"x^2\" arrow=end;", "`math`"),
         ("tree (0, 0) \"(A,B);\" depth=100 arrow=end;", "`tree`"),
@@ -119,15 +119,18 @@ fn an_arrow_on_a_path_with_no_length_is_reported() {
     }
 }
 
+/// 箭头画在描边上，所以描边被明确关掉时它没有落脚的地方。`arrow=` 自己不写墨
+/// 不再是这一条：默认墨给它一条 `stroke=text`（§2.3），同 TikZ 的 `\draw[->]`。
 #[test]
-fn an_arrow_needs_a_stroke_to_sit_on() {
-    let d = diags("line (0, 0) (10, 0) arrow=end;");
+fn an_arrow_on_a_path_told_not_to_stroke_is_reported() {
+    let d = diags("line (0, 0) (10, 0) arrow=end stroke=none;");
     assert_eq!(d.len(), 1, "{d:?}");
     assert!(d[0].msg.contains("stroke"), "{}", d[0]);
 }
 
 #[test]
 fn arrows_on_open_paths_are_accepted() {
+    ok("line (0, 0) (10, 0) arrow=end;");
     ok("line (0, 0) (10, 0) arrow=end stroke=text;");
     ok("line (0, 0) (10, 0) (0, 0) arrow=both stroke=text;");
     ok("curve (0, 0) (3, 3) (7, 3) (10, 0) arrow=end stroke=text;");

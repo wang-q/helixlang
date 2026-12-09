@@ -12,7 +12,7 @@ pub fn get(name: &str) -> Option<Rgba> {
         "bg" => Rgba::rgb(0.016, 0.024, 0.039),
         "accent" => Rgba::rgb(0.45, 0.85, 1.0),
         "warm" => Rgba::rgb(1.0, 0.72, 0.38),
-        "text" => Rgba::rgb(0.95, 0.97, 1.0),
+        "text" => text(),
         "text_secondary" => Rgba::rgb(0.72, 0.77, 0.86),
         "text_dim" => Rgba::rgb(0.50, 0.55, 0.65),
         "paper" => Rgba::with_alpha(0.93, 0.95, 0.97, 0.95),
@@ -44,6 +44,15 @@ pub fn get(name: &str) -> Option<Rgba> {
         _ => return None,
     };
     Some(c)
+}
+
+/// The body ink, for the places that need a colour rather than a name.
+///
+/// `color=` defaults to it on `text` / `math`, and so does the ink a statement
+/// gets when it writes none of its own (`docs/HELIXLANG.md` §2.3, 默认墨). One
+/// definition, so a change of theme moves both.
+pub fn text() -> Rgba {
+    Rgba::rgb(0.95, 0.97, 1.0)
 }
 
 /// Every name `get` accepts, in the order `docs/HELIXLANG.md` lists them.
