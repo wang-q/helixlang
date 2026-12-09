@@ -1,0 +1,200 @@
+//! A shape and the words it holds (`docs/PLAN6.md`).
+//!
+//! TikZ's node is one object: the shape is sized from its text plus `inner sep`,
+//! and moving the text moves nothing else because there is nothing else. A box
+//! whose size is written by hand and a string dropped at its centre is two
+//! things, and the second one can overflow the first.
+//!
+//! The keepers of this file are the edges of that: `inset` reaches all four
+//! sides, `circle` takes the half diagonal (PGF's rule, so the rim clears the
+//! corners of the text), a written `size=`/`r=` stays exact and says what does
+//! not fit, and a node is not something `scale=` may stretch — the frame is
+//! geometry but the words are type, and type does not scale.
+
+use helixlang::{Item, P, Place, compile};
+
+fn ok(src: &str) -> helixlang::Figure {
+    match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn err(src: &str) -> String {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(diags) => diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+/// The one axis-aligned box in the figure.
+fn rect(fig: &helixlang::Figure) -> (P, P) {
+    let Some(Item::Rect { min, max, .. }) = fig
+        .items
+        .iter()
+        .find(|i| matches!(i, Item::Rect { .. }))
+    else {
+        panic!("图里应该有一条 Item::Rect");
+    };
+    (*min, *max)
+}
+
+fn size(fig: &helixlang::Figure) -> (f32, f32) {
+    let (min, max) = rect(fig);
+    (max.x - min.x, max.y - min.y)
+}
+
+fn circle(fig: &helixlang::Figure) -> (P, f32) {
+    let Some(Item::Circle { center, r, .. }) = fig
+        .items
+        .iter()
+        .find(|i| matches!(i, Item::Circle { .. }))
+    else {
+        panic!("图里应该有一条 Item::Circle");
+    };
+    (*center, *r)
+}
+
+#[test]
+fn a_box_grows_with_its_words() {
+    let one = size(&ok("rect (0, 0) text=\"a\" inset=0;\n"));
+    let many = size(&ok("rect (0, 0) text=\"aaaaaaaa\" inset=0;\n"));
+    assert!(many.0 > one.0, "八个字母要比一个宽：{many:?} vs {one:?}");
+    let big = size(&ok("rect (0, 0) text=\"a\" font=24 inset=0;\n"));
+    assert!(big.1 > one.1, "字大了盒子要高：{big:?} vs {one:?}");
+}
+
+#[test]
+fn inset_reaches_all_four_sides() {
+    let tight = size(&ok("rect (0, 0) text=\"ab\" inset=0;\n"));
+    let loose = size(&ok("rect (0, 0) text=\"ab\" inset=10;\n"));
+    assert!((loose.0 - tight.0 - 20.0).abs() < 1e-3, "左右各 10");
+    assert!((loose.1 - tight.1 - 20.0).abs() < 1e-3, "上下各 10");
+}
+
+/// PGF's `circle` radius is the length of the vector from the centre of the text
+/// box to its corner, plus `inner sep` on each axis — not half the width, which
+/// would cut the corners off a wide word.
+#[test]
+fn a_circle_takes_the_half_diagonal() {
+    let fig = ok("rect (0, 0) math=\"p_2\" inset=0;\ncircle (100, 0) math=\"p_2\" inset=0;\n");
+    let (w, h) = size(&fig);
+    let (center, r) = circle(&fig);
+    let want = (w * w + h * h).sqrt() / 2.0;
+    assert!((r - want).abs() < 1e-3, "半径应是半对角线 {want}，实际 {r}");
+    assert!((center.x - 100.0).abs() < 1e-3, "圆心就是那个点");
+}
+
+#[test]
+fn the_label_sits_in_the_middle_of_the_box() {
+    let fig = ok("rect (100, 100) text=\"hi\" inset=6;\n");
+    let (min, max) = rect(&fig);
+    let Some(Item::Text { pos, anchor, .. }) = fig
+        .items
+        .iter()
+        .find(|i| matches!(i, Item::Text { .. }))
+    else {
+        panic!("字应当跟在这一条之后");
+    };
+    assert_eq!(*anchor, helixlang::Anchor::Center);
+    assert!((pos.x - (min.x + max.x) / 2.0).abs() < 1e-3, "横向居中");
+    assert!(
+        pos.y > min.y && pos.y < max.y,
+        "基线落在盒子里：{} 不在 {}…{}",
+        pos.y,
+        min.y,
+        max.y
+    );
+}
+
+#[test]
+fn a_written_size_stays_exact_and_says_what_does_not_fit() {
+    let fig = ok("rect (0, 0) size=(200, 60) text=\"hi\";\n");
+    let (w, h) = size(&fig);
+    assert!((w - 200.0).abs() < 1e-3 && (h - 60.0).abs() < 1e-3, "{w}×{h}");
+    let message = err("rect (0, 0) size=(10, 10) text=\"much too wide\";\n");
+    assert!(
+        message.contains("放不进 10×10 的盒子") && message.contains("`size=`"),
+        "要说清差多少：{message}"
+    );
+}
+
+#[test]
+fn a_written_radius_stays_exact_and_says_what_does_not_fit() {
+    let fig = ok("circle (0, 0) r=40 math=\"p_1\";\n");
+    let (_, r) = circle(&fig);
+    assert!((r - 40.0).abs() < 1e-3, "写死的半径就是半径：{r}");
+    let message = err("circle (0, 0) r=3 math=\"p_1\";\n");
+    assert!(
+        message.contains("放不进 r=3 的圆") && message.contains("`r=`"),
+        "要说清差多少：{message}"
+    );
+}
+
+#[test]
+fn a_fitted_box_cannot_hold_words() {
+    let message = err("rect (0, 0) (40, 40) name=a;\nrect fit (a) text=\"no\";\n");
+    assert!(
+        message.contains("`fit` 的尺寸是围出来的"),
+        "`fit` 与字只能选一个：{message}"
+    );
+}
+
+#[test]
+fn words_come_in_one_kind() {
+    let message = err("rect (0, 0) text=\"a\" math=\"b\";\n");
+    assert!(
+        message.contains("只能写一个"),
+        "一个形状只装一段字：{message}"
+    );
+}
+
+#[test]
+fn inset_without_words_is_a_typo() {
+    let message = err("rect (0, 0) (40, 40) inset=4;\n");
+    assert!(
+        message.contains("没有字"),
+        "`inset=` 是字到边框的距离：{message}"
+    );
+}
+
+/// The frame is geometry; the words are type. A group's `scale=` moves the point
+/// a node sits on and nothing else, so a node inside one is refused rather than
+/// drawn with its words hanging out of the box.
+#[test]
+fn a_node_is_not_something_scale_may_stretch() {
+    let message = err("group scale=2 {\n  rect (0, 0) text=\"hi\";\n}\n");
+    assert!(
+        message.contains("不能放在 `scale=` 里"),
+        "字不缩，框也不该缩：{message}"
+    );
+}
+
+/// The collect pass sizes a named shape before the writer runs, so it has to
+/// measure the words too — otherwise `(p.east)` would point somewhere the circle
+/// is not.
+#[test]
+fn a_named_node_puts_its_anchors_where_it_is_drawn() {
+    let fig = ok("circle (100, 100) math=\"p_1\" name=p;\n");
+    let (_, r) = circle(&fig);
+    let Some(Place::Shape(shape)) = fig.names.get("p") else {
+        panic!("`p` 应当是一个形状");
+    };
+    assert!(
+        (shape.u.0 - r).abs() < 1e-3 && shape.u.1.abs() < 1e-3,
+        "`east` 落在圆周上：u = {:?}，半径 {r}",
+        shape.u
+    );
+    assert!((shape.v.1 - r).abs() < 1e-3, "`north` 也落在圆周上");
+}

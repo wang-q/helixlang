@@ -1,9 +1,10 @@
 // 一张流程图：三个盒子、两条正交引线、两个写在缝里的标签。
 //
-// 这张图是坐标代数与形状锚点的第一位真实用户：盒子给了名字，引线的拐角由
-// `-|` 算出来（"过起点的横线、过终点的竖线"），拐角又留住成一个 `point`，
-// 标签才有个地方落在一半处；框外的留白用 `+ (dx, dy)` 从锚点推出来。
-// 全图没有一个手算的拐点，也没有一行抄下来的盒子坐标。
+// 这张图是坐标代数、形状锚点与"盒子从别处拿几何"的第一位真实用户：盒子由
+// `size=` 加一个点给出（`anchor=` 说哪一边落在那个点上），围住中间那个盒子的一圈底色
+// 由 `fit (clean) pad=12` 围出来，最外面那条虚线框由 `fit (load) (clean) (write)` 围出来。
+// 引线的拐角由 `-|` 算出来，拐角又留住成一个 `point`，标签才有个地方落在一半处。
+// 全图没有一个手算的盒子角，也没有一行手算的框。
 //
 // 两条引线各带 `corner=8`：8 像素的内缩，沿两条边走完再拐，宽 1.6 的笔画在这个
 // 角上不会扎出一个尖。
@@ -12,13 +13,15 @@ layer 0;
 rect (0, 0) (640, 300) fill=bg;
 
 style box = fill=track stroke=border width=1.2;
-rect (60, 180) (220, 236) style=box name=load;
-rect (260, 120) (420, 236) style=box name=clean;
-rect (460, 180) (600, 236) style=box name=write;
+rect (140, 208) size=(160, 56) style=box name=load;
+rect (340, 178) size=(160, 116) style=box name=clean;
+rect (530, 208) size=(140, 56) style=box name=write;
 
-// 中间那个盒子是这一步的重点：用它的两个角各外扩 12 px，画一圈底。
+// 中间那个盒子是这一步的重点：把它围住，四条边各让出 12。
+// 最外面的虚线框围住三个盒子，各让出 24：哪一个挪了，框跟着走。
 layer 1;
-rect (clean.north_west + (-12, 12)) (clean.south_east + (12, -12)) fill=bg stroke=accent width=1;
+rect fit (clean) pad=12 fill=bg stroke=accent width=1;
+rect fit (load) (clean) (write) pad=24 corner=12 stroke=text_dim width=1 dash=6,4;
 
 layer 2;
 // 拐角是同一条引线要用的中间值：留住它，标签才有地方落。

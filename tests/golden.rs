@@ -7,11 +7,12 @@
 //! Four samples, four jobs: `tree.hxs` is the layout (Newick → coordinates),
 //! `primer.hxs` is the writer (every statement once, both `math` forms, a turned
 //! `group`), `bars.hxs` is a data box — `grid`, bars on top of it, ticks
-//! outside — and `callout.hxs` is the annotation: leaders routed with `-|`,
-//! rounded with `corner=`, labelled at `!0.5!`, no elbow of it written as a
-//! number. `coverage.hxs` is the fifth and the first one with data: its points
-//! are `figures/coverage.tsv`, read here the same way `hxs --data` reads them.
-//! Regenerate after a *deliberate* change and read the diff:
+//! outside — and `callout.hxs` is the annotation: boxes sized with `size=`, a
+//! frame fitted around them, leaders routed with `-|`, rounded with `corner=`,
+//! labelled at `!0.5!`, no elbow of it written as a number. `coverage.hxs` is
+//! the fifth and the first one with data: its points are `figures/coverage.tsv`,
+//! read here the same way `hxs --data` reads them. Regenerate after a
+//! *deliberate* change and read the diff:
 //!
 //! ```text
 //! cargo run -p helixlang --bin hxs -- figures/tree.hxs \

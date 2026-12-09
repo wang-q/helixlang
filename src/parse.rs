@@ -185,12 +185,17 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `rect a b keys;`
+    /// `rect (角) (角) keys;`, or `rect (点) size=… keys;`, or `rect fit (…) keys;`
+    ///
+    /// Which of the three a statement is, is decided where the keys are read:
+    /// `size=` may arrive through a `style=`, and a statement cannot be parsed
+    /// against a style it has not looked up yet (`docs/PLAN4.md` §8.6).
     Rect {
-        /// Opposite corners.
-        a: Coord,
-        /// Opposite corners.
-        b: Coord,
+        /// Two corners, the one point a sized box hangs by, or the things a
+        /// fitted box wraps.
+        pts: Vec<Coord>,
+        /// `fit`: the coordinates name things to wrap, not corners.
+        fit: bool,
         /// Options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.
@@ -213,12 +218,15 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `circle c r=… keys;`
+    /// `circle (圆心) r=… keys;`, or `circle fit (…) keys;`
     Circle {
-        /// Centre.
-        center: Coord,
-        /// Radius.
-        r: f32,
+        /// The centre, or the things a fitted circle wraps.
+        pts: Vec<Coord>,
+        /// Radius; absent when `fit` computes one.
+        r: Option<f32>,
+        /// `fit`: the coordinates name things to wrap, and the radius comes
+        /// from their bounding box.
+        fit: bool,
         /// Options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.
@@ -1317,6 +1325,21 @@ fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, String> {
     Ok(Some(format!("{prefix}{text}")))
 }
 
+/// Removes a bare flag from a key list and says whether it was there.
+///
+/// `fit` and `close` are said with a word and no value, and both are part of
+/// what the statement *is* rather than something a style can hand it. Taking it
+/// out here also keeps it from being reported later as an unknown key.
+fn take_flag(keys: &mut Vec<Key>, name: &str) -> bool {
+    let mut found = false;
+    keys.retain(|k| {
+        let hit = k.name == name && k.value.is_none();
+        found |= hit;
+        !hit
+    });
+    found
+}
+
 fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
     let mut coords = Vec::new();
     let mut strings = Vec::new();
@@ -1487,16 +1510,20 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             })
         }
         "rect" => {
-            if coords.len() != 2 {
-                return Err(bad(format!(
-                    "`rect` 要两个角坐标，这里给了 {} 个",
-                    coords.len()
-                )));
+            // How many coordinates a `rect` takes depends on whether it is
+            // sized or fitted, and `size=` may come from a style. Parse takes
+            // any number and the compiler says which form was meant, so one
+            // question has one answer (`docs/PLAN4.md` §8.6).
+            let fit = take_flag(&mut keys, "fit");
+            if coords.is_empty() {
+                return Err(bad(
+                    "`rect` 要坐标：两个角、`size=` 加一个点，或 `fit` 加一串要围住的东西"
+                        .to_string(),
+                ));
             }
-            let mut it = coords.into_iter();
             Ok(Stmt::Rect {
-                a: it.next().expect("two"),
-                b: it.next().expect("two"),
+                pts: coords,
+                fit,
                 keys,
                 line,
             })
@@ -1550,8 +1577,11 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             })
         }
         "circle" => {
-            if coords.len() != 1 {
-                return Err(bad("`circle` 要一个圆心坐标".to_string()));
+            let fit = take_flag(&mut keys, "fit");
+            if coords.is_empty() {
+                return Err(bad(
+                    "`circle` 要一个圆心坐标，或 `fit` 加一串要围住的东西".to_string()
+                ));
             }
             let mut r = None;
             keys.retain(|k| {
@@ -1564,12 +1594,19 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                     true
                 }
             });
-            let Some(r) = r.map(|n| n as f32) else {
-                return Err(bad("`circle` 要一个 `r=`".to_string()));
-            };
+            // A circle that holds words takes its radius from them, the way a
+            // node's shape does; `r=` is then the written-down form of the same
+            // thing, and the two are refused together farther in.
+            let words = keys.iter().any(|k| k.name == "text" || k.name == "math");
+            if !fit && r.is_none() && !words {
+                return Err(bad(
+                    "`circle` 要一个 `r=`，或者一个 `text=` / `math=` 让它自己长大".to_string(),
+                ));
+            }
             Ok(Stmt::Circle {
-                center: coords.remove(0),
-                r,
+                pts: coords,
+                r: r.map(|n| n as f32),
+                fit,
                 keys,
                 line,
             })

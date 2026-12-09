@@ -1,0 +1,111 @@
+// 单位圆上的 30°：正弦、余弦、正切三条线。
+//
+// 这张图是 `docs/TUTORIAL.md` 的终点，也是 pgfmanual 第一张图的对照：
+// 同一个角，三条线各量一次。它只用 `line` / `circle` / `wedge` / `text` /
+// `math` 和 `let`，没有循环、没有相对坐标，每个坐标都能在纸上算出来。
+//
+// 版面 800×540，左边是图，右边是一段话。半径 130 px，网格每 65 px 一格——
+// 正好是 r/2，所以 1/2 的刻度落在网格线上，读图和读数对得上。
+
+layer 0;
+rect (0, 0) (800, 540) fill=bg;
+
+let cx = 250;
+let cy = 270;
+let r = 130;
+let h = $( $r / 2 );                    // 一格 = 半个半径
+let deg = 30;
+let c = $( cos($deg) );
+let s = $( sin($deg) );
+let px = $( $cx + $r * $c );            // 圆上 30° 那一点的横坐标
+let py = $( $cy + $r * $s );
+let tx = $( $cx + $r );                 // 切线与 x 轴的交点
+let ty = $( $cy + $r * tan($deg) );
+
+let gl = $( $cx - 3 * $h );             // 网格的四角：±1.5
+let gr = $( $cx + 3 * $h );
+let gb = $( $cy - 3 * $h );
+let gt = $( $cy + 3 * $h );
+let x1 = $( $cx - 2 * $h );             // 四个刻度：±1、±1/2
+let xm = $( $cx - $h );
+let x2 = $( $cx + 2 * $h );
+let y1 = $( $cy - 2 * $h );
+let ym = $( $cy - $h );
+let yn = $( $cy + $h );
+let y2 = $( $cy + 2 * $h );
+let dn = $( $cy - 6 );                  // 刻线的一半、数字的落点
+let up = $( $cy + 6 );
+let lf = $( $cx - 6 );
+let rt = $( $cx + 6 );
+let nx = $( $cx - 16 );
+let lab = $( $cy - 16 );
+
+// 网格：±1.5 圈住整圆，每 0.5 一格。0 那两条与轴重合，轴画在后面盖住。
+style grid = stroke=border width=0.8;
+grid ($gl, $gb) ($gr, $gt) step=$h style=grid;
+
+// 两条轴，各长出去半格，箭头只挂在有端点的 path 上。
+style axis = stroke=text_secondary width=1.4 cap=round arrow=end;
+line (50, $cy) (470, $cy) style=axis;
+line ($cx, 55) ($cx, 490) style=axis;
+
+// 刻度：短线在轴上，数字在轴外。`bg=bg` 给这一行字垫一块底色，
+// 让穿过刻度点的网格线停在字的边上，而不是从数字中间划过去。
+style tick = stroke=text_secondary width=1.2;
+line ($x1, $dn) ($x1, $up) style=tick;
+line ($xm, $dn) ($xm, $up) style=tick;
+line ($x2, $dn) ($x2, $up) style=tick;
+line ($lf, $y1) ($rt, $y1) style=tick;
+line ($lf, $ym) ($rt, $ym) style=tick;
+line ($lf, $yn) ($rt, $yn) style=tick;
+line ($lf, $y2) ($rt, $y2) style=tick;
+
+math ($x2, $lab) "1" size=13 color=text_secondary anchor=c bg=bg;
+math ($x1, $lab) "-1" size=13 color=text_secondary anchor=c bg=bg;
+math ($xm, $lab) "-\frac{1}{2}" size=13 color=text_secondary anchor=c bg=bg;
+math ($nx, $( $y2 - 5 )) "1" size=13 color=text_secondary anchor=e bg=bg;
+math ($nx, $( $yn - 5 )) "\frac{1}{2}" size=13 color=text_secondary anchor=e bg=bg;
+math ($nx, $( $ym - 5 )) "-\frac{1}{2}" size=13 color=text_secondary anchor=e bg=bg;
+math ($nx, $( $y1 - 5 )) "-1" size=13 color=text_secondary anchor=e bg=bg;
+
+// 轴名。`x` 落在箭头右侧、与轴同高；`y` 在箭头顶上。
+math (480, $( $cy - 8 )) "x" size=14 color=text_secondary anchor=w;
+math ($cx, 500) "y" size=14 color=text_secondary anchor=c;
+
+layer 1;
+point ($cx, $cy) name=o;
+point ($px, $py) name=p;
+point ($px, $cy) name=f;
+point ($tx, $ty) name=t;
+
+circle (o) r=$r stroke=text_secondary width=1.2;
+
+// 扇形从圆心起，半径 r/2.6；`inner=0` 就是实心的那块，不是环。
+wedge center=(o) inner=0 outer=$( $r / 2.6 ) from=0 to=$deg fill=warm@0.14 stroke=warm width=1;
+
+// 先射线、后三条彩色线：射线是辅助线，压在下面。
+line (o) (t) stroke=text_dim width=1;
+line (o) (f) stroke=accent width=3 cap=round;      // 余弦
+line (f) (p) stroke=miss width=3 cap=round;        // 正弦
+line (t) ($tx, $cy) stroke=warm width=3 cap=round; // 正切
+
+layer 2;
+// 三条线的名字贴着线放，各自带一块底色压住网格。
+math ($( $px - 8 ), $( ($cy + $py) / 2 - 4 )) "\sin\alpha" size=14 color=miss anchor=e bg=bg;
+math ($( ($cx + $px) / 2 ), $( $cy - 18 )) "\cos\alpha" size=14 color=accent anchor=c bg=bg;
+math ($( $tx + 8 ), $( $cy + 24 )) "\tan\alpha" size=14 color=warm anchor=w bg=bg;
+math ($( $cx + 30 ), $( $cy + 7 )) "\alpha" size=14 color=warm anchor=c;
+
+// 右侧的信息卡：一块淡红底，三行公式各用自己的线色。
+rect (500, 175) (760, 485) corner=14 fill=miss@0.09 stroke=miss@0.28 width=1;
+text (526, 452) "单位圆上的 30°" size=18 color=text;
+text (526, 426) "同一个角，三条线各量一次" size=12 color=text_secondary;
+
+math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=w;
+text (526, 366) "红线的长度" size=11 color=text_dim;
+math (526, 320) "\cos 30^\circ = \frac{\sqrt{3}}{2}" size=18 color=accent anchor=w;
+text (526, 300) "蓝线的长度" size=11 color=text_dim;
+math (526, 254) "\tan 30^\circ = \frac{1}{\sqrt{3}}" size=18 color=warm anchor=w;
+text (526, 234) "橙线的长度" size=11 color=text_dim;
+
+text (526, 200) "所有长度都按 r = 130 px 量" size=11 color=text_dim;

@@ -49,7 +49,7 @@ pub fn compile_with_font(
     let stmts = parse::parse(&src)?;
     let mut compiler = Compiler::default();
     compiler.declare(&stmts);
-    compiler.collect(&stmts, Xf::IDENTITY);
+    compiler.collect(&stmts, Xf::IDENTITY, font);
     compiler.emit_all(&stmts, Xf::IDENTITY, font);
     if !compiler.diags.is_empty() {
         return Err(compiler.diags);
@@ -232,10 +232,10 @@ impl Compiler {
     ///
     /// The number of `point` and named-path statements bounds the rounds: a chain
     /// can be no longer than the things it runs through.
-    fn collect(&mut self, stmts: &[Stmt], xf: Xf) {
+    fn collect(&mut self, stmts: &[Stmt], xf: Xf, font: &Font) {
         for _ in 0..=point_count(stmts) + path_count(stmts) {
             let before = (self.names.clone(), self.paths.clone());
-            self.collect_pass(stmts, xf);
+            self.collect_pass(stmts, xf, font);
             self.collect_paths(stmts, xf);
             if self.names == before.0 && self.paths == before.1 {
                 return;
@@ -243,21 +243,33 @@ impl Compiler {
         }
     }
 
-    fn collect_pass(&mut self, stmts: &[Stmt], xf: Xf) {
+    fn collect_pass(&mut self, stmts: &[Stmt], xf: Xf, font: &Font) {
+        // A place may depend on a style: `size=` and `pad=` can arrive through
+        // `style=`, and a `line`'s `corner=` decides where `(名字, t)` lands. So
+        // this pass walks the same scopes the writer will, or a named box would
+        // be measured with a size the figure never draws.
+        self.styles.push(BTreeMap::new());
         for stmt in stmts {
             match stmt {
+                Stmt::Style { name, keys, .. } => {
+                    self.styles
+                        .last_mut()
+                        .expect("scope")
+                        .insert(name.clone(), keys.clone());
+                }
                 Stmt::Point { at, name, .. } => {
                     let Some(p) = self.silent_point(at, xf) else {
                         continue;
                     };
                     self.names.insert(name.clone(), Place::Point(p));
                 }
-                Stmt::Rect { a, b, keys, .. } => {
+                Stmt::Rect { pts, fit, keys, .. } => {
                     let Some(name) = keyed_name(keys) else {
                         continue;
                     };
-                    let (Some(pa), Some(pb)) =
-                        (self.silent_local(a, xf), self.silent_local(b, xf))
+                    let k = self.box_keys(keys, font);
+                    let Some((pa, pb)) =
+                        self.rect_corners(pts, *fit, &k, At::collecting(xf))
                     else {
                         continue;
                     };
@@ -275,42 +287,59 @@ impl Compiler {
                         center: c,
                         u: (u.x - c.x, u.y - c.y),
                         v: (v.x - c.x, v.y - c.y),
+                        round: false,
                     };
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
                 Stmt::Circle {
-                    center, r, keys, ..
+                    pts, r, fit, keys, ..
                 } => {
                     let Some(name) = keyed_name(keys) else {
                         continue;
                     };
-                    let Some(c) = self.silent_point(center, xf) else {
+                    let k = self.box_keys(keys, font);
+                    let Some((c, r)) =
+                        self.circle_at(pts, *r, *fit, &k, At::collecting(xf))
+                    else {
                         continue;
                     };
                     // A circle has no width and height apart: both vectors are
                     // the radius, so `east` lands on the rim and not on the
-                    // corner of a box that contains it.
+                    // corner of a box that contains it. Both are read in local
+                    // space and mapped, the same way the corners above are.
+                    let centre = xf.apply(c);
                     let e = xf.apply(P::new(c.x + r, c.y));
                     let n = xf.apply(P::new(c.x, c.y + r));
                     let shape = Shape {
-                        center: c,
-                        u: (e.x - c.x, e.y - c.y),
-                        v: (n.x - c.x, n.y - c.y),
+                        center: centre,
+                        u: (e.x - centre.x, e.y - centre.y),
+                        v: (n.x - centre.x, n.y - centre.y),
+                        round: true,
                     };
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
                 Stmt::Group { keys, body, .. } => {
-                    self.collect_pass(body, self.group_xf(keys, xf));
+                    let inner = self.group_xf(keys, xf);
+                    self.collect_pass(body, inner, font);
                 }
                 _ => {}
             }
         }
+        self.styles.pop();
     }
 
     /// Every stroke that carries `name=`: the same four shapes `arrow` accepts,
     /// because a name names a stroke with two ends and a length to walk.
     fn collect_paths(&mut self, stmts: &[Stmt], xf: Xf) {
+        self.styles.push(BTreeMap::new());
         for stmt in stmts {
+            if let Stmt::Style { name, keys, .. } = stmt {
+                self.styles
+                    .last_mut()
+                    .expect("scope")
+                    .insert(name.clone(), keys.clone());
+                continue;
+            }
             if let Stmt::Group { keys, body, .. } = stmt {
                 self.collect_paths(body, self.group_xf(keys, xf));
                 continue;
@@ -328,6 +357,7 @@ impl Compiler {
                 self.paths.insert(name.to_string(), path);
             }
         }
+        self.styles.pop();
     }
 
     /// The transform a `group` adds. Keys that cannot be read yet count as zero
@@ -361,23 +391,49 @@ impl Compiler {
     /// well — first match wins, the same order `Keys::take` uses, or a label on
     /// the path would sit on a line the figure does not draw.
     fn silent_corner(&self, keys: &[Key]) -> f32 {
-        self.corner_in(keys, 0).unwrap_or(0.0).max(0.0)
+        self.num_in(keys, "corner", 0).unwrap_or(0.0).max(0.0)
     }
 
-    fn corner_in(&self, keys: &[Key], depth: usize) -> Option<f32> {
-        if let Some(d) = keys.iter().find_map(|k| match (k.name.as_str(), &k.value) {
-            ("corner", Some(Value::Num(n))) => Some(*n as f32),
+    /// One key, read through `style=` chains, without a word about a bad value.
+    fn num_in(&self, keys: &[Key], name: &str, depth: usize) -> Option<f32> {
+        self.key_in(keys, name, depth).and_then(|k| match k.value {
+            Some(Value::Num(n)) => Some(n as f32),
             _ => None,
-        }) {
-            return Some(d);
+        })
+    }
+
+    fn pair_in(&self, keys: &[Key], name: &str, depth: usize) -> Option<(f32, f32)> {
+        self.key_in(keys, name, depth).and_then(|k| match k.value {
+            Some(Value::Num(n)) => Some((n as f32, n as f32)),
+            Some(Value::Pair(a, b)) => Some((a, b)),
+            Some(Value::Coord(Coord::Abs(a, b))) => Some((a, b)),
+            _ => None,
+        })
+    }
+
+    fn ident_in(&self, keys: &[Key], name: &str, depth: usize) -> Option<String> {
+        self.key_in(keys, name, depth).and_then(|k| match k.value {
+            Some(Value::Ident(word)) => Some(word),
+            _ => None,
+        })
+    }
+
+    /// The first key of this name, here or inside a referenced style.
+    ///
+    /// A style is spliced in *after* the statement's own keys, so first match
+    /// wins in both readers — this one and `Keys::take` — and a statement key
+    /// therefore overrides a style's.
+    fn key_in(&self, keys: &[Key], name: &str, depth: usize) -> Option<Key> {
+        if let Some(k) = keys.iter().find(|k| k.name == name) {
+            return Some(k.clone());
         }
         if depth > 8 {
             return None;
         }
         keys.iter().find_map(|k| match (k.name.as_str(), &k.value) {
-            ("style", Some(Value::Ident(name))) => self
-                .lookup_style(name)
-                .and_then(|def| self.corner_in(def, depth + 1)),
+            ("style", Some(Value::Ident(style))) => self
+                .lookup_style(style)
+                .and_then(|def| self.key_in(def, name, depth + 1)),
             _ => None,
         })
     }
@@ -460,10 +516,12 @@ impl Compiler {
             Stmt::Line {
                 pts, closed, keys, ..
             } => {
-                let pts: Vec<P> = pts
+                let written = pts;
+                let pts: Vec<P> = written
                     .iter()
                     .map(|c| self.silent_point(c, xf))
                     .collect::<Option<_>>()?;
+                let pts = self.trim_ends(&pts, written);
                 // A corner changes the geometry the path table reports, so it
                 // has to be read here too — otherwise a label at `(name, 0.5)`
                 // would sit on the sharp polyline the figure does not draw.
@@ -493,16 +551,18 @@ impl Compiler {
                     .map(|c| self.silent_point(c, xf))
                     .collect::<Option<_>>()?;
                 Some(Item::Curve {
-                    p0: p[0],
+                    p0: self.border_of(&pts[0], p[0], p[1]),
                     c1: p[1],
                     c2: p[2],
-                    p3: p[3],
+                    p3: self.border_of(&pts[3], p[3], p[2]),
                     style,
                 })
             }
             Stmt::Bend { from, to, lift, .. } => {
                 let a = self.silent_point(from, xf)?;
                 let b = self.silent_point(to, xf)?;
+                let a = self.border_of(from, a, b);
+                let b = self.border_of(to, b, a);
                 let (c1, c2) = bend_controls(a, b, *lift);
                 Some(Item::Curve {
                     p0: a,
@@ -558,6 +618,18 @@ impl Compiler {
                 let rotate = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
                 let scale = keys.num("scale", &mut self.diags).unwrap_or(1.0);
                 self.report_leftovers(&keys);
+                if scale.abs() < 1e-6 {
+                    // Everything inside would collapse onto one point, and a
+                    // named point could not be pulled back through the frame:
+                    // `fit` divides by the scale. A figure that draws nothing is
+                    // a figure with a mistake in it, so say so.
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "`scale=0` 把图缩成一个点：缩放要一个非零的数".into(),
+                    });
+                    return;
+                }
                 let origin = at.map_or(P::new(0.0, 0.0), |c| self.point(&c, xf, line));
                 let inner = Xf {
                     tx: origin.x,
@@ -601,7 +673,9 @@ impl Compiler {
                 pts, closed, keys, ..
             } => {
                 let line = stmt.line();
-                let pts: Vec<P> = pts.iter().map(|c| self.point(c, xf, line)).collect();
+                let written = pts;
+                let pts: Vec<P> = written.iter().map(|c| self.point(c, xf, line)).collect();
+                let pts = self.trim_ends(&pts, written);
                 let mut keys = self.keys(keys.clone());
                 // The name was read in the collect pass; take it so it is not
                 // reported as a key this statement cannot use. A closed line has
@@ -633,10 +707,10 @@ impl Compiler {
                 let style = self.resolve_style(&mut keys);
                 self.report_leftovers(&keys);
                 let item = Item::Curve {
-                    p0: p[0],
+                    p0: self.border_of(&pts[0], p[0], p[1]),
                     c1: p[1],
                     c2: p[2],
-                    p3: p[3],
+                    p3: self.border_of(&pts[3], p[3], p[2]),
                     style,
                 };
                 self.no_direction(&item, &style, line);
@@ -652,6 +726,8 @@ impl Compiler {
                 let line = stmt.line();
                 let a = self.point(from, xf, line);
                 let b = self.point(to, xf, line);
+                let a = self.border_of(from, a, b);
+                let b = self.border_of(to, b, a);
                 let mut keys = self.keys(keys.clone());
                 let _ = keys.take("name");
                 let style = self.resolve_style(&mut keys);
@@ -755,56 +831,128 @@ impl Compiler {
                     style,
                 });
             }
-            Stmt::Rect { a, b, keys, .. } => {
+            Stmt::Rect { pts, fit, keys, .. } => {
                 let line = stmt.line();
-                let pa = self.point(a, xf, line);
-                let pb = self.point(b, xf, line);
+                let node = node_in(keys, font, &mut self.diags);
                 let mut keys = self.keys(keys.clone());
                 // The name was read in the collect pass, as a shape: it keeps
                 // its nine anchors and nothing else. Taking the key here keeps
                 // it from being reported as one this statement cannot use.
                 let _ = keys.take("name");
+                // `fit` is a flag of the statement, not of a style: what a box
+                // wraps is a fact about that line of the file.
+                if keys.flag("fit", &mut self.diags) && !*fit {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "`fit` 不能放在 `style=` 里：一条语句围什么，得在这条语句上写".into(),
+                    });
+                }
+                if node.is_some() && (xf.s - 1.0).abs() > 1e-6 {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "字撑开的形状不能放在 `scale=` 里：框会跟着坐标缩，字不会；\
+                              要么写死 `size=`，要么把字写成另一条 `text`"
+                            .into(),
+                    });
+                    return;
+                }
+                // The label's own keys were read by `node_in`, from the
+                // statement as written; taking them here keeps the shape from
+                // reporting them as keys it cannot use.
+                for name in ["text", "math", "font", "inset", "min"] {
+                    let _ = keys.take(name);
+                }
+                let k = BoxKeys {
+                    size: keys.pair("size", &mut self.diags),
+                    hang: keys.hang(&mut self.diags),
+                    pad: keys.num("pad", &mut self.diags),
+                    node: node.as_ref().map(|n| self.node_box(n)),
+                    min: keys.num("min", &mut self.diags),
+                };
                 let corner = self.corner(&mut keys, line);
                 let style = self.resolve_style(&mut keys);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`rect`");
-                if xf.sin.abs() > f32::EPSILON {
-                    // A turned rectangle is no longer an axis-aligned box, and
-                    // the two given corners are *opposite* ones: their min/max
-                    // describes a different, smaller shape (28×28 at 30° came
-                    // out 10×38). Four corners as one closed stroke keep it. The
-                    // corners have to be read in local space, which a named
-                    // point no longer has — it was resolved to world space when
-                    // it was defined.
-                    match (a, b) {
-                        (Coord::Abs(ax, ay), Coord::Abs(bx, by)) => {
-                            let corners: Vec<P> = [
-                                (*ax, *ay),
-                                (*bx, *ay),
-                                (*bx, *by),
-                                (*ax, *by),
-                            ]
-                            .iter()
-                            .map(|&(x, y)| xf.apply(P::new(x, y)))
-                            .collect();
-                            let item = self.stroked(corners, true, corner, style, line);
-                            self.push(item);
-                        }
-                        _ => self.diags.push(Diag {
+                let turned = xf.sin.abs() > f32::EPSILON;
+
+                if !*fit && k.size.is_none() && k.node.is_none() && k.min.is_none() {
+                    // Two written corners, through the same reader as always: a
+                    // name is in world space already, and `unapply`-ing it only
+                    // to map it back would move the last digits of every box.
+                    if k.pad.is_some() {
+                        self.diags.push(Diag {
                             line,
                             col: 1,
-                            msg: "旋转的 group 里 rect 的两个角都要写绝对坐标：命名点已经是\
-                                  世界坐标，转不回去了"
-                                .into(),
-                        }),
+                            msg: "`pad=` 是给 `fit` 的：这个盒子没有要围的东西".into(),
+                        });
+                        return;
                     }
+                    if k.hang.is_some() {
+                        self.diags.push(Diag {
+                            line,
+                            col: 1,
+                            msg: "`anchor=` 要配 `size=`：盒子得有尺寸，才知道哪一边落在这个点上"
+                                .into(),
+                        });
+                        return;
+                    }
+                    if pts.len() != 2 {
+                        self.diags.push(Diag {
+                            line,
+                            col: 1,
+                            msg: format!(
+                                "`rect` 要么两个角，要么 `size=` 加一个点，要么 `fit` 加一串要\
+                                 围住的东西（这里给了 {} 个坐标）",
+                                pts.len()
+                            ),
+                        });
+                        return;
+                    }
+                    if turned {
+                        // Four corners as one closed stroke: the two written
+                        // corners are *opposite* ones, and their min/max
+                        // describes a different, smaller shape (28×28 at 30°
+                        // came out 10×38).
+                        let a = self.local_point(&pts[0], xf, line);
+                        let b = self.local_point(&pts[1], xf, line);
+                        let item = self.box_path(a, b, xf, corner, style, line);
+                        self.push(item);
+                    } else {
+                        let pa = self.point(&pts[0], xf, line);
+                        let pb = self.point(&pts[1], xf, line);
+                        self.push(Item::Rect {
+                            min: P::new(pa.x.min(pb.x), pa.y.min(pb.y)),
+                            max: P::new(pa.x.max(pb.x), pa.y.max(pb.y)),
+                            radius: corner,
+                            style,
+                        });
+                    }
+                    return;
+                }
+
+                let Some((a, b)) =
+                    self.rect_corners(pts, *fit, &k, At::writing(xf, line))
+                else {
+                    return;
+                };
+                if turned {
+                    let item = self.box_path(a, b, xf, corner, style, line);
+                    self.push(item);
                 } else {
+                    let pa = xf.apply(a);
+                    let pb = xf.apply(b);
                     self.push(Item::Rect {
                         min: P::new(pa.x.min(pb.x), pa.y.min(pb.y)),
                         max: P::new(pa.x.max(pb.x), pa.y.max(pb.y)),
                         radius: corner,
                         style,
                     });
+                }
+                if let Some(n) = node {
+                    let mid = P::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+                    self.push_node(n, xf.apply(mid), xf.degrees());
                 }
             }
             Stmt::Grid {
@@ -840,23 +988,16 @@ impl Compiler {
                 // origin phase would leave the frame's left edge without a line.
                 let turned = xf.sin.abs() > f32::EPSILON;
                 let (lo, hi, step) = if turned {
-                    match (a, b) {
-                        (Coord::Abs(ax, ay), Coord::Abs(bx, by)) => (
-                            P::new(ax.min(*bx), ay.min(*by)),
-                            P::new(ax.max(*bx), ay.max(*by)),
-                            *step,
-                        ),
-                        _ => {
-                            self.diags.push(Diag {
-                                line,
-                                col: 1,
-                                msg: "旋转的 group 里 grid 的两个角都要写绝对坐标：命名点已经\
-                                      是世界坐标，转不回去了"
-                                    .into(),
-                            });
-                            return;
-                        }
-                    }
+                    // Built in the statement's own space, one line at a time
+                    // mapped — so a turned grid is still a square grid, and its
+                    // corners may be named points like a `rect`'s.
+                    let pa = self.local_point(a, xf, line);
+                    let pb = self.local_point(b, xf, line);
+                    (
+                        P::new(pa.x.min(pb.x), pa.y.min(pb.y)),
+                        P::new(pa.x.max(pb.x), pa.y.max(pb.y)),
+                        *step,
+                    )
                 } else {
                     let pa = self.point(a, xf, line);
                     let pb = self.point(b, xf, line);
@@ -918,20 +1059,71 @@ impl Compiler {
                 }
             }
             Stmt::Circle {
-                center, r, keys, ..
+                pts, r, fit, keys, ..
             } => {
                 let line = stmt.line();
-                let c = self.point(center, xf, line);
+                let node = node_in(keys, font, &mut self.diags);
                 let mut keys = self.keys(keys.clone());
                 let _ = keys.take("name");
+                let _ = keys.flag("fit", &mut self.diags);
+                let pad = keys.num("pad", &mut self.diags);
+                for (name, why) in [
+                    ("size", "`size=` 是给 `rect` 的：圆的尺寸就是一个 `r=`"),
+                    ("anchor", "`circle` 挂的是圆心；要贴边就把 `r` 算进坐标"),
+                ] {
+                    if let Some(k) = keys.take(name) {
+                        self.diags.push(Diag {
+                            line: k.line,
+                            col: k.col,
+                            msg: why.to_string(),
+                        });
+                    }
+                }
+                for name in ["text", "math", "font", "inset", "min"] {
+                    let _ = keys.take(name);
+                }
                 let style = self.resolve_style(&mut keys);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`circle`");
+                if node.is_some() && (xf.s - 1.0).abs() > 1e-6 {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "字撑开的圆不能放在 `scale=` 里：半径会跟着坐标缩，字不会；\
+                              要么写死 `r=`，要么把字写成另一条 `text`"
+                            .into(),
+                    });
+                    return;
+                }
+                let k = BoxKeys {
+                    size: None,
+                    hang: None,
+                    pad,
+                    node: node.as_ref().map(|n| self.node_box(n)),
+                    min: keys.num("min", &mut self.diags),
+                };
+                let Some((local_center, r)) =
+                    self.circle_at(pts, *r, *fit, &k, At::writing(xf, line))
+                else {
+                    return;
+                };
+                // The plain form keeps reading its centre the way it always has:
+                // a name is already in world space, and pulling it back through
+                // `unapply` only to push it forward again would move the last
+                // digits of every circle that sits on a named point.
+                let c = if *fit {
+                    xf.apply(local_center)
+                } else {
+                    self.point(&pts[0], xf, line)
+                };
                 self.push(Item::Circle {
                     center: c,
                     r: r * xf.s,
                     style,
                 });
+                if let Some(n) = node {
+                    self.push_node(n, c, xf.degrees());
+                }
             }
             Stmt::Text { at, text, keys, .. } => {
                 let line = stmt.line();
@@ -952,6 +1144,16 @@ impl Compiler {
                 let sloped = keys.flag("sloped", &mut self.diags);
                 let above = keys.num("above", &mut self.diags);
                 let below = keys.num("below", &mut self.diags);
+                // `bg=` is TikZ's `node[fill=white]`: the patch a label wears so
+                // that it can cross a grid line instead of the line running
+                // through it. `inset=` is the gap between ink and patch edge,
+                // TikZ's `inner sep`; it is a length, so `scale` moves it.
+                let bg = keys.color("bg", &mut self.diags).flatten();
+                let inset = if bg.is_some() {
+                    keys.num("inset", &mut self.diags).unwrap_or(2.0)
+                } else {
+                    2.0
+                };
                 // Both of these are the path speaking: an angle and a side only
                 // exist on a path, and each has exactly one way to be said.
                 if sloped && rotate.is_some() {
@@ -1001,6 +1203,21 @@ impl Compiler {
                 } else {
                     xf.degrees()
                 };
+                if let Some(bg) = bg {
+                    self.backdrop(
+                        pos,
+                        Patch {
+                            w: face.width(font, text, size),
+                            up: face.ascent(font) * size,
+                            down: face.descent(font) * size,
+                            anchor,
+                            inset,
+                            color: bg,
+                            turn: rotate + turn,
+                        },
+                        line,
+                    );
+                }
                 self.push(Item::Text {
                     pos,
                     anchor,
@@ -1026,6 +1243,14 @@ impl Compiler {
                     .unwrap_or(Rgba::rgb(0.95, 0.97, 1.0));
                 let inline = keys.flag("inline", &mut self.diags);
                 let display = keys.flag("display", &mut self.diags);
+                // Same patch as `text`: a formula set over a grid needs its own
+                // ground, and the box the engine already measured is that ground.
+                let bg = keys.color("bg", &mut self.diags).flatten();
+                let inset = if bg.is_some() {
+                    keys.num("inset", &mut self.diags).unwrap_or(2.0)
+                } else {
+                    2.0
+                };
                 let style = if inline && display {
                     self.diags.push(Diag {
                         line,
@@ -1042,16 +1267,33 @@ impl Compiler {
                 self.report_leftovers(&keys);
                 self.no_ends(&paint, line, "`math`");
                 match math::typeset(latex, size, color, style) {
-                    Ok(set) => self.push(Item::Math {
-                        pos,
-                        anchor,
-                        latex: latex.clone(),
-                        size,
-                        color,
-                        style,
-                        metrics: set.metrics,
-                        parts: set.parts,
-                    }),
+                    Ok(set) => {
+                        if let Some(bg) = bg {
+                            self.backdrop(
+                                pos,
+                                Patch {
+                                    w: set.metrics.width,
+                                    up: set.metrics.ascent,
+                                    down: set.metrics.descent,
+                                    anchor,
+                                    inset,
+                                    color: bg,
+                                    turn: 0.0,
+                                },
+                                line,
+                            );
+                        }
+                        self.push(Item::Math {
+                            pos,
+                            anchor,
+                            latex: latex.clone(),
+                            size,
+                            color,
+                            style,
+                            metrics: set.metrics,
+                            parts: set.parts,
+                        });
+                    }
                     Err(err) => self.diags.push(Diag {
                         line,
                         col: 1,
@@ -1176,6 +1418,37 @@ impl Compiler {
 
     /// Resolves one coordinate. `line` is the statement it came from: a missing
     /// name is reported there, not at a made-up position.
+    /// TikZ trims every path that names a node to that node's border, so
+    /// `line (a) (b)` joins two shapes rather than their middles.
+    ///
+    /// Only the two ends are trimmed: a shape in the middle of a path would need
+    /// both directions satisfied (TikZ bisects them), and no figure has asked
+    /// for that yet. An anchored coordinate — `(a.west)` — is a point the author
+    /// chose, so it is left where it was put.
+    fn trim_ends(&self, pts: &[P], written: &[Coord]) -> Vec<P> {
+        let mut out = pts.to_vec();
+        if pts.len() < 2 {
+            return out;
+        }
+        let last = pts.len() - 1;
+        for (i, toward) in [(0usize, 1usize), (last, last - 1)] {
+            out[i] = self.border_of(&written[i], pts[i], pts[toward]);
+        }
+        out
+    }
+
+    /// One end of a path, moved to the border of the shape it names — if it
+    /// names one.
+    fn border_of(&self, c: &Coord, at: P, toward: P) -> P {
+        let Coord::Named(name) = c else {
+            return at;
+        };
+        match self.names.get(name) {
+            Some(Place::Shape(shape)) => shape.border(toward),
+            _ => at,
+        }
+    }
+
     fn point(&mut self, c: &Coord, xf: Xf, line: u32) -> P {
         match c {
             Coord::Abs(x, y) => xf.apply(P::new(*x, *y)),
@@ -1524,6 +1797,471 @@ impl Compiler {
         self.items.push(item);
     }
 
+    /// The patch a run stands on, when it asked for one (`bg=`).
+    ///
+    /// This is `node[fill=white]` in TikZ, and it earns its keep in the first
+    /// figure of the manual: every tick label and every coloured formula sits
+    /// on a grid line, and a grid line through a digit reads as a smudge. The
+    /// patch is axis-aligned, so a turned run cannot wear one — the patch would
+    /// stay put while the run swung out from under it.
+    fn backdrop(&mut self, pos: P, patch: Patch, line: u32) {
+        let Patch {
+            w,
+            up,
+            down,
+            anchor,
+            inset,
+            color,
+            turn,
+        } = patch;
+        if turn != 0.0 {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "`bg=` 只配不转的文字：底框跟不上 `rotate=` / `sloped`".into(),
+            });
+            return;
+        }
+        let (x0, x1) = anchor_span(pos.x, w, anchor);
+        self.push(Item::Rect {
+            min: P::new(x0 - inset, pos.y - down - inset),
+            max: P::new(x1 + inset, pos.y + up + inset),
+            radius: 0.0,
+            style: Style {
+                fill: Some(color),
+                ..Style::default()
+            },
+        });
+    }
+
+    // ---- boxes whose geometry comes from somewhere else (`docs/PLAN4.md`) ----
+
+    /// Reports, unless this is the collect pass.
+    ///
+    /// The collect pass runs before the tables are complete, so a miss there is
+    /// either next round's job or the writer's error to report — saying it twice
+    /// would put the same sentence in the file twice.
+    fn note(&mut self, at: At, msg: String) {
+        if !at.quiet {
+            self.diags.push(Diag {
+                line: at.line,
+                col: 1,
+                msg,
+            });
+        }
+    }
+
+    /// The frame a `rect` needs to hold these words: `inset` on every side.
+    fn node_box(&self, n: &Node) -> (f32, f32) {
+        (n.w + 2.0 * n.inset, n.up + n.down + 2.0 * n.inset)
+    }
+
+    /// The label, centred in the shape it belongs to.
+    ///
+    /// A run is placed by its baseline, and "centred" means the middle of the
+    /// ink, not the middle of the line: the two differ by half of what hangs
+    /// above the baseline against what hangs below.
+    fn push_node(&mut self, n: Node, center: P, turn: f32) {
+        let pos = P::new(center.x, center.y + (n.down - n.up) / 2.0);
+        match n.body {
+            NodeBody::Text { body, face } => self.push(Item::Text {
+                pos,
+                anchor: Anchor::Center,
+                text: body,
+                size: n.size,
+                color: n.color,
+                face,
+                rotate: turn,
+            }),
+            NodeBody::Math { latex, style, set } => self.push(Item::Math {
+                pos,
+                anchor: Anchor::Center,
+                latex,
+                size: n.size,
+                color: n.color,
+                style,
+                metrics: set.metrics,
+                parts: set.parts,
+            }),
+        }
+    }
+
+    /// `size=`, `anchor=` and `pad=`, read through `style=` chains and without a
+    /// word about anything wrong on the way.
+    fn box_keys(&self, keys: &[Key], font: &Font) -> BoxKeys {
+        // A label's words are measured here too, silently: the collect pass has
+        // to know how big a named shape is before the writer runs. What is wrong
+        // with a label (and there are only two things that can be) is the
+        // writer's sentence to say.
+        let mut sink = Vec::new();
+        let node = node_in(keys, font, &mut sink).map(|n| self.node_box(&n));
+        BoxKeys {
+            size: self.pair_in(keys, "size", 0),
+            hang: self
+                .ident_in(keys, "anchor", 0)
+                .and_then(|word| hang_sign(&word)),
+            pad: self.num_in(keys, "pad", 0),
+            node,
+            min: self.num_in(keys, "min", 0),
+        }
+    }
+
+    /// A coordinate in the statement's own space: silently when this is the
+    /// collect pass, with the usual diagnostics when it is the writer.
+    fn local_maybe(&mut self, c: &Coord, at: At) -> Option<P> {
+        if at.quiet {
+            self.silent_local(c, at.xf)
+        } else {
+            let p = self.local_point(c, at.xf, at.line);
+            Some(p)
+        }
+    }
+
+    /// The two corners a `rect` occupies, in its own space.
+    ///
+    /// Three ways to know a box, one answer (`docs/PLAN4.md` §3.1): two corners
+    /// as written, one point plus `size=` and the anchor the box hangs by, or a
+    /// list of things to wrap. Which one was meant cannot be decided while
+    /// parsing, because `size=` may arrive through a `style=`.
+    fn rect_corners(
+        &mut self,
+        pts: &[Coord],
+        fit: bool,
+        k: &BoxKeys,
+        at: At,
+    ) -> Option<(P, P)> {
+        if fit {
+            if k.size.is_some() {
+                self.note(
+                    at,
+                    "`size=` 与 `fit` 只能写一个：`fit` 的尺寸是围出来的".into(),
+                );
+                return None;
+            }
+            if k.hang.is_some() {
+                self.note(at, "`fit` 的框自己摆，不再写 `anchor=`".into());
+                return None;
+            }
+            if k.node.is_some() {
+                self.note(
+                    at,
+                    "`fit` 的尺寸是围出来的，装不下字：字写成另一条 `text`，或改用 `size=`".into(),
+                );
+                return None;
+            }
+            if k.min.is_some() {
+                self.note(at, "`fit` 的尺寸是围出来的，不再写 `min=` 这个下限".into());
+                return None;
+            }
+            return self.fit_corners(pts, k.pad.unwrap_or(0.0), at);
+        }
+        match k.size {
+            Some((w, h)) => {
+                if k.min.is_some() {
+                    self.note(
+                        at,
+                        "`min=` 是字撑开的框的下限，`size=` 已经是尺寸：两个一起写没有意义".into(),
+                    );
+                    return None;
+                }
+                if pts.len() != 1 {
+                    self.note(
+                        at,
+                        format!(
+                            "`size=` 之后只给一个点（`anchor=` 说盒子的哪一边落在它上面），\
+                             这里给了 {} 个坐标",
+                            pts.len()
+                        ),
+                    );
+                    return None;
+                }
+                if w < 0.0 || h < 0.0 {
+                    self.note(
+                        at,
+                        format!(
+                            "`size=({}, {})` 里的负数不是尺寸：宽和高都要 ≥ 0",
+                            fmt_num(w),
+                            fmt_num(h)
+                        ),
+                    );
+                    return None;
+                }
+                if let Some((tw, th)) = k.node
+                    && (tw > w + 1e-3 || th > h + 1e-3)
+                {
+                    self.note(
+                        at,
+                        format!(
+                            "字放不进 {}×{} 的盒子：它要 {}×{}（四边各留 `inset=`）；改 `size=` 或缩 `font=`",
+                            fmt_num(w),
+                            fmt_num(h),
+                            fmt_num(tw),
+                            fmt_num(th)
+                        ),
+                    );
+                    return None;
+                }
+                let p = self.local_maybe(&pts[0], at)?;
+                // The anchor sits at this fraction of the box, so the box starts
+                // that much before it: `west` (sx = -1) starts at the point, and
+                // `center` starts half a width before it.
+                let (sx, sy) = k.hang.unwrap_or((0.0, 0.0));
+                let min = P::new(p.x - (sx + 1.0) / 2.0 * w, p.y - (sy + 1.0) / 2.0 * h);
+                Some((min, P::new(min.x + w, min.y + h)))
+            }
+            None => {
+                if k.pad.is_some() {
+                    self.note(at, "`pad=` 是给 `fit` 的：这个盒子没有要围的东西".into());
+                    return None;
+                }
+                if k.min.is_some() && k.node.is_none() {
+                    self.note(
+                        at,
+                        "`min=` 是字撑开的框的下限：没有字，尺寸写 `size=`（或两个角）".into(),
+                    );
+                    return None;
+                }
+                // The fourth way to know a box: no size written, but words
+                // inside. Then the box *is* the words plus `inset`, and one
+                // point says where it hangs — which is all a node is.
+                if let Some((tw, th)) = k.node {
+                    if pts.len() != 1 {
+                        self.note(
+                            at,
+                            format!(
+                                "装字的盒子要一个点（`anchor=` 说盒子的哪一边落在它上面）：\
+                                 这里给了 {} 个坐标",
+                                pts.len()
+                            ),
+                        );
+                        return None;
+                    }
+                    // `min=` is TikZ's `minimum size`: the box never comes out
+                    // smaller than this, which is how a Petri place stays a
+                    // readable circle when its label is three characters long.
+                    let floor = k.min.unwrap_or(0.0);
+                    let (tw, th) = (tw.max(floor), th.max(floor));
+                    let p = self.local_maybe(&pts[0], at)?;
+                    let (sx, sy) = k.hang.unwrap_or((0.0, 0.0));
+                    let min = P::new(p.x - (sx + 1.0) / 2.0 * tw, p.y - (sy + 1.0) / 2.0 * th);
+                    return Some((min, P::new(min.x + tw, min.y + th)));
+                }
+                if pts.len() != 2 {
+                    self.note(
+                        at,
+                        format!(
+                            "`rect` 要么两个角，要么 `size=` 加一个点，要么 `fit` 加一串\
+                             要围住的东西（这里给了 {} 个坐标）",
+                            pts.len()
+                        ),
+                    );
+                    return None;
+                }
+                let a = self.local_maybe(&pts[0], at)?;
+                let b = self.local_maybe(&pts[1], at)?;
+                Some((a, b))
+            }
+        }
+    }
+
+    /// The box that wraps a list of places, in the statement's own space.
+    ///
+    /// Every item contributes the corners it occupies, pulled back through the
+    /// frame: a frame inside a turned `group` therefore hugs along the group's
+    /// own axes and turns with it (`docs/PLAN4.md` §3.5).
+    fn fit_corners(&mut self, pts: &[Coord], pad: f32, at: At) -> Option<(P, P)> {
+        let mut b: Option<(P, P)> = None;
+        for c in pts {
+            for p in self.item_corners(c, at)? {
+                match &mut b {
+                    None => b = Some((p, p)),
+                    Some((lo, hi)) => {
+                        lo.x = lo.x.min(p.x);
+                        lo.y = lo.y.min(p.y);
+                        hi.x = hi.x.max(p.x);
+                        hi.y = hi.y.max(p.y);
+                    }
+                }
+            }
+        }
+        let (mut lo, mut hi) = b?;
+        let (w, h) = (hi.x - lo.x, hi.y - lo.y);
+        // `pad` is a length, not a coordinate: like `corner` it keeps its number
+        // when a group is scaled, so it is divided by the scale to travel in a
+        // frame that will multiply it back.
+        let d = pad / at.xf.s.abs();
+        lo = P::new(lo.x - d, lo.y - d);
+        hi = P::new(hi.x + d, hi.y + d);
+        if hi.x < lo.x || hi.y < lo.y {
+            self.note(
+                at,
+                format!(
+                    "`pad={}` 把框收反了：围出来的东西只有 {}×{}",
+                    fmt_num(pad),
+                    fmt_num(w),
+                    fmt_num(h)
+                ),
+            );
+            return None;
+        }
+        Some((lo, hi))
+    }
+
+    /// The corners one `fit` item contributes, in the statement's own space.
+    ///
+    /// A named shape contributes four; everything else is one point — including
+    /// `(名字.center)` and `(路径名, t)`, which are coordinates and not shapes
+    /// (`docs/PLAN4.md` §3.2).
+    fn item_corners(&mut self, c: &Coord, at: At) -> Option<Vec<P>> {
+        if let Coord::Named(name) = c {
+            match self.names.get(name) {
+                Some(Place::Shape(s)) => {
+                    let (cx, cy) = (s.center.x, s.center.y);
+                    let mut out = Vec::with_capacity(4);
+                    for (sx, sy) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
+                    {
+                        let p = P::new(
+                            cx + sx * s.u.0 + sy * s.v.0,
+                            cy + sx * s.u.1 + sy * s.v.1,
+                        );
+                        out.push(at.xf.unapply(p));
+                    }
+                    return Some(out);
+                }
+                Some(Place::Point(_)) => {}
+                None => {
+                    if self.paths.contains_key(name) {
+                        self.note(
+                            at,
+                            format!("`{name}` 是一条线，没有外框；`fit` 围的是点与形状"),
+                        );
+                        return None;
+                    }
+                    // A name nobody wrote falls through to `local_maybe`, which
+                    // says so in the writer's voice.
+                }
+            }
+        }
+        let p = self.local_maybe(c, at)?;
+        Some(vec![p])
+    }
+
+    /// The centre and radius a `circle` draws, in its own space.
+    ///
+    /// `fit` takes both from the box it wraps, and the radius is the length of
+    /// that box's radius vector — the half diagonal, not half a side: PGF's
+    /// `circle` shape is built that way (`pgfmoduleshapes.code.tex:1187-1250`),
+    /// so a circle around a wide box clears its corners.
+    fn circle_at(
+        &mut self,
+        pts: &[Coord],
+        r: Option<f32>,
+        fit: bool,
+        k: &BoxKeys,
+        at: At,
+    ) -> Option<(P, f32)> {
+        if fit {
+            if let Some(r) = r {
+                self.note(
+                    at,
+                    format!(
+                        "`circle fit` 的半径是围出来的，不再写 `r={}`；要指定半径就围不住东西",
+                        fmt_num(r)
+                    ),
+                );
+                return None;
+            }
+            if k.size.is_some() || k.hang.is_some() {
+                self.note(
+                    at,
+                    "`circle fit` 只收 `pad=`：圆心与半径都是围出来的".into(),
+                );
+                return None;
+            }
+            if k.node.is_some() {
+                self.note(
+                    at,
+                    "`circle fit` 的半径是围出来的，装不下字：字写成另一条 `text`".into(),
+                );
+                return None;
+            }
+            if k.min.is_some() {
+                self.note(at, "`circle fit` 的半径是围出来的，不再写 `min=` 这个下限".into());
+                return None;
+            }
+            let (lo, hi) = self.fit_corners(pts, k.pad.unwrap_or(0.0), at)?;
+            let (w, h) = (hi.x - lo.x, hi.y - lo.y);
+            let c = P::new((lo.x + hi.x) / 2.0, (lo.y + hi.y) / 2.0);
+            return Some((c, (w * w + h * h).sqrt() / 2.0));
+        }
+        if pts.len() != 1 {
+            self.note(
+                at,
+                format!("`circle` 要一个圆心坐标（这里给了 {} 个）", pts.len()),
+            );
+            return None;
+        }
+        if k.pad.is_some() {
+            self.note(at, "`pad=` 是给 `fit` 的：这个圆没有要围的东西".into());
+            return None;
+        }
+        let c = self.local_maybe(&pts[0], at)?;
+        let Some((tw, th)) = k.node else {
+            if k.min.is_some() {
+                self.note(
+                    at,
+                    "`min=` 是字撑开的圆的下限：没有字，半径写 `r=`".into(),
+                );
+                return None;
+            }
+            return Some((c, r?));
+        };
+        // The radius a node's circle needs is the half diagonal of the frame its
+        // words need, the same rule `circle fit` uses. A written `r=` that is
+        // smaller is reported with both numbers rather than rounded up.
+        if k.min.is_some() && r.is_some() {
+            self.note(
+                at,
+                "`min=` 是字撑开时的下限，`r=` 已经是半径：两个一起写没有意义".into(),
+            );
+            return None;
+        }
+        let need = ((tw / 2.0).powi(2) + (th / 2.0).powi(2)).sqrt()
+            .max(k.min.unwrap_or(0.0) / 2.0);
+        match r {
+            Some(r) if r + 1e-3 < need => {
+                self.note(
+                    at,
+                    format!(
+                        "字放不进 r={} 的圆：它要 r={}（四周各留 `inset=`）；改 `r=` 或缩 `font=`",
+                        fmt_num(r),
+                        fmt_num(need)
+                    ),
+                );
+                None
+            }
+            Some(r) => Some((c, r)),
+            None => Some((c, need)),
+        }
+    }
+
+    /// A turned box: four corners in the statement's own space, as one closed
+    /// stroke. The two corners are opposite ones, so their min/max would
+    /// describe a different, smaller shape (28×28 at 30° came out 10×38).
+    fn box_path(
+        &mut self,
+        a: P,
+        b: P,
+        xf: Xf,
+        corner: f32,
+        style: Style,
+        line: u32,
+    ) -> Item {
+        let corners = [a, P::new(b.x, a.y), b, P::new(a.x, b.y)];
+        let pts: Vec<P> = corners.iter().map(|p| xf.apply(*p)).collect();
+        self.stroked(pts, true, corner, style, line)
+    }
+
     /// `corner=`: how far each edge is cut back at a vertex — TikZ's *inset*,
     /// not a radius. On a right angle the two are the same number; on any other
     /// angle they are not, and the one that reads "how much of the corner is
@@ -1603,6 +2341,66 @@ impl Compiler {
             }
         }
         Item::Line { pts, closed, style }
+    }
+}
+
+/// Where a statement is being read: its frame, the line to blame, and whether
+/// this is the pass that may speak.
+///
+/// A box is built twice — once to give its name a place, once to draw it — and
+/// the two passes differ in exactly these three things.
+#[derive(Clone, Copy)]
+struct At {
+    xf: Xf,
+    line: u32,
+    quiet: bool,
+}
+
+impl At {
+    /// The collect pass: no frame to blame and nothing to say.
+    fn collecting(xf: Xf) -> At {
+        At {
+            xf,
+            line: 0,
+            quiet: true,
+        }
+    }
+
+    /// The writer: the statement's own line, and a voice.
+    fn writing(xf: Xf, line: u32) -> At {
+        At {
+            xf,
+            line,
+            quiet: false,
+        }
+    }
+}
+
+/// The three keys that describe a box's geometry, already read.
+///
+/// `size=` and `pad=` are lengths; `hang` is where the box's anchor sits, as a
+/// multiple of each half-side. Both passes need the same three numbers, so they
+/// are read once here and passed on rather than re-read (`docs/PLAN4.md` §3.1).
+struct BoxKeys {
+    size: Option<(f32, f32)>,
+    hang: Option<(f32, f32)>,
+    pad: Option<f32>,
+    /// The frame the shape's words need, if it holds any (`docs/PLAN6.md`).
+    node: Option<(f32, f32)>,
+    /// TikZ's `minimum size`: a floor under the frame, not a size.
+    min: Option<f32>,
+}
+
+/// Where a hang word sits on a box.
+///
+/// The nine compass words, plus the three short spellings `text` has always
+/// taken, so that `anchor=` reads the same on a label and on a box.
+fn hang_sign(word: &str) -> Option<(f32, f32)> {
+    match word {
+        "w" => Some((-1.0, 0.0)),
+        "c" => Some((0.0, 0.0)),
+        "e" => Some((1.0, 0.0)),
+        _ => Shape::sign(word),
     }
 }
 
@@ -1749,6 +2547,171 @@ fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
     }
 }
 
+/// A shape's own label — TikZ's *node text*, and the reason a node is one object
+/// rather than a box plus a string dropped at its centre.
+///
+/// The words are measured **before** the shape is sized: PGF's `circle` takes
+/// its radius from the text's half diagonal plus `inner sep`
+/// (`pgfmoduleshapes.code.tex:1198-1250`), and every other shape grows its frame
+/// the same way. `inset=` is that `inner sep`.
+///
+/// One place we do not copy TikZ: a written `size=` (or `r=`) is **exact** here,
+/// and words that do not fit are reported with the numbers, instead of the shape
+/// quietly growing past them. TikZ's `minimum size` is a floor and its frame is
+/// the max of the two; with `size=` already meaning "this is the size" in a
+/// figure, a second, weaker floor is a third way to answer "how big is this box".
+struct Node {
+    body: NodeBody,
+    /// The ink's box, measured from the baseline: what the shape has to hold.
+    w: f32,
+    up: f32,
+    down: f32,
+    /// `inner sep`, on every side.
+    inset: f32,
+    /// The type size the box was measured at.
+    size: f32,
+    color: Rgba,
+}
+
+/// A node's words. Two variants because the language has two kinds of run
+/// everywhere else — `text` and `math` are separate statements — and a node that
+/// took only one would be a third spelling of "put words here".
+enum NodeBody {
+    Text {
+        body: String,
+        face: Face,
+    },
+    Math {
+        latex: String,
+        style: MathStyle,
+        set: math::Typeset,
+    },
+}
+
+/// The words a shape holds, read from the statement's own keys.
+///
+/// A free function rather than a method because two passes read it: the collect
+/// pass sizes a named shape's box before the writer runs, and it has nowhere to
+/// put a complaint. The writer hands in its own list; the collect pass hands in a
+/// scratch one and drops it, so a label that does not set is reported once.
+///
+/// The keys are read from the statement as written, not through `style=` chains:
+/// `text=`/`math=` are the words themselves, and a node whose words came out of
+/// a style would be a node whose size depends on what `style=` happened to mean.
+fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
+    let mut keys = Keys::new(items.to_vec());
+    let text = keys.take("text");
+    let math = keys.take("math");
+    let (text, math) = match (text, math) {
+        (None, None) => {
+            if let Some(k) = keys.take("inset") {
+                note.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`inset=` 是字到边框的距离：这个形状里没有字".into(),
+                });
+            }
+            return None;
+        }
+        (Some(text), None) => (Some(text), None),
+        (None, Some(math)) => (None, Some(math)),
+        (Some(_), Some(second)) => {
+            note.push(Diag {
+                line: second.line,
+                col: second.col,
+                msg: "`text=` 与 `math=` 只能写一个：一个形状只装一段字".into(),
+            });
+            return None;
+        }
+    };
+    let size = keys.num("font", note).unwrap_or(12.0);
+    let color = keys
+        .color("color", note)
+        .flatten()
+        .unwrap_or(Rgba::rgb(0.95, 0.97, 1.0));
+    let inset = keys.num("inset", note).unwrap_or(3.0);
+    if let Some(k) = text {
+        let Some(Value::Str(body)) = k.value else {
+            note.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`text=` 要一个引号里的字符串".into(),
+            });
+            return None;
+        };
+        let face = Face::Ui;
+        let (w, up, down) = (
+            face.width(font, &body, size),
+            face.ascent(font) * size,
+            face.descent(font) * size,
+        );
+        return Some(Node {
+            body: NodeBody::Text { body, face },
+            w,
+            up,
+            down,
+            inset,
+            size,
+            color,
+        });
+    }
+    let Some(k) = math else {
+        unreachable!("两种写法都没有的话上面已经返回了")
+    };
+    let Some(Value::Str(latex)) = k.value else {
+        note.push(Diag {
+            line: k.line,
+            col: k.col,
+            msg: "`math=` 要一个引号里的字符串".into(),
+        });
+        return None;
+    };
+    // A node's formula is set the way TikZ sets node text: text style, never
+    // display — a display formula is taller than the line it sits in.
+    match math::typeset(&latex, size, color, MathStyle::Inline) {
+        Ok(set) => {
+            let (w, up, down) = (set.metrics.width, set.metrics.ascent, set.metrics.descent);
+            Some(Node {
+                body: NodeBody::Math {
+                    latex,
+                    style: MathStyle::Inline,
+                    set,
+                },
+                w,
+                up,
+                down,
+                inset,
+                size,
+                color,
+            })
+        }
+        Err(why) => {
+            note.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!("`math=` 排不出来：{why}"),
+            });
+            None
+        }
+    }
+}
+
+/// A line of type's own ground (`bg=`), in the words the box needs.
+///
+/// `up`/`down` are the ink's reach from the baseline, already in pixels: a run
+/// gets them from the font table, a formula from the typesetter's measured box.
+/// `turn` is the run's angle, carried so the patch can refuse to be built under
+/// a run that no longer sits square on it.
+struct Patch {
+    w: f32,
+    up: f32,
+    down: f32,
+    anchor: Anchor,
+    inset: f32,
+    color: Rgba,
+    turn: f32,
+}
+
 fn anchor_span(x: f32, w: f32, anchor: Anchor) -> (f32, f32) {
     match anchor {
         Anchor::West => (x, x + w),
@@ -1841,10 +2804,11 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 27] = [
+pub const KEY_NAMES: [&str; 35] = [
     "stroke", "fill", "width", "dash", "arrow", "cap", "opacity", "anchor", "valign",
     "size", "color", "mono", "name", "style", "at", "rotate", "scale", "corner", "gap",
-    "depth", "mode", "support", "inline", "display", "sloped", "above", "below",
+    "depth", "mode", "support", "inline", "display", "sloped", "above", "below", "pad",
+    "fit", "bg", "inset", "text", "math", "font", "min",
 ];
 
 /// How many statements a tree holds that put a name in the place table, groups
@@ -2020,20 +2984,28 @@ impl Keys {
         }
     }
 
+    /// `anchor=` on a run of text: which part of the line the point names.
+    ///
+    /// Only the horizontal component: the vertical one is `valign=`, and a
+    /// corner word would have to guess which of the two it meant. `west` and
+    /// the other compass words are accepted as the long spellings of `w`, so
+    /// `anchor=` says the same thing on a label and on a box.
     fn anchor(&mut self, diags: &mut Vec<Diag>) -> Anchor {
         let Some(k) = self.take("anchor") else {
             return Anchor::West;
         };
         match k.value {
             Some(Value::Ident(name)) => match name.as_str() {
-                "w" => Anchor::West,
-                "c" => Anchor::Center,
-                "e" => Anchor::East,
+                "w" | "west" => Anchor::West,
+                "c" | "center" => Anchor::Center,
+                "e" | "east" => Anchor::East,
                 _ => {
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: format!("`anchor={name}` 不认识，只有 `w` `c` `e`"),
+                        msg: format!(
+                            "`anchor={name}` 不认识，只有 `w` `c` `e`（或 `west` `center` `east`）"
+                        ),
                     });
                     Anchor::West
                 }
@@ -2045,6 +3017,54 @@ impl Keys {
                     msg: "`anchor=` 要 `w` `c` 或 `e`".to_string(),
                 });
                 Anchor::West
+            }
+        }
+    }
+
+    /// `anchor=` on a box: which of its nine points the box is hung by.
+    fn hang(&mut self, diags: &mut Vec<Diag>) -> Option<(f32, f32)> {
+        let k = self.take("anchor")?;
+        let Some(Value::Ident(word)) = k.value else {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`anchor=` 要一个方位名，比如 `west` 或 `north_east`".to_string(),
+            });
+            return None;
+        };
+        match hang_sign(&word) {
+            Some(sign) => Some(sign),
+            None => {
+                let hint = nearest(&word, &ANCHORS)
+                    .map(|n| format!("，是不是 `{n}`？"))
+                    .unwrap_or_default();
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!(
+                        "`anchor={word}` 不认识{hint}；方位有 {}",
+                        ANCHORS.join(" ")
+                    ),
+                });
+                None
+            }
+        }
+    }
+
+    /// `size=`: a width and a height, or one number for both.
+    fn pair(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<(f32, f32)> {
+        let k = self.take(name)?;
+        match k.value {
+            Some(Value::Num(n)) => Some((n as f32, n as f32)),
+            Some(Value::Pair(a, b)) => Some((a, b)),
+            Some(Value::Coord(Coord::Abs(a, b))) => Some((a, b)),
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("键 `{name}` 要一个数，或一对 `(宽, 高)`"),
+                });
+                None
             }
         }
     }

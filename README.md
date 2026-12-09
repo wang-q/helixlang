@@ -18,13 +18,19 @@ $ hxs figures/tree.hxs --font face.ttf # measure text in another face
 $ hxs --help
 ```
 
-## Tutorial
+## Tutorials
 
-[`docs/TUTORIAL.md`](docs/TUTORIAL.md) builds one figure from a blank canvas to a
-compiled SVG: coordinates, styles, layers, `let`, a circle and an annular wedge,
-text and formulas, and a rotated group. Its source is
-[`tutorial/unit-circle.hxs`](tutorial/unit-circle.hxs); `tests/tutorial.rs` keeps
-the file compiling and keeps the constructs the prose names.
+[`docs/tutorials/`](docs/tutorials) walks the five tutorials of the TikZ manual in
+the manual's order, one entry per chapter: a `.md` that explains, the `.hxs` it
+talks about, a `.png` preview — same stem, three files. The first one builds a
+single figure from a blank canvas to a compiled SVG: coordinates, styles, layers,
+`let`, a grid whose step is the radius, a circle and a wedge, tick labels wearing
+their own ground (`bg=`), text and formulas side by side. The second draws a
+Petri net out of nodes: a shape sized by the words inside it (`math="p_1"`,
+`min=`, `inset=`), and edges that stop on a shape's border instead of its centre.
+[`docs/tutorials/README.md`](docs/tutorials/README.md) is the index, the status,
+and the list of abilities each remaining chapter asks for. `tests/tutorials.rs`
+keeps every tutorial compiling and every figure next to its prose.
 
 As a library:
 

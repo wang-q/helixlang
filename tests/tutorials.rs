@@ -1,0 +1,190 @@
+//! `docs/tutorials/` holds one entry per TikZ tutorial: a `.md` that explains,
+//! a `.hxs` of the same stem that draws, a `.png` of the same stem that previews.
+//! TikZ's manual has five of them and we walk them in the manual's order, so this
+//! file has to keep working as the set grows.
+//!
+//! Two things are guarded. **Structure**: every `.hxs` in there has its prose
+//! beside it, because a figure nobody explains is a sample, not a tutorial. And
+//! **content**: the tutorials compile, and each one still contains the constructs
+//! its text points a reader at.
+//!
+//! Deliberately not golden: a tutorial is meant to be edited when the language
+//! grows, and a byte-for-byte SVG would turn every typo fix into a baseline
+//! regeneration. The goldens live in `tests/golden/` and cover `figures/`.
+
+use std::path::{Path, PathBuf};
+
+use helixlang::{Item, P, compile, svg};
+
+fn dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("docs")
+        .join("tutorials")
+}
+
+fn stems(extension: &str) -> Vec<PathBuf> {
+    let mut names: Vec<PathBuf> = std::fs::read_dir(dir())
+        .expect("读不了 docs/tutorials/")
+        .filter_map(|entry| {
+            let path = entry.ok()?.path();
+            if path.extension()? != extension {
+                return None;
+            }
+            Some(PathBuf::from(path.file_stem()?))
+        })
+        .collect();
+    names.sort();
+    names
+}
+
+/// A tutorial without prose is a figure; a tutorial with neither is a name in a
+/// list. Every `.hxs` and every `.png` must sit next to a `.md` of the same stem.
+#[test]
+fn every_figure_has_its_prose() {
+    let prose = stems("md");
+    let figures = stems("hxs");
+    assert!(!figures.is_empty(), "docs/tutorials/ 里一篇都没有");
+    for stem in stems("png") {
+        assert!(
+            prose.contains(&stem),
+            "{} 有预览图，却没有同名的 .md",
+            stem.display()
+        );
+    }
+    for stem in figures {
+        assert!(
+            prose.contains(&stem),
+            "{} 有源文件，却没有同名的 .md",
+            stem.display()
+        );
+    }
+}
+
+/// The `.hxs` files are the only place these tutorials can rot silently: nobody
+/// compiles them in a figure batch, and the prose quotes their contents.
+#[test]
+fn every_tutorial_compiles() {
+    for stem in stems("hxs") {
+        let path = dir().join(&stem).with_extension("hxs");
+        let source = std::fs::read_to_string(&path).expect("读不了源文件");
+        if let Err(diags) = compile(&source) {
+            let message = diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n");
+            panic!("{} 编不过：\n{message}", path.display());
+        }
+    }
+}
+
+/// The first one is the entry point of the documentation, so it has to keep
+/// using what the text tells a reader to look at: a grid whose step is half the
+/// radius, one circle, one solid wedge, tick labels wearing `bg=`, and formulas
+/// in the colour of the line each one names.
+#[test]
+fn the_first_tutorial_teaches_what_it_says() {
+    let source = include_str!("../docs/tutorials/01-a-picture-for-karls-students.hxs");
+    let figure = compile(source).unwrap_or_else(|diags| {
+        let message = diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n");
+        panic!("01-a-picture-for-karls-students.hxs 编不过：\n{message}");
+    });
+
+    let (width, height) = figure.bounds.size();
+    assert!((width - 800.0).abs() < 1e-3, "宽是 {width}");
+    assert!((height - 540.0).abs() < 1e-3, "高是 {height}");
+    assert_eq!(figure.splits.len(), 2, "应当有 0/1/2 三层");
+
+    for name in ["o", "p", "f", "t"] {
+        assert!(figure.names.contains_key(name), "缺命名点 {name}");
+    }
+
+    let mut circles = 0;
+    let mut wedges = 0;
+    let mut maths = Vec::new();
+    let mut texts = Vec::new();
+    for item in &figure.items {
+        match item {
+            Item::Circle { .. } => circles += 1,
+            Item::Wedge { .. } => wedges += 1,
+            Item::Math { latex, .. } => maths.push(latex.as_str()),
+            Item::Text { text, .. } => texts.push(text.as_str()),
+            _ => {}
+        }
+    }
+
+    assert_eq!(circles, 1);
+    assert_eq!(wedges, 1, "角度扇形是这张图的重点");
+    for formula in ["\\alpha", "\\sin 30^\\circ", "\\tan 30^\\circ"] {
+        assert!(
+            maths.iter().any(|m| m.contains(formula)),
+            "缺公式 {formula}；实际有 {maths:?}"
+        );
+    }
+    assert!(texts.contains(&"单位圆上的 30°"));
+    assert!(texts.iter().any(|t| t.contains("所有长度都按")));
+
+    let document = svg::to_svg(&figure);
+    assert!(
+        document.contains("viewBox=\"0 -540 800 540\""),
+        "包围盒没有铺满画布"
+    );
+    assert!(document.contains("单位圆上的 30°"));
+}
+
+/// The second one is about nodes: a shape sized by the words inside it, and a
+/// path that stops on a shape's border. Both are properties of the picture, so
+/// both are checked on the picture.
+#[test]
+fn the_second_tutorial_joins_shapes_at_their_borders() {
+    let source = include_str!("../docs/tutorials/02-a-petri-net-for-hagen.hxs");
+    let figure = compile(source).unwrap_or_else(|diags| {
+        let message = diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n");
+        panic!("02-a-petri-net-for-hagen.hxs 编不过：\n{message}");
+    });
+
+    let mut circles = Vec::new();
+    let mut maths = Vec::new();
+    for item in &figure.items {
+        match item {
+            Item::Circle { center, r, .. } => circles.push((*center, *r)),
+            Item::Math { latex, .. } => maths.push(latex.as_str()),
+            _ => {}
+        }
+    }
+    // Five places, their labels, and the legend's example: the places are not
+    // drawn at a radius anyone wrote down, they come out of `min=` and the text.
+    for name in ["p_1", "p_2", "p_3", "p_4", "p_5"] {
+        assert!(maths.contains(&name), "缺库所名 {name}");
+    }
+    assert!(circles.len() >= 5, "五个库所加图例：{}", circles.len());
+
+    // Every path that names a shape must stop on it, not inside it.
+    let mut ends = 0;
+    for item in &figure.items {
+        let pair: Vec<P> = match item {
+            Item::Line { pts, .. } => vec![pts[0], *pts.last().expect("line")],
+            Item::Curve { p0, p3, .. } => vec![*p0, *p3],
+            _ => continue,
+        };
+        for end in pair {
+            for (center, r) in &circles {
+                let d = ((end.x - center.x).powi(2) + (end.y - center.y).powi(2)).sqrt();
+                assert!(
+                    d > r - 0.5,
+                    "端点 {end:?} 扎进了半径 {r} 的圆里（距离 {d}）"
+                );
+                ends += 1;
+            }
+        }
+    }
+    assert!(ends > 0, "图里应当有从形状出发的路径");
+}

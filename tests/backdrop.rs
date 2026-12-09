@@ -1,0 +1,117 @@
+//! `bg=`：给一行字垫一块底色，也就是 TikZ 的 `node[fill=white]`。
+//!
+//! 图的第一个真实用户是教程里那张单位圆：七个刻度数字、三个线名都落在网格线
+//! 上，而一条穿过数字的网格线读起来像污点。`bg=` 收下一个颜色，编译期在文字
+//! 前面插一块同色矩形——不新图元、不改 IR、不改写出端。
+//!
+//! 守在这道门上的三条：底框盖住的是**墨盒**（字高加 `inset`），不是行盒；
+//! `inset` 与 `width=` 同一边，不跟着 `scale` 缩；转过的字不能要底框，因为框
+//! 不会跟着转。
+
+use helixlang::{Item, P, compile};
+
+fn ok(src: &str) -> helixlang::Figure {
+    match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn err(src: &str) -> String {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(diags) => diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+/// The one box in the figure.
+fn rect(fig: &helixlang::Figure) -> (P, P) {
+    let boxes: Vec<&Item> = fig
+        .items
+        .iter()
+        .filter(|i| matches!(i, Item::Rect { .. }))
+        .collect();
+    assert_eq!(boxes.len(), 1, "应当正好一块底色");
+    let Item::Rect { min, max, .. } = boxes[0] else {
+        unreachable!()
+    };
+    (*min, *max)
+}
+
+#[test]
+fn a_patch_sits_behind_its_run() {
+    let fig = ok("text (40, 20) \"Hi\" bg=bg;\n");
+    // 文字先垫底、后落字：读图的人看到的是字压在自己的底色上。
+    assert!(matches!(fig.items[0], Item::Rect { .. }));
+    assert!(matches!(fig.items[1], Item::Text { .. }));
+    let (min, max) = rect(&fig);
+    // 底色从基线往下到降部，往上到升部，四周各让出默认的 2。
+    assert!(min.y < 20.0, "底框应当探到基线以下：{min:?}");
+    assert!(max.y > 20.0, "底框应当高出基线：{max:?}");
+    assert!(min.x < 40.0 && max.x > 40.0);
+}
+
+#[test]
+fn inset_is_how_far_the_patch_reaches() {
+    let tight = ok("text (40, 20) \"Hi\" bg=bg inset=0;\n");
+    let loose = ok("text (40, 20) \"Hi\" bg=bg inset=8;\n");
+    let (a, b) = rect(&tight);
+    let (c, d) = rect(&loose);
+    assert!((a.x - c.x - 8.0).abs() < 1e-3, "左边多出 8");
+    assert!((d.x - b.x - 8.0).abs() < 1e-3, "右边多出 8");
+    assert!((d.y - b.y - 8.0).abs() < 1e-3, "上边多出 8");
+}
+
+#[test]
+fn the_patch_follows_the_anchor() {
+    let west = ok("text (100, 0) \"abcdef\" size=10 bg=bg inset=0;\n");
+    let east = ok("text (100, 0) \"abcdef\" size=10 bg=bg inset=0 anchor=e;\n");
+    let (a, b) = rect(&west);
+    let (c, d) = rect(&east);
+    assert!((a.x - 100.0).abs() < 1e-3 && b.x > 100.0, "靠西：盒子从这点往右长");
+    assert!((d.x - 100.0).abs() < 1e-3 && c.x < 100.0, "靠东：盒子从这点往左长");
+    assert!((b.x - a.x - (d.x - c.x)).abs() < 1e-3, "同一个字串，同一个宽");
+}
+
+#[test]
+fn a_formula_wears_one_too() {
+    let fig = ok("math (0, 0) \"\\alpha\" size=20 bg=bg;\n");
+    let (min, max) = rect(&fig);
+    assert!(max.y - min.y > 10.0, "公式的盒高由排版引擎量，不是字号");
+    assert!(max.x - min.x > 0.0);
+}
+
+#[test]
+fn a_turned_run_cannot_wear_one() {
+    let message = err("text (0, 0) \"Hi\" bg=bg rotate=30;\n");
+    assert!(
+        message.contains("`bg=` 只配不转的文字"),
+        "实际报的是：{message}"
+    );
+}
+
+#[test]
+fn a_group_turn_counts_as_a_turn() {
+    let message = err("group rotate=15 {\n  text (0, 0) \"Hi\" bg=bg;\n}\n");
+    assert!(message.contains("`bg=` 只配不转的文字"), "{message}");
+}
+
+#[test]
+fn a_patch_without_a_run_is_refused() {
+    let message = err("line (0, 0) (10, 10) bg=bg;\n");
+    assert!(
+        message.contains("键 `bg` 不能用在这条语句上"),
+        "`line` 收不了底色，键要说出来：{message}"
+    );
+}

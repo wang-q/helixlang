@@ -464,6 +464,9 @@ pub struct Shape {
     pub u: (f32, f32),
     /// Half the shape's own height, as a world vector.
     pub v: (f32, f32),
+    /// A circle rather than a box: `u` and `v` are both the radius, and the
+    /// border is round, so a ray leaves it at a different place.
+    pub round: bool,
 }
 
 impl Shape {
@@ -471,8 +474,60 @@ impl Shape {
     ///
     /// The nine words are the compass points and `center`, spelled with
     /// underscores because a coordinate may not contain a space.
+    /// Where a ray from the centre towards `toward` leaves the shape.
+    ///
+    /// TikZ trims every path that names a node to that node's border
+    /// (`\pgfpointshapeborder`), which is what makes `(a) -- (b)` look like two
+    /// boxes joined instead of two centres joined. A box is met where the ray
+    /// crosses one of its sides; a circle where it crosses the rim.
+    pub fn border(&self, toward: P) -> P {
+        let d = (toward.x - self.center.x, toward.y - self.center.y);
+        let len = (d.0 * d.0 + d.1 * d.1).sqrt();
+        if len == 0.0 {
+            return self.center;
+        }
+        if self.round {
+            let r = (self.u.0 * self.u.0 + self.u.1 * self.u.1).sqrt();
+            return P::new(
+                self.center.x + d.0 / len * r,
+                self.center.y + d.1 / len * r,
+            );
+        }
+        // In the shape's own frame the box is |α|, |β| ≤ 1 around the centre, so
+        // the ray reaches a side when max(|α|, |β|) = 1: dividing the offset by
+        // that factor puts it on the border.
+        let det = self.u.0 * self.v.1 - self.u.1 * self.v.0;
+        if det.abs() < 1e-9 {
+            return self.center;
+        }
+        let a = (d.0 * self.v.1 - d.1 * self.v.0) / det;
+        let b = (self.u.0 * d.1 - self.u.1 * d.0) / det;
+        let reach = a.abs().max(b.abs());
+        if reach == 0.0 {
+            return self.center;
+        }
+        P::new(
+            self.center.x + d.0 / reach,
+            self.center.y + d.1 / reach,
+        )
+    }
+
     pub fn anchor(&self, word: &str) -> Option<P> {
-        let (sx, sy) = match word {
+        let (sx, sy) = Shape::sign(word)?;
+        Some(P::new(
+            self.center.x + sx * self.u.0 + sy * self.v.0,
+            self.center.y + sx * self.u.1 + sy * self.v.1,
+        ))
+    }
+
+    /// Where a word sits on the shape, as a multiple of each half-axis:
+    /// `west` is `(-1, 0)`, `north_east` is `(1, 1)`, `center` is `(0, 0)`.
+    ///
+    /// The same table serves both readers of an anchor — a coordinate asking for
+    /// a point, and a `rect` asking which of its corners is the one it is hung
+    /// by (`docs/PLAN4.md` §3.1) — so the two can never disagree.
+    pub fn sign(word: &str) -> Option<(f32, f32)> {
+        Some(match word {
             "center" => (0.0, 0.0),
             "north" => (0.0, 1.0),
             "south" => (0.0, -1.0),
@@ -483,11 +538,22 @@ impl Shape {
             "south_east" => (1.0, -1.0),
             "south_west" => (-1.0, -1.0),
             _ => return None,
-        };
-        Some(P::new(
-            self.center.x + sx * self.u.0 + sy * self.v.0,
-            self.center.y + sx * self.u.1 + sy * self.v.1,
-        ))
+        })
+    }
+
+    /// The box that contains every corner of the shape.
+    ///
+    /// Four corners rather than the four compass anchors: a shape that a
+    /// `group` has turned has its anchors on the middle of its edges, and the
+    /// box through those cuts its corners off. A `fit` frame has to cover, so
+    /// it takes the corners and accepts the extra room (`docs/PLAN4.md` §3.2).
+    pub fn extent(&self) -> Bounds {
+        let dx = self.u.0.abs() + self.v.0.abs();
+        let dy = self.u.1.abs() + self.v.1.abs();
+        Bounds {
+            min: P::new(self.center.x - dx, self.center.y - dy),
+            max: P::new(self.center.x + dx, self.center.y + dy),
+        }
     }
 }
 

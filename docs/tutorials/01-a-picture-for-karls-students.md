@@ -1,0 +1,424 @@
+# 01 · A Picture for Karl's Students：从一张单位圆开始
+
+> TikZ 手册 Part I 有五篇 tutorial（`ref/pgf_3.1.12.tds/pgf/pgfmanual-en-tutorial*.tex`），
+> 我们按同样的顺序一篇篇对照着画。索引与进度在 [`README.md`](README.md)。每篇是一个三件套：
+> 这篇 `.md` 是讲解，同名 `.hxs` 是它的源文件，同名 `.png` 是栅格预览。
+
+TikZ 的手册用一篇 tutorial 开场：先画一条线，再加一个圆，最后得到一张能用的图。HelixLang 也需要同样的入口。参考手册 [`../HELIXLANG.md`](../HELIXLANG.md) 是按条目写的，适合查语法；这篇反过来，只画一张图，从空白画布走到能运行的 `.hxs`，并说明每一步为什么这样写。
+
+终点是 [`01-a-picture-for-karls-students.hxs`](01-a-picture-for-karls-students.hxs)：
+
+![单位圆上的 30°](01-a-picture-for-karls-students.png)
+
+（这张 PNG 是 SVG 的栅格预览；改完 `.hxs` 后，以 `hxs` 重新编出的 SVG 为准。）
+
+这张图画的是 pgfmanual 的第一张图：一个单位圆、一个 30° 角、三条线——红线是正弦，蓝线是余弦，橙线是正切。没有循环、没有相对坐标、没有裁剪；每个坐标都能在纸上算出来，图里每条线都对应一个可以单独解释的决定。读完你应该能改它，也能判断哪些 TikZ 习惯在这里不适用。
+
+## 1. 文件、坐标与第一笔
+
+一个 `.hxs` 文件就是一组语句，语句之间用 `;` 分开，`//` 到行尾是注释。没有导言区，没有 `\begin{document}`。编译：
+
+```console
+$ hxs docs/tutorials/01-a-picture-for-karls-students.hxs -o out/karls.svg
+```
+
+`hxs` 的输出路径由 `-o` 指定；不给 `-o` 时写在源文件旁边。坐标是逻辑像素，**y 向上**，原点在画布左下角。SVG 的 y 向下，这个翻转只发生在最后的 writer 里，写图的人不必管。
+
+先铺一张 800×540 的画布：
+
+```hxs
+layer 0;
+rect (0, 0) (800, 540) fill=bg;
+```
+
+`rect` 的两个坐标是左下角和右上角。`fill=bg` 用调色板里的背景色。HelixLang 的包围盒由可见图元决定，所以这个矩形同时决定了输出的 `viewBox`：图正好是 800×540，不会因为右边的卡片多出几像素而变形。
+
+再加两条轴：
+
+```hxs
+let cx = 250;
+let cy = 270;
+
+style axis = stroke=text_secondary width=1.4 cap=round arrow=end;
+line (50, $cy) (470, $cy) style=axis;
+line ($cx, 55) ($cx, 490) style=axis;
+```
+
+`style` 是一组命名的绘制属性；`style=axis` 把它贴到一条 `line` 上。`arrow=end` 只对开放路径有意义，所以轴是 `line`，不是 `rect`。`cap=round` 让线端在箭头旁边不显得被切断。
+
+轴比圆长出去半格，四周都留了余地：图不是从画布边缘开始的，边距属于版面，不属几何。
+
+## 2. 网格：一条语句，一个相位
+
+网格是这张图里唯一"重复"的东西：每条横线、每条竖线长得一样，只是位置不同。这正是 `grid` 的判据——**等距、铺满一个矩形**：
+
+```hxs
+let r = 130;
+let h = $( $r / 2 );                    // 一格 = 半个半径
+let gl = $( $cx - 3 * $h );             // 网格的四角：±1.5
+let gr = $( $cx + 3 * $h );
+let gb = $( $cy - 3 * $h );
+let gt = $( $cy + 3 * $h );
+
+style grid = stroke=border width=0.8;
+grid ($gl, $gb) ($gr, $gt) step=$h style=grid;
+```
+
+一条语句发十二根线，IR 里还是十二个 `Item::Line`——`grid` 是写法，不是新图元。它每一根线各自起 dash 相位，所以虚线网格也不会在角上被切断；这张图用实线，理由只是原图用实线。
+
+**步长是 `r/2`，不是随便一个好看的数。** 这张图的网格要能被读成刻度：一格是 0.5，两格就是 1，所以 `1`、`1/2` 这些数字正好落在线上。TikZ 那张图的网格从 `-1.4` 起排、步长 `0.5`，线落在 `-1.4, -0.9, -0.4, …` 上，和刻度的 `-1, -0.5, 0` 差着 0.1，读者得自己把网格和数字分开看。这里把相位挂在圆心：
+
+| 网格线 | 读数 |
+| --- | --- |
+| `cx ± 3h` | ±1.5（框） |
+| `cx ± 2h` | ±1 |
+| `cx ± h` | ±0.5 |
+| `cx` | 0（与轴重合） |
+
+0 那两条不必删：网格先画，轴后画，轴把它们盖住了。少写一个"跳过中间"的例外。
+
+三条 `layer` 把图分成三摞：
+
+```hxs
+layer 0;  // 背景、网格、轴、刻度
+layer 1;  // 圆、扇形、三条彩色线
+layer 2;  // 标注、公式、信息卡
+```
+
+`layer` 只能出现在顶层，编号从 0 开始、连续。writer 按语句顺序画，所以后一层的图元压在前一层上；IR 里的 `splits` 记录每层从哪个图元开始，调用方拿到的图仍然知道"这是一层网格，那是一层标注"。这张图用三层，是因为网格、几何、文字确实是三种东西；不是每个文件都需要 `layer`。
+
+## 3. 坐标是算出来的
+
+圆心、半径和 30° 角先写成 `let`：
+
+```hxs
+let deg = 30;
+let c = $( cos($deg) );
+let s = $( sin($deg) );
+let px = $( $cx + $r * $c );            // 圆上 30° 那一点的横坐标
+let py = $( $cy + $r * $s );
+let tx = $( $cx + $r );                 // 切线与 x 轴的交点
+let ty = $( $cy + $r * tan($deg) );
+```
+
+`let` 在解析前求值，`$名字` 在后面的语句里替换成数。三角函数收的是**度**，不必自己乘 `π/180`。正切线的纵坐标用的是 `tan(30°)` = 0.577；写成 `$s / $c` 结果一样，但 `tan` 会在 90° 的奇数倍上报错，而不是悄悄画出一个天文数字。
+
+四个点先命名，再画线：
+
+```hxs
+point ($cx, $cy) name=o;
+point ($px, $py) name=p;
+point ($px, $cy) name=f;
+point ($tx, $ty) name=t;
+```
+
+`point` 默认不画任何东西，只登记一个名字。于是整个坐标可以写 `(o)`：
+
+```hxs
+line (o) (f) stroke=accent width=3 cap=round;
+line (f) (p) stroke=miss width=3 cap=round;
+line (t) ($tx, $cy) stroke=warm width=3 cap=round;
+```
+
+命名点的名字是**全局**的，写在哪里都一样：上面三条 `line` 完全可以挪到四个 `point` 前面，收集阶段会反复扫到名字表不再变，所以也能向后写。**位置不决定顺序，但读起来还是有顺序**——这张图按"先算点，再连线"排，因为那是它的推导顺序，不是因为语言要求。
+
+**坐标的一个分量只能是一个数，或一个 `$( … )`。** 想写"横坐标比 `px` 少 8"，得把整个分量括起来：
+
+```hxs
+math ($( $px - 8 ), 300) "\sin\alpha" anchor=e;
+```
+
+写成 `($px - 8, 300)` 会报"`-` 不是一个数"：括号里的逗号是坐标的分隔符，减号在那儿是下一项的开头。这条规则看着啰嗦，换来的是坐标永远只有两种形状——数，或点。
+
+命名的点还能**算**，不必把分量抄回算式。四个算子，左结合：
+
+```hxs
+point (f -| t) name=corner;    // 过 f 的竖线、过 t 的横线，交在哪就是哪
+point (o + (0, -12)) name=low; // 从 o 往下挪 12
+point (o ! 0.5 ! f) name=mid;  // o 与 f 的一半
+```
+
+`-|` 与 `|-` 是 TikZ 的核心写法，正交走线的拐角几乎都是它；`!t!` 取两点之间，`t` 写成 `-0.2` 就在延长线上。右边只能是一个坐标或一对数，不是另一个式子——要留住中间结果就再写一个 `point`。这张图没用到它们，因为三条线的端点本来就落在轴上；`figures/callout.hxs` 是它们的主场。
+
+## 4. 圆、扇形和三条线
+
+单位圆：
+
+```hxs
+circle (o) r=$r stroke=text_secondary width=1.2;
+```
+
+角度扇形：
+
+```hxs
+wedge center=(o) inner=0 outer=$( $r / 2.6 ) from=0 to=$deg fill=warm@0.14 stroke=warm width=1;
+```
+
+`wedge` 是环形扇区：内半径到外半径之间的那一条。`inner=0` 时洞退化成一个点，带子就是**从圆心起的整块扇形**——这张图要的就是这一块。`from=0 to=30` 是逆时针的度数，0° 指向 x 轴正方向。`warm@0.14` 是同一个橙色的 14% 透明度；填充和描边可以是同一个色相的不同透明度。
+
+半径取 `r/2.6` 而不是 `r/3`：太小，`α` 就挤在弧上；太大，又盖住余弦线。这是眼睛定的，不是公式定的——**语言里只有数，没有"好看"**。
+
+三条彩色线和一条辅助线：
+
+```hxs
+line (o) (t) stroke=text_dim width=1;              // 到切点的射线
+line (o) (f) stroke=accent width=3 cap=round;      // 余弦
+line (f) (p) stroke=miss width=3 cap=round;        // 正弦
+line (t) ($tx, $cy) stroke=warm width=3 cap=round; // 正切
+```
+
+颜色用调色板名字，不用 `#ff0000`：`miss` 是红，`accent` 是蓝，`warm` 是橙。名字说的是"这条线表示什么"，换主题时整张图可以一起换色。需要精确色值时也可以写 `#rrggbb` 或 `#rrggbbaa`，但教程里的图用名字。
+
+**射线画在三条线前面**，因为在同一层里，后画的压在上面。射线是辅助线，`text_dim` 比标注还淡，`width=1` 细：它要说的是"正弦的顶点也在这条直线上"，不是第四条边。
+
+TikZ 那张图在这里多一条 `\draw (p) -- (t)`——正弦顶点到切点的短虚线。它不承重：两点都在同一条射线上，画出来是给那条射线描了个边，视觉上成了双线。这张图没有它，不是做不到，是不该有。
+
+`width=3` 对应 `very thick`：TikZ 的 `important line` 是 0.8pt，普通线 0.4pt，刚好两倍。这里普通线 1（圆）、轴 1.4、彩色线 3，粗细的层次和原图一致。
+
+## 5. 刻度与底色
+
+x 轴三个刻度、y 轴四个，和原图一样：`-1`、`-1/2`、`1` 与 `-1`、`-1/2`、`1/2`、`1`。每处一条短线、一个数字：
+
+```hxs
+style tick = stroke=text_secondary width=1.2;
+line ($x1, $dn) ($x1, $up) style=tick;
+line ($xm, $dn) ($xm, $up) style=tick;
+line ($x2, $dn) ($x2, $up) style=tick;
+```
+
+`$dn` 与 `$up` 是 `cy ∓ 6`，所以刻线关于轴对称，换半径也不用改。
+
+数字落在轴上，可是**网格线也落在轴上**——`1` 的位置正是 `cx + 2h`，一条竖线从那里穿过去。原图用 `node[fill=white]` 解决，这里用 `bg=`：
+
+```hxs
+math ($x2, $lab) "1" size=13 color=text_secondary anchor=c bg=bg;
+math ($x1, $lab) "-1" size=13 color=text_secondary anchor=c bg=bg;
+math ($xm, $lab) "-\frac{1}{2}" size=13 color=text_secondary anchor=c bg=bg;
+```
+
+`bg=bg` 是"拿调色板的 `bg` 这个色当底"：键名与颜色名撞在一起，读作一件东西。编译期在这一行**之前**插一块同色矩形，尺寸是字的墨盒再各加 `inset=`（默认 2）。于是网格线停在字的边上，而不是从数字中间划过去。
+
+三条边界值得记住：
+
+- 框是轴对齐的，所以**转过的字不能要底框**（`rotate=` / `sloped=` 与 `bg=` 同写报错）。字转出去、框留在原地，比没有框更糟。
+- `inset` 不跟着 `scale` 缩，和 `width=`、`corner=` 同一边：它是"这一笔画到哪儿"。
+- 一块底只盖住它底下那一个图元。要给整段话垫底，写一条 `rect`，不要让每条 `text` 各垫一块。
+
+`anchor=c` 是按**公式盒**居中：`-\frac{1}{2}` 的盒宽含负号和分数，所以负号在左、分数在右，视觉重心略偏右。原图也是这个排法——这不是偏移，是公式的形状。
+
+## 6. 三条线的名字与右侧的卡
+
+`sin α` / `cos α` / `tan α` 贴着各自的线放，同样带底色：
+
+```hxs
+math ($( $px - 8 ), $( ($cy + $py) / 2 - 4 )) "\sin\alpha" size=14 color=miss anchor=e bg=bg;
+math ($( ($cx + $px) / 2 ), $( $cy - 18 )) "\cos\alpha" size=14 color=accent anchor=c bg=bg;
+math ($( $tx + 8 ), $( $cy + 24 )) "\tan\alpha" size=14 color=warm anchor=w bg=bg;
+math ($( $cx + 30 ), $( $cy + 7 )) "\alpha" size=14 color=warm anchor=c;
+```
+
+三个 `anchor` 各说一件事：红线的名字在线**左边**（`e`，这一点是右端，字往左排），蓝线的名字在线**下面居中**（`c`），橙线的名字在竖线**右边**（`w`，这一点是左端）。`α` 没有底色：它在扇形里，扇形的填充已经把它和网格隔开了。
+
+右侧的信息卡是三条语句：
+
+```hxs
+rect (500, 175) (760, 485) corner=14 fill=miss@0.09 stroke=miss@0.28 width=1;
+text (526, 452) "单位圆上的 30°" size=18 color=text;
+text (526, 426) "同一个角，三条线各量一次" size=12 color=text_secondary;
+```
+
+`corner=14` 是四个角沿两边各让出 14 px，两个切点之间补一条贝塞尔。它是**内缩量**，不是半径——直角时两者同为 14，别的角度就只有 14 这一个数说得清。轴对齐时它落在 SVG 的 `<rect rx>` 上。
+
+卡里的公式各用自己的线色，读者不必回头找哪条线是哪个：
+
+```hxs
+math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=w;
+text (526, 366) "红线的长度" size=11 color=text_dim;
+```
+
+`text` 与 `math` 都以**基线**定位，y 是基线的高度；`anchor` 决定 `(x, y)` 是这句话的左端、中心还是右端。`text` 不自动折行，也不做富文本：一行就是一条语句。卡里的"公式 + 说明"是两组语句，组内行距 20、组间 46，都是手给的——排版器不替你算段距。
+
+`math` 收 LaTeX 的一个子集：`\alpha`、`\sin`、`\circ`、`\sqrt{3}`、`\frac` 都在其中。公式由 ratex 排成路径，输出不依赖 KaTeX 或 Web 字体；代价是语法边界由 ratex 决定，不是完整的 LaTeX。`\text{}`、`\color{}`、`\Huge` 这类会越出公式盒子的命令会被拒绝：颜色和字号属于图，不属于公式。
+
+## 7. 完整文件
+
+把上面的片段按顺序拼起来，就是 [`01-a-picture-for-karls-students.hxs`](01-a-picture-for-karls-students.hxs)：
+
+```hxs
+layer 0;
+rect (0, 0) (800, 540) fill=bg;
+
+let cx = 250;
+let cy = 270;
+let r = 130;
+let h = $( $r / 2 );                    // 一格 = 半个半径
+let deg = 30;
+let c = $( cos($deg) );
+let s = $( sin($deg) );
+let px = $( $cx + $r * $c );            // 圆上 30° 那一点的横坐标
+let py = $( $cy + $r * $s );
+let tx = $( $cx + $r );                 // 切线与 x 轴的交点
+let ty = $( $cy + $r * tan($deg) );
+
+let gl = $( $cx - 3 * $h );             // 网格的四角：±1.5
+let gr = $( $cx + 3 * $h );
+let gb = $( $cy - 3 * $h );
+let gt = $( $cy + 3 * $h );
+let x1 = $( $cx - 2 * $h );             // 四个刻度：±1、±1/2
+let xm = $( $cx - $h );
+let x2 = $( $cx + 2 * $h );
+let y1 = $( $cy - 2 * $h );
+let ym = $( $cy - $h );
+let yn = $( $cy + $h );
+let y2 = $( $cy + 2 * $h );
+let dn = $( $cy - 6 );                  // 刻线的一半、数字的落点
+let up = $( $cy + 6 );
+let lf = $( $cx - 6 );
+let rt = $( $cx + 6 );
+let nx = $( $cx - 16 );
+let lab = $( $cy - 16 );
+
+// 网格：±1.5 圈住整圆，每 0.5 一格。0 那两条与轴重合，轴画在后面盖住。
+style grid = stroke=border width=0.8;
+grid ($gl, $gb) ($gr, $gt) step=$h style=grid;
+
+// 两条轴，各长出去半格，箭头只挂在有端点的 path 上。
+style axis = stroke=text_secondary width=1.4 cap=round arrow=end;
+line (50, $cy) (470, $cy) style=axis;
+line ($cx, 55) ($cx, 490) style=axis;
+
+// 刻度：短线在轴上，数字在轴外。`bg=bg` 给这一行字垫一块底色，
+// 让穿过刻度点的网格线停在字的边上，而不是从数字中间划过去。
+style tick = stroke=text_secondary width=1.2;
+line ($x1, $dn) ($x1, $up) style=tick;
+line ($xm, $dn) ($xm, $up) style=tick;
+line ($x2, $dn) ($x2, $up) style=tick;
+line ($lf, $y1) ($rt, $y1) style=tick;
+line ($lf, $ym) ($rt, $ym) style=tick;
+line ($lf, $yn) ($rt, $yn) style=tick;
+line ($lf, $y2) ($rt, $y2) style=tick;
+
+math ($x2, $lab) "1" size=13 color=text_secondary anchor=c bg=bg;
+math ($x1, $lab) "-1" size=13 color=text_secondary anchor=c bg=bg;
+math ($xm, $lab) "-\frac{1}{2}" size=13 color=text_secondary anchor=c bg=bg;
+math ($nx, $( $y2 - 5 )) "1" size=13 color=text_secondary anchor=e bg=bg;
+math ($nx, $( $yn - 5 )) "\frac{1}{2}" size=13 color=text_secondary anchor=e bg=bg;
+math ($nx, $( $ym - 5 )) "-\frac{1}{2}" size=13 color=text_secondary anchor=e bg=bg;
+math ($nx, $( $y1 - 5 )) "-1" size=13 color=text_secondary anchor=e bg=bg;
+
+// 轴名。`x` 落在箭头右侧、与轴同高；`y` 在箭头顶上。
+math (480, $( $cy - 8 )) "x" size=14 color=text_secondary anchor=w;
+math ($cx, 500) "y" size=14 color=text_secondary anchor=c;
+
+layer 1;
+point ($cx, $cy) name=o;
+point ($px, $py) name=p;
+point ($px, $cy) name=f;
+point ($tx, $ty) name=t;
+
+circle (o) r=$r stroke=text_secondary width=1.2;
+
+// 扇形从圆心起，半径 r/2.6；`inner=0` 就是实心的那块，不是环。
+wedge center=(o) inner=0 outer=$( $r / 2.6 ) from=0 to=$deg fill=warm@0.14 stroke=warm width=1;
+
+// 先射线、后三条彩色线：射线是辅助线，压在下面。
+line (o) (t) stroke=text_dim width=1;
+line (o) (f) stroke=accent width=3 cap=round;      // 余弦
+line (f) (p) stroke=miss width=3 cap=round;        // 正弦
+line (t) ($tx, $cy) stroke=warm width=3 cap=round; // 正切
+
+layer 2;
+// 三条线的名字贴着线放，各自带一块底色压住网格。
+math ($( $px - 8 ), $( ($cy + $py) / 2 - 4 )) "\sin\alpha" size=14 color=miss anchor=e bg=bg;
+math ($( ($cx + $px) / 2 ), $( $cy - 18 )) "\cos\alpha" size=14 color=accent anchor=c bg=bg;
+math ($( $tx + 8 ), $( $cy + 24 )) "\tan\alpha" size=14 color=warm anchor=w bg=bg;
+math ($( $cx + 30 ), $( $cy + 7 )) "\alpha" size=14 color=warm anchor=c;
+
+// 右侧的信息卡：一块淡红底，三行公式各用自己的线色。
+rect (500, 175) (760, 485) corner=14 fill=miss@0.09 stroke=miss@0.28 width=1;
+text (526, 452) "单位圆上的 30°" size=18 color=text;
+text (526, 426) "同一个角，三条线各量一次" size=12 color=text_secondary;
+
+math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=w;
+text (526, 366) "红线的长度" size=11 color=text_dim;
+math (526, 320) "\cos 30^\circ = \frac{\sqrt{3}}{2}" size=18 color=accent anchor=w;
+text (526, 300) "蓝线的长度" size=11 color=text_dim;
+math (526, 254) "\tan 30^\circ = \frac{1}{\sqrt{3}}" size=18 color=warm anchor=w;
+text (526, 234) "橙线的长度" size=11 color=text_dim;
+
+text (526, 200) "所有长度都按 r = 130 px 量" size=11 color=text_dim;
+```
+
+## 8. 跑起来、看输出、改它
+
+```console
+$ cargo run --bin hxs -- docs/tutorials/01-a-picture-for-karls-students.hxs -o out/karls.svg
+$ hxs docs/tutorials/01-a-picture-for-karls-students.hxs -o out/karls.html -H
+```
+
+第一条产出 SVG；第二条用 `-H` 包一层 HTML，方便直接丢给浏览器。用浏览器打开 SVG 就够了：公式是同一层里的 `<g>`，图形、公式、文字都在一个文档里，栅格化工具不必"进入"第二个视口。
+
+改一个数看看连带关系。把 `deg = 30` 改成 `45`：`c`、`s`、`px`、`py`、`tx`、`ty` 都会重算，四个点跟着动，扇形和三条线也跟着动。但右侧三条公式是手写的字符串，不会自动变成 `\sqrt{2}/2`；卡里的"30°"也不会自己改。这是这张图故意留下的练习：`let` 只带走数，不带走文字。要让文字也跟着算，得用 `vars` 传字符串，或者把标题也拆成变量拼接——那属于调用方的数据层，不是这一篇的范围。
+
+再改一个结构：把 `wedge` 的 `inner=0` 改成 `30`。扇形变成一条细带，`α` 就悬在洞里——这正是 `wedge` 与 `arc` 的分工：要一条弧线用 `arc`，要一块带子用 `wedge`，要一整块扇形就让内径归零。
+
+还有一个值得试的：把某个刻度的 `bg=bg` 删掉。网格线会从数字中间穿过去，你会立刻看出那 2 px 的 `inset` 在挡什么。
+
+验证这张图没有被改坏：
+
+```console
+$ cargo test --test tutorial
+```
+
+这个测试不比对字节，只检查教程承诺的东西还在：包围盒 800×540、三层、四个命名点、一个圆、一个扇形，以及 `\alpha`、`\sin 30^\circ`、`\tan 30^\circ` 三条公式，还有右侧那两句中文。教程的文字和代码一起改时，测试会提醒你哪一边漏了。
+
+## 9. 这次 tutorial 验证了什么
+
+这张图是一个能力清单的实物版：
+
+| 构造 | 在图里的位置 | 结论 |
+| --- | --- | --- |
+| 绝对坐标、`rect`、`line` | 画布、轴、刻线 | 正常；y 向上，不需要手动翻 |
+| 命名点与 `(名字)` | `o`、`p`、`f`、`t` | 正常；名字全局，写在使用之后也行 |
+| 坐标代数 `-\|` `\|-` `+` `!t!` | （这张图没用；`figures/callout.hxs` 用） | 正常；算子在局部坐标里做 |
+| 形状锚点 `(名字.方位)` | （这张图没用；`figures/callout.hxs` 用） | 正常；九个方位，圆的落在圆上 |
+| `style` 与逐条覆盖 | `grid`、`axis`、`tick` | 正常；`style=` 是起点，不是锁死 |
+| `layer` | 0 底图、1 几何、2 文字 | 正常；`splits` 记录了边界 |
+| `let` / `$()` / 三角函数 | 圆心、半径、网格与刻度的落点 | 正常；三角函数收度 |
+| `grid` | 整张网格，一条语句 | 正常；相位挂在两角，步长是几何 |
+| `circle` | 单位圆 | 正常 |
+| `wedge` | 30° 的实心扇形（`inner=0`） | 正常；`from`/`to` 逆时针 |
+| `text` / `math` | 刻度、标注、卡里的公式与说明 | 正常；公式是路径，不依赖 Web 字体 |
+| `bg=` / `inset=` | 七个刻度数字、三个线名 | 正常；底色是编译期插的一块 `Rect` |
+| 调色板与 `@` 透明度 | `warm@0.14`、`border`、`miss@0.09` | 正常 |
+| `rect corner=` | 信息卡的圆角 | 正常；轴对齐时落在 `<rect rx>` |
+| `dash` / `cap` / `arrow` | 轴、圆、彩色线 | 正常；`arrow` 只对开放路径 |
+| `group` / `at` / `rotate` | （这张图没用；`figures/callout.hxs` 用） | 正常；局部坐标跟着转 |
+| `rect size=` / `anchor=` / `fit` | （这张图没用；`figures/callout.hxs` 用） | 正常；框由围住的东西算出来 |
+
+同时，它暴露了边界，其中一些是设计选择，不是缺陷：
+
+- **没有 `foreach`**：重复在文件外。这张图的重复只有网格，`grid` 一条语句就够；刻度是七个不同的数，本来就不该循环。HelixLang 的重复在调用方——Rust 里遍历数据、逐条生成语句，或把 `vars` 里的序列填进一条语句；文件内不写循环。
+- **坐标分量的算式要括起来**：`($px - 8, 300)` 不合法，得写 `($( $px - 8 ), 300)`。逗号是坐标的分隔符，没有括号时减号没处安放。
+- **没有极坐标，也没有 `++`**：`+ (dx, dy)` 是从一个点出发的位移，但没有 TikZ 那种「接着上一笔往下走」的 `++(1,0)`，也没有 `(30:2)`。这张图用 `let` 把绝对坐标算出来；移动一个点时改的是 `let`，不是改一串相对偏移。对数据图这更稳，对"边画边试"的草图更啰嗦。
+- **三角函数表仍然小**：没有 `asin`/`acos`、没有 `hypot`。`tan` 有了，而且它在 90° 的奇数倍上报错，不会画出一条天文数字长的切线。
+- **文字不折行、不富文本**：卡里的四行是四条 `text`；中文和公式不能混排在一个 `text` 里。宽度要自己用 `anchor` 和 `width()` 算。
+- **`bg=` 只能给不转的字**：框是轴对齐的，字转出去就不配套了。要斜排的带底标签，得先有"跟着字转的框"，那还没做。
+- **调色板是深色的**：不铺 `bg` 时，`text` 的近白色在白色页面上几乎看不见。教程第一步就铺背景，一半原因在此。
+- **公式是同一层里的 `<g>`**：整份文件只有一个 `<svg>`。以前是嵌套视口，只认扁平 SVG 的工具会丢公式；现在不会了。
+
+## 10. 和 TikZ tutorial 的关系
+
+TikZ 的 tutorial 教的是一个通用绘图语言：相对坐标、极坐标、`foreach`、样式继承、交点、裁剪，十八节逐步加码。HelixLang 的目标窄得多：它把"一张数据图"写成声明式的 IR，坐标、文字宽度、公式盒都在编译时算好，公式排成路径；正文仍是 `<text>`，字形最终由字体栈决定，但不依赖 TeX/KaTeX。
+
+所以这篇教程只教 HelixLang 真正支持的那条路：绝对坐标、`let`、命名点、显式图层、显式文字。它不假装有 `foreach`，也不把 `clip` 藏起来。读完之后，你应该知道：
+
+- 什么时候用 `let` 而不是把数直接写进坐标；
+- 为什么这个网格是一个 `grid`，而刻度那几根短线不是；
+- 为什么公式和正文要分开写；
+- 为什么刻度的数字要带一块底色；
+- 哪些 TikZ 习惯（相对坐标、循环、裁剪）在这里要换一种写法。
+
+参考文档在 [`docs/HELIXLANG.md`](../HELIXLANG.md)；更多完整例子在 [`figures/`](../../figures/)；这张图的源文件在 [`01-a-picture-for-karls-students.hxs`](01-a-picture-for-karls-students.hxs)。
+
+其余四篇 tutorial 见 [`README.md`](README.md)：它们各自需要新的能力（`node` 与 `matrix`、`foreach`、`clip`、图与链），所以还在排队，没有先画一张残缺的。

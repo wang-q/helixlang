@@ -298,15 +298,40 @@ fn a_rect_in_a_turned_group_keeps_all_four_corners() {
     );
 }
 
-/// A turned rectangle has to be given its corners as literal coordinates: a
-/// named point was resolved to world space when it was defined, so the shape's
-/// own frame no longer has it. `corner=` is welcome there — that is
-/// `tests/corner.rs`.
+/// A turned rectangle may name its corners: `Xf::unapply` puts a world point
+/// back in the statement's own frame, which is what the two coordinate
+/// operators have been doing since `PLAN2.md` §3.1. The box keeps the size its
+/// corners describe, whatever the group did to them.
 #[test]
-fn a_turned_rect_needs_its_corners_in_absolute_coordinates() {
-    let message =
-        err("group rotate=30 { rect (a) (10,10) stroke=text; }\npoint (0,0) name=a;");
-    assert!(message.contains("绝对坐标"), "{message}");
+fn a_turned_rect_reads_its_named_corners_in_its_own_frame() {
+    let fig = ok(
+        "group at=(100, 50) rotate=30 { rect (a) (b) stroke=text; }\n\
+                  point (0,0) name=a;\npoint (40,20) name=b;",
+    );
+    // Without `corner=` a turned box is still one closed stroke: four corners,
+    // no fill distinction, no `Item::Rect` (its min/max would describe a
+    // different, smaller shape).
+    let Some(Item::Line { pts, closed, .. }) = fig
+        .items
+        .iter()
+        .find(|i| matches!(i, Item::Line { closed: true, .. }))
+    else {
+        panic!("转过的 rect 是一条闭合折线");
+    };
+    assert!(closed, "闭合");
+    assert_eq!(pts.len(), 4, "四个角");
+    // The box turns with the group, so its middle is still the middle of the
+    // two named points: a world point fed through the frame a second time would
+    // land somewhere else.
+    let mid = P::new((pts[0].x + pts[2].x) / 2.0, (pts[0].y + pts[2].y) / 2.0);
+    assert!(
+        (mid.x - 20.0).abs() < 1e-3 && (mid.y - 10.0).abs() < 1e-3,
+        "中间是两点的中点 (20, 10)：{mid:?}"
+    );
+    // And it is still a rectangle: the two diagonals are the same length.
+    let dist = |a: P, b: P| ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt();
+    let (d1, d2) = (dist(pts[0], pts[2]), dist(pts[1], pts[3]));
+    assert!((d1 - d2).abs() < 1e-2, "矩形两条对角线一样长：{d1} vs {d2}");
 }
 
 /// The annular sector is the one shape whose box must **not** contain its
@@ -1287,13 +1312,26 @@ fn a_grid_in_a_turned_group_turns_with_it() {
     );
 }
 
-/// 命名点是世界坐标，转不回局部：这个缺口与 `rect` 是同一个。
+/// 命名点也可以：`unapply` 把它拉回局部，网格先在局部铺，再一条条映射出去，
+/// 所以转过的网格仍是正网格。10° 下每条线长 40，两条边都一样长。
 #[test]
-fn a_grid_in_a_turned_group_needs_written_corners() {
-    let message = err(
-        "point (0,0) name=o; group at=(0,0) rotate=10 { grid (o) (40,40) step=20; }",
-    );
-    assert!(message.contains("绝对坐标"), "{message}");
+fn a_grid_in_a_turned_group_takes_named_corners_too() {
+    let fig =
+        ok("point (0,0) name=o; group at=(0,0) rotate=10 { grid (o) (40,40) step=20; }");
+    let lines: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Line { pts, .. } => Some(pts.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lines.len(), 6, "20 的步长在 40 见方里是 3+3 条线");
+    for pts in lines {
+        let (a, b) = (pts[0], pts[pts.len() - 1]);
+        let len = ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt();
+        assert!((len - 40.0).abs() < 1e-2, "每条线上的跨度仍是 40：{len}");
+    }
 }
 
 // ---- 坐标代数 ----
