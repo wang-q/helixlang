@@ -313,6 +313,22 @@ pub enum Item {
         /// Stroke and fill.
         style: Style,
     },
+    /// A path built out of segments: what a rounded corner needs.
+    ///
+    /// The three simple variants stay for the shapes that are one thing —
+    /// a polyline, one cubic, one arc. This one is "several of those joined",
+    /// which is the only form a corner can be drawn in: four sides and four
+    /// arcs is not four statements, it is one stroke with eight pieces.
+    Path {
+        /// Where the stroke starts.
+        start: P,
+        /// The segments after it.
+        segs: Vec<Seg>,
+        /// Whether the last point joins the first.
+        closed: bool,
+        /// Stroke and fill.
+        style: Style,
+    },
     /// Circle.
     Circle {
         /// Centre.
@@ -421,13 +437,113 @@ impl Bounds {
     }
 }
 
+/// What one name in a figure stands for.
+///
+/// A name is a place, and a closed shape is a place with eight more around it.
+/// Keeping both in one table is the point: `(frame)` has one interpretation, and
+/// two statements cannot quietly claim the same word
+/// (`docs/HELIXLANG.md` §2.4).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Place {
+    /// A `point`, or the center of a shape asked for by its bare name.
+    Point(P),
+    /// A named `rect` or `circle`, reduced to what its anchors need.
+    Shape(Shape),
+}
+
+/// A named closed shape, as the nine anchors see it.
+///
+/// The frame is carried by vectors rather than by an angle, so a shape drawn
+/// inside a turned, scaled `group` reports the anchors it actually has: `u` is
+/// half of its own east edge, already in world space.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Shape {
+    /// Middle of the shape, in world space.
+    pub center: P,
+    /// Half the shape's own width, as a world vector.
+    pub u: (f32, f32),
+    /// Half the shape's own height, as a world vector.
+    pub v: (f32, f32),
+}
+
+impl Shape {
+    /// The point one anchor names, or `None` for a word that is not an anchor.
+    ///
+    /// The nine words are the compass points and `center`, spelled with
+    /// underscores because a coordinate may not contain a space.
+    pub fn anchor(&self, word: &str) -> Option<P> {
+        let (sx, sy) = match word {
+            "center" => (0.0, 0.0),
+            "north" => (0.0, 1.0),
+            "south" => (0.0, -1.0),
+            "east" => (1.0, 0.0),
+            "west" => (-1.0, 0.0),
+            "north_east" => (1.0, 1.0),
+            "north_west" => (-1.0, 1.0),
+            "south_east" => (1.0, -1.0),
+            "south_west" => (-1.0, -1.0),
+            _ => return None,
+        };
+        Some(P::new(
+            self.center.x + sx * self.u.0 + sy * self.v.0,
+            self.center.y + sx * self.u.1 + sy * self.v.1,
+        ))
+    }
+}
+
+/// The nine words an anchor may be, for the "did you mean" hint.
+pub const ANCHORS: [&str; 9] = [
+    "center",
+    "north",
+    "south",
+    "east",
+    "west",
+    "north_east",
+    "north_west",
+    "south_east",
+    "south_west",
+];
+
+impl Place {
+    /// Where the name sits when no anchor is named: a point's position, or a
+    /// shape's middle. `(frame)` therefore means `(frame.center)`.
+    pub fn at(&self) -> P {
+        match self {
+            Place::Point(p) => *p,
+            Place::Shape(s) => s.center,
+        }
+    }
+}
+
+/// One piece of an [`Item::Path`], after its start point.
+///
+/// Deliberately two kinds and no arc: a rounded corner is a cubic with the
+/// classic handle (`κ = 4/3·tan π/8`), which is what TikZ draws too, and an arc
+/// here would need a second spelling of the same curve. A path that truly needs
+/// an arc waits for a figure that asks for one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Seg {
+    /// Straight on to this point.
+    Line(P),
+    /// Cubic Bézier to `to`.
+    Curve {
+        /// First control point.
+        c1: P,
+        /// Second control point.
+        c2: P,
+        /// End point.
+        to: P,
+    },
+}
+
 /// A compiled figure.
 #[derive(Clone, Debug)]
 pub struct Figure {
     /// Drawing order: later items sit on top.
     pub items: Vec<Item>,
-    /// Named points, kept for tests and for callers that need to line things up.
-    pub names: BTreeMap<String, P>,
+    /// Named places — points and the shapes that carry anchors — kept for tests
+    /// and for callers that need to line things up.
+    pub names: BTreeMap<String, Place>,
     /// Bounds of every visible item.
     pub bounds: Bounds,
     /// Where a new layer begins, as indices into `items`. Ascending, never 0.

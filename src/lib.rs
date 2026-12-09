@@ -27,7 +27,8 @@ pub use compile::{
 };
 pub use font::{Face, Font, text_width};
 pub use ir::{
-    Anchor, Arrow, Bounds, Cap, Figure, Item, MathBox, MathStyle, P, Rgba, Style,
+    ANCHORS, Anchor, Arrow, Bounds, Cap, Figure, Item, MathBox, MathStyle, P, Place,
+    Rgba, Seg, Shape, Style,
 };
 pub use parse::{Diag, STATEMENTS};
 pub use vars::{

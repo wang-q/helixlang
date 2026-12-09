@@ -43,22 +43,22 @@ fn a_named_point_can_be_used_before_it_is_written() {
         panic!("第一个图元应该是线");
     };
     assert_eq!(pts[0], P::new(0.0, 0.0));
-    assert_eq!(fig.names["a"], P::new(0.0, 0.0));
+    assert_eq!(fig.names["a"].at(), P::new(0.0, 0.0));
 }
 
 #[test]
 fn a_point_may_name_one_written_below_it() {
     let fig = ok("point (b) name=a;\npoint (4, 5) name=b;");
-    assert_eq!(fig.names["a"], P::new(4.0, 5.0));
-    assert_eq!(fig.names["b"], P::new(4.0, 5.0));
+    assert_eq!(fig.names["a"].at(), P::new(4.0, 5.0));
+    assert_eq!(fig.names["b"].at(), P::new(4.0, 5.0));
 }
 
 #[test]
 fn a_chain_of_points_may_run_backwards() {
     let fig = ok("point (b) name=a;\npoint (c) name=b;\npoint (7, 8) name=c;");
-    assert_eq!(fig.names["a"], P::new(7.0, 8.0));
-    assert_eq!(fig.names["b"], P::new(7.0, 8.0));
-    assert_eq!(fig.names["c"], P::new(7.0, 8.0));
+    assert_eq!(fig.names["a"].at(), P::new(7.0, 8.0));
+    assert_eq!(fig.names["b"].at(), P::new(7.0, 8.0));
+    assert_eq!(fig.names["c"].at(), P::new(7.0, 8.0));
 }
 
 #[test]
@@ -111,13 +111,19 @@ fn group_rotation_turns_a_horizontal_line_vertical() {
 }
 
 #[test]
-fn group_scale_scales_the_stroke_too() {
-    let fig = ok("group scale=2 { line (0,0) (10,0) stroke=text width=1; }");
+fn group_scale_leaves_the_stroke_and_the_type_alone() {
+    let fig = ok(
+        "group scale=2 { line (0,0) (10,0) stroke=text width=1; text (0,0) \"x\" size=10; }",
+    );
     let Item::Line { pts, style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
-    assert_eq!(pts[1].x, 20.0);
-    assert_eq!(style.width, 1.0, "线宽不该被 group 缩放带走");
+    assert_eq!(pts[1].x, 20.0, "坐标跟着缩");
+    assert_eq!(style.width, 1.0, "线宽是墨，不跟着缩");
+    let Item::Text { size, .. } = &fig.items[1] else {
+        panic!("第二个图元应该是字");
+    };
+    assert_eq!(*size, 10.0, "字号是排出来的，不跟着缩");
 }
 
 #[test]
@@ -292,10 +298,12 @@ fn a_rect_in_a_turned_group_keeps_all_four_corners() {
     );
 }
 
+/// A turned rectangle has to be given its corners as literal coordinates: a
+/// named point was resolved to world space when it was defined, so the shape's
+/// own frame no longer has it. `corner=` is welcome there — that is
+/// `tests/corner.rs`.
 #[test]
-fn a_radius_on_a_turned_rect_is_reported_not_dropped() {
-    let message = err("group rotate=30 { rect (0,0) (10,10) radius=2 stroke=text; }");
-    assert!(message.contains("圆角"), "不能悄悄把圆角丢了：{message}");
+fn a_turned_rect_needs_its_corners_in_absolute_coordinates() {
     let message =
         err("group rotate=30 { rect (a) (10,10) stroke=text; }\npoint (0,0) name=a;");
     assert!(message.contains("绝对坐标"), "{message}");
@@ -448,7 +456,7 @@ fn a_column_counts_characters() {
     for (src, line, col) in [
         ("rect bogus=1 (0, 0) (10, 10);", 1, 6),
         ("circle (0, 0) r=5 bogus=1;", 1, 19),
-        ("rect (0, 0) (10, 10) name=r;", 1, 22),
+        ("rect (0, 0) (10, 10) bogus=1;", 1, 22),
         ("line (0, 0) (10, 0) \"abc\" =1;", 1, 27),
         ("rect (0, 0) (10, 10) #zzz=1;", 1, 22),
         // The same on a later line: the column restarts at the newline.
@@ -1286,4 +1294,137 @@ fn a_grid_in_a_turned_group_needs_written_corners() {
         "point (0,0) name=o; group at=(0,0) rotate=10 { grid (o) (40,40) step=20; }",
     );
     assert!(message.contains("绝对坐标"), "{message}");
+}
+
+// ---- 坐标代数 ----
+
+/// 一条 `line` 从原点画到那个坐标，末端就是它的位置。传入的是括号里的内容。
+fn ends_at(inside: &str) -> (f32, f32) {
+    let fig = ok(&format!("line (0,0) ({inside}) stroke=text;"));
+    let Item::Line { pts, .. } = &fig.items[0] else {
+        panic!("第一个图元应该是线");
+    };
+    (pts[1].x, pts[1].y)
+}
+
+fn near(got: (f32, f32), want: (f32, f32)) {
+    assert!(
+        (got.0 - want.0).abs() < 1e-3 && (got.1 - want.1).abs() < 1e-3,
+        "{got:?} != {want:?}"
+    );
+}
+
+/// 手册那两个例子照抄：`|-` 取左边的 x、右边的 y，`-|` 取右边的 x、左边的 y。
+#[test]
+fn a_coordinate_borrows_one_axis_from_each_side() {
+    near(ends_at("2, 1 |- 3, 4"), (2.0, 4.0));
+    near(ends_at("3, 4 -| 2, 1"), (2.0, 4.0));
+}
+
+#[test]
+fn a_coordinate_can_be_shifted_by_a_literal_pair() {
+    near(ends_at("10, 20 + (0, 6)"), (10.0, 26.0));
+    near(ends_at("10, 20 + (-4, -3)"), (6.0, 17.0));
+}
+
+/// `!t!` 走的是线段，`t` 在两端之外就落在延长线上。
+#[test]
+fn partway_walks_a_segment_and_its_extension() {
+    near(ends_at("0, 0 ! 0.5 ! 10, 4"), (5.0, 2.0));
+    near(ends_at("0, 0 ! -1 ! 10, 4"), (-10.0, -4.0));
+    near(ends_at("0, 0 ! 2 ! 10, 4"), (20.0, 8.0));
+}
+
+/// 算子左结合：链就是括号，括号不是链。
+#[test]
+fn operators_run_left_to_right() {
+    // 先到 (60, 0)，再取 y=40。
+    near(ends_at("0, 0 -| 60, 70 |- 10, 40"), (60.0, 40.0));
+    near(ends_at("0, 0 -| 10, 40 + (5, 5)"), (15.0, 5.0));
+}
+
+/// 算子在局部坐标里做，整条坐标再走 group 的变换：组转了，`-|` 的两条线也跟着转。
+#[test]
+fn operators_work_in_the_frame_of_the_group() {
+    let fig = ok("group at=(100, 100) rotate=90 {\
+                  point (0, 0) name=o; point (10, 0) name=p;\
+                  line (0,0) (o -| p) stroke=text; }");
+    let Item::Line { pts, .. } = &fig.items[0] else {
+        panic!("第一个图元应该是线");
+    };
+    // 局部 (10, 0) 转 90° 是 (0, 10)，再平移到 (100, 110)。
+    near((pts[1].x, pts[1].y), (100.0, 110.0));
+}
+
+#[test]
+fn a_broken_coordinate_says_what_the_operator_wanted() {
+    assert!(err("line (a -| 3) (1,1);").contains("右边要一个坐标"));
+    assert!(err("line (0,0) (a ! 0.5 1,1);").contains("`!t!` 要写成"));
+    assert!(err("line (0,0) (10, 20 + 6);").contains("`+` 右边要一对数"));
+    assert!(err("line (0,0) (o | p);").contains("`|` 要写成"));
+}
+
+// ---- 形状锚点 ----
+
+/// 一个盒子的九个方位：四边中点是边的中点，不是包住它的盒子的角。
+#[test]
+fn a_rect_has_nine_anchors() {
+    let fig = ok("rect (0, 40) (100, 0) name=b;\n\
+                  line (b.north) (b.south) stroke=text;\n\
+                  line (b.west) (b.east) stroke=text;\n\
+                  line (b.center) (b.north_east) stroke=text;");
+    let lines: Vec<(P, P)> = fig
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Line { pts, .. } => Some((pts[0], pts[1])),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lines[0], (P::new(50.0, 40.0), P::new(50.0, 0.0)));
+    assert_eq!(lines[1], (P::new(0.0, 20.0), P::new(100.0, 20.0)));
+    assert_eq!(lines[2], (P::new(50.0, 20.0), P::new(100.0, 40.0)));
+}
+
+/// 圆的方位落在圆上，不是外接方框的角；`(c)` 是圆心。
+#[test]
+fn a_circle_puts_its_anchors_on_the_rim() {
+    let fig = ok("circle (10, 10) r=5 name=c;\nline (c.north) (c.east) stroke=text;");
+    let Item::Line { pts, .. } = &fig.items[1] else {
+        panic!("第二个图元应该是线");
+    };
+    assert_eq!(pts[0], P::new(10.0, 15.0));
+    assert_eq!(pts[1], P::new(15.0, 10.0));
+    assert_eq!(fig.names["c"].at(), P::new(10.0, 10.0), "裸名字是圆心");
+}
+
+/// 转过 90° 的组里，方位是形状**自己的**方位：它跟着盒子一起转。
+#[test]
+fn a_turned_shape_turns_its_anchors() {
+    let fig = ok(
+        "group at=(0, 0) rotate=90 { rect (0, 0) (100, 40) name=b; }\n\
+                  line (b.north) (b.center) stroke=text;",
+    );
+    let Item::Line { pts, .. } = &fig.items[1] else {
+        panic!("第二个图元应该是线");
+    };
+    near((pts[0].x, pts[0].y), (-40.0, 50.0));
+    near((pts[1].x, pts[1].y), (-20.0, 50.0));
+}
+
+#[test]
+fn a_shape_has_anchors_but_no_length_to_walk() {
+    assert!(err("rect (0,0) (10,10) name=b; line (b, 0.5) (0,0);").contains("只有方位"));
+    assert!(err("point (0,0) name=p; line (p.west) (0,0);").contains("是一个点"));
+    let message = err("rect (0,0) (10,10) name=b; line (b.mid) (0,0);");
+    assert!(message.contains("方位有"), "{message}");
+    assert!(message.contains("north"), "要给出方位表：{message}");
+}
+
+/// 一个名字只对应一个地方：重名在第二个上就报。
+#[test]
+fn a_name_belongs_to_one_place() {
+    let message = err("point (0,0) name=b; rect (0, 0) (10, 10) name=b;");
+    assert!(message.contains("已经有主"), "{message}");
+    assert!(message.contains("第 1 行"), "{message}");
 }

@@ -4,7 +4,10 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::font::{Face, Font};
-use crate::ir::{Anchor, Arrow, Bounds, Cap, Figure, Item, MathStyle, P, Rgba, Style};
+use crate::ir::{
+    ANCHORS, Anchor, Arrow, Bounds, Cap, Figure, Item, MathStyle, P, Place, Rgba, Seg,
+    Shape, Style,
+};
 use crate::{geom, math, palette, parse, vars};
 use parse::{Coord, Diag, Key, Stmt, Value, nearest};
 
@@ -45,6 +48,7 @@ pub fn compile_with_font(
     let (src, lets) = crate::vars::substitute_lets_with(src, vars, font)?;
     let stmts = parse::parse(&src)?;
     let mut compiler = Compiler::default();
+    compiler.declare(&stmts);
     compiler.collect(&stmts, Xf::IDENTITY);
     compiler.emit_all(&stmts, Xf::IDENTITY, font);
     if !compiler.diags.is_empty() {
@@ -134,6 +138,18 @@ impl Xf {
         )
     }
 
+    /// The point in the frame `self` maps from: coordinates that names live in
+    /// are world coordinates, and an operator such as `-|` works on the numbers
+    /// the author wrote, which are the ones before this transform.
+    fn unapply(self, p: P) -> P {
+        let x = p.x - self.tx;
+        let y = p.y - self.ty;
+        P::new(
+            (x * self.cos + y * self.sin) / self.s,
+            (-x * self.sin + y * self.cos) / self.s,
+        )
+    }
+
     /// `self` first, then `outer`.
     fn then(self, outer: Xf) -> Xf {
         let t = outer.apply(P::new(self.tx, self.ty));
@@ -153,7 +169,7 @@ impl Xf {
 
 #[derive(Default)]
 struct Compiler {
-    names: BTreeMap<String, P>,
+    names: BTreeMap<String, Place>,
     /// Named paths, in world space, for `(name, t)` coordinates. A second table
     /// on purpose: a path is a shape, a point is a place, and one name may not
     /// stand for both.
@@ -168,9 +184,47 @@ struct Compiler {
     splits: Vec<usize>,
     /// How deep in `group { … }` the compiler is; `layer` is only legal at 1.
     depth: u32,
+    /// Every word a name was given to, with the line and the statement that
+    /// claimed it. One table for points and shapes: a name is one thing.
+    declared: BTreeMap<String, (u32, &'static str)>,
 }
 
 impl Compiler {
+    /// Pass zero: who claimed which word.
+    ///
+    /// TikZ lets a later `\xdef` overwrite an earlier name, and the figure goes
+    /// on drawing — with one shape where the author meant two. A word that is
+    /// already taken is reported where the second one is written, which is the
+    /// only place the mistake can be seen.
+    fn declare(&mut self, stmts: &[Stmt]) {
+        for stmt in stmts {
+            if let Stmt::Group { body, .. } = stmt {
+                self.declare(body);
+            }
+            let (name, what) = match stmt {
+                Stmt::Point { name, .. } => (Some(name.as_str()), "point"),
+                Stmt::Rect { keys, .. } => (keyed_name(keys), "rect"),
+                Stmt::Circle { keys, .. } => (keyed_name(keys), "circle"),
+                _ => (None, ""),
+            };
+            let Some(name) = name else {
+                continue;
+            };
+            match self.declared.get(name) {
+                Some((line, first)) => self.diags.push(Diag {
+                    line: stmt.line(),
+                    col: 1,
+                    msg: format!(
+                        "名字 `{name}` 已经有主：第 {line} 行的 `{first}` 用了它"
+                    ),
+                }),
+                None => {
+                    self.declared.insert(name.to_string(), (stmt.line(), what));
+                }
+            }
+        }
+    }
+
     /// Pass one: every `point` and every named path, in world space. Names are
     /// usable before they are written, which is what makes a figure read
     /// top-down; a point may sit on a path and a path may end on a point, so one
@@ -196,7 +250,54 @@ impl Compiler {
                     let Some(p) = self.silent_point(at, xf) else {
                         continue;
                     };
-                    self.names.insert(name.clone(), p);
+                    self.names.insert(name.clone(), Place::Point(p));
+                }
+                Stmt::Rect { a, b, keys, .. } => {
+                    let Some(name) = keyed_name(keys) else {
+                        continue;
+                    };
+                    let (Some(pa), Some(pb)) =
+                        (self.silent_local(a, xf), self.silent_local(b, xf))
+                    else {
+                        continue;
+                    };
+                    // Two opposite corners hold everything the anchors need: the
+                    // middle, and half of each edge as a world vector. Reading
+                    // them in local space is what makes a turned group turn the
+                    // anchors with the shape.
+                    let center = P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0);
+                    let c = xf.apply(center);
+                    let u =
+                        xf.apply(P::new(center.x + (pb.x - pa.x).abs() / 2.0, center.y));
+                    let v =
+                        xf.apply(P::new(center.x, center.y + (pb.y - pa.y).abs() / 2.0));
+                    let shape = Shape {
+                        center: c,
+                        u: (u.x - c.x, u.y - c.y),
+                        v: (v.x - c.x, v.y - c.y),
+                    };
+                    self.names.insert(name.to_string(), Place::Shape(shape));
+                }
+                Stmt::Circle {
+                    center, r, keys, ..
+                } => {
+                    let Some(name) = keyed_name(keys) else {
+                        continue;
+                    };
+                    let Some(c) = self.silent_point(center, xf) else {
+                        continue;
+                    };
+                    // A circle has no width and height apart: both vectors are
+                    // the radius, so `east` lands on the rim and not on the
+                    // corner of a box that contains it.
+                    let e = xf.apply(P::new(c.x + r, c.y));
+                    let n = xf.apply(P::new(c.x, c.y + r));
+                    let shape = Shape {
+                        center: c,
+                        u: (e.x - c.x, e.y - c.y),
+                        v: (n.x - c.x, n.y - c.y),
+                    };
+                    self.names.insert(name.to_string(), Place::Shape(shape));
                 }
                 Stmt::Group { keys, body, .. } => {
                     self.collect_pass(body, self.group_xf(keys, xf));
@@ -252,19 +353,103 @@ impl Compiler {
         inner.then(xf)
     }
 
+    /// The `corner=` a stroke statement will be drawn with, read without
+    /// reporting anything: the collect pass runs before diagnostics are worth
+    /// raising, and the emit pass repeats the reading with a voice.
+    ///
+    /// A corner may come from a `style=`, so the style chain is followed here as
+    /// well — first match wins, the same order `Keys::take` uses, or a label on
+    /// the path would sit on a line the figure does not draw.
+    fn silent_corner(&self, keys: &[Key]) -> f32 {
+        self.corner_in(keys, 0).unwrap_or(0.0).max(0.0)
+    }
+
+    fn corner_in(&self, keys: &[Key], depth: usize) -> Option<f32> {
+        if let Some(d) = keys.iter().find_map(|k| match (k.name.as_str(), &k.value) {
+            ("corner", Some(Value::Num(n))) => Some(*n as f32),
+            _ => None,
+        }) {
+            return Some(d);
+        }
+        if depth > 8 {
+            return None;
+        }
+        keys.iter().find_map(|k| match (k.name.as_str(), &k.value) {
+            ("style", Some(Value::Ident(name))) => self
+                .lookup_style(name)
+                .and_then(|def| self.corner_in(def, depth + 1)),
+            _ => None,
+        })
+    }
+
     /// A coordinate, or `None` when it names something not collected yet. Silent:
     /// this pass runs before the tables are complete, so a miss is either a later
     /// round's job or the emit pass's error to report.
     fn silent_point(&self, c: &Coord, xf: Xf) -> Option<P> {
         match c {
             Coord::Abs(x, y) => Some(xf.apply(P::new(*x, *y))),
-            Coord::Named(n) => self.names.get(n).copied(),
+            Coord::Named(n) => self.names.get(n).map(Place::at),
+            Coord::Anchor { name, anchor } => {
+                self.names.get(name).and_then(|place| match place {
+                    Place::Shape(s) => s.anchor(anchor),
+                    Place::Point(_) => None,
+                })
+            }
             Coord::OnPath { name, t } => self
                 .paths
                 .get(name)
                 .and_then(|p| geom::at(p, *t))
                 .map(|h| h.p),
+            Coord::Derived { .. } => Some(xf.apply(self.silent_local(c, xf)?)),
         }
+    }
+
+    /// The same coordinate, in the frame the operators work in. A name holds a
+    /// world point, so it is pulled back through `xf` before its x or its y is
+    /// borrowed; a literal pair was written in this frame already.
+    fn silent_local(&self, c: &Coord, xf: Xf) -> Option<P> {
+        match c {
+            Coord::Abs(x, y) => Some(P::new(*x, *y)),
+            Coord::Named(n) => self.names.get(n).map(|p| xf.unapply(p.at())),
+            Coord::Anchor { name, anchor } => self
+                .names
+                .get(name)
+                .and_then(|place| match place {
+                    Place::Shape(s) => s.anchor(anchor),
+                    Place::Point(_) => None,
+                })
+                .map(|p| xf.unapply(p)),
+            Coord::OnPath { name, t } => self
+                .paths
+                .get(name)
+                .and_then(|p| geom::at(p, *t))
+                .map(|h| xf.unapply(h.p)),
+            Coord::Derived { base, ops } => {
+                let mut p = self.silent_local(base, xf)?;
+                for op in ops {
+                    p = self.silent_op(op, p, xf)?;
+                }
+                Some(p)
+            }
+        }
+    }
+
+    fn silent_op(&self, op: &parse::Op, p: P, xf: Xf) -> Option<P> {
+        Some(match op {
+            parse::Op::Across(c) => {
+                let o = self.silent_local(c, xf)?;
+                P::new(o.x, p.y)
+            }
+            parse::Op::Down(c) => {
+                let o = self.silent_local(c, xf)?;
+                P::new(p.x, o.y)
+            }
+            parse::Op::Offset(dx, dy) => P::new(p.x + dx, p.y + dy),
+            parse::Op::Partway(t, c) => {
+                let o = self.silent_local(c, xf)?;
+                P::new(p.x + t * (o.x - p.x), p.y + t * (o.y - p.y))
+            }
+        })
     }
 
     /// The shape a stroke statement draws, with a thrown-away style: geometry
@@ -272,14 +457,33 @@ impl Compiler {
     fn stroke_item(&self, stmt: &Stmt, xf: Xf) -> Option<Item> {
         let style = Style::default();
         match stmt {
-            Stmt::Line { pts, .. } => {
+            Stmt::Line {
+                pts, closed, keys, ..
+            } => {
                 let pts: Vec<P> = pts
                     .iter()
                     .map(|c| self.silent_point(c, xf))
                     .collect::<Option<_>>()?;
+                // A corner changes the geometry the path table reports, so it
+                // has to be read here too — otherwise a label at `(name, 0.5)`
+                // would sit on the sharp polyline the figure does not draw.
+                // A corner that does not fit is left sharp: the emit pass is
+                // where it becomes a diagnostic.
+                let corner = self.silent_corner(keys);
+                if corner > 0.0
+                    && pts.len() >= 2
+                    && let Ok((start, segs)) = geom::rounded(&pts, *closed, corner)
+                {
+                    return Some(Item::Path {
+                        start,
+                        segs,
+                        closed: *closed,
+                        style,
+                    });
+                }
                 Some(Item::Line {
                     pts,
-                    closed: false,
+                    closed: *closed,
                     style,
                 })
             }
@@ -377,7 +581,7 @@ impl Compiler {
                 let style = self.resolve_style(&mut keys);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`point`");
-                self.names.insert(name.clone(), p);
+                self.names.insert(name.clone(), Place::Point(p));
                 if *dot {
                     self.push(Item::Point {
                         pos: p,
@@ -410,13 +614,10 @@ impl Compiler {
                         msg: "闭合的 `line` 没有端点，取不了名字".into(),
                     });
                 }
+                let corner = self.corner(&mut keys, line);
                 let style = self.resolve_style(&mut keys);
                 self.report_leftovers(&keys);
-                let item = Item::Line {
-                    pts,
-                    closed: *closed,
-                    style,
-                };
+                let item = self.stroked(pts, *closed, corner, style, line);
                 if *closed {
                     self.no_ends(&style, line, "闭合的 `line`");
                 } else {
@@ -554,13 +755,16 @@ impl Compiler {
                     style,
                 });
             }
-            Stmt::Rect {
-                a, b, radius, keys, ..
-            } => {
+            Stmt::Rect { a, b, keys, .. } => {
                 let line = stmt.line();
                 let pa = self.point(a, xf, line);
                 let pb = self.point(b, xf, line);
                 let mut keys = self.keys(keys.clone());
+                // The name was read in the collect pass, as a shape: it keeps
+                // its nine anchors and nothing else. Taking the key here keeps
+                // it from being reported as one this statement cannot use.
+                let _ = keys.take("name");
+                let corner = self.corner(&mut keys, line);
                 let style = self.resolve_style(&mut keys);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`rect`");
@@ -568,35 +772,23 @@ impl Compiler {
                     // A turned rectangle is no longer an axis-aligned box, and
                     // the two given corners are *opposite* ones: their min/max
                     // describes a different, smaller shape (28×28 at 30° came
-                    // out 10×38). Four corners as a closed path keep it. The
+                    // out 10×38). Four corners as one closed stroke keep it. The
                     // corners have to be read in local space, which a named
                     // point no longer has — it was resolved to world space when
                     // it was defined.
                     match (a, b) {
                         (Coord::Abs(ax, ay), Coord::Abs(bx, by)) => {
-                            if *radius > 0.0 {
-                                self.diags.push(Diag {
-                                    line,
-                                    col: 1,
-                                    msg: "旋转的 group 里 rect 画不了圆角：要么去掉 rotate，\
-                                          要么把它拆成四条 line"
-                                        .into(),
-                                });
-                            }
-                            let corners = [
+                            let corners: Vec<P> = [
                                 (*ax, *ay),
                                 (*bx, *ay),
                                 (*bx, *by),
                                 (*ax, *by),
-                            ];
-                            self.push(Item::Line {
-                                pts: corners
-                                    .iter()
-                                    .map(|&(x, y)| xf.apply(P::new(x, y)))
-                                    .collect(),
-                                closed: true,
-                                style,
-                            });
+                            ]
+                            .iter()
+                            .map(|&(x, y)| xf.apply(P::new(x, y)))
+                            .collect();
+                            let item = self.stroked(corners, true, corner, style, line);
+                            self.push(item);
                         }
                         _ => self.diags.push(Diag {
                             line,
@@ -610,7 +802,7 @@ impl Compiler {
                     self.push(Item::Rect {
                         min: P::new(pa.x.min(pb.x), pa.y.min(pb.y)),
                         max: P::new(pa.x.max(pb.x), pa.y.max(pb.y)),
-                        radius: radius * xf.s,
+                        radius: corner,
                         style,
                     });
                 }
@@ -731,6 +923,7 @@ impl Compiler {
                 let line = stmt.line();
                 let c = self.point(center, xf, line);
                 let mut keys = self.keys(keys.clone());
+                let _ = keys.take("name");
                 let style = self.resolve_style(&mut keys);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`circle`");
@@ -747,7 +940,9 @@ impl Compiler {
                 self.no_opacity(&mut keys, "`text`");
                 let anchor = keys.anchor(&mut self.diags);
                 let valign = keys.valign(&mut self.diags);
-                let size = keys.num("size", &mut self.diags).unwrap_or(12.0) * xf.s;
+                // `size` is a typographic length, not a geometric one: a group's
+                // `scale` moves the point the text sits on, never how big it is.
+                let size = keys.num("size", &mut self.diags).unwrap_or(12.0);
                 let mono = keys.flag("mono", &mut self.diags);
                 let color = keys
                     .color("color", &mut self.diags)
@@ -824,7 +1019,7 @@ impl Compiler {
                 let mut keys = self.keys(keys.clone());
                 self.no_opacity(&mut keys, "`math`");
                 let anchor = keys.anchor(&mut self.diags);
-                let size = keys.num("size", &mut self.diags).unwrap_or(12.0) * xf.s;
+                let size = keys.num("size", &mut self.diags).unwrap_or(12.0);
                 let color = keys
                     .color("color", &mut self.diags)
                     .flatten()
@@ -985,7 +1180,7 @@ impl Compiler {
         match c {
             Coord::Abs(x, y) => xf.apply(P::new(*x, *y)),
             Coord::Named(name) => match self.names.get(name) {
-                Some(p) => *p,
+                Some(place) => place.at(),
                 None => {
                     self.diags.push(Diag {
                         line,
@@ -995,9 +1190,93 @@ impl Compiler {
                     P::new(0.0, 0.0)
                 }
             },
+            Coord::Anchor { name, anchor } => self.anchor_at(name, anchor, line),
             Coord::OnPath { name, t } => match self.on_path(name, *t, line) {
                 Some(hit) => hit.p,
                 None => P::new(0.0, 0.0),
+            },
+            // The operators work where the author wrote the numbers, so the whole
+            // chain is computed in the statement's own frame and then placed —
+            // which is why `(o -| p)` inside a turned group turns with it.
+            Coord::Derived { base, ops } => {
+                let mut p = self.local_point(base, xf, line);
+                for op in ops {
+                    p = match op {
+                        parse::Op::Across(c) => {
+                            let o = self.local_point(c, xf, line);
+                            P::new(o.x, p.y)
+                        }
+                        parse::Op::Down(c) => {
+                            let o = self.local_point(c, xf, line);
+                            P::new(p.x, o.y)
+                        }
+                        parse::Op::Offset(dx, dy) => P::new(p.x + dx, p.y + dy),
+                        parse::Op::Partway(t, c) => {
+                            let o = self.local_point(c, xf, line);
+                            P::new(p.x + t * (o.x - p.x), p.y + t * (o.y - p.y))
+                        }
+                    };
+                }
+                xf.apply(p)
+            }
+        }
+    }
+
+    /// One operator's right-hand side, in the frame the operators work in, with
+    /// the missing-name errors reported at the statement.
+    fn local_point(&mut self, c: &Coord, xf: Xf, line: u32) -> P {
+        match c {
+            Coord::Abs(x, y) => P::new(*x, *y),
+            Coord::Named(name) => match self.names.get(name) {
+                Some(place) => xf.unapply(place.at()),
+                None => {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: format!("没有叫 `{name}` 的点"),
+                    });
+                    P::new(0.0, 0.0)
+                }
+            },
+            Coord::Anchor { name, anchor } => {
+                let p = self.anchor_at(name, anchor, line);
+                xf.unapply(p)
+            }
+            Coord::OnPath { name, t } => match self.on_path(name, *t, line) {
+                Some(hit) => xf.unapply(hit.p),
+                None => P::new(0.0, 0.0),
+            },
+            Coord::Derived { .. } => xf.unapply(self.point(c, xf, line)),
+        }
+    }
+
+    /// One of a shape's nine anchors, in world space, or a diagnostic saying
+    /// what went wrong: no such name, a name that is a bare point, an anchor
+    /// word that does not exist.
+    fn anchor_at(&mut self, name: &str, anchor: &str, line: u32) -> P {
+        let failed = |msg: String| Diag { line, col: 1, msg };
+        match self.names.get(name) {
+            None => {
+                self.diags.push(failed(format!("没有叫 `{name}` 的点")));
+                P::new(0.0, 0.0)
+            }
+            Some(Place::Point(_)) => {
+                self.diags
+                    .push(failed(format!("`{name}` 是一个点，没有方位")));
+                P::new(0.0, 0.0)
+            }
+            Some(Place::Shape(s)) => match s.anchor(anchor) {
+                Some(p) => p,
+                None => {
+                    let hint = nearest(anchor, &ANCHORS)
+                        .map(|n| format!("，是不是 `{n}`"))
+                        .unwrap_or_default();
+                    self.diags.push(failed(format!(
+                        "`{name}` 没有叫 `{anchor}` 的方位{hint}；方位有 {}",
+                        ANCHORS.join(" ")
+                    )));
+                    P::new(0.0, 0.0)
+                }
             },
         }
     }
@@ -1007,11 +1286,16 @@ impl Compiler {
     /// a zero-length `line` has two ends but no fraction of the way between them.
     fn on_path(&mut self, name: &str, t: f32, line: u32) -> Option<geom::Hit> {
         let Some(path) = self.paths.get(name).cloned() else {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: format!("没有叫 `{name}` 的路径"),
-            });
+            // A named shape lives in the other table: it has anchors, not a
+            // length to walk, so `(frame, 0.5)` is a different mistake from a
+            // name that was never written.
+            let msg = match self.names.get(name) {
+                Some(Place::Shape(_)) => {
+                    format!("`{name}` 是一个形状，只有方位，没有端点与参数")
+                }
+                _ => format!("没有叫 `{name}` 的路径"),
+            };
+            self.diags.push(Diag { line, col: 1, msg });
             return None;
         };
         if !(0.0..=1.0).contains(&t) {
@@ -1239,6 +1523,87 @@ impl Compiler {
     fn push(&mut self, item: Item) {
         self.items.push(item);
     }
+
+    /// `corner=`: how far each edge is cut back at a vertex — TikZ's *inset*,
+    /// not a radius. On a right angle the two are the same number; on any other
+    /// angle they are not, and the one that reads "how much of the corner is
+    /// gone" is the one an author can measure.
+    ///
+    /// The number is **not** multiplied by `scale`: TikZ keeps the inset out of
+    /// the transformation ("the inset is *not* scaled if you use a scaling
+    /// option like `scale=2`", `pgfmanual-en-tikz-paths.tex:393`), so it belongs
+    /// with `width` and `size`, not with the coordinates.
+    ///
+    /// A negative inset is not a corner anyone can ask for, so it is refused
+    /// where it is written rather than read as zero and forgotten.
+    fn corner(&mut self, keys: &mut Keys, line: u32) -> f32 {
+        let Some(d) = keys.num("corner", &mut self.diags) else {
+            return 0.0;
+        };
+        if d < 0.0 {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: format!(
+                    "`corner={}` 是切掉多少，不能是负数；尖角写 `corner=0` 或不写",
+                    fmt_num(d)
+                ),
+            });
+            return 0.0;
+        }
+        d
+    }
+
+    /// One stroke, rounded or not.
+    ///
+    /// `corner = 0` — and every path too short to round — keeps `Item::Line`, so
+    /// a figure that never asks for a corner is byte-for-byte what it was
+    /// before the key existed. Otherwise the polyline becomes one
+    /// `Item::Path`: each vertex replaced by a single cubic, one `cap` at each
+    /// real end, one style throughout.
+    ///
+    /// A corner that cannot fit is reported, not clipped: TikZ warns that
+    /// "very short line segments … may cause inadvertent effects"
+    /// (`pgfmanual-en-tikz-paths.tex:421`), which is exactly the silent
+    /// degradation this language does not do.
+    fn stroked(
+        &mut self,
+        pts: Vec<P>,
+        closed: bool,
+        corner: f32,
+        style: Style,
+        line: u32,
+    ) -> Item {
+        if corner > 0.0 && pts.len() >= 2 {
+            match geom::rounded(&pts, closed, corner) {
+                Ok((start, segs)) => {
+                    return Item::Path {
+                        start,
+                        segs,
+                        closed,
+                        style,
+                    };
+                }
+                Err(too_short) => self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: format!(
+                        "`corner={}` 放不下：顶点 ({}, {}) 到 ({}, {}) 这一段长 {}，\
+                         两端各要切 {}，一共要 {}；把 `corner` 调小，或把这段拉长",
+                        fmt_num(corner),
+                        fmt_num(too_short.from.x),
+                        fmt_num(too_short.from.y),
+                        fmt_num(too_short.to.x),
+                        fmt_num(too_short.to.y),
+                        fmt_num(too_short.len),
+                        fmt_num(corner),
+                        fmt_num(too_short.need),
+                    ),
+                }),
+            }
+        }
+        Item::Line { pts, closed, style }
+    }
 }
 
 fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
@@ -1313,6 +1678,33 @@ fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
             min: *min,
             max: *max,
         }),
+        Item::Path {
+            start, segs, style, ..
+        } => {
+            // A corner cuts *inside* the polyline it came from, so the box of
+            // the vertices still holds the curve — what has to be added is the
+            // control points' reach, which `bezier` samples answer.
+            let mut b = Bounds::point(*start);
+            let mut at = *start;
+            for seg in segs {
+                match seg {
+                    Seg::Line(to) => {
+                        b.include(*to);
+                        at = *to;
+                    }
+                    Seg::Curve { c1, c2, to } => {
+                        for i in 0..=16 {
+                            b.include(bezier(at, *c1, *c2, *to, i as f32 / 16.0));
+                        }
+                        at = *to;
+                    }
+                }
+            }
+            let pad = style.width * 0.5;
+            b.min = P::new(b.min.x - pad, b.min.y - pad);
+            b.max = P::new(b.max.x + pad, b.max.y + pad);
+            Some(b)
+        }
         Item::Circle { center, r, .. } => Some(Bounds {
             min: P::new(center.x - r, center.y - r),
             max: P::new(center.x + r, center.y + r),
@@ -1394,6 +1786,15 @@ fn turned(b: Bounds, degrees: f32) -> Bounds {
     out
 }
 
+/// A number as a diagnostic writes it: two decimals at most, no trailing zeros.
+///
+/// A message about a corner has to show the coordinates the author wrote, not
+/// `59.999996`: the point of the message is that the number is recognisable.
+fn fmt_num(v: f32) -> String {
+    let s = format!("{v:.2}");
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
 fn bezier(p0: P, c1: P, c2: P, p3: P, t: f32) -> P {
     let u = 1.0 - t;
     let a = u * u * u;
@@ -1430,7 +1831,7 @@ fn mapped(item: Item, xf: Xf) -> Item {
             pos: xf.apply(pos),
             anchor,
             text,
-            size: size * xf.s,
+            size,
             color,
             face,
             rotate: rotate + xf.degrees(),
@@ -1442,17 +1843,22 @@ fn mapped(item: Item, xf: Xf) -> Item {
 /// Every key the language accepts, for the "did you mean" hint.
 pub const KEY_NAMES: [&str; 27] = [
     "stroke", "fill", "width", "dash", "arrow", "cap", "opacity", "anchor", "valign",
-    "size", "color", "mono", "name", "style", "at", "rotate", "scale", "radius", "gap",
+    "size", "color", "mono", "name", "style", "at", "rotate", "scale", "corner", "gap",
     "depth", "mode", "support", "inline", "display", "sloped", "above", "below",
 ];
 
-/// How many `point` statements a tree holds, groups included. A name chain can
-/// be no longer than this, so it also bounds the sweeps `collect` needs.
+/// How many statements a tree holds that put a name in the place table, groups
+/// included — points, and the named shapes whose anchors are places too. A name
+/// chain can be no longer than this, so it also bounds the sweeps `collect`
+/// needs.
 fn point_count(stmts: &[Stmt]) -> usize {
     stmts
         .iter()
         .map(|stmt| match stmt {
             Stmt::Point { .. } => 1,
+            Stmt::Rect { keys, .. } | Stmt::Circle { keys, .. } => {
+                usize::from(keyed_name(keys).is_some())
+            }
             Stmt::Group { body, .. } => point_count(body),
             _ => 0,
         })
@@ -1481,6 +1887,11 @@ fn path_name(stmt: &Stmt) -> Option<&str> {
         | Stmt::Arc { keys, .. } => keys,
         _ => return None,
     };
+    keyed_name(keys)
+}
+
+/// The `name=` a key list carries, if it carries one spelled as a word.
+fn keyed_name(keys: &[Key]) -> Option<&str> {
     keys.iter().find_map(|k| match (k.name.as_str(), &k.value) {
         ("name", Some(Value::Ident(s))) => Some(s.as_str()),
         _ => None,

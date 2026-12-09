@@ -9,7 +9,7 @@ style rule  = stroke=border width=1 dash=4,3;
 style frame = stroke=accent width=1.4 cap=round;
 
 // 矩形与圆：圆角、填充、描边各一个来源
-rect (20, 70) (200, 165) radius=8 style=rule;
+rect (20, 70) (200, 165) corner=8 style=rule;
 circle (60, 118) r=22 fill=track stroke=accent width=1.2;
 circle (60, 118) r=3 fill=warm;
 

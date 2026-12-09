@@ -151,6 +151,10 @@ pub enum Var {
     Nums(Vec<f32>),
     /// A run of points, one per copy of the statement.
     Points(Vec<(f32, f32)>),
+    /// One polyline: the points of a single stroke, all written into one
+    /// coordinate slot. Not a run — it does not repeat the statement, it fills
+    /// it (`docs/HELIXLANG.md` §2.10).
+    Polyline(Vec<(f32, f32)>),
     /// A run of strings, one per copy of the statement.
     Texts(Vec<String>),
     /// A run of bare words, one per copy of the statement.
@@ -1542,9 +1546,18 @@ fn render(
                     None => Some(value),
                 };
                 match picked {
-                    Some(value) => match field_of(value, field)
-                        .and_then(|value| value.literal(vars))
-                    {
+                    Some(value) => match field_of(value, field).and_then(|value| {
+                        // A polyline fills a coordinate slot with many points; it
+                        // is not a value a key can take, and `r=(0,0) (1,1)` would
+                        // be read as a number by nobody.
+                        if matches!(value, Var::Polyline(_)) && after_eq(&chars, bang) {
+                            return Err(
+                                "是一条线，只能写在坐标的位置上；`=` 右边要一个数"
+                                    .to_string(),
+                            );
+                        }
+                        value.literal(vars)
+                    }) {
                         Ok(text) => out.push_str(&text),
                         Err(why) => diags.push(Diag {
                             line: start.0,
@@ -1579,6 +1592,15 @@ fn render(
     } else {
         Err(diags)
     }
+}
+
+/// Whether the reference at `at` sits right after a `=`: a key's value slot.
+fn after_eq(chars: &[char], at: usize) -> bool {
+    let mut k = at;
+    while k > 0 && chars[k - 1].is_whitespace() {
+        k -= 1;
+    }
+    k > 0 && chars[k - 1] == '='
 }
 
 /// Variable names, for the "did you mean" hint. Borrowed so it costs nothing.
@@ -1636,6 +1658,13 @@ impl Var {
             )),
             Var::Text(text) => quoted(&interpolate(text, vars)?),
             Var::Word(word) => bare(word),
+            Var::Polyline(points) => Ok(points
+                .iter()
+                .map(|(x, y)| {
+                    format!("({}, {})", number(f64::from(*x)), number(f64::from(*y)))
+                })
+                .collect::<Vec<_>>()
+                .join(" ")),
             Var::Record(_) => {
                 Err("是一条记录，要写 `$名字:字段` 取其中的一项".to_string())
             }

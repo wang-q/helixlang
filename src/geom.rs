@@ -9,7 +9,7 @@
 //! flips the axis does so once, at its own boundary (`svg.rs`'s `head` is the
 //! only flip for that channel); nothing here knows about the flip.
 
-use crate::ir::{Item, P};
+use crate::ir::{Item, P, Seg as IrSeg};
 
 /// Samples used to measure a cubic Bézier and to invert its arc length.
 const CUBIC_STEPS: usize = 64;
@@ -265,6 +265,36 @@ pub fn resolve(item: &Item) -> Option<Path> {
             }],
             closed: true,
         },
+        Item::Path {
+            start,
+            segs,
+            closed,
+            ..
+        } => {
+            let mut cur = *start;
+            let mut out = Vec::with_capacity(segs.len());
+            for seg in segs {
+                match seg {
+                    IrSeg::Line(to) => {
+                        out.push(Seg::Line { a: cur, b: *to });
+                        cur = *to;
+                    }
+                    IrSeg::Curve { c1, c2, to } => {
+                        out.push(Seg::Cubic {
+                            p0: cur,
+                            c1: *c1,
+                            c2: *c2,
+                            p3: *to,
+                        });
+                        cur = *to;
+                    }
+                }
+            }
+            Path {
+                segs: out,
+                closed: *closed,
+            }
+        }
         Item::Point { .. } | Item::Text { .. } | Item::Math { .. } => return None,
     };
     Some(path)
@@ -516,4 +546,103 @@ fn param_at(seg: &Seg, s: f32) -> f32 {
         }
     }
     1.0
+}
+
+/// The handle of a quarter circle, `4/3·tan(π/8)`. TikZ's corners use the same
+/// number (`pgfcorepathprocessing.code.tex:396-416`), which is why a right angle
+/// comes out as the same curve in both.
+pub const KAPPA: f32 = 0.552_284_7;
+
+/// A corner too tight for the segments it joins.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TooShort {
+    /// Vertex the segment leaves.
+    pub from: P,
+    /// Vertex it arrives at.
+    pub to: P,
+    /// How long the segment is.
+    pub len: f32,
+    /// How much the two ends want to cut, together.
+    pub need: f32,
+}
+
+/// Cuts every corner of a polyline back by `inset` and joins the two cut points
+/// with one cubic, so the corners come out round.
+///
+/// `inset` is how far each edge is shortened — TikZ's `rounded corners` argument,
+/// not a radius: on a right angle the two are the same number, on any other angle
+/// they are not, and the parameter that reads "how much of the corner is gone"
+/// is the one that stays the same for every angle. The handles point at the
+/// vertex, `κ` of the way, which is exactly a quarter circle on a right angle and
+/// a fair approximation everywhere else.
+///
+/// Returns where the stroke now starts (the first cut point, which is not the
+/// first vertex when the first corner is rounded) and the segments after it —
+/// as IR segments rather than the view type above, because this *builds* a path
+/// instead of reading one: whoever calls it is assembling an `Item::Path`.
+pub fn rounded(
+    pts: &[P],
+    closed: bool,
+    inset: f32,
+) -> Result<(P, Vec<IrSeg>), TooShort> {
+    let n = pts.len();
+    let count = if closed { n } else { n - 1 };
+    // Unit direction and length of segment i.
+    let seg = |i: usize| -> (P, f32) {
+        let a = pts[i];
+        let b = pts[(i + 1) % n];
+        let (dx, dy) = (b.x - a.x, b.y - a.y);
+        let len = (dx * dx + dy * dy).sqrt();
+        let u = if len > 0.0 {
+            P::new(dx / len, dy / len)
+        } else {
+            P::new(0.0, 0.0)
+        };
+        (u, len)
+    };
+    // An open path never rounds its two ends: there is no corner there.
+    let cut = |i: usize| closed || (i > 0 && i + 1 < n);
+
+    for i in 0..count {
+        let (_, len) = seg(i);
+        let need = f32::from(u8::from(cut(i))) * inset
+            + f32::from(u8::from(cut((i + 1) % n))) * inset;
+        if need > len + 1e-4 {
+            return Err(TooShort {
+                from: pts[i],
+                to: pts[(i + 1) % n],
+                len,
+                need,
+            });
+        }
+    }
+
+    let start = if cut(0) {
+        let (u, _) = seg(0);
+        P::new(pts[0].x + u.x * inset, pts[0].y + u.y * inset)
+    } else {
+        pts[0]
+    };
+    let mut segs = Vec::with_capacity(count * 2);
+    for i in 0..count {
+        let (u, _) = seg(i);
+        let j = (i + 1) % n;
+        let v = pts[j];
+        let b = if cut(j) {
+            P::new(v.x - u.x * inset, v.y - u.y * inset)
+        } else {
+            v
+        };
+        segs.push(IrSeg::Line(b));
+        if cut(j) {
+            let (un, _) = seg(j);
+            let a = P::new(v.x + un.x * inset, v.y + un.y * inset);
+            segs.push(IrSeg::Curve {
+                c1: P::new(b.x + KAPPA * (v.x - b.x), b.y + KAPPA * (v.y - b.y)),
+                c2: P::new(a.x + KAPPA * (v.x - a.x), a.y + KAPPA * (v.y - a.y)),
+                to: a,
+            });
+        }
+    }
+    Ok((start, segs))
 }

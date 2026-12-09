@@ -36,6 +36,35 @@ pub enum Coord {
     /// `(name, t)`, a point on a named path: `t` is the arc-length parameter,
     /// `0` at the start and `1` at the end (`docs/HELIXLANG.md` §3.1).
     OnPath { name: String, t: f32 },
+    /// `(frame.west)`: one of the nine anchors of a named `rect` or `circle`.
+    Anchor { name: String, anchor: String },
+    /// `(o -| p)`, `(o + (0, 6))`, `(a ! 0.5 ! b)`: a coordinate computed from
+    /// others. The operators read left to right, and each one sees the result so
+    /// far, so `(a -| b -| c)` is `((a -| b) -| c)`.
+    Derived {
+        /// Where the chain starts.
+        base: Box<Coord>,
+        /// What is done to it, in order.
+        ops: Vec<Op>,
+    },
+}
+
+/// One operator in a derived coordinate.
+///
+/// The right-hand side of `-|`, `|-` and `!t!` is a coordinate *atom* — a literal
+/// pair, a name, or a point on a path — because the operator asks for one place,
+/// not for another expression. Only a chain is an expression.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Op {
+    /// `a -| b` = `(b.x, a.y)`: across from `a`, down from `b`.
+    Across(Coord),
+    /// `a |- b` = `(a.x, b.y)`.
+    Down(Coord),
+    /// `a + (dx, dy)`: a literal displacement, positive or negative.
+    Offset(f32, f32),
+    /// `a ! t ! b` = `a + t·(b − a)`. `t` outside `0..=1` lands on the
+    /// extension, which is what makes it useful for leaders that overshoot.
+    Partway(f32, Coord),
 }
 
 /// Value on the right-hand side of `key=`.
@@ -162,8 +191,6 @@ pub enum Stmt {
         a: Coord,
         /// Opposite corners.
         b: Coord,
-        /// Corner radius.
-        radius: f32,
         /// Options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.
@@ -314,6 +341,14 @@ enum Tok {
     Comma,
     Semi,
     Eq,
+    /// `-|`: across from the left, down from the right.
+    Across,
+    /// `|-`: down from the left, across from the right.
+    Down,
+    /// `+`, only inside a coordinate and only before a literal pair.
+    Plus,
+    /// `!`, twice around the `t` of `a ! t ! b`.
+    Bang,
 }
 
 #[derive(Clone, Debug)]
@@ -484,6 +519,39 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                     }
                 }
             }
+            // `-|` and `|-` are one token each, read before the `-` that starts a
+            // negative number: the two never overlap, because a digit follows a
+            // sign and a bar follows the operator.
+            '-' if chars.get(i + 1) == Some(&'|') => {
+                i += 2;
+                col += 2;
+                Tok::Across
+            }
+            '|' if chars.get(i + 1) == Some(&'-') => {
+                i += 2;
+                col += 2;
+                Tok::Down
+            }
+            '|' => {
+                diags.push(Diag {
+                    line: start.0,
+                    col: start.1,
+                    msg: "`|` 要写成 `-|` 或 `|-`".to_string(),
+                });
+                i += 1;
+                col += 1;
+                continue;
+            }
+            '+' => {
+                i += 1;
+                col += 1;
+                Tok::Plus
+            }
+            '!' => {
+                i += 1;
+                col += 1;
+                Tok::Bang
+            }
             '-' | '0'..='9' => {
                 let mut text = String::new();
                 if c == '-' {
@@ -536,6 +604,25 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                         col += 1;
                     }
                 }
+                // `frame.west`: a name and one of its anchors, one word. The dot
+                // joins them only when a letter follows, so a stray `.` outside
+                // a number still reports as an unknown character.
+                if chars.get(i) == Some(&'.')
+                    && chars
+                        .get(i + 1)
+                        .is_some_and(|c| c.is_alphabetic() || *c == '_')
+                {
+                    text.push('.');
+                    i += 1;
+                    col += 1;
+                    while i < chars.len()
+                        && (chars[i].is_alphanumeric() || chars[i] == '_')
+                    {
+                        text.push(chars[i]);
+                        i += 1;
+                        col += 1;
+                    }
+                }
                 Tok::Ident(text)
             }
             other => {
@@ -574,6 +661,18 @@ pub(crate) fn parse_hex(digits: &str) -> Option<Rgba> {
         )),
         _ => None,
     }
+}
+
+/// Which shape the head of a coordinate had. Only used to pick the sentence when
+/// the closing `)` is missing: `(o x)` and `(10, 20 x)` are different mistakes.
+#[derive(Clone, Copy)]
+enum AtomKind {
+    /// `10, 20`
+    Pair,
+    /// `o`
+    Name,
+    /// `o, 0.5`
+    PathPoint,
 }
 
 struct Parser {
@@ -867,10 +966,24 @@ impl Parser {
                         msg: "多出来的 `)`".to_string(),
                     });
                 }
+                Tok::Across | Tok::Down | Tok::Plus | Tok::Bang => {
+                    return Err(Diag {
+                        line,
+                        col,
+                        msg: "`-|` `|-` `+` `!` 只能写在坐标里，比如 `(o -| p)`"
+                            .to_string(),
+                    });
+                }
             }
         }
     }
 
+    /// `(…)`: an atom, then any number of operators.
+    ///
+    /// The operators are read left to right and each one sees the result so far,
+    /// so `(a -| b -| c)` needs no brackets and means `((a -| b) -| c)`. Every
+    /// right-hand side is an atom, never a chain: `-|` asks for one place, and a
+    /// second chain there would be a second thing to read.
     fn coord(&mut self) -> Result<Coord, Diag> {
         let Some(open) = self.bump() else {
             return Err(Diag {
@@ -886,33 +999,99 @@ impl Parser {
                 msg: "这里要一个坐标 `(x, y)`".to_string(),
             });
         }
-        match self.peek().map(|t| t.tok.clone()) {
-            Some(Tok::Ident(name)) => {
-                self.at += 1;
-                if self.eat(&Tok::Comma) {
-                    // A point on the path that name belongs to.
+        let (base, kind) = self.coord_atom()?;
+        let mut ops = Vec::new();
+        loop {
+            let (line, col) = self.here();
+            match self.peek().map(|t| t.tok.clone()) {
+                Some(Tok::Across) => {
+                    self.at += 1;
+                    ops.push(Op::Across(self.coord_operand("-|")?));
+                }
+                Some(Tok::Down) => {
+                    self.at += 1;
+                    ops.push(Op::Down(self.coord_operand("|-")?));
+                }
+                Some(Tok::Plus) => {
+                    self.at += 1;
+                    ops.push(self.offset()?);
+                }
+                Some(Tok::Bang) => {
+                    self.at += 1;
                     let t = self.number()?;
-                    if !self.eat(&Tok::RParen) {
+                    if !t.is_finite() {
+                        return Err(Diag {
+                            line,
+                            col,
+                            msg: "`!t!` 里的 `t` 要是有限的数".to_string(),
+                        });
+                    }
+                    if !self.eat(&Tok::Bang) {
                         let (line, col) = self.here();
                         return Err(Diag {
                             line,
                             col,
-                            msg: "路径上的点写成 `(名字, t)`，`t` 在 0 与 1 之间"
+                            msg: "`!t!` 要写成 `(a ! t ! b)`：`t` 前后各一个 `!`"
                                 .to_string(),
                         });
                     }
-                    return Ok(Coord::OnPath { name, t });
+                    ops.push(Op::Partway(t, self.coord_operand("!t!")?));
                 }
-                if !self.eat(&Tok::RParen) {
-                    let (line, col) = self.here();
-                    return Err(Diag {
-                        line,
-                        col,
-                        msg: "名字坐标写成 `(名字)`，路径上的点写成 `(名字, t)`"
-                            .to_string(),
-                    });
+                _ => break,
+            }
+        }
+        if !self.eat(&Tok::RParen) {
+            let (line, col) = self.here();
+            let msg = match kind {
+                AtomKind::Name if ops.is_empty() => {
+                    "名字坐标写成 `(名字)`，路径上的点写成 `(名字, t)`"
                 }
-                Ok(Coord::Named(name))
+                AtomKind::PathPoint => "路径上的点写成 `(名字, t)`，`t` 在 0 与 1 之间",
+                AtomKind::Pair | AtomKind::Name => "坐标少了收尾的 `)`",
+            };
+            return Err(Diag {
+                line,
+                col,
+                msg: msg.to_string(),
+            });
+        }
+        if ops.is_empty() {
+            Ok(base)
+        } else {
+            Ok(Coord::Derived {
+                base: Box::new(base),
+                ops,
+            })
+        }
+    }
+
+    /// The atom at the head of a coordinate: `(10, 20)`, `(o)`, `(o, 0.5)`.
+    fn coord_atom(&mut self) -> Result<(Coord, AtomKind), Diag> {
+        match self.peek().map(|t| t.tok.clone()) {
+            Some(Tok::Ident(name)) => {
+                self.at += 1;
+                if self.eat(&Tok::Comma) {
+                    if name.contains('.') {
+                        let (line, col) = self.here();
+                        return Err(Diag {
+                            line,
+                            col,
+                            msg: "方位没有 `t`：(名字.方位) 本身就是一个点".to_string(),
+                        });
+                    }
+                    let t = self.number()?;
+                    return Ok((Coord::OnPath { name, t }, AtomKind::PathPoint));
+                }
+                if let Some((base, anchor)) = name.split_once('.') {
+                    return Ok((
+                        Coord::Anchor {
+                            name: base.to_string(),
+                            anchor: anchor.to_string(),
+                        },
+                        AtomKind::Name,
+                    ));
+                }
+                Ok((Coord::Named(name), AtomKind::Name))
             }
             _ => {
                 let x = self.number()?;
@@ -925,17 +1104,63 @@ impl Parser {
                     });
                 }
                 let y = self.number()?;
-                if !self.eat(&Tok::RParen) {
-                    let (line, col) = self.here();
-                    return Err(Diag {
-                        line,
-                        col,
-                        msg: "坐标少了收尾的 `)`".to_string(),
-                    });
-                }
-                Ok(Coord::Abs(x, y))
+                Ok((Coord::Abs(x, y), AtomKind::Pair))
             }
         }
+    }
+
+    /// The right-hand side of `-|`, `|-` or `!t!`: one atom, written without its
+    /// own brackets — `(o -| p)`, `(a -| 10, 20)`.
+    fn coord_operand(&mut self, op: &str) -> Result<Coord, Diag> {
+        let hint = |d: Diag| Diag {
+            line: d.line,
+            col: d.col,
+            msg: format!("`{op}` 右边要一个坐标，比如 `p` 或 `10, 20`"),
+        };
+        match self.peek().map(|t| t.tok.clone()) {
+            Some(Tok::Ident(_)) => self.coord_atom().map(|(c, _)| c),
+            Some(Tok::Num(_)) => self.coord_atom().map(|(c, _)| c).map_err(hint),
+            _ => {
+                let (line, col) = self.here();
+                Err(hint(Diag {
+                    line,
+                    col,
+                    msg: String::new(),
+                }))
+            }
+        }
+    }
+
+    /// The pair after `+`: `(0, 6)`, brackets and all, because a bare `0, 6`
+    /// there would read as the second half of the coordinate itself.
+    fn offset(&mut self) -> Result<Op, Diag> {
+        let (line, col) = self.here();
+        if !self.eat(&Tok::LParen) {
+            return Err(Diag {
+                line,
+                col,
+                msg: "`+` 右边要一对数，写成 `(0, 6)`".to_string(),
+            });
+        }
+        let dx = self.number()?;
+        if !self.eat(&Tok::Comma) {
+            let (line, col) = self.here();
+            return Err(Diag {
+                line,
+                col,
+                msg: "`+` 右边要一对数，写成 `(0, 6)`".to_string(),
+            });
+        }
+        let dy = self.number()?;
+        if !self.eat(&Tok::RParen) {
+            let (line, col) = self.here();
+            return Err(Diag {
+                line,
+                col,
+                msg: "`+` 右边要一对数，写成 `(0, 6)`".to_string(),
+            });
+        }
+        Ok(Op::Offset(dx, dy))
     }
 
     /// A number where the drawing wants one: a length or a coordinate, which the
@@ -1268,22 +1493,10 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                     coords.len()
                 )));
             }
-            let mut radius = 0.0;
-            keys.retain(|k| {
-                if k.name == "radius" {
-                    if let Some(Value::Num(n)) = k.value {
-                        radius = n as f32;
-                    }
-                    false
-                } else {
-                    true
-                }
-            });
             let mut it = coords.into_iter();
             Ok(Stmt::Rect {
                 a: it.next().expect("two"),
                 b: it.next().expect("two"),
-                radius,
                 keys,
                 line,
             })

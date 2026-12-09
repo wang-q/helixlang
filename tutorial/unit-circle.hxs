@@ -76,7 +76,8 @@ math (546, 228) "\cos 30^\circ = \sqrt{3}/2" size=21 color=text;
 math (546, 196) "\tan 30^\circ = 1/\sqrt{3}" size=21 color=warm;
 
 // 转过一点的小卡片：group 里的坐标都跟着 at / rotate 走。
+// `corner=6` 是每个角沿两边各让出的内缩量，转过之后四个角仍是圆的。
 group at=(660, 92) rotate=-6 {
-    rect (-108, -28) (108, 28) fill=neutral stroke=border width=1;
+    rect (-108, -28) (108, 28) corner=6 fill=neutral stroke=border width=1;
     text (0, -4) "所有长度都按 r = 120 px 量" size=12 color=text_secondary anchor=c;
 }

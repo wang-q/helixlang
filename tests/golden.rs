@@ -4,10 +4,12 @@
 //! change in what a browser shows. Either the language grew, or the writer
 //! drifted — both deserve a diff in the review rather than a quiet new output.
 //!
-//! Three samples, three jobs: `tree.hxs` is the layout (Newick → coordinates),
+//! Four samples, four jobs: `tree.hxs` is the layout (Newick → coordinates),
 //! `primer.hxs` is the writer (every statement once, both `math` forms, a turned
-//! `group`), and `bars.hxs` is a data box — `grid`, bars on top of it, ticks
-//! outside. Regenerate after a *deliberate* change and read the diff:
+//! `group`), `bars.hxs` is a data box — `grid`, bars on top of it, ticks
+//! outside — and `callout.hxs` is the annotation: leaders routed with `-|`,
+//! rounded with `corner=`, labelled at `!0.5!`, no elbow of it written as a
+//! number. Regenerate after a *deliberate* change and read the diff:
 //!
 //! ```text
 //! cargo run -p helixlang --bin hxs -- figures/tree.hxs \
@@ -90,6 +92,15 @@ fn bars_matches_its_golden() {
         "bars",
         include_str!("../figures/bars.hxs"),
         include_str!("golden/bars.svg"),
+    );
+}
+
+#[test]
+fn callout_matches_its_golden() {
+    check(
+        "callout",
+        include_str!("../figures/callout.hxs"),
+        include_str!("golden/callout.svg"),
     );
 }
 

@@ -1,0 +1,40 @@
+// 一张流程图：三个盒子、两条正交引线、两个写在缝里的标签。
+//
+// 这张图是坐标代数与形状锚点的第一位真实用户：盒子给了名字，引线的拐角由
+// `-|` 算出来（"过起点的横线、过终点的竖线"），拐角又留住成一个 `point`，
+// 标签才有个地方落在一半处；框外的留白用 `+ (dx, dy)` 从锚点推出来。
+// 全图没有一个手算的拐点，也没有一行抄下来的盒子坐标。
+//
+// 两条引线各带 `corner=8`：8 像素的内缩，沿两条边走完再拐，宽 1.6 的笔画在这个
+// 角上不会扎出一个尖。
+
+layer 0;
+rect (0, 0) (640, 300) fill=bg;
+
+style box = fill=track stroke=border width=1.2;
+rect (60, 180) (220, 236) style=box name=load;
+rect (260, 120) (420, 236) style=box name=clean;
+rect (460, 180) (600, 236) style=box name=write;
+
+// 中间那个盒子是这一步的重点：用它的两个角各外扩 12 px，画一圈底。
+layer 1;
+rect (clean.north_west + (-12, 12)) (clean.south_east + (12, -12)) fill=bg stroke=accent width=1;
+
+layer 2;
+// 拐角是同一条引线要用的中间值：留住它，标签才有地方落。
+point (load.east -| clean.west) name=elbow1;
+point (clean.east -| write.west) name=elbow2;
+line (load.east) (elbow1) (clean.west) corner=8 stroke=accent width=1.6;
+line (clean.east) (elbow2) (write.west) corner=8 stroke=accent width=1.6;
+
+// 标签落在横段的一半处，再抬 8 px 让开引线。
+text (load.east ! 0.5 ! elbow1 + (0, 8)) "解析" size=12 color=text anchor=c;
+text (clean.east ! 0.5 ! elbow2 + (0, 8)) "写出" size=12 color=text anchor=c;
+
+// 盒子里写名字：位置取中心，`(名字)` 就是 `(名字.center)`。
+text (load) "读入" size=13 color=text anchor=c valign=middle;
+text (clean) "清洗" size=13 color=text anchor=c valign=middle;
+text (write) "落盘" size=13 color=text anchor=c valign=middle;
+
+// 一条脚注贴着底边：位置从左下角的锚点往下推 34。
+text (load.south_west + (0, -34)) "拐角由 -| 算出来，标签落在一半处" size=11 color=text_dim;

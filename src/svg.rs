@@ -7,7 +7,7 @@
 
 use crate::font::{Face, Font};
 use crate::geom;
-use crate::ir::{Anchor, Arrow, Cap, Figure, Item, P, Rgba, Style};
+use crate::ir::{Anchor, Arrow, Cap, Figure, Item, P, Rgba, Seg, Style};
 use crate::math;
 
 const FONT_STACK: &str =
@@ -58,6 +58,40 @@ fn write_item(out: &mut String, item: &Item, font: &Font) {
             let mut d = format!("M {} {}", fmt(pts[0].x), fmt(-pts[0].y));
             for p in &pts[1..] {
                 d.push_str(&format!(" L {} {}", fmt(p.x), fmt(-p.y)));
+            }
+            if *closed {
+                d.push_str(" Z");
+            }
+            out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style)));
+            arrows(out, item, style);
+        }
+        Item::Path {
+            start,
+            segs,
+            closed,
+            style,
+        } => {
+            if segs.is_empty() {
+                return;
+            }
+            let mut d = format!("M {} {}", fmt(start.x), fmt(-start.y));
+            for seg in segs {
+                match seg {
+                    Seg::Line(to) => {
+                        d.push_str(&format!(" L {} {}", fmt(to.x), fmt(-to.y)));
+                    }
+                    Seg::Curve { c1, c2, to } => {
+                        d.push_str(&format!(
+                            " C {} {}, {} {}, {} {}",
+                            fmt(c1.x),
+                            fmt(-c1.y),
+                            fmt(c2.x),
+                            fmt(-c2.y),
+                            fmt(to.x),
+                            fmt(-to.y)
+                        ));
+                    }
+                }
             }
             if *closed {
                 d.push_str(" Z");

@@ -237,7 +237,13 @@ fn a_group_scales_a_tree_with_it() {
         (texts[0].0.x - (200.0 + 2.0 * 106.0)).abs() < 0.01,
         "{texts:?}"
     );
-    assert!((texts[0].1 - 20.0).abs() < 1e-6);
+    // The label is placed by the doubled geometry but set at the size it asked
+    // for: `scale` moves a point, never a typeface (`docs/HELIXLANG.md` §2.4).
+    assert!(
+        (texts[0].1 - 10.0).abs() < 1e-6,
+        "字号不该跟着 scale 缩：{}",
+        texts[0].1
+    );
     // Tips 20 apart, so ±10, doubled to ±20 about the origin.
     assert!((texts[0].0.y - 20.0).abs() < 0.01);
     assert!((texts[1].0.y + 20.0).abs() < 0.01);

@@ -133,10 +133,13 @@ fn above_and_below_are_one_side_and_not_two() {
 /// A name marks a stroke with two ends: a rectangle has a path but no end to
 /// walk from, and a closed line is the same shape said in one statement.
 #[test]
-fn a_closed_shape_cannot_take_a_name() {
-    let d = diags("rect (0, 0) (10, 10) name=r;");
-    assert!(d[0].msg.contains("不能用在这条语句上"), "{}", d[0]);
+fn a_closed_shape_takes_a_name_but_a_closed_line_does_not() {
+    // A named shape is a place with eight more around it; `(r)` is its middle.
+    let fig = compile_ok("rect (0, 0) (10, 10) name=r;\ntext (r.north) \"x\";");
+    assert_eq!(fig.names["r"].at(), P::new(5.0, 5.0));
 
+    // A closed *line* still cannot: a name there would mean "walk along it",
+    // and a ring has no end to start from.
     let d = diags("line (0, 0) (10, 0) (0, 10) close name=l;");
     assert!(d[0].msg.contains("取不了名字"), "{}", d[0]);
 }
