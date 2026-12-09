@@ -56,6 +56,20 @@ const BUILTIN: &[u8] = include_bytes!("../assets/fonts/NotoSansSC-ascii.ttf");
 /// the upright face and the renderer leans it over, so the widths stay right.
 const BUILTIN_BOLD: &[u8] = include_bytes!("../assets/fonts/NotoSansSC-ascii-bold.ttf");
 
+/// The serif face, cut the same way: `face=serif` is measured in this one.
+///
+/// Noto Serif SC is the same family's other end — a book face beside a screen
+/// face — so a figure that names a serif gets the companion of the face it
+/// would otherwise have been set in, not an unrelated typeface. It is its own
+/// file because the advances are its own: serif letters are narrower than sans
+/// ones at the same size, and a run measured in the wrong one lands its
+/// neighbours in the wrong place.
+const BUILTIN_SERIF: &[u8] = include_bytes!("../assets/fonts/NotoSerifSC-ascii.ttf");
+
+/// That face at weight 700, for `face=serif` with `cut=bold`.
+const BUILTIN_SERIF_BOLD: &[u8] =
+    include_bytes!("../assets/fonts/NotoSerifSC-ascii-bold.ttf");
+
 /// A face to measure text in: its bytes plus the vertical metrics.
 ///
 /// Cloning shares the bytes; the three numbers are copied.
@@ -119,6 +133,24 @@ impl Font {
         FONT.get_or_init(|| {
             Font::from_bytes(BUILTIN_BOLD)
                 .expect("the built-in bold face is a valid TrueType font")
+        })
+    }
+
+    /// The built-in serif face, for `face=serif`.
+    pub fn builtin_serif() -> &'static Font {
+        static FONT: OnceLock<Font> = OnceLock::new();
+        FONT.get_or_init(|| {
+            Font::from_bytes(BUILTIN_SERIF)
+                .expect("the built-in serif face is a valid TrueType font")
+        })
+    }
+
+    /// That face at weight 700.
+    pub fn builtin_serif_bold() -> &'static Font {
+        static FONT: OnceLock<Font> = OnceLock::new();
+        FONT.get_or_init(|| {
+            Font::from_bytes(BUILTIN_SERIF_BOLD)
+                .expect("the built-in serif bold face is a valid TrueType font")
         })
     }
 
@@ -255,6 +287,22 @@ impl Cut {
         }
     }
 
+    /// The cut a written word names, or `None` for any other word.
+    ///
+    /// One reading for both places a cut can be written: the inline marker
+    /// (`[字]{cut=…}`) and the key on a shape's label (`cut=`). A word the
+    /// language does not know is refused by whoever asked, which is where the
+    /// sentence about what *is* allowed belongs.
+    pub fn from_word(word: &str) -> Option<Self> {
+        match word {
+            "plain" => Some(Cut::Plain),
+            "bold" => Some(Cut::Bold),
+            "italic" => Some(Cut::Italic),
+            "bold-italic" => Some(Cut::BoldItalic),
+            _ => None,
+        }
+    }
+
     /// Whether the words are set heavier than the prose around them.
     pub fn bold(self) -> bool {
         matches!(self, Cut::Bold | Cut::BoldItalic)
@@ -280,13 +328,20 @@ impl Cut {
     }
 }
 
-/// The two faces a figure's text can be set in.
+/// The faces a figure's text can be set in.
 ///
-/// One is the UI face the caller brings; the other is a monospaced face, whose
-/// every glyph is the same width — which is the only fact a figure needs about
-/// it. A figure that prints
-/// `16` under a tick wants that second one: digits that do not wander when the
-/// number changes are half of what an axis is.
+/// The first is the UI face the caller brings; the other two are the crate's
+/// own, because they are the two a *diagram* needs and a caller's face is the
+/// wrong answer for both. A monospaced face has every glyph the same width —
+/// digits under a tick that do not wander when the number changes are half of
+/// what an axis is. A serif face is a book face: the words in a box that is
+/// being quoted from somewhere else read as a quotation, which is what TikZ's
+/// `\itshape` and `\ttfamily` are asked for in the tutorial that draws a
+/// grammar diagram.
+///
+/// Only `Ui` comes from the figure's own font. `Mono` is a table of constants;
+/// `Serif` is the companion cut of the same family, measured from its own file
+/// because serif advances are not the sans ones.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Face {
     /// The UI face: prose, labels, names.
@@ -294,6 +349,29 @@ pub enum Face {
     Ui,
     /// The monospaced face: numbers, residues, ids.
     Mono,
+    /// The serif face: quoted words, the names a book sets in roman.
+    Serif,
+}
+
+impl Face {
+    /// The face a written word names, or `None` for any other word.
+    pub fn from_word(word: &str) -> Option<Self> {
+        match word {
+            "sans" => Some(Face::Ui),
+            "mono" => Some(Face::Mono),
+            "serif" => Some(Face::Serif),
+            _ => None,
+        }
+    }
+
+    /// The word a face is written with.
+    pub fn word(self) -> &'static str {
+        match self {
+            Face::Ui => "sans",
+            Face::Mono => "mono",
+            Face::Serif => "serif",
+        }
+    }
 }
 
 impl Face {
@@ -316,6 +394,16 @@ impl Face {
             // advance is the same number: the cut changes the drawing, never
             // the layout.
             Face::Mono => text.chars().count() as f32 * Self::MONO_ADVANCE * size,
+            // The serif has real advances, so it is measured from its file; the
+            // bold cut of it is a second file, not a heavier pen on the first.
+            Face::Serif => {
+                let face = if cut.bold() {
+                    Font::builtin_serif_bold()
+                } else {
+                    Font::builtin_serif()
+                };
+                face.width(text, size)
+            }
         }
     }
 
@@ -324,6 +412,7 @@ impl Face {
         match self {
             Face::Ui => font.advance(ch),
             Face::Mono => Self::MONO_ADVANCE,
+            Face::Serif => Font::builtin_serif().advance(ch),
         }
     }
 
@@ -342,6 +431,7 @@ impl Face {
         match self {
             Face::Ui => font.ascent(),
             Face::Mono => Self::MONO_ASCENT,
+            Face::Serif => Font::builtin_serif().ascent(),
         }
     }
 
@@ -350,6 +440,7 @@ impl Face {
         match self {
             Face::Ui => font.descent(),
             Face::Mono => Self::MONO_DESCENT,
+            Face::Serif => Font::builtin_serif().descent(),
         }
     }
 }

@@ -1003,6 +1003,16 @@ fn an_expression_takes_one_number_and_not_a_column() {
     assert!(msg.contains("一串值"), "{msg}");
 }
 
+/// The flat colour a shape was filled with. A shade has two ends and no single
+/// colour, so it answers `None`; these tests are about which ink a name picked,
+/// not about shading.
+fn ink(p: Option<helixlang::Paint>) -> Option<helixlang::Rgba> {
+    match p {
+        Some(helixlang::Paint::Solid(c)) => Some(c),
+        _ => None,
+    }
+}
+
 /// 值位置上可以取一：`pick( 条件, 这一个, 那一个 )`。
 ///
 /// 这是"图需要挑一个名字"的唯一写法。条件是一条算式，所以 `>`、`&&` 都能写；
@@ -1014,7 +1024,7 @@ fn a_value_can_be_chosen_between_two_names() {
         panic!("第一个图元应该是矩形");
     };
     assert_eq!(
-        style.fill,
+        ink(style.fill),
         Some(helixlang::palette::get("accent").expect("a colour"))
     );
 
@@ -1023,7 +1033,7 @@ fn a_value_can_be_chosen_between_two_names() {
         panic!("第一个图元应该是矩形");
     };
     assert_eq!(
-        style.fill,
+        ink(style.fill),
         Some(helixlang::palette::get("gap").expect("a colour"))
     );
 }
@@ -1061,7 +1071,7 @@ fn a_chosen_arm_is_spelled_like_any_other_name() {
         .items
         .iter()
         .filter_map(|item| match item {
-            Item::Rect { style, .. } => style.fill.map(|c| format!("{c:?}")),
+            Item::Rect { style, .. } => ink(style.fill).map(|c| format!("{c:?}")),
             _ => None,
         })
         .collect();
@@ -1077,7 +1087,7 @@ fn a_pick_can_be_an_arm_of_a_pick() {
         panic!("第一个图元应该是矩形");
     };
     assert_eq!(
-        style.fill,
+        ink(style.fill),
         Some(helixlang::palette::get("match").expect("a colour"))
     );
 }
@@ -1106,7 +1116,7 @@ fn a_picked_name_carries_no_blanks() {
     let Item::Rect { style, .. } = &figure.items[0] else {
         panic!("第一个图元应该是矩形");
     };
-    let fill = style.fill.expect("a colour");
+    let fill = ink(style.fill).expect("a colour");
     assert!((fill.a - 0.45).abs() < 0.01, "{fill:?}");
 }
 
@@ -1125,7 +1135,7 @@ fn a_colour_can_be_mixed_from_two() {
     // 混出来的颜色写成 `#rrggbbaa`，所以它回来时是八个位一通道的那个数——
     // 这是搬图唯一有损的一步，差不超过一档。
     let near = |got: f32, want: f32| (got - want).abs() <= 1.0 / 255.0;
-    let half = style.fill.expect("a colour");
+    let half = ink(style.fill).expect("a colour");
     assert!(near(half.r, (bg.r + accent.r) / 2.0), "{}", half.r);
     assert!(near(half.g, (bg.g + accent.g) / 2.0), "{}", half.g);
     assert!(near(half.b, (bg.b + accent.b) / 2.0), "{}", half.b);
@@ -1182,7 +1192,7 @@ fn a_mix_takes_its_amount_from_the_bag() {
         .items
         .iter()
         .filter_map(|item| match item {
-            Item::Rect { style, .. } => style.fill,
+            Item::Rect { style, .. } => ink(style.fill),
             _ => None,
         })
         .collect();

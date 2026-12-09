@@ -268,18 +268,15 @@ fn spoken(attrs: &str) -> Result<(Option<String>, Option<Cut>), Bad> {
                         msg: format!("`{{{attrs}}}` 里只能写一个 `cut=`：{HINT}"),
                     });
                 }
-                cut = Some(match value {
-                    "bold" => Cut::Bold,
-                    "italic" => Cut::Italic,
-                    "bold-italic" => Cut::BoldItalic,
-                    other => {
-                        return Err(Bad {
-                            msg: format!(
-                                "`cut=` 收 `bold` `italic` `bold-italic`，不收 `{other}`：{HINT}"
-                            ),
-                        });
-                    }
-                });
+                let Some(parsed) = Cut::from_word(value) else {
+                    return Err(Bad {
+                        msg: format!(
+                            "`cut=` 收 `plain` `bold` `italic` `bold-italic`，\
+                             不收 `{value}`：{HINT}"
+                        ),
+                    });
+                };
+                cut = Some(parsed);
             }
             other => {
                 return Err(Bad {

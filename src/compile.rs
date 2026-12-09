@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use crate::font::{Cut, Face, Font};
 use crate::ir::{
-    ANCHORS, Anchor, Arrow, Bounds, Cap, Figure, Item, MathStyle, P, Place, Rgba, Seg,
-    Shape, Style,
+    ANCHORS, Anchor, Arrow, Bounds, Cap, Figure, Item, MathStyle, P, Paint, Place, Rgba,
+    Seg, Shape, Style,
 };
 use crate::{geom, math, palette, parse, runs, vars};
 use parse::{Coord, Diag, Key, Stmt, Value, nearest};
@@ -934,8 +934,11 @@ impl Compiler {
                 }
                 // The label's own keys were read by `node_in`, from the
                 // statement as written; taking them here keeps the shape from
-                // reporting them as keys it cannot use.
-                for name in ["text", "math", "font", "inset", "min"] {
+                // reporting them as keys it cannot use. `min=` is not one of
+                // them: `node_in` never looks at it, and it is read two lines
+                // down into the box — taking it here would read `None` and
+                // leave the floor silently unapplied.
+                for name in ["text", "math", "font", "inset", "cut", "face"] {
                     let _ = keys.take(name);
                 }
                 let k = BoxKeys {
@@ -1158,9 +1161,21 @@ impl Compiler {
                         });
                     }
                 }
-                for name in ["text", "math", "font", "inset", "min"] {
+                // `min=` stays: it is read into the box below, and only the
+                // label's own four keys are `node_in`'s.
+                for name in ["text", "math", "font", "inset", "cut", "face"] {
                     let _ = keys.take(name);
                 }
+                // Read before the leftover report, not after it: `min=` is not a
+                // label key, so asking for it later would both report it unused
+                // and read it too late to hold the radius up.
+                let k = BoxKeys {
+                    size: None,
+                    hang: None,
+                    pad,
+                    node: node.as_ref().map(|n| self.node_box(n)),
+                    min: keys.num("min", &mut self.diags),
+                };
                 let style = self.resolve_style(&mut keys);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`circle`");
@@ -1175,13 +1190,6 @@ impl Compiler {
                     });
                     return;
                 }
-                let k = BoxKeys {
-                    size: None,
-                    hang: None,
-                    pad,
-                    node: node.as_ref().map(|n| self.node_box(n)),
-                    min: keys.num("min", &mut self.diags),
-                };
                 let Some((local_center, r)) = self.circle_at(
                     pts,
                     *r,
@@ -1220,7 +1228,7 @@ impl Compiler {
                 // `size` is a typographic length, not a geometric one: a group's
                 // `scale` moves the point the text sits on, never how big it is.
                 let size = keys.num("size", &mut self.diags).unwrap_or(12.0);
-                let mono = keys.flag("mono", &mut self.diags);
+                let face = keys.face(&mut self.diags);
                 let color = keys
                     .color("color", &mut self.diags)
                     .flatten()
@@ -1266,7 +1274,6 @@ impl Compiler {
                 let style = self.resolve_style(&mut keys);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`text`");
-                let face = if mono { Face::Mono } else { Face::Ui };
                 // A string may hold more than one line (`\n`) and more than one
                 // ink (`[words]{color=ink}`) — TikZ's `align=center` plus `\\`, and its
                 // `\textcolor`. One line of one run is what almost every `text`
@@ -2116,7 +2123,7 @@ impl Compiler {
             max: P::new(x1 + inset, pos.y + up + inset),
             radius: 0.0,
             style: Style {
-                fill: Some(color),
+                fill: Some(Paint::Solid(color)),
                 ..Style::default()
             },
         });
@@ -2150,16 +2157,25 @@ impl Compiler {
     /// ink, not the middle of the line: the two differ by half of what hangs
     /// above the baseline against what hangs below.
     fn push_node(&mut self, n: Node, center: P, turn: f32) {
-        let pos = P::new(center.x, center.y + (n.down - n.up) / 2.0);
-        match n.body {
+        let Node {
+            body,
+            cut,
+            up,
+            down,
+            size,
+            color,
+            ..
+        } = n;
+        let pos = P::new(center.x, center.y + (down - up) / 2.0);
+        match body {
             NodeBody::Text { body, face } => self.push(Item::Text {
                 pos,
                 anchor: Anchor::Center,
                 text: body,
-                size: n.size,
-                color: n.color,
+                size,
+                color,
                 face,
-                cut: Cut::Plain,
+                cut,
                 rotate: turn,
                 text_length: None,
             }),
@@ -2167,8 +2183,8 @@ impl Compiler {
                 pos,
                 anchor: Anchor::Center,
                 latex,
-                size: n.size,
-                color: n.color,
+                size,
+                color,
                 style,
                 metrics: set.metrics,
                 parts: set.parts,
@@ -3165,6 +3181,9 @@ fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
 /// figure, a second, weaker floor is a third way to answer "how big is this box".
 struct Node {
     body: NodeBody,
+    /// The cut the words are set in. TikZ says this in the style (`font=\itshape`);
+    /// a shape here says it as a key, because the shape has no font of its own.
+    cut: Cut,
     /// The ink's box, measured from the baseline: what the shape has to hold.
     w: f32,
     up: f32,
@@ -3233,6 +3252,27 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
         .flatten()
         .unwrap_or(Rgba::rgb(0.95, 0.97, 1.0));
     let inset = keys.num("inset", note).unwrap_or(3.0);
+    let cut = match keys.take("cut") {
+        None => Cut::Plain,
+        Some(k) => {
+            let word = match &k.value {
+                Some(Value::Ident(word)) => Cut::from_word(word),
+                _ => None,
+            };
+            match word {
+                Some(cut) => cut,
+                None => {
+                    note.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "`cut=` 收 `plain` `bold` `italic` `bold-italic`".into(),
+                    });
+                    return None;
+                }
+            }
+        }
+    };
+    let face = keys.face(note);
     if let Some(k) = text {
         let Some(Value::Str(body)) = k.value else {
             note.push(Diag {
@@ -3242,14 +3282,14 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
             });
             return None;
         };
-        let face = Face::Ui;
         let (w, up, down) = (
-            face.width(font, Cut::Plain, &body, size),
+            face.width(font, cut, &body, size),
             face.ascent(font) * size,
             face.descent(font) * size,
         );
         return Some(Node {
             body: NodeBody::Text { body, face },
+            cut,
             w,
             up,
             down,
@@ -3271,6 +3311,14 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
     };
     // A node's formula is set the way TikZ sets node text: text style, never
     // display — a display formula is taller than the line it sits in.
+    if cut != Cut::Plain {
+        note.push(Diag {
+            line: k.line,
+            col: k.col,
+            msg: "`cut=` 只管 `text=`：公式里哪个字母斜，由公式自己决定".into(),
+        });
+        return None;
+    }
     match math::typeset(&latex, size, color, MathStyle::Inline) {
         Ok(set) => {
             let (w, up, down) =
@@ -3281,6 +3329,7 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
                     style: MathStyle::Inline,
                     set,
                 },
+                cut,
                 w,
                 up,
                 down,
@@ -3769,6 +3818,47 @@ impl Keys {
         color_of(&k, diags)
     }
 
+    /// `face=` on the words inside a shape: which of the three faces sets them.
+    ///
+    /// TikZ says this in a style — `font=\itshape` for a box that quotes a book,
+    /// `font=\ttfamily` for one that quotes a machine. A shape here has no font
+    /// of its own, so the face is a key, and the words are the ones
+    /// `Face::word` prints.
+    fn face(&mut self, diags: &mut Vec<Diag>) -> Face {
+        let Some(k) = self.take("face") else {
+            // `mono` is the older spelling: a bare flag, from when there were
+            // two faces and the second one only ever meant "digits that line
+            // up". It still reads as `face=mono`, because every figure and
+            // every table written before `face=` uses it.
+            return if self.flag("mono", diags) {
+                Face::Mono
+            } else {
+                Face::Ui
+            };
+        };
+        match &k.value {
+            Some(Value::Ident(word)) => match Face::from_word(word) {
+                Some(face) => face,
+                None => {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "`face=` 收 `sans` `mono` `serif`".into(),
+                    });
+                    Face::Ui
+                }
+            },
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`face=` 要一个词：`sans` `mono` `serif`".into(),
+                });
+                Face::Ui
+            }
+        }
+    }
+
     /// `mode=` for `tree`: which axis carries the information.
     fn mode(&mut self, diags: &mut Vec<Diag>) -> crate::tree::Mode {
         use crate::tree::Mode;
@@ -3817,39 +3907,7 @@ fn color_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Rgba>> {
             if name == "none" {
                 return Some(None);
             }
-            // `gap@0.55`: the named ink at a stated opacity. The language does
-            // no arithmetic on colours, so "the same ink, fainter" has to be
-            // written as one literal; a figure that names its inks this way can
-            // keep a state's whole palette in a `let` instead of asking the
-            // caller to mix it.
-            let (base, opacity) = split_alpha(name);
-            let Some(c) = palette::get(base) else {
-                let hint = nearest(base, &palette::NAMES)
-                    .map(|n| format!("，是不是 `{n}`？"))
-                    .unwrap_or_default();
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: format!("没有叫 `{base}` 的颜色{hint}"),
-                });
-                return None;
-            };
-            let Some(spec) = opacity else {
-                return Some(Some(c));
-            };
-            match spec.parse::<f32>() {
-                Ok(a) if (0.0..=1.0).contains(&a) => {
-                    Some(Some(Rgba::with_alpha(c.r, c.g, c.b, a)))
-                }
-                _ => {
-                    diags.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: format!("`@{spec}` 要是 0 到 1 之间的不透明度"),
-                    });
-                    None
-                }
-            }
+            ink_named(name, k.line, diags).map(Some)
         }
         _ => {
             diags.push(Diag {
@@ -3860,6 +3918,44 @@ fn color_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Rgba>> {
             None
         }
     }
+}
+
+/// One end of a shade: a colour literal or a palette word, never `none`.
+///
+/// `fill=none` means "no face at all"; a shade with one end missing is not a
+/// fainter shade, it is a question the figure did not answer, so it is refused
+/// rather than guessed.
+fn shade_end(v: &Value, k: &Key, diags: &mut Vec<Diag>) -> Option<Rgba> {
+    match v {
+        Value::Color(c) => Some(*c),
+        Value::Ident(name) if name == "none" => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "渐变的两端都得是颜色，不能是 `none`".into(),
+            });
+            None
+        }
+        Value::Ident(name) => ink_named(name, k.line, diags),
+        _ => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`..` 的两边要各是一个颜色".into(),
+            });
+            None
+        }
+    }
+}
+
+/// `fill=` is a paint: one colour, or two ends joined by `..`.
+fn paint_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Paint>> {
+    if let Some(Value::Range(top, bottom)) = &k.value {
+        let top = shade_end(top, k, diags)?;
+        let bottom = shade_end(bottom, k, diags)?;
+        return Some(Some(Paint::Shade { top, bottom }));
+    }
+    color_of(k, diags).map(|c| c.map(Paint::Solid))
 }
 
 /// One colour by name, with `@alpha` allowed — the reading `color=` gets,
@@ -3900,7 +3996,7 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
         style.stroke = c;
     }
     if let Some(k) = keys.take("fill")
-        && let Some(c) = color_of(&k, diags)
+        && let Some(c) = paint_of(&k, diags)
     {
         style.fill = c;
     }
@@ -3959,8 +4055,8 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             if let Some(c) = style.stroke {
                 style.stroke = Some(Rgba::with_alpha(c.r, c.g, c.b, c.a * a));
             }
-            if let Some(c) = style.fill {
-                style.fill = Some(Rgba::with_alpha(c.r, c.g, c.b, c.a * a));
+            if let Some(p) = style.fill {
+                style.fill = Some(p.fade(a));
             }
         } else {
             diags.push(Diag {

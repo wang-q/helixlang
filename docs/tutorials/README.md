@@ -4,7 +4,9 @@ TikZ 手册的 Part I 是五篇 tutorial，每一篇从一个具体的问题出�
 （`ref/pgf_3.1.12.tds/pgf/pgfmanual-en-tutorial*.tex`）。这是最好的验收材料：它不是语法
 清单，是一串"这张图要什么，于是语言得会什么"。
 
-所以这里一篇一个目录项，按手册的顺序编号。**一篇 = 三个同名的文件**：
+所以这里一篇一个目录项，按手册的顺序编号。编号 = **手册的节号 − 1**：Introduction 是第 1 节，Part I 的五篇从第 2 节起，所以 `01` 是第 2 节、`04` 是第 5 节。差一位是常数，不必每次重算。
+
+**一篇 = 三个同名的文件**：
 
 ```text
 docs/tutorials/
@@ -26,8 +28,8 @@ docs/tutorials/
 | 2 | 一个 Petri 网：把库所的容量换成两个库所<br>`pgfmanual-en-tutorial-nodes.tex` | [`02-a-petri-net`](02-a-petri-net.md) | **已画**（整张图） | node（形状由字撑开、`min=` 当下限）、边裁到形状边界（弧按自己的切向）、`pre`/`post`（→ `arrow=start`/`end`）、`bend` 弯边、`edge` 挂边（→ `edges`）、`below=of`（→ `(名字 below 60)`）、令牌、`fit` 加背景层、`wave=`（蛇形线）、多行与行内换色 |
 | 3 | 欧几里得《原本》的两个命题<br>`pgfmanual-en-tutorial-Euclid.tex` | [`03-euclids-elements`](03-euclids-elements.md)（命题 I） | **已画** | 半径是两点之间的距离（`circle through=(B)` → `through=`）、两圆交点（`intersections` → `meet`）、`take=` 挑哪一个、背景层（`pgfonlayer` → `layer 0`）、行内换色、字面（`\textbf`/`\emph` → `{cut=bold}`/`{cut=italic}`，可以套着写） |
 | 3b | 同上，命题 II<br>（同一章的后半） | [`03b-euclids-second`](03b-euclids-second.md) | **已画** | 圆与**一段线**的交点（`name path` → 给线起 `name=`，`meet` 照旧收两个名字）、`!3.75!` 往延长线上取点、把命题 I 当子程序用（两个 `stroke=none` 的圆）、圆的 135° 方位 |
-| 4 | 一张课程表<br>`pgfmanual-en-tutorial-map.tex` | `04-a-lecture-map` | 未开始 | 折行的 `node`（`text width`）、12 处 `\clip`、背景层（`pgfonlayer`）、双向箭头、带阴影的卡片 |
-| 5 | 把图写成简单的 graph<br>`pgfmanual-en-tutorial-chains.tex` | `05-diagrams-as-simple-graphs` | 未开始 | `\graph`（8）、`\matrix`（8）、`chains`、150 个 `\node` 的自动摆放 |
+| 4 | 把图写成简单的 graph<br>`pgfmanual-en-tutorial-chains.tex` | [`04-diagrams-as-simple-graphs`](04-diagrams-as-simple-graphs.md) | **已画**（第二张，干净的那张） | 链（`start chain` + `node distance`）换成一排坐标、`minimum size=6mm` 与 `inner sep`（→ `size=` / `inset=`）、`rounded corners`（→ `corner=`）、两种字面（`font=\itshape` / `\ttfamily` → `face=serif` / `face=mono`）、`top color`/`bottom color`（→ `fill=上..下`）、`vh path` / `hv path`（`-\|` `\|-` 折成点）、`skip loop`（同上）、箭头贴边（`shorten >=-1pt` → 端点写形状名） |
+| 5 | 一张课程表<br>`pgfmanual-en-tutorial-map.tex` | `05-a-lecture-map` | 未开始 | 折行的 `node`（`text width`）、12 处 `\clip`、背景层（`pgfonlayer`）、双向箭头、带阴影的卡片 |
 
 第 1 篇只对上了手册这一章**开篇那张图**（单位圆、30°、三条线）。同一章后半还有
 `clip`、抛物线、`shading`、交点、`scoping`、`transformations`、`for` 循环七节，每节各是
@@ -48,6 +50,16 @@ docs/tutorials/
 （所以图里 `G`、`L` 各只有一个交点，不必写 `take=`）。两个圆是命题 I 的复用，`stroke=none`
 拿走墨、留下几何；`E`、`F` 用 `! 3.75 !` 落在 `DA`、`DB` 的延长线上。
 
+第 4 篇是 Pascal 无符号整数的语法图。那一章有两张：第一张是 Ilka 从地下室翻出来的 1970 年代
+技术报告，`random steps` 抖出来的"用笔和尺"；第二张是她重画的干净版。我们画的是第二张——
+抖动画不出来（随机数，金样没法比），而干净版要的两样我们原先都没有：**竖向渐变**
+（`top color`/`bottom color` → `fill=上..下`）与**形状里的字面**（`font=\itshape` /
+`font=\ttfamily` → `face=serif` / `face=mono`）。这一篇的坐标全部从 `pgfmanual.pdf` 第 70 页
+的矢量命令上量（1pt = 3px），不是照着图估的：框 77×17pt、支撑点间距 11.94pt、线宽
+0.8pt / 1.2pt、折角 4pt，量到的数在三件套的 `.hxs` 里都乘了三。写这一篇还翻出一个真 bug：
+`min=` 从加进来那天起就没生效过——它在盒子读它之前被当成"标签自己的键"取走了，而没有任何
+测试写过 `min=`（那篇 §6 有完整的来龙去脉）。
+
 代码量对比如下（口径见 [`DESIGN.md`](../DESIGN.md) 的「代码量与口径」）：
 
 | | 我们 | TikZ |
@@ -56,6 +68,7 @@ docs/tutorials/
 | 02 行 / 语句 | 62 / 82（顶层 54） | 81 / 22 |
 | 03 行 / 语句 | 29 / 29 | 53 / 11 |
 | 03b 行 / 语句 | 55 / 55 | 72 / 18 |
+| 04 行 / 语句 | 37 / 37 | 44 / 31 |
 
 03 的行数只有 TikZ 的六成，语句数却是两倍多：源码那 11 条里有一条是整块说明（五段正文、
 七行 `\node {…}`），我们这边是三行 `text`，而它的 53 行里有一半是那段话的正文。

@@ -173,3 +173,74 @@ fn bold_is_a_cut_not_a_colour() {
     let bad = err(r#"text (0, 0) "[x]{color=nosuch}";"#);
     assert!(bad.contains("nosuch"), "{bad}");
 }
+
+/// `cut=plain` 是把一段字从外面那层斜体里拿回正体——两值标记（"斜 / 不斜"）说不出这件事，
+/// 所以 `cut` 的四个词是一个集合，不是一个开关。
+#[test]
+fn a_plain_span_inside_a_leaning_one_stands_up() {
+    let fig =
+        ok(r#"text (0, 0) "[the [sin]{cut=plain} function]{cut=italic}" size=16;"#);
+    let cuts: Vec<Cut> = runs(&fig).iter().map(|run| run.3).collect();
+    assert_eq!(cuts, vec![Cut::Italic, Cut::Plain, Cut::Italic]);
+}
+
+/// 形状里的字也能有切面：TikZ 把 `font=\itshape` 写在样式里，形状在这儿没有自己的字体，
+/// 于是它是个键。加粗是另一份字面，框跟着宽；倾斜不动宽度。
+#[test]
+fn a_label_carries_its_own_cut() {
+    let width = |src: &str| {
+        let fig = ok(src);
+        match &fig.items[0] {
+            Item::Rect { min, max, .. } => max.x - min.x,
+            other => panic!("第一件东西应当是框：{other:?}"),
+        }
+    };
+    let plain = width(r#"rect (0, 0) text="Hi";"#);
+    let lean = width(r#"rect (0, 0) text="Hi" cut=italic;"#);
+    let heavy = width(r#"rect (0, 0) text="Hi" cut=bold;"#);
+    assert!(
+        (lean - plain).abs() < 1e-3,
+        "倾斜不动进格：{lean} 对 {plain}"
+    );
+    assert!(heavy > plain + 0.5, "加粗要真的更宽：{heavy} 对 {plain}");
+
+    let cuts: Vec<Cut> = runs(&ok(r#"rect (0, 0) text="Hi" cut=italic;"#))
+        .iter()
+        .map(|run| run.3)
+        .collect();
+    assert_eq!(cuts, vec![Cut::Italic], "框里那一段字要是斜的");
+}
+
+/// 形状里的字还能换字面：TikZ 的 `font=\itshape` 与 `font=\ttfamily` 不只是斜，
+/// 是**另一份字**。等宽是一格一格量出来的，衬线比无衬线宽——所以同一个 `font=`
+/// 换一个 `face=`，框的宽就变，这不是排版错了，是字真的不一样。
+#[test]
+fn a_label_can_change_its_face() {
+    let width = |src: &str| match &ok(src).items[0] {
+        Item::Rect { min, max, .. } => max.x - min.x,
+        other => panic!("第一件东西应当是框：{other:?}"),
+    };
+    let sans = width(r#"rect (0, 0) text="unsigned" font=20;"#);
+    let serif = width(r#"rect (0, 0) text="unsigned" font=20 face=serif;"#);
+    let mono = width(r#"rect (0, 0) text="unsigned" font=20 face=mono;"#);
+    assert!(serif > sans + 1.0, "衬线更宽：{serif} 对 {sans}");
+    assert!(mono > sans + 1.0, "八个字母的等宽是八格：{mono} 对 {sans}");
+
+    let page = drawn(r#"rect (0, 0) text="x" face=serif;"#);
+    assert!(
+        page.contains("font-family=\"Noto Serif SC"),
+        "衬线要真的写进 SVG：{page}"
+    );
+
+    // `mono` 是 `face=mono` 的旧写法：两条路落成同一份图。
+    let old = drawn(r#"text (0, 0) "0123" mono;"#);
+    let new = drawn(r#"text (0, 0) "0123" face=mono;"#);
+    assert_eq!(old, new, "`mono` 与 `face=mono` 应当一模一样");
+}
+
+/// 三个词之外的写法要说清是哪三个。
+#[test]
+fn an_unknown_face_names_the_three() {
+    let message = err(r#"rect (0, 0) text="x" face=oblique;"#);
+    assert!(message.contains("`sans` `mono` `serif`"), "{message}");
+}

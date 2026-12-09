@@ -109,13 +109,65 @@ pub enum Cap {
     Round,
 }
 
+/// What fills a shape: one flat colour, or a shade from its top down to its
+/// bottom.
+///
+/// The second is TikZ's `top color=` / `bottom color=` pair, which is how a
+/// manual from 1990 draws a box that is meant to look raised. It is a paint and
+/// not a colour because the two ends are not interchangeable, and because a
+/// shade is not "a colour at 0.5": every renderer interpolates it in its own
+/// space, and a figure that measured it as one ink would be measuring the wrong
+/// thing.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Paint {
+    /// One colour, all over.
+    Solid(Rgba),
+    /// A vertical gradient: `top` along the upper edge, `bottom` along the lower.
+    Shade { top: Rgba, bottom: Rgba },
+}
+
+impl Paint {
+    /// The colour this paint shows at `t` of the way down, 0 at the top edge
+    /// and 1 at the bottom, in the same straight-line space SVG interpolates in.
+    ///
+    /// A renderer keeps the gradient; this is for the few places that need one
+    /// colour — a point's dot, a legend swatch, a raster fallback.
+    pub fn at(self, t: f32) -> Rgba {
+        match self {
+            Paint::Solid(c) => c,
+            Paint::Shade { top, bottom } => {
+                let t = t.clamp(0.0, 1.0);
+                Rgba::with_alpha(
+                    top.r + (bottom.r - top.r) * t,
+                    top.g + (bottom.g - top.g) * t,
+                    top.b + (bottom.b - top.b) * t,
+                    top.a + (bottom.a - top.a) * t,
+                )
+            }
+        }
+    }
+
+    /// The same paint, `a` times as opaque. `opacity=` is one number for the
+    /// whole shape, so both ends of a shade take it.
+    pub fn fade(self, a: f32) -> Paint {
+        let fade = |c: Rgba| Rgba::with_alpha(c.r, c.g, c.b, c.a * a);
+        match self {
+            Paint::Solid(c) => Paint::Solid(fade(c)),
+            Paint::Shade { top, bottom } => Paint::Shade {
+                top: fade(top),
+                bottom: fade(bottom),
+            },
+        }
+    }
+}
+
 /// Style of a stroked or filled shape.
 #[derive(Clone, Copy, Debug)]
 pub struct Style {
     /// Stroke colour, `None` for no outline.
     pub stroke: Option<Rgba>,
-    /// Fill colour, `None` for an open shape.
-    pub fill: Option<Rgba>,
+    /// What fills the shape, `None` for an open one.
+    pub fill: Option<Paint>,
     /// Stroke width in logical pixels.
     pub width: f32,
     /// Dash and gap lengths, `None` for a solid line.

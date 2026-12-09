@@ -312,7 +312,7 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | 键 | 取值 | 默认 |
 | --- | --- | --- |
 | `stroke` | 颜色或 `none` | `none` |
-| `fill` | 颜色或 `none` | `none` |
+| `fill` | 颜色、`上..下`（竖向渐变）或 `none` | `none` |
 | `width` | 数（逻辑像素） | `1.0` |
 | `dash` | `a,b`（段长,间隔）或 `solid` | `solid` |
 | `angle` | 度（仅 `bend`）：路径离开弦的角度，TikZ 的 `bend angle`；正数往行进方向的左侧拐 | `30` |
@@ -333,6 +333,7 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `inset` | 数：字到框边的距离，TikZ 的 `inner sep`。写在 `text` `math` 上要配 `bg=`，默认 `2`；写在形状上就是字到形状边框的距离，默认 `3` | 见左 |
 | `text` / `math` | 字符串（仅 `rect` `circle`）：形状里的字，**形状由它撑开**（§2.5「形状里的字」）；两个只能写一个 | 无 |
 | `font` | 数（仅形状里的字）：字多大 | `12` |
+| `cut` | `plain` / `bold` / `italic` / `bold-italic`（仅形状里的 `text=`）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` |
 | `min` | 数（仅形状里的字）：框的下限，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 |
 | `mono` | 裸标志（仅 `text`）：用等宽脸排这一行 | 不写即正文脸 |
 | `format` | 印法：`p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（仅 `text`，与 `decimals` / `fixed` 互斥） | 无 |
@@ -346,6 +347,11 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `mode` | `phylogram` / `cladogram`（仅 `tree`） | `phylogram` |
 | `support` | 数（仅 `tree`，内部节点标注的字号；`0` 不画） | `0` |
 | `inline` / `display` | 裸标志，互斥（仅 `math`） | 不写即 `display` |
+
+**`fill=上..下` 是一个面，不是两个颜色。** `..` 的两边是渐变的两端：上沿一个、下沿一个，
+中间由渲染器插值（TikZ 的 `top color` / `bottom color` 是同一件事，只是写成两个键）。它只
+出现在值里，别处写 `..` 会报"`..` 只在 `fill=` 里用"。两端都得是颜色，写 `none` 报错——
+"一头没有"不是更淡的渐变，是这句没答完。`opacity=` 仍是一个数，两端一起淡。
 
 `arrow` 写在长度为零的路径上也报错：没有方向，画不出箭头。语法上查不出来，要看几何——两端
 重合的 `line`、`from` 与 `to` 相同的 `arc`、两点重合的 `bend`（`bend (0, 0) (0, 0) angle=45`：
@@ -455,6 +461,7 @@ text (400, 284) "[To construct an [equilateral triangle]{color=warm} on a given 
 | `[字]{cut=bold}` | 这一段加粗（`\textbf`） |
 | `[字]{cut=italic}` | 这一段倾斜（`\emph`） |
 | `[字]{cut=bold-italic}` | 两样一起（`\textbf{\emph{…}}`） |
+| `[字]{cut=plain}` | 这一段回到正体：外面那段是斜的（或粗的）时才用得上 |
 | `[字]{color=墨 cut=bold}` | 两个键一起写，空格分开，顺序不论 |
 | `\[` | 字面的 `[` |
 | `\\` | 字面的反斜杠 |
@@ -465,7 +472,7 @@ text (400, 284) "[To construct an [equilateral triangle]{color=warm} on a given 
 
 **属性写在字后面**（`[字]{…}`），与 Pandoc 的 bracketed span、djot 的 span 同一个形状
 （`[français]{lang=fr}`）。这样方括号里只有字，不必发明一个分隔符去切"谁说"与"说了什么"；
-花括号里是这门语言本来就有的 `键=值`：`color=` 收调色板名，`cut=` 收 `bold` / `italic` /
+花括号里是这门语言本来就有的 `键=值`：`color=` 收调色板名，`cut=` 收 `plain` / `bold` / `italic` /
 `bold-italic`。两个键都写、顺序不论。
 
 三条不行，都是"说不清就不收"：
@@ -595,6 +602,13 @@ rect (270, 390) size=(22, 22) style=trans name=e1;
   `字放不进 22×22 的盒子：它要 64×21（四边各留 inset=）`。TikZ 是"取大"，两者不一样，
   `docs/DESIGN.md` 的「盒子与形状」写了为什么选前者。
 - 字在框中正（横向、纵向都居中），颜色 `color=`，字号 `font=`，默认 12。
+- `cut=` 说这些字用哪个切面：`plain`（默认）/ `bold` / `italic` / `bold-italic`，与行内
+  标记同一套词。它是 TikZ 样式里的 `font=\itshape`——形状没有自己的字体，只有一个切面。
+  加粗换的是另一份字面，**参与量宽**（框会跟着宽 8%）；倾斜只是倾角，宽度一个数不动。
+- `face=` 说这些字用**哪一份字**：`sans`（默认）/ `mono` / `serif`。`cut` 与 `face` 各管
+  一件事：一个说"这一份字的哪个切面"，一个说"哪一份字"。三种字面的宽各不相同，所以同一个
+  `font=` 换个 `face=`，字撑开的框会跟着变——这是字的宽度，不是排版错。
+  `text` 那侧的 `mono` 是 `face=mono` 的旧写法，两者落成同一份图。
 - 字撑开的形状**不进 `scale=`**：框是几何、字是排版，`group scale=2` 会把框放大而字不动。
 - `fit` 的框是围出来的，收不了字；`text=` 与 `math=` 只能写一个。字写在这条语句上，**不放进
   `style=`**：形状的尺寸依赖它，样式只该决定"怎么画"。
@@ -1683,7 +1697,8 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 文件里的循环 | 一组一份副本、成对写、字符串去引号、块里多句、变量只在块里、诊断按行表指回原行、写在 `group` 里报错 | `tests/each.rs` |
 | 半径是一段距离 | `through=` 量的是两点、点动半径跟着动、形状取中心、组外不缩组内缩、与 `r=`/`fit` 互斥、只收名字 | `tests/through.rs` |
 | 交点（两圆，圆与线） | 等边三角形的两个解、`take=` 说的是哪一侧不是第几个、转过组跟着转、两个交点要说话、分开/内切报错、相切不用说话、盒子不收；线段只算画出来那一段、弦穿两次要说话、顶点只算一次、`stroke=none` 照样算、曲线与两条线都还不收、点不是边 | `tests/meet.rs` |
-| 字面 | 正体一个属性都不多写、加粗真更宽（`\textbf`）、斜体一点不宽（`\emph`）、斜体里嵌的换色仍然斜、`bold` 是保留词不是颜色名、等宽的粗体还是那套格子 | `tests/cut.rs` |
+| 字面 | 正体一个属性都不多写、加粗真更宽（`\textbf`）、斜体一点不宽（`\emph`）、斜体里嵌的换色仍然斜、`bold` 是保留词不是颜色名、等宽的粗体还是那套格子；形状里的 `cut=` 与 `face=`（衬线更宽、`mono` 与 `face=mono` 同图） | `tests/cut.rs` |
+| 渐变 | `..` 两端各是一个色、平涂仍是平涂、SVG 里是一条从上的 `<linearGradient>`、两个面两条定义、没有渐变就不写 `<defs>`、`none` 与数字被拒、`opacity` 两端一起淡、中点是直线插值 | `tests/shade.rs` |
 | 数学 | 公式 → 包围盒、基线、盒子外的命令被拒 | 同上 |
 | 公式的部件 | 上下标降半行、分式线在中间、每个字形不出盒、变量斜体算符正体、`\sqrt` 是字形而 `\overbrace` 是轮廓、字面名能查到字体文件 | `tests/math.rs` |
 | 命令行 | `-o` 是文件还是目录（单测）；批量里一个失败不影响其余、`-s` 只配一个输入、`-o *.html` 出一页、`--data` 的坏表停在表上（跑真二进制） | `src/bin/hxs.rs` 的 `tests` + `tests/cli.rs` |
@@ -1693,7 +1708,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 圆角 | `corner=` 的几何（直角的 `P0`/`C1`/`C2`/`P3`、60° 仍按内缩量）、不随 `scale` 缩、放不下就报错、闭合折线的起点落在切点、轴对齐的 `rect` 仍是 `Item::Rect` | `tests/corner.rs` |
 | 盒子的几何 | `size=` 与两个角写出同一个盒子、九个方位的落点、`fit` 的包围盒与 `pad`（含负值与收反）、转过的形状按四角盖住、`circle fit` 取半对角线、三条互斥写法的报错、`scale` 不放大 `pad` | `tests/fit.rs` |
 | 序列化 | IR → SVG，与入库文件**逐字节**比对；`figures/` 与 `golden/` 两个集合必须相等，`.tsv` 不算样张；`coverage.hxs` 的表由测试自己读 | `tests/golden.rs` + `tests/golden/*.svg` |
-| 输出的形状 | 整份文件只有一个 `<svg>`（公式是同一层的 `<g>`）、公式的 `translate` 落在给的锚点上、文件里没有 `id=` | `tests/svg.rs` |
+| 输出的形状 | 整份文件只有一个 `<svg>`（公式是同一层的 `<g>`）、公式的 `translate` 落在给的锚点上、文件里没有 `id=`（渐变那条 `<linearGradient>` 是唯一的例外） | `tests/svg.rs` |
 | 往返 | `svg(ir)` → 读入 → `ir'`，断言相等（浮点容差 1e-3） | `tests/roundtrip.rs`（读入端落地后） |
 | 视觉 | 画出来像不像 | `hxs` 出 HTML，浏览器里人工看 |
 

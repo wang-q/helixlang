@@ -14,7 +14,7 @@
 
 use std::path::{Path, PathBuf};
 
-use helixlang::{Cut, Item, P, compile, svg};
+use helixlang::{Arrow, Cut, Face, Item, P, Paint, Place, Seg, compile, svg};
 
 fn dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -559,4 +559,171 @@ fn point(figure: &helixlang::Figure, name: &str) -> P {
         Some(helixlang::Place::Point(p)) => *p,
         other => panic!("`{name}` 应该是一个点，实际是 {other:?}"),
     }
+}
+
+/// 第 4 章重画的那张语法图：Pascal 的无符号整数。
+///
+/// 这一篇每个数都是从手册 PDF 的矢量命令上量的（6mm 的框 17pt、支撑点间距
+/// 11.94pt、线宽 0.8pt / 1.2pt、圆角 4pt），所以测试照那些数量：框 231×51、
+/// 端子圆 r=25.5、两个分叉圆关于中线对称、三条绕行线各两个折角、十三个箭头。
+///
+/// 三样"这一篇才有的"也在这里验：形状里的字有三种字面（衬线斜体说的是
+/// `font=\itshape`，等宽说的是 `font=\ttfamily`）、`fill=a..b` 的竖向渐变
+/// （源码里那对 `top color` / `bottom color`）、以及圆角方框。
+#[test]
+fn the_graph_tutorial_draws_the_pascal_syntax() {
+    let source = include_str!("../docs/tutorials/04-diagrams-as-simple-graphs.hxs");
+    let figure = compile(source).unwrap_or_else(|diags| {
+        let message = diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n");
+        panic!("04-diagrams-as-simple-graphs.hxs 编不过：\n{message}");
+    });
+
+    // 七个节点：四个 r=25.5 的圆、一个 104×51 的胶囊、两个 231×51 的框。
+    let (mut rounds, mut pills, mut boxes) = (0, 0, 0);
+    for item in &figure.items {
+        match item {
+            Item::Circle { r, style, .. } if (*r - 25.5).abs() < 1e-3 => {
+                rounds += 1;
+                assert!(
+                    matches!(style.fill, Some(Paint::Shade { .. })),
+                    "圆里也该是渐变：{:?}",
+                    style.fill
+                );
+            }
+            // 底纸也是一个矩形，圆角 0：这张图里的节点都磨过角。
+            Item::Rect { radius, .. } if *radius == 0.0 => continue,
+            Item::Rect {
+                min,
+                max,
+                radius,
+                style,
+            } => {
+                let (w, h) = (max.x - min.x, max.y - min.y);
+                assert!((h - 51.0).abs() < 1e-3, "六个框都是 51 高：{h}");
+                assert!(
+                    matches!(style.fill, Some(Paint::Shade { .. })),
+                    "框里也该是渐变：{:?}",
+                    style.fill
+                );
+                if (*radius - 25.5).abs() < 1e-3 {
+                    pills += 1;
+                    assert!((w - 104.0).abs() < 1e-3, "`digit` 量出来 104 宽：{w}");
+                } else {
+                    boxes += 1;
+                    assert!((*radius - 12.0).abs() < 1e-3, "圆角 4pt 是 12");
+                    assert!((w - 231.0).abs() < 1e-3, "量出来 77pt，就是 231：{w}");
+                }
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(
+        (rounds, pills, boxes),
+        (4, 1, 2),
+        "四个圆、一个胶囊、两个框"
+    );
+
+    // 字面：两个非终结符是衬线斜体，五个终结符是等宽正体。
+    let (mut serif, mut mono) = (0, 0);
+    for item in &figure.items {
+        if let Item::Text { face, cut, .. } = item {
+            match face {
+                Face::Serif => {
+                    serif += 1;
+                    assert_eq!(*cut, Cut::Italic, "`font=\\itshape`：衬线并且斜");
+                }
+                Face::Mono => mono += 1,
+                Face::Ui => panic!("这张图里没有正文字面"),
+            }
+        }
+    }
+    assert_eq!((serif, mono), (2, 5), "两个非终结符、五个终结符");
+
+    // 十三个箭头：每个框前一个，每条绕行线一个；`E` 到分叉点那一段没有。
+    let heads = figure
+        .items
+        .iter()
+        .filter(|item| {
+            let style = match item {
+                Item::Line { style, .. } | Item::Path { style, .. } => style,
+                _ => return false,
+            };
+            style.arrow == Arrow::End
+        })
+        .count();
+    assert_eq!(heads, 13, "每个框前一个，每条绕行线一个");
+
+    // 两个分叉圆：同一条竖线上，各离线 55。
+    let center = |name: &str| match figure.names.get(name) {
+        Some(Place::Shape(shape)) => shape.center,
+        other => panic!("`{name}` 应该是一个形状：{other:?}"),
+    };
+    let (plus, minus) = (center("plus"), center("minus"));
+    assert!((plus.x - minus.x).abs() < 1e-3, "{plus:?} 对 {minus:?}");
+    assert!(
+        ((plus.y - 130.0) - 55.0).abs() < 1e-3,
+        "往上 55：{}",
+        plus.y
+    );
+    assert!(
+        ((minus.y - 130.0) + 55.0).abs() < 1e-3,
+        "往下 55：{}",
+        minus.y
+    );
+
+    // 三条绕行线的高度就是源码里那三个 `skip loop`：51、51、93。
+    let horizontal = |y: f32| {
+        figure.items.iter().any(|item| {
+            let Item::Path { start, segs, .. } = item else {
+                return false;
+            };
+            let mut from = *start;
+            for seg in segs {
+                let to = match seg {
+                    Seg::Line(p) => *p,
+                    Seg::Curve { to, .. } => *to,
+                };
+                if (from.y - y).abs() < 1e-3
+                    && (to.y - y).abs() < 1e-3
+                    && (from.x - to.x).abs() > 1.0
+                {
+                    return true;
+                }
+                from = to;
+            }
+            false
+        })
+    };
+    assert!(horizontal(181.0), "上面那条绕行线抬 51");
+    assert!(horizontal(79.0), "`digit` 那条沉 51");
+    assert!(horizontal(37.0), "底下那条沉 93");
+
+    // 入口的箭头压在第一个框的左边：框从 76 起，箭头就落在 76。
+    let west = center("ui1").x - 231.0 / 2.0;
+    // 连线的样式里有圆角，所以一条线落成 `Path` 还是 `Line` 取决于它有没有折角；
+    // 入口那条没有折角，但仍然是 `Path`（磨角是样式的一部分）。
+    let entry = figure
+        .items
+        .iter()
+        .find_map(|item| match item {
+            Item::Line { pts, .. } if (pts[0].x - 40.0).abs() < 1e-3 => Some(pts[1]),
+            Item::Path { start, segs, .. } if (start.x - 40.0).abs() < 1e-3 => {
+                match segs.first() {
+                    Some(Seg::Line(p)) => Some(*p),
+                    _ => None,
+                }
+            }
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("入口那条线从 (40, 130) 出发"));
+    assert!(
+        (entry.x - west).abs() < 1e-3,
+        "箭头尖压在边框上：{} 对 {}",
+        entry.x,
+        west
+    );
 }

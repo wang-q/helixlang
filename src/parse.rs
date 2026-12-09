@@ -126,6 +126,10 @@ pub enum Value {
     Coord(Coord),
     /// `#rrggbb` or `#rrggbbaa`.
     Color(Rgba),
+    /// Two ends of a shade, `a..b`, as written. Resolving the words to colours
+    /// is the compiler's business: the two ends may be palette names, and this
+    /// layer has no palette.
+    Range(Box<Value>, Box<Value>),
 }
 
 /// A `key=value` pair, or a bare flag such as `close`.
@@ -421,6 +425,8 @@ enum Tok {
     Plus,
     /// `!`, twice around the `t` of `a ! t ! b`.
     Bang,
+    /// `..`, between the two ends of a shade: `fill=paper..mist`.
+    Range,
 }
 
 #[derive(Clone, Debug)]
@@ -619,6 +625,14 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                 col += 1;
                 Tok::Plus
             }
+            // `..` joins the two ends of a shade. It is read before a number,
+            // where a single dot is a decimal point; the two never compete,
+            // because a number starts with a sign or a digit.
+            '.' if chars.get(i + 1) == Some(&'.') => {
+                i += 2;
+                col += 2;
+                Tok::Range
+            }
             '!' => {
                 i += 1;
                 col += 1;
@@ -669,7 +683,8 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                     i += 1;
                     col += 1;
                     while i < chars.len()
-                        && (chars[i].is_ascii_digit() || chars[i] == '.')
+                        && (chars[i].is_ascii_digit()
+                            || (chars[i] == '.' && chars.get(i + 1) != Some(&'.')))
                     {
                         text.push(chars[i]);
                         i += 1;
@@ -1186,6 +1201,13 @@ impl Parser {
                             .to_string(),
                     });
                 }
+                Tok::Range => {
+                    return Err(Diag {
+                        line,
+                        col,
+                        msg: "`..` 只在 `fill=` 里用：`fill=上..下`".to_string(),
+                    });
+                }
             }
         }
     }
@@ -1443,7 +1465,22 @@ impl Parser {
         }
     }
 
+    /// One value after `=`: a scalar, or two scalars joined by `..`.
+    ///
+    /// Only `fill=` has a use for the range form — a shade between two ends —
+    /// and whether the ends are colours is settled where colours are read, not
+    /// here. Keeping the shape generic means the parser does not have to know
+    /// which keys are paints.
     fn value(&mut self) -> Result<Value, Diag> {
+        let first = self.scalar_value()?;
+        if !self.eat(&Tok::Range) {
+            return Ok(first);
+        }
+        let second = self.scalar_value()?;
+        Ok(Value::Range(Box::new(first), Box::new(second)))
+    }
+
+    fn scalar_value(&mut self) -> Result<Value, Diag> {
         match self.peek().map(|t| t.tok.clone()) {
             Some(Tok::LParen) => Ok(Value::Coord(self.coord()?)),
             Some(Tok::Color(c)) => {

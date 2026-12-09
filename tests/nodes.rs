@@ -225,3 +225,39 @@ fn a_bent_edge_lands_on_the_horizontal_diameter() {
         "终点在 a 的正西（弧是横着进来的）：{p3:?}"
     );
 }
+
+/// `min=` is TikZ's `minimum size`: a floor under the box, not a size. Written
+/// on a one-letter box it is the floor that decides; written on a long label
+/// the label still decides the width.
+///
+/// It went unapplied for a while — the key was taken out of the statement
+/// before the box read it, so `min=` was always `None` — and nothing caught it,
+/// because no test wrote one. These two are that test.
+#[test]
+fn a_floor_holds_the_box_up_to_a_size() {
+    let small = size(&ok("rect (0, 0) text=\"a\" inset=9;\n"));
+    let floored = size(&ok("rect (0, 0) text=\"a\" inset=9 min=52;\n"));
+    assert!(small.0 < 52.0 && small.1 < 52.0, "{small:?}");
+    assert_eq!(floored, (52.0, 52.0));
+    let long = size(&ok("rect (0, 0) text=\"abcdefghij\" inset=9 min=52;\n"));
+    assert!(long.0 > 52.0, "字比下限宽，宽由字定：{long:?}");
+    assert_eq!(long.1, 52.0);
+}
+
+/// The same floor on a circle, where it is a floor on the *radius* — half of
+/// `minimum size`, the way PGF reads a node's minimum size as a diameter.
+#[test]
+fn a_floor_holds_the_circle_up_to_a_radius() {
+    let (_, bare) = circle(&ok("circle (0, 0) text=\"a\" inset=9;\n"));
+    let (_, floored) = circle(&ok("circle (0, 0) text=\"a\" inset=9 min=52;\n"));
+    assert!(bare < 26.0, "{bare}");
+    assert!((floored - 26.0).abs() < 1e-3, "r = {floored}");
+}
+
+/// A floor with nothing to hold up is a key the statement cannot use, and it
+/// says so rather than doing nothing.
+#[test]
+fn a_floor_needs_words_to_hold() {
+    let message = err("rect (0, 0) size=(20, 20) min=52;\n");
+    assert!(message.contains("`min=`"), "{message}");
+}

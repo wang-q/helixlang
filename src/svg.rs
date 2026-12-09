@@ -7,19 +7,23 @@
 
 use crate::font::{Face, Font};
 use crate::geom;
-use crate::ir::{Anchor, Arrow, Cap, Figure, Item, P, Rgba, Seg, Style};
+use crate::ir::{Anchor, Arrow, Cap, Figure, Item, P, Paint, Rgba, Seg, Style};
 use crate::math;
 
 const FONT_STACK: &str =
     "Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif";
 /// The monospaced stack: the first face with a glyph wins.
 const MONO_STACK: &str = "Fira Mono, DejaVu Sans Mono, ui-monospace, monospace";
+/// The serif stack: the faces a box that quotes a book would be set in.
+const SERIF_STACK: &str =
+    "Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif";
 
 /// Writes a figure as an SVG document.
 pub fn to_svg(fig: &Figure) -> String {
     let b = fig.bounds;
     let (w, h) = ((b.max.x - b.min.x).max(1.0), (b.max.y - b.min.y).max(1.0));
     let mut out = String::new();
+    let mut defs = String::new();
     out.push_str(&format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"{} {} {} {}\" width=\"{w}\" height=\"{h}\">\n",
         fmt(b.min.x),
@@ -28,7 +32,15 @@ pub fn to_svg(fig: &Figure) -> String {
         fmt(h)
     ));
     for item in &fig.items {
-        write_item(&mut out, item, &fig.font);
+        write_item(&mut out, item, &fig.font, &mut defs);
+    }
+    // Shadings are named where they are used and defined once, above the
+    // drawing: a `<linearGradient>` is written as it is met, and a document
+    // that defined none gets no `<defs>` at all, so every figure drawn before
+    // shades existed keeps its bytes.
+    if !defs.is_empty() {
+        let at = out.find(">\n").map(|i| i + 2).unwrap_or(0);
+        out.insert_str(at, &format!("<defs>\n{defs}</defs>\n"));
     }
     out.push_str("</svg>\n");
     out
@@ -49,7 +61,7 @@ pub fn to_html(fig: &Figure, title: &str) -> String {
     )
 }
 
-fn write_item(out: &mut String, item: &Item, font: &Font) {
+fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
     match item {
         Item::Line { pts, closed, style } => {
             if pts.len() < 2 {
@@ -62,7 +74,7 @@ fn write_item(out: &mut String, item: &Item, font: &Font) {
             if *closed {
                 d.push_str(" Z");
             }
-            out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style)));
+            out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style, defs)));
             arrows(out, item, style);
         }
         Item::Path {
@@ -96,7 +108,7 @@ fn write_item(out: &mut String, item: &Item, font: &Font) {
             if *closed {
                 d.push_str(" Z");
             }
-            out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style)));
+            out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style, defs)));
             arrows(out, item, style);
         }
         Item::Curve {
@@ -117,7 +129,7 @@ fn write_item(out: &mut String, item: &Item, font: &Font) {
                 fmt(p3.x),
                 fmt(-p3.y)
             );
-            out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style)));
+            out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style, defs)));
             arrows(out, item, style);
         }
         Item::Arc {
@@ -145,7 +157,7 @@ fn write_item(out: &mut String, item: &Item, font: &Font) {
                 fmt(p1.x),
                 fmt(-p1.y)
             );
-            out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style)));
+            out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style, defs)));
             // An arc used to get no head at all, while the screen drew one.
             arrows(out, item, style);
         }
@@ -186,7 +198,7 @@ fn write_item(out: &mut String, item: &Item, font: &Font) {
                 r = fmt(*outer),
                 ri = fmt(*inner)
             );
-            out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style)));
+            out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style, defs)));
         }
         Item::Rect {
             min,
@@ -201,7 +213,7 @@ fn write_item(out: &mut String, item: &Item, font: &Font) {
                 fmt(max.x - min.x),
                 fmt(max.y - min.y),
                 fmt(*radius),
-                paint(style)
+                paint(style, defs)
             ));
         }
         Item::Circle { center, r, style } => {
@@ -210,7 +222,7 @@ fn write_item(out: &mut String, item: &Item, font: &Font) {
                 fmt(center.x),
                 fmt(-center.y),
                 fmt(*r),
-                paint(style)
+                paint(style, defs)
             ));
         }
         Item::Text {
@@ -233,6 +245,7 @@ fn write_item(out: &mut String, item: &Item, font: &Font) {
             let stack = match face {
                 Face::Ui => FONT_STACK,
                 Face::Mono => MONO_STACK,
+                Face::Serif => SERIF_STACK,
             };
             // A turned run is turned here, where the y axis flips: a
             // counter-clockwise angle in the figure is a clockwise one in SVG,
@@ -330,6 +343,7 @@ fn write_item(out: &mut String, item: &Item, font: &Font) {
         } => {
             let ink = style
                 .fill
+                .map(|p| p.at(1.0))
                 .or(style.stroke)
                 .unwrap_or(Rgba::rgb(0.45, 0.85, 1.0));
             out.push_str(&format!(
@@ -395,10 +409,23 @@ fn head(out: &mut String, from: P, tip: P, size: f32, ink: Rgba) {
     ));
 }
 
-fn paint(style: &Style) -> String {
+fn paint(style: &Style, defs: &mut String) -> String {
     let mut attrs = String::new();
     match style.fill {
-        Some(c) => attrs.push_str(&format!("fill=\"{}\"", c.hex())),
+        Some(Paint::Solid(c)) => attrs.push_str(&format!("fill=\"{}\"", c.hex())),
+        Some(Paint::Shade { top, bottom }) => {
+            // Top to bottom in the shape's own box: SVG's y grows downwards, so
+            // `y1="0"` is the upper edge, which is where `top` goes.
+            let id = format!("shade{}", defs.matches("<linearGradient").count());
+            defs.push_str(&format!(
+                "<linearGradient id=\"{id}\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\
+                 <stop offset=\"0\" stop-color=\"{}\"/>\
+                 <stop offset=\"1\" stop-color=\"{}\"/></linearGradient>\n",
+                top.hex(),
+                bottom.hex()
+            ));
+            attrs.push_str(&format!("fill=\"url(#{id})\""));
+        }
         None => attrs.push_str("fill=\"none\""),
     }
     if let Some(c) = style.stroke {

@@ -157,7 +157,13 @@ TikZ 的 `fit` 取 `east`/`west`/`north`/`south` 四个锚点（`pgfmanual-en-li
 - **`size=` / `r=` 是精确的，不是下限。** TikZ 的 node frame 是 `max(字 + inner sep,
   minimum size)`，写死 `minimum size` 之后字更大，框还会长大。我们不这么做：写出来就是那个
   尺寸，字放不下就报错，并报出差多少。理由是"这个盒子多大"在图上只能有一个答案；要下限写
-  `min=`。
+  `min=`。  (第 04 篇量出来之后改了主意：那张图的框宽是从 PDF 上量的，写死比"字撑开"更准。)
+
+**渐变写在 `fill=` 里，不另开两个键。** TikZ 用 `top color=` 与 `bottom color=` 两个键说
+shading，我们写 `fill=上..下`：`fill` 本来就在答"这个面怎么上色"，再加两个只在它成立时才有
+意义的键，等于把一句话拆成三句。IR 里 `Style.fill` 因此是 `Option<Paint>`（平涂 / 渐变），
+不是 `Option<Rgba>`——平涂成了特例，而不是另一种东西。两端都得是颜色：一头 `none` 的渐变不是
+"更淡"，是没答完，报错。
 - **字撑开的形状不收 `scale=`。** 框是几何、字是排版；`group scale=2` 会把框放大而字不动，
   字就顶出去了。TikZ 是"忽略"，我们是一条报错——忽略等于让人以为框缩了。
 - **`curve` 的端点朝相邻控制点裁，`bend` 按自己的去向裁**（下一节）。
@@ -268,6 +274,15 @@ TikZ 那边有三种"名字"，没有一种要求路径是开口的：
 粗体必须有一份真字面，因为宽度变了；斜体不必，因为倾角不改进格。Noto Sans SC 没有斜体
 （CJK 字族基本都没有），另找一份拉丁斜体来配会变成两个族混排——一句中文夹一句英文时更不像
 原图。斜切是这里认下的答案，理由写进 `HELIXLANG.md` §2.5。
+
+同一套两轴也给**形状里的字**用：TikZ 在样式里写 `font=\itshape`，我们写 `cut=italic`（第 04 篇
+的非终结符就是斜的）。一个词表、一套量法——"这段字是什么切面"与"这段字从哪来"无关，所以
+行内标记与形状的键共用一个 `Cut`。
+
+字面本身是另一根轴，`face=sans|mono|serif`。TikZ 的一个 `font=` 同时说了两件事（哪一族、
+哪种切面），我们拆成两个键，因为它们各自都有人要：`\ttfamily` 只换族、`\itshape` 只换切面。
+衬线是本族之外的**第二份字面**（Noto Serif SC 的子集），有真的进格宽度，所以它参与量宽——
+这与粗体必须有一份真字面是同一条理由。
 
 ### `bg=` 是一个键，不是一条 `rect`
 
@@ -489,7 +504,10 @@ PGF 的 snake 走固定宽度的状态，剩下的弦画直线
 | `\pgfsetcornersarced` | `basiclayer/pgfcorepathconstruct.code.tex:64` | 记的是 `{x}{y}` 两个内缩量 |
 | 圆角的控制点 | `basiclayer/pgfcorepathprocessing.code.tex:396-416` | `C1 = P0 + 0.5522847·(顶点−P0)`；直角即 κ 圆弧，非直角 "not as nice"（`paths.tex:417`） |
 | 闭合路径的首角 | 同上 `:437` | `\pgfprocess@specialroundclose` 也圆第一个顶点，起点被挪到切点 |
+| `minimum size` | `modules/pgfmoduleshapes.code.tex:896`、`:941-1000` | 它就是“宽、高各一个下限”的 style（`minimum width` / `minimum height`），**不是尺寸**；圆形的半径因此是它的一半，字撑大了才轮到字说话 |
 | 所有名字一张表 | `modules/pgfmoduleshapes.code.tex:69`、`:329`、`:847` | `\coordinate` 就是一种 shape；`\xdef` 覆盖，重名不报 |
+| 两个颜色拼成一个 | `pgfmanual-en-tutorial-chains.tex:16-52` | `red!50!black!50` 是“先掺黑、再掺白”，两刀，不是一次算：`#800000` 再与白对半成 `#C08080`；`black!20` 是`#CCCCCC` |
+| 渐变与箭头 | 同上 `:108-112` | `top color` / `bottom color` 是夹在两个键里的一层竖向 shading；`>={Stealth[round]}` 与 `tip/.style={->,shorten >=1pt}` 说明箭头是个具名形状（我们的三角不是它） |
 | 路径名 | `frontendlayer/tikz/libraries/tikzlibraryintersections.code.tex:39` | `name path` 在 `\tikz@intersect@namedpaths`，是库不是核心 |
 | `name path` 的语义 | `pgfmanual-en-tikz-coordinates.tex:775-790` | 给路径命名并存几何；与 `name`（只挂 hyperlink）不同；手册第一个例子是椭圆与矩形求交 |
 | `name intersections` | 同上 `:790` 起 | 交点默认命名 `intersection-1`、`-2`…… |
@@ -525,7 +543,13 @@ PGF 的 snake 走固定宽度的状态，剩下的弦画直线
 | 02 Petri 网 | 62 / 82（顶层 54）/ 3379 | 81 / 22 / 3469 | 行 0.77 倍，语句 3.7 倍 |
 | 03 命题 I | 29 / 29 / 1296 | 53 / 11 / 2189 | 行 0.55 倍，语句 2.6 倍 |
 | 03b 命题 II | 55 / 55 / 3196 | 72 / 18 / 3086 | 行 0.76 倍，语句 3.1 倍 |
+| 04 语法图 | 37 / 37 / 1771 | 44 / 31 / 1367 | 行 0.84 倍，语句 1.19 倍 |
 
-三张图的语句数都是两到五倍，差的是**一条语句能装多少东西**，不是图：TikZ 的一条语句可以横跨
-六行，`\foreach` 一次画七个刻度，一段说明整块塞进一个 `node`。行数上后三张已经反超或接近，
-因为它的说明按 80 列硬折，我们每行一条 `text`。
+前四张图的语句数都是两到五倍，差的是**一条语句能装多少东西**，不是图：TikZ 的一条语句可以
+横跨六行，`\foreach` 一次画七个刻度，一段说明整块塞进一个 `node`。行数上后三张已经反超或
+接近，因为它的说明按 80 列硬折，我们每行一条 `text`。
+
+第 04 张是例外：语句只多了一成九（37 对 31）。那张图本来就没什么可省的——它的十个 `support`
+空节点在两边都得写出来（TikZ 写 `\node [p1] [point] {}`，我们写 `point … name=p1`），
+省下的只有链的那几行，反过来每个节点要自己写 `size=` / `font=` / `face=`，而 TikZ 一句
+`[nonterminal]` 就带上了。口径上 TikZ 那边算进了三个只给这张图用的 `\tikzset`。

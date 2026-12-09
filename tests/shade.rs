@@ -1,0 +1,145 @@
+//! `fill=上..下`：一个面上沿一个色、下沿一个色。
+//!
+//! TikZ 用两个键说这件事（`top color=` 与 `bottom color=`），我们用一个键的一个值：
+//! `..` 的两边是两端。它是"一个面怎么上色"，不是"两个颜色"——所以 `Style.fill` 里
+//! 存的是 `Paint`，平涂是它的一个特例。
+
+use helixlang::{Figure, Item, Paint, Rgba, compile, palette, svg};
+
+fn ok(src: &str) -> Figure {
+    match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn err(src: &str) -> String {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(diags) => diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+/// 第一个矩形是怎么填的。
+fn fill(src: &str) -> Option<Paint> {
+    match &ok(src).items[0] {
+        Item::Rect { style, .. } => style.fill,
+        other => panic!("第一件东西应当是框：{other:?}"),
+    }
+}
+
+#[test]
+fn a_flat_fill_is_still_one_colour() {
+    let accent = palette::get("accent").expect("a colour");
+    assert_eq!(
+        fill("rect (0, 0) (10, 10) fill=accent;"),
+        Some(Paint::Solid(accent))
+    );
+    assert_eq!(fill("rect (0, 0) (10, 10);"), None);
+    assert_eq!(fill("rect (0, 0) (10, 10) fill=none;"), None);
+}
+
+#[test]
+fn a_shade_keeps_both_ends() {
+    let Some(Paint::Shade { top, bottom }) =
+        fill("rect (0, 0) (10, 10) fill=bg..accent;")
+    else {
+        panic!("`..` 应当是一个渐变");
+    };
+    assert_eq!(top, palette::get("bg").expect("a colour"));
+    assert_eq!(bottom, palette::get("accent").expect("a colour"));
+    // 两端不混：`top` 是上沿那个色，不是平均出来的某一个。
+    assert_ne!(top, bottom);
+}
+
+/// 渐变是**渲染器**画的，所以 IR 交出去的是一条 `<linearGradient>`，不是一串色。
+#[test]
+fn a_shade_is_written_as_a_gradient() {
+    let page = svg::to_svg(&ok("rect (0, 0) (10, 10) fill=bg..accent;"));
+    assert!(page.contains("<defs>"), "{page}");
+    assert!(
+        page.contains(
+            "<linearGradient id=\"shade0\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">"
+        ),
+        "从上到下：{page}"
+    );
+    assert!(page.contains("fill=\"url(#shade0)\""), "{page}");
+    assert_eq!(page.matches("<stop ").count(), 2, "两端两个站位：{page}");
+    assert_eq!(page.matches("<defs>").count(), 1, "一份定义：{page}");
+}
+
+/// 两个渐变是两条定义：一条被两个面共用会让后一个用上前一个的两端。
+#[test]
+fn two_shades_are_two_gradients() {
+    let page = svg::to_svg(&ok(
+        "rect (0, 0) (10, 10) fill=bg..accent;\nrect (20, 0) (30, 10) fill=accent..bg;",
+    ));
+    assert!(page.contains("id=\"shade0\""), "{page}");
+    assert!(page.contains("id=\"shade1\""), "{page}");
+    assert!(
+        page.contains("url(#shade0)") && page.contains("url(#shade1)"),
+        "{page}"
+    );
+}
+
+/// 平涂的图一个字节没变：没有渐变就不写 `<defs>`，`figures/` 的金样因此不动。
+#[test]
+fn a_page_without_shades_has_no_defs() {
+    let page = svg::to_svg(&ok("rect (0, 0) (10, 10) fill=accent;"));
+    assert!(!page.contains("<defs>"), "{page}");
+}
+
+#[test]
+fn a_shade_needs_a_colour_at_both_ends() {
+    let message = err("rect (0, 0) (10, 10) fill=bg..none;");
+    assert!(message.contains("不能是 `none`"), "{message}");
+    let message = err("rect (0, 0) (10, 10) fill=bg..12;");
+    assert!(message.contains("各是一个颜色"), "{message}");
+    let message = err("rect (0, 0) (10, 10) fill=bg..nope;");
+    assert!(message.contains("没有叫 `nope` 的颜色"), "{message}");
+}
+
+/// `..` 只能出现在值里。
+#[test]
+fn a_range_outside_a_value_says_where_it_belongs() {
+    let message = err("rect (0, 0) (10, 10) ..;");
+    assert!(message.contains("`..` 只在 `fill=` 里用"), "{message}");
+}
+
+/// `opacity=` 是一个数管一整个面，所以两端一起淡。
+#[test]
+fn opacity_fades_both_ends() {
+    let Some(Paint::Shade { top, bottom }) =
+        fill("rect (0, 0) (10, 10) fill=bg..accent opacity=0.5;")
+    else {
+        panic!("还是渐变");
+    };
+    assert!((top.a - 0.5).abs() < 1e-6, "{top:?}");
+    assert!((bottom.a - 0.5).abs() < 1e-6, "{bottom:?}");
+}
+
+/// 中间那一点是两个端的直线插值：不是 gamma 校正过的，也不是两端的某一个。
+#[test]
+fn the_middle_of_a_shade_is_between_its_ends() {
+    let paint = Paint::Shade {
+        top: Rgba::rgb(0.0, 0.0, 0.0),
+        bottom: Rgba::rgb(1.0, 0.5, 0.0),
+    };
+    let mid = paint.at(0.5);
+    assert!((mid.r - 0.5).abs() < 1e-6, "{mid:?}");
+    assert!((mid.g - 0.25).abs() < 1e-6, "{mid:?}");
+    assert_eq!(paint.at(-1.0).r, 0.0, "到顶就夹住");
+    assert_eq!(paint.at(2.0).r, 1.0, "到底也夹住");
+    assert_eq!(Paint::Solid(Rgba::rgb(0.2, 0.3, 0.4)).at(0.9).g, 0.3);
+}
