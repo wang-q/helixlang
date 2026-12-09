@@ -68,6 +68,9 @@ $ python tools/svg2png.py docs/topics/coordinates.md -o out/cards/   # 整页一
 $ python tools/svg2png.py out/tree.hxs -o out/tree.png               # 单张
 ```
 
+贴进论文、交给排版，用 `tools/svg2pdf.py`：同样满幅，页面就是图的大小，矢量，字跟着文件走。
+各自的取舍见 `README.md` 的 PNG 与 PDF 两节。
+
 ## 加一页
 
 1. 抄 `coordinates.md` 的形状：一句规则、一段代码、一张图。

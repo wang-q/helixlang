@@ -112,3 +112,28 @@ def as_figure(path: Path) -> list[tuple[str, str]]:
     if path.suffix == ".svg":
         return [(path.stem, read(path))]
     raise SystemExit(f"不认识的输入：{path}（要 .md / .hxs / .svg）")
+
+
+def looks_like_dir(raw: str) -> bool:
+    """Does `-o` name a directory, or would it have to be made into one?"""
+    return raw.endswith(("/", "\\")) or Path(raw).is_dir()
+
+
+def names_one_file(raw: str, count: int) -> bool:
+    """Is `-o` a path for a single figure rather than a directory to fill?"""
+    return count == 1 and not looks_like_dir(raw)
+
+
+def place(out: str | None, name: str, source: Path, suffix: str, fallback: Path) -> Path:
+    """Where one figure's product goes.
+
+    With no `-o`, a figure stays beside its source — the `.hxs` and its `.png`
+    are the same figure in two forms — unless the source is a topic page, which
+    is one file holding many figures, so those gather in `fallback`.
+    """
+    if out is None:
+        base = fallback if source.suffix == ".md" else source.parent
+        return base / f"{name}{suffix}"
+    if names_one_file(out, 1):
+        return Path(out)
+    return Path(out) / f"{name}{suffix}"

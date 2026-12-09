@@ -33,10 +33,6 @@ import shot
 PNG_FALLBACK = figures.ROOT / "out" / "png"
 
 
-def looks_like_dir(raw: str) -> bool:
-    return raw.endswith(("/", "\\"))
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -65,8 +61,7 @@ def main() -> int:
         for name, svg in figures.as_figure(path):
             jobs.append((name, svg, path))
 
-    out = Path(args.output) if args.output else None
-    if out is not None and len(jobs) > 1 and not (looks_like_dir(args.output) or out.is_dir()):
+    if args.output and len(jobs) > 1 and not figures.looks_like_dir(args.output):
         raise SystemExit(f"{len(jobs)} 张图不能写进一个文件：`-o` 给一个目录")
 
     if args.engine == "browser":
@@ -82,13 +77,7 @@ def main() -> int:
 
     failed = 0
     for name, svg, source in jobs:
-        if out is None:
-            base = PNG_FALLBACK if source.suffix == ".md" else source.parent
-            target = base / f"{name}.png"
-        elif len(jobs) == 1 and not (looks_like_dir(args.output) or out.is_dir()):
-            target = out
-        else:
-            target = out / f"{name}.png"
+        target = figures.place(args.output, name, source, ".png", PNG_FALLBACK)
 
         w, h = figures.canvas(svg)
         px, py = int(round(w * args.scale)), int(round(h * args.scale))

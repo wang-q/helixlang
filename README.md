@@ -65,6 +65,29 @@ failure, since a diagram without its labels still looks like a diagram.
 $ python tools/svg2png.py figures/tree.hxs --engine resvg
 ```
 
+## PDF
+
+A PDF is the same drawing in a container that a paper, a slide deck and a print
+shop all accept — and it is where TikZ ends up. `tools/svg2pdf.py` prints the SVG
+with the same browser, so nothing new is installed either:
+
+```console
+$ python tools/svg2pdf.py figures/tree.hxs          # → figures/tree.pdf
+$ python tools/svg2pdf.py figures/tree.svg -o out/tree.pdf
+$ python tools/svg2pdf.py docs/topics/coordinates.md -o out/cards/
+```
+
+The page is the figure: one unit is one pixel is 0.75 pt, no margin, so a 640×400
+figure becomes a 480×300 pt page and `\includegraphics` needs no scaling. One
+figure, one page; several figures, several files, as with the PNG step.
+
+Vector, and the type travels with it — that is the reason to want this over a PNG.
+It is also where the two stop being the same thing: a Latin label goes in as a
+TrueType subset and stays selectable, a Chinese one comes out as Type3 outlines,
+identical on every machine and not searchable. The page size is quantised too
+(319.62 units of canvas came back as 240 pt where 239.72 was meant), which nobody
+sees on paper and which is why a pixel test stays on the PNG.
+
 ## Tutorials
 
 [`docs/tutorials/`](docs/tutorials) walks the five tutorials of the TikZ manual in

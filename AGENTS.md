@@ -13,6 +13,7 @@ $ HXS_FILL=1 cargo test --test topics          # 改完 topics 里的图，写�
 $ python tools/preview.py --page coordinates   # 把这一页的图并排看
 $ python tools/svg2png.py figures/tree.hxs     # 出 2× PNG，调本机无头浏览器
 $ python tools/svg2png.py figures/tree.hxs --engine resvg   # 同上，不用浏览器
+$ python tools/svg2pdf.py figures/tree.hxs     # 出 PDF，页面就是图的大小
 ```
 
 ## 先读哪份
@@ -46,6 +47,8 @@ $ python tools/svg2png.py figures/tree.hxs --engine resvg   # 同上，不用浏
 - `docs/tutorials/`、`figures/` 的 `.png` 由 `tools/svg2png.py` 从同一 stem 的 `.hxs` 生成，
   不单独保存别的版本。默认走浏览器（读者所见）；`--engine resvg` 是给没有桌面环境的
   机器的，两者的几何一致、字不一致，一个 PNG 只能有一个来源，不要混着出。
+- 要矢量、要贴进论文，用 `tools/svg2pdf.py` 出 `.pdf`，不把 PDF 当成仓库里的金样：
+  页面尺寸被打印引擎量化过，逐像素比不稳，那一层比的是 PNG。
 - 坐标是逻辑像素，y 向上。
 
 ## 改代码
