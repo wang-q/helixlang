@@ -203,6 +203,49 @@ circle (30:120) r=4 fill=warm;
 </svg>
 <!-- /fig -->
 
+### 多边形的顶点
+
+正多边形的顶点是一组等分的角度：`(0:70)`、`(60:70)`，一直到 `(300:70)`，`close` 把最后一个点
+接回第一个。极坐标从原点量起，所以六个点要围着别的中心摆时，`group at=` 先把原点挪过去。
+图中虚线是其中一条半径，六个顶点离中心都是 70。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+group at=(120, 90) {
+  line (0:70) (60:70) (120:70) (180:70) (240:70) (300:70) close stroke=accent width=1.6;
+  line (0, 0) (0:70) stroke=text_dim dash=3,3;
+  circle (0, 0) r=3 fill=warm;
+  circle (0:70) r=3 fill=warm;
+}
+```
+
+<!-- fig polygon -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 190 -90 L 155 -150.62 L 85 -150.62 L 50 -90 L 85 -29.38 L 155 -29.38 Z" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
+<path d="M 120 -90 L 190 -90" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<circle cx="120" cy="-90" r="3" fill="#ffb861"/>
+<circle cx="190" cy="-90" r="3" fill="#ffb861"/>
+</svg>
+<!-- /fig -->
+
 ## 别的点
 
 下面这些坐标不直接给出位置，而是由别的点算出来。改一个数，算出来的点都跟着变。
@@ -516,7 +559,9 @@ circle (a ! 1cm ! -90: b) r=5 fill=warm;
 
 `(b ! (a) ! (c))` 是 `a` 到直线 `bc` 的垂足，相当于 TikZ 的 `($(b)!(a)!(c)$)`。它问的是
 一条直线，所以三个坐标都要加括号；`!0.5!` 只问一个方向，右边只写 `b`。量的是整条
-直线而不是线段，垂足落在延长线上也是答案；图中这个落在段内。
+直线而不是线段，所以垂足可以落在段外：图中 `a` 的高落在 `bc` 上，`b` 的高落在 `ac` 的
+延长线上。算子只给点、不画线，从 `a` 往外那段细虚线是另外写的一条 `line`，走到
+`(a ! (b) ! (c))`。
 
 ```hxs
 rect (0, 0) (240, 180) fill=bg;
@@ -524,9 +569,12 @@ grid (0, 0) (240, 180) step=30 stroke=border;
 point (40, 40) name=b dot fill=warm;
 point (200, 140) name=c dot fill=warm;
 point (110, 165) name=a dot fill=warm;
-line (b) (c) stroke=text_dim;
+line (a) (b) (c) close stroke=text_dim;
 line (a) (b ! (a) ! (c)) stroke=accent width=1.6 dash=4,3;
-circle (b ! (a) ! (c)) r=5 fill=accent;
+line (b) (a ! (b) ! (c)) stroke=accent width=1.6 dash=4,3;
+line (a) (a ! (b) ! (c)) stroke=text_dim dash=2,2;
+circle (b ! (a) ! (c)) r=4 fill=accent;
+circle (a ! (b) ! (c)) r=4 fill=accent;
 ```
 
 <!-- fig foot -->
@@ -551,9 +599,12 @@ circle (b ! (a) ! (c)) r=5 fill=accent;
 <circle cx="40" cy="-40" r="2" fill="#ffb861"/>
 <circle cx="200" cy="-140" r="2" fill="#ffb861"/>
 <circle cx="110" cy="-165" r="2" fill="#ffb861"/>
-<path d="M 40 -40 L 200 -140" fill="none" stroke="#808ca6" stroke-width="1"/>
+<path d="M 110 -165 L 40 -40 L 200 -140 Z" fill="none" stroke="#808ca6" stroke-width="1"/>
 <path d="M 110 -165 L 146.52 -106.57" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-dasharray="4 3"/>
-<circle cx="146.52" cy="-106.57" r="5" fill="#73d9ff"/>
+<path d="M 40 -40 L 77.25 -174.1" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-dasharray="4 3"/>
+<path d="M 110 -165 L 77.25 -174.1" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="2 2"/>
+<circle cx="146.52" cy="-106.57" r="4" fill="#73d9ff"/>
+<circle cx="77.25" cy="-174.1" r="4" fill="#73d9ff"/>
 </svg>
 <!-- /fig -->
 
