@@ -26,6 +26,21 @@ impl std::fmt::Display for Diag {
     }
 }
 
+/// How far `(名字 below)` walks when no distance is written: one centimetre at
+/// the figure's scale (`1cm = 60`, the same 60 that makes TikZ's
+/// `node distance=1cm` a twentieth of a page).
+pub const ASIDE: f32 = 60.0;
+
+/// The four words a relative placement is spelled with, and the sign pair each
+/// one stands for. Two of them may be written together, in either order, to
+/// mean a corner.
+pub const DIRS: [(&str, (i8, i8)); 4] = [
+    ("above", (0, 1)),
+    ("below", (0, -1)),
+    ("left", (-1, 0)),
+    ("right", (1, 0)),
+];
+
 /// A coordinate as written in the source.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Coord {
@@ -38,6 +53,19 @@ pub enum Coord {
     OnPath { name: String, t: f32 },
     /// `(frame.west)`: one of the nine anchors of a named `rect` or `circle`.
     Anchor { name: String, anchor: String },
+    /// `(w1 below 42)`: from the edge of the shape called `w1`, `42` further
+    /// that way — TikZ's `below=of w1` with `on grid` off, which measures from
+    /// border to border so the gap does not change when a shape grows.
+    ///
+    /// `dir` is a pair of signs (see [`DIRS`]); `dist` is how far along it.
+    Aside {
+        /// The thing whose edge this starts from.
+        base: String,
+        /// Which way, as `(±1, ±1)`.
+        dir: (i8, i8),
+        /// How far past that edge.
+        dist: f32,
+    },
     /// `(o -| p)`, `(o + (0, 6))`, `(a ! 0.5 ! b)`: a coordinate computed from
     /// others. The operators read left to right, and each one sees the result so
     /// far, so `(a -| b -| c)` is `((a -| b) -| c)`.
@@ -389,8 +417,8 @@ pub fn parse(src: &str) -> Result<Vec<Stmt>, Vec<Diag>> {
                 parser.error(t.line, t.col, "多出来的 `}`");
                 break;
             }
-            Some(_) => match parser.statement() {
-                Ok(stmt) => out.push(stmt),
+            Some(_) => match parser.more() {
+                Ok(mut stmts) => out.append(&mut stmts),
                 Err(diag) => {
                     parser.diags.push(diag);
                     parser.recover();
@@ -880,8 +908,8 @@ impl Parser {
                     self.at += 1;
                     return Ok(out);
                 }
-                Some(_) => match self.statement() {
-                    Ok(stmt) => out.push(stmt),
+                Some(_) => match self.more() {
+                    Ok(mut stmts) => out.append(&mut stmts),
                     Err(diag) => {
                         self.diags.push(diag);
                         self.recover();
@@ -889,6 +917,146 @@ impl Parser {
                 },
             }
         }
+    }
+
+    /// What one statement draws — one statement, except `edges`, which is
+    /// several that share a start point. The parser hands back a list here so
+    /// the IR never learns a second way to say `line`.
+    fn more(&mut self) -> Result<Vec<Stmt>, Diag> {
+        if self.peek_word("edges") {
+            return self.edges();
+        }
+        self.statement().map(|stmt| vec![stmt])
+    }
+
+    /// `edges (起点) { (终点) [angle=…] 键…; … }`
+    ///
+    /// TikZ's `edge`: one node, several edges out of it. Each arm is the `line`
+    /// or `bend` it spells — `angle=` present makes it the arc — so the writer
+    /// and the path table see what an author would have written by hand.
+    fn edges(&mut self) -> Result<Vec<Stmt>, Diag> {
+        let (line, col) = self.here();
+        self.at += 1;
+        if !matches!(self.peek().map(|t| &t.tok), Some(Tok::LParen)) {
+            return Err(Diag {
+                line,
+                col,
+                msg: "`edges` 后面要一个起点坐标，写成 `edges (名字) { … }`".to_string(),
+            });
+        }
+        let from = self.coord()?;
+        // Keys on the header reach every arm: `edges (e1) style=edge { … }`.
+        // Arms keep their own keys, written first so they win — `key_in` takes
+        // the first match, and an arm's `angle=` must not be overridden here.
+        let mut shared = Vec::new();
+        for atom in self.atoms()? {
+            match atom {
+                Atom::Key(k) => shared.push(k),
+                _ => {
+                    let (line, col) = self.here();
+                    return Err(Diag {
+                        line,
+                        col,
+                        msg: "`edges` 上只写公用的键：`edges (起点) style=edge { … }`"
+                            .to_string(),
+                    });
+                }
+            }
+        }
+        if !self.eat(&Tok::LBrace) {
+            let (line, col) = self.here();
+            return Err(Diag {
+                line,
+                col,
+                msg: "`edges` 的每条边要装在 `{ … }` 里".to_string(),
+            });
+        }
+        let mut out = Vec::new();
+        loop {
+            self.skip_semi();
+            match self.peek().map(|t| t.tok.clone()) {
+                None => {
+                    return Err(Diag {
+                        line: self.last_line,
+                        col: 1,
+                        msg: "`edges` 的 `{` 没有收尾的 `}`".to_string(),
+                    });
+                }
+                Some(Tok::RBrace) => {
+                    self.at += 1;
+                    return Ok(out);
+                }
+                Some(Tok::LParen) => {
+                    let (arm_line, arm_col) = self.here();
+                    let to = self.coord()?;
+                    let mut keys = Vec::new();
+                    for atom in self.atoms()? {
+                        match atom {
+                            Atom::Key(k) => keys.push(k),
+                            _ => {
+                                return Err(Diag {
+                                    line: arm_line,
+                                    col: arm_col,
+                                    msg: "一条边只写键：`(终点) angle=45 arrow=start;`"
+                                        .to_string(),
+                                });
+                            }
+                        }
+                    }
+                    let mut angle = None;
+                    let mut bad_angle = false;
+                    keys.retain(|k| {
+                        if k.name != "angle" {
+                            return true;
+                        }
+                        match k.value {
+                            Some(Value::Num(n)) => angle = Some(n as f32),
+                            _ => bad_angle = true,
+                        }
+                        false
+                    });
+                    if bad_angle {
+                        return Err(Diag {
+                            line: arm_line,
+                            col: arm_col,
+                            msg: "边上的 `angle=` 要一个数（度）".to_string(),
+                        });
+                    }
+                    keys.extend(shared.iter().cloned());
+                    out.push(match angle {
+                        Some(angle) => Stmt::Bend {
+                            from: from.clone(),
+                            to,
+                            angle,
+                            keys,
+                            line: arm_line,
+                        },
+                        None => Stmt::Line {
+                            pts: vec![from.clone(), to],
+                            closed: false,
+                            keys,
+                            line: arm_line,
+                        },
+                    });
+                }
+                Some(_) => {
+                    let (line, col) = self.here();
+                    return Err(Diag {
+                        line,
+                        col,
+                        msg: "`edges` 的每一条从 `(终点)` 写起".to_string(),
+                    });
+                }
+            }
+        }
+    }
+
+    /// Whether the next token is this word.
+    fn peek_word(&self, word: &str) -> bool {
+        matches!(
+            self.peek().map(|t| &t.tok),
+            Some(Tok::Ident(w)) if w == word
+        )
     }
 
     /// Collects atoms until `;` (consumed) or `{` (not consumed).
@@ -1091,6 +1259,23 @@ impl Parser {
                     let t = self.number()?;
                     return Ok((Coord::OnPath { name, t }, AtomKind::PathPoint));
                 }
+                if let Some(dir) = self.aside_dir() {
+                    let dist = match self.peek().map(|t| t.tok.clone()) {
+                        Some(Tok::Num(n)) => {
+                            self.at += 1;
+                            n as f32
+                        }
+                        _ => ASIDE,
+                    };
+                    return Ok((
+                        Coord::Aside {
+                            base: name,
+                            dir,
+                            dist,
+                        },
+                        AtomKind::Name,
+                    ));
+                }
                 if let Some((base, anchor)) = name.split_once('.') {
                     return Ok((
                         Coord::Anchor {
@@ -1116,6 +1301,38 @@ impl Parser {
                 Ok((Coord::Abs(x, y), AtomKind::Pair))
             }
         }
+    }
+
+    /// One or two of the four direction words, if they are next. Two must lie on
+    /// different axes — `above left` and `left above` are the same corner, and
+    /// `above below` is not a place, so the second word is left for the parser
+    /// to complain about.
+    fn aside_dir(&mut self) -> Option<(i8, i8)> {
+        let first = self.peek_dir()?;
+        self.at += 1;
+        let Some(second) = self.peek_dir() else {
+            return Some(first);
+        };
+        // One word names a side, two name a corner: a horizontal and a vertical.
+        if (first.0 != 0) == (second.0 != 0) {
+            return Some(first);
+        }
+        self.at += 1;
+        Some((first.0 + second.0, first.1 + second.1))
+    }
+
+    /// The direction word at the cursor, without taking it.
+    fn peek_dir(&self) -> Option<(i8, i8)> {
+        let Some(Token {
+            tok: Tok::Ident(word),
+            ..
+        }) = self.peek()
+        else {
+            return None;
+        };
+        DIRS.iter()
+            .find(|(name, _)| name == word)
+            .map(|(_, dir)| *dir)
     }
 
     /// The right-hand side of `-|`, `|-` or `!t!`: one atom, written without its
@@ -1413,7 +1630,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             });
             if bad_angle {
                 return Err(bad(
-                    "`bend` 的 `angle=` 要一个数（度），这里写的是别的".to_string(),
+                    "`bend` 的 `angle=` 要一个数（度），这里写的是别的".to_string()
                 ));
             }
             Ok(Stmt::Bend {
@@ -1606,7 +1823,8 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             let words = keys.iter().any(|k| k.name == "text" || k.name == "math");
             if !fit && r.is_none() && !words {
                 return Err(bad(
-                    "`circle` 要一个 `r=`，或者一个 `text=` / `math=` 让它自己长大".to_string(),
+                    "`circle` 要一个 `r=`，或者一个 `text=` / `math=` 让它自己长大"
+                        .to_string(),
                 ));
             }
             Ok(Stmt::Circle {
@@ -1718,9 +1936,9 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
 }
 
 /// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 15] = [
+pub const STATEMENTS: [&str; 16] = [
     "line", "curve", "bend", "arc", "wedge", "rect", "grid", "circle", "text", "math",
-    "point", "tree", "group", "style", "layer",
+    "point", "tree", "group", "style", "layer", "edges",
 ];
 
 fn nearest_suffix(word: &str, candidates: &[&str]) -> String {

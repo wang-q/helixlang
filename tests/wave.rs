@@ -38,7 +38,8 @@ fn err(src: &str) -> String {
 
 /// 图里那条线。
 fn pts(fig: &helixlang::Figure) -> &[P] {
-    let Some(Item::Line { pts, .. }) = fig.items.iter().find(|i| matches!(i, Item::Line { .. }))
+    let Some(Item::Line { pts, .. }) =
+        fig.items.iter().find(|i| matches!(i, Item::Line { .. }))
     else {
         panic!("图里应该有一条 Item::Line");
     };

@@ -79,9 +79,18 @@ fn the_patch_follows_the_anchor() {
     let east = ok("text (100, 0) \"abcdef\" size=10 bg=bg inset=0 anchor=e;\n");
     let (a, b) = rect(&west);
     let (c, d) = rect(&east);
-    assert!((a.x - 100.0).abs() < 1e-3 && b.x > 100.0, "靠西：盒子从这点往右长");
-    assert!((d.x - 100.0).abs() < 1e-3 && c.x < 100.0, "靠东：盒子从这点往左长");
-    assert!((b.x - a.x - (d.x - c.x)).abs() < 1e-3, "同一个字串，同一个宽");
+    assert!(
+        (a.x - 100.0).abs() < 1e-3 && b.x > 100.0,
+        "靠西：盒子从这点往右长"
+    );
+    assert!(
+        (d.x - 100.0).abs() < 1e-3 && c.x < 100.0,
+        "靠东：盒子从这点往左长"
+    );
+    assert!(
+        (b.x - a.x - (d.x - c.x)).abs() < 1e-3,
+        "同一个字串，同一个宽"
+    );
 }
 
 #[test]

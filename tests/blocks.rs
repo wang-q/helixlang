@@ -40,7 +40,11 @@ fn runs(fig: &helixlang::Figure) -> Vec<(String, Anchor, f32, f32, helixlang::Rg
         .iter()
         .filter_map(|i| match i {
             Item::Text {
-                text, anchor, pos, color, ..
+                text,
+                anchor,
+                pos,
+                color,
+                ..
             } => Some((text.clone(), *anchor, pos.x, pos.y, *color)),
             _ => None,
         })
@@ -81,7 +85,10 @@ fn the_anchor_is_the_blocks_not_each_line_s() {
     let parts = runs(&fig);
     // 两段的起点不同，但都以 0 为中心：长的那行从更左边起。
     assert!(parts[0].2 < parts[1].2, "长的那行从更左边起");
-    assert!(parts[1].2 < 0.0 && parts[0].2 < 0.0, "都以 0 为中心，所以都在左边");
+    assert!(
+        parts[1].2 < 0.0 && parts[0].2 < 0.0,
+        "都以 0 为中心，所以都在左边"
+    );
 }
 
 #[test]

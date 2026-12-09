@@ -9,8 +9,11 @@
 //
 //   `r=18`                 `every place/.style={minimum size=6mm}`
 //   `size=(24, 24)`        `every transition/.style={minimum size=4mm}`
-//   相邻中心 78            `node distance=1.3cm` 配 `on grid`
-//   `(c1.center + (0, -78))`  `[below=of c1]`：锚点加一条距离
+//   相邻 60                `node distance=1.3cm`：78 的中心距减去 18 的半径
+//   `(w1 below 60)`        `[below=of w1]`：从那条边再走一段
+//   `edges (e1) style=edge { … }`
+//                          `\node (e1) {} edge (w1) edge (c1);`：一个点出几条边，
+//                          块头的键下发给每一臂
 //   `arrow=start`          `edge[pre]`：箭头在变迁那一头
 //   `arrow=end`            `edge[post]`：箭头在库所那一头
 //   `(e1) (w1)` 这种端点    写在形状名上，裁到边界：沿弧自己的切向，不是弦
@@ -42,28 +45,30 @@ style edge = stroke=text_dim width=1.2;
 style note = color=miss;
 style token = fill=text stroke=none;
 
-// 一列库所。源码是 `below=of`（`on grid` 量中心），这里是一个锚点加一条距离：
-// 全图只有 `w1` 一个写死的点，其余每个位置都能读出"在谁的哪边多远"。
+// 一列库所。`(w1 below 60)` 是源码的 `below=of w1`：从那条边再走 60 落下圆心。
+// 60 不是拍的 —— `node distance=1.3cm` 是 78 的中心距，减去出发那一边的 18。
+// 好处是它量的是边：库所长到 r=30，这一列还是 60 的间隙，中心自动往下让。
 circle (180, 420) r=18 style=place name=w1;
-circle (w1.center + (0, -78)) r=18 style=place name=c1;
-circle (c1.center + (0, -78)) r=18 style=place name=s;
-circle (s.center + (0, -78)) r=18 style=place name=c2;
-circle (c2.center + (0, -78)) r=18 style=place name=w2;
+circle (w1 below 60) r=18 style=place name=c1;
+circle (c1 below 60) r=18 style=place name=s;
+circle (s below 60) r=18 style=place name=c2;
+circle (c2 below 60) r=18 style=place name=w2;
 
 // 右网是同一张网往右 6cm（源码 `[xshift=6cm]`），只有 `s` 那一行不同：
-// 它拆成两个红库所，各自从 `c1` 往下 78、左右各 30（`xshift=±5mm`）。
+// 它拆成两个红库所，各自从 `c1` 往下 60、左右各 30（`xshift=±5mm`）。
 circle (w1.center + (360, 0)) r=18 style=place name=w1b;
 circle (c1.center + (360, 0)) r=18 style=place name=c1b;
-circle (c1.center + (330, -78)) r=18 style=red_place name=s1;   // 360 − 30
-circle (c1.center + (390, -78)) r=18 style=red_place name=s2;   // 360 + 30
+circle (c1 below 60 + (330, 0)) r=18 style=red_place name=s1;   // 360 − 30
+circle (c1 below 60 + (390, 0)) r=18 style=red_place name=s2;   // 360 + 30
 circle (c2.center + (360, 0)) r=18 style=place name=c2b;
 circle (w2.center + (360, 0)) r=18 style=place name=w2b;
 
-// 四个变迁站在 `c1` / `c2` 两边，各 78（`left=of`、`right=of`）。
-rect (c1.center + (-78, 0)) size=(24, 24) style=transition name=e1;
-rect (c2.center + (-78, 0)) size=(24, 24) style=transition name=e2;
-rect (c1.center + (78, 0)) size=(24, 24) style=transition name=l1;
-rect (c2.center + (78, 0)) size=(24, 24) style=transition name=l2;
+// 四个变迁站在 `c1` / `c2` 两边（`left=of`、`right=of`）。同样量边：60 是
+// 78 减去 18，而不是减去方块自己的半宽 12 —— 方块写多大都不挤。
+rect (c1 left 60) size=(24, 24) style=transition name=e1;
+rect (c2 left 60) size=(24, 24) style=transition name=e2;
+rect (c1 right 60) size=(24, 24) style=transition name=l1;
+rect (c2 right 60) size=(24, 24) style=transition name=l2;
 
 rect (e1.center + (360, 0)) size=(24, 24) style=transition name=e1b;
 rect (e2.center + (360, 0)) size=(24, 24) style=transition name=e2b;
@@ -71,51 +76,32 @@ rect (l1.center + (360, 0)) size=(24, 24) style=transition name=l1b;
 rect (l2.center + (360, 0)) size=(24, 24) style=transition name=l2b;
 
 layer 3;
-// 左网十二条边。`bend` 的 `angle=` 就是 TikZ 的 `bend angle`：正数往行进方向的
-// 左手边转，所以 `bend left` 写正、`bend right` 写负。两端因此不落在弦上，而落在
-// 各自转弯 45° 的那条射线上 —— 上面两条边正是这样横着贴住 `w1` 的左右两端。
-line (e1) (c1) style=edge arrow=end;
-bend (e1) (w1) angle=45 style=edge arrow=start;
-bend (e1) (s) angle=-45 style=edge arrow=end;
+// 左网十二条边。`edges (起点) { … }` 是一条语句出几条边 —— 源码里那四个 `\node`
+// 各挂三个 `edge`，正是这个写法。`angle=` 是 TikZ 的 `bend angle`：正数往行进
+// 方向的左手边转，所以 `bend left` 写正、`bend right` 写负。两端因此不落在弦上，
+// 而落在各自转弯 45° 的那条射线上 —— 上面两条边正是这样横着贴住 `w1` 的左右两端。
+//
+// `style=edge` 写在块头上，四条边共用；每臂各自写的键盖过它（`key_in` 取首个匹配）。
+edges (e1) style=edge { (c1) arrow=end; (w1) angle=45 arrow=start; (s) angle=-45 arrow=end; }
+edges (e2) style=edge { (c2) arrow=end; (w2) angle=-45 arrow=start; (s) angle=45 arrow=end; }
 
-line (e2) (c2) style=edge arrow=end;
-bend (e2) (w2) angle=-45 style=edge arrow=start;
-bend (e2) (s) angle=45 style=edge arrow=end;
-
-line (l1) (c1) style=edge arrow=start;
-bend (l1) (s) angle=45 style=edge arrow=start;
-bend (l1) (w1) angle=-45 style=edge arrow=end name=post1;
+edges (l1) style=edge { (c1) arrow=start; (s) angle=45 arrow=start; (w1) angle=-45 arrow=end name=post1; }
 point (post1, 0.5) name=apex1;
 math (apex1 + (9, 9)) "2" size=17 style=note anchor=c;
 
-line (l2) (c2) style=edge arrow=start;
-bend (l2) (s) angle=-45 style=edge arrow=start;
-bend (l2) (w2) angle=45 style=edge arrow=end name=post2;
+edges (l2) style=edge { (c2) arrow=start; (s) angle=-45 arrow=start; (w2) angle=45 arrow=end name=post2; }
 point (post2, 0.5) name=apex2;
 math (apex2 + (9, -9)) "2" size=17 style=note anchor=c;
 
 // 右网十六条边。`s` 拆成 `s` 与 `s̄` 之后，去往它们的边都是直的，在中间交叉成 X。
-line (e1b) (c1b) style=edge arrow=end;
-bend (e1b) (w1b) angle=45 style=edge arrow=start;
-line (e1b) (s1) style=edge arrow=end;
-line (e1b) (s2) style=edge arrow=start;
+edges (e1b) style=edge { (c1b) arrow=end; (w1b) angle=45 arrow=start; (s1) arrow=end; (s2) arrow=start; }
+edges (e2b) style=edge { (c2b) arrow=end; (w2b) angle=-45 arrow=start; (s1) arrow=end; (s2) arrow=start; }
 
-line (e2b) (c2b) style=edge arrow=end;
-bend (e2b) (w2b) angle=-45 style=edge arrow=start;
-line (e2b) (s1) style=edge arrow=end;
-line (e2b) (s2) style=edge arrow=start;
-
-line (l1b) (c1b) style=edge arrow=start;
-line (l1b) (s1) style=edge arrow=start;
-line (l1b) (s2) style=edge arrow=end;
-bend (l1b) (w1b) angle=-45 style=edge arrow=end name=post3;
+edges (l1b) style=edge { (c1b) arrow=start; (s1) arrow=start; (s2) arrow=end; (w1b) angle=-45 arrow=end name=post3; }
 point (post3, 0.5) name=apex3;
 math (apex3 + (9, 9)) "2" size=17 style=note anchor=c;
 
-line (l2b) (c2b) style=edge arrow=start;
-line (l2b) (s1) style=edge arrow=start;
-line (l2b) (s2) style=edge arrow=end;
-bend (l2b) (w2b) angle=45 style=edge arrow=end name=post4;
+edges (l2b) style=edge { (c2b) arrow=start; (s1) arrow=start; (s2) arrow=end; (w2b) angle=45 arrow=end name=post4; }
 point (post4, 0.5) name=apex4;
 math (apex4 + (9, -9)) "2" size=17 style=note anchor=c;
 

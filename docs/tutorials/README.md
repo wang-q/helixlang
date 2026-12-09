@@ -9,9 +9,9 @@ TikZ 手册的 Part I 是五篇 tutorial，每一篇从一个具体的问题出�
 ```text
 docs/tutorials/
   README.md                 这张表
-  01-a-first-picture.md     讲解
-  01-a-first-picture.hxs    它讲的源文件
-  01-a-first-picture.png    栅格预览
+  01-a-unit-circle.md       讲解
+  01-a-unit-circle.hxs      它讲的源文件
+  01-a-unit-circle.png      栅格预览
 ```
 
 `.md` 讲为什么这样写，`.hxs` 是能编的那一份，`.png` 是给不想装工具的人看的一眼。
@@ -22,8 +22,8 @@ docs/tutorials/
 
 | # | 手册里是哪一章（源文件） | 我们的一篇 | 状态 | 它要求的能力 |
 | --- | --- | --- | --- | --- |
-| 1 | 开篇：一条线、一个圆、一个 30° 角<br>`pgfmanual-en-tutorial.tex` | [`01-a-first-picture`](01-a-first-picture.md) | **开篇那张图已画** | 绝对坐标、`grid`、圆与弧、`node[fill=white]`（→ `bg=`）、`clip`、`scale`、`\foreach` 加刻度 |
-| 2 | 一个 Petri 网：把库所的容量换成两个库所<br>`pgfmanual-en-tutorial-nodes.tex` | [`02-a-petri-net`](02-a-petri-net.md) | **已画**（整张图） | node（形状由字撑开、`min=` 当下限）、边裁到形状边界（弧按自己的切向）、`pre`/`post`（→ `arrow=start`/`end`）、`bend` 弯边、令牌、`fit` 加背景层、`wave=`（蛇形线）、多行与行内换色 |
+| 1 | 开篇：一条线、一个圆、一个 30° 角<br>`pgfmanual-en-tutorial.tex` | [`01-a-unit-circle`](01-a-unit-circle.md) | **开篇那张图已画** | 绝对坐标、`grid`、圆与弧、`node[fill=white]`（→ `bg=`）、`clip`、`scale`、`\foreach` 加刻度（→ `each`） |
+| 2 | 一个 Petri 网：把库所的容量换成两个库所<br>`pgfmanual-en-tutorial-nodes.tex` | [`02-a-petri-net`](02-a-petri-net.md) | **已画**（整张图） | node（形状由字撑开、`min=` 当下限）、边裁到形状边界（弧按自己的切向）、`pre`/`post`（→ `arrow=start`/`end`）、`bend` 弯边、`edge` 挂边（→ `edges`）、`below=of`（→ `(名字 below 60)`）、令牌、`fit` 加背景层、`wave=`（蛇形线）、多行与行内换色 |
 | 3 | 欧几里得《原本》的一个命题<br>`pgfmanual-en-tutorial-Euclid.tex` | `03-euclids-elements` | 未开始 | 坐标代数再深一层：投影 `($(a)!(p)!(b)$)`、`!0.5!` 的中点与分量、`\foreach`、两圆交点、`\clip` |
 | 4 | 一张课程表<br>`pgfmanual-en-tutorial-map.tex` | `04-a-lecture-map` | 未开始 | 折行的 `node`（`text width`）、12 处 `\clip`、背景层（`pgfonlayer`）、双向箭头、带阴影的卡片 |
 | 5 | 把图写成简单的 graph<br>`pgfmanual-en-tutorial-chains.tex` | `05-diagrams-as-simple-graphs` | 未开始 | `\graph`（8）、`\matrix`（8）、`chains`、150 个 `\node` 的自动摆放 |
@@ -33,9 +33,15 @@ docs/tutorials/
 一件我们还没有的能力；它们不在这篇里，也不假装有（见那篇 §10）。
 
 第 2 篇画的是源码 Problem Statement 那张整图：两张网、两块 `fit` 出来的圆角底、七颗令牌、
-中间的蛇形箭头与三行说明。省下的只有 `edge` 那种"一条语句挂三条边"的写法——边是分开写的，
-图一样；`auto`/`pos=` 与 `text width` 的自动断行也还没有，那两处的位置与断点是手写的
-（见那篇 §12）。
+中间的蛇形箭头与三行说明。两篇合起来算是把 TikZ 那一章里真正用到的语法都写了一遍——包括
+`\foreach` 与 `edge`：前者是 `each`，后者是 `edges` 块，`below=of` 是坐标 `(名字 below 60)`。
+还没跟的只剩两处排版细节：`auto`/`pos=` 与 `text width` 的自动断行，那两处的位置与断点是
+手写的（见那篇 §12）。代码量对比如下（口径见 [`PLAN9.md`](../PLAN9.md) §4）：
+
+| | 我们 | TikZ |
+| --- | --- | --- |
+| 01 行 / 语句 | 72 / 68 | 62 / 13 |
+| 02 行 / 语句 | 62 / 82（顶层 54） | 81 / 22 |
 
 ## 加一篇的步骤
 
@@ -45,9 +51,9 @@ docs/tutorials/
    这张图的特殊要求。指标是"卡住的地方能不能用一句话说清"，说不清就是能力没设计好。
 3. **出 `.png`。** 先 `hxs` 出 `.svg`（不留在仓库里），再用浏览器 headless 按画布尺寸截：
    ```console
-   $ hxs docs/tutorials/01-a-first-picture.hxs -o .tmp/a.svg
+   $ hxs docs/tutorials/01-a-unit-circle.hxs -o .tmp/a.svg
    $ msedge --headless=new --force-device-scale-factor=2 --window-size=800,540 \
-       --screenshot=docs/tutorials/01-a-first-picture.png \
+       --screenshot=docs/tutorials/01-a-unit-circle.png \
        file:///…/.tmp/a.svg
    ```
 4. **写 `.md`。** 一节一段，每段回答"为什么这样写"，不重复 `HELIXLANG.md` 的键表。末尾

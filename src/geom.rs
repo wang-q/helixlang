@@ -690,7 +690,9 @@ pub fn wave(a: P, b: P, amplitude: f32, wavelength: f32) -> Result<Vec<P>, NoWav
     // Samples along the chord: an even walk, plus a finer one inside each
     // ease. The fine ends matter because the head is aimed by the last step:
     // a coarse step there reads a slope the curve does not have.
-    let mut along: Vec<f32> = (0..=steps).map(|i| span * i as f32 / steps as f32).collect();
+    let mut along: Vec<f32> = (0..=steps)
+        .map(|i| span * i as f32 / steps as f32)
+        .collect();
     for k in 1..EASE_STEPS {
         let d = ease * k as f32 / EASE_STEPS as f32;
         along.push(d);

@@ -84,20 +84,27 @@ fn every_tutorial_compiles() {
 /// in the colour of the line each one names.
 #[test]
 fn the_first_tutorial_teaches_what_it_says() {
-    let source = include_str!("../docs/tutorials/01-a-first-picture.hxs");
+    let source = include_str!("../docs/tutorials/01-a-unit-circle.hxs");
     let figure = compile(source).unwrap_or_else(|diags| {
         let message = diags
             .iter()
             .map(|d| d.to_string())
             .collect::<Vec<_>>()
             .join("\n");
-        panic!("01-a-first-picture.hxs 编不过：\n{message}");
+        panic!("01-a-unit-circle.hxs 编不过：\n{message}");
     });
 
     let (width, height) = figure.bounds.size();
     assert!((width - 800.0).abs() < 1e-3, "宽是 {width}");
     assert!((height - 540.0).abs() < 1e-3, "高是 {height}");
     assert_eq!(figure.splits.len(), 2, "应当有 0/1/2 三层");
+
+    // §5 讲的就是这一句：七个刻度是两条 `each`，不是十四条手写语句。正文引了它，
+    // 源文件里要是没有了，那一节就成了讲一个不存在的例子。
+    assert!(
+        source.contains("each $x, $t in") && source.contains("each $y, $t in"),
+        "正文 §5 讲 `each`，源文件里得真用它画刻度"
+    );
 
     for name in ["o", "p", "f", "t"] {
         assert!(figure.names.contains_key(name), "缺命名点 {name}");
@@ -155,6 +162,17 @@ fn the_second_tutorial_draws_the_whole_petri_net() {
         panic!("02-a-petri-net.hxs 编不过：\n{message}");
     });
 
+    // §4 与 §3 讲的是这两样：一个点出几条边、从边量起的相对位置。图里每一个库所
+    // 位置都用 `below 60` 算，二十八个边都从 `edges` 块里出来。
+    assert!(
+        source.contains("edges (") && source.contains("style=edge {"),
+        "正文 §4 讲 `edges`，源文件里得真用它挂边"
+    );
+    assert!(
+        source.contains("below 60") && source.contains("left 60"),
+        "正文 §3 讲 `(名字 below 60)`，源文件里得真用它定位"
+    );
+
     let mut circles = Vec::new();
     let mut maths = Vec::new();
     let mut texts = Vec::new();
@@ -196,7 +214,11 @@ fn the_second_tutorial_draws_the_whole_petri_net() {
         .find(|(t, _)| *t == "capacity")
         .map(|(_, c)| *c)
         .unwrap();
-    assert_eq!(red, helixlang::palette::get("miss").unwrap(), "capacity 是红的");
+    assert_eq!(
+        red,
+        helixlang::palette::get("miss").unwrap(),
+        "capacity 是红的"
+    );
     let plain = texts
         .iter()
         .find(|(t, _)| *t == "replacement of")

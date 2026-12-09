@@ -1,4 +1,4 @@
-# 01 · 第一张图：从单位圆开始
+# 01 · 单位圆：第一张图
 
 > TikZ 手册 Part I 有五篇 tutorial（`ref/pgf_3.1.12.tds/pgf/pgfmanual-en-tutorial*.tex`），
 > 我们按同样的顺序一篇篇对照着画。索引与进度在 [`README.md`](README.md)。每篇是一个三件套：
@@ -6,9 +6,9 @@
 
 TikZ 的手册用一篇 tutorial 开场：先画一条线，再加一个圆，最后得到一张能用的图。HelixLang 也需要同样的入口。参考手册 [`../HELIXLANG.md`](../HELIXLANG.md) 是按条目写的，适合查语法；这篇反过来，只画一张图，从空白画布走到能运行的 `.hxs`，并说明每一步为什么这样写。
 
-终点是 [`01-a-first-picture.hxs`](01-a-first-picture.hxs)：
+终点是 [`01-a-unit-circle.hxs`](01-a-unit-circle.hxs)：
 
-![单位圆上的 30°](01-a-first-picture.png)
+![单位圆上的 30°](01-a-unit-circle.png)
 
 （这张 PNG 是 SVG 的栅格预览；改完 `.hxs` 后，以 `hxs` 重新编出的 SVG 为准。）
 
@@ -19,7 +19,7 @@ TikZ 的手册用一篇 tutorial 开场：先画一条线，再加一个圆，�
 一个 `.hxs` 文件就是一组语句，语句之间用 `;` 分开，`//` 到行尾是注释。没有导言区，没有 `\begin{document}`。编译：
 
 ```console
-$ hxs docs/tutorials/01-a-first-picture.hxs -o out/circle.svg
+$ hxs docs/tutorials/01-a-unit-circle.hxs -o out/circle.svg
 ```
 
 `hxs` 的输出路径由 `-o` 指定；不给 `-o` 时写在源文件旁边。坐标是逻辑像素，**y 向上**，原点在画布左下角。SVG 的 y 向下，这个翻转只发生在最后的 writer 里，写图的人不必管。
@@ -177,23 +177,29 @@ TikZ 那张图在这里多一条 `\draw (p) -- (t)`——正弦顶点到切点�
 
 ## 5. 刻度与底色
 
-x 轴三个刻度、y 轴四个，和原图一样：`-1`、`-1/2`、`1` 与 `-1`、`-1/2`、`1/2`、`1`。每处一条短线、一个数字：
+x 轴三个刻度、y 轴四个，和原图一样：`-1`、`-1/2`、`1` 与 `-1`、`-1/2`、`1/2`、`1`。每处
+一条短线、一个数字，两样是同一个东西的两半——数字写的正是这条线在哪儿——所以它们一起重复：
 
 ```hxs
 style tick = stroke=text_secondary width=1.2;
-line ($x1, $dn) ($x1, $up) style=tick;
-line ($xm, $dn) ($xm, $up) style=tick;
-line ($x2, $dn) ($x2, $up) style=tick;
+each $x, $t in ($x1, "-1"), ($xm, "-\frac{1}{2}"), ($x2, "1") {
+  line ($x, $dn) ($x, $up) style=tick;
+  math ($x, $lab) "$t" size=13 color=text_secondary anchor=c bg=bg;
+}
 ```
 
+`each` 是文件里的一次循环，`$x` 与 `$t` 成对取值：第一组是 `($x1, "-1")`，于是第一份副本里
+`$x` 是 `$x1`、`$t` 是字面量 `-1`。**一处值、一处写法**，两个数写在同一个括号里，读起来就是
+"这一格在哪儿、上面写什么"。TikZ 这里是 `\foreach \x/\xtext in {-1, -0.5/-\frac{1}{2}, 1}`，
+`/` 干的是同一件事。
+
+值可以是数（`$x1` 在展开前就已经被 `let` 折成数），也可以是字符串（`"-1"` 去掉引号）。
 `$dn` 与 `$up` 是 `cy ∓ 6`，所以刻线关于轴对称，换半径也不用改。
 
-数字落在轴上，可是**网格线也落在轴上**——`1` 的位置正是 `cx + 2h`，一条竖线从那里穿过去。原图用 `node[fill=white]` 解决，这里用 `bg=`：
+数字落在轴上，可是**网格线也落在轴上**——`1` 的位置正是 `cx + 2h`，一条竖线从那里穿过去。原图用 `node[fill=white]` 解决，这里用 `bg=`。展开之后，那七行各自长这样（拿 `1` 那个说）：
 
 ```hxs
 math ($x2, $lab) "1" size=13 color=text_secondary anchor=c bg=bg;
-math ($x1, $lab) "-1" size=13 color=text_secondary anchor=c bg=bg;
-math ($xm, $lab) "-\frac{1}{2}" size=13 color=text_secondary anchor=c bg=bg;
 ```
 
 `bg=bg` 是"拿调色板的 `bg` 这个色当底"：键名与颜色名撞在一起，读作一件东西。编译期在这一行**之前**插一块同色矩形，尺寸是字的墨盒再各加 `inset=`（默认 2）。于是网格线停在字的边上，而不是从数字中间划过去。
@@ -242,7 +248,7 @@ text (526, 366) "红线的长度" size=11 color=text_dim;
 
 ## 7. 完整文件
 
-把上面的片段按顺序拼起来，就是 [`01-a-first-picture.hxs`](01-a-first-picture.hxs)：
+把上面的片段按顺序拼起来，就是 [`01-a-unit-circle.hxs`](01-a-unit-circle.hxs)：
 
 ```hxs
 layer 0;
@@ -290,21 +296,14 @@ line ($cx, 55) ($cx, 490) style=axis;
 // 刻度：短线在轴上，数字在轴外。`bg=bg` 给这一行字垫一块底色，
 // 让穿过刻度点的网格线停在字的边上，而不是从数字中间划过去。
 style tick = stroke=text_secondary width=1.2;
-line ($x1, $dn) ($x1, $up) style=tick;
-line ($xm, $dn) ($xm, $up) style=tick;
-line ($x2, $dn) ($x2, $up) style=tick;
-line ($lf, $y1) ($rt, $y1) style=tick;
-line ($lf, $ym) ($rt, $ym) style=tick;
-line ($lf, $yn) ($rt, $yn) style=tick;
-line ($lf, $y2) ($rt, $y2) style=tick;
-
-math ($x2, $lab) "1" size=13 color=text_secondary anchor=c bg=bg;
-math ($x1, $lab) "-1" size=13 color=text_secondary anchor=c bg=bg;
-math ($xm, $lab) "-\frac{1}{2}" size=13 color=text_secondary anchor=c bg=bg;
-math ($nx, $( $y2 - 5 )) "1" size=13 color=text_secondary anchor=e bg=bg;
-math ($nx, $( $yn - 5 )) "\frac{1}{2}" size=13 color=text_secondary anchor=e bg=bg;
-math ($nx, $( $ym - 5 )) "-\frac{1}{2}" size=13 color=text_secondary anchor=e bg=bg;
-math ($nx, $( $y1 - 5 )) "-1" size=13 color=text_secondary anchor=e bg=bg;
+each $x, $t in ($x1, "-1"), ($xm, "-\frac{1}{2}"), ($x2, "1") {
+  line ($x, $dn) ($x, $up) style=tick;
+  math ($x, $lab) "$t" size=13 color=text_secondary anchor=c bg=bg;
+}
+each $y, $t in ($y1, "-1"), ($ym, "-\frac{1}{2}"), ($yn, "\frac{1}{2}"), ($y2, "1") {
+  line ($lf, $y) ($rt, $y) style=tick;
+  math ($nx, $( $y - 5 )) "$t" size=13 color=text_secondary anchor=e bg=bg;
+}
 
 // 轴名。`x` 落在箭头右侧、与轴同高；`y` 在箭头顶上。
 math (480, $( $cy - 8 )) "x" size=14 color=text_secondary anchor=w;
@@ -352,8 +351,8 @@ text (526, 200) "所有长度都按 r = 130 px 量" size=11 color=text_dim;
 ## 8. 跑起来、看输出、改它
 
 ```console
-$ cargo run --bin hxs -- docs/tutorials/01-a-first-picture.hxs -o out/circle.svg
-$ hxs docs/tutorials/01-a-first-picture.hxs -o out/circle.html -H
+$ cargo run --bin hxs -- docs/tutorials/01-a-unit-circle.hxs -o out/circle.svg
+$ hxs docs/tutorials/01-a-unit-circle.hxs -o out/circle.html -H
 ```
 
 第一条产出 SVG；第二条用 `-H` 包一层 HTML，方便直接丢给浏览器。用浏览器打开 SVG 就够了：公式是同一层里的 `<g>`，图形、公式、文字都在一个文档里，栅格化工具不必"进入"第二个视口。
@@ -385,6 +384,7 @@ $ cargo test --test tutorial
 | `style` 与逐条覆盖 | `grid`、`axis`、`tick` | 正常；`style=` 是起点，不是锁死 |
 | `layer` | 0 底图、1 几何、2 文字 | 正常；`splits` 记录了边界 |
 | `let` / `$()` / 三角函数 | 圆心、半径、网格与刻度的落点 | 正常；三角函数收度 |
+| `each` | 七个刻度（三横四竖），两条语句各写一次 | 正常；一组成对取值，展开期折完 |
 | `grid` | 整张网格，一条语句 | 正常；相位挂在两角，步长是几何 |
 | `circle` | 单位圆 | 正常 |
 | `wedge` | 30° 的实心扇形（`inner=0`） | 正常；`from`/`to` 逆时针 |
@@ -398,7 +398,11 @@ $ cargo test --test tutorial
 
 同时，它暴露了边界，其中一些是设计选择，不是缺陷：
 
-- **没有 `foreach`**：重复在文件外。这张图的重复只有网格，`grid` 一条语句就够；刻度是七个不同的数，本来就不该循环。HelixLang 的重复在调用方——Rust 里遍历数据、逐条生成语句，或把 `vars` 里的序列填进一条语句；文件内不写循环。
+- **文件里的循环只有 `each` 一种**：它把一列**写死的值**展开成一组语句，没有条件、没有累积、
+  不能嵌套。这张图的重复本来只有网格（`grid` 一条语句就够），加刻度时才发现"七个不同的数、
+  同样的两句"是它管的那类事——TikZ 在这里也是 `\foreach`。真正的重复仍在调用方：Rust 里
+  遍历数据、逐条生成语句，或把 `vars` 里的序列填进一条语句（`HELIXLANG.md` §2.10）。
+  判据是**数据从哪儿来**：来自一张表就别写 `each`，那是 §2.10 的活。
 - **坐标分量的算式要括起来**：`($px - 8, 300)` 不合法，得写 `($( $px - 8 ), 300)`。逗号是坐标的分隔符，没有括号时减号没处安放。
 - **没有极坐标，也没有 `++`**：`+ (dx, dy)` 是从一个点出发的位移，但没有 TikZ 那种「接着上一笔往下走」的 `++(1,0)`，也没有 `(30:2)`。这张图用 `let` 把绝对坐标算出来；移动一个点时改的是 `let`，不是改一串相对偏移。对数据图这更稳，对"边画边试"的草图更啰嗦。
 - **三角函数表仍然小**：没有 `asin`/`acos`、没有 `hypot`。`tan` 有了，而且它在 90° 的奇数倍上报错，不会画出一条天文数字长的切线。
@@ -411,14 +415,15 @@ $ cargo test --test tutorial
 
 TikZ 的 tutorial 教的是一个通用绘图语言：相对坐标、极坐标、`foreach`、样式继承、交点、裁剪，十八节逐步加码。HelixLang 的目标窄得多：它把"一张数据图"写成声明式的 IR，坐标、文字宽度、公式盒都在编译时算好，公式排成路径；正文仍是 `<text>`，字形最终由字体栈决定，但不依赖 TeX/KaTeX。
 
-所以这篇教程只教 HelixLang 真正支持的那条路：绝对坐标、`let`、命名点、显式图层、显式文字。它不假装有 `foreach`，也不把 `clip` 藏起来。读完之后，你应该知道：
+所以这篇教程只教 HelixLang 真正支持的那条路：绝对坐标、`let`、`each`、命名点、显式图层、显式文字。它不假装有 `clip`，也不把 `scale` 藏起来。读完之后，你应该知道：
 
 - 什么时候用 `let` 而不是把数直接写进坐标；
-- 为什么这个网格是一个 `grid`，而刻度那几根短线不是；
+- 为什么这个网格是一个 `grid`，而刻度那几根短线是一个 `each`；
 - 为什么公式和正文要分开写；
 - 为什么刻度的数字要带一块底色；
-- 哪些 TikZ 习惯（相对坐标、循环、裁剪）在这里要换一种写法。
+- 哪些 TikZ 习惯（相对坐标、裁剪）在这里要换一种写法，哪一个（`\foreach`）换了个名字。
 
-参考文档在 [`docs/HELIXLANG.md`](../HELIXLANG.md)；更多完整例子在 [`figures/`](../../figures/)；这张图的源文件在 [`01-a-first-picture.hxs`](01-a-first-picture.hxs)。
+参考文档在 [`docs/HELIXLANG.md`](../HELIXLANG.md)；更多完整例子在 [`figures/`](../../figures/)；这张图的源文件在 [`01-a-unit-circle.hxs`](01-a-unit-circle.hxs)。
 
-其余四篇 tutorial 见 [`README.md`](README.md)：它们各自需要新的能力（`node` 与 `matrix`、`foreach`、`clip`、图与链），所以还在排队，没有先画一张残缺的。
+其余三篇 tutorial 见 [`README.md`](README.md)：它们各自需要新的能力（`matrix`、`clip`、图与链、
+`text width` 的折行），所以还在排队，没有先画一张残缺的。

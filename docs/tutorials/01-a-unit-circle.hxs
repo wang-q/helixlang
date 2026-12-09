@@ -52,21 +52,17 @@ line ($cx, 55) ($cx, 490) style=axis;
 // 刻度：短线在轴上，数字在轴外。`bg=bg` 给这一行字垫一块底色，
 // 让穿过刻度点的网格线停在字的边上，而不是从数字中间划过去。
 style tick = stroke=text_secondary width=1.2;
-line ($x1, $dn) ($x1, $up) style=tick;
-line ($xm, $dn) ($xm, $up) style=tick;
-line ($x2, $dn) ($x2, $up) style=tick;
-line ($lf, $y1) ($rt, $y1) style=tick;
-line ($lf, $ym) ($rt, $ym) style=tick;
-line ($lf, $yn) ($rt, $yn) style=tick;
-line ($lf, $y2) ($rt, $y2) style=tick;
 
-math ($x2, $lab) "1" size=13 color=text_secondary anchor=c bg=bg;
-math ($x1, $lab) "-1" size=13 color=text_secondary anchor=c bg=bg;
-math ($xm, $lab) "-\frac{1}{2}" size=13 color=text_secondary anchor=c bg=bg;
-math ($nx, $( $y2 - 5 )) "1" size=13 color=text_secondary anchor=e bg=bg;
-math ($nx, $( $yn - 5 )) "\frac{1}{2}" size=13 color=text_secondary anchor=e bg=bg;
-math ($nx, $( $ym - 5 )) "-\frac{1}{2}" size=13 color=text_secondary anchor=e bg=bg;
-math ($nx, $( $y1 - 5 )) "-1" size=13 color=text_secondary anchor=e bg=bg;
+// 刻度与刻度上的字是同一个东西的两个部分，所以它们一起重复：`each` 的值是
+// 一对（位置、写法），块体里的两句各取一个。源码在这里是两个 `\foreach`。
+each $x, $t in ($x1, "-1"), ($xm, "-\frac{1}{2}"), ($x2, "1") {
+  line ($x, $dn) ($x, $up) style=tick;
+  math ($x, $lab) "$t" size=13 color=text_secondary anchor=c bg=bg;
+}
+each $y, $t in ($y1, "-1"), ($ym, "-\frac{1}{2}"), ($yn, "\frac{1}{2}"), ($y2, "1") {
+  line ($lf, $y) ($rt, $y) style=tick;
+  math ($nx, $( $y - 5 )) "$t" size=13 color=text_secondary anchor=e bg=bg;
+}
 
 // 轴名。`x` 落在箭头右侧、与轴同高；`y` 在箭头顶上。
 math (480, $( $cy - 8 )) "x" size=14 color=text_secondary anchor=w;

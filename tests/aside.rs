@@ -1,0 +1,149 @@
+//! Placing a shape off another's edge (`docs/PLAN9.md`).
+//!
+//! TikZ's `below=of w1` is one of the two things the `positioning` library is
+//! for: the gap is measured from border to border, so a shape that grows does
+//! not push its neighbours away. The other is `node distance`, which is what a
+//! bare `below` falls back to.
+//!
+//! This file guards the measurement: the step starts at the edge, not the
+//! centre; the default is one centimetre; a corner steps along both axes; and a
+//! turned group turns the step with it, because the step is written in the
+//! statement's own frame.
+
+use helixlang::{Item, P, compile};
+
+fn ok(src: &str) -> helixlang::Figure {
+    match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn err(src: &str) -> String {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(diags) => diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+/// The centre of the circle a name is on.
+fn centre(fig: &helixlang::Figure, name: &str) -> P {
+    match fig.names.get(name) {
+        Some(helixlang::Place::Shape(shape)) => shape.center,
+        other => panic!("`{name}` 应该是一个形状，实际是 {other:?}"),
+    }
+}
+
+/// A step of 42 below a circle of radius 20 leaves the centre 62 lower, not 42.
+#[test]
+fn the_step_starts_at_the_edge_not_the_centre() {
+    let fig = ok("circle (100, 100) r=20 name=a;\ncircle (a below 42) r=20 name=b;");
+    let b = centre(&fig, "b");
+    assert!((b.x - 100.0).abs() < 1e-3, "同一列：{b:?}");
+    assert!((b.y - 38.0).abs() < 1e-3, "100 − 20 − 42 = 38：{b:?}");
+}
+
+/// No number means one centimetre, the figure's own `node distance`.
+#[test]
+fn the_default_step_is_one_centimetre() {
+    let fig = ok("circle (100, 100) r=20 name=a;\ncircle (a below) r=20 name=b;");
+    let b = centre(&fig, "b");
+    assert!((b.y - 20.0).abs() < 1e-3, "100 − 20 − 60 = 20：{b:?}");
+}
+
+/// Two words step along both axes, and either order reads the same.
+#[test]
+fn a_corner_steps_along_both_axes() {
+    let fig = ok("circle (100, 100) r=20 name=a;\n\
+         circle (a above left 30) r=5 name=b;\n\
+         circle (a left above 30) r=5 name=c;");
+    // 圆没有角：`above left` 从 135° 的弧上起步，再沿两轴各走 30。
+    let (s, c) = (20.0 * std::f32::consts::FRAC_1_SQRT_2, 30.0);
+    let b = centre(&fig, "b");
+    assert!((b.x - (100.0 - s - c)).abs() < 1e-3, "{b:?}");
+    assert!((b.y - (100.0 + s + c)).abs() < 1e-3, "{b:?}");
+    let c = centre(&fig, "c");
+    assert!(
+        (c.x - b.x).abs() < 1e-3 && (c.y - b.y).abs() < 1e-3,
+        "{c:?}"
+    );
+}
+
+/// A box is met on its side, so the gap is measured from the side and not from
+/// the corner of a bounding circle.
+#[test]
+fn a_box_is_met_on_its_side() {
+    let fig = ok("rect (0, 0) (100, 40) name=r;\ncircle (r right 10) r=5 name=c;");
+    let c = centre(&fig, "c");
+    assert!((c.x - 110.0).abs() < 1e-3, "100 + 10 = 110：{c:?}");
+    assert!((c.y - 20.0).abs() < 1e-3, "沿中线的右端：{c:?}");
+}
+
+/// In a turned group the step is written in the group's frame, so `below`
+/// points down the page turned with it. A quarter turn takes `(0, −1)` to
+/// `(1, 0)`.
+#[test]
+fn a_turned_group_turns_the_step() {
+    let fig = ok("group rotate=90 {\n\
+                    circle (60, 60) r=10 name=p;\n\
+                    circle (p below 30) r=10 name=q;\n\
+                  }");
+    let q = centre(&fig, "q");
+    assert!(
+        (q.x + 20.0).abs() < 1e-3,
+        "局部 (60, 20) 转过 90° 落在 x = −20：{q:?}"
+    );
+    assert!((q.y - 60.0).abs() < 1e-3, "{q:?}");
+}
+
+/// The one thing the phrase cannot do is guess: a name that is not there says
+/// so, with the name in it.
+#[test]
+fn a_name_that_is_not_there_says_so() {
+    let message = err("circle (ghost below 20) r=5;");
+    assert!(message.contains("ghost"), "{message}");
+}
+
+/// A named point works too — the phrase steps from the point itself, since
+/// there is no edge to start from.
+#[test]
+fn a_point_steps_from_itself() {
+    let fig = ok("point (100, 100) name=p;\ncircle (p below 30) r=5 name=c;");
+    let c = centre(&fig, "c");
+    assert!((c.y - 70.0).abs() < 1e-3, "{c:?}");
+}
+
+/// An anchor already names a place, so the phrase is not a second way to say
+/// the same thing — it still starts from the edge in that direction, which for
+/// `west` is the same point `(a.west)` gives.
+#[test]
+fn a_cardinal_step_lands_where_the_anchor_does() {
+    let fig = ok("circle (100, 100) r=20 name=a;\n\
+         point (a.west) name=w;\n\
+         point (a left 0) name=l;");
+    assert_eq!(fig.names.get("w"), fig.names.get("l"));
+}
+
+/// The figure is still an `Item` list: a placed shape is a circle like any
+/// other, and the step does not add a second thing to the picture.
+#[test]
+fn a_placed_shape_is_still_one_item() {
+    let fig = ok("circle (100, 100) r=20 name=a;\ncircle (a below 42) r=20 name=b;");
+    let circles = fig
+        .items
+        .iter()
+        .filter(|i| matches!(i, Item::Circle { .. }))
+        .count();
+    assert_eq!(circles, 2, "两个圆就是两条 Circle");
+}

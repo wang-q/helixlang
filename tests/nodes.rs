@@ -40,10 +40,8 @@ fn err(src: &str) -> String {
 
 /// The one axis-aligned box in the figure.
 fn rect(fig: &helixlang::Figure) -> (P, P) {
-    let Some(Item::Rect { min, max, .. }) = fig
-        .items
-        .iter()
-        .find(|i| matches!(i, Item::Rect { .. }))
+    let Some(Item::Rect { min, max, .. }) =
+        fig.items.iter().find(|i| matches!(i, Item::Rect { .. }))
     else {
         panic!("图里应该有一条 Item::Rect");
     };
@@ -56,10 +54,8 @@ fn size(fig: &helixlang::Figure) -> (f32, f32) {
 }
 
 fn circle(fig: &helixlang::Figure) -> (P, f32) {
-    let Some(Item::Circle { center, r, .. }) = fig
-        .items
-        .iter()
-        .find(|i| matches!(i, Item::Circle { .. }))
+    let Some(Item::Circle { center, r, .. }) =
+        fig.items.iter().find(|i| matches!(i, Item::Circle { .. }))
     else {
         panic!("图里应该有一条 Item::Circle");
     };
@@ -88,7 +84,8 @@ fn inset_reaches_all_four_sides() {
 /// would cut the corners off a wide word.
 #[test]
 fn a_circle_takes_the_half_diagonal() {
-    let fig = ok("rect (0, 0) math=\"p_2\" inset=0;\ncircle (100, 0) math=\"p_2\" inset=0;\n");
+    let fig =
+        ok("rect (0, 0) math=\"p_2\" inset=0;\ncircle (100, 0) math=\"p_2\" inset=0;\n");
     let (w, h) = size(&fig);
     let (center, r) = circle(&fig);
     let want = (w * w + h * h).sqrt() / 2.0;
@@ -100,10 +97,8 @@ fn a_circle_takes_the_half_diagonal() {
 fn the_label_sits_in_the_middle_of_the_box() {
     let fig = ok("rect (100, 100) text=\"hi\" inset=6;\n");
     let (min, max) = rect(&fig);
-    let Some(Item::Text { pos, anchor, .. }) = fig
-        .items
-        .iter()
-        .find(|i| matches!(i, Item::Text { .. }))
+    let Some(Item::Text { pos, anchor, .. }) =
+        fig.items.iter().find(|i| matches!(i, Item::Text { .. }))
     else {
         panic!("字应当跟在这一条之后");
     };
@@ -122,7 +117,10 @@ fn the_label_sits_in_the_middle_of_the_box() {
 fn a_written_size_stays_exact_and_says_what_does_not_fit() {
     let fig = ok("rect (0, 0) size=(200, 60) text=\"hi\";\n");
     let (w, h) = size(&fig);
-    assert!((w - 200.0).abs() < 1e-3 && (h - 60.0).abs() < 1e-3, "{w}×{h}");
+    assert!(
+        (w - 200.0).abs() < 1e-3 && (h - 60.0).abs() < 1e-3,
+        "{w}×{h}"
+    );
     let message = err("rect (0, 0) size=(10, 10) text=\"much too wide\";\n");
     assert!(
         message.contains("放不进 10×10 的盒子") && message.contains("`size=`"),
@@ -210,8 +208,12 @@ fn a_named_node_puts_its_anchors_where_it_is_drawn() {
 /// horizontally, at the ends of a horizontal diameter.
 #[test]
 fn a_bent_edge_lands_on_the_horizontal_diameter() {
-    let fig = ok("circle (0, 0) r=20 name=b;\ncircle (70, 70) r=20 name=a;\nbend (b) (a) angle=45 stroke=text;\n");
-    let Some(Item::Curve { p0, p3, .. }) = fig.items.iter().find(|i| matches!(i, Item::Curve { .. })) else {
+    let fig = ok(
+        "circle (0, 0) r=20 name=b;\ncircle (70, 70) r=20 name=a;\nbend (b) (a) angle=45 stroke=text;\n",
+    );
+    let Some(Item::Curve { p0, p3, .. }) =
+        fig.items.iter().find(|i| matches!(i, Item::Curve { .. }))
+    else {
         panic!("`bend` 应当变成一条曲线");
     };
     assert!(

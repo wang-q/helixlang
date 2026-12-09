@@ -45,14 +45,14 @@ pub fn compile_with_font(
     vars: &vars::Vars,
     font: &Font,
 ) -> Result<Figure, Vec<Diag>> {
-    let (src, lets) = crate::vars::substitute_lets_with(src, vars, font)?;
-    let stmts = parse::parse(&src)?;
+    let (src, lets, map) = crate::vars::substitute_lets_mapped(src, vars, font)?;
+    let stmts = parse::parse(&src).map_err(|diags| remap(diags, &map))?;
     let mut compiler = Compiler::default();
     compiler.declare(&stmts);
     compiler.collect(&stmts, Xf::IDENTITY, font);
     compiler.emit_all(&stmts, Xf::IDENTITY, font);
     if !compiler.diags.is_empty() {
-        return Err(compiler.diags);
+        return Err(remap(compiler.diags, &map));
     }
     let bounds =
         bounds_of(&compiler.items, font).unwrap_or(Bounds::point(P::new(0.0, 0.0)));
@@ -64,6 +64,25 @@ pub fn compile_with_font(
         lets,
         font: Arc::new(font.clone()),
     })
+}
+
+/// Puts diagnostics back on the lines the author wrote.
+///
+/// `each` copies a body, so the text the parser sees is longer than the file.
+/// The expansion pass keeps a line table; this walks the diagnostics through it.
+/// An empty table means nothing was copied, and the numbers are already right.
+fn remap(diags: Vec<Diag>, map: &[u32]) -> Vec<Diag> {
+    if map.is_empty() {
+        return diags;
+    }
+    diags
+        .into_iter()
+        .map(|d| {
+            let at = (d.line as usize).checked_sub(1);
+            let line = at.and_then(|i| map.get(i)).copied().unwrap_or(d.line);
+            Diag { line, ..d }
+        })
+        .collect()
 }
 
 /// A figure from items a caller built itself, bounded the way the parser bounds
@@ -457,6 +476,26 @@ impl Compiler {
                 .and_then(|p| geom::at(p, *t))
                 .map(|h| h.p),
             Coord::Derived { .. } => Some(xf.apply(self.silent_local(c, xf)?)),
+            Coord::Aside { .. } => Some(xf.apply(self.silent_local(c, xf)?)),
+        }
+    }
+
+    /// Where a relative placement starts, in world space: the edge of the named
+    /// shape in that direction, or the named point itself when it is not a
+    /// shape. Callers pull the result back into their own frame before stepping
+    /// along `dir`, so a turned group turns the step with it.
+    ///
+    /// The direction has to be turned first: `dir` is written in the
+    /// statement's frame, and the shape's border is a question about the world.
+    fn aside_edge(&self, base: &str, dir: (i8, i8), xf: Xf) -> Option<P> {
+        let (dx, dy) = {
+            let here = xf.apply(P::new(0.0, 0.0));
+            let step = xf.apply(P::new(f32::from(dir.0), f32::from(dir.1)));
+            (step.x - here.x, step.y - here.y)
+        };
+        match self.names.get(base)? {
+            Place::Shape(s) => Some(s.border(P::new(s.center.x + dx, s.center.y + dy))),
+            Place::Point(p) => Some(*p),
         }
     }
 
@@ -480,6 +519,15 @@ impl Compiler {
                 .get(name)
                 .and_then(|p| geom::at(p, *t))
                 .map(|h| xf.unapply(h.p)),
+            // Off the shape's edge, then `dist` further in this frame's own
+            // axes — which is what makes `(w1 below 42)` follow a turned group.
+            Coord::Aside { base, dir, dist } => {
+                let edge = xf.unapply(self.aside_edge(base, *dir, xf)?);
+                Some(P::new(
+                    edge.x + f32::from(dir.0) * dist,
+                    edge.y + f32::from(dir.1) * dist,
+                ))
+            }
             Coord::Derived { base, ops } => {
                 let mut p = self.silent_local(base, xf)?;
                 for op in ops {
@@ -568,10 +616,7 @@ impl Compiler {
                 })
             }
             Stmt::Bend {
-                from,
-                to,
-                angle,
-                ..
+                from, to, angle, ..
             } => {
                 let a = self.silent_point(from, xf)?;
                 let b = self.silent_point(to, xf)?;
@@ -688,7 +733,8 @@ impl Compiler {
             } => {
                 let line = stmt.line();
                 let written = pts;
-                let pts: Vec<P> = written.iter().map(|c| self.point(c, xf, line)).collect();
+                let pts: Vec<P> =
+                    written.iter().map(|c| self.point(c, xf, line)).collect();
                 let pts = self.trim_ends(&pts, written);
                 let mut keys = self.keys(keys.clone());
                 // The name was read in the collect pass; take it so it is not
@@ -871,9 +917,10 @@ impl Compiler {
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: "字撑开的形状不能放在 `scale=` 里：框会跟着坐标缩，字不会；\
+                        msg:
+                            "字撑开的形状不能放在 `scale=` 里：框会跟着坐标缩，字不会；\
                               要么写死 `size=`，要么把字写成另一条 `text`"
-                            .into(),
+                                .into(),
                     });
                     return;
                 }
@@ -1108,9 +1155,10 @@ impl Compiler {
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: "字撑开的圆不能放在 `scale=` 里：半径会跟着坐标缩，字不会；\
+                        msg:
+                            "字撑开的圆不能放在 `scale=` 里：半径会跟着坐标缩，字不会；\
                               要么写死 `r=`，要么把字写成另一条 `text`"
-                            .into(),
+                                .into(),
                     });
                     return;
                 }
@@ -1228,10 +1276,8 @@ impl Compiler {
                 // The point a run is placed on is its baseline; a figure that
                 // is laid out in rows thinks in the middle of a line, and the
                 // distance between the two is the face's own numbers.
-                let mut pos = P::new(
-                    pos.x,
-                    pos.y + valign.shift(face, size, font, lines.len()),
-                );
+                let mut pos =
+                    P::new(pos.x, pos.y + valign.shift(face, size, font, lines.len()));
                 let mut rotate = rotate.unwrap_or(0.0);
                 // A point on a path is already in world space, `group` included,
                 // so the group's own turn is not added on top. The normal is the
@@ -1256,7 +1302,8 @@ impl Compiler {
                         Patch {
                             w: widths.iter().copied().fold(0.0, f32::max),
                             up: face.ascent(font) * size
-                                + (lines.len().saturating_sub(1)) as f32 * line_gap(size),
+                                + (lines.len().saturating_sub(1)) as f32
+                                    * line_gap(size),
                             down: face.descent(font) * size,
                             anchor,
                             inset,
@@ -1529,16 +1576,15 @@ impl Compiler {
                 pts.len()
             ))
         } else if corner > 0.0 {
-            Some("`wave=` 与 `corner=` 不能同时写：蛇形线处处是弯，没有直边可磨".to_string())
+            Some(
+                "`wave=` 与 `corner=` 不能同时写：蛇形线处处是弯，没有直边可磨"
+                    .to_string(),
+            )
         } else {
             None
         };
         if let Some(msg) = gripe {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg,
-            });
+            self.diags.push(Diag { line, col: 1, msg });
             return pts;
         }
         match geom::wave(pts[0], pts[1], amp, len) {
@@ -1547,7 +1593,9 @@ impl Compiler {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: format!("`wave=` 要两个正数（振幅,波长），这里收到 `{amp},{len}`"),
+                    msg: format!(
+                        "`wave=` 要两个正数（振幅,波长），这里收到 `{amp},{len}`"
+                    ),
                 });
                 pts
             }
@@ -1655,6 +1703,7 @@ impl Compiler {
                 }
                 xf.apply(p)
             }
+            Coord::Aside { .. } => xf.apply(self.local_point(c, xf, line)),
         }
     }
 
@@ -1683,6 +1732,22 @@ impl Compiler {
                 None => P::new(0.0, 0.0),
             },
             Coord::Derived { .. } => xf.unapply(self.point(c, xf, line)),
+            Coord::Aside { base, dir, dist } => match self.aside_edge(base, *dir, xf) {
+                Some(edge) => {
+                    let p = xf.unapply(edge);
+                    P::new(p.x + f32::from(dir.0) * dist, p.y + f32::from(dir.1) * dist)
+                }
+                None => {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: format!(
+                            "没有叫 `{base}` 的东西，`({base} …)` 不知道从哪儿起步"
+                        ),
+                    });
+                    P::new(0.0, 0.0)
+                }
+            },
         }
     }
 
@@ -2180,7 +2245,8 @@ impl Compiler {
                 if k.min.is_some() && k.node.is_none() {
                     self.note(
                         at,
-                        "`min=` 是字撑开的框的下限：没有字，尺寸写 `size=`（或两个角）".into(),
+                        "`min=` 是字撑开的框的下限：没有字，尺寸写 `size=`（或两个角）"
+                            .into(),
                     );
                     return None;
                 }
@@ -2206,7 +2272,8 @@ impl Compiler {
                     let (tw, th) = (tw.max(floor), th.max(floor));
                     let p = self.local_maybe(&pts[0], at)?;
                     let (sx, sy) = k.hang.unwrap_or((0.0, 0.0));
-                    let min = P::new(p.x - (sx + 1.0) / 2.0 * tw, p.y - (sy + 1.0) / 2.0 * th);
+                    let min =
+                        P::new(p.x - (sx + 1.0) / 2.0 * tw, p.y - (sy + 1.0) / 2.0 * th);
                     return Some((min, P::new(min.x + tw, min.y + th)));
                 }
                 if pts.len() != 2 {
@@ -2344,12 +2411,16 @@ impl Compiler {
             if k.node.is_some() {
                 self.note(
                     at,
-                    "`circle fit` 的半径是围出来的，装不下字：字写成另一条 `text`".into(),
+                    "`circle fit` 的半径是围出来的，装不下字：字写成另一条 `text`"
+                        .into(),
                 );
                 return None;
             }
             if k.min.is_some() {
-                self.note(at, "`circle fit` 的半径是围出来的，不再写 `min=` 这个下限".into());
+                self.note(
+                    at,
+                    "`circle fit` 的半径是围出来的，不再写 `min=` 这个下限".into(),
+                );
                 return None;
             }
             let (lo, hi) = self.fit_corners(pts, k.pad.unwrap_or(0.0), at)?;
@@ -2371,10 +2442,7 @@ impl Compiler {
         let c = self.local_maybe(&pts[0], at)?;
         let Some((tw, th)) = k.node else {
             if k.min.is_some() {
-                self.note(
-                    at,
-                    "`min=` 是字撑开的圆的下限：没有字，半径写 `r=`".into(),
-                );
+                self.note(at, "`min=` 是字撑开的圆的下限：没有字，半径写 `r=`".into());
                 return None;
             }
             return Some((c, r?));
@@ -2389,7 +2457,8 @@ impl Compiler {
             );
             return None;
         }
-        let need = ((tw / 2.0).powi(2) + (th / 2.0).powi(2)).sqrt()
+        let need = ((tw / 2.0).powi(2) + (th / 2.0).powi(2))
+            .sqrt()
             .max(k.min.unwrap_or(0.0) / 2.0);
         match r {
             Some(r) if r + 1e-3 < need => {
@@ -2833,7 +2902,8 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
     // display — a display formula is taller than the line it sits in.
     match math::typeset(&latex, size, color, MathStyle::Inline) {
         Ok(set) => {
-            let (w, up, down) = (set.metrics.width, set.metrics.ascent, set.metrics.descent);
+            let (w, up, down) =
+                (set.metrics.width, set.metrics.ascent, set.metrics.descent);
             Some(Node {
                 body: NodeBody::Math {
                     latex,
@@ -3448,7 +3518,8 @@ fn ink_named(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<Rgba> {
     }
 }
 
-fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {    if let Some(k) = keys.take("stroke")
+fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
+    if let Some(k) = keys.take("stroke")
         && let Some(c) = color_of(&k, diags)
     {
         style.stroke = c;

@@ -234,7 +234,7 @@ pub fn substitute_with(
     vars: &Vars,
     font: &Font,
 ) -> Result<String, Vec<Diag>> {
-    expand_all(src, vars, false, font).map(|(text, _)| text)
+    expand_all(src, vars, false, font).map(|(text, _, _)| text)
 }
 
 /// Expands every `$name`, and hands back the numbers the file defined for
@@ -256,6 +256,20 @@ pub fn substitute_lets_with(
     vars: &Vars,
     font: &Font,
 ) -> Result<(String, Vars), Vec<Diag>> {
+    expand_all(src, vars, true, font).map(|(text, lets, _)| (text, lets))
+}
+
+/// [`substitute_lets`], plus the line table: output line `n` came from source
+/// line `map[n − 1]`.
+///
+/// An `each` copies its body, so the expanded text is longer than the file and
+/// every line after the loop would drift. The compiler maps its diagnostics
+/// back through this, which is why a reader still sees the line they wrote.
+pub fn substitute_lets_mapped(
+    src: &str,
+    vars: &Vars,
+    font: &Font,
+) -> Result<(String, Vars, Vec<u32>), Vec<Diag>> {
     expand_all(src, vars, true, font)
 }
 
@@ -266,8 +280,8 @@ fn expand_all(
     vars: &Vars,
     keep_lets: bool,
     font: &Font,
-) -> Result<(String, Vars), Vec<Diag>> {
-    let mut out = String::with_capacity(src.len() + 64);
+) -> Result<(String, Vars, Vec<u32>), Vec<Diag>> {
+    let mut out = Out::default();
     let mut lets = Vars::new();
     let mut diags = Vec::new();
     // `let` binds for the rest of the file, on top of what the caller gave —
@@ -279,34 +293,492 @@ fn expand_all(
         vars.iter()
             .map(|(name, value)| (name.clone(), value.clone())),
     );
-    for seg in split(src) {
-        if begins_with_let(&seg.text) {
-            match bind(&seg, &mut scope, font) {
-                Ok((name, value)) => {
-                    if keep_lets {
-                        lets.insert(name, value);
-                    }
-                }
-                Err(mut found) => diags.append(&mut found),
+    // Statements are cut on `;`, so a loop and whatever follows it in the same
+    // segment arrive together. The queue is what puts the rest back: a loop is
+    // lifted out to its closing brace, and its tail becomes the next thing to
+    // look at — which may be another loop.
+    let mut queue: std::collections::VecDeque<Seg> = split(src).into();
+    while let Some(seg) = queue.pop_front() {
+        if begins_with_each(&seg.text) {
+            let mut text = seg.text.clone();
+            let mut depth = brace_delta(&text);
+            while depth > 0 {
+                let Some(next) = queue.pop_front() else { break };
+                text.push_str(&next.text);
+                depth += brace_delta(&next.text);
             }
-            // A definition is not a statement, so the parser never sees it —
-            // but the lines it occupied stay, or every diagnostic below it
-            // would point one line too high.
-            out.push_str(&"\n".repeat(seg.text.matches('\n').count()));
+            let close_at = block_bounds(&text).map(|(_, close)| close);
+            if let Some(close_at) = close_at {
+                let tail = &text[close_at + 1..];
+                if !tail.trim().is_empty() {
+                    // The `}` and the next statement came in one piece; the
+                    // statement after it is read on the line it was written on.
+                    let first =
+                        seg.line + text[..head(&text)].matches('\n').count() as u32;
+                    let lines =
+                        text[head(&text)..=close_at].matches('\n').count() as u32;
+                    let blank = tail.len() - tail.trim_start().len();
+                    queue.push_front(Seg {
+                        line: first + lines + tail[..blank].matches('\n').count() as u32,
+                        col: 1,
+                        text: tail.trim_start().to_string(),
+                        // Its leading blanks were dropped above, so it has to
+                        // open a line of its own to stay where it was written.
+                        own_line: true,
+                    });
+                }
+                text.truncate(close_at + 1);
+            }
+            each(
+                &text, &seg, &mut scope, font, keep_lets, &mut lets, &mut out,
+                &mut diags,
+            );
             continue;
         }
-        match expand(&seg, &scope, font) {
-            Ok(text) => out.push_str(&text),
-            Err(mut found) => diags.append(&mut found),
-        }
+        simple(
+            &seg, &mut scope, font, keep_lets, &mut lets, &mut out, &mut diags,
+        );
     }
     if diags.is_empty() {
-        Ok((out, lets))
+        Ok((out.text, lets, out.map))
     } else {
         Err(diags)
     }
 }
 
+/// One ordinary segment: a `let`, or a statement to expand.
+///
+/// Shared by the file walk and by a loop's copies, so a `let` inside a loop and
+/// a `let` in the file behave the same way — including where its blank lines go.
+fn simple(
+    seg: &Seg,
+    scope: &mut Vars,
+    font: &Font,
+    keep_lets: bool,
+    lets: &mut Vars,
+    out: &mut Out,
+    diags: &mut Vec<Diag>,
+) {
+    if !begins_with_each(&seg.text)
+        && find_word(&seg.text[head(&seg.text)..], "each").is_some()
+    {
+        diags.push(one(
+            seg,
+            0,
+            "`each` 要单独成句：它现在还不能写在 `group { … }` 里面".to_string(),
+        ));
+        return;
+    }
+    if begins_with_let(&seg.text) {
+        match bind(seg, scope, font) {
+            Ok((name, value)) => {
+                if keep_lets {
+                    lets.insert(name, value);
+                }
+            }
+            Err(mut found) => diags.append(&mut found),
+        }
+        // A definition is not a statement, so the parser never sees it — but
+        // the lines it occupied stay, or every diagnostic below it would point
+        // one line too high.
+        out.blank(seg.line + 1, seg.text.matches('\n').count(), seg.own_line);
+        return;
+    }
+    match expand(seg, scope, font) {
+        Ok(text) => out.push_seg(seg.line, &text, seg.own_line),
+        Err(mut found) => diags.append(&mut found),
+    }
+}
+
+/// The text a pass built, plus the source line each output line came from.
+///
+/// `each` copies a body, so the copy is longer than the original and every line
+/// number after it would drift. Recording the origin here is what lets a
+/// diagnostic still point at the line the author wrote.
+#[derive(Default)]
+struct Out {
+    text: String,
+    map: Vec<u32>,
+}
+
+impl Out {
+    /// Appends one segment's text.
+    ///
+    /// `own_line` decides whether it opens a line of its own. A copy a loop
+    /// makes must (`own_line`), because the line table would otherwise have
+    /// fewer entries than the parser has lines and every diagnostic after the
+    /// loop would point at the wrong one. A statement from the file must not:
+    /// its leading blanks came along in its own text, and forcing a newline
+    /// would move a comment off the line it was written beside.
+    ///
+    /// A multi-line run (a string with newlines in it) keeps one entry per
+    /// line, all pointing at the statement it is part of.
+    fn push_seg(&mut self, line: u32, text: &str, own_line: bool) {
+        let opens = own_line && !self.text.is_empty() && !self.text.ends_with('\n');
+        if opens {
+            self.text.push('\n');
+        }
+        // Whether the first line of `text` is a line the table does not have
+        // yet: it is when nothing came before, when we just opened a line, or
+        // when the text itself starts with a newline (`\npart` → the first part
+        // is empty and sits on the previous line).
+        let mut known = !opens && !self.text.is_empty() && !self.text.ends_with('\n');
+        for (k, part) in text.split('\n').enumerate() {
+            if k > 0 {
+                self.text.push('\n');
+                known = false;
+            }
+            if !known {
+                // Line `k` of the segment sits `k` lines below where it began,
+                // whether the segment opened at the start of a line or right
+                // after a `;` — a newline in its own text is what moves it.
+                self.map.push(line + k as u32);
+                known = true;
+            }
+            self.text.push_str(part);
+        }
+    }
+
+    /// `n` lines standing in for something the parser never sees, the first of
+    /// them from `line`.
+    fn blank(&mut self, line: u32, n: usize, own_line: bool) {
+        let opens = own_line && !self.text.is_empty() && !self.text.ends_with('\n');
+        if opens {
+            self.text.push('\n');
+        }
+        for k in 0..n {
+            self.text.push('\n');
+            self.map.push(line + k as u32);
+        }
+    }
+}
+
+/// Whether this segment opens a loop rather than drawing something.
+fn begins_with_each(text: &str) -> bool {
+    text[head(text)..]
+        .strip_prefix("each")
+        .is_some_and(|rest| rest.starts_with(|c: char| c.is_whitespace()))
+}
+
+/// How many braces the segment opens (positive) or closes (negative), read
+/// outside strings and comments.
+fn brace_delta(text: &str) -> i32 {
+    let b = text.as_bytes();
+    let mut depth = 0;
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'"' => {
+                i += 1;
+                while i < b.len() && b[i] != b'"' {
+                    i += 1;
+                }
+            }
+            b'/' if b.get(i + 1) == Some(&b'/') => {
+                while i < b.len() && b[i] != b'\n' {
+                    i += 1;
+                }
+                continue;
+            }
+            b'{' => depth += 1,
+            b'}' => depth -= 1,
+            _ => {}
+        }
+        i += 1;
+    }
+    depth
+}
+
+/// Where a loop's body starts and ends: the brace that opens it and the brace
+/// that closes it. Brackets inside strings do not count.
+fn block_bounds(text: &str) -> Option<(usize, usize)> {
+    let b = text.as_bytes();
+    let mut depth = 0usize;
+    let mut body = None;
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'"' => {
+                i += 1;
+                while i < b.len() && b[i] != b'"' {
+                    i += 1;
+                }
+            }
+            b'/' if b.get(i + 1) == Some(&b'/') => {
+                while i < b.len() && b[i] != b'\n' {
+                    i += 1;
+                }
+                continue;
+            }
+            b'{' => {
+                depth += 1;
+                if body.is_none() {
+                    body = Some(i);
+                }
+            }
+            b'}' => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    return Some((body?, i));
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    None
+}
+
+/// `each $k in (1, 2, 3) { … }`: the body, copied once per value.
+///
+/// This is TeX's `\foreach` where it belongs — in the expansion pass, beside
+/// `let`, which is the other thing the language does before the parser sees it.
+/// A number is pasted as it was written, a string without its quotes, so the
+/// body can put `$k` in a coordinate and `$t` inside a quoted run.
+///
+/// Each copy is one statement per line, which is what keeps the line table
+/// honest: a copy reports the line of the body it came from.
+#[allow(clippy::too_many_arguments)]
+fn each(
+    text: &str,
+    at: &Seg,
+    scope: &mut Vars,
+    font: &Font,
+    keep_lets: bool,
+    lets: &mut Vars,
+    out: &mut Out,
+    diags: &mut Vec<Diag>,
+) {
+    let Some((body_at, close_at)) = block_bounds(text) else {
+        diags.push(one(
+            at,
+            0,
+            "`each` 要一个 `{ … }` 包住要重复的语句".to_string(),
+        ));
+        return;
+    };
+    let header = &text[head(text)..body_at];
+    let Some(rest) = header.strip_prefix("each") else {
+        diags.push(one(
+            at,
+            0,
+            "`each` 写成 `each $k in (1, 2, 3) { … }`".to_string(),
+        ));
+        return;
+    };
+    let rest = rest.trim_start();
+    let Some(in_at) = find_word(rest, "in") else {
+        diags.push(one(
+            at,
+            0,
+            "`each` 要写 `in`：`each $k in (1, 2) { … }`".to_string(),
+        ));
+        return;
+    };
+    let mut vars: Vec<String> = Vec::new();
+    for name in rest[..in_at].split(',').map(str::trim) {
+        let Some(name) = name.strip_prefix('$') else {
+            diags.push(one(
+                at,
+                0,
+                format!("`each` 的变量写成 `$名字`，这里写的是 `{name}`"),
+            ));
+            return;
+        };
+        if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+            diags.push(one(at, 0, format!("`${name}` 不是一个名字")));
+            return;
+        }
+        vars.push(name.to_string());
+    }
+    if vars.is_empty() {
+        diags.push(one(at, 0, "`each` 至少要一个变量".to_string()));
+        return;
+    }
+    let groups: Vec<&str> = split_top(unparen(rest[in_at + 2..].trim()))
+        .into_iter()
+        .filter(|group| !group.trim().is_empty())
+        .collect();
+    if groups.is_empty() {
+        diags.push(one(
+            at,
+            0,
+            "`each` 后面要一列值：`each $k in (1, 2, 3)`".to_string(),
+        ));
+        return;
+    }
+    let mut rows: Vec<Vec<String>> = Vec::new();
+    for group in &groups {
+        let inside = group.trim();
+        let inside = inside
+            .strip_prefix('(')
+            .and_then(|s| s.strip_suffix(')'))
+            .unwrap_or(inside);
+        let row: Vec<String> = split_top(inside).into_iter().map(value_of).collect();
+        if row.len() != vars.len() {
+            let hint = if vars.len() > 1 && row.len() == 1 {
+                format!("；{} 个变量要成对写：(1, 2), (3, 4)", vars.len())
+            } else {
+                String::new()
+            };
+            diags.push(one(
+                at,
+                0,
+                format!(
+                    "这一组有 {} 个值，前面写了 {} 个变量{hint}",
+                    row.len(),
+                    vars.len()
+                ),
+            ));
+            return;
+        }
+        rows.push(row);
+    }
+    let body = &text[body_at + 1..close_at];
+    // A segment may open with the blank lines that followed the statement
+    // before it, so `at.line` is where the segment starts, not where `each`
+    // does — the blanks between are counted back in.
+    let first = at.line + text[..head(text)].matches('\n').count() as u32;
+    let lead = body.len() - body.trim_start().len();
+    let base = first
+        + text[head(text)..body_at].matches('\n').count() as u32
+        + body[..lead].matches('\n').count() as u32;
+    for row in &rows {
+        let mut copy = body.to_string();
+        for (name, value) in vars.iter().zip(row.iter()) {
+            copy = replace_var(&copy, name, value);
+        }
+        for seg in split(&copy) {
+            // One statement per line: a copy that spanned two lines would put
+            // the next copy's line numbers out by however many it spanned. The
+            // trailing newline of the body arrives as a segment of its own, and
+            // that one is not a statement.
+            let text = seg.text.replace('\n', " ").trim_start().to_string();
+            if text.trim().is_empty() {
+                continue;
+            }
+            let seg = Seg {
+                line: base + seg.line - 1,
+                col: seg.col,
+                text,
+                own_line: true,
+            };
+            simple(&seg, scope, font, keep_lets, lets, out, diags);
+        }
+    }
+}
+
+/// One value of a loop list: a number as written, a string without its quotes.
+fn value_of(text: &str) -> String {
+    let text = text.trim();
+    if text.len() >= 2 && text.starts_with('"') && text.ends_with('"') {
+        text[1..text.len() - 1].to_string()
+    } else {
+        text.to_string()
+    }
+}
+
+/// Drops one pair of brackets when they wrap the whole list — `(1, 2, 3)` is a
+/// list of three, not one group of three.
+fn unparen(text: &str) -> &str {
+    let t = text.trim();
+    let b = t.as_bytes();
+    if b.first() != Some(&b'(') {
+        return t;
+    }
+    let mut depth = 0usize;
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'"' => {
+                i += 1;
+                while i < b.len() && b[i] != b'"' {
+                    i += 1;
+                }
+            }
+            b'(' => depth += 1,
+            b')' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    return if i + 1 == b.len() { &t[1..i] } else { t };
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    t
+}
+
+/// Where `word` stands on its own, if it does.
+fn find_word(text: &str, word: &str) -> Option<usize> {
+    let mut from = 0;
+    while let Some(at) = text[from..].find(word) {
+        let at = from + at;
+        let before = text[..at].chars().next_back();
+        let after = text[at + word.len()..].chars().next();
+        let lone = before.is_none_or(char::is_whitespace)
+            && after.is_none_or(char::is_whitespace);
+        if lone {
+            return Some(at);
+        }
+        from = at + word.len();
+    }
+    None
+}
+
+/// Splits on the commas that are not inside brackets or quotes.
+fn split_top(text: &str) -> Vec<&str> {
+    let b = text.as_bytes();
+    let mut out = Vec::new();
+    let mut depth = 0i32;
+    let mut start = 0;
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'"' => {
+                i += 1;
+                while i < b.len() && b[i] != b'"' {
+                    i += 1;
+                }
+            }
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' | b'}' => depth -= 1,
+            b',' if depth == 0 => {
+                out.push(&text[start..i]);
+                start = i + 1;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    out.push(&text[start..]);
+    out
+}
+
+/// `$name` → `value`, where the name ends at the first character that is not
+/// part of one. `$k` does not touch `$kk`.
+fn replace_var(text: &str, name: &str, value: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find('$') {
+        out.push_str(&rest[..at]);
+        let after = &rest[at + 1..];
+        let ends = after[name.len()..]
+            .chars()
+            .next()
+            .is_none_or(|c| !(c.is_alphanumeric() || c == '_'));
+        if after.starts_with(name) && ends {
+            out.push_str(value);
+            rest = &after[name.len()..];
+        } else {
+            out.push('$');
+            rest = after;
+        }
+    }
+    out.push_str(rest);
+    out
+}
 /// The name whose value is which copy of a statement this is, from one.
 ///
 /// Reserved: a caller cannot bind it, and a statement that mentions it is never
@@ -848,6 +1320,14 @@ struct Seg {
     line: u32,
     col: u32,
     text: String,
+    /// Whether this statement must start a line of its own.
+    ///
+    /// A statement from the file keeps the whitespace it was written with, so
+    /// `line (0, 0) (1, 1); // why` stays one line and `substitute` is the
+    /// identity on a file with nothing to expand. A copy a loop makes is the
+    /// other way round: two copies on one line would leave the line table with
+    /// fewer entries than the parser has lines.
+    own_line: bool,
 }
 
 /// Cuts the source into statements, ignoring `;` inside strings and comments.
@@ -909,6 +1389,7 @@ fn split(src: &str) -> Vec<Seg> {
                 line: start.0,
                 col: start.1,
                 text: std::mem::take(&mut text),
+                own_line: false,
             });
             began = false;
         }
@@ -920,6 +1401,7 @@ fn split(src: &str) -> Vec<Seg> {
             line: start.0,
             col: start.1,
             text,
+            own_line: false,
         });
     }
     out

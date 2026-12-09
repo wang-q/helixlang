@@ -91,7 +91,8 @@ fn above_and_below_move_along_the_normal() {
 /// the `point` that defines it.
 #[test]
 fn a_run_may_name_a_path_written_below_it() {
-    let fig = compile_ok("text (hb, 0.5) \"A\";\nbend (0, 0) (100, 0) angle=45 name=hb;");
+    let fig =
+        compile_ok("text (hb, 0.5) \"A\";\nbend (0, 0) (100, 0) angle=45 name=hb;");
     let (pos, _) = text(&fig);
     assert!(close(pos.x, 50.0, 0.5), "{pos:?}");
 }

@@ -1,0 +1,183 @@
+//! Repeating a block (`docs/PLAN9.md`).
+//!
+//! TikZ's `\foreach`: the one place the manual's examples save lines by writing
+//! a rule instead of its instances. It belongs where `let` lives — in the pass
+//! that runs before the parser — because a loop is a rule about the source, not
+//! something the picture has to know.
+//!
+//! Two things are guarded here. The body is copied with the values pasted in,
+//! numbers as written and strings without their quotes. And the line table still
+//! points at the file: a copy makes the text longer than the source, so a
+//! diagnostic on the next statement would otherwise drift.
+
+use helixlang::{Item, compile};
+
+fn ok(src: &str) -> helixlang::Figure {
+    match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn err(src: &str) -> String {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(diags) => diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+fn lines(fig: &helixlang::Figure) -> Vec<Vec<helixlang::P>> {
+    fig.items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Line { pts, .. } => Some(pts.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Three values, three copies, in the order they were written.
+#[test]
+fn a_loop_copies_its_body() {
+    let fig = ok("each $x in (10, 50, 90) {\n  line ($x, 0) ($x, 20) stroke=text;\n}");
+    let drawn = lines(&fig);
+    assert_eq!(drawn.len(), 3);
+    for (i, pts) in drawn.iter().enumerate() {
+        let want = [10.0, 50.0, 90.0][i];
+        assert!(
+            (pts[0].x - want).abs() < 1e-3,
+            "第 {} 条在 x = {want}：{pts:?}",
+            i + 1
+        );
+    }
+}
+
+/// A body may be several statements: they all repeat, and they repeat together.
+#[test]
+fn every_statement_in_the_body_repeats() {
+    let fig = ok("each $x in (10, 20) {\n\
+           line ($x, 0) ($x, 20) stroke=text;\n\
+           circle ($x, 40) r=3 stroke=text;\n\
+         }");
+    assert_eq!(lines(&fig).len(), 2, "两条线");
+    let circles = fig
+        .items
+        .iter()
+        .filter(|i| matches!(i, Item::Circle { .. }))
+        .count();
+    assert_eq!(circles, 2, "跟着两条线各一个圆");
+}
+
+/// Two variables take one value each out of every row, and a string arrives
+/// without its quotes — the body wrote `"$t"`, so the run is quoted once.
+#[test]
+fn a_row_carries_a_number_and_a_word() {
+    let fig = ok("each $x, $t in (10, \"-\"), (90, \"+\\frac{1}{2}\") {\n\
+           math ($x, 0) \"$t\" size=12;\n\
+         }");
+    let latex: Vec<&str> = fig
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Math { latex, .. } => Some(latex.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(latex, vec!["-", "+\\frac{1}{2}"], "文字原样落进公式");
+}
+
+/// The row form may be written with or without a bracket around the list.
+#[test]
+fn brackets_around_the_list_are_a_list_not_a_row() {
+    let fig = ok("each $x in (10, 20, 30) {\n  line ($x, 0) ($x, 5) stroke=text;\n}");
+    assert_eq!(lines(&fig).len(), 3, "三个值，不是一组三个");
+
+    let fig =
+        ok("each $x, $y in ((10, 20), (30, 40)) {\n  text ($x, $y) \"a\" size=8;\n}");
+    let spots: Vec<helixlang::P> = fig
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Text { pos, .. } => Some(*pos),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(spots.len(), 2, "两行，两段字");
+    assert!(
+        (spots[0].x - 10.0).abs() < 1e-3 && (spots[1].y - 40.0).abs() < 1e-3,
+        "{spots:?}"
+    );
+}
+
+/// A copy is longer than the file, so the line table has to be carried through:
+/// the statement after the loop is still on the line the author wrote it on.
+#[test]
+fn the_line_after_a_loop_is_the_line_of_the_file() {
+    let source = "layer 0;\neach $x in (10, 20, 30) {\n  line ($x, 0) ($x, 5) stroke=text;\n}\nbogus (1, 2);\n";
+    let message = err(source);
+    assert!(
+        message.starts_with("5:"),
+        "`bogus` 在原文第 5 行，报的是：{message}"
+    );
+}
+
+/// `$k` is not a prefix: a body that mentions `$kk` means the variable `kk`,
+/// which nothing bound.
+#[test]
+fn a_longer_name_is_another_name() {
+    let message = err("each $k in (1, 2) {\n  line ($kk, 0) ($kk, 5) stroke=text;\n}");
+    assert!(message.contains("kk"), "{message}");
+}
+
+/// A row that does not carry one value per variable says so, with both numbers.
+#[test]
+fn a_row_of_the_wrong_length_says_so() {
+    let message =
+        err("each $x, $y in (1, 2, 3) {\n  line ($x, 0) ($y, 5) stroke=text;\n}");
+    assert!(message.contains("2 个变量"), "{message}");
+    assert!(
+        message.contains("成对写"),
+        "两个变量的列表要成对：{message}"
+    );
+}
+
+/// The `}` and the next statement can arrive in one piece, because a segment
+/// ends at a `;` — the statement after the loop must not be swallowed.
+#[test]
+fn the_statement_after_the_brace_is_still_read() {
+    let fig = ok(
+        "each $x in (10) {\n  line ($x, 0) ($x, 5) stroke=text;\n}\nline (0, 0) (5, 5) stroke=text;",
+    );
+    assert_eq!(lines(&fig).len(), 2, "循环一条，后面还有一条");
+}
+
+/// A loop can only start a statement: the expansion pass cuts the source on
+/// `;`, so a `group … {` and the loop inside it arrive as one piece. Rather than
+/// copy half a group, it says so — the one gap this round leaves open.
+#[test]
+fn a_loop_inside_a_group_says_it_is_not_yet_supported() {
+    let message = err(
+        "group rotate=90 {\n  each $x in (10, 20) {\n    line ($x, 0) ($x, 5) stroke=text;\n  }\n}",
+    );
+    assert!(message.contains("单独成句"), "{message}");
+}
+
+/// A loop with no `in` says what it wants, and so does one with no braces.
+#[test]
+fn the_shape_of_the_statement_is_checked() {
+    let message = err("each $x (10, 20) {\n  line (0, 0) (1, 1) stroke=text;\n}");
+    assert!(message.contains("in"), "{message}");
+    let message = err("each $x in (10, 20)\n  line (0, 0) (1, 1) stroke=text;");
+    assert!(message.contains("{ … }"), "{message}");
+}
