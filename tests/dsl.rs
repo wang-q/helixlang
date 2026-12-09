@@ -1494,3 +1494,73 @@ fn a_name_belongs_to_one_place() {
     assert!(message.contains("已经有主"), "{message}");
     assert!(message.contains("第 1 行"), "{message}");
 }
+
+fn line_points(src: &str) -> Vec<P> {
+    let fig = ok(src);
+    match &fig.items[0] {
+        Item::Line { pts, .. } => pts.clone(),
+        other => panic!("第一个图元应该是线，这里是 {other:?}"),
+    }
+}
+
+#[test]
+fn one_step_moves_the_point_the_next_one_measures_from() {
+    // `++` 走完就把那个点留在原地；`+` 不走，后面几步还从同一个点量。
+    assert_eq!(
+        line_points("line (0, 0) ++(10, 0) ++(0, 10) stroke=text;"),
+        vec![P::new(0.0, 0.0), P::new(10.0, 0.0), P::new(10.0, 10.0)]
+    );
+    assert_eq!(
+        line_points("line (0, 0) +(10, 0) +(0, 10) stroke=text;"),
+        vec![P::new(0.0, 0.0), P::new(10.0, 0.0), P::new(0.0, 10.0)]
+    );
+    // 混着写：`+` 那一步不改变基准，所以第二个 `++` 仍然从 (10, 0) 量。
+    assert_eq!(
+        line_points("line (0, 0) ++(10, 0) +(0, 10) ++(10, 0) stroke=text;"),
+        vec![
+            P::new(0.0, 0.0),
+            P::new(10.0, 0.0),
+            P::new(10.0, 10.0),
+            P::new(20.0, 0.0)
+        ]
+    );
+}
+
+#[test]
+fn a_step_turns_with_the_group_around_it() {
+    // 转过的组里"向右 10"是组自己的横轴，不是纸上的横轴。
+    let pts = line_points("group rotate=90 { line (0, 0) ++(10, 0) stroke=text; }");
+    near((pts[0].x, pts[0].y), (0.0, 0.0));
+    near((pts[1].x, pts[1].y), (0.0, 10.0));
+}
+
+#[test]
+fn a_curve_measures_from_its_two_ends_not_from_the_last_point() {
+    // 第一个控制点从起点量，第二个从终点量，终点从起点量（手册 §13 的三条规矩）。
+    let fig = ok("curve (10, 0) +(20, 0) +(0, 20) (30, 30) stroke=text;");
+    let Item::Curve { p0, c1, c2, p3, .. } = &fig.items[0] else {
+        panic!("第一个图元应该是曲线");
+    };
+    assert_eq!(*p0, P::new(10.0, 0.0));
+    assert_eq!(*c1, P::new(30.0, 0.0));
+    assert_eq!(*c2, P::new(30.0, 50.0));
+    assert_eq!(*p3, P::new(30.0, 30.0));
+
+    let fig = ok("curve (10, 0) (20, 0) (20, 10) +(10, 0) stroke=text;");
+    let Item::Curve { p3, .. } = &fig.items[0] else {
+        panic!("第一个图元应该是曲线");
+    };
+    assert_eq!(*p3, P::new(20.0, 0.0));
+}
+
+#[test]
+fn a_step_needs_a_point_in_front_of_it() {
+    let message = err("line ++(10, 0) (20, 0);");
+    assert!(message.contains("前一个点"), "{message}");
+
+    let message = err("circle ++(10, 0) r=5;");
+    assert!(message.contains("只写在"), "{message}");
+
+    let message = err("point (0, 0) name=p;\nline (0, 0) ++(p);");
+    assert!(message.contains("一对数"), "{message}");
+}

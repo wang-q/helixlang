@@ -16,12 +16,14 @@ $ python tools/svg2png.py figures/tree.hxs --engine resvg   # 同上，不用浏
 $ python tools/svg2pdf.py figures/tree.hxs     # 出 PDF，页面就是图的大小
 $ cargo build --manifest-path tools/svg-pdf/Cargo.toml   # 编 svgpdf，只在用 krilla 时
 $ python tools/svg2pdf.py figures/tree.hxs --engine krilla   # 同上，不用浏览器
+$ python tools/manual.py 147                    # 渲手册一页 / --panels 只裁示例面板
 ```
 
 ## 先读哪份
 
 | 要查的东西 | 文件 |
 | --- | --- |
+| 接到的是哪一轮、剩下什么 | `HANDOFF.md` |
 | 语法、语义、报错口径 | `docs/HELIXLANG.md`（冲突时以它为准） |
 | 为什么这样定、TikZ 里怎么做 | `docs/DESIGN.md` |
 | 一篇文章配一张图 | `docs/tutorials/` |
@@ -59,6 +61,22 @@ $ python tools/svg2pdf.py figures/tree.hxs --engine krilla   # 同上，不用�
   （Arimo / Tinos）是真斜体，且与 Arial / Times New Roman 逐字同宽：换掉它们等于换掉
   所有斜体字的宽度。中文在斜体段里留在正体，这是有意的。
 - 坐标是逻辑像素，y 向上。
+
+## 对照参考
+
+- 画一张与 `ref/` 对应的图之前，先把手册那一页渲出来看：`python tools/manual.py 147`。
+  `.tex` 只说明写了什么，不说明画出来是什么样：147 页（3.1.12 的页号，下同）那两组 `++` / `+`
+  的示例是同一张画（墨迹包围盒都是 355×296），差别全在正文里；152 页的投影示例三个垂足都落在
+  段内，它自己正文允许的"延长线上"并没有画。
+- 说"照手册画"要分清是哪一种：照抄它那幅的构图，还是只按它的语义自己排的图。自己排的，在
+  提交信息里写明偏离在哪、为什么——`一步一步`（要画出 `+` 与 `++` 的差别，手册那幅画不出）
+  和 `多边形的顶点`（把手册的开放折线收成了六边形）都属于后者。
+- 一张图要教的那句话，得能在图里指出一处。指不出就是白画。手册的示例在这一点上不作数，
+  它画不出自己那句话的时候，自己排一张，再写清为什么偏离。
+- 说某个语法点"没有图""没有测试""做不到"之前，先 grep `docs/topics/` 与 `tests/`。凭印象的
+  缺口不算缺口：`-|` 本来就有卡，凭印象判成"零张图"，差点白推一张。
+- 参考实现已经定死的形态不要自己发明：`+` 与 `++` 的差别、`curve` 的三条基准，手册写着
+  （`pgfmanual-en-tikz-coordinates.tex:919`、`:945`），先看 `ref/` 再落笔。
 
 ## 改代码
 

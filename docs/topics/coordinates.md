@@ -1,7 +1,7 @@
 # 坐标
 
-图上的每个位置都是一个坐标。这一页只讲坐标怎么写：十四种写法，分三组，每种一张小卡片，
-含一句规则、四五行动代码、一张图。图里的网格可以用来核对位置。
+图上的每个位置都是一个坐标。这一页只讲坐标怎么写：十六张卡片，每张一句规则、四五行动
+代码、一张图。图里的网格可以用来核对位置。
 
 每张 SVG 图都由它上面的那段代码生成，`tests/topics.rs` 核对两者是否一致。规则见
 [`README.md`](README.md)。
@@ -42,6 +42,49 @@ circle (60, 60) r=4 fill=warm;
 <path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
 <path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
 <circle cx="60" cy="-60" r="4" fill="#ffb861"/>
+</svg>
+<!-- /fig -->
+
+### 一步一步
+
+`++(60, 0)` 从上一个点向右 60，走完把位置留在那儿；`+(60, 0)` 也从上一个点量，但不留。
+左边三个步子连着走，画出三边；右边三个步子都从起点量，于是第二个点落在起点正上方，
+第三个落回起点左边。步长可以是极坐标，`++(30:70)` 是朝 30° 走 70。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+grid (0, 0) (240, 90) step=20 stroke=border;
+line (20, 10) ++(60, 0) ++(0, 60) ++(-60, 0) stroke=accent width=2;
+circle (20, 10) r=3 fill=accent;
+line (160, 10) +(60, 0) +(0, 60) +(-60, 0) stroke=warm width=2;
+circle (160, 10) r=3 fill=warm;
+```
+
+<!-- fig one-step -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -90.5 241 91" width="241" height="91">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 20 -0 L 20 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 40 -0 L 40 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 60 -0 L 60 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 80 -0 L 80 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 100 -0 L 100 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 120 -0 L 120 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 140 -0 L 140 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 160 -0 L 160 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 180 -0 L 180 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 200 -0 L 200 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 220 -0 L 220 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 240 -0 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -20 L 240 -20" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -40 L 240 -40" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -80 L 240 -80" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 20 -10 L 80 -10 L 80 -70 L 20 -70" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<circle cx="20" cy="-10" r="3" fill="#73d9ff"/>
+<path d="M 160 -10 L 220 -10 L 160 -70 L 100 -10" fill="none" stroke="#ffb861" stroke-width="2"/>
+<circle cx="160" cy="-10" r="3" fill="#ffb861"/>
 </svg>
 <!-- /fig -->
 
@@ -566,15 +609,15 @@ circle (a ! 1cm ! -90: b) r=5 fill=warm;
 ```hxs
 rect (0, 0) (240, 180) fill=bg;
 grid (0, 0) (240, 180) step=30 stroke=border;
-point (40, 40) name=b dot fill=warm;
-point (200, 140) name=c dot fill=warm;
-point (110, 165) name=a dot fill=warm;
+point (71, 105) name=b dot fill=text_dim;
+point (230, 110) name=c dot fill=text_dim;
+point (150, 75) name=a dot fill=text_dim;
 line (a) (b) (c) close stroke=text_dim;
-line (a) (b ! (a) ! (c)) stroke=accent width=1.6 dash=4,3;
-line (b) (a ! (b) ! (c)) stroke=accent width=1.6 dash=4,3;
-line (a) (a ! (b) ! (c)) stroke=text_dim dash=2,2;
+line (a) (b ! (a) ! (c)) stroke=accent width=1.6;
+line (b) (a ! (b) ! (c)) stroke=warm width=1.6;
+line (a) (a ! (b) ! (c)) stroke=text_dim dash=3,3;
 circle (b ! (a) ! (c)) r=4 fill=accent;
-circle (a ! (b) ! (c)) r=4 fill=accent;
+circle (a ! (b) ! (c)) r=4 fill=warm;
 ```
 
 <!-- fig foot -->
@@ -596,15 +639,15 @@ circle (a ! (b) ! (c)) r=4 fill=accent;
 <path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
 <path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
 <path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<circle cx="40" cy="-40" r="2" fill="#ffb861"/>
-<circle cx="200" cy="-140" r="2" fill="#ffb861"/>
-<circle cx="110" cy="-165" r="2" fill="#ffb861"/>
-<path d="M 110 -165 L 40 -40 L 200 -140 Z" fill="none" stroke="#808ca6" stroke-width="1"/>
-<path d="M 110 -165 L 146.52 -106.57" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-dasharray="4 3"/>
-<path d="M 40 -40 L 77.25 -174.1" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-dasharray="4 3"/>
-<path d="M 110 -165 L 77.25 -174.1" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="2 2"/>
-<circle cx="146.52" cy="-106.57" r="4" fill="#73d9ff"/>
-<circle cx="77.25" cy="-174.1" r="4" fill="#73d9ff"/>
+<circle cx="71" cy="-105" r="2" fill="#808ca6"/>
+<circle cx="230" cy="-110" r="2" fill="#808ca6"/>
+<circle cx="150" cy="-75" r="2" fill="#808ca6"/>
+<path d="M 150 -75 L 71 -105 L 230 -110 Z" fill="none" stroke="#808ca6" stroke-width="1"/>
+<path d="M 150 -75 L 148.98 -107.45" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
+<path d="M 71 -105 L 94.71 -50.81" fill="none" stroke="#ffb861" stroke-width="1.6"/>
+<path d="M 150 -75 L 94.71 -50.81" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<circle cx="148.98" cy="-107.45" r="4" fill="#73d9ff"/>
+<circle cx="94.71" cy="-50.81" r="4" fill="#ffb861"/>
 </svg>
 <!-- /fig -->
 
@@ -659,10 +702,10 @@ group at=(60, 60) rotate=20 {
 
 手册这一章还有几项，这里不实现：
 
-- `++`、`+`：要“当前点”这个隐式状态，`line`、`curve`、`bend` 得各自定义从哪儿算起，
-  与“图是数据”冲突。要挪动位置就写一条 `point`：名字是现成的中间值。
 - `turn`：要的是上一段末端的走向，不是点。这得每种语句各自报告自己的切向，`-|` 也会跟着
   从坐标算子变成一段路径。顺着一条曲线的尽头搭边的图，现在只能把角度算出来。
+- `[relative]` 作用域：`++` 与 `+` 只在一条路径里，出了分号就没有位置可量。要接着上一段走，
+  把它写成同一条 `line` 的一个点。
 - 重心坐标 `barycentric cs:a=1,b=2`：它是点的加权和，属于向量算术。`!t!` 已经覆盖两点
   之间的情形，图里也没有需要三点加权的地方。
 - 三维的 `xyz`：输出是二维的。

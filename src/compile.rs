@@ -169,6 +169,18 @@ impl Xf {
         )
     }
 
+    /// The same transform without its translation: what a displacement becomes.
+    ///
+    /// A step written `++(1, 0)` is a length in the statement's own frame, and
+    /// the point it is added to is a world point, so only the turning and the
+    /// scale may touch it. A group turned 90° turns the step, and does not move
+    /// it somewhere else.
+    fn vector(self, p: P) -> P {
+        let x = p.x * self.s;
+        let y = p.y * self.s;
+        P::new(x * self.cos - y * self.sin, x * self.sin + y * self.cos)
+    }
+
     /// `self` first, then `outer`.
     fn then(self, outer: Xf) -> Xf {
         let t = outer.apply(P::new(self.tx, self.ty));
@@ -183,6 +195,15 @@ impl Xf {
 
     fn degrees(self) -> f32 {
         self.sin.atan2(self.cos).to_degrees()
+    }
+}
+
+/// Whether later steps measure from this coordinate's point. Every place does,
+/// except `+`, which leaves the point where it was.
+fn advances(c: &Coord) -> bool {
+    match c {
+        Coord::Rel { advance, .. } => *advance,
+        _ => true,
     }
 }
 
@@ -494,6 +515,9 @@ impl Compiler {
                 .map(|h| h.p),
             Coord::Derived { .. } => Some(xf.apply(self.silent_local(c, xf)?)),
             Coord::Aside { .. } => Some(xf.apply(self.silent_local(c, xf)?)),
+            // A step is measured from the point before it, which only a path
+            // knows. The emit pass says so; here it is simply not a place yet.
+            Coord::Rel { .. } => None,
         }
     }
 
@@ -514,6 +538,62 @@ impl Compiler {
             Place::Shape(s) => Some(s.border(P::new(s.center.x + dx, s.center.y + dy))),
             Place::Point(p) => Some(*p),
         }
+    }
+
+    /// A step taken as a displacement. `(1, 0)` is one pixel along this frame's
+    /// own x, and `(30:60)` is sixty along its ray at 30°, so a group that is
+    /// turned turns the step with it.
+    fn silent_step(&self, c: &Coord, xf: Xf) -> Option<P> {
+        match c {
+            Coord::Abs(x, y) => Some(xf.vector(P::new(*x, *y))),
+            Coord::Polar { angle, radius } => Some(xf.vector(polar(*angle, *radius))),
+            _ => None,
+        }
+    }
+
+    /// A coordinate, with `++` and `+` measured from the point before it.
+    fn silent_follow(&self, c: &Coord, xf: Xf, base: P) -> Option<P> {
+        match c {
+            Coord::Rel { step, .. } => {
+                let off = self.silent_step(step, xf)?;
+                Some(P::new(base.x + off.x, base.y + off.y))
+            }
+            _ => self.silent_point(c, xf),
+        }
+    }
+
+    /// A `line`'s points in order. A step needs a point in front of it, so the
+    /// first point of a path has to be a place.
+    fn silent_run(&self, pts: &[Coord], xf: Xf) -> Option<Vec<P>> {
+        let mut out = Vec::with_capacity(pts.len());
+        let mut base: Option<P> = None;
+        for c in pts {
+            let p = match base {
+                Some(b) => self.silent_follow(c, xf, b)?,
+                None if matches!(c, Coord::Rel { .. }) => return None,
+                None => self.silent_point(c, xf)?,
+            };
+            out.push(p);
+            if advances(c) {
+                base = Some(p);
+            }
+        }
+        Some(out)
+    }
+
+    /// A `curve`'s four points. The rules are TikZ's, and they are not the
+    /// path's: a relative first control point measures from the start, a
+    /// relative second control point from the end, and a relative end from the
+    /// start (`pgfmanual-en-tikz-coordinates.tex:945`).
+    fn silent_curve(&self, pts: &[Coord], xf: Xf) -> Option<[P; 4]> {
+        let p0 = match &pts[0] {
+            Coord::Rel { .. } => return None,
+            c => self.silent_point(c, xf)?,
+        };
+        let p3 = self.silent_follow(&pts[3], xf, p0)?;
+        let c1 = self.silent_follow(&pts[1], xf, p0)?;
+        let c2 = self.silent_follow(&pts[2], xf, p3)?;
+        Some([p0, c1, c2, p3])
     }
 
     /// The same coordinate, in the frame the operators work in. A name holds a
@@ -546,6 +626,7 @@ impl Compiler {
                     edge.y + f32::from(dir.1) * dist,
                 ))
             }
+            Coord::Rel { .. } => None,
             Coord::Derived { base, ops } => {
                 let mut p = self.silent_local(base, xf)?;
                 for op in ops {
@@ -587,10 +668,7 @@ impl Compiler {
                 pts, closed, keys, ..
             } => {
                 let written = pts;
-                let pts: Vec<P> = written
-                    .iter()
-                    .map(|c| self.silent_point(c, xf))
-                    .collect::<Option<_>>()?;
+                let pts = self.silent_run(written, xf)?;
                 let pts = self.trim_ends(&pts, written);
                 // A wave changes the geometry the path table reports for the
                 // same reason a corner does: a label at `(name, 0.5)` belongs on
@@ -625,10 +703,7 @@ impl Compiler {
                 })
             }
             Stmt::Curve { pts, .. } => {
-                let p: Vec<P> = pts
-                    .iter()
-                    .map(|c| self.silent_point(c, xf))
-                    .collect::<Option<_>>()?;
+                let p = self.silent_curve(pts, xf)?;
                 Some(Item::Curve {
                     p0: self.border_of(&pts[0], p[0], p[1]),
                     c1: p[1],
@@ -641,7 +716,7 @@ impl Compiler {
                 from, to, angle, ..
             } => {
                 let a = self.silent_point(from, xf)?;
-                let b = self.silent_point(to, xf)?;
+                let b = self.silent_follow(to, xf, a)?;
                 let shape_a = self.shape_named(from);
                 let shape_b = self.shape_named(to);
                 let (p0, c1, c2, p3) = bend_curve(a, b, shape_a, shape_b, *angle);
@@ -755,8 +830,7 @@ impl Compiler {
             } => {
                 let line = stmt.line();
                 let written = pts;
-                let pts: Vec<P> =
-                    written.iter().map(|c| self.point(c, xf, line)).collect();
+                let pts: Vec<P> = self.run(written, xf, line);
                 let pts = self.trim_ends(&pts, written);
                 let mut keys = self.keys(keys.clone());
                 // The name was read in the collect pass; take it so it is not
@@ -780,7 +854,7 @@ impl Compiler {
             }
             Stmt::Curve { pts, keys, .. } => {
                 let line = stmt.line();
-                let p: Vec<P> = pts.iter().map(|c| self.point(c, xf, line)).collect();
+                let p = self.curve_points(pts, xf, line);
                 let mut keys = self.keys(keys.clone());
                 let _ = keys.take("name");
                 let style = self.resolve_style(&mut keys);
@@ -804,7 +878,7 @@ impl Compiler {
             } => {
                 let line = stmt.line();
                 let a = self.point(from, xf, line);
-                let b = self.point(to, xf, line);
+                let b = self.follow(to, xf, a, line);
                 let shape_a = self.shape_named(from);
                 let shape_b = self.shape_named(to);
                 let (p0, c1, c2, p3) = bend_curve(a, b, shape_a, shape_b, *angle);
@@ -1806,7 +1880,71 @@ impl Compiler {
                 xf.apply(p)
             }
             Coord::Aside { .. } => xf.apply(self.local_point(c, xf, line)),
+            Coord::Rel { .. } => self.rel_here(line),
         }
+    }
+
+    /// A `++` or `+` where no path runs. It names a step, and a step needs the
+    /// point written before it, so outside `line`, `curve` and `bend` there is
+    /// nothing for it to be measured from.
+    fn rel_here(&mut self, line: u32) -> P {
+        self.diags.push(Diag {
+            line,
+            col: 1,
+            msg: "`++` 与 `+` 量的是前一个点，这里没有：它们只写在 `line`、`curve`、\
+                  `bend` 的坐标位置"
+                .to_string(),
+        });
+        P::new(0.0, 0.0)
+    }
+
+    /// A coordinate, with `++` and `+` measured from the point before it.
+    fn follow(&mut self, c: &Coord, xf: Xf, base: P, line: u32) -> P {
+        match c {
+            Coord::Rel { step, .. } => match self.silent_step(step, xf) {
+                Some(off) => P::new(base.x + off.x, base.y + off.y),
+                None => {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "相对坐标的步子写一对数或一个角度，如 `++(1, 0)`、`+(30: 60)`"
+                            .to_string(),
+                    });
+                    base
+                }
+            },
+            _ => self.point(c, xf, line),
+        }
+    }
+
+    /// A `line`'s points in order, with the same rule as `silent_run`.
+    fn run(&mut self, pts: &[Coord], xf: Xf, line: u32) -> Vec<P> {
+        let mut out = Vec::with_capacity(pts.len());
+        let mut base: Option<P> = None;
+        for c in pts {
+            let p = match base {
+                Some(b) => self.follow(c, xf, b, line),
+                None if matches!(c, Coord::Rel { .. }) => self.rel_here(line),
+                None => self.point(c, xf, line),
+            };
+            out.push(p);
+            if advances(c) {
+                base = Some(p);
+            }
+        }
+        out
+    }
+
+    /// A `curve`'s four points, with the same rule as `silent_curve`.
+    fn curve_points(&mut self, pts: &[Coord], xf: Xf, line: u32) -> [P; 4] {
+        let p0 = match &pts[0] {
+            Coord::Rel { .. } => self.rel_here(line),
+            c => self.point(c, xf, line),
+        };
+        let p3 = self.follow(&pts[3], xf, p0, line);
+        let c1 = self.follow(&pts[1], xf, p0, line);
+        let c2 = self.follow(&pts[2], xf, p3, line);
+        [p0, c1, c2, p3]
     }
 
     /// One operator's right-hand side, in the frame the operators work in, with
@@ -1834,6 +1972,7 @@ impl Compiler {
                 Some(hit) => xf.unapply(hit.p),
                 None => P::new(0.0, 0.0),
             },
+            Coord::Rel { .. } => self.rel_here(line),
             Coord::Derived { .. } => xf.unapply(self.point(c, xf, line)),
             Coord::Aside { base, dir, dist } => match self.aside_edge(base, *dir, xf) {
                 Some(edge) => {

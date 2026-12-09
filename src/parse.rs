@@ -95,6 +95,19 @@ pub enum Coord {
         /// What is done to it, in order.
         ops: Vec<Op>,
     },
+    /// `++(1, 0)` or `+(1, 0)`: a step from the point written before it.
+    ///
+    /// TikZ's two prefixes, and the reason there are two. `++` makes the step
+    /// the place later steps measure from; `+` does not, so a run of `+` all
+    /// measure from the same point (`pgfmanual-en-tikz-coordinates.tex:919`).
+    /// Both need a point in front of them, so neither can open a path.
+    Rel {
+        /// The step itself: `(1, 0)`, `(30:60)`, `(-1, 0)`. A step is a
+        /// displacement, so a name would be a place, not a length.
+        step: Box<Coord>,
+        /// `true` for `++`, `false` for `+`.
+        advance: bool,
+    },
 }
 
 /// One operator in a derived coordinate.
@@ -1110,9 +1123,15 @@ impl Parser {
                     self.at += 1;
                     return Ok(out);
                 }
-                Some(Tok::LParen) => {
+                Some(Tok::LParen | Tok::Plus) => {
                     let (arm_line, arm_col) = self.here();
-                    let to = self.coord()?;
+                    // An arm's end may be a step from the start it hangs on,
+                    // which is the one point an arm has behind it.
+                    let to = if matches!(self.peek().map(|t| &t.tok), Some(Tok::Plus)) {
+                        self.relative()?
+                    } else {
+                        self.coord()?
+                    };
                     let mut keys = Vec::new();
                     for atom in self.atoms()? {
                         match atom {
@@ -1202,6 +1221,7 @@ impl Parser {
                 }
                 Tok::LBrace | Tok::RBrace => return Ok(out),
                 Tok::LParen => out.push(Atom::Coord(self.coord()?)),
+                Tok::Plus => out.push(Atom::Coord(self.relative()?)),
                 Tok::Str(s) => {
                     self.at += 1;
                     out.push(Atom::Str(s));
@@ -1267,12 +1287,11 @@ impl Parser {
                         msg: "多出来的 `)`".to_string(),
                     });
                 }
-                Tok::Across | Tok::Down | Tok::Plus | Tok::Bang => {
+                Tok::Across | Tok::Down | Tok::Bang => {
                     return Err(Diag {
                         line,
                         col,
-                        msg: "`-|` `|-` `+` `!` 只能写在坐标里，比如 `(o -| p)`"
-                            .to_string(),
+                        msg: "`-|` `|-` `!` 只能写在坐标里，比如 `(o -| p)`".to_string(),
                     });
                 }
                 Tok::Range => {
@@ -1300,6 +1319,31 @@ impl Parser {
     /// so `(a -| b -| c)` needs no brackets and means `((a -| b) -| c)`. Every
     /// right-hand side is an atom, never a chain: `-|` asks for one place, and a
     /// second chain there would be a second thing to read.
+    /// `++(1, 0)` or `+(1, 0)`: a step from the point written before it. Both
+    /// are TikZ's, and they differ in one thing: `++` moves the point that
+    /// later steps measure from, `+` leaves it where it was.
+    fn relative(&mut self) -> Result<Coord, Diag> {
+        let (line, col) = self.here();
+        self.at += 1;
+        let advance = self.eat(&Tok::Plus);
+        if !matches!(self.peek().map(|t| &t.tok), Some(Tok::LParen)) {
+            return Err(Diag {
+                line,
+                col,
+                msg: if advance {
+                    "`++` 后面要一个坐标，写成 `++(1, 0)`".to_string()
+                } else {
+                    "`+` 后面要一个坐标，写成 `+(1, 0)`".to_string()
+                },
+            });
+        }
+        let step = self.coord()?;
+        Ok(Coord::Rel {
+            step: Box::new(step),
+            advance,
+        })
+    }
+
     fn coord(&mut self) -> Result<Coord, Diag> {
         let Some(open) = self.bump() else {
             return Err(Diag {
