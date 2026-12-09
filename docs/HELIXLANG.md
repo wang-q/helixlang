@@ -780,9 +780,9 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
   `!t!角度:` 与投影；`($ … $)` 那种写法不收，坐标直接写，不用包一层 `$`。positioning 的
   `below=of` 以坐标 `(名字 below 42)` 落地（§2.2），所以它不是"没做"，是换了个位置说；
   `left=40 of load` 那样的**方向键**仍不收。through 的 `circle through=(B)` 是
-  `circle … through=`（§2.2）；intersections 只做了**两个圆**的 `meet`——圆的交点是闭式解，
-  两条任意路径的交点不是（要采样加求根，答案的好坏取决于步长），所以通用版留着没做，报错时
-  说明只算两个圆。
+  `circle … through=`（§2.2）；intersections 只做了两边都算得出来的组合——圆与圆、圆与直线，
+  而且直线只算画出来那一段。任意两条路径的交点要靠采样加求根，答案的好坏取决于步长，所以通用
+  版留着没做。
 - 相对坐标 `++` 与 `turn`（TikZ 的 `+` 是它的简写）：都要"当前点"这个隐式状态
   （`docs/DESIGN.md` §不做 `++` 与 `foreach`），`line`、`curve`、`bend` 得各自定义"从哪儿算"。
   要挪动就写一条 `point` 记下位置。
