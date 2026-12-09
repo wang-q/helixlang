@@ -51,10 +51,28 @@ const BUILTIN: &[u8] = include_bytes!("../assets/fonts/NotoSansSC-ascii.ttf");
 /// pixels at size 16 — which is enough that a guessed width would put the next
 /// colour in the wrong place.
 ///
-/// There is no italic cut to go with it. Noto Sans SC has none, and a slant is a
-/// transform rather than a second set of advances: an italic run is measured in
-/// the upright face and the renderer leans it over, so the widths stay right.
+/// Noto Sans SC has no leaning cut of its own; the one a `cut=italic` run is
+/// measured in is [`BUILTIN_ITALIC`].
 const BUILTIN_BOLD: &[u8] = include_bytes!("../assets/fonts/NotoSansSC-ascii-bold.ttf");
+
+/// The leaning cut: a second typeface, not a slant of the first.
+///
+/// A CJK family has no italic face, and a slant is not a face. Left to lean the
+/// upright one, a browser invents an oblique, resvg quietly sets the run
+/// upright, and one `.hxs` gives two pictures — the reader sees whichever
+/// renderer they happen to use. So a leaning run changes typeface, the way a
+/// Chinese book sets its emphasised words in 楷体 instead of leaning 宋体.
+///
+/// Arimo Italic is Arial Italic advance for advance — all ninety-five printable
+/// characters — so a run laid out from this file is drawn at the width it was
+/// laid out at on any machine that has Arial, which is every Windows and macOS
+/// one. Chinese characters in a leaning run stay in the upright CJK face: this
+/// file has no glyph for them, and an ideograph is one em wherever it is set.
+const BUILTIN_ITALIC: &[u8] = include_bytes!("../assets/fonts/Arimo-ascii-italic.ttf");
+
+/// That face at weight 700, for `cut=bold-italic`.
+const BUILTIN_BOLD_ITALIC: &[u8] =
+    include_bytes!("../assets/fonts/Arimo-ascii-bold-italic.ttf");
 
 /// The serif face, cut the same way: `face=serif` is measured in this one.
 ///
@@ -69,6 +87,16 @@ const BUILTIN_SERIF: &[u8] = include_bytes!("../assets/fonts/NotoSerifSC-ascii.t
 /// That face at weight 700, for `face=serif` with `cut=bold`.
 const BUILTIN_SERIF_BOLD: &[u8] =
     include_bytes!("../assets/fonts/NotoSerifSC-ascii-bold.ttf");
+
+/// The leaning serif: Tinos Italic, which is Times New Roman Italic advance for
+/// advance. Same reason as [`BUILTIN_ITALIC`]: a book face that is asked to
+/// lean changes to the face designed for it, and stays the width it measured.
+const BUILTIN_SERIF_ITALIC: &[u8] =
+    include_bytes!("../assets/fonts/Tinos-ascii-italic.ttf");
+
+/// That face at weight 700, for `face=serif` with `cut=bold-italic`.
+const BUILTIN_SERIF_BOLD_ITALIC: &[u8] =
+    include_bytes!("../assets/fonts/Tinos-ascii-bold-italic.ttf");
 
 /// A face to measure text in: its bytes plus the vertical metrics.
 ///
@@ -151,6 +179,42 @@ impl Font {
         FONT.get_or_init(|| {
             Font::from_bytes(BUILTIN_SERIF_BOLD)
                 .expect("the built-in serif bold face is a valid TrueType font")
+        })
+    }
+
+    /// The leaning cut, for `cut=italic`.
+    pub fn builtin_italic() -> &'static Font {
+        static FONT: OnceLock<Font> = OnceLock::new();
+        FONT.get_or_init(|| {
+            Font::from_bytes(BUILTIN_ITALIC)
+                .expect("the leaning face is a valid TrueType font")
+        })
+    }
+
+    /// That face at weight 700, for `cut=bold-italic`.
+    pub fn builtin_bold_italic() -> &'static Font {
+        static FONT: OnceLock<Font> = OnceLock::new();
+        FONT.get_or_init(|| {
+            Font::from_bytes(BUILTIN_BOLD_ITALIC)
+                .expect("the leaning bold face is a valid TrueType font")
+        })
+    }
+
+    /// The leaning serif, for `face=serif` with `cut=italic`.
+    pub fn builtin_serif_italic() -> &'static Font {
+        static FONT: OnceLock<Font> = OnceLock::new();
+        FONT.get_or_init(|| {
+            Font::from_bytes(BUILTIN_SERIF_ITALIC)
+                .expect("the leaning serif face is a valid TrueType font")
+        })
+    }
+
+    /// That face at weight 700.
+    pub fn builtin_serif_bold_italic() -> &'static Font {
+        static FONT: OnceLock<Font> = OnceLock::new();
+        FONT.get_or_init(|| {
+            Font::from_bytes(BUILTIN_SERIF_BOLD_ITALIC)
+                .expect("the leaning serif bold face is a valid TrueType font")
         })
     }
 
@@ -259,10 +323,12 @@ pub fn descent() -> f32 {
 /// ask for it, so it is spelled as one value rather than as two flags that can
 /// drift apart: every place that asks "how wide is this" asks the cut.
 ///
-/// The two axes are not the same kind of thing. `bold` is a second face, with
-/// its own advances, and it changes how much room the words take. `italic` is
-/// the upright face leaned over — same advances, same widths — so it changes the
-/// drawing and not the layout.
+/// Both axes change the face, and both change the room the words take. `bold`
+/// is the same family at another point on its weight axis; `italic` is another
+/// family, because the upright ones here have no face that leans. A leaning run
+/// therefore has its own advances, and is measured in the face it will be drawn
+/// in — see [`BUILTIN_ITALIC`] for why it is a different typeface and why that
+/// is the same answer a book gives.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Cut {
     /// Upright, regular weight: everything a figure said before this existed.
@@ -270,9 +336,9 @@ pub enum Cut {
     Plain,
     /// A second face, wider than the upright one.
     Bold,
-    /// The upright face, leaned over by whoever draws it.
+    /// The face designed for leaning: another typeface, not a slant.
     Italic,
-    /// Both: the bold advances, leaned.
+    /// Both: the leaning face's bold cut.
     BoldItalic,
 }
 
@@ -315,15 +381,15 @@ impl Cut {
 
     /// The face these words are measured in.
     ///
-    /// A leaning run is measured upright — the lean changes no advance — and a
-    /// heavy one is measured in the crate's own bold cut. A caller that brought
-    /// a face of its own gets its face for everything but bold: there is one
-    /// bold here, and it is the built-in one.
+    /// Plain text keeps whatever face the figure brought; the other three cuts
+    /// come from the crate, because they are the ones a caller's face cannot
+    /// answer for — a second weight, a second typeface, or both.
     fn face(self, font: &Font) -> &Font {
-        if self.bold() {
-            Font::builtin_bold()
-        } else {
-            font
+        match (self.bold(), self.italic()) {
+            (false, false) => font,
+            (true, false) => Font::builtin_bold(),
+            (false, true) => Font::builtin_italic(),
+            (true, true) => Font::builtin_bold_italic(),
         }
     }
 }
@@ -342,6 +408,11 @@ impl Cut {
 /// Only `Ui` comes from the figure's own font. `Mono` is a table of constants;
 /// `Serif` is the companion cut of the same family, measured from its own file
 /// because serif advances are not the sans ones.
+///
+/// A leaning run is measured in another face, but only for width. Ascent and
+/// descent stay the upright face's: the spacing of a line belongs to the
+/// paragraph the run sits in, so a leaning word does not make its neighbours
+/// stand further apart.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Face {
     /// The UI face: prose, labels, names.
@@ -397,10 +468,11 @@ impl Face {
             // The serif has real advances, so it is measured from its file; the
             // bold cut of it is a second file, not a heavier pen on the first.
             Face::Serif => {
-                let face = if cut.bold() {
-                    Font::builtin_serif_bold()
-                } else {
-                    Font::builtin_serif()
+                let face = match (cut.bold(), cut.italic()) {
+                    (false, false) => Font::builtin_serif(),
+                    (true, false) => Font::builtin_serif_bold(),
+                    (false, true) => Font::builtin_serif_italic(),
+                    (true, true) => Font::builtin_serif_bold_italic(),
                 };
                 face.width(text, size)
             }

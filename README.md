@@ -157,9 +157,19 @@ em), `hhea` (ascent and descent) and `cmap`/`hmtx` (advances). There is no
 generated metrics table.
 
 The built-in face is `assets/fonts/NotoSansSC-ascii.ttf`, a 95-glyph printable
-ASCII subset of Noto Sans SC (SIL OFL 1.1, see `assets/fonts/OFL.txt`). A
+ASCII subset of Noto Sans SC (SIL OFL 1.1, see `assets/fonts/OFL-Noto.txt`). A
 character the face has no glyph for falls back to one em (0.55 em for ASCII),
 which is what CJK ideographs measure anyway.
+
+Eight subsets in all, four cuts of two families; `tools/make_font_subset.py`
+rebuilds them. Bold is the same family at weight 700. Italic is a different
+family — `Arimo-ascii-italic.ttf` and `Tinos-ascii-italic.ttf` — because neither
+CJK family has an italic face, and a renderer left to invent one differs from
+the next renderer: the browser slants it, resvg sets it upright. Arimo and Tinos
+are Arial Italic and Times New Roman Italic advance for advance, so a leaning
+run measured from these files is drawn at that width wherever those faces exist;
+Chinese characters in such a run stay in the upright family. Licences:
+`OFL-Arimo.txt`, `OFL-Tinos.txt`.
 
 Kerning is not modelled: a run is the sum of advances, which is a few
 thousandths of an em wider than a shaping renderer draws.

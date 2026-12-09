@@ -12,11 +12,27 @@ use crate::math;
 
 const FONT_STACK: &str =
     "Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif";
+/// The stack a leaning run is drawn with: a face that has an italic cut, first.
+///
+/// Noto Sans SC has none, and a browser asked to lean it invents an oblique
+/// while resvg sets the run upright. Arial does have one, and Arimo — the face
+/// the run was measured in — has the same advances, so naming Arial first puts
+/// the letters where they were measured. Chinese characters have no glyph in
+/// Arial, fall through to the CJK families, and stay upright, which is what a
+/// Chinese text does with a leaning phrase.
+const FONT_STACK_ITALIC: &str = "Arial, Arimo, Liberation Sans, Helvetica, \
+                                 Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, \
+                                 sans-serif";
 /// The monospaced stack: the first face with a glyph wins.
 const MONO_STACK: &str = "Fira Mono, DejaVu Sans Mono, ui-monospace, monospace";
 /// The serif stack: the faces a box that quotes a book would be set in.
 const SERIF_STACK: &str =
     "Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif";
+/// That stack with a face that has an italic cut in front, on the same argument
+/// as [`FONT_STACK_ITALIC`]: Tinos Italic is Times New Roman Italic's advances.
+const SERIF_STACK_ITALIC: &str = "Times New Roman, Tinos, Liberation Serif, \
+                                  Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, \
+                                  serif";
 
 /// Writes a figure as an SVG document.
 pub fn to_svg(fig: &Figure) -> String {
@@ -242,10 +258,12 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
             if *size <= 0.0 {
                 return;
             }
-            let stack = match face {
-                Face::Ui => FONT_STACK,
-                Face::Mono => MONO_STACK,
-                Face::Serif => SERIF_STACK,
+            let stack = match (face, cut.italic()) {
+                (Face::Ui, false) => FONT_STACK,
+                (Face::Ui, true) => FONT_STACK_ITALIC,
+                (Face::Mono, _) => MONO_STACK,
+                (Face::Serif, false) => SERIF_STACK,
+                (Face::Serif, true) => SERIF_STACK_ITALIC,
             };
             // A turned run is turned here, where the y axis flips: a
             // counter-clockwise angle in the figure is a clockwise one in SVG,
@@ -278,9 +296,9 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
             // A run set heavier or leaning says so, and only the runs that are:
             // a plain one writes neither attribute, so the bytes of every figure
             // that was already here stay as they were. `700` is the weight the
-            // bold cut was taken at; a leaning run is the upright face with
-            // `font-style` on it, which is what a family with no italic cut gets
-            // — the renderer leans it over and no advance moves.
+            // bold cut was taken at; a leaning run names a family that has an
+            // italic face and says which cut of it it wants, since a lean this
+            // file did not choose is a lean on a face nobody measured.
             let heaviness = match (cut.bold(), cut.italic()) {
                 (false, false) => String::new(),
                 (bold, italic) => {

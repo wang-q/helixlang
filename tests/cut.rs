@@ -1,17 +1,19 @@
 //! 一段字换一套字面：TikZ 的 `\textbf` 与 `\emph`（`docs/DESIGN.md`）。
 //!
-//! 两个轴、四个值，但它们不是同一种东西：
+//! 两个轴、四个值，都是**另一份字面**，但来路不同：
 //!
-//! - **加粗**是**另一份字面**——同一族在同一条变量轴上取的 700。字母真的更宽，
-//!   一行散文宽出 13%，所以它必须参与度量：量错了，下一个颜色的起点就错了。
-//! - **斜体**是同一条进格上的**倾角**。这个字族没有斜体那一份，倾角由画的人
-//!   施加，宽度一个数都不动，所以度量照旧。
+//! - **加粗**是同一族在同一条变量轴上取的 700。字母真的更宽，一行散文宽出 13%，
+//!   所以它必须参与度量：量错了，下一个颜色的起点就错了。
+//! - **斜体**换的是**另一族**。CJK 字族没有斜体面：浏览器会替它合成一个假的，
+//!   resvg 会干脆让这一段立正，同一份 `.hxs` 于是出两张图。所以斜体走真有斜体
+//!   那一份——Arial 与 Times New Roman 的度量孪生——宽度按它自己量；中文留在这
+//!   一族没有斜体字形的正体上，正是中文用楷体排强调、不歪宋体的那个做法。
 //!
 //! 守在这道门上的几条：plain 的字节一个没变（`figures/` 的金样因此没动）、
-//! 加粗真的更宽、斜体真的不宽、三种颜色套在一行斜体里各自还是斜的、
+//! 加粗真的更宽、斜体照自己那一份量、三种颜色套在一行斜体里各自还是斜的、
 //! 属性只有 `color=` 与 `cut=` 两个键，`bold` 不会再被当成颜色名。
 
-use helixlang::{Cut, Figure, Item, Rgba, compile, svg};
+use helixlang::{Cut, Figure, Font, Item, Rgba, compile, svg};
 
 fn ok(src: &str) -> Figure {
     match compile(src) {
@@ -85,10 +87,13 @@ fn the_heavy_cut_asks_for_a_weight() {
 }
 
 #[test]
-fn the_leaning_cut_asks_for_a_slant() {
+fn the_leaning_cut_asks_for_a_face_that_leans() {
     let out = drawn(r#"text (10, 20) "[an equilateral triangle]{cut=italic}" size=16;"#);
     assert!(out.contains("font-style=\"italic\""), "{out}");
     assert!(!out.contains("font-weight"), "{out}");
+    // 字族栈的首项必须是真有斜体那一份：只写 `font-style` 而不换族，浏览器会
+    // 在没斜体的族上合成一个假的，resvg 会让它立正。
+    assert!(out.contains("font-family=\"Arial,"), "{out}");
 }
 
 #[test]
@@ -108,12 +113,25 @@ fn the_heavy_cut_is_measured_wider() {
 }
 
 #[test]
-fn the_leaning_cut_is_measured_the_same() {
-    let plain = measured("an equilateral triangle", "");
-    let lean = measured("[an equilateral triangle]{cut=italic}", "");
+fn the_leaning_cut_is_measured_in_the_leaning_face() {
+    let words = "an equilateral triangle";
+    let plain = measured(words, "");
+    let lean = measured(&format!("[{}]{{cut=italic}}", words), "");
+    // 量的是它将被画成的那一份，不是正体那一份：差 1.01 px（154.00 对 152.99），
+    // 大约 0.7%，两个族在同一句话上的距离。
+    let face = Font::builtin_italic().width(words, 16.0);
     assert!(
-        (lean - plain).abs() < 1e-4,
-        "倾角不动进格：{lean} 对 {plain}"
+        (lean - face).abs() < 1e-3,
+        "斜体照斜体那份量：{lean} 对 {face}"
+    );
+    assert!(
+        (lean - plain).abs() > 0.5,
+        "两份字面宽度不同，量出来的数也不会相同：{lean} 对 {plain}"
+    );
+    assert!(
+        (lean - plain).abs() / plain < 0.02,
+        "差得不多，但确实不是同一个数：{}",
+        (lean - plain) / plain
     );
 }
 
@@ -185,7 +203,7 @@ fn a_plain_span_inside_a_leaning_one_stands_up() {
 }
 
 /// 形状里的字也能有切面：TikZ 把 `font=\itshape` 写在样式里，形状在这儿没有自己的字体，
-/// 于是它是个键。加粗是另一份字面，框跟着宽；倾斜不动宽度。
+/// 于是它是个键。两个轴都是另一份字面，框也就跟着那份字的宽走。
 #[test]
 fn a_label_carries_its_own_cut() {
     let width = |src: &str| {
@@ -198,9 +216,15 @@ fn a_label_carries_its_own_cut() {
     let plain = width(r#"rect (0, 0) text="Hi";"#);
     let lean = width(r#"rect (0, 0) text="Hi" cut=italic;"#);
     let heavy = width(r#"rect (0, 0) text="Hi" cut=bold;"#);
+    // 两个字只差 0.016 px（17.316 对 17.332），但那是两个数：一个正体、一个 Arial
+    // 斜体。框量的是它自己那一份字，不是"差不多"。
     assert!(
-        (lean - plain).abs() < 1e-3,
-        "倾斜不动进格：{lean} 对 {plain}"
+        (lean - plain).abs() > 1e-3,
+        "框跟着它自己那份字走：{lean} 对 {plain}"
+    );
+    assert!(
+        (lean - plain).abs() < 0.5,
+        "两个字看不出差别，但数确实是另一个：{lean} 对 {plain}"
     );
     assert!(heavy > plain + 0.5, "加粗要真的更宽：{heavy} 对 {plain}");
 
@@ -209,6 +233,29 @@ fn a_label_carries_its_own_cut() {
         .map(|run| run.3)
         .collect();
     assert_eq!(cuts, vec![Cut::Italic], "框里那一段字要是斜的");
+}
+
+/// 衬线也一样：正体是宋体那一族，斜体是 Times 那一族。差得比无衬线多——同一句
+/// `unsigned integer` 从 103.25 落到 86.32——因为 Times 的字母本来就窄，而中文
+/// 用楷体排强调时也是换一族、不是把宋体歪一下。
+#[test]
+fn a_serif_label_leaning_is_another_face() {
+    let width = |src: &str| match &ok(src).items[0] {
+        Item::Rect { min, max, .. } => max.x - min.x,
+        other => panic!("第一件东西应当是框：{other:?}"),
+    };
+    let plain = width(r#"rect (0, 0) text="unsigned integer" face=serif;"#);
+    let lean = width(r#"rect (0, 0) text="unsigned integer" face=serif cut=italic;"#);
+    assert!(
+        lean < plain * 0.9,
+        "Times 斜体比宋体窄得多：{lean} 对 {plain}"
+    );
+
+    let page = drawn(r#"rect (0, 0) text="x" face=serif cut=italic;"#);
+    assert!(
+        page.contains("font-family=\"Times New Roman,"),
+        "衬线斜体的栈要以 Times 打头：{page}"
+    );
 }
 
 /// 形状里的字还能换字面：TikZ 的 `font=\itshape` 与 `font=\ttfamily` 不只是斜，

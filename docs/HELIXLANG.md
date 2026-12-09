@@ -477,7 +477,7 @@ text (400, 284) "[To construct an [equilateral triangle]{color=warm} on a given 
 | `\n` | 断行。行距 1.2 个字号（TeX 的 `\baselineskip`） |
 | `[字]{color=墨}` | 这一段字用 `墨` 这个颜色；`墨` 是调色板名，`@alpha` 照旧 |
 | `[字]{cut=bold}` | 这一段加粗（`\textbf`） |
-| `[字]{cut=italic}` | 这一段倾斜（`\emph`） |
+| `[字]{cut=italic}` | 这一段换成斜体的那一族（`\emph`）；中文留在正体上 |
 | `[字]{cut=bold-italic}` | 两样一起（`\textbf{\emph{…}}`） |
 | `[字]{cut=plain}` | 这一段回到正体：外面那段是斜的（或粗的）时才用得上 |
 | `[字]{color=墨 cut=bold}` | 两个键一起写，空格分开，顺序不论 |
@@ -499,15 +499,19 @@ text (400, 284) "[To construct an [equilateral triangle]{color=warm} on a given 
 - **`[字]` 后面必须有 `{…}`。** 只括不穿的衣服没有意义；真要那个方括号，写 `\[`。
 - **不跟着 `]` 的 `{` 就是字面的花括号。** 散文里的 `{` 不必转义。
 
-**两轴不是同一种东西，所以度量也不一样。** 加粗换的是**另一份字面**：同一族在同一条变量轴上
-取的 700（`assets/fonts/NotoSansSC-ascii-bold.ttf`，`tools/make_font_subset.py --weight 700`），
-一排字母真的更宽——`Proposition I` 在 16 号上从 89.79 变成 101.57，宽了 13%。它参与排版：
-量错了，下一个颜色的起点就错了。斜体则是**同一条进格上的倾角**：这个字族没有斜体那一份，
-倾角由渲染端施加（`font-style="italic"`），进格一个数都不动，所以宽度照正体量。等宽那边
-两轴都不动宽——粗体是同一套格子上的重笔画。
+**两轴都换字面，来路不同，度量也就不同。** 加粗是同一族在同一条变量轴上取的 700
+（`assets/fonts/NotoSansSC-ascii-bold.ttf`），一排字母真的更宽——`Proposition I` 在 16 号上
+从 89.79 变成 101.57，宽了 13%。它参与排版：量错了，下一个颜色的起点就错了。
 
-写出端因此只对**非正体**的段多写属性：`font-weight="700"` 与/或 `font-style="italic"`。
-正体的段一个字节都没变，`figures/` 的金样因此没动。
+斜体换的是**另一族**。Noto Sans SC 与 Noto Serif SC 都没有斜体面，硬让它们斜下来只能靠渲染端
+合成：浏览器会合一个假的，resvg 会让这一段立正，同一份 `.hxs` 于是出两张图。所以斜体走真有
+斜体那一份——Arial 与 Times New Roman 的度量孪生（`assets/fonts/Arimo-ascii-italic.ttf`、
+`Tinos-ascii-italic.ttf`，与那两个系统字体逐字同宽），宽度按它自己量；中文落在这两族没有
+字形的位置上，留在正体里，与中文书里用楷体排强调、不歪宋体是同一个做法。
+
+写出端因此对**非正体**的段多写属性：`font-weight="700"` 与/或 `font-style="italic"`，斜体的段
+连 `font-family` 一起换（首项 Arial / Times New Roman，中文由后面的 CJK 族接住）。正体的段
+一个字节都没变，`figures/` 的金样因此没动。
 
 三件事与一行一段时不同：
 
@@ -622,7 +626,8 @@ rect (270, 390) size=(22, 22) style=trans name=e1;
 - 字在框中正（横向、纵向都居中），颜色 `color=`，字号 `font=`，默认 12。
 - `cut=` 说这些字用哪个切面：`plain`（默认）/ `bold` / `italic` / `bold-italic`，与行内
   标记同一套词。它是 TikZ 样式里的 `font=\itshape`——形状没有自己的字体，只有一个切面。
-  加粗换的是另一份字面，**参与量宽**（框会跟着宽 8%）；倾斜只是倾角，宽度一个数不动。
+  加粗换的是同一族的 700，框会跟着宽 8%；斜体换的是**另一族**（Arial 与 Times New Roman
+  的度量孪生），框按那份字的宽走，中文仍排正体。
 - `face=` 说这些字用**哪一份字**：`sans`（默认）/ `mono` / `serif`。`cut` 与 `face` 各管
   一件事：一个说"这一份字的哪个切面"，一个说"哪一份字"。三种字面的宽各不相同，所以同一个
   `font=` 换个 `face=`，字撑开的框会跟着变——这是字的宽度，不是排版错。

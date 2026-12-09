@@ -1,61 +1,101 @@
 #!/usr/bin/env python3
-"""Rebuild the built-in faces: printable ASCII cut from Noto Sans SC.
+"""Rebuild the faces the crate measures text with: printable ASCII, eight cuts.
 
 A figure with no font of its own is measured in these faces, and the golden
 tests run without one. Printable ASCII is what `figures/*.hxs` print today;
 anything else falls back to one em (0.55 em for ASCII without a glyph), which
 is the width a CJK face gives it anyway.
 
-Two faces come out of the same variable font: the regular cut every figure is
-measured in, and the bold cut a run set in `bold` is measured in. The source is
-a variable font, so the bold one is that font with the weight axis pinned at
-700 — the same glyphs the renderer draws when the system has the family, only
-measured from the file instead of guessed.
+Two families, four cuts each:
 
-    python tools/make_font_subset.py
-    python tools/make_font_subset.py --weight 700
-    python tools/make_font_subset.py --source path/to/NotoSansSC-VF.ttf
+- **upright**: Noto Sans SC and Noto Serif SC. The regular cut is what a figure
+  is measured in; the bold cut is the same variable font with the weight axis
+  pinned at 700, so it is the glyphs a renderer draws when the system has the
+  family, only measured from the file instead of guessed.
+- **leaning**: Arimo Italic and Tinos Italic. Neither CJK family has an italic
+  face, and a slant is not a face: a browser invents one, resvg quietly sets
+  the run upright, and one `.hxs` gives two pictures. These two are the metric
+  twins of Arial Italic and Times New Roman Italic, advance for advance, so a
+  run laid out here is drawn the same width wherever those faces exist, which
+  is every Windows and macOS machine. Chinese characters in a leaning run stay
+  in the upright CJK face.
+
+    python tools/make_font_subset.py            # all eight
+    python tools/make_font_subset.py --list
+    python tools/make_font_subset.py Tinos-ascii-italic
+
+The upright sources are the variable fonts installed on the machine these were
+first cut from; the leaning ones are fetched into `out/fonts/` on first use,
+because neither is part of Windows.
 """
 
 from __future__ import annotations
 
 import argparse
+import urllib.request
 from pathlib import Path
 
 from fontTools import subset
 from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_SOURCE = Path(r"C:\Windows\Fonts\NotoSansSC-VF.ttf")
 FONT_DIR = ROOT / "assets" / "fonts"
-REGULAR_OUTPUT = FONT_DIR / "NotoSansSC-ascii.ttf"
-BOLD_OUTPUT = FONT_DIR / "NotoSansSC-ascii-bold.ttf"
+CACHE_DIR = ROOT / "out" / "fonts"
+WINDOWS_FONTS = Path(r"C:\Windows\Fonts")
 
 ASCII = "".join(chr(code) for code in range(0x20, 0x7F))
 
+GOOGLE_FONTS = "https://api.github.com/repos/google/fonts/contents/ofl"
+ARIMO_ITALIC = f"{GOOGLE_FONTS}/arimo/Arimo-Italic%5Bwght%5D.ttf"
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
-    parser.add_argument(
-        "--weight",
-        type=int,
-        default=None,
-        help="pin the variable font's weight axis (700 writes the bold face)",
-    )
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=None,
-        help="where to write; defaults to the regular or bold asset for --weight",
-    )
-    args = parser.parse_args()
+# output name, source (a path, or a URL fetched into the cache), weight to pin
+FACES = (
+    ("NotoSansSC-ascii.ttf", WINDOWS_FONTS / "NotoSansSC-VF.ttf", None),
+    ("NotoSansSC-ascii-bold.ttf", WINDOWS_FONTS / "NotoSansSC-VF.ttf", 700),
+    ("NotoSerifSC-ascii.ttf", WINDOWS_FONTS / "NotoSerifSC-VF.ttf", None),
+    ("NotoSerifSC-ascii-bold.ttf", WINDOWS_FONTS / "NotoSerifSC-VF.ttf", 700),
+    ("Arimo-ascii-italic.ttf", ARIMO_ITALIC, 400),
+    ("Arimo-ascii-bold-italic.ttf", ARIMO_ITALIC, 700),
+    ("Tinos-ascii-italic.ttf", f"{GOOGLE_FONTS}/tinos/Tinos-Italic.ttf", None),
+    (
+        "Tinos-ascii-bold-italic.ttf",
+        f"{GOOGLE_FONTS}/tinos/Tinos-BoldItalic.ttf",
+        None,
+    ),
+)
 
-    if not args.source.exists():
-        print(f"missing source font: {args.source}")
+
+def fetch(url: str) -> Path:
+    """Download `url` into the cache once, and give back the local path.
+
+    These are raw file bytes behind GitHub's contents API, which wants the
+    `Accept` header below. The `raw.githubusercontent.com` address would be the
+    shorter way to ask, and it is the one that a proxy is most likely to cut.
+    """
+    stem = url.rsplit("/", 1)[-1].split("%5B")[0]
+    cached = CACHE_DIR / f"{Path(stem).stem}.ttf"
+    if cached.exists():
+        return cached
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    request = urllib.request.Request(
+        url,
+        headers={
+            "Accept": "application/vnd.github.raw",
+            "User-Agent": "helixlang-make-font-subset",
+        },
+    )
+    with urllib.request.urlopen(request) as response:
+        cached.write_bytes(response.read())
+    print(f"fetched {cached.relative_to(ROOT)}")
+    return cached
+
+
+def cut(name: str, source: Path | str, weight: int | None) -> int:
+    output = FONT_DIR / name
+    path = source if isinstance(source, Path) else fetch(source)
+    if not path.exists():
+        print(f"missing source font for {name}: {path}")
         return 1
-
-    output = args.output or (REGULAR_OUTPUT if args.weight is None else BOLD_OUTPUT)
 
     options = subset.Options()
     options.layout_features = ["*"]
@@ -65,9 +105,9 @@ def main() -> int:
     options.recalc_bounds = True
     options.drop_tables += ["DSIG"]
 
-    font = subset.load_font(str(args.source), options)
-    if args.weight is not None:
-        instantiateVariableFont(font, {"wght": args.weight}, inplace=True)
+    font = subset.load_font(str(path), options)
+    if weight is not None:
+        instantiateVariableFont(font, {"wght": weight}, inplace=True)
     subsetter = subset.Subsetter(options=options)
     subsetter.populate(text=ASCII)
     subsetter.subset(font)
@@ -86,6 +126,37 @@ def main() -> int:
     if missing:
         print(f"{len(missing)} characters have no glyph in the source font: {missing!r}")
         return 1
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "names",
+        nargs="*",
+        help="which cuts to rebuild; every one that is not named, by default",
+    )
+    parser.add_argument("--list", action="store_true", help="print the names and stop")
+    args = parser.parse_args()
+
+    if args.list:
+        for name, source, weight in FACES:
+            print(f"{name:<30} {weight if weight is not None else '-':<4} {source}")
+        return 0
+
+    wanted = set(args.names)
+    stems = {Path(name).stem for name, _, _ in FACES}
+    unknown = wanted - stems
+    if unknown:
+        print(f"no such cut: {', '.join(sorted(unknown))}")
+        return 1
+
+    for name, source, weight in FACES:
+        if wanted and Path(name).stem not in wanted:
+            continue
+        code = cut(name, source, weight)
+        if code:
+            return code
     return 0
 
 

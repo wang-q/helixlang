@@ -49,6 +49,9 @@ $ python tools/svg2pdf.py figures/tree.hxs     # 出 PDF，页面就是图的大
   机器的，两者的几何一致、字不一致，一个 PNG 只能有一个来源，不要混着出。
 - 要矢量、要贴进论文，用 `tools/svg2pdf.py` 出 `.pdf`，不把 PDF 当成仓库里的金样：
   页面尺寸被打印引擎量化过，逐像素比不稳，那一层比的是 PNG。
+- `assets/fonts/` 的八份子集由 `tools/make_font_subset.py` 重切，不要手改。斜体那一对
+  （Arimo / Tinos）是真斜体，且与 Arial / Times New Roman 逐字同宽：换掉它们等于换掉
+  所有斜体字的宽度。中文在斜体段里留在正体，这是有意的。
 - 坐标是逻辑像素，y 向上。
 
 ## 改代码
