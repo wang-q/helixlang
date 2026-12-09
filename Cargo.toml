@@ -1,21 +1,23 @@
 [package]
 name = "helixsvg"
 description = "A small declarative figure language: DSL to IR to SVG, with real math typesetting."
-version.workspace = true
-edition.workspace = true
-rust-version.workspace = true
-license.workspace = true
-authors.workspace = true
-publish = false
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT"
+authors = ["wang-q <wang-q@outlook.com>"]
+readme = "README.md"
+keywords = ["svg", "graphics", "typesetting", "dsl"]
+categories = ["graphics", "text-processing"]
 
 [features]
 default = ["cli"]
 # The `hxs` binary. Switched off only for library consumers that do not want a
-# command-line parser linked in; the workspace always builds with it.
+# command-line parser linked in; the repository always builds with it.
 cli = ["dep:clap"]
 
 [dependencies]
-clap = { workspace = true, optional = true }
+clap = { version = "4.6", features = ["derive"], optional = true }
 # A face's own tables (`head`, `hhea`, `cmap`, `hmtx`) so text can be measured
 # from the font bytes a caller hands in, instead of a generated table per face.
 ttf-parser = "0.25"
