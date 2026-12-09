@@ -366,7 +366,7 @@ $ hxs docs/tutorials/01-a-unit-circle.hxs -o out/circle.html -H
 验证这张图没有被改坏：
 
 ```console
-$ cargo test --test tutorial
+$ cargo test --test tutorials
 ```
 
 这个测试不比对字节，只检查教程承诺的东西还在：包围盒 800×540、三层、四个命名点、一个圆、一个扇形，以及 `\alpha`、`\sin 30^\circ`、`\tan 30^\circ` 三条公式，还有右侧那两句中文。教程的文字和代码一起改时，测试会提醒你哪一边漏了。
@@ -425,5 +425,5 @@ TikZ 的 tutorial 教的是一个通用绘图语言：相对坐标、极坐标�
 
 参考文档在 [`docs/HELIXLANG.md`](../HELIXLANG.md)；更多完整例子在 [`figures/`](../../figures/)；这张图的源文件在 [`01-a-unit-circle.hxs`](01-a-unit-circle.hxs)。
 
-其余三篇 tutorial 见 [`README.md`](README.md)：它们各自需要新的能力（`matrix`、`clip`、图与链、
-`text width` 的折行），所以还在排队，没有先画一张残缺的。
+其余几篇 tutorial 的进度见 [`README.md`](README.md)：02、03、03b、04 已画；05 课程表需要
+`text width` 的折行、`clip` 与卡片阴影，还没有开始。
