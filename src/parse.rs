@@ -688,6 +688,8 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                 col += 1;
                 Tok::Bang
             }
+            // 一个 `-` 后面跟数字就是负号的开头；跟字母则并进那个词，见下面的
+            // 标识符分支。
             '-' | '0'..='9' => {
                 let mut text = String::new();
                 if c == '-' {
@@ -719,6 +721,27 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                     text.push(chars[i]);
                     i += 1;
                     col += 1;
+                }
+                // `bold-italic`: two words naming one value. pgfkeys never has
+                // to decide this — a value there is whatever lies between `=`
+                // and the comma, so a hyphen is just a character in it — and
+                // cetz gets it from Typst, whose identifiers may hold a hyphen.
+                // Here it joins only when a letter stands on both sides, so
+                // `(a)-(b)` still subtracts and `x-1` still reads as the name
+                // `x` and the number `-1`.
+                while chars.get(i) == Some(&'-')
+                    && chars.get(i + 1).is_some_and(|c| c.is_alphabetic())
+                {
+                    text.push('-');
+                    i += 1;
+                    col += 1;
+                    while i < chars.len()
+                        && (chars[i].is_alphanumeric() || chars[i] == '_')
+                    {
+                        text.push(chars[i]);
+                        i += 1;
+                        col += 1;
+                    }
                 }
                 // `gap@0.55`: a palette name and an opacity, one word. A colour
                 // that is only named cannot say "the same ink, fainter", and the

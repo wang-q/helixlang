@@ -103,6 +103,30 @@ fn a_run_can_be_both_at_once() {
     assert!(out.contains("font-style=\"italic\""), "{out}");
 }
 
+/// 形状上的 `cut=bold-italic`：一个字面名是**一个词**，不是 `bold` 减 `italic`。
+///
+/// 行内那份花括号里，`{cut=bold-italic}` 一直是当一整串读的（按空白切），所以
+/// 这句话只在键这一侧坏过：词法把 `-` 当负号的开头，报 "`-` 不是一个数"。TikZ
+/// 不必决定这件事——pgfkeys 的值是 `=` 与逗号之间的一整段文字；cetz 从 Typst
+/// 拿到它——Typst 的标识符里可以有连字符。这里照后者的边界：连字符两侧都是
+/// 字母时才算词的一部分。
+#[test]
+fn a_label_can_be_both_at_once() {
+    let page = drawn(r#"rect (0, 0) text="Notice" cut=bold-italic;"#);
+    assert!(page.contains("font-weight=\"700\""), "{page}");
+    assert!(page.contains("font-style=\"italic\""), "{page}");
+    assert!(page.contains("font-family=\"Arial,"), "{page}");
+
+    // 框量的是那一份字：同一句 `Notice`，斜体 34.02，粗斜体 36.67。
+    let width = |src: &str| match &ok(src).items[0] {
+        Item::Rect { min, max, .. } => max.x - min.x,
+        other => panic!("第一件东西应当是框：{other:?}"),
+    };
+    let lean = width(r#"rect (0, 0) text="Notice" cut=italic;"#);
+    let heavy = width(r#"rect (0, 0) text="Notice" cut=bold-italic;"#);
+    assert!(heavy > lean + 2.0, "粗斜体要真的更宽：{heavy} 对 {lean}");
+}
+
 #[test]
 fn the_heavy_cut_is_measured_wider() {
     let plain = measured("Proposition I", "");

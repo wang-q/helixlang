@@ -139,6 +139,21 @@ fn an_unknown_statement_is_rejected() {
     assert!(message.contains("line"), "要建议 `line`：{message}");
 }
 
+/// A hyphen between two letters belongs to the word it sits in, which is what
+/// lets `cut=bold-italic` name one of four cuts. TikZ never faces the question —
+/// a pgfkeys value runs from `=` to the next comma, hyphen and all — and cetz
+/// inherits Typst's identifiers, which may hold one. Between two letters is
+/// where the join stops: in front of a digit a hyphen still opens a number, and
+/// the figure language's arithmetic lives in `$( … )`, read before this lexer.
+#[test]
+fn a_hyphen_between_letters_belongs_to_its_word() {
+    ok(r#"rect (0, 0) text="x" cut=bold-italic;"#);
+    ok("point (2, -3) name=p;\nline (p) (p + (1, 1)) stroke=text;");
+    // 并成一个词以后仍是四个词之一：拼错的地方照旧点名。
+    let message = err(r#"rect (0, 0) text="x" cut=bold-italicx;"#);
+    assert!(message.contains("`cut=`"), "{message}");
+}
+
 #[test]
 fn dash_takes_a_pair() {
     let fig = ok("line (0,0) (10,0) stroke=text dash=4,2;");
