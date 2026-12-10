@@ -5,6 +5,26 @@
 
 ## 这一轮落了什么
 
+- **坐标前的 `[shift=]`**。方括号写在坐标的括号里、坐标之前，只作用于这一个坐标：`shift=`
+  收一对数或极坐标，`xshift=` / `yshift=` 各收一个数（`pgfmanual-en-tikz-coordinates.tex:66-76`，
+  手册第一张图的两根红线就是 `([xshift=3pt] 1,1)` 与 `+([shift=(135:5pt)] 30:2cm)`）。位移在
+  语句自己的坐标系里量，组的 `rotate=` 带着它转；`++` 的括号里也能写，因为 `++` 走的就是
+  `coord()`。解析上是 `Coord::Shift { by, at }`，`by` 只要一对数或极坐标——位移不从名字那里量。
+  词典上多了 `[` 与 `]` 两个 token，只在坐标里出现，写在语句层会报错并指路。
+  `tests/shift.rs` 十一条；`coordinates.md` 的「坐标自己的选项」一张卡；`HELIXLANG.md` §2.1
+  的坐标清单、一条算子说明与测试表；`README.md` 的说法数十九 → 二十。
+- **`sin` / `cos`：`line` 里的四分之一周期**。写在一句 `line` 的两个坐标之间，说的是这一步
+  怎么走（`pgfmanual-en-tikz-paths.tex:788-819`）：`sin` 从最陡处出发、到终点时切线水平，
+  `cos` 从水平处出发、到终点时最陡。交替写就是整条正弦，`sin` 落在峰或谷上、下一段 `cos`
+  从那里平着出去；接反了在接缝处出角，前一段还在往上、后一段已经往下。
+  正弦不是多项式，三次贝塞尔没有精确写法，所以这里用 PGF 的两个系数（`.326` / `.512` /
+  `.638` 与 `.362` / `.488` / `.674`，`pgfcorepathconstruct.code.tex:1339-1341`、`:1364-1366`），
+  曲线与 TikZ 画的重合——这是它与 `parabola` 的分别，抛物线有精确的二次弧。改的是 `line`
+  的步子：`Stmt::Line` 多了 `steps: Vec<Leg>`，`Leg` 只有 `Line` / `Sin` / `Cos` 三个值；
+  `sin` / `cos` 在词法上是一个裸词（`Key` 无值），`build_line` 先把它认回 `Ident`。一步只能
+  一种；`wave=` 与 `corner=` 同写报错。`tests/sine.rs` 十二条；`paths.md` 的「正弦与余弦」
+  两张卡；`HELIXLANG.md` 的 `line` 行、§2.2 一段与测试表；`DESIGN.md` 新增「正弦用 PGF 的
+  系数，因为正弦不是多项式」，并从「刻意不跟」表里删掉那一行。
 - **`parabola`：一条 `y = x²`**。TikZ 的 `parabola` 把顶点（曲线转向、切线水平的那一点）默认
   放在旧的当前点上（`pgfmanual-en-tikz-paths.tex:693-705`），这里照同一个默认：不写顶点时，
   曲线从起点水平出发。顶点另有两说：`bendpos=` 是弦上的比例（TikZ 的 `bend pos`，`:739`），
@@ -196,9 +216,9 @@
   折角按 miter"。TikZ 的 `line cap` 与 `line join` 是两个键，SVG 的默认 join 也是 miter。
   `tests/golden/tree.svg` 与 `coverage.svg` 因此重出，其余三份不动。
 - **两章的账**。手册第 14 章 55 个 `codeexample`、第 15 章 75 个。第 14 章能写的集中在
-  move-to / line-to / cycle / curve / parabola / rect / corner / arc / grid / `-|`，
-  约 28 例；不做的是 `to` 的 9 例、`let` 的 4 例、sin / cos / svg / plot 的 5 例
-  （parabola 后来收了）、`\pgfextra` 与 soft path 的 3 例、`insert path` 等 5 例。
+  move-to / line-to / cycle / curve / parabola / sin / cos / rect / corner / arc /
+  grid / `-|`，约 30 例；不做的是 `to` 的 9 例、`let` 的 4 例、svg / plot 的 3 例、
+  `\pgfextra` 与 soft path 的 3 例、`insert path` 等 5 例。
   第 15 章能写的是颜色、线宽、`cap`、`dash`、`arrow`、`fill` 与 `filldraw`，约 30 例；
   缺的只剩 `clip`、pattern、shading、`bounding box`，都是判过不做的（`line join`、
   `double`、`even odd rule` 这几轮补上了）。逐条归属见页尾与 `DESIGN.md` 的两张表。
@@ -256,26 +276,28 @@
 
 | 章 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
-| 13 Specifying Coordinates | 48 | 32 | 16 |
-| 14 Syntax for Path Specifications | 55 | 28 | 27 |
+| 13 Specifying Coordinates | 48 | 33 | 15 |
+| 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 40 | 35 |
 
 第 14 章那一列在收了 `parabola` 之后涨了 3（三个 `codeexample`：默认顶点、`bend pos` 那张、
-`parabola height` 那张），`sin` / `cos` 那两个仍不画。第 15 章那一列在收了命名线宽与命名虚线
+`parabola height` 那张），又在收了 `sin` / `cos` 之后涨了 2（单段那张、交替拼整波那张），
+现在只剩 `plot` 与 `to` 的其余写法不画。第 15 章那一列在收了命名线宽与命名虚线
 之后涨了 14：七个线宽、十三个图案、以及 `on 2pt off 3pt on 4pt off 4pt` 那种多段图案现在都
 有对应的写法；13 章在收了同一条 `line` 里的 `turn` 之后涨了 1（那张折返图）；15 章在收了
-`group clip=` 之后涨了 1（`\begin{scope} \clip …` 那一例）。13、14 章那两列是按小节粗核
-的，复议时会有一两例的出入；15 章这一轮逐个点过。
+`group clip=` 之后涨了 1（`\begin{scope} \clip …` 那一例）；13 章又在收了坐标前的 `[shift=]`
+之后涨了 1（`([xshift=3pt] 1,1)` 那张）。13、14 章那两列是按小节粗核的，复议时会有一两例的
+出入；15 章这一轮逐个点过。
 
 不在这儿的那些，按小节分：
 
-- **13 章**：`xyz cs` 与 `x=` / `y=` 当基底（4）、坐标上的 `[shift=…]` 前缀（1）、单位算术
+- **13 章**：`xyz cs` 与 `x=` / `y=` 当基底（4）、单位算术
   `(2cm,-5mm+2pt)`（1）、barycentric（1）、`(名字.tangent cs:…)`（1）、自定义坐标系（1）、
   `name intersections` 的通用版（1）、`[turn]` 接在弧、`bend`、`plot` 后面的四例（4）、
   `[relative]` 作用域（2）、单独写 `rotate=` 的 node（1）。
 - **14 章**：一条语句里的 move-to（2）、路径中途改选项 `[rounded corners]` / `[color=]` 与作用域
   三种（3）、`insert path` 与 `append after command`（2）、一条语句两段曲线（1）、圆角只给一个角
-  或给在圆上（3）、`sin` / `cos`（2）、`svg`（1）、`every to` / `to path=` /
+  或给在圆上（3）、`svg`（1）、`every to` / `to path=` /
   `append after command`（4）、`foreach`（1）、`let` 的路径语法（4）、属性动画（1）、
   `\pgfextra`（2）、soft path（1）。
 - **15 章**：`dash expand off`（1）、`double equal sign distance`（3）、`tips` 与箭头形状
@@ -302,8 +324,8 @@
 ## 未决
 
 - **第 14 章其余小节**。`bend` 的 `out` / `in` / `looseness` / `out looseness` /
-  `in looseness` / `min distance` 都已落地；`sin` / `cos`、`plot`、`to` 的其余写法仍在不做的
-  一边。其余逐例的归属见「三章的样例账」。
+  `in looseness` / `min distance` 都已落地；`sin` / `cos` 也在这一轮落了地，剩下的只有
+  `plot` 与 `to` 的其余写法。其余逐例的归属见「三章的样例账」。
 - **第 15 章剩下的都是判过不做的**：页面级的裁剪、pattern、`bounding box`、decorate、`path
   picture`、`preaction` / `postaction`、`shading=radial`、fading。颜色、`opacity=`、渐变与它的方向、
   七个别线宽、十三个虚线名字都已落地。逐例归属见「三章的样例账」。

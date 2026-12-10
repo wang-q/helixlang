@@ -167,6 +167,21 @@ TikZ 的另一半自由代价更大：一句 `\draw` 可以有多个子路径（
 （次数、嵌套、作用域、循环里定义名字、错误行号）。重复交给序列与 `each`；需要"重复装饰"
 时加数据原语（`grid` 是第一例），不加控制流。
 
+### 坐标的选项只收位移
+
+TikZ 把坐标括号里那对方括号交给一套完整的选项：`shift`、`scale`、`rotate`、颜色、样式
+（`pgfmanual-en-tikz-coordinates.tex:66-76` 只说 "transformation options"，实际什么都收）。
+
+这里只认三个键，都是位移：`shift=` 收一对数或极坐标，`xshift=` / `yshift=` 各收一个数。
+`shift` 是其中唯一一个不改变"一个数是什么意思"的选项——它把坐标挪一段，`(5, 5)` 仍然是
+"往右 5、往上 5"。`scale=2` 会让同一个 `(5, 5)` 变成 `(10, 10)`：`group scale=` 是整组的事，
+边界看得见，一句语句中间冒出一个 `[scale=2]` 则要倒着算。颜色、样式也一样，它们是语句的键，
+散在坐标前会让"这句话的墨"分成几处。
+
+位移只从数上量。`[shift=(a)]` 是一处位置，不是一段位移：一段位移要有方向与长度，名字给的是
+位置。组转过时它跟着转，因为它与 `++` 的步子读的是同一个坐标系；`++` 的括号里也能写，
+因为 `++` 读的就是 `coord()`。
+
 ## 盒子与形状
 
 ### 三种写法，按"手里有什么"分
@@ -743,6 +758,20 @@ PGF 的 `\pgfpathparabola` 把一条抛物线切成两半，每一半用一条�
 曲线挡在门外。TikZ 也是这个态度，只说“结果不是一条抛物线”
 （`pgfmanual-en-tikz-paths.tex:728`）。
 
+### 正弦用 PGF 的系数，因为正弦不是多项式
+
+抛物线有精确的三次写法，正弦没有：`sin` 不是多项式，任何三次贝塞尔都只是近似。PGF 的
+`\pgfpathsine` 与 `\pgfpathcosine` 各用一条三次，控制点在宽度的 `.326` / `.638` 与
+`.362` / `.674` 上（`basiclayer/pgfcorepathconstruct.code.tex:1339-1341`、`:1364-1366`）。
+这里照这两个数，不为别的：让一条波形落在 TikZ 的波形上，比另找一个"更好的"近似有用。
+
+这两条是同一个形状的两头。`sin` 从最陡处出发、到终点时切线水平，`cos` 反过来，所以交替
+写就是一条光滑的正弦，极值都落在 `sin` 的终点或 `cos` 的起点上。接的顺序不能反：两者在
+接缝处都朝目标走，接反了前一段还在往上、后一段已经往下，接缝处出一个角。
+
+一步只能一种。`sin` 与 `cos` 都是"这一段怎么走"，同一步说两次就说不清；`wave=` 沿直线撒、
+`corner=` 磨两条直边的夹角，都与它们说不到一起，写在同一句里报错。
+
 ## 墨
 
 ### 默认墨
@@ -811,7 +840,6 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | 3D、透视 | 不在当前输出模型内 |
 | 正文里的 `$...$`、富文本 | `row` 是一行里并排几段，公式要显式写 `math "…"`；`text` 不偷偷解析 `$` |
 | `plot`（按公式采样） | 坐标槽里放自由变量 = λ；曲线走数据 |
-| `sin` / `cos` 操作 | 每条只画四分之一周期，要靠交替拼接才有整条曲线；要画的曲线用数据（`points()`）或一条 `parabola`，不必为四个相位各留一条语句 |
 | `svg` 操作 | `svg.path` 是输入格式，不是一门作图的语法；真要从 SVG 来，读它的是调用方 |
 | `intersections` 的通用版 | 采样加二分，好坏取决于步长；圆与直线、直线与直线都有闭式 |
 | `turn` 接上一句（`to [bend left] (2,1) -- ([turn]0:1cm)`） | 每种语句都要报告自己的末端切向；`-\|` 得先变成一段。同一条 `line` 里的 `turn` 已收，读的是前两点的方向 |
@@ -825,7 +853,7 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 
 | 类 | 库 | 去向 |
 | --- | --- | --- |
-| 坐标计算 | `calc`、`through`、`intersections`、`fixedpointarithmetic` | `calc` 的 `!t!` / `!1cm!` / `!角度:` / 投影都收了（§坐标与代数）；`through` 是 `circle … through=`；`intersections` 的通用版不做（圆/线/线三对已由 `meet` 闭式覆盖） |
+| 坐标计算 | `calc`、`through`、`intersections`、`fixedpointarithmetic` | `calc` 的 `!t!` / `!1cm!` / `!角度:` / 投影都收了（§坐标与代数），坐标前的 `[shift=]` 也收了；`through` 是 `circle … through=`；`intersections` 的通用版不做（圆/线/线三对已由 `meet` 闭式覆盖） |
 | 布局 | `positioning`、`fit`、`matrix`、`chains`、`trees`、`mindmap`、`graphs`、`automata`、`petri`、`er`、`circuits`、`folding`、`rdf` | 全是程序式布局。对应物是 `let` + 序列 + `tree`（布局在 Rust 里算，图只收结果）；`fit` 与 `(名字 below 42)` 是其中两个不需要迭代的特例，已经做了；`matrix` 的一行是 `row` |
 | 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`；蛇形只做了两点开口线的 `wave=`，括号是 `brace` 一条语句 |
 | 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 只有线性两色（`fill=a..b`）；径向、球面、图案、阴影都各要一套 |

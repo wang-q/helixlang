@@ -121,11 +121,11 @@ keeps every tutorial compiling and every figure next to its prose.
 
 [`docs/topics/`](docs/topics) is the other format, for the chapters of the manual
 that are reference rather than narrative. One page per subject, each example a few
-lines of code and the picture those lines draw — `coordinates.md` is nineteen
+lines of code and the picture those lines draw — `coordinates.md` is twenty
 ways to say where a point is: a literal pair, a name, an anchor, an angle on that
-anchor, a polar angle, a `t` along a path, a cross (`-|`), an offset, `!…!` in its
-three moods, a foot of a perpendicular, a crossing of two strokes, a step turned
-by the heading of the segment behind it — each with a
+anchor, a polar angle, a `t` along a path, a cross (`-|`), an offset, a shift on
+one coordinate, `!…!` in its three moods, a foot of a perpendicular, a crossing of
+two strokes, a step turned by the heading of the segment behind it — each with a
 240×180 card the reader can check against the grid. `paths.md` opens the two
 chapters on paths: where one statement ends, whether two ends join, and what
 `close` adds to walking back — then the ink a statement carries: `width=` straddles
@@ -141,7 +141,9 @@ the second pass is while `centers=` says how far apart the two lines run, and
 `out=` and `in=`, so a curve can leave one way and arrive another, and each end
 may be loosened on its own. A `parabola` is one `y = x²` between two points: its
 bend sits at the start unless `bendpos=` and `height=` or `apex=` move it, and
-each side of the bend is one quadratic arc. A `brace` spans two points with an
+each side of the bend is one quadratic arc. Writing `sin` or `cos` between two
+points of a `line` makes that step a quarter turn of a sine or cosine, and
+alternating the two makes a whole wave. A `brace` spans two points with an
 interval bracket, `amp=` and `aspect=` saying how high its tip stands and where
 along the span it sits. `fillrule=` then decides how a fill counts the boundary
 of a path that crosses itself, and `group clip=<name>` shows a group only inside

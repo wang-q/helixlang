@@ -9,7 +9,7 @@ use crate::ir::{
     P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Style,
 };
 use crate::{geom, math, palette, parse, runs, vars};
-use parse::{Coord, Diag, Key, Stmt, Value, nearest};
+use parse::{Coord, Diag, Key, Leg, Stmt, Value, nearest};
 
 /// A grid line that lands within this of the far corner counts as on it: the
 /// last line is eleven additions of `step`, not exactly the corner.
@@ -568,6 +568,7 @@ impl Compiler {
                 .map(|h| h.p),
             Coord::Derived { .. } => Some(xf.apply(self.silent_local(c, xf)?)),
             Coord::Aside { .. } => Some(xf.apply(self.silent_local(c, xf)?)),
+            Coord::Shift { .. } => Some(xf.apply(self.silent_local(c, xf)?)),
             // A step is measured from the point before it, which only a path
             // knows. The emit pass says so; here it is simply not a place yet.
             Coord::Rel { .. } => None,
@@ -601,6 +602,27 @@ impl Compiler {
         match c {
             Coord::Abs(x, y) => Some(xf.vector(P::new(*x, *y))),
             Coord::Polar { angle, radius } => Some(xf.vector(polar(*angle, *radius))),
+            // A moved coordinate is still a step, so `++([shift=…] 1, 0)` works.
+            Coord::Shift { by, at } => {
+                let a = self.silent_step(at, xf)?;
+                let b = self.silent_step(by, xf)?;
+                Some(P::new(a.x + b.x, a.y + b.y))
+            }
+            _ => None,
+        }
+    }
+
+    /// The same step before the frame is applied: the two parts of `shift=`
+    /// add up in the statement's own axes.
+    fn silent_step_local(&self, c: &Coord) -> Option<P> {
+        match c {
+            Coord::Abs(x, y) => Some(P::new(*x, *y)),
+            Coord::Polar { angle, radius } => Some(polar(*angle, *radius)),
+            Coord::Shift { by, at } => {
+                let a = self.silent_step_local(at)?;
+                let b = self.silent_step_local(by)?;
+                Some(P::new(a.x + b.x, a.y + b.y))
+            }
             _ => None,
         }
     }
@@ -685,6 +707,11 @@ impl Compiler {
             }
             Coord::Rel { .. } => None,
             Coord::Turn { .. } => None,
+            Coord::Shift { by, at } => {
+                let p = self.silent_local(at, xf)?;
+                let off = self.silent_step_local(by)?;
+                Some(P::new(p.x + off.x, p.y + off.y))
+            }
             Coord::Derived { base, ops } => {
                 let mut p = self.silent_local(base, xf)?;
                 for op in ops {
@@ -723,11 +750,21 @@ impl Compiler {
         let style = Style::default();
         match stmt {
             Stmt::Line {
-                pts, closed, keys, ..
+                pts,
+                steps,
+                closed,
+                keys,
+                ..
             } => {
                 let written = pts;
                 let pts = self.silent_run(written, xf)?;
                 let pts = self.trim_ends(&pts, written);
+                // A `sin` or `cos` step is the geometry, so the path table
+                // reports it as it is; the corner and the wave below both make
+                // the path out of points instead.
+                if steps.iter().any(|step| *step != Leg::Line) {
+                    return Some(self.curved(pts, steps, *closed, style));
+                }
                 // A wave changes the geometry the path table reports for the
                 // same reason a corner does: a label at `(name, 0.5)` belongs on
                 // the line the figure draws, not on the chord under it.
@@ -1019,7 +1056,11 @@ impl Compiler {
     fn emit_shape(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
         match stmt {
             Stmt::Line {
-                pts, closed, keys, ..
+                pts,
+                steps,
+                closed,
+                keys,
+                ..
             } => {
                 let line = stmt.line();
                 let written = pts;
@@ -1033,13 +1074,42 @@ impl Compiler {
                 let corner = self.corner(&mut keys);
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
+                let stepped = steps.iter().any(|step| *step != Leg::Line);
+                // Both of these rebuild the path out of straight pieces, which
+                // is not what a quarter sine between two points is.
+                if stepped {
+                    for (asked, name, why) in [
+                        (
+                            wave.is_some(),
+                            "wave",
+                            "蛇形是沿直线撒的，与 `sin` / `cos` 的段不同",
+                        ),
+                        (
+                            corner.asked(),
+                            "corner",
+                            "圆角磨的是两条直边的夹角，`sin` / `cos` 的段没有夹角",
+                        ),
+                    ] {
+                        if asked {
+                            self.diags.push(Diag {
+                                line,
+                                col: 1,
+                                msg: format!("`{name}=` 与 `sin` / `cos` 不能写在同一句 `line` 里：{why}"),
+                            });
+                        }
+                    }
+                }
                 let pts = match wave {
-                    Some((amp, len)) => {
+                    Some((amp, len)) if !stepped => {
                         self.waved(pts, amp, len, *closed, &corner, line)
                     }
-                    None => pts,
+                    _ => pts,
                 };
-                let item = self.stroked(pts, *closed, corner, style, line);
+                let item = if stepped {
+                    self.curved(pts, steps, *closed, style)
+                } else {
+                    self.stroked(pts, *closed, corner, style, line)
+                };
                 if *closed {
                     self.no_ends(&style, line, "闭合的 `line`");
                 } else {
@@ -2385,6 +2455,7 @@ impl Compiler {
                 xf.apply(p)
             }
             Coord::Aside { .. } => xf.apply(self.local_point(c, xf, line)),
+            Coord::Shift { .. } => xf.apply(self.local_point(c, xf, line)),
             Coord::Rel { .. } => self.rel_here(line),
             Coord::Turn { .. } => self.turn_here(line),
         }
@@ -2483,6 +2554,27 @@ impl Compiler {
 
     /// One operator's right-hand side, in the frame the operators work in, with
     /// the missing-name errors reported at the statement.
+    /// A step read in the statement's own frame, for `shift=`.
+    fn local_step(&mut self, c: &Coord, line: u32) -> P {
+        match c {
+            Coord::Abs(x, y) => P::new(*x, *y),
+            Coord::Polar { angle, radius } => polar(*angle, *radius),
+            Coord::Shift { by, at } => {
+                let a = self.local_step(at, line);
+                let b = self.local_step(by, line);
+                P::new(a.x + b.x, a.y + b.y)
+            }
+            _ => {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: "`shift=` 要一对数或极坐标：位移不从名字那里量".to_string(),
+                });
+                P::new(0.0, 0.0)
+            }
+        }
+    }
+
     fn local_point(&mut self, c: &Coord, xf: Xf, line: u32) -> P {
         match c {
             Coord::Abs(x, y) => P::new(*x, *y),
@@ -2508,6 +2600,11 @@ impl Compiler {
             },
             Coord::Rel { .. } => self.rel_here(line),
             Coord::Turn { .. } => self.turn_here(line),
+            Coord::Shift { by, at } => {
+                let p = self.local_point(at, xf, line);
+                let off = self.local_step(by, line);
+                P::new(p.x + off.x, p.y + off.y)
+            }
             Coord::Derived { .. } => xf.unapply(self.point(c, xf, line)),
             Coord::Aside { base, dir, dist } => match self.aside_edge(base, *dir, xf) {
                 Some(edge) => {
@@ -3883,6 +3980,29 @@ impl Compiler {
     /// "very short line segments … may cause inadvertent effects"
     /// (`pgfmanual-en-tikz-paths.tex:421`), which is exactly the silent
     /// degradation this language does not do.
+    /// A `line` whose steps are not all straight: `sin` and `cos` each make one
+    /// cubic between two points, and the straight steps stay straight.
+    fn curved(&self, pts: Vec<P>, steps: &[Leg], closed: bool, style: Style) -> Item {
+        let mut segs = Vec::with_capacity(steps.len() + usize::from(closed));
+        for (i, step) in steps.iter().enumerate() {
+            let (a, b) = (pts[i], pts[i + 1]);
+            segs.push(match step {
+                Leg::Line => Seg::Line(b),
+                Leg::Sin => geom::sine(a, b),
+                Leg::Cos => geom::cosine(a, b),
+            });
+        }
+        if closed {
+            segs.push(Seg::Line(pts[0]));
+        }
+        Item::Path {
+            start: pts[0],
+            segs,
+            closed,
+            style,
+        }
+    }
+
     fn stroked(
         &mut self,
         pts: Vec<P>,

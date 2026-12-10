@@ -422,6 +422,66 @@ parabola (176, 24) (230, 24) bendpos=1 height=40 stroke=warm width=2;
 路径。`apex=` 给的点若不与两端在同一条抛物线上，两半仍是两条抛物线，在接缝处水平相接：
 TikZ 对同一个情形只说“结果不是一条抛物线”（`:728`），没有替作者检查。
 
+### 正弦与余弦
+
+`sin` 与 `cos` 写在一句 `line` 的两个坐标之间，说的是这一步怎么走：`sin` 是正弦在 `[0, π/2]`
+上的那四分之一（`pgfmanual-en-tikz-paths.tex:793-805`），`cos` 是余弦的同段（`:807-819`）。
+一段的起点在写下的那个点，终点在下一个点，缩放在这两点之间做。
+
+两者的差别在两头：
+
+- `sin` 从最陡处出发，到终点时切线水平。
+- `cos` 从水平处出发，到终点时切线最陡。
+
+虚线是弦。左边一条 `sin`，起头比弦陡；右边一条 `cos`，平着出去，越走越陡。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+line (16, 20) (96, 70) stroke=text_dim dash=4,4;
+line (16, 20) sin (96, 70) stroke=text width=2;
+line (136, 20) (216, 70) stroke=text_dim dash=4,4;
+line (136, 20) cos (216, 70) stroke=accent width=2;
+```
+
+<!-- fig sine-steps -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 16 -20 L 96 -70" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<path d="M 16 -20 C 42.08 -45.6, 67.04 -70, 96 -70" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 136 -20 L 216 -70" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<path d="M 136 -20 C 164.96 -20, 189.92 -44.4, 216 -70" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+把 `sin` 与 `cos` 交替写，得到整条正弦：`sin` 落在峰或谷上（它的终点水平），下一段 `cos`
+从那里平着出发。第二张图上两周期就是这么拼的，每个峰与谷都圆，过零点没有折角——因为它
+是一条路径，不是几条各自起笔的线，所以 `dash` 一路排下去、`name=` 与 `arrow=` 也照常。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+line (1, 45) (239, 45) stroke=text_dim width=1;
+line (10, 45) sin (65, 70) cos (120, 45) sin (175, 20) cos (230, 45) stroke=warm width=2;
+```
+
+<!-- fig sine-wave -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 1 -45 L 239 -45" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 10 -45 C 27.93 -57.8, 45.09 -70, 65 -70 C 84.91 -70, 102.07 -57.8, 120 -45 C 137.93 -32.2, 155.09 -20, 175 -20 C 194.91 -20, 212.07 -32.2, 230 -45" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+接的顺序不能反。`sin` 与 `cos` 在接缝处都朝目标走，但一个是"从最陡到水平"、一个是"从水平
+到最陡"：接反了，前一段还在往上、后一段已经在往下，接缝处就出一个角。
+
+正弦不是多项式，三次贝塞尔没有精确的写法。这里用的是 PGF 的两个系数（`.326`、`.512`、
+`.638`，`basiclayer/pgfcorepathconstruct.code.tex:1339-1341`），与 TikZ 画的曲线重合；离精确
+的四分之一正弦，在参数中点处差不到宽度的百分之二。抛物线有精确的二次弧，正弦没有，这是
+两件事的分别。
+
+一步只能一种曲线：`(0,0) sin cos (1,1)` 里那一步说不清怎么走。`wave=` 沿直线撒、`corner=`
+磨两条直边的夹角，都与 `sin` / `cos` 说不到一起，写在同一句里会报错。
+
 ### 区间括号
 
 `brace` 在两点之间画一个区间括号：两端各是一个四分之一弯，中间平走，半路折出一个尖。尖比
@@ -1048,9 +1108,9 @@ rect (24, 24) (216, 136) stroke=text_dim;
 
 手册这两章还有几项，这里不实现：
 
-- **`sin` / `cos` / `svg` 操作 / `plot`**：都不做。正弦的每条语句只画四分之一周期，要交替
-  拼起来才有整条曲线；要画的曲线走数据（`points()`）或一条 `parabola`。`svg` 路径是输入格式，
-  不是一门作图的语法。
+- **`svg` 操作 / `plot`**：都不做。`svg` 路径是输入格式，不是一门作图的语法；`plot` 按公式
+  采样，坐标槽里放自由变量，要画的曲线走数据（`points()`）、一条 `parabola`，或者几段
+  `sin` / `cos`。
 - **`double equal sign distance`**：按等号两条横线的间距取数，TikZ 用它模仿等号；它是一套
   字号与间距的换算，不是这里的一个数。
 - **`dash expand off`**：把空档拉伸到正好铺满整条路径（`pgfmanual-en-tikz-actions.tex:364`），

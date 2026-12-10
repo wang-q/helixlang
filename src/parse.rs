@@ -109,6 +109,19 @@ pub enum Coord {
         /// The step, in the turned frame: a pair or a polar, as `++` takes.
         step: Box<Coord>,
     },
+    /// `([shift=(10, 0)] 1, 1)`: a coordinate moved by a step of its own.
+    ///
+    /// TikZ lets a coordinate carry options that apply to it alone, and `shift`
+    /// is the one of those that moves a point without changing what a number
+    /// means: `(5, 5)` is still five right and five up, just elsewhere
+    /// (`pgfmanual-en-tikz-coordinates.tex:66-76`). `xshift=` and `yshift=` are
+    /// the two one-axis spellings of the same thing.
+    Shift {
+        /// How far the coordinate moves: a pair or a polar step.
+        by: Box<Coord>,
+        /// What is being moved.
+        at: Box<Coord>,
+    },
     /// `++(1, 0)` or `+(1, 0)`: a step from the point written before it.
     ///
     /// TikZ's two prefixes, and the reason there are two. `++` makes the step
@@ -248,13 +261,32 @@ pub enum RowPiece {
     Math(String),
 }
 
+/// How one step of a `line` reaches the next point.
+///
+/// A `line` is a list of points; between two of them the path may be straight
+/// or a quarter turn of a sine. TikZ writes the same three things as path
+/// operations — `--`, `sin`, `cos` — and alternates `sin` and `cos` to make a
+/// whole wave (`pgfmanual-en-tikz-paths.tex:788-819`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Leg {
+    /// Straight on to the next point.
+    Line,
+    /// The quarter sine from this point to the next.
+    Sin,
+    /// The quarter cosine from this point to the next.
+    Cos,
+}
+
 /// Statement kinds the parser produces.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Stmt {
-    /// `line p… [close] keys;`
+    /// `line p… [sin|cos] [close] keys;`
     Line {
         /// Vertices.
         pts: Vec<Coord>,
+        /// How each vertex is reached from the one before it; one shorter than
+        /// `pts`, and empty for a single point.
+        steps: Vec<Leg>,
         /// `close` flag.
         closed: bool,
         /// Remaining options.
@@ -586,6 +618,10 @@ enum Tok {
     RParen,
     LBrace,
     RBrace,
+    /// `[`, only before a coordinate, for `([shift=(10, 0)] 1, 1)`.
+    LBracket,
+    /// `]`, closing those options.
+    RBracket,
     Comma,
     Semi,
     Eq,
@@ -697,6 +733,16 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                 i += 1;
                 col += 1;
                 Tok::RBrace
+            }
+            '[' => {
+                i += 1;
+                col += 1;
+                Tok::LBracket
+            }
+            ']' => {
+                i += 1;
+                col += 1;
+                Tok::RBracket
             }
             ',' => {
                 i += 1;
@@ -1401,6 +1447,7 @@ impl Parser {
                         },
                         None => Stmt::Line {
                             pts: vec![from.clone(), to],
+                            steps: vec![Leg::Line],
                             closed: false,
                             keys,
                             line: arm_line,
@@ -1445,6 +1492,14 @@ impl Parser {
                     return Ok(out);
                 }
                 Tok::LBrace | Tok::RBrace => return Ok(out),
+                Tok::LBracket | Tok::RBracket => {
+                    return Err(Diag {
+                        line,
+                        col,
+                        msg: "`[…]` 是坐标自己的选项，写在坐标里：`([shift=(10, 0)] 1, 1)`"
+                            .to_string(),
+                    });
+                }
                 Tok::LParen => out.push(Atom::Coord(self.coord()?)),
                 Tok::Plus => out.push(Atom::Coord(self.relative()?)),
                 Tok::Str(s) => {
@@ -1584,7 +1639,23 @@ impl Parser {
                 msg: "这里要一个坐标 `(x, y)`".to_string(),
             });
         }
+        // `([shift=(10, 0)] 1, 1)`: options for this one coordinate. TikZ calls
+        // them transformations, and `shift` is the only one that moves a point
+        // without changing what a number means.
+        let moved = if matches!(self.peek().map(|t| t.tok.clone()), Some(Tok::LBracket))
+        {
+            Some(self.coord_options()?)
+        } else {
+            None
+        };
         let (base, kind) = self.coord_atom()?;
+        let base = match moved {
+            Some(by) => Coord::Shift {
+                by: Box::new(by),
+                at: Box::new(base),
+            },
+            None => base,
+        };
         let mut ops = Vec::new();
         loop {
             let (line, col) = self.here();
@@ -1709,6 +1780,80 @@ impl Parser {
                 ops,
             })
         }
+    }
+
+    /// The options before a coordinate, `[shift=(10, 0)]` or
+    /// `[xshift=20]`. Only `shift` and its two one-axis spellings are read: the
+    /// rest of what TikZ accepts in those brackets are styles and colours, which
+    /// a coordinate has no use for here.
+    fn coord_options(&mut self) -> Result<Coord, Diag> {
+        self.at += 1; // `[`
+        let mut moved: Option<Coord> = None;
+        loop {
+            let (line, col) = self.here();
+            let Some(Token {
+                tok: Tok::Ident(name),
+                ..
+            }) = self.peek()
+            else {
+                return Err(Diag {
+                    line,
+                    col,
+                    msg: "坐标前的选项写成 `[shift=(10, 0)]`，要一个键".to_string(),
+                });
+            };
+            let name = name.clone();
+            self.at += 1;
+            if !self.eat(&Tok::Eq) {
+                return Err(Diag {
+                    line,
+                    col,
+                    msg: format!("`{name}` 是坐标的一个键，要写成 `{name}=…`"),
+                });
+            }
+            let value = match name.as_str() {
+                "shift" => self.coord()?,
+                "xshift" | "yshift" => {
+                    let n = self.number()?;
+                    if name == "xshift" {
+                        Coord::Abs(n, 0.0)
+                    } else {
+                        Coord::Abs(0.0, n)
+                    }
+                }
+                other => {
+                    return Err(Diag {
+                        line,
+                        col,
+                        msg: format!(
+                            "坐标前的选项只认 `shift=` / `xshift=` / `yshift=`，没有 `{other}=`"
+                        ),
+                    });
+                }
+            };
+            if moved.is_some() {
+                return Err(Diag {
+                    line,
+                    col,
+                    msg:
+                        "一段位移写一次就够：`shift=` 与 `xshift=` 不能叠在同一个坐标前"
+                            .to_string(),
+                });
+            }
+            moved = Some(value);
+            if !self.eat(&Tok::Comma) {
+                break;
+            }
+        }
+        if !self.eat(&Tok::RBracket) {
+            let (line, col) = self.here();
+            return Err(Diag {
+                line,
+                col,
+                msg: "坐标前的选项少了收尾的 `]`".to_string(),
+            });
+        }
+        Ok(moved.expect("checked"))
     }
 
     /// The atom at the head of a coordinate: `(10, 20)`, `(o)`, `(o, 0.5)`.
@@ -2140,7 +2285,89 @@ fn take_flag(keys: &mut Vec<Key>, name: &str) -> bool {
     found
 }
 
+/// Reads the atoms of a `line`: points, with `sin` or `cos` optionally said
+/// between two of them to make that step a quarter turn of a sine or cosine
+/// instead of a straight segment.
+fn build_line(atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
+    let mut pts: Vec<Coord> = Vec::new();
+    let mut steps: Vec<Leg> = Vec::new();
+    let mut next = Leg::Line;
+    let mut said = false;
+    let mut keys = Vec::new();
+    for atom in atoms {
+        // A bare word is lexed as a flag, so `sin` and `cos` arrive as keys with
+        // no value. They are not options: they say what the next step is.
+        let atom = match atom {
+            Atom::Key(k)
+                if k.value.is_none() && (k.name == "sin" || k.name == "cos") =>
+            {
+                Atom::Ident(k.name)
+            }
+            other => other,
+        };
+        match atom {
+            Atom::Coord(c) => {
+                if !pts.is_empty() {
+                    steps.push(next);
+                }
+                pts.push(c);
+                next = Leg::Line;
+                said = false;
+            }
+            Atom::Ident(word) if word == "sin" || word == "cos" => {
+                if pts.is_empty() {
+                    return Err(Diag {
+                        line,
+                        col,
+                        msg: format!("`{word}` 说的是两个点之间的那一段，前面还没有点"),
+                    });
+                }
+                if said {
+                    return Err(Diag {
+                        line,
+                        col,
+                        msg: "一段只能一种曲线：`sin` 与 `cos` 说不了同一步".to_string(),
+                    });
+                }
+                said = true;
+                next = if word == "sin" { Leg::Sin } else { Leg::Cos };
+            }
+            Atom::Key(k) => keys.push(k),
+            // A string on a `line` has never meant anything; keep it that way.
+            Atom::Str(_) | Atom::Ident(_) => {}
+        }
+    }
+    if said {
+        return Err(Diag {
+            line,
+            col,
+            msg: "`sin` / `cos` 后面要跟一个点，那一段才画得出来".to_string(),
+        });
+    }
+    if pts.len() < 2 {
+        return Err(Diag {
+            line,
+            col,
+            msg: format!("`line` 至少需要两个坐标，这里只有 {} 个", pts.len()),
+        });
+    }
+    let closed = keys.iter().any(|k| k.name == "close" && k.value.is_none());
+    keys.retain(|k| !(k.name == "close" && k.value.is_none()));
+    Ok(Stmt::Line {
+        pts,
+        steps,
+        closed,
+        keys,
+        line,
+    })
+}
+
 fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
+    // A `line` reads its atoms in order, because `sin` and `cos` say what the
+    // step to the next point is; every other statement just collects them.
+    if word == "line" {
+        return build_line(atoms, line, col);
+    }
     let mut coords = Vec::new();
     let mut strings = Vec::new();
     let mut keys = Vec::new();
@@ -2154,22 +2381,6 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
     }
     let bad = |msg: String| Diag { line, col, msg };
     match word {
-        "line" => {
-            if coords.len() < 2 {
-                return Err(bad(format!(
-                    "`line` 至少需要两个坐标，这里只有 {} 个",
-                    coords.len()
-                )));
-            }
-            let closed = keys.iter().any(|k| k.name == "close" && k.value.is_none());
-            keys.retain(|k| !(k.name == "close" && k.value.is_none()));
-            Ok(Stmt::Line {
-                pts: coords,
-                closed,
-                keys,
-                line,
-            })
-        }
         "curve" => {
             if coords.len() != 4 {
                 return Err(bad(format!(

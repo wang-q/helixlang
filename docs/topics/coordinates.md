@@ -480,6 +480,55 @@ circle (a -| b + (0, 45)) r=5 fill=accent;
 </svg>
 <!-- /fig -->
 
+### 坐标自己的选项
+
+方括号写在坐标的括号里、坐标之前：`([xshift=60] 150, 150)`。它只作用于这一个坐标，下一个
+坐标照旧。里面只认三个键，都是位移：`shift=` 收一对数或极坐标，`xshift=` 与 `yshift=` 各收
+一个数（`pgfmanual-en-tikz-coordinates.tex:66-76`）。位移在语句自己的坐标系里量，组的
+`rotate=` 带着它一起转。
+
+```hxs
+rect (0, 0) (240, 150) fill=bg;
+grid (0, 0) (240, 150) step=30 stroke=border;
+line (30, 30) (150, 150) stroke=text width=2;
+line (30, 30) ([xshift=60] 150, 150) stroke=warm width=2;
+circle ([shift=(-30:50)] 150, 150) r=4 fill=accent;
+```
+
+<!-- fig shift -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -151 241 151.5" width="241" height="151.5">
+<rect x="0" y="-150" width="240" height="150" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -30 L 150 -150" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 30 -30 L 210 -150" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<circle cx="193.3" cy="-125" r="4" fill="#73d9ff"/>
+</svg>
+<!-- /fig -->
+
+白线从 (30, 30) 到 (150, 150)。橙线的起点一样，终点带 `[xshift=60]`，落在两格右边：位移
+只加在带方括号的那个坐标上，另一个不动，线因此比白线平。蓝点是橙线的终点再加
+`[shift=(-30:50)]`，沿 −30° 走 50 落到它的右下方。
+
+`+` 与 `++` 的括号里也能写：`++([shift=(135:18)] 30:100)` 先把 30° 的步子挪过 18，再走
+100。手册第一张图的两根红线就是这样，一根用 `[xshift=3pt]`，一根用 `+([shift=(135:5pt)]
+30:2cm)`。
+
+位移只从数上量，不从名字那里量：`[shift=(a)]` 不是一段位移，是一处位置。
+
 ### 从边上让开一段
 
 `(r right 90)` 从 `r` 的右边起步，再向右走 90。距离从边界量起而不是从中心量起，所以框变大时
@@ -909,8 +958,6 @@ group at=(60, 60) rotate=20 {
   `\tikzdeclarecoordinatesystem` 是一路的，都给一段代码留了入口：自定义坐标系收到参数后，
   要自己写出 `\pgf@x`、`\pgf@y`。这门语言的坐标在编译期折成数，没有一段代码可以在那里
   执行。数据里的值要落成坐标，写进 `let` 先算。
-- 坐标前的选项 `([shift={(10, 0)}] 1, 1)`：坐标已经有算子与 `group` 两个入口，再加一层选项
-  只是同一件事的第三种写法。
 - `name intersections`：这里拆成两条语句，`name=` 给路径取名，`meet` 算交点。两个圆、圆与
   直线、两条直线都有闭式解，不必采样二分；带曲线的路径仍要采样，所以那种求交没有
   （[`HELIXLANG.md`](../HELIXLANG.md) §2.2 的 `meet`）。

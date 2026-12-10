@@ -783,6 +783,35 @@ pub fn wave(a: P, b: P, amplitude: f32, wavelength: f32) -> Result<Vec<P>, NoWav
 
 /// A parabola through `a` and `b` whose bend is `apex`.
 ///
+/// One quarter turn of a sine, from `a` to `b`, the way PGF draws it.
+///
+/// `\pgfpathsine` (`basiclayer/pgfcorepathconstruct.code.tex:1331-1343`) maps
+/// the interval `[0, π/2]` onto the vector `b - a` and carries it as one cubic
+/// whose controls sit at `.326` and `.638` of the width, at `.512` and all of
+/// the height — horizontal at `a`, vertical at `b`. A sine is not a polynomial,
+/// so unlike a parabola there is no exact cubic to write down; these are PGF's
+/// numbers, kept so that a wave here lands where TikZ's wave lands.
+pub fn sine(a: P, b: P) -> IrSeg {
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    IrSeg::Curve {
+        c1: P::new(a.x + 0.326 * dx, a.y + 0.512 * dy),
+        c2: P::new(a.x + 0.638 * dx, a.y + dy),
+        to: b,
+    }
+}
+
+/// One quarter turn of a cosine, from `a` to `b`: [`sine`] with its ends
+/// swapped, so the curve leaves `a` vertical and arrives at `b` level. Controls
+/// at `.362` and `.674` of the width (`pgfcorepathconstruct.code.tex:1356-1368`).
+pub fn cosine(a: P, b: P) -> IrSeg {
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    IrSeg::Curve {
+        c1: P::new(a.x + 0.362 * dx, a.y),
+        c2: P::new(a.x + 0.674 * dx, a.y + 0.488 * dy),
+        to: b,
+    }
+}
+
 /// The bend is the point where the curve turns: its tangent there is
 /// horizontal, which is what "a shifted and scaled `y = x²`" fixes. TikZ's
 /// `parabola` starts with the bend at the old current point and lets a key move
