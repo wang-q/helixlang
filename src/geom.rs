@@ -773,3 +773,71 @@ pub fn wave(a: P, b: P, amplitude: f32, wavelength: f32) -> Result<Vec<P>, NoWav
     out.push(b);
     Ok(out)
 }
+
+/// The four curves and two straight pieces of an interval brace, laid along
+/// the chord from `a` to `b`.
+///
+/// PGF's `brace` decoration (`pgflibrarydecorations.pathreplacing.code.tex:140-176`)
+/// draws it in six steps: a quarter turn off the start, a straight run along the
+/// middle, two curves into the tip at half way, a run out of it, and a quarter
+/// turn into the far end. The tip stands `amp` above the chord; the two
+/// shoulders (`yc` at the near end, `xc` at the far one) are `amp` wide until
+/// the chord is too short for both, and then they shrink to half of their share
+/// of the length so the brace still fits. `aspect` is where the tip sits along
+/// the chord, half by default.
+///
+/// The tip rises to the left of the direction of travel, the same side `bend`'s
+/// positive `out` turns to; `mirror` puts it on the other side.
+///
+/// Returns the first point and the segments after it, as IR segments: this
+/// assembles a path rather than reading one.
+pub fn brace(a: P, b: P, amp: f32, aspect: f32, mirror: bool) -> (P, Vec<IrSeg>) {
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    let len = (dx * dx + dy * dy).sqrt();
+    if len <= 1e-6 || amp <= 0.0 {
+        // Nothing to bow between, or nothing to bow by: the caller reports it.
+        return (a, vec![IrSeg::Line(b)]);
+    }
+    let (ux, uy) = (dx / len, dy / len);
+    let side = if mirror { -1.0 } else { 1.0 };
+    let (nx, ny) = (-uy * side, ux * side);
+    let at = |x: f32, y: f32| P::new(a.x + ux * x + nx * y, a.y + uy * x + ny * y);
+    let aspect = aspect.clamp(0.0, 1.0);
+    let mid = aspect * len;
+    // PGF shrinks a shoulder to half its share of the chord when two amplitudes
+    // would not fit (`:143-152`), so a short brace flattens instead of folding
+    // over itself.
+    let yc = if 2.0 * amp > aspect * len {
+        0.5 * aspect * len
+    } else {
+        amp
+    };
+    let raw = aspect * len - len;
+    let xc = if -2.0 * amp < raw { -0.5 * raw } else { amp };
+    let half = 0.5 * amp;
+    let segs = vec![
+        IrSeg::Curve {
+            c1: at(0.15 * yc, 0.3 * amp),
+            c2: at(0.5 * yc, half),
+            to: at(yc, half),
+        },
+        IrSeg::Line(at(mid - yc, half)),
+        IrSeg::Curve {
+            c1: at(mid - 0.5 * yc, half),
+            c2: at(mid - 0.15 * yc, 0.7 * amp),
+            to: at(mid, amp),
+        },
+        IrSeg::Curve {
+            c1: at(mid + 0.15 * xc, 0.7 * amp),
+            c2: at(mid + 0.5 * xc, half),
+            to: at(mid + xc, half),
+        },
+        IrSeg::Line(at(len - xc, half)),
+        IrSeg::Curve {
+            c1: at(len - 0.5 * xc, half),
+            c2: at(len - 0.15 * xc, 0.3 * amp),
+            to: at(len, 0.0),
+        },
+    ];
+    (a, segs)
+}

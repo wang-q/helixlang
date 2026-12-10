@@ -638,6 +638,22 @@ PGF 的 snake 走固定宽度的状态，剩下的弦画直线
 
 三条限制，都是"说不清就不画"：只有两点的开口线；与 `corner=` 互斥；两端不在形状上裁。
 
+### `brace` 是一条语句，不是装饰器
+
+TikZ 的 `brace` 是 `decorations.pathreplacing` 的一个装饰：`\draw [decorate, decoration=brace]`
+把一条直线换成括号，参数 `amplitude` 与 `aspect`（`pgfmanual-en-library-decorations.tex:423-434`）。
+装饰器要求"沿一条任意路径走，按弧长撒东西"，那是这套输出模型没有的能力，也是
+`decorations` 一系整体不做的理由。
+
+括号只需要两个点，所以它在这儿是一条语句：`brace a b amp=n aspect=r`。几何照 PGF 的六步
+（`pgflibrarydecorations.pathreplacing.code.tex:140-176`）：一个四分之一弯、一段平走、两段折
+进尖、一段从尖出去、一个四分之一弯收尾，尖在弦的法向上、高出 `amp`。两处细节才让短括号
+好看：两个肩本来是 `amp` 宽，若 `2 × amp` 放不进各自那半段，就缩到那半段的一半
+（`:143-152`），于是短弦上的括号变扁而不是对折。`aspect` 只挪尖，不换别的数。
+
+尖朝行进方向的左边，与 `bend` 的正角同侧；`mirror` 翻到另一边。这与 TikZ 的 `mirror` 同义：
+它翻的是尖，不是整个图形。
+
 ## 墨
 
 ### 默认墨
@@ -702,7 +718,7 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 | --- | --- | --- |
 | 坐标计算 | `calc`、`through`、`intersections`、`fixedpointarithmetic` | `calc` 的 `!t!` / `!1cm!` / `!角度:` / 投影都收了（§坐标与代数）；`through` 是 `circle … through=`；`intersections` 的通用版不做（圆/线/线三对已由 `meet` 闭式覆盖） |
 | 布局 | `positioning`、`fit`、`matrix`、`chains`、`trees`、`mindmap`、`graphs`、`automata`、`petri`、`er`、`circuits`、`folding`、`rdf` | 全是程序式布局。对应物是 `let` + 序列 + `tree`（布局在 Rust 里算，图只收结果）；`fit` 与 `(名字 below 42)` 是其中两个不需要迭代的特例，已经做了 |
-| 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`；蛇形只做了两点开口线的 `wave=` |
+| 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`；蛇形只做了两点开口线的 `wave=`，括号是 `brace` 一条语句 |
 | 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 只有线性两色（`fill=a..b`）；径向、球面、图案、阴影都各要一套 |
 | 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`；散点标记等第一张要它的图 |
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点，节点只有 `text` / `math` |
@@ -712,8 +728,7 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 
 ## 还没有的
 
-**等一张图**：`row`（第一句中文夹公式）、`brace`（第一张区间括号）、
-`clip`（第一张非裁不可的图）。
+**等一张图**：`row`（第一句中文夹公式）、`clip`（第一张非裁不可的图）。
 
 **等一个触发**：
 

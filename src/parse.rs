@@ -267,6 +267,23 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
+    /// `brace a b amp=n keys;`
+    Brace {
+        /// Endpoints.
+        from: Coord,
+        /// Endpoints.
+        to: Coord,
+        /// How far the tip stands off the chord.
+        amp: f32,
+        /// Where along the chord the tip sits, as a fraction of its length.
+        aspect: f32,
+        /// Which side the tip rises on: PGF's `mirror`.
+        mirror: bool,
+        /// Options.
+        keys: Vec<Key>,
+        /// Line the statement starts on, for diagnostics.
+        line: u32,
+    },
     /// `arc center=… r=… from=… to=… keys;`
     Arc {
         /// Centre.
@@ -474,6 +491,7 @@ impl Stmt {
             Stmt::Line { line, .. }
             | Stmt::Curve { line, .. }
             | Stmt::Bend { line, .. }
+            | Stmt::Brace { line, .. }
             | Stmt::Arc { line, .. }
             | Stmt::Wedge { line, .. }
             | Stmt::Rect { line, .. }
@@ -2053,6 +2071,65 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 line,
             })
         }
+        "brace" => {
+            if coords.len() != 2 {
+                return Err(bad(format!(
+                    "`brace` 要两个坐标（区间的两端），这里给了 {} 个",
+                    coords.len()
+                )));
+            }
+            let mut it = coords.into_iter();
+            let from = it.next().expect("two");
+            let to = it.next().expect("two");
+            // `mirror` is a bare key like `close`: it says which side.
+            let mirror = keys.iter().any(|k| k.name == "mirror" && k.value.is_none());
+            keys.retain(|k| !(k.name == "mirror" && k.value.is_none()));
+            let mut amp = None;
+            let mut aspect = None;
+            let mut bad_key = None;
+            keys.retain(|k| {
+                let slot = match k.name.as_str() {
+                    "amp" => &mut amp,
+                    "aspect" => &mut aspect,
+                    _ => return true,
+                };
+                match k.value {
+                    Some(Value::Num(n)) => *slot = Some(n as f32),
+                    _ => bad_key = Some((k.line, k.col, k.name.clone())),
+                }
+                false
+            });
+            if let Some((line, col, name)) = bad_key {
+                return Err(Diag {
+                    line,
+                    col,
+                    msg: format!("`brace` 的 `{name}=` 要一个数"),
+                });
+            }
+            let amp = amp.unwrap_or(10.0);
+            let aspect = aspect.unwrap_or(0.5);
+            if amp <= 0.0 {
+                return Err(bad(format!(
+                    "`brace` 的 `amp=` 是尖离弦多远，要大于 0，这里 {}",
+                    amp
+                )));
+            }
+            if !(0.0..=1.0).contains(&aspect) {
+                return Err(bad(format!(
+                    "`brace` 的 `aspect=` 说尖落在弦的几分之几处，要在 0 与 1 之间，这里 {}",
+                    aspect
+                )));
+            }
+            Ok(Stmt::Brace {
+                from,
+                to,
+                amp,
+                aspect,
+                mirror,
+                keys,
+                line,
+            })
+        }
         "arc" => {
             let mut center = None;
             let mut r = None;
@@ -2449,9 +2526,9 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
 }
 
 /// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 17] = [
-    "line", "curve", "bend", "arc", "wedge", "rect", "grid", "circle", "text", "math",
-    "point", "meet", "tree", "group", "style", "layer", "edges",
+pub const STATEMENTS: [&str; 18] = [
+    "line", "curve", "bend", "brace", "arc", "wedge", "rect", "grid", "circle", "text",
+    "math", "point", "meet", "tree", "group", "style", "layer", "edges",
 ];
 
 fn nearest_suffix(word: &str, candidates: &[&str]) -> String {

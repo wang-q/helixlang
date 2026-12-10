@@ -115,6 +115,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `line` | `line <坐标> <坐标> [<坐标>…] [close] [corner=<数或列表>] 键…;` | 折线；`close` 收口；`corner=` 把顶角磨圆，一个数管全部，列表一个角一个数；两点的开口线可以写 `wave=`（§2.2 的键表） |
 | `curve` | `curve <p0> <c1> <c2> <p1> 键…;` | 三次贝塞尔，四个点都要写 |
 | `bend` | `bend <起点> <终点> [angle=<度> \| out=<度> in=<度>] [looseness=<数>] [outloose=<数>] [inloose=<数>] [mindist=<数>] 键…;` | 三次弧：`angle=` 是两端对称的弓形（默认 30，即 TikZ 的 `bend angle`），`out=` / `in=` 各说一端的控制点往哪边；控制点在各端 `0.3915 × 弦长 × 那端的松紧` 处，都不短于 `mindist=` |
+| `brace` | `brace <起点> <终点> [amp=<数>] [aspect=<数>] [mirror] 键…;` | 区间括号：两端各一个四分之一弯、中间平走、半路折出尖；`amp` 是尖高出弦多少（默认 10），`aspect` 是尖落在弦的几分之几处（默认 0.5），`mirror` 把它翻到另一侧 |
 | `edges` | `edges <起点> [公用键…] { (<终点>) [angle=<度>] 键…; … }` | 一条语句挂几条边：每一臂就是一条 `line`（有 `angle=` 时是一条 `bend`） |
 | `arc` | `arc center=<坐标> r=<数> from=<度> to=<度> 键…;` | 圆弧：`to` 比 `from` 大就逆时针，小就顺时针，差按写出来的算（`from=0 to=-90` 是顺时针的四分之一，`from=350 to=10` 是顺时针走 340°，与 TikZ 的 `arc (350:10:…)` 同一条，`pgfcorepathconstruct.code.tex:276`） |
 | `wedge` | `wedge center=<坐标> inner=<数> outer=<数> from=<度> to=<度> 键…;` | 环形扇区（轮盘、进度环那一格）；两条半径夹一圈带子，`fill` 填带子、`stroke` 描轮廓 |
@@ -386,6 +387,8 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `outloose` | 数（仅 `bend`）：只乘起点那一臂，TikZ 的 `out looseness`；写在 `looseness=` 之上 | 等于 `looseness` |
 | `inloose` | 数（仅 `bend`）：只乘终点那一臂，TikZ 的 `in looseness` | 等于 `looseness` |
 | `mindist` | 长度（仅 `bend`）：两臂都不得短于这个数，TikZ 的 `min distance`；在乘完松紧之后生效，所以松紧很小时仍有一段看得见的弯 | `0` |
+| `amp` | 长度（仅 `brace`）：尖离弦多远，PGF 的 `amplitude`；要大于 0 | `10` |
+| `aspect` | 比例（仅 `brace`）：尖落在弦的几分之几处，PGF 的 `aspect`；`0` 与 `1` 之间 | `0.5` |
 | `through` | 名字（仅 `circle`）：半径是圆心到这个点的距离，TikZ 的 `circle through`；与 `r=`、`fit`、`text=` 互斥 | 无 |
 | `take` | 方向词 `above` / `below` / `left` / `right`（可连写成角，仅 `meet`）：两个交点取哪一个 | 只有一个交点时无 |
 | `wave` | `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与 `corner=` 互斥 | 不写即直线 |
@@ -901,7 +904,8 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
   `text (0, $x + 12)` 仍然报错，要写 `text (0, $( $x + 12 ))`。没有拼接、没有类型推断、
   没有条件、没有运行期求值。
 - clip、渐变、图案、透明度组、滤镜、`<use>`。
-- 装饰：snake、brace、箭头库的自定义 tip（只保留内置的两种 tip）。
+- 装饰：`decorations` 的通用机制（沿路径撒标记）、snake 的其余形态、箭头库的自定义 tip
+  （只保留内置的两种 tip）。`brace` 是一条语句，不是装饰器，见 §2.2。
 - 图形库：calc、fit、matrix、shapes、3D。calc 按核心算子的样子收进来了（§2.1）：`!t!`、`!1cm!`、
   `!t!角度:` 与投影；`($ … $)` 那种写法不收，坐标直接写，不用包一层 `$`。positioning 的
   `below=of` 以坐标 `(名字 below 42)` 落地（§2.2），所以它不是"没做"，是换了个位置说；
@@ -1848,6 +1852,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | --- | --- | --- |
 | 语法 / 语义 | 文本 → IR：命名点、坐标代数（`-\|` `\|-` `+` `!…!`）、形状锚点、重名、样式优先级、作用域、键的报错 | `tests/dsl.rs` |
 | 一条语句挂几条边 | 一臂一条路径、起点也裁边、`angle=` 是弧、块头键下发、臂上键盖过块头、空块、块头只收键 | `tests/edges.rs` |
+| 区间括号 | 六段的分界、尖在弦中点上方 `amp`、`mirror` 只换边、尖在行进方向左侧、`aspect` 挪尖并改变两肩、短弦把肩压扁、`name=` 之后 `(名字, t)` 取得到尖、非数与越界报错 | `tests/brace.rs` |
 | 相对摆放 | `(名字 below 42)` 量边不量中心、默认 60、角上落在盒角（圆的在弧上）、与 `(名字.角词)` 同一点、转过组里跟着转、未定义的名字报错 | `tests/aside.rs` |
 | 极坐标 | 90° 朝上（y 向上）、半径就是那段距离、角度可绕可负、负半径报错并给出加 180° 的写法、是普通原子（能进 `-\|`）、写在语句自己的坐标系里 | `tests/polar.rs` |
 | 步进与投影 | `!t!` 仍是比例、`!1cm!` 从起点量且不随另一端动、可以走出线段、`!90:` 逆时针转且长度不变、比例也能转、垂足落在直线上（含段外）、空射线上要长度报错、投影三点重合报错、不认的单位报错 | `tests/calc.rs` |
@@ -1962,8 +1967,8 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 - **闭合形状取名**：现在报错，报法见 §2.4。触发条件：要标"矩形的某条边"那天——先得定闭合
   路径的 `t` 从哪里起、往哪个方向走；`resolve` 的起点已经定了，缺的是"起点之后先走哪条边"
   这条承诺。
-- **`brace`**：区间括号（四条 cubic：两段弧、一个尖、两段回程）。触发条件：第一张需要它的图。
-  `wedge` 的先例是"一条语句就够"，不为它建"沿路径撒标记"的通用机制。
+- **`brace`**：已经落地（`amp=` / `aspect=` / `mirror`）。它仍是一条语句，不是"沿路径撒标记"
+  的通用机制；`decorations` 一系的其余装饰（snake 只有 `wave=`）照旧不做。
 
 ## 10. 弧与箭头：三条已定的规则
 

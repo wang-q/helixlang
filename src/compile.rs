@@ -755,6 +755,24 @@ impl Compiler {
                     style,
                 })
             }
+            Stmt::Brace {
+                from,
+                to,
+                amp,
+                aspect,
+                mirror,
+                ..
+            } => {
+                let a = self.silent_point(from, xf)?;
+                let b = self.silent_follow(to, xf, a)?;
+                let (start, segs) = geom::brace(a, b, *amp, *aspect, *mirror);
+                Some(Item::Path {
+                    start,
+                    segs,
+                    closed: false,
+                    style,
+                })
+            }
             Stmt::Curve { pts, .. } => {
                 let p = self.silent_curve(pts, xf)?;
                 Some(Item::Curve {
@@ -981,6 +999,32 @@ impl Compiler {
                     c1,
                     c2,
                     p3,
+                    style,
+                };
+                self.no_direction(&item, &style, line);
+                self.push(item);
+            }
+            Stmt::Brace {
+                from,
+                to,
+                amp,
+                aspect,
+                mirror,
+                keys,
+                ..
+            } => {
+                let line = stmt.line();
+                let a = self.point(from, xf, line);
+                let b = self.follow(to, xf, a, line);
+                let mut keys = self.keys(keys.clone());
+                let _ = keys.take("name");
+                let style = self.resolve_ink(&mut keys, Ink::Stroke);
+                self.report_leftovers(&keys);
+                let (start, segs) = geom::brace(a, b, *amp, *aspect, *mirror);
+                let item = Item::Path {
+                    start,
+                    segs,
+                    closed: false,
                     style,
                 };
                 self.no_direction(&item, &style, line);
@@ -4349,6 +4393,7 @@ fn path_name(stmt: &Stmt) -> Option<&str> {
         Stmt::Line { keys, .. }
         | Stmt::Curve { keys, .. }
         | Stmt::Bend { keys, .. }
+        | Stmt::Brace { keys, .. }
         | Stmt::Arc { keys, .. } => keys,
         _ => return None,
     };

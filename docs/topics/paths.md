@@ -347,6 +347,39 @@ bend (130, 32) (224, 32) angle=45 looseness=0.12 mindist=22 stroke=warm width=2;
 弦 94 长，臂只有 4.4，灰那条几乎就是直线；`mindist=22` 把两臂抬到 22，同样两个角度就画出
 一段弧。
 
+### 区间括号
+
+`brace` 在两点之间画一个区间括号：两端各是一个四分之一弯，中间平走，半路折出一个尖。尖比
+弦高 `amp=`（默认 10），`aspect=` 说尖落在弦的几分之几处（默认一半），`mirror` 把尖翻到
+另一侧。TikZ 的 `brace` 是一个 decoration（`pgfmanual-en-library-decorations.tex:423`），
+这里是一条语句：它画的就是这条路径，不往上面撒别的东西。
+
+几何与 PGF 的 `brace` 装饰同一套（`pgflibrarydecorations.pathreplacing.code.tex:140-176`）：
+四条曲线、两段直线，两个肩各 `amp` 宽。弦短到放不下两个 `amp` 时，两个肩缩到各自那段长度的
+一半，括号因此变扁，不会对折起来。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+line (20, 32) (110, 32) stroke=text_dim dash=4,4;
+brace (20, 32) (110, 32) amp=18 stroke=accent width=1.6;
+line (130, 32) (220, 32) stroke=text_dim dash=4,4;
+brace (130, 32) (220, 32) amp=18 aspect=0.35 stroke=warm width=1.6;
+```
+
+<!-- fig brace -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 20 -32 L 110 -32" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<path d="M 20 -32 C 22.7 -37.4, 29 -41, 38 -41 L 47 -41 C 56 -41, 62.3 -44.6, 65 -50 C 67.7 -44.6, 74 -41, 83 -41 L 92 -41 C 101 -41, 107.3 -37.4, 110 -32" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 130 -32 L 220 -32" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<path d="M 130 -32 C 132.36 -37.4, 137.88 -41, 145.75 -41 L 145.75 -41 C 153.62 -41, 159.14 -44.6, 161.5 -50 C 164.2 -44.6, 170.5 -41, 179.5 -41 L 202 -41 C 211 -41, 217.3 -37.4, 220 -32" fill="none" stroke="#ffb861" stroke-width="1.6" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+两条虚线是弦，两个括号的 `amp` 都是 18。左边尖在正中，是默认的 `aspect=0.5`；右边
+`aspect=0.35`，尖往前挪了，括号的两半因此一长一短。尖朝行进方向的左边，`mirror` 让它朝
+另一边。
+
 ## 描边
 
 手册第 15 章问的是路径画好之后拿它做什么：线宽、颜色、虚线、箭头、端头、拐角、填充。
