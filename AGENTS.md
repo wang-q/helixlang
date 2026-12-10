@@ -26,6 +26,7 @@ $ python tools/manual.py 147                    # 渲手册一页 / --panels 只
 | 接到的是哪一轮、剩下什么 | `HANDOFF.md` |
 | 语法、语义、报错口径 | `docs/HELIXLANG.md`（冲突时以它为准） |
 | 为什么这样定、TikZ 里怎么做 | `docs/DESIGN.md` |
+| 读 TikZ 与 CeTZ 时记的几处对照 | `docs/design/`（笔记，不改规范） |
 | 一篇文章配一张图 | `docs/tutorials/` |
 | 一个主题配十几张小图 | `docs/topics/` |
 | 说明文怎么写 | `docs/WRITING.md` |
