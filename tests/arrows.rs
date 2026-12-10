@@ -1,8 +1,9 @@
 //! Where an arrow may go, and which way it points.
 //!
-//! The diagnostics half is the rule in `docs/HELIXLANG.md` §3.1: an `arrow`
-//! on a shape with no ends, or on a path with no length, is an error instead of
-//! being accepted and silently dropped.
+//! The diagnostics half is the rule in `docs/HELIXLANG.md` §3.1: an `arrow` on
+//! a shape with no ends, or on a path told not to stroke, is an error instead of
+//! being accepted and silently dropped. A path with no length is not: TikZ puts
+//! its tips on that spot, pointing up (`tests/tips_when.rs`).
 
 use helixlang::{Diag, compile};
 
@@ -105,17 +106,19 @@ fn an_arrow_inherited_from_a_style_is_still_reported() {
     );
 }
 
+/// A path whose points all sit on one spot used to be an error here. TikZ has
+/// an answer for it — the tips go on the spot, pointing up
+/// (`pgfmanual-en-tikz-arrows.tex:188-193`) — so the rule moved to
+/// `tests/tips_when.rs`, and only `tips=proper` silences them there.
 #[test]
-fn an_arrow_on_a_path_with_no_length_is_reported() {
+fn an_arrow_on_a_path_with_no_length_is_not_an_error() {
     for src in [
         "line (0, 0) (0, 0) arrow=end;",
         "arc center=(0, 0) r=10 from=0 to=0 arrow=end;",
         "curve (0, 0) (0, 0) (0, 0) (0, 0) arrow=end;",
         "bend (0, 0) (0, 0) angle=45 arrow=end;",
     ] {
-        let d = diags(src);
-        assert_eq!(d.len(), 1, "{src} → {d:?}");
-        assert!(d[0].msg.contains("没有长度"), "{src} → {}", d[0].msg);
+        ok(src);
     }
 }
 

@@ -488,17 +488,27 @@ pub fn arrow_ends(path: &Path) -> Option<Ends> {
     if path.closed {
         return None;
     }
-    let end = at(path, 1.0)?;
-    let start = at(path, 0.0)?;
+    if let (Some(end), Some(start)) = (at(path, 1.0), at(path, 0.0)) {
+        return Some(Ends {
+            start: End {
+                tip: start.p,
+                dir: (-start.tangent.0, -start.tangent.1),
+            },
+            end: End {
+                tip: end.p,
+                dir: end.tangent,
+            },
+        });
+    }
+    // A subpath whose points all sit on one spot has no length, so `at` cannot
+    // answer a tangent there. TikZ still puts tips at that spot, pointing
+    // upward (`pgfmanual-en-tikz-arrows.tex:188-193`), and both ends of such a
+    // path are that one point.
+    let p = eval(path.segs.first()?, 0.0).0;
+    let up = (0.0, 1.0);
     Some(Ends {
-        start: End {
-            tip: start.p,
-            dir: (-start.tangent.0, -start.tangent.1),
-        },
-        end: End {
-            tip: end.p,
-            dir: end.tangent,
-        },
+        start: End { tip: p, dir: up },
+        end: End { tip: p, dir: up },
     })
 }
 

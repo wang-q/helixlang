@@ -6,7 +6,7 @@ use std::sync::Arc;
 use crate::font::{Cut, Face, Font};
 use crate::ir::{
     ANCHORS, Anchor, Arrow, Bounds, Cap, Dash, Figure, FillRule, Item, Join, MathStyle,
-    P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Style,
+    P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Style, Tips,
 };
 use crate::{geom, math, palette, parse, runs, tips, vars};
 use parse::{Coord, Diag, Key, Leg, Stmt, Value, nearest};
@@ -3541,8 +3541,13 @@ impl Compiler {
         Some((start, count as i32))
     }
 
-    /// Rejects `arrow` on an open path with no length: the head would have no
-    /// direction to point in, so it would be silently dropped.
+    /// Checks that an `arrow` written on this path has somewhere to go: it
+    /// draws on the stroke, so there has to be one, and the `tips=` key must
+    /// not have silenced it for this path.
+    ///
+    /// A path with no length is no longer an error: TikZ puts the tips at that
+    /// one spot, pointing upward, and `tips=proper` is the key that leaves them
+    /// off (`pgfmanual-en-tikz-arrows.tex:188-193`).
     fn no_direction(&mut self, item: &Item, style: &Style, line: u32) {
         if matches!(style.arrow, Arrow::No) {
             return;
@@ -3550,12 +3555,7 @@ impl Compiler {
         let Some(path) = geom::resolve(item) else {
             return;
         };
-        if geom::length(&path) <= 0.0 {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: "这条路径没有长度，画不了箭头".into(),
-            });
+        if !style.heads_drawn(geom::length(&path)) {
             return;
         }
         if style.stroke.is_none() {
@@ -6270,12 +6270,13 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 61] = [
+pub const KEY_NAMES: [&str; 62] = [
     "stroke",
     "fill",
     "width",
     "dash",
     "arrow",
+    "tips",
     "cap",
     "join",
     "miterlimit",
@@ -7370,6 +7371,37 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             _ => style.arrow = Arrow::No,
         };
     }
+    if let Some(k) = keys.take("tips") {
+        style.tips = match k.value {
+            None => Tips::Always,
+            Some(Value::Ident(ref s)) => match s.as_str() {
+                "true" => Tips::Always,
+                "proper" => Tips::Proper,
+                "never" | "false" => Tips::Never,
+                _ => {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: format!(
+                            "`tips={s}` 不认识：要 `true` `proper` `never` 或 `false`。\
+                             TikZ 的 `on draw` 与 `on proper draw` 就是前两个——\
+                             这里的尖本来就画在描边上"
+                        ),
+                    });
+                    Tips::Always
+                }
+            },
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`tips=` 要一个词：`true` `proper` `never` 或 `false`"
+                        .to_string(),
+                });
+                Tips::Always
+            }
+        };
+    }
     if let Some(k) = keys.take("cap") {
         style.cap = match k.value {
             Some(Value::Ident(ref s)) if s == "round" => Cap::Round,
@@ -7524,6 +7556,13 @@ fn shortened(mut item: Item) -> Item {
         _ => return item,
     };
     if closed || matches!(style.arrow, Arrow::No) {
+        return item;
+    }
+    // A path with no length has nothing to give up — cutting it would only move
+    // an arc's angles — and `tips=` can drop the heads altogether; either way
+    // the geometry stays exactly as written.
+    let len = geom::resolve(&item).map_or(0.0, |p| geom::length(&p));
+    if len <= 0.0 || !style.heads_drawn(len) {
         return item;
     }
     let (start, end) = tips::shortening(&style.heads, style.arrow, style.width);

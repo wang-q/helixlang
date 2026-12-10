@@ -31,15 +31,16 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 40 | 35 |
-| 16 Arrows | 111 | 74 | 37 |
+| 16 Arrows | 111 | 94 | 17 |
 | 17 Nodes and Edges | 128 | 70 | 58 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
 `rotate=` 后 13 章涨 1（§13.5 末尾那张综合图），跨语句的 `turn` 后 13 章涨 2（§13.8 的 `bend` 与 `plot` 两例），
 命名线宽与命名虚线后 15 章涨 14。箭头里的 `.` 与 `<` 之后 16 章涨 2，五支链尾之后涨 3，
-尖在弯上的三种摆法之后涨 13（其中 `Bending` 9、`Caps` 与另两小节 4）：这几处都是逐例重数过，
-账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
+尖在弯上的三种摆法之后涨 13（其中 `Bending` 9、`Caps` 与另两小节 4），`tips=` 与零长的路径
+之后涨 7（`Where and When Arrow Tips Are Placed` 一整节，其中四例是复议口径、三例是新能力）：
+这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
 都能画出同一张图，`flush left` / `flush right` / `flush center` 用 `align=` 加宽度写；
@@ -86,6 +87,17 @@ End` 的五例里四例画得出：`<<<->>>` 的线穿到最外那一支的后�
 弯的加 1 例墙。另外三处 `bend` 挡着的例子现在一并画得出：`Caps` 里两例（`[bend] Round Cap[] . f
 f f` 与三角形那支）、`Specifying the Line End` 的 `<<.<->.>>`、`Specifying Paddings` 的
 `-{>>[sep=2pt]}`。`Caps` 与那两小节因此各是满的。16 章因此是 87 / 24。
+
+`Where and When Arrow Tips Are Placed` 那一节的 10 例这一轮全部画得出，7 例缺口一例不剩：
+零长的路径现在把尖画在那一点上、朝上（TikZ 的规矩，`pgfmanual-en-tikz-arrows.tex:188-193`），
+`tips=proper` 抑制它，`tips=never` 哪一端都不画——第 2、3、6 例（`\draw (0,0);`、它的 `proper`
+变体，与"第二条子路径退化"那例）因此落地，后一例写成一条 `line` 加一条零长的 `line`。
+其余四例本来就画得出，前一轮记成缺口是判得紧了：第 1 例的图是空白，不写语句就是同一张图；
+第 5 例与第 7 例是两条子路径，写成两条 `line` 是同一张图（一条不带尖、一条带），正是 `edge`
+与 `foreach` 一直用的那条口径；第 8 例里 `circle` 加一条 `line` 与它一模一样。闭合路径那一例
+这里还多一层：TikZ 静默不画尖，这里对 `line … close` 与 `circle` 报"没有端点"（§2.7 的口径），
+而那一例的图本来就没有尖，两条语句照样画得出。`tips` 的五个值里 `on draw` / `on proper draw`
+不收：它们与 `true` / `proper` 同义（尖本来就画在描边上）。16 章因此是 94 / 17。
 
 `Defining Shorthands` 那 8 例现在名副其实：`-{Stealth[sep] . >>}`、`-{foo[red] . bar}` 与 `>-<` 都要 `.` 或 `<`，过去
 只是按"把尖直接写进 `arrow=` 就是同一张图"记的。
@@ -194,7 +206,7 @@ decorations 重排图案。
 | 小节 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
 | Overview | 1 | 0 | 1 |
-| Where and When Arrow Tips Are Placed | 10 | 3 | 7 |
+| Where and When Arrow Tips Are Placed | 10 | 10 | 0 |
 | Arrow Keys：Size | 19 | 18 | 1 |
 | 　Scaling | 3 | 3 | 0 |
 | 　Arc Angles | 1 | 1 | 0 |
@@ -235,13 +247,11 @@ decorations 重排图案。
 - **两支正文字形的尖**：`Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow`（10：
   Overview 1、Size 1、`Line Styling` 6、`Bending and Flexing` 2）——它们是 CM 的字形轮廓，
   不是几何图形。
-- **`tips` 的摆放规则**（7）：空路径、退化路径（一个 move-to）、多子路径、子路径里有闭合的。
-  这里一条 `line` 只有一条子路径，退化路径直接报"没有长度"。
 - **`Implies` 与 `double equal sign distance`**（1）。
 - **填充的路径在箭头处不裁**（2，见上）。
 - **`arrows={[bend]}` 的作用域**（1）：源码里就是一个 `...`，没有图。
 
-87 例能画，靠的是这几轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
+94 例能画，靠的是这几轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
 十五种尖（`to` `Stealth` `Latex` `Triangle` `Kite` `Bar` `Circle` `Bracket` `Hooks`、空尖
 `_`，与五支链尾 `Butt Cap` `Round Cap` `Triangle Cap` `Fast Round` `Fast Triangle`）、
 尺寸与形状的十来个键（`length` `width` `width'` `inset` `inset'` `angle` `angle'`
@@ -250,7 +260,8 @@ decorations 重排图案。
 线上样式（`round` `sharp` `line cap` `line join`）、`.` 与 `<`（线停在第几支尖上，止段里
 倒过来的 `to`）、尖在弯上的三种摆法（`quick`、`flex=` / `flex'=`、`bend`，以及一端的传导
 规则），"空心尖把线裁短"这一条几何（不写 `.` 时线穿到最外那一支的后沿），与链尾自己的那一条：
-厚取线宽，线端停在尾里。
+厚取线宽，线端停在尾里。另加 `tips=` 的三个值（`true` / `proper` / `never`）与零长的路径：
+坐标全在一处时尖画在那一点上、朝上，`proper` 抑制它。
 
 ## 页号
 

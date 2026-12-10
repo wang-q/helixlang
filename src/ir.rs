@@ -100,6 +100,22 @@ pub enum Arrow {
     Both,
 }
 
+/// When a path's heads are drawn at all: TikZ's `tips` key.
+///
+/// It is the one condition on the list that asks about the path itself rather
+/// than about the styles: `proper` leaves the heads off a subpath whose points
+/// all sit on one spot (`pgfmanual-en-tikz-arrows.tex:145`、`:188-193`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Tips {
+    /// `true`, `on draw`: heads wherever there is a direction to point in.
+    #[default]
+    Always,
+    /// `proper`, `on proper draw`: not on a path with no length.
+    Proper,
+    /// `never`, `false`.
+    Never,
+}
+
 /// How many tips one end of a path may carry.
 ///
 /// TikZ allows any number; the manual's own pictures stack three at most
@@ -596,6 +612,8 @@ pub struct Style {
     pub arrow: Arrow,
     /// Which shapes those heads are; empty means the default triangle.
     pub heads: Heads,
+    /// Whether those heads are drawn at all: TikZ's `tips` key.
+    pub tips: Tips,
     /// End caps.
     pub cap: Cap,
     /// Corner joins.
@@ -630,12 +648,27 @@ impl Default for Style {
             dashphase: 0.0,
             arrow: Arrow::No,
             heads: Heads::NONE,
+            tips: Tips::Always,
             cap: Cap::Butt,
             join: Join::Miter,
             miterlimit: 10.0,
             double: None,
             core: None,
             fillrule: FillRule::NonZero,
+        }
+    }
+}
+
+impl Style {
+    /// Whether a path of this length may wear heads.
+    ///
+    /// `length` is only read by `proper`; a path whose points all sit on one
+    /// spot has none, and that is the case `proper` exists to silence.
+    pub fn heads_drawn(&self, length: f32) -> bool {
+        match self.tips {
+            Tips::Always => true,
+            Tips::Proper => length > 0.0,
+            Tips::Never => false,
         }
     }
 }

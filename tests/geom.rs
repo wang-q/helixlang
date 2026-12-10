@@ -181,7 +181,8 @@ fn a_zero_span_arc_has_no_length_and_no_points() {
     assert!(geom::length(&p) <= 0.0);
     assert!(geom::at(&p, 0.0).is_none());
     assert!(geom::at(&p, 0.5).is_none());
-    assert!(geom::arrow_ends(&p).is_none());
+    // It still has a spot, so it has ends: TikZ puts tips there, pointing up.
+    assert!(geom::arrow_ends(&p).is_some());
 }
 
 #[test]
@@ -352,12 +353,18 @@ fn a_path_with_no_length_has_no_points_and_no_ends() {
     let empty = path(&line(&[], false));
     assert!(geom::length(&empty) <= 0.0);
     assert!(geom::at(&empty, 0.0).is_none());
-    assert!(geom::arrow_ends(&empty).is_none());
+    assert!(geom::arrow_ends(&empty).is_none(), "no segment, no spot");
 
     let dot = path(&line(&[(1.0, 1.0), (1.0, 1.0)], false));
     assert!(geom::length(&dot) <= 0.0);
     assert!(geom::at(&dot, 0.5).is_none());
-    assert!(geom::arrow_ends(&dot).is_none());
+    // One spot and no direction: both ends sit there, pointing up
+    // (`pgfmanual-en-tikz-arrows.tex:188-193`).
+    let ends = geom::arrow_ends(&dot).expect("a spot");
+    assert!(close_p(ends.start.tip, P::new(1.0, 1.0), TOL));
+    assert!(close_p(ends.end.tip, P::new(1.0, 1.0), TOL));
+    assert_eq!(ends.start.dir, (0.0, 1.0));
+    assert_eq!(ends.end.dir, (0.0, 1.0));
 }
 
 #[test]

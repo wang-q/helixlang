@@ -442,14 +442,23 @@ fn arrows(out: &mut String, item: &Item, style: &Style) {
     let Some(path) = geom::resolve(item) else {
         return;
     };
+    let total = geom::length(&path);
+    if !style.heads_drawn(total) {
+        return;
+    }
     let Some(ends) = geom::arrow_ends(&path) else {
         return;
     };
     // The path handed in has already given up its ends to the tips (see the
     // compiler's `shortened`), so the tips themselves have to be put back where
     // the path *used to* end: an open tip's point belongs at the tip end, and
-    // the line stops at its back.
-    let (start, end) = tips::shortening(&style.heads, style.arrow, style.width);
+    // the line stops at its back. A path with no length gave up nothing, so its
+    // tips sit on the spot itself.
+    let (start, end) = if total > 0.0 {
+        tips::shortening(&style.heads, style.arrow, style.width)
+    } else {
+        (0.0, 0.0)
+    };
     if matches!(style.arrow, Arrow::End | Arrow::Both) {
         stack(out, &path, ends.end, Arrow::End, end, style);
     }

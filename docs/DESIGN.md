@@ -661,6 +661,28 @@ TikZ 记主体那一段；写 `length=` 时两边差一个 `inset`。
 混用的麻烦不在裁边（这里本来就一种），在摆位：叠起来的几支一半落在弧上、一半落在切线上，
 相邻两支之间就会裂出缝。
 
+### 一点上的尖：`tips=` 与零长的路径
+
+手册把"尖画在哪儿"列成四条前提（`pgfmanual-en-tikz-arrows.tex:71-82`），其中一条是路径要
+"有两个端点"，另一条是 `tips` 这个键说了算（`:145`）。前者在 TikZ 里不是"没方向就报错"：
+一条子路径的坐标全落在一处时，它把尖放在那一点上、朝上（`:188-193`）。这一项收了那个答案，
+同一条规则也收了 `tips` 的三个值。
+
+零长的路径本来在这里报"没有长度，画不了箭头"，理由是"图里写了，要么画出来，要么说清楚"。
+TikZ 的答案让"画出来"这一半成立，于是报错改成画：`geom::arrow_ends` 对零长的开路径给两端
+同一个点、同一个方向 `(0, 1)`，`at` 在那一处给不出切向也不要紧。首尾重合的 `line`、跨度为零
+的 `arc`、弦为零的 `bend`、四点重合的 `curve` 因此走同一条路——判的是"坐标都在一处"，不是
+判哪一种图元。
+
+`tips` 的五个值里，`on draw` 与 `on proper draw` 是"只在画这条路径时"的意思，而这里的尖本来
+就画在描边上（没有 `stroke=` 是错误，见 §3.1），两个词于是与 `true`、`proper` 同义，只收后两
+个写法。`proper` 是唯一读几何的值：它要长度不为零。`Style::heads_drawn(len)` 是这一条的唯
+一出处，压缩（`shortened`）与写出端（`svg::arrows`）都先问它，再谈裁多长——否则 `never` 会把
+线白裁一截，`proper` 会把零长的弧裁成一个千分之一度的小角。
+
+闭合的路径仍然报"没有端点"：TikZ 在 `cycle` 与 `circle` 上静默地不画尖（`:172-175`），这里
+按 §2.7 的口径报出来，写下的那一条不至于被悄悄丢掉。
+
 ### 双线是同一路径画两遍
 
 `double=` 的语义照 TikZ：不是两条路径，是同一条画两次——先按 `2 × width + 芯宽` 的全宽描
@@ -1402,13 +1424,14 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点，节点只有 `text` / `math` |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` / `angles` 要它时按锚点写；`svg.path` 是输入格式 |
 | 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 不在输出模型内 |
-| 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十五种尖（十支箭头与五支链尾）与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），老式 `arrows` 的 `>=` 与 `tips` 库仍不收 |
+| 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十五种尖（十支箭头与五支链尾）与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），`tips=` 的三个值也收了；老式 `arrows` 的 `>=` 与 `/.tip` 仍不收 |
 
 ## 还没有的
 
 **等一个触发**：
 
-- 标注的选项表：`[red]` `[centered]` `[name=…]` `[pin edge=…]` 与 `every label` /
+- 尖算进图的尺寸。包围盒现在只量墨（描边与填充），尖画在框外：一条走到图右沿的箭头，尖会
+  被裁掉一截；只画一支尖的零长路径，图的尺寸是 `1×1`。第一张把尖放在边上的图。- 标注的选项表：`[red]` `[centered]` `[name=…]` `[pin edge=…]` 与 `every label` /
   `every pin edge`。第一张要给标注单独上色或起名的图。
 - `text` 这个锚点：它是形状坐标系的原点，而这个语言里的形状没有原点——只有中心与两根半轴。
 - `tokens` 与字共处：node 还没有"内容"这个概念。
@@ -1470,7 +1493,8 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1806` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape`；写在节点自己的选项里则总适用——`rotate=` 因此把字也转过去，只转边的是 `shape border rotate`（`:690-700`） |
 | `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换；七个名字（`tikz.code.tex:1577-1583`）各是一个固定的数，这里收成 `width=` 的七个取值 |
 | `dash pattern` | 同上 `:326-410` | `on` / `off` 交替的图案，初始 `solid`；`dash phase` 挪起点（`:340`），这里叫 `dashphase=`；十几个现成图案（`tikz.code.tex:1584-1601`）收成 `dash=` 的取值，带点的那些拿线宽当点长，所以读在 `width=` 之后；`dash expand off` 要 decorations（`:364`），不收 |
-| `tips` | 同上 `:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点（我们这边也是了：`ir::Tip` 是十五种形之一，见 §10.2） |
+| `tips` | `pgfmanual-en-tikz-actions.tex:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点（我们这边也是了：`ir::Tip` 是十五种形之一，见 §10.2） |
+| `tips` 的取值与零长的路径 | `pgfmanual-en-tikz-arrows.tex:145`、`:150-193` | 五个值 `true` / `proper` / `on draw` / `on proper draw` / `never`（`false` 同 `never`），初始 `on draw`；子路径的坐标全在一处时尖画在那一点上、朝上，只有 `proper` 抑制它们（`:188-193`）；`cycle` 或 `circle` 出现时哪儿都不画（`:172-175`） |
 | `arrows.meta` 的默认尺寸 | `libraries/pgflibraryarrows.meta.code.tex:903-910` | `Stealth` 是 `length = +3pt 4.5 .8`（3pt 加 4.5 个线宽，外线宽按 .8 折算）、`width' = +0pt .75`（长度的 .75）、`inset' = +0pt .325`；`Kite` 是 `+3.6pt +5.4`、`width' .5`、`inset' .25`；`Triangle` 就是 inset 为 0 的 `Kite`；`Turned Square` 同宽同高 |
 | `arrows.meta` 的 `sep` | 同上 `:329` | 默认 `0.88pt .3 1`；两个尖挨着时量的是**里头那个**的 `sep` |
 | 五支链尾 | `libraries/pgflibraryarrows.meta.code.tex:1286`、`:1335`、`:1377`、`:1423`、`:1453` | `Round Cap` / `Butt Cap` / `Triangle Cap` / `Fast Triangle` / `Fast Round`，五支的 `length` 都是 `+0pt .5`（半个线宽），`Fast` 两支另加 `inset = +0pt .5`；`Butt Cap` 与 `Round Cap` / `Triangle Cap` 的画法从 `-0.75\pgflinewidth` 起笔（`:1308`、`:1348`、`:1399`），那截盖住描边自己的端帽；线端记在 `-.5\pgflinewidth`（`:1296`、`:1341`、`:1387`），`Fast` 两支只在倒过来时才动线端（`:1430`、`:1460`） |

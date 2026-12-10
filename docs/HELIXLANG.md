@@ -517,6 +517,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `take` | 方向词 `above` / `below` / `left` / `right`（可连写成角，仅 `meet`）：两个交点取哪一个 | 只有一个交点时无 |
 | `wave` | `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与 `corner=` 互斥 | 不写即直线 |
 | `arrow` | `start` / `end` / `both` / `none`，或引号里的**箭头样式**（TikZ 那一套：`"-to"`、`"-{Stealth[length=8, open]}"`、`">-Stealth"`，见下「箭头样式」）。仅 `line`（不闭合）/ `curve` / `bend` / `parabola` / `arc`，且要有一条描边：默认墨给的算，`stroke=none` 的不算；其余图元与 `line … close` 都报"没有端点" | `none` |
+| `tips` | `true` / `proper` / `never` / `false`：这条路径的尖画不画。`proper` 在零长的路径上不画（TikZ 的 `on draw` / `on proper draw` 就是 `true` / `proper`：这里的尖本来就画在描边上）；不写即 `true` | `true` |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
 | `join` | `miter` / `round` / `bevel`：拐角怎么连，见下「折角」 | `miter` |
 | `miterlimit` | 数（不小于 1，仅 `join=miter`）：尖最多伸出顶点的倍数，越过就改画 bevel，TikZ 的 `miter limit`；SVG 自己的默认是 4，所以这个数总要写出来 | `10` |
@@ -573,11 +574,12 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 TikZ 的 `shading angle` 也把渐变铺满外接矩形，两边的变形一样（`pgfmanual-en-tikz-actions.tex:988`）。
 它只跟渐变一起写：`fill=` 是平涂或没写时报错，平涂没有方向可转。
 
-`arrow` 写在长度为零的路径上也报错：没有方向，画不出箭头。语法上查不出来，要看几何——两端
-重合的 `line`、`from` 与 `to` 相同的 `arc`、两点重合的 `bend`（`bend (0, 0) (0, 0) angle=45`：
-弦没有方向，两个控制点于是也落在那个点上）、四点重合的 `curve`，`length` 都是 `0`。图元那条
-（谁能挂箭头）与零长这条（有没有方向）都是“收下再忘掉”的反面——图里写了，就要么画出来，
-要么说清楚。
+**一点上的尖。** 一条开路径的坐标全落在一处时（两端重合的 `line`、`from` 与 `to` 相同的
+`arc`、两点重合的 `bend`、四点重合的 `curve`），它没有长度，也就没有切向。TikZ 在这里仍把尖
+画出来，朝着上方（`pgfmanual-en-tikz-arrows.tex:188-193`），这里照做：两端都落在那个点上，
+方向都是 `(0, 1)`，所以 `arrow="<->"` 画出的是一支朝上的尖——两端的尖完全重合。`tips=` 管
+这件事的去留：`true`（默认）照画，`proper` 在零长的路径上不画，`never` 哪一端都不画。`rect`
+一类本来就没有端点，写 `arrow` 照旧报"没有端点"；零长的路径不再报错。
 
 **箭头样式。** `arrow=` 除了那四个词，还收引号里的 TikZ 写法：`起-止` 两段，每段是一串尖，
 尖的名字后面可以跟方括号里的选项。
@@ -666,7 +668,7 @@ line (0, 0) (100, 0) arrow="<<<->.";
 `.` 后面可以跟方括号，但里面什么也不管用；一端只写一个 `.`，写两个报错。
 
 **不认的**：`foo /.tip` 简写与 `>=`、`Computer Modern Rightarrow` 与 `Implies`。缺的是另
-一层名字或另一种字形，不是这一段写法；第 16 章 111 例因此是 89 / 22
+一层名字或另一种字形，不是这一段写法；第 16 章 111 例因此是 94 / 17
 （`design/09-chapter-account.md`）。
 
 **折角。** 一条语句里的拐角按 `join=` 画：`miter` 把两条边的外沿延长到相交，`round` 在顶点放
@@ -1274,8 +1276,8 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 - 页面级的裁剪：`group clip=` 裁的是一组图元，图超出 `size` 时仍然溢出。渐变、图案、
   透明度组、滤镜、`<use>` 也都没有。
 - 装饰：`decorations` 的通用机制（沿路径撒标记）、snake 的其余形态、箭头库的
-  `/.tip`（给一支尖起名字）与 `tips`（不画路径只放尖）——十支现成的形收了，自定义的没收，
-  见 §3.1「箭头样式」。`brace` 是一条语句，不是装饰器，见 §2.2。
+  `/.tip`（给一支尖起名字）、`tips` 的"不画路径只放尖"（`\path[tips]`）——十支现成的形收了，
+  自定义的没收，见 §3.1「箭头样式」；`tips=` 这个键本身收，它管的是尖的去留，不是路径的去留。`brace` 是一条语句，不是装饰器，见 §2.2。
 - 图形库：calc、fit、matrix、shapes、3D。calc 按核心算子的样子收进来了（§2.1）：`!t!`、`!1cm!`、
   `!t!角度:` 与投影；`($ … $)` 那种写法不收，坐标直接写，不用包一层 `$`。positioning 的
   `below=of` 以坐标 `(名字 below 42)` 落地（§2.2），所以它不是"没做"，是换了个位置说；
@@ -2051,7 +2053,10 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 
 **箭头**：`arrow_ends` 只对开路径给 `Ends`，两端**同时**有或同时没有——路径没有"只有一端"的
 形态，所以两个字段都不是 `Option`。`end` 是 `at(1)` 的 tip 与切向，`start` 是 `at(0)` 的 tip
-与**反向**的切向（箭头朝路外）。首尾重合的开路径两端照给，画一支还是两支由 `arrow` 决定。
+与**反向**的切向（箭头朝路外）。首尾重合的开路径两端也照给：`at` 在那里给不出切向，于是那个
+点自己当两端的 tip，方向 `(0, 1)`（TikZ 的"朝上"）；画一支还是两支由 `arrow` 决定，两支重
+合成一支。画不画由 `Style::tips` 说（`heads_drawn(len)`）：`proper` 要长度不为零，`never` 一律
+不画，压缩与写出端都先问它，问过之后再谈裁多长。
 头形不归这一层：`Ends` 只给 tip 与切向，画哪支形、多长多宽是 `Style::heads` 的事，由 `tips.rs`
 读样式、`svg.rs` 照 `tips::outline` 摆（§10.2）。`geom::head_len(width) = 6 + 2·width` 与
 `geom::ARROW_HEAD_HALF = 0.42` 还在，但现在是**默认那一支**（`Triangle` 的 `Tip::head`）的两个
@@ -2070,11 +2075,12 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 
 - **形状没有端点**：`rect` / `circle` / `wedge` / `tree` / `point` / `text` / `math` 与
   `line … close` 报“没有端点，画不了箭头”，按图元判，不看几何。
-- **端点凑不出方向**：`line (0,0) (0,0)`、`arc … from=x to=x`（`arc` 不查跨度）、
-  `bend (0,0) (0,0) angle=…`（弦没有方向，控制点落在起点上）、四点重合的 `curve` 都编得过
-  （`line` 只看坐标个数），`resolve` 之后 `length == 0`，报“这条路径没有长度”。这一处要等
-  图元建好。
 - **没有笔画**：开了 `arrow` 但没写 `stroke=`，报“要开笔画”。SVG 出口与消费方都不会为它选一个颜色。
+- **`tips=` 说不画**：这一处不是错误，是这一句自己的选择（`never`，或 `proper` 遇上零长），
+  于是描边不裁、尖不画，其余照旧。
+
+零长的路径不再有第四处判：`line (0,0) (0,0)`、`arc … from=x to=x`、`bend (0,0) (0,0)`、四点
+重合的 `curve` 都编得过（`line` 只看坐标个数），解出来的 `length` 是 `0`，尖落在那个点上朝上。
 
 行号一律指这一句：`arrow` 被 `resolve_style` 收走之后 `first_line()` 会退回 1，所以取语句自己
 的键，不回头找 `arrow` 那一行。
