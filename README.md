@@ -125,8 +125,9 @@ lines of code and the picture those lines draw — `coordinates.md` is twenty
 ways to say where a point is: a literal pair, a name, an anchor, an angle on that
 anchor, a polar angle, a `t` along a path, a cross (`-|`), an offset, a shift on
 one coordinate, `!…!` in its three moods, a foot of a perpendicular, a crossing of
-two strokes, a step turned by the heading of the segment behind it — each with a
-240×180 card the reader can check against the grid. `paths.md` opens the two
+two strokes, a step turned by the heading of the segment behind it or by the end
+and heading of the stroke before it — each with a 240×180 card the reader can
+check against the grid. `paths.md` opens the two
 chapters on paths: where one statement ends, whether two ends join, and what
 `close` adds to walking back — then the ink a statement carries: `width=` straddles
 the path, `corner=` cuts each corner back by one number for all of them or by a

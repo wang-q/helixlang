@@ -901,7 +901,7 @@ circle (a ! 1cm ! -90: b) r=5 fill=warm;
 哪，再转 −45°，走 60。手册把它说成把原点挪到上一个点、把 x 轴转到那一截的切向上
 （`pgfmanual-en-tikz-coordinates.tex:974`）。
 
-它要两个点，所以只写在 `line` 的坐标位置，第二个点之后才有位置与朝向。下图前两点是写好的
+它要两个点，所以在同一条 `line` 里写在第二个点之后才有位置与朝向。下图前两点是写好的
 (30, 30) 与 (110, 110)，之后每一步只说转多少度、走多远：−45° 把上坡放平，−30° 把平路压
 下去。后两段各 60 像素，等于手册的 1cm。折线的最后一点因此不必先算出来。
 
@@ -963,6 +963,56 @@ text (36, 18) "起点" size=10 color=text_dim;
 
 步子也可以写一对数：`(turn 10, 4)` 是顺着刚才的走向 10、朝左手边 4。两个数在转过的框里
 量，所以同一步在平路与在上坡落在不同的地方。
+
+写在 `line` 的第一个点上，它接的是**上一条语句**：这一句从上一笔画到的地方起笔，`turn` 给出
+的是第二点，两点之间那一段也画出来。下图先画一段四分之一圆弧，再从弧的端点顺着切线接一条
+折线；虚线是那一点的半径，切线与它垂直。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=20 stroke=border;
+line (80, 60) (80, 120) stroke=warm width=1 dash=3,3;
+arc center=(80, 60) r=60 from=0 to=90 stroke=accent width=1.6;
+line (turn 0: 40) (20, 120) stroke=accent width=1.6;
+circle (80, 120) r=4 fill=text_dim;
+text (86, 96) "半径" size=10 color=warm;
+text (44, 132) "切向" size=10 color=accent;
+```
+
+<!-- fig turn-after-arc -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 20 -0 L 20 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 40 -0 L 40 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 80 -0 L 80 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 100 -0 L 100 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 140 -0 L 140 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 160 -0 L 160 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 200 -0 L 200 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 220 -0 L 220 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -20 L 240 -20" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -40 L 240 -40" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -80 L 240 -80" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -100 L 240 -100" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -140 L 240 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -160 L 240 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 80 -60 L 80 -120" fill="none" stroke="#ffb861" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<path d="M 140 -60 A 60 60 0 0 0 80 -120" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 80 -120 L 40 -120 L 20 -120" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<circle cx="80" cy="-120" r="4" fill="#808ca6"/>
+<text x="86" y="-96" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#ffb861" text-anchor="start">半径</text>
+<text x="44" y="-132" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#73d9ff" text-anchor="start">切向</text>
+</svg>
+<!-- /fig -->
 
 ### 垂足
 
@@ -1124,11 +1174,10 @@ group at=(60, 60) rotate=20 {
 
 手册这一章还有几项，这里不实现：
 
-- `turn` 接上一句：手册的 `([turn]0:1cm)` 也能接在曲线的尽头、`plot` 的尽头（同文件
-  `:986`、`:997`）。这里它读的是同一句 `line` 里前两点的方向，跨语句要每种语句各自报告自己
-  的切向。顺着一条曲线的尽头搭边的图，现在只能把角度算出来。
 - `[relative]` 作用域：`++` 与 `+` 只在一条路径里，出了分号就没有位置可量。要接着上一段走，
   把它写成同一条 `line` 的一个点。
+- `([turn]…)` 写进 `curve` 的控制点：`turn` 只写在 `line` 的坐标位置，`curve` 的两个控制点
+  要直接给坐标。
 - 重心坐标 `barycentric cs:a=1,b=2`：它是点的加权和，属于向量算术。`!t!` 已经覆盖两点
   之间的情形，图里也没有需要三点加权的地方。
 - `$…$` 坐标算术：`2*(1,1)`、`(a)+(b)`、`\i*180` 这样的算式。坐标里只收字面数，要算先在

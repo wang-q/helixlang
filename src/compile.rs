@@ -270,6 +270,19 @@ struct Compiler {
     /// Every word a name was given to, with the line and the statement that
     /// claimed it. One table for points and shapes: a name is one thing.
     declared: BTreeMap<String, (u32, &'static str)>,
+    /// Where the last stroke statement ended and which way it was going, in
+    /// world space, for a `turn` that opens the next `line`. `None` after a
+    /// statement with no end, so a `turn` cannot reach past it.
+    carry: Option<Carry>,
+}
+
+/// The end of a stroke statement: where it stopped, and the unit heading of its
+/// last segment. Both are world space, so a group's turn does not have to be
+/// applied twice: the reader pulls them back into its own frame first.
+#[derive(Clone, Copy, Debug)]
+struct Carry {
+    end: P,
+    dir: (f32, f32),
 }
 
 impl Compiler {
@@ -321,7 +334,8 @@ impl Compiler {
         for _ in 0..=point_count(stmts) + path_count(stmts) {
             let before = (self.names.clone(), self.paths.clone());
             self.collect_pass(stmts, xf, font);
-            self.collect_paths(stmts, xf);
+            let mut carry = None;
+            self.collect_paths(stmts, xf, &mut carry);
             if self.names == before.0 && self.paths == before.1 {
                 return;
             }
@@ -475,7 +489,12 @@ impl Compiler {
     /// Every stroke that carries `name=`: a name is a start, a direction and a
     /// length to walk, which a closed stroke has as much as an open one — the
     /// walk simply comes back to where it began.
-    fn collect_paths(&mut self, stmts: &[Stmt], xf: Xf) {
+    ///
+    /// `carry` is the end the previous stroke left, in writing order. Unnamed
+    /// strokes have to set it too, or a named `line` opening with `turn` would
+    /// be measured from the wrong place; only its registration depends on the
+    /// name.
+    fn collect_paths(&mut self, stmts: &[Stmt], xf: Xf, carry: &mut Option<Carry>) {
         self.styles.push(BTreeMap::new());
         for stmt in stmts {
             if let Stmt::Style { name, keys, .. } = stmt {
@@ -486,17 +505,46 @@ impl Compiler {
                 continue;
             }
             if let Stmt::Group { keys, body, .. } = stmt {
-                self.collect_paths(body, self.group_xf(keys, xf));
+                let clipped = keys.iter().any(|k| k.name == "clip");
+                if clipped {
+                    *carry = None;
+                }
+                self.collect_paths(body, self.group_xf(keys, xf), carry);
+                if clipped {
+                    *carry = None;
+                }
                 continue;
             }
-            let Some(name) = path_name(stmt) else {
-                continue;
-            };
-            let Some(item) = self.stroke_item(stmt, xf) else {
-                continue;
-            };
-            if let Some(path) = geom::resolve(&item) {
-                self.paths.insert(name.to_string(), path);
+            match stmt {
+                Stmt::Line { .. }
+                | Stmt::Curve { .. }
+                | Stmt::Bend { .. }
+                | Stmt::Parabola { .. }
+                | Stmt::Brace { .. }
+                | Stmt::Arc { .. } => {}
+                // These leave no end but draw nothing either: reading one of
+                // them must not cut the chain a `turn` follows.
+                Stmt::Point { dot: false, .. }
+                | Stmt::Meet { .. }
+                | Stmt::Spacing { .. }
+                | Stmt::Layer { .. } => continue,
+                // Everything else draws, and draws something closed (a shape,
+                // a grid, a tree) or without a direction (text, math).
+                _ => {
+                    *carry = None;
+                    continue;
+                }
+            }
+            let item = self.stroke_item(stmt, xf, *carry);
+            if let Some(item) = &item {
+                if let Some(name) = path_name(stmt)
+                    && let Some(path) = geom::resolve(item)
+                {
+                    self.paths.insert(name.to_string(), path);
+                }
+                *carry = carry_of(item);
+            } else {
+                *carry = None;
             }
         }
         self.styles.pop();
@@ -679,12 +727,28 @@ impl Compiler {
     }
 
     /// A `line`'s points in order. A step needs a point in front of it, so the
-    /// first point of a path has to be a place.
-    fn silent_run(&self, pts: &[Coord], xf: Xf) -> Option<Vec<P>> {
-        let mut out = Vec::with_capacity(pts.len());
+    /// first point of a path has to be a place — or a `turn`, which starts at
+    /// the end of the previous stroke and steps on from there.
+    ///
+    /// The second half of the answer says whether that opening point was
+    /// prepended: the previous end is where the line begins, so the first
+    /// written `turn` is its second vertex, not its first.
+    fn silent_run(
+        &self,
+        pts: &[Coord],
+        xf: Xf,
+        carry: Option<Carry>,
+    ) -> Option<(Vec<P>, bool)> {
+        let opening = matches!(pts.first(), Some(Coord::Turn { .. })) && carry.is_some();
+        let mut out = Vec::with_capacity(pts.len() + usize::from(opening));
+        if let Some(carry) = carry.filter(|_| opening) {
+            out.push(carry.end);
+        }
         let mut base: Option<P> = None;
+        let mut first = true;
         for c in pts {
             let p = match c {
+                Coord::Turn { step } if first => turned_from(step, xf, carry).ok()?,
                 Coord::Turn { step } => turned_at(step, xf, &out).ok()?,
                 _ => match base {
                     Some(b) => self.silent_follow(c, xf, b)?,
@@ -696,8 +760,9 @@ impl Compiler {
             if advances(c) {
                 base = Some(p);
             }
+            first = false;
         }
-        Some(out)
+        Some((out, opening))
     }
 
     /// A `curve`'s four points. The rules are TikZ's, and they are not the
@@ -808,7 +873,7 @@ impl Compiler {
 
     /// The shape a stroke statement draws, with a thrown-away style: geometry
     /// only, for the path table.
-    fn stroke_item(&self, stmt: &Stmt, xf: Xf) -> Option<Item> {
+    fn stroke_item(&self, stmt: &Stmt, xf: Xf, carry: Option<Carry>) -> Option<Item> {
         let style = Style::default();
         match stmt {
             Stmt::Line {
@@ -819,7 +884,26 @@ impl Compiler {
                 ..
             } => {
                 let written = pts;
-                let pts = self.silent_run(written, xf)?;
+                let (pts, opened) = self.silent_run(written, xf, carry)?;
+                // The opening turn begins where the last stroke stopped, so the
+                // previous end is a written vertex and its step is a straight
+                // one. Both lists grow at the front to keep the pairing.
+                let mut grown = Vec::new();
+                let written = if opened {
+                    grown.push(Coord::Abs(0.0, 0.0));
+                    grown.extend_from_slice(written);
+                    grown.as_slice()
+                } else {
+                    written
+                };
+                let mut grown_steps = Vec::new();
+                let steps = if opened {
+                    grown_steps.push(Leg::Line);
+                    grown_steps.extend_from_slice(steps);
+                    grown_steps.as_slice()
+                } else {
+                    steps
+                };
                 let pts = self.trim_ends(&pts, written, steps);
                 // A step that says how it is walked — `sin`, `cos`, `-|`, `|-` —
                 // is the geometry, so the path table reports it as it is; the
@@ -841,9 +925,12 @@ impl Compiler {
                 // has to be read here too — otherwise a label at `(name, 0.5)`
                 // would sit on the sharp polyline the figure does not draw.
                 // A corner that does not fit is left sharp: the emit pass is
-                // where it becomes a diagnostic.
+                // where it becomes a diagnostic. A line opening with `turn`
+                // has one vertex more than it wrote, so its corner list would
+                // be numbered off by one; the emit pass refuses that pairing.
                 let corner = self.silent_corner(keys);
-                if corner.asked()
+                if !opened
+                    && corner.asked()
                     && let Some(insets) = corner.per_vertex(pts.len(), *closed)
                     && let Ok((start, segs)) = geom::rounded(&pts, *closed, &insets)
                 {
@@ -1080,6 +1167,11 @@ impl Compiler {
                     s: scale,
                 };
                 let start = self.items.len();
+                if clip.is_some() {
+                    // What the region hides cannot be walked to: the end of a
+                    // path inside it may be outside the hole.
+                    self.carry = None;
+                }
                 self.emit_all(body, inner.then(xf), font);
                 if let Some(region) = clip {
                     let held = self.items.split_off(start);
@@ -1087,6 +1179,7 @@ impl Compiler {
                         region: Box::new(region),
                         items: held,
                     });
+                    self.carry = None;
                 }
             }
             Stmt::Point {
@@ -1104,6 +1197,9 @@ impl Compiler {
                 self.no_ends(&style, line, "`point`");
                 self.names.insert(name.clone(), Place::Point(p));
                 if *dot {
+                    // A dot marks a place, not a direction, so nothing can be
+                    // walked on from it.
+                    self.carry = None;
                     self.push(Item::Point {
                         pos: p,
                         name: name.clone(),
@@ -1117,6 +1213,14 @@ impl Compiler {
     }
 
     fn emit_shape(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
+        // A `line` reads the end the statement before it left, so its pair is
+        // not cleared until after its points are read. Everything else either
+        // hands on its own end or cuts the chain; a statement that draws nothing
+        // leaves the pair alone.
+        let reads_it = matches!(stmt, Stmt::Line { .. });
+        if !reads_it && !matches!(stmt, Stmt::Meet { .. } | Stmt::Spacing { .. }) {
+            self.carry = None;
+        }
         match stmt {
             Stmt::Line {
                 pts,
@@ -1127,14 +1231,46 @@ impl Compiler {
             } => {
                 let line = stmt.line();
                 let written = pts;
-                let pts: Vec<P> = self.run(written, xf, line);
+                let (pts, opened) = self.run(written, xf, line);
+                // The turn has been read; from here on this statement is the
+                // one that must hand on an end, or leave none.
+                self.carry = None;
+                // An opening `turn` makes the previous end the first vertex and
+                // its step the second: both lists grow at the front, or the
+                // points and the legs stop lining up.
+                let mut grown = Vec::new();
+                let written = if opened {
+                    grown.push(Coord::Abs(0.0, 0.0));
+                    grown.extend_from_slice(written);
+                    grown.as_slice()
+                } else {
+                    written
+                };
+                let mut grown_steps = Vec::new();
+                let steps = if opened {
+                    grown_steps.push(Leg::Line);
+                    grown_steps.extend_from_slice(steps);
+                    grown_steps.as_slice()
+                } else {
+                    steps
+                };
                 let pts = self.trim_ends(&pts, written, steps);
                 let mut keys = self.keys(keys.clone());
                 // The name was read in the collect pass; take it so it is not
                 // reported as a key this statement cannot use.
                 let _ = keys.take("name");
                 let wave = keys.pair("wave", &mut self.diags);
-                let corner = self.corner(&mut keys);
+                let mut corner = self.corner(&mut keys);
+                if opened && corner.asked() {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "`corner=` 一个数对一个写下的顶点：这一句以 `turn` 开头，\
+                              接上的那一段没有写下的顶点，数不进去"
+                            .to_string(),
+                    });
+                    corner = Corners::All(0.0);
+                }
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 let stepped = steps.iter().any(|step| *step != Leg::Line);
@@ -1187,6 +1323,7 @@ impl Compiler {
                 } else {
                     self.no_direction(&item, &style, line);
                 }
+                self.carry = carry_of(&item);
                 self.push(item);
             }
             Stmt::Curve { pts, keys, .. } => {
@@ -1204,6 +1341,7 @@ impl Compiler {
                     style,
                 };
                 self.no_direction(&item, &style, line);
+                self.carry = carry_of(&item);
                 self.push(item);
             }
             Stmt::Bend {
@@ -1247,6 +1385,7 @@ impl Compiler {
                     style,
                 };
                 self.no_direction(&item, &style, line);
+                self.carry = carry_of(&item);
                 self.push(item);
             }
             Stmt::Parabola {
@@ -1285,6 +1424,7 @@ impl Compiler {
                     style,
                 };
                 self.no_direction(&item, &style, line);
+                self.carry = carry_of(&item);
                 self.push(item);
             }
             Stmt::Brace {
@@ -1311,6 +1451,7 @@ impl Compiler {
                     style,
                 };
                 self.no_direction(&item, &style, line);
+                self.carry = carry_of(&item);
                 self.push(item);
             }
             Stmt::Arc {
@@ -1352,6 +1493,7 @@ impl Compiler {
                     style,
                 };
                 self.no_direction(&item, &style, line);
+                self.carry = carry_of(&item);
                 self.push(item);
             }
             Stmt::Wedge {
@@ -2567,14 +2709,15 @@ impl Compiler {
         P::new(0.0, 0.0)
     }
 
-    /// A `turn` where no segment has been walked. It needs the two points
-    /// before it, and only a run of points has two points before it.
+    /// A `turn` where no segment has been walked. It needs either the end of
+    /// the statement before, or two points written before it, and only a `line`
+    /// has either.
     fn turn_here(&mut self, line: u32) -> P {
         self.diags.push(Diag {
             line,
             col: 1,
             msg: "`turn` 顺着刚走过那一截的朝向转，这里没有那一截：它只写在 `line` 的\
-                  坐标位置，而且前面至少要有两个点"
+                  坐标位置——写在第一个点时接上一条语句，之后要前面至少有两个点"
                 .to_string(),
         });
         P::new(0.0, 0.0)
@@ -2599,12 +2742,35 @@ impl Compiler {
         }
     }
 
-    /// A `line`'s points in order, with the same rule as `silent_run`.
-    fn run(&mut self, pts: &[Coord], xf: Xf, line: u32) -> Vec<P> {
-        let mut out = Vec::with_capacity(pts.len());
+    /// A `line`'s points in order, with the same rule as `silent_run`: the
+    /// second half says whether the previous end was prepended.
+    fn run(&mut self, pts: &[Coord], xf: Xf, line: u32) -> (Vec<P>, bool) {
+        let opening =
+            matches!(pts.first(), Some(Coord::Turn { .. })) && self.carry.is_some();
+        let mut out = Vec::with_capacity(pts.len() + usize::from(opening));
+        if let Some(carry) = self.carry.filter(|_| opening) {
+            out.push(carry.end);
+        }
         let mut base: Option<P> = None;
+        let mut first = true;
         for c in pts {
             let p = match c {
+                // The first coordinate of a statement is where a `turn` meets
+                // the statement before it; after that, it reads the two points
+                // written in this `line`.
+                Coord::Turn { step } if first => {
+                    match turned_from(step, xf, self.carry) {
+                        Ok(p) => p,
+                        Err(miss) => {
+                            self.diags.push(Diag {
+                                line,
+                                col: 1,
+                                msg: miss.text(),
+                            });
+                            out.last().copied().unwrap_or(P::new(0.0, 0.0))
+                        }
+                    }
+                }
                 // `turn` reads the two points before it, not one, so it is
                 // settled here rather than in `follow`.
                 Coord::Turn { step } => match turned_at(step, xf, &out) {
@@ -2628,8 +2794,9 @@ impl Compiler {
             if advances(c) {
                 base = Some(p);
             }
+            first = false;
         }
-        out
+        (out, opening)
     }
 
     /// A `curve`'s four points, with the same rule as `silent_curve`.
@@ -4881,6 +5048,8 @@ fn polar(angle: f32, radius: f32) -> P {
 enum TurnMiss {
     /// Fewer than two points behind it: no segment to turn from.
     Short,
+    /// No previous stroke left an end to start from.
+    NoEnd,
     /// The segment behind it has no direction, so there is nothing to turn from.
     Flat,
     /// The step was not a pair or a polar.
@@ -4894,6 +5063,12 @@ impl TurnMiss {
                 "`turn` 顺着刚走过那一截的朝向转，所以它前面要有两个点：现在只有这么些"
                     .to_string()
             }
+            TurnMiss::NoEnd => {
+                "`turn` 读上一条语句末端的朝向，这里没有：它写在 `line` 的第一个点时，\
+                 前面得是一条留下端点的路径（`rect`、`circle`、`grid`、文本与 `clip` 组\
+                 之后都没有）"
+                    .to_string()
+            }
             TurnMiss::Flat => "`turn` 要转的那一截两端是同一个点，没有朝向".to_string(),
             TurnMiss::Step => {
                 "`turn` 的步子写一对数或一个角度，如 `(turn 0: 60)`、`(turn 1, 1)`"
@@ -4901,6 +5076,54 @@ impl TurnMiss {
             }
         }
     }
+}
+
+/// Where a statement stopped and which way it was going, in world space.
+///
+/// Only an open path with a length has an end. A closed shape comes back to its
+/// start, and a grid is many lines at once, so neither can hand one on.
+fn carry_of(item: &Item) -> Option<Carry> {
+    let path = geom::resolve(item)?;
+    if path.closed {
+        return None;
+    }
+    let hit = geom::at(&path, 1.0)?;
+    if hit.tangent == (0.0, 0.0) {
+        return None;
+    }
+    Some(Carry {
+        end: hit.p,
+        dir: hit.tangent,
+    })
+}
+
+/// `(turn -45: 60)` as the first point of a `line`: a step in the frame of the
+/// statement that just ended.
+///
+/// The stored end and heading are world space; the heading is pulled back into
+/// this statement's frame before the step is turned, exactly as [`turned_at`]
+/// does for a segment inside the same `line`.
+fn turned_from(step: &Coord, xf: Xf, carry: Option<Carry>) -> Result<P, TurnMiss> {
+    let Some(carry) = carry else {
+        return Err(TurnMiss::NoEnd);
+    };
+    let (x, y) = carry.dir;
+    // A direction loses the translation and keeps the turn, so the inverse is
+    // the same rotation the point inverse uses, without subtracting `tx, ty`.
+    let dx = (x * xf.cos + y * xf.sin) / xf.s;
+    let dy = (-x * xf.sin + y * xf.cos) / xf.s;
+    if dx.hypot(dy) < 1e-6 {
+        return Err(TurnMiss::Flat);
+    }
+    let local = match step {
+        Coord::Abs(x, y) => P::new(*x, *y),
+        Coord::Polar { angle, radius } => polar(*angle, *radius),
+        _ => return Err(TurnMiss::Step),
+    };
+    let (sin, cos) = dy.atan2(dx).sin_cos();
+    let turned = P::new(local.x * cos - local.y * sin, local.x * sin + local.y * cos);
+    let off = xf.vector(turned);
+    Ok(P::new(carry.end.x + off.x, carry.end.y + off.y))
 }
 
 /// `(turn -45: 60)`: a step in the frame of the piece that just arrived.

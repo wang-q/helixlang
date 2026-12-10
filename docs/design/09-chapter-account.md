@@ -12,13 +12,14 @@
 
 | 章 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
-| 13 Specifying Coordinates | 48 | 34 | 14 |
+| 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 40 | 35 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
-`rotate=` 后 13 章涨 1（§13.5 末尾那张综合图），命名线宽与命名虚线后 15 章涨 14。13、14 章
+`rotate=` 后 13 章涨 1（§13.5 末尾那张综合图），跨语句的 `turn` 后 13 章涨 2（§13.8 的 `bend` 与 `plot` 两例），
+命名线宽与命名虚线后 15 章涨 14。13、14 章
 那两列是按小节粗核的，复议时会有一两例的出入；15 章逐个点过。
 
 ## 不在语言里的
@@ -27,7 +28,7 @@
 
 - **13 章**：`xyz cs` 与 `x=` / `y=` 当基底（4）、单位算术 `(2cm,-5mm+2pt)`（1）、
   barycentric（1）、`(名字.tangent cs:…)`（1）、自定义坐标系（1）、`name intersections`
-  的通用版（1）、`[turn]` 接在弧 / `bend` / `plot` 后面的四例（4）、`[relative]` 作用域（2）。
+  的通用版（1）、`[turn]` 接在弧后面与写在 `controls` 里的两例（2）、`[relative]` 作用域（2）。
 - **14 章**：一条语句里的 move-to（2）、路径中途改选项与作用域（3）、`insert path` 与
   `append after command`（2）、一条语句两段曲线（1）、圆角只给一个角或给在圆上（3）、
   `svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、
@@ -45,10 +46,15 @@ decorations 重排图案。
 
 ## `turn` 那一组的五例
 
-第一例已经能画（§13「Rotational Relative Coordinates」）：同一条 `line` 里的 `turn` 读前
-两点的方向，所以 `(0,0) -- (1,1) -- ([turn]-45:1cm) -- ([turn]-30:1cm)` 在这里是一句
-`line`。另外四例接的是**上一句**画完的路径（弧、`bend`、`plot`），要每种语句各自报告自己
-的末端切向；`DESIGN.md` 的「刻意不跟」里记着这一条，理由与实现位置在那一行。
+三例能画。第一例（§13「Rotational Relative Coordinates」）在同一条 `line` 里：`turn` 读前
+两点的方向，所以 `(0,0) -- (1,1) -- ([turn]-45:1cm) -- ([turn]-30:1cm)` 是一句 `line`。
+`bend` 与 `plot` 那两例接的是上一句画完的路径：`line` 的第一个点写 `turn`，编译器从上一笔的
+末端与切向起笔，那一段也画出来。做法与边界在 `DESIGN.md` 的「`turn` 跨语句」，图在
+`topics/coordinates.md` 的「拐过来的下一步」。
+
+另外两例各缺一样别的东西：弧那一例在两条弧之间接 `turn`，而这里的 `arc` 要写圆心与起止角，
+不从当前点起笔；`controls` 那一例把 `turn` 写进 `curve` 的控制点，这里 `turn` 只写在 `line`
+的坐标位置。
 
 ## 页号
 

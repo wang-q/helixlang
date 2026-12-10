@@ -105,8 +105,9 @@ pub enum Coord {
     /// reads as "left a little, then right a little", which is how one draws a
     /// zigzag or a spiral by angles instead of by absolute points.
     ///
-    /// Like `+`, it needs a point in front of it; unlike `+`, it needs the one
-    /// before that too, because the direction is the segment between them.
+    /// Written as the first point of a `line`, it reads the piece the previous
+    /// statement walked; after that, it needs the two points before it inside
+    /// the same `line`.
     Turn {
         /// The step, in the turned frame: a pair or a polar, as `++` takes.
         step: Box<Coord>,
@@ -2433,7 +2434,10 @@ fn build_line(atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
             msg: format!("`{}` 后面要跟一个点，那一段才画得出来", leg_word(next)),
         });
     }
-    if pts.len() < 2 {
+    // A single `turn` is a line of its own: it starts at the end of the
+    // previous stroke, so the compiled path has two points even though the file
+    // wrote one. Every other single coordinate has nothing to walk to.
+    if pts.len() < 2 && !matches!(pts.first(), Some(Coord::Turn { .. })) {
         return Err(Diag {
             line,
             col,
