@@ -143,7 +143,9 @@ may be loosened on its own. A `parabola` is one `y = x²` between two points: it
 bend sits at the start unless `bendpos=` and `height=` or `apex=` move it, and
 each side of the bend is one quadratic arc. Writing `sin` or `cos` between two
 points of a `line` makes that step a quarter turn of a sine or cosine, and
-alternating the two makes a whole wave. A `rect` or an `ellipse` takes
+alternating the two makes a whole wave; writing `|-` or `-|` there makes it two
+straight pieces meeting at a right angle, vertical or horizontal first, with the
+corner worked out from the two ends. A `rect` or an `ellipse` takes
 `rotate=`, turning about the point it was placed at, and the compass anchors,
 the angle anchors and the words turn with it, so a line still stops on its
 turned edge. A `brace` spans two points with an

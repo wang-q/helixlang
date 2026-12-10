@@ -479,8 +479,56 @@ line (10, 45) sin (65, 70) cos (120, 45) sin (175, 20) cos (230, 45) stroke=warm
 的四分之一正弦，在参数中点处差不到宽度的百分之二。抛物线有精确的二次弧，正弦没有，这是
 两件事的分别。
 
-一步只能一种曲线：`(0,0) sin cos (1,1)` 里那一步说不清怎么走。`wave=` 沿直线撒、`corner=`
-磨两条直边的夹角，都与 `sin` / `cos` 说不到一起，写在同一句里会报错。
+一步只能一种走法：`(0,0) sin cos (1,1)` 或 `(0,0) sin -| (1,1)` 里那一步说不清怎么走。
+`wave=` 沿直线撒、`corner=` 磨两条直边的夹角，都与 `sin` / `cos` 说不到一起，写在同一句里
+会报错。
+
+### 直角拐弯
+
+`|-` 与 `-|` 也写在两个坐标之间，说这一步先走哪条边：`|-` 先竖后横，`-|` 先横后竖
+（`pgfmanual-en-tikz-paths.tex:278-305`）。拐点由两端算出来，`|-` 取起点的横坐标与终点的
+纵坐标，`-|` 反过来，所以只写两个端就够了。
+
+虚线是两点之间的弦。左边先竖后横，右边先横后竖。
+
+```hxs
+rect (0, 0) (240, 100) fill=bg;
+line (16, 20) (96, 76) stroke=text_dim dash=4,4;
+line (16, 20) |- (96, 76) stroke=text width=2;
+line (144, 20) (224, 76) stroke=text_dim dash=4,4;
+line (144, 20) -| (224, 76) stroke=accent width=2;
+```
+
+<!-- fig turn-directions -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -100 240 100" width="240" height="100">
+<rect x="0" y="-100" width="240" height="100" rx="0" fill="#04060a"/>
+<path d="M 16 -20 L 96 -76" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<path d="M 16 -20 L 16 -76 L 96 -76" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 144 -20 L 224 -76" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<path d="M 144 -20 L 224 -20 L 224 -76" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+几步连着写就是横竖相间的一条折线，每个拐点都自己算，不用把角写出来。拐过的线仍是一条
+路径，`dash`、`name=`、`arrow=` 照常。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+line (16, 16) -| (66, 70) -| (116, 16) -| (166, 70) -| (216, 16) stroke=warm width=2;
+```
+
+<!-- fig turn-stair -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 16 -16 L 66 -16 L 66 -70 L 116 -70 L 116 -16 L 166 -16 L 166 -70 L 216 -70 L 216 -16" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+拐点还决定线从形状的哪一侧进出。从形状出发时，先走的那条边就是它出去的那一侧；停在形状
+上时，进来的那一条决定落在哪一侧——`(r) -| …` 从东边出去，`… -| (b)` 落在 b 的南边。
+
+拐点用的是纸上的横与竖，不是组的横与竖：组转过 90°，`-|` 仍是先横后竖，因为在 TikZ 里这
+两个操作拿的是画布坐标（`tikz.code.tex:2881-2905`）。
 
 ### 区间括号
 

@@ -244,6 +244,8 @@ pub enum Atom {
     Key(Key),
     /// A bare identifier that is not a key, such as the name in `style leaf = …`.
     Ident(String),
+    /// A bare `-|` or `|-` between two coordinates: how the step is walked.
+    Leg(Leg),
 }
 
 /// One thing on a `row`: prose, or a formula.
@@ -263,10 +265,13 @@ pub enum RowPiece {
 
 /// How one step of a `line` reaches the next point.
 ///
-/// A `line` is a list of points; between two of them the path may be straight
-/// or a quarter turn of a sine. TikZ writes the same three things as path
-/// operations — `--`, `sin`, `cos` — and alternates `sin` and `cos` to make a
-/// whole wave (`pgfmanual-en-tikz-paths.tex:788-819`).
+/// A `line` is a list of points; between two of them the path may be straight, a
+/// quarter turn of a sine, or two straight pieces meeting at a right angle. TikZ
+/// writes the same things as path operations — `--`, `sin`, `cos`, `-|`, `|-` —
+/// and alternates `sin` and `cos` to make a whole wave
+/// (`pgfmanual-en-tikz-paths.tex:788-819`). `-|` and `|-` are one token each in
+/// TikZ, and they say which way the corner goes: `-|` is "first horizontal, then
+/// vertical" (`:282`), `|-` the other way round (`:305`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Leg {
     /// Straight on to the next point.
@@ -275,6 +280,10 @@ pub enum Leg {
     Sin,
     /// The quarter cosine from this point to the next.
     Cos,
+    /// First horizontal, then vertical: through `(b.x, a.y)`.
+    Across,
+    /// First vertical, then horizontal: through `(a.x, b.y)`.
+    Down,
 }
 
 /// Statement kinds the parser produces.
@@ -1234,6 +1243,16 @@ impl Parser {
                                 .to_string(),
                         });
                     }
+                    Atom::Leg(leg) => {
+                        return Err(Diag {
+                            line: tok.line,
+                            col: tok.col,
+                            msg: format!(
+                                "`{}` 说的是 `line` 里两个点怎么走",
+                                leg_word(leg)
+                            ),
+                        });
+                    }
                 }
             }
             let Some(at) = at else {
@@ -1567,11 +1586,23 @@ impl Parser {
                         msg: "多出来的 `)`".to_string(),
                     });
                 }
-                Tok::Across | Tok::Down | Tok::Bang => {
+                // Between two coordinates these say how the step is walked;
+                // inside one they are operators on a point. The two readings
+                // never meet: a step word stands alone, an operator follows a
+                // coordinate's `(`.
+                Tok::Across => {
+                    self.at += 1;
+                    out.push(Atom::Leg(Leg::Across));
+                }
+                Tok::Down => {
+                    self.at += 1;
+                    out.push(Atom::Leg(Leg::Down));
+                }
+                Tok::Bang => {
                     return Err(Diag {
                         line,
                         col,
-                        msg: "`-|` `|-` `!` 只能写在坐标里，比如 `(o -| p)`".to_string(),
+                        msg: "`!` 只能写在坐标里，比如 `(a ! 0.5 ! b)`".to_string(),
                     });
                 }
                 Tok::Range => {
@@ -2285,9 +2316,9 @@ fn take_flag(keys: &mut Vec<Key>, name: &str) -> bool {
     found
 }
 
-/// Reads the atoms of a `line`: points, with `sin` or `cos` optionally said
-/// between two of them to make that step a quarter turn of a sine or cosine
-/// instead of a straight segment.
+/// Reads the atoms of a `line`: points, with `sin`, `cos`, `-|` or `|-`
+/// optionally said between two of them to say how that step is walked instead
+/// of a straight segment.
 fn build_line(atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
     let mut pts: Vec<Coord> = Vec::new();
     let mut steps: Vec<Leg> = Vec::new();
@@ -2301,7 +2332,7 @@ fn build_line(atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
             Atom::Key(k)
                 if k.value.is_none() && (k.name == "sin" || k.name == "cos") =>
             {
-                Atom::Ident(k.name)
+                Atom::Leg(if k.name == "sin" { Leg::Sin } else { Leg::Cos })
             }
             other => other,
         };
@@ -2314,23 +2345,30 @@ fn build_line(atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
                 next = Leg::Line;
                 said = false;
             }
-            Atom::Ident(word) if word == "sin" || word == "cos" => {
+            Atom::Leg(leg) => {
                 if pts.is_empty() {
                     return Err(Diag {
                         line,
                         col,
-                        msg: format!("`{word}` 说的是两个点之间的那一段，前面还没有点"),
+                        msg: format!(
+                            "`{}` 说的是两个点之间的那一段，前面还没有点",
+                            leg_word(leg)
+                        ),
                     });
                 }
                 if said {
                     return Err(Diag {
                         line,
                         col,
-                        msg: "一段只能一种曲线：`sin` 与 `cos` 说不了同一步".to_string(),
+                        msg: format!(
+                            "一段只能一种走法：`{}` 与 `{}` 说不了同一步",
+                            leg_word(next),
+                            leg_word(leg)
+                        ),
                     });
                 }
                 said = true;
-                next = if word == "sin" { Leg::Sin } else { Leg::Cos };
+                next = leg;
             }
             Atom::Key(k) => keys.push(k),
             // A string on a `line` has never meant anything; keep it that way.
@@ -2341,7 +2379,7 @@ fn build_line(atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
         return Err(Diag {
             line,
             col,
-            msg: "`sin` / `cos` 后面要跟一个点，那一段才画得出来".to_string(),
+            msg: format!("`{}` 后面要跟一个点，那一段才画得出来", leg_word(next)),
         });
     }
     if pts.len() < 2 {
@@ -2362,6 +2400,17 @@ fn build_line(atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
     })
 }
 
+/// How a step is written, for the messages that name one.
+fn leg_word(leg: Leg) -> &'static str {
+    match leg {
+        Leg::Line => "直线",
+        Leg::Sin => "sin",
+        Leg::Cos => "cos",
+        Leg::Across => "-|",
+        Leg::Down => "|-",
+    }
+}
+
 fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
     // A `line` reads its atoms in order, because `sin` and `cos` say what the
     // step to the next point is; every other statement just collects them.
@@ -2376,6 +2425,16 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             Atom::Coord(c) => coords.push(c),
             Atom::Str(s) => strings.push(s),
             Atom::Key(k) => keys.push(k),
+            Atom::Leg(leg) => {
+                return Err(Diag {
+                    line,
+                    col,
+                    msg: format!(
+                        "`{}` 说的是 `line` 里两个点怎么走；`{word}` 没有这一步",
+                        leg_word(leg)
+                    ),
+                });
+            }
             Atom::Ident(_) => {}
         }
     }

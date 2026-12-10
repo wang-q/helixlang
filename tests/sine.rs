@@ -212,9 +212,9 @@ fn a_sine_step_needs_a_point_after_it() {
     assert!(message.contains("后面要跟一个点"), "{message}");
 }
 
-/// 一步只能一种曲线。
+/// 一步只能一种走法。
 #[test]
 fn one_step_is_one_curve() {
     let message = err("line (0, 0) sin cos (100, 60);");
-    assert!(message.contains("一段只能一种曲线"), "{message}");
+    assert!(message.contains("一段只能一种走法"), "{message}");
 }

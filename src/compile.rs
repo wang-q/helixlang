@@ -809,10 +809,11 @@ impl Compiler {
             } => {
                 let written = pts;
                 let pts = self.silent_run(written, xf)?;
-                let pts = self.trim_ends(&pts, written);
-                // A `sin` or `cos` step is the geometry, so the path table
-                // reports it as it is; the corner and the wave below both make
-                // the path out of points instead.
+                let pts = self.trim_ends(&pts, written, steps);
+                // A step that says how it is walked — `sin`, `cos`, `-|`, `|-` —
+                // is the geometry, so the path table reports it as it is; the
+                // corner and the wave below both make the path out of points
+                // instead.
                 if steps.iter().any(|step| *step != Leg::Line) {
                     return Some(self.curved(pts, steps, *closed, style));
                 }
@@ -1116,7 +1117,7 @@ impl Compiler {
                 let line = stmt.line();
                 let written = pts;
                 let pts: Vec<P> = self.run(written, xf, line);
-                let pts = self.trim_ends(&pts, written);
+                let pts = self.trim_ends(&pts, written, steps);
                 let mut keys = self.keys(keys.clone());
                 // The name was read in the collect pass; take it so it is not
                 // reported as a key this statement cannot use.
@@ -1126,28 +1127,37 @@ impl Compiler {
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 let stepped = steps.iter().any(|step| *step != Leg::Line);
-                // Both of these rebuild the path out of straight pieces, which
-                // is not what a quarter sine between two points is.
+                // Both of these rebuild the path out of straight pieces they
+                // count themselves, so a step that was told how to walk is not
+                // theirs to walk.
                 if stepped {
-                    for (asked, name, why) in [
-                        (
-                            wave.is_some(),
-                            "wave",
-                            "蛇形是沿直线撒的，与 `sin` / `cos` 的段不同",
-                        ),
-                        (
-                            corner.asked(),
-                            "corner",
-                            "圆角磨的是两条直边的夹角，`sin` / `cos` 的段没有夹角",
-                        ),
-                    ] {
-                        if asked {
-                            self.diags.push(Diag {
-                                line,
-                                col: 1,
-                                msg: format!("`{name}=` 与 `sin` / `cos` 不能写在同一句 `line` 里：{why}"),
-                            });
-                        }
+                    let legs = legs_said(steps);
+                    if wave.is_some() {
+                        self.diags.push(Diag {
+                            line,
+                            col: 1,
+                            msg: format!(
+                                "`wave=` 与 {legs} 不能写在同一句 `line` 里：蛇形沿两个点连的\
+                                 直弦撒，这一段已经拐了弯"
+                            ),
+                        });
+                    }
+                    if corner.asked() {
+                        let why = if steps
+                            .iter()
+                            .any(|s| matches!(s, Leg::Sin | Leg::Cos))
+                        {
+                            "圆角磨的是两条直边的夹角，`sin` / `cos` 的段没有夹角"
+                        } else {
+                            "`corner=` 一个数对一个写下的顶点，`-|` / `|-` 的拐点不在坐标里"
+                        };
+                        self.diags.push(Diag {
+                            line,
+                            col: 1,
+                            msg: format!(
+                                "`corner=` 与 {legs} 不能写在同一句 `line` 里：{why}"
+                            ),
+                        });
                     }
                 }
                 let pts = match wave {
@@ -2414,18 +2424,6 @@ impl Compiler {
         }
     }
 
-    fn trim_ends(&self, pts: &[P], written: &[Coord]) -> Vec<P> {
-        let mut out = pts.to_vec();
-        if pts.len() < 2 {
-            return out;
-        }
-        let last = pts.len() - 1;
-        for (i, toward) in [(0usize, 1usize), (last, last - 1)] {
-            out[i] = self.border_of(&written[i], pts[i], pts[toward]);
-        }
-        out
-    }
-
     /// One end of a path, moved to the border of the shape it names — if it
     /// names one.
     fn border_of(&self, c: &Coord, at: P, toward: P) -> P {
@@ -2433,6 +2431,35 @@ impl Compiler {
             Some(shape) => shape.border(toward),
             None => at,
         }
+    }
+
+    /// Pulls each end of a path that names a shape to that shape's border.
+    ///
+    /// `toward` is the point the end is pulled along the ray to, so it has to be
+    /// the *next thing on the path*, not the next written coordinate: a `|-` or
+    /// `-|` step leaves at right angles, and pulling along the chord instead
+    /// would put the end on the wrong side of the shape.
+    fn trim_ends(&self, pts: &[P], written: &[Coord], steps: &[Leg]) -> Vec<P> {
+        let mut out = pts.to_vec();
+        if pts.len() < 2 {
+            return out;
+        }
+        let last = pts.len() - 1;
+        let head =
+            corner_of(pts[0], pts[1], steps.first().copied().unwrap_or(Leg::Line));
+        // The end is pulled from the last thing on the path, which is the corner
+        // when the last step turns and the point before it when it does not.
+        // `corner_of` would answer the end itself in the second case, and a ray
+        // toward a point is no direction at all.
+        let tail = match steps.last() {
+            Some(leg @ (Leg::Across | Leg::Down)) => {
+                corner_of(pts[last - 1], pts[last], *leg)
+            }
+            _ => pts[last - 1],
+        };
+        out[0] = self.border_of(&written[0], pts[0], head);
+        out[last] = self.border_of(&written[last], pts[last], tail);
+        out
     }
 
     /// The shape a coordinate names, if it names one rather than a point.
@@ -4045,16 +4072,31 @@ impl Compiler {
     /// (`pgfmanual-en-tikz-paths.tex:421`), which is exactly the silent
     /// degradation this language does not do.
     /// A `line` whose steps are not all straight: `sin` and `cos` each make one
-    /// cubic between two points, and the straight steps stay straight.
+    /// cubic between two points, a `-|` or `|-` step two straight pieces through
+    /// its corner, and the plain steps stay one straight piece.
     fn curved(&self, pts: Vec<P>, steps: &[Leg], closed: bool, style: Style) -> Item {
-        let mut segs = Vec::with_capacity(steps.len() + usize::from(closed));
+        let mut segs = Vec::with_capacity(steps.len() + 1 + usize::from(closed));
         for (i, step) in steps.iter().enumerate() {
             let (a, b) = (pts[i], pts[i + 1]);
-            segs.push(match step {
-                Leg::Line => Seg::Line(b),
-                Leg::Sin => geom::sine(a, b),
-                Leg::Cos => geom::cosine(a, b),
-            });
+            match step {
+                Leg::Line => segs.push(Seg::Line(b)),
+                Leg::Sin => segs.push(geom::sine(a, b)),
+                Leg::Cos => segs.push(geom::cosine(a, b)),
+                // Two straight pieces through the corner. A half that is
+                // already no length — the two ends line up — is left out, so a
+                // step that is really straight stays one segment.
+                Leg::Across | Leg::Down => {
+                    let corner = corner_of(a, b, *step);
+                    if same_point(corner, b) {
+                        segs.push(Seg::Line(b));
+                    } else {
+                        if !same_point(a, corner) {
+                            segs.push(Seg::Line(corner));
+                        }
+                        segs.push(Seg::Line(b));
+                    }
+                }
+            }
         }
         if closed {
             segs.push(Seg::Line(pts[0]));
@@ -6036,4 +6078,42 @@ fn bend_on(a: P, b: P, at: f32, height: f32, up: P) -> P {
 /// horizontally, level with the bend.
 fn half_way(p: P, apex: P) -> P {
     P::new(0.5 * (p.x + apex.x), apex.y)
+}
+
+/// Where a `-|` or `|-` step turns.
+///
+/// `-|` is "first horizontal, then vertical" (`pgfmanual-en-tikz-paths.tex:282`),
+/// so it keeps the height it started at and takes the `x` it is going to; `|-`
+/// keeps the `x` (`:305`). Every other step turns nowhere, and the point the
+/// path is pulled toward is the far end itself.
+fn corner_of(a: P, b: P, leg: Leg) -> P {
+    match leg {
+        Leg::Across => P::new(b.x, a.y),
+        Leg::Down => P::new(a.x, b.y),
+        Leg::Line | Leg::Sin | Leg::Cos => b,
+    }
+}
+
+/// Whether two points are the same one, to the precision the drawing keeps.
+fn same_point(a: P, b: P) -> bool {
+    (a.x - b.x).abs() < 1e-4 && (a.y - b.y).abs() < 1e-4
+}
+
+/// The step words a `line` uses, in the order they first appear, so a message
+/// about the whole statement can name what is in it.
+fn legs_said(steps: &[Leg]) -> String {
+    let mut out: Vec<&str> = Vec::new();
+    for leg in steps {
+        let word = match leg {
+            Leg::Line => continue,
+            Leg::Sin => "`sin`",
+            Leg::Cos => "`cos`",
+            Leg::Across => "`-|`",
+            Leg::Down => "`|-`",
+        };
+        if !out.contains(&word) {
+            out.push(word);
+        }
+    }
+    out.join(" / ")
 }
