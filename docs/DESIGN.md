@@ -1139,6 +1139,106 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 所以 `dash=` 读在 `width=` 之后。同一个块里 `centers=` 也依赖 `width=`——两处都是"一个键写在
 另一个键的取值上"，不是优先级。
 
+## 与两家参照的分歧
+
+同一张图，TikZ 写成一段路径语法，CeTZ 写成一串函数调用。两边取哪种形状由宿主决定，这里取
+哪种形状由自己的 parser 与 IR 决定。下面按八处对照，每处写完两边，再写这里。
+
+### 入口：一门语法，一串函数
+
+TikZ 的 `--`、`..` 是宏。它跑在 TeX 上，能用 catcode 把字符流重新解释成路径语言，一条语句
+里可以同时有路径、样式与节点。Typst 的包不能新增语法，CeTZ 只能提供函数：`canvas` 收一个
+代码块，Typst 先求值出一组 element 再交给它（`ref/cetz-0.5.3/manual.typ:105`、`:155`）。
+draw 函数在 canvas 内导入，因为 `line` 这类名字会盖住 Typst 自带的函数。
+
+这里有 parser，语法不必迁就宿主；文件里也没有宿主语言那样的循环、条件与函数值（判据第 3 条）。
+
+### 状态：寄存器、一个字典、`Compiler`
+
+TikZ 的状态在寄存器与全局键表里，scope 结束由 TeX group 恢复。CeTZ 的状态是一个字典，
+`length`、`transform`、`prev`、`nodes`、`groups`、`style` 与 `shared-state` 都在里面
+（`ref/cetz-0.5.3/src/canvas.typ:43-71`）；`scope` 在它上面开一层，退出时只把 nodes 与
+shared-state 交回外层，样式与变换留在里面（`src/draw/grouping.typ:85-100`）。
+
+这里跨语句的量挂在 `Compiler` 上：`spacing` 在 parse 期定默认距离，`carry` 记上一条语句的
+末端与切向。两类都不进 IR（「`turn` 跨语句」）。
+
+### 坐标：解析期成点，或是值
+
+TikZ 的坐标在解析期算成寄存器里的点，`(a -| b)`、`(a.north)`、`!t!` 都是语法的一部分。CeTZ
+的坐标是字典或数组，`_resolve-system` 按键集判断是哪个系统再分派（`src/coordinate.typ:283`）；
+用户能注册解析器，坐标按注册的逆序先穿过它们（`src/draw/util.typ:45`）。写法反映求值时机：
+TikZ 的 `($(a)!0.5!(b)$)` 解析时已是点，CeTZ 的 `(a, 0.5, b)` 是数组，等 `_resolve-system`
+认出来才成为点。
+
+这里的算子在 parser 里，`let` 只给数，不给新的坐标系。
+
+### 样式：键表、三层字典、编译期展开
+
+TikZ 的样式是全局键表里的键，scope 内后写的覆盖先写的，`foo/.style` 能给一组键起名。CeTZ
+的样式是三层字典合并，`function > element type > global`
+（`ref/cetz-0.5.3/docs/basics/styling.mdx:68`），`set-style` 与 Typst 的 set rule 同义
+（`:38`）；字典逐键更新，`stroke: (paint: blue)` 只改颜色、不动线宽，但没有命名样式。
+
+这里在编译期展开，次序固定（语句、`style=`、默认），没有运行时继承，也不在作用域链上查找。
+两边相同的是逐键合并。
+
+### 元素与组：写下去就收不回，与先收集后写出
+
+TikZ 的 `\draw` 立刻把路径写进当前 picture，scope 只改键与变换，画下去的东西收不回来；要围住
+一段取盒，得另建一个 `local bounding box` 节点。CeTZ 的 draw 函数返回 element，canvas 统一
+收集、按 `z-index` 排序后写出（`ref/cetz-0.5.3/src/canvas.typ:108`）；`group` 把元素收成一个
+有名元素并算包围盒（`src/draw/grouping.typ:266`）。
+
+这里是 IR，先收集后写出，所以组除了变换还答得出一个盒（「组也是一个形状」）。
+
+### 几何：待解释的 token 与值
+
+TikZ 的路径是 soft path，一串待解释的 token；装饰是沿路径长度走的状态机；一支尖记四个位置：
+tip end、back end、line end、visual tip end（`basiclayer/pgfcorearrows.code.tex:64-84`），
+`flex` 让视觉的那一对落在路径上。CeTZ 的路径是 `(origin, closed, segments)`，段只有直线与
+三次；mark 是形状数据，可以挂在路径两端，也可以当 draw 函数单独画
+（`ref/cetz-0.5.3/docs/basics/marks.mdx:8`）。
+
+这里的 IR 是值，一支尖也是值（`src/ir.rs:162` 的 `Tip`），十支形各有自己的参数。缺的是一张
+"任意形状挂在路径上"的表：mark 与路径解耦、多个记号、每个记号单独样式，都要那张表。
+
+### 输出与尺寸
+
+TikZ 的 system layer 把 dvips、dvipdfm、pdftex 的差别包起来
+（`pgfmanual-en-introduction.tex:61`），图的大小由包围盒或页面给。CeTZ 直接写出 Typst 的
+`curve` 与 `content`（`ref/cetz-0.5.3/src/canvas.typ:191`），导出交给 Typst；canvas 没有宽高
+参数，按内容伸缩（`manual.typ:159`）。
+
+这里写 SVG，标签白名单、坐标契约与字号自己守（`HELIXLANG.md` §4）。页面尺寸由调用方给，
+图不反过来定页面。
+
+### 3D 与重活
+
+TikZ 的 3d 库把立体图投成二维的 soft path，画出来仍是同一种路径。CeTZ 把 4×4 矩阵放在 ctx
+里，`ortho` 与 `perspective` 是普通变换，另有 `cull-face` 与 `sorted`
+（`ref/cetz-0.5.3/src/draw/projection.typ:166`）；路径布尔与树布局在 Rust 编成 WASM 的
+`cetz-core` 里。
+
+这里是编译期的 Rust，没有解释器要喂，重活不必另起一个核心；3D 若要做，矩阵进 IR 比另起一套
+语句自然。
+
+### 两边的目标
+
+TikZ 要的是一套可移植的 TeX 绘图语言：三层结构为驱动可移植
+（`pgfmanual-en-introduction.tex:61`），路径语法为少写命令（`:88-96`），node 用 TeX 盒子为
+直接拿到排版。CeTZ 要的是 Typst 里的一个绘图库：API 受 TikZ 与 Processing 影响
+（`ref/cetz-0.5.3/README.md:3`），画布自动伸缩、纵坐标向上（`docs/overview.md:8`），教程是
+Karl 那篇的平行版（`docs/tutorials/karl.mdx:5`）。
+
+CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲，
+`docs/advanced/context.mdx` 是空的。上面几处"为什么"因此是从 Typst 的结构推出来的，不是原话：
+没有宏与 catcode，包不能新增语法；函数之间不共享隐式状态，跨元素的量只能靠值传；content 可
+测量，画布才能按内容伸缩；自带导出器，包不必碰 PDF 操作符；解释器慢，重活放到 WASM。
+
+两条路线的分界不在语法，在图是什么：TikZ 的图是排进 TeX 盒子的内容，CeTZ 的图是 Typst 值的
+数组，这里的图是编译出的 IR。
+
 ## 刻意不跟 TikZ 的地方
 
 判据是第 3 条与"不静默降级"。要么要求运行期求值，要么要求一个我们不打算拥有的输出模型，
@@ -1302,6 +1402,15 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | `outer sep` | `pgfmanual-en-tikz-shapes.tex:514-586` | 背景路径外的一圈看不见的空白，锚点因此外移；默认半个线宽，`auto` 按描不描边与线宽算 |
 | 公式扁平化 | `src/math.rs:237-240` | `width`/`height` 取自 ratex 的 `<svg>` 属性，与 `viewBox` 同源 |
 | 公式片段 | `tests/golden/*.svg` | 标签只有 `path`、`rect`，无 `id` / `<defs>` / `<style>` |
+| TikZ 的三层与路径语法 | `pgfmanual-en-introduction.tex:61`、`:88-96` | system layer 包住 dvips / dvipdfm / pdftex 的差别；basic layer 画一个三角形要五条命令，frontend 一条 |
+| CeTZ 的 `canvas` | `ref/cetz-0.5.3/manual.typ:105`、`:155`、`:159` | draw 函数在 canvas 内导入（`line` 会盖住 Typst 的函数）；Typst 求值代码块，结果交给 canvas；canvas 无宽高，按内容伸缩 |
+| CeTZ 的 ctx 与 `scope` | `ref/cetz-0.5.3/src/canvas.typ:43-71`、`src/draw/grouping.typ:85-100` | ctx 是一个字典，`shared-state` 也在里面；`scope` 退出时只把 nodes 与 shared-state 交回外层 |
+| CeTZ 的坐标系统 | `ref/cetz-0.5.3/src/coordinate.typ:283`、`src/draw/util.typ:45` | `_resolve-system` 按键集判系统；`register-coordinate-resolver` 注册的解析器按逆序先走 |
+| CeTZ 的收集与写出 | `ref/cetz-0.5.3/src/canvas.typ:108`、`:191` | 收集后按 `z-index` 排序；画 `std.curve` / `std.measure` 量过的 `content`，导出交 Typst |
+| CeTZ 的样式合并 | `ref/cetz-0.5.3/docs/basics/styling.mdx:38`、`:68` | `set-style` 与 Typst 的 set rule 同义；三层 `function > element type > global`，`auto` 取父层 |
+| CeTZ 的投影 | `ref/cetz-0.5.3/src/draw/projection.typ:166` | `_projection` 收 `sorted` 与 `cull-face`，4×4 矩阵在 ctx 里 |
+| 尖的四个位置 | `basiclayer/pgfcorearrows.code.tex:64-84` | `settipend` / `setbackend` / `setlineend` / `setvisualtipend`；`flex` 让视觉的那一对落在路径上 |
+| CeTZ 的目标 | `ref/cetz-0.5.3/README.md:3`、`docs/overview.md:8`、`docs/tutorials/karl.mdx:5` | API 受 TikZ 与 Processing 影响；画布自动伸缩、up is positive；教程是 Karl 那篇的平行版 |
 
 ## 代码量与口径
 

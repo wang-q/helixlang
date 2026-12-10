@@ -1,7 +1,9 @@
 # 交接
 
-截至 2026-12-11。这一轮是设计笔记收尾的第三篇：`docs/design/07-not-copied.md` 并进
-`docs/DESIGN.md`，源文件已 `git rm`。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+截至 2026-12-11。这一轮是设计笔记收尾的最后一篇：`docs/design/08-two-engines.md` 并进
+`docs/DESIGN.md` 的新一节「与两家参照的分歧」，源文件已 `git rm`。`docs/design/` 现在只剩
+`README.md` 与 `09-chapter-account.md`，收尾做完。仓库没有远端，历史都在本地，commit 号看
+`git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -38,48 +40,45 @@
 
 ## 这一轮
 
-07 那五节是"比较过、决定不跟"，没有代码可写，只做并入。四节在 `DESIGN.md` 已有对应段落，
-并之前逐节查过重，只补了缺的那几句：
+08 是十二节对照，没有一个字要写进代码；它的用处在两处：说清两个参照为什么长成那样，以及
+这里的哪一层与它们不同。并入的方式是 `DESIGN.md` 新的一节「与两家参照的分歧」，放在
+「刻意不跟 TikZ 的地方」之前，八个方向各一小节（入口、状态、坐标、样式、元素与组、几何、
+输出与尺寸、3D），末尾「两边的目标」把原因归到宿主，再一句收在"图是什么"。
 
-- **交点用采样**：决定早就在「`meet`：闭式，且只算这一段」的「为什么不做通用的路径交点」里；
-  补一句"精确值不能带误差"（近似值会传到 `take=`、端点裁边与 `(名字, t)`，一层层放大）与
-  "采样的代码量与解析求交相当"。
-- **圆角用固定 κ**：「`corner=` 是内缩量」已写全——κ 的来历、非直角"不是圆弧"、改成正圆弧
-  的公式、为什么两边只能选一个。这一节一字未加。
-- **未知键只报存在性**：表里新一行。`pgfkeys` 只报 "I do not know the key"，这里分"键不属于
-  这条语句"与"键根本不存在"两种，后者给最近的键名：作者写错的通常是键站错了语句。
-- **运行时与共享状态**：「图是数据不是程序，所以读表在调用方」补两句：CeTZ 的 `get-ctx` /
-  `set-ctx`（`ref/cetz-0.5.3/src/draw/grouping.typ:478`）与 TikZ 的 `\pgfkeys` 都要求文件能被
-  求值，读文件的人得跟着执行一遍；代价是 `\foreach` 里"边画边改"没有对应物。
-- **3D 与投影**：表里那一行从"不在当前输出模型内"换成理由——加一个 z 要动坐标、点、边界、
-  弧长、文字摆放与写出端；要立体图时调用方先投影成二维坐标，矩阵留在调用方。
+并之前逐节查过重，下面几处早就在 `DESIGN.md` 里，08 的说法没有抄第二份：
 
-`核对记录` 加两行：`intersections` 的采样（`libraries/pgflibraryintersections.code.tex:689`
-的 `0.1pt` 容差、`:12` 那句"600 个采样点尚可、超过 700 就失败"）与 `pgfkeys` 的
-`utilities/pgfkeys.code.tex:1150`。
+- 字与排版已有「这与两家参照的次序相反」那段（04 并入时写的），TikZ 的 `minipage`、CeTZ 的
+  `std.measure` 都在。08 的文字一节因此整节不进，新节里也没有文字那一小节。
+- `group` 的盒子在「组也是一个形状」，CeTZ 的 `get-ctx` / `set-ctx` 在「图是数据不是程序」，
+  默认墨在「默认墨」，`spline` 与 `catmull` 在「过点曲线」。新节的样式、元素两小节只留
+  "键表与三层字典合并"、"写下去收不回与先收集后写出"，出处各指一次。
+- 3D 不取的理由已在「刻意不跟 TikZ 的地方」的表里，新节只补 CeTZ 那半（矩阵在 ctx、WASM
+  核心）。
 
-07 里指 `src/` 的两处行号已经漂了，按函数名核过，没把旧号抄进新文：`src/geom.rs:558` / `:587`
-现在是弧长表，κ 在 `:599`（`KAPPA`）与 `:703-704`；`src/compile.rs:1996` 现在是别处，两种报错
-在 `:3390-3398`。
+行号按 `ref/` 重核过，08 写作时记的有六处偏了，都以核对过的数为准：ctx 是
+`canvas.typ:43-71`（原 `:44`）、`scope` 是 `grouping.typ:85-100`（原 `:93`）、按 `z-index`
+排序是 `canvas.typ:108`（原 `:109`）、投影是 `projection.typ:166`（原 `:254`）、system layer
+是 `pgfmanual-en-introduction.tex:61`（原 `:49`）、尖的四个位置给了 `:64-84`（原 `:74`）。
+「核对记录」加九行（三层与路径语法、canvas、ctx 与 scope、坐标系统、收集与写出、样式合并、
+投影、尖的四个位置、CeTZ 的目标）。
 
-账（`09-chapter-account.md`）一字未动：07 不数例，五节里涉及的 `intersections` 通用版与 3D
-本来就在缺口那一列，能力没变。
+`README.md` 的状态表把 08 标成「已并入 `DESIGN.md`，见「与两家参照的分歧」」并去掉链接，开头
+那句改成「04、06、07 与 08」，删掉"08 不提议改动"那句，补一句"`docs/design/` 现在只剩这份
+地图与 09"。
 
-`README.md` 的状态表把 07 标成「已并入 `DESIGN.md`，见「刻意不跟 TikZ 的地方」」并去掉链接，
-开头那句改成「04、06 与 07」。
+账（`09-chapter-account.md`）一字未动：08 不提能力，能画的例数不变。
 
 验收：`cargo fmt`、`cargo clippy --all-targets`（零警告）、50 个测试块（49 个测试文件 +
 doc-tests）全绿。没有改代码，也没有动 `docs/topics/` 里的图，所以没跑 `HXS_FILL=1`。
 
 ## 还差的
 
-- **收尾只剩一篇**：08（CeTZ 与 TikZ 的分歧，状态「记录」）。做完 `docs/design/` 就只剩
-  `README.md` 与 `09-chapter-account.md`。
-- **08 的做法**：十二节对照，结构性的几节（入口、状态、坐标、样式、元素、几何、输出）并进
-  `DESIGN.md` 新的一节「与两家参照的分歧」；落到我们身上的几句并进「字与排版」与「刻意不跟
-  TikZ 的地方」。并之前先查重——`DESIGN.md` 现在有不少段落已经在引 CeTZ。
-- **收尾完了之后按账挑能力**：箭头里的 `.`（线停在某一支尖的尖端，4 例）、链尾 `Butt Cap`
-  一族（5 例）、`bend` / `flex`（14 例）、`/.tip` 与 `tips` 库。
+收尾做完了，`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，往后按账挑能力。
+
+- **箭头的 `.`**：线停在哪一支尖之前。现在是"线停在这一端所有箭头的后面"，4 例。
+- **链尾 `Butt Cap` 一族**：厚度是线宽、长度由线宽与 `angle` 算，5 例。
+- **`bend` / `flex`**：尖的轮廓贴着曲线弯，另一种几何，14 例。
+- **`/.tip` 与 `tips` 库**：定义简写那 8 例的图能画，缺的是"定义"这件事。
 - **标注的选项表**：`label={[red]…}` / `{[name=…]…}`、`every label`、`label position=`。
 - **摆放的其余几样**：`outer sep`、长度算式 `above=2pt+3pt`、只有 `minimum height` 的框。
 - **字的排版**：`align=justify`、`tabular`、`node halign header`、`text height` / `text depth`。
@@ -94,11 +93,13 @@ doc-tests）全绿。没有改代码，也没有动 `docs/topics/` 里的图，�
 
 ## 下一轮的候选
 
-**`docs/design/08-two-engines.md`（两家引擎的分歧，状态「记录」）**。这一篇是收尾的最后一篇，
-也不写代码。并法见上一条。它比 07 长（十二节），并的时候一节一段，重复的并到一处；`DESIGN.md`
-已有的对照（默认墨、`group` 的盒子、`textwidth` 的次序）只留一份，别抄成两份。
+**箭头里的 `.`（4 例）**。TikZ 把 `.` 写在尖的序列里，标出线停在哪一支的后面；现在是整端一刀，
+所以两支尖叠着时线会穿到里头那一支的背上。改动面：`src/tips.rs` 读序列时记下 `.` 的位置，
+`compile.rs::shortened` 按它算裁切量，`tests/tips.rs` 加正例与错例，`HELIXLANG.md` §3.1 的
+箭头样式加一行，`docs/topics/arrows.md` 加一张卡（`HXS_FILL=1` 重出）。账里 16 章能画的数
+应从 69 涨到 73。
 
-不并进文档的话，下一项能力按账挑：箭头里的 `.`（4 例）与链尾 `Butt Cap` 一族（5 例）。
+接着是链尾 `Butt Cap` 一族（5 例），它与 `.` 共用"线端在哪"这件事，放在后一轮。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子（`DESIGN.md` 的「刻意不跟
 TikZ 的地方」）。
@@ -122,9 +123,10 @@ $ python tools/manual.py 147 --panels          # 对照手册时
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
 - 箭头那三处原文：形与默认尺寸在 `pgflibraryarrows.meta.code.tex:903-910`，两段次序在
-  `pgfmanual-en-tikz-arrows.tex:1380-1383`，`width'` 跟最后一个 `length` 在 `:1144-1160`。
+  `pgfmanual-en-tikz-arrows.tex:1380-1383`，`width'` 跟最后一个 `length` 在 `:1144-1160`；
+  `.` 与四个端点的关系在 `basiclayer/pgfcorearrows.code.tex:64-84`。
 - 装饰的两端与 CeTZ 的 path 装饰，行号在 `DESIGN.md` 的核对记录里（「装饰的两端」「CeTZ 的
   path 装饰」）。
 - 组的盒子的参考：PGF 的 `local bounding box` 在 `pgfmoduleshapes.code.tex:1147`，CeTZ 的
-  `group(name: …)` 在 `ref/cetz-0.5.3/src/draw/grouping.typ:281`。
+  `group(name: …)` 在 `ref/cetz-0.5.3/src/draw/grouping.typ:266`。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。
