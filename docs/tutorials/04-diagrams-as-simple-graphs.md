@@ -108,12 +108,13 @@ TikZ 用两个键说渐变（`top color=` 与 `bottom color=`），我们用一�
 ```rust
 pub enum Paint {
     Solid(Rgba),
-    Shade { top: Rgba, bottom: Rgba },
+    Shade { top: Rgba, bottom: Rgba, angle: f32 },
 }
 ```
 
-平涂是它的一个特例，不是另一种东西。SVG 的写法是一条 `<linearGradient>`（`x1=0 y1=0 x2=0 y2=1`，
-从上到下），只在真用到时写进 `<defs>`——所以这一篇之前的每一张图，一个字节都没变。
+平涂是它的一个特例，不是另一种东西。`angle` 是 `shadeangle=` 读来的方向，零度从上沿走到
+下沿。SVG 的写法是一条 `<linearGradient>`（`x1=0.5 y1=0 x2=0.5 y2=1`），只在真用到时写进
+`<defs>`——所以这一篇之前的每一张图，一个字节都没变。
 
 为什么不做成两个键（`top=` / `bottom=`）：那两个键只在"有 `fill`"时才有意义，而 `fill` 已经
 在管这件事了。一个键一个槽，槽里放一种"怎么填"，加一个端点值比加一个键干净。

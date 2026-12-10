@@ -4163,7 +4163,7 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 46] = [
+pub const KEY_NAMES: [&str; 47] = [
     "stroke",
     "fill",
     "width",
@@ -4174,6 +4174,7 @@ pub const KEY_NAMES: [&str; 46] = [
     "miterlimit",
     "double",
     "core",
+    "shadeangle",
     "fillrule",
     "opacity",
     "anchor",
@@ -4745,7 +4746,13 @@ fn paint_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Paint>> {
     if let Some(Value::Range(top, bottom)) = &k.value {
         let top = shade_end(top, k, diags)?;
         let bottom = shade_end(bottom, k, diags)?;
-        return Some(Some(Paint::Shade { top, bottom }));
+        // The direction is `shadeangle=`'s business, read after this key;
+        // straight down is the way a shade runs when nothing says otherwise.
+        return Some(Some(Paint::Shade {
+            top,
+            bottom,
+            angle: 0.0,
+        }));
     }
     color_of(k, diags).map(|c| c.map(Paint::Solid))
 }
@@ -4791,6 +4798,27 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
         && let Some(c) = paint_of(&k, diags)
     {
         style.fill = c;
+    }
+    if let Some(k) = keys.take("shadeangle") {
+        // TikZ's `shading angle` turns the shading, not the shape. It only
+        // means something under a gradient, so a solid fill that has no
+        // direction to turn is refused rather than left looking set.
+        match k.value {
+            Some(Value::Num(n)) => match &mut style.fill {
+                Some(Paint::Shade { angle, .. }) => *angle = n as f32,
+                _ => diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`shadeangle=` 要有渐变的 `fill=`：它说这层渐变朝哪边走"
+                        .to_string(),
+                }),
+            },
+            _ => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`shadeangle=` 要一个角度（度）：90 是从左到右".to_string(),
+            }),
+        }
     }
     if let Some(k) = keys.take("double")
         && let Some(c) = color_of(&k, diags)

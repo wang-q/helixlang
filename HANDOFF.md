@@ -5,7 +5,15 @@
 
 ## 这一轮落了什么
 
-- **`corner=` 的列表：一个角一个数**（本次提交）。TikZ 在路径中间开关选项
+- **`shadeangle=`：渐变的方向**（本次提交）。`fill=a..b` 只会从上到下。TikZ 的 `shading angle`
+  （`pgfmanual-en-tikz-actions.tex:988`）转的是渐变、不是形状，90° 把上→下转成左→右。键名
+  避开 `shading angle` 的两个词：`fill=` 已经在答"怎么上色"，`shadeangle=` 补的是"朝哪边走"，
+  平涂没有方向可转，所以 `fill=` 不是渐变时报错。方向落在 `Paint::Shade { angle }` 上；写出端
+  按 `(sin θ, cos θ)` 求梯度轴，长度取单位框在该方向的跨度 `|sin θ| + |cos θ|`，零度于是正好是
+  `x1=0.5 y1=0 x2=0.5 y2=1`——这一改把 `<linearGradient>` 的两个端点从 `0/1` 挪到 `0.5/1`，
+  语料里没有一张图用渐变，金样一个字节没动。`paths.md` 的「填充」多一张卡（两个一样大的面，
+  左边自上而下、右边自左而右），页尾「没有的」改成"只剩球面与内外两层色"。
+- **`corner=` 的列表：一个角一个数**。TikZ 在路径中间开关选项
   （`[rounded corners=10pt] … [sharp corners] … [rounded corners=5pt]`，
   `pgfmanual-en-tikz-paths.tex:406-411`），这里一条语句就是整条路径，开关没有地方站，于是
   同一件事写成列表：`corner=(10, 20, 20, 0)` 的第 n 个数是路径第 n 次经过的角，`0` 就是那个
@@ -104,7 +112,7 @@
   soft path 的 3 例、`insert path` 等 5 例。第 15 章能写的是颜色、线宽、`cap`、`dash`、
   `arrow`、`fill` 与 `filldraw`，约 30 例；缺的只剩 `clip`、pattern、shading、`bounding box`，
   都是判过不做的（`line join`、`double`、`even odd rule` 这几轮补上了）。逐条归属见页尾与
-  `DESIGN.md` 的两张表。页上现在二十二张卡：第 14 章十二张、第 15 章十张。
+  `DESIGN.md` 的两张表。页上现在二十三张卡：第 14 章十二张、第 15 章十一张。
 - **相对坐标 `+` 与 `++`**。`line` 的折线逐点从前一点量，`++` 走完更新
   基准点、`+` 不更新；`curve` 的四个点按手册三条基准（首控制点量起点、次控制点量终点、
   终点量起点）；`bend` 只收终点；`edges` 的一臂从块头起点量。只在一条路径内，
@@ -166,9 +174,6 @@
 
 ## 下一轮的候选
 
-- **`shading angle=`**。`fill=a..b` 只画竖向过渡，`shading angle=90` 是同一件事横过来
-  （`pgfmanual-en-tikz-actions.tex:988`）。要按角度算出 `<linearGradient>` 的两个端点，
-  盒子得先知道自己的包围盒。
 - **`grid` 的相位**。手册让网格挂在原点（`pgfmanual-en-tikz-paths.tex:669`），这里挂在框的
   两角最小值上，理由写在 `src/compile.rs:1277`（框的左边与下边各要有一条线）。改成手册那样
   要先决定数据框的边线从哪儿来。

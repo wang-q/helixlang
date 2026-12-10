@@ -598,6 +598,34 @@ line (30, 18) (200, 18) dash=8,6 arrow=both stroke=text width=2;
 手册第 15 章的 `\fill` 与 `\filldraw` 在这里是语句上的两个键：`fill=` 铺面，`stroke=` 描边，
 两个都写就是 `\filldraw`，两个都不写落到 §2.3 的默认墨。铺面铺到哪里为止，由下面这张卡说。
 
+### 渐变
+
+`fill=a..b` 是一个面从 `a` 到 `b` 的过渡，`a` 在上沿、`b` 在下沿。`shadeangle=` 转的是这层
+过渡，不看形状（TikZ 的 `shading angle` 也这么写，`pgfmanual-en-tikz-actions.tex:988`）：
+零度是上到下，`90` 是左到右，`45` 从左上角走到右下角。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+rect (16, 15) (116, 75) fill=accent..track stroke=text_dim;
+rect (136, 15) (236, 75) fill=accent..track shadeangle=90 stroke=text_dim;
+```
+
+<!-- fig shade-angle -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<defs>
+<linearGradient id="shade0" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#73d9ff"/><stop offset="1" stop-color="#73d9ff29"/></linearGradient>
+<linearGradient id="shade1" x1="0" y1="0.5" x2="1" y2="0.5"><stop offset="0" stop-color="#73d9ff"/><stop offset="1" stop-color="#73d9ff29"/></linearGradient>
+</defs>
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<rect x="16" y="-75" width="100" height="60" rx="0" fill="url(#shade0)" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<rect x="136" y="-75" width="100" height="60" rx="0" fill="url(#shade1)" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+两个面一样大，都是 `accent` 到 `track`。左边从上到下，右边从左到右：转 90° 之后第一个色
+落在左沿，第二个落在右沿。角度是按形状自己的框算的，宽高不等的框上斜着的渐变会被拉伸；
+TikZ 也把渐变铺满外接矩形，两边的变形一样。
+
 ### 数圈
 
 一条闭合的路径可以自己穿过自己。`fillrule=nonzero` 数方向：顺时针一圈与逆时针一圈互相
@@ -645,7 +673,7 @@ line (182, 79) (162, 17.5) (214.3, 55.5) (149.7, 55.5) (202, 17.5) fill=accent f
   "矩形里挖一个圆"的多段路径写不出来。
 - **`clip`、`bounding box`、pattern**：第 15 章其余的动作。判据在
   `docs/DESIGN.md`「刻意不跟 TikZ 的地方」。
-- **`shading` 的其余形状**：`fill=a..b` 只画竖向的两色过渡；`shading angle=`、球面、内外
-  两层色都没有。
+- **`shading` 的其余形状**：`fill=a..b` 只有线性的两色过渡，方向由 `shadeangle=` 转；
+  球面、内外两层色的 shading 没有。
 - **`let` 操作**：手册的 `let \p1=(a) in` 是路径里的临时寄存器，只在那一句里有效；这里的
   `let` 是一条语句（§2.10），管到它所在的块结束。

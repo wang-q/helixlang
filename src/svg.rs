@@ -495,12 +495,16 @@ fn paint(style: &Style, defs: &mut String) -> String {
     let mut attrs = String::new();
     match style.fill {
         Some(Paint::Solid(c)) => attrs.push_str(&format!("fill=\"{}\"", c.hex())),
-        Some(Paint::Shade { top, bottom }) => {
-            // Top to bottom in the shape's own box: SVG's y grows downwards, so
-            // `y1="0"` is the upper edge, which is where `top` goes.
+        Some(Paint::Shade { top, bottom, angle }) => {
+            // The gradient's axis inside the shape's own box: SVG's y grows
+            // downwards, so zero degrees runs from the upper edge, where `top`
+            // goes, to the lower one. The ends reach far enough out to cover the
+            // box along that direction, which is why they are not always on its
+            // edges: 45 degrees puts them on two opposite corners.
+            let (x1, y1, x2, y2) = shade_line(angle);
             let id = format!("shade{}", defs.matches("<linearGradient").count());
             defs.push_str(&format!(
-                "<linearGradient id=\"{id}\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\
+                "<linearGradient id=\"{id}\" x1=\"{x1}\" y1=\"{y1}\" x2=\"{x2}\" y2=\"{y2}\">\
                  <stop offset=\"0\" stop-color=\"{}\"/>\
                  <stop offset=\"1\" stop-color=\"{}\"/></linearGradient>\n",
                 top.hex(),
@@ -584,6 +588,26 @@ fn span(x: f32, w: f32, anchor: Anchor) -> (f32, f32) {
 fn fmt(v: f32) -> String {
     let s = format!("{v:.2}");
     s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+/// The two ends of a linear gradient inside the shape's unit box, for a sweep
+/// `angle` degrees clockwise from straight down.
+///
+/// A gradient at an angle has to reach across the whole box along that
+/// direction or the first and last colours would stop short of two corners.
+/// How far the unit square reaches in a direction is `|sin| + |cos|` of it: one
+/// edge width for a sweep along an edge, `√2` corner to corner, and the axis
+/// runs through the box's middle so both ends are the same distance out.
+fn shade_line(angle: f32) -> (String, String, String, String) {
+    let (sin, cos) = angle.to_radians().sin_cos();
+    let reach = 0.5 * (sin.abs() + cos.abs());
+    let at = |d: f32| fmt(0.5 + d);
+    (
+        at(-reach * sin),
+        at(-reach * cos),
+        at(reach * sin),
+        at(reach * cos),
+    )
 }
 
 fn escape(text: &str) -> String {

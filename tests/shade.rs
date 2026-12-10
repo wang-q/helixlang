@@ -52,7 +52,7 @@ fn a_flat_fill_is_still_one_colour() {
 
 #[test]
 fn a_shade_keeps_both_ends() {
-    let Some(Paint::Shade { top, bottom }) =
+    let Some(Paint::Shade { top, bottom, .. }) =
         fill("rect (0, 0) (10, 10) fill=bg..accent;")
     else {
         panic!("`..` 应当是一个渐变");
@@ -70,7 +70,7 @@ fn a_shade_is_written_as_a_gradient() {
     assert!(page.contains("<defs>"), "{page}");
     assert!(
         page.contains(
-            "<linearGradient id=\"shade0\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">"
+            "<linearGradient id=\"shade0\" x1=\"0.5\" y1=\"0\" x2=\"0.5\" y2=\"1\">"
         ),
         "从上到下：{page}"
     );
@@ -120,7 +120,7 @@ fn a_range_outside_a_value_says_where_it_belongs() {
 /// `opacity=` 是一个数管一整个面，所以两端一起淡。
 #[test]
 fn opacity_fades_both_ends() {
-    let Some(Paint::Shade { top, bottom }) =
+    let Some(Paint::Shade { top, bottom, .. }) =
         fill("rect (0, 0) (10, 10) fill=bg..accent opacity=0.5;")
     else {
         panic!("还是渐变");
@@ -135,6 +135,7 @@ fn the_middle_of_a_shade_is_between_its_ends() {
     let paint = Paint::Shade {
         top: Rgba::rgb(0.0, 0.0, 0.0),
         bottom: Rgba::rgb(1.0, 0.5, 0.0),
+        angle: 0.0,
     };
     let mid = paint.at(0.5);
     assert!((mid.r - 0.5).abs() < 1e-6, "{mid:?}");
@@ -142,4 +143,47 @@ fn the_middle_of_a_shade_is_between_its_ends() {
     assert_eq!(paint.at(-1.0).r, 0.0, "到顶就夹住");
     assert_eq!(paint.at(2.0).r, 1.0, "到底也夹住");
     assert_eq!(Paint::Solid(Rgba::rgb(0.2, 0.3, 0.4)).at(0.9).g, 0.3);
+}
+
+/// `shadeangle=` 是 TikZ 的 `shading angle`：转的是渐变，不是形状。90° 把上→下转成
+/// 左→右（`pgfmanual-en-tikz-actions.tex:988`），45° 的两个端点落在两个对角上。
+#[test]
+fn an_angle_turns_the_gradient_not_the_shape() {
+    let Some(Paint::Shade { angle, .. }) =
+        fill("rect (0, 0) (10, 10) fill=bg..accent shadeangle=90;")
+    else {
+        panic!("还是渐变");
+    };
+    assert_eq!(angle, 90.0);
+
+    let page = svg::to_svg(&ok("rect (0, 0) (10, 10) fill=bg..accent shadeangle=90;"));
+    assert!(
+        page.contains("x1=\"0\" y1=\"0.5\" x2=\"1\" y2=\"0.5\""),
+        "从左到右：{page}"
+    );
+    // 渐变转了，盒子没转。
+    assert!(
+        page.contains("<rect x=\"0\" y=\"-10\" width=\"10\" height=\"10\""),
+        "{page}"
+    );
+
+    let page = svg::to_svg(&ok("rect (0, 0) (10, 10) fill=bg..accent shadeangle=45;"));
+    assert!(
+        page.contains("x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\""),
+        "45° 从左上角到右下角：{page}"
+    );
+}
+
+/// 平涂没有方向可转：写了 `shadeangle=` 而 `fill=` 不是渐变，报错而不是悄悄收下。
+#[test]
+fn an_angle_needs_a_gradient_to_turn() {
+    assert!(
+        err("rect (0, 0) (10, 10) fill=bg shadeangle=90;")
+            .contains("要有渐变的 `fill=`")
+    );
+    assert!(err("rect (0, 0) (10, 10) shadeangle=90;").contains("要有渐变的 `fill=`"));
+    assert!(
+        err("rect (0, 0) (10, 10) fill=bg..accent shadeangle=down;")
+            .contains("要一个角度")
+    );
 }

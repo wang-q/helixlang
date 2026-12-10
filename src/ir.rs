@@ -163,8 +163,17 @@ pub enum FillRule {
 pub enum Paint {
     /// One colour, all over.
     Solid(Rgba),
-    /// A vertical gradient: `top` along the upper edge, `bottom` along the lower.
-    Shade { top: Rgba, bottom: Rgba },
+    /// A gradient from `top` to `bottom`, running the way `angle` says: zero is
+    /// straight down, the shape's upper edge `top` and its lower edge `bottom`.
+    Shade {
+        /// First colour.
+        top: Rgba,
+        /// Second colour.
+        bottom: Rgba,
+        /// Which way the gradient runs, in degrees clockwise from straight
+        /// down — TikZ's `shading angle`, whose 90 is left to right.
+        angle: f32,
+    },
 }
 
 impl Paint {
@@ -176,7 +185,7 @@ impl Paint {
     pub fn at(self, t: f32) -> Rgba {
         match self {
             Paint::Solid(c) => c,
-            Paint::Shade { top, bottom } => {
+            Paint::Shade { top, bottom, .. } => {
                 let t = t.clamp(0.0, 1.0);
                 Rgba::with_alpha(
                     top.r + (bottom.r - top.r) * t,
@@ -194,9 +203,10 @@ impl Paint {
         let fade = |c: Rgba| Rgba::with_alpha(c.r, c.g, c.b, c.a * a);
         match self {
             Paint::Solid(c) => Paint::Solid(fade(c)),
-            Paint::Shade { top, bottom } => Paint::Shade {
+            Paint::Shade { top, bottom, angle } => Paint::Shade {
                 top: fade(top),
                 bottom: fade(bottom),
+                angle,
             },
         }
     }

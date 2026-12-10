@@ -359,7 +359,7 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | 键 | 取值 | 默认 |
 | --- | --- | --- |
 | `stroke` | 颜色或 `none` | `none`；语句一个墨键都没写时补一条 `stroke=text`（见下「默认墨」） |
-| `fill` | 颜色、`上..下`（竖向渐变）或 `none` | `none` |
+| `fill` | 颜色、`上..下`（两色渐变，方向由 `shadeangle=` 转）或 `none` | `none` |
 | `fillrule` | `nonzero` / `evenodd`：一条自己穿过自己的闭合路径，面怎么数圈（见下「数圈」）；TikZ 是两个不带值的开关 `nonzero rule` / `even odd rule` | `nonzero` |
 | `width` | 数（逻辑像素） | `1.0` |
 | `dash` | `a,b`（段长,间隔）或 `solid` | `solid` |
@@ -376,6 +376,7 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `miterlimit` | 数（不小于 1，仅 `join=miter`）：尖最多伸出顶点的倍数，越过就改画 bevel，TikZ 的 `miter limit`；SVG 自己的默认是 4，所以这个数总要写出来 | `10` |
 | `double` | 颜色：给这条描边一个芯，`stroke=` 的颜色成边框（见下「双线」） | 无（单线） |
 | `core` | 数：双线中间那道芯的宽度，TikZ 的 `double distance`；整条 `2 × width + core` 宽，两边边框各一个 `width`。没有 `double=` 时报错 | 等于 `width` |
+| `shadeangle` | 度（仅渐变的 `fill=`）：这层过渡朝哪边走，零度是上到下、`90` 是左到右，TikZ 的 `shading angle`。`fill=` 不是渐变时报错，平涂没有方向可转 | `0` |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写一列数，一个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` |
 | `opacity` | `0..1` | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
 | `anchor` | `w` / `c` / `e`（`text` `math`，只管横向，长写法 `west` / `center` / `east` 也收）；九个方位名（仅 `rect` `ellipse`）：这个方位落在那个点上，尺寸来自 `size=` 或字撑开 | `w`（`rect` 与 `ellipse` 是 `center`） |
@@ -407,6 +408,11 @@ rect (c1 left 60) size=(24, 24) name=e1;
 中间由渲染器插值（TikZ 的 `top color` / `bottom color` 是同一件事，只是写成两个键）。它只
 出现在值里，别处写 `..` 会报"`..` 只在 `fill=` 里用"。两端都得是颜色，写 `none` 报错——
 "一头没有"不是更淡的渐变，是这句没答完。`opacity=` 仍是一个数，两端一起淡。
+
+**`shadeangle=` 转的是渐变，不是形状。** 零度从上沿走到下沿，`90` 从左沿走到右沿，`45` 从
+左上角走到右下角；角度是按形状自己的框算的，所以宽高不等的框上斜着的渐变会被拉伸，
+TikZ 的 `shading angle` 也把渐变铺满外接矩形，两边的变形一样（`pgfmanual-en-tikz-actions.tex:988`）。
+它只跟渐变一起写：`fill=` 是平涂或没写时报错，平涂没有方向可转。
 
 `arrow` 写在长度为零的路径上也报错：没有方向，画不出箭头。语法上查不出来，要看几何——两端
 重合的 `line`、`from` 与 `to` 相同的 `arc`、两点重合的 `bend`（`bend (0, 0) (0, 0) angle=45`：
@@ -1824,7 +1830,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 半径是一段距离 | `through=` 量的是两点、点动半径跟着动、形状取中心、组外不缩组内缩、与 `r=`/`fit` 互斥、只收名字 | `tests/through.rs` |
 | 交点（两圆，圆与线） | 等边三角形的两个解、`take=` 说的是哪一侧不是第几个、转过组跟着转、两个交点要说话、分开/内切报错、相切不用说话、盒子不收；线段只算画出来那一段、弦穿两次要说话、顶点只算一次、`stroke=none` 照样算、曲线与两条线都还不收、点不是边 | `tests/meet.rs` |
 | 字面 | 正体一个属性都不多写、加粗真更宽（`\textbf`）、斜体一点不宽（`\emph`）、斜体里嵌的换色仍然斜、`bold` 是保留词不是颜色名、等宽的粗体还是那套格子；形状里的 `cut=` 与 `face=`（衬线更宽、`mono` 与 `face=mono` 同图） | `tests/cut.rs` |
-| 渐变 | `..` 两端各是一个色、平涂仍是平涂、SVG 里是一条从上的 `<linearGradient>`、两个面两条定义、没有渐变就不写 `<defs>`、`none` 与数字被拒、`opacity` 两端一起淡、中点是直线插值 | `tests/shade.rs` |
+| 渐变 | `..` 两端各是一个色、平涂仍是平涂、SVG 里是一条 `<linearGradient>`（零度从上到下，`shadeangle=` 转方向）、两个面两条定义、没有渐变就不写 `<defs>`、`none` 与数字被拒、`opacity` 两端一起淡、中点是直线插值 | `tests/shade.rs` |
 | 数学 | 公式 → 包围盒、基线、盒子外的命令被拒 | 同上 |
 | 公式的部件 | 上下标降半行、分式线在中间、每个字形不出盒、变量斜体算符正体、`\sqrt` 是字形而 `\overbrace` 是轮廓、字面名能查到字体文件 | `tests/math.rs` |
 | 命令行 | `-o` 是文件还是目录（单测）；批量里一个失败不影响其余、`-s` 只配一个输入、`-o *.html` 出一页、`--data` 的坏表停在表上（跑真二进制） | `src/bin/hxs.rs` 的 `tests` + `tests/cli.rs` |

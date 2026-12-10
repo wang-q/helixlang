@@ -217,6 +217,14 @@ shading，我们写 `fill=上..下`：`fill` 本来就在答"这个面怎么上�
 意义的键，等于把一句话拆成三句。IR 里 `Style.fill` 因此是 `Option<Paint>`（平涂 / 渐变），
 不是 `Option<Rgba>`——平涂成了特例，而不是另一种东西。两端都得是颜色：一头 `none` 的渐变不是
 "更淡"，是没答完，报错。
+
+方向是同一层漆的第三个事实，所以 `angle` 在 `Paint::Shade` 里，`shadeangle=` 落在它上面：
+`fill=` 说"怎么上色"，`shadeangle=` 说"朝哪边"，两个键都在答同一个面的问题，而平涂不写它。
+TikZ 的 `shading angle` 也是"转渐变不转形状"（`pgfmanual-en-tikz-actions.tex:988`）。数按
+SVG 的框算：方向是 `(sin θ, cos θ)`，梯度轴穿过框心、长度取单位方框在这个方向的跨度
+`|sin θ| + |cos θ|`，所以零度是 `(0.5, 0)→(0.5, 1)`、90° 是 `(0, 0.5)→(1, 0.5)`、45° 从
+一个角到对角。SVG 的 `objectBoundingBox` 会把渐变拉成框的长宽比，宽高不等的框上斜着的方向
+因此不是纸上那个角——TikZ 把渐变铺满外接矩形，同一个变形。
 - **字撑开的形状不收 `scale=`。** 框是几何、字是排版；`group scale=2` 会把框放大而字不动，
   字就顶出去了。TikZ 是"忽略"，我们是一条报错——忽略等于让人以为框缩了。
 - **`curve` 的端点朝相邻控制点裁，`bend` 按自己的去向裁**（下一节）。
@@ -657,7 +665,8 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 | TikZ 能力 | 不做的理由 |
 | --- | --- |
 | `clip`、`scope` 裁剪 | 现由调用方按 `size` 摆位；裁剪是渲染端语义 |
-| 渐变、shading、pattern | 输出白名单里没有；加进来要把 SVG 的 paint server 纳入 IR |
+| shading 的其余形状 | 只有线性的两色渐变（`fill=a..b`，方向 `shadeangle=`）；`ball`、`radial` 与内外两层色要另一条 paint server |
+| pattern | 输出白名单里没有；加进来要把 SVG 的 `<pattern>` 纳入 IR |
 | 透明度组、滤镜 | `opacity` 是逐图元属性，组隔离不做 |
 | `<use>`、外部化 | 没有"引用另一段图"的机制；复用由调用方拼数据 |
 | 单位 `cm`/`pt`/`em` | 坐标就是逻辑 px；单位会让每个数都带换算上下文 |
@@ -679,7 +688,7 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 | 坐标计算 | `calc`、`through`、`intersections`、`fixedpointarithmetic` | `calc` 的 `!t!` / `!1cm!` / `!角度:` / 投影都收了（§坐标与代数）；`through` 是 `circle … through=`；`intersections` 的通用版不做（圆与线已由 `meet` 闭式覆盖） |
 | 布局 | `positioning`、`fit`、`matrix`、`chains`、`trees`、`mindmap`、`graphs`、`automata`、`petri`、`er`、`circuits`、`folding`、`rdf` | 全是程序式布局。对应物是 `let` + 序列 + `tree`（布局在 Rust 里算，图只收结果）；`fit` 与 `(名字 below 42)` 是其中两个不需要迭代的特例，已经做了 |
 | 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`；蛇形只做了两点开口线的 `wave=` |
-| 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 输出白名单里没有 paint server |
+| 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 只有线性两色（`fill=a..b`）；径向、球面、图案、阴影都各要一套 |
 | 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`；散点标记等第一张要它的图 |
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点，节点只有 `text` / `math` |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` / `angles` 要它时按锚点写；`svg.path` 是输入格式 |
