@@ -154,6 +154,17 @@ fn a_doubled_stroke_is_one_path_drawn_twice() {
     );
 }
 
+/// 芯宽是第二遍的线宽，边框仍是各一个线宽：外圈 = 2 × 线宽 + 芯。
+#[test]
+fn a_core_of_its_own_widens_the_doubled_pile() {
+    let out = drawn("line (0, 0) (20, 0) width=2 double=bg core=7 stroke=text;");
+    assert!(
+        out.contains("stroke-width=\"11\""),
+        "外圈是两倍线宽加芯宽：\n{out}"
+    );
+    assert!(out.contains("stroke-width=\"7\""), "芯是 `core=`：\n{out}");
+}
+
 /// 数圈规则只跟面走：没有面的路径写不写它都一样，所以不写出来。
 #[test]
 fn the_fill_rule_is_only_written_where_there_is_a_fill() {

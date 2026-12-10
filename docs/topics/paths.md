@@ -478,7 +478,41 @@ line (120, 18) (230, 78) width=3 double=text stroke=bg;
 左边那个圆是一句：外圈与内圈之间那道空就是芯。右边两条对角线在中间相交，亮的从暗的
 上面过去，暗的那条在它两侧断开，那是 `stroke=bg` 的边框。手册 178 页用两幅图讲同一件事：
 一个闭合的平滑路径（两层轮廓）与一对交叉线（红芯白边）。那里的芯宽归 `double distance`，
-初始 0.6pt，与线宽分开；这里没有这个键，芯与边框各占一个 `width`。
+初始 0.6pt；这里它是一个单独的键，见下一节。
+
+### 芯宽
+
+`core=` 说第二遍描多宽，也就是芯的宽度。第一遍按 `2 × width + core` 描，两边各留一个
+`width` 作边框。不写 `core=` 时它等于 `width`，芯与边框各占一个线宽，整条三倍宽。芯比线宽
+细时边框显得厚；芯比线宽粗时，中间是一条宽带，两旁只剩两道细线。TikZ 把这个数叫 `double
+distance`（`pgfmanual-en-tikz-actions.tex:552`），它数的也是第二遍的厚度，不是两条线之间的
+空当；初始值 0.6pt，与线宽分开。TikZ 另有 `double distance between line centers`，从两条
+线的中线量，这里没有。
+
+下面三条是同一条四分之一弧，线宽与芯宽依次是 4 与 4、4 与 1、1 与 12。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+arc center=(46, 30) r=32 from=180 to=90 width=4 double=bg stroke=text;
+arc center=(120, 30) r=32 from=180 to=90 width=4 double=bg core=1 stroke=text;
+arc center=(194, 30) r=32 from=180 to=90 width=1 double=bg core=12 stroke=text;
+```
+
+<!-- fig core -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 14 -30 A 32 32 0 0 1 46 -62" fill="none" stroke="#f2f7ff" stroke-width="12" stroke-miterlimit="10"/>
+<path d="M 14 -30 A 32 32 0 0 1 46 -62" fill="none" stroke="#04060a" stroke-width="4" stroke-miterlimit="10"/>
+<path d="M 88 -30 A 32 32 0 0 1 120 -62" fill="none" stroke="#f2f7ff" stroke-width="9" stroke-miterlimit="10"/>
+<path d="M 88 -30 A 32 32 0 0 1 120 -62" fill="none" stroke="#04060a" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 162 -30 A 32 32 0 0 1 194 -62" fill="none" stroke="#f2f7ff" stroke-width="14" stroke-miterlimit="10"/>
+<path d="M 162 -30 A 32 32 0 0 1 194 -62" fill="none" stroke="#04060a" stroke-width="12" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+三条弧的半径都是 32，起止角都是 180 到 90，整条宽度依次是 12、9、14，都是 `2 × 线宽 + 芯`。
+第二条的芯只有 1，两道 4 宽的边框之间只隔 1；第三条线宽 1、芯 12，芯比边框宽，两条细线之间
+是一道 12 宽的带。
 
 ### 箭头
 
@@ -557,8 +591,9 @@ line (182, 79) (162, 17.5) (214.3, 55.5) (149.7, 55.5) (202, 17.5) fill=accent f
   `svg` 路径是输入格式，不是一门作图的语法。
 - **`bend` 两端各自松紧**：`out looseness=` / `in looseness=` 与 `min distance=` 没做，两端
   只能一起松（`looseness=`）。
-- **`double distance=`**：芯宽固定等于线宽，TikZ 里它是单独的一个数（初始 0.6pt）。要
-  芯细一点只能改 `width`，边框跟着一起变。
+- **`double distance between line centers=`**：TikZ 另有一个量双线间距的键，从两条线的中线
+  量，芯的厚度是那个数减去线宽；这里只有量芯厚的 `core=`。`double equal sign distance`
+  按等号两条横线的间距取数，同样不做。
 - **`dotted` 那一族**：`dotted` / `dashed` / `dash dot` 十二个样式是现成的图案
   （`pgfmanual-en-tikz-actions.tex:395`），这里只写数；`dash expand off` 要 decorations
   （`:364`），也不做。

@@ -226,6 +226,13 @@ pub struct Style {
     /// with a `bg` border and a coloured core it reads as one line with a gap
     /// around it, which is how a line is made to pass over another.
     pub double: Option<Rgba>,
+    /// How thick the core of a doubled stroke is, `None` for the line width.
+    ///
+    /// TikZ's `double distance`, which sets the thickness of the second pass
+    /// rather than the gap between the two lines: the first pass is
+    /// `2 * width + core` across, so each border stays one line width however
+    /// wide the core gets (`pgfmanual-en-tikz-actions.tex:552`).
+    pub core: Option<f32>,
     /// How the fill counts a path that crosses itself.
     pub fillrule: FillRule,
 }
@@ -242,6 +249,7 @@ impl Default for Style {
             cap: Cap::Butt,
             join: Join::Miter,
             double: None,
+            core: None,
             fillrule: FillRule::NonZero,
         }
     }

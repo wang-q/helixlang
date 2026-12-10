@@ -5,6 +5,14 @@
 
 ## 这一轮落了什么
 
+- **`core=`**（本次提交）。TikZ 的 `double distance`（`pgfmanual-en-tikz-actions.tex:552`）数的
+  不是两条线之间的空当，是第二遍那条芯的厚度：第一遍画 `2 × width + core`，所以边框永远是
+  各一个线宽。键名叫 `core=` 而不叫 `double distance`，它说清改的是芯。不写时等于 `width`，
+  整条三倍宽，五份金样与已有的十九张卡一个字节没动。没有 `double=` 时写它报错：没有芯可调。
+  `KEY_NAMES` 顺手补了先前漏掉的 `double`、`join`、`fillrule`，只影响"你是不是想写……"的
+  提示。`paths.md` 多一节「芯宽」：三条半径 32 的四分之一弧，线宽与芯宽依次 4/4、4/1、1/12，
+  整条 12、9、14 宽。TikZ 的 `double distance between line centers` 与
+  `double equal sign distance` 不做，记在页尾。
 - **`bend` 的 `out=` / `in=` / `looseness=`**（本次提交）。TikZ 的 `to[out=…,in=…]` 是两个角，
   各管一端；`bend left=a` 是它的特例 `out=a, in=180−a`，而且带着 `relative`
   （`tikzlibrarytopaths.code.tex:36-39`）。这里之前只有对称的 `angle=`，两端往同一侧甩的 S 形
@@ -35,8 +43,8 @@
 - **`double=`**（上一次提交）。照 TikZ 的 `double`：同一条路径画两遍，先整宽（`2 × width +
   芯宽`）描 `stroke=`，再按芯宽描 `double=` 的颜色（`pgfmanual-en-tikz-actions.tex:515-538`）。
   写出端为此多了一个口子 `put`，所有元素都从它出去，所以 `circle` / `rect` / 拐角 / 虚线 /
-  端头不必各写一遍；填充只跟第一遍。芯宽没有单独的键（TikZ 是 `double distance=`，初始
-  0.6pt），芯与边框各占一个 `width`。`paths.md` 加了「双线」一节：左边一个双线的圆（两层
+  端头不必各写一遍；填充只跟第一遍。芯宽当时跟着线宽走（TikZ 是 `double distance=`，初始
+  0.6pt），这一轮补成 `core=`。`paths.md` 加了「双线」一节：左边一个双线的圆（两层
   轮廓），右边一对交叉线，亮的那条带背景边、从暗的上面过去。
 - **`cap=rect`**（上一次提交）。TikZ 的 `line cap` 三个值，之前只有 `butt` 与 `round`；第三个
   探出半个线宽、切方角，TikZ 叫 `rect`、SVG 叫 `square`（`pgfmanual-en-tikz-actions.tex:276`）。
@@ -73,7 +81,7 @@
   soft path 的 3 例、`insert path` 等 5 例。第 15 章能写的是颜色、线宽、`cap`、`dash`、
   `arrow`、`fill` 与 `filldraw`，约 30 例；缺的只剩 `clip`、pattern、shading、`bounding box`，
   都是判过不做的（`line join`、`double`、`even odd rule` 这几轮补上了）。逐条归属见页尾与
-  `DESIGN.md` 的两张表。页上现在十九张卡：第 14 章十张、第 15 章九张。
+  `DESIGN.md` 的两张表。页上现在二十张卡：第 14 章十张、第 15 章十张（`芯宽` 补进来之后）。
 - **相对坐标 `+` 与 `++`**。`line` 的折线逐点从前一点量，`++` 走完更新
   基准点、`+` 不更新；`curve` 的四个点按手册三条基准（首控制点量起点、次控制点量终点、
   终点量起点）；`bend` 只收终点；`edges` 的一臂从块头起点量。只在一条路径内，
@@ -144,9 +152,8 @@
   （TikZ 算两个边界点、中间插 move-to，`pgfmanual-en-tikz-coordinates.tex:437`；IR 现在一条
   语句只有一段连续路径），与形状自己的 `rotate=`（几何转、字的位置转、字形不转）。
   `ellipse` 已经做了。
-- **小件**：`miter limit=`（十倍写死，手册 175 页那半张图要 25）、`double distance=`（芯宽
-  现在等于线宽，手册 178 页那三张不同间距的弧要它）、`hit=`、`row` 混排、`brace`、
-  `node distance`。先做哪个看有没有一张图等着用，不要按清单顺序补。
+- **小件**：`miter limit=`（十倍写死，手册 175 页那半张图要 25）、`hit=`、`row` 混排、
+  `brace`、`node distance`。先做哪个看有没有一张图等着用，不要按清单顺序补。
 - **明确不做**：自定义坐标系（要执行代码的钩子，与“坐标编译期折成数”冲突）、通用路径
   交点（采样答案随步长抖，与逐字节金样冲突）、`hxs --pdf`（`svgpdf` 的输入仍是 SVG
   文件，省不掉一次序列化）。

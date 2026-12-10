@@ -465,22 +465,25 @@ fn head(out: &mut String, from: P, tip: P, size: f32, ink: Rgba) {
 /// Writes one element, or two when the stroke is doubled.
 ///
 /// TikZ's `double` is not a second path: the same path is drawn twice, first at
-/// the full width in the line's own colour, then at the core width in the second
-/// colour. The fill goes with the first pass; the second is a stroke and nothing
-/// more. Borders one width each and a core one more make the pile three widths
-/// across, which is TikZ's `2 * width + distance` with the distance set to the
-/// width.
+/// full width in the line's own colour, then at the core width in the second
+/// colour. The fill goes with the first pass; the second is a stroke and
+/// nothing more. The first pass is `2 * width + core` across, which leaves one
+/// line width of border on each side of a core of any width — TikZ writes the
+/// same sum (`pgfmanual-en-tikz-actions.tex:552`). A core as wide as the line
+/// (the default) makes the pile three widths across.
 fn put(out: &mut String, tag: &str, geom: &str, style: &Style, defs: &mut String) {
     let Some(core) = style.double else {
         out.push_str(&format!("<{tag} {geom} {}/>\n", paint(style, defs)));
         return;
     };
+    let core_w = style.core.unwrap_or(style.width);
     let border = Style {
-        width: style.width * 3.0,
+        width: style.width * 2.0 + core_w,
         ..*style
     };
     out.push_str(&format!("<{tag} {geom} {}/>\n", paint(&border, defs)));
     let hollow = Style {
+        width: core_w,
         stroke: Some(core),
         fill: None,
         ..*style

@@ -200,6 +200,20 @@ fn double_takes_a_colour_and_none_turns_it_off() {
 }
 
 #[test]
+fn core_is_the_width_of_the_stroke_inside_a_doubled_one() {
+    let fig = ok("line (0,0) (10,0) stroke=text double=bg core=6;");
+    let Item::Line { style, .. } = &fig.items[0] else {
+        panic!("第一个图元应该是线");
+    };
+    assert_eq!(style.core, Some(6.0));
+    // 没有芯的时候写它是空话：改了宽度也不会有东西变细。
+    let message = err("line (0,0) (10,0) stroke=text core=6;");
+    assert!(message.contains("`core=`"), "{message}");
+    let message = err("line (0,0) (10,0) stroke=text double=bg core=-1;");
+    assert!(message.contains("`core=`"), "{message}");
+}
+
+#[test]
 fn fillrule_takes_two_words() {
     use helixlang::ir::FillRule;
     let fig = ok("line (0,0) (10,0) (0,5) fill=text fillrule=evenodd;");

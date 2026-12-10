@@ -3998,13 +3998,17 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 41] = [
+pub const KEY_NAMES: [&str; 45] = [
     "stroke",
     "fill",
     "width",
     "dash",
     "arrow",
     "cap",
+    "join",
+    "double",
+    "core",
+    "fillrule",
     "opacity",
     "anchor",
     "valign",
@@ -4626,6 +4630,31 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
         && let Some(c) = color_of(&k, diags)
     {
         style.double = c;
+    }
+    if let Some(k) = keys.take("core") {
+        // TikZ's `double distance` is the thickness of the second pass, not the
+        // gap between the two lines, so it is a width and it only means
+        // anything under a doubled stroke. Saying it without `double=` would
+        // otherwise change nothing at all.
+        match k.value {
+            Some(Value::Num(n)) if n >= 0.0 => {
+                if style.double.is_some() {
+                    style.core = Some(n as f32);
+                } else {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "`core=` 要有 `double=`：它是双线中间那道芯的宽度"
+                            .to_string(),
+                    });
+                }
+            }
+            _ => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`core=` 要一个不小于 0 的数".to_string(),
+            }),
+        }
     }
     if let Some(k) = keys.take("fillrule") {
         style.fillrule = match k.value {
