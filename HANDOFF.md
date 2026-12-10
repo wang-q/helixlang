@@ -99,14 +99,27 @@
 `nonterminal` 是 `rectangle` 还是 `rounded rectangle`），印出来的图用来核位置与字距，不用来
 替代源码。README 的「加一篇的步骤」第一条按这个改了半句。
 
+`baee5fb` 之后还有一次改动，撤了。它要给 `math` 补纵向锚：`valign=base|middle|top|bottom`，
+有 `bg=` 时锚量白底的边；01 的 x 轴刻度因此从 `cy - 20` 回到 `cy`，y 轴四个数字用
+`anchor=e valign=middle` 竖直居中。用户中断了这一轮，四个文件（`compile.rs`、01 的 `.hxs`
+`.md` `.png`）已 `git checkout` 回 `baee5fb`，工作区干净。
+
+`189c183` 与 `baee5fb` 都在挪同一个位置上的数：先把圆挪到刻度前面，再把 `lab` 从
+`cy - 16` 挪到 `cy - 20`。改完图好看一点，语言没动。缺的那块在手册第 17 章 "Nodes and
+Edges" 的 §17.5 "Positioning Nodes"：`anchor=` 一个词管九个点，`above` / `below` 是它的糖
+（`tikz.code.tex:1008` 里 `above` 就是 `\def\tikz@anchor{south}` 再加一段位移）。我们这边
+`text` 把两维拆成 `anchor=`（横向）与 `valign=`（纵向），形状的 `anchor=` 有九点，`math`
+只有横向。
+
 ## 还差的
 
 - **手册 13–15、17 章剩下的**都记在 `09-chapter-account.md`（哪一例、几条），判过不做的在
   `DESIGN.md` 的「刻意不跟 TikZ 的地方」。13 章剩的两例要先动结构（`[turn]` 接在弧后面、
   写在 `controls` 里）；17 章的 74 例缺得最成片的是 引号写法的标注（10）、`remember picture`
   （11）、折行 `text width=` 与要它的 `align=flush*` / `justify`（8）、`on grid` 一族（9）、
-  `pin=`（5），另有 `tabular`、`node halign header`、`text height` 各 1。`edge` 与 `pin=` 判过
-  不做，理由在 `DESIGN.md` 的「`edge` 与 `pin`：判过不做」。
+  `pin=`（5），另有 `tabular`、`node halign header`、`text height` 各 1。`anchor=` 的九点与
+  `above` / `below` 一族是这一轮才认出的缺口，账里散在 Positioning 那几节，此前没单列。
+  `edge` 与 `pin=` 判过不做，理由在 `DESIGN.md` 的「`edge` 与 `pin`：判过不做」。
 - **`HELIXLANG.md` §9.1 那两条与现在 PDF 的口径对不上**：两条都写着「等 `pdf.rs`」（一条是
   `arc_to_cubics` 的非弧入参，一条是改名），而 PDF 走 SVG → 浏览器 / krilla，IR 不再出 PDF，
   `hxs --pdf` 也判过不做。要么删两条，要么给改名另找一个触发条件——改名本身还值得做，只是
@@ -117,7 +130,16 @@
 
 ## 下一轮的候选
 
-- **折行 `text width=`**（推荐先做，但要先切一刀）。多行已经能写，缺的是"这段多宽"这个
+- **节点的锚与 `above` / `below`（下一轮第一件）**。手册第 17 章 §17.5 "Positioning Nodes"
+  （`\label{section-nodes-anchors}`）：`anchor=` 收九个点（`north`、`north east`、`base`、
+  `mid` 等），`above` / `below` / `left` / `right` / `above left` 是 `anchor=south` 一类的糖，
+  另带一段位移。要判三件：① 语言里用一个 `anchor=` 管两维（贴 TikZ），还是保持 `anchor=`
+  （横向）加 `valign=`（纵向）两套词、只把 `math` 缺的纵向补上；② `above=` / `below=` 现在
+  在 `text` 上是路径法向的像素位移，与 TikZ 同名不同义，做糖要先解决这个名字；③ 有 `bg=`
+  时锚量白底的边还是字墨的边。按用户的意见，先在 `docs/topics/` 新建一页（候选名
+  `nodes.md`）把这一节的图与说法立起来，再改代码；这一页与 `shapes.md` / `paths.md` /
+  `coordinates.md` 并列，图照旧由 `tests/topics.rs` 绑定。
+- **折行 `text width=`**（要先把中西文切一刀）。多行已经能写，缺的是"这段多宽"这个
   输入：给形状 `text width=`，行宽定死，字在里面断开，`align=left` / `right` / `center` 才
   真正有用（`flush*` 与 `justify` 是断开之后右边怎么参差）。中文断行是另一件事（避头尾表、
   标点不能起行），可以先把西文按空格断开、中文整段不断做出来，说清哪一半成立。账里折行
