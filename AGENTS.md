@@ -48,7 +48,8 @@ $ python tools/manual.py 147                    # 渲手册一页 / --panels 只
 
 - `docs/topics/*.md` 里的 SVG 不是贴上去的：`tests/topics.rs` 抽出上面的 `hxs` 块编译，
   与 `<!-- fig … -->` 之间的字节逐一比。改了代码就跑 `HXS_FILL=1 cargo test --test topics`，
-  不要手改 SVG。
+  不要手改 SVG。新加一张卡时先写空的一对 `<!-- fig 名字 -->` 与 `<!-- /fig -->`：少写收尾，
+  测试会一路找到下下张图的收尾，把中间的块吞掉。
 - `docs/tutorials/`、`figures/` 的 `.png` 由 `tools/svg2png.py` 从同一 stem 的 `.hxs` 生成，
   不单独保存别的版本。默认走浏览器（读者所见）；`--engine resvg` 是给没有桌面环境的
   机器的，两者的几何一致、字不一致，一个 PNG 只能有一个来源，不要混着出。
@@ -84,7 +85,10 @@ $ python tools/manual.py 147                    # 渲手册一页 / --panels 只
 - 一次只加一种能力，从解析器到写出端走完、测试与文档补齐，再开下一项。
 - 不静默降级：语法不认识就报错，语义做不了就报错。
 - 每条能力一个测试文件（`tests/<name>.rs`），含正例、错例和一条真实图。
-- 行尾一律 LF：`.gitattributes` 写死了 `eol=lf`，编辑工具不要写成 CRLF。
+- 行尾一律 LF：`.gitattributes` 写死了 `eol=lf`，编辑工具不要写成 CRLF。改 `docs/` 的 python
+  脚本用 `newline="\n"`：Windows 的默认会把整份文件写成 CRLF，而 `tests/topics.rs` 逐字节比
+  图，报出来的是「两边一样长，却比不相等（行尾的空白？）」，每一行看着都对。
+- 提交信息写成文件再 `git commit -F`，subject 后留一个空行；否则整段正文会顶掉标题。
 
 ## 源码
 
