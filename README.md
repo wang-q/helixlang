@@ -128,7 +128,8 @@ three moods, a foot of a perpendicular — each with a 240×180 card the reader 
 check against the grid. `paths.md` opens the two chapters on paths: where one
 statement ends, whether two ends join, and what `close` adds to walking back —
 then the two ends and the corner: `cap=` closes an end three ways, `join=` turns
-a corner three more, and a tenfold ceiling cuts a long spike short.
+a corner three more, a tenfold ceiling cuts a long spike short, and `double=` draws
+one path twice so it can pass over another.
 The picture is not pasted: it is written into the page from
 the code above it, and `tests/topics.rs` fails when the two drift apart, so a stale
 figure cannot survive a `cargo test`. `tools/preview.py` lays a page's figures out

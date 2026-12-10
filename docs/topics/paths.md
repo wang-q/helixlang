@@ -210,8 +210,8 @@ arc center=(176, 45) r=34 from=0 to=-90 width=5 stroke=hot arrow=end;
 ## 描边
 
 手册第 15 章问的是路径画好之后拿它做什么：线宽、颜色、虚线、箭头、填充、端头、拐角。
-这里每个语句自带墨，这些是语句上的键（§2.3），不写在路径中间。端头与拐角占三节：端头
-怎么收，接头画成什么样子，尖角能伸多长。
+这里每个语句自带墨，这些是语句上的键（§2.3），不写在路径中间。四张卡：端头怎么收，接头
+画成什么样子，尖角能伸多长，一条线怎么画成两层。
 
 ### 端头
 
@@ -303,6 +303,36 @@ SVG 自己的默认上限是 4，上面那条在裸的 SVG 里也会被切平；
 `stroke-miterlimit="10"`，所以浏览器画出的尖与 TikZ 一样长。手册 `miter limit=25` 那半张图
 演示的是同一道坎：按默认的上限画，那个 10.07 倍的尖是斜切，调到 25 才留住。
 
+### 双线
+
+`double=` 给这条描边一个芯，`stroke=` 是边框。路径画两遍：先按三倍线宽描一遍 `stroke=`，
+再用 `double=` 的颜色在中间描一遍原线宽，剩下的是边框、芯、边框各一个线宽。芯取背景色
+是两条平行线；边框取背景色、芯取字色是一条带边的线，它压在别的线上时，别的线会在它两侧
+断开一段。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+circle (57, 45) r=32 width=3 double=bg stroke=text;
+line (120, 78) (230, 18) width=2 stroke=text_dim;
+line (120, 18) (230, 78) width=3 double=text stroke=bg;
+```
+
+<!-- fig doubled -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<circle cx="57" cy="-45" r="32" fill="none" stroke="#f2f7ff" stroke-width="9" stroke-miterlimit="10"/>
+<circle cx="57" cy="-45" r="32" fill="none" stroke="#04060a" stroke-width="3" stroke-miterlimit="10"/>
+<path d="M 120 -78 L 230 -18" fill="none" stroke="#808ca6" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 120 -18 L 230 -78" fill="none" stroke="#04060a" stroke-width="9" stroke-miterlimit="10"/>
+<path d="M 120 -18 L 230 -78" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+左边那个圆是一句：外圈与内圈之间那道空就是芯。右边两条对角线在中间相交，亮的从暗的
+上面过去，暗的那条在它两侧断开，那是 `stroke=bg` 的边框。手册 178 页用两幅图讲同一件事：
+一个闭合的平滑路径（两层轮廓）与一对交叉线（红芯白边）。那里的芯宽归 `double distance`，
+初始 0.6pt，与线宽分开；这里没有这个键，芯与边框各占一个 `width`。
+
 ## 没有的
 
 手册这两章还有几项，这里不实现：
@@ -318,7 +348,9 @@ SVG 自己的默认上限是 4，上面那条在裸的 SVG 里也会被切平；
 - **`parabola` / `sin` / `cos` / `svg` 操作 / `plot`**：都不做。曲线走数据（`points()`），
   `svg` 路径是输入格式，不是一门作图的语法。
 - **`to` 的 `out=` / `in=` / `looseness=`**：`bend angle=` 只画两端对称的弓形。
-- **`double`、`even odd rule`、`clip`、`bounding box`、pattern、shading**：第 15 章其余的
-  动作。判据在 `docs/DESIGN.md`「刻意不跟 TikZ 的地方」。
+- **`double distance=`**：芯宽固定等于线宽，TikZ 里它是单独的一个数（初始 0.6pt）。要
+  芯细一点只能改 `width`，边框跟着一起变。
+- **`even odd rule`、`clip`、`bounding box`、pattern、shading**：第 15 章其余的动作。判据在
+  `docs/DESIGN.md`「刻意不跟 TikZ 的地方」。
 - **`let` 操作**：手册的 `let \p1=(a) in` 是路径里的临时寄存器，只在那一句里有效；这里的
   `let` 是一条语句（§2.10），管到它所在的块结束。

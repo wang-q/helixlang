@@ -326,6 +326,20 @@ but not as nice"。
 写的（`systemlayer/pgfsys-dvisvgm.def:30`），不为同一张图留两个上限。`miter limit=` 这个键
 没做：现在没有一张图要非 10 的数。
 
+### 双线是同一路径画两遍
+
+`double=` 的语义照 TikZ：不是两条路径，是同一条画两次——先按 `2 × width + 芯宽` 的全宽描
+`stroke=`，再按芯宽在中间描 `double=` 的颜色（`pgfmanual-en-tikz-actions.tex:515-538`）。
+`put` 在写出端做的正是这件事，所以 `circle`、`rect`、转角、虚线、端头都不必各写一遍。
+
+两处要定的：
+
+- **填充只跟第一遍**。`double` 说的是描边，第二遍是一笔描，没有面。`fill=` 与 `stroke=`
+  同时写时，面跟着第一遍下；第二遍写 `fill="none"`。
+- **芯宽不单独给**。TikZ 有 `double distance`，初始 0.6pt，与线宽分开；这里芯与边框各占
+  一个 `width`，一条语句一个数。理由与 `corner=` 一样：一条语句一个值，加第二个数就要
+  再决定它跟 `width`、跟 `scale` 怎么算。手册 178 页那三张不同间距的弧因此画不出。
+
 ## 名字与路径
 
 ### 两张表

@@ -186,6 +186,20 @@ fn cap_takes_three_words() {
 }
 
 #[test]
+fn double_takes_a_colour_and_none_turns_it_off() {
+    let fig = ok("line (0,0) (10,0) stroke=text double=bg;");
+    let Item::Line { style, .. } = &fig.items[0] else {
+        panic!("第一个图元应该是线");
+    };
+    assert_eq!(style.double.map(|c| c.hex()), Some("#04060a".to_string()));
+    let fig = ok("line (0,0) (10,0) stroke=text double=none;");
+    let Item::Line { style, .. } = &fig.items[0] else {
+        panic!("第一个图元应该是线");
+    };
+    assert!(style.double.is_none(), "`none` 就是单线");
+}
+
+#[test]
 fn dash_takes_a_pair() {
     let fig = ok("line (0,0) (10,0) stroke=text dash=4,2;");
     let Item::Line { style, .. } = &fig.items[0] else {

@@ -132,6 +132,28 @@ fn a_cap_names_the_end_svg_knows_it_by() {
     assert!(out.contains(r#"stroke-linecap="round""#), "半圆：\n{out}");
 }
 
+/// 双线不是两条路径，是同一条画两遍：先整宽一遍 `stroke=`，再原宽一遍 `double=`。
+/// 填充只在第一遍上，第二遍是描边。
+#[test]
+fn a_doubled_stroke_is_one_path_drawn_twice() {
+    let out = drawn("line (0, 0) (20, 0) width=2 double=bg stroke=text fill=text;");
+    assert_eq!(
+        out.matches("<path").count(),
+        2,
+        "双线要写出两个元素：\n{out}"
+    );
+    assert!(
+        out.contains("stroke-width=\"6\""),
+        "外圈是三个线宽：\n{out}"
+    );
+    assert!(out.contains("stroke-width=\"2\""), "芯是一个线宽：\n{out}");
+    assert_eq!(
+        out.matches("fill=\"none\"").count(),
+        1,
+        "只有第一遍带面，第二遍是描边：\n{out}"
+    );
+}
+
 /// `sweep-flag` 是转向的符号，`large-arc` 是转角的大小。两处以前都是"把负差
 /// 折成正角、flag 一律写 0"，`0 → −90` 因此画成错方向的四分之一。
 #[test]

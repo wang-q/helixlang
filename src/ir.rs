@@ -203,6 +203,11 @@ pub struct Style {
     pub cap: Cap,
     /// Corner joins.
     pub join: Join,
+    /// The core of a doubled stroke, `None` for a single one. The stroke itself
+    /// is the border: with a `bg` core a light line reads as two parallel ones,
+    /// with a `bg` border and a coloured core it reads as one line with a gap
+    /// around it, which is how a line is made to pass over another.
+    pub double: Option<Rgba>,
 }
 
 impl Default for Style {
@@ -215,6 +220,7 @@ impl Default for Style {
             arrow: Arrow::No,
             cap: Cap::Butt,
             join: Join::Miter,
+            double: None,
         }
     }
 }

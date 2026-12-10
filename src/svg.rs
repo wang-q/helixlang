@@ -90,7 +90,7 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
             if *closed {
                 d.push_str(" Z");
             }
-            out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style, defs)));
+            put(out, "path", &format!("d=\"{d}\""), style, defs);
             arrows(out, item, style);
         }
         Item::Path {
@@ -124,7 +124,7 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
             if *closed {
                 d.push_str(" Z");
             }
-            out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style, defs)));
+            put(out, "path", &format!("d=\"{d}\""), style, defs);
             arrows(out, item, style);
         }
         Item::Curve {
@@ -145,7 +145,7 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
                 fmt(p3.x),
                 fmt(-p3.y)
             );
-            out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style, defs)));
+            put(out, "path", &format!("d=\"{d}\""), style, defs);
             arrows(out, item, style);
         }
         Item::Arc {
@@ -173,7 +173,7 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
                 fmt(p1.x),
                 fmt(-p1.y)
             );
-            out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style, defs)));
+            put(out, "path", &format!("d=\"{d}\""), style, defs);
             // An arc used to get no head at all, while the screen drew one.
             arrows(out, item, style);
         }
@@ -213,7 +213,7 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
                 ri = fmt(*inner),
                 back = 1 - sweep
             );
-            out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style, defs)));
+            put(out, "path", &format!("d=\"{d}\""), style, defs);
         }
         Item::Rect {
             min,
@@ -221,24 +221,34 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
             radius,
             style,
         } => {
-            out.push_str(&format!(
-                "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"{}\" {}/>\n",
-                fmt(min.x),
-                fmt(-max.y),
-                fmt(max.x - min.x),
-                fmt(max.y - min.y),
-                fmt(*radius),
-                paint(style, defs)
-            ));
+            put(
+                out,
+                "rect",
+                &format!(
+                    "x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"{}\"",
+                    fmt(min.x),
+                    fmt(-max.y),
+                    fmt(max.x - min.x),
+                    fmt(max.y - min.y),
+                    fmt(*radius)
+                ),
+                style,
+                defs,
+            );
         }
         Item::Circle { center, r, style } => {
-            out.push_str(&format!(
-                "<circle cx=\"{}\" cy=\"{}\" r=\"{}\" {}/>\n",
-                fmt(center.x),
-                fmt(-center.y),
-                fmt(*r),
-                paint(style, defs)
-            ));
+            put(
+                out,
+                "circle",
+                &format!(
+                    "cx=\"{}\" cy=\"{}\" r=\"{}\"",
+                    fmt(center.x),
+                    fmt(-center.y),
+                    fmt(*r)
+                ),
+                style,
+                defs,
+            );
         }
         Item::Ellipse {
             center,
@@ -246,14 +256,19 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
             ry,
             style,
         } => {
-            out.push_str(&format!(
-                "<ellipse cx=\"{}\" cy=\"{}\" rx=\"{}\" ry=\"{}\" {}/>\n",
-                fmt(center.x),
-                fmt(-center.y),
-                fmt(*rx),
-                fmt(*ry),
-                paint(style, defs)
-            ));
+            put(
+                out,
+                "ellipse",
+                &format!(
+                    "cx=\"{}\" cy=\"{}\" rx=\"{}\" ry=\"{}\"",
+                    fmt(center.x),
+                    fmt(-center.y),
+                    fmt(*rx),
+                    fmt(*ry)
+                ),
+                style,
+                defs,
+            );
         }
         Item::Text {
             pos,
@@ -443,6 +458,32 @@ fn head(out: &mut String, from: P, tip: P, size: f32, ink: Rgba) {
         fmt(-right.y),
         ink.hex()
     ));
+}
+
+/// Writes one element, or two when the stroke is doubled.
+///
+/// TikZ's `double` is not a second path: the same path is drawn twice, first at
+/// the full width in the line's own colour, then at the core width in the second
+/// colour. The fill goes with the first pass; the second is a stroke and nothing
+/// more. Borders one width each and a core one more make the pile three widths
+/// across, which is TikZ's `2 * width + distance` with the distance set to the
+/// width.
+fn put(out: &mut String, tag: &str, geom: &str, style: &Style, defs: &mut String) {
+    let Some(core) = style.double else {
+        out.push_str(&format!("<{tag} {geom} {}/>\n", paint(style, defs)));
+        return;
+    };
+    let border = Style {
+        width: style.width * 3.0,
+        ..*style
+    };
+    out.push_str(&format!("<{tag} {geom} {}/>\n", paint(&border, defs)));
+    let hollow = Style {
+        stroke: Some(core),
+        fill: None,
+        ..*style
+    };
+    out.push_str(&format!("<{tag} {geom} {}/>\n", paint(&hollow, defs)));
 }
 
 fn paint(style: &Style, defs: &mut String) -> String {

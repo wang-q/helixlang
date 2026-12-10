@@ -361,6 +361,7 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `arrow` | `start` / `end` / `both` / `none`（仅 `line`（不闭合）/ `curve` / `bend` / `arc`，且要有一条描边：默认墨给的算，`stroke=none` 的不算；其余图元与 `line … close` 都报“没有端点”） | `none` |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
 | `join` | `miter` / `round` / `bevel`：拐角怎么连，见下「折角」 | `miter` |
+| `double` | 颜色：给这条描边一个芯，`stroke=` 的颜色成边框（见下「双线」）；芯宽等于线宽，边框与芯各占一个 | 无（单线） |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角 | `0` |
 | `opacity` | `0..1` | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
 | `anchor` | `w` / `c` / `e`（`text` `math`，只管横向，长写法 `west` / `center` / `east` 也收）；九个方位名（仅 `rect` `ellipse`）：这个方位落在那个点上，尺寸来自 `size=` 或字撑开 | `w`（`rect` 与 `ellipse` 是 `center`） |
@@ -406,6 +407,11 @@ rect (c1 left 60) size=(24, 24) name=e1;
 尖角顶着 miter 会伸出顶点之外：顶点到尖是半个线宽除以半角的正弦。这个倍数超过十倍线宽就
 改画 bevel。TikZ 的上限叫 `miter limit`，初始值 10；这里没有这个键，十倍写死。SVG 自己的
 默认上限是 4，所以每条描边都带 `stroke-miterlimit="10"`，浏览器才画得出与 TikZ 一样长的尖。
+
+**双线。** `double=` 给描边一个芯，路径因此画两遍：先按三倍线宽描一遍 `stroke=`，再用
+`double=` 的颜色在中间描一遍原线宽，剩下边框、芯、边框各一个线宽。芯取 `bg` 是两条平行线；
+边框取 `bg`、芯取 `text` 是一条带背景边的线，压在别的线上时，别的线在它两侧断开。TikZ 的
+芯宽单独写在 `double distance` 里（初始 0.6pt），这里没有这个键，芯与边框都跟着 `width`。
 
 **默认墨。** 一条画得出东西的语句，一个墨键都没写时，描一条 `stroke=text`：`line` `curve`
 `bend` `arc` `rect` `circle` `ellipse` `grid` `wedge` `tree` 都是这样。`point … dot` 是 `fill=text`，
@@ -1481,6 +1487,7 @@ Style {
     arrow: Arrow,        // No / Start / End / Both
     cap: Cap,            // Butt / Rect / Round
     join: Join,          // Miter / Round / Bevel
+    double: Option<Color>,  // 双线的芯；有它就把这条路径画两遍
 }                        // `opacity=` 在编译期乘进颜色的 alpha，不留在 Style 里
 ```
 

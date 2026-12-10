@@ -5,7 +5,13 @@
 
 ## 这一轮落了什么
 
-- **`cap=rect`**（本次提交）。TikZ 的 `line cap` 三个值，之前只有 `butt` 与 `round`；第三个
+- **`double=`**（本次提交）。照 TikZ 的 `double`：同一条路径画两遍，先整宽（`2 × width +
+  芯宽`）描 `stroke=`，再按芯宽描 `double=` 的颜色（`pgfmanual-en-tikz-actions.tex:515-538`）。
+  写出端为此多了一个口子 `put`，所有元素都从它出去，所以 `circle` / `rect` / 拐角 / 虚线 /
+  端头不必各写一遍；填充只跟第一遍。芯宽没有单独的键（TikZ 是 `double distance=`，初始
+  0.6pt），芯与边框各占一个 `width`。`paths.md` 加了「双线」一节：左边一个双线的圆（两层
+  轮廓），右边一对交叉线，亮的那条带背景边、从暗的上面过去。
+- **`cap=rect`**（上一次提交）。TikZ 的 `line cap` 三个值，之前只有 `butt` 与 `round`；第三个
   探出半个线宽、切方角，TikZ 叫 `rect`、SVG 叫 `square`（`pgfmanual-en-tikz-actions.tex:276`）。
   `paths.md` 的「描边」因此有三节，第一节照手册 175 页那三条 10pt 的线排：线宽 18，端点
   用两条细竖线标出（手册拿 1pt 白线画在条子上，这里画在条子底下，只从空隙里露）。
@@ -38,8 +44,8 @@
   move-to / line-to / cycle / curve / rect / corner / arc / grid / `-|`，约 25 例；不做的是
   `to` 的 9 例、`let` 的 4 例、parabola / sin / cos / svg / plot 的 8 例、`\pgfextra` 与
   soft path 的 3 例、`insert path` 等 5 例。第 15 章能写的是颜色、线宽、`cap`、`dash`、
-  `arrow`、`fill` 与 `filldraw`，约 30 例；缺的是 `double`、`even odd rule`、`clip`、pattern、
-  shading（`line join` 这次补上了）。逐条归属见页尾与 `DESIGN.md` 的两张表。
+  `arrow`、`fill` 与 `filldraw`，约 30 例；缺的是 `even odd rule`、`clip`、pattern、shading
+  （`line join` 与 `double` 这两轮补上了）。逐条归属见页尾与 `DESIGN.md` 的两张表。
 - **相对坐标 `+` 与 `++`**。`line` 的折线逐点从前一点量，`++` 走完更新
   基准点、`+` 不更新；`curve` 的四个点按手册三条基准（首控制点量起点、次控制点量终点、
   终点量起点）；`bend` 只收终点；`edges` 的一臂从块头起点量。只在一条路径内，
@@ -89,7 +95,7 @@
 
 - **第 14 章其余小节**。接着要做的是 `grid` 的相位（手册挂原点、这里挂框角，
   `src/compile.rs:1277` 有理由）、`rounded corners` 的中途开关与每个角不同的数（现在
-  `corner=` 一条语句一个值），然后是第 15 章的 `double`、`even odd rule`。顺序按图等谁先来。
+  `corner=` 一条语句一个值），然后是第 15 章的 `even odd rule`。顺序按图等谁先来。
 - 两条提交标题是坏的：`53df6ed`（379 字符）、`073207d`（406 字符）。`git commit -F`
   的文件里 subject 后缺一个空行，git 把整段正文当成了标题。改要 rebase、hash 会变；
   没有远端，代价小，等决定。
@@ -107,8 +113,9 @@
   （TikZ 算两个边界点、中间插 move-to，`pgfmanual-en-tikz-coordinates.tex:437`；IR 现在一条
   语句只有一段连续路径），与形状自己的 `rotate=`（几何转、字的位置转、字形不转）。
   `ellipse` 已经做了。
-- **小件**：`miter limit=`（十倍写死，手册 175 页那半张图要 25）、`hit=`、`row` 混排、
-  `brace`、`node distance`。先做哪个看有没有一张图等着用，不要按清单顺序补。
+- **小件**：`miter limit=`（十倍写死，手册 175 页那半张图要 25）、`double distance=`（芯宽
+  现在等于线宽，手册 178 页那三张不同间距的弧要它）、`hit=`、`row` 混排、`brace`、
+  `node distance`。先做哪个看有没有一张图等着用，不要按清单顺序补。
 - **明确不做**：自定义坐标系（要执行代码的钩子，与“坐标编译期折成数”冲突）、通用路径
   交点（采样答案随步长抖，与逐字节金样冲突）、`hxs --pdf`（`svgpdf` 的输入仍是 SVG
   文件，省不掉一次序列化）。

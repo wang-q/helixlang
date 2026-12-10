@@ -4572,6 +4572,11 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     {
         style.fill = c;
     }
+    if let Some(k) = keys.take("double")
+        && let Some(c) = color_of(&k, diags)
+    {
+        style.double = c;
+    }
     if let Some(n) = keys.num("width", diags) {
         style.width = n;
     }
@@ -4642,6 +4647,9 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             let a = n.clamp(0.0, 1.0) as f32;
             if let Some(c) = style.stroke {
                 style.stroke = Some(Rgba::with_alpha(c.r, c.g, c.b, c.a * a));
+            }
+            if let Some(c) = style.double {
+                style.double = Some(Rgba::with_alpha(c.r, c.g, c.b, c.a * a));
             }
             if let Some(p) = style.fill {
                 style.fill = Some(p.fade(a));
