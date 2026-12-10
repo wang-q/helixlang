@@ -4232,7 +4232,7 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 47] = [
+pub const KEY_NAMES: [&str; 48] = [
     "stroke",
     "fill",
     "width",
@@ -4243,6 +4243,7 @@ pub const KEY_NAMES: [&str; 47] = [
     "miterlimit",
     "double",
     "core",
+    "centers",
     "shadeangle",
     "fillrule",
     "opacity",
@@ -4894,7 +4895,41 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     {
         style.double = c;
     }
-    if let Some(k) = keys.take("core") {
+    if let Some(k) = keys.take("fillrule") {
+        style.fillrule = match k.value {
+            Some(Value::Ident(ref s)) if s == "evenodd" => FillRule::EvenOdd,
+            Some(Value::Ident(ref s)) if s == "nonzero" => FillRule::NonZero,
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`fillrule=` 要 `nonzero` 或 `evenodd`".to_string(),
+                });
+                FillRule::NonZero
+            }
+        };
+    }
+    if let Some(n) = keys.num("width", diags) {
+        style.width = n;
+    }
+    // The core has two ways of being said: its own thickness, or the distance
+    // between the centres of the two lines, which TikZ calls `double distance
+    // between line centers`. They are one number apart — the centre distance
+    // holds the core plus one border — so both at once is a contradiction, not
+    // an order of precedence.
+    let core_key = keys.take("core");
+    let centers_key = keys.take("centers");
+    let both = core_key.is_some() && centers_key.is_some();
+    if both {
+        let line = core_key.as_ref().map(|k| k.line).unwrap_or(0);
+        diags.push(Diag {
+            line,
+            col: 1,
+            msg: "`core=` 与 `centers=` 是同一个厚度的两种数法，写一个就够了"
+                .to_string(),
+        });
+    }
+    if let Some(k) = core_key.filter(|_| !both) {
         // TikZ's `double distance` is the thickness of the second pass, not the
         // gap between the two lines, so it is a width and it only means
         // anything under a doubled stroke. Saying it without `double=` would
@@ -4919,22 +4954,35 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             }),
         }
     }
-    if let Some(k) = keys.take("fillrule") {
-        style.fillrule = match k.value {
-            Some(Value::Ident(ref s)) if s == "evenodd" => FillRule::EvenOdd,
-            Some(Value::Ident(ref s)) if s == "nonzero" => FillRule::NonZero,
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`fillrule=` 要 `nonzero` 或 `evenodd`".to_string(),
-                });
-                FillRule::NonZero
-            }
-        };
-    }
-    if let Some(n) = keys.num("width", diags) {
-        style.width = n;
+    if let Some(k) = centers_key.filter(|_| !both) {
+        // `double distance between line centers` counts from the middle of one
+        // line to the middle of the other (`pgfmanual-en-tikz-actions.tex:563`).
+        // A centre distance holds one border and the core, so the core is it
+        // minus the width; the first pass is `2 * width + core`, which is the
+        // manual's `width + distance`.
+        match k.value {
+            Some(Value::Num(_)) if style.double.is_none() => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`centers=` 要有 `double=`：它说的是两条线的中心隔多远".to_string(),
+            }),
+            Some(Value::Num(n)) if (n as f32) <= style.width => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!(
+                    "`centers=` 是两条线的中心距，要比线宽 {} 大：减掉线宽才是芯的厚度，\
+                     现在只剩 {}",
+                    fmt_num(style.width),
+                    fmt_num(n as f32 - style.width)
+                ),
+            }),
+            Some(Value::Num(n)) => style.core = Some(n as f32 - style.width),
+            _ => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`centers=` 要一个数：两条线的中心隔多远".to_string(),
+            }),
+        }
     }
     if let Some(k) = keys.take("dash") {
         match k.value {

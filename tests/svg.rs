@@ -165,6 +165,29 @@ fn a_core_of_its_own_widens_the_doubled_pile() {
     assert!(out.contains("stroke-width=\"7\""), "芯是 `core=`：\n{out}");
 }
 
+/// 中心距是同一个厚度的另一种数法：`centers=6`、线宽 2，芯就是 4，外圈 8。
+/// TikZ 这里写 `width + distance`（`pgfmanual-en-tikz-actions.tex:563`），同一个和。
+#[test]
+fn a_centre_distance_is_the_core_plus_one_border() {
+    let out = drawn("line (0, 0) (20, 0) width=2 double=bg centers=6 stroke=text;");
+    assert!(
+        out.contains("stroke-width=\"8\""),
+        "外圈是线宽加中心距：\n{out}"
+    );
+    assert!(
+        out.contains("stroke-width=\"4\""),
+        "芯是中心距减线宽：\n{out}"
+    );
+}
+
+/// 不写 `centers=` 时芯等于线宽，两条线的中心因此隔两个线宽。
+#[test]
+fn without_a_centre_distance_the_core_is_the_line_width() {
+    let out = drawn("line (0, 0) (20, 0) width=2 double=bg stroke=text;");
+    assert!(out.contains("stroke-width=\"6\""), "外圈三个线宽：\n{out}");
+    assert!(out.contains("stroke-width=\"2\""), "芯一个线宽：\n{out}");
+}
+
 /// miter 的上限总要写出来：SVG 的默认是 4，不是 TikZ 的 10。
 #[test]
 fn the_miter_ceiling_is_written_and_can_be_moved() {

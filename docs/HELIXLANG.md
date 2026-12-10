@@ -392,6 +392,7 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `miterlimit` | 数（不小于 1，仅 `join=miter`）：尖最多伸出顶点的倍数，越过就改画 bevel，TikZ 的 `miter limit`；SVG 自己的默认是 4，所以这个数总要写出来 | `10` |
 | `double` | 颜色：给这条描边一个芯，`stroke=` 的颜色成边框（见下「双线」） | 无（单线） |
 | `core` | 数：双线中间那道芯的宽度，TikZ 的 `double distance`；整条 `2 × width + core` 宽，两边边框各一个 `width`。没有 `double=` 时报错 | 等于 `width` |
+| `centers` | 数：双线的两条线中心之间隔多远，TikZ 的 `double distance between line centers`；芯厚是它减 `width`，所以必须比线宽大。与 `core=` 同写是矛盾 | 无（芯等于 `width`） |
 | `shadeangle` | 度（仅渐变的 `fill=`）：这层过渡朝哪边走，零度是上到下、`90` 是左到右，TikZ 的 `shading angle`。`fill=` 不是渐变时报错，平涂没有方向可转 | `0` |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写一列数，一个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` |
 | `opacity` | `0..1` | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
@@ -450,6 +451,12 @@ bevel。上限是 `miterlimit=`，TikZ 的 `miter limit`，初始值 10，要一
 芯取 `bg` 是两条平行线；边框取 `bg`、芯取 `text` 是一条带背景边的线，压在别的线上时，别的线
 在它两侧断开。`core=` 单独给芯的厚度，TikZ 的 `double distance`（初始 0.6pt，`:552`）：它只
 改芯，边框仍是 `width`。没有 `double=` 的时候写它报错，因为没有芯可调。
+
+同一个厚度还可以从两条线的中心量：`centers=`，TikZ 的 `double distance between line centers`
+（`:563`）。那个距离里装着一道边框与整个芯，所以芯厚是 `centers − width`，而第一遍照旧
+`2 × width + core`，等于手册的 `width + distance`。中心距不比线宽大时芯厚不为正，报错并
+说出减剩多少；`core=` 与 `centers=` 一起写也是报错——它们是同一个数的一对镜像，谁先写
+都不是"谁赢"。
 
 **数圈。** `fillrule=` 说面怎么数边界，两个值。`nonzero` 数方向，顺逆相消，抵消不掉的地方
 算里面；`evenodd` 只数穿过几次，奇数次在里面、偶数次在外面。一条自己穿过自己的闭合路径

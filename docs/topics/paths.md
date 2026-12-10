@@ -563,8 +563,7 @@ line (120, 18) (230, 78) width=3 double=text stroke=bg;
 `width` 作边框。不写 `core=` 时它等于 `width`，芯与边框各占一个线宽，整条三倍宽。芯比线宽
 细时边框显得厚；芯比线宽粗时，中间是一条宽带，两旁只剩两道细线。TikZ 把这个数叫 `double
 distance`（`pgfmanual-en-tikz-actions.tex:552`），它数的也是第二遍的厚度，不是两条线之间的
-空当；初始值 0.6pt，与线宽分开。TikZ 另有 `double distance between line centers`，从两条
-线的中线量，这里没有。
+空当；初始值 0.6pt，与线宽分开。
 
 下面三条是同一条四分之一弧，线宽与芯宽依次是 4 与 4、4 与 1、1 与 12。
 
@@ -590,6 +589,44 @@ arc center=(194, 30) r=32 from=180 to=90 width=1 double=bg core=12 stroke=text;
 三条弧的半径都是 32，起止角都是 180 到 90，整条宽度依次是 12、9、14，都是 `2 × 线宽 + 芯`。
 第二条的芯只有 1，两道 4 宽的边框之间只隔 1；第三条线宽 1、芯 12，芯比边框宽，两条细线之间
 是一道 12 宽的带。
+
+同一个厚度还可以量另一处：两条线的中心之间。`centers=` 数的是这个距离，减掉线宽才是芯
+（TikZ 的 `double distance between line centers`，`pgfmanual-en-tikz-actions.tex:563`）。
+手册拿一个固定的中心距配五种线宽，看芯怎么跟着细；这里两列各三条，左列芯固定 10、线宽从
+1 到 3，中心距跟着从 11 变到 13；右列中心距固定 12，芯跟着从 11 细到 9。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+line (16, 15) (100, 15) width=1 double=track core=10 stroke=text;
+line (16, 45) (100, 45) width=3 double=track core=10 stroke=text;
+line (16, 75) (100, 75) width=5 double=track core=10 stroke=text;
+line (140, 15) (224, 15) width=1 double=track centers=12 stroke=text;
+line (140, 45) (224, 45) width=3 double=track centers=12 stroke=text;
+line (140, 75) (224, 75) width=5 double=track centers=12 stroke=text;
+```
+
+<!-- fig core-centers -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 16 -15 L 100 -15" fill="none" stroke="#f2f7ff" stroke-width="12" stroke-miterlimit="10"/>
+<path d="M 16 -15 L 100 -15" fill="none" stroke="#73d9ff29" stroke-width="10" stroke-miterlimit="10"/>
+<path d="M 16 -45 L 100 -45" fill="none" stroke="#f2f7ff" stroke-width="16" stroke-miterlimit="10"/>
+<path d="M 16 -45 L 100 -45" fill="none" stroke="#73d9ff29" stroke-width="10" stroke-miterlimit="10"/>
+<path d="M 16 -75 L 100 -75" fill="none" stroke="#f2f7ff" stroke-width="20" stroke-miterlimit="10"/>
+<path d="M 16 -75 L 100 -75" fill="none" stroke="#73d9ff29" stroke-width="10" stroke-miterlimit="10"/>
+<path d="M 140 -15 L 224 -15" fill="none" stroke="#f2f7ff" stroke-width="13" stroke-miterlimit="10"/>
+<path d="M 140 -15 L 224 -15" fill="none" stroke="#73d9ff29" stroke-width="11" stroke-miterlimit="10"/>
+<path d="M 140 -45 L 224 -45" fill="none" stroke="#f2f7ff" stroke-width="15" stroke-miterlimit="10"/>
+<path d="M 140 -45 L 224 -45" fill="none" stroke="#73d9ff29" stroke-width="9" stroke-miterlimit="10"/>
+<path d="M 140 -75 L 224 -75" fill="none" stroke="#f2f7ff" stroke-width="17" stroke-miterlimit="10"/>
+<path d="M 140 -75 L 224 -75" fill="none" stroke="#73d9ff29" stroke-width="7" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+两列都是同一支墨：白边框，浅青色的芯。左列那道青带一样宽——芯是 10；白边越来越粗，整条
+越来越宽，两道白边的中心也越离越远，从 11 到 15。右列两道白边的中心始终隔 12，白边一粗，
+芯就只剩 `12 − 线宽`，青带从 11 窄到 7。写 `core=` 还是 `centers=`，看你要固定的是哪一个；
+两个一起写是矛盾，报错。
 
 ### 箭头
 
@@ -690,9 +727,8 @@ line (182, 79) (162, 17.5) (214.3, 55.5) (149.7, 55.5) (202, 17.5) fill=accent f
   `svg` 路径是输入格式，不是一门作图的语法。
 - **`bend` 两端各自松紧**：`out looseness=` / `in looseness=` 与 `min distance=` 没做，两端
   只能一起松（`looseness=`）。
-- **`double distance between line centers=`**：TikZ 另有一个量双线间距的键，从两条线的中线
-  量，芯的厚度是那个数减去线宽；这里只有量芯厚的 `core=`。`double equal sign distance`
-  按等号两条横线的间距取数，同样不做。
+- **`double equal sign distance`**：按等号两条横线的间距取数，TikZ 用它模仿等号；它是一套
+  字号与间距的换算，不是这里的一个数。
 - **`dotted` 那一族**：`dotted` / `dashed` / `dash dot` 十二个样式是现成的图案
   （`pgfmanual-en-tikz-actions.tex:395`），这里只写数；`dash expand off` 要 decorations
   （`:364`），也不做。

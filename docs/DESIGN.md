@@ -372,8 +372,13 @@ TikZ 的第二种用法是在路径中间开关：`[rounded corners=10pt] -- …
   时那条芯的厚度：第一遍是 `2 × width + 这个数`，边框因此永远是各一个线宽
   （`pgfmanual-en-tikz-actions.tex:552`）。照这个意义叫 `core=`，比照抄原名叫得清在调什么。
   不写时它等于 `width`，整条三倍宽，与上一版每一张图都一样。没有 `double=` 时写它报错：
-  没有芯可调，改了宽度也不会有东西变细。TikZ 的 `double distance between line centers`
-  从两条线的中线量，芯厚是那个数减线宽，是同一个量的另一种数法，不做。
+  没有芯可调，改了宽度也不会有东西变细。
+- **同一个厚度有第二种数法 `centers=`**。TikZ 的 `double distance between line centers`
+  数的不是芯，是两条线的中心之间（`:563`）：那个距离装着一道边框与整个芯，所以芯厚是它
+  减一个线宽，第一遍 `2 × width + 芯` 正好等于手册写的 `width + distance`。它和 `core=`
+  是同一个量的一对镜像，两个一起写是矛盾而不是"后写的赢"，报错。它量到 `width`，所以
+  读它要排在这句的 `width=` 之后——两个键在 `apply_style_keys` 里的次序因此不是随意的。
+  中心距不比线宽大时芯厚为零或负，报错并说出减剩多少。
 
 ### 数圈：一个带值的键，不是一个开关
 
@@ -754,7 +759,7 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 | `tips` | 同上 `:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点 |
 | `line join` | `pgfmanual-en-tikz-actions.tex:294-320` | 三个值，初始 `miter`；`miter limit` 初始 10，尖的倍数 `1 / sin(半角)` 超过它就改画 bevel，这里叫 `miterlimit=` |
 | `even odd rule` | `pgfmanual-en-tikz-actions.tex:762`、`:804` | `nonzero rule` 与 `even odd rule` 是两个开关，前者是默认；奇偶按穿过次数，非零按方向 |
-| `double` | `pgfmanual-en-tikz-actions.tex:515-538` | 同一条路径画两遍：先 `2 × 线宽 + 芯宽` 描边框色，再按芯宽描芯色；`double distance` 初始 0.6pt，这里叫 `core=`，不写即线宽 |
+| `double` | `pgfmanual-en-tikz-actions.tex:515-538`、`:563` | 同一条路径画两遍：先 `2 × 线宽 + 芯宽` 描边框色，再按芯宽描芯色；`double distance` 初始 0.6pt，这里叫 `core=`，不写即线宽；`between line centers` 数的是中心距，芯 = 中心距 − 线宽 |
 | `at` + `anchor` | `pgfmanual-en-tikz-shapes.tex:1427-1481` | "新节点 south 与旧节点 north 正好差 1cm"；`node distance` 默认 `1cm and 1cm` |
 | `fit` 取四个方位锚点 | `pgfmanual-en-library-fit.tex:21-60` | 取 `east`/`west`/`north`/`south`；`inner sep` 可负（`:104`） |
 | `circle` 形状的半径 | `pgfmoduleshapes.code.tex:1187-1250` | 半径向量的长度，即半对角线 |

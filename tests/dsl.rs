@@ -213,6 +213,31 @@ fn core_is_the_width_of_the_stroke_inside_a_doubled_one() {
     assert!(message.contains("`core=`"), "{message}");
 }
 
+/// `centers=` 是两条线中心之间的距离：减掉线宽才是芯的厚度。
+#[test]
+fn centres_counts_between_the_two_lines() {
+    let fig = ok("line (0,0) (10,0) stroke=text width=2 double=bg centers=6;");
+    let Item::Line { style, .. } = &fig.items[0] else {
+        panic!("第一个图元应该是线");
+    };
+    assert_eq!(style.core, Some(4.0), "6 减线宽 2");
+    // 不写时芯等于线宽，中心隔两个线宽。
+    let fig = ok("line (0,0) (10,0) stroke=text width=2 double=bg;");
+    let Item::Line { style, .. } = &fig.items[0] else {
+        panic!("第一个图元应该是线");
+    };
+    assert_eq!(style.core, None);
+    // 中心距不比线宽大就没有芯：报错，并说出减剩多少。
+    let message = err("line (0,0) (10,0) stroke=text width=4 double=bg centers=3;");
+    assert!(message.contains("要比线宽 4 大"), "{message}");
+    // 两个说法同时出现是矛盾，不是后写的赢。
+    let message =
+        err("line (0,0) (10,0) stroke=text width=2 double=bg core=6 centers=6;");
+    assert!(message.contains("写一个就够了"), "{message}");
+    let message = err("line (0,0) (10,0) stroke=text width=2 centers=6;");
+    assert!(message.contains("要有 `double=`"), "{message}");
+}
+
 #[test]
 fn miterlimit_moves_the_ceiling_on_a_spike() {
     let fig = ok("line (0,0) (10,0) (0,2) stroke=text miterlimit=25;");
