@@ -24,22 +24,23 @@ docs/tutorials/
 
 | # | 手册里是哪一章（源文件） | 我们的一篇 | 状态 | 它要求的能力 |
 | --- | --- | --- | --- | --- |
-| 1 | 开篇：一条线、一个圆、一个 30° 角<br>`pgfmanual-en-tutorial.tex` | [`01-a-unit-circle`](01-a-unit-circle.md) | **开篇那张图已画** | 绝对坐标、`grid`、圆与弧、`node[fill=white]`（→ `bg=`）、`clip`、`scale`、`\foreach` 加刻度（→ `each`） |
+| 1 | 开篇：一条线、一个圆、一个 30° 角<br>`pgfmanual-en-tutorial.tex` | [`01-a-unit-circle`](01-a-unit-circle.md) | **开篇那张图已画** | 绝对坐标、`grid`、圆与弧、`node[fill=white]`（→ `bg=`）、`clip`（→ `group clip=`）、`scale`、`\foreach` 加刻度（→ `each`） |
 | 2 | 一个 Petri 网：把库所的容量换成两个库所<br>`pgfmanual-en-tutorial-nodes.tex` | [`02-a-petri-net`](02-a-petri-net.md) | **已画**（整张图） | node（形状由字撑开、`min=` 当下限）、边裁到形状边界（弧按自己的切向）、`pre`/`post`（→ `arrow=start`/`end`）、`bend` 弯边、`edge` 挂边（→ `edges`）、`below=of`（→ `(名字 below 60)`）、令牌、`fit` 加背景层、`wave=`（蛇形线）、多行与行内换色 |
 | 3 | 欧几里得《原本》的两个命题<br>`pgfmanual-en-tutorial-Euclid.tex` | [`03-euclids-elements`](03-euclids-elements.md)（命题 I） | **已画** | 半径是两点之间的距离（`circle through=(B)` → `through=`）、两圆交点（`intersections` → `meet`）、`take=` 挑哪一个、背景层（`pgfonlayer` → `layer 0`）、行内换色、字面（`\textbf`/`\emph` → `{cut=bold}`/`{cut=italic}`，可以套着写） |
 | 3b | 同上，命题 II<br>（同一章的后半） | [`03b-euclids-second`](03b-euclids-second.md) | **已画** | 圆与**一段线**的交点（`name path` → 给线起 `name=`，`meet` 照旧收两个名字）、`!3.75!` 往延长线上取点、把命题 I 当子程序用（两个 `stroke=none` 的圆）、圆的 135° 方位 |
 | 4 | 把图写成简单的 graph<br>`pgfmanual-en-tutorial-chains.tex` | [`04-diagrams-as-simple-graphs`](04-diagrams-as-simple-graphs.md) | **已画**（第二张，干净的那张） | 链（`start chain` + `node distance`）换成一排坐标、`minimum size=6mm` 与 `inner sep`（→ `size=` / `inset=`）、`rounded corners`（→ `corner=`）、两种字面（`font=\itshape` / `\ttfamily` → `face=serif` / `face=mono`）、`top color`/`bottom color`（→ `fill=上..下`）、`vh path` / `hv path`（`-\|` `\|-` 折成点）、`skip loop`（同上）、箭头贴边（`shorten >=-1pt` → 端点写形状名） |
-| 5 | 一张课程表<br>`pgfmanual-en-tutorial-map.tex` | `05-a-lecture-map` | 未开始 | 折行的 `node`（`text width`）、12 处 `\clip`、背景层（`pgfonlayer`）、双向箭头、带阴影的卡片 |
+| 5 | 一张课程表（mindmap）<br>`pgfmanual-en-tutorial-map.tex` | `05-a-lecture-map` | 未开始 | `text width` 折行、概念云朵那套形状与 `sibling angle` 的自动摆位、`circular drop shadow`；裁切（`\clip` → `group clip=`）与背景层（`layer 0`）已经能画 |
 
-第 1 篇只对上了手册这一章**开篇那张图**（单位圆、30°、三条线）。同一章后半还有
-`clip`、抛物线、`shading`、交点、`scoping`、`transformations`、`for` 循环七节，每节各是
-一件我们还没有的能力；它们不在这篇里，也不假装有（见那篇 §10）。
+第 1 篇只对上了手册这一章**开篇那张图**（单位圆、30°、三条线）。同一章后半的 `clip`、抛物线、
+`shading`、交点、`scoping`、`transformations`、`for` 循环七节，语言里现在都有了对应的写法
+（`group clip=`、`parabola`、`fill=上..下`、`meet`、`group`、`group at/rotate/scale`、`each`），
+但那七节的小图还没照着画，这篇只讲开篇那张。
 
 第 2 篇画的是源码 Problem Statement 那张整图：两张网、两块 `fit` 出来的圆角底、七颗令牌、
 中间的蛇形箭头与三行说明。两篇合起来算是把 TikZ 那一章里真正用到的语法都写了一遍——包括
 `\foreach` 与 `edge`：前者是 `each`，后者是 `edges` 块，`below=of` 是坐标 `(名字 below 60)`。
-还没跟的只剩两处排版细节：`auto`/`pos=` 与 `text width` 的自动断行，那两处的位置与断点是
-手写的（见那篇 §12）。第 3 篇是尺规作图：两个点随便落在哪儿，第三个点是**作**出来的——两个圆各过对方的圆心，
+还没跟的只剩 `auto` / `swap`（把字摆到曲线哪一侧）与 `text width` 的自动断行：`pos=` 就是
+`(名字, t)`，那两处的位置与断点是手写的（见那篇 §12）。第 3 篇是尺规作图：两个点随便落在哪儿，第三个点是**作**出来的——两个圆各过对方的圆心，
 交点就是等边三角形的顶。这一篇补的是"算出来的点"：半径来自两点距离（`through=`），
 交点来自两个圆（`meet`），压在最底下的填色来自 `layer 0`。末尾那段说明又逼出一样：
 `\textbf` 与 `\emph`，也就是 `{cut=bold}` 与 `{cut=italic}`——加粗是同一族的 700（真的更宽，

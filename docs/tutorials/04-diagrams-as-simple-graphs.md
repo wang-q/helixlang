@@ -133,7 +133,9 @@ pub enum Paint {
 
 ## 4. 七条线：`-|` 是两个折点
 
-四个 `vh`/`hv` 段和三个环，写法都一样：把 `-|` 展开成四个点。
+四个 `vh`/`hv` 段和三个环，写法都一样：把 `-|` 展开成四个点。语言里能写 `line (a) -| (b)`，
+但 `corner=` 与它不能同写：磨角一个数对一个写下的顶点，`-|` 的拐点不在坐标里（§2.2）。这几条
+绕行线都要磨角，所以仍写四个点。
 
 ```hxs
 // 源码：\chainin (plus) [join=by {vh path,tip}]  +  \chainin (p8) [join=by {hv path,tip}]
@@ -153,7 +155,8 @@ line (p4) (641, 79) (465, 79) (p3) style=wire arrow=end;            // skip loop
 line (p6) (709, 37) (1257, 37) (p9) style=wire arrow=end;           // skip loop=-11mm
 ```
 
-中间那条与底下那条要往**下**走，而坐标只支持 `+`，所以那两处的落点直接写数（79 与 37）。
+中间那条与底下那条的落点写的是 79 与 37：这两个数是从 PDF 上量的（§2 那张表），写成
+`(p4 + (0, -51))` 是同一处（51 是框高），这里留量到的数。
 
 箭头是 `arrow=end`，尺寸由线宽定：`6 + 2·width`，2.4 的线给 10.8px，正好是源码里
 `Stealth` 的 3.6pt。**但形状不一样**：我们画的是三角形，`Stealth` 的背是凹进去的燕尾。
@@ -307,7 +310,7 @@ cargo run --bin hxs -- docs/tutorials/04-diagrams-as-simple-graphs.hxs -o out/04
 
 ## 10. 这一篇验证了什么
 
-- `fill=上..下` 真的画成渐变，两端各自是个颜色（`tests/shade.rs` 九条）。
+- `fill=上..下` 真的画成渐变，两端各自是个颜色，转的是渐变不是形状（`tests/shade.rs` 十一条）。
 - `face=serif` / `face=mono` 真的换字面，框的宽跟着变（`tests/cut.rs`）。
 - `mono` 与 `face=mono` 是同一份图（同上）。
 - 这张图的十三个箭头、四个圆、两个框、一个胶囊、三条环的高度（`tests/tutorials.rs`）。
