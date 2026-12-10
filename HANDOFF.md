@@ -28,6 +28,10 @@
   是 `fill=text`。`arrow=` 因此能单独写了（同 TikZ 的 `\draw[->]`），写了 `stroke=none` 再要
   箭头仍报错。`svg.rs` 两处 accent 兜底早已删掉，默认值现在只有 `palette::text()` 一处。
   规则在 `HELIXLANG.md` §2.3「默认墨」，理由与两家的做法在 `DESIGN.md`「墨」。
+- **`ellipse`**。`ellipse (中心) size=(宽, 高)`，与 `rect` 同一个盒子：`size=`、字撑开、
+  `fit` 三种写法；`name=` 的方位落在曲线上（`(e.east)` 是 `(cx + rx, cy)`，`(e.45)` 解
+  `α² + β² = 1`）；`meet` 不收它，它没有单一半径。转过 `group rotate=` 时是四段三次贝塞尔
+  ——SVG 的 `<ellipse>` 不能转。两条角的形式被拒（椭圆没有角可指）。`DESIGN.md`「椭圆」。
 - **`AGENTS.md` 与 `docs/WRITING.md`**。前者是接手入口，后者是散文的规矩；`## 对照参考`
   五条写的是画图前先渲手册页、分清照抄构图与按语义自排。
 
@@ -43,7 +47,11 @@
 
 - **直线与直线的交点**。圆与圆、圆与直线已有闭式解；两条直线更简单，加上之后画垂足、
   中线这类图不必再摆辅助线。
-- **小件**：`hit=`、`ellipse`、`row` 混排、`join=`、`brace`、`node distance`。先做哪个
+- **手册 142 页那张综合图**（四个形状、三种线）。缺两样：一条折线在中间形状处各裁一次
+  （TikZ 算两个边界点、中间插 move-to，`pgfmanual-en-tikz-coordinates.tex:437`；IR 现在一条
+  语句只有一段连续路径），与形状自己的 `rotate=`（几何转、字的位置转、字形不转）。
+  `ellipse` 已经做了。
+- **小件**：`hit=`、`row` 混排、`join=`、`brace`、`node distance`。先做哪个
   看有没有一张图等着用，不要按清单顺序补。
 - **明确不做**：自定义坐标系（要执行代码的钩子，与“坐标编译期折成数”冲突）、通用路径
   交点（采样答案随步长抖，与逐字节金样冲突）、`hxs --pdf`（`svgpdf` 的输入仍是 SVG

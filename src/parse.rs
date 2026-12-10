@@ -297,6 +297,22 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
+    /// `ellipse (centre) size=… keys;`
+    ///
+    /// One centre, and the box it is inscribed in: `size=` plus `anchor=`, the
+    /// words inside (`text=` / `math=`) to grow around, or a list of things to
+    /// wrap. Two opposite corners are a `rect`'s way of saying it; an ellipse
+    /// has no corners, so it asks for the box instead.
+    Ellipse {
+        /// The centre, or the things a fitted ellipse wraps.
+        pts: Vec<Coord>,
+        /// `fit`: the coordinates name things to wrap, not a centre.
+        fit: bool,
+        /// Options.
+        keys: Vec<Key>,
+        /// Line the statement starts on, for diagnostics.
+        line: u32,
+    },
     /// `grid a b step=… keys;`
     ///
     /// Two corners and a step: every line of the lattice they span, phased on
@@ -443,6 +459,7 @@ impl Stmt {
             | Stmt::Arc { line, .. }
             | Stmt::Wedge { line, .. }
             | Stmt::Rect { line, .. }
+            | Stmt::Ellipse { line, .. }
             | Stmt::Grid { line, .. }
             | Stmt::Circle { line, .. }
             | Stmt::Text { line, .. }
@@ -2024,6 +2041,23 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 ));
             }
             Ok(Stmt::Rect {
+                pts: coords,
+                fit,
+                keys,
+                line,
+            })
+        }
+        "ellipse" => {
+            // Same division as `rect`: how many coordinates are meant depends
+            // on `size=` / `fit` / `text=`, and `size=` may arrive through a
+            // style, so the parser takes any number and the compiler decides.
+            let fit = take_flag(&mut keys, "fit");
+            if coords.is_empty() {
+                return Err(bad(
+                    "`ellipse` 要一个中心坐标，或 `fit` 加一串要围住的东西".to_string(),
+                ));
+            }
+            Ok(Stmt::Ellipse {
                 pts: coords,
                 fit,
                 keys,

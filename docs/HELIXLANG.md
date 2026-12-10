@@ -119,6 +119,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `arc` | `arc center=<坐标> r=<数> from=<度> to=<度> 键…;` | 圆弧，角度逆时针 |
 | `wedge` | `wedge center=<坐标> inner=<数> outer=<数> from=<度> to=<度> 键…;` | 环形扇区（轮盘、进度环那一格）；两条半径夹一圈带子，`fill` 填带子、`stroke` 描轮廓 |
 | `rect` | `rect <角> <角> 键…;` / `rect <点> size=(宽, 高) [anchor=<方位>] 键…;` / `rect fit <坐标>… [pad=<数>] 键…;` | 三种写法，见下；`corner=` 磨圆角，`name=` 给九个方位（§2.4） |
+| `ellipse` | `ellipse <中心> size=(宽, 高) [anchor=<方位>] 键…;` / `ellipse fit <坐标>… [pad=<数>] 键…;` | 内接于一个盒子的椭圆；`size=`、字撑开、`fit` 三种，与 `rect` 同一个盒子；`name=` 给九个方位，落点在曲线上；没有两个角的写法 |
 | `grid` | `grid <角> <角> step=<数或(x,y)> 键…;` | 网格：两角定框、一个步长；相位挂在**两角的最小值**上，一行一条 `line`，不发新 IR |
 | `circle` | `circle <圆心> r=<数> [name=<标识>] 键…;` / `circle <圆心> through=<名字> …` / `circle fit <坐标>… [pad=<数>] 键…;` | `r`、`through`，或围出来；`name` 给九个方位，`east` 落在圆上 |
 | `meet` | `meet (<圆>) (<圆>) …;` / `meet (<圆>) (<线>) …;`（都要 `[take=<方向>] name=<标识>`） | 两个圆，或一个圆与一条有 `name=` 的线的交点；`take=` 按方向挑一个，只有一个交点时可以不写 |
@@ -137,7 +138,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 `+(1, 0)` 同样从上一个点量，但不把位置留下，所以连着几个 `+` 都从同一个点起步
 （TikZ 的两个前缀，`pgfmanual-en-tikz-coordinates.tex:919`）。步长可以是极坐标，`++(30:70)`
 是朝 30° 走 70；转过 90° 的组里它跟着转，量的是组自己的横轴。路径的第一个点必须是一个地方，
-`++` 写在那里没有前一个点可量；`circle`、`text`、`rect` 这些不画路径的语句也不收它。
+`++` 写在那里没有前一个点可量；`circle`、`ellipse`、`text`、`rect` 这些不画路径的语句也不收它。
 
 **`curve` 的三条基准与路径不同。** 第一个控制点从起点量，第二个从终点量，终点从起点量
 （同文件 `:945`）。所以 `+(30:70)` 在控制点的位置说的是"从这一端朝 30° 出去"，而它取的正是
@@ -293,6 +294,10 @@ circle fit (load) (write) pad=8;
 的 group 里也能用——画出来的是"过这两点、边平行于 group 的盒子"，不是"过这两点的世界轴对齐
 盒子"。`grid` 同理。
 
+**椭圆转过时也一样。** SVG 的 `<ellipse>` 没有 rotation，所以转过之后是四段三次贝塞尔
+（控制点系数 `0.5522847`，与 `corner=` 同一个数），起点仍在东点，点仍在同一个椭圆上。
+不转过时用 `<ellipse>`，两个半径各一个数，读者一眼看得见它是椭圆而不是一串曲线。
+
 **`grid` 的三条规矩，都是与 TikZ 有意不同。** 它生成的全是 `Item::Line`，IR 里没有"网格"
 这个形状，渲染端不用学新东西；行数、相位、末边因此在编译期就定死。
 
@@ -350,21 +355,21 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `cap` | `butt` / `round` | `butt` |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角 | `0` |
 | `opacity` | `0..1` | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
-| `anchor` | `w` / `c` / `e`（`text` `math`，只管横向，长写法 `west` / `center` / `east` 也收）；九个方位名（仅 `rect`，要配 `size=`，说盒子的哪一边落在那个点上） | `w`（`rect` 是 `center`） |
+| `anchor` | `w` / `c` / `e`（`text` `math`，只管横向，长写法 `west` / `center` / `east` 也收）；九个方位名（仅 `rect` `ellipse`，要配 `size=`，说盒子的哪一边落在那个点上） | `w`（`rect` 与 `ellipse` 是 `center`） |
 | `valign` | `base` / `middle` / `top` / `bottom`（仅 `text`，纵向锚点） | `base` |
-| `size` | 数（仅 `text` `math`，字号）；一个数或 `(宽, 高)`（仅 `rect`，盒子的尺寸，`rect (点) size=…` 那一种写法） | `12`；`rect` 无 |
-| `fit` | 裸标志（仅 `rect` 与 `circle`）：后面的坐标是要围住的东西，不是角 | 不写即不围 |
+| `size` | 数（仅 `text` `math`，字号）；一个数或 `(宽, 高)`（仅 `rect` `ellipse`，盒子的尺寸，`rect (点) size=…` 那一种写法） | `12`；`rect` `ellipse` 无 |
+| `fit` | 裸标志（仅 `rect`、`ellipse` 与 `circle`）：后面的坐标是要围住的东西，不是角 | 不写即不围 |
 | `pad` | 数（仅 `fit`，逻辑像素）：框往四周推出去多少，可为负；不随 `scale=` 缩 | `0` |
 | `color` | 颜色（仅 `text` `math`，以及形状里的字） | `text` |
 | `bg` | 颜色或 `none`（仅 `text` `math`）：这一行字垫一块底色，压住它穿过的线；转过的字不收 | 不写即不垫 |
 | `inset` | 数：字到框边的距离，TikZ 的 `inner sep`。写在 `text` `math` 上要配 `bg=`，默认 `2`；写在形状上就是字到形状边框的距离，默认 `3` | 见左 |
-| `text` / `math` | 字符串（仅 `rect` `circle`）：形状里的字，**形状由它撑开**（§2.5「形状里的字」）；两个只能写一个 | 无 |
+| `text` / `math` | 字符串（仅 `rect` `circle` `ellipse`）：形状里的字，**形状由它撑开**（§2.5「形状里的字」）；两个只能写一个 | 无 |
 | `font` | 数（仅形状里的字）：字多大 | `12` |
 | `cut` | `plain` / `bold` / `italic` / `bold-italic`（仅形状里的 `text=`）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` |
 | `min` | 数（仅形状里的字）：框的下限，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 |
 | `mono` | 裸标志（仅 `text`）：用等宽脸排这一行 | 不写即正文脸 |
 | `format` | 印法：`p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（仅 `text`，与 `decimals` / `fixed` 互斥） | 无 |
-| `name` | 标识：`point` 给点取名；`line` / `curve` / `bend` / `arc` 给路径取名，坐标写 `(名字, t)` 取上面的点；`rect` / `circle` 给形状取名，坐标写 `(名字.方位)`（§2.4） | 无 |
+| `name` | 标识：`point` 给点取名；`line` / `curve` / `bend` / `arc` 给路径取名，坐标写 `(名字, t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `(名字.方位)`（§2.4） | 无 |
 | `sloped` | 裸标志（仅 `text`）：角度取所在路径的切线，与 `rotate=` 互斥 | 不写即不转 |
 | `rotate` | 度（仅 `text`）：绕自身盒心转，与 `sloped` 互斥 | `0` |
 | `above` / `below` | 数（仅 `text`，逻辑像素，互斥）：沿路径法向把这一句挪开，`above` 在行进方向的左侧 | 无 |
@@ -387,7 +392,7 @@ rect (c1 left 60) size=(24, 24) name=e1;
 要么说清楚。
 
 **默认墨。** 一条画得出东西的语句，一个墨键都没写时，描一条 `stroke=text`：`line` `curve`
-`bend` `arc` `rect` `circle` `grid` `wedge` `tree` 都是这样。`point … dot` 是 `fill=text`，
+`bend` `arc` `rect` `circle` `ellipse` `grid` `wedge` `tree` 都是这样。`point … dot` 是 `fill=text`，
 它画的就是一小片墨。
 
 写了 `stroke=`、`fill=`、`style=` 中的任意一个，就不再补：`rect (0, 0) (240, 180) fill=bg;`
@@ -438,14 +443,16 @@ rect (c1 left 60) size=(24, 24) name=e1;
   在环上就是同一点。
   **名字要的是起点、方向与长度，不是端点**——这与 `arrow` 那条（闭合的形状画不了箭头）是
   两件事：箭头得有一个能指的方向，闭合后没有；走路只要知道从哪出发、往哪走、走多远。
-- **闭合的形状也有名字，但名字标的是方位，不是一条可走的路。** `rect` / `circle` 收
-  `name=`，之后写 `(名字.方位)` 取九个点之一：`center` `north` `south` `east` `west`
+- **闭合的形状也有名字，但名字标的是方位，不是一条可走的路。** `rect` / `circle` / `ellipse`
+  收 `name=`，之后写 `(名字.方位)` 取九个点之一：`center` `north` `south` `east` `west`
   `north_east` `north_west` `south_east` `south_west`（下划线，因为坐标里不能有空格）。
   不带方位的 `(frame)` 是 `(frame.center)`——一个名字对应一个地方，这是它唯一的解释。
-  - 圆的方位落在圆上（`east` 是 `(cx + r, cy)`），不是外接方框的角。
+  - 圆的方位落在圆上（`east` 是 `(cx + r, cy)`），椭圆的落在曲线上（`east` 是
+    `(cx + rx, cy)`），两者都不是外接方框的角。
   - `(名字.30)` 是**角度方位**：从中心朝 30° 出去、碰到边界的那一点（TikZ 的不具名锚点）。
     方位词是四个方向的特例，角度能写它们写不出来的方向；角度在形状自己的坐标系里读，所以
-    转过的盒子连角度一起转，和 `north` 一样。
+    转过的盒子连角度一起转，和 `north` 一样。椭圆的交点是射线与 `α² + β² = 1` 的解，闭式；
+    45° 的两个分量都是 `rx·ry / √(rx² + ry²)`，不是外接盒的角。
   - 转过、缩过的 `group` 里，方位先在局部算、再过变换，所以 `north` 永远是**形状自己的**
     北：盒子转了 90°，`b.north` 跟着转到左边。
   - 形状没有端点也没有参数：`(frame, 0.5)` 报“`frame` 是一个形状，只有方位，没有端点与

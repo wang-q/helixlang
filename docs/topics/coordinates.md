@@ -132,9 +132,7 @@ line (a) (180, 120) stroke=accent width=1.6;
 ```hxs
 rect (0, 0) (240, 180) fill=bg;
 grid (0, 0) (240, 180) step=30 stroke=border;
-group at=(80, 110) rotate=10 {
-  rect (0, 0) size=(96, 48) name=a corner=6 inset=12 text="一个矩形" stroke=text_dim fill=track;
-}
+ellipse (80, 112) size=(104, 50) name=a inset=12 text="一个椭圆" stroke=text_dim fill=track;
 circle (190, 50) r=34 name=b text="一个圆" stroke=text_dim fill=track;
 line (a) (b) width=2 stroke=accent;
 ```
@@ -158,18 +156,18 @@ line (a) (b) width=2 stroke=accent;
 <path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
 <path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
 <path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 42.81 -79.07 L 125.53 -93.66 C 128.79 -94.23, 130.97 -97.35, 130.4 -100.61 L 124.15 -136.06 C 123.57 -139.33, 120.46 -141.5, 117.19 -140.93 L 34.47 -126.34 C 31.21 -125.77, 29.03 -122.65, 29.6 -119.39 L 35.85 -83.94 C 36.43 -80.67, 39.54 -78.5, 42.81 -79.07 Z" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
-<text x="80" y="-105.2" transform="rotate(-10 80 -110)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个矩形</text>
+<ellipse cx="80" cy="-112" rx="52" ry="25" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
+<text x="80" y="-107.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个椭圆</text>
 <circle cx="190" cy="-50" r="34" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
 <text x="190" y="-45.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个圆</text>
-<path d="M 113.76 -91.58 L 160.15 -66.28" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 113.75 -92.98 L 160.38 -66.69" fill="none" stroke="#73d9ff" stroke-width="2"/>
 </svg>
 <!-- /fig -->
 
-图中矩形转过 10°，线从它的一条长边出发；圆的边界是弧，端点落在弧上。写了方位的
+图中线从椭圆的长轴右侧出发，不落在中心；圆的边界是弧，端点落在弧上。写了方位的
 `(a.west)` 是作者给的位置，不再裁。折线中间的形状不裁，线经过的是写下的那个坐标。
-手册那一幅是椭圆与圆，这一门语言还没有 `ellipse`，这里换成矩形与圆，端点落在边界的
-规则相同。
+手册那一幅的椭圆转了 10°，这里没转：形状自己的 `rotate=` 还没有，`group rotate=` 会把
+框里的字一起转过去。
 
 ### 名字上的方位
 

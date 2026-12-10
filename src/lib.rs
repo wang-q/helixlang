@@ -30,7 +30,7 @@ pub use compile::{
 pub use font::{Cut, Face, Font, text_width};
 pub use ir::{
     ANCHORS, Anchor, Arrow, Bounds, Cap, Figure, Item, MathBox, MathStyle, P, Paint,
-    Place, Rgba, Seg, Shape, Style,
+    Place, Rgba, Seg, Shape, ShapeKind, Style,
 };
 pub use parse::{Diag, STATEMENTS};
 pub use vars::{

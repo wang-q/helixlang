@@ -241,6 +241,21 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
                 paint(style, defs)
             ));
         }
+        Item::Ellipse {
+            center,
+            rx,
+            ry,
+            style,
+        } => {
+            out.push_str(&format!(
+                "<ellipse cx=\"{}\" cy=\"{}\" rx=\"{}\" ry=\"{}\" {}/>\n",
+                fmt(center.x),
+                fmt(-center.y),
+                fmt(*rx),
+                fmt(*ry),
+                paint(style, defs)
+            ));
+        }
         Item::Text {
             pos,
             anchor,

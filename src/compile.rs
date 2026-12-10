@@ -6,7 +6,7 @@ use std::sync::Arc;
 use crate::font::{Cut, Face, Font};
 use crate::ir::{
     ANCHORS, Anchor, Arrow, Bounds, Cap, Figure, Item, MathStyle, P, Paint, Place, Rgba,
-    Seg, Shape, Style,
+    Seg, Shape, ShapeKind, Style,
 };
 use crate::{geom, math, palette, parse, runs, vars};
 use parse::{Coord, Diag, Key, Stmt, Value, nearest};
@@ -245,6 +245,7 @@ impl Compiler {
                 Stmt::Point { name, .. } => (Some(name.as_str()), "point"),
                 Stmt::Meet { name, .. } => (Some(name.as_str()), "meet"),
                 Stmt::Rect { keys, .. } => (keyed_name(keys), "rect"),
+                Stmt::Ellipse { keys, .. } => (keyed_name(keys), "ellipse"),
                 Stmt::Circle { keys, .. } => (keyed_name(keys), "circle"),
                 _ => (None, ""),
             };
@@ -328,7 +329,42 @@ impl Compiler {
                         center: c,
                         u: (u.x - c.x, u.y - c.y),
                         v: (v.x - c.x, v.y - c.y),
-                        round: false,
+                        kind: ShapeKind::Box,
+                    };
+                    self.names.insert(name.to_string(), Place::Shape(shape));
+                }
+                Stmt::Ellipse { pts, fit, keys, .. } => {
+                    let Some(name) = keyed_name(keys) else {
+                        continue;
+                    };
+                    let k = self.box_keys(keys, font);
+                    // Two opposite corners are a box's way of saying where it
+                    // is; an ellipse has no corners to name, and the writer
+                    // refuses that form. Nothing to register here then.
+                    if !*fit
+                        && k.size.is_none()
+                        && k.node.is_none()
+                        && k.min.is_none()
+                        && pts.len() == 2
+                    {
+                        continue;
+                    }
+                    let Some((pa, pb)) =
+                        self.rect_corners(pts, *fit, &k, At::collecting(xf))
+                    else {
+                        continue;
+                    };
+                    let center = P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0);
+                    let c = xf.apply(center);
+                    let u =
+                        xf.apply(P::new(center.x + (pb.x - pa.x).abs() / 2.0, center.y));
+                    let v =
+                        xf.apply(P::new(center.x, center.y + (pb.y - pa.y).abs() / 2.0));
+                    let shape = Shape {
+                        center: c,
+                        u: (u.x - c.x, u.y - c.y),
+                        v: (v.x - c.x, v.y - c.y),
+                        kind: ShapeKind::Ellipse,
                     };
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
@@ -365,7 +401,7 @@ impl Compiler {
                         center: centre,
                         u: (e.x - centre.x, e.y - centre.y),
                         v: (n.x - centre.x, n.y - centre.y),
-                        round: true,
+                        kind: ShapeKind::Circle,
                     };
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
@@ -1104,6 +1140,94 @@ impl Compiler {
                         min: P::new(pa.x.min(pb.x), pa.y.min(pb.y)),
                         max: P::new(pa.x.max(pb.x), pa.y.max(pb.y)),
                         radius: corner,
+                        style,
+                    });
+                }
+                if let Some(n) = node {
+                    let mid = P::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+                    self.push_node(n, xf.apply(mid), xf.degrees());
+                }
+            }
+            Stmt::Ellipse { pts, fit, keys, .. } => {
+                let line = stmt.line();
+                let node = node_in(keys, font, &mut self.diags);
+                let mut keys = self.keys(keys.clone());
+                let _ = keys.take("name");
+                let _ = keys.flag("fit", &mut self.diags);
+                let pad = keys.num("pad", &mut self.diags);
+                while let Some(k) = keys.take("corner") {
+                    self.diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "椭圆没有角：`corner=` 是给 `rect` 的".into(),
+                    });
+                }
+                for name in ["text", "math", "font", "inset", "cut", "face"] {
+                    let _ = keys.take(name);
+                }
+                let k = BoxKeys {
+                    size: keys.pair("size", &mut self.diags),
+                    hang: keys.hang(&mut self.diags),
+                    pad,
+                    node: node.as_ref().map(|n| self.node_box(n)),
+                    min: keys.num("min", &mut self.diags),
+                };
+                let style = self.resolve_ink(&mut keys, Ink::Stroke);
+                self.report_leftovers(&keys);
+                self.no_ends(&style, line, "`ellipse`");
+                if node.is_some() && (xf.s - 1.0).abs() > 1e-6 {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg:
+                            "字撑开的椭圆不能放在 `scale=` 里：轴会跟着坐标缩，字不会；\
+                              要么写死 `size=`，要么把字写成另一条 `text`"
+                                .into(),
+                    });
+                    return;
+                }
+                // An ellipse asks for the box it is inscribed in, and a box has
+                // three ways to be known (`docs/DESIGN.md`); two corners is not
+                // one of them, because an ellipse has no corners to name.
+                if !*fit && k.size.is_none() && k.node.is_none() && k.min.is_none() {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: if pts.len() == 2 {
+                            "椭圆没有两个角：写 `size=` 加一个中心，或 `fit` 加一串要围住的东西"
+                                .into()
+                        } else {
+                            "`ellipse` 要一个尺寸：`size=`、`text=` 撑开，或 `fit` 围住东西"
+                                .into()
+                        },
+                    });
+                    return;
+                }
+                if k.min.is_some() && k.node.is_none() && k.size.is_none() && !*fit {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "`min=` 是字撑开的椭圆的下限：没有字，尺寸写 `size=`"
+                            .into(),
+                    });
+                    return;
+                }
+                let Some((a, b)) =
+                    self.rect_corners(pts, *fit, &k, At::writing(xf, line))
+                else {
+                    return;
+                };
+                let turned = xf.sin.abs() > f32::EPSILON;
+                if turned {
+                    let item = self.oval_path(a, b, xf, style);
+                    self.push(item);
+                } else {
+                    let pa = xf.apply(a);
+                    let pb = xf.apply(b);
+                    self.push(Item::Ellipse {
+                        center: P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0),
+                        rx: (pb.x - pa.x).abs() / 2.0,
+                        ry: (pb.y - pa.y).abs() / 2.0,
                         style,
                     });
                 }
@@ -3022,10 +3146,22 @@ impl Compiler {
             return Some(Crossable::Stroke(path.clone()));
         }
         match self.names.get(name) {
-            Some(Place::Shape(s)) if s.round => Some(Crossable::Rim {
-                center: s.center,
-                radius: (s.u.0 * s.u.0 + s.u.1 * s.u.1).sqrt(),
-            }),
+            Some(Place::Shape(s)) if s.kind == ShapeKind::Circle => {
+                Some(Crossable::Rim {
+                    center: s.center,
+                    radius: (s.u.0 * s.u.0 + s.u.1 * s.u.1).sqrt(),
+                })
+            }
+            Some(Place::Shape(s)) if s.kind == ShapeKind::Ellipse => {
+                self.note(
+                    at,
+                    format!(
+                        "`{name}` 是个椭圆：`meet` 收两个圆，或者一个圆一条线——椭圆没有\
+                         单一的半径"
+                    ),
+                );
+                None
+            }
             Some(Place::Shape(_)) => {
                 self.note(
                     at,
@@ -3064,6 +3200,49 @@ impl Compiler {
         let corners = [a, P::new(b.x, a.y), b, P::new(a.x, b.y)];
         let pts: Vec<P> = corners.iter().map(|p| xf.apply(*p)).collect();
         self.stroked(pts, true, corner, style, line)
+    }
+
+    /// An ellipse as four cubic quarters, in world space.
+    ///
+    /// SVG's `<ellipse>` has no rotation, so a turned group cannot keep one:
+    /// the same reason a turned `rect` becomes a closed path. The control
+    /// points use the same `κ = 0.5522847` as `corner=`, which is the number
+    /// that makes a cubic quarter match a quarter circle.
+    fn oval_path(&self, a: P, b: P, xf: Xf, style: Style) -> Item {
+        let center = P::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+        let (rx, ry) = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
+        let c = xf.apply(center);
+        let u = {
+            let p = xf.apply(P::new(center.x + rx, center.y));
+            (p.x - c.x, p.y - c.y)
+        };
+        let v = {
+            let p = xf.apply(P::new(center.x, center.y + ry));
+            (p.x - c.x, p.y - c.y)
+        };
+        let at = |su: f32, sv: f32| {
+            P::new(c.x + su * u.0 + sv * v.0, c.y + su * u.1 + sv * v.1)
+        };
+        let kappa = 0.552_284_7;
+        let p0 = at(1.0, 0.0);
+        let p1 = at(0.0, 1.0);
+        let p2 = at(-1.0, 0.0);
+        let p3 = at(0.0, -1.0);
+        let segs = [
+            (p1, at(1.0, kappa), at(kappa, 1.0)),
+            (p2, at(-kappa, 1.0), at(-1.0, kappa)),
+            (p3, at(-1.0, -kappa), at(-kappa, -1.0)),
+            (p0, at(kappa, -1.0), at(1.0, -kappa)),
+        ]
+        .into_iter()
+        .map(|(to, c1, c2)| Seg::Curve { c1, c2, to })
+        .collect();
+        Item::Path {
+            start: p0,
+            segs,
+            closed: true,
+            style,
+        }
     }
 
     /// `corner=`: how far each edge is cut back at a vertex — TikZ's *inset*,
@@ -3327,6 +3506,10 @@ fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
         Item::Circle { center, r, .. } => Some(Bounds {
             min: P::new(center.x - r, center.y - r),
             max: P::new(center.x + r, center.y + r),
+        }),
+        Item::Ellipse { center, rx, ry, .. } => Some(Bounds {
+            min: P::new(center.x - rx, center.y - ry),
+            max: P::new(center.x + rx, center.y + ry),
         }),
         Item::Text {
             pos,

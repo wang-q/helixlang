@@ -390,6 +390,21 @@ pub enum Item {
         /// Stroke and fill.
         style: Style,
     },
+    /// Ellipse, with its own two half axes.
+    ///
+    /// Its own variant rather than a `Circle` with two radii: a circle has one
+    /// number, and every consumer that asks for it (`meet`, the radius in a
+    /// diagnostic) would have to decide which of the two it meant.
+    Ellipse {
+        /// Centre.
+        center: P,
+        /// Half the width.
+        rx: f32,
+        /// Half the height.
+        ry: f32,
+        /// Stroke and fill.
+        style: Style,
+    },
     /// Run of text, set on its baseline.
     Text {
         /// Baseline point, on the anchor edge.
@@ -532,9 +547,25 @@ pub struct Shape {
     pub u: (f32, f32),
     /// Half the shape's own height, as a world vector.
     pub v: (f32, f32),
-    /// A circle rather than a box: `u` and `v` are both the radius, and the
-    /// border is round, so a ray leaves it at a different place.
-    pub round: bool,
+    /// Which curve the border follows.
+    pub kind: ShapeKind,
+}
+
+/// The three curves a named shape's border can be.
+///
+/// A box and an ellipse are both `|u|` by `|v|` around the centre, but the ray
+/// leaves them at different places: a box at `max(|α|, |β|) = 1`, an ellipse at
+/// `α² + β² = 1`. A circle is the ellipse with `|u| = |v|`; it stays its own
+/// arm because a circle has one radius, which `meet` and the diagnostics ask
+/// for and an ellipse cannot answer.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ShapeKind {
+    /// Four straight sides.
+    Box,
+    /// Round, with a single radius.
+    Circle,
+    /// Round, with two half axes.
+    Ellipse,
 }
 
 impl Shape {
@@ -560,9 +591,29 @@ impl Shape {
         if len == 0.0 {
             return self.center;
         }
-        if self.round {
-            let r = (self.u.0 * self.u.0 + self.u.1 * self.u.1).sqrt();
-            return P::new(self.center.x + dx / len * r, self.center.y + dy / len * r);
+        match self.kind {
+            ShapeKind::Circle => {
+                let r = (self.u.0 * self.u.0 + self.u.1 * self.u.1).sqrt();
+                return P::new(
+                    self.center.x + dx / len * r,
+                    self.center.y + dy / len * r,
+                );
+            }
+            ShapeKind::Ellipse => {
+                // `d = α·u + β·v`, and the border is `α² + β² = 1`: the ray
+                // `t·d` leaves at `t = 1 / hypot(α, β)`. With `|u| = |v| = r`
+                // this is the circle formula, but the circle keeps its own arm
+                // so its bytes do not move.
+                let det = self.u.0 * self.v.1 - self.u.1 * self.v.0;
+                if det.abs() < 1e-9 {
+                    return self.center;
+                }
+                let a = (dx * self.v.1 - dy * self.v.0) / det;
+                let b = (self.u.0 * dy - self.u.1 * dx) / det;
+                let t = 1.0 / (a * a + b * b).sqrt();
+                return P::new(self.center.x + dx * t, self.center.y + dy * t);
+            }
+            ShapeKind::Box => {}
         }
         // In the shape's own frame the box is |α|, |β| ≤ 1 around the centre, so
         // the ray reaches a side when max(|α|, |β|) = 1: dividing the offset by

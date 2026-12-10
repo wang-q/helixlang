@@ -269,6 +269,46 @@ pub fn resolve(item: &Item) -> Option<Path> {
             }],
             closed: true,
         },
+        Item::Ellipse { center, rx, ry, .. } => {
+            // Four cubic quarters, walked counter-clockwise from the east
+            // point. `κ = 0.5522847` is the same number a rounded corner uses;
+            // it puts the cubic within a fraction of a pixel of the ellipse.
+            let k = 0.552_284_7;
+            let at = |su: f32, sv: f32| P::new(center.x + su * rx, center.y + sv * ry);
+            let p0 = at(1.0, 0.0);
+            let p1 = at(0.0, 1.0);
+            let p2 = at(-1.0, 0.0);
+            let p3 = at(0.0, -1.0);
+            Path {
+                segs: vec![
+                    Seg::Cubic {
+                        p0,
+                        c1: at(1.0, k),
+                        c2: at(k, 1.0),
+                        p3: p1,
+                    },
+                    Seg::Cubic {
+                        p0: p1,
+                        c1: at(-k, 1.0),
+                        c2: at(-1.0, k),
+                        p3: p2,
+                    },
+                    Seg::Cubic {
+                        p0: p2,
+                        c1: at(-1.0, -k),
+                        c2: at(-k, -1.0),
+                        p3,
+                    },
+                    Seg::Cubic {
+                        p0: p3,
+                        c1: at(k, -1.0),
+                        c2: at(1.0, -k),
+                        p3: p0,
+                    },
+                ],
+                closed: true,
+            }
+        }
         Item::Path {
             start,
             segs,
