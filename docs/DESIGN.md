@@ -1204,8 +1204,6 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 
 ## 还没有的
 
-**等一张图**：`clip`（第一张非裁不可的图）。
-
 **等一个触发**：
 
 - 标注的选项表：`[red]` `[centered]` `[name=…]` `[pin edge=…]` 与 `every label` /
@@ -1215,6 +1213,17 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 - 弧上的字 `auto` / `swap` / `pos=`、`shorten >=`：现在仍手写偏移。
 - 曲线与曲线的交点（三次无闭式，只能采样）。
 - 真的斜体字面、句内字号、`rand`（要先把随机种子写进文件）。
+- 过三个已有点的圆：`circle through (A) (B) (C) name=o`。圆心是三个点的外心，由两条中垂线闭式
+  解出，三个点共线时报错并给出这三个点。CeTZ 有 `circle-through(a, b, c)`
+  （`ref/cetz-0.5.3/src/draw/shapes.typ:150`）；TikZ 的核心没有，`through` 库只收一个点，现在
+  要自己解外心，或者用两条 `meet` 拼。第一张要用它的图。
+- 线圈与锯齿 `coil=` / `zigzag=`：第一张要它们的图。`wave=` 现在是沿整条弦一次算完的 `sin²`
+  包络，两端振幅为零，只收两点开口的 `line`，与 `corner=` 互斥；线圈照段长采样，法向从切向
+  转 90°，两端各用半个波长把振幅从零拉到满，同样一条路径一次算完，不在 `geom` 里加状态机。
+  两家都把装饰当路径加工：TikZ 沿路径走一串带 `width` 的状态，两端各先留一段直线
+  （`tikzlibrarydecorations.code.tex:48-49`、`:60-65`），CeTZ 按段换成装饰后的折线，`rest`
+  默认 `"LINE"`，剩下那段照画、闭合路径不画（`ref/cetz-0.5.3/src/lib/decorations/path.typ:30`、
+  `:143`）。
 
 ## 核对记录（PGF 3.1.12）
 
@@ -1275,6 +1284,9 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | `ellipse` | `frontendlayer/tikz/tikz.code.tex:3601` | `\pgfpathellipse` 用样条网格逼近，不是 SVG 的 `<ellipse>` |
 | `\foreach` | `pgfmanual-en-pgffor.tex:11-80` | 迭代体在 TeX group 里执行 |
 | 蛇形装饰 | `pgflibrarydecorations.pathmorphing.code.tex:162-207` | 固定宽度的状态，剩下的弦画直线 |
+| 装饰的两端 | `frontendlayer/tikz/libraries/tikzlibrarydecorations.code.tex:48-49`、`:60-65` | `pre length` / `post length` 初始 `0pt`；装饰是一串带 `width` 的状态（`pre` → `main` → `final`），两端各先走那一段直线，剩下的距离归 `main` |
+| CeTZ 的 path 装饰 | `ref/cetz-0.5.3/src/lib/decorations/path.typ:30`、`:143` | 按段把路径换成装饰后的折线；`rest` 默认 `"LINE"`，剩下那段照画直线，闭合路径不加 |
+| `circle-through` | `ref/cetz-0.5.3/src/draw/shapes.typ:150` | 收三个点，样式与 `circle` 同；TikZ 的 `through` 库只收一个点 |
 | `on grid` | `tikzlibrarypositioning.code.tex:31`、`:98-110`、`pgfmanual-en-tikz-shapes.tex:1498` | 只管 `of` 那一形：被摆的与参照的两个锚都换成 `center`；角上一个数乘 `0.707107`（`:13-24` 的最后一个参数），一对数才按轴 |
 | `base` / `mid` 锚点 | `pgfmoduleshapes.code.tex:1025-1064`、`pgfmanual-en-tikz-shapes.tex:1222` | `base` 是中心把 `y` 设成 0（字的基线），`base west` / `base east` 是西南 / 东北同法；`mid` 把 `y` 设成 `.5ex`，所以要用 x 高——手册说它是"小写 x 的一半"，不是半行高。x 高取 `OS/2` 的 `sxHeight`（`ttf-parser` 的 `x_height`，要 version ≥ 2），没有就取半个 ascent |
 | `outer sep` | `pgfmanual-en-tikz-shapes.tex:514-586` | 背景路径外的一圈看不见的空白，锚点因此外移；默认半个线宽，`auto` 按描不描边与线宽算 |

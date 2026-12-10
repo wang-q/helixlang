@@ -5,7 +5,7 @@
 行号按各篇写作时的提交记：`073207d` 那一批是 01 到 07，08 按 `3b19d2b`。改过代码以后行号会漂，按函数名找。参考项目的文件名在 `ref/` 下各只有一份，正文省略目录，按文件名与行号找。
 
 其后 `f1fd9a8` 已把 02 的线与线交点做完，`38d0e82` 已加入 `row`，`e03c6d9` 已把 01 落地。
-02 保留写作时的状态，不再回填；04 已并入 `DESIGN.md`，源文件删了。
+02 保留写作时的状态，不再回填；04 与 06 已并入 `DESIGN.md`，源文件删了。
 
 ## 与 DESIGN.md 的分工
 
@@ -39,7 +39,7 @@
 | [03-curves.md](03-curves.md) | 过点曲线 `spline` | 已落地 |
 | 04-text.md | 字宽与折行 | 已并入 [DESIGN.md](../DESIGN.md)，见「字与排版」 |
 | [05-groups.md](05-groups.md) | 组的名字 | 已落地 |
-| [06-misc.md](06-misc.md) | 三点圆、裁剪、装饰的端点 | 记录 |
+| 06-misc.md | 三点圆、裁剪、装饰的端点 | 已并入 [DESIGN.md](../DESIGN.md)，见「还没有的」 |
 | [07-not-copied.md](07-not-copied.md) | 不跟的五处 | 不做 |
 | [08-two-engines.md](08-two-engines.md) | CeTZ 与 TikZ 的分歧 | 记录 |
 | [09-chapter-account.md](09-chapter-account.md) | 手册 13–17 章逐例的账 | 记录 |
