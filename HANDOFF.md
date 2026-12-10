@@ -5,11 +5,20 @@
 
 ## 这一轮落了什么
 
-- **`fillrule=`**（本次提交）。TikZ 的 `nonzero rule` / `even odd rule` 是两个开关
+- **`paths.md` 四张新卡：线宽、虚线、箭头、网格**（本次提交）。对着手册补空白，代码一行没动。
+  「线宽」一条 8 宽的边框，中间压一条细虚线，把"描边以路径为中线"摊开：外沿多 4，面也从
+  +4 才开始。「虚线」三条都是 200 长、图案都是 30：直的一条末端落在短划尽头，V 的一条两段
+  各 100、拐角正落在第三段短划中间所以那一段跟着弯，第三条 0.5 的短划配圆端头成了点。
+  「箭头」`bend` 两端的切线离弦 34°，末端的尖因此是斜的；虚线上的尖仍是实心（尖是一块
+  单独的填色）。「网格」两角定框、`step=30`，四条边各压一条线：相位挂在两角的最小值上，
+  手册挂原点（`pgfmanual-en-tikz-paths.tex:669`），同一句话线落的位置不同。没做的几处
+  （`dash phase`、`dotted` 一族、`\path[tips]` 与另一套箭头形状、`grid [ystep=0]`）进了
+  页尾「没有的」与 `DESIGN.md` 的对照表。
+- **`fillrule=`**（上一次提交）。TikZ 的 `nonzero rule` / `even odd rule` 是两个开关
   （`pgfmanual-en-tikz-actions.tex:762`、`:804`），这里收成一个带值的键，默认 `nonzero`
   （SVG 的默认也是它）。能分辨两者的只有自穿路径，`paths.md` 因此多了一节「填充」：
   两个五角星，左边中心实、右边中心空。手册用它钻洞（一条路径里一个矩形一个圆），那要两段
-  子路径，一条语句装不下，卡上写明偏离。第 15 章的可做项到此全了。
+  子路径，一条语句装不下，卡上写明偏离。第 15 章的语言能力到此全了。
 - **`double=`**（上一次提交）。照 TikZ 的 `double`：同一条路径画两遍，先整宽（`2 × width +
   芯宽`）描 `stroke=`，再按芯宽描 `double=` 的颜色（`pgfmanual-en-tikz-actions.tex:515-538`）。
   写出端为此多了一个口子 `put`，所有元素都从它出去，所以 `circle` / `rect` / 拐角 / 虚线 /
@@ -51,7 +60,7 @@
   soft path 的 3 例、`insert path` 等 5 例。第 15 章能写的是颜色、线宽、`cap`、`dash`、
   `arrow`、`fill` 与 `filldraw`，约 30 例；缺的只剩 `clip`、pattern、shading、`bounding box`，
   都是判过不做的（`line join`、`double`、`even odd rule` 这几轮补上了）。逐条归属见页尾与
-  `DESIGN.md` 的两张表。
+  `DESIGN.md` 的两张表。页上现在十七张卡：第 14 章九张、第 15 章八张。
 - **相对坐标 `+` 与 `++`**。`line` 的折线逐点从前一点量，`++` 走完更新
   基准点、`+` 不更新；`curve` 的四个点按手册三条基准（首控制点量起点、次控制点量终点、
   终点量起点）；`bend` 只收终点；`edges` 的一臂从块头起点量。只在一条路径内，
@@ -100,8 +109,11 @@
 ## 未决
 
 - **第 14 章其余小节**。`grid` 的相位（手册挂原点、这里挂框角，`src/compile.rs:1277` 有
-  理由）、`rounded corners` 的中途开关与每个角不同的数（现在 `corner=` 一条语句一个值）。
-  第 15 章的可做项到这轮全了，剩下 `clip`、pattern、shading 都是判过不做的。
+  理由）、`rounded corners` 的中途开关与每个角不同的数（现在 `corner=` 一条语句一个值）、
+  `to` 的 `out=` / `in=` 与 `looseness=`（`bend angle=` 只画两端对称的弓形）。
+- **第 15 章还剩几处没有卡**：颜色（`pgfmanual-en-tikz-actions.tex:95` 起 2 例）、
+  `opacity=`（键在 `HELIXLANG.md`，页上没图）、`shading` 只有竖向的 `fill=a..b`。
+  `clip`、pattern、`bounding box`、decorate 都是判过不做的。
 - 两条提交标题是坏的：`53df6ed`（379 字符）、`073207d`（406 字符）。`git commit -F`
   的文件里 subject 后缺一个空行，git 把整段正文当成了标题。改要 rebase、hash 会变；
   没有远端，代价小，等决定。

@@ -1,7 +1,7 @@
 # 路径
 
 一条路径是若干段直线与曲线。这一页对着手册第 14 章（路径怎么写）与第 15 章（对路径做什么）
-看，按小节顺序往下补：第 14 章写到第 7 节，第 15 章写了描边与填充。每段一句规则、三四行
+看，按小节顺序往下补：第 14 章写到网格，第 15 章写到描边、箭头与填充。每段一句规则、三四行
 代码、一张图。
 
 每张 SVG 图都由它上面的那段代码生成，`tests/topics.rs` 核对两者是否一致。规则见
@@ -207,11 +207,72 @@ arc center=(176, 45) r=34 from=0 to=-90 width=5 stroke=hot arrow=end;
 `350 → 10` 是顺时针 340°，要跨 0° 的那 20°，把终点写成 `370`。两角相差一整圈或更多画不
 出来：一条 `A` 表达不了整圈，用 `circle`。
 
+### 网格
+
+`grid` 的两个角定框，`step=` 定格子的边长，一个数或一对数（手册把两向分开写成 `xstep=` 与
+`ystep=`）。框的相位挂在两角的最小值上：下边与左边各压着一条线，上边与右边只在跨度是步长
+的整数倍时才有。手册的 `\pgfpathgrid` 挂的是原点：`(0,0)` 在框内时就过原点，角上不一定有
+线，凑不巧最后一条还会因为舍入被省掉（`pgfmanual-en-tikz-paths.tex:669`）。同一句话在两
+家的线落在不同位置：这一句在这里是 15、45、…、225，手册从原点量是 30、60、…、210。
+
+一条语句发十一条线，IR 里没有"网格"这种东西：每条都是 `Item::Line`，各自带这句的墨。
+一组线没有单一的路径，`name=` 因此写不上去。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+grid (15, 15) (225, 75) step=30 stroke=text_dim;
+```
+
+<!-- fig grid -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 15 -15 L 15 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 45 -15 L 45 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 75 -15 L 75 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 105 -15 L 105 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 135 -15 L 135 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 165 -15 L 165 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 195 -15 L 195 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 225 -15 L 225 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 15 -15 L 225 -15" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 15 -45 L 225 -45" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 15 -75 L 225 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+竖线八条，横线三条。跨度 210 与 60 都是 30 的整数倍，上边与右边也才有线，四条边各压着一条。
+
 ## 描边
 
 手册第 15 章问的是路径画好之后拿它做什么：线宽、颜色、虚线、箭头、端头、拐角、填充。
-这里每个语句自带墨，这些是语句上的键（§2.3），不写在路径中间。四张卡：端头怎么收，接头
-画成什么样子，尖角能伸多长，一条线怎么画成两层。
+这里每个语句自带墨，这些是语句上的键（§2.3），不写在路径中间。七张卡：线有多粗，端头
+怎么收，接头连成什么样，尖能伸多长，虚线怎么排，一条线怎么画成两层，箭头落在哪。
+
+### 线宽
+
+`width=` 是描边的粗细，缺省 1。描边以路径为中线，两边各摊半个线宽：盒子边上压一条 8 宽
+的墨，盒子外沿比坐标多出 4，里面的面也退进 4。TikZ 的 `line width` 初始 0.4pt
+（`pgfmanual-en-tikz-actions.tex:200`），另有 `ultra thin` 到 `ultra thick` 八个名字，每个
+是一个固定的数（`:212` 起、`:266` 是最后一个），这里直接写那个数。
+
+线宽是绝对长度，`scale=` 只乘坐标与几何，不乘墨，所以同一个 8 宽的边套在多大的盒子上都
+一样粗。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+rect (40, 18) (200, 72) fill=track stroke=text width=8;
+rect (40, 18) (200, 72) stroke=text_dim width=1 dash=4,4;
+```
+
+<!-- fig width -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<rect x="40" y="-72" width="160" height="54" rx="0" fill="#73d9ff29" stroke="#f2f7ff" stroke-width="8" stroke-miterlimit="10"/>
+<rect x="40" y="-72" width="160" height="54" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+那条虚线就是路径本身，画在墨的中间：往外 4 是外沿，往里 4 是面开始的地方。
 
 ### 端头
 
@@ -303,6 +364,41 @@ SVG 自己的默认上限是 4，上面那条在裸的 SVG 里也会被切平；
 `stroke-miterlimit="10"`，所以浏览器画出的尖与 TikZ 一样长。手册 `miter limit=25` 那半张图
 演示的是同一道坎：按默认的上限画，那个 10.07 倍的尖是斜切，调到 25 才留住。
 
+### 虚线
+
+`dash=` 取一对数，画一段、空一段，沿整条路径重复到尽头；`dash=solid` 关掉。TikZ 写成
+`dash pattern=on 20pt off 10pt`（`pgfmanual-en-tikz-actions.tex:326`），同一件事的另一种
+写法；那边的 `dash phase`（`:340`）、可伸缩的 `off`（`:364`）与 `dotted` 起头的十二个样式
+（`:395`）这里都没有。
+
+图案不按端点伸缩：200 长的线配 30 的图案，六整段之后剩 20，最后那段短划在坐标上收尾，该
+空的那 10 没有地方空了。
+
+一条语句是一条路径，图案沿整条走。折线在拐角处不停表，转角落在哪一段就画哪一段，那一段
+跟着弯过去。要让图案在角上正好接上，只能挑一个与路径长相配的图案，或者把角写成两句。
+
+端头取圆时短划变成点：`dash=0.5,8` 配 `cap=round`，线宽 4 就是直径 4 的点，隔 8 一个。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+line (20, 78) (220, 78) dash=20,10 width=3 stroke=text;
+line (20, 48) (116, 20) (212, 48) dash=20,10 width=3 stroke=text;
+line (20, 10) (220, 10) dash=0.5,8 width=4 cap=round stroke=text;
+```
+
+<!-- fig dash -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 20 -78 L 220 -78" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-dasharray="20 10" stroke-miterlimit="10"/>
+<path d="M 20 -48 L 116 -20 L 212 -48" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-dasharray="20 10" stroke-miterlimit="10"/>
+<path d="M 20 -10 L 220 -10" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-dasharray="0.5 8" stroke-linecap="round" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+上面一条与中间那条都是 200 长，图案都是 30。上面那条末端落在短划的尽头，中间那条的两段
+各 100，拐角落在第三段短划的中间，所以那一段是弯的。下面一条的短划只有 0.5，圆端头把两端
+各补出 2，一个个点之间空 8。
+
 ### 双线
 
 `double=` 给这条描边一个芯，`stroke=` 是边框。路径画两遍：先按三倍线宽描一遍 `stroke=`，
@@ -332,6 +428,37 @@ line (120, 18) (230, 78) width=3 double=text stroke=bg;
 上面过去，暗的那条在它两侧断开，那是 `stroke=bg` 的边框。手册 178 页用两幅图讲同一件事：
 一个闭合的平滑路径（两层轮廓）与一对交叉线（红芯白边）。那里的芯宽归 `double distance`，
 初始 0.6pt，与线宽分开；这里没有这个键，芯与边框各占一个 `width`。
+
+### 箭头
+
+`arrow=` 取 `start` / `end` / `both`，不写不画。箭头落在端点处那条切线上：`bend` 的两端
+各离弦一个 `angle`，末端的箭头因此斜着落，不跟弦平行。尖长是 `6 + 2 × 线宽`，粗线配大尖。
+
+尖是一块单独的填色，`dash` 管不到它：虚线配箭头，尖仍是实心的。TikZ 的箭头归另一章
+（§16），形状、长度与伸缩都写在尖那一侧；这里只有一种形状。
+
+`\path[tips]`（`pgfmanual-en-tikz-actions.tex:636`）只画尖、不画线，这里写不出来：`arrow`
+要有一条描边，没有描边就报“要开笔画”。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+bend (30, 52) (200, 52) angle=34 arrow=end stroke=text width=2;
+line (30, 18) (200, 18) dash=8,6 arrow=both stroke=text width=2;
+```
+
+<!-- fig arrow -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 30 -52 C 85.18 -89.22, 144.82 -89.22, 200 -52" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 200 -52 L 194.06 -61.07 L 189.36 -54.11 Z" fill="#f2f7ff"/>
+<path d="M 30 -18 L 200 -18" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="8 6" stroke-miterlimit="10"/>
+<path d="M 200 -18 L 190 -22.2 L 190 -13.8 Z" fill="#f2f7ff"/>
+<path d="M 30 -18 L 40 -13.8 L 40 -22.2 Z" fill="#f2f7ff"/>
+</svg>
+<!-- /fig -->
+
+上面一条是 `bend`，线宽 2，尖长 10，末端切线离弦 34°。下面一条是虚线，两端的箭头都是实心
+的，最后一个空档落在尖的后面。
 
 ## 填充
 
@@ -373,18 +500,23 @@ line (182, 79) (162, 17.5) (214.3, 55.5) (149.7, 55.5) (202, 17.5) fill=accent f
   画不出。等一张非 10 不可的图。
 - **`rounded corners` 的中途开关**：`corner=` 一条语句一个值，一条折线不能一半圆一半尖；
   手册的第二个参数（四角各自不同的半径）也没有。
-- **`grid` 的相位**。手册说网格总让 `(0,0)` 落在线上（若它在框内，
-  `pgfmanual-en-tikz-paths.tex:669`）；这里挂在框的两角的最小值上，所以
-  `grid (30, 30) (240, 180) step=30` 的线在 30、60、90，手册会在 60、90、…、240。理由在
-  `src/compile.rs:1277`：框的左边与下边要各有一条线。
+- **`grid` 的一向关掉**：`step=` 两向都要大于 0，手册的 `grid [ystep=0]` 只画竖线
+  （`pgfmanual-en-tikz-paths.tex:660`），这里写不出来。
 - **`parabola` / `sin` / `cos` / `svg` 操作 / `plot`**：都不做。曲线走数据（`points()`），
   `svg` 路径是输入格式，不是一门作图的语法。
 - **`to` 的 `out=` / `in=` / `looseness=`**：`bend angle=` 只画两端对称的弓形。
 - **`double distance=`**：芯宽固定等于线宽，TikZ 里它是单独的一个数（初始 0.6pt）。要
   芯细一点只能改 `width`，边框跟着一起变。
+- **`dash phase=` 与 `dotted` 那一族**：图案只取一对数，起点固定在路径开头；`dash phase`
+  挪起点（`pgfmanual-en-tikz-actions.tex:340`），`dotted` 起头十二个样式是现成的图案
+  （`:395`），`dash expand off` 还要 decorations（`:364`）。
+- **`\path[tips]` 与箭头的其他形状**：箭头只有一种，长在描边上（`:636` 是只画尖的那种
+  写法）；TikZ 的箭头形状与伸缩在 §16，不在这两章。
 - **钻洞**：`evenodd` 能让自穿路径的中段空出来，但一条语句只有一条连续路径，手册那种
   "矩形里挖一个圆"的多段路径写不出来。
-- **`clip`、`bounding box`、pattern、shading**：第 15 章其余的动作。判据在
+- **`clip`、`bounding box`、pattern**：第 15 章其余的动作。判据在
   `docs/DESIGN.md`「刻意不跟 TikZ 的地方」。
+- **`shading` 的其余形状**：`fill=a..b` 只画竖向的两色过渡；`shading angle=`、球面、内外
+  两层色都没有。
 - **`let` 操作**：手册的 `let \p1=(a) in` 是路径里的临时寄存器，只在那一句里有效；这里的
   `let` 是一条语句（§2.10），管到它所在的块结束。
