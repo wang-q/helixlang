@@ -95,6 +95,20 @@ pub enum Coord {
         /// What is done to it, in order.
         ops: Vec<Op>,
     },
+    /// `(turn -45: 60)`, `(turn 1, 1)`: a step taken in the frame of the piece
+    /// that just arrived — TikZ's `([turn]…:…)`.
+    ///
+    /// The step is written the way a step is written, `1, 1` or `-45: 60`, but
+    /// its x axis is the direction the path came in on. A run of turns then
+    /// reads as "left a little, then right a little", which is how one draws a
+    /// zigzag or a spiral by angles instead of by absolute points.
+    ///
+    /// Like `+`, it needs a point in front of it; unlike `+`, it needs the one
+    /// before that too, because the direction is the segment between them.
+    Turn {
+        /// The step, in the turned frame: a pair or a polar, as `++` takes.
+        step: Box<Coord>,
+    },
     /// `++(1, 0)` or `+(1, 0)`: a step from the point written before it.
     ///
     /// TikZ's two prefixes, and the reason there are two. `++` makes the step
@@ -1674,6 +1688,34 @@ impl Parser {
 
     /// The atom at the head of a coordinate: `(10, 20)`, `(o)`, `(o, 0.5)`.
     fn coord_atom(&mut self) -> Result<(Coord, AtomKind), Diag> {
+        // `(turn -45: 60)`: the word, then a step written bare — no brackets of
+        // its own, because the brackets here belong to the coordinate. A point
+        // may still be called `turn`; the word only means this when a number
+        // follows it, since a named place is written `(turn)` or `(turn, 0.5)`.
+        if let Some(Token {
+            tok: Tok::Ident(word),
+            ..
+        }) = self.peek()
+            && word == "turn"
+            && matches!(
+                self.tokens.get(self.at + 1).map(|t| &t.tok),
+                Some(Tok::Num(_))
+            )
+        {
+            self.at += 1;
+            let step = self.step_pair().map_err(|d| Diag {
+                line: d.line,
+                col: d.col,
+                msg: "`turn` 后面要一个步子，与 `++` 一样：`(turn -45: 60)` 或 `(turn 1, 1)`"
+                    .to_string(),
+            })?;
+            return Ok((
+                Coord::Turn {
+                    step: Box::new(step),
+                },
+                AtomKind::Pair,
+            ));
+        }
         match self.peek().map(|t| t.tok.clone()) {
             Some(Tok::Ident(name)) => {
                 self.at += 1;
@@ -1717,40 +1759,47 @@ impl Parser {
                 }
                 Ok((Coord::Named(name), AtomKind::Name))
             }
-            _ => {
-                let x = self.number()?;
-                // `(30:60)`: degrees, then a length. Written before the comma
-                // is asked for, because the two forms share their first number
-                // and only the next token says which one this is.
-                if self.eat(&Tok::Colon) {
-                    let (line, col) = self.here();
-                    let radius = self.number()?;
-                    if radius < 0.0 {
-                        return Err(Diag {
-                            line,
-                            col,
-                            msg: format!(
-                                "极坐标的半径是负数：`({x}:{radius})`。往反方向走要改角度，\
-                                 写成 `({}:{})`",
-                                x + 180.0,
-                                -radius
-                            ),
-                        });
-                    }
-                    return Ok((Coord::Polar { angle: x, radius }, AtomKind::Pair));
-                }
-                if !self.eat(&Tok::Comma) {
-                    let (line, col) = self.here();
-                    return Err(Diag {
-                        line,
-                        col,
-                        msg: "坐标写成 `(x, y)`，两个数之间要有逗号".to_string(),
-                    });
-                }
-                let y = self.number()?;
-                Ok((Coord::Abs(x, y), AtomKind::Pair))
-            }
+            _ => Ok((self.step_pair()?, AtomKind::Pair)),
         }
+    }
+
+    /// The two shapes a step takes: `1, 1` and `-45: 60`.
+    ///
+    /// `++` writes them inside brackets of their own, `turn` writes them right
+    /// after the word, so the brackets are the caller's and this reads only what
+    /// is between them.
+    fn step_pair(&mut self) -> Result<Coord, Diag> {
+        let x = self.number()?;
+        // `30:60`: degrees, then a length. Written before the comma is asked
+        // for, because the two forms share their first number and only the next
+        // token says which one this is.
+        if self.eat(&Tok::Colon) {
+            let (line, col) = self.here();
+            let radius = self.number()?;
+            if radius < 0.0 {
+                return Err(Diag {
+                    line,
+                    col,
+                    msg: format!(
+                        "极坐标的半径是负数：`({x}:{radius})`。往反方向走要改角度，\
+                         写成 `({}:{})`",
+                        x + 180.0,
+                        -radius
+                    ),
+                });
+            }
+            return Ok(Coord::Polar { angle: x, radius });
+        }
+        if !self.eat(&Tok::Comma) {
+            let (line, col) = self.here();
+            return Err(Diag {
+                line,
+                col,
+                msg: "坐标写成 `(x, y)`，两个数之间要有逗号".to_string(),
+            });
+        }
+        let y = self.number()?;
+        Ok(Coord::Abs(x, y))
     }
 
     /// One or two of the four direction words, if they are next. Two must lie on

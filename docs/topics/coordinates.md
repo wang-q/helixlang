@@ -659,6 +659,76 @@ circle (a ! 1cm ! -90: b) r=5 fill=warm;
 </svg>
 <!-- /fig -->
 
+### 拐过来的下一步
+
+前面的几种框都是固定的：纸的横轴、两点连成的射线、组转过的角度。折返、螺旋、闪电要的是
+另一个框——**刚走过那一截的朝向**。`(turn -45: 60)` 从上一个点出发，先看"上一点到这一点"朝
+哪，再转 −45°，走 60。手册把它说成把原点挪到上一个点、把 x 轴转到那一截的切向上
+（`pgfmanual-en-tikz-coordinates.tex:974`）。
+
+它要两个点，所以只写在 `line` 的坐标位置，第二个点之后才有位置与朝向。下图前两点是写好的
+(30, 30) 与 (110, 110)，之后每一步只说转多少度、走多远：−45° 把上坡放平，−30° 把平路压
+下去。后两段各 60 像素，等于手册的 1cm。折线的最后一点因此不必先算出来。
+
+```hxs
+rect (0, 0) (260, 200) fill=bg;
+grid (0, 0) (260, 200) step=20 stroke=border;
+line (30, 30) (110, 110) (turn -45: 60) (turn -30: 60) stroke=accent width=1.6;
+arc center=(110, 110) r=34 from=0 to=45 stroke=warm width=1;
+arc center=(170, 110) r=34 from=-30 to=0 stroke=warm width=1;
+circle (30, 30) r=4 fill=text_dim;
+circle (110, 110) r=4 fill=accent;
+circle (170, 110) r=4 fill=accent;
+circle (221.96, 80) r=4 fill=accent;
+text (108, 148) "-45°" size=11 color=warm;
+text (194, 52) "-30°" size=11 color=warm;
+text (36, 18) "起点" size=10 color=text_dim;
+```
+
+<!-- fig turn-step -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -200.5 261 201" width="261" height="201">
+<rect x="0" y="-200" width="260" height="200" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 20 -0 L 20 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 40 -0 L 40 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 80 -0 L 80 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 100 -0 L 100 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 140 -0 L 140 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 160 -0 L 160 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 200 -0 L 200 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 220 -0 L 220 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 260 -0 L 260 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 260 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -20 L 260 -20" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -40 L 260 -40" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 260 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -80 L 260 -80" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -100 L 260 -100" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 260 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -140 L 260 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -160 L 260 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 260 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -200 L 260 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -30 L 110 -110 L 170 -110 L 221.96 -80" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 144 -110 A 34 34 0 0 0 134.04 -134.04" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 199.44 -93 A 34 34 0 0 0 204 -110" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="30" cy="-30" r="4" fill="#808ca6"/>
+<circle cx="110" cy="-110" r="4" fill="#73d9ff"/>
+<circle cx="170" cy="-110" r="4" fill="#73d9ff"/>
+<circle cx="221.96" cy="-80" r="4" fill="#73d9ff"/>
+<text x="108" y="-148" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#ffb861" text-anchor="start">-45°</text>
+<text x="194" y="-52" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#ffb861" text-anchor="start">-30°</text>
+<text x="36" y="-18" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="start">起点</text>
+</svg>
+<!-- /fig -->
+
+步子也可以写一对数：`(turn 10, 4)` 是顺着刚才的走向 10、朝左手边 4。两个数在转过的框里
+量，所以同一步在平路与在上坡落在不同的地方。
+
 ### 垂足
 
 `(b ! (a) ! (c))` 是 `a` 到直线 `bc` 的垂足，相当于 TikZ 的 `($(b)!(a)!(c)$)`。它问的是
@@ -819,8 +889,10 @@ group at=(60, 60) rotate=20 {
 
 手册这一章还有几项，这里不实现：
 
-- `turn`：要的是上一段末端的走向，不是点。这得每种语句各自报告自己的切向，`-|` 也会跟着
-  从坐标算子变成一段路径。顺着一条曲线的尽头搭边的图，现在只能把角度算出来。
+- `turn` 接上一句：手册的 `([turn]0:1cm)` 也能接在曲线的尽头、`plot` 的尽头（同文件
+  `:986`、`:997`）。这里它读的是同一句 `line` 里前两点的方向，跨语句要每种语句各自报告自己
+  的切向，`-|` 也得从坐标算子变成一段路径。顺着一条曲线的尽头搭边的图，现在只能把角度算出
+  来。
 - `[relative]` 作用域：`++` 与 `+` 只在一条路径里，出了分号就没有位置可量。要接着上一段走，
   把它写成同一条 `line` 的一个点。
 - 重心坐标 `barycentric cs:a=1,b=2`：它是点的加权和，属于向量算术。`!t!` 已经覆盖两点

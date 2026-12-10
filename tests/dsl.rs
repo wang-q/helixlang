@@ -1816,3 +1816,56 @@ fn a_step_needs_a_point_in_front_of_it() {
     let message = err("point (0, 0) name=p;\nline (0, 0) ++(p);");
     assert!(message.contains("一对数"), "{message}");
 }
+
+/// `(turn -45: 60)`：转的是**刚走过那一截**的朝向，不是纸上的横轴。手册那张
+/// 折线图（`pgfmanual-en-tikz-coordinates.tex:974`）：先右上 45°，再顺时针转 45°
+/// 走成平，再顺时针转 30° 往下走。
+#[test]
+fn a_turn_measures_from_the_segment_behind_it() {
+    let pts = line_points("line (0, 0) (100, 0) (turn -45: 60) stroke=text;");
+    near((pts[1].x, pts[1].y), (100.0, 0.0));
+    near((pts[2].x, pts[2].y), (100.0 + 42.4264, -42.4264));
+
+    let pts =
+        line_points("line (0, 0) (100, 100) (turn -45: 60) (turn -30: 60) stroke=text;");
+    near((pts[2].x, pts[2].y), (160.0, 100.0));
+    near((pts[3].x, pts[3].y), (160.0 + 51.9615, 100.0 - 30.0));
+}
+
+/// 一对数也在转过的框里量：`(turn 10, 10)` 是"顺着刚才的走向 10、朝左手 10"。
+/// 竖着走时左手是纸上的 −x，所以这一步落在左上。
+#[test]
+fn a_turn_takes_a_pair_in_the_turned_frame() {
+    let pts = line_points("line (0, 0) (100, 0) (turn 10, 10) stroke=text;");
+    near((pts[2].x, pts[2].y), (110.0, 10.0));
+
+    let pts = line_points("line (0, 0) (0, 100) (turn 10, 10) stroke=text;");
+    near((pts[2].x, pts[2].y), (-10.0, 110.0));
+}
+
+/// 转过的组里，那一截与步子都跟着转：组的 `rotate=90` 转的是整幅图，`turn` 问的
+/// 是这一截自己的朝向，两者不该叠两次。
+#[test]
+fn a_turn_turns_with_the_group_around_it() {
+    let pts =
+        line_points("group rotate=90 { line (0, 0) (10, 0) (turn 0: 20) stroke=text; }");
+    near((pts[1].x, pts[1].y), (0.0, 10.0));
+    near((pts[2].x, pts[2].y), (0.0, 30.0));
+}
+
+/// 它要两个点：一个给位置，一个给朝向。只有起点时说"前面要有两个点"；零点之间
+/// 没有朝向；不在 `line` 里则没有"刚走过的一截"。
+#[test]
+fn a_turn_needs_a_segment_behind_it() {
+    let message = err("line (0, 0) (turn 0: 60);");
+    assert!(message.contains("两个点"), "{message}");
+
+    let message = err("line (0, 0) (0, 0) (turn 0: 60);");
+    assert!(message.contains("同一个点"), "{message}");
+
+    let message = err("circle (turn 0: 5) r=3;");
+    assert!(message.contains("只写在"), "{message}");
+
+    let message = err("curve (0, 0) (10, 10) (20, 20) (turn 0: 5);");
+    assert!(message.contains("只写在"), "{message}");
+}

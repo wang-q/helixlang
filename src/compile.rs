@@ -571,6 +571,7 @@ impl Compiler {
             // A step is measured from the point before it, which only a path
             // knows. The emit pass says so; here it is simply not a place yet.
             Coord::Rel { .. } => None,
+            Coord::Turn { .. } => None,
         }
     }
 
@@ -621,10 +622,13 @@ impl Compiler {
         let mut out = Vec::with_capacity(pts.len());
         let mut base: Option<P> = None;
         for c in pts {
-            let p = match base {
-                Some(b) => self.silent_follow(c, xf, b)?,
-                None if matches!(c, Coord::Rel { .. }) => return None,
-                None => self.silent_point(c, xf)?,
+            let p = match c {
+                Coord::Turn { step } => turned_at(step, xf, &out).ok()?,
+                _ => match base {
+                    Some(b) => self.silent_follow(c, xf, b)?,
+                    None if matches!(c, Coord::Rel { .. }) => return None,
+                    None => self.silent_point(c, xf)?,
+                },
             };
             out.push(p);
             if advances(c) {
@@ -680,6 +684,7 @@ impl Compiler {
                 ))
             }
             Coord::Rel { .. } => None,
+            Coord::Turn { .. } => None,
             Coord::Derived { base, ops } => {
                 let mut p = self.silent_local(base, xf)?;
                 for op in ops {
@@ -2245,6 +2250,7 @@ impl Compiler {
             }
             Coord::Aside { .. } => xf.apply(self.local_point(c, xf, line)),
             Coord::Rel { .. } => self.rel_here(line),
+            Coord::Turn { .. } => self.turn_here(line),
         }
     }
 
@@ -2257,6 +2263,19 @@ impl Compiler {
             col: 1,
             msg: "`++` 与 `+` 量的是前一个点，这里没有：它们只写在 `line`、`curve`、\
                   `bend` 的坐标位置"
+                .to_string(),
+        });
+        P::new(0.0, 0.0)
+    }
+
+    /// A `turn` where no segment has been walked. It needs the two points
+    /// before it, and only a run of points has two points before it.
+    fn turn_here(&mut self, line: u32) -> P {
+        self.diags.push(Diag {
+            line,
+            col: 1,
+            msg: "`turn` 顺着刚走过那一截的朝向转，这里没有那一截：它只写在 `line` 的\
+                  坐标位置，而且前面至少要有两个点"
                 .to_string(),
         });
         P::new(0.0, 0.0)
@@ -2286,10 +2305,25 @@ impl Compiler {
         let mut out = Vec::with_capacity(pts.len());
         let mut base: Option<P> = None;
         for c in pts {
-            let p = match base {
-                Some(b) => self.follow(c, xf, b, line),
-                None if matches!(c, Coord::Rel { .. }) => self.rel_here(line),
-                None => self.point(c, xf, line),
+            let p = match c {
+                // `turn` reads the two points before it, not one, so it is
+                // settled here rather than in `follow`.
+                Coord::Turn { step } => match turned_at(step, xf, &out) {
+                    Ok(p) => p,
+                    Err(miss) => {
+                        self.diags.push(Diag {
+                            line,
+                            col: 1,
+                            msg: miss.text(),
+                        });
+                        out.last().copied().unwrap_or(P::new(0.0, 0.0))
+                    }
+                },
+                _ => match base {
+                    Some(b) => self.follow(c, xf, b, line),
+                    None if matches!(c, Coord::Rel { .. }) => self.rel_here(line),
+                    None => self.point(c, xf, line),
+                },
             };
             out.push(p);
             if advances(c) {
@@ -2337,6 +2371,7 @@ impl Compiler {
                 None => P::new(0.0, 0.0),
             },
             Coord::Rel { .. } => self.rel_here(line),
+            Coord::Turn { .. } => self.turn_here(line),
             Coord::Derived { .. } => xf.unapply(self.point(c, xf, line)),
             Coord::Aside { base, dir, dist } => match self.aside_edge(base, *dir, xf) {
                 Some(edge) => {
@@ -4285,6 +4320,63 @@ fn anchor_span(x: f32, w: f32, anchor: Anchor) -> (f32, f32) {
 fn polar(angle: f32, radius: f32) -> P {
     let (sin, cos) = angle.to_radians().sin_cos();
     P::new(radius * cos, radius * sin)
+}
+
+/// Why a `turn` step could not be taken. The three ways are told apart because
+/// they are three different mistakes, and the fix for each is different: add a
+/// point, move a point, or write the step.
+enum TurnMiss {
+    /// Fewer than two points behind it: no segment to turn from.
+    Short,
+    /// The segment behind it has no direction, so there is nothing to turn from.
+    Flat,
+    /// The step was not a pair or a polar.
+    Step,
+}
+
+impl TurnMiss {
+    fn text(self) -> String {
+        match self {
+            TurnMiss::Short => {
+                "`turn` 顺着刚走过那一截的朝向转，所以它前面要有两个点：现在只有这么些"
+                    .to_string()
+            }
+            TurnMiss::Flat => "`turn` 要转的那一截两端是同一个点，没有朝向".to_string(),
+            TurnMiss::Step => {
+                "`turn` 的步子写一对数或一个角度，如 `(turn 0: 60)`、`(turn 1, 1)`"
+                    .to_string()
+            }
+        }
+    }
+}
+
+/// `(turn -45: 60)`: a step in the frame of the piece that just arrived.
+///
+/// The incoming direction is taken in the statement's own frame, and the step is
+/// turned there too. Both halves matter: a group's `rotate=` turns the segment
+/// and the step by the same angle, so taking the angle of the world segment and
+/// then rotating a world-space step by it would apply that angle twice.
+fn turned_at(step: &Coord, xf: Xf, seen: &[P]) -> Result<P, TurnMiss> {
+    let n = seen.len();
+    if n < 2 {
+        return Err(TurnMiss::Short);
+    }
+    let (prev, last) = (seen[n - 2], seen[n - 1]);
+    let a = xf.unapply(prev);
+    let b = xf.unapply(last);
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    if dx.hypot(dy) < 1e-6 {
+        return Err(TurnMiss::Flat);
+    }
+    let local = match step {
+        Coord::Abs(x, y) => P::new(*x, *y),
+        Coord::Polar { angle, radius } => polar(*angle, *radius),
+        _ => return Err(TurnMiss::Step),
+    };
+    let (sin, cos) = dy.atan2(dx).sin_cos();
+    let turned = P::new(local.x * cos - local.y * sin, local.x * sin + local.y * cos);
+    let off = xf.vector(turned);
+    Ok(P::new(last.x + off.x, last.y + off.y))
 }
 
 /// `a ! t ! b`, `a ! 1cm ! b`, `a ! 1cm ! 90: b`: a step out from `a` along
