@@ -5,7 +5,22 @@
 
 ## 这一轮落了什么
 
-- **相对坐标 `+` 与 `++`**（本次提交）。`line` 的折线逐点从前一点量，`++` 走完更新
+- **`docs/topics/paths.md`**（本次提交）。手册第 14 章与第 15 章的对照页，先落第 14 章前
+  三节四张卡：`### 一句一段`（一句一条连续路径，手册的 move-to 用分号代替）、
+  `### 接不接`（一条语句的拐点按 miter 连，两条语句只是碰巧共点）、`### 收口`（`close`
+  补起点那个角，写回坐标只有一半）、`### 四个点`（`curve` 与控制多边形）。页尾「没有的」
+  记了 `line join`、`arc` 方向、`grid` 相位、`parabola` 等不做项。
+- **`cap=round` 不再顺带改拐角**（`src/svg.rs`）。原来写 `stroke-linecap="round"` 时也写
+  `stroke-linejoin="round"`，而 `HELIXLANG.md` 的未决清单早写着"`cap=round` 只管端头，
+  折角按 miter"。TikZ 的 `line cap` 与 `line join` 是两个键，SVG 的默认 join 也是 miter。
+  `tests/golden/tree.svg` 与 `coverage.svg` 因此重出，其余三份不动。
+- **两章的账**。手册第 14 章 55 个 `codeexample`、第 15 章 75 个。第 14 章能写的集中在
+  move-to / line-to / cycle / curve / rect / corner / arc / grid / `-|`，约 25 例；不做的是
+  `to` 的 9 例、`let` 的 4 例、parabola / sin / cos / svg / plot 的 8 例、`\pgfextra` 与
+  soft path 的 3 例、`insert path` 等 5 例。第 15 章能写的是颜色、线宽、`cap`、`dash`、
+  `arrow`、`fill` 与 `filldraw`，约 30 例；缺的是 `line join`、`double`、`even odd rule`、
+  `clip`、pattern、shading。逐条归属见页尾与 `DESIGN.md` 的两张表。
+- **相对坐标 `+` 与 `++`**。`line` 的折线逐点从前一点量，`++` 走完更新
   基准点、`+` 不更新；`curve` 的四个点按手册三条基准（首控制点量起点、次控制点量终点、
   终点量起点）；`bend` 只收终点；`edges` 的一臂从块头起点量。只在一条路径内，
   `[relative]` 那种跨语句的作用域不收。
@@ -52,6 +67,10 @@
 
 ## 未决
 
+- **第 14 章其余小节**。接着要做的是 `arc` 的方向（手册 `:276` 说 `to` 小于 `from` 就
+  顺时针，这里折成 270°，`docs/topics/paths.md` 记着）、`grid` 的相位（手册挂原点、这里挂
+  框角）、`rounded corners` 的中途开关与不同半径（现在 `corner=` 一条语句一个值），然后是
+  第 15 章的 `line join`、`double`、`even odd rule`。顺序按图等谁先来。
 - 两条提交标题是坏的：`53df6ed`（379 字符）、`073207d`（406 字符）。`git commit -F`
   的文件里 subject 后缺一个空行，git 把整段正文当成了标题。改要 rebase、hash 会变；
   没有远端，代价小，等决定。
@@ -60,6 +79,10 @@
 
 ## 下一轮的候选
 
+- **`arc` 的方向**。PGF 的 `\pgfpatharc` 按 `to` 与 `from` 的大小定方向
+  （`pgfcorepathconstruct.code.tex:276`），这里一律折成正角。改 `arc_span` / `sweep_of` /
+  `src/svg.rs` 的 sweep-flag 三处，连同 `wedge` 与 `tests/dsl.rs` 那条"负角折成正角"的
+  约定一起改，`docs/topics/paths.md` 的「没有的」那一条就可以删。
 - **直线与直线的交点**。圆与圆、圆与直线已有闭式解；两条直线更简单，加上之后画垂足、
   中线这类图不必再摆辅助线。
 - **手册 142 页那张综合图**（四个形状、三种线）。缺两样：一条折线在中间形状处各裁一次
@@ -87,12 +110,17 @@ $ python tools/manual.py 147 --panels          # 对照手册时
 ## 材料
 
 - 手册页号按 3.1.12 起算，147 页是第一页；源码在
-  `ref/pgf_3.1.12.tds/pgf/pgfmanual-en-tikz-coordinates.tex`。
+  `ref/pgf_3.1.12.tds/pgf/pgfmanual-en-tikz-coordinates.tex`。第 14 章在 153–171 页
+  （`pgfmanual-en-tikz-paths.tex`），第 15 章在 172–189 页（`pgfmanual-en-tikz-actions.tex`）。
 - 这一轮的细节（字体度量、PDF 两条路的实测、krilla 的坑）在
   `.workbuddy/memory/2026-12-10.md`，该目录不入库。
 
 ## 这一轮踩过的
 
+- **文档与代码说过两套话，是逐条对照翻出来的。** `HELIXLANG.md` 的未决清单写着"`cap=round`
+  只管端头，折角按 miter"，`src/svg.rs` 却在 `cap=round` 时把 `linejoin` 也写成 round。
+  两处都像是有意为之，只有拿手册的 `line cap` / `line join` 两个键去比，才知道该信哪一处
+  （信文档）。改完金样会动两份，那是它们本来就画错了。
 - 提交信息写成文件再 `git commit -F`，subject 后留一个空行；否则整段正文会顶掉标题。
 - 不发明语法。`ref/` 里有 TikZ 与 CeTZ 的源码，先看它们怎么定形态，再落笔。
 - **节点形状与路径算子是两套算法，同一个名字底下也要分开读。** PGF 的 `circle` 形状取字框

@@ -475,7 +475,11 @@ fn paint(style: &Style, defs: &mut String) -> String {
             attrs.push_str(&format!(" stroke-dasharray=\"{} {}\"", fmt(a), fmt(b)));
         }
         if style.cap == Cap::Round {
-            attrs.push_str(" stroke-linecap=\"round\" stroke-linejoin=\"round\"");
+            // The cap only rounds the two ends. A corner is a join, which is a
+            // different question (`line join` in TikZ) and has its own answer:
+            // SVG's default `miter`, which is also TikZ's, written nowhere so
+            // the two defaults cannot drift apart.
+            attrs.push_str(" stroke-linecap=\"round\"");
         }
     }
     attrs
