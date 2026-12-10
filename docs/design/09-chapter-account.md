@@ -114,7 +114,7 @@ decorations 重排图案。
 `rect … text="a\nb" align=…` 就够；账不因为这件事动，因为画出来的是同一张图。
 
 能画的 54 例几乎都在四处：框与它装着的字和尺寸、摆位、路径上的字，以及 `edges` 挂出来的
-边（概览 2、基本语法 3）。前三处正是 `docs/topics/shapes.md` 的三节；边与路径本身在
+边（概览 2、基本语法 3）。前三处正是 `docs/topics/nodes.md` 的三节；边与路径本身在
 `paths.md` 里。
 
 ## `turn` 那一组的五例

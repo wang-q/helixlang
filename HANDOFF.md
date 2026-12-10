@@ -39,9 +39,9 @@
 133 处机械改成 `base_west` / `base` / `base_east`，五份金样与 topics 的旧图零字节变化；
 `valign=` 并进 `anchor=`，写了报错并给出该写的词。
 
-按你的意见，没有新建 `nodes.md`：第 17 章的那一页是 `docs/topics/shapes.md`，锚点在
-那里添了两节（「同一个点，三种锚」「框的九个方位」），各一张图，由 `tests/topics.rs`
-绑定。新测试 `tests/anchors.rs` 十一条。
+按你的意见，第 17 章的那一页是 `docs/topics/nodes.md`（当时叫 `shapes.md`，后来按手册改成
+`nodes.md`），锚点在那里添了两节（「同一个点，三种锚」「框的九个方位」），各一张图，由
+`tests/topics.rs` 绑定。新测试 `tests/anchors.rs` 十一条。
 
 唯一动了图的是 `03b` 的十个字母：`anchor=west` / `east` / `center` 的纵向从基线挪到了
 边中点，PNG 重出。那篇正文本来就写着"`anchor=center` 把字的中心放在坐标上"，图一直是

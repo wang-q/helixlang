@@ -8,7 +8,7 @@ docs/topics/
   README.md              这份规则
   coordinates.md         手册 §13 Specifying Coordinates
   paths.md               手册 §14 Syntax for Path Specifications 与 §15 Actions on Paths
-  shapes.md              手册 §17 Nodes and Edges
+  nodes.md               手册 §17 Nodes and Edges
 ```
 
 一篇 = 一个 `.md`，里面十几段 `hxs` 代码，每段下面跟着它画出来的图。没有 `.hxs`、
