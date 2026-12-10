@@ -44,7 +44,7 @@ fn a_run_scales_with_its_size_and_adds_up() {
 
 #[test]
 fn an_east_anchored_run_ends_exactly_at_its_anchor() {
-    let fig = ok("text (100, 50) \"Homo\" size=10 anchor=e;");
+    let fig = ok("text (100, 50) \"Homo\" size=10 anchor=base_east;");
     let w = font::text_width("Homo", 10.0);
     assert!((fig.bounds.max.x - 100.0).abs() < 1e-3, "{:?}", fig.bounds);
     assert!(

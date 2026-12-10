@@ -26,15 +26,15 @@ let n = count( $coverage );
 let by_depth = sort( $coverage, depth );
 let peak = item( $by_depth, $n - 1 );
 point ($peak:pos, $peak:depth) name=peak dot fill=warm;
-text ($peak:pos, $( $peak:depth + 14 )) $peak:depth decimals=1 anchor=c size=11 color=warm;
+text ($peak:pos, $( $peak:depth + 14 )) $peak:depth decimals=1 anchor=base size=11 color=warm;
 
 // 阈值：100 倍，就是 60 + 0.8 × 100 = 140 那一行。
 line (80, 140) (600, 140) stroke=warm width=1 dash=4,4;
-text (600, 148) "目标 100×" anchor=e size=11 color=warm;
+text (600, 148) "目标 100×" anchor=base_east size=11 color=warm;
 
 // 轴：刻度只在两端，中间交给网格。
-text (80, 44) "0" anchor=c size=11 color=text_dim;
-text (600, 44) "6.0 kb" anchor=c size=11 color=text_dim;
-text (72, 60) "0" anchor=e size=11 color=text_dim;
-text (72, 300) "300×" anchor=e size=11 color=text_dim;
+text (80, 44) "0" anchor=base size=11 color=text_dim;
+text (600, 44) "6.0 kb" anchor=base size=11 color=text_dim;
+text (72, 60) "0" anchor=base_east size=11 color=text_dim;
+text (72, 300) "300×" anchor=base_east size=11 color=text_dim;
 text (80, 330) "覆盖度" size=18 color=text;

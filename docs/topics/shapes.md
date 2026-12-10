@@ -1,8 +1,8 @@
 # 形状
 
 一个形状是一个框加一段字。这一页对着手册第 17 章（223–261 页）看，按小节顺序收语言里有的那
-部分：框的尺寸从哪来、框里的字怎么排、标注怎么放在框外。形状的位置、方位与转法在
-[`coordinates.md`](coordinates.md)。
+部分：框的尺寸从哪来、框里的字怎么排、一个字落在形状的哪一个方位上、标注怎么放在框外。形状
+的位置、方位与转法在 [`coordinates.md`](coordinates.md)。
 
 每张 SVG 图都由它上面的那段代码生成，`tests/topics.rs` 核对两者是否一致。规则见
 [`README.md`](README.md)。
@@ -348,6 +348,95 @@ rect (185, 65) size=(56, 44) math="\frac{a}{b}" font=14 stroke=text_dim;
 左边那个圆没有 `r=`，半径由公式撑开；右边写了 `size=`，公式排在框心。`cut=` 只管
 `text=`，写在 `math=` 上报错：公式里哪个字母斜由公式自己决定。
 
+## 字落在哪一点
+
+`anchor=` 说这个点指的是字盒的哪一边。九个方位与形状读同一张表：`(b.north)` 是框的北边中点，
+`text (b.north) "…" anchor=south` 就把字的底边放在那个点上，不必先算半个字高。另有三种只有
+一行字才有：`base` 是基线居中，`base_west` 与 `base_east` 是基线的两端。不写是 `base_west`。
+
+### 同一个点，三种锚
+
+```hxs
+rect (0, 0) (300, 160) fill=bg;
+line (20, 80) (280, 80) stroke=border dash=3,3;
+text (60, 80) "base_west" anchor=base_west color=warm;
+text (150, 80) "center" anchor=center color=accent;
+text (240, 80) "north" anchor=north color=match;
+point (60, 80) name=p1 dot;
+point (150, 80) name=p2 dot;
+point (240, 80) name=p3 dot;
+```
+
+<!-- fig anchor-point -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -160 300 160" width="300" height="160">
+<rect x="0" y="-160" width="300" height="160" rx="0" fill="#04060a"/>
+<path d="M 20 -80 L 280 -80" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<text x="60" y="-80" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="start">base_west</text>
+<text x="150" y="-75.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#73d9ff" text-anchor="middle">center</text>
+<text x="240" y="-68" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#6bf2ad" text-anchor="middle">north</text>
+<circle cx="60" cy="-80" r="2" fill="#f2f7ff"/>
+<circle cx="150" cy="-80" r="2" fill="#f2f7ff"/>
+<circle cx="240" cy="-80" r="2" fill="#f2f7ff"/>
+</svg>
+<!-- /fig -->
+
+三个点在同一条横线上，三句话一样大。`base_west` 从点往右排、基线压在点上；`center` 的中心
+落在点上，字于是左移半个字宽、上移半个行高；`north` 的顶边落在点上，整句话沉到点的下面。
+
+### 框的九个方位
+
+```hxs
+rect (0, 0) (280, 200) fill=bg;
+rect (140, 100) size=(100, 56) name=b stroke=text_dim;
+text (b.center) "c" anchor=center;
+text (b.north) "n" anchor=south color=text_dim;
+text (b.south) "s" anchor=north color=text_dim;
+text (b.east) "e" anchor=west color=text_dim;
+text (b.west) "w" anchor=east color=text_dim;
+text (b.north_west) "nw" anchor=south_east color=text_dim size=10;
+text (b.north_east) "ne" anchor=south_west color=text_dim size=10;
+text (b.south_west) "sw" anchor=north_east color=text_dim size=10;
+text (b.south_east) "se" anchor=north_west color=text_dim size=10;
+point (b.center) name=q1 dot;
+point (b.north) name=q2 dot;
+point (b.south) name=q3 dot;
+point (b.east) name=q4 dot;
+point (b.west) name=q5 dot;
+point (b.north_west) name=q6 dot;
+point (b.north_east) name=q7 dot;
+point (b.south_west) name=q8 dot;
+point (b.south_east) name=q9 dot;
+```
+
+<!-- fig anchor-nine -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -200 280 200" width="280" height="200">
+<rect x="0" y="-200" width="280" height="200" rx="0" fill="#04060a"/>
+<rect x="90" y="-128" width="100" height="56" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="140" y="-95.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">c</text>
+<text x="140" y="-130.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="middle">n</text>
+<text x="140" y="-60" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="middle">s</text>
+<text x="190" y="-95.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">e</text>
+<text x="90" y="-95.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="end">w</text>
+<text x="90" y="-130" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="end">nw</text>
+<text x="190" y="-130" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="start">ne</text>
+<text x="90" y="-62" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="end">sw</text>
+<text x="190" y="-62" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="start">se</text>
+<circle cx="140" cy="-100" r="2" fill="#f2f7ff"/>
+<circle cx="140" cy="-128" r="2" fill="#f2f7ff"/>
+<circle cx="140" cy="-72" r="2" fill="#f2f7ff"/>
+<circle cx="190" cy="-100" r="2" fill="#f2f7ff"/>
+<circle cx="90" cy="-100" r="2" fill="#f2f7ff"/>
+<circle cx="90" cy="-128" r="2" fill="#f2f7ff"/>
+<circle cx="190" cy="-128" r="2" fill="#f2f7ff"/>
+<circle cx="90" cy="-72" r="2" fill="#f2f7ff"/>
+<circle cx="190" cy="-72" r="2" fill="#f2f7ff"/>
+</svg>
+<!-- /fig -->
+
+九个点都是 `(b.方位)` 能读到的同一个点。每个字用相反的锚把自己摆在框外：`anchor=south`
+在北边点上、`anchor=north` 在南边点上，角上的字把那个角贴在自己的角上；只有中心的那个用
+`anchor=center` 压在点上。
+
 ## 标注
 
 手册把标注挂在 node 上（`label=`、`pin=`、`above=of`，`pgfmanual-en-tikz-shapes.tex:2133`），
@@ -356,14 +445,14 @@ rect (185, 65) size=(56, 44) math="\frac{a}{b}" font=14 stroke=text_dim;
 
 ### 字在框外
 
-`text (b right 10)` 从 `b` 的东边起步走 10（§2.1 的相对摆放），`anchor=w` 说字从这一点往右
+`text (b right 10)` 从 `b` 的东边起步走 10（§2.1 的相对摆放），`anchor=base_west` 说字从这一点往右
 排。方位词换成 `above`、`below`、`left` 就是另外三边。
 
 ```hxs
 rect (0, 0) (240, 120) fill=bg;
 rect (105, 56) size=(90, 40) text="main" name=b stroke=text_dim;
-text (b right 10) "right" anchor=w;
-text (b above 8) "above" anchor=c;
+text (b right 10) "right" anchor=base_west;
+text (b above 8) "above" anchor=base;
 ```
 
 <!-- fig text-outside -->
@@ -386,7 +475,7 @@ text (b above 8) "above" anchor=c;
 rect (0, 0) (240, 120) fill=bg;
 grid (0, 0) (240, 120) step=20 stroke=border;
 line (20, 34) (220, 84) width=2 stroke=accent;
-text (120, 60) "1/2" anchor=c bg=bg inset=4 size=15;
+text (120, 60) "1/2" anchor=base bg=bg inset=4 size=15;
 text (66, 92) "没有底纸" size=11;
 ```
 
@@ -453,9 +542,9 @@ text (l, 0.75) "3/4" above=8;
 ```hxs
 rect (0, 0) (280, 170) fill=bg;
 curve (40, 30) (90, 150) (170, 150) (220, 30) name=c stroke=text_dim;
-text (c, 0.3) "0.3" above=10 anchor=c sloped size=11;
-text (c, 0.5) "sloped" above=10 anchor=c sloped;
-text (c, 0.7) "0.7" above=10 anchor=c sloped size=11;
+text (c, 0.3) "0.3" above=10 anchor=base sloped size=11;
+text (c, 0.5) "sloped" above=10 anchor=base sloped;
+text (c, 0.7) "0.7" above=10 anchor=base sloped size=11;
 ```
 
 <!-- fig sloped -->

@@ -76,7 +76,7 @@ fn inset_is_how_far_the_patch_reaches() {
 #[test]
 fn the_patch_follows_the_anchor() {
     let west = ok("text (100, 0) \"abcdef\" size=10 bg=bg inset=0;\n");
-    let east = ok("text (100, 0) \"abcdef\" size=10 bg=bg inset=0 anchor=e;\n");
+    let east = ok("text (100, 0) \"abcdef\" size=10 bg=bg inset=0 anchor=base_east;\n");
     let (a, b) = rect(&west);
     let (c, d) = rect(&east);
     assert!(

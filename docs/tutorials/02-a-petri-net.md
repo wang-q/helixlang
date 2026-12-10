@@ -137,7 +137,7 @@ edges (e1) style=edge { (w1) angle=45 arrow=start; }    // 从 e1 的顶边竖�
 ```hxs
 edges (l1) style=edge { (w1) angle=-45 arrow=end name=post1; }
 point (post1, 0.5) name=apex1;
-math (apex1 + (9, 9)) "2" size=17 style=note anchor=c;
+math (apex1 + (9, 9)) "2" size=17 style=note anchor=base;
 ```
 
 `(post1, 0.5)` 是这条弧的中点，留成一个 `point` 才有一个名字可以加偏移。源码写的是
@@ -227,10 +227,10 @@ line (r1) (r2) wave=2.4,12 stroke=text width=1.4 arrow=end;
 TikZ 里它是 `align=center` 加 `\textcolor`；这里是一个字符串里的两种记号：
 
 ```hxs
-text (360, 272) "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=c valign=bottom;
+text (360, 272) "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=south;
 ```
 
-- `\n` 断行。行距是 1.2 个字号（TeX 的 `\baselineskip`）；`valign=bottom` 量的是**整块**的
+- `\n` 断行。行距是 1.2 个字号（TeX 的 `\baselineskip`）；`anchor=south` 量的是**整块**的
   下沿，所以这三行坐在线的上方 8 像素处，不管有几行。
 - `[字]{color=墨}` 让这一段字换个颜色，`墨` 是调色板里的名字（`miss`、`accent`、`text@0.5` 都行）。
 - `\[` 是字面的方括号，`\\` 是字面的反斜杠。
@@ -278,11 +278,11 @@ edges (e1) style=edge { (c1) arrow=end; (w1) angle=45 arrow=start; (s) angle=-45
 circle (w1) r=5.6 style=token;
 circle (s2 + (0, 7.8)) r=5.6 style=token;
 ...
-math (s + (0, 24)) "$s \le 3$" size=17 style=note anchor=c;
+math (s + (0, 24)) "$s \le 3$" size=17 style=note anchor=base;
 
 layer 4;
 line (r1) (r2) wave=2.4,12 stroke=text width=1.4 arrow=end;
-text (360, 272) "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=c valign=bottom;
+text (360, 272) "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=south;
 ```
 
 ## 11. 跑起来、改它
@@ -299,7 +299,7 @@ $ hxs docs/tutorials/02-a-petri-net.hxs -o out/petri.svg
 弦上长出来的东西，端点由写的两个形状名决定。
 
 **把说明改成两行。** 去掉中间那个 `\n`，`the [capacity]{color=miss}` 会接到第一行后面，整块往上收
-一行——`valign=bottom` 量的是块，块变矮了，上沿就下来。
+一行——`anchor=south` 量的是块，块变矮了，上沿就下来。
 
 ## 12. 和 TikZ 的关系
 
@@ -341,7 +341,7 @@ $ hxs docs/tutorials/02-a-petri-net.hxs -o out/petri.svg
 一个行距、`align=` 把短行放在哪一边、转过的一块整块转。
 
 `tests/blocks.rs` 十一条：`\n` 断行与 1.2 的字距、`[字]{color=墨}` 接过上一段、锚点量整块、
-`valign=bottom` 量块底、空行占高度、`\[` 是字面方括号、三种写坏了的报错、转过的不收、
+`anchor=south` 量块底、空行占高度、`\[` 是字面方括号、三种写坏了的报错、转过的不收、
 一行一段仍是老样子。
 
 `tests/wave.rs` 十一条：波形在两端之间、起伏不超过振幅、斜的弦还是斜的、最后一步顺着弦、

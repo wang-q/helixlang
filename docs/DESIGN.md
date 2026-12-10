@@ -626,6 +626,37 @@ Times New Roman，九十五个可打印字符一个不差）：量宽用的是�
 这与粗体必须有一份真字面是同一条理由。斜体的衬线（Tinos Italic）比宋体那一族窄得多，
 `unsigned integer` 从 103.25 落到 86.32：Times 的字母本来就窄，这是换了族，不是换了刻度。
 
+### 字盒的锚点：一个词管两维
+
+从前 `text` 的 `anchor=` 只收 `w` / `c` / `e`，只管横向，纵向一律落在基线。这三个词听着像
+方位，其实只说了一半：`c` 读起来是"居中"，实际是"基线居中"（横向居中、纵向在基线上），
+`e` 也不是"东边的中点"，是"东边、基线"。测纵向的是另一个键 `valign=`，而 `math` 连它都没有。
+
+TikZ 的 `anchor=` 只有一套词，九个方位加 `base`（`pgfmanual-en-tikz-shapes.tex` 的
+"Positioning Nodes"）：一个词说"盒子的哪个点落在坐标上"，两个维一起说。这是我们要的：同一个
+`anchor=north` 在框上、在形状上、在 `(a.north)` 里都是同一个点。
+
+所以 `anchor=` 收`center` / `north` / `south` / `east` / `west` 与四个角，`text` `math` 另收
+`base` / `base_west` / `base_east`。横向那一半就是 `Anchor`（`West` / `Center` / `East`），
+纵向那一半在编译期折成基线的位移（`VAlign`），所以 IR 里的 `pos` 仍是基线，写出端与读回端
+都不知道这件事发生过。`north` / `south` / `center` 对公式用 `Math::metrics`，对一行字用字的
+`ascent` / `descent`——两处量的都是盒子，不是墨迹。
+
+三个决定：
+
+1. **`w` / `c` / `e` 删掉，不留兼容。** 留着就有人接着写 `anchor=c` 当"居中"。仓库里那些
+   是机械改的（`w` → `base_west`，`c` → `base`，`e` → `base_east`），改完所有金样与 topics
+   的图**零字节变化**：这三个词说的点本来就是 `base_*` 说的点。
+2. **`valign=` 并进 `anchor=`，写了报错。** 报错里直接给出今天该写的词（`middle` →
+   `center`、`top` → `north`、`bottom` → `south`），不静默翻译。`center` 与 `valign=middle`
+   是同一条边中点，`north` / `south` 与 `top` / `bottom` 也是。
+3. **词形用 `_`，不用 TikZ 的空格。** `anchor=base west` 在这门语言的键值里是两个词，读键值
+   的那一层不认；`base_west` 与 `north_east` 同一个写法，与 `(a.north_east)` 一致。
+
+代价是 `anchor=west` / `east` / `center` 的旧图会动：它们的纵向从基线挪到了边中点。全仓库只有
+`03b` 的十个字母，而那篇正文本来就写着"`anchor=center` 把字的中心放在坐标上"——图一直是错的，
+这次对上了（`tests/anchors.rs` 钉住这几种点的位置）。
+
 ### `bg=` 是一个键，不是一条 `rect`
 
 三条路都试过：手写 `rect`（位置要按字宽反推，七个刻度十四条语句）、让网格躲开数字（等于把
@@ -674,8 +705,6 @@ Times New Roman，九十五个可打印字符一个不差）：量宽用的是�
 
 空白也按距离处理。一段末尾的空格是这一段的位移，不是字，这与多段字的规则是同一条：`"半径 "`
 的那个空格把下一段推远一个空格的宽度，`gap` 再加在外面。
-
-### 公式不包在嵌套 `<svg>` 里
 
 ### 公式不包在嵌套 `<svg>` 里
 

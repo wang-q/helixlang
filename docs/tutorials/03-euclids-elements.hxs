@@ -65,11 +65,11 @@ circle (C) r=4.2 style=dot;
 // 五个字母。A、B 是已知的（input 色），C 是作出来的（output 色），D、E 是圆的
 // 名字，用正文色淡写。`(D.west)` 是圆 D 的左边缘 —— 源码的 `label=left:$D$`
 // 量的是节点边框，不是中心，所以半径改了这五个字自己会跟着走。
-math (A + (-9, -5)) "$A$" size=17 style=in_word anchor=e;
-math (B + (9, -5)) "$B$" size=17 style=in_word anchor=w;
-math (C + (0, 10)) "$C$" size=17 style=out_word anchor=c;
-math (D.west + (-8, -5)) "$D$" size=17 style=plain_word anchor=e;
-math (E.east + (8, -5)) "$E$" size=17 style=plain_word anchor=w;
+math (A + (-9, -5)) "$A$" size=17 style=in_word anchor=base_east;
+math (B + (9, -5)) "$B$" size=17 style=in_word anchor=base_west;
+math (C + (0, 10)) "$C$" size=17 style=out_word anchor=base;
+math (D.west + (-8, -5)) "$D$" size=17 style=plain_word anchor=base_east;
+math (E.east + (8, -5)) "$E$" size=17 style=plain_word anchor=base_west;
 
 // 右边那段话。源码是一整块 `align=justify` 的 node，这里是三行 —— 行距、段距
 // 都写出来，因为它们不是同一个行距：段与段之间空 `\vskip1em`。

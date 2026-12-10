@@ -26,8 +26,8 @@ rect (0, 0) (360, 160) fill=bg;
 line (40, 40) (40, 140) stroke=border width=1;
 line (40, 40) (340, 40) stroke=border width=1;
 line $curve stroke=accent width=2 cap=round;
-text (40, 24) \"0\" anchor=c size=11 color=text_dim;
-text (340, 24) \"3.0\" anchor=c size=11 color=text_dim;
+text (40, 24) \"0\" anchor=base size=11 color=text_dim;
+text (340, 24) \"3.0\" anchor=base size=11 color=text_dim;
 ";
 
 fn curve(figure: &helixlang::Figure) -> (&[P], bool) {

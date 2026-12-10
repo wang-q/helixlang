@@ -31,13 +31,13 @@ line (load.east) (elbow1) (clean.west) corner=8 stroke=accent width=1.6;
 line (clean.east) (elbow2) (write.west) corner=8 stroke=accent width=1.6;
 
 // 标签落在横段的一半处，再抬 8 px 让开引线。
-text (load.east ! 0.5 ! elbow1 + (0, 8)) "解析" size=12 color=text anchor=c;
-text (clean.east ! 0.5 ! elbow2 + (0, 8)) "写出" size=12 color=text anchor=c;
+text (load.east ! 0.5 ! elbow1 + (0, 8)) "解析" size=12 color=text anchor=base;
+text (clean.east ! 0.5 ! elbow2 + (0, 8)) "写出" size=12 color=text anchor=base;
 
 // 盒子里写名字：位置取中心，`(名字)` 就是 `(名字.center)`。
-text (load) "读入" size=13 color=text anchor=c valign=middle;
-text (clean) "清洗" size=13 color=text anchor=c valign=middle;
-text (write) "落盘" size=13 color=text anchor=c valign=middle;
+text (load) "读入" size=13 color=text anchor=center;
+text (clean) "清洗" size=13 color=text anchor=center;
+text (write) "落盘" size=13 color=text anchor=center;
 
 // 一条脚注贴着底边：位置从左下角的锚点往下推 34。
 text (load.south_west + (0, -34)) "拐角由 -| 算出来，标签落在一半处" size=11 color=text_dim;

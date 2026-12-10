@@ -50,7 +50,7 @@ fn a_formula_sits_at_the_corner_the_caller_asked_for() {
         .split_whitespace()
         .map(|v| v.parse().expect("translate 只有两个数"))
         .collect();
-    assert_eq!(at[0], 200.0, "`anchor=w` 的左边就是给的 x");
+    assert_eq!(at[0], 200.0, "`anchor=base_west` 的左边就是给的 x");
     assert!(
         at[1] < -100.0 && at[1] > -140.0,
         "y 是基线上移一个 ascent，落在 -100 与 -140 之间，实际 {}",

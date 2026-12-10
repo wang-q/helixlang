@@ -492,7 +492,7 @@ impl Face {
     ///
     /// How far the middle of a line sits above its baseline — the one number a
     /// drawing needs to put a word's centre on a line rather than guessing.
-    /// `valign=middle` is this shift, and a figure that centres two runs of
+    /// `anchor=center` is this shift, and a figure that centres two runs of
     /// different sizes on one line asks for the number instead.
     pub fn half(self, font: &Font) -> f32 {
         (self.ascent(font) - self.descent(font)) * 0.5

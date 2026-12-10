@@ -1973,8 +1973,10 @@ impl Compiler {
                 let (pos, tangent) = self.place(at, xf, line);
                 let mut keys = self.keys(keys.clone());
                 self.no_opacity(&mut keys, "`text`");
-                let anchor = keys.anchor(&mut self.diags);
-                let valign = keys.valign(&mut self.diags);
+                let (anchor, mut valign) = keys.anchor(&mut self.diags);
+                if let Some(old) = keys.valign(&mut self.diags) {
+                    valign = old;
+                }
                 // `size` is a typographic length, not a geometric one: a group's
                 // `scale` moves the point the text sits on, never how big it is.
                 let size = keys.num("size", &mut self.diags).unwrap_or(12.0);
@@ -2173,7 +2175,10 @@ impl Compiler {
                 let pos = self.point(at, xf, line);
                 let mut keys = self.keys(keys.clone());
                 self.no_opacity(&mut keys, "`math`");
-                let anchor = keys.anchor(&mut self.diags);
+                let (anchor, mut valign) = keys.anchor(&mut self.diags);
+                if let Some(old) = keys.valign(&mut self.diags) {
+                    valign = old;
+                }
                 let size = keys.num("size", &mut self.diags).unwrap_or(12.0);
                 let color = keys
                     .color("color", &mut self.diags)
@@ -2206,6 +2211,13 @@ impl Compiler {
                 self.no_ends(&paint, line, "`math`");
                 match math::typeset(latex, size, color, style) {
                     Ok(set) => {
+                        // The anchor names a point of the measured box: the
+                        // baseline is where the formula is set, so `north` has
+                        // to lift it by the ascent the engine reported.
+                        let pos = P::new(
+                            pos.x,
+                            pos.y + valign.shift_math(set.metrics.ascent, set.metrics.descent),
+                        );
                         if let Some(bg) = bg {
                             self.backdrop(
                                 pos,
@@ -4582,13 +4594,49 @@ struct BoxKeys {
 ///
 /// The nine compass words, plus the three short spellings `text` has always
 /// taken, so that `anchor=` reads the same on a label and on a box.
+/// The words `anchor=` on a line of type takes, and the two axes each names.
+///
+/// The compass words are `Shape::sign`'s table, so `anchor=north_east` and
+/// `(a.north_east)` name one point; `base`, `base_west` and `base_east` are the
+/// baseline spellings, which only a line of type has. TikZ spells them with a
+/// space (`anchor=base west`); here the two halves are joined with `_`, as they
+/// are in `(a.north_east)`.
+fn anchor_pair(word: &str) -> Option<(Anchor, VAlign)> {
+    Some(match word {
+        "base" => (Anchor::Center, VAlign::Base),
+        "base_west" => (Anchor::West, VAlign::Base),
+        "base_east" => (Anchor::East, VAlign::Base),
+        "north" => (Anchor::Center, VAlign::North),
+        "south" => (Anchor::Center, VAlign::South),
+        "west" => (Anchor::West, VAlign::Center),
+        "east" => (Anchor::East, VAlign::Center),
+        "center" => (Anchor::Center, VAlign::Center),
+        "north_west" => (Anchor::West, VAlign::North),
+        "north_east" => (Anchor::East, VAlign::North),
+        "south_west" => (Anchor::West, VAlign::South),
+        "south_east" => (Anchor::East, VAlign::South),
+        _ => return None,
+    })
+}
+
+/// The words a "did you mean" hint offers for an anchor on a line of type.
+const ANCHORS_TEXT: [&str; 12] = [
+    "base",
+    "center",
+    "north",
+    "south",
+    "east",
+    "west",
+    "north_east",
+    "north_west",
+    "south_east",
+    "south_west",
+    "base_west",
+    "base_east",
+];
+
 fn hang_sign(word: &str) -> Option<(f32, f32)> {
-    match word {
-        "w" => Some((-1.0, 0.0)),
-        "c" => Some((0.0, 0.0)),
-        "e" => Some((1.0, 0.0)),
-        _ => Shape::sign(word),
-    }
+    Shape::sign(word)
 }
 
 fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
@@ -5658,17 +5706,23 @@ struct Keys {
     wrote_ink: bool,
 }
 
-/// Which part of a line of text its point names.
+/// Which part of a line of text its point names, vertically.
+///
+/// The three box words are the ones a shape has too — `north` is the top of the
+/// line box, `center` its middle, `south` its bottom — and `base` is the
+/// baseline, which a shape does not have. A word may name both axes at once
+/// (`north_east`); the horizontal half is `Anchor`, and it is the same table a
+/// shape reads for `(name.north_east)`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum VAlign {
-    /// The baseline. Default, and what a point on a page usually means.
-    Base,
+    /// The top of the line box.
+    North,
     /// The middle of the line box: what a row of a table means.
-    Middle,
-    /// The top of the ascent.
-    Top,
-    /// The bottom of the descent.
-    Bottom,
+    Center,
+    /// The bottom of the line box.
+    South,
+    /// The baseline. What a point on a page usually means, and the default.
+    Base,
 }
 
 impl VAlign {
@@ -5676,15 +5730,27 @@ impl VAlign {
     /// a block of `lines` lines whose baselines are one `line_gap` apart.
     ///
     /// Only the lines *below* the first matter: the anchor names the edge of the
-    /// whole block, and every line after the first sits lower. `top` and `base`
+    /// whole block, and every line after the first sits lower. `north` and `base`
     /// are therefore the same whatever the count is.
     fn shift(self, face: Face, size: f32, font: &Font, lines: usize) -> f32 {
         let below = (lines.saturating_sub(1)) as f32 * line_gap(size);
         match self {
             VAlign::Base => 0.0,
-            VAlign::Middle => -face.half(font) * size + below / 2.0,
-            VAlign::Top => -face.ascent(font) * size,
-            VAlign::Bottom => face.descent(font) * size + below,
+            VAlign::Center => -face.half(font) * size + below / 2.0,
+            VAlign::North => -face.ascent(font) * size,
+            VAlign::South => face.descent(font) * size + below,
+        }
+    }
+
+    /// The same, for a formula: the engine measured its box, and those numbers
+    /// are the ones to place it by — a formula's descent is deeper than a line
+    /// of text's, so `north` / `south` / `center` come from `metrics`.
+    fn shift_math(self, up: f32, down: f32) -> f32 {
+        match self {
+            VAlign::Base => 0.0,
+            VAlign::Center => -(up - down) * 0.5,
+            VAlign::North => -up,
+            VAlign::South => down,
         }
     }
 }
@@ -5771,41 +5837,82 @@ impl Keys {
         }
     }
 
-    /// `anchor=` on a run of text: which part of the line the point names.
+    /// `anchor=` on a run of text or a formula: which point of its box the
+    /// coordinate names.
     ///
-    /// Only the horizontal component: the vertical one is `valign=`, and a
-    /// corner word would have to guess which of the two it meant. `west` and
-    /// the other compass words are accepted as the long spellings of `w`, so
-    /// `anchor=` says the same thing on a label and on a box.
-    fn anchor(&mut self, diags: &mut Vec<Diag>) -> Anchor {
+    /// One word may name both axes. The nine compass words are the ones a shape
+    /// reads for `(name.north_east)` — one table, two readers — and `base`, plus
+    /// `base_west` / `base_east`, are the three a line of type has and a shape
+    /// does not. So `anchor=` says the same thing on a label and on a box, as in
+    /// TikZ, and `west` is the middle of the left edge there too.
+    fn anchor(&mut self, diags: &mut Vec<Diag>) -> (Anchor, VAlign) {
         let Some(k) = self.take("anchor") else {
-            return Anchor::West;
+            return (Anchor::West, VAlign::Base);
         };
         match k.value {
-            Some(Value::Ident(name)) => match name.as_str() {
-                "w" | "west" => Anchor::West,
-                "c" | "center" => Anchor::Center,
-                "e" | "east" => Anchor::East,
-                _ => {
+            Some(Value::Ident(name)) => match anchor_pair(&name) {
+                Some(pair) => pair,
+                None => {
+                    let hint = nearest(&name, &ANCHORS_TEXT)
+                        .map(|n| format!("，是不是 `{n}`？"))
+                        .unwrap_or_default();
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "`anchor={name}` 不认识，只有 `w` `c` `e`（或 `west` `center` `east`）"
+                            "`anchor={name}` 不认识{hint}；方位有 {}",
+                            ANCHORS_TEXT.join(" ")
                         ),
                     });
-                    Anchor::West
+                    (Anchor::West, VAlign::Base)
                 }
             },
             _ => {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`anchor=` 要 `w` `c` 或 `e`".to_string(),
+                    msg: "`anchor=` 要一个方位名，比如 `base` 或 `north_east`"
+                        .to_string(),
                 });
-                Anchor::West
+                (Anchor::West, VAlign::Base)
             }
         }
+    }
+
+    /// `valign=` was the vertical half of the anchor, before `anchor=` took both
+    /// axes. It still reads, so that an old figure says what to write instead of
+    /// "unknown key", and it maps onto the word that means the same point.
+    fn valign(&mut self, diags: &mut Vec<Diag>) -> Option<VAlign> {
+        let k = self.take("valign")?;
+        let word = match &k.value {
+            Some(Value::Ident(word)) => word.as_str(),
+            _ => "",
+        };
+        let today = match word {
+            "base" => "base",
+            "middle" => "center",
+            "top" => "north",
+            "bottom" => "south",
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`valign=` 收 `base` `middle` `top` `bottom`".to_string(),
+                });
+                return None;
+            }
+        };
+        diags.push(Diag {
+            line: k.line,
+            col: k.col,
+            msg: format!("`valign={word}` 并进了 `anchor=`：这里写 `anchor={today}`"),
+        });
+        Some(match word {
+            "middle" => VAlign::Center,
+            "top" => VAlign::North,
+            "bottom" => VAlign::South,
+            _ => VAlign::Base,
+        })
     }
 
     /// `anchor=` on a box: which of its nine points the box is hung by.
@@ -5852,43 +5959,6 @@ impl Keys {
                     msg: format!("键 `{name}` 要一个数，或一对 `(宽, 高)`"),
                 });
                 None
-            }
-        }
-    }
-
-    /// `valign=` for `text`: which part of the line the point names.
-    ///
-    /// The default is the baseline, because that is what a point on a page
-    /// means; `middle` is what a row means, and a row is how a figure that
-    /// lays itself out thinks.
-    fn valign(&mut self, diags: &mut Vec<Diag>) -> VAlign {
-        let Some(k) = self.take("valign") else {
-            return VAlign::Base;
-        };
-        match k.value {
-            Some(Value::Ident(name)) => {
-                match name.as_str() {
-                    "base" => VAlign::Base,
-                    "middle" => VAlign::Middle,
-                    "top" => VAlign::Top,
-                    "bottom" => VAlign::Bottom,
-                    _ => {
-                        diags.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: format!("`valign={name}` 不认识，只有 `base` `middle` `top` `bottom`"),
-                    });
-                        VAlign::Base
-                    }
-                }
-            }
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`valign=` 要 `base` `middle` `top` 或 `bottom`".to_string(),
-                });
-                VAlign::Base
             }
         }
     }

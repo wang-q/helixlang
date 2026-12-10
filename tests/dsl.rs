@@ -320,10 +320,10 @@ fn an_opacity_that_is_not_a_number_is_reported() {
 
 #[test]
 fn text_is_anchored_on_its_baseline() {
-    let fig = ok("text (100, 50) \"abc\" size=10 anchor=e;");
+    let fig = ok("text (100, 50) \"abc\" size=10 anchor=base_east;");
     assert!(
         fig.bounds.max.x <= 100.0 + 1e-3,
-        "anchor=e 时右端不该越过 100"
+        "anchor=base_east 时右端不该越过 100"
     );
     assert!(fig.bounds.max.y > 50.0, "写字要往上长");
     assert!(fig.bounds.min.y < 50.0, "也要有一点下伸");
@@ -771,7 +771,7 @@ fn the_number_of_copies_can_come_from_the_caller() {
         ),
     );
     let fig = compile_with(
-        "let row = 400 - ( $i - 1 ) * 20 for $rows;\ntext (0, $row) $names size=12 valign=middle;",
+        "let row = 400 - ( $i - 1 ) * 20 for $rows;\ntext (0, $row) $names size=12 anchor=west;",
         &vars,
     )
     .expect("应该编译得过");
@@ -914,10 +914,10 @@ fn the_copy_number_starts_at_one() {
     assert_eq!(bottoms, vec![101.0, 102.0, 103.0]);
 }
 
-/// `valign=middle` 把一个点从基线挪到行心，用的是这一个字面的度量。
+/// `anchor=west` 指的是一行盒子西边的中点：纵向挪到行心，横向仍贴左。
 #[test]
-fn valign_places_a_line_by_its_middle() {
-    let fig = ok("text (0, 0) \"x\" size=10 valign=middle;");
+fn a_compass_anchor_places_a_line_by_its_edge() {
+    let fig = ok("text (0, 0) \"x\" size=10 anchor=west;");
     let Item::Text { pos, .. } = &fig.items[0] else {
         panic!("应该是一段文字");
     };
@@ -925,7 +925,7 @@ fn valign_places_a_line_by_its_middle() {
     assert!((pos.y - want).abs() < 1e-4, "{} vs {want}", pos.y);
 }
 
-/// 没写 `valign` 就还是基线：老图一个像素都不动。
+/// 没写 `anchor` 就还是基线、贴左：老图一个像素都不动。
 #[test]
 fn text_still_lands_on_its_baseline_by_default() {
     let fig = ok("text (0, 0) \"x\" size=10;");
@@ -933,14 +933,14 @@ fn text_still_lands_on_its_baseline_by_default() {
         panic!("应该是一段文字");
     };
     assert_eq!(pos.y, 0.0);
-    assert!(err("text (0, 0) \"x\" valign=center;").contains("`valign=center`"));
+    assert!(err("text (0, 0) \"x\" anchor=middle;").contains("`anchor=middle`"));
 }
 
 /// `rotate=` 把一段字在原地转过来：中轴是它自己那个盒子的中心，宽高跟着换。
 #[test]
 fn a_turned_run_turns_in_place() {
-    let flat = ok("text (0, 0) \"abc\" size=10 mono anchor=c valign=middle;");
-    let up = ok("text (0, 0) \"abc\" size=10 mono anchor=c valign=middle rotate=90;");
+    let flat = ok("text (0, 0) \"abc\" size=10 mono anchor=center;");
+    let up = ok("text (0, 0) \"abc\" size=10 mono anchor=center rotate=90;");
     let centre = |fig: &helixlang::Figure| {
         P::new(
             (fig.bounds.min.x + fig.bounds.max.x) * 0.5,

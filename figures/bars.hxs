@@ -30,27 +30,27 @@ rect (513, 60) (541, $( $base + 70 * $unit )) fill=track;
 
 layer 2;
 // 刻度：写在框外，右对齐到框的左沿。
-text (80, 60) "0" anchor=e size=11 color=text_dim;
-text (80, $( $base + 20 * $unit )) "20" anchor=e size=11 color=text_dim;
-text (80, $( $base + 40 * $unit )) "40" anchor=e size=11 color=text_dim;
-text (80, $( $base + 60 * $unit )) "60" anchor=e size=11 color=text_dim;
-text (80, $( $base + 80 * $unit )) "80" anchor=e size=11 color=text_dim;
-text (80, $( $base + 100 * $unit )) "100" anchor=e size=11 color=text_dim;
+text (80, 60) "0" anchor=base_east size=11 color=text_dim;
+text (80, $( $base + 20 * $unit )) "20" anchor=base_east size=11 color=text_dim;
+text (80, $( $base + 40 * $unit )) "40" anchor=base_east size=11 color=text_dim;
+text (80, $( $base + 60 * $unit )) "60" anchor=base_east size=11 color=text_dim;
+text (80, $( $base + 80 * $unit )) "80" anchor=base_east size=11 color=text_dim;
+text (80, $( $base + 100 * $unit )) "100" anchor=base_east size=11 color=text_dim;
 
 // 样本名：柱心就是格子中心（框左沿 + 半格）。
-text (113, 44) "S1" anchor=c size=11 color=text_dim;
-text (159, 44) "S2" anchor=c size=11 color=text_dim;
-text (205, 44) "S3" anchor=c size=11 color=text_dim;
-text (251, 44) "S4" anchor=c size=11 color=text_dim;
-text (297, 44) "S5" anchor=c size=11 color=text_dim;
-text (343, 44) "S6" anchor=c size=11 color=text_dim;
-text (389, 44) "S7" anchor=c size=11 color=text_dim;
-text (435, 44) "S8" anchor=c size=11 color=text_dim;
-text (481, 44) "S9" anchor=c size=11 color=text_dim;
-text (527, 44) "S10" anchor=c size=11 color=text_dim;
+text (113, 44) "S1" anchor=base size=11 color=text_dim;
+text (159, 44) "S2" anchor=base size=11 color=text_dim;
+text (205, 44) "S3" anchor=base size=11 color=text_dim;
+text (251, 44) "S4" anchor=base size=11 color=text_dim;
+text (297, 44) "S5" anchor=base size=11 color=text_dim;
+text (343, 44) "S6" anchor=base size=11 color=text_dim;
+text (389, 44) "S7" anchor=base size=11 color=text_dim;
+text (435, 44) "S8" anchor=base size=11 color=text_dim;
+text (481, 44) "S9" anchor=base size=11 color=text_dim;
+text (527, 44) "S10" anchor=base size=11 color=text_dim;
 
 // 最高的那根有一圈暖色描边，值写在柱顶。
-text (251, $( $base + 91 * $unit + 8 )) "91" anchor=c size=12 color=warm;
+text (251, $( $base + 91 * $unit + 8 )) "91" anchor=base size=12 color=warm;
 
 text (90, 378) "每个样本的读段数" size=16 color=text;
-text (550, 378) "单位：百万条" anchor=e size=11 color=text_dim;
+text (550, 378) "单位：百万条" anchor=base_east size=11 color=text_dim;

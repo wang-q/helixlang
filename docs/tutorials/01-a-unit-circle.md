@@ -126,7 +126,7 @@ line (t) ($tx, $cy) stroke=warm width=3 cap=round;
 **坐标的一个分量只能是一个数，或一个 `$( … )`。** 想写"横坐标比 `px` 少 8"，得把整个分量括起来：
 
 ```hxs
-math ($( $px - 8 ), 300) "\sin\alpha" anchor=e;
+math ($( $px - 8 ), 300) "\sin\alpha" anchor=base_east;
 ```
 
 写成 `($px - 8, 300)` 会报"`-` 不是一个数"：括号里的逗号是坐标的分隔符，减号在那儿是下一项的开头。这条规则看着啰嗦，换来的是坐标永远只有两种形状——数，或点。
@@ -187,7 +187,7 @@ x 轴三个刻度、y 轴四个，和原图一样：`-1`、`-1/2`、`1` 与 `-1`
 style tick = stroke=text_secondary width=1.2;
 each $x, $t in ($x1, "-1"), ($xm, "-\frac{1}{2}"), ($x2, "1") {
   line ($x, $dn) ($x, $up) style=tick;
-  math ($x, $lab) "$t" size=13 color=text_secondary anchor=c bg=bg;
+  math ($x, $lab) "$t" size=13 color=text_secondary anchor=base bg=bg;
 }
 ```
 
@@ -205,7 +205,7 @@ each $x, $t in ($x1, "-1"), ($xm, "-\frac{1}{2}"), ($x2, "1") {
 数字落在轴上，可是**网格线也落在轴上**——`1` 的位置正是 `cx + 2h`，一条竖线从那里穿过去。原图用 `node[fill=white]` 解决，这里用 `bg=`。展开之后，那七行各自长这样（拿 `1` 那个说）：
 
 ```hxs
-math ($x2, $lab) "1" size=13 color=text_secondary anchor=c bg=bg;
+math ($x2, $lab) "1" size=13 color=text_secondary anchor=base bg=bg;
 ```
 
 `bg=bg` 是"拿调色板的 `bg` 这个色当底"：键名与颜色名撞在一起，读作一件东西。编译期在这一行**之前**插一块同色矩形，尺寸是字的墨盒再各加 `inset=`（默认 2）。于是网格线停在字的边上，而不是从数字中间划过去。
@@ -229,17 +229,17 @@ math ($x2, $lab) "1" size=13 color=text_secondary anchor=c bg=bg;
 - `inset` 不跟着 `scale` 缩，和 `width=`、`corner=` 同一边：它是"这一笔画到哪儿"。
 - 一块底只盖住它底下那一个图元。要给整段话垫底，写一条 `rect`，不要让每条 `text` 各垫一块。
 
-`anchor=c` 是按**公式盒**居中：`-\frac{1}{2}` 的盒宽含负号和分数，所以负号在左、分数在右，视觉重心略偏右。原图也是这个排法——这不是偏移，是公式的形状。
+`anchor=base` 是按**公式盒**居中：`-\frac{1}{2}` 的盒宽含负号和分数，所以负号在左、分数在右，视觉重心略偏右。原图也是这个排法——这不是偏移，是公式的形状。
 
 ## 6. 三条线的名字与右侧的卡
 
 `sin α` / `cos α` / `tan α` 贴着各自的线放，同样带底色：
 
 ```hxs
-math ($( $px - 8 ), $( ($cy + $py) / 2 - 4 )) "\sin\alpha" size=14 color=miss anchor=e bg=bg;
-math ($( ($cx + $px) / 2 ), $( $cy - 18 )) "\cos\alpha" size=14 color=accent anchor=c bg=bg;
-math ($( $tx + 8 ), $( $cy + 24 )) "\tan\alpha" size=14 color=warm anchor=w bg=bg;
-math ($( $cx + 30 ), $( $cy + 7 )) "\alpha" size=14 color=match anchor=c;
+math ($( $px - 8 ), $( ($cy + $py) / 2 - 4 )) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
+math ($( ($cx + $px) / 2 ), $( $cy - 18 )) "\cos\alpha" size=14 color=accent anchor=base bg=bg;
+math ($( $tx + 8 ), $( $cy + 24 )) "\tan\alpha" size=14 color=warm anchor=base_west bg=bg;
+math ($( $cx + 30 ), $( $cy + 7 )) "\alpha" size=14 color=match anchor=base;
 ```
 
 三个 `anchor` 各说一件事：红线的名字在线**左边**（`e`，这一点是右端，字往左排），蓝线的名字在线**下面居中**（`c`），橙线的名字在竖线**右边**（`w`，这一点是左端）。`α` 没有底色：它在扇形里，扇形的填充已经把它和网格隔开了；颜色跟着扇形走——原图的 `anglecolor` 也是绿的，橙只留给正切线。
@@ -257,7 +257,7 @@ text (526, 426) "同一个角，三条线各量一次" size=12 color=text_second
 卡里的公式各用自己的线色，读者不必回头找哪条线是哪个：
 
 ```hxs
-math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=w;
+math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
 text (526, 366) "红线的长度" size=11 color=text_dim;
 ```
 
@@ -329,16 +329,16 @@ style tick = stroke=text_secondary width=1.2;
 // 一对（位置、写法），块体里的两句各取一个。源码在这里是两个 `\foreach`。
 each $x, $t in ($x1, "-1"), ($xm, "-\frac{1}{2}"), ($x2, "1") {
   line ($x, $dn) ($x, $up) style=tick;
-  math ($x, $lab) "$t" size=13 color=text_secondary anchor=c bg=bg;
+  math ($x, $lab) "$t" size=13 color=text_secondary anchor=base bg=bg;
 }
 each $y, $t in ($y1, "-1"), ($ym, "-\frac{1}{2}"), ($yn, "\frac{1}{2}"), ($y2, "1") {
   line ($lf, $y) ($rt, $y) style=tick;
-  math ($nx, $( $y - 5 )) "$t" size=13 color=text_secondary anchor=e bg=bg;
+  math ($nx, $( $y - 5 )) "$t" size=13 color=text_secondary anchor=base_east bg=bg;
 }
 
 // 轴名。`x` 落在箭头右侧、与轴同高；`y` 在箭头顶上。
-math (480, $( $cy - 8 )) "x" size=14 color=text_secondary anchor=w;
-math ($cx, 500) "y" size=14 color=text_secondary anchor=c;
+math (480, $( $cy - 8 )) "x" size=14 color=text_secondary anchor=base_west;
+math ($cx, 500) "y" size=14 color=text_secondary anchor=base;
 
 layer 1;
 // 扇形从圆心起，半径 r/2.6；`inner=0` 就是实心的那块，不是环。
@@ -354,21 +354,21 @@ line (t) ($tx, $cy) stroke=warm width=3 cap=round; // 正切
 
 layer 2;
 // 三条线的名字贴着线放，各自带一块底色压住网格。
-math ($( $px - 8 ), $( ($cy + $py) / 2 - 4 )) "\sin\alpha" size=14 color=miss anchor=e bg=bg;
-math ($( ($cx + $px) / 2 ), $( $cy - 18 )) "\cos\alpha" size=14 color=accent anchor=c bg=bg;
-math ($( $tx + 8 ), $( $cy + 24 )) "\tan\alpha" size=14 color=warm anchor=w bg=bg;
-math ($( $cx + 30 ), $( $cy + 7 )) "\alpha" size=14 color=match anchor=c;
+math ($( $px - 8 ), $( ($cy + $py) / 2 - 4 )) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
+math ($( ($cx + $px) / 2 ), $( $cy - 18 )) "\cos\alpha" size=14 color=accent anchor=base bg=bg;
+math ($( $tx + 8 ), $( $cy + 24 )) "\tan\alpha" size=14 color=warm anchor=base_west bg=bg;
+math ($( $cx + 30 ), $( $cy + 7 )) "\alpha" size=14 color=match anchor=base;
 
 // 右侧的信息卡：一块淡红底，三行公式各用自己的线色。
 rect (500, 175) (760, 485) corner=14 fill=miss@0.09 stroke=miss@0.28 width=1;
 text (526, 452) "单位圆上的 30°" size=18 color=text;
 text (526, 426) "同一个角，三条线各量一次" size=12 color=text_secondary;
 
-math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=w;
+math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
 text (526, 366) "红线的长度" size=11 color=text_dim;
-math (526, 320) "\cos 30^\circ = \frac{\sqrt{3}}{2}" size=18 color=accent anchor=w;
+math (526, 320) "\cos 30^\circ = \frac{\sqrt{3}}{2}" size=18 color=accent anchor=base_west;
 text (526, 300) "蓝线的长度" size=11 color=text_dim;
-math (526, 254) "\tan 30^\circ = \frac{1}{\sqrt{3}}" size=18 color=warm anchor=w;
+math (526, 254) "\tan 30^\circ = \frac{1}{\sqrt{3}}" size=18 color=warm anchor=base_west;
 text (526, 234) "橙线的长度" size=11 color=text_dim;
 
 text (526, 200) "所有长度都按 r = 130 px 量" size=11 color=text_dim;

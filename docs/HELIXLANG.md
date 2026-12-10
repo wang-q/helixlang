@@ -134,7 +134,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `grid` | `grid <角> <角> step=<数或(x,y)> [phase=<origin \| corner>] 键…;` | 网格：两角定框、一个步长（一项写 0 则那一向不画）；相位默认挂在**语句自己的原点**上（与 TikZ 一样，框角不齐就没有边线），`phase=corner` 改挂两角的最小值；一行一条 `line`，不发新 IR |
 | `circle` | `circle <圆心> r=<数> [name=<标识>] 键…;` / `circle <圆心> through=<名字> …` / `circle fit <坐标>… [pad=<数>] 键…;` | `r`、`through`，或围出来；`name` 给九个方位，`east` 落在圆上 |
 | `meet` | `meet (<名字>) (<名字>) …;`（`[take=<方向>] name=<标识>`） | 两条有名字的路径的交点：两个圆、一个圆与一条线、两条线；`take=` 按方向挑一个，只有一个交点时可以不写 |
-| `text` | `text <位置> "文本" 键…;` | 正文；横向锚点由 `anchor=` 给，纵向默认基线，`valign=` 可以改；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `above` |
+| `text` | `text <位置> "文本" 键…;` | 正文；`anchor=` 说这个点指的是字盒的哪个方位（默认 `base_west`：基线的左端）；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `above` |
 | `math` | `math <位置> "LaTeX" [inline] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义 |
 | `row` | `row <左端> 键… { "文本" ; math "LaTeX" ; … }` | 一行横排若干段，正文与公式混着来；整行一个字号、一个颜色、一个 `gap=`，段宽量出来接着排（§2.5「一行里排几段」） |
 | `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，默认 `fill=text` |
@@ -347,7 +347,8 @@ TikZ 在路径中间开关选项，这里一条语句就是整条路径，选项
 
 `size=` 之后那一个点是**锚点**，`anchor=` 说盒子的哪一边落在它上面，取值与 `(名字.方位)`
 同一张表（§2.4），默认 `center`。于是 `anchor=west` 读作"盒子从这点往右长"，
-`anchor=north_east` 读作"盒子从这点往左下长"。贴着一个盒子再摆一个盒子，只需要写那条缝：
+`anchor=north_east` 读作"盒子从这点往左下长"。同一张表也给一行字用（§2.5），所以
+`text … anchor=north` 与 `(b.north)` 指的是同一种点。贴着一个盒子再摆一个盒子，只需要写那条缝：
 
 ```hxs
 rect (140, 208) size=(160, 56) name=load;                        // 盒子中心在 (140, 208)
@@ -485,8 +486,7 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `shadeangle` | 度（仅渐变的 `fill=`）：这层过渡朝哪边走，零度是上到下、`90` 是左到右，TikZ 的 `shading angle`。`fill=` 不是渐变时报错，平涂没有方向可转 | `0` |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写一列数，一个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` |
 | `opacity` | `0..1` | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
-| `anchor` | `w` / `c` / `e`（`text` `math`，只管横向，长写法 `west` / `center` / `east` 也收）；九个方位名（仅 `rect` `ellipse`）：这个方位落在那个点上，尺寸来自 `size=` 或字撑开 | `w`（`rect` 与 `ellipse` 是 `center`） |
-| `valign` | `base` / `middle` / `top` / `bottom`（仅 `text`，纵向锚点） | `base` |
+| `anchor` | 这个点指的是盒子的哪个方位。`text` `math`：`center` / `north` / `south` / `east` / `west` / 四个角，以及基线的三种 `base` / `base_west` / `base_east`；`rect` `ellipse`：前九个（框没有基线）。与 `(名字.north_east)` 读同一张表 | `base_west`（`rect` 与 `ellipse` 是 `center`） |
 | `size` | 数（仅 `text` `math` `row`，字号）；一个数或 `(宽, 高)`（仅 `rect` `ellipse`，盒子的尺寸，`rect (点) size=…` 那一种写法） | `12`；`rect` `ellipse` 无 |
 | `fit` | 裸标志（仅 `rect`、`ellipse` 与 `circle`）：后面的坐标是要围住的东西，不是角 | 不写即不围 |
 | `pad` | 数（仅 `fit`，逻辑像素）：框往四周推出去多少，可为负；不随 `scale=` 缩 | `0` |
@@ -664,7 +664,7 @@ bevel。上限是 `miterlimit=`，TikZ 的 `miter limit`，初始值 10，要一
   自己的键时，两个角度相加。
 - `style` 定义在 `group` 外可见，在 `group` 内局部。
 - **键的合并顺序**：语句上的键 > 引用的 `style` > 默认值。样式可以引用样式
-  （`style leaf = size=12 color=text_dim anchor=w;`），引用链有上限（当前 9 层）；更深或循环引用都按“引用了自己”报错。
+  （`style leaf = size=12 color=text_dim anchor=base_west;`），引用链有上限（当前 9 层）；更深或循环引用都按“引用了自己”报错。
 - **`style` 先定义、后使用**：编译是单遍的，样式表按作用域顺序累积。这不是缺陷——
   先定义后用的图，从上往下读就是它的求值顺序。
 
@@ -681,12 +681,33 @@ bevel。上限是 `miterlimit=`，TikZ 的 `miter limit`，初始值 10，要一
 写出来的：`\n` 断行，`[字]{color=墨}` 让这几个字换个颜色，`[字]{cut=bold}` / `[字]{cut=italic}` 换字面（下一节）。
 **按宽度折行不做**——那是排版器断行，要有"这段多宽"这个输入，而 `text` 的宽度是量出来的结果。
 
+#### 一个点指的是字盒的哪一边
+
+`anchor=` 收九个方位，与形状的、`(名字.north_east)` 的**同一张表**：`north` 是行盒的顶、
+`south` 是底、`center` 是两维中心，四个角是两个方向的合成。另有三种只有一行字才有，因为
+形状没有基线：`base` 是基线居中、`base_west` 与 `base_east` 是基线的两端。不写 `anchor=`
+就是 `base_west`，点在基线的左端，与从前一样。
+
+```text
+text (100, 60) "ab" anchor=center;       // 字的中心落在 (100, 60)
+text (b.north) "标注" anchor=south;      // 字坐在 b 的北边，底边贴着那个点
+math (100, 60) "\frac{a}{b}" anchor=center;
+```
+
+TikZ 把基线那三种写成两个词（`anchor=base west`），这里连成一个（`base_west`），与
+`north_east` 同一个写法。字盒是**行盒**，不是墨迹：上边留给大写字母、下边留给降部，所以
+`anchor=south` 的底边在降部上、不在最下面那个字母的笔画上。公式的盒子由排版引擎量
+（`Math::metrics`），`math` 的 `north` / `south` / `center` 用的是那一份，不是行盒的估值。
+
+`valign=` 是这件事从前的一半（只管纵向），已经并进 `anchor=`：写它报一条错，并给出该写的
+那个词（`valign=middle` → `anchor=center`）。
+
 #### 多行、行内换色与字面
 
 TikZ 里这三件事是 `align=center` 加 `\\`、`\textcolor`、`\textbf` 与 `\emph`。这里都在字符串里：
 
 ```text
-text (360, 272) "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=c valign=bottom;
+text (360, 272) "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=south;
 text (400, 310) "[Proposition I]{cut=bold}" size=16;
 text (400, 284) "[To construct an [equilateral triangle]{color=warm} on a given line.]{cut=italic}" size=16;
 ```
@@ -737,9 +758,9 @@ text (400, 284) "[To construct an [equilateral triangle]{color=warm} on a given 
 
 三件事与一行一段时不同：
 
-- **锚点量的是整块。** `anchor=` 管每一行的左右对齐（块内各行按同一侧对齐），`valign=top` /
-  `base` 与行数无关，`middle` / `bottom` 随行数下沉——所以"坐在一条线的上方"写
-  `valign=bottom`，不必知道有几行。
+- **锚点量的是整块。** `anchor=` 管每一行的左右对齐（块内各行按同一侧对齐），纵向说的是整块的
+  哪一条边：`north` 与 `base` 与行数无关，`center` / `south` 随行数下沉——所以"坐在一条线的
+  上方"写 `anchor=south`，不必知道有几行。
 - **一块字里每段都是一个 `Item::Text`。** 写出端照旧，读回端不需要知道它们原本是一句话。
 - **一行一段仍走原来那条路，字节不变。** 多行或多色才逐段算位置。
 
@@ -787,7 +808,7 @@ row (60, 240) size=15 gap=5 { "半径 " ; math "r" ; " 的圆面积是 " ; math 
 字符串：
 
 ```text
-text ($gap_x, $row_y) $items:gap decimals=2 size=$small mono anchor=e;
+text ($gap_x, $row_y) $items:gap decimals=2 size=$small mono anchor=base_east;
 text ($page_left, $row_y) $items:name decimals=0 pad=2 prefix="L" size=$small mono;
 ```
 
@@ -831,8 +852,8 @@ text ($page_left, $row_y) $items:name decimals=0 pad=2 prefix="L" size=$small mo
 网格线读起来像污点。`bg=` 给这一行垫一块底色，就是 TikZ 的 `node[fill=white]`：
 
 ```text
-math ($x2, $lab) "1" size=13 color=text_secondary anchor=c bg=bg;
-math ($px - 8, 300) "\sin\alpha" size=14 color=miss anchor=e bg=bg inset=3;
+math ($x2, $lab) "1" size=13 color=text_secondary anchor=base bg=bg;
+math ($px - 8, 300) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg inset=3;
 ```
 
 `bg=` 收一个颜色（`none` 与不写同义）。编译期在文字之前插一块同色矩形，尺寸取**墨盒**
@@ -943,21 +964,22 @@ text (…) $fills:label size=$( $bar_size * ( width( $fills:label, $bar_size ) +
    `\b` 恰好是常见转义符。
 2. **颜色与字号只能由 DSL 给**。`\color`、`\Huge`、`\small` 一律报错；只给一个 `size`，
    四档 script 比例由排版引擎内部算。颜色因此只在一处管。
-3. **位置默认是基线，`text` 可以换成行的中间**。`anchor` 只管横向（`w` `c` `e`）；`text`
-   另有 `valign=base|middle|top|bottom`，说这个点指的是行的哪一条边。`middle` 是"这一行
-   的中心"——表格的一行、面板的一行都是这么想的，换算用的 ascent/descent 与正文量宽出
-   同一份表，所以图里按行心排的字和渲染端画出来的行盒不会差半个像素。`math` 只有基线：公式的
-   descent 比文字深（`\frac` 的分母会往下探），按包围盒对齐会让同一行的公式与文字错开半
-   个行高，这是排版上最刺眼的错。宽度、ascent、descent 取字体表，不许自己估。
+3. **位置默认是基线，`anchor=` 说这个点指的是盒子的哪一边**。一个词管两维，与形状的九个
+   方位、坐标的 `(名字.north_east)` 是同一张表：`north` 是行盒的顶、`south` 是底、`center`
+   是两维中心，`base` / `base_west` / `base_east` 留在基线上（`text` 与 `math` 都收）。
+   `center` 是"这一行的中心"——表格的一行、面板的一行都是这么想的，换算用的 ascent/descent
+   与正文量宽出同一份表，所以图里按行心排的字和渲染端画出来的行盒不会差半个像素。公式的
+   descent 比文字深（`\frac` 的分母会往下探），它的包围盒由排版引擎量过，`math` 的 `north` /
+   `south` / `center` 用那一份。宽度、ascent、descent 取字体表，不许自己估。
 4. **正文的宽度取自字体字节，不是估的**。`helixlang::Font` 在编译时读 TTF 的 `head`
-   （upm）、`hhea`（ascent/descent）与 `hmtx`/`cmap`（每个字符的 advance），所以 `anchor=e`
+   （upm）、`hhea`（ascent/descent）与 `hmtx`/`cmap`（每个字符的 advance），所以 `anchor=base_east`
    正好结束在给的点上，包围盒是**行盒**——比字形墨迹高一点，上边留给大写字母、下边留给
    descender。**不再有一张旁路的字宽表**：表与子集是一份数据的两份抄本，改字体时只会有一份
    跟着变；字节只有一份，量的就是画的。cmap 里查不到的字，ASCII 按 0.55 em、其余按 1 em
    回退。**字有没有字形是另一回事**：渲染端的子集由 `tools/make_font_subset.py` 生成，缺字形
    它直接非零退出，因为那在渲染端是方块，而下游没有一处会报；`hxs --font` 交进来的字体没有
    这个闸门，缺字就按回退宽度量。**字偶距不建模**：两端都会 kern，实际一行比"字宽之和"
-   窄千分之几，`anchor=e` 时那点差落在左侧。
+   窄千分之几，`anchor=base_east` 时那点差落在左侧。
 
 #### 盒子内允许什么
 
@@ -1058,7 +1080,7 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 // 一棵三叶树，坐标自己算：枝、叶名、内部节点的支持度
 style branch = stroke=accent width=1.4 cap=round;
 style leaf   = size=12 color=text_dim;
-style num    = size=10 color=text_dim anchor=c;
+style num    = size=10 color=text_dim anchor=base;
 
 point (0, 0)    name=root;
 point (-60, 80) name=a;
@@ -1069,8 +1091,8 @@ line root (0, 80) (60, 80) style=branch;
 line (0, 80) (-60, 80) style=branch;
 line (0, 80) tip style=branch;
 
-text a "Homo sapiens" style=leaf anchor=e;   // 基线落在尖端，字往左排
-text b "Pan" style=leaf anchor=w;            // 右边的叶名往右排
+text a "Homo sapiens" style=leaf anchor=base_east;   // 基线落在尖端，字往左排
+text b "Pan" style=leaf anchor=base_west;            // 右边的叶名往右排
 text (4, 84) "72" style=num;                 // 支持度挂在枝上方 4px
 ```
 
@@ -1084,7 +1106,7 @@ tree (0, 0) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 ```text
 // RNA 的一对碱基：bend 画弧，字挂在弧顶上方
 bend (120, 300) (200, 300) angle=45 stroke=warm width=1.2;
-text (160, 332) "A–U" size=11 color=text_dim anchor=c;
+text (160, 332) "A–U" size=11 color=text_dim anchor=base;
 ```
 
 ```text
@@ -1095,8 +1117,8 @@ line (0, -20) (0, 20) stroke=text_dim width=1;
 
 ```text
 // 公式：位置就是基线，横向由 anchor 定
-math (120, 40) "F_{ST} = \frac{Var(p)}{\bar p\,\bar q}" size=22 color=text anchor=w;
-math (120, 10) "d_N/d_S = 1.42" size=14 color=text_dim anchor=w;
+math (120, 40) "F_{ST} = \frac{Var(p)}{\bar p\,\bar q}" size=22 color=text anchor=base_west;
+math (120, 10) "d_N/d_S = 1.42" size=14 color=text_dim anchor=base_west;
 ```
 
 ### 2.9 变量：一张图，多份数据
@@ -1105,7 +1127,7 @@ math (120, 10) "d_N/d_S = 1.42" size=14 color=text_dim anchor=w;
 
 ```text
 // 一张折线图的轴标签
-text ($gutter_x, $dy_m3) "1e-3" mono anchor=e size=$text color=text_dim;
+text ($gutter_x, $dy_m3) "1e-3" mono anchor=base_east size=$text color=text_dim;
 ```
 
 ```rust
@@ -1124,7 +1146,7 @@ let figure = helixlang::compile_with_font(source, &vars, &font)?; // 量字用�
 | --- | --- | --- |
 | `Var::Num(f64)` | `12` / `-4.5`（写成它自己，最短的能读回同一个 `f64` 的小数，不用指数） | 数字位：`size=`、`r=`、坐标的某一半；也可整个占一个文字位，见 §2.5 |
 | `Var::Point(f32, f32)` | `(12, -4)` | 整个坐标位：`circle $at r=3;` |
-| `Var::Text(String)` | `"…"`（连引号一起） | 字符串位：`text (0,0) $name anchor=w;` |
+| `Var::Text(String)` | `"…"`（连引号一起） | 字符串位：`text (0,0) $name anchor=base_west;` |
 | `Var::Word(String)` | 裸词：`accent`、`#6675942e` | 标识符位：`fill=$tint`、`stroke=$tone` |
 | `Var::Record` | 一行，按字段取：`$copy:heading` | 静态文案表也是这一种：整张表当一条交进来，见 §2.10 |
 | `Var::Nums` / `Points` / `Texts` / `Words` | 同上的第 i 项 | 见 §2.10 |
@@ -1400,7 +1422,7 @@ let row_y = $top_y - ( $i - 1 ) * $row_gap for $rows;
 ```text
 // 一行一根柱，够不着的画成 gap
 rect ($bar1_x, $row_y) ($( $bar1_x + max( $bar_w * $items:value, 1 ) ), $row_y + 10) fill=pick( $items:kept > 0, accent, gap );
-text ($page_left, $row_y) $items:name size=15 mono anchor=w color=$items:name_ink;
+text ($page_left, $row_y) $items:name size=15 mono anchor=base_west color=$items:name_ink;
 ```
 
 ```rust
@@ -1431,7 +1453,7 @@ vars.insert("copy".to_string(), Var::Record(copy_table));
 
 ```text
 text ($( $page_left - 4 ), $head) $copy:heading size=$heading_size ...;
-text ($gap_x, $axis_y) $copy:head_gap size=$small anchor=e ...;
+text ($gap_x, $axis_y) $copy:head_gap size=$small anchor=base_east ...;
 ```
 
 字段名是键名把 `.` 写成 `_`（`head.gap` → `head_gap`），这是从"键"到"标识符"的唯一
@@ -1445,7 +1467,7 @@ text ($gap_x, $axis_y) $copy:head_gap size=$small anchor=e ...;
 ```text
 // 键是数据算出来的，按 key 取行
 text ($( $ledger_x + 250 ), $omega_y) $lines[$verdict_key]:text
-     size=$( $verdict_size * $report ) valign=middle color=accent;
+     size=$( $verdict_size * $report ) anchor=center color=accent;
 ```
 
 `$lines` 是整份文案（一行一条 `key: text`，`key` 是完整键），`$verdict_key` 是调用方给的那一条，
@@ -1476,9 +1498,9 @@ text ($page_left, $foot_strip) $says[$stage]:strip size=$( $text_size * 1.05 ) c
 ```text
 // 方括号里是这一行的字段
 text ($( $key_left + $key_swatch / 2 ), $( $key_at - $ui_half * $key_mark_size ))
-     $lines[$key:mark]:text anchor=c size=$key_mark_size color=bg;
+     $lines[$key:mark]:text anchor=base size=$key_mark_size color=bg;
 text ($( $key_left + $key_swatch + $key_gap ), $( $key_at - $ui_half * $key_label_size ))
-     $lines[$key:name]:text anchor=w size=$key_label_size color=text_secondary;
+     $lines[$key:name]:text anchor=base_west size=$key_label_size color=text_secondary;
 ```
 
 `$key` 是色标那一张表（一行的色名 `own`、两条文案键 `name` / `mark`），`$lines` 是整份文案：
@@ -1543,7 +1565,7 @@ text ($mark_x1, $label_row) $mark_1:label size=12.5 color=$mark_1:ink;
 ```text
 each $x, $t in ($x1, "-1"), ($xm, "-\frac{1}{2}"), ($x2, "1") {
   line ($x, $dn) ($x, $up) style=tick;
-  math ($x, $lab) "$t" size=13 color=text_secondary anchor=c bg=bg;
+  math ($x, $lab) "$t" size=13 color=text_secondary anchor=base bg=bg;
 }
 ```
 
@@ -1626,10 +1648,10 @@ let row_line = $( $top_y - ( $i - 1 ) * $row_gap - $mono_half * $text ) for $cou
 也读的那张表里。别把 `0.335` 抄进文件——换了字体，抄进去的数不会跟着走，`$mono_half` 会。
 
 **一句话的宽也是这张表说的**：`width( $一句话, 字号 )`（§2.9.1）把这句话每个字的步进加
-起来，与 `anchor=c` / `anchor=e` 用的是同一个数。所以"后一句从前一句的右边起"也写在文件
+起来，与 `anchor=base` / `anchor=base_east` 用的是同一个数。所以"后一句从前一句的右边起"也写在文件
 里，不必让调用方去量一段文字、再交一个坐标上来。
 
-`face` 与 `size=` 在同一句上时，`valign=middle` 已经是这个位移，不必自己乘；要让两个
+`face` 与 `size=` 在同一句上时，`anchor=center` 已经是这个位移，不必自己乘；要让两个
 **不同字号**共用一条基线时，才把 `$mono_half * $size` 显式减出来。
 
 ## 3. IR
@@ -1700,9 +1722,10 @@ Style {
 1. `bounds` 是**所有可见图元**的包围盒；不画点的 `point` 不算，`point dot` 的算（半径 2 px）。`Figure::size()` 从它给出宽高。
 2. `items` 的顺序就是叠放顺序，没有 z 字段；要压在上面就写在后面。
 3. `Text` 与 `Math` 的 `pos` 是**换算到基线的锚点**，不是包围盒中心；`anchor` 只影响横向。
-   `valign` 决定作者给的那个点是行的哪条边，编译期把它换算成基线，所以 `pos` 最后仍是基线。
+   `anchor` 的纵向一半决定作者给的那个点是盒子的哪条边，编译期把它换算成基线，所以 `pos`
+   最后仍是基线。
    `Text` 的 `rotate` 是**绕自己那个盒子的中心**转的度数（逆时针为正），所以转过来的那段
-   字仍落在给它那一点上——`anchor=c valign=middle` 时，那一点就是盒子的中心。
+   字仍落在给它那一点上——`anchor=center` 时，那一点就是盒子的中心。
 
 **`lets` 是这一页对自己做的决定，读回来用。** `let ring0_in = $( 0.100 * $radius );` 说的是
 "第一圈从半径的一成起"——这是**图**的形状，可点击的地方得跟它对齐。所以编译产物把这一页
@@ -1935,7 +1958,7 @@ IR 是唯一的契约，任何渲染端都只认 `Item`。集成时只需要守�
 - `items` 的顺序就是叠放顺序；`Figure::layers()` 按 `layer` 切成若干 `&[Item]`，每层怎么给
   深度由消费方决定。
 - `bounds` 是所有可见图元的包围盒，`Figure::size()` 给出宽高；消费方按它摆位，不自行重算。
-- `Text` / `Math` 的 `pos` 是**基线锚点**（`valign` 已在编译期换算）；`Math::metrics` 与
+- `Text` / `Math` 的 `pos` 是**基线锚点**（`anchor` 的纵向已在编译期换算）；`Math::metrics` 与
   `parts` 同出一次排版，消费方不再排版。
 - 字形的 `face` 与 `ch` 直接喂字体；`Rule` / `Rect` / `Path` 是三类非字形部件。
 - 箭头头形只从 `geom::head_len` 与 `geom::ARROW_HEAD_HALF` 出，消费方不自带常数。

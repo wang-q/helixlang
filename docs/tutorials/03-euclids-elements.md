@@ -125,8 +125,8 @@ layer 1;
 ## 6. 五个字母：`(D.west)` 是圆的边缘
 
 ```hxs
-math (D.west + (-8, -5)) "$D$" size=17 style=plain_word anchor=e;
-math (E.east + (8, -5))  "$E$" size=17 style=plain_word anchor=w;
+math (D.west + (-8, -5)) "$D$" size=17 style=plain_word anchor=base_east;
+math (E.east + (8, -5))  "$E$" size=17 style=plain_word anchor=base_west;
 ```
 
 源码是 `label=left:$D$`。`label` 在 TikZ 里是"挂在节点框外面"的意思：节点是那个圆，所以 D 落在
@@ -134,15 +134,15 @@ math (E.east + (8, -5))  "$E$" size=17 style=plain_word anchor=w;
 八个、往下五个"，让字的中心对着边缘。
 
 `-5` 那一下是因为 `math` 的锚点是**基线**，不是字心：一个 17 号的字母，字心在基线上方大约五个。
-`anchor=e` 说的是横向——这一句的右边落在这一点上。
+`anchor=base_east` 说的是横向——这一句的右边落在这一点上。
 
 A、B、C 三个字母用同样的办法贴在各自的点旁边，只是没有"边缘"可言（它们是点，不是形状），
 所以偏移量直接写：
 
 ```hxs
-math (A + (-9, -5)) "$A$" size=17 style=in_word anchor=e;
-math (B + (9, -5))  "$B$" size=17 style=in_word anchor=w;
-math (C + (0, 10))  "$C$" size=17 style=out_word anchor=c;
+math (A + (-9, -5)) "$A$" size=17 style=in_word anchor=base_east;
+math (B + (9, -5))  "$B$" size=17 style=in_word anchor=base_west;
+math (C + (0, 10))  "$C$" size=17 style=out_word anchor=base;
 ```
 
 三个样式就是三种墨：`input`（已知的）、`output`（作出来的）、`plain_word`（圆的代号）。

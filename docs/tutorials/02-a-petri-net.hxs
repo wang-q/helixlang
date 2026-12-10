@@ -87,11 +87,11 @@ edges (e2) style=edge { (c2) arrow=end; (w2) angle=-45 arrow=start; (s) angle=45
 
 edges (l1) style=edge { (c1) arrow=start; (s) angle=45 arrow=start; (w1) angle=-45 arrow=end name=post1; }
 point (post1, 0.5) name=apex1;
-math (apex1 + (9, 9)) "2" size=17 style=note anchor=c;
+math (apex1 + (9, 9)) "2" size=17 style=note anchor=base;
 
 edges (l2) style=edge { (c2) arrow=start; (s) angle=-45 arrow=start; (w2) angle=45 arrow=end name=post2; }
 point (post2, 0.5) name=apex2;
-math (apex2 + (9, -9)) "2" size=17 style=note anchor=c;
+math (apex2 + (9, -9)) "2" size=17 style=note anchor=base;
 
 // 右网十六条边。`s` 拆成 `s` 与 `s̄` 之后，去往它们的边都是直的，在中间交叉成 X。
 edges (e1b) style=edge { (c1b) arrow=end; (w1b) angle=45 arrow=start; (s1) arrow=end; (s2) arrow=start; }
@@ -99,11 +99,11 @@ edges (e2b) style=edge { (c2b) arrow=end; (w2b) angle=-45 arrow=start; (s1) arro
 
 edges (l1b) style=edge { (c1b) arrow=start; (s1) arrow=start; (s2) arrow=end; (w1b) angle=-45 arrow=end name=post3; }
 point (post3, 0.5) name=apex3;
-math (apex3 + (9, 9)) "2" size=17 style=note anchor=c;
+math (apex3 + (9, 9)) "2" size=17 style=note anchor=base;
 
 edges (l2b) style=edge { (c2b) arrow=start; (s1) arrow=start; (s2) arrow=end; (w2b) angle=45 arrow=end name=post4; }
 point (post4, 0.5) name=apex4;
-math (apex4 + (9, -9)) "2" size=17 style=note anchor=c;
+math (apex4 + (9, -9)) "2" size=17 style=note anchor=base;
 
 // 令牌。`tokens=1` 是一颗落在中心；`tokens=3` 是三颗摆成边长一个 `token distance`
 // 的三角形 —— petri 库的三号摆法：第一颗在 (0, 0.57)，另两颗在 (±0.5, −0.306)，
@@ -119,11 +119,11 @@ circle (s2 + (6.8, -4.2)) r=5.6 style=token;
 // 库所外面的字：`label=above:$s\le3$`、`label=left:$s$`、`label=right:$\bar s$`，
 // 全红（源码里 `every label/.style={red}`）。公式坐在基线上，两侧的标签因此
 // 往下让一点，才是视觉上的居中。
-math (s + (0, 24)) "$s \le 3$" size=17 style=note anchor=c;
-math (s1 + (-24, -5)) "$s$" size=17 style=note anchor=e;
-math (s2 + (24, -5)) "$\bar s$" size=17 style=note anchor=w;
+math (s + (0, 24)) "$s \le 3$" size=17 style=note anchor=base;
+math (s1 + (-24, -5)) "$s$" size=17 style=note anchor=base_east;
+math (s2 + (24, -5)) "$\bar s$" size=17 style=note anchor=base_west;
 
 // 中间的蛇形箭头：两端写在两块底上，裁到边界。
 layer 4;
 line (r1) (r2) wave=2.4,12 stroke=text width=1.4 arrow=end;
-text (360, 272) "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=c valign=bottom;
+text (360, 272) "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=south;

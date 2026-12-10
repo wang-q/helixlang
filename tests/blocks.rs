@@ -53,7 +53,7 @@ fn runs(fig: &helixlang::Figure) -> Vec<(String, Anchor, f32, f32, helixlang::Rg
 
 #[test]
 fn a_break_starts_a_second_line_one_baselineskip_down() {
-    let fig = ok("text (0, 100) \"one\\ntwo\" size=10 anchor=w;\n");
+    let fig = ok("text (0, 100) \"one\\ntwo\" size=10 anchor=base_west;\n");
     let lines = runs(&fig);
     assert_eq!(lines.len(), 2, "两行就是两段字");
     assert_eq!(lines[0].0, "one");
@@ -69,7 +69,8 @@ fn a_break_starts_a_second_line_one_baselineskip_down() {
 
 #[test]
 fn a_span_wears_its_own_ink_and_starts_where_the_last_run_ends() {
-    let fig = ok("text (0, 0) \"the [capacity]{color=miss} by\" size=10 anchor=w;\n");
+    let fig =
+        ok("text (0, 0) \"the [capacity]{color=miss} by\" size=10 anchor=base_west;\n");
     let parts = runs(&fig);
     assert_eq!(parts.len(), 3, "三段：前、红、后");
     assert_eq!(parts[1].0, "capacity");
@@ -81,7 +82,7 @@ fn a_span_wears_its_own_ink_and_starts_where_the_last_run_ends() {
 
 #[test]
 fn the_anchor_is_the_blocks_not_each_line_s() {
-    let fig = ok("text (0, 0) \"long\\nhi\" size=10 anchor=c;\n");
+    let fig = ok("text (0, 0) \"long\\nhi\" size=10 anchor=base;\n");
     let parts = runs(&fig);
     // 两段的起点不同，但都以 0 为中心：长的那行从更左边起。
     assert!(parts[0].2 < parts[1].2, "长的那行从更左边起");
@@ -93,9 +94,9 @@ fn the_anchor_is_the_blocks_not_each_line_s() {
 
 #[test]
 fn a_block_bottom_sits_where_the_point_is() {
-    // `valign=bottom` 量的是整块的下沿：最后一行往下让出降部。
-    let one = ok("text (0, 0) \"x\" size=10 valign=bottom;\n");
-    let two = ok("text (0, 0) \"x\\ny\" size=10 valign=bottom;\n");
+    // `anchor=south` 量的是整块的下沿：最后一行往下让出降部。
+    let one = ok("text (0, 0) \"x\" size=10 anchor=south;\n");
+    let two = ok("text (0, 0) \"x\\ny\" size=10 anchor=south;\n");
     let a = runs(&one)[0].3;
     let b = runs(&two)[0].3;
     assert!(
@@ -106,7 +107,7 @@ fn a_block_bottom_sits_where_the_point_is() {
 
 #[test]
 fn a_blank_line_is_a_gap() {
-    let fig = ok("text (0, 0) \"a\\n\\nc\" size=10 anchor=w;\n");
+    let fig = ok("text (0, 0) \"a\\n\\nc\" size=10 anchor=base_west;\n");
     let parts = runs(&fig);
     assert_eq!(parts.len(), 2, "空行不画字，只占高度");
     assert!((parts[0].3 - parts[1].3 - 24.0).abs() < 1e-3, "空掉一整行");
@@ -114,7 +115,7 @@ fn a_blank_line_is_a_gap() {
 
 #[test]
 fn an_escaped_bracket_is_a_bracket() {
-    let fig = ok("text (0, 0) \"a \\[b] c\" anchor=w;\n");
+    let fig = ok("text (0, 0) \"a \\[b] c\" anchor=base_west;\n");
     let parts = runs(&fig);
     assert_eq!(parts.len(), 1);
     assert_eq!(parts[0].0, "a [b] c");
@@ -146,7 +147,7 @@ fn a_turned_block_is_refused_rather_than_scattered() {
 
 #[test]
 fn one_line_one_run_is_still_one_item() {
-    let fig = ok("text (0, 0) \"plain\" anchor=c;\n");
+    let fig = ok("text (0, 0) \"plain\" anchor=base;\n");
     let parts = runs(&fig);
     assert_eq!(parts.len(), 1);
     // 老写法还是老样子：锚点是语句的锚点，不是渲染端的 west。
