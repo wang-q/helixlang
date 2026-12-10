@@ -14,17 +14,18 @@
 ### 两个数
 
 `(x, y)` 的第一个数给出原点向右多远，第二个数给出原点向上多远。图中的格子只作参照：
-`60` 表示 60，而不是两格。
+`60` 表示 60，而不是两格。第二个数是负的，点落在原点下面。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
+rect (0, -40) (240, 180) fill=bg;
 grid (0, 0) (240, 180) step=30 stroke=border;
 circle (60, 60) r=4 fill=warm;
+circle (180, -24) r=4 fill=warm;
 ```
 
 <!-- fig absolute -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
-<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 220.5" width="241" height="220.5">
+<rect x="0" y="-180" width="240" height="220" rx="0" fill="#04060a"/>
 <path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
 <path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
 <path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
@@ -42,6 +43,7 @@ circle (60, 60) r=4 fill=warm;
 <path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
 <path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
 <circle cx="60" cy="-60" r="4" fill="#ffb861"/>
+<circle cx="180" cy="24" r="4" fill="#ffb861"/>
 </svg>
 <!-- /fig -->
 
@@ -50,6 +52,12 @@ circle (60, 60) r=4 fill=warm;
 `++(60, 0)` 从上一个点向右 60，走完把位置留在那儿；`+(60, 0)` 也从上一个点量，但不留。
 左边三个步子连着走，画出三边；右边三个步子都从起点量，于是第二个点落在起点正上方，
 第三个落回起点左边。步长可以是极坐标，`++(30:70)` 是朝 30° 走 70。
+
+从形状名起步时，步子量的是中心：`line (r) ++(0, 50)` 的终点在中心上方 50，线本身仍从
+边界出发。
+
+手册那两个例子都写了 `close`，每一步的偏移又正好是方框的下一个角，所以两张图一样，分别
+只在文字里。这里不闭合，两条路径因此不同。
 
 ```hxs
 rect (0, 0) (240, 90) fill=bg;
@@ -210,9 +218,15 @@ circle (b.west) r=4 fill=warm;
 
 ### 名字上的角度
 
-`(b.30)` 是从中心沿 30° 射出的射线与边界的交点。盒子与圆上，九个方位词是它的特例；椭圆的
-角词朝的是外接盒的角，与 30° 那条射线不是同一条。交点落在射线先碰到的那条边上：30° 在右边，
+`(b.30)` 是从中心沿 30° 射出的射线与边界的交点，交点落在射线先碰到的那条边上：30° 在右边，
 135° 在上边。
+
+九个方位词不是角度的特例，只有圆上两者才重合。盒子的 `north_east` 是盒角，45° 的射线只有
+正方形才穿到那里：这个 120×80 的盒子，45° 落在上边，离盒角 20 像素。椭圆的角词朝外接盒
+的角，同样不是 45° 那条射线。
+
+手册那一幅画在椭圆上，射线碰到的是曲线，没有哪条边先被碰到；这里用盒子，是为了让"先碰到
+哪条边"看得出来。
 
 ```hxs
 rect (0, 0) (240, 180) fill=bg;
@@ -469,7 +483,8 @@ circle (a -| b + (0, 45)) r=5 fill=accent;
 ### 从边上让开一段
 
 `(r right 90)` 从 `r` 的右边起步，再向右走 90。距离从边界量起而不是从中心量起，所以框变大时
-这段间隙仍是 90。两个方向词可以连写成一个角：`right` 与 `above` 一起写就是右上角。
+这段间隙仍是 90。两个方向词可以连写成一个角：`right` 与 `above` 一起写，起步点就是右上角，
+也就是 `(r.north_east)`；角上的 `40` 是两根轴各走 40，不是沿对角线走 40。
 
 ```hxs
 rect (0, 0) (240, 180) fill=bg;
@@ -503,8 +518,8 @@ circle (r right above 40) r=4 fill=match;
 <rect x="25" y="-85" width="70" height="50" rx="6" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
 <path d="M 95 -60 L 185 -60" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
 <circle cx="185" cy="-60" r="4" fill="#73d9ff"/>
-<path d="M 85 -85 L 125 -125" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
-<circle cx="125" cy="-125" r="4" fill="#6bf2ad"/>
+<path d="M 95 -85 L 135 -125" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<circle cx="135" cy="-125" r="4" fill="#6bf2ad"/>
 </svg>
 <!-- /fig -->
 
@@ -754,7 +769,12 @@ group at=(60, 60) rotate=20 {
   把它写成同一条 `line` 的一个点。
 - 重心坐标 `barycentric cs:a=1,b=2`：它是点的加权和，属于向量算术。`!t!` 已经覆盖两点
   之间的情形，图里也没有需要三点加权的地方。
-- 三维的 `xyz`：输出是二维的。
+- `$…$` 坐标算术：`2*(1,1)`、`(a)+(b)`、`\i*180` 这样的算式。坐标里只收字面数，要算先在
+  `let` 里折成一个数（`$t` 落进坐标时已经是字面量）；两点相加、按系数缩放都没有，平移
+  只有 `+ (dx, dy)` 一种。
+- 三维的 `xyz`：输出是二维的。二维的 `xyz polar` 与 `x=` / `y=` 两个轴向量也一并不要：
+  它的角度是在那两个向量上读的，画出来是一张压扁或转过的网格（手册 139 页）；这门语言的
+  坐标轴固定，`group scale=` 只管等比，`rotate=` 只管整组转过去。
 - `tangent cs:`：过圆外一点作圆的切线，要解另一支方程，还要挑是两条里的哪一条。现在没有图
   要用它，所以先不做。
 - 显式坐标系 `(canvas polar cs:angle=30,radius=1cm)`：与 `(30:60)` 同义。它和

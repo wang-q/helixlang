@@ -581,7 +581,7 @@ impl Compiler {
             (step.x - here.x, step.y - here.y)
         };
         match self.names.get(base)? {
-            Place::Shape(s) => Some(s.border(P::new(s.center.x + dx, s.center.y + dy))),
+            Place::Shape(s) => Some(s.step_edge((dx, dy))),
             Place::Point(p) => Some(*p),
         }
     }

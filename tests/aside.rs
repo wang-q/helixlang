@@ -90,6 +90,43 @@ fn a_box_is_met_on_its_side() {
     assert!((c.y - 20.0).abs() < 1e-3, "沿中线的右端：{c:?}");
 }
 
+/// Two words name a corner, and on a box the corner is a place of its own: a
+/// 70×50 box has its 45° ray leaving the top side ten pixels left of the corner,
+/// which is not where `north_east` is. Both spellings have to give one point.
+#[test]
+fn a_pair_of_words_meets_a_box_at_its_corner() {
+    let fig = ok("rect (0, 0) (70, 50) name=r;\n\
+         point (r right above 0) name=step;\n\
+         point (r.north_east) name=anchor;\n\
+         circle (r right above 40) r=5 name=c;");
+    assert_eq!(
+        fig.names.get("step"),
+        fig.names.get("anchor"),
+        "`right above 0` 与 `.north_east` 该是同一个点"
+    );
+    // 起步在盒角 (70, 50)，再沿两根轴各走 40。
+    let c = centre(&fig, "c");
+    assert!((c.x - 110.0).abs() < 1e-3, "70 + 40 = 110：{c:?}");
+    assert!((c.y - 90.0).abs() < 1e-3, "50 + 40 = 90：{c:?}");
+}
+
+/// A box written inside a turned group still has four sides: `right` from
+/// outside must not land on a corner just because the box's axis vector is a
+/// hair off zero after the turn.
+#[test]
+fn a_turned_box_is_still_met_on_its_side() {
+    let fig = ok("group at=(100, 50) rotate=90 {\n\
+                    rect (0, 0) size=(60, 40) name=r;\n\
+                  }\n\
+                  circle (r right 10) r=5 name=c;");
+    let c = centre(&fig, "c");
+    assert!(
+        (c.x - 130.0).abs() < 1e-3,
+        "转过之后半宽 20，右侧在 120：{c:?}"
+    );
+    assert!((c.y - 50.0).abs() < 1e-3, "沿中线：{c:?}");
+}
+
 /// In a turned group the step is written in the group's frame, so `below`
 /// points down the page turned with it. A quarter turn takes `(0, −1)` to
 /// `(1, 0)`.

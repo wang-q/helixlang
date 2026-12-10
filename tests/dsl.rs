@@ -1535,6 +1535,24 @@ fn a_step_turns_with_the_group_around_it() {
 }
 
 #[test]
+fn a_step_from_a_shape_measures_from_its_centre() {
+    // 形状名后面的一步从中心量，不是从线停下的边界点量（手册 `:441`）：
+    // 盒子中心 (70, 80)、半高 20，往上一走 50 就落在 130，不是 150。
+    let fig = ok("rect (40, 60) (100, 100) name=r;\nline (r) ++(0, 50) stroke=text;");
+    let pts = fig
+        .items
+        .iter()
+        .find_map(|i| match i {
+            Item::Line { pts, .. } => Some(pts.clone()),
+            _ => None,
+        })
+        .expect("应该有一条线");
+    assert_eq!(pts.len(), 2, "{pts:?}");
+    assert_eq!(pts[0], P::new(70.0, 100.0), "起点裁到上边");
+    assert_eq!(pts[1], P::new(70.0, 130.0), "终点在中心上方 50");
+}
+
+#[test]
 fn a_curve_measures_from_its_two_ends_not_from_the_last_point() {
     // 第一个控制点从起点量，第二个从终点量，终点从起点量（手册 §13 的三条规矩）。
     let fig = ok("curve (10, 0) +(20, 0) +(0, 20) (30, 30) stroke=text;");
