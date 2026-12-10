@@ -859,4 +859,4 @@ text (c, 0.7) "0.7" above=10 anchor=base sloped size=11;
 - **摆放的其余几样。** `outer sep` 把锚点推出去半个线宽，`text height` 把字框定死，
   `transform shape` 让 `scale=` 连字一起缩，`mid` 那条中线要 x 高（`base` 那条已经有了，
   见上面「框也有一条基线」）。量中心写 `(名字.center …)`，见 `coordinates.md` 的「量中心」；
-  `on grid` 剩下的是角上一个数按斜边量。
+  角上一个数沿斜边、一对数按轴，见那一页的「从边上让开一段」。

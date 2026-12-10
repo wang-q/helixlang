@@ -7,7 +7,8 @@
 //! number written inside it.
 //!
 //! This file guards the measurement: the step starts at the edge, not the
-//! centre; the default is one centimetre; a corner steps along both axes; and a
+//! centre; the default is one centimetre each way; one number at a corner is a
+//! distance along the diagonal while a pair is one number per axis; and a
 //! turned group turns the step with it, because the step is written in the
 //! statement's own frame.
 
@@ -63,14 +64,18 @@ fn the_default_step_is_one_centimetre() {
     assert!((b.y - 20.0).abs() < 1e-3, "100 − 20 − 60 = 20：{b:?}");
 }
 
-/// Two words step along both axes, and either order reads the same.
+/// One number is a distance along the way, so a corner splits it by `1/√2` on
+/// each axis and the walk stays that long on the diagonal — TikZ's `node
+/// distance` is the Euclidean distance, not the `L1` one
+/// (`pgfmanual-en-tikz-shapes.tex:1330-1334`). Either order reads the same.
 #[test]
-fn a_corner_steps_along_both_axes() {
+fn a_corner_splits_one_number_along_the_diagonal() {
     let fig = ok("circle (100, 100) r=20 name=a;\n\
          circle (a above left 30) r=5 name=b;\n\
          circle (a left above 30) r=5 name=c;");
-    // 圆没有角：`above left` 从 135° 的弧上起步，再沿两轴各走 30。
-    let (s, c) = (20.0 * std::f32::consts::FRAC_1_SQRT_2, 30.0);
+    // 圆没有角：`above left` 从 135° 的弧上起步，再沿斜边走 30。
+    let s = 20.0 * std::f32::consts::FRAC_1_SQRT_2;
+    let c = 30.0 * std::f32::consts::FRAC_1_SQRT_2;
     let b = centre(&fig, "b");
     assert!((b.x - (100.0 - s - c)).abs() < 1e-3, "{b:?}");
     assert!((b.y - (100.0 + s + c)).abs() < 1e-3, "{b:?}");
@@ -79,6 +84,27 @@ fn a_corner_steps_along_both_axes() {
         (c.x - b.x).abs() < 1e-3 && (c.y - b.y).abs() < 1e-3,
         "{c:?}"
     );
+}
+
+/// A written pair is one number per axis and is not split: `30, 20` walks 30
+/// sideways and 20 up, which is `L1` and not what one number meant
+/// (`tikzlibrarypositioning.code.tex:59-91`).
+#[test]
+fn a_corner_takes_a_pair_one_number_per_axis() {
+    let fig = ok("circle (100, 100) r=20 name=a;\n\
+                  circle (a above left 30, 20) r=5 name=b;");
+    let s = 20.0 * std::f32::consts::FRAC_1_SQRT_2;
+    let b = centre(&fig, "b");
+    assert!((b.x - (100.0 - s - 30.0)).abs() < 1e-3, "{b:?}");
+    assert!((b.y - (100.0 + s + 20.0)).abs() < 1e-3, "{b:?}");
+}
+
+/// A side has one axis, so the second number of a pair would be written and
+/// then never read. That is a mistake, not a fallback.
+#[test]
+fn a_pair_on_a_side_says_it_has_nowhere_to_go() {
+    let message = err("circle (100, 100) r=20 name=a;\ncircle (a below 30, 20) r=5;");
+    assert!(message.contains("一根轴"), "{message}");
 }
 
 /// A box is met on its side, so the gap is measured from the side and not from
@@ -93,7 +119,8 @@ fn a_box_is_met_on_its_side() {
 
 /// Two words name a corner, and on a box the corner is a place of its own: a
 /// 70×50 box has its 45° ray leaving the top side ten pixels left of the corner,
-/// which is not where `north_east` is. Both spellings have to give one point.
+/// which is not where `north_east` is. Both spellings have to give one point,
+/// and the number after them is split along the diagonal.
 #[test]
 fn a_pair_of_words_meets_a_box_at_its_corner() {
     let fig = ok("rect (0, 0) (70, 50) name=r;\n\
@@ -105,10 +132,11 @@ fn a_pair_of_words_meets_a_box_at_its_corner() {
         fig.names.get("anchor"),
         "`right above 0` 与 `.north_east` 该是同一个点"
     );
-    // 起步在盒角 (70, 50)，再沿两根轴各走 40。
+    // 起步在盒角 (70, 50)，再沿斜边走 40：每根轴 40/√2。
     let c = centre(&fig, "c");
-    assert!((c.x - 110.0).abs() < 1e-3, "70 + 40 = 110：{c:?}");
-    assert!((c.y - 90.0).abs() < 1e-3, "50 + 40 = 90：{c:?}");
+    let each = 40.0 * std::f32::consts::FRAC_1_SQRT_2;
+    assert!((c.x - (70.0 + each)).abs() < 1e-3, "70 + 28.28：{c:?}");
+    assert!((c.y - (50.0 + each)).abs() < 1e-3, "50 + 28.28：{c:?}");
 }
 
 /// A box written inside a turned group still has four sides: `right` from
@@ -207,6 +235,37 @@ fn spacing_moves_the_default_step() {
     assert!((c.y - 100.0).abs() < 1e-3, "{c:?}");
 }
 
+/// The default `spacing` begins as a pair, so a bare corner walks a centimetre
+/// each way — TikZ starts at `node distance=1cm and 1cm` too.
+#[test]
+fn the_default_corner_walks_a_centimetre_each_way() {
+    let fig =
+        ok("circle (100, 100) r=20 name=a;\ncircle (a.center above left) r=5 name=b;");
+    let b = centre(&fig, "b");
+    assert!((b.x - 40.0).abs() < 1e-3, "100 − 60 = 40：{b:?}");
+    assert!((b.y - 160.0).abs() < 1e-3, "100 + 60 = 160：{b:?}");
+}
+
+/// `spacing 60` is one number, so a corner splits it: the two centres are 60
+/// apart along the diagonal, 42.4 on each axis. Writing the pair out — `60, 60`
+/// — is the other reading, one centimetre each way, and the two are not the
+/// same setting (`pgfmanual-en-tikz-shapes.tex:1601-1614`).
+#[test]
+fn one_spacing_number_is_a_distance_along_the_way() {
+    let fig = ok("circle (100, 100) r=20 name=a;\n\
+                  spacing 60;\n\
+                  circle (a.center above left) r=5 name=b;\n\
+                  spacing 60, 60;\n\
+                  circle (a.center above right) r=5 name=c;");
+    let each = 60.0 * std::f32::consts::FRAC_1_SQRT_2;
+    let b = centre(&fig, "b");
+    assert!((b.x - (100.0 - each)).abs() < 1e-3, "{b:?}");
+    assert!((b.y - (100.0 + each)).abs() < 1e-3, "{b:?}");
+    let c = centre(&fig, "c");
+    assert!((c.x - 160.0).abs() < 1e-3, "100 + 60：{c:?}");
+    assert!((c.y - 160.0).abs() < 1e-3, "100 + 60：{c:?}");
+}
+
 /// A corner reads both numbers: `below right` walks 30 down and 90 right, not
 /// 90 both ways.
 #[test]
@@ -294,15 +353,17 @@ fn the_default_step_starts_on_the_centre_too() {
 }
 
 /// Two words from the centre walk both axes from that point — the centre is not
-/// a corner of a box, so nothing is added for the half diagonals.
+/// a corner of a box, so nothing is added for the half diagonals — and one
+/// number still means the same distance along the way.
 #[test]
-fn a_corner_from_the_centre_walks_both_axes() {
+fn a_corner_from_the_centre_walks_the_diagonal() {
     let fig = ok(
         "circle (100, 100) r=20 name=a;\ncircle (a.center above left 30) r=5 name=b;",
     );
     let b = centre(&fig, "b");
-    assert!((b.x - 70.0).abs() < 1e-3, "100 − 30 = 70：{b:?}");
-    assert!((b.y - 130.0).abs() < 1e-3, "100 + 30 = 130：{b:?}");
+    let each = 30.0 * std::f32::consts::FRAC_1_SQRT_2;
+    assert!((b.x - (100.0 - each)).abs() < 1e-3, "100 − 21.21：{b:?}");
+    assert!((b.y - (100.0 + each)).abs() < 1e-3, "100 + 21.21：{b:?}");
 }
 
 /// A side or a corner written as the anchor is the same place the plain phrase

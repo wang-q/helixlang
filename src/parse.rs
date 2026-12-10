@@ -29,6 +29,10 @@ impl std::fmt::Display for Diag {
 /// How far `(名字 below)` walks when no distance is written: one centimetre at
 /// the figure's scale (`1cm = 60`, the same 60 that makes TikZ's
 /// `node distance=1cm` a twentieth of a page).
+///
+/// A pair, as TikZ's initial `node distance` is `1cm and 1cm`, so a corner
+/// walks a centimetre each way. Only a written `spacing 60` makes the default
+/// one number along the way.
 pub const ASIDE: f32 = 60.0;
 
 /// The four words a relative placement is spelled with, and the sign pair each
@@ -49,6 +53,46 @@ pub fn dir_of(word: &str) -> Option<(i8, i8)> {
     DIRS.iter()
         .find(|(name, _)| *name == word)
         .map(|(_, dir)| *dir)
+}
+
+/// How far a relative placement walks past its start, as written.
+///
+/// TikZ reads one number and a written pair differently. One number is a
+/// distance *along the way*: at a corner each axis takes `1/√2` of it, so the
+/// walk stays that long on the diagonal — the manual calls it the Euclidean
+/// distance and not the `L1` one (`pgfmanual-en-tikz-shapes.tex:1330-1334`),
+/// and the factor sits in the last argument of each key
+/// (`tikzlibrarypositioning.code.tex:14-20`). A written pair is one number per
+/// axis and is not split (`:59-91`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Walk {
+    /// `30`: that far along the way.
+    Along(f32),
+    /// `30, 20`: that far along x, then that far along y.
+    Axes(f32, f32),
+}
+
+impl Walk {
+    /// How far this walks on each axis, before the direction's sign. A side
+    /// reads one axis, a corner both, so the unsplit branch wastes nothing.
+    pub fn axes(self, dir: (i8, i8)) -> (f32, f32) {
+        match self {
+            Walk::Along(d) if dir.0 != 0 && dir.1 != 0 => {
+                let each = d * std::f32::consts::FRAC_1_SQRT_2;
+                (each, each)
+            }
+            Walk::Along(d) => (d, d),
+            Walk::Axes(x, y) => (x, y),
+        }
+    }
+
+    /// The two numbers this walks, for a message that has to name them.
+    pub fn pair(self) -> (f32, f32) {
+        match self {
+            Walk::Along(d) => (d, d),
+            Walk::Axes(x, y) => (x, y),
+        }
+    }
 }
 
 /// A coordinate as written in the source.
@@ -77,9 +121,8 @@ pub enum Coord {
     /// that way — TikZ's `below=of w1` with `on grid` off, which measures from
     /// border to border so the gap does not change when a shape grows.
     ///
-    /// `dir` is a pair of signs (see [`DIRS`]); `dist` is how far along it, one
-    /// number per axis, so a written `42` walks 42 both ways and the `spacing`
-    /// in force walks its own number each way.
+    /// `dir` is a pair of signs (see [`DIRS`]); `dist` is what the statement
+    /// wrote, or the `spacing` in force when it wrote nothing.
     Aside {
         /// The thing this starts from.
         base: String,
@@ -91,8 +134,8 @@ pub enum Coord {
         anchor: Option<String>,
         /// Which way, as `(±1, ±1)`.
         dir: (i8, i8),
-        /// How far past that start point, along x and along y.
-        dist: (f32, f32),
+        /// How far past that start point.
+        dist: Walk,
     },
     /// `(o -| p)`, `(o + (0, 6))`, `(a ! 0.5 ! b)`: a coordinate computed from
     /// others. The operators read left to right, and each one sees the result so
@@ -602,16 +645,15 @@ pub enum Stmt {
         /// Line the `layer` word is on, for diagnostics about it.
         line: u32,
     },
-    /// `spacing x[, y];`
+    /// `spacing 30;` / `spacing 90, 30;`
     ///
-    /// How far `(名字 below)` walks when no distance is written, along each
-    /// axis. TikZ writes the same setting as `node distance=1cm and 2cm`; the
+    /// How far `(名字 below)` walks when no distance is written — TikZ's
+    /// `node distance`. One number walks that far along the way, a pair walks
+    /// one number per axis, so the two forms are not the same setting. The
     /// figure is not changed by this statement, only what later ones measure.
     Spacing {
-        /// Along the x axis, for `left` and `right`.
-        x: f32,
-        /// Along the y axis, for `above` and `below`.
-        y: f32,
+        /// What a bare step walks.
+        walk: Walk,
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
@@ -695,7 +737,7 @@ pub fn parse(src: &str) -> Result<Vec<Stmt>, Vec<Diag>> {
         at: 0,
         diags,
         last_line: 1,
-        spacing: (ASIDE, ASIDE),
+        spacing: Walk::Axes(ASIDE, ASIDE),
     };
     let mut out = Vec::new();
     loop {
@@ -1063,7 +1105,11 @@ struct Parser {
     /// What `(名字 below)` walks when no distance is written. `spacing` moves
     /// it, and a group puts it back, because a setting a block makes is a
     /// setting for that block.
-    spacing: (f32, f32),
+    ///
+    /// A pair to begin with, as TikZ's `node distance` starts at
+    /// `1cm and 1cm`: a corner walks one centimetre each way until someone
+    /// writes `spacing 60`, which is one number along the way.
+    spacing: Walk,
 }
 
 impl Parser {
@@ -1265,11 +1311,12 @@ impl Parser {
         }
         if word == "spacing" {
             let x = self.number()?;
-            let y = if self.eat(&Tok::Comma) {
-                self.number()?
+            let walk = if self.eat(&Tok::Comma) {
+                Walk::Axes(x, self.number()?)
             } else {
-                x
+                Walk::Along(x)
             };
+            let (x, y) = walk.pair();
             if x < 0.0 || y < 0.0 {
                 return Err(Diag {
                     line: tok.line,
@@ -1279,10 +1326,9 @@ impl Parser {
                     ),
                 });
             }
-            self.spacing = (x, y);
+            self.spacing = walk;
             return Ok(Stmt::Spacing {
-                x,
-                y,
+                walk,
                 line: tok.line,
             });
         }
@@ -1999,11 +2045,27 @@ impl Parser {
                     let dist = match self.peek().map(|t| t.tok.clone()) {
                         Some(Tok::Num(n)) => {
                             self.at += 1;
-                            (n as f32, n as f32)
+                            if self.eat(&Tok::Comma) {
+                                // A pair is one number per axis, so it needs
+                                // both axes to walk on: `below 30, 20` would
+                                // leave the first number with nowhere to go.
+                                if dir.0 == 0 || dir.1 == 0 {
+                                    let (line, col) = self.here();
+                                    return Err(Diag {
+                                        line,
+                                        col,
+                                        msg: "这个方向只有一根轴，一对数里的另一个没有地方走；要一对数就写两个方位词拼成角"
+                                            .to_string(),
+                                    });
+                                }
+                                Walk::Axes(n as f32, self.number()?)
+                            } else {
+                                Walk::Along(n as f32)
+                            }
                         }
-                        // No distance written: what `spacing` last said, an axis
-                        // at a time. TikZ's `node distance=1cm and 2cm` is the
-                        // same pair, and its `above of` reads the vertical half.
+                        // No distance written: what `spacing` last said. TikZ
+                        // falls back to `node distance`, which begins as a
+                        // pair and may since have been written as one number.
                         _ => self.spacing,
                     };
                     // `(w1.center below 42)`: a dot before the direction word

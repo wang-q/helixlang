@@ -97,11 +97,18 @@
   rectangle 角锚点写的就是 `\northeast`（`pgfmoduleshapes.code.tex:1065`）。所以
   `(r right above 0)` 与 `(r.north_east)` 同一点，而不是 45° 那条射线穿过上边的点：70×50
   的盒子差十像素，小到看不出来，量起来才见。
-- 两个词的距离是每根轴各走那么多，不是斜着走那么多。
-- 不写距离时走 `spacing` 的数，一开始是 60（1cm 在这个语言里一直是 60）。TikZ 把同一个设置
-  叫 `node distance`，收一对 `x and y`；这里 `spacing 90, 20` 是同一对数，横的方位读第一个、
-  竖的读第二个。差别在作用域：TikZ 放在图的选项里，改一处全图动；这里是一条语句，只改它
-  之后的语句，组里的只属于那个组——与 `layer` 一样，读图是从上往下的。
+- 角上的距离按写法分两种。一个数是沿斜边走那么远：`(p below left 30)` 让两根轴各走
+  30/√2 ≈ 21.2，斜长正好 30。TikZ 的每个方向键把这个因子写在最后一个参数里
+  （`tikzlibrarypositioning.code.tex:14-20`），手册说 `node distance` 量的是两点的**欧氏**
+  距离、不是 `L1`（`pgfmanual-en-tikz-shapes.tex:1330-1334`）。一对数按轴各走一个，不除
+  √2（`tikzlibrarypositioning.code.tex:59-91`）。单根轴的方向收不下一对数，第二个数没有
+  地方走，报错而不是丢掉。
+- 不写距离时走 `spacing` 的数，一开始是 60（1cm 在这个语言里一直是 60），并且是**一对**，
+  所以默认角上每根轴各 60——TikZ 的初始 `node distance` 也是 `1cm and 1cm`
+  （`pgfmanual-en-tikz-shapes.tex:1529`）。写 `spacing 60` 是一个数，角上就成每根轴 42.4，
+  与 TikZ 的 `node distance=1` 同一读法。`spacing 90, 20` 横读 90、竖读 20，与 `spacing`
+  在别处的一对数是同一次序。差别在作用域：TikZ 放在图的选项里，改一处全图动；这里是一条
+  语句，只改它之后的语句，组里的只属于那个组——与 `layer` 一样，读图是从上往下的。
 - **`spacing` 是语句，不是键。** 键挂在某一条语句上，说的是那一条；默认距离是"之后所有
   不写距离的坐标"的事，只有按文本顺序读的一层状态能表达。
 - 方向在语句自己的坐标系里读：转过 90° 的组里 `below` 跟着转。
@@ -120,8 +127,10 @@ TikZ 的 `on grid` 是一个开关：打开之后，`… of` 那两端的锚都�
 别的锚点因此顺手能写：`(w1.north above 42)` 与 `(w1 above 42)` 是同一个点，因为
 `step_edge` 与 `.north` 读同一张表；`(w1.middle …)` 报的错与 `(w1.middle)` 一样。
 
-`on grid` 剩下的那一半也没跟：TikZ 里角上一个数按斜边量（`above left=1cm` 是 0.707cm 各轴），
-一对数才按轴量；这里一直是按轴，`docs/topics/coordinates.md` 的「从边上让开一段」写着。
+`on grid` 的另一半——角上的距离怎么读——跟了：一个数沿斜边、一对数按轴，见上一节。与
+TikZ 只有一处不同：它的 `A and B` 在源码里把 `and` 之后那个数给 x
+（`tikzlibrarypositioning.code.tex:76`），这里与 `spacing` 一起按先横后纵读——同一个语言
+里一对数只能有一种次序，`spacing` 先定下的是这一种。
 
 ### 框的基线记在形状里，是一个比例
 
@@ -1153,7 +1162,7 @@ descent，所以默认是一个数（12 号字的 3ex 约 18），写在 `compil
 | `even odd rule` | `pgfmanual-en-tikz-actions.tex:762`、`:804` | `nonzero rule` 与 `even odd rule` 是两个开关，前者是默认；奇偶按穿过次数，非零按方向 |
 | `double` | `pgfmanual-en-tikz-actions.tex:515-538`、`:563` | 同一条路径画两遍：先 `2 × 线宽 + 芯宽` 描边框色，再按芯宽描芯色；`double distance` 初始 0.6pt，这里叫 `core=`，不写即线宽；`between line centers` 数的是中心距，芯 = 中心距 − 线宽 |
 | `at` + `anchor` | `pgfmanual-en-tikz-shapes.tex:1427-1481` | "新节点 south 与旧节点 north 正好差 1cm"；`node distance` 默认 `1cm and 1cm` |
-| `spacing` | `pgfmanual-en-tikz-shapes.tex:1353-1357`、`:1529` | `node distance` 是 `above of=` 那一族用的默认距离，初始 `1cm and 1cm`，量的是**中心距**；这里默认量边，量中心写 `(名字.center …)`（TikZ 的 `on grid`，`tikzlibrarypositioning.code.tex:98-110`）；这里叫 `spacing`，按轴收一对 |
+| `spacing` | `pgfmanual-en-tikz-shapes.tex:1529`、`tikzlibrarypositioning.code.tex:59-91` | `node distance` 是 `… of` 那一族用的默认距离，初始 `1cm and 1cm`，量的是**中心距**；这里默认量边，量中心写 `(名字.center …)`（TikZ 的 `on grid`，`:98-110`）。一个数与一对数在角上不同，两边都跟；一对数的次序相反（TikZ 的 `and` 之后那个给 x，`:76`），这里按先横后纵，与 `spacing` 一致 |
 | `fit` 取四个方位锚点 | `pgfmanual-en-library-fit.tex:21-60` | 取 `east`/`west`/`north`/`south`；`inner sep` 可负（`:104`） |
 | `circle` 形状的半径 | `pgfmoduleshapes.code.tex:1187-1250` | 半径向量的长度，即半对角线 |
 | `\pgfpointshapeborder` | 同上 | 路径两端停在形状边界 |

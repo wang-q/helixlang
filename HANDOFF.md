@@ -1,8 +1,8 @@
 # 交接
 
-截至 2026-12-10。最后一次改语言是 `base` 那三个锚点：装字的形状记住了自己那行字的基线，
-`(名字.base_west)` 读得到，`anchor=base_west` 在框上也收（第 17 章 `base right` 那例）。
-仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+截至 2026-12-10。最后一次改语言是角上相对摆放的读法：一个数沿斜边走（每根轴 0.707 份），
+一对数按轴走（`(p below left 30, 20)`）。仓库没有远端，历史都在本地，commit 号看
+`git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那三章的账见
@@ -13,7 +13,7 @@
 - **坐标**：绝对、极坐标、`+` / `++`、坐标自己的 `[shift=]`、`turn`（同一句里，或从上一条
   语句的末端起笔）、`!t!`、形状的锚点（九个方位加三个基线）与 `(名字.角度)`、`at(path, t)`、
   `meet`（两圆、圆与线、两线）；相对摆放 `(名字 方位 数)`，名字后面写方位就从那个点起步
-  （`.center` 量中心、`.base_east` 量基线）。
+  （`.center` 量中心、`.base_east` 量基线），角上一个数沿斜边、一对数按轴。
 - **路径**：`line`（含 `|-` / `-|` 的拐弯）、`curve`、`bend`、`arc`、`parabola`、`sin` / `cos`、
   `rect`、`circle`、`ellipse`、`grid`、`brace`、`edges`（一个起点挂几条边），加 `close` 与
   `corner=`。
@@ -34,21 +34,24 @@
 
 ## 这一轮
 
-`Shape` 多记一项 `base`：基线在半高上的比例，不是距离，转、缩都跟着 `v` 走。三个基线词
-因此在框上也能读（`(a.base_east)`）；`anchor=base_west` 一并收，挂框时由 `Hang` 记着是哪个
-词、`BoxKeys::hang_pair` 等框高定下来再折。没有字的框没有基线，三个词与 `center` / `west` /
-`east` 同一点，与 PGF 的 `coordinate` 一样（`pgfmoduleshapes.code.tex:866`）。
+角上的距离按写法分两种。`Walk` 记"写了什么"（`Along(n)` 还是 `Axes(x, y)`），`Walk::axes`
+才折成每根轴走多远：一个数在两轴都非零时各取 `1/√2`，一对数原样给两轴。单根轴的方向写一对
+数报错——第二个数没有地方走，静默丢掉就是"写了却不生效"。
 
-- `tests/anchors.rs` 16 条：删掉「框没有基线」那条，添六条（框答自己的基线、`min=` 撑高
-  不挪它、没字的框、两框挂一条线、圆落在弧上、转过组里跟着转）。
-- `docs/topics/nodes.md` 添一张卡「框也有一条基线」，图与代码逐字节绑定。
-- 账上 17 章 67 / 61，小节表同步；顺手改掉上一轮漏掉的「能画的 64 例」与五处「九个方位」。
+`spacing` 跟着改。初始是 `Axes(60, 60)`，与 TikZ 的初始 `1cm and 1cm` 一样，所以不写距离的
+角上仍是每根轴各 60；写 `spacing 60` 才成 `Along(60)`，角上缩到各 42.4。
+
+- `tests/aside.rs` 29 条：三条按旧读法写的期望改掉（角上各 30 → 21.2），添三条（一对数按
+  轴、单根轴收不下一对数、`spacing` 一个数在角上缩）。
+- `coordinates.md`：「从边上让开一段」重画成两条线（`60` 与 `60, 20`），「不写距离时走多远」
+  添一张八方位两组对照图（`spacing 60` vs `60, 60`）。
+- 账上 17 章 68 / 60，小节表与「能画的 68 例」同步；`on grid` 那一族收完。
+- 与 TikZ 有一处不同：它的 `A and B` 在源码里把 `and` 之后那个数给 x
+  （`tikzlibrarypositioning.code.tex:76`），这里按先横后纵，与 `spacing` 一致，记在
+  `DESIGN.md` 的核对记录里。
 
 ## 还差的
 
-- **角上一个数按斜边量**：`on grid` 那三例里的最后一个（八个方位摆一圈）。TikZ 把斜着的
-  一个数按 0.707 各轴算，这里一直按轴（`coordinates.md` 的「从边上让开一段」）；要改是改旧
-  判据，得单独说。
 - **`mid` 与 `text` 两个锚**、`pindistance` 要不要变成真的 `3ex`：都要先给 `Font` 加一项
   x 高（`mid` 是 `.5ex`，`pgfmoduleshapes.code.tex:1025`），还要挑中文字体的 x 高从哪来。
 - **标注的选项表**：`label={[red]…}` / `{[name=…]…}`、`every label`、`label position=`。
@@ -66,8 +69,6 @@
 
 - **`mid` 与 x 高**（`mid left` / `mid right` 两例）。先给 `Font` 一项 x 高：从 `OS/2` 的
   `sxHeight` 取，缺了就用半个 ascent；然后 `Shape` 再加一个比例项，与 `base` 同一套。
-- **角上一个数按斜边量**（1 例）。它把 `on grid` 那一族收完，但动的是已写死的规则：斜着的
-  一个数按斜边、一对数按轴，还是留着一律按轴。先定这个，再改代码。
 - **标注的选项表**：先定"一个标注的选项"长什么样，方括号那套与键表不是一种东西。
 - **数第 16 章**：190–222 页，`pgfmanual-en-tikz-arrows.tex`；`arrow=` 已经有名字，缺的是
   `tips` 与箭头形状。
@@ -90,7 +91,7 @@ $ python tools/manual.py 147 --panels          # 对照手册时
 
 - 手册页号按 3.1.12 起算，147 页是第一页；各章范围与源码文件名在 `09-chapter-account.md`。
   `python tools/manual.py 147` 渲一页，`--panels` 只裁示例面板，`--find "…"` 搜词，依赖
-  `pymupdf`。`base left` / `base right` 那例在 243 页（`pgfmanual-en-tikz-shapes.tex:1682`），
-  `on grid` 的三例在 241–243 页（`:1511`、`:1533`、`:1639`）。
-- 这一轮的细节（`base` 为什么存比例、挂框为什么要把词留到高度定下来）在 `.workbuddy/memory/`
-  当天的日志里，该目录不入库。
+  `pymupdf`。`on grid` 的三例在 241–243 页（`pgfmanual-en-tikz-shapes.tex:1511`、`:1533`、
+  `:1639`），角上距离那两条在 `tikzlibrarypositioning.code.tex:14-20` 与 `:59-91`。
+- 这一轮的细节（`Walk` 为什么记写法而不先折、`spacing` 的初始值为什么是一对）在
+  `.workbuddy/memory/` 当天的日志里，该目录不入库。

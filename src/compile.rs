@@ -844,8 +844,8 @@ impl Compiler {
                 .map(|h| xf.unapply(h.p)),
             // Off the shape's edge, then `dist` further in this frame's own
             // axes — which is what makes `(w1 below 42)` follow a turned group.
-            // The two axes have their own distances, so a `spacing 90, 40`
-            // sends `below right` 40 down and 90 right rather than 40 both ways.
+            // A written pair keeps one number per axis; a single number is a
+            // distance along the way, so a corner splits it (`Walk::axes`).
             Coord::Aside {
                 base,
                 anchor,
@@ -854,9 +854,10 @@ impl Compiler {
             } => {
                 let edge =
                     xf.unapply(self.aside_edge(base, anchor.as_deref(), *dir, xf)?);
+                let (dx, dy) = dist.axes(*dir);
                 Some(P::new(
-                    edge.x + f32::from(dir.0) * dist.0,
-                    edge.y + f32::from(dir.1) * dist.1,
+                    edge.x + f32::from(dir.0) * dx,
+                    edge.y + f32::from(dir.1) * dy,
                 ))
             }
             Coord::Rel { .. } => None,
@@ -2988,10 +2989,10 @@ impl Compiler {
                     None => self.aside_edge(base, None, *dir, xf).map(|e| xf.unapply(e)),
                 };
                 match start {
-                    Some(p) => P::new(
-                        p.x + f32::from(dir.0) * dist.0,
-                        p.y + f32::from(dir.1) * dist.1,
-                    ),
+                    Some(p) => {
+                        let (dx, dy) = dist.axes(*dir);
+                        P::new(p.x + f32::from(dir.0) * dx, p.y + f32::from(dir.1) * dy)
+                    }
                     None => {
                         self.diags.push(Diag {
                             line,

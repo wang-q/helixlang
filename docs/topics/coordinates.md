@@ -667,17 +667,23 @@ circle ([shift=(-30:50)] 150, 150) r=4 fill=accent;
 
 `(r right 90)` 从 `r` 的右边起步，再向右走 90。距离从边界量起而不是从中心量起，所以框变大时
 这段间隙仍是 90。两个方向词可以连写成一个角：`right` 与 `above` 一起写，起步点就是右上角，
-也就是 `(r.north_east)`；角上的 `40` 是两根轴各走 40，不是沿对角线走 40。
+也就是 `(r.north_east)`。
+
+角上写一个数，量的是沿对角线走出去多远：`60` 让两根轴各走 60/√2 ≈ 42.4，斜长正好 60。要两
+根轴各自走一个数，写一对 `60, 20`，前面是横、后面是纵；一对数按轴读，不除 √2。
 
 ```hxs
 rect (0, 0) (240, 180) fill=bg;
 grid (0, 0) (240, 180) step=30 stroke=border;
-rect (60, 60) size=(70, 50) name=r corner=6 fill=track stroke=text_dim width=1;
+rect (60, 60) size=(60, 60) name=r corner=6 fill=track stroke=text_dim width=1;
 line (r.east) (r right 90) stroke=text_dim dash=3,3;
 circle (r right 90) r=4 fill=accent;
-line (r right above 0) (r right above 40) stroke=text_dim dash=3,3;
-circle (r right above 40) r=4 fill=match;
+line (r right above 0) (r right above 60) stroke=match dash=3,3;
+circle (r right above 60) r=4 fill=match;
+line (r right above 0) (r right above 60, 20) stroke=warm dash=3,3;
+circle (r right above 60, 20) r=4 fill=warm;
 ```
+
 
 <!-- fig aside -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
@@ -698,13 +704,18 @@ circle (r right above 40) r=4 fill=match;
 <path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<rect x="25" y="-85" width="70" height="50" rx="6" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 95 -60 L 185 -60" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
-<circle cx="185" cy="-60" r="4" fill="#73d9ff"/>
-<path d="M 95 -85 L 135 -125" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
-<circle cx="135" cy="-125" r="4" fill="#6bf2ad"/>
+<rect x="30" y="-90" width="60" height="60" rx="6" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -60 L 180 -60" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<circle cx="180" cy="-60" r="4" fill="#73d9ff"/>
+<path d="M 90 -90 L 132.43 -132.43" fill="none" stroke="#6bf2ad" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<circle cx="132.43" cy="-132.43" r="4" fill="#6bf2ad"/>
+<path d="M 90 -90 L 150 -110" fill="none" stroke="#ffb861" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<circle cx="150" cy="-110" r="4" fill="#ffb861"/>
 </svg>
 <!-- /fig -->
+
+图中两段虚线从同一个角出发：绿色那一段到 `60`，斜着量；橙色那一段到 `60, 20`，横 60、纵 20。
+同一个数写成一对 `60, 60`，落点就在绿色那段的延长线上，正对格点。
 
 ### 量中心
 
@@ -752,12 +763,101 @@ circle (b.center) r=4 fill=match;
 
 ### 不写距离时走多远
 
-`spacing` 定的是 `(r right)` 这种不写距离时的默认值，一开始是 60。它收一个数，或一对数：
-`spacing 90, 20` 之后横的方位走 90、竖的走 20，写成角时两根轴各读自己的数。TikZ 把同一个
-设置叫 `node distance`，收的也是一对（`pgfmanual-en-tikz-shapes.tex:1353-1357`）。
+`spacing` 定的是 `(r right)` 这种不写距离时的默认值，一开始是 60。它收一个数，或一对数，
+两种写法在角上不是一回事：`spacing 60` 是一个数，角上沿斜边走 60、两根轴各 42.4；
+`spacing 60, 60` 是一对，两根轴各走 60。TikZ 把同一个设置叫 `node distance`，初始
+`1cm and 1cm` 也是一对（`pgfmanual-en-tikz-shapes.tex:1529`），写一个数才缩。
 
-它管的是写在它之后的语句：先排好的点不会因为后加的 `spacing` 而移动。组里的 `spacing`
-只属于那个组，出了 `}` 又回到组外的数。
+```hxs
+rect (0, 0) (300, 420) fill=bg;
+grid (0, 0) (300, 420) step=30 stroke=border;
+text (14, 404) "spacing 60" anchor=west;
+text (14, 204) "spacing 60, 60" anchor=west;
+group at=(150, 330) {
+  spacing 60;
+  circle (0, 0) r=9 name=u fill=track;
+  circle (u.center left) r=6 fill=accent;
+  circle (u.center right) r=6 fill=accent;
+  circle (u.center above) r=6 fill=accent;
+  circle (u.center below) r=6 fill=accent;
+  circle (u.center above left) r=6 fill=warm;
+  circle (u.center above right) r=6 fill=warm;
+  circle (u.center below left) r=6 fill=warm;
+  circle (u.center below right) r=6 fill=warm;
+}
+group at=(150, 110) {
+  spacing 60, 60;
+  circle (0, 0) r=9 name=v fill=track;
+  circle (v.center left) r=6 fill=accent;
+  circle (v.center right) r=6 fill=accent;
+  circle (v.center above) r=6 fill=accent;
+  circle (v.center below) r=6 fill=accent;
+  circle (v.center above left) r=6 fill=warm;
+  circle (v.center above right) r=6 fill=warm;
+  circle (v.center below left) r=6 fill=warm;
+  circle (v.center below right) r=6 fill=warm;
+}
+```
+
+<!-- fig spacing-corner -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -420.5 301 421" width="301" height="421">
+<rect x="0" y="-420" width="300" height="420" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -420" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -420" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -420" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -420" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -420" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -420" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -420" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -420" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -420" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 270 -0 L 270 -420" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 300 -0 L 300 -420" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 300 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 300 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 300 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 300 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 300 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 300 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 300 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -210 L 300 -210" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -240 L 300 -240" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -270 L 300 -270" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -300 L 300 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -330 L 300 -330" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -360 L 300 -360" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -390 L 300 -390" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -420 L 300 -420" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<text x="14" y="-399.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing 60</text>
+<text x="14" y="-199.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing 60, 60</text>
+<circle cx="150" cy="-330" r="9" fill="#73d9ff29"/>
+<circle cx="90" cy="-330" r="6" fill="#73d9ff"/>
+<circle cx="210" cy="-330" r="6" fill="#73d9ff"/>
+<circle cx="150" cy="-390" r="6" fill="#73d9ff"/>
+<circle cx="150" cy="-270" r="6" fill="#73d9ff"/>
+<circle cx="107.57" cy="-372.43" r="6" fill="#ffb861"/>
+<circle cx="192.43" cy="-372.43" r="6" fill="#ffb861"/>
+<circle cx="107.57" cy="-287.57" r="6" fill="#ffb861"/>
+<circle cx="192.43" cy="-287.57" r="6" fill="#ffb861"/>
+<circle cx="150" cy="-110" r="9" fill="#73d9ff29"/>
+<circle cx="90" cy="-110" r="6" fill="#73d9ff"/>
+<circle cx="210" cy="-110" r="6" fill="#73d9ff"/>
+<circle cx="150" cy="-170" r="6" fill="#73d9ff"/>
+<circle cx="150" cy="-50" r="6" fill="#73d9ff"/>
+<circle cx="90" cy="-170" r="6" fill="#ffb861"/>
+<circle cx="210" cy="-170" r="6" fill="#ffb861"/>
+<circle cx="90" cy="-50" r="6" fill="#ffb861"/>
+<circle cx="210" cy="-50" r="6" fill="#ffb861"/>
+</svg>
+<!-- /fig -->
+
+两组只差这一处：上面那组四个角上的点挤在里面，下面那组的正对格点。四个正方向的点两组
+一样，因为一个数在单根轴上也走 60。
+
+`spacing 90, 20` 里两个数怎么分给两根轴：横的方位读第一个、竖的读第二个，写成角时两根轴
+各读一个。TikZ 的 `A and B` 在源码里把 `and` 之后那个数给 x
+（`tikzlibrarypositioning.code.tex:76`），这里按先横后纵，与 `spacing` 在别处的一对数
+是同一次序。
 
 ```hxs
 rect (0, 0) (240, 180) fill=bg;
@@ -801,6 +901,9 @@ circle (r right below) r=4 fill=warm;
 
 青色的点从右边出去 90，绿色的从下边出来 20，橙色的那个写在角上，横着走 90、竖着走 20。
 两段虚线就是这两个数。
+
+它管的是写在它之后的语句：先排好的点不会因为后加的 `spacing` 而移动。组里的 `spacing`
+只属于那个组，出了 `}` 又回到组外的数。
 
 ### 两点之间的几分之几
 
