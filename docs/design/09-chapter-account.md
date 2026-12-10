@@ -12,10 +12,12 @@
 单位算术这些，这里用另一种写法，图画得一样。
 
 第 17 章另有一条口径，因为那里一半的图里都有字：**同一张图另写一条 `text` 算能画**。
-手册把位置、距离、字都挂在 node 上（`label=`、`pin=`、`above=of`），这里是一个形状语句
-加一条 `text`，设计上的理由在 `DESIGN.md` 的「画与标注分开」。按这条口径，`label=right:X`
-算能画，`label={[centered]135:…}`、`label distance=`、给 label 起名不算；`pin=` 不算：
-它还要一条从边界射出的边，与管这条边长度的另一个键，写出来是三条语句换一个键。
+手册把位置、距离、字都挂在 node 上，这里是一条形状语句加一条 `text`，设计上的理由在
+`DESIGN.md` 的「画与标注分开」。`label=` 与 `pin=` 落地之后这两个键自己也收（它们在编译期
+展开成同样的一条 `text` / `math`，`pin` 再加一条 `line`），所以判的是"这张图的标注要不要
+TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`、`pin=60:$q_0$` 与
+`pin distance=1cm` 都算能画；`[centered]`、`[red]`、`[name=…]`、`[pin edge=…]`、
+`every label` / `every pin edge`、`label position=` 与 `absolute` 不算。
 
 `edge` 那组按 `edges` 算：一条语句对一条语句，画出来是同一张图（§2.2，图在
 `topics/paths.md` 的「挂几条」）。引号写法与 `pin=` 不按这条算，它们要的是另一种说法，不是
@@ -29,7 +31,7 @@
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 40 | 35 |
-| 17 Nodes and Edges | 128 | 61 | 67 |
+| 17 Nodes and Edges | 128 | 64 | 64 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -38,7 +40,10 @@
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
 都能画出同一张图，`flush left` / `flush right` / `flush center` 用 `align=` 加宽度写；
-`justify` 不在里面。17 章因此是 61 / 67。
+`justify` 不在里面，17 章于是是 61 / 67。`label=` 与 `pin=` 判成写法糖之后涨 3：`label
+distance=5mm` 那例（三个标注）、`pin=60:$q_0$` 那例、`pin distance=1cm` 那例（三个引脚）。
+带方括号选项的五例（`[red]`、`[centered]`、`[name=…]`）与 `every label` / `absolute` /
+`every pin edge` 那五例仍在缺口，缺的是标注自己的样式。17 章因此是 64 / 64。
 13、14 章那两列是按小节粗核的，复议时会有一两例的出入；15 章逐个点过；17 章是新数的，判据
 见上面那几条口径，出入同样在一两例之内。
 
@@ -85,8 +90,8 @@ decorations 重排图案。
 | Placing Nodes on a Line or Curve Explicitly | 13 | 10 | 3 |
 | Placing Nodes on a Line or Curve Implicitly | 1 | 1 | 0 |
 | The Label and Pin Options: Overview | 2 | 2 | 0 |
-| The Label Option | 7 | 2 | 5 |
-| The Pin Option | 5 | 0 | 5 |
+| The Label Option | 7 | 3 | 4 |
+| The Pin Option | 5 | 2 | 3 |
 | The Quotes Syntax | 10 | 0 | 10 |
 | Using Nodes as Coordinates | 1 | 1 | 0 |
 | Edge: Basic Syntax | 4 | 4 | 0 |
@@ -109,17 +114,18 @@ decorations 重排图案。
   一类长度算式与不带单位的 `.2`（3）、只有 `minimum height` 而没有宽（1）、
   `outer sep`（1）。
 - **边的算子**：`edge` 上的引号（5）、自动机里的 `loop above`（1）、`allow upside down`（2）。
-- **标注的键**：`pin=` 与 `pin edge`（5）、引号写法的 label（10）、`label` 的 `[centered]`
-  与 `absolute`、`label distance=`、给 label 起名（5）。
+- **标注的选项表**：`label={[red]…}` / `{[centered]…}` / `{[name=…]…}`（5）、`every label` 与
+  `absolute`（2）、`every pin edge` 与 `pin edge=`（3）、引号写法的 label（10）。键本身
+  （`label=` `pin=` `label distance=` `pin distance=`）已经收了。
 - **别的**：`foreach` 自己（2）、`execute at begin node`（1）、`fit` 围住树的节点（2，树不
   暴露名字）。
 
 「字的排版」那 6 例（手写 `\\` 断行那几例）以前要一个框加两条 `text` 才拼得出来，现在一条
 `rect … text="a\nb" align=…` 就够；账不因为这件事动，因为画出来的是同一张图。
 
-能画的 61 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行）、摆位、路径上的字，以及 `edges` 挂出来的
-边（概览 2、基本语法 3）。前三处正是 `docs/topics/nodes.md` 的三节；边与路径本身在
-`paths.md` 里。
+能画的 64 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
+路径上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处正是
+`docs/topics/nodes.md` 的三节；边与路径本身在 `paths.md` 里。
 
 ## `turn` 那一组的五例
 

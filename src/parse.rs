@@ -220,6 +220,14 @@ pub enum Value {
     /// is the compiler's business: the two ends may be palette names, and this
     /// layer has no palette.
     Range(Box<Value>, Box<Value>),
+    /// A place and a text, `north:"abc"` or `60:"abc"`: the value of `label=`
+    /// and `pin=`.
+    ///
+    /// The colon is what TikZ writes between the two (`label=60:$q_0$`), and
+    /// nowhere else in this language does a value carry one: a coordinate's
+    /// `(a: 30)` is inside brackets, which the coordinate reader owns. So the
+    /// two halves are read here, and no other key can accidentally mean this.
+    Beside(Box<Value>, Box<Value>),
 }
 
 /// A `key=value` pair, or a bare flag such as `close`.
@@ -2168,11 +2176,15 @@ impl Parser {
     /// which keys are paints.
     fn value(&mut self) -> Result<Value, Diag> {
         let first = self.scalar_value()?;
-        if !self.eat(&Tok::Range) {
-            return Ok(first);
+        if self.eat(&Tok::Range) {
+            let second = self.scalar_value()?;
+            return Ok(Value::Range(Box::new(first), Box::new(second)));
         }
-        let second = self.scalar_value()?;
-        Ok(Value::Range(Box::new(first), Box::new(second)))
+        if self.eat(&Tok::Colon) {
+            let second = self.scalar_value()?;
+            return Ok(Value::Beside(Box::new(first), Box::new(second)));
+        }
+        Ok(first)
     }
 
     /// Three or more plain numbers in brackets, or nothing taken at all.

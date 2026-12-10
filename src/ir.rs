@@ -816,6 +816,30 @@ impl Shape {
         self.border_dir(dir)
     }
 
+    /// The direction a ray at `deg` travels, in world space.
+    ///
+    /// The angle is read in the shape's **own** frame: `90` is toward the top of
+    /// the shape however the shape is turned, so a box in a turned `group`
+    /// answers `30` where its `east` side has turned to.
+    pub fn dir_at(&self, deg: f32) -> (f32, f32) {
+        let (sin, cos) = deg.to_radians().sin_cos();
+        let (ux, uy) = unit(self.u);
+        let (vx, vy) = unit(self.v);
+        let (dx, dy) = (cos * ux + sin * vx, cos * uy + sin * vy);
+        let len = (dx * dx + dy * dy).sqrt();
+        if len == 0.0 {
+            (1.0, 0.0)
+        } else {
+            (dx / len, dy / len)
+        }
+    }
+
+    /// Where a ray at `deg` (in the shape's own frame) leaves the border.
+    pub fn border_at(&self, deg: f32) -> P {
+        let (dx, dy) = self.dir_at(deg);
+        self.border_dir((dx, dy))
+    }
+
     /// One of the nine anchor words, or an angle: `(a.north)`, `(a.30)`.
     ///
     /// An angle means the place a ray at that angle leaves the border, which is
@@ -825,10 +849,7 @@ impl Shape {
     /// is.
     pub fn anchor(&self, word: &str) -> Option<P> {
         if let Ok(deg) = word.parse::<f32>() {
-            let (sin, cos) = deg.to_radians().sin_cos();
-            let (ux, uy) = unit(self.u);
-            let (vx, vy) = unit(self.v);
-            return Some(self.border_dir((cos * ux + sin * vx, cos * uy + sin * vy)));
+            return Some(self.border_at(deg));
         }
         let (sx, sy) = Shape::sign(word)?;
         if sx == 0.0 || sy == 0.0 {

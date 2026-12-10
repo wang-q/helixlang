@@ -564,9 +564,110 @@ point (b.north_west) name=nwb dot;
 
 ## 标注
 
-手册把标注挂在 node 上（`label=`、`pin=`、`above=of`，`pgfmanual-en-tikz-shapes.tex:2133`），
-位置、距离、字都从 node 算。这里标注是另一条语句：位置是形状的方位，距离是一个数。形状不用
-知道有谁在标注它。
+手册把标注挂在 node 上（`label=`、`pin=`，`pgfmanual-en-tikz-shapes.tex:2133`），位置、距离、字
+都从 node 算。这里有两条路：形状语句上的 `label=` / `pin=`，或者另写一条 `text` 自己摆。
+键做的只有一件事，算字的哪一边朝外；位置在两种写法里是同一处，都是形状的边框。
+
+### 字自己朝外
+
+`label=<位置>:"<文字>"`，位置是 0–360 的角度或九个方位名。字的锚是背对形状的那一边：0° 用
+`west`、90° 用 `south`、45° 用 `south_west`。四段字于是各贴在圆外。
+
+```hxs
+rect (0, 0) (300, 170) fill=bg;
+circle (150, 82) r=42 text="my" fill=neutral stroke=text_dim label=east:"east" label=north:"north" label=north_west:"nw" label=south:"south";
+```
+
+<!-- fig label-sides -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -170 300 170" width="300" height="170">
+<rect x="0" y="-170" width="300" height="170" rx="0" fill="#04060a"/>
+<circle cx="150" cy="-82" r="42" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="150" y="-77.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">my</text>
+<text x="192" y="-77.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">east</text>
+<text x="150" y="-126.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">north</text>
+<text x="120.3" y="-114.1" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">nw</text>
+<text x="150" y="-28" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">south</text>
+</svg>
+<!-- /fig -->
+
+写公式换一个键，`labelmath=`，与 `text=` / `math=` 是同一对。位置不写就是 `north`（手册的
+`label position=above`，它写成 `label=$s$`）。
+
+### 两度那一跳
+
+主方向左右两度以内用那个方向，出了两度用角：`2` 用 `west`（字的西边中点贴着边框），`3` 用
+`south_west`（字的西南角贴着边框）。同一处的两段字因此一上一下错开，手册把它叫 "jump"。
+
+```hxs
+rect (0, 0) (260, 150) fill=bg;
+circle (80, 75) r=40 text="c" font=16 fill=neutral stroke=text_dim label=2:"2°" label=3:"3°";
+```
+
+<!-- fig label-jump -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -150 260 150" width="260" height="150">
+<rect x="0" y="-150" width="260" height="150" rx="0" fill="#04060a"/>
+<circle cx="80" cy="-75" r="40" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="80" y="-68.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">c</text>
+<text x="119.98" y="-70" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="start">2°</text>
+<text x="119.95" y="-80.29" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="start">3°</text>
+</svg>
+<!-- /fig -->
+
+### 方位名是角，角度是射线
+
+`label=north_east` 读的是框的那个角，`label=45` 读的是射线从边上出去的地方。宽框与椭圆上这是两处：
+45° 的射线落在边上，离角还有一段。圆上没有这个分别，两条都落在同一点。
+
+```hxs
+rect (0, 0) (300, 150) fill=bg;
+rect (150, 62) size=(210, 60) text="box" fill=neutral stroke=text_dim label=north_east:"ne" label=45:"45";
+```
+
+<!-- fig label-corner-ray -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -150 300 150" width="300" height="150">
+<rect x="0" y="-150" width="300" height="150" rx="0" fill="#04060a"/>
+<rect x="45" y="-92" width="210" height="60" rx="0" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="150" y="-57.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">box</text>
+<text x="255" y="-94.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">ne</text>
+<text x="180" y="-94.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">45</text>
+</svg>
+<!-- /fig -->
+
+### 引脚
+
+`pin=` 与 `label=` 同一个位置、同一段字，另画一条从边框到字的细线。线长由 `pindistance=`
+说，默认 18（手册是 `3ex`，三个 x 高）；`labeldistance=` 是 `label=` 那侧的对应键，默认 0，
+写个数就把字推出去，负数是往里挪。
+
+```hxs
+rect (0, 0) (350, 165) fill=bg;
+circle (95, 80) r=34 text="q_0" fill=neutral stroke=text_dim pin=60:"60" pin=east:"east" pindistance=22;
+circle (250, 62) r=26 text="x" fill=neutral stroke=text_dim pinmath=north:"x_1" pindistance=14 label=south:"label";
+```
+
+<!-- fig pin-hairline -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -165 350 165" width="350" height="165">
+<rect x="0" y="-165" width="350" height="165" rx="0" fill="#04060a"/>
+<circle cx="95" cy="-80" r="34" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="95" y="-75.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">q_0</text>
+<path d="M 112 -109.44 L 123 -128.5" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="123" y="-130.9" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">60</text>
+<path d="M 129 -80 L 151 -80" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="151" y="-75.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">east</text>
+<circle cx="250" cy="-62" r="26" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="250" y="-57.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">x</text>
+<path d="M 250 -88 L 250 -102" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<g transform="translate(244.17 -108.97)"><path d="M0.696 1.83072 Q0.624 1.75872 0.624 1.69872 Q0.672 1.37472 0.996 0.87072 Q1.56 0.01872 2.412 -0.11328 Q2.58 -0.13728 2.664 -0.13728 Q3.084 -0.13728 3.438 0.07872 Q3.792 0.29472 3.948 0.61872 Q4.104 0.41472 4.14 0.36672 Q4.584 -0.13728 5.16 -0.13728 Q5.652 -0.13728 5.958 0.14472 Q6.264 0.42672 6.264 0.83472 Q6.264 1.20672 6.054 1.45872 Q5.844 1.71072 5.496 1.71072 Q5.268 1.71072 5.124 1.57872 Q4.98 1.44672 4.98 1.23072 Q4.98 0.67872 5.58 0.47472 Q5.58 0.46272 5.448 0.39072 Q5.328 0.31872 5.1 0.31872 Q4.944 0.31872 4.872 0.34272 Q4.416 0.53472 4.2 1.13472 Q4.164 1.23072 3.852 2.47272 Q3.54 3.71472 3.516 3.87072 Q3.48 4.05072 3.48 4.23072 Q3.48 4.51872 3.648 4.68672 Q3.816 4.85472 4.092 4.85472 Q4.596 4.85472 5.004 4.42872 Q5.412 4.00272 5.556 3.48672 Q5.592 3.36672 5.628 3.34872 Q5.664 3.33072 5.82 3.33072 Q6.048 3.33072 6.048 3.42672 Q6.048 3.43872 6.024 3.55872 Q5.82 4.30272 5.184 4.85472 Q4.62 5.29872 3.996 5.29872 Q3.156 5.29872 2.724 4.54272 Q2.376 5.08272 1.836 5.26272 Q1.728 5.28672 1.524 5.28672 Q0.828 5.28672 0.54 4.79472 Q0.42 4.59072 0.42 4.31472 Q0.42 3.95472 0.636 3.70272 Q0.852 3.45072 1.188 3.45072 Q1.704 3.45072 1.704 3.95472 Q1.704 4.39872 1.284 4.60272 Q1.26 4.61472 1.224 4.63272 Q1.188 4.65072 1.164 4.66272 Q1.14 4.67472 1.128 4.67472 L1.092 4.68672 Q1.092 4.72272 1.272 4.79472 Q1.416 4.85472 1.584 4.85472 Q2.016 4.85472 2.328 4.31472 Q2.46 4.09872 2.796 2.75472 Q2.868 2.47872 2.952 2.14272 Q3.036 1.80672 3.078 1.62672 Q3.12 1.44672 3.132 1.41072 Q3.192 1.08672 3.192 0.94272 Q3.192 0.65472 3.036 0.48672 Q2.88 0.31872 2.604 0.31872 Q2.064 0.31872 1.668 0.73272 Q1.272 1.14672 1.116 1.68672 Q1.092 1.79472 1.062 1.81272 Q1.032 1.83072 0.864 1.83072 L0.696 1.83072 L0.696 1.83072 Z" fill="rgba(242,247,255,1)" fill-rule="nonzero" stroke="none"/><path d="M10.352759 6.96672 Q10.20996 6.94152 9.017159 6.94152 Q7.84116 6.94152 7.69836 6.96672 L7.59756 6.96672 L7.59756 6.58032 L7.81596 6.58032 Q8.30316 6.58032 8.44596 6.55512 Q8.51316 6.54672 8.64756 6.45432 L8.64756 2.11152 Q8.63076 2.11152 8.580359 2.13672 Q8.19396 2.28792 7.71516 2.29632 L7.55556 2.29632 L7.55556 1.90992 L7.71516 1.90992 Q8.42076 1.88472 8.89116 1.59072 Q9.04236 1.50672 9.15156 1.39752 Q9.16836 1.37232 9.252359 1.37232 Q9.33636 1.37232 9.39516 1.42272 L9.39516 3.93432 L9.40356 6.45432 Q9.52956 6.58032 9.94956 6.58032 L10.22676 6.58032 L10.44516 6.58032 L10.44516 6.96672 L10.352759 6.96672 L10.352759 6.96672 Z" fill="rgba(242,247,255,1)" fill-rule="nonzero" stroke="none"/></g>
+<text x="250" y="-24" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">label</text>
+</svg>
+<!-- /fig -->
+
+标注与形状里的字同一副脸：`font=` `cut=` `face=` `color=` 一起过去。
+
+## 自己写一条 text
+
+`label=` 只替作者挑锚。要两行、要单独上色、要给它起个名字，就另写一条 `text`：位置是形状的
+方位加一个距离，锚自己说。
 
 ### 字在框外
 
@@ -714,8 +815,9 @@ text (c, 0.7) "0.7" above=10 anchor=base sloped size=11;
 
 ## 没有的
 
-- **`label=` 与 `pin=`。** 标注写成一条 `text`，位置是形状的方位加一个距离（上面「字在框
-  外」）。`pin=` 还要一条从边界射出的短线，长度是另一个键，写出来要自己算三角函数。
+- **标注的选项表。** `label={[red]above:X}` 那套方括号（颜色、`centered`、`name=`）、
+  `every label` / `every pin edge` 两套样式、`label position=` 与 `absolute`。键收的是位置与
+  距离，收不了"标注自己怎么画"；那是另写一条 `text` 的事。
 - **块排版。** `align=justify` 要把行里的空格撑开，`tabular` 要一张表，`\matrix` 要一串
   节点，`node halign header` 要一个表头。宽度已经能写了（上面「折到多宽」），`flush left` /
   `flush right` / `flush center` 就是 `align=` 加宽度。

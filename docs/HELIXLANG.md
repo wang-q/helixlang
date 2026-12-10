@@ -495,6 +495,10 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `inset` | 数：字到框边的距离，TikZ 的 `inner sep`。写在 `text` `math` 上要配 `bg=`，默认 `2`；写在形状上就是字到形状边框的距离，默认 `3` | 见左 |
 | `align` | `left` / `center` / `right`（形状里的 `text=`）：几行字靠墨盒的哪一边；一行时没有分别 | `center` |
 | `textwidth` | 数（仅形状里的 `text=`，逻辑像素）：这一列排多宽，TikZ 的 `text width`。超出去就折行，框宽 = 它 + 两边各一份 `inset`；一个词比它宽时报错并给出它要多少 | 无（不写即按最宽的一行撑开） |
+| `label` / `labelmath` | `位置:"文字"`（仅 `rect` `circle` `ellipse`）：在边框外挂一段字，TikZ 的 `label=`。位置是 0–360 的角度或九个方位名，不写是 `north`；字的锚自己朝外；`labelmath` 排的是公式 | 无 |
+| `pin` / `pinmath` | 同上（仅 `rect` `circle` `ellipse`）：另外画一条从边框到字的细线，TikZ 的 `pin=` | 无 |
+| `labeldistance` | 数：标注与边框之间再插多远，TikZ 的 `label distance`；负数往里 | `0` |
+| `pindistance` | 数：`pin` 那条细线多长，TikZ 的 `pin distance`（手册是 `3ex`） | `18` |
 | `text` / `math` | 字符串（仅 `rect` `circle` `ellipse`）：形状里的字，**形状由它撑开**（§2.5「形状里的字」）；两个只能写一个 | 无 |
 | `font` | 数（仅形状里的字）：字多大 | `12` |
 | `cut` | `plain` / `bold` / `italic` / `bold-italic`（仅形状里的 `text=`）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` |
@@ -934,6 +938,42 @@ rect (270, 390) size=(22, 22) style=trans name=e1;
 - 字撑开的形状**不进 `scale=`**：框是几何、字是排版，`group scale=2` 会把框放大而字不动。
 - `fit` 的框是围出来的，收不了字；`text=` 与 `math=` 只能写一个。字写在这条语句上，**不放进
   `style=`**：形状的尺寸依赖它，样式只该决定"怎么画"。
+
+#### 标注：`label=` 与 `pin=`
+
+TikZ 把标注挂在 node 上：`label=60:$60^\circ$` 再排一段字，`pin=right:X` 多一条从边界射出的
+细线。这里是同一个形状语句上的键：
+
+```hxs
+circle (100, 80) r=40 text="my" name=c label=60:"60" label=south:"-90";
+circle (300, 80) r=40 math="q_0" pin=60:"q" pinmath=east:"x_1" pindistance=30;
+```
+
+- 值写成 `位置:文字`。位置收 **0–360 的角度**或**九个方位名**（`center` / `north` / `south` /
+  `east` / `west` / 四个角）。手册的 `above` `below` `left` `right` 在这里是 `north` `south`
+  `west` `east`——这门语言说方位只用这一套词。
+- 位置不写就是 `north`（TikZ 的 `label position=above`，手册写成 `label=$s$`）：
+  `label="A"` 是 A 坐在顶上。
+- 文字是引号里的字符串。公式换一个键：`labelmath=` / `pinmath=`，与 `text=` / `math=` 同一对。
+- **字自己朝外**：0° 的标注用 `west`（它的西边贴着边框点），90° 用 `south`，45° 用
+  `south_west`。这条规则是 `label=` 全部的理由——另写一条 `text` 时，这个锚是作者按方位算的。
+- 主方向左右**两度以内**用那个方向，出了两度用角：`label=2` 用 `west`、`label=3` 用
+  `south_west`，同一处的两段字会一上一下错开。手册把这一跳叫 "jump"。
+- `label=north_east` 用的是框的**那个角**，`label=45` 用的是**射线从边上出去的地方**：椭圆和
+  宽框上这是两处（`(b.north_east)` 与 `(b.45)` 一样的两处）。
+- `labeldistance=` 在边框与字之间再插一段（默认 `0`，字边贴着边框；负数往里挪）；
+  `pindistance=` 是那条细线的长度（默认 `18`）。
+- `pin` 的细线从边框量到字的那一边，颜色 `text_dim`、线宽是默认线宽。手册的 `every pin edge`
+  是 `help lines`（灰、0.2pt），这里的灰是 `text_dim`，线宽不另设。
+- 标注与形状里的字同一副脸：`font=` `cut=` `face=` `color=` 一起过去。不改形状自己的尺寸。
+- 一条语句可以挂几个标注，按写下的次序排（TikZ 的多个 `label=` 也是这样）。
+
+不收的四样，都指向同一件事——标注没有自己的选项表：
+
+- 标注是**一行**。要两行就另写一条 `text`，锚用那个方位名。
+- `label={[red]above:X}` 那套方括号选项没有；颜色要另写一条 `text`。
+- `every label` / `every pin edge` 这两套样式没有；`pin edge=` 也没有。
+- 给标注起名（`[name=label node]`）没有，`label position=` 与 `absolute` 也没有。
 
 #### 字号、宽度：一句放不放得下，问字体
 

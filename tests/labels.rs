@@ -1,0 +1,343 @@
+//! `label=` 与 `pin=`：TikZ 把标注挂回形状的那两个键。
+//!
+//! 与 `edge` 一样，这是**写法糖**：编译期展开成形状之后的一条 `text` / `math`
+//! （`pin` 再加一条细线），IR 不变，所以「画与标注分开」仍然成立——只是写的人
+//! 不必自己按方位算锚、算距离。
+//!
+//! 字自己朝外是这两个键的全部理由：位置读在边框上，字的锚取**背对**形状的那一
+//! 边。按角度算锚的跳变照 TikZ：2° 是 `west`，3° 就是 `south_west`。
+
+use helixlang::{Anchor, Cut, Face, Item, MathStyle, P, compile};
+
+fn ok(src: &str) -> helixlang::Figure {
+    match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn err(src: &str) -> String {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(diags) => diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+fn up() -> f32 {
+    helixlang::font::ascent()
+}
+
+fn down() -> f32 {
+    helixlang::font::descent()
+}
+
+/// 行盒的中心离基线的距离，正数向上。
+fn half(size: f32) -> f32 {
+    -(up() - down()) * 0.5 * size
+}
+
+fn texts(fig: &helixlang::Figure) -> Vec<(P, Anchor, String)> {
+    fig.items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Text {
+                pos, anchor, text, ..
+            } => Some((*pos, *anchor, text.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+fn lines(fig: &helixlang::Figure) -> Vec<Vec<P>> {
+    fig.items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Line { pts, .. } => Some(pts.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// 0° 的标注落在圆的东边上，字的西边贴着它、竖直居中：这就是"背对形状"。
+#[test]
+fn a_label_faces_away_from_the_border() {
+    let fig = ok("circle (100, 0) r=30 label=east:\"R\" stroke=none;");
+    let got = texts(&fig);
+    assert_eq!(got.len(), 1, "只有标注一个字");
+    let (pos, anchor, text) = &got[0];
+    assert_eq!(text, "R");
+    assert_eq!(pos.x, 130.0, "东边中点");
+    assert_eq!(*anchor, Anchor::West, "字的西边贴着它");
+    assert!((pos.y - half(12.0)).abs() < 1e-3, "{}", pos.y);
+}
+
+/// 不写位置就是 TikZ 的默认（`above`），在这里叫 `north`：字在顶上，底边贴着。
+#[test]
+fn no_place_means_above() {
+    let fig = ok("circle (0, 0) r=20 label=\"A\" stroke=none;");
+    let (pos, anchor, _) = texts(&fig)[0];
+    assert_eq!(pos.x, 0.0);
+    assert!((pos.y - (20.0 + down() * 12.0)).abs() < 1e-3, "{}", pos.y);
+    assert_eq!(anchor, Anchor::Center);
+}
+
+/// 角度决定字朝哪边：60° 用西南角，150° 用东南角，270° 用北边。
+#[test]
+fn the_angle_picks_the_side_of_the_label_box() {
+    for (angle, anchor, vertical) in [
+        (0.0f32, Anchor::West, half(12.0)),
+        (60.0, Anchor::West, down() * 12.0),
+        (150.0, Anchor::East, down() * 12.0),
+        (270.0, Anchor::Center, -up() * 12.0),
+        (180.0, Anchor::East, half(12.0)),
+    ] {
+        let fig = ok(&format!(
+            "circle (0, 0) r=20 label={angle}:\"x\" stroke=none;"
+        ));
+        let (pos, got, _) = texts(&fig)[0];
+        let on = 20.0 * angle.to_radians().sin();
+        assert_eq!(got, anchor, "{angle}° 的横向");
+        assert!(
+            (pos.y - (on + vertical)).abs() < 1e-3,
+            "{angle}°：{} vs {}",
+            pos.y,
+            on + vertical
+        );
+    }
+}
+
+/// 2° 与 3° 之间那一跳照 TikZ：正方向左右两度以内用它的锚，出了两度用角。
+#[test]
+fn two_degrees_is_still_the_major_side() {
+    let two = ok("circle (0, 0) r=20 label=2:\"a\" stroke=none;");
+    let three = ok("circle (0, 0) r=20 label=3:\"b\" stroke=none;");
+    let (p2, a2, _) = texts(&two)[0];
+    let (p3, a3, _) = texts(&three)[0];
+    assert_eq!((a2, a3), (Anchor::West, Anchor::West), "横向都是西边");
+    let two_y = 20.0 * 2.0f32.to_radians().sin();
+    let three_y = 20.0 * 3.0f32.to_radians().sin();
+    assert!(
+        (p2.y - (two_y + half(12.0))).abs() < 1e-3,
+        "2° 是 west：竖直居中"
+    );
+    assert!(
+        (p3.y - (three_y + down() * 12.0)).abs() < 1e-3,
+        "3° 是 south_west：底边贴着"
+    );
+}
+
+/// 框上「那个角」与「那条射线」不是一处：`north_east` 是角，`45` 从边上出去。
+#[test]
+fn a_corner_word_and_45_are_two_places_on_a_box() {
+    let corner = ok("rect (0, 0) size=(180, 50) label=north_east:\"ne\" stroke=none;");
+    let ray = ok("rect (0, 0) size=(180, 50) label=45:\"45\" stroke=none;");
+    let (c, _, _) = texts(&corner)[0];
+    let (r, _, _) = texts(&ray)[0];
+    assert_eq!(c.x, 90.0, "角在 x = 90");
+    assert!(r.x < 90.0 - 10.0, "45° 的射线落在顶边上，靠左：{}", r.x);
+    assert_eq!(c.y, r.y, "两个都在顶边的高度上");
+}
+
+/// `labeldistance=` 在框与字之间再插一段；负数是往里挪。
+#[test]
+fn label_distance_is_added_between_the_two() {
+    let near = ok("circle (0, 0) r=20 label=east:\"x\" stroke=none;");
+    let far = ok("circle (0, 0) r=20 label=east:\"x\" labeldistance=12 stroke=none;");
+    let inside =
+        ok("circle (0, 0) r=20 label=east:\"x\" labeldistance=-12 stroke=none;");
+    assert_eq!(texts(&near)[0].0.x, 20.0);
+    assert_eq!(texts(&far)[0].0.x, 32.0);
+    assert_eq!(texts(&inside)[0].0.x, 8.0);
+}
+
+/// `pin=` 多一条细线：从边框出发，到字的那一边为止；默认 3ex 在这里是 18。
+#[test]
+fn a_pin_draws_the_hairline_from_the_border() {
+    let fig = ok("circle (0, 0) r=20 pin=east:\"X\" stroke=none;");
+    let edge = lines(&fig);
+    assert_eq!(edge.len(), 1, "一条细线");
+    assert_eq!(edge[0], vec![P::new(20.0, 0.0), P::new(38.0, 0.0)]);
+    let (pos, anchor, text) = &texts(&fig)[0];
+    assert_eq!(text, "X");
+    assert_eq!(*anchor, Anchor::West);
+    assert_eq!(pos.x, 38.0, "字贴在线的那一头");
+}
+
+/// `pindistance=` 换线的长度，与 `labeldistance=` 互不干扰。
+#[test]
+fn pin_distance_is_the_length_of_the_hairline() {
+    let fig = ok("circle (0, 0) r=20 pin=east:\"X\" pindistance=40 stroke=none;");
+    assert_eq!(lines(&fig)[0], vec![P::new(20.0, 0.0), P::new(60.0, 0.0)]);
+    assert_eq!(texts(&fig)[0].0.x, 60.0);
+}
+
+/// 多个标注按写下的次序排：TikZ 的 `\node[pin=a,pin=b]` 是先 a 后 b。
+#[test]
+fn marks_keep_the_order_they_were_written() {
+    let fig = ok(
+        "circle (0, 0) r=20 pin=90:\"one\" label=180:\"two\" pin=270:\"three\" stroke=none;",
+    );
+    let kinds: Vec<&str> = fig
+        .items
+        .iter()
+        .map(|item| match item {
+            Item::Circle { .. } => "circle",
+            Item::Line { .. } => "edge",
+            Item::Text { .. } => "text",
+            _ => "?",
+        })
+        .collect();
+    assert_eq!(kinds, ["circle", "edge", "text", "text", "edge", "text"]);
+    let order: Vec<String> = texts(&fig).into_iter().map(|t| t.2).collect();
+    assert_eq!(order, ["one", "two", "three"]);
+}
+
+/// `labelmath=` 排的是公式，用 inline：标注要跟旁边的字一样高。
+#[test]
+fn a_math_label_is_set_inline() {
+    let fig = ok("circle (0, 0) r=20 labelmath=east:\"q_0\" stroke=none;");
+    let Item::Math {
+        pos,
+        anchor,
+        style,
+        metrics,
+        ..
+    } = &fig.items[1]
+    else {
+        panic!("第二条应该是一个公式");
+    };
+    assert_eq!(*anchor, Anchor::West);
+    assert_eq!(*style, MathStyle::Inline);
+    assert_eq!(pos.x, 20.0, "东边中点");
+    let want = -(metrics.ascent - metrics.descent) * 0.5;
+    assert!(
+        (pos.y - want).abs() < 1e-3,
+        "东边是 west：公式的盒心落在点上：{} vs {want}",
+        pos.y
+    );
+}
+
+/// `mathpin=` 是带线的公式标注。
+#[test]
+fn a_math_pin_has_both_the_line_and_the_formula() {
+    let fig = ok("circle (0, 0) r=20 pinmath=60:\"q\" stroke=none;");
+    assert_eq!(lines(&fig).len(), 1);
+    assert!(matches!(fig.items[2], Item::Math { .. }));
+}
+
+/// `label=center:` 写在节点中间：TikZ 用它给已有的节点补一层字。
+#[test]
+fn center_writes_on_top_of_the_node() {
+    let fig =
+        ok("rect (30, 40) size=(80, 40) text=\"base\" label=center:\"R\" stroke=none;");
+    let (pos, anchor, text) = &texts(&fig)[1];
+    assert_eq!(text, "R");
+    assert_eq!(*anchor, Anchor::Center);
+    assert!((pos.y - (40.0 + half(12.0))).abs() < 1e-3, "{}", pos.y);
+}
+
+/// 形状的字与它挂的标注同一副脸：`font=` `cut=` `color=` 一起过去。
+#[test]
+fn marks_take_the_shape_own_type() {
+    let fig = ok(
+        "rect (0, 0) size=(80, 40) text=\"box\" font=10 cut=italic color=warm \
+         label=north:\"N\" stroke=none;",
+    );
+    let Item::Text {
+        size,
+        cut,
+        face,
+        color,
+        text,
+        ..
+    } = &fig.items[2]
+    else {
+        panic!("第三条应该是标注");
+    };
+    assert_eq!(text, "N");
+    assert_eq!(*size, 10.0);
+    assert_eq!(*cut, Cut::Italic);
+    assert_eq!(*face, Face::Ui);
+    assert_eq!(*color, helixlang::palette::get("warm").unwrap());
+}
+
+/// 标注不改形状本身：名字的锚、框的尺寸都还在原处。
+#[test]
+fn a_mark_does_not_move_the_shape() {
+    let plain = ok("rect (0, 0) (100, 40) name=b stroke=none;");
+    let marked = ok("rect (0, 0) (100, 40) name=b label=north:\"N\" stroke=none;");
+    let Item::Rect { max, .. } = &plain.items[0] else {
+        panic!("第一个应该是框");
+    };
+    let Item::Rect { max: max2, .. } = &marked.items[0] else {
+        panic!("第一个应该是框");
+    };
+    assert_eq!(max, max2);
+    assert_eq!(texts(&marked).len(), 1);
+}
+
+/// 图的大小把标注算进去：标注在框外，图就大一圈。
+#[test]
+fn the_frame_grows_to_hold_the_labels() {
+    let none = ok("rect (0, 0) (100, 40) stroke=none;");
+    let marked = ok("rect (0, 0) (100, 40) label=north:\"N\" stroke=none;");
+    assert!(marked.bounds.max.y > none.bounds.max.y, "标注把上沿抬高");
+}
+
+/// 位置只收角度与九个方位名。手册的 `above` / `right` 要写成 `north` / `east`。
+#[test]
+fn the_place_words_are_the_compass_ones() {
+    let msg = err("circle (0, 0) r=20 label=right:\"x\";");
+    assert!(msg.contains("`right` 不是"), "{msg}");
+    assert!(msg.contains("`north`"), "报错里给出该写的词：{msg}");
+    assert!(err("circle (0, 0) r=20 label=bogus:\"x\";").contains("`bogus` 不是"));
+}
+
+/// 冒号后面要字符串；冒号前面不能是坐标。
+#[test]
+fn a_mark_needs_a_string_after_the_colon() {
+    assert!(err("circle (0, 0) r=20 label=60:5;").contains("引号里的字符串"));
+    assert!(err("circle (0, 0) r=20 label=(0, 0):\"x\";").contains("角度或方位名"));
+}
+
+/// 不给值的 `label` 与给错的 `label` 各有各的说法。
+#[test]
+fn a_bare_label_says_how_to_write_it() {
+    let msg = err("circle (0, 0) r=20 label;");
+    assert!(msg.contains("`north:\"A\"`"), "{msg}");
+    assert!(err("circle (0, 0) r=20 label=7;").contains("`north:\"A\"`"));
+}
+
+/// 标注是一行：`\n` 不收，要两行就另写一条 `text`。
+#[test]
+fn a_mark_is_one_line() {
+    let msg = err("circle (0, 0) r=20 label=\"a\\nb\";");
+    assert!(msg.contains("是一行"), "{msg}");
+}
+
+/// 一张真图：手册里那个「一个圆挂八个标注」，写成八条 `label=`。
+#[test]
+fn a_circle_can_carry_eight_marks() {
+    let fig = ok(
+        "circle (0, 0) r=40 name=c text=\"my circle\" stroke=text_dim;\n\
+         circle (0, 0) r=40 label=\"default\" label=60:\"60\" label=270:\"270\" \
+         label=3:\"3\" label=2:\"2\" labelmath=180:\"180\" label=135:\"135\" \
+         label=north_east:\"ne\";",
+    );
+    assert_eq!(texts(&fig).len(), 8, "七个文字的标注加圆里那句");
+    assert!(
+        fig.items.iter().any(|i| matches!(i, Item::Math { .. })),
+        "还有一个公式的"
+    );
+}

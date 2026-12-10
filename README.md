@@ -168,9 +168,12 @@ words to rim, `rect fit` and `circle fit` build a frame out of what is already
 there, and `through=` takes a circle out to a named point. Inside, `cut=` picks a
 cut of the face, `face=` picks the face, `font=` the size, and `math=` sets a
 formula in text style. A `\n` in `text=` makes a second line, and `align=` says
-which edge of the ink the lines stand on. A caption is a `text` statement placed
-by a compass word, not a `label=`, and `bg=` puts a patch under it where a grid
-line would otherwise cross the letters.
+which edge of the ink the lines stand on. `label=` and `pin=` hang a caption on
+the frame's border with the caption's own box turned away from it, and `pin` adds
+the hairline out to the words; `labeldistance=` and `pindistance=` set how far.
+A caption that needs two lines, its own colour or a name of its own is a `text`
+statement placed by a compass word instead, and `bg=` puts a patch under it where
+a grid line would otherwise cross the letters.
 
 The picture is not pasted: it is written into the page from
 the code above it, and `tests/topics.rs` fails when the two drift apart, so a stale
