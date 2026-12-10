@@ -525,8 +525,13 @@ fn paint(style: &Style, defs: &mut String) -> String {
             c.hex(),
             fmt(style.width)
         ));
-        if let Some((a, b)) = style.dash {
-            attrs.push_str(&format!(" stroke-dasharray=\"{} {}\"", fmt(a), fmt(b)));
+        if let Some(dash) = style.dash {
+            // `stroke-dasharray` takes the same alternating list, in the same
+            // units, so the numbers go across as they are. An odd count means
+            // something different to SVG — it repeats the list twice to make it
+            // even — which is why `Dash` refuses one.
+            let parts: Vec<String> = dash.parts().iter().map(|p| fmt(*p)).collect();
+            attrs.push_str(&format!(" stroke-dasharray=\"{}\"", parts.join(" ")));
             // `dash phase` says how far into the pattern the path starts, which
             // is what SVG's offset counts from too, so the number is not
             // negated: TikZ's 10pt and SVG's 10 put the same 10-length first

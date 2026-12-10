@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use crate::font::{Cut, Face, Font};
 use crate::ir::{
-    ANCHORS, Anchor, Arrow, Bounds, Cap, Figure, FillRule, Item, Join, MathStyle, P,
-    Paint, Place, Rgba, Seg, Shape, ShapeKind, Style,
+    ANCHORS, Anchor, Arrow, Bounds, Cap, Dash, Figure, FillRule, Item, Join, MathStyle,
+    P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Style,
 };
 use crate::{geom, math, palette, parse, runs, vars};
 use parse::{Coord, Diag, Key, Stmt, Value, nearest};
@@ -5073,6 +5073,98 @@ fn ink_named(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<Rgba> {
     }
 }
 
+/// One TeX point in logical pixels.
+///
+/// A figure's scale is 60 pixels to the centimetre — the same 60 that makes
+/// `node distance=1cm` a twentieth of a page — and TeX's point is 1/72.27 of an
+/// inch, so a point is `60 × 2.54 ÷ 72.27` pixels. The named widths and dash
+/// patterns are written in points in PGF's own source, so they come through
+/// this one number.
+const PT: f32 = 60.0 * 2.54 / 72.27;
+
+/// TikZ's seven named line widths (`tikz.code.tex:1577-1583`), in points.
+///
+/// A name here is a width, not a style, so it is written `width=thin` instead
+/// of `thin`: every option in this language says what it sets. A name that TikZ
+/// spells with a space is spelled with a hyphen here, because a space is what
+/// separates one key from the next.
+const WIDTHS: [(&str, f32); 7] = [
+    ("ultra-thin", 0.1),
+    ("very-thin", 0.2),
+    ("thin", 0.4),
+    ("semithick", 0.6),
+    ("thick", 0.8),
+    ("very-thick", 1.2),
+    ("ultra-thick", 1.6),
+];
+
+fn named_width(name: &str) -> Option<f32> {
+    WIDTHS
+        .iter()
+        .find(|(n, _)| *n == name)
+        .map(|(_, pt)| pt * PT)
+}
+
+fn width_names() -> String {
+    WIDTHS
+        .iter()
+        .map(|(n, _)| format!("`{n}`"))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// TikZ's named dash patterns (`tikz.code.tex:1584-1601`), as lengths in pixels.
+///
+/// The patterns that begin with a dot take their "on" length from the line
+/// width — `dotted` is `on \pgflinewidth off 2pt` — so the width has to be read
+/// before this, which it is: the dash block sits below `width=`. `w` below
+/// stands for that width.
+///
+/// `None` for `solid`, which is the absence of a pattern rather than a pattern
+/// of zeroes; `Err` for a word that is not one of the thirteen.
+fn named_dash(name: &str, w: f32) -> Option<Option<Dash>> {
+    let pt = |n: f32| n * PT;
+    let parts: Vec<f32> = match name {
+        "solid" => return Some(None),
+        "dotted" => vec![w, pt(2.0)],
+        "densely-dotted" => vec![w, pt(1.0)],
+        "loosely-dotted" => vec![w, pt(4.0)],
+        "dashed" => vec![pt(3.0), pt(3.0)],
+        "densely-dashed" => vec![pt(3.0), pt(2.0)],
+        "loosely-dashed" => vec![pt(3.0), pt(6.0)],
+        "dash-dot" => vec![pt(3.0), pt(2.0), w, pt(2.0)],
+        "densely-dash-dot" => vec![pt(3.0), pt(1.0), w, pt(1.0)],
+        "loosely-dash-dot" => vec![pt(3.0), pt(4.0), w, pt(4.0)],
+        "dash-dot-dot" => vec![pt(3.0), pt(2.0), w, pt(2.0), w, pt(2.0)],
+        "densely-dash-dot-dot" => vec![pt(3.0), pt(1.0), w, pt(1.0), w, pt(1.0)],
+        "loosely-dash-dot-dot" => vec![pt(3.0), pt(4.0), w, pt(4.0), w, pt(4.0)],
+        _ => return None,
+    };
+    Dash::of(&parts).map(Some)
+}
+
+fn dash_names() -> String {
+    [
+        "solid",
+        "dotted",
+        "densely-dotted",
+        "loosely-dotted",
+        "dashed",
+        "densely-dashed",
+        "loosely-dashed",
+        "dash-dot",
+        "densely-dash-dot",
+        "loosely-dash-dot",
+        "dash-dot-dot",
+        "densely-dash-dot-dot",
+        "loosely-dash-dot-dot",
+    ]
+    .iter()
+    .map(|n| format!("`{n}`"))
+    .collect::<Vec<_>>()
+    .join(" ")
+}
+
 fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if let Some(k) = keys.take("stroke")
         && let Some(c) = color_of(&k, diags)
@@ -5124,8 +5216,37 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             }
         };
     }
-    if let Some(n) = keys.num("width", diags) {
-        style.width = n;
+    // A width is a number of pixels or one of TikZ's seven names. The names
+    // exist because 0.4pt and 1.2pt are the two ends of a range nobody wants to
+    // remember; here they are kept as names that resolve through `PT`, so a
+    // figure that says `width=thick` and a figure that says `width=1.68695`
+    // draw the same line.
+    if let Some(k) = keys.take("width") {
+        match k.value {
+            Some(Value::Num(n)) if n >= 0.0 => style.width = n as f32,
+            Some(Value::Num(_)) => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`width=` 不能是负数".to_string(),
+            }),
+            Some(Value::Ident(ref s)) => match named_width(s) {
+                Some(px) => style.width = px,
+                None => diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!(
+                        "`width={s}` 不认识：要么一个数，要么 {}",
+                        width_names()
+                    ),
+                }),
+            },
+            _ => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`width=` 要一个数（像素），或一个名字：`thin` 是 0.4pt"
+                    .to_string(),
+            }),
+        }
     }
     // The core has two ways of being said: its own thickness, or the distance
     // between the centres of the two lines, which TikZ calls `double distance
@@ -5199,15 +5320,54 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             }),
         }
     }
+    // A pattern is a list of lengths, on and off in turn, or one of TikZ's
+    // thirteen names. `solid` is a name for having no pattern at all, which is
+    // why it comes back as the inner `None`. The named patterns that begin with
+    // a dot measure their dots by the line width, so this has to be read after
+    // `width=` — the same order the `centers=` block depends on, and for the
+    // same reason: one key is written in terms of another.
     if let Some(k) = keys.take("dash") {
+        let (line, col) = (k.line, k.col);
+        let mut bad = false;
         match k.value {
-            Some(Value::Pair(a, b)) => style.dash = Some((a, b)),
-            Some(Value::Ident(ref s)) if s == "solid" => style.dash = None,
-            _ => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`dash=` 要 `段长,间隔` 或 `solid`".to_string(),
-            }),
+            Some(Value::Pair(a, b)) => match Dash::of(&[a, b]) {
+                Some(p) => style.dash = Some(p),
+                None => bad = true,
+            },
+            // `(2, 3, 4, 4)`: three or more numbers in parentheses come in as a
+            // list, and two as a coordinate, which is the same two numbers.
+            Some(Value::List(ref v)) => match Dash::of(v) {
+                Some(p) => style.dash = Some(p),
+                None => bad = true,
+            },
+            Some(Value::Coord(Coord::Abs(a, b))) => match Dash::of(&[a, b]) {
+                Some(p) => style.dash = Some(p),
+                None => bad = true,
+            },
+            Some(Value::Ident(ref s)) => match named_dash(s, style.width) {
+                // `solid` comes back as `Some(None)`: a name for no pattern.
+                Some(p) => style.dash = p,
+                None => {
+                    diags.push(Diag {
+                        line,
+                        col,
+                        msg: format!(
+                            "`dash={s}` 不认识：要么一串长度，要么 {}",
+                            dash_names()
+                        ),
+                    });
+                }
+            },
+            _ => bad = true,
+        }
+        if bad {
+            diags.push(Diag {
+                line,
+                col,
+                msg: "`dash=` 要 `段长,间隔`、方括号里的偶数个长度（`[2, 1, 4, 1]`，\
+                      交替画与不画），或一个名字：`dashed` 是 `3pt` 与 `3pt`"
+                    .to_string(),
+            });
         }
     }
     if let Some(n) = keys.num("dashphase", diags) {

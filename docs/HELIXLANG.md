@@ -379,8 +379,8 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `stroke` | 颜色或 `none` | `none`；语句一个墨键都没写时补一条 `stroke=text`（见下「默认墨」） |
 | `fill` | 颜色、`上..下`（两色渐变，方向由 `shadeangle=` 转）或 `none` | `none` |
 | `fillrule` | `nonzero` / `evenodd`：一条自己穿过自己的闭合路径，面怎么数圈（见下「数圈」）；TikZ 是两个不带值的开关 `nonzero rule` / `even odd rule` | `nonzero` |
-| `width` | 数（逻辑像素） | `1.0` |
-| `dash` | `a,b`（段长,间隔）或 `solid` | `solid` |
+| `width` | 数（逻辑像素），或一个名字：`ultra-thin` `very-thin` `thin` `semithick` `thick` `very-thick` `ultra-thick`，依次是 0.1 到 1.6pt，TikZ 的七个命名线宽 | `1.0` |
+| `dash` | 一串长度，交替画与不画（`a,b` 或 `(a,b,c,d)`），或一个名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案 | `solid` |
 | `dashphase` | 数（仅虚线）：图案从第几段开始，TikZ 的 `dash phase`；SVG 的 `stroke-dashoffset` 数的也是这个距离，数照抄 | `0` |
 | `angle` | 度（仅 `bend`）：两端对称的弓形，等于 `out=angle in=180−angle`，即 TikZ 的 `bend left=angle`；正数往行进方向的左侧拐 | `30` |
 | `out` / `in` | 度（仅 `bend`）：`out` 是起点那个控制点、`in` 是终点那个，都从弦量，正数朝行进方向的左侧；不写 `in` 时取 `180 − out`。TikZ 的 `out=` / `in=` 默认是绝对角，要写 `relative` 才是这个读法 | `30` / `180 − out` |
@@ -427,6 +427,12 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `mode` | `phylogram` / `cladogram`（仅 `tree`） | `phylogram` |
 | `support` | 数（仅 `tree`，内部节点标注的字号；`0` 不画） | `0` |
 | `inline` / `display` | 裸标志，互斥（仅 `math`） | 不写即 `display` |
+
+`width=` 与 `dash=` 也可以取名字：`width=thick` 与 `width=1.68695` 是同一条线，
+`dash=dashed` 与 `dash=6.32626,6.32626` 是同一条虚线，写出来的 SVG 一个字节不差。TikZ 把这
+些写成裸词（`\draw[thick,dashed]`），在 §2.3 的口径下落到值上；名字里本来有空格的地方写成
+横线，因为空格是这里分键的东西。`dotted` 一族拿线宽当点长，所以 `width=` 先读、`dash=` 后
+读，同一条语句里换个线宽，点就跟着变大。
 
 **`fill=上..下` 是一个面，不是两个颜色。** `..` 的两边是渐变的两端：上沿一个、下沿一个，
 中间由渲染器插值（TikZ 的 `top color` / `bottom color` 是同一件事，只是写成两个键）。它只
@@ -1898,6 +1904,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 圆角 | `corner=` 的几何（直角的 `P0`/`C1`/`C2`/`P3`、60° 仍按内缩量）、不随 `scale` 缩、放不下就报错、闭合折线的起点落在切点、轴对齐的 `rect` 仍是 `Item::Rect`、列表一个角一个数且 `0` 留作尖角、个数与路径对不上就报错 | `tests/corner.rs` |
 | 盒子的几何 | `size=` 与两个角写出同一个盒子、九个方位的落点、`fit` 的包围盒与 `pad`（含负值与收反）、转过的形状按四角盖住、`circle fit` 取半对角线、三条互斥写法的报错、`scale` 不放大 `pad` | `tests/fit.rs` |
 | 墨 | 一条语句自己有没有墨、`fill=` 不出边框、`style=` 算说过话、字也算墨、`stroke=none`、箭头要有一条描边、`opacity` 与补的那条墨 | `tests/ink.rs` |
+| 有名字的线宽与虚线 | 七个名字各是各的点数、名字与它的数画出同一张图、负数与不认识的名字报错、十三个图案各自的对数与间隔、带点的图案点长取自线宽、四个数的图案原样写进 `stroke-dasharray`、`solid` 是没有图案、奇数个与太长的图案被拒 | `tests/style.rs` |
 | 椭圆 | `size=` 是两条轴的全长、字撑开时半轴乘 `√2`（四角落在曲线上）、写死的尺寸按四角判、`min=` 是半轴的下限、边词/角词/角度三种方位、横线与斜线停在曲线上、`fit`、转过成四段曲线、默认墨、`<ellipse>` | `tests/ellipse.rs` |
 | 序列化 | IR → SVG，与入库文件**逐字节**比对；`figures/` 与 `golden/` 两个集合必须相等，`.tsv` 不算样张；`coverage.hxs` 的表由测试自己读 | `tests/golden.rs` + `tests/golden/*.svg` |
 | 题目页 | `docs/topics/*.md` 里每个 `hxs` 块下面那张图就是它画出来的（逐字节）；缺图、缺代码、重名都报；`HXS_FILL=1` 重出 | `tests/topics.rs` |

@@ -419,8 +419,13 @@ rect (182, 20) (230, 70) fill=accent stroke=text width=2 opacity=0.5;
 
 `width=` 是描边的粗细，缺省 1。描边以路径为中线，两边各摊半个线宽：盒子边上压一条 8 宽
 的墨，盒子外沿比坐标多出 4，里面的面也退进 4。TikZ 的 `line width` 初始 0.4pt
-（`pgfmanual-en-tikz-actions.tex:200`），另有 `ultra thin` 到 `ultra thick` 八个名字，每个
-是一个固定的数（`:212` 起、`:266` 是最后一个），这里直接写那个数。
+（`pgfmanual-en-tikz-actions.tex:200`）。
+
+它另有七个名字，从 `ultra-thin` 到 `ultra-thick`，每个是一个固定的数（`tikz.code.tex:1577`
+起）：0.1、0.2、0.4、0.6、0.8、1.2、1.6pt。`width=thick` 与 `width=1.68695` 是同一条线，
+写出来的 SVG 也一样。TikZ 把这些名字写成裸词（`\draw[thick]`），
+这里一律 `键=值`，所以名字落在 `width=` 上；名字里本来有空格的地方改写成横线，因为空格是这
+里分键的东西。
 
 线宽是绝对长度，`scale=` 只乘坐标与几何，不乘墨，所以同一个 8 宽的边套在多大的盒子上都
 一样粗。
@@ -440,6 +445,49 @@ rect (40, 18) (200, 72) stroke=text_dim width=1 dash=4,4;
 <!-- /fig -->
 
 那条虚线就是路径本身，画在墨的中间：往外 4 是外沿，往里 4 是面开始的地方。
+
+七个名字排在一起，最细的 0.1pt 与最粗的 1.6pt 相差十六倍：0.1pt 的线在屏幕上是一道浅影，
+1.6pt 的线一眼可辨。
+
+```hxs
+rect (0, 0) (240, 96) fill=bg;
+line (14, 88) (110, 88) width=ultra-thin stroke=text;
+line (14, 76) (110, 76) width=very-thin stroke=text;
+line (14, 64) (110, 64) width=thin stroke=text;
+line (14, 52) (110, 52) width=semithick stroke=text;
+line (14, 40) (110, 40) width=thick stroke=text;
+line (14, 28) (110, 28) width=very-thick stroke=text;
+line (14, 16) (110, 16) width=ultra-thick stroke=text;
+text (118, 91) "ultra-thin" size=8;
+text (118, 79) "very-thin" size=8;
+text (118, 67) "thin" size=8;
+text (118, 55) "semithick" size=8;
+text (118, 43) "thick" size=8;
+text (118, 31) "very-thick" size=8;
+text (118, 19) "ultra-thick" size=8;
+```
+
+<!-- fig widths -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -99 240 99" width="240" height="99">
+<rect x="0" y="-96" width="240" height="96" rx="0" fill="#04060a"/>
+<path d="M 14 -88 L 110 -88" fill="none" stroke="#f2f7ff" stroke-width="0.21" stroke-miterlimit="10"/>
+<path d="M 14 -76 L 110 -76" fill="none" stroke="#f2f7ff" stroke-width="0.42" stroke-miterlimit="10"/>
+<path d="M 14 -64 L 110 -64" fill="none" stroke="#f2f7ff" stroke-width="0.84" stroke-miterlimit="10"/>
+<path d="M 14 -52 L 110 -52" fill="none" stroke="#f2f7ff" stroke-width="1.27" stroke-miterlimit="10"/>
+<path d="M 14 -40 L 110 -40" fill="none" stroke="#f2f7ff" stroke-width="1.69" stroke-miterlimit="10"/>
+<path d="M 14 -28 L 110 -28" fill="none" stroke="#f2f7ff" stroke-width="2.53" stroke-miterlimit="10"/>
+<path d="M 14 -16 L 110 -16" fill="none" stroke="#f2f7ff" stroke-width="3.37" stroke-miterlimit="10"/>
+<text x="118" y="-91" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">ultra-thin</text>
+<text x="118" y="-79" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">very-thin</text>
+<text x="118" y="-67" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">thin</text>
+<text x="118" y="-55" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">semithick</text>
+<text x="118" y="-43" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">thick</text>
+<text x="118" y="-31" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">very-thick</text>
+<text x="118" y="-19" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">ultra-thick</text>
+</svg>
+<!-- /fig -->
+
+七条线一样长，标签一样大，唯一的差别是 `width=`。
 
 ### 端头
 
@@ -537,9 +585,17 @@ line (50, 66.4) (150, 73.6) (50, 80.8) width=4 stroke=text miterlimit=25;
 
 ### 虚线
 
-`dash=` 取一对数，画一段、空一段，沿整条路径重复到尽头；`dash=solid` 关掉。TikZ 写成
-`dash pattern=on 20pt off 10pt`（`pgfmanual-en-tikz-actions.tex:326`），同一件事的另一种
-写法；那边的可伸缩 `off`（`:364`）与 `dotted` 起头的十二个样式（`:395`）这里都没有。
+`dash=` 取一串长度，画一段、空一段，交替着沿整条路径重复到尽头。TikZ 写成
+`dash pattern=on 20pt off 10pt`（`pgfmanual-en-tikz-actions.tex:326`）；"on" 与 "off" 说的
+是位置——第一个、第三个是画的，第二个、第四个是不画的——所以这里只写数，`dash=20,10` 就是
+那一条。多于一对也行，`dash=(20, 10, 4, 10, 6, 10)` 是三段画、三段空。`dash=solid` 关掉。
+
+它另有十二个名字（`tikz.code.tex:1584` 起）：`dotted` 与 `dashed` 各三档疏密，`dash-dot` 是
+一划一点，`dash-dot-dot` 是一划两点。名字给出的是长度：`dash=dashed` 与
+`dash=6.32626,6.32626` 是同一条虚线。
+
+那几个带点的图案拿线宽当点长——`dotted` 是 `on \pgflinewidth off 2pt`——所以 `width=` 先读，
+`dash=` 后读，同一条语句里换个线宽，点就跟着变大。
 
 `dashphase=` 把图案的起点往路径里挪，TikZ 的 `dash phase`（`:340`）。挪 10 之后，开头那段
 短划只剩 10；挪 20 正好挪进空档，线从一段空开始。
@@ -584,6 +640,71 @@ line (20, 10) (220, 10) dash=0.5,8 width=4 cap=round stroke=text;
 <path d="M 20 -78 L 220 -78" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-dasharray="20 10" stroke-miterlimit="10"/>
 <path d="M 20 -48 L 116 -20 L 212 -48" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-dasharray="20 10" stroke-miterlimit="10"/>
 <path d="M 20 -10 L 220 -10" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-dasharray="0.5 8" stroke-linecap="round" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+十二个名字与 `solid` 排成一列，都是 2 宽的线、都长 110，点的疏密、划的长短、点划的间隔各不
+相同。
+
+```hxs
+rect (0, 0) (240, 196) fill=bg;
+line (10, 186) (120, 186) dash=solid width=2 stroke=text;
+line (10, 171) (120, 171) dash=dotted width=2 stroke=text;
+line (10, 156) (120, 156) dash=densely-dotted width=2 stroke=text;
+line (10, 141) (120, 141) dash=loosely-dotted width=2 stroke=text;
+line (10, 126) (120, 126) dash=dashed width=2 stroke=text;
+line (10, 111) (120, 111) dash=densely-dashed width=2 stroke=text;
+line (10, 96) (120, 96) dash=loosely-dashed width=2 stroke=text;
+line (10, 81) (120, 81) dash=dash-dot width=2 stroke=text;
+line (10, 66) (120, 66) dash=densely-dash-dot width=2 stroke=text;
+line (10, 51) (120, 51) dash=loosely-dash-dot width=2 stroke=text;
+line (10, 36) (120, 36) dash=dash-dot-dot width=2 stroke=text;
+line (10, 21) (120, 21) dash=densely-dash-dot-dot width=2 stroke=text;
+line (10, 6) (120, 6) dash=loosely-dash-dot-dot width=2 stroke=text;
+text (128, 189) "solid" size=8;
+text (128, 174) "dotted" size=8;
+text (128, 159) "densely-dotted" size=8;
+text (128, 144) "loosely-dotted" size=8;
+text (128, 129) "dashed" size=8;
+text (128, 114) "densely-dashed" size=8;
+text (128, 99) "loosely-dashed" size=8;
+text (128, 84) "dash-dot" size=8;
+text (128, 69) "densely-dash-dot" size=8;
+text (128, 54) "loosely-dash-dot" size=8;
+text (128, 39) "dash-dot-dot" size=8;
+text (128, 24) "densely-dash-dot-dot" size=8;
+text (128, 9) "loosely-dash-dot-dot" size=8;
+```
+
+<!-- fig dashes -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -197 240 197" width="240" height="197">
+<rect x="0" y="-196" width="240" height="196" rx="0" fill="#04060a"/>
+<path d="M 10 -186 L 120 -186" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 10 -171 L 120 -171" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="2 4.22" stroke-miterlimit="10"/>
+<path d="M 10 -156 L 120 -156" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="2 2.11" stroke-miterlimit="10"/>
+<path d="M 10 -141 L 120 -141" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="2 8.44" stroke-miterlimit="10"/>
+<path d="M 10 -126 L 120 -126" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="6.33 6.33" stroke-miterlimit="10"/>
+<path d="M 10 -111 L 120 -111" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="6.33 4.22" stroke-miterlimit="10"/>
+<path d="M 10 -96 L 120 -96" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="6.33 12.65" stroke-miterlimit="10"/>
+<path d="M 10 -81 L 120 -81" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="6.33 4.22 2 4.22" stroke-miterlimit="10"/>
+<path d="M 10 -66 L 120 -66" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="6.33 2.11 2 2.11" stroke-miterlimit="10"/>
+<path d="M 10 -51 L 120 -51" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="6.33 8.44 2 8.44" stroke-miterlimit="10"/>
+<path d="M 10 -36 L 120 -36" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="6.33 4.22 2 4.22 2 4.22" stroke-miterlimit="10"/>
+<path d="M 10 -21 L 120 -21" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="6.33 2.11 2 2.11 2 2.11" stroke-miterlimit="10"/>
+<path d="M 10 -6 L 120 -6" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="6.33 8.44 2 8.44 2 8.44" stroke-miterlimit="10"/>
+<text x="128" y="-189" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">solid</text>
+<text x="128" y="-174" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">dotted</text>
+<text x="128" y="-159" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">densely-dotted</text>
+<text x="128" y="-144" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">loosely-dotted</text>
+<text x="128" y="-129" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">dashed</text>
+<text x="128" y="-114" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">densely-dashed</text>
+<text x="128" y="-99" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">loosely-dashed</text>
+<text x="128" y="-84" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">dash-dot</text>
+<text x="128" y="-69" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">densely-dash-dot</text>
+<text x="128" y="-54" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">loosely-dash-dot</text>
+<text x="128" y="-39" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">dash-dot-dot</text>
+<text x="128" y="-24" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">densely-dash-dot-dot</text>
+<text x="128" y="-9" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">loosely-dash-dot-dot</text>
 </svg>
 <!-- /fig -->
 
@@ -791,9 +912,8 @@ line (182, 79) (162, 17.5) (214.3, 55.5) (149.7, 55.5) (202, 17.5) fill=accent f
   `svg` 路径是输入格式，不是一门作图的语法。
 - **`double equal sign distance`**：按等号两条横线的间距取数，TikZ 用它模仿等号；它是一套
   字号与间距的换算，不是这里的一个数。
-- **`dotted` 那一族**：`dotted` / `dashed` / `dash dot` 十二个样式是现成的图案
-  （`pgfmanual-en-tikz-actions.tex:395`），这里只写数；`dash expand off` 要 decorations
-  （`:364`），也不做。
+- **`dash expand off`**：把空档拉伸到正好铺满整条路径（`pgfmanual-en-tikz-actions.tex:364`），
+  要 decorations 的重排；图案在这里按长度重复，不伸缩。
 - **`\path[tips]` 与箭头的其他形状**：箭头只有一种，长在描边上（`:636` 是只画尖的那种
   写法）；TikZ 的箭头形状与伸缩在 §16，不在这两章。
 - **钻洞**：`evenodd` 能让自穿路径的中段空出来，但一条语句只有一条连续路径，手册那种

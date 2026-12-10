@@ -713,6 +713,24 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 按语料实测，178 条路径与形状语句里没有一条落在"一个墨键都没写"上，所以这条规则落地时一张
 已有的图都不动，金样逐字节比得出来。
 
+### 名字是数
+
+`width=thick` 与 `width=1.68695` 画出来是同一条线，`dash=dashed` 与
+`dash=6.32626,6.32626` 画出来是同一条虚线。名字给出的是数：七个线宽是 0.1 到 1.6pt
+（`tikz.code.tex:1577-1583`），十三个虚线图案是若干段 `on` 与 `off` 的长度（`:1584-1601`）。
+两样都换成本书的像素，靠一个常数：1cm = 60px，TeX 的 1pt 是 1/72.27 inch。
+
+TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种含义。这里一律 `键=值`，名字
+于是落在 `width=` 与 `dash=` 的值上，而不是成为第三种键。名字里本来有空格的地方写成横线，
+因为空格是分键的东西：`densely dash dot dot` 写成 `densely-dash-dot-dot`。
+
+手册用七条线、十三条线把这两组数讲了一遍，图上的差别在排列里，不在单条线里。名字收进来，
+那两张图在这里也能画（`docs/topics/paths.md` 的「线宽」「虚线」）。
+
+一处次序是 load-bearing：`dotted` 一族拿线宽当点长（`dotted` 是 `on \pgflinewidth off 2pt`），
+所以 `dash=` 读在 `width=` 之后。同一个块里 `centers=` 也依赖 `width=`——两处都是"一个键写在
+另一个键的取值上"，不是优先级。
+
 ## 刻意不跟 TikZ 的地方
 
 判据是第 3 条与"不静默降级"。要么要求运行期求值，要么要求一个我们不打算拥有的输出模型。
@@ -724,9 +742,9 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 | pattern | 输出白名单里没有；加进来要把 SVG 的 `<pattern>` 纳入 IR |
 | 透明度组、滤镜 | `opacity` 是逐图元属性，组隔离不做 |
 | `<use>`、外部化 | 没有"引用另一段图"的机制；复用由调用方拼数据 |
-| 单位 `cm`/`pt`/`em` | 坐标就是逻辑 px；单位会让每个数都带换算上下文 |
+| 单位 `cm`/`pt`/`em` | 坐标就是逻辑 px；单位会让每个数都带换算上下文。名字表内部按 pt 换成 px（`width=thin`），但 `width=` 与 `dash=` 的值仍是一个数或一个名字，DSL 里不出现单位 |
 | 3D、透视 | 不在当前输出模型内 |
-| 正文里的 `$...$`、富文本 | 混排等 `row`；`text` 不偷偷解析公式 |
+| 正文里的 `$...$`、富文本 | `row` 是一行里并排几段，公式要显式写 `math "…"`；`text` 不偷偷解析 `$` |
 | `plot`（按公式采样） | 坐标槽里放自由变量 = λ；曲线走数据 |
 | `intersections` 的通用版 | 采样加二分，好坏取决于步长；圆与直线、直线与直线都有闭式 |
 | `turn`（顺着上一段的走向走） | 每种语句都要报告自己的末端切向；`-\|` 得先变成一段 |
@@ -799,8 +817,8 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 | `bend left` | `frontendlayer/tikz/libraries/tikzlibrarytopaths.code.tex:204-221`、`:252-345` | 两端各落在"弦转过弯角"的射线上；控制点 `0.3915 × 距离 × 该端松紧`，两臂都不短于 `min distance`；`bend left=a` 就是 `out=a, in=180−a, relative`（`pgfmanual-en-library-edges.tex:114`） |
 | `.. controls ..` 的端点 | `frontendlayer/tikz/tikz.code.tex:3230-3240` | 朝相邻控制点裁 |
 | 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1793` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape` |
-| `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换；八个名字（`:212-266`）各是一个固定的数 |
-| `dash pattern` | 同上 `:326-410` | `on` / `off` 交替的图案，初始 `solid`；`dash phase` 挪起点（`:340`），这里叫 `dashphase=`；`dash expand off` 要 decorations（`:364`），`dotted` 一族是现成图案（`:395`） |
+| `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换；七个名字（`tikz.code.tex:1577-1583`）各是一个固定的数，这里收成 `width=` 的七个取值 |
+| `dash pattern` | 同上 `:326-410` | `on` / `off` 交替的图案，初始 `solid`；`dash phase` 挪起点（`:340`），这里叫 `dashphase=`；十几个现成图案（`tikz.code.tex:1584-1601`）收成 `dash=` 的取值，带点的那些拿线宽当点长，所以读在 `width=` 之后；`dash expand off` 要 decorations（`:364`），不收 |
 | `tips` | 同上 `:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点 |
 | `line join` | `pgfmanual-en-tikz-actions.tex:294-320` | 三个值，初始 `miter`；`miter limit` 初始 10，尖的倍数 `1 / sin(半角)` 超过它就改画 bevel，这里叫 `miterlimit=` |
 | `even odd rule` | `pgfmanual-en-tikz-actions.tex:762`、`:804` | `nonzero rule` 与 `even odd rule` 是两个开关，前者是默认；奇偶按穿过次数，非零按方向 |

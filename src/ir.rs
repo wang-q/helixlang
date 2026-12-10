@@ -212,6 +212,53 @@ impl Paint {
     }
 }
 
+/// A dash pattern: lengths in pixels, alternating on and off, starting with on.
+///
+/// TikZ spells one as `on 2pt off 3pt on 4pt off 4pt`. The words carry no
+/// information the commas do not, so here it is the numbers alone; what the
+/// words do say is which of them are "on", and that is the parity of the index.
+///
+/// The parts live in a fixed array so that `Style` stays `Copy`: a pattern
+/// travels by value through half a dozen signatures, and a `Vec` would turn
+/// each of them into a clone. Four pairs are more than any pattern in PGF's
+/// own table needs (`tikz.code.tex:1584-1601`); a fifth is refused rather than
+/// silently dropped.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Dash {
+    parts: [f32; 8],
+    len: u8,
+}
+
+impl Dash {
+    /// The pattern made of these lengths, or `None` if there are not an even
+    /// number of them, or too many, or one is negative.
+    pub fn of(parts: &[f32]) -> Option<Self> {
+        if parts.is_empty() || !parts.len().is_multiple_of(2) || parts.len() > 8 {
+            return None;
+        }
+        if parts.iter().any(|p| !p.is_finite() || *p < 0.0) {
+            return None;
+        }
+        // An all-zero pattern repeats at zero distance: nothing is ever drawn,
+        // and a renderer that steps by the period would not terminate. A
+        // pattern whose on-lengths are all zero is a pattern of nothing.
+        if (0..parts.len()).step_by(2).all(|i| parts[i] == 0.0) {
+            return None;
+        }
+        let mut buf = [0.0; 8];
+        buf[..parts.len()].copy_from_slice(parts);
+        Some(Self {
+            parts: buf,
+            len: parts.len() as u8,
+        })
+    }
+
+    /// The lengths, on and off in turn.
+    pub fn parts(&self) -> &[f32] {
+        &self.parts[..self.len as usize]
+    }
+}
+
 /// Style of a stroked or filled shape.
 #[derive(Clone, Copy, Debug)]
 pub struct Style {
@@ -221,8 +268,8 @@ pub struct Style {
     pub fill: Option<Paint>,
     /// Stroke width in logical pixels.
     pub width: f32,
-    /// Dash and gap lengths, `None` for a solid line.
-    pub dash: Option<(f32, f32)>,
+    /// The dash pattern, `None` for a solid line.
+    pub dash: Option<Dash>,
     /// How far into the dash pattern the path starts: PGF's `dash phase`.
     pub dashphase: f32,
     /// Arrow heads.

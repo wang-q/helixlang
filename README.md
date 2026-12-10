@@ -131,7 +131,9 @@ chapters on paths: where one statement ends, whether two ends join, and what
 the path, `corner=` cuts each corner back by one number for all of them or by a
 list with one number for each, a zero leaving that corner sharp, `cap=` closes an
 end three ways, `join=` turns a corner three more, a spike past ten widths is cut
-flat unless `miterlimit=` moves that ceiling, `dash=` runs a pattern to the end,
+flat unless `miterlimit=` moves that ceiling, `width=` also answers to seven names
+from `ultra-thin` to `ultra-thick`, `dash=` runs a pattern to the end — a list of
+lengths, or one of thirteen names from `dotted` to `loosely-dash-dot-dot` —
 `double=` draws one path twice so it can pass over another, `core=` says how wide
 the second pass is while `centers=` says how far apart the two lines run, and
 `arrow=` puts a head on the tangent. A `bend` takes its two ends one at a time,

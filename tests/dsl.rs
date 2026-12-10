@@ -271,7 +271,7 @@ fn dash_takes_a_pair() {
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
-    assert_eq!(style.dash, Some((4.0, 2.0)));
+    assert_eq!(style.dash.map(|d| d.parts().to_vec()), Some(vec![4.0, 2.0]));
 }
 
 #[test]

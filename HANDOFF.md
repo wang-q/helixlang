@@ -5,6 +5,18 @@
 
 ## 这一轮落了什么
 
+- **七个别线宽、十三个虚线名字**。上一轮把这两样判成"同一件事的另一种写法"，只留数；这一轮
+  按"手册用多张图讲同一件事，是为了展示能力"补齐。`width=` 的值多了一类：`ultra-thin` …
+  `ultra-thick`（0.1 到 1.6pt，`tikz.code.tex:1577-1583`）；`dash=` 的值多了一类：
+  `solid` `dotted` `densely-dotted` … `loosely-dash-dot-dot`（`:1584-1601`），另外收下多段
+  图案 `dash=(20, 10, 4, 10)`，对应手册的 `on 20pt off 10pt on 4pt off 10pt`。名字换 px 靠
+  一个常数：1cm = 60px，TeX 的 1pt = 1/72.27 inch。名字里本来有空格的地方写成横线，因为空格
+  是分键的东西。**次序 load-bearing**：`dotted` 一族拿线宽当点长（`on \pgflinewidth off
+  2pt`），所以 `dash=` 读在 `width=` 之后，与 `centers=` 依赖 `width=` 是同一类。
+  `Style.dash` 从一对数变成 `Dash`（八格固定数组，保持 `Copy`；奇数个、全零、超过四对都
+  拒绝）。`tests/style.rs` 十二条；`paths.md` 的「线宽」「虚线」各加一张卡（七条线宽、
+  十三种图案），页尾「没有的」只剩 `dash expand off`；`HELIXLANG.md` 键表两行与一段
+  「名字是键的取值」；`DESIGN.md` 新增「名字是数」，对照表两行跟上。
 - **`row`：一行里排几段**。一句话里夹一个公式（"半径 r 的圆面积是 πr²"）要四段，四条
   `text` / `math` 得多给三个坐标，而那三个坐标取决于前一段多宽——宽度是排版的结果。所以整行
   写成一条语句：`row (x, y) size=… gap=… { "…" ; math "…" ; … }`，整行一个字号、一个颜色、一个
@@ -212,7 +224,11 @@
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 31 | 17 |
 | 14 Syntax for Path Specifications | 55 | 25 | 30 |
-| 15 Actions on Paths | 75 | 25 | 50 |
+| 15 Actions on Paths | 75 | 39 | 36 |
+
+第 15 章那一列在收了命名线宽与命名虚线之后涨了 14：七个线宽、十三个图案、以及
+`on 2pt off 3pt on 4pt off 4pt` 那种多段图案现在都有对应的写法。13、14 章那两列是按小节
+粗核的，复议时会有一两例的出入；15 章这一轮逐个点过。
 
 不在这儿的那些，按小节分：
 
@@ -225,14 +241,20 @@
   或给在圆上（3）、`parabola`（3）、`sin` / `cos`（2）、`svg`（1）、`every to` / `to path=` /
   `append after command`（4）、`foreach`（1）、`let` 的路径语法（4）、属性动画（1）、
   `\pgfextra`（2）、soft path（1）。
-- **15 章**：命名线宽七个（`ultra thin` 到 `ultra thick`）、`solid` 与 `dash` 的十二个名字、
-  `dash expand off`、`double equal sign distance` 三例、箭头形状 `-{Latex[…]}`（2）、pattern
-  （3）、径向与轴向 shading（1）、`use as bounding box`（6）、clip 与 fading（3）、
-  `preaction` / `postaction`（6）、`decorate` 与阴影（2）。
+- **15 章**：`dash expand off`（1）、`double equal sign distance`（3）、`tips` 与箭头形状
+  `-{Latex[…]}`（2）、pattern（3）、`shading=radial`（1）、`use as bounding box` 与
+  `trim left` / `baseline`（6）、clip 与 fading（3）、`preaction` / `postaction`（6）、
+  `decorate` 与阴影（2）、`plot[smooth cycle]` 的双线（1）、`path picture`（2）、默认 `shade`
+  的灰渐变（2）、PGF 的颜色混色 `red!20`（2）、一条语句里线段加圆（1）。
 
-这些多半不是漏了，是一个决定：**同一个能力在手册里有好几个例子**（17 个 dash 例子讲的是 12 个
-图案名，7 个线宽例子讲的是 7 个名字），这里只写数、只写一种。dash 的十二个名字尤其：它们是
-TikZ 的样式名，收进来就要给每个名字定一组数，而数本来就在 `dash=` 上。
+剩下的这些不是"同一样东西的另一种写法"：`clip`、`path picture`、`preaction` 是另外的输出模型；
+`pattern` 要 SVG 的 `<pattern>`；`shading=radial` 要第二种 paint server；`use as bounding box`
+是图与页的关系，不是图里的一条语句；`dash expand off` 要 decorations 重排图案。
+
+判据仍是"同一张图能不能画出来"：`\draw[thick]` 与 `width=thick` 是同一张图，所以那七条线算
+进来了；`\draw[dash dot]` 与 `dash=dash-dot` 也是同一张，所以那十三条也算。名字这一层原来
+被当成"只是另一种写法"跳过了，现在补齐——手册用七条线、十三条线把这件事讲一遍，图上的差别
+一眼能比，那两张图在这里也该画得出来（`docs/topics/paths.md` 的「线宽」「虚线」）。
 
 **仍是缺口的只有一件：`[turn]`**（5 例，§13「Rotational Relative Coordinates」）。它要"上一段
 的朝向"，而一条语句现在只报点、不报切向；`-|` 也得从坐标算子变成一段路径。见「未决」。
@@ -242,8 +264,9 @@ TikZ 的样式名，收进来就要给每个名字定一组数，而数本来就
 - **第 14 章其余小节**。`bend` 的 `out` / `in` / `looseness` / `out looseness` /
   `in looseness` / `min distance` 都已落地；`parabola`、`plot`、`to` 的其余写法仍在不做的
   一边。其余逐例的归属见「三章的样例账」。
-- **第 15 章剩下的都是判过不做的**：`clip`、pattern、`bounding box`、decorate。颜色、
-  `opacity=`、渐变与它的方向这一轮都有卡了。
+- **第 15 章剩下的都是判过不做的**：`clip`、pattern、`bounding box`、decorate、`path
+  picture`、`preaction` / `postaction`、`shading=radial`。颜色、`opacity=`、渐变与它的方向、
+  七个别线宽、十三个虚线名字都已落地。逐例归属见「三章的样例账」。
 - 两条提交标题是坏的：`53df6ed`（379 字符）、`073207d`（406 字符）。`git commit -F`
   的文件里 subject 后缺一个空行，git 把整段正文当成了标题。改要 rebase、hash 会变；
   没有远端，代价小，等决定。

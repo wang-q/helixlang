@@ -1,0 +1,195 @@
+//! 有名字的线宽与有名字的虚线（`docs/HELIXLANG.md` §2.3）。
+//!
+//! TikZ 把这些名字写成样式：`\draw[thick]`、`\draw[dashed]`，一个裸词就把线改粗、
+//! 改成虚线。裸词在这里一律展开成 `键=值`，所以名字落在值上：`width=thick`、
+//! `dash=dashed`。名字不是别的语法，就是把一列数起了个名——`thick` 是 0.8pt，
+//! `dashed` 是 3pt 与 3pt（`tikz.code.tex:1577-1601`）。这个文件管两张名字表，
+//! 以及它们彼此之间的那个依赖：带点的图案拿线宽当点长。
+
+use helixlang::{Figure, Item, Style, compile, svg};
+
+/// 一个 TeX 点在逻辑像素里的长度：1cm = 60px，1pt = 1/72.27 inch。
+const PT: f32 = 60.0 * 2.54 / 72.27;
+
+fn ok(src: &str) -> Figure {
+    match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn err(src: &str) -> String {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(diags) => diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+fn style_of(src: &str) -> Style {
+    let fig = ok(src);
+    let Item::Line { style, .. } = &fig.items[0] else {
+        panic!("第一个图元应该是线");
+    };
+    *style
+}
+
+fn parts(src: &str) -> Vec<f32> {
+    style_of(src)
+        .dash
+        .map(|d| d.parts().to_vec())
+        .unwrap_or_default()
+}
+
+fn near(a: f32, b: f32) -> bool {
+    (a - b).abs() < 1e-4
+}
+
+#[test]
+fn the_seven_names_are_the_seven_widths_tikz_gives() {
+    let table = [
+        ("ultra-thin", 0.1),
+        ("very-thin", 0.2),
+        ("thin", 0.4),
+        ("semithick", 0.6),
+        ("thick", 0.8),
+        ("very-thick", 1.2),
+        ("ultra-thick", 1.6),
+    ];
+    let mut last = 0.0;
+    for (name, pt) in table {
+        let style = style_of(&format!("line (0,0) (10,0) width={name};"));
+        assert!(
+            near(style.width, pt * PT),
+            "`{name}` 是 {pt}pt，也就是 {}px，不是 {}",
+            pt * PT,
+            style.width
+        );
+        assert!(style.width > last, "七个名字该从细到粗：`{name}`");
+        last = style.width;
+    }
+}
+
+#[test]
+fn a_name_and_its_number_draw_the_same_line() {
+    let named = ok("line (0,0) (10,0) width=thick;");
+    let numeric = ok(&format!("line (0,0) (10,0) width={};", 0.8 * PT));
+    let (Item::Line { style: a, .. }, Item::Line { style: b, .. }) =
+        (&named.items[0], &numeric.items[0])
+    else {
+        panic!("两条线");
+    };
+    assert!(near(a.width, b.width), "{} 对 {}", a.width, b.width);
+    assert_eq!(svg::to_svg(&named), svg::to_svg(&numeric));
+}
+
+#[test]
+fn a_width_can_still_be_a_number_and_a_negative_one_is_refused() {
+    assert!(near(style_of("line (0,0) (10,0) width=2.5;").width, 2.5));
+    let message = err("line (0,0) (10,0) width=-1;");
+    assert!(message.contains("负数"), "{message}");
+}
+
+#[test]
+fn a_width_name_that_is_not_one_lists_the_ones_that_are() {
+    let message = err("line (0,0) (10,0) width=heavy;");
+    assert!(message.contains("heavy"), "{message}");
+    assert!(
+        message.contains("`ultra-thin`") && message.contains("`ultra-thick`"),
+        "{message}"
+    );
+}
+
+#[test]
+fn the_plain_patterns_are_their_lengths() {
+    // `tikz.code.tex:1588-1590`：3pt 对 3pt、2pt、6pt。
+    let dashed = parts("line (0,0) (10,0) dash=dashed;");
+    assert_eq!(dashed.len(), 2);
+    assert!(
+        near(dashed[0], 3.0 * PT) && near(dashed[1], 3.0 * PT),
+        "{dashed:?}"
+    );
+    let dense = parts("line (0,0) (10,0) dash=densely-dashed;");
+    assert!(near(dense[1], 2.0 * PT), "{dense:?}");
+    let loose = parts("line (0,0) (10,0) dash=loosely-dashed;");
+    assert!(near(loose[1], 6.0 * PT), "{loose:?}");
+}
+
+#[test]
+fn a_pattern_with_a_dot_takes_its_dot_from_the_line_width() {
+    // `dotted` 是 `on \pgflinewidth off 2pt`（`tikz.code.tex:1585`），所以它读在
+    // `width=` 之后：这里两个宽度给出两个点长。
+    let thin = parts("line (0,0) (10,0) width=thin dash=dotted;");
+    let thick = parts("line (0,0) (10,0) width=thick dash=dotted;");
+    assert!(near(thin[0], 0.4 * PT), "{thin:?}");
+    assert!(near(thick[0], 0.8 * PT), "{thick:?}");
+    assert!(
+        near(thin[1], 2.0 * PT) && near(thick[1], 2.0 * PT),
+        "间隔不随线宽变"
+    );
+}
+
+#[test]
+fn the_three_dot_patterns_have_three_pairs() {
+    let dot = parts("line (0,0) (10,0) dash=dash-dot;");
+    assert_eq!(dot.len(), 4, "{dot:?}");
+    let dots = parts("line (0,0) (10,0) dash=dash-dot-dot;");
+    assert_eq!(dots.len(), 6, "{dots:?}");
+    let dense = parts("line (0,0) (10,0) dash=densely-dash-dot-dot;");
+    assert_eq!(dense.len(), 6, "{dense:?}");
+    assert!(near(dense[1], 1.0 * PT), "{dense:?}");
+}
+
+#[test]
+fn a_pattern_can_be_written_out_with_more_than_two_lengths() {
+    // TikZ 的 `on 2pt off 3pt on 4pt off 4pt` 在逗号里就是四个数；"on" 与
+    // "off" 由位置决定，第一个是画。
+    let written = parts("line (0,0) (10,0) dash=(2, 3, 4, 4);");
+    assert_eq!(written, vec![2.0, 3.0, 4.0, 4.0]);
+    let out = svg::to_svg(&ok("line (0,0) (10,0) dash=(2, 3, 4, 4);"));
+    assert!(
+        out.contains("stroke-dasharray=\"2 3 4 4\""),
+        "四个长度要原样交给 SVG：\n{out}"
+    );
+}
+
+#[test]
+fn solid_is_the_name_for_having_no_pattern() {
+    assert!(style_of("line (0,0) (10,0) dash=solid;").dash.is_none());
+}
+
+#[test]
+fn an_odd_count_is_not_a_pattern() {
+    let message = err("line (0,0) (10,0) dash=(1, 2, 3);");
+    assert!(message.contains("`dash=`"), "{message}");
+    let five = err("line (0,0) (10,0) dash=(1, 2, 1, 2, 1, 2, 1, 2, 1, 2);");
+    assert!(five.contains("`dash=`"), "{five}");
+}
+
+#[test]
+fn a_dash_name_that_is_not_one_lists_the_ones_that_are() {
+    let message = err("line (0,0) (10,0) dash=wavy;");
+    assert!(message.contains("wavy"), "{message}");
+    assert!(message.contains("`densely-dash-dot-dot`"), "{message}");
+}
+
+#[test]
+fn a_dash_name_writes_the_same_bytes_as_its_lengths() {
+    let named = svg::to_svg(&ok("line (0,0) (10,0) dash=densely-dashed;"));
+    let numeric = svg::to_svg(&ok(&format!(
+        "line (0,0) (10,0) dash={},{};",
+        3.0 * PT,
+        2.0 * PT
+    )));
+    assert_eq!(named, numeric);
+}
