@@ -146,6 +146,25 @@ fn the_first_tutorial_teaches_what_it_says() {
         "圆要画在刻度之前：先圆后刻度，白底才盖得住圆周（circle {circle_at:?}，\
          第一个刻度数字 {first_tick_at:?}）"
     );
+
+    // 底色只该挡网格，不该挡轴：刻度数字的白框一旦跨过水平轴，轴就在那里断掉
+    // （`lab` 从 `cy - 16` 挪到 `cy - 20` 之前，`-\frac{1}{2}` 那块就切了轴）。
+    let axis_y = match figure.names["o"] {
+        Place::Point(p) => p.y,
+        Place::Shape(_) => unreachable!("`o` 是 `point`，不是形状"),
+    };
+    for item in &figure.items {
+        if let Item::Rect { min, max, .. } = item {
+            let (w, h) = (max.x - min.x, max.y - min.y);
+            // 白框小；底纸 800×540 与信息卡 260×310 都大得多。
+            if w < 60.0 && h < 40.0 {
+                assert!(
+                    !(min.y < axis_y && max.y > axis_y),
+                    "一块刻度底色跨过了水平轴：{min:?}..{max:?}（轴在 {axis_y}）"
+                );
+            }
+        }
+    }
     for formula in ["\\alpha", "\\sin 30^\\circ", "\\tan 30^\\circ"] {
         assert!(
             maths.iter().any(|m| m.contains(formula)),
