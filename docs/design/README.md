@@ -36,7 +36,7 @@
 | [06-misc.md](06-misc.md) | 三点圆、裁剪、装饰的端点 | 记录 |
 | [07-not-copied.md](07-not-copied.md) | 不跟的五处 | 不做 |
 | [08-two-engines.md](08-two-engines.md) | CeTZ 与 TikZ 的分歧 | 记录 |
-| [09-chapter-account.md](09-chapter-account.md) | 手册 13–15 章逐例的账 | 记录 |
+| [09-chapter-account.md](09-chapter-account.md) | 手册 13–15、17 章逐例的账 | 记录 |
 
 08 不提议改动；它说明前面几篇为什么取这些方向。09 也不提议改动：它数的是手册这三章
 每个 `codeexample` 在这里画不画得出来，用来判下一项做什么。
