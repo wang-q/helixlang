@@ -7543,17 +7543,16 @@ fn shortened(mut item: Item) -> Item {
             }
         }
         Item::Curve { p0, c1, c2, p3, .. } => {
-            let (a, b, c, d) = (*p0, *c1, *c2, *p3);
-            let (mut a, mut b, mut c, mut d) = (a, b, c, d);
+            // The cut follows the curve, not the tangent: what is left is a
+            // piece of the same cubic, so the tangent and the curvature at the
+            // new end are the ones the original had there, which is what a tip
+            // put on a curve is measured against.
+            let (mut a, mut b, mut c, mut d) = (*p0, *c1, *c2, *p3);
             if end > 0.0 {
-                let dir = away(c, d);
-                d = P::new(d.x - dir.0 * end, d.y - dir.1 * end);
-                c = P::new(c.x - dir.0 * end, c.y - dir.1 * end);
+                (a, b, c, d) = geom::sub_cubic(a, b, c, d, end, true);
             }
             if start > 0.0 {
-                let dir = away(a, b);
-                a = P::new(a.x + dir.0 * start, a.y + dir.1 * start);
-                b = P::new(b.x + dir.0 * start, b.y + dir.1 * start);
+                (a, b, c, d) = geom::sub_cubic(a, b, c, d, start, false);
             }
             *p0 = a;
             *c1 = b;
@@ -7613,26 +7612,15 @@ fn towards(from: P, towards: P, d: f32) -> P {
     P::new(from.x + dx / len * d, from.y + dy / len * d)
 }
 
-/// The unit vector from `from` to `towards`, or straight along `x` when the two
-/// coincide — a zero-length tangent still has to shorten *something*.
-fn away(from: P, towards: P) -> (f32, f32) {
-    let (dx, dy) = (towards.x - from.x, towards.y - from.y);
-    let len = dx.hypot(dy);
-    if len < 1e-6 {
-        (1.0, 0.0)
-    } else {
-        (dx / len, dy / len)
-    }
-}
-
 /// Pulls a path segment's end back by `d`, keeping its end tangent.
 fn cut_end(seg: &mut Seg, prev: P, d: f32) {
     match seg {
         Seg::Line(to) => *to = towards(*to, prev, d),
-        Seg::Curve { c2, to, .. } => {
-            let dir = away(*c2, *to);
-            *to = P::new(to.x - dir.0 * d, to.y - dir.1 * d);
-            *c2 = P::new(c2.x - dir.0 * d, c2.y - dir.1 * d);
+        Seg::Curve { c1, c2, to } => {
+            let (_, b, c, e) = geom::sub_cubic(prev, *c1, *c2, *to, d, true);
+            *c1 = b;
+            *c2 = c;
+            *to = e;
         }
     }
 }
@@ -7641,10 +7629,11 @@ fn cut_end(seg: &mut Seg, prev: P, d: f32) {
 fn cut_start(p: P, seg: &mut Seg, to: P, d: f32) -> P {
     match seg {
         Seg::Line(..) => towards(p, to, d),
-        Seg::Curve { c1, .. } => {
-            let dir = away(p, *c1);
-            *c1 = P::new(c1.x + dir.0 * d, c1.y + dir.1 * d);
-            P::new(p.x + dir.0 * d, p.y + dir.1 * d)
+        Seg::Curve { c1, c2, .. } => {
+            let (a, b, c, _) = geom::sub_cubic(p, *c1, *c2, to, d, false);
+            *c1 = b;
+            *c2 = c;
+            a
         }
     }
 }

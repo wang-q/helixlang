@@ -402,7 +402,6 @@ fn a_spec_that_cannot_be_drawn_says_so() {
         ("arrow=\"-Stelth\"", "不认识"),
         // A cap's name has a space in it; TikZ splits it the same way.
         ("arrow=\"-ButtCap\"", "不认识"),
-        ("arrow=\"-{Stealth[bend]}\"", "bend"),
         (
             "arrow=\"-{Stealth[] Stealth[] Stealth[] Stealth[] Stealth[]}\"",
             "最多",

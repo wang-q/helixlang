@@ -37,8 +37,9 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
 `rotate=` 后 13 章涨 1（§13.5 末尾那张综合图），跨语句的 `turn` 后 13 章涨 2（§13.8 的 `bend` 与 `plot` 两例），
-命名线宽与命名虚线后 15 章涨 14。箭头里的 `.` 与 `<` 之后 16 章涨 2，五支链尾之后涨 3：
-两处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
+命名线宽与命名虚线后 15 章涨 14。箭头里的 `.` 与 `<` 之后 16 章涨 2，五支链尾之后涨 3，
+尖在弯上的三种摆法之后涨 13（其中 `Bending` 9、`Caps` 与另两小节 4）：这几处都是逐例重数过，
+账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
 都能画出同一张图，`flush left` / `flush right` / `flush center` 用 `align=` 加宽度写；
@@ -70,6 +71,21 @@ End` 的五例里四例画得出：`<<<->>>` 的线穿到最外那一支的后�
 与 `-{Triangle Cap[]. Fast Triangle[] Fast Triangle[]}`；另两例是同样两条链画在
 `to [bend left]` 上，要 `bend`。16 章因此是 74 / 37。链尾自己不在 `Line Styling` 或
 `Size` 那几小节里出现，别的行不动。
+
+`flex` / `flex'` / `bend` 这一轮把 `Bending and Flexing` 整节重数了，连带重数了它牵动的三小节。
+这一节 17 例的背景都是同一面砖墙（`\wall` 里一条 `pattern=bricks`）。墙按别处的口径不算：
+`Size`、`Scaling`、`Line Styling`、`Defining Shorthands` 里也有墙，那几节一直按"墙是背景"记，
+本节只有第二例以墙本身为题，仍算缺口。17 例里画得出 12：一条直线挂尖、一条曲线不带尖、
+`flex` 三档（`flex`、`flex=0`、`flex=.5`）、`flex'`、`bend` 的两张单尖图，与 `{[flex,sep]}>>>`
+`{[bend,sep]}>>>` 两张多尖图。两例是 `Computer Modern Rightarrow`，并入字形那一项。剩下的两例
+写 `quick` 挂在弯上，是同图而不是同一张画：TikZ 的 `quick` 把端点沿切线挪，扭坏了曲线，这里
+只有一种裁法，线仍沿曲线切（理由在 `DESIGN.md`「曲线端上的尖」）。那两例的正文讲的正是那个扭，
+所以判成"差一点"。
+
+上一版这一行记的 3 / 14 里，"三张墙图"是数错了：墙只有一例（第二例），14 那列实际是 13 例
+弯的加 1 例墙。另外三处 `bend` 挡着的例子现在一并画得出：`Caps` 里两例（`[bend] Round Cap[] . f
+f f` 与三角形那支）、`Specifying the Line End` 的 `<<.<->.>>`、`Specifying Paddings` 的
+`-{>>[sep=2pt]}`。`Caps` 与那两小节因此各是满的。16 章因此是 87 / 24。
 
 `Defining Shorthands` 那 8 例现在名副其实：`-{Stealth[sep] . >>}`、`-{foo[red] . bar}` 与 `>-<` 都要 `.` 或 `<`，过去
 只是按"把尖直接写进 `arrow=` 就是同一张图"记的。
@@ -186,15 +202,15 @@ decorations 重排图案。
 | 　Reversing, Halving, Swapping | 8 | 8 | 0 |
 | 　Coloring | 10 | 8 | 2 |
 | 　Line Styling | 14 | 8 | 6 |
-| 　Bending and Flexing | 17 | 3 | 14 |
+| 　Bending and Flexing | 17 | 12 | 5 |
 | Arrow Tip Specifications：Syntax | 0 | 0 | 0 |
-| 　Specifying Paddings | 5 | 4 | 1 |
-| 　Specifying the Line End | 5 | 4 | 1 |
+| 　Specifying Paddings | 5 | 5 | 0 |
+| 　Specifying the Line End | 5 | 5 | 0 |
 | 　Defining Shorthands | 8 | 8 | 0 |
 | 　Scoping of Arrow Keys | 1 | 0 | 1 |
 | Reference: Mathematical Barbed | 1 | 0 | 1 |
 | 　Geometric | 1 | 1 | 0 |
-| 　Caps | 5 | 3 | 2 |
+| 　Caps | 5 | 5 | 0 |
 
 判据的细节：
 
@@ -211,27 +227,30 @@ decorations 重排图案。
 
 按缺口分：
 
-- **弯的箭头**：`bend` / `flex` / `flex'` 共 13 例，加上它所在的三张"墙"图（墙面是 pattern）
-  共 16，再加 `Caps` 里那两条弯线上的 `Fast Round` / `Fast Triangle`，共 18。尖的轮廓要贴着
-  曲线弯，不是把一个直的形摆在切线方向上——这是另一种几何。其中两例在 `Specifying the Line
-  End` 与 `Specifying Paddings` 里（`<<.<->.>>` 与 `-{>>[sep=2pt]}`）。
-- **两支正文字形的尖**：`Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow`（8：
-  Overview 1、Size 1、`Line Styling` 6）——它们是 CM 的字形轮廓，不是几何图形。
+- **`quick` 会把线扭一下**（2）：`Bending and Flexing` 里那两例写 `quick` 挂在弯上。键本身有了，
+  图的差别在线上：TikZ 的 `quick` 把端点沿切线挪近，挪完的线不再是原曲线的一段；这里两种摆法
+  只有一种裁法，线仍沿曲线切（`DESIGN.md`「曲线端上的尖」）。那两例的正文讲的正是这个扭。
+- **墙本身**（1）：`\wall` 是 `fill=black!50` 加 `pattern=bricks`，`Bending and Flexing` 的
+  第二例题目就是这面墙。别处的墙是背景，不计数。
+- **两支正文字形的尖**：`Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow`（10：
+  Overview 1、Size 1、`Line Styling` 6、`Bending and Flexing` 2）——它们是 CM 的字形轮廓，
+  不是几何图形。
 - **`tips` 的摆放规则**（7）：空路径、退化路径（一个 move-to）、多子路径、子路径里有闭合的。
   这里一条 `line` 只有一条子路径，退化路径直接报"没有长度"。
 - **`Implies` 与 `double equal sign distance`**（1）。
 - **填充的路径在箭头处不裁**（2，见上）。
 - **`arrows={[bend]}` 的作用域**（1）：源码里就是一个 `...`，没有图。
 
-74 例能画，靠的是这几轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
+87 例能画，靠的是这几轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
 十五种尖（`to` `Stealth` `Latex` `Triangle` `Kite` `Bar` `Circle` `Bracket` `Hooks`、空尖
 `_`，与五支链尾 `Butt Cap` `Round Cap` `Triangle Cap` `Fast Round` `Fast Triangle`）、
 尺寸与形状的十来个键（`length` `width` `width'` `inset` `inset'` `angle` `angle'`
 `scale` `scale length` `scale width` `line width` `sep` `slant` `arc`）、翻转与半支
 （`reversed` `harpoon` `left` `right` `swap`）、颜色（`open` `fill` `color` 与一个裸颜色名）、
 线上样式（`round` `sharp` `line cap` `line join`）、`.` 与 `<`（线停在第几支尖上，止段里
-倒过来的 `to`），"空心尖把线裁短"这一条几何（不写 `.` 时线穿到最外那一支的后沿），与
-链尾自己的那一条：厚取线宽，线端停在尾里。
+倒过来的 `to`）、尖在弯上的三种摆法（`quick`、`flex=` / `flex'=`、`bend`，以及一端的传导
+规则），"空心尖把线裁短"这一条几何（不写 `.` 时线穿到最外那一支的后沿），与链尾自己的那一条：
+厚取线宽，线端停在尾里。
 
 ## 页号
 

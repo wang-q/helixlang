@@ -620,6 +620,47 @@ TikZ 记主体那一段；写 `length=` 时两边差一个 `inset`。
 手册的 `cap angle=` 按线宽与张角反算 `length`（`:1361-1373`），这里没做：`length=` 已经能给
 同一个数，那个键等到有人按角度写再收（见「还没有的」）。
 
+### 曲线端上的尖：`quick` / `flex` / `bend`
+
+一支尖摆在弯的端点上有三种摆法（`pgfmanual-en-tikz-arrows.tex:995-1312`）。`quick` 把尖
+自己坐标里的轮廓沿端点切线平移到端点上，尖的轴就是切线；`flex` 让尖绕端点转一个角，转到它的
+后沿落在曲线上；`bend` 不转尖，把整支轮廓贴着端点处的曲率弯过去。不写就是 `quick`，所以
+加这一项之前画出的图一字不动。
+
+转多少度是量出来的。PGF 记一支尖的四个位置，其中"视觉的"那一对是 `visual tip end` 与
+`visual back end`（`basiclayer/pgfcorearrows.code.tex:64-85`），`flex` 要做的正是让这两个
+都落在路径上（`:81-83`）。尖落在端点不动，后沿与端点差一段弧长，那段弧转过的角是
+`κ × 弧长`；从端点连到后沿的弦落在切线与弧之间的一半处，所以尖转的是那个角的一半，
+`κ × 弧长 × 系数 ÷ 2`。系数 `0` 照切线（与 `quick` 同一张图），`1` 照弦，`flex=.5` 取中间
+（`:1185-1190`）。弧长取 `visual`，即 `length − inset`：`Stealth` 的 `visual back end` 记的是
+`inset`（`libraries/pgflibraryarrows.meta.code.tex:994`），视觉后沿比后角靠前这一截。
+
+`flex'` 换一个量法，量到整支的后角（`footprint`，链尾含身后那一截），同一个系数下因此转得
+多一点（`:1239-1247`）。两支在系数 `0` 处相同，与 `quick` 也是同一条。
+
+`bend` 换的是映射本身。PGF 把尖的局部坐标 `(x, y)` 送到"沿曲线量 `x`、再沿法向偏 `y`"的那
+一点（`libraries/pgflibrarycurvilinear.code.tex:284-299`），默认的 `bending mode=orthogonal`
+就是这个读法（`basiclayer/pgfcorearrows.code.tex:169-172`）：横向偏距照旧，只有轴线跟着拐。
+这里照这个读法，把那段曲线换成端点处的曲率圆，`(x, y)` 因此落在半径 `1/κ` 的圆上。κ 由端点
+附近三点外接圆算出（`geom::curvature`），是那一处的估计值；PGF 用 Bezier 的 de Casteljau
+分割量，两者的差是二阶的。
+
+尖的端点要按曲率圆摆回原处（`arc_point`）。曲率圆与曲线在端点相切，两者只差二阶，弯得深时
+差得出来：照切线把端点挪过去，尖端会落在路径端点外头，线尖与路径之间留一道孔。摆回来以后
+尖端仍在路径端点上。曲率为 0 时 `arc_point` 退回沿直线，与 `quick` 的算法一字不差，金样里
+的直线一个数也没有动。
+
+裁边只有一种算法，沿曲线切（`geom::sub_cubic`，de Casteljau 分割），留下的那一段切向与曲率
+都还是原曲线的。TikZ 分两种：`quick` 把端点沿切线挪近，挪完的线不再是原曲线的一段
+（`:1147-1152`）；`flex` 沿曲线量，所以剩下的是原曲线的一段（`:1155-1160`，开关在
+`basiclayer/pgfcorearrows.code.tex:801`）。这里不学前者：一条线只该有一种裁法，而沿曲线切在
+两种摆法下都说得通。
+
+一端的几支尖不能一半照切线、一半照弦。规则分开看起止两端：只要有一段里有一支写了 `flex` /
+`flex'` / `bend`，那一段里其余的 `quick` 一并当作 `flex`（`pgfmanual-en-tikz-arrows.tex:1453-1460`）。
+混用的麻烦不在裁边（这里本来就一种），在摆位：叠起来的几支一半落在弧上、一半落在切线上，
+相邻两支之间就会裂出缝。
+
 ### 双线是同一路径画两遍
 
 `double=` 的语义照 TikZ：不是两条路径，是同一条画两次——先按 `2 × width + 芯宽` 的全宽描
@@ -1468,7 +1509,10 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | CeTZ 的收集与写出 | `ref/cetz-0.5.3/src/canvas.typ:108`、`:191` | 收集后按 `z-index` 排序；画 `std.curve` / `std.measure` 量过的 `content`，导出交 Typst |
 | CeTZ 的样式合并 | `ref/cetz-0.5.3/docs/basics/styling.mdx:38`、`:68` | `set-style` 与 Typst 的 set rule 同义；三层 `function > element type > global`，`auto` 取父层 |
 | CeTZ 的投影 | `ref/cetz-0.5.3/src/draw/projection.typ:166` | `_projection` 收 `sorted` 与 `cull-face`，4×4 矩阵在 ctx 里 |
-| 尖的四个位置 | `basiclayer/pgfcorearrows.code.tex:64-84` | `settipend` / `setbackend` / `setlineend` / `setvisualtipend`；`flex` 让视觉的那一对落在路径上 |
+| 尖的四个位置 | `basiclayer/pgfcorearrows.code.tex:64-84`、`:717-724` | `settipend` / `setbackend` / `setlineend` / `setvisualtipend`；`flex` 让视觉的那一对落在路径上；视觉后沿默认等于后角，`Stealth` 改记 `inset`（`libraries/pgflibraryarrows.meta.code.tex:994`） |
+| 尖的三种摆法 | `pgfmanual-en-tikz-arrows.tex:995-1312`、`:1185-1190`、`:1239-1247` | `quick` 沿端点切线平移；`flex` 把尖转到视觉后沿落在曲线上，系数 0 照切线、1 照弦，中间插值；`flex'` 改量到整支的后角（"ultimate back end"），所以转得多一点 |
+| `bend` 的映射 | `libraries/pgflibrarycurvilinear.code.tex:284-299`、`basiclayer/pgfcorearrows.code.tex:169-172` | 默认 `bending mode=orthogonal`：尖的局部 `(x, y)` 送到沿曲线量 `x`、再沿法向偏 `y` 的那点；另有 `polar`（保到原点的距离）与 `none` |
+| 混用与沿曲线裁边 | `pgfmanual-en-tikz-arrows.tex:1453-1460`、`:1147-1160`、`basiclayer/pgfcorearrows.code.tex:801` | 一端有一支 `flex` / `flex'` / `bend`，同端其余 `quick` 一并按 `flex`，起止两段各判；`flex` 的裁边沿曲线量（那里把 `\pgf@precise@shorteningtrue`），手册说 `quick` 则"变形"了曲线 |
 | 线端的回退量 | `basiclayer/pgfcorearrows.code.tex:806-824`、`:792`、`:804`；`pgfmanual-en-tikz-arrows.tex:1537-1569` | 每支尖贡献 `tip end − back end + sep`；`.` 之前那支按 `tip end + sep − line end` 算，`.` 把 `\ifpgf@arrow@after@line@end` 翻真以后只累总长、不再动线端；`. ` 由 `\pgf@dot@text` 认，手册说多个 `.` 时第一个赢（`:1559`）、写在 `.` 后的选项无效果（`:1569`） |
 | CeTZ 的目标 | `ref/cetz-0.5.3/README.md:3`、`docs/overview.md:8`、`docs/tutorials/karl.mdx:5` | API 受 TikZ 与 Processing 影响；画布自动伸缩、up is positive；教程是 Karl 那篇的平行版 |
 

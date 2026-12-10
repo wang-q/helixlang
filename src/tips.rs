@@ -12,7 +12,7 @@
 //! of the tokeniser, where they would fight with `[shift=]` and with the paths
 //! themselves.
 
-use crate::ir::{Arrow, Heads, MAX_TIPS, Rgba, Tip, TipFill, TipKind};
+use crate::ir::{Arrow, Heads, MAX_TIPS, Rgba, Tip, TipFill, TipKind, TipMode};
 use crate::palette;
 
 /// The path a spec is read against: how wide its stroke is, and how wide a
@@ -86,6 +86,7 @@ struct Opts {
     swap: bool,
     cap: Option<bool>,
     join: Option<bool>,
+    mode: Option<TipMode>,
 }
 
 /// Reads `arrow=`'s quoted value.
@@ -312,6 +313,16 @@ fn side(cs: &[char], f: Frame, tail: bool) -> Result<Side, String> {
             }
         }
     }
+    // One tip asking to be put on the curve decides for its whole side: TikZ
+    // reads a `quick` beside a `flex` as `flex` too, because the shortening
+    // of the two cannot be mixed (`pgfmanual-en-tikz-arrows.tex:1453-1460`).
+    if out.iter().any(|t| t.mode.on_the_curve()) {
+        for t in &mut out {
+            if t.mode == TipMode::Quick {
+                t.mode = TipMode::Flex(1.0);
+            }
+        }
+    }
     Ok(Side { tips: out, dot })
 }
 
@@ -493,6 +504,7 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         slant: 0.0,
         arc: 180.0,
         sep,
+        mode: TipMode::Quick,
     }
 }
 
@@ -517,6 +529,7 @@ fn merge(mut a: Opts, b: Opts) -> Opts {
     a.swap |= b.swap;
     a.cap = b.cap.or(a.cap);
     a.join = b.join.or(a.join);
+    a.mode = b.mode.or(a.mode);
     a
 }
 
@@ -589,6 +602,9 @@ fn apply(mut tip: Tip, o: Opts, f: Frame) -> Tip {
     }
     if let Some(a) = o.arc {
         tip.arc = a;
+    }
+    if let Some(mode) = o.mode {
+        tip.mode = mode;
     }
     tip
 }
@@ -716,14 +732,10 @@ fn options(cs: &[char]) -> Result<Opts, String> {
             }
             "line cap" => o.cap = Some(value == Some("round")),
             "line join" => o.join = Some(value == Some("round")),
-            "quick" => {}
-            "bend" | "flex" | "flex'" => {
-                return Err(
-                    "`bend` / `flex` 不在这个语言里：它们要把箭头的轮廓贴着曲线弯，\
-                     这里只有整条路径的切线（`quick` 那种）"
-                        .into(),
-                );
-            }
+            "quick" => o.mode = Some(TipMode::Quick),
+            "bend" => o.mode = Some(TipMode::Bend),
+            "flex" => o.mode = Some(TipMode::Flex(factor(value)?)),
+            "flex'" => o.mode = Some(TipMode::FlexPrime(factor(value)?)),
             other => match colour(other) {
                 Ok(c) => {
                     o.ink = Some(Some(c));
@@ -734,6 +746,18 @@ fn options(cs: &[char]) -> Result<Opts, String> {
         }
     }
     Ok(o)
+}
+
+/// The rigidity of `flex` / `flex'`: `0` stands the tip on the tangent, `1` on
+/// the chord to its own back end, and a value between the two turns it part of
+/// the way (`pgfmanual-en-tikz-arrows.tex:1186-1198`).
+fn factor(value: Option<&str>) -> Result<f32, String> {
+    match value.map(str::trim) {
+        None => Ok(1.0),
+        Some(v) => v
+            .parse()
+            .map_err(|_| format!("`flex` 的系数 `{v}` 不是一个数")),
+    }
 }
 
 fn colour(name: &str) -> Result<Rgba, String> {

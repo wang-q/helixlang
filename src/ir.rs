@@ -162,6 +162,36 @@ impl TipKind {
     }
 }
 
+/// How a tip is put on a curved end.
+///
+/// On a straight line every answer is the same one; the difference only shows
+/// on a path that turns, which is why TikZ keeps three of them and calls the
+/// plain one `quick` (`pgfmanual-en-tikz-arrows.tex:995-1130`).
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum TipMode {
+    /// Stand the tip's axis on the end's tangent, and shift along it. TikZ's
+    /// default without the `bending` library.
+    Quick,
+    /// Turn the axis off the tangent so the tip's own back sits on the curve,
+    /// the number being how far of the way to go: `flex`, TikZ's `flex=f`.
+    Flex(f32),
+    /// The same, measured to the tip's backmost point: `flex'`.
+    FlexPrime(f32),
+    /// Leave the axis alone and bend the drawing itself along the curve:
+    /// TikZ's `bend`.
+    Bend,
+}
+
+impl TipMode {
+    /// Whether this mode asks to be placed on the curve rather than on its
+    /// tangent at the end. One tip asking is enough for a whole end: TikZ
+    /// treats every `quick` beside it as `flex`
+    /// (`pgfmanual-en-tikz-arrows.tex:1453-1460`).
+    pub fn on_the_curve(self) -> bool {
+        !matches!(self, TipMode::Quick)
+    }
+}
+
 /// What fills one arrow tip.
 ///
 /// Three answers, because "no colour given" is not the same as "no fill": TikZ
@@ -216,6 +246,8 @@ pub struct Tip {
     pub arc: f32,
     /// Space after this tip, before the next one in the stack.
     pub sep: f32,
+    /// How the tip is put on a curved end.
+    pub mode: TipMode,
 }
 
 impl Tip {
@@ -245,6 +277,7 @@ impl Tip {
             slant: 0.0,
             arc: 180.0,
             sep: 0.0,
+            mode: TipMode::Quick,
         }
     }
 
@@ -265,7 +298,18 @@ impl Tip {
         slant: 0.0,
         arc: 180.0,
         sep: 0.0,
+        mode: TipMode::Quick,
     };
+
+    /// How far behind its front the line meets this tip.
+    ///
+    /// TikZ calls this point the *visual end*: for an open tip it is where the
+    /// paint stops, for a filled one it is the notch in its back, and either
+    /// way it is the point a `flex` tip turns about
+    /// (`pgfmanual-en-tikz-arrows.tex:1010-1020`).
+    pub fn visual(&self) -> f32 {
+        (self.length - self.inset).max(0.0)
+    }
 
     /// Whether the line under this tip would show through it.
     ///

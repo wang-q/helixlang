@@ -412,6 +412,74 @@ pub fn at(path: &Path, t: f32) -> Option<Hit> {
     Some(Hit { p, tangent })
 }
 
+/// Signed curvature at one end: positive where the path turns to its left as it
+/// is travelled from its start to its end.
+///
+/// Read from three points a little inside the end rather than from the second
+/// derivative of the last segment: a path may be a run of lines, cubics or
+/// arcs, and one reading serves all of them. The step is a fraction of the
+/// path with a ceiling, so a long curve is measured where the tip is going to
+/// sit and a short one is not measured in noise.
+pub fn curvature(path: &Path, end: bool) -> f32 {
+    let total = length(path);
+    if total <= 1e-3 {
+        return 0.0;
+    }
+    let step = (0.02 * total).clamp(0.25, 1.0).min(total / 3.0);
+    let f = step / total;
+    let (a, b, c) = if end {
+        (at(path, 1.0 - 2.0 * f), at(path, 1.0 - f), at(path, 1.0))
+    } else {
+        (at(path, 0.0), at(path, f), at(path, 2.0 * f))
+    };
+    let (Some(a), Some(b), Some(c)) = (a, b, c) else {
+        return 0.0;
+    };
+    // The circumcircle of three points in travel order: twice the area over
+    // the product of the three sides.
+    let (ab, bc, ac) = (dist(a.p, b.p), dist(b.p, c.p), dist(a.p, c.p));
+    if ab < 1e-6 || bc < 1e-6 || ac < 1e-6 {
+        return 0.0;
+    }
+    let cross = (b.p.x - a.p.x) * (c.p.y - b.p.y) - (b.p.y - a.p.y) * (c.p.x - b.p.x);
+    2.0 * cross / (ab * bc * ac)
+}
+
+/// The part of a cubic that is left when `d` of its arc length is given up at
+/// one end, as the four points of a cubic on the same curve.
+///
+/// `far` cuts at the end the travel arrives at. TikZ's `flex` cuts the curve
+/// itself rather than shifting the end along the tangent
+/// (`pgfmanual-en-tikz-arrows.tex:1148-1152`), and a de Casteljau split is the
+/// one cut that leaves a piece of the original curve instead of a lookalike:
+/// the tangent and the curvature at the new end are the original's there.
+pub fn sub_cubic(p0: P, c1: P, c2: P, p3: P, d: f32, far: bool) -> (P, P, P, P) {
+    if d <= 0.0 || p0 == p3 {
+        return (p0, c1, c2, p3);
+    }
+    let seg = Seg::Cubic { p0, c1, c2, p3 };
+    let total = seg_length(&seg);
+    if total <= 1e-6 {
+        return (p0, c1, c2, p3);
+    }
+    let keep = (total - d.min(total * 0.999)).max(0.0);
+    let u = if far {
+        param_at(&seg, keep / total)
+    } else {
+        param_at(&seg, d / total)
+    };
+    // The six points of one split, by two rounds of lerp.
+    let lerp = |a: P, b: P| P::new(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u);
+    let (a, b, c) = (lerp(p0, c1), lerp(c1, c2), lerp(c2, p3));
+    let (m0, m1) = (lerp(a, b), lerp(b, c));
+    let mid = lerp(m0, m1);
+    if far {
+        (p0, a, m0, mid)
+    } else {
+        (mid, m1, c, p3)
+    }
+}
+
 /// Both ends of an open path, pointing out of it.
 ///
 /// `None` for a closed path, which has no ends, and for an open one with no

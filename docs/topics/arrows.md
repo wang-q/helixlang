@@ -263,8 +263,12 @@ arc center=(176, 66) r=42 from=180 to=0 arrow="-Stealth" stroke=accent width=2;
 </svg>
 <!-- /fig -->
 
-TikZ 把这个行为叫 `quick`，在这里是唯一的做法，写不写 `quick` 一样。轮廓贴着曲线弯的是
-`bend` 与 `flex` 两种选项，它们报错。
+TikZ 把这个行为叫 `quick`，也是这里的默认，写不写一样。另两种摆法让尖跟着弯走：`flex` 把尖
+转一个角，转到它的后沿落在曲线上；`bend` 不转尖，把整支轮廓贴着曲线弯过去。
+
+`flex` 转的角度是它后沿底下那段弧转过的一半。半径 120 的四分之一弧上配一支默认大小的尖，
+只差六度，这就是上面那张图里两支尖看不出分别的原因。手册那几张图把尖写到 1cm，是为了让
+这一点差别看得见。
 
 ## 线停在哪一支
 
@@ -365,6 +369,5 @@ line (120, 52) (250, 52) width=10 arrow="-{Triangle Cap[] . Fast Triangle[] Fast
 
 ## 不认的
 
-`bend` / `flex`（尖自己跟着曲线弯）、`foo /.tip` 这种给尖起名字的写法、`>=` 与
-`Computer Modern Rightarrow`、`Implies`。缺的是另一种几何或另一层名字，不是这一段样式的
-写法。
+`foo /.tip` 这种给尖起名字的写法、`>=` 与 `Computer Modern Rightarrow`、`Implies`。缺的是
+另一种几何或另一层名字，不是这一段样式的写法。

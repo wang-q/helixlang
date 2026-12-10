@@ -1,9 +1,9 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做的是 16 章 Caps 小节那五支：`Butt Cap`、`Round Cap`、`Triangle Cap`、
-`Fast Round`、`Fast Triangle`。第 16 章因此是 74 / 37（`09-chapter-account.md`）。仓库没有远端，
-历史都在本地，commit 号看 `git log -1`。
+能力。这一轮做的是第 16 章 Bending and Flexing 那一节：尖在弯上的三种摆法 `quick` / `flex` /
+`bend`。第 16 章因此是 87 / 24（`09-chapter-account.md`）。仓库没有远端，历史都在本地，commit 号
+看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -28,7 +28,8 @@
   `Latex`、`Triangle`、`Kite`、`Bar`、`Circle`、`Bracket`、`Hooks`、`_`）与五支链尾（`Butt Cap`、
   `Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`），一端最多四个，`length=` /
   `width'` / `inset'` / `angle` / `scale` / `open` / `reversed` / `harpoon` / `slant` 那一套
-  选项，`.` 说线停在哪一支，`<` 是止段里倒过来的 `to`（§3.1「箭头样式」）。
+  选项，`.` 说线停在哪一支，`<` 是止段里倒过来的 `to`；尖在弯上按 `quick`、`flex=` /
+  `flex'=`、`bend` 三种摆法（§3.1「箭头样式」）。
 - **描边与填充**：`width=` / `dash=` / `dashphase=` / `cap=` / `join=` / `miterlimit=` /
   `double=` / `core=` / `centers=` / `fill=` / `fill=a..b` / `shadeangle=` / `fillrule=` /
   `opacity=`。
@@ -41,36 +42,46 @@
 
 ## 这一轮
 
-链尾是尖的一种，尺寸取自线宽，不是常数表。四处一起动：
+`quick` 是原来的摆法，`flex` / `flex'` / `bend` 是新的，三者只差一件事：路径在端点那里是弯的，
+尖怎么躺上去。四处一起动：
 
-- **形。** `TipKind` 加五支，各一段轮廓（`tips::cap`）：平头、半椭圆、楔形，与两个后沿凹进
-  `inset` 的"快速"版本。厚一律是线宽，长半个；`Fast` 两支再加半个当 `inset`。
-- **尾。** `Butt Cap` 与另两支身后多留 0.75 个线宽，那一截盖住描边自己的端帽——`cap=round`
-  的半圆从平头后面探出来，就是这一截把它盖掉的。尾不进 `length`，只进摆放（`tips::footprint`）
-  与裁边。
-- **摆放。** 链尾之间的 `sep` 是 0，几支相接。手册第 220 页那条链的矢量坐标量得出来：三段
-  各 1.25、1.0、1.0 个线宽，首尾相接，最外一支的前沿落在端点。
-- **裁边。** 链尾是实心的却要裁（`Tip::shorten` 收一个线宽），线停在一个线宽之后，落在尾里；
-  `Fast` 两支停在后沿。别的实心尖仍是一个数也不动，金样因此一字不差。
+- **模式进了 IR。** `Tip` 加一个 `mode`（`TipMode` 四个值），写出端才解释它。一端里有一支写了
+  `flex` / `flex'` / `bend`，同端其余的 `quick` 一并当 `flex`（起止两段各判，
+  `pgfmanual-en-tikz-arrows.tex:1453-1460`）。
+- **转角是量出来的。** `flex` 转 `κ × visual × 系数 ÷ 2`：`visual` 是 `length − inset`（PGF 的
+  `visual back end`，`Stealth` 记 `inset`），弦落在切线与弧之间的一半，所以是那个角的一半。
+  `flex'` 把 `visual` 换成 `footprint`（含链尾的尾），转得多一点。κ 由端点附近三点外接圆算
+  （`geom::curvature`，`2·叉积 / 三边之积`），步长按路径总长的 2% 夹在 0.25 到 1 之间。
+- **`bend` 换的是映射。** 照 PGF 的 `bending mode=orthogonal`：尖的 `(x, y)` 送到"沿曲线量
+  `x`、沿法向偏 `y`"的那点。这里把那段曲线换成端点处的曲率圆，`(x, y)` 因此落在半径 `1/κ` 的
+  圆上；轮廓按 8 步化成折线（`BEND_STEPS`）。直线时 κ 为 0，`bent` 退回原样。
+- **裁边改成沿曲线切。** `geom::sub_cubic` 用 de Casteljau 切三次弧，留下的那一段切向与曲率
+  都还是原曲线的。原来按切线平移控制点，切完的线不再是原曲线，`flex` 的后沿就对不上。
+- **尖端摆回端点。** 曲线裁短后端点沿切线挪过去会离开原路径，弯得深时留一道孔；`arc_point`
+  按端点处的曲率圆把尖的端点摆回路径上。κ 为 0 时它退回沿直线，金样里一个数也没有动。
 
-偏离与边界：`length=` 在链尾上指主体那一段（尾不跟着变），`Fast` 两支的 `length` 记的是整支
-（TikZ 记主体，差一个 `inset`）；`cap angle=` 没做，`length=` 能给同一个数，记在 `DESIGN.md`
-的「还没有的」。尾的厚按链尾自己的 `width` 算，不是路径的，所以写了 `width=` 两边一起变。
+偏离与边界：TikZ 的 `quick` 会把线沿切线挪，扭坏曲线（`pgfmanual-en-tikz-arrows.tex:1147-1152`），
+这里两种摆法只有一种裁法，线始终沿曲线切，所以 `quick` 与 TikZ 的图差一点——`Bending` 里那两例
+写 `quick` 的因此仍记缺口。`bend` 用的是曲率圆不是 PGF 的 Bezier 曲线坐标，差是二阶的。
+`flex` 的后沿位置与手册给的例子差在 0.3 像素内（TikZ 自己也只说"reasonably close"）。
 
-文档：`HELIXLANG.md` §3.1（十五支形、链尾那一段、裁边那条的例外）、§10.2 两行、
-`docs/topics/arrows.md` 加「链尾」一卡（`HXS_FILL=1` 已重出）、`DESIGN.md` 加
-「链尾：厚度是线宽的那几支」与核对记录三行、`09-chapter-account.md` 改 Caps 那一小节与总数。
+文档：`HELIXLANG.md` §3.1（三行选项、模式那一段、裁边那条）、`DESIGN.md` 加「曲线端上的尖：
+`quick` / `flex` / `bend`」与核对记录三行（另扩了「尖的四个位置」那一行）、`09-chapter-account.md`
+重数 `Bending` 一节与它牵动的三小节。
 
-账：Caps 5 → 3（另两例是同样的链画在 `to [bend left]` 上），16 章 71 / 40 → 74 / 37；缺口表里
-链尾那一项并入"弯的箭头"，那一项 16 → 18。
+账：`Bending` 17 → 12 / 5，`Caps` 3 → 5、`Specifying the Line End` 与 `Specifying Paddings`
+各 4 → 5，16 章 74 / 37 → 87 / 24。这一节 17 例的背景都是同一面砖墙（`pattern=bricks`），墙按
+别处的口径不算；旧账里"三张墙图"是数错了，墙只有一例。
 
-验收：`cargo fmt`、`cargo clippy --all-targets`（零警告）、50 个测试块全绿。
+验收：`cargo fmt`、`cargo clippy --all-targets`（零警告）、51 个测试块 811 条全绿，其中
+`tests/bending.rs` 九条（转角、系数、`flex'`、`bend` 的后角落圆上、一端的传导、直线不变、
+系数不是数、手册那张 flexed 图）。
 
 ## 还差的
 
-- **`bend` / `flex`**：尖的轮廓贴着曲线弯，另一种几何，18 例（含 Caps 的两条弯链）。
 - **`/.tip` 与 `tips` 库**：定义简写那 8 例的图现在画得出，缺的是"定义"这件事。
 - **标注的选项表**：`label={[red]…}` / `{[name=…]…}`、`every label`、`label position=`。
+- **`quick` 的那个扭**：要照 TikZ 沿切线挪端点，与现在"只沿曲线切"的口径相冲，判过一次再说。
 - **摆放的其余几样**：`outer sep`、长度算式 `above=2pt+3pt`、只有 `minimum height` 的框。
 - **字的排版**：`align=justify`、`tabular`、`node halign header`、`text height` / `text depth`。
 - **`text` 这个锚点**：它是形状坐标系的原点，而这个语言的形状没有原点，只有中心与两根半轴。
@@ -85,13 +96,13 @@
 
 ## 下一轮的候选
 
-**`bend` / `flex`（18 例）**。账里最大的一块，也是链尾与 `Specifying the Line End` 里剩下那
-几例的共同缺口。改动面：尖的轮廓不再是尖自己坐标里的一段直线形，而要贴着端点处的一段弧摆；
-PGF 在 `bend` 模式下按 `visual tip end` 与 `visual back end` 落在路径上（`basiclayer/pgfcorearrows.code.tex:64-84`），
-`bend left` / `flex` 的弧长与曲率由 `pgfmanual-en-tikz-arrows.tex` 的 Bending 一节定。先读手册
-那一节与 `ref/cetz-0.5.3` 有没有对应物，再定是照弧摆还是把轮廓沿弧采样。
+**`/.tip` 与 `tips` 库（8 例）**。账里 `Defining Shorthands` 那 8 例的图都已画得出（把尖直接写进
+`arrow=`），判成缺口的是"给一支尖取个名字"这件事：`f/.tip = Fast Round` 之后写
+`-{[bend] Round Cap[] . f f f}`。改动面：一个"尖名 → 尖的描述"的表，与 `style=` 一样在编译期
+展开；难处在 TikZ 的 `/.tip` 还带参数（`f/.tip = {Fast Round[length=2mm]}`），要判收不收。
 
-之后是 `/.tip` 与 `tips` 库（8 例，缺的是"定义"），与标注的选项表。
+之后是标注的选项表（`[red]` / `[centered]` / `[name=…]` / `every label`，判过不做的那两件在
+`DESIGN.md`）。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子（`DESIGN.md` 的「刻意不跟
 TikZ 的地方」）。
@@ -117,9 +128,13 @@ $ python tools/manual.py 147 --panels          # 对照手册时
 - 箭头那几处原文：形与默认尺寸在 `pgflibraryarrows.meta.code.tex:903-910`，五支链尾在
   `:1286`、`:1335`、`:1377`、`:1423`、`:1453`，两段次序在 `pgfmanual-en-tikz-arrows.tex:1380-1383`，
   `width'` 跟最后一个 `length` 在 `:1144-1160`，尖的四个位置在
-  `basiclayer/pgfcorearrows.code.tex:64-84`，线端的回退量在 `:806-824`，`.` 的语义在
+  `basiclayer/pgfcorearrows.code.tex:64-85`，线端的回退量在 `:806-824`，`.` 的语义在
   `pgfmanual-en-tikz-arrows.tex:1537-1569`，链尾的两个示例在 `:2405`、`:2422`、`:2454`，
   第 220 页有它们的矢量坐标（`pymupdf` 的 `get_drawings` 直接读得到）。
+- 弯上那三种摆法：Bending and Flexing 一整节在 `pgfmanual-en-tikz-arrows.tex:995-1332`（17 例），
+  `flex` 在 `:1142`、`flex'` 在 `:1239`、`bend` 在 `:1295`，一端的传导规则在 `:1453`；`bend` 的
+  映射在 `libraries/pgflibrarycurvilinear.code.tex:284-299` 与
+  `basiclayer/pgfcorearrows.code.tex:169-172`，沿曲线裁边在 `:801`。
 - 装饰的两端与 CeTZ 的 path 装饰，行号在 `DESIGN.md` 的核对记录里（「装饰的两端」「CeTZ 的
   path 装饰」）。
 - 组的盒子的参考：PGF 的 `local bounding box` 在 `pgfmoduleshapes.code.tex:1147`，CeTZ 的
