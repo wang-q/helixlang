@@ -100,6 +100,231 @@ pub enum Arrow {
     Both,
 }
 
+/// How many tips one end of a path may carry.
+///
+/// TikZ allows any number; the manual's own pictures stack three at most
+/// (`<<<->>>`), and a fixed size is what lets [`Tip`] stay `Copy` and travel
+/// inside the IR without an allocation.
+pub const MAX_TIPS: usize = 4;
+
+/// The shape of one arrow tip, before any of its keys are applied.
+///
+/// TikZ calls these "arrow tip kinds" and keeps a table of about thirty of them
+/// in `arrows.meta`; this is the subset the manual's chapter on arrows actually
+/// draws pictures with.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum TipKind {
+    /// A barbed `>`: two strokes meeting at the tip, no fill. TikZ's `to`.
+    To,
+    /// A filled head whose back is cut inwards: TikZ's `Stealth`.
+    Stealth,
+    /// A filled head with curved flanks: TikZ's `Latex`.
+    Latex,
+    /// `Kite` with no inset: a plain triangle.
+    Triangle,
+    /// Four points, the two back ones joined through a point `inset` forward.
+    Kite,
+    /// A bar across the line, `|`.
+    Bar,
+    /// A disc of diameter `length` whose far edge is the tip, `o`.
+    Circle,
+    /// A square bracket at the end, `[` (or `]` when reversed).
+    Bracket,
+    /// A single arc, `arc=` degrees of it.
+    Hook,
+    /// Nothing at all, but the padding its `sep` asks for: TikZ's `_`.
+    Space,
+}
+
+/// What fills one arrow tip.
+///
+/// Three answers, because "no colour given" is not the same as "no fill": TikZ
+/// fills a closed tip with the colour it strokes it in unless `fill=none` says
+/// otherwise, and `fill=white` is a third thing again.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum TipFill {
+    /// Not filled at all: `open`, or `fill=none`.
+    Open,
+    /// Filled with the tip's own ink, which is the path's stroke colour unless
+    /// the tip names one.
+    Ink,
+    /// Filled with a colour of its own.
+    Colour(Rgba),
+}
+
+/// One arrow tip, with every size already in pixels.
+///
+/// TikZ's arrow keys are read at compile time, where the stroke width is known,
+/// so the writer only places a shape it is handed. `length` runs from the tip
+/// back along the line; `width` is the full span across it; `inset` is how far
+/// the back is cut in, along the axis.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Tip {
+    /// Which shape.
+    pub kind: TipKind,
+    /// Distance from the tip to the back, along the line.
+    pub length: f32,
+    /// Full width across the line.
+    pub width: f32,
+    /// How far the back is cut in, along the axis.
+    pub inset: f32,
+    /// The tip's own stroke width.
+    pub line: f32,
+    /// The tip's stroke colour; `None` takes the path's.
+    pub ink: Option<Rgba>,
+    /// What fills the tip.
+    pub fill: TipFill,
+    /// A round cap instead of a butt one.
+    pub cap_round: bool,
+    /// A round join instead of a miter one.
+    pub join_round: bool,
+    /// The tip points back along the line instead of forward.
+    pub reversed: bool,
+    /// Only the left half is drawn.
+    pub harpoon: bool,
+    /// The left half becomes the right one.
+    pub swap: bool,
+    /// An italic lean, in units of the length.
+    pub slant: f32,
+    /// Degrees of arc, for [`TipKind::Hook`].
+    pub arc: f32,
+    /// Space after this tip, before the next one in the stack.
+    pub sep: f32,
+}
+
+impl Tip {
+    /// The head this language drew before there were tips: a filled triangle
+    /// `6 + 2w` long and `0.84` as wide, in the path's own ink.
+    ///
+    /// It stays the default so that a figure written before tips existed still
+    /// draws the same picture. TikZ's `->` is [`TipKind::To`], which is written
+    /// `arrow="-to"` here.
+    pub fn head(width: f32) -> Self {
+        let length = crate::geom::head_len(width);
+        Self {
+            kind: TipKind::Triangle,
+            length,
+            width: 2.0 * length * crate::geom::ARROW_HEAD_HALF,
+            inset: 0.0,
+            // Filled and not stroked: stroking the triangle as well would make
+            // the head a little fatter than the one drawn before tips existed.
+            line: 0.0,
+            ink: None,
+            fill: TipFill::Ink,
+            cap_round: false,
+            join_round: false,
+            reversed: false,
+            harpoon: false,
+            swap: false,
+            slant: 0.0,
+            arc: 180.0,
+            sep: 0.0,
+        }
+    }
+
+    /// A tip with nothing drawn: the `_` of `>_>`.
+    pub const SPACE: Self = Self {
+        kind: TipKind::Space,
+        length: 0.0,
+        width: 0.0,
+        inset: 0.0,
+        line: 0.0,
+        ink: None,
+        fill: TipFill::Open,
+        cap_round: false,
+        join_round: false,
+        reversed: false,
+        harpoon: false,
+        swap: false,
+        slant: 0.0,
+        arc: 180.0,
+        sep: 0.0,
+    };
+
+    /// Whether the line under this tip would show through it.
+    ///
+    /// A filled tip covers the end of the line, so the path is left alone and
+    /// the picture is the same; an open one leaves it visible, and the path has
+    /// to stop where the tip's own back is.
+    pub fn is_open(&self) -> bool {
+        match self.kind {
+            // These four are outlines and nothing else, whatever `fill` says.
+            TipKind::To | TipKind::Bar | TipKind::Bracket | TipKind::Hook => true,
+            TipKind::Space => false,
+            _ => self.fill == TipFill::Open,
+        }
+    }
+
+    /// How much of the line this tip swallows, from its tip backwards.
+    ///
+    /// TikZ calls the difference between the tip end and the visual end the
+    /// inset: the line stops at `length - inset`, which for a `Stealth` is
+    /// where its back notch sits.
+    pub fn shorten(&self) -> f32 {
+        if self.is_open() {
+            (self.length - self.inset).max(0.0)
+        } else {
+            0.0
+        }
+    }
+}
+
+/// The tips at the two ends of a path, in the order they are stacked.
+///
+/// Empty means "the default head" — [`Tip::head`] — so a style that never
+/// mentions a tip keeps drawing what it drew before.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Heads {
+    /// Tips at the start, the first one nearest the path's own start.
+    pub start: [Tip; MAX_TIPS],
+    /// How many of `start` are used.
+    pub nstart: usize,
+    /// Tips at the end, the first one nearest the path's own end.
+    pub end: [Tip; MAX_TIPS],
+    /// How many of `end` are used.
+    pub nend: usize,
+}
+
+impl Heads {
+    /// No tips named: the default head at whichever ends `arrow` asks for.
+    pub const NONE: Self = Self {
+        start: [Tip::SPACE; MAX_TIPS],
+        nstart: 0,
+        end: [Tip::SPACE; MAX_TIPS],
+        nend: 0,
+    };
+
+    /// The tips at one end, as a slice.
+    pub fn at(&self, end: Arrow) -> &[Tip] {
+        match end {
+            Arrow::Start => &self.start[..self.nstart],
+            Arrow::End => &self.end[..self.nend],
+            _ => &[],
+        }
+    }
+
+    /// The tips at one end, with the default head standing in for "none named".
+    pub fn list(&self, end: Arrow, width: f32) -> ([Tip; MAX_TIPS], usize) {
+        match end {
+            Arrow::Start if self.nstart > 0 => (self.start, self.nstart),
+            Arrow::End if self.nend > 0 => (self.end, self.nend),
+            Arrow::Start | Arrow::End => ([Tip::head(width); MAX_TIPS], 1),
+            _ => ([Tip::SPACE; MAX_TIPS], 0),
+        }
+    }
+
+    /// Whether either end named a tip.
+    pub fn is_none(&self) -> bool {
+        self.nstart == 0 && self.nend == 0
+    }
+}
+
+impl Default for Heads {
+    fn default() -> Self {
+        Self::NONE
+    }
+}
+
 /// How the open ends of a stroke are closed off.
 ///
 /// TikZ's `line cap`, three answers: stop at the point, stop half a width past
@@ -274,6 +499,8 @@ pub struct Style {
     pub dashphase: f32,
     /// Arrow heads.
     pub arrow: Arrow,
+    /// Which shapes those heads are; empty means the default triangle.
+    pub heads: Heads,
     /// End caps.
     pub cap: Cap,
     /// Corner joins.
@@ -307,6 +534,7 @@ impl Default for Style {
             dash: None,
             dashphase: 0.0,
             arrow: Arrow::No,
+            heads: Heads::NONE,
             cap: Cap::Butt,
             join: Join::Miter,
             miterlimit: 10.0,

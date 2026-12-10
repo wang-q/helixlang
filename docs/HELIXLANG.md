@@ -492,7 +492,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `through` | 名字（仅 `circle`）：半径是圆心到这个点的距离，TikZ 的 `circle through`；与 `r=`、`fit`、`text=` 互斥 | 无 |
 | `take` | 方向词 `above` / `below` / `left` / `right`（可连写成角，仅 `meet`）：两个交点取哪一个 | 只有一个交点时无 |
 | `wave` | `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与 `corner=` 互斥 | 不写即直线 |
-| `arrow` | `start` / `end` / `both` / `none`（仅 `line`（不闭合）/ `curve` / `bend` / `parabola` / `arc`，且要有一条描边：默认墨给的算，`stroke=none` 的不算；其余图元与 `line … close` 都报“没有端点”） | `none` |
+| `arrow` | `start` / `end` / `both` / `none`，或引号里的**箭头样式**（TikZ 那一套：`"-to"`、`"-{Stealth[length=8, open]}"`、`">-Stealth"`，见下「箭头样式」）。仅 `line`（不闭合）/ `curve` / `bend` / `parabola` / `arc`，且要有一条描边：默认墨给的算，`stroke=none` 的不算；其余图元与 `line … close` 都报"没有端点" | `none` |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
 | `join` | `miter` / `round` / `bevel`：拐角怎么连，见下「折角」 | `miter` |
 | `miterlimit` | 数（不小于 1，仅 `join=miter`）：尖最多伸出顶点的倍数，越过就改画 bevel，TikZ 的 `miter limit`；SVG 自己的默认是 4，所以这个数总要写出来 | `10` |
@@ -554,6 +554,61 @@ TikZ 的 `shading angle` 也把渐变铺满外接矩形，两边的变形一样�
 弦没有方向，两个控制点于是也落在那个点上）、四点重合的 `curve`，`length` 都是 `0`。图元那条
 （谁能挂箭头）与零长这条（有没有方向）都是“收下再忘掉”的反面——图里写了，就要么画出来，
 要么说清楚。
+
+**箭头样式。** `arrow=` 除了那四个词，还收引号里的 TikZ 写法：`起-止` 两段，每段是一串尖，
+尖的名字后面可以跟方括号里的选项。
+
+```hxs
+line (0, 0) (100, 0) arrow="-Stealth";
+line (0, 0) (100, 0) arrow=">-Stealth";
+line (0, 0) (100, 0) arrow="-{Stealth[length=8, open]}";
+```
+
+引号是必须的：`[` `]` `>` `<` 在这门语言里不是记号（`[` 只给 `([shift=…] 1, 1)` 与 `corner=`
+的列表用），而一段样式写的正是这些字符。左边的引号一开，那一整段就交给另一个读者
+（`src/tips.rs`），键的语法在那里不再管用。样式里的数一律是像素，与别处同一个数；TikZ 的
+`5mm` / `10pt` 要先换成像素（1pt = 4/3，1mm = 3.78），换算是调用方的事。
+
+十种尖：`to`（`>`，两支不带面的斜线，TikZ 的默认箭头）、`Stealth`、`Latex`、`Triangle`、
+`Kite`、`Bar`（`|`）、`Circle`（`o`）、`Bracket`、`Hooks`，与 `_`（什么都不画，只留它那一份
+间隔）。`Straight Barb` 是 `to` 的另一个名字，`latex` / `stealth` 是小写的旧名，指同一支。
+名字里的空格照写。
+
+一个尖的选项用逗号分开，写在它名字后面的方括号里：
+
+| 选项 | 意思 |
+| --- | --- |
+| `length=` `width=` | 沿轴的长度、横向的宽；后面可以再跟一到两个数：线宽倍数与外线宽所占的比例（`length=0 3 .5`），双线上才分得出差别 |
+| `width'=` | 宽是长度的几倍（`width'=0 0.5` 是半个长度），后来改的 `length=` 照样算 |
+| `inset=` `inset'=` | 后沿往尖的方向收进去多少；`Stealth` 与 `Kite` 靠它成形，`inset'` 按长度算 |
+| `angle=角度:长度` | 一次给长与宽：长是余弦、宽是两倍半角的正弦（`Stealth` 因此得到一个张角） |
+| `angle'=角度` | 只改宽：两倍半角的正切乘长度，长度不动 |
+| `scale=` `scale length=` `scale width=` | 长宽同乘、只乘长、只乘宽；乘在其它选项之后，线宽不乘 |
+| `line width=` | 这个尖自己那一笔的粗细；实心的尖默认不描边，写了才有边 |
+| `sep=` | 它与里头那一个之间的空 |
+| `open` / `fill=颜色` / `color=颜色` | 空心（只剩轮廓）；换填充色；换笔色。一个裸的颜色名（`[red]`）两种颜色一起换 |
+| `reversed` `harpoon` `left` `right` `swap` | 尖倒过来、只画左半边、`left` 就是 `harpoon`、`right` 是 `harpoon` 加 `swap`、左右换 |
+| `round` `sharp` `line cap=` `line join=` | 端帽与折角都圆 / 都尖；也可以各管一样 |
+| `slant=` `arc=` | 歪多少（斜体的意思）；`Hooks` 那一段弧是几度 |
+| `quick` | 曲线上的尖按端点的切线摆——这就是这里的做法；写不写一样 |
+
+`bend` / `flex` / `flex'` 报错：它们要尖的轮廓贴着曲线弯，而这里只有切线。`opacity` 也报错：
+整句的 `opacity=` 已经管到尖了。
+
+**叠起来与线停在哪儿。** 一端最多四个尖：`->>`、`>>>`、`-{Stealth[] Latex[]}`。起止两段的
+次序是相反的——起那段第一个写的最靠外，止那段最后一个写的最靠外，所以
+`arrow="Stealth[] Latex[]-Latex[] Stealth[]"` 是对称的；这也是 TikZ 的读法
+（`pgfmanual-en-tikz-arrows.tex:1380`）。相邻两个之间的距离是里头那个的 `sep`。
+
+空心的尖把线裁短：线停在 `length − inset` 处，尖自己仍落在路径的端点上。`to` `Bar`
+`Bracket` `Hooks` 与写了 `open` 的尖都是这样。实心的尖把线头盖住，路径一个数也不动——这也是
+金样在改了箭头之后一字不差的原因。裁的量沿端点的切线量（TikZ 的 `quick`），所以曲线上的
+线头也停在切线方向上，而不是弦上。
+
+**不认的**：`.`（线停在哪个尖之前）、`bend` / `flex`（贴着曲线弯）、`Butt Cap` / `Round Cap`
+一类链尾、`foo /.tip` 简写与 `>=`、`Computer Modern Rightarrow` 与 `Implies`。缺的是另一种
+几何或另一层名字，不是这一段的写法；第 16 章 111 例因此是 69 / 42
+（`design/09-chapter-account.md`）。
 
 **折角。** 一条语句里的拐角按 `join=` 画：`miter` 把两条边的外沿延长到相交，`round` 在顶点放
 一个半径半个线宽的圆，`bevel` 在两个外角之间切一刀。TikZ 的 `line join` 是同一个键，初始值
@@ -1143,8 +1198,9 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
   没有条件、没有运行期求值。
 - 页面级的裁剪：`group clip=` 裁的是一组图元，图超出 `size` 时仍然溢出。渐变、图案、
   透明度组、滤镜、`<use>` 也都没有。
-- 装饰：`decorations` 的通用机制（沿路径撒标记）、snake 的其余形态、箭头库的自定义 tip
-  （只保留内置的两种 tip）。`brace` 是一条语句，不是装饰器，见 §2.2。
+- 装饰：`decorations` 的通用机制（沿路径撒标记）、snake 的其余形态、箭头库的
+  `/.tip`（给一支尖起名字）与 `tips`（不画路径只放尖）——十支现成的形收了，自定义的没收，
+  见 §3.1「箭头样式」。`brace` 是一条语句，不是装饰器，见 §2.2。
 - 图形库：calc、fit、matrix、shapes、3D。calc 按核心算子的样子收进来了（§2.1）：`!t!`、`!1cm!`、
   `!t!角度:` 与投影；`($ … $)` 那种写法不收，坐标直接写，不用包一层 `$`。positioning 的
   `below=of` 以坐标 `(名字 below 42)` 落地（§2.2），所以它不是"没做"，是换了个位置说；
@@ -1921,9 +1977,11 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 **箭头**：`arrow_ends` 只对开路径给 `Ends`，两端**同时**有或同时没有——路径没有"只有一端"的
 形态，所以两个字段都不是 `Option`。`end` 是 `at(1)` 的 tip 与切向，`start` 是 `at(0)` 的 tip
 与**反向**的切向（箭头朝路外）。首尾重合的开路径两端照给，画一支还是两支由 `arrow` 决定。
-头形不归这一层，但两个数只有一处：`geom::head_len(width) = 6 + 2·width` 与
-`geom::ARROW_HEAD_HALF = 0.42`，SVG 与渲染端都读它（§10.2）。**没有 `stroke` 的路径不能写
-`arrow`**：箭头画在描边上，缺笔画时 SVG 那支固定的青与渲染端的“无色不画”会各说各的。
+头形不归这一层：`Ends` 只给 tip 与切向，画哪支形、多长多宽是 `Style::heads` 的事，由 `tips.rs`
+读样式、`svg.rs` 照 `tips::outline` 摆（§10.2）。`geom::head_len(width) = 6 + 2·width` 与
+`geom::ARROW_HEAD_HALF = 0.42` 还在，但现在是**默认那一支**（`Triangle` 的 `Tip::head`）的两个
+数，不再是"箭头的尺寸"。**没有 `stroke` 的路径不能写 `arrow`**：箭头画在描边上，缺笔画时 SVG
+那支固定的青与渲染端的“无色不画”会各说各的。
 
 **端点没有一阶导数时取下一项**：首尾重合的 `curve`（`c1 == p0` 且 `p3 == p0`）在起点既没有
 `3(c1 − p0)`，弦 `p3 − p0` 也是零，`at` 原来的兜底没东西可取，会给出 `(0, 0)`——一支塌在 tip
@@ -1948,12 +2006,14 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 
 **两个出口**
 
-- **SVG**：`line`/`curve`/`arc` 的箭头都从 `arrow_ends` 取 tip 与 `from = tip − dir * size`，
-  **源坐标原样交给 `head`**——`head` 自己对三个点写 `fmt(-y)`，是箭头这条路上唯一的翻转点。预翻
-  一次会被它再翻一次，箭头落到图的另一侧（`primer` 那支会偏 40 px）。`d` 字符串一字不改（`line`
-  仍是 `M … L …`，`curve` 仍是 `M … C …`，`arc` 仍是 `M … A …`）：golden 的逐字节比较靠它。
+- **SVG**：`line`/`curve`/`arc` 的箭头都从 `arrow_ends` 取 tip 与方向，一串尖沿 `−dir` 往后退着摆；
+  每支形的轮廓由 `tips::outline` 给（尖在原点、线沿 `−x`），`svg::tip_at` 把它放到端点上并写
+  `fmt(-y)`——那是箭头这条路上唯一的翻转点。预翻一次会被它再翻一次，箭头落到图的另一侧
+  （`primer` 那支会偏 40 px）。`d` 字符串一字不改（`line` 仍是 `M … L …`，`curve` 仍是
+  `M … C …`，`arc` 仍是 `M … A …`）：golden 的逐字节比较靠它。
 - **渲染端**（不在这个 crate）：`line`/`curve`/`arc` 先把 `Path` 解析成采样点或 Bézier，箭头头
-  同样从 `arrow_ends` 取 tip 与 `from`。IR 与渲染端都 y 向上，源坐标可以直接用，不必再翻。
+  同样从 `arrow_ends` 取 tip 与方向，形照 `tips::outline` 画。IR 与渲染端都 y 向上，源坐标可以
+  直接用，不必再翻。
   `rect`/`circle` 的填充与描边按 §10.3；`wedge` 的两条弧走同一个 `span`，`to < from` 时不反向
   画大弧。`arc` 的负差统一按 `sweep` 采样，不与 SVG 的 `large-arc` 各算各的。采样步长、三角形
   怎么拼是消费方的事，IR 不规定。
@@ -2040,7 +2100,9 @@ IR 是唯一的契约，任何渲染端都只认 `Item`。集成时只需要守�
 - `Text` / `Math` 的 `pos` 是**基线锚点**（`anchor` 的纵向已在编译期换算）；`Math::metrics` 与
   `parts` 同出一次排版，消费方不再排版。
 - 字形的 `face` 与 `ch` 直接喂字体；`Rule` / `Rect` / `Path` 是三类非字形部件。
-- 箭头头形只从 `geom::head_len` 与 `geom::ARROW_HEAD_HALF` 出，消费方不自带常数。
+- 箭头是一摞 `Tip`：`Style.heads` 给两端的形与尺寸（全是数，`Copy`），`Tip::shorten()` 说这一支
+  要线退多少；`tips::outline` 是唯一的形，SVG 与渲染端都照它画。`geom::head_len` 与
+  `ARROW_HEAD_HALF` 只是默认那一支的两个数，消费方不自带常数。
 - `Figure::number("名字")` 读回这一页 `let` 定的数，供命中测试一类的下游使用（§3）。
 
 ### 5.3 填充与描边
@@ -2112,6 +2174,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 命令行 | `-o` 是文件还是目录（单测）；批量里一个失败不影响其余、`-s` 只配一个输入、`-o *.html` 出一页、`--data` 的坏表停在表上（跑真二进制） | `src/bin/hxs.rs` 的 `tests` + `tests/cli.rs` |
 | 表 | TSV → `Var::Records`：类型按整列判、混合即报错、字段数、表头标识符、BOM 与 CRLF、注释行；`points()` 的四种错法 | `src/table.rs` 的 `tests` + `tests/data.rs` |
 | 路径 | 弧长、切线、端点、零长段（§3.1）；`arrow` 的图元限制与箭头落点 | `tests/geom.rs` + `tests/arrows.rs` |
+| 箭头样式 | 默认那一支是这门语言一直在画的三角；引号里的两段说哪端、哪支形；四个老词仍作数；`>` 的斜线不带面且线停在它自己的后沿；`length=` 换尺寸、`width'` 跟最后那个 `length`；`scale` 乘尺寸不乘笔；外线宽比例挑双线哪一次的线宽；空心的尖把线停在 `inset`；括号里的颜色只染这一支；一摞尖的次序与 `[0]` 在最外；`reversed` 原地转向；`harpoon` 留半支、`swap` 换半支；画不出来的样式报得出来 | `tests/tips.rs` |
 | 路径上的字 | `name=` 与 `(名字, t)`、`sloped` 的角度、`above=` 的法向、两张名字表、越界与未定义、闭合形状只有方位 | `tests/paths.rs` |
 | 圆角 | `corner=` 的几何（直角的 `P0`/`C1`/`C2`/`P3`、60° 仍按内缩量）、不随 `scale` 缩、放不下就报错、闭合折线的起点落在切点、轴对齐的 `rect` 仍是 `Item::Rect`、列表一个角一个数且 `0` 留作尖角、个数与路径对不上就报错 | `tests/corner.rs` |
 | 盒子的几何 | `size=` 与两个角写出同一个盒子、九个方位的落点、`fit` 的包围盒与 `pad`（含负值与收反）、转过的形状按四角盖住、`circle fit` 取半对角线、三条互斥写法的报错、`scale` 不放大 `pad` | `tests/fit.rs` |
@@ -2219,11 +2282,12 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 - **`brace`**：已经落地（`amp=` / `aspect=` / `mirror`）。它仍是一条语句，不是"沿路径撒标记"
   的通用机制；`decorations` 一系的其余装饰（snake 只有 `wave=`）照旧不做。
 
-## 10. 弧与箭头：三条已定的规则
+## 10. 弧与箭头：规则与结构
 
-这一节只放规则。三条都已在代码里（`compile.rs` 的 `arc_span` 与 `fill`+`arrow` 那一对、
-`geom` 的 `head_len` / `ARROW_HEAD_HALF`、SVG 写出端对 `arc` 的弦闭），规则留着防反复——改口径之前先
-读这里为什么这么定。当初的核对记录——PGF 与 Manim 怎么处理——一并留着。
+这一节放已经定下的几条。10.1、10.3、10.4 是规则，都已在代码里（`compile.rs` 的 `arc_span` 与
+`fill`+`arrow` 那一对、SVG 写出端对 `arc` 的弦闭），留着防反复——改口径之前先读这里为什么这么
+定。10.2 不是规则而是**结构**：箭头那一摞数放在哪、形画在哪，改它之前先看清三处怎么分工。
+当初的核对记录——PGF 与 Manim 怎么处理——一并留着。
 
 ### 10.1 跨度：不足一圈（`arc` / `wedge`）
 
@@ -2250,19 +2314,25 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 与 `Path` 按角度采样，能画多圈。一个 `A` 加一种采样不可能同时覆盖整圈与多圈，所以这类图在
 语言层面判掉：整圈用 `circle`，多圈拆成多条。
 
-### 10.2 箭头：尺寸与半宽都从 `geom` 出
+### 10.2 箭头：尖是一个具名的形
 
-- `geom` 放两样东西，SVG 与消费方都调：`pub const ARROW_HEAD_HALF: f32 = 0.42;` 与
-  `pub fn head_len(width: f32) -> f32`（`6.0 + 2.0 * width`，过去两边各写一遍的那个算式）。
-- 半宽取 `0.42`（渲染端已有的值），不取 SVG 的 `0.45`；头形只留内置一种（实心三角），不再加
-  "细箭头"。
-- `primer.svg` 里那一条箭头已按 `0.42` 重出金样（`0.45 → 0.42`，方向不变）；§3.1 箭头段
-  写的也是这两个数。
+- 一个尖（`ir::Tip`）记的是**一支形与它的尺寸**：哪一种（`TipKind`）、沿轴多长、横向多宽、
+  后沿收进多少、自己那一笔多粗、填什么、倒不倒、只画半边还是要整个、歪多少。全是数，所以
+  `Style` 仍是 `Copy`，一条路径的样式不带着一摞字符串走。
+- 十支形在 `src/tips.rs` 里各是一小段轮廓，画在尖自己的坐标系里：尖在原点，线沿 `−x` 退。
+  `svg.rs` 只把这套坐标放到端点上去（`x` 沿 `dir`、`y` 沿它的左手），两个出口因此共用一份
+  几何，`y` 的翻转仍只有一处。
+- `geom::head_len` 与 `geom::ARROW_HEAD_HALF` 现在是**默认那一支**的两个数（`Triangle`，
+  `6 + 2w` 长、`0.84` 宽）。它们留在 `geom` 的理由没变：那是"箭头长什么样"，不是某个出口
+  的事。
+- 空心的尖把路径裁短（`compile.rs` 的 `shortened`）：线停在 `length − inset`，尖仍在端点。
+  实心的尖把线头盖住，路径不动。
+- `arrow=` 的引用样式由 `src/tips.rs` 读，TikZ 的语法原样；一个端最多四个尖。
 
-**为什么**：`size = 6 + 2·width` 与半宽 `0.45` / `0.42` 是头形的两个数，过去 SVG 与渲染端
-各写一遍，只统一半宽不算统一（改 `6.0` 照样两边分家）。参考项目没有规定这个比例（PGF 用
-length / width，Manim 用 tip_length），取 `0.42` 只是选一个已经看过很多遍的形状。`head_len`
-留在 `geom` 的理由与 `arrow_ends` 相同：它属于"箭头长什么样"，不属于某个出口。
+**为什么**：尺寸有三个来源（一个数、线宽的几倍、长度的几分之几），乘出来的顺序还有讲究
+（`width'` 看**最后**的 `length`），再加缩放、翻转、半支、歪斜——这些都不是"画一条线"的事，
+是一支形自己的参数。放在 `geom` 里会让那份"后端无关的几何"变成箭头的参数表；放在 `svg.rs`
+里则第二个出口要重写一遍。于是拆开：形在 `tips.rs`，数在 `ir::Tip`，落笔在出口。
 
 ### 10.3 填充：`arc` 弦闭，扇形归 `wedge`
 

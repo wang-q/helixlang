@@ -1,15 +1,15 @@
-# 手册 13–15 章与 17 章：逐例的账
+# 手册 13–17 章：逐例的账
 
 状态：记录。这一篇是判「下一项做什么」的依据，不是提议；做法与三张表在
 [`docs/topics/`](../topics/)，判过的取舍在 [`DESIGN.md`](../DESIGN.md) 的「刻意不跟 TikZ 的
-地方」与「还没有的」。第 16 章（箭头）还没数。
+地方」与「还没有的」。第 16 章（箭头）这一轮数完了。
 
 ## 数法
 
 按 `codeexample` 逐个数的：第 13 章 50 个（其中 2 个在手册源码里被整段注释掉了，实际 48）、
-第 14 章 55 个、第 15 章 75 个，第 17 章 129 个（其中 1 个整段注释掉，实际 128），合计 306。
-判据是「同一张图能不能画出来」，不是「同一种写法」：`canvas cs:` 的长名、`x=` / `y=`、
-单位算术这些，这里用另一种写法，图画得一样。
+第 14 章 55 个、第 15 章 75 个，第 16 章 111 个，第 17 章 129 个（其中 1 个整段注释掉，实际
+128），合计 417。判据是「同一张图能不能画出来」，不是「同一种写法」：`canvas cs:` 的长名、
+`x=` / `y=`、单位算术这些，这里用另一种写法，图画得一样。
 
 第 17 章另有一条口径，因为那里一半的图里都有字：**同一张图另写一条 `text` 算能画**。
 手册把位置、距离、字都挂在 node 上，这里是一条形状语句加一条 `text`，设计上的理由在
@@ -31,6 +31,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 40 | 35 |
+| 16 Arrows | 111 | 69 | 42 |
 | 17 Nodes and Edges | 128 | 70 | 58 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
@@ -146,9 +147,67 @@ decorations 重排图案。
 不从当前点起笔；`controls` 那一例把 `turn` 写进 `curve` 的控制点，这里 `turn` 只写在 `line`
 的坐标位置。
 
+## 16 章按小节
+
+| 小节 | 例 | 同图能画 | 不在语言里 |
+| --- | --- | --- | --- |
+| Overview | 1 | 0 | 1 |
+| Where and When Arrow Tips Are Placed | 10 | 3 | 7 |
+| Arrow Keys：Size | 19 | 18 | 1 |
+| 　Scaling | 3 | 3 | 0 |
+| 　Arc Angles | 1 | 1 | 0 |
+| 　Slanting | 2 | 2 | 0 |
+| 　Reversing, Halving, Swapping | 8 | 8 | 0 |
+| 　Coloring | 10 | 8 | 2 |
+| 　Line Styling | 14 | 8 | 6 |
+| 　Bending and Flexing | 17 | 3 | 14 |
+| Arrow Tip Specifications：Syntax | 0 | 0 | 0 |
+| 　Specifying Paddings | 5 | 5 | 0 |
+| 　Specifying the Line End | 5 | 1 | 4 |
+| 　Defining Shorthands | 8 | 8 | 0 |
+| 　Scoping of Arrow Keys | 1 | 0 | 1 |
+| Reference: Mathematical Barbed | 1 | 0 | 1 |
+| 　Geometric | 1 | 1 | 0 |
+| 　Caps | 5 | 0 | 5 |
+
+判据的细节：
+
+- **写法糖算能画。** `->` 在这里是 `arrow="-to"`，`-{Stealth[length=5mm, open]}` 是
+  `arrow="-{Stealth[length=18.9, open]}"`（没有单位，1pt = 4/3、1mm = 3.78 由调用方算）。
+  尺寸写在一个数上，所以手册的 `5mm` / `10pt` 都换成了像素，图一样。
+- **`foo /.tip` 与 `>=`**（Defining Shorthands 那 8 例）本身不在语言里，但每一例的图都是
+  "一条线，端上有某个尖"：把尖直接写进 `arrow=`，画出来是同一张图，所以算能画。判成缺口的
+  是「定义简写」这件事，不是那些图——与 `foreach` 只在它自己是主题时才算缺口同一条。
+- **`slant` 那两例**的图都能画；第二例（`graph` 里三个数学节点）要手摆三个 `math` 与两条
+  `line`，是同一张图。
+- **`fill=red!50` 那两例**（#50、#54）判成缺口：混色可以写 `#ff8080`，但 TikZ 还会把填充的
+  路径在箭头那里裁掉一截，这里只裁描边。是「一张图」与「差一点」的差别。
+
+按缺口分：
+
+- **弯的箭头**：`bend` / `flex` / `flex'` 共 11 例，加上它所在的三张"墙"图（墙面是 pattern）
+  共 14。尖的轮廓要贴着曲线弯，不是把一个直的形摆在切线方向上——这是另一种几何。
+- **链尾（caps）**：`Butt Cap` / `Round Cap` / `Triangle Cap` / `Fast Round` /
+  `Fast Triangle`（5）。它们的厚度就是线宽，长度由线宽与 `angle` 算，是"尖"的另一种构造。
+- **两支正文字形的尖**：`Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow`（7，
+  含 Overview 那例与 Size 那例）——它们是 CM 的字形轮廓，不是几何图形。
+- **`tips` 的摆放规则**（7）：空路径、退化路径（一个 move-to）、多子路径、子路径里有闭合的。
+  这里一条 `line` 只有一条子路径，退化路径直接报"没有长度"。
+- **`.`：线停在哪一个箭头之前**（4）。现在的规则是"线停在这一端所有箭头的后面"。
+- **`Implies` 与 `double equal sign distance`**（1）。
+- **填充的路径在箭头处不裁**（2，见上）。
+- **`arrows={[bend]}` 的作用域**（1）：源码里就是一个 `...`，没有图。
+
+69 例能画，靠的是这一轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
+十种尖（`to` `Stealth` `Latex` `Triangle` `Kite` `Bar` `Circle` `Bracket` `Hooks` 与空尖
+`_`）、尺寸与形状的十来个键（`length` `width` `width'` `inset` `inset'` `angle` `angle'`
+`scale` `scale length` `scale width` `line width` `sep` `slant` `arc`）、翻转与半支
+（`reversed` `harpoon` `left` `right` `swap`）、颜色（`open` `fill` `color` 与一个裸颜色名）、
+线上样式（`round` `sharp` `line cap` `line join`），以及"空尖把线裁短"这一条几何。
+
 ## 页号
 
 手册页号按 3.1.12 起算：第 13 章 147–152 页，第 14 章 153–171 页
 （`pgfmanual-en-tikz-paths.tex`），第 15 章 172–189 页（`pgfmanual-en-tikz-actions.tex`），
 第 16 章 190–222 页（`pgfmanual-en-tikz-arrows.tex`），第 17 章 223–261 页
-（`pgfmanual-en-tikz-shapes.tex`）。第 16 章还没数。
+（`pgfmanual-en-tikz-shapes.tex`）。

@@ -8,7 +8,7 @@ use crate::ir::{
     ANCHORS, Anchor, Arrow, Bounds, Cap, Dash, Figure, FillRule, Item, Join, MathStyle,
     P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Style,
 };
-use crate::{geom, math, palette, parse, runs, vars};
+use crate::{geom, math, palette, parse, runs, tips, vars};
 use parse::{Coord, Diag, Key, Leg, Stmt, Value, nearest};
 
 /// A grid line that lands within this of the far corner counts as on it: the
@@ -3434,7 +3434,7 @@ impl Compiler {
     }
 
     fn push(&mut self, item: Item) {
-        self.items.push(item);
+        self.items.push(shortened(item));
     }
 
     /// The patch a run stands on, when it asked for one (`bg=`).
@@ -7156,24 +7156,43 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
         style.dashphase = n;
     }
     if let Some(k) = keys.take("arrow") {
-        style.arrow = match k.value {
-            Some(Value::Ident(ref s)) => match s.as_str() {
-                "start" => Arrow::Start,
-                "end" => Arrow::End,
-                "both" => Arrow::Both,
-                "none" => Arrow::No,
-                _ => {
-                    diags.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: format!(
-                            "`arrow={s}` 不认识，只有 `start` `end` `both` `none`"
-                        ),
-                    });
-                    Arrow::No
+        match k.value {
+            Some(Value::Str(ref spec)) => {
+                match tips::read(spec, style.width, style.core) {
+                    Ok((arrow, heads)) => {
+                        style.arrow = arrow;
+                        style.heads = heads;
+                    }
+                    Err(msg) => {
+                        diags.push(Diag {
+                            line: k.line,
+                            col: k.col,
+                            msg,
+                        });
+                        style.arrow = Arrow::No;
+                    }
                 }
-            },
-            _ => Arrow::No,
+            }
+            Some(Value::Ident(ref s)) => {
+                style.arrow = match s.as_str() {
+                    "start" => Arrow::Start,
+                    "end" => Arrow::End,
+                    "both" => Arrow::Both,
+                    "none" => Arrow::No,
+                    _ => {
+                        diags.push(Diag {
+                            line: k.line,
+                            col: k.col,
+                            msg: format!(
+                                "`arrow={s}` 不认识，只有 `start` `end` `both` `none`，\
+                             或者引号里的箭头样式（`arrow=\"-Stealth\"`）"
+                            ),
+                        });
+                        Arrow::No
+                    }
+                }
+            }
+            _ => style.arrow = Arrow::No,
         };
     }
     if let Some(k) = keys.take("cap") {
@@ -7307,4 +7326,148 @@ fn legs_said(steps: &[Leg]) -> String {
         }
     }
     out.join(" / ")
+}
+/// Gives up the end of a path that an open arrow tip would leave visible.
+///
+/// TikZ shortens every path that carries a tip; here only the paths where it
+/// shows are shortened. A filled head covers the end of the line, so moving it
+/// would change the `d` string and not the picture, and the goldens rest on
+/// that string; an open head is hollow, and a line running through it up to the
+/// tip is a different drawing. `length - inset` is how much TikZ gives up, and
+/// the same amount is taken here, along the end's own tangent (TikZ's `quick`).
+///
+/// A tip longer than the last segment stops at that segment's far point: TikZ
+/// eats whole segments and warns, which is a second pass this does not do.
+fn shortened(mut item: Item) -> Item {
+    let (style, closed) = match &item {
+        Item::Line { style, closed, .. } => (*style, *closed),
+        Item::Curve { style, .. } => (*style, false),
+        Item::Arc { style, .. } => (*style, false),
+        Item::Path { style, closed, .. } => (*style, *closed),
+        _ => return item,
+    };
+    if closed || matches!(style.arrow, Arrow::No) {
+        return item;
+    }
+    let (start, end) = tips::shortening(&style.heads, style.arrow, style.width);
+    if start <= 0.0 && end <= 0.0 {
+        return item;
+    }
+    match &mut item {
+        Item::Line { pts, .. } => {
+            let n = pts.len();
+            if n >= 2 {
+                if end > 0.0 {
+                    pts[n - 1] = towards(pts[n - 1], pts[n - 2], end);
+                }
+                if start > 0.0 {
+                    pts[0] = towards(pts[0], pts[1], start);
+                }
+            }
+        }
+        Item::Curve { p0, c1, c2, p3, .. } => {
+            let (a, b, c, d) = (*p0, *c1, *c2, *p3);
+            let (mut a, mut b, mut c, mut d) = (a, b, c, d);
+            if end > 0.0 {
+                let dir = away(c, d);
+                d = P::new(d.x - dir.0 * end, d.y - dir.1 * end);
+                c = P::new(c.x - dir.0 * end, c.y - dir.1 * end);
+            }
+            if start > 0.0 {
+                let dir = away(a, b);
+                a = P::new(a.x + dir.0 * start, a.y + dir.1 * start);
+                b = P::new(b.x + dir.0 * start, b.y + dir.1 * start);
+            }
+            *p0 = a;
+            *c1 = b;
+            *c2 = c;
+            *p3 = d;
+        }
+        Item::Arc { r, from, to, .. } => {
+            if *r > 0.0 {
+                let sign = if *to < *from { -1.0 } else { 1.0 };
+                if start > 0.0 {
+                    *from += sign * (start / *r).to_degrees();
+                }
+                if end > 0.0 {
+                    *to -= sign * (end / *r).to_degrees();
+                }
+                // An arc that swallows itself would be drawn backwards; leave a
+                // thousandth of a degree rather than flip the sweep.
+                if (*to - *from).abs() < 1e-3 {
+                    *to = *from + sign * 1e-3;
+                }
+            }
+        }
+        Item::Path { start: p, segs, .. } => {
+            let n = segs.len();
+            if n > 0 {
+                if end > 0.0 {
+                    let prev = if n >= 2 { seg_end(p, &segs[n - 2]) } else { *p };
+                    cut_end(&mut segs[n - 1], prev, end);
+                }
+                if start > 0.0 {
+                    let first_end = seg_end(p, &segs[0]);
+                    *p = cut_start(*p, &mut segs[0], first_end, start);
+                }
+            }
+        }
+        _ => {}
+    }
+    item
+}
+
+/// Where a segment ends, given where it starts.
+fn seg_end(_from: &P, seg: &Seg) -> P {
+    match seg {
+        Seg::Line(to) => *to,
+        Seg::Curve { to, .. } => *to,
+    }
+}
+
+/// The point `d` along the way from `from` to `towards`, stopping short of it.
+fn towards(from: P, towards: P, d: f32) -> P {
+    let (dx, dy) = (towards.x - from.x, towards.y - from.y);
+    let len = dx.hypot(dy);
+    if len < 1e-6 {
+        return from;
+    }
+    let d = d.min(len * 0.999);
+    P::new(from.x + dx / len * d, from.y + dy / len * d)
+}
+
+/// The unit vector from `from` to `towards`, or straight along `x` when the two
+/// coincide — a zero-length tangent still has to shorten *something*.
+fn away(from: P, towards: P) -> (f32, f32) {
+    let (dx, dy) = (towards.x - from.x, towards.y - from.y);
+    let len = dx.hypot(dy);
+    if len < 1e-6 {
+        (1.0, 0.0)
+    } else {
+        (dx / len, dy / len)
+    }
+}
+
+/// Pulls a path segment's end back by `d`, keeping its end tangent.
+fn cut_end(seg: &mut Seg, prev: P, d: f32) {
+    match seg {
+        Seg::Line(to) => *to = towards(*to, prev, d),
+        Seg::Curve { c2, to, .. } => {
+            let dir = away(*c2, *to);
+            *to = P::new(to.x - dir.0 * d, to.y - dir.1 * d);
+            *c2 = P::new(c2.x - dir.0 * d, c2.y - dir.1 * d);
+        }
+    }
+}
+
+/// The same at the start of the path, which is the item's own point.
+fn cut_start(p: P, seg: &mut Seg, to: P, d: f32) -> P {
+    match seg {
+        Seg::Line(..) => towards(p, to, d),
+        Seg::Curve { c1, .. } => {
+            let dir = away(p, *c1);
+            *c1 = P::new(c1.x + dir.0 * d, c1.y + dir.1 * d);
+            P::new(p.x + dir.0 * d, p.y + dir.1 * d)
+        }
+    }
 }

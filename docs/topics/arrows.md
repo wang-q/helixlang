@@ -1,0 +1,269 @@
+# 箭头
+
+一条开路径的两端各可以挂一串尖。尖是一个形加几个尺寸；`arrow=` 收的是 TikZ 那段箭头样式，
+两段之间有一个 `-`，左边管起点、右边管终点。这一页对着手册第 16 章 Arrows（190–222 页）看，
+按小节顺序收语言里有的那部分：十支形、哪一端、尺寸从哪来、空心的尖把线停在哪儿、怎么叠、
+在曲线上朝哪边。样式文本的语法在 [`../HELIXLANG.md`](../HELIXLANG.md) §3.1「箭头样式」。
+
+每张 SVG 图都由它上面的那段代码生成，`tests/topics.rs` 核对两者是否一致。规则见
+[`README.md`](README.md)。
+
+## 十支形
+
+一段样式里写的是尖的名字。名字后面可以跟方括号里的选项，尖与尖之间用空格分开。下面九行
+自上而下是 `to`、`Stealth`、`Latex`、`Triangle`、`Kite`、`Bar`、`Circle`、`Bracket`、`Hooks`；
+第十支 `_` 什么都不画，只留它那一份间隔，见「叠起来」。
+
+```hxs
+rect (0, 0) (300, 240) fill=bg;
+text (14, 219) "to" anchor=west color=text_dim;
+line (120, 218) (282, 218) arrow="-to" stroke=accent;
+text (14, 195) "Stealth" anchor=west color=text_dim;
+line (120, 194) (282, 194) arrow="-Stealth" stroke=accent;
+text (14, 171) "Latex" anchor=west color=text_dim;
+line (120, 170) (282, 170) arrow="-Latex" stroke=accent;
+text (14, 147) "Triangle" anchor=west color=text_dim;
+line (120, 146) (282, 146) arrow="-Triangle" stroke=accent;
+text (14, 123) "Kite" anchor=west color=text_dim;
+line (120, 122) (282, 122) arrow="-Kite" stroke=accent;
+text (14, 99) "Bar" anchor=west color=text_dim;
+line (120, 98) (282, 98) arrow="-Bar" stroke=accent;
+text (14, 75) "Circle" anchor=west color=text_dim;
+line (120, 74) (282, 74) arrow="-Circle" stroke=accent;
+text (14, 51) "Bracket" anchor=west color=text_dim;
+line (120, 50) (282, 50) arrow="-Bracket" stroke=accent;
+text (14, 27) "Hooks" anchor=west color=text_dim;
+line (120, 26) (282, 26) arrow="-Hooks" stroke=accent;
+```
+
+<!-- fig ten-kinds -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -240 300 240" width="300" height="240">
+<rect x="0" y="-240" width="300" height="240" rx="0" fill="#04060a"/>
+<text x="14" y="-214.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">to</text>
+<path d="M 120 -218 L 272.7 -218" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 272.7 -219.2 L 282 -218 L 272.7 -216.8" fill="none" stroke="#73d9ff" stroke-width="1"/>
+<text x="14" y="-190.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Stealth</text>
+<path d="M 120 -194 L 282 -194" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 282 -194 L 273.5 -197.19 L 276.26 -194 L 273.5 -190.81 Z" fill="#73d9ff"/>
+<text x="14" y="-166.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Latex</text>
+<path d="M 120 -170 L 282 -170" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 271.8 -173.37 C 276.39 -172.09  278.94 -170.67  282 -170 C 278.94 -169.33  276.39 -167.91  271.8 -166.63 Z" fill="#73d9ff"/>
+<text x="14" y="-142.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Triangle</text>
+<path d="M 120 -146 L 282 -146" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 282 -146 L 274 -149.36 L 274 -142.64 Z" fill="#73d9ff"/>
+<text x="14" y="-118.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Kite</text>
+<path d="M 120 -122 L 282 -122" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 282 -122 L 274.35 -124.55 L 271.8 -122 L 274.35 -119.45 Z" fill="#73d9ff"/>
+<text x="14" y="-94.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Bar</text>
+<path d="M 120 -98 L 282 -98" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 282 -100 L 282 -96" fill="none" stroke="#73d9ff" stroke-width="1"/>
+<text x="14" y="-70.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Circle</text>
+<path d="M 120 -74 L 282 -74" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 282 -74 C 282 -75.22  281.02 -76.2  279.8 -76.2 C 278.58 -76.2  277.6 -75.22  277.6 -74 C 277.6 -72.78  278.58 -71.8  279.8 -71.8 C 281.02 -71.8  282 -72.78  282 -74 Z" fill="#73d9ff"/>
+<text x="14" y="-46.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Bracket</text>
+<path d="M 120 -50 L 276 -50" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 282 -51.8 L 276 -51.8 L 276 -48.2 L 282 -48.2" fill="none" stroke="#73d9ff" stroke-width="1"/>
+<text x="14" y="-22.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Hooks</text>
+<path d="M 120 -26 L 274 -26" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 282 -26 C 282 -28.21  280.21 -30  278 -30 C 275.79 -30  274 -28.21  274 -26" fill="none" stroke="#73d9ff" stroke-width="1"/>
+</svg>
+<!-- /fig -->
+
+`>` 与 `|` 是 `to` 与 `Bar` 的单字符写法，`o` 是 `Circle` 的。`Straight Barb` 是 `to` 的
+另一个名字，`latex`、`stealth` 是小写的旧名，指同一支。名字里的空格照写。
+
+## 哪一端
+
+`-` 左边那段管起点，右边那段管终点；只写一段时，那一段管哪一端由 `-` 在哪边决定，空的那一边
+没有尖。四个词是同一件事的简写，用的却是默认的 `Triangle`：`arrow=end` 是终点一支三角，
+`arrow=start` 只挂起点，`arrow=both` 两端都挂。写成样式时，`>` 画的另一支形（两道斜线的
+`to`），与 `end` 的那支不是同一支。
+
+下面四行自上而下是 `->`、`-Stealth`、`Stealth-` 与 `Stealth-Latex`。
+
+```hxs
+rect (0, 0) (240, 140) fill=bg;
+line (30, 108) (210, 108) arrow="->" stroke=text width=2;
+line (30, 76) (210, 76) arrow="-Stealth" stroke=text width=2;
+line (30, 44) (210, 44) arrow="Stealth-" stroke=text width=2;
+line (30, 12) (210, 12) arrow="Stealth-Latex" stroke=text width=2;
+```
+
+<!-- fig two-ends -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -140 240 140" width="240" height="140">
+<rect x="0" y="-140" width="240" height="140" rx="0" fill="#04060a"/>
+<path d="M 30 -108 L 196.7 -108" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 196.7 -110.4 L 210 -108 L 196.7 -105.6" fill="none" stroke="#f2f7ff" stroke-width="2"/>
+<path d="M 30 -76 L 210 -76" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 210 -76 L 197 -80.88 L 201.23 -76 L 197 -71.12 Z" fill="#f2f7ff"/>
+<path d="M 30 -44 L 210 -44" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 30 -44 L 43 -39.12 L 38.78 -44 L 43 -48.88 Z" fill="#f2f7ff"/>
+<path d="M 30 -12 L 210 -12" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 194.4 -17.15 C 201.42 -15.19  205.32 -13.03  210 -12 C 205.32 -10.97  201.42 -8.81  194.4 -6.85 Z" fill="#f2f7ff"/>
+<path d="M 30 -12 L 43 -7.12 L 38.78 -12 L 43 -16.88 Z" fill="#f2f7ff"/>
+</svg>
+<!-- /fig -->
+
+两端各写一支时互不相干：两支尖都朝路外，起点那支朝身后、终点那支朝前。`reversed` 翻的是
+这一端自己的轴，所以同一个键在起点与终点画出的朝向相反。
+
+## 尺寸
+
+每支形有一套默认尺寸：沿轴多长、横向多宽、后沿往回收多少。`length=` 与 `width=` 改前两个，
+一个数是像素；`width'=` 把宽写成长度的几倍，`inset'=` 管后沿，也是长度的几倍。`scale=` 在
+其它选项都算完之后乘上去，线宽不乘。
+
+下面四行自上而下是默认的一支、`Stealth[length=16]`、`Stealth[width'=0 1.2]` 与
+`Stealth[scale=2]`。
+
+```hxs
+rect (0, 0) (300, 160) fill=bg;
+line (150, 132) (282, 132) arrow="-Stealth" stroke=accent width=2;
+line (150, 100) (282, 100) arrow="-{Stealth[length=16]}" stroke=accent width=2;
+line (150, 68) (282, 68) arrow="-{Stealth[width'=0 1.2]}" stroke=accent width=2;
+line (150, 36) (282, 36) arrow="-{Stealth[scale=2]}" stroke=accent width=2;
+```
+
+<!-- fig sizes -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -160 300 160" width="300" height="160">
+<rect x="0" y="-160" width="300" height="160" rx="0" fill="#04060a"/>
+<path d="M 150 -132 L 282 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 282 -132 L 269 -136.88 L 273.23 -132 L 269 -127.12 Z" fill="#73d9ff"/>
+<path d="M 150 -100 L 282 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 282 -100 L 266 -104.88 L 271.2 -100 L 266 -95.12 Z" fill="#73d9ff"/>
+<path d="M 150 -68 L 282 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 282 -68 L 269 -75.8 L 273.23 -68 L 269 -60.2 Z" fill="#73d9ff"/>
+<path d="M 150 -36 L 282 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 282 -36 L 256 -45.75 L 264.45 -36 L 256 -26.25 Z" fill="#73d9ff"/>
+</svg>
+<!-- /fig -->
+
+一支尖的长度写 `length=0 3 .5` 这样三个数时，第二个是线宽的几倍、第三个是外线宽占多少；
+双线（`double=`）上才分得出差别。`angle=角度:长度` 一次给长与宽，`angle'=角度` 只改宽。
+
+## 空心的尖把线停住
+
+实心的尖盖住线头，路径一个数也不动。空心的尖把线裁短：线停在 `length − inset` 处，尖自己
+仍落在路径的端点上。`to`、`Bar`、`Bracket`、`Hooks` 与写了 `open` 的尖都是这样。
+
+下面三行是虚线的 `Stealth`、`Stealth[open]` 与 `Stealth[open, length=24]`；线头停在哪儿，
+断口看得出来。
+
+```hxs
+rect (0, 0) (240, 150) fill=bg;
+line (30, 112) (210, 112) dash=4,3 arrow="-Stealth" stroke=warm width=2;
+line (30, 76) (210, 76) dash=4,3 arrow="-{Stealth[open]}" stroke=warm width=2;
+line (30, 40) (210, 40) dash=4,3 arrow="-{Stealth[open, length=24]}" stroke=warm width=2;
+```
+
+<!-- fig open-line -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -150 240 150" width="240" height="150">
+<rect x="0" y="-150" width="240" height="150" rx="0" fill="#04060a"/>
+<path d="M 30 -112 L 210 -112" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
+<path d="M 210 -112 L 197 -116.88 L 201.23 -112 L 197 -107.12 Z" fill="#ffb861"/>
+<path d="M 30 -76 L 201.23 -76" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
+<path d="M 210 -76 L 197 -80.88 L 201.23 -76 L 197 -71.12 Z" fill="none" stroke="#ffb861" stroke-width="2"/>
+<path d="M 30 -40 L 193.8 -40" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
+<path d="M 210 -40 L 186 -44.88 L 193.8 -40 L 186 -35.12 Z" fill="none" stroke="#ffb861" stroke-width="2"/>
+</svg>
+<!-- /fig -->
+
+裁的量沿端点处的切线量，所以曲线上的线头也停在切线方向上，不按弦。空心的尖没有自己的笔时
+用这条线的线宽画，所以 `Stealth[open]` 的轮廓粗细跟着 `width=` 走。
+
+## 叠起来
+
+一端最多四个尖。`->>` 是两个 `to`，尖与尖之间空 `sep`；写 `_` 的那一支自己不画，只把间隔
+撑开。
+
+```hxs
+rect (0, 0) (300, 160) fill=bg;
+line (150, 132) (282, 132) arrow="->>" stroke=accent width=2;
+line (150, 100) (282, 100) arrow="->>>" stroke=accent width=2;
+line (150, 68) (282, 68) arrow="-{Stealth[] Latex[]}" stroke=accent width=2;
+line (150, 36) (282, 36) arrow="-{Bar[] Stealth[]}" stroke=accent width=2;
+```
+
+<!-- fig stacked -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -160 300 160" width="300" height="160">
+<rect x="0" y="-160" width="300" height="160" rx="0" fill="#04060a"/>
+<path d="M 150 -132 L 253.63 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 268.7 -134.4 L 282 -132 L 268.7 -129.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 253.63 -134.4 L 266.93 -132 L 253.63 -129.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 150 -100 L 238.55 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 268.7 -102.4 L 282 -100 L 268.7 -97.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 253.63 -102.4 L 266.93 -100 L 253.63 -97.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 238.55 -102.4 L 251.85 -100 L 238.55 -97.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 150 -68 L 282 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 266.4 -73.15 C 273.42 -71.19  277.32 -69.03  282 -68 C 277.32 -66.97  273.42 -64.81  266.4 -62.85 Z" fill="#73d9ff"/>
+<path d="M 264.63 -68 L 251.63 -72.88 L 255.85 -68 L 251.63 -63.12 Z" fill="#73d9ff"/>
+<path d="M 150 -36 L 267.23 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 282 -36 L 269 -40.88 L 273.23 -36 L 269 -31.12 Z" fill="#73d9ff"/>
+<path d="M 267.23 -40 L 267.23 -32" fill="none" stroke="#73d9ff" stroke-width="2"/>
+</svg>
+<!-- /fig -->
+
+起止两段的次序是相反的：起那段第一个写的最靠外，止那段最后一个写的最靠外。所以
+`Stealth-Latex` 与 `Latex-Stealth` 画出来一样，而 `-{Stealth[] Latex[]}` 与
+`-{Latex[] Stealth[]}` 是两支不同的叠法——前者的 `Stealth` 在外，后者在里。
+
+## 转向与半边
+
+`reversed` 把尖倒过来，两端各自翻各自的方向。`harpoon` 只留一半，`left` 是它的另一个写法，
+`right` 是 `harpoon` 加 `swap`。`slant=` 把形往一边推，是斜体那个方向。
+
+下面四行自上而下是 `Stealth[reversed]`、`Triangle[harpoon]`、`Triangle[harpoon, swap]` 与
+`Stealth[slant=0.4]`；半支的三角比整支窄，两行把 `width=` 写宽了一点。
+
+```hxs
+rect (0, 0) (240, 160) fill=bg;
+line (30, 132) (210, 132) arrow="-{Stealth[reversed]}" stroke=accent width=2;
+line (30, 100) (210, 100) arrow="-{Triangle[harpoon, width=14]}" stroke=accent width=2;
+line (30, 68) (210, 68) arrow="-{Triangle[harpoon, swap, width=14]}" stroke=accent width=2;
+line (30, 36) (210, 36) arrow="-{Stealth[slant=0.4]}" stroke=accent width=2;
+```
+
+<!-- fig turned -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -160 240 160" width="240" height="160">
+<rect x="0" y="-160" width="240" height="160" rx="0" fill="#04060a"/>
+<path d="M 30 -132 L 210 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 210 -132 L 223 -136.88 L 218.77 -132 L 223 -127.12 Z" fill="#73d9ff"/>
+<path d="M 30 -100 L 210 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 210 -100 L 200 -107 L 200 -100 Z" fill="#73d9ff"/>
+<path d="M 30 -68 L 210 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 210 -68 L 200 -61 L 200 -68 Z" fill="#73d9ff"/>
+<path d="M 30 -36 L 210 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 210 -36 L 198.95 -40.88 L 201.23 -36 L 195.05 -31.12 Z" fill="#73d9ff"/>
+</svg>
+<!-- /fig -->
+
+## 曲线上的尖
+
+尖按端点处的切线摆，曲线的切线与弦不是一回事：一条从 `(16, 24)` 到 `(104, 24)` 的 `curve`，
+两个控制点各在自己那一端的正上方，两端切线因此是竖直的，和弦差 90°，尖就竖直朝下；一段
+半圆的两个端点同样竖直，弦也是水平的。
+
+```hxs
+rect (0, 0) (240, 150) fill=bg;
+curve (16, 24) (16, 130) (104, 130) (104, 24) arrow="-Stealth" stroke=text width=2;
+arc center=(176, 66) r=42 from=180 to=0 arrow="-Stealth" stroke=accent width=2;
+```
+
+<!-- fig on-curve -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -150 240 150" width="240" height="150">
+<rect x="0" y="-150" width="240" height="150" rx="0" fill="#04060a"/>
+<path d="M 16 -24 C 16 -130, 104 -130, 104 -24" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 104 -24 L 108.88 -37 L 104 -32.78 L 99.12 -37 Z" fill="#f2f7ff"/>
+<path d="M 134 -66 A 42 42 0 0 1 218 -66" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 218 -66 L 222.88 -79 L 218 -74.78 L 213.12 -79 Z" fill="#73d9ff"/>
+</svg>
+<!-- /fig -->
+
+TikZ 把这个行为叫 `quick`，在这里是唯一的做法，写不写 `quick` 一样。轮廓贴着曲线弯的是
+`bend` 与 `flex` 两种选项，它们报错。
+
+## 不认的
+
+`.`（让线停在某一支尖之前）、`bend` / `flex`（尖自己跟着曲线弯）、`Butt Cap` 与 `Round Cap`
+一类链尾、`foo /.tip` 这种给尖起名字的写法、`>=` 与 `Computer Modern Rightarrow`、`Implies`。
+缺的是另一种几何或另一层名字，不是这一段样式的写法。

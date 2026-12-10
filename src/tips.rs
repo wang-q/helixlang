@@ -1,0 +1,829 @@
+//! TikZ's arrow-tip specifications, read into heads.
+//!
+//! `docs/HELIXLANG.md` §3.1「箭头样式」 has the grammar; this module is the reader. A
+//! specification is TikZ's own text — `->`, `-{Stealth[length=8, open]}`,
+//! `>->`, `<<<->>>` — because the manual's whole chapter on arrows is written
+//! in it, and the alternative (a flat key per parameter) is thirteen keys that
+//! nothing but an arrow tip would ever use.
+//!
+//! It is quoted in the language (`arrow="-Stealth"`) for the same reason a
+//! label is: what lies between the quotes is one literal, and the layer that
+//! reads it is here, not the key grammar. That also keeps `[` `]` `>` `<` out
+//! of the tokeniser, where they would fight with `[shift=]` and with the paths
+//! themselves.
+
+use crate::ir::{Arrow, Heads, MAX_TIPS, Rgba, Tip, TipFill, TipKind};
+use crate::palette;
+
+/// The path a spec is read against: how wide its stroke is, and how wide a
+/// doubled stroke covers.
+#[derive(Clone, Copy)]
+struct Frame {
+    /// The path's own line width.
+    width: f32,
+    /// What the stroke covers across: `2 · width + core` for a doubled line.
+    total: f32,
+}
+
+/// A length written in an arrow key: a dimension plus factors of the line
+/// width and of the outer line width.
+///
+/// TikZ's `length=0pt 3 .5` is dimension 0, three line widths, and an outer
+/// factor of one half; the factor decides which of the two widths a doubled
+/// line contributes (`pgfmanual-en-tikz-arrows.tex:317-356`).
+#[derive(Clone, Copy)]
+struct Size {
+    dim: f32,
+    lwf: f32,
+    outer: f32,
+}
+
+impl Size {
+    fn at(self, f: Frame) -> f32 {
+        let w = self.outer * f.width + (1.0 - self.outer) * f.total;
+        self.dim + self.lwf * w
+    }
+}
+
+/// A length written as a multiple of the tip's own length: `width'`.
+#[derive(Clone, Copy)]
+struct OfLength {
+    dim: f32,
+    lf: f32,
+    lwf: f32,
+}
+
+impl OfLength {
+    fn at(self, f: Frame, length: f32) -> f32 {
+        self.dim + self.lf * length + self.lwf * f.total
+    }
+}
+
+/// The options written after one tip, before they are resolved.
+///
+/// Collected rather than applied in place because two of them look at the
+/// length: `width'` is a multiple of it, and TikZ promises that a later
+/// `length=` still counts (`pgfmanual-en-tikz-arrows.tex:450-458`).
+#[derive(Clone, Copy, Default)]
+struct Opts {
+    length: Option<Size>,
+    width: Option<Size>,
+    width_of: Option<OfLength>,
+    inset: Option<Size>,
+    inset_of: Option<OfLength>,
+    angle: Option<(f32, Size)>,
+    angle_of: Option<f32>,
+    line: Option<Size>,
+    sep: Option<Size>,
+    fill: Option<TipFill>,
+    ink: Option<Option<Rgba>>,
+    scale_l: Option<f32>,
+    scale_w: Option<f32>,
+    slant: Option<f32>,
+    arc: Option<f32>,
+    reversed: bool,
+    harpoon: bool,
+    swap: bool,
+    cap: Option<bool>,
+    join: Option<bool>,
+}
+
+/// Reads `arrow=`'s quoted value.
+///
+/// Returns the ends the spec asks for together with the tips themselves: an
+/// empty side means "no head there", which is what `-Stealth` says.
+pub(crate) fn read(
+    spec: &str,
+    width: f32,
+    core: Option<f32>,
+) -> Result<(Arrow, Heads), String> {
+    let chars: Vec<char> = spec.chars().collect();
+    let mut at = 0;
+    let mut depth = 0i32;
+    let mut dash = None;
+    while at < chars.len() {
+        match chars[at] {
+            '[' | '{' => depth += 1,
+            ']' | '}' => depth -= 1,
+            '-' if depth == 0 => {
+                dash = Some(at);
+                break;
+            }
+            _ => {}
+        }
+        at += 1;
+    }
+    let Some(dash) = dash else {
+        return Err(format!(
+            "`{spec}` 不是箭头样式：要写成 `起-止`，两段各可以空（`->`、`-Stealth`、`>->`）"
+        ));
+    };
+    let frame = Frame {
+        width,
+        total: match core {
+            Some(c) => 2.0 * width + c,
+            None => width,
+        },
+    };
+    let start = side(&chars[..dash], frame)?;
+    let mut end = side(&chars[dash + 1..], frame)?;
+    // TikZ lists an end specification from the path outwards — the last tip
+    // written is the one at the very end (`pgfmanual-en-tikz-arrows.tex:1380-1383`)
+    // — while a start specification is listed the other way round. Flipping the
+    // end here means one order everywhere: `[0]` is the outermost tip.
+    end.reverse();
+    if start.len() > MAX_TIPS || end.len() > MAX_TIPS {
+        return Err(format!("一端最多叠 {MAX_TIPS} 个箭头"));
+    }
+    let arrow = match (start.is_empty(), end.is_empty()) {
+        (true, true) => Arrow::No,
+        (false, true) => Arrow::Start,
+        (true, false) => Arrow::End,
+        (false, false) => Arrow::Both,
+    };
+    let mut heads = Heads::NONE;
+    for (slot, tip) in heads.start.iter_mut().zip(&start) {
+        *slot = *tip;
+    }
+    for (slot, tip) in heads.end.iter_mut().zip(&end) {
+        *slot = *tip;
+    }
+    heads.nstart = start.len();
+    heads.nend = end.len();
+    Ok((arrow, heads))
+}
+
+/// How much of the path each end gives up to its tips.
+///
+/// Zero when the tip is filled: it covers the end of the line, so the picture
+/// is the same either way and the `d` string stays what it was. An open tip
+/// leaves the line visible, and the line has to stop at its own back.
+pub(crate) fn shortening(heads: &Heads, arrow: Arrow, width: f32) -> (f32, f32) {
+    let at = |end, on: bool| {
+        if !on {
+            return 0.0;
+        }
+        let (tips, n) = heads.list(end, width);
+        if n == 0 || !tips[..n].iter().any(Tip::is_open) {
+            return 0.0;
+        }
+        let mut back = 0.0;
+        for (i, t) in tips[..n].iter().enumerate() {
+            back += t.length;
+            if i + 1 < n {
+                back += t.sep;
+            }
+        }
+        (back - tips[n - 1].inset).max(0.0)
+    };
+    (
+        at(Arrow::Start, matches!(arrow, Arrow::Start | Arrow::Both)),
+        at(Arrow::End, matches!(arrow, Arrow::End | Arrow::Both)),
+    )
+}
+
+/// Reads one side of the specification.
+fn side(cs: &[char], f: Frame) -> Result<Vec<Tip>, String> {
+    let mut out: Vec<Tip> = Vec::new();
+    let mut all = Opts::default();
+    let mut at = 0;
+    while at < cs.len() {
+        match cs[at] {
+            c if c.is_whitespace() => at += 1,
+            '[' => {
+                let (body, next) = bracket(cs, at)?;
+                let opts = options(&body)?;
+                if let Some(last) = out.last_mut() {
+                    *last = apply(*last, opts, f);
+                } else {
+                    all = merge(all, opts);
+                }
+                at = next;
+            }
+            '{' => {
+                let (body, next) = brace(cs, at)?;
+                for tip in side(&body, f)? {
+                    push(&mut out, tip)?;
+                }
+                at = next;
+            }
+            _ => {
+                let stop = cs[at..]
+                    .iter()
+                    .position(|c| *c == '[' || *c == '{')
+                    .map_or(cs.len(), |p| at + p);
+                let name: String = cs[at..stop].iter().collect();
+                let name = name.trim_end();
+                if name.trim_start().starts_with('.') {
+                    return Err(
+                        "箭头样式里的 `.`（线停在哪一个箭头之前）不在这个语言里：\
+                         线总是停在这一端所有箭头的后面"
+                            .to_string(),
+                    );
+                }
+                let (kind, used) = match kind_of(name) {
+                    Some(kind) => (kind, name.chars().count()),
+                    None => match cs[at..].iter().next().and_then(|c| single(*c)) {
+                        Some(kind) => (kind, 1),
+                        None => {
+                            return Err(format!(
+                                "箭头样式里不认识 `{}`，认得的名字在 `docs/HELIXLANG.md` §3.1「箭头样式」",
+                                name.trim()
+                            ));
+                        }
+                    },
+                };
+                let mut tip = apply(defaults(kind, f), all, f);
+                at += used;
+                // Options that follow the name belong to this tip only.
+                let mut peek = at;
+                while peek < cs.len() && cs[peek].is_whitespace() {
+                    peek += 1;
+                }
+                if peek < cs.len() && cs[peek] == '[' {
+                    let (body, next) = bracket(cs, peek)?;
+                    tip = apply(tip, options(&body)?, f);
+                    at = next;
+                }
+                push(&mut out, tip)?;
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn push(out: &mut Vec<Tip>, tip: Tip) -> Result<(), String> {
+    if out.len() == MAX_TIPS {
+        return Err(format!("一端最多叠 {MAX_TIPS} 个箭头"));
+    }
+    out.push(tip);
+    Ok(())
+}
+
+/// The text between `[` and its `]`, and where reading resumes.
+fn bracket(cs: &[char], at: usize) -> Result<(Vec<char>, usize), String> {
+    let mut depth = 0;
+    for i in at..cs.len() {
+        match cs[i] {
+            '[' => depth += 1,
+            ']' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Ok((cs[at + 1..i].to_vec(), i + 1));
+                }
+            }
+            _ => {}
+        }
+    }
+    Err("箭头样式里的 `[` 没有收尾的 `]`".into())
+}
+
+/// The text between `{` and its `}`, and where reading resumes.
+fn brace(cs: &[char], at: usize) -> Result<(Vec<char>, usize), String> {
+    let mut depth = 0;
+    for i in at..cs.len() {
+        match cs[i] {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Ok((cs[at + 1..i].to_vec(), i + 1));
+                }
+            }
+            _ => {}
+        }
+    }
+    Err("箭头样式里的 `{` 没有收尾的 `}`".into())
+}
+
+/// The tip a name selects, if it is a name.
+///
+/// TikZ's rule (`pgfmanual-en-tikz-arrows.tex:1416-1430`) is the longest run up
+/// to the next bracket first, then a single character; the table here is that
+/// same rule with a shorter list. Old names and their `arrows.meta`
+/// replacements are both accepted — `latex` and `Latex` differ only in how
+/// their sizes default.
+fn kind_of(name: &str) -> Option<TipKind> {
+    let name = name.trim();
+    Some(match name {
+        ">" | "to" | "To" | "Straight Barb" => TipKind::To,
+        "Stealth" | "stealth" => TipKind::Stealth,
+        "Latex" | "latex" => TipKind::Latex,
+        "Triangle" | "triangle" => TipKind::Triangle,
+        "Kite" => TipKind::Kite,
+        "|" | "Bar" | "bar" => TipKind::Bar,
+        "o" | "Circle" => TipKind::Circle,
+        "Bracket" => TipKind::Bracket,
+        "Hooks" | "Hook" => TipKind::Hook,
+        "_" => TipKind::Space,
+        _ => return None,
+    })
+}
+
+/// The single-character shorthands, minus the ones that are ordinary names.
+fn single(c: char) -> Option<TipKind> {
+    match c {
+        '>' => Some(TipKind::To),
+        '|' => Some(TipKind::Bar),
+        'o' => Some(TipKind::Circle),
+        '_' => Some(TipKind::Space),
+        _ => None,
+    }
+}
+
+/// A fresh tip of this kind, with TikZ's default sizes.
+///
+/// The dimensions are TikZ's own where the manual prints them (`Stealth` is
+/// `3pt 4.5`, a length of `3pt` plus 4.5 line widths) and chosen to look like
+/// the manual's picture where it does not. `1pt` is `4/3` here, because a
+/// logical pixel is `0.75pt` (`docs/HELIXLANG.md` §10.2).
+fn defaults(kind: TipKind, f: Frame) -> Tip {
+    let w = f.width;
+    let (dim, lwf) = match kind {
+        TipKind::To => (5.3, 4.0),
+        TipKind::Stealth => (4.0, 4.5),
+        TipKind::Latex => (4.8, 5.4),
+        TipKind::Triangle => (6.0, 2.0),
+        TipKind::Kite => (4.8, 5.4),
+        TipKind::Bar => (0.0, 0.0),
+        TipKind::Circle => (2.4, 2.0),
+        TipKind::Bracket => (2.0, 4.0),
+        TipKind::Hook => (4.0, 4.0),
+        TipKind::Space => (0.0, 0.0),
+    };
+    let length = dim + lwf * w;
+    let (lf, wlwf) = match kind {
+        TipKind::To => (0.0, 2.4),
+        TipKind::Stealth => (0.75, 0.0),
+        TipKind::Latex => (0.66, 0.0),
+        TipKind::Triangle => (0.84, 0.0),
+        TipKind::Kite => (0.5, 0.0),
+        TipKind::Bar => (0.0, 4.0),
+        TipKind::Circle => (1.0, 0.0),
+        TipKind::Bracket => (0.6, 0.0),
+        TipKind::Hook => (0.0, 0.0),
+        TipKind::Space => (0.0, 0.0),
+    };
+    let width = lf * length + wlwf * w;
+    let inset = match kind {
+        TipKind::Stealth => 0.325 * length,
+        TipKind::Kite => 0.25 * length,
+        _ => 0.0,
+    };
+    let line = match kind {
+        // A closed tip is filled and not stroked: stroking it as well is what
+        // TikZ does, and it would make the default head a little fatter than
+        // the triangle this language drew before tips existed.
+        TipKind::To | TipKind::Bar | TipKind::Bracket | TipKind::Hook => w,
+        _ => 0.0,
+    };
+    Tip {
+        kind,
+        length,
+        width,
+        inset,
+        line,
+        ink: None,
+        fill: TipFill::Ink,
+        cap_round: false,
+        join_round: false,
+        reversed: false,
+        harpoon: false,
+        swap: false,
+        slant: 0.0,
+        arc: 180.0,
+        sep: 1.173 + 0.3 * w,
+    }
+}
+
+fn merge(mut a: Opts, b: Opts) -> Opts {
+    a.length = b.length.or(a.length);
+    a.width = b.width.or(a.width);
+    a.width_of = b.width_of.or(a.width_of);
+    a.inset = b.inset.or(a.inset);
+    a.inset_of = b.inset_of.or(a.inset_of);
+    a.angle = b.angle.or(a.angle);
+    a.angle_of = b.angle_of.or(a.angle_of);
+    a.line = b.line.or(a.line);
+    a.sep = b.sep.or(a.sep);
+    a.fill = b.fill.or(a.fill);
+    a.ink = b.ink.or(a.ink);
+    a.scale_l = b.scale_l.or(a.scale_l);
+    a.scale_w = b.scale_w.or(a.scale_w);
+    a.slant = b.slant.or(a.slant);
+    a.arc = b.arc.or(a.arc);
+    a.reversed ^= b.reversed;
+    a.harpoon |= b.harpoon;
+    a.swap |= b.swap;
+    a.cap = b.cap.or(a.cap);
+    a.join = b.join.or(a.join);
+    a
+}
+
+/// Applies one `[…]` list to a tip.
+fn apply(mut tip: Tip, o: Opts, f: Frame) -> Tip {
+    let mut length = tip.length;
+    let mut width = tip.width;
+    if let Some(s) = o.length {
+        length = s.at(f);
+    }
+    if let Some((deg, s)) = o.angle {
+        let d = s.at(f);
+        length = deg.to_radians().cos() * d;
+        width = 2.0 * (deg.to_radians() / 2.0).sin() * d;
+    }
+    if let Some(deg) = o.angle_of {
+        width = 2.0 * (deg.to_radians() / 2.0).tan() * length;
+    }
+    if let Some(s) = o.width {
+        width = s.at(f);
+    }
+    if let Some(s) = o.width_of {
+        width = s.at(f, length);
+    }
+    // The default inset is a fraction of the length (`Stealth` sets `inset'` to
+    // `0 0.325`), so a new length moves it unless the inset was named itself.
+    let mut inset = if tip.length > 0.0 {
+        tip.inset * (length / tip.length)
+    } else {
+        0.0
+    };
+    if let Some(s) = o.inset {
+        inset = s.at(f);
+    }
+    if let Some(s) = o.inset_of {
+        inset = s.at(f, length);
+    }
+    if let Some(s) = o.sep {
+        tip.sep = s.at(f);
+    }
+    let sl = o.scale_l.unwrap_or(1.0);
+    let sw = o.scale_w.unwrap_or(1.0);
+    tip.length = length * sl;
+    tip.inset = inset * sl;
+    tip.width = width * sw;
+    if let Some(s) = o.line {
+        tip.line = s.at(f);
+    }
+    if let Some(fill) = o.fill {
+        tip.fill = fill;
+    }
+    if let Some(ink) = o.ink {
+        tip.ink = ink;
+    }
+    if o.reversed {
+        tip.reversed = !tip.reversed;
+    }
+    if let Some(round) = o.cap {
+        tip.cap_round = round;
+    }
+    if let Some(round) = o.join {
+        tip.join_round = round;
+    }
+    tip.harpoon |= o.harpoon;
+    tip.swap |= o.swap;
+    if let Some(s) = o.slant {
+        tip.slant = s;
+    }
+    if let Some(a) = o.arc {
+        tip.arc = a;
+    }
+    tip
+}
+
+/// Reads `key=value, key, colour, …`.
+fn options(cs: &[char]) -> Result<Opts, String> {
+    let mut o = Opts::default();
+    for raw in split_commas(cs) {
+        let text: String = raw.iter().collect();
+        let text = text.trim();
+        if text.is_empty() {
+            continue;
+        }
+        let (key, value) = match text.split_once('=') {
+            Some((k, v)) => (k.trim(), Some(v.trim())),
+            None => (text, None),
+        };
+        let nums = |v: Option<&str>| -> Result<Vec<f32>, String> {
+            let v = v.unwrap_or("");
+            let mut out = Vec::new();
+            for word in v.split_whitespace() {
+                match word.parse::<f32>() {
+                    Ok(n) => out.push(n),
+                    Err(_) => {
+                        return Err(format!("`{key}={v}` 里的 `{word}` 不是一个数"));
+                    }
+                }
+            }
+            Ok(out)
+        };
+        let size = |v: Option<&str>| -> Result<Size, String> {
+            let n = nums(v)?;
+            Ok(Size {
+                dim: n.first().copied().unwrap_or(0.0),
+                lwf: n.get(1).copied().unwrap_or(0.0),
+                outer: n.get(2).copied().unwrap_or(0.0),
+            })
+        };
+        let of = |v: Option<&str>| -> Result<OfLength, String> {
+            let n = nums(v)?;
+            Ok(OfLength {
+                dim: n.first().copied().unwrap_or(0.0),
+                lf: n.get(1).copied().unwrap_or(0.0),
+                lwf: n.get(2).copied().unwrap_or(0.0),
+            })
+        };
+        match key {
+            "length" => o.length = Some(size(value)?),
+            "width" => o.width = Some(size(value)?),
+            "width'" => o.width_of = Some(of(value)?),
+            "inset" => o.inset = Some(size(value)?),
+            "inset'" => o.inset_of = Some(of(value)?),
+            "line width" => o.line = Some(size(value)?),
+            "line width'" => {
+                // The prime form is a multiple of the length; this language
+                // keeps the dimension and says so in the spec's table.
+                let n = nums(value)?;
+                o.line = Some(Size {
+                    dim: n.first().copied().unwrap_or(0.0),
+                    lwf: 0.0,
+                    outer: 0.0,
+                });
+            }
+            "sep" => o.sep = Some(size(value)?),
+            "angle" => {
+                let Some((deg, rest)) = value.and_then(|v| v.split_once(':')) else {
+                    return Err("`angle=` 要写成 `角度:长度`".into());
+                };
+                let deg: f32 = deg
+                    .trim()
+                    .parse()
+                    .map_err(|_| format!("`angle={deg}` 里的 `{deg}` 不是一个角度"))?;
+                o.angle = Some((deg, size(Some(rest))?));
+            }
+            "angle'" => {
+                let deg: f32 = value
+                    .unwrap_or("")
+                    .trim()
+                    .parse()
+                    .map_err(|_| "`angle'=` 要一个角度".to_string())?;
+                o.angle_of = Some(deg);
+            }
+            "scale" => {
+                let v = nums(value)?;
+                let s = v.first().copied().unwrap_or(1.0);
+                o.scale_l = Some(s);
+                o.scale_w = Some(s);
+            }
+            "scale length" => {
+                o.scale_l = Some(nums(value)?.first().copied().unwrap_or(1.0))
+            }
+            "scale width" => {
+                o.scale_w = Some(nums(value)?.first().copied().unwrap_or(1.0))
+            }
+            "slant" => o.slant = Some(nums(value)?.first().copied().unwrap_or(0.0)),
+            "arc" => o.arc = Some(nums(value)?.first().copied().unwrap_or(180.0)),
+            "fill" => {
+                o.fill = Some(match value {
+                    Some("none") => TipFill::Open,
+                    Some(name) => TipFill::Colour(colour(name)?),
+                    None => TipFill::Ink,
+                })
+            }
+            "color" => o.ink = Some(value.map(colour).transpose()?),
+            "opacity" => {
+                return Err(
+                    "箭头自己不带 `opacity`：整句的 `opacity=` 已经管到它".into()
+                );
+            }
+            "open" => o.fill = Some(TipFill::Open),
+            "reversed" => o.reversed = !o.reversed,
+            "harpoon" | "left" => o.harpoon = true,
+            "right" => {
+                o.harpoon = true;
+                o.swap = true;
+            }
+            "swap" => o.swap = true,
+            "round" => {
+                o.cap = Some(true);
+                o.join = Some(true);
+            }
+            "sharp" => {
+                o.cap = Some(false);
+                o.join = Some(false);
+            }
+            "line cap" => o.cap = Some(value == Some("round")),
+            "line join" => o.join = Some(value == Some("round")),
+            "quick" => {}
+            "bend" | "flex" | "flex'" => {
+                return Err(
+                    "`bend` / `flex` 不在这个语言里：它们要把箭头的轮廓贴着曲线弯，\
+                     这里只有整条路径的切线（`quick` 那种）"
+                        .into(),
+                );
+            }
+            other => match colour(other) {
+                Ok(c) => {
+                    o.ink = Some(Some(c));
+                    o.fill = Some(TipFill::Colour(c));
+                }
+                Err(_) => return Err(format!("箭头样式里不认识 `{other}`")),
+            },
+        }
+    }
+    Ok(o)
+}
+
+fn colour(name: &str) -> Result<Rgba, String> {
+    if let Some(hex) = name.strip_prefix('#')
+        && let Some(c) = crate::parse::parse_hex(hex)
+    {
+        return Ok(c);
+    }
+    palette::get(name).ok_or_else(|| format!("没有 `{name}` 这个颜色"))
+}
+
+fn split_commas(cs: &[char]) -> Vec<Vec<char>> {
+    let mut out = Vec::new();
+    let mut cur = Vec::new();
+    let mut depth = 0;
+    for c in cs {
+        match c {
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth -= 1,
+            ',' if depth == 0 => {
+                out.push(std::mem::take(&mut cur));
+                continue;
+            }
+            _ => {}
+        }
+        cur.push(*c);
+    }
+    out.push(cur);
+    out
+}
+
+/// One command of a tip's outline, in the tip's own frame.
+///
+/// The frame has its origin at the tip, the line running along `−x` behind it
+/// and `+y` across to its left. The writer only places it; the shape is here.
+#[derive(Clone, Copy, Debug)]
+pub enum Cmd {
+    /// Start a new piece.
+    Move(crate::ir::P),
+    /// Straight on.
+    Line(crate::ir::P),
+    /// Cubic Bézier.
+    Curve(crate::ir::P, crate::ir::P, crate::ir::P),
+    /// Back to where the piece started.
+    Close,
+}
+
+/// The outline of one tip, in its own frame.
+pub fn outline(t: &Tip) -> Vec<Cmd> {
+    use crate::ir::P;
+    let l = t.length.max(0.0);
+    let h = (t.width * 0.5).max(0.0);
+    let ins = t.inset.clamp(0.0, l);
+    let half = t.harpoon;
+    let mut cmds = Vec::new();
+    match t.kind {
+        TipKind::Space => {}
+        TipKind::To => {
+            cmds.push(Cmd::Move(P::new(-l, h)));
+            cmds.push(Cmd::Line(P::new(0.0, 0.0)));
+            if !half {
+                cmds.push(Cmd::Line(P::new(-l, -h)));
+            }
+        }
+        TipKind::Bar => {
+            cmds.push(Cmd::Move(P::new(0.0, h)));
+            cmds.push(Cmd::Line(P::new(0.0, if half { 0.0 } else { -h })));
+        }
+        TipKind::Bracket => {
+            cmds.push(Cmd::Move(P::new(0.0, h)));
+            cmds.push(Cmd::Line(P::new(-l, h)));
+            cmds.push(Cmd::Line(P::new(-l, if half { 0.0 } else { -h })));
+            if !half {
+                cmds.push(Cmd::Line(P::new(0.0, -h)));
+            }
+        }
+        TipKind::Hook => {
+            // A half circle of radius `l/2` from the tip, `arc` degrees of it.
+            let r = l * 0.5;
+            let c = P::new(-r, 0.0);
+            let sweep = t.arc.to_radians();
+            let mut a = 0.0;
+            cmds.push(Cmd::Move(P::new(0.0, 0.0)));
+            while a < sweep.abs() - 1e-4 {
+                let step = (sweep.abs() - a).min(std::f32::consts::FRAC_PI_2);
+                let k = 4.0 / 3.0 * (step / 4.0).tan();
+                let p0 = P::new(c.x + r * a.cos(), c.y + r * a.sin());
+                let p1 = P::new(c.x + r * (a + step).cos(), c.y + r * (a + step).sin());
+                let (s0, c0) = (a.sin(), a.cos());
+                let (s1, c1) = ((a + step).sin(), (a + step).cos());
+                cmds.push(Cmd::Curve(
+                    P::new(p0.x - k * r * s0, p0.y + k * r * c0),
+                    P::new(p1.x + k * r * s1, p1.y - k * r * c1),
+                    p1,
+                ));
+                a += step;
+            }
+        }
+        TipKind::Circle => {
+            // Four quarter curves; `half` keeps the upper two and closes the
+            // diameter, which is the half disc a harpoon asks for.
+            let (rx, ry) = (l * 0.5, h);
+            let k = 0.552_284_8;
+            let c = P::new(-rx, 0.0);
+            cmds.push(Cmd::Move(P::new(0.0, 0.0)));
+            cmds.push(Cmd::Curve(
+                P::new(0.0, k * ry),
+                P::new(c.x + k * rx, ry),
+                P::new(c.x, ry),
+            ));
+            if !half {
+                cmds.push(Cmd::Curve(
+                    P::new(c.x - k * rx, ry),
+                    P::new(-l, k * ry),
+                    P::new(-l, 0.0),
+                ));
+                cmds.push(Cmd::Curve(
+                    P::new(-l, -k * ry),
+                    P::new(c.x - k * rx, -ry),
+                    P::new(c.x, -ry),
+                ));
+                cmds.push(Cmd::Curve(
+                    P::new(c.x + k * rx, -ry),
+                    P::new(0.0, -k * ry),
+                    P::new(0.0, 0.0),
+                ));
+            } else {
+                cmds.push(Cmd::Line(P::new(-l, 0.0)));
+            }
+            cmds.push(Cmd::Close);
+        }
+        TipKind::Latex => {
+            // Straight back, two flanks curving into the tip.
+            cmds.push(Cmd::Move(P::new(-l, h)));
+            cmds.push(Cmd::Curve(
+                P::new(-l * 0.55, h * 0.62),
+                P::new(-l * 0.3, h * 0.2),
+                P::new(0.0, 0.0),
+            ));
+            if half {
+                cmds.push(Cmd::Line(P::new(-l, 0.0)));
+            } else {
+                cmds.push(Cmd::Curve(
+                    P::new(-l * 0.3, -h * 0.2),
+                    P::new(-l * 0.55, -h * 0.62),
+                    P::new(-l, -h),
+                ));
+            }
+            cmds.push(Cmd::Close);
+        }
+        TipKind::Triangle | TipKind::Kite | TipKind::Stealth => {
+            // A triangle is a kite with no inset; a kite carries the width to a
+            // point behind the back; a stealth cuts the back inwards.
+            let w = match t.kind {
+                TipKind::Kite => -l + ins,
+                _ => -l,
+            };
+            cmds.push(Cmd::Move(P::new(0.0, 0.0)));
+            cmds.push(Cmd::Line(P::new(w, h)));
+            match t.kind {
+                TipKind::Kite => cmds.push(Cmd::Line(P::new(-l, 0.0))),
+                TipKind::Stealth => cmds.push(Cmd::Line(P::new(-l + ins, 0.0))),
+                // A half triangle closes along the middle of the back edge. The
+                // full one does not need that point: its back is one segment,
+                // and closing back to the apex would leave two points and no
+                // area (`Triangle[harpoon]` draws nothing).
+                _ if half => cmds.push(Cmd::Line(P::new(-l, 0.0))),
+                _ => {}
+            }
+            if !half {
+                cmds.push(Cmd::Line(P::new(w, -h)));
+            }
+            cmds.push(Cmd::Close);
+        }
+    }
+    let slant = t.slant;
+    let turn = |p: crate::ir::P| {
+        let (mut x, mut y) = (p.x, p.y);
+        if t.swap {
+            y = -y;
+        }
+        if t.reversed {
+            x = -x;
+        }
+        crate::ir::P::new(x + slant * y, y)
+    };
+    cmds.into_iter()
+        .map(|c| match c {
+            Cmd::Move(p) => Cmd::Move(turn(p)),
+            Cmd::Line(p) => Cmd::Line(turn(p)),
+            Cmd::Curve(a, b, p) => Cmd::Curve(turn(a), turn(b), turn(p)),
+            Cmd::Close => Cmd::Close,
+        })
+        .collect()
+}

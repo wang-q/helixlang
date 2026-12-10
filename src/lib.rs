@@ -19,6 +19,7 @@ pub mod parse;
 pub mod runs;
 pub mod svg;
 pub mod table;
+pub mod tips;
 pub mod tree;
 pub mod vars;
 
@@ -29,8 +30,8 @@ pub use compile::{
 };
 pub use font::{Cut, Face, Font, text_width};
 pub use ir::{
-    ANCHORS, Anchor, Arrow, Bounds, Cap, Figure, Item, MathBox, MathStyle, P, Paint,
-    Place, Rgba, Seg, Shape, ShapeKind, Style,
+    ANCHORS, Anchor, Arrow, Bounds, Cap, Figure, Heads, Item, MathBox, MathStyle, P,
+    Paint, Place, Rgba, Seg, Shape, ShapeKind, Style, Tip, TipFill, TipKind,
 };
 pub use parse::{Diag, STATEMENTS};
 pub use vars::{

@@ -1122,7 +1122,7 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点，节点只有 `text` / `math` |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` / `angles` 要它时按锚点写；`svg.path` 是输入格式 |
 | 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 不在输出模型内 |
-| 已有对应物 | `arrows`、`bending`、`topaths` | 内置两种箭头、`bend`、`curve`，不再扩 |
+| 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十种尖与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），老式 `arrows` 的 `>=` 与 `tips` 库仍不收 |
 
 ## 还没有的
 
@@ -1163,7 +1163,7 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | `minimum size` | `modules/pgfmoduleshapes.code.tex:896`、`:941-1000` | 它就是“宽、高各一个下限”的 style（`minimum width` / `minimum height`），**不是尺寸**；圆形的半径因此是它的一半，字撑大了才轮到字说话 |
 | 所有名字一张表 | `modules/pgfmoduleshapes.code.tex:69`、`:329`、`:847` | `\coordinate` 就是一种 shape；`\xdef` 覆盖，重名不报 |
 | 两个颜色拼成一个 | `pgfmanual-en-tutorial-chains.tex:16-52` | `red!50!black!50` 是“先掺黑、再掺白”，两刀，不是一次算：`#800000` 再与白对半成 `#C08080`；`black!20` 是`#CCCCCC` |
-| 渐变与箭头 | 同上 `:108-112` | `top color` / `bottom color` 是夹在两个键里的一层竖向 shading；`>={Stealth[round]}` 与 `tip/.style={->,shorten >=1pt}` 说明箭头是个具名形状（我们的三角不是它） |
+| 渐变与箭头 | 同上 `:108-112` | `top color` / `bottom color` 是夹在两个键里的一层竖向 shading；`>={Stealth[round]}` 与 `tip/.style={->,shorten >=1pt}` 说明箭头是个具名形状（我们的三角原本只是"末端那个三角"，现在也是十种具名的尖之一了） |
 | 路径名 | `frontendlayer/tikz/libraries/tikzlibraryintersections.code.tex:39` | `name path` 在 `\tikz@intersect@namedpaths`，是库不是核心 |
 | `name path` 的语义 | `pgfmanual-en-tikz-coordinates.tex:775-790` | 给路径命名并存几何；与 `name`（只挂 hyperlink）不同；手册第一个例子是椭圆与矩形求交 |
 | `name intersections` | 同上 `:790` 起 | 交点默认命名 `intersection-1`、`-2`…… |
@@ -1177,7 +1177,11 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1806` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape`；写在节点自己的选项里则总适用——`rotate=` 因此把字也转过去，只转边的是 `shape border rotate`（`:690-700`） |
 | `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换；七个名字（`tikz.code.tex:1577-1583`）各是一个固定的数，这里收成 `width=` 的七个取值 |
 | `dash pattern` | 同上 `:326-410` | `on` / `off` 交替的图案，初始 `solid`；`dash phase` 挪起点（`:340`），这里叫 `dashphase=`；十几个现成图案（`tikz.code.tex:1584-1601`）收成 `dash=` 的取值，带点的那些拿线宽当点长，所以读在 `width=` 之后；`dash expand off` 要 decorations（`:364`），不收 |
-| `tips` | 同上 `:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点 |
+| `tips` | 同上 `:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点（我们这边也是了：`ir::Tip` 是十种形之一，见 §10.2） |
+| `arrows.meta` 的默认尺寸 | `libraries/pgflibraryarrows.meta.code.tex:903-910` | `Stealth` 是 `length = +3pt 4.5 .8`（3pt 加 4.5 个线宽，外线宽按 .8 折算）、`width' = +0pt .75`（长度的 .75）、`inset' = +0pt .325`；`Kite` 是 `+3.6pt +5.4`、`width' .5`、`inset' .25`；`Triangle` 就是 inset 为 0 的 `Kite`；`Turned Square` 同宽同高 |
+| `arrows.meta` 的 `sep` | 同上 `:329` | 默认 `0.88pt .3 1`；两个尖挨着时量的是**里头那个**的 `sep` |
+| 箭头样的两段次序 | `pgfmanual-en-tikz-arrows.tex:1380-1383` | 起点那段最后写的最靠外，终点那段最后写的最靠里；两段次序相反，所以读的时候把止段倒过来 |
+| `width'` 跟谁 | 同上 `:1144-1160` | 按**最后**的 `length` 算，选项的先后因此有影响；`scale` 乘在别的选项之后，线宽不乘 |
 | `line join` | `pgfmanual-en-tikz-actions.tex:294-320` | 三个值，初始 `miter`；`miter limit` 初始 10，尖的倍数 `1 / sin(半角)` 超过它就改画 bevel，这里叫 `miterlimit=` |
 | `even odd rule` | `pgfmanual-en-tikz-actions.tex:762`、`:804` | `nonzero rule` 与 `even odd rule` 是两个开关，前者是默认；奇偶按穿过次数，非零按方向 |
 | `double` | `pgfmanual-en-tikz-actions.tex:515-538`、`:563` | 同一条路径画两遍：先 `2 × 线宽 + 芯宽` 描边框色，再按芯宽描芯色；`double distance` 初始 0.6pt，这里叫 `core=`，不写即线宽；`between line centers` 数的是中心距，芯 = 中心距 − 线宽 |

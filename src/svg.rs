@@ -8,9 +8,11 @@
 use crate::font::{Face, Font};
 use crate::geom;
 use crate::ir::{
-    Anchor, Arrow, Cap, Figure, FillRule, Item, Join, P, Paint, Rgba, Seg, Style,
+    Anchor, Arrow, Cap, Figure, FillRule, Item, Join, P, Paint, Rgba, Seg, Style, Tip,
+    TipFill, TipKind,
 };
 use crate::math;
+use crate::tips;
 
 const FONT_STACK: &str =
     "Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif";
@@ -426,8 +428,13 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
 /// Arrow heads, aimed along the path's own tangent at each end.
 ///
 /// Directions come from [`geom`], so a curve's head follows the end tangent
-/// instead of the chord. Both points handed to [`head`] are in source
+/// instead of the chord. Both points handed to [`tip_at`] are in source
 /// coordinates, which is what it expects: it is the only place that flips `y`.
+///
+/// A head is a stack: `>>` is two barbs, the second one behind the first, and
+/// `sep` is the room between them. Each tip is placed at the end's own point
+/// moved back along the end's direction, so the start and the end need no
+/// special case — the direction already points out of the path at both.
 fn arrows(out: &mut String, item: &Item, style: &Style) {
     if matches!(style.arrow, Arrow::No) {
         return;
@@ -438,43 +445,114 @@ fn arrows(out: &mut String, item: &Item, style: &Style) {
     let Some(ends) = geom::arrow_ends(&path) else {
         return;
     };
-    let Some(ink) = style.stroke else {
-        return;
+    // The path handed in has already given up its ends to the tips (see the
+    // compiler's `shortened`), so the tips themselves have to be put back where
+    // the path *used* to end: an open tip's point belongs at the tip end, and
+    // the line stops at its back.
+    let (start, end) = tips::shortening(&style.heads, style.arrow, style.width);
+    let push = |e: geom::End, back: f32| geom::End {
+        tip: P::new(e.tip.x + e.dir.0 * back, e.tip.y + e.dir.1 * back),
+        dir: e.dir,
     };
-    let size = geom::head_len(style.width);
     if matches!(style.arrow, Arrow::End | Arrow::Both) {
-        head(out, base(ends.end, size), ends.end.tip, size, ink);
+        stack(out, push(ends.end, end), style, Arrow::End);
     }
     if matches!(style.arrow, Arrow::Start | Arrow::Both) {
-        head(out, base(ends.start, size), ends.start.tip, size, ink);
+        stack(out, push(ends.start, start), style, Arrow::Start);
     }
 }
 
-/// Where a head of this size starts, given its tip and the direction it points.
-fn base(end: geom::End, size: f32) -> P {
-    P::new(end.tip.x - end.dir.0 * size, end.tip.y - end.dir.1 * size)
+/// One end's tips, from the outermost inwards.
+fn stack(out: &mut String, end: geom::End, style: &Style, which: Arrow) {
+    let (tips, n) = style.heads.list(which, style.width);
+    let mut back = 0.0;
+    for tip in &tips[..n] {
+        let at = P::new(end.tip.x - end.dir.0 * back, end.tip.y - end.dir.1 * back);
+        tip_at(out, tip, at, end.dir, style);
+        back += tip.length + tip.sep;
+    }
 }
 
-fn head(out: &mut String, from: P, tip: P, size: f32, ink: Rgba) {
-    let dx = tip.x - from.x;
-    let dy = tip.y - from.y;
-    let len = (dx * dx + dy * dy).sqrt().max(1e-4);
-    let (ux, uy) = (dx / len, dy / len);
-    let (px, py) = (-uy, ux);
-    let back = P::new(tip.x - ux * size, tip.y - uy * size);
-    let half = size * geom::ARROW_HEAD_HALF;
-    let left = P::new(back.x + px * half, back.y + py * half);
-    let right = P::new(back.x - px * half, back.y - py * half);
-    out.push_str(&format!(
-        "<path d=\"M {} {} L {} {} L {} {} Z\" fill=\"{}\"/>\n",
-        fmt(tip.x),
-        fmt(-tip.y),
-        fmt(left.x),
-        fmt(-left.y),
-        fmt(right.x),
-        fmt(-right.y),
-        ink.hex()
-    ));
+/// Draws one tip with its own origin at `at` and its axis along `dir`.
+///
+/// The shape is built in the tip's frame — tip at the origin, line running back
+/// along `−x` — and placed here. `dir` points out of the path, so a tip that
+/// was not reversed points away from the path at both of its ends, which is
+/// what makes a start specification need no mirroring.
+fn tip_at(out: &mut String, tip: &Tip, at: P, dir: (f32, f32), style: &Style) {
+    if tip.kind == TipKind::Space {
+        return;
+    }
+    let cmds = tips::outline(tip);
+    if cmds.is_empty() {
+        return;
+    }
+    let left = (-dir.1, dir.0);
+    let place = |p: P| {
+        (
+            at.x + p.x * dir.0 + p.y * left.0,
+            at.y + p.x * dir.1 + p.y * left.1,
+        )
+    };
+    let put = |d: &mut String, tag: &str, p: P| {
+        let (x, y) = place(p);
+        d.push_str(&format!(" {tag} {} {}", fmt(x), fmt(-y)));
+    };
+    let mut d = String::new();
+    for cmd in &cmds {
+        match cmd {
+            tips::Cmd::Move(p) => put(&mut d, "M", *p),
+            tips::Cmd::Line(p) => put(&mut d, "L", *p),
+            tips::Cmd::Curve(a, b, p) => {
+                put(&mut d, "C", *a);
+                put(&mut d, "", *b);
+                put(&mut d, "", *p);
+            }
+            tips::Cmd::Close => d.push_str(" Z"),
+        }
+    }
+    let d = d.trim_start();
+    let ink = tip.ink.or(style.stroke);
+    let solid = !matches!(
+        tip.kind,
+        TipKind::To | TipKind::Bar | TipKind::Bracket | TipKind::Hook
+    ) && tip.fill != TipFill::Open;
+    let mut attrs = String::new();
+    match (solid, tip.fill) {
+        (true, TipFill::Colour(c)) => attrs.push_str(&format!(" fill=\"{}\"", c.hex())),
+        (true, _) => match ink {
+            Some(c) => attrs.push_str(&format!(" fill=\"{}\"", c.hex())),
+            None => attrs.push_str(" fill=\"none\""),
+        },
+        (false, _) => attrs.push_str(" fill=\"none\""),
+    }
+    // A stroke-only shape is drawn by its outline; a filled one is filled, and
+    // stroked as well only when `line width=` asked for a pen. An *open* filled
+    // tip is the outline and nothing else, so it needs a pen either way — TikZ
+    // gives it the path's own width.
+    let pen = if tip.line > 0.0 {
+        Some(tip.line)
+    } else if solid {
+        None
+    } else {
+        Some(style.width)
+    };
+    if let Some(line) = pen
+        && let Some(c) = ink
+    {
+        attrs.push_str(&format!(
+            " stroke=\"{}\" stroke-width=\"{}\"",
+            c.hex(),
+            fmt(line)
+        ));
+        if tip.cap_round {
+            attrs.push_str(" stroke-linecap=\"round\"");
+        }
+        if tip.join_round {
+            attrs.push_str(" stroke-linejoin=\"round\"");
+        }
+    }
+    out.push_str(&format!("<path d=\"{d}\"{attrs}/>\n"));
 }
 
 /// Writes one element, or two when the stroke is doubled.

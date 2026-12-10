@@ -8,6 +8,7 @@ docs/topics/
   README.md              这份规则
   coordinates.md         手册 §13 Specifying Coordinates
   paths.md               手册 §14 Syntax for Path Specifications 与 §15 Actions on Paths
+  arrows.md              手册 §16 Arrows
   nodes.md               手册 §17 Nodes and Edges
 ```
 
