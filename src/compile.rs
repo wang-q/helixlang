@@ -3083,12 +3083,8 @@ impl Compiler {
                 self.rim_stroke(bn, an, center, radius, &path, at)?,
                 "这条线与圆",
             ),
-            (Crossable::Stroke(_), Crossable::Stroke(_)) => {
-                self.note(
-                    at,
-                    "两条线的交点还没算：`meet` 收两个圆，或者一个圆一条线".into(),
-                );
-                return None;
+            (Crossable::Stroke(pa), Crossable::Stroke(pb)) => {
+                (self.stroke_stroke(an, bn, &pa, &pb, at)?, "两条线")
             }
         };
         self.pick(spots, take, at, what)
@@ -3151,25 +3147,7 @@ impl Compiler {
         path: &geom::Path,
         at: At,
     ) -> Option<Vec<P>> {
-        let mut segs: Vec<(P, P)> = Vec::new();
-        for seg in &path.segs {
-            match seg {
-                geom::Seg::Line { a, b } => segs.push((*a, *b)),
-                _ => {
-                    self.note(at, format!("`{line}` 里有曲线：`meet` 现在只算直线段"));
-                    return None;
-                }
-            }
-        }
-        // The closing edge is not in `segs`: a closed path stores it as a flag,
-        // not a segment. A loop is a loop at every point, so a `meet` against
-        // one has to see the last edge as well.
-        if path.closed
-            && let (Some(&(_, last)), Some(&(first, _))) = (segs.last(), segs.first())
-            && (last.x - first.x).hypot(last.y - first.y) > 1e-9
-        {
-            segs.push((last, first));
-        }
+        let segs = self.edges_of(line, path, at)?;
         let mut spots: Vec<P> = Vec::new();
         let mut nearest = f32::INFINITY;
         for (a, b) in &segs {
@@ -3214,6 +3192,97 @@ impl Compiler {
                     fmt_num(nearest),
                     fmt_num(r)
                 ),
+            );
+            return None;
+        }
+        Some(spots)
+    }
+
+    /// The straight edges a named stroke offers, its closing edge included.
+    ///
+    /// A curve is refused by name: a cubic has no closed form to solve, and
+    /// sampling it would make the answer as good as the step, so `meet` says
+    /// which stroke it could not read instead.
+    fn edges_of(
+        &mut self,
+        name: &str,
+        path: &geom::Path,
+        at: At,
+    ) -> Option<Vec<(P, P)>> {
+        let mut segs: Vec<(P, P)> = Vec::new();
+        for seg in &path.segs {
+            match seg {
+                geom::Seg::Line { a, b } => segs.push((*a, *b)),
+                _ => {
+                    self.note(at, format!("`{name}` 里有曲线：`meet` 现在只算直线段"));
+                    return None;
+                }
+            }
+        }
+        // The closing edge is not in `segs`: a closed path stores it as a flag,
+        // not a segment. A loop is a loop at every point, so a `meet` against
+        // one has to see the last edge as well.
+        if path.closed
+            && let (Some(&(_, last)), Some(&(first, _))) = (segs.last(), segs.first())
+            && (last.x - first.x).hypot(last.y - first.y) > 1e-9
+        {
+            segs.push((last, first));
+        }
+        Some(segs)
+    }
+
+    /// Where two named strokes cross.
+    ///
+    /// Every pair of straight edges meets at most once — two lines solve each
+    /// other with one 2×2 — and only a meeting that lands on both pieces counts,
+    /// so a crossing of the two lines *through* the pieces but outside them is
+    /// not one. Parallel edges are skipped by the same test that finds the
+    /// others: the determinant is zero and there is nothing to divide.
+    fn stroke_stroke(
+        &mut self,
+        an: &str,
+        bn: &str,
+        pa: &geom::Path,
+        pb: &geom::Path,
+        at: At,
+    ) -> Option<Vec<P>> {
+        let ea = self.edges_of(an, pa, at)?;
+        let eb = self.edges_of(bn, pb, at)?;
+        let mut spots: Vec<P> = Vec::new();
+        for (a1, a2) in &ea {
+            for (b1, b2) in &eb {
+                let (rx, ry) = (a2.x - a1.x, a2.y - a1.y);
+                let (sx, sy) = (b2.x - b1.x, b2.y - b1.y);
+                let den = rx * sy - ry * sx;
+                // Zero means parallel, or the same edge twice, which is not a
+                // crossing either. The bound is relative to the two lengths,
+                // so a long edge and a short one are judged by the angle
+                // between them rather than by the numbers they happen to have.
+                if den.abs() <= 1e-9 * (rx.hypot(ry) * sx.hypot(sy)).max(1e-9) {
+                    continue;
+                }
+                let (qx, qy) = (b1.x - a1.x, b1.y - a1.y);
+                let t = (qx * sy - qy * sx) / den;
+                let u = (qx * ry - qy * rx) / den;
+                if !(-1e-5..=1.0 + 1e-5).contains(&t)
+                    || !(-1e-5..=1.0 + 1e-5).contains(&u)
+                {
+                    continue;
+                }
+                let p = P::new(a1.x + t * rx, a1.y + t * ry);
+                // A vertex joins two edges, and both find the same place.
+                if !spots
+                    .iter()
+                    .any(|q| (q.x - p.x).abs() < 1e-3 && (q.y - p.y).abs() < 1e-3)
+                {
+                    spots.push(p);
+                }
+            }
+        }
+        if spots.is_empty() {
+            self.note(
+                at,
+                format!("`{an}` 与 `{bn}` 没有交点：写出来的那些段谁也不穿过谁"),
             );
             return None;
         }

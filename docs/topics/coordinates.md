@@ -1,7 +1,7 @@
 # 坐标
 
-图上的每个位置都是一个坐标。这一页只讲坐标怎么写：十七张卡片，每张一句规则、四五行动
-代码、一张图。图里的网格可以用来核对位置。
+图上的每个位置都是一个坐标。这一页只讲坐标怎么写：每张卡片一句规则、四五行动代码、一张
+图。图里的网格可以用来核对位置。
 
 每张 SVG 图都由它上面的那段代码生成，`tests/topics.rs` 核对两者是否一致。规则见
 [`README.md`](README.md)。
@@ -712,6 +712,62 @@ circle (a ! (b) ! (c)) r=4 fill=warm;
 </svg>
 <!-- /fig -->
 
+### 两条线交在哪
+
+`meet` 的两边都可以是线，只要各有 `name=`。一条线是一串直段，两条线就两两联立：平行的两段
+跳过，解要落在两段之内才算——与圆和线那一条相同，算的是画出来的那一段，延长之后才相交的
+地方不算。
+
+三角形三条中线交于一点。图里只拿两条去 `meet`，第三条从顶点画到对边的中点，正好穿过算出来
+的那个点：交点不是摆出来的辅助点。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+point (30, 25) name=a dot fill=text_dim;
+point (210, 25) name=b dot fill=text_dim;
+point (140, 155) name=c dot fill=text_dim;
+line (a) (b) (c) close name=tri stroke=text_dim;
+line (c) (120, 25) name=cm stroke=accent width=1.6;
+line (b) (85, 90) name=bn stroke=warm width=1.6;
+meet (cm) (bn) name=g;   // 两条中线，交于重心
+line (a) (175, 90) stroke=text_dim dash=3,3;
+circle (g) r=4 fill=text;
+```
+
+<!-- fig line-meet -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="30" cy="-25" r="2" fill="#808ca6"/>
+<circle cx="210" cy="-25" r="2" fill="#808ca6"/>
+<circle cx="140" cy="-155" r="2" fill="#808ca6"/>
+<path d="M 30 -25 L 210 -25 L 140 -155 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 140 -155 L 120 -25" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 210 -25 L 85 -90" fill="none" stroke="#ffb861" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 30 -25 L 175 -90" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<circle cx="126.67" cy="-68.33" r="4" fill="#f2f7ff"/>
+</svg>
+<!-- /fig -->
+
+两条中线各自的端点都是边的中点，交点在每条中线的三分之二处，所以虚线那一条也穿过它。`meet`
+不新起图元：交点只是一个地方，进名字表，和 `point` 一样。
+
 ## 整个坐标系
 
 最后一种与单个点无关：组转过去，组里所有的坐标写法跟着转。
@@ -783,5 +839,6 @@ group at=(60, 60) rotate=20 {
   执行。数据里的值要落成坐标，写进 `let` 先算。
 - 坐标前的选项 `([shift={(10, 0)}] 1, 1)`：坐标已经有算子与 `group` 两个入口，再加一层选项
   只是同一件事的第三种写法。
-- `name intersections`：这里拆成两条语句，`name=` 给路径取名，`meet` 算交点。圆与直线、
-  圆与圆都有闭式解，不必采样二分（[`HELIXLANG.md`](../HELIXLANG.md) §2.2 的 `meet`）。
+- `name intersections`：这里拆成两条语句，`name=` 给路径取名，`meet` 算交点。两个圆、圆与
+  直线、两条直线都有闭式解，不必采样二分；带曲线的路径仍要采样，所以那种求交没有
+  （[`HELIXLANG.md`](../HELIXLANG.md) §2.2 的 `meet`）。

@@ -1,10 +1,10 @@
 //! Where two things cross (`docs/DESIGN.md`).
 //!
 //! TikZ's `intersections` library finds every crossing of two arbitrary paths by
-//! walking them. A construction needs two cases: two rims, which have a closed
-//! form, and a rim with a straight edge, which is a quadratic. Both are algebra
-//! here instead of a search, so the answer is exact rather than as good as the
-//! sampling step.
+//! walking them. A construction needs three cases: two rims, which have a closed
+//! form; a rim with a straight edge, which is a quadratic; and two straight
+//! edges, which are one 2×2. All three are algebra here instead of a search, so
+//! the answer is exact rather than as good as the sampling step.
 //!
 //! A line counts as the piece that was drawn, not the whole line through it —
 //! which is TikZ's reading of `(B) -- (F)` as well, and the reason a circle
@@ -324,14 +324,87 @@ fn a_curve_is_not_walked_yet() {
     assert!(message.contains("只算直线段"), "{message}");
 }
 
-/// Two strokes cross each other as plainly as anything — but no figure has
-/// asked for it yet, and `meet` would rather say so than be wrong.
+/// Two strokes cross where their pieces cross, and the answer is the crossing
+/// itself rather than anything the two lines would do if they were longer.
 #[test]
-fn two_strokes_are_not_met_yet() {
-    let message = err("line (0, 0) (20, 20) name=up;\n\
-         line (0, 20) (20, 0) name=down;\n\
+fn two_strokes_cross_where_their_pieces_cross() {
+    let fig = ok("line (0, 0) (100, 100) name=up;\n\
+         line (0, 100) (100, 0) name=down;\n\
          meet (up) (down) name=x;");
-    assert!(message.contains("两条线"), "{message}");
+    let x = at(&fig, "x");
+    assert!(
+        (x.x - 50.0).abs() < 1e-3 && (x.y - 50.0).abs() < 1e-3,
+        "{x:?}"
+    );
+}
+
+/// The piece that was drawn is the piece that counts, the same as with a rim:
+/// two pieces that would cross if extended do not cross.
+#[test]
+fn two_strokes_that_stop_short_do_not_meet() {
+    let message = err("line (0, 0) (20, 20) name=up;\n\
+         line (60, 20) (80, 0) name=down;\n\
+         meet (up) (down) name=x;");
+    assert!(message.contains("没有交点"), "{message}");
+}
+
+/// Parallel edges have no determinant to divide by, so they are skipped rather
+/// than solved; a stroke whose every edge is parallel to the other's has no
+/// crossing at all.
+#[test]
+fn parallel_strokes_do_not_meet() {
+    let message = err("line (0, 0) (100, 0) name=a;\n\
+         line (0, 20) (100, 20) name=b;\n\
+         meet (a) (b) name=x;");
+    assert!(message.contains("没有交点"), "{message}");
+}
+
+/// A V crossed by a straight line crosses it twice, and then the word decides
+/// which one the picture wants.
+#[test]
+fn a_polyline_can_cross_twice() {
+    let fig = ok("line (0, 0) (50, 100) (100, 0) name=v;\n\
+         line (0, 50) (100, 50) name=bar;\n\
+         meet (v) (bar) take=left name=west;\n\
+         meet (v) (bar) take=right name=east;");
+    let (w, e) = (at(&fig, "west"), at(&fig, "east"));
+    assert!(
+        (w.x - 25.0).abs() < 1e-3 && (w.y - 50.0).abs() < 1e-3,
+        "{w:?}"
+    );
+    assert!(
+        (e.x - 75.0).abs() < 1e-3 && (e.y - 50.0).abs() < 1e-3,
+        "{e:?}"
+    );
+}
+
+/// Both sides of a crossing are named the same way: a `meet` does not care which
+/// stroke was written first.
+#[test]
+fn the_two_strokes_of_a_meet_are_interchangeable() {
+    let a = ok("line (0, 0) (100, 100) name=up;\n\
+         line (0, 100) (100, 0) name=down;\n\
+         meet (up) (down) name=x;");
+    let b = ok("line (0, 0) (100, 100) name=up;\n\
+         line (0, 100) (100, 0) name=down;\n\
+         meet (down) (up) name=x;");
+    assert_eq!(at(&a, "x"), at(&b, "x"));
+}
+
+/// A closed stroke brings its closing edge, so a loop can be crossed through the
+/// edge that was never written as a segment. The bar crosses the upright edge at
+/// `(100, 50)` and the closing hypotenuse at `(50, 50)`; asking for the left one
+/// asks for the edge that only `close` supplies.
+#[test]
+fn a_loop_crosses_through_its_closing_edge() {
+    let fig = ok("line (0, 0) (100, 0) (100, 100) close name=tri;\n\
+         line (-20, 50) (120, 50) name=bar;\n\
+         meet (tri) (bar) take=left name=west;");
+    let west = at(&fig, "west");
+    assert!(
+        (west.x - 50.0).abs() < 1e-3 && (west.y - 50.0).abs() < 1e-3,
+        "{west:?}"
+    );
 }
 
 /// A point is a place, not an edge: there is nothing there to cross.
