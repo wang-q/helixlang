@@ -125,31 +125,37 @@ pub(crate) fn read(
             None => width,
         },
     };
-    let start = side(&chars[..dash], frame)?;
-    let mut end = side(&chars[dash + 1..], frame)?;
+    let start = side(&chars[..dash], frame, false)?;
+    let mut end = side(&chars[dash + 1..], frame, true)?;
     // TikZ lists an end specification from the path outwards — the last tip
     // written is the one at the very end (`pgfmanual-en-tikz-arrows.tex:1380-1383`)
     // — while a start specification is listed the other way round. Flipping the
     // end here means one order everywhere: `[0]` is the outermost tip.
-    end.reverse();
-    if start.len() > MAX_TIPS || end.len() > MAX_TIPS {
+    end.tips.reverse();
+    if start.tips.len() > MAX_TIPS || end.tips.len() > MAX_TIPS {
         return Err(format!("一端最多叠 {MAX_TIPS} 个箭头"));
     }
-    let arrow = match (start.is_empty(), end.is_empty()) {
+    let arrow = match (start.tips.is_empty(), end.tips.is_empty()) {
         (true, true) => Arrow::No,
         (false, true) => Arrow::Start,
         (true, false) => Arrow::End,
         (false, false) => Arrow::Both,
     };
+    // The dot names the tip on the path's own side of it: the first one written
+    // after it at the start, the last one written before it at the end. In this
+    // one order those are `k` and `n - k` (`pgfmanual-en-tikz-arrows.tex:1537-1560`).
+    let nend = end.tips.len();
     let mut heads = Heads::NONE;
-    for (slot, tip) in heads.start.iter_mut().zip(&start) {
+    for (slot, tip) in heads.start.iter_mut().zip(&start.tips) {
         *slot = *tip;
     }
-    for (slot, tip) in heads.end.iter_mut().zip(&end) {
+    for (slot, tip) in heads.end.iter_mut().zip(&end.tips) {
         *slot = *tip;
     }
-    heads.nstart = start.len();
-    heads.nend = end.len();
+    heads.nstart = start.tips.len();
+    heads.nend = nend;
+    heads.stop_start = start.dot.map_or(0, |k| k as u8);
+    heads.stop_end = end.dot.map_or(0, |k| (nend - k) as u8);
     Ok((arrow, heads))
 }
 
@@ -158,8 +164,13 @@ pub(crate) fn read(
 /// Zero when the tip is filled: it covers the end of the line, so the picture
 /// is the same either way and the `d` string stays what it was. An open tip
 /// leaves the line visible, and the line has to stop at its own back.
+///
+/// The line reaches the outermost tip unless a `.` says otherwise — TikZ's rule
+/// — so the tips further in are threaded by it. The dot's count is the tip the
+/// line stops at; a count of `n` means no tip at all, and the line stops behind
+/// the whole stack.
 pub(crate) fn shortening(heads: &Heads, arrow: Arrow, width: f32) -> (f32, f32) {
-    let at = |end, on: bool| {
+    let at = |end, on: bool, stop: u8| {
         if !on {
             return 0.0;
         }
@@ -167,24 +178,50 @@ pub(crate) fn shortening(heads: &Heads, arrow: Arrow, width: f32) -> (f32, f32) 
         if n == 0 || !tips[..n].iter().any(Tip::is_open) {
             return 0.0;
         }
+        let b = (stop as usize).min(n);
         let mut back = 0.0;
         for (i, t) in tips[..n].iter().enumerate() {
+            if i > b {
+                break;
+            }
             back += t.length;
-            if i + 1 < n {
+            if i < b {
                 back += t.sep;
             }
         }
-        (back - tips[n - 1].inset).max(0.0)
+        if b < n {
+            back -= tips[b].inset;
+        }
+        back.max(0.0)
     };
     (
-        at(Arrow::Start, matches!(arrow, Arrow::Start | Arrow::Both)),
-        at(Arrow::End, matches!(arrow, Arrow::End | Arrow::Both)),
+        at(
+            Arrow::Start,
+            matches!(arrow, Arrow::Start | Arrow::Both),
+            heads.stop_start,
+        ),
+        at(
+            Arrow::End,
+            matches!(arrow, Arrow::End | Arrow::Both),
+            heads.stop_end,
+        ),
     )
 }
 
+/// One side of a specification: its tips, and how many of them come before a `.`.
+struct Side {
+    tips: Vec<Tip>,
+    dot: Option<usize>,
+}
+
 /// Reads one side of the specification.
-fn side(cs: &[char], f: Frame) -> Result<Vec<Tip>, String> {
+///
+/// `tail` says this is the end specification: `<` there is the barb turned
+/// round, since a tip's frame already points out of the path
+/// (`pgfmanual-en-tikz-arrows.tex:103-109`).
+fn side(cs: &[char], f: Frame, tail: bool) -> Result<Side, String> {
     let mut out: Vec<Tip> = Vec::new();
+    let mut dot: Option<usize> = None;
     let mut all = Opts::default();
     let mut at = 0;
     while at < cs.len() {
@@ -202,8 +239,13 @@ fn side(cs: &[char], f: Frame) -> Result<Vec<Tip>, String> {
             }
             '{' => {
                 let (body, next) = brace(cs, at)?;
-                for tip in side(&body, f)? {
+                let inner = side(&body, f, tail)?;
+                let base = out.len();
+                for tip in inner.tips {
                     push(&mut out, tip)?;
+                }
+                if let Some(k) = inner.dot {
+                    dot = Some(one_dot(dot, base + k)?);
                 }
                 at = next;
             }
@@ -213,28 +255,50 @@ fn side(cs: &[char], f: Frame) -> Result<Vec<Tip>, String> {
                     .position(|c| *c == '[' || *c == '{')
                     .map_or(cs.len(), |p| at + p);
                 let name: String = cs[at..stop].iter().collect();
-                let name = name.trim_end();
-                if name.trim_start().starts_with('.') {
-                    return Err(
-                        "箭头样式里的 `.`（线停在哪一个箭头之前）不在这个语言里：\
-                         线总是停在这一端所有箭头的后面"
-                            .to_string(),
-                    );
-                }
-                let (kind, used) = match kind_of(name) {
-                    Some(kind) => (kind, name.chars().count()),
-                    None => match cs[at..].iter().next().and_then(|c| single(*c)) {
-                        Some(kind) => (kind, 1),
+                let name = name.trim();
+                let first = cs[at];
+                // The longest run up to the next bracket first, then a single
+                // character (`pgfmanual-en-tikz-arrows.tex:1420-1429`). That is
+                // what makes `>.` and `.>>>` readable: neither run is a name,
+                // and the letter the parser peels off is the barb or the dot.
+                let (kind, used, next) = match kind_of(name) {
+                    Some(kind) => (kind, name.chars().count(), stop),
+                    None => match single(first) {
+                        Some(kind) => (kind, 1, at + 1),
+                        // A dot is not an arrow: it says where the line stops,
+                        // and options written after it have no effect
+                        // (`pgfmanual-en-tikz-arrows.tex:1569`).
+                        None if first == '.' => {
+                            dot = Some(one_dot(dot, out.len())?);
+                            let mut peek = at + 1;
+                            while peek < cs.len() && cs[peek].is_whitespace() {
+                                peek += 1;
+                            }
+                            at = if peek < cs.len() && cs[peek] == '[' {
+                                bracket(cs, peek)?.1
+                            } else {
+                                at + 1
+                            };
+                            continue;
+                        }
                         None => {
-                            return Err(format!(
-                                "箭头样式里不认识 `{}`，认得的名字在 `docs/HELIXLANG.md` §3.1「箭头样式」",
-                                name.trim()
-                            ));
+                            let help = if name.ends_with('.') {
+                                "：名字后面的 `.` 会被当成名字的一部分，要隔开\
+                                 （`Stealth[] . Stealth[]`）"
+                            } else {
+                                "，认得的名字在 `docs/HELIXLANG.md` §3.1「箭头样式」"
+                            };
+                            return Err(format!("箭头样式里不认识 `{name}`{help}"));
                         }
                     },
                 };
                 let mut tip = apply(defaults(kind, f), all, f);
-                at += used;
+                // `<` at the end of a line is the barb turned round — TikZ's
+                // start-side letter, which this one tip serves with its frame.
+                if tail && used == 1 && first == '<' {
+                    tip.reversed = !tip.reversed;
+                }
+                at = next;
                 // Options that follow the name belong to this tip only.
                 let mut peek = at;
                 while peek < cs.len() && cs[peek].is_whitespace() {
@@ -249,7 +313,15 @@ fn side(cs: &[char], f: Frame) -> Result<Vec<Tip>, String> {
             }
         }
     }
-    Ok(out)
+    Ok(Side { tips: out, dot })
+}
+
+/// A side carries at most one `.`: two would name two ends for one line.
+fn one_dot(seen: Option<usize>, at: usize) -> Result<usize, String> {
+    match seen {
+        Some(_) => Err("一端只写一个 `.`：线只停在一支尖上".into()),
+        None => Ok(at),
+    }
 }
 
 fn push(out: &mut Vec<Tip>, tip: Tip) -> Result<(), String> {
@@ -298,7 +370,7 @@ fn brace(cs: &[char], at: usize) -> Result<(Vec<char>, usize), String> {
 
 /// The tip a name selects, if it is a name.
 ///
-/// TikZ's rule (`pgfmanual-en-tikz-arrows.tex:1416-1430`) is the longest run up
+/// TikZ's rule (`pgfmanual-en-tikz-arrows.tex:1420-1429`) is the longest run up
 /// to the next bracket first, then a single character; the table here is that
 /// same rule with a shorter list. Old names and their `arrows.meta`
 /// replacements are both accepted — `latex` and `Latex` differ only in how
@@ -321,9 +393,14 @@ fn kind_of(name: &str) -> Option<TipKind> {
 }
 
 /// The single-character shorthands, minus the ones that are ordinary names.
+///
+/// `<` is the barb seen from the other side: a tip's frame already points out
+/// of the path, so the same `To` that comes to a point at the end of a line
+/// leaves the start of one pointing the other way
+/// (`pgfmanual-en-tikz-arrows.tex:103-109`).
 fn single(c: char) -> Option<TipKind> {
     match c {
-        '>' => Some(TipKind::To),
+        '>' | '<' => Some(TipKind::To),
         '|' => Some(TipKind::Bar),
         'o' => Some(TipKind::Circle),
         '_' => Some(TipKind::Space),

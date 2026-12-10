@@ -3,7 +3,8 @@
 一条开路径的两端各可以挂一串尖。尖是一个形加几个尺寸；`arrow=` 收的是 TikZ 那段箭头样式，
 两段之间有一个 `-`，左边管起点、右边管终点。这一页对着手册第 16 章 Arrows（190–222 页）看，
 按小节顺序收语言里有的那部分：十支形、哪一端、尺寸从哪来、空心的尖把线停在哪儿、怎么叠、
-在曲线上朝哪边。样式文本的语法在 [`../HELIXLANG.md`](../HELIXLANG.md) §3.1「箭头样式」。
+线停在叠起来的哪一支、在曲线上朝哪边。样式文本的语法在
+[`../HELIXLANG.md`](../HELIXLANG.md) §3.1「箭头样式」。
 
 每张 SVG 图都由它上面的那段代码生成，`tests/topics.rs` 核对两者是否一致。规则见
 [`README.md`](README.md)。
@@ -69,7 +70,8 @@ line (120, 26) (282, 26) arrow="-Hooks" stroke=accent;
 </svg>
 <!-- /fig -->
 
-`>` 与 `|` 是 `to` 与 `Bar` 的单字符写法，`o` 是 `Circle` 的。`Straight Barb` 是 `to` 的
+`>` 与 `|` 是 `to` 与 `Bar` 的单字符写法，`o` 是 `Circle` 的；`<` 也是 `to`，尖的坐标系
+朝路外，所以同一支形在起点读出来就朝后，写在止段是倒过来的那一支。`Straight Barb` 是 `to` 的
 另一个名字，`latex`、`stealth` 是小写的旧名，指同一支。名字里的空格照写。
 
 ## 哪一端
@@ -144,7 +146,9 @@ line (150, 36) (282, 36) arrow="-{Stealth[scale=2]}" stroke=accent width=2;
 ## 空心的尖把线停住
 
 实心的尖盖住线头，路径一个数也不动。空心的尖把线裁短：线停在 `length − inset` 处，尖自己
-仍落在路径的端点上。`to`、`Bar`、`Bracket`、`Hooks` 与写了 `open` 的尖都是这样。
+仍落在路径的端点上。`to`、`Bar`、`Bracket`、`Hooks` 与写了 `open` 的尖都是这样。几支叠在一起
+时，线穿到最外那一支，停在它的后沿，里头的尖是线穿过去的；改这一处写 `.`，见「线停在哪
+一支」。
 
 下面三行是虚线的 `Stealth`、`Stealth[open]` 与 `Stealth[open, length=24]`；线头停在哪儿，
 断口看得出来。
@@ -187,17 +191,17 @@ line (150, 36) (282, 36) arrow="-{Bar[] Stealth[]}" stroke=accent width=2;
 <!-- fig stacked -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -160 300 160" width="300" height="160">
 <rect x="0" y="-160" width="300" height="160" rx="0" fill="#04060a"/>
-<path d="M 150 -132 L 253.63 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 150 -132 L 268.7 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 268.7 -134.4 L 282 -132 L 268.7 -129.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
 <path d="M 253.63 -134.4 L 266.93 -132 L 253.63 -129.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 150 -100 L 238.55 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 150 -100 L 268.7 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 268.7 -102.4 L 282 -100 L 268.7 -97.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
 <path d="M 253.63 -102.4 L 266.93 -100 L 253.63 -97.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
 <path d="M 238.55 -102.4 L 251.85 -100 L 238.55 -97.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
 <path d="M 150 -68 L 282 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 266.4 -73.15 C 273.42 -71.19  277.32 -69.03  282 -68 C 277.32 -66.97  273.42 -64.81  266.4 -62.85 Z" fill="#73d9ff"/>
 <path d="M 264.63 -68 L 251.63 -72.88 L 255.85 -68 L 251.63 -63.12 Z" fill="#73d9ff"/>
-<path d="M 150 -36 L 267.23 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 150 -36 L 273.23 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 282 -36 L 269 -40.88 L 273.23 -36 L 269 -31.12 Z" fill="#73d9ff"/>
 <path d="M 267.23 -40 L 267.23 -32" fill="none" stroke="#73d9ff" stroke-width="2"/>
 </svg>
@@ -262,8 +266,51 @@ arc center=(176, 66) r=42 from=180 to=0 arrow="-Stealth" stroke=accent width=2;
 TikZ 把这个行为叫 `quick`，在这里是唯一的做法，写不写 `quick` 一样。轮廓贴着曲线弯的是
 `bend` 与 `flex` 两种选项，它们报错。
 
+## 线停在哪一支
+
+线默认穿到最外那一支，停在它的后沿，所以 `<<<` 的三支都被线穿过。`.` 指名线停在哪一支：
+起那段看 `.` 后头第一支，止段看前头最后一支，两者都是靠路径内侧的那一支。写在外头的尖照画，
+只是线不再经过它们。`.` 落在序列的内端（止段写 `.>>>`）时，线停在所有尖的后面，与不写一样。
+
+下面三行是 `<<<->>>`、`<.<<->.>>` 与 `<<<-.>>>`：第二行起段停在中间那一支上，第三行止段停在
+所有尖的后面。
+
+```hxs
+rect (0, 0) (300, 132) fill=bg;
+line (40, 104) (260, 104) arrow="<<<->>>" stroke=accent width=2;
+line (40, 72) (260, 72) arrow="<.<<->.>>" stroke=accent width=2;
+line (40, 40) (260, 40) arrow="<<<-.>>>" stroke=accent width=2;
+```
+
+<!-- fig line-end -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -132 300 132" width="300" height="132">
+<rect x="0" y="-132" width="300" height="132" rx="0" fill="#04060a"/>
+<path d="M 53.3 -104 L 246.7 -104" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 246.7 -106.4 L 260 -104 L 246.7 -101.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 231.63 -106.4 L 244.93 -104 L 231.63 -101.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 216.55 -106.4 L 229.85 -104 L 216.55 -101.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 53.3 -101.6 L 40 -104 L 53.3 -106.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 68.37 -101.6 L 55.07 -104 L 68.37 -106.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 83.45 -101.6 L 70.15 -104 L 83.45 -106.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 68.37 -72 L 216.55 -72" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 246.7 -74.4 L 260 -72 L 246.7 -69.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 231.63 -74.4 L 244.93 -72 L 231.63 -69.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 216.55 -74.4 L 229.85 -72 L 216.55 -69.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 53.3 -69.6 L 40 -72 L 53.3 -74.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 68.37 -69.6 L 55.07 -72 L 68.37 -74.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 83.45 -69.6 L 70.15 -72 L 83.45 -74.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 53.3 -40 L 214.78 -40" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 246.7 -42.4 L 260 -40 L 246.7 -37.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 231.63 -42.4 L 244.93 -40 L 231.63 -37.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 216.55 -42.4 L 229.85 -40 L 216.55 -37.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 53.3 -37.6 L 40 -40 L 53.3 -42.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 68.37 -37.6 L 55.07 -40 L 68.37 -42.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 83.45 -37.6 L 70.15 -40 L 83.45 -42.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
+</svg>
+<!-- /fig -->
+
 ## 不认的
 
-`.`（让线停在某一支尖之前）、`bend` / `flex`（尖自己跟着曲线弯）、`Butt Cap` 与 `Round Cap`
-一类链尾、`foo /.tip` 这种给尖起名字的写法、`>=` 与 `Computer Modern Rightarrow`、`Implies`。
-缺的是另一种几何或另一层名字，不是这一段样式的写法。
+`bend` / `flex`（尖自己跟着曲线弯）、`Butt Cap` 与 `Round Cap` 一类链尾、`foo /.tip` 这种给尖
+起名字的写法、`>=` 与 `Computer Modern Rightarrow`、`Implies`。缺的是另一种几何或另一层名字，
+不是这一段样式的写法。

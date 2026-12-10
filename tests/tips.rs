@@ -83,6 +83,15 @@ fn stroke_end(svg: &str) -> f32 {
     pts.last().expect("two points").0
 }
 
+/// Where the stroke begins.
+fn stroke_start(svg: &str) -> f32 {
+    let line = svg
+        .lines()
+        .find(|l| l.starts_with("<path"))
+        .expect("a stroke");
+    points(line).first().expect("two points").0
+}
+
 #[test]
 fn the_default_head_is_the_triangle_this_language_always_drew() {
     let s = style("arrow=end");
@@ -236,6 +245,15 @@ fn a_spec_may_stack_tips_and_the_first_one_sits_at_the_end() {
         "the inner barb should start at {back}, it starts at {x}:\n{}",
         heads[1]
     );
+    // The line reaches the outermost tip, so the barb behind it is threaded:
+    // TikZ's "the line always ended at the last of the arrow tips"
+    // (`pgfmanual-en-tikz-arrows.tex:1391`).
+    let stop = stroke_end(&svg);
+    assert!(
+        (stop - (100.0 - outer.length)).abs() < 1e-2,
+        "the line should reach the outer barb's back, at {}: {stop}",
+        100.0 - outer.length
+    );
 
     // A written end specification is listed from the path outwards: the last
     // tip written is the one at the very end.
@@ -243,6 +261,140 @@ fn a_spec_may_stack_tips_and_the_first_one_sits_at_the_end() {
     assert_eq!(s.heads.end[0].kind, TipKind::Latex);
     assert_eq!(s.heads.end[1].kind, TipKind::Stealth);
     let _ = inner;
+}
+
+/// `<` is the same barb as `>`: a tip's own frame points out of the path, so
+/// the one that comes to a point at an end leaves a start pointing back
+/// (`pgfmanual-en-tikz-arrows.tex:103-109`).
+#[test]
+fn the_less_than_sign_is_the_barb_seen_from_the_other_side() {
+    let left = svg_of("arrow=\"<-\"");
+    let right = svg_of("arrow=\"->\"");
+    // A barb's point is at the end of the path it hangs on; its two arms reach
+    // back from there. The start one therefore points left, at `0`.
+    let span = |svg: &str| {
+        points(&heads(svg)[0])
+            .iter()
+            .map(|p| p.0)
+            .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), x| {
+                (lo.min(x), hi.max(x))
+            })
+    };
+    let (lo, hi) = span(&left);
+    assert!(
+        (lo - 0.0).abs() < 1e-3 && hi > 1.0,
+        "a start barb: {lo}..{hi}"
+    );
+    let (lo, hi) = span(&right);
+    assert!(
+        (hi - 100.0).abs() < 1e-3 && lo < 99.0,
+        "an end barb: {lo}..{hi}"
+    );
+
+    // In an end specification it is the barb turned round, so its point is at
+    // the back of the tip rather than at the path's own end.
+    let s = style("arrow=\"-<\"");
+    assert!(s.heads.end[0].reversed);
+    let s = style("arrow=\"<-\"");
+    assert!(!s.heads.start[0].reversed);
+    // Stacked, both sides read three barbs.
+    let s = style("arrow=\"<<<->>>\"");
+    assert_eq!((s.heads.nstart, s.heads.nend), (3, 3));
+}
+
+/// `.` names the tip the line stops at; the tips outside it are drawn but the
+/// line no longer reaches them (`pgfmanual-en-tikz-arrows.tex:1395-1412`).
+#[test]
+fn a_dot_stops_the_line_at_the_tip_it_names() {
+    // No dot: the line reaches the outermost barb, so all three are threaded.
+    let plain = svg_of("arrow=\"<<<-\"");
+    let s = style("arrow=\"<<<-\"");
+    assert_eq!(s.heads.nstart, 3);
+    let outer = s.heads.start[0];
+    let full = stroke_start(&plain);
+    assert!(
+        (full - outer.length).abs() < 1e-2,
+        "the line should start at the outer barb's back, at {}: {full}",
+        outer.length
+    );
+
+    // A dot after the first one written leaves the line at the second: shorter
+    // by the third barb and the room between them.
+    let dotted = svg_of("arrow=\"<.<<-\"");
+    let s = style("arrow=\"<.<<-\"");
+    assert_eq!(
+        s.heads.nstart, 3,
+        "the tips outside the dot are still drawn"
+    );
+    let mid = s.heads.start[1];
+    let stop = stroke_start(&dotted);
+    let want = outer.length + outer.sep + mid.length;
+    assert!(
+        (stop - want).abs() < 1e-2,
+        "the line should start at {}, it starts at {stop}",
+        want
+    );
+    assert!(
+        stop > full + 1.0,
+        "a dot shortens the line: {stop} vs {full}"
+    );
+}
+
+/// A dot at the inner end of an end specification leaves the line no tip to
+/// reach, and it stops behind the whole stack.
+#[test]
+fn a_dot_in_front_of_every_tip_stops_the_line_behind_them_all() {
+    let s = style("arrow=\"-{.>>>}\"");
+    assert_eq!(s.heads.nend, 3);
+    let svg = svg_of("arrow=\"-{.>>>}\"");
+    let stop = stroke_end(&svg);
+    let last = s.heads.end[2];
+    let want = s.heads.end[0].length
+        + s.heads.end[0].sep
+        + s.heads.end[1].length
+        + s.heads.end[1].sep
+        + last.length
+        + last.sep;
+    assert!(
+        (stop - (100.0 - want)).abs() < 1e-2,
+        "the line should stop at {}, it stops at {stop}",
+        100.0 - want
+    );
+    assert_eq!(heads(&svg).len(), 3, "all three tips are drawn:\n{svg}");
+}
+
+/// A filled stack is covered by its own ink, so the dot changes nothing the
+/// picture shows — the `d` string stays what it was.
+#[test]
+fn a_dot_between_filled_tips_moves_nothing() {
+    let plain = svg_of("arrow=\"-{Stealth[] Stealth[] Stealth[]}\"");
+    let dotted = svg_of("arrow=\"-{Stealth[] . Stealth[] Stealth[]}\"");
+    assert_eq!(plain, dotted);
+}
+
+#[test]
+fn a_spec_that_cannot_be_drawn_says_so() {
+    for (src, want) in [
+        ("arrow=\"-Stelth\"", "不认识"),
+        ("arrow=\"-{Stealth[bend]}\"", "bend"),
+        (
+            "arrow=\"-{Stealth[] Stealth[] Stealth[] Stealth[] Stealth[]}\"",
+            "最多",
+        ),
+        ("arrow=\"-{Stealth[length=5}\"", "收尾"),
+        // Two dots would name two ends for one line.
+        ("arrow=\"-{>.>.}\"", "一个"),
+        // A name and a dot run into each other: TikZ needs the brackets.
+        ("arrow=\"-Stealth.\"", "隔开"),
+    ] {
+        let d = diags(&format!("line (0, 0) (100, 0) stroke=text {src};"));
+        assert_eq!(d.len(), 1, "{src} → {d:?}");
+        assert!(
+            d[0].msg.contains(want),
+            "{src} → want {want:?}, got {}",
+            d[0].msg
+        );
+    }
 }
 
 #[test]
@@ -278,25 +430,4 @@ fn harpoon_keeps_half_and_swap_changes_which_half() {
         3,
         "half a triangle keeps the middle of its back edge"
     );
-}
-
-#[test]
-fn a_spec_that_cannot_be_drawn_says_so() {
-    for (src, want) in [
-        ("arrow=\"-Stelth\"", "不认识"),
-        ("arrow=\"-{Stealth[bend]}\"", "bend"),
-        (
-            "arrow=\"-{Stealth[] Stealth[] Stealth[] Stealth[] Stealth[]}\"",
-            "最多",
-        ),
-        ("arrow=\"-{Stealth[length=5}\"", "收尾"),
-    ] {
-        let d = diags(&format!("line (0, 0) (100, 0) stroke=text {src};"));
-        assert_eq!(d.len(), 1, "{src} → {d:?}");
-        assert!(
-            d[0].msg.contains(want),
-            "{src} → want {want:?}, got {}",
-            d[0].msg
-        );
-    }
 }

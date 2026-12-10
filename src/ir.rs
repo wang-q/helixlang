@@ -283,6 +283,16 @@ pub struct Heads {
     pub end: [Tip; MAX_TIPS],
     /// How many of `end` are used.
     pub nend: usize,
+    /// The tip the stroke stops at, counted from the start and outwards.
+    ///
+    /// `0` is the outermost tip, which is where a line ends when the
+    /// specification writes no `.`; the count is the tip the dot names
+    /// (`pgfmanual-en-tikz-arrows.tex:1537-1560`). A count of `n` says the dot
+    /// left the line no tip to reach, so it stops behind all of them.
+    pub stop_start: u8,
+    /// The same for the end. The tips there are listed inwards, so the count
+    /// runs from the path's own end.
+    pub stop_end: u8,
 }
 
 impl Heads {
@@ -292,6 +302,8 @@ impl Heads {
         nstart: 0,
         end: [Tip::SPACE; MAX_TIPS],
         nend: 0,
+        stop_start: 0,
+        stop_end: 0,
     };
 
     /// The tips at one end, as a slice.

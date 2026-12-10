@@ -567,6 +567,31 @@ TikZ 的第二种用法是在路径中间开关：`[rounded corners=10pt] -- …
 这么写）；手册那半张图要 25，写 `miterlimit=25`。`join=round` 与 `join=bevel` 上没有尖可切，
 在那两种接头上写它报错。
 
+### 线停在叠起来的哪一支
+
+一条描边的两端各可以叠四支尖。线端停在哪里由 `tips::shortening` 一次算出：`Heads` 里除了
+每一端的尖，另存一个数 `stop_start` / `stop_end`，是 `.` 点名的那一支从外向里的序号，不写
+`.` 时为 0。回退量从路径末端量起：前 `b + 1` 支的长度与它们之间的 `sep` 累加，减去第 `b`
+支的 `inset`；`b` 等于尖的支数时不减，线停在整叠后面。
+
+PGF 一支尖记四列，其中有 tip end、back end 与 line end（`basiclayer/pgfcorearrows.code.tex:64-84`），
+回退量是 `tip end + sep − line end`，`.` 之后写的尖只贡献 `tip end − back end + sep`
+（`:806-824`，开关在 `:792` 与 `:811` 翻）。这一层的尖只记 `length` 与 `inset`，那条算式就落成
+"长度与 `sep` 累加、减去停靠那一支的 `inset`"。不写 `.` 时线穿到最外那一支的后沿，写了才停在
+某一支之前（`pgfmanual-en-tikz-arrows.tex:1537-1545`）：`<<<->>>` 这一类例子过去画不出，差的
+就是线端那一支尖的 `inset`。
+
+三处边界是按手册定的：
+
+- 名字后面的 `.` 并进名字那一段（切分规则在 `pgfmanual-en-tikz-arrows.tex:1420-1429`），所以
+  `Stealth[] . Stealth[]` 要隔开；`>.` 与 `.>>>` 不用，那里第一个字符不是名字，单字符一读就
+  把 `.` 让出来。
+- 一端写两个 `.` 报错。TikZ 让第一个赢（`:1559`），这里的线端只有一个数，两个点名说不清。
+- `.` 后面写的选项无效（`:1569`），读到时跳过。
+
+`stop_*` 是 `u8`，`Heads` 因此仍是 `Copy` 的值；停在第几支、`sep` 加不加，都在 `shortening`
+里一次算完，写出端不知道 `.` 存在。
+
 ### 双线是同一路径画两遍
 
 `double=` 的语义照 TikZ：不是两条路径，是同一条画两次——先按 `2 × width + 芯宽` 的全宽描
@@ -1410,6 +1435,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | CeTZ 的样式合并 | `ref/cetz-0.5.3/docs/basics/styling.mdx:38`、`:68` | `set-style` 与 Typst 的 set rule 同义；三层 `function > element type > global`，`auto` 取父层 |
 | CeTZ 的投影 | `ref/cetz-0.5.3/src/draw/projection.typ:166` | `_projection` 收 `sorted` 与 `cull-face`，4×4 矩阵在 ctx 里 |
 | 尖的四个位置 | `basiclayer/pgfcorearrows.code.tex:64-84` | `settipend` / `setbackend` / `setlineend` / `setvisualtipend`；`flex` 让视觉的那一对落在路径上 |
+| 线端的回退量 | `basiclayer/pgfcorearrows.code.tex:806-824`、`:792`、`:804`；`pgfmanual-en-tikz-arrows.tex:1537-1569` | 每支尖贡献 `tip end − back end + sep`；`.` 之前那支按 `tip end + sep − line end` 算，`.` 把 `\ifpgf@arrow@after@line@end` 翻真以后只累总长、不再动线端；`. ` 由 `\pgf@dot@text` 认，手册说多个 `.` 时第一个赢（`:1559`）、写在 `.` 后的选项无效果（`:1569`） |
 | CeTZ 的目标 | `ref/cetz-0.5.3/README.md:3`、`docs/overview.md:8`、`docs/tutorials/karl.mdx:5` | API 受 TikZ 与 Processing 影响；画布自动伸缩、up is positive；教程是 Karl 那篇的平行版 |
 
 ## 代码量与口径
