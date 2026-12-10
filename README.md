@@ -167,9 +167,10 @@ of the words stay inside — and `min=` puts a floor under the size, while a wri
 words to rim, `rect fit` and `circle fit` build a frame out of what is already
 there, and `through=` takes a circle out to a named point. Inside, `cut=` picks a
 cut of the face, `face=` picks the face, `font=` the size, and `math=` sets a
-formula in text style. A caption is a `text` statement placed by a compass word,
-not a `label=`, and `bg=` puts a patch under it where a grid line would otherwise
-cross the letters.
+formula in text style. A `\n` in `text=` makes a second line, and `align=` says
+which edge of the ink the lines stand on. A caption is a `text` statement placed
+by a compass word, not a `label=`, and `bg=` puts a patch under it where a grid
+line would otherwise cross the letters.
 
 The picture is not pasted: it is written into the page from
 the code above it, and `tests/topics.rs` fails when the two drift apart, so a stale

@@ -1579,7 +1579,7 @@ impl Compiler {
                 // them: `node_in` never looks at it, and it is read two lines
                 // down into the box — taking it here would read `None` and
                 // leave the floor silently unapplied.
-                for name in ["text", "math", "font", "inset", "cut", "face"] {
+                for name in ["text", "math", "font", "inset", "cut", "face", "align"] {
                     let _ = keys.take(name);
                 }
                 let k = BoxKeys {
@@ -1693,7 +1693,7 @@ impl Compiler {
                         msg: "椭圆没有角：`corner=` 是给 `rect` 的".into(),
                     });
                 }
-                for name in ["text", "math", "font", "inset", "cut", "face"] {
+                for name in ["text", "math", "font", "inset", "cut", "face", "align"] {
                     let _ = keys.take(name);
                 }
                 let k = BoxKeys {
@@ -1913,7 +1913,7 @@ impl Compiler {
                 }
                 // `min=` stays: it is read into the box below, and only the
                 // label's own four keys are `node_in`'s.
-                for name in ["text", "math", "font", "inset", "cut", "face"] {
+                for name in ["text", "math", "font", "inset", "cut", "face", "align"] {
                     let _ = keys.take(name);
                 }
                 // Read before the leftover report, not after it: `min=` is not a
@@ -3318,6 +3318,8 @@ impl Compiler {
         let Node {
             body,
             cut,
+            align,
+            w,
             up,
             down,
             size,
@@ -3326,17 +3328,59 @@ impl Compiler {
         } = n;
         let pos = P::new(center.x, center.y + (down - up) / 2.0);
         match body {
-            NodeBody::Text { body, face } => self.push(Item::Text {
-                pos,
-                anchor: Anchor::Center,
-                text: body,
-                size,
-                color,
-                face,
-                cut,
-                rotate: turn,
-                text_length: None,
-            }),
+            // One line keeps the one statement it always was: the same point,
+            // the same anchor, the same bytes.
+            NodeBody::Text { lines, face } if lines.len() == 1 => {
+                let Some(line) = lines.into_iter().next() else {
+                    return;
+                };
+                self.push(Item::Text {
+                    pos,
+                    anchor: Anchor::Center,
+                    text: line.text,
+                    size,
+                    color,
+                    face,
+                    cut,
+                    rotate: turn,
+                    text_length: None,
+                });
+            }
+            // A block: every line is a run of its own, set against the edge
+            // `align=` names. The offsets are from the box's centre and they
+            // turn with it, so a turned shape carries its lines round in one
+            // piece rather than spinning each line where it stands.
+            NodeBody::Text { lines, face } => {
+                let (sin, cos) = turn.to_radians().sin_cos();
+                // `up` is the reach above the *first* baseline, so the gaps are
+                // already counted in it: the first line sits half the block's
+                // extra height lower than a one-line label's baseline would.
+                let gaps = (lines.len() - 1) as f32 * line_gap(size);
+                let base = (down - up) / 2.0 + gaps;
+                for (k, line) in lines.iter().enumerate() {
+                    let (dx, anchor) = match align {
+                        Align::Left => (-w / 2.0, Anchor::West),
+                        Align::Center => (0.0, Anchor::Center),
+                        Align::Right => (w / 2.0, Anchor::East),
+                    };
+                    let dy = base - k as f32 * line_gap(size);
+                    let pos = P::new(
+                        center.x + dx * cos - dy * sin,
+                        center.y + dx * sin + dy * cos,
+                    );
+                    self.push(Item::Text {
+                        pos,
+                        anchor,
+                        text: line.text.clone(),
+                        size,
+                        color,
+                        face,
+                        cut,
+                        rotate: turn,
+                        text_length: None,
+                    });
+                }
+            }
             NodeBody::Math { latex, style, set } => self.push(Item::Math {
                 pos,
                 anchor: Anchor::Center,
@@ -4719,6 +4763,8 @@ struct Node {
     /// The cut the words are set in. TikZ says this in the style (`font=\itshape`);
     /// a shape here says it as a key, because the shape has no font of its own.
     cut: Cut,
+    /// Which edge of the ink box the lines are set against.
+    align: Align,
     /// The ink's box, measured from the baseline: what the shape has to hold.
     w: f32,
     up: f32,
@@ -4735,7 +4781,7 @@ struct Node {
 /// took only one would be a third spelling of "put words here".
 enum NodeBody {
     Text {
-        body: String,
+        lines: Vec<LabelLine>,
         face: Face,
     },
     Math {
@@ -4743,6 +4789,25 @@ enum NodeBody {
         style: MathStyle,
         set: math::Typeset,
     },
+}
+
+/// One line of a label, with the width it was measured at.
+///
+/// The width is kept rather than measured again: the block's own width is the
+/// widest line, and `align=` needs each line's own width to place it against an
+/// edge of that block.
+struct LabelLine {
+    text: String,
+    w: f32,
+}
+
+/// Which edge of a box's ink the lines are set against — TikZ's `align`, without
+/// the values that only change how a *broken* right border looks.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Align {
+    Left,
+    Center,
+    Right,
 }
 
 /// The words a shape holds, read from the statement's own keys.
@@ -4808,6 +4873,34 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
         }
     };
     let face = keys.face(note);
+    // Which edge the lines are set against. A one-line label cannot show the
+    // difference, so this is read for every label and used only by a block.
+    let align = match keys.take("align") {
+        None => Align::Center,
+        Some(k) => {
+            let word = match &k.value {
+                Some(Value::Ident(word)) => match word.as_str() {
+                    "left" => Some(Align::Left),
+                    "center" => Some(Align::Center),
+                    "right" => Some(Align::Right),
+                    _ => None,
+                },
+                _ => None,
+            };
+            match word {
+                Some(align) => align,
+                None => {
+                    note.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "`align=` 收 `left` `center` `right`：几行字靠哪一边"
+                            .into(),
+                    });
+                    return None;
+                }
+            }
+        }
+    };
     if let Some(k) = text {
         let Some(Value::Str(body)) = k.value else {
             note.push(Diag {
@@ -4817,27 +4910,41 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
             });
             return None;
         };
-        // One line, because the frame's height is the run's ascent and descent.
-        // The `\n` a `text` statement breaks lines with never reaches a shape:
-        // this body goes to `<text>` as written, where `\n` is a backslash and
-        // an n, so the box would measure one line and show two letters.
-        if body.contains("\\n") {
-            note.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "形状里的 `text=` 只排一行：要两行，另写一条 `text` 语句（那里 `\\n` 分行）"
-                    .into(),
-            });
-            return None;
-        }
-        let (w, up, down) = (
-            face.width(font, cut, &body, size),
-            face.ascent(font) * size,
-            face.descent(font) * size,
-        );
+        // The two characters a `text` statement breaks lines on, and the same
+        // line gap between the baselines. The spaces beside a break are not set:
+        // a manual that writes `This is a\\ demonstration` means an indent only
+        // if the author drew one, and TeX drops them too.
+        let parts: Vec<&str> = body.split("\\n").collect();
+        let last = parts.len() - 1;
+        let lines: Vec<LabelLine> = parts
+            .iter()
+            .enumerate()
+            .map(|(i, part)| {
+                let text = if last == 0 {
+                    (*part).to_string()
+                } else {
+                    let head = if i == 0 { *part } else { part.trim_start() };
+                    if i == last {
+                        head.to_string()
+                    } else {
+                        head.trim_end().to_string()
+                    }
+                };
+                LabelLine {
+                    w: face.width(font, cut, &text, size),
+                    text,
+                }
+            })
+            .collect();
+        // The box is the widest line, and the first line's ascent plus the last
+        // line's descent: the breaks in between are whole line gaps.
+        let w = lines.iter().fold(0.0f32, |wide, line| wide.max(line.w));
+        let up = face.ascent(font) * size + (lines.len() - 1) as f32 * line_gap(size);
+        let down = face.descent(font) * size;
         return Some(Node {
-            body: NodeBody::Text { body, face },
+            body: NodeBody::Text { lines, face },
             cut,
+            align,
             w,
             up,
             down,
@@ -4867,6 +4974,14 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
         });
         return None;
     }
+    if align != Align::Center {
+        note.push(Diag {
+            line: k.line,
+            col: k.col,
+            msg: "`align=` 只管 `text=`：一个公式是一行，没有哪一边可对齐".into(),
+        });
+        return None;
+    }
     match math::typeset(&latex, size, color, MathStyle::Inline) {
         Ok(set) => {
             let (w, up, down) =
@@ -4878,6 +4993,7 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
                     set,
                 },
                 cut,
+                align,
                 w,
                 up,
                 down,

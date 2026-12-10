@@ -158,16 +158,140 @@ fn words_come_in_one_kind() {
     );
 }
 
-/// The frame's height is one run's ascent and descent. A `\n` written in a
-/// shape's `text=` never reaches the line-breaking code: it would land in
-/// `<text>` as a backslash and an `n`, and the box would measure one line while
-/// showing two letters. A `text` statement splits lines; a shape does not.
+/// The frame's height is one run's ascent and descent, plus one line gap for
+/// every break. A `\n` written in a shape's `text=` is set the way a `text`
+/// statement sets it: the same two characters, the same 1.2 em between
+/// baselines — so the box and the words keep agreeing about how tall they are.
 #[test]
-fn a_shape_holds_one_line() {
-    let message = err("rect (0, 0) (40, 40) text=\"a\\nb\";\n");
+fn a_box_grows_by_one_line_gap_for_each_break() {
+    let one = size(&ok("rect (0, 0) text=\"ab\" inset=0;\n"));
+    let two = size(&ok("rect (0, 0) text=\"ab\\ncd\" inset=0;\n"));
     assert!(
-        message.contains("只排一行"),
-        "形状里的字只有一行：{message}"
+        (two.1 - one.1 - 14.4).abs() < 1e-3,
+        "12 号字的行距是 14.4：{} + 14.4 应当等于 {}",
+        one.1,
+        two.1
+    );
+    assert!((two.0 - one.0).abs() < 1e-3, "两行一般宽，框一般宽");
+}
+
+/// The extra height goes above and below in equal halves: the block is centred
+/// on the shape, so with two lines the first sits half a gap above where a
+/// lone line sat and the last half a gap below it, and the frame grows by one
+/// whole gap. (The first cut of this added the gap on one side only, and the
+/// block hung out of the bottom of the box.)
+#[test]
+fn a_block_straddles_the_line_a_lone_label_sat_on() {
+    let one = ok("rect (100, 100) text=\"ab\" inset=4;\n");
+    let two = ok("rect (100, 100) text=\"ab\\ncd\" inset=4;\n");
+    let (lone_min, lone_max) = rect(&one);
+    let (block_min, block_max) = rect(&two);
+    let baselines = |fig: &helixlang::Figure| -> Vec<f32> {
+        fig.items
+            .iter()
+            .filter_map(|i| match i {
+                Item::Text { pos, .. } => Some(pos.y),
+                _ => None,
+            })
+            .collect()
+    };
+    let one_line = baselines(&one);
+    let two_lines = baselines(&two);
+    assert_eq!((one_line.len(), two_lines.len()), (1, 2));
+    assert!(
+        (two_lines[0] - one_line[0] - 7.2).abs() < 1e-3
+            && (one_line[0] - two_lines[1] - 7.2).abs() < 1e-3,
+        "两条基线对称地跨过原来那一条：{:?} vs {}",
+        two_lines,
+        one_line[0]
+    );
+    assert!(
+        (two_lines[0] - two_lines[1] - 14.4).abs() < 1e-3,
+        "两条基线隔一个行距：{:?}",
+        two_lines
+    );
+    assert!(
+        ((block_max.y - block_min.y) - (lone_max.y - lone_min.y) - 14.4).abs() < 1e-3,
+        "框长高的正是这一个行距"
+    );
+    assert!(two_lines[1] > block_min.y, "末行仍在框里：{}", two_lines[1]);
+}
+
+/// `align=` says which edge of the ink box the lines stand on. The block itself
+/// stays centred in the shape: the frame is the shape's, the edge is the text's.
+#[test]
+fn align_puts_the_short_line_on_the_edge_it_names() {
+    let lines = |src: &str| -> Vec<(f32, helixlang::Anchor)> {
+        let fig = ok(src);
+        let (min, max) = rect(&fig);
+        let mut out: Vec<(f32, helixlang::Anchor)> = fig
+            .items
+            .iter()
+            .filter_map(|i| match i {
+                Item::Text { pos, anchor, .. } => Some((pos.x, *anchor)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(out.len(), 2, "两行两条字");
+        out.push((min.x + 4.0, helixlang::Anchor::Center));
+        out.push((max.x - 4.0, helixlang::Anchor::Center));
+        out
+    };
+    let centred = lines("rect (100, 100) text=\"wide\\ns\" inset=4;\n");
+    assert!(
+        centred[0].0 == centred[1].0 && centred[0].1 == helixlang::Anchor::Center,
+        "默认中正：{:?}",
+        &centred[..2]
+    );
+    let left = lines("rect (100, 100) text=\"wide\\ns\" align=left inset=4;\n");
+    assert!(
+        left[0].0 == left[2].0 && left[1].0 == left[2].0,
+        "两条都贴框的左内边：{:?}",
+        &left[..3]
+    );
+    assert_eq!(left[0].1, helixlang::Anchor::West);
+    let right = lines("rect (100, 100) text=\"wide\\ns\" align=right inset=4;\n");
+    assert!(
+        right[0].0 == right[3].0 && right[1].0 == right[3].0,
+        "两条都贴框的右内边：{:?}",
+        &right[..4]
+    );
+    assert_eq!(right[1].1, helixlang::Anchor::East);
+}
+
+/// A turned shape carries its block round in one piece. Turning each line about
+/// its own anchor would keep the two baselines level and slant the block; what
+/// a reader of a turned node expects is the block as a whole, rotated.
+#[test]
+fn a_turned_block_turns_as_one_piece() {
+    let fig = ok("rect (100, 100) size=(90, 50) text=\"ab\\ncd\" rotate=90;\n");
+    let baselines: Vec<P> = fig
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Text { pos, .. } => Some(*pos),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(baselines.len(), 2);
+    let d = P::new(
+        baselines[1].x - baselines[0].x,
+        baselines[1].y - baselines[0].y,
+    );
+    assert!(
+        (d.x - 14.4).abs() < 1e-3 && d.y.abs() < 1e-3,
+        "转 90° 后第二个基线在右边一个行距：{d:?}"
+    );
+}
+
+#[test]
+fn align_takes_three_words_and_says_so() {
+    let message = err("rect (0, 0) text=\"a\" align=middle;\n");
+    assert!(message.contains("`align=` 收"), "{message}");
+    let message = err("circle (0, 0) math=\"p\" align=left;\n");
+    assert!(
+        message.contains("一个公式是一行"),
+        "对齐是给分行的字：{message}"
     );
 }
 

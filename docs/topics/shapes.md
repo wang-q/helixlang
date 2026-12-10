@@ -218,6 +218,39 @@ line (150, 60) (p) stroke=warm dash=4,4;
 字号由 `font=` 给，默认 12。框按这个数去量字，所以字号变了，字撑开的框跟着变。带字的形状
 不能放进 `scale=` 的 `group`：框跟着缩、字不缩，两边会差一个倍数（§2.4）。
 
+### 两行
+
+`text=` 里的 `\n` 断行，用的是一对字符与一个行距：与一条 `text` 语句一样，行距 1.2 个字。
+框按行数长高：宽取最宽的一行，高在首行的上伸与末行的下伸之外，每多一行加一个行距。
+
+整块围在框心，几行靠哪一边由 `align=` 说，值收 `left`、`center`（默认）、`right`。对齐的
+是字的墨盒，不是框：`min=` 把框撑大时，几行字仍围在框心。断行前后的空格不算。
+
+```hxs
+rect (0, 0) (240, 120) fill=bg;
+rect (40, 60) text="框里的字\n两行" font=13 inset=6 stroke=text_dim;
+rect (120, 60) text="框里的字\n两行" font=13 inset=6 align=left stroke=text_dim;
+rect (200, 60) text="框里的字\n两行" font=13 inset=6 align=right stroke=text_dim;
+```
+
+<!-- fig two-lines -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
+<rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
+<rect x="8" y="-81.6" width="64" height="43.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="40" y="-62.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">框里的字</text>
+<text x="40" y="-47" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">两行</text>
+<rect x="88" y="-81.6" width="64" height="43.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="94" y="-62.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="start">框里的字</text>
+<text x="94" y="-47" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="start">两行</text>
+<rect x="168" y="-81.6" width="64" height="43.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="226" y="-62.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="end">框里的字</text>
+<text x="226" y="-47" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="end">两行</text>
+</svg>
+<!-- /fig -->
+
+三个框里是同一句，第二条只有两个字。`align=` 换一下，那两个字落到墨盒的左端、中间、右端，
+框的宽窄与位置不变。
+
 ### 切面
 
 `cut=` 说框里的字用哪个切面：`plain`（默认）、`bold`、`italic`、`bold-italic`。加粗换同一族
@@ -441,10 +474,9 @@ text (c, 0.7) "0.7" above=10 anchor=c sloped size=11;
 
 - **`label=` 与 `pin=`。** 标注写成一条 `text`，位置是形状的方位加一个距离（上面「字在框
   外」）。`pin=` 还要一条从边界射出的短线，长度是另一个键，写出来要自己算三角函数。
-- **`text width=` 与折行。** 框的宽度是排出来的，不是写进去的；手册第 17 章有四例靠它，`align=` 那六种取值里另外四种
-也是为它服务的。
-  多行只在 `text` 语句里能写（那里 `\n` 分行、`anchor=` 管整块的对齐），框里只排一行，
-  `text=` 里的 `\n` 报错。
+- **`text width=` 与折行。** 框的宽度是排出来的，不是写进去的；手册第 17 章有四例靠它，
+  `align=` 那六种取值里另外四种也是为它服务的。几行字能写了（上面的「两行」），按宽度断行
+  还没有：那要有"这段多宽"这个输入。
 - **块排版。** `align=flush left` / `justify`、`tabular`、`\matrix`、`node halign header`。
 - **多部分节点。** `circle split`、`nodepart`，以及给每一部分各一个字体。
 - **形状库。** `diamond`、`dart`、`isosceles triangle`、`trapezium`，以及 `shape border
