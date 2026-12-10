@@ -340,6 +340,16 @@ but not as nice"。
   一个 `width`，一条语句一个数。理由与 `corner=` 一样：一条语句一个值，加第二个数就要
   再决定它跟 `width`、跟 `scale` 怎么算。手册 178 页那三张不同间距的弧因此画不出。
 
+### 数圈：一个带值的键，不是一个开关
+
+`fillrule=` 的两个值与 TikZ 同义，只是 TikZ 把它写成两个不带值的开关——`nonzero rule`
+（`:762`）与 `even odd rule`（`:804`）。收成一个带值的键，是因为这一层每个键都只占一个词，
+`evenodd` 单写出来什么也不说明，而 `fillrule=evenodd` 说清了它是"面的规则"取哪个值。
+
+规则本身照 SVG 的 `fill-rule`：默认 `nonzero`，与 TikZ 的默认相同，所以不写的时候两边一致。
+能分辨两者的只有一条自己穿过自己的路径；手册演示它用的是"一条路径里一个矩形加一个圆"，
+那要两段子路径，一条语句装不下，所以 `paths.md` 那张卡改用自穿的五角星，同一个规则。
+
 ## 名字与路径
 
 ### 两张表
@@ -702,6 +712,8 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 | 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1793` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape` |
 | `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换 |
 | `line join` | `pgfmanual-en-tikz-actions.tex:294-320` | 三个值，初始 `miter`；`miter limit` 初始 10，尖的倍数 `1 / sin(半角)` 超过它就改画 bevel |
+| `even odd rule` | `pgfmanual-en-tikz-actions.tex:762`、`:804` | `nonzero rule` 与 `even odd rule` 是两个开关，前者是默认；奇偶按穿过次数，非零按方向 |
+| `double` | `pgfmanual-en-tikz-actions.tex:515-538` | 同一条路径画两遍：先 `2 × 线宽 + 芯宽` 描边框色，再按芯宽描芯色；`double distance` 初始 0.6pt |
 | `at` + `anchor` | `pgfmanual-en-tikz-shapes.tex:1427-1481` | "新节点 south 与旧节点 north 正好差 1cm"；`node distance` 默认 `1cm and 1cm` |
 | `fit` 取四个方位锚点 | `pgfmanual-en-library-fit.tex:21-60` | 取 `east`/`west`/`north`/`south`；`inner sep` 可负（`:104`） |
 | `circle` 形状的半径 | `pgfmoduleshapes.code.tex:1187-1250` | 半径向量的长度，即半对角线 |

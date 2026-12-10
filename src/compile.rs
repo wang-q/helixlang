@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use crate::font::{Cut, Face, Font};
 use crate::ir::{
-    ANCHORS, Anchor, Arrow, Bounds, Cap, Figure, Item, Join, MathStyle, P, Paint, Place,
-    Rgba, Seg, Shape, ShapeKind, Style,
+    ANCHORS, Anchor, Arrow, Bounds, Cap, Figure, FillRule, Item, Join, MathStyle, P,
+    Paint, Place, Rgba, Seg, Shape, ShapeKind, Style,
 };
 use crate::{geom, math, palette, parse, runs, vars};
 use parse::{Coord, Diag, Key, Stmt, Value, nearest};
@@ -4576,6 +4576,20 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
         && let Some(c) = color_of(&k, diags)
     {
         style.double = c;
+    }
+    if let Some(k) = keys.take("fillrule") {
+        style.fillrule = match k.value {
+            Some(Value::Ident(ref s)) if s == "evenodd" => FillRule::EvenOdd,
+            Some(Value::Ident(ref s)) if s == "nonzero" => FillRule::NonZero,
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`fillrule=` 要 `nonzero` 或 `evenodd`".to_string(),
+                });
+                FillRule::NonZero
+            }
+        };
     }
     if let Some(n) = keys.num("width", diags) {
         style.width = n;

@@ -352,6 +352,7 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | --- | --- | --- |
 | `stroke` | 颜色或 `none` | `none`；语句一个墨键都没写时补一条 `stroke=text`（见下「默认墨」） |
 | `fill` | 颜色、`上..下`（竖向渐变）或 `none` | `none` |
+| `fillrule` | `nonzero` / `evenodd`：一条自己穿过自己的闭合路径，面怎么数圈（见下「数圈」）；TikZ 是两个不带值的开关 `nonzero rule` / `even odd rule` | `nonzero` |
 | `width` | 数（逻辑像素） | `1.0` |
 | `dash` | `a,b`（段长,间隔）或 `solid` | `solid` |
 | `angle` | 度（仅 `bend`）：路径离开弦的角度，TikZ 的 `bend angle`；正数往行进方向的左侧拐 | `30` |
@@ -412,6 +413,12 @@ rect (c1 left 60) size=(24, 24) name=e1;
 `double=` 的颜色在中间描一遍原线宽，剩下边框、芯、边框各一个线宽。芯取 `bg` 是两条平行线；
 边框取 `bg`、芯取 `text` 是一条带背景边的线，压在别的线上时，别的线在它两侧断开。TikZ 的
 芯宽单独写在 `double distance` 里（初始 0.6pt），这里没有这个键，芯与边框都跟着 `width`。
+
+**数圈。** `fillrule=` 说面怎么数边界，两个值。`nonzero` 数方向，顺逆相消，抵消不掉的地方
+算里面；`evenodd` 只数穿过几次，奇数次在里面、偶数次在外面。一条自己穿过自己的闭合路径
+（五角星）是唯一分得清两者的图：前者正中是实的，后者正中空着。TikZ 把这两个写成两个开关
+`nonzero rule` / `even odd rule`（`pgfmanual-en-tikz-actions.tex:762`、`:804`），这里收成
+一个带值的键，默认是前者，也就是 SVG 的默认。
 
 **默认墨。** 一条画得出东西的语句，一个墨键都没写时，描一条 `stroke=text`：`line` `curve`
 `bend` `arc` `rect` `circle` `ellipse` `grid` `wedge` `tree` 都是这样。`point … dot` 是 `fill=text`，
@@ -1488,6 +1495,7 @@ Style {
     cap: Cap,            // Butt / Rect / Round
     join: Join,          // Miter / Round / Bevel
     double: Option<Color>,  // 双线的芯；有它就把这条路径画两遍
+    fillrule: FillRule,     // NonZero / EvenOdd
 }                        // `opacity=` 在编译期乘进颜色的 alpha，不留在 Style 里
 ```
 

@@ -200,6 +200,18 @@ fn double_takes_a_colour_and_none_turns_it_off() {
 }
 
 #[test]
+fn fillrule_takes_two_words() {
+    use helixlang::ir::FillRule;
+    let fig = ok("line (0,0) (10,0) (0,5) fill=text fillrule=evenodd;");
+    let Item::Line { style, .. } = &fig.items[0] else {
+        panic!("第一个图元应该是线");
+    };
+    assert_eq!(style.fillrule, FillRule::EvenOdd);
+    let message = err("line (0,0) (10,0) (0,5) fill=text fillrule=odd;");
+    assert!(message.contains("`fillrule=`"), "{message}");
+}
+
+#[test]
 fn dash_takes_a_pair() {
     let fig = ok("line (0,0) (10,0) stroke=text dash=4,2;");
     let Item::Line { style, .. } = &fig.items[0] else {

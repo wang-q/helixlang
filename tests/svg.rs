@@ -154,6 +154,22 @@ fn a_doubled_stroke_is_one_path_drawn_twice() {
     );
 }
 
+/// 数圈规则只跟面走：没有面的路径写不写它都一样，所以不写出来。
+#[test]
+fn the_fill_rule_is_only_written_where_there_is_a_fill() {
+    let out = drawn("line (0, 0) (20, 30) (40, 0) fill=text fillrule=evenodd;");
+    assert!(
+        out.contains(r#"fill-rule="evenodd""#),
+        "有面才写规则：\n{out}"
+    );
+
+    let out = drawn("line (0, 0) (20, 30) (40, 0) stroke=text fillrule=evenodd;");
+    assert!(!out.contains("fill-rule"), "没有面，规则无从谈起：\n{out}");
+
+    let out = drawn("line (0, 0) (20, 30) (40, 0) fill=text;");
+    assert!(!out.contains("fill-rule"), "默认的 nonzero 不写：\n{out}");
+}
+
 /// `sweep-flag` 是转向的符号，`large-arc` 是转角的大小。两处以前都是"把负差
 /// 折成正角、flag 一律写 0"，`0 → −90` 因此画成错方向的四分之一。
 #[test]

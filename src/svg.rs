@@ -7,7 +7,9 @@
 
 use crate::font::{Face, Font};
 use crate::geom;
-use crate::ir::{Anchor, Arrow, Cap, Figure, Item, Join, P, Paint, Rgba, Seg, Style};
+use crate::ir::{
+    Anchor, Arrow, Cap, Figure, FillRule, Item, Join, P, Paint, Rgba, Seg, Style,
+};
 use crate::math;
 
 const FONT_STACK: &str =
@@ -504,6 +506,11 @@ fn paint(style: &Style, defs: &mut String) -> String {
             attrs.push_str(&format!("fill=\"url(#{id})\""));
         }
         None => attrs.push_str("fill=\"none\""),
+    }
+    // Only a fill counts boundaries, so only a fill carries the rule. `nonzero`
+    // is SVG's default and TikZ's; `evenodd` is TikZ's `even odd rule`.
+    if style.fill.is_some() && style.fillrule == FillRule::EvenOdd {
+        attrs.push_str(" fill-rule=\"evenodd\"");
     }
     if let Some(c) = style.stroke {
         attrs.push_str(&format!(

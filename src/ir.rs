@@ -134,6 +134,22 @@ pub enum Join {
     Bevel,
 }
 
+/// How a fill counts the boundary of a path that crosses itself.
+///
+/// TikZ's `even odd rule`. `NonZero` is SVG's default and TikZ's: a point is
+/// inside when the number of crossings either way does not cancel. `EvenOdd`
+/// counts them regardless of direction, so the second time a path wraps
+/// around a region that region falls out — a pentagram filled this way leaves
+/// the small pentagon in the middle empty.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum FillRule {
+    /// Worth winding: the default.
+    #[default]
+    NonZero,
+    /// Alternate in and out with every boundary crossed.
+    EvenOdd,
+}
+
 /// What fills a shape: one flat colour, or a shade from its top down to its
 /// bottom.
 ///
@@ -208,6 +224,8 @@ pub struct Style {
     /// with a `bg` border and a coloured core it reads as one line with a gap
     /// around it, which is how a line is made to pass over another.
     pub double: Option<Rgba>,
+    /// How the fill counts a path that crosses itself.
+    pub fillrule: FillRule,
 }
 
 impl Default for Style {
@@ -221,6 +239,7 @@ impl Default for Style {
             cap: Cap::Butt,
             join: Join::Miter,
             double: None,
+            fillrule: FillRule::NonZero,
         }
     }
 }

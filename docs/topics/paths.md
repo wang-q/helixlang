@@ -333,6 +333,38 @@ line (120, 18) (230, 78) width=3 double=text stroke=bg;
 一个闭合的平滑路径（两层轮廓）与一对交叉线（红芯白边）。那里的芯宽归 `double distance`，
 初始 0.6pt，与线宽分开；这里没有这个键，芯与边框各占一个 `width`。
 
+## 填充
+
+手册第 15 章的 `\fill` 与 `\filldraw` 在这里是语句上的两个键：`fill=` 铺面，`stroke=` 描边，
+两个都写就是 `\filldraw`，两个都不写落到 §2.3 的默认墨。铺面铺到哪里为止，由下面这张卡说。
+
+### 数圈
+
+一条闭合的路径可以自己穿过自己。`fillrule=nonzero` 数方向：顺时针一圈与逆时针一圈互相
+抵消，抵消不掉的地方算里面，五角星的正中于是也填上。`fillrule=evenodd` 只数穿过几次：
+奇数次在里面，偶数次在外面，第 2、4…层一律空着，五角星的正中就露出来。不写是 `nonzero`，
+SVG 与 TikZ 的默认都是它；TikZ 切到另一个的键叫 `even odd rule`
+（`pgfmanual-en-tikz-actions.tex:804`）。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+line (58, 79) (38, 17.5) (90.3, 55.5) (25.7, 55.5) (78, 17.5) fill=accent;
+line (182, 79) (162, 17.5) (214.3, 55.5) (149.7, 55.5) (202, 17.5) fill=accent fillrule=evenodd;
+```
+
+<!-- fig winding -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 58 -79 L 38 -17.5 L 90.3 -55.5 L 25.7 -55.5 L 78 -17.5" fill="#73d9ff"/>
+<path d="M 182 -79 L 162 -17.5 L 214.3 -55.5 L 149.7 -55.5 L 202 -17.5" fill="#73d9ff" fill-rule="evenodd"/>
+</svg>
+<!-- /fig -->
+
+两个星都从顶点起笔、隔一个顶点连下去，一笔画完五条边。左边中心是实的，右边空了一个小
+五边形。填充自己把路径收口，`close` 只管描边的拐角，所以这两句都没写它。手册 179 页用
+这个规则钻洞：一条路径里画一个矩形、一个圆，奇偶规则让圆里空出来；这里一条语句只有一条
+连续路径，装不下两段，于是拿自穿的五角星演示同一个规则。
+
 ## 没有的
 
 手册这两章还有几项，这里不实现：
@@ -350,7 +382,9 @@ line (120, 18) (230, 78) width=3 double=text stroke=bg;
 - **`to` 的 `out=` / `in=` / `looseness=`**：`bend angle=` 只画两端对称的弓形。
 - **`double distance=`**：芯宽固定等于线宽，TikZ 里它是单独的一个数（初始 0.6pt）。要
   芯细一点只能改 `width`，边框跟着一起变。
-- **`even odd rule`、`clip`、`bounding box`、pattern、shading**：第 15 章其余的动作。判据在
+- **钻洞**：`evenodd` 能让自穿路径的中段空出来，但一条语句只有一条连续路径，手册那种
+  "矩形里挖一个圆"的多段路径写不出来。
+- **`clip`、`bounding box`、pattern、shading**：第 15 章其余的动作。判据在
   `docs/DESIGN.md`「刻意不跟 TikZ 的地方」。
 - **`let` 操作**：手册的 `let \p1=(a) in` 是路径里的临时寄存器，只在那一句里有效；这里的
   `let` 是一条语句（§2.10），管到它所在的块结束。
