@@ -98,7 +98,12 @@
   `(r right above 0)` 与 `(r.north_east)` 同一点，而不是 45° 那条射线穿过上边的点：70×50
   的盒子差十像素，小到看不出来，量起来才见。
 - 两个词的距离是每根轴各走那么多，不是斜着走那么多。
-- 不写距离是 60。1cm 在这个语言里一直是 60。
+- 不写距离时走 `spacing` 的数，一开始是 60（1cm 在这个语言里一直是 60）。TikZ 把同一个设置
+  叫 `node distance`，收一对 `x and y`；这里 `spacing 90, 20` 是同一对数，横的方位读第一个、
+  竖的读第二个。差别在作用域：TikZ 放在图的选项里，改一处全图动；这里是一条语句，只改它
+  之后的语句，组里的只属于那个组——与 `layer` 一样，读图是从上往下的。
+- **`spacing` 是语句，不是键。** 键挂在某一条语句上，说的是那一条；默认距离是"之后所有
+  不写距离的坐标"的事，只有按文本顺序读的一层状态能表达。
 - 方向在语句自己的坐标系里读：转过 90° 的组里 `below` 跟着转。
 - **它是坐标，不是键。** `(load right 40)` 能进 `rect`、能进 `line`、能再套 `+ (0, 10)`；
   `right=40 of load` 只能贴在语句后面。位置本来就是表达式。
@@ -692,18 +697,21 @@ TikZ 的 `plot file` 与 `plot function` 更远——后者要调外部 gnuplot�
 
 ## 几何计算
 
-### `grid` 的三处差异
+### `grid`：相位两种，末边不硬补
 
 TikZ 的 `\draw (1,1) grid (3,3)` 一条路径画完，我们用一条 `grid` 生成 N 条 `Item::Line`。
-三处与它不同，都是有意：
+两处与它不同，都是有意：
 
-1. **相位挂在两个角的最小值**，不是原点。TikZ 取 `ceil(min/step)·step`
-   （`pgfcorepathconstruct.code.tex:1149-1156`），因为它的坐标常从原点长出来；我们的坐标是绝对
-   画布，数据框的角是任意的，角点相位才能让网格贴住框。原点相位会让 70 这条框边没有线。
+1. **相位默认在原点，另有 `phase=corner`。** 默认这一种就是 PGF 的：第一条线是
+   `ceil(近角/step)·step`（`pgfcorepathconstruct.code.tex:1149-1156` 用整数除法截断，商为负
+   时正好等于向上取整），所以框角不是步长的整数倍时那边没有线。手册的图都这么画，用同一个
+   相位，读者拿手册核图时不用换一套脑。数据框要四条边都压线，写 `phase=corner`，相位改挂
+   两角的最小值。TikZ 没有这个键：它要么把框挪到格子上，要么给整个 scope 加 `xshift`，两种
+   都动到别的东西。
 2. **末边不硬补。** TikZ 用 `−0.01pt` 的补偿补末线，越过 0.01pt 就丢（手册自己写着 "the last
    lines of a grid may be omitted"）。我们用 1e-3 px 容差、不缩进、不补边框。代价是：跨度不是
-   step 整数倍时只有一边闭合——`(70,40)-(510,420) step=40` 竖线正好到 510，横线只到 400。
-   要四边闭合就另写一条 `rect`，这条写进了规范，否则会被当成 bug 报上来。
+   step 整数倍时那边没有线——`(70,40)-(510,420) step=40` 竖线到 480，横线到 400。要边线就
+   另写一条 `rect`，这条写进了规范，否则会被当成 bug 报上来。
 3. **虚线各自起相。** TikZ 的网格是一条路径，dash 相位跨线连续，角上的 dash 会被切断；我们
    每条线一个图元，各自起相——虚线网格这样才整齐。
 
@@ -923,7 +931,6 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 
 **等一个触发**：
 
-- `positioning` 的 `node distance`：TikZ 把它放在图的选项里，一处改全图动；我们没有全局选项层。
 - `edge` 一条语句挂多条边：`edges` 已经覆盖"一个点出发"，缺的是"从路径任意点出发"。
 - `text width` 折行：要把排版交给段落算法，中文还要一张避头尾表。`row` 是一行，折行要的是多行。
 - `tokens` 与字共处：node 还没有"内容"这个概念。
@@ -946,7 +953,7 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | 负半径 | `basiclayer/pgfcorepoints.code.tex:646` | `x=r·cos`、`y=r·sin`，负半径合法（就是镜像） |
 | `tan` | `math/pgfmathfunctions.trigonometric.code.tex:192` | `sin × reciprocal(cos)` |
 | `reciprocal(0)` | `math/pgfmathfunctions.basic.code.tex:203` | 报 "cannot divide any number by zero"——`tan(90)` 在 TikZ 里是错误 |
-| `grid` 相位 | `basiclayer/pgfcorepathconstruct.code.tex:1149-1156` | 首线 `ceil(min/step)·step`，相位挂在**原点** |
+| `grid` 相位 | `basiclayer/pgfcorepathconstruct.code.tex:1149-1156` | 首线 `ceil(近角/step)·step`，相位在**原点**；这里照做，`phase=corner` 是另一挂法 |
 | `grid` 末线 | 同上 `:1172-1184` | 越过 `yb` 后退 0.01pt 硬补；超过就丢（手册承认 "last lines may be omitted"） |
 | `grid` 与变换 | `pgfmanual-en-tikz-paths.tex:610` | "All coordinate transformations apply to the grid" |
 | `rounded corners` | `pgfmanual-en-tikz-paths.tex:385`、`:393`、`:406-411` | 参数是 **inset**，不是半径；inset 不随 `scale` 缩；中途开关在这里写成列表，`0` 即 `sharp corners` |
@@ -975,6 +982,7 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | `even odd rule` | `pgfmanual-en-tikz-actions.tex:762`、`:804` | `nonzero rule` 与 `even odd rule` 是两个开关，前者是默认；奇偶按穿过次数，非零按方向 |
 | `double` | `pgfmanual-en-tikz-actions.tex:515-538`、`:563` | 同一条路径画两遍：先 `2 × 线宽 + 芯宽` 描边框色，再按芯宽描芯色；`double distance` 初始 0.6pt，这里叫 `core=`，不写即线宽；`between line centers` 数的是中心距，芯 = 中心距 − 线宽 |
 | `at` + `anchor` | `pgfmanual-en-tikz-shapes.tex:1427-1481` | "新节点 south 与旧节点 north 正好差 1cm"；`node distance` 默认 `1cm and 1cm` |
+| `spacing` | `pgfmanual-en-tikz-shapes.tex:1353-1357`、`:1529` | `node distance` 是 `above of=` 那一族用的默认距离，初始 `1cm and 1cm`，量的是**中心距**（这里量边）；这里叫 `spacing`，按轴收一对 |
 | `fit` 取四个方位锚点 | `pgfmanual-en-library-fit.tex:21-60` | 取 `east`/`west`/`north`/`south`；`inner sep` 可负（`:104`） |
 | `circle` 形状的半径 | `pgfmoduleshapes.code.tex:1187-1250` | 半径向量的长度，即半对角线 |
 | `\pgfpointshapeborder` | 同上 | 路径两端停在形状边界 |

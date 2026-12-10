@@ -18,6 +18,15 @@ const GRID_TOL: f32 = 1e-3;
 /// Past this many lines on one axis the lattice is shot noise, not a figure.
 const GRID_MAX: i32 = 2048;
 
+/// Where a `grid`'s lines are measured from: see [`Stmt::Grid`]'s `phase=`.
+#[derive(Clone, Copy, PartialEq)]
+enum Phase {
+    /// Multiples of the step in the statement's own frame, as PGF has it.
+    Origin,
+    /// The near corner, so that the box's left and bottom edges have a line.
+    Corner,
+}
+
 /// How much bigger an ellipse is than the words it holds: PGF multiplies each
 /// half-axis by `1.4142136`, which puts the four corners of the words' frame on
 /// the curve (`pgflibraryshapes.geometric.code.tex:39-40`). A circle needs the
@@ -749,11 +758,13 @@ impl Compiler {
                 .map(|h| xf.unapply(h.p)),
             // Off the shape's edge, then `dist` further in this frame's own
             // axes — which is what makes `(w1 below 42)` follow a turned group.
+            // The two axes have their own distances, so a `spacing 90, 40`
+            // sends `below right` 40 down and 90 right rather than 40 both ways.
             Coord::Aside { base, dir, dist } => {
                 let edge = xf.unapply(self.aside_edge(base, *dir, xf)?);
                 Some(P::new(
-                    edge.x + f32::from(dir.0) * dist,
-                    edge.y + f32::from(dir.1) * dist,
+                    edge.x + f32::from(dir.0) * dist.0,
+                    edge.y + f32::from(dir.1) * dist.1,
                 ))
             }
             Coord::Rel { .. } => None,
@@ -1640,34 +1651,20 @@ impl Compiler {
                         msg: "`grid` 是一组线，没有单一的路径名可用".into(),
                     });
                 }
+                let phase = self.grid_phase(&mut keys);
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`grid`");
 
-                // The lattice is phased on the lower corner, not on the canvas
-                // origin: a data box starts wherever the author put it, and an
-                // origin phase would leave the frame's left edge without a line.
-                let turned = xf.sin.abs() > f32::EPSILON;
-                let (lo, hi, step) = if turned {
-                    // Built in the statement's own space, one line at a time
-                    // mapped — so a turned grid is still a square grid, and its
-                    // corners may be named points like a `rect`'s.
-                    let pa = self.local_point(a, xf, line);
-                    let pb = self.local_point(b, xf, line);
-                    (
-                        P::new(pa.x.min(pb.x), pa.y.min(pb.y)),
-                        P::new(pa.x.max(pb.x), pa.y.max(pb.y)),
-                        *step,
-                    )
-                } else {
-                    let pa = self.point(a, xf, line);
-                    let pb = self.point(b, xf, line);
-                    (
-                        P::new(pa.x.min(pb.x), pa.y.min(pb.y)),
-                        P::new(pa.x.max(pb.x), pa.y.max(pb.y)),
-                        (step.0 * xf.s, step.1 * xf.s),
-                    )
-                };
+                // The lattice is built in the statement's own frame and each
+                // line mapped from there: a turned grid is still a square grid,
+                // and a corner may be a named point like a `rect`'s. Working in
+                // that frame is also what the phase is measured in.
+                let step = *step;
+                let pa = self.local_point(a, xf, line);
+                let pb = self.local_point(b, xf, line);
+                let lo = P::new(pa.x.min(pb.x), pa.y.min(pb.y));
+                let hi = P::new(pa.x.max(pb.x), pa.y.max(pb.y));
                 let span = (hi.x - lo.x, hi.y - lo.y);
                 // A step of zero switches that direction off, which is how TikZ
                 // draws a grid of one direction only: "if the x-step or y-step
@@ -1704,40 +1701,41 @@ impl Compiler {
                     return;
                 }
                 let nx = if step.0 > 0.0 {
-                    self.grid_steps(span.0, step.0, "x", line)
+                    self.grid_steps(lo.x, hi.x, step.0, phase, "x", line)
                 } else {
                     None
                 };
                 let ny = if step.1 > 0.0 {
-                    self.grid_steps(span.1, step.1, "y", line)
+                    self.grid_steps(lo.y, hi.y, step.1, phase, "y", line)
                 } else {
                     None
                 };
+                // A direction that was asked for and could not be fitted has
+                // been reported; half a lattice is not what the author asked
+                // for, so the statement draws nothing.
                 if (step.0 > 0.0 && nx.is_none()) || (step.1 > 0.0 && ny.is_none()) {
                     return;
                 }
-                let place = |x: f32, y: f32| {
-                    if turned {
-                        xf.apply(P::new(x, y))
-                    } else {
-                        P::new(x, y)
+                let place = |x: f32, y: f32| xf.apply(P::new(x, y));
+                if let Some((x0, n)) = nx {
+                    for k in 0..n {
+                        let x = x0 + k as f32 * step.0;
+                        self.push(Item::Line {
+                            pts: vec![place(x, lo.y), place(x, hi.y)],
+                            closed: false,
+                            style,
+                        });
                     }
-                };
-                for k in 0..=nx.unwrap_or(-1) {
-                    let x = lo.x + k as f32 * step.0;
-                    self.push(Item::Line {
-                        pts: vec![place(x, lo.y), place(x, hi.y)],
-                        closed: false,
-                        style,
-                    });
                 }
-                for k in 0..=ny.unwrap_or(-1) {
-                    let y = lo.y + k as f32 * step.1;
-                    self.push(Item::Line {
-                        pts: vec![place(lo.x, y), place(hi.x, y)],
-                        closed: false,
-                        style,
-                    });
+                if let Some((y0, n)) = ny {
+                    for k in 0..n {
+                        let y = y0 + k as f32 * step.1;
+                        self.push(Item::Line {
+                            pts: vec![place(lo.x, y), place(hi.x, y)],
+                            closed: false,
+                            style,
+                        });
+                    }
                 }
             }
             Stmt::Circle {
@@ -2290,7 +2288,10 @@ impl Compiler {
             Stmt::Group { .. }
             | Stmt::Point { .. }
             | Stmt::Style { .. }
-            | Stmt::Layer { .. } => {}
+            | Stmt::Layer { .. }
+            // `spacing` was read while parsing, where the coordinates that obey
+            // it are written; nothing is left for the drawing.
+            | Stmt::Spacing { .. } => {}
         }
     }
 
@@ -2700,7 +2701,10 @@ impl Compiler {
             Coord::Aside { base, dir, dist } => match self.aside_edge(base, *dir, xf) {
                 Some(edge) => {
                     let p = xf.unapply(edge);
-                    P::new(p.x + f32::from(dir.0) * dist, p.y + f32::from(dir.1) * dist)
+                    P::new(
+                        p.x + f32::from(dir.0) * dist.0,
+                        p.y + f32::from(dir.1) * dist.1,
+                    )
                 }
                 None => {
                     self.diags.push(Diag {
@@ -2944,39 +2948,94 @@ impl Compiler {
         None
     }
 
-    /// How many steps one axis takes, or a diagnostic. A step that leaves only
-    /// the corner line is not a lattice, and one that makes thousands is shot
-    /// noise — both are said here instead of drawn.
+    /// `phase=`: where the lattice is pinned along both axes.
+    ///
+    /// The default is PGF's: on this statement's own origin, so that the lines
+    /// are the multiples of the step (`pgfcorepathconstruct.code.tex:1150-1156`).
+    /// `corner` pins the first line to the near corner instead, which frames a
+    /// data box whose corner is not a multiple of the step.
+    fn grid_phase(&mut self, keys: &mut Keys) -> Phase {
+        let Some(k) = keys.take("phase") else {
+            return Phase::Origin;
+        };
+        match k.value {
+            Some(Value::Ident(word)) => match word.as_str() {
+                "origin" => Phase::Origin,
+                "corner" => Phase::Corner,
+                _ => {
+                    self.diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: format!(
+                            "`phase={word}` 不认识；有两个：`origin`（连上原点，与 TikZ 一样）\
+                             与 `corner`（贴着两个角的最小值）"
+                        ),
+                    });
+                    Phase::Origin
+                }
+            },
+            _ => {
+                self.diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`phase=` 要一个词：`origin` 或 `corner`".to_string(),
+                });
+                Phase::Origin
+            }
+        }
+    }
+
+    /// The first line of one axis and how many there are, or a diagnostic.
+    ///
+    /// A step that leaves fewer than two lines is not a lattice, and one that
+    /// makes thousands is shot noise — both are said here instead of drawn.
     fn grid_steps(
         &mut self,
-        span: f32,
+        lo: f32,
+        hi: f32,
         step: f32,
+        phase: Phase,
         axis: &str,
         line: u32,
-    ) -> Option<i32> {
-        let last = ((span + GRID_TOL) / step).floor();
-        if last < 1.0 {
+    ) -> Option<(f32, i32)> {
+        // PGF's first line: the integer part of `lo / step`, then one step up
+        // if that landed below the corner — `\divide` truncates toward zero,
+        // which for a negative quotient is already a rounding up
+        // (`pgfcorepathconstruct.code.tex:1150-1156`). `phase=corner` simply
+        // starts at the corner.
+        let start = match phase {
+            Phase::Origin => {
+                let k = ((lo - GRID_TOL) / step).ceil() * step;
+                // `ceil` of a small negative number is -0, and a stamp of `-0`
+                // in the SVG is a different byte from `0`.
+                if k == 0.0 { 0.0 } else { k }
+            }
+            Phase::Corner => lo,
+        };
+        let count = ((hi + GRID_TOL - start) / step).floor() + 1.0;
+        if count < 2.0 {
             self.diags.push(Diag {
                 line,
                 col: 1,
                 msg: format!(
-                    "`grid` 的 `step=` 太大：{axis} 向跨度 {span} 只放得下一条边线，不成网格"
+                    "`grid` 的 `step=` 太大：{axis} 向从 {lo} 到 {hi} 只落得下 {} 条线，\
+                     不成网格；把 `step=` 调小，或者让框多跨一格",
+                    count.max(0.0)
                 ),
             });
             return None;
         }
-        if last > GRID_MAX as f32 {
+        if count > GRID_MAX as f32 {
             self.diags.push(Diag {
                 line,
                 col: 1,
                 msg: format!(
-                    "`grid` 太密：{axis} 向会有 {} 条线，上限是 {GRID_MAX}；把 `step=` 调大",
-                    last + 1.0
+                    "`grid` 太密：{axis} 向会有 {count} 条线，上限是 {GRID_MAX}；把 `step=` 调大"
                 ),
             });
             return None;
         }
-        Some(last as i32)
+        Some((start, count as i32))
     }
 
     /// Rejects `arrow` on an open path with no length: the head would have no

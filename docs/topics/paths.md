@@ -231,17 +231,40 @@ arc center=(176, 45) r=34 from=0 to=-90 width=5 stroke=hot arrow=end;
 
 ### 网格
 
-`grid` 的两个角定框，`step=` 定格子的边长，一个数或一对数。框的相位挂在两角的最小值上：
-下边与左边各压着一条线，上边与右边只在跨度是步长的整数倍时才有。手册的 `\pgfpathgrid` 挂的是原点：`(0,0)` 在框内时就过原点，角上不一定有
-线，凑不巧最后一条还会因为舍入被省掉（`pgfmanual-en-tikz-paths.tex:669`）。同一句话在两
-家的线落在不同位置：这一句在这里是 15、45、…、225，手册从原点量是 30、60、…、210。
-
-一条语句发十一条线，IR 里没有"网格"这种东西：每条都是 `Item::Line`，各自带这句的墨。
-一组线没有单一的路径，`name=` 因此写不上去。
+`grid` 的两个角定框，`step=` 定格子的边长，一个数或一对数。线落在步长的整数倍处：
+相位挂在语句自己的原点上，和 TikZ 的 `\pgfpathgrid` 一样
+（`pgfmanual-en-tikz-paths.tex:669`）。框的角不是步长的整数倍时，那一边就没有线。
 
 ```hxs
 rect (0, 0) (240, 90) fill=bg;
 grid (15, 15) (225, 75) step=30 stroke=text_dim;
+rect (15, 15) (225, 75) stroke=accent;
+```
+
+<!-- fig grid-origin -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 30 -15 L 30 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -15 L 60 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -15 L 90 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -15 L 120 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -15 L 150 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -15 L 180 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -15 L 210 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 15 -30 L 225 -30" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 15 -60 L 225 -60" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<rect x="15" y="-75" width="210" height="60" rx="0" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+竖线落在 30、60、…、210，横线落在 30 与 60，框却在 15、225 与 15、75：四条边上都
+没有线。青色的 `rect` 把框描出来，缺口是这条规则的样子。
+
+`phase=corner` 从两角的最小值起量，同一个框就有边线：
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+grid (15, 15) (225, 75) step=30 phase=corner stroke=text_dim;
 ```
 
 <!-- fig grid -->
@@ -261,15 +284,19 @@ grid (15, 15) (225, 75) step=30 stroke=text_dim;
 </svg>
 <!-- /fig -->
 
-竖线八条，横线三条。跨度 210 与 60 都是 30 的整数倍，上边与右边也才有线，四条边各压着一条。
+竖线八条，横线三条，下边与左边各压着一条。跨度 210 与 60 都是 30 的整数倍，上边与右边
+也才有线；框不齐的时候那两条仍要自己描。数据框要四边齐的时候用这个挂法。
+
+一句 `grid` 发若干条线，IR 里没有"网格"这种东西：每条都是 `Item::Line`，各自带这句的
+墨。一组线没有单一的路径，`name=` 因此写不上去。
 
 `step=` 的一项写 0，那一向就不画。手册把两向分开写成 `xstep=` 与 `ystep=`，`ystep=0` 就是
 后一种（`pgfmanual-en-tikz-paths.tex:656`）；两向都为 0 就没有线可画，负数的步长也报错。
 
 ```hxs
 rect (0, 0) (240, 90) fill=bg;
-grid (15, 15) (110, 75) step=(40, 0) stroke=text_dim;
-grid (130, 15) (225, 75) step=(0, 30) stroke=text_dim;
+grid (15, 15) (110, 75) step=(40, 0) phase=corner stroke=text_dim;
+grid (130, 15) (225, 75) step=(0, 30) phase=corner stroke=text_dim;
 ```
 
 <!-- fig grid-one-way -->

@@ -3,7 +3,8 @@
 //! TikZ's `below=of w1` is one of the two things the `positioning` library is
 //! for: the gap is measured from border to border, so a shape that grows does
 //! not push its neighbours away. The other is `node distance`, which is what a
-//! bare `below` falls back to.
+//! bare `below` falls back to; here that is `spacing`, and a group keeps the
+//! number written inside it.
 //!
 //! This file guards the measurement: the step starts at the edge, not the
 //! centre; the default is one centimetre; a corner steps along both axes; and a
@@ -183,4 +184,88 @@ fn a_placed_shape_is_still_one_item() {
         .filter(|i| matches!(i, Item::Circle { .. }))
         .count();
     assert_eq!(circles, 2, "两个圆就是两条 Circle");
+}
+
+/// `spacing` moves the default a bare `below` walks, the way TikZ's
+/// `node distance` does. It is written once and read by every statement after
+/// it.
+#[test]
+fn spacing_moves_the_default_step() {
+    let fig = ok("circle (100, 100) r=20 name=a;\n\
+                  spacing 90;\n\
+                  circle (a below) r=5 name=b;");
+    let b = centre(&fig, "b");
+    assert!((b.y - (-10.0)).abs() < 1e-3, "100 − 20 − 90 = −10：{b:?}");
+    let fig = ok("circle (100, 100) r=20 name=a;\n\
+                  spacing 90, 30;\n\
+                  circle (a below) r=5 name=b;\n\
+                  circle (a right) r=5 name=c;");
+    let b = centre(&fig, "b");
+    assert!((b.y - 50.0).abs() < 1e-3, "纵向读书写里的第二个数：{b:?}");
+    let c = centre(&fig, "c");
+    assert!((c.x - 210.0).abs() < 1e-3, "横向读第一个数：{c:?}");
+    assert!((c.y - 100.0).abs() < 1e-3, "{c:?}");
+}
+
+/// A corner reads both numbers: `below right` walks 30 down and 90 right, not
+/// 90 both ways.
+#[test]
+fn a_corner_reads_both_numbers() {
+    let fig = ok("circle (100, 100) r=20 name=a;\n\
+                  spacing 90, 30;\n\
+                  circle (a below right) r=5 name=b;");
+    let b = centre(&fig, "b");
+    let s = 20.0 * std::f32::consts::FRAC_1_SQRT_2;
+    assert!((b.x - (100.0 + s + 90.0)).abs() < 1e-3, "{b:?}");
+    assert!((b.y - (100.0 - s - 30.0)).abs() < 1e-3, "{b:?}");
+}
+
+/// A written distance is not the default and is not touched by `spacing`.
+#[test]
+fn a_written_distance_ignores_spacing() {
+    let fig = ok("circle (100, 100) r=20 name=a;\n\
+                  spacing 200;\n\
+                  circle (a below 10) r=5 name=b;");
+    let b = centre(&fig, "b");
+    assert!((b.y - 70.0).abs() < 1e-3, "100 − 20 − 10 = 70：{b:?}");
+}
+
+/// `spacing` reaches the statements after it and no further back: the figure
+/// reads top-down, and a setting is not a rewinding.
+#[test]
+fn spacing_does_not_reach_backwards() {
+    let fig = ok("circle (100, 100) r=20 name=a;\n\
+                  circle (a below) r=5 name=before;\n\
+                  spacing 200;\n\
+                  circle (a below) r=5 name=after;");
+    let before = centre(&fig, "before");
+    assert!((before.y - 20.0).abs() < 1e-3, "{before:?}");
+    let after = centre(&fig, "after");
+    assert!((after.y - (-120.0)).abs() < 1e-3, "{after:?}");
+}
+
+/// A `spacing` inside a group is that group's, like the transform written on
+/// it: the statement after the block reads the old number again.
+#[test]
+fn a_group_keeps_its_own_spacing() {
+    let fig = ok("circle (100, 100) r=20 name=a;\n\
+                  group {\n\
+                    spacing 200;\n\
+                    circle (a below) r=5 name=inside;\n\
+                  }\n\
+                  circle (a below) r=5 name=outside;");
+    let inside = centre(&fig, "inside");
+    assert!((inside.y - (-120.0)).abs() < 1e-3, "{inside:?}");
+    let outside = centre(&fig, "outside");
+    assert!((outside.y - 20.0).abs() < 1e-3, "{outside:?}");
+}
+
+/// A negative spacing would walk the other way and overlap the shape it starts
+/// from, which is what a different word is for.
+#[test]
+fn a_negative_spacing_says_so() {
+    let message = err("spacing -5;");
+    assert!(message.contains("不能是负数"), "{message}");
+    let message = err("spacing 10, -5;");
+    assert!(message.contains("不能是负数"), "{message}");
 }

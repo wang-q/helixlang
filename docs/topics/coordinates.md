@@ -706,6 +706,58 @@ circle (r right above 40) r=4 fill=match;
 </svg>
 <!-- /fig -->
 
+### 不写距离时走多远
+
+`spacing` 定的是 `(r right)` 这种不写距离时的默认值，一开始是 60。它收一个数，或一对数：
+`spacing 90, 20` 之后横的方位走 90、竖的走 20，写成角时两根轴各读自己的数。TikZ 把同一个
+设置叫 `node distance`，收的也是一对（`pgfmanual-en-tikz-shapes.tex:1353-1357`）。
+
+它管的是写在它之后的语句：先排好的点不会因为后加的 `spacing` 而移动。组里的 `spacing`
+只属于那个组，出了 `}` 又回到组外的数。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+rect (60, 90) (130, 130) name=r corner=6 fill=track stroke=text_dim width=1;
+spacing 90, 20;
+line (r.east) (r right) stroke=text_dim dash=3,3;
+line (r.south) (r below) stroke=text_dim dash=3,3;
+circle (r right) r=4 fill=accent;
+circle (r below) r=4 fill=match;
+circle (r right below) r=4 fill=warm;
+```
+
+<!-- fig spacing -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<rect x="60" y="-130" width="70" height="40" rx="6" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 130 -110 L 220 -110" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<path d="M 95 -90 L 95 -70" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<circle cx="220" cy="-110" r="4" fill="#73d9ff"/>
+<circle cx="95" cy="-70" r="4" fill="#6bf2ad"/>
+<circle cx="220" cy="-70" r="4" fill="#ffb861"/>
+</svg>
+<!-- /fig -->
+
+青色的点从右边出去 90，绿色的从下边出来 20，橙色的那个写在角上，横着走 90、竖着走 20。
+两段虚线就是这两个数。
+
 ### 两点之间的几分之几
 
 `(a ! 0.25 ! b)` 是 `a` 到 `b` 这条直线的四分之一处。它量的是直线，`(s, t)` 量的是路径，

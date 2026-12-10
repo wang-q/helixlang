@@ -77,14 +77,16 @@ pub enum Coord {
     /// that way — TikZ's `below=of w1` with `on grid` off, which measures from
     /// border to border so the gap does not change when a shape grows.
     ///
-    /// `dir` is a pair of signs (see [`DIRS`]); `dist` is how far along it.
+    /// `dir` is a pair of signs (see [`DIRS`]); `dist` is how far along it, one
+    /// number per axis, so a written `42` walks 42 both ways and the `spacing`
+    /// in force walks its own number each way.
     Aside {
         /// The thing whose edge this starts from.
         base: String,
         /// Which way, as `(±1, ±1)`.
         dir: (i8, i8),
-        /// How far past that edge.
-        dist: f32,
+        /// How far past that edge, along x and along y.
+        dist: (f32, f32),
     },
     /// `(o -| p)`, `(o + (0, 6))`, `(a ! 0.5 ! b)`: a coordinate computed from
     /// others. The operators read left to right, and each one sees the result so
@@ -585,6 +587,19 @@ pub enum Stmt {
         /// Line the `layer` word is on, for diagnostics about it.
         line: u32,
     },
+    /// `spacing x[, y];`
+    ///
+    /// How far `(名字 below)` walks when no distance is written, along each
+    /// axis. TikZ writes the same setting as `node distance=1cm and 2cm`; the
+    /// figure is not changed by this statement, only what later ones measure.
+    Spacing {
+        /// Along the x axis, for `left` and `right`.
+        x: f32,
+        /// Along the y axis, for `above` and `below`.
+        y: f32,
+        /// Line the statement starts on, for diagnostics.
+        line: u32,
+    },
 }
 
 impl Stmt {
@@ -612,7 +627,8 @@ impl Stmt {
             | Stmt::Tree { line, .. }
             | Stmt::Group { line, .. }
             | Stmt::Style { line, .. }
-            | Stmt::Layer { line, .. } => *line,
+            | Stmt::Layer { line, .. }
+            | Stmt::Spacing { line, .. } => *line,
         }
     }
 }
@@ -664,6 +680,7 @@ pub fn parse(src: &str) -> Result<Vec<Stmt>, Vec<Diag>> {
         at: 0,
         diags,
         last_line: 1,
+        spacing: (ASIDE, ASIDE),
     };
     let mut out = Vec::new();
     loop {
@@ -1028,6 +1045,10 @@ struct Parser {
     at: usize,
     diags: Vec<Diag>,
     last_line: u32,
+    /// What `(名字 below)` walks when no distance is written. `spacing` moves
+    /// it, and a group puts it back, because a setting a block makes is a
+    /// setting for that block.
+    spacing: (f32, f32),
 }
 
 impl Parser {
@@ -1227,6 +1248,29 @@ impl Parser {
                 line: tok.line,
             });
         }
+        if word == "spacing" {
+            let x = self.number()?;
+            let y = if self.eat(&Tok::Comma) {
+                self.number()?
+            } else {
+                x
+            };
+            if x < 0.0 || y < 0.0 {
+                return Err(Diag {
+                    line: tok.line,
+                    col: tok.col,
+                    msg: format!(
+                        "`spacing` 量的是边上出去多远，不能是负数，这里 {x},{y}"
+                    ),
+                });
+            }
+            self.spacing = (x, y);
+            return Ok(Stmt::Spacing {
+                x,
+                y,
+                line: tok.line,
+            });
+        }
         let atoms = self.atoms()?;
         if word == "row" {
             let mut at = None;
@@ -1308,7 +1352,11 @@ impl Parser {
                     msg: "`group` 后面要有 `{ … }`".to_string(),
                 });
             }
+            let saved = self.spacing;
             let body = self.block()?;
+            // A `spacing` inside the block was for the block: the settings a
+            // group makes are the settings the group keeps.
+            self.spacing = saved;
             return Ok(Stmt::Group { keys, body, line });
         }
         build_stmt(&word, atoms, tok.line, tok.col)
@@ -1936,9 +1984,12 @@ impl Parser {
                     let dist = match self.peek().map(|t| t.tok.clone()) {
                         Some(Tok::Num(n)) => {
                             self.at += 1;
-                            n as f32
+                            (n as f32, n as f32)
                         }
-                        _ => ASIDE,
+                        // No distance written: what `spacing` last said, an axis
+                        // at a time. TikZ's `node distance=1cm and 2cm` is the
+                        // same pair, and its `above of` reads the vertical half.
+                        _ => self.spacing,
                     };
                     return Ok((
                         Coord::Aside {
@@ -3075,10 +3126,10 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
 }
 
 /// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 20] = [
+pub const STATEMENTS: [&str; 21] = [
     "line", "curve", "bend", "parabola", "brace", "row", "arc", "wedge", "rect", "grid",
     "circle", "text", "math", "point", "meet", "tree", "group", "style", "layer",
-    "edges",
+    "spacing", "edges",
 ];
 
 fn nearest_suffix(word: &str, candidates: &[&str]) -> String {

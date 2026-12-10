@@ -42,7 +42,7 @@ let lab = $( $cy - 16 );
 
 // 网格：±1.5 圈住整圆，每 0.5 一格。0 那两条与轴重合，轴画在后面盖住。
 style grid = stroke=border width=0.8;
-grid ($gl, $gb) ($gr, $gt) step=$h style=grid;
+grid ($gl, $gb) ($gr, $gt) step=$h phase=corner style=grid;
 
 // 两条轴，各长出去半格，箭头只挂在有端点的 path 上。
 style axis = stroke=text_secondary width=1.4 cap=round arrow=end;

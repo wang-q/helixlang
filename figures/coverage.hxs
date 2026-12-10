@@ -13,7 +13,7 @@ layer 0;
 rect (0, 0) (640, 360) fill=bg;
 
 style lattice = stroke=border width=1 dash=2,4;
-grid (80, 60) (600, 300) step=(40, 40) style=lattice;
+grid (80, 60) (600, 300) step=(40, 40) phase=corner style=lattice;
 
 layer 1;
 // 一条折线：整张表按行序接起来，一行一个点。
