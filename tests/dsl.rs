@@ -399,33 +399,33 @@ fn an_arc_may_not_turn_a_full_circle_or_more() {
         let message = err(src);
         assert!(message.contains(want), "{src} → {message}");
     }
-    // Within one turn either sign is fine: a negative difference is folded up.
+    // Within one turn either sign is fine, and they are different arcs.
     ok("arc center=(0, 0) r=10 from=0 to=-90;");
     ok("arc center=(0, 0) r=10 from=350 to=10;");
 }
 
-/// `to − from` may be negative; the turn is folded into `0..360` and the item
-/// stores the folded end, so every consumer reads one span. `0 → −90` is 270°,
-/// not a quarter turn the other way.
+/// `to − from` keeps its sign, and the sign is the direction: `0 → −90` is a
+/// quarter turn the other way (PGF's `\pgfpatharc`, `pgfcorepathconstruct.code.tex:276`),
+/// and `350 → 10` is 340° the long way round, not 20° across zero.
 #[test]
-fn an_arc_folds_its_turn_and_stores_the_folded_end() {
+fn an_arc_keeps_the_sign_of_its_turn() {
     let fig = ok("arc center=(0, 0) r=10 from=350 to=10;");
     let Item::Arc { from, to, .. } = fig.items[0] else {
         panic!("一个弧");
     };
-    assert_eq!((from, to), (350.0, 370.0));
+    assert_eq!((from, to), (350.0, 10.0));
 
     let fig = ok("arc center=(0, 0) r=10 from=0 to=-90;");
     let Item::Arc { from, to, .. } = fig.items[0] else {
         panic!("一个弧");
     };
-    assert_eq!((from, to), (0.0, 270.0));
+    assert_eq!((from, to), (0.0, -90.0));
 
-    let fig = ok("wedge center=(0, 0) inner=20 outer=40 from=350 to=10;");
+    let fig = ok("wedge center=(0, 0) inner=20 outer=40 from=90 to=0;");
     let Item::Wedge { from, to, .. } = fig.items[0] else {
         panic!("一块扇形");
     };
-    assert_eq!((from, to), (350.0, 370.0));
+    assert_eq!((from, to), (90.0, 0.0));
 }
 
 /// A layer is a cut in the drawing order, not a property of each item: the file

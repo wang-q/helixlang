@@ -5,11 +5,19 @@
 
 ## 这一轮落了什么
 
-- **`docs/topics/paths.md`**（本次提交）。手册第 14 章与第 15 章的对照页，先落第 14 章前
-  三节四张卡：`### 一句一段`（一句一条连续路径，手册的 move-to 用分号代替）、
+- **`docs/topics/paths.md`**（本次提交）。手册第 14 章与第 15 章的对照页，已写到第 7 节，
+  八张卡：`### 一句一段`（一句一条连续路径，手册的 move-to 用分号代替）、
   `### 接不接`（一条语句的拐点按 miter 连，两条语句只是碰巧共点）、`### 收口`（`close`
-  补起点那个角，写回坐标只有一半）、`### 四个点`（`curve` 与控制多边形）。页尾「没有的」
-  记了 `line join`、`arc` 方向、`grid` 相位、`parabola` 等不做项。
+  补起点那个角，写回坐标只有一半）、`### 四个点`（`curve` 与控制多边形）、`### 矩形`
+  （手册的 `rectangle` 是路径算子，这里是语句）、`### 圆角`（`corner=` 是内缩量、一条语句
+  一个值）、`### 圆与椭圆`（手册括号里是半径、这里是圆心）、`### 弧`（方向的读法）。
+  页尾「没有的」记了 `line join`、`grid` 相位、`parabola` 等不做项。
+- **`arc` 的方向照 PGF**。`to` 大于 `from` 逆时针、小于顺时针，差按写出来的算，不折回一圈
+  （`pgfcorepathconstruct.code.tex:276`）。改动四处：`compile.rs` 的 `arc_span` 交出带符号的
+  差、`wedge` 的同一个键同一个读法（`0.5 ≤ |span| ≤ 359.5`）；`svg.rs` 的 `sweep-flag` 看
+  符号、`large-arc` 看绝对值，`wedge` 的内弧取反；`geom.rs` 的 `sweep_of` 只剩一个减法。
+  `0 → −90` 从此是顺时针的四分之一，`350 → 10` 是顺时针 340°（要短的 20° 写 `350 → 370`）。
+  语料里没有负的差，五份金样与 17 张坐标图一个字节没动。
 - **`cap=round` 不再顺带改拐角**（`src/svg.rs`）。原来写 `stroke-linecap="round"` 时也写
   `stroke-linejoin="round"`，而 `HELIXLANG.md` 的未决清单早写着"`cap=round` 只管端头，
   折角按 miter"。TikZ 的 `line cap` 与 `line join` 是两个键，SVG 的默认 join 也是 miter。
@@ -67,10 +75,10 @@
 
 ## 未决
 
-- **第 14 章其余小节**。接着要做的是 `arc` 的方向（手册 `:276` 说 `to` 小于 `from` 就
-  顺时针，这里折成 270°，`docs/topics/paths.md` 记着）、`grid` 的相位（手册挂原点、这里挂
-  框角）、`rounded corners` 的中途开关与不同半径（现在 `corner=` 一条语句一个值），然后是
-  第 15 章的 `line join`、`double`、`even odd rule`。顺序按图等谁先来。
+- **第 14 章其余小节**。接着要做的是 `grid` 的相位（手册挂原点、这里挂框角，
+  `src/compile.rs:1277` 有理由）、`rounded corners` 的中途开关与每个角不同的数（现在
+  `corner=` 一条语句一个值），然后是第 15 章的 `line join`、`double`、`even odd rule`。
+  顺序按图等谁先来。
 - 两条提交标题是坏的：`53df6ed`（379 字符）、`073207d`（406 字符）。`git commit -F`
   的文件里 subject 后缺一个空行，git 把整段正文当成了标题。改要 rebase、hash 会变；
   没有远端，代价小，等决定。
@@ -79,10 +87,9 @@
 
 ## 下一轮的候选
 
-- **`arc` 的方向**。PGF 的 `\pgfpatharc` 按 `to` 与 `from` 的大小定方向
-  （`pgfcorepathconstruct.code.tex:276`），这里一律折成正角。改 `arc_span` / `sweep_of` /
-  `src/svg.rs` 的 sweep-flag 三处，连同 `wedge` 与 `tests/dsl.rs` 那条"负角折成正角"的
-  约定一起改，`docs/topics/paths.md` 的「没有的」那一条就可以删。
+- **`grid` 的相位**。手册让网格挂在原点（`pgfmanual-en-tikz-paths.tex:669`），这里挂在框的
+  两角最小值上，理由写在 `src/compile.rs:1277`（框的左边与下边各要有一条线）。改成手册那样
+  要先决定数据框的边线从哪儿来。
 - **直线与直线的交点**。圆与圆、圆与直线已有闭式解；两条直线更简单，加上之后画垂足、
   中线这类图不必再摆辅助线。
 - **手册 142 页那张综合图**（四个形状、三种线）。缺两样：一条折线在中间形状处各裁一次

@@ -116,7 +116,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `curve` | `curve <p0> <c1> <c2> <p1> 键…;` | 三次贝塞尔，四个点都要写 |
 | `bend` | `bend <起点> <终点> [angle=<度>] 键…;` | 三次弧：两端各偏弦 `angle`（默认 30，即 TikZ 的 `bend angle`），控制点在各端 `0.3915` 处 |
 | `edges` | `edges <起点> [公用键…] { (<终点>) [angle=<度>] 键…; … }` | 一条语句挂几条边：每一臂就是一条 `line`（有 `angle=` 时是一条 `bend`） |
-| `arc` | `arc center=<坐标> r=<数> from=<度> to=<度> 键…;` | 圆弧，角度逆时针；`to` 比 `from` 小的差折回一圈，`from=0 to=-90` 是 270°（TikZ 在这处画顺时针的四分之一，见 `paths.md`「没有的」） |
+| `arc` | `arc center=<坐标> r=<数> from=<度> to=<度> 键…;` | 圆弧：`to` 比 `from` 大就逆时针，小就顺时针，差按写出来的算（`from=0 to=-90` 是顺时针的四分之一，`from=350 to=10` 是顺时针走 340°，与 TikZ 的 `arc (350:10:…)` 同一条，`pgfcorepathconstruct.code.tex:276`） |
 | `wedge` | `wedge center=<坐标> inner=<数> outer=<数> from=<度> to=<度> 键…;` | 环形扇区（轮盘、进度环那一格）；两条半径夹一圈带子，`fill` 填带子、`stroke` 描轮廓 |
 | `rect` | `rect <角> <角> 键…;` / `rect <点> size=(宽, 高) [anchor=<方位>] 键…;` / `rect fit <坐标>… [pad=<数>] 键…;` | 三种写法，见下；`corner=` 磨圆角，`name=` 给九个方位（§2.4） |
 | `ellipse` | `ellipse <中心> size=(宽, 高) [anchor=<方位>] 键…;` / `ellipse fit <坐标>… [pad=<数>] 键…;` | 内接于一个盒子的椭圆；`size=`、字撑开、`fit` 三种，与 `rect` 同一个盒子；`name=` 给九个方位，落点在曲线上；没有两个角的写法 |
@@ -222,8 +222,8 @@ meet (H) (ray) name=G;              // 只有一个交点，不必写 take=
 一个点（点没有边，没有东西可穿）。盒子仍然不收：它没有单一的半径。
 
 **`wedge` 为什么是一条语句，而不是 `line … close fill=`。** 环形扇区**不是凸的**：从任一
-顶点扇开都会把中间那个洞填掉，而洞正是这个形状的意义。`inner=0` 不是错：洞退化成一个点，带子就是整块实心扇形（教程里那个角度扇形）。写死 `inner >= outer`、`to − from` 按
-360° 绕回后必须落在 `0.5°–359.5°` 里（`to < from` 是绕回，不是空区间；两端各留半度，
+顶点扇开都会把中间那个洞填掉，而洞正是这个形状的意义。`inner=0` 不是错：洞退化成一个点，带子就是整块实心扇形（教程里那个角度扇形）。写死 `inner >= outer`、`|to − from|` 必须落在
+`0.5°–359.5°` 里（`to < from` 是往另一边转，跨同样的度数，不是空区间；两端各留半度，
 免得退化成一圈或一条线；整圈用两块拼，一条弧画不出环）
 都在编译期拦下。两个出口
 各按自己的办法填：SVG 是一条 `<path>` 里两条 `A` 加两条半径，`ink` 把内外两条弧拉成
@@ -1555,9 +1555,9 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 | --- | --- |
 | `line` | 每段一个 `Seg::Line`；`close` 时首点不在末尾再写一次，收口那条边由 `Path.closed` 补（它通常**不是**零长） |
 | `curve` | 一个 `Seg::Cubic` |
-| `arc` | 一个 `Seg::Arc`，`from` 照写，`sweep` 沿用写出端的补正：负差补成非负（`delta + 360 · ceil(−delta/360)`）。`0` 因此有两条来路：`from == to` 是真零长，差为 `−360` 的整圈也被绕回成 `0`；正差 `360` 才是整圈，`>360` 原样（`A` 只带 0/1 的 `large-arc`，多出的圈在写出端就丢了）。§10.1 已定把跨度收到 `|to − from| < 360`（整圈两种写法都报错），
+| `arc` | 一个 `Seg::Arc`，`from` 照写，`sweep = to − from` 带符号：正着逆时针、负着顺时针，与写出端的 `large-arc` / `sweep-flag` 同一个数。`0` 只剩一条来路：`from == to` 是真零长；差为 `±360` 的整圈在编译期就报错，`>360` 也报错。§10.1 定了 `|to − from| < 360` 的区间，
 已实现。`closed = false`——弧是开笔画；带 `fill` 时按弦闭（§10.3），`Path` 不看样式 |
-| `wedge` | 外弧（`sweep = (to − from).rem_euclid(360)`，与 `compile` 的合法性检查同一个 span）→ `to` 端那条端线 → 内弧（`r = inner`，**`from` 写 `to`**、`sweep = −span`），`from` 端的端线由 `closed` 补。`inner = 0` 时内弧是零长段，照写，由 `length`/`at` 跳过。这与渲染端描边的点序一致（外弧、端线、内弧反向，再收口） |
+| `wedge` | 外弧（`sweep = to − from`，带符号，与 `compile` 的合法性检查同一个 span）→ `to` 端那条端线 → 内弧（`r = inner`，**`from` 写 `to`**、`sweep = −span`），`from` 端的端线由 `closed` 补。`inner = 0` 时内弧是零长段，照写，由 `length`/`at` 跳过。这与渲染端描边的点序一致（外弧、端线、内弧反向，再收口） |
 | `path` | 逐段翻译：`start` 是游标的起点，`Seg::Line(P)` → `Seg::Line { a: 游标, b: P }`，`Seg::Curve` → `Seg::Cubic { p0: 游标, … }`，`closed` 照抄。圆角折线的收口边是零长（末尾那个贝塞尔已经回到起点），但**整条长度不等于原来那条折线**：切掉四个角少了 `8r`、补上的四个四分之一圆多了 `2πr` |
 | `rect` | `min`/`max` 编译期已归一，`r = min(radius, 半宽, 半高)`（与 `rect_points` 逐字相同）。走法与渲染端的 `rect_points` 同一条（IR 与渲染端都 y 向上，两处都看逆时针；SVG 翻 y 之后纸面上才是顺时针）：`r > 0` 从 `(max.x − r, min.y)` 起，右下弧（`270, +90`）→ 右边 → 右上弧（`0, +90`）→ 上边 → 左上弧（`90, +90`）→ 左边 → 左下弧（`180, +90`），下边由 `closed` 补；`r <= 0` 从 `(min.x, min.y)` 起三条 `Line`，第四条同样由 `closed` 补 |
 | `circle` | 一个 `Arc`，起于 `(cx + r, cy)`，`from = 0, sweep = 360`，`closed = true`——这里的 `closed` 是“没有端点、不给箭头”，不是“还要补一条边”（末点已在起点上；写成 `false` 会让一支圆拿到两支叠在一起的箭头） |
@@ -1795,7 +1795,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 椭圆 | `size=` 是两条轴的全长、字撑开时半轴乘 `√2`（四角落在曲线上）、写死的尺寸按四角判、`min=` 是半轴的下限、边词/角词/角度三种方位、横线与斜线停在曲线上、`fit`、转过成四段曲线、默认墨、`<ellipse>` | `tests/ellipse.rs` |
 | 序列化 | IR → SVG，与入库文件**逐字节**比对；`figures/` 与 `golden/` 两个集合必须相等，`.tsv` 不算样张；`coverage.hxs` 的表由测试自己读 | `tests/golden.rs` + `tests/golden/*.svg` |
 | 题目页 | `docs/topics/*.md` 里每个 `hxs` 块下面那张图就是它画出来的（逐字节）；缺图、缺代码、重名都报；`HXS_FILL=1` 重出 | `tests/topics.rs` |
-| 输出的形状 | 整份文件只有一个 `<svg>`（公式是同一层的 `<g>`）、公式的 `translate` 落在给的锚点上、文件里没有 `id=`（渐变那条 `<linearGradient>` 是唯一的例外） | `tests/svg.rs` |
+| 输出的形状 | 整份文件只有一个 `<svg>`（公式是同一层的 `<g>`）、公式的 `translate` 落在给的锚点上、文件里没有 `id=`（渐变那条 `<linearGradient>` 是唯一的例外）、`arc` 的 `sweep-flag` 跟着转向的符号走 | `tests/svg.rs` |
 | 往返 | `svg(ir)` → 读入 → `ir'`，断言相等（浮点容差 1e-3） | `tests/roundtrip.rs`（读入端落地后） |
 | 视觉 | 画出来像不像 | `hxs` 出 HTML，浏览器里人工看 |
 
@@ -1907,16 +1907,19 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   报"整圈用 `circle`，或拆成两条 180° 的 `arc`"；超出一圈（`|to − from| > 360`）报"一条
   `arc` 只画不足一圈，拆成多条"。`wedge` 的超出一圈报"一条 `wedge` 只画不足一圈，拆成多条"；
   恰好一圈的 `wedge` 落在下面那条 span 校验上，报"整圈用两块拼"（一条 `A` 画不了环）。
-- **方向**：`arc` 恒为**逆时针**（`wedge` 内弧反向收口，见 §3.1）。`span = rem_euclid` 把负差
-  绕回成正角，`350 → 10` 是 20°（跨 0），`0 → −90` 是 **270°**，不是 90°。区间写成
-  `(−360, 360)`，是让 `to − from` 允许为负（负差按绕回取正），不是另立一套顺时针的短弧。
-- **归一**：`Item::Arc` / `Item::Wedge` 的 `to` 归一成 `from + span`，
-  `span = (to − from).rem_euclid(360)`；字段仍是 `from` / `to`，SVG 出口与消费方读同一个跨度。
-  合法输入不再出现“90 与 270”两种画法（`wedge 450` 本身在编译期就报错）。
-- **保留**：`wedge` 的 `span` 校验（`0.5 ≤ span ≤ 359.5`）不动——它管的是"退化成一圈或一条
+- **方向**：`to − from` 的符号就是方向，正着逆时针、负着顺时针，差按写出来的算，不走模。
+  这是 PGF 的读法——"if #2 > #1, the arc is drawn counter-clockwise, otherwise it is
+  clockwise"（`pgfcorepathconstruct.code.tex:276`）。所以 `0 → −90` 是顺时针的四分之一，
+  `350 → 10` 是顺时针 **340°**，要跨 0° 的那 20° 就写 `350 → 370`，与 TikZ 的
+  `arc (350:370:…)` 一样。`wedge` 的两个同名键同一个读法。
+- **归一**：`Item::Arc` / `Item::Wedge` 的 `to` 归一成 `from + span`，`span = to − from`
+  **带符号**；字段仍是 `from` / `to`，SVG 出口（`large-arc` 看 `|span| > 180`、`sweep-flag`
+  看 `span < 0`）与 `geom` 的 `Seg::Arc` 读同一个数。
+- **保留**：`wedge` 的 `span` 校验（`0.5 ≤ |span| ≤ 359.5`）不动——它管的是"退化成一圈或一条
   线"，与跨度上限是两件事。
-- **测试**：`arc 0→360`、`arc 0→450`、`arc 0→−360`、`wedge 0→450` 报错；`arc 350→10`、
-  `wedge 350→10` 仍是 20°；`arc 0→−90` 编得过，`span` 是 270°。
+- **测试**：`arc 0→360`、`arc 0→450`、`arc 0→−360`、`wedge 0→450` 报错；`arc 350→10` 是
+  **−340°**、`arc 0→−90` 是 −90°，`wedge 90→0` 是 −90°；`tests/geom.rs` 拿
+  `arc 270→0` 验长度是 `3πr/2`、中点落在 135°、切向与逆时针相反。
 
 **为什么**：SVG 的 `A` 只能表达一段不超过 360° 的弧，起终点相同还会整段省略（F.6.2）；渲染端
 与 `Path` 按角度采样，能画多圈。一个 `A` 加一种采样不可能同时覆盖整圈与多圈，所以这类图在

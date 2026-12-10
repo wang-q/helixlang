@@ -58,9 +58,8 @@ pub enum Seg {
         p3: P,
     },
     /// Circular arc, from `from` through `sweep` degrees. A positive sweep turns
-    /// counter-clockwise, a negative one clockwise; a source `arc` statement
-    /// always resolves to a non-negative sweep, only a `wedge`'s inner arc is
-    /// negative.
+    /// counter-clockwise, a negative one clockwise; `arc` writes the sign, and a
+    /// `wedge`'s inner arc runs back, so it is the negative of its outer arc.
     Arc {
         /// Centre.
         center: P,
@@ -165,7 +164,7 @@ pub fn resolve(item: &Item) -> Option<Path> {
             to,
             ..
         } => {
-            let span = (to - from).rem_euclid(360.0);
+            let span = to - from;
             Path {
                 segs: vec![
                     Seg::Arc {
@@ -428,15 +427,10 @@ pub fn arrow_ends(path: &Path) -> Option<Ends> {
     })
 }
 
-/// The sweep the SVG writer gives an arc: a negative span is folded up to a
-/// positive one, a zero span stays zero and a span beyond a full turn is kept.
+/// The sweep of an arc item, kept as written: a negative span turns the other
+/// way round, which is what `arc from=0 to=-90` asks for.
 fn sweep_of(from: f32, to: f32) -> f32 {
-    let delta = to - from;
-    if delta < 0.0 {
-        delta + 360.0 * (-delta / 360.0).ceil()
-    } else {
-        delta
-    }
+    to - from
 }
 
 /// The point at `degrees` on a circle.

@@ -318,7 +318,8 @@ pub enum Item {
         /// Stroke and fill.
         style: Style,
     },
-    /// Circular arc, counter-clockwise from `from` to `to`.
+    /// Circular arc, from `from` to `to`, turning the way the sign of
+    /// `to - from` says: counter-clockwise when it is positive.
     Arc {
         /// Centre.
         center: P,
@@ -326,8 +327,8 @@ pub enum Item {
         r: f32,
         /// Start angle in degrees.
         from: f32,
-        /// End angle in degrees, folded to `from + span` with `span` in
-        /// `0..360` — an arc never turns a full circle (see the compiler's
+        /// End angle in degrees, folded to `from + span` with `span` signed in
+        /// `-360..360` — an arc never turns a full circle (see the compiler's
         /// `arc_span`), so one span describes it for every backend.
         to: f32,
         /// Stroke and fill.
@@ -346,10 +347,11 @@ pub enum Item {
         inner: f32,
         /// Outer radius.
         outer: f32,
-        /// Start angle in degrees, counter-clockwise.
+        /// Start angle in degrees.
         from: f32,
-        /// End angle in degrees, counter-clockwise, folded to `from + span`
-        /// with `span` in `0..360`.
+        /// End angle in degrees, turning the way the sign of `to - from` says
+        /// (the same reading `arc` has), folded to `from + span` with `span`
+        /// signed in `-360..360`.
         to: f32,
         /// Stroke and fill. `fill` paints the ring, `stroke` its outline.
         style: Style,

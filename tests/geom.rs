@@ -152,21 +152,27 @@ fn a_quarter_arc_is_pi_r_over_two_and_starts_at_angle_zero() {
 }
 
 #[test]
-fn an_arc_with_to_below_from_folds_to_the_writer_s_sweep() {
-    // `svg.rs` adds 360 to a negative span: 270 → 0 is a quarter turn, not
-    // three quarters the other way.
+fn an_arc_with_to_below_from_runs_the_other_way() {
+    // `270 → 0` ends below its start, so it is a clockwise turn, and the sweep
+    // is −270: three quarters the long way round, as PGF draws it. Folding the
+    // difference up to 90° used to give the short quarter in the other
+    // direction instead (`pgfcorepathconstruct.code.tex:276`).
     let p = path(&arc((0.0, 0.0), 100.0, 270.0, 0.0));
     match p.segs[0] {
         Seg::Arc { from, sweep, .. } => {
             assert!(close(from, 270.0, 1e-4));
-            assert!(close(sweep, 90.0, 1e-4));
+            assert!(close(sweep, -270.0, 1e-4));
         }
         _ => panic!("an arc resolves to one Arc segment"),
     }
-    let want = std::f32::consts::FRAC_PI_2 * 100.0;
+    let want = 1.5 * std::f32::consts::PI * 100.0;
     assert!((geom::length(&p) - want).abs() / want < TOL);
+    // Halfway is 135°.
     let h = hit(&p, 0.5);
-    assert!(close_p(h.p, P::new(70.710_68, -70.710_68), 1e-2));
+    assert!(close_p(h.p, P::new(-70.710_68, 70.710_68), 1e-2));
+    // Clockwise at 135° heads up and to the right; counter-clockwise, down and
+    // to the left.
+    assert!(h.tangent.0 > 0.0 && h.tangent.1 > 0.0, "{:?}", h.tangent);
 }
 
 #[test]
@@ -180,7 +186,7 @@ fn a_zero_span_arc_has_no_length_and_no_points() {
 
 #[test]
 fn a_wedge_is_outer_arc_edge_inner_arc_and_closes_at_from() {
-    let p = path(&wedge((0.0, 0.0), 50.0, 100.0, 350.0, 10.0));
+    let p = path(&wedge((0.0, 0.0), 50.0, 100.0, 350.0, 370.0));
     assert_eq!(p.segs.len(), 3, "the `from` edge belongs to `closed`");
     assert!(p.closed);
     match p.segs[0] {
@@ -196,7 +202,7 @@ fn a_wedge_is_outer_arc_edge_inner_arc_and_closes_at_from() {
         // The inner arc starts at `to` and runs back, or the outline would
         // leave the ring on the wrong side.
         Seg::Arc { from, sweep, r, .. } => {
-            assert!(close(from, 10.0, 1e-4));
+            assert!(close(from, 370.0, 1e-4));
             assert!(close(sweep, -20.0, 1e-4));
             assert!(close(r, 50.0, 1e-4));
         }
@@ -207,9 +213,27 @@ fn a_wedge_is_outer_arc_edge_inner_arc_and_closes_at_from() {
     assert!(close(geom::length(&p), want, 0.02));
 }
 
+/// A wedge keeps the sign of its span, the way an `arc` does: `to` below
+/// `from` fills the sector on the other side, it does not go the long way.
+#[test]
+fn a_wedge_with_to_below_from_fills_the_other_side() {
+    let p = path(&wedge((0.0, 0.0), 50.0, 100.0, 10.0, -10.0));
+    match p.segs[0] {
+        Seg::Arc { sweep, .. } => assert!(close(sweep, -20.0, 1e-4)),
+        _ => panic!("outer arc first"),
+    }
+    match p.segs[2] {
+        Seg::Arc { from, sweep, .. } => {
+            assert!(close(from, -10.0, 1e-4));
+            assert!(close(sweep, 20.0, 1e-4));
+        }
+        _ => panic!("inner arc last"),
+    }
+}
+
 #[test]
 fn a_wedge_with_no_inner_radius_still_has_a_length() {
-    let p = path(&wedge((0.0, 0.0), 0.0, 100.0, 350.0, 10.0));
+    let p = path(&wedge((0.0, 0.0), 0.0, 100.0, 350.0, 370.0));
     assert_eq!(p.segs.len(), 3);
     let twenty = 20.0_f32.to_radians();
     // Outer arc, the `to` edge (a full radius), a zero-length inner arc, and

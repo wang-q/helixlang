@@ -95,3 +95,17 @@ fn a_dot_with_no_colour_is_not_drawn_in_some_other_one() {
     let out = svg::to_svg(&figure);
     assert!(!out.contains("<circle"), "没墨的点不该出现：\n{out}");
 }
+
+/// `sweep-flag` 是转向的符号，`large-arc` 是转角的大小。两处以前都是"把负差
+/// 折成正角、flag 一律写 0"，`0 → −90` 因此画成错方向的四分之一。
+#[test]
+fn an_arc_writes_its_direction_in_the_sweep_flag() {
+    let out = drawn("arc center=(0, 0) r=10 from=0 to=90;");
+    assert!(out.contains("A 10 10 0 0 0"), "逆时针是 0：\n{out}");
+    let out = drawn("arc center=(0, 0) r=10 from=0 to=-90;");
+    assert!(out.contains("A 10 10 0 0 1"), "顺时针是 1：\n{out}");
+    let out = drawn("arc center=(0, 0) r=10 from=0 to=-270;");
+    assert!(out.contains("A 10 10 0 1 1"), "过半圈、顺时针：\n{out}");
+    let out = drawn("arc center=(0, 0) r=10 from=0 to=270;");
+    assert!(out.contains("A 10 10 0 1 0"), "过半圈、逆时针：\n{out}");
+}

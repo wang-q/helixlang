@@ -1008,14 +1008,16 @@ impl Compiler {
                 }
                 // A wedge that closes on itself is a ring, and one arc cannot
                 // draw it: two half-turns can. Say so instead of emitting a
-                // degenerate path the browser silently drops.
-                let span = (to - from).rem_euclid(360.0);
-                if !(0.5..=359.5).contains(&span) {
+                // degenerate path the browser silently drops. The span keeps
+                // its sign, as an `arc`'s does: `to` below `from` is the turn
+                // the other way round, not the long way round.
+                let span = to - from;
+                if !(0.5..=359.5).contains(&span.abs()) {
                     self.diags.push(Diag {
                         line,
                         col: 1,
                         msg:
-                            "`wedge` 要跨开一点：0.5° ≤ to − from ≤ 359.5°。整圈用两块拼"
+                            "`wedge` 要跨开一点：0.5° ≤ |to − from| ≤ 359.5°。整圈用两块拼"
                                 .into(),
                     });
                     return;
@@ -2324,10 +2326,16 @@ impl Compiler {
         }
     }
 
-    /// The turn an `arc` covers, in `0..360`. A full turn or more is reported
-    /// rather than drawn: the SVG writer emits one `A`, and an `A` whose ends
-    /// coincide is dropped whole by the browser (SVG 1.1 F.6.2) — a figure that
-    /// compiles must not lose half of itself on the way out.
+    /// The turn an `arc` covers, signed: counter-clockwise when `to` is the
+    /// larger angle, clockwise when it is the smaller — the reading PGF's
+    /// `\pgfpatharc` states ("if #2 > #1 the arc is drawn counter-clockwise,
+    /// otherwise it is clockwise", `pgfcorepathconstruct.code.tex:276`). So
+    /// `350 → 10` is 340° the long way round, not 20° across zero.
+    ///
+    /// A full turn or more is reported rather than drawn: the SVG writer emits
+    /// one `A`, and an `A` whose ends coincide is dropped whole by the browser
+    /// (SVG 1.1 F.6.2) — a figure that compiles must not lose half of itself on
+    /// the way out.
     ///
     /// The two overflows get one sentence each: `0 → 450` has nothing to do
     /// with a full circle, so the "use `circle`" line would be advice for a
@@ -2339,7 +2347,7 @@ impl Compiler {
         } else if delta.abs() > 360.0 {
             "一条 `arc` 只画不足一圈，拆成多条"
         } else {
-            return Some(delta.rem_euclid(360.0));
+            return Some(delta);
         };
         self.diags.push(Diag {
             line,

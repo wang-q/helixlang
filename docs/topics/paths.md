@@ -1,7 +1,7 @@
 # 路径
 
 一条路径是若干段直线与曲线。这一页对着手册第 14 章（路径怎么写）与第 15 章（对路径做什么）
-看，从第 14 章的前三节起笔，按小节顺序往下补：每段一句规则、三四行代码、一张图。
+看，按小节顺序往下补，写到第 7 节；每段一句规则、三四行代码、一张图。
 
 每张 SVG 图都由它上面的那段代码生成，`tests/topics.rs` 核对两者是否一致。规则见
 [`README.md`](README.md)。
@@ -104,16 +104,115 @@ curve (20, 16) (80, 80) (160, 80) (220, 16) width=6 stroke=text;
 .. controls (5,0) and (5,1) .. (4,1)`），这里要写成两条 `curve`；接缝处顺不顺滑取决于
 两个控制点，与上一张的端点缺口是同一件事。
 
+### 矩形
+
+手册的 `rectangle (1,1)` 是路径算子：括号里是另一个角，它与当前点围成这一圈，画完当前点
+落到那儿，同一条路径可以接着走。这里 `rect` 是一条语句，两个角给出同一个盒子，`size=` 配
+`anchor=` 是它的另一种写法；语句自带墨（§2.3），写完就结束。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+rect (14, 14) (104, 76) fill=track stroke=text_dim;
+rect (177, 45) size=(90, 62) fill=track stroke=text_dim;
+```
+
+<!-- fig rect -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<rect x="14" y="-76" width="90" height="62" rx="0" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
+<rect x="132" y="-76" width="90" height="62" rx="0" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
+</svg>
+<!-- /fig -->
+
+上面两个盒子一样大。左边两个角，右边一个角加一对边长；`size=` 不带 `anchor=` 时盒子落在
+那个点的正中，宽与高是盒子的全宽全高。
+
+### 圆角
+
+手册的 `rounded corners=5pt` 是一个开关，写在路径中间，管它后面那些拐角，`sharp corners`
+又关掉，所以同一条折线可以一半圆一半尖，每个角还可以用不同的数。这里的 `corner=` 是语句上
+的键（`rect` 与 `line`），一条语句一个数，管这一条路径的全部顶角。
+
+两边的数说的是同一件事：内缩量，顶点沿两条边各退这么多（手册 `:395` 写作 inset，
+`\pgfsetcornersarced` 也记这个值），不是弧的半径。只有 90° 的顶角上两者相等；别的角度补出来
+的是两端切于线段、控制点朝顶点的贝塞尔，不是圆弧（`pgfcorepathprocessing.code.tex:396-416`）。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+line (24, 20) (72, 68) (120, 20) width=6 stroke=text;
+line (136, 20) (184, 68) (232, 20) corner=16 width=6 stroke=text;
+```
+
+<!-- fig rounded -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 24 -20 L 72 -68 L 120 -20" fill="none" stroke="#f2f7ff" stroke-width="6"/>
+<path d="M 136 -20 L 172.69 -56.69 C 178.93 -62.93, 189.07 -62.93, 195.31 -56.69 L 232 -20" fill="none" stroke="#f2f7ff" stroke-width="6"/>
+</svg>
+<!-- /fig -->
+
+两边是同一个 90° 顶角。右边写了 `corner=16`：顶点沿两条边各退 16，两个切点之间补一段
+四分之一圆，半径也是 16。
+
+### 圆与椭圆
+
+手册的 `circle` 把圆心放在当前点，半径从括号里的一个数或 `radius=` 读：旧写法 `circle
+(1cm)` 与新写法 `circle[radius=1cm]` 说同一个半径，`at=` 能把圆心挪到别处。这里
+`circle (中心) r=30` 括号里是圆心，半径是单独的键；每一句自带坐标，没有当前点可依。
+`ellipse (中心) size=(宽, 高)` 的两支半轴是宽与高的一半（§2.5）。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+circle (60, 45) r=32 fill=track stroke=text_dim;
+ellipse (172, 45) size=(104, 58) fill=track stroke=text_dim;
+```
+
+<!-- fig round -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<circle cx="60" cy="-45" r="32" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
+<ellipse cx="172" cy="-45" rx="52" ry="29" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
+</svg>
+<!-- /fig -->
+
+两个形状都从中心量起：`r=32` 的圆宽高各 64，`size=(104, 58)` 的椭圆两支半轴是 52 与 29。
+
+### 弧
+
+`arc center=<坐标> r=<数> from=<度> to=<度>` 的四个数各说一件事：圆心、半径、起角、终角。
+`to` 比 `from` 大就走逆时针，小就走顺时针，差是多少就走多少，不往一圈上折。手册写作
+`arc (0:90:2cm)` 或 `arc[start angle=0, end angle=90]`，方向由同一条规则定
+（`pgfcorepathconstruct.code.tex:276`）；手册的起点是当前点，圆心由起点与起角反推，这里把
+圆心直接写出来。手册 160 页的两条弧都写 `delta angle=-90`。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+arc center=(72, 45) r=34 from=0 to=90 width=5 stroke=accent arrow=end;
+arc center=(176, 45) r=34 from=0 to=-90 width=5 stroke=hot arrow=end;
+```
+
+<!-- fig arc -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 106 -45 A 34 34 0 0 0 72 -79" fill="none" stroke="#73d9ff" stroke-width="5"/>
+<path d="M 72 -79 L 88 -72.28 L 88 -85.72 Z" fill="#73d9ff"/>
+<path d="M 210 -45 A 34 34 0 0 1 176 -11" fill="none" stroke="#f2944d" stroke-width="5"/>
+<path d="M 176 -11 L 192 -4.28 L 192 -17.72 Z" fill="#f2944d"/>
+</svg>
+<!-- /fig -->
+
+两条弧都从 0° 起笔。左边终在 90°，逆时针；右边终在 −90°，顺时针，箭头落在下方。
+`350 → 10` 是顺时针 340°，要跨 0° 的那 20°，把终点写成 `370`。两角相差一整圈或更多画不
+出来：一条 `A` 表达不了整圈，用 `circle`。
+
 ## 没有的
 
 手册这两章还有几项，这里不实现：
 
 - **`line join`**：没有这个键，所以 `bevel` / `round` / `miter limit` 也写不出来。等第一张
   粗线急折角的图（`docs/HELIXLANG.md` 的未决清单）。
-- **`arc` 的方向**。PGF 的 `\pgfpatharc` 写着"`#2 > #1` 就逆时针，否则顺时针"
-  （`pgfcorepathconstruct.code.tex:276`）；这里把负的差折成正的，`from=0 to=-90` 是 270°
-  而不是顺时针的四分之一。手册 160 页两例都用 `delta angle=-90`。改动要连 `wedge` 与几条
-  测试一起动。
+- **`rounded corners` 的中途开关**：`corner=` 一条语句一个值，一条折线不能一半圆一半尖；
+  手册的第二个参数（四角各自不同的半径）也没有。
 - **`grid` 的相位**。手册说网格总让 `(0,0)` 落在线上（若它在框内，
   `pgfmanual-en-tikz-paths.tex:669`）；这里挂在框的两角的最小值上，所以
   `grid (30, 30) (240, 180) step=30` 的线在 30、60、90，手册会在 60、90、…、240。理由在

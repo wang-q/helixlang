@@ -155,17 +155,17 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
             to,
             style,
         } => {
-            let mut delta = to - from;
-            while delta < 0.0 {
-                delta += 360.0;
-            }
+            // Signed: a negative turn runs the other way, which is sweep-flag 1
+            // in a frame whose y is flipped (see `fmt(-y)` below).
+            let delta = to - from;
+            let large = usize::from(delta.abs() > 180.0);
+            let sweep = usize::from(delta < 0.0);
             let a0 = from.to_radians();
             let a1 = to.to_radians();
             let p0 = P::new(center.x + r * a0.cos(), center.y + r * a0.sin());
             let p1 = P::new(center.x + r * a1.cos(), center.y + r * a1.sin());
-            let large = usize::from(delta > 180.0);
             let d = format!(
-                "M {} {} A {} {} 0 {large} 0 {} {}",
+                "M {} {} A {} {} 0 {large} {sweep} {} {}",
                 fmt(p0.x),
                 fmt(-p0.y),
                 fmt(*r),
@@ -185,11 +185,9 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
             to,
             style,
         } => {
-            let mut delta = to - from;
-            while delta < 0.0 {
-                delta += 360.0;
-            }
-            let large = usize::from(delta > 180.0);
+            let delta = to - from;
+            let large = usize::from(delta.abs() > 180.0);
+            let sweep = usize::from(delta < 0.0);
             let at = |degrees: f32, r: f32| {
                 let a = degrees.to_radians();
                 (center.x + r * a.cos(), -(center.y + r * a.sin()))
@@ -199,10 +197,10 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
             let (ix0, iy0) = at(*from, *inner);
             let (ix1, iy1) = at(*to, *inner);
             // Two arcs of different radii, joined by the two radial edges. The
-            // outer one runs with the angle (sweep 0, same as `Arc`); the inner
-            // one runs back, so its sweep flips.
+            // outer one runs with the angle (same sweep flag as `Arc`); the
+            // inner one runs back, so its flag flips.
             let d = format!(
-                "M {} {} A {r} {r} 0 {large} 0 {} {} L {} {} A {ri} {ri} 0 {large} 1 {} {} Z",
+                "M {} {} A {r} {r} 0 {large} {sweep} {} {} L {} {} A {ri} {ri} 0 {large} {back} {} {} Z",
                 fmt(ox0),
                 fmt(oy0),
                 fmt(ox1),
@@ -212,7 +210,8 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
                 fmt(ix0),
                 fmt(iy0),
                 r = fmt(*outer),
-                ri = fmt(*inner)
+                ri = fmt(*inner),
+                back = 1 - sweep
             );
             out.push_str(&format!("<path d=\"{d}\" {}/>\n", paint(style, defs)));
         }
