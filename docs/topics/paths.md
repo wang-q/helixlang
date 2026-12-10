@@ -67,7 +67,7 @@ line (148, 18) (192, 70) (236, 18) width=10 stroke=text;
 的那条路径：没有 `angle=` 是一条 `line`，有是一条 `bend`，所以端点裁到形状边界、`name=` 让
 `(名字, t)` 取到线上的点，都照常。它在解析期展开成那几条语句（§2.2），图元仍是一条路径一条
 语句。手册把这件事写成挂在主路径末尾的 `edge`（257 页），起点是主路径的最后一个坐标；画出来
-是同一张图，`docs/design/09-chapter-account.md` 里那十例就是这么算的。
+是同一张图，`docs/design/09-chapter-account.md` 里 `edge` 那组就是按这条算的。
 
 ```hxs
 rect (0, 0) (240, 170) fill=bg;
