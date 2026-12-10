@@ -92,7 +92,7 @@ $ python tools/manual.py 147 --panels          # 对照手册时
 ```
 
 改完 `docs/topics/*.md` 里的图必须跑一次 `HXS_FILL=1`，SVG 由 `tests/topics.rs` 逐字节
-绑定，不能手改。46 个测试目标、734 条断言全绿是现在的基线。
+绑定，不能手改。
 
 ## 材料
 
