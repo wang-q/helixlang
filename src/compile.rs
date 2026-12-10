@@ -580,6 +580,7 @@ impl Compiler {
             match stmt {
                 Stmt::Line { .. }
                 | Stmt::Curve { .. }
+                | Stmt::Spline { .. }
                 | Stmt::Bend { .. }
                 | Stmt::Parabola { .. }
                 | Stmt::Brace { .. }
@@ -857,6 +858,22 @@ impl Compiler {
         Some([p0, c1, c2, p3])
     }
 
+    /// A `spline`'s points in order. The first is a place; every later one may
+    /// be a step from the one before it, the `+` / `++` a `line` also reads.
+    fn silent_spline(&self, pts: &[Coord], xf: Xf) -> Option<Vec<P>> {
+        let first = match &pts[0] {
+            Coord::Rel { .. } => return None,
+            c => self.silent_point(c, xf)?,
+        };
+        let mut out = Vec::with_capacity(pts.len());
+        out.push(first);
+        for c in &pts[1..] {
+            let before = *out.last().expect("the first point");
+            out.push(self.silent_follow(c, xf, before)?);
+        }
+        Some(out)
+    }
+
     /// Where a shape's own `rotate=` turns it: the coordinate written after its
     /// name — the point `anchor=` hangs the frame from — or the middle of the
     /// frame when the statement wrote no single point.
@@ -1058,6 +1075,10 @@ impl Compiler {
                     p3: self.border_of(&pts[3], p[3], p[2]),
                     style,
                 })
+            }
+            Stmt::Spline { pts, .. } => {
+                let points = self.silent_spline(pts, xf)?;
+                Some(self.spline_item(pts, &points, style))
             }
             Stmt::Bend {
                 from,
@@ -1424,6 +1445,20 @@ impl Compiler {
                     p3: self.border_of(&pts[3], p[3], p[2]),
                     style,
                 };
+                self.no_direction(&item, &style, line);
+                self.carry = carry_of(&item);
+                self.push(item);
+            }
+            Stmt::Spline { pts, keys, .. } => {
+                let line = stmt.line();
+                let Some(points) = self.spline_points(pts, xf, line) else {
+                    return;
+                };
+                let mut keys = self.keys(keys.clone());
+                let _ = keys.take("name");
+                let style = self.resolve_ink(&mut keys, Ink::Stroke);
+                self.report_leftovers(&keys);
+                let item = self.spline_item(pts, &points, style);
                 self.no_direction(&item, &style, line);
                 self.carry = carry_of(&item);
                 self.push(item);
@@ -2752,6 +2787,28 @@ impl Compiler {
         }
     }
 
+    /// The one path a `spline` draws: a cubic between each pair of points, its
+    /// two ends pulled to the border of the shape they name.
+    ///
+    /// An end is pulled toward the point next to it, which is what a `line`'s
+    /// ends do too, and the curve is then built through the pulled ends. The
+    /// curve therefore leaves the shape along the ray it was cut on, and the
+    /// next point stays where it was written: moving the control points of the
+    /// untrimmed curve instead would either hook back into the shape or fold the
+    /// last segment over itself.
+    fn spline_item(&self, written: &[Coord], pts: &[P], style: Style) -> Item {
+        let mut pts = pts.to_vec();
+        let last = pts.len() - 1;
+        pts[0] = self.border_of(&written[0], pts[0], pts[1]);
+        pts[last] = self.border_of(&written[last], pts[last], pts[last - 1]);
+        Item::Path {
+            start: pts[0],
+            segs: spline_segs(&pts),
+            closed: false,
+            style,
+        }
+    }
+
     /// Pulls each end of a path that names a shape to that shape's border.
     ///
     /// `toward` is the point the end is pulled along the ray to, so it has to be
@@ -2869,6 +2926,49 @@ impl Compiler {
             Coord::Rel { .. } => self.rel_here(line),
             Coord::Turn { .. } => self.turn_here(line),
         }
+    }
+
+    /// A `spline`'s points, with the two mistakes only a spline can make said
+    /// out loud: a first point that is a step, and the same point twice.
+    ///
+    /// Two equal neighbours are refused because there is no cubic between them
+    /// to draw: the control points collapse onto the point itself, and the
+    /// stretch the author asked for is gone. A near miss is left alone — it
+    /// draws, small, and the figure is the author's.
+    fn spline_points(&mut self, pts: &[Coord], xf: Xf, line: u32) -> Option<Vec<P>> {
+        let first = match &pts[0] {
+            Coord::Rel { .. } => {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: "`spline` 的第一个点是一个地方：`++` 与 `+` 量的是前一个点，\
+                          这一句里它前面还没有点"
+                        .to_string(),
+                });
+                return None;
+            }
+            c => self.point(c, xf, line),
+        };
+        let mut out = vec![first];
+        for c in &pts[1..] {
+            let before = *out.last().expect("the first point");
+            let p = self.follow(c, xf, before, line);
+            if p.x == before.x && p.y == before.y {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: format!(
+                        "`spline` 相邻两个点都在 ({}, {})：穿过同一个点两次，中间没有一段\
+                         可画",
+                        fmt_num(p.x),
+                        fmt_num(p.y)
+                    ),
+                });
+                return None;
+            }
+            out.push(p);
+        }
+        Some(out)
     }
 
     /// A `++` or `+` where no path runs. It names a step, and a step needs the
@@ -6221,6 +6321,7 @@ fn path_name(stmt: &Stmt) -> Option<&str> {
     let keys = match stmt {
         Stmt::Line { keys, .. }
         | Stmt::Curve { keys, .. }
+        | Stmt::Spline { keys, .. }
         | Stmt::Bend { keys, .. }
         | Stmt::Parabola { keys, .. }
         | Stmt::Brace { keys, .. }
@@ -6323,6 +6424,31 @@ fn bend_curve(
         P::new(end.x + cx2 * reach_in, end.y + cy2 * reach_in),
         end,
     )
+}
+
+/// The cubics a `spline` is made of: Catmull–Rom through the points.
+///
+/// Each pair of neighbours is one cubic, and its two control points sit a sixth
+/// of the way along the line through each point's two neighbours — the same
+/// factor CeTZ divides by (`src/bezier.typ:436`, tension `.5`). The first point
+/// is its own "before" and the last its own "after", so the ends leave and
+/// arrive along the chord to their neighbours and two points give a straight
+/// line whose controls only shorten the ends.
+fn spline_segs(pts: &[P]) -> Vec<Seg> {
+    let n = pts.len();
+    let mut segs = Vec::with_capacity(n.saturating_sub(1));
+    for i in 0..n.saturating_sub(1) {
+        let a = pts[i];
+        let b = pts[i + 1];
+        let before = if i == 0 { a } else { pts[i - 1] };
+        let after = if i + 2 >= n { b } else { pts[i + 2] };
+        segs.push(Seg::Curve {
+            c1: P::new(a.x + (b.x - before.x) / 6.0, a.y + (b.y - before.y) / 6.0),
+            c2: P::new(b.x - (after.x - a.x) / 6.0, b.y - (after.y - a.y) / 6.0),
+            to: b,
+        });
+    }
+    segs
 }
 
 /// The ink a statement takes when it writes none of its own.

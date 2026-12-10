@@ -142,7 +142,10 @@ the second pass is while `centers=` says how far apart the two lines run, and
 `out=` and `in=`, so a curve can leave one way and arrive another, and each end
 may be loosened on its own. A `parabola` is one `y = x²` between two points: its
 bend sits at the start unless `bendpos=` and `height=` or `apex=` move it, and
-each side of the bend is one quadratic arc. Writing `sin` or `cos` between two
+each side of the bend is one quadratic arc. A `spline` runs one cubic between
+each pair of the points it is given, so the curve passes through every one of
+them and the control points are worked out from the neighbours instead of being
+written. Writing `sin` or `cos` between two
 points of a `line` makes that step a quarter turn of a sine or cosine, and
 alternating the two makes a whole wave; writing `|-` or `-|` there makes it two
 straight pieces meeting at a right angle, vertical or horizontal first, with the

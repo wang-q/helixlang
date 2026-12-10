@@ -372,6 +372,16 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
+    /// `spline p… keys;` — one cubic between each pair of points, the points
+    /// themselves the curve runs through.
+    Spline {
+        /// The points it passes through, at least two.
+        pts: Vec<Coord>,
+        /// Options.
+        keys: Vec<Key>,
+        /// Line the statement starts on, for diagnostics.
+        line: u32,
+    },
     /// `bend a b angle=n keys;`
     Bend {
         /// Endpoints.
@@ -667,6 +677,7 @@ impl Stmt {
         match self {
             Stmt::Line { line, .. }
             | Stmt::Curve { line, .. }
+            | Stmt::Spline { line, .. }
             | Stmt::Bend { line, .. }
             | Stmt::Parabola { line, .. }
             | Stmt::Brace { line, .. }
@@ -2602,6 +2613,40 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             ];
             Ok(Stmt::Curve { pts, keys, line })
         }
+        "spline" => {
+            if coords.len() < 2 {
+                return Err(bad(format!(
+                    "`spline` 要至少两个坐标（相邻两点之间一段曲线），这里给了 {} 个",
+                    coords.len()
+                )));
+            }
+            // A spline has no vertex to round and no chord to wave along, so
+            // neither key has anything to work on. Said here rather than left
+            // for the key reader, which would report an unused key instead of
+            // the reason.
+            if let Some(k) = keys
+                .iter()
+                .find(|k| k.name == "corner" || k.name == "wave" || k.name == "close")
+            {
+                let why = match k.name.as_str() {
+                    "corner" => {
+                        "`spline` 上没有顶角：角是两条直边夹出来的，它是一串曲线"
+                    }
+                    "wave" => "`wave=` 沿两点连的直弦撒，`spline` 没有直弦",
+                    _ => "首尾两点重了才是一圈；闭合的过点曲线要另一种写法，先不收",
+                };
+                return Err(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("`{}` 与 `spline` 写不到一起：{why}", k.name),
+                });
+            }
+            Ok(Stmt::Spline {
+                pts: coords,
+                keys,
+                line,
+            })
+        }
         "bend" => {
             if coords.len() != 2 {
                 return Err(bad(format!(
@@ -3221,10 +3266,10 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
 }
 
 /// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 21] = [
-    "line", "curve", "bend", "parabola", "brace", "row", "arc", "wedge", "rect", "grid",
-    "circle", "text", "math", "point", "meet", "tree", "group", "style", "layer",
-    "spacing", "edges",
+pub const STATEMENTS: [&str; 22] = [
+    "line", "curve", "spline", "bend", "parabola", "brace", "row", "arc", "wedge",
+    "rect", "grid", "circle", "text", "math", "point", "meet", "tree", "group", "style",
+    "layer", "spacing", "edges",
 ];
 
 fn nearest_suffix(word: &str, candidates: &[&str]) -> String {

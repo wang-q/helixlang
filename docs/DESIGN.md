@@ -975,6 +975,35 @@ PGF 的 `\pgfpathparabola` 把一条抛物线切成两半，每一半用一条�
 一步只能一种。`sin` 与 `cos` 都是"这一段怎么走"，同一步说两次就说不清；`wave=` 沿直线撒、
 `corner=` 磨两条直边的夹角，都与它们说不到一起，写在同一句里报错。
 
+### 过点曲线：控制点由邻点算，不写出来
+
+`curve` 要四个点，中间两个是控制点。要画一条穿过五个点的轮廓，就得写四条 `curve`，接头
+处的切向还要手算。TikZ 的 `plot[smooth]` 从一列坐标生成一串三次（`tikz.code.tex:1239`），
+CeTZ 的 `catmull` 做同一件事（`ref/cetz-0.5.3/src/bezier.typ:457`）：作者只给点列，控制点是
+插值算出来的。
+
+这里加一个新词，不把 `curve` 改成"点多就按过点解释"：同一个词两种参数含义，读的时候要先数
+个数。`spline` 只有一种语义，解析器里是一个独立分支，与 `edges` 展开成 `line` 同一个路数——
+新词只加一种读法，不动旧词的读法。
+
+控制点取两边邻点连线的六分之一：`c1 = p_i + (p_{i+1} − p_{i−1}) / 6`，
+`c2 = p_{i+1} − (p_{i+2} − p_i) / 6`，与 CeTZ 除同一个 6（tension 的默认 `.5` 对应它，
+`:436`）。首点当自己的"前一个邻点"，末点当自己的"后一个"，于是两端顺着弦出去、进来，中间
+每个点上前后两段的切向相等。六分之一不是拟合出来的数：两个相邻三次段在节点处的导数相等，
+解出来就是这份差分除以 6。
+
+两个点时两个控制点落在弦上，画的是一条直线。要直线就写 `line`；`spline` 收两个点的意思是
+"点是一列一列给的，这一列只有两个"，不是另一个画直线的写法。
+
+闭合的不做：首末相接时两端各要一个"外头的邻点"，那是另一套边界条件，而账里唯一想要闭合过
+点曲线的例子（15 章 `plot[smooth cycle]` 的双线）同时还缺双线，先补哪个都画不出来。
+
+**端头裁到形状边界，方向朝相邻的那个点。** 这是 `line` 端头的规矩（`trim_ends`：朝路径上
+下一个东西），在这里另有一层用处：裁完要按裁过的点重算控制点，曲线离开形状的方向与裁它
+的那条射线因此是同一个方向。先算再裁不行——`curve` 可以只挪端点、留下作者写的控制点，因为
+那些控制点是作者的；`spline` 的控制点由点的位置算出来，只挪一端，曲线离开盒子的那一步会往
+盒子里退，末段还会把控制点甩到终点的另一边，折成一个小圈。
+
 ### 直角拐弯的一步是两段直线
 
 `-|` 与 `|-` 在 TikZ 里是路径操作（`pgfmanual-en-tikz-paths.tex:278-305`），在一个坐标的括号
@@ -1118,7 +1147,7 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | 布局 | `positioning`、`fit`、`matrix`、`chains`、`trees`、`mindmap`、`graphs`、`automata`、`petri`、`er`、`circuits`、`folding`、`rdf` | 全是程序式布局。对应物是 `let` + 序列 + `tree`（布局在 Rust 里算，图只收结果）；`fit` 与 `(名字 below 42)` 是其中两个不需要迭代的特例，已经做了；`matrix` 的一行是 `row` |
 | 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`；蛇形只做了两点开口线的 `wave=`，括号是 `brace` 一条语句 |
 | 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 只有线性两色（`fill=a..b`）；径向、球面、图案、阴影都各要一套 |
-| 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`；散点标记等第一张要它的图 |
+| 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`，接起来是折线，穿过这列点是 `spline`（`plot[smooth]` 那一半；闭合的、按公式采样的都没有）；散点标记等第一张要它的图 |
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点，节点只有 `text` / `math` |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` / `angles` 要它时按锚点写；`svg.path` 是输入格式 |
 | 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 不在输出模型内 |

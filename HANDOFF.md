@@ -1,8 +1,8 @@
 # 交接
 
-截至 2026-12-10。最后一次改语言是箭头：`arrow=` 收 TikZ 那段样式文本，`-Stealth`、
-`-{Stealth[length=8, open]}`、`>->` 都能画，十支形。仓库没有远端，历史都在本地，commit 号看
-`git log -1`。
+截至 2026-12-11。最后一次改语言是 `spline`：一列点，曲线从每一个点上过，控制点不写、按邻点
+算。与设计笔记的提议有两处不同（端头裁边的方向、裁完再算控制点），写在
+`docs/design/03-curves.md` 的「落地」一节。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -15,9 +15,9 @@
   `(名字.角度)`、`at(path, t)`、`meet`（两圆、圆与线、两线）；相对摆放 `(名字 方位 数)`，
   名字后面写方位就从那个点起步（`.center` 量中心、`.base_east` 量基线、`.mid_east` 量中线），
   角上一个数沿斜边、一对数按轴。
-- **路径**：`line`（含 `|-` / `-|` 的拐弯）、`curve`、`bend`、`arc`、`parabola`、`sin` / `cos`、
-  `rect`、`circle`、`ellipse`、`grid`、`brace`、`edges`（一个起点挂几条边），加 `close` 与
-  `corner=`。
+- **路径**：`line`（含 `|-` / `-|` 的拐弯）、`curve`、`spline`（一列点，每两点之间一段三次，
+  至少两个点）、`bend`、`arc`、`parabola`、`sin` / `cos`、`rect`、`circle`、`ellipse`、`grid`、
+  `brace`、`edges`（一个起点挂几条边），加 `close` 与 `corner=`。
 - **形状**：`size=` / `r=` / `min=` / `inset=` / `through=` / `fit` / `rotate=` / `anchor=`
   （十五个词，与 `(名字.方位)` 同一张表）；框里的字 `text=`（`\n` 分行、`textwidth=` 折行、
   `align=`）、`math=`、`cut=` / `face=` / `font=` / `color=`。
@@ -39,31 +39,28 @@
 
 ## 这一轮
 
-箭头从"末端一个写死的三角"变成"一摞具名的形"。
+`spline`：一列点变成一条穿过它们的曲线。
 
-- **IR 里是数**：`ir::Tip` 记一支形的全部参数（哪一种、长、宽、后沿、笔宽、填什么、倒不倒、
-  只画半边、歪多少），`Heads` 是两端的四格。全是数，所以 `Style` 仍是 `Copy`；一条路径的
-  样式不带着一摞字符串走（`docs/HELIXLANG.md` §10.2）。
-- **样式只读一次**：`src/tips.rs` 读 TikZ 那段文本，认十支形与二十几个选项。尺寸有三个来源
-  （一个数、线宽的倍数、长度的几分之几），`width'` 看**最后**写的那个 `length`，`scale` 乘在
-  别的选项之后。
-- **线端在编译期裁**：`compile.rs` 的 `push` 是所有图元进 IR 的唯一入口，`shortened` 在那里
-  按 `tips::shortening` 改首末点。实心的尖不裁——这也是金样 `primer.svg` 一字不差的原因；
-  空心的尖把线停在 `length − inset`。
-- **形只有一份**：`tips::outline` 画在尖自己的坐标里（尖在原点、线沿 `−x`），`svg::tip_at`
-  只负责摆放与 `y` 的翻转。渲染端照同一份命令画。
+- **解析**：`Stmt::Spline { pts, keys }`，一个独立分支（`src/parse.rs`），至少两个点。`corner=` /
+  `wave=` / `close` 在解析期就报"写不到一起"，各自带一句理由；不留在键表里报"这个键用不上"。
+- **几何**：`compile.rs` 的 `spline_segs` 一段一个三次，控制点取两边邻点连线的六分之一，首末
+  点各当一次自己的邻点；`spline_item` 处理端头。IR 不动：`Item::Path` 已经是一串 `Seg`。
+- **端头**：裁的方向朝**相邻的那个点**（与 `line` 的 `trim_ends` 同一条），裁完再按裁过的点
+  重算控制点。先算再裁会把曲线从盒子里"捞"回来，末段还会把控制点甩到终点另一边，折成小圈。
+- **坐标**：`++` 照旧量前一个点，第一个点必须是一个地方；`turn` 能接在 `spline` 后面（`carry`
+  照旧由 `carry_of` 给）。`(名字, t)`、`sloped`、`arrow=`、`dash=` 都是 `Item::Path` 现成的。
+- **文档**：`HELIXLANG.md` §2.2 的语句表与一段正文、§7 测试表一行；`DESIGN.md` 的
+  「过点曲线：控制点由邻点算」与 62 库表里 `plothandlers` 那一格；`docs/topics/paths.md` 的
+  「过点曲线」一张卡；`README.md` 一句。
+- **测试**：`tests/spline.rs` 13 条（直线、段数、接缝切向、六分之一、盒子与圆的裁边、曲线上的
+  字、空心的尖、五种错、一张五点轮廓）。
 
 顺带的：
 
-- 第 16 章数完：111 个 `codeexample`，**69 能画、42 不在**，逐小节列在
-  `docs/design/09-chapter-account.md`。五章合起来 417 例、245 能画。
-- `docs/topics/arrows.md` 是新的一页，七张卡：十支形、哪一端、尺寸、空心的尖、叠起来、
-  转向与半边、曲线上的尖。
-- `Triangle[harpoon]` 原来画不出来：半支沿轴收口时收到尖上了，两点路径没有面积。改成收在
-  后边的中点，`tests/tips.rs` 里加了这一条。
-- `tests/tips.rs` 13 条：默认那一支、两段说哪端、四个老词、`>` 的线端、`length` / `width'`、
-  `scale` 不乘笔、外线宽、空心的 `inset`、括号里的颜色、叠放次序、`reversed`、`harpoon`、
-  画不出来的样式报得出来。
+- `docs/design/02-intersections.md` 的状态表还写着「提议」，而线线相交早在 `f1fd9a8` 就落地了
+  （`stroke_stroke`、`tests/meet.rs` 都在）。这一轮改成「已落地」，正文加一句指路。
+- 09 的账一例不动：这五章里沾到过点曲线的只有 15 章 `plot[smooth cycle]` 的双线，它同时缺
+  闭合与双线。
 
 ## 还差的
 
@@ -76,6 +73,8 @@
 - **字的排版**：`align=justify`、`tabular`、`node halign header`、`text height` / `text depth`。
 - **`text` 这个锚点**：它是形状坐标系的原点，而这个语言的形状没有原点——只有中心与两根半轴。
   要加得先想清楚原点在哪儿。
+- **闭合的过点曲线**：首末相接时两端各要一个"外头的邻点"，是另一套边界条件；`spline` 现在
+  只收开口的。
 - **`ex` 还没进变量表**：`$ui_ascent` / `$ui_half` / `$mono_*` 已经在 `HELIXLANG.md` 的
   表里，x 高也能取到了，但 `$ui_x` 一类还没给。
 - **`above=` / `below=` 与 TikZ 同名不同义**：这里是路径法向的位移，TikZ 的 `above` 是
@@ -86,6 +85,8 @@
 
 ## 下一轮的候选
 
+- **`docs/design/05-groups.md`（组的名字）**：按 README 的次序，下一个状态是「提议」的就是它。
+  `group name=panel` 给组一个形状，包围盒由子图元算，组自己不画。
 - **箭头里的 `.`**：`-{Stealth.}` 让线停在尖的**尖端**，不按 `inset` 退。`Tip` 多一个布尔，
   `shortening` 里少扣那一支的长度。
 - **链尾 `Butt Cap` / `Round Cap` / `Triangle Cap`**：只是一组新的默认尺寸（长度等于线宽），
@@ -112,8 +113,9 @@ $ python tools/manual.py 147 --panels          # 对照手册时
 - 手册页号按 3.1.12 起算，147 页是第一页；各章范围与源码文件名在 `09-chapter-account.md`。
   `python tools/manual.py 147` 渲一页，`--panels` 只裁示例面板，`--find "…"` 搜词，依赖
   `pymupdf`。
+- 过点曲线的参考：CeTZ 的 `catmull` 与 `catmull-to-cubic`（`ref/cetz-0.5.3/src/bezier.typ:457`、
+  六分之一在 `:436`），TikZ 的 `plot[smooth]`（`tikz.code.tex:1239`）。
 - 箭头那三处原文：形与默认尺寸在 `pgflibraryarrows.meta.code.tex:903-910`（`Stealth` /
   `Kite` / `Triangle`），两段次序在 `pgfmanual-en-tikz-arrows.tex:1380-1383`，`width'` 跟
   最后一个 `length` 在 `:1144-1160`。
-- 这一轮的细节（为什么裁在编译期、`Triangle[harpoon]` 怎么坏的）在 `.workbuddy/memory/`
-  当天的日志里，该目录不入库。
+- 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。
