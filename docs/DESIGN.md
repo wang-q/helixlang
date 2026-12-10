@@ -252,8 +252,14 @@ SVG 的框算：方向是 `(sin θ, cos θ)`，梯度轴穿过框心、长度取
 `looseness=` 乘 `0.3915 × 两端距离`，与 TikZ 同名同义（`pgfmanual-en-library-edges.tex:170`）：
 它让 `out` 与 `in` 相差 90° 时正好是一段四分之一圆（`:186`）。一处不同：TikZ 的 `out` / `in`
 默认是**绝对角**，写了 `relative` 才从弦量（`tikzlibrarytopaths.code.tex:55`）；这里没有全局
-选项层，一律从弦量，也就没有那个开关。`out looseness=` / `in looseness=` / `min distance=`
-三个键没做：现在没有一张图要两端松紧不同。
+选项层，一律从弦量，也就没有那个开关。
+
+**两端各乘各的，另有一个下限。** PGF 把"控制点离端点多远"算一次，再分别乘两端的松紧
+（`tikzlibrarytopaths.code.tex:204-205`）：`out looseness=` 只乘起点那一臂，`in looseness=`
+只乘终点那一臂，`looseness=` 是两个共同值，单独的键写在它上面。`min distance=` 是下限，在
+乘法**之后**才夹（`:207-220`）：它管的是"弯至少有多深"，不是"松紧至少是几"，所以一个
+`looseness=0.1` 的贝塞尔配上 `mindist` 会从几乎直线变成一段弓。三个键都没乘进 `width`，
+它们说的是几何，与线宽无关。
 
 ### 椭圆：同一个盒子，换一条曲线
 
@@ -751,7 +757,7 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 | `cycle` | `pgfmanual-en-tikz-paths.tex:242` | "the straight line from the current point to go to the last point specified by a move-to operation" |
 | `pos=` | `pgfmanual-en-tikz-shapes.tex:1866` | 挂在**上一段**上；0 是上一个坐标，1 是当前坐标 |
 | `markings` 的 `at position` | `pgfmanual-en-library-decorations.tex:730` | 按 "a factor of the total path length"；负值从末端算；超过 1 不画 |
-| `bend left` | `frontendlayer/tikz/libraries/tikzlibrarytopaths.code.tex:252-345` | 两端各落在"弦转过弯角"的射线上；控制点 `0.3915 × 距离`；`bend left=a` 就是 `out=a, in=180−a, relative`（`pgfmanual-en-library-edges.tex:114`） |
+| `bend left` | `frontendlayer/tikz/libraries/tikzlibrarytopaths.code.tex:204-221`、`:252-345` | 两端各落在"弦转过弯角"的射线上；控制点 `0.3915 × 距离 × 该端松紧`，两臂都不短于 `min distance`；`bend left=a` 就是 `out=a, in=180−a, relative`（`pgfmanual-en-library-edges.tex:114`） |
 | `.. controls ..` 的端点 | `frontendlayer/tikz/tikz.code.tex:3230-3240` | 朝相邻控制点裁 |
 | 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1793` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape` |
 | `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换；八个名字（`:212-266`）各是一个固定的数 |

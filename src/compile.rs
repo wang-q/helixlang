@@ -770,15 +770,28 @@ impl Compiler {
                 to,
                 out_deg,
                 in_deg,
-                loose,
+                loose_out,
+                loose_in,
+                min_dist,
                 ..
             } => {
                 let a = self.silent_point(from, xf)?;
                 let b = self.silent_follow(to, xf, a)?;
                 let shape_a = self.shape_named(from);
                 let shape_b = self.shape_named(to);
-                let (p0, c1, c2, p3) =
-                    bend_curve(a, b, shape_a, shape_b, *out_deg, *in_deg, *loose);
+                let (p0, c1, c2, p3) = bend_curve(
+                    a,
+                    b,
+                    shape_a,
+                    shape_b,
+                    *out_deg,
+                    *in_deg,
+                    Reach {
+                        near: *loose_out,
+                        far: *loose_in,
+                        min: *min_dist,
+                    },
+                );
                 Some(Item::Curve {
                     p0,
                     c1,
@@ -935,7 +948,9 @@ impl Compiler {
                 to,
                 out_deg,
                 in_deg,
-                loose,
+                loose_out,
+                loose_in,
+                min_dist,
                 keys,
                 ..
             } => {
@@ -944,8 +959,19 @@ impl Compiler {
                 let b = self.follow(to, xf, a, line);
                 let shape_a = self.shape_named(from);
                 let shape_b = self.shape_named(to);
-                let (p0, c1, c2, p3) =
-                    bend_curve(a, b, shape_a, shape_b, *out_deg, *in_deg, *loose);
+                let (p0, c1, c2, p3) = bend_curve(
+                    a,
+                    b,
+                    shape_a,
+                    shape_b,
+                    *out_deg,
+                    *in_deg,
+                    Reach {
+                        near: *loose_out,
+                        far: *loose_in,
+                        min: *min_dist,
+                    },
+                );
                 let mut keys = self.keys(keys.clone());
                 let _ = keys.take("name");
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
@@ -4232,7 +4258,7 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 48] = [
+pub const KEY_NAMES: [&str; 51] = [
     "stroke",
     "fill",
     "width",
@@ -4280,6 +4306,9 @@ pub const KEY_NAMES: [&str; 48] = [
     "out",
     "in",
     "looseness",
+    "outloose",
+    "inloose",
+    "mindist",
     "dashphase",
 ];
 
@@ -4334,6 +4363,22 @@ fn keyed_name(keys: &[Key]) -> Option<&str> {
     })
 }
 
+/// How far a `bend`'s two control points sit from their ends: PGF's two
+/// loosenesses and the floor under both.
+///
+/// Three numbers that always travel together, which is why they are one
+/// argument rather than three: `bend_curve` already takes the two points, the
+/// two shapes and the two angles.
+#[derive(Clone, Copy, Debug)]
+struct Reach {
+    /// Multiple of the 0.3915 reach at the near end.
+    near: f32,
+    /// The same multiple at the far end.
+    far: f32,
+    /// What neither reach may fall below.
+    min: f32,
+}
+
 /// A `bend`: where it sits on its two shapes, and the two control points that
 /// make the arc — PGF's `bend left=<angle>`
 /// (`tikzlibrarytopaths.code.tex:252-345`).
@@ -4350,7 +4395,11 @@ fn keyed_name(keys: &[Key]) -> Option<&str> {
 /// away, at the same two angles, measured in the frame of the ends themselves
 /// (`\tikz@to@compute@distance@main`). `loose` multiplies that reach, which is
 /// PGF's `looseness`; the far end's angle is `in`, which `bend left=a` writes as
-/// `180 − a` and `out=` / `in=` let an author say on its own.
+/// `180 − a` and `out=` / `in=` let an author say on its own. The two reaches
+/// are separate, `out looseness` and `in looseness`, and either one may be
+/// lifted to `min_dist` — PGF's floor, applied after the multiplication
+/// (`tikzlibrarytopaths.code.tex:207-220`), so a tight looseness still leaves a
+/// curve wide enough to see.
 fn bend_curve(
     a: P,
     b: P,
@@ -4358,7 +4407,7 @@ fn bend_curve(
     shape_b: Option<&Shape>,
     out_deg: f32,
     in_deg: f32,
-    loose: f32,
+    reach: Reach,
 ) -> (P, P, P, P) {
     const LOOSENESS: f32 = 0.3915;
     let (dx, dy) = (b.x - a.x, b.y - a.y);
@@ -4388,13 +4437,15 @@ fn bend_curve(
         return (start, start, start, start);
     }
     let psi = ey.atan2(ex);
-    let reach = LOOSENESS * span * loose;
+    let base = LOOSENESS * span;
+    let reach_out = (base * reach.near).max(reach.min);
+    let reach_in = (base * reach.far).max(reach.min);
     let (cx1, cy1) = dir(psi + out);
     let (cx2, cy2) = dir(psi + far);
     (
         start,
-        P::new(start.x + cx1 * reach, start.y + cy1 * reach),
-        P::new(end.x + cx2 * reach, end.y + cy2 * reach),
+        P::new(start.x + cx1 * reach_out, start.y + cy1 * reach_out),
+        P::new(end.x + cx2 * reach_in, end.y + cy2 * reach_in),
         end,
     )
 }

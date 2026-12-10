@@ -254,8 +254,14 @@ pub enum Stmt {
         /// Which way the control point at the second end sits, in degrees off
         /// the chord: PGF's `in`. `bend left=a` sets it to `180 − a`.
         in_deg: f32,
-        /// Multiple of the 0.3915 reach: PGF's `looseness`.
-        loose: f32,
+        /// Multiple of the 0.3915 reach at the near end: PGF's `out looseness`,
+        /// which plain `looseness` sets for both ends.
+        loose_out: f32,
+        /// The same multiple at the far end: `in looseness`.
+        loose_in: f32,
+        /// The least either reach may be, however tight the looseness: PGF's
+        /// `min distance`, zero when nothing asks for a floor.
+        min_dist: f32,
         /// Options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.
@@ -1201,7 +1207,9 @@ impl Parser {
                             to,
                             out_deg: angle,
                             in_deg: 180.0 - angle,
-                            loose: 1.0,
+                            loose_out: 1.0,
+                            loose_in: 1.0,
+                            min_dist: 0.0,
                             keys,
                             line: arm_line,
                         },
@@ -1975,6 +1983,9 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             let mut out = None;
             let mut far = None;
             let mut loose = None;
+            let mut loose_out = None;
+            let mut loose_in = None;
+            let mut mindist = None;
             let mut bad = None;
             keys.retain(|k| {
                 let slot = match k.name.as_str() {
@@ -1982,6 +1993,9 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                     "out" => &mut out,
                     "in" => &mut far,
                     "looseness" => &mut loose,
+                    "outloose" => &mut loose_out,
+                    "inloose" => &mut loose_in,
+                    "mindist" => &mut mindist,
                     _ => return true,
                 };
                 match k.value {
@@ -2006,20 +2020,35 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             }
             let out = out.or(angle).unwrap_or(30.0);
             let far = far.unwrap_or(180.0 - out);
+            // `looseness=` sets both ends; `outloose=` / `inloose=` then speak
+            // for one end each, the way PGF's `out looseness` overrides the
+            // shared `looseness` (`tikzlibrarytopaths.code.tex:62-64`).
             let loose = loose.unwrap_or(1.0);
-            if loose < 0.0 {
-                return Err(Diag {
-                    line,
-                    col: 1,
-                    msg: "`bend` 的 `looseness=` 不能是负数".to_string(),
-                });
+            let loose_out = loose_out.unwrap_or(loose);
+            let loose_in = loose_in.unwrap_or(loose);
+            let min_dist = mindist.unwrap_or(0.0);
+            for (n, name) in [
+                (loose, "looseness"),
+                (loose_out, "outloose"),
+                (loose_in, "inloose"),
+                (min_dist, "mindist"),
+            ] {
+                if n < 0.0 {
+                    return Err(Diag {
+                        line,
+                        col: 1,
+                        msg: format!("`bend` 的 `{name}=` 不能是负数"),
+                    });
+                }
             }
             Ok(Stmt::Bend {
                 from,
                 to,
                 out_deg: out,
                 in_deg: far,
-                loose,
+                loose_out,
+                loose_in,
+                min_dist,
                 keys,
                 line,
             })

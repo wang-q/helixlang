@@ -316,6 +316,37 @@ bend (20, 45) (220, 45) out=45 in=-135 stroke=accent width=2;
 两条曲线共用一条 200 长的弦。上面那条 `angle=45` 两端各偏 45°，是对称的弓形；下面那条只把
 `in` 换成 `−135`，控制点落到弦的下方，曲线先抬、再落、到最后又抬起来收在端点上。
 
+两端的松紧还可以分开。`outloose=` 只乘起点那一臂，`inloose=` 只乘终点那一臂，`looseness=`
+是两端共同的起点值（TikZ 的 `out looseness` / `in looseness`，`pgfmanual-en-library-edges.tex:190`
+与 `:194`）。`mindist=` 是下限：乘完松紧之后若还不够远，就抬到这个数（TikZ 的 `min distance`，
+`:198`；乘法在前、下限在后，`tikzlibrarytopaths.code.tex:204-221`），所以松紧调得很小也仍有
+一段看得见的弯。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+line (16, 32) (90, 32) stroke=text_dim dash=4,4;
+bend (16, 32) (90, 32) angle=45 outloose=2.2 inloose=0.2 stroke=accent width=2;
+line (130, 32) (224, 32) stroke=text_dim dash=4,4;
+bend (130, 32) (224, 32) angle=45 looseness=0.12 stroke=text_dim width=2;
+bend (130, 32) (224, 32) angle=45 looseness=0.12 mindist=22 stroke=warm width=2;
+```
+
+<!-- fig bend-loose -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 16 -32 L 90 -32" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<path d="M 16 -32 C 61.07 -77.07, 85.9 -36.1, 90 -32" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 130 -32 L 224 -32" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<path d="M 130 -32 C 133.12 -35.12, 220.88 -35.12, 224 -32" fill="none" stroke="#808ca6" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 130 -32 C 145.56 -47.56, 208.44 -47.56, 224 -32" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+左边那条两臂不一样长：起点那臂 2.2 倍，沿 45° 走出去很远才转弯，左半段因此舒展；终点那臂
+只有 0.2 倍，一出门就收进来，右半段陡得多，顶点也就不在正中间。右边两条都是 `looseness=0.12`，
+弦 94 长，臂只有 4.4，灰那条几乎就是直线；`mindist=22` 把两臂抬到 22，同样两个角度就画出
+一段弧。
+
 ## 描边
 
 手册第 15 章问的是路径画好之后拿它做什么：线宽、颜色、虚线、箭头、端头、拐角、填充。
@@ -725,8 +756,6 @@ line (182, 79) (162, 17.5) (214.3, 55.5) (149.7, 55.5) (202, 17.5) fill=accent f
 
 - **`parabola` / `sin` / `cos` / `svg` 操作 / `plot`**：都不做。曲线走数据（`points()`），
   `svg` 路径是输入格式，不是一门作图的语法。
-- **`bend` 两端各自松紧**：`out looseness=` / `in looseness=` 与 `min distance=` 没做，两端
-  只能一起松（`looseness=`）。
 - **`double equal sign distance`**：按等号两条横线的间距取数，TikZ 用它模仿等号；它是一套
   字号与间距的换算，不是这里的一个数。
 - **`dotted` 那一族**：`dotted` / `dashed` / `dash dot` 十二个样式是现成的图案

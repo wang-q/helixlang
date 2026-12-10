@@ -430,6 +430,50 @@ fn looseness_scales_the_control_reach() {
     assert!((c1.y - 55.37).abs() < 0.05, "控制点在 45° 上：{c1:?}");
 }
 
+/// 两端各乘各的松紧：`outloose=` 只动起点那臂，`inloose=` 只动终点那臂，都落在
+/// `looseness=` 之上（`tikzlibrarytopaths.code.tex:62-64`）。
+#[test]
+fn each_end_can_be_loosened_on_its_own() {
+    // base = 0.3915 × 100 = 39.15；out 乘 2 得 78.3，沿 45° 走。
+    let fig = ok("bend (0,0) (100,0) out=45 in=135 outloose=2 stroke=text;");
+    let Item::Curve { c1, c2, .. } = &fig.items[0] else {
+        panic!("bend 应该变成一条三次曲线");
+    };
+    assert!((c1.x - 55.37).abs() < 0.05, "起点那臂长了一倍：{c1:?}");
+    assert!((c2.x - 72.32).abs() < 0.05, "终点那臂没动：{c2:?}");
+    assert!((c2.y - 27.68).abs() < 0.05, "终点那臂没动：{c2:?}");
+
+    let fig = ok("bend (0,0) (100,0) out=45 in=135 inloose=0.5 stroke=text;");
+    let Item::Curve { c1, c2, .. } = &fig.items[0] else {
+        panic!("bend 应该变成一条三次曲线");
+    };
+    assert!((c1.x - 27.68).abs() < 0.05, "起点那臂没动：{c1:?}");
+    assert!((c2.x - 86.16).abs() < 0.05, "终点那臂短了一半：{c2:?}");
+}
+
+/// `looseness=` 是两端的共同值，单独的键写在它上面。
+#[test]
+fn a_shared_looseness_is_the_floor_the_two_ends_start_from() {
+    let fig = ok("bend (0,0) (100,0) out=45 in=135 looseness=2 inloose=1 stroke=text;");
+    let Item::Curve { c1, c2, .. } = &fig.items[0] else {
+        panic!("bend 应该变成一条三次曲线");
+    };
+    assert!((c1.x - 55.37).abs() < 0.05, "起点仍是 2：{c1:?}");
+    assert!((c2.x - 72.32).abs() < 0.05, "终点改回 1：{c2:?}");
+}
+
+/// `mindist=` 是下限，在乘完之后生效：弦很短、松紧很小时，控制点仍离那么远。
+#[test]
+fn a_minimum_distance_lifts_both_reaches() {
+    // base = 0.3915 × 10 = 3.915，乘 0.1 只有 0.39；下限 8 抬到 8。
+    let fig = ok("bend (0,0) (10,0) out=45 in=135 looseness=0.1 mindist=8 stroke=text;");
+    let Item::Curve { c1, c2, .. } = &fig.items[0] else {
+        panic!("bend 应该变成一条三次曲线");
+    };
+    assert!((c1.x - 5.657).abs() < 0.05, "起点那臂抬到 8：{c1:?}");
+    assert!((c2.x - 4.343).abs() < 0.05, "终点那臂也抬到 8：{c2:?}");
+}
+
 #[test]
 fn a_bend_takes_angle_or_out_and_in_but_not_both() {
     let message = err("bend (0,0) (100,0) angle=45 out=45 stroke=text;");
@@ -438,6 +482,10 @@ fn a_bend_takes_angle_or_out_and_in_but_not_both() {
     assert!(message.contains("out="), "{message}");
     let message = err("bend (0,0) (100,0) looseness=-1 stroke=text;");
     assert!(message.contains("负数"), "{message}");
+    for bad in ["outloose=-1", "inloose=-1", "mindist=-1"] {
+        let message = err(&format!("bend (0,0) (100,0) {bad} stroke=text;"));
+        assert!(message.contains("负数"), "{bad}：{message}");
+    }
 }
 
 #[test]
