@@ -695,6 +695,30 @@ TikZ 的 `\clip (0,0) rectangle (2,1);` 是一句写进状态的路径，作用�
 
 ## 字与排版
 
+### 字宽从字体字节量，列宽由作者写下
+
+字宽取字体自己的数：`head` 给每 em 多少单位，`hhea` 给上伸与下伸，`cmap` / `hmtx` 给每个
+字符的步进，字号乘步进得宽。算式里的 `width()` 与写出端的 `text` 读同一份数，所以盒子与下一句
+的起点不会差一个字。渲染端从同一份字节画，量与画同源；此前 crate 里带着的一张生成表只答得出
+一份字面、只答得出表里列过的字。
+
+三处兜底是有意的：
+
+- **字偶距不建模。** 宽是步进之和。两家渲染端都会 kern，一行因此窄掉千分之几个 em，十六号字
+  十几个字母差不到一个像素。要更准就得带一个 shaper，那是另一个量级的依赖。
+- **缺字不报错。** ASCII 落 0.55 em，其余落 1 em，因为 CJK 字面的每个字本就是一个 em。
+  `Font::measured` 答的是"这个字有没有字形"，测试用它保证内置子集的 ASCII 都在字面里，编译
+  期不查。
+- **等宽面没有字体文件。** 它的步进、上伸、下伸是代码里的三个常数（600/1000、935/1000、
+  265/1000 em），四个切面共用一个步进：粗体换的是笔画，不是格子。
+
+这与两家参照的次序相反。TikZ 的盒子由 TeX 排，`text width` 是排版的输入（`tikz.code.tex:1132`），
+断行交给一个 `minipage`（`:3888`），`inner sep` 之后再往盒外加一圈；CeTZ 由 Typst 排，用
+`std.measure` 量出宽高（`ref/cetz-0.5.3/src/canvas.typ:198`、`src/draw/shapes.typ:1082`）。两边
+都是先排版、再量盒子、最后从盒子算锚点。这里是先量字、由字撑开盒子，宽是结果。所以"按这一列
+有多宽去折行"在这里没有输入可读；折行要的是作者写下的 `textwidth=`（见「`textwidth=`：列宽
+是写下的，断点是算出来的」），不写宽度的 `text` 仍然不折。
+
 ### 行内标记：`[字]{键=值}`
 
 方括号里只有字，属性写在后面，是语言本来就有的 `键=值`。形状取自 Pandoc 的 bracketed span
@@ -1245,6 +1269,7 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | `circle` 形状的半径 | `pgfmoduleshapes.code.tex:1187-1250` | 半径向量的长度，即半对角线 |
 | `\pgfpointshapeborder` | 同上 | 路径两端停在形状边界 |
 | `text width` | `pgfmanual-en-tikz-shapes.tex:923` | 定宽 TeX 盒子，断行交给段落算法；`align` 单独也有效 |
+| 排版与量盒的次序 | `tikz.code.tex:1132`、`:3888`；`ref/cetz-0.5.3/src/canvas.typ:198`、`src/draw/shapes.typ:1082` | TikZ 的 `text width` 只记下宽度，断行交给 `minipage`，盒子由 TeX 排出来；CeTZ 用 `std.measure` 量 Typst 排完的内容。两边都是先排版、再量盒，这里先量字、再撑盒 |
 | `plot coordinates` | `pgfmanual-en-tikz-plots.tex:113` | 一列坐标进一条路径，不需要 `foreach` |
 | `plot file` | 同上 `:265-290` | 读 gnuplot 写出的 `.table`；`plot function` 要 gnuplot 与 `--shell-escape` |
 | `ellipse` | `frontendlayer/tikz/tikz.code.tex:3601` | `\pgfpathellipse` 用样条网格逼近，不是 SVG 的 `<ellipse>` |

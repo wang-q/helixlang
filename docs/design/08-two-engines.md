@@ -106,7 +106,7 @@ CeTZ 的 draw 函数返回 element，canvas 统一收集，按 `z-index` 排序�
 
 元素是值，才能被收集、重排、隐藏；TikZ 的路径写完就进了盒子，取不回来。CeTZ 的组因此能带锚点、能被 `intersections` 引用，TikZ 要另起一个节点才行。
 
-我们的 IR 也是先收集后写出，组目前只做变换（05 提议补名字）。
+我们的 IR 也是先收集后写出，组在变换之外还答得出自己的一个盒子（`group name=`）。
 
 ## 6 几何
 
@@ -124,7 +124,7 @@ TikZ 的 node 里是 TeX 排出来的盒子，`text width` 相当于一个定宽
 
 CeTZ 的 `content` 里是 Typst content；canvas 用 `std.measure` 量它的宽高（`src/canvas.typ:198`），再按中心放到画布上。断行与字体归 Typst。
 
-宿主已经有排版引擎，CeTZ 不再写一份；我们既没有 TeX 也没有 Typst 的排版器，自带字宽表，折行等 `row`（04）。
+宿主已经有排版引擎，CeTZ 不再写一份；我们既没有 TeX 也没有 Typst 的排版器，自带字宽表（`DESIGN.md` 的「字宽从字体字节量」），折行由作者写下的 `textwidth=` 定。
 
 ## 8 输出与尺寸
 
