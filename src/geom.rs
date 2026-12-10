@@ -781,6 +781,62 @@ pub fn wave(a: P, b: P, amplitude: f32, wavelength: f32) -> Result<Vec<P>, NoWav
     Ok(out)
 }
 
+/// A parabola through `a` and `b` whose bend is `apex`.
+///
+/// The bend is the point where the curve turns: its tangent there is
+/// horizontal, which is what "a shifted and scaled `y = x²`" fixes. TikZ's
+/// `parabola` starts with the bend at the old current point and lets a key move
+/// it (`pgfmanual-en-tikz-paths.tex:693-705`). Each side of the bend is one
+/// quadratic arc — a piece of a parabola, exactly — carried as the cubic it
+/// lifts to, so the renderer has one kind of curve to draw.
+///
+/// When the bend is not the apex of a single parabola through both ends, the
+/// two sides still meet there with a horizontal tangent: the drawing turns
+/// smoothly, it just is two parabolas rather than one. TikZ leaves that to the
+/// caller in the same words — a bend that no `a x² + b x + c` reaches "will not
+/// be a parabola" (`:728`).
+pub fn parabola(a: P, b: P, apex: P) -> (P, Vec<IrSeg>) {
+    // The quadratic from an end to the bend has its control point half way
+    // along the chord's horizontal and level with the bend: the tangents at the
+    // two ends of a quadratic meet there. Read from the bend outward the two
+    // control points swap, which is the same curve walked the other way.
+    let toward_bend = |end: P| -> IrSeg {
+        let q = P::new(0.5 * (end.x + apex.x), apex.y);
+        IrSeg::Curve {
+            c1: P::new(
+                end.x + (2.0 / 3.0) * (q.x - end.x),
+                end.y + (2.0 / 3.0) * (q.y - end.y),
+            ),
+            c2: P::new(apex.x + (2.0 / 3.0) * (q.x - apex.x), apex.y),
+            to: apex,
+        }
+    };
+    let from_bend = |end: P| -> IrSeg {
+        let q = P::new(0.5 * (end.x + apex.x), apex.y);
+        IrSeg::Curve {
+            c1: P::new(apex.x + (2.0 / 3.0) * (q.x - apex.x), apex.y),
+            c2: P::new(
+                end.x + (2.0 / 3.0) * (q.x - end.x),
+                end.y + (2.0 / 3.0) * (q.y - end.y),
+            ),
+            to: end,
+        }
+    };
+    let mut segs = Vec::new();
+    if a != apex {
+        segs.push(toward_bend(a));
+    }
+    if b != apex {
+        segs.push(from_bend(b));
+    }
+    if segs.is_empty() {
+        // One point for start, bend and end: nothing to draw, but a path still
+        // needs a segment to stand on.
+        return (a, vec![IrSeg::Line(b)]);
+    }
+    (a, segs)
+}
+
 /// The four curves and two straight pieces of an interval brace, laid along
 /// the chord from `a` to `b`.
 ///

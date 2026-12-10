@@ -725,6 +725,24 @@ TikZ 的 `brace` 是 `decorations.pathreplacing` 的一个装饰：`\draw [decor
 尖朝行进方向的左边，与 `bend` 的正角同侧；`mirror` 翻到另一边。这与 TikZ 的 `mirror` 同义：
 它翻的是尖，不是整个图形。
 
+### 抛物线用二次弧，不用 PGF 的试凑系数
+
+PGF 的 `\pgfpathparabola` 把一条抛物线切成两半，每一半用一条三次贝塞尔画，控制点系数
+`.1125` 与 `.225`，源码在那里写着 “found by trial and error”
+（`basiclayer/pgfcorepathconstruct.code.tex:1261-1310`，系数在 `:1291-1292`）。半条抛物线本来
+就是一条二次贝塞尔：控制点在两端切线的交点上。这里把它升阶成三次，交给只有三次曲线的渲染器，
+曲线经过抛物线上每一点，误差为零，也没有一个说不出来由的系数。
+
+顶点放在哪儿是作者的事，三种写法各说一件事：`apex=` 一个点，`bendpos=` 弦上的比例，
+`height=` 从那个比例处抬多高。TikZ 的三条是 `bend`、`bend pos`、`parabola height`，最后一条
+就是第二条的特例（`bend pos=.5` 加一个向上的偏移，`frontendlayer/tikz/tikz.code.tex:1215-1217`），
+这里照同一个定义，所以只写 `height=` 时落点默认在中点。
+
+顶点落在端点上时只剩一半，另一半是竖直的收口；顶点不在同一条抛物线上时两半仍是两条抛物线，
+接缝处水平相接。两种情形都不报错：图能不能画取决于作者手里的三个点，报错会把一条画得出来的
+曲线挡在门外。TikZ 也是这个态度，只说“结果不是一条抛物线”
+（`pgfmanual-en-tikz-paths.tex:728`）。
+
 ## 墨
 
 ### 默认墨
@@ -793,6 +811,8 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | 3D、透视 | 不在当前输出模型内 |
 | 正文里的 `$...$`、富文本 | `row` 是一行里并排几段，公式要显式写 `math "…"`；`text` 不偷偷解析 `$` |
 | `plot`（按公式采样） | 坐标槽里放自由变量 = λ；曲线走数据 |
+| `sin` / `cos` 操作 | 每条只画四分之一周期，要靠交替拼接才有整条曲线；要画的曲线用数据（`points()`）或一条 `parabola`，不必为四个相位各留一条语句 |
+| `svg` 操作 | `svg.path` 是输入格式，不是一门作图的语法；真要从 SVG 来，读它的是调用方 |
 | `intersections` 的通用版 | 采样加二分，好坏取决于步长；圆与直线、直线与直线都有闭式 |
 | `turn` 接上一句（`to [bend left] (2,1) -- ([turn]0:1cm)`） | 每种语句都要报告自己的末端切向；`-\|` 得先变成一段。同一条 `line` 里的 `turn` 已收，读的是前两点的方向 |
 | `foreach` | 展开期的边界；重复交给序列与 `each` |
@@ -863,6 +883,7 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | `markings` 的 `at position` | `pgfmanual-en-library-decorations.tex:730` | 按 "a factor of the total path length"；负值从末端算；超过 1 不画 |
 | `bend left` | `frontendlayer/tikz/libraries/tikzlibrarytopaths.code.tex:204-221`、`:252-345` | 两端各落在"弦转过弯角"的射线上；控制点 `0.3915 × 距离 × 该端松紧`，两臂都不短于 `min distance`；`bend left=a` 就是 `out=a, in=180−a, relative`（`pgfmanual-en-library-edges.tex:114`） |
 | `.. controls ..` 的端点 | `frontendlayer/tikz/tikz.code.tex:3230-3240` | 朝相邻控制点裁 |
+| `parabola` | `pgfmanual-en-tikz-paths.tex:691-785`、`basiclayer/pgfcorepathconstruct.code.tex:1261-1310` | 顶点默认在旧的当前点（`bend pos` 是 0），`parabola height` 是 `bend pos=.5` 加一个向上的偏移；两半各一条三次，系数 `.1125` / `.225` 是试出来的，这里换成精确的二次弧 |
 | 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1793` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape` |
 | `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换；七个名字（`tikz.code.tex:1577-1583`）各是一个固定的数，这里收成 `width=` 的七个取值 |
 | `dash pattern` | 同上 `:326-410` | `on` / `off` 交替的图案，初始 `solid`；`dash phase` 挪起点（`:340`），这里叫 `dashphase=`；十几个现成图案（`tikz.code.tex:1584-1601`）收成 `dash=` 的取值，带点的那些拿线宽当点长，所以读在 `width=` 之后；`dash expand off` 要 decorations（`:364`），不收 |

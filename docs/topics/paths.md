@@ -347,6 +347,81 @@ bend (130, 32) (224, 32) angle=45 looseness=0.12 mindist=22 stroke=warm width=2;
 弦 94 长，臂只有 4.4，灰那条几乎就是直线；`mindist=22` 把两臂抬到 22，同样两个角度就画出
 一段弧。
 
+### 抛物线
+
+`parabola` 是一条 `y = x²`：顶点上切线水平，两边各自是一段抛物线。TikZ 的 `parabola` 也把
+顶点放在旧的当前点上，被调用的语句因此从上一个点出发
+（`pgfmanual-en-tikz-paths.tex:693-705`）。
+
+顶点有三种说法：
+
+- 不写：顶点就是起点。曲线从起点水平出发，一路弯到终点。
+- `height=`：顶点在弦上方这么高。只写它时落点是弦的中点，这就是 TikZ 的
+  `parabola height`（`:762`），它等于 `bendpos=0.5` 再加一个向上的偏移。
+- `apex=`：直接给顶点坐标。
+
+`bendpos=` 改那个落点：0 在起点，1 在终点（TikZ 的 `bend pos`，`:739`）。它与 `height=`
+一起用，`apex=` 与它们两个只能写一种：前一个说的是一个点，后两个说的是弦上的一个比例。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+line (16, 20) (76, 56) stroke=text_dim dash=4,4;
+parabola (16, 20) (76, 56) stroke=text width=2;
+line (96, 20) (156, 20) stroke=text_dim dash=4,4;
+parabola (96, 20) (156, 20) height=42 stroke=accent width=2;
+line (176, 20) (236, 56) stroke=text_dim dash=4,4;
+parabola (176, 20) (236, 56) apex=(200, 70) stroke=warm width=2;
+```
+
+<!-- fig parabola-bend -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 16 -20 L 76 -56" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<path d="M 16 -20 C 36 -20, 56 -32, 76 -56" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 96 -20 L 156 -20" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<path d="M 96 -20 C 106 -48, 116 -62, 126 -62 C 136 -62, 146 -48, 156 -20" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 176 -20 L 236 -56" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<path d="M 176 -20 C 184 -53.33, 192 -70, 200 -70 C 212 -70, 224 -65.33, 236 -56" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+虚线是弦。左边那条没写顶点，顶点因此落在起点，曲线从那里水平地出去；中间一条 `height=42`，
+顶点在弦中点上方，两边一样长短；右边一条 `apex=` 把顶点放到 (200, 70)，偏在左边，两半因此
+一陡一缓。
+
+`bendpos=` 让顶点沿着弦走。顶点走到端点上时，抛物线只剩一半，另一半是竖直的收口——手册里
+`parabola cycle` 那一格画的就是这个形状。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+line (20, 24) (90, 24) stroke=text_dim dash=4,4;
+parabola (20, 24) (90, 24) height=40 stroke=text width=2;
+line (100, 24) (170, 24) stroke=text_dim dash=4,4;
+parabola (100, 24) (170, 24) bendpos=0.25 height=40 stroke=accent width=2;
+line (176, 24) (230, 24) stroke=text_dim dash=4,4;
+parabola (176, 24) (230, 24) bendpos=1 height=40 stroke=warm width=2;
+```
+
+<!-- fig parabola-place -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 20 -24 L 90 -24" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<path d="M 20 -24 C 31.67 -50.67, 43.33 -64, 55 -64 C 66.67 -64, 78.33 -50.67, 90 -24" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 100 -24 L 170 -24" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<path d="M 100 -24 C 105.83 -50.67, 111.67 -64, 117.5 -64 C 135 -64, 152.5 -50.67, 170 -24" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 176 -24 L 230 -24" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<path d="M 176 -24 C 194 -50.67, 212 -64, 230 -64 C 230 -64, 230 -50.67, 230 -24" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+三条弦一样高，`height` 都是 40。左边 `bendpos` 默认中点，顶点在正中；中间 `bendpos=0.25`
+把顶点挪到四分之一处；右边 `bendpos=1`，顶点在终点正上方，曲线从终点竖直落回来。
+
+两半各是一段二次弧。这里把它写成三阶的形状交给渲染器，曲线过的是抛物线上的点，不是一串
+折线凑出来的；`(名字, t)` 取点、`arrow=` 挂箭头都照常能用，因为一条 `parabola` 就是一条
+路径。`apex=` 给的点若不与两端在同一条抛物线上，两半仍是两条抛物线，在接缝处水平相接：
+TikZ 对同一个情形只说“结果不是一条抛物线”（`:728`），没有替作者检查。
+
 ### 区间括号
 
 `brace` 在两点之间画一个区间括号：两端各是一个四分之一弯，中间平走，半路折出一个尖。尖比
@@ -973,8 +1048,9 @@ rect (24, 24) (216, 136) stroke=text_dim;
 
 手册这两章还有几项，这里不实现：
 
-- **`parabola` / `sin` / `cos` / `svg` 操作 / `plot`**：都不做。曲线走数据（`points()`），
-  `svg` 路径是输入格式，不是一门作图的语法。
+- **`sin` / `cos` / `svg` 操作 / `plot`**：都不做。正弦的每条语句只画四分之一周期，要交替
+  拼起来才有整条曲线；要画的曲线走数据（`points()`）或一条 `parabola`。`svg` 路径是输入格式，
+  不是一门作图的语法。
 - **`double equal sign distance`**：按等号两条横线的间距取数，TikZ 用它模仿等号；它是一套
   字号与间距的换算，不是这里的一个数。
 - **`dash expand off`**：把空档拉伸到正好铺满整条路径（`pgfmanual-en-tikz-actions.tex:364`），

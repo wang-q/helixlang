@@ -296,6 +296,30 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
+    /// `parabola a b [apex=(x, y)] [bendpos=n] [height=n] keys;`
+    ///
+    /// TikZ's `parabola`: a shifted and scaled `y = x²`. The bend — the point
+    /// where the curve turns and its tangent is horizontal — sits at the start
+    /// unless a key moves it, which is TikZ's default too (`bend` is the old
+    /// current point, `bend pos` is 0).
+    Parabola {
+        /// Where the curve starts.
+        from: Coord,
+        /// Where it ends.
+        to: Coord,
+        /// The bend itself, when it is written as a point: TikZ's `bend`.
+        apex: Option<Coord>,
+        /// Where along the chord the bend sits when it is not a point, 0 at
+        /// the start: TikZ's `bend pos`.
+        at: f32,
+        /// How far above that point the bend sits: TikZ's `parabola height`,
+        /// which also sets `bend pos` to `.5` unless the file says where.
+        height: f32,
+        /// Options.
+        keys: Vec<Key>,
+        /// Line the statement starts on, for diagnostics.
+        line: u32,
+    },
     /// `row p { "…"; math "…"; … };`
     Row {
         /// Where the row's baseline starts, at its left end.
@@ -531,6 +555,7 @@ impl Stmt {
             Stmt::Line { line, .. }
             | Stmt::Curve { line, .. }
             | Stmt::Bend { line, .. }
+            | Stmt::Parabola { line, .. }
             | Stmt::Brace { line, .. }
             | Stmt::Row { line, .. }
             | Stmt::Arc { line, .. }
@@ -2249,6 +2274,82 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 line,
             })
         }
+        "parabola" => {
+            if coords.len() != 2 {
+                return Err(bad(format!(
+                    "`parabola` 要两个坐标（起点、终点），这里给了 {} 个",
+                    coords.len()
+                )));
+            }
+            let mut it = coords.into_iter();
+            let from = it.next().expect("two");
+            let to = it.next().expect("two");
+            // Three ways to say where the curve turns: a point (`apex=`), a
+            // place on the chord (`bendpos=`), and the height above that place
+            // (`height=`). TikZ spells the point `bend` and the height
+            // `parabola height`; the place is its `bend pos`.
+            let mut apex = None;
+            let mut at = None;
+            let mut height = None;
+            let mut bad_key = None;
+            keys.retain(|k| match (k.name.as_str(), &k.value) {
+                ("apex", Some(Value::Coord(c))) => {
+                    apex = Some(c.clone());
+                    false
+                }
+                ("bendpos", Some(Value::Num(n))) => {
+                    at = Some(*n as f32);
+                    false
+                }
+                ("height", Some(Value::Num(n))) => {
+                    height = Some(*n as f32);
+                    false
+                }
+                ("apex" | "bendpos" | "height", _) => {
+                    bad_key = Some((k.line, k.col, k.name.clone()));
+                    false
+                }
+                _ => true,
+            });
+            if let Some((line, col, name)) = bad_key {
+                return Err(Diag {
+                    line,
+                    col,
+                    msg: format!(
+                        "`parabola` 的 `{name}=` 要{}",
+                        match name.as_str() {
+                            "apex" => "一个坐标",
+                            _ => "一个数",
+                        }
+                    ),
+                });
+            }
+            if apex.is_some() && (at.is_some() || height.is_some()) {
+                return Err(bad(
+                    "`parabola` 的 `apex=` 已经说了顶点在哪，不能再写 `bendpos=` / `height=`"
+                        .to_string(),
+                ));
+            }
+            // `parabola height=` on its own is TikZ's shortcut for a bend at the
+            // middle of the chord, lifted by that height (`bend pos=.5,
+            // bend={+(0,h)}`), so the middle is the default when a height is
+            // given and the start is the default otherwise.
+            let at = at.unwrap_or(if height.is_some() { 0.5 } else { 0.0 });
+            if !(0.0..=1.0).contains(&at) {
+                return Err(bad(format!(
+                    "`parabola` 的 `bendpos=` 说顶点落在弦的几分之几处，要在 0 与 1 之间，这里 {at}"
+                )));
+            }
+            Ok(Stmt::Parabola {
+                from,
+                to,
+                apex,
+                at,
+                height: height.unwrap_or(0.0),
+                keys,
+                line,
+            })
+        }
         "brace" => {
             if coords.len() != 2 {
                 return Err(bad(format!(
@@ -2704,9 +2805,10 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
 }
 
 /// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 19] = [
-    "line", "curve", "bend", "brace", "row", "arc", "wedge", "rect", "grid", "circle",
-    "text", "math", "point", "meet", "tree", "group", "style", "layer", "edges",
+pub const STATEMENTS: [&str; 20] = [
+    "line", "curve", "bend", "parabola", "brace", "row", "arc", "wedge", "rect", "grid",
+    "circle", "text", "math", "point", "meet", "tree", "group", "style", "layer",
+    "edges",
 ];
 
 fn nearest_suffix(word: &str, candidates: &[&str]) -> String {

@@ -116,6 +116,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `line` | `line <坐标> <坐标> [<坐标>…] [close] [corner=<数或列表>] 键…;` | 折线；`close` 收口；`corner=` 把顶角磨圆，一个数管全部，列表一个角一个数；两点的开口线可以写 `wave=`（§2.2 的键表） |
 | `curve` | `curve <p0> <c1> <c2> <p1> 键…;` | 三次贝塞尔，四个点都要写 |
 | `bend` | `bend <起点> <终点> [angle=<度> \| out=<度> in=<度>] [looseness=<数>] [outloose=<数>] [inloose=<数>] [mindist=<数>] 键…;` | 三次弧：`angle=` 是两端对称的弓形（默认 30，即 TikZ 的 `bend angle`），`out=` / `in=` 各说一端的控制点往哪边；控制点在各端 `0.3915 × 弦长 × 那端的松紧` 处，都不短于 `mindist=` |
+| `parabola` | `parabola <起点> <终点> [apex=<坐标> \| bendpos=<数>] [height=<数>] 键…;` | 一条抛物线：顶点（切线水平的那点）在起点、弦上某处正上方，或给定的点；两边各一段二次弧（§2.2 的 `parabola` 一段） |
 | `brace` | `brace <起点> <终点> [amp=<数>] [aspect=<数>] [mirror] 键…;` | 区间括号：两端各一个四分之一弯、中间平走、半路折出尖；`amp` 是尖高出弦多少（默认 10），`aspect` 是尖落在弦的几分之几处（默认 0.5），`mirror` 把它翻到另一侧 |
 | `edges` | `edges <起点> [公用键…] { (<终点>) [angle=<度>] 键…; … }` | 一条语句挂几条边：每一臂就是一条 `line`（有 `angle=` 时是一条 `bend`） |
 | `arc` | `arc center=<坐标> r=<数> from=<度> to=<度> 键…;` | 圆弧：`to` 比 `from` 大就逆时针，小就顺时针，差按写出来的算（`from=0 to=-90` 是顺时针的四分之一，`from=350 to=10` 是顺时针走 340°，与 TikZ 的 `arc (350:10:…)` 同一条，`pgfcorepathconstruct.code.tex:276`） |
@@ -134,8 +135,8 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `style` | `style <标识> = 键…;` | 命名样式 |
 | `layer` | `layer <整数>;` | 换一层：此后的图元压在别的东西上面或下面（§2.11） |
 
-`line` 至少两个坐标，多于两个就是折线。`curve` 恰好四个坐标。`bend` 恰好两个。`edges` 至少
-一臂，每臂一个终点。`brace` 恰好两个坐标。`row` 至少一段。
+`line` 至少两个坐标，多于两个就是折线。`curve` 恰好四个坐标。`bend` 与 `parabola` 恰好两个。
+`edges` 至少一臂，每臂一个终点。`brace` 恰好两个坐标。`row` 至少一段。
 
 **一个语句画一条连续的路径。** 手册的一句路径可以在中间再给一个坐标，从那里另起一段
 （move-to，`pgfmanual-en-tikz-paths.tex:174`）；这里断开就另写一句。分成两句之后，两段各自
@@ -159,6 +160,16 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 所以只写在 `line` 的坐标位置上，第二个点之后才有；`curve` 与 `bend` 的一条语句本身就是一截
 曲线，没有"刚走过的一截"可问。连着写几个 `turn`，给的是每一转折的角度，折返、螺旋这类图
 就不必先把每个拐点的坐标算出来（`docs/topics/coordinates.md` 的「拐过来的下一步」）。
+
+**`parabola` 的两半各是一段抛物线。** 顶点是曲线转向的那一点，那里切线水平；TikZ 也把顶点
+放在旧的当前点上，所以它的 `(0,0) parabola (1,1.5)` 画的是一条从起点水平出发的曲线
+（`pgfmanual-en-tikz-paths.tex:700-705`）。`height=` 是 `bendpos=0.5` 再加一个向上的偏移，
+TikZ 的 `parabola height` 就是这么定义它的（`:762`）；`bendpos=` 是那个 `bend pos`（`:739`）。
+顶点落在端点上时只剩一半，另一半是竖直的收口。
+
+两半各写成一条二次弧升阶后的三次曲线，所以曲线经过抛物线上每一点，不是折线近似。顶点不在
+同一条抛物线上时，两半仍是两条抛物线，在接缝处水平相接；TikZ 对同一个情形只说“结果不是一条
+抛物线”（`:728`），不替作者检查。
 
 **`edges` 是纯语法糖。** 它在解析期展开成 `Stmt::Line` 与 `Stmt::Bend`：一臂写了 `angle=`
 是一条弧，没写是一条直线。所以 IR、写出端、golden 都不知道有这条语句，画出来的东西与手写
@@ -396,12 +407,15 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `outloose` | 数（仅 `bend`）：只乘起点那一臂，TikZ 的 `out looseness`；写在 `looseness=` 之上 | 等于 `looseness` |
 | `inloose` | 数（仅 `bend`）：只乘终点那一臂，TikZ 的 `in looseness` | 等于 `looseness` |
 | `mindist` | 长度（仅 `bend`）：两臂都不得短于这个数，TikZ 的 `min distance`；在乘完松紧之后生效，所以松紧很小时仍有一段看得见的弯 | `0` |
+| `apex` | 坐标（仅 `parabola`）：顶点在哪，TikZ 的 `bend=` 键；与 `bendpos=` / `height=` 只能写一种 | 无 |
+| `bendpos` | 比例（仅 `parabola`）：顶点落在弦的几分之几处，`0` 是起点、`1` 是终点，TikZ 的 `bend pos`；`0` 与 `1` 之间 | 写了 `height=` 是 `0.5`，否则 `0` |
+| `height` | 长度（仅 `parabola`）：顶点在那个落点上方多高，正数朝语句自己的 y 轴，TikZ 的 `parabola height` | `0` |
 | `amp` | 长度（仅 `brace`）：尖离弦多远，PGF 的 `amplitude`；要大于 0 | `10` |
 | `aspect` | 比例（仅 `brace`）：尖落在弦的几分之几处，PGF 的 `aspect`；`0` 与 `1` 之间 | `0.5` |
 | `through` | 名字（仅 `circle`）：半径是圆心到这个点的距离，TikZ 的 `circle through`；与 `r=`、`fit`、`text=` 互斥 | 无 |
 | `take` | 方向词 `above` / `below` / `left` / `right`（可连写成角，仅 `meet`）：两个交点取哪一个 | 只有一个交点时无 |
 | `wave` | `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与 `corner=` 互斥 | 不写即直线 |
-| `arrow` | `start` / `end` / `both` / `none`（仅 `line`（不闭合）/ `curve` / `bend` / `arc`，且要有一条描边：默认墨给的算，`stroke=none` 的不算；其余图元与 `line … close` 都报“没有端点”） | `none` |
+| `arrow` | `start` / `end` / `both` / `none`（仅 `line`（不闭合）/ `curve` / `bend` / `parabola` / `arc`，且要有一条描边：默认墨给的算，`stroke=none` 的不算；其余图元与 `line … close` 都报“没有端点”） | `none` |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
 | `join` | `miter` / `round` / `bevel`：拐角怎么连，见下「折角」 | `miter` |
 | `miterlimit` | 数（不小于 1，仅 `join=miter`）：尖最多伸出顶点的倍数，越过就改画 bevel，TikZ 的 `miter limit`；SVG 自己的默认是 4，所以这个数总要写出来 | `10` |
@@ -425,7 +439,7 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `min` | 数（仅形状里的字）：框的下限，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 |
 | `mono` | 裸标志（仅 `text`）：用等宽脸排这一行 | 不写即正文脸 |
 | `format` | 印法：`p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（仅 `text`，与 `decimals` / `fixed` 互斥） | 无 |
-| `name` | 标识：`point` 给点取名；`line` / `curve` / `bend` / `arc` 给路径取名，坐标写 `(名字, t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `(名字.方位)`（§2.4） | 无 |
+| `name` | 标识：`point` 给点取名；`line` / `curve` / `bend` / `parabola` / `arc` 给路径取名，坐标写 `(名字, t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `(名字.方位)`（§2.4） | 无 |
 | `clip` | 标识（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；那个形状自己的墨不画，`corner=` 的圆角也不带过来（区域是那个框） | 无 |
 | `sloped` | 裸标志（仅 `text`）：角度取所在路径的切线，与 `rotate=` 互斥 | 不写即不转 |
 | `rotate` | 度（仅 `text`）：绕自身盒心转，与 `sloped` 互斥 | `0` |
@@ -1903,6 +1917,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 语法 / 语义 | 文本 → IR：命名点、坐标代数（`-\|` `\|-` `+` `!…!`）、形状锚点、重名、样式优先级、作用域、键的报错 | `tests/dsl.rs` |
 | 一条语句挂几条边 | 一臂一条路径、起点也裁边、`angle=` 是弧、块头键下发、臂上键盖过块头、空块、块头只收键 | `tests/edges.rs` |
 | 裁切 | 组里的东西只显示在区域里、圆还是圆、转过的盒子是转过的那个、图的边界收在区域里、一条起名的路径也能当区域、掩膜出现一次且组被包一层、点与不认识的名字与带圆弧的路径各自报错 | `tests/clip.rs` |
+| 抛物线 | 顶点在起点时只有后半条、曲线过抛物线上的点（中点 `y = 0.005x²`）、`height=` 抬顶点且两半水平相接、`apex=` 就是那一点、`bendpos=1 height=` 与 `apex=` 同一条曲线、`bendpos` 挪顶点、组的转向带着 `height` 转、`name=` 之后 `(名字, t)` 落在顶点上、`arrow=` 能挂、三种写错各自报错 | `tests/parabola.rs` |
 | 区间括号 | 六段的分界、尖在弦中点上方 `amp`、`mirror` 只换边、尖在行进方向左侧、`aspect` 挪尖并改变两肩、短弦把肩压扁、`name=` 之后 `(名字, t)` 取得到尖、非数与越界报错 | `tests/brace.rs` |
 | 相对摆放 | `(名字 below 42)` 量边不量中心、默认 60、角上落在盒角（圆的在弧上）、与 `(名字.角词)` 同一点、转过组里跟着转、未定义的名字报错 | `tests/aside.rs` |
 | 极坐标 | 90° 朝上（y 向上）、半径就是那段距离、角度可绕可负、负半径报错并给出加 180° 的写法、是普通原子（能进 `-\|`）、写在语句自己的坐标系里 | `tests/polar.rs` |

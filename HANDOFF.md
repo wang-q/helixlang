@@ -5,6 +5,19 @@
 
 ## 这一轮落了什么
 
+- **`parabola`：一条 `y = x²`**。TikZ 的 `parabola` 把顶点（曲线转向、切线水平的那一点）默认
+  放在旧的当前点上（`pgfmanual-en-tikz-paths.tex:693-705`），这里照同一个默认：不写顶点时，
+  曲线从起点水平出发。顶点另有两说：`bendpos=` 是弦上的比例（TikZ 的 `bend pos`，`:739`），
+  `height=` 是那个落点上方多高（`parabola height`，`:762`，它等于 `bendpos=0.5` 加一个向上的
+  偏移，写了 `height=` 而没写落点时默认中点），`apex=` 直接给点；后两者与 `apex=` 只能写一种。
+  几何不用 PGF 的试凑：`\pgfpathparabola` 把曲线切成两半，各用一条三次近似，系数 `.1125` /
+  `.225` 旁边写着 “found by trial and error”（`pgfcorepathconstruct.code.tex:1291-1292`）；半条
+  抛物线本来就是一条二次贝塞尔，这里升阶成三次，误差为零。顶点落在端点上时只剩一半，另一半是
+  竖直的收口；顶点不在同一条抛物线上时两半仍是两条抛物线、接缝水平相接，不报错（TikZ 也不
+  检查，`:728`）。`height=` 在语句自己的坐标系里量，组的 `rotate=` 因此带着它一起转。
+  `tests/parabola.rs` 十二条；`paths.md` 的「抛物线」两张卡（顶点三种写法、`bendpos` 三个落点）；
+  `HELIXLANG.md` 语句表、三个键、§2.2 一段与测试表；`DESIGN.md` 新增「抛物线用二次弧，不用 PGF
+  的试凑系数」、对照表与出处表各一行。
 - **`group clip=`：一组图元裁在一个面里**。TikZ 的 `\clip` 是写进状态的一句路径，管住它后面
   所有语句；这里没有那种状态，裁切因此说在两个语句之间唯一存在的边界上：`group clip=洞 { … }`。
   `洞` 是一个**起了名字**的形状或路径（两张名字表原本就有），区域只借它的几何——那句话自己的
@@ -183,12 +196,13 @@
   折角按 miter"。TikZ 的 `line cap` 与 `line join` 是两个键，SVG 的默认 join 也是 miter。
   `tests/golden/tree.svg` 与 `coverage.svg` 因此重出，其余三份不动。
 - **两章的账**。手册第 14 章 55 个 `codeexample`、第 15 章 75 个。第 14 章能写的集中在
-  move-to / line-to / cycle / curve / rect / corner / arc / grid / `-|`，约 25 例；不做的是
-  `to` 的 9 例、`let` 的 4 例、parabola / sin / cos / svg / plot 的 8 例、`\pgfextra` 与
-  soft path 的 3 例、`insert path` 等 5 例。第 15 章能写的是颜色、线宽、`cap`、`dash`、
-  `arrow`、`fill` 与 `filldraw`，约 30 例；缺的只剩 `clip`、pattern、shading、`bounding box`，
-  都是判过不做的（`line join`、`double`、`even odd rule` 这几轮补上了）。逐条归属见页尾与
-  `DESIGN.md` 的两张表。页上的卡按小节分在第 14 章与第 15 章两片里。
+  move-to / line-to / cycle / curve / parabola / rect / corner / arc / grid / `-|`，
+  约 28 例；不做的是 `to` 的 9 例、`let` 的 4 例、sin / cos / svg / plot 的 5 例
+  （parabola 后来收了）、`\pgfextra` 与 soft path 的 3 例、`insert path` 等 5 例。
+  第 15 章能写的是颜色、线宽、`cap`、`dash`、`arrow`、`fill` 与 `filldraw`，约 30 例；
+  缺的只剩 `clip`、pattern、shading、`bounding box`，都是判过不做的（`line join`、
+  `double`、`even odd rule` 这几轮补上了）。逐条归属见页尾与 `DESIGN.md` 的两张表。
+  页上的卡按小节分在第 14 章与第 15 章两片里。
 - **相对坐标 `+` 与 `++`**。`line` 的折线逐点从前一点量，`++` 走完更新
   基准点、`+` 不更新；`curve` 的四个点按手册三条基准（首控制点量起点、次控制点量终点、
   终点量起点）；`bend` 只收终点；`edges` 的一臂从块头起点量。只在一条路径内，
@@ -243,14 +257,15 @@
 | 章 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 32 | 16 |
-| 14 Syntax for Path Specifications | 55 | 25 | 30 |
+| 14 Syntax for Path Specifications | 55 | 28 | 27 |
 | 15 Actions on Paths | 75 | 40 | 35 |
 
-第 15 章那一列在收了命名线宽与命名虚线之后涨了 14：七个线宽、十三个图案、以及
-`on 2pt off 3pt on 4pt off 4pt` 那种多段图案现在都有对应的写法；13 章在收了同一条 `line`
-里的 `turn` 之后涨了 1（那张折返图）；15 章在收了 `group clip=` 之后涨了 1（`\begin{scope}
-\clip …` 那一例）。13、14 章那两列是按小节粗核的，复议时会有一两例的
-出入；15 章这一轮逐个点过。
+第 14 章那一列在收了 `parabola` 之后涨了 3（三个 `codeexample`：默认顶点、`bend pos` 那张、
+`parabola height` 那张），`sin` / `cos` 那两个仍不画。第 15 章那一列在收了命名线宽与命名虚线
+之后涨了 14：七个线宽、十三个图案、以及 `on 2pt off 3pt on 4pt off 4pt` 那种多段图案现在都
+有对应的写法；13 章在收了同一条 `line` 里的 `turn` 之后涨了 1（那张折返图）；15 章在收了
+`group clip=` 之后涨了 1（`\begin{scope} \clip …` 那一例）。13、14 章那两列是按小节粗核
+的，复议时会有一两例的出入；15 章这一轮逐个点过。
 
 不在这儿的那些，按小节分：
 
@@ -260,7 +275,7 @@
   `[relative]` 作用域（2）、单独写 `rotate=` 的 node（1）。
 - **14 章**：一条语句里的 move-to（2）、路径中途改选项 `[rounded corners]` / `[color=]` 与作用域
   三种（3）、`insert path` 与 `append after command`（2）、一条语句两段曲线（1）、圆角只给一个角
-  或给在圆上（3）、`parabola`（3）、`sin` / `cos`（2）、`svg`（1）、`every to` / `to path=` /
+  或给在圆上（3）、`sin` / `cos`（2）、`svg`（1）、`every to` / `to path=` /
   `append after command`（4）、`foreach`（1）、`let` 的路径语法（4）、属性动画（1）、
   `\pgfextra`（2）、soft path（1）。
 - **15 章**：`dash expand off`（1）、`double equal sign distance`（3）、`tips` 与箭头形状
@@ -287,7 +302,7 @@
 ## 未决
 
 - **第 14 章其余小节**。`bend` 的 `out` / `in` / `looseness` / `out looseness` /
-  `in looseness` / `min distance` 都已落地；`parabola`、`plot`、`to` 的其余写法仍在不做的
+  `in looseness` / `min distance` 都已落地；`sin` / `cos`、`plot`、`to` 的其余写法仍在不做的
   一边。其余逐例的归属见「三章的样例账」。
 - **第 15 章剩下的都是判过不做的**：页面级的裁剪、pattern、`bounding box`、decorate、`path
   picture`、`preaction` / `postaction`、`shading=radial`、fading。颜色、`opacity=`、渐变与它的方向、
@@ -317,7 +332,7 @@
 ## 验收
 
 ```console
-$ cargo test                                   # 系统 temp 不可写时，把 TMP 与 TEMP 指到仓库 .tmp
+$ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时；Windows 读 TMP / TEMP，不读 TMPDIR
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
 $ cargo fmt && cargo clippy --all-targets
 $ python tools/manual.py 147 --panels          # 对照手册时

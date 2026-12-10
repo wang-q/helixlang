@@ -823,6 +823,30 @@ impl Compiler {
                     style,
                 })
             }
+            Stmt::Parabola {
+                from,
+                to,
+                apex,
+                at,
+                height,
+                ..
+            } => {
+                let a = self.silent_point(from, xf)?;
+                let b = self.silent_follow(to, xf, a)?;
+                let apex = match apex {
+                    Some(c) => self.silent_point(c, xf)?,
+                    None => bend_on(a, b, *at, *height, xf.vector(P::new(0.0, 1.0))),
+                };
+                let a = self.border_of(from, a, half_way(a, apex));
+                let b = self.border_of(to, b, half_way(b, apex));
+                let (start, segs) = geom::parabola(a, b, apex);
+                Some(Item::Path {
+                    start,
+                    segs,
+                    closed: false,
+                    style,
+                })
+            }
             Stmt::Arc {
                 center,
                 r,
@@ -1078,6 +1102,44 @@ impl Compiler {
                     c1,
                     c2,
                     p3,
+                    style,
+                };
+                self.no_direction(&item, &style, line);
+                self.push(item);
+            }
+            Stmt::Parabola {
+                from,
+                to,
+                apex,
+                at,
+                height,
+                keys,
+                ..
+            } => {
+                let line = stmt.line();
+                let a = self.point(from, xf, line);
+                let b = self.follow(to, xf, a, line);
+                // The bend is a point of its own, or a place on the chord
+                // lifted by `height` in the statement's own frame: a group's
+                // turn lifts it the same way `++` lifts a step.
+                let apex = match apex {
+                    Some(c) => self.point(c, xf, line),
+                    None => bend_on(a, b, *at, *height, xf.vector(P::new(0.0, 1.0))),
+                };
+                let mut keys = self.keys(keys.clone());
+                let _ = keys.take("name");
+                let style = self.resolve_ink(&mut keys, Ink::Stroke);
+                self.report_leftovers(&keys);
+                // The two ends keep their tangent when a shape's border pulls
+                // them in: the control point beside each is the direction the
+                // curve leaves it by.
+                let a = self.border_of(from, a, half_way(a, apex));
+                let b = self.border_of(to, b, half_way(b, apex));
+                let (start, segs) = geom::parabola(a, b, apex);
+                let item = Item::Path {
+                    start,
+                    segs,
+                    closed: false,
                     style,
                 };
                 self.no_direction(&item, &style, line);
@@ -4719,7 +4781,7 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 52] = [
+pub const KEY_NAMES: [&str; 55] = [
     "stroke",
     "fill",
     "width",
@@ -4770,6 +4832,9 @@ pub const KEY_NAMES: [&str; 52] = [
     "outloose",
     "inloose",
     "mindist",
+    "apex",
+    "bendpos",
+    "height",
     "dashphase",
     "clip",
 ];
@@ -4811,6 +4876,7 @@ fn path_name(stmt: &Stmt) -> Option<&str> {
         Stmt::Line { keys, .. }
         | Stmt::Curve { keys, .. }
         | Stmt::Bend { keys, .. }
+        | Stmt::Parabola { keys, .. }
         | Stmt::Brace { keys, .. }
         | Stmt::Arc { keys, .. } => keys,
         _ => return None,
@@ -5767,4 +5833,23 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             });
         }
     }
+}
+
+/// Where a `parabola`'s bend sits when it is not written as a point: `at` of
+/// the way along the chord from `a` to `b`, lifted by `height` along `up`.
+///
+/// TikZ's `parabola height` is `bend pos=.5` plus a `bend` of `+(0,h)`, so the
+/// height is a step in the drawing's own frame — a turned group lifts the bend
+/// the way it turns a `++` step.
+fn bend_on(a: P, b: P, at: f32, height: f32, up: P) -> P {
+    P::new(
+        a.x + (b.x - a.x) * at + up.x * height,
+        a.y + (b.y - a.y) * at + up.y * height,
+    )
+}
+
+/// The control point of the quadratic from `p` to the bend: half way along
+/// horizontally, level with the bend.
+fn half_way(p: P, apex: P) -> P {
+    P::new(0.5 * (p.x + apex.x), apex.y)
 }
