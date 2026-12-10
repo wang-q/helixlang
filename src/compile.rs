@@ -759,13 +759,19 @@ impl Compiler {
                 })
             }
             Stmt::Bend {
-                from, to, angle, ..
+                from,
+                to,
+                out_deg,
+                in_deg,
+                loose,
+                ..
             } => {
                 let a = self.silent_point(from, xf)?;
                 let b = self.silent_follow(to, xf, a)?;
                 let shape_a = self.shape_named(from);
                 let shape_b = self.shape_named(to);
-                let (p0, c1, c2, p3) = bend_curve(a, b, shape_a, shape_b, *angle);
+                let (p0, c1, c2, p3) =
+                    bend_curve(a, b, shape_a, shape_b, *out_deg, *in_deg, *loose);
                 Some(Item::Curve {
                     p0,
                     c1,
@@ -918,7 +924,9 @@ impl Compiler {
             Stmt::Bend {
                 from,
                 to,
-                angle,
+                out_deg,
+                in_deg,
+                loose,
                 keys,
                 ..
             } => {
@@ -927,7 +935,8 @@ impl Compiler {
                 let b = self.follow(to, xf, a, line);
                 let shape_a = self.shape_named(from);
                 let shape_b = self.shape_named(to);
-                let (p0, c1, c2, p3) = bend_curve(a, b, shape_a, shape_b, *angle);
+                let (p0, c1, c2, p3) =
+                    bend_curve(a, b, shape_a, shape_b, *out_deg, *in_deg, *loose);
                 let mut keys = self.keys(keys.clone());
                 let _ = keys.take("name");
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
@@ -3989,11 +3998,48 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 37] = [
-    "stroke", "fill", "width", "dash", "arrow", "cap", "opacity", "anchor", "valign",
-    "size", "color", "mono", "name", "style", "at", "rotate", "scale", "corner", "gap",
-    "depth", "mode", "support", "inline", "display", "sloped", "above", "below", "pad",
-    "fit", "bg", "inset", "text", "math", "font", "min", "wave", "angle",
+pub const KEY_NAMES: [&str; 41] = [
+    "stroke",
+    "fill",
+    "width",
+    "dash",
+    "arrow",
+    "cap",
+    "opacity",
+    "anchor",
+    "valign",
+    "size",
+    "color",
+    "mono",
+    "name",
+    "style",
+    "at",
+    "rotate",
+    "scale",
+    "corner",
+    "gap",
+    "depth",
+    "mode",
+    "support",
+    "inline",
+    "display",
+    "sloped",
+    "above",
+    "below",
+    "pad",
+    "fit",
+    "bg",
+    "inset",
+    "text",
+    "math",
+    "font",
+    "min",
+    "wave",
+    "angle",
+    "out",
+    "in",
+    "looseness",
+    "dashphase",
 ];
 
 /// How many statements a tree holds that put a name in the place table, groups
@@ -4061,13 +4107,17 @@ fn keyed_name(keys: &[Key]) -> Option<&str> {
 ///
 /// The control points then sit `0.3915` of the distance between those two ends
 /// away, at the same two angles, measured in the frame of the ends themselves
-/// (`\tikz@to@compute@distance@main`).
+/// (`\tikz@to@compute@distance@main`). `loose` multiplies that reach, which is
+/// PGF's `looseness`; the far end's angle is `in`, which `bend left=a` writes as
+/// `180 − a` and `out=` / `in=` let an author say on its own.
 fn bend_curve(
     a: P,
     b: P,
     shape_a: Option<&Shape>,
     shape_b: Option<&Shape>,
-    angle: f32,
+    out_deg: f32,
+    in_deg: f32,
+    loose: f32,
 ) -> (P, P, P, P) {
     const LOOSENESS: f32 = 0.3915;
     let (dx, dy) = (b.x - a.x, b.y - a.y);
@@ -4075,11 +4125,11 @@ fn bend_curve(
         return (a, a, a, a);
     }
     let phi = dy.atan2(dx);
-    // `bend left` turns the path counter-clockwise out of the chord, so both
-    // ends are met an `angle` away from it; the far one is met from the far
-    // side, hence `π − angle`.
-    let out = angle.to_radians();
-    let far = std::f32::consts::PI - out;
+    // `bend left` turns the path counter-clockwise out of the chord, so the
+    // near end is met `out` away from it and the far end `in`; `out=` / `in=`
+    // say the same two angles one at a time, and `bend left=a` is `in = 180 − a`.
+    let out = out_deg.to_radians();
+    let far = in_deg.to_radians();
     let dir = |t: f32| (t.cos(), t.sin());
     let start = match shape_a {
         Some(shape) => shape.border_dir(dir(phi + out)),
@@ -4097,7 +4147,7 @@ fn bend_curve(
         return (start, start, start, start);
     }
     let psi = ey.atan2(ex);
-    let reach = LOOSENESS * span;
+    let reach = LOOSENESS * span * loose;
     let (cx1, cy1) = dir(psi + out);
     let (cx2, cy2) = dir(psi + far);
     (
@@ -4604,6 +4654,9 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 msg: "`dash=` 要 `段长,间隔` 或 `solid`".to_string(),
             }),
         }
+    }
+    if let Some(n) = keys.num("dashphase", diags) {
+        style.dashphase = n;
     }
     if let Some(k) = keys.take("arrow") {
         style.arrow = match k.value {

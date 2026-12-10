@@ -114,7 +114,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | --- | --- | --- |
 | `line` | `line <坐标> <坐标> [<坐标>…] [close] [corner=<数>] 键…;` | 折线；`close` 收口；`corner=` 把每个顶角磨圆；两点的开口线可以写 `wave=`（§2.2 的键表） |
 | `curve` | `curve <p0> <c1> <c2> <p1> 键…;` | 三次贝塞尔，四个点都要写 |
-| `bend` | `bend <起点> <终点> [angle=<度>] 键…;` | 三次弧：两端各偏弦 `angle`（默认 30，即 TikZ 的 `bend angle`），控制点在各端 `0.3915` 处 |
+| `bend` | `bend <起点> <终点> [angle=<度> \| out=<度> in=<度>] [looseness=<数>] 键…;` | 三次弧：`angle=` 是两端对称的弓形（默认 30，即 TikZ 的 `bend angle`），`out=` / `in=` 各说一端的控制点往哪边；控制点在各端 `0.3915 × 弦长 × looseness` 处 |
 | `edges` | `edges <起点> [公用键…] { (<终点>) [angle=<度>] 键…; … }` | 一条语句挂几条边：每一臂就是一条 `line`（有 `angle=` 时是一条 `bend`） |
 | `arc` | `arc center=<坐标> r=<数> from=<度> to=<度> 键…;` | 圆弧：`to` 比 `from` 大就逆时针，小就顺时针，差按写出来的算（`from=0 to=-90` 是顺时针的四分之一，`from=350 to=10` 是顺时针走 340°，与 TikZ 的 `arc (350:10:…)` 同一条，`pgfcorepathconstruct.code.tex:276`） |
 | `wedge` | `wedge center=<坐标> inner=<数> outer=<数> from=<度> to=<度> 键…;` | 环形扇区（轮盘、进度环那一格）；两条半径夹一圈带子，`fill` 填带子、`stroke` 描轮廓 |
@@ -355,7 +355,10 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `fillrule` | `nonzero` / `evenodd`：一条自己穿过自己的闭合路径，面怎么数圈（见下「数圈」）；TikZ 是两个不带值的开关 `nonzero rule` / `even odd rule` | `nonzero` |
 | `width` | 数（逻辑像素） | `1.0` |
 | `dash` | `a,b`（段长,间隔）或 `solid` | `solid` |
-| `angle` | 度（仅 `bend`）：路径离开弦的角度，TikZ 的 `bend angle`；正数往行进方向的左侧拐 | `30` |
+| `dashphase` | 数（仅虚线）：图案从第几段开始，TikZ 的 `dash phase`；SVG 的 `stroke-dashoffset` 数的也是这个距离，数照抄 | `0` |
+| `angle` | 度（仅 `bend`）：两端对称的弓形，等于 `out=angle in=180−angle`，即 TikZ 的 `bend left=angle`；正数往行进方向的左侧拐 | `30` |
+| `out` / `in` | 度（仅 `bend`）：`out` 是起点那个控制点、`in` 是终点那个，都从弦量，正数朝行进方向的左侧；不写 `in` 时取 `180 − out`。TikZ 的 `out=` / `in=` 默认是绝对角，要写 `relative` 才是这个读法 | `30` / `180 − out` |
+| `looseness` | 数（仅 `bend`）：控制点离端点的距离乘几倍，TikZ 的 `looseness`；1 时 `out` 与 `in` 相差 90° 正好一段四分之一圆 | `1` |
 | `through` | 名字（仅 `circle`）：半径是圆心到这个点的距离，TikZ 的 `circle through`；与 `r=`、`fit`、`text=` 互斥 | 无 |
 | `take` | 方向词 `above` / `below` / `left` / `right`（可连写成角，仅 `meet`）：两个交点取哪一个 | 只有一个交点时无 |
 | `wave` | `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与 `corner=` 互斥 | 不写即直线 |
@@ -1909,10 +1912,11 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   触发条件：第一张非 10 不可的图。
 - **包围盒与 clip**：图超出 `size` 时现在不裁；渲染端按 `size` 摆位，超出部分自己溢出。
   是否要 `clip`，等出现第一张溢出的图再定。
-- **`bend` 画 S 形**：`out=` / `in=` + `tension=` 让两端各给自己的角度与方向，`angle=` 只能画
-  对称的弓形。触发条件：第一张两端要往不同方向甩的图。（路径名、`(名字, t)`、`sloped`、
-  `above=` / `below=` 已经落地，见 §2.4 与 §3.1。`left=` / `right=` 没做：沿切向挪位置是
-  `anchor=` 的事，两套一起给会让同一件事有两个说法。）
+- **`bend` 的两端各自松紧**：`out looseness=` / `in looseness=` 与 `min distance=` 没做，
+  它们让两端离控制点的距离各乘各的、并给一个下限。触发条件：第一张两端要不一样松的图。
+  （`out=` / `in=` / `looseness=` 已经落地。路径名、`(名字, t)`、`sloped`、`above=` /
+  `below=` 见 §2.4 与 §3.1。`left=` / `right=` 没做：沿切向挪位置是 `anchor=` 的事，两套
+  一起给会让同一件事有两个说法。）
 - **闭合形状取名**：现在报错，报法见 §2.4。触发条件：要标"矩形的某条边"那天——先得定闭合
   路径的 `t` 从哪里起、往哪个方向走；`resolve` 的起点已经定了，缺的是"起点之后先走哪条边"
   这条承诺。

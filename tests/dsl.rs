@@ -332,6 +332,61 @@ fn bend_arcs_off_the_chord() {
 }
 
 #[test]
+fn a_bend_can_take_its_two_ends_one_at_a_time() {
+    // `angle=45` 就是 `out=45 in=135`：`bend left` 把远端的角写成 `180 − out`
+    // （`tikzlibrarytopaths.code.tex:36-39`），两种写法该落成同一条曲线。
+    let same = ok("bend (0,0) (100,0) angle=45 stroke=text;");
+    let split = ok("bend (0,0) (100,0) out=45 in=135 stroke=text;");
+    let (Item::Curve { c1: a1, c2: a2, .. }, Item::Curve { c1: b1, c2: b2, .. }) =
+        (&same.items[0], &split.items[0])
+    else {
+        panic!("两种写法都该变成一条三次曲线");
+    };
+    assert_eq!(
+        (a1, a2),
+        (b1, b2),
+        "`angle=45` 与 `out=45 in=135` 是同一条曲线"
+    );
+}
+
+#[test]
+fn an_in_angle_on_the_far_side_makes_an_s() {
+    // `in` 是终点控制点所在的那一侧；取 −135° 就不再是对称的弓形，控制点落到弦
+    // 的下方，曲线先上、后下、再上来。
+    let arch = ok("bend (0,0) (100,0) out=45 in=135 stroke=text;");
+    let s = ok("bend (0,0) (100,0) out=45 in=-135 stroke=text;");
+    let (Item::Curve { c2: top, .. }, Item::Curve { c2: below, .. }) =
+        (&arch.items[0], &s.items[0])
+    else {
+        panic!("bend 应该变成一条三次曲线");
+    };
+    assert!(top.y > 20.0, "弓形的控制点在弦上方：{top:?}");
+    assert!(below.y < 0.0, "S 形的控制点在弦下方：{below:?}");
+}
+
+#[test]
+fn looseness_scales_the_control_reach() {
+    // PGF 的 `looseness` 只乘控制点离端点的距离（`pgfmanual-en-library-edges.tex:170`），
+    // 不换方向：0.3915 × 100 × 2 = 78.3，抬起来是 78.3 × sin 45°。
+    let fig = ok("bend (0,0) (100,0) out=45 in=135 looseness=2 stroke=text;");
+    let Item::Curve { c1, .. } = &fig.items[0] else {
+        panic!("bend 应该变成一条三次曲线");
+    };
+    assert!((c1.x - 55.37).abs() < 0.05, "控制点在 45° 上：{c1:?}");
+    assert!((c1.y - 55.37).abs() < 0.05, "控制点在 45° 上：{c1:?}");
+}
+
+#[test]
+fn a_bend_takes_angle_or_out_and_in_but_not_both() {
+    let message = err("bend (0,0) (100,0) angle=45 out=45 stroke=text;");
+    assert!(message.contains("只能写一种"), "{message}");
+    let message = err("bend (0,0) (100,0) out=a stroke=text;");
+    assert!(message.contains("out="), "{message}");
+    let message = err("bend (0,0) (100,0) looseness=-1 stroke=text;");
+    assert!(message.contains("负数"), "{message}");
+}
+
+#[test]
 fn a_real_key_in_the_wrong_statement_is_not_a_typo() {
     // `color` exists -- for text and math -- but a line takes `stroke`. Saying
     // "unknown key `color`, did you mean `color`?" was the hint pointing at the

@@ -213,6 +213,8 @@ pub struct Style {
     pub width: f32,
     /// Dash and gap lengths, `None` for a solid line.
     pub dash: Option<(f32, f32)>,
+    /// How far into the dash pattern the path starts: PGF's `dash phase`.
+    pub dashphase: f32,
     /// Arrow heads.
     pub arrow: Arrow,
     /// End caps.
@@ -235,6 +237,7 @@ impl Default for Style {
             fill: None,
             width: 1.0,
             dash: None,
+            dashphase: 0.0,
             arrow: Arrow::No,
             cap: Cap::Butt,
             join: Join::Miter,

@@ -239,6 +239,14 @@ shading，我们写 `fill=上..下`：`fill` 本来就在答"这个面怎么上�
 `bend` 的键因此从 `lift=` 换成 `angle=`（默认 30，即 `\def\tikz@to@bend{30}`），`curve` 不用
 改——它一直朝相邻控制点裁，那正是 TikZ 对显式 `.. controls ..` 的做法。
 
+**两个角拆开是后面的事。** `out=` 管起点那个控制点，`in=` 管终点的，两个都从弦量、正数朝
+行进方向的左边；`angle=A` 收成 `out=A in=180−A` 的写法，所以老的句子一字不改。
+`looseness=` 乘 `0.3915 × 两端距离`，与 TikZ 同名同义（`pgfmanual-en-library-edges.tex:170`）：
+它让 `out` 与 `in` 相差 90° 时正好是一段四分之一圆（`:186`）。一处不同：TikZ 的 `out` / `in`
+默认是**绝对角**，写了 `relative` 才从弦量（`tikzlibrarytopaths.code.tex:55`）；这里没有全局
+选项层，一律从弦量，也就没有那个开关。`out looseness=` / `in looseness=` / `min distance=`
+三个键没做：现在没有一张图要两端松紧不同。
+
 ### 椭圆：同一个盒子，换一条曲线
 
 TikZ 的 `ellipse` 有两层：`ellipse (2cm and 1cm)` 是路径算子，写两条半轴；
@@ -666,7 +674,6 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 
 **等一个触发**：
 
-- `out=` / `in=` / `looseness=`：两端各给自己的角度，`angle=` 只能画对称的弓形。
 - `positioning` 的 `node distance`：TikZ 把它放在图的选项里，一处改全图动；我们没有全局选项层。
 - `edge` 一条语句挂多条边：`edges` 已经覆盖"一个点出发"，缺的是"从路径任意点出发"。
 - `text width` 折行：要把排版交给段落算法，中文还要一张避头尾表；先有 `row`。
@@ -707,11 +714,11 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 | `cycle` | `pgfmanual-en-tikz-paths.tex:242` | "the straight line from the current point to go to the last point specified by a move-to operation" |
 | `pos=` | `pgfmanual-en-tikz-shapes.tex:1866` | 挂在**上一段**上；0 是上一个坐标，1 是当前坐标 |
 | `markings` 的 `at position` | `pgfmanual-en-library-decorations.tex:730` | 按 "a factor of the total path length"；负值从末端算；超过 1 不画 |
-| `bend left` | `frontendlayer/tikz/libraries/tikzlibrarytopaths.code.tex:252-345` | 两端各落在"弦转过弯角"的射线上；控制点 `0.3915 × 距离` |
+| `bend left` | `frontendlayer/tikz/libraries/tikzlibrarytopaths.code.tex:252-345` | 两端各落在"弦转过弯角"的射线上；控制点 `0.3915 × 距离`；`bend left=a` 就是 `out=a, in=180−a, relative`（`pgfmanual-en-library-edges.tex:114`） |
 | `.. controls ..` 的端点 | `frontendlayer/tikz/tikz.code.tex:3230-3240` | 朝相邻控制点裁 |
 | 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1793` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape` |
 | `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换；八个名字（`:212-266`）各是一个固定的数 |
-| `dash pattern` | 同上 `:326-410` | `on` / `off` 交替的图案，初始 `solid`；`dash phase` 挪起点（`:340`）；`dash expand off` 要 decorations（`:364`），`dotted` 一族是现成图案（`:395`） |
+| `dash pattern` | 同上 `:326-410` | `on` / `off` 交替的图案，初始 `solid`；`dash phase` 挪起点（`:340`），这里叫 `dashphase=`；`dash expand off` 要 decorations（`:364`），`dotted` 一族是现成图案（`:395`） |
 | `tips` | 同上 `:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点 |
 | `line join` | `pgfmanual-en-tikz-actions.tex:294-320` | 三个值，初始 `miter`；`miter limit` 初始 10，尖的倍数 `1 / sin(半角)` 超过它就改画 bevel |
 | `even odd rule` | `pgfmanual-en-tikz-actions.tex:762`、`:804` | `nonzero rule` 与 `even odd rule` 是两个开关，前者是默认；奇偶按穿过次数，非零按方向 |

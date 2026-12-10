@@ -183,3 +183,21 @@ fn an_arc_writes_its_direction_in_the_sweep_flag() {
     let out = drawn("arc center=(0, 0) r=10 from=0 to=270;");
     assert!(out.contains("A 10 10 0 1 0"), "过半圈、逆时针：\n{out}");
 }
+
+/// `dashphase=` 是"从图案的第几段开始"，SVG 的 `stroke-dashoffset` 数的也是
+/// 这个距离，所以数照抄，不取反。
+#[test]
+fn a_dash_phase_is_the_offset_into_the_pattern() {
+    let out = drawn("line (0, 0) (100, 0) dash=20,10 dashphase=10;");
+    assert!(out.contains(r#"stroke-dasharray="20 10""#), "{out}");
+    assert!(
+        out.contains(r#"stroke-dashoffset="10""#),
+        "相位写进偏移：\n{out}"
+    );
+
+    let out = drawn("line (0, 0) (100, 0) dash=20,10;");
+    assert!(!out.contains("dashoffset"), "零相位不写：\n{out}");
+
+    let out = drawn("line (0, 0) (100, 0) dashphase=10;");
+    assert!(!out.contains("dashoffset"), "没有虚线就没有相位：\n{out}");
+}

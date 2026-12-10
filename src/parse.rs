@@ -241,9 +241,14 @@ pub enum Stmt {
         from: Coord,
         /// Endpoints.
         to: Coord,
-        /// How far the path is turned off the chord as it leaves and meets its
-        /// two ends, in degrees: PGF's `bend angle`.
-        angle: f32,
+        /// Which way the path leaves its first end, in degrees off the chord:
+        /// PGF's `out` in `to[out=…,in=…]`.
+        out_deg: f32,
+        /// Which way the control point at the second end sits, in degrees off
+        /// the chord: PGF's `in`. `bend left=a` sets it to `180 − a`.
+        in_deg: f32,
+        /// Multiple of the 0.3915 reach: PGF's `looseness`.
+        loose: f32,
         /// Options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.
@@ -1187,7 +1192,9 @@ impl Parser {
                         Some(angle) => Stmt::Bend {
                             from: from.clone(),
                             to,
-                            angle,
+                            out_deg: angle,
+                            in_deg: 180.0 - angle,
+                            loose: 1.0,
                             keys,
                             line: arm_line,
                         },
@@ -1910,29 +1917,59 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             let mut it = coords.into_iter();
             let from = it.next().expect("two");
             let to = it.next().expect("two");
-            // PGF's default: `\def\tikz@to@bend{30}` — a `bend` with no angle is
-            // the 30° one, and `bend angle=45` moves it for the whole picture.
-            let mut angle = 30.0;
-            let mut bad_angle = false;
+            // PGF's defaults: `bend angle` is 30 (`tikzlibrarytopaths.code.tex:25`),
+            // and `bend left` sets the far end to `180 − out` (`:36-39`). The
+            // three keys are TikZ's `out`, `in` and `looseness`; `out` and `in`
+            // are measured off the chord here, which TikZ writes `relative`.
+            let mut angle = None;
+            let mut out = None;
+            let mut far = None;
+            let mut loose = None;
+            let mut bad = None;
             keys.retain(|k| {
-                if k.name != "angle" {
-                    return true;
-                }
+                let slot = match k.name.as_str() {
+                    "angle" => &mut angle,
+                    "out" => &mut out,
+                    "in" => &mut far,
+                    "looseness" => &mut loose,
+                    _ => return true,
+                };
                 match k.value {
-                    Some(Value::Num(n)) => angle = n as f32,
-                    _ => bad_angle = true,
+                    Some(Value::Num(n)) => *slot = Some(n as f32),
+                    _ => bad = Some((k.line, k.col, k.name.clone())),
                 }
                 false
             });
-            if bad_angle {
-                return Err(bad(
-                    "`bend` 的 `angle=` 要一个数（度），这里写的是别的".to_string()
-                ));
+            if let Some((line, col, name)) = bad {
+                return Err(Diag {
+                    line,
+                    col,
+                    msg: format!("`bend` 的 `{name}=` 要一个数"),
+                });
+            }
+            if angle.is_some() && (out.is_some() || far.is_some()) {
+                return Err(Diag {
+                    line,
+                    col: 1,
+                    msg: "`bend` 的 `angle=` 与 `out=` / `in=` 只能写一种".to_string(),
+                });
+            }
+            let out = out.or(angle).unwrap_or(30.0);
+            let far = far.unwrap_or(180.0 - out);
+            let loose = loose.unwrap_or(1.0);
+            if loose < 0.0 {
+                return Err(Diag {
+                    line,
+                    col: 1,
+                    msg: "`bend` 的 `looseness=` 不能是负数".to_string(),
+                });
             }
             Ok(Stmt::Bend {
                 from,
                 to,
-                angle,
+                out_deg: out,
+                in_deg: far,
+                loose,
                 keys,
                 line,
             })

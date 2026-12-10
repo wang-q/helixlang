@@ -520,6 +520,16 @@ fn paint(style: &Style, defs: &mut String) -> String {
         ));
         if let Some((a, b)) = style.dash {
             attrs.push_str(&format!(" stroke-dasharray=\"{} {}\"", fmt(a), fmt(b)));
+            // `dash phase` says how far into the pattern the path starts, which
+            // is what SVG's offset counts from too, so the number is not
+            // negated: TikZ's 10pt and SVG's 10 put the same 10-length first
+            // dash on the path.
+            if style.dashphase != 0.0 {
+                attrs.push_str(&format!(
+                    " stroke-dashoffset=\"{}\"",
+                    fmt(style.dashphase)
+                ));
+            }
         }
         match style.cap {
             // The cap only closes the two ends. A corner is a join, which is a

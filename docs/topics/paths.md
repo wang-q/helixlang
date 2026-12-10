@@ -242,6 +242,36 @@ grid (15, 15) (225, 75) step=30 stroke=text_dim;
 
 竖线八条，横线三条。跨度 210 与 60 都是 30 的整数倍，上边与右边也才有线，四条边各压着一条。
 
+### 转弯
+
+`bend` 的两端各有自己的方向。`out=` 说起点沿哪个角出去，`in=` 说终点那个控制点落在哪一侧，
+两个角都从弦量，正数朝行进方向的左边；不写 `in` 时它取 `180 − out`，那就是 `angle=` 的对称
+弓形。TikZ 把这两个角也叫 `out` 与 `in`，只是默认按绝对角量，加 `relative` 才从弦量
+（`tikzlibrarytopaths.code.tex:55`）；这里没有那个开关，一律从弦量。
+
+`in` 换到另一侧，同一对端点就从弓形变成 S 形。`looseness=` 只乘控制点离端点的距离：那个
+`0.3915` 的系数让 `out` 与 `in` 相差 90° 时正好是一段四分之一圆
+（`pgfmanual-en-library-edges.tex:186`）。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+line (20, 45) (220, 45) stroke=text_dim width=1 dash=4,4;
+bend (20, 45) (220, 45) angle=45 stroke=text width=2;
+bend (20, 45) (220, 45) out=45 in=-135 stroke=accent width=2;
+```
+
+<!-- fig bend -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 20 -45 L 220 -45" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<path d="M 20 -45 C 75.37 -100.37, 164.63 -100.37, 220 -45" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 20 -45 C 75.37 -100.37, 164.63 10.37, 220 -45" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+两条曲线共用一条 200 长的弦。上面那条 `angle=45` 两端各偏 45°，是对称的弓形；下面那条只把
+`in` 换成 `−135`，控制点落到弦的下方，曲线先抬、再落、到最后又抬起来收在端点上。
+
 ## 描边
 
 手册第 15 章问的是路径画好之后拿它做什么：线宽、颜色、虚线、箭头、端头、拐角、填充。
@@ -368,8 +398,29 @@ SVG 自己的默认上限是 4，上面那条在裸的 SVG 里也会被切平；
 
 `dash=` 取一对数，画一段、空一段，沿整条路径重复到尽头；`dash=solid` 关掉。TikZ 写成
 `dash pattern=on 20pt off 10pt`（`pgfmanual-en-tikz-actions.tex:326`），同一件事的另一种
-写法；那边的 `dash phase`（`:340`）、可伸缩的 `off`（`:364`）与 `dotted` 起头的十二个样式
-（`:395`）这里都没有。
+写法；那边的可伸缩 `off`（`:364`）与 `dotted` 起头的十二个样式（`:395`）这里都没有。
+
+`dashphase=` 把图案的起点往路径里挪，TikZ 的 `dash phase`（`:340`）。挪 10 之后，开头那段
+短划只剩 10；挪 20 正好挪进空档，线从一段空开始。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+line (20, 66) (220, 66) dash=20,10 width=3 stroke=text;
+line (20, 45) (220, 45) dash=20,10 dashphase=10 width=3 stroke=text;
+line (20, 24) (220, 24) dash=20,10 dashphase=20 width=3 stroke=text;
+```
+
+<!-- fig phase -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 20 -66 L 220 -66" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-dasharray="20 10" stroke-miterlimit="10"/>
+<path d="M 20 -45 L 220 -45" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-dasharray="20 10" stroke-dashoffset="10" stroke-miterlimit="10"/>
+<path d="M 20 -24 L 220 -24" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-dasharray="20 10" stroke-dashoffset="20" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+三条都是 200 长、图案 30，相位依次是 0、10、20。第一条从短划的头开始，第二条开头只剩半段，
+第三条开头是那 10 的空档。
 
 图案不按端点伸缩：200 长的线配 30 的图案，六整段之后剩 20，最后那段短划在坐标上收尾，该
 空的那 10 没有地方空了。
@@ -504,12 +555,13 @@ line (182, 79) (162, 17.5) (214.3, 55.5) (149.7, 55.5) (202, 17.5) fill=accent f
   （`pgfmanual-en-tikz-paths.tex:660`），这里写不出来。
 - **`parabola` / `sin` / `cos` / `svg` 操作 / `plot`**：都不做。曲线走数据（`points()`），
   `svg` 路径是输入格式，不是一门作图的语法。
-- **`to` 的 `out=` / `in=` / `looseness=`**：`bend angle=` 只画两端对称的弓形。
+- **`bend` 两端各自松紧**：`out looseness=` / `in looseness=` 与 `min distance=` 没做，两端
+  只能一起松（`looseness=`）。
 - **`double distance=`**：芯宽固定等于线宽，TikZ 里它是单独的一个数（初始 0.6pt）。要
   芯细一点只能改 `width`，边框跟着一起变。
-- **`dash phase=` 与 `dotted` 那一族**：图案只取一对数，起点固定在路径开头；`dash phase`
-  挪起点（`pgfmanual-en-tikz-actions.tex:340`），`dotted` 起头十二个样式是现成的图案
-  （`:395`），`dash expand off` 还要 decorations（`:364`）。
+- **`dotted` 那一族**：`dotted` / `dashed` / `dash dot` 十二个样式是现成的图案
+  （`pgfmanual-en-tikz-actions.tex:395`），这里只写数；`dash expand off` 要 decorations
+  （`:364`），也不做。
 - **`\path[tips]` 与箭头的其他形状**：箭头只有一种，长在描边上（`:636` 是只画尖的那种
   写法）；TikZ 的箭头形状与伸缩在 §16，不在这两章。
 - **钻洞**：`evenodd` 能让自穿路径的中段空出来，但一条语句只有一条连续路径，手册那种

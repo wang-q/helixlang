@@ -5,15 +5,28 @@
 
 ## 这一轮落了什么
 
-- **`paths.md` 四张新卡：线宽、虚线、箭头、网格**（本次提交）。对着手册补空白，代码一行没动。
+- **`bend` 的 `out=` / `in=` / `looseness=`**（本次提交）。TikZ 的 `to[out=…,in=…]` 是两个角，
+  各管一端；`bend left=a` 是它的特例 `out=a, in=180−a`，而且带着 `relative`
+  （`tikzlibrarytopaths.code.tex:36-39`）。这里之前只有对称的 `angle=`，两端往同一侧甩的 S 形
+  根本写不出来。`angle=a` 现在收成 `out=a in=180−a`，所以老句子一个字节没动：五份金样与
+  已经画好的十七张卡都没变，全绿而且不需要重出。两个角都从弦量，也就是 TikZ 的 `relative`；没有绝对角
+  的开关，因为这里没有全局选项层。`looseness=` 乘同一个 `0.3915` 的臂长，那个系数是 PGF 为
+  "`out` 与 `in` 差 90° 正好四分之一圆"选的（`pgfmanual-en-library-edges.tex:186`）。
+  `paths.md` 多一节「转弯」：同一条 200 长的弦上一条对称弓形、一条只把 `in` 从 135 换成 −135
+  的 S 形，两条路都收在同一对端点上。没做 `out looseness=` / `in looseness=` / `min distance=`。
+- **`dashphase=`**（本次提交）。TikZ 的 `dash phase`（`pgfmanual-en-tikz-actions.tex:340`）：
+  图案从第几段开始。SVG 的 `stroke-dashoffset` 数的正是"已经走过多少图案"，所以数照抄、
+  不取反；写成条件属性，零相位与没有虚线时都不写。`paths.md` 的「虚线」多一张卡：三条
+  200 长的线、图案 30，相位 0 开头是整段、10 是半段、20 是一段空。
+- **`paths.md` 四张新卡：线宽、虚线、箭头、网格**（上一次提交）。对着手册补空白，代码一行没动。
   「线宽」一条 8 宽的边框，中间压一条细虚线，把"描边以路径为中线"摊开：外沿多 4，面也从
   +4 才开始。「虚线」三条都是 200 长、图案都是 30：直的一条末端落在短划尽头，V 的一条两段
   各 100、拐角正落在第三段短划中间所以那一段跟着弯，第三条 0.5 的短划配圆端头成了点。
   「箭头」`bend` 两端的切线离弦 34°，末端的尖因此是斜的；虚线上的尖仍是实心（尖是一块
   单独的填色）。「网格」两角定框、`step=30`，四条边各压一条线：相位挂在两角的最小值上，
   手册挂原点（`pgfmanual-en-tikz-paths.tex:669`），同一句话线落的位置不同。没做的几处
-  （`dash phase`、`dotted` 一族、`\path[tips]` 与另一套箭头形状、`grid [ystep=0]`）进了
-  页尾「没有的」与 `DESIGN.md` 的对照表。
+  （`dotted` 一族、`\path[tips]` 与另一套箭头形状、`grid [ystep=0]`）进了页尾「没有的」与
+  `DESIGN.md` 的对照表。
 - **`fillrule=`**（上一次提交）。TikZ 的 `nonzero rule` / `even odd rule` 是两个开关
   （`pgfmanual-en-tikz-actions.tex:762`、`:804`），这里收成一个带值的键，默认 `nonzero`
   （SVG 的默认也是它）。能分辨两者的只有自穿路径，`paths.md` 因此多了一节「填充」：
@@ -60,7 +73,7 @@
   soft path 的 3 例、`insert path` 等 5 例。第 15 章能写的是颜色、线宽、`cap`、`dash`、
   `arrow`、`fill` 与 `filldraw`，约 30 例；缺的只剩 `clip`、pattern、shading、`bounding box`，
   都是判过不做的（`line join`、`double`、`even odd rule` 这几轮补上了）。逐条归属见页尾与
-  `DESIGN.md` 的两张表。页上现在十七张卡：第 14 章九张、第 15 章八张。
+  `DESIGN.md` 的两张表。页上现在十九张卡：第 14 章十张、第 15 章九张。
 - **相对坐标 `+` 与 `++`**。`line` 的折线逐点从前一点量，`++` 走完更新
   基准点、`+` 不更新；`curve` 的四个点按手册三条基准（首控制点量起点、次控制点量终点、
   终点量起点）；`bend` 只收终点；`edges` 的一臂从块头起点量。只在一条路径内，
@@ -108,9 +121,9 @@
 
 ## 未决
 
-- **第 14 章其余小节**。`grid` 的相位（手册挂原点、这里挂框角，`src/compile.rs:1277` 有
-  理由）、`rounded corners` 的中途开关与每个角不同的数（现在 `corner=` 一条语句一个值）、
-  `to` 的 `out=` / `in=` 与 `looseness=`（`bend angle=` 只画两端对称的弓形）。
+- **第 14 章其余小节**。`rounded corners` 的中途开关与每个角不同的数（现在 `corner=` 一条
+  语句一个值）、`grid [ystep=0]` 那样关掉一向。`bend` 的 `out` / `in` / `looseness` 这轮
+  落地了，还差 `out looseness=` / `in looseness=` / `min distance=`。
 - **第 15 章还剩几处没有卡**：颜色（`pgfmanual-en-tikz-actions.tex:95` 起 2 例）、
   `opacity=`（键在 `HELIXLANG.md`，页上没图）、`shading` 只有竖向的 `fill=a..b`。
   `clip`、pattern、`bounding box`、decorate 都是判过不做的。
