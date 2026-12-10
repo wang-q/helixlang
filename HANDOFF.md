@@ -202,11 +202,46 @@
 - **`AGENTS.md` 与 `docs/WRITING.md`**。前者是接手入口，后者是散文的规矩；`## 对照参考`
   五条写的是画图前先渲手册页、分清照抄构图与按语义自排。
 
+## 三章的样例账（13–15 章）
+
+按 `codeexample` 逐个数的：第 13 章 50 个（其中 2 个在手册源码里被整段注释掉了，实际 48）、
+第 14 章 55 个、第 15 章 75 个，合计 178。判据是"同一张图能不能画出来"，不是"同一种写法"：
+`canvas cs:` 的长名、`x=` / `y=`、单位算术这些，这里用另一种写法，图画得一样。
+
+| 章 | 例 | 同图能画 | 不在语言里 |
+| --- | --- | --- | --- |
+| 13 Specifying Coordinates | 48 | 31 | 17 |
+| 14 Syntax for Path Specifications | 55 | 25 | 30 |
+| 15 Actions on Paths | 75 | 25 | 50 |
+
+不在这儿的那些，按小节分：
+
+- **13 章**：`xyz cs` 与 `x=` / `y=` 当基底（4）、坐标上的 `[shift=…]` 前缀（1）、单位算术
+  `(2cm,-5mm+2pt)`（1）、barycentric（1）、`(名字.tangent cs:…)`（1）、自定义坐标系（1）、
+  `name intersections` 的通用版（1）、`[turn]` 相对角（5）、`[relative]` 作用域（2）、单独写
+  `rotate=` 的 node（1）。
+- **14 章**：一条语句里的 move-to（2）、路径中途改选项 `[rounded corners]` / `[color=]` 与作用域
+  三种（3）、`insert path` 与 `append after command`（2）、一条语句两段曲线（1）、圆角只给一个角
+  或给在圆上（3）、`parabola`（3）、`sin` / `cos`（2）、`svg`（1）、`every to` / `to path=` /
+  `append after command`（4）、`foreach`（1）、`let` 的路径语法（4）、属性动画（1）、
+  `\pgfextra`（2）、soft path（1）。
+- **15 章**：命名线宽七个（`ultra thin` 到 `ultra thick`）、`solid` 与 `dash` 的十二个名字、
+  `dash expand off`、`double equal sign distance` 三例、箭头形状 `-{Latex[…]}`（2）、pattern
+  （3）、径向与轴向 shading（1）、`use as bounding box`（6）、clip 与 fading（3）、
+  `preaction` / `postaction`（6）、`decorate` 与阴影（2）。
+
+这些多半不是漏了，是一个决定：**同一个能力在手册里有好几个例子**（17 个 dash 例子讲的是 12 个
+图案名，7 个线宽例子讲的是 7 个名字），这里只写数、只写一种。dash 的十二个名字尤其：它们是
+TikZ 的样式名，收进来就要给每个名字定一组数，而数本来就在 `dash=` 上。
+
+**仍是缺口的只有一件：`[turn]`**（5 例，§13「Rotational Relative Coordinates」）。它要"上一段
+的朝向"，而一条语句现在只报点、不报切向；`-|` 也得从坐标算子变成一段路径。见「未决」。
+
 ## 未决
 
 - **第 14 章其余小节**。`bend` 的 `out` / `in` / `looseness` / `out looseness` /
   `in looseness` / `min distance` 都已落地；`parabola`、`plot`、`to` 的其余写法仍在不做的
-  一边。
+  一边。其余逐例的归属见「三章的样例账」。
 - **第 15 章剩下的都是判过不做的**：`clip`、pattern、`bounding box`、decorate。颜色、
   `opacity=`、渐变与它的方向这一轮都有卡了。
 - 两条提交标题是坏的：`53df6ed`（379 字符）、`073207d`（406 字符）。`git commit -F`
