@@ -100,13 +100,14 @@ const BUILTIN_SERIF_BOLD_ITALIC: &[u8] =
 
 /// A face to measure text in: its bytes plus the vertical metrics.
 ///
-/// Cloning shares the bytes; the three numbers are copied.
+/// Cloning shares the bytes; the four numbers are copied.
 #[derive(Clone)]
 pub struct Font {
     bytes: Arc<[u8]>,
     upm: f32,
     ascent: f32,
     descent: f32,
+    x_height: f32,
 }
 
 impl fmt::Debug for Font {
@@ -116,6 +117,7 @@ impl fmt::Debug for Font {
             .field("upm", &self.upm)
             .field("ascent", &self.ascent)
             .field("descent", &self.descent)
+            .field("x_height", &self.x_height)
             .finish()
     }
 }
@@ -136,6 +138,7 @@ impl Font {
             upm,
             ascent: f32::from(face.ascender()) / upm,
             descent: -f32::from(face.descender()) / upm,
+            x_height: read_x_height(&face, upm),
         })
     }
 
@@ -281,6 +284,17 @@ impl Font {
         self.descent
     }
 
+    /// Height of a lower-case `x`, in em: what `1ex` is worth in this face.
+    ///
+    /// The face's own number from `OS/2`, which is where a typesetter keeps it;
+    /// a face too old to carry one answers half the ascent, the stand-in used
+    /// wherever the number is unknown. It is not the same as half the line
+    /// height: `mid` is a word about lower-case letters, and what hangs below
+    /// the baseline has nothing to do with where their tops are.
+    pub fn x_height(&self) -> f32 {
+        self.x_height
+    }
+
     /// Half the drop from the ascent to the descent, in em.
     pub fn half(&self) -> f32 {
         (self.ascent - self.descent) * 0.5
@@ -290,6 +304,18 @@ impl Font {
 fn glyph_advance(face: &TtfFace<'_>, upm: f32, ch: char) -> Option<f32> {
     let id = face.glyph_index(ch)?;
     Some(f32::from(face.glyph_hor_advance(id)?) / upm)
+}
+
+/// The face's x-height in em, or half its ascent when the face does not say.
+///
+/// `OS/2` carries `sxHeight` from version 2 on; a face without it is old enough
+/// that nothing else in it is a better answer. Zero is treated as unknown too:
+/// a table that is present but empty is not a measurement.
+fn read_x_height(face: &TtfFace<'_>, upm: f32) -> f32 {
+    match face.x_height() {
+        Some(h) if h > 0 => f32::from(h) / upm,
+        _ => f32::from(face.ascender()) / upm * 0.5,
+    }
 }
 
 /// Advance width of one character in the built-in face, in em.
@@ -315,6 +341,11 @@ pub fn ascent() -> f32 {
 /// Distance from the baseline down to the bottom of the line, in em.
 pub fn descent() -> f32 {
     Font::builtin().descent()
+}
+
+/// Height of a lower-case `x` in the built-in face, in em.
+pub fn x_height() -> f32 {
+    Font::builtin().x_height()
 }
 
 /// Which cut of the prose face a run is set in: its weight, and whether it leans.
@@ -423,7 +454,6 @@ pub enum Face {
     /// The serif face: quoted words, the names a book sets in roman.
     Serif,
 }
-
 impl Face {
     /// The face a written word names, or `None` for any other word.
     pub fn from_word(word: &str) -> Option<Self> {
@@ -504,6 +534,19 @@ impl Face {
             Face::Ui => font.ascent(),
             Face::Mono => Self::MONO_ASCENT,
             Face::Serif => Font::builtin_serif().ascent(),
+        }
+    }
+
+    /// Height of a lower-case `x`, in em: what a `mid` anchor is measured from.
+    ///
+    /// The monospaced face has no file here — its numbers are this table — so
+    /// it answers with the same stand-in a face without `OS/2` gets, half its
+    /// ascent. The two faces that do have files answer from their own.
+    pub fn x_height(self, font: &Font) -> f32 {
+        match self {
+            Face::Ui => font.x_height(),
+            Face::Mono => Self::MONO_ASCENT * 0.5,
+            Face::Serif => Font::builtin_serif().x_height(),
         }
     }
 

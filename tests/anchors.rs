@@ -1,11 +1,11 @@
-//! `anchor=` 收十二个词，字与形状读的是同一张表（TikZ 的 node anchor）。
+//! `anchor=` 收十五个词，字与形状读的是同一张表（TikZ 的 node anchor）。
 //!
 //! 老的三分写法（`w` / `c` / `e`）只管横向，纵向一律落在基线：`anchor=c` 读起来像
 //! "居中"，实际是"基线居中"，`anchor=e` 也不是"东边中点"。现在一个词说两维：
-//! `north` 是行盒的顶、`south` 是底、`center` 是两维中心，`base` 与 `base_west` /
-//! `base_east` 落在基线上——字有基线，装字的框也有，所以这十二个词字与形状都收。
-//! 形状的点、坐标的 `(a.north_east)` 与这里共用一张表，所以同一个词在两处指的是
-//! 同一个点。
+//! `north` 是行盒的顶、`south` 是底、`center` 是两维中心；`base` 与 `base_west` /
+//! `base_east` 落在基线上，`mid` 与 `mid_west` / `mid_east` 落在基线上面半个小写 x
+//! 那儿——字有这两条线，装字的框也有，所以这十五个词字与形状都收。形状的点、坐标的
+//! `(a.north_east)` 与这里共用一张表，所以同一个词在两处指的是同一个点。
 
 use helixlang::{Anchor, Item, compile};
 
@@ -48,6 +48,10 @@ fn up() -> f32 {
 
 fn down() -> f32 {
     helixlang::font::descent()
+}
+
+fn ex() -> f32 {
+    helixlang::font::x_height()
 }
 
 /// 不写就是基线、贴左：老图一个像素都不动。
@@ -235,6 +239,110 @@ fn a_turned_group_turns_the_baseline_with_the_box() {
     let a = shape(&fig, "a");
     let line = (down() - up()) * 0.5 * 12.0;
     let east = a.anchor("base_east").unwrap();
+    assert!((east.y - 50.0).abs() < 1e-3, "{east:?}");
+    assert!((east.x + line).abs() < 1e-3, "{east:?}");
+}
+
+/// `mid` 在基线上面半个 x，不是半行高：它量的是小写字母，行盒有多高与它无关。
+#[test]
+fn mid_is_half_an_x_above_the_baseline() {
+    let (x, y, anchor) = text("text (100, 100) \"x\" size=10 anchor=mid;");
+    let shift = -ex() * 0.5 * 10.0;
+    assert!((y - 100.0 - shift).abs() < 1e-3, "{y} vs {shift}");
+    assert_eq!((x, anchor), (100.0, Anchor::Center));
+    // 它既不是基线，也不是两维中心：三个词说的是三条线。
+    assert!(y < 100.0, "在基线上面：{y}");
+    assert!(y > 100.0 - (up() - down()) * 0.5 * 10.0, "在行心下面：{y}");
+}
+
+/// 一条线上三个词：`mid` 横向居中，`mid_west` / `mid_east` 是这条线的两端。
+#[test]
+fn the_mid_words_keep_one_line_and_three_columns() {
+    for (word, anchor, x) in [
+        ("mid", Anchor::Center, None),
+        ("mid_west", Anchor::West, Some(100.0)),
+        ("mid_east", Anchor::East, None),
+    ] {
+        let (got_x, y, got) =
+            text(&format!("text (100, 100) \"xx\" size=10 anchor={word};"));
+        let shift = -ex() * 0.5 * 10.0;
+        assert!((y - 100.0 - shift).abs() < 1e-3, "`{word}` 的高度：{y}");
+        assert_eq!(got, anchor, "`{word}` 的横向");
+        if let Some(x) = x {
+            assert_eq!(got_x, x);
+        }
+    }
+}
+
+/// 框也答自己的 `mid`：基线上面半个 x，`min=` 把框撑多高都不挪它。
+#[test]
+fn a_box_answers_the_middle_of_its_x() {
+    let fig = ok("rect (0, 0) size=(120, 60) text=\"x\" name=a;\n\
+                  rect (200, 0) text=\"x\" min=200 name=b;");
+    let (a, b) = (shape(&fig, "a"), shape(&fig, "b"));
+    let line = (down() - up()) * 0.5 * 12.0 + ex() * 0.5 * 12.0;
+    assert!((a.anchor("mid").unwrap().y - line).abs() < 1e-3);
+    assert!((a.anchor("mid_west").unwrap().x + 60.0).abs() < 1e-3);
+    assert!((a.anchor("mid_east").unwrap().x - 60.0).abs() < 1e-3);
+    assert!(
+        (a.anchor("mid").unwrap().y - b.anchor("mid").unwrap().y).abs() < 1e-3,
+        "框撑高了，mid 还在原处：{:?} {:?}",
+        a.anchor("mid"),
+        b.anchor("mid")
+    );
+}
+
+/// 没有字的框没有 x 可量，`mid` 就是中心——与 `base` 同一点，不是"半个 x 上面"。
+#[test]
+fn a_box_with_no_words_keeps_its_mid_in_the_middle() {
+    let fig = ok("rect (0, 0) size=(20, 20) name=a;");
+    let a = shape(&fig, "a");
+    assert_eq!(a.anchor("mid").unwrap(), a.center);
+    assert_eq!(a.anchor("mid"), a.anchor("base"));
+}
+
+/// 一个框挂在另一个的 `mid_east` 上，两行字的中线就对齐，框高矮不论。
+#[test]
+fn two_boxes_chain_on_one_mid_line() {
+    let fig = ok("rect (0, 0) size=(70, 90) text=\"Xy\" name=a;\n\
+                  rect (a.mid_east right 30) size=(60, 50) text=\"p\" anchor=mid_west name=b;");
+    let (a, b) = (shape(&fig, "a"), shape(&fig, "b"));
+    let (ae, bw) = (a.anchor("mid_east").unwrap(), b.anchor("mid_west").unwrap());
+    assert!((bw.y - ae.y).abs() < 1e-3, "{ae:?} {bw:?}");
+    assert!((bw.x - ae.x - 30.0).abs() < 1e-3, "{ae:?} {bw:?}");
+    // 两个框各自的中线也落在同一高度：挂的是同一条线，不是同一个角。
+    assert!(
+        (a.anchor("mid").unwrap().y - b.anchor("mid").unwrap().y).abs() < 1e-3,
+        "{:?} {:?}",
+        a.anchor("mid"),
+        b.anchor("mid")
+    );
+}
+
+/// 公式的 `mid` 用外面那个字号的 x：`ex` 是段落的，不是公式自己的。
+#[test]
+fn a_formula_takes_its_ex_from_the_text_face() {
+    let fig = ok("math (0, 0) \"x\" size=10 anchor=mid;");
+    let Item::Math { pos, metrics, .. } = &fig.items[0] else {
+        panic!("应该是一个公式");
+    };
+    let shift = -ex() * 0.5 * 10.0;
+    assert!((pos.y - shift).abs() < 1e-3, "{} vs {shift}", pos.y);
+    // 公式的盒子比那半个 x 高得多，所以 `mid` 不是它的中心：两个数不一样。
+    assert!(
+        pos.y < -(metrics.ascent - metrics.descent) * 0.5,
+        "{} 应该比行心低",
+        pos.y
+    );
+}
+
+/// 转过 90° 的组里，中线跟着框一起转：`mid_east` 成了上方那一点。
+#[test]
+fn a_turned_group_turns_the_mid_line_with_the_box() {
+    let fig = ok("group rotate=90 { rect (0, 0) size=(100, 40) text=\"x\" name=a; }");
+    let a = shape(&fig, "a");
+    let line = (down() - up()) * 0.5 * 12.0 + ex() * 0.5 * 12.0;
+    let east = a.anchor("mid_east").unwrap();
     assert!((east.y - 50.0).abs() < 1e-3, "{east:?}");
     assert!((east.x + line).abs() < 1e-3, "{east:?}");
 }

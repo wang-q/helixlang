@@ -1587,7 +1587,7 @@ fn a_turned_shape_turns_its_anchors() {
 fn a_shape_has_anchors_but_no_length_to_walk() {
     assert!(err("rect (0,0) (10,10) name=b; line (b, 0.5) (0,0);").contains("只有方位"));
     assert!(err("point (0,0) name=p; line (p.west) (0,0);").contains("是一个点"));
-    let message = err("rect (0,0) (10,10) name=b; line (b.mid) (0,0);");
+    let message = err("rect (0,0) (10,10) name=b; line (b.middle) (0,0);");
     assert!(message.contains("方位有"), "{message}");
     assert!(message.contains("north"), "要给出方位表：{message}");
 }

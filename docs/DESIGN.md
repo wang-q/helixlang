@@ -154,6 +154,27 @@ TikZ 只有一处不同：它的 `A and B` 在源码里把 `and` 之后那个数
 没有字的框没有基线：三个词与 `center` / `west` / `east` 同一点。PGF 的 `coordinate`
 形状也是这么答的（`pgfmoduleshapes.code.tex:866`），不是这里另定的。
 
+### `mid` 的半个 x 从字体里来
+
+`mid` 是基线上面 `.5ex`（`pgfmoduleshapes.code.tex:1025` 的 `\pgfmathsetlength\pgf@y{.5ex}`），
+`mid west` / `mid east` 是同一高度贴到两条竖边（`:1049`、`:1064`）。所以它不是"基线到行心
+的一半"，而是"小写字母 `x` 的一半"：一行的降部有多深与它无关。手册举的用处也正是这个——
+三行字的底、顶都不一样时，按 `mid` 排的那一排才不会上下跳（`pgfmanual-en-tikz-shapes.tex:1222`）。
+
+要写下这个数，就得有一个 x 高。`Font` 现在从 `OS/2` 的 `sxHeight` 取（`ttf-parser` 的
+`x_height`），太老而没有这张表的字体答半个 ascent——同一个未知就同一条退路，不另发明一个
+常数。内置的正文面是 `0.543em`（ascent `1.0`、descent `0.2`），所以半行高 `0.4em` 与半个
+x `0.272em` 是两个数，`mid` 因此既不等于 `base` 也不等于 `center`。等宽面没有字体文件，
+它的数字本来就在代码里的一张表上，x 高照这条退路取半个 ascent。
+
+形状把这条线也记成一个**半高的比例**（`Shape.mid`），与 `Shape.base` 并列，理由相同：
+转过、缩过的组里它跟着 `v` 一起走，不必再过一遍变换。字盒那一边则是 `VAlign::Mid`，与
+`north` / `south` / `center` 并列；`anchor=mid` 挂在框上时走 `Hang::Mid`，等框高定下来再折。
+
+还有一处顺带：`Node` 的 `face` 从 `NodeBody::Text` 挪到了 `Node` 上。公式的 `ex` 是**外面**
+那段字的字体给的（TeX 里 `$…$` 里的 `1ex` 也是当前正文字体的），原来那个字段只在 `Text`
+里，公式那一支读不到它。
+
 ### `!…!`：一个记号，三种问法
 
 TikZ 靠**单位的有无**区分比例与长度（`!0.5!` 与 `!1cm!`，`tikzlibrarycalc.code.tex:271`
@@ -272,7 +293,7 @@ TikZ 把坐标括号里那对方括号交给一套完整的选项：`shift`、`s
 | 尺寸与一个点 | `rect (点) size=(宽, 高) [anchor=方位] …` |
 | 一列要围住的东西 | `rect fit (…) [pad=数] …` |
 
-`anchor=` 指"盒子的哪个点落在这个坐标上"，取值是十二个词（九个方位加三个基线），默认
+`anchor=` 指"盒子的哪个点落在这个坐标上"，取值是十五个词（九个方位加三条线各三个），默认
 `center`。`anchor=west` 读作"盒子从这点往右长"。三种写法互斥，同时写两句就报错并给出"那你想写哪一种"，不猜。
 `size=56` 与 `size=(56, 56)` 同义；宽或高为负报错（`-40` 不是尺寸，是把两条边对调）。
 
@@ -592,7 +613,7 @@ TikZ 里也是两张：点与形状本来就是一张表（`\coordinate` 建的�
 **重名报错，这一点不照抄 TikZ。** TikZ 的 `\xdef` 直接覆盖，前一个名字悄悄消失（`:69` 没有
 检查）——那正是"改错一个名字只能靠眼睛找"，与"不静默降级"相反。
 
-形状的名字标的是方位，不是一条可走的路：`(frame.north)` 取十二个点之一，`(frame)` 是
+形状的名字标的是方位，不是一条可走的路：`(frame.north)` 取十五个点之一，`(frame)` 是
 `(frame.center)`；`(frame, 0.5)` 报"`frame` 是一个形状，只有方位，没有端点与参数"。
 
 ### 闭合的 `line` 也能命名
@@ -1084,8 +1105,8 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 `every label` / `every pin edge` 两套样式、`label position=` 与 `absolute`。它们改的是标注
 自己怎么画（颜色、框、名字、线的样式），那是另一条 `text` / `line` 的事，不是"挂在哪"。
 
-`pindistance` 的默认是 `18`，手册是 `3ex`：ex 是字体表的 x 高，这个 crate 只有 ascent 与
-descent，所以默认是一个数（12 号字的 3ex 约 18），写在 `compile.rs` 的 `PIN_GAP` 上。
+`pindistance` 的默认是 `3ex`，与手册一致：`ex` 现在能从字体里取（见「`mid` 的半个 x 从
+字体里来」），所以它随字号与字面走，12 号字是 19.5、36 号字是 58.6，不再是一个固定数。
 
 ### TikZ 的 62 个库去向
 
@@ -1111,8 +1132,7 @@ descent，所以默认是一个数（12 号字的 3ex 约 18），写在 `compil
 
 - 标注的选项表：`[red]` `[centered]` `[name=…]` `[pin edge=…]` 与 `every label` /
   `every pin edge`。第一张要给标注单独上色或起名的图。
-- 字体表的 x 高。`pindistance` 的默认（手册是 `3ex`）现在是一个数；node 还有 `mid` 与
-  `text` 两个锚也要它。
+- `text` 这个锚点：它是形状坐标系的原点，而这个语言里的形状没有原点——只有中心与两根半轴。
 - `tokens` 与字共处：node 还没有"内容"这个概念。
 - 弧上的字 `auto` / `swap` / `pos=`、`shorten >=`：现在仍手写偏移。
 - 曲线与曲线的交点（三次无闭式，只能采样）。
@@ -1173,7 +1193,7 @@ descent，所以默认是一个数（12 号字的 3ex 约 18），写在 `compil
 | `\foreach` | `pgfmanual-en-pgffor.tex:11-80` | 迭代体在 TeX group 里执行 |
 | 蛇形装饰 | `pgflibrarydecorations.pathmorphing.code.tex:162-207` | 固定宽度的状态，剩下的弦画直线 |
 | `on grid` | `tikzlibrarypositioning.code.tex:31`、`:98-110`、`pgfmanual-en-tikz-shapes.tex:1498` | 只管 `of` 那一形：被摆的与参照的两个锚都换成 `center`；角上一个数乘 `0.707107`（`:13-24` 的最后一个参数），一对数才按轴 |
-| `base` / `mid` 锚点 | `pgfmoduleshapes.code.tex:1025-1064` | `base` 是中心把 `y` 设成 0（字的基线），`base west` / `base east` 是西南 / 东北同法；`mid` 把 `y` 设成 `.5ex`，所以要用 x 高 |
+| `base` / `mid` 锚点 | `pgfmoduleshapes.code.tex:1025-1064`、`pgfmanual-en-tikz-shapes.tex:1222` | `base` 是中心把 `y` 设成 0（字的基线），`base west` / `base east` 是西南 / 东北同法；`mid` 把 `y` 设成 `.5ex`，所以要用 x 高——手册说它是"小写 x 的一半"，不是半行高。x 高取 `OS/2` 的 `sxHeight`（`ttf-parser` 的 `x_height`，要 version ≥ 2），没有就取半个 ascent |
 | `outer sep` | `pgfmanual-en-tikz-shapes.tex:514-586` | 背景路径外的一圈看不见的空白，锚点因此外移；默认半个线宽，`auto` 按描不描边与线宽算 |
 | 公式扁平化 | `src/math.rs:237-240` | `width`/`height` 取自 ratex 的 `<svg>` 属性，与 `viewBox` 同源 |
 | 公式片段 | `tests/golden/*.svg` | 标签只有 `path`、`rect`，无 `id` / `<defs>` / `<style>` |

@@ -18,15 +18,6 @@ const GRID_TOL: f32 = 1e-3;
 /// Past this many lines on one axis the lattice is shot noise, not a figure.
 const GRID_MAX: i32 = 2048;
 
-/// How far a `pin=` sets its words from the border when the statement says
-/// nothing.
-///
-/// TikZ's `pin distance` is `3ex` (`pgfmanual-en-tikz-shapes.tex:2323`): three
-/// times the font's x-height. This crate keeps ascent and descent and not the
-/// x-height, so the default is a number — 3 ex of a 12-pixel face, which is
-/// what a figure that writes no size gets.
-const PIN_GAP: f32 = 18.0;
-
 /// Where a `grid`'s lines are measured from: see [`Stmt::Grid`]'s `phase=`.
 #[derive(Clone, Copy, PartialEq)]
 enum Phase {
@@ -250,6 +241,63 @@ fn spun(xf: Xf, pivot: P, deg: f32) -> Xf {
     if deg == 0.0 { xf } else { xf.about(pivot, deg) }
 }
 
+/// The two lines a shape's words give it, as distances above the middle of the
+/// ink: the baseline, and the middle of a lower-case `x`.
+///
+/// Kept together because one place measures both — a run put at
+/// `+(down - up)/2` — and both become fractions of the half-height in the same
+/// step (`Lines::over`), so a shape never carries one as a distance and the
+/// other as a fraction.
+#[derive(Clone, Copy, Default)]
+struct Lines {
+    /// The baseline. `0.0` for a shape with no words.
+    base: f32,
+    /// Half an x above the baseline, which is what `mid` names. Equal to `base`
+    /// when there are no words: a box with no type has no `x` to measure.
+    mid: f32,
+}
+
+impl Lines {
+    /// The same two lines as fractions of the half-height, which is how a shape
+    /// carries them: as fractions they ride the transforms `v` rides.
+    fn over(self, half_height: f32) -> Self {
+        if half_height > 0.0 {
+            Self {
+                base: self.base / half_height,
+                mid: self.mid / half_height,
+            }
+        } else {
+            Self::default()
+        }
+    }
+}
+
+/// Half a lower-case `x` at this size, in pixels: how far `mid` sits above the
+/// baseline.
+///
+/// One expression for both readers — a line of type and a shape's box — so the
+/// two cannot disagree about what `mid` means.
+fn half_ex(face: Face, font: &Font, size: f32) -> f32 {
+    0.5 * face.x_height(font) * size
+}
+
+/// Where a shape's words put their two lines.
+///
+/// `push_node` sets a run down at `+(down - up)/2`, so that is the baseline; the
+/// `x` is half its own height above that. A formula answers with the type size
+/// of the box it sits in — `ex` is the surrounding font's, not the formula's,
+/// which is what TeX does too.
+fn word_lines(node: Option<&Node>, font: &Font) -> Lines {
+    let Some(n) = node else {
+        return Lines::default();
+    };
+    let base = (n.down - n.up) / 2.0;
+    Lines {
+        base,
+        mid: base + half_ex(n.face, font, n.size),
+    }
+}
+
 /// The shape a pair of opposite corners of a statement's own frame makes.
 ///
 /// `half` is how far the corner is from the middle along each of the frame's
@@ -257,19 +305,26 @@ fn spun(xf: Xf, pivot: P, deg: f32) -> Xf {
 /// (which needs the anchors before the writer runs) and for the writer (which
 /// hangs the labels on them), so a name and a label can never disagree about
 /// where the border is.
-fn span_shape(center: P, half: (f32, f32), gx: Xf, kind: ShapeKind, base: f32) -> Shape {
+fn span_shape(
+    center: P,
+    half: (f32, f32),
+    gx: Xf,
+    kind: ShapeKind,
+    lines: Lines,
+) -> Shape {
     let c = gx.apply(center);
     let u = gx.apply(P::new(center.x + half.0, center.y));
     let v = gx.apply(P::new(center.x, center.y + half.1));
-    // The baseline is a distance from the middle in the shape's own units; as a
-    // fraction of the half-height it rides every transform `v` rides.
-    let base = if half.1 > 0.0 { base / half.1 } else { 0.0 };
+    // Both lines are distances from the middle in the shape's own units; as
+    // fractions of the half-height they ride every transform `v` rides.
+    let lines = lines.over(half.1);
     Shape {
         center: c,
         u: (u.x - c.x, u.y - c.y),
         v: (v.x - c.x, v.y - c.y),
         kind,
-        base,
+        base: lines.base,
+        mid: lines.mid,
     }
 }
 
@@ -415,7 +470,7 @@ impl Compiler {
                     let spin = self.num_in(keys, "rotate", 0).unwrap_or(0.0);
                     let gx = spun(xf, self.pivot_of(pts, *fit, xf, center), spin);
                     let half = ((pb.x - pa.x).abs() / 2.0, (pb.y - pa.y).abs() / 2.0);
-                    let shape = span_shape(center, half, gx, ShapeKind::Box, k.base);
+                    let shape = span_shape(center, half, gx, ShapeKind::Box, k.lines);
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
                 Stmt::Ellipse { pts, fit, keys, .. } => {
@@ -443,7 +498,8 @@ impl Compiler {
                     let spin = self.num_in(keys, "rotate", 0).unwrap_or(0.0);
                     let gx = spun(xf, self.pivot_of(pts, *fit, xf, center), spin);
                     let half = ((pb.x - pa.x).abs() / 2.0, (pb.y - pa.y).abs() / 2.0);
-                    let shape = span_shape(center, half, gx, ShapeKind::Ellipse, k.base);
+                    let shape =
+                        span_shape(center, half, gx, ShapeKind::Ellipse, k.lines);
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
                 Stmt::Circle {
@@ -472,7 +528,7 @@ impl Compiler {
                     // the radius, so `east` lands on the rim and not on the
                     // corner of a box that contains it. Both are read in local
                     // space and mapped, the same way the corners above are.
-                    let shape = span_shape(c, (r, r), xf, ShapeKind::Circle, k.base);
+                    let shape = span_shape(c, (r, r), xf, ShapeKind::Circle, k.lines);
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
                 Stmt::Meet {
@@ -1621,7 +1677,9 @@ impl Compiler {
                         .unwrap_or_else(palette::text),
                 };
                 let label_gap = keys.num("labeldistance", &mut self.diags).unwrap_or(0.0);
-                let pin_gap = keys.num("pindistance", &mut self.diags).unwrap_or(PIN_GAP);
+                let pin_gap = keys
+                    .num("pindistance", &mut self.diags)
+                    .unwrap_or_else(|| look.pin_gap(font));
                 let marks = keys.marks(&["label", "labelmath", "pin", "pinmath"]);
                 for name in [
                     "text", "math", "font", "inset", "cut", "face", "align", "textwidth",
@@ -1634,7 +1692,7 @@ impl Compiler {
                     hang: keys.hang(&mut self.diags),
                     pad: keys.num("pad", &mut self.diags),
                     node: node.as_ref().map(|n| self.node_box(n)),
-                    base: node.as_ref().map_or(0.0, |n| (n.down - n.up) / 2.0),
+                    lines: word_lines(node.as_ref(), font),
                     min: keys.num("min", &mut self.diags),
                 };
                 // A shape's own turn, read before the leftovers are reported:
@@ -1691,7 +1749,7 @@ impl Compiler {
                         let item = self.box_path(a, b, gx, corner, style, line);
                         self.push(item);
                         let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
-                        let shape = span_shape(mid, half, gx, ShapeKind::Box, k.base);
+                        let shape = span_shape(mid, half, gx, ShapeKind::Box, k.lines);
                         self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
                     } else {
                         let pa = self.point(&pts[0], xf, line);
@@ -1704,7 +1762,7 @@ impl Compiler {
                         });
                         let mid = P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0);
                         let half = ((pb.x - pa.x).abs() / 2.0, (pb.y - pa.y).abs() / 2.0);
-                        let shape = span_shape(mid, half, Xf::IDENTITY, ShapeKind::Box, k.base);
+                        let shape = span_shape(mid, half, Xf::IDENTITY, ShapeKind::Box, k.lines);
                         self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
                     }
                     return;
@@ -1734,7 +1792,7 @@ impl Compiler {
                     self.push_node(n, gx.apply(mid), gx.degrees());
                 }
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
-                let shape = span_shape(mid, half, gx, ShapeKind::Box, k.base);
+                let shape = span_shape(mid, half, gx, ShapeKind::Box, k.lines);
                 self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
             }
             Stmt::Ellipse { pts, fit, keys, .. } => {
@@ -1761,7 +1819,9 @@ impl Compiler {
                         .unwrap_or_else(palette::text),
                 };
                 let label_gap = keys.num("labeldistance", &mut self.diags).unwrap_or(0.0);
-                let pin_gap = keys.num("pindistance", &mut self.diags).unwrap_or(PIN_GAP);
+                let pin_gap = keys
+                    .num("pindistance", &mut self.diags)
+                    .unwrap_or_else(|| look.pin_gap(font));
                 let marks = keys.marks(&["label", "labelmath", "pin", "pinmath"]);
                 for name in [
                     "text", "math", "font", "inset", "cut", "face", "align", "textwidth",
@@ -1774,7 +1834,7 @@ impl Compiler {
                     hang: keys.hang(&mut self.diags),
                     pad,
                     node: node.as_ref().map(|n| self.node_box(n)),
-                    base: node.as_ref().map_or(0.0, |n| (n.down - n.up) / 2.0),
+                    lines: word_lines(node.as_ref(), font),
                     min: keys.num("min", &mut self.diags),
                 };
                 let spin = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
@@ -1843,7 +1903,7 @@ impl Compiler {
                     self.push_node(n, gx.apply(mid), gx.degrees());
                 }
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
-                let shape = span_shape(mid, half, gx, ShapeKind::Ellipse, k.base);
+                let shape = span_shape(mid, half, gx, ShapeKind::Ellipse, k.lines);
                 self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
             }
             Stmt::Grid {
@@ -1998,7 +2058,9 @@ impl Compiler {
                         .unwrap_or_else(palette::text),
                 };
                 let label_gap = keys.num("labeldistance", &mut self.diags).unwrap_or(0.0);
-                let pin_gap = keys.num("pindistance", &mut self.diags).unwrap_or(PIN_GAP);
+                let pin_gap = keys
+                    .num("pindistance", &mut self.diags)
+                    .unwrap_or_else(|| look.pin_gap(font));
                 let marks = keys.marks(&["label", "labelmath", "pin", "pinmath"]);
                 // `min=` stays: it is read into the box below, and only the
                 // label's own four keys are `node_in`'s.
@@ -2016,7 +2078,7 @@ impl Compiler {
                     hang: None,
                     pad,
                     node: node.as_ref().map(|n| self.node_box(n)),
-                    base: node.as_ref().map_or(0.0, |n| (n.down - n.up) / 2.0),
+                    lines: word_lines(node.as_ref(), font),
                     min: keys.num("min", &mut self.diags),
                 };
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
@@ -2063,7 +2125,7 @@ impl Compiler {
                 // A circle has one radius and no corner, so its frame only
                 // decides which way `label=60` points: the two half-axes are
                 // the radius along the frame's own axes.
-                let shape = span_shape(c, (r, r), xf, ShapeKind::Circle, k.base);
+                let shape = span_shape(c, (r, r), xf, ShapeKind::Circle, k.lines);
                 self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
             }
             Stmt::Text { at, text, keys, .. } => {
@@ -2314,7 +2376,11 @@ impl Compiler {
                         // to lift it by the ascent the engine reported.
                         let pos = P::new(
                             pos.x,
-                            pos.y + valign.shift_math(set.metrics.ascent, set.metrics.descent),
+                            pos.y + valign.shift_math(
+                                set.metrics.ascent,
+                                set.metrics.descent,
+                                half_ex(Face::Ui, font, size),
+                            ),
                         );
                         if let Some(bg) = bg {
                             self.backdrop(
@@ -3444,6 +3510,7 @@ impl Compiler {
             up,
             down,
             size,
+            face,
             color,
             ..
         } = n;
@@ -3451,7 +3518,7 @@ impl Compiler {
         match body {
             // One line keeps the one statement it always was: the same point,
             // the same anchor, the same bytes.
-            NodeBody::Text { lines, face } if lines.len() == 1 => {
+            NodeBody::Text { lines } if lines.len() == 1 => {
                 let Some(line) = lines.into_iter().next() else {
                     return;
                 };
@@ -3471,7 +3538,7 @@ impl Compiler {
             // `align=` names. The offsets are from the box's centre and they
             // turn with it, so a turned shape carries its lines round in one
             // piece rather than spinning each line where it stands.
-            NodeBody::Text { lines, face } => {
+            NodeBody::Text { lines } => {
                 let (sin, cos) = turn.to_radians().sin_cos();
                 // `up` is the reach above the *first* baseline, so the gaps are
                 // already counted in it: the first line sits half the block's
@@ -3599,8 +3666,11 @@ impl Compiler {
                     Ok(set) => {
                         let pos = P::new(
                             at.x,
-                            at.y + valign
-                                .shift_math(set.metrics.ascent, set.metrics.descent),
+                            at.y + valign.shift_math(
+                                set.metrics.ascent,
+                                set.metrics.descent,
+                                half_ex(look.face, font, look.size),
+                            ),
                         );
                         self.push(Item::Math {
                             pos,
@@ -3645,10 +3715,6 @@ impl Compiler {
         // writer's sentence to say.
         let mut sink = Vec::new();
         let node = node_in(keys, font, &mut sink);
-        // The words' baseline, as a distance above the middle of their frame:
-        // `push_node` puts a run at `+(down - up)/2`, so that is where the
-        // shape's `base` anchors have to be.
-        let base = node.as_ref().map_or(0.0, |n| (n.down - n.up) / 2.0);
         BoxKeys {
             size: self.pair_in(keys, "size", 0),
             hang: self
@@ -3657,7 +3723,10 @@ impl Compiler {
             pad: self.num_in(keys, "pad", 0),
             node: node.as_ref().map(|n| self.node_box(n)),
             min: self.num_in(keys, "min", 0),
-            base,
+            // The words' baseline, as a distance above the middle of their
+            // frame: `push_node` puts a run at `+(down - up)/2`, so that is
+            // where the shape's `base` anchors have to be.
+            lines: word_lines(node.as_ref(), font),
         }
     }
 
@@ -4825,9 +4894,9 @@ struct BoxKeys {
     node: Option<(f32, f32)>,
     /// TikZ's `minimum size`: a floor under the frame, not a size.
     min: Option<f32>,
-    /// Where the words' baseline sits, as a distance above the middle of the
-    /// frame. `0.0` for a shape with no words.
-    base: f32,
+    /// Where the words' baseline and their mid-line sit, as distances above the
+    /// middle of the frame. Both `0.0` for a shape with no words.
+    lines: Lines,
 }
 
 /// Which point of a box a coordinate hangs the box by.
@@ -4845,17 +4914,20 @@ enum Hang {
     /// `base`, `base_west` or `base_east`: the multiple along the width, with
     /// the height read off the box.
     Base(f32),
+    /// `mid`, `mid_west` or `mid_east`: the same, one line higher.
+    Mid(f32),
 }
 
 impl BoxKeys {
     /// The anchor a box hangs by, as a multiple of each half-side, for a frame
-    /// `h` tall. A baseline word keeps its distance from the middle whatever
-    /// the frame's height turns out to be — that is the point of hanging by it.
+    /// `h` tall. A word that names a line — `base` or `mid` — keeps its distance
+    /// from the middle whatever the frame's height turns out to be; that is what
+    /// hanging by it means, and why the height has to wait until now.
     fn hang_pair(&self, h: f32) -> (f32, f32) {
+        let line = |d: f32| if h > 0.0 { d / (h / 2.0) } else { 0.0 };
         match self.hang {
-            Some(Hang::Base(sx)) => {
-                (sx, if h > 0.0 { self.base / (h / 2.0) } else { 0.0 })
-            }
+            Some(Hang::Base(sx)) => (sx, line(self.lines.base)),
+            Some(Hang::Mid(sx)) => (sx, line(self.lines.mid)),
             Some(Hang::Corner(sx, sy)) => (sx, sy),
             None => (0.0, 0.0),
         }
@@ -4878,6 +4950,9 @@ fn anchor_pair(word: &str) -> Option<(Anchor, VAlign)> {
         "base" => (Anchor::Center, VAlign::Base),
         "base_west" => (Anchor::West, VAlign::Base),
         "base_east" => (Anchor::East, VAlign::Base),
+        "mid" => (Anchor::Center, VAlign::Mid),
+        "mid_west" => (Anchor::West, VAlign::Mid),
+        "mid_east" => (Anchor::East, VAlign::Mid),
         "north" => (Anchor::Center, VAlign::North),
         "south" => (Anchor::Center, VAlign::South),
         "west" => (Anchor::West, VAlign::Center),
@@ -4892,7 +4967,7 @@ fn anchor_pair(word: &str) -> Option<(Anchor, VAlign)> {
 }
 
 /// The words a "did you mean" hint offers for an anchor on a line of type.
-const ANCHORS_TEXT: [&str; 12] = [
+const ANCHORS_TEXT: [&str; 15] = [
     "base",
     "center",
     "north",
@@ -4905,7 +4980,20 @@ const ANCHORS_TEXT: [&str; 12] = [
     "south_west",
     "base_west",
     "base_east",
+    "mid",
+    "mid_west",
+    "mid_east",
 ];
+
+impl MarkLook {
+    /// How far a `pin=` sets its words from the border when the statement says
+    /// nothing: TikZ's `pin distance` is `3ex`
+    /// (`pgfmanual-en-tikz-shapes.tex:2323`), three x-heights of the font the
+    /// words are set in.
+    fn pin_gap(self, font: &Font) -> f32 {
+        3.0 * self.face.x_height(font) * self.size
+    }
+}
 
 /// Where a `label=` / `pin=` puts its words.
 #[derive(Clone, Copy)]
@@ -5024,6 +5112,7 @@ fn face_away(deg: f32) -> &'static str {
 
 /// How a shape's marks are set: the same face, size, cut and colour as the
 /// words inside the shape, because a label belongs to the node it hangs on.
+#[derive(Clone, Copy)]
 struct MarkLook {
     size: f32,
     face: Face,
@@ -5043,6 +5132,9 @@ fn text_dim() -> Rgba {
 fn hang_word(word: &str) -> Option<Hang> {
     if let Some(sx) = Shape::base_sign(word) {
         return Some(Hang::Base(sx));
+    }
+    if let Some(sx) = Shape::mid_sign(word) {
+        return Some(Hang::Mid(sx));
     }
     Shape::sign(word).map(|(sx, sy)| Hang::Corner(sx, sy))
 }
@@ -5229,6 +5321,10 @@ struct Node {
     inset: f32,
     /// The type size the box was measured at.
     size: f32,
+    /// Which face the box was measured in. A formula keeps it too: its letters
+    /// come from the engine's own faces, but `ex` — what `mid` is half of — is
+    /// the surrounding text's, as it is in TeX.
+    face: Face,
     color: Rgba,
 }
 
@@ -5238,7 +5334,6 @@ struct Node {
 enum NodeBody {
     Text {
         lines: Vec<LabelLine>,
-        face: Face,
     },
     Math {
         latex: String,
@@ -5432,12 +5527,13 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
         let up = face.ascent(font) * size + (lines.len() - 1) as f32 * line_gap(size);
         let down = face.descent(font) * size;
         return Some(Node {
-            body: NodeBody::Text { lines, face },
+            body: NodeBody::Text { lines },
             cut,
             align,
             w,
             up,
             down,
+            face,
             inset,
             size,
             color,
@@ -5497,6 +5593,7 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
                 down,
                 inset,
                 size,
+                face,
                 color,
             })
         }
@@ -6287,6 +6384,9 @@ enum VAlign {
     South,
     /// The baseline. What a point on a page usually means, and the default.
     Base,
+    /// Half a lower-case `x` above the baseline: TikZ's `mid`, which centres a
+    /// row of words whose tails would make their middles wobble.
+    Mid,
 }
 
 impl VAlign {
@@ -6300,6 +6400,7 @@ impl VAlign {
         let below = (lines.saturating_sub(1)) as f32 * line_gap(size);
         match self {
             VAlign::Base => 0.0,
+            VAlign::Mid => -half_ex(face, font, size),
             VAlign::Center => -face.half(font) * size + below / 2.0,
             VAlign::North => -face.ascent(font) * size,
             VAlign::South => face.descent(font) * size + below,
@@ -6309,9 +6410,10 @@ impl VAlign {
     /// The same, for a formula: the engine measured its box, and those numbers
     /// are the ones to place it by — a formula's descent is deeper than a line
     /// of text's, so `north` / `south` / `center` come from `metrics`.
-    fn shift_math(self, up: f32, down: f32) -> f32 {
+    fn shift_math(self, up: f32, down: f32, ex: f32) -> f32 {
         match self {
             VAlign::Base => 0.0,
+            VAlign::Mid => -ex,
             VAlign::Center => -(up - down) * 0.5,
             VAlign::North => -up,
             VAlign::South => down,

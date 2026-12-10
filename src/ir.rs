@@ -708,6 +708,13 @@ pub struct Shape {
     /// own, and answers `0.0` — its `base` is its middle, which is what PGF's
     /// `coordinate` shape does (`pgfmoduleshapes.code.tex:866`).
     pub base: f32,
+    /// Where `mid` sits, in the same fraction: half a lower-case `x` above the
+    /// baseline (`pgfmoduleshapes.code.tex:1025`).
+    ///
+    /// Its own field rather than a fixed shift from `base`: the `x` belongs to
+    /// the face the words were set in, and the shape is not told which one that
+    /// was. Equal to `base` when there are no words.
+    pub mid: f32,
 }
 
 /// The three curves a named shape's border can be.
@@ -859,10 +866,14 @@ impl Shape {
         if let Ok(deg) = word.parse::<f32>() {
             return Some(self.border_at(deg));
         }
-        // The three baseline words come first: their height in the shape's own
-        // frame is a fraction, not a sign, so `Shape::sign` cannot hold them.
+        // The words that name a line come first: their height in the shape's
+        // own frame is a fraction, not a sign, so `Shape::sign` cannot hold
+        // them.
         if let Some(sx) = Shape::base_sign(word) {
             return Some(self.own(sx, self.base));
+        }
+        if let Some(sx) = Shape::mid_sign(word) {
+            return Some(self.own(sx, self.mid));
         }
         let (sx, sy) = Shape::sign(word)?;
         if sx == 0.0 || sy == 0.0 {
@@ -903,6 +914,17 @@ impl Shape {
             "base" => 0.0,
             "base_west" => -1.0,
             "base_east" => 1.0,
+            _ => return None,
+        })
+    }
+
+    /// The `mid` words, the same way: `mid` is `0`, `mid_west` is `-1`,
+    /// `mid_east` is `1`. Their height is [`Shape::mid`].
+    pub fn mid_sign(word: &str) -> Option<f32> {
+        Some(match word {
+            "mid" => 0.0,
+            "mid_west" => -1.0,
+            "mid_east" => 1.0,
             _ => return None,
         })
     }
@@ -959,7 +981,7 @@ fn unit(v: (f32, f32)) -> (f32, f32) {
 }
 
 /// The words an anchor may be, for the "did you mean" hint.
-pub const ANCHORS: [&str; 12] = [
+pub const ANCHORS: [&str; 15] = [
     "center",
     "north",
     "south",
@@ -972,6 +994,9 @@ pub const ANCHORS: [&str; 12] = [
     "base",
     "base_west",
     "base_east",
+    "mid",
+    "mid_west",
+    "mid_east",
 ];
 
 impl Place {

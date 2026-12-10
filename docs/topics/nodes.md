@@ -594,6 +594,48 @@ rect (b.base_east right 30) size=(60, 40) text="d" anchor=base_west name=c strok
 两段虚线接在框与框的缝里，两端都在基线上。第一个框比另外两个高，字却坐在同一条线上：
 `(a.base_east)` 取的是那个框的东边、基线那个高度，不是东边的中点，也不是框的底。
 
+### 字的中线：`mid`
+
+`mid` 是基线上面半个小写 `x` 的高度，也就是字母 `x` 的中间。它与 `base` 平行，差的那半个
+`x` 由字号与字体给出：字号 36 的框里差 9.8，字号 12 的框里差 3.3。挂框时写
+`anchor=mid_west`，这条线的西端落在坐标上。
+
+字号一样时两条线给出的排法相同——差的是一个常量。字号不同才看得出它们不是一回事：
+`base` 让两行字的底边对齐，`mid` 让 `x` 的中部对齐。
+
+```hxs
+rect (0, 0) (210, 170) fill=bg;
+text (20, 128) "base" anchor=west;
+text (20, 48) "mid" anchor=west;
+rect (105, 128) text="X" font=36 name=a stroke=text_dim;
+rect (a.base_east right 40) text="p" anchor=base_west name=b stroke=text_dim;
+line (a.base_east) (b.base_west) stroke=accent dash=2,2 width=1;
+rect (105, 48) text="X" font=36 name=c stroke=text_dim;
+rect (c.mid_east right 40) text="p" anchor=mid_west name=d stroke=text_dim;
+line (c.mid_east) (d.mid_west) stroke=match dash=2,2 width=1;
+```
+
+<!-- fig mid-chain -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -170 210 170" width="210" height="170">
+<rect x="0" y="-170" width="210" height="170" rx="0" fill="#04060a"/>
+<text x="20" y="-123.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">base</text>
+<text x="20" y="-43.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">mid</text>
+<rect x="92.66" y="-152.6" width="24.68" height="49.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="105" y="-113.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="36" fill="#f2f7ff" text-anchor="middle">X</text>
+<rect x="157.34" y="-128.6" width="13.14" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="163.91" y="-113.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">p</text>
+<path d="M 117.34 -113.6 L 157.34 -113.6" fill="none" stroke="#73d9ff" stroke-width="1" stroke-dasharray="2 2" stroke-miterlimit="10"/>
+<rect x="92.66" y="-72.6" width="24.68" height="49.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="105" y="-33.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="36" fill="#f2f7ff" text-anchor="middle">X</text>
+<rect x="157.34" y="-55.12" width="13.14" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="163.91" y="-40.12" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">p</text>
+<path d="M 117.34 -43.37 L 157.34 -43.37" fill="none" stroke="#6bf2ad" stroke-width="1" stroke-dasharray="2 2" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+上排的 `p` 坐在大 `X` 的底线上，下排的 `p` 落在 `X` 的中部。两段虚线各连一条线上的两个点：
+上排是两条基线，下排是两条中线。
+
 ## 标注
 
 手册把标注挂在 node 上（`label=`、`pin=`，`pgfmanual-en-tikz-shapes.tex:2133`），位置、距离、字
@@ -668,8 +710,8 @@ rect (150, 62) size=(210, 60) text="box" fill=neutral stroke=text_dim label=nort
 ### 引脚
 
 `pin=` 与 `label=` 同一个位置、同一段字，另画一条从边框到字的细线。线长由 `pindistance=`
-说，默认 18（手册是 `3ex`，三个 x 高）；`labeldistance=` 是 `label=` 那侧的对应键，默认 0，
-写个数就把字推出去，负数是往里挪。
+说，默认三个 x 高（`3ex`：字号 12 时 19.5，字号 36 时 58.6）；`labeldistance=` 是 `label=`
+那侧的对应键，默认 0，写个数就把字推出去，负数是往里挪。
 
 ```hxs
 rect (0, 0) (350, 165) fill=bg;
@@ -857,6 +899,6 @@ text (c, 0.7) "0.7" above=10 anchor=base sloped size=11;
 - **形状库。** `diamond`、`dart`、`isosceles triangle`、`trapezium`，以及 `shape border
   rotate`、`shape border uses incircle`、`shape aspect`。
 - **摆放的其余几样。** `outer sep` 把锚点推出去半个线宽，`text height` 把字框定死，
-  `transform shape` 让 `scale=` 连字一起缩，`mid` 那条中线要 x 高（`base` 那条已经有了，
-  见上面「框也有一条基线」）。量中心写 `(名字.center …)`，见 `coordinates.md` 的「量中心」；
-  角上一个数沿斜边、一对数按轴，见那一页的「从边上让开一段」。
+  `transform shape` 让 `scale=` 连字一起缩，`text` 那个锚点（形状的原点，这里没有原点这个
+  东西）。量中心写 `(名字.center …)`，见 `coordinates.md` 的「量中心」；角上一个数沿斜边、
+  一对数按轴，见那一页的「从边上让开一段」。

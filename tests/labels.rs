@@ -161,17 +161,18 @@ fn label_distance_is_added_between_the_two() {
     assert_eq!(texts(&inside)[0].0.x, 8.0);
 }
 
-/// `pin=` 多一条细线：从边框出发，到字的那一边为止；默认 3ex 在这里是 18。
+/// `pin=` 多一条细线：从边框出发，到字的那一边为止；默认是 3ex，字号 12 时 19.5。
 #[test]
 fn a_pin_draws_the_hairline_from_the_border() {
     let fig = ok("circle (0, 0) r=20 pin=east:\"X\" stroke=none;");
     let edge = lines(&fig);
     assert_eq!(edge.len(), 1, "一条细线");
-    assert_eq!(edge[0], vec![P::new(20.0, 0.0), P::new(38.0, 0.0)]);
+    let gap = 3.0 * helixlang::font::x_height() * 12.0;
+    assert_eq!(edge[0], vec![P::new(20.0, 0.0), P::new(20.0 + gap, 0.0)]);
     let (pos, anchor, text) = &texts(&fig)[0];
     assert_eq!(text, "X");
     assert_eq!(*anchor, Anchor::West);
-    assert_eq!(pos.x, 38.0, "字贴在线的那一头");
+    assert_eq!(pos.x, 20.0 + gap, "字贴在线的那一头");
 }
 
 /// `pindistance=` 换线的长度，与 `labeldistance=` 互不干扰。
