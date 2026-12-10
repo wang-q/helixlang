@@ -191,6 +191,24 @@ impl Xf {
         P::new(x * self.cos - y * self.sin, x * self.sin + y * self.cos)
     }
 
+    /// A turn in place: rotate by `deg` about `pivot`, then apply `self`.
+    ///
+    /// A shape's own `rotate=` spins it where it stands, so what it needs is the
+    /// statement's transform with a turn in front of it. The pivot is read in
+    /// the statement's own frame, and a group's turn still composes on the
+    /// outside — the shape turns inside the group, as `rotate=` on a node does.
+    fn about(self, pivot: P, deg: f32) -> Xf {
+        let (sin, cos) = deg.to_radians().sin_cos();
+        let spin = Xf {
+            tx: pivot.x - (pivot.x * cos - pivot.y * sin),
+            ty: pivot.y - (pivot.x * sin + pivot.y * cos),
+            cos,
+            sin,
+            s: 1.0,
+        };
+        spin.then(self)
+    }
+
     /// `self` first, then `outer`.
     fn then(self, outer: Xf) -> Xf {
         let t = outer.apply(P::new(self.tx, self.ty));
@@ -206,6 +224,12 @@ impl Xf {
     fn degrees(self) -> f32 {
         self.sin.atan2(self.cos).to_degrees()
     }
+}
+
+/// `xf` with a turn about `pivot` in front of it — and the very same `xf` when
+/// there is no turn, so that a statement without `rotate=` moves no digit.
+fn spun(xf: Xf, pivot: P, deg: f32) -> Xf {
+    if deg == 0.0 { xf } else { xf.about(pivot, deg) }
 }
 
 /// Whether later steps measure from this coordinate's point. Every place does,
@@ -330,11 +354,16 @@ impl Compiler {
                     // them in local space is what makes a turned group turn the
                     // anchors with the shape.
                     let center = P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0);
-                    let c = xf.apply(center);
+                    // The shape's own `rotate=` turns the box where it stands,
+                    // about the point it was placed at (two loose corners and
+                    // `fit` have none: they turn about their middle).
+                    let spin = self.num_in(keys, "rotate", 0).unwrap_or(0.0);
+                    let gx = spun(xf, self.pivot_of(pts, *fit, xf, center), spin);
+                    let c = gx.apply(center);
                     let u =
-                        xf.apply(P::new(center.x + (pb.x - pa.x).abs() / 2.0, center.y));
+                        gx.apply(P::new(center.x + (pb.x - pa.x).abs() / 2.0, center.y));
                     let v =
-                        xf.apply(P::new(center.x, center.y + (pb.y - pa.y).abs() / 2.0));
+                        gx.apply(P::new(center.x, center.y + (pb.y - pa.y).abs() / 2.0));
                     let shape = Shape {
                         center: c,
                         u: (u.x - c.x, u.y - c.y),
@@ -365,11 +394,13 @@ impl Compiler {
                         continue;
                     };
                     let center = P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0);
-                    let c = xf.apply(center);
+                    let spin = self.num_in(keys, "rotate", 0).unwrap_or(0.0);
+                    let gx = spun(xf, self.pivot_of(pts, *fit, xf, center), spin);
+                    let c = gx.apply(center);
                     let u =
-                        xf.apply(P::new(center.x + (pb.x - pa.x).abs() / 2.0, center.y));
+                        gx.apply(P::new(center.x + (pb.x - pa.x).abs() / 2.0, center.y));
                     let v =
-                        xf.apply(P::new(center.x, center.y + (pb.y - pa.y).abs() / 2.0));
+                        gx.apply(P::new(center.x, center.y + (pb.y - pa.y).abs() / 2.0));
                     let shape = Shape {
                         center: c,
                         u: (u.x - c.x, u.y - c.y),
@@ -673,6 +704,26 @@ impl Compiler {
         let c1 = self.silent_follow(&pts[1], xf, p0)?;
         let c2 = self.silent_follow(&pts[2], xf, p3)?;
         Some([p0, c1, c2, p3])
+    }
+
+    /// Where a shape's own `rotate=` turns it: the coordinate written after its
+    /// name — the point `anchor=` hangs the frame from — or the middle of the
+    /// frame when the statement wrote no single point.
+    ///
+    /// Two loose corners and a `fit` box have no such point, so they turn about
+    /// their own middle. TikZ's `rotate` is a path option and turns about the
+    /// coordinate origin; a statement here has no origin to turn about, and a
+    /// box that flew across the page would not be what an author wrote it for
+    /// (`docs/DESIGN.md`).
+    ///
+    /// The point is read silently: the shape's own reader will say what is wrong
+    /// with a coordinate it cannot resolve, and saying it twice would be two
+    /// diagnostics for one mistake.
+    fn pivot_of(&self, pts: &[Coord], fit: bool, xf: Xf, mid: P) -> P {
+        match pts {
+            [one] if !fit => self.silent_local(one, xf).unwrap_or(mid),
+            _ => mid,
+        }
     }
 
     /// The same coordinate, in the frame the operators work in. A name holds a
@@ -1375,11 +1426,14 @@ impl Compiler {
                     node: node.as_ref().map(|n| self.node_box(n)),
                     min: keys.num("min", &mut self.diags),
                 };
+                // A shape's own turn, read before the leftovers are reported:
+                // `rotate=` is the shape's word here, not one it cannot use.
+                let spin = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
                 let corner = self.corner_num(&mut keys, line, "`rect`");
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`rect`");
-                let turned = xf.sin.abs() > f32::EPSILON;
+                let turned = xf.sin.abs() > f32::EPSILON || spin != 0.0;
 
                 if !*fit && k.size.is_none() && k.node.is_none() && k.min.is_none() {
                     // Two written corners, through the same reader as always: a
@@ -1421,7 +1475,9 @@ impl Compiler {
                         // came out 10×38).
                         let a = self.local_point(&pts[0], xf, line);
                         let b = self.local_point(&pts[1], xf, line);
-                        let item = self.box_path(a, b, xf, corner, style, line);
+                        let mid = P::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+                        let gx = spun(xf, self.pivot_of(pts, *fit, xf, mid), spin);
+                        let item = self.box_path(a, b, gx, corner, style, line);
                         self.push(item);
                     } else {
                         let pa = self.point(&pts[0], xf, line);
@@ -1441,8 +1497,10 @@ impl Compiler {
                 else {
                     return;
                 };
+                let mid = P::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+                let gx = spun(xf, self.pivot_of(pts, *fit, xf, mid), spin);
                 if turned {
-                    let item = self.box_path(a, b, xf, corner, style, line);
+                    let item = self.box_path(a, b, gx, corner, style, line);
                     self.push(item);
                 } else {
                     let pa = xf.apply(a);
@@ -1455,8 +1513,7 @@ impl Compiler {
                     });
                 }
                 if let Some(n) = node {
-                    let mid = P::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
-                    self.push_node(n, xf.apply(mid), xf.degrees());
+                    self.push_node(n, gx.apply(mid), gx.degrees());
                 }
             }
             Stmt::Ellipse { pts, fit, keys, .. } => {
@@ -1483,6 +1540,7 @@ impl Compiler {
                     node: node.as_ref().map(|n| self.node_box(n)),
                     min: keys.num("min", &mut self.diags),
                 };
+                let spin = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`ellipse`");
@@ -1528,9 +1586,11 @@ impl Compiler {
                 else {
                     return;
                 };
-                let turned = xf.sin.abs() > f32::EPSILON;
+                let mid = P::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+                let gx = spun(xf, self.pivot_of(pts, *fit, xf, mid), spin);
+                let turned = xf.sin.abs() > f32::EPSILON || spin != 0.0;
                 if turned {
-                    let item = self.oval_path(a, b, xf, style);
+                    let item = self.oval_path(a, b, gx, style);
                     self.push(item);
                 } else {
                     let pa = xf.apply(a);
@@ -1543,8 +1603,7 @@ impl Compiler {
                     });
                 }
                 if let Some(n) = node {
-                    let mid = P::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
-                    self.push_node(n, xf.apply(mid), xf.degrees());
+                    self.push_node(n, gx.apply(mid), gx.degrees());
                 }
             }
             Stmt::Grid {
@@ -1688,6 +1747,11 @@ impl Compiler {
                 for (name, why) in [
                     ("size", "`size=` 是给 `rect` 的：圆的尺寸就是一个 `r=`"),
                     ("anchor", "`circle` 挂的是圆心；要贴边就把 `r` 算进坐标"),
+                    (
+                        "rotate",
+                        "圆转过去还是同一个圆：要转字就另写一条 `text … rotate=`，\
+                         方位词也仍是东南西北",
+                    ),
                 ] {
                     if let Some(k) = keys.take(name) {
                         self.diags.push(Diag {

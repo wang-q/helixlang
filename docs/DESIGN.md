@@ -341,6 +341,34 @@ TikZ 的 `ellipse` 有两层：`ellipse (2cm and 1cm)` 是路径算子，写两�
 `group rotate=` 的椭圆是四段三次贝塞尔，不是 `<ellipse>`——SVG 的椭圆标签不能转，同 `rect`
 在转过之后变成闭合路径。
 
+### 形状自己转：轴是它站的那个点
+
+TikZ 的 node 能带变换：`\node[rotate=20] {…}` 把边、方位词与字一起转过去
+（`pgfmanual-en-tikz-shapes.tex:1776-1806`），手册 142 页那张综合图里三个形状各转了一角。
+这里是形状语句上的 `rotate=`，与 `text` 的 `rotate=` 同名同义（度、逆时针为正），转的是
+形状自己。
+
+两件事要先定：绕哪儿转，字要不要转。
+
+**轴是形状写下的那个点。** `size=` 与字撑开的写法都有一个写下的坐标，`anchor=` 说的那一边
+就落在它上面，盒子绕它转：`rect (50, 50) size=(100, 40) anchor=west rotate=30` 仍钉在
+`(50, 50)`，长边转出去 30°。两个角的盒子与 `fit` 的框没有这个点，绕自己的中心转。TikZ 的
+`rotate` 是路径选项，绕坐标系原点转（`\draw[rotate=20] (0,0) rectangle (1,1)`）；一个语句
+在这里没有自己的原点，照抄会让 (400, 300) 上一个盒子转到页面外去。
+
+**字跟着转。** TikZ 的 node 变换管字，手册那张图里 `An ellipse` 与两行 `A rectangle` 都斜着
+排；"只转边、不动字"是另一个键 `shape border rotate`（`pgfmanual-en-tikz-shapes.tex:690-700`），
+那是给形状的边框单开的一个口子，这里不做。所以 `rotate=` 落在 `Item::Text.rotate` 上，与
+`text` 语句的 `rotate=` 走同一条路。
+
+**转过之后是一条闭合路径。** SVG 的 `<rect>` 与 `<ellipse>` 都没有 rotation，与
+`group rotate=` 底下一样按角出路径。`Shape` 里存的 `u` / `v` 是转过的向量，所以方位词、
+`(名字.角度)` 与"连线停在边界上"全都跟着转，不需要第二套算法。
+
+**`circle` 不收它。** 圆转过去还是同一个圆，锚点也不该跟着走——`(c.east)` 说的是页面上的
+东边。要转的是字，字另写一条 `text … rotate=`。这与 `corner=` 写在椭圆上报"椭圆没有角"
+是同一类：这个键在那条语句上没有意思，就说没有意思，不静默收下。
+
 ### `corner=` 是内缩量
 
 键名照 TikZ 的 `rounded corners`，值是 **inset**——"how big the corner is"
@@ -912,7 +940,7 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | `bend left` | `frontendlayer/tikz/libraries/tikzlibrarytopaths.code.tex:204-221`、`:252-345` | 两端各落在"弦转过弯角"的射线上；控制点 `0.3915 × 距离 × 该端松紧`，两臂都不短于 `min distance`；`bend left=a` 就是 `out=a, in=180−a, relative`（`pgfmanual-en-library-edges.tex:114`） |
 | `.. controls ..` 的端点 | `frontendlayer/tikz/tikz.code.tex:3230-3240` | 朝相邻控制点裁 |
 | `parabola` | `pgfmanual-en-tikz-paths.tex:691-785`、`basiclayer/pgfcorepathconstruct.code.tex:1261-1310` | 顶点默认在旧的当前点（`bend pos` 是 0），`parabola height` 是 `bend pos=.5` 加一个向上的偏移；两半各一条三次，系数 `.1125` / `.225` 是试出来的，这里换成精确的二次弧 |
-| 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1793` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape` |
+| 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1806` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape`；写在节点自己的选项里则总适用——`rotate=` 因此把字也转过去，只转边的是 `shape border rotate`（`:690-700`） |
 | `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换；七个名字（`tikz.code.tex:1577-1583`）各是一个固定的数，这里收成 `width=` 的七个取值 |
 | `dash pattern` | 同上 `:326-410` | `on` / `off` 交替的图案，初始 `solid`；`dash phase` 挪起点（`:340`），这里叫 `dashphase=`；十几个现成图案（`tikz.code.tex:1584-1601`）收成 `dash=` 的取值，带点的那些拿线宽当点长，所以读在 `width=` 之后；`dash expand off` 要 decorations（`:364`），不收 |
 | `tips` | 同上 `:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点 |

@@ -140,7 +140,7 @@ line (a) (180, 120) stroke=accent width=1.6;
 ```hxs
 rect (0, 0) (240, 180) fill=bg;
 grid (0, 0) (240, 180) step=30 stroke=border;
-ellipse (80, 112) name=a inset=12 text="一个椭圆" stroke=text_dim fill=track;
+ellipse (80, 112) rotate=10 name=a inset=12 text="一个椭圆" stroke=text_dim fill=track;
 circle (190, 50) r=34 name=b text="一个圆" stroke=text_dim fill=track;
 line (a) (b) width=2 stroke=accent;
 ```
@@ -164,18 +164,151 @@ line (a) (b) width=2 stroke=accent;
 <path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<ellipse cx="80" cy="-112" rx="50.91" ry="27.15" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="80" y="-107.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个椭圆</text>
+<path d="M 130.14 -120.84 C 127.53 -135.61, 102.98 -143.62, 75.28 -138.74 C 47.59 -133.86, 27.26 -117.93, 29.86 -103.16 C 32.47 -88.39, 57.02 -80.38, 84.72 -85.26 C 112.41 -90.14, 132.74 -106.07, 130.14 -120.84 Z" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="80" y="-107.2" transform="rotate(-10 80 -112)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个椭圆</text>
 <circle cx="190" cy="-50" r="34" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="190" y="-45.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个圆</text>
-<path d="M 114.99 -92.28 L 160.38 -66.69" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 111.25 -94.38 L 160.38 -66.69" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
 图中线从椭圆的长轴右侧出发，不落在中心；圆的边界是弧，端点落在弧上。写了方位的
 `(a.west)` 是作者给的位置，不再裁。折线中间的形状不裁，线经过的是写下的那个坐标。
-手册那一幅的椭圆转了 10°，这里没转：形状自己的 `rotate=` 还没有，`group rotate=` 会把
-框里的字一起转过去。
+手册那一幅的椭圆转了 10°，这里也转了 10°：形状自己的 `rotate=` 是下一张卡。
+
+### 形状自己转
+
+`rect` 与 `ellipse` 收 `rotate=`，度，逆时针为正。转轴是形状写下的那个坐标：`size=` 与
+字撑开的写法有一个点，`anchor=` 说的那一边落在它上面，形状绕它转；两个角的盒子与 `fit`
+的框没有这个点，绕自己的中心转。几何、方位词与字一起转，TikZ 的 `\node[rotate=20]` 是
+同一件事（`pgfmanual-en-tikz-shapes.tex:1802`）。
+
+```hxs
+rect (0, 0) (300, 200) fill=bg;
+grid (0, 0) (300, 200) step=30 stroke=border;
+rect (80, 120) size=(120, 48) rotate=20 name=r text="A rectangle" fill=track stroke=text_dim;
+ellipse (210, 65) size=(130, 56) rotate=-30 name=e text="An ellipse" fill=track stroke=text_dim;
+line (r) (e) width=2 stroke=accent arrow=end;
+circle (r.north) r=3 fill=warm;
+```
+
+<!-- fig rotate -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -200.5 301 201" width="301" height="201">
+<rect x="0" y="-200" width="300" height="200" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 270 -0 L 270 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 300 -0 L 300 -200" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 300 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 300 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 300 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 300 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 300 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 300 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 300 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 31.83 -76.93 L 144.59 -117.97 L 128.17 -163.07 L 15.41 -122.03 Z" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="80" y="-115.2" transform="rotate(-20 80 -120)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A rectangle</text>
+<path d="M 266.29 -32.5 C 274.02 -45.89, 255.09 -71.3, 224 -89.25 C 192.91 -107.2, 161.44 -110.89, 153.71 -97.5 C 145.98 -84.11, 164.91 -58.7, 196 -40.75 C 227.09 -22.8, 258.56 -19.11, 266.29 -32.5 Z" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="210" y="-60.2" transform="rotate(30 210 -65)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">An ellipse</text>
+<path d="M 112.45 -106.27 L 152.03 -89.52" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 152.03 -89.52 L 144.46 -97.29 L 141.19 -89.55 Z" fill="#73d9ff"/>
+<circle cx="71.79" cy="-142.55" r="3" fill="#ffb861"/>
+</svg>
+<!-- /fig -->
+
+红点在 `(r.north)` 上：转了 20° 的盒子，`north` 从正上方移到左上，框里的字也斜着排。
+连线停在这条转过的边上：`line (r) (e)` 的两端都取转过的边界。椭圆那一端也一样，两条半轴
+跟着转，射线碰到的是转过的曲线。
+
+画出来是四个角的一条闭合路径，椭圆是四段三次曲线：SVG 的 `<rect>` 与 `<ellipse>` 都没有
+rotation。`circle` 不收这个键，圆的边转过去还是同一个圆，方位词也仍是东南西北，要转的是
+字，字另写一条 `text … rotate=`。
+
+### 四个形状一张图
+
+手册 142 页的最后一张图：四个形状，三种线。图里每个形状的位置与尺寸都写死，这里也一样。
+
+```hxs
+rect (0, 0) (420, 300) fill=bg;
+grid (0, 0) (420, 300) step=30 stroke=border;
+ellipse (70, 90) rotate=10 name=a text="An ellipse" fill=track stroke=text_dim;
+circle (210, 30) r=30 name=b text="A circle" fill=track stroke=text_dim;
+rect (150, 210) size=(120, 32) rotate=20 name=c text="A rectangle" fill=track stroke=text_dim;
+rect (330, 210) size=(160, 32) rotate=-30 name=d text="Another rectangle" fill=track stroke=text_dim;
+line (a.south) (b) width=3 stroke=text;
+line (b) (c) width=3 stroke=text;
+line (c) (d) width=3 stroke=text;
+line (a) (70, 260) (150, 260) (c) width=3 stroke=warm;
+line (c) (150, 30) (b) width=3 stroke=warm arrow=end;
+curve (b) (b + (130, 0)) (d + (0, -70)) (d) width=3 stroke=accent arrow=both;
+```
+
+<!-- fig four-shapes -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -300.5 421 301" width="421" height="301">
+<rect x="0" y="-300" width="420" height="300" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 270 -0 L 270 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 300 -0 L 300 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 330 -0 L 330 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 360 -0 L 360 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 390 -0 L 390 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 420 -0 L 420 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 420 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 420 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 420 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 420 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 420 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 420 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 420 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -210 L 420 -210" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -240 L 420 -240" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -270 L 420 -270" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -300 L 420 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 109.42 -96.95 C 108.03 -104.8, 89.26 -108.04, 67.5 -104.21 C 45.73 -100.37, 29.2 -90.9, 30.58 -83.05 C 31.97 -75.2, 50.74 -71.96, 72.5 -75.79 C 94.27 -79.63, 110.8 -89.1, 109.42 -96.95 Z" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="70" y="-85.2" transform="rotate(-10 70 -90)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">An ellipse</text>
+<circle cx="210" cy="-30" r="30" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="210" y="-25.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A circle</text>
+<path d="M 99.09 -174.44 L 211.85 -215.49 L 200.91 -245.56 L 88.15 -204.51 Z" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="150" y="-205.2" transform="rotate(-20 150 -210)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A rectangle</text>
+<path d="M 252.72 -236.14 L 391.28 -156.14 L 407.28 -183.86 L 268.72 -263.86 Z" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="330" y="-205.2" transform="rotate(30 330 -210)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Another rectangle</text>
+<path d="M 72.5 -75.79 L 181.54 -39.48" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-miterlimit="10"/>
+<path d="M 200.51 -58.46 L 155.06 -194.82" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-miterlimit="10"/>
+<path d="M 196.78 -210 L 298 -210" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-miterlimit="10"/>
+<path d="M 70 -104.62 L 70 -260 L 150 -260 L 150 -227.03" fill="none" stroke="#ffb861" stroke-width="3" stroke-miterlimit="10"/>
+<path d="M 150 -192.97 L 150 -30 L 180 -30" fill="none" stroke="#ffb861" stroke-width="3" stroke-miterlimit="10"/>
+<path d="M 180 -30 L 168 -35.04 L 168 -24.96 Z" fill="#ffb861"/>
+<path d="M 240 -30 C 340 -30, 330 -140, 330 -191.52" fill="none" stroke="#73d9ff" stroke-width="3" stroke-miterlimit="10"/>
+<path d="M 330 -191.52 L 324.96 -179.52 L 335.04 -179.52 Z" fill="#73d9ff"/>
+<path d="M 240 -30 L 252 -24.96 L 252 -35.04 Z" fill="#73d9ff"/>
+</svg>
+<!-- /fig -->
+
+黑线从椭圆的 `south` 出发，经过圆与两个盒子，停在第四个形状的边上。TikZ 把这一串写在一个
+分号里，经过的形状各算两个边界点、中间插一次 move-to；这里一句话只画一条连续路径，所以按
+经过的形状断成三句，画出来一样：每句的两端各停在自己的形状上。
+
+红线是 TikZ 的 `|-`（先竖后横）与 `-|`（先横后竖），在这里是坐标上的算子不是路径上的步子
+（`(o -| p)` 是一个点），所以两个拐点写成坐标 `(70, 260)` 与 `(150, 260)`，经过
+`A rectangle` 时同样断开。蓝线是 `curve`，两个控制点相对两端各走 130 与 −70，拱顶落在两个
+形状之间。
+
+椭圆转 10°，两个盒子各转 20° 与 −30°，框里的字跟着斜。
 
 ### 名字上的方位
 
@@ -961,3 +1094,8 @@ group at=(60, 60) rotate=20 {
 - `name intersections`：这里拆成两条语句，`name=` 给路径取名，`meet` 算交点。两个圆、圆与
   直线、两条直线都有闭式解，不必采样二分；带曲线的路径仍要采样，所以那种求交没有
   （[`HELIXLANG.md`](../HELIXLANG.md) §2.2 的 `meet`）。
+- `shape border rotate`：只转边、字不动（`pgfmanual-en-tikz-shapes.tex:690-700`）。这里的
+  `rotate=` 把边与字一起转；只要边转，就把字另写一条 `text`，钉在形状中心上。
+- 路径上的 `|-` / `-|`：`(a) |- (b)` 是"先竖后横"的两个拐点，一句里走完。在坐标里它们是
+  算子（`(o -| p)` 是一个点），在路径上不是步子，所以「四个形状一张图」里两个拐点写成了
+  坐标。要收它，`line` 的步子就得多一种类型，与 `sin` / `cos` 同一处。
