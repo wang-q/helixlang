@@ -562,6 +562,38 @@ point (b.north_west) name=nwb dot;
 
 线从 `a` 的东边画到 `b` 的西北，两端正落在那两个点上；两个点画出来，是给读者核位置的。
 
+### 框也有一条基线
+
+装字的框记着自己那行字的基线，所以 `base` / `base_west` / `base_east` 在框上也收，
+与九个方位读同一张表。挂一个框时写 `anchor=base_west`，基线西端就落在那个坐标上，
+框从这里往上、往右长。
+
+```hxs
+rect (0, 0) (340, 140) fill=bg;
+rect (80, 84) size=(80, 56) text="Xy" name=a stroke=text_dim;
+line (a.base_east) (a.base_east right 30) stroke=accent dash=2,2 width=1;
+rect (a.base_east right 30) size=(60, 40) text="p" anchor=base_west name=b stroke=text_dim;
+line (b.base_east) (b.base_east right 30) stroke=accent dash=2,2 width=1;
+rect (b.base_east right 30) size=(60, 40) text="d" anchor=base_west name=c stroke=text_dim;
+```
+
+<!-- fig baseline-chain -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -140 340 140" width="340" height="140">
+<rect x="0" y="-140" width="340" height="140" rx="0" fill="#04060a"/>
+<rect x="40" y="-112" width="80" height="56" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="80" y="-79.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Xy</text>
+<path d="M 120 -79.2 L 150 -79.2" fill="none" stroke="#73d9ff" stroke-width="1" stroke-dasharray="2 2" stroke-miterlimit="10"/>
+<rect x="150" y="-104" width="60" height="40" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="180" y="-79.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">p</text>
+<path d="M 210 -79.2 L 240 -79.2" fill="none" stroke="#73d9ff" stroke-width="1" stroke-dasharray="2 2" stroke-miterlimit="10"/>
+<rect x="240" y="-104" width="60" height="40" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="270" y="-79.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">d</text>
+</svg>
+<!-- /fig -->
+
+两段虚线接在框与框的缝里，两端都在基线上。第一个框比另外两个高，字却坐在同一条线上：
+`(a.base_east)` 取的是那个框的东边、基线那个高度，不是东边的中点，也不是框的底。
+
 ## 标注
 
 手册把标注挂在 node 上（`label=`、`pin=`，`pgfmanual-en-tikz-shapes.tex:2133`），位置、距离、字
@@ -824,7 +856,7 @@ text (c, 0.7) "0.7" above=10 anchor=base sloped size=11;
 - **多部分节点。** `circle split`、`nodepart`，以及给每一部分各一个字体。
 - **形状库。** `diamond`、`dart`、`isosceles triangle`、`trapezium`，以及 `shape border
   rotate`、`shape border uses incircle`、`shape aspect`。
-- **摆放的另外几种读法。** `base right` 按基线对齐（字没有名字、形状不记基线），`outer
-  sep` 把锚点推出去半个线宽，`text height` 把字框定死，`transform shape` 让 `scale=` 连字
-  一起缩。量中心能写了：`(名字.center …)`，见 `coordinates.md` 的「量中心」；`on grid` 剩下
-  的是角上一个数按斜边量。
+- **摆放的其余几样。** `outer sep` 把锚点推出去半个线宽，`text height` 把字框定死，
+  `transform shape` 让 `scale=` 连字一起缩，`mid` 那条中线要 x 高（`base` 那条已经有了，
+  见上面「框也有一条基线」）。量中心写 `(名字.center …)`，见 `coordinates.md` 的「量中心」；
+  `on grid` 剩下的是角上一个数按斜边量。

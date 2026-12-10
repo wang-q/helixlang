@@ -1,10 +1,11 @@
-//! `anchor=` 在一行字上收九个方位，与形状读的是同一张表（TikZ 的 node anchor）。
+//! `anchor=` 收十二个词，字与形状读的是同一张表（TikZ 的 node anchor）。
 //!
 //! 老的三分写法（`w` / `c` / `e`）只管横向，纵向一律落在基线：`anchor=c` 读起来像
 //! "居中"，实际是"基线居中"，`anchor=e` 也不是"东边中点"。现在一个词说两维：
 //! `north` 是行盒的顶、`south` 是底、`center` 是两维中心，`base` 与 `base_west` /
-//! `base_east` 留给基线。形状的九点、坐标的 `(a.north_east)` 与这里共用一张表，
-//! 所以同一个词在两处指的是同一个点。
+//! `base_east` 落在基线上——字有基线，装字的框也有，所以这十二个词字与形状都收。
+//! 形状的点、坐标的 `(a.north_east)` 与这里共用一张表，所以同一个词在两处指的是
+//! 同一个点。
 
 use helixlang::{Anchor, Item, compile};
 
@@ -96,7 +97,7 @@ fn a_corner_adds_the_two_sides_together() {
     assert_eq!(anchor, Anchor::East);
 }
 
-/// `base` / `base_west` / `base_east` 是基线上的三种：形状没有基线，这三词只给字。
+/// `base` / `base_west` / `base_east` 是基线上的三种：压在基线上，横向三种排法。
 #[test]
 fn the_baseline_words_keep_a_line_on_its_baseline() {
     for (word, anchor, x) in [
@@ -158,9 +159,82 @@ fn valign_says_what_to_write_instead() {
     assert!(msg.contains("`anchor=center`"), "{msg}");
 }
 
-/// 形状没有基线：`anchor=base` 在框上报错，不静默当成 `center`。
+fn shape<'a>(fig: &'a helixlang::Figure, name: &str) -> &'a helixlang::Shape {
+    match fig.names.get(name) {
+        Some(helixlang::Place::Shape(s)) => s,
+        other => panic!("`{name}` 应该是一个形状，实际是 {other:?}"),
+    }
+}
+
+/// 装字的框也有基线，就是框里那行字的基线：`size=` 定死框，字的基线仍是它自己的。
 #[test]
-fn a_box_has_no_baseline() {
-    let msg = err("rect (0, 0) size=(20, 20) anchor=base;");
-    assert!(msg.contains("`anchor=base` 不认识"), "{msg}");
+fn a_box_answers_the_baseline_of_its_words() {
+    let fig = ok("rect (0, 0) size=(120, 60) text=\"Xy\" name=a;");
+    let a = shape(&fig, "a");
+    let line = (down() - up()) * 0.5 * 12.0;
+    assert!((a.anchor("base").unwrap().y - line).abs() < 1e-3);
+    assert!((a.anchor("base_west").unwrap().x + 60.0).abs() < 1e-3);
+    assert!((a.anchor("base_east").unwrap().x - 60.0).abs() < 1e-3);
+    assert_eq!(
+        a.anchor("base").unwrap().y,
+        a.anchor("base_east").unwrap().y
+    );
+}
+
+/// 框被 `min=` 撑高，字还在中间，基线也就不跟着挪。
+#[test]
+fn a_taller_floor_does_not_move_the_baseline() {
+    let fig = ok("rect (0, 0) text=\"x\" name=a;\n\
+                  rect (200, 0) text=\"x\" min=100 name=b;");
+    let (a, b) = (shape(&fig, "a"), shape(&fig, "b"));
+    assert!(
+        (a.anchor("base").unwrap().y - b.anchor("base").unwrap().y).abs() < 1e-3,
+        "{:?} {:?}",
+        a.anchor("base"),
+        b.anchor("base")
+    );
+}
+
+/// 没有字的框没有自己的基线，`base` 就是中心——PGF 的 `coordinate` 形状同此。
+#[test]
+fn a_box_with_no_words_keeps_its_base_in_the_middle() {
+    let fig = ok("rect (0, 0) size=(20, 20) name=a;");
+    let a = shape(&fig, "a");
+    assert_eq!(a.anchor("base").unwrap(), a.center);
+}
+
+/// 一个框挂在另一个的 `base_east` 上，两行字就落在一条基线上，框高矮不论。
+#[test]
+fn two_boxes_chain_on_one_baseline() {
+    let fig = ok("rect (0, 0) size=(80, 40) text=\"Xy\" name=a;\n\
+                  rect (a.base_east right 40) text=\"p\" anchor=base_west name=b;");
+    let (a, b) = (shape(&fig, "a"), shape(&fig, "b"));
+    let (aw, be) = (
+        a.anchor("base_east").unwrap(),
+        b.anchor("base_west").unwrap(),
+    );
+    assert!((be.y - aw.y).abs() < 1e-3, "{aw:?} {be:?}");
+    assert!((be.x - aw.x - 40.0).abs() < 1e-3, "{aw:?} {be:?}");
+}
+
+/// 圆的基线也一样：`base_east` 落在最东那一点的高度上，不是包围盒的角。
+#[test]
+fn a_circle_answers_its_baseline_on_the_rim() {
+    let fig = ok("circle (0, 0) r=30 text=\"x\" name=c;");
+    let c = shape(&fig, "c");
+    let line = (down() - up()) * 0.5 * 12.0;
+    let east = c.anchor("base_east").unwrap();
+    assert!((east.x - 30.0).abs() < 1e-3, "{east:?}");
+    assert!((east.y - line).abs() < 1e-3, "{east:?}");
+}
+
+/// 转过 90° 的组里，基线跟着框一起转：`base_east` 成了上方那一点。
+#[test]
+fn a_turned_group_turns_the_baseline_with_the_box() {
+    let fig = ok("group rotate=90 { rect (0, 0) size=(100, 40) text=\"x\" name=a; }");
+    let a = shape(&fig, "a");
+    let line = (down() - up()) * 0.5 * 12.0;
+    let east = a.anchor("base_east").unwrap();
+    assert!((east.y - 50.0).abs() < 1e-3, "{east:?}");
+    assert!((east.x + line).abs() < 1e-3, "{east:?}");
 }

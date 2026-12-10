@@ -700,6 +700,14 @@ pub struct Shape {
     pub v: (f32, f32),
     /// Which curve the border follows.
     pub kind: ShapeKind,
+    /// Where the shape's baseline sits, as a fraction of `v` along it: `0.0` is
+    /// the middle, negative is below.
+    ///
+    /// A fraction rather than a distance so a turned or scaled `group` carries
+    /// it the way it carries `v`. A shape with no words has no baseline of its
+    /// own, and answers `0.0` — its `base` is its middle, which is what PGF's
+    /// `coordinate` shape does (`pgfmoduleshapes.code.tex:866`).
+    pub base: f32,
 }
 
 /// The three curves a named shape's border can be.
@@ -851,12 +859,14 @@ impl Shape {
         if let Ok(deg) = word.parse::<f32>() {
             return Some(self.border_at(deg));
         }
+        // The three baseline words come first: their height in the shape's own
+        // frame is a fraction, not a sign, so `Shape::sign` cannot hold them.
+        if let Some(sx) = Shape::base_sign(word) {
+            return Some(self.own(sx, self.base));
+        }
         let (sx, sy) = Shape::sign(word)?;
         if sx == 0.0 || sy == 0.0 {
-            return Some(P::new(
-                self.center.x + sx * self.u.0 + sy * self.v.0,
-                self.center.y + sx * self.u.1 + sy * self.v.1,
-            ));
+            return Some(self.own(sx, sy));
         }
         // A diagonal word is the box's corner, and on a round shape the corner
         // is outside the curve: what it names there is the place the ray toward
@@ -865,10 +875,7 @@ impl Shape {
         // ellipse (`pgfmoduleshapes.code.tex:1286`,
         // `pgflibraryshapes.geometric.code.tex:148`), which is this point.
         if self.kind == ShapeKind::Box {
-            return Some(P::new(
-                self.center.x + sx * self.u.0 + sy * self.v.0,
-                self.center.y + sx * self.u.1 + sy * self.v.1,
-            ));
+            return Some(self.own(sx, sy));
         }
         Some(
             self.border_dir((
@@ -876,6 +883,28 @@ impl Shape {
                 sx * self.u.1 + sy * self.v.1,
             )),
         )
+    }
+
+    /// A point of the shape's own frame, `(sx, sy)` being the multiples of the
+    /// two half-axes that reach it. Both half-axes are world vectors, so a
+    /// turned shape answers with turned points.
+    fn own(&self, sx: f32, sy: f32) -> P {
+        P::new(
+            self.center.x + sx * self.u.0 + sy * self.v.0,
+            self.center.y + sx * self.u.1 + sy * self.v.1,
+        )
+    }
+
+    /// The baseline words, as the multiple of the width they sit at: `base` is
+    /// `0`, `base_west` is `-1`, `base_east` is `1`. Their height is the
+    /// shape's own [`Shape::base`].
+    pub fn base_sign(word: &str) -> Option<f32> {
+        Some(match word {
+            "base" => 0.0,
+            "base_west" => -1.0,
+            "base_east" => 1.0,
+            _ => return None,
+        })
     }
 
     /// Where a word sits on the shape, as a multiple of each half-axis:
@@ -929,8 +958,8 @@ fn unit(v: (f32, f32)) -> (f32, f32) {
     }
 }
 
-/// The nine words an anchor may be, for the "did you mean" hint.
-pub const ANCHORS: [&str; 9] = [
+/// The words an anchor may be, for the "did you mean" hint.
+pub const ANCHORS: [&str; 12] = [
     "center",
     "north",
     "south",
@@ -940,6 +969,9 @@ pub const ANCHORS: [&str; 9] = [
     "north_west",
     "south_east",
     "south_west",
+    "base",
+    "base_west",
+    "base_east",
 ];
 
 impl Place {

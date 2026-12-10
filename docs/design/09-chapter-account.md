@@ -31,7 +31,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 40 | 35 |
-| 17 Nodes and Edges | 128 | 66 | 62 |
+| 17 Nodes and Edges | 128 | 67 | 61 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -45,7 +45,9 @@ distance=5mm` 那例（三个标注）、`pin=60:$q_0$` 那例、`pin distance=1
 带方括号选项的五例（`[red]`、`[centered]`、`[name=…]`）与 `every label` / `absolute` /
 `every pin edge` 那五例仍在缺口，缺的是标注自己的样式。量中心（`(名字.center 方位 数)`）之后
 涨 2：`above=1cm of` 那串与 `node distance=5mm` 那一串（两串都是三个框）现在写得出来，
-量的是中心距，与 `on grid` 打开时同图。17 章因此是 66 / 62。
+量的是中心距，与 `on grid` 打开时同图。`base` 那三个锚点落地之后涨 1：`base left` / `base
+right` 那例（上排两个 `right=of`，下排两个 `base right=of`），两排的差别只在基线，而框现在
+答得出自己的基线。17 章因此是 67 / 61。
 13、14 章那两列是按小节粗核的，复议时会有一两例的出入；15 章逐个点过；17 章是新数的，判据
 见上面那几条口径，出入同样在一两例之内。
 
@@ -86,7 +88,7 @@ decorations 重排图案。
 | Text Parameters: Height and Depth | 1 | 0 | 1 |
 | Positioning Nodes Using Anchors | 2 | 1 | 1 |
 | Basic Placement Options | 4 | 4 | 0 |
-| Advanced Placement Options | 11 | 4 | 7 |
+| Advanced Placement Options | 11 | 7 | 4 |
 | Fitting Nodes to a Set of Coordinates | 2 | 0 | 2 |
 | Transformations | 2 | 0 | 2 |
 | Placing Nodes on a Line or Curve Explicitly | 13 | 10 | 3 |
@@ -113,7 +115,7 @@ decorations 重排图案。
   `text height`（1）。`text width=` 与折行已经落地，`flush left` / `flush right` /
   `flush center` 用 `align=` 加宽度写出来是同一张图。
 - **摆放的读法**：`on grid` 那三例里剩一个（八个方位摆一圈，一个数在角上按斜边量，
-  `pgfmanual-en-tikz-shapes.tex:1638-1656`）、`base right`（1，字没有名字，形状没有基线）、
+  `pgfmanual-en-tikz-shapes.tex:1638-1656`）、`mid left` / `mid right`（要 x 高）、
   `above=2pt+3pt` 一类长度算式与不带单位的 `.2`（3）、只有 `minimum height` 而没有宽（1）、
   `outer sep`（1，锚点要落在边框外半个线宽处）。
 - **边的算子**：`edge` 上的引号（5）、自动机里的 `loop above`（1）、`allow upside down`（2）。
@@ -126,7 +128,7 @@ decorations 重排图案。
 「字的排版」那 6 例（手写 `\\` 断行那几例）以前要一个框加两条 `text` 才拼得出来，现在一条
 `rect … text="a\nb" align=…` 就够；账不因为这件事动，因为画出来的是同一张图。
 
-能画的 64 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
+能画的 67 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
 路径上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处正是
 `docs/topics/nodes.md` 的三节；边与路径本身在 `paths.md` 里。
 

@@ -118,12 +118,32 @@ TikZ 的 `on grid` 是一个开关：打开之后，`… of` 那两端的锚都�
 同一件事就有两个说法。
 
 别的锚点因此顺手能写：`(w1.north above 42)` 与 `(w1 above 42)` 是同一个点，因为
-`step_edge` 与 `.north` 读同一张表；`(w1.middle …)` 报的错与 `(w1.middle)` 一样。`base` /
-`base_west` / `base_east` 还写不了：那是字盒的基线，`Shape` 只记中心与两根半轴
-（`docs/HELIXLANG.md` §2.3 的 `anchor=` 只管一条 `text`）。
+`step_edge` 与 `.north` 读同一张表；`(w1.middle …)` 报的错与 `(w1.middle)` 一样。
 
 `on grid` 剩下的那一半也没跟：TikZ 里角上一个数按斜边量（`above left=1cm` 是 0.707cm 各轴），
 一对数才按轴量；这里一直是按轴，`docs/topics/coordinates.md` 的「从边上让开一段」写着。
+
+### 框的基线记在形状里，是一个比例
+
+`base` / `base_west` / `base_east` 在 PGF 里是矩形自己的锚点：中心那一列，`y` 设成 0
+（`pgfmoduleshapes.code.tex:1026`、`:1049`、`:1064`），而 0 是字的基线——整个框的坐标原点
+就搭在基线上，方框由此从"基线上方 `ht`、下方 `dp`"长出来。圆同法，只是 x 取的是半径
+（`:1265-1273`）。所以基线不是给字用的，是给**形状**用的：一个框知道自己装的是什么字，
+就答得出这条线。
+
+这里原本答不出，因为 `Shape` 只记中心与两根半轴。现在多记一项 `base`，存的是**半个高度的
+一个比例**，不是距离：`span_shape` 拿到的是字盒基线离中心多远（`+(down - up)/2`，与
+`push_node` 放字的算式同源），除上半高折成比例，之后 `u` / `v` 怎么被组转、被组缩，它都
+跟着走，不必再过一遍变换。转过 90° 的框，`(a.base_east)` 落在转过之后那道边上、那个高度。
+
+一条用法上的后果：`anchor=base_west` 在框上也收。原来 `anchor=` 只有九个方位，因为
+"框没有基线"；现在它读的是同一张表，`rect (a.base_east right 40) text="p" anchor=base_west`
+就把两行字放在一条基线上，框各长各的。挂的时候要当心一点：基线离中心多远由字说，
+框有多高由 `min=` / 椭圆那个 `√2` 说，两者不是一回事——所以 `Hang` 把词留着，等框的
+高度定下来再折成"半个高度的几倍"（`BoxKeys::hang_pair`）。
+
+没有字的框没有基线：三个词与 `center` / `west` / `east` 同一点。PGF 的 `coordinate`
+形状也是这么答的（`pgfmoduleshapes.code.tex:866`），不是这里另定的。
 
 ### `!…!`：一个记号，三种问法
 
@@ -243,8 +263,8 @@ TikZ 把坐标括号里那对方括号交给一套完整的选项：`shift`、`s
 | 尺寸与一个点 | `rect (点) size=(宽, 高) [anchor=方位] …` |
 | 一列要围住的东西 | `rect fit (…) [pad=数] …` |
 
-`anchor=` 指"盒子的哪个方位落在这个点上"，取值是九个方位名，默认 `center`。`anchor=west`
-读作"盒子从这点往右长"。三种写法互斥，同时写两句就报错并给出"那你想写哪一种"，不猜。
+`anchor=` 指"盒子的哪个点落在这个坐标上"，取值是十二个词（九个方位加三个基线），默认
+`center`。`anchor=west` 读作"盒子从这点往右长"。三种写法互斥，同时写两句就报错并给出"那你想写哪一种"，不猜。
 `size=56` 与 `size=(56, 56)` 同义；宽或高为负报错（`-40` 不是尺寸，是把两条边对调）。
 
 方向键 `right=24 of a` 不做：TikZ 写它是因为节点位置只能从别的节点算——它没有坐标可写。
@@ -563,7 +583,7 @@ TikZ 里也是两张：点与形状本来就是一张表（`\coordinate` 建的�
 **重名报错，这一点不照抄 TikZ。** TikZ 的 `\xdef` 直接覆盖，前一个名字悄悄消失（`:69` 没有
 检查）——那正是"改错一个名字只能靠眼睛找"，与"不静默降级"相反。
 
-形状的名字标的是方位，不是一条可走的路：`(frame.north)` 取九个点之一，`(frame)` 是
+形状的名字标的是方位，不是一条可走的路：`(frame.north)` 取十二个点之一，`(frame)` 是
 `(frame.center)`；`(frame, 0.5)` 报"`frame` 是一个形状，只有方位，没有端点与参数"。
 
 ### 闭合的 `line` 也能命名
@@ -677,7 +697,8 @@ TikZ 的 `anchor=` 只有一套词，九个方位加 `base`（`pgfmanual-en-tikz
 `anchor=north` 在框上、在形状上、在 `(a.north)` 里都是同一个点。
 
 所以 `anchor=` 收`center` / `north` / `south` / `east` / `west` 与四个角，`text` `math` 另收
-`base` / `base_west` / `base_east`。横向那一半就是 `Anchor`（`West` / `Center` / `East`），
+`base` / `base_west` / `base_east`（框后来也收这三个，见「框的基线记在形状里」）。横向那一半
+就是 `Anchor`（`West` / `Center` / `East`），
 纵向那一半在编译期折成基线的位移（`VAlign`），所以 IR 里的 `pos` 仍是基线，写出端与读回端
 都不知道这件事发生过。`north` / `south` / `center` 对公式用 `Math::metrics`，对一行字用字的
 `ascent` / `descent`——两处量的都是盒子，不是墨迹。

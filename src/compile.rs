@@ -257,15 +257,19 @@ fn spun(xf: Xf, pivot: P, deg: f32) -> Xf {
 /// (which needs the anchors before the writer runs) and for the writer (which
 /// hangs the labels on them), so a name and a label can never disagree about
 /// where the border is.
-fn span_shape(center: P, half: (f32, f32), gx: Xf, kind: ShapeKind) -> Shape {
+fn span_shape(center: P, half: (f32, f32), gx: Xf, kind: ShapeKind, base: f32) -> Shape {
     let c = gx.apply(center);
     let u = gx.apply(P::new(center.x + half.0, center.y));
     let v = gx.apply(P::new(center.x, center.y + half.1));
+    // The baseline is a distance from the middle in the shape's own units; as a
+    // fraction of the half-height it rides every transform `v` rides.
+    let base = if half.1 > 0.0 { base / half.1 } else { 0.0 };
     Shape {
         center: c,
         u: (u.x - c.x, u.y - c.y),
         v: (v.x - c.x, v.y - c.y),
         kind,
+        base,
     }
 }
 
@@ -411,7 +415,7 @@ impl Compiler {
                     let spin = self.num_in(keys, "rotate", 0).unwrap_or(0.0);
                     let gx = spun(xf, self.pivot_of(pts, *fit, xf, center), spin);
                     let half = ((pb.x - pa.x).abs() / 2.0, (pb.y - pa.y).abs() / 2.0);
-                    let shape = span_shape(center, half, gx, ShapeKind::Box);
+                    let shape = span_shape(center, half, gx, ShapeKind::Box, k.base);
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
                 Stmt::Ellipse { pts, fit, keys, .. } => {
@@ -439,7 +443,7 @@ impl Compiler {
                     let spin = self.num_in(keys, "rotate", 0).unwrap_or(0.0);
                     let gx = spun(xf, self.pivot_of(pts, *fit, xf, center), spin);
                     let half = ((pb.x - pa.x).abs() / 2.0, (pb.y - pa.y).abs() / 2.0);
-                    let shape = span_shape(center, half, gx, ShapeKind::Ellipse);
+                    let shape = span_shape(center, half, gx, ShapeKind::Ellipse, k.base);
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
                 Stmt::Circle {
@@ -468,7 +472,7 @@ impl Compiler {
                     // the radius, so `east` lands on the rim and not on the
                     // corner of a box that contains it. Both are read in local
                     // space and mapped, the same way the corners above are.
-                    let shape = span_shape(c, (r, r), xf, ShapeKind::Circle);
+                    let shape = span_shape(c, (r, r), xf, ShapeKind::Circle, k.base);
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
                 Stmt::Meet {
@@ -1629,6 +1633,7 @@ impl Compiler {
                     hang: keys.hang(&mut self.diags),
                     pad: keys.num("pad", &mut self.diags),
                     node: node.as_ref().map(|n| self.node_box(n)),
+                    base: node.as_ref().map_or(0.0, |n| (n.down - n.up) / 2.0),
                     min: keys.num("min", &mut self.diags),
                 };
                 // A shape's own turn, read before the leftovers are reported:
@@ -1685,7 +1690,7 @@ impl Compiler {
                         let item = self.box_path(a, b, gx, corner, style, line);
                         self.push(item);
                         let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
-                        let shape = span_shape(mid, half, gx, ShapeKind::Box);
+                        let shape = span_shape(mid, half, gx, ShapeKind::Box, k.base);
                         self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
                     } else {
                         let pa = self.point(&pts[0], xf, line);
@@ -1698,7 +1703,7 @@ impl Compiler {
                         });
                         let mid = P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0);
                         let half = ((pb.x - pa.x).abs() / 2.0, (pb.y - pa.y).abs() / 2.0);
-                        let shape = span_shape(mid, half, Xf::IDENTITY, ShapeKind::Box);
+                        let shape = span_shape(mid, half, Xf::IDENTITY, ShapeKind::Box, k.base);
                         self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
                     }
                     return;
@@ -1728,7 +1733,7 @@ impl Compiler {
                     self.push_node(n, gx.apply(mid), gx.degrees());
                 }
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
-                let shape = span_shape(mid, half, gx, ShapeKind::Box);
+                let shape = span_shape(mid, half, gx, ShapeKind::Box, k.base);
                 self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
             }
             Stmt::Ellipse { pts, fit, keys, .. } => {
@@ -1768,6 +1773,7 @@ impl Compiler {
                     hang: keys.hang(&mut self.diags),
                     pad,
                     node: node.as_ref().map(|n| self.node_box(n)),
+                    base: node.as_ref().map_or(0.0, |n| (n.down - n.up) / 2.0),
                     min: keys.num("min", &mut self.diags),
                 };
                 let spin = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
@@ -1836,7 +1842,7 @@ impl Compiler {
                     self.push_node(n, gx.apply(mid), gx.degrees());
                 }
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
-                let shape = span_shape(mid, half, gx, ShapeKind::Ellipse);
+                let shape = span_shape(mid, half, gx, ShapeKind::Ellipse, k.base);
                 self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
             }
             Stmt::Grid {
@@ -2009,6 +2015,7 @@ impl Compiler {
                     hang: None,
                     pad,
                     node: node.as_ref().map(|n| self.node_box(n)),
+                    base: node.as_ref().map_or(0.0, |n| (n.down - n.up) / 2.0),
                     min: keys.num("min", &mut self.diags),
                 };
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
@@ -2055,13 +2062,7 @@ impl Compiler {
                 // A circle has one radius and no corner, so its frame only
                 // decides which way `label=60` points: the two half-axes are
                 // the radius along the frame's own axes.
-                let rad = r * xf.s;
-                let shape = Shape {
-                    center: c,
-                    u: (rad * xf.cos, rad * xf.sin),
-                    v: (-rad * xf.sin, rad * xf.cos),
-                    kind: ShapeKind::Circle,
-                };
+                let shape = span_shape(c, (r, r), xf, ShapeKind::Circle, k.base);
                 self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
             }
             Stmt::Text { at, text, keys, .. } => {
@@ -3642,15 +3643,20 @@ impl Compiler {
         // with a label (and there are only two things that can be) is the
         // writer's sentence to say.
         let mut sink = Vec::new();
-        let node = node_in(keys, font, &mut sink).map(|n| self.node_box(&n));
+        let node = node_in(keys, font, &mut sink);
+        // The words' baseline, as a distance above the middle of their frame:
+        // `push_node` puts a run at `+(down - up)/2`, so that is where the
+        // shape's `base` anchors have to be.
+        let base = node.as_ref().map_or(0.0, |n| (n.down - n.up) / 2.0);
         BoxKeys {
             size: self.pair_in(keys, "size", 0),
             hang: self
                 .ident_in(keys, "anchor", 0)
-                .and_then(|word| hang_sign(&word)),
+                .and_then(|word| hang_word(&word)),
             pad: self.num_in(keys, "pad", 0),
-            node,
+            node: node.as_ref().map(|n| self.node_box(n)),
             min: self.num_in(keys, "min", 0),
+            base,
         }
     }
 
@@ -3752,8 +3758,9 @@ impl Compiler {
                 let p = self.local_maybe(&pts[0], at)?;
                 // The anchor sits at this fraction of the box, so the box starts
                 // that much before it: `west` (sx = -1) starts at the point, and
-                // `center` starts half a width before it.
-                let (sx, sy) = k.hang.unwrap_or((0.0, 0.0));
+                // `center` starts half a width before it. A baseline word is the
+                // same sum with the fraction the frame gives it.
+                let (sx, sy) = k.hang_pair(h);
                 let min = P::new(p.x - (sx + 1.0) / 2.0 * w, p.y - (sy + 1.0) / 2.0 * h);
                 Some((min, P::new(min.x + w, min.y + h)))
             }
@@ -3791,7 +3798,7 @@ impl Compiler {
                     let floor = k.min.unwrap_or(0.0);
                     let (tw, th) = (tw.max(floor), th.max(floor));
                     let p = self.local_maybe(&pts[0], at)?;
-                    let (sx, sy) = k.hang.unwrap_or((0.0, 0.0));
+                    let (sx, sy) = k.hang_pair(th);
                     let min =
                         P::new(p.x - (sx + 1.0) / 2.0 * tw, p.y - (sy + 1.0) / 2.0 * th);
                     return Some((min, P::new(min.x + tw, min.y + th)));
@@ -3846,15 +3853,16 @@ impl Compiler {
         } else {
             k.node.map(|(w, h)| (w * OVAL_GROW, h * OVAL_GROW))
         };
-        box_keys.hang = Some((0.0, 0.0));
+        box_keys.hang = Some(Hang::Corner(0.0, 0.0));
         let (mut a, mut b) = self.rect_corners(pts, false, &box_keys, at)?;
-        let (sx, sy) = k.hang.unwrap_or((0.0, 0.0));
+        let (sx, sy) = k.hang_pair(b.y - a.y);
         if sx != 0.0 || sy != 0.0 {
-            let f = if sx != 0.0 && sy != 0.0 {
-                CORNER_RAY
-            } else {
-                1.0
-            };
+            // A corner hangs the *curve* by that corner, which is outside the
+            // frame the corners gave; a side or a baseline hangs by a point
+            // that is on the frame already.
+            let corner =
+                matches!(k.hang, Some(Hang::Corner(cx, cy)) if cx != 0.0 && cy != 0.0);
+            let f = if corner { CORNER_RAY } else { 1.0 };
             let dx = sx * f * (b.x - a.x) / 2.0;
             let dy = sy * f * (b.y - a.y) / 2.0;
             a = P::new(a.x - dx, a.y - dy);
@@ -4810,12 +4818,47 @@ enum Crossable {
 #[derive(Clone, Copy)]
 struct BoxKeys {
     size: Option<(f32, f32)>,
-    hang: Option<(f32, f32)>,
+    hang: Option<Hang>,
     pad: Option<f32>,
     /// The frame the shape's words need, if it holds any (`docs/DESIGN.md`).
     node: Option<(f32, f32)>,
     /// TikZ's `minimum size`: a floor under the frame, not a size.
     min: Option<f32>,
+    /// Where the words' baseline sits, as a distance above the middle of the
+    /// frame. `0.0` for a shape with no words.
+    base: f32,
+}
+
+/// Which point of a box a coordinate hangs the box by.
+///
+/// The nine compass words are multiples of the two half-sides, so they are
+/// known the moment the word is read. A baseline word is not: how far above the
+/// middle the baseline sits depends on the words, and how much of the frame
+/// that is depends on the frame's final height, which `min=` and the ellipse's
+/// `√2` both move. So the word is kept, and the height is filled in when the
+/// box is known.
+#[derive(Clone, Copy)]
+enum Hang {
+    /// A compass word: a multiple of each half-side.
+    Corner(f32, f32),
+    /// `base`, `base_west` or `base_east`: the multiple along the width, with
+    /// the height read off the box.
+    Base(f32),
+}
+
+impl BoxKeys {
+    /// The anchor a box hangs by, as a multiple of each half-side, for a frame
+    /// `h` tall. A baseline word keeps its distance from the middle whatever
+    /// the frame's height turns out to be — that is the point of hanging by it.
+    fn hang_pair(&self, h: f32) -> (f32, f32) {
+        match self.hang {
+            Some(Hang::Base(sx)) => {
+                (sx, if h > 0.0 { self.base / (h / 2.0) } else { 0.0 })
+            }
+            Some(Hang::Corner(sx, sy)) => (sx, sy),
+            None => (0.0, 0.0),
+        }
+    }
 }
 
 /// Where a hang word sits on a box.
@@ -4993,8 +5036,14 @@ fn text_dim() -> Rgba {
     palette::get("text_dim").unwrap_or_else(palette::text)
 }
 
-fn hang_sign(word: &str) -> Option<(f32, f32)> {
-    Shape::sign(word)
+/// The words a box may hang by: the nine compass words, and the three that name
+/// a baseline. One table for both, so `anchor=base_west` and `(a.base_west)`
+/// cannot drift apart.
+fn hang_word(word: &str) -> Option<Hang> {
+    if let Some(sx) = Shape::base_sign(word) {
+        return Some(Hang::Base(sx));
+    }
+    Shape::sign(word).map(|(sx, sy)| Hang::Corner(sx, sy))
 }
 
 fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
@@ -6449,8 +6498,8 @@ impl Keys {
         })
     }
 
-    /// `anchor=` on a box: which of its nine points the box is hung by.
-    fn hang(&mut self, diags: &mut Vec<Diag>) -> Option<(f32, f32)> {
+    /// `anchor=` on a box: which of its twelve points the box is hung by.
+    fn hang(&mut self, diags: &mut Vec<Diag>) -> Option<Hang> {
         let k = self.take("anchor")?;
         let Some(Value::Ident(word)) = k.value else {
             diags.push(Diag {
@@ -6460,8 +6509,8 @@ impl Keys {
             });
             return None;
         };
-        match hang_sign(&word) {
-            Some(sign) => Some(sign),
+        match hang_word(&word) {
+            Some(hang) => Some(hang),
             None => {
                 let hint = nearest(&word, &ANCHORS)
                     .map(|n| format!("，是不是 `{n}`？"))

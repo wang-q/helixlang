@@ -130,10 +130,10 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `edges` | `edges <起点> [公用键…] { (<终点>) [angle=<度>] 键…; … }` | 一条语句挂几条边：每一臂就是一条 `line`（有 `angle=` 时是一条 `bend`） |
 | `arc` | `arc center=<坐标> r=<数> from=<度> to=<度> 键…;` | 圆弧：`to` 比 `from` 大就逆时针，小就顺时针，差按写出来的算（`from=0 to=-90` 是顺时针的四分之一，`from=350 to=10` 是顺时针走 340°，与 TikZ 的 `arc (350:10:…)` 同一条，`pgfcorepathconstruct.code.tex:276`） |
 | `wedge` | `wedge center=<坐标> inner=<数> outer=<数> from=<度> to=<度> 键…;` | 环形扇区（轮盘、进度环那一格）；两条半径夹一圈带子，`fill` 填带子、`stroke` 描轮廓 |
-| `rect` | `rect <角> <角> 键…;` / `rect <点> size=(宽, 高) [anchor=<方位>] 键…;` / `rect fit <坐标>… [pad=<数>] 键…;` | 三种写法，见下；`corner=` 磨圆角，`name=` 给九个方位（§2.4） |
-| `ellipse` | `ellipse <中心> size=(宽, 高) [anchor=<方位>] 键…;` / `ellipse fit <坐标>… [pad=<数>] 键…;` | 内接于一个盒子的椭圆；`size=`、字撑开、`fit` 三种，与 `rect` 同一个盒子；`name=` 给九个方位，落点在曲线上；没有两个角的写法 |
+| `rect` | `rect <角> <角> 键…;` / `rect <点> size=(宽, 高) [anchor=<方位>] 键…;` / `rect fit <坐标>… [pad=<数>] 键…;` | 三种写法，见下；`corner=` 磨圆角，`name=` 给十二个锚点（§2.4） |
+| `ellipse` | `ellipse <中心> size=(宽, 高) [anchor=<方位>] 键…;` / `ellipse fit <坐标>… [pad=<数>] 键…;` | 内接于一个盒子的椭圆；`size=`、字撑开、`fit` 三种，与 `rect` 同一个盒子；`name=` 给十二个锚点，落点在曲线上；没有两个角的写法 |
 | `grid` | `grid <角> <角> step=<数或(x,y)> [phase=<origin \| corner>] 键…;` | 网格：两角定框、一个步长（一项写 0 则那一向不画）；相位默认挂在**语句自己的原点**上（与 TikZ 一样，框角不齐就没有边线），`phase=corner` 改挂两角的最小值；一行一条 `line`，不发新 IR |
-| `circle` | `circle <圆心> r=<数> [name=<标识>] 键…;` / `circle <圆心> through=<名字> …` / `circle fit <坐标>… [pad=<数>] 键…;` | `r`、`through`，或围出来；`name` 给九个方位，`east` 落在圆上 |
+| `circle` | `circle <圆心> r=<数> [name=<标识>] 键…;` / `circle <圆心> through=<名字> …` / `circle fit <坐标>… [pad=<数>] 键…;` | `r`、`through`，或围出来；`name` 给十二个锚点，`east` 落在圆上 |
 | `meet` | `meet (<名字>) (<名字>) …;`（`[take=<方向>] name=<标识>`） | 两条有名字的路径的交点：两个圆、一个圆与一条线、两条线；`take=` 按方向挑一个，只有一个交点时可以不写 |
 | `text` | `text <位置> "文本" 键…;` | 正文；`anchor=` 说这个点指的是字盒的哪个方位（默认 `base_west`：基线的左端）；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `above` |
 | `math` | `math <位置> "LaTeX" [inline] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义 |
@@ -497,7 +497,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `shadeangle` | 度（仅渐变的 `fill=`）：这层过渡朝哪边走，零度是上到下、`90` 是左到右，TikZ 的 `shading angle`。`fill=` 不是渐变时报错，平涂没有方向可转 | `0` |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写一列数，一个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` |
 | `opacity` | `0..1` | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
-| `anchor` | 这个点指的是盒子的哪个方位。`text` `math`：`center` / `north` / `south` / `east` / `west` / 四个角，以及基线的三种 `base` / `base_west` / `base_east`；`rect` `ellipse`：前九个（框没有基线）。与 `(名字.north_east)` 读同一张表 | `base_west`（`rect` 与 `ellipse` 是 `center`） |
+| `anchor` | 这个点指的是盒子的哪个点：`center` / `north` / `south` / `east` / `west` / 四个角，以及基线的三种 `base` / `base_west` / `base_east`。`text` `math` 与 `rect` `ellipse` `circle` 都收这十二个，也读同一张表：框的基线就是框里那行字的（没有字的框，三个基线词就是中心与左右边） | `base_west`（形状是 `center`） |
 | `size` | 数（仅 `text` `math` `row`，字号）；一个数或 `(宽, 高)`（仅 `rect` `ellipse`，盒子的尺寸，`rect (点) size=…` 那一种写法） | `12`；`rect` `ellipse` 无 |
 | `fit` | 裸标志（仅 `rect`、`ellipse` 与 `circle`）：后面的坐标是要围住的东西，不是角 | 不写即不围 |
 | `pad` | 数（仅 `fit`，逻辑像素）：框往四周推出去多少，可为负；不随 `scale=` 缩 | `0` |
@@ -630,8 +630,9 @@ bevel。上限是 `miterlimit=`，TikZ 的 `miter limit`，初始值 10，要一
   **名字要的是起点、方向与长度，不是端点**——这与 `arrow` 那条（闭合的形状画不了箭头）是
   两件事：箭头得有一个能指的方向，闭合后没有；走路只要知道从哪出发、往哪走、走多远。
 - **闭合的形状也有名字，但名字标的是方位，不是一条可走的路。** `rect` / `circle` / `ellipse`
-  收 `name=`，之后写 `(名字.方位)` 取九个点之一：`center` `north` `south` `east` `west`
-  `north_east` `north_west` `south_east` `south_west`（下划线，因为坐标里不能有空格）。
+  收 `name=`，之后写 `(名字.方位)` 取十二个点之一：九个方位 `center` `north` `south` `east`
+  `west` `north_east` `north_west` `south_east` `south_west`，加基线上的三个 `base` /
+  `base_west` / `base_east`（下划线，因为坐标里不能有空格）。
   不带方位的 `(frame)` 是 `(frame.center)`——一个名字对应一个地方，这是它唯一的解释。
   - 边上的四个词是半轴的端点：圆的 `east` 是 `(cx + r, cy)`，椭圆的 `east` 是
     `(cx + rx, cy)`，`west` `north` `south` 同理。
@@ -646,6 +647,11 @@ bevel。上限是 `miterlimit=`，TikZ 的 `miter limit`，初始值 10，要一
     重合，压扁的椭圆上分开。
   - `anchor=` 与 `(名字.方位)` 取同一个点。所以 `ellipse (点) size=… anchor=north_east`
     把曲线上的东北点放在那个坐标上，不是把外接盒的角放上去。
+  - **基线的三个落在框里那行字的基线上**：`base` 是中线上的那一点，`base_west` / `base_east`
+    是压在这条基线上的左右两端。形状记着里面的字，所以量得出这条线；没有字的框没有基线，
+    这三个词与 `center` / `west` / `east` 同一点（PGF 的 `coordinate` 形状也是这么答的，
+    `pgfmoduleshapes.code.tex:866`）。它在形状自己的坐标系里是半个高度的一个比例，所以
+    转过、缩过的组里跟着半轴一起转。
   - 转过、缩过的 `group` 里，方位先在局部算、再过变换，所以 `north` 永远是**形状自己的**
     北：盒子转了 90°，`b.north` 跟着转到左边。
   - 形状没有端点也没有参数：`(frame, 0.5)` 报“`frame` 是一个形状，只有方位，没有端点与
@@ -700,10 +706,12 @@ bevel。上限是 `miterlimit=`，TikZ 的 `miter limit`，初始值 10，要一
 
 #### 一个点指的是字盒的哪一边
 
-`anchor=` 收九个方位，与形状的、`(名字.north_east)` 的**同一张表**：`north` 是行盒的顶、
-`south` 是底、`center` 是两维中心，四个角是两个方向的合成。另有三种只有一行字才有，因为
-形状没有基线：`base` 是基线居中、`base_west` 与 `base_east` 是基线的两端。不写 `anchor=`
-就是 `base_west`，点在基线的左端，与从前一样。
+`anchor=` 收十二个词，与形状的、`(名字.north_east)` 的**同一张表**：`north` 是行盒的顶、
+`south` 是底、`center` 是两维中心，四个角是两个方向的合成，`base` 是基线居中、`base_west`
+与 `base_east` 是基线的两端。不写 `anchor=` 就是 `base_west`，点在基线的左端，与从前一样。
+十个词字与框都收，`base` 那三个字与装着字的框都有（框的基线就是里面那行字的，§2.4），
+所以一条链可以只写缝：`rect (a.base_east right 40) text="p" anchor=base_west` 两行字就
+落在一起。
 
 ```text
 text (100, 60) "ab" anchor=center;       // 字的中心落在 (100, 60)
@@ -1756,7 +1764,7 @@ MathPart =
 
 Place =
   | Point(P)                                  // `point`，或形状的裸名字
-  | Shape { center: P, u: (f32, f32), v: (f32, f32) }  // 九个方位由它算：u/v 是半宽半高，已是世界向量
+  | Shape { center: P, u, v, base }                   // 方位由它算：u/v 是半宽半高（世界向量），base 是基线占半高的比例
 
 Style {
     stroke: Option<Color>,
@@ -2099,6 +2107,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 路径上的字 | `name=` 与 `(名字, t)`、`sloped` 的角度、`above=` 的法向、两张名字表、越界与未定义、闭合形状只有方位 | `tests/paths.rs` |
 | 圆角 | `corner=` 的几何（直角的 `P0`/`C1`/`C2`/`P3`、60° 仍按内缩量）、不随 `scale` 缩、放不下就报错、闭合折线的起点落在切点、轴对齐的 `rect` 仍是 `Item::Rect`、列表一个角一个数且 `0` 留作尖角、个数与路径对不上就报错 | `tests/corner.rs` |
 | 盒子的几何 | `size=` 与两个角写出同一个盒子、九个方位的落点、`fit` 的包围盒与 `pad`（含负值与收反）、转过的形状按四角盖住、`circle fit` 取半对角线、三条互斥写法的报错、`scale` 不放大 `pad` | `tests/fit.rs` |
+| 字与框的锚点 | 不写是 `base_west`、`north` / `south` / `center` 与公式用引擎量的盒子、`base` 三种落在基线、框也有基线（`size=` 定死、`min=` 撑高都不挪它）、没字的框三个基线词与 `center` / `west` / `east` 同一点、两条框挂在一条基线上、圆的基线落在弧上、转过组里跟着半轴转、老的 `w` / `c` / `e` 与 `valign=` 各自报错 | `tests/anchors.rs` |
 | 墨 | 一条语句自己有没有墨、`fill=` 不出边框、`style=` 算说过话、字也算墨、`stroke=none`、箭头要有一条描边、`opacity` 与补的那条墨 | `tests/ink.rs` |
 | 有名字的线宽与虚线 | 七个名字各是各的点数、名字与它的数画出同一张图、负数与不认识的名字报错、十三个图案各自的对数与间隔、带点的图案点长取自线宽、四个数的图案原样写进 `stroke-dasharray`、`solid` 是没有图案、奇数个与太长的图案被拒 | `tests/style.rs` |
 | 形状自己转 | 盒子转过去还是那个盒子（四条边、中点不动、角各转了那个角）、字跟着转（正负都写）、方位词与角度坐标跟着转、连线仍停在转过的边上、组的转向叠在上面、转轴是写下的那个点（`anchor=west` 钉住西边中点）、两个角与 `fit` 绕中心、椭圆转成四段曲线且点在曲线上、`circle` 不收、零度一个字节不动、边界跟着转、`style=` 里能写、列表被拒 | `tests/rotate.rs` |
