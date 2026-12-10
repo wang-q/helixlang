@@ -5,7 +5,11 @@
 
 ## 这一轮落了什么
 
-- **`shadeangle=`：渐变的方向**（本次提交）。`fill=a..b` 只会从上到下。TikZ 的 `shading angle`
+- **「颜色」卡**（本次提交）。第 15 章的颜色与 `opacity=` 一直只有键、页上没图。新增一节：
+  四条一样大的带子，`accent`、`accent@0.5`、`accent` 加白边、同一句再加 `opacity=0.5`，把
+  "一个颜色淡"与"一整套墨一起淡"摆在一起。顺手把 `## 描边` 开头那句"七张卡"换成不数数的
+  说法——它早就落在九张后面了。
+- **`shadeangle=`：渐变的方向**。`fill=a..b` 只会从上到下。TikZ 的 `shading angle`
   （`pgfmanual-en-tikz-actions.tex:988`）转的是渐变、不是形状，90° 把上→下转成左→右。键名
   避开 `shading angle` 的两个词：`fill=` 已经在答"怎么上色"，`shadeangle=` 补的是"朝哪边走"，
   平涂没有方向可转，所以 `fill=` 不是渐变时报错。方向落在 `Paint::Shade { angle }` 上；写出端
@@ -112,7 +116,7 @@
   soft path 的 3 例、`insert path` 等 5 例。第 15 章能写的是颜色、线宽、`cap`、`dash`、
   `arrow`、`fill` 与 `filldraw`，约 30 例；缺的只剩 `clip`、pattern、shading、`bounding box`，
   都是判过不做的（`line join`、`double`、`even odd rule` 这几轮补上了）。逐条归属见页尾与
-  `DESIGN.md` 的两张表。页上现在二十三张卡：第 14 章十二张、第 15 章十一张。
+  `DESIGN.md` 的两张表。页上现在二十四张卡：第 14 章十二张、第 15 章十二张。
 - **相对坐标 `+` 与 `++`**。`line` 的折线逐点从前一点量，`++` 走完更新
   基准点、`+` 不更新；`curve` 的四个点按手册三条基准（首控制点量起点、次控制点量终点、
   终点量起点）；`bend` 只收终点；`edges` 的一臂从块头起点量。只在一条路径内，
@@ -163,9 +167,8 @@
 - **第 14 章其余小节**。`bend` 的 `out` / `in` / `looseness` 已落地，还差
   `out looseness=` / `in looseness=` / `min distance=`；`parabola`、`plot`、`to` 的其余写法
   仍在不做的一边。
-- **第 15 章还剩几处没有卡**：颜色（`pgfmanual-en-tikz-actions.tex:95` 起 2 例）、
-  `opacity=`（键在 `HELIXLANG.md`，页上没图）、`shading` 只有竖向的 `fill=a..b`。
-  `clip`、pattern、`bounding box`、decorate 都是判过不做的。
+- **第 15 章剩下的都是判过不做的**：`clip`、pattern、`bounding box`、decorate。颜色、
+  `opacity=`、渐变与它的方向这一轮都有卡了。
 - 两条提交标题是坏的：`53df6ed`（379 字符）、`073207d`（406 字符）。`git commit -F`
   的文件里 subject 后缺一个空行，git 把整段正文当成了标题。改要 rebase、hash 会变；
   没有远端，代价小，等决定。

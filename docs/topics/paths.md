@@ -319,8 +319,37 @@ bend (20, 45) (220, 45) out=45 in=-135 stroke=accent width=2;
 ## 描边
 
 手册第 15 章问的是路径画好之后拿它做什么：线宽、颜色、虚线、箭头、端头、拐角、填充。
-这里每个语句自带墨，这些是语句上的键（§2.3），不写在路径中间。七张卡：线有多粗，端头
-怎么收，接头连成什么样，尖能伸多长，虚线怎么排，一条线怎么画成两层，箭头落在哪。
+这里每个语句自带墨，这些是语句上的键（§2.3），不写在路径中间。卡片依次是：墨是什么颜色、
+线有多粗、端头怎么收、接头连成什么样、尖能伸多长、虚线怎么排、一条线怎么画成两层、箭头
+落在哪。
+
+### 颜色
+
+`stroke=` 与 `fill=` 收的颜色有三种写法（§2.3）：调色板里的名字、`名字@不透明度`、
+`#rrggbb`。名字后面那个 `@` 改的是这一个颜色的 alpha，`opacity=` 淡的是这一条语句的整套墨。
+手册的 `red!50` 把红色混一半白，得出一支浅红；这里 `accent@0.5` 不换颜色，把同一支青压到
+一半，底下的颜色透出来。要一支新的不透明颜色，用 `mix`（§2.9.3）或加一个颜色名。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+rect (14, 20) (62, 70) fill=accent;
+rect (70, 20) (118, 70) fill=accent@0.5;
+rect (126, 20) (174, 70) fill=accent stroke=text width=2;
+rect (182, 20) (230, 70) fill=accent stroke=text width=2 opacity=0.5;
+```
+
+<!-- fig ink -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<rect x="14" y="-70" width="48" height="50" rx="0" fill="#73d9ff"/>
+<rect x="70" y="-70" width="48" height="50" rx="0" fill="#73d9ff80"/>
+<rect x="126" y="-70" width="48" height="50" rx="0" fill="#73d9ff" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<rect x="182" y="-70" width="48" height="50" rx="0" fill="#73d9ff80" stroke="#f2f7ff80" stroke-width="2" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+前两个只有填充：第一个是满的，第二个压到一半。后两个都带描边，第四个的 `opacity=0.5`
+让白边与青面一起淡，边框跟着变成灰的；只写 `stroke=text@0.5` 则只淡边框，面仍是满的。
 
 ### 线宽
 
