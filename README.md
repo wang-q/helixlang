@@ -142,7 +142,8 @@ the second pass is while `centers=` says how far apart the two lines run, and
 may be loosened on its own. A `brace` spans two points with an interval bracket,
 `amp=` and `aspect=` saying how high its tip stands and where along the span it
 sits. `fillrule=` then decides how a fill counts the boundary of a path that
-crosses itself.
+crosses itself, and `group clip=<name>` shows a group only inside the face that
+name stands for, so what overflows is not written into the file at all.
 
 The picture is not pasted: it is written into the page from
 the code above it, and `tests/topics.rs` fails when the two drift apart, so a stale

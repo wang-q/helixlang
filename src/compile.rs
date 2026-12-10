@@ -853,6 +853,71 @@ impl Compiler {
         self.styles.pop();
     }
 
+    /// `group clip=<名字>`: the region a group is shown through.
+    ///
+    /// The name is read from the same two tables coordinates read from — a named
+    /// shape, or a named path — because a region is something the figure already
+    /// has, not a second way of saying what it has.
+    fn clip_key(&mut self, keys: &mut Keys, line: u32) -> Option<Item> {
+        let key = keys.take("clip")?;
+        let name = match key.value {
+            Some(Value::Ident(name)) => name,
+            _ => {
+                self.diags.push(Diag {
+                    line: key.line,
+                    col: key.col,
+                    msg: "`clip=` 要一个名字：`group clip=洞 { … }`，`洞` 是一个起了名字的\
+                          形状或路径"
+                        .to_string(),
+                });
+                return None;
+            }
+        };
+        let start = key.line.max(line);
+        match self.names.get(&name) {
+            Some(Place::Shape(shape)) => match region_of_shape(shape) {
+                Ok(region) => Some(region),
+                Err(why) => {
+                    self.diags.push(Diag {
+                        line: start,
+                        col: 1,
+                        msg: format!("`{name}` 当不了裁切区域：{why}"),
+                    });
+                    None
+                }
+            },
+            Some(Place::Point(_)) => {
+                self.diags.push(Diag {
+                    line: start,
+                    col: 1,
+                    msg: format!("`{name}` 是一个点，裁不出一块面"),
+                });
+                None
+            }
+            None => match self.paths.get(&name) {
+                Some(path) => match region_of_path(path) {
+                    Ok(region) => Some(region),
+                    Err(why) => {
+                        self.diags.push(Diag {
+                            line: start,
+                            col: 1,
+                            msg: format!("`{name}` 当不了裁切区域：{why}"),
+                        });
+                        None
+                    }
+                },
+                None => {
+                    self.diags.push(Diag {
+                        line: start,
+                        col: 1,
+                        msg: format!("没有叫 `{name}` 的形状或路径，`clip=` 裁不出来"),
+                    });
+                    None
+                }
+            },
+        }
+    }
+
     fn emit(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
         match stmt {
             Stmt::Style { name, keys, .. } => {
@@ -868,6 +933,7 @@ impl Compiler {
                 let at = keys.coord("at", &mut self.diags);
                 let rotate = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
                 let scale = keys.num("scale", &mut self.diags).unwrap_or(1.0);
+                let clip = self.clip_key(&mut keys, line);
                 self.report_leftovers(&keys);
                 if scale.abs() < 1e-6 {
                     // Everything inside would collapse onto one point, and a
@@ -889,7 +955,15 @@ impl Compiler {
                     sin: rotate.to_radians().sin(),
                     s: scale,
                 };
+                let start = self.items.len();
                 self.emit_all(body, inner.then(xf), font);
+                if let Some(region) = clip {
+                    let held = self.items.split_off(start);
+                    self.items.push(Item::Clip {
+                        region: Box::new(region),
+                        items: held,
+                    });
+                }
             }
             Stmt::Point {
                 at,
@@ -3961,6 +4035,12 @@ fn hang_sign(word: &str) -> Option<(f32, f32)> {
 
 fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
     match item {
+        // What a clip shows is what falls inside its region: the figure is as
+        // big as the visible part, so the two bounds meet. Nothing inside the
+        // region is a figure with nothing visible in it.
+        Item::Clip { region, items } => {
+            bounds_of(items, font).and_then(|held| held.and(item_bounds(region, font)?))
+        }
         Item::Line { pts, style, .. } => {
             let pad = style.width * 0.5;
             let mut b = Bounds::point(pts.first().copied().unwrap_or(P::new(0.0, 0.0)));
@@ -4317,6 +4397,132 @@ fn anchor_span(x: f32, w: f32, anchor: Anchor) -> (f32, f32) {
 /// `(30:60)`: degrees counterclockwise from `+x`, on a canvas where y points up.
 /// No unit conversion, because the language has one unit — a radius of `60` is
 /// the same sixty pixels as a `60` in a pair, and `1cm` was always `60` here.
+/// A named shape as a clip region.
+///
+/// A box is written as four corners rather than as a `rect`, because a `rect` is
+/// axis-aligned and a box inside a turned group is not. A circle stays a circle:
+/// the group's scale is uniform, so one radius still describes it. An ellipse
+/// whose axes have been turned is the one case the items cannot say — an
+/// `ellipse` item is upright — so it is refused instead of drawn flat.
+fn region_of_shape(shape: &Shape) -> Result<Item, String> {
+    let c = shape.center;
+    let (ux, uy) = shape.u;
+    let (vx, vy) = shape.v;
+    let style = mask_style();
+    let flat = 1e-3;
+    match shape.kind {
+        ShapeKind::Box => {
+            let corner = |su: f32, sv: f32| {
+                P::new(c.x + su * ux + sv * vx, c.y + su * uy + sv * vy)
+            };
+            Ok(Item::Line {
+                pts: vec![
+                    corner(-1.0, -1.0),
+                    corner(1.0, -1.0),
+                    corner(1.0, 1.0),
+                    corner(-1.0, 1.0),
+                ],
+                closed: true,
+                style,
+            })
+        }
+        ShapeKind::Circle => Ok(Item::Circle {
+            center: c,
+            r: ux.hypot(uy),
+            style,
+        }),
+        ShapeKind::Ellipse => {
+            // `u` is the half axis drawn along the shape's own x. Upright means
+            // it is horizontal; a quarter turn swaps the two, which is still an
+            // ellipse, just with the radii the other way round.
+            let (rx, ry) = if uy.abs() <= flat {
+                (ux.abs(), vy.abs())
+            } else if ux.abs() <= flat {
+                (vx.abs(), uy.abs())
+            } else {
+                return Err("它转过一个角，而裁切的椭圆只能是不歪的".to_string());
+            };
+            Ok(Item::Ellipse {
+                center: c,
+                rx,
+                ry,
+                style,
+            })
+        }
+    }
+}
+
+/// A named path as a clip region.
+///
+/// The path is closed whether or not the statement said `close`: a region is a
+/// face. Its segments go into the item as they are, so a clip keeps whatever
+/// shape the path has, at the precision the path has.
+fn region_of_path(path: &geom::Path) -> Result<Item, String> {
+    let style = mask_style();
+    let mut end = Vec::with_capacity(path.segs.len());
+    let mut straight = Vec::with_capacity(path.segs.len() + 1);
+    let mut segs = Vec::with_capacity(path.segs.len());
+    for seg in &path.segs {
+        match seg {
+            geom::Seg::Line { a, b } => {
+                if straight.is_empty() {
+                    straight.push(*a);
+                }
+                straight.push(*b);
+                end.push(*b);
+                segs.push(Seg::Line(*b));
+            }
+            geom::Seg::Cubic { c1, c2, p3, .. } => {
+                straight.clear();
+                end.push(*p3);
+                segs.push(Seg::Curve {
+                    c1: *c1,
+                    c2: *c2,
+                    to: *p3,
+                });
+            }
+            geom::Seg::Arc { .. } => {
+                return Err("它里面有圆弧，裁剪的边还不会走弧线".to_string());
+            }
+        }
+    }
+    let Some(first) = path.segs.first() else {
+        return Err("它是空的，围不出面".to_string());
+    };
+    if !end.is_empty() && !straight.is_empty() && straight.len() == path.segs.len() + 1 {
+        return Ok(Item::Line {
+            pts: straight,
+            closed: true,
+            style,
+        });
+    }
+    let start = match first {
+        geom::Seg::Line { a, .. } => *a,
+        geom::Seg::Cubic { p0, .. } => *p0,
+        geom::Seg::Arc { .. } => unreachable!("已拒"),
+    };
+    Ok(Item::Path {
+        start,
+        segs,
+        closed: true,
+        style,
+    })
+}
+
+/// The style of a region: no ink, and no width to pad a bound with.
+///
+/// A region is geometry. Its width is zero rather than one because the bounds
+/// of a clip are read off its region, and a half-width of pretend ink would
+/// make the figure a pixel bigger than the thing it shows.
+fn mask_style() -> Style {
+    Style {
+        stroke: None,
+        fill: None,
+        width: 0.0,
+        ..Style::default()
+    }
+}
+
 fn polar(angle: f32, radius: f32) -> P {
     let (sin, cos) = angle.to_radians().sin_cos();
     P::new(radius * cos, radius * sin)
@@ -4513,7 +4719,7 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 51] = [
+pub const KEY_NAMES: [&str; 52] = [
     "stroke",
     "fill",
     "width",
@@ -4565,6 +4771,7 @@ pub const KEY_NAMES: [&str; 51] = [
     "inloose",
     "mindist",
     "dashphase",
+    "clip",
 ];
 
 /// How many statements a tree holds that put a name in the place table, groups

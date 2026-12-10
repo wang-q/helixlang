@@ -5,6 +5,16 @@
 
 ## 这一轮落了什么
 
+- **`group clip=`：一组图元裁在一个面里**。TikZ 的 `\clip` 是写进状态的一句路径，管住它后面
+  所有语句；这里没有那种状态，裁切因此说在两个语句之间唯一存在的边界上：`group clip=洞 { … }`。
+  `洞` 是一个**起了名字**的形状或路径（两张名字表原本就有），区域只借它的几何——那句话自己的
+  墨照常画，不要就写 `stroke=none fill=none`。IR 里是**一件**东西（`Item::Clip`），不是每件图元
+  身上的一份重复状态；写出端把区域原样放进 `<clipPath>`（SVG 读裁切子元素的裸几何、忽略描边与
+  填充，一套代码管两处），组包一层 `<g clip-path>`。图的边界收在区域里：裁掉的不算可见，
+  `Bounds::and` 求交。三处不近似：盒子写四个角（转过也准，`corner=` 的圆角不带过来）、圆写成
+  圆、转过角的椭圆与带圆弧的路径报错而不是画近似。`tests/clip.rs` 七条；`paths.md` 的
+  「裁掉溢出的部分」一张卡；`HELIXLANG.md` 的 `group` 行、`clip` 键行、`group` 那段散文与
+  三处清单；`DESIGN.md` 新增「裁切是组的一件事，不是一句状态」，对照表那行改写。
 - **`turn`：按刚走过那一截的朝向走**。TikZ 的 `([turn]-45:1cm)` 是坐标上的一个选项
   （`pgfmanual-en-tikz-coordinates.tex:971`），它把原点挪到上一个点、x 轴转到那一截的切向上，
   再照常读极坐标。这里写成坐标本身：`(turn -45: 60)`、`(turn 10, 4)`——步子照 `++` 的两种
@@ -234,11 +244,12 @@
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 32 | 16 |
 | 14 Syntax for Path Specifications | 55 | 25 | 30 |
-| 15 Actions on Paths | 75 | 39 | 36 |
+| 15 Actions on Paths | 75 | 40 | 35 |
 
 第 15 章那一列在收了命名线宽与命名虚线之后涨了 14：七个线宽、十三个图案、以及
 `on 2pt off 3pt on 4pt off 4pt` 那种多段图案现在都有对应的写法；13 章在收了同一条 `line`
-里的 `turn` 之后涨了 1（那张折返图）。13、14 章那两列是按小节粗核的，复议时会有一两例的
+里的 `turn` 之后涨了 1（那张折返图）；15 章在收了 `group clip=` 之后涨了 1（`\begin{scope}
+\clip …` 那一例）。13、14 章那两列是按小节粗核的，复议时会有一两例的
 出入；15 章这一轮逐个点过。
 
 不在这儿的那些，按小节分：
@@ -254,7 +265,7 @@
   `\pgfextra`（2）、soft path（1）。
 - **15 章**：`dash expand off`（1）、`double equal sign distance`（3）、`tips` 与箭头形状
   `-{Latex[…]}`（2）、pattern（3）、`shading=radial`（1）、`use as bounding box` 与
-  `trim left` / `baseline`（6）、clip 与 fading（3）、`preaction` / `postaction`（6）、
+  `trim left` / `baseline`（6）、页面级的 clip 与 fading（2）、`preaction` / `postaction`（6）、
   `decorate` 与阴影（2）、`plot[smooth cycle]` 的双线（1）、`path picture`（2）、默认 `shade`
   的灰渐变（2）、PGF 的颜色混色 `red!20`（2）、一条语句里线段加圆（1）。
 
@@ -278,8 +289,8 @@
 - **第 14 章其余小节**。`bend` 的 `out` / `in` / `looseness` / `out looseness` /
   `in looseness` / `min distance` 都已落地；`parabola`、`plot`、`to` 的其余写法仍在不做的
   一边。其余逐例的归属见「三章的样例账」。
-- **第 15 章剩下的都是判过不做的**：`clip`、pattern、`bounding box`、decorate、`path
-  picture`、`preaction` / `postaction`、`shading=radial`。颜色、`opacity=`、渐变与它的方向、
+- **第 15 章剩下的都是判过不做的**：页面级的裁剪、pattern、`bounding box`、decorate、`path
+  picture`、`preaction` / `postaction`、`shading=radial`、fading。颜色、`opacity=`、渐变与它的方向、
   七个别线宽、十三个虚线名字都已落地。逐例归属见「三章的样例账」。
 - 两条提交标题是坏的：`53df6ed`（379 字符）、`073207d`（406 字符）。`git commit -F`
   的文件里 subject 后缺一个空行，git 把整段正文当成了标题。改要 rebase、hash 会变；

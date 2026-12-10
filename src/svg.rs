@@ -81,6 +81,21 @@ pub fn to_html(fig: &Figure, title: &str) -> String {
 
 fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
     match item {
+        // A clip is a region and what shows through it. The region is written
+        // into `<clipPath>` as the ordinary element it is: SVG reads the raw
+        // geometry of a clip's children and ignores their ink, so the same
+        // writer serves both and a region cannot drift from the shape it names.
+        Item::Clip { region, items } => {
+            let n = defs.matches("<clipPath").count() + 1;
+            let mut held = String::new();
+            write_item(&mut held, region, font, &mut String::new());
+            defs.push_str(&format!("<clipPath id=\"clip{n}\">\n{held}</clipPath>\n"));
+            out.push_str(&format!("<g clip-path=\"url(#clip{n})\">\n"));
+            for inner in items {
+                write_item(out, inner, font, defs);
+            }
+            out.push_str("</g>\n");
+        }
         Item::Line { pts, closed, style } => {
             if pts.len() < 2 {
                 return;

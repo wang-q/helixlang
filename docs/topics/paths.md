@@ -904,6 +904,71 @@ line (182, 79) (162, 17.5) (214.3, 55.5) (149.7, 55.5) (202, 17.5) fill=accent f
 这个规则钻洞：一条路径里画一个矩形、一个圆，奇偶规则让圆里空出来；这里一条语句只有一条
 连续路径，装不下两段，于是拿自穿的五角星演示同一个规则。
 
+### 裁掉溢出的部分
+
+`group clip=窗 { … }` 里的东西只显示在 `窗` 围出的面里，面外那部分不进文件。`窗` 是一个起
+了名字的形状或路径，名字指向画面上已有的东西，所以那句形状自己的墨照常画——不想要就写
+`stroke=none fill=none`，成了一个看不见的窗口。TikZ 的 `\clip` 是写进状态的一句路径，作用到
+它后面所有语句；这里没有那种状态，裁切因此说在组上（`docs/DESIGN.md`「裁切是组的一件事」）。
+
+图中的斜线与圆都画得比窗口大得多：线从画布外面穿进来，圆心正好在窗口的右上角上。裁过之后
+只剩窗口里那一块，圆的四分之一落在角上。
+
+```hxs
+rect (0, 0) (240, 160) fill=bg;
+grid (0, 0) (240, 160) step=20 stroke=border;
+rect (24, 24) (216, 136) stroke=none fill=none name=window;
+group clip=window {
+  line (-40, 200) (280, -40) stroke=accent width=10;
+  line (-40, 120) (280, -120) stroke=accent width=4;
+  circle (216, 136) r=80 fill=warm;
+}
+rect (24, 24) (216, 136) stroke=text_dim;
+```
+
+<!-- fig clip -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -160.5 241 161" width="241" height="161">
+<defs>
+<clipPath id="clip1">
+<path d="M 24 -24 L 216 -24 L 216 -136 L 24 -136 Z" fill="none"/>
+</clipPath>
+</defs>
+<rect x="0" y="-160" width="240" height="160" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 20 -0 L 20 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 40 -0 L 40 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 80 -0 L 80 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 100 -0 L 100 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 140 -0 L 140 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 160 -0 L 160 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 200 -0 L 200 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 220 -0 L 220 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -20 L 240 -20" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -40 L 240 -40" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -80 L 240 -80" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -100 L 240 -100" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -140 L 240 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -160 L 240 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<rect x="24" y="-136" width="192" height="112" rx="0" fill="none"/>
+<g clip-path="url(#clip1)">
+<path d="M -40 -200 L 280 40" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
+<path d="M -40 -120 L 280 120" fill="none" stroke="#73d9ff" stroke-width="4" stroke-miterlimit="10"/>
+<circle cx="216" cy="-136" r="80" fill="#ffb861"/>
+</g>
+<rect x="24" y="-136" width="192" height="112" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+窗口那圈细线是另外画的一条 `rect`：`clip=` 只借形状的框，不画它，所以看不见的那句与看得
+见的那句各写各的。
+
 ## 没有的
 
 手册这两章还有几项，这里不实现：
@@ -918,8 +983,8 @@ line (182, 79) (162, 17.5) (214.3, 55.5) (149.7, 55.5) (202, 17.5) fill=accent f
   写法）；TikZ 的箭头形状与伸缩在 §16，不在这两章。
 - **钻洞**：`evenodd` 能让自穿路径的中段空出来，但一条语句只有一条连续路径，手册那种
   "矩形里挖一个圆"的多段路径写不出来。
-- **`clip`、`bounding box`、pattern**：第 15 章其余的动作。判据在
-  `docs/DESIGN.md`「刻意不跟 TikZ 的地方」。
+- **页面级的裁切、`bounding box`、pattern**：第 15 章其余的动作。`group clip=` 裁的是一组
+  图元，图超出 `size` 时仍由调用方摆位；判据在 `docs/DESIGN.md`「刻意不跟 TikZ 的地方」。
 - **`shading` 的其余形状**：`fill=a..b` 只有线性的两色过渡，方向由 `shadeangle=` 转；
   球面、内外两层色的 shading 没有。
 - **`let` 操作**：手册的 `let \p1=(a) in` 是路径里的临时寄存器，只在那一句里有效；这里的

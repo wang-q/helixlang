@@ -605,6 +605,19 @@ pub enum Item {
         /// Stroke and fill, used only when `dot` is set.
         style: Style,
     },
+    /// Items shown only inside a region: a `group clip=<名字>`.
+    ///
+    /// The region is geometry, in an item of its own, because the five kinds a
+    /// region may take — a box, a circle, an ellipse, a polyline, a path — are
+    /// already five items, and a second set of shapes to say the same thing
+    /// would be a second thing to keep in step. Its ink is not drawn: only the
+    /// outline is read, as the mask.
+    Clip {
+        /// The region. Only its geometry is used.
+        region: Box<Item>,
+        /// What is shown through it.
+        items: Vec<Item>,
+    },
 }
 
 /// Axis-aligned bounds of everything visible.
@@ -626,6 +639,16 @@ impl Bounds {
     /// Bounds of a single point.
     pub const fn point(p: P) -> Self {
         Self { min: p, max: p }
+    }
+
+    /// Where two bounds overlap, or `None` when they do not.
+    ///
+    /// A clip reports the overlap of what it holds and the region it is held
+    /// in: a figure is as big as what it shows, not as big as what it hides.
+    pub fn and(self, other: Bounds) -> Option<Self> {
+        let min = P::new(self.min.x.max(other.min.x), self.min.y.max(other.min.y));
+        let max = P::new(self.max.x.min(other.max.x), self.max.y.min(other.max.y));
+        (min.x <= max.x && min.y <= max.y).then_some(Self { min, max })
     }
 
     /// Degenerate bounds at the origin, for `Figure::default`.

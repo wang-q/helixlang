@@ -338,7 +338,14 @@ pub fn resolve(item: &Item) -> Option<Path> {
                 closed: *closed,
             }
         }
-        Item::Point { .. } | Item::Text { .. } | Item::Math { .. } => return None,
+        // A clip is a mask, not a line to walk: its held items are the ones a
+        // label could sit on, and they are resolved one by one.
+        Item::Point { .. }
+        | Item::Text { .. }
+        | Item::Math { .. }
+        | Item::Clip { .. } => {
+            return None;
+        }
     };
     Some(path)
 }
