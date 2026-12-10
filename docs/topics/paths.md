@@ -56,9 +56,9 @@ line (148, 18) (192, 70) (236, 18) width=10 stroke=text;
 </svg>
 <!-- /fig -->
 
-`cap=round` 只管两端：端头变圆，拐角照旧按 miter 补尖。TikZ 的 `line cap` 与 `line join`
-是两个键，这里也是两个，折角的三种画法见下面的「接头」。两条语句只是共用一个点时没有折角，
-那个缺口与这两个键都无关。
+`cap=` 只管两端：端头按它收口，拐角照旧按 miter 补尖。TikZ 的 `line cap` 与 `line join`
+是两个键，这里也是两个，端头与折角各自在「描边」里有一节。两条语句只是共用一个点时就
+没有折角，那个缺口与这两个键都无关。
 
 ### 收口
 
@@ -210,8 +210,40 @@ arc center=(176, 45) r=34 from=0 to=-90 width=5 stroke=hot arrow=end;
 ## 描边
 
 手册第 15 章问的是路径画好之后拿它做什么：线宽、颜色、虚线、箭头、填充、端头、拐角。
-这里每个语句自带墨，这些是语句上的键（§2.3），不写在路径中间。拐角占两节：接头画成什么
-样子，尖角能伸多长。
+这里每个语句自带墨，这些是语句上的键（§2.3），不写在路径中间。端头与拐角占三节：端头
+怎么收，接头画成什么样子，尖角能伸多长。
+
+### 端头
+
+`cap=` 管一条描边的两个端点，三个值。`butt` 停在端点上；`rect` 与 `round` 各探出半个
+线宽，一个切方角，一个收半圆。TikZ 的三个词一样（`pgfmanual-en-tikz-actions.tex:276`），
+不写是 `butt`。闭合的路径没有端点，`line … close`、`rect`、`circle`、`ellipse` 上写它
+也不变样。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+line (80, 4) (80, 78) stroke=text_dim;
+line (160, 4) (160, 78) stroke=text_dim;
+line (80, 66) (160, 66) width=18 cap=round stroke=text;
+line (80, 40) (160, 40) width=18 stroke=text;
+line (80, 14) (160, 14) width=18 cap=rect stroke=text;
+```
+
+<!-- fig caps -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 80 -4 L 80 -78" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 160 -4 L 160 -78" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 80 -66 L 160 -66" fill="none" stroke="#f2f7ff" stroke-width="18" stroke-linecap="round" stroke-miterlimit="10"/>
+<path d="M 80 -40 L 160 -40" fill="none" stroke="#f2f7ff" stroke-width="18" stroke-miterlimit="10"/>
+<path d="M 80 -14 L 160 -14" fill="none" stroke="#f2f7ff" stroke-width="18" stroke-linecap="square" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+三条线一样长、一样粗，两个端点都在那两条细竖线上。中间那条 `butt` 正好停在线上；上下
+两条各越过它 9（半个线宽），差别只在末端是方角还是半圆。手册 175 页的 `line cap` 图是
+同一件事：`(0,1) -- +(1,0)` 配 `line width=10pt`，三条上下排开，路径本身用一条 1pt 的白线
+画在条子上；这里的记号是两条细竖线，画在条子底下，只从空隙里露出来。
 
 ### 接头
 
@@ -277,7 +309,6 @@ SVG 自己的默认上限是 4，上面那条在裸的 SVG 里也会被切平；
 
 - **`miter limit=`**：上限固定是 10，也就是 TikZ 的初始值；手册把它调到 25 的那半张图这里
   画不出。等一张非 10 不可的图。
-- **`cap=rect`**：端头方出一段，TikZ 的三个 cap 里的第三个；这里只有 `butt` 与 `round`。
 - **`rounded corners` 的中途开关**：`corner=` 一条语句一个值，一条折线不能一半圆一半尖；
   手册的第二个参数（四角各自不同的半径）也没有。
 - **`grid` 的相位**。手册说网格总让 `(0,0)` 落在线上（若它在框内，

@@ -118,6 +118,20 @@ fn a_join_writes_its_type_and_keeps_the_ceiling() {
     assert!(out.contains(r#"stroke-linejoin="bevel""#), "斜切：\n{out}");
 }
 
+/// 三个端头各有各的名字：TikZ 的 `rect` 就是 SVG 的 `square`，一个说方角、一个说方块。
+/// 默认的 `butt` 两处相同，写出来只会让文件多一个默认值。
+#[test]
+fn a_cap_names_the_end_svg_knows_it_by() {
+    let out = drawn("line (0, 0) (20, 0) width=10;");
+    assert!(!out.contains("stroke-linecap"), "默认的 butt 不写：\n{out}");
+
+    let out = drawn("line (0, 0) (20, 0) width=10 cap=rect;");
+    assert!(out.contains(r#"stroke-linecap="square""#), "方角：\n{out}");
+
+    let out = drawn("line (0, 0) (20, 0) width=10 cap=round;");
+    assert!(out.contains(r#"stroke-linecap="round""#), "半圆：\n{out}");
+}
+
 /// `sweep-flag` 是转向的符号，`large-arc` 是转角的大小。两处以前都是"把负差
 /// 折成正角、flag 一律写 0"，`0 → −90` 因此画成错方向的四分之一。
 #[test]

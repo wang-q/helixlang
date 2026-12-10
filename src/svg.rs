@@ -473,11 +473,15 @@ fn paint(style: &Style, defs: &mut String) -> String {
         if let Some((a, b)) = style.dash {
             attrs.push_str(&format!(" stroke-dasharray=\"{} {}\"", fmt(a), fmt(b)));
         }
-        if style.cap == Cap::Round {
-            // The cap only rounds the two ends. A corner is a join, which is a
+        match style.cap {
+            // The cap only closes the two ends. A corner is a join, which is a
             // different question (`line join` in TikZ) and has its own answer
-            // below.
-            attrs.push_str(" stroke-linecap=\"round\"");
+            // below. `butt` is SVG's default, written nowhere for the same
+            // reason as the join type; TikZ calls the third one `rect`, SVG
+            // `square`, and both mean half a width past the point.
+            Cap::Butt => {}
+            Cap::Round => attrs.push_str(" stroke-linecap=\"round\""),
+            Cap::Rect => attrs.push_str(" stroke-linecap=\"square\""),
         }
         match style.join {
             // The join is SVG's default `miter` too, so the type is written

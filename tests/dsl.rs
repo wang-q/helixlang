@@ -174,6 +174,18 @@ fn join_takes_one_of_three_words() {
 }
 
 #[test]
+fn cap_takes_three_words() {
+    use helixlang::ir::Cap;
+    let fig = ok("line (0,0) (10,0) stroke=text cap=rect;");
+    let Item::Line { style, .. } = &fig.items[0] else {
+        panic!("第一个图元应该是线");
+    };
+    assert_eq!(style.cap, Cap::Rect, "TikZ 的第三个 cap 叫 rect");
+    let message = err("line (0,0) (10,0) stroke=text cap=square;");
+    assert!(message.contains("`cap=`"), "{message}");
+}
+
+#[test]
 fn dash_takes_a_pair() {
     let fig = ok("line (0,0) (10,0) stroke=text dash=4,2;");
     let Item::Line { style, .. } = &fig.items[0] else {

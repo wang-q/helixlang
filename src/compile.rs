@@ -4610,12 +4610,13 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if let Some(k) = keys.take("cap") {
         style.cap = match k.value {
             Some(Value::Ident(ref s)) if s == "round" => Cap::Round,
+            Some(Value::Ident(ref s)) if s == "rect" => Cap::Rect,
             Some(Value::Ident(ref s)) if s == "butt" => Cap::Butt,
             _ => {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`cap=` 要 `round` 或 `butt`".to_string(),
+                    msg: "`cap=` 要 `butt` `rect` 或 `round`".to_string(),
                 });
                 Cap::Butt
             }

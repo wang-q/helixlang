@@ -359,7 +359,7 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `take` | 方向词 `above` / `below` / `left` / `right`（可连写成角，仅 `meet`）：两个交点取哪一个 | 只有一个交点时无 |
 | `wave` | `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与 `corner=` 互斥 | 不写即直线 |
 | `arrow` | `start` / `end` / `both` / `none`（仅 `line`（不闭合）/ `curve` / `bend` / `arc`，且要有一条描边：默认墨给的算，`stroke=none` 的不算；其余图元与 `line … close` 都报“没有端点”） | `none` |
-| `cap` | `butt` / `round` | `butt` |
+| `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
 | `join` | `miter` / `round` / `bevel`：拐角怎么连，见下「折角」 | `miter` |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角 | `0` |
 | `opacity` | `0..1` | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
@@ -1479,7 +1479,7 @@ Style {
     width: f32,
     dash: Option<(f32, f32)>,
     arrow: Arrow,        // No / Start / End / Both
-    cap: Cap,            // Butt / Round
+    cap: Cap,            // Butt / Rect / Round
     join: Join,          // Miter / Round / Bevel
 }                        // `opacity=` 在编译期乘进颜色的 alpha，不留在 Style 里
 ```

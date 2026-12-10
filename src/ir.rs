@@ -101,12 +101,19 @@ pub enum Arrow {
 }
 
 /// How the open ends of a stroke are closed off.
+///
+/// TikZ's `line cap`, three answers: stop at the point, stop half a width past
+/// it with a square, or close it off with a half disc. The middle one is called
+/// `rect` there — the same word SVG spells `square` — and it is what makes two
+/// abutting strokes look like one.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Cap {
     /// Square end, stops exactly at the point.
     Butt,
     /// Half disc past the point.
     Round,
+    /// Square end, half a width past the point.
+    Rect,
 }
 
 /// How a stroke turns a corner.

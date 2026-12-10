@@ -305,7 +305,11 @@ but not as nice"。
 - 闭合折线的第一个顶点也是角；代价是起点被挪到切点，写出端的 `M` 落在切点上，不落在顶点上。
 - 轴对齐的 `rect` 仍走 `<rect rx>`（SVG 的真圆弧，精确），只有转过的 `rect` 走贝塞尔。
 
-### 折角：三个值，和一个写死的上限
+### 端头与折角：各三个值，折角还有一个写死的上限
+
+`cap=` 照 TikZ 的 `line cap`：`butt` 停在端点上，`rect` 与 `round` 各探出半个线宽，一个
+方角一个半圆，初始 `butt`（`pgfmanual-en-tikz-actions.tex:276`）。词用 TikZ 的，落笔时才
+换成 SVG 的 `square`：两个名字说的是同一件事，而 `rect` 在这门语言里已经是一个语句。
 
 `join=` 照 TikZ 的 `line join`，三个值 `miter` / `round` / `bevel`，初始 miter
 （`pgfmanual-en-tikz-actions.tex:294-296`）。TikZ 把它当路径中间的一次状态切换，这里当语句
