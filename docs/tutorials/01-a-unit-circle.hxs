@@ -44,6 +44,15 @@ let lab = $( $cy - 16 );
 style grid = stroke=border width=0.8;
 grid ($gl, $gb) ($gr, $gt) step=$h phase=corner style=grid;
 
+// 圆先于轴、也先于刻度：源码里的次序是网格、圆、轴、刻度（`\draw (0,0) circle`
+// 写在两条 `\draw[->]` 前面）。刻度数字的白底要压住圆周，就得画在圆的后头 ——
+// 这条次序不是排版偏好，是"后画的压在上面"直接给出来的。
+point ($cx, $cy) name=o;
+point ($px, $py) name=p;
+point ($px, $cy) name=f;
+point ($tx, $ty) name=t;
+circle (o) r=$r stroke=text_secondary width=1.2;
+
 // 两条轴，各长出去半格，箭头只挂在有端点的 path 上。
 style axis = stroke=text_secondary width=1.4 cap=round arrow=end;
 line (50, $cy) (470, $cy) style=axis;
@@ -69,13 +78,6 @@ math (480, $( $cy - 8 )) "x" size=14 color=text_secondary anchor=w;
 math ($cx, 500) "y" size=14 color=text_secondary anchor=c;
 
 layer 1;
-point ($cx, $cy) name=o;
-point ($px, $py) name=p;
-point ($px, $cy) name=f;
-point ($tx, $ty) name=t;
-
-circle (o) r=$r stroke=text_secondary width=1.2;
-
 // 扇形从圆心起，半径 r/2.6；`inner=0` 就是实心的那块，不是环。
 // 原图的角是绿的（`anglecolor` = green!50!black），橙留给了正切线 —— 两条
 // 都暖的话，读者分不清哪块是角、哪条是线。

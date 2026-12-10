@@ -114,11 +114,22 @@ fn the_first_tutorial_teaches_what_it_says() {
     let mut wedges = 0;
     let mut maths = Vec::new();
     let mut texts = Vec::new();
-    for item in &figure.items {
+    let mut circle_at = None;
+    let mut first_tick_at = None;
+    for (index, item) in figure.items.iter().enumerate() {
         match item {
-            Item::Circle { .. } => circles += 1,
+            Item::Circle { .. } => {
+                circles += 1;
+                circle_at = Some(index);
+            }
             Item::Wedge { .. } => wedges += 1,
-            Item::Math { latex, .. } => maths.push(latex.as_str()),
+            Item::Math { latex, size, .. } => {
+                maths.push(latex.as_str());
+                // 刻度数字是 13 号，线名 14、卡里的公式 18。
+                if (*size - 13.0).abs() < 1e-3 {
+                    first_tick_at.get_or_insert(index);
+                }
+            }
             Item::Text { text, .. } => texts.push(text.as_str()),
             _ => {}
         }
@@ -126,6 +137,15 @@ fn the_first_tutorial_teaches_what_it_says() {
 
     assert_eq!(circles, 1);
     assert_eq!(wedges, 1, "角度扇形是这张图的重点");
+
+    // 刻度数字的 `bg=` 是一块轴对齐的底色，只挡得住画在它之前的图元。源码里
+    // `\draw (0,0) circle` 排在两个 `\foreach` 前面，白底才压得住圆周；次序反过来，
+    // 弧线就从 `1` 中间穿过去（这正是这张图改过的那处）。守的是次序，不是像素。
+    assert!(
+        circle_at < first_tick_at,
+        "圆要画在刻度之前：先圆后刻度，白底才盖得住圆周（circle {circle_at:?}，\
+         第一个刻度数字 {first_tick_at:?}）"
+    );
     for formula in ["\\alpha", "\\sin 30^\\circ", "\\tan 30^\\circ"] {
         assert!(
             maths.iter().any(|m| m.contains(formula)),

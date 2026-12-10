@@ -81,12 +81,12 @@ grid ($gl, $gb) ($gr, $gt) step=$h phase=corner style=grid;
 三条 `layer` 把图分成三摞：
 
 ```hxs
-layer 0;  // 背景、网格、轴、刻度
-layer 1;  // 圆、扇形、三条彩色线
+layer 0;  // 底色、网格、圆、轴、刻度
+layer 1;  // 扇形、三条彩色线
 layer 2;  // 标注、公式、信息卡
 ```
 
-`layer` 只能出现在顶层，编号从 0 开始、连续。writer 按语句顺序画，所以后一层的图元压在前一层上；IR 里的 `splits` 记录每层从哪个图元开始，调用方拿到的图仍然知道"这是一层网格，那是一层标注"。这张图用三层，是因为网格、几何、文字确实是三种东西；不是每个文件都需要 `layer`。
+`layer` 只能出现在顶层，编号从 0 开始、连续。writer 按语句顺序画，所以后一层的图元压在前一层上；同一层里也一样，后写的压先写的。IR 里的 `splits` 记录每层从哪个图元开始，调用方拿到的图仍然知道"这是一层网格，那是一层标注"。这张图用三层，是因为坐标系、量出来的那三样、文字确实是三种东西；不是每个文件都需要 `layer`。
 
 ## 3. 坐标是算出来的
 
@@ -207,6 +207,19 @@ math ($x2, $lab) "1" size=13 color=text_secondary anchor=c bg=bg;
 
 `bg=bg` 是"拿调色板的 `bg` 这个色当底"：键名与颜色名撞在一起，读作一件东西。编译期在这一行**之前**插一块同色矩形，尺寸是字的墨盒再各加 `inset=`（默认 2）。于是网格线停在字的边上，而不是从数字中间划过去。
 
+不过底色只挡得住**画在它之前**的东西。源码里这两行的先后就是答案：
+
+```tex
+\draw (0,0) circle [radius=1cm];
+
+\begin{scope}[axes]
+    …
+    \foreach \x/\xtext in {-1, -.5/-\frac{1}{2}, 1}
+      \draw[xshift=\x cm] (0pt,1pt) -- (0pt,-1pt) node[below,fill=white] {$\xtext$};
+```
+
+（`…` 处是两条 `\draw[->]` 的轴。）白底压在圆周上，是因为那条 `\draw` 排在圆后面。我们一开始把刻度放在 `layer 0`、把圆放在 `layer 1`，圆后画，`1` 那个数字正落在圆周上，白底挡了个空——弧线从数字中间穿过去。现在圆挪到 `layer 0` 里、写在刻度前面，次序和源码一致：网格、圆、轴、刻度。
+
 三条边界值得记住：
 
 - 框是轴对齐的，所以**转过的字不能要底框**（`rotate=` / `sloped=` 与 `bg=` 同写报错）。字转出去、框留在原地，比没有框更糟。
@@ -291,6 +304,15 @@ let lab = $( $cy - 16 );
 style grid = stroke=border width=0.8;
 grid ($gl, $gb) ($gr, $gt) step=$h phase=corner style=grid;
 
+// 圆先于轴、也先于刻度：源码里的次序是网格、圆、轴、刻度（`\draw (0,0) circle`
+// 写在两条 `\draw[->]` 前面）。刻度数字的白底要压住圆周，就得画在圆的后头 ——
+// 这条次序不是排版偏好，是"后画的压在上面"直接给出来的。
+point ($cx, $cy) name=o;
+point ($px, $py) name=p;
+point ($px, $cy) name=f;
+point ($tx, $ty) name=t;
+circle (o) r=$r stroke=text_secondary width=1.2;
+
 // 两条轴，各长出去半格，箭头只挂在有端点的 path 上。
 style axis = stroke=text_secondary width=1.4 cap=round arrow=end;
 line (50, $cy) (470, $cy) style=axis;
@@ -316,13 +338,6 @@ math (480, $( $cy - 8 )) "x" size=14 color=text_secondary anchor=w;
 math ($cx, 500) "y" size=14 color=text_secondary anchor=c;
 
 layer 1;
-point ($cx, $cy) name=o;
-point ($px, $py) name=p;
-point ($px, $cy) name=f;
-point ($tx, $ty) name=t;
-
-circle (o) r=$r stroke=text_secondary width=1.2;
-
 // 扇形从圆心起，半径 r/2.6；`inner=0` 就是实心的那块，不是环。
 // 原图的角是绿的（`anglecolor` = green!50!black），橙留给了正切线 —— 两条
 // 都暖的话，读者分不清哪块是角、哪条是线。
@@ -390,7 +405,7 @@ $ cargo test --test tutorials
 | 坐标代数 `-\|` `\|-` `+` `!t!` | （这张图没用；`figures/callout.hxs` 用） | 正常；算子在局部坐标里做 |
 | 形状锚点 `(名字.方位)` | （这张图没用；`figures/callout.hxs` 用） | 正常；九个方位，圆的落在圆上 |
 | `style` 与逐条覆盖 | `grid`、`axis`、`tick` | 正常；`style=` 是起点，不是锁死 |
-| `layer` | 0 底图、1 几何、2 文字 | 正常；`splits` 记录了边界 |
+| `layer` | 0 坐标系、1 扇形与三条线、2 文字 | 正常；`splits` 记录了边界 |
 | `let` / `$()` / 三角函数 | 圆心、半径、网格与刻度的落点 | 正常；三角函数收度 |
 | `each` | 七个刻度（三横四竖），两条语句各写一次 | 正常；一组成对取值，展开期折完 |
 | `grid` | 整张网格，一条语句 | 正常；相位挂在框角（`phase=corner`），步长是几何 |
