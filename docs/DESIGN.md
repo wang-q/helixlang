@@ -328,11 +328,12 @@ but not as nice"。
 是方盒子、圆外角，`rect (…) corner=8` 是圆盒子。TikZ 那边也是一样：`rounded corners` 进
 路径构造，`line join` 进图形状态。
 
-上限是唯一一处要选的数。尖的倍数 `1 / sin(半角)` 超过它就从 miter 改画 bevel；TikZ 的
-`miter limit` 初始 10，SVG 的默认是 4，同一个尖在两处一个留着、一个切平。选 10 是因为要画的
-是 TikZ 那张图，代价是每条描边都带 `stroke-miterlimit="10"`——PGF 自己的 SVG 后端也是这么
-写的（`systemlayer/pgfsys-dvisvgm.def:30`），不为同一张图留两个上限。`miter limit=` 这个键
-没做：现在没有一张图要非 10 的数。
+上限也可以改。尖的倍数 `1 / sin(半角)` 超过它就从 miter 改画 bevel；TikZ 的 `miter limit`
+初始 10，SVG 的默认是 4，同一个尖在两处一个留着、一个切平。SVG 量的是同一个比值，所以数
+可以照抄，`miterlimit=` 就是它。SVG 自己的下限是 1，更小的数那边夹到 1，这里报错而不装作
+一样。默认取 10，每条 miter 描边都把这个数写出来（`systemlayer/pgfsys-dvisvgm.def:30` 也
+这么写）；手册那半张图要 25，写 `miterlimit=25`。`join=round` 与 `join=bevel` 上没有尖可切，
+在那两种接头上写它报错。
 
 ### 双线是同一路径画两遍
 
@@ -723,7 +724,7 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 | `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换；八个名字（`:212-266`）各是一个固定的数 |
 | `dash pattern` | 同上 `:326-410` | `on` / `off` 交替的图案，初始 `solid`；`dash phase` 挪起点（`:340`），这里叫 `dashphase=`；`dash expand off` 要 decorations（`:364`），`dotted` 一族是现成图案（`:395`） |
 | `tips` | 同上 `:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点 |
-| `line join` | `pgfmanual-en-tikz-actions.tex:294-320` | 三个值，初始 `miter`；`miter limit` 初始 10，尖的倍数 `1 / sin(半角)` 超过它就改画 bevel |
+| `line join` | `pgfmanual-en-tikz-actions.tex:294-320` | 三个值，初始 `miter`；`miter limit` 初始 10，尖的倍数 `1 / sin(半角)` 超过它就改画 bevel，这里叫 `miterlimit=` |
 | `even odd rule` | `pgfmanual-en-tikz-actions.tex:762`、`:804` | `nonzero rule` 与 `even odd rule` 是两个开关，前者是默认；奇偶按穿过次数，非零按方向 |
 | `double` | `pgfmanual-en-tikz-actions.tex:515-538` | 同一条路径画两遍：先 `2 × 线宽 + 芯宽` 描边框色，再按芯宽描芯色；`double distance` 初始 0.6pt，这里叫 `core=`，不写即线宽 |
 | `at` + `anchor` | `pgfmanual-en-tikz-shapes.tex:1427-1481` | "新节点 south 与旧节点 north 正好差 1cm"；`node distance` 默认 `1cm and 1cm` |

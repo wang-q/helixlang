@@ -214,6 +214,21 @@ fn core_is_the_width_of_the_stroke_inside_a_doubled_one() {
 }
 
 #[test]
+fn miterlimit_moves_the_ceiling_on_a_spike() {
+    let fig = ok("line (0,0) (10,0) (0,2) stroke=text miterlimit=25;");
+    let Item::Line { style, .. } = &fig.items[0] else {
+        panic!("第一个图元应该是线");
+    };
+    assert_eq!(style.miterlimit, 25.0);
+    // 只有 miter 会伸出尖来，别的接头没有可切的东西。
+    let message = err("line (0,0) (10,0) (0,2) stroke=text join=round miterlimit=25;");
+    assert!(message.contains("`miterlimit=`"), "{message}");
+    // SVG 的上限从 1 起，小于 1 的数在那边没有意思。
+    let message = err("line (0,0) (10,0) (0,2) stroke=text miterlimit=0.5;");
+    assert!(message.contains("`miterlimit=`"), "{message}");
+}
+
+#[test]
 fn fillrule_takes_two_words() {
     use helixlang::ir::FillRule;
     let fig = ok("line (0,0) (10,0) (0,5) fill=text fillrule=evenodd;");

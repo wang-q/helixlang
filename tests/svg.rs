@@ -165,6 +165,21 @@ fn a_core_of_its_own_widens_the_doubled_pile() {
     assert!(out.contains("stroke-width=\"7\""), "芯是 `core=`：\n{out}");
 }
 
+/// miter 的上限总要写出来：SVG 的默认是 4，不是 TikZ 的 10。
+#[test]
+fn the_miter_ceiling_is_written_and_can_be_moved() {
+    let out = drawn("line (0, 0) (20, 0) (0, 5) width=4;");
+    assert!(
+        out.contains(r#"stroke-miterlimit="10""#),
+        "默认是十倍线宽：\n{out}"
+    );
+    let out = drawn("line (0, 0) (20, 0) (0, 5) width=4 miterlimit=25;");
+    assert!(
+        out.contains(r#"stroke-miterlimit="25""#),
+        "写了的数照抄：\n{out}"
+    );
+}
+
 /// 数圈规则只跟面走：没有面的路径写不写它都一样，所以不写出来。
 #[test]
 fn the_fill_rule_is_only_written_where_there_is_a_fill() {

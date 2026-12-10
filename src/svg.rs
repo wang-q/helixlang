@@ -551,7 +551,12 @@ fn paint(style: &Style, defs: &mut String) -> String {
             // 10), and PGF's own SVG backend writes the ten out for exactly
             // this reason. Without it a five-point stroke on a sharp angle
             // would cut its tip off here and keep it there.
-            Join::Miter => attrs.push_str(" stroke-miterlimit=\"10\""),
+            Join::Miter => {
+                attrs.push_str(&format!(
+                    " stroke-miterlimit=\"{}\"",
+                    fmt(style.miterlimit)
+                ));
+            }
             Join::Round => attrs.push_str(" stroke-linejoin=\"round\""),
             Join::Bevel => attrs.push_str(" stroke-linejoin=\"bevel\""),
         }

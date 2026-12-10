@@ -365,6 +365,7 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `arrow` | `start` / `end` / `both` / `none`（仅 `line`（不闭合）/ `curve` / `bend` / `arc`，且要有一条描边：默认墨给的算，`stroke=none` 的不算；其余图元与 `line … close` 都报“没有端点”） | `none` |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
 | `join` | `miter` / `round` / `bevel`：拐角怎么连，见下「折角」 | `miter` |
+| `miterlimit` | 数（不小于 1，仅 `join=miter`）：尖最多伸出顶点的倍数，越过就改画 bevel，TikZ 的 `miter limit`；SVG 自己的默认是 4，所以这个数总要写出来 | `10` |
 | `double` | 颜色：给这条描边一个芯，`stroke=` 的颜色成边框（见下「双线」） | 无（单线） |
 | `core` | 数：双线中间那道芯的宽度，TikZ 的 `double distance`；整条 `2 × width + core` 宽，两边边框各一个 `width`。没有 `double=` 时报错 | 等于 `width` |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角 | `0` |
@@ -409,9 +410,10 @@ rect (c1 left 60) size=(24, 24) name=e1;
 一个半径半个线宽的圆，`bevel` 在两个外角之间切一刀。TikZ 的 `line join` 是同一个键，初始值
 也是 miter。`cap=` 只管两端；两条语句只是共用一个点时没有拐角可连，那个缺口与这两个键都无关。
 
-尖角顶着 miter 会伸出顶点之外：顶点到尖是半个线宽除以半角的正弦。这个倍数超过十倍线宽就
-改画 bevel。TikZ 的上限叫 `miter limit`，初始值 10；这里没有这个键，十倍写死。SVG 自己的
-默认上限是 4，所以每条描边都带 `stroke-miterlimit="10"`，浏览器才画得出与 TikZ 一样长的尖。
+尖角顶着 miter 会伸出顶点之外：顶点到尖是半个线宽除以半角的正弦。这个倍数超过上限就改画
+bevel。上限是 `miterlimit=`，TikZ 的 `miter limit`，初始值 10，要一个不小于 1 的数；`join`
+不是 `miter` 时写它报错。SVG 自己的默认上限是 4，所以每条 miter 描边都把这个数写出来，
+浏览器才画得出与 TikZ 一样长的尖。
 
 **双线。** `double=` 给描边一个芯，路径因此画两遍：先按 `2 × width + core` 描一遍 `stroke=`，
 再用 `double=` 的颜色在中间描一遍 `core` 宽，剩下边框、芯、边框，不写 `core=` 时各一个线宽。
@@ -1912,8 +1914,6 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   会用到）。要，就得先定"名字空间不分种类"这条规则。
 - **正文与公式混排**：现在拆成两条语句、坐标各自给。真要"半径 r 的圆"这种，得有一条
   `row` 语句按顺序横排若干盒子，那时才有统一的行盒。
-- **`miter limit=`**：十倍是写死的（TikZ 的初始值）。手册把它调到 25 的那半张图画不出。
-  触发条件：第一张非 10 不可的图。
 - **包围盒与 clip**：图超出 `size` 时现在不裁；渲染端按 `size` 摆位，超出部分自己溢出。
   是否要 `clip`，等出现第一张溢出的图再定。
 - **`bend` 的两端各自松紧**：`out looseness=` / `in looseness=` 与 `min distance=` 没做，

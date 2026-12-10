@@ -221,6 +221,10 @@ pub struct Style {
     pub cap: Cap,
     /// Corner joins.
     pub join: Join,
+    /// How far a miter may run past the vertex, in multiples of the line width,
+    /// before the corner turns into a bevel. TikZ's `miter limit`, initially 10;
+    /// SVG measures the same ratio but stops at 4 by default.
+    pub miterlimit: f32,
     /// The core of a doubled stroke, `None` for a single one. The stroke itself
     /// is the border: with a `bg` core a light line reads as two parallel ones,
     /// with a `bg` border and a coloured core it reads as one line with a gap
@@ -248,6 +252,7 @@ impl Default for Style {
             arrow: Arrow::No,
             cap: Cap::Butt,
             join: Join::Miter,
+            miterlimit: 10.0,
             double: None,
             core: None,
             fillrule: FillRule::NonZero,

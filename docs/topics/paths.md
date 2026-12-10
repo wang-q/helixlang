@@ -369,30 +369,34 @@ line (165, 13) (195, 66) (225, 13) width=16 stroke=text;
 ### 尖角
 
 `miter` 的尖伸多远只看角度，不看线宽：顶点到尖的距离是半个线宽除以半角的正弦，倍数就是
-`1 / sin(半角)`。倍数越过十倍就退成 `bevel`，尖被一条直线切掉。TikZ 把这个十倍叫
-`miter limit`，初始值 10（`pgfmanual-en-tikz-actions.tex:307`）；这里没有这个键，值固定
-是 10。
+`1 / sin(半角)`。倍数越过了上限就退成 `bevel`，尖被一条直线切掉。上限是 `miterlimit=`，
+TikZ 的 `miter limit`，初始值 10（`pgfmanual-en-tikz-actions.tex:307`）；SVG 的默认是 4，
+所以每条 miter 描边都把这个数写出来。
 
 ```hxs
 rect (0, 0) (240, 90) fill=bg;
-line (55, 52) (195, 68) (55, 84) width=6 stroke=text;
-line (55, 6) (195, 16) (55, 26) width=6 stroke=text;
+line (50, 5.2) (150, 16.6) (50, 28) width=4 stroke=text;
+line (50, 40) (150, 47.2) (50, 54.4) width=4 stroke=text;
+line (50, 66.4) (150, 73.6) (50, 80.8) width=4 stroke=text miterlimit=25;
 ```
 
 <!-- fig miter -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
 <rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
-<path d="M 55 -52 L 195 -68 L 55 -84" fill="none" stroke="#f2f7ff" stroke-width="6" stroke-miterlimit="10"/>
-<path d="M 55 -6 L 195 -16 L 55 -26" fill="none" stroke="#f2f7ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 50 -5.2 L 150 -16.6 L 50 -28" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
+<path d="M 50 -40 L 150 -47.2 L 50 -54.4" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
+<path d="M 50 -66.4 L 150 -73.6 L 50 -80.8" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="25"/>
 </svg>
 <!-- /fig -->
 
-两条折线一样粗，都从左边折回来。上面那条的半角 6.5°，倍数 8.8，尖留着，伸到顶点右边 26；
-下面那条的半角 4.1°，倍数 14，越过十倍，那一截被切掉，末端是平的。
+三条折线一样粗，都从左边折回来，半角依次是 6.5°、4.1°、4.1°。第一条的倍数 8.8，在 10 之内，
+尖留着，伸出顶点右边 18；第二条的倍数 14，越过 10，那一截切平，末端是一条短竖线；第三条与
+第二条同形，上限调到 25，尖又长出来，伸出 28。
 
-SVG 自己的默认上限是 4，上面那条在裸的 SVG 里也会被切平；文件里每条描边都写着
-`stroke-miterlimit="10"`，所以浏览器画出的尖与 TikZ 一样长。手册 `miter limit=25` 那半张图
-演示的是同一道坎：按默认的上限画，那个 10.07 倍的尖是斜切，调到 25 才留住。
+不写 `miterlimit=` 时是 10，不是 SVG 的 4：同一个 8.8 倍的尖，浏览器按自己的默认会切平
+（PGF 的 SVG 后端也为这个原因把它写出来，`systemlayer/pgfsys-dvisvgm.def:30`）。手册 175 页
+那半张图是两条一样的浅 V，一条按默认上限、一条 `miter limit=25`；这里把三种情形排成一列：
+8.8 留着、14 切平、14 调上限之后又留住。
 
 ### 虚线
 
@@ -581,8 +585,6 @@ line (182, 79) (162, 17.5) (214.3, 55.5) (149.7, 55.5) (202, 17.5) fill=accent f
 
 手册这两章还有几项，这里不实现：
 
-- **`miter limit=`**：上限固定是 10，也就是 TikZ 的初始值；手册把它调到 25 的那半张图这里
-  画不出。等一张非 10 不可的图。
 - **`rounded corners` 的中途开关**：`corner=` 一条语句一个值，一条折线不能一半圆一半尖；
   手册的第二个参数（四角各自不同的半径）也没有。
 - **`grid` 的一向关掉**：`step=` 两向都要大于 0，手册的 `grid [ystep=0]` 只画竖线

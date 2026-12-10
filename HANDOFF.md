@@ -5,7 +5,14 @@
 
 ## 这一轮落了什么
 
-- **`core=`**（本次提交）。TikZ 的 `double distance`（`pgfmanual-en-tikz-actions.tex:552`）数的
+- **`miterlimit=`**（本次提交）。TikZ 的 `miter limit`（`pgfmanual-en-tikz-actions.tex:307`），
+  初始 10：尖的倍数越过它就改画 bevel。SVG 量的是同一个比值，数照抄；它自己的下限是 1、
+  默认是 4，所以每条 miter 描边都把这个数写出来，默认仍是 10，五份金样与二十张卡一个字节
+  没动。`join=round` / `join=bevel` 上写它报错，那里没有尖可切。`paths.md` 的「尖角」从两条
+  换成三条：半角 6.5°、4.1°、4.1°，8.8 倍留着、14 倍切平、14 倍配 `miterlimit=25` 又留住；
+  手册 175 页那半张图（两条浅 V、一条默认一条 25）因此画得出。页尾「没有的」与 `HELIXLANG.md`
+  未决里的 `miter limit=` 一并删掉。
+- **`core=`**（上一次提交）。TikZ 的 `double distance`（`pgfmanual-en-tikz-actions.tex:552`）数的
   不是两条线之间的空当，是第二遍那条芯的厚度：第一遍画 `2 × width + core`，所以边框永远是
   各一个线宽。键名叫 `core=` 而不叫 `double distance`，它说清改的是芯。不写时等于 `width`，
   整条三倍宽，五份金样与已有的十九张卡一个字节没动。没有 `double=` 时写它报错：没有芯可调。
@@ -152,8 +159,8 @@
   （TikZ 算两个边界点、中间插 move-to，`pgfmanual-en-tikz-coordinates.tex:437`；IR 现在一条
   语句只有一段连续路径），与形状自己的 `rotate=`（几何转、字的位置转、字形不转）。
   `ellipse` 已经做了。
-- **小件**：`miter limit=`（十倍写死，手册 175 页那半张图要 25）、`hit=`、`row` 混排、
-  `brace`、`node distance`。先做哪个看有没有一张图等着用，不要按清单顺序补。
+- **小件**：`hit=`、`row` 混排、`brace`、`node distance`。先做哪个看有没有一张图等着用，
+  不要按清单顺序补。
 - **明确不做**：自定义坐标系（要执行代码的钩子，与“坐标编译期折成数”冲突）、通用路径
   交点（采样答案随步长抖，与逐字节金样冲突）、`hxs --pdf`（`svgpdf` 的输入仍是 SVG
   文件，省不掉一次序列化）。
@@ -180,6 +187,9 @@ $ python tools/manual.py 147 --panels          # 对照手册时
 
 ## 这一轮踩过的
 
+- **python 的 `write_text` 在 Windows 会把整份文件写成 CRLF。** `tests/topics.rs` 逐字节比
+  页面里的图，CRLF 于是报"两边一样长，却比不相等（行尾的空白？）"，而每一行看着都对。
+  改文档用 `newline="\n"`，或者直接读写 bytes。
 - **文档与代码说过两套话，是逐条对照翻出来的。** `HELIXLANG.md` 的未决清单写着"`cap=round`
   只管端头，折角按 miter"，`src/svg.rs` 却在 `cap=round` 时把 `linejoin` 也写成 round。
   两处都像是有意为之，只有拿手册的 `line cap` / `line join` 两个键去比，才知道该信哪一处

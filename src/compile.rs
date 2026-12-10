@@ -3998,7 +3998,7 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 45] = [
+pub const KEY_NAMES: [&str; 46] = [
     "stroke",
     "fill",
     "width",
@@ -4006,6 +4006,7 @@ pub const KEY_NAMES: [&str; 45] = [
     "arrow",
     "cap",
     "join",
+    "miterlimit",
     "double",
     "core",
     "fillrule",
@@ -4737,6 +4738,30 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 Join::Miter
             }
         };
+    }
+    if let Some(k) = keys.take("miterlimit") {
+        // TikZ's `miter limit`, initially 10: how far a spike may run past the
+        // vertex, in multiples of the line width, before the join turns into a
+        // bevel. SVG measures the same ratio, but its own floor is 1 and its
+        // own default 4, so this number is always written out under `miter`.
+        match k.value {
+            Some(Value::Num(n)) if n >= 1.0 => {
+                if style.join == Join::Miter {
+                    style.miterlimit = n as f32;
+                } else {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "`miterlimit=` 只在 `join=miter` 上有意义".to_string(),
+                    });
+                }
+            }
+            _ => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`miterlimit=` 要一个不小于 1 的数，SVG 的上限从 1 起".to_string(),
+            }),
+        }
     }
     if let Some(k) = keys.take("opacity") {
         if let Some(Value::Num(n)) = k.value {
