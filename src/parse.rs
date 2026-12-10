@@ -219,6 +219,21 @@ pub enum Atom {
     Ident(String),
 }
 
+/// One thing on a `row`: prose, or a formula.
+///
+/// A row is a line of boxes laid side by side, so a piece carries only what it
+/// says; the row's keys give all of them their size, colour and gap. A formula
+/// takes no keys of its own for the same reason: two formulas on one line are
+/// set the same way, and a display formula in the middle of a sentence is not
+/// what the statement is for.
+#[derive(Clone, Debug, PartialEq)]
+pub enum RowPiece {
+    /// Prose, as written between the quotes.
+    Text(String),
+    /// A formula, handed to the math engine verbatim.
+    Math(String),
+}
+
 /// Statement kinds the parser produces.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Stmt {
@@ -262,6 +277,17 @@ pub enum Stmt {
         /// The least either reach may be, however tight the looseness: PGF's
         /// `min distance`, zero when nothing asks for a floor.
         min_dist: f32,
+        /// Options.
+        keys: Vec<Key>,
+        /// Line the statement starts on, for diagnostics.
+        line: u32,
+    },
+    /// `row p { "…"; math "…"; … };`
+    Row {
+        /// Where the row's baseline starts, at its left end.
+        at: Coord,
+        /// The boxes, in the order they are laid.
+        pieces: Vec<RowPiece>,
         /// Options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.
@@ -492,6 +518,7 @@ impl Stmt {
             | Stmt::Curve { line, .. }
             | Stmt::Bend { line, .. }
             | Stmt::Brace { line, .. }
+            | Stmt::Row { line, .. }
             | Stmt::Arc { line, .. }
             | Stmt::Wedge { line, .. }
             | Stmt::Rect { line, .. }
@@ -968,6 +995,61 @@ impl Parser {
             .unwrap_or((self.last_line, 1))
     }
 
+    /// The pieces of a `row`, between its braces.
+    ///
+    /// A bare string is prose; `math "…"` is a formula. There is nothing else
+    /// a cell can be: a row is one line of a table, and a line of a table is
+    /// words, formulas, and the `;` that tells them apart.
+    fn row_body(&mut self) -> Result<Vec<RowPiece>, Diag> {
+        let mut pieces = Vec::new();
+        loop {
+            self.skip_semi();
+            let Some(tok) = self.peek().cloned() else {
+                return Err(Diag {
+                    line: self.last_line,
+                    col: 1,
+                    msg: "`row` 的 `{` 没有收尾的 `}`".to_string(),
+                });
+            };
+            match tok.tok {
+                Tok::RBrace => {
+                    self.at += 1;
+                    return Ok(pieces);
+                }
+                Tok::Str(s) => {
+                    self.at += 1;
+                    pieces.push(RowPiece::Text(s));
+                }
+                Tok::Ident(word) if word == "math" => {
+                    self.at += 1;
+                    let Some(next) = self.bump() else {
+                        return Err(Diag {
+                            line: tok.line,
+                            col: tok.col,
+                            msg: "`math` 后面要一个 \"…\"：这一格排什么公式".to_string(),
+                        });
+                    };
+                    let Tok::Str(s) = next.tok else {
+                        return Err(Diag {
+                            line: next.line,
+                            col: next.col,
+                            msg: "`math` 后面要一个 \"…\"：这一格排什么公式".to_string(),
+                        });
+                    };
+                    pieces.push(RowPiece::Math(s));
+                }
+                _ => {
+                    return Err(Diag {
+                        line: tok.line,
+                        col: tok.col,
+                        msg: "`row` 的 `{ }` 里只放 \"…\" 与 math \"…\"，用 `;` 隔开"
+                            .to_string(),
+                    });
+                }
+            }
+        }
+    }
+
     fn statement(&mut self) -> Result<Stmt, Diag> {
         let (line, col) = self.here();
         let Some(tok) = self.bump() else {
@@ -1052,6 +1134,53 @@ impl Parser {
             });
         }
         let atoms = self.atoms()?;
+        if word == "row" {
+            let mut at = None;
+            let mut keys = Vec::new();
+            for atom in atoms {
+                match atom {
+                    Atom::Coord(c) => at = Some(c),
+                    Atom::Key(k) => keys.push(k),
+                    Atom::Str(_) | Atom::Ident(_) => {
+                        return Err(Diag {
+                            line: tok.line,
+                            col: tok.col,
+                            msg: "`row` 写成 `row <左端> 键… { \"…\"; math \"…\"; … }`"
+                                .to_string(),
+                        });
+                    }
+                }
+            }
+            let Some(at) = at else {
+                return Err(Diag {
+                    line: tok.line,
+                    col: tok.col,
+                    msg: "`row` 要一个起点：这一行的左端落在哪".to_string(),
+                });
+            };
+            if !self.eat(&Tok::LBrace) {
+                let (line, col) = self.here();
+                return Err(Diag {
+                    line,
+                    col,
+                    msg: "`row` 后面要有 `{ … }`".to_string(),
+                });
+            }
+            let pieces = self.row_body()?;
+            if pieces.is_empty() {
+                return Err(Diag {
+                    line: tok.line,
+                    col: tok.col,
+                    msg: "`row` 的 `{ }` 是空的：一行至少要一段".to_string(),
+                });
+            }
+            return Ok(Stmt::Row {
+                at,
+                pieces,
+                keys,
+                line: tok.line,
+            });
+        }
         if word == "group" {
             let mut keys = Vec::new();
             for atom in atoms {
@@ -2526,9 +2655,9 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
 }
 
 /// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 18] = [
-    "line", "curve", "bend", "brace", "arc", "wedge", "rect", "grid", "circle", "text",
-    "math", "point", "meet", "tree", "group", "style", "layer", "edges",
+pub const STATEMENTS: [&str; 19] = [
+    "line", "curve", "bend", "brace", "row", "arc", "wedge", "rect", "grid", "circle",
+    "text", "math", "point", "meet", "tree", "group", "style", "layer", "edges",
 ];
 
 fn nearest_suffix(word: &str, candidates: &[&str]) -> String {

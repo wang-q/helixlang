@@ -512,6 +512,30 @@ Times New Roman，九十五个可打印字符一个不差）：量宽用的是�
 只有"后面还跟着一段"的段才写 `textLength`；一段字单独站着时，它多宽是它自己的事。`None` 的段
 在 SVG 里一个字节不变，所以 `figures/` 的金样不动。
 
+### `row` 是一条语句，不是给 `text` 加键
+
+一句话里夹一个公式，比如"半径 `r` 的圆面积是 `πr²`"，是四段：正文、公式、正文、公式。写成四条
+`text` / `math` 要多给三个坐标，而那三个坐标取决于前一段多宽——宽度是排版的结果，作者算不出来。
+所以整行写成一条语句：`row (x, y) size=… gap=… { "…" ; math "…" ; … }`。
+
+三个决定跟着来：
+
+1. **整行一套键。** 字号、颜色、间距属于这一行，不属于某一格；TikZ 的 `matrix` 也是这么想的
+   （`row sep` / `column sep` 在 `\matrix` 上，不在格子上）。
+2. **公式按行内排。** 行内与独立的区别在盒子里面（`\frac` 降一级、`\sum` 的上下限挂到右边），
+   一行里夹的式子要的是行内那种。独立排法已经是 `math` 语句。
+3. **没有新的 IR 变体。** 一条 `row` 发出的是若干个 `Item::Text` 与 `Item::Math`，与手写那几条
+   一模一样：写出端、读回端、`bounds` 都不必知道"它们本来是一行"。`textLength` 的规则照旧
+   用在每一段上，只是这一次"后面还跟着一段"由 `row` 自己知道。
+
+整行落在一条基线上：公式的盒子带 ascent 与 descent，按盒子中心对齐会让 `\frac` 与 `\sqrt` 各
+自沉下去一点，一行字就高低不齐。
+
+空白也按距离处理。一段末尾的空格是这一段的位移，不是字，这与多段字的规则是同一条：`"半径 "`
+的那个空格把下一段推远一个空格的宽度，`gap` 再加在外面。
+
+### 公式不包在嵌套 `<svg>` 里
+
 ### 公式不包在嵌套 `<svg>` 里
 
 一个 `Item::Math` 曾经写出一个嵌套的 `<svg x=… y=… width=… height=… viewBox=…>`。浏览器能显示，
@@ -717,7 +741,7 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 | 类 | 库 | 去向 |
 | --- | --- | --- |
 | 坐标计算 | `calc`、`through`、`intersections`、`fixedpointarithmetic` | `calc` 的 `!t!` / `!1cm!` / `!角度:` / 投影都收了（§坐标与代数）；`through` 是 `circle … through=`；`intersections` 的通用版不做（圆/线/线三对已由 `meet` 闭式覆盖） |
-| 布局 | `positioning`、`fit`、`matrix`、`chains`、`trees`、`mindmap`、`graphs`、`automata`、`petri`、`er`、`circuits`、`folding`、`rdf` | 全是程序式布局。对应物是 `let` + 序列 + `tree`（布局在 Rust 里算，图只收结果）；`fit` 与 `(名字 below 42)` 是其中两个不需要迭代的特例，已经做了 |
+| 布局 | `positioning`、`fit`、`matrix`、`chains`、`trees`、`mindmap`、`graphs`、`automata`、`petri`、`er`、`circuits`、`folding`、`rdf` | 全是程序式布局。对应物是 `let` + 序列 + `tree`（布局在 Rust 里算，图只收结果）；`fit` 与 `(名字 below 42)` 是其中两个不需要迭代的特例，已经做了；`matrix` 的一行是 `row` |
 | 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`；蛇形只做了两点开口线的 `wave=`，括号是 `brace` 一条语句 |
 | 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 只有线性两色（`fill=a..b`）；径向、球面、图案、阴影都各要一套 |
 | 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`；散点标记等第一张要它的图 |
@@ -728,13 +752,13 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 
 ## 还没有的
 
-**等一张图**：`row`（第一句中文夹公式）、`clip`（第一张非裁不可的图）。
+**等一张图**：`clip`（第一张非裁不可的图）。
 
 **等一个触发**：
 
 - `positioning` 的 `node distance`：TikZ 把它放在图的选项里，一处改全图动；我们没有全局选项层。
 - `edge` 一条语句挂多条边：`edges` 已经覆盖"一个点出发"，缺的是"从路径任意点出发"。
-- `text width` 折行：要把排版交给段落算法，中文还要一张避头尾表；先有 `row`。
+- `text width` 折行：要把排版交给段落算法，中文还要一张避头尾表。`row` 是一行，折行要的是多行。
 - `tokens` 与字共处：node 还没有"内容"这个概念。
 - 弧上的字 `auto` / `swap` / `pos=`、`shorten >=`：现在仍手写偏移。
 - 曲线与曲线的交点（三次无闭式，只能采样）。

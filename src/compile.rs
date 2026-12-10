@@ -1814,6 +1814,125 @@ impl Compiler {
                     }),
                 }
             }
+            Stmt::Row {
+                at, pieces, keys, ..
+            } => {
+                let line = stmt.line();
+                let start = self.point(at, xf, line);
+                let mut keys = self.keys(keys.clone());
+                self.no_opacity(&mut keys, "`row`");
+                // One size, one colour and one gap for the whole line: that is
+                // what a row is, next to a handful of `text` and `math` that
+                // happen to stand in a line.
+                let size = keys.num("size", &mut self.diags).unwrap_or(12.0);
+                let face = keys.face(&mut self.diags);
+                let color = keys
+                    .color("color", &mut self.diags)
+                    .flatten()
+                    .unwrap_or(Rgba::rgb(0.95, 0.97, 1.0));
+                let gap = keys.num("gap", &mut self.diags).unwrap_or(6.0);
+                let style = self.resolve_style(&mut keys);
+                self.report_leftovers(&keys);
+                self.no_ends(&style, line, "`row`");
+                // Every piece is laid from the left edge of the one before it,
+                // on one baseline: the row is a line of prose, and a formula in
+                // the middle of it sits on that prose's baseline, not on its
+                // own centre.
+                let mut x = start.x;
+                for (k, piece) in pieces.iter().enumerate() {
+                    let last_piece = k + 1 == pieces.len();
+                    match piece {
+                        parse::RowPiece::Text(text) => {
+                            let lines = match runs::parse(text) {
+                                Ok(lines) => lines,
+                                Err(bad) => {
+                                    self.diags.push(Diag {
+                                        line,
+                                        col: 1,
+                                        msg: bad.msg,
+                                    });
+                                    return;
+                                }
+                            };
+                            if lines.len() != 1 {
+                                self.diags.push(Diag {
+                                    line,
+                                    col: 1,
+                                    msg: "`row` 的一段只有一行：要换行就写两条 `row`"
+                                        .to_string(),
+                                });
+                                return;
+                            }
+                            let runs = &lines[0];
+                            for (i, run) in runs.iter().enumerate() {
+                                let ink = match self.ink(Some(run), color, line) {
+                                    Some(ink) => ink,
+                                    None => continue,
+                                };
+                                // The same two rules as a `text`: the run is its
+                                // ink without its edge spaces, and it starts on a
+                                // whole pixel so the width it was measured at is
+                                // the width the next piece starts from.
+                                let words = run.text.trim();
+                                let lead = face.width(
+                                    font,
+                                    run.cut,
+                                    &run.text
+                                        [..run.text.len() - run.text.trim_start().len()],
+                                    size,
+                                );
+                                if !words.is_empty() {
+                                    let more = !last_piece || i + 1 < runs.len();
+                                    self.push(Item::Text {
+                                        pos: P::new((x + lead).round(), start.y),
+                                        anchor: Anchor::West,
+                                        text: words.to_string(),
+                                        size,
+                                        color: ink,
+                                        face,
+                                        cut: run.cut,
+                                        rotate: 0.0,
+                                        text_length: if more {
+                                            Some(face.width(font, run.cut, words, size))
+                                        } else {
+                                            None
+                                        },
+                                    });
+                                }
+                                x += face.width(font, run.cut, &run.text, size);
+                            }
+                        }
+                        parse::RowPiece::Math(latex) => {
+                            match math::typeset(latex, size, color, MathStyle::Inline) {
+                                Ok(set) => {
+                                    self.push(Item::Math {
+                                        pos: P::new(x.round(), start.y),
+                                        anchor: Anchor::West,
+                                        latex: latex.clone(),
+                                        size,
+                                        color,
+                                        style: MathStyle::Inline,
+                                        metrics: set.metrics,
+                                        parts: set.parts,
+                                    });
+                                    x += set.metrics.width;
+                                }
+                                Err(err) => {
+                                    self.diags.push(Diag {
+                                        line,
+                                        col: 1,
+                                        msg: format!("公式排版失败：{err}"),
+                                    });
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                    if !last_piece {
+                        x += gap;
+                    }
+                }
+            }
             Stmt::Tree {
                 at, newick, keys, ..
             } => {

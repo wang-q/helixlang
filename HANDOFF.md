@@ -5,6 +5,46 @@
 
 ## 这一轮落了什么
 
+- **`row`：一行里排几段**。一句话里夹一个公式（"半径 r 的圆面积是 πr²"）要四段，四条
+  `text` / `math` 得多给三个坐标，而那三个坐标取决于前一段多宽——宽度是排版的结果。所以整行
+  写成一条语句：`row (x, y) size=… gap=… { "…" ; math "…" ; … }`，整行一个字号、一个颜色、一个
+  间距。每一段的宽量出来，下一段从上一段的右边缘再加 `gap` 起；公式按行内排（TeX 的 `$…$`，
+  `\frac` 降一级），与正文落在同一条基线上——按盒子中心对齐会让 `\frac` 与 `\sqrt` 各沉一点。
+  没有新的 IR 变体：发出去的是若干个 `Item::Text` 与 `Item::Math`，与手写那几条一模一样，写出
+  端、读回端、`bounds` 都不必知道"它们本来是一行"，`textLength` 的规则照旧（"后面还跟着一段"
+  这一次由 `row` 自己知道）。段末的空格仍算距离。不收的：一段多行（`\n` 报错）、`group rotate=`
+  之后行不跟着转（与一条 `text` 相同）、逐段的键。`tests/row.rs` 六条；`HELIXLANG.md` §2.5
+  多一节「一行里排几段」，语句表与 `size` / `color` / `gap` 三行键表跟上；`DESIGN.md`
+  「`row` 是一条语句，不是给 `text` 加键」。TikZ 的对应物是 `matrix` 的一行。
+- **`brace`：两点之间的区间括号**（`97b4522`）。TikZ 的 `brace` 是
+  `decorations.pathreplacing` 的一个装饰，装饰器要"沿任意路径按弧长撒东西"，这里不做那一套，
+  所以括号是一条语句：`brace a b amp=n aspect=r mirror`。六段照 PGF
+  （`pgflibrarydecorations.pathreplacing.code.tex:140-176`）：四分之一弯、平走、两段折进尖、从尖
+  出去、平走、四分之一弯；尖在弦的法向上、高出 `amp`，`aspect` 说它落在弦的几分之几处，
+  `mirror` 翻到另一侧。两处细节让短括号好看：肩本来是 `amp` 宽，若 `2 × amp` 放不进各自那半段
+  就缩到那半段的一半（`:143-152`），于是短弦上的括号变扁而不是对折。`tests/brace.rs` 八条；
+  `paths.md` 的「区间括号」一张卡（两条虚线弦，右图 `aspect=0.35` 两半一长一短）。
+- **`bend` 两端各乘各的松紧**（`21606a8`）。`outloose=` / `inloose=` 各乘各的臂长
+  （`tikzlibrarytopaths.code.tex:204-205`）；`looseness=` 是两个的共用值、写在它们上面
+  （`:62-64`）；`mindist=` 是**乘完之后**的下限（`:207-220`），短弦上的弓因此不会被压平。三个
+  负数各自报错。`bend_curve` 的参数一度涨到九个触发 clippy，收成 `Reach { near, far, min }`。
+  `paths.md` 的「转弯」多一张卡：左图 `outloose=2.2 inloose=0.2`（起点那臂沿 45° 走出去很远才
+  转弯，右半段陡得多），右图两条——`looseness=0.12` 几乎成直线、`mindist=22` 被抬成弓。默认折叠
+  回原式，金样一个字节没动。
+- **`centers=`：双线的中心距**（`aa48c00`）。TikZ 的 `double distance between line centers`
+  （`pgfmanual-en-tikz-actions.tex:563`）数的不是芯厚，是两条线的中心距：第一遍 `width +
+  distance`、第二遍 `distance − width`，所以这里 `core = centers − width`，与手册同一个和
+  （`2 × width + core`）。比线宽小就没有芯，报错；与 `core=` 同写是矛盾不是优先级。读的次序是
+  load-bearing：`centers=` 依赖 `width=`，整块因此挪到 `keys.num("width", …)` 之后——第一版读在
+  前面，用默认线宽算，8/4 成了 9/5。`tests/svg.rs` 两条、`tests/dsl.rs` 一条；`paths.md` 的
+  「芯宽」补一张卡（两列三条，左 `core=10` 线宽 1/3/5、右 `centers=12` 同样三条；芯用
+  `double=track` 才看得见变窄）。
+- **两线交在哪**（`f1fd9a8`）。`meet` 的第三对：两条有名字的线，两两直段联立一次二元方程。
+  行列式相对两段长小于 `1e-9` 就是平行（同一条边也是零），跳过；参数都要落在 `[0, 1]`，所以
+  "看上去该在这里"不算；闭合线的收口边算一段，折线可以交两次，`take=` 仍是"哪一侧"不是序号。
+  取边的逻辑从 `rim_stroke` 抽成 `edges_of` 共用，曲线在那里明说"有曲线"、不收。`tests/meet.rs`
+  从"两条线还不收"换成六条；`coordinates.md` 多一张卡：三角形三条中线交于重心，第三条虚线从
+  顶点画到对边中点穿过它。
 - **「颜色」卡**（本次提交）。第 15 章的颜色与 `opacity=` 一直只有键、页上没图。新增一节：
   四条一样大的带子，`accent`、`accent@0.5`、`accent` 加白边、同一句再加 `opacity=0.5`，把
   "一个颜色淡"与"一整套墨一起淡"摆在一起。顺手把 `## 描边` 开头那句"七张卡"换成不数数的
@@ -116,7 +156,7 @@
   soft path 的 3 例、`insert path` 等 5 例。第 15 章能写的是颜色、线宽、`cap`、`dash`、
   `arrow`、`fill` 与 `filldraw`，约 30 例；缺的只剩 `clip`、pattern、shading、`bounding box`，
   都是判过不做的（`line join`、`double`、`even odd rule` 这几轮补上了）。逐条归属见页尾与
-  `DESIGN.md` 的两张表。页上现在二十四张卡：第 14 章十二张、第 15 章十二张。
+  `DESIGN.md` 的两张表。页上的卡按小节分在第 14 章与第 15 章两片里。
 - **相对坐标 `+` 与 `++`**。`line` 的折线逐点从前一点量，`++` 走完更新
   基准点、`+` 不更新；`curve` 的四个点按手册三条基准（首控制点量起点、次控制点量终点、
   终点量起点）；`bend` 只收终点；`edges` 的一臂从块头起点量。只在一条路径内，
@@ -130,7 +170,7 @@
   依赖）。PDF 不作金样：页面尺寸随引擎变。
 - **第 13 章的例子账**。手册这一章 50 个 `codeexample`，能写 21、不做 28、部分 1。
   最大的一块是相对坐标 10 例，已经补上；剩下的是通用交点 5 例、三维与重心 4 例、
-  等价写法 5 例。`docs/topics/coordinates.md` 现有 17 张卡，新增 `### 一步一步`、
+  等价写法 5 例。`docs/topics/coordinates.md` 新增 `### 一步一步`、
   `### 多边形的顶点` 与 `### 连两个形状`（手册 141 页椭圆+圆那幅），`### 垂足` 按手册
   口径重画。
 - **`tools/manual.py`**。`python tools/manual.py 147` 渲一页，`--panels` 只裁示例面板，
@@ -164,9 +204,9 @@
 
 ## 未决
 
-- **第 14 章其余小节**。`bend` 的 `out` / `in` / `looseness` 已落地，还差
-  `out looseness=` / `in looseness=` / `min distance=`；`parabola`、`plot`、`to` 的其余写法
-  仍在不做的一边。
+- **第 14 章其余小节**。`bend` 的 `out` / `in` / `looseness` / `out looseness` /
+  `in looseness` / `min distance` 都已落地；`parabola`、`plot`、`to` 的其余写法仍在不做的
+  一边。
 - **第 15 章剩下的都是判过不做的**：`clip`、pattern、`bounding box`、decorate。颜色、
   `opacity=`、渐变与它的方向这一轮都有卡了。
 - 两条提交标题是坏的：`53df6ed`（379 字符）、`073207d`（406 字符）。`git commit -F`
@@ -180,14 +220,12 @@
 - **`grid` 的相位**。手册让网格挂在原点（`pgfmanual-en-tikz-paths.tex:669`），这里挂在框的
   两角最小值上，理由写在 `src/compile.rs:1277`（框的左边与下边各要有一条线）。改成手册那样
   要先决定数据框的边线从哪儿来。
-- **直线与直线的交点**。圆与圆、圆与直线已有闭式解；两条直线更简单，加上之后画垂足、
-  中线这类图不必再摆辅助线。
 - **手册 142 页那张综合图**（四个形状、三种线）。缺两样：一条折线在中间形状处各裁一次
   （TikZ 算两个边界点、中间插 move-to，`pgfmanual-en-tikz-coordinates.tex:437`；IR 现在一条
   语句只有一段连续路径），与形状自己的 `rotate=`（几何转、字的位置转、字形不转）。
   `ellipse` 已经做了。
-- **小件**：`hit=`、`row` 混排、`brace`、`node distance`。先做哪个看有没有一张图等着用，
-  不要按清单顺序补。
+- **小件**：`node distance`。先做哪个看有没有一张图等着用，不要按清单顺序补。清单里原先
+  那条 `hit=` 是错的：手册第 14、15 章没有这个键，`grep` 只命中散文里的 "hit the path"。
 - **明确不做**：自定义坐标系（要执行代码的钩子，与“坐标编译期折成数”冲突）、通用路径
   交点（采样答案随步长抖，与逐字节金样冲突）、`hxs --pdf`（`svgpdf` 的输入仍是 SVG
   文件，省不掉一次序列化）。
