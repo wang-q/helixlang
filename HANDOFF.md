@@ -1,8 +1,8 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做的是账里 16 章的第一项：箭头的 `.`（线停在哪一支尖上），连带 `<` 与"线穿到最外
-那一支"这条基线。第 16 章因此重数了两小节，从 69 到 71（`09-chapter-account.md`）。仓库没有远端，
+能力。这一轮做的是 16 章 Caps 小节那五支：`Butt Cap`、`Round Cap`、`Triangle Cap`、
+`Fast Round`、`Fast Triangle`。第 16 章因此是 74 / 37（`09-chapter-account.md`）。仓库没有远端，
 历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
@@ -24,8 +24,9 @@
   `align=`）、`math=`、`cut=` / `face=` / `font=` / `color=`。
 - **标注**：`label=` / `labelmath=` / `pin=` / `pinmath=`，位置写角度或方位名，字自己朝外；
   `labeldistance=` / `pindistance=`（默认 `3ex`，随字号走）。
-- **箭头**：`arrow=` 的四个词，或引号里的 TikZ 样式：十支形（`to`、`Stealth`、`Latex`、
-  `Triangle`、`Kite`、`Bar`、`Circle`、`Bracket`、`Hooks`、`_`），一端最多四个，`length=` /
+- **箭头**：`arrow=` 的四个词，或引号里的 TikZ 样式：十五支形——十支箭头（`to`、`Stealth`、
+  `Latex`、`Triangle`、`Kite`、`Bar`、`Circle`、`Bracket`、`Hooks`、`_`）与五支链尾（`Butt Cap`、
+  `Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`），一端最多四个，`length=` /
   `width'` / `inset'` / `angle` / `scale` / `open` / `reversed` / `harpoon` / `slant` 那一套
   选项，`.` 说线停在哪一支，`<` 是止段里倒过来的 `to`（§3.1「箭头样式」）。
 - **描边与填充**：`width=` / `dash=` / `dashphase=` / `cap=` / `join=` / `miterlimit=` /
@@ -40,42 +41,41 @@
 
 ## 这一轮
 
-做的是 `.`：TikZ 把它写在尖的序列里，标出线停在哪一支之前。两件事一起动：
+链尾是尖的一种，尺寸取自线宽，不是常数表。四处一起动：
 
-- **基线改了。** 过去这一端叠了几支尖，线一律停在整叠后面；TikZ 的默认是线穿到最外那一支、
-  停在它的后沿（`pgfmanual-en-tikz-arrows.tex:1537-1539`），写 `.` 才停在里面。裁切量因此多了
-  第 `b` 支的 `inset`（`pgfcorearrows.code.tex:806-824` 的四列算式），`<<<->>>` 与 `<<<->>>>`
-  这一类才画得出。
-- **`.` 与 `<` 读进序列。** `Heads` 加两个 `u8`（`stop_start` / `stop_end`），是点名的尖从外
-  向里的序号，不写为 0；`tips::shortening` 按它累加长度与 `sep`。`<` 是 `>` 的单字符简写，
-  在止段是倒过来那一支，`>-<` 与 `<<.<-.>>>` 都要它。
+- **形。** `TipKind` 加五支，各一段轮廓（`tips::cap`）：平头、半椭圆、楔形，与两个后沿凹进
+  `inset` 的"快速"版本。厚一律是线宽，长半个；`Fast` 两支再加半个当 `inset`。
+- **尾。** `Butt Cap` 与另两支身后多留 0.75 个线宽，那一截盖住描边自己的端帽——`cap=round`
+  的半圆从平头后面探出来，就是这一截把它盖掉的。尾不进 `length`，只进摆放（`tips::footprint`）
+  与裁边。
+- **摆放。** 链尾之间的 `sep` 是 0，几支相接。手册第 220 页那条链的矢量坐标量得出来：三段
+  各 1.25、1.0、1.0 个线宽，首尾相接，最外一支的前沿落在端点。
+- **裁边。** 链尾是实心的却要裁（`Tip::shorten` 收一个线宽），线停在一个线宽之后，落在尾里；
+  `Fast` 两支停在后沿。别的实心尖仍是一个数也不动，金样因此一字不差。
 
-三处偏离与边界：名字后面的 `.` 要隔开（`Stealth[] . Stealth[]`），因为切分规则把 `.` 并进
-名字那一段（`:1420-1429`）；一端两个 `.` 报错，TikZ 让第一个赢（`:1559`），这里的线端只有一个
-数；`. ` 后面的选项无效（`:1569`），读到时跳过。
+偏离与边界：`length=` 在链尾上指主体那一段（尾不跟着变），`Fast` 两支的 `length` 记的是整支
+（TikZ 记主体，差一个 `inset`）；`cap angle=` 没做，`length=` 能给同一个数，记在 `DESIGN.md`
+的「还没有的」。尾的厚按链尾自己的 `width` 算，不是路径的，所以写了 `width=` 两边一起变。
 
-文档：`HELIXLANG.md` §3.1 补 `<` 与"线停在哪一支"两段、`docs/topics/arrows.md` 加一张
-「线停在哪一支」的卡（`HXS_FILL=1` 重出，`fig stacked` 也因基线一起重出）、`DESIGN.md` 加
-「线停在叠起来的哪一支」与核对记录一行、`09-chapter-account.md` 改 16 章的两小节与总数。
+文档：`HELIXLANG.md` §3.1（十五支形、链尾那一段、裁边那条的例外）、§10.2 两行、
+`docs/topics/arrows.md` 加「链尾」一卡（`HXS_FILL=1` 已重出）、`DESIGN.md` 加
+「链尾：厚度是线宽的那几支」与核对记录三行、`09-chapter-account.md` 改 Caps 那一小节与总数。
 
-账：`Specifying the Line End` 5 → 4 例能画，`Specifying Paddings` 5 → 4（那一例要 `bend`，上一
-版记成能画了），净涨 2，16 章是 71 / 40。`<<<->>>` 与 `<<<->>>>` 的线端过去各差一支尖的
-`inset`、没有对上 TikZ，但两行原先都记成能画，数不动。
+账：Caps 5 → 3（另两例是同样的链画在 `to [bend left]` 上），16 章 71 / 40 → 74 / 37；缺口表里
+链尾那一项并入"弯的箭头"，那一项 16 → 18。
 
-验收：`cargo fmt`、`cargo clippy --all-targets`（零警告）、50 个测试块全绿；改了
-`docs/topics/arrows.md` 的图，`HXS_FILL=1 cargo test --test topics` 已重出。
+验收：`cargo fmt`、`cargo clippy --all-targets`（零警告）、50 个测试块全绿。
 
 ## 还差的
 
-- **链尾 `Butt Cap` 一族**：厚度是线宽、长度由线宽与 `angle` 算，5 例。
-- **`bend` / `flex`**：尖的轮廓贴着曲线弯，另一种几何，16 例（含 `Specifying the Line End` 与
-  `Specifying Paddings` 各一）。
+- **`bend` / `flex`**：尖的轮廓贴着曲线弯，另一种几何，18 例（含 Caps 的两条弯链）。
 - **`/.tip` 与 `tips` 库**：定义简写那 8 例的图现在画得出，缺的是"定义"这件事。
 - **标注的选项表**：`label={[red]…}` / `{[name=…]…}`、`every label`、`label position=`。
 - **摆放的其余几样**：`outer sep`、长度算式 `above=2pt+3pt`、只有 `minimum height` 的框。
 - **字的排版**：`align=justify`、`tabular`、`node halign header`、`text height` / `text depth`。
 - **`text` 这个锚点**：它是形状坐标系的原点，而这个语言的形状没有原点，只有中心与两根半轴。
 - **闭合的过点曲线**：首末相接时两端各要一个"外头的邻点"，`spline` 现在只收开口的。
+- **`cap angle=`**：按线宽与张角算链尾的 `length`，`DESIGN.md` 的「还没有的」里有触发条件。
 - **`ex` 还没进变量表**：`$ui_x` 一类没给。
 - **`above=` / `below=` 与 TikZ 同名不同义**：这里是路径法向的位移，TikZ 的 `above` 是
   `anchor=south` 的糖。判一次：改名，还是留着说清。
@@ -85,14 +85,13 @@
 
 ## 下一轮的候选
 
-**链尾 `Butt Cap` 一族（5 例）**。它与 `.` 共用"线端在哪"这件事，刚看过裁切量，接着做省一次
-翻账。五支形是 `Butt Cap` / `Round Cap` / `Triangle Cap` / `Fast Round` / `Fast Triangle`：
-厚度就是线宽，长度由线宽与 `angle` 算，源码在 `libraries/pgflibraryarrows.meta.code.tex`。
-改动面：`src/tips.rs` 的 `TipKind` 加这几支与它们自己的 `outline`，默认尺寸表跟着加，
-`tests/tips.rs` 加正例，`HELIXLANG.md` §3.1 的十支形改个数，`docs/topics/arrows.md` 的十支形
-那张卡加行（`HXS_FILL=1` 重出）。账里 16 章应涨 5。
+**`bend` / `flex`（18 例）**。账里最大的一块，也是链尾与 `Specifying the Line End` 里剩下那
+几例的共同缺口。改动面：尖的轮廓不再是尖自己坐标里的一段直线形，而要贴着端点处的一段弧摆；
+PGF 在 `bend` 模式下按 `visual tip end` 与 `visual back end` 落在路径上（`basiclayer/pgfcorearrows.code.tex:64-84`），
+`bend left` / `flex` 的弧长与曲率由 `pgfmanual-en-tikz-arrows.tex` 的 Bending 一节定。先读手册
+那一节与 `ref/cetz-0.5.3` 有没有对应物，再定是照弧摆还是把轮廓沿弧采样。
 
-之后是 `bend` / `flex`（16 例，另一种几何，要新一套把尖的轮廓贴着曲线弯的算法）。
+之后是 `/.tip` 与 `tips` 库（8 例，缺的是"定义"），与标注的选项表。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子（`DESIGN.md` 的「刻意不跟
 TikZ 的地方」）。
@@ -115,10 +114,12 @@ $ python tools/manual.py 147 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 箭头那几处原文：形与默认尺寸在 `pgflibraryarrows.meta.code.tex:903-910`，两段次序在
-  `pgfmanual-en-tikz-arrows.tex:1380-1383`，`width'` 跟最后一个 `length` 在 `:1144-1160`，
-  尖的四个位置在 `basiclayer/pgfcorearrows.code.tex:64-84`，线端的回退量在 `:806-824`，
-  `.` 的语义在 `pgfmanual-en-tikz-arrows.tex:1537-1569`。
+- 箭头那几处原文：形与默认尺寸在 `pgflibraryarrows.meta.code.tex:903-910`，五支链尾在
+  `:1286`、`:1335`、`:1377`、`:1423`、`:1453`，两段次序在 `pgfmanual-en-tikz-arrows.tex:1380-1383`，
+  `width'` 跟最后一个 `length` 在 `:1144-1160`，尖的四个位置在
+  `basiclayer/pgfcorearrows.code.tex:64-84`，线端的回退量在 `:806-824`，`.` 的语义在
+  `pgfmanual-en-tikz-arrows.tex:1537-1569`，链尾的两个示例在 `:2405`、`:2422`、`:2454`，
+  第 220 页有它们的矢量坐标（`pymupdf` 的 `get_drawings` 直接读得到）。
 - 装饰的两端与 CeTZ 的 path 装饰，行号在 `DESIGN.md` 的核对记录里（「装饰的两端」「CeTZ 的
   path 装饰」）。
 - 组的盒子的参考：PGF 的 `local bounding box` 在 `pgfmoduleshapes.code.tex:1147`，CeTZ 的

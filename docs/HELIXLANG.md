@@ -593,9 +593,10 @@ line (0, 0) (100, 0) arrow="-{Stealth[length=8, open]}";
 （`src/tips.rs`），键的语法在那里不再管用。样式里的数一律是像素，与别处同一个数；TikZ 的
 `5mm` / `10pt` 要先换成像素（1pt = 4/3，1mm = 3.78），换算是调用方的事。
 
-十种尖：`to`（`>`，两支不带面的斜线，TikZ 的默认箭头）、`Stealth`、`Latex`、`Triangle`、
-`Kite`、`Bar`（`|`）、`Circle`（`o`）、`Bracket`、`Hooks`，与 `_`（什么都不画，只留它那一份
-间隔）。`Straight Barb` 是 `to` 的另一个名字，`latex` / `stealth` 是小写的旧名，指同一支。
+十五种尖：`to`（`>`，两支不带面的斜线，TikZ 的默认箭头）、`Stealth`、`Latex`、`Triangle`、
+`Kite`、`Bar`（`|`）、`Circle`（`o`）、`Bracket`、`Hooks`，`_`（什么都不画，只留它那一份
+间隔），与五支链尾 `Butt Cap`、`Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`。
+`Straight Barb` 是 `to` 的另一个名字，`latex` / `stealth` 是小写的旧名，指同一支。
 名字里的空格照写。`<` 也是 `to`：尖的坐标系本来就朝路外，所以同一支形在起点读出来就是朝后
 的；写在止段时它是倒过来的那一支（TikZ 的 `-<`）。
 
@@ -620,15 +621,26 @@ line (0, 0) (100, 0) arrow="-{Stealth[length=8, open]}";
 `bend` / `flex` / `flex'` 报错：它们要尖的轮廓贴着曲线弯，而这里只有切线。`opacity` 也报错：
 整句的 `opacity=` 已经管到尖了。
 
+链尾的尺寸跟着这条路径的线宽：厚是 `width`，长是半个线宽，`Fast` 两支再加半个线宽的
+`inset`。它们身后还各留 0.75 个线宽，这一截盖住描边自己的端帽。链尾之间不留间隔（`sep` 是
+0），所以 `-{Round Cap[] . Fast Round[] Fast Round[]}` 是相接的一串。`length=` 在链尾上仍指
+主体那一段，尾不跟着变。
+
+```hxs
+line (0, 0) (100, 0) width=10 cap=round arrow="-Butt Cap";
+line (0, 0) (100, 0) width=10 arrow="-{Round Cap[] . Fast Round[]}";
+```
+
 **叠起来与线停在哪儿。** 一端最多四个尖：`->>`、`>>>`、`-{Stealth[] Latex[]}`。起止两段的
 次序是相反的——起那段第一个写的最靠外，止那段最后一个写的最靠外，所以
 `arrow="Stealth[] Latex[]-Latex[] Stealth[]"` 是对称的；这也是 TikZ 的读法
 （`pgfmanual-en-tikz-arrows.tex:1380`）。相邻两个之间的距离是里头那个的 `sep`。
 
 空心的尖把线裁短：线停在 `length − inset` 处，尖自己仍落在路径的端点上。`to` `Bar`
-`Bracket` `Hooks` 与写了 `open` 的尖都是这样。实心的尖把线头盖住，路径一个数也不动——这也是
-金样在改了箭头之后一字不差的原因。裁的量沿端点的切线量（TikZ 的 `quick`），所以曲线上的
-线头也停在切线方向上，而不是弦上。
+`Bracket` `Hooks` 与写了 `open` 的尖都是这样。别的实心的尖把线头盖住，路径一个数也不动——
+这也是金样在改了箭头之后一字不差的原因。链尾是例外：它厚一个线宽，描边自己的圆端帽会从平头
+后面探出来，所以线也裁短，停在它的尾里，`Fast` 两支正好停在它们的后沿。裁的量沿端点的切线
+量（TikZ 的 `quick`），所以曲线上的线头也停在切线方向上，而不是弦上。
 
 不写 `.` 时线穿到最外那一支，停在它的后沿：`<<<` 是三支都被线穿过，线一直走到最外那一支，
 `->>` 的两支也是（TikZ 的"线总是停在最后一支尖上"，
@@ -644,9 +656,9 @@ line (0, 0) (100, 0) arrow="<<<->.";
 `.` 偏到序列的内端（止段写 `.>>>`，起段写 `<.`）时，线停在所有尖的后面，与不写 `.` 一样。
 `.` 后面可以跟方括号，但里面什么也不管用；一端只写一个 `.`，写两个报错。
 
-**不认的**：`bend` / `flex`（贴着曲线弯）、`Butt Cap` / `Round Cap` 一类链尾、`foo /.tip`
-简写与 `>=`、`Computer Modern Rightarrow` 与 `Implies`。缺的是另一种几何或另一层名字，
-不是这一段的写法；第 16 章 111 例因此是 71 / 40（`design/09-chapter-account.md`）。
+**不认的**：`bend` / `flex`（贴着曲线弯）、`foo /.tip` 简写与 `>=`、`Computer Modern
+Rightarrow` 与 `Implies`。缺的是另一种几何或另一层名字，不是这一段的写法；第 16 章 111 例
+因此是 74 / 37（`design/09-chapter-account.md`）。
 
 **折角。** 一条语句里的拐角按 `join=` 画：`miter` 把两条边的外沿延长到相交，`round` 在顶点放
 一个半径半个线宽的圆，`bevel` 在两个外角之间切一刀。TikZ 的 `line join` 是同一个键，初始值
@@ -2375,14 +2387,15 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 - 一个尖（`ir::Tip`）记的是**一支形与它的尺寸**：哪一种（`TipKind`）、沿轴多长、横向多宽、
   后沿收进多少、自己那一笔多粗、填什么、倒不倒、只画半边还是要整个、歪多少。全是数，所以
   `Style` 仍是 `Copy`，一条路径的样式不带着一摞字符串走。
-- 十支形在 `src/tips.rs` 里各是一小段轮廓，画在尖自己的坐标系里：尖在原点，线沿 `−x` 退。
+- 十五支形在 `src/tips.rs` 里各是一小段轮廓，画在尖自己的坐标系里：尖在原点，线沿 `−x` 退。
   `svg.rs` 只把这套坐标放到端点上去（`x` 沿 `dir`、`y` 沿它的左手），两个出口因此共用一份
-  几何，`y` 的翻转仍只有一处。
+  几何，`y` 的翻转仍只有一处。五支链尾的尺寸取自线宽，身后那一截尾另算（`tips::footprint`），
+  因为摆放要按整支、`length=` 只指主体。
 - `geom::head_len` 与 `geom::ARROW_HEAD_HALF` 现在是**默认那一支**的两个数（`Triangle`，
   `6 + 2w` 长、`0.84` 宽）。它们留在 `geom` 的理由没变：那是"箭头长什么样"，不是某个出口
   的事。
 - 空心的尖把路径裁短（`compile.rs` 的 `shortened`）：线停在 `length − inset`，尖仍在端点。
-  实心的尖把线头盖住，路径不动。
+  实心的尖把线头盖住，路径不动；链尾两者都不是，它实心却要裁，见 §3.1「箭头样式」。
 - `arrow=` 的引用样式由 `src/tips.rs` 读，TikZ 的语法原样；一个端最多四个尖。
 
 **为什么**：尺寸有三个来源（一个数、线宽的几倍、长度的几分之几），乘出来的顺序还有讲究

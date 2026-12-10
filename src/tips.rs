@@ -161,9 +161,10 @@ pub(crate) fn read(
 
 /// How much of the path each end gives up to its tips.
 ///
-/// Zero when the tip is filled: it covers the end of the line, so the picture
-/// is the same either way and the `d` string stays what it was. An open tip
-/// leaves the line visible, and the line has to stop at its own back.
+/// Zero when nothing needs it: a filled tip covers the end of the line, so the
+/// picture is the same either way and the `d` string stays what it was, and the
+/// goldens rest on that string. An open tip leaves the line visible, and a cap
+/// wears the line's own width, so both of those move it; see [`Tip::shorten`].
 ///
 /// The line reaches the outermost tip unless a `.` says otherwise — TikZ's rule
 /// — so the tips further in are threaded by it. The dot's count is the tip the
@@ -175,22 +176,20 @@ pub(crate) fn shortening(heads: &Heads, arrow: Arrow, width: f32) -> (f32, f32) 
             return 0.0;
         }
         let (tips, n) = heads.list(end, width);
-        if n == 0 || !tips[..n].iter().any(Tip::is_open) {
+        if n == 0 || !tips[..n].iter().any(|t| t.shorten(width) > 0.0) {
             return 0.0;
         }
         let b = (stop as usize).min(n);
-        let mut back = 0.0;
-        for (i, t) in tips[..n].iter().enumerate() {
-            if i > b {
-                break;
-            }
-            back += t.length;
-            if i < b {
-                back += t.sep;
-            }
-        }
+        let mut back: f32 = tips[..b].iter().map(|t| t.length + t.sep).sum();
         if b < n {
-            back -= tips[b].inset;
+            // A filled tip that is not a cap is not asked to move the line: it
+            // covers the end either way. The line runs to its back all the same,
+            // because the tips outside it are threaded.
+            back += if tips[b].is_open() || tips[b].is_cap() {
+                tips[b].shorten(width)
+            } else {
+                tips[b].length
+            };
         }
         back.max(0.0)
     };
@@ -388,6 +387,11 @@ fn kind_of(name: &str) -> Option<TipKind> {
         "Bracket" => TipKind::Bracket,
         "Hooks" | "Hook" => TipKind::Hook,
         "_" => TipKind::Space,
+        "Butt Cap" | "butt cap" => TipKind::ButtCap,
+        "Round Cap" | "round cap" => TipKind::RoundCap,
+        "Triangle Cap" | "triangle cap" => TipKind::TriangleCap,
+        "Fast Round" | "fast round" => TipKind::FastRound,
+        "Fast Triangle" | "fast triangle" => TipKind::FastTriangle,
         _ => return None,
     })
 }
@@ -427,6 +431,12 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         TipKind::Bracket => (2.0, 4.0),
         TipKind::Hook => (4.0, 4.0),
         TipKind::Space => (0.0, 0.0),
+        // Caps are the line's own width: their body is half of it
+        // (`defaults = {length = +0pt .5}`), and a fast one is that again,
+        // because its inset is another half (`pgflibraryarrows.meta.code.tex:1335`、
+        // `:1453`).
+        TipKind::ButtCap | TipKind::RoundCap | TipKind::TriangleCap => (0.0, 0.5),
+        TipKind::FastRound | TipKind::FastTriangle => (0.0, 1.0),
     };
     let length = dim + lwf * w;
     let (lf, wlwf) = match kind {
@@ -440,11 +450,20 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         TipKind::Bracket => (0.6, 0.0),
         TipKind::Hook => (0.0, 0.0),
         TipKind::Space => (0.0, 0.0),
+        // As thick as the line, and no wider.
+        TipKind::ButtCap
+        | TipKind::RoundCap
+        | TipKind::TriangleCap
+        | TipKind::FastRound
+        | TipKind::FastTriangle => (0.0, 1.0),
     };
     let width = lf * length + wlwf * w;
     let inset = match kind {
         TipKind::Stealth => 0.325 * length,
         TipKind::Kite => 0.25 * length,
+        // The fast caps are set forward by half a line width, which is what
+        // scoops their back out (`inset = +0pt .5`).
+        TipKind::FastRound | TipKind::FastTriangle => 0.5 * w,
         _ => 0.0,
     };
     let line = match kind {
@@ -454,6 +473,10 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         TipKind::To | TipKind::Bar | TipKind::Bracket | TipKind::Hook => w,
         _ => 0.0,
     };
+    // Caps sit edge to edge: their bodies are exactly the line's width, so a
+    // stack of them reads as one end. Every other tip keeps the padding TikZ
+    // gives it, which is where the gap in `>>` comes from.
+    let sep = if kind.is_cap() { 0.0 } else { 1.173 + 0.3 * w };
     Tip {
         kind,
         length,
@@ -469,7 +492,7 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         swap: false,
         slant: 0.0,
         arc: 180.0,
-        sep: 1.173 + 0.3 * w,
+        sep,
     }
 }
 
@@ -518,13 +541,15 @@ fn apply(mut tip: Tip, o: Opts, f: Frame) -> Tip {
     if let Some(s) = o.width_of {
         width = s.at(f, length);
     }
-    // The default inset is a fraction of the length (`Stealth` sets `inset'` to
+    // A `Stealth`'s default inset is a fraction of the length (`inset'` is
     // `0 0.325`), so a new length moves it unless the inset was named itself.
-    let mut inset = if tip.length > 0.0 {
-        tip.inset * (length / tip.length)
-    } else {
-        0.0
-    };
+    // A cap's inset is half a line width, and stays put.
+    let mut inset =
+        if matches!(tip.kind, TipKind::Stealth | TipKind::Kite) && tip.length > 0.0 {
+            tip.inset * (length / tip.length)
+        } else {
+            tip.inset
+        };
     if let Some(s) = o.inset {
         inset = s.at(f);
     }
@@ -756,6 +781,120 @@ pub enum Cmd {
     Close,
 }
 
+/// The strip a cap reaches behind its own body, to cover the stroke's own cap.
+///
+/// TikZ's drawing code for the three plain caps starts three quarters of a line
+/// width behind the body (`\pgfpathmoveto{-0.75\pgflinewidth}`, in
+/// `pgflibraryarrows.meta.code.tex:1308`、`:1348`、`:1399`); the fast two have no
+/// tail, because their back is scooped rather than covered.
+fn tail(t: &Tip) -> f32 {
+    match t.kind {
+        TipKind::ButtCap | TipKind::RoundCap | TipKind::TriangleCap => {
+            0.75 * t.width.max(0.0)
+        }
+        _ => 0.0,
+    }
+}
+
+/// How far behind its front one tip reaches: its own length, and the tail a cap
+/// adds. This is what the next tip in a stack is placed against.
+pub(crate) fn footprint(t: &Tip) -> f32 {
+    t.length + tail(t)
+}
+
+/// The five caps, in the tip's own frame.
+///
+/// A cap's body runs back from the path's end and is one line width thick; the
+/// three plain ones add a tail that covers the stroke's cap. The two fast ones
+/// are a body set forward by `inset` with the back between its two ends scooped
+/// out, which is what lets one nest behind the last
+/// (`pgflibraryarrows.meta.code.tex:1346-1355`、`:1466-1488`).
+fn cap(t: &Tip) -> Vec<Cmd> {
+    use crate::ir::P;
+    let l = t.length.max(0.0);
+    let h = (t.width * 0.5).max(0.0);
+    let back = -l - tail(t);
+    let mut cmds = Vec::new();
+    match t.kind {
+        TipKind::ButtCap => {
+            cmds.push(Cmd::Move(P::new(back, h)));
+            cmds.push(Cmd::Line(P::new(0.0, h)));
+            cmds.push(Cmd::Line(P::new(0.0, -h)));
+            cmds.push(Cmd::Line(P::new(back, -h)));
+            cmds.push(Cmd::Close);
+        }
+        TipKind::RoundCap => {
+            // A half ellipse of semiaxes `l` and `h` on the end of the tail.
+            let k = 0.552_284_8;
+            cmds.push(Cmd::Move(P::new(back, h)));
+            cmds.push(Cmd::Line(P::new(-l, h)));
+            cmds.push(Cmd::Curve(
+                P::new(-l + k * l, h),
+                P::new(0.0, k * h),
+                P::new(0.0, 0.0),
+            ));
+            cmds.push(Cmd::Curve(
+                P::new(0.0, -k * h),
+                P::new(-l + k * l, -h),
+                P::new(-l, -h),
+            ));
+            cmds.push(Cmd::Line(P::new(back, -h)));
+            cmds.push(Cmd::Close);
+        }
+        TipKind::TriangleCap => {
+            cmds.push(Cmd::Move(P::new(back, h)));
+            cmds.push(Cmd::Line(P::new(-l, h)));
+            cmds.push(Cmd::Line(P::new(0.0, 0.0)));
+            cmds.push(Cmd::Line(P::new(-l, -h)));
+            cmds.push(Cmd::Line(P::new(back, -h)));
+            cmds.push(Cmd::Close);
+        }
+        TipKind::FastRound => {
+            // The body's round part is `l - inset` long; behind it, the back is
+            // scooped by a half ellipse of the same radii.
+            let k = 0.552_284_8;
+            let ins = t.inset.clamp(0.0, l);
+            let m = l - ins;
+            cmds.push(Cmd::Move(P::new(-l, h)));
+            cmds.push(Cmd::Line(P::new(-m, h)));
+            cmds.push(Cmd::Curve(
+                P::new(-m + k * m, h),
+                P::new(0.0, k * h),
+                P::new(0.0, 0.0),
+            ));
+            cmds.push(Cmd::Curve(
+                P::new(0.0, -k * h),
+                P::new(-m + k * m, -h),
+                P::new(-m, -h),
+            ));
+            cmds.push(Cmd::Line(P::new(-l, -h)));
+            cmds.push(Cmd::Curve(
+                P::new(k * m - l, -h),
+                P::new(-ins, -k * h),
+                P::new(-ins, 0.0),
+            ));
+            cmds.push(Cmd::Curve(
+                P::new(-ins, k * h),
+                P::new(k * m - l, h),
+                P::new(-l, h),
+            ));
+            cmds.push(Cmd::Close);
+        }
+        TipKind::FastTriangle => {
+            let ins = t.inset.clamp(0.0, l);
+            cmds.push(Cmd::Move(P::new(-l, h)));
+            cmds.push(Cmd::Line(P::new(-l + ins, h)));
+            cmds.push(Cmd::Line(P::new(0.0, 0.0)));
+            cmds.push(Cmd::Line(P::new(-l + ins, -h)));
+            cmds.push(Cmd::Line(P::new(-l, -h)));
+            cmds.push(Cmd::Line(P::new(-ins, 0.0)));
+            cmds.push(Cmd::Close);
+        }
+        _ => {}
+    }
+    cmds
+}
+
 /// The outline of one tip, in its own frame.
 pub fn outline(t: &Tip) -> Vec<Cmd> {
     use crate::ir::P;
@@ -882,6 +1021,13 @@ pub fn outline(t: &Tip) -> Vec<Cmd> {
                 cmds.push(Cmd::Line(P::new(w, -h)));
             }
             cmds.push(Cmd::Close);
+        }
+        TipKind::ButtCap
+        | TipKind::RoundCap
+        | TipKind::TriangleCap
+        | TipKind::FastRound
+        | TipKind::FastTriangle => {
+            cmds = cap(t);
         }
     }
     let slant = t.slant;

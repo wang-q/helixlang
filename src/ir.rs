@@ -134,6 +134,32 @@ pub enum TipKind {
     Hook,
     /// Nothing at all, but the padding its `sep` asks for: TikZ's `_`.
     Space,
+    /// A flat end as wide as the line: TikZ's `Butt Cap`.
+    ButtCap,
+    /// A half ellipse at the end: TikZ's `Round Cap`.
+    RoundCap,
+    /// A wedge at the end: TikZ's `Triangle Cap`.
+    TriangleCap,
+    /// A round bump whose back is scooped, for stacking behind a `Round Cap`:
+    /// TikZ's `Fast Round`.
+    FastRound,
+    /// The same for a `Triangle Cap`: TikZ's `Fast Triangle`.
+    FastTriangle,
+}
+
+impl TipKind {
+    /// Whether this kind is one of the caps: an end that wears the line's own
+    /// width rather than a size of its own.
+    pub fn is_cap(self) -> bool {
+        matches!(
+            self,
+            TipKind::ButtCap
+                | TipKind::RoundCap
+                | TipKind::TriangleCap
+                | TipKind::FastRound
+                | TipKind::FastTriangle
+        )
+    }
 }
 
 /// What fills one arrow tip.
@@ -255,16 +281,29 @@ impl Tip {
         }
     }
 
-    /// How much of the line this tip swallows, from its tip backwards.
+    /// Whether this tip is one of the caps: an end that wears the line's own
+    /// width rather than a size of its own.
+    pub fn is_cap(&self) -> bool {
+        self.kind.is_cap()
+    }
+
+    /// How much of the line this tip swallows, from its front backwards.
     ///
     /// TikZ calls the difference between the tip end and the visual end the
-    /// inset: the line stops at `length - inset`, which for a `Stealth` is
-    /// where its back notch sits.
-    pub fn shorten(&self) -> f32 {
-        if self.is_open() {
-            (self.length - self.inset).max(0.0)
-        } else {
-            0.0
+    /// inset: an open tip stops the line at `length - inset`, which for a
+    /// `Stealth` is where its back notch sits. A cap's body is filled, but the
+    /// stroke's own round cap would still poke out of it: the three plain caps
+    /// pull the stroke half a line width past their back, where their tail
+    /// hides it, and the two fast ones stop it at their back
+    /// (`pgflibraryarrows.meta.code.tex:1296`、`:1341`、`:1387`、`:1460`).
+    pub fn shorten(&self, width: f32) -> f32 {
+        match self.kind {
+            TipKind::ButtCap | TipKind::RoundCap | TipKind::TriangleCap => {
+                self.length + 0.5 * width
+            }
+            TipKind::FastRound | TipKind::FastTriangle => self.length,
+            _ if self.is_open() => (self.length - self.inset).max(0.0),
+            _ => 0.0,
         }
     }
 }

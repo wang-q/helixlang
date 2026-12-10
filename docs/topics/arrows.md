@@ -3,7 +3,7 @@
 一条开路径的两端各可以挂一串尖。尖是一个形加几个尺寸；`arrow=` 收的是 TikZ 那段箭头样式，
 两段之间有一个 `-`，左边管起点、右边管终点。这一页对着手册第 16 章 Arrows（190–222 页）看，
 按小节顺序收语言里有的那部分：十支形、哪一端、尺寸从哪来、空心的尖把线停在哪儿、怎么叠、
-线停在叠起来的哪一支、在曲线上朝哪边。样式文本的语法在
+线停在叠起来的哪一支、链尾、在曲线上朝哪边。样式文本的语法在
 [`../HELIXLANG.md`](../HELIXLANG.md) §3.1「箭头样式」。
 
 每张 SVG 图都由它上面的那段代码生成，`tests/topics.rs` 核对两者是否一致。规则见
@@ -201,7 +201,7 @@ line (150, 36) (282, 36) arrow="-{Bar[] Stealth[]}" stroke=accent width=2;
 <path d="M 150 -68 L 282 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 266.4 -73.15 C 273.42 -71.19  277.32 -69.03  282 -68 C 277.32 -66.97  273.42 -64.81  266.4 -62.85 Z" fill="#73d9ff"/>
 <path d="M 264.63 -68 L 251.63 -72.88 L 255.85 -68 L 251.63 -63.12 Z" fill="#73d9ff"/>
-<path d="M 150 -36 L 273.23 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 150 -36 L 282 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 282 -36 L 269 -40.88 L 273.23 -36 L 269 -31.12 Z" fill="#73d9ff"/>
 <path d="M 267.23 -40 L 267.23 -32" fill="none" stroke="#73d9ff" stroke-width="2"/>
 </svg>
@@ -309,8 +309,62 @@ line (40, 40) (260, 40) arrow="<<<-.>>>" stroke=accent width=2;
 </svg>
 <!-- /fig -->
 
+## 链尾
+
+链尾是厚度等于线宽的一类尖：`Butt Cap`、`Round Cap`、`Triangle Cap`，与两个"快速"版本
+`Fast Round`、`Fast Triangle`。厚取这条路径的 `width`，长是半个线宽，`Fast` 两支再加半个
+线宽的 `inset`。
+
+`Butt Cap` 把平头盖在线的末端。线自己的端帽由 `cap=` 给，取 `round` 时描边探出半个线宽；
+`-Butt Cap` 把这一截盖掉，末端是平的。`Round Cap` 是一个半椭圆，`Triangle Cap` 是一个三角。
+
+`Fast Round` 与 `Fast Triangle` 的后沿凹进 `inset`，写在别的链尾后面：`-{Round Cap[] . Fast
+Round[] Fast Round[]}` 是一个圆头后面接两个圆凸，与该链尾相接（`sep` 是 0）。
+
+图里五行自上而下是 `-Butt Cap`（线端取 `cap=round`）、`-Round Cap`、`-Triangle Cap`，与
+手册第 220 页那两条 `Fast` 链。
+
+```hxs
+rect (0, 0) (300, 210) fill=bg;
+text (14, 193) "Butt Cap" anchor=west color=text_dim;
+line (120, 192) (250, 192) width=10 cap=round arrow="-Butt Cap" stroke=accent;
+text (14, 158) "Round Cap" anchor=west color=text_dim;
+line (120, 157) (250, 157) width=10 arrow="-Round Cap" stroke=accent;
+text (14, 123) "Triangle Cap" anchor=west color=text_dim;
+line (120, 122) (250, 122) width=10 arrow="-Triangle Cap" stroke=accent;
+text (14, 88) "Fast Round" anchor=west color=text_dim;
+line (120, 87) (250, 87) width=10 arrow="-{Round Cap[] . Fast Round[] Fast Round[]}" stroke=accent;
+text (14, 53) "Fast Triangle" anchor=west color=text_dim;
+line (120, 52) (250, 52) width=10 arrow="-{Triangle Cap[] . Fast Triangle[] Fast Triangle[]}" stroke=accent;
+```
+
+<!-- fig caps -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -210 300 210" width="300" height="210">
+<rect x="0" y="-210" width="300" height="210" rx="0" fill="#04060a"/>
+<text x="14" y="-188.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Butt Cap</text>
+<path d="M 120 -192 L 240 -192" fill="none" stroke="#73d9ff" stroke-width="10" stroke-linecap="round" stroke-miterlimit="10"/>
+<path d="M 237.5 -197 L 250 -197 L 250 -187 L 237.5 -187 Z" fill="#73d9ff"/>
+<text x="14" y="-153.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Round Cap</text>
+<path d="M 120 -157 L 240 -157" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
+<path d="M 237.5 -162 L 245 -162 C 247.76 -162  250 -159.76  250 -157 C 250 -154.24  247.76 -152  245 -152 L 237.5 -152 Z" fill="#73d9ff"/>
+<text x="14" y="-118.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Triangle Cap</text>
+<path d="M 120 -122 L 240 -122" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
+<path d="M 237.5 -127 L 245 -127 L 250 -122 L 245 -117 L 237.5 -117 Z" fill="#73d9ff"/>
+<text x="14" y="-83.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Fast Round</text>
+<path d="M 120 -87 L 220 -87" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
+<path d="M 240 -92 L 245 -92 C 247.76 -92  250 -89.76  250 -87 C 250 -84.24  247.76 -82  245 -82 L 240 -82 C 242.76 -82  245 -84.24  245 -87 C 245 -89.76  242.76 -92  240 -92 Z" fill="#73d9ff"/>
+<path d="M 230 -92 L 235 -92 C 237.76 -92  240 -89.76  240 -87 C 240 -84.24  237.76 -82  235 -82 L 230 -82 C 232.76 -82  235 -84.24  235 -87 C 235 -89.76  232.76 -92  230 -92 Z" fill="#73d9ff"/>
+<path d="M 217.5 -92 L 225 -92 C 227.76 -92  230 -89.76  230 -87 C 230 -84.24  227.76 -82  225 -82 L 217.5 -82 Z" fill="#73d9ff"/>
+<text x="14" y="-48.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Fast Triangle</text>
+<path d="M 120 -52 L 220 -52" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
+<path d="M 240 -57 L 245 -57 L 250 -52 L 245 -47 L 240 -47 L 245 -52 Z" fill="#73d9ff"/>
+<path d="M 230 -57 L 235 -57 L 240 -52 L 235 -47 L 230 -47 L 235 -52 Z" fill="#73d9ff"/>
+<path d="M 217.5 -57 L 225 -57 L 230 -52 L 225 -47 L 217.5 -47 Z" fill="#73d9ff"/>
+</svg>
+<!-- /fig -->
+
 ## 不认的
 
-`bend` / `flex`（尖自己跟着曲线弯）、`Butt Cap` 与 `Round Cap` 一类链尾、`foo /.tip` 这种给尖
-起名字的写法、`>=` 与 `Computer Modern Rightarrow`、`Implies`。缺的是另一种几何或另一层名字，
-不是这一段样式的写法。
+`bend` / `flex`（尖自己跟着曲线弯）、`foo /.tip` 这种给尖起名字的写法、`>=` 与
+`Computer Modern Rightarrow`、`Implies`。缺的是另一种几何或另一层名字，不是这一段样式的
+写法。

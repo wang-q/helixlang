@@ -469,7 +469,7 @@ fn stack(out: &mut String, end: geom::End, style: &Style, which: Arrow) {
     for tip in &tips[..n] {
         let at = P::new(end.tip.x - end.dir.0 * back, end.tip.y - end.dir.1 * back);
         tip_at(out, tip, at, end.dir, style);
-        back += tip.length + tip.sep;
+        back += tips::footprint(tip) + tip.sep;
     }
 }
 

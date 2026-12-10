@@ -9,7 +9,13 @@
 use helixlang::{Arrow, Style, TipFill, TipKind, compile};
 
 fn style(src: &str) -> Style {
-    let doc = format!("line (0, 0) (100, 0) stroke=text width=1 {src};");
+    style_at(1.0, src)
+}
+
+/// The same, on a line of a given width: a cap wears the line's width, so its
+/// own size changes with it.
+fn style_at(width: f32, src: &str) -> Style {
+    let doc = format!("line (0, 0) (100, 0) stroke=text width={width} {src};");
     let figure = match compile(&doc) {
         Ok(f) => f,
         Err(d) => panic!(
@@ -34,7 +40,11 @@ fn diags(src: &str) -> Vec<helixlang::Diag> {
 }
 
 fn svg_of(body: &str) -> String {
-    let doc = format!("line (0, 0) (100, 0) stroke=text width=1 {body};");
+    svg_at(1.0, body)
+}
+
+fn svg_at(width: f32, body: &str) -> String {
+    let doc = format!("line (0, 0) (100, 0) stroke=text width={width} {body};");
     match compile(&doc) {
         Ok(f) => helixlang::svg::to_svg(&f),
         Err(d) => panic!(
@@ -73,6 +83,16 @@ fn points(line: &str) -> Vec<(f32, f32)> {
     nums.chunks(2).map(|p| (p[0], p[1])).collect()
 }
 
+/// The span in x of one path, whatever its numbers mean.
+fn span_of(line: &str) -> (f32, f32) {
+    points(line)
+        .iter()
+        .map(|p| p.0)
+        .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), x| {
+            (lo.min(x), hi.max(x))
+        })
+}
+
 /// Where the stroke (the first path) ends, in the writer's coordinates.
 fn stroke_end(svg: &str) -> f32 {
     let line = svg
@@ -103,7 +123,7 @@ fn the_default_head_is_the_triangle_this_language_always_drew() {
     assert!((tip.width - 6.72).abs() < 1e-4, "{}", tip.width);
     assert_eq!(tip.kind, TipKind::Triangle);
     assert!(!tip.is_open(), "a filled head covers the line's end");
-    assert_eq!(tip.shorten(), 0.0, "so the line is not shortened");
+    assert_eq!(tip.shorten(1.0), 0.0, "so the line is not shortened");
 }
 
 #[test]
@@ -144,7 +164,7 @@ fn to_is_the_barbed_head_and_it_stops_the_line_at_its_own_back() {
     assert_eq!(tip.kind, TipKind::To);
     assert!(tip.is_open(), "a barb is two strokes, not a fill");
     assert!(tip.line > 0.0, "so it is stroked");
-    assert!((tip.shorten() - tip.length).abs() < 1e-4);
+    assert!((tip.shorten(1.0) - tip.length).abs() < 1e-4);
 
     let svg = svg_of("arrow=\"-to\"");
     // 4 + 4.5·w … the width here is 1, so the line gives up 8.5 of its 100.
@@ -206,7 +226,11 @@ fn an_open_tip_stops_the_line_at_its_inset() {
     let tip = s.heads.end[0];
     assert_eq!(tip.fill, TipFill::Open);
     assert!((tip.inset - 6.5).abs() < 1e-3, "{}", tip.inset);
-    assert!((tip.shorten() - 13.5).abs() < 1e-3, "{}", tip.shorten());
+    assert!(
+        (tip.shorten(1.0) - 13.5).abs() < 1e-3,
+        "{}",
+        tip.shorten(1.0)
+    );
 
     let svg = svg_of("arrow=\"-{Stealth[open, length=20]}\"");
     // The line stops at length − inset; the tip itself still reaches the end.
@@ -376,6 +400,8 @@ fn a_dot_between_filled_tips_moves_nothing() {
 fn a_spec_that_cannot_be_drawn_says_so() {
     for (src, want) in [
         ("arrow=\"-Stelth\"", "不认识"),
+        // A cap's name has a space in it; TikZ splits it the same way.
+        ("arrow=\"-ButtCap\"", "不认识"),
         ("arrow=\"-{Stealth[bend]}\"", "bend"),
         (
             "arrow=\"-{Stealth[] Stealth[] Stealth[] Stealth[] Stealth[]}\"",
@@ -429,5 +455,148 @@ fn harpoon_keeps_half_and_swap_changes_which_half() {
         points(&heads(&tri)[0]).len(),
         3,
         "half a triangle keeps the middle of its back edge"
+    );
+}
+
+/// A cap is a tip whose thickness is the line's own width, and whose body is
+/// half of it. TikZ declares five of them in `pgflibraryarrows.meta.code.tex`
+/// (`1286`、`1335`、`1377`、`1423`、`1453`), all off the same `length = +0pt .5`.
+#[test]
+fn a_cap_is_as_thick_as_the_line_it_ends() {
+    let s = style_at(10.0, "arrow=\"-Butt Cap\"");
+    let tip = s.heads.end[0];
+    assert_eq!(tip.kind, TipKind::ButtCap);
+    assert!(tip.is_cap());
+    assert!(
+        (tip.length - 5.0).abs() < 1e-4,
+        "half the line: {}",
+        tip.length
+    );
+    assert!(
+        (tip.width - 10.0).abs() < 1e-4,
+        "the line's width: {}",
+        tip.width
+    );
+    assert_eq!(tip.sep, 0.0, "caps sit edge to edge");
+
+    // A fast cap is that much again, because its inset is another half.
+    let s = style_at(10.0, "arrow=\"-Fast Round\"");
+    let tip = s.heads.end[0];
+    assert!((tip.length - 10.0).abs() < 1e-4, "{}", tip.length);
+    assert!((tip.inset - 5.0).abs() < 1e-4, "{}", tip.inset);
+
+    // The tail a plain cap wears is not part of its length, so a later
+    // `length=` still means the body (TikZ's `length=.5ex` in the manual's
+    // samples leaves the tail where it was).
+    let s = style_at(10.0, "arrow=\"-{Round Cap[length=20]}\"");
+    assert!((s.heads.end[0].length - 20.0).abs() < 1e-4);
+    let svg = svg_at(10.0, "arrow=\"-{Round Cap[length=20]}\"");
+    let (lo, hi) = span_of(&heads(&svg)[0]);
+    assert!(
+        (hi - 100.0).abs() < 1e-3 && (lo - (100.0 - 20.0 - 7.5)).abs() < 1e-3,
+        "a 20-long body and the 0.75 line widths of tail reach {lo}..{hi}"
+    );
+}
+
+/// A stroke under a cap has to stop where the cap covers it: a cap is filled,
+/// but the renderer's own round cap would still poke out of its flat face
+/// (`pgflibraryarrows.meta.code.tex:1341`).
+#[test]
+fn the_stroke_stops_under_a_cap() {
+    let svg = svg_at(10.0, "cap=round arrow=\"-Butt Cap\"");
+    // One line width back, so the round ink reaches the cap's body and no
+    // further.
+    let stop = stroke_end(&svg);
+    assert!(
+        (stop - 90.0).abs() < 1e-3,
+        "the ink ends at {stop}, want 90"
+    );
+    assert!(
+        svg.contains("stroke-linecap=\"round\""),
+        "the line's own cap is round:\n{svg}"
+    );
+    let (lo, hi) = span_of(&heads(&svg)[0]);
+    assert!(
+        (lo - 87.5).abs() < 1e-3 && (hi - 100.0).abs() < 1e-3,
+        "the cap covers {lo}..{hi}: 1.25 line widths, the last of them over the ink"
+    );
+    // The body is a rectangle as thick as the line.
+    let corners: Vec<f32> = points(&heads(&svg)[0]).iter().map(|p| p.1).collect();
+    assert!(
+        corners.iter().any(|y| (y + 5.0).abs() < 1e-3)
+            && corners.iter().any(|y| (y - 5.0).abs() < 1e-3),
+        "half a line width either side of the axis: {corners:?}"
+    );
+}
+
+/// `Round Cap` is a half ellipse on the end of the tail, `Triangle Cap` a
+/// wedge; the drawn body is what the manual's samples vary with `length=`
+/// (`pgflibraryarrows.meta.code.tex:1300-1320`、`:1390-1420`).
+#[test]
+fn the_plain_caps_are_a_half_ellipse_and_a_wedge() {
+    let round = svg_at(10.0, "arrow=\"-Round Cap\"");
+    let head = &heads(&round)[0];
+    assert_eq!(head.matches('C').count(), 2, "two quarter curves: {head}");
+    assert_eq!(
+        head.matches('L').count(),
+        2,
+        "along the top, then back along the tail"
+    );
+
+    let wedge = svg_at(10.0, "arrow=\"-Triangle Cap\"");
+    let head = &heads(&wedge)[0];
+    assert!(!head.contains('C'), "a wedge is straight edges: {head}");
+    let apex = points(head)
+        .iter()
+        .filter(|p| (p.0 - 100.0).abs() < 1e-3)
+        .count();
+    assert_eq!(apex, 1, "one point at the path's end: {head}");
+    // The triangle's base is one body behind its point, and the tail behind it.
+    let (lo, hi) = span_of(head);
+    assert!(
+        (lo - 87.5).abs() < 1e-3 && (hi - 100.0).abs() < 1e-3,
+        "{lo}..{hi}"
+    );
+}
+
+/// The two fast caps are set forward by half a line width, which scoops their
+/// back out; they are meant to be stacked behind a `Round Cap`
+/// (`pgflibraryarrows.meta.code.tex:1466-1488`, and the manual's own sample
+/// `-{Round Cap[]. Fast Round[] Fast Round[]}`, `pgfmanual-en-tikz-arrows.tex:2422`).
+#[test]
+fn caps_stack_edge_to_edge_so_the_end_reads_as_one() {
+    let svg = svg_at(10.0, "arrow=\"-{Round Cap[] . Fast Round[] Fast Round[]}\"");
+    let stack = heads(&svg);
+    assert_eq!(stack.len(), 3, "{svg}");
+    // From the outermost inwards: two bumps one line width each, then the
+    // round cap, whose tail reaches furthest back. No gaps: `sep` is zero.
+    let want = [(90.0, 100.0), (80.0, 90.0), (67.5, 80.0)];
+    for (head, (lo, hi)) in stack.iter().zip(want) {
+        let (got_lo, got_hi) = span_of(head);
+        assert!(
+            (got_lo - lo).abs() < 1e-3 && (got_hi - hi).abs() < 1e-3,
+            "want {lo}..{hi}, got {got_lo}..{got_hi}: {head}"
+        );
+    }
+    // The line stops at the cap the dot names, which is the innermost one
+    // here: three line widths back, inside its tail.
+    let stop = stroke_end(&svg);
+    assert!(
+        (stop - 70.0).abs() < 1e-3,
+        "the ink ends at {stop}, want 70"
+    );
+
+    // A fast cap alone leaves its scoop open at the back.
+    let fast = svg_at(10.0, "arrow=\"-Fast Triangle\"");
+    let head = &heads(&fast)[0];
+    assert_eq!(
+        points(head).len(),
+        6,
+        "a notched back needs two more points: {head}"
+    );
+    let (lo, hi) = span_of(head);
+    assert!(
+        (lo - 90.0).abs() < 1e-3 && (hi - 100.0).abs() < 1e-3,
+        "{lo}..{hi}"
     );
 }

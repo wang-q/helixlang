@@ -7508,8 +7508,10 @@ fn legs_said(steps: &[Leg]) -> String {
 /// shows are shortened. A filled head covers the end of the line, so moving it
 /// would change the `d` string and not the picture, and the goldens rest on
 /// that string; an open head is hollow, and a line running through it up to the
-/// tip is a different drawing. `length - inset` is how much TikZ gives up, and
-/// the same amount is taken here, along the end's own tangent (TikZ's `quick`).
+/// tip is a different drawing. A cap wears the line's own width, so the stroke
+/// has to stop under it or its round cap pokes out. `length - inset` is how much
+/// TikZ gives up for an open tip and the cap's own length for a cap, and the
+/// same amount is taken here, along the end's own tangent (TikZ's `quick`).
 ///
 /// A tip longer than the last segment stops at that segment's far point: TikZ
 /// eats whole segments and warns, which is a second pass this does not do.

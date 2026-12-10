@@ -592,6 +592,34 @@ PGF 一支尖记四列，其中有 tip end、back end 与 line end（`basiclayer
 `stop_*` 是 `u8`，`Heads` 因此仍是 `Copy` 的值；停在第几支、`sep` 加不加，都在 `shortening`
 里一次算完，写出端不知道 `.` 存在。
 
+### 链尾：厚度是线宽的那几支
+
+五支链尾（`Butt Cap`、`Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`）与别的尖
+同一张表，差在尺寸从哪来：`width` 是这条路径的线宽，`length` 是它的半个，`Fast` 两支再各加
+半个当 `inset`（`libraries/pgflibraryarrows.meta.code.tex:1286`、`:1335`、`:1377`、`:1423`、
+`:1453`）。`width=` 与 `length=` 照样管用，只是初始值不取自常数表。
+
+链尾要在身后多留一截。TikZ 的画法从 `-0.75\pgflinewidth` 起笔（`:1308`、`:1348`、`:1399`），
+这一截的作用是盖住描边自己的端帽：线端取 `cap=round` 时描边探出半个线宽，平头链尾把这一截
+盖掉，末端是平的。这里照留，`tips::tail` 给 0.75 个链尾宽度（初始就是 0.75 个线宽）；它不进
+`length`，`length=` 因此仍指主体，只进摆放与裁边。
+
+摆放按 `tips::footprint`（`length` 加尾），链尾之间的 `sep` 是 0，相邻两支因此相接，连成
+一条。手册第 220 页那条 `-{Round Cap[] . Fast Round[] Fast Round[]}` 的矢量坐标量得出来：三段各
+1.25、1.0、1.0 个线宽，相邻两支的前沿相差一个外头那支的 `length`，最后一段的前沿落在路径的
+端点上。留成别的尖那个 `sep`，三段之间会多出可见的缝。
+
+裁边与实心的尖不同。别的实心尖盖住线头，路径一个数也不动；链尾是实心的，却要裁（`Tip::shorten`）：
+线停在一个线宽之后，落在尾里。`Fast` 两支停在它们的后沿，也就是 `length` 处。不裁的话，
+`cap=round` 的半圆从平头后面探出来，平头链尾盖不住它。
+
+`Fast` 两支的后沿凹进去：`inset` 既是它们相对主体的前移量，也是凹口的深度，画法是两个半椭圆
+（`:1466-1488`）。凹口让它们嵌在前一支后面，末端读成一串凸起。它们的 `length` 在这里记整支，
+TikZ 记主体那一段；写 `length=` 时两边差一个 `inset`。
+
+手册的 `cap angle=` 按线宽与张角反算 `length`（`:1361-1373`），这里没做：`length=` 已经能给
+同一个数，那个键等到有人按角度写再收（见「还没有的」）。
+
 ### 双线是同一路径画两遍
 
 `double=` 的语义照 TikZ：不是两条路径，是同一条画两次——先按 `2 × width + 芯宽` 的全宽描
@@ -1333,7 +1361,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点，节点只有 `text` / `math` |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` / `angles` 要它时按锚点写；`svg.path` 是输入格式 |
 | 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 不在输出模型内 |
-| 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十种尖与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），老式 `arrows` 的 `>=` 与 `tips` 库仍不收 |
+| 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十五种尖（十支箭头与五支链尾）与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），老式 `arrows` 的 `>=` 与 `tips` 库仍不收 |
 
 ## 还没有的
 
@@ -1357,6 +1385,9 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
   （`tikzlibrarydecorations.code.tex:48-49`、`:60-65`），CeTZ 按段换成装饰后的折线，`rest`
   默认 `"LINE"`，剩下那段照画、闭合路径不画（`ref/cetz-0.5.3/src/lib/decorations/path.typ:30`、
   `:143`）。
+- `cap angle=角度`：按线宽与张角算链尾的 `length`（`length = 线宽 / (2 tan(角度/2))`，
+  `pgflibraryarrows.meta.code.tex:1361-1373`）。`Triangle Cap[length=…]` 现在能给同一个数；
+  有人按角度写时收它，省掉自己算正切。
 
 ## 核对记录（PGF 3.1.12）
 
@@ -1383,7 +1414,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `minimum size` | `modules/pgfmoduleshapes.code.tex:896`、`:941-1000` | 它就是“宽、高各一个下限”的 style（`minimum width` / `minimum height`），**不是尺寸**；圆形的半径因此是它的一半，字撑大了才轮到字说话 |
 | 所有名字一张表 | `modules/pgfmoduleshapes.code.tex:69`、`:329`、`:847` | `\coordinate` 就是一种 shape；`\xdef` 覆盖，重名不报 |
 | 两个颜色拼成一个 | `pgfmanual-en-tutorial-chains.tex:16-52` | `red!50!black!50` 是“先掺黑、再掺白”，两刀，不是一次算：`#800000` 再与白对半成 `#C08080`；`black!20` 是`#CCCCCC` |
-| 渐变与箭头 | 同上 `:108-112` | `top color` / `bottom color` 是夹在两个键里的一层竖向 shading；`>={Stealth[round]}` 与 `tip/.style={->,shorten >=1pt}` 说明箭头是个具名形状（我们的三角原本只是"末端那个三角"，现在也是十种具名的尖之一了） |
+| 渐变与箭头 | 同上 `:108-112` | `top color` / `bottom color` 是夹在两个键里的一层竖向 shading；`>={Stealth[round]}` 与 `tip/.style={->,shorten >=1pt}` 说明箭头是个具名形状（我们的三角原本只是"末端那个三角"，现在也是十五种具名的尖之一了） |
 | 路径名 | `frontendlayer/tikz/libraries/tikzlibraryintersections.code.tex:39` | `name path` 在 `\tikz@intersect@namedpaths`，是库不是核心 |
 | `name path` 的语义 | `pgfmanual-en-tikz-coordinates.tex:775-790` | 给路径命名并存几何；与 `name`（只挂 hyperlink）不同；手册第一个例子是椭圆与矩形求交 |
 | `name intersections` | 同上 `:790` 起 | 交点默认命名 `intersection-1`、`-2`…… |
@@ -1398,9 +1429,12 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1806` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape`；写在节点自己的选项里则总适用——`rotate=` 因此把字也转过去，只转边的是 `shape border rotate`（`:690-700`） |
 | `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换；七个名字（`tikz.code.tex:1577-1583`）各是一个固定的数，这里收成 `width=` 的七个取值 |
 | `dash pattern` | 同上 `:326-410` | `on` / `off` 交替的图案，初始 `solid`；`dash phase` 挪起点（`:340`），这里叫 `dashphase=`；十几个现成图案（`tikz.code.tex:1584-1601`）收成 `dash=` 的取值，带点的那些拿线宽当点长，所以读在 `width=` 之后；`dash expand off` 要 decorations（`:364`），不收 |
-| `tips` | 同上 `:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点（我们这边也是了：`ir::Tip` 是十种形之一，见 §10.2） |
+| `tips` | 同上 `:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点（我们这边也是了：`ir::Tip` 是十五种形之一，见 §10.2） |
 | `arrows.meta` 的默认尺寸 | `libraries/pgflibraryarrows.meta.code.tex:903-910` | `Stealth` 是 `length = +3pt 4.5 .8`（3pt 加 4.5 个线宽，外线宽按 .8 折算）、`width' = +0pt .75`（长度的 .75）、`inset' = +0pt .325`；`Kite` 是 `+3.6pt +5.4`、`width' .5`、`inset' .25`；`Triangle` 就是 inset 为 0 的 `Kite`；`Turned Square` 同宽同高 |
 | `arrows.meta` 的 `sep` | 同上 `:329` | 默认 `0.88pt .3 1`；两个尖挨着时量的是**里头那个**的 `sep` |
+| 五支链尾 | `libraries/pgflibraryarrows.meta.code.tex:1286`、`:1335`、`:1377`、`:1423`、`:1453` | `Round Cap` / `Butt Cap` / `Triangle Cap` / `Fast Triangle` / `Fast Round`，五支的 `length` 都是 `+0pt .5`（半个线宽），`Fast` 两支另加 `inset = +0pt .5`；`Butt Cap` 与 `Round Cap` / `Triangle Cap` 的画法从 `-0.75\pgflinewidth` 起笔（`:1308`、`:1348`、`:1399`），那截盖住描边自己的端帽；线端记在 `-.5\pgflinewidth`（`:1296`、`:1341`、`:1387`），`Fast` 两支只在倒过来时才动线端（`:1430`、`:1460`） |
+| 链尾的摆放 | `pgfmanual.pdf` 第 220 页的矢量坐标 | `-{Round Cap[] . Fast Round[] Fast Round[]}` 的三段各占 1.25、1.0、1.0 个线宽，且首尾相接，最外那支的前沿在路径的端点上；几支之间没有 `sep` |
+| `cap angle=` | `libraries/pgflibraryarrows.meta.code.tex:1361-1373` | 把 `length` 设成 `线宽 / (2 tan(角度/2))` |
 | 箭头样的两段次序 | `pgfmanual-en-tikz-arrows.tex:1380-1383` | 起点那段最后写的最靠外，终点那段最后写的最靠里；两段次序相反，所以读的时候把止段倒过来 |
 | `width'` 跟谁 | 同上 `:1144-1160` | 按**最后**的 `length` 算，选项的先后因此有影响；`scale` 乘在别的选项之后，线宽不乘 |
 | `line join` | `pgfmanual-en-tikz-actions.tex:294-320` | 三个值，初始 `miter`；`miter limit` 初始 10，尖的倍数 `1 / sin(半角)` 超过它就改画 bevel，这里叫 `miterlimit=` |

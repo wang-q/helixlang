@@ -2,7 +2,7 @@
 
 状态：记录。这一篇是判「下一项做什么」的依据，不是提议；做法与三张表在
 [`docs/topics/`](../topics/)，判过的取舍在 [`DESIGN.md`](../DESIGN.md) 的「刻意不跟 TikZ 的
-地方」与「还没有的」。第 16 章（箭头）这一轮重数了两小节。
+地方」与「还没有的」。第 16 章（箭头）连着重数了几轮，每轮只动受影响的那一小节。
 
 ## 数法
 
@@ -31,14 +31,14 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 40 | 35 |
-| 16 Arrows | 111 | 71 | 40 |
+| 16 Arrows | 111 | 74 | 37 |
 | 17 Nodes and Edges | 128 | 70 | 58 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
 `rotate=` 后 13 章涨 1（§13.5 末尾那张综合图），跨语句的 `turn` 后 13 章涨 2（§13.8 的 `bend` 与 `plot` 两例），
-命名线宽与命名虚线后 15 章涨 14。箭头里的 `.` 与 `<` 之后 16 章涨 2：两小节逐例重数过，
-账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
+命名线宽与命名虚线后 15 章涨 14。箭头里的 `.` 与 `<` 之后 16 章涨 2，五支链尾之后涨 3：
+两处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
 都能画出同一张图，`flush left` / `flush right` / `flush center` 用 `align=` 加宽度写；
@@ -63,8 +63,15 @@ End` 的五例里四例画得出：`<<<->>>` 的线穿到最外那一支的后�
 例（`-{>>[sep=2pt]}`）。上一版这两行记的是 1 / 4 与 5 / 0：`<<<->>>` 与 `<<<->>>>` 当时
 线端各差一支尖的 `inset` 没有对上，而 `bend` 那两例没有看见。这一轮三例新画得出
 （`<.<<->.>>`、`<<.<-.>>>`、`-{Stealth[] . Stealth[] Stealth[]}`），一例退回去
-（`-{>>[sep=2pt]}` 要 `bend`），净涨 2，16 章因此是 71 / 40。`Defining Shorthands` 那 8 例
-现在名副其实：`-{Stealth[sep] . >>}`、`-{foo[red] . bar}` 与 `>-<` 都要 `.` 或 `<`，过去
+（`-{>>[sep=2pt]}` 要 `bend`），净涨 2。
+
+五支链尾的下一轮把 `Caps` 那一小节重数了。五例里三例画得出：`-Butt Cap`（线端取
+`line cap=round`，链尾把探出来的半圆盖成平头）、`-{Round Cap[]. Fast Round[] Fast Round[]}`
+与 `-{Triangle Cap[]. Fast Triangle[] Fast Triangle[]}`；另两例是同样两条链画在
+`to [bend left]` 上，要 `bend`。16 章因此是 74 / 37。链尾自己不在 `Line Styling` 或
+`Size` 那几小节里出现，别的行不动。
+
+`Defining Shorthands` 那 8 例现在名副其实：`-{Stealth[sep] . >>}`、`-{foo[red] . bar}` 与 `>-<` 都要 `.` 或 `<`，过去
 只是按"把尖直接写进 `arrow=` 就是同一张图"记的。
 
 `spline`（过点曲线）一例也不涨：这五章里与它沾边的只有 15 章 `plot[smooth cycle]` 的双线
@@ -187,7 +194,7 @@ decorations 重排图案。
 | 　Scoping of Arrow Keys | 1 | 0 | 1 |
 | Reference: Mathematical Barbed | 1 | 0 | 1 |
 | 　Geometric | 1 | 1 | 0 |
-| 　Caps | 5 | 0 | 5 |
+| 　Caps | 5 | 3 | 2 |
 
 判据的细节：
 
@@ -205,10 +212,9 @@ decorations 重排图案。
 按缺口分：
 
 - **弯的箭头**：`bend` / `flex` / `flex'` 共 13 例，加上它所在的三张"墙"图（墙面是 pattern）
-  共 16。尖的轮廓要贴着曲线弯，不是把一个直的形摆在切线方向上——这是另一种几何。其中两例
-  在 `Specifying the Line End` 与 `Specifying Paddings` 里（`<<.<->.>>` 与 `-{>>[sep=2pt]}`）。
-- **链尾（caps）**：`Butt Cap` / `Round Cap` / `Triangle Cap` / `Fast Round` /
-  `Fast Triangle`（5）。它们的厚度就是线宽，长度由线宽与 `angle` 算，是"尖"的另一种构造。
+  共 16，再加 `Caps` 里那两条弯线上的 `Fast Round` / `Fast Triangle`，共 18。尖的轮廓要贴着
+  曲线弯，不是把一个直的形摆在切线方向上——这是另一种几何。其中两例在 `Specifying the Line
+  End` 与 `Specifying Paddings` 里（`<<.<->.>>` 与 `-{>>[sep=2pt]}`）。
 - **两支正文字形的尖**：`Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow`（8：
   Overview 1、Size 1、`Line Styling` 6）——它们是 CM 的字形轮廓，不是几何图形。
 - **`tips` 的摆放规则**（7）：空路径、退化路径（一个 move-to）、多子路径、子路径里有闭合的。
@@ -217,13 +223,15 @@ decorations 重排图案。
 - **填充的路径在箭头处不裁**（2，见上）。
 - **`arrows={[bend]}` 的作用域**（1）：源码里就是一个 `...`，没有图。
 
-71 例能画，靠的是这一轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
-十种尖（`to` `Stealth` `Latex` `Triangle` `Kite` `Bar` `Circle` `Bracket` `Hooks` 与空尖
-`_`）、尺寸与形状的十来个键（`length` `width` `width'` `inset` `inset'` `angle` `angle'`
+74 例能画，靠的是这几轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
+十五种尖（`to` `Stealth` `Latex` `Triangle` `Kite` `Bar` `Circle` `Bracket` `Hooks`、空尖
+`_`，与五支链尾 `Butt Cap` `Round Cap` `Triangle Cap` `Fast Round` `Fast Triangle`）、
+尺寸与形状的十来个键（`length` `width` `width'` `inset` `inset'` `angle` `angle'`
 `scale` `scale length` `scale width` `line width` `sep` `slant` `arc`）、翻转与半支
 （`reversed` `harpoon` `left` `right` `swap`）、颜色（`open` `fill` `color` 与一个裸颜色名）、
 线上样式（`round` `sharp` `line cap` `line join`）、`.` 与 `<`（线停在第几支尖上，止段里
-倒过来的 `to`），以及"空心尖把线裁短"这一条几何——不写 `.` 时线穿到最外那一支的后沿。
+倒过来的 `to`），"空心尖把线裁短"这一条几何（不写 `.` 时线穿到最外那一支的后沿），与
+链尾自己的那一条：厚取线宽，线端停在尾里。
 
 ## 页号
 
