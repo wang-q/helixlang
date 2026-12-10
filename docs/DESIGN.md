@@ -870,6 +870,11 @@ TikZ 的 `anchor=` 只有一套词，九个方位加 `base`（`pgfmanual-en-tikz
 读表是调用方的事：`hxs --data a.tsv` 把表变成 `Vars`，再交给 `compile_with`；下游应用做同一件
 事。库一行不用改。
 
+同一个判据也管状态：CeTZ 的 `get-ctx` / `set-ctx`（`ref/cetz-0.5.3/src/draw/grouping.typ:478`）
+与 TikZ 的 `\pgfkeys`、宏，都让一段代码在画图中途读改写画布。那要求文件能被求值，读文件的
+人得跟着执行一遍才知道画了什么。这里没有可在中途改的状态；代价是 `\foreach` 里"边画边改"
+那种写法没有对应物，常见的那一半由 `each` 与序列覆盖。
+
 ### 一张表
 
 - **TSV**，第一行表头。文本列里逗号太常见，CSV 于是必须带引号规则与转义（RFC 4180 的一整套）；
@@ -951,9 +956,11 @@ TikZ 的 `\draw (1,1) grid (3,3)` 一条路径画完，我们用一条 `grid` �
 `take=` 对线也一样是"哪一侧"，不是"第几个"。闭合的 `line` 带收口边——`Path.closed` 只存标志
 不存段，遍历 `segs` 会漏掉最后那条边。
 
-**为什么不做通用的路径交点。** `intersections` 靠采样加二分，答案好坏取决于步长，两条路径谁
-先谁后还决定编号。圆与直段有闭式解，是精确的；通用的那一套等第一张真要"曲线与曲线相交"的
-图。曲线在这里是明说的不收——`edges_of` 报路径的名字，不说"没有交点"。
+**为什么不做通用的路径交点。** `intersections` 靠采样加二分（容差 `0.1pt`，
+`pgflibraryintersections.code.tex:689`），答案好坏取决于步长，两条路径谁先谁后还决定编号。
+圆与直段有闭式解，是精确的：一个交点不能带误差——它会传到 `take=` 的方位判断、端点裁边与
+后续的 `(名字, t)`，一层层放大。采样的代码量与解析求交相当。通用的那一套等第一张真要"曲线
+与曲线相交"的图。曲线在这里是明说的不收——`edges_of` 报路径的名字，不说"没有交点"。
 
 ### `through=`：量的是"多远"
 
@@ -1145,7 +1152,7 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | 透明度组、滤镜 | `opacity` 是逐图元属性，组隔离不做 |
 | `<use>`、外部化 | 没有"引用另一段图"的机制；复用由调用方拼数据 |
 | 单位 `cm`/`pt`/`em` | 坐标就是逻辑 px；单位会让每个数都带换算上下文。名字表内部按 pt 换成 px（`width=thin`），但 `width=` 与 `dash=` 的值仍是一个数或一个名字，DSL 里不出现单位 |
-| 3D、透视 | 不在当前输出模型内 |
+| 3D、透视 | 加一个 z 要动坐标、点、边界、弧长、文字摆放与写出端；要立体图时，调用方先把它投影成二维坐标再写进来，投影矩阵留在调用方 |
 | 正文里的 `$...$`、富文本 | `row` 是一行里并排几段，公式要显式写 `math "…"`；`text` 不偷偷解析 `$` |
 | `plot`（按公式采样） | 坐标槽里放自由变量 = λ；曲线走数据 |
 | `svg` 操作 | `svg.path` 是输入格式，不是一门作图的语法；真要从 SVG 来，读它的是调用方 |
@@ -1153,6 +1160,7 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | `foreach` | 展开期的边界；重复交给序列与 `each` |
 | 重名时静默覆盖 | "改错一个名字只能靠眼睛找" |
 | 超短段静默 | `corner` 在那里只提醒 "inadvertent effects" |
+| 未知键只报存在性 | TikZ 的 `pgfkeys` 只报 "I do not know the key"（`pgfkeys.code.tex:1150`），键在这条语句上有没有意义另由作用域管；这里分两种报：键存在但不属于这条语句，与键根本不存在（后者给出最近的键名）。作者写错的通常是键站错了语句，只说键不存在，会把人引到别处找 |
 | `edge` 算子 | `edges` 是"一个起点挂几条"的那条语句；`edge` 是同一张图的另一种组织，见下 |
 | 标注的选项表 | `label=` `pin=` 是键（见下），但 `[red]` `[centered]` `[name=…]` `[pin edge=…]` 那套方括号选项、`every label` / `every pin edge` 两套样式都不收：它们改的是标注自己怎么画 |
 
@@ -1254,6 +1262,7 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | 路径名 | `frontendlayer/tikz/libraries/tikzlibraryintersections.code.tex:39` | `name path` 在 `\tikz@intersect@namedpaths`，是库不是核心 |
 | `name path` 的语义 | `pgfmanual-en-tikz-coordinates.tex:775-790` | 给路径命名并存几何；与 `name`（只挂 hyperlink）不同；手册第一个例子是椭圆与矩形求交 |
 | `name intersections` | 同上 `:790` 起 | 交点默认命名 `intersection-1`、`-2`…… |
+| `intersections` 的采样 | `libraries/pgflibraryintersections.code.tex:689`、`:12` | 二分容差 `0.1pt`；文件头一处注释说两条曲线各 600 个采样点时还好，超过 700 就失败 |
 | `save path` / `use path` | `pgfmanual-en-tikz-paths.tex:1405-1425` | 内置，把软路径存进宏 |
 | `cycle` | `pgfmanual-en-tikz-paths.tex:242` | "the straight line from the current point to go to the last point specified by a move-to operation" |
 | `pos=` | `pgfmanual-en-tikz-shapes.tex:1866` | 挂在**上一段**上；0 是上一个坐标，1 是当前坐标 |
@@ -1283,6 +1292,7 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 | `plot file` | 同上 `:265-290` | 读 gnuplot 写出的 `.table`；`plot function` 要 gnuplot 与 `--shell-escape` |
 | `ellipse` | `frontendlayer/tikz/tikz.code.tex:3601` | `\pgfpathellipse` 用样条网格逼近，不是 SVG 的 `<ellipse>` |
 | `\foreach` | `pgfmanual-en-pgffor.tex:11-80` | 迭代体在 TeX group 里执行 |
+| `pgfkeys` 不认识的键 | `utilities/pgfkeys.code.tex:1150` | 只报 "I do not know the key … Perhaps you misspelled it"，不判断这个键在这条语句上有没有意义 |
 | 蛇形装饰 | `pgflibrarydecorations.pathmorphing.code.tex:162-207` | 固定宽度的状态，剩下的弦画直线 |
 | 装饰的两端 | `frontendlayer/tikz/libraries/tikzlibrarydecorations.code.tex:48-49`、`:60-65` | `pre length` / `post length` 初始 `0pt`；装饰是一串带 `width` 的状态（`pre` → `main` → `final`），两端各先走那一段直线，剩下的距离归 `main` |
 | CeTZ 的 path 装饰 | `ref/cetz-0.5.3/src/lib/decorations/path.typ:30`、`:143` | 按段把路径换成装饰后的折线；`rest` 默认 `"LINE"`，剩下那段照画直线，闭合路径不加 |
