@@ -109,6 +109,24 @@ pub enum Cap {
     Round,
 }
 
+/// How a stroke turns a corner.
+///
+/// The three answers are TikZ's `line join`. `Miter` extends the two outer
+/// edges until they meet, which makes a sharp angle stick out; the other two
+/// cut it off, one with a flat edge from outer corner to outer corner, the other
+/// with a disc centred on the vertex. A corner whose spike would run past ten
+/// times the line width is bevelled even under `Miter` — that ceiling is what
+/// keeps a hairline spike from reaching across the page.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Join {
+    /// Edges extended to a point: the default, and the sharpest.
+    Miter,
+    /// A disc at the vertex.
+    Round,
+    /// A flat edge across the tip.
+    Bevel,
+}
+
 /// What fills a shape: one flat colour, or a shade from its top down to its
 /// bottom.
 ///
@@ -176,6 +194,8 @@ pub struct Style {
     pub arrow: Arrow,
     /// End caps.
     pub cap: Cap,
+    /// Corner joins.
+    pub join: Join,
 }
 
 impl Default for Style {
@@ -187,6 +207,7 @@ impl Default for Style {
             dash: None,
             arrow: Arrow::No,
             cap: Cap::Butt,
+            join: Join::Miter,
         }
     }
 }

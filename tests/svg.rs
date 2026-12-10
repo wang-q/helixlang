@@ -96,6 +96,28 @@ fn a_dot_with_no_colour_is_not_drawn_in_some_other_one() {
     assert!(!out.contains("<circle"), "没墨的点不该出现：\n{out}");
 }
 
+/// 折角有三种画法，端头只有收不收圆：`join=` 与 `cap=` 是两个键。miter 是 SVG 的
+/// 默认值，可上限不是——SVG 停在四倍线宽，TikZ 是十倍——所以类型不必写，上限要写。
+#[test]
+fn a_join_writes_its_type_and_keeps_the_ceiling() {
+    let out = drawn("line (0, 0) (20, 30) (40, 0) width=10;");
+    assert!(
+        out.contains(r#"stroke-miterlimit="10""#),
+        "默认的 miter 要把上限写出来：\n{out}"
+    );
+    assert!(!out.contains("stroke-linejoin"), "默认值不写：\n{out}");
+
+    let out = drawn("line (0, 0) (20, 30) (40, 0) width=10 join=round;");
+    assert!(out.contains(r#"stroke-linejoin="round""#), "圆角：\n{out}");
+    assert!(
+        !out.contains("stroke-miterlimit"),
+        "圆角用不上上限：\n{out}"
+    );
+
+    let out = drawn("line (0, 0) (20, 30) (40, 0) width=10 join=bevel;");
+    assert!(out.contains(r#"stroke-linejoin="bevel""#), "斜切：\n{out}");
+}
+
 /// `sweep-flag` 是转向的符号，`large-arc` 是转角的大小。两处以前都是"把负差
 /// 折成正角、flag 一律写 0"，`0 → −90` 因此画成错方向的四分之一。
 #[test]

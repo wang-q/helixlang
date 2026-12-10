@@ -305,6 +305,23 @@ but not as nice"。
 - 闭合折线的第一个顶点也是角；代价是起点被挪到切点，写出端的 `M` 落在切点上，不落在顶点上。
 - 轴对齐的 `rect` 仍走 `<rect rx>`（SVG 的真圆弧，精确），只有转过的 `rect` 走贝塞尔。
 
+### 折角：三个值，和一个写死的上限
+
+`join=` 照 TikZ 的 `line join`，三个值 `miter` / `round` / `bevel`，初始 miter
+（`pgfmanual-en-tikz-actions.tex:294-296`）。TikZ 把它当路径中间的一次状态切换，这里当语句
+上的键：一条语句一个值，与 `corner=` 同一种挂法。
+
+两个键都在拐角上，动的地方不同。`corner=` 换路径：顶点沿两条边各退一段，填色与描边都走
+新路径，几何真的变了。`join=` 不碰路径，只决定描边的外沿怎么连，所以 `rect (…) join=round`
+是方盒子、圆外角，`rect (…) corner=8` 是圆盒子。TikZ 那边也是一样：`rounded corners` 进
+路径构造，`line join` 进图形状态。
+
+上限是唯一一处要选的数。尖的倍数 `1 / sin(半角)` 超过它就从 miter 改画 bevel；TikZ 的
+`miter limit` 初始 10，SVG 的默认是 4，同一个尖在两处一个留着、一个切平。选 10 是因为要画的
+是 TikZ 那张图，代价是每条描边都带 `stroke-miterlimit="10"`——PGF 自己的 SVG 后端也是这么
+写的（`systemlayer/pgfsys-dvisvgm.def:30`），不为同一张图留两个上限。`miter limit=` 这个键
+没做：现在没有一张图要非 10 的数。
+
 ## 名字与路径
 
 ### 两张表
@@ -616,7 +633,7 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 
 ## 还没有的
 
-**等一张图**：`row`（第一句中文夹公式）、`join=`（第一张粗线锐角）、`brace`（第一张区间括号）、
+**等一张图**：`row`（第一句中文夹公式）、`brace`（第一张区间括号）、
 `clip`（第一张非裁不可的图）。
 
 **等一个触发**：
@@ -666,6 +683,7 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 | `.. controls ..` 的端点 | `frontendlayer/tikz/tikz.code.tex:3230-3240` | 朝相邻控制点裁 |
 | 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1793` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape` |
 | `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换 |
+| `line join` | `pgfmanual-en-tikz-actions.tex:294-320` | 三个值，初始 `miter`；`miter limit` 初始 10，尖的倍数 `1 / sin(半角)` 超过它就改画 bevel |
 | `at` + `anchor` | `pgfmanual-en-tikz-shapes.tex:1427-1481` | "新节点 south 与旧节点 north 正好差 1cm"；`node distance` 默认 `1cm and 1cm` |
 | `fit` 取四个方位锚点 | `pgfmanual-en-library-fit.tex:21-60` | 取 `east`/`west`/`north`/`south`；`inner sep` 可负（`:104`） |
 | `circle` 形状的半径 | `pgfmoduleshapes.code.tex:1187-1250` | 半径向量的长度，即半对角线 |

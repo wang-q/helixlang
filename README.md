@@ -126,7 +126,8 @@ to say where a point is: a literal pair, a name, an anchor, an angle on that
 anchor, a polar angle, a `t` along a path, a cross (`-|`), an offset, `!…!` in its
 three moods, a foot of a perpendicular — each with a 240×180 card the reader can
 check against the grid. `paths.md` opens the two chapters on paths: where one
-statement ends, whether two ends join, and what `close` adds to walking back.
+statement ends, whether two ends join, and what `close` adds to walking back —
+then the corner, which `join=` draws three ways and a tenfold ceiling cuts short.
 The picture is not pasted: it is written into the page from
 the code above it, and `tests/topics.rs` fails when the two drift apart, so a stale
 figure cannot survive a `cargo test`. `tools/preview.py` lays a page's figures out

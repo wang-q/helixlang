@@ -5,13 +5,21 @@
 
 ## 这一轮落了什么
 
-- **`docs/topics/paths.md`**（本次提交）。手册第 14 章与第 15 章的对照页，已写到第 7 节，
-  八张卡：`### 一句一段`（一句一条连续路径，手册的 move-to 用分号代替）、
+- **`join=` 与十倍上限**（本次提交）。TikZ 的 `line join` 三个值、初始 `miter`
+  （`pgfmanual-en-tikz-actions.tex:294-296`），这里落成语句上的键，与 `cap=` 各管一处：
+  `cap` 是两端，`join` 是拐角。miter 的尖一旦越过十倍线宽就改画 bevel，TikZ 把这个上限叫
+  `miter limit`，初始 10（`:307`）；SVG 自己的默认是 4，所以每条描边都写
+  `stroke-miterlimit="10"`——PGF 的 SVG 后端也这么写（`systemlayer/pgfsys-dvisvgm.def:30`）。
+  五份金样与坐标页十七张卡只多了这一个属性：剥掉它与上一版逐字节相同。`paths.md` 多了
+  「描边」两节：**接头**照手册 175 页那三条 V（同一个 `(0,0) -- ++(.5,1) -- ++(.5,-1)`，
+  线宽 16 让三条在 240 的卡里刚好相接，手册是 10pt 挤在 1 厘米上），**尖角**用两条回折线
+  比 8.8 倍与 14 倍——一条留着针，一条被切平。
+- **`docs/topics/paths.md`**（上一次提交）。手册第 14 章与第 15 章的对照页，八张卡：`### 一句一段`（一句一条连续路径，手册的 move-to 用分号代替）、
   `### 接不接`（一条语句的拐点按 miter 连，两条语句只是碰巧共点）、`### 收口`（`close`
   补起点那个角，写回坐标只有一半）、`### 四个点`（`curve` 与控制多边形）、`### 矩形`
   （手册的 `rectangle` 是路径算子，这里是语句）、`### 圆角`（`corner=` 是内缩量、一条语句
   一个值）、`### 圆与椭圆`（手册括号里是半径、这里是圆心）、`### 弧`（方向的读法）。
-  页尾「没有的」记了 `line join`、`grid` 相位、`parabola` 等不做项。
+  页尾「没有的」记了 `grid` 相位、`cap=rect`、`miter limit=`、`parabola` 等不做项。
 - **`arc` 的方向照 PGF**。`to` 大于 `from` 逆时针、小于顺时针，差按写出来的算，不折回一圈
   （`pgfcorepathconstruct.code.tex:276`）。改动四处：`compile.rs` 的 `arc_span` 交出带符号的
   差、`wedge` 的同一个键同一个读法（`0.5 ≤ |span| ≤ 359.5`）；`svg.rs` 的 `sweep-flag` 看
@@ -26,8 +34,8 @@
   move-to / line-to / cycle / curve / rect / corner / arc / grid / `-|`，约 25 例；不做的是
   `to` 的 9 例、`let` 的 4 例、parabola / sin / cos / svg / plot 的 8 例、`\pgfextra` 与
   soft path 的 3 例、`insert path` 等 5 例。第 15 章能写的是颜色、线宽、`cap`、`dash`、
-  `arrow`、`fill` 与 `filldraw`，约 30 例；缺的是 `line join`、`double`、`even odd rule`、
-  `clip`、pattern、shading。逐条归属见页尾与 `DESIGN.md` 的两张表。
+  `arrow`、`fill` 与 `filldraw`，约 30 例；缺的是 `double`、`even odd rule`、`clip`、pattern、
+  shading（`line join` 这次补上了）。逐条归属见页尾与 `DESIGN.md` 的两张表。
 - **相对坐标 `+` 与 `++`**。`line` 的折线逐点从前一点量，`++` 走完更新
   基准点、`+` 不更新；`curve` 的四个点按手册三条基准（首控制点量起点、次控制点量终点、
   终点量起点）；`bend` 只收终点；`edges` 的一臂从块头起点量。只在一条路径内，
@@ -77,8 +85,7 @@
 
 - **第 14 章其余小节**。接着要做的是 `grid` 的相位（手册挂原点、这里挂框角，
   `src/compile.rs:1277` 有理由）、`rounded corners` 的中途开关与每个角不同的数（现在
-  `corner=` 一条语句一个值），然后是第 15 章的 `line join`、`double`、`even odd rule`。
-  顺序按图等谁先来。
+  `corner=` 一条语句一个值），然后是第 15 章的 `double`、`even odd rule`。顺序按图等谁先来。
 - 两条提交标题是坏的：`53df6ed`（379 字符）、`073207d`（406 字符）。`git commit -F`
   的文件里 subject 后缺一个空行，git 把整段正文当成了标题。改要 rebase、hash 会变；
   没有远端，代价小，等决定。
@@ -96,7 +103,8 @@
   （TikZ 算两个边界点、中间插 move-to，`pgfmanual-en-tikz-coordinates.tex:437`；IR 现在一条
   语句只有一段连续路径），与形状自己的 `rotate=`（几何转、字的位置转、字形不转）。
   `ellipse` 已经做了。
-- **小件**：`hit=`、`row` 混排、`join=`、`brace`、`node distance`。先做哪个
+- **小件**：`miter limit=`（十倍写死，手册 175 页那半张图要 25）、`cap=rect`（端头方出
+  一段，同页三个 cap 里的第三个）、`hit=`、`row` 混排、`brace`、`node distance`。先做哪个
   看有没有一张图等着用，不要按清单顺序补。
 - **明确不做**：自定义坐标系（要执行代码的钩子，与“坐标编译期折成数”冲突）、通用路径
   交点（采样答案随步长抖，与逐字节金样冲突）、`hxs --pdf`（`svgpdf` 的输入仍是 SVG
@@ -138,3 +146,8 @@ $ python tools/manual.py 147 --panels          # 对照手册时
   一次 `-|` 零张图，实际 `### 两条线的十字` 就是它。
 - 画与手册对应的图，先用 `tools/manual.py` 渲那一页。示例常常画不出自己正文里那句话，
   这时自己排一张，并在提交信息里写明偏离在哪。
+- **miter 的倍数看内角，不看转向角。** 一条浅浅的 V（两条臂的夹角 167°）倍数只有 1.006，
+  回折的针（夹角 13°）才是 8.8：公式是 `1 / sin(内角 / 2)`。第一版按转向角读，想画的
+  是尖，画出来是个圆顶，图上没有任何一处对得上正文。
+- **SVG 的 miterlimit 默认 4，TikZ 是 10。** 属性不写，同一个尖在浏览器里比在 TikZ 里短
+  一截；写成 10 之后 PGF 的 SVG 后端与这里说的是同一个数。

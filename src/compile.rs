@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use crate::font::{Cut, Face, Font};
 use crate::ir::{
-    ANCHORS, Anchor, Arrow, Bounds, Cap, Figure, Item, MathStyle, P, Paint, Place, Rgba,
-    Seg, Shape, ShapeKind, Style,
+    ANCHORS, Anchor, Arrow, Bounds, Cap, Figure, Item, Join, MathStyle, P, Paint, Place,
+    Rgba, Seg, Shape, ShapeKind, Style,
 };
 use crate::{geom, math, palette, parse, runs, vars};
 use parse::{Coord, Diag, Key, Stmt, Value, nearest};
@@ -4618,6 +4618,21 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     msg: "`cap=` 要 `round` 或 `butt`".to_string(),
                 });
                 Cap::Butt
+            }
+        };
+    }
+    if let Some(k) = keys.take("join") {
+        style.join = match k.value {
+            Some(Value::Ident(ref s)) if s == "miter" => Join::Miter,
+            Some(Value::Ident(ref s)) if s == "round" => Join::Round,
+            Some(Value::Ident(ref s)) if s == "bevel" => Join::Bevel,
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`join=` 要 `miter` `round` 或 `bevel`".to_string(),
+                });
+                Join::Miter
             }
         };
     }

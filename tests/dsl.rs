@@ -1,5 +1,6 @@
 //! Parser, styles and the IR contract, all without a GPU.
 
+use helixlang::ir::Join;
 use helixlang::{Anchor, Item, P, compile};
 
 fn ok(src: &str) -> helixlang::Figure {
@@ -152,6 +153,24 @@ fn a_hyphen_between_letters_belongs_to_its_word() {
     // 并成一个词以后仍是四个词之一：拼错的地方照旧点名。
     let message = err(r#"rect (0, 0) text="x" cut=bold-italicx;"#);
     assert!(message.contains("`cut=`"), "{message}");
+}
+
+/// 折角的三个词与 TikZ 的 `line join` 同名。拼错的话报给写它的人，图画在默认的
+/// miter 上，不与 `cap=` 混为一谈。
+#[test]
+fn join_takes_one_of_three_words() {
+    let fig = ok("line (0,0) (20,30) (40,0) stroke=text join=bevel;");
+    let Item::Line { style, .. } = &fig.items[0] else {
+        panic!("第一个图元应该是线");
+    };
+    assert_eq!(style.join, Join::Bevel);
+    let fig = ok("line (0,0) (20,30) (40,0) stroke=text;");
+    let Item::Line { style, .. } = &fig.items[0] else {
+        panic!("第一个图元应该是线");
+    };
+    assert_eq!(style.join, Join::Miter, "不写就是尖的");
+    let message = err("line (0,0) (20,30) (40,0) stroke=text join=roundd;");
+    assert!(message.contains("`join=`"), "{message}");
 }
 
 #[test]

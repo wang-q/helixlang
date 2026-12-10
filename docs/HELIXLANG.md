@@ -360,6 +360,7 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `wave` | `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与 `corner=` 互斥 | 不写即直线 |
 | `arrow` | `start` / `end` / `both` / `none`（仅 `line`（不闭合）/ `curve` / `bend` / `arc`，且要有一条描边：默认墨给的算，`stroke=none` 的不算；其余图元与 `line … close` 都报“没有端点”） | `none` |
 | `cap` | `butt` / `round` | `butt` |
+| `join` | `miter` / `round` / `bevel`：拐角怎么连，见下「折角」 | `miter` |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角 | `0` |
 | `opacity` | `0..1` | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
 | `anchor` | `w` / `c` / `e`（`text` `math`，只管横向，长写法 `west` / `center` / `east` 也收）；九个方位名（仅 `rect` `ellipse`）：这个方位落在那个点上，尺寸来自 `size=` 或字撑开 | `w`（`rect` 与 `ellipse` 是 `center`） |
@@ -397,6 +398,14 @@ rect (c1 left 60) size=(24, 24) name=e1;
 弦没有方向，两个控制点于是也落在那个点上）、四点重合的 `curve`，`length` 都是 `0`。图元那条
 （谁能挂箭头）与零长这条（有没有方向）都是“收下再忘掉”的反面——图里写了，就要么画出来，
 要么说清楚。
+
+**折角。** 一条语句里的拐角按 `join=` 画：`miter` 把两条边的外沿延长到相交，`round` 在顶点放
+一个半径半个线宽的圆，`bevel` 在两个外角之间切一刀。TikZ 的 `line join` 是同一个键，初始值
+也是 miter。`cap=` 只管两端；两条语句只是共用一个点时没有拐角可连，那个缺口与这两个键都无关。
+
+尖角顶着 miter 会伸出顶点之外：顶点到尖是半个线宽除以半角的正弦。这个倍数超过十倍线宽就
+改画 bevel。TikZ 的上限叫 `miter limit`，初始值 10；这里没有这个键，十倍写死。SVG 自己的
+默认上限是 4，所以每条描边都带 `stroke-miterlimit="10"`，浏览器才画得出与 TikZ 一样长的尖。
 
 **默认墨。** 一条画得出东西的语句，一个墨键都没写时，描一条 `stroke=text`：`line` `curve`
 `bend` `arc` `rect` `circle` `ellipse` `grid` `wedge` `tree` 都是这样。`point … dot` 是 `fill=text`，
@@ -1471,6 +1480,7 @@ Style {
     dash: Option<(f32, f32)>,
     arrow: Arrow,        // No / Start / End / Both
     cap: Cap,            // Butt / Round
+    join: Join,          // Miter / Round / Bevel
 }                        // `opacity=` 在编译期乘进颜色的 alpha，不留在 Style 里
 ```
 
@@ -1662,7 +1672,7 @@ SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给
 
 ```text
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="minx -maxy w h" width height>
-<path d="M … L … C … A … Z" fill stroke stroke-width stroke-dasharray stroke-linecap stroke-linejoin>
+<path d="M … L … C … A … Z" fill stroke stroke-width stroke-dasharray stroke-linecap stroke-linejoin stroke-miterlimit>
 <rect x y width height rx>
 <circle cx cy r>
 <text x y [transform="rotate(a cx cy)"] font-family font-size text-anchor fill>…</text>
@@ -1880,8 +1890,8 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   会用到）。要，就得先定"名字空间不分种类"这条规则。
 - **正文与公式混排**：现在拆成两条语句、坐标各自给。真要"半径 r 的圆"这种，得有一条
   `row` 语句按顺序横排若干盒子，那时才有统一的行盒。
-- **`line` 的折角**：`cap=round` 只管端头，折角现在按 miter 处理。要不要 `join=`？触发条件：
-  第一张粗线急折角的图——miter 在尖上会戳出一截，越过上限又退成 bevel，缺一块。
+- **`miter limit=`**：十倍是写死的（TikZ 的初始值）。手册把它调到 25 的那半张图画不出。
+  触发条件：第一张非 10 不可的图。
 - **包围盒与 clip**：图超出 `size` 时现在不裁；渲染端按 `size` 摆位，超出部分自己溢出。
   是否要 `clip`，等出现第一张溢出的图再定。
 - **`bend` 画 S 形**：`out=` / `in=` + `tension=` 让两端各给自己的角度与方向，`angle=` 只能画

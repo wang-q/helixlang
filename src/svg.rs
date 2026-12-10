@@ -7,7 +7,7 @@
 
 use crate::font::{Face, Font};
 use crate::geom;
-use crate::ir::{Anchor, Arrow, Cap, Figure, Item, P, Paint, Rgba, Seg, Style};
+use crate::ir::{Anchor, Arrow, Cap, Figure, Item, Join, P, Paint, Rgba, Seg, Style};
 use crate::math;
 
 const FONT_STACK: &str =
@@ -475,10 +475,20 @@ fn paint(style: &Style, defs: &mut String) -> String {
         }
         if style.cap == Cap::Round {
             // The cap only rounds the two ends. A corner is a join, which is a
-            // different question (`line join` in TikZ) and has its own answer:
-            // SVG's default `miter`, which is also TikZ's, written nowhere so
-            // the two defaults cannot drift apart.
+            // different question (`line join` in TikZ) and has its own answer
+            // below.
             attrs.push_str(" stroke-linecap=\"round\"");
+        }
+        match style.join {
+            // The join is SVG's default `miter` too, so the type is written
+            // nowhere; the ceiling on the spike is not the same one. SVG stops
+            // at four times the width, TikZ at ten (`miter limit`, initially
+            // 10), and PGF's own SVG backend writes the ten out for exactly
+            // this reason. Without it a five-point stroke on a sharp angle
+            // would cut its tip off here and keep it there.
+            Join::Miter => attrs.push_str(" stroke-miterlimit=\"10\""),
+            Join::Round => attrs.push_str(" stroke-linejoin=\"round\""),
+            Join::Bevel => attrs.push_str(" stroke-linejoin=\"bevel\""),
         }
     }
     attrs

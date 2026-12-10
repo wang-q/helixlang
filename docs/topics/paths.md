@@ -1,7 +1,8 @@
 # 路径
 
 一条路径是若干段直线与曲线。这一页对着手册第 14 章（路径怎么写）与第 15 章（对路径做什么）
-看，按小节顺序往下补，写到第 7 节；每段一句规则、三四行代码、一张图。
+看，按小节顺序往下补：第 14 章写到第 7 节，第 15 章写了折角的两节。每段一句规则、三四行
+代码、一张图。
 
 每张 SVG 图都由它上面的那段代码生成，`tests/topics.rs` 核对两者是否一致。规则见
 [`README.md`](README.md)。
@@ -28,8 +29,8 @@ line (30, 60) (190, 60) width=2 stroke=text;
 <!-- fig one-statement -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
 <rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
-<path d="M 30 -25 L 190 -25" fill="none" stroke="#f2f7ff" stroke-width="2"/>
-<path d="M 30 -60 L 190 -60" fill="none" stroke="#f2f7ff" stroke-width="2"/>
+<path d="M 30 -25 L 190 -25" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 30 -60 L 190 -60" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -49,14 +50,15 @@ line (148, 18) (192, 70) (236, 18) width=10 stroke=text;
 <!-- fig join -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 241 90" width="241" height="90">
 <rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
-<path d="M 18 -18 L 70 -70" fill="none" stroke="#f2f7ff" stroke-width="10"/>
-<path d="M 70 -70 L 122 -18" fill="none" stroke="#f2f7ff" stroke-width="10"/>
-<path d="M 148 -18 L 192 -70 L 236 -18" fill="none" stroke="#f2f7ff" stroke-width="10"/>
+<path d="M 18 -18 L 70 -70" fill="none" stroke="#f2f7ff" stroke-width="10" stroke-miterlimit="10"/>
+<path d="M 70 -70 L 122 -18" fill="none" stroke="#f2f7ff" stroke-width="10" stroke-miterlimit="10"/>
+<path d="M 148 -18 L 192 -70 L 236 -18" fill="none" stroke="#f2f7ff" stroke-width="10" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
-`cap=round` 只管两端：端头变圆，拐角照旧是尖的。TikZ 的 `line cap` 与 `line join` 是两个
-键，这里只有前一个。拐角一律 miter，那是 SVG 的默认值，也是 TikZ 的默认值。
+`cap=round` 只管两端：端头变圆，拐角照旧按 miter 补尖。TikZ 的 `line cap` 与 `line join`
+是两个键，这里也是两个，折角的三种画法见下面的「接头」。两条语句只是共用一个点时没有折角，
+那个缺口与这两个键都无关。
 
 ### 收口
 
@@ -73,8 +75,8 @@ line (144, 14) (206, 14) (206, 76) (144, 76) width=10 stroke=text close;
 <!-- fig close -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
 <rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
-<path d="M 34 -14 L 96 -14 L 96 -76 L 34 -76 L 34 -14" fill="none" stroke="#f2f7ff" stroke-width="10"/>
-<path d="M 144 -14 L 206 -14 L 206 -76 L 144 -76 Z" fill="none" stroke="#f2f7ff" stroke-width="10"/>
+<path d="M 34 -14 L 96 -14 L 96 -76 L 34 -76 L 34 -14" fill="none" stroke="#f2f7ff" stroke-width="10" stroke-miterlimit="10"/>
+<path d="M 144 -14 L 206 -14 L 206 -76 L 144 -76 Z" fill="none" stroke="#f2f7ff" stroke-width="10" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -95,8 +97,8 @@ curve (20, 16) (80, 80) (160, 80) (220, 16) width=6 stroke=text;
 <!-- fig controls -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
 <rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
-<path d="M 20 -16 L 80 -80 L 160 -80 L 220 -16" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4"/>
-<path d="M 20 -16 C 80 -80, 160 -80, 220 -16" fill="none" stroke="#f2f7ff" stroke-width="6"/>
+<path d="M 20 -16 L 80 -80 L 160 -80 L 220 -16" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<path d="M 20 -16 C 80 -80, 160 -80, 220 -16" fill="none" stroke="#f2f7ff" stroke-width="6" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -119,8 +121,8 @@ rect (177, 45) size=(90, 62) fill=track stroke=text_dim;
 <!-- fig rect -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
 <rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
-<rect x="14" y="-76" width="90" height="62" rx="0" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
-<rect x="132" y="-76" width="90" height="62" rx="0" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
+<rect x="14" y="-76" width="90" height="62" rx="0" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<rect x="132" y="-76" width="90" height="62" rx="0" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -146,8 +148,8 @@ line (136, 20) (184, 68) (232, 20) corner=16 width=6 stroke=text;
 <!-- fig rounded -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
 <rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
-<path d="M 24 -20 L 72 -68 L 120 -20" fill="none" stroke="#f2f7ff" stroke-width="6"/>
-<path d="M 136 -20 L 172.69 -56.69 C 178.93 -62.93, 189.07 -62.93, 195.31 -56.69 L 232 -20" fill="none" stroke="#f2f7ff" stroke-width="6"/>
+<path d="M 24 -20 L 72 -68 L 120 -20" fill="none" stroke="#f2f7ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 136 -20 L 172.69 -56.69 C 178.93 -62.93, 189.07 -62.93, 195.31 -56.69 L 232 -20" fill="none" stroke="#f2f7ff" stroke-width="6" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -170,8 +172,8 @@ ellipse (172, 45) size=(104, 58) fill=track stroke=text_dim;
 <!-- fig round -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
 <rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
-<circle cx="60" cy="-45" r="32" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
-<ellipse cx="172" cy="-45" rx="52" ry="29" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
+<circle cx="60" cy="-45" r="32" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<ellipse cx="172" cy="-45" rx="52" ry="29" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -194,9 +196,9 @@ arc center=(176, 45) r=34 from=0 to=-90 width=5 stroke=hot arrow=end;
 <!-- fig arc -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
 <rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
-<path d="M 106 -45 A 34 34 0 0 0 72 -79" fill="none" stroke="#73d9ff" stroke-width="5"/>
+<path d="M 106 -45 A 34 34 0 0 0 72 -79" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
 <path d="M 72 -79 L 88 -72.28 L 88 -85.72 Z" fill="#73d9ff"/>
-<path d="M 210 -45 A 34 34 0 0 1 176 -11" fill="none" stroke="#f2944d" stroke-width="5"/>
+<path d="M 210 -45 A 34 34 0 0 1 176 -11" fill="none" stroke="#f2944d" stroke-width="5" stroke-miterlimit="10"/>
 <path d="M 176 -11 L 192 -4.28 L 192 -17.72 Z" fill="#f2944d"/>
 </svg>
 <!-- /fig -->
@@ -205,12 +207,77 @@ arc center=(176, 45) r=34 from=0 to=-90 width=5 stroke=hot arrow=end;
 `350 → 10` 是顺时针 340°，要跨 0° 的那 20°，把终点写成 `370`。两角相差一整圈或更多画不
 出来：一条 `A` 表达不了整圈，用 `circle`。
 
+## 描边
+
+手册第 15 章问的是路径画好之后拿它做什么：线宽、颜色、虚线、箭头、填充、端头、拐角。
+这里每个语句自带墨，这些是语句上的键（§2.3），不写在路径中间。拐角占两节：接头画成什么
+样子，尖角能伸多长。
+
+### 接头
+
+一条语句里的拐角由 `join=` 定，三个值。`miter` 把两条边的外沿延长到相交，尖角因此伸到
+顶点之外；`round` 在顶点放一个半径半个线宽的圆；`bevel` 在两个外角之间切一刀。不写是
+`miter`，与 TikZ 的 `line join` 的初始值相同（`pgfmanual-en-tikz-actions.tex:294`）。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+line (15, 13) (45, 66) (75, 13) width=16 join=round stroke=text;
+line (90, 13) (120, 66) (150, 13) width=16 join=bevel stroke=text;
+line (165, 13) (195, 66) (225, 13) width=16 stroke=text;
+```
+
+<!-- fig joints -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 15 -13 L 45 -66 L 75 -13" fill="none" stroke="#f2f7ff" stroke-width="16" stroke-linejoin="round"/>
+<path d="M 90 -13 L 120 -66 L 150 -13" fill="none" stroke="#f2f7ff" stroke-width="16" stroke-linejoin="bevel"/>
+<path d="M 165 -13 L 195 -66 L 225 -13" fill="none" stroke="#f2f7ff" stroke-width="16" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+三条 V 形都是 60 宽，相隔 75（1.25 厘米），线宽 16。手册 175 页那张 `line join` 的图是同一个
+形状：`(0,0) -- ++(.5,1) -- ++(.5,-1)` 配 `line width=10pt`，三条底端挤在一起；这里的线宽取
+到刚好让它们相接。右边 miter 那条在顶点比另两条多伸出 8 像素。
+
+`corner=` 与 `join=` 都落在拐角上，改的不是同一处。`corner=` 把顶点沿两条边各退一段，换掉
+的是路径本身，填色与描边都走那条新路径；`join=` 不动路径，只改描边的外沿。两个键也能落在
+`rect` 上：`corner=8` 是盒子的角变成弧，`join=round` 是方盒子描边时外侧的角磨圆。
+
+### 尖角
+
+`miter` 的尖伸多远只看角度，不看线宽：顶点到尖的距离是半个线宽除以半角的正弦，倍数就是
+`1 / sin(半角)`。倍数越过十倍就退成 `bevel`，尖被一条直线切掉。TikZ 把这个十倍叫
+`miter limit`，初始值 10（`pgfmanual-en-tikz-actions.tex:307`）；这里没有这个键，值固定
+是 10。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+line (55, 52) (195, 68) (55, 84) width=6 stroke=text;
+line (55, 6) (195, 16) (55, 26) width=6 stroke=text;
+```
+
+<!-- fig miter -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 55 -52 L 195 -68 L 55 -84" fill="none" stroke="#f2f7ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 55 -6 L 195 -16 L 55 -26" fill="none" stroke="#f2f7ff" stroke-width="6" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+两条折线一样粗，都从左边折回来。上面那条的半角 6.5°，倍数 8.8，尖留着，伸到顶点右边 26；
+下面那条的半角 4.1°，倍数 14，越过十倍，那一截被切掉，末端是平的。
+
+SVG 自己的默认上限是 4，上面那条在裸的 SVG 里也会被切平；文件里每条描边都写着
+`stroke-miterlimit="10"`，所以浏览器画出的尖与 TikZ 一样长。手册 `miter limit=25` 那半张图
+演示的是同一道坎：按默认的上限画，那个 10.07 倍的尖是斜切，调到 25 才留住。
+
 ## 没有的
 
 手册这两章还有几项，这里不实现：
 
-- **`line join`**：没有这个键，所以 `bevel` / `round` / `miter limit` 也写不出来。等第一张
-  粗线急折角的图（`docs/HELIXLANG.md` 的未决清单）。
+- **`miter limit=`**：上限固定是 10，也就是 TikZ 的初始值；手册把它调到 25 的那半张图这里
+  画不出。等一张非 10 不可的图。
+- **`cap=rect`**：端头方出一段，TikZ 的三个 cap 里的第三个；这里只有 `butt` 与 `round`。
 - **`rounded corners` 的中途开关**：`corner=` 一条语句一个值，一条折线不能一半圆一半尖；
   手册的第二个参数（四角各自不同的半径）也没有。
 - **`grid` 的相位**。手册说网格总让 `(0,0)` 落在线上（若它在框内，

@@ -26,22 +26,22 @@ circle (180, -24) r=4 fill=warm;
 <!-- fig absolute -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 220.5" width="241" height="220.5">
 <rect x="0" y="-180" width="240" height="220" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="60" cy="-60" r="4" fill="#ffb861"/>
 <circle cx="180" cy="24" r="4" fill="#ffb861"/>
 </svg>
@@ -71,27 +71,27 @@ circle (160, 10) r=3 fill=warm;
 <!-- fig one-step -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -90.5 241 91" width="241" height="91">
 <rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 20 -0 L 20 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 40 -0 L 40 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 80 -0 L 80 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 100 -0 L 100 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 140 -0 L 140 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 160 -0 L 160 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 200 -0 L 200 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 220 -0 L 220 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -20 L 240 -20" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -40 L 240 -40" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -80 L 240 -80" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 20 -10 L 80 -10 L 80 -70 L 20 -70" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 0 -0 L 0 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 20 -0 L 20 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 40 -0 L 40 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 80 -0 L 80 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 100 -0 L 100 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 140 -0 L 140 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 160 -0 L 160 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 200 -0 L 200 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 220 -0 L 220 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -20 L 240 -20" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -40 L 240 -40" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -80 L 240 -80" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 20 -10 L 80 -10 L 80 -70 L 20 -70" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <circle cx="20" cy="-10" r="3" fill="#73d9ff"/>
-<path d="M 160 -10 L 220 -10 L 160 -70 L 100 -10" fill="none" stroke="#ffb861" stroke-width="2"/>
+<path d="M 160 -10 L 220 -10 L 160 -70 L 100 -10" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <circle cx="160" cy="-10" r="3" fill="#ffb861"/>
 </svg>
 <!-- /fig -->
@@ -111,24 +111,24 @@ line (a) (180, 120) stroke=accent width=1.6;
 <!-- fig named -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
 <rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="60" cy="-60" r="2" fill="#ffb861"/>
-<path d="M 60 -60 L 180 -120" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
+<path d="M 60 -60 L 180 -120" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -148,27 +148,27 @@ line (a) (b) width=2 stroke=accent;
 <!-- fig to-shapes -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
 <rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<ellipse cx="80" cy="-112" rx="50.91" ry="27.15" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<ellipse cx="80" cy="-112" rx="50.91" ry="27.15" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="80" y="-107.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个椭圆</text>
-<circle cx="190" cy="-50" r="34" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
+<circle cx="190" cy="-50" r="34" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="190" y="-45.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个圆</text>
-<path d="M 114.99 -92.28 L 160.38 -66.69" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 114.99 -92.28 L 160.38 -66.69" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -194,24 +194,24 @@ circle (b.west) r=4 fill=warm;
 <!-- fig anchors -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
 <rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<rect x="45" y="-110" width="90" height="60" rx="8" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
-<path d="M 90 -110 L 135 -80" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<rect x="45" y="-110" width="90" height="60" rx="8" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -110 L 135 -80" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
 <circle cx="45" cy="-80" r="4" fill="#ffb861"/>
 </svg>
 <!-- /fig -->
@@ -240,24 +240,24 @@ circle (b.135) r=5 fill=warm;
 <!-- fig angle-on-box -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
 <rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<rect x="60" y="-130" width="120" height="80" rx="8" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
-<path d="M 120 -90 L 180 -124.64" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<rect x="60" y="-130" width="120" height="80" rx="8" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -90 L 180 -124.64" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
 <circle cx="180" cy="-124.64" r="5" fill="#73d9ff"/>
 <circle cx="80" cy="-130" r="5" fill="#ffb861"/>
 </svg>
@@ -282,26 +282,26 @@ circle (30:120) r=4 fill=warm;
 <!-- fig polar -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -180.5 260.5 200.5" width="260.5" height="200.5">
 <rect x="-20" y="-180" width="260" height="200" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 103.92 -60" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 103.92 -60" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
 <circle cx="0" cy="-0" r="4" fill="#ffb861"/>
-<path d="M 103.92 -60 L 103.92 -0" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
-<path d="M 0 -0 L 103.92 -0" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 103.92 -60 L 103.92 -0" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 103.92 -0" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
 <circle cx="103.92" cy="-60" r="4" fill="#ffb861"/>
 </svg>
 <!-- /fig -->
@@ -326,24 +326,24 @@ group at=(120, 90) {
 <!-- fig polygon -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
 <rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 190 -90 L 155 -150.62 L 85 -150.62 L 50 -90 L 85 -29.38 L 155 -29.38 Z" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
-<path d="M 120 -90 L 190 -90" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 190 -90 L 155 -150.62 L 85 -150.62 L 50 -90 L 85 -29.38 L 155 -29.38 Z" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 120 -90 L 190 -90" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
 <circle cx="120" cy="-90" r="3" fill="#ffb861"/>
 <circle cx="190" cy="-90" r="3" fill="#ffb861"/>
 </svg>
@@ -371,23 +371,23 @@ circle (s, 0.75) r=4 fill=warm;
 <!-- fig onpath -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
 <rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -120 L 120 -120 L 120 -30" fill="none" stroke="#808ca6" stroke-width="1.6"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -120 L 120 -120 L 120 -30" fill="none" stroke="#808ca6" stroke-width="1.6" stroke-miterlimit="10"/>
 <circle cx="75" cy="-120" r="4" fill="#ffb861"/>
 <circle cx="120" cy="-120" r="4" fill="#6bf2ad"/>
 <circle cx="120" cy="-75" r="4" fill="#ffb861"/>
@@ -411,26 +411,26 @@ line (a) (a |- b) (b) stroke=accent width=1.6;
 <!-- fig cross -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
 <rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="60" cy="-60" r="2" fill="#ffb861"/>
 <circle cx="180" cy="-120" r="2" fill="#ffb861"/>
-<path d="M 60 -60 L 180 -60 L 180 -120" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
-<path d="M 60 -60 L 60 -120 L 180 -120" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
+<path d="M 60 -60 L 180 -60 L 180 -120" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<path d="M 60 -60 L 60 -120 L 180 -120" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -454,28 +454,28 @@ circle (a -| b + (0, 45)) r=5 fill=accent;
 <!-- fig offset -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
 <rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="60" cy="-45" r="2" fill="#ffb861"/>
 <circle cx="180" cy="-150" r="2" fill="#ffb861"/>
-<path d="M 60 -45 L 180 -45" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
-<path d="M 180 -150 L 180 -45" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 60 -45 L 180 -45" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<path d="M 180 -150 L 180 -45" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
 <circle cx="180" cy="-45" r="4" fill="#6bf2ad"/>
-<path d="M 180 -45 L 180 -90" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
+<path d="M 180 -45 L 180 -90" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
 <circle cx="180" cy="-90" r="5" fill="#73d9ff"/>
 </svg>
 <!-- /fig -->
@@ -499,26 +499,26 @@ circle (r right above 40) r=4 fill=match;
 <!-- fig aside -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
 <rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<rect x="25" y="-85" width="70" height="50" rx="6" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
-<path d="M 95 -60 L 185 -60" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<rect x="25" y="-85" width="70" height="50" rx="6" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 95 -60 L 185 -60" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
 <circle cx="185" cy="-60" r="4" fill="#73d9ff"/>
-<path d="M 95 -85 L 135 -125" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 95 -85 L 135 -125" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
 <circle cx="135" cy="-125" r="4" fill="#6bf2ad"/>
 </svg>
 <!-- /fig -->
@@ -542,25 +542,25 @@ circle (a ! 0.75 ! b) r=4 fill=accent;
 <!-- fig partway -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
 <rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="30" cy="-30" r="2" fill="#ffb861"/>
 <circle cx="210" cy="-150" r="2" fill="#ffb861"/>
-<path d="M 30 -30 L 210 -150" fill="none" stroke="#808ca6" stroke-width="1"/>
+<path d="M 30 -30 L 210 -150" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="75" cy="-60" r="4" fill="#73d9ff"/>
 <circle cx="165" cy="-120" r="4" fill="#73d9ff"/>
 </svg>
@@ -588,25 +588,25 @@ circle (a ! 0.5 ! b) r=5 fill=match;
 <!-- fig distance -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
 <rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="30" cy="-60" r="2" fill="#ffb861"/>
 <circle cx="210" cy="-60" r="2" fill="#ffb861"/>
-<path d="M 30 -60 L 210 -60" fill="none" stroke="#808ca6" stroke-width="1"/>
+<path d="M 30 -60 L 210 -60" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="90" cy="-60" r="5" fill="#73d9ff"/>
 <circle cx="120" cy="-60" r="5" fill="#6bf2ad"/>
 </svg>
@@ -633,27 +633,27 @@ circle (a ! 1cm ! -90: b) r=5 fill=warm;
 <!-- fig turned-length -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
 <rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="60" cy="-90" r="2" fill="#ffb861"/>
 <circle cx="200" cy="-90" r="2" fill="#ffb861"/>
-<path d="M 60 -90 L 200 -90" fill="none" stroke="#808ca6" stroke-width="1"/>
-<path d="M 60 -90 L 60 -150" fill="none" stroke="#73d9ff" stroke-width="1.2"/>
-<path d="M 60 -90 L 60 -30" fill="none" stroke="#ffb861" stroke-width="1.2"/>
+<path d="M 60 -90 L 200 -90" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -90 L 60 -150" fill="none" stroke="#73d9ff" stroke-width="1.2" stroke-miterlimit="10"/>
+<path d="M 60 -90 L 60 -30" fill="none" stroke="#ffb861" stroke-width="1.2" stroke-miterlimit="10"/>
 <circle cx="60" cy="-150" r="5" fill="#73d9ff"/>
 <circle cx="60" cy="-30" r="5" fill="#ffb861"/>
 </svg>
@@ -684,29 +684,29 @@ circle (a ! (b) ! (c)) r=4 fill=warm;
 <!-- fig foot -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
 <rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="71" cy="-105" r="2" fill="#808ca6"/>
 <circle cx="230" cy="-110" r="2" fill="#808ca6"/>
 <circle cx="150" cy="-75" r="2" fill="#808ca6"/>
-<path d="M 150 -75 L 71 -105 L 230 -110 Z" fill="none" stroke="#808ca6" stroke-width="1"/>
-<path d="M 150 -75 L 148.98 -107.45" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
-<path d="M 71 -105 L 94.71 -50.81" fill="none" stroke="#ffb861" stroke-width="1.6"/>
-<path d="M 150 -75 L 94.71 -50.81" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 150 -75 L 71 -105 L 230 -110 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -75 L 148.98 -107.45" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 71 -105 L 94.71 -50.81" fill="none" stroke="#ffb861" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 150 -75 L 94.71 -50.81" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
 <circle cx="148.98" cy="-107.45" r="4" fill="#73d9ff"/>
 <circle cx="94.71" cy="-50.81" r="4" fill="#ffb861"/>
 </svg>
@@ -736,25 +736,25 @@ group at=(60, 60) rotate=20 {
 <!-- fig turned -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
 <rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<path d="M 60 -60 L 180 -60 L 180 -120" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -60 L 180 -60 L 180 -120" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
 <circle cx="180" cy="-60" r="5" fill="#808ca6"/>
-<path d="M 60 -60 L 172.76 -101.04 L 152.24 -157.42" fill="none" stroke="#73d9ff" stroke-width="1.6"/>
+<path d="M 60 -60 L 172.76 -101.04 L 152.24 -157.42" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
 <circle cx="172.76" cy="-101.04" r="5" fill="#73d9ff"/>
 </svg>
 <!-- /fig -->
