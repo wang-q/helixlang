@@ -5,19 +5,30 @@
 
 ## 这一轮落了什么
 
-- **`grid` 的一向关掉**（本次提交）。TikZ 的规则是"x 步长或 y 步长为 0 时那一向不画"
+- **`corner=` 的列表：一个角一个数**（本次提交）。TikZ 在路径中间开关选项
+  （`[rounded corners=10pt] … [sharp corners] … [rounded corners=5pt]`，
+  `pgfmanual-en-tikz-paths.tex:406-411`），这里一条语句就是整条路径，开关没有地方站，于是
+  同一件事写成列表：`corner=(10, 20, 20, 0)` 的第 n 个数是路径第 n 次经过的角，`0` 就是那个
+  角上的 `sharp corners`（顶点留在折线上，不补零长曲线）。列表长度跟着路径走：开口的两端不是
+  角，四个点两个数、闭合的四个点四个数，对不上报错并说出两个数。几何函数 `geom::rounded` 因此
+  按**顶点**收一列内缩量（端点补零），`TooShort` 多记两端的数，报错时说"两端要切 8 与 5"。
+  `rect` 只收一个数：四角不同就不是盒子，写成闭合的四点 `line`。解析层多了 `Value::List`：
+  `(a, b, c)` 三个数及以上才是列表，两个数仍是 `Pair` / `Coord::Abs`，所以两角不同的折线写
+  `corner=(20, 0)` 也到得了同一个读者。没有列表的句子逐字节不变，五份金样与二十一张卡不动；
+  `paths.md` 的「圆角」多一张卡（同一组四点，左边 `corner=20`、右边 `(10, 20, 20, 0)`）。
+- **`grid` 的一向关掉**。TikZ 的规则是"x 步长或 y 步长为 0 时那一向不画"
   （`pgfmanual-en-tikz-paths.tex:656`），`grid [ystep=0]` 只画竖线。这里 `step=(40, 0)` 就是
   它：一项 0 关掉那一向；两向都 0 报错，负数也报错（两个角已经说定格子到哪儿为止，往回走
   只会把线全放到框外，那样"负的等于不画"就成了替写错的人圆场）。`paths.md` 的「网格」多
   一张卡：左边三竖、右边三横，同一对框、同一句语法。页尾「没有的」里的那条一并删掉。
-- **`miterlimit=`**（上一次提交）。TikZ 的 `miter limit`（`pgfmanual-en-tikz-actions.tex:307`），
+- **`miterlimit=`**。TikZ 的 `miter limit`（`pgfmanual-en-tikz-actions.tex:307`），
   初始 10：尖的倍数越过它就改画 bevel。SVG 量的是同一个比值，数照抄；它自己的下限是 1、
   默认是 4，所以每条 miter 描边都把这个数写出来，默认仍是 10，五份金样与二十张卡一个字节
   没动。`join=round` / `join=bevel` 上写它报错，那里没有尖可切。`paths.md` 的「尖角」从两条
   换成三条：半角 6.5°、4.1°、4.1°，8.8 倍留着、14 倍切平、14 倍配 `miterlimit=25` 又留住；
   手册 175 页那半张图（两条浅 V、一条默认一条 25）因此画得出。页尾「没有的」与 `HELIXLANG.md`
   未决里的 `miter limit=` 一并删掉。
-- **`core=`**（上一次提交）。TikZ 的 `double distance`（`pgfmanual-en-tikz-actions.tex:552`）数的
+- **`core=`**。TikZ 的 `double distance`（`pgfmanual-en-tikz-actions.tex:552`）数的
   不是两条线之间的空当，是第二遍那条芯的厚度：第一遍画 `2 × width + core`，所以边框永远是
   各一个线宽。键名叫 `core=` 而不叫 `double distance`，它说清改的是芯。不写时等于 `width`，
   整条三倍宽，五份金样与已有的十九张卡一个字节没动。没有 `double=` 时写它报错：没有芯可调。
@@ -25,7 +36,7 @@
   提示。`paths.md` 多一节「芯宽」：三条半径 32 的四分之一弧，线宽与芯宽依次 4/4、4/1、1/12，
   整条 12、9、14 宽。TikZ 的 `double distance between line centers` 与
   `double equal sign distance` 不做，记在页尾。
-- **`bend` 的 `out=` / `in=` / `looseness=`**（本次提交）。TikZ 的 `to[out=…,in=…]` 是两个角，
+- **`bend` 的 `out=` / `in=` / `looseness=`**。TikZ 的 `to[out=…,in=…]` 是两个角，
   各管一端；`bend left=a` 是它的特例 `out=a, in=180−a`，而且带着 `relative`
   （`tikzlibrarytopaths.code.tex:36-39`）。这里之前只有对称的 `angle=`，两端往同一侧甩的 S 形
   根本写不出来。`angle=a` 现在收成 `out=a in=180−a`，所以老句子一个字节没动：五份金样与
@@ -34,11 +45,11 @@
   "`out` 与 `in` 差 90° 正好四分之一圆"选的（`pgfmanual-en-library-edges.tex:186`）。
   `paths.md` 多一节「转弯」：同一条 200 长的弦上一条对称弓形、一条只把 `in` 从 135 换成 −135
   的 S 形，两条路都收在同一对端点上。没做 `out looseness=` / `in looseness=` / `min distance=`。
-- **`dashphase=`**（本次提交）。TikZ 的 `dash phase`（`pgfmanual-en-tikz-actions.tex:340`）：
+- **`dashphase=`**。TikZ 的 `dash phase`（`pgfmanual-en-tikz-actions.tex:340`）：
   图案从第几段开始。SVG 的 `stroke-dashoffset` 数的正是"已经走过多少图案"，所以数照抄、
   不取反；写成条件属性，零相位与没有虚线时都不写。`paths.md` 的「虚线」多一张卡：三条
   200 长的线、图案 30，相位 0 开头是整段、10 是半段、20 是一段空。
-- **`paths.md` 四张新卡：线宽、虚线、箭头、网格**（上一次提交）。对着手册补空白，代码一行没动。
+- **`paths.md` 四张新卡：线宽、虚线、箭头、网格**。对着手册补空白，代码一行没动。
   「线宽」一条 8 宽的边框，中间压一条细虚线，把"描边以路径为中线"摊开：外沿多 4，面也从
   +4 才开始。「虚线」三条都是 200 长、图案都是 30：直的一条末端落在短划尽头，V 的一条两段
   各 100、拐角正落在第三段短划中间所以那一段跟着弯，第三条 0.5 的短划配圆端头成了点。
@@ -47,22 +58,22 @@
   手册挂原点（`pgfmanual-en-tikz-paths.tex:669`），同一句话线落的位置不同。没做的几处
   （`dotted` 一族、`\path[tips]` 与另一套箭头形状、`grid [ystep=0]`）进了页尾「没有的」与
   `DESIGN.md` 的对照表。
-- **`fillrule=`**（上一次提交）。TikZ 的 `nonzero rule` / `even odd rule` 是两个开关
+- **`fillrule=`**。TikZ 的 `nonzero rule` / `even odd rule` 是两个开关
   （`pgfmanual-en-tikz-actions.tex:762`、`:804`），这里收成一个带值的键，默认 `nonzero`
   （SVG 的默认也是它）。能分辨两者的只有自穿路径，`paths.md` 因此多了一节「填充」：
   两个五角星，左边中心实、右边中心空。手册用它钻洞（一条路径里一个矩形一个圆），那要两段
   子路径，一条语句装不下，卡上写明偏离。第 15 章的语言能力到此全了。
-- **`double=`**（上一次提交）。照 TikZ 的 `double`：同一条路径画两遍，先整宽（`2 × width +
+- **`double=`**。照 TikZ 的 `double`：同一条路径画两遍，先整宽（`2 × width +
   芯宽`）描 `stroke=`，再按芯宽描 `double=` 的颜色（`pgfmanual-en-tikz-actions.tex:515-538`）。
   写出端为此多了一个口子 `put`，所有元素都从它出去，所以 `circle` / `rect` / 拐角 / 虚线 /
   端头不必各写一遍；填充只跟第一遍。芯宽当时跟着线宽走（TikZ 是 `double distance=`，初始
   0.6pt），这一轮补成 `core=`。`paths.md` 加了「双线」一节：左边一个双线的圆（两层
   轮廓），右边一对交叉线，亮的那条带背景边、从暗的上面过去。
-- **`cap=rect`**（上一次提交）。TikZ 的 `line cap` 三个值，之前只有 `butt` 与 `round`；第三个
+- **`cap=rect`**。TikZ 的 `line cap` 三个值，之前只有 `butt` 与 `round`；第三个
   探出半个线宽、切方角，TikZ 叫 `rect`、SVG 叫 `square`（`pgfmanual-en-tikz-actions.tex:276`）。
   `paths.md` 的「描边」因此有三节，第一节照手册 175 页那三条 10pt 的线排：线宽 18，端点
   用两条细竖线标出（手册拿 1pt 白线画在条子上，这里画在条子底下，只从空隙里露）。
-- **`join=` 与十倍上限**（上一次提交）。TikZ 的 `line join` 三个值、初始 `miter`
+- **`join=` 与十倍上限**。TikZ 的 `line join` 三个值、初始 `miter`
   （`pgfmanual-en-tikz-actions.tex:294-296`），这里落成语句上的键，与 `cap=` 各管一处：
   `cap` 是两端，`join` 是拐角。miter 的尖一旦越过十倍线宽就改画 bevel，TikZ 把这个上限叫
   `miter limit`，初始 10（`:307`）；SVG 自己的默认是 4，所以每条描边都写
@@ -71,7 +82,7 @@
   「描边」两节：**接头**照手册 175 页那三条 V（同一个 `(0,0) -- ++(.5,1) -- ++(.5,-1)`，
   线宽 16 让三条在 240 的卡里刚好相接，手册是 10pt 挤在 1 厘米上），**尖角**用两条回折线
   比 8.8 倍与 14 倍：一条留着针，一条被切平。
-- **`docs/topics/paths.md`**（上一次提交）。手册第 14 章与第 15 章的对照页，八张卡：`### 一句一段`（一句一条连续路径，手册的 move-to 用分号代替）、
+- **`docs/topics/paths.md`**。手册第 14 章与第 15 章的对照页，八张卡：`### 一句一段`（一句一条连续路径，手册的 move-to 用分号代替）、
   `### 接不接`（一条语句的拐点按 miter 连，两条语句只是碰巧共点）、`### 收口`（`close`
   补起点那个角，写回坐标只有一半）、`### 四个点`（`curve` 与控制多边形）、`### 矩形`
   （手册的 `rectangle` 是路径算子，这里是语句）、`### 圆角`（`corner=` 是内缩量、一条语句
@@ -93,7 +104,7 @@
   soft path 的 3 例、`insert path` 等 5 例。第 15 章能写的是颜色、线宽、`cap`、`dash`、
   `arrow`、`fill` 与 `filldraw`，约 30 例；缺的只剩 `clip`、pattern、shading、`bounding box`，
   都是判过不做的（`line join`、`double`、`even odd rule` 这几轮补上了）。逐条归属见页尾与
-  `DESIGN.md` 的两张表。页上现在二十一张卡：第 14 章十一张、第 15 章十张。
+  `DESIGN.md` 的两张表。页上现在二十二张卡：第 14 章十二张、第 15 章十张。
 - **相对坐标 `+` 与 `++`**。`line` 的折线逐点从前一点量，`++` 走完更新
   基准点、`+` 不更新；`curve` 的四个点按手册三条基准（首控制点量起点、次控制点量终点、
   终点量起点）；`bend` 只收终点；`edges` 的一臂从块头起点量。只在一条路径内，
@@ -128,7 +139,7 @@
   之前给的是盒角，在圆外 `0.41 r`。`anchor=` 与 `(名字.方位)` 共用这一处，椭圆挂角时
   放的是曲线上的点。`docs/topics/coordinates.md` 的「连两个形状」因此去掉 `size=`，
   由字撑开；`DESIGN.md`「椭圆」补了一张三家对照表（名字、尺寸、字撑开、角方位、任意角度）。
-- **坐标页逐图对手册 137–152 页**（本次提交）。十七张卡一张一张对着 `codeexample` 与
+- **坐标页逐图对手册 137–152 页**。十七张卡一张一张对着 `codeexample` 与
   PDF 截图看，查出四处：`(r right above 0)` 落在斜射线穿出的边上，不是盒角（70×50 的
   盒子差十像素，肉眼看不出来；PGF 的 rectangle 角锚点写的就是 `\northeast`，
   `pgfmoduleshapes.code.tex:1065`），改成盒角，「从边上让开一段」那张图的虚线因此移了
@@ -141,9 +152,9 @@
 
 ## 未决
 
-- **第 14 章其余小节**。`rounded corners` 的中途开关与每个角不同的数（现在 `corner=` 一条
-  语句一个值）、`grid [ystep=0]` 那样关掉一向。`bend` 的 `out` / `in` / `looseness` 这轮
-  落地了，还差 `out looseness=` / `in looseness=` / `min distance=`。
+- **第 14 章其余小节**。`bend` 的 `out` / `in` / `looseness` 已落地，还差
+  `out looseness=` / `in looseness=` / `min distance=`；`parabola`、`plot`、`to` 的其余写法
+  仍在不做的一边。
 - **第 15 章还剩几处没有卡**：颜色（`pgfmanual-en-tikz-actions.tex:95` 起 2 例）、
   `opacity=`（键在 `HELIXLANG.md`，页上没图）、`shading` 只有竖向的 `fill=a..b`。
   `clip`、pattern、`bounding box`、decorate 都是判过不做的。
@@ -155,6 +166,9 @@
 
 ## 下一轮的候选
 
+- **`shading angle=`**。`fill=a..b` 只画竖向过渡，`shading angle=90` 是同一件事横过来
+  （`pgfmanual-en-tikz-actions.tex:988`）。要按角度算出 `<linearGradient>` 的两个端点，
+  盒子得先知道自己的包围盒。
 - **`grid` 的相位**。手册让网格挂在原点（`pgfmanual-en-tikz-paths.tex:669`），这里挂在框的
   两角最小值上，理由写在 `src/compile.rs:1277`（框的左边与下边各要有一条线）。改成手册那样
   要先决定数据框的边线从哪儿来。

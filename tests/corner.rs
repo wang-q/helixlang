@@ -166,6 +166,90 @@ fn a_negative_corner_is_refused() {
     assert!(message.contains("负数"), "{message}");
 }
 
+/// TikZ's page-386 figure, `[rounded corners=10pt] … [sharp corners] … [rounded
+/// corners=5pt] -- cycle`, said the way a statement says things: the numbers
+/// are the corners in the order the path reaches them, and a zero is the
+/// `sharp corners` at that corner.
+///
+/// The path visits `(0,0)`, `(1,1)`, `(2,1)`, `(2,0)` and closes, so the four
+/// numbers are `5, 10, 10, 0` and only three corners become curves — a zero
+/// corner keeps its plain vertex rather than putting a zero-length cubic on it.
+#[test]
+fn a_list_rounds_each_corner_by_its_own_number() {
+    let fig = ok(
+        "line (0,100) (100,0) (200,0) (200,100) close corner=(5, 10, 10, 0) stroke=text;",
+    );
+    let (_, segs, closed) = path(&fig);
+    assert!(closed, "`close` 收口");
+    let curves = segs
+        .iter()
+        .filter(|s| matches!(s, Seg::Curve { .. }))
+        .count();
+    assert_eq!(curves, 3, "三个角圆，第四个是尖的：{segs:?}");
+    assert_eq!(segs.len(), 7, "四条边加三个角");
+
+    // The corner at `(100,0)` is cut by ten on both sides: the first edge runs
+    // diagonally, so its cut point is 7.07 back in each direction, and the
+    // second edge is horizontal, so its cut point is at `x = 110`.
+    let Seg::Line(to) = segs[0] else {
+        panic!("收口那一段是直线：{:?}", segs[0]);
+    };
+    assert!(same(to, 92.93, 7.07), "斜边上的切点：{to:?}");
+    let Seg::Curve { to, .. } = segs[1] else {
+        panic!("第一个角是一段贝塞尔：{:?}", segs[1]);
+    };
+    assert!(same(to, 110.0, 0.0), "横边上的切点：{to:?}");
+}
+
+/// Two corners are two numbers, and two numbers in brackets are a `Pair` before
+/// they are a list: both spellings reach the same reader.
+#[test]
+fn two_numbers_in_brackets_are_two_corners() {
+    let fig = ok("line (0,0) (100,0) (100,100) (0,100) corner=(20, 0) stroke=text;");
+    let (_, segs, _) = path(&fig);
+    assert_eq!(segs.len(), 4, "一个圆角、三个直段：{segs:?}");
+    assert_eq!(
+        segs.iter()
+            .filter(|s| matches!(s, Seg::Curve { .. }))
+            .count(),
+        1
+    );
+}
+
+/// The count is a fact about the path, so a list that does not match it is
+/// refused where it is written, and the message says both numbers.
+#[test]
+fn a_list_must_have_one_number_per_corner() {
+    let message = err("line (0,0) (100,0) (100,60) corner=(4, 6) stroke=text;");
+    assert!(message.contains("2 个数"), "{message}");
+    assert!(message.contains("1 个角"), "开口两端不是角：{message}");
+
+    let message =
+        err("line (0,0) (100,0) (100,60) (0,60) close corner=(4, 6, 8) stroke=text;");
+    assert!(message.contains("3 个数"), "{message}");
+    assert!(
+        message.contains("4 个角"),
+        "闭合的线每个顶点都是角：{message}"
+    );
+}
+
+#[test]
+fn a_negative_number_in_a_list_is_blamed_by_its_place() {
+    let message = err(
+        "line (0,0) (100,0) (100,60) (0,60) close corner=(4, -6, 8, 8) stroke=text;",
+    );
+    assert!(message.contains("第 2 个数"), "{message}");
+    assert!(message.contains("负数"), "{message}");
+}
+
+/// A box has four corners that are one number by construction, so a list is
+/// refused with the way to say what it meant rather than rounded the wrong way.
+#[test]
+fn a_box_takes_one_number_only() {
+    let message = err("rect (0,0) (100,60) corner=(8, 8, 0, 0) stroke=text;");
+    assert!(message.contains("闭合的四点 `line`"), "{message}");
+}
+
 /// Zero is the sharp corner, and it is what an unwritten key means — the simple
 /// `Item::Line` stays for it, so a figure that never asks for a corner is
 /// untouched.

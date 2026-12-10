@@ -602,17 +602,26 @@ pub struct TooShort {
     pub len: f32,
     /// How much the two ends want to cut, together.
     pub need: f32,
+    /// How much the corner it leaves wants.
+    pub head: f32,
+    /// How much the corner it arrives at wants.
+    pub tail: f32,
 }
 
-/// Cuts every corner of a polyline back by `inset` and joins the two cut points
-/// with one cubic, so the corners come out round.
+/// Cuts every corner of a polyline back by its own inset and joins the two cut
+/// points with one cubic, so the corners come out round.
 ///
-/// `inset` is how far each edge is shortened — TikZ's `rounded corners` argument,
-/// not a radius: on a right angle the two are the same number, on any other angle
-/// they are not, and the parameter that reads "how much of the corner is gone"
-/// is the one that stays the same for every angle. The handles point at the
-/// vertex, `κ` of the way, which is exactly a quarter circle on a right angle and
-/// a fair approximation everywhere else.
+/// `inset` holds one number per **vertex**, ends included, though an open path
+/// never rounds its two ends: there is no corner there. One number for every
+/// corner is the same as handing in the same number for each; a path whose
+/// corners differ is why the argument is a slice rather than a number.
+///
+/// An inset is how far each edge is shortened — TikZ's `rounded corners`
+/// argument, not a radius: on a right angle the two are the same number, on any
+/// other angle they are not, and the parameter that reads "how much of the corner
+/// is gone" is the one that stays the same for every angle. The handles point at
+/// the vertex, `κ` of the way, which is exactly a quarter circle on a right angle
+/// and a fair approximation everywhere else.
 ///
 /// Returns where the stroke now starts (the first cut point, which is not the
 /// first vertex when the first corner is rounded) and the segments after it —
@@ -621,7 +630,7 @@ pub struct TooShort {
 pub fn rounded(
     pts: &[P],
     closed: bool,
-    inset: f32,
+    inset: &[f32],
 ) -> Result<(P, Vec<IrSeg>), TooShort> {
     let n = pts.len();
     let count = if closed { n } else { n - 1 };
@@ -640,24 +649,30 @@ pub fn rounded(
     };
     // An open path never rounds its two ends: there is no corner there.
     let cut = |i: usize| closed || (i > 0 && i + 1 < n);
+    let wants = |i: usize| {
+        if cut(i) { inset[i] } else { 0.0 }
+    };
 
     for i in 0..count {
         let (_, len) = seg(i);
-        let need = f32::from(u8::from(cut(i))) * inset
-            + f32::from(u8::from(cut((i + 1) % n))) * inset;
+        let j = (i + 1) % n;
+        let (head, tail) = (wants(i), wants(j));
+        let need = head + tail;
         if need > len + 1e-4 {
             return Err(TooShort {
                 from: pts[i],
-                to: pts[(i + 1) % n],
+                to: pts[j],
                 len,
                 need,
+                head,
+                tail,
             });
         }
     }
 
     let start = if cut(0) {
         let (u, _) = seg(0);
-        P::new(pts[0].x + u.x * inset, pts[0].y + u.y * inset)
+        P::new(pts[0].x + u.x * inset[0], pts[0].y + u.y * inset[0])
     } else {
         pts[0]
     };
@@ -667,14 +682,16 @@ pub fn rounded(
         let j = (i + 1) % n;
         let v = pts[j];
         let b = if cut(j) {
-            P::new(v.x - u.x * inset, v.y - u.y * inset)
+            P::new(v.x - u.x * inset[j], v.y - u.y * inset[j])
         } else {
             v
         };
         segs.push(IrSeg::Line(b));
-        if cut(j) {
+        // A corner asking for zero is TikZ's `sharp corners`: the vertex stays
+        // a point of the polyline, with no degenerate curve on top of it.
+        if cut(j) && inset[j] > 0.0 {
             let (un, _) = seg(j);
-            let a = P::new(v.x + un.x * inset, v.y + un.y * inset);
+            let a = P::new(v.x + un.x * inset[j], v.y + un.y * inset[j]);
             segs.push(IrSeg::Curve {
                 c1: P::new(b.x + KAPPA * (v.x - b.x), b.y + KAPPA * (v.y - b.y)),
                 c2: P::new(a.x + KAPPA * (v.x - a.x), a.y + KAPPA * (v.y - a.y)),

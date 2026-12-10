@@ -313,6 +313,21 @@ but not as nice"。
 - 闭合折线的第一个顶点也是角；代价是起点被挪到切点，写出端的 `M` 落在切点上，不落在顶点上。
 - 轴对齐的 `rect` 仍走 `<rect rx>`（SVG 的真圆弧，精确），只有转过的 `rect` 走贝塞尔。
 
+### 一个角一个数：一列数代替中途开关
+
+TikZ 的第二种用法是在路径中间开关：`[rounded corners=10pt] -- … -- [sharp corners] -- …
+[rounded corners=5pt] -- cycle`（`pgfmanual-en-tikz-paths.tex:406-411`），于是同一条折线
+一半圆一半尖、每个角一个数。开关挂在两个点之间，而这里的一条语句就是整条路径，选项在语句
+里没有位置可站。
+
+同一个图形写成列表：`corner=(10, 0, 5)`，第 n 个数是路径第 n 次经过的角，`0` 就是 TikZ 在
+那里的 `sharp corners`——顶点留在折线上，不补一段零长曲线。列表的长度是路径的事：开口折线
+的两端不是角，四个点两个数，闭合的四个点四个数；对不上就报错，不按前几个数画。几何函数
+因此按**顶点**收一列内缩量，端点补零，与它已经按顶点编号的分段循环对得上。
+
+`rect` 只收一个数。它的四角按构造一样，会不一样的是"一个盒子"，那就不是盒子了；四角不同的
+形状写成闭合的四点 `line`，与 `rect` 转过之后走的那条路是同一条。
+
 ### 端头与折角：各三个值，折角还有一个写死的上限
 
 `cap=` 照 TikZ 的 `line cap`：`butt` 停在端点上，`rect` 与 `round` 各探出半个线宽，一个
@@ -703,7 +718,7 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 | `grid` 相位 | `basiclayer/pgfcorepathconstruct.code.tex:1149-1156` | 首线 `ceil(min/step)·step`，相位挂在**原点** |
 | `grid` 末线 | 同上 `:1172-1184` | 越过 `yb` 后退 0.01pt 硬补；超过就丢（手册承认 "last lines may be omitted"） |
 | `grid` 与变换 | `pgfmanual-en-tikz-paths.tex:610` | "All coordinate transformations apply to the grid" |
-| `rounded corners` | `pgfmanual-en-tikz-paths.tex:385`、`:393` | 参数是 **inset**，不是半径；inset 不随 `scale` 缩 |
+| `rounded corners` | `pgfmanual-en-tikz-paths.tex:385`、`:393`、`:406-411` | 参数是 **inset**，不是半径；inset 不随 `scale` 缩；中途开关在这里写成列表，`0` 即 `sharp corners` |
 | `\pgfsetcornersarced` | `basiclayer/pgfcorepathconstruct.code.tex:64` | 记的是 `{x}{y}` 两个内缩量 |
 | 圆角的控制点 | `basiclayer/pgfcorepathprocessing.code.tex:396-416` | `C1 = P0 + 0.5522847·(顶点−P0)`；直角即 κ 圆弧，非直角 "not as nice"（`paths.tex:417`） |
 | 闭合路径的首角 | 同上 `:437` | `\pgfprocess@specialroundclose` 也圆第一个顶点，起点被挪到切点 |

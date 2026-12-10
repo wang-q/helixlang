@@ -175,6 +175,13 @@ pub enum Value {
     Str(String),
     /// Two numbers separated by a comma.
     Pair(f32, f32),
+    /// Three or more numbers separated by commas, in brackets.
+    ///
+    /// A list is not a coordinate: a coordinate has two numbers or a name, and
+    /// two numbers in brackets are already `Pair`. What wants three or more is
+    /// a key whose value is a fact about each corner of a path (`corner=`), and
+    /// there the count has a meaning that only the statement knows.
+    List(Vec<f32>),
     /// A coordinate.
     Coord(Coord),
     /// `#rrggbb` or `#rrggbbaa`.
@@ -1711,9 +1718,52 @@ impl Parser {
         Ok(Value::Range(Box::new(first), Box::new(second)))
     }
 
+    /// Three or more plain numbers in brackets, or nothing taken at all.
+    ///
+    /// Tried on every bracket, and given back when what follows is not a list:
+    /// `(名字)` and `(名字, 0.5)` open with the same token, and two numbers in
+    /// brackets are a `Pair` — a coordinate, which is what they were.
+    fn number_list(&mut self) -> Option<Vec<f32>> {
+        let save = self.at;
+        if !self.eat(&Tok::LParen) {
+            return None;
+        }
+        let mut nums = Vec::new();
+        loop {
+            let Some(Tok::Num(n)) = self.peek().map(|t| t.tok.clone()) else {
+                self.at = save;
+                return None;
+            };
+            self.at += 1;
+            nums.push(n as f32);
+            match self.peek().map(|t| t.tok.clone()) {
+                Some(Tok::Comma) => self.at += 1,
+                Some(Tok::RParen) => {
+                    self.at += 1;
+                    break;
+                }
+                _ => {
+                    self.at = save;
+                    return None;
+                }
+            }
+        }
+        if nums.len() >= 3 {
+            Some(nums)
+        } else {
+            self.at = save;
+            None
+        }
+    }
+
     fn scalar_value(&mut self) -> Result<Value, Diag> {
         match self.peek().map(|t| t.tok.clone()) {
-            Some(Tok::LParen) => Ok(Value::Coord(self.coord()?)),
+            Some(Tok::LParen) => {
+                if let Some(list) = self.number_list() {
+                    return Ok(Value::List(list));
+                }
+                Ok(Value::Coord(self.coord()?))
+            }
             Some(Tok::Color(c)) => {
                 self.at += 1;
                 Ok(Value::Color(c))

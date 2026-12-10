@@ -127,14 +127,15 @@ anchor, a polar angle, a `t` along a path, a cross (`-|`), an offset, `!…!` in
 three moods, a foot of a perpendicular — each with a 240×180 card the reader can
 check against the grid. `paths.md` opens the two chapters on paths: where one
 statement ends, whether two ends join, and what `close` adds to walking back —
-then the ink a statement carries: `width=` straddles the path, `cap=` closes an end
-three ways, `join=` turns a corner three more, a spike past ten widths is cut flat
-unless `miterlimit=` moves that ceiling, `dash=` runs a pattern to the end,
-`double=` draws one path twice so it can pass over another, `core=` says how wide
-the second pass is, and `arrow=` puts a head on the tangent. A `bend` takes its two
-ends one at a time, `out=` and `in=`, so a curve can leave one way and arrive
-another. `fillrule=` then decides how a fill counts the boundary of a path that
-crosses itself.
+then the ink a statement carries: `width=` straddles the path, `corner=` cuts each
+corner back by one number for all of them or by a list with one number for each, a
+zero leaving that corner sharp, `cap=` closes an end three ways, `join=` turns a
+corner three more, a spike past ten widths is cut flat unless `miterlimit=` moves
+that ceiling, `dash=` runs a pattern to the end, `double=` draws one path twice so
+it can pass over another, `core=` says how wide the second pass is, and `arrow=`
+puts a head on the tangent. A `bend` takes its two ends one at a time, `out=` and
+`in=`, so a curve can leave one way and arrive another. `fillrule=` then decides how
+a fill counts the boundary of a path that crosses itself.
 
 The picture is not pasted: it is written into the page from
 the code above it, and `tests/topics.rs` fails when the two drift apart, so a stale

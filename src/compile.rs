@@ -492,8 +492,15 @@ impl Compiler {
     /// A corner may come from a `style=`, so the style chain is followed here as
     /// well — first match wins, the same order `Keys::take` uses, or a label on
     /// the path would sit on a line the figure does not draw.
-    fn silent_corner(&self, keys: &[Key]) -> f32 {
-        self.num_in(keys, "corner", 0).unwrap_or(0.0).max(0.0)
+    fn silent_corner(&self, keys: &[Key]) -> Corners {
+        let Some(k) = self.key_in(keys, "corner", 0) else {
+            return Corners::All(0.0);
+        };
+        match k.value.as_ref().and_then(numbers_of) {
+            Some(nums) if nums.len() == 1 => Corners::All(nums[0].max(0.0)),
+            Some(nums) => Corners::Each(nums.into_iter().map(|d| d.max(0.0)).collect()),
+            None => Corners::All(0.0),
+        }
     }
 
     /// One key, read through `style=` chains, without a word about a bad value.
@@ -731,9 +738,9 @@ impl Compiler {
                 // A corner that does not fit is left sharp: the emit pass is
                 // where it becomes a diagnostic.
                 let corner = self.silent_corner(keys);
-                if corner > 0.0
-                    && pts.len() >= 2
-                    && let Ok((start, segs)) = geom::rounded(&pts, *closed, corner)
+                if corner.asked()
+                    && let Some(insets) = corner.per_vertex(pts.len(), *closed)
+                    && let Ok((start, segs)) = geom::rounded(&pts, *closed, &insets)
                 {
                     return Some(Item::Path {
                         start,
@@ -889,11 +896,13 @@ impl Compiler {
                 // reported as a key this statement cannot use.
                 let _ = keys.take("name");
                 let wave = keys.pair("wave", &mut self.diags);
-                let corner = self.corner(&mut keys, line);
+                let corner = self.corner(&mut keys);
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 let pts = match wave {
-                    Some((amp, len)) => self.waved(pts, amp, len, *closed, corner, line),
+                    Some((amp, len)) => {
+                        self.waved(pts, amp, len, *closed, &corner, line)
+                    }
                     None => pts,
                 };
                 let item = self.stroked(pts, *closed, corner, style, line);
@@ -1085,7 +1094,7 @@ impl Compiler {
                     node: node.as_ref().map(|n| self.node_box(n)),
                     min: keys.num("min", &mut self.diags),
                 };
-                let corner = self.corner(&mut keys, line);
+                let corner = self.corner_num(&mut keys, line, "`rect`");
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`rect`");
@@ -1878,7 +1887,7 @@ impl Compiler {
         amp: f32,
         len: f32,
         closed: bool,
-        corner: f32,
+        corner: &Corners,
         line: u32,
     ) -> Vec<P> {
         let gripe = if closed {
@@ -1888,7 +1897,7 @@ impl Compiler {
                 "`wave=` 只画一段直线：这条 `line` 有 {} 个点，先拆成一条条两点的线",
                 pts.len()
             ))
-        } else if corner > 0.0 {
+        } else if corner.asked() {
             Some(
                 "`wave=` 与 `corner=` 不能同时写：蛇形线处处是弯，没有直边可磨"
                     .to_string(),
@@ -3316,7 +3325,7 @@ impl Compiler {
     ) -> Item {
         let corners = [a, P::new(b.x, a.y), b, P::new(a.x, b.y)];
         let pts: Vec<P> = corners.iter().map(|p| xf.apply(*p)).collect();
-        self.stroked(pts, true, corner, style, line)
+        self.stroked(pts, true, Corners::All(corner), style, line)
     }
 
     /// An ellipse as four cubic quarters, in world space.
@@ -3372,24 +3381,65 @@ impl Compiler {
     /// option like `scale=2`", `pgfmanual-en-tikz-paths.tex:393`), so it belongs
     /// with `width` and `size`, not with the coordinates.
     ///
+    /// One number rounds every corner; a list rounds them one by one, in the
+    /// order the path reaches them — TikZ's `[rounded corners=10pt] … [sharp
+    /// corners] … [rounded corners=5pt]`, which changes the number partway
+    /// along the same path.
+    ///
     /// A negative inset is not a corner anyone can ask for, so it is refused
     /// where it is written rather than read as zero and forgotten.
-    fn corner(&mut self, keys: &mut Keys, line: u32) -> f32 {
-        let Some(d) = keys.num("corner", &mut self.diags) else {
-            return 0.0;
+    fn corner(&mut self, keys: &mut Keys) -> Corners {
+        let Some(k) = keys.take("corner") else {
+            return Corners::All(0.0);
         };
-        if d < 0.0 {
+        let Some(nums) = k.value.as_ref().and_then(numbers_of) else {
             self.diags.push(Diag {
-                line,
-                col: 1,
+                line: k.line,
+                col: k.col,
+                msg: "`corner=` 要一个数，或者一个角一个数的列表，比如 `corner=(10, 10, 0, 5)`"
+                    .into(),
+            });
+            return Corners::All(0.0);
+        };
+        if let Some((i, bad)) = nums.iter().enumerate().find(|(_, d)| **d < 0.0) {
+            self.diags.push(Diag {
+                line: k.line,
+                col: k.col,
                 msg: format!(
-                    "`corner={}` 是切掉多少，不能是负数；尖角写 `corner=0` 或不写",
-                    fmt_num(d)
+                    "`corner=` 的第 {} 个数是 {}：切掉多少不能是负数；尖角那个角写 0",
+                    i + 1,
+                    fmt_num(*bad)
                 ),
             });
-            return 0.0;
+            return Corners::All(0.0);
         }
-        d
+        match nums.len() {
+            1 => Corners::All(nums[0]),
+            _ => Corners::Each(nums),
+        }
+    }
+
+    /// The `corner=` of a shape whose four corners are one number by
+    /// construction.
+    ///
+    /// A list is refused rather than read as its first entry: a box with two
+    /// round corners is a closed four-point `line`, and saying so is more use
+    /// than rounding the wrong two.
+    fn corner_num(&mut self, keys: &mut Keys, line: u32, shape: &str) -> f32 {
+        match self.corner(keys) {
+            Corners::All(d) => d,
+            Corners::Each(_) => {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: format!(
+                        "{shape}的四角只能一样圆：`corner=` 收一个数；四角不一样，就写成闭合的\
+                         四点 `line`"
+                    ),
+                });
+                0.0
+            }
+        }
     }
 
     /// One stroke, rounded or not.
@@ -3408,12 +3458,29 @@ impl Compiler {
         &mut self,
         pts: Vec<P>,
         closed: bool,
-        corner: f32,
+        corner: Corners,
         style: Style,
         line: u32,
     ) -> Item {
-        if corner > 0.0 && pts.len() >= 2 {
-            match geom::rounded(&pts, closed, corner) {
+        if corner.asked() && pts.len() >= 2 {
+            let Some(insets) = corner.per_vertex(pts.len(), closed) else {
+                let corners = corner_count(pts.len(), closed);
+                let given = match &corner {
+                    Corners::All(_) => 1,
+                    Corners::Each(v) => v.len(),
+                };
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: format!(
+                        "`corner=` 给了 {given} 个数，这条折线有 {corners} 个角{}；一个角一个数，\
+                         或者只写一个数给所有角",
+                        if closed { "（闭合的线每个顶点都是角）" } else { "（开口的两端不是角）" }
+                    ),
+                });
+                return Item::Line { pts, closed, style };
+            };
+            match geom::rounded(&pts, closed, &insets) {
                 Ok((start, segs)) => {
                     return Item::Path {
                         start,
@@ -3422,25 +3489,102 @@ impl Compiler {
                         style,
                     };
                 }
-                Err(too_short) => self.diags.push(Diag {
-                    line,
-                    col: 1,
-                    msg: format!(
-                        "`corner={}` 放不下：顶点 ({}, {}) 到 ({}, {}) 这一段长 {}，\
-                         两端各要切 {}，一共要 {}；把 `corner` 调小，或把这段拉长",
-                        fmt_num(corner),
-                        fmt_num(too_short.from.x),
-                        fmt_num(too_short.from.y),
-                        fmt_num(too_short.to.x),
-                        fmt_num(too_short.to.y),
-                        fmt_num(too_short.len),
-                        fmt_num(corner),
-                        fmt_num(too_short.need),
-                    ),
-                }),
+                Err(too_short) => {
+                    let cuts = if too_short.head == too_short.tail {
+                        format!("两端各要切 {}", fmt_num(too_short.head))
+                    } else {
+                        format!(
+                            "两端要切 {} 与 {}",
+                            fmt_num(too_short.head),
+                            fmt_num(too_short.tail)
+                        )
+                    };
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: format!(
+                            "`corner=` 放不下：顶点 ({}, {}) 到 ({}, {}) 这一段长 {}，{cuts}，\
+                             一共要 {}；把 `corner` 调小，或把这段拉长",
+                            fmt_num(too_short.from.x),
+                            fmt_num(too_short.from.y),
+                            fmt_num(too_short.to.x),
+                            fmt_num(too_short.to.y),
+                            fmt_num(too_short.len),
+                            fmt_num(too_short.need),
+                        ),
+                    })
+                }
             }
         }
         Item::Line { pts, closed, style }
+    }
+}
+
+/// `corner=` as it was written: one number for every corner, or one per corner.
+///
+/// TikZ spells the second case by switching the option on and off partway along
+/// a path — `[rounded corners=10pt] … [sharp corners] … [rounded corners=5pt]`.
+/// An option that comes and goes between two points has no home in a statement
+/// that is one line of the file, so the same drawing is said by listing the
+/// numbers: the n-th one is the n-th corner the path reaches, and a `0` is
+/// TikZ's `sharp corners` at that corner.
+#[derive(Clone, Debug, PartialEq)]
+enum Corners {
+    /// The same inset at every corner: the common case, and the only one a
+    /// shape whose corners are alike (`rect`) can take.
+    All(f32),
+    /// One inset per corner, in the order the path reaches them.
+    Each(Vec<f32>),
+}
+
+impl Corners {
+    /// Whether any corner asks to be rounded at all.
+    fn asked(&self) -> bool {
+        match self {
+            Corners::All(d) => *d > 0.0,
+            Corners::Each(v) => v.iter().any(|d| *d > 0.0),
+        }
+    }
+
+    /// One inset per **vertex**, ends included, or `None` when the list does
+    /// not have one number for each corner.
+    ///
+    /// The ends of an open path are not corners, so an open four-point line
+    /// takes two numbers and a closed one takes four. The ends keep a zero so
+    /// that the geometry can index by vertex without asking which case it is in.
+    fn per_vertex(&self, n: usize, closed: bool) -> Option<Vec<f32>> {
+        match self {
+            Corners::All(d) => (n >= 2).then(|| vec![*d; n]),
+            Corners::Each(v) if closed && v.len() == n => Some(v.clone()),
+            Corners::Each(v) if !closed && n >= 2 && v.len() == n - 2 => {
+                let mut insets = Vec::with_capacity(n);
+                insets.push(0.0);
+                insets.extend_from_slice(v);
+                insets.push(0.0);
+                Some(insets)
+            }
+            Corners::Each(_) => None,
+        }
+    }
+}
+
+/// How many corners a polyline of `n` points has.
+fn corner_count(n: usize, closed: bool) -> usize {
+    if closed { n } else { n.saturating_sub(2) }
+}
+
+/// The numbers a `corner=` value holds, however the parser had to spell them.
+///
+/// One number is a list of one; two are a `Pair`, or the `Coord::Abs` a bracket
+/// of two numbers becomes; three or more are a `List`. Nothing else is a list,
+/// and the caller decides whether the count fits the path.
+fn numbers_of(v: &Value) -> Option<Vec<f32>> {
+    match v {
+        Value::Num(n) => Some(vec![*n as f32]),
+        Value::Pair(a, b) => Some(vec![*a, *b]),
+        Value::List(v) => Some(v.clone()),
+        Value::Coord(Coord::Abs(a, b)) => Some(vec![*a, *b]),
+        _ => None,
     }
 }
 

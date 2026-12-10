@@ -112,7 +112,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 
 | 语句 | 形状 | 说明 |
 | --- | --- | --- |
-| `line` | `line <坐标> <坐标> [<坐标>…] [close] [corner=<数>] 键…;` | 折线；`close` 收口；`corner=` 把每个顶角磨圆；两点的开口线可以写 `wave=`（§2.2 的键表） |
+| `line` | `line <坐标> <坐标> [<坐标>…] [close] [corner=<数或列表>] 键…;` | 折线；`close` 收口；`corner=` 把顶角磨圆，一个数管全部，列表一个角一个数；两点的开口线可以写 `wave=`（§2.2 的键表） |
 | `curve` | `curve <p0> <c1> <c2> <p1> 键…;` | 三次贝塞尔，四个点都要写 |
 | `bend` | `bend <起点> <终点> [angle=<度> \| out=<度> in=<度>] [looseness=<数>] 键…;` | 三次弧：`angle=` 是两端对称的弓形（默认 30，即 TikZ 的 `bend angle`），`out=` / `in=` 各说一端的控制点往哪边；控制点在各端 `0.3915 × 弦长 × looseness` 处 |
 | `edges` | `edges <起点> [公用键…] { (<终点>) [angle=<度>] 键…; … }` | 一条语句挂几条边：每一臂就是一条 `line`（有 `angle=` 时是一条 `bend`） |
@@ -235,15 +235,22 @@ meet (H) (ray) name=G;              // 只有一个交点，不必写 take=
 曲线，不是圆弧，TikZ 手册自己也说那种情形 *still round, but not as nice*
 （`pgfmanual-en-tikz-paths.tex:417`）。也可以让它变成正圆弧：切点仍距顶点 `d`，半径取
 `d / tan(θ/2)`（直角时就是 `d`）。不这么做，是因为那样 `corner=8` 在 60° 的角上成了半径 13.9
-的圆，这个数就不再是"切掉多少"。**`corner` 永远是内缩量**，一句话只读一个数。
+的圆，这个数就不再是"切掉多少"。**`corner` 永远是内缩量**。
+
+一个数管全部顶角，一列数一个角一个数。列表按路径经过的次序对：开口折线的两端不是角，所以
+四个点写两个数，闭合的四个点写四个数；个数对不上报错，不按前几个数画。列表里的 `0` 是那个
+角上的 `sharp corners`（`pgfmanual-en-tikz-paths.tex:406-411`），顶点留在折线上，不补曲线。
+TikZ 在路径中间开关选项，这里一条语句就是整条路径，选项没有地方站，所以同一件事写成列表。
+`rect` 的四角按构造一样圆，只收一个数；四角不同就写闭合的四点 `line`。
 
 - 写 `corner=0` 与不写同一个结果：折线仍是 `Item::Line`、轴对齐的矩形仍是 `Item::Rect`，
   输出逐字节不变。
 - `d` 不随 `scale=` 缩（手册明说 "the inset is *not* scaled"，`:393`），与 `width` / `size` 同族。
-- 一条段的两端各被切一次，`d_left + d_right ≤ 段长`，否则报错并给出两个顶点与段长；TikZ 这里
-  只警告 "may cause inadvertent effects"（`:421`）。负的 `corner` 也报错。
+- 一条段的两端各被切一次，两个角的内缩量加起来不超过段长，否则报错并给出两个顶点、段长与
+  这两个数；TikZ 这里只警告 "may cause inadvertent effects"（`:421`）。负的 `corner` 也报错，
+  列表里哪一个是负的就说哪一个。
 - 闭合折线的第一个顶点也是角，代价是路径的 `M` 落在切点上，不落在顶点上。
-- 角只换曲线，不换端头：一条路径一个 `d`，两个端头仍归 `cap`。`arrow` 照旧取路径两端的切线。
+- 角只换曲线，不换端头：端头仍归 `cap`。`arrow` 照旧取路径两端的切线。
 
 **一个盒子，三种写法。** 按"你手里有什么"分：
 
@@ -369,7 +376,7 @@ rect (c1 left 60) size=(24, 24) name=e1;
 | `miterlimit` | 数（不小于 1，仅 `join=miter`）：尖最多伸出顶点的倍数，越过就改画 bevel，TikZ 的 `miter limit`；SVG 自己的默认是 4，所以这个数总要写出来 | `10` |
 | `double` | 颜色：给这条描边一个芯，`stroke=` 的颜色成边框（见下「双线」） | 无（单线） |
 | `core` | 数：双线中间那道芯的宽度，TikZ 的 `double distance`；整条 `2 × width + core` 宽，两边边框各一个 `width`。没有 `double=` 时报错 | 等于 `width` |
-| `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角 | `0` |
+| `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写一列数，一个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` |
 | `opacity` | `0..1` | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
 | `anchor` | `w` / `c` / `e`（`text` `math`，只管横向，长写法 `west` / `center` / `east` 也收）；九个方位名（仅 `rect` `ellipse`）：这个方位落在那个点上，尺寸来自 `size=` 或字撑开 | `w`（`rect` 与 `ellipse` 是 `center`） |
 | `valign` | `base` / `middle` / `top` / `bottom`（仅 `text`，纵向锚点） | `base` |
@@ -1824,7 +1831,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 表 | TSV → `Var::Records`：类型按整列判、混合即报错、字段数、表头标识符、BOM 与 CRLF、注释行；`points()` 的四种错法 | `src/table.rs` 的 `tests` + `tests/data.rs` |
 | 路径 | 弧长、切线、端点、零长段（§3.1）；`arrow` 的图元限制与箭头落点 | `tests/geom.rs` + `tests/arrows.rs` |
 | 路径上的字 | `name=` 与 `(名字, t)`、`sloped` 的角度、`above=` 的法向、两张名字表、越界与未定义、闭合形状只有方位 | `tests/paths.rs` |
-| 圆角 | `corner=` 的几何（直角的 `P0`/`C1`/`C2`/`P3`、60° 仍按内缩量）、不随 `scale` 缩、放不下就报错、闭合折线的起点落在切点、轴对齐的 `rect` 仍是 `Item::Rect` | `tests/corner.rs` |
+| 圆角 | `corner=` 的几何（直角的 `P0`/`C1`/`C2`/`P3`、60° 仍按内缩量）、不随 `scale` 缩、放不下就报错、闭合折线的起点落在切点、轴对齐的 `rect` 仍是 `Item::Rect`、列表一个角一个数且 `0` 留作尖角、个数与路径对不上就报错 | `tests/corner.rs` |
 | 盒子的几何 | `size=` 与两个角写出同一个盒子、九个方位的落点、`fit` 的包围盒与 `pad`（含负值与收反）、转过的形状按四角盖住、`circle fit` 取半对角线、三条互斥写法的报错、`scale` 不放大 `pad` | `tests/fit.rs` |
 | 墨 | 一条语句自己有没有墨、`fill=` 不出边框、`style=` 算说过话、字也算墨、`stroke=none`、箭头要有一条描边、`opacity` 与补的那条墨 | `tests/ink.rs` |
 | 椭圆 | `size=` 是两条轴的全长、字撑开时半轴乘 `√2`（四角落在曲线上）、写死的尺寸按四角判、`min=` 是半轴的下限、边词/角词/角度三种方位、横线与斜线停在曲线上、`fit`、转过成四段曲线、默认墨、`<ellipse>` | `tests/ellipse.rs` |
