@@ -1579,7 +1579,9 @@ impl Compiler {
                 // them: `node_in` never looks at it, and it is read two lines
                 // down into the box — taking it here would read `None` and
                 // leave the floor silently unapplied.
-                for name in ["text", "math", "font", "inset", "cut", "face", "align"] {
+                for name in [
+                    "text", "math", "font", "inset", "cut", "face", "align", "textwidth",
+                ] {
                     let _ = keys.take(name);
                 }
                 let k = BoxKeys {
@@ -1693,7 +1695,9 @@ impl Compiler {
                         msg: "椭圆没有角：`corner=` 是给 `rect` 的".into(),
                     });
                 }
-                for name in ["text", "math", "font", "inset", "cut", "face", "align"] {
+                for name in [
+                    "text", "math", "font", "inset", "cut", "face", "align", "textwidth",
+                ] {
                     let _ = keys.take(name);
                 }
                 let k = BoxKeys {
@@ -1913,7 +1917,9 @@ impl Compiler {
                 }
                 // `min=` stays: it is read into the box below, and only the
                 // label's own four keys are `node_in`'s.
-                for name in ["text", "math", "font", "inset", "cut", "face", "align"] {
+                for name in [
+                    "text", "math", "font", "inset", "cut", "face", "align", "textwidth",
+                ] {
                     let _ = keys.take(name);
                 }
                 // Read before the leftover report, not after it: `min=` is not a
@@ -4949,6 +4955,31 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
             }
         }
     };
+    // `textwidth=` is TikZ's `text width`: the column the words are broken to.
+    // A key rather than something measured from the frame, because "this wide"
+    // is what the author decides and the frame is what follows it.
+    let textwidth = match keys.take("textwidth") {
+        None => None,
+        Some(k) => match k.value {
+            Some(Value::Num(n)) if n > 0.0 => Some(n as f32),
+            Some(Value::Num(_)) => {
+                note.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`textwidth=` 要一个正数：它是这一列排多宽".into(),
+                });
+                return None;
+            }
+            _ => {
+                note.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`textwidth=` 要一个数".into(),
+                });
+                return None;
+            }
+        },
+    };
     if let Some(k) = text {
         let Some(Value::Str(body)) = k.value else {
             note.push(Diag {
@@ -4964,11 +4995,11 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
         // if the author drew one, and TeX drops them too.
         let parts: Vec<&str> = body.split("\\n").collect();
         let last = parts.len() - 1;
-        let lines: Vec<LabelLine> = parts
+        let mut texts: Vec<String> = parts
             .iter()
             .enumerate()
             .map(|(i, part)| {
-                let text = if last == 0 {
+                if last == 0 {
                     (*part).to_string()
                 } else {
                     let head = if i == 0 { *part } else { part.trim_start() };
@@ -4977,16 +5008,44 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
                     } else {
                         head.trim_end().to_string()
                     }
-                };
-                LabelLine {
-                    w: face.width(font, cut, &text, size),
-                    text,
                 }
             })
             .collect();
+        // A written `textwidth=` breaks every paragraph to that column. `\n`
+        // still forces a break, and each forced line is broken on its own: the
+        // author asked for that break, not for a paragraph.
+        if let Some(width) = textwidth {
+            let mut wrapped: Vec<String> = Vec::new();
+            for one in &texts {
+                match wrap_line(face, font, cut, size, one, width) {
+                    Ok(mut pieces) => wrapped.append(&mut pieces),
+                    Err((word, w)) => {
+                        note.push(Diag {
+                            line: k.line,
+                            col: k.col,
+                            msg: format!(
+                                "`textwidth=` 放不下 `{word}`：它要 {w:.1}，这一列只有 {width:.1}"
+                            ),
+                        });
+                        return None;
+                    }
+                }
+            }
+            texts = wrapped;
+        }
+        let lines: Vec<LabelLine> = texts
+            .iter()
+            .map(|text| LabelLine {
+                w: face.width(font, cut, text, size),
+                text: text.clone(),
+            })
+            .collect();
         // The box is the widest line, and the first line's ascent plus the last
-        // line's descent: the breaks in between are whole line gaps.
-        let w = lines.iter().fold(0.0f32, |wide, line| wide.max(line.w));
+        // line's descent: the breaks in between are whole line gaps. A written
+        // width is kept even when every line is shorter — that is what the
+        // author asked the frame to be.
+        let w = textwidth
+            .unwrap_or_else(|| lines.iter().fold(0.0f32, |wide, line| wide.max(line.w)));
         let up = face.ascent(font) * size + (lines.len() - 1) as f32 * line_gap(size);
         let down = face.descent(font) * size;
         return Some(Node {
@@ -5004,6 +5063,14 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
     let Some(k) = math else {
         unreachable!("两种写法都没有的话上面已经返回了")
     };
+    if textwidth.is_some() {
+        note.push(Diag {
+            line: k.line,
+            col: k.col,
+            msg: "`textwidth=` 只管 `text=`：公式的宽度由排版引擎算，不折行".into(),
+        });
+        return None;
+    }
     let Some(Value::Str(latex)) = k.value else {
         note.push(Diag {
             line: k.line,
@@ -5060,6 +5127,114 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
         }
     }
 }
+
+/// Breaks one line of type into the pieces that fit `width`.
+///
+/// A break falls after a space or between two characters of a run written
+/// without spaces: Chinese breaks between characters, and a hyphen is a place a
+/// word may be cut. Punctuation that closes a phrase stays on the line it
+/// closes, and punctuation that opens one stays on the line it opens — a `。`
+/// at the head of a line is the one thing a reader notices.
+///
+/// The spaces beside a break are not set, the same rule a written `\n` follows.
+/// A run wider than the column on its own comes back with its width: a figure
+/// has no page to overflow onto, and a frame narrower than the word inside it
+/// draws a lie.
+fn wrap_line(
+    face: Face,
+    font: &Font,
+    cut: Cut,
+    size: f32,
+    line: &str,
+    width: f32,
+) -> Result<Vec<String>, (String, f32)> {
+    if line.trim().is_empty() {
+        return Ok(vec![String::new()]);
+    }
+    let mut out: Vec<String> = Vec::new();
+    let mut start = 0;
+    while start < line.len() {
+        // The spaces a break left behind are a gap, not a line of their own.
+        while let Some(rest) = line[start..].strip_prefix(' ') {
+            start = line.len() - rest.len();
+        }
+        if start >= line.len() {
+            break;
+        }
+        let mut best: Option<usize> = None;
+        let mut end = start;
+        for ch in line[start..].chars() {
+            end += ch.len_utf8();
+            if face.width(font, cut, &line[start..end], size) > width + 1e-3 {
+                break;
+            }
+            if end == line.len() {
+                best = Some(end);
+                break;
+            }
+            let next = line[end..].chars().next().unwrap_or(' ');
+            if may_break(ch, next) {
+                best = Some(end);
+            }
+        }
+        let Some(end) = best else {
+            // Not one atom fits: name the first one and what it asks for.
+            let mut stop = start;
+            for ch in line[start..].chars() {
+                stop += ch.len_utf8();
+                if stop < line.len() {
+                    let next = line[stop..].chars().next().unwrap_or(' ');
+                    if ch.is_whitespace()
+                        || next.is_whitespace()
+                        || is_cjk(ch)
+                        || is_cjk(next)
+                    {
+                        break;
+                    }
+                }
+            }
+            let word = line[start..stop].trim().to_string();
+            let w = face.width(font, cut, &word, size);
+            return Err((word, w));
+        };
+        out.push(line[start..end].trim_end().to_string());
+        start = end;
+    }
+    Ok(out)
+}
+
+/// Whether a line may end after `a` and begin again at `b`.
+fn may_break(a: char, b: char) -> bool {
+    if a.is_whitespace() || b.is_whitespace() {
+        // One gap between words, never a line break inside it.
+        return !(a.is_whitespace() && b.is_whitespace());
+    }
+    if a == '-' {
+        return b != '-';
+    }
+    if !(is_cjk(a) || is_cjk(b)) {
+        return false;
+    }
+    !NO_BREAK_AFTER.contains(&a) && !NO_BREAK_BEFORE.contains(&b)
+}
+
+/// A character Chinese type sets without spaces between its neighbours.
+fn is_cjk(ch: char) -> bool {
+    matches!(
+        ch as u32,
+        0x2E80..=0x9FFF | 0xF900..=0xFAFF | 0xFE30..=0xFE4F | 0xFF00..=0xFFEF
+    )
+}
+
+/// Punctuation that may not start a line.
+const NO_BREAK_BEFORE: &[char] = &[
+    '，', '。', '、', '；', '：', '？', '！', '）', '」', '』', '》', '〉', '】', '”',
+    '’', ',', '.', ';', ':', '?', '!', ')', ']', '}', '%',
+];
+
+/// Punctuation that may not end a line.
+const NO_BREAK_AFTER: &[char] =
+    &['（', '「', '『', '《', '〈', '【', '“', '‘', '(', '[', '{'];
 
 /// A line of type's own ground (`bg=`), in the words the box needs.
 ///

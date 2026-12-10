@@ -1,8 +1,8 @@
 # 节点
 
 一个节点是一个形状加一段字。这一页对着手册第 17 章 Nodes and Edges（223–261 页）看，按小节
-顺序收语言里有的那部分：框的尺寸从哪来、框里的字怎么排、一个字落在形状的哪一个方位上、标注
-怎么放在框外。形状的位置、方位与转法在 [`coordinates.md`](coordinates.md)。
+顺序收语言里有的那部分：框的尺寸从哪来、框里的字怎么排、一列字排到多宽才折行、一个字落在
+形状的哪一个方位上、标注怎么放在框外。形状的位置、方位与转法在 [`coordinates.md`](coordinates.md)。
 
 每张 SVG 图都由它上面的那段代码生成，`tests/topics.rs` 核对两者是否一致。规则见
 [`README.md`](README.md)。
@@ -34,6 +34,54 @@ rect (180, 60) size=(100, 40) stroke=text_dim;
 <!-- /fig -->
 
 右边那个框没有 `text=`，是一个空框；两个框的尺寸一样，字写在形状上，不写在框旁边。
+
+### 三种形状
+
+同一句 `abc` 装进矩形、圆、椭圆。矩形贴着字长，圆按字的半对角线长，椭圆按半对角线再乘
+`√2`；两种曲线都把字的四个角留在里面。
+
+```hxs
+rect (0, 0) (240, 120) fill=bg;
+rect (44, 60) text="abc" stroke=text_dim;
+circle (120, 60) text="abc" stroke=text_dim;
+ellipse (196, 60) text="abc" stroke=text_dim;
+```
+
+<!-- fig three-shapes -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
+<rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
+<rect x="31.27" y="-70.2" width="25.45" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="44" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<circle cx="120" cy="-60" r="16.31" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="120" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<ellipse cx="196" cy="-60" rx="18" ry="14.42" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="196" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+</svg>
+<!-- /fig -->
+
+### 框怎么画
+
+`stroke=` 画边、`fill=` 铺面、`width=` 是边线的粗细、`corner=` 把矩形的角磨圆。四个键各管
+一件事，同一个框上可以一起写；`corner=` 只给 `rect`。
+
+```hxs
+rect (0, 0) (240, 120) fill=bg;
+rect (55, 60) size=(60, 36) text="abc" stroke=text_dim;
+rect (120, 60) size=(60, 36) text="abc" fill=accent@0.18 stroke=accent width=3;
+rect (185, 60) size=(60, 36) text="abc" corner=12 stroke=text_dim;
+```
+
+<!-- fig box-paint -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
+<rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
+<rect x="25" y="-78" width="60" height="36" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="55" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<rect x="90" y="-78" width="60" height="36" rx="0" fill="#73d9ff2e" stroke="#73d9ff" stroke-width="3" stroke-miterlimit="10"/>
+<text x="120" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<rect x="155" y="-78" width="60" height="36" rx="12" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="185" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+</svg>
+<!-- /fig -->
 
 ### 字撑开框
 
@@ -251,6 +299,54 @@ rect (200, 60) text="框里的字\n两行" font=13 inset=6 align=right stroke=te
 三个框里是同一句，第二条只有两个字。`align=` 换一下，那两个字落到墨盒的左端、中间、右端，
 框的宽窄与位置不变。
 
+### 折到多宽
+
+`textwidth=` 是这一列排多宽（TikZ 的 `text width`）。同一句给三个宽度，行数跟着变；框宽是
+写下的宽度加两边各一份 `inset=`，与最长那一行有多长无关。
+
+```hxs
+rect (0, 0) (240, 220) fill=bg;
+rect (120, 186) textwidth=190 text="A node grows from its words." inset=6 stroke=text_dim;
+rect (120, 115) textwidth=120 text="A node grows from its words." inset=6 stroke=text_dim;
+rect (120, 42) textwidth=70 text="A node grows from its words." inset=6 stroke=text_dim;
+```
+
+<!-- fig wrap-width -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -220 240 220" width="240" height="220">
+<rect x="0" y="-220" width="240" height="220" rx="0" fill="#04060a"/>
+<rect x="19" y="-199.2" width="202" height="26.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="120" y="-181.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A node grows from its words.</text>
+<rect x="54" y="-135.4" width="132" height="40.8" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="120" y="-117.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A node grows from its</text>
+<text x="120" y="-103" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">words.</text>
+<rect x="79" y="-69.6" width="82" height="55.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="120" y="-51.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A node</text>
+<text x="120" y="-37.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">grows from</text>
+<text x="120" y="-22.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">its words.</text>
+</svg>
+<!-- /fig -->
+
+断点在空格之后，空格本身不排出来：把几行接起来，就是那句去掉断点上的空格。
+
+### 中文按字断
+
+中文连写没有空格，断点在两个字之间；句号跟着上一行走，不落在行首。收尾的标点（`，。、；：`）
+与开头的标点（`（「《`）各守一边，断点两边的空格不排出来。
+
+```hxs
+rect (0, 0) (240, 120) fill=bg;
+rect (120, 60) textwidth=110 text="一个节点是一个形状加一段字。" inset=6 stroke=text_dim;
+```
+
+<!-- fig wrap-cjk -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
+<rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
+<rect x="59" y="-80.4" width="122" height="40.8" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="120" y="-62.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个节点是一个形状</text>
+<text x="120" y="-48" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">加一段字。</text>
+</svg>
+<!-- /fig -->
+
 ### 切面
 
 `cut=` 说框里的字用哪个切面：`plain`（默认）、`bold`、`italic`、`bold-italic`。加粗换同一族
@@ -437,6 +533,35 @@ point (b.south_east) name=q9 dot;
 在北边点上、`anchor=north` 在南边点上，角上的字把那个角贴在自己的角上；只有中心的那个用
 `anchor=center` 压在点上。
 
+### 框边当坐标
+
+`line` 的端点也可以写 `(名字.方位)`：名字是形状的，方位是框的，取到的是框边上的点，与九个
+锚读同一张表。
+
+```hxs
+rect (0, 0) (240, 120) fill=bg;
+rect (64, 72) size=(60, 34) text="a" name=a stroke=text_dim;
+circle (184, 46) r=26 text="b" name=b stroke=text_dim;
+line (a.east) (b.north_west) stroke=accent width=2;
+point (a.east) name=ea dot;
+point (b.north_west) name=nwb dot;
+```
+
+<!-- fig border-coords -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
+<rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
+<rect x="34" y="-89" width="60" height="34" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="64" y="-67.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">a</text>
+<circle cx="184" cy="-46" r="26" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="184" y="-41.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">b</text>
+<path d="M 94 -72 L 165.62 -64.38" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<circle cx="94" cy="-72" r="2" fill="#f2f7ff"/>
+<circle cx="165.62" cy="-64.38" r="2" fill="#f2f7ff"/>
+</svg>
+<!-- /fig -->
+
+线从 `a` 的东边画到 `b` 的西北，两端正落在那两个点上；两个点画出来，是给读者核位置的。
+
 ## 标注
 
 手册把标注挂在 node 上（`label=`、`pin=`、`above=of`，`pgfmanual-en-tikz-shapes.tex:2133`），
@@ -466,6 +591,34 @@ text (b above 8) "above" anchor=base;
 <!-- /fig -->
 
 距离是那句 `text` 自己写的，改形状的尺寸不用重算它。
+
+### 四边各一个
+
+每个字用自己的锚贴在框外：上边用 `anchor=south`（字的底落在框的北边）、下边用 `anchor=north`、
+左右用 `east` / `west`（字在框的两侧竖直居中）。四个方位词与 `anchor=` 是同一张表。
+
+```hxs
+rect (0, 0) (240, 120) fill=bg;
+rect (120, 60) size=(80, 40) text="b" name=b stroke=text_dim;
+text (b above 8) "上" anchor=south;
+text (b below 8) "下" anchor=north;
+text (b right 10) "右" anchor=west;
+text (b left 10) "左" anchor=east;
+```
+
+<!-- fig four-sides -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
+<rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
+<rect x="80" y="-80" width="80" height="40" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="120" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">b</text>
+<text x="120" y="-90.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">上</text>
+<text x="120" y="-20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">下</text>
+<text x="170" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">右</text>
+<text x="70" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">左</text>
+</svg>
+<!-- /fig -->
+
+四个字各贴一条边，锚词与方位词相反：字在上，锚是南。
 
 ### 底纸
 
@@ -563,10 +716,9 @@ text (c, 0.7) "0.7" above=10 anchor=base sloped size=11;
 
 - **`label=` 与 `pin=`。** 标注写成一条 `text`，位置是形状的方位加一个距离（上面「字在框
   外」）。`pin=` 还要一条从边界射出的短线，长度是另一个键，写出来要自己算三角函数。
-- **`text width=` 与折行。** 框的宽度是排出来的，不是写进去的；手册第 17 章有四例靠它，
-  `align=` 那六种取值里另外四种也是为它服务的。几行字能写了（上面的「两行」），按宽度断行
-  还没有：那要有"这段多宽"这个输入。
-- **块排版。** `align=flush left` / `justify`、`tabular`、`\matrix`、`node halign header`。
+- **块排版。** `align=justify` 要把行里的空格撑开，`tabular` 要一张表，`\matrix` 要一串
+  节点，`node halign header` 要一个表头。宽度已经能写了（上面「折到多宽」），`flush left` /
+  `flush right` / `flush center` 就是 `align=` 加宽度。
 - **多部分节点。** `circle split`、`nodepart`，以及给每一部分各一个字体。
 - **形状库。** `diamond`、`dart`、`isosceles triangle`、`trapezium`，以及 `shape border
   rotate`、`shape border uses incircle`、`shape aspect`。

@@ -29,13 +29,16 @@
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 40 | 35 |
-| 17 Nodes and Edges | 128 | 54 | 74 |
+| 17 Nodes and Edges | 128 | 61 | 67 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
 `rotate=` 后 13 章涨 1（§13.5 末尾那张综合图），跨语句的 `turn` 后 13 章涨 2（§13.8 的 `bend` 与 `plot` 两例），
-命名线宽与命名虚线后 15 章涨 14。这一轮不加能力，只复议一处口径：`edges` 本来就是 `edge` 那条
-语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章因此是 54 / 74。
+命名线宽与命名虚线后 15 章涨 14。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
+语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
+`textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
+都能画出同一张图，`flush left` / `flush right` / `flush center` 用 `align=` 加宽度写；
+`justify` 不在里面。17 章因此是 61 / 67。
 13、14 章那两列是按小节粗核的，复议时会有一两例的出入；15 章逐个点过；17 章是新数的，判据
 见上面那几条口径，出入同样在一两例之内。
 
@@ -72,7 +75,7 @@ decorations 重排图案。
 | Multi-Part Nodes | 2 | 0 | 2 |
 | Text Parameters: Color and Opacity | 1 | 1 | 0 |
 | Text Parameters: Font | 5 | 4 | 1 |
-| Text Parameters: Alignment and Width | 16 | 6 | 10 |
+| Text Parameters: Alignment and Width | 16 | 13 | 3 |
 | Text Parameters: Height and Depth | 1 | 0 | 1 |
 | Positioning Nodes Using Anchors | 2 | 1 | 1 |
 | Basic Placement Options | 4 | 4 | 0 |
@@ -99,8 +102,9 @@ decorations 重排图案。
 - **多部分节点**：`nodepart` 与每部分各一个字体（3）。
 - **形状库里没有的形状**：`diamond` / `dart` / `isosceles triangle` / `trapezium`，及
   `shape aspect` / `shape border rotate` / `shape border uses incircle`（4）。
-- **字的排版**：`text width=` 与它带来的折行（4）、`align=flush left/right/center` 与
-  `justify`（4）、`tabular`（1）、`node halign header`（1）、`text height`（1）。
+- **字的排版**：`align=justify`（1）、`tabular`（1）、`node halign header`（1）、
+  `text height`（1）。`text width=` 与折行已经落地，`flush left` / `flush right` /
+  `flush center` 用 `align=` 加宽度写出来是同一张图。
 - **摆放的读法**：`on grid`（3，量中心而不是量边）、`base right`（1）、`above=2pt+3pt`
   一类长度算式与不带单位的 `.2`（3）、只有 `minimum height` 而没有宽（1）、
   `outer sep`（1）。
@@ -113,7 +117,7 @@ decorations 重排图案。
 「字的排版」那 6 例（手写 `\\` 断行那几例）以前要一个框加两条 `text` 才拼得出来，现在一条
 `rect … text="a\nb" align=…` 就够；账不因为这件事动，因为画出来的是同一张图。
 
-能画的 54 例几乎都在四处：框与它装着的字和尺寸、摆位、路径上的字，以及 `edges` 挂出来的
+能画的 61 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行）、摆位、路径上的字，以及 `edges` 挂出来的
 边（概览 2、基本语法 3）。前三处正是 `docs/topics/nodes.md` 的三节；边与路径本身在
 `paths.md` 里。
 
