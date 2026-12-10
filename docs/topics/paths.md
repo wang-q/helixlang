@@ -60,6 +60,47 @@ line (148, 18) (192, 70) (236, 18) width=10 stroke=text;
 是两个键，这里也是两个，端头与折角各自在「描边」里有一节。两条语句只是共用一个点时就
 没有折角，那个缺口与这两个键都无关。
 
+### 挂几条
+
+一个起点、几条臂，写成一句 `edges (b) width=1.6 { (a) arrow=end; (c) arrow=end; (d) angle=-30 arrow=start; }`。
+块头的键落在三条臂上，臂自己的 `arrow=` 与 `angle=` 只管那一条。每一臂就是它拼出来
+的那条路径：没有 `angle=` 是一条 `line`，有是一条 `bend`，所以端点裁到形状边界、`name=` 让
+`(名字, t)` 取到线上的点，都照常。它在解析期展开成那几条语句（§2.2），图元仍是一条路径一条
+语句。手册把这件事写成挂在主路径末尾的 `edge`（257 页），起点是主路径的最后一个坐标；画出来
+是同一张图，`docs/design/09-chapter-account.md` 里那十例就是这么算的。
+
+```hxs
+rect (0, 0) (240, 170) fill=bg;
+rect (120, 85) text="b" name=b stroke=text_dim;
+rect (40, 42) text="a" name=a stroke=text_dim;
+rect (200, 42) text="c" name=c stroke=text_dim;
+rect (196, 142) text="d" name=d stroke=text_dim;
+edges (b) width=1.6 { (a) arrow=end; (c) arrow=end; (d) angle=-30 arrow=start; }
+```
+
+<!-- fig edges -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -170 240 170" width="240" height="170">
+<rect x="0" y="-170" width="240" height="170" rx="0" fill="#04060a"/>
+<rect x="113.44" y="-95.2" width="13.12" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="120" y="-80.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">b</text>
+<rect x="33.78" y="-52.2" width="12.43" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="40" y="-37.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">a</text>
+<rect x="194.05" y="-52.2" width="11.9" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="200" y="-37.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">c</text>
+<rect x="189.43" y="-152.2" width="13.14" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="196" y="-137.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">d</text>
+<path d="M 113.44 -81.48 L 46.22 -45.34" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 46.22 -45.34 L 56.15 -46.29 L 52.49 -53.1 Z" fill="#f2f7ff"/>
+<path d="M 126.56 -81.48 L 194.05 -45.2" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 194.05 -45.2 L 187.77 -52.96 L 184.12 -46.15 Z" fill="#f2f7ff"/>
+<path d="M 126.56 -85.79 C 157.63 -88.65, 178.58 -103.46, 191.64 -131.8" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 126.56 -85.79 L 136.07 -82.79 L 135.37 -90.48 Z" fill="#f2f7ff"/>
+</svg>
+<!-- /fig -->
+
+图里三条臂共一个起点，箭头两条在 `a`、`c`，那条带 `angle=` 的箭头在 `b` 这一端，弧朝右上
+鼓出去。
+
 ### 收口
 
 `close` 说两件事：把最后一段接回起点，并说起点那里是一个拐角。只把坐标写回起点，接回的

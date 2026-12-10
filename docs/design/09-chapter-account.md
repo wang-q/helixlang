@@ -14,8 +14,12 @@
 第 17 章另有一条口径，因为那里一半的图里都有字：**同一张图另写一条 `text` 算能画**。
 手册把位置、距离、字都挂在 node 上（`label=`、`pin=`、`above=of`），这里是一个形状语句
 加一条 `text`，设计上的理由在 `DESIGN.md` 的「画与标注分开」。按这条口径，`label=right:X`
-算能画，`label={[centered]135:…}`、`label distance=`、给 label 起名不算；`pin=` 不算，
-因为它的虚线从边界射出、长度是另一个键，写出来要自己算三角函数。
+算能画，`label={[centered]135:…}`、`label distance=`、给 label 起名不算；`pin=` 不算：
+它还要一条从边界射出的边，与管这条边长度的另一个键，写出来是三条语句换一个键。
+
+`edge` 那组按 `edges` 算：一条语句对一条语句，画出来是同一张图（§2.2，图在
+`topics/paths.md` 的「挂几条」）。引号写法与 `pin=` 不按这条算，它们要的是另一种说法，不是
+另一条语句；判过的理由在 `DESIGN.md` 的「`edge` 与 `pin`：判过不做」。
 
 `foreach` 只在它自己就是那一例要教的东西时才算不在语言里（`node foreach` 那两例）；它只是
 把同一句重复几遍的（`pos` 那一串、八个方位那一圈），手写同样几遍是同一张图，算能画。
@@ -25,13 +29,15 @@
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 40 | 35 |
-| 17 Nodes and Edges | 128 | 49 | 79 |
+| 17 Nodes and Edges | 128 | 54 | 74 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
 `rotate=` 后 13 章涨 1（§13.5 末尾那张综合图），跨语句的 `turn` 后 13 章涨 2（§13.8 的 `bend` 与 `plot` 两例），
-命名线宽与命名虚线后 15 章涨 14。13、14 章那两列是按小节粗核的，复议时会有一两例的出入；15 章逐个点过；
-17 章是新数的，判据见上面那两条口径，出入同样在一两例之内。
+命名线宽与命名虚线后 15 章涨 14。这一轮不加能力，只复议一处口径：`edges` 本来就是 `edge` 那条
+语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章因此是 54 / 74。
+13、14 章那两列是按小节粗核的，复议时会有一两例的出入；15 章逐个点过；17 章是新数的，判据
+见上面那几条口径，出入同样在一两例之内。
 
 ## 不在语言里的
 
@@ -75,12 +81,12 @@ decorations 重排图案。
 | Transformations | 2 | 0 | 2 |
 | Placing Nodes on a Line or Curve Explicitly | 13 | 10 | 3 |
 | Placing Nodes on a Line or Curve Implicitly | 1 | 1 | 0 |
-| The Label and Pin Options: Overview | 2 | 0 | 2 |
+| The Label and Pin Options: Overview | 2 | 2 | 0 |
 | The Label Option | 7 | 2 | 5 |
 | The Pin Option | 5 | 0 | 5 |
 | The Quotes Syntax | 10 | 0 | 10 |
 | Using Nodes as Coordinates | 1 | 1 | 0 |
-| Edge: Basic Syntax | 4 | 1 | 3 |
+| Edge: Basic Syntax | 4 | 4 | 0 |
 | Nodes on Edges: Quotes Syntax | 5 | 0 | 5 |
 | Referencing a Node in a Different Picture | 5 | 0 | 5 |
 | Referencing the Current Page Node | 3 | 0 | 3 |
@@ -98,15 +104,15 @@ decorations 重排图案。
 - **摆放的读法**：`on grid`（3，量中心而不是量边）、`base right`（1）、`above=2pt+3pt`
   一类长度算式与不带单位的 `.2`（3）、只有 `minimum height` 而没有宽（1）、
   `outer sep`（1）。
-- **边的算子**：`edge` 与 `edge` 上的引号（11，含概览那两例与自动机里的 `loop above`）、
-  `allow upside down`（2）。
+- **边的算子**：`edge` 上的引号（5）、自动机里的 `loop above`（1）、`allow upside down`（2）。
 - **标注的键**：`pin=` 与 `pin edge`（5）、引号写法的 label（10）、`label` 的 `[centered]`
   与 `absolute`、`label distance=`、给 label 起名（5）。
 - **别的**：`foreach` 自己（2）、`execute at begin node`（1）、`fit` 围住树的节点（2，树不
   暴露名字）。
 
-能画的 49 例几乎都在三处：框与它装着的字和尺寸、摆位、路径上的字。这三处正是
-`docs/topics/shapes.md` 的三节；其余是路径本身，已经在 `paths.md` 里。
+能画的 54 例几乎都在四处：框与它装着的字和尺寸、摆位、路径上的字，以及 `edges` 挂出来的
+边（概览 2、基本语法 3）。前三处正是 `docs/topics/shapes.md` 的三节；边与路径本身在
+`paths.md` 里。
 
 ## `turn` 那一组的五例
 
