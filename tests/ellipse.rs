@@ -60,19 +60,57 @@ fn size_is_the_two_axes() {
     assert_eq!((rx, ry), (80.0, 45.0));
 }
 
-/// 一行字撑开一个椭圆，同 `rect` 与 `circle`：框就是字加 `inset`。
+/// 一行字撑开一个椭圆，比撑开一个盒子多乘 `√2`：PGF 的 `1.4142136`
+/// （`pgflibraryshapes.geometric.code.tex:39-40`）。同一个字框，盒子的四条边在字框外，
+/// 椭圆要往里缩，否则四个角落在曲线外面。
 #[test]
-fn words_size_the_ellipse() {
-    let fig = ok("ellipse (40, 40) text=\"An ellipse\";");
-    let (center, rx, ry) = ellipse_of(&fig);
-    assert_eq!(center, P::new(40.0, 40.0));
-    assert!(rx > 0.0 && ry > 0.0, "{rx}×{ry}");
-    // 字比行高宽，椭圆也就比行高宽。
-    assert!(rx > ry, "一行字的椭圆该是横的：{rx}×{ry}");
-    assert!(
-        fig.items.iter().any(|i| matches!(i, Item::Text { .. })),
-        "字要画出来"
+fn words_grow_the_ellipse_by_root_two() {
+    let fig =
+        ok("rect (40, 40) text=\"An ellipse\";\nellipse (40, 40) text=\"An ellipse\";");
+    let Some(Item::Rect { min, max, .. }) =
+        fig.items.iter().find(|i| matches!(i, Item::Rect { .. }))
+    else {
+        panic!("图里应该有一个盒子");
+    };
+    let (w, h) = (max.x - min.x, max.y - min.y);
+    let (_, rx, ry) = ellipse_of(&fig);
+    let k = std::f32::consts::SQRT_2;
+    assert!((rx - w * k / 2.0).abs() < 1e-3, "{rx} 对字框宽 {w}");
+    assert!((ry - h * k / 2.0).abs() < 1e-3, "{ry} 对字框高 {h}");
+    // 字框的四个角正好在曲线上，这是 `√2` 的定义。
+    let (u, v) = (w / 2.0 / rx, h / 2.0 / ry);
+    assert!((u * u + v * v - 1.0).abs() < 1e-4, "四角不在曲线上");
+}
+
+/// `min=` 是两条半轴的下限：字撑出来的椭圆不小于它。
+#[test]
+fn a_floor_holds_the_ellipse_up_to_a_size() {
+    let fig = ok("ellipse (0, 0) text=\"x\" min=80 name=e;");
+    let (_, rx, ry) = ellipse_of(&fig);
+    assert!((rx - 40.0).abs() < 1e-4, "rx = {rx}");
+    assert!((ry - 40.0).abs() < 1e-4, "ry = {ry}");
+}
+
+/// 写死的尺寸要装得下字框的**四个角**，不是装得下字框：一个 100×20 的字框装得进
+/// 104×50 的盒子，四角却在椭圆外面。报错要说清它要多大。
+#[test]
+fn a_size_that_puts_the_corners_outside_is_refused() {
+    let fig = ok("rect (0, 0) text=\"An ellipse\";");
+    let Some(Item::Rect { min, max, .. }) =
+        fig.items.iter().find(|i| matches!(i, Item::Rect { .. }))
+    else {
+        panic!("图里应该有一个盒子");
+    };
+    let (w, h) = (max.x - min.x, max.y - min.y);
+    // 高出两像素的盒子装得下，同一个尺寸的椭圆装不下。
+    let src = format!(
+        "ellipse (0, 0) size=({w}, {h}) text=\"An ellipse\";",
+        w = w + 2.0,
+        h = h + 2.0
     );
+    let message = err(&src);
+    assert!(message.contains("椭圆"), "{message}");
+    assert!(message.contains("四角"), "{message}");
 }
 
 /// 方位落在椭圆自己身上：`east` 是 `center + rx`，`north` 是 `center + ry`。
@@ -93,7 +131,8 @@ fn anchors_sit_on_the_rim_not_on_the_box() {
     assert_eq!(b, P::new(10.0, 30.0), "north 是短轴端点");
 }
 
-/// 角度方位按射线与 `α² + β² = 1` 的交点算，不是外接盒的角。
+/// 角度方位按射线与 `α² + β² = 1` 的交点算，不是外接盒的角，也不是角上的方位词：
+/// `e.45` 两条射线一条是纸上的 45°，一条朝盒角，压扁的椭圆上分开。
 #[test]
 fn an_angle_anchor_is_on_the_curve() {
     let fig = ok("ellipse (0, 0) size=(40, 20) name=e;\npoint (e.45) name=p;");
@@ -104,6 +143,51 @@ fn an_angle_anchor_is_on_the_curve() {
     let y = p.y / 10.0;
     assert!((x * x + y * y - 1.0).abs() < 1e-4, "不在椭圆上：{p:?}");
     assert!(p.x > 0.0 && p.y > 0.0, "45° 在第一象限：{p:?}");
+    // 两个分量都是 `rx·ry / √(rx² + ry²)`，不是 `0.7071 ×` 半轴。
+    let want = 20.0 * 10.0 / (20.0f32 * 20.0 + 10.0 * 10.0).sqrt();
+    assert!(
+        (p.x - want).abs() < 1e-4 && (p.y - want).abs() < 1e-4,
+        "{p:?}"
+    );
+    let f = std::f32::consts::FRAC_1_SQRT_2;
+    assert!(
+        (p.x - 20.0 * f).abs() > 1e-3,
+        "`e.45` 不该等于 `e.north_east`"
+    );
+}
+
+/// 对角方位也是曲线上的一点：朝外接盒的角那条射线离曲线的位置，PGF 把它写成
+/// `0.707107 · (半轴, 半轴)`。盒子上的 `north_east` 才是角。
+#[test]
+fn a_diagonal_anchor_is_on_the_curve() {
+    let fig = ok("ellipse (0, 0) size=(40, 20) name=e;\npoint (e.north_east) name=p;");
+    let Some(Place::Point(p)) = fig.names.get("p") else {
+        panic!("p 应该是一个点");
+    };
+    let f = std::f32::consts::FRAC_1_SQRT_2;
+    assert!((p.x - 20.0 * f).abs() < 1e-4, "{p:?}");
+    assert!((p.y - 10.0 * f).abs() < 1e-4, "{p:?}");
+    let (u, v) = (p.x / 20.0, p.y / 10.0);
+    assert!((u * u + v * v - 1.0).abs() < 1e-4, "不在椭圆上：{p:?}");
+}
+
+/// `anchor=` 把**边界上的那个点**放在写的坐标上，不是把外接盒的角放上去：
+/// 同一个词在 `(e.north_east)` 与 `anchor=north_east` 里指的是同一个地方。
+#[test]
+fn a_hang_word_puts_the_curve_on_the_point() {
+    let fig = ok("ellipse (100, 100) size=(40, 20) anchor=north_east name=e;");
+    let s = shape(&fig, "e");
+    let f = std::f32::consts::FRAC_1_SQRT_2;
+    assert!(
+        (s.center.x - (100.0 - 20.0 * f)).abs() < 1e-4,
+        "{:?}",
+        s.center
+    );
+    assert!(
+        (s.center.y - (100.0 - 10.0 * f)).abs() < 1e-4,
+        "{:?}",
+        s.center
+    );
 }
 
 /// 一条线把椭圆名当端点，停在边界上，不是穿过中心。

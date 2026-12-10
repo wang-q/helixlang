@@ -651,10 +651,30 @@ impl Shape {
             return Some(self.border_dir((cos * ux + sin * vx, cos * uy + sin * vy)));
         }
         let (sx, sy) = Shape::sign(word)?;
-        Some(P::new(
-            self.center.x + sx * self.u.0 + sy * self.v.0,
-            self.center.y + sx * self.u.1 + sy * self.v.1,
-        ))
+        if sx == 0.0 || sy == 0.0 {
+            return Some(P::new(
+                self.center.x + sx * self.u.0 + sy * self.v.0,
+                self.center.y + sx * self.u.1 + sy * self.v.1,
+            ));
+        }
+        // A diagonal word is the box's corner, and on a round shape the corner
+        // is outside the curve: what it names there is the place the ray toward
+        // that corner leaves the border. PGF writes the same anchor as
+        // `0.707107 · (half axis, half axis)` for both its circle and its
+        // ellipse (`pgfmoduleshapes.code.tex:1286`,
+        // `pgflibraryshapes.geometric.code.tex:148`), which is this point.
+        if self.kind == ShapeKind::Box {
+            return Some(P::new(
+                self.center.x + sx * self.u.0 + sy * self.v.0,
+                self.center.y + sx * self.u.1 + sy * self.v.1,
+            ));
+        }
+        Some(
+            self.border_dir((
+                sx * self.u.0 + sy * self.v.0,
+                sx * self.u.1 + sy * self.v.1,
+            )),
+        )
     }
 
     /// Where a word sits on the shape, as a multiple of each half-axis:

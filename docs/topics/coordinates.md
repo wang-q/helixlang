@@ -132,7 +132,7 @@ line (a) (180, 120) stroke=accent width=1.6;
 ```hxs
 rect (0, 0) (240, 180) fill=bg;
 grid (0, 0) (240, 180) step=30 stroke=border;
-ellipse (80, 112) size=(104, 50) name=a inset=12 text="一个椭圆" stroke=text_dim fill=track;
+ellipse (80, 112) name=a inset=12 text="一个椭圆" stroke=text_dim fill=track;
 circle (190, 50) r=34 name=b text="一个圆" stroke=text_dim fill=track;
 line (a) (b) width=2 stroke=accent;
 ```
@@ -156,11 +156,11 @@ line (a) (b) width=2 stroke=accent;
 <path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
 <path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
 <path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1"/>
-<ellipse cx="80" cy="-112" rx="52" ry="25" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
+<ellipse cx="80" cy="-112" rx="50.91" ry="27.15" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
 <text x="80" y="-107.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个椭圆</text>
 <circle cx="190" cy="-50" r="34" fill="#73d9ff29" stroke="#808ca6" stroke-width="1"/>
 <text x="190" y="-45.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个圆</text>
-<path d="M 113.75 -92.98 L 160.38 -66.69" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 114.99 -92.28 L 160.38 -66.69" fill="none" stroke="#73d9ff" stroke-width="2"/>
 </svg>
 <!-- /fig -->
 
@@ -210,8 +210,9 @@ circle (b.west) r=4 fill=warm;
 
 ### 名字上的角度
 
-`(b.30)` 是从中心沿 30° 射出的射线与边界的交点。九个方位词是它的特例，用角度可以写出方位词
-写不出的方向。交点落在射线先碰到的那条边上：30° 在右边，135° 在上边。
+`(b.30)` 是从中心沿 30° 射出的射线与边界的交点。盒子与圆上，九个方位词是它的特例；椭圆的
+角词朝的是外接盒的角，与 30° 那条射线不是同一条。交点落在射线先碰到的那条边上：30° 在右边，
+135° 在上边。
 
 ```hxs
 rect (0, 0) (240, 180) fill=bg;

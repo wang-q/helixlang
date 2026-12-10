@@ -185,12 +185,14 @@ TikZ 的 `fit` 取 `east`/`west`/`north`/`south` 四个锚点（`pgfmanual-en-li
 
 ### 形状由字撑开
 
-`circle` / `rect` 装 `text=` 或 `math=` 时，框按字撑，算法与 PGF 同源
-（`pgfmoduleshapes.code.tex:1187-1250`）：
+`circle` / `rect` / `ellipse` 装 `text=` 或 `math=` 时，框按字撑，算法与 PGF 同源
+（`pgfmoduleshapes.code.tex:1187-1250`、`pgflibraryshapes.geometric.code.tex:12-75`）：
 
 - 矩形：`宽 = 字宽 + 2·inset`，`高 = ascent + descent + 2·inset`，各与 `min` 取大。
 - 圆：`r = hypot(宽/2 + inset, 高/2 + inset)`，与 `min/2` 取大。**半对角线**，不是半条边，
   宽字才不会被圆切掉角。`circle fit` 也是它。
+- 椭圆：两条半轴各取 `√2 ×(宽/2)`，与 `min/2` 取大。**两条半轴各乘 `√2`**，字框的四个角
+  落在曲线上（下一节「椭圆」）。
 
 字画在框正中（`push_node` 一处算，`Item::Text` 与 `Item::Math` 各走一次）。
 
@@ -230,18 +232,45 @@ shading，我们写 `fill=上..下`：`fill` 本来就在答"这个面怎么上�
 
 ### 椭圆：同一个盒子，换一条曲线
 
-TikZ 的 `ellipse` 是 `shapes.geometric` 里的**节点形状**：由字撑开、有九个锚点、`inner sep`
-一整套节点模型（`frontendlayer/tikz/tikz.code.tex:3601`）。这一门语言没有节点，只有"知道一个
-盒子的路径"，所以 `ellipse` 与 `rect` 是同一条语句的两种画法：同一个 `size=`、同一个
-`anchor=`、同一种字撑开、同一个 `fit`，只把盒子的四边换成内接的曲线。
+TikZ 的 `ellipse` 有两层：`ellipse (2cm and 1cm)` 是路径算子，写两条半轴；
+`shapes.geometric` 里的 `ellipse` 是节点形状，写 `minimum width` / `minimum height` 与
+`inner sep`，大小由字撑（`pgflibraryshapes.geometric.code.tex:12`）。CeTZ 没有 `ellipse`
+这个名字，椭圆是 `circle` 收一对半径（`src/draw/shapes.typ:56`），形状不装字，字是另一条
+`content`。
 
-两条后果：
+这一门语言没有节点，只有"知道一个盒子的路径"，所以 `ellipse` 与 `rect` 是同一条语句的两种
+画法：同一个 `size=`、同一个 `anchor=`、同一种字撑开、同一个 `fit`，只把盒子的四边换成
+内接的曲线。名字取 TikZ 的，尺寸取节点的（直径），两处都有来路：
+
+| | TikZ | CeTZ | 这里 |
+| --- | --- | --- | --- |
+| 名字 | 路径算子与节点形状都叫 `ellipse` | 没有，`circle` 收一对半径 | `ellipse` 语句 |
+| 尺寸 | 路径写半轴，节点写 `minimum width/height` | 写半轴 | `size=(宽, 高)`，直径，同节点 |
+| 字撑开 | 半轴乘 `√2` | 形状不装字 | 同 PGF |
+| 角上的方位 | `0.707107 ×` 半轴 | 纸上的 45° 射线 | 同 PGF |
+| 任意角度 | `\pgfpointborderellipse` | 射线与路径求交 | 同两家 |
+
+`size=` 是直径，因为这条语句与 `rect` 一样是一个装字的形状，PGF 的节点问的也是"这个形状占
+多大地方"，`minimum width` 与 `minimum height` 都是全长。半轴是这个盒子的一半。
+
+三条后果：
 
 - **没有两个角的写法。** `rect (a) (b)` 的两个点是盒子的对角；椭圆没有角可以指，所以
   `ellipse (a) (b)` 报"椭圆没有两个角"，要尺寸就写 `size=` 或让它围住东西。
-- **方位在曲线上。** `(e.east)` 是 `(cx + rx, cy)`，`(e.45)` 解 `α² + β² = 1`；外接盒的角在椭圆
-  之外，读者会以为线从那里出发。所以 `Shape` 的三条边是三种曲线，不是"圆与盒子"两种：
-  盒子取 `max(|α|, |β|) = 1`，圆与椭圆取 `α² + β² = 1`，只是圆多一个半径可问。
+- **字撑开时半轴乘 `√2`。** PGF 的椭圆不是"字框"，是"四角落在曲线上的椭圆"：两条半轴各取
+  `√2 ×(字宽/2 + inner sep)`（`pgflibraryshapes.geometric.code.tex:39-40`），字框的四个角
+  正好在曲线上。圆只有一条半径，要同时够到四个角，所以取半对角线
+  （`√(w²+h²)/2`）；椭圆有两条半轴，各乘 `√2` 就够到同样的四个角。能调的轴数不同，
+  两条规则也就不同。写死 `size=` 时判的是同一件事：字框的四个角在不在曲线里。
+- **方位在曲线上。** 边上的四个词是半轴的端点，`(e.east)` 是 `(cx + rx, cy)`；角上的四个词
+  是朝外接盒那个角的射线，落在曲线上的地方是 `0.707107 ×` 半轴（`pgfmoduleshapes.code.tex`
+  `:1286`、`pgflibraryshapes.geometric.code.tex:148`）。`(e.45)` 量的是另一条射线：纸上的
+  45°，解 `α² + β² = 1`，两个分量都是 `rx·ry / √(rx² + ry²)`。两者在圆上重合，在压扁的
+  椭圆上分开，PGF 也把它们分开；CeTZ 把 `north-east` 当成 45°，于是那个词在两家给出两个
+  点，这里取 PGF 的。`Shape` 因此是三条边，不是"圆与盒子"两种：盒子取
+  `max(|α|, |β|) = 1`，圆与椭圆取 `α² + β² = 1`，只是圆多一个半径可问。
+- **`anchor=` 与 `(名字.方位)` 是同一个点。** 两个读者共用一张表（`Shape::anchor`），
+  `ellipse … anchor=north_east` 于是把曲线上的东北点放在写的坐标上，不是把盒角放上去。
 
 `meet` 仍然只收圆：椭圆没有单一的半径，两个闭式解（圆与圆、圆与线）都用不上它。转进
 `group rotate=` 的椭圆是四段三次贝塞尔，不是 `<ellipse>`——SVG 的椭圆标签不能转，同 `rect`

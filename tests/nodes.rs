@@ -197,6 +197,21 @@ fn a_named_node_puts_its_anchors_where_it_is_drawn() {
     assert!((shape.v.1 - r).abs() < 1e-3, "`north` 也落在圆周上");
 }
 
+/// 圆的角上方位落在弧上，不是外接方框的角：`north_east` 朝的是方框的那个角，
+/// 停在弧上的地方是 `0.707107 · r`（PGF 的圆与椭圆都这么写，
+/// `pgfmoduleshapes.code.tex:1286`）。方框的角在圆外 `0.41 r`，线从那里出发会飘着。
+#[test]
+fn a_diagonal_anchor_of_a_circle_is_on_the_rim() {
+    let fig = ok("circle (0, 0) r=30 name=c;\npoint (c.north_east) name=q;");
+    let Some(Place::Point(q)) = fig.names.get("q") else {
+        panic!("`q` 应当是一个点");
+    };
+    let f = std::f32::consts::FRAC_1_SQRT_2;
+    assert!((q.x - 30.0 * f).abs() < 1e-4, "{q:?}");
+    assert!((q.y - 30.0 * f).abs() < 1e-4, "{q:?}");
+    assert!((q.x.hypot(q.y) - 30.0).abs() < 1e-4, "不在圆上：{q:?}");
+}
+
 /// A bent edge is met where its own heading crosses the rim, not where the chord
 /// does (`\pgfpointshapeborder` is handed the direction the path is travelling;
 /// `tikzlibrarytopaths.code.tex:252-345`).

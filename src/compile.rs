@@ -18,6 +18,16 @@ const GRID_TOL: f32 = 1e-3;
 /// Past this many lines on one axis the lattice is shot noise, not a figure.
 const GRID_MAX: i32 = 2048;
 
+/// How much bigger an ellipse is than the words it holds: PGF multiplies each
+/// half-axis by `1.4142136`, which puts the four corners of the words' frame on
+/// the curve (`pgflibraryshapes.geometric.code.tex:39-40`). A circle needs the
+/// half diagonal instead, which is why the two shapes have two rules.
+const OVAL_GROW: f32 = std::f32::consts::SQRT_2;
+
+/// Where the ray toward a box's corner leaves a round shape: the same number
+/// PGF uses for its diagonal anchors (`pgfmoduleshapes.code.tex:1286`).
+const CORNER_RAY: f32 = std::f32::consts::FRAC_1_SQRT_2;
+
 /// Compiles a figure source into the IR. Reports every error it finds.
 ///
 /// A figure with no variables is compiled as it stands; one that names values
@@ -350,7 +360,7 @@ impl Compiler {
                         continue;
                     }
                     let Some((pa, pb)) =
-                        self.rect_corners(pts, *fit, &k, At::collecting(xf))
+                        self.oval_corners(pts, *fit, &k, At::collecting(xf))
                     else {
                         continue;
                     };
@@ -1213,7 +1223,7 @@ impl Compiler {
                     return;
                 }
                 let Some((a, b)) =
-                    self.rect_corners(pts, *fit, &k, At::writing(xf, line))
+                    self.oval_corners(pts, *fit, &k, At::writing(xf, line))
                 else {
                     return;
                 };
@@ -2699,6 +2709,75 @@ impl Compiler {
         }
     }
 
+    /// The box an ellipse is inscribed in, read the way PGF's `ellipse` shape
+    /// reads its own: the same three ways to know a box as a `rect`, two
+    /// different answers in the corners.
+    ///
+    /// - **Words grow the ellipse by `√2`, not by half an edge.** PGF multiplies
+    ///   each half-axis by `1.4142136`, so the four corners of the words' frame
+    ///   lie on the curve; an ellipse built like a `rect` cuts them off. A
+    ///   written `size=` is exact, and then the question is whether those corners
+    ///   are inside the curve — not whether they are inside the box.
+    /// - **A hang word names a point on the border, not a corner of the box.**
+    ///   `anchor=north_east` puts the curve's north-east point on the coordinate,
+    ///   the same point `(e.north_east)` reads back (`Shape::anchor`), so the two
+    ///   readers of that word still agree.
+    fn oval_corners(
+        &mut self,
+        pts: &[Coord],
+        fit: bool,
+        k: &BoxKeys,
+        at: At,
+    ) -> Option<(P, P)> {
+        if fit {
+            return self.rect_corners(pts, fit, k, at);
+        }
+        let mut box_keys = *k;
+        // With a size written, the words are asked about below, against the
+        // curve the size gives; the box test would be a weaker question with a
+        // wrong sentence attached.
+        box_keys.node = if k.size.is_some() {
+            None
+        } else {
+            k.node.map(|(w, h)| (w * OVAL_GROW, h * OVAL_GROW))
+        };
+        box_keys.hang = Some((0.0, 0.0));
+        let (mut a, mut b) = self.rect_corners(pts, false, &box_keys, at)?;
+        let (sx, sy) = k.hang.unwrap_or((0.0, 0.0));
+        if sx != 0.0 || sy != 0.0 {
+            let f = if sx != 0.0 && sy != 0.0 {
+                CORNER_RAY
+            } else {
+                1.0
+            };
+            let dx = sx * f * (b.x - a.x) / 2.0;
+            let dy = sy * f * (b.y - a.y) / 2.0;
+            a = P::new(a.x - dx, a.y - dy);
+            b = P::new(b.x - dx, b.y - dy);
+        }
+        if let Some((tw, th)) = k.node {
+            let (rx, ry) = ((b.x - a.x) / 2.0, (b.y - a.y) / 2.0);
+            if rx > 0.0 && ry > 0.0 {
+                let (u, v) = (tw / 2.0 / rx, th / 2.0 / ry);
+                if u * u + v * v > 1.0 + 1e-4 {
+                    self.note(
+                        at,
+                        format!(
+                            "字放不进 {}×{} 的椭圆：四角要落在曲线上，它要 {}×{}（四边各留 \
+                             `inset=`）；改 `size=` 或缩 `font=`",
+                            fmt_num(b.x - a.x),
+                            fmt_num(b.y - a.y),
+                            fmt_num(tw * OVAL_GROW),
+                            fmt_num(th * OVAL_GROW)
+                        ),
+                    );
+                    return None;
+                }
+            }
+        }
+        Some((a, b))
+    }
+
     /// The box that wraps a list of places, in the statement's own space.
     ///
     /// Every item contributes the corners it occupies, pulled back through the
@@ -3381,6 +3460,7 @@ enum Crossable {
 /// `size=` and `pad=` are lengths; `hang` is where the box's anchor sits, as a
 /// multiple of each half-side. Both passes need the same three numbers, so they
 /// are read once here and passed on rather than re-read (`docs/DESIGN.md`).
+#[derive(Clone, Copy)]
 struct BoxKeys {
     size: Option<(f32, f32)>,
     hang: Option<(f32, f32)>,
