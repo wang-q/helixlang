@@ -158,6 +158,19 @@ fn words_come_in_one_kind() {
     );
 }
 
+/// The frame's height is one run's ascent and descent. A `\n` written in a
+/// shape's `text=` never reaches the line-breaking code: it would land in
+/// `<text>` as a backslash and an `n`, and the box would measure one line while
+/// showing two letters. A `text` statement splits lines; a shape does not.
+#[test]
+fn a_shape_holds_one_line() {
+    let message = err("rect (0, 0) (40, 40) text=\"a\\nb\";\n");
+    assert!(
+        message.contains("只排一行"),
+        "形状里的字只有一行：{message}"
+    );
+}
+
 #[test]
 fn inset_without_words_is_a_typo() {
     let message = err("rect (0, 0) (40, 40) inset=4;\n");

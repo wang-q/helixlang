@@ -4817,6 +4817,19 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
             });
             return None;
         };
+        // One line, because the frame's height is the run's ascent and descent.
+        // The `\n` a `text` statement breaks lines with never reaches a shape:
+        // this body goes to `<text>` as written, where `\n` is a backslash and
+        // an n, so the box would measure one line and show two letters.
+        if body.contains("\\n") {
+            note.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "形状里的 `text=` 只排一行：要两行，另写一条 `text` 语句（那里 `\\n` 分行）"
+                    .into(),
+            });
+            return None;
+        }
         let (w, up, down) = (
             face.width(font, cut, &body, size),
             face.ascent(font) * size,

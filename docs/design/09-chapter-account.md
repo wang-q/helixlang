@@ -1,26 +1,37 @@
-# 手册 13–15 章：逐例的账
+# 手册 13–15 章与 17 章：逐例的账
 
 状态：记录。这一篇是判「下一项做什么」的依据，不是提议；做法与三张表在
 [`docs/topics/`](../topics/)，判过的取舍在 [`DESIGN.md`](../DESIGN.md) 的「刻意不跟 TikZ 的
-地方」与「还没有的」。
+地方」与「还没有的」。第 16 章（箭头）还没数。
 
 ## 数法
 
 按 `codeexample` 逐个数的：第 13 章 50 个（其中 2 个在手册源码里被整段注释掉了，实际 48）、
-第 14 章 55 个、第 15 章 75 个，合计 178。判据是「同一张图能不能画出来」，不是「同一种
-写法」：`canvas cs:` 的长名、`x=` / `y=`、单位算术这些，这里用另一种写法，图画得一样。
+第 14 章 55 个、第 15 章 75 个，第 17 章 129 个（其中 1 个整段注释掉，实际 128），合计 306。
+判据是「同一张图能不能画出来」，不是「同一种写法」：`canvas cs:` 的长名、`x=` / `y=`、
+单位算术这些，这里用另一种写法，图画得一样。
+
+第 17 章另有一条口径，因为那里一半的图里都有字：**同一张图另写一条 `text` 算能画**。
+手册把位置、距离、字都挂在 node 上（`label=`、`pin=`、`above=of`），这里是一个形状语句
+加一条 `text`，设计上的理由在 `DESIGN.md` 的「画与标注分开」。按这条口径，`label=right:X`
+算能画，`label={[centered]135:…}`、`label distance=`、给 label 起名不算；`pin=` 不算，
+因为它的虚线从边界射出、长度是另一个键，写出来要自己算三角函数。
+
+`foreach` 只在它自己就是那一例要教的东西时才算不在语言里（`node foreach` 那两例）；它只是
+把同一句重复几遍的（`pos` 那一串、八个方位那一圈），手写同样几遍是同一张图，算能画。
 
 | 章 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 40 | 35 |
+| 17 Nodes and Edges | 128 | 49 | 79 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
 `rotate=` 后 13 章涨 1（§13.5 末尾那张综合图），跨语句的 `turn` 后 13 章涨 2（§13.8 的 `bend` 与 `plot` 两例），
-命名线宽与命名虚线后 15 章涨 14。13、14 章
-那两列是按小节粗核的，复议时会有一两例的出入；15 章逐个点过。
+命名线宽与命名虚线后 15 章涨 14。13、14 章那两列是按小节粗核的，复议时会有一两例的出入；15 章逐个点过；
+17 章是新数的，判据见上面那两条口径，出入同样在一两例之内。
 
 ## 不在语言里的
 
@@ -44,6 +55,59 @@
 `use as bounding box` 是图与页的关系，不是图里的一条语句；`dash expand off` 要
 decorations 重排图案。
 
+## 17 章按小节
+
+| 小节 | 例 | 同图能画 | 不在语言里 |
+| --- | --- | --- | --- |
+| Nodes and Their Shapes | 1 | 1 | 0 |
+| Syntax of the Node Command | 12 | 8 | 4 |
+| Predefined Shapes | 1 | 1 | 0 |
+| Common Options | 10 | 4 | 6 |
+| Multi-Part Nodes | 2 | 0 | 2 |
+| Text Parameters: Color and Opacity | 1 | 1 | 0 |
+| Text Parameters: Font | 5 | 4 | 1 |
+| Text Parameters: Alignment and Width | 16 | 6 | 10 |
+| Text Parameters: Height and Depth | 1 | 0 | 1 |
+| Positioning Nodes Using Anchors | 2 | 1 | 1 |
+| Basic Placement Options | 4 | 4 | 0 |
+| Advanced Placement Options | 11 | 4 | 7 |
+| Fitting Nodes to a Set of Coordinates | 2 | 0 | 2 |
+| Transformations | 2 | 0 | 2 |
+| Placing Nodes on a Line or Curve Explicitly | 13 | 10 | 3 |
+| Placing Nodes on a Line or Curve Implicitly | 1 | 1 | 0 |
+| The Label and Pin Options: Overview | 2 | 0 | 2 |
+| The Label Option | 7 | 2 | 5 |
+| The Pin Option | 5 | 0 | 5 |
+| The Quotes Syntax | 10 | 0 | 10 |
+| Using Nodes as Coordinates | 1 | 1 | 0 |
+| Edge: Basic Syntax | 4 | 1 | 3 |
+| Nodes on Edges: Quotes Syntax | 5 | 0 | 5 |
+| Referencing a Node in a Different Picture | 5 | 0 | 5 |
+| Referencing the Current Page Node | 3 | 0 | 3 |
+| Late Code and Late Options | 2 | 0 | 2 |
+
+按缺口分：
+
+- **另外的输出模型**：动画（`begin on=click`，1）、`remember picture` 与 `current page`
+  （8）、`node also` / `late options`（2）、`transform shape`（2）、非线性变换（1）。
+- **多部分节点**：`nodepart` 与每部分各一个字体（3）。
+- **形状库里没有的形状**：`diamond` / `dart` / `isosceles triangle` / `trapezium`，及
+  `shape aspect` / `shape border rotate` / `shape border uses incircle`（4）。
+- **字的排版**：`text width=` 与它带来的折行（4）、`align=flush left/right/center` 与
+  `justify`（4）、`tabular`（1）、`node halign header`（1）、`text height`（1）。
+- **摆放的读法**：`on grid`（3，量中心而不是量边）、`base right`（1）、`above=2pt+3pt`
+  一类长度算式与不带单位的 `.2`（3）、只有 `minimum height` 而没有宽（1）、
+  `outer sep`（1）。
+- **边的算子**：`edge` 与 `edge` 上的引号（11，含概览那两例与自动机里的 `loop above`）、
+  `allow upside down`（2）。
+- **标注的键**：`pin=` 与 `pin edge`（5）、引号写法的 label（10）、`label` 的 `[centered]`
+  与 `absolute`、`label distance=`、给 label 起名（5）。
+- **别的**：`foreach` 自己（2）、`execute at begin node`（1）、`fit` 围住树的节点（2，树不
+  暴露名字）。
+
+能画的 49 例几乎都在三处：框与它装着的字和尺寸、摆位、路径上的字。这三处正是
+`docs/topics/shapes.md` 的三节；其余是路径本身，已经在 `paths.md` 里。
+
 ## `turn` 那一组的五例
 
 三例能画。第一例（§13「Rotational Relative Coordinates」）在同一条 `line` 里：`turn` 读前
@@ -61,4 +125,4 @@ decorations 重排图案。
 手册页号按 3.1.12 起算：第 13 章 147–152 页，第 14 章 153–171 页
 （`pgfmanual-en-tikz-paths.tex`），第 15 章 172–189 页（`pgfmanual-en-tikz-actions.tex`），
 第 16 章 190–222 页（`pgfmanual-en-tikz-arrows.tex`），第 17 章 223–261 页
-（`pgfmanual-en-tikz-shapes.tex`）。第 17 章还没数过。
+（`pgfmanual-en-tikz-shapes.tex`）。第 16 章还没数。

@@ -158,6 +158,19 @@ of a path that crosses itself, and `group clip=<name>` shows a group only inside
 the face that name stands for, so what overflows is not written into the file
 at all.
 
+`shapes.md` opens the chapter on nodes, where the language splits what TikZ keeps
+together: a shape statement carries the words it holds, so `rect … text="abc"`
+draws the frame and the label as one. The frame grows from its words — a circle
+takes the half diagonal of that box, an ellipse `√2` times it, both so the corners
+of the words stay inside — and `min=` puts a floor under the size, while a written
+`size=` or `r=` stays exact and says what does not fit. `inset=` is the gap from
+words to rim, `rect fit` and `circle fit` build a frame out of what is already
+there, and `through=` takes a circle out to a named point. Inside, `cut=` picks a
+cut of the face, `face=` picks the face, `font=` the size, and `math=` sets a
+formula in text style. A caption is a `text` statement placed by a compass word,
+not a `label=`, and `bg=` puts a patch under it where a grid line would otherwise
+cross the letters.
+
 The picture is not pasted: it is written into the page from
 the code above it, and `tests/topics.rs` fails when the two drift apart, so a stale
 figure cannot survive a `cargo test`. `tools/preview.py` lays a page's figures out
