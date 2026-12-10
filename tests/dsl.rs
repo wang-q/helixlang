@@ -1435,10 +1435,30 @@ fn a_grid_takes_a_step_per_axis() {
     assert_eq!(fig.items.len(), 5 + 3, "横线 0、50、100");
 }
 
+/// 一项写 0：那一向不画，另一向照旧。TikZ 的 `grid [ystep=0]` 是同一件事。
+#[test]
+fn a_grid_can_leave_one_direction_out() {
+    let fig = ok("grid (0, 0) (100, 100) step=(25, 0) stroke=text;");
+    assert_eq!(fig.items.len(), 5, "只有竖线：0、25、…、100");
+    assert!(
+        fig.items
+            .iter()
+            .all(|i| matches!(i, Item::Line { pts, .. } if pts[0].x == pts[1].x))
+    );
+    let fig = ok("grid (0, 0) (100, 100) step=(0, 50) stroke=text;");
+    assert_eq!(fig.items.len(), 3, "只有横线：0、50、100");
+    assert!(
+        fig.items
+            .iter()
+            .all(|i| matches!(i, Item::Line { pts, .. } if pts[0].y == pts[1].y))
+    );
+}
+
 #[test]
 fn a_grid_refuses_a_step_that_draws_nothing() {
-    assert!(err("grid (0,0) (100,100) step=0;").contains("大于 0"));
-    assert!(err("grid (0,0) (100,100) step=-5;").contains("大于 0"));
+    assert!(err("grid (0,0) (100,100) step=0;").contains("两向都是 0"));
+    assert!(err("grid (0,0) (100,100) step=-5;").contains("不能是负数"));
+    assert!(err("grid (0,0) (100,100) step=(0,-5);").contains("不能是负数"));
     assert!(
         err("grid (0,0) (100,100) step=200;").contains("只放得下一条边线"),
         "step 比跨度还大"

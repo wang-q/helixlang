@@ -1310,14 +1310,28 @@ impl Compiler {
                     )
                 };
                 let span = (hi.x - lo.x, hi.y - lo.y);
-                if step.0 <= 0.0 || step.1 <= 0.0 {
+                // A step of zero switches that direction off, which is how TikZ
+                // draws a grid of one direction only: "if the x-step or y-step
+                // is 0, the corresponding lines are not drawn"
+                // (`pgfmanual-en-tikz-paths.tex:656`). Negative steps are
+                // refused: the box already says where the lattice stops, and a
+                // step backwards would put every line outside it.
+                if step.0 < 0.0 || step.1 < 0.0 {
                     self.diags.push(Diag {
                         line,
                         col: 1,
                         msg: format!(
-                            "`grid` 的 `step=` 要大于 0，这里 {}",
+                            "`grid` 的 `step=` 不能是负数，这里 {}；要让一向不画就写 0",
                             step.0.min(step.1)
                         ),
+                    });
+                    return;
+                }
+                if step.0 == 0.0 && step.1 == 0.0 {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "`grid` 的 `step=` 两向都是 0，没有线可画".into(),
                     });
                     return;
                 }
@@ -1330,12 +1344,19 @@ impl Compiler {
                     });
                     return;
                 }
-                let (Some(nx), Some(ny)) = (
-                    self.grid_steps(span.0, step.0, "x", line),
-                    self.grid_steps(span.1, step.1, "y", line),
-                ) else {
-                    return;
+                let nx = if step.0 > 0.0 {
+                    self.grid_steps(span.0, step.0, "x", line)
+                } else {
+                    None
                 };
+                let ny = if step.1 > 0.0 {
+                    self.grid_steps(span.1, step.1, "y", line)
+                } else {
+                    None
+                };
+                if (step.0 > 0.0 && nx.is_none()) || (step.1 > 0.0 && ny.is_none()) {
+                    return;
+                }
                 let place = |x: f32, y: f32| {
                     if turned {
                         xf.apply(P::new(x, y))
@@ -1343,7 +1364,7 @@ impl Compiler {
                         P::new(x, y)
                     }
                 };
-                for k in 0..=nx {
+                for k in 0..=nx.unwrap_or(-1) {
                     let x = lo.x + k as f32 * step.0;
                     self.push(Item::Line {
                         pts: vec![place(x, lo.y), place(x, hi.y)],
@@ -1351,7 +1372,7 @@ impl Compiler {
                         style,
                     });
                 }
-                for k in 0..=ny {
+                for k in 0..=ny.unwrap_or(-1) {
                     let y = lo.y + k as f32 * step.1;
                     self.push(Item::Line {
                         pts: vec![place(lo.x, y), place(hi.x, y)],

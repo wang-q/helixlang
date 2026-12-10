@@ -5,7 +5,12 @@
 
 ## 这一轮落了什么
 
-- **`miterlimit=`**（本次提交）。TikZ 的 `miter limit`（`pgfmanual-en-tikz-actions.tex:307`），
+- **`grid` 的一向关掉**（本次提交）。TikZ 的规则是"x 步长或 y 步长为 0 时那一向不画"
+  （`pgfmanual-en-tikz-paths.tex:656`），`grid [ystep=0]` 只画竖线。这里 `step=(40, 0)` 就是
+  它：一项 0 关掉那一向；两向都 0 报错，负数也报错（两个角已经说定格子到哪儿为止，往回走
+  只会把线全放到框外，那样"负的等于不画"就成了替写错的人圆场）。`paths.md` 的「网格」多
+  一张卡：左边三竖、右边三横，同一对框、同一句语法。页尾「没有的」里的那条一并删掉。
+- **`miterlimit=`**（上一次提交）。TikZ 的 `miter limit`（`pgfmanual-en-tikz-actions.tex:307`），
   初始 10：尖的倍数越过它就改画 bevel。SVG 量的是同一个比值，数照抄；它自己的下限是 1、
   默认是 4，所以每条 miter 描边都把这个数写出来，默认仍是 10，五份金样与二十张卡一个字节
   没动。`join=round` / `join=bevel` 上写它报错，那里没有尖可切。`paths.md` 的「尖角」从两条
@@ -88,7 +93,7 @@
   soft path 的 3 例、`insert path` 等 5 例。第 15 章能写的是颜色、线宽、`cap`、`dash`、
   `arrow`、`fill` 与 `filldraw`，约 30 例；缺的只剩 `clip`、pattern、shading、`bounding box`，
   都是判过不做的（`line join`、`double`、`even odd rule` 这几轮补上了）。逐条归属见页尾与
-  `DESIGN.md` 的两张表。页上现在二十张卡：第 14 章十张、第 15 章十张（`芯宽` 补进来之后）。
+  `DESIGN.md` 的两张表。页上现在二十一张卡：第 14 章十一张、第 15 章十张。
 - **相对坐标 `+` 与 `++`**。`line` 的折线逐点从前一点量，`++` 走完更新
   基准点、`+` 不更新；`curve` 的四个点按手册三条基准（首控制点量起点、次控制点量终点、
   终点量起点）；`bend` 只收终点；`edges` 的一臂从块头起点量。只在一条路径内，

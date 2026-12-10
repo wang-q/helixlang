@@ -209,9 +209,8 @@ arc center=(176, 45) r=34 from=0 to=-90 width=5 stroke=hot arrow=end;
 
 ### 网格
 
-`grid` 的两个角定框，`step=` 定格子的边长，一个数或一对数（手册把两向分开写成 `xstep=` 与
-`ystep=`）。框的相位挂在两角的最小值上：下边与左边各压着一条线，上边与右边只在跨度是步长
-的整数倍时才有。手册的 `\pgfpathgrid` 挂的是原点：`(0,0)` 在框内时就过原点，角上不一定有
+`grid` 的两个角定框，`step=` 定格子的边长，一个数或一对数。框的相位挂在两角的最小值上：
+下边与左边各压着一条线，上边与右边只在跨度是步长的整数倍时才有。手册的 `\pgfpathgrid` 挂的是原点：`(0,0)` 在框内时就过原点，角上不一定有
 线，凑不巧最后一条还会因为舍入被省掉（`pgfmanual-en-tikz-paths.tex:669`）。同一句话在两
 家的线落在不同位置：这一句在这里是 15、45、…、225，手册从原点量是 30、60、…、210。
 
@@ -241,6 +240,29 @@ grid (15, 15) (225, 75) step=30 stroke=text_dim;
 <!-- /fig -->
 
 竖线八条，横线三条。跨度 210 与 60 都是 30 的整数倍，上边与右边也才有线，四条边各压着一条。
+
+`step=` 的一项写 0，那一向就不画。手册把两向分开写成 `xstep=` 与 `ystep=`，`ystep=0` 就是
+后一种（`pgfmanual-en-tikz-paths.tex:656`）；两向都为 0 就没有线可画，负数的步长也报错。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+grid (15, 15) (110, 75) step=(40, 0) stroke=text_dim;
+grid (130, 15) (225, 75) step=(0, 30) stroke=text_dim;
+```
+
+<!-- fig grid-one-way -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 15 -15 L 15 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 55 -15 L 55 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 95 -15 L 95 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 130 -15 L 225 -15" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 130 -45 L 225 -45" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 130 -75 L 225 -75" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+左边三竖，右边三横。框还是 `(15, 15)` 与 `(110, 75)` 那一对角，只是另一向的步长是 0。
 
 ### 转弯
 
@@ -587,8 +609,6 @@ line (182, 79) (162, 17.5) (214.3, 55.5) (149.7, 55.5) (202, 17.5) fill=accent f
 
 - **`rounded corners` 的中途开关**：`corner=` 一条语句一个值，一条折线不能一半圆一半尖；
   手册的第二个参数（四角各自不同的半径）也没有。
-- **`grid` 的一向关掉**：`step=` 两向都要大于 0，手册的 `grid [ystep=0]` 只画竖线
-  （`pgfmanual-en-tikz-paths.tex:660`），这里写不出来。
 - **`parabola` / `sin` / `cos` / `svg` 操作 / `plot`**：都不做。曲线走数据（`points()`），
   `svg` 路径是输入格式，不是一门作图的语法。
 - **`bend` 两端各自松紧**：`out looseness=` / `in looseness=` 与 `min distance=` 没做，两端
