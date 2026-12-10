@@ -23,7 +23,8 @@
 2. 交点。`meet` 当时只收圆与圆、圆与线；两条直线相交是最常见的下一句，已由 `f1fd9a8` 补上。
 3. 过点曲线。四个点的 `curve` 与两个点的 `bend` 之间的空档，用一串三次补上。已落地，一个
    `spline` 词；端头裁边换了提议的那条路，写在 03 的「落地」一节。
-4. 组的名字。围住一组图元并引用它的边，现在要借一个不描边的 `rect fit`。
+4. 组的名字。围住一组图元并引用它的边，以前要借一个不描边的 `rect fit`。已落地，一个
+   `group name=`；盒子照纸面量（同 TikZ 的 `local bounding box`），写在 05 的「落地」一节。
 5. 字的折行。等 `row`；`row` 已由 `38d0e82` 加入，形状与理由见 04。
 
 ## 各篇
@@ -34,7 +35,7 @@
 | [02-intersections.md](02-intersections.md) | 直线与直线 | 已落地 |
 | [03-curves.md](03-curves.md) | 过点曲线 `spline` | 已落地 |
 | [04-text.md](04-text.md) | 字宽与折行 | 记录 |
-| [05-groups.md](05-groups.md) | 组的名字 | 提议 |
+| [05-groups.md](05-groups.md) | 组的名字 | 已落地 |
 | [06-misc.md](06-misc.md) | 三点圆、裁剪、装饰的端点 | 记录 |
 | [07-not-copied.md](07-not-copied.md) | 不跟的五处 | 不做 |
 | [08-two-engines.md](08-two-engines.md) | CeTZ 与 TikZ 的分歧 | 记录 |

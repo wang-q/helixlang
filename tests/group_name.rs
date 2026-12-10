@@ -1,0 +1,236 @@
+//! `group name=…`：把一组图元围成一个有方位的形状（`docs/DESIGN.md`）。
+//!
+//! 组自己不画墨，名字只出现在形状表里：盒子由组里图元的并集算，九个方位与角度
+//! 按 `Shape` 的规则答。照 TikZ 的 `local bounding box`，盒子是纸面上的轴对齐
+//! 矩形（`pgfmoduleshapes.code.tex:1147`），所以转过的组里 `north` 仍是纸上的上。
+//!
+//! 守在这道门上的几条：盒子的八个边与中点、转过与缩过之后盒子跟着走、内层组
+//! 的图元一起算进去、名字重了要说、空组要说、`rect fit` 与箭头都能从盒子上取。
+
+use helixlang::{Item, P, Place, Shape, compile};
+
+fn ok(src: &str) -> helixlang::Figure {
+    match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn err(src: &str) -> String {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(diags) => diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+/// The shape a name stands for.
+fn shape(fig: &helixlang::Figure, name: &str) -> Shape {
+    match fig.names.get(name) {
+        Some(Place::Shape(s)) => *s,
+        other => panic!("`{name}` 该是一个形状：{other:?}"),
+    }
+}
+
+fn close(a: f32, b: f32) -> bool {
+    (a - b).abs() < 0.02
+}
+
+fn same(p: P, x: f32, y: f32) -> bool {
+    close(p.x, x) && close(p.y, y)
+}
+
+/// 两个框的并集：`panel.north_east` 是右上角，`panel.center` 是中间，边上的
+/// 四个词落在边中点。
+#[test]
+fn a_group_name_is_the_box_around_its_items() {
+    let fig = ok("group name=panel {\n\
+           rect (60, 180) (220, 236) stroke=text;\n\
+           rect (260, 120) (420, 236) stroke=text;\n\
+         }");
+    let panel = shape(&fig, "panel");
+    // 并集：x 从 60 到 420，y 从 120 到 236。
+    assert!(same(panel.center, 240.0, 178.0), "中心 {:?}", panel.center);
+    assert!(
+        same(panel.anchor("north_east").unwrap(), 420.0, 236.0),
+        "右上角 {:?}",
+        panel.anchor("north_east")
+    );
+    assert!(
+        same(panel.anchor("south_west").unwrap(), 60.0, 120.0),
+        "左下角"
+    );
+    assert!(
+        same(panel.anchor("north").unwrap(), 240.0, 236.0),
+        "上边中点"
+    );
+    assert!(same(panel.anchor("west").unwrap(), 60.0, 178.0), "左边中点");
+}
+
+/// 组自己不画：图元只有里面那两条，盒子不进 `items`，也不改图的边界。
+#[test]
+fn a_named_group_draws_nothing_of_its_own() {
+    let plain = ok("rect (60, 180) (220, 236) stroke=text;\n\
+         rect (260, 120) (420, 236) stroke=text;");
+    let wrapped = ok("group name=panel at=(30, 40) {\n\
+           rect (60, 180) (220, 236) stroke=text;\n\
+           rect (260, 120) (420, 236) stroke=text;\n\
+         }");
+    assert_eq!(wrapped.items.len(), plain.items.len(), "组不添图元");
+    let (a, b) = (wrapped.bounds, plain.bounds);
+    assert!(close(a.min.x, b.min.x + 30.0), "平移只动坐标");
+    assert!(close(a.max.y, b.max.y + 40.0));
+}
+
+/// 转过 30°：盒子照纸面算，所以 `north` 是纸上的上，不是组自己的上。
+/// 四个角里最右的是 `(40,0)`，最高的是 `(40,20)`，最左的是 `(0,20)`；转过的
+/// `rect` 画成一条闭合路径，墨比顶点各宽半个线宽（默认 1），盒子量的是墨。
+#[test]
+fn a_turned_group_is_measured_on_the_page() {
+    let fig = ok("group name=panel at=(100, 100) rotate=30 {\n\
+           rect (0, 0) (40, 20) stroke=text;\n\
+         }");
+    let panel = shape(&fig, "panel");
+    let (cos, sin) = (30f32.to_radians().cos(), 30f32.to_radians().sin());
+    let half = 0.5;
+    // 最右：100 + 40cos30；最高：100 + 40sin30 + 20cos30；最左：100 − 20sin30。
+    assert!(
+        close(panel.anchor("east").unwrap().x, 100.0 + 40.0 * cos + half),
+        "最右 {:?}",
+        panel.anchor("east")
+    );
+    assert!(
+        close(
+            panel.anchor("north").unwrap().y,
+            100.0 + 40.0 * sin + 20.0 * cos + half
+        ),
+        "最高 {:?}",
+        panel.anchor("north")
+    );
+    assert!(
+        close(panel.anchor("west").unwrap().x, 100.0 - 20.0 * sin - half),
+        "最左 {:?}",
+        panel.anchor("west")
+    );
+    // 盒子是纸上的轴对齐矩形：`north_east` 的两个分量各自取到极值。
+    let ne = panel.anchor("north_east").unwrap();
+    assert!(
+        close(ne.x, 100.0 + 40.0 * cos + half)
+            && close(ne.y, 100.0 + 40.0 * sin + 20.0 * cos + half),
+        "右上角 {ne:?}"
+    );
+}
+
+/// `scale=2` 把盒子一起放大，`at=` 把盒子整体挪走。
+#[test]
+fn a_scaled_group_scales_its_box() {
+    let fig = ok("group name=panel at=(50, 50) scale=2 {\n\
+           rect (0, 0) (40, 20) stroke=text;\n\
+         }");
+    let panel = shape(&fig, "panel");
+    assert!(
+        same(panel.anchor("south_west").unwrap(), 50.0, 50.0),
+        "左下角 {:?}",
+        panel.anchor("south_west")
+    );
+    assert!(
+        same(panel.anchor("north_east").unwrap(), 130.0, 90.0),
+        "右上角 {:?}",
+        panel.anchor("north_east")
+    );
+}
+
+/// 组里再写组：内层匿名也一起算，内层自己有名就各算各的。
+#[test]
+fn an_inner_group_contributes_its_items_to_the_outer_box() {
+    let fig = ok("group name=outer {\n\
+           rect (0, 0) (40, 20) stroke=text;\n\
+           group at=(100, 0) { rect (0, 0) (40, 20) stroke=text; }\n\
+         }");
+    let outer = shape(&fig, "outer");
+    assert!(
+        same(outer.anchor("east").unwrap(), 140.0, 10.0),
+        "内层的框算在外面：{:?}",
+        outer.anchor("east")
+    );
+
+    let nested = ok("group name=outer {\n\
+           rect (0, 0) (40, 20) stroke=text;\n\
+           group name=inner at=(100, 0) { rect (0, 0) (40, 20) stroke=text; }\n\
+         }");
+    let inner = shape(&nested, "inner");
+    assert!(same(inner.anchor("west").unwrap(), 100.0, 10.0), "内层自己");
+    let outer = shape(&nested, "outer");
+    assert!(same(outer.anchor("east").unwrap(), 140.0, 10.0), "外层一起");
+}
+
+/// 名字是形状名，所以 `rect fit` 与箭头都从盒子上取；`line (panel.north)`
+/// 落地就在盒子的边上，不往里裁。
+#[test]
+fn the_box_is_a_shape_other_statements_can_use() {
+    let fig = ok("group name=panel at=(100, 100) {\n\
+           rect (0, 0) (40, 20) stroke=text;\n\
+         }\n\
+         rect fit (panel) pad=6 stroke=accent;\n\
+         line (panel.north) ++(0, 40) arrow=\"-{Stealth}\" stroke=text;");
+    // `fit` 的框：盒子的边各外移 6。
+    let Some(Item::Rect { min, max, .. }) = fig
+        .items
+        .iter()
+        .rev()
+        .find(|i| matches!(i, Item::Rect { .. }))
+    else {
+        panic!("`rect fit` 该画成一个 Item::Rect：{:?}", fig.items);
+    };
+    assert!(close(min.x, 94.0) && close(min.y, 94.0), "{min:?}");
+    assert!(close(max.x, 146.0) && close(max.y, 126.0), "{max:?}");
+    // 箭头那一句从盒子的上边中点起笔。
+    let Some(Item::Line { pts, .. }) =
+        fig.items.iter().find(|i| matches!(i, Item::Line { .. }))
+    else {
+        panic!("`line` 该画成一条 Item::Line：{:?}", fig.items);
+    };
+    assert!(same(pts[0], 120.0, 120.0), "起笔在边上：{:?}", pts[0]);
+}
+
+/// 名字重了：与点、形状同一张表，第二个的位置上报。
+#[test]
+fn a_name_taken_twice_is_reported_on_the_second() {
+    let msg = err("rect (0, 0) (40, 20) name=panel stroke=text;\n\
+         group name=panel { rect (0, 0) (40, 20) stroke=text; }");
+    assert!(msg.contains("名字 `panel` 已经有主"), "{msg}");
+    assert!(msg.contains("第 1 行"), "{msg}");
+}
+
+/// 空组：没有图元就没有盒子，名字要求一个形状。
+#[test]
+fn an_empty_group_has_no_box() {
+    let msg = err("group name=panel { }");
+    assert!(msg.contains("组里没有能围的东西"), "{msg}");
+}
+
+/// 只有不占地方的东西：不打点的 `point` 与 `meet` 都是零墨。
+#[test]
+fn a_group_of_marks_that_draw_nothing_has_no_box() {
+    let msg = err("point (0, 0) name=a;\n\
+         point (10, 10) name=b;\n\
+         group name=panel { point (5, 5) name=c; }");
+    assert!(msg.contains("组里没有能围的东西"), "{msg}");
+}
+
+/// `name=` 要一个标识，不是数。
+#[test]
+fn name_wants_a_word() {
+    let msg = err("group name=3 { rect (0, 0) (40, 20) stroke=text; }");
+    assert!(msg.contains("`name=` 后面要一个标识"), "{msg}");
+}

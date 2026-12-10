@@ -1,8 +1,9 @@
 # 交接
 
-截至 2026-12-11。最后一次改语言是 `spline`：一列点，曲线从每一个点上过，控制点不写、按邻点
-算。与设计笔记的提议有两处不同（端头裁边的方向、裁完再算控制点），写在
-`docs/design/03-curves.md` 的「落地」一节。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+截至 2026-12-11。最后一次改语言是 `group name=`：一组图元围成一个有方位的盒子。与设计笔记
+的提议有三处不同（盒子照纸面算、量墨、名字在写出那一遍才进表），写在
+`docs/design/05-groups.md` 的「落地」一节。仓库没有远端，历史都在本地，commit 号看
+`git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -31,7 +32,7 @@
   `double=` / `core=` / `centers=` / `fill=` / `fill=a..b` / `shadeangle=` / `fillrule=` /
   `opacity=`。
 - **文字与组织**：`text` / `math` / `row`、`sloped` / `above=` / `below=`、`anchor=`；`group`
-  （`rotate=` / `scale=` / `shift=` / `clip=` / 局部 `style=`）、`layer`、`spacing`。
+  （`at=` / `rotate=` / `scale=` / `clip=` / `name=` / 局部 `style=`）、`layer`、`spacing`。
 - **数据**：`let`、`$表:字段`、`count` / `item` / `sort` / `points` / `width()`、`--data`、
   `tree` 与 Newick。
 - **出口**：SVG（金样）、PNG（浏览器或 `--engine resvg`）、PDF（浏览器或 `--engine krilla`，
@@ -39,34 +40,33 @@
 
 ## 这一轮
 
-`spline`：一列点变成一条穿过它们的曲线。
+`group name=panel { … }`：组里画出来的墨围成一个盒子，`(panel.方位)` 与 `(panel)` 取它的
+十五个锚点。
 
-- **解析**：`Stmt::Spline { pts, keys }`，一个独立分支（`src/parse.rs`），至少两个点。`corner=` /
-  `wave=` / `close` 在解析期就报"写不到一起"，各自带一句理由；不留在键表里报"这个键用不上"。
-- **几何**：`compile.rs` 的 `spline_segs` 一段一个三次，控制点取两边邻点连线的六分之一，首末
-  点各当一次自己的邻点；`spline_item` 处理端头。IR 不动：`Item::Path` 已经是一串 `Seg`。
-- **端头**：裁的方向朝**相邻的那个点**（与 `line` 的 `trim_ends` 同一条），裁完再按裁过的点
-  重算控制点。先算再裁会把曲线从盒子里"捞"回来，末段还会把控制点甩到终点另一边，折成小圈。
-- **坐标**：`++` 照旧量前一个点，第一个点必须是一个地方；`turn` 能接在 `spline` 后面（`carry`
-  照旧由 `carry_of` 给）。`(名字, t)`、`sloped`、`arrow=`、`dash=` 都是 `Item::Path` 现成的。
-- **文档**：`HELIXLANG.md` §2.2 的语句表与一段正文、§7 测试表一行；`DESIGN.md` 的
-  「过点曲线：控制点由邻点算」与 62 库表里 `plothandlers` 那一格；`docs/topics/paths.md` 的
-  「过点曲线」一张卡；`README.md` 一句。
-- **测试**：`tests/spline.rs` 13 条（直线、段数、接缝切向、六分之一、盒子与圆的裁边、曲线上的
-  字、空心的尖、五种错、一张五点轮廓）。
-
-顺带的：
-
-- `docs/design/02-intersections.md` 的状态表还写着「提议」，而线线相交早在 `f1fd9a8` 就落地了
-  （`stroke_stroke`、`tests/meet.rs` 都在）。这一轮改成「已落地」，正文加一句指路。
-- 09 的账一例不动：这五章里沾到过点曲线的只有 15 章 `plot[smooth cycle]` 的双线，它同时缺
-  闭合与双线。
+- **解析**：`group` 的键表多一个 `name=`，消息里的键名补上 `clip=` 与 `name=`；`Stmt::Group`
+  的结构不动，名字写在语句自己的键上。
+- **重名**：`declare` 把组也列进名单（`"group"`），并且先认组的名字、再进组里的 body，
+  所以外层与内层抢同一个词时报的是外层那一条。
+- **边界**：`emit` 的 `group` 分支画完 body（`clip=` 也包好）以后，`items[start..]` 就是组
+  里的全部，`bounds_of` 取并集，`span_shape` 造盒子。组不添图元，`Figure.bounds` 不动。
+- **盒子照纸面算**：世界轴对齐，不跟着 `rotate=`。PGF 的 `local bounding box` 收的就是画布
+  坐标（`pgfmoduleshapes.code.tex:1147`），做出来的节点带单位变换。量的是墨：线宽、字盒的
+  上下都在 `item_bounds` 里，转过、缩过的 `rect` 是一条闭合路径，盒子也比四个角各宽半个线宽。
+- **次序**：名字在写出那一遍才进表，所以 `(panel.north)` 不能写在组上面，报"没有叫
+  `panel` 的点"。TikZ 的名字也是出了作用域才用得上。
+- **文档**：`HELIXLANG.md` §2.2 的 `group` 一行、§2.4 的「组也可以有名字」、§7 测试表一行；
+  `DESIGN.md` 的「组也是一个形状」；`docs/design/05-groups.md` 的状态与「落地」一节、
+  `README.md` 的次序与状态表、`09-chapter-account.md` 的「一例不涨」。
+- **测试**：`tests/group_name.rs` 十条（两个框的并集、组不添图元、转 30° 按纸面量、
+  `scale=2` 与 `at=`、内层组进外层盒子、`rect fit` 与箭头都从盒子上取、重名、空组、只有零
+  墨的点、`name=` 给了数）。
 
 ## 还差的
 
-- **箭头里的四样**：`.`（线停在某一支尖之前）、`bend` / `flex`（尖跟着曲线弯）、链尾
-  （`Butt Cap` 一族，给粗线当箭头用的另一组默认尺寸）、`/.tip` 与 `tips` 库（给尖起名字、
-  不画路径只放尖）。
+- **设计笔记的收尾**：`docs/design/` 里已经没有「提议」了（01 02 03 05 已落地，04 06 08
+  记录，07 不做）。剩下的四篇按一篇一轮并进长期文档，再 `git rm` 源文件。
+- **箭头里的四样**：`.`（线停在某一支尖的尖端）、`bend` / `flex`（尖跟着曲线弯）、链尾
+  （`Butt Cap` 一族，给粗线当箭头用的另一组默认尺寸）、`/.tip` 与 `tips` 库。
 - **标注的选项表**：`label={[red]…}` / `{[name=…]…}`、`every label`、`label position=`。
   缺的是"标注自己怎么画"，不是"挂在哪"。
 - **摆放的其余几样**：`outer sep`、长度算式 `above=2pt+3pt`、只有 `minimum height` 的框。
@@ -75,6 +75,8 @@
   要加得先想清楚原点在哪儿。
 - **闭合的过点曲线**：首末相接时两端各要一个"外头的邻点"，是另一套边界条件；`spline` 现在
   只收开口的。
+- **组的盒子还差的一样**：`name` 不带层级，`panel.row.north`（CeTZ 那种分段名）不收；组里
+  再套组各算各的，够用就不再动。
 - **`ex` 还没进变量表**：`$ui_ascent` / `$ui_half` / `$mono_*` 已经在 `HELIXLANG.md` 的
   表里，x 高也能取到了，但 `$ui_x` 一类还没给。
 - **`above=` / `below=` 与 TikZ 同名不同义**：这里是路径法向的位移，TikZ 的 `above` 是
@@ -85,14 +87,14 @@
 
 ## 下一轮的候选
 
-- **`docs/design/05-groups.md`（组的名字）**：按 README 的次序，下一个状态是「提议」的就是它。
-  `group name=panel` 给组一个形状，包围盒由子图元算，组自己不画。
-- **箭头里的 `.`**：`-{Stealth.}` 让线停在尖的**尖端**，不按 `inset` 退。`Tip` 多一个布尔，
-  `shortening` 里少扣那一支的长度。
-- **链尾 `Butt Cap` / `Round Cap` / `Triangle Cap`**：只是一组新的默认尺寸（长度等于线宽），
-  形还是已有的三支。
-- **标注的选项表**：先定"一个标注的选项"长什么样，方括号那套与键表不是一种东西。
-- **`outer sep`**：把锚点推出去半个线宽，`Shape` 再加一项，与 `base` / `mid` 同一套。
+README 次序里没有「提议」了，下一轮开始收尾，第一篇是 **`docs/design/04-text.md`（字宽与
+折行，状态「记录」）**：`textwidth=` 与 `align=` 已经落地，笔记里剩下的（换行的断点、`\n`、
+`row` 与折行的关系）并进 `DESIGN.md` 的「字与排版」；随后 06（三点圆、裁剪、装饰的端点：
+`clip` 已落地）→ 07（不跟的五处，并进 `DESIGN.md` 的「刻意不跟 TikZ 的地方」）→ 08（两家
+引擎的分歧，并进对照笔记那几段）。每篇都改 `README.md` 状态表为「已并入 <文件>」，再
+`git rm`。
+
+不并进文档的话，下一项能力按账挑：箭头里的 `.`（4 例）与链尾 `Butt Cap` 一族（5 例）。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子（`DESIGN.md` 的
 「刻意不跟 TikZ 的地方」）。
@@ -113,6 +115,10 @@ $ python tools/manual.py 147 --panels          # 对照手册时
 - 手册页号按 3.1.12 起算，147 页是第一页；各章范围与源码文件名在 `09-chapter-account.md`。
   `python tools/manual.py 147` 渲一页，`--panels` 只裁示例面板，`--find "…"` 搜词，依赖
   `pymupdf`。
+- 组的盒子的参考：PGF 的 `local bounding box` 在 `pgfmoduleshapes.code.tex:1147`（收画布坐标、
+  做成 `rectangle`、变换是单位阵），TikZ 那一层是 `tikz.code.tex:954`（一个 `/.style`）；
+  手册的说明与例子在 `pgfmanual-en-base-nodes.tex:723`。CeTZ 的 `group(name: …)` 在
+  `ref/cetz-0.5.3/src/draw/grouping.typ:281`，锚点从盒算在 `:310`，分段名在 `:328`。
 - 过点曲线的参考：CeTZ 的 `catmull` 与 `catmull-to-cubic`（`ref/cetz-0.5.3/src/bezier.typ:457`、
   六分之一在 `:436`），TikZ 的 `plot[smooth]`（`tikz.code.tex:1239`）。
 - 箭头那三处原文：形与默认尺寸在 `pgflibraryarrows.meta.code.tex:903-910`（`Stealth` /

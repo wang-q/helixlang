@@ -381,31 +381,33 @@ impl Compiler {
     /// only place the mistake can be seen.
     fn declare(&mut self, stmts: &[Stmt]) {
         for stmt in stmts {
-            if let Stmt::Group { body, .. } = stmt {
-                self.declare(body);
-            }
             let (name, what) = match stmt {
                 Stmt::Point { name, .. } => (Some(name.as_str()), "point"),
                 Stmt::Meet { name, .. } => (Some(name.as_str()), "meet"),
                 Stmt::Rect { keys, .. } => (keyed_name(keys), "rect"),
                 Stmt::Ellipse { keys, .. } => (keyed_name(keys), "ellipse"),
                 Stmt::Circle { keys, .. } => (keyed_name(keys), "circle"),
+                Stmt::Group { keys, .. } => (keyed_name(keys), "group"),
                 _ => (None, ""),
             };
-            let Some(name) = name else {
-                continue;
-            };
-            match self.declared.get(name) {
-                Some((line, first)) => self.diags.push(Diag {
-                    line: stmt.line(),
-                    col: 1,
-                    msg: format!(
-                        "名字 `{name}` 已经有主：第 {line} 行的 `{first}` 用了它"
-                    ),
-                }),
-                None => {
-                    self.declared.insert(name.to_string(), (stmt.line(), what));
+            if let Some(name) = name {
+                match self.declared.get(name) {
+                    Some((line, first)) => self.diags.push(Diag {
+                        line: stmt.line(),
+                        col: 1,
+                        msg: format!(
+                            "名字 `{name}` 已经有主：第 {line} 行的 `{first}` 用了它"
+                        ),
+                    }),
+                    None => {
+                        self.declared.insert(name.to_string(), (stmt.line(), what));
+                    }
                 }
+            }
+            // A group's own name is claimed before its body, so an outer group
+            // and an inner one that want the same word report the outer first.
+            if let Stmt::Group { body, .. } = stmt {
+                self.declare(body);
             }
         }
     }
@@ -1234,6 +1236,36 @@ impl Compiler {
         }
     }
 
+    /// `group name=panel`: the box the group's ink covers, as one more entry in
+    /// the shape table.
+    ///
+    /// Measured once the body is written, from the items it left behind, and the
+    /// box is the page's own: PGF's `local bounding box` collects the canvas
+    /// coordinates of a scope (`pgfmoduleshapes.code.tex:1147`) and makes a
+    /// `rectangle` of them with an identity transform, so the node is never
+    /// turned by the scope's. `panel.north` is therefore the top of the box on
+    /// the page even when the group is turned; a direction in the group's own
+    /// frame comes from a shape the group drew.
+    fn name_group(&mut self, name: &str, start: usize, line: u32, font: &Font) {
+        let Some(ink) = bounds_of(&self.items[start..], font) else {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: format!(
+                    "组里没有能围的东西：`{name}` 的包围盒是空的（不 `dot` 的 `point` 与\
+                     没画出来的 `meet` 都不占地方）"
+                ),
+            });
+            return;
+        };
+        let center =
+            P::new((ink.min.x + ink.max.x) / 2.0, (ink.min.y + ink.max.y) / 2.0);
+        let half = ((ink.max.x - ink.min.x) / 2.0, (ink.max.y - ink.min.y) / 2.0);
+        let shape =
+            span_shape(center, half, Xf::IDENTITY, ShapeKind::Box, Lines::default());
+        self.names.insert(name.to_string(), Place::Shape(shape));
+    }
+
     fn emit(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
         match stmt {
             Stmt::Style { name, keys, .. } => {
@@ -1249,6 +1281,20 @@ impl Compiler {
                 let at = keys.coord("at", &mut self.diags);
                 let rotate = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
                 let scale = keys.num("scale", &mut self.diags).unwrap_or(1.0);
+                let name = match keys.take("name").map(|k| (k.value, k.line, k.col)) {
+                    None => None,
+                    Some((Some(Value::Ident(word)), _, _)) => Some(word),
+                    Some((_, at_line, col)) => {
+                        self.diags.push(Diag {
+                            line: at_line,
+                            col,
+                            msg:
+                                "`name=` 后面要一个标识：组的名字只用来写 `(名字.方位)`"
+                                    .into(),
+                        });
+                        None
+                    }
+                };
                 let clip = self.clip_key(&mut keys, line);
                 self.report_leftovers(&keys);
                 if scale.abs() < 1e-6 {
@@ -1285,6 +1331,9 @@ impl Compiler {
                         items: held,
                     });
                     self.carry = None;
+                }
+                if let Some(name) = name {
+                    self.name_group(&name, start, line, font);
                 }
             }
             Stmt::Point {
