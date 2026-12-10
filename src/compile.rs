@@ -666,20 +666,35 @@ impl Compiler {
         }
     }
 
-    /// Where a relative placement starts, in world space: the edge of the named
-    /// shape in that direction, or the named point itself when it is not a
-    /// shape. Callers pull the result back into their own frame before stepping
-    /// along `dir`, so a turned group turns the step with it.
+    /// Where a relative placement starts, in world space: one of the named
+    /// shape's anchors when the coordinate names one, otherwise the edge in
+    /// that direction, or the named point itself when it is not a shape.
+    /// Callers pull the result back into their own frame before stepping along
+    /// `dir`, so a turned group turns the step with it.
     ///
     /// The direction has to be turned first: `dir` is written in the
     /// statement's frame, and the shape's border is a question about the world.
-    fn aside_edge(&self, base: &str, dir: (i8, i8), xf: Xf) -> Option<P> {
+    /// An anchor needs no turning — it is already a place on the page.
+    fn aside_edge(
+        &self,
+        base: &str,
+        anchor: Option<&str>,
+        dir: (i8, i8),
+        xf: Xf,
+    ) -> Option<P> {
+        let place = self.names.get(base)?;
+        if let Some(word) = anchor {
+            return match place {
+                Place::Shape(s) => s.anchor(word),
+                Place::Point(_) => None,
+            };
+        }
         let (dx, dy) = {
             let here = xf.apply(P::new(0.0, 0.0));
             let step = xf.apply(P::new(f32::from(dir.0), f32::from(dir.1)));
             (step.x - here.x, step.y - here.y)
         };
-        match self.names.get(base)? {
+        match place {
             Place::Shape(s) => Some(s.step_edge((dx, dy))),
             Place::Point(p) => Some(*p),
         }
@@ -827,8 +842,14 @@ impl Compiler {
             // axes — which is what makes `(w1 below 42)` follow a turned group.
             // The two axes have their own distances, so a `spacing 90, 40`
             // sends `below right` 40 down and 90 right rather than 40 both ways.
-            Coord::Aside { base, dir, dist } => {
-                let edge = xf.unapply(self.aside_edge(base, *dir, xf)?);
+            Coord::Aside {
+                base,
+                anchor,
+                dir,
+                dist,
+            } => {
+                let edge =
+                    xf.unapply(self.aside_edge(base, anchor.as_deref(), *dir, xf)?);
                 Some(P::new(
                     edge.x + f32::from(dir.0) * dist.0,
                     edge.y + f32::from(dir.1) * dist.1,
@@ -2952,25 +2973,36 @@ impl Compiler {
                 P::new(p.x + off.x, p.y + off.y)
             }
             Coord::Derived { .. } => xf.unapply(self.point(c, xf, line)),
-            Coord::Aside { base, dir, dist } => match self.aside_edge(base, *dir, xf) {
-                Some(edge) => {
-                    let p = xf.unapply(edge);
-                    P::new(
+            Coord::Aside {
+                base,
+                anchor,
+                dir,
+                dist,
+            } => {
+                let start = match anchor {
+                    // `anchor_at` says what is wrong with a written anchor — no
+                    // such name, a bare point, a word that is not one — so the
+                    // phrase does not repeat that sentence in its own words.
+                    Some(word) => Some(xf.unapply(self.anchor_at(base, word, line))),
+                    None => self.aside_edge(base, None, *dir, xf).map(|e| xf.unapply(e)),
+                };
+                match start {
+                    Some(p) => P::new(
                         p.x + f32::from(dir.0) * dist.0,
                         p.y + f32::from(dir.1) * dist.1,
-                    )
+                    ),
+                    None => {
+                        self.diags.push(Diag {
+                            line,
+                            col: 1,
+                            msg: format!(
+                                "没有叫 `{base}` 的东西，`({base} …)` 不知道从哪儿起步"
+                            ),
+                        });
+                        P::new(0.0, 0.0)
+                    }
                 }
-                None => {
-                    self.diags.push(Diag {
-                        line,
-                        col: 1,
-                        msg: format!(
-                            "没有叫 `{base}` 的东西，`({base} …)` 不知道从哪儿起步"
-                        ),
-                    });
-                    P::new(0.0, 0.0)
-                }
-            },
+            }
         }
     }
 

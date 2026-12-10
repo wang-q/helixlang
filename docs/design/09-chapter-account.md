@@ -31,7 +31,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 40 | 35 |
-| 17 Nodes and Edges | 128 | 64 | 64 |
+| 17 Nodes and Edges | 128 | 66 | 62 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -43,7 +43,9 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 `justify` 不在里面，17 章于是是 61 / 67。`label=` 与 `pin=` 判成写法糖之后涨 3：`label
 distance=5mm` 那例（三个标注）、`pin=60:$q_0$` 那例、`pin distance=1cm` 那例（三个引脚）。
 带方括号选项的五例（`[red]`、`[centered]`、`[name=…]`）与 `every label` / `absolute` /
-`every pin edge` 那五例仍在缺口，缺的是标注自己的样式。17 章因此是 64 / 64。
+`every pin edge` 那五例仍在缺口，缺的是标注自己的样式。量中心（`(名字.center 方位 数)`）之后
+涨 2：`above=1cm of` 那串与 `node distance=5mm` 那一串（两串都是三个框）现在写得出来，
+量的是中心距，与 `on grid` 打开时同图。17 章因此是 66 / 62。
 13、14 章那两列是按小节粗核的，复议时会有一两例的出入；15 章逐个点过；17 章是新数的，判据
 见上面那几条口径，出入同样在一两例之内。
 
@@ -110,9 +112,10 @@ decorations 重排图案。
 - **字的排版**：`align=justify`（1）、`tabular`（1）、`node halign header`（1）、
   `text height`（1）。`text width=` 与折行已经落地，`flush left` / `flush right` /
   `flush center` 用 `align=` 加宽度写出来是同一张图。
-- **摆放的读法**：`on grid`（3，量中心而不是量边）、`base right`（1）、`above=2pt+3pt`
-  一类长度算式与不带单位的 `.2`（3）、只有 `minimum height` 而没有宽（1）、
-  `outer sep`（1）。
+- **摆放的读法**：`on grid` 那三例里剩一个（八个方位摆一圈，一个数在角上按斜边量，
+  `pgfmanual-en-tikz-shapes.tex:1638-1656`）、`base right`（1，字没有名字，形状没有基线）、
+  `above=2pt+3pt` 一类长度算式与不带单位的 `.2`（3）、只有 `minimum height` 而没有宽（1）、
+  `outer sep`（1，锚点要落在边框外半个线宽处）。
 - **边的算子**：`edge` 上的引号（5）、自动机里的 `loop above`（1）、`allow upside down`（2）。
 - **标注的选项表**：`label={[red]…}` / `{[centered]…}` / `{[name=…]…}`（5）、`every label` 与
   `absolute`（2）、`every pin edge` 与 `pin edge=`（3）、引号写法的 label（10）。键本身

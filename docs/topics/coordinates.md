@@ -706,6 +706,50 @@ circle (r right above 40) r=4 fill=match;
 </svg>
 <!-- /fig -->
 
+### 量中心
+
+`(a.center below 60)` 从 `a` 的中心起步，两个中心相距 60，两个框各长多少都不改这个数。不写
+方位时起步的是 `a` 的下边，量的是两条边之间的缝，这一张里那条缝是 25。中心落在格点上，
+`on grid` 这个名字说的是这件事。TikZ 把它写成键，把两边的锚都换成 `center`
+（`tikzlibrarypositioning.code.tex:98-110`）。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+rect (55, 105) (125, 135) name=a corner=6 fill=track stroke=text_dim width=1;
+rect (a.center below 60) size=(50, 40) name=b corner=6 fill=track stroke=text_dim width=1;
+line (a.center) (b.center) stroke=text_dim dash=3,3;
+circle (a.center) r=4 fill=accent;
+circle (b.center) r=4 fill=match;
+```
+
+<!-- fig centres -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<rect x="55" y="-135" width="70" height="30" rx="6" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<rect x="65" y="-80" width="50" height="40" rx="6" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -120 L 90 -60" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<circle cx="90" cy="-120" r="4" fill="#73d9ff"/>
+<circle cx="90" cy="-60" r="4" fill="#6bf2ad"/>
+</svg>
+<!-- /fig -->
+
 ### 不写距离时走多远
 
 `spacing` 定的是 `(r right)` 这种不写距离时的默认值，一开始是 60。它收一个数，或一对数：

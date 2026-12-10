@@ -269,3 +269,110 @@ fn a_negative_spacing_says_so() {
     let message = err("spacing 10, -5;");
     assert!(message.contains("不能是负数"), "{message}");
 }
+
+/// A dot before the direction word names the anchor the step starts on, which
+/// is how TikZ's `on grid` reads: the two centres are the ones a distance
+/// apart, not the two borders
+/// (`tikzlibrarypositioning.code.tex:98-110`). The distance is written the same
+/// way, so `42` is still one number for both axes.
+#[test]
+fn a_written_anchor_starts_the_step_there() {
+    let fig =
+        ok("circle (100, 100) r=20 name=a;\ncircle (a.center below 42) r=20 name=b;");
+    let b = centre(&fig, "b");
+    assert!((b.y - 58.0).abs() < 1e-3, "100 − 42 = 58：{b:?}");
+    assert!((b.x - 100.0).abs() < 1e-3, "同一列：{b:?}");
+}
+
+/// The bare `spacing` number is the default for an anchored start too: the two
+/// centres are one centimetre apart.
+#[test]
+fn the_default_step_starts_on_the_centre_too() {
+    let fig = ok("circle (100, 100) r=20 name=a;\ncircle (a.center below) r=20 name=b;");
+    let b = centre(&fig, "b");
+    assert!((b.y - 40.0).abs() < 1e-3, "100 − 60 = 40：{b:?}");
+}
+
+/// Two words from the centre walk both axes from that point — the centre is not
+/// a corner of a box, so nothing is added for the half diagonals.
+#[test]
+fn a_corner_from_the_centre_walks_both_axes() {
+    let fig = ok(
+        "circle (100, 100) r=20 name=a;\ncircle (a.center above left 30) r=5 name=b;",
+    );
+    let b = centre(&fig, "b");
+    assert!((b.x - 70.0).abs() < 1e-3, "100 − 30 = 70：{b:?}");
+    assert!((b.y - 130.0).abs() < 1e-3, "100 + 30 = 130：{b:?}");
+}
+
+/// A side or a corner written as the anchor is the same place the plain phrase
+/// already starts from, so the new spelling adds a reading and not a second
+/// answer for the old one.
+#[test]
+fn an_anchor_on_the_border_lands_where_the_plain_step_does() {
+    let fig = ok("rect (0, 0) (70, 50) name=r;\n\
+         point (r.north above 0) name=n;\n\
+         point (r above 0) name=up;\n\
+         point (r.north_east right above 0) name=c;\n\
+         point (r right above 0) name=corner;");
+    assert_eq!(
+        fig.names.get("n"),
+        fig.names.get("up"),
+        "`north` 与 `above`"
+    );
+    assert_eq!(
+        fig.names.get("c"),
+        fig.names.get("corner"),
+        "`north_east` 与 `right above`"
+    );
+}
+
+/// The start is a world point, the step is still written in the statement's
+/// frame: a quarter turn takes `(0, −1)` to `(1, 0)` whatever the start is.
+#[test]
+fn a_turned_group_turns_the_step_from_an_anchor() {
+    let fig = ok("group rotate=90 {\n\
+                    circle (60, 60) r=10 name=p;\n\
+                    circle (p.center below 30) r=10 name=q;\n\
+                  }");
+    let q = centre(&fig, "q");
+    assert!(
+        (q.x + 30.0).abs() < 1e-3,
+        "局部 (60, 30) 转过 90° 落在 −30：{q:?}"
+    );
+    assert!((q.y - 60.0).abs() < 1e-3, "{q:?}");
+}
+
+/// A word that is not an anchor is the same mistake here as on a coordinate of
+/// its own, and the list of words is offered either way.
+#[test]
+fn a_word_that_is_not_an_anchor_says_so() {
+    let message =
+        err("circle (100, 100) r=20 name=a;\ncircle (a.middle below 42) r=5 name=b;");
+    assert!(message.contains("middle"), "{message}");
+    assert!(message.contains("方位"), "{message}");
+}
+
+/// A bare point has no anchors, so there is nothing for the dot to name.
+#[test]
+fn a_point_has_no_anchor_to_start_from() {
+    let message = err("point (100, 100) name=p;\ncircle (p.center below 30) r=5;");
+    assert!(message.contains("是一个点"), "{message}");
+}
+
+/// A chain of boxes hung on their centres stays one spacing apart however wide
+/// the words make each box: the numbers a box would need are not written down.
+#[test]
+fn a_chain_of_centres_keeps_one_spacing() {
+    let fig = ok("rect (0, 0) (80, 40) name=one;\n\
+                  rect (one.center below 70) size=(100, 30) name=two;\n\
+                  rect (two.center below 70) size=(60, 50) name=three;");
+    let (one, two, three) = (
+        centre(&fig, "one"),
+        centre(&fig, "two"),
+        centre(&fig, "three"),
+    );
+    assert!((two.y - (one.y - 70.0)).abs() < 1e-3, "{one:?} {two:?}");
+    assert!((three.y - (two.y - 70.0)).abs() < 1e-3, "{two:?} {three:?}");
+    assert!((two.x - one.x).abs() < 1e-3 && (three.x - one.x).abs() < 1e-3);
+}

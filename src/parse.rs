@@ -81,11 +81,17 @@ pub enum Coord {
     /// number per axis, so a written `42` walks 42 both ways and the `spacing`
     /// in force walks its own number each way.
     Aside {
-        /// The thing whose edge this starts from.
+        /// The thing this starts from.
         base: String,
+        /// Which of that shape's anchors the step starts on, when one is
+        /// written: `(w1.center below 42)` starts at the middle instead of the
+        /// edge, which is what TikZ's `on grid` does
+        /// (`tikzlibrarypositioning.code.tex:98-110`). `None` is the edge in
+        /// the direction of `dir`.
+        anchor: Option<String>,
         /// Which way, as `(±1, ±1)`.
         dir: (i8, i8),
-        /// How far past that edge, along x and along y.
+        /// How far past that start point, along x and along y.
         dist: (f32, f32),
     },
     /// `(o -| p)`, `(o + (0, 6))`, `(a ! 0.5 ! b)`: a coordinate computed from
@@ -2000,9 +2006,20 @@ impl Parser {
                         // same pair, and its `above of` reads the vertical half.
                         _ => self.spacing,
                     };
+                    // `(w1.center below 42)`: a dot before the direction word
+                    // says which anchor the step starts on. Without one it is
+                    // the edge in that direction, which is the same table read
+                    // with `dir` instead of a word.
+                    let (base, anchor) = match name.split_once('.') {
+                        Some((base, anchor)) => {
+                            (base.to_string(), Some(anchor.to_string()))
+                        }
+                        None => (name, None),
+                    };
                     return Ok((
                         Coord::Aside {
-                            base: name,
+                            base,
+                            anchor,
                             dir,
                             dist,
                         },

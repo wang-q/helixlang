@@ -824,6 +824,7 @@ text (c, 0.7) "0.7" above=10 anchor=base sloped size=11;
 - **多部分节点。** `circle split`、`nodepart`，以及给每一部分各一个字体。
 - **形状库。** `diamond`、`dart`、`isosceles triangle`、`trapezium`，以及 `shape border
   rotate`、`shape border uses incircle`、`shape aspect`。
-- **摆放的另外几种读法。** `on grid` 量中心而不是量边，`base right` 按基线对齐，`outer
+- **摆放的另外几种读法。** `base right` 按基线对齐（字没有名字、形状不记基线），`outer
   sep` 把锚点推出去半个线宽，`text height` 把字框定死，`transform shape` 让 `scale=` 连字
-  一起缩。
+  一起缩。量中心能写了：`(名字.center …)`，见 `coordinates.md` 的「量中心」；`on grid` 剩下
+  的是角上一个数按斜边量。

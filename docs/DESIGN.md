@@ -108,6 +108,23 @@
 - **它是坐标，不是键。** `(load right 40)` 能进 `rect`、能进 `line`、能再套 `+ (0, 10)`；
   `right=40 of load` 只能贴在语句后面。位置本来就是表达式。
 
+### 量中心写在名字后面，不是另起一个开关
+
+TikZ 的 `on grid` 是一个开关：打开之后，`… of` 那两端的锚都换成 `center`
+（`tikzlibrarypositioning.code.tex:98-110`，手册在 `pgfmanual-en-tikz-shapes.tex:1498`）。
+这里不设这个开关。它是"之后所有坐标"的状态，而起点本来就是坐标自己的一部分：
+`(w1.center below 60)` 一处说得清，`on grid` 加 `(w1 below 60)` 要读两处才知道量的是哪儿。
+锚点那一张表已经在了——`(w1.center)` 与 `anchor=center` 读的是同一处——再给量中心一个键，
+同一件事就有两个说法。
+
+别的锚点因此顺手能写：`(w1.north above 42)` 与 `(w1 above 42)` 是同一个点，因为
+`step_edge` 与 `.north` 读同一张表；`(w1.middle …)` 报的错与 `(w1.middle)` 一样。`base` /
+`base_west` / `base_east` 还写不了：那是字盒的基线，`Shape` 只记中心与两根半轴
+（`docs/HELIXLANG.md` §2.3 的 `anchor=` 只管一条 `text`）。
+
+`on grid` 剩下的那一半也没跟：TikZ 里角上一个数按斜边量（`above left=1cm` 是 0.707cm 各轴），
+一对数才按轴量；这里一直是按轴，`docs/topics/coordinates.md` 的「从边上让开一段」写着。
+
 ### `!…!`：一个记号，三种问法
 
 TikZ 靠**单位的有无**区分比例与长度（`!0.5!` 与 `!1cm!`，`tikzlibrarycalc.code.tex:271`
@@ -1115,7 +1132,7 @@ descent，所以默认是一个数（12 号字的 3ex 约 18），写在 `compil
 | `even odd rule` | `pgfmanual-en-tikz-actions.tex:762`、`:804` | `nonzero rule` 与 `even odd rule` 是两个开关，前者是默认；奇偶按穿过次数，非零按方向 |
 | `double` | `pgfmanual-en-tikz-actions.tex:515-538`、`:563` | 同一条路径画两遍：先 `2 × 线宽 + 芯宽` 描边框色，再按芯宽描芯色；`double distance` 初始 0.6pt，这里叫 `core=`，不写即线宽；`between line centers` 数的是中心距，芯 = 中心距 − 线宽 |
 | `at` + `anchor` | `pgfmanual-en-tikz-shapes.tex:1427-1481` | "新节点 south 与旧节点 north 正好差 1cm"；`node distance` 默认 `1cm and 1cm` |
-| `spacing` | `pgfmanual-en-tikz-shapes.tex:1353-1357`、`:1529` | `node distance` 是 `above of=` 那一族用的默认距离，初始 `1cm and 1cm`，量的是**中心距**（这里量边）；这里叫 `spacing`，按轴收一对 |
+| `spacing` | `pgfmanual-en-tikz-shapes.tex:1353-1357`、`:1529` | `node distance` 是 `above of=` 那一族用的默认距离，初始 `1cm and 1cm`，量的是**中心距**；这里默认量边，量中心写 `(名字.center …)`（TikZ 的 `on grid`，`tikzlibrarypositioning.code.tex:98-110`）；这里叫 `spacing`，按轴收一对 |
 | `fit` 取四个方位锚点 | `pgfmanual-en-library-fit.tex:21-60` | 取 `east`/`west`/`north`/`south`；`inner sep` 可负（`:104`） |
 | `circle` 形状的半径 | `pgfmoduleshapes.code.tex:1187-1250` | 半径向量的长度，即半对角线 |
 | `\pgfpointshapeborder` | 同上 | 路径两端停在形状边界 |
@@ -1125,6 +1142,9 @@ descent，所以默认是一个数（12 号字的 3ex 约 18），写在 `compil
 | `ellipse` | `frontendlayer/tikz/tikz.code.tex:3601` | `\pgfpathellipse` 用样条网格逼近，不是 SVG 的 `<ellipse>` |
 | `\foreach` | `pgfmanual-en-pgffor.tex:11-80` | 迭代体在 TeX group 里执行 |
 | 蛇形装饰 | `pgflibrarydecorations.pathmorphing.code.tex:162-207` | 固定宽度的状态，剩下的弦画直线 |
+| `on grid` | `tikzlibrarypositioning.code.tex:31`、`:98-110`、`pgfmanual-en-tikz-shapes.tex:1498` | 只管 `of` 那一形：被摆的与参照的两个锚都换成 `center`；角上一个数乘 `0.707107`（`:13-24` 的最后一个参数），一对数才按轴 |
+| `base` / `mid` 锚点 | `pgfmoduleshapes.code.tex:1025-1064` | `base` 是中心把 `y` 设成 0（字的基线），`base west` / `base east` 是西南 / 东北同法；`mid` 把 `y` 设成 `.5ex`，所以要用 x 高 |
+| `outer sep` | `pgfmanual-en-tikz-shapes.tex:514-586` | 背景路径外的一圈看不见的空白，锚点因此外移；默认半个线宽，`auto` 按描不描边与线宽算 |
 | 公式扁平化 | `src/math.rs:237-240` | `width`/`height` 取自 ratex 的 `<svg>` 属性，与 `viewBox` 同源 |
 | 公式片段 | `tests/golden/*.svg` | 标签只有 `path`、`rect`，无 `id` / `<defs>` / `<style>` |
 
