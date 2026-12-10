@@ -12,7 +12,7 @@ TikZ 的手册用一篇 tutorial 开场：先画一条线，再加一个圆，�
 
 （这张 PNG 是 SVG 的栅格预览；改完 `.hxs` 后，以 `hxs` 重新编出的 SVG 为准。）
 
-这张图画的是 pgfmanual 的第一张图：一个单位圆、一个 30° 角、三条线——红线是正弦，蓝线是余弦，橙线是正切。这张图不用循环、不用相对坐标、不做裁剪；每个坐标都能在纸上算出来，图里每条线都对应一个可以单独解释的决定。读完你应该能改它，也能判断哪些 TikZ 习惯在这里不适用。
+这张图照着 pgfmanual 的第一张图画：一个单位圆、一个 30° 角、三条线——红线是正弦，蓝线是余弦，橙线是正切。这张图没有相对坐标、没有裁剪；除了刻度那两条 `each`，每个坐标都能在纸上算出来，图里每条线都对应一个可以单独解释的决定。读完你应该能改它，也能判断哪些 TikZ 习惯在这里不适用。
 
 ## 1. 文件、坐标与第一笔
 
@@ -152,12 +152,14 @@ circle (o) r=$r stroke=text_secondary width=1.2;
 角度扇形：
 
 ```hxs
-wedge center=(o) inner=0 outer=$( $r / 2.6 ) from=0 to=$deg fill=warm@0.14 stroke=warm width=1;
+wedge center=(o) inner=0 outer=$( $r / 2.6 ) from=0 to=$deg fill=match@0.16 stroke=match width=1;
 ```
 
-`wedge` 是环形扇区：内半径到外半径之间的那一条。`inner=0` 时洞退化成一个点，带子就是**从圆心起的整块扇形**——这张图要的就是这一块。`from=0 to=30` 是逆时针的度数，0° 指向 x 轴正方向。`warm@0.14` 是同一个橙色的 14% 透明度；填充和描边可以是同一个色相的不同透明度。
+`wedge` 是环形扇区：内半径到外半径之间的那一条。`inner=0` 时洞退化成一个点，带子就是**从圆心起的整块扇形**——这张图要的就是这一块。`from=0 to=30` 是逆时针的度数，0° 指向 x 轴正方向。`match@0.16` 是调色板里那支绿，16% 透明度。
 
-半径取 `r/2.6` 而不是 `r/3`：太小，`α` 就挤在弧上；太大，又盖住余弦线。这是眼睛定的，不是公式定的——**语言里只有数，没有"好看"**。
+原图这里用 `\colorlet{anglecolor}{green!50!black}`：角是绿的，橙留给正切那条线。这里照这个分工，`match` 给扇形和 `α`，`warm` 只给正切线——两个都暖的话，读者一眼看不出哪块是角、哪条是线。
+
+半径取 `r/2.6`：原图是 3mm 的扇形配 1cm 的圆，也就是 `r/3.3`，`α` 落在 `(15:2mm)`；这里放宽一点，`α` 在弧内更松快，又不至于盖住余弦线。这是眼睛定的，不是公式定的——**语言里只有数，没有"好看"**。
 
 三条彩色线和一条辅助线：
 
@@ -170,11 +172,9 @@ line (t) ($tx, $cy) stroke=warm width=3 cap=round; // 正切
 
 颜色用调色板名字，不用 `#ff0000`：`miss` 是红，`accent` 是蓝，`warm` 是橙。名字说的是"这条线表示什么"，换主题时整张图可以一起换色。需要精确色值时也可以写 `#rrggbb` 或 `#rrggbbaa`，但教程里的图用名字。
 
-**射线画在三条线前面**，因为在同一层里，后画的压在上面。射线是辅助线，`text_dim` 比标注还淡，`width=1` 细：它要说的是"正弦的顶点也在这条直线上"，不是第四条边。
+**射线画在三条线前面**，因为在同一层里，后画的压在上面。射线是辅助线，`text_dim` 比标注还淡，`width=1` 细：它要说的是"正弦的顶点也在这条直线上"，不是第四条边。它对应的正是源码里那句 `\draw (0,0) -- (t);`——从圆心画到切点，一句话、一条细线。
 
-TikZ 那张图在这里多一条 `\draw (p) -- (t)`——正弦顶点到切点的短虚线。它不承重：两点都在同一条射线上，画出来是给那条射线描了个边，视觉上成了双线。这张图没有它，不是做不到，是不该有。
-
-`width=3` 对应 `very thick`：TikZ 的 `important line` 是 0.8pt，普通线 0.4pt，刚好两倍。这里普通线 1（圆）、轴 1.4、彩色线 3，粗细的层次和原图一致。
+`width=3` 对应 `very thick`：源码的 `important line` 就是 `very thick`，1.2pt；默认线宽 `thin` 是 0.4pt，三倍。这里圆 1、轴 1.4、彩色线 3——轴比圆略重一格，是因为它要压过网格才看得清；原图两个都是 0.4pt，彩色线 1.2pt。
 
 ## 5. 刻度与底色
 
@@ -191,7 +191,7 @@ each $x, $t in ($x1, "-1"), ($xm, "-\frac{1}{2}"), ($x2, "1") {
 
 `each` 是文件里的一次循环，`$x` 与 `$t` 成对取值：第一组是 `($x1, "-1")`，于是第一份副本里
 `$x` 是 `$x1`、`$t` 是字面量 `-1`。**一处值、一处写法**，两个数写在同一个括号里，读起来就是
-"这一格在哪儿、上面写什么"。TikZ 这里是 `\foreach \x/\xtext in {-1, -0.5/-\frac{1}{2}, 1}`，
+"这一格在哪儿、上面写什么"。TikZ 这里是 `\foreach \x/\xtext in {-1, -.5/-\frac{1}{2}, 1}`，
 `/` 干的是同一件事。
 
 值可以是数（`$x1` 在展开前就已经被 `let` 折成数），也可以是字符串（`"-1"` 去掉引号）。
@@ -221,12 +221,12 @@ math ($x2, $lab) "1" size=13 color=text_secondary anchor=c bg=bg;
 math ($( $px - 8 ), $( ($cy + $py) / 2 - 4 )) "\sin\alpha" size=14 color=miss anchor=e bg=bg;
 math ($( ($cx + $px) / 2 ), $( $cy - 18 )) "\cos\alpha" size=14 color=accent anchor=c bg=bg;
 math ($( $tx + 8 ), $( $cy + 24 )) "\tan\alpha" size=14 color=warm anchor=w bg=bg;
-math ($( $cx + 30 ), $( $cy + 7 )) "\alpha" size=14 color=warm anchor=c;
+math ($( $cx + 30 ), $( $cy + 7 )) "\alpha" size=14 color=match anchor=c;
 ```
 
-三个 `anchor` 各说一件事：红线的名字在线**左边**（`e`，这一点是右端，字往左排），蓝线的名字在线**下面居中**（`c`），橙线的名字在竖线**右边**（`w`，这一点是左端）。`α` 没有底色：它在扇形里，扇形的填充已经把它和网格隔开了。
+三个 `anchor` 各说一件事：红线的名字在线**左边**（`e`，这一点是右端，字往左排），蓝线的名字在线**下面居中**（`c`），橙线的名字在竖线**右边**（`w`，这一点是左端）。`α` 没有底色：它在扇形里，扇形的填充已经把它和网格隔开了；颜色跟着扇形走——原图的 `anglecolor` 也是绿的，橙只留给正切线。
 
-右侧的信息卡是三条语句：
+右侧的信息卡第一组是这三句：一块底、两行标题。
 
 ```hxs
 rect (500, 175) (760, 485) corner=14 fill=miss@0.09 stroke=miss@0.28 width=1;
@@ -297,6 +297,9 @@ line ($cx, 55) ($cx, 490) style=axis;
 // 刻度：短线在轴上，数字在轴外。`bg=bg` 给这一行字垫一块底色，
 // 让穿过刻度点的网格线停在字的边上，而不是从数字中间划过去。
 style tick = stroke=text_secondary width=1.2;
+
+// 刻度与刻度上的字是同一个东西的两个部分，所以它们一起重复：`each` 的值是
+// 一对（位置、写法），块体里的两句各取一个。源码在这里是两个 `\foreach`。
 each $x, $t in ($x1, "-1"), ($xm, "-\frac{1}{2}"), ($x2, "1") {
   line ($x, $dn) ($x, $up) style=tick;
   math ($x, $lab) "$t" size=13 color=text_secondary anchor=c bg=bg;
@@ -319,7 +322,9 @@ point ($tx, $ty) name=t;
 circle (o) r=$r stroke=text_secondary width=1.2;
 
 // 扇形从圆心起，半径 r/2.6；`inner=0` 就是实心的那块，不是环。
-wedge center=(o) inner=0 outer=$( $r / 2.6 ) from=0 to=$deg fill=warm@0.14 stroke=warm width=1;
+// 原图的角是绿的（`anglecolor` = green!50!black），橙留给了正切线 —— 两条
+// 都暖的话，读者分不清哪块是角、哪条是线。
+wedge center=(o) inner=0 outer=$( $r / 2.6 ) from=0 to=$deg fill=match@0.16 stroke=match width=1;
 
 // 先射线、后三条彩色线：射线是辅助线，压在下面。
 line (o) (t) stroke=text_dim width=1;
@@ -332,7 +337,7 @@ layer 2;
 math ($( $px - 8 ), $( ($cy + $py) / 2 - 4 )) "\sin\alpha" size=14 color=miss anchor=e bg=bg;
 math ($( ($cx + $px) / 2 ), $( $cy - 18 )) "\cos\alpha" size=14 color=accent anchor=c bg=bg;
 math ($( $tx + 8 ), $( $cy + 24 )) "\tan\alpha" size=14 color=warm anchor=w bg=bg;
-math ($( $cx + 30 ), $( $cy + 7 )) "\alpha" size=14 color=warm anchor=c;
+math ($( $cx + 30 ), $( $cy + 7 )) "\alpha" size=14 color=match anchor=c;
 
 // 右侧的信息卡：一块淡红底，三行公式各用自己的线色。
 rect (500, 175) (760, 485) corner=14 fill=miss@0.09 stroke=miss@0.28 width=1;
@@ -391,9 +396,9 @@ $ cargo test --test tutorials
 | `wedge` | 30° 的实心扇形（`inner=0`） | 正常；`from`/`to` 逆时针 |
 | `text` / `math` | 刻度、标注、卡里的公式与说明 | 正常；公式是路径，不依赖 Web 字体 |
 | `bg=` / `inset=` | 七个刻度数字、三个线名 | 正常；底色是编译期插的一块 `Rect` |
-| 调色板与 `@` 透明度 | `warm@0.14`、`border`、`miss@0.09` | 正常 |
+| 调色板与 `@` 透明度 | `match@0.16`、`border`、`miss@0.09` | 正常 |
 | `rect corner=` | 信息卡的圆角 | 正常；轴对齐时落在 `<rect rx>` |
-| `dash` / `cap` / `arrow` | 轴、圆、彩色线 | 正常；`arrow` 只对开放路径 |
+| `cap` / `arrow` | 轴与彩色线的端头 | 正常；`arrow` 只对开放路径 |
 | `group` / `at` / `rotate` | （这张图没用；`figures/callout.hxs` 用） | 正常；局部坐标跟着转 |
 | `rect size=` / `anchor=` / `fit` | （这张图没用；`figures/callout.hxs` 用） | 正常；框由围住的东西算出来 |
 

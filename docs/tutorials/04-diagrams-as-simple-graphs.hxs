@@ -28,7 +28,9 @@ rect (0, 0) (1320, 228) fill=bg;
 
 // 两种节点。非终结符"还得再处理"，所以是暖色的；终结符是中性灰。
 // 两个都是上沿亮、下沿沉——源码里那对 `top color` / `bottom color`。
-style nonterm = fill=text@0.30..miss@0.45 stroke=miss@0.55 width=3.6 corner=12;
+// 非终结符在源码里就是 `rectangle`：直角。圆角只属于终结符（`rounded rectangle`）
+// 与连线（`every join/.style={rounded corners}`），不要顺手给它也磨一下。
+style nonterm = fill=text@0.30..miss@0.45 stroke=miss@0.55 width=3.6;
 style term = fill=text@0.30..text@0.12 stroke=text@0.5 width=3.6;
 // 源码里连线的 `draw=black!50` 与终结符边框是同一个灰，所以这里也用一个
 // `every join/.style={rounded corners}`：四条绕行线的折角都磨圆，半径 4pt

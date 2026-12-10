@@ -1,6 +1,6 @@
 // 单位圆上的 30°：正弦、余弦、正切三条线。
 //
-// 这张图是 `docs/TUTORIAL.md` 的终点，也是 pgfmanual 第一张图的对照：
+// 这张图是第 1 篇教程的终点，也是 pgfmanual 第一张图的对照：
 // 同一个角，三条线各量一次。它只用 `line` / `circle` / `wedge` / `text` /
 // `math` 和 `let`，没有循环、没有相对坐标，每个坐标都能在纸上算出来。
 //
@@ -77,7 +77,9 @@ point ($tx, $ty) name=t;
 circle (o) r=$r stroke=text_secondary width=1.2;
 
 // 扇形从圆心起，半径 r/2.6；`inner=0` 就是实心的那块，不是环。
-wedge center=(o) inner=0 outer=$( $r / 2.6 ) from=0 to=$deg fill=warm@0.14 stroke=warm width=1;
+// 原图的角是绿的（`anglecolor` = green!50!black），橙留给了正切线 —— 两条
+// 都暖的话，读者分不清哪块是角、哪条是线。
+wedge center=(o) inner=0 outer=$( $r / 2.6 ) from=0 to=$deg fill=match@0.16 stroke=match width=1;
 
 // 先射线、后三条彩色线：射线是辅助线，压在下面。
 line (o) (t) stroke=text_dim width=1;
@@ -90,7 +92,7 @@ layer 2;
 math ($( $px - 8 ), $( ($cy + $py) / 2 - 4 )) "\sin\alpha" size=14 color=miss anchor=e bg=bg;
 math ($( ($cx + $px) / 2 ), $( $cy - 18 )) "\cos\alpha" size=14 color=accent anchor=c bg=bg;
 math ($( $tx + 8 ), $( $cy + 24 )) "\tan\alpha" size=14 color=warm anchor=w bg=bg;
-math ($( $cx + 30 ), $( $cy + 7 )) "\alpha" size=14 color=warm anchor=c;
+math ($( $cx + 30 ), $( $cy + 7 )) "\alpha" size=14 color=match anchor=c;
 
 // 右侧的信息卡：一块淡红底，三行公式各用自己的线色。
 rect (500, 175) (760, 485) corner=14 fill=miss@0.09 stroke=miss@0.28 width=1;

@@ -594,8 +594,7 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
                     style.fill
                 );
             }
-            // 底纸也是一个矩形，圆角 0：这张图里的节点都磨过角。
-            Item::Rect { radius, .. } if *radius == 0.0 => continue,
+            // 底纸也是一个矩形：圆角 0，且铺满画布。它不是节点。
             Item::Rect {
                 min,
                 max,
@@ -603,6 +602,9 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
                 style,
             } => {
                 let (w, h) = (max.x - min.x, max.y - min.y);
+                if *radius == 0.0 && w > 1000.0 {
+                    continue;
+                }
                 assert!((h - 51.0).abs() < 1e-3, "六个框都是 51 高：{h}");
                 assert!(
                     matches!(style.fill, Some(Paint::Shade { .. })),
@@ -614,7 +616,8 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
                     assert!((w - 104.0).abs() < 1e-3, "`digit` 量出来 104 宽：{w}");
                 } else {
                     boxes += 1;
-                    assert!((*radius - 12.0).abs() < 1e-3, "圆角 4pt 是 12");
+                    // 源码里非终结符就是 `rectangle`：直角。圆角只给终结符与连线。
+                    assert_eq!(*radius, 0.0, "非终结符不该磨角");
                     assert!((w - 231.0).abs() < 1e-3, "量出来 77pt，就是 231：{w}");
                 }
             }

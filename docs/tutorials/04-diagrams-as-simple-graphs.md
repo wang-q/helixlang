@@ -29,6 +29,9 @@ terminal/.style={rounded rectangle, minimum size=6mm, very thick,
   draw=black!50, top color=white, bottom color=black!20, font=\ttfamily}
 ```
 
+两个形状不一样：非终结符是 `rectangle`，**直角**；终结符是 `rounded rectangle`，两头是半圆。
+圆角不是这一节的统一风格，它只属于终结符——连线的圆角来自另一处（`every join`，见下一段）。
+
 图自己的选项（108–112 行）说清了线：
 
 ```tex
@@ -46,15 +49,16 @@ terminal/.style={rounded rectangle, minimum size=6mm, very thick,
 
 ```tex
 \matrix[column sep=4mm] {
-  & & & & & & & & & & \node (plus)  [terminal] {+};\\      % 第一行，只有 +
-  \node (p1) [point] {}; & \node (ui1) ... \\               % 第二行，长的那一行
-  & & & & & & & & & & \node (minus) [terminal] {-};\\      % 第三行，只有 -
+  & & & & & & &  & & & & \node (plus) [terminal] {+};\\          % 第一行
+  \node (p1) [point] {}; & \node (ui1) [nonterminal] {unsigned integer}; & … & \node (p10) [point] {};\\
+  & & & & & & &  & & & & \node (minus)[terminal] {-};\\         % 第三行
 };
 ```
 
-第二行有 16 个格子（源码里 15 个 `&`）：`p1 ui1 p2 . p3 digit p4 p5 p6 E p7 _ p8 ui2 p9 p10`。
-中间那个空格子正是 `+` 与 `-` 所在的那一列——所以分支圆在竖线上，而 `p8` 在它们的右边。
-`p1`…`p10` 是零尺寸的 `coordinate`：它们不画东西，只用来说"线从这里拐、箭头在这里落"。
+第二行有 16 个格子（源码里 15 个 `&`）：`p1 ui1 p2 . p3 digit p4 p5 p6 E p7`、一个**空格子**、
+`p8 ui2 p9 p10`。那个空格子正是 `+` 与 `-` 所在的那一列（第 12 列）——所以分支圆在竖线上，
+而 `p8` 在第 13 列，在它们的右边。`p1`…`p10` 是零尺寸的 `coordinate`：它们不画东西，只用来说
+"线从这里拐、箭头在这里落"。
 
 链是 127–153 行，一句话一条边：
 
@@ -222,7 +226,9 @@ rect (0, 0) (1320, 228) fill=bg;
 
 // 两种节点。非终结符"还得再处理"，所以是暖色的；终结符是中性灰。
 // 两个都是上沿亮、下沿沉——源码里那对 `top color` / `bottom color`。
-style nonterm = fill=text@0.30..miss@0.45 stroke=miss@0.55 width=3.6 corner=12;
+// 非终结符在源码里就是 `rectangle`：直角。圆角只属于终结符（`rounded rectangle`）
+// 与连线（`every join/.style={rounded corners}`），不要顺手给它也磨一下。
+style nonterm = fill=text@0.30..miss@0.45 stroke=miss@0.55 width=3.6;
 style term = fill=text@0.30..text@0.12 stroke=text@0.5 width=3.6;
 // 源码里连线的 `draw=black!50` 与终结符边框是同一个灰，所以这里也用一个
 // `every join/.style={rounded corners}`：四条绕行线的折角都磨圆，半径 4pt
@@ -288,7 +294,8 @@ cargo run --bin hxs -- docs/tutorials/04-diagrams-as-simple-graphs.hxs -o out/04
 
 - `fill=text@0.30..miss@0.45` → `fill=miss@0.45`：渐变变平涂，两张图一比就知道 `..` 在做什么。
 - `face=serif` → `face=sans`：非终结符的框会窄一点（衬线更宽），字也换了骨头。
-- `corner=12` → `corner=0`：七个折角全变尖，`every join` 那条就没了。
+- `corner=12` → `corner=0`：十个折角全变尖（四条绕行线各一个、三个环各两个），`every join`
+  那条就没了。
 - `width=3.6` → `width=2.4`：`very thick` 变 `thick`，边框与连线一样粗——源码里这两处本来
   就是两个粗细，一样粗就分不出"框"与"线"。
 

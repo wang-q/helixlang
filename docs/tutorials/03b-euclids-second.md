@@ -19,31 +19,36 @@
 ## 1. 先看源码在说什么
 
 ```tex
+\pgfmathsetseed{1}
+
 \coordinate [label=left:\A]  (A) at ($ (0,0) + .1*(rand,rand) $);
 \coordinate [label=right:\B] (B) at ($ (1,0.2) + .1*(rand,rand) $);
 \coordinate [label=above:\C] (C) at ($ (1,2) + .1*(rand,rand) $);
 
-\draw [input] (B) -- (C);              % 给定的线段
-\draw [help lines] (A) -- (B);         % 只是连一下
+\draw [input] (B) -- (C);
+\draw [help lines] (A) -- (B);
 
 \coordinate [label=above:\D] (D) at ($ (A)!.5!(B) ! {sin(60)*2} ! 90:(B) $);
 
-\draw [help lines] (D) -- ($ (D)!3.75!(A) $) coordinate (E);   % DA 延长
-\draw [help lines] (D) -- ($ (D)!3.75!(B) $) coordinate (F);   % DB 延长
+\draw [help lines] (D) -- ($ (D)!3.75!(A) $) coordinate [label=-135:\E] (E);
+\draw [help lines] (D) -- ($ (D)!3.75!(B) $) coordinate [label=-45:\F] (F);
 
-\node (H) at (B) [name path=H, circle through=(C), help lines] {};   % 心 B，过 C
+\node (H) at (B) [name path=H,help lines,circle through=(C),draw,label=135:\H] {};
 \path [name path=B--F] (B) -- (F);
-\path [name intersections={of=H and B--F}] coordinate (G) at (intersection-1);
+\path [name intersections={of=H and B--F}]
+  coordinate [label=right:\G] (G) at (intersection-1);
 
-\node (K) at (D) [name path=K, circle through=(G), help lines] {};   % 心 D，过 G
+\node (K) at (D) [name path=K,help lines,circle through=(G),draw,label=135:\K] {};
+
 \path [name path=A to E line] (A) -- (E);
-\path [name intersections={of=K and A to E line}] coordinate (L) at (intersection-1);
+\path [name intersections={of=K and A to E line}]
+  coordinate [label=below:\L] (L) at (intersection-1);
 
 \draw [output] (A) -- (L);
 ```
 
-（`\begin{tikzpicture}` 那一行带了 `thick` 与 `help lines` 的定义，`\foreach` 把六个点涂黑，
-`\node` 是右边那段话——三处都略了。）
+（`\begin{tikzpicture}` 那一行带了 `thick` 与 `help lines` 的定义，`\def` 与 `\colorlet` 那十来行、
+`\foreach` 涂的六个点、右边那段话——四处都略了。）
 
 四件事值得先指出来：
 
@@ -67,8 +72,9 @@ point (290, 372) name=C;
 三道弧的半径也都是二手的：`BC` 是这两点之间的距离（约 126），`DG` 是从 `D` 到算出来的 `G`
 （约 197）。真要知道半径多大，得算；文件不需要知道。
 
-`rand` 的抖动照旧没有（见 `03-euclids-elements.md` §2）：每次编译都换样子的图进不了测试。
-源码的基准是 `(0,0)`、`(1,0.2)`、`(1,2)`，1cm 折 70，就是这里的三个点。
+`rand` 的抖动照旧没有（见 `03-euclids-elements.md` §2）：`\pgfmathsetseed{1}` 把手册那张图钉死，
+要照抄得先把 pgf 的伪随机序列搬过来，这里把抖动写成了数。源码的基准是 `(0,0)`、`(1,0.2)`、
+`(1,2)`，1cm 折 70，就是这里的三个点。
 
 ## 3. `D`：把命题 I 当工具
 
@@ -191,6 +197,10 @@ math (K.north_west + (-6, 6)) "$K$" size=17 anchor=center;
 `E`、`F` 两处用的是 `(ray_a, 1)`——路径参数 `1` 就是这条线的**尽头**。位置来自那条线，不来自
 写下来的数：改 `3.75`，字跟着走。
 
+十个字母只有两支墨：`\A` 在源码里是 `\textcolor{orange}{$A$}`，`\L` 是 `output`，其余八个是
+正文黑。所以图里 A 用 `warm`、L 用 `miss`、B 与 C 用 `input` 的蓝、D/E/F/G/H/K 用正文色——
+右边那段话里 `\A\L` 用两种颜色，是同一套约定。
+
 ## 8. 右边那段话：五段，十五行
 
 ```hxs
@@ -201,8 +211,9 @@ text (520, 410) "Let [A]{color=warm} be the given point, and [BC]{color=accent} 
 ...
 ```
 
-源码是一整块 `text width=9cm, align=justify` 的 node，**六段**：命题、作法、延长、证明、
-结论。这里排了**五段**（省掉的是证明那一段），一共十五行，每行一条 `text`。
+源码是一整块 `text width=9cm, align=justify` 的 node，**七块**：标题、那句话、`Let…`、`Join…`、
+`Produce…`、`Since…`（证明）、`Therefore…`。这里排了**六块**（省掉的是 `Since…` 那段证明），
+一共十五行，每行一条 `text`。
 
 为什么省证明：那一段是"因为 `B` 是圆 `CGH` 的心，所以 `BC` 等于 `BG`……"的推理链，七行字里
 有十来个字母要换色。它不是图，是文章；抄进来要再多二十来条 `text`，而推导本身在这个页面里
@@ -217,7 +228,7 @@ A 是橙的、L 是红的，所以这里也是两段，不是一段。
 
 ## 9. 完整文件
 
-源文件 106 行，注释里逐条对到源码；这里只留骨架：
+源文件 108 行，注释里逐条对到源码；这里只留骨架：
 
 ```hxs
 layer 0;
@@ -294,8 +305,8 @@ point (290, 372) name=C;   →   point (290, 330) name=C;
 - **`!{sin(60)*2}!90:(B)`：中点再转 90°。** `!90: b` 的转法已经有了（§2.1），缺的是前面那个
   算出来的比例：`!` 两边只收数，不在里面排算式。
 - **`text width` 自动断行与两端对齐。** 见 §8。
-- **`\A` 这样的宏。** 源码用 `\def\A{\textcolor{orange}{$A$}}` 把"橙 A"包起来，十处用到它；
-  这里每处各写一遍——因为那十处本来就在讲不同的东西。
+- **`\A` 这样的宏。** 源码用 `\def\A{\textcolor{orange}{$A$}}` 把"橙 A"包起来，整张图用了
+  十四次；这里 A 在图上是一处 `math`，在正文里是 `[A]{color=warm}` 那样的一段——换色改这两处。
 - **`\clip`。** 这一章没有；课程表那一篇才有，现在写成 `group clip=<名字>`。
 
 ## 12. 这一篇验证了什么

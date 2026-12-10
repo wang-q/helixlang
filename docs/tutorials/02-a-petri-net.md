@@ -66,7 +66,8 @@ circle (c1 below 60 + (330, 0)) r=18 style=red_place name=s1;   // below=of c1',
 `6cm` 是 360，`5mm` 是 30。全图只有一个写死的点（`w1` 的中心）。
 
 **为什么是 60 而不是 78。** `(w1 below 60)` 从 `w1` 的**下边缘**起步，再往下走 60——量的是边
-到边。`[below=of]` 不带 `on grid` 时量的也是这个，带 `on grid` 才量中心。选量边的理由是：
+到边。源码那张图的选项里带着 `on grid`，所以它的 `below=of` 量的是**中心距**：`node distance=1.3cm`
+就是 78。两边差的正是半径 18，画出来是同一个位置。选量边的理由是：
 半径与方块尺寸是这张图随时会改的数（`r=18`、`size=(24, 24)`），写中心距就得跟着重算，写缝
 就不用。库所长到 `r=30`，这一列还是 60 的间隙，圆心自己往下让。
 
@@ -153,7 +154,7 @@ circle (w1) r=5.6 style=token;      // tokens=1
 ```
 
 `tokens=3` 不是三颗随手摆的点：petri 库把三颗摆成边长一个 `token distance` 的三角形，
-第一颗在上，另两颗在下（`tikzlibrarypetri.code.tex:89-92`）：
+第一颗在上，另两颗在下（`tikzlibrarypetri.code.tex:89-91`）：
 
 ```
 (0, 0.57)   (−0.5, −0.306)   (0.5, −0.306)     × token distance
@@ -200,7 +201,7 @@ TikZ 为了那条蛇加载了 `decorations.pathmorphing`，参数两个：振幅
 
 ```tex
 \draw [shorten >=1mm,->,thick,decorate,
-       decoration={snake,amplitude=.4mm,segment length=2mm,pre length=1mm,post length=2mm}]
+       decoration={snake,amplitude=.4mm,segment length=2mm,pre=moveto,pre length=1mm,post length=2mm}]
   (r1) -- (r2) node [above=1mm,…] {…};
 ```
 

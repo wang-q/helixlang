@@ -24,7 +24,7 @@ docs/tutorials/
 
 | # | 手册里是哪一章（源文件） | 我们的一篇 | 状态 | 它要求的能力 |
 | --- | --- | --- | --- | --- |
-| 1 | 开篇：一条线、一个圆、一个 30° 角<br>`pgfmanual-en-tutorial.tex` | [`01-a-unit-circle`](01-a-unit-circle.md) | **开篇那张图已画** | 绝对坐标、`grid`、圆与弧、`node[fill=white]`（→ `bg=`）、`clip`（→ `group clip=`）、`scale`、`\foreach` 加刻度（→ `each`） |
+| 1 | 开篇：一条线、一个圆、一个 30° 角<br>`pgfmanual-en-tutorial.tex` | [`01-a-unit-circle`](01-a-unit-circle.md) | **开篇那张图已画** | 绝对坐标、`grid`、圆与扇形、`node[fill=white]`（→ `bg=`）、`clip`（→ `group clip=`）、`scale`、`\foreach` 加刻度（→ `each`） |
 | 2 | 一个 Petri 网：把库所的容量换成两个库所<br>`pgfmanual-en-tutorial-nodes.tex` | [`02-a-petri-net`](02-a-petri-net.md) | **已画**（整张图） | node（形状由字撑开、`min=` 当下限）、边裁到形状边界（弧按自己的切向）、`pre`/`post`（→ `arrow=start`/`end`）、`bend` 弯边、`edge` 挂边（→ `edges`）、`below=of`（→ `(名字 below 60)`）、令牌、`fit` 加背景层、`wave=`（蛇形线）、多行与行内换色 |
 | 3 | 欧几里得《原本》的两个命题<br>`pgfmanual-en-tutorial-Euclid.tex` | [`03-euclids-elements`](03-euclids-elements.md)（命题 I） | **已画** | 半径是两点之间的距离（`circle through=(B)` → `through=`）、两圆交点（`intersections` → `meet`）、`take=` 挑哪一个、背景层（`pgfonlayer` → `layer 0`）、行内换色、字面（`\textbf`/`\emph` → `{cut=bold}`/`{cut=italic}`，可以套着写） |
 | 3b | 同上，命题 II<br>（同一章的后半） | [`03b-euclids-second`](03b-euclids-second.md) | **已画** | 圆与**一段线**的交点（`name path` → 给线起 `name=`，`meet` 照旧收两个名字）、`!3.75!` 往延长线上取点、把命题 I 当子程序用（两个 `stroke=none` 的圆）、圆的 135° 方位 |
@@ -81,7 +81,9 @@ docs/tutorials/
 ## 加一篇的步骤
 
 1. **读源码，不读印出来的图。** `…tex` 里那段 `\begin{tikzpicture}` 是唯一的判据；PDF 里
-   看到的和源码不一致时，以源码为准——第 1 篇的图就是这么核出六处不对的。
+   看到的和源码不一致时，以源码为准——第 1 篇的图就是这么核出六处不对的。颜色、线宽、令牌
+   个数这些也都在源码里（`\colorlet`、`.style`、`tokens=`）；印出来那张图用来核**位置**与
+   **印出来以后的样子**（第 4 篇的坐标就是从它的矢量命令上量的，能量到 0.01pt）。
 2. **写 `.hxs`。** 能用已有能力写的就照写；写着卡住的地方记下来——那是语言缺的东西，不是
    这张图的特殊要求。指标是"卡住的地方能不能用一句话说清"，说不清就是能力没设计好。
 3. **出 `.png`。** 一条命令，2 倍像素，画布尺寸取自 SVG 自己：

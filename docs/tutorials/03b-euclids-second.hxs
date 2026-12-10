@@ -19,8 +19,9 @@
 //                              停在圆周上；再往外让 6 个单位，字就不压在弧上
 //   十五行 `text`              那个 `text width=9cm,align=justify` 的 node
 //
-// 两处照抄不了：`rand` 的抖动（同第 3 篇，抖动量写成数），以及那段六段的说明
-// 正文 —— 这里排了五段，断点是我们写的，不按宽度折行。
+// 两处照抄不了：`rand` 的抖动（同第 3 篇，种子钉死的是 pgf 的序列，我们写死成数），
+// 以及那段说明正文 —— 源码七块，这里六块（省掉的是 `Since…` 那段证明），断点是
+// 我们写的，不按宽度折行。
 
 layer 0;
 rect (0, 0) (1000, 550) fill=bg;
@@ -40,6 +41,7 @@ style help = stroke=text_dim@0.5 width=0.9;
 style dot = fill=text@0.55 stroke=none;
 style in_word = color=accent;
 style out_word = color=miss;
+style given_word = color=warm;
 
 // 命题 I 在这里被引用一次：D 是以 A、B 为心、各过对方的两圆交点。
 // 两个圆只用来算交点，不画出来 —— `stroke=none` 拿走的是墨，不是几何。
@@ -75,7 +77,7 @@ circle (L) r=4.2 style=dot;
 
 // 十个字母贴在各自该在的一侧。E、F 是两条线的**尽头**，用 `(ray_a, 1)` 取 ——
 // 位置来自那条线，不来自写下来的数。
-math (A + (-11, 0)) "$A$" size=17 style=out_word anchor=east;
+math (A + (-11, 0)) "$A$" size=17 style=given_word anchor=east;
 math (B + (11, 0)) "$B$" size=17 style=in_word anchor=west;
 math (C + (0, 12)) "$C$" size=17 style=in_word anchor=center;
 math (D + (-10, 10)) "$D$" size=17 anchor=center;
