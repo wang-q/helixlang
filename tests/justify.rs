@@ -8,7 +8,7 @@
 //! `\n` 断出来的行也不撑（`\\` 的 `\hfil` 把多出来的宽度全吃掉）；没有列宽就没有
 //! 折行，也就没有可撑的行。
 
-use helixlang::{Figure, Item, compile, text_width};
+use helixlang::{Anchor, Figure, Item, compile, text_width};
 
 fn ok(src: &str) -> Figure {
     match compile(src) {
@@ -35,14 +35,28 @@ fn err(src: &str) -> String {
     }
 }
 
-/// 图中的每一个文字图元，按写出的次序：(基线原点, 宽度, 内容)。
+/// 图中的每一个文字图元，按写出的次序：(墨的左沿, 基线高度, 宽度, 内容)。
+///
+/// 左沿由锚算出来：写了 `anchor=east` 的行，基线原点就是它的右沿。
 fn runs(fig: &Figure) -> Vec<(f32, f32, f32, String)> {
     fig.items
         .iter()
         .filter_map(|item| match item {
             Item::Text {
-                pos, text, size, ..
-            } => Some((pos.x, pos.y, text_width(text, *size), text.clone())),
+                pos,
+                anchor,
+                text,
+                size,
+                ..
+            } => {
+                let w = text_width(text, *size);
+                let left = match anchor {
+                    Anchor::West => pos.x,
+                    Anchor::Center => pos.x - w / 2.0,
+                    Anchor::East => pos.x - w,
+                };
+                Some((left, pos.y, w, text.clone()))
+            }
             _ => None,
         })
         .collect()
@@ -268,6 +282,44 @@ fn the_word_list_names_justify() {
     let msg = err("rect (0, 0) align=middle text=\"x\";");
     assert!(msg.contains("`align=` 收"), "{msg}");
     assert!(msg.contains("justify"), "{msg}");
+}
+
+/// 一行字也靠 `align=` 说的那条边：写了列宽，`justify` 就是 `left`
+/// （TikZ 的说法：没有断行时 `justify` 与 `left` 相同）。
+#[test]
+fn one_line_sits_against_the_edge_it_is_given() {
+    // 框在 150，列宽 160：左右沿是 70 与 230。
+    let at = |align: &str| {
+        let fig = ok(&format!(
+            "rect (150, 0) textwidth=160 align={align} text=\"short\";"
+        ));
+        let run = runs(&fig);
+        assert_eq!(run.len(), 1, "{run:?}");
+        (run[0].0, run[0].2)
+    };
+    let (left, w) = at("left");
+    assert!((left - 70.0).abs() < 1e-2, "{left}");
+    let (just, wj) = at("justify");
+    assert!(
+        (just - 70.0).abs() < 1e-2,
+        "justify 与 left 同一个位置：{just}"
+    );
+    assert!((wj - w).abs() < 1e-3);
+    let (right, wr) = at("right");
+    assert!((right + wr - 230.0).abs() < 1e-2, "{right}");
+    let (mid, wm) = at("center");
+    assert!((mid + wm / 2.0 - 150.0).abs() < 1e-2, "{mid}");
+}
+
+/// 不写列宽时三种边是同一个点：框就是这一行的宽度，字节与从前一样。
+#[test]
+fn without_a_column_the_three_edges_are_one_point() {
+    let x = |align: &str| {
+        let fig = ok(&format!("rect (150, 0) align={align} text=\"short\";"));
+        runs(&fig)[0].0
+    };
+    assert!((x("left") - x("center")).abs() < 1e-3);
+    assert!((x("right") - x("center")).abs() < 1e-3);
 }
 
 /// 一条真实的图：手册第 234 页那个黄色框，三厘米宽、两端对齐。

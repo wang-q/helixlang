@@ -4564,14 +4564,26 @@ impl Compiler {
         let pos = P::new(center.x, center.y + (down - up) / 2.0);
         match body {
             // One line keeps the one statement it always was: the same point,
-            // the same anchor, the same bytes.
+            // the same anchor, the same bytes. `align=` still says which edge
+            // meets the column — with no column written the box is that line's
+            // own width, so the three edges are one point; with one written the
+            // line sits against the named edge, as TikZ's `text width` plus
+            // `align` does (and `justify` on one line is `left`,
+            // `pgfmanual-en-tikz-shapes.tex:1057-1058`).
             NodeBody::Text { lines } if lines.len() == 1 => {
                 let Some(line) = lines.into_iter().next() else {
                     return;
                 };
+                let (dx, anchor) = edge(align, w);
+                // The sideways half of the offset turns with the shape; the
+                // vertical half stays where `pos` put it, because the writer
+                // turns the run about the middle of its own box, which already
+                // carries the baseline up the page.
+                let (sin, cos) = turn.to_radians().sin_cos();
+                let pos = P::new(pos.x + dx * cos, pos.y + dx * sin);
                 self.push(Item::Text {
                     pos,
-                    anchor: Anchor::Center,
+                    anchor,
                     text: line.text,
                     size,
                     color,
@@ -4586,6 +4598,9 @@ impl Compiler {
             // turn with it, so a turned shape carries its lines round in one
             // piece rather than spinning each line where it stands.
             NodeBody::Text { lines } => {
+                if lines.is_empty() {
+                    return;
+                }
                 let (sin, cos) = turn.to_radians().sin_cos();
                 // `up` is the reach above the *first* baseline, so the gaps are
                 // already counted in it: the first line sits half the block's
@@ -4593,11 +4608,7 @@ impl Compiler {
                 let gaps = (lines.len() - 1) as f32 * line_gap(size);
                 let base = (down - up) / 2.0 + gaps;
                 for (k, line) in lines.iter().enumerate() {
-                    let (dx, anchor) = match align {
-                        Align::Left | Align::Justify => (-w / 2.0, Anchor::West),
-                        Align::Center => (0.0, Anchor::Center),
-                        Align::Right => (w / 2.0, Anchor::East),
-                    };
+                    let (dx, anchor) = edge(align, w);
                     let dy = base - k as f32 * line_gap(size);
                     let pos = P::new(
                         center.x + dx * cos - dy * sin,
@@ -7495,6 +7506,20 @@ fn wrap_line(
         start = end;
     }
     Ok(out)
+}
+
+/// Which edge of the words' box `align=` sets a line against: the sideways
+/// offset from the box's centre, and the anchor that lands on it.
+///
+/// `justify` sets both edges, so a line that does not stretch — the last of a
+/// paragraph, a line of one word — starts at the left edge, which is what
+/// TikZ's `justify` does without a `text width` (`pgfmanual-en-tikz-shapes.tex:1057-1058`).
+fn edge(align: Align, w: f32) -> (f32, Anchor) {
+    match align {
+        Align::Left | Align::Justify => (-w / 2.0, Anchor::West),
+        Align::Center => (0.0, Anchor::Center),
+        Align::Right => (w / 2.0, Anchor::East),
+    }
 }
 
 /// Whether a line has a gap for `align=justify` to widen.

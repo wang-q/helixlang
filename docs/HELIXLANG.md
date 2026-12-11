@@ -641,7 +641,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `color` | 颜色（仅 `text` `math` `row`，以及形状里的字） | `text` |
 | `bg` | 颜色或 `none`（仅 `text` `math`）：这一行字垫一块底色，压住它穿过的线；转过的字不收 | 不写即不垫 |
 | `inset` | 数：字到框边的距离，TikZ 的 `inner sep`。写在 `text` `math` 上要配 `bg=`，默认 `2`；写在形状上就是字到形状边框的距离，默认 `3` | 见左 |
-| `align` | `left` / `center` / `right` / `justify`（形状里的 `text=`）：几行字靠墨盒的哪一边；一行时没有分别。`justify` 把除了段末行与 `\n` 断出来的行之外的每一行撑到列宽，撑开的是词间空档 | `center` |
+| `align` | `left` / `center` / `right` / `justify`（形状里的 `text=`）：几行字靠墨盒的哪一边；只有一行、又没写 `textwidth=` 时没有分别（三种边是同一个点）。`justify` 把除了段末行与 `\n` 断出来的行之外的每一行撑到列宽，撑开的是词间空档；一行字时它与 `left` 相同 | `center` |
 | `textwidth` | 数（仅形状里的 `text=`，逻辑像素）：这一列排多宽，TikZ 的 `text width`。超出去就折行，框宽 = 它 + 两边各一份 `inset`；一个词比它宽时报错并给出它要多少 | 无（不写即按最宽的一行撑开） |
 | `textheight` / `textdepth` | 数（仅形状里的字，逻辑像素，不小于 0）：字盒的高与深，TikZ 的 `text height` / `text depth`。写下的数换掉量出来的那一份，框按新盒子加 `inset` 长，字坐在盒子的下沿；高换掉整块字的高度，行距不再另加；`minh=` 托的是框，两者取大的 | 无（不写即按排出来的量） |
 | `label` / `labelmath` | `[选项…]位置:"文字"`（仅 `rect` `circle` `ellipse`）：在边框外挂一段字，TikZ 的 `label=`。位置是 0–360 的角度或九个方位名，不写是 `north`；字的锚自己朝外；`labelmath` 排的是公式；选项见 §2.5「标注自己的样子」 | 无 |
@@ -1274,6 +1274,7 @@ rect (270, 390) size=(22, 22) style=trans name=e1;
   字号。框的高按上面那条加，宽取最宽的一行。整块在框里居中，几行靠哪一边由 `align=` 说
   （`center` 默认 / `left` / `right` / `justify`）；对齐的是字的墨盒，不是框，所以 `min=` 撑
   大的框里几行字仍围在框心。断行前后的空格不算（TeX 也不计），`"a\n b"` 的第二行因此不缩进。
+  一行字也靠那条边：写了 `textwidth=`，`align=left` 的那一行贴着列的左沿，哪怕它比列窄。
 
   ```hxs
   rect (60, 60) text="第一行\n第二行" align=left inset=6;
