@@ -1,10 +1,9 @@
 # 交接
 
 截至 2026-12-12。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做交接单点名的 14 章「直线转曲线的接续角磨圆」（手册 157 页第一例）：照图量过判
-**假缺口**——谷底那段弧用的还是 κ 三次，整条路径当一条 `curve` 链写下十六个坐标就是同一张
-图，不必让 `line` 收 `controls` 或新开路径语法。仓库没有远端，历史都在本地，commit 号看
-`git log -1`。
+能力。这一轮做 13 章的 `barycentric`（手册 140 页那一例）：照 PDF 矢量量过判**假缺口**——十个标签
+是三个定点的加权和，写成 `$( … )$` 就是同一张图，不必收重心坐标系。仓库没有远端，历史都在本地，
+commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -91,21 +90,20 @@
 
 ## 这一轮
 
-**14 章「直线转曲线的接续角磨圆」（手册 157 页第一例，1 例）判假缺口：谷底接续角是 κ 三次，
-一条 `curve` 链画出同一张图，零代码。**
+**13 章 `barycentric`（手册 140 页，1 例）判假缺口：十个标签是三个定点的加权和，写成
+`$( … )$` 就是同一张图，零代码。**
 
-- 交接单担心要为新开「一条语句里直线段接曲线段」的路径语法。照图量过判不必：`\draw [rounded
-  corners] (0,0) -- (1,1) -- (2,0) .. controls (3,1) .. (4,0)` 的谷底 `(2,0)` 是一段磨圆的弧，
-  量出的控制点 `(117.33, 2.67)`、`(122.67, 2.67)` 正是 `geom::rounded` 用 κ = 0.5522847 从切点
-  朝顶点 `(120, 0)` 插值得到；裸 `rounded corners` 默认内缩 4pt（`tikz.code.tex:282`），1cm =
-  60。两个峰、谷的圆角弧与末段三次都是现成的 `curve` 能力，两段直线写成控制点落在三分点上的
-  退化三次即可。
-- 复现图 `out/scratch/rc-junction.png` 与手册面板 `out/scratch/rc-junction-manual.png` 逐点对上：
-  升到圆峰、降到圆谷、沿三次曲线再升到圆峰后落下。十六个坐标写进 `tests/corner.rs` 的
-  `a_line_to_curve_join_is_one_curve_chain` 钉着（corner 测试 16 → 17 条）。
-- 账：14 章 34/21 → 35/20，缺口单删「直线转曲线的接续角磨圆（1）」。文档同步：`DESIGN.md`
-  「`corner=` 是内缩量」改口 +「刻意不跟」那行改成「`line` 收 `controls`」+ 核对一行（默认
-  4pt）。`HELIXLANG.md` 与 topics 图未动（没有新语法），不跑 `HXS_FILL`。
+- 手册那一例（`pgfmanual-en-tikz-coordinates.tex:313-350`）画三个定点围成的三角形，三个角在
+  `(90:3cm)`、`(210:3cm)`、`(-30:3cm)`；里面十个标签各写一个权重三元组，位置就是三个角的坐标
+  按权重相加再除以权重和。三个角是定数，所以每个标签的横、纵坐标各是一次 `$( … )$` 能折出的数。
+  图用三条语句：三角形一条 `line … close`，标签十条 `text … anchor=center`，角点三条 `point`。
+- 用 pymupdf 量第 140 页的矢量字框，十个标签逐个对过：横坐标逐位相同，纵坐标差 0.64–1.46pt，
+  差在印出来的字框中心不是写下标签时用的基线。复现图 `target/tmp/bary.png` 与手册面板一致。
+  十个数写进 `tests/polar.rs` 的 `a_barycentric_diagram_is_ten_weighted_averages` 钉着
+  （polar 测试 8 → 9 条）。
+- 账：13 章 43/5 → 44/4，缺口单删 `barycentric`（1）。文档同步：`DESIGN.md`「刻意不跟」新一行 +
+  核对一行（定义与第 140 页字框），`topics/coordinates.md`「没有的」那条改口（语法不收，图
+  画得出），09 账。`HELIXLANG.md` 与 topics 图未动（没有新语法），不跑 `HXS_FILL`。
 
 ## 还差的
 
@@ -116,8 +114,8 @@
   `Late Code and Late Options` 那 2 例这一轮判假缺口，已移出。
 - **标注只剩两层默认样式与 `centered`**：某一处的墨、锚、名字、框、位置量在哪一帧、引脚线的
   样子（含蛇形）都收了。
-- **`[relative]` 之外 13 章那五处都是机制**：barycentric、`(名字.tangent cs:…)`、自定义坐标系、
-  通用交点、把 `turn` 写进 `arc` 与 `curve` 的控制点。
+- **`[relative]` 之外 13 章那四处都是机制**：`(名字.tangent cs:…)`、自定义坐标系、通用交点、
+  把 `turn` 写进 `arc` 与 `curve` 的控制点。`barycentric` 这一轮判假缺口，已移出。
 - **14 章 `current subpath start`（1）**：一个坐标层的名字，与 `let` 同一族。
 - **两支正文字形的尖（16 章 10 例）**：`Computer Modern Rightarrow` 与 `Classical TikZ
   Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字。
@@ -133,11 +131,14 @@
 
 17 章按小节表清零了三处（`The Pin Option`、`Placing Nodes on a Line or Curve Explicitly`、
 `Late Code and Late Options`），14 章 `rounded corners`（四例全画得出）、「一条语句两段曲线」与
-「直线转曲线的接续角磨圆」三轮都做完了。剩下真涨例的缺口都不大。下一轮回账逐节找还没复议过、
-能真涨 1 例的写法；动手前照账逐例量过，别按印象判断：
+「直线转曲线的接续角磨圆」三轮都做完了，13 章 `barycentric` 这一轮也判假缺口。剩下真涨例的缺口
+都不大。下一轮回账逐节找还没复议过、能真涨 1 例的写法；动手前照账逐例量过，别按印象判断：
 
-- 14 章那条「直线段接曲线段」的路径语法（`:391`）本轮判假缺口：整条当一条 `curve` 链写就是
+- 14 章那条「直线段接曲线段」的路径语法（`:391`）已判假缺口：整条当一条 `curve` 链写就是
   那张图，`line` 不必收 `controls`。别再为它开语法。
+- 13 章 `barycentric` 已判假缺口：三个角是定数，十个标签是加权和，写成 `$( … )$` 就是那张图。
+  别再为它开坐标系。接下来可核 13 章的 `tangent cs:`（1 例，过圆外一点作切线）——先照第 141
+  页那张图量两条切线是不是闭式解，再定要不要新坐标形式。
 - 15 章那六例里，`tips` 与箭头形状（2）和页面级的 clip / fading（2）要新的输出模型；
   `shading=radial` 不在 `codeexample` 里，做了不涨；外部图片要读图的一端。都不宜先做。
 - 17 章 `remember picture` / `current page`（8 例）已判**不做**，不碰。
@@ -170,7 +171,6 @@ $ python tools/manual.py 157                   # 对照手册时；这一页整�
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`pgfmanual-en-tikz-paths.tex:390-393`（第一例折线转曲线）、`tikz.code.tex:282`
-  （裸 `rounded corners` 默认 4pt）、`pgfcorepathprocessing.code.tex:404,411`（κ = 0.5522847）、
-  第 157 页那幅（PDF 矢量量出五段控制点与墨迹框）。在 `DESIGN.md` 的核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-coordinates.tex:313-350`（`barycentric cs:` 的定义与那一例），
+  第 140 页那幅（PDF 矢量量出三角形三个顶点与十个标签的字框）。在 `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

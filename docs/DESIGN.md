@@ -2074,6 +2074,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 单位 `cm`/`pt`/`em` | 坐标就是逻辑 px；单位会让每个数都带换算上下文。名字表内部按 pt 换成 px（`width=thin`），但 `width=` 与 `dash=` 的值仍是一个数或一个名字，DSL 里不出现单位 |
 | 3D、透视 | 真正的立体要动坐标、点、边界、弧长、文字摆放与写出端；要立体图时，调用方先把它投影成二维坐标再写进来，投影矩阵留在调用方。TikZ 那三套基向量的写法是另一件事，见下 |
 | `x=` / `y=` / `z=` 与 `xyz` 坐标系 | 数是像素，`(a, b)` 已经是 `a·(1, 0) + b·(0, 1)`，基向量恒为单位阵；改基、三个分量、单位算术都是同一张图的另一种写法（第 137–139 页那六例量过），见下 |
+| `barycentric cs:` | 重心坐标是 `(α₁v₁+…)/(α₁+…)`；手册第 140 页那张图的三个角是定数，十个标签的坐标因此都是能在 `let` 里折出的数，写成 `$( … )$` 就是同一张图（十个位置逐个量过，见核对记录）。要它收名字当向量、在建形状以后按权重取点，是一条坐标算术的新规则；没有第二张图要它 |
 | 正文里的 `$...$`、富文本 | `row` 是一行里并排几段，公式要显式写 `math "…"`；`text` 不偷偷解析 `$` |
 | `tabular` 表格环境 | 列宽由各列最宽的一格定，要 LaTeX 的 `\halign`；这里把每格写在它该在的位置上：手册第 233 页那张四词的表是一个框加四条 `text … anchor=center`，同一张图，见「`textwidth=`：列宽是写下的，断点是算出来的」 |
 | `execute at begin/end node` | 在节点的字前后接一段代码，要 LaTeX 的展开期；手册第 227 页那例把 `A` `B` `C` `D` 接成一行 "ABCD"，一条 `text "ABCD"` 就是同一张图。键本身不进语言，与 `foreach` 同类 |
@@ -2341,6 +2342,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | `loop` 的两端 | `frontendlayer/tikz/libraries/tikzlibrarytopaths.code.tex:142-146`、`:225-230`、`:364-373` | 自环把同一个节点写成 `q.105` 与 `q.75` 两个锚点；不写 `relative` 的 `to` 按绝对角挪控制点；`looseness=8` 与 `min distance=5mm` 在样式里，`every loop` 另加 `->, shorten >=1pt`。手册那台自动机在 `pgfmanual-en-tikz-shapes.tex:1982-2000` |
 | 默认 `shade` 的坡 | `frontendlayer/tikz/tikz.code.tex:628-637` | `axis` 声明的是 0/25/50/75/100bp 五个停点，上下各四分之一是平的，`top` 是 `gray`、`bottom` 是白。PDF 第 183 页渲出来是一条直线坡：1cm 那块方块的像素从 130 一路线性升到 251，两个四分之一处没有平台，所以两色的 `fill=a..b` 与 `\shade` 是同一张图 |
 | 基向量与 `xyz` | `pgfmanual-en-tikz-transformations.tex:59-149`、`pgfmanual-en-tikz-coordinates.tex:127-296` | `x` / `y` / `z` 三根向量，初始 1cm、1cm、`(-3.85mm, -3.85mm)`；`(a,b)` 是 `a·x + b·y`，`(a,b,c)` 再加 `c·z`；`xyz polar` 把 `radius` 乘在 `|x|`、`|y|` 两条半轴围出的椭圆上（`=2` 在 `x=1.5cm`、`y=1cm` 下 30° 落在 `(2.598cm, 1cm)`）。第 137–139 页那六例的 PDF 矢量逐个对上 |
+| `barycentric cs:` | `pgfmanual-en-tikz-coordinates.tex:313-350`、第 140 页 PDF 的矢量字框 | 定义是 `(α₁v₁+…)/(α₁+…)`，取的是节点的 `center` 锚；那一例的三个角在 `(90:3cm)`、`(210:3cm)`、`(-30:3cm)`，是定数，十个标签的坐标按权重相加除以权重和就能用 `$( … )$` 折出来。三角形顶点与十个标签逐个量过：横坐标逐位对上 PDF，纵坐标差 0.64–1.46pt，差在印出来的字框中心与写标签时用的基线 |
 | `.. controls ..` 的端点 | `frontendlayer/tikz/tikz.code.tex:3230-3240` | 朝相邻控制点裁 |
 | `parabola` | `pgfmanual-en-tikz-paths.tex:691-785`、`basiclayer/pgfcorepathconstruct.code.tex:1261-1310` | 顶点默认在旧的当前点（`bend pos` 是 0），`parabola height` 是 `bend pos=.5` 加一个向上的偏移；两半各一条三次，系数 `.1125` / `.225` 是试出来的，这里换成精确的二次弧 |
 | 淡出的四支 | `libraries/pgflibraryfadings.code.tex:18-38` | `east` / `west` 是横向、`north` / `south` 是竖向的两色图，0bp 到 100bp；`south` 在 0bp（下沿）是 `pgftransparent!100`、75bp 起 `!0` |

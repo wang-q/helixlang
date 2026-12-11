@@ -33,7 +33,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 
 | 章 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
-| 13 Specifying Coordinates | 48 | 43 | 5 |
+| 13 Specifying Coordinates | 48 | 44 | 4 |
 | 14 Syntax for Path Specifications | 55 | 35 | 20 |
 | 15 Actions on Paths | 75 | 69 | 6 |
 | 16 Arrows | 111 | 100 | 11 |
@@ -69,7 +69,8 @@ node` 之后涨 1（`Syntax of the Node Command` 里那张 "ABCD"，见下），
 涨 1（`The Pin Option` 剩下那三条波形引脚，见下），复议 `node also` / `late options` 之后涨 2
 （`Late Code and Late Options` 两例，见下），复议 `Rounding Corners` 之后涨 2（四例里三例，
 见下），`curve` 接成一条之后涨 1（第 156 页两段相接的那幅，见下），复议折线转曲线的接续角
-磨圆之后涨 1（四例里剩下那例，`curve` 链画出同一张图，见下）：
+磨圆之后涨 1（四例里剩下那例，`curve` 链画出同一张图，见下），复议 `barycentric` 之后 13 章
+涨 1（第 140 页那张三角形与十个标签，三个角的加权和写成 `$( … )$，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -391,6 +392,16 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 钉着这两条），与 `xyz`、`above=2pt+3pt` 同一条口径——算的是那张图，不是那个语法。13 章因此
 是 43 / 5。
 
+`barycentric` 那一例（13.2.2「Barycentric Systems」，第 140 页，
+`pgfmanual-en-tikz-coordinates.tex:313-350`）这一轮也判成**假缺口**。手册画的是三个定点
+（`(90:3cm)`、`(210:3cm)`、`(-30:3cm)`）围成的三角形，里面十个标签各写一个权重三元组：
+标签的位置就是三个角的坐标按权重相加再除以权重和。三个角是定数，于是每个标签的横、纵坐标
+都是一次 `$( … )$` 能折出来的数；三角形是一条 `line … close`，标签是十条 `text … anchor=center`。
+十个位置逐个与第 140 页 PDF 的矢量字框对过：横坐标逐位相同，纵坐标差 0.64–1.46pt，差在字框
+的中心不是写下标签时用的基线（`tests/polar.rs` 的 `a_barycentric_diagram_is_ten_weighted_averages`
+钉着十个数）。与 `xyz`、`[relative]` 同一条口径：算的是那张图，不是那个坐标系。13 章因此
+是 44 / 4。
+
 13、14 章那两列是按小节粗核的（13 章这一轮把上面那一小节逐个点过），复议时会有一两例的
 出入；15 章逐个点过；17 章是新数的，判据见上面那几条口径，出入同样在一两例之内。
 
@@ -398,8 +409,9 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 
 按小节分。
 
-- **13 章**：barycentric（1）、`(名字.tangent cs:…)`（1）、自定义坐标系（1）、`name
-  intersections` 的通用版（1）、`[turn]` 接在弧后面与写在 `controls` 里的两例（2）。
+- **13 章**：`(名字.tangent cs:…)`（1）、自定义坐标系（1）、`name intersections` 的通用版
+  （1）、`[turn]` 接在弧后面与写在 `controls` 里的两例（2）。`barycentric`（1）这一轮判成假
+  缺口，见下。
 - **14 章**：一条语句里的 move-to（1，`current subpath start` 那个名字）、路径中途改选项与
   作用域（3）、`insert path` 与
   `append after command`（2）、`svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、

@@ -144,3 +144,49 @@ fn a_turned_basis_is_a_turned_group() {
     let written = ok("point (-30, 51.9615) name=p;");
     close(named(&written, "p"), P::new(-30.0, 51.9615));
 }
+
+/// The barycentric diagram on manual page 140 (`pgfmanual-en-tikz-coordinates.tex:341-350`):
+/// three corners at polar positions and ten labels at weighted averages of them.
+/// A barycentric point is `(a1*v1+...)/(a1+...)`; the corners are three fixed numbers,
+/// so each label is two `$( ... )` folds away. The picture is drawn with `point` and
+/// `text` plus a closed `line`: no coordinate system has to be added.
+///
+/// The ten positions are checked against the PDF's vector text boxes on page 140:
+/// every horizontal coordinate agrees to the last digit; the printed glyph boxes
+/// sit 0.64-1.46pt lower because their centre is the box centre, not the baseline
+/// the label is written at.
+#[test]
+fn a_barycentric_diagram_is_ten_weighted_averages() {
+    let fig = ok(
+        "let cx = 0; let cy = 180;
+         let sx = $( 180 * cos(210) ); let sy = $( 180 * sin(210) );
+         let fx = $( 180 * cos(-30) ); let fy = $( 180 * sin(-30) );
+         point ($cx, $cy) name=content;
+         point ($sx, $sy) name=structure;
+         point ($fx, $fy) name=form;
+         line (content) (structure) (form) close stroke=text_dim width=2;
+         point ($( (0.5*$cx + 0.1*$sx + 1*$fx)/1.6 ), $( (0.5*$cy + 0.1*$sy + 1*$fy)/1.6 )) name=postscript;
+         point ($( (1*$cx + 0*$sx + 0.4*$fx)/1.4 ), $( (1*$cy + 0*$sy + 0.4*$fy)/1.4 )) name=dvi;
+         point ($( (0.5*$cx + 0.5*$sx + 1*$fx)/2 ), $( (0.5*$cy + 0.5*$sy + 1*$fy)/2 )) name=pdf;
+         point ($( (0*$cx + 0.25*$sx + 1*$fx)/1.25 ), $( (0*$cy + 0.25*$sy + 1*$fy)/1.25 )) name=css;
+         point ($( (0.5*$cx + 1*$sx + 0*$fx)/1.5 ), $( (0.5*$cy + 1*$sy + 0*$fy)/1.5 )) name=xml;
+         point ($( (0.5*$cx + 1*$sx + 0.4*$fx)/1.9 ), $( (0.5*$cy + 1*$sy + 0.4*$fy)/1.9 )) name=html;
+         point ($( (1*$cx + 0.2*$sx + 0.8*$fx)/2 ), $( (1*$cy + 0.2*$sy + 0.8*$fy)/2 )) name=tex;
+         point ($( (1*$cx + 0.6*$sx + 0.8*$fx)/2.4 ), $( (1*$cy + 0.6*$sy + 0.8*$fy)/2.4 )) name=latex;
+         point ($( (0.8*$cx + 0.8*$sx + 1*$fx)/2.6 ), $( (0.8*$cy + 0.8*$sy + 1*$fy)/2.6 )) name=word;
+         point ($( (1*$cx + 0.05*$sx + 0.05*$fx)/1.1 ), $( (1*$cy + 0.05*$sy + 0.05*$fy)/1.1 )) name=ascii;",
+    );
+    close(named(&fig, "content"), P::new(0.0, 180.0));
+    close(named(&fig, "structure"), P::new(-155.8846, -90.0));
+    close(named(&fig, "form"), P::new(155.8846, -90.0));
+    close(named(&fig, "postscript"), P::new(87.6851, -5.6250));
+    close(named(&fig, "dvi"), P::new(44.5384, 102.8571));
+    close(named(&fig, "pdf"), P::new(38.9711, -22.5000));
+    close(named(&fig, "css"), P::new(93.5307, -90.0000));
+    close(named(&fig, "xml"), P::new(-103.923, 0.0));
+    close(named(&fig, "html"), P::new(-49.2267, -18.9474));
+    close(named(&fig, "tex"), P::new(46.7654, 45.0000));
+    close(named(&fig, "latex"), P::new(12.9904, 22.5000));
+    close(named(&fig, "word"), P::new(11.9911, -6.9231));
+    close(named(&fig, "ascii"), P::new(0.0, 155.4545));
+}
