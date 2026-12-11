@@ -1972,7 +1972,11 @@ pub struct Figure {
     /// Named places — points and the shapes that carry anchors — kept for tests
     /// and for callers that need to line things up.
     pub names: BTreeMap<String, Place>,
-    /// Bounds of every visible item.
+    /// The picture's frame: the bounds of every visible item, or the box a
+    /// `bbox` statement wrote down, cut on the sides a `trim` statement names.
+    ///
+    /// Usually just the ink. The two exceptions are the author's, so this is
+    /// the field the SVG `viewBox` and `Figure::size()` both read.
     pub bounds: Bounds,
     /// Where a new layer begins, as indices into `items`. Ascending, never 0.
     ///

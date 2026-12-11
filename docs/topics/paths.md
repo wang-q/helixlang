@@ -1338,6 +1338,54 @@ rect (24, 24) (216, 136) stroke=text_dim;
 窗口那圈细线是另外画的一条 `rect`：`clip=` 只借形状的框，不画它，所以看不见的那句与看得
 见的那句各写各的。
 
+### 纸比墨小
+
+图的大小平时由墨决定：一条线画到哪里，纸就到哪里（§5.2）。`bbox (0, 0) (240, 140);` 把纸写下
+来：这一句之后的语句照画，只是不再量，伸出纸的那一截落在纸外，看不见。`trim left=0;` 与
+`trim right=<数>` 再把纸的左右两边切到某个横坐标上，切掉的部分同样照画。两句都不画东西。
+
+图里的线从纸外穿进来，两端停在纸边上；右下「纸外的字」写在纸的边界之外，只露出头两个字。`bbox` 写在第一条语句上，底纸那句因此排在它后面，它后面每条图元都不进尺寸；写在后面时，
+前面已经画过的仍然算（PGF 只往后关这个开关，`docs/DESIGN.md` 的「图的框由作者定」）。
+
+```hxs
+bbox (0, 0) (240, 140);
+rect (0, 0) (240, 140) fill=bg stroke=none;
+grid (0, 0) (240, 140) step=20 stroke=border;
+line (-40, 30) (280, 110) stroke=accent width=8;
+circle (120, 70) r=30 fill=warm;
+text (216, 20) "纸外的字" anchor=west color=text;
+```
+
+<!-- fig page -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -140 240 140" width="240" height="140">
+<rect x="0" y="-140" width="240" height="140" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 20 -0 L 20 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 40 -0 L 40 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 80 -0 L 80 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 100 -0 L 100 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 140 -0 L 140 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 160 -0 L 160 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 200 -0 L 200 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 220 -0 L 220 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -20 L 240 -20" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -40 L 240 -40" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -80 L 240 -80" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -100 L 240 -100" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -140 L 240 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M -40 -30 L 280 -110" fill="none" stroke="#73d9ff" stroke-width="8" stroke-miterlimit="10"/>
+<circle cx="120" cy="-70" r="30" fill="#ffb861"/>
+<text x="216" y="-15.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">纸外的字</text>
+</svg>
+<!-- /fig -->
+
 ## 没有的
 
 手册这两章还有几项，这里不实现：
@@ -1351,8 +1399,8 @@ rect (24, 24) (216, 136) stroke=text_dim;
   写法）；TikZ 的箭头形状与伸缩在 §16，不在这两章。
 - **钻洞**：`evenodd` 能让自穿路径的中段空出来，但一条语句只有一条连续路径，手册那种
   "矩形里挖一个圆"的多段路径写不出来。
-- **页面级的裁切、`bounding box`、pattern**：第 15 章其余的动作。`group clip=` 裁的是一组
-  图元，图超出 `size` 时仍由调用方摆位；判据在 `docs/DESIGN.md`「刻意不跟 TikZ 的地方」。
+- **页面级的 fading**：第 15 章其余的动作。裁切这一层已经有两处：`group clip=` 裁一组图元，
+  `bbox` 与 `trim` 定纸的大小；`path fading` 那样的掩膜没有。
 - **`shading` 的其余形状**：`fill=a..b` 只有线性的两色过渡，方向由 `shadeangle=` 转；
   球面、内外两层色的 shading 没有。
 - **`let` 操作**：手册的 `let \p1=(a) in` 是路径里的临时寄存器，只在那一句里有效；这里的

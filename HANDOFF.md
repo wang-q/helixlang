@@ -1,10 +1,10 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮把每支箭头的线端与它的墨前沿分开算：开口的尖不再比 TikZ 少裁一截，`to`、`Bar`
-`Bracket` `Hooks` 的点也不再压在路径端点上。账一例未变——这一项不添例子，只是把画出来的那几张
-摆对。账仍是 15 章 53 / 22、16 章 100 / 11、17 章 88 / 40。仓库没有远端，历史都在本地，commit
-号看 `git log -1`。
+能力。这一轮给图加了一样原来没有的东西：纸的大小。`bbox (0, 0) (120, 80);` 把框写下来，此后的
+语句照画不再量；`trim left=0 right=120;` 把纸的左右两边切到指定的横坐标。两句都不画东西，只改
+`Figure::bounds`，所以 SVG 里的画一字不动、`viewBox` 变。账：15 章 53 / 22 → 58 / 17，16 章
+100 / 11、17 章 88 / 40 未动。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -50,82 +50,82 @@
   `pattern=`（三块瓦片：`dots` / `fivepointed-stars` / `bricks`）/ `patterncolor=` / `opacity=`。
   颜色三种写法：调色板名、`名字@不透明度`、`#rrggbb`；混色在值位置上的 `mix`。一条路径要
   两种样式时写两条语句（同坐标，谁在前谁在下），`preaction` 与 `postaction` 就是这个意思。
+- **纸**：尺寸平时由墨量出来（每条描过的图元各往外半个线宽，双线按最外那道）；`bbox` 把框
+  写下来（两个角加它之前画过的东西，之后的语句照画不再量），`trim left=` / `right=` 把左右
+  两边切到指定的横坐标。两句都只在顶层、都不画东西。
 - **文字与组织**：`text` / `math` / `row`、`sloped`（回头的路上翻正）/ `upsidedown` /
   `above=` / `below=`、`anchor=`；`group`
   （`at=` / `rotate=` / `scale=` / `clip=` / `name=` / 局部 `style=`）、`layer`、`spacing`。
 - **数据**：`let`、`$表:字段`、`count` / `item` / `sort` / `points` / `width()`、`--data`、
   `tree` 与 Newick。
 - **出口**：SVG（金样）、PNG（浏览器或 `--engine resvg`）、PDF（浏览器或 `--engine krilla`，
-  独立 crate `tools/svg-pdf`）。图的尺寸量的是墨：每条描过边的图元各往外半个线宽（双线按
-  最外那道算），贴边的描边因此留在纸里。
+  独立 crate `tools/svg-pdf`）。`viewBox` 取的是上面那个框，所以贴边的描边留在纸里，被
+  `bbox` 排除在外的那一截由画布挡住。
 
 ## 这一轮
 
-**每支尖自己的线端**（`Tip::lead` 与 `Tip::shorten`，`ir.rs` 里一处）。PGF 给每支尖记两个位置：
-墨的最前沿（`\pgfarrowssettipend`）与线必须停的地方（`\pgfarrowssetlineend`），都相对尖自己的
-原点，逐支各写各的（`basiclayer/pgfcorearrows.code.tex:62-84`）。这一层原先把它们压成一个
-"`length − inset`"，两件事因此都错了一点。
+**纸的大小由作者定**（`parse.rs` 两个语句，`compile.rs` 两处状态加一个 `frame_bounds`）。
 
-- **墨落在端点上，点不一定**：`Tip::lead` 是墨在点前面伸出多远。`to` 伸出它自己的斜接
-  （`0.5·线宽·√(1 + 4·(length/width)²)`），`Bar` `Bracket` `Hooks` 伸出半个线宽；其余是零。
-  写出端把点按这个数退到端点里面（`svg::stack`），所以这几支的点现在落在端点里侧，墨的外沿
-  才落在端点上。
-- **裁多少逐支定**：`to` 半个线宽，`Bar` `Bracket` 四分之一，`Stealth` 一族
-  `length − inset − yc + 0.25·线宽`（`yc` 是凹口那道内折角的斜接量，本条就是上一轮交接里
-  点名的那 0.04cm），`Kite` `length − yc`，`Latex` 与前缘的 `Circle` `length − 0.5·线宽`，
-  `Hooks` `length − 0.25·线宽`，`Implies` 零。
-- **`Bracket` 的形状跟着改**：TikZ 的 `Tee Barb` 是竖杆加两道横臂（"complete I"，
-  `pgflibraryarrows.meta.code.tex:485-500`），横臂向后盖过线，竖杆落在端点上。
-- 实心的尖仍不裁：TikZ 连它们也裁，那一截藏在轮廓里，画出来一样，金样因此不动。
+- `bbox (0, 0) (120, 80);` 收的是"到它为止"：两个角与它之前画过的东西合成框，之后的不进
+  `bounds`。依据是 PGF 把开关（`\pgf@relevantforpicturesizefalse`）放在 `\pgfusepath` 的末尾
+  （`basiclayer/pgfcorepathusage.code.tex:78`），尺寸那一遍在同一个函数的上面（`:116`）。
+- 第二条 `bbox` 报错，组里的 `bbox` / `trim` 也报错。PGF 在第一句之后就停止计数，改框要
+  `\pgfresetboundingbox`，这里没有那一条；组里的 `use as bounding box` 在 PGF 里只到组的末尾，
+  这里一个文件只有一个框。两处都不静默收下。
+- `trim left=` / `right=` 只动 `bounds` 的一个边，一条图元都不改；切完不剩东西报错。竖直方向
+  不收（TikZ 归 `baseline`，那是基线与纸的对齐，不是把纸切短）。
 
-动了的东西：`src/ir.rs`（`Tip::pen` / `lead` / `shorten` 与 `miter`）、`src/tips.rs`
-（`footprint` 收宽度、`shortening` 按 `lead` 累加、`Bracket` 的轮廓）、`src/svg.rs`（落座按
-`lead` 退）。测试：`tests/tips.rs` 按新的数改了一批并加三条，`tests/quick.rs` 的三个数改成
-36.14（`Stealth[length=60,open]` 现在让出 60 − 19.5 − 5.86 + 1.5），`tests/tips_when.rs` 两处
-顶点改成"退一个斜接"。`docs/topics/arrows.md` 与 `nodes.md` 的图重出（`HXS_FILL=1`）。
+动了的东西：`src/parse.rs`（`Stmt::Bbox` / `Stmt::Trim` 与两条语法、`STATEMENTS` 24 个）、
+`src/compile.rs`（`Compiler.frame` / `trim`、`set_frame` / `cut_frame` / `frame_bounds`）、
+`src/ir.rs`（`Figure::bounds` 的注释）。测试 `tests/frame.rs` 16 条。文档：`HELIXLANG.md` 的语句
+表与 §2.2 一段、§5.2 两处；`DESIGN.md` 的「图的框由作者定」+ 核对记录三行 + 「还没有的」一条；
+`docs/topics/paths.md` 新卡「纸比墨小」（`HXS_FILL` 重出）；09 重数了那一节。
 
 ## 还差的
 
+- **`current bounding box`（1 例）**：那一节的最后一例要一个范围是"此刻的框"的形状，两个矩形的
+  角当坐标用。`bbox` 只往后关，读不回来。
+- **09 的缺口单比表少一条**：十五条加起来是 16，表里是 17，这一轮之前就有这个差（旧账 21 对
+  22）。这一轮只重数了 `Establishing a Bounding Box` 那一节，没为这条差重数整章。
 - **`Implies` 相对端点的位置没核过**：PGF 把它的 tip end 记在端点之外 `2.06·a`
   （`pgflibraryarrows.meta.code.tex:769`），按 `tip end − line end` 算，线该比现在多退 2.06a；
-  这里一直是零（尖横跨端点）。第 178 页那三行只量了尺寸，没量它相对端点的位置。
+  这里一直是零（尖横跨端点）。第 178 页那三行只量了尺寸。
 - **两支正文字形的尖（16 章 10 例）**：`Computer Modern Rightarrow` 与 `Classical TikZ
-  Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字，描出来就是自己发明形状。
-- **另几个输出模型**：`preaction` 里装两段子路径的两例（2）、`path fading`（2）、
-  `use as bounding box` / `trim left`（6）、`remember picture` 与 `current page`（8）、
-  `decorate` 与阴影（2）、`path picture`（2）、`shading=radial`（1）、页面级 clip 与 fading
-  （2）、动画（1）、图案库其余十七种（20 种收了 3）。
+  Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字。
+- **另几个输出模型**：`preaction` 里装两段子路径的两例（2）、`path fading`（2）、`remember
+  picture` 与 `current page`（8）、`decorate` 与阴影（2）、`path picture`（2）、
+  `shading=radial`（1）、页面级 fading（2）、动画（1）、图案库其余十七种（20 种收了 3）。
 - **标注的选项表（20）与边的引号（5）**：判过不做，理由在 `DESIGN.md`。
-- **`align=justify`（1）**：写得出，但 SVG 的 `textLength` 加 `lengthAdjust="spacing"` 摊的是
-  每个字距，不是词距，排出来是字距拉开，不是两边对齐。要它得让每一行按词摆位置，先想清
-  是写进 `Item::Text` 还是多写几条。记在这里，不算做完。
+- **`align=justify`（1）**：SVG 的 `textLength` 摊的是字距不是词距，排出来不是两边对齐。
 - **`foreach` 自己（2）**：与「图是数据不是程序」相抵，判过不做。
 - **组的 `rotate=` 转不动图案**、**字跟着 `scale=` 缩**、**梯形的两个角度键**、**飞镖自己那几个
-  锚点**、**尖不进包围盒**（`Implies` 伸出末端的那一截因此得靠一张比内容大的底框兜住，
-  `topics/arrows.md` 那张卡就是这么做的）、
-  **实心尖不裁线**、**`tabular`**、**`text` 这个锚点**、**闭合的过点
+  锚点**、**尖不进包围盒**、**实心尖不裁线**、**`tabular`**、**`text` 这个锚点**、**闭合的过点
   曲线**、**`cap angle=`**、**`ex` 还没进变量表**、**`above=` / `below=` 与 TikZ 同名不同义**、
   **`rectangle split` 的三段以上**：都还在，判过的不重开。
-- **09 里一处自相矛盾**：数法那一段把"单位算术"写成"另一种写法、图画得一样"，缺口单里又有
-  一条「单位算术 `(2cm,-5mm+2pt)`（1）」（13 章）。下一轮核第 147 页那两例再定谁对。
+- **09 里一处自相矛盾**：数法那一段把"单位算术"写成"另一种写法、图画得一样"，缺口单里又有一条
+  「单位算术 `(2cm,-5mm+2pt)`（1）」（13 章）。下一轮核第 147 页那两例再定谁对。
 - **`HELIXLANG.md` §9.1 那两条与现在 PDF 的口径对不上**（都还写着"等 `pdf.rs`"）。
 - **`HELIXLANG.md` §3.1 与 09 的账里还写着"1pt = 4/3、1mm = 3.78"**，而代码里是
   `PT = 60×2.54/72.27`（1pt = 2.1088 px）、`MM = 6`。新写下的数按后者算；那两处旧数要不要
   改，先定哪一边是对的。
 - **两条提交标题是坏的**：`53df6ed`、`073207d`（`-F` 的文件里 subject 后缺空行）。
 - **`KEY_NAMES` 漂了**：`shape=`、`borderrotate=`、`split=`、`textwidth=` 这些键不在那张
-  「是不是写错了」的表里，只影响提示。补要一次补全，别一个一个加。
+  「是不是写错了」的表里，只影响提示。补要一次补全。
 
 ## 下一轮的候选
 
-先做 `use as bounding box` / `trim left`（6 例，图与页的关系），再做 `remember picture` 与
-`current page`（8 例，同样跨图）。顺手可核**`Implies` 的位置**：`pend` 记在端点之外 `2.06a`，
-若第 178 页量下来确实如此，`Tip::shorten` 就该还它 2.06a（一张卡与一条测试跟着改）。
+先做 `current bounding box`（1 例）：它是 `Establishing a Bounding Box` 那一节剩下的最后一条，
+做法是给"此刻的框"一个形状，让 `(…south west)` 那样的坐标读得到；`bounds` 的累积在
+`Compiler` 上已经有了，缺的是把它在中途交出来。
+
+之后按账挑，候选：14 章 `let` 的路径语法（4）与 `insert path` / `append after command`（2），
+两条都可能是写法糖，先核一遍值不值；15 章 `path picture`（2）要另一种填充模型；最大的单项是 17 章
+的 `remember picture` 与 `current page`（8），它要跨图的坐标，与这里"一张图一份 IR"相抵。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
-`preaction` / `postaction` 这两个键、`transform shape` 这个键、`foreach`（`DESIGN.md` 的
-「刻意不跟 TikZ 的地方」与「盒子里的多边形」）。
+`preaction` / `postaction` 这两个键、`transform shape` 这个键、`trim top` / `bottom`、
+`foreach`（`DESIGN.md` 的「刻意不跟 TikZ 的地方」与「盒子里的多边形」）。
 
 ## 验收
 
@@ -145,6 +145,8 @@ $ python tools/manual.py 188 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 每支尖的两个端点在 `basiclayer/pgfcorearrows.code.tex:62-84`，逐支的表在各支的 `setup code`
-  （`libraries/pgflibraryarrows.meta.code.tex`）；这一轮的数都在 `DESIGN.md` 的核对记录里。
+- 这一轮的四处依据：`basiclayer/pgfcorepathusage.code.tex:78`、`:116`（开关的时机）、
+  `frontendlayer/tikz/tikz.code.tex:1959`（`\useasboundingbox` 是 `\path[… ]`）、
+  `pgfmanual-en-tikz-actions.tex:1088` 与 `:1141`（`trim` 的两种写法）。三行都在
+  `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

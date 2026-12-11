@@ -71,11 +71,10 @@ pub fn compile_with_font(
     compiler.declare(&stmts);
     compiler.collect(&stmts, Xf::IDENTITY, font);
     compiler.emit_all(&stmts, Xf::IDENTITY, font);
+    let bounds = compiler.frame_bounds(font);
     if !compiler.diags.is_empty() {
         return Err(remap(compiler.diags, &map));
     }
-    let bounds =
-        bounds_of(&compiler.items, font).unwrap_or(Bounds::point(P::new(0.0, 0.0)));
     Ok(Figure {
         items: compiler.items,
         names: compiler.names,
@@ -558,6 +557,12 @@ struct Compiler {
     /// world space, for a `turn` that opens the next `line`. `None` after a
     /// statement with no end, so a `turn` cannot reach past it.
     carry: Option<Carry>,
+    /// The frame the picture was given by a `bbox` statement: what had been
+    /// drawn when it was read, plus its own two corners. `None` — the usual
+    /// case — means the frame is simply the ink.
+    frame: Option<Bounds>,
+    /// Where `trim left=` / `trim right=` cut that frame.
+    trim: Trim,
 }
 
 /// The end of a stroke statement: where it stopped, and the unit heading of its
@@ -567,6 +572,19 @@ struct Compiler {
 struct Carry {
     end: P,
     dir: (f32, f32),
+}
+
+/// Where a `trim` statement cuts the frame, and where it was written.
+///
+/// One side at a time, later statements over earlier ones: the two sides are
+/// independent, and a file that says `trim left=0;` after `trim left=40;` means
+/// the zero. `line` is carried so a cut that leaves nothing can point at the
+/// statement that made it.
+#[derive(Clone, Copy, Debug, Default)]
+struct Trim {
+    left: Option<f32>,
+    right: Option<f32>,
+    line: u32,
 }
 
 impl Compiler {
@@ -1520,6 +1538,8 @@ impl Compiler {
                     .insert(name.clone(), keys.clone());
             }
             Stmt::Layer { n, line, .. } => self.switch_layer(*n, *line),
+            Stmt::Bbox { a, b, line } => self.set_frame(a, b, xf, *line, font),
+            Stmt::Trim { left, right, line } => self.cut_frame(*left, *right, *line),
             Stmt::Group { keys, body, .. } => {
                 let line = stmt.line();
                 let mut keys = self.keys(keys.clone());
@@ -3097,7 +3117,11 @@ impl Compiler {
             | Stmt::Layer { .. }
             // `spacing` was read while parsing, where the coordinates that obey
             // it are written; nothing is left for the drawing.
-            | Stmt::Spacing { .. } => {}
+            | Stmt::Spacing { .. }
+            // `bbox` and `trim` change the frame, which is not an item: they
+            // were read in `emit` and there is nothing here to draw.
+            | Stmt::Bbox { .. }
+            | Stmt::Trim { .. } => {}
         }
     }
 
@@ -3146,6 +3170,105 @@ impl Compiler {
                 self.layer
             ),
         });
+    }
+
+    /// `bbox (0, 0) (120, 80);`: the frame the author wrote down.
+    ///
+    /// PGF stops counting *after* the path that says so: the flag is cleared at
+    /// the end of `\pgfusepath` (`basiclayer/pgfcorepathusage.code.tex:78`) and
+    /// the size update above it has already run (`:116`), so the box is this
+    /// path plus everything drawn before it, and every later statement is drawn
+    /// but not measured. That is why a second `bbox` cannot move the frame: at
+    /// that point nothing is counted any more, and the way to move it is
+    /// `\pgfresetboundingbox`, which this language does not have.
+    fn set_frame(&mut self, a: &Coord, b: &Coord, xf: Xf, line: u32, font: &Font) {
+        if self.depth > 1 {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "`bbox` 只能在顶层用：PGF 里它只管到本组的末尾，这里不裁这一层"
+                    .to_string(),
+            });
+            return;
+        }
+        if self.frame.is_some() {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "图的框已经由上面那条 `bbox` 定了：PGF 在第一句之后就停止计数，\
+                      第二句改不动它"
+                    .to_string(),
+            });
+            return;
+        }
+        let p = self.point(a, xf, line);
+        let q = self.point(b, xf, line);
+        let mut frame = Bounds::point(p);
+        frame.include(q);
+        // What was drawn before this statement is already in the picture, and
+        // PGF does not shrink a box that earlier paths made bigger.
+        if let Some(ink) = bounds_of(&self.items, font) {
+            frame.include(ink.min);
+            frame.include(ink.max);
+        }
+        self.frame = Some(frame);
+    }
+
+    /// `trim left=0 right=120;`: where the frame stops, side by side.
+    ///
+    /// The two sides are independent, and a later statement overrides an
+    /// earlier one on the side it writes. Nothing is drawn and no item changes:
+    /// what is left of the cut is still painted, and the page's own edge is
+    /// what hides it — the same division TikZ makes when TeX clips the box.
+    fn cut_frame(&mut self, left: Option<f32>, right: Option<f32>, line: u32) {
+        if self.depth > 1 {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "`trim` 只能在顶层用：它说的是整张图的纸".to_string(),
+            });
+            return;
+        }
+        if let Some(l) = left {
+            self.trim.left = Some(l);
+        }
+        if let Some(r) = right {
+            self.trim.right = Some(r);
+        }
+        self.trim.line = line;
+    }
+
+    /// The frame the figure ends up with: the one a `bbox` wrote down, or else
+    /// the ink; then cut where `trim` says.
+    ///
+    /// Written once, here, rather than in each consumer: the SVG `viewBox`, the
+    /// PNG's page and `Figure::size()` all read the same rectangle, which is
+    /// the whole reason the frame lives on the figure and not on the drawing.
+    fn frame_bounds(&mut self, font: &Font) -> Bounds {
+        let mut b = match self.frame {
+            Some(frame) => frame,
+            None => {
+                bounds_of(&self.items, font).unwrap_or(Bounds::point(P::new(0.0, 0.0)))
+            }
+        };
+        if let Some(l) = self.trim.left {
+            b.min.x = b.min.x.max(l);
+        }
+        if let Some(r) = self.trim.right {
+            b.max.x = b.max.x.min(r);
+        }
+        if b.min.x > b.max.x {
+            self.diags.push(Diag {
+                line: self.trim.line,
+                col: 1,
+                msg: format!(
+                    "`trim` 把整张图裁没了：左沿停在 {}，右沿停在 {}，后者落在前者左边",
+                    b.min.x, b.max.x
+                ),
+            });
+            b.max.x = b.min.x;
+        }
+        b
     }
 
     /// Resolves one coordinate. `line` is the statement it came from: a missing

@@ -30,7 +30,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
-| 15 Actions on Paths | 75 | 53 | 22 |
+| 15 Actions on Paths | 75 | 58 | 17 |
 | 16 Arrows | 111 | 100 | 11 |
 | 17 Nodes and Edges | 128 | 88 | 40 |
 
@@ -47,7 +47,8 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章涨 3、16 章涨 1（那一节整节清零，
 见下），`Implies` 之后 15 章涨 3、16 章涨 1（三条等号的例子与那个三节点的图），`quick` 的裁法
 之后 16 章涨 2（`Bending and Flexing` 里那两张墙图）、`preaction` 与 `transform shape` 之后
-15 章涨 2、17 章涨 1（两处都是复议，理由在下面两段）：
+15 章涨 2、17 章涨 1（两处都是复议，理由在下面两段），`bbox` 与 `trim` 之后 15 章涨 5
+（六例里五例，剩下一例要一个跟着墨走的形状）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -260,6 +261,15 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 坡。另两例（第 188 页第四个、第 189 页第二个）要 `path fading`，那是掩膜。这一节因此是
 2 / 4，15 章是 53 / 22。
 
+`Establishing a Bounding Box` 那 6 例这一轮逐个写过。手册前两例的纸都是写下来的：第一例是
+`\draw[use as bounding box]` 画出来的一条矩形，这里写成 `bbox (120, 0) (180, 60);` 加一条同
+角的 `rect`，两句各管一件（框与墨）；第二例的矩形不画，就是那一句 `bbox`。第四、五、六例是
+`trim left` / `trim right`：一条 `grid` 从 -1 画到 3，左边切到零之后纸短一截，四个三角形那
+一例的两张图因此对齐在零点上。六例里五例画得出，剩下的一例是 `current bounding box` 那个
+节点：两个矩形的角是"此刻的框"，而 `bbox` 只往后关这个开关，读不回来。这一节因此是 5 / 1，
+15 章从 53 / 22 走到 58 / 17，缺口单里原来那一行（6）改成 `current bounding box`（1）。那十条
+加起来比表里少一条，是旧账带来的差；这一轮只重数了这一节，没有为它重数整章。
+
 17 章「Transformations」那 2 例判过一例：第 244 页底下那张三行的 A、B 图写得出。外层的
 `rotate=30` 与 `rotate=60` 只转坐标、节点自己不动，所以第二行的两个框角度是 0、位置是转过
 的数（`(1,0)` 在 30° 下是 `(52, 30)`）；`transform shape` 把外层的角加到节点自己的角上，
@@ -281,14 +291,14 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
   `append after command`（2）、一条语句两段曲线（1）、圆角只给一个角或给在圆上（3）、
   `svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、
   属性动画（1）、`\pgfextra`（2）、soft path（1）。
-- **15 章**：`tips` 与箭头形状（2）、`shading=radial`（1）、`use as bounding box` 与
-  `trim left`（6）、页面级的 clip 与 fading（2）、`preaction` 里那两例带两段子路径的（2）、
-  `path fading`（2）、`decorate` 与阴影（2）、`plot[smooth cycle]` 的双线（1）、`path picture`
-  （2）、一条语句里线段加圆（1）。
+- **15 章**：`tips` 与箭头形状（2）、`shading=radial`（1）、`current bounding box`（1）、
+  页面级的 clip 与 fading（2）、`preaction` 里那两例带两段子路径的（2）、`path fading`（2）、
+  `decorate` 与阴影（2）、`plot[smooth cycle]` 的双线（1）、`path picture`（2）、一条语句里
+  线段加圆（1）。
 
 这些不是「同一样东西的另一种写法」：`clip`、`path picture`、`path fading` 是另外的输出
-模型；`shading=radial` 要第二种 paint server；`use as bounding box` 是图与页的关系，不是图里
-的一条语句。
+模型；`shading=radial` 要第二种 paint server；`current bounding box` 要一个跟着墨走的形状，
+`bbox` 只把框写下来、读不回来。
 
 ## 17 章按小节
 

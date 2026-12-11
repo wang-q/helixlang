@@ -667,6 +667,31 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
+    /// `bbox (0, 0) (120, 80);`
+    ///
+    /// The picture's frame, written down instead of measured: TikZ's
+    /// `\useasboundingbox`. Nothing is drawn and nothing after it is counted,
+    /// so a line that runs off the box is shown cut at the edge of the page.
+    Bbox {
+        /// One corner.
+        a: Coord,
+        /// The other corner.
+        b: Coord,
+        /// Line the statement starts on, for diagnostics.
+        line: u32,
+    },
+    /// `trim left=0;` / `trim left=0 right=120;`
+    ///
+    /// Where the frame stops on the page: TikZ's `trim left` and `trim right`,
+    /// which cut the picture down to a column whichever side is written.
+    Trim {
+        /// Where the left edge stops, as an x coordinate.
+        left: Option<f32>,
+        /// Where the right edge stops.
+        right: Option<f32>,
+        /// Line the statement starts on, for diagnostics.
+        line: u32,
+    },
 }
 
 impl Stmt {
@@ -696,7 +721,9 @@ impl Stmt {
             | Stmt::Group { line, .. }
             | Stmt::Style { line, .. }
             | Stmt::Layer { line, .. }
-            | Stmt::Spacing { line, .. } => *line,
+            | Stmt::Spacing { line, .. }
+            | Stmt::Bbox { line, .. }
+            | Stmt::Trim { line, .. } => *line,
         }
     }
 }
@@ -2961,6 +2988,72 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 line,
             })
         }
+        // `bbox (0, 0) (120, 80);` — the frame is written down, not measured.
+        // Two corners like the two-corner `rect`, and nothing else: a key here
+        // would have nothing to say, because this statement draws no shape.
+        "bbox" => {
+            if !keys.is_empty() || !strings.is_empty() {
+                return Err(bad(
+                    "`bbox` 只写两个角：`bbox (0, 0) (120, 80);`".to_string()
+                ));
+            }
+            if coords.len() != 2 {
+                return Err(bad(format!(
+                    "`bbox` 要两个角坐标（图的框），这里给了 {} 个",
+                    coords.len()
+                )));
+            }
+            let mut it = coords.into_iter();
+            Ok(Stmt::Bbox {
+                a: it.next().expect("two"),
+                b: it.next().expect("two"),
+                line,
+            })
+        }
+        // `trim left=0 right=120;` — one statement for TikZ's two picture
+        // options, because both cut the same column and an author who writes
+        // one usually writes the other.
+        "trim" => {
+            if !coords.is_empty() || !strings.is_empty() {
+                return Err(bad(
+                    "`trim` 只写 `left=` / `right=`：`trim left=0;`".to_string()
+                ));
+            }
+            let (mut left, mut right) = (None, None);
+            let mut wrong = None;
+            keys.retain(|k| {
+                let slot = match k.name.as_str() {
+                    "left" => &mut left,
+                    "right" => &mut right,
+                    _ => return true,
+                };
+                match k.value {
+                    Some(Value::Num(n)) => *slot = Some(n as f32),
+                    _ => wrong = Some((k.line, k.col, k.name.clone())),
+                }
+                false
+            });
+            if let Some((line, col, name)) = wrong {
+                return Err(Diag {
+                    line,
+                    col,
+                    msg: format!("`trim` 的 `{name}=` 要一个 x 坐标（数，逻辑像素）"),
+                });
+            }
+            if let Some(k) = keys.first() {
+                return Err(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("`trim` 只认 `left=` 与 `right=`，不认识 `{}`", k.name),
+                });
+            }
+            if left.is_none() && right.is_none() {
+                return Err(bad(
+                    "`trim` 要写 `left=` 或 `right=`：`trim left=0;`".to_string()
+                ));
+            }
+            Ok(Stmt::Trim { left, right, line })
+        }
         "rect" => {
             // How many coordinates a `rect` takes depends on whether it is
             // sized or fitted, and `size=` may come from a style. Parse takes
@@ -3266,10 +3359,10 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
 }
 
 /// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 22] = [
+pub const STATEMENTS: [&str; 24] = [
     "line", "curve", "spline", "bend", "parabola", "brace", "row", "arc", "wedge",
     "rect", "grid", "circle", "text", "math", "point", "meet", "tree", "group", "style",
-    "layer", "spacing", "edges",
+    "layer", "spacing", "edges", "bbox", "trim",
 ];
 
 fn nearest_suffix(word: &str, candidates: &[&str]) -> String {
