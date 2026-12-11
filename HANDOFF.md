@@ -1,10 +1,10 @@
 # 交接
 
 截至 2026-12-12。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做 14 章 `The Move-To Operation` 的第二例（手册 155 页，
-`pgfmanual-en-tikz-paths.tex:200-211`）：那句 `current subpath start` 判成假缺口，那个点就是这
-一段写下的第一个坐标。账 14 章 38 / 17 → 39 / 16，零代码，一条钉图测试。仓库没有远端，历史
-都在本地，commit 号看 `git log -1`。
+能力。这一轮做 15 章 `Adding Arrow Tips to a Path`（手册 179 页，
+`pgfmanual-en-tikz-actions.tex:626-641`）：一条**只有尖、没有线**的路径现在画得出，账 15 章
+69 / 6 → 71 / 4（其中一例核出是旧账的假缺口）。仓库没有远端，历史都在本地，commit 号看
+`git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -64,8 +64,8 @@
   什么色是 `fill=` 那一列：不写填笔色，`open` 不填，`pgffillcolor` 取路径自己的填充色；
   `tips=` 说这一句的尖画不画（`true` / `proper` / `never`），零长的路径把尖画在那一点上、
   朝上。`Implies` 的尺寸从坐下那一笔的两次描边量，线停在它记下的尖端 `2.06a + .5b`，交点仍在
-  线端之外 `2.06a`（§3.1「等号的尖」）。尖要挂在一条描出来的路径上：`stroke=none` 加
-  `arrow=` 报错。
+  线端之外 `2.06a`（§3.1「等号的尖」）。尖不挂在描边上，它是自己的一份墨：写 `stroke=none`
+  再写 `arrow=` 不报错，线不画、尖照画，纸里只剩那枚尖（§3.1、`topics/arrows.md` 的「只有尖」）。
 - **描边与填充**：`width=` / `dash=` / `dashphase=` / `dashexpand`（空档伸缩，图案正好铺满
   整条路径）/ `cap=` / `join=` / `miterlimit=` /
   `double=` / `core=` / `centers=` / `fill=` / `fill=a..b` / `shadeangle=` / `fillrule=` /
@@ -81,7 +81,8 @@
 - **裁切**：`group clip=形状 { … }` 把一组图元裁在形状或路径的面里，面外那截不进文件。手册的
   `path picture` 写成两句：形状自己那一句管填与描边，图画在组里（`topics/paths.md` 的
   「形状自己当窗」）。
-- **纸**：尺寸平时由墨量出来（每条描过的图元各往外半个线宽，双线按最外那道）；`bbox` 把框
+- **纸**：尺寸平时由墨量出来（每条描过的图元各往外半个线宽，双线按最外那道；有尖的图元还含
+  那几枚尖的外沿）；描边、填充、影子三样都没写就什么都不画，也不算进纸里——`bbox` 把框
   写下来（两个角加它之前画过的东西，之后的语句照画不再量），`trim left=` / `right=` 把左右
   两边切到指定的横坐标，`(ink.方位)` 把此刻的框读回来。三样都只在顶层（`ink` 随处可写）、
   `bbox` 与 `trim` 不画东西。
@@ -96,30 +97,36 @@
 
 ## 这一轮
 
-**14 章 `The Move-To Operation` 的第二例判假缺口（`current subpath start`），账 14 章
-38 / 17 → 39 / 16。**
+**15 章 `Adding Arrow Tips to a Path` 的两例都画得出，账 15 章 69 / 6 → 71 / 4。**
 
-- 手册第 155 页那一例（`pgfmanual-en-tikz-paths.tex:200-211`）是一句 `line width=2mm` 的
-  `\draw (0,0) -- (1,0) -- (1,1) -- (0,1) -- (current subpath start)`。正文自己写着它
-  "is not closed (as `--cycle` would do) … the line just starts and ends at the origin"。
-  2mm 的线宽下这件事看得见：起点那里是两个平头端点，缺一个角。`tools/manual.py 155` 的第二张
-  面板量过（方块 1cm、线宽 2mm、左下角一个凹口）。
-- 这里的路径是一列写下来的坐标，起点就是第一个数，所以
-  `line (0, 0) (60, 0) (60, 60) (0, 60) (0, 0) width=12` 画出来是同一张图。`topics/paths.md`
-  的「收口」早就把这一张与写 `close` 的那一张并排放着，测试也是照这一对写的。
-- 旧账把这句与 `let` 记成一族是判错了：`let` 造的是两条路径的交点那样没写过的点，
-  `current subpath start` 指的是已经写在语句里的第一个坐标，省下的只是再写一遍。
-- `tests/paths_stmt.rs::a_path_that_returns_to_its_start_is_not_closed` 钉着两头：五个点、
-  `closed` 假、写出端一个 `Z` 也没有；写 `close` 的那一张四个点、`closed` 真、一个 `Z`。
-- 文档四处：`DESIGN.md` 的「刻意不跟」加一行、核对记录加一行（`:268` 说 `rounded corners` 把
-  `--cycle` 换写成 `(current subpath start)--cycle`，可见那个点就是这一段的 move-to）、
-  `HELIXLANG.md` 与 `topics/paths.md` 各一句。账重数：总表、涨例那一段、缺口单、`The Move-To
-  Operation` 那两段。代码与图都没动，不跑 `HXS_FILL`。
+- 手册第 179 页那一节（`pgfmanual-en-tikz-actions.tex:626-641`）正好两例，同一段弧配同一个
+  `-{Latex[open,length=10pt,bend]}`：`\path[…]` 一张只有那个空心的三角，`\draw[…]` 一张弧加
+  三角。写到这边是 `bend (0, 0) (60, 0) angle=30 arrow="-{Latex[open, length=13.33, bend]}"`，
+  前一张多写 `stroke=none`。两例都渲过 PNG 对着 179 页的面板看：一张 14×10 只有尖，一张
+  61×10 弧与尖，尖贴着曲线收尾的方向。
+- 前一张要的能力是"没有描边也画尖"。原先 `arrow` 遇上 `stroke=none` 报"要开笔画"，这一轮
+  把那条诊断删了：尖是它自己的一份墨，`stroke=none` 拿走的是线（同 PGF 的
+  `\pgf@up@draw@arrows@only`，`pgfcorepathusage.code.tex:136-141`）。描边关掉时尖的颜色取整张
+  图的默认墨，所以只写 `arrow=` 的路径也画得出一枚黑尖。
+- 一起改的两条，都是这件事的后果：**纸是墨**——描边、填充、影子三样都是空的图元返回 `None`，
+  不进图的框（`compile.rs` 的 `shape_bounds`；裁剪区域仍按几何量，走 `geometry_bounds`）；
+  **尖也进框**——`item_bounds` 现在并上 `arrow_bounds`，量法与写出端共用 `tips::seats` /
+  `tips::placed`，所以画出来与量出来不会分家。
+- 摆放那段代码从 `svg::stack` 搬进 `tips.rs`（`Seat` / `Placed` / `seats` / `placed` / `solid` /
+  `pen`），搬动本身一个字节不改：改行为之前整套测试跑过一遍，金样逐字节比过。
+- 测试：新增 `tests/tip_ink.rs` 十条（只有尖的纸、空心尖让线早停而纸到端点、零长路径上站一支
+  尖、闭合路径仍不戴尖、`tips=never` 什么都不画）；改判三条旧测试（`tests/arrows.rs` 的
+  `an_arrow_needs_no_stroke_to_be_drawn`、`tests/ink.rs`、`tests/bounds.rs` 的零尺寸框）。
+  `tests/clip.rs` 与 `tests/current_box.rs` 里拿 `rect … stroke=none` 当占位的那几处改成
+  `fill=bg`——占位图元现在不占纸了，这是新规矩的直接后果。
+- 文档：`HELIXLANG.md` §2.3 / §3.1 的 `arrow` 行与 §5.2、`DESIGN.md` 的「纸是墨」与「尖是
+  独一份的墨」两节、`topics/arrows.md` 的「只有尖」一张卡（`HXS_FILL=1` 出图）、`01-arrows.md`
+  一句注、账的四处（总表、涨例那段、15 章缺口单）。
 
 ## 还差的
 
-- **15 章剩下的六例**：`Adding Arrow Tips to a Path` 那两例（下面第一件）、`shading=radial`
-  （1，不在 `codeexample` 里，做出来一例不涨）、页面级的 clip 与 fading（2）、外部图片（1）。
+- **15 章剩下的四例**：`shading=radial`（1，不在 `codeexample` 里，做出来一例不涨）、页面级的
+  clip 与 fading（2）、外部图片（1）。
 - **17 章剩下的排版与别的**：`node halign header`（1，`code only` 无图，已核过保持缺口）、
   `foreach` 自己（2）、非线性变换（1）。
 - **标注只剩两层默认样式与 `centered`**：某一处的墨、锚、名字、框、位置量在哪一帧、引脚线的
@@ -142,22 +149,17 @@
 
 ## 下一轮的候选
 
-这一轮把 14 章 `The Move-To Operation` 清完（两例：一例由 `paths` 补上，一例判假缺口）。往下
-第一件已经照图核过一半：
+这一轮把 15 章 `Adding Arrow Tips to a Path` 清完（两例：一例靠"只有尖"补上，一例核出是旧账
+记的假缺口）。往下三件是现成可做的：
 
-- 15 章 `Adding Arrow Tips to a Path`（第 179 页，`pgfmanual-en-tikz-actions.tex:632-641`）两例。
-  `\draw[tips, -{Latex[open,length=10pt,bend]}]` 那一张是"弯线加末端一个空心三角"，这里写
-  `bend (0, 0) (60, 0) angle=45 arrow="-{Latex[open]}"` 就是同一张，先复议这一例（账里把两例
-  一起记成缺口，按面板算只能算一例）。`\path[tips, …]` 那一张只有那个三角、没有线，要"不描边
-  也画尖"：`arrow` 现在报"要开笔画"，先定是给 `tips=` 加一个值，还是照旧判不做（§2.7 现在写
-  的是不收）。
 - 14 章 `The To Path Operation` 那 4 例（`:987` 的 `every to={bend left}`、`:997` 的
   `every to={append after command}`、`:1069` 的 `to path=` 弯曲线、`:1084` 的 `my loop`）：四张
   图用 `bend` / `curve` / 自环都画得出，可这一节教的是 `to` 这个键本身，账里按"教的是这个键"
   记缺口。动手前先定判法，与 `corner=` 那一节能判成能画的理由对照着说。
 - 17 章 `foreach` 自己那 2 例（`:301` 三个 `text`、`:311` 十二个框）：改判要先改账的「数法」，
   等于给 17 章开一个新口径，别顺手做。
-- 15 章其余四例与 16 章那 10 例都不宜先做（要新的输出模型，或那份 CM 的字）。
+- 16 章那 10 例要两份 CM 的字形轮廓，15 章其余四例要新的输出模型（径向底纹、页面级淡出、
+  读图的那一端），都不宜先做。
 - 17 章 `remember picture` / `current page`（8 例）已判**不做**，不碰。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
@@ -174,7 +176,7 @@ start`、路径里的作用域与 `current point is local`、`foreach`、`quotes
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那九条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 155                   # 对照手册时；这一页整页看
+$ python tools/manual.py 179                   # 对照手册时；这一页整页看
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -186,7 +188,9 @@ $ python tools/manual.py 155                   # 对照手册时；这一页整�
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`pgfmanual-en-tikz-paths.tex:200-211`（那句 `current subpath start` 与它下面
-  说"不是闭合路径"的正文）、`:268`（`rounded corners` 把 `--cycle` 换写成
-  `(current subpath start)--cycle`）、第 155 页第二张面板。都在 `DESIGN.md` 的核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-actions.tex:626-641`（§15.4 那两例的源码）、
+  `basiclayer/pgfcorepathusage.code.tex:136-141` 与 `:186`（`\pgf@up@draw@arrows@only`）、
+  `:116-127`（`\pgfusepath` 只补半个线宽）、`pgfcorepathconstruct.code.tex:127-144`（PGF 在构造
+  时就把点记进图框）、`tikz.code.tex:1088`（`overlay`）、第 179 页两张面板。都在 `DESIGN.md`
+  的「纸是墨」与「尖是独一份的墨」里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

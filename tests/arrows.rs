@@ -122,13 +122,12 @@ fn an_arrow_on_a_path_with_no_length_is_not_an_error() {
     }
 }
 
-/// 箭头画在描边上，所以描边被明确关掉时它没有落脚的地方。`arrow=` 自己不写墨
-/// 不再是这一条：默认墨给它一条 `stroke=text`（§2.3），同 TikZ 的 `\draw[->]`。
+/// 尖不挂在描边上：不写描边时它照样画，图里只剩它自己。这条与「只有尖的一条路
+/// 径」同一条口径，细节钉在 `tests/tip_ink.rs`。
 #[test]
-fn an_arrow_on_a_path_told_not_to_stroke_is_reported() {
-    let d = diags("line (0, 0) (10, 0) arrow=end stroke=none;");
-    assert_eq!(d.len(), 1, "{d:?}");
-    assert!(d[0].msg.contains("stroke"), "{}", d[0]);
+fn an_arrow_needs_no_stroke_to_be_drawn() {
+    ok("line (0, 0) (10, 0) arrow=end stroke=none;");
+    ok("bend (0, 0) (10, 0) angle=30 arrow=both stroke=none;");
 }
 
 #[test]

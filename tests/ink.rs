@@ -22,17 +22,6 @@ fn ok(src: &str) -> Figure {
     }
 }
 
-fn err(src: &str) -> String {
-    match compile(src) {
-        Ok(_) => panic!("这份源码应该报错：{src}"),
-        Err(diags) => diags
-            .iter()
-            .map(|d| d.to_string())
-            .collect::<Vec<_>>()
-            .join("\n"),
-    }
-}
-
 /// 这一样东西的墨。`text` / `math` 没有样式：它们的墨是 `color=`，自己带。
 fn style_of(item: &Item) -> Option<&Style> {
     match item {
@@ -133,8 +122,12 @@ fn an_arrow_alone_rides_on_the_default_stroke() {
     assert_eq!(style.stroke, Some(palette::text()));
     assert_eq!(style.arrow, helixlang::Arrow::End);
 
-    let message = err("line (0, 0) (10, 0) arrow=end stroke=none;");
-    assert!(message.contains("stroke"), "{message}");
+    // 关掉描边不是关掉箭头的落脚处：尖画在纸上是它自己的一份墨，与描边无关
+    // （`docs/DESIGN.md` 的「尖是独一份的墨」）。
+    let figure = ok("line (0, 0) (10, 0) arrow=end stroke=none;");
+    let style = style_of(&figure.items[0]).unwrap();
+    assert_eq!(style.stroke, None);
+    assert_eq!(style.arrow, helixlang::Arrow::End);
 }
 
 /// 一张按默认墨写的图：写出来的每一样都看得见。这条是整张表的意思，别的一条一条

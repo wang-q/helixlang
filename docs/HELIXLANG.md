@@ -630,7 +630,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `take` | 方向词 `above` / `below` / `left` / `right`（可连写成角，仅 `meet`）：两个交点取哪一个 | 只有一个交点时无 |
 | `wave` | `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与 `corner=` 互斥 | 不写即直线 |
 | `zigzag` | 裸标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 |
-| `arrow` | `start` / `end` / `both` / `none`，或引号里的**箭头样式**（TikZ 那一套：`"-to"`、`"-{Stealth[length=8, open]}"`、`">-Stealth"`，见下「箭头样式」）。仅 `line`（不闭合）/ `curve` / `bend` / `parabola` / `arc`，且要有一条描边：默认墨给的算，`stroke=none` 的不算；其余图元与 `line … close` 都报"没有端点" | `none` |
+| `arrow` | `start` / `end` / `both` / `none`，或引号里的**箭头样式**（TikZ 那一套：`"-to"`、`"-{Stealth[length=8, open]}"`、`">-Stealth"`，见下「箭头样式」）。仅 `line`（不闭合）/ `curve` / `bend` / `parabola` / `arc`，其余图元与 `line … close` 都报"没有端点"。尖不挂在描边上：`stroke=none` 时线不画、尖照画，纸里只留尖 | `none` |
 | `tips` | `true` / `proper` / `never` / `false`：这条路径的尖画不画。`proper` 在零长的路径上不画（TikZ 的 `on draw` / `on proper draw` 就是 `true` / `proper`：这里的尖本来就画在描边上）；不写即 `true` | `true` |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
 | `join` | `miter` / `round` / `bevel`：拐角怎么连，见下「折角」 | `miter` |
@@ -915,8 +915,9 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
 盒子，也就是 TikZ 的 `\node {x}`。不写 `dot` 的 `point` 什么都不画，它是 `\coordinate`：
 记一个位置。
 
-要这一句只给几何，写 `stroke=none`：它是唯一一处明说“不落墨”的写法。写了它再要 `arrow=`
-仍然报错，没有笔画，箭头没有落脚的地方。
+要这一句只给几何，写 `stroke=none`：它是唯一一处明说“不落墨”的写法。这条路径不占纸——不描
+也不填的图元是走过的一条路，不是墨（§5.2）。写了它再要 `arrow=` 不报错：尖是它自己的一份墨，
+`stroke=none` 拿走的是线（§3.1「箭头样式」）。
 
 补墨的是语句，不是键：`stroke` 这个键自己没有默认颜色，缺省仍是 `none`，上面那条是语句在
 说话。TikZ 把这件事放在动词上（`\draw` 就是 `\path[draw]`），CeTZ 放在一张默认表里，理由在
@@ -1593,8 +1594,10 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 - 装饰：`decorations` 的通用机制（沿路径撒标记）与 snake 的其余形态；锯齿是例外，一个裸
   `zigzag` 把它换成折线（§2.3）。snake 只有手册 252 页那三条引脚要，`pinedge={snake}` 会把
   那条细线换成正弦波（§2.5），不收通用的 `decorate` / `decoration=` 键，其余装饰也没有图要。箭头库的
-  `/.tip`（给一支尖起名字）、`tips` 的"不画路径只放尖"（`\path[tips]`）——十支现成的形收了，
-  自定义的没收，见 §3.1「箭头样式」；`tips=` 这个键本身收，它管的是尖的去留，不是路径的去留。`brace` 是一条语句，不是装饰器，见 §2.2。
+  `/.tip`（给一支尖起名字）不收——十六支现成的形收了，自定义的没收，见 §3.1「箭头样式」。
+  `\path[tips]` 那种"不画路径只放尖"不必另立一个键：写 `stroke=none` 再写 `arrow=` 就是它
+  （§3.1「箭头样式」）；`tips=` 这个键管的是尖的去留，不是路径的去留。`brace` 是一条语句，不是
+  装饰器，见 §2.2。
 - **TikZ 的引号写法**：`"文字" red` 在 TikZ 里展开成 `label={[red]文字}`
   （`pgfmanual-en-tikz-shapes.tex:2407`），这里收的是后一种写法 `label=[red]north:"文字"`
   （§2.5）：引号里就是那段字，逗号与冒号照写，选项写在值前面。边上的那几段没有引号，
@@ -2267,10 +2270,12 @@ Style {
 三条不变量，测试会盯：
 
 1. `bounds` 是图的框，平时就是**所有可见图元**的包围盒，量的是墨：描过的图元各往外半个线宽
-   （双线按外圈那道算），只填不描的与 `stroke=none` 的不往外走；不画点的 `point` 不算，
+   （双线按外圈那道算），只填不描的与 `stroke=none` 的不往外走；一个墨键都不写的图元没有墨，
+   也就不占纸。尖是另外一份墨：它落在路径末端之外，轮廓加上自己那支笔的一半都算进来，所以
+   一条只挂尖的路径，纸就是那枚尖。不画点的 `point` 不算，
    `point dot` 的算（半径 2 px）。`bbox` 把它换成写下的那个，`trim` 再切左右两边，两者都只
    动这一个字段（§2.2）。`Figure::size()` 从它给出宽高。理由在 `DESIGN.md` 的「描边算进图的
-   尺寸」与「图的框由作者定」。
+   尺寸」「纸是墨」与「尖是独一份的墨」。
 2. `items` 的顺序就是叠放顺序，没有 z 字段；要压在上面就写在后面。
 3. `Text` 与 `Math` 的 `pos` 是**换算到基线的锚点**，不是包围盒中心；`anchor` 只影响横向。
    `anchor` 的纵向一半决定作者给的那个点是盒子的哪条边，编译期把它换算成基线，所以 `pos`
@@ -2403,8 +2408,9 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 头形不归这一层：`Ends` 只给 tip 与切向，画哪支形、多长多宽是 `Style::heads` 的事，由 `tips.rs`
 读样式、`svg.rs` 照 `tips::outline` 摆（§10.2）。`geom::head_len(width) = 6 + 2·width` 与
 `geom::ARROW_HEAD_HALF = 0.42` 还在，但现在是**默认那一支**（`Triangle` 的 `Tip::head`）的两个
-数，不再是"箭头的尺寸"。**没有 `stroke` 的路径不能写 `arrow`**：箭头画在描边上，缺笔画时 SVG
-那支固定的青与渲染端的“无色不画”会各说各的。
+数，不再是"箭头的尺寸"。**尖与描边各是一份墨**：没有 `stroke` 的路径照样画尖，只是没有线；
+尖的颜色取描边色，描边被关掉时取整张图的默认墨（§2.3），所以那一句也不会落成一支无色可画
+的尖。
 
 **端点没有一阶导数时取下一项**：首尾重合的 `curve`（`c1 == p0` 且 `p3 == p0`）在起点既没有
 `3(c1 − p0)`，弦 `p3 − p0` 也是零，`at` 原来的兜底没东西可取，会给出 `(0, 0)`——一支塌在 tip
@@ -2418,9 +2424,11 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 
 - **形状没有端点**：`rect` / `circle` / `wedge` / `tree` / `point` / `text` / `math` 与
   `line … close` 报“没有端点，画不了箭头”，按图元判，不看几何。
-- **没有笔画**：开了 `arrow` 但没写 `stroke=`，报“要开笔画”。SVG 出口与消费方都不会为它选一个颜色。
 - **`tips=` 说不画**：这一处不是错误，是这一句自己的选择（`never`，或 `proper` 遇上零长），
   于是描边不裁、尖不画，其余照旧。
+
+没有笔画不再是错误：`arrow` 与 `stroke=` 是两回事，尖有自己的墨，`stroke=none` 只把线拿走
+（§3.1「箭头样式」）。
 
 零长的路径不再有第四处判：`line (0,0) (0,0)`、`arc … from=x to=x`、`bend (0,0) (0,0)`、四点
 重合的 `curve` 都编得过（`line` 只看坐标个数），解出来的 `length` 是 `0`，尖落在那个点上朝上。
@@ -2638,7 +2646,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 字与框的锚点 | 不写是 `base_west`、`north` / `south` / `center` 与公式用引擎量的盒子、`base` 三种落在基线、`mid` 三种在基线上面半个 x（既不是基线也不是行心，公式也用外面字号的 x）、框也有这两条线（`size=` 定死、`min=` 撑高都不挪它们）、没字的框六个词与 `center` / `west` / `east` 同一点、两条框挂在一条基线或一条中线上、圆的基线落在弧上、转过组里跟着半轴转、老的 `w` / `c` / `e` 与 `valign=` 各自报错 | `tests/anchors.rs` |
 | 字盒的高与深 | `textheight=` 与 `textdepth=` 换掉量出来的字盒（两个数各管一边、宽一个数不动）、字跟着盒子下沿走一半、高与深都写 0 是一条线、`minh=` 仍取大的、`base` 锚点跟着挪、公式也认、圆按新盒子长半径、负数与非数被拒、没有字的形状没有字盒 | `tests/text_height.rs` |
 | 拆开的圆 | 弦在正中且是直径、两段各在自己那半的正中、框是两倍高的那半加四份 `inset`（半径取半对角线）、下半段自己的颜色与字号切面、不写就跟上半段、弦不跟 `double` 走、转过组里跟着转、写下的 `r=` 仍贴在正中、两段各只能一段字、只写 `split` 或只写 `lower=` 报错、`rect` 与 `ellipse` 各自报错 | `tests/split.rs` |
-| 墨 | 一条语句自己有没有墨、`fill=` 不出边框、`style=` 算说过话、字也算墨、`stroke=none`、箭头要有一条描边、`opacity` 与补的那条墨 | `tests/ink.rs` |
+| 墨 | 一条语句自己有没有墨、`fill=` 不出边框、`style=` 算说过话、字也算墨、`stroke=none`、只写 `arrow=` 也有一份墨、`opacity` 与补的那条墨 | `tests/ink.rs` |
 | 描边与尺寸 | 七种带几何的图元各往外半个线宽、按写下的线宽算（`width=24` 的框往外 12）、只填不描与 `stroke=none` 不涨、双线按外圈那道（`2·线宽 + 芯`）、120 见方的框配 24 的线留在纸里、组的盒子同一条规矩 | `tests/bounds.rs` |
 | 纸与框 | `bbox` 的两个角与它之前画过的合成框、之后画的照画不进框、第二条报错、组里不收；`trim` 切一边与切两边、后写盖前写、切没了报错、画一笔不动 | `tests/frame.rs` |
 | 此刻的框 | 框是上面画过的东西（各带半个线宽）、这一句自己的墨不算、第三个圆与第一道框一起围进去、十五个方位与角度、`fit (ink)`、起名在那一句末尾、裸 `(ink)` 的线端裁到边框、`bbox` 之后冻住、`trim` 不动它、没画东西就报错、`name=ink` 报错、不能当路径 | `tests/current_box.rs` |

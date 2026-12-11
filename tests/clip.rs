@@ -140,8 +140,9 @@ fn a_turned_box_region_is_the_box_that_was_drawn() {
 /// 图有多大看的是看得见的部分：裁掉的那半边不算，区域自己也不算。
 #[test]
 fn the_figure_is_as_big_as_what_it_shows() {
+    // 圆铺满整个区域还多出去一大圈：看得见的墨就是那个窗，窗外的框不进来。
     let fig = ok("rect (0, 0) (100, 100) name=frame stroke=none fill=none;
-         group clip=frame { circle (300, 300) r=200 fill=text; }");
+         group clip=frame { circle (50, 50) r=200 fill=text; }");
     let want = Bounds {
         min: P::new(0.0, 0.0),
         max: P::new(100.0, 100.0),

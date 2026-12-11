@@ -35,7 +35,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 45 | 3 |
 | 14 Syntax for Path Specifications | 55 | 39 | 16 |
-| 15 Actions on Paths | 75 | 69 | 6 |
+| 15 Actions on Paths | 75 | 71 | 4 |
 | 16 Arrows | 111 | 100 | 11 |
 | 17 Nodes and Edges | 128 | 115 | 13 |
 
@@ -73,7 +73,8 @@ node` 之后涨 1（`Syntax of the Node Command` 里那张 "ABCD"，见下），
 涨 1（第 140 页那张三角形与十个标签，三个角的加权和写成 `$( … )$，见下），复议 `tangent cs`
 之后 13 章涨 1（第 143 页那张切线与两个切点，两个点是 `$( … )$ 折出的闭式，见下），复议
 路径中途的选项之后 14 章涨 3（第 153 页那四例里改判的三例，见下），复议 `current subpath
-start` 之后 14 章涨 1（第 155 页那张走回起点的方框，见下）：
+start` 之后 14 章涨 1（第 155 页那张走回起点的方框，见下），`stroke=none` 留得住尖之后 15 章
+涨 2（179 页 `Adding Arrow Tips to a Path` 那两例，其中一例是旧账的假缺口，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -480,8 +481,18 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
   写成两句 `curve` 时接缝豁口，`paths` 的两句之间抬笔也有这道口子，`spline` 的控制点由邻点
   算出、落不到手册写下的位置，都不是同一张图（`tests/curve_chain.rs` 钉着一条路径与那四个
   控制点）。这一节因此是 34 / 21。
-- **15 章**：`tips` 与箭头形状（2）、`shading=radial`（1）、页面级的 clip 与 fading（2）、
+- **15 章**：`shading=radial`（1）、页面级的 clip 与 fading（2）、
   外部图片（`\includegraphics`，1）。
+
+  `tips` 与箭头形状这一条这一轮清零了，连带核出旧账多算一例。179 页 §15.4
+  （`adding arrow tips to a path`，`pgfmanual-en-tikz-actions.tex:626-641`）正好两例：
+  `\path[tips, -{Latex[open,length=10pt,bend]}]` 只有尖、没有线，与 `\draw[tips, …]` 的同一
+  段弧配上尖。前者的图是画出来了——一条 `bend … stroke=none arrow="-{Latex[open, length=13.33,
+  bend]}"`，纸里只剩那枚空心的三角（14×10）——靠的是这一轮的「尖是独一份的墨」
+  （`DESIGN.md`）：`stroke=none` 拿走线，尖照画，它自己进框。后者本来就画得出：`tips` 写在
+  `\draw` 上不改什么（`\draw` 本来就有尖），`10pt` 在这门语言里是另一种写法，换成
+  `length=13.33` 就是同一张图（61×10，弧与尖的位置逐点对得上 179 页那张）。所以这一条从
+  「2 例的缺口」改成 0，其中一例是旧账把写法差记成了缺口。
 
   `shading=radial` 这一条这一轮核过：15 章的 `codeexample` 里一例也没有用 `shading=`（第 183
   页那三张 `\shadedraw` 是正文里的内联 `\tikz` 图），所以做出来一例不涨。那一行的数字要么指

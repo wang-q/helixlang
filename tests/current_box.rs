@@ -100,7 +100,7 @@ fn the_box_grows_as_the_file_goes_on() {
 fn ink_is_a_shape_with_fifteen_anchors() {
     // One word, the same table a named box uses: `north`, a corner and the two
     // side midpoints all answer.
-    let fig = ok("rect (0, 0) (60, 40) stroke=none;\n\
+    let fig = ok("rect (0, 0) (60, 40) fill=bg;\n\
                   text (ink.north) \"上\" anchor=south;\n\
                   text (ink.south_east) \"角\" anchor=north_east;\n\
                   line (ink.west) (ink.east);");
@@ -123,8 +123,7 @@ fn ink_is_a_shape_with_fifteen_anchors() {
 fn ink_can_be_fitted_around() {
     // `fit` reads a named shape's four corners, and `ink` is a shape for that
     // purpose: the ellipse wraps the box and adds its own `pad=`.
-    let fig =
-        ok("rect (10, 10) (60, 40) stroke=none;\nellipse fit (ink) pad=5 name=wrap;");
+    let fig = ok("rect (10, 10) (60, 40) fill=bg;\nellipse fit (ink) pad=5 name=wrap;");
     let s = shape_of(&fig, "wrap");
     assert!(close(s.center.x, 35.0) && close(s.center.y, 25.0), "{s:?}");
     assert!(close(s.u.0, 30.0) && close(s.v.1, 20.0), "{s:?}");
@@ -146,7 +145,7 @@ fn a_box_measured_from_ink_can_be_named() {
 fn a_line_from_ink_stops_at_its_border() {
     // A bare `(ink)` is the middle of the box, and an end that names a shape is
     // trimmed to its border like any other: the line leaves the east side.
-    let fig = ok("rect (0, 0) (40, 40) stroke=none;\nline (ink) (200, 20);");
+    let fig = ok("rect (0, 0) (40, 40) fill=bg;\nline (ink) (200, 20);");
     let Item::Line { pts, .. } = &fig.items[1] else {
         panic!("第二条不是线");
     };

@@ -12,7 +12,10 @@
 //! of the tokeniser, where they would fight with `[shift=]` and with the paths
 //! themselves.
 
-use crate::ir::{Arrow, Heads, MAX_TIPS, Rgba, Tip, TipFill, TipKind, TipMode};
+use crate::geom;
+use crate::ir::{
+    Arrow, Heads, MAX_TIPS, P, Rgba, Style, Tip, TipFill, TipKind, TipMode,
+};
 use crate::palette;
 
 /// The path a spec is read against: how wide its stroke is, and how wide a
@@ -1192,4 +1195,280 @@ pub fn outline(t: &Tip) -> Vec<Cmd> {
             Cmd::Close => Cmd::Close,
         })
         .collect()
+}
+
+/// Where one tip sits on the drawing.
+///
+/// A tip has a frame of its own — origin at its point, the line running back
+/// along `-x` — and the path says where that frame goes: `at` is the point its
+/// front sits on, `dir` points out of the path, and `bend` is the curvature of
+/// the path taken *inwards* from there, positive where the path turns towards
+/// the tip's own left.
+#[derive(Clone, Copy, Debug)]
+pub struct Seat {
+    /// The tip's own origin: the point its outline has its front on.
+    pub at: P,
+    /// Unit vector pointing out of the path.
+    pub dir: (f32, f32),
+    /// Curvature of the path inwards from `at`.
+    pub bend: f32,
+}
+
+/// One command of a tip's outline, placed on the drawing.
+///
+/// [`Cmd`] says the shape in the tip's own frame; this is that frame put down
+/// on the page. Two readers need it: the writer draws these, and the picture's
+/// box takes their ink — a tip is a shape of its own, not a thickening of the
+/// stroke it hangs on.
+#[derive(Clone, Copy, Debug)]
+pub enum Placed {
+    /// Start a new piece.
+    Move(P),
+    /// Straight on.
+    Line(P),
+    /// Cubic Bézier, with its two control points.
+    Curve(P, P, P),
+    /// Back to where the piece started.
+    Close,
+}
+
+/// Whether a tip is a filled shape rather than an outline drawn with the pen.
+///
+/// Five kinds are nothing but an outline (`to`, `Bar`, `Bracket`, `Hooks`,
+/// `Implies`), and `open` asks for the same of any other kind.
+pub fn solid(t: &Tip) -> bool {
+    !matches!(
+        t.kind,
+        TipKind::To | TipKind::Bar | TipKind::Bracket | TipKind::Hook | TipKind::Implies
+    ) && t.fill != TipFill::Open
+}
+
+/// The pen a tip's outline is drawn with, or `None` when it is filled and no
+/// `line width=` asked for one.
+///
+/// An open shape has to be drawn by its outline, so it takes the path's own
+/// width when it was given none; that is why the ink reaches half a width
+/// outside the shape.
+pub fn pen(t: &Tip, style: &Style) -> Option<f32> {
+    if t.line > 0.0 {
+        Some(t.line)
+    } else if solid(t) {
+        None
+    } else {
+        Some(style.width)
+    }
+}
+
+/// Where each tip of one end of a path sits, outermost first.
+///
+/// `end` is the path's own end, `which` says which end it is, and `cut` is how
+/// much of the drawn path the tips took. A tip that asked to be on the curve is
+/// put back on the drawn path once the stack reaches past the cut; closer in
+/// than that there is no curve left to put it on, and the end's own tangent
+/// stands in.
+pub fn seats(
+    path: &geom::Path,
+    end: geom::End,
+    which: Arrow,
+    cut: f32,
+    style: &Style,
+) -> Vec<(Tip, Seat)> {
+    let (tips, n) = style.heads.list(which, style.width);
+    // Travel runs out of the path at the end of it and into the path at the
+    // start, so the curvature read along the travel has to be turned round at
+    // one of the two. The sign of `bend` is then the one the tip frame wants:
+    // positive where the path turns towards the tip's own left.
+    //
+    // An end cut along its tangent (`quick`) gave its length up in a straight
+    // line, so the tips go back out the same way: with no curvature the point
+    // below is the plain shift along the tangent, and nothing is turned.
+    let bend = if style.heads.cuts_quickly(which) {
+        0.0
+    } else {
+        let k = geom::curvature(path, which == Arrow::End);
+        if which == Arrow::End { -k } else { k }
+    };
+    // The path gave up its end to the tips; the tip end is that far back out
+    // along the circle the path was following, not along its tangent.
+    let tip_end = arc_point(end.tip, end.dir, -bend, cut);
+    let tip_dir = turned(end.dir, -bend * cut);
+    let total = geom::length(path);
+    let mut back = 0.0;
+    let mut out = Vec::with_capacity(n);
+    for tip in &tips[..n] {
+        // `back` counts from the end of the path to this tip's own ink front;
+        // its point sits that far back plus the ink it reaches forward. That
+        // is where TikZ puts it too, so a barb's miter lands on the path's end
+        // instead of running past it.
+        let lead = tip.lead(style.width);
+        let mut seat = Seat {
+            at: arc_point(tip_end, (-tip_dir.0, -tip_dir.1), bend, back + lead),
+            dir: tip_dir,
+            bend,
+        };
+        if tip.mode.on_the_curve() && back + lead > cut && total > 0.0 {
+            let left = back + lead - cut;
+            let t = if which == Arrow::End {
+                1.0 - left / total
+            } else {
+                left / total
+            };
+            if let Some(hit) = geom::at(path, t) {
+                let sign = if which == Arrow::End { 1.0 } else { -1.0 };
+                seat.at = hit.p;
+                seat.dir = (sign * hit.tangent.0, sign * hit.tangent.1);
+            }
+        }
+        out.push((*tip, seat));
+        back += footprint(tip, style.width) + tip.sep;
+    }
+    out
+}
+
+/// One tip's outline as it is drawn, in page coordinates.
+///
+/// The shape is [`outline`]'s; this puts it where [`Seat`] says. A tip that
+/// asked to bend keeps its axis and bends the drawing itself, along the circle
+/// that matches the end's curvature — a cubic on that circle is not a cubic any
+/// more, so its pieces are walked in [`BEND_STEPS`] steps.
+pub fn placed(t: &Tip, seat: Seat, style: &Style) -> Vec<Placed> {
+    let cmds = outline(t);
+    if cmds.is_empty() {
+        return Vec::new();
+    }
+    let (dir, bend) = match t.mode {
+        TipMode::Flex(f) => (turned(seat.dir, f * seat.bend * t.visual() * 0.5), 0.0),
+        TipMode::FlexPrime(f) => (
+            turned(seat.dir, f * seat.bend * footprint(t, style.width) * 0.5),
+            0.0,
+        ),
+        TipMode::Bend => (seat.dir, seat.bend),
+        TipMode::Quick => (seat.dir, 0.0),
+    };
+    let left = (-dir.1, dir.0);
+    let at = |p: P| {
+        let (x, y) = if bend == 0.0 {
+            (
+                seat.at.x + p.x * dir.0 + p.y * left.0,
+                seat.at.y + p.x * dir.1 + p.y * left.1,
+            )
+        } else {
+            bent(p, bend, dir, left, seat.at)
+        };
+        P::new(x, y)
+    };
+    let mut out = Vec::with_capacity(cmds.len());
+    let mut cur = P::new(0.0, 0.0);
+    let mut begin = P::new(0.0, 0.0);
+    for cmd in &cmds {
+        match cmd {
+            Cmd::Move(p) => {
+                cur = *p;
+                begin = *p;
+                out.push(Placed::Move(at(*p)));
+            }
+            Cmd::Line(p) => {
+                if bend == 0.0 {
+                    out.push(Placed::Line(at(*p)));
+                } else {
+                    // A straight edge is bent too: on a curved tip it follows
+                    // the curve like every other line of the drawing.
+                    for i in 1..=BEND_STEPS {
+                        let u = i as f32 / BEND_STEPS as f32;
+                        out.push(Placed::Line(at(along(cur, *p, u))));
+                    }
+                }
+                cur = *p;
+            }
+            Cmd::Curve(a, b, p) => {
+                if bend == 0.0 {
+                    out.push(Placed::Curve(at(*a), at(*b), at(*p)));
+                } else {
+                    for i in 1..=BEND_STEPS {
+                        let u = i as f32 / BEND_STEPS as f32;
+                        out.push(Placed::Line(at(bend_cubic(cur, *a, *b, *p, u))));
+                    }
+                }
+                cur = *p;
+            }
+            Cmd::Close => {
+                if bend == 0.0 {
+                    out.push(Placed::Close);
+                } else {
+                    // A closing edge is a line of the drawing like any other.
+                    for i in 1..=BEND_STEPS {
+                        let u = i as f32 / BEND_STEPS as f32;
+                        out.push(Placed::Line(at(along(cur, begin, u))));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Steps a bent outline takes over one cubic. A tip is a few pixels long and
+/// its curves are shallow; this many segments a curve are already smoother than
+/// the stroke that draws them.
+const BEND_STEPS: usize = 8;
+
+/// The point `d` along a circle of curvature `k` leaving `at` in direction
+/// `dir`.
+///
+/// A curvature of zero is the straight line, and the expression is written so
+/// that it comes out exactly as the shift along the tangent it was before there
+/// were curves here: every figure that has no curvature keeps its bytes.
+fn arc_point(at: P, dir: (f32, f32), k: f32, d: f32) -> P {
+    if k.abs() < 1e-9 {
+        return P::new(at.x + dir.0 * d, at.y + dir.1 * d);
+    }
+    let left = (-dir.1, dir.0);
+    let turn = k * d;
+    let along = turn.sin() / k;
+    let across = (1.0 - turn.cos()) / k;
+    P::new(
+        at.x + dir.0 * along + left.0 * across,
+        at.y + dir.1 * along + left.1 * across,
+    )
+}
+
+/// `dir` turned by `angle` degrees.
+fn turned(dir: (f32, f32), angle: f32) -> (f32, f32) {
+    let (s, c) = angle.sin_cos();
+    (dir.0 * c - dir.1 * s, dir.0 * s + dir.1 * c)
+}
+
+/// The point `u` of the way from `a` to `b`, for a bent edge walked in steps.
+fn along(a: P, b: P, u: f32) -> P {
+    P::new(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u)
+}
+
+/// One point of a cubic from `p0` through `c1`, `c2` to `p3`, at `u`.
+fn bend_cubic(p0: P, c1: P, c2: P, p3: P, u: f32) -> P {
+    let v = 1.0 - u;
+    let (w0, w1, w2, w3) = (v * v * v, 3.0 * v * v * u, 3.0 * v * u * u, u * u * u);
+    P::new(
+        w0 * p0.x + w1 * c1.x + w2 * c2.x + w3 * p3.x,
+        w0 * p0.y + w1 * c1.y + w2 * c2.y + w3 * p3.y,
+    )
+}
+
+/// A point of the tip's frame laid on the curve under the tip.
+///
+/// The tip's frame has its origin at the tip end, `+x` out of the path and `+y`
+/// to its own left; `bend` is the curvature of the path going *into* the path
+/// from there. A point at `-x` therefore belongs `x` along that path, and its
+/// `y` rides on the normal there: the frame rolls with the curve, which is what
+/// TikZ's nonlinear transform does with the real path
+/// (`pgfmanual-en-tikz-arrows.tex:1303-1312`). The circle through the end is
+/// the curve here — it agrees to second order, and a tip is short.
+fn bent(p: P, bend: f32, dir: (f32, f32), left: (f32, f32), at: P) -> (f32, f32) {
+    let phi = -bend * p.x;
+    let (s, c) = phi.sin_cos();
+    let along = -s / bend - p.y * s;
+    let across = -(1.0 - c) / bend + p.y * c;
+    (
+        at.x + along * dir.0 + across * left.0,
+        at.y + along * dir.1 + across * left.1,
+    )
 }

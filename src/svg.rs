@@ -9,9 +9,10 @@ use crate::font::{Face, Font};
 use crate::geom;
 use crate::ir::{
     Anchor, Arrow, Bounds, Cap, Fading, Figure, FillRule, Item, Join, P, Paint, Rgba,
-    Seg, Style, Tile, Tip, TipFill, TipKind, TipMode,
+    Seg, Style, Tile, Tip, TipFill, TipKind,
 };
 use crate::math;
+use crate::palette;
 use crate::tips;
 
 const FONT_STACK: &str =
@@ -498,24 +499,10 @@ fn arrows(out: &mut String, item: &Item, style: &Style) {
     }
 }
 
-/// Where one tip of a stack sits.
-///
-/// `at` is the tip's own origin — the point its outline has its front on —
-/// `dir` points out of the path, and `bend` is the curvature of the path taken
-/// *inwards* from there, positive where it turns towards the tip's own left.
-#[derive(Clone, Copy)]
-struct Seat {
-    at: P,
-    dir: (f32, f32),
-    bend: f32,
-}
-
 /// One end's tips, from the outermost inwards.
 ///
-/// `cut` is how much of the drawn path the tips took: the tip end is that far
-/// beyond the path's own end. A tip that asked to be on the curve is put back
-/// on the drawn path once the stack reaches past the cut; closer in than that
-/// there is no curve left to put it on, and the end's own tangent stands in.
+/// Where each one sits is [`tips::seats`]'s answer; this writes what it hands
+/// over.
 fn stack(
     out: &mut String,
     path: &geom::Path,
@@ -524,183 +511,49 @@ fn stack(
     cut: f32,
     style: &Style,
 ) {
-    let (tips, n) = style.heads.list(which, style.width);
-    // Travel runs out of the path at the end of it and into the path at the
-    // start, so the curvature read along the travel has to be turned round at
-    // one of the two. The sign of `bend` is then the one the tip frame wants:
-    // positive where the path turns towards the tip's own left.
-    //
-    // An end cut along its tangent (`quick`) gave its length up in a straight
-    // line, so the tips go back out the same way: with no curvature the point
-    // below is the plain shift along the tangent, and nothing is turned.
-    let bend = if style.heads.cuts_quickly(which) {
-        0.0
-    } else {
-        let k = geom::curvature(path, which == Arrow::End);
-        if which == Arrow::End { -k } else { k }
-    };
-    // The path gave up its end to the tips; the tip end is that far back out
-    // along the circle the path was following, not along its tangent.
-    let tip_end = arc_point(end.tip, end.dir, -bend, cut);
-    let tip_dir = turned(end.dir, -bend * cut);
-    let total = geom::length(path);
-    let mut back = 0.0;
-    for tip in &tips[..n] {
-        // `back` counts from the end of the path to this tip's own ink front;
-        // its point sits that far back plus the ink it reaches forward. That
-        // is where TikZ puts it too, so a barb's miter lands on the path's end
-        // instead of running past it.
-        let lead = tip.lead(style.width);
-        let mut seat = Seat {
-            at: arc_point(tip_end, (-tip_dir.0, -tip_dir.1), bend, back + lead),
-            dir: tip_dir,
-            bend,
-        };
-        if tip.mode.on_the_curve() && back + lead > cut && total > 0.0 {
-            let left = back + lead - cut;
-            let t = if which == Arrow::End {
-                1.0 - left / total
-            } else {
-                left / total
-            };
-            if let Some(hit) = geom::at(path, t) {
-                let sign = if which == Arrow::End { 1.0 } else { -1.0 };
-                seat.at = hit.p;
-                seat.dir = (sign * hit.tangent.0, sign * hit.tangent.1);
-            }
-        }
-        tip_at(out, tip, seat, style);
-        back += tips::footprint(tip, style.width) + tip.sep;
+    for (tip, seat) in tips::seats(path, end, which, cut, style) {
+        tip_at(out, &tip, seat, style);
     }
 }
-
-/// The point `d` along a circle of curvature `k` leaving `at` in direction
-/// `dir`, and where the tangent is there is what [`arc_point`] answers.
-///
-/// A curvature of zero is the straight line, and the expression is written so
-/// that it comes out exactly as the shift along the tangent it was before
-/// there were curves here: every figure that has no curvature keeps its bytes.
-fn arc_point(at: P, dir: (f32, f32), k: f32, d: f32) -> P {
-    if k.abs() < 1e-9 {
-        return P::new(at.x + dir.0 * d, at.y + dir.1 * d);
-    }
-    let left = (-dir.1, dir.0);
-    let turn = k * d;
-    let along = turn.sin() / k;
-    let across = (1.0 - turn.cos()) / k;
-    P::new(
-        at.x + dir.0 * along + left.0 * across,
-        at.y + dir.1 * along + left.1 * across,
-    )
-}
-
-/// Steps a bent outline takes over one cubic. A tip is a few pixels long and
-/// its curves are shallow; this many segments a curve are already smoother than
-/// the stroke that draws them.
-const BEND_STEPS: usize = 8;
 
 /// Draws one tip at its seat.
 ///
-/// The shape is built in the tip's frame — tip at the origin, line running back
-/// along `−x` — and placed here. `dir` points out of the path, so a tip that
-/// was not reversed points away from the path at both of its ends, which is
-/// what makes a start specification need no mirroring.
-///
-/// A `flex` tip turns its axis off the tangent by the angle the path turns
-/// through over the tip's own length, halved — the chord from its own back to
-/// its tip, which is the line TikZ puts on the curve
-/// (`pgfmanual-en-tikz-arrows.tex:1155-1200`). A `bend` tip keeps its axis and
-/// bends the drawing itself, along the circle that matches the end's curvature.
-fn tip_at(out: &mut String, tip: &Tip, seat: Seat, style: &Style) {
+/// The shape is [`tips::outline`]'s, built in the tip's frame — tip at the
+/// origin, line running back along `-x` — and [`tips::placed`] has already put
+/// it where the seat says. What is left here is the paint: which colour fills
+/// the outline, and which pen draws it.
+fn tip_at(out: &mut String, tip: &Tip, seat: tips::Seat, style: &Style) {
     if tip.kind == TipKind::Space {
         return;
     }
-    let cmds = tips::outline(tip);
+    let cmds = tips::placed(tip, seat, style);
     if cmds.is_empty() {
         return;
     }
-    let (dir, bend) = match tip.mode {
-        TipMode::Flex(f) => (turned(seat.dir, f * seat.bend * tip.visual() * 0.5), 0.0),
-        TipMode::FlexPrime(f) => (
-            turned(
-                seat.dir,
-                f * seat.bend * tips::footprint(tip, style.width) * 0.5,
-            ),
-            0.0,
-        ),
-        TipMode::Bend => (seat.dir, seat.bend),
-        TipMode::Quick => (seat.dir, 0.0),
-    };
-    let left = (-dir.1, dir.0);
-    let at = |p: P| -> (f32, f32) {
-        if bend == 0.0 {
-            (
-                seat.at.x + p.x * dir.0 + p.y * left.0,
-                seat.at.y + p.x * dir.1 + p.y * left.1,
-            )
-        } else {
-            bent(p, bend, dir, left, seat.at)
-        }
-    };
     let put = |d: &mut String, tag: &str, p: P| {
-        let (x, y) = at(p);
-        d.push_str(&format!(" {tag} {} {}", fmt(x), fmt(-y)));
+        d.push_str(&format!(" {tag} {} {}", fmt(p.x), fmt(-p.y)));
     };
     let mut d = String::new();
-    let mut cur = P::new(0.0, 0.0);
-    let mut begin = P::new(0.0, 0.0);
     for cmd in &cmds {
         match cmd {
-            tips::Cmd::Move(p) => {
-                cur = *p;
-                begin = *p;
-                put(&mut d, "M", *p);
+            tips::Placed::Move(p) => put(&mut d, "M", *p),
+            tips::Placed::Line(p) => put(&mut d, "L", *p),
+            tips::Placed::Curve(a, b, p) => {
+                put(&mut d, "C", *a);
+                put(&mut d, "", *b);
+                put(&mut d, "", *p);
             }
-            tips::Cmd::Line(p) => {
-                if bend == 0.0 {
-                    put(&mut d, "L", *p);
-                } else {
-                    // A straight edge is bent too: on a curved tip it follows
-                    // the curve like every other line of the drawing.
-                    for i in 1..=BEND_STEPS {
-                        let u = i as f32 / BEND_STEPS as f32;
-                        put(&mut d, "L", along(cur, *p, u));
-                    }
-                }
-                cur = *p;
-            }
-            tips::Cmd::Curve(a, b, p) => {
-                if bend == 0.0 {
-                    put(&mut d, "C", *a);
-                    put(&mut d, "", *b);
-                    put(&mut d, "", *p);
-                } else {
-                    for i in 1..=BEND_STEPS {
-                        let u = i as f32 / BEND_STEPS as f32;
-                        put(&mut d, "L", bend_cubic(cur, *a, *b, *p, u));
-                    }
-                }
-                cur = *p;
-            }
-            tips::Cmd::Close => {
-                if bend == 0.0 {
-                    d.push_str(" Z");
-                } else {
-                    // A closing edge is a line of the drawing like any other.
-                    for i in 1..=BEND_STEPS {
-                        let u = i as f32 / BEND_STEPS as f32;
-                        put(&mut d, "L", along(cur, begin, u));
-                    }
-                }
-            }
+            tips::Placed::Close => d.push_str(" Z"),
         }
     }
     let d = d.trim_start();
-    let ink = tip.ink.or(style.stroke);
-    let solid = !matches!(
-        tip.kind,
-        TipKind::To | TipKind::Bar | TipKind::Bracket | TipKind::Hook | TipKind::Implies
-    ) && tip.fill != TipFill::Open;
+    // A tip's own ink is the stroke's colour. With the stroke taken away it is
+    // still ink, so it falls back to the colour a stroke gets by default
+    // (`docs/HELIXLANG.md` §2.3): `stroke=none` takes the line away, not the
+    // pen the picture is drawn with. TikZ reads it the same way — `\path` sets
+    // a stroke colour whether or not it draws with it.
+    let ink = Some(tip.ink.or(style.stroke).unwrap_or_else(palette::text));
+    let solid = tips::solid(tip);
     let mut attrs = String::new();
     // What the outline is filled with. Three of the four answers come from the
     // tip; the fourth looks at the shape the tip sits on.
@@ -733,13 +586,7 @@ fn tip_at(out: &mut String, tip: &Tip, seat: Seat, style: &Style) {
     // stroked as well only when `line width=` asked for a pen. An *open* filled
     // tip is the outline and nothing else, so it needs a pen either way — TikZ
     // gives it the path's own width.
-    let pen = if tip.line > 0.0 {
-        Some(tip.line)
-    } else if solid {
-        None
-    } else {
-        Some(style.width)
-    };
+    let pen = tips::pen(tip, style);
     if let Some(line) = pen
         && let Some(c) = ink
     {
@@ -762,48 +609,6 @@ fn tip_at(out: &mut String, tip: &Tip, seat: Seat, style: &Style) {
         }
     }
     out.push_str(&format!("<path d=\"{d}\"{attrs}/>\n"));
-}
-
-/// A direction turned by an angle in radians, counter-clockwise in the
-/// figure's own frame.
-fn turned(dir: (f32, f32), angle: f32) -> (f32, f32) {
-    let (s, c) = angle.sin_cos();
-    (dir.0 * c - dir.1 * s, dir.0 * s + dir.1 * c)
-}
-
-/// The point `u` of the way from `a` to `b`, for a bent edge walked in steps.
-fn along(a: P, b: P, u: f32) -> P {
-    P::new(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u)
-}
-
-/// One point of a cubic from `p0` through `c1`, `c2` to `p3`, at `u`.
-fn bend_cubic(p0: P, c1: P, c2: P, p3: P, u: f32) -> P {
-    let v = 1.0 - u;
-    let (w0, w1, w2, w3) = (v * v * v, 3.0 * v * v * u, 3.0 * v * u * u, u * u * u);
-    P::new(
-        w0 * p0.x + w1 * c1.x + w2 * c2.x + w3 * p3.x,
-        w0 * p0.y + w1 * c1.y + w2 * c2.y + w3 * p3.y,
-    )
-}
-
-/// A point of the tip's frame laid on the curve under the tip.
-///
-/// The tip's frame has its origin at the tip end, `+x` out of the path and `+y`
-/// to its own left; `bend` is the curvature of the path going *into* the path
-/// from there. A point at `−x` therefore belongs `x` along that path, and its
-/// `y` rides on the normal there: the frame rolls with the curve, which is what
-/// TikZ's nonlinear transform does with the real path
-/// (`pgfmanual-en-tikz-arrows.tex:1303-1312`). The circle through the end is
-/// the curve here — it agrees to second order, and a tip is short.
-fn bent(p: P, bend: f32, dir: (f32, f32), left: (f32, f32), at: P) -> (f32, f32) {
-    let phi = -bend * p.x;
-    let (s, c) = phi.sin_cos();
-    let along = -s / bend - p.y * s;
-    let across = -(1.0 - c) / bend + p.y * c;
-    (
-        at.x + along * dir.0 + across * left.0,
-        at.y + along * dir.1 + across * left.1,
-    )
 }
 
 /// Writes one element, or two when the stroke is doubled.

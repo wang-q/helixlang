@@ -7,7 +7,7 @@ use crate::font::{Cut, Face, Font};
 use crate::ir::{
     ANCHORS, Anchor, Arrow, Bounds, Cap, Dash, Fading, Figure, FillRule, Heads, Item,
     Join, MathStyle, P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Side, Style, Subpath,
-    Tile, TipFill, Tips, poly,
+    Tile, Tip, TipFill, Tips, poly,
 };
 use crate::{geom, math, palette, parse, runs, tips, vars};
 use parse::{Coord, Diag, Key, Leg, Stmt, Value, nearest};
@@ -1860,8 +1860,6 @@ impl Compiler {
                 };
                 if *closed {
                     self.no_ends(&style, line, "闭合的 `line`");
-                } else {
-                    self.no_direction(&item, &style, line);
                 }
                 self.carry = carry_of(&item);
                 self.push(item);
@@ -1874,7 +1872,6 @@ impl Compiler {
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 let item = self.curve_item(pts, &p, style);
-                self.no_direction(&item, &style, line);
                 self.carry = carry_of(&item);
                 self.push(item);
             }
@@ -1892,8 +1889,6 @@ impl Compiler {
                 let item = self.spline_item(pts, &points, *closed, style);
                 if *closed {
                     self.no_ends(&style, line, "闭合的 `spline`");
-                } else {
-                    self.no_direction(&item, &style, line);
                 }
                 self.carry = carry_of(&item);
                 self.push(item);
@@ -1951,7 +1946,6 @@ impl Compiler {
                     p3,
                     style,
                 };
-                self.no_direction(&item, &style, line);
                 self.carry = carry_of(&item);
                 self.push(item);
             }
@@ -1985,7 +1979,6 @@ impl Compiler {
                 let b = self.border_of(to, b, half_way(b, apex));
                 let (start, segs) = geom::parabola(a, b, apex);
                 let item = Item::path(start, segs, false, style);
-                self.no_direction(&item, &style, line);
                 self.carry = carry_of(&item);
                 self.push(item);
             }
@@ -2007,7 +2000,6 @@ impl Compiler {
                 self.report_leftovers(&keys);
                 let (start, segs) = geom::brace(a, b, *amp, *aspect, *mirror);
                 let item = Item::path(start, segs, false, style);
-                self.no_direction(&item, &style, line);
                 self.carry = carry_of(&item);
                 self.push(item);
             }
@@ -2049,7 +2041,6 @@ impl Compiler {
                     to: from + span,
                     style,
                 };
-                self.no_direction(&item, &style, line);
                 self.carry = carry_of(&item);
                 self.push(item);
             }
@@ -3330,7 +3321,6 @@ impl Compiler {
                     return;
                 }
                 let item = Item::Path { subpaths, style };
-                self.no_direction(&item, &style, line);
                 // Several subpaths have no single end to hand on, and a closed
                 // one has none either: the chain of `turn` stops here.
                 self.carry = None;
@@ -4391,32 +4381,6 @@ impl Compiler {
             return None;
         }
         Some((start, count as i32))
-    }
-
-    /// Checks that an `arrow` written on this path has somewhere to go: it
-    /// draws on the stroke, so there has to be one, and the `tips=` key must
-    /// not have silenced it for this path.
-    ///
-    /// A path with no length is no longer an error: TikZ puts the tips at that
-    /// one spot, pointing upward, and `tips=proper` is the key that leaves them
-    /// off (`pgfmanual-en-tikz-arrows.tex:188-193`).
-    fn no_direction(&mut self, item: &Item, style: &Style, line: u32) {
-        if matches!(style.arrow, Arrow::No) {
-            return;
-        }
-        let Some(path) = geom::resolve(item) else {
-            return;
-        };
-        if !style.heads_drawn(geom::length(&path)) {
-            return;
-        }
-        if style.stroke.is_none() {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: "`arrow` 要开笔画（`stroke=`），它画在描边上".into(),
-            });
-        }
     }
 
     /// Rejects `opacity` where the statement already carries alpha in its
@@ -6772,14 +6736,121 @@ fn hang_word(word: &str) -> Option<Hang> {
     Shape::sign(word).map(|(sx, sy)| Hang::Corner(sx, sy))
 }
 
+/// The ink one item puts on the page.
+///
+/// Two parts: the shape itself, and the arrow tips that hang on its ends. A tip
+/// is a shape of its own — it is drawn beyond the end the path gave up, and a
+/// path with `stroke=none` draws nothing but its tips — so the box has to take
+/// it in as well.
 pub(crate) fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
+    let shape = shape_bounds(item, font);
+    let heads = item.style().and_then(|s| arrow_bounds(item, s));
+    match (shape, heads) {
+        (Some(a), Some(b)) => Some(Bounds {
+            min: P::new(a.min.x.min(b.min.x), a.min.y.min(b.min.y)),
+            max: P::new(a.max.x.max(b.max.x), a.max.y.max(b.max.y)),
+        }),
+        (a, b) => a.or(b),
+    }
+}
+
+/// The ink the tips on this item's ends add, or `None` when it wears none.
+///
+/// A tip sits beyond the end of the path it hangs on, and an open one is drawn
+/// as an outline half a pen wide; both of those reach outside the path. The
+/// tips are placed by [`tips::seats`] and shaped by [`tips::placed`], the same
+/// two calls the writer makes, so what is drawn and what is measured cannot
+/// drift apart.
+fn arrow_bounds(item: &Item, style: &Style) -> Option<Bounds> {
+    if matches!(style.arrow, Arrow::No) {
+        return None;
+    }
+    let path = geom::resolve(item)?;
+    let total = geom::length(&path);
+    if !style.heads_drawn(total) {
+        return None;
+    }
+    let ends = geom::arrow_ends(&path)?;
+    let (start, end) = if total > 0.0 {
+        tips::shortening(&style.heads, style.arrow, style.width)
+    } else {
+        (0.0, 0.0)
+    };
+    let mut b: Option<Bounds> = None;
+    for (which, end, cut) in [
+        (Arrow::End, ends.end, end),
+        (Arrow::Start, ends.start, start),
+    ] {
+        if !matches!(style.arrow, Arrow::Both) && style.arrow != which {
+            continue;
+        }
+        for (tip, seat) in tips::seats(&path, end, which, cut, style) {
+            if let Some(ink) = tip_bounds(&tip, seat, style) {
+                b = Some(match b {
+                    Some(v) => Bounds {
+                        min: P::new(v.min.x.min(ink.min.x), v.min.y.min(ink.min.y)),
+                        max: P::new(v.max.x.max(ink.max.x), v.max.y.max(ink.max.y)),
+                    },
+                    None => ink,
+                });
+            }
+        }
+    }
+    b
+}
+
+/// One tip's own box: its outline, and half the pen that draws it.
+///
+/// The outline is read through its control points, which is what the writer
+/// turns into a cubic — a curve stays inside the hull of those points, so the
+/// box is a little larger than the ink and never smaller.
+fn tip_bounds(tip: &Tip, seat: tips::Seat, style: &Style) -> Option<Bounds> {
+    let mut b: Option<Bounds> = None;
+    for cmd in tips::placed(tip, seat, style) {
+        let mut add = |p: P| match &mut b {
+            Some(v) => v.include(p),
+            None => b = Some(Bounds::point(p)),
+        };
+        match cmd {
+            tips::Placed::Move(p) | tips::Placed::Line(p) => add(p),
+            tips::Placed::Curve(a, c, p) => {
+                add(a);
+                add(c);
+                add(p);
+            }
+            tips::Placed::Close => {}
+        }
+    }
+    b.map(|v| v.grow(tips::pen(tip, style).unwrap_or(0.0) * 0.5))
+}
+
+/// The box of one item's ink, without the tips on its ends.
+///
+/// A path with nothing to paint is no ink, and therefore no paper: PGF counts
+/// a path into the picture's box when it is *used*, so one that is only walked
+/// leaves the box where it was (`pgfcorepathusage.code.tex:121-127`). That is
+/// what makes a figure whose only ink is a tip as small as the tip.
+fn shape_bounds(item: &Item, font: &Font) -> Option<Bounds> {
+    let blank = item
+        .style()
+        .is_some_and(|s| s.stroke.is_none() && s.fill.is_none() && s.shadow.is_none());
+    if blank {
+        return None;
+    }
+    geometry_bounds(item, font)
+}
+
+/// The box of one item's geometry, whether or not anything is painted on it.
+///
+/// Only a clip's region is read this way: a window that is not drawn is still a
+/// window, and the part of the drawing it shows has to be cut at its edge.
+fn geometry_bounds(item: &Item, font: &Font) -> Option<Bounds> {
     match item {
         // What a clip shows is what falls inside its region: the figure is as
         // big as the visible part, so the two bounds meet. Nothing inside the
         // region is a figure with nothing visible in it.
-        Item::Clip { region, items } => {
-            bounds_of(items, font).and_then(|held| held.and(item_bounds(region, font)?))
-        }
+        Item::Clip { region, items } => bounds_of(items, font)
+            .and_then(|held| held.and(geometry_bounds(region, font)?)),
         Item::Line { pts, style, .. } => {
             let mut b = Bounds::point(pts.first().copied().unwrap_or(P::new(0.0, 0.0)));
             for p in pts {

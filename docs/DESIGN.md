@@ -1776,7 +1776,7 @@ TikZ 整条路径填一次，两支子路径相交的那一片没有第二层。
 ### 描边算进图的尺寸
 
 一条描边以路径为中线，墨往两边各探出半个线宽。图的包围盒收的是墨，所以每一条描过边的图元，
-四条边各往外半个线宽。
+四条边各往外半个线宽；挂了尖的图元还把尖自己那一份墨算进来（见下「尖是独一份的墨」）。
 
 `rect (0, 0) (120, 120) width=24;` 的纸是 144 见方，`viewBox` 是 `-12 -132 144 144`。少了
 这 12，探出去的那一半落在画布外面，贴边的框在图边上被切掉一条。
@@ -1789,7 +1789,7 @@ PGF 数的是同一个数：描过的路径进图的包围盒时，`\pgf@pathmin
 四样不加：
 
 - 只填不描的形状。填充停在路径上，没有墨探出去。
-- `stroke=none` 的形状，它连墨都没有。
+- `stroke=none` 的形状，它连墨都没有，连纸也不占（见下「纸是墨」）。
 - `minw=` / `minh=` / `fit` 给的是几何，不在这个数里。`fit` 围形状名时围的是那个形状的
   边框（`outersep=` 管的是那个边框离路径多远），围出来的框再各加自己的半个线宽。
 - 一条 `point … dot`：那个小圆点是记号，半径 2 就是它的全尺寸。
@@ -1800,6 +1800,44 @@ PGF 数的是同一个数：描过的路径进图的包围盒时，`\pgf@pathmin
 
 组围出来的盒子走的是这条现成的量法，所以组的盒子也跟着往外半个线宽：转过 30° 的框与不转的
 框，盒子不再差一个线宽。
+
+### 纸是墨
+
+一个墨键都不写的图元只是被走过：`rect (0, 0) (40, 40) stroke=none;` 没有描边也没有填充，纸
+里就没有它。判据是 `shape_bounds` 一处：描边、填充、影子三样都是空的，这个图元返回 `None`，
+`item_bounds` 只剩它自己那份尖的墨。
+
+这一点与 PGF 不一样，理由要写清楚。PGF 在**路径构造**的时候就把点记进图框：`\pgfpathmoveto`
+走 `\pgf@protocolsizes`，后者在 `\ifpgf@relevantforpicturesize` 打开时更新
+`\pgf@picminx` 那一族（`basiclayer/pgfcorepathconstruct.code.tex:127-144`），而 `\pgfusepath`
+那一步补的只是描边的半个线宽（`basiclayer/pgfcorepathusage.code.tex:116-127`）。所以
+`\path (0,0) -- (10,0);` 在 TikZ 里照样把图撑到一厘米宽，要免掉得写 `overlay`
+（`frontendlayer/tikz/tikz.code.tex:1088`）。这里按「纸是墨」这一条走：不画的东西不占纸，
+要一块写下来的纸就写 `bbox`（「图的框由作者定」）。两边画的墨一样，差的只是纸。
+
+**窗是几何，不是墨。** `group clip=` 的区域自己常常不画（`rect … stroke=none fill=none
+name=frame`），但它要当窗用，所以那一条走 `geometry_bounds`：不看墨，只量形状。区域内看得见
+的部分仍按墨算，两者相交才是图的纸。
+
+### 尖是独一份的墨
+
+尖不画在描边上，它是自己的一份形：`\path[tips, -{Latex[open]}] (0,0) to[bend left] (1,0)`
+是手册 179 页那两张图里的一张，一张只有尖、一张尖加线（`pgfmanual-en-tikz-actions.tex:626-641`）。
+PGF 为此专门留了一个分支：既不描也不填、但 `tips` 要尖时走 `\pgf@up@draw@arrows@only`
+（`basiclayer/pgfcorepathusage.code.tex:136-141`，定义在 `:186`）。
+
+所以 `arrow` 与 `stroke` 分开判：`stroke=none` 拿走的是线，尖照画，纸里只剩那枚尖。尖的颜色
+取描边色，描边被关掉时取整张图的默认墨（§2.3），这也是 TikZ 的读法——`\path` 有没有落笔都
+设着笔色。
+
+**位置与量分开写，但只算一次。** 尖坐在路径末端**之外**：空心的尖让线早停（`shorten`），
+尖自己回到写下的那个端点，所以它的墨比线更远；一条走到图右沿的箭头，尖会被画布切掉一截。
+现在尖的墨进框：`tips::seats` 给出每支尖坐哪、`tips::placed` 给出它在纸上的轮廓，写出端与
+包围盒读的是同一对函数，画出来与量出来因此不会分家。轮廓按控制点取框——一条三次留在它
+控制点的凸包里面，框只大不小。半支笔也加进去：空心的尖是拿笔描出来的，墨在轮廓外半个线宽。
+
+那段摆放原来是 `svg::stack` 里的一段，搬进 `tips.rs` 是为了让两个读者都能调它（`compile.rs`
+的 `arrow_bounds` 与 `svg.rs` 的 `stack`）。搬动本身不改一个字节，金样逐字节比过。
 
 ### 淡出：一条坡罩在这句的墨上
 
@@ -1946,7 +1984,8 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 - 只写 `fill=` 的语句不出边框。语料里 59 条这样写（`fill=bg` 铺底、实心圆点、树里的叶子），
   无条件补描边等于把 `\fill` 改成 `\filldraw`。
 - `line (0, 0) (30, 0) arrow=end;` 从此能画。TikZ 的 `\draw[->]` 本来如此：箭头画在 `\draw`
-  开出来的那条描边上。写了 `stroke=none` 再要 `arrow=` 仍报错，没有笔画，箭头没有落脚的地方。
+  开出来的那条描边上。`stroke=none` 拿走的是那条线，尖照画，纸里只剩尖——尖自己是一份墨，
+  见「尖是独一份的墨」。
 - `rect … text="x"` 不补描边。它是 `\node {x}`：字是内容，框是形状，只写字不画框。
 
 按语料实测，178 条路径与形状语句里没有一条落在"一个墨键都没写"上，所以这条规则落地时一张
@@ -2280,8 +2319,6 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 
 **等一个触发**：
 
-- 尖算进图的尺寸。包围盒现在只量墨（描边与填充），尖画在框外：一条走到图右沿的箭头，尖会
-  被裁掉一截；只画一支尖的零长路径，图的尺寸是 `1×1`。第一张把尖放在边上的图。
 - 标注的两层样式：`every label` / `every pin edge`，以及只有两行才有分别的 `centered`。
   某一处的墨、锚、名字、边框与位置量在哪一帧都已收（`[red]` `[name=…]` `[anchor=…]` `[draw]`
   `[absolute]` `pindistance=` `pinedge=`，见「标注自己的选项」与「标注站得直」），引号写法判成
@@ -2378,7 +2415,8 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | `current path bounding box` | `modules/pgfmoduleshapes.code.tex:1126-1133`；定义 `pgfmanual-en-base-nodes.tex:672-675`、`pgfmanual-en-tikz-actions.tex:1060-1061` | 同是 `rectangle` 节点，但读的是 `\pgf@pathminx` 那一族：当前**路径**累积的框，不是整幅图。13–17 章没有一张 `codeexample` 用它（`:1063-1076` 那张用的是 `current bounding box`）；两处出现是影子缩放中心（`libraries/tikzlibraryshadows.code.tex:28`）与 `path picture bounding box`（`pgfmanual-en-tikz-actions.tex:866-872`），分别由 `shadow` 的框心与 `group clip=` 覆盖 |
 | `trim left` / `trim right` | `pgfmanual-en-tikz-actions.tex:1088`、`:1141` | 收一个长度或坐标，只用它的横坐标；"discard everything which is left of" 是说不进图的尺寸，画出来的仍在，由外层裁；`default` 复位；竖直方向归 `baseline` |
 | `dash pattern` | 同上 `:326-410` | `on` / `off` 交替的图案，初始 `solid`；`dash phase` 挪起点（`:340`），这里叫 `dashphase=`；十几个现成图案（`tikz.code.tex:1584-1601`）收成 `dash=` 的取值，带点的那些拿线宽当点长，所以读在 `width=` 之后；`dash expand off` 在 TikZ 里借 decorations 重排（`:364`），这里自己按长度算，叫 `dashexpand` |
-| `tips` | `pgfmanual-en-tikz-actions.tex:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点（我们这边也是了：`ir::Tip` 是十六种形之一，见 §10.2） |
+| `tips` | `pgfmanual-en-tikz-actions.tex:620-640`、`basiclayer/pgfcorepathusage.code.tex:136-141`、`:186` | 不画路径也能只放箭头尖（`:636`）；PGF 为此留了 `\pgf@up@draw@arrows@only` 一个分支（既不描也不填、但要尖），所以尖与描边是两份墨。这里写 `stroke=none arrow=…`，见「尖是独一份的墨」。箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点（我们这边也是了：`ir::Tip` 是十六种形之一，见 §10.2） |
+| 图框什么时候记点 | `basiclayer/pgfcorepathconstruct.code.tex:127-144`、`basiclayer/pgfcorepathusage.code.tex:116-127`、`frontendlayer/tikz/tikz.code.tex:1088` | `\pgfpathmoveto` 等构造命令在 `\ifpgf@relevantforpicturesize` 打开时更新 `\pgf@picminx` 那一族，即**构造时**就把点记进图框；`\pgfusepath` 补的只是描边的半个线宽；`overlay` 关掉那个开关（`\pgf@relevantforpicturesizefalse`）。这里取另一条：「纸是墨」，不画的图元不占纸 |
 | `tips` 的取值与零长的路径 | `pgfmanual-en-tikz-arrows.tex:145`、`:150-193` | 五个值 `true` / `proper` / `on draw` / `on proper draw` / `never`（`false` 同 `never`），初始 `on draw`；子路径的坐标全在一处时尖画在那一点上、朝上，只有 `proper` 抑制它们（`:188-193`）；`cycle` 或 `circle` 出现时哪儿都不画（`:172-175`） |
 | `arrows.meta` 的默认尺寸 | `libraries/pgflibraryarrows.meta.code.tex:903-910` | `Stealth` 是 `length = +3pt 4.5 .8`（3pt 加 4.5 个线宽，外线宽按 .8 折算）、`width' = +0pt .75`（长度的 .75）、`inset' = +0pt .325`；`Kite` 是 `+3.6pt +5.4`、`width' .5`、`inset' .25`；`Triangle` 就是 inset 为 0 的 `Kite`；`Turned Square` 同宽同高 |
 | `arrows.meta` 的 `sep` | 同上 `:329` | 默认 `0.88pt .3 1`；两个尖挨着时量的是**里头那个**的 `sep` |

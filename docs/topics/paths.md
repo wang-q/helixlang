@@ -1270,10 +1270,10 @@ line (140, 75) (224, 75) width=5 double=track centers=12 stroke=text;
 各离弦一个 `angle`，末端的箭头因此斜着落，不跟弦平行。尖长是 `6 + 2 × 线宽`，粗线配大尖。
 
 尖是一块单独的填色，`dash` 管不到它：虚线配箭头，尖仍是实心的。TikZ 的箭头归另一章
-（§16），形状、长度与伸缩都写在尖那一侧；这里只有一种形状。
+（§16）；这里十六种形与 `length=` / `open` / `bend` 那一套选项在 `arrows.md`。
 
-`\path[tips]`（`pgfmanual-en-tikz-actions.tex:636`）只画尖、不画线，这里写不出来：`arrow`
-要有一条描边，没有描边就报“要开笔画”。
+`\path[tips]`（`pgfmanual-en-tikz-actions.tex:636`）只画尖、不画线：这里写 `stroke=none` 再
+写 `arrow=`，线不画、尖照画（`arrows.md` 的「只有尖」）。
 
 ```hxs
 rect (0, 0) (240, 90) fill=bg;

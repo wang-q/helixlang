@@ -105,14 +105,16 @@ fn the_half_comes_from_the_width_that_was_written() {
     );
 }
 
-/// 不落墨就不占地方：填充停在路径上，`stroke=none` 更是一个数也不加。
+/// 不落墨就不占地方：填充停在路径上，一个墨键都不写的形状连纸都不占。
 #[test]
 fn a_shape_without_a_stroke_keeps_its_own_size() {
     let filled = ok("rect (0, 0) (40, 20) stroke=none fill=accent;");
     assert_eq!(box_of(&filled), (0.0, 0.0, 40.0, 20.0));
 
+    // 不描也不填：这条路径只被走过，没有被画过，PGF 也就没把它数进图的框
+    //（`docs/DESIGN.md` 的「纸是墨」）。
     let hollow = ok("circle (20, 20) r=20 stroke=none;");
-    assert_eq!(box_of(&hollow), (0.0, 0.0, 40.0, 40.0));
+    assert_eq!(box_of(&hollow), (0.0, 0.0, 0.0, 0.0));
 }
 
 /// 双线是同一路径画两遍，第一遍就宽成 `2 · 线宽 + 芯`；包围盒算的是这一遍。

@@ -20,6 +20,9 @@ CeTZ 的 mark 沿路径摆。`place-mark-on-path` 先算 `distance + mark.length
 
 `arrow=` 只对 `line`（不闭合）、`curve`、`bend`、`arc` 开放；`stroke=none` 时写 `arrow=` 报错（`src/compile.rs:2115`）。
 
+最后一句在后来改了：尖是它自己的一份墨，`stroke=none` 只把线拿走，只挂尖的一条路径照样画
+（`DESIGN.md` 的「尖是独一份的墨」）。
+
 ## 提议
 
 `End` 加一个 `line: P`，`arrow_ends` 同时给出 tip 与 line：
