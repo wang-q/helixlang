@@ -127,3 +127,20 @@ fn the_ray_starts_at_the_statements_origin() {
     let fig = ok("group at=(100, 100) { point (0:60) name=p; }");
     close(named(&fig, "p"), P::new(160.0, 100.0));
 }
+
+/// A turned basis is a turned group, because a basis vector is a number here.
+///
+/// The manual's last `xyz polar` example sets `x={(0cm,1cm)}` and
+/// `y={(-1cm,0cm)}` and draws `(30:1) … (180:1)`
+/// (`pgfmanual-en-tikz-coordinates.tex:284-291`, page 139): the x-vector points
+/// up and the y-vector points left, which is the default frame turned 90°. The
+/// first vertex lands on `(-30, 51.96)` — half the x-vector in length, the same
+/// way `(30:60)` turned 90° does. Writing those numbers is the whole of what a
+/// basis would buy, so the two spellings have to agree to the last digit.
+#[test]
+fn a_turned_basis_is_a_turned_group() {
+    let turned = ok("group rotate=90 { point (30:60) name=p; }");
+    close(named(&turned, "p"), P::new(-30.0, 51.9615));
+    let written = ok("point (-30, 51.9615) name=p;");
+    close(named(&written, "p"), P::new(-30.0, 51.9615));
+}

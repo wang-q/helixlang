@@ -1,10 +1,9 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮没有改代码：手册 15 章 `path picture` 那三例，头两例用 `group clip=` 就画得出，判成
-假缺口。第三例往形状里放的是一张外部图片，仍在缺口里，顺手补进了账里的缺口单，15 章那道
-"九条比表里少一条"的旧差因此算清。15 章走到 62 / 13。仓库没有远端，历史都在本地，commit 号
-看 `git log -1`。
+能力。这一轮没有改代码：手册第 137–139 页 `Canvas, XYZ, and Polar` 那一小节的八例逐个写过，全部
+是"另一种写法的同一张图"，判成假缺口。13 章从 36 / 12 走到 41 / 7，顺带把账里两处旧差核清（单位
+算术那处自相矛盾、第 13 章的页号）。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -17,7 +16,8 @@
   `(名字.角度)`、`at(path, t)`、`meet`（两圆、圆与线、两线）；相对摆放 `(名字 方位 数)`，
   名字后面写方位就从那个点起步（`.center` 量中心、`.base_east` 量基线、`.mid_east` 量中线），
   角上一个数沿斜边、一对数按轴。**`(ink.方位)` 是到这一句为止的框**：上面画过的每条图元合成
-  的矩形，这一句自己不算，写过 `bbox` 之后答那个框、不再长。
+  的矩形，这一句自己不算，写过 `bbox` 之后答那个框、不再长。第三条轴没有基向量，要斜着画就
+  把方向写成一对数（`(-23.1, -23.1)`，TikZ 的 `z` 默认值；`topics/coordinates.md` 的「第三条轴」）。
 - **路径**：`line`（含 `|-` / `-|` 的拐弯）、`curve`、`spline`（一列点，每两点之间一段三次，
   至少两个点，写 `close` 收成圈）、`bend`（两端写同一个形状时是一个环）、`arc`、`parabola`、
   `sin` / `cos`、`rect`、`circle`、`ellipse`、`grid`、`brace`、`edges`（一个起点挂几条边），
@@ -69,35 +69,47 @@
 
 ## 这一轮
 
-**`path picture`：两句，不是一个键**（复议，没有改代码）。
+**`xyz` 的三套坐标系：数是像素，基向量是单位阵**（复议，没有改代码）。
 
-- 手册 182 页那一节三例。头两例要的是"填完把路径当裁剪面，在里面画东西"：一个 `filldraw` 的
-  圆里放一段字（字比圆宽，两头被裁掉），一个圆与一个三角形上各画一个叉（叉画的是
-  `path picture bounding box` 的两条对角线）。这里 `group clip=形状` 就是这件事。
-- 两张都写过、渲过、与第 182 页对过：字停在圆周上，三角形的叉一条落在斜边上、一条从右下角
-  穿到斜边。临时图在 `target/tmp`，没有入库。
-- `tests/clip.rs` 的 `a_shape_is_a_window_for_a_picture` 钉着第二张：两个窗（一个是圆、一个是
-  自己收口的三点折线）、叉画到框角上也不把纸撑大。
-- 第三例往形状里放的是一张外部图片（`\includegraphics`），那是图片不是画，仍在缺口里。这一轮
-  把它补进 09 的 15 章缺口单，那道"九条加起来比表里少一条"的旧差因此算清（13 条 13 例）。
-- 次序不同：TikZ 把描边留到那张画之后（`pgfmanual-en-tikz-actions.tex:844-850`），这里描边与
-  填充同在一句，组里的线压在描边靠里的那半道上，同色时看不出来。
-- 账：15 章 60 / 15 → 62 / 13，缺口单删 `path picture`（2）、加外部图片（1）。文档：
-  `DESIGN.md` 的「裁切是组的一件事」加一段、核对记录加一行；`topics/paths.md` 新卡「形状自己
-  当窗」（`HXS_FILL` 重出）；09 重数。
+- 手册第 137–139 页 `Canvas, XYZ, and Polar` 那一小节 8 例逐个写过、渲过：`(xyz cs:x=1)` 是
+  `(60, 0)`，`(0, 0, 1)` 是 `(-23.1, -23.1)`（TikZ 的 `z` 默认 `-3.85mm`），`xyz polar` 的
+  `radius=2` 在 `x=1.5cm`、`y=1cm` 下从 `(180, 0)` 走到 `(0, 120)`，`x={(0cm,1cm)},
+  y={(-1cm,0cm)}` 那条 `(30:1) … (180:1)` 是默认六边形转了 90°。八例里只有 `canvas polar` 那
+  两条本来就画得出。
+- 判法的依据：这里的数是像素，`(a, b)` 已经是 `a·(1,0) + b·(0,1)`，改基等于把数乘过去，图
+  一样。唯一对不上的是斜基：TikZ 的 `rect` 与 `circle` 会跟着变平行四边形与椭圆，这里的形状
+  只认两个角与一个半径，那种图要写四条 `line`；这五章没有那样的例子。
+- 账：13 章 36 / 12 → 41 / 7。旧账在这一节记的是 5 条（`xyz` 四例加单位算术一例），实际挡住
+  6 个例子：`.tex:103` 与 `:116` 是同一对点的两种写法，都带 `-5mm+2pt`；表里仍按 5 扣，缺口
+  单因此比表里多一条，与上一版同一个差。
+- 顺手核清两处旧账。一，`09` 的数法说单位算术是"另一种写法、图画得一样"，缺口单里又挂着它
+  这条，两处相抵：按数法算，从缺口单删掉。二，页号那一段「第 13 章 147–152 页」是错的，实测
+  136–152（`pymupdf` 读章节标题所在页），已在账里改正并写明。
+- 文档四件：`DESIGN.md` 的「刻意不跟」加一行、新一节「基向量是单位阵：`xyz` 的三套写法」、
+  核对记录一行；`topics/coordinates.md` 新卡「第三条轴」（`HXS_FILL` 重出：一个立方体，八条
+  边都由三根轴写出来）；`tests/polar.rs` 的 `a_turned_basis_is_a_turned_group` 钉住"转过的基
+  就是转过的组"；09 重数。
 
 ## 还差的
 
-- **`current path bounding box`（0 例）**：与 `ink` 同页的那个节点，量的是当前这条路，不是整
-  张图。手册只提了一句，没有例子；`DESIGN.md`「还没有的」里等一张图。
+- **`[relative]` 作用域（2 例）没判过**：13 章 13.4.3 那两张（`current point is local`）画出来
+  是两个方块，按"写明四个点"应当是同一张，没逐个核过，留作下一轮复议。
+- **`shading=radial` 那一行不在 `codeexample` 里**：15 章的 `codeexample` 无一例用 `shading=`
+  （第 183 页那三张 `\shadedraw` 是正文里的内联 `\tikz` 图，不是 `codeexample`），做出来一例
+  不涨。那一行的数字要么指别的一例，要么是旧账的差。
+- **`path fading` 那两例不只是掩膜**：第 189 页那张要"一个矩形加一个圆"合成一条路径，再加两重
+  `postaction`；第 188 页那张要 `circle with fuzzy edge` 那族 fading 加图案与渐变。掩膜做出来
+  也画不出这两张。
+- **`current path bounding box`（0 例）**：与 `ink` 同页的那个节点，量的是当前这条路，不是整张
+  图。手册只提了一句，没有例子；`DESIGN.md`「还没有的」里等一张图。
 - **`Implies` 相对端点的位置没核过**：PGF 把它的 tip end 记在端点之外 `2.06·a`
   （`libraries/pgflibraryarrows.meta.code.tex:769`），这里一直是零（尖横跨端点）。第 178 页
   那三行只量了尺寸。
 - **两支正文字形的尖（16 章 10 例）**：`Computer Modern Rightarrow` 与 `Classical TikZ
   Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字。
-- **另几个输出模型**：`preaction` 里装两段子路径的两例（2）、`path fading`（2）、`remember
-  picture` 与 `current page`（8）、`decorate` 与阴影（2）、`shading=radial`（1）、页面级
-  fading（2）、动画（1）、外部图片（1）、图案库其余十七种（20 种收了 3）。
+- **另几个输出模型**：一条路径装两段子路径（`preaction` 两例与"线段加圆"一例，共 3）、
+  `remember picture` 与 `current page`（8）、`decorate` 与阴影（2）、页面级 fading（2）、
+  动画（1）、外部图片（1）、图案库其余十七种（20 种收了 3）。
 - **标注的选项表（20）与边的引号（5）**：判过不做，理由在 `DESIGN.md`。
 - **`align=justify`（1）**：SVG 的 `textLength` 摊的是字距不是词距，排出来不是两边对齐。
 - **`foreach` 自己（2）**：与「图是数据不是程序」相抵，判过不做。
@@ -105,8 +117,6 @@
   锚点**、**尖不进包围盒**、**实心尖不裁线**、**`tabular`**、**`text` 这个锚点**、**一 stroke
   里 line 接 curve 的接缝与圆角**、**`cap angle=`**、**`ex` 还没进变量表**、**`above=` /
   `below=` 与 TikZ 同名不同义**、**`rectangle split` 的三段以上**：都还在，判过的不重开。
-- **09 里一处自相矛盾**：数法那一段把"单位算术"写成"另一种写法、图画得一样"，缺口单里又有一条
-  「单位算术 `(2cm,-5mm+2pt)`（1）」（13 章）。
 - **`HELIXLANG.md` §9.1 那两条与现在 PDF 的口径对不上**（都还写着"等 `pdf.rs`"）。
 - **`HELIXLANG.md` §3.1 与 09 的账里还写着"1pt = 4/3、1mm = 3.78"**，而代码里是
   `PT = 60×2.54/72.27`（1pt = 2.1088 px）、`MM = 6`。那两处旧数要不要改，先定哪一边是对的。
@@ -116,18 +126,20 @@
 
 ## 下一轮的候选
 
-先核 13 章那 4 例（`xyz cylindrical` / `xyz spherical` 与 `x=` / `y=` 当基底）：那是五章缺口里
-单块最大的一处，要先定它是不是"换一组基给坐标"，还是又一个坐标系模型。
+13 章的缺口只剩五处，都在"机制"那一侧（barycentric、`tangent cs`、自定义坐标系、通用交点、
+把 `turn` 写进 `arc` 与 `curve` 的控制点），补哪一个都要加一层新模型。真正还涨得动的是 15 章
+`decorate` 的 `zigzag`（1 例）：第 189 页那张是一个矩形描一遍、再 zigzag 描一遍，要一个沿路径
+走、按段长与振幅生成折线的装饰器，`rect` 得能换成一圈四条边；同一节的第二例还要投影阴影，只
+收得到 1 例。
 
-之后按账挑：`shading=radial`（1）要第二种 paint server，而那一例同屏还有 `ball`（同一种径向
-渐变加一个高光），两个得一起收才算画出那一张；`path fading`（2）是掩膜；`decorate` 与阴影（2）
-要另一套装饰模型。17 章那 40 例里最大的两块是引号写法（判过不做）与 `remember picture` /
-`current page`（8，要跨图的坐标，与"一张图一份 IR"相抵）。
+也可以先做"一条路径装两段子路径"（3 例），但它动的是 IR 的根：一条语句发一个 `Item::Path`，
+填充按整条路径一次算，`preaction` 那两张的灰与坡都靠这一点。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
 `preaction` / `postaction` 这两个键、`transform shape` 这个键、`trim top` / `bottom`、
-`foreach`（`DESIGN.md` 的「刻意不跟 TikZ 的地方」与「盒子里的多边形」）。
+`x=` / `y=` / `z=` 与 `xyz` 三套坐标系、`foreach`（`DESIGN.md` 的「刻意不跟 TikZ 的地方」与
+「盒子里的多边形」）。
 
 ## 验收
 
@@ -135,18 +147,19 @@
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那九条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 182 --panels          # 对照手册时
+$ python tools/manual.py 137 --panels          # 对照手册时
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
 
 ## 材料
 
-- 手册页号按 3.1.12 起算，147 页是第一页；各章范围与源码文件名在 `09-chapter-account.md`。
-  `python tools/manual.py 147` 渲一页，`--panels` 只裁示例面板，`--find "…"` 搜词，依赖
+- 手册页号按 3.1.12 起算，第 13 章是 136–152 页；各章范围与源码文件名在 `09-chapter-account.md`。
+  `python tools/manual.py 137` 渲一页，`--panels` 只裁示例面板，`--find "…"` 搜词，依赖
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`pgfmanual-en-tikz-actions.tex:843-850`（`path picture` 的一整段次序）与
-  `:875`、`:887`、`:901`（三例，第三例是 `\includegraphics`）。都在 `DESIGN.md` 的核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-transformations.tex:59-149`（`x` / `y` / `z` 三个键）与
+  `pgfmanual-en-tikz-coordinates.tex:103-296`（第 137–139 页那八例）。都在 `DESIGN.md` 的核对
+  记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

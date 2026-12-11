@@ -1853,7 +1853,8 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 透明度组、滤镜 | `opacity` 是逐图元属性，组隔离不做 |
 | `<use>`、外部化 | 没有"引用另一段图"的机制；复用由调用方拼数据 |
 | 单位 `cm`/`pt`/`em` | 坐标就是逻辑 px；单位会让每个数都带换算上下文。名字表内部按 pt 换成 px（`width=thin`），但 `width=` 与 `dash=` 的值仍是一个数或一个名字，DSL 里不出现单位 |
-| 3D、透视 | 加一个 z 要动坐标、点、边界、弧长、文字摆放与写出端；要立体图时，调用方先把它投影成二维坐标再写进来，投影矩阵留在调用方 |
+| 3D、透视 | 真正的立体要动坐标、点、边界、弧长、文字摆放与写出端；要立体图时，调用方先把它投影成二维坐标再写进来，投影矩阵留在调用方。TikZ 那三套基向量的写法是另一件事，见下 |
+| `x=` / `y=` / `z=` 与 `xyz` 坐标系 | 数是像素，`(a, b)` 已经是 `a·(1, 0) + b·(0, 1)`，基向量恒为单位阵；改基、三个分量、单位算术都是同一张图的另一种写法（第 137–139 页那六例量过），见下 |
 | 正文里的 `$...$`、富文本 | `row` 是一行里并排几段，公式要显式写 `math "…"`；`text` 不偷偷解析 `$` |
 | `plot`（按公式采样） | 坐标槽里放自由变量 = λ；曲线走数据 |
 | `svg` 操作 | `svg.path` 是输入格式，不是一门作图的语法；真要从 SVG 来，读它的是调用方 |
@@ -1868,6 +1869,23 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 标注的选项表 | `label=` `pin=` 是键（见下），但 `[red]` `[centered]` `[name=…]` `[pin edge=…]` 那套方括号选项、`every label` / `every pin edge` 两套样式都不收：它们改的是标注自己怎么画 |
 | `preaction` / `postaction` | 同一条路径按另一套样式再用一遍；这里写成同坐标的两条语句，见「一条路径用几遍」 |
 | `transform shape` | 外层的角加到节点自己的角上；这里把和写进 `rotate=`，`scale=` 写进 `size=` 与 `font=`，见下 |
+
+### 基向量是单位阵：`xyz` 的三套写法
+
+手册的 `canvas`、`xyz`、`xyz polar` 三套坐标系说的都是"数乘上几根向量"：`(a, b)` 是
+`a·x + b·y`，加第三个分量就是再加上 `c·z`；`xyz polar` 把 `radius` 乘在由 `x`、`y` 两条半轴
+围出的椭圆上（`pgfmanual-en-tikz-transformations.tex:59-149`、
+`pgfmanual-en-tikz-coordinates.tex:127-296`）。这里的数就是像素，默认的 `x`、`y` 是 `(1, 0)`
+与 `(0, 1)`，基向量是单位阵，改基等于把数乘过去，图一样。
+
+第 137–139 页那六例逐张写过、渲过，与印出来的 PDF 对过：`(xyz cs:x=1)` 是 `(60, 0)`；
+`(0, 0, 1)` 是 `(-23.1, -23.1)`，TikZ 的 `z` 默认是 `(-3.85mm, -3.85mm)`；`x=1.5cm`、`y=1cm`
+下 `xyz polar` 的 `radius=2` 从 `(180, 0)` 走到 `(0, 120)`；`x={(0cm,1cm)}, y={(-1cm,0cm)}` 那
+条 `(30:1) … (180:1)` 是默认的六边形转了 90°，`tests/polar.rs` 钉着这一条。单位算术
+（`(2cm, -5mm+2pt)`）同理，写成 `-25.78`。
+
+一处不跟：基改成斜的以后，TikZ 的 `rect` 与 `circle` 跟着变成平行四边形与椭圆；这里的形状
+只认两个角与一个半径，那种图要拆成四条 `line`。这五章没有这样的例子。
 
 ### 一条路径用几遍：`preaction` 与 `postaction`
 
@@ -2013,6 +2031,7 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 | `bend left` | `frontendlayer/tikz/libraries/tikzlibrarytopaths.code.tex:204-221`、`:252-345` | 两端各落在"弦转过弯角"的射线上；控制点 `0.3915 × 距离 × 该端松紧`，两臂都不短于 `min distance`；`bend left=a` 就是 `out=a, in=180−a, relative`（`pgfmanual-en-library-edges.tex:114`） |
 | `loop` 的两端 | `frontendlayer/tikz/libraries/tikzlibrarytopaths.code.tex:142-146`、`:225-230`、`:364-373` | 自环把同一个节点写成 `q.105` 与 `q.75` 两个锚点；不写 `relative` 的 `to` 按绝对角挪控制点；`looseness=8` 与 `min distance=5mm` 在样式里，`every loop` 另加 `->, shorten >=1pt`。手册那台自动机在 `pgfmanual-en-tikz-shapes.tex:1982-2000` |
 | 默认 `shade` 的坡 | `frontendlayer/tikz/tikz.code.tex:628-637` | `axis` 声明的是 0/25/50/75/100bp 五个停点，上下各四分之一是平的，`top` 是 `gray`、`bottom` 是白。PDF 第 183 页渲出来是一条直线坡：1cm 那块方块的像素从 130 一路线性升到 251，两个四分之一处没有平台，所以两色的 `fill=a..b` 与 `\shade` 是同一张图 |
+| 基向量与 `xyz` | `pgfmanual-en-tikz-transformations.tex:59-149`、`pgfmanual-en-tikz-coordinates.tex:127-296` | `x` / `y` / `z` 三根向量，初始 1cm、1cm、`(-3.85mm, -3.85mm)`；`(a,b)` 是 `a·x + b·y`，`(a,b,c)` 再加 `c·z`；`xyz polar` 把 `radius` 乘在 `|x|`、`|y|` 两条半轴围出的椭圆上（`=2` 在 `x=1.5cm`、`y=1cm` 下 30° 落在 `(2.598cm, 1cm)`）。第 137–139 页那六例的 PDF 矢量逐个对上 |
 | `.. controls ..` 的端点 | `frontendlayer/tikz/tikz.code.tex:3230-3240` | 朝相邻控制点裁 |
 | `parabola` | `pgfmanual-en-tikz-paths.tex:691-785`、`basiclayer/pgfcorepathconstruct.code.tex:1261-1310` | 顶点默认在旧的当前点（`bend pos` 是 0），`parabola height` 是 `bend pos=.5` 加一个向上的偏移；两半各一条三次，系数 `.1125` / `.225` 是试出来的，这里换成精确的二次弧 |
 | 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1806` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape`；写在节点自己的选项里则总适用——`rotate=` 因此把字也转过去，只转边的是 `shape border rotate`（`:690-700`）。第 244 页底下那三行量过：第二行的框正着（外层的 `rotate=30` 只转坐标），第三行的 B 是 90+60 |

@@ -482,6 +482,33 @@ group at=(120, 90) {
 </svg>
 <!-- /fig -->
 
+### 第三条轴
+
+图里只有两根轴。立体图的第三条轴是一条写下来的对角线：TikZ 的 `z` 默认是
+`(-3.85mm, -3.85mm)`，按 1cm = 60 算是 `(-23.1, -23.1)`。立方体的每个顶点都是三根轴的倍数
+加起来，前后两个面差一个 `z`，图中右上那条斜边就是这个差，两端各标一个点：从前面的
+`(120, 100)` 到后面的 `(143.1, 123.1)`。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+line (60, 40) (120, 40) (120, 100) (60, 100) close stroke=accent width=1.6;
+line (60, 100) (83.1, 123.1) (143.1, 123.1) (143.1, 63.1) (120, 40) stroke=accent width=1.6;
+line (120, 100) (143.1, 123.1) stroke=accent width=1.6;
+circle (120, 100) r=3 fill=warm;
+circle (143.1, 123.1) r=3 fill=warm;
+```
+
+<!-- fig third-axis -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -180 240 180" width="240" height="180">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 60 -40 L 120 -40 L 120 -100 L 60 -100 Z" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 60 -100 L 83.1 -123.1 L 143.1 -123.1 L 143.1 -63.1 L 120 -40" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 120 -100 L 143.1 -123.1" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<circle cx="120" cy="-100" r="3" fill="#ffb861"/>
+<circle cx="143.1" cy="-123.1" r="3" fill="#ffb861"/>
+</svg>
+<!-- /fig -->
+
 ## 别的点
 
 下面这些坐标不直接给出位置，而是由别的点算出来。改一个数，算出来的点都跟着变。
