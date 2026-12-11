@@ -1,9 +1,9 @@
 # 交接
 
 截至 2026-12-12。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮收 15 章的 `shading=`：`axis` / `radial` / `ball` 三种坡，颜色仍归 `fill=`。账 15 章
-71 / 4 → 72 / 3，顺带改正上一版"第 183 页那三块不在 `codeexample` 里"的记法。仓库没有远端，
-commit 号看 `git log -1`。
+能力。这一轮收 15 章 `Clipping and Fading` 那一节：顶层多了一条 `clip (名字);`，管它下面全部语
+句；`Item::Clip` 的边界同时从"窗与墨的交"改成窗自己的几何。账 15 章 72 / 3 → 74 / 1。仓库没有
+远端，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -84,9 +84,11 @@ commit 号看 `git log -1`。
   颜色三种写法：调色板名、`名字@不透明度`、`#rrggbb`；混色在值位置上的 `mix`。一条路径要
   两种样式时写两条语句（同坐标，谁在前谁在下），`preaction` 与 `postaction` 就是这个意思；
   两条语句各自填一遍，要一个面就写 `paths`。
-- **裁切**：`group clip=形状 { … }` 把一组图元裁在形状或路径的面里，面外那截不进文件。手册的
-  `path picture` 写成两句：形状自己那一句管填与描边，图画在组里（`topics/paths.md` 的
-  「形状自己当窗」）。
+- **裁切**：两处，收的都是一个起了名字的形状或路径。`group clip=形状 { … }` 裁一组图元；
+  顶层一条 `clip (形状);` 裁它**下面**的全部语句，上面画过的不动，两句叠着是取交集。面外那截
+  不进文件；纸是窗的大小，不是露出来那块的大小（187 页那一例的窗不画、纸仍 2cm 见方）。手册
+  的 `path picture` 写成两句：形状自己那一句管填与描边，图画在组里（`topics/paths.md` 的
+  「形状自己当窗」与「窗从这一句往下」）。
 - **纸**：尺寸平时由墨量出来（每条描过的图元各往外半个线宽，双线按最外那道；有尖的图元还含
   那几枚尖的外沿）；描边、填充、影子三样都没写就什么都不画，也不算进纸里——`bbox` 把框
   写下来（两个角加它之前画过的东西，之后的语句照画不再量），`trim left=` / `right=` 把左右
@@ -103,31 +105,25 @@ commit 号看 `git log -1`。
 
 ## 这一轮
 
-**15 章的 `shading=`：`axis` / `radial` / `ball` 三种坡，颜色仍归 `fill=`。账 15 章 72 / 3。**
+**15 章 `Clipping and Fading` 那一节：顶层多了一条 `clip (名字);`，账 15 章 74 / 1。**
 
-- 三个名字是 PGF 声明过的三种铺法（`tikz.code.tex:628-650`）：`axis` 竖着五个停点、最外两个
-  四分之一落在框外；`radial` 的 0bp 在框心、25bp 在框边（`pgfshadepath` 把路径的框铺在
-  25bp…75bp 之间，`pgfcoreshade.code.tex:886-906`）；`ball` 的灯在框心往左上各 10bp，五站
-  是同一个颜色与白、黑相混。颜色不另开 `inner color=` / `outer color=` / `ball color=`：
-  它们与 `fill=` 说同一个面。
-- 代码：`Paint` 加 `Radial { center, edge }` 与 `Ball(Rgba)`，`at` / `fade` 各补两臂；
-  `compile.rs` 的 `shading_of` 一处读名字（`axis` 无 `fill=` 时是灰到白的两色直坡，`radial`
-  取 `fill=a..b` 的两端当心与边，`ball` 要一个色），与 `fill=none` / `shadeangle=` 各有一句
-  矛盾话；`no_fading` 一并挡 `text` / `math` / `row` / `point` 上的 `shading=`；尖的
-  `pgffillcolor` 对三种坡都报"尖只有一个色"。`svg.rs` 写两条 `<radialGradient>`：`radial`
-  用 `r="0.5"` 让外圈落在边中点，`ball` 用 `r="1"` 加 `fx` / `fy="0.3"`。
-- 账：15 章 71 / 4 → 72 / 3。上一版记的"第 183 页那三块是正文里的内联 `\tikz`，不在
-  `codeexample` 里，做出来一例不涨"是记错了：`pgfmanual-en-tikz-actions.tex:966-970` 就是
-  一个 `codeexample`，三行内联 `\tikz` 排出来正是那三块。`axis` 那块本来就画得出
-  （`fill=#808080..#ffffff`），`radial` 与 `ball` 随这一轮收了，三块各一条坡，逐点量过第 183
-  页的面板（`tests/shading.rs` 的 `the_three_panels_on_page_183_are_one_figure`）。
-- 文档：`HELIXLANG.md` §2.3 键表加 `shading` 行、正文新一段「`shading=` 说这层坡怎么铺」、
-  `shadeangle` 改成"仅直坡"、§6「不认的」与 §7 能力表各一行；`DESIGN.md` 新节「三种坡」+
-  核对记录三行 + 库去向与「刻意不跟」改口；`topics/paths.md` 新卡「三种坡」（`HXS_FILL` 出图）、
-  「没有的」改口；09 的汇总、总述句、15 章缺口单与旧记法的更正。
-- 测试 `tests/shading.rs` 十一条：三个名字各写一条定义、颜色仍取 `fill=`、不写 `fill=` 时的
-  三个起手色、`axis` 就是两色直坡、球的五个停点与灯位、`opacity` 五站一起淡、四个错句、
-  两处矛盾、尖不能取坡、`text` 与 `point` 不收、三块合成一图。
+- 这一节三例，前两例（第 186、187 页）缺的是"从这里往下只显示在这块面里"。TikZ 的 `\clip` 是
+  写进状态的路径，这里没有状态，所以裁切说在语句能指到的边界上：组是花括号那里，顶层就是文
+  件剩下的部分。区域取名字，与 `group clip=` 同一张表（`region_named` 一处查），所以形状与
+  路径都能当窗。
+- `Stmt::Clip` 只收一个名字、不带键；进 `Compiler.clips` 记下"读到这儿时写了几件"，最后
+  `close_clips` 从后往前把尾巴折进 `Item::Clip`，两句叠着因此自然取交集（两层 `<g clip-path>`）。
+  `clip` 只在顶层，与 `layer` 互斥，两处各报一句。
+- 顺手改了 `Item::Clip` 的边界：从"窗与墨的交"改成窗自己的几何。PGF 在用掉一条路径当裁切时
+  就 `\pgf@relevantforpicturesizefalse`（`pgfcorepathusage.code.tex:172`），之后的墨不进尺寸、
+  窗自己的几何进。第 187 页量得出：窗 2cm 见方、纸 2cm 见方，看得见的只有 1cm 宽的一弯
+  （面板 62.67pt 与 63.07pt，边框各 5.77pt）。`Bounds::and` 因此没人用了，删掉。
+- 文档：`HELIXLANG.md` §2.2 语句表与一段正文、§2.7「整页的淡出」改口、§7 能力表加一行；
+  `DESIGN.md` 那一节改名「裁切说在两个语句之间的边界上」并把边界二改成窗的大小、加第四条
+  与"叠着取交集"、`(ink.…)` 那节补一条、刻意不跟那行换成整页淡出、核对记录一行；`topics/paths.md`
+  新一节「窗从这一句往下」与一张卡（`HXS_FILL` 出）；09 重数这一节并删一项、README 状态表不动。
+- 测试 `tests/page_clip.rs` 九条：两页那两张图、窗上面照旧、两窗取交集、路径当窗、五种写错、
+  图层、带键、掩膜与那一层各一次；`tests/clip.rs` 的头注与那条边界的说法跟着改口。
 
 ## 还差的
 
@@ -137,10 +133,10 @@ commit 号看 `git log -1`。
   `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、属性动画（1）、`\pgfextra`（2）、
   soft path（1）。这一族大半是路径语法的机制，判法是"拿别的句子重画同样墨迹的图不算这一例
   画得出"（`09` 里写着），动手前逐例说清有没有对得上的写法。
-- **15 章剩下的三例**：页面级的 clip 与 fading（2）、外部图片（1）。
+- **15 章剩下的那一例**：外部图片（`\includegraphics`，1），要一个读图的一端。
 - **17 章**：`node halign header`（1，`code only` 无图）、`foreach` 自己（2）、非线性变换（1）。
-- **另几个输出模型**：动画（1）、图案库其余十五种（20 种收了 5）。`decorations` 的通用机制没收，
-  `coil` 等装饰没有图要。
+- **另几个输出模型**：整页的淡出（0 例要）、动画（1）、图案库其余十五种（20 种收了 5）。
+  `decorations` 的通用机制没收，`coil` 等装饰没有图要。
 - **pt 换算有两套口径**：两支画出来的尖的尺寸用代码里的 `PT`（`60×2.54/72.27`，1pt = 2.1088
   像素，与 `zigzag` / `snake` 同一个数），表里其余尖的尺寸是 `1pt = 4/3`（`src/tips.rs` 的
   注释与 `HELIXLANG.md` §3.1、09 的账都这么写）。两套差 1.58 倍，只在那两支尖上看得出来。
@@ -151,16 +147,13 @@ commit 号看 `git log -1`。
 
 ## 下一轮的候选
 
-- 15 章页面级的 clip 与 fading（2 例）：要「一页纸」这一层，纸从墨量出来，与现在的输出模型
-  不是一条路。
 - 14 章 `every to` / `to path=`（4 例）：四张图都用 `bend` / `curve` / 自环画得出，可那一节教
-  的是 `to` 这个键，账里按"教的是这个键"记缺口。动手前先定判法。
-- 17 章 `foreach` 自己那 2 例（`:301` 三个 `text`、`:311` 十二个框）：改判要先改账的「数法」，
-  等于给 17 章开一个新口径，别顺手做。
-- `shading` 库剩下的铺法（`color wheel`、bilinear 那一族）：库里有声明、这五章没有图，做了
-  一例不涨；要收先找到要它的一张图。
-- 16 章 `cap angle=`（0 例）：`length=` 已经能给同一个数，没有图要它，见 `DESIGN.md` 的
-  「链尾」。
+  的是 `to` 这个键，账里按"教的是这个键"记缺口。要真涨例，得收 `to` 这个算子与 `every to` 那
+  一层默认样式，那是"图是数据不是程序"上的一个口子；动手前先定判法。
+- 15 章外部图片（1 例）：要一个读图的一端，与现在只写图元的出口不是一条路；先定它读什么
+  （位图嵌 `<image>`、还是把 SVG 的路径折进来）。
+- 17 章 `foreach` 自己那 2 例：改判要先改账的「数法」，等于给 17 章开一个新口径，别顺手做。
+- 三件收尾小事：pt 两套口径定一起、`HELIXLANG.md` §9.1 那两条改口、两条坏标题记进提交说明。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
@@ -177,7 +170,7 @@ start`、路径里的作用域与 `current point is local`、`foreach`、`quotes
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那几条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 183                    # 对照手册时
+$ python tools/manual.py 186                    # 对照手册时
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -189,8 +182,8 @@ $ python tools/manual.py 183                    # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`frontendlayer/tikz/tikz.code.tex:596-650`（`shading=` 的三个名字、五站停点与
-  起手色）、`basiclayer/pgfcoreshade.code.tex:886-906`（路径的框铺在 25bp…75bp 之间）、
-  `pgfmanual-en-tikz-actions.tex:966-970`（第 183 页那三块的 `codeexample`）。三处都在
-  `DESIGN.md` 的「三种坡」与核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-actions.tex:1180-1256`（`clip` 这个键与三例）、
+  `basiclayer/pgfcorepathusage.code.tex:167-175`（裁切之后 `\pgf@relevantforpicturesizefalse`）、
+  `basiclayer/pgfcorepathconstruct.code.tex:127-144`（路径构造时就把点记进图框）。三处都在
+  `DESIGN.md` 的「裁切说在两个语句之间的边界上」与核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

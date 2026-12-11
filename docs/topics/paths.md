@@ -1497,7 +1497,8 @@ circle (200, 45) r=30 fill=warm fading="fuzzy ring 15 percent";
 `group clip=窗 { … }` 里的东西只显示在 `窗` 围出的面里，面外那部分不进文件。`窗` 是一个起
 了名字的形状或路径，名字指向画面上已有的东西，所以那句形状自己的墨照常画——不想要就写
 `stroke=none fill=none`，成了一个看不见的窗口。TikZ 的 `\clip` 是写进状态的一句路径，作用到
-它后面所有语句；这里没有那种状态，裁切因此说在组上（`docs/DESIGN.md`「裁切是组的一件事」）。
+它后面所有语句；这里没有那种状态，组的末尾是最先想到的那条边界（`docs/DESIGN.md`「裁切说在
+两个语句之间的边界上」）。顶层还有另一条，见「窗从这一句往下」。
 
 图中的斜线与圆都画得比窗口大得多：线从画布外面穿进来，圆心正好在窗口的右上角上。裁过之后
 只剩窗口里那一块，圆的四分之一落在角上。
@@ -1556,6 +1557,68 @@ rect (24, 24) (216, 136) stroke=text_dim;
 
 窗口那圈细线是另外画的一条 `rect`：`clip=` 只借形状的框，不画它，所以看不见的那句与看得
 见的那句各写各的。
+
+### 窗从这一句往下
+
+`clip (洞);` 说这一句**下面**的语句只显示在 `洞` 围出的面里，上面画过的不动。`洞` 与
+`group clip=` 收的是同一张表里的名字：形状给出它的几何，路径给出它的段。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=20 stroke=border;
+line (0, 164) (240, 164) stroke=text width=3;
+circle (120, 84) r=58 stroke=accent width=1.7 name=hole;
+clip (hole);
+line (-20, 84) (260, 84) stroke=accent width=10;
+rect (-20, 16) (260, 52) fill=warm;
+```
+
+<!-- fig page-clip -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.5 -180.5 243 181" width="243" height="181">
+<defs>
+<clipPath id="clip1">
+<circle cx="120" cy="-84" r="58" fill="none"/>
+</clipPath>
+</defs>
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 20 -0 L 20 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 40 -0 L 40 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 80 -0 L 80 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 100 -0 L 100 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 140 -0 L 140 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 160 -0 L 160 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 200 -0 L 200 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 220 -0 L 220 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -20 L 240 -20" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -40 L 240 -40" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -80 L 240 -80" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -100 L 240 -100" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -140 L 240 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -160 L 240 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -164 L 240 -164" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-miterlimit="10"/>
+<circle cx="120" cy="-84" r="58" fill="none" stroke="#73d9ff" stroke-width="1.7" stroke-miterlimit="10"/>
+<g clip-path="url(#clip1)">
+<path d="M -20 -84 L 260 -84" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
+<rect x="-20" y="-52" width="280" height="36" rx="0" fill="#ffb861"/>
+</g>
+</svg>
+<!-- /fig -->
+
+上面那条横线整条都在，它在 `clip` 之前。下面的粗线与暖色那块只留下圆里的一段，两头的端点停在
+圆上，圆外那截不进文件。
+
+纸的大小由窗定，不由露出来那块定：这里圆是画出来的，它的墨本来就在纸里；把圆那一句写成
+`stroke=none fill=none`，窗看不见了，纸仍是圆的大小。手册 187 页那一例就是这样量的，窗 2cm
+见方，看得见的只有 1cm 宽的一弯。
 
 ### 形状自己当窗
 
@@ -1722,9 +1785,9 @@ rect (ink.south_west) (ink.north_east) width=3 stroke=warm;
   写法）；TikZ 的箭头形状与伸缩在 §16，不在这两章。
 - **钻洞**：`evenodd` 能让自穿路径的中段空出来，但一条语句只有一条连续路径，手册那种
   "矩形里挖一个圆"的多段路径写不出来。
-- **页面级的 fading**：第 15 章其余的动作。裁切这一层已经有两处：`group clip=` 裁一组图元，
-  `bbox` 与 `trim` 定纸的大小。一句自己的淡出有了（「淡出」），管到后面所有语句的那种没有；
-  径向的两支（`circle with fuzzy edge`、`fuzzy ring`）也没有。
+- **整页的淡出**：第 15 章其余的动作。裁切这一层已经有三处：`group clip=` 裁一组图元，
+  `clip` 裁这一句下面的语句，`bbox` 与 `trim` 定纸的大小。一句自己的淡出有了（「淡出」），
+  管到整页的那种没有；径向的两支（`circle with fuzzy edge`、`fuzzy ring`）也没有。
 - **`shading` 的其余铺法**：`axis` / `radial` / `ball` 三个名字收了（「三种坡」）；库里其余
   的铺法（`color wheel`、bilinear 那一族）与内外两层色的键（`inner color=` 一类）没有。
 - **`let` 操作**：手册的 `let \p1=(a) in` 是路径里的临时寄存器，只在那一句里有效；这里的

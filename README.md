@@ -159,7 +159,7 @@ interval bracket, `amp=` and `aspect=` saying how high its tip stands and where
 along the span it sits. `fillrule=` then decides how a fill counts the boundary
 of a path that crosses itself, and `group clip=<name>` shows a group only inside
 the face that name stands for, so what overflows is not written into the file
-at all.
+at all. A `clip (<name>)` on its own says the same for every statement below it.
 
 `nodes.md` opens the chapter on nodes, where the language splits what TikZ keeps
 together: a shape statement carries the words it holds, so `rect … text="abc"`

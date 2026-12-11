@@ -709,6 +709,18 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
+    /// `clip (hole);`
+    ///
+    /// The rest of the picture is shown only inside the face `hole` stands for:
+    /// TikZ's `\clip`, which is a path in the state and cuts every later
+    /// statement of the scope. The name is a shape or a path the figure already
+    /// has, the same two tables `group clip=` reads.
+    Clip {
+        /// The shape or path that is the window.
+        name: String,
+        /// Line the statement starts on, for diagnostics.
+        line: u32,
+    },
     /// `paths 键… { 形状; 形状; … }` — one path built out of several.
     ///
     /// TikZ's one `\draw` with a move-to in the middle. The pieces are shapes
@@ -753,6 +765,7 @@ impl Stmt {
             | Stmt::Layer { line, .. }
             | Stmt::Spacing { line, .. }
             | Stmt::Bbox { line, .. }
+            | Stmt::Clip { line, .. }
             | Stmt::Paths { line, .. }
             | Stmt::Trim { line, .. } => *line,
         }
@@ -3165,6 +3178,27 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 line,
             })
         }
+        // `clip (hole);` — the rest of the picture shows only inside that face.
+        // One name, no keys: what a window shows is not a thing to style, and
+        // its outline is read off the shape the name already stands for.
+        "clip" => {
+            if !keys.is_empty() || !strings.is_empty() {
+                return Err(bad("`clip` 只写一个名字：`clip (hole);`".to_string()));
+            }
+            if coords.len() != 1 {
+                return Err(bad(format!(
+                    "`clip` 要一个名字（一个起了名字的形状或路径），这里给了 {} 个坐标",
+                    coords.len()
+                )));
+            }
+            let Coord::Named(name) = coords.into_iter().next().expect("one") else {
+                return Err(bad(
+                    "`clip` 要一个名字：`clip (hole);`，`hole` 是一个起了名字的形状或路径"
+                        .to_string(),
+                ));
+            };
+            Ok(Stmt::Clip { name, line })
+        }
         // `trim left=0 right=120;` — one statement for TikZ's two picture
         // options, because both cut the same column and an author who writes
         // one usually writes the other.
@@ -3514,10 +3548,10 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
 }
 
 /// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 25] = [
+pub const STATEMENTS: [&str; 26] = [
     "line", "curve", "spline", "bend", "parabola", "brace", "row", "arc", "wedge",
     "rect", "grid", "circle", "text", "math", "point", "meet", "tree", "group", "style",
-    "layer", "spacing", "edges", "bbox", "trim", "paths",
+    "layer", "spacing", "edges", "bbox", "trim", "clip", "paths",
 ];
 
 fn nearest_suffix(word: &str, candidates: &[&str]) -> String {

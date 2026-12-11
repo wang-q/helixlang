@@ -2,9 +2,11 @@
 //!
 //! TikZ's `\clip` is a path drawn into the state, and everything after it in the
 //! scope is cut by that path. A state that lives between statements is the one
-//! thing this language does not have, so the same thought is said at the scope:
-//! a group is shown through a region. The region is a name — a shape or a path
-//! the figure already has — because a region is a thing the drawing owns, not a
+//! thing this language does not have, so the same thought is said at a boundary:
+//! a group is shown through a region. The top of a picture is one such boundary
+//! too, and there it is a statement of its own — `clip (名字);`, which lives in
+//! `tests/page_clip.rs`. The region is a name either way — a shape or a path the
+//! figure already has — because a region is a thing the drawing owns, not a
 //! second way of describing it.
 //!
 //! What this file guards: the held items are held (and only once, in the mask),
@@ -137,10 +139,13 @@ fn a_turned_box_region_is_the_box_that_was_drawn() {
     assert!((y1 - y0 - 100.0).abs() < 1e-3, "高该是 100：{pts:?}");
 }
 
-/// 图有多大看的是看得见的部分：裁掉的那半边不算，区域自己也不算。
+/// 图有多大看的是那个窗：窗里铺满的墨伸不出去，窗外那圈也不进来。PGF 在用掉一条
+/// 路径当裁切时就停止计数（`pgfcorepathusage.code.tex:172`），所以这里是窗自己的
+/// 几何，不是"窗与墨的交"。
 #[test]
 fn the_figure_is_as_big_as_what_it_shows() {
-    // 圆铺满整个区域还多出去一大圈：看得见的墨就是那个窗，窗外的框不进来。
+    // 圆铺满整个区域还多出去一大圈：纸就是那个窗。窗比其他墨都大的那一头，
+    // 见 `tests/page_clip.rs` 的 187 页那一例。
     let fig = ok("rect (0, 0) (100, 100) name=frame stroke=none fill=none;
          group clip=frame { circle (50, 50) r=200 fill=text; }");
     let want = Bounds {

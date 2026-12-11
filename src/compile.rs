@@ -78,6 +78,7 @@ pub fn compile_with_font(
     compiler.declare(&stmts);
     compiler.collect(&stmts, Xf::IDENTITY, font);
     compiler.emit_all(&stmts, Xf::IDENTITY, font);
+    compiler.close_clips();
     let bounds = compiler.frame_bounds(font);
     if !compiler.diags.is_empty() {
         return Err(remap(compiler.diags, &map));
@@ -614,6 +615,11 @@ struct Compiler {
     ink_wanted: bool,
     /// Where `trim left=` / `trim right=` cut that frame.
     trim: Trim,
+    /// Every `clip (名字)` still open: the item to fold everything written after
+    /// it into, and how many items had been written when it was read. Closed
+    /// once the last statement is in, because what a window holds is not known
+    /// until then.
+    clips: Vec<(usize, Item)>,
     /// Where the pieces of a `paths` block collect while the block is being
     /// built. Set exactly while a statement inside one is being read: those
     /// statements draw into here instead of onto the page, and their own keys
@@ -1590,12 +1596,21 @@ impl Compiler {
             }
         };
         let start = key.line.max(line);
-        match self.place_of(&name) {
+        self.region_named(&name, start)
+    }
+
+    /// A name as a face: the shape or the path it stands for.
+    ///
+    /// One lookup for the two ways a window is written — `group clip=名字` and
+    /// `clip (名字)` — because both name the same two tables and a difference
+    /// between them would be a second answer to one question.
+    fn region_named(&mut self, name: &str, line: u32) -> Option<Item> {
+        match self.place_of(name) {
             Some(Place::Shape(shape)) => match region_of_shape(&shape) {
                 Ok(region) => Some(region),
                 Err(why) => {
                     self.diags.push(Diag {
-                        line: start,
+                        line,
                         col: 1,
                         msg: format!("`{name}` 当不了裁切区域：{why}"),
                     });
@@ -1604,18 +1619,18 @@ impl Compiler {
             },
             Some(Place::Point(_)) => {
                 self.diags.push(Diag {
-                    line: start,
+                    line,
                     col: 1,
                     msg: format!("`{name}` 是一个点，裁不出一块面"),
                 });
                 None
             }
-            None => match self.paths.get(&name) {
+            None => match self.paths.get(name) {
                 Some(path) => match region_of_path(path) {
                     Ok(region) => Some(region),
                     Err(why) => {
                         self.diags.push(Diag {
-                            line: start,
+                            line,
                             col: 1,
                             msg: format!("`{name}` 当不了裁切区域：{why}"),
                         });
@@ -1624,7 +1639,7 @@ impl Compiler {
                 },
                 None => {
                     self.diags.push(Diag {
-                        line: start,
+                        line,
                         col: 1,
                         msg: format!("没有叫 `{name}` 的形状或路径，`clip=` 裁不出来"),
                     });
@@ -1677,6 +1692,63 @@ impl Compiler {
         }
     }
 
+    /// `clip (hole);`: the rest of the picture is shown only inside `hole`.
+    ///
+    /// PGF's clip is a path written into the state, and everything after it in
+    /// the scope is cut by it (`pgfmanual-en-tikz-actions.tex:1195-1256`). A
+    /// state that lives between statements is the one thing this language does
+    /// not have, so the cut is said at a boundary a statement can point at: the
+    /// top of the picture, where "everything after" is the rest of the file.
+    /// Inside a group the same thought is `group clip=` — the group's body is
+    /// the rest of *that* scope.
+    ///
+    /// The folding happens in [`Compiler::close_clips`], once the statements it
+    /// holds have been written.
+    fn place_clip(&mut self, name: &str, line: u32) {
+        if self.depth > 1 {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "`clip` 只能在顶层用：组里要裁，写 `group clip=名字 { … }`"
+                    .to_string(),
+            });
+            return;
+        }
+        if !self.splits.is_empty() {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg:
+                    "`layer` 之后不能再写 `clip`：裁切罩的是整幅画剩下的部分，图层会把它\
+                      切成几摞"
+                        .to_string(),
+            });
+            return;
+        }
+        let Some(region) = self.region_named(name, line) else {
+            return;
+        };
+        self.clips.push((self.items.len(), region));
+        // What the region hides cannot be walked to: the end of a stroke inside
+        // it may be outside the window.
+        self.carry = None;
+    }
+
+    /// Folds everything written after each `clip` into that clip.
+    ///
+    /// From the last one back, so a second `clip` lands inside the first: two
+    /// windows intersect, which is what PGF's accumulated clipping does
+    /// (`pgfmanual-en-tikz-actions.tex:1202-1206`).
+    fn close_clips(&mut self) {
+        while let Some((at, region)) = self.clips.pop() {
+            let held = self.items.split_off(at);
+            self.items.push(Item::Clip {
+                region: Box::new(region),
+                items: held,
+            });
+        }
+    }
+
     fn emit(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
         // `(ink.…)` answers with what was drawn *above* this statement, so the
         // box is brought up to date before the statement adds anything.
@@ -1690,6 +1762,7 @@ impl Compiler {
             }
             Stmt::Layer { n, line, .. } => self.switch_layer(*n, *line),
             Stmt::Bbox { a, b, line } => self.set_frame(a, b, xf, *line, font),
+            Stmt::Clip { name, line } => self.place_clip(name, *line),
             Stmt::Trim { left, right, line } => self.cut_frame(*left, *right, *line),
             Stmt::Group { keys, body, .. } => {
                 let line = stmt.line();
@@ -3385,10 +3458,13 @@ impl Compiler {
             // `spacing` was read while parsing, where the coordinates that obey
             // it are written; nothing is left for the drawing.
             | Stmt::Spacing { .. }
-            // `bbox` and `trim` change the frame, which is not an item: they
-            // were read in `emit` and there is nothing here to draw.
+            // `bbox`, `trim` and `clip` change the frame or the window, neither
+            // of which is an item of its own: `bbox` and `trim` were read in
+            // `emit`, and a `clip` folds the items after it once the last
+            // statement is in.
             | Stmt::Bbox { .. }
-            | Stmt::Trim { .. } => {}
+            | Stmt::Trim { .. }
+            | Stmt::Clip { .. } => {}
         }
     }
 
@@ -3407,6 +3483,17 @@ impl Compiler {
             return;
         }
         if n == self.layer {
+            return;
+        }
+        if !self.clips.is_empty() {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg:
+                    "`clip` 之后不能再写 `layer`：裁切罩的是整幅画剩下的部分，图层会把它\
+                      切成几摞"
+                        .to_string(),
+            });
             return;
         }
         if n == self.layer + 1 {
@@ -6949,11 +7036,14 @@ fn shape_bounds(item: &Item, font: &Font) -> Option<Bounds> {
 /// window, and the part of the drawing it shows has to be cut at its edge.
 fn geometry_bounds(item: &Item, font: &Font) -> Option<Bounds> {
     match item {
-        // What a clip shows is what falls inside its region: the figure is as
-        // big as the visible part, so the two bounds meet. Nothing inside the
-        // region is a figure with nothing visible in it.
-        Item::Clip { region, items } => bounds_of(items, font)
-            .and_then(|held| held.and(geometry_bounds(region, font)?)),
+        // A window is as big as the window, not as big as what shows through it:
+        // PGF stops counting the picture's size the moment a path is used as a
+        // clip (`basiclayer/pgfcorepathusage.code.tex:172`), so everything inside
+        // adds nothing and the region's own geometry is what is left. Page 187
+        // measures it: that example's clipping circle is 2cm across, is never
+        // drawn, and the picture is still 2cm square — while the visible lens is
+        // 1cm wide.
+        Item::Clip { region, .. } => geometry_bounds(region, font),
         Item::Line { pts, style, .. } => {
             let mut b = Bounds::point(pts.first().copied().unwrap_or(P::new(0.0, 0.0)));
             for p in pts {
