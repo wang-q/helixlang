@@ -1034,6 +1034,27 @@ TikZ 的 `anchor=` 只有一套词，九个方位加 `base`（`pgfmanual-en-tikz
 公式片段里没有 `id` / `<defs>` / `<style>`（`tests/golden` 审过），所以不需要前缀；这条在测试里
 锁住（"输出里没有 `id=\"`"），否则 ratex 升级换了输出没人发现。
 
+### 顺着路径写的字默认读得正
+
+`sloped` 的字贴着路径走，而路径可以回头。TikZ 在这里有一条规矩：切向的横分量为负就把方向
+整个反过来，再拿它定角度（`pgfcoretransformations.code.tex:481-487` 的
+`\ifdim\pgf@xc<0pt`；曲线那一段在 `:576-583`，判的是同一个符号）。于是向下、向左的每一段，字读起来仍是左到右，倾角是那条直线在纸上的
+斜度。`src/compile.rs` 照这一条做：横分量为负就两个分量都取反，等于零的竖线不动，PGF 判的
+也是严格小于。
+
+一条从右往左的连线，顺着走就是倒着的字。图里常见的回头路是"这条边指回去"，它的标注要读得
+懂，所以默认读得正。手册那张两条线的例子（`pgfmanual-en-tikz-shapes.tex:2016-2021`）就是拿
+它当主题：`$x$` 在往右上的线上面，`$y$` 在往左上的线下面，两个都正着读。这里原来那一版顺着
+路径倒过去，与手册相反，这一轮按手册改了。
+
+`upsidedown` 是那个开关（TikZ 的 `allow upside down`），写在 `text` 上，与 `sloped` 一起写：
+不转那 180°，字跟着路径自己的方向倒过去。不写就是读得正；单独写它报错，因为它说的是一个
+角度怎么来，没有 `sloped` 就没有那个角度。
+
+`above=` / `below=` 用的是同一个方向求左侧法向 `(−ty, tx)`，方向被反过来的时候法向也反，所以
+一条偏水平的回头路上，`above` 仍落在纸面上方。PGF 也是这个次序：先转方向，再用它建节点的
+坐标系，`above` 在那个系里说"上"。两处各转各的，回头路上的标注就会换到另一边。
+
 ## 数据与重复
 
 ### 图是数据不是程序，所以读表在调用方
@@ -1572,6 +1593,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `\pgfpointshapeborder` | 同上 | 路径两端停在形状边界 |
 | `text width` | `pgfmanual-en-tikz-shapes.tex:923` | 定宽 TeX 盒子，断行交给段落算法；`align` 单独也有效 |
 | 排版与量盒的次序 | `tikz.code.tex:1132`、`:3888`；`ref/cetz-0.5.3/src/canvas.typ:198`、`src/draw/shapes.typ:1082` | TikZ 的 `text width` 只记下宽度，断行交给 `minipage`，盒子由 TeX 排出来；CeTZ 用 `std.measure` 量 Typst 排完的内容。两边都是先排版、再量盒，这里先量字、再撑盒 |
+| 回头路上的字 | `basiclayer/pgfcoretransformations.code.tex:481-487`、`frontendlayer/tikz/tikz.code.tex:1097`、`pgfmanual-en-tikz-shapes.tex:2008-2040` | `\pgftransformlineattime` 在 `sloped` 之后判 `\ifdim\pgf@xc<0pt`：为负就把切向两个分量都取反，`allow upside down` 关掉这一下；手册说默认 "text is never upside down"，两条线的例子（`:2016-2021`）靠它 |
 | `plot coordinates` | `pgfmanual-en-tikz-plots.tex:113` | 一列坐标进一条路径，不需要 `foreach` |
 | `plot file` | 同上 `:265-290` | 读 gnuplot 写出的 `.table`；`plot function` 要 gnuplot 与 `--shell-escape` |
 | `ellipse` | `frontendlayer/tikz/tikz.code.tex:3601` | `\pgfpathellipse` 用样条网格逼近，不是 SVG 的 `<ellipse>` |

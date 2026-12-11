@@ -1,8 +1,8 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做的是形状的锚点：`outersep=` 让锚点落在边框外面，`minw=` / `minh=` 各托一边。
-第 17 章因此是 72 / 56（`09-chapter-account.md`）。仓库没有远端，历史都在本地，commit 号看
+能力。这一轮做的是路径上那行字的方向：`sloped` 在回头的路上把字翻正，`upsidedown` 关掉这一下。
+第 17 章因此是 76 / 52（`09-chapter-account.md`）。仓库没有远端，历史都在本地，commit 号看
 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
@@ -36,7 +36,8 @@
 - **描边与填充**：`width=` / `dash=` / `dashphase=` / `cap=` / `join=` / `miterlimit=` /
   `double=` / `core=` / `centers=` / `fill=` / `fill=a..b` / `shadeangle=` / `fillrule=` /
   `opacity=`。
-- **文字与组织**：`text` / `math` / `row`、`sloped` / `above=` / `below=`、`anchor=`；`group`
+- **文字与组织**：`text` / `math` / `row`、`sloped`（回头的路上翻正）/ `upsidedown` /
+  `above=` / `below=`、`anchor=`；`group`
   （`at=` / `rotate=` / `scale=` / `clip=` / `name=` / 局部 `style=`）、`layer`、`spacing`。
 - **数据**：`let`、`$表:字段`、`count` / `item` / `sort` / `points` / `width()`、`--data`、
   `tree` 与 Newick。
@@ -45,35 +46,31 @@
 
 ## 这一轮
 
-第十七章 `Common Options` 那一节的十例这一轮逐个看过：`outer sep` 的两张图与
-`minimum height` 那一张都要"锚点在墨外"或"只托一边"，这里两件都没有。
+路径上那行字，遇上路径回头的时候。TikZ 的规矩是：切向的横分量为负就把整个方向反过来，
+`sloped` 的字因此总从左往右读；保留路径自己方向的开关叫 `allow upside down`
+（`pgfcoretransformations.code.tex:481-487`、`tikz.code.tex:1097`，手册
+`pgfmanual-en-tikz-shapes.tex:2008-2040`）。这里原来两样都没有：字顺着路径倒过去，`above=` /
+`below=` 也落在反的那一边。
 
-- **`outersep=`**：锚点落在边框外面多远，TikZ 的 `outer sep`。`Shape` 不加字段——`span_shape`
-  把 `u` / `v` 各乘 `1 + outersep/半轴`，于是锚点、`(名字.角度)`、停到边框上的路径、`fit` 的
-  四个角与标注的位置一起往外挪，画出来的墨一个像素不动（PGF 也是这么分的：锚点里有这一
-  段，背景路径再减回去，`pgfmoduleshapes.code.tex:953-975`、`:1098-1101`）。
-- **默认是 `0`，不是 TikZ 的半个线宽。** TikZ 的默认值来自节点继承的那条线宽，这里的
-  `width=` 是每条语句自己的事，一个只填色的框写 `width=5` 并不画出线来。半个像素的默认值
-  会挪动每张已有图里每一个锚点，而那个数没有人写过；要就用 `outersep=` 写出来。
-- **`outersep=auto` 报错。** 它要把半个线宽按节点被缩放的倍数除回去，而这里的 `scale=` 只
-  在 `group` 上，节点没有"自己被缩放的倍数"这件事。报错说清它是什么，让人把数写出来。
-- **`minw=` / `minh=`**：TikZ 的 `minimum width` / `minimum height`，各托一边。`min=` 仍是
-  两轴同一个数（`minimum size`），三个一起写取大的；圆的半径只有一条，取两份下限里大的那
-  个（`pgfmoduleshapes.code.tex:1243-1252`）。手册那张 `minimum height=1cm` 的图因此画得
-  出来：高是写下的那个数，宽仍是字撑出来的那一列。
+- **`sloped` 默认翻正。** 切向的横分量为负就把两个分量都取反，再定角度；等于零的竖线不动，
+  PGF 判的也是严格小于。`src/compile.rs` 里只多两行，`rotate` 与法向从此用同一个方向。
+- **`upsidedown`** 是那个开关，裸标志，写在 `text` 上，与 `sloped` 一起写；单独写报错——它说的是
+  一个角度怎么来，没有 `sloped` 就没有那个角度。不写即翻正。
+- **法向跟着转。** `above=` / `below=` 求左侧法向的那个方向也换了，所以偏水平的回头路上
+  `above` 仍落在纸面上方。PGF 也是先转方向、再拿它建节点的坐标系，`above` 在那系里说"上"。
 
-账：`Common Options` 从 4 / 6 改成 6 / 4，17 章 70 / 58 → 72 / 56。`outer sep` 的两张图都算
-能画——第二张（`outer sep=auto`）的三个值写出来就是 TikZ 的默认，画出来是同一张图；不收的
-是 `auto` 那个词。`minimum width` 的 3×2 框与 `minimum size` 的方与圆本来就是 `size=` 与
-`min=` 的另一种写法，这一轮核过。
+账：`Placing Nodes on a Line or Curve Explicitly` 从 10 / 3 改成 12 / 1（那一节只剩自动机的
+自环 `loop above`），17 章 72 / 56 → 76 / 52。另外 2 例不是代码换来的：`Advanced Placement
+Options` 那三例（`above=2pt+3pt`、`.2`、`.2 and 3mm`）逐例量过都画得出——`rect ([yshift=$( 2.67
++ 4 )] 1, 1) anchor=south` 与它同图，算式由 `$( … )` 折、`2.83` 是 2mm 的像素数；缺口单里那行
+与表里一直记的 9 / 2 对不上，删了。那一节因此是 11 / 0、17 章的缺口再少 2。
 
-文档：`HELIXLANG.md` §2.4（方位词那一段提到 `outersep=`）、§2.5（`min=` 三个键与
-`outersep=` 两条）、键表三行、§3 的 `Shape` 一行、§7 的测试对照表；`DESIGN.md` 新增「下限
-是两轴各一个数」与「锚点在边框外面」；`topics/nodes.md` 新增「只托一边」与「锚点在边框外
-面」两张卡（`HXS_FILL=1` 重出）。
+文档：`HELIXLANG.md` §2.4 的「路径上的字」（翻正与法向跟着转）、§3.1 的 `sloped` 与新增的
+`upsidedown` 两行、§7 的测试表；`DESIGN.md` 新增「顺着路径写的字默认读得正」与核对记录一行；
+`topics/nodes.md` 新增「两个人写同一段回头路」一张卡（`HXS_FILL` 重出）。
 
-验收：`cargo fmt`、`cargo clippy --all-targets`（零警告）、53 个测试块全绿，其中
-`tests/outer_sep.rs` 新增 17 条。
+验收：`cargo fmt`、`cargo clippy --all-targets`（零警告）、54 个测试块全绿，其中
+`tests/upsidedown.rs` 新增 10 条。
 
 ## 还差的
 
@@ -99,14 +96,19 @@
 
 ## 下一轮的候选
 
-**17 章「摆放的读法」剩下的长度算式（3 例）**：`above=2pt+3pt` 一类，与不带单位的 `.2`。
-现在 `above=` / `below=` 收一个数，算式要进值那一层（`calc.rs` 的 `$( … )` 只认整句的
-数）。动手前先量：那三例画出来是三个框的距离，手册那一页的矢量坐标核得出每个框的位置。
+**17 章那四个形状（4 例）**：`diamond` / `dart` / `isosceles triangle` / `trapezium`，都在
+`Common Options` 里，那一节因此是 6 / 4。`Shape` 现在只有三条边（盒子、圆与椭圆，见
+`DESIGN.md`「椭圆」一节的第三条），菱形要第四种边界：方位词落在四个顶点上，`(名字.角度)`
+是射线与四条边求交，字框内接的那个盒是半高半宽。动手前先量 230 页那几张图，看着像"`size=`
+的框转 45°"，其实顶点在框边上，尺寸口径要先核。
 
-之后按账挑：17 章剩下的是引号写法 15、标注选项表 10、边的算子 8、另外的输出模型 14，前两
-处判过不做；`fit` 围住树的节点（2 例）要树暴露名字，是一件独立的活，可以单开一轮。第 15 章
-只剩 `preaction` / `postaction`（6）与 `red!20` 混色（2）：前者是"再画一遍"，账里记成另一种
-输出模型；后者要 xcolor 的那一整套颜色名，而这里的调色板只有二十八个名字。
+之后按账挑：`loop above` 的自环（1）、`text height` / `text depth`（1）、`transform shape`
+（2）、`fit` 围住树的节点（2，要树暴露名字，是一件独立的活）；第 15 章只剩 `preaction` /
+`postaction`（6）与 `red!20` 混色（2）。引号写法 15 与标注选项表 10 判过不做。
+
+**三条不是账里的**：尖不进包围盒（`DESIGN.md`「还没有的」，等第一张把尖放在边上的图）；
+实心尖不裁线；`above=` / `below=` 与 TikZ 同名不同义（这一轮只把法向的转向补齐，名字的事还
+没判）。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`
 （`DESIGN.md` 的「刻意不跟 TikZ 的地方」与「盒子与形状」）。
@@ -140,8 +142,9 @@ $ python tools/manual.py 147 --panels          # 对照手册时
 - 尖填什么色：`pgfmanual-en-tikz-arrows.tex:775-857`（先描后填、`open`、`pgffillcolor`），第 199
   与 200 页那两张就是 #50 与 #54；`libraries/pgflibraryarrows.meta.code.tex:975` 是 `Stealth`
   的线端。
-- 这一轮的原文：`outer sep` 整个键在 `pgfmanual-en-tikz-shapes.tex:514-574`，那两张图在第 229
-  页（`python tools/manual.py 229 --panels`）；`minimum height` / `minimum width` /
-  `minimum size` 在 `:588-628`，图在第 230 页；锚点与背景路径两处实现分别是
-  `pgfmoduleshapes.code.tex:953-975` 与 `:1098-1101`，圆的半径夹两次在 `:1243-1252`。
+- 回头路上的字：翻正在 `basiclayer/pgfcoretransformations.code.tex:481-487`（`\ifdim\pgf@xc<0pt`），
+  开关在 `frontendlayer/tikz/tikz.code.tex:1097`，手册的 `sloped` 与 `allow upside down` 两节在
+  `pgfmanual-en-tikz-shapes.tex:2005-2040`，那两条线的图在 `:2016-2021`。同一段判断三处各一份：
+  `lineattime` 在 `:481-487`、`arcaxesattime` 在 `:526-533`、`curveattime` 在 `:576-583`。上一轮
+  那些（`outer sep`、`minimum height`）在 `:514-628`。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

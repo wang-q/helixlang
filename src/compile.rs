@@ -2326,6 +2326,7 @@ impl Compiler {
                     .unwrap_or(Rgba::rgb(0.95, 0.97, 1.0));
                 let rotate = keys.num("rotate", &mut self.diags);
                 let sloped = keys.flag("sloped", &mut self.diags);
+                let upsidedown = keys.flag("upsidedown", &mut self.diags);
                 let above = keys.num("above", &mut self.diags);
                 let below = keys.num("below", &mut self.diags);
                 // `bg=` is TikZ's `node[fill=white]`: the patch a label wears so
@@ -2345,6 +2346,16 @@ impl Compiler {
                         line,
                         col: 1,
                         msg: "`sloped` 与 `rotate=` 只能写一个".into(),
+                    });
+                }
+                // `upsidedown` says what a run that climbs leftwards should read
+                // like; with no `sloped` there is no angle for it to keep.
+                if upsidedown && !sloped {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "`upsidedown` 只与 `sloped` 一起写：它说的是顺着路径写的那一行字要不要翻正"
+                            .into(),
                     });
                 }
                 if above.is_some() && below.is_some() {
@@ -2396,10 +2407,17 @@ impl Compiler {
                     P::new(pos.x, pos.y + valign.shift(face, size, font, lines.len()));
                 let mut rotate = rotate.unwrap_or(0.0);
                 // A point on a path is already in world space, `group` included,
-                // so the group's own turn is not added on top. The normal is the
-                // one to the left of travel, which is "above" a stroke that runs
-                // from left to right.
+                // so the group's own turn is not added on top. A run that
+                // travels leftwards is turned round first, so that the words
+                // read left to right — PGF negates the direction when its `x`
+                // is negative (`pgfcoretransformations.code.tex:481-487`), and
+                // `upsidedown` is the switch that keeps the path's own way.
                 let turn = if let Some((tx, ty)) = tangent {
+                    let (tx, ty) = if sloped && !upsidedown && tx < 0.0 {
+                        (-tx, -ty)
+                    } else {
+                        (tx, ty)
+                    };
                     if sloped {
                         rotate = ty.atan2(tx).to_degrees();
                     }
@@ -6395,7 +6413,7 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 65] = [
+pub const KEY_NAMES: [&str; 66] = [
     "stroke",
     "fill",
     "width",
@@ -6429,6 +6447,7 @@ pub const KEY_NAMES: [&str; 65] = [
     "inline",
     "display",
     "sloped",
+    "upsidedown",
     "above",
     "below",
     "pad",

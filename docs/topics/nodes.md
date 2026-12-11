@@ -925,7 +925,8 @@ text (l, 0.75) "3/4" above=8;
 
 ### 顺着路径斜过来
 
-`sloped` 把字转到路径在那一点的切向上，与 `rotate=` 互斥。
+`sloped` 把字转到路径在那一点的切向上，与 `rotate=` 互斥。切向朝左的那一段先把方向转过来，
+所以字总是从左往右读。
 
 ```hxs
 rect (0, 0) (280, 170) fill=bg;
@@ -946,6 +947,32 @@ text (c, 0.7) "0.7" above=10 anchor=base sloped size=11;
 <!-- /fig -->
 
 曲线两侧的切向陡、中间平，三个字的倾角跟着走。
+
+### 两个人写同一段回头路
+
+两条都从右往左：上一条写 `upsidedown`，字顺着路径自己倒过去；下一条不写，字翻正了仍从左往
+右读。TikZ 把这个开关叫 `allow upside down`。
+
+```hxs
+rect (0, 0) (280, 170) fill=bg;
+line (240, 140) (60, 140) name=a stroke=text_dim;
+line (240, 60) (60, 60) name=b stroke=text_dim;
+text (a, 0.5) "upsidedown" above=10 anchor=base sloped upsidedown;
+text (b, 0.5) "默认" above=10 anchor=base sloped;
+```
+
+<!-- fig sloped-back -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -170 280 170" width="280" height="170">
+<rect x="0" y="-170" width="280" height="170" rx="0" fill="#04060a"/>
+<path d="M 240 -140 L 60 -140" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -60 L 60 -60" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="150" y="-130" transform="rotate(-180 150 -134.8)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">upsidedown</text>
+<text x="150" y="-70" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">默认</text>
+</svg>
+<!-- /fig -->
+
+`above=` 也跟着那一下转：同写 `above=10`，上一条落在线的下面，下一条落在上面。
+
 
 ## 没有的
 

@@ -32,7 +32,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 40 | 35 |
 | 16 Arrows | 111 | 96 | 15 |
-| 17 Nodes and Edges | 128 | 72 | 56 |
+| 17 Nodes and Edges | 128 | 76 | 52 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -121,6 +121,20 @@ f f` 与三角形那支）、`Specifying the Line End` 的 `<<.<->.>>`、`Specif
 `Defining Shorthands` 那 8 例现在名副其实：`-{Stealth[sep] . >>}`、`-{foo[red] . bar}` 与 `>-<` 都要 `.` 或 `<`，过去
 只是按"把尖直接写进 `arrow=` 就是同一张图"记的。
 
+`Advanced Placement Options` 那三例（`above=2pt+3pt`、`above=.2`、`above=.2 and 3mm`）
+这一轮逐例量过，三张都画得出。表里这一节记的是 9 / 2，缺口单里另有一行说三例，两处本来就
+对不上。三例各是一个框，南边落在 `(1,1)` 上面 5pt 或 2mm，写 `rect ([yshift=$( 2.67 + 4 )]
+1, 1) size=… anchor=south` 与它同图：算式由 `$( … )` 折（§2.9.1），`2.83` 是 2mm 的像素数，
+与 `1pt = 4/3` 一样由调用方换算。`and` 那一例取的是竖直的一半，画出来与 `.2` 是同一个框。
+这一节因此是 11 / 0，缺口单里那行删了。
+
+`sloped` 这一轮按 PGF 改了口径：切向的横分量为负时先把方向反过来，再拿它定角度
+（`pgfcoretransformations.code.tex:481-487`），字因此总是从左往右读；`upsidedown` 关掉
+这一下（TikZ 的 `allow upside down`），法向也跟着那个方向走。`Placing Nodes on a Line or
+Curve Explicitly` 那 13 例里，两条线的那一例（`:2016-2021`）一直记在能画里，其实那时画出来
+`$y$` 是倒的，这一轮才真的对上；`allow upside down` 那两例原来靠"这里不翻正"凑巧对上，现在
+要写新键；剩下的是一例自环（`loop above`）。这一节因此是 12 / 1，17 章是 76 / 52。
+
 `spline`（过点曲线）一例也不涨：这五章里与它沾边的只有 15 章 `plot[smooth cycle]` 的双线
 那一例，而那一例同时缺"闭合"与"双线"，补上开口的过点曲线仍画不出那张图。`group name=`
 （组的盒子）同样一例不涨：这五章不围 scope 取包围盒（`local bounding box` 在
@@ -166,10 +180,10 @@ decorations 重排图案。
 | Text Parameters: Height and Depth | 1 | 0 | 1 |
 | Positioning Nodes Using Anchors | 2 | 2 | 0 |
 | Basic Placement Options | 4 | 4 | 0 |
-| Advanced Placement Options | 11 | 9 | 2 |
+| Advanced Placement Options | 11 | 11 | 0 |
 | Fitting Nodes to a Set of Coordinates | 2 | 0 | 2 |
 | Transformations | 2 | 0 | 2 |
-| Placing Nodes on a Line or Curve Explicitly | 13 | 10 | 3 |
+| Placing Nodes on a Line or Curve Explicitly | 13 | 12 | 1 |
 | Placing Nodes on a Line or Curve Implicitly | 1 | 1 | 0 |
 | The Label and Pin Options: Overview | 2 | 2 | 0 |
 | The Label Option | 7 | 3 | 4 |
@@ -192,8 +206,7 @@ decorations 重排图案。
 - **字的排版**：`align=justify`（1）、`tabular`（1）、`node halign header`（1）、
   `text height`（1）。`text width=` 与折行已经落地，`flush left` / `flush right` /
   `flush center` 用 `align=` 加宽度写出来是同一张图。
-- **摆放的读法**：`above=2pt+3pt` 一类长度算式与不带单位的 `.2`（3）。
-- **边的算子**：`edge` 上的引号（5）、自动机里的 `loop above`（1）、`allow upside down`（2）。
+- **边的算子**：`edge` 上的引号（5）、自动机里的 `loop above`（1）。
 - **标注的选项表**：`label={[red]…}` / `{[centered]…}` / `{[name=…]…}`（5）、`every label` 与
   `absolute`（2）、`every pin edge` 与 `pin edge=`（3）、引号写法的 label（10）。键本身
   （`label=` `pin=` `label distance=` `pin distance=`）已经收了。
