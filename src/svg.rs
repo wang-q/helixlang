@@ -8,8 +8,8 @@
 use crate::font::{Face, Font};
 use crate::geom;
 use crate::ir::{
-    Anchor, Arrow, Cap, Figure, FillRule, Item, Join, P, Paint, Rgba, Seg, Style, Tip,
-    TipFill, TipKind, TipMode,
+    Anchor, Arrow, Cap, Figure, FillRule, Item, Join, P, Paint, Rgba, Seg, Style, Tile,
+    Tip, TipFill, TipKind, TipMode,
 };
 use crate::math;
 use crate::tips;
@@ -662,6 +662,10 @@ fn tip_at(out: &mut String, tip: &Tip, seat: Seat, style: &Style) {
             TipFill::Colour(c) => Some(c),
             TipFill::Path => match style.fill {
                 Some(Paint::Solid(c)) => Some(c),
+                // A pattern has no one colour either; the ink its lines are
+                // drawn in is what `Paint::at` answers, and what a tip taking
+                // the path's fill gets.
+                Some(Paint::Pattern { color, .. }) => Some(color),
                 // A gradient is not one colour, so the compiler refuses this
                 // pairing before the writer is handed the figure.
                 Some(Paint::Shade { .. }) | None => ink,
@@ -796,6 +800,13 @@ fn paint(style: &Style, defs: &mut String) -> String {
             ));
             attrs.push_str(&format!("fill=\"url(#{id})\""));
         }
+        // A pattern is a paint server too: one `<pattern>` per use, named as it
+        // is written, the way the gradients above are.
+        Some(Paint::Pattern { tile, color }) => {
+            let id = format!("pat{}", defs.matches("<pattern ").count());
+            defs.push_str(&pattern_def(&id, tile, color));
+            attrs.push_str(&format!("fill=\"url(#{id})\""));
+        }
         None => attrs.push_str("fill=\"none\""),
     }
     // Only a fill counts boundaries, so only a fill carries the rule. `nonzero`
@@ -898,6 +909,118 @@ fn shade_line(angle: f32) -> (String, String, String, String) {
         at(reach * cos),
     )
 }
+
+/// One `<pattern>`: a tile the size PGF gives it, drawn in the pattern's colour.
+///
+/// The tile is PGF's own — a step, a little picture, its lower left corner on
+/// the origin — and a millimetre is six logical pixels here (the figure's sixty
+/// to the centimetre), a TeX point the same `60 × 2.54 ÷ 72.27` a line width
+/// uses. The numbers below are the ones in `pgflibrarypatterns.code.tex`, with
+/// `y` turned over by `down`: SVG's y grows downwards, and the flip is done in
+/// the numbers rather than with a `scale(1 -1)` group because a `<pattern>`
+/// whose tile starts at a negative `y` comes out empty in the browser this
+/// project renders with. Starting the tile at `0` instead moves it a whole tile,
+/// and a pavement cannot tell one tile from the next.
+///
+/// PGF declares each tile with a bounding box larger than its step, which is
+/// how a dot on the tile's corner and a stroke on its edge come out whole: the
+/// tile that owns them lets its ink spill into the neighbours. SVG clips a
+/// pattern's content to the tile instead, so the picture is written at the four
+/// corners of the tile — one copy per corner, the union over the lattice being
+/// the picture PGF draws. A tile whose ink sits clear of its edges needs one
+/// copy, and gets one.
+fn pattern_def(id: &str, tile: Tile, color: Rgba) -> String {
+    let (w, h, body) = match tile {
+        // `dots`: a filled circle of half a point on a three-point lattice.
+        Tile::Dots => {
+            let step = 3.0 * PT;
+            let down = |y: f32| step - y;
+            let r = 0.5 * PT;
+            let mut body = String::new();
+            for (x, y) in [(0.0, 0.0), (step, 0.0), (0.0, step), (step, step)] {
+                body.push_str(&format!(
+                    "<circle cx=\"{}\" cy=\"{}\" r=\"{}\" fill=\"{}\"/>",
+                    fmt(x),
+                    fmt(down(y)),
+                    fmt(r),
+                    color.hex()
+                ));
+            }
+            (step, step, body)
+        }
+        // `fivepointed stars`: a star of one millimetre's radius on a three
+        // millimetre square, its five points at 18°, 162°, 306°, 90° and 234°
+        // from the point one millimetre in from the tile's corner.
+        Tile::Stars => {
+            let step = 3.0 * MM;
+            let down = |y: f32| step - y;
+            let (c, r) = (MM, MM);
+            let mut d = String::new();
+            for (i, deg) in [18.0f32, 162.0, 306.0, 90.0, 234.0].into_iter().enumerate()
+            {
+                let (sin, cos) = deg.to_radians().sin_cos();
+                d.push_str(&format!(
+                    "{} {} {}",
+                    if i == 0 { "M" } else { "L" },
+                    fmt(c + r * cos),
+                    fmt(down(c + r * sin))
+                ));
+            }
+            d.push_str(" Z");
+            (
+                step,
+                step,
+                format!("<path d=\"{d}\" fill=\"{}\"/>", color.hex()),
+            )
+        }
+        // `bricks`: two courses on a four-millimetre square, the joints of the
+        // upper one over the middles of the lower one.
+        Tile::Bricks => {
+            let step = 4.0 * MM;
+            let down = |y: f32| step - y;
+            let pen = 0.8 * PT;
+            let mut d = String::new();
+            for (a, b) in [
+                ((0.0, MM), (4.0 * MM, MM)),
+                ((0.0, 3.0 * MM), (4.0 * MM, 3.0 * MM)),
+                ((MM, 0.0), (MM, MM)),
+                ((3.0 * MM, MM), (3.0 * MM, 3.0 * MM)),
+                ((MM, 3.0 * MM), (MM, 4.0 * MM)),
+            ] {
+                d.push_str(&format!(
+                    "M {} {} L {} {}",
+                    fmt(a.0),
+                    fmt(down(a.1)),
+                    fmt(b.0),
+                    fmt(down(b.1))
+                ));
+            }
+            let mut body = String::new();
+            for (dx, dy) in [(0.0, 0.0), (step, 0.0), (0.0, step), (step, step)] {
+                body.push_str(&format!(
+                    "<path transform=\"translate({} {})\" d=\"{d}\" fill=\"none\" \
+                     stroke=\"{}\" stroke-width=\"{}\"/>",
+                    fmt(dx),
+                    fmt(dy),
+                    color.hex(),
+                    fmt(pen)
+                ));
+            }
+            (step, step, body)
+        }
+    };
+    format!(
+        "<pattern id=\"{id}\" patternUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" \
+         width=\"{}\" height=\"{}\">{body}</pattern>\n",
+        fmt(w),
+        fmt(h)
+    )
+}
+
+/// A TeX point and a millimetre in logical pixels: sixty to the centimetre,
+/// the same scale a line width is written in.
+const PT: f32 = 60.0 * 2.54 / 72.27;
+const MM: f32 = 6.0;
 
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;")

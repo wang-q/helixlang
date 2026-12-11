@@ -6,7 +6,8 @@ use std::sync::Arc;
 use crate::font::{Cut, Face, Font};
 use crate::ir::{
     ANCHORS, Anchor, Arrow, Bounds, Cap, Dash, Figure, FillRule, Heads, Item, Join,
-    MathStyle, P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Style, TipFill, Tips, poly,
+    MathStyle, P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Style, Tile, TipFill, Tips,
+    poly,
 };
 use crate::{geom, math, palette, parse, runs, tips, vars};
 use parse::{Coord, Diag, Key, Leg, Stmt, Value, nearest};
@@ -7057,9 +7058,11 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 67] = [
+pub const KEY_NAMES: [&str; 69] = [
     "stroke",
     "fill",
+    "pattern",
+    "patterncolor",
     "width",
     "dash",
     "arrow",
@@ -7427,7 +7430,7 @@ impl Keys {
         let wrote_ink = items.iter().any(|k| {
             matches!(
                 k.name.as_str(),
-                "stroke" | "fill" | "style" | "text" | "math"
+                "stroke" | "fill" | "pattern" | "style" | "text" | "math"
             )
         });
         Self { items, wrote_ink }
@@ -7827,6 +7830,60 @@ fn paint_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Paint>> {
     color_of(k, diags).map(|c| c.map(Paint::Solid))
 }
 
+/// The tile `pattern=` names.
+///
+/// Three of the library's twelve form-only tiles, and no more: those three are
+/// what the manual's own examples pave a shape with, and a tile nobody has
+/// drawn against would be a shape made up here rather than read
+/// (`docs/DESIGN.md`「图案」). A name outside the three is an error rather than
+/// an empty pavement, because a pattern that silently drew nothing would look
+/// like a shape that was never filled.
+fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
+    let name = match &k.value {
+        Some(Value::Ident(name)) => name.as_str(),
+        _ => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`pattern=` 要一个名字：`dots`、`fivepointed-stars` 或 `bricks`"
+                    .to_string(),
+            });
+            return None;
+        }
+    };
+    let tile = match name {
+        "dots" => Tile::Dots,
+        "fivepointed-stars" => Tile::Stars,
+        "bricks" => Tile::Bricks,
+        "none" => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`pattern=none` 不写就是了；要这块面空着，写 `fill=none`"
+                    .to_string(),
+            });
+            return None;
+        }
+        // The three names are also what a typo is measured against, so a near
+        // miss gets the same "did you mean" a colour name does.
+        _ => {
+            let hint = nearest(name, &["dots", "fivepointed-stars", "bricks"])
+                .map(|n| format!("，是不是 `{n}`？"))
+                .unwrap_or_default();
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!(
+                    "没有叫 `{name}` 的图案{hint}：这里只收了 `dots`、\
+                     `fivepointed-stars` 与 `bricks`"
+                ),
+            });
+            return None;
+        }
+    };
+    Some(tile)
+}
+
 /// One colour by name, with `@alpha` allowed — the reading `color=` gets,
 /// factored out for the inks a string may name inside itself.
 fn ink_named(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<Rgba> {
@@ -7956,10 +8013,48 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     {
         style.stroke = c;
     }
-    if let Some(k) = keys.take("fill")
-        && let Some(c) = paint_of(&k, diags)
-    {
-        style.fill = c;
+    // `fill=` and `pattern=` answer one question — what covers this shape — so
+    // they are read together and the first one written wins, the way every key
+    // here treats a repeat; a style's keys are spliced in after the statement's
+    // own, so a statement's paint overrides the style's.
+    let mut paint = keys.marks(&["fill", "pattern"]).into_iter();
+    if let Some(k) = paint.next() {
+        if k.name == "fill" {
+            if let Some(c) = paint_of(&k, diags) {
+                style.fill = c;
+            }
+        } else if let Some(tile) = tile_of(&k, diags) {
+            style.fill = Some(Paint::Pattern {
+                tile,
+                // TikZ's `pattern color` starts out black; here it starts out
+                // as the ink a statement that writes none of its own gets, or a
+                // pattern on the dark background would be invisible.
+                color: palette::text(),
+            });
+        }
+    }
+    if let Some(k) = keys.take("patterncolor") {
+        // TikZ stores the colour and hands it to the pattern when the options
+        // run, so it does not matter which side of `pattern=` it is written on;
+        // here both orders land in the same place for the same reason.
+        match color_of(&k, diags) {
+            Some(Some(c)) => match &mut style.fill {
+                Some(Paint::Pattern { color, .. }) => *color = c,
+                _ => diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`patterncolor=` 要给图案换颜色，这一句得先有 `pattern=`"
+                        .to_string(),
+                }),
+            },
+            Some(None) => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`patterncolor=` 要一个颜色；不要图案写 `fill=none`".to_string(),
+            }),
+            // `color_of` has already said what is wrong with the value.
+            None => {}
+        }
     }
     if let Some(k) = keys.take("shadeangle") {
         // TikZ's `shading angle` turns the shading, not the shape. It only

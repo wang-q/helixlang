@@ -1,8 +1,8 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做了 `circle` 的 `split`（一道弦把圆拆成上下两半），账因此是 15 章 45 / 30、
-16 章 96 / 15、17 章 87 / 41。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮做了 `pattern=`（三块瓦片铺满一个面），账因此是 15 章 48 / 27、16 章 97 / 14、
+17 章 87 / 41。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -44,7 +44,8 @@
 - **描边与填充**：`width=` / `dash=` / `dashphase=` / `dashexpand`（空档伸缩，图案正好铺满
   整条路径）/ `cap=` / `join=` / `miterlimit=` /
   `double=` / `core=` / `centers=` / `fill=` / `fill=a..b` / `shadeangle=` / `fillrule=` /
-  `opacity=`。颜色三种写法：调色板名、`名字@不透明度`、`#rrggbb`；混色在值位置上的 `mix`。
+  `pattern=`（三块瓦片：`dots` / `fivepointed-stars` / `bricks`）/ `patterncolor=` / `opacity=`。
+  颜色三种写法：调色板名、`名字@不透明度`、`#rrggbb`；混色在值位置上的 `mix`。
 - **文字与组织**：`text` / `math` / `row`、`sloped`（回头的路上翻正）/ `upsidedown` /
   `above=` / `below=`、`anchor=`；`group`
   （`at=` / `rotate=` / `scale=` / `clip=` / `name=` / 局部 `style=`）、`layer`、`spacing`。
@@ -55,56 +56,59 @@
 
 ## 这一轮
 
-`circle split` 落地。账里剩下最大的一件，两个小节一起清零。
+`pattern=` 落地：一个面由一块瓦片铺满。账里 15 章那一小节三例、16 章那面墙一起清零。
 
-- **语法**：`circle … split text="q_1" lower="00"`。`split` 是裸标志，只给 `circle`；下半段另有
-  `lowermath=`，四个 `lower` 开头的键换字号、切面、字面、颜色，不写就取上半段的。
-  `rect` / `ellipse` 上写 `split` 各报一句自己的话（`rectangle split` 不收）。
-- **几何**：弦在竖直正中、两端落在圆上；框是「较宽那行 + 两倍 inset」×「两倍高的那半 + 四倍
-  inset」，半径仍取半对角线，与 PGF 的 `radius` 同源。两段各在自己那半居中，PGF 把字贴着弦
-  往外摆，差别与理由记在 `DESIGN.md`。
-- **弦**：跟着描边走，不跟着 `double` 翻倍、也不填面（PGF 的 `\beforebackgroundpath` 只画一道，
-  第 231 页的 PDF 里量得出）；没有描边的圆没有弦。
-- 测试 `tests/split.rs` 16 条；`topics/nodes.md` 新卡「拆开的圆：一道弦，两段字」；
-  `HELIXLANG.md` §2.2 / §2.3 / §2.5 / §2.7 / §7；`DESIGN.md` 新节「拆开的圆：一道弦，两段字」
-  与三行核对记录。
+- **语法**：`pattern=dots|fivepointed-stars|bricks`（名字照这一层的规矩写成横线）与
+  `patterncolor=`（TikZ 的 `pattern color`，两边先后都一样）。`fill=` 与 `pattern=` 说同一
+  件事，前面那个算；写别的名字报错并列出这三种。
+- **瓦片**：尺寸照 `pgflibrarypatterns.code.tex`——点 3pt 见方一颗半点半径的圆，星 3mm 见方
+  一颗半径 1mm 的五角星（星心离角 1mm），砖 4mm 见方两排、竖缝错开半块。
+- **SVG**：一份 `<pattern patternUnits="userSpaceOnUse">`，一份 `fill="url(#…)"`。PGF 的瓦片
+  边框比步长大，靠邻瓦补全边上的墨；SVG 裁在瓦片里，所以同一幅小图写在瓦片的四个角上
+  （星整颗落在瓦片里，一份就够）。翻转做在数上，不做 `scale(1 -1)`：瓦片从负的 `y` 铺起时
+  那个浏览器把整块面画成空白（记在 `DESIGN.md`）。
+- 测试 `tests/pattern.rs` 19 条；`topics/paths.md` 新卡「图案」；`HELIXLANG.md` §2.3 键表与
+  一段、§2.7、§4.1 白名单、§5.3、§7 测试表；`DESIGN.md` 新节「图案」、两行核对记录、
+  「刻意不跟」那一行改口、库去向的「视觉」一行。
 
-账：17 章 84 / 44 → 87 / 41，`Multi-Part Nodes` 0 → 2、`Text Parameters: Font` 4 → 5，缺口单里
-「多部分节点」那一行删了（`\nodepart` 换成键，`rectangle split` 这五章没有例子）。
+账：15 章 45 / 30 → 48 / 27，16 章 96 / 15 → 97 / 14（`Bending and Flexing` 12 / 5 → 13 / 4），
+缺口单里「pattern（3）」与「墙本身（1）」两行删了。
 
 ## 还差的
 
-- **`pattern`（15 章 3 例）**：要 SVG 的 `<pattern>`，砖墙那一例（16 章，1）也压在它上面；
-  别处的墙是背景，不算。
 - **两支正文字形的尖（16 章 10 例）**：`Computer Modern Rightarrow` 与 `Classical TikZ
   Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字，描出来就是自己发明形状。
 - **另几个输出模型**：`preaction` / `postaction`（6）、`use as bounding box` / `trim left`（6）、
   `remember picture` 与 `current page`（8）、`decorate` 与阴影（2）、`path picture`（2）、
-  `pattern` 之外的两样（`shading=radial` 1、页面级 clip 与 fading 2）、动画（1）。
+  `shading=radial`（1）、页面级 clip 与 fading（2）、动画（1）、图案库其余十七种（20 种收了 3）。
 - **标注的选项表（20）与边的引号（5）**：判过不做，理由在 `DESIGN.md`。
 - **`align=justify`（1）**：写得出，但 SVG 的 `textLength` 加 `lengthAdjust="spacing"` 摊的是
   每个字距，不是词距——排出来是字距拉开，不是两边对齐。要它得让每一行按词摆位置，先想清
   是写进 `Item::Text` 还是多写几条。记在这里，不算做完。
 - **`foreach` 自己（2）**：与「图是数据不是程序」相抵，判过不做。
-- **字跟着 `scale=` 缩**、**梯形的两个角度键**、**飞镖自己那几个锚点**、**尖不进包围盒**、
-  **实心尖不裁线**、**`quick` 的那个扭**、**`tabular`**、**`text` 这个锚点**、**闭合的过点
-  曲线**、**`cap angle=`**、**`ex` 还没进变量表**、**`above=` / `below=` 与 TikZ 同名不同义**、
-  **`rectangle split` 的三段以上**：都还在，判过的不重开。
+- **组的 `rotate=` 转不动图案**、**字跟着 `scale=` 缩**、**梯形的两个角度键**、**飞镖自己那几个
+  锚点**、**尖不进包围盒**、**实心尖不裁线**、**`quick` 的那个扭**、**`tabular`**、**`text` 这个
+  锚点**、**闭合的过点曲线**、**`cap angle=`**、**`ex` 还没进变量表**、**`above=` / `below=` 与
+  TikZ 同名不同义**、**`rectangle split` 的三段以上**：都还在，判过的不重开。
 - **`HELIXLANG.md` §9.1 那两条与现在 PDF 的口径对不上**（都还写着"等 `pdf.rs`"）。
 - **两条提交标题是坏的**：`53df6ed`、`073207d`（`-F` 的文件里 subject 后缺空行）。
+- **`KEY_NAMES` 漂了**：`shape=`、`borderrotate=`、`split=`、`textwidth=` 这些键不在那张
+  「是不是写错了」的表里，只影响提示。补要一次补全，别一个一个加。
 
 ## 下一轮的候选
 
-**`pattern`（15 章 3 例，16 章 1 例）**，账里剩下最大的一件不欠材料的。动笔前先读
-`pgflibrarypatterns.code.tex` 与手册那一节，定三件：
+**`double equal sign distance` 那 3 例（15 章）加 `Implies` 那 1 例（16 章）**，动笔前先记两条
+这一轮核过的：
 
-- 一张瓦片怎么长：`group` 里一条语句画成的一块，还是另立一种图案语句。
-- 瓦片多宽多高、铺出来的原点在哪（TikZ 是 `pattern=crosshatch` 加 `pattern color=` 两个键）。
-- 只有面能铺：描边要不要也铺（TikZ 用 `preaction`，这里不收）。
+- `double equal sign distance` 只是一个距离：`double distance between line centers=0.45ex`
+  （`tikz.code.tex:233`）。这里的 `centers=` 已经能写一个距离，缺的是"0.45 个 x 高"怎么落到
+  一个数上——`ex` 在编译期算得出（`pindistance` 的默认值是 `3ex`，`compile.rs` 的
+  `face.x_height`），要不要另起一个键、`ex` 按哪个字号量，先定这两件。
+- `Implies` **不是字形**，是一支画出来的尖（`pgflibraryarrows.meta.code.tex:757-790`：两条
+  三次曲线拼成一个"⟹"，尺寸全从线宽与内线宽算）。所以它进来不算"把字弄进来"，与那两支
+  CM 字形的尖不是一件事。
 
-先做「两色加线」那一类（砖墙、格子、斜线），边做边看那 4 例里哪几例真涨得动，画不出的
-（阴影里叠图案）留在缺口，写进账。之后是 15 章 `double equal sign distance`（3，两条边按
-各自的线宽让开）；16 章那两支 CM 字形的尖（10）要先把字弄进来，不算能力项。
+之后是账里剩下的输出模型（`preaction` 6 例最大，是另一套模型，先判它值不值）。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
@@ -116,7 +120,7 @@
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那九条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 232 --panels          # 对照手册时
+$ python tools/manual.py 180 --panels          # 对照手册时
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -128,11 +132,10 @@ $ python tools/manual.py 232 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 拆开的圆：手册 231–233 页（`pgfmanual-en-tikz-shapes.tex:720-785`，Font 那一例在 `:855-860`）；
-  形状在 `libraries/pgflibraryshapes.multipart.code.tex:23-179`（`\nodeparts`、`\radius`、
-  `\beforebackgroundpath` 三道弦）。
-- `pattern`：手册 15 章那一节，库在 `tex/generic/pgf/libraries/pgflibrarypatterns.code.tex`，
-  meta 版是同一目录的 `pgflibrarypatterns.meta.code.tex`。
+- 图案：瓦片在 `libraries/pgflibrarypatterns.code.tex`（`dots` `:72`、`fivepointed stars`
+  `:90`、`bricks` `:121`），手册那一节在 180 页（`pgfmanual-en-tikz-actions.tex:692-750`），
+  键在 `tikzlibrarypatterns.code.tex:7-19`；第 179 页的 PDF 里三个 pattern 对象是
+  `XStep 2.9888`、`8.50394`、`11.33858`（大点），与 3pt / 3mm / 4mm 逐位对得上。
 - 自环：`tikzlibrarytopaths.code.tex:142-146`（`\tikz@to@modify` 把节点写成 `q.105`）、
   `:225-230`（绝对角挪控制点）、`:364-373`（`loop` 的三个样式）；手册那台自动机在
   `pgfmanual-en-tikz-shapes.tex:1982-2000`，印在第 247 页。

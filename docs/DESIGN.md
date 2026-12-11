@@ -945,6 +945,47 @@ PGF 的算法四步（`tikz.code.tex:154-186`）：相位换成 `max(on − phas
 能分辨两者的只有一条自己穿过自己的路径；手册演示它用的是"一条路径里一个矩形加一个圆"，
 那要两段子路径，一条语句装不下，所以 `paths.md` 那张卡改用自穿的五角星，同一个规则。
 
+### 图案：三块瓦片，挂在图的原点上
+
+一个面可以是"一块小图重复铺满"。TikZ 的那个面是一种 paint server，`pattern=` 报名字、
+`pattern color=` 报颜色（`pgfmanual-en-tikz-actions.tex:713-742`）；SVG 那边是
+`<pattern>` 加 `fill="url(#…)"`，两边说的是同一件事，所以这里也只加这两个键。
+
+三块瓦片，一块一块按 `pgflibrarypatterns.code.tex` 抄：
+
+| 名字 | 步长 | 内容 | 出处 |
+| --- | --- | --- | --- |
+| `dots` | 3pt | 半点半径的圆，落在每个格点上 | `:72-76` |
+| `fivepointed-stars` | 3mm | 半径 1mm 的五角星，星心在格里 1mm 处，顶点按 18°、162°、306°、90°、234° | `:90-100` |
+| `bricks` | 4mm | 两排砖：横缝在 1mm 与 3mm，竖缝错开半块 | `:121-138` |
+
+收这三种，不收另外十七种：库里有十二种只给形状的与八种自带底色的，这五章的例子只用得上
+这三种（`09-chapter-account.md`），别的抄进来没有一张图能核对。名字也不照抄 TikZ 的空格，
+按这一层的规矩写成横线（`loosely-dash-dot` 那一族同一个写法）。
+
+**PGF 的瓦片边框比步长大，SVG 的裁剪比瓦片小。** `dots` 声明的是 `(-1pt,-1pt)` 到
+`(1pt,1pt)`、步长 3pt，所以角落上那颗圆由邻瓦补完整；`bricks` 的边框到 5mm、步长 4mm，
+同理。SVG 把图案的内容裁在瓦片里，补偿的办法是把同一幅小图写在瓦片的四个角上（`translate`
+一份到每个角），整张格子上的并集就是 PGF 画的那一幅。星整颗落在瓦片里，一份就够。
+
+**瓦片从哪儿铺起。** PGF 把图案挂在图的原点上（`\pgfsetfillpattern` 之后的 CTM），这里也
+挂在图的 `(0, 0)`：`patternUnits="userSpaceOnUse"`、`x=0`、`y=0`。两处不同：
+
+- 组里写 `rotate=` 时，TikZ 连图案一起转（图案是 CTM 的一部分），这里不比。这一层的组在
+  写出前就把坐标摊成纸面坐标，图案挂在纸面的原点上。没有图需要它，先记着。
+- SVG 的 y 向下，PGF 的 y 向上。翻转做在数上（纵坐标取"瓦片高减它"），不做在
+  `scale(1 -1)` 上：瓦片的 `y` 写成负数或内容外面套一个翻转的组，这个仓库用来核对 PNG 的
+  那个浏览器都把整块面画成空白。把瓦片从 0 铺起只是挪了一整块，格子本身看不出差别。
+
+**一句只有一种面。** `fill=` 与 `pattern=` 回答同一个问题，两个都写时前面那个算，与这一层
+别的重复键相同；样式里的键排在这句自己的后面，所以这句写的总能盖住样式。手册的"先平涂、
+再铺图案"是两句写在同一个形状上的语句（`:746-751`），这里照做，`pattern=` 的瓦片不带底色
+正好让下面那层透出来。
+
+**颜色从哪来。** 不写 `patterncolor=` 时用的是默认墨，不是 TikZ 的黑色：黑线在深底上什么
+也看不见。`opacity=` 淡的是瓦片里那道墨；瓦片没有底色，所以淡墨就是淡整块面。
+`fill=pgffillcolor` 的尖取的是这个颜色，与 `Paint::at` 给一个面拣的那一个色相同。
+
 ## 名字与路径
 
 ### 两张表
@@ -1617,7 +1658,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | shading 的其余形状 | 只有线性的两色渐变（`fill=a..b`，方向 `shadeangle=`）；`ball`、`radial` 与内外两层色要另一条 paint server |
 | `shade` 这个词 | 默认那条坡就是 `#808080` 到白，写 `fill=#808080..#ffffff` 是同一张图（第 183 页量过，见核对记录）；收这个词等于给一个面添第二种说法 |
 | `red!20` 的混色写法 | 混色只有值位置上那一处：`mix(甲, 乙, 量)`，参数是颜色名或 `#rrggbb`。`!` 是 xcolor 的简写，收它要先把 xcolor 那十几个名字搬进调色板；`red!20` 写成 `mix(#ffffff, #ff0000, 0.2)` 已经是同一个数（`#ffcccc`），两刀是两重 `mix` |
-| pattern | 输出白名单里没有；加进来要把 SVG 的 `<pattern>` 纳入 IR |
+| pattern 的其余十七种 | 三块瓦片已经收了（「图案」）。另九种只给形状（线、格、棋盘……）、另八种自带底色，这五章的 417 个例子里没有一例用到，抄进来没有图可以核对 |
 | 透明度组、滤镜 | `opacity` 是逐图元属性，组隔离不做 |
 | `<use>`、外部化 | 没有"引用另一段图"的机制；复用由调用方拼数据 |
 | 单位 `cm`/`pt`/`em` | 坐标就是逻辑 px；单位会让每个数都带换算上下文。名字表内部按 pt 换成 px（`width=thin`），但 `width=` 与 `dash=` 的值仍是一个数或一个名字，DSL 里不出现单位 |
@@ -1675,7 +1716,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 坐标计算 | `calc`、`through`、`intersections`、`fixedpointarithmetic` | `calc` 的 `!t!` / `!1cm!` / `!角度:` / 投影都收了（§坐标与代数），坐标前的 `[shift=]` 也收了；`through` 是 `circle … through=`；`intersections` 的通用版不做（圆/线/线三对已由 `meet` 闭式覆盖） |
 | 布局 | `positioning`、`fit`、`matrix`、`chains`、`trees`、`mindmap`、`graphs`、`automata`、`petri`、`er`、`circuits`、`folding`、`rdf` | 全是程序式布局。对应物是 `let` + 序列 + `tree`（布局在 Rust 里算，图只收结果）；`fit` 与 `(名字 below 42)` 是其中两个不需要迭代的特例，已经做了；`matrix` 的一行是 `row` |
 | 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`；蛇形只做了两点开口线的 `wave=`，括号是 `brace` 一条语句 |
-| 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 只有线性两色（`fill=a..b`）；径向、球面、图案、阴影都各要一套 |
+| 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 只有线性两色（`fill=a..b`）；`patterns` 里的三块瓦片收了（`pattern=`，见「图案」），其余十七种与带参数的 `patterns.meta` 没有收，径向、球面、污点、阴影一样都没有 |
 | 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`，接起来是折线，穿过这列点是 `spline`（`plot[smooth]` 那一半；闭合的、按公式采样的都没有）；散点标记等第一张要它的图 |
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那四条（`diamond`、`isosceles triangle`、`dart`、`trapezium`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在「盒子里的多边形」与「边框自己的角」；`trapezium` 的两个角度键还没有，写死 60° |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` / `angles` 要它时按锚点写；`svg.path` 是输入格式 |
@@ -1809,6 +1850,9 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | CeTZ 的样式合并 | `ref/cetz-0.5.3/docs/basics/styling.mdx:38`、`:68` | `set-style` 与 Typst 的 set rule 同义；三层 `function > element type > global`，`auto` 取父层 |
 | CeTZ 的投影 | `ref/cetz-0.5.3/src/draw/projection.typ:166` | `_projection` 收 `sorted` 与 `cull-face`，4×4 矩阵在 ctx 里 |
 | 尖的四个位置 | `basiclayer/pgfcorearrows.code.tex:64-84`、`:717-724` | `settipend` / `setbackend` / `setlineend` / `setvisualtipend`；`flex` 让视觉的那一对落在路径上；视觉后沿默认等于后角，`Stealth` 改记 `inset`（`libraries/pgflibraryarrows.meta.code.tex:994`） |
+| 三块瓦片 | `libraries/pgflibrarypatterns.code.tex:72-76`、`:90-100`、`:121-138` | `dots` 是 `(-1pt,-1pt)`–`(1pt,1pt)`、步长 3pt、半点的实心圆；`fivepointed stars` 是 `0`–`3mm`、步长 3mm，星心 `(1mm,1mm)`、半径 1mm，五个顶点按 18°/162°/306°/90°/234°；`bricks` 是 `(-1pt,-1pt)`–`5mm`、步长 4mm、线宽 0.8pt，横缝在 1mm 与 3mm，竖缝 `x=1mm`（0–1mm、3–4mm）与 `x=3mm`（1–3mm） |
+| 图案库有多少种 | 同上 `:15-140`、`:151-240` | 十二种 `\pgfdeclarepatternformonly`（只给形状）加八种 `\pgfdeclarepatterninherentlycolored`（自带底色），共二十种 |
+| 图案的 CI 与锚 | `basiclayer/pgfcorepatterns.code.tex:207-280`、`frontendlayer/tikz/libraries/tikzlibrarypatterns.code.tex:7-19` | 颜色是每次用的时候传进去的（`\pgfsetfillpattern{#1}{#2}`），所以 `pattern color` 与 `pattern` 谁先写都一样；`\tikz@pattern@color` 初始 `black`，`\tikz@pattern` 初始 `dots` |
 | 尖的三种摆法 | `pgfmanual-en-tikz-arrows.tex:995-1312`、`:1185-1190`、`:1239-1247` | `quick` 沿端点切线平移；`flex` 把尖转到视觉后沿落在曲线上，系数 0 照切线、1 照弦，中间插值；`flex'` 改量到整支的后角（"ultimate back end"），所以转得多一点 |
 | `bend` 的映射 | `libraries/pgflibrarycurvilinear.code.tex:284-299`、`basiclayer/pgfcorearrows.code.tex:169-172` | 默认 `bending mode=orthogonal`：尖的局部 `(x, y)` 送到沿曲线量 `x`、再沿法向偏 `y` 的那点；另有 `polar`（保到原点的距离）与 `none` |
 | 混用与沿曲线裁边 | `pgfmanual-en-tikz-arrows.tex:1453-1460`、`:1147-1160`、`basiclayer/pgfcorearrows.code.tex:801` | 一端有一支 `flex` / `flex'` / `bend`，同端其余 `quick` 一并按 `flex`，起止两段各判；`flex` 的裁边沿曲线量（那里把 `\pgf@precise@shorteningtrue`），手册说 `quick` 则"变形"了曲线 |

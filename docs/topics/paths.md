@@ -1211,6 +1211,41 @@ rect (136, 15) (236, 75) fill=accent..track shadeangle=90 stroke=text_dim;
 落在左沿，第二个落在右沿。角度是按形状自己的框算的，宽高不等的框上斜着的渐变会被拉伸；
 TikZ 也把渐变铺满外接矩形，两边的变形一样。
 
+### 图案
+
+一个面也可以是一块瓦片铺满。`pattern=` 写瓦片的名字，这里收了三种：`dots`（3pt 见方一颗
+点）、`fivepointed-stars`（3mm 见方一颗五角星）、`bricks`（4mm 见方两排砖）。瓦片本身不带
+底色，画的只有它自己的墨，墨色由 `patterncolor=` 给；不写就是默认墨。手册的 `pattern color`
+也是同一个键（`pgfmanual-en-tikz-actions.tex:735`）。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+circle (56, 45) r=32 pattern=dots patterncolor=warm stroke=text_dim;
+rect (112, 15) (236, 75) fill=track stroke=none;
+rect (112, 15) (236, 75) pattern=bricks stroke=text_dim;
+```
+
+<!-- fig pattern -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<defs>
+<pattern id="pat0" patternUnits="userSpaceOnUse" x="0" y="0" width="6.33" height="6.33"><circle cx="0" cy="6.33" r="1.05" fill="#ffb861"/><circle cx="6.33" cy="6.33" r="1.05" fill="#ffb861"/><circle cx="0" cy="0" r="1.05" fill="#ffb861"/><circle cx="6.33" cy="0" r="1.05" fill="#ffb861"/></pattern>
+<pattern id="pat1" patternUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><path transform="translate(0 0)" d="M 0 18 L 24 18M 0 6 L 24 6M 6 24 L 6 18M 18 18 L 18 6M 6 6 L 6 0" fill="none" stroke="#f2f7ff" stroke-width="1.69"/><path transform="translate(24 0)" d="M 0 18 L 24 18M 0 6 L 24 6M 6 24 L 6 18M 18 18 L 18 6M 6 6 L 6 0" fill="none" stroke="#f2f7ff" stroke-width="1.69"/><path transform="translate(0 24)" d="M 0 18 L 24 18M 0 6 L 24 6M 6 24 L 6 18M 18 18 L 18 6M 6 6 L 6 0" fill="none" stroke="#f2f7ff" stroke-width="1.69"/><path transform="translate(24 24)" d="M 0 18 L 24 18M 0 6 L 24 6M 6 24 L 6 18M 18 18 L 18 6M 6 6 L 6 0" fill="none" stroke="#f2f7ff" stroke-width="1.69"/></pattern>
+</defs>
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<circle cx="56" cy="-45" r="32" fill="url(#pat0)" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<rect x="112" y="-75" width="124" height="60" rx="0" fill="#73d9ff29"/>
+<rect x="112" y="-75" width="124" height="60" rx="0" fill="url(#pat1)" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+左边的圆铺的是点，颜色换成 `warm`。右边是两个同尺寸的框：先平涂一层 `track`，再把砖铺在
+上面。一句只有一种面，`fill=` 与 `pattern=` 写在一起时前面那个算，所以"底色加图案"是两句
+写在同一个框上的语句，与手册 180 页先 `\fill[red]` 再 `\pattern[...]` 是同一个做法。
+
+瓦片挂在整张图的原点上，一组里写 `rotate=` 转不动它。这一点与 TikZ 不同，TikZ 把图案跟
+路径一起转（`docs/DESIGN.md`「图案」）。别的名字报错并列出这三种：图案库里另有十七种（线、
+格、棋盘那九种只给形状，另八种自带底色），这五章的例子里没有一例用到，就没有收。
+
 ### 数圈
 
 一条闭合的路径可以自己穿过自己。`fillrule=nonzero` 数方向：顺时针一圈与逆时针一圈互相

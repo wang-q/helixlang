@@ -553,6 +553,8 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `stroke` | 颜色或 `none` | `none`；语句一个墨键都没写时补一条 `stroke=text`（见下「默认墨」） |
 | `fill` | 颜色、`上..下`（两色渐变，方向由 `shadeangle=` 转）或 `none` | `none` |
 | `fillrule` | `nonzero` / `evenodd`：一条自己穿过自己的闭合路径，面怎么数圈（见下「数圈」）；TikZ 是两个不带值的开关 `nonzero rule` / `even odd rule` | `nonzero` |
+| `pattern` | 名字：`dots` / `fivepointed-stars` / `bricks`：这个面是一块瓦片铺满，而不是一种颜色（见下「图案」）。与 `fill=` 说同一件事，两个都写时前面那个算 | 无 |
+| `patterncolor` | 颜色：瓦片自己那道墨的颜色，TikZ 的 `pattern color`；写在 `pattern=` 前后都一样 | `text`（默认墨） |
 | `width` | 数（逻辑像素），或一个名字：`ultra-thin` `very-thin` `thin` `semithick` `thick` `very-thick` `ultra-thick`，依次是 0.1 到 1.6pt，TikZ 的七个命名线宽 | `1.0` |
 | `dash` | 一串长度，交替画与不画（`a,b` 或 `(a,b,c,d)`），或一个名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案 | `solid` |
 | `dashphase` | 数（仅虚线）：图案从第几段开始，TikZ 的 `dash phase`；SVG 的 `stroke-dashoffset` 数的也是这个距离，数照抄 | `0` |
@@ -763,11 +765,22 @@ bevel。上限是 `miterlimit=`，TikZ 的 `miter limit`，初始值 10，要一
 `nonzero rule` / `even odd rule`（`pgfmanual-en-tikz-actions.tex:762`、`:804`），这里收成
 一个带值的键，默认是前者，也就是 SVG 的默认。
 
+**图案。** `pattern=` 让一个面由一块瓦片铺满。三块瓦片，尺寸照 `pgflibrarypatterns.code.tex`：
+`dots` 是 3pt 见方一颗点，`fivepointed-stars` 是 3mm 见方一颗半径 1mm 的五角星，
+`bricks` 是 4mm 见方两排砖。瓦片本身不带底色，画的只有它自己的墨，颜色由 `patterncolor=`
+给（TikZ 的 `pattern color`，`:735`），不写就是默认墨。图案库另有十七种，这五章的例子里
+没有一例用到，没有收；写别的名字报错并列出这三种。
+
+`fill=` 与 `pattern=` 说同一件事，两个都写时前面那个算，与别的重复键相同。所以"先平涂
+一层、再铺一层图案"是两句写在同一块面上的语句（手册 180 页的 `\fill[red]` 加
+`\pattern[pattern color=white,pattern=bricks]` 就是这个做法）：瓦片不带底色，下面那层
+因此透得出来。`pattern=none` 不是"不铺"，要空着写 `fill=none`。
+
 **默认墨。** 一条画得出东西的语句，一个墨键都没写时，描一条 `stroke=text`：`line` `curve`
 `bend` `arc` `rect` `circle` `ellipse` `grid` `wedge` `tree` 都是这样。`point … dot` 是 `fill=text`，
 它画的就是一小片墨。
 
-写了 `stroke=`、`fill=`、`style=` 中的任意一个，就不再补：`rect (0, 0) (240, 180) fill=bg;`
+写了 `stroke=`、`fill=`、`pattern=`、`style=` 中的任意一个，就不再补：`rect (0, 0) (240, 180) fill=bg;`
 只铺面，不出边框。形状里的 `text=` / `math=` 也算写了，`rect … text="x"` 是一个有字没有框的
 盒子，也就是 TikZ 的 `\node {x}`。不写 `dot` 的 `point` 什么都不画，它是 `\coordinate`：
 记一个位置。
@@ -1389,8 +1402,8 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 - **变量只有 `$名字` 一种**（§2.9），算术只在 `let` 的右边与 `$( … )` 里（§2.9.1）：
   `text (0, $x + 12)` 仍然报错，要写 `text (0, $( $x + 12 ))`。没有拼接、没有类型推断、
   没有条件、没有运行期求值。
-- 页面级的裁剪：`group clip=` 裁的是一组图元，图超出 `size` 时仍然溢出。渐变、图案、
-  透明度组、滤镜、`<use>` 也都没有。
+- 页面级的裁剪：`group clip=` 裁的是一组图元，图超出 `size` 时仍然溢出。径向渐变、透明度组、
+  滤镜、`<use>`、图案库其余十七种瓦片也都没有（`pattern=` 只收三块，§2.3「图案」）。
 - 装饰：`decorations` 的通用机制（沿路径撒标记）、snake 的其余形态、箭头库的
   `/.tip`（给一支尖起名字）、`tips` 的"不画路径只放尖"（`\path[tips]`）——十支现成的形收了，
   自定义的没收，见 §3.1「箭头样式」；`tips=` 这个键本身收，它管的是尖的去留，不是路径的去留。`brace` 是一条语句，不是装饰器，见 §2.2。
@@ -2241,12 +2254,17 @@ SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给
 
 ```text
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="minx -maxy w h" width height>
-<path d="M … L … C … A … Z" fill stroke stroke-width stroke-dasharray stroke-linecap stroke-linejoin stroke-miterlimit>
+<path d="M … L … C … A … Z" fill stroke stroke-width stroke-dasharray stroke-linecap stroke-linejoin stroke-miterlimit fill-rule>
 <rect x y width height rx>
 <circle cx cy r>
 <text x y [transform="rotate(a cx cy)"] font-family font-size text-anchor fill>…</text>
 <g transform="translate(x y)">…</g>              <!-- 只在 math 片段里 -->
+<g clip-path="url(#…)">…</g>                     <!-- group clip= -->
+<defs><linearGradient>…<pattern>…<clipPath>…    <!-- 用一次定义一份 -->
 ```
+
+`fill` 除了颜色，还可以是 `url(#…)`：渐变与图案各是一份 paint server，定义在顶上的 `<defs>`
+里；`<pattern>` 的内容是 `<path>` 与 `<circle>`，单位与画布相同（`patternUnits="userSpaceOnUse"`）。
 
 公式**不再**是嵌套的 `<svg>`。以前每个公式是一份"文件里的文件"：浏览器会进去，栅格化工具与
 Illustrator 的某些导出路径不认，图上就少一块。片段的单位本来就是逻辑像素（排版时已经按最终
@@ -2311,8 +2329,10 @@ IR 是唯一的契约，任何渲染端都只认 `Item`。集成时只需要守�
 ### 5.3 填充与描边
 
 `Style` 里 `fill` / `stroke` 都是 `Option`；`Path.closed` 只描述"这一笔画是否收口"。描边
-按 `closed` 决定是否补最后一段；填充的闭合规则见 §10.3。消费方遇到 `MathPart::Path` 要么
-画，要么明说画不了，不许留白。
+按 `closed` 决定是否补最后一段；填充的闭合规则见 §10.3。`fill` 是 `Paint`：平涂、两色渐变，
+或一块瓦片（`Paint::Pattern`，带 `Tile` 与那道墨的颜色，§2.3「图案」）。瓦片的形是写出端
+的事，与尖的形一样，IR 只给名字（§10.2）。消费方遇到 `MathPart::Path` 要么画，要么明说
+画不了，不许留白。
 
 ### 5.4 文字落在基线上
 
@@ -2392,13 +2412,14 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 拆开的圆 | 弦在正中且是直径、两段各在自己那半的正中、框是两倍高的那半加四份 `inset`（半径取半对角线）、下半段自己的颜色与字号切面、不写就跟上半段、弦不跟 `double` 走、转过组里跟着转、写下的 `r=` 仍贴在正中、两段各只能一段字、只写 `split` 或只写 `lower=` 报错、`rect` 与 `ellipse` 各自报错 | `tests/split.rs` |
 | 墨 | 一条语句自己有没有墨、`fill=` 不出边框、`style=` 算说过话、字也算墨、`stroke=none`、箭头要有一条描边、`opacity` 与补的那条墨 | `tests/ink.rs` |
 | 有名字的线宽与虚线 | 七个名字各是各的点数、名字与它的数画出同一张图、负数与不认识的名字报错、十三个图案各自的对数与间隔、带点的图案点长取自线宽、四个数的图案原样写进 `stroke-dasharray`、`solid` 是没有图案、奇数个与太长的图案被拒 | `tests/style.rs` |
+| 图案 | 三块瓦片的尺寸与内容（点铺到瓦片四角、星整颗落在瓦片里、砖的两排与四份）、默认墨与 `patterncolor=` 两头都算、`fill=` 与 `pattern=` 前面那个算且这句盖住样式、一处一份 `<pattern>`、`opacity` 淡瓦片的墨、尖取图案的墨、手册 180 页两例与 16 章那面墙、认不得的名字（含候选）与 `pattern=none` 与裸 `pattern` 与没有图案的 `patterncolor=` 各自报错 | `tests/pattern.rs` |
 | 虚线铺满 | 空档分掉剩下的长度、图案挪一段画、正好整除时只挪不伸、量的是路径自己的长（戴不戴尖一样）、圆按周长、手册第 176 页那四条线的四个数、多段图案与没有图案与写了值各自报错 | `tests/dash_expand.rs` |
 | 形状自己转 | 盒子转过去还是那个盒子（四条边、中点不动、角各转了那个角）、字跟着转（正负都写）、方位词与角度坐标跟着转、连线仍停在转过的边上、组的转向叠在上面、转轴是写下的那个点（`anchor=west` 钉住西边中点）、两个角与 `fit` 绕中心、椭圆转成四段曲线且点在曲线上、`circle` 不收、零度一个字节不动、边界跟着转、`style=` 里能写、列表被拒 | `tests/rotate.rs` |
 | 椭圆 | `size=` 是两条轴的全长、字撑开时半轴乘 `√2`（四角落在曲线上）、写死的尺寸按四角判、`min=` 是半轴的下限、边词/角词/角度三种方位、横线与斜线停在曲线上、`fit`、转过成四段曲线、默认墨、`<ellipse>` | `tests/ellipse.rs` |
 | 四条多边形边框 | 菱形过四条边的中点、三角形的顶在盒子上边中点、飞镖的尖在东沿中点且凹口按尾角 135° 进去、梯形的上边是盒子的宽而底比顶宽 `2·半高·cot 60°`、方位词落在边上（菱形 `north_east` 是边中点、三角形的 `east` 是斜边上的点、飞镖的 `west` 在凹口上、梯形的八个边角词与 `north` / `south` 同处）、角度是射线与边求交、线停在多边形的边上、字撑开按各自的规矩（菱形 `宽+高` 见方、三角形顶角 60°、飞镖尖角 45°、梯形不长）、写死的尺寸装不下字就报错、`anchor=` 按边挂、`outersep=` 只推锚点、`rotate=` 带着边框转、`borderrotate=` 只转边框且与 `rotate=` 叠着走、盒子与圆不收它、裁切取多边形、标注挂在边上、`corner=` 与不认识的词各自报错、`shape=box` 与不写同图 | `tests/shape.rs` |
 | 序列化 | IR → SVG，与入库文件**逐字节**比对；`figures/` 与 `golden/` 两个集合必须相等，`.tsv` 不算样张；`coverage.hxs` 的表由测试自己读 | `tests/golden.rs` + `tests/golden/*.svg` |
 | 题目页 | `docs/topics/*.md` 里每个 `hxs` 块下面那张图就是它画出来的（逐字节）；缺图、缺代码、重名都报；`HXS_FILL=1` 重出 | `tests/topics.rs` |
-| 输出的形状 | 整份文件只有一个 `<svg>`（公式是同一层的 `<g>`）、公式的 `translate` 落在给的锚点上、文件里没有 `id=`（渐变那条 `<linearGradient>` 是唯一的例外）、`arc` 的 `sweep-flag` 跟着转向的符号走 | `tests/svg.rs` |
+| 输出的形状 | 整份文件只有一个 `<svg>`（公式是同一层的 `<g>`）、公式的 `translate` 落在给的锚点上、图元上没有 `id=`（只有渐变的 `<linearGradient>`、图案的 `<pattern>` 与裁切的 `<clipPath>` 有，各用一次起一个）、`arc` 的 `sweep-flag` 跟着转向的符号走 | `tests/svg.rs` |
 | 往返 | `svg(ir)` → 读入 → `ir'`，断言相等（浮点容差 1e-3） | `tests/roundtrip.rs`（读入端落地后） |
 | 视觉 | 画出来像不像 | `hxs` 出 HTML，浏览器里人工看 |
 

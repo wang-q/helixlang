@@ -30,8 +30,8 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
-| 15 Actions on Paths | 75 | 45 | 30 |
-| 16 Arrows | 111 | 96 | 15 |
+| 15 Actions on Paths | 75 | 48 | 27 |
+| 16 Arrows | 111 | 97 | 14 |
 | 17 Nodes and Edges | 128 | 87 | 41 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
@@ -44,7 +44,8 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 之后涨 2（两色 `fill=a..b` 与它是同一条坡，复议），`bend` 两端落在同一个形状上之后涨 1
 （自动机那一例的自环），`dashexpand` 之后涨 1（第 176 页那四条线），复议 `fit` 围住几个框之后
 涨 2（第 244 页那棵树本来就是手写的六个框加五条枝），`circle split` 之后涨 3（`Multi-Part
-Nodes` 的两例与 Font 那一例）：
+Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章涨 3、16 章涨 1（那一节整节清零，
+见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -94,9 +95,11 @@ End` 的五例里四例画得出：`<<<->>>` 的线穿到最外那一支的后�
 `flex` / `flex'` / `bend` 这一轮把 `Bending and Flexing` 整节重数了，连带重数了它牵动的三小节。
 这一节 17 例的背景都是同一面砖墙（`\wall` 里一条 `pattern=bricks`）。墙按别处的口径不算：
 `Size`、`Scaling`、`Line Styling`、`Defining Shorthands` 里也有墙，那几节一直按"墙是背景"记，
-本节只有第二例以墙本身为题，仍算缺口。17 例里画得出 12：一条直线挂尖、一条曲线不带尖、
-`flex` 三档（`flex`、`flex=0`、`flex=.5`）、`flex'`、`bend` 的两张单尖图，与 `{[flex,sep]}>>>`
-`{[bend,sep]}>>>` 两张多尖图。两例是 `Computer Modern Rightarrow`，并入字形那一项。剩下的两例
+本节只有第二例以墙本身为题，当时按缺口记（`pattern` 还没有）。17 例里画得出 13：一条直线挂尖、
+一条曲线不带尖、
+`flex` 三档（`flex`、`flex=0`、`flex=.5`）、`flex'`、`bend` 的两张单尖图、铺着砖的那面墙，
+与 `{[flex,sep]}>>>` `{[bend,sep]}>>>` 两张多尖图。两例是 `Computer Modern Rightarrow`，
+并入字形那一项。剩下的两例
 写 `quick` 挂在弯上，是同图而不是同一张画：TikZ 的 `quick` 把端点沿切线挪，扭坏了曲线，这里
 只有一种裁法，线仍沿曲线切（理由在 `DESIGN.md`「曲线端上的尖」）。那两例的正文讲的正是那个扭，
 所以判成"差一点"。
@@ -214,6 +217,17 @@ Font` 那一例（第 233 页，`every text node part` 斜体、`every lower nod
 `DESIGN.md` 的「拆开的圆」与 `HELIXLANG.md` §2.7。`Multi-Part Nodes` 因此是 2 / 0，
 `Text Parameters: Font` 是 5 / 0，17 章是 87 / 41。
 
+`pattern` 落地之后 15 章涨 3、16 章涨 1。15 章「Graphic Parameters: Fill Pattern」那三例
+（第 180 页）都画得出：前两例是同一个圆铺点子、同一个矩形铺五角星，第二例换成
+`patterncolor=` 的两种颜色。第三例的路径是"左壁、半圆顶、右壁"再加一条底边，一条语句装
+不下——这里的 `arc` 是独立的一句，不在 `line` 的步子表里——但那张画的面本来就是"矩形加半
+圆"两块，写成 `rect` 与 `wedge` 各一句、再按同一个相位各铺一遍砖，两处填充与两处图案的并
+集就是那条路径的面（照第 180 页的版面渲过，接缝看不出来）。一句只有一种面，所以手册先
+`\fill[red]` 再 `\pattern[…]` 这两句，在这里也是两句写在同一个形状上的语句。16 章那面墙
+（`Bending and Flexing` 的第二例）是一个 `fill=black!50` 加 `pattern=bricks` 的框，
+`fill=mix(#000000, #ffffff, 0.5)` 与 `pattern=bricks` 各一句。三个名字按这一层的规矩写成横
+线（`fivepointed-stars`）。15 章因此是 48 / 27，16 章是 97 / 14。
+
 13、14 章那两列是按小节粗核的，复议时会有一两例的出入；15 章逐个点过；17 章是新数的，判据
 见上面那几条口径，出入同样在一两例之内。
 
@@ -229,13 +243,13 @@ Font` 那一例（第 233 页，`every text node part` 斜体、`every lower nod
   `svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、
   属性动画（1）、`\pgfextra`（2）、soft path（1）。
 - **15 章**：`double equal sign distance`（3）、`tips` 与箭头形状
-  （2）、pattern（3）、`shading=radial`（1）、`use as bounding box` 与 `trim left`（6）、
+  （2）、`shading=radial`（1）、`use as bounding box` 与 `trim left`（6）、
   页面级的 clip 与 fading（2）、`preaction` / `postaction`（6）、`decorate` 与阴影（2）、
   `plot[smooth cycle]` 的双线（1）、`path picture`（2）、一条语句里线段加圆（1）。
 
 这些不是「同一样东西的另一种写法」：`clip`、`path picture`、`preaction` 是另外的输出
-模型；`pattern` 要 SVG 的 `<pattern>`；`shading=radial` 要第二种 paint server；
-`use as bounding box` 是图与页的关系，不是图里的一条语句。
+模型；`shading=radial` 要第二种 paint server；`use as bounding box` 是图与页的关系，不是图里
+的一条语句。
 
 ## 17 章按小节
 
@@ -317,7 +331,7 @@ Font` 那一例（第 233 页，`every text node part` 斜体、`every lower nod
 | 　Reversing, Halving, Swapping | 8 | 8 | 0 |
 | 　Coloring | 10 | 10 | 0 |
 | 　Line Styling | 14 | 8 | 6 |
-| 　Bending and Flexing | 17 | 12 | 5 |
+| 　Bending and Flexing | 17 | 13 | 4 |
 | Arrow Tip Specifications：Syntax | 0 | 0 | 0 |
 | 　Specifying Paddings | 5 | 5 | 0 |
 | 　Specifying the Line End | 5 | 5 | 0 |
@@ -346,15 +360,13 @@ Font` 那一例（第 233 页，`every text node part` 斜体、`every lower nod
 - **`quick` 会把线扭一下**（2）：`Bending and Flexing` 里那两例写 `quick` 挂在弯上。键本身有了，
   图的差别在线上：TikZ 的 `quick` 把端点沿切线挪近，挪完的线不再是原曲线的一段；这里两种摆法
   只有一种裁法，线仍沿曲线切（`DESIGN.md`「曲线端上的尖」）。那两例的正文讲的正是这个扭。
-- **墙本身**（1）：`\wall` 是 `fill=black!50` 加 `pattern=bricks`，`Bending and Flexing` 的
-  第二例题目就是这面墙。别处的墙是背景，不计数。
 - **两支正文字形的尖**：`Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow`（10：
   Overview 1、Size 1、`Line Styling` 6、`Bending and Flexing` 2）——它们是 CM 的字形轮廓，
   不是几何图形。
 - **`Implies` 与 `double equal sign distance`**（1）。
 - **`arrows={[bend]}` 的作用域**（1）：源码里就是一个 `...`，没有图。
 
-96 例能画，靠的是这几轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
+97 例能画，靠的是这几轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
 十五种尖（`to` `Stealth` `Latex` `Triangle` `Kite` `Bar` `Circle` `Bracket` `Hooks`、空尖
 `_`，与五支链尾 `Butt Cap` `Round Cap` `Triangle Cap` `Fast Round` `Fast Triangle`）、
 尺寸与形状的十来个键（`length` `width` `width'` `inset` `inset'` `angle` `angle'`

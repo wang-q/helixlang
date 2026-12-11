@@ -491,15 +491,35 @@ pub enum FillRule {
     EvenOdd,
 }
 
-/// What fills a shape: one flat colour, or a shade from its top down to its
-/// bottom.
+/// Which tile a `pattern=` paves a shape with.
+///
+/// TikZ declares these as a bounding box, a step and a little picture
+/// (`pgflibrarypatterns.code.tex`); the geometry is the writer's business, so
+/// the IR carries the name only. Three of the library's twelve form-only tiles
+/// are here because three are what the manual's own examples use
+/// (`docs/DESIGN.md`「图案」); a tile nobody has drawn against would be a shape
+/// made up here rather than read.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Tile {
+    /// A dot at every lattice point, three points apart: `pattern=dots`.
+    Dots,
+    /// A five-pointed star on a three-millimetre square:
+    /// `pattern=fivepointed-stars`.
+    Stars,
+    /// Two rows of bricks on a four-millimetre square: `pattern=bricks`.
+    Bricks,
+}
+
+/// What fills a shape: one flat colour, a shade from its top down to its
+/// bottom, or a tile repeated across it.
 ///
 /// The second is TikZ's `top color=` / `bottom color=` pair, which is how a
 /// manual from 1990 draws a box that is meant to look raised. It is a paint and
 /// not a colour because the two ends are not interchangeable, and because a
 /// shade is not "a colour at 0.5": every renderer interpolates it in its own
 /// space, and a figure that measured it as one ink would be measuring the wrong
-/// thing.
+/// thing. The third is the same argument once more: a pattern is a little
+/// picture repeated, not a colour at all.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Paint {
     /// One colour, all over.
@@ -514,6 +534,16 @@ pub enum Paint {
         /// Which way the gradient runs, in degrees clockwise from straight
         /// down — TikZ's `shading angle`, whose 90 is left to right.
         angle: f32,
+    },
+    /// A tile repeated over the shape, drawn in one colour: TikZ's
+    /// `pattern=` with `pattern color=`. The tile's own background is empty,
+    /// which is what lets a shape be filled with a colour and paved over in a
+    /// second statement.
+    Pattern {
+        /// Which tile.
+        tile: Tile,
+        /// The colour its ink is drawn in.
+        color: Rgba,
     },
 }
 
@@ -535,6 +565,10 @@ impl Paint {
                     top.a + (bottom.a - top.a) * t,
                 )
             }
+            // A pattern is no one colour either; the ink its lines are drawn in
+            // is the closest answer, and the one a tip taking the path's fill
+            // needs (`fill=pgffillcolor`).
+            Paint::Pattern { color, .. } => color,
         }
     }
 
@@ -548,6 +582,12 @@ impl Paint {
                 top: fade(top),
                 bottom: fade(bottom),
                 angle,
+            },
+            // The tile's background is empty, so fading its ink is fading the
+            // whole pavement: nothing underneath shows through less.
+            Paint::Pattern { tile, color } => Paint::Pattern {
+                tile,
+                color: fade(color),
             },
         }
     }
