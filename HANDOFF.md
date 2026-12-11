@@ -82,7 +82,6 @@ Options` 那三例（`above=2pt+3pt`、`.2`、`.2 and 3mm`）逐例量过都画�
   `arrow=`），缺的是"给一支尖取个名字"这件事，判过不收（§2.7）。
 - **`quick` 的那个扭**：TikZ 沿切线挪端点，与这里"只沿曲线切"的口径相冲，判过一次再说。
 - **标注的选项表**：`[red]` / `[centered]` / `[name=…]` / `every label`，判过不做（`DESIGN.md`）。
-- **摆放的其余几样**：长度算式 `above=2pt+3pt`（3 例）。
 - **字的排版**：`align=justify`、`tabular`、`node halign header`、`text height` / `text depth`。
 - **`text` 这个锚点**：它是形状坐标系的原点，而这个语言的形状没有原点，只有中心与两根半轴。
 - **闭合的过点曲线**：首末相接时两端各要一个"外头的邻点"，`spline` 现在只收开口的。
