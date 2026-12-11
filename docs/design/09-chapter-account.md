@@ -30,7 +30,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
-| 15 Actions on Paths | 75 | 60 | 15 |
+| 15 Actions on Paths | 75 | 62 | 13 |
 | 16 Arrows | 111 | 100 | 11 |
 | 17 Nodes and Edges | 128 | 88 | 40 |
 
@@ -49,7 +49,8 @@ Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章�
 之后 16 章涨 2（`Bending and Flexing` 里那两张墙图）、`preaction` 与 `transform shape` 之后
 15 章涨 2、17 章涨 1（两处都是复议，理由在下面两段），`bbox` 与 `trim` 之后 15 章涨 5
 （六例里五例），`(ink.方位)` 之后涨 1（剩下那一例要"此刻的框"的两个角），`spline` 的 `close`
-之后 15 章涨 1（`plot[smooth cycle]` 的双线，双线本来就有）：
+之后 15 章涨 1（`plot[smooth cycle]` 的双线，双线本来就有），复议 `path picture` 之后 15 章
+涨 2（182 页那三例里两例）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -210,6 +211,16 @@ Explicitly` 里那一例是一台四个状态的自动机，两个自环写 `loo
 `pgfmanual-en-base-nodes.tex:723`，不在 13–17 章），17 章「Fitting Nodes to a Set of
 Coordinates」那两例也不是围 scope，是一棵树加两个围住几个框的椭圆。
 
+`path picture` 那两例这一轮判成**假缺口**。手册 182 页那一节三例，头两例（圆里一段字、一个
+圆与一个三角形上各一个叉）要的是"把形状当裁剪面，在里面画东西"，这里的 `group clip=形状`
+就是这件事：形状自己那一句管填与描边，叉画在下一句的组里，两条对角线照框的对角线写，超出
+形状的那截裁掉。第三例往形状里放的是一张外部图片（`\includegraphics`），那是图片，不是画，
+仍在缺口里。这一轮把它补进了下面的缺口单，15 章那道"九条比表里少一条"的差就在这里。次序
+不同：TikZ 的描边在那张画之后（`pgfmanual-en-tikz-actions.tex:844-850`），这里的描边与填充
+同在一句，组里的线压在描边靠里的半道上，同色时看不出来。`tests/clip.rs` 的
+`a_shape_is_a_window_for_a_picture` 钉着这张图：两个窗、三角形那条折线自己收口、叉画到框角
+上也不把纸撑大。15 章因此是 62 / 13。
+
 「Fitting Nodes to a Set of Coordinates」那 2 例这一轮判成**假缺口**。手册 244 页那张是一棵
 六节点的树（`child` 语法，`level distance=8mm`）加两个 `ellipse, fit=` 的框：六个框是
 `rect … text= … name=`，五条枝是两句名字之间的 `line`（两端停在边框上，§2.4），两个椭圆是
@@ -272,7 +283,8 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 （§2.4、`DESIGN.md` 的「此刻的框」）：两个红圆之后写一句 `rect (ink.south_west)
 (ink.north_east)` 就是那道细框，再画一个红圆之后同样的一句就是那道粗框——它把细框也围了进去，
 因为细框此时只是"画过的东西"。六例全部画得出，这一节因此是 6 / 0，15 章从 53 / 22 走到
-59 / 16。九条加起来比表里少一条，是旧账带来的差；这一轮只重数了这一节，没有为它重数整章。
+59 / 16。九条加起来比表里少一条，那一例是 `path picture` 一节里放外部图片的那张，后来补进
+缺口单时一并算清（见上面那一段）；这一轮只重数了这一节，没有为它重数整章。
 
 17 章「Transformations」那 2 例判过一例：第 244 页底下那张三行的 A、B 图写得出。外层的
 `rotate=30` 与 `rotate=60` 只转坐标、节点自己不动，所以第二行的两个框角度是 0、位置是转过
@@ -307,10 +319,10 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
   属性动画（1）、`\pgfextra`（2）、soft path（1）。
 - **15 章**：`tips` 与箭头形状（2）、`shading=radial`（1）、页面级的 clip 与 fading（2）、
   `preaction` 里那两例带两段子路径的（2）、`path fading`（2）、`decorate` 与阴影（2）、
-  `path picture`（2）、一条语句里线段加圆（1）。
+  外部图片（`\includegraphics`，1）、一条语句里线段加圆（1）。
 
-这些不是「同一样东西的另一种写法」：`clip`、`path picture`、`path fading` 是另外的输出
-模型；`shading=radial` 要第二种 paint server。
+这些不是「同一样东西的另一种写法」：`path fading` 是掩膜，`shading=radial` 要第二种 paint
+server，外部图片要一个读图的一端。
 
 ## 17 章按小节
 

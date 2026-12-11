@@ -1,10 +1,10 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮把过点曲线收成圈：`spline … close` 多画一段走回第一个点，缝上的控制点隔着缝取邻点，
-所以绕过去只有一个切向；闭合的曲线没有端点，收不了箭头，却能 `fill`、起名、`(名字, t)` 走一圈。
-手册 15 章那例 `plot[smooth cycle]` 的双线因此画得出，账 15 章走到 60 / 15。仓库没有远端，历史都
-在本地，commit 号看 `git log -1`。
+能力。这一轮没有改代码：手册 15 章 `path picture` 那三例，头两例用 `group clip=` 就画得出，判成
+假缺口。第三例往形状里放的是一张外部图片，仍在缺口里，顺手补进了账里的缺口单，15 章那道
+"九条比表里少一条"的旧差因此算清。15 章走到 62 / 13。仓库没有远端，历史都在本地，commit 号
+看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -51,6 +51,9 @@
   `pattern=`（三块瓦片：`dots` / `fivepointed-stars` / `bricks`）/ `patterncolor=` / `opacity=`。
   颜色三种写法：调色板名、`名字@不透明度`、`#rrggbb`；混色在值位置上的 `mix`。一条路径要
   两种样式时写两条语句（同坐标，谁在前谁在下），`preaction` 与 `postaction` 就是这个意思。
+- **裁切**：`group clip=形状 { … }` 把一组图元裁在形状或路径的面里，面外那截不进文件。手册的
+  `path picture` 写成两句：形状自己那一句管填与描边，图画在组里（`topics/paths.md` 的
+  「形状自己当窗」）。
 - **纸**：尺寸平时由墨量出来（每条描过的图元各往外半个线宽，双线按最外那道）；`bbox` 把框
   写下来（两个角加它之前画过的东西，之后的语句照画不再量），`trim left=` / `right=` 把左右
   两边切到指定的横坐标，`(ink.方位)` 把此刻的框读回来。三样都只在顶层（`ink` 随处可写）、
@@ -66,39 +69,35 @@
 
 ## 这一轮
 
-**`spline … close`**（`src/parse.rs` 的 `close` 旗标、`src/compile.rs` 的 `spline_item` /
-`spline_segs` / `spline_points`）。
+**`path picture`：两句，不是一个键**（复议，没有改代码）。
 
-- `close` 与 `line` 上的那个同一个读法：一个不写值的旗标，取出来以后不留在键里。它多画一段，
-  四点围一圈是四段；回来那段是画出来的三次，`closed` 后面那条零长的收口只告诉写出端这一笔
-  没有端点。
-- 缝上的邻点隔着缝取：首点的"前一个"是末点，末点的"后一个"是首点，所以缝上只有一个切向。
-  开口的照旧各当一次自己的邻点，旧金样一字未动。
-- 闭合的没有端点：`arrow=` 报"闭合的 `spline` 没有端点"（`no_ends`，与闭合的 `line` 同一句）；
-  首尾两点写在一处再 `close` 报"缝上没有东西可画"。名字照旧能走一圈，`t = 1` 落在起点上，
-  零长的收口不带偏参数。
-- 动了的东西：`src/parse.rs`（`Stmt::Spline` 加 `closed`）、`src/compile.rs`（四处），测试
-  `tests/spline.rs` 19 条（`close` 六条 + 原来十三条，其中 `close` 报错那条改成首尾重合的
-  写法）。文档：`HELIXLANG.md` §2.2 的表与「过点曲线」两段、§7 一条；`DESIGN.md` 的「过点
-  曲线」一段 + 核对记录一行 + 数据与绘图那行；`docs/topics/paths.md` 新卡「绕一圈」；
-  `09` 重数 15 章。
-- 交接单点名要核的 14 章两条（`let` 的路径语法 4 例、`insert path` / `append after command`
-  2 例）核过，**不是假缺口**，账不动，理由写进 `09` 的那一段：那一章缺的是路径语法的机制，
-  拿别的句子重画一张同样墨迹的图不算这一例画得出。
+- 手册 182 页那一节三例。头两例要的是"填完把路径当裁剪面，在里面画东西"：一个 `filldraw` 的
+  圆里放一段字（字比圆宽，两头被裁掉），一个圆与一个三角形上各画一个叉（叉画的是
+  `path picture bounding box` 的两条对角线）。这里 `group clip=形状` 就是这件事。
+- 两张都写过、渲过、与第 182 页对过：字停在圆周上，三角形的叉一条落在斜边上、一条从右下角
+  穿到斜边。临时图在 `target/tmp`，没有入库。
+- `tests/clip.rs` 的 `a_shape_is_a_window_for_a_picture` 钉着第二张：两个窗（一个是圆、一个是
+  自己收口的三点折线）、叉画到框角上也不把纸撑大。
+- 第三例往形状里放的是一张外部图片（`\includegraphics`），那是图片不是画，仍在缺口里。这一轮
+  把它补进 09 的 15 章缺口单，那道"九条加起来比表里少一条"的旧差因此算清（13 条 13 例）。
+- 次序不同：TikZ 把描边留到那张画之后（`pgfmanual-en-tikz-actions.tex:844-850`），这里描边与
+  填充同在一句，组里的线压在描边靠里的那半道上，同色时看不出来。
+- 账：15 章 60 / 15 → 62 / 13，缺口单删 `path picture`（2）、加外部图片（1）。文档：
+  `DESIGN.md` 的「裁切是组的一件事」加一段、核对记录加一行；`topics/paths.md` 新卡「形状自己
+  当窗」（`HXS_FILL` 重出）；09 重数。
 
 ## 还差的
 
 - **`current path bounding box`（0 例）**：与 `ink` 同页的那个节点，量的是当前这条路，不是整
   张图。手册只提了一句，没有例子；`DESIGN.md`「还没有的」里等一张图。
-- **09 的缺口单比表少一条**：九条加起来比 17 章那列少一条，差在旧账，没为它重数整章。
 - **`Implies` 相对端点的位置没核过**：PGF 把它的 tip end 记在端点之外 `2.06·a`
   （`libraries/pgflibraryarrows.meta.code.tex:769`），这里一直是零（尖横跨端点）。第 178 页
   那三行只量了尺寸。
 - **两支正文字形的尖（16 章 10 例）**：`Computer Modern Rightarrow` 与 `Classical TikZ
   Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字。
 - **另几个输出模型**：`preaction` 里装两段子路径的两例（2）、`path fading`（2）、`remember
-  picture` 与 `current page`（8）、`decorate` 与阴影（2）、`path picture`（2）、
-  `shading=radial`（1）、页面级 fading（2）、动画（1）、图案库其余十七种（20 种收了 3）。
+  picture` 与 `current page`（8）、`decorate` 与阴影（2）、`shading=radial`（1）、页面级
+  fading（2）、动画（1）、外部图片（1）、图案库其余十七种（20 种收了 3）。
 - **标注的选项表（20）与边的引号（5）**：判过不做，理由在 `DESIGN.md`。
 - **`align=justify`（1）**：SVG 的 `textLength` 摊的是字距不是词距，排出来不是两边对齐。
 - **`foreach` 自己（2）**：与「图是数据不是程序」相抵，判过不做。
@@ -117,13 +116,13 @@
 
 ## 下一轮的候选
 
-先核 15 章 `path picture` 那两例能不能用 `group clip=` 画出同一张图（裁剪已经落地，`path
-picture` 就是"把路径当裁剪面、在里面画东西"）：能就是复议 +2，不能再谈要不要第二种填充模型。
+先核 13 章那 4 例（`xyz cylindrical` / `xyz spherical` 与 `x=` / `y=` 当基底）：那是五章缺口里
+单块最大的一处，要先定它是不是"换一组基给坐标"，还是又一个坐标系模型。
 
-之后按账挑：`shading=radial`（1）与 `path fading`（2）是同一个 paint server 家族，SVG 一边是
-`radialGradient`、一边是 `mask`；`decorate` 与阴影（2）要另一套装饰模型。17 章那 40 例里最大
-的两块是引号写法（判过不做）与 `remember picture` / `current page`（8，要跨图的坐标，与"一张
-图一份 IR"相抵）。
+之后按账挑：`shading=radial`（1）要第二种 paint server，而那一例同屏还有 `ball`（同一种径向
+渐变加一个高光），两个得一起收才算画出那一张；`path fading`（2）是掩膜；`decorate` 与阴影（2）
+要另一套装饰模型。17 章那 40 例里最大的两块是引号写法（判过不做）与 `remember picture` /
+`current page`（8，要跨图的坐标，与"一张图一份 IR"相抵）。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
@@ -136,7 +135,7 @@ picture` 就是"把路径当裁剪面、在里面画东西"）：能就是复议
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那九条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 184 --panels          # 对照手册时
+$ python tools/manual.py 182 --panels          # 对照手册时
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -148,7 +147,6 @@ $ python tools/manual.py 184 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的两处依据：`libraries/pgflibraryplothandlers.code.tex:114-240`（`closedcurve` 隔缝取
-  邻点、末段走回首点才收口）、`:98-105`（`\pgfsetplottension` 的 `0.5×0.2775`）。都在
-  `DESIGN.md` 的核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-actions.tex:843-850`（`path picture` 的一整段次序）与
+  `:875`、`:887`、`:901`（三例，第三例是 `\includegraphics`）。都在 `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

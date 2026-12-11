@@ -1163,6 +1163,13 @@ TikZ 的 `\clip (0,0) rectangle (2,1);` 是一句写进状态的路径，作用�
    椭圆只有在轴还正着时才收——转过一个角的椭圆，`ellipse` 这个图元说不出来，于是报错而不是
    画歪着的一个。带圆弧的路径同理：还不会走弧就先不裁，不拿折线冒充一条弧。
 
+**`path picture` 是两句，不是一个键。** TikZ 的那个键在填完之后把路径临时装成裁剪路径，跑
+一段代码，再描边（`pgfmanual-en-tikz-actions.tex:843-850`）。这里填与描边是形状自己那一句，
+图画在下一句的 `group clip=` 里，裁的面就是那个形状的名字：手册 182 页那三例里两例这样画
+得出（圆里一段字、一个圆与一个三角形上各一个叉），第三例往形状里放的是一张外部图片，这门
+语言没有图片。次序不同：TikZ 的描边在图画完之后，这里的描边在组之前，组里那条线压在描边
+靠里的半道上，同色时看不出来。
+
 ## 字与排版
 
 ### 字宽从字体字节量，列宽由作者写下
@@ -2029,6 +2036,7 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 | `line join` | `pgfmanual-en-tikz-actions.tex:294-320` | 三个值，初始 `miter`；`miter limit` 初始 10，尖的倍数 `1 / sin(半角)` 超过它就改画 bevel，这里叫 `miterlimit=` |
 | `even odd rule` | `pgfmanual-en-tikz-actions.tex:762`、`:804` | `nonzero rule` 与 `even odd rule` 是两个开关，前者是默认；奇偶按穿过次数，非零按方向 |
 | `double` | `pgfmanual-en-tikz-actions.tex:515-538`、`:563` | 同一条路径画两遍：先 `2 × 线宽 + 芯宽` 描边框色，再按芯宽描芯色；`double distance` 初始 0.6pt，这里叫 `core=`，不写即线宽；`between line centers` 数的是中心距，芯 = 中心距 − 线宽 |
+| `path picture` | `pgfmanual-en-tikz-actions.tex:843-850`、`:875`、`:887`、`:901` | 填（`fill` / `pattern` / `shade`）做完之后开一个局部作用域，把路径临时装成裁剪路径，跑那段代码，作用域收掉以后再描边。三例：圆里一段字、圆与三角形上各一个叉（叉画的是 `path picture bounding box` 的两条对角线）、往形状里放一张外部图片 |
 | `at` + `anchor` | `pgfmanual-en-tikz-shapes.tex:1427-1481` | "新节点 south 与旧节点 north 正好差 1cm"；`node distance` 默认 `1cm and 1cm` |
 | `spacing` | `pgfmanual-en-tikz-shapes.tex:1529`、`tikzlibrarypositioning.code.tex:59-91` | `node distance` 是 `… of` 那一族用的默认距离，初始 `1cm and 1cm`，量的是**中心距**；这里默认量边，量中心写 `(名字.center …)`（TikZ 的 `on grid`，`:98-110`）。一个数与一对数在角上不同，两边都跟；一对数的次序相反（TikZ 的 `and` 之后那个给 x，`:76`），这里按先横后纵，与 `spacing` 一致 |
 | `fit` 取四个方位锚点 | `pgfmanual-en-library-fit.tex:21-60` | 取 `east`/`west`/`north`/`south`；`inner sep` 可负（`:104`） |

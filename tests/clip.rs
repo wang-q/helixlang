@@ -198,6 +198,61 @@ fn the_region_is_a_mask_and_the_group_is_wrapped() {
     );
 }
 
+/// 手册 182 页那张 `path picture`（`pgfmanual-en-tikz-actions.tex:887-899`）：一个
+/// 圆、一个三角形，各自把框的两条对角线裁在形状里。填与描边是形状自己那一句，叉画在
+/// 下一句的 `group clip=` 里，所以两条对角线照自己的长度写，超出形状的那截由裁切去掉。
+#[test]
+fn a_shape_is_a_window_for_a_picture() {
+    let fig = ok(
+        "circle (60, 60) r=60 fill=mix(#ffffff, #0000ff, 0.1) stroke=#0000ff
+             width=thick name=c;
+         group clip=c {
+             line (0, 0) (120, 120) width=1.7;
+             line (120, 0) (0, 120) width=1.7;
+         }
+         line (120, 0) (180, 120) (180, 0) fill=#ff0000..#ffffff stroke=#ff0000
+             width=thick name=t;
+         group clip=t {
+             line (120, 0) (180, 120) width=1.7;
+             line (180, 0) (120, 120) width=1.7;
+         }",
+    );
+    let regions: Vec<&Item> = fig
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Clip { region, .. } => Some(&**region),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(regions.len(), 2, "两个形状各一个窗：{regions:?}");
+
+    let Item::Circle { center, r, .. } = regions[0] else {
+        panic!("第一个窗是圆：{:?}", regions[0]);
+    };
+    close(*center, P::new(60.0, 60.0));
+    assert!((*r - 60.0).abs() < 1e-3, "半径该是 60，这里是 {r}");
+
+    // 三角形是一只开着口的 `line`，收口由裁切自己加；盒子的角就是那两条对角线画的框。
+    let Item::Line { pts, closed, .. } = regions[1] else {
+        panic!("第二个窗是折线：{:?}", regions[1]);
+    };
+    assert!(closed, "区域是一个面，要收口");
+    assert_eq!(
+        pts,
+        &vec![P::new(120.0, 0.0), P::new(180.0, 120.0), P::new(180.0, 0.0)]
+    );
+
+    // 纸的大小是那两个形状的墨，叉画到框角上也不把它撑大。
+    let half = 1.68695 / 2.0;
+    assert!(
+        (fig.bounds.min.x + half).abs() < 0.01
+            && (fig.bounds.max.x - 180.0 - half).abs() < 0.01,
+        "边界该收在两个形状上：{:?}",
+        fig.bounds
+    );
+}
+
 /// 三种名字当不了区域：一个点、不认识的名字、带圆弧的路径。
 #[test]
 fn three_names_that_cannot_be_a_region() {

@@ -1377,6 +1377,75 @@ rect (24, 24) (216, 136) stroke=text_dim;
 窗口那圈细线是另外画的一条 `rect`：`clip=` 只借形状的框，不画它，所以看不见的那句与看得
 见的那句各写各的。
 
+### 形状自己当窗
+
+TikZ 用 `path picture` 说"拿一条路径当裁剪面，在里面画一张画"：先填，再把路径临时装成裁剪
+路径，画完那段代码，最后描边（182 页）。这里拆成两句：形状自己那一句管填与描边，要画的东西
+放进 `group clip=形状`。
+
+```hxs
+rect (0, 0) (240, 150) fill=bg;
+grid (0, 0) (240, 150) step=30 stroke=border;
+circle (70, 75) r=54 fill=accent@0.14 stroke=accent width=1.7 name=c;
+group clip=c {
+  line (16, 21) (124, 129) stroke=text width=1.6;
+  line (124, 21) (16, 129) stroke=text width=1.6;
+}
+line (150, 21) (226, 129) (226, 21) fill=warm..bg stroke=warm width=1.7 name=t;
+group clip=t {
+  line (150, 21) (226, 129) stroke=text width=1.6;
+  line (226, 21) (150, 129) stroke=text width=1.6;
+}
+```
+
+<!-- fig picture-window -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -150.5 241 151" width="241" height="151">
+<defs>
+<clipPath id="clip1">
+<circle cx="70" cy="-75" r="54" fill="none"/>
+</clipPath>
+<linearGradient id="shade0" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#ffb861"/><stop offset="1" stop-color="#04060a"/></linearGradient>
+<clipPath id="clip2">
+<path d="M 150 -21 L 226 -129 L 226 -21 Z" fill="none"/>
+</clipPath>
+</defs>
+<rect x="0" y="-150" width="240" height="150" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -0 L 30 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 90 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 150 -0 L 150 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 210 -0 L 210 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -30 L 240 -30" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -90 L 240 -90" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="70" cy="-75" r="54" fill="#73d9ff24" stroke="#73d9ff" stroke-width="1.7" stroke-miterlimit="10"/>
+<g clip-path="url(#clip1)">
+<path d="M 16 -21 L 124 -129" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 124 -21 L 16 -129" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
+</g>
+<path d="M 150 -21 L 226 -129 L 226 -21" fill="url(#shade0)" stroke="#ffb861" stroke-width="1.7" stroke-miterlimit="10"/>
+<g clip-path="url(#clip2)">
+<path d="M 150 -21 L 226 -129" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 226 -21 L 150 -129" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
+</g>
+</svg>
+<!-- /fig -->
+
+圆里那两条斜线画的是圆的框的对角线，从框的西南到东北、东南到西北，各比直径长；裁过之后
+停在圆周上。三角形按同一个画法量它自己的框（宽 76、高 108），两条对角线里一条正落在斜边
+上，与描边重合，另一条从右下那个角穿到斜边上。手册这一节三例，两例这样画得出；第三例往
+形状里放的是一张外部图片（`\includegraphics`），这门语言没有图片。
+
+次序不同：TikZ 把描边留到那张画之后（`pgfmanual-en-tikz-actions.tex:844-850`），这里描边与
+填充同在一句，组里的线因此压在描边靠里的那半道上，颜色相同时看不出来。
+
 ### 纸比墨小
 
 图的大小平时由墨决定：一条线画到哪里，纸就到哪里（§5.2）。`bbox (0, 0) (240, 140);` 把纸写下
