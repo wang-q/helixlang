@@ -858,6 +858,10 @@ pub struct Style {
     pub core: Option<f32>,
     /// How the fill counts a path that crosses itself.
     pub fillrule: FillRule,
+    /// Whether the path is replaced by the saw-tooth TikZ's `decoration=zigzag`
+    /// draws along it. The geometry of that walk is `geom::zigzag`, and it is
+    /// applied once, where every drawn item passes (`compile.rs::push`).
+    pub zigzag: bool,
 }
 
 impl Default for Style {
@@ -878,6 +882,7 @@ impl Default for Style {
             double: None,
             core: None,
             fillrule: FillRule::NonZero,
+            zigzag: false,
         }
     }
 }

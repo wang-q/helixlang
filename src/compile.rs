@@ -2766,6 +2766,7 @@ impl Compiler {
                 let (pos, tangent) = self.place(at, xf, line);
                 let mut keys = self.keys(keys.clone());
                 self.no_opacity(&mut keys, "`text`");
+                self.no_zigzag(&mut keys, "`text`");
                 let (anchor, mut valign) = keys.anchor(&mut self.diags);
                 if let Some(old) = keys.valign(&mut self.diags) {
                     valign = old;
@@ -2986,6 +2987,7 @@ impl Compiler {
                 let pos = self.point(at, xf, line);
                 let mut keys = self.keys(keys.clone());
                 self.no_opacity(&mut keys, "`math`");
+                self.no_zigzag(&mut keys, "`math`");
                 let (anchor, mut valign) = keys.anchor(&mut self.diags);
                 if let Some(old) = keys.valign(&mut self.diags) {
                     valign = old;
@@ -3073,6 +3075,7 @@ impl Compiler {
                 let start = self.point(at, xf, line);
                 let mut keys = self.keys(keys.clone());
                 self.no_opacity(&mut keys, "`row`");
+                self.no_zigzag(&mut keys, "`row`");
                 // One size, one colour and one gap for the whole line: that is
                 // what a row is, next to a handful of `text` and `math` that
                 // happen to stand in a line.
@@ -4309,8 +4312,21 @@ impl Compiler {
         }
     }
 
+    /// Rejects `zigzag` on the statements that draw no stroke to walk: a run of
+    /// text, a formula, a row of them. The key is real, so it would otherwise
+    /// reach a `Style` whose only reader is the geometry and vanish there.
+    fn no_zigzag(&mut self, keys: &mut Keys, subject: &str) {
+        if let Some(k) = keys.take("zigzag") {
+            self.diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!("{subject} 没有路径，`zigzag` 换的是一条路径的走法"),
+            });
+        }
+    }
+
     fn push(&mut self, item: Item) {
-        self.items.push(shortened(item));
+        self.items.push(shortened(zigzagged(item)));
     }
 
     /// The patch a run stands on, when it asked for one (`bg=`).
@@ -7391,7 +7407,7 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 69] = [
+pub const KEY_NAMES: [&str; 70] = [
     "stroke",
     "fill",
     "pattern",
@@ -7442,6 +7458,7 @@ pub const KEY_NAMES: [&str; 69] = [
     "minh",
     "outersep",
     "wave",
+    "zigzag",
     "angle",
     "out",
     "in",
@@ -8278,6 +8295,15 @@ fn ink_named(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<Rgba> {
 /// this one number.
 const PT: f32 = 60.0 * 2.54 / 72.27;
 
+/// How long one tooth of a `zigzag` is, and how far it stands off the path.
+///
+/// The two numbers PGF declares for every decoration before a library changes
+/// them (`pgfmoduledecorations.code.tex:41-42`): 10pt of segment and 2.5pt of
+/// amplitude. The manual's figure on page 189 is drawn with them.
+const ZIGZAG_SEG: f32 = 10.0 * PT;
+/// Half the peak-to-peak height of one `zigzag` tooth, in pixels.
+const ZIGZAG_AMP: f32 = 2.5 * PT;
+
 /// TikZ's seven named line widths (`tikz.code.tex:1577-1583`), in points.
 ///
 /// A name here is a width, not a style, so it is written `width=thin` instead
@@ -8782,6 +8808,13 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             }),
         }
     }
+    // `zigzag` is TikZ's `decorate, decoration=zigzag` without the two keys it
+    // takes to say it: the path is walked with the decoration's own starting
+    // numbers, 10pt of segment and 2.5pt of amplitude. Everything the flag
+    // changes is geometry, so it is read here and applied in `push`.
+    if keys.flag("zigzag", diags) {
+        style.zigzag = true;
+    }
     if let Some(k) = keys.take("opacity") {
         if let Some(Value::Num(n)) = k.value {
             let a = n.clamp(0.0, 1.0) as f32;
@@ -8887,6 +8920,24 @@ fn stretched(item: &mut Item, len: f32) {
 }
 
 /// The style of an item that has one to give: everything with a stroke.
+///
+/// The reader, for the questions asked before the item is changed; `style_mut`
+/// is the same list for the ones that change it.
+fn style_of(item: &Item) -> Option<&Style> {
+    match item {
+        Item::Line { style, .. }
+        | Item::Curve { style, .. }
+        | Item::Arc { style, .. }
+        | Item::Wedge { style, .. }
+        | Item::Rect { style, .. }
+        | Item::Path { style, .. }
+        | Item::Circle { style, .. }
+        | Item::Ellipse { style, .. } => Some(style),
+        _ => None,
+    }
+}
+
+/// The style of an item that has one to give: everything with a stroke.
 fn style_mut(item: &mut Item) -> Option<&mut Style> {
     match item {
         Item::Line { style, .. }
@@ -8898,6 +8949,34 @@ fn style_mut(item: &mut Item) -> Option<&mut Style> {
         | Item::Circle { style, .. }
         | Item::Ellipse { style, .. } => Some(style),
         _ => None,
+    }
+}
+
+/// Replaces a path with the saw-tooth `zigzag` would put in its place.
+///
+/// The decoration is not a second drawing laid over the first: TikZ hands the
+/// decorated path to the renderer in place of the original, so the stroke, the
+/// paint and the tips all land on the teeth. That is why this turns the item
+/// into a `Line` of the walked points and keeps the style, rather than emitting
+/// a second item. A path of no length keeps its own geometry: there is no
+/// direction along it for a tooth to stand on.
+fn zigzagged(item: Item) -> Item {
+    let Some(style) = style_of(&item).copied() else {
+        return item;
+    };
+    if !style.zigzag {
+        return item;
+    }
+    let Some(path) = geom::resolve(&item) else {
+        return item;
+    };
+    let Some(pts) = geom::zigzag(&path, ZIGZAG_SEG, ZIGZAG_AMP) else {
+        return item;
+    };
+    Item::Line {
+        pts,
+        closed: path.closed,
+        style,
     }
 }
 

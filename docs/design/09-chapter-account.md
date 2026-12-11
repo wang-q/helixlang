@@ -29,9 +29,9 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 
 | 章 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
-| 13 Specifying Coordinates | 48 | 41 | 7 |
+| 13 Specifying Coordinates | 48 | 43 | 5 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
-| 15 Actions on Paths | 75 | 62 | 13 |
+| 15 Actions on Paths | 75 | 63 | 12 |
 | 16 Arrows | 111 | 100 | 11 |
 | 17 Nodes and Edges | 128 | 88 | 40 |
 
@@ -52,7 +52,8 @@ Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章�
 （六例里五例），`(ink.方位)` 之后涨 1（剩下那一例要"此刻的框"的两个角），`spline` 的 `close`
 之后 15 章涨 1（`plot[smooth cycle]` 的双线，双线本来就有），复议 `path picture` 之后 15 章
 涨 2（182 页那三例里两例），复议 `xyz` 与单位算术之后 13 章涨 5（`Canvas, XYZ, and Polar`
-那一小节 8 例全画得出，见下）：
+那一小节 8 例全画得出，见下），锯齿（`zigzag`）之后 15 章涨 1（第 189 页那个 3×2 的矩形，
+见下），复议 `[relative]` 作用域之后 13 章涨 2（13.4.3 那两张，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -277,6 +278,13 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 坡。另两例（第 188 页第四个、第 189 页第二个）要 `path fading`，那是掩膜。这一节因此是
 2 / 4，15 章是 53 / 22。
 
+「Decorating and Morphing a Path」那 2 例这一轮判过：第一例画得出，第二例仍缺。第一例是手册
+第 189 页那个 3×2 的矩形——先按默认线宽描一遍，再写一句同角的 `rect zigzag` 描成红的；齿距 10pt、
+上下各 2.5pt，与印出来那张的齿数、齿高都对上（`tests/zigzag.rs`，走法与数在 `DESIGN.md` 的
+「锯齿」）。第二例给一个圆形的节点套 `circular drop shadow` 之后再加锯齿：锯齿这里走得动
+（`circle … zigzag` 就是第 189 页那幅星形轮廓），缺的是阴影。这一节因此是 1 / 1，15 章是
+63 / 12。
+
 `Establishing a Bounding Box` 那 6 例这一轮逐个写过。手册前两例的纸都是写下来的：第一例是
 `\draw[use as bounding box]` 画出来的一条矩形，这里写成 `bbox (120, 0) (180, 60);` 加一条同
 角的 `rect`，两句各管一件（框与墨）；第二例的矩形不画，就是那一句 `bbox`。第四、五、六例是
@@ -318,6 +326,15 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 `:116` 是同一对点的两种写法，两条都带 `-5mm+2pt`。表里仍按 5 扣，所以缺口单比表里多一条，
 与上一版是同一个差。
 
+`[relative]` 作用域那两例（13.4.3「Relative Coordinates and Scopes」，第 148 页）这一轮判成
+**假缺口**，复议前记成 0 / 2。两例画的都是一条四点的折线：默认那条，作用域不动当前点，红线
+是黑线的平移（`pgfmanual-en-tikz-coordinates.tex:1037-1042`）；写 `current point is local` 的
+那条，`}` 处当前点退回进括号时的那个点，第三步从那里重新出发，红线成了回到起点的三角形
+（`:1051-1057`，第 148 页两张都渲过）。这里没有括号，可路径本来就是一列写下来的点：跳到哪儿
+就把那个点写出来，两张图一样（`tests/dsl.rs` 的 `a_scope_inside_a_path_is_the_point_it_ends_at`
+钉着这两条），与 `xyz`、`above=2pt+3pt` 同一条口径——算的是那张图，不是那个语法。13 章因此
+是 43 / 5。
+
 13、14 章那两列是按小节粗核的（13 章这一轮把上面那一小节逐个点过），复议时会有一两例的
 出入；15 章逐个点过；17 章是新数的，判据见上面那几条口径，出入同样在一两例之内。
 
@@ -326,14 +343,13 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 按小节分。
 
 - **13 章**：barycentric（1）、`(名字.tangent cs:…)`（1）、自定义坐标系（1）、`name
-  intersections` 的通用版（1）、`[turn]` 接在弧后面与写在 `controls` 里的两例（2）、
-  `[relative]` 作用域（2）。
+  intersections` 的通用版（1）、`[turn]` 接在弧后面与写在 `controls` 里的两例（2）。
 - **14 章**：一条语句里的 move-to（2）、路径中途改选项与作用域（3）、`insert path` 与
   `append after command`（2）、一条语句两段曲线（1）、圆角只给一个角或给在圆上（3）、
   `svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、
   属性动画（1）、`\pgfextra`（2）、soft path（1）。
 - **15 章**：`tips` 与箭头形状（2）、`shading=radial`（1）、页面级的 clip 与 fading（2）、
-  `preaction` 里那两例带两段子路径的（2）、`path fading`（2）、`decorate` 与阴影（2）、
+  `preaction` 里那两例带两段子路径的（2）、`path fading`（2）、阴影（1）、
   外部图片（`\includegraphics`，1）、一条语句里线段加圆（1）。
 
   `shading=radial` 这一条这一轮核过：15 章的 `codeexample` 里一例也没有用 `shading=`（第 183

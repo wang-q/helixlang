@@ -412,6 +412,50 @@ pub fn at(path: &Path, t: f32) -> Option<Hit> {
     Some(Hit { p, tangent })
 }
 
+/// The line a zigzag decoration puts in a path's place.
+///
+/// PGF's `zigzag` is a state machine of three states, half a segment each
+/// (`pgflibrarydecorations.pathmorphing.code.tex:29-51`): the first lays a
+/// vertex a quarter of a segment in, `amp` to the left of the path, and every
+/// half segment after it lays another one on the other side. Once less than
+/// half a segment is left the machine comes back to the path (`center finish`)
+/// and runs on to its end (`final`).
+///
+/// `seg` and `amp` are the segment length and the amplitude in logical pixels;
+/// TikZ starts them at 10pt and 2.5pt. `None` when the path has no length: a
+/// path that goes nowhere has no direction to put a tooth on.
+pub fn zigzag(path: &Path, seg: f32, amp: f32) -> Option<Vec<P>> {
+    let total = length(path);
+    if total <= 0.0 || seg <= 0.0 {
+        return None;
+    }
+    let half = 0.5 * seg;
+    let mut pts = vec![at(path, 0.0)?.p];
+    let mut walked = 0.0;
+    let mut teeth = 0usize;
+    while total - walked >= half {
+        // The vertex sits a quarter of a segment into the state's width, and
+        // the states alternate sides.
+        let side = if teeth.is_multiple_of(2) { amp } else { -amp };
+        let hit = at(path, (walked + 0.25 * seg) / total)?;
+        pts.push(P::new(
+            hit.p.x - hit.tangent.1 * side,
+            hit.p.y + hit.tangent.0 * side,
+        ));
+        walked += half;
+        teeth += 1;
+    }
+    // The tooth that does not fit comes back to the path, and then the path's
+    // own end closes the drawing.
+    for t in [walked / total, 1.0] {
+        let p = at(path, t)?.p;
+        if pts.last().is_none_or(|last| dist(*last, p) > 1e-4) {
+            pts.push(p);
+        }
+    }
+    Some(pts)
+}
+
 /// Signed curvature at one end: positive where the path turns to its left as it
 /// is travelled from its start to its end.
 ///

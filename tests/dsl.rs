@@ -37,6 +37,34 @@ fn diags(src: &str) -> Vec<helixlang::Diag> {
     }
 }
 
+/// 路径里的作用域与 `current point is local`：同一张图是一列写下来的点。
+///
+/// 手册 148 页那两张（`pgfmanual-en-tikz-coordinates.tex:1037-1057`）：黑线是
+/// `(0,0) -- ++(1,0) -- ++(0,1) -- ++(-1,0)` 的台阶，红线由 `{ … }` 罩住中间那一步。默认
+/// 作用域不影响当前点，红线是同一个台阶平移两格；写 `current point is local` 之后，第三步
+/// 退回括号前的点，红线成了回到起点的三角形。这里两条路径都只是一列点，跳到哪儿把它写出来
+/// 就是同一张图。
+#[test]
+fn a_scope_inside_a_path_is_the_point_it_ends_at() {
+    let kept = ok("line (120, 0) (180, 0) (180, 60) (120, 60) stroke=text;");
+    let Item::Line { pts, .. } = &kept.items[0] else {
+        panic!("应该是折线");
+    };
+    assert_eq!(
+        pts.iter().map(|p| (p.x, p.y)).collect::<Vec<_>>(),
+        vec![(120.0, 0.0), (180.0, 0.0), (180.0, 60.0), (120.0, 60.0)]
+    );
+
+    let reverted = ok("line (120, 0) ++(60, 0) ++(0, 60) (120, 0) stroke=text;");
+    let Item::Line { pts, .. } = &reverted.items[0] else {
+        panic!("应该是折线");
+    };
+    assert_eq!(
+        pts.iter().map(|p| (p.x, p.y)).collect::<Vec<_>>(),
+        vec![(120.0, 0.0), (180.0, 0.0), (180.0, 60.0), (120.0, 0.0)]
+    );
+}
+
 #[test]
 fn a_named_point_can_be_used_before_it_is_written() {
     let fig = ok("line (a) (10, 0) stroke=text;\npoint (0, 0) name=a;");

@@ -1485,17 +1485,38 @@ PGF 的 snake 走固定宽度的状态，剩下的弦画直线
 
 TikZ 的 `brace` 是 `decorations.pathreplacing` 的一个装饰：`\draw [decorate, decoration=brace]`
 把一条直线换成括号，参数 `amplitude` 与 `aspect`（`pgfmanual-en-library-decorations.tex:423-434`）。
-装饰器要求"沿一条任意路径走，按弧长撒东西"，那是这套输出模型没有的能力，也是
-`decorations` 一系整体不做的理由。
-
-括号只需要两个点，所以它在这儿是一条语句：`brace a b amp=n aspect=r`。几何照 PGF 的六步
-（`pgflibrarydecorations.pathreplacing.code.tex:140-176`）：一个四分之一弯、一段平走、两段折
-进尖、一段从尖出去、一个四分之一弯收尾，尖在弦的法向上、高出 `amp`。两处细节才让短括号
-好看：两个肩本来是 `amp` 宽，若 `2 × amp` 放不进各自那半段，就缩到那半段的一半
+装饰器要求"沿一条任意路径走，按弧长撒东西"，这条走法要到 `geom::at` 才有（锯齿用的就是它，
+见下）；括号只要两个点，不必走，所以它在这儿是一条语句：`brace a b amp=n aspect=r`。几何
+照 PGF 的六步（`pgflibrarydecorations.pathreplacing.code.tex:140-176`）：一个四分之一弯、一段
+平走、两段折进尖、一段从尖出去、一个四分之一弯收尾，尖在弦的法向上、高出 `amp`。两处细节
+才让短括号好看：两个肩本来是 `amp` 宽，若 `2 × amp` 放不进各自那半段，就缩到那半段的一半
 （`:143-152`），于是短弦上的括号变扁而不是对折。`aspect` 只挪尖，不换别的数。
 
 尖朝行进方向的左边，与 `bend` 的正角同侧；`mirror` 翻到另一边。这与 TikZ 的 `mirror` 同义：
 它翻的是尖，不是整个图形。
+
+`decorations` 一系其余的不做，理由是没有图要，不是没有能力。
+
+### 锯齿：一条路径换成折线
+
+TikZ 的 `decorate, decoration=zigzag` 不属于那句路径：装饰后的路径**换掉**原路径，描边、
+填充与尖都落在齿上（`pgfmanual-en-tikz-actions.tex:1425-1439`）。这里照这一条办：一个裸的
+`zigzag` 让 `push` 把图元换成一条折线，样式跟着过去，所以 `dash=`、`fill=`、`arrow=` 不必
+另写一遍，写的仍是这一条路径上的样式。
+
+走法是三个状态，各占半段（`pgflibrarydecorations.pathmorphing.code.tex:31-55`）：第一个把
+顶点放在四分之一段处、偏到行进方向的左边，此后每半段换一边；剩不足半段时回到路径上
+（`center finish`）再走到端点（`final`）。顶点落在弧长上、法向取那一点的切向——正是
+`geom::at` 回答的两件事，锯齿是它的第一个消费者。
+
+段长 10pt、振幅 2.5pt 写死成 `compile.rs` 的 `ZIGZAG_SEG` 与 `ZIGZAG_AMP`：这是 PGF 给一切
+装饰的初值（`pgfmoduledecorations.code.tex:41-42`），第 189 页那张 3×2 的矩形用的就是它们：
+一条边上每 10pt 一个齿，齿尖离边缘上下各 2.5pt，与印出来那张的齿数、齿高都对得上。`amplitude` 与 `segment length` 两个键不收：没有一张图画过它们，
+收进来等于给同一圈齿添第二种说法，而"写下来就是这一张"只认图。两端各先留一段直线的
+`pre length` / `post length` 也不收，PGF 的初值本来就是 0。
+
+齿跨过一个角时，顶点按它所在那一段的切向偏，所以转角上斜着切过去一格；第 189 页那张的右下
+角就是这样，量法在核对记录里。长度为零的路径照原样留着：没有方向可以把齿立上去。
 
 ### 抛物线用二次弧，不用 PGF 的试凑系数
 
@@ -1869,6 +1890,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 标注的选项表 | `label=` `pin=` 是键（见下），但 `[red]` `[centered]` `[name=…]` `[pin edge=…]` 那套方括号选项、`every label` / `every pin edge` 两套样式都不收：它们改的是标注自己怎么画 |
 | `preaction` / `postaction` | 同一条路径按另一套样式再用一遍；这里写成同坐标的两条语句，见「一条路径用几遍」 |
 | `transform shape` | 外层的角加到节点自己的角上；这里把和写进 `rotate=`，`scale=` 写进 `size=` 与 `font=`，见下 |
+| 路径里的作用域 `{ … }` 与 `current point is local` | 作用域在一条路径里只管"下一点从哪儿起"：`{ -- ++(0,1) }` 之后那一步仍从括号里走出来，`current point is local` 让它退回括号前的点（`pgfmanual-en-tikz-coordinates.tex:1033-1061`）。这里的路径是一列写下来的点，跳到哪儿就把那个点写出来，两张图一样（`tests/dsl.rs`） |
 
 ### 基向量是单位阵：`xyz` 的三套写法
 
@@ -1977,13 +1999,13 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
   解出，三个点共线时报错并给出这三个点。CeTZ 有 `circle-through(a, b, c)`
   （`ref/cetz-0.5.3/src/draw/shapes.typ:150`）；TikZ 的核心没有，`through` 库只收一个点，现在
   要自己解外心，或者用两条 `meet` 拼。第一张要用它的图。
-- 线圈与锯齿 `coil=` / `zigzag=`：第一张要它们的图。`wave=` 现在是沿整条弦一次算完的 `sin²`
-  包络，两端振幅为零，只收两点开口的 `line`，与 `corner=` 互斥；线圈照段长采样，法向从切向
-  转 90°，两端各用半个波长把振幅从零拉到满，同样一条路径一次算完，不在 `geom` 里加状态机。
-  两家都把装饰当路径加工：TikZ 沿路径走一串带 `width` 的状态，两端各先留一段直线
-  （`tikzlibrarydecorations.code.tex:48-49`、`:60-65`），CeTZ 按段换成装饰后的折线，`rest`
-  默认 `"LINE"`，剩下那段照画、闭合路径不画（`ref/cetz-0.5.3/src/lib/decorations/path.typ:30`、
-  `:143`）。
+- 线圈 `coil=`：第一张要它的图。锯齿已经落了地（`zigzag`，见「锯齿」），线圈与它不同，不必
+  走那台状态机：照段长采样，法向从切向转 90°，两端各用半个波长把振幅从零拉到满，一条路径
+  一次算完。`wave=` 仍是沿整条弦一次算完的 `sin²` 包络，两端振幅为零，只收两点开口的
+  `line`，与 `corner=` 互斥。两家都把装饰当路径加工：TikZ 沿路径走一串带 `width` 的状态，
+  两端各先留一段直线（`tikzlibrarydecorations.code.tex:48-49`、`:60-65`），CeTZ 按段换成装
+  饰后的折线，`rest` 默认 `"LINE"`，剩下那段照画、闭合路径不画
+  （`ref/cetz-0.5.3/src/lib/decorations/path.typ:30`、`:143`）。
 - `cap angle=角度`：按线宽与张角算链尾的 `length`（`length = 线宽 / (2 tan(角度/2))`，
   `pgflibraryarrows.meta.code.tex:1361-1373`）。`Triangle Cap[length=…]` 现在能给同一个数；
   有人按角度写时收它，省掉自己算正切。
@@ -2075,6 +2097,8 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 | `\foreach` | `pgfmanual-en-pgffor.tex:11-80` | 迭代体在 TeX group 里执行 |
 | `pgfkeys` 不认识的键 | `utilities/pgfkeys.code.tex:1150` | 只报 "I do not know the key … Perhaps you misspelled it"，不判断这个键在这条语句上有没有意义 |
 | 蛇形装饰 | `pgflibrarydecorations.pathmorphing.code.tex:162-207` | 固定宽度的状态，剩下的弦画直线 |
+| 锯齿装饰 | `pgflibrarydecorations.pathmorphing.code.tex:31-55` | 三个状态各半段：顶点在四分之一段处、`±amplitude` 交替，剩不足半段时回路径（`center finish`）再走到端点（`final`） |
+| 装饰的初值 | `pgfmoduledecorations.code.tex:41-42` | 段长 10pt、振幅 2.5pt，每个装饰开始前都在这两个数上 |
 | 装饰的两端 | `frontendlayer/tikz/libraries/tikzlibrarydecorations.code.tex:48-49`、`:60-65` | `pre length` / `post length` 初始 `0pt`；装饰是一串带 `width` 的状态（`pre` → `main` → `final`），两端各先走那一段直线，剩下的距离归 `main` |
 | CeTZ 的 path 装饰 | `ref/cetz-0.5.3/src/lib/decorations/path.typ:30`、`:143` | 按段把路径换成装饰后的折线；`rest` 默认 `"LINE"`，剩下那段照画直线，闭合路径不加 |
 | `circle-through` | `ref/cetz-0.5.3/src/draw/shapes.typ:150` | 收三个点，样式与 `circle` 同；TikZ 的 `through` 库只收一个点 |
