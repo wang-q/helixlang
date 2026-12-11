@@ -377,10 +377,10 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `curve p0 c1 c2 p3 keys;`
+    /// `curve p0 c1 c2 p3 [c1 c2 p3 …] keys;`
     Curve {
-        /// The four points.
-        pts: [Coord; 4],
+        /// The start, then three points per cubic: two controls and an end.
+        pts: Vec<Coord>,
         /// Options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.
@@ -2780,20 +2780,17 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
     let bad = |msg: String| Diag { line, col, msg };
     match word {
         "curve" => {
-            if coords.len() != 4 {
+            if coords.len() < 4 || (coords.len() - 4) % 3 != 0 {
                 return Err(bad(format!(
-                    "`curve` 要四个坐标（起点、两个控制点、终点），这里给了 {} 个",
+                    "`curve` 要四个坐标（起点、两个控制点、终点），后面每多一段三次再多写三个；这里给了 {} 个",
                     coords.len()
                 )));
             }
-            let mut it = coords.into_iter();
-            let pts = [
-                it.next().expect("four"),
-                it.next().expect("four"),
-                it.next().expect("four"),
-                it.next().expect("four"),
-            ];
-            Ok(Stmt::Curve { pts, keys, line })
+            Ok(Stmt::Curve {
+                pts: coords,
+                keys,
+                line,
+            })
         }
         "spline" => {
             if coords.len() < 2 {

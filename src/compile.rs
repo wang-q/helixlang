@@ -1217,19 +1217,27 @@ impl Compiler {
         Some((out, opening))
     }
 
-    /// A `curve`'s four points. The rules are TikZ's, and they are not the
-    /// path's: a relative first control point measures from the start, a
-    /// relative second control point from the end, and a relative end from the
-    /// start (`pgfmanual-en-tikz-coordinates.tex:945`).
-    fn silent_curve(&self, pts: &[Coord], xf: Xf) -> Option<[P; 4]> {
+    /// A `curve`'s points, four for the first cubic and three per later one.
+    /// The rules are TikZ's, and they are not the path's: a relative first
+    /// control point measures from that cubic's start, a relative second
+    /// control point from its end, and a relative end from its start
+    /// (`pgfmanual-en-tikz-coordinates.tex:945`). Each later cubic starts where
+    /// the previous one ended, so it adds only its two controls and its end.
+    fn silent_curve(&self, pts: &[Coord], xf: Xf) -> Option<Vec<P>> {
         let p0 = match &pts[0] {
             Coord::Rel { .. } => return None,
             c => self.silent_point(c, xf)?,
         };
-        let p3 = self.silent_follow(&pts[3], xf, p0)?;
-        let c1 = self.silent_follow(&pts[1], xf, p0)?;
-        let c2 = self.silent_follow(&pts[2], xf, p3)?;
-        Some([p0, c1, c2, p3])
+        let mut out = vec![p0];
+        let mut from = p0;
+        for seg in pts[1..].chunks_exact(3) {
+            let p3 = self.silent_follow(&seg[2], xf, from)?;
+            let c1 = self.silent_follow(&seg[0], xf, from)?;
+            let c2 = self.silent_follow(&seg[1], xf, p3)?;
+            out.extend([c1, c2, p3]);
+            from = p3;
+        }
+        Some(out)
     }
 
     /// A `spline`'s points in order. The first is a place; every later one may
@@ -1432,13 +1440,7 @@ impl Compiler {
             }
             Stmt::Curve { pts, .. } => {
                 let p = self.silent_curve(pts, xf)?;
-                Some(Item::Curve {
-                    p0: self.border_of(&pts[0], p[0], p[1]),
-                    c1: p[1],
-                    c2: p[2],
-                    p3: self.border_of(&pts[3], p[3], p[2]),
-                    style,
-                })
+                Some(self.curve_item(pts, &p, style))
             }
             Stmt::Spline { pts, closed, .. } => {
                 let points = self.silent_spline(pts, xf)?;
@@ -1871,13 +1873,7 @@ impl Compiler {
                 let _ = keys.take("name");
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
-                let item = Item::Curve {
-                    p0: self.border_of(&pts[0], p[0], p[1]),
-                    c1: p[1],
-                    c2: p[2],
-                    p3: self.border_of(&pts[3], p[3], p[2]),
-                    style,
-                };
+                let item = self.curve_item(pts, &p, style);
                 self.no_direction(&item, &style, line);
                 self.carry = carry_of(&item);
                 self.push(item);
@@ -3592,6 +3588,38 @@ impl Compiler {
         }
     }
 
+    /// The one path a `curve` draws: one cubic for four points, and a chain of
+    /// cubics joined at their ends when more were written. Only the outer ends
+    /// are pulled to a named shape's border; the joins stay where they were
+    /// written. A chain is one `Item::Path`, so the writer joins the segments
+    /// with the stroke's `join` instead of capping each one separately.
+    fn curve_item(&self, written: &[Coord], pts: &[P], style: Style) -> Item {
+        let mut pts = pts.to_vec();
+        let last = pts.len() - 1;
+        pts[0] = self.border_of(&written[0], pts[0], pts[1]);
+        // The last point is index 3 of the last cubic: `n` cubics lay out as
+        // start, then three points each, so the end sits at 3n.
+        pts[last] = self.border_of(&written[last], pts[last], pts[last - 1]);
+        if pts.len() == 4 {
+            return Item::Curve {
+                p0: pts[0],
+                c1: pts[1],
+                c2: pts[2],
+                p3: pts[3],
+                style,
+            };
+        }
+        let segs = pts[1..]
+            .chunks_exact(3)
+            .map(|s| Seg::Curve {
+                c1: s[0],
+                c2: s[1],
+                to: s[2],
+            })
+            .collect();
+        Item::path(pts[0], segs, false, style)
+    }
+
     /// The one path a `spline` draws: a cubic between each pair of points, its
     /// two ends pulled to the border of the shape they name.
     ///
@@ -3931,16 +3959,22 @@ impl Compiler {
         (out, opening)
     }
 
-    /// A `curve`'s four points, with the same rule as `silent_curve`.
-    fn curve_points(&mut self, pts: &[Coord], xf: Xf, line: u32) -> [P; 4] {
+    /// A `curve`'s points, with the same rule as `silent_curve`.
+    fn curve_points(&mut self, pts: &[Coord], xf: Xf, line: u32) -> Vec<P> {
         let p0 = match &pts[0] {
             Coord::Rel { .. } => self.rel_here(line),
             c => self.point(c, xf, line),
         };
-        let p3 = self.follow(&pts[3], xf, p0, line);
-        let c1 = self.follow(&pts[1], xf, p0, line);
-        let c2 = self.follow(&pts[2], xf, p3, line);
-        [p0, c1, c2, p3]
+        let mut out = vec![p0];
+        let mut from = p0;
+        for seg in pts[1..].chunks_exact(3) {
+            let p3 = self.follow(&seg[2], xf, from, line);
+            let c1 = self.follow(&seg[0], xf, from, line);
+            let c2 = self.follow(&seg[1], xf, p3, line);
+            out.extend([c1, c2, p3]);
+            from = p3;
+        }
+        out
     }
 
     /// One operator's right-hand side, in the frame the operators work in, with

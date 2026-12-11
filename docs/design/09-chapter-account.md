@@ -34,7 +34,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 章 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 43 | 5 |
-| 14 Syntax for Path Specifications | 55 | 33 | 22 |
+| 14 Syntax for Path Specifications | 55 | 34 | 21 |
 | 15 Actions on Paths | 75 | 69 | 6 |
 | 16 Arrows | 111 | 100 | 11 |
 | 17 Nodes and Edges | 128 | 115 | 13 |
@@ -68,7 +68,7 @@ Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章�
 node` 之后涨 1（`Syntax of the Node Command` 里那张 "ABCD"，见下），`pinedge={snake}` 之后
 涨 1（`The Pin Option` 剩下那三条波形引脚，见下），复议 `node also` / `late options` 之后涨 2
 （`Late Code and Late Options` 两例，见下），复议 `Rounding Corners` 之后涨 2（四例里三例，
-见下）：
+见下），`curve` 接成一条之后涨 1（第 156 页两段相接的那幅，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -401,7 +401,7 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
   intersections` 的通用版（1）、`[turn]` 接在弧后面与写在 `controls` 里的两例（2）。
 - **14 章**：一条语句里的 move-to（1，`current subpath start` 那个名字）、路径中途改选项与
   作用域（3）、`insert path` 与
-  `append after command`（2）、一条语句两段曲线（1）、直线转曲线的接续角磨圆（1，见下）、
+  `append after command`（2）、直线转曲线的接续角磨圆（1，见下）、
   `svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、
   属性动画（1）、`\pgfextra`（2）、soft path（1）。
 
@@ -417,6 +417,15 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
   另一条语句，两条语句的端点都不磨角，拼出来谷底是尖的。缺的是"一条语句里直线段接曲线段"
   这条路径语法，与 `let` 的路径语法、`insert path` 同一族，不单为圆角开口子。14 章因此是
   33 / 22。
+
+  「一条语句两段曲线」那一例（`pgfmanual-en-tikz-paths.tex:329-335`，第 156 页）这一轮收了。
+  `curve` 现在能接一串三次：头四个坐标一段，之后每三个坐标多一段，整条是一条 `Item::Path`，
+  接缝按 `join=` 补角，不是两句各封一次。PDF 里那两段的控制点是 `(1,1)`、`(1,1)`（第一例
+  省略了 `and`，`:326-327` 说第二个取第一个）与 `(5,0)`、`(5,1)`，墨迹框 `(0,0)`–`(5,1)`；
+  按 1cm = 60 写 `curve (0,0) (60,60) (60,60) (240,0) (300,0) (300,60) (240,60)` 逐点对上。
+  写成两句 `curve` 时接缝豁口，`paths` 的两句之间抬笔也有这道口子，`spline` 的控制点由邻点
+  算出、落不到手册写下的位置，都不是同一张图（`tests/curve_chain.rs` 钉着一条路径与那四个
+  控制点）。这一节因此是 34 / 21。
 - **15 章**：`tips` 与箭头形状（2）、`shading=radial`（1）、页面级的 clip 与 fading（2）、
   外部图片（`\includegraphics`，1）。
 
