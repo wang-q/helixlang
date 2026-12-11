@@ -485,3 +485,23 @@ fn a_tabular_is_a_box_and_four_runs() {
     assert!(upper[1] - upper[0] > 100.0, "两列分开");
     assert!(words[0].1 - words[2].1 > 20.0, "两行分开");
 }
+
+/// 手册第 227 页那例：全局 `execute at begin node={A}`、`execute at end node={D}`，
+/// 节点自己再写 `execute at begin node={B}`、文字是 `C`，印出来是一行 "ABCD"。
+/// 这三个键只是往节点文字前后各插一段，效果就是四个字母连成一段字。这里没有插代码的
+/// 机制，一条 `text` 写 "ABCD" 就是同一张图；第 17 章按"同一张图另写一条 `text` 算能画"
+/// 的口径把它记成能画（`09-chapter-account.md`）。
+#[test]
+fn an_execute_at_begin_node_is_one_run_of_text() {
+    let fig = ok("text (150, 80) \"ABCD\" size=40;\n");
+    assert_eq!(fig.items.len(), 1, "一段字，没有框也没有别的图元");
+    let words: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(words, vec!["ABCD"], "A、B、C、D 连成一段");
+}

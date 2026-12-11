@@ -2032,6 +2032,8 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `x=` / `y=` / `z=` 与 `xyz` 坐标系 | 数是像素，`(a, b)` 已经是 `a·(1, 0) + b·(0, 1)`，基向量恒为单位阵；改基、三个分量、单位算术都是同一张图的另一种写法（第 137–139 页那六例量过），见下 |
 | 正文里的 `$...$`、富文本 | `row` 是一行里并排几段，公式要显式写 `math "…"`；`text` 不偷偷解析 `$` |
 | `tabular` 表格环境 | 列宽由各列最宽的一格定，要 LaTeX 的 `\halign`；这里把每格写在它该在的位置上：手册第 233 页那张四词的表是一个框加四条 `text … anchor=center`，同一张图，见「`textwidth=`：列宽是写下的，断点是算出来的」 |
+| `execute at begin/end node` | 在节点的字前后接一段代码，要 LaTeX 的展开期；手册第 227 页那例把 `A` `B` `C` `D` 接成一行 "ABCD"，一条 `text "ABCD"` 就是同一张图。键本身不进语言，与 `foreach` 同类 |
+| `node halign header` | 给 `align` 在不折行时用 `\halign` 排多行；手册第 236 页那例是 `code only`，没有图，折行与多行对齐由 `textwidth=` 与 `align=` 做 |
 | `plot`（按公式采样） | 坐标槽里放自由变量 = λ；曲线走数据 |
 | `svg` 操作 | `svg.path` 是输入格式，不是一门作图的语法；真要从 SVG 来，读它的是调用方 |
 | `intersections` 的通用版 | 采样加二分，好坏取决于步长；圆与直线、直线与直线都有闭式 |
@@ -2311,6 +2313,8 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | `\pgfpointshapeborder` | 同上 | 路径两端停在形状边界 |
 | `text width` | `pgfmanual-en-tikz-shapes.tex:923` | 定宽 TeX 盒子，断行交给段落算法；`align` 单独也有效 |
 | 第 233 页那张 `tabular` | `pgfmanual-en-tikz-shapes.tex:881-888`；第 233 页的矢量坐标 | `node[draw]{tabular{cc}}` 画的是框装四个词、两列各居中：两列中心相距约 58pt、两行基线相距约 12pt，框比字四周各大一份 `.3333em` 的 `inner sep`。一个 `rect` 加四条 `text … anchor=center` 就是这张图 |
+| 第 227 页的 "ABCD" | `pgfmanual-en-tikz-shapes.tex:359-365`；第 227 页第一个面板 | 全局 `execute at begin node={A}` / `execute at end node={D}` 加节点自己的 `execute at begin node={B}`、文字 `C`，印出来是一行 "ABCD"；三个键只往字前后接代码，一条 `text "ABCD"` 就是这张图 |
+| 第 236 页的 `node halign header` | `pgfmanual-en-tikz-shapes.tex:1098-1101` | `codeexample` 标着 `code only`，正文是一句宏定义和带省略号的 `\tikz [node halign header=\myheader] ...`，没有画出图；判法同 16 章 `arrows={[bend]}` 那段没图的代码 |
 | `align=justify` | `pgfmanual-en-tikz-shapes.tex:1057-1067` | 没有 `text width` 时与 `left` 相同；有宽度时行被撑满，手册自己说这个例子"排得很糟"（`:1068-1071`）。撑的是词间胶：段末是 `\parfillskip`、`\\` 是 `\hfil`，两处都不拉 |
 | `remember picture` 与 `current page` | `pgfmanual-en-tikz-shapes.tex:2846-2993`；`pgfmanual.pdf` 第 259–261 页 | 前两例标着 `code only`；连箭头那张自己说"尺寸为零，箭头画在范围之外"，两个端点就是正文里的 `n1` / `n2`；第四例的一端也在正文里；`current page` 三例钉在页角与页心。八张都依赖页与正文的排版，判过不做 |
 | 飞镖的两个角 | `libraries/shapes/pgflibraryshapes.geometric.code.tex:3000-3001` | `dart tip angle` 初始 45、`dart tail angle` 初始 135；两尾之间的分离由 `cosec(半尾角 − 半尖角)·sin·cos` 与尖的长度算出来（`:3108-3126`），凹口因此是一个长度 |

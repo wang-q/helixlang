@@ -1,8 +1,9 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮复议 `tabular`：手册第 233 页那张四词的框用一个 `rect` 加四条 `text` 画得出，判成
-假缺口，17 章 110 / 18 → 111 / 17。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮复议 `execute at begin node`：手册第 227 页那张 "ABCD" 用一条 `text` 画得出，判成
+假缺口，17 章 111 / 17 → 112 / 16；同批核过 `node halign header` 是 `code only` 无图，保持缺口。
+仓库没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -85,20 +86,25 @@
 
 ## 这一轮
 
-**`tabular` 判成假缺口，17 章 110 / 18 → 111 / 17，「字的排版」那一组少一处。**
+**复议 `execute at begin node`：判成假缺口，17 章 111 / 17 → 112 / 16；同批核过
+`node halign header`，保持缺口。**
 
-- 手册第 233 页那一例（`pgfmanual-en-tikz-shapes.tex:881-888`）是
-  `node[draw]{\begin{tabular}{cc}…}`：一个框装四个词，两列各居中。量过 PDF 的矢量——两列中心
-  相距约 58pt、两行基线相距约 12pt，框比字四周各大一份 `.3333em` 的 `inner sep`。
-- 这里一个 `rect` 加四条 `text … anchor=center` 就是那张图，按第 17 章"同一张图另写一条
-  `text` 算能画"的口径算能画，渲过且与第 233 页那张逐处对上。`tabular` 这个环境本身不收：
-  它要 LaTeX 的 `\halign`、列宽由各列最宽的一格定；要一张表时把每格写在它该在的位置上。
-- 账：`Text Parameters: Alignment and Width` 14 / 2 → 15 / 1，17 章 110 / 18 → 111 / 17。
-  缺口单「字的排版」那行删掉 `tabular`（1），剩 `node halign header`（1）。
-- 文档：`DESIGN.md` 的「`textwidth=`」一节把"没有的：`tabular`"换成假缺口的理由、「刻意不跟」
-  加一行、核对记录加一行；09 的概览表、按小节表、随能力涨那一段与详细段落同步。
-- 测试：`tests/nodes.rs` 加一条 `a_tabular_is_a_box_and_four_runs`（一个框加四条字、两列两行
-  各自对齐、宽高写下的数不变）。
+- HANDOFF 上一轮点名的两处"要真涨例先核是不是假缺口"，这一轮逐例核完。
+- 手册第 227 页那一例（`pgfmanual-en-tikz-shapes.tex:359-365`）在作用域里写全局的
+  `execute at begin node={A}` / `execute at end node={D}`，节点自己写
+  `execute at begin node={B}`、文字 `C`，渲出来是一行 "ABCD"（第 227 页第一个面板）。三个键
+  只往节点的字前后接一段代码，这里没有插代码这回事，效果就是四个字母连成一段字。一条
+  `text "ABCD"` 就是那张图，按第 17 章"同一张图另写一条 `text` 算能画"的口径算能画。
+- `execute at begin/end node` 这两个键本身不收：接代码要 LaTeX 的展开期，与 `foreach`、
+  `preaction` 同类；`node halign header` 那一例的 `codeexample` 标着 `code only`
+  （`pgfmanual-en-tikz-shapes.tex:1098-1101`，第 236 页），正文只有宏定义和带省略号的
+  `\tikz [...] ...`，没有图，判法同 16 章 `arrows={[bend]}` 那段没图的代码，保持缺口。
+- 账：`Syntax of the Node Command` 12 / 8 / 4 → 12 / 9 / 3，17 章 111 / 17 → 112 / 16；
+  缺口单「别的」那行删掉 `execute at begin node`（1），剩 `foreach` 自己（2）。
+- 文档：`DESIGN.md`「刻意不跟」加两行、核对记录加两行；09 的概览表、按小节表、随能力涨那
+  一段、详细段落与能画的总数同步。
+- 测试：`tests/nodes.rs` 加一条 `an_execute_at_begin_node_is_one_run_of_text`（一段 "ABCD"、
+  无框无别的图元）。
 
 无代码改动：能力都已具备，这一轮只把口径与账记下来。
 
@@ -106,8 +112,8 @@
 
 - **15 章剩下的六例**：`tips` 与箭头形状（2）、`shading=radial`（1，那一行不在
   `codeexample` 里，做出来一例不涨）、页面级的 clip 与 fading（2）、外部图片（1）。
-- **17 章剩下的排版与别的**：`node halign header`（1）、`foreach` 自己（2）、
-  `execute at begin node`（1）。
+- **17 章剩下的排版与别的**：`node halign header`（1，`code only` 无图，本轮核过保持缺口）、
+  `foreach` 自己（2）。
 - **标注只剩两层默认样式**：`every label` / `every pin edge`（1 例，第 252 页那条蛇形的
   `pin edge` 要 `decoration={snake}`，这里只有 `zigzag`），与只有两行才有分别的 `centered`。
 - **`[relative]` 之外 13 章那五处都是机制**：barycentric、`(名字.tangent cs:…)`、自定义坐标系、
@@ -129,14 +135,15 @@
 
 ## 下一轮的候选
 
-账里能涨例子的已所剩无几——上一轮把最大的一块 `tabular` 判成假缺口后，涨例只能靠复议别的
-口径。先做三件小的：`KEY_NAMES` 里漂掉的四个键（`shape=` / `borderrotate=` / `split=` /
-`textwidth=`，半小时的事，不涨例，纠的是报错里的键名表）、`Implies` 的 tip end（PGF 记在端点
-之外 `2.06·a`，这里一直是零）、`current path bounding box`（0 例，与 `ink` 同页）。
+账里能涨例子的已所剩无几——连续几轮把 `tabular`、`execute at begin node` 判成假缺口后，
+两处"要真涨例先核"的候选（`node halign header`、`execute at begin node`）本轮都核完：前者
+`code only` 无图保持缺口，后者假缺口涨 1。下一轮先做三件不涨例的小事：`KEY_NAMES` 里漂掉的
+四个键（`shape=` / `borderrotate=` / `split=` / `textwidth=`，半小时的事，纠的是报错里的键名
+表）、`Implies` 的 tip end（PGF 记在端点之外 `2.06·a`，这里一直是零）、`current path bounding
+box`（0 例，与 `ink` 同页）。
 
-要真涨例，下一处是 17 章 `node halign header`（1）与 `execute at begin node`（1），两者都要
-先核是不是假缺口；`node halign header` 那一节讲的是 LaTeX 的 `\halign` 头，多半与 `tabular`
-同路。再做之前先照账逐例量过，别按印象动手。
+要再涨例，得回到账里逐节找还没复议过的写法，或给标注补画框的键（如第 252 页那条 `snake`
+的 `pin edge`）。再做之前先照账逐例量过，别按印象动手。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
@@ -163,6 +170,7 @@ $ python tools/manual.py 234 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`pgfmanual-en-tikz-shapes.tex:881-888`（第 233 页那张 `tabular` 的源码）与
-  同页 PDF 的矢量坐标（两列中心与两行基线的间距、`inner sep`）。在 `DESIGN.md` 的核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-shapes.tex:359-365`（第 227 页那张 "ABCD" 的源码）与
+  同页第一个面板，以及 `:1098-1101`（第 236 页 `code only` 的 `node halign header`）。
+  在 `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

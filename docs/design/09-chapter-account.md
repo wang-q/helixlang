@@ -37,7 +37,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 14 Syntax for Path Specifications | 55 | 31 | 24 |
 | 15 Actions on Paths | 75 | 69 | 6 |
 | 16 Arrows | 111 | 100 | 11 |
-| 17 Nodes and Edges | 128 | 111 | 17 |
+| 17 Nodes and Edges | 128 | 112 | 16 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -64,7 +64,8 @@ Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章�
 两例，见下），径向的四支淡出与两块自带颜色的瓦片之后 15 章涨 1（第 188 页那颗四层叠起来
 的按钮，见下），引号写法复议之后 17 章涨 14（两节 15 例里 14 例，见下），标注自己的框与
 `absolute` 之后 17 章涨 3（`The Label Option` 剩下那两例与引号语法那张矩阵的第五行，见下），
-复议 `tabular` 之后 17 章涨 1（第 233 页那张四词的框，见下）：
+复议 `tabular` 之后 17 章涨 1（第 233 页那张四词的框，见下），复议 `execute at begin
+node` 之后涨 1（`Syntax of the Node Command` 里那张 "ABCD"，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -444,7 +445,7 @@ R 是 `(1,0)`，标注是另起的 node，形状的转角到不了它）、`[red
 | 小节 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
 | Nodes and Their Shapes | 1 | 1 | 0 |
-| Syntax of the Node Command | 12 | 8 | 4 |
+| Syntax of the Node Command | 12 | 9 | 3 |
 | Predefined Shapes | 1 | 1 | 0 |
 | Common Options | 10 | 10 | 0 |
 | Multi-Part Nodes | 2 | 2 | 0 |
@@ -485,7 +486,7 @@ R 是 `(1,0)`，标注是另起的 node，形状的转角到不了它）、`[red
   `every pin edge` 的 `decoration={snake}`，这里只有 `zigzag`）、`centered`（只有两行才有
   分别）。某一处标注的样子全都收了（`[red]` `[name=…]` `[anchor=…]` `[draw]` `[absolute]`
   `pindistance=` `pinedge=`），引号写法判成同一张图，见上面两段。
-- **别的**：`foreach` 自己（2）、`execute at begin node`（1）。
+- **别的**：`foreach` 自己（2）。
 
 `align=justify` 落地之后 17 章涨 1：`Text Parameters: Alignment and Width` 那一例是手册第 234
 页的黄色框（`\node[fill=yellow!80!black,text width=3cm,align=justify]{This is a demonstration
@@ -518,7 +519,25 @@ align=justify text="…"` 是同一个框、同一段字：框宽是 180 加两�
 把每格写在它该在的位置上（`tests/nodes.rs` 的 `a_tabular_is_a_box_and_four_runs` 钉着这张图）。
 `Text Parameters: Alignment and Width` 因此是 15 / 1，17 章是 111 / 17。
 
-能画的 111 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
+`execute at begin node` 那一例判成**假缺口**。手册第 227 页的
+`codeexample`（`pgfmanual-en-tikz-shapes.tex:359-365`）在作用域里写全局的
+`execute at begin node={A}` 与 `execute at end node={D}`，节点自己再写
+`execute at begin node={B}`、文字是 `C`，印出来是一行 "ABCD"（第 227 页第一个面板量过）。
+三个键都只往节点的字前后接一段代码，这里没有"在字前后插代码"这回事，效果就是四个字母
+连成一段字。一条 `text (150, 80) "ABCD"` 就是那张图，按第 17 章"同一张图另写一条 `text`
+算能画"的口径算能画（`tests/nodes.rs` 的 `an_execute_at_begin_node_is_one_run_of_text`
+钉着）。两个键本身不进语言：接代码要 LaTeX 的展开期，与 `foreach`、`preaction` 同类；
+`Syntax of the Node Command` 因此是 9 / 3，17 章是 112 / 16。
+
+`node halign header` 那一例这一轮也核过，**保持缺口**。它的 `codeexample` 标着 `code only`
+（`pgfmanual-en-tikz-shapes.tex:1098-1101`，第 236 页）：正文只有一句宏定义
+`\def\myheader{…}` 和一行带省略号的 `\tikz [node halign header=\myheader] ...`，没有画出
+图。手册自己说这键给 `align` 在"不折行时"用 `\halign` 排多行，要的是 LaTeX 的 `\halign`
+头；折行与多行对齐这里由 `textwidth=` 与 `align=` 做（见上），
+没有图要对，也没有可画的那张图。判法与 16 章 `arrows={[bend]}` 那例相同：源码里是一段
+没有图的代码，仍记在缺口里，不因为"画不出同一张图"改成能画。
+
+能画的 112 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
 路径上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处正是
 `docs/topics/nodes.md` 的三节；边与路径本身在 `paths.md` 里。
 
