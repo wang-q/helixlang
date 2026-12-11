@@ -750,8 +750,11 @@ but not as nice"。
 手册 157–158 页那一节的四例照图核过：直角折线配一枚半径 10pt 的灰细圆（`:399-404`，10pt
 的内缩量切出的正是那枚圆的左上四分之一，`tests/corner.rs` 钉着切点与控制点）、中途开关
 （`:409-415`，写成 `corner=(10.54, 21.09, 21.09, 0)`）、圆角矩形（`:419-421`，
-`rect … corner=`）三张都画得出；只有第一例折线转曲线的接续角磨圆做不到，理由在
-「刻意不跟 TikZ 的地方」。
+`rect … corner=`）三张都画得出。第一例折线转曲线的接续角磨圆（`:390-393`）也画得出：谷底
+那个角用的还是同一条 κ 公式（`tikz.code.tex:282` 的默认内缩 4pt），把整条路径当成一条
+`curve` 链写——两段直线写成控制点落在三分点上的退化三次，两个角与末段各写一段三次——
+就是手册那张图，不必让 `line` 收 `controls`。坐标与做法在 `tests/corner.rs` 的
+`a_line_to_curve_join_is_one_curve_chain`。
 
 ### 一个角一个数：一列数代替中途开关
 
@@ -2082,7 +2085,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `foreach` | 展开期的边界；重复交给序列与 `each` |
 | 重名时静默覆盖 | "改错一个名字只能靠眼睛找" |
 | 超短段静默 | `corner` 在那里只提醒 "inadvertent effects" |
-| 直线转曲线的接续角磨圆 | TikZ 的一条 `\draw` 里 `(2,0) .. controls …` 把 `line-to` 接成 `curve-to`，`rounded corners` 连这个接续点也磨圆（手册第 157 页那张折线转曲线的谷底是一段弧）。这里 `curve` 已能接一串三次（见「一条 `curve` 里的几段三次」），但 `line` 不收 `controls`，直线段接曲线段仍要两条语句，拼出来是尖的。补它要的是"一条语句里直线段接曲线段"这条路径语法，与 `let` 的路径语法、`insert path` 同一族；手册那一节另三例（直角配圆、中途开关、圆角矩形）都画得出，见「`corner=` 是内缩量」 |
+| `line` 收 `controls`（接续角当路径语法） | TikZ 的一条 `\draw` 里 `(2,0) .. controls …` 把 `line-to` 接成 `curve-to`，`rounded corners` 连这个接续点也磨圆（手册第 157 页那张折线转曲线的谷底是一段弧）。这里不让 `line` 收 `controls`：整条路径写成一条 `curve` 链，直线段是退化三次、接续角是 κ 三次，就是同一张图（见「`corner=` 是内缩量」）。为圆角单开"一条语句里直线段接曲线段"的语法，与 `let` 的路径语法、`insert path` 同一族，不做 |
 | 未知键只报存在性 | TikZ 的 `pgfkeys` 只报 "I do not know the key"（`pgfkeys.code.tex:1150`），键在这条语句上有没有意义另由作用域管；这里分两种报：键存在但不属于这条语句，与键根本不存在（后者给出最近的键名）。作者写错的通常是键站错了语句，只说键不存在，会把人引到别处找。`KEY_NAMES` 因此要收齐语言接受的每个键——包括只在 `node_in` 与形状键的读取循环里消费的那些（`shape=` / `borderrotate=` / `split=` / `textwidth=` / `textheight=` / `textdepth=` / `align=` / `cut=` / `face=` / `lower*` / `phase=`）。漏一个，它落在别的语句上就被当成拼错，还会指到不相干的近邻（`shape`→`scale`、`align`→`valign`、`cut`→`out`、`face`→`name`）；`tests/dsl.rs` 的两个测试钉着这张表 |
 | `outer sep` 的默认值 | TikZ 默认半个线宽，锚点落在描边的外沿；这里默认 `0`，要就写 `outersep=`（见「锚点在边框外面」） |
 | `outer sep=auto` | 它按节点被缩放的倍数把半个线宽除回去；这里的 `scale=` 只在 `group` 上，节点没有这个数 |
@@ -2317,7 +2320,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | `grid` 相位 | `basiclayer/pgfcorepathconstruct.code.tex:1149-1156` | 首线 `ceil(近角/step)·step`，相位在**原点**；这里照做，`phase=corner` 是另一挂法 |
 | `grid` 末线 | 同上 `:1172-1184` | 越过 `yb` 后退 0.01pt 硬补；超过就丢（手册承认 "last lines may be omitted"） |
 | `grid` 与变换 | `pgfmanual-en-tikz-paths.tex:610` | "All coordinate transformations apply to the grid" |
-| `rounded corners` | `pgfmanual-en-tikz-paths.tex:385`、`:390-393`、`:399-404`、`:406-415`、`:419-421` | 参数是 **inset**，不是半径；inset 不随 `scale` 缩；中途开关写成列表，`0` 即 `sharp corners`；四例里三例画得出，第一例 `:391` 的 `line-to` 转 `curve-to` 接续角磨圆做不到（第 157 页谷底是弧） |
+| `rounded corners` | `pgfmanual-en-tikz-paths.tex:385`、`:390-393`、`:399-404`、`:406-415`、`:419-421`；`tikz.code.tex:282` | 参数是 **inset**，不是半径；裸 `rounded corners` 默认 4pt；inset 不随 `scale` 缩；中途开关写成列表，`0` 即 `sharp corners`；四例都画得出，第一例 `:391` 的 `line-to` 转 `curve-to` 接续角用 κ 三次写进一条 `curve` 链（第 157 页谷底那段弧，`tests/corner.rs` 钉着） |
 | 一条路径接两段 `curve-to` | `pgfmanual-en-tikz-paths.tex:329-335`、`:945`；手册第 156 页 | `.. controls (c) .. p .. controls (d) and (e) .. q` 是一条路径、一次描边，接缝按 `line join` 补角；省略 `and` 时第二个控制点取第一个（`paths.tex:326-327`）。PDF 量出那两段的控制点是 `(1,1)`、`(1,1)` 与 `(5,0)`、`(5,1)`，墨迹框 `(0,0)`–`(5,1)`；`curve` 接成一条后逐点对上（1cm = 60），`tests/curve_chain.rs` 钉着 |
 | `rounded corners` 的直角弧 | `pgfcorepathprocessing.code.tex:396-416`；手册第 158 页 `:399-404` | 10pt inset 在直角上切出的四分之一圆，圆心恰是手册那枚 `(10pt,15pt)` 灰细圆的圆心；`tests/corner.rs` 钉着切点与两个控制点 |
 | `\pgfsetcornersarced` | `basiclayer/pgfcorepathconstruct.code.tex:64` | 记的是 `{x}{y}` 两个内缩量 |

@@ -200,6 +200,53 @@ fn the_three_rounded_corner_examples_on_page_158() {
     let _ = ok("rect (0,0) (42.17, 17) corner=8.5 stroke=text;");
 }
 
+/// The first `rounded corners` example on page 157, `(0,0) -- (1,1) -- (2,0)
+/// .. controls (3,1) .. (4,0)`: the valley at `(2,0)` is where a `line-to`
+/// continues as a `curve-to`, and TikZ rounds that join too. The whole figure
+/// is one curve chain here — the two straight runs are degenerate cubics, and
+/// each rounded corner is the κ cubic `geom::rounded` writes. All sixteen
+/// coordinates come from the PDF's vectors (1cm = 60px), so no new path grammar
+/// is needed to draw the same picture.
+#[test]
+fn a_line_to_curve_join_is_one_curve_chain() {
+    // The bare `rounded corners` inset is 4pt = 8.44px (`tikz.code.tex:282`);
+    // κ = 0.5522847 (`pgfcorepathprocessing.code.tex:404,411`). The first peak
+    // (1,1) and the valley (2,0) each cut 8.44/√2 = 5.96 along their edges.
+    let fig = ok("curve (0,0) (18.01,18.01) (36.02,36.02) (54.04,54.04) \
+         (57.33,57.33) (62.67,57.33) (65.96,54.04) \
+         (82.35,37.66) (99.69,21.31) (114.04,5.96) \
+         (117.33,2.67) (122.67,2.67) (125.96,5.96) \
+         (180,60) (180,60) (240,0) stroke=text;");
+    let (start, segs, closed) = path(&fig);
+    assert!(!closed);
+    assert!(same(start, 0.0, 0.0));
+    assert_eq!(segs.len(), 5, "两段直、两个圆角、一段三次：{segs:?}");
+    // A straight run is a degenerate cubic: its handles sit at the 1/3 and
+    // 2/3 points of the line, so the ink is the same straight segment.
+    let Seg::Curve { c1, c2, to } = segs[2] else {
+        panic!("谷底的来路也是三次：{:?}", segs[2]);
+    };
+    assert!(
+        same(c1, 82.35, 37.66) && same(c2, 99.69, 21.31),
+        "控制点在线段的三分点上：{c1:?} {c2:?}"
+    );
+    assert!(same(to, 114.04, 5.96), "来路退到切点：{to:?}");
+    let Seg::Curve { c1, c2, to } = segs[3] else {
+        panic!("谷底接续角是一段贝塞尔：{:?}", segs[3]);
+    };
+    assert!(
+        same(c1, 117.33, 2.67) && same(c2, 122.67, 2.67),
+        "控制点朝顶点 (120,0)：{c1:?} {c2:?}"
+    );
+    assert!(same(to, 125.96, 5.96), "去路进到切点：{to:?}");
+    // The last segment is the manual's `.. controls (3,1) .. (4,0)`.
+    let Seg::Curve { c1, c2, to } = segs[4] else {
+        panic!("末段是三次：{:?}", segs[4]);
+    };
+    assert!(same(c1, 180.0, 60.0) && same(c2, 180.0, 60.0));
+    assert!(same(to, 240.0, 0.0));
+}
+
 /// TikZ's page-386 figure, `[rounded corners=10pt] … [sharp corners] … [rounded
 /// corners=5pt] -- cycle`, said the way a statement says things: the numbers
 /// are the corners in the order the path reaches them, and a zero is the

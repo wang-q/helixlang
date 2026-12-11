@@ -34,7 +34,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 章 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 43 | 5 |
-| 14 Syntax for Path Specifications | 55 | 34 | 21 |
+| 14 Syntax for Path Specifications | 55 | 35 | 20 |
 | 15 Actions on Paths | 75 | 69 | 6 |
 | 16 Arrows | 111 | 100 | 11 |
 | 17 Nodes and Edges | 128 | 115 | 13 |
@@ -68,7 +68,8 @@ Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章�
 node` 之后涨 1（`Syntax of the Node Command` 里那张 "ABCD"，见下），`pinedge={snake}` 之后
 涨 1（`The Pin Option` 剩下那三条波形引脚，见下），复议 `node also` / `late options` 之后涨 2
 （`Late Code and Late Options` 两例，见下），复议 `Rounding Corners` 之后涨 2（四例里三例，
-见下），`curve` 接成一条之后涨 1（第 156 页两段相接的那幅，见下）：
+见下），`curve` 接成一条之后涨 1（第 156 页两段相接的那幅，见下），复议折线转曲线的接续角
+磨圆之后涨 1（四例里剩下那例，`curve` 链画出同一张图，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -401,22 +402,25 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
   intersections` 的通用版（1）、`[turn]` 接在弧后面与写在 `controls` 里的两例（2）。
 - **14 章**：一条语句里的 move-to（1，`current subpath start` 那个名字）、路径中途改选项与
   作用域（3）、`insert path` 与
-  `append after command`（2）、直线转曲线的接续角磨圆（1，见下）、
-  `svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、
-  属性动画（1）、`\pgfextra`（2）、soft path（1）。
+  `append after command`（2）、`svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、
+  `let` 的路径语法（4）、属性动画（1）、`\pgfextra`（2）、soft path（1）。
 
-  「Rounding Corners」那 4 例（手册 157–158 页，`pgfmanual-en-tikz-paths.tex:390-421`）这一轮
-  逐例照图核过，旧账记的「圆角只给一个角或给在圆上（3）」判错了：`:399-404` 的直角折线配
+  「Rounding Corners」那 4 例（手册 157–158 页，`pgfmanual-en-tikz-paths.tex:390-421`）逐例
+  照图核过，旧账记的「圆角只给一个角或给在圆上（3）」判错了：`:399-404` 的直角折线配
   一枚半径 10pt 的灰细圆（`10pt` 的内缩量切出的正是那枚圆的左上四分之一）、`:409-415`
   的中途开关（`rounded corners=10pt` / `sharp corners` / `rounded corners=5pt`，写成
   `corner=(10.54, 21.09, 21.09, 0)` 一列数）、`:419-421` 的圆角矩形（`rect … corner=8.5`）
   三张都画得出（`tests/corner.rs` 的 `the_three_rounded_corner_examples_on_page_158` 钉着）。
-  只有第一例 `:390-393` 画不出：`\draw [rounded corners] (0,0) -- (1,1) -- (2,0) .. controls
-  (3,1) .. (4,0)` 把 `(2,0)` 的 `line-to` 接成 `curve-to`，手册的 `rounded corners` 把这个
-  接续点也磨圆（第 157 页那张图的谷底是一段弧），而这里 `line` 不收 `controls`、`curve` 是
-  另一条语句，两条语句的端点都不磨角，拼出来谷底是尖的。缺的是"一条语句里直线段接曲线段"
-  这条路径语法，与 `let` 的路径语法、`insert path` 同一族，不单为圆角开口子。14 章因此是
-  33 / 22。
+  第一例 `:390-393` 这一轮也判假缺口：`\draw [rounded corners] (0,0) -- (1,1) -- (2,0) ..
+  controls (3,1) .. (4,0)` 把 `(2,0)` 的 `line-to` 接成 `curve-to`，手册的 `rounded corners`
+  连这个接续点也磨圆（第 157 页那张图的谷底是一段弧）。照图量过那段弧：裸 `rounded corners`
+  的默认内缩是 4pt（`tikz.code.tex:282`），两个圆角都是同一条 κ 三次（κ = 0.5522847，
+  `pgfcorepathprocessing.code.tex:404,411`），末段是手册写下的 `(3,1)`、`(4,0)`。把整条路径
+  当成一条 `curve` 链写出这十六个坐标——两段直线用控制点落在三分点上的退化三次、两个圆角与
+  末段各一段三次——逐点对上手册的矢量（1cm = 60），`tests/corner.rs` 的
+  `a_line_to_curve_join_is_one_curve_chain` 钉着。补"一条语句里直线段接曲线段"的路径语法
+  （与 `let`、`insert path` 同族）没有必要：画的是同一张图，不是那个写法。14 章因此是
+  35 / 20。
 
   「一条语句两段曲线」那一例（`pgfmanual-en-tikz-paths.tex:329-335`，第 156 页）这一轮收了。
   `curve` 现在能接一串三次：头四个坐标一段，之后每三个坐标多一段，整条是一条 `Item::Path`，
