@@ -754,12 +754,24 @@ line (0, 0) (100, 0) arrow="-{Stealth[length=8, open]}";
 （`src/tips.rs`），键的语法在那里不再管用。样式里的数一律是像素，与别处同一个数；TikZ 的
 `5mm` / `10pt` 要先换成像素（1pt = 4/3，1mm = 3.78），换算是调用方的事。
 
-十六种尖：`to`（`>`，两支不带面的斜线，TikZ 的默认箭头）、`Stealth`、`Latex`、`Triangle`、
-`Kite`、`Bar`（`|`）、`Circle`（`o`）、`Bracket`、`Hooks`、`Implies`，`_`（什么都不画，只留它那
-一份间隔），与五支链尾 `Butt Cap`、`Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`。
+十八种尖：`to`（`>`，两支不带面的斜线，TikZ 的默认箭头）、`Stealth`、`Latex`、`Triangle`、
+`Kite`、`Bar`（`|`）、`Circle`（`o`）、`Bracket`、`Hooks`、`Implies`、`Computer Modern
+Rightarrow`、`Classical TikZ Rightarrow`，`_`（什么都不画，只留它那一份间隔），与五支链尾
+`Butt Cap`、`Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`。
 `Straight Barb` 是 `to` 的另一个名字，`latex` / `stealth` 是小写的旧名，指同一支。
 名字里的空格照写。`<` 也是 `to`：尖的坐标系本来就朝路外，所以同一支形在起点读出来就是朝后
 的；写在止段时它是倒过来的那一支（TikZ 的 `-<`）。
+
+**两支画出来的箭头。** `Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow` 不是一个
+填出来的面，是两条三次曲线，各用一笔自己的线描出来（`\rightarrow` 的今形与 1992 年以前的旧
+形）。它们的尺寸全从这一条路径的线宽量：笔宽是 `width`（旧的那支 `0.8 × width`），`length`
+是 `1.6pt` 加 `2.2` 个线宽（旧的那支 `1.05pt` 加 `1.925`），`width'` 是 `2.096774`（旧的那支
+`1.9237`）。库里的 `length` 把两端各半个笔宽算在里面，画的时候再减掉，所以 `length=` 在这里
+与画得出来的那一段同长，`width'` 跟着同一个数走。线比尖角靠里：新的那支留半个笔宽，旧的那支
+留 `0.6` 个。弯的路径上它们不转——两支的视觉端点都记在尖端上，`flex` 与 `flex'` 都没有弦可
+量，写与不写是同一张画（`pgfmanual-en-tikz-arrows.tex:1267-1275`）。两支默认圆端帽、圆折角，
+`line cap=` / `line join=` / `round` / `sharp` 都管得着，写成 `sharp` 时末端那一对控制点给出
+一个斜接，能伸出尖角之外。
 
 一个尖的选项用逗号分开，写在它名字后面的方括号里：
 
@@ -857,8 +869,8 @@ line (0, 0) (100, 0) arrow="<<<->.";
 `.` 偏到序列的内端（止段写 `.>>>`，起段写 `<.`）时，线停在所有尖的后面，与不写 `.` 一样。
 `.` 后面可以跟方括号，但里面什么也不管用；一端只写一个 `.`，写两个报错。
 
-**不认的**：`foo /.tip` 简写与 `>=`、`Computer Modern Rightarrow`。缺的是另一层名字或另一种
-字形，不是这一段写法；第 16 章 111 例因此是 100 / 11（`design/09-chapter-account.md`）。
+**不认的**：`foo /.tip` 简写与 `>=`。缺的是另一层名字，不是这一段写法；第 16 章 111 例因此是
+110 / 1（`design/09-chapter-account.md`）。
 
 **折角。** 一条语句里的拐角按 `join=` 画：`miter` 把两条边的外沿延长到相交，`round` 在顶点放
 一个半径半个线宽的圆，`bevel` 在两个外角之间切一刀。TikZ 的 `line join` 是同一个键，初始值
@@ -1608,7 +1620,7 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 - 装饰：`decorations` 的通用机制（沿路径撒标记）与 snake 的其余形态；锯齿是例外，一个裸
   `zigzag` 把它换成折线（§2.3）。snake 只有手册 252 页那三条引脚要，`pinedge={snake}` 会把
   那条细线换成正弦波（§2.5），不收通用的 `decorate` / `decoration=` 键，其余装饰也没有图要。箭头库的
-  `/.tip`（给一支尖起名字）不收——十六支现成的形收了，自定义的没收，见 §3.1「箭头样式」。
+  `/.tip`（给一支尖起名字）不收——十八支现成的形收了，自定义的没收，见 §3.1「箭头样式」。
   `\path[tips]` 那种"不画路径只放尖"不必另立一个键：写 `stroke=none` 再写 `arrow=` 就是它
   （§3.1「箭头样式」）；`tips=` 这个键管的是尖的去留，不是路径的去留。`brace` 是一条语句，不是
   装饰器，见 §2.2。
@@ -2809,7 +2821,8 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 - 一个尖（`ir::Tip`）记的是**一支形与它的尺寸**：哪一种（`TipKind`）、沿轴多长、横向多宽、
   后沿收进多少、自己那一笔多粗、填什么、倒不倒、只画半边还是要整个、歪多少。全是数，所以
   `Style` 仍是 `Copy`，一条路径的样式不带着一摞字符串走。
-- 十六支形在 `src/tips.rs` 里各是一小段轮廓，画在尖自己的坐标系里：尖在原点，线沿 `−x` 退。
+- 十八支形在 `src/tips.rs` 里各有自己的一段，画在尖自己的坐标系里：尖在原点，线沿 `−x` 退。
+  另外十六支是一段轮廓，两支画出来的箭头是两段三次加一笔（§3.1）。
   `svg.rs` 只把这套坐标放到端点上去（`x` 沿 `dir`、`y` 沿它的左手），两个出口因此共用一份
   几何，`y` 的翻转仍只有一处。五支链尾的尺寸取自线宽，身后那一截尾另算（`tips::footprint`），
   因为摆放要按整支、`length=` 只指主体。`Implies` 的尺寸取自两次描边的宽度，`Tip::tipend`

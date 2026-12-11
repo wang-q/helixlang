@@ -429,6 +429,10 @@ fn kind_of(name: &str) -> Option<TipKind> {
         "Hooks" | "Hook" => TipKind::Hook,
         "_" => TipKind::Space,
         "Implies" => TipKind::Implies,
+        "Classical TikZ Rightarrow" | "classical tikz rightarrow" => {
+            TipKind::ClassicalRight
+        }
+        "Computer Modern Rightarrow" | "computer modern rightarrow" => TipKind::CmRight,
         "Butt Cap" | "butt cap" => TipKind::ButtCap,
         "Round Cap" | "round cap" => TipKind::RoundCap,
         "Triangle Cap" | "triangle cap" => TipKind::TriangleCap,
@@ -468,6 +472,11 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
     if kind == TipKind::Implies {
         return implies(f);
     }
+    // The two heads from the manual's arrow library are stroked curves sized by
+    // their own pen, not outlines sized by a table.
+    if kind.painted_length() {
+        return stroked(kind, f);
+    }
     let w = f.width;
     let (dim, lwf) = match kind {
         TipKind::To => (5.3, 4.0),
@@ -482,6 +491,8 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         TipKind::Space => (0.0, 0.0),
         // Sized by `implies` above, from the stroke rather than from a table.
         TipKind::Implies => (0.0, 0.0),
+        // Sized by `stroked` above.
+        TipKind::ClassicalRight | TipKind::CmRight => (0.0, 0.0),
         // Caps are the line's own width: their body is half of it
         // (`defaults = {length = +0pt .5}`), and a fast one is that again,
         // because its inset is another half (`pgflibraryarrows.meta.code.tex:1335`、
@@ -503,6 +514,8 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         TipKind::Space => (0.0, 0.0),
         // Sized by `implies` above.
         TipKind::Implies => (0.0, 0.0),
+        // Sized by `stroked` above.
+        TipKind::ClassicalRight | TipKind::CmRight => (0.0, 0.0),
         // As thick as the line, and no wider.
         TipKind::ButtCap
         | TipKind::RoundCap
@@ -596,6 +609,56 @@ fn implies(f: Frame) -> Tip {
     }
 }
 
+/// One point in logical pixels: sixty to the centimetre, seventy-two and a
+/// quarter to the inch. The library sizes these two heads in points.
+///
+/// The dimensions in [`defaults`] are converted with `1pt = 4/3` instead: that
+/// table was fitted to the manual's pictures where the library prints no
+/// number, and a factor of 1.58 on the dimensions of the older tips has not
+/// been settled (`HANDOFF.md` keeps the question open).
+const PT: f32 = 60.0 * 2.54 / 72.27;
+
+/// The two heads the arrow library draws as a single stroked curve.
+///
+/// Neither is filled: both are one open path drawn with a pen of their own, so
+/// their ink is the pen's width around the curve. The library prints every
+/// number these need — `length` as a dimension plus a multiple of the path's
+/// width, `width'` as a multiple of that length, and `line width` as a factor
+/// of the path's width (`pgflibraryarrows.meta.code.tex:529-536`、
+/// `:663-671`) — and both default to a round cap and a round join, which is
+/// what `round` in their defaults asks for.
+///
+/// `length` here counts the whole painted length, the pen's half width at both
+/// ends included, while a [`Tip`] keeps what reaches back from the drawn point;
+/// the constructor takes the pen off and [`apply`] puts it back.
+fn stroked(kind: TipKind, f: Frame) -> Tip {
+    let w = f.width.max(0.0);
+    let (dim, lwf, ratio, pen) = match kind {
+        TipKind::ClassicalRight => (1.05 * PT, 1.925, 1.9237, 0.8 * w),
+        _ => (1.6 * PT, 2.2, 2.096_774, w),
+    };
+    let painted = dim + lwf * w;
+    Tip {
+        kind,
+        length: (painted - pen).max(0.0),
+        tipend: 0.0,
+        width: ratio * painted,
+        inset: 0.0,
+        line: pen,
+        ink: None,
+        fill: TipFill::Ink,
+        cap_round: true,
+        join_round: true,
+        reversed: false,
+        harpoon: false,
+        swap: false,
+        slant: 0.0,
+        arc: 180.0,
+        sep: 1.173 + 0.3 * w,
+        mode: TipMode::Quick,
+    }
+}
+
 fn merge(mut a: Opts, b: Opts) -> Opts {
     a.length = b.length.or(a.length);
     a.width = b.width.or(a.width);
@@ -623,8 +686,20 @@ fn merge(mut a: Opts, b: Opts) -> Opts {
 
 /// Applies one `[…]` list to a tip.
 fn apply(mut tip: Tip, o: Opts, f: Frame) -> Tip {
-    let mut length = tip.length;
+    // The two stroked heads count their pen twice: `length` is the whole
+    // painted length and `width'` a multiple of it, while a tip keeps what is
+    // drawn behind the point. The arithmetic below is done in the painted
+    // units and converted back on the way out.
+    let pen = if tip.kind.painted_length() {
+        tip.pen(f.width).max(0.0)
+    } else {
+        0.0
+    };
+    let mut length = tip.length + pen;
     let mut width = tip.width;
+    // `width'` is a late option in TikZ: a length written later moves the width
+    // with it unless the width was named itself (`pgfmanual-en-tikz-arrows.tex:450-458`).
+    let mut wide = false;
     if let Some(s) = o.length {
         length = s.at(f);
     }
@@ -632,15 +707,22 @@ fn apply(mut tip: Tip, o: Opts, f: Frame) -> Tip {
         let d = s.at(f);
         length = deg.to_radians().cos() * d;
         width = 2.0 * (deg.to_radians() / 2.0).sin() * d;
+        wide = true;
     }
     if let Some(deg) = o.angle_of {
         width = 2.0 * (deg.to_radians() / 2.0).tan() * length;
+        wide = true;
     }
     if let Some(s) = o.width {
         width = s.at(f);
+        wide = true;
     }
     if let Some(s) = o.width_of {
         width = s.at(f, length);
+        wide = true;
+    }
+    if pen > 0.0 && !wide && tip.length + pen > 0.0 {
+        width = tip.width * length / (tip.length + pen);
     }
     // A `Stealth`'s default inset is a fraction of the length (`inset'` is
     // `0 0.325`), so a new length moves it unless the inset was named itself.
@@ -667,7 +749,13 @@ fn apply(mut tip: Tip, o: Opts, f: Frame) -> Tip {
     if tip.kind == TipKind::Implies && tip.length > 0.0 {
         tip.tipend *= (length * sl) / tip.length;
     }
-    tip.length = length * sl;
+    // `scale` moves the painted length, not the pen, so the drawn part loses
+    // the pen again after the scaling.
+    tip.length = if pen > 0.0 {
+        (length * sl - pen).max(0.0)
+    } else {
+        length * sl
+    };
     tip.inset = inset * sl;
     tip.width = width * sw;
     if let Some(s) = o.line {
@@ -1016,6 +1104,59 @@ fn cap(t: &Tip) -> Vec<Cmd> {
     cmds
 }
 
+/// The two stroked heads, in the tip's own frame.
+///
+/// Both are one open path: two cubics that start at the back's two ends and
+/// meet at the point. The library writes them in a frame whose origin is the
+/// back of the old one and the point of the newer one, so the coordinates here
+/// are its own moved to the drawn point and mirrored — a [`Tip`] keeps `-x`
+/// behind the tip (`pgflibraryarrows.meta.code.tex:588-600`、`:709-722`).
+///
+/// The pen is off the height: a stroked curve's ink is half a pen above and
+/// below it, so the curve itself spans `width - pen`. Every fraction is the
+/// library's, written against that inner length and inner width.
+fn stroked_arrow(t: &Tip) -> Vec<Cmd> {
+    use crate::ir::P;
+    let l = t.length.max(0.0);
+    let pen = t.line.max(0.0);
+    let inner = (t.width - pen).max(0.0);
+    let h = 0.5 * inner;
+    let mut cmds = Vec::new();
+    match t.kind {
+        TipKind::ClassicalRight => {
+            cmds.push(Cmd::Move(P::new(-l, h)));
+            cmds.push(Cmd::Curve(
+                P::new(-l + 0.066_666 * l, 0.3125 * inner),
+                P::new(-l + 0.8 * l, 0.031_25 * inner),
+                P::new(0.0, 0.0),
+            ));
+            if !t.harpoon {
+                cmds.push(Cmd::Curve(
+                    P::new(-l + 0.8 * l, -0.031_25 * inner),
+                    P::new(-l + 0.066_666 * l, -0.3125 * inner),
+                    P::new(-l, -h),
+                ));
+            }
+        }
+        _ => {
+            cmds.push(Cmd::Move(P::new(-l, h)));
+            cmds.push(Cmd::Curve(
+                P::new(-0.817_31 * l, 0.2 * inner),
+                P::new(-0.410_19 * l, 0.058_333_33 * inner),
+                P::new(0.0, 0.0),
+            ));
+            if !t.harpoon {
+                cmds.push(Cmd::Curve(
+                    P::new(-0.410_19 * l, -0.058_333_33 * inner),
+                    P::new(-0.817_31 * l, -0.2 * inner),
+                    P::new(-l, -h),
+                ));
+            }
+        }
+    }
+    cmds
+}
+
 /// The outline of one tip, in its own frame.
 pub fn outline(t: &Tip) -> Vec<Cmd> {
     use crate::ir::P;
@@ -1026,6 +1167,9 @@ pub fn outline(t: &Tip) -> Vec<Cmd> {
     let mut cmds = Vec::new();
     match t.kind {
         TipKind::Space => {}
+        TipKind::ClassicalRight | TipKind::CmRight => {
+            cmds = stroked_arrow(t);
+        }
         TipKind::To => {
             cmds.push(Cmd::Move(P::new(-l, h)));
             cmds.push(Cmd::Line(P::new(0.0, 0.0)));
@@ -1234,12 +1378,19 @@ pub enum Placed {
 
 /// Whether a tip is a filled shape rather than an outline drawn with the pen.
 ///
-/// Five kinds are nothing but an outline (`to`, `Bar`, `Bracket`, `Hooks`,
-/// `Implies`), and `open` asks for the same of any other kind.
+/// Seven kinds are nothing but an outline (`to`, `Bar`, `Bracket`, `Hooks`,
+/// `Implies`, and the two Computer Modern `\rightarrow`s), and `open` asks for
+/// the same of any other kind.
 pub fn solid(t: &Tip) -> bool {
     !matches!(
         t.kind,
-        TipKind::To | TipKind::Bar | TipKind::Bracket | TipKind::Hook | TipKind::Implies
+        TipKind::To
+            | TipKind::Bar
+            | TipKind::Bracket
+            | TipKind::Hook
+            | TipKind::Implies
+            | TipKind::ClassicalRight
+            | TipKind::CmRight
     ) && t.fill != TipFill::Open
 }
 

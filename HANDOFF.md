@@ -1,9 +1,9 @@
 # 交接
 
 截至 2026-12-12。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮收 13 章 `turn` 那一组的最后一例：`arc` 的 `center=` 变成可省的键，不写就从上一笔的
-末端起笔，圆心退回一个半径（手册第 147 页那条三瓣的图）。账 13 章仍 46 / 2——那一例手算三个圆心
-也画得出，收的是 TikZ 的默认形式；缺口单剩两条，与表对上。仓库没有远端，commit 号看 `git log -1`。
+能力。这一轮收 16 章最后一大块：两支画出来的箭头 `Computer Modern Rightarrow` 与
+`Classical TikZ Rightarrow`（两段三次、各带一笔自己的线）。账 16 章 100 / 11 → 110 / 1，缺口单
+只剩 `arrows={[bend]}` 那一条。仓库没有远端，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -56,16 +56,19 @@
   `pinedge={snake prelength=8.44 arrow="<-"}`）、`draw`（给这段字画一圈框，`inset=` 留下字到框
   的距离、`width=` 换线宽）、`absolute`（位置的角度量在纸面上）。标注立在自己的位置上，不跟
   形状的角转，跟着转的是外层的 `group rotate=`。
-- **箭头**：`arrow=` 的四个词，或引号里的 TikZ 样式：十六支形——十一支箭头（`to`、`Stealth`、
-  `Latex`、`Triangle`、`Kite`、`Bar`、`Circle`、`Bracket`、`Hooks`、`Implies`、`_`）与五支链尾
-  （`Butt Cap`、`Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`），一端最多四个，
+- **箭头**：`arrow=` 的四个词，或引号里的 TikZ 样式：十八支形——十三支箭头（`to`、`Stealth`、
+  `Latex`、`Triangle`、`Kite`、`Bar`、`Circle`、`Bracket`、`Hooks`、`Implies`、
+  `Computer Modern Rightarrow`、`Classical TikZ Rightarrow`、`_`）与五支链尾（`Butt Cap`、
+  `Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`），一端最多四个，
   `length=` / `width'` / `inset'` / `angle` / `scale` / `open` / `reversed` / `harpoon` /
   `slant` 那一套选项，`.` 说线停在哪一支，`<` 是止段里倒过来的 `to`；尖在弯上按 `quick`、
   `flex=` / `flex'=`、`bend` 三种摆法，线写不写 `quick` 分两种裁法（沿切线 / 沿曲线）；尖填
   什么色是 `fill=` 那一列：不写填笔色，`open` 不填，`pgffillcolor` 取路径自己的填充色；
   `tips=` 说这一句的尖画不画（`true` / `proper` / `never`），零长的路径把尖画在那一点上、
   朝上。`Implies` 的尺寸从坐下那一笔的两次描边量，线停在它记下的尖端 `2.06a + .5b`，交点仍在
-  线端之外 `2.06a`（§3.1「等号的尖」）。尖不挂在描边上，它是自己的一份墨：写 `stroke=none`
+  线端之外 `2.06a`（§3.1「等号的尖」）。最后那两支是画出来的形：两段三次、各带一笔自己的线，
+  `length` 含两端各半个笔宽，笔宽是线宽的 `0.8` / `1`，`flex` 对它们不转（§3.1「两支画出来的
+  箭头」）。尖不挂在描边上，它是自己的一份墨：写 `stroke=none`
   再写 `arrow=` 不报错，线不画、尖照画，纸里只剩那枚尖（§3.1、`topics/arrows.md` 的「只有尖」）。
 - **描边与填充**：`width=` / `dash=` / `dashphase=` / `dashexpand`（空档伸缩，图案正好铺满
   整条路径）/ `cap=` / `join=` / `miterlimit=` /
@@ -98,27 +101,30 @@
 
 ## 这一轮
 
-**13 章 `turn` 那一组的最后一例：`arc` 的 `center=` 可省。账 13 章仍 46 / 2。**
+**16 章那两支画出来的箭头：`Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow`。
+账 16 章 110 / 1。**
 
-- 手册第 147 页那一例（`pgfmanual-en-tikz-coordinates.tex:991-993`）是三条 30° 的弧，每两条
-  之间一句 `-- ([turn]0:1cm)`，三个圆心都没写。现在照写：`arc center=(-60, 0) r=60 from=0 to=30;`
-  之后 `line (turn 0: 60);`、`arc r=60 from=30 to=60;` 依次到 `line (turn 30: 60);`。那面板的
-  六段按 1cm = 60 折过来与这里相差不到 0.5 像素。
-- 代码：`Stmt::Arc.center` 改成 `Option`（`parse.rs`），`compile.rs` 的 `arc_center(start, r, from)`
-  倒推圆心；`emit_shape` 的 `reads_it` 收进「没有 `center=` 的 `arc`」——它要先读上一笔的末端
-  再写自己的。前面没有一笔时报错并给出 `center=` 这条出路。
-- 账：13 章仍 46 / 2。那一例手算三个圆心写在 `center=` 上也画得出，收的是 TikZ 的默认形式
-  （`DESIGN.md` 的「`arc` 的圆心由上一笔的末端倒推」）；缺口单里那一行删了，旧账「缺口单比
-  表里多一条」的差也一并对上（现在剩自定义坐标系与通用交点两条，与表里的 2 相符）。
-- 文档：`HELIXLANG.md` §2.2 的语句表与「`turn`」之后新一段、`DESIGN.md` 新一节 + 核对记录一行、
-  `topics/coordinates.md` 新卡「三瓣」、09 的两处重数。测试 `tests/arc_from.rs` 12 条。
+- 两支不是字形，是画出来的形：两段三次在端点上合成一个尖，各用一笔自己的线描（旧的那支是
+  1992 年以前 `\rightarrow` 的形）。库把 `length` 记成 painted length，两端各含半个笔宽，
+  drawing code 一进来先减掉一个笔宽；`width'` 乘的是加回来那个数（`pgflibraryarrows.meta.code.tex:529-610`、
+  `:663-750`）。
+- 代码：`TipKind` 加 `ClassicalRight` / `CmRight` 与 `painted_length()`；`tips::stroked` 造
+  尺寸（笔宽 `0.8w` / `w`），`tips::apply` 在 painted 单位里读 `length=`，写下的
+  `width=` 才拦得住跟着变的宽；`Tip::visual` 对这两支答 0，`flex` 因此没有弦可量；`lead`
+  圆折角半笔宽、`line join=miter` 按末段控制点的斜接（cot 6.4 / 7.0312），`shorten` 加回
+  `0.6` / `0.5` 个笔宽；轮廓在 `tips::stroked_arrow`，画在尖自己的坐标系里。
+- 账：16 章 100 / 11 → 110 / 1，四小节改为满（Overview、`Size`、`Line Styling`、
+  `Bending and Flexing`），缺口单只剩 `arrows={[bend]}`（源码里就是一个 `...`，没有图）。
+  十例的判法在 09 新起的「两支画出来的箭头」一节。
+- 文档：`HELIXLANG.md` §3.1（十八种尖、新一段「两支画出来的箭头」、「不认的」去掉这一支）、
+  `DESIGN.md` 新节 + 核对记录一行、`topics/arrows.md` 新卡「两支画出来的箭头」（`HXS_FILL`
+  出图）、09 的表与汇总、§10.2 与 `design/README.md` 的计数（十六 → 十八）。
+- 测试 `tests/right_arrows.rs` 十一条：尺寸、painted length、后写的 `length=` 带着宽走、
+  线端、斜接、轮廓的起点与端点、端帽与折角的六个例子、`flex` 不转、名字不认时报错。
 
 ## 还差的
 
-- **16 章还剩 11 例，其中 10 例是两支箭头的形**：`Computer Modern Rightarrow` 与
-  `Classical TikZ Rightarrow`。旧账说它们要 CM 的字形，核过是记错了：两支都是画出来的形
-  （`pgflibraryarrows.meta.code.tex:529-610`、`:663-750`），与 `Implies` 同一路，缺的只是
-  `src/tips.rs` 里没画这两支。剩那一例 `arrows={[bend]}` 源码里就是一个 `...`，没有图。
+- **16 章还剩 1 例**：`arrows={[bend]}` 的作用域，源码里就是一个 `...`，没有图。
 - **13 章剩下的两条都判过不做**：自定义坐标系（1）、`name intersections` 的通用版（1）。
 - **14 章剩下的十六项**：`insert path` / `append after command`（2）、`svg`（1）、`every to` /
   `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、属性动画（1）、`\pgfextra`（2）、
@@ -129,23 +135,24 @@
 - **17 章**：`node halign header`（1，`code only` 无图）、`foreach` 自己（2）、非线性变换（1）。
 - **另几个输出模型**：页面级 fading（2）、动画（1）、外部图片（1）、图案库其余十五种（20 种
   收了 5）。`decorations` 的通用机制没收，`coil` 等装饰没有图要。
+- **pt 换算有两套口径**：这一轮那两支尖的尺寸用代码里的 `PT`（`60×2.54/72.27`，1pt = 2.1088
+  像素，与 `zigzag` / `snake` 同一个数），表里其余尖的尺寸是 `1pt = 4/3`（`src/tips.rs` 的
+  注释与 `HELIXLANG.md` §3.1、09 的账都这么写）。两套差 1.58 倍，只在那两支尖上看得出来。
+  要定就一起定：改表里的数会动所有金样，改代码就要重核 `zigzag` 与 `snake` 的图。
 - **`paths` 的影子不跟 `opacity=` 淡**（与别的图元同一条），**`point` 不查样式键**。
 - **`HELIXLANG.md` §9.1 那两条与现在 PDF 的口径对不上**（都还写着"等 `pdf.rs`"）。
-- **`HELIXLANG.md` §3.1 与 09 的账里还写着"1pt = 4/3、1mm = 3.78"**，而代码里是
-  `PT = 60×2.54/72.27`（1pt = 2.1088 px）、`MM = 6`。两处旧数要不要改，先定哪一边是对的。
 - **两条提交标题是坏的**：`53df6ed`、`073207d`（`-F` 的文件里 subject 后缺空行）。
 
 ## 下一轮的候选
 
-- 16 章那两支箭头的形（10 例，账里最大的一块）：两支都是两段三次的开口形、末端一个斜接，
-  `length` / `width'` / `line width` 的默认值在 `pgflibraryarrows.meta.code.tex:529-536` 与
-  `:663-671`。先按第 190–222 页那几张量一遍 `pend` / `visual backend`，再落进 `TipKind`。
 - 15 章页面级的 clip 与 fading（2 例）：要「一页纸」这一层，纸从墨量出来，与现在的输出模型
   不是一条路。
 - 14 章 `every to` / `to path=`（4 例）：四张图都用 `bend` / `curve` / 自环画得出，可那一节教
   的是 `to` 这个键，账里按"教的是这个键"记缺口。动手前先定判法。
 - 17 章 `foreach` 自己那 2 例（`:301` 三个 `text`、`:311` 十二个框）：改判要先改账的「数法」，
   等于给 17 章开一个新口径，别顺手做。
+- 16 章 `cap angle=`（0 例）：`length=` 已经能给同一个数，没有图要它，见 `DESIGN.md` 的
+  「链尾」。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
@@ -161,7 +168,7 @@ start`、路径里的作用域与 `current point is local`、`foreach`、`quotes
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那几条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 147                   # 对照手册时；这一页整页看
+$ python tools/manual.py 200 --panels          # 对照手册时；这一页整页看
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -173,8 +180,8 @@ $ python tools/manual.py 147                   # 对照手册时；这一页整�
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`pgfmanual-en-tikz-coordinates.tex:991-993`（三条弧那一例）、
-  `basiclayer/pgfcorepathconstruct.code.tex:274-276`（`\pgfpatharc` 接在当前点上、当前点在起角）
-  与 `:344-402`（用 `\pgf@path@lastx` 倒推圆心）、第 147 页那张面板的矢量。都在 `DESIGN.md` 的
-  「`arc` 的圆心由上一笔的末端倒推」与核对记录里。
+- 这一轮的依据：`libraries/pgflibraryarrows.meta.code.tex:529-610`（Classical 的 `defaults`、
+  `setup code`、`drawing code`）与 `:663-750`（Computer Modern 同上）、
+  `pgfmanual-en-tikz-arrows.tex:1270-1275`（`flex` 对它们不转）、第 200 页那六个 Line Styling
+  面板。都在 `DESIGN.md` 的「两支画出来的箭头」与核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

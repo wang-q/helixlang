@@ -36,7 +36,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 13 Specifying Coordinates | 48 | 46 | 2 |
 | 14 Syntax for Path Specifications | 55 | 39 | 16 |
 | 15 Actions on Paths | 75 | 71 | 4 |
-| 16 Arrows | 111 | 100 | 11 |
+| 16 Arrows | 111 | 110 | 1 |
 | 17 Nodes and Edges | 128 | 115 | 13 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
@@ -76,7 +76,8 @@ node` 之后涨 1（`Syntax of the Node Command` 里那张 "ABCD"，见下），
 start` 之后 14 章涨 1（第 155 页那张走回起点的方框，见下），`stroke=none` 留得住尖与尖进框
 之后 15 章涨 2（179 页 `Adding Arrow Tips to a Path` 那两例，见下），`turn` 写进 `curve` 的控制点
 之后 13 章涨 1（第 148 页那条钩子，见下），`arc` 的 `center=` 可省之后一例不涨（第 147 页那条
-三瓣的图，手算三个圆心写在 `center=` 上也画得出，见下）：
+三瓣的图，手算三个圆心写在 `center=` 上也画得出，见下），两支画出来的箭头之后 16 章涨 10
+（Overview 1、`Size` 1、`Line Styling` 6、`Bending and Flexing` 2，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -136,7 +137,7 @@ End` 的五例里四例画得出：`<<<->>>` 的线穿到最外那一支的后�
 扭了"。这一轮把两种裁法分开——写了 `quick` 的端，端点沿切线退、两个支持点不动（`DESIGN.md` 的
 「写了 quick 的线」）。手册第 203 页那两张图量过：支持点确实还在 `(0, -0.5)` 与 `(0, 0)`，端点
 落在 `0.366`；这里退 `length − inset`，落在 `0.325`，差的 0.04cm 是开口尖末端那一项
-`yc − 0.25·线宽` 没算（见 `DESIGN.md` 的「尖填什么色」），与裁法无关。这一节因此是 15 / 2，
+`yc − 0.25·线宽` 没算（见 `DESIGN.md` 的「尖填什么色」），与裁法无关。那一轮这一节是 15 / 2，
 16 章是 100 / 11。
 
 那一项后来补上了（`DESIGN.md` 的「每支尖自己的线端」）：`Stealth` 一族的线端改成
@@ -708,16 +709,16 @@ TikZ 的默认形式——`arc` 本是唯一一个把位置写在语句里的形
 
 | 小节 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
-| Overview | 1 | 0 | 1 |
+| Overview | 1 | 1 | 0 |
 | Where and When Arrow Tips Are Placed | 10 | 10 | 0 |
-| Arrow Keys：Size | 19 | 18 | 1 |
+| Arrow Keys：Size | 19 | 19 | 0 |
 | 　Scaling | 3 | 3 | 0 |
 | 　Arc Angles | 1 | 1 | 0 |
 | 　Slanting | 2 | 2 | 0 |
 | 　Reversing, Halving, Swapping | 8 | 8 | 0 |
 | 　Coloring | 10 | 10 | 0 |
-| 　Line Styling | 14 | 8 | 6 |
-| 　Bending and Flexing | 17 | 15 | 2 |
+| 　Line Styling | 14 | 14 | 0 |
+| 　Bending and Flexing | 17 | 17 | 0 |
 | Arrow Tip Specifications：Syntax | 0 | 0 | 0 |
 | 　Specifying Paddings | 5 | 5 | 0 |
 | 　Specifying the Line End | 5 | 5 | 0 |
@@ -743,17 +744,12 @@ TikZ 的默认形式——`arc` 本是唯一一个把位置写在语句里的形
 
 按缺口分：
 
-- **两支箭头的形没画**：`Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow`（10：
-  Overview 1、Size 1、`Line Styling` 6、`Bending and Flexing` 2）。旧账说它们是 CM 的字形轮廓、
-  仓库里没有那份字，核过是记错了：两支都是画出来的形，与 `Implies` 同一路——两段三次起笔在
-  端点上、张开的翼比 `to` 更长，轮廓在 `pgflibraryarrows.meta.code.tex:529-610`（Classical）
-  与 `:663-750`（Computer Modern），末端一个斜接。不收只因为没画（`src/tips.rs` 的
-  `TipKind` 里还没有这两支），不是缺字。
 - **`arrows={[bend]}` 的作用域**（1）：源码里就是一个 `...`，没有图。
 
-100 例能画，靠的是这几轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
-十六种尖（`to` `Stealth` `Latex` `Triangle` `Kite` `Bar` `Circle` `Bracket` `Hooks` `Implies`、
-空尖 `_`，与五支链尾 `Butt Cap` `Round Cap` `Triangle Cap` `Fast Round` `Fast Triangle`）、
+110 例能画，靠的是这几轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
+十八种尖（`to` `Stealth` `Latex` `Triangle` `Kite` `Bar` `Circle` `Bracket` `Hooks` `Implies`、
+`Computer Modern Rightarrow` `Classical TikZ Rightarrow`、空尖 `_`，与五支链尾 `Butt Cap`
+`Round Cap` `Triangle Cap` `Fast Round` `Fast Triangle`）、
 尺寸与形状的十来个键（`length` `width` `width'` `inset` `inset'` `angle` `angle'`
 `scale` `scale length` `scale width` `line width` `sep` `slant` `arc`）、翻转与半支
 （`reversed` `harpoon` `left` `right` `swap`）、颜色（`open` `fill` `color` 与一个裸颜色名，
@@ -764,6 +760,30 @@ TikZ 的默认形式——`arc` 本是唯一一个把位置写在语句里的形
 线穿到最外那一支的后沿），与链尾自己的那一条：
 厚取线宽，线端停在尾里。另加 `tips=` 的三个值（`true` / `proper` / `never`）与零长的路径：
 坐标全在一处时尖画在那一点上、朝上，`proper` 抑制它。
+
+## 两支画出来的箭头
+
+`Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow` 这一轮收了。旧账把这两支记成"CM 的
+字形轮廓、仓库里没有那份字"，核过是记错了：两支都是画出来的形，与 `Implies` 同一路——两段三次
+在端点上合成尖、翼比 `to` 更长、末端一个斜接，轮廓在
+`libraries/pgflibraryarrows.meta.code.tex:529-610`（Classical）与 `:663-750`（Computer
+Modern）。`length` 含两端各半个笔宽，`width'` 乘的是这个 painted length，笔宽是路径线宽的
+`0.8` 与 `1`，线端让出 `0.6` 与 `0.5` 个笔宽；做法在 `DESIGN.md` 的「两支画出来的箭头」。
+
+十例因此能画：
+
+- **概览**（第 190 页）那两张是两条 `bend`——`(A) edge [bend left=45] (B)` 是一条 `bend`，
+  `(B) edge [in=-110, out=-70, looseness=8] (B)` 是两端同名的环——加两个圆框。那串
+  `arrows={Computer Modern Rightarrow[sep] - Latex[blue!50, …] Stealth[… open, bend, sep]}` 照
+  写，尖的 `blue!50` 是混色，写 `#8080ff`（与 `red!20` 同一条口径）。
+- **`Size`**（第 193 页）是同一支尖写在 `length=5mm` 上。
+- **`Line Styling`** 那六例（第 200 页）是 `line width=2mm` 下的 `line cap` / `line join` /
+  `round` / `sharp`，六张都渲过，与面板逐张对。
+- **`Bending and Flexing`** 那两例是 `flex` 与 `flex'=.75`。两支的视觉端点都记在 `length`
+  上，`flex` 没有弦可量，画出来不带转，手册正文自己说这一例 "does not really flex the arrow"
+  （`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
+
+16 章因此是 110 / 1，缺口单只剩 `arrows={[bend]}` 那一条。
 
 ## 页号
 

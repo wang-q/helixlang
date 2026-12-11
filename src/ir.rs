@@ -153,6 +153,13 @@ pub enum TipKind {
     /// An arrowhead drawn as one stroked curve, sized by the stroke it sits
     /// on: TikZ's `Implies`, which turns a doubled line into `⟹`.
     Implies,
+    /// The head of an old Computer Modern `\rightarrow`, kept by TikZ as
+    /// `Classical TikZ Rightarrow`: two cubics meeting at a point, drawn with
+    /// a pen of their own and not filled.
+    ClassicalRight,
+    /// The `\rightarrow` of the fonts since 1992: TikZ's
+    /// `Computer Modern Rightarrow`, two cubics and a pen, as above.
+    CmRight,
     /// A flat end as wide as the line: TikZ's `Butt Cap`.
     ButtCap,
     /// A half ellipse at the end: TikZ's `Round Cap`.
@@ -178,6 +185,18 @@ impl TipKind {
                 | TipKind::FastRound
                 | TipKind::FastTriangle
         )
+    }
+
+    /// Whether `length` on this kind counts the whole painted length, the pen's
+    /// half width at both ends included, rather than what reaches back from the
+    /// drawn point.
+    ///
+    /// The two heads drawn as stroked curves are the only ones that do: the
+    /// library writes their length with the pen's width already in it and takes
+    /// the pen off for the drawing itself
+    /// (`pgflibraryarrows.meta.code.tex:536-545`、`:671-680`).
+    pub fn painted_length(self) -> bool {
+        matches!(self, TipKind::ClassicalRight | TipKind::CmRight)
     }
 }
 
@@ -347,6 +366,14 @@ impl Tip {
     /// way it is the point a `flex` tip turns about
     /// (`pgfmanual-en-tikz-arrows.tex:1010-1020`).
     pub fn visual(&self) -> f32 {
+        // The library records both visual ends of these two heads as their own
+        // tip end, so `flex` has no chord to turn and leaves them on the
+        // tangent — the manual says as much about them
+        // (`pgflibraryarrows.meta.code.tex:561`、`:698`、
+        // `pgfmanual-en-tikz-arrows.tex:1270-1275`).
+        if self.kind.painted_length() {
+            return 0.0;
+        }
         (self.length - self.inset).max(0.0)
     }
 
@@ -357,12 +384,14 @@ impl Tip {
     /// to stop where the tip's own back is.
     pub fn is_open(&self) -> bool {
         match self.kind {
-            // These five are outlines and nothing else, whatever `fill` says.
+            // These seven are outlines and nothing else, whatever `fill` says.
             TipKind::To
             | TipKind::Bar
             | TipKind::Bracket
             | TipKind::Hook
-            | TipKind::Implies => true,
+            | TipKind::Implies
+            | TipKind::ClassicalRight
+            | TipKind::CmRight => true,
             TipKind::Space => false,
             _ => self.fill == TipFill::Open,
         }
@@ -380,7 +409,7 @@ impl Tip {
     /// none is drawn with the path's — that is what the writer hands it
     /// (`svg::tip_at`). A closed tip with no pen of its own is filled and not
     /// stroked, so it has none.
-    fn pen(&self, width: f32) -> f32 {
+    pub(crate) fn pen(&self, width: f32) -> f32 {
         if self.line > 0.0 {
             self.line
         } else if self.is_open() {
@@ -425,6 +454,14 @@ impl Tip {
             TipKind::To if self.join_round => 0.5 * pen,
             TipKind::To => miter(self.length, h, pen),
             TipKind::Bar | TipKind::Bracket | TipKind::Hook => 0.5 * pen,
+            // The two stroked heads are the same story: a round join at their
+            // point reaches out half a pen, a miter reaches out as far as their
+            // flanks' own angle says (`:543-553`、`:683-693`).
+            TipKind::ClassicalRight | TipKind::CmRight if self.join_round => 0.5 * pen,
+            TipKind::ClassicalRight => {
+                flank_miter(6.4, self.length, self.width - pen, pen)
+            }
+            TipKind::CmRight => flank_miter(7.0312, self.length, self.width - pen, pen),
             _ => 0.0,
         }
     }
@@ -480,6 +517,11 @@ impl Tip {
             // The hook's arc keeps a quarter width of itself in front of the
             // line, its two round caps sitting there (`:283-289`).
             TipKind::Hook => self.length - 0.25 * pen,
+            // TikZ's line end for the two stroked heads is a fixed fraction of
+            // a pen behind their drawn point — `.6` for the older one, `.5` for
+            // the newer — whatever the join is (`:555-559`、`:695-701`).
+            TipKind::ClassicalRight => 0.6 * pen,
+            TipKind::CmRight => 0.5 * pen,
             _ if !self.is_open() => 0.0,
             // The far rim of a round end, half a stroke inside it.
             TipKind::Circle => self.length - 0.5 * pen,
@@ -510,6 +552,17 @@ fn miter(length: f32, h: f32, pen: f32) -> f32 {
         return 0.0;
     }
     0.5 * pen * (length * length + h * h).sqrt() / h
+}
+
+/// The same for a head whose flanks are fixed cubics: the tangent at the point
+/// is the segment from the last control point, so `cot` — the ratio a head
+/// carries in its own drawing — times `length / inner` is the cotangent of the
+/// half angle the two flanks make.
+fn flank_miter(cot: f32, length: f32, inner: f32, pen: f32) -> f32 {
+    if inner <= 0.0 {
+        return 0.5 * pen;
+    }
+    0.5 * pen * (1.0 + (cot * length / inner).powi(2)).sqrt()
 }
 
 /// The tips at the two ends of a path, in the order they are stacked.

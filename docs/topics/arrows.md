@@ -2,9 +2,9 @@
 
 一条开路径的两端各可以挂一串尖。尖是一个形加几个尺寸；`arrow=` 收的是 TikZ 那段箭头样式，
 两段之间有一个 `-`，左边管起点、右边管终点。这一页对着手册第 16 章 Arrows（190–222 页）看，
-按小节顺序收语言里有的那部分：十支形、哪一端、尺寸从哪来、空心的尖把线停在哪儿、怎么叠、
-线停在叠起来的哪一支、链尾、等号的尖、在曲线上朝哪边、只有尖没有线的时候。样式文本的语法在
-[`../HELIXLANG.md`](../HELIXLANG.md) §3.1「箭头样式」。
+按小节顺序收语言里有的那部分：十支形、两支画出来的箭头、哪一端、尺寸从哪来、空心的尖把线停在
+哪儿、怎么叠、线停在叠起来的哪一支、链尾、等号的尖、在曲线上朝哪边、只有尖没有线的时候。
+样式文本的语法在 [`../HELIXLANG.md`](../HELIXLANG.md) §3.1「箭头样式」。
 
 每张 SVG 图都由它上面的那段代码生成，`tests/topics.rs` 核对两者是否一致。规则见
 [`README.md`](README.md)。
@@ -75,6 +75,56 @@ line (120, 26) (282, 26) arrow="-Hooks" stroke=accent;
 另一个名字，`latex`、`stealth` 是小写的旧名，指同一支。名字里的空格照写。
 
 第十一支 `Implies` 的尺寸不在这张表里：它从坐下那一笔的两次描边量，见「等号的尖」。
+
+## 两支画出来的箭头
+
+`Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow` 不是一块面，是两条三次曲线用一笔
+自己的线描出来的：从一个后角起笔，到端点合成尖，再回到另一个后角。两支的骨架一样，差别在两段
+的控制点：前两行里旧的那支贴着线走一段才张开翼，新的那支一离开线就张开。
+
+```hxs
+rect (0, 0) (320, 290) fill=bg;
+text (14, 265) "Classical" anchor=west color=text_dim;
+line (132, 264) (268, 264) width=6 arrow="-{Classical TikZ Rightarrow}" stroke=accent;
+text (14, 220) "Computer Modern" anchor=west color=text_dim;
+line (132, 219) (268, 219) width=6 arrow="-{Computer Modern Rightarrow}" stroke=accent;
+text (14, 155) "a thick line" anchor=west color=text_dim;
+line (132, 154) (268, 154) width=10 arrow="-{Computer Modern Rightarrow}" stroke=accent;
+text (14, 75) "sharp" anchor=west color=text_dim;
+line (132, 74) (268, 74) width=10 arrow="-{Computer Modern Rightarrow[sharp]}" stroke=accent;
+```
+
+<!-- fig two-paint -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -290 320 290" width="320" height="290">
+<rect x="0" y="-290" width="320" height="290" rx="0" fill="#04060a"/>
+<text x="14" y="-260.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Classical</text>
+<path d="M 132 -264 L 262.72 -264" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 256.64 -274.84 C 257.23 -270.77  263.81 -264.68  265.6 -264 C 263.81 -263.32  257.23 -257.23  256.64 -253.16" fill="none" stroke="#73d9ff" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="14" y="-215.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Computer Modern</text>
+<path d="M 132 -219 L 262 -219" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 254.43 -233.38 C 256.36 -224.75  260.66 -220.68  265 -219 C 260.66 -217.32  256.36 -213.25  254.43 -204.62" fill="none" stroke="#73d9ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="14" y="-150.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">a thick line</text>
+<path d="M 132 -154 L 258 -154" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
+<path d="M 247.63 -175.6 C 250.43 -162.64  256.69 -156.52  263 -154 C 256.69 -151.48  250.43 -145.36  247.63 -132.4" fill="none" stroke="#73d9ff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="14" y="-70.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">sharp</text>
+<path d="M 132 -74 L 249.53 -74" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
+<path d="M 239.15 -95.6 C 241.96 -82.64  248.22 -76.52  254.53 -74 C 248.22 -71.48  241.96 -65.36  239.15 -52.4" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+两支的尺寸全从线宽来：笔宽是这条路径的线宽的 `width`（`Classical` 是 `0.8 × width`），`length`
+是 `1.6pt` 加 `2.2` 个线宽（`Classical` 是 `1.05pt` 加 `1.925`），宽度按 `2.096774` 倍算
+（`Classical` 是 `1.9237`）——乘的是库里那个 `length`，两端各含半个笔宽，写下的 `length=`
+也照这个数算，所以后写 `length=` 会把宽度一起改，只有写下的 `width=` 拦得住。第三行把线加粗
+到 10，笔也跟着到 10，翼的墨压到线的两边；与第二行比，整支的长与宽都跟着线宽一起长，只有笔
+占线宽的比例不变。
+
+末一行写了 `sharp`：两端变平头，折角换成斜接，末段那一对控制点给出一个尖，伸出写下的端点之外。
+换成 `round` 与 `line join=round` 就缩回圆头，第二行那支就是圆折角。
+
+这两支天生是空心的，`open` 与 `fill=` 没有可改的地方；要换颜色，用 `color=` 或一个裸的颜色名
+（§3.1「箭头样式」的选项表）。弯的路径上它们不转：库把视觉端点记在尖端上，`flex` 没有弦可量，
+写与不写是同一张画，手册第 205 页那一例的正文也这么说。
 
 ## 哪一端
 
