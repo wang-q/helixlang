@@ -332,13 +332,26 @@ TikZ 的 `fit` 取 `east`/`west`/`north`/`south` 四个锚点（`pgfmanual-en-li
 `circle` / `rect` / `ellipse` 装 `text=` 或 `math=` 时，框按字撑，算法与 PGF 同源
 （`pgfmoduleshapes.code.tex:1187-1250`、`pgflibraryshapes.geometric.code.tex:12-75`）：
 
-- 矩形：`宽 = 字宽 + 2·inset`，`高 = ascent + descent + 2·inset`，各与 `min` 取大。
-- 圆：`r = hypot(宽/2 + inset, 高/2 + inset)`，与 `min/2` 取大。**半对角线**，不是半条边，
-  宽字才不会被圆切掉角。`circle fit` 也是它。
-- 椭圆：两条半轴各取 `√2 ×(宽/2)`，与 `min/2` 取大。**两条半轴各乘 `√2`**，字框的四个角
-  落在曲线上（下一节「椭圆」）。
+- 矩形：`宽 = 字宽 + 2·inset`，`高 = ascent + descent + 2·inset`，宽与 `minw` 取
+  大、高与 `minh` 取大。
+- 圆：`r = hypot(宽/2 + inset, 高/2 + inset)`，与最大的那份下限的一半取大。
+  **半对角线**，不是半条边，宽字才不会被圆切掉角。`circle fit` 也是它。
+- 椭圆：两条半轴各取 `√2 ×(宽/2)`，分别与 `minw/2`、`minh/2` 取大。**两条半轴各乘
+  `√2`**，字框的四个角落在曲线上（下一节「椭圆」）。
 
 字画在框正中（`push_node` 一处算，`Item::Text` 与 `Item::Math` 各走一次）。
+
+### 下限是两轴各一个数
+
+TikZ 有三把尺：`minimum size` 两轴同一个数，`minimum width` 与 `minimum height` 各给一边
+（`pgfmanual-en-tikz-shapes.tex:588-628`）。这里只有 `min=` 的时候，一个只要求高的框也会
+跟着变宽，`node[minimum height=1cm]` 那张图就画不出来。现在三个都收：`min=` 仍是两轴同
+一个数，`minw=` / `minh=` 各托一边，一起写时取大的。手册那张图里，左边那个框的高度是写下
+的 1cm，宽仍是字撑出来的那一列。
+
+一个圆的半径只有一条，PGF 拿 `minimum width` 与 `minimum height` 的一半各夹一次
+（`pgfmoduleshapes.code.tex:1243-1252`）：两条里大的那个算数，所以 `min=` / `minw=` /
+`minh=` 在圆上落到同一个半径。
 
 ### 多行的框：与一条 `text` 同一块
 
@@ -509,6 +522,28 @@ TikZ 的 node 能带变换：`\node[rotate=20] {…}` 把边、方位词与字�
 **`circle` 不收它。** 圆转过去还是同一个圆，锚点也不该跟着走——`(c.east)` 说的是页面上的
 东边。要转的是字，字另写一条 `text … rotate=`。这与 `corner=` 写在椭圆上报"椭圆没有角"
 是同一类：这个键在那条语句上没有意思，就说没有意思，不静默收下。
+
+### 锚点在边框外面：`outersep=`，默认 0
+
+TikZ 的 `outer sep` 默认是半个线宽，落在**锚点**上而不落在画出来的路径上：
+`pgfmoduleshapes.code.tex` 的 `northeast` 把 `outer xsep` 加进半宽（`:953-975`），
+`backgroundpath` 再把它减回去（`:1098-1101`），所以描了边的框，锚点正好在描边的外沿，
+只填色的框就露出一段空。它进 `pgfmanual-en-tikz-shapes.tex:514-586` 那张图：三个框各挂一
+支箭头，只有描了边的那个是齐的。
+
+这里的默认是 `0`：形状按写下的尺寸画，锚点落在墨上；要把锚点推出去就写 `outersep=`。
+TikZ 的默认值来自节点继承的那条线宽，`\draw[line width=5pt]` 里的节点拿到 5pt，于是半个
+线宽是 2.5。这里的 `width=` 是每条语句自己的事，`rect … fill=` 上写一个 `width=` 并不画出
+线来，"锚点在 2.5 外"这件事只有写出来才说得清。
+
+实现上它不加字段：`span_shape` 把 `u` / `v` 各乘 `1 + outersep/半轴`（`compile.rs` 的
+`span_shape`），`u` / `v` 是形状唯一的尺寸，`Shape::anchor`、`Shape::border_dir`、
+`place` 的边框裁切、`fit` 的四个角都从它量，所以一处改动全都跟着动。基线那两条线按新的
+半高折算成比例，字不动。`outersep=` 是墨的长度，`group scale=` 不放大它，与 `pad`、
+`corner` 同一条。
+
+`outersep=auto` 不收：它要把半个线宽按节点被缩放的倍数除回去（`pgfcoretransformations.code.tex:654-676`），
+而这里的节点没有"自己被缩放的倍数"这件事——`scale=` 只在 `group` 上。
 
 ### `corner=` 是内缩量
 
@@ -1400,6 +1435,8 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 重名时静默覆盖 | "改错一个名字只能靠眼睛找" |
 | 超短段静默 | `corner` 在那里只提醒 "inadvertent effects" |
 | 未知键只报存在性 | TikZ 的 `pgfkeys` 只报 "I do not know the key"（`pgfkeys.code.tex:1150`），键在这条语句上有没有意义另由作用域管；这里分两种报：键存在但不属于这条语句，与键根本不存在（后者给出最近的键名）。作者写错的通常是键站错了语句，只说键不存在，会把人引到别处找 |
+| `outer sep` 的默认值 | TikZ 默认半个线宽，锚点落在描边的外沿；这里默认 `0`，要就写 `outersep=`（见「锚点在边框外面」） |
+| `outer sep=auto` | 它按节点被缩放的倍数把半个线宽除回去；这里的 `scale=` 只在 `group` 上，节点没有这个数 |
 | `edge` 算子 | `edges` 是"一个起点挂几条"的那条语句；`edge` 是同一张图的另一种组织，见下 |
 | 标注的选项表 | `label=` `pin=` 是键（见下），但 `[red]` `[centered]` `[name=…]` `[pin edge=…]` 那套方括号选项、`every label` / `every pin edge` 两套样式都不收：它们改的是标注自己怎么画 |
 
@@ -1547,6 +1584,8 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `on grid` | `tikzlibrarypositioning.code.tex:31`、`:98-110`、`pgfmanual-en-tikz-shapes.tex:1498` | 只管 `of` 那一形：被摆的与参照的两个锚都换成 `center`；角上一个数乘 `0.707107`（`:13-24` 的最后一个参数），一对数才按轴 |
 | `base` / `mid` 锚点 | `pgfmoduleshapes.code.tex:1025-1064`、`pgfmanual-en-tikz-shapes.tex:1222` | `base` 是中心把 `y` 设成 0（字的基线），`base west` / `base east` 是西南 / 东北同法；`mid` 把 `y` 设成 `.5ex`，所以要用 x 高——手册说它是"小写 x 的一半"，不是半行高。x 高取 `OS/2` 的 `sxHeight`（`ttf-parser` 的 `x_height`，要 version ≥ 2），没有就取半个 ascent |
 | `outer sep` | `pgfmanual-en-tikz-shapes.tex:514-586` | 背景路径外的一圈看不见的空白，锚点因此外移；默认半个线宽，`auto` 按描不描边与线宽算 |
+| 锚点与背景路径 | `modules/pgfmoduleshapes.code.tex:953-975`、`:1098-1101` | 锚点里有 `outer sep`（`northeast` / `southwest` 各加一份 `outer xsep` / `ysep`），背景路径把它减回去（四角各内缩一份），所以描了边的框锚点正好在描边外沿 |
+| `minimum width` / `minimum height` | `pgfmanual-en-tikz-shapes.tex:588-628`、`modules/pgfmoduleshapes.code.tex:1243-1252` | 两把尺各管一边，矩形按轴取大；圆只有一条半径，两半各夹一次、大的那个算数 |
 | 公式扁平化 | `src/math.rs:237-240` | `width`/`height` 取自 ratex 的 `<svg>` 属性，与 `viewBox` 同源 |
 | 公式片段 | `tests/golden/*.svg` | 标签只有 `path`、`rect`，无 `id` / `<defs>` / `<style>` |
 | TikZ 的三层与路径语法 | `pgfmanual-en-introduction.tex:61`、`:88-96` | system layer 包住 dvips / dvipdfm / pdftex 的差别；basic layer 画一个三角形要五条命令，frontend 一条 |

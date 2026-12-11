@@ -141,6 +141,36 @@ circle (140, 45) math="p_{10}" min=26 stroke=text_dim;
 
 上一排没写下限，`p` 与 `p_10` 撑出两个不一样的圆；下一排写了 `min=26`，两个圆一样大。
 
+### 只托一边
+
+`minw=` 与 `minh=` 各托一边，TikZ 的 `minimum width` 与 `minimum height`。只给高的时候，
+宽仍是字撑出来的那一列；与 `min=` 一起写取大的。
+
+```hxs
+rect (0, 0) (240, 150) fill=bg;
+rect (70, 112) text="1cm" minh=44 stroke=text_dim;
+rect (170, 112) text="0cm" stroke=text_dim;
+rect (60, 40) text="a" minw=64 stroke=text_dim;
+rect (150, 40) text="a" stroke=text_dim;
+```
+
+<!-- fig floor-one-side -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -150 240 150" width="240" height="150">
+<rect x="0" y="-150" width="240" height="150" rx="0" fill="#04060a"/>
+<rect x="55.59" y="-134" width="28.82" height="44" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="70" y="-107.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">1cm</text>
+<rect x="155.59" y="-122.2" width="28.82" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="170" y="-107.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">0cm</text>
+<rect x="28" y="-50.2" width="64" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="60" y="-35.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">a</text>
+<rect x="143.78" y="-50.2" width="12.43" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="150" y="-35.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">a</text>
+</svg>
+<!-- /fig -->
+
+上排两个框的字一样高，左边写了 `minh=44` 就撑高了；下排两个框的字一样宽，左边写 `minw=64`
+就撑宽了。
+
 ### 写下的尺寸
 
 `size=(宽, 高)` 与 `r=` 是精确尺寸。字放不下时报错，并给出它要多少——TikZ 的
@@ -189,6 +219,36 @@ rect (196, 60) inset=18 text="abc" font=16 stroke=text_dim;
 <!-- /fig -->
 
 三个框里的字一样大，`inset=` 0、6、18，框各宽 36。
+
+### 锚点在边框外面
+
+`outersep=` 说锚点在边框外面多远，TikZ 的 `outer sep`。画出来的框不动：动的是锚点、
+`fit` 围出来的盒子，与停到边框上的路径。
+
+```hxs
+rect (0, 0) (280, 200) fill=bg;
+rect (80, 158) size=(44, 30) text="10" fill=warm outersep=10 name=a;
+rect (200, 158) size=(44, 30) text="3" width=6 stroke=text outersep=3 name=b;
+line (80, 45) (a) arrow="-to" width=4;
+line (200, 45) (b) arrow="-to" width=4;
+```
+
+<!-- fig outer-sep -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -200 280 200" width="280" height="200">
+<rect x="0" y="-200" width="280" height="200" rx="0" fill="#04060a"/>
+<rect x="58" y="-173" width="44" height="30" rx="0" fill="#ffb861"/>
+<text x="80" y="-153.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">10</text>
+<rect x="178" y="-173" width="44" height="30" rx="0" fill="none" stroke="#f2f7ff" stroke-width="6" stroke-miterlimit="10"/>
+<text x="200" y="-153.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">3</text>
+<path d="M 80 -45 L 80 -111.7" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
+<path d="M 75.2 -111.7 L 80 -133 L 84.8 -111.7" fill="none" stroke="#f2f7ff" stroke-width="4"/>
+<path d="M 200 -45 L 200 -118.7" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
+<path d="M 195.2 -118.7 L 200 -140 L 204.8 -118.7" fill="none" stroke="#f2f7ff" stroke-width="4"/>
+</svg>
+<!-- /fig -->
+
+左边那个框的锚点在墨外 10，箭头顶在锚点上；右边描边 6 宽，锚点在墨外 3，正好落在描边的外
+沿。不写这个键时是 0，箭头贴着的就是画出来的那条边。
 
 ### 围住几个形状
 

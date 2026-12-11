@@ -543,7 +543,9 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `text` / `math` | 字符串（仅 `rect` `circle` `ellipse`）：形状里的字，**形状由它撑开**（§2.5「形状里的字」）；两个只能写一个 | 无 |
 | `font` | 数（仅形状里的字）：字多大 | `12` |
 | `cut` | `plain` / `bold` / `italic` / `bold-italic`（仅形状里的 `text=`）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` |
-| `min` | 数（仅形状里的字）：框的下限，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 |
+| `min` | 数（仅形状里的字）：框的两条轴各取的下限，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 |
+| `minw` / `minh` | 数（仅形状里的字）：只给宽或只给高的下限，TikZ 的 `minimum width` / `minimum height`；与 `min=` 同写取大的，只给高时宽仍由字撑开 | 无 |
+| `outersep` | 数（`rect` / `ellipse` / `circle`，逻辑像素）：锚点落在边框外面多远，TikZ 的 `outer sep`。画出来的框不动，`fit` 围的盒子与停到边框上的路径跟着动；不随 `scale=` 缩；`auto` 不收 | `0` |
 | `mono` | 裸标志（仅 `text`）：用等宽脸排这一行 | 不写即正文脸 |
 | `format` | 印法：`p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（仅 `text`，与 `decimals` / `fixed` 互斥） | 无 |
 | `name` | 标识：`point` 给点取名；`line` / `curve` / `bend` / `parabola` / `arc` 给路径取名，坐标写 `(名字, t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `(名字.方位)`（§2.4） | 无 |
@@ -757,7 +759,8 @@ bevel。上限是 `miterlimit=`，TikZ 的 `miter limit`，初始值 10，要一
   坐标里不能有空格）。
   不带方位的 `(frame)` 是 `(frame.center)`——一个名字对应一个地方，这是它唯一的解释。
   - 边上的四个词是半轴的端点：圆的 `east` 是 `(cx + r, cy)`，椭圆的 `east` 是
-    `(cx + rx, cy)`，`west` `north` `south` 同理。
+    `(cx + rx, cy)`，`west` `north` `south` 同理。写了 `outersep=` 时 `r` 与 `rx` / `ry`
+    都多出这一段：锚点在画出来的边框外面，框仍是写下的那个尺寸。
   - 角上的四个词是朝外接盒那个角的射线。盒子的 `north_east` 是盒子的角；圆与椭圆没有角，
     取那条射线离开边界的地方（PGF 的圆与椭圆锚点表写作 `0.707107 ·` 半轴，
     `pgfmoduleshapes.code.tex:1286`）。CeTZ 把这个词当成纸上的 45° 射线，压扁的椭圆上
@@ -1058,7 +1061,11 @@ rect (270, 390) size=(22, 22) style=trans name=e1;
   半对角线；椭圆有两条半轴，各乘一次 `√2` 就够到同样的四个角。
 - `min=` 是**下限**，TikZ 的 `minimum size`。字小的时候框不会缩过它，所以一个写着 `p` 的
   库所和一个写着 `p_{10}` 的库所可以一样大。对椭圆它是两条半轴的下限（PGF 按
-  `minimum width` / `minimum height` 的一半夹）。
+  `minimum width` / `minimum height` 的一半夹）。`minw=` 与 `minh=` 各托一边，TikZ 的
+  `minimum width` / `minimum height`：只给高，宽仍由字撑开。与 `min=` 同写取大的。
+- `outersep=` 是锚点在边框外面多远，TikZ 的 `outer sep`。画出来的框不动：动的是锚点、
+  `fit` 围出来的盒子，与停到边框上的路径。不写是 `0`，TikZ 的半个线宽这里不默认给；
+  `outersep=auto` 不收。
 - `size=` / `r=` 写出来就是**精确**尺寸：字放不下时报错，并给出"它要多少"——
   `字放不进 22×22 的盒子：它要 64×21（四边各留 inset=）`。TikZ 是"取大"，两者不一样，
   `docs/DESIGN.md` 的「盒子与形状」写了为什么选前者。椭圆的判据是字框的**四个角落在曲线
@@ -1905,7 +1912,7 @@ MathPart =
 
 Place =
   | Point(P)                                  // `point`，或形状的裸名字
-  | Shape { center: P, u, v, base }                   // 方位由它算：u/v 是半宽半高（世界向量），base 是基线占半高的比例
+  | Shape { center: P, u, v, base }        // 方位由它算：u/v 是半宽半高（世界向量，含 outersep），base 是基线占半高的比例
 
 Style {
     stroke: Option<Color>,
@@ -2262,6 +2269,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 路径上的字 | `name=` 与 `(名字, t)`、`sloped` 的角度、`above=` 的法向、两张名字表、越界与未定义、闭合形状只有方位 | `tests/paths.rs` |
 | 圆角 | `corner=` 的几何（直角的 `P0`/`C1`/`C2`/`P3`、60° 仍按内缩量）、不随 `scale` 缩、放不下就报错、闭合折线的起点落在切点、轴对齐的 `rect` 仍是 `Item::Rect`、列表一个角一个数且 `0` 留作尖角、个数与路径对不上就报错 | `tests/corner.rs` |
 | 盒子的几何 | `size=` 与两个角写出同一个盒子、九个方位的落点、`fit` 的包围盒与 `pad`（含负值与收反）、转过的形状按四角盖住、`circle fit` 取半对角线、三条互斥写法的报错、`scale` 不放大 `pad` | `tests/fit.rs` |
+| 锚点与墨 | `outersep=` 推出去的是锚点与停到边框上的线、画出来的框不动、圆仍是一条半径、不随 `scale` 缩、负数与 `auto` 报错；`minw=` / `minh=` 各托一边、与 `min=` 取大、写死了 `size=` 或没有字都报错 | `tests/outer_sep.rs` |
 | 字与框的锚点 | 不写是 `base_west`、`north` / `south` / `center` 与公式用引擎量的盒子、`base` 三种落在基线、`mid` 三种在基线上面半个 x（既不是基线也不是行心，公式也用外面字号的 x）、框也有这两条线（`size=` 定死、`min=` 撑高都不挪它们）、没字的框六个词与 `center` / `west` / `east` 同一点、两条框挂在一条基线或一条中线上、圆的基线落在弧上、转过组里跟着半轴转、老的 `w` / `c` / `e` 与 `valign=` 各自报错 | `tests/anchors.rs` |
 | 墨 | 一条语句自己有没有墨、`fill=` 不出边框、`style=` 算说过话、字也算墨、`stroke=none`、箭头要有一条描边、`opacity` 与补的那条墨 | `tests/ink.rs` |
 | 有名字的线宽与虚线 | 七个名字各是各的点数、名字与它的数画出同一张图、负数与不认识的名字报错、十三个图案各自的对数与间隔、带点的图案点长取自线宽、四个数的图案原样写进 `stroke-dasharray`、`solid` 是没有图案、奇数个与太长的图案被拒 | `tests/style.rs` |

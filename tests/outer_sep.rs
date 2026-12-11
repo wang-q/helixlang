@@ -1,0 +1,261 @@
+//! 锚点落在边框外面多远：`outersep=` 与两轴各一个数的下限（`docs/DESIGN.md`）。
+//!
+//! TikZ 的 `outer sep` 默认是半个线宽，并且**不**改画出来的路径：PGF 把这两个数分开
+//! 存——锚点拿的是加了 `outer sep` 的边，背景路径再把它减回去（`pgfmoduleshapes.code.tex:930-1010`、
+//! `:1098-1102`）。这里默认是 `0`，要那半个线宽就写出来。这些测试守的是这一对：
+//! 锚点动、画出来的墨不动。
+//!
+//! `min=` / `minw=` / `minh=` 是 TikZ 的三把尺：`minimum size` 是两轴同一个数，
+//! 另两个各给一边。守的是"只给高，宽仍由字撑"。
+
+use helixlang::{Item, P, Place, compile};
+
+fn ok(src: &str) -> helixlang::Figure {
+    match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn err(src: &str) -> String {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(diags) => diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+/// A named shape's corner, as a coordinate asks for it.
+fn at(fig: &helixlang::Figure, name: &str, word: &str) -> P {
+    match fig.names.get(name) {
+        Some(Place::Shape(s)) => s
+            .anchor(word)
+            .unwrap_or_else(|| panic!("`{word}` 不是锚点")),
+        other => panic!("`{name}` 应该是一个形状，实际是 {other:?}"),
+    }
+}
+
+/// The one box drawn in the figure.
+fn box_of(fig: &helixlang::Figure) -> (P, P) {
+    let Some(Item::Rect { min, max, .. }) = fig
+        .items
+        .iter()
+        .rev()
+        .find(|i| matches!(i, Item::Rect { .. }))
+    else {
+        panic!("图里应该有一条 Item::Rect");
+    };
+    (*min, *max)
+}
+
+/// 不写 `outersep=`，锚点就在写下的那条边上。
+#[test]
+fn without_the_key_the_anchors_sit_on_the_border() {
+    let fig = ok("rect (60, 60) size=(80, 40) name=a;");
+    assert!((at(&fig, "a", "east").x - 100.0).abs() < 1e-4);
+    assert!((at(&fig, "a", "north").y - 80.0).abs() < 1e-4);
+    assert!((at(&fig, "a", "center").x - 60.0).abs() < 1e-4);
+}
+
+/// 写了 `outersep=`，九个方位与角都往外挪那么多，中心不动。
+#[test]
+fn the_separation_moves_every_anchor_out_and_leaves_the_centre() {
+    let fig = ok("rect (60, 60) size=(80, 40) outersep=4 name=a;");
+    assert!((at(&fig, "a", "east").x - 104.0).abs() < 1e-4);
+    assert!((at(&fig, "a", "west").x - 16.0).abs() < 1e-4);
+    assert!((at(&fig, "a", "north").y - 84.0).abs() < 1e-4);
+    assert!((at(&fig, "a", "south").y - 36.0).abs() < 1e-4);
+    let ne = at(&fig, "a", "north_east");
+    assert!(
+        (ne.x - 104.0).abs() < 1e-4 && (ne.y - 84.0).abs() < 1e-4,
+        "{ne:?}"
+    );
+    let c = at(&fig, "a", "center");
+    assert!(
+        (c.x - 60.0).abs() < 1e-4 && (c.y - 60.0).abs() < 1e-4,
+        "{c:?}"
+    );
+}
+
+/// 画出来的框一个像素也不动：分开的是锚点，不是墨（PGF 把背景路径减回去）。
+#[test]
+fn the_drawn_box_stays_where_it_was_written() {
+    let fig = ok("rect (60, 60) size=(80, 40) outersep=4 name=a;");
+    let (min, max) = box_of(&fig);
+    assert!(
+        (min.x - 20.0).abs() < 1e-4 && (max.x - 100.0).abs() < 1e-4,
+        "{min:?} {max:?}"
+    );
+    assert!(
+        (min.y - 40.0).abs() < 1e-4 && (max.y - 80.0).abs() < 1e-4,
+        "{min:?} {max:?}"
+    );
+}
+
+/// 一条走到形状上的线停在加了 separation 的那条边上。
+#[test]
+fn a_line_stops_at_the_separated_border() {
+    let fig = ok("rect (60, 60) size=(80, 40) outersep=4 name=a;\nline (200, 60) (a);");
+    let Some(Item::Line { pts, .. }) =
+        fig.items.iter().find(|i| matches!(i, Item::Line { .. }))
+    else {
+        panic!("图里应该有一条 Item::Line");
+    };
+    let end = pts[pts.len() - 1];
+    assert!((end.x - 104.0).abs() < 1e-4, "{end:?}");
+    assert!((end.y - 60.0).abs() < 1e-4, "{end:?}");
+}
+
+/// 角度锚点也是同一条边：`(a.0)` 与 `(a.east)` 仍是一个点。
+#[test]
+fn an_angle_reads_the_same_border() {
+    let fig = ok("rect (60, 60) size=(80, 40) outersep=4 name=a;");
+    let zero = at(&fig, "a", "0");
+    assert!(
+        (zero.x - 104.0).abs() < 1e-4 && (zero.y - 60.0).abs() < 1e-4,
+        "{zero:?}"
+    );
+}
+
+/// `fit` 围的是锚点所在的那条边，所以它也往外长了一圈。
+#[test]
+fn fit_wraps_the_separated_border() {
+    let fig = ok("rect (60, 60) size=(80, 40) outersep=4 name=a;\nrect fit (a);");
+    let (min, max) = box_of(&fig);
+    assert!(
+        (min.x - 16.0).abs() < 1e-4 && (max.x - 104.0).abs() < 1e-4,
+        "{min:?} {max:?}"
+    );
+}
+
+/// 圆只有一个半径：加了多少，九个方位就都多多少，画的圆不变。
+#[test]
+fn a_circle_keeps_one_radius() {
+    let fig = ok("circle (100, 100) r=20 outersep=5 name=c;");
+    let east = at(&fig, "c", "east");
+    assert!((east.x - 125.0).abs() < 1e-4, "{east:?}");
+    let Some(Item::Circle { r, .. }) =
+        fig.items.iter().find(|i| matches!(i, Item::Circle { .. }))
+    else {
+        panic!("图里应该有一个圆");
+    };
+    assert!((r - 20.0).abs() < 1e-4, "{r}");
+}
+
+/// `outersep=` 是墨的长度，不随 `group scale=` 缩：缩放进坐标，不放进锚点外面那点空。
+#[test]
+fn the_separation_does_not_scale_with_the_group() {
+    let fig = ok("group scale=2 {\nrect (60, 60) size=(80, 40) outersep=4 name=a;\n}");
+    let east = at(&fig, "a", "east");
+    // The box is twice as far out (120 ± 80); the separation stays 4, not 8.
+    assert!((east.x - 204.0).abs() < 1e-3, "{east:?}");
+}
+
+/// 负数把边框往里收，锚点就落在路径没有的地方：报错。
+#[test]
+fn a_negative_separation_is_refused() {
+    let msg = err("rect (60, 60) size=(80, 40) outersep=-2;");
+    assert!(msg.contains("负数"), "{msg}");
+}
+
+/// `auto` 要按缩放除回去，这里不猜：说清它是什么，让作者把数写出来。
+#[test]
+fn auto_says_what_it_would_have_to_be() {
+    let msg = err("rect (60, 60) size=(80, 40) outersep=auto;");
+    assert!(msg.contains("auto"), "{msg}");
+}
+
+/// 一个词不是数也不是 `auto`：报错，不静默当零。
+#[test]
+fn a_word_that_is_not_a_number_is_refused() {
+    let msg = err("rect (60, 60) size=(80, 40) outersep=wide;");
+    assert!(msg.contains("outersep"), "{msg}");
+}
+
+/// `minh=` 只托高：字撑出来的宽不动，框在字的上下各长出半截。
+#[test]
+fn minh_lifts_the_height_only() {
+    let tall = ok("rect (60, 60) text=\"1cm\" minh=60;");
+    let plain = ok("rect (60, 60) text=\"1cm\";");
+    let (tmin, tmax) = box_of(&tall);
+    let (pmin, pmax) = box_of(&plain);
+    assert!((tmax.y - tmin.y - 60.0).abs() < 1e-4, "{tmin:?} {tmax:?}");
+    assert!((tmax.x - tmin.x - (pmax.x - pmin.x)).abs() < 1e-4);
+    assert!((pmax.y - pmin.y - 20.4).abs() < 1e-3, "{pmin:?} {pmax:?}");
+}
+
+/// `minw=` 只托宽，高仍是字的高。
+#[test]
+fn minw_lifts_the_width_only() {
+    let wide = ok("rect (60, 60) text=\"a\" minw=80;");
+    let (min, max) = box_of(&wide);
+    assert!((max.x - min.x - 80.0).abs() < 1e-4, "{min:?} {max:?}");
+    assert!((max.y - min.y - 20.4).abs() < 1e-3, "{min:?} {max:?}");
+}
+
+/// `min=` 仍是两轴同一个数（TikZ 的 `minimum size`），两个一起写时取大的。
+#[test]
+fn min_still_holds_both_sides() {
+    let fig = ok("rect (60, 60) text=\"a\" min=40;");
+    let (min, max) = box_of(&fig);
+    assert!((max.x - min.x - 40.0).abs() < 1e-4 && (max.y - min.y - 40.0).abs() < 1e-4);
+
+    let taller = ok("rect (60, 60) text=\"a\" min=40 minh=70;");
+    let (min, max) = box_of(&taller);
+    assert!((max.y - min.y - 70.0).abs() < 1e-4, "{min:?} {max:?}");
+    assert!((max.x - min.x - 40.0).abs() < 1e-4, "{min:?} {max:?}");
+}
+
+/// 下限是"字撑开的框"的下限：写死了 `size=` 就没有它插话的余地。
+#[test]
+fn a_floor_with_a_written_size_is_refused() {
+    let msg = err("rect (60, 60) size=(80, 40) minh=60;");
+    assert!(msg.contains("size="), "{msg}");
+}
+
+/// 没有字就没有可托的东西：框的尺寸要写下来。
+#[test]
+fn a_floor_without_words_is_refused() {
+    let msg = err("rect (60, 60) (100, 80) minh=60;");
+    assert!(msg.contains("min="), "{msg}");
+}
+
+/// 手册第 229 页那张图：三个框（填色的、描边的、放大一倍的）各挂一支箭头，
+/// 锚点落在半个线宽的地方，所以只有描边的那一支是齐的。
+#[test]
+fn the_manual_picture_of_the_outer_separation() {
+    let src = "rect (0, 0) (300, 220) fill=bg;\n\
+               rect (60, 170) text=\"filled\" fill=#e8e070 outersep=2.5 name=f;\n\
+               rect (215, 170) text=\"drawn\" width=5 stroke=text outersep=2.5 name=d;\n\
+               rect (120, 45) size=(140, 62) text=\"scaled\" font=22 width=5 stroke=text \
+               outersep=5 name=s;\n\
+               line (120, 110) (f) arrow=\"-to\" width=5;\n\
+               line (120, 110) (d) arrow=\"-to\" width=5;\n\
+               line (120, 110) (s) arrow=\"-to\" width=5;";
+    let fig = ok(src);
+    // 三个框画出来的大小与写下的相同，只有锚点在外头。
+    let boxes: Vec<(P, P)> = fig
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Rect { min, max, .. } => Some((*min, *max)),
+            _ => None,
+        })
+        .collect();
+    let (fmin, fmax) = boxes[1];
+    assert!((fmax.y - fmin.y - 20.4).abs() < 1e-3, "{fmin:?} {fmax:?}");
+    // 填色的框没有描边，它的东边仍比墨多出 2.5。
+    assert!((at(&fig, "f", "east").x - (fmax.x + 2.5)).abs() < 1e-4);
+    // 放大那一个的两半轴各 70/31，加了 5。
+    assert!((at(&fig, "s", "north").y - (45.0 + 31.0 + 5.0)).abs() < 1e-4);
+}

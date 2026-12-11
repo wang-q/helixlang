@@ -311,13 +311,24 @@ fn span_shape(
     gx: Xf,
     kind: ShapeKind,
     lines: Lines,
+    outer: f32,
 ) -> Shape {
     let c = gx.apply(center);
-    let u = gx.apply(P::new(center.x + half.0, center.y));
-    let v = gx.apply(P::new(center.x, center.y + half.1));
+    // `outer` is the separation `outersep=` writes, in the statement's own
+    // frame: the border the anchors answer with is the written one pushed out
+    // by it, while the path itself is still drawn at `half`. PGF reads it the
+    // other way round — its saved anchors hold the separation and its
+    // background path takes it back out (`pgfmoduleshapes.code.tex:930-1010`,
+    // `:1098-1102`) — which is the same pair of points.
+    let grow = |h: f32| if h > 0.0 { outer / h } else { 0.0 };
+    let (ox, oy) = (grow(half.0), grow(half.1));
+    let u = gx.apply(P::new(center.x + half.0 * (1.0 + ox), center.y));
+    let v = gx.apply(P::new(center.x, center.y + half.1 * (1.0 + oy)));
     // Both lines are distances from the middle in the shape's own units; as
-    // fractions of the half-height they ride every transform `v` rides.
-    let lines = lines.over(half.1);
+    // fractions of the half-height they ride every transform `v` rides. The
+    // height they are a fraction of is the written one: a separation moves the
+    // anchors, not the words on the baseline.
+    let lines = lines.over(half.1 * (1.0 + oy));
     Shape {
         center: c,
         u: (u.x - c.x, u.y - c.y),
@@ -325,6 +336,55 @@ fn span_shape(
         kind,
         base: lines.base,
         mid: lines.mid,
+    }
+}
+
+/// The separation a named shape's border answers with, in the statement's own
+/// frame.
+///
+/// `outersep=` is a length of ink, not a coordinate: like `pad` and `corner` it
+/// keeps its number when a group is scaled, so it is divided by the scale to
+/// travel in a frame that will multiply it back.
+fn sep(xf: Xf, k: &BoxKeys) -> f32 {
+    k.outer.unwrap_or(0.0) / xf.s.abs()
+}
+
+/// `outersep=`, read where the shape is written.
+///
+/// A negative one would pull the border inside the shape, and then the anchors
+/// would answer with points the path does not have: refused. `auto` is TikZ's
+/// way of compensating for a node that was scaled — half the line width, divided
+/// back by the scale — and this language writes the separation it wants, so the
+/// word says so instead of standing in for a number nobody can see.
+fn outer_sep(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<f32> {
+    let k = keys.take("outersep")?;
+    match k.value {
+        Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
+        Some(Value::Num(_)) => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`outersep=` 不能是负数：锚点要落在边框外面".to_string(),
+            });
+            None
+        }
+        Some(Value::Ident(ref s)) if s == "auto" => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`outersep=auto` 还不收：它是半个线宽再按缩放除回去，这里要把那个数写出来"
+                    .to_string(),
+            });
+            None
+        }
+        _ => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`outersep=` 要一个数（像素）：锚点落在边框外面多远".to_string(),
+            });
+            None
+        }
     }
 }
 
@@ -472,7 +532,14 @@ impl Compiler {
                     let spin = self.num_in(keys, "rotate", 0).unwrap_or(0.0);
                     let gx = spun(xf, self.pivot_of(pts, *fit, xf, center), spin);
                     let half = ((pb.x - pa.x).abs() / 2.0, (pb.y - pa.y).abs() / 2.0);
-                    let shape = span_shape(center, half, gx, ShapeKind::Box, k.lines);
+                    let shape = span_shape(
+                        center,
+                        half,
+                        gx,
+                        ShapeKind::Box,
+                        k.lines,
+                        sep(xf, &k),
+                    );
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
                 Stmt::Ellipse { pts, fit, keys, .. } => {
@@ -486,7 +553,7 @@ impl Compiler {
                     if !*fit
                         && k.size.is_none()
                         && k.node.is_none()
-                        && k.min.is_none()
+                        && !k.has_floor()
                         && pts.len() == 2
                     {
                         continue;
@@ -500,8 +567,14 @@ impl Compiler {
                     let spin = self.num_in(keys, "rotate", 0).unwrap_or(0.0);
                     let gx = spun(xf, self.pivot_of(pts, *fit, xf, center), spin);
                     let half = ((pb.x - pa.x).abs() / 2.0, (pb.y - pa.y).abs() / 2.0);
-                    let shape =
-                        span_shape(center, half, gx, ShapeKind::Ellipse, k.lines);
+                    let shape = span_shape(
+                        center,
+                        half,
+                        gx,
+                        ShapeKind::Ellipse,
+                        k.lines,
+                        sep(xf, &k),
+                    );
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
                 Stmt::Circle {
@@ -530,7 +603,14 @@ impl Compiler {
                     // the radius, so `east` lands on the rim and not on the
                     // corner of a box that contains it. Both are read in local
                     // space and mapped, the same way the corners above are.
-                    let shape = span_shape(c, (r, r), xf, ShapeKind::Circle, k.lines);
+                    let shape = span_shape(
+                        c,
+                        (r, r),
+                        xf,
+                        ShapeKind::Circle,
+                        k.lines,
+                        sep(xf, &k),
+                    );
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
                 Stmt::Meet {
@@ -1261,8 +1341,14 @@ impl Compiler {
         let center =
             P::new((ink.min.x + ink.max.x) / 2.0, (ink.min.y + ink.max.y) / 2.0);
         let half = ((ink.max.x - ink.min.x) / 2.0, (ink.max.y - ink.min.y) / 2.0);
-        let shape =
-            span_shape(center, half, Xf::IDENTITY, ShapeKind::Box, Lines::default());
+        let shape = span_shape(
+            center,
+            half,
+            Xf::IDENTITY,
+            ShapeKind::Box,
+            Lines::default(),
+            0.0,
+        );
         self.names.insert(name.to_string(), Place::Shape(shape));
     }
 
@@ -1778,6 +1864,9 @@ impl Compiler {
                     node: node.as_ref().map(|n| self.node_box(n)),
                     lines: word_lines(node.as_ref(), font),
                     min: keys.num("min", &mut self.diags),
+                    minw: keys.num("minw", &mut self.diags),
+                    minh: keys.num("minh", &mut self.diags),
+                    outer: outer_sep(&mut keys, &mut self.diags),
                 };
                 // A shape's own turn, read before the leftovers are reported:
                 // `rotate=` is the shape's word here, not one it cannot use.
@@ -1788,7 +1877,7 @@ impl Compiler {
                 self.no_ends(&style, line, "`rect`");
                 let turned = xf.sin.abs() > f32::EPSILON || spin != 0.0;
 
-                if !*fit && k.size.is_none() && k.node.is_none() && k.min.is_none() {
+                if !*fit && k.size.is_none() && k.node.is_none() && !k.has_floor() {
                     // Two written corners, through the same reader as always: a
                     // name is in world space already, and `unapply`-ing it only
                     // to map it back would move the last digits of every box.
@@ -1833,7 +1922,7 @@ impl Compiler {
                         let item = self.box_path(a, b, gx, corner, style, line);
                         self.push(item);
                         let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
-                        let shape = span_shape(mid, half, gx, ShapeKind::Box, k.lines);
+                        let shape = span_shape(mid, half, gx, ShapeKind::Box, k.lines, sep(xf, &k));
                         self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
                     } else {
                         let pa = self.point(&pts[0], xf, line);
@@ -1846,7 +1935,7 @@ impl Compiler {
                         });
                         let mid = P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0);
                         let half = ((pb.x - pa.x).abs() / 2.0, (pb.y - pa.y).abs() / 2.0);
-                        let shape = span_shape(mid, half, Xf::IDENTITY, ShapeKind::Box, k.lines);
+                        let shape = span_shape(mid, half, Xf::IDENTITY, ShapeKind::Box, k.lines, sep(xf, &k));
                         self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
                     }
                     return;
@@ -1876,7 +1965,7 @@ impl Compiler {
                     self.push_node(n, gx.apply(mid), gx.degrees());
                 }
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
-                let shape = span_shape(mid, half, gx, ShapeKind::Box, k.lines);
+                let shape = span_shape(mid, half, gx, ShapeKind::Box, k.lines, sep(xf, &k));
                 self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
             }
             Stmt::Ellipse { pts, fit, keys, .. } => {
@@ -1920,6 +2009,9 @@ impl Compiler {
                     node: node.as_ref().map(|n| self.node_box(n)),
                     lines: word_lines(node.as_ref(), font),
                     min: keys.num("min", &mut self.diags),
+                    minw: keys.num("minw", &mut self.diags),
+                    minh: keys.num("minh", &mut self.diags),
+                    outer: outer_sep(&mut keys, &mut self.diags),
                 };
                 let spin = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
@@ -1939,7 +2031,7 @@ impl Compiler {
                 // An ellipse asks for the box it is inscribed in, and a box has
                 // three ways to be known (`docs/DESIGN.md`); two corners is not
                 // one of them, because an ellipse has no corners to name.
-                if !*fit && k.size.is_none() && k.node.is_none() && k.min.is_none() {
+                if !*fit && k.size.is_none() && k.node.is_none() && !k.has_floor() {
                     self.diags.push(Diag {
                         line,
                         col: 1,
@@ -1953,7 +2045,7 @@ impl Compiler {
                     });
                     return;
                 }
-                if k.min.is_some() && k.node.is_none() && k.size.is_none() && !*fit {
+                if k.has_floor() && k.node.is_none() && k.size.is_none() && !*fit {
                     self.diags.push(Diag {
                         line,
                         col: 1,
@@ -1987,7 +2079,7 @@ impl Compiler {
                     self.push_node(n, gx.apply(mid), gx.degrees());
                 }
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
-                let shape = span_shape(mid, half, gx, ShapeKind::Ellipse, k.lines);
+                let shape = span_shape(mid, half, gx, ShapeKind::Ellipse, k.lines, sep(xf, &k));
                 self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
             }
             Stmt::Grid {
@@ -2164,6 +2256,9 @@ impl Compiler {
                     node: node.as_ref().map(|n| self.node_box(n)),
                     lines: word_lines(node.as_ref(), font),
                     min: keys.num("min", &mut self.diags),
+                    minw: keys.num("minw", &mut self.diags),
+                    minh: keys.num("minh", &mut self.diags),
+                    outer: outer_sep(&mut keys, &mut self.diags),
                 };
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
@@ -2209,7 +2304,7 @@ impl Compiler {
                 // A circle has one radius and no corner, so its frame only
                 // decides which way `label=60` points: the two half-axes are
                 // the radius along the frame's own axes.
-                let shape = span_shape(c, (r, r), xf, ShapeKind::Circle, k.lines);
+                let shape = span_shape(c, (r, r), xf, ShapeKind::Circle, k.lines, sep(xf, &k));
                 self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
             }
             Stmt::Text { at, text, keys, .. } => {
@@ -3870,8 +3965,11 @@ impl Compiler {
                 .ident_in(keys, "anchor", 0)
                 .and_then(|word| hang_word(&word)),
             pad: self.num_in(keys, "pad", 0),
+            outer: self.num_in(keys, "outersep", 0),
             node: node.as_ref().map(|n| self.node_box(n)),
             min: self.num_in(keys, "min", 0),
+            minw: self.num_in(keys, "minw", 0),
+            minh: self.num_in(keys, "minh", 0),
             // The words' baseline, as a distance above the middle of their
             // frame: `push_node` puts a run at `+(down - up)/2`, so that is
             // where the shape's `base` anchors have to be.
@@ -3922,7 +4020,7 @@ impl Compiler {
                 );
                 return None;
             }
-            if k.min.is_some() {
+            if k.has_floor() {
                 self.note(at, "`fit` 的尺寸是围出来的，不再写 `min=` 这个下限".into());
                 return None;
             }
@@ -3930,7 +4028,7 @@ impl Compiler {
         }
         match k.size {
             Some((w, h)) => {
-                if k.min.is_some() {
+                if k.has_floor() {
                     self.note(
                         at,
                         "`min=` 是字撑开的框的下限，`size=` 已经是尺寸：两个一起写没有意义".into(),
@@ -3988,7 +4086,7 @@ impl Compiler {
                     self.note(at, "`pad=` 是给 `fit` 的：这个盒子没有要围的东西".into());
                     return None;
                 }
-                if k.min.is_some() && k.node.is_none() {
+                if k.has_floor() && k.node.is_none() {
                     self.note(
                         at,
                         "`min=` 是字撑开的框的下限：没有字，尺寸写 `size=`（或两个角）"
@@ -4014,8 +4112,7 @@ impl Compiler {
                     // `min=` is TikZ's `minimum size`: the box never comes out
                     // smaller than this, which is how a Petri place stays a
                     // readable circle when its label is three characters long.
-                    let floor = k.min.unwrap_or(0.0);
-                    let (tw, th) = (tw.max(floor), th.max(floor));
+                    let (tw, th) = (tw.max(k.floor_w()), th.max(k.floor_h()));
                     let p = self.local_maybe(&pts[0], at)?;
                     let (sx, sy) = k.hang_pair(th);
                     let min =
@@ -4244,7 +4341,7 @@ impl Compiler {
                 );
                 return None;
             }
-            if k.min.is_some() {
+            if k.has_floor() {
                 self.note(
                     at,
                     "`circle fit` 的半径是围出来的，不再写 `min=` 这个下限".into(),
@@ -4284,7 +4381,7 @@ impl Compiler {
             return Some((c, (t.x - c.x).hypot(t.y - c.y)));
         }
         let Some((tw, th)) = k.node else {
-            if k.min.is_some() {
+            if k.has_floor() {
                 self.note(at, "`min=` 是字撑开的圆的下限：没有字，半径写 `r=`".into());
                 return None;
             }
@@ -4293,16 +4390,20 @@ impl Compiler {
         // The radius a node's circle needs is the half diagonal of the frame its
         // words need, the same rule `circle fit` uses. A written `r=` that is
         // smaller is reported with both numbers rather than rounded up.
-        if k.min.is_some() && r.is_some() {
+        if k.has_floor() && r.is_some() {
             self.note(
                 at,
                 "`min=` 是字撑开时的下限，`r=` 已经是半径：两个一起写没有意义".into(),
             );
             return None;
         }
+        // PGF holds a circle's radius up against both halves of `minimum
+        // width` and `minimum height` (`pgfmoduleshapes.code.tex:1243-1252`);
+        // one radius, so the larger floor is the one that counts.
+        let floor = k.floor_w().max(k.floor_h());
         let need = ((tw / 2.0).powi(2) + (th / 2.0).powi(2))
             .sqrt()
-            .max(k.min.unwrap_or(0.0) / 2.0);
+            .max(floor / 2.0);
         match r {
             Some(r) if r + 1e-3 < need => {
                 self.note(
@@ -5039,10 +5140,16 @@ struct BoxKeys {
     size: Option<(f32, f32)>,
     hang: Option<Hang>,
     pad: Option<f32>,
+    /// How far outside the written border the anchors sit: TikZ's `outer sep`,
+    /// a length of ink.
+    outer: Option<f32>,
     /// The frame the shape's words need, if it holds any (`docs/DESIGN.md`).
     node: Option<(f32, f32)>,
-    /// TikZ's `minimum size`: a floor under the frame, not a size.
+    /// TikZ's `minimum size`: a floor under both sides of the frame, not a size.
     min: Option<f32>,
+    /// `minimum width` / `minimum height`: the same floor on one side only.
+    minw: Option<f32>,
+    minh: Option<f32>,
     /// Where the words' baseline and their mid-line sit, as distances above the
     /// middle of the frame. Both `0.0` for a shape with no words.
     lines: Lines,
@@ -5068,6 +5175,24 @@ enum Hang {
 }
 
 impl BoxKeys {
+    /// The floor under the frame's width, and under its height. `min=` is
+    /// TikZ's `minimum size`, one number for both sides; the two per-side keys
+    /// ask for a taller or a wider box without moving the other side, which is
+    /// what `node[minimum height=1cm]` means.
+    fn floor_w(&self) -> f32 {
+        self.min.unwrap_or(0.0).max(self.minw.unwrap_or(0.0))
+    }
+
+    fn floor_h(&self) -> f32 {
+        self.min.unwrap_or(0.0).max(self.minh.unwrap_or(0.0))
+    }
+
+    /// Whether any floor was written. `size=` and a floor answer the same
+    /// question twice, so one of them has to be refused.
+    fn has_floor(&self) -> bool {
+        self.min.is_some() || self.minw.is_some() || self.minh.is_some()
+    }
+
     /// The anchor a box hangs by, as a multiple of each half-side, for a frame
     /// `h` tall. A word that names a line — `base` or `mid` — keeps its distance
     /// from the middle whatever the frame's height turns out to be; that is what
@@ -6270,7 +6395,7 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 62] = [
+pub const KEY_NAMES: [&str; 65] = [
     "stroke",
     "fill",
     "width",
@@ -6314,6 +6439,9 @@ pub const KEY_NAMES: [&str; 62] = [
     "math",
     "font",
     "min",
+    "minw",
+    "minh",
+    "outersep",
     "wave",
     "angle",
     "out",

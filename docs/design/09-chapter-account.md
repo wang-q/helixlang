@@ -32,7 +32,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 40 | 35 |
 | 16 Arrows | 111 | 96 | 15 |
-| 17 Nodes and Edges | 128 | 70 | 58 |
+| 17 Nodes and Edges | 128 | 72 | 56 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -57,6 +57,16 @@ right` 那例（上排两个 `right=of`，下排两个 `base right=of`），两�
 位置。`mid` 落地之后涨 2：`mid left` / `mid right` 那例（两排 `mid left=of`，横着摆三个
 节点，中线对齐），还有 `anchor=mid` 那一例（`x`、`y`、`t` 三个字连成一条线，按中线摆）。
 x 高从 `OS/2` 取，`mid` 因此与 `base`、`center` 都是不同的三条线。17 章因此是 70 / 58。
+
+这一轮把 `Common Options` 那 10 例逐个重数了，`outer sep` 与 `minimum height` 落地之后是
+6 / 4。`outer sep` 的两张图（默认那三个框、`outer sep=auto` 那三个框）现在都画得出：这里
+的 `outersep=` 默认是 0，图里的三个值写出来就是 TikZ 的默认值（2.5 / 2.5 / 5，第三个框的
+尺寸与字号也写大一倍），画出来是同一张；`auto` 这个值本身不收（写出来报错并说明它要按缩放
+除回去），判法与 `edges`、`foreach` 相同——能画的是那张图，不是那个词。`minimum height`
+那一例要的是"只托高"，`minh=` 落地后宽仍由字撑，与手册同图。另外两例（`minimum width` 的
+3×2 框、`minimum size` 的方与圆）本来就是 `size=` 与 `min=` 的另一种写法，这一轮核过，仍是
+同一张图。剩下的 4 例是 `diamond` / `dart` / `isosceles triangle` / `trapezium` 四个没有的
+形状。17 章因此是 72 / 56。
 
 16 章这一轮把受影响的两小节逐例重数了，因为线端的规矩与 `.` 一起改。`Specifying the Line
 End` 的五例里四例画得出：`<<<->>>` 的线穿到最外那一支的后沿（TikZ 的默认，
@@ -148,7 +158,7 @@ decorations 重排图案。
 | Nodes and Their Shapes | 1 | 1 | 0 |
 | Syntax of the Node Command | 12 | 8 | 4 |
 | Predefined Shapes | 1 | 1 | 0 |
-| Common Options | 10 | 4 | 6 |
+| Common Options | 10 | 6 | 4 |
 | Multi-Part Nodes | 2 | 0 | 2 |
 | Text Parameters: Color and Opacity | 1 | 1 | 0 |
 | Text Parameters: Font | 5 | 4 | 1 |
@@ -182,8 +192,7 @@ decorations 重排图案。
 - **字的排版**：`align=justify`（1）、`tabular`（1）、`node halign header`（1）、
   `text height`（1）。`text width=` 与折行已经落地，`flush left` / `flush right` /
   `flush center` 用 `align=` 加宽度写出来是同一张图。
-- **摆放的读法**：`above=2pt+3pt` 一类长度算式与不带单位的 `.2`（3）、只有 `minimum height`
-  而没有宽（1）、`outer sep`（1，锚点要落在边框外半个线宽处）。
+- **摆放的读法**：`above=2pt+3pt` 一类长度算式与不带单位的 `.2`（3）。
 - **边的算子**：`edge` 上的引号（5）、自动机里的 `loop above`（1）、`allow upside down`（2）。
 - **标注的选项表**：`label={[red]…}` / `{[centered]…}` / `{[name=…]…}`（5）、`every label` 与
   `absolute`（2）、`every pin edge` 与 `pin edge=`（3）、引号写法的 label（10）。键本身
@@ -194,7 +203,7 @@ decorations 重排图案。
 「字的排版」那 6 例（手写 `\\` 断行那几例）以前要一个框加两条 `text` 才拼得出来，现在一条
 `rect … text="a\nb" align=…` 就够；账不因为这件事动，因为画出来的是同一张图。
 
-能画的 70 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
+能画的 72 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
 路径上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处正是
 `docs/topics/nodes.md` 的三节；边与路径本身在 `paths.md` 里。
 

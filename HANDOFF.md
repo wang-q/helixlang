@@ -1,9 +1,9 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做的是尖的填充色：`fill=pgffillcolor` 与"不写 `fill=` 就填笔色"这一条，并复议了
-`fill=red!50` 的两例。第 16 章因此是 96 / 15（`09-chapter-account.md`）。仓库没有远端，历史都在
-本地，commit 号看 `git log -1`。
+能力。这一轮做的是形状的锚点：`outersep=` 让锚点落在边框外面，`minw=` / `minh=` 各托一边。
+第 17 章因此是 72 / 56（`09-chapter-account.md`）。仓库没有远端，历史都在本地，commit 号看
+`git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -19,9 +19,10 @@
 - **路径**：`line`（含 `|-` / `-|` 的拐弯）、`curve`、`spline`（一列点，每两点之间一段三次，
   至少两个点）、`bend`、`arc`、`parabola`、`sin` / `cos`、`rect`、`circle`、`ellipse`、`grid`、
   `brace`、`edges`（一个起点挂几条边），加 `close` 与 `corner=`。
-- **形状**：`size=` / `r=` / `min=` / `inset=` / `through=` / `fit` / `rotate=` / `anchor=`
-  （十五个词，与 `(名字.方位)` 同一张表）；框里的字 `text=`（`\n` 分行、`textwidth=` 折行、
-  `align=`）、`math=`、`cut=` / `face=` / `font=` / `color=`。
+- **形状**：`size=` / `r=` / `min=` / `minw=` / `minh=` / `inset=` / `through=` / `fit` /
+  `rotate=` / `anchor=` / `outersep=`（十五个锚点词，与 `(名字.方位)` 同一张表）；框里的字
+  `text=`（`\n` 分行、`textwidth=` 折行、`align=`）、`math=`、`cut=` / `face=` / `font=` /
+  `color=`。
 - **标注**：`label=` / `labelmath=` / `pin=` / `pinmath=`，位置写角度或方位名，字自己朝外；
   `labeldistance=` / `pindistance=`（默认 `3ex`，随字号走）。
 - **箭头**：`arrow=` 的四个词，或引号里的 TikZ 样式：十五支形——十支箭头（`to`、`Stealth`、
@@ -44,42 +45,47 @@
 
 ## 这一轮
 
-第十六章 `Coloring` 那一小节的最后两例（#50、#54）讲的是同一件事：实心的尖自己有一个填充色，
-它与路径的填充不一定相同。
+第十七章 `Common Options` 那一节的十例这一轮逐个看过：`outer sep` 的两张图与
+`minimum height` 那一张都要"锚点在墨外"或"只托一边"，这里两件都没有。
 
-- **`fill=pgffillcolor` 进尖的选项表。** TikZ 用它说"填路径自己的填充色"
-  （`pgfmanual-en-tikz-arrows.tex:846-855`）。IR 里是 `TipFill::Path`：只有一件事要说，没有值，
-  因为路径填什么要到同一条语句的 `fill=` 收完才知道。写出那一遍才解析（`svg::tip_at`）：路径
-  的 `fill=` 是平涂就取那个颜色，没写 `fill=` 就退到笔色，TikZ 的填充色本来跟着笔色走。
-- **渐变报错。** 一个尖只有一种颜色，渐变每一处都不同，两者配在一起编译期报错，不拿中间值
-  顶上（`compile.rs` 的 `apply_style_keys`，读 `arrow=` 之后看一眼）。
-- **#50 是复议，不改代码。** 同一句 `draw=red, fill=red!50`，尖不写 `fill=` 时填笔色（红），
-  画面与手册第 199 页那张一样。上一版记的理由"TikZ 把填充的路径在箭头那里裁一截，这里只裁
-  描边"两处都不准：这里对空心的尖裁、对实心的尖一个数也不动，而 TikZ 连实心尖也裁——线端
-  记在 `inset` 往里一点（`libraries/pgflibraryarrows.meta.code.tex:975`）。那一截落在尖的轮廓
-  以内，除非线比尖还宽，画出来一处也看不出差别，所以不学。
+- **`outersep=`**：锚点落在边框外面多远，TikZ 的 `outer sep`。`Shape` 不加字段——`span_shape`
+  把 `u` / `v` 各乘 `1 + outersep/半轴`，于是锚点、`(名字.角度)`、停到边框上的路径、`fit` 的
+  四个角与标注的位置一起往外挪，画出来的墨一个像素不动（PGF 也是这么分的：锚点里有这一
+  段，背景路径再减回去，`pgfmoduleshapes.code.tex:953-975`、`:1098-1101`）。
+- **默认是 `0`，不是 TikZ 的半个线宽。** TikZ 的默认值来自节点继承的那条线宽，这里的
+  `width=` 是每条语句自己的事，一个只填色的框写 `width=5` 并不画出线来。半个像素的默认值
+  会挪动每张已有图里每一个锚点，而那个数没有人写过；要就用 `outersep=` 写出来。
+- **`outersep=auto` 报错。** 它要把半个线宽按节点被缩放的倍数除回去，而这里的 `scale=` 只
+  在 `group` 上，节点没有"自己被缩放的倍数"这件事。报错说清它是什么，让人把数写出来。
+- **`minw=` / `minh=`**：TikZ 的 `minimum width` / `minimum height`，各托一边。`min=` 仍是
+  两轴同一个数（`minimum size`），三个一起写取大的；圆的半径只有一条，取两份下限里大的那
+  个（`pgfmoduleshapes.code.tex:1243-1252`）。手册那张 `minimum height=1cm` 的图因此画得
+  出来：高是写下的那个数，宽仍是字撑出来的那一列。
 
-账：`Coloring` 从 8 / 2 改成 10 / 0，16 章 94 / 17 → 96 / 15；缺口表里"填充的路径在箭头处不裁"
-那一条撤掉，剩下五项（字形 10、`quick` 的扭 2、墙 1、`Implies` 1、`arrows={[bend]}` 的作用域 1）。
+账：`Common Options` 从 4 / 6 改成 6 / 4，17 章 70 / 58 → 72 / 56。`outer sep` 的两张图都算
+能画——第二张（`outer sep=auto`）的三个值写出来就是 TikZ 的默认，画出来是同一张图；不收的
+是 `auto` 那个词。`minimum width` 的 3×2 框与 `minimum size` 的方与圆本来就是 `size=` 与
+`min=` 的另一种写法，这一轮核过。
 
-文档：`HELIXLANG.md` §3.1 的键表（`fill=` 一行加 `pgffillcolor`）、§10.2 加一条（`ir::TipFill`
-的三种来源）、`DESIGN.md` 新增「尖填什么色：笔色、空、路径的填充」与核对记录一行、
-`topics/arrows.md` 新增「实心的尖填什么色」一张卡、`09-chapter-account.md` 重数这一小节与总数。
+文档：`HELIXLANG.md` §2.4（方位词那一段提到 `outersep=`）、§2.5（`min=` 三个键与
+`outersep=` 两条）、键表三行、§3 的 `Shape` 一行、§7 的测试对照表；`DESIGN.md` 新增「下限
+是两轴各一个数」与「锚点在边框外面」；`topics/nodes.md` 新增「只托一边」与「锚点在边框外
+面」两张卡（`HXS_FILL=1` 重出）。
 
-验收：`cargo fmt`、`cargo clippy --all-targets`（零警告）、52 个测试块全绿，其中 `tests/tips.rs`
-新增三条（`pgffillcolor` 读成 `TipFill::Path`、路径没有填时退到笔色、渐变报错）。
+验收：`cargo fmt`、`cargo clippy --all-targets`（零警告）、53 个测试块全绿，其中
+`tests/outer_sep.rs` 新增 17 条。
 
 ## 还差的
 
 - **尖不进包围盒**：框只量墨，尖画在框外，一条走到右沿的箭头会被裁一截；只画一支尖的图尺寸
   是 `1×1`。第一张把尖放在边上的图（`DESIGN.md` 的「还没有的」）。
 - **实心尖不裁线**：TikZ 把实心尖的线端也缩进后沿一点，这里一个数不动。差别藏在尖的轮廓里，
-  线比尖宽时才露出来，还没有这样的图，所以不学（这一轮的「这一轮」里写了量法）。
+  线比尖宽时才露出来，还没有这样的图，所以不学。
 - **`/.tip` 与 "不画路径只放尖"**：`Defining Shorthands` 那 8 例的图都画得出（把尖直接写进
   `arrow=`），缺的是"给一支尖取个名字"这件事，判过不收（§2.7）。
 - **`quick` 的那个扭**：TikZ 沿切线挪端点，与这里"只沿曲线切"的口径相冲，判过一次再说。
 - **标注的选项表**：`[red]` / `[centered]` / `[name=…]` / `every label`，判过不做（`DESIGN.md`）。
-- **摆放的其余几样**：`outer sep`、长度算式 `above=2pt+3pt`、只有 `minimum height` 的框。
+- **摆放的其余几样**：长度算式 `above=2pt+3pt`（3 例）。
 - **字的排版**：`align=justify`、`tabular`、`node halign header`、`text height` / `text depth`。
 - **`text` 这个锚点**：它是形状坐标系的原点，而这个语言的形状没有原点，只有中心与两根半轴。
 - **闭合的过点曲线**：首末相接时两端各要一个"外头的邻点"，`spline` 现在只收开口的。
@@ -93,21 +99,17 @@
 
 ## 下一轮的候选
 
-**17 章「摆放的读法」里的 `outer sep`（1 例）与"只有 `minimum height` 的框"（1 例）**。两件都小，
-合起来涨 2。`outer sep` 是"锚点该落在边框外半个线宽处"的唯一出处
-（`pgfmanual-en-tikz-shapes.tex:514-586`），现在 `(名字.north)` 与 `fit` 的落点都不算它，是一条
-真实的偏差而不只是一个例子；`minimum height` 只给高不给宽，这里 `min=` 一给就是两个方向
-（§2.6），要一个分开的键。动手前先把那两例的量法量一遍：`outer sep` 量的是锚点的位置，
-`minimum height` 量的是框，两者都可以从手册那一页的矢量坐标核。
+**17 章「摆放的读法」剩下的长度算式（3 例）**：`above=2pt+3pt` 一类，与不带单位的 `.2`。
+现在 `above=` / `below=` 收一个数，算式要进值那一层（`calc.rs` 的 `$( … )` 只认整句的
+数）。动手前先量：那三例画出来是三个框的距离，手册那一页的矢量坐标核得出每个框的位置。
 
-之后按账挑：17 章剩下的都不小（引号写法 15、标标注选项表 10、边的算子 8、另外的输出模型 14），
-前两处判过不做；`fit` 围住树的节点（2 例）要树暴露名字，是一件独立的活，可以单开一轮。第 15 章
+之后按账挑：17 章剩下的是引号写法 15、标注选项表 10、边的算子 8、另外的输出模型 14，前两
+处判过不做；`fit` 围住树的节点（2 例）要树暴露名字，是一件独立的活，可以单开一轮。第 15 章
 只剩 `preaction` / `postaction`（6）与 `red!20` 混色（2）：前者是"再画一遍"，账里记成另一种
-输出模型；后者要 xcolor 的那一整套颜色名，而这里的调色板只有二十八个名字，收了也画不出手册
-那两例。
+输出模型；后者要 xcolor 的那一整套颜色名，而这里的调色板只有二十八个名字。
 
-**明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`（`DESIGN.md` 的
-「刻意不跟 TikZ 的地方」）。
+**明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`
+（`DESIGN.md` 的「刻意不跟 TikZ 的地方」与「盒子与形状」）。
 
 ## 验收
 
@@ -136,10 +138,10 @@ $ python tools/manual.py 147 --panels          # 对照手册时
 - 尖画不画：`tips` 那个键在 `pgfmanual-en-tikz-arrows.tex:145`，五个值与"闭合的路径哪儿都不画"
   在 `:150-175`，退化路径朝上的尖在 `:188-193`；该节的实例图在第 192 页。
 - 尖填什么色：`pgfmanual-en-tikz-arrows.tex:775-857`（先描后填、`open`、`pgffillcolor`），第 199
-  与 200 页那两张就是 #50 与 #54，矢量坐标能读出线端比路径终点缩进多少；
-  `libraries/pgflibraryarrows.meta.code.tex:975` 是 `Stealth` 的线端。
-- 弯上那三种摆法：Bending and Flexing 一整节在 `pgfmanual-en-tikz-arrows.tex:995-1332`（17 例），
-  `flex` 在 `:1142`、`flex'` 在 `:1239`、`bend` 在 `:1295`，一端的传导规则在 `:1453`；`bend` 的
-  映射在 `libraries/pgflibrarycurvilinear.code.tex:284-299` 与
-  `basiclayer/pgfcorearrows.code.tex:169-172`，沿曲线裁边在 `:801`。
+  与 200 页那两张就是 #50 与 #54；`libraries/pgflibraryarrows.meta.code.tex:975` 是 `Stealth`
+  的线端。
+- 这一轮的原文：`outer sep` 整个键在 `pgfmanual-en-tikz-shapes.tex:514-574`，那两张图在第 229
+  页（`python tools/manual.py 229 --panels`）；`minimum height` / `minimum width` /
+  `minimum size` 在 `:588-628`，图在第 230 页；锚点与背景路径两处实现分别是
+  `pgfmoduleshapes.code.tex:953-975` 与 `:1098-1101`，圆的半径夹两次在 `:1243-1252`。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。
