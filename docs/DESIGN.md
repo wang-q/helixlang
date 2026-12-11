@@ -1068,6 +1068,39 @@ PGF 的算法四步（`tikz.code.tex:154-186`）：相位换成 `max(on − phas
 也看不见。`opacity=` 淡的是瓦片里那道墨；瓦片没有底色，所以淡墨就是淡整块面。
 `fill=pgffillcolor` 的尖取的是这个颜色，与 `Paint::at` 给一个面拣的那一个色相同。
 
+### 影子：同一条路径的第二份，淡向盒子的边
+
+`circular drop shadow` 在 PGF 里是一个 preaction：同一条路径再走一遍，`transform canvas`
+把它绕当前路径包围盒的中心放大，再挪 `(shadow xshift, shadow yshift)`，填 `black!50`，
+套一层 `path fading={circle with fuzzy edge 15 percent}` 把边缘淡掉
+（`libraries/tikzlibraryshadows.code.tex:13-24`、`:69-81`）。四个数：放大 1.1、两个位移各
+`.3ex`、灰是黑的一半。
+
+这里照这四件事做，落点在 `compile.rs` 的 `push`：路径定稿之后（`zigzag` 换过、尖裁过）
+造一份副本，塞在它前面。副本因此跟着**路径**走：锯齿的圆投出锯齿的影子，开口的 `line`
+投出它围出来的那块面，转过的形状投出转过的轮廓。
+
+放大绕的是路径的框，不是形状的圆心：PGF 写的是
+`scale around=…:(current path bounding box.center)`。一条四分之一圆的弧，圆心在原点，框心
+在盒子的正中，绕框心放大之后圆心离开原点。`tests/shadow.rs` 拿弧钉住这一条。
+
+淡出用渐变，不用模糊。PGF 的 fading 是一张径向 shading，中心到 85% 是实色，85% 到 100%
+线性降到零（`libraries/pgflibraryfadings.code.tex:44-47`），贴到路径的框上。SVG 的
+`<radialGradient>` 用 `objectBoundingBox` 的坐标，画的是同一件事：`r="0.5"`、圆心在中点、
+两个停点在 0.85 与 1。`feGaussianBlur` 也能给出软边，但模糊半径没有可查的出处，滤镜还会把
+元素的框撑大，而图的框是从 IR 量的。
+
+第 189 页那张星量下来，实色到框的半宽的 0.86，到 0.96 就归零；声明的两个停点是 0.85 与 1。
+纸上的差不到半个像素，取声明的数。
+
+只收这一种影。`drop shadow` 是硬边、只挪不放，`copy shadow` 与 `double copy shadow` 是同色
+副本，`circular glow` 是四面发光，这五章没有一例用到；`shadow xshift=` / `yshift=` 同理，
+位移写死在 0.3 个 x 高。`opacity=` 落在形状自己的 `Style` 上，副本是另一个 `Style`，所以
+淡形状不淡影子，TikZ 那边整条路径一起淡。这一条写在 `HELIXLANG.md` 里，不静默。
+
+影子进图的框。副本比原形大，画布因此比原形宽一圈，`(ink.方位)` 也算它，因为它是画出来的
+东西；TikZ 的 preaction 路径同样进 `\pgfpic` 的框。
+
 ## 名字与路径
 
 ### 两张表
@@ -1972,7 +2005,7 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 | 坐标计算 | `calc`、`through`、`intersections`、`fixedpointarithmetic` | `calc` 的 `!t!` / `!1cm!` / `!角度:` / 投影都收了（§坐标与代数），坐标前的 `[shift=]` 也收了；`through` 是 `circle … through=`；`intersections` 的通用版不做（圆/线/线三对已由 `meet` 闭式覆盖） |
 | 布局 | `positioning`、`fit`、`matrix`、`chains`、`trees`、`mindmap`、`graphs`、`automata`、`petri`、`er`、`circuits`、`folding`、`rdf` | 全是程序式布局。对应物是 `let` + 序列 + `tree`（布局在 Rust 里算，图只收结果）；`fit` 与 `(名字 below 42)` 是其中两个不需要迭代的特例，已经做了；`matrix` 的一行是 `row` |
 | 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`；蛇形只做了两点开口线的 `wave=`，括号是 `brace` 一条语句 |
-| 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 只有线性两色（`fill=a..b`）；`patterns` 里的三块瓦片收了（`pattern=`，见「图案」），其余十七种与带参数的 `patterns.meta` 没有收，径向、球面、污点、阴影一样都没有 |
+| 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 只有线性两色（`fill=a..b`）；`patterns` 里的三块瓦片收了（`pattern=`，见「图案」），其余十七种与带参数的 `patterns.meta` 没有收；`shadows` 只收了 `circular drop shadow` 一支（`shadow=`，见「影子」），`drop shadow` / `copy shadow` / `circular glow` 没有图要；径向、球面、污点渐变也没有 |
 | 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`，接起来是折线，穿过这列点是 `spline`（`plot[smooth]` 与 `smooth cycle` 两半，闭合的写 `close`；按公式采样的没有）；散点标记等第一张要它的图 |
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那四条（`diamond`、`isosceles triangle`、`dart`、`trapezium`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在「盒子里的多边形」与「边框自己的角」；`trapezium` 的两个角度键还没有，写死 60° |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` / `angles` 要它时按锚点写；`svg.path` 是输入格式 |
@@ -2100,6 +2133,9 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 | 锯齿装饰 | `pgflibrarydecorations.pathmorphing.code.tex:31-55` | 三个状态各半段：顶点在四分之一段处、`±amplitude` 交替，剩不足半段时回路径（`center finish`）再走到端点（`final`） |
 | 装饰的初值 | `pgfmoduledecorations.code.tex:41-42` | 段长 10pt、振幅 2.5pt，每个装饰开始前都在这两个数上 |
 | 装饰的两端 | `frontendlayer/tikz/libraries/tikzlibrarydecorations.code.tex:48-49`、`:60-65` | `pre length` / `post length` 初始 `0pt`；装饰是一串带 `width` 的状态（`pre` → `main` → `final`），两端各先走那一段直线，剩下的距离归 `main` |
+| 影子的四个数 | `frontendlayer/tikz/libraries/tikzlibraryshadows.code.tex:69-81` | `circular drop shadow` 就是在 `general shadow` 里写 `shadow scale=1.1`、`shadow xshift=.3ex`、`shadow yshift=-.3ex`、`fill=black!50` 与 `path fading={circle with fuzzy edge 15 percent}`；`general shadow` 把它装成 `preaction`，外面一层 `transform canvas={scale around=s:(current path bounding box.center), shift=…}`（`:13-24`），所以放大的中心是**路径**的框 |
+| 淡出的两个停点 | `tex/generic/pgf/libraries/pgflibraryfadings.code.tex:44-47` | `circle with fuzzy edge 15 percent` 是 `0pt` 与 `21.25bp` 处的 `pgftransparent!0`、`25bp` 起 `pgftransparent!100`：半径的 85% 以内实色，到 100% 透明 |
+| 影子的尺寸与淡出，量过 | 手册第 189 页 | 星形本体 93.2×93.7pt、影子 97.7×98.4pt，框心 (134.2, 648.75) 对 (135.55, 650.1)：放大 1.048（名义 1.05），往右下各 1.35pt（0.3ex 在 10pt 字下是 1.29pt）；灰是 `#808080`；沿半径量到实色到半宽的 0.86、0.96 处归零 |
 | CeTZ 的 path 装饰 | `ref/cetz-0.5.3/src/lib/decorations/path.typ:30`、`:143` | 按段把路径换成装饰后的折线；`rest` 默认 `"LINE"`，剩下那段照画直线，闭合路径不加 |
 | `circle-through` | `ref/cetz-0.5.3/src/draw/shapes.typ:150` | 收三个点，样式与 `circle` 同；TikZ 的 `through` 库只收一个点 |
 | `on grid` | `tikzlibrarypositioning.code.tex:31`、`:98-110`、`pgfmanual-en-tikz-shapes.tex:1498` | 只管 `of` 那一形：被摆的与参照的两个锚都换成 `center`；角上一个数乘 `0.707107`（`:13-24` 的最后一个参数），一对数才按轴 |

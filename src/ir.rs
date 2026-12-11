@@ -659,7 +659,8 @@ pub enum Tile {
 }
 
 /// What fills a shape: one flat colour, a shade from its top down to its
-/// bottom, or a tile repeated across it.
+/// bottom, a tile repeated across it, or a colour that thins out towards its
+/// edge.
 ///
 /// The second is TikZ's `top color=` / `bottom color=` pair, which is how a
 /// manual from 1990 draws a box that is meant to look raised. It is a paint and
@@ -693,6 +694,17 @@ pub enum Paint {
         /// The colour its ink is drawn in.
         color: Rgba,
     },
+    /// A colour that is solid over the middle of the shape and gone at its
+    /// edge: PGF's `path fading`, as far as a drop shadow needs it.
+    ///
+    /// Measured out from the middle of the shape's box, along its own two
+    /// half-axes rather than in a circle, so a box twice as wide as it is high
+    /// fades twice as far to the left as it does upwards — the fading picture is
+    /// stretched over the box, which is what `pgfsetfading` does with it. Solid
+    /// to 85% of the way out, linear from there to nothing at the edge: the two
+    /// stops of `circle with fuzzy edge 15 percent`, at 21.25bp and 25bp of a
+    /// 25bp radius (`libraries/pgflibraryfadings.code.tex:44-47`).
+    Fade(Rgba),
 }
 
 impl Paint {
@@ -717,6 +729,9 @@ impl Paint {
             // is the closest answer, and the one a tip taking the path's fill
             // needs (`fill=pgffillcolor`).
             Paint::Pattern { color, .. } => color,
+            // A fade is one colour thinning out, so the colour is the whole
+            // answer; a single dot has no room to thin across.
+            Paint::Fade(c) => c,
         }
     }
 
@@ -737,6 +752,7 @@ impl Paint {
                 tile,
                 color: fade(color),
             },
+            Paint::Fade(c) => Paint::Fade(fade(c)),
         }
     }
 }
@@ -862,6 +878,15 @@ pub struct Style {
     /// draws along it. The geometry of that walk is `geom::zigzag`, and it is
     /// applied once, where every drawn item passes (`compile.rs::push`).
     pub zigzag: bool,
+    /// How much bigger than the shape the copy drawn under it is, or `None` for
+    /// no copy: TikZ's `circular drop shadow`, whose `shadow scale` this is.
+    ///
+    /// The copy is the same geometry grown about the middle of its own box and
+    /// nudged down and right, filled with a [`Paint::Fade`] of half grey. That
+    /// it is a copy of the *path* and not of the shape is TikZ's own reading:
+    /// the shadow is a preaction, so a zigzagged path casts a zigzagged shadow
+    /// (`libraries/tikzlibraryshadows.code.tex:13-24`).
+    pub shadow: Option<f32>,
 }
 
 impl Default for Style {
@@ -883,6 +908,7 @@ impl Default for Style {
             core: None,
             fillrule: FillRule::NonZero,
             zigzag: false,
+            shadow: None,
         }
     }
 }

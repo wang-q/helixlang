@@ -31,7 +31,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 43 | 5 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
-| 15 Actions on Paths | 75 | 63 | 12 |
+| 15 Actions on Paths | 75 | 64 | 11 |
 | 16 Arrows | 111 | 100 | 11 |
 | 17 Nodes and Edges | 128 | 88 | 40 |
 
@@ -53,7 +53,8 @@ Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章�
 之后 15 章涨 1（`plot[smooth cycle]` 的双线，双线本来就有），复议 `path picture` 之后 15 章
 涨 2（182 页那三例里两例），复议 `xyz` 与单位算术之后 13 章涨 5（`Canvas, XYZ, and Polar`
 那一小节 8 例全画得出，见下），锯齿（`zigzag`）之后 15 章涨 1（第 189 页那个 3×2 的矩形，
-见下），复议 `[relative]` 作用域之后 13 章涨 2（13.4.3 那两张，见下）：
+见下），影子（`shadow`）之后 15 章涨 1（同页那颗星，见下），复议 `[relative]` 作用域之后
+13 章涨 2（13.4.3 那两张，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -278,12 +279,13 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 坡。另两例（第 188 页第四个、第 189 页第二个）要 `path fading`，那是掩膜。这一节因此是
 2 / 4，15 章是 53 / 22。
 
-「Decorating and Morphing a Path」那 2 例这一轮判过：第一例画得出，第二例仍缺。第一例是手册
+「Decorating and Morphing a Path」那 2 例这一节清零。第一例是手册
 第 189 页那个 3×2 的矩形——先按默认线宽描一遍，再写一句同角的 `rect zigzag` 描成红的；齿距 10pt、
 上下各 2.5pt，与印出来那张的齿数、齿高都对上（`tests/zigzag.rs`，走法与数在 `DESIGN.md` 的
-「锯齿」）。第二例给一个圆形的节点套 `circular drop shadow` 之后再加锯齿：锯齿这里走得动
-（`circle … zigzag` 就是第 189 页那幅星形轮廓），缺的是阴影。这一节因此是 1 / 1，15 章是
-63 / 12。
+「锯齿」）。第二例给一个圆形的节点套 `circular drop shadow` 之后再加锯齿，这一轮把影收了：
+`shadow` 是那条路径的第二份，绕自己的框放大 1.1 倍、往右下挪 0.3 个 x 高、填半灰、向盒子
+的边淡掉（`circle (0, 0) r=94 … zigzag shadow shadowscale=1.05`，`tests/shadow.rs`，做法在
+`DESIGN.md` 的「影子」）。这一节因此是 2 / 0，15 章是 64 / 11。
 
 `Establishing a Bounding Box` 那 6 例这一轮逐个写过。手册前两例的纸都是写下来的：第一例是
 `\draw[use as bounding box]` 画出来的一条矩形，这里写成 `bbox (120, 0) (180, 60);` 加一条同
@@ -349,7 +351,7 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
   `svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、
   属性动画（1）、`\pgfextra`（2）、soft path（1）。
 - **15 章**：`tips` 与箭头形状（2）、`shading=radial`（1）、页面级的 clip 与 fading（2）、
-  `preaction` 里那两例带两段子路径的（2）、`path fading`（2）、阴影（1）、
+  `preaction` 里那两例带两段子路径的（2）、`path fading`（2）、
   外部图片（`\includegraphics`，1）、一条语句里线段加圆（1）。
 
   `shading=radial` 这一条这一轮核过：15 章的 `codeexample` 里一例也没有用 `shading=`（第 183

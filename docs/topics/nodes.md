@@ -386,6 +386,36 @@ line (200, 45) (b) arrow="-to" width=4;
 左边那个框的锚点在墨外 10，箭头顶在锚点上；右边描边 6 宽，锚点在墨外 3，正好落在描边的外
 沿。不写这个键时是 0，箭头贴着的就是画出来的那条边。
 
+### 垫一份影子
+
+`shadow` 在形状底下垫一份自己的副本，TikZ 的 `circular drop shadow`。副本是这条路径再走
+一遍：绕自己的框放大 1.1 倍、往右下各挪 0.3 个 x 高、填半灰，到盒子的边上淡掉。所以影子
+只在原形多出来的那一圈里看得见，靠右下厚一些。
+
+```hxs
+rect (0, 0) (300, 150) fill=bg;
+circle (70, 75) r=40 text="平面" stroke=text fill=#1b2230;
+circle (210, 75) r=40 text="影子" stroke=text fill=#1b2230 shadow;
+```
+
+<!-- fig shadow -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -150 300 150" width="300" height="150">
+<defs>
+<radialGradient id="fade0" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#808080"/><stop offset="0.85" stop-color="#808080"/><stop offset="1" stop-color="#808080" stop-opacity="0"/></radialGradient>
+</defs>
+<rect x="0" y="-150" width="300" height="150" rx="0" fill="#04060a"/>
+<circle cx="70" cy="-75" r="40" fill="#1b2230" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="70" y="-70.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">平面</text>
+<circle cx="211.95" cy="-73.05" r="44" fill="url(#fade0)"/>
+<circle cx="210" cy="-75" r="40" fill="#1b2230" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="210" y="-70.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">影子</text>
+</svg>
+<!-- /fig -->
+
+右边那个圆底下的灰是副本，1.1 倍放大之后比原形大一圈，挪的那一点让它往下沉。放大绕的是
+路径的框，不是圆心，所以套在锯齿上的影子跟着齿走。形状不填面时副本整个露出来，影子就成了
+一整块灰饼：垫在下面的是副本，遮住它的是形状自己的填色。
+
 ### 围住几个形状
 
 `rect fit` 与 `circle fit` 后面的坐标不是角，是要围住的东西：一个带名字的形状（四条边都

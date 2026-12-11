@@ -678,6 +678,9 @@ fn tip_at(out: &mut String, tip: &Tip, seat: Seat, style: &Style) {
             TipFill::Colour(c) => Some(c),
             TipFill::Path => match style.fill {
                 Some(Paint::Solid(c)) => Some(c),
+                // A fade is one colour thinning out, so its colour is the
+                // whole answer — the same one `Paint::at` gives.
+                Some(Paint::Fade(c)) => Some(c),
                 // A pattern has no one colour either; the ink its lines are
                 // drawn in is what `Paint::at` answers, and what a tip taking
                 // the path's fill gets.
@@ -827,6 +830,23 @@ fn paint(style: &Style, defs: &mut String) -> String {
         Some(Paint::Pattern { tile, color }) => {
             let id = format!("pat{}", defs.matches("<pattern ").count());
             defs.push_str(&pattern_def(&id, tile, color));
+            attrs.push_str(&format!("fill=\"url(#{id})\""));
+        }
+        // A fade is the one radial paint here: solid over the middle of the
+        // shape's box, thinned to nothing at its edge. No `gradientUnits`, so
+        // the box it is measured in is the element's own, which is what PGF's
+        // fading is stretched over as well.
+        Some(Paint::Fade(c)) => {
+            let id = format!("fade{}", defs.matches("<radialGradient").count());
+            let hex = c.hex();
+            defs.push_str(&format!(
+                "<radialGradient id=\"{id}\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\">\
+                 <stop offset=\"0\" stop-color=\"{hex}\"/>\
+                 <stop offset=\"{}\" stop-color=\"{hex}\"/>\
+                 <stop offset=\"1\" stop-color=\"{hex}\" stop-opacity=\"0\"/>\
+                 </radialGradient>\n",
+                fmt(FADE_SOLID)
+            ));
             attrs.push_str(&format!("fill=\"url(#{id})\""));
         }
         None => attrs.push_str("fill=\"none\""),
@@ -1042,7 +1062,17 @@ fn pattern_def(id: &str, tile: Tile, color: Rgba) -> String {
 /// A TeX point and a millimetre in logical pixels: sixty to the centimetre,
 /// the same scale a line width is written in.
 const PT: f32 = 60.0 * 2.54 / 72.27;
+/// A millimetre in logical pixels.
 const MM: f32 = 6.0;
+
+/// How much of a [`Paint::Fade`]'s box is solid before it starts to thin out.
+///
+/// `circle with fuzzy edge 15 percent` puts its two stops at 21.25bp and 25bp of
+/// a 25bp radius, so the ramp is the last 15% of the way to the edge
+/// (`libraries/pgflibraryfadings.code.tex:44-47`). The printed page agrees to
+/// within a point: the manual's one shadow, on page 189, is solid to about
+/// 0.86 of the box's half-width and gone by 0.96 (`DESIGN.md`, 「影子」).
+const FADE_SOLID: f32 = 0.85;
 
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;")

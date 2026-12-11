@@ -578,6 +578,8 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `fillrule` | `nonzero` / `evenodd`：一条自己穿过自己的闭合路径，面怎么数圈（见下「数圈」）；TikZ 是两个不带值的开关 `nonzero rule` / `even odd rule` | `nonzero` |
 | `pattern` | 名字：`dots` / `fivepointed-stars` / `bricks`：这个面是一块瓦片铺满，而不是一种颜色（见下「图案」）。与 `fill=` 说同一件事，两个都写时前面那个算 | 无 |
 | `patterncolor` | 颜色：瓦片自己那道墨的颜色，TikZ 的 `pattern color`；写在 `pattern=` 前后都一样 | `text`（默认墨） |
+| `shadow` | 裸标志：形状底下垫一份自己的副本，TikZ 的 `circular drop shadow`。副本是**这条路径**的第二次走法，绕它包围盒的中心放大、往右下挪一点、填半灰，到盒子的边上淡掉（见下「影子」）。`text` / `math` / `row` / `point` 没有形状，写了报错 | 不写即不垫 |
+| `shadowscale` | 数（大于 0，仅 `shadow`）：副本比原形大多少倍，TikZ 的 `shadow scale`；不写 `shadow` 时报错 | `1.1` |
 | `width` | 数（逻辑像素），或一个名字：`ultra-thin` `very-thin` `thin` `semithick` `thick` `very-thick` `ultra-thick`，依次是 0.1 到 1.6pt，TikZ 的七个命名线宽 | `1.0` |
 | `dash` | 一串长度，交替画与不画（`a,b` 或 `(a,b,c,d)`），或一个名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案 | `solid` |
 | `dashphase` | 数（仅虚线）：图案从第几段开始，TikZ 的 `dash phase`；SVG 的 `stroke-dashoffset` 数的也是这个距离，数照抄 | `0` |
@@ -826,6 +828,25 @@ bevel。上限是 `miterlimit=`，TikZ 的 `miter limit`，初始值 10，要一
 一层、再铺一层图案"是两句写在同一块面上的语句（手册 180 页的 `\fill[red]` 加
 `\pattern[pattern color=white,pattern=bricks]` 就是这个做法）：瓦片不带底色，下面那层
 因此透得出来。`pattern=none` 不是"不铺"，要空着写 `fill=none`。
+
+**影子。** `shadow` 在形状底下垫一份副本，TikZ 的 `circular drop shadow`。副本是**这条路径**
+的第二次走法：绕自己包围盒的中心放大 1.1 倍、往右下各挪 0.3 个 x 高、填半灰，再让它在盒子的
+边上淡掉。
+
+按路径来，不按形状来。绕的是路径包围盒的中心；锯齿的圆因此投出一圈锯齿的影子，开口的
+`line` 投的是它围出来的那块面。TikZ 里它是 preaction，走的正是同一条路径。
+
+淡掉的那一段是半径的最后 15%：八成五以内是实色，到边上线性降到零。这是
+`circle with fuzzy edge 15 percent` 的两个停点；印出来的第 189 页那张量下来是 0.86 与 0.96，
+差的这一点是那一页的分辨率。影子看得见的那一圈，就是它比原形多出来的那一圈，加上往右下
+挪的那一点。
+
+`shadowscale=` 改倍数，1.1 是 TikZ 给的初值，手册那一张写 1.05。影子是**填**，不是描边：
+`double=`、`width=`、`dash=` 落在形状自己身上，副本只带着几何。`opacity=` 也只管形状自己，
+副本不跟着淡——TikZ 的整条路径一起淡，这里没做，要更淡的影现在没有键。
+
+TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular glow` 与
+`shadow xshift=` / `yshift=`，这五章的例子里一例都没有，没有收。
 
 **默认墨。** 一条画得出东西的语句，一个墨键都没写时，描一条 `stroke=text`：`line` `curve`
 `bend` `arc` `rect` `circle` `ellipse` `grid` `wedge` `tree` 都是这样。`point … dot` 是 `fill=text`，
@@ -1464,10 +1485,12 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
   `text (0, $x + 12)` 仍然报错，要写 `text (0, $( $x + 12 ))`。没有拼接、没有类型推断、
   没有条件、没有运行期求值。
 - 页面级的裁剪：`group clip=` 裁的是一组图元，图超出 `size` 时仍然溢出。径向渐变、透明度组、
-  滤镜、`<use>`、图案库其余十七种瓦片也都没有（`pattern=` 只收三块，§2.3「图案」）。
+  滤镜、`<use>`、图案库其余十七种瓦片也都没有（`pattern=` 只收三块，§2.3「图案」；影子里那
+  条淡出是径向的，但它是影子自己的填法，不是一个能写在 `fill=` 上的值）。
 - 一条路径画两遍：`preaction` / `postaction` 不收，同一条路径要第二种样式时写两条语句，角与
   尺寸相同，谁写在前面谁在下面。一条语句只装一条路径、填一次，所以 TikZ 那条"一个矩形加一个
-  圆"的路径拆成两条语句就要填两次；`path fading` 是掩膜，也不收。
+  圆"的路径拆成两条语句就要填两次；`path fading` 是掩膜，也不收——影子那层淡出是它的一处
+  用法（§2.3「影子」），不是一个能写在路径上的键。
 - 装饰：`decorations` 的通用机制（沿路径撒标记）与 snake 的其余形态；锯齿是例外，一个裸
   `zigzag` 把它换成折线（§2.3），其余装饰没有图要，仍不收。箭头库的
   `/.tip`（给一支尖起名字）、`tips` 的"不画路径只放尖"（`\path[tips]`）——十支现成的形收了，
@@ -2496,13 +2519,14 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 此刻的框 | 框是上面画过的东西（各带半个线宽）、这一句自己的墨不算、第三个圆与第一道框一起围进去、十五个方位与角度、`fit (ink)`、起名在那一句末尾、裸 `(ink)` 的线端裁到边框、`bbox` 之后冻住、`trim` 不动它、没画东西就报错、`name=ink` 报错、不能当路径 | `tests/current_box.rs` |
 | 有名字的线宽与虚线 | 七个名字各是各的点数、名字与它的数画出同一张图、负数与不认识的名字报错、十三个图案各自的对数与间隔、带点的图案点长取自线宽、四个数的图案原样写进 `stroke-dasharray`、`solid` 是没有图案、奇数个与太长的图案被拒 | `tests/style.rs` |
 | 图案 | 三块瓦片的尺寸与内容（点铺到瓦片四角、星整颗落在瓦片里、砖的两排与四份）、默认墨与 `patterncolor=` 两头都算、`fill=` 与 `pattern=` 前面那个算且这句盖住样式、一处一份 `<pattern>`、`opacity` 淡瓦片的墨、尖取图案的墨、手册 180 页两例与 16 章那面墙、认不得的名字（含候选）与 `pattern=none` 与裸 `pattern` 与没有图案的 `patterncolor=` 各自报错 | `tests/pattern.rs` |
+| 影子 | 影子先画、形状后画、放大绕**路径**的框（锯齿的圆按折线的框、弧按四分之一圆的框）、`shadowscale=` 换倍数而默认是 1.1、副本没有描边也不再投影子、矩形两边与圆角一起放大、影子进图的框、写出端一条 `<radialGradient>`（八成五实色、到边上透明、半灰 `#808080`）、手册第 189 页那张星、`text` / `math` / `row` / `point` 各自报错、`shadowscale=` 没有 `shadow` 与两个值写错各自报错 | `tests/shadow.rs` |
 | 虚线铺满 | 空档分掉剩下的长度、图案挪一段画、正好整除时只挪不伸、量的是路径自己的长（戴不戴尖一样）、圆按周长、手册第 176 页那四条线的四个数、多段图案与没有图案与写了值各自报错 | `tests/dash_expand.rs` |
 | 形状自己转 | 盒子转过去还是那个盒子（四条边、中点不动、角各转了那个角）、字跟着转（正负都写）、方位词与角度坐标跟着转、连线仍停在转过的边上、组的转向叠在上面、转轴是写下的那个点（`anchor=west` 钉住西边中点）、两个角与 `fit` 绕中心、椭圆转成四段曲线且点在曲线上、`circle` 不收、零度一个字节不动、边界跟着转、`style=` 里能写、列表被拒 | `tests/rotate.rs` |
 | 椭圆 | `size=` 是两条轴的全长、字撑开时半轴乘 `√2`（四角落在曲线上）、写死的尺寸按四角判、`min=` 是半轴的下限、边词/角词/角度三种方位、横线与斜线停在曲线上、`fit`、转过成四段曲线、默认墨、`<ellipse>` | `tests/ellipse.rs` |
 | 四条多边形边框 | 菱形过四条边的中点、三角形的顶在盒子上边中点、飞镖的尖在东沿中点且凹口按尾角 135° 进去、梯形的上边是盒子的宽而底比顶宽 `2·半高·cot 60°`、方位词落在边上（菱形 `north_east` 是边中点、三角形的 `east` 是斜边上的点、飞镖的 `west` 在凹口上、梯形的八个边角词与 `north` / `south` 同处）、角度是射线与边求交、线停在多边形的边上、字撑开按各自的规矩（菱形 `宽+高` 见方、三角形顶角 60°、飞镖尖角 45°、梯形不长）、写死的尺寸装不下字就报错、`anchor=` 按边挂、`outersep=` 只推锚点、`rotate=` 带着边框转、`borderrotate=` 只转边框且与 `rotate=` 叠着走、盒子与圆不收它、裁切取多边形、标注挂在边上、`corner=` 与不认识的词各自报错、`shape=box` 与不写同图 | `tests/shape.rs` |
 | 序列化 | IR → SVG，与入库文件**逐字节**比对；`figures/` 与 `golden/` 两个集合必须相等，`.tsv` 不算样张；`coverage.hxs` 的表由测试自己读 | `tests/golden.rs` + `tests/golden/*.svg` |
 | 题目页 | `docs/topics/*.md` 里每个 `hxs` 块下面那张图就是它画出来的（逐字节）；缺图、缺代码、重名都报；`HXS_FILL=1` 重出 | `tests/topics.rs` |
-| 输出的形状 | 整份文件只有一个 `<svg>`（公式是同一层的 `<g>`）、公式的 `translate` 落在给的锚点上、图元上没有 `id=`（只有渐变的 `<linearGradient>`、图案的 `<pattern>` 与裁切的 `<clipPath>` 有，各用一次起一个）、`arc` 的 `sweep-flag` 跟着转向的符号走 | `tests/svg.rs` |
+| 输出的形状 | 整份文件只有一个 `<svg>`（公式是同一层的 `<g>`）、公式的 `translate` 落在给的锚点上、图元上没有 `id=`（只有渐变的 `<linearGradient>` 与 `<radialGradient>`、图案的 `<pattern>` 与裁切的 `<clipPath>` 有，各用一次起一个）、`arc` 的 `sweep-flag` 跟着转向的符号走 | `tests/svg.rs` |
 | 往返 | `svg(ir)` → 读入 → `ir'`，断言相等（浮点容差 1e-3） | `tests/roundtrip.rs`（读入端落地后） |
 | 视觉 | 画出来像不像 | `hxs` 出 HTML，浏览器里人工看 |
 

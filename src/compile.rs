@@ -1738,6 +1738,7 @@ impl Compiler {
                 let line = stmt.line();
                 let p = self.point(at, xf, line);
                 let mut keys = self.keys(keys.clone());
+                self.no_shadow(&mut keys, "`point`");
                 let style = self.resolve_ink(&mut keys, Ink::Fill);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`point`");
@@ -2767,6 +2768,7 @@ impl Compiler {
                 let mut keys = self.keys(keys.clone());
                 self.no_opacity(&mut keys, "`text`");
                 self.no_zigzag(&mut keys, "`text`");
+                self.no_shadow(&mut keys, "`text`");
                 let (anchor, mut valign) = keys.anchor(&mut self.diags);
                 if let Some(old) = keys.valign(&mut self.diags) {
                     valign = old;
@@ -2988,6 +2990,7 @@ impl Compiler {
                 let mut keys = self.keys(keys.clone());
                 self.no_opacity(&mut keys, "`math`");
                 self.no_zigzag(&mut keys, "`math`");
+                self.no_shadow(&mut keys, "`math`");
                 let (anchor, mut valign) = keys.anchor(&mut self.diags);
                 if let Some(old) = keys.valign(&mut self.diags) {
                     valign = old;
@@ -3076,6 +3079,7 @@ impl Compiler {
                 let mut keys = self.keys(keys.clone());
                 self.no_opacity(&mut keys, "`row`");
                 self.no_zigzag(&mut keys, "`row`");
+                self.no_shadow(&mut keys, "`row`");
                 // One size, one colour and one gap for the whole line: that is
                 // what a row is, next to a handful of `text` and `math` that
                 // happen to stand in a line.
@@ -4325,8 +4329,34 @@ impl Compiler {
         }
     }
 
+    /// Rejects `shadow` where there is no shape to cast one.
+    ///
+    /// The key is real, so a `Style` would carry it away and the geometry would
+    /// never ask: a run of text has no box of its own to grow, and a `point`
+    /// marks a place rather than drawing a shape.
+    fn no_shadow(&mut self, keys: &mut Keys, subject: &str) {
+        if let Some(k) = keys.take("shadow") {
+            self.diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!(
+                    "{subject} 没有可以投影的形状，`shadow` 是给它底下的那份副本的"
+                ),
+            });
+        }
+    }
+
     fn push(&mut self, item: Item) {
-        self.items.push(shortened(zigzagged(item)));
+        let item = shortened(zigzagged(item));
+        // A shadow is a second copy of the same path, under it, so it goes in
+        // first: later items sit on top. Building it here rather than at the
+        // statement is what makes it follow the path the statement ended up
+        // with — a zigzagged path wears a zigzagged shadow, as it does in TikZ,
+        // where the shadow is a preaction on the very same path.
+        if let Some(copy) = shadow_copy(&item) {
+            self.items.push(copy);
+        }
+        self.items.push(item);
     }
 
     /// The patch a run stands on, when it asked for one (`bg=`).
@@ -7407,7 +7437,7 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 70] = [
+pub const KEY_NAMES: [&str; 72] = [
     "stroke",
     "fill",
     "pattern",
@@ -7478,6 +7508,8 @@ pub const KEY_NAMES: [&str; 70] = [
     "pin",
     "pinmath",
     "pindistance",
+    "shadow",
+    "shadowscale",
 ];
 
 /// How many statements a tree holds that put a name in the place table, groups
@@ -8304,6 +8336,17 @@ const ZIGZAG_SEG: f32 = 10.0 * PT;
 /// Half the peak-to-peak height of one `zigzag` tooth, in pixels.
 const ZIGZAG_AMP: f32 = 2.5 * PT;
 
+/// How much bigger than the shape a `shadow`'s copy is, before `shadowscale=`.
+///
+/// TikZ's `shadow scale` inside `circular drop shadow`
+/// (`libraries/tikzlibraryshadows.code.tex:73`); the manual's one figure on page
+/// 189 writes 1.05 over it.
+const SHADOW_SCALE: f32 = 1.1;
+
+/// What a shadow's copy is filled with: TikZ's `black!50`, which is half of
+/// black and half of white (`libraries/tikzlibraryshadows.code.tex:76`).
+const SHADOW_GREY: Rgba = Rgba::rgb(0.5, 0.5, 0.5);
+
 /// TikZ's seven named line widths (`tikz.code.tex:1577-1583`), in points.
 ///
 /// A name here is a width, not a style, so it is written `width=thin` instead
@@ -8815,6 +8858,48 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if keys.flag("zigzag", diags) {
         style.zigzag = true;
     }
+    // `shadow` is TikZ's `circular drop shadow`, and `shadowscale=` the one key
+    // of it worth writing: the copy is otherwise the style's own numbers
+    // (`libraries/tikzlibraryshadows.code.tex:69-81`). Both are read together so
+    // that either order is the same statement, the way `pattern` and
+    // `patterncolor` are.
+    let scale_key = keys.take("shadowscale");
+    let mut scale = None;
+    let mut bad = false;
+    if let Some(k) = &scale_key {
+        match k.value {
+            Some(Value::Num(n)) if n > 0.0 => scale = Some(n as f32),
+            Some(Value::Num(_)) => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`shadowscale=` 要一个正数：影比原形大多少倍".to_string(),
+                });
+                bad = true;
+            }
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`shadowscale=` 要一个数：影比原形大多少倍".to_string(),
+                });
+                bad = true;
+            }
+        }
+    }
+    let wants = keys.flag("shadow", diags);
+    if wants {
+        style.shadow = Some(scale.unwrap_or(SHADOW_SCALE));
+    } else if let Some(k) = scale_key.filter(|_| !bad) {
+        // TikZ keeps `shadow scale` as a value the style reads when it runs, so
+        // writing it alone leaves the path unshadowed and says nothing. Here it
+        // is refused: a number that changes no drawing is a mistake.
+        diags.push(Diag {
+            line: k.line,
+            col: k.col,
+            msg: "`shadowscale=` 要有 `shadow`：它只说影比原形大多少".to_string(),
+        });
+    }
     if let Some(k) = keys.take("opacity") {
         if let Some(Value::Num(n)) = k.value {
             let a = n.clamp(0.0, 1.0) as f32;
@@ -8950,6 +9035,129 @@ fn style_mut(item: &mut Item) -> Option<&mut Style> {
         | Item::Ellipse { style, .. } => Some(style),
         _ => None,
     }
+}
+
+/// The copy a `shadow` draws under a shape, or `None` when nothing casts one.
+///
+/// TikZ's `circular drop shadow` is a preaction: the path is walked again, grown
+/// about the middle of its own bounding box, shifted down and to the right, and
+/// filled with half grey that fades out towards the box's edge
+/// (`libraries/tikzlibraryshadows.code.tex:69-81`). The growth and the shift are
+/// the whole of the geometry, and both are about the box the path covers, not
+/// about a centre the shape was drawn around — which is why a zigzagged circle
+/// casts a shadow of the zigzag.
+///
+/// The face is only read to measure text, and a run of text carries no style to
+/// cast a shadow with, so the built-in one answers every question asked here.
+fn shadow_copy(item: &Item) -> Option<Item> {
+    let scale = style_of(item)?.shadow?;
+    let b = item_bounds(item, Font::builtin())?;
+    let c = P::new((b.min.x + b.max.x) / 2.0, (b.min.y + b.max.y) / 2.0);
+    // `.3ex` each way, down and right: the values inside `circular drop shadow`,
+    // measured in the default face at the default size.
+    let nudge = 0.3 * Font::builtin().x_height() * 12.0;
+    let at = |p: P| {
+        P::new(
+            c.x + (p.x - c.x) * scale + nudge,
+            c.y + (p.y - c.y) * scale - nudge,
+        )
+    };
+    let style = Style {
+        fill: Some(Paint::Fade(SHADOW_GREY)),
+        ..Style::default()
+    };
+    Some(match item {
+        Item::Line { pts, closed, .. } => Item::Line {
+            pts: pts.iter().map(|p| at(*p)).collect(),
+            closed: *closed,
+            style,
+        },
+        Item::Curve { p0, c1, c2, p3, .. } => Item::Curve {
+            p0: at(*p0),
+            c1: at(*c1),
+            c2: at(*c2),
+            p3: at(*p3),
+            style,
+        },
+        // A uniform growth keeps an arc an arc: its centre moves, its radius
+        // grows, and the two angles are angles.
+        Item::Arc {
+            center,
+            r,
+            from,
+            to,
+            ..
+        } => Item::Arc {
+            center: at(*center),
+            r: r * scale,
+            from: *from,
+            to: *to,
+            style,
+        },
+        Item::Wedge {
+            center,
+            inner,
+            outer,
+            from,
+            to,
+            ..
+        } => Item::Wedge {
+            center: at(*center),
+            inner: inner * scale,
+            outer: outer * scale,
+            from: *from,
+            to: *to,
+            style,
+        },
+        Item::Rect {
+            min, max, radius, ..
+        } => Item::Rect {
+            min: at(*min),
+            max: at(*max),
+            radius: radius * scale,
+            style,
+        },
+        Item::Path {
+            start,
+            segs,
+            closed,
+            ..
+        } => Item::Path {
+            start: at(*start),
+            segs: segs
+                .iter()
+                .map(|seg| match seg {
+                    Seg::Line(to) => Seg::Line(at(*to)),
+                    Seg::Curve { c1, c2, to } => Seg::Curve {
+                        c1: at(*c1),
+                        c2: at(*c2),
+                        to: at(*to),
+                    },
+                })
+                .collect(),
+            closed: *closed,
+            style,
+        },
+        Item::Circle { center, r, .. } => Item::Circle {
+            center: at(*center),
+            r: r * scale,
+            style,
+        },
+        Item::Ellipse { center, rx, ry, .. } => Item::Ellipse {
+            center: at(*center),
+            rx: rx * scale,
+            ry: ry * scale,
+            style,
+        },
+        // Everything else draws no path: `style_of` has already turned away the
+        // runs of text and the clips, and a point is a place, not a shape.
+        Item::Text { .. }
+        | Item::Math { .. }
+        | Item::Point { .. }
+        | Item::Clip { .. } => {
+            return None;
+        }
+    })
 }
 
 /// Replaces a path with the saw-tooth `zigzag` would put in its place.
