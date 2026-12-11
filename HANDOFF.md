@@ -1,9 +1,9 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做的是标注自己的选项表：`label=[red]north:"X"` 那串方括号里的键（颜色、`anchor=`、
-`name=`、`pindistance=`、`pinedge=`）。17 章 88 / 40 → 92 / 36。仓库没有远端，历史都在本地，
-commit 号看 `git log -1`。
+能力。这一轮是复议，一行代码没动：17 章那两节引号写法（`The Quotes Syntax` 10 例、`Nodes on
+Edges: Quotes Syntax` 5 例）逐例重数，14 例画得出，17 章 92 / 36 → 106 / 22。仓库没有远端，
+历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -82,36 +82,31 @@ commit 号看 `git log -1`。
 
 ## 这一轮
 
-**标注自己的选项表落地：`label=[red]north:"X"`，17 章两小节划掉四例。**
+**引号写法复议：TikZ 的 `"my label" red` 与边上的 `"left"`，这里各是 `label=[…]` 与路径上的
+`text`。17 章两小节 92 / 36 → 106 / 22，零代码。**
 
-- 值前面一串方括号里空格分开的键，只对这一个标注生效：一层墨（裸的调色板名、`#rrggbb`，或
-  `color=`）、`anchor=`（那十五个词里的一个，换掉"背对形状"那一边）、`name=`（这段字的盒子
-  进形状表）、`pindistance=` 与 `pinedge={…}`（只给 `pin`）。`pinedge` 收的是线的那几个键
-  （`stroke=` `width=` `arrow=`）加一个 `shorten=`。
-- 解析器两个新值：`Value::Opts`（`[键…]` 在值前面）与 `Value::Keys`（`{键…}` 当一个值，给
-  `pinedge=` 用）。括号里的键与语句的键同一种写法：空格分开，不是逗号。`pinedge` 与
-  `shorten` 补进了 `KEY_NAMES`（74 → 76），错拼时才有"是不是 `…`"那一句。
-- `name=` 量的是墨的同一个盒子（`item_bounds` 的 `Text` 那一支），名字在写完这一句之后才进
-  表，与 `group name=` 一样。
-- 顺手改了一条旧行为：标注的字现在跟着形状的角走（`rotate=90` 的框里，`center` 上的字也转
-  90°）。TikZ 要写 `transform shape`，这里 `rotate=` 本来就是那个意思；没有一张旧图受影响
-  （测试与金样都过）。
-- 账：`The Label Option` 3 / 4 → 5 / 2，`The Pin Option` 2 / 3 → 4 / 1，17 章 88 / 40 →
-  92 / 36。`absolute` 那两张从能画改记缺口：标注外面那个红框这里画不出。
-- 文档：`HELIXLANG.md` §2.5（新小节与键表两行）、`DESIGN.md` 新节「标注自己的选项」+ 核对
-  三行 + 「还没有的」改口、`topics/nodes.md` 新卡「标注自己的样子」（`HXS_FILL` 出）、09、
-  HANDOFF。测试 `tests/mark_opts.rs` 13 条（含"去掉花括号"那一句）。
+- 引号在 TikZ 里只是一个展开：node 的 `"文字"` 变成 `label={[选项]文字}`
+  （`pgfmanual-en-tikz-shapes.tex:2407`），`edge` 的变成 `edge node=node[…]`（`:2783`）。
+  这门语言写的就是展开以后的样子，所以 `"my label" red` 是 `label=[#ff0000]"my label"`，
+  `"$90^\circ$" above` 是 `labelmath=north:"90^\circ"`，边上那四段字是四条 `text (路径, t)`
+  加 `above=` / `below=`（`near start` 与 `near end` 是 0.25 与 0.75）。
+- 十张标注的图写过八张（第 2 例与第 1 例、第 5 例与第 4 例各是同一张），边上的五张各写一张，
+  都与手册第 254–259 页的面板对过。剩下的一例是 254 页那个矩阵的第五行：字外画一个红框，
+  要的是给标注画框的 `draw`，与 `absolute` 那两张同一个缺口。
+- `tests/mark_opts.rs` 加一条：引号里那段字的逗号与冒号是字，不是键的分隔，也不是"方位:文字"
+  的那个冒号。
+- 文档：`DESIGN.md` 的「标注自己的选项」补一段、库去向表里 `quotes` 那一行改口，`HELIXLANG.md`
+  §2.7 加一条，09 重数。账：`The Quotes Syntax` 10 | 9 | 1，`Nodes on Edges: Quotes Syntax`
+  5 | 5 | 0，与本轮新写的那一段对得上。
 
 ## 还差的
 
 - **15 章剩下的七例**：`tips` 与箭头形状（2）、`shading=radial`（1，那一行不在
   `codeexample` 里，做出来一例不涨）、页面级的 clip 与 fading（2）、径向的 `path fading`
   （1，还连带两块瓦片）、外部图片（1）。
-- **标注还差三处**：给标注画一个框（`draw`，第 250 页那两张靠它）、`every label` /
-  `every pin edge` 两层默认样式、`absolute`（角量在纸面上）。`centered` 只有两行才有分别。
-- **引号写法（10 例 + `edge` 上的 5 例）**：有了选项表之后，`"my label"` 那一串写成
-  `label=[red]"my label"` 就是同一张画，所以它可能也是写法糖；先照 `edge` 那一组的口径核一遍
-  再定。
+- **标注还差四样**：给标注画一个框的 `draw`（第 250 页那两张与引号语法的矩阵那张靠它）、
+  `every label` / `every pin edge` 两层默认样式、`absolute`（角量在纸面上）、`centered`
+  （只有两行才有分别）。
 - **`[relative]` 之外 13 章那五处都是机制**：barycentric、`(名字.tangent cs:…)`、自定义坐标系、
   通用交点、把 `turn` 写进 `arc` 与 `curve` 的控制点。
 - **14 章 `current subpath start`（1）**：一个坐标层的名字，与 `let` 同一族。
@@ -131,22 +126,22 @@ commit 号看 `git log -1`。
 
 ## 下一轮的候选
 
-先核 17 章那 15 例引号写法：选项表落地之后它们可能一例不缺（写成 `label=[red]"…"`），核完账
-就动，不动代码。
+账里现在最大的一处是给标注画一个框：`draw` 加 `inner sep`，17 章涨 3（第 250 页那两张
+`absolute` 与引号语法那张矩阵的第五行）。框就是那段字的盒子加一道描边，`text` 已经有
+`bg=` 与 `inset=`，把同一块框描一笔即可；`absolute` 那两张的角照旧写成纸面上的那个数。
 
-要真涨一例的是 15 章径向的 `path fading`（第 188 页第四个），但它要连两块瓦片
-（`horizontal lines`、`crosshatch dots`）一起做，一轮装不下；也可以只做径向那两支坡
-（`circle with fuzzy edge` 与 `fuzzy ring`，与影子的 `Paint::Fade` 同一条径），先把 `fading=`
-的第二个值收进来。
+其次是 15 章径向的 `path fading`（第 188 页第四个），要连两块瓦片（`horizontal lines`、
+`crosshatch dots`）一起做，一轮装不下；也可以只做径向那两支坡（`circle with fuzzy edge` 与
+`fuzzy ring`，与影子的 `Paint::Fade` 同一条径），先涨一例。
 
-也可以给标注补一个画框的键（`draw` + `inner sep`，第 250 页那两张就齐了），或者转去 17 章的
-`remember picture`（8 例，要先把图与页的坐标分开）。
+再往后是 17 章的 `remember picture`（8 例，要先把图与页的坐标分开）。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
 `preaction` / `postaction` 这两个键、`transform shape` 这个键、`trim top` / `bottom`、
-`x=` / `y=` / `z=` 与 `xyz` 三套坐标系、路径里的作用域与 `current point is local`、`foreach`
-（`DESIGN.md` 的「刻意不跟 TikZ 的地方」与「盒子里的多边形」）。
+`x=` / `y=` / `z=` 与 `xyz` 三套坐标系、路径里的作用域与 `current point is local`、`foreach`、
+`quotes` 那层引号语法（`"X" red` 写成 `label=[red]"X"`）
+（`DESIGN.md` 的「刻意不跟 TikZ 的地方」与「盒子里的多边形」，`HELIXLANG.md` §2.7）。
 
 ## 验收
 
@@ -166,6 +161,7 @@ $ python tools/manual.py 251 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`pgfmanual-en-tikz-shapes.tex:2170`（`label` 的选项表）、`:2309`、`:2344-2373`
-  （`pin edge`），以及手册第 250–253 页那几张图。都在 `DESIGN.md` 的核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-shapes.tex:2394`、`:2407`（引号那种形状与它展开成
+  `label={[选项]文字}` 的写法）、`:2783`（`edge` 上的展开）、`:2791`（`every edge quotes`
+  默认 `auto`），以及手册第 254–259 页那几张图。都在 `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

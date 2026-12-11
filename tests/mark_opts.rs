@@ -247,6 +247,16 @@ fn a_value_of_the_wrong_shape_is_reported() {
     assert!(inner.contains("colour"), "{inner}");
 }
 
+/// 手册的引号写法把整段字放在一对引号里（`"{yes, we can}"`、`"yes{:} we can"`）：引号里的
+/// 逗号是字，不是键的分隔；引号里的冒号也是字，不当那个"方位:文字"的冒号。
+#[test]
+fn a_label_text_may_hold_a_comma_and_a_colon() {
+    let comma = ok("rect (0, 0) size=(40, 20) label=\"yes, we can\" stroke=none;");
+    assert_eq!(texts(&comma)[0].2, "yes, we can");
+    let colon = ok("rect (0, 0) size=(40, 20) label=\"yes: we can\" stroke=none;");
+    assert_eq!(texts(&colon)[0].2, "yes: we can");
+}
+
 /// 照抄 TikZ 的花括号会多套一层，报一句指回正确的写法。
 #[test]
 fn the_manuals_braces_are_one_level_too_many() {

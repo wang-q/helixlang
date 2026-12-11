@@ -2096,6 +2096,15 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 状连同它的字"，所以标注（形状的一段字）跟着转是同一条规矩，不是新的一条。公式标注不转：
 `Item::Math` 没有转角，`math` 语句在组里也不转。
 
+TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项，node 里展开成
+`label={[选项]文字}`（`pgfmanual-en-tikz-shapes.tex:2394`、`:2407`），`edge` 上展开成
+`edge node=…`（`:2783`）。前一半在这门语言里就是上面那张小表的写法：`"my label" red`
+是 `label=[#ff0000]"my label"`，`"$90^\circ$" above` 是 `labelmath=north:"90^\circ"`，引号里
+就是那段字（逗号、冒号照写），选项写在值前面。后一半是路径上的几段字，写 `text (路径, t)`
+加 `above=` / `below=`，`near start` 与 `near end` 是 0.25 与 0.75。所以这里不收引号这一层
+语法，画出来是同一张图；手册 17 章那两节 15 例按这一点数（`docs/design/09-chapter-account.md`），
+14 例画得出，剩的一例要的是给标注画框的 `draw`，与 `absolute` 那两张是同一个缺口。
+
 ### TikZ 的 62 个库去向
 
 逐个列不是为了抄，是为了说明**每一个都已经有归属**，不留"以后再说"。
@@ -2108,7 +2117,7 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 | 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 只有线性两色（`fill=a..b`）；`patterns` 里的三块瓦片收了（`pattern=`，见「图案」），其余十七种与带参数的 `patterns.meta` 没有收；`shadows` 只收了 `circular drop shadow` 一支（`shadow=`，见「影子」），`drop shadow` / `copy shadow` / `circular glow` 没有图要；径向、球面、污点渐变也没有 |
 | 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`，接起来是折线，穿过这列点是 `spline`（`plot[smooth]` 与 `smooth cycle` 两半，闭合的写 `close`；按公式采样的没有）；散点标记等第一张要它的图 |
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那四条（`diamond`、`isosceles triangle`、`dart`、`trapezium`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在「盒子里的多边形」与「边框自己的角」；`trapezium` 的两个角度键还没有，写死 60° |
-| 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` / `angles` 要它时按锚点写；`svg.path` 是输入格式 |
+| 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` 的引号是 `label=` 与路径上 `text` 的另一种拼法，不收（见「标注自己的选项」）；`angles` 要它时按锚点写；`svg.path` 是输入格式 |
 | 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 不在输出模型内 |
 | 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十六种尖（十一支箭头与五支链尾）与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），`tips=` 的三个值也收了；老式 `arrows` 的 `>=` 与 `/.tip` 仍不收 |
 
@@ -2118,9 +2127,10 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 
 - 尖算进图的尺寸。包围盒现在只量墨（描边与填充），尖画在框外：一条走到图右沿的箭头，尖会
   被裁掉一截；只画一支尖的零长路径，图的尺寸是 `1×1`。第一张把尖放在边上的图。
-- 标注的两层样式：`every label` / `every pin edge`，以及把角量在纸面上的 `absolute`、
-  只有两行才有分别的 `centered`。选项表本身已收（`[red]` `[name=…]` `[anchor=…]`
-  `pindistance=` `pinedge=`，见「标注自己的选项」）。第一张要给整幅图统一改标注样式的图。
+- 标注的两层样式：`every label` / `every pin edge`，给标注画一个框的 `draw`，以及把角量在
+  纸面上的 `absolute`、只有两行才有分别的 `centered`。选项表本身已收（`[red]` `[name=…]`
+  `[anchor=…]` `pindistance=` `pinedge=`，见「标注自己的选项」），引号写法判成同一张图。
+  第一张要给整幅图统一改标注样式、或要求标注自带一个框的图。
 - `current path bounding box`：与 `ink` 同页的那个节点，量的是当前这条路而不是整张图。手册
   只提了一句，没有例子，所以它的形状还要先有一个用途：`ink` 是一个框，而这个要跟着一条还没
   画完的路径走。第一张要它的图。
@@ -2199,6 +2209,7 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 | 淡出是图状态 | `frontendlayer/tikz/tikz.code.tex:2247-2261`、`:553-581` | `path fading` 记的是名字与一个模式位，描边时走 `forcurrentpathstroked`；`fadingangle` 就是 `fading transform={rotate=…}` |
 | 第 189 页那张的矩阵 | `pgfmanual.pdf` 第 189 页内容流 | 白面那层是 `0.85376 0 0 1.42293 -21.43 -35.71 cm`（框 42.52×70.87，各除以 50 得这两个数，平移是框心的负值）；蓝面那层是 `0.6037 1.00615 -0.6037 1.00615 21.26 -65.18 cm`，即 `diag(w/50,h/50)·R(45)` |
 | 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1806` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape`；写在节点自己的选项里则总适用——`rotate=` 因此把字也转过去，只转边的是 `shape border rotate`（`:690-700`）。第 244 页底下那三行量过：第二行的框正着（外层的 `rotate=30` 只转坐标），第三行的 B 是 90+60 |
+| 引号写法 | `pgfmanual-en-tikz-shapes.tex:2394`、`:2407`、`:2499`、`:2546`、`:2566`、`:2783`、`:2791` | node 的选项里 `"文字"` 一律展开成 `label={[选项]文字}`（`:2407`），标注那边先跑 `every label quotes`（`:2499`）；`quotes mean pin` 把同一个展开换成 `pin`（`:2546`），`node quotes mean` 换成使用者给的替换（`:2566`）。`edge` 的选项里展开成 `edge node=node[every edge quotes,…]{文字}`（`:2783`），后者默认 `auto`（`:2791`），所以那几段字落在行进方向的左侧 |
 | `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换；七个名字（`tikz.code.tex:1577-1583`）各是一个固定的数，这里收成 `width=` 的七个取值 |
 | `use as bounding box` | `basiclayer/pgfcorepathusage.code.tex:78`、`:116` | 开关是 `\pgf@relevantforpicturesizefalse`，在 `\pgfusepath` 的末尾才执行；尺寸那一遍在同一个函数的上面，还没关。所以这一条路径进框、之后的都不进，再写一条也改不动（要 `\pgfresetboundingbox`）；组里的只到组的末尾（`pgfmanual-en-tikz-actions.tex:1048-1050`） |
 | `\useasboundingbox` | `frontendlayer/tikz/tikz.code.tex:1959` | 就是 `\path[use as bounding box]`：不描边，只有两个角进框，没有半个线宽 |
