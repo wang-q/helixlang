@@ -1,8 +1,8 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮没有写代码：核了账里剩下的两处输出模型，一处判成写法糖、一处只剩两样真缺口。
-账因此是 15 章 53 / 22、16 章 100 / 11、17 章 88 / 40。仓库没有远端，历史都在本地，commit 号看
+能力。这一轮把描边的半个线宽算进了图的尺寸：贴边的粗描边不再被画布切掉一条，账一例未变。
+账仍是 15 章 53 / 22、16 章 100 / 11、17 章 88 / 40。仓库没有远端，历史都在本地，commit 号看
 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
@@ -55,30 +55,33 @@
 - **数据**：`let`、`$表:字段`、`count` / `item` / `sort` / `points` / `width()`、`--data`、
   `tree` 与 Newick。
 - **出口**：SVG（金样）、PNG（浏览器或 `--engine resvg`）、PDF（浏览器或 `--engine krilla`，
-  独立 crate `tools/svg-pdf`）。
+  独立 crate `tools/svg-pdf`）。图的尺寸量的是墨：每条描过边的图元各往外半个线宽（双线按
+  最外那道算），贴边的描边因此留在纸里。
 
 ## 这一轮
 
-两处复议，都没有写代码。
+**描边算进图的尺寸**（`item_bounds` 的七条分支，`Style::edge` 一处判）。这条在上一轮的交接里
+量出来过：`rect (0, 0) (120, 120) width=24;` 的 `viewBox` 原本是 `0 -120 120 120`，描边那 12
+像素在画布外面。现在四条边各往外半个线宽，`viewBox` 是 `-12 -132 144 144`，量法与 PGF 同
+（`pgfcorepathusage.code.tex:121-127`：描过的路径才加 `0.5\pgflinewidth`）。
 
-- **`preaction` / `postaction`（15 章 6 例）**：第 187 页与第 189 页那两张画得出，同一条矩形按
-  两种宽度写两条语句，次序就是叠法（`DESIGN.md` 的「一条路径用几遍」）。另四例的头一句是
-  "一个矩形加一个圆"这一条路径，一条语句只装一条路径、填一次，拆成两句会把两支子路径相交
-  的那一弯填两遍；第 188 页那页量得阴影只有一种灰（`#7a7a66`，50% 黑压在 `#f4f4cc` 上），
-  TikZ 是整条路径填一次。最后两例要 `path fading`（掩膜）。这一节因此是 2 / 4。
-- **`transform shape`（17 章 2 例）**：第 244 页底下那张三行的图写得出。外层的角只转坐标，
-  把外层的角加到节点自己的角上写进 `rotate=`（第三行 B 是 90+60），`scale=1.5` 写进 `size=`
-  与 `font=`。剩 1 例是非线性变换（`curvilinear`）。这一节因此是 1 / 1。
-- **量出来的两处**（`DESIGN.md` 的核对记录各一行）：第 188 页阴影的灰只有一种，第 244 页那
-  三行里第二行的框正着、第三行的框是两个角之和。
+- **只描边才加**：只填不描的形状、`stroke=none` 的形状都停在几何上，一个数不加。`minw=` /
+  `minh=` / `fit` 给的是几何，不在这个数里。
+- **双线按外圈那道**：`double=` 把线宽换成 `2 · 线宽 + 芯`（`tikz.code.tex:204-213`），半个
+  宽度是 `线宽 + 芯/2`，与写出端画的最外那道笔同一个数。
+- **组的盒子跟着走**：组围盒子走的就是 `item_bounds` 这份量法，所以转过 30° 的框与不转的框
+  不再差一个线宽——以前转过的那条走 `Item::Path`（带半个线宽），不转的走 `Item::Rect`（不带）。
+- 七种带几何的图元都改了：`line`、`curve`、`arc`、`wedge`、`rect`、`circle`、`ellipse`，加
+  `corner=` 造出来的 `Path`。
+
+动了的东西：`tests/golden/primer.svg` 一行（`viewBox` 左沿 20 → 19.5，宽 319.62 → 320.12，
+那一处是一条描边的 `rect`）；`tests/dsl.rs` 与 `tests/group_name.rs` 里断言盒子的那几条跟着
+改数（盒子现在含半个线宽，与转过的那条一直用的量法一致）；新增 `tests/bounds.rs` 六条。
+`figures/` 与 `docs/tutorials/` 里没有一张 PNG 的尺寸变（边沿都由字定），所以没有重出图。
+账一例未变：这五章没有哪一例是因为缺这半个线宽而画不出的。
 
 ## 还差的
 
-- **形状的线宽不算进图的尺寸（这一轮顺手量到的）**：`item_bounds` 给 `Line` / `Curve` /
-  `Path` 各加半个线宽，`Rect` / `Circle` / `Ellipse` / `Wedge` 一个数也不加。`rect (0, 0)
-  (120, 120) width=24;` 出来的 `viewBox` 是 `0 -120 120 120`，描边那 12 像素在画布外面，图
-  边上被切掉一圈；TikZ 的图的尺寸包含半个线宽（第 187 页那圈蓝边因此完整）。要改是四个分支
-  加一笔判断（有描边才加），改了会动一批金样的 `viewBox` 与 `width`。
 - **开口尖裁的短一截（0.04cm，1cm 的尖）**：TikZ 的线端记在 `inset + yc − 0.25·线宽`
   （`pgflibraryarrows.meta.code.tex:975`），这里的 `Tip::shorten` 只减 `inset`。差的是
   `yc − 0.25·线宽`（1mm 线宽时 1.17pt）。补它会动所有开口尖的线长，金样一起变。
@@ -111,12 +114,11 @@
 
 ## 下一轮的候选
 
-先修**形状的线宽不算进尺寸**这一条：改动小（`item_bounds` 的四个分支），有现成的量法（上面
-那个 `viewBox`），改完照 `HXS_FILL=1` 重出一批金样并核几页。它也是"同一张画"的前提：现在
-贴边的粗描边都被画布切掉一圈。
-
-之后是开口尖那 0.04cm（只动 `Tip::shorten` 一个数与一批金样）、`use as bounding box` /
-`trim left`（6 例，图与页的关系）、`remember picture` 与 `current page`（8 例，同样跨图）。
+先修**开口尖裁的短一截**：TikZ 的线端在 `inset` 之外还减 `yc − 0.25·线宽`
+（`pgflibraryarrows.meta.code.tex:975`），这里只减 `inset`。改动在 `Tip::shorten` 一处与
+`tips::shortening` 的累加，量法现成（第 199、203 页那两例都量过），代价是所有开口尖的线长
+一起变、金样跟着重出。之后是 `use as bounding box` / `trim left`（6 例，图与页的关系）、
+`remember picture` 与 `current page`（8 例，同样跨图）。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
@@ -141,7 +143,6 @@ $ python tools/manual.py 188 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- `preaction` 与 `postaction` 在第 187–189 页（`pgfmanual-en-tikz-actions.tex:1270-1400`），
-  `transform shape` 在第 244 页（`pgfmanual-en-tikz-shapes.tex:1770-1860`）；这一轮用
-  `pymupdf` 量的是第 188 页阴影的灰与第 244 页三行图的摆法。
+- 描边的半个线宽在 `basiclayer/pgfcorepathusage.code.tex:121-127`，双线换宽度在
+  `frontendlayer/tikz/tikz.code.tex:204-213`；这一轮的数都在 `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

@@ -790,6 +790,26 @@ impl Style {
             Tips::Never => false,
         }
     }
+
+    /// How far the ink reaches outside the geometry: half the outermost pass,
+    /// and nought when nothing is stroked.
+    ///
+    /// A fill stops at the path, so it asks for no room; a stroke straddles the
+    /// path and asks for half its width on each side. PGF counts the same thing
+    /// when a stroked path is added to the picture's box
+    /// (`pgfcorepathusage.code.tex:121-127`), and by then a doubled line has
+    /// already taken `2 * width + core` as its width (`tikz.code.tex:214-219`),
+    /// so the outer pass is what the number comes from either way.
+    pub fn edge(&self) -> f32 {
+        if self.stroke.is_none() {
+            return 0.0;
+        }
+        let outer = match self.double {
+            None => self.width,
+            Some(_) => 2.0 * self.width + self.core.unwrap_or(self.width),
+        };
+        outer * 0.5
+    }
 }
 
 /// Which of TeX's two formula styles a formula is set in.
@@ -1143,6 +1163,15 @@ impl Bounds {
     /// Width and height.
     pub fn size(&self) -> (f32, f32) {
         (self.max.x - self.min.x, self.max.y - self.min.y)
+    }
+
+    /// Grows the bounds by `pad` on every side: how far a stroke's ink reaches
+    /// outside the geometry it was drawn on.
+    pub fn grow(self, pad: f32) -> Self {
+        Self {
+            min: P::new(self.min.x - pad, self.min.y - pad),
+            max: P::new(self.max.x + pad, self.max.y + pad),
+        }
     }
 }
 

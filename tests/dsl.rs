@@ -567,14 +567,20 @@ fn a_turned_rect_reads_its_named_corners_in_its_own_frame() {
 }
 
 /// The annular sector is the one shape whose box must **not** contain its
-/// centre: a ring on the right of the origin starts at `inner`, not at 0.
+/// centre: a ring on the right of the origin starts at `inner`, not at 0. The
+/// border makes the box half a line width wider on every side.
 #[test]
 fn a_wedges_box_holds_the_ring_and_not_the_hole() {
     let fig = ok("wedge center=(0, 0) inner=20 outer=40 from=0 to=90;");
     let b = fig.bounds;
-    assert!((b.min.x - 0.0).abs() < 0.05, "左边是中心线：{}", b.min.x);
-    assert!((b.max.x - 40.0).abs() < 0.05, "{}", b.max.x);
-    assert!((b.max.y - 40.0).abs() < 0.05, "{}", b.max.y);
+    let pad = 0.5;
+    assert!(
+        (b.min.x - (0.0 - pad)).abs() < 0.05,
+        "左边是中心线：{}",
+        b.min.x
+    );
+    assert!((b.max.x - (40.0 + pad)).abs() < 0.05, "{}", b.max.x);
+    assert!((b.max.y - (40.0 + pad)).abs() < 0.05, "{}", b.max.y);
 }
 
 #[test]

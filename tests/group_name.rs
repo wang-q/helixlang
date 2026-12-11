@@ -51,7 +51,7 @@ fn same(p: P, x: f32, y: f32) -> bool {
 }
 
 /// 两个框的并集：`panel.north_east` 是右上角，`panel.center` 是中间，边上的
-/// 四个词落在边中点。
+/// 四个词落在边中点。两个框都描边，盒子因此各边再往外半个线宽。
 #[test]
 fn a_group_name_is_the_box_around_its_items() {
     let fig = ok("group name=panel {\n\
@@ -59,22 +59,22 @@ fn a_group_name_is_the_box_around_its_items() {
            rect (260, 120) (420, 236) stroke=text;\n\
          }");
     let panel = shape(&fig, "panel");
-    // 并集：x 从 60 到 420，y 从 120 到 236。
+    // 并集：x 从 60 到 420，y 从 120 到 236；描边再各外移 0.5。
     assert!(same(panel.center, 240.0, 178.0), "中心 {:?}", panel.center);
     assert!(
-        same(panel.anchor("north_east").unwrap(), 420.0, 236.0),
+        same(panel.anchor("north_east").unwrap(), 420.5, 236.5),
         "右上角 {:?}",
         panel.anchor("north_east")
     );
     assert!(
-        same(panel.anchor("south_west").unwrap(), 60.0, 120.0),
+        same(panel.anchor("south_west").unwrap(), 59.5, 119.5),
         "左下角"
     );
     assert!(
-        same(panel.anchor("north").unwrap(), 240.0, 236.0),
+        same(panel.anchor("north").unwrap(), 240.0, 236.5),
         "上边中点"
     );
-    assert!(same(panel.anchor("west").unwrap(), 60.0, 178.0), "左边中点");
+    assert!(same(panel.anchor("west").unwrap(), 59.5, 178.0), "左边中点");
 }
 
 /// 组自己不画：图元只有里面那两条，盒子不进 `items`，也不改图的边界。
@@ -131,7 +131,8 @@ fn a_turned_group_is_measured_on_the_page() {
     );
 }
 
-/// `scale=2` 把盒子一起放大，`at=` 把盒子整体挪走。
+/// `scale=2` 把盒子一起放大，`at=` 把盒子整体挪走。半个线宽不跟着放大：
+/// 描边不在那层变换里。
 #[test]
 fn a_scaled_group_scales_its_box() {
     let fig = ok("group name=panel at=(50, 50) scale=2 {\n\
@@ -139,12 +140,12 @@ fn a_scaled_group_scales_its_box() {
          }");
     let panel = shape(&fig, "panel");
     assert!(
-        same(panel.anchor("south_west").unwrap(), 50.0, 50.0),
+        same(panel.anchor("south_west").unwrap(), 49.5, 49.5),
         "左下角 {:?}",
         panel.anchor("south_west")
     );
     assert!(
-        same(panel.anchor("north_east").unwrap(), 130.0, 90.0),
+        same(panel.anchor("north_east").unwrap(), 130.5, 90.5),
         "右上角 {:?}",
         panel.anchor("north_east")
     );
@@ -159,7 +160,7 @@ fn an_inner_group_contributes_its_items_to_the_outer_box() {
          }");
     let outer = shape(&fig, "outer");
     assert!(
-        same(outer.anchor("east").unwrap(), 140.0, 10.0),
+        same(outer.anchor("east").unwrap(), 140.5, 10.0),
         "内层的框算在外面：{:?}",
         outer.anchor("east")
     );
@@ -169,9 +170,9 @@ fn an_inner_group_contributes_its_items_to_the_outer_box() {
            group name=inner at=(100, 0) { rect (0, 0) (40, 20) stroke=text; }\n\
          }");
     let inner = shape(&nested, "inner");
-    assert!(same(inner.anchor("west").unwrap(), 100.0, 10.0), "内层自己");
+    assert!(same(inner.anchor("west").unwrap(), 99.5, 10.0), "内层自己");
     let outer = shape(&nested, "outer");
-    assert!(same(outer.anchor("east").unwrap(), 140.0, 10.0), "外层一起");
+    assert!(same(outer.anchor("east").unwrap(), 140.5, 10.0), "外层一起");
 }
 
 /// 名字是形状名，所以 `rect fit` 与箭头都从盒子上取；`line (panel.north)`
@@ -183,7 +184,7 @@ fn the_box_is_a_shape_other_statements_can_use() {
          }\n\
          rect fit (panel) pad=6 stroke=accent;\n\
          line (panel.north) ++(0, 40) arrow=\"-{Stealth}\" stroke=text;");
-    // `fit` 的框：盒子的边各外移 6。
+    // `fit` 的框：盒子的边各外移 6，盒子的边是描边的外沿（99.5 … 140.5）。
     let Some(Item::Rect { min, max, .. }) = fig
         .items
         .iter()
@@ -192,15 +193,15 @@ fn the_box_is_a_shape_other_statements_can_use() {
     else {
         panic!("`rect fit` 该画成一个 Item::Rect：{:?}", fig.items);
     };
-    assert!(close(min.x, 94.0) && close(min.y, 94.0), "{min:?}");
-    assert!(close(max.x, 146.0) && close(max.y, 126.0), "{max:?}");
+    assert!(close(min.x, 93.5) && close(min.y, 93.5), "{min:?}");
+    assert!(close(max.x, 146.5) && close(max.y, 126.5), "{max:?}");
     // 箭头那一句从盒子的上边中点起笔。
     let Some(Item::Line { pts, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Line { .. }))
     else {
         panic!("`line` 该画成一条 Item::Line：{:?}", fig.items);
     };
-    assert!(same(pts[0], 120.0, 120.0), "起笔在边上：{:?}", pts[0]);
+    assert!(same(pts[0], 120.0, 120.5), "起笔在边上：{:?}", pts[0]);
 }
 
 /// 名字重了：与点、形状同一张表，第二个的位置上报。

@@ -1,0 +1,162 @@
+//! 描边算进图的尺寸（`docs/DESIGN.md`「描边算进图的尺寸」）。
+//!
+//! 一条描边骑在路径上：路径是中心线，墨往两边各探出半个线宽。PGF 把描过的路径加进图的
+//! 包围盒时也是加半个线宽（`pgfcorepathusage.code.tex:121-127`），而双线到那一步已经把
+//! 外圈那道笔的宽度当作自己的线宽了（`tikz.code.tex:214-219`，`2 · 线宽 + 芯`）。
+//!
+//! 守的是五件事：七种带几何的图元都算、描边才加（填充与 `stroke=none` 不加）、双线按外圈
+//! 那道算、纸的边缘因此容得下贴边的粗描边、组围出来的盒子与它同一条规矩。
+
+use helixlang::compile;
+
+fn ok(src: &str) -> helixlang::Figure {
+    match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn close(a: f32, b: f32) -> bool {
+    (a - b).abs() < 1e-3
+}
+
+/// The four numbers of the figure's box, for a readable failure.
+fn box_of(fig: &helixlang::Figure) -> (f32, f32, f32, f32) {
+    (
+        fig.bounds.min.x,
+        fig.bounds.min.y,
+        fig.bounds.max.x,
+        fig.bounds.max.y,
+    )
+}
+
+/// 七种图元各画一遍，线宽 8：每个框都是自己的几何往外 4。
+#[test]
+fn every_stroked_shape_grows_by_half_its_width() {
+    for (name, src, want) in [
+        (
+            "line",
+            "line (0, 0) (40, 0) (40, 40) width=8;",
+            (-4.0, -4.0, 44.0, 44.0),
+        ),
+        (
+            "curve",
+            "curve (0, 0) (10, 40) (30, 40) (40, 0) width=8;",
+            // 两条控制点在 40 的三次只升到 30。
+            (-4.0, -4.0, 44.0, 34.0),
+        ),
+        (
+            "arc",
+            "arc center=(20, 20) r=20 from=0 to=180 width=8;",
+            // 上半圆：y 从 20 到 40。
+            (-4.0, 16.0, 44.0, 44.0),
+        ),
+        (
+            "wedge",
+            "wedge center=(20, 20) inner=0 outer=20 from=0 to=270 width=8;",
+            (-4.0, -4.0, 44.0, 44.0),
+        ),
+        (
+            "rect",
+            "rect (0, 0) (40, 40) width=8;",
+            (-4.0, -4.0, 44.0, 44.0),
+        ),
+        (
+            "circle",
+            "circle (20, 20) r=20 width=8;",
+            (-4.0, -4.0, 44.0, 44.0),
+        ),
+        (
+            "ellipse",
+            "ellipse (20, 20) size=(40, 40) width=8;",
+            (-4.0, -4.0, 44.0, 44.0),
+        ),
+    ] {
+        let fig = ok(src);
+        let (x0, y0, x1, y1) = box_of(&fig);
+        assert!(
+            close(x0, want.0)
+                && close(y0, want.1)
+                && close(x1, want.2)
+                && close(y1, want.3),
+            "`{name}` 的墨是 {:?}：{:?}",
+            want,
+            (x0, y0, x1, y1)
+        );
+    }
+}
+
+/// 半个线宽按写下的线宽走，不按默认那一个：`width=24` 的框，墨往外 12。
+#[test]
+fn the_half_comes_from_the_width_that_was_written() {
+    let fig = ok("rect (0, 0) (120, 120) width=24;");
+    assert_eq!(box_of(&fig), (-12.0, -12.0, 132.0, 132.0));
+    let (w, h) = fig.bounds.size();
+    assert!(
+        (w - 144.0).abs() < 1e-3 && (h - 144.0).abs() < 1e-3,
+        "{w}×{h}"
+    );
+}
+
+/// 不落墨就不占地方：填充停在路径上，`stroke=none` 更是一个数也不加。
+#[test]
+fn a_shape_without_a_stroke_keeps_its_own_size() {
+    let filled = ok("rect (0, 0) (40, 20) stroke=none fill=accent;");
+    assert_eq!(box_of(&filled), (0.0, 0.0, 40.0, 20.0));
+
+    let hollow = ok("circle (20, 20) r=20 stroke=none;");
+    assert_eq!(box_of(&hollow), (0.0, 0.0, 40.0, 40.0));
+}
+
+/// 双线是同一路径画两遍，第一遍就宽成 `2 · 线宽 + 芯`；包围盒算的是这一遍。
+#[test]
+fn a_doubled_stroke_counts_its_outer_pass() {
+    let fig = ok("line (0, 0) (40, 0) width=2 double=bg core=1;");
+    // 外圈 2 · 2 + 1 = 5，墨往上往下各 2.5。
+    assert_eq!(box_of(&fig), (-2.5, -2.5, 42.5, 2.5));
+
+    // 不写芯时芯就是线宽：外圈 3 · 2 = 6。
+    let thick = ok("line (0, 0) (40, 0) width=2 double=bg;");
+    assert_eq!(box_of(&thick), (-3.0, -3.0, 43.0, 3.0));
+}
+
+/// 写出来的 `viewBox` 容得下贴边的描边：120 的框、24 的线，纸是 144，粗边不再被切掉。
+#[test]
+fn the_page_holds_a_border_that_sits_on_its_edge() {
+    let fig = ok("rect (0, 0) (120, 120) width=24;");
+    let svg = helixlang::svg::to_svg(&fig);
+    assert!(
+        svg.contains("viewBox=\"-12 -132 144 144\""),
+        "{}",
+        svg.lines().next().unwrap_or_default()
+    );
+}
+
+/// 组的名字量的是墨，因此与上面同一条规矩：两个描边的框围出来的盒子各边再外半个线宽。
+#[test]
+fn a_group_box_is_the_ink_of_its_items() {
+    let fig = ok("group name=panel {\n\
+           rect (60, 180) (220, 236) stroke=text width=6;\n\
+         }");
+    let Some(helixlang::Place::Shape(panel)) = fig.names.get("panel") else {
+        panic!("`panel` 该是一个形状：{:?}", fig.names);
+    };
+    let ne = panel.anchor("north_east").unwrap();
+    let sw = panel.anchor("south_west").unwrap();
+    assert!(
+        close(ne.x, 223.0)
+            && close(ne.y, 239.0)
+            && close(sw.x, 57.0)
+            && close(sw.y, 177.0),
+        "盒子 {:?} … {:?}",
+        sw,
+        ne
+    );
+}

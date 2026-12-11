@@ -5854,14 +5854,11 @@ fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
             bounds_of(items, font).and_then(|held| held.and(item_bounds(region, font)?))
         }
         Item::Line { pts, style, .. } => {
-            let pad = style.width * 0.5;
             let mut b = Bounds::point(pts.first().copied().unwrap_or(P::new(0.0, 0.0)));
             for p in pts {
                 b.include(*p);
             }
-            b.min = P::new(b.min.x - pad, b.min.y - pad);
-            b.max = P::new(b.max.x + pad, b.max.y + pad);
-            Some(b)
+            Some(b.grow(style.edge()))
         }
         Item::Curve {
             p0,
@@ -5876,24 +5873,21 @@ fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
                 let q = bezier(*p0, *c1, *c2, *p3, t);
                 b.include(q);
             }
-            let pad = style.width * 0.5;
-            b.min = P::new(b.min.x - pad, b.min.y - pad);
-            b.max = P::new(b.max.x + pad, b.max.y + pad);
-            Some(b)
+            Some(b.grow(style.edge()))
         }
         Item::Arc {
             center,
             r,
             from,
             to,
-            ..
+            style,
         } => {
             let mut b = Bounds::point(*center);
             for i in 0..=24 {
                 let a = (from + (to - from) * i as f32 / 24.0).to_radians();
                 b.include(P::new(center.x + r * a.cos(), center.y + r * a.sin()));
             }
-            Some(b)
+            Some(b.grow(style.edge()))
         }
         Item::Wedge {
             center,
@@ -5901,7 +5895,7 @@ fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
             outer,
             from,
             to,
-            ..
+            style,
         } => {
             // The centre is *not* part of the shape, so it must not widen the
             // box: a wedge on the right of the origin has its left edge at
@@ -5917,12 +5911,17 @@ fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
                     b.include(at(degrees, *r));
                 }
             }
-            Some(b)
+            Some(b.grow(style.edge()))
         }
-        Item::Rect { min, max, .. } => Some(Bounds {
-            min: *min,
-            max: *max,
-        }),
+        Item::Rect {
+            min, max, style, ..
+        } => Some(
+            Bounds {
+                min: *min,
+                max: *max,
+            }
+            .grow(style.edge()),
+        ),
         Item::Path {
             start, segs, style, ..
         } => {
@@ -5945,19 +5944,30 @@ fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
                     }
                 }
             }
-            let pad = style.width * 0.5;
-            b.min = P::new(b.min.x - pad, b.min.y - pad);
-            b.max = P::new(b.max.x + pad, b.max.y + pad);
-            Some(b)
+            Some(b.grow(style.edge()))
         }
-        Item::Circle { center, r, .. } => Some(Bounds {
-            min: P::new(center.x - r, center.y - r),
-            max: P::new(center.x + r, center.y + r),
-        }),
-        Item::Ellipse { center, rx, ry, .. } => Some(Bounds {
-            min: P::new(center.x - rx, center.y - ry),
-            max: P::new(center.x + rx, center.y + ry),
-        }),
+        Item::Circle {
+            center, r, style, ..
+        } => Some(
+            Bounds {
+                min: P::new(center.x - r, center.y - r),
+                max: P::new(center.x + r, center.y + r),
+            }
+            .grow(style.edge()),
+        ),
+        Item::Ellipse {
+            center,
+            rx,
+            ry,
+            style,
+            ..
+        } => Some(
+            Bounds {
+                min: P::new(center.x - rx, center.y - ry),
+                max: P::new(center.x + rx, center.y + ry),
+            }
+            .grow(style.edge()),
+        ),
         Item::Text {
             pos,
             anchor,
