@@ -30,8 +30,8 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
-| 15 Actions on Paths | 75 | 48 | 27 |
-| 16 Arrows | 111 | 97 | 14 |
+| 15 Actions on Paths | 75 | 51 | 24 |
+| 16 Arrows | 111 | 98 | 13 |
 | 17 Nodes and Edges | 128 | 87 | 41 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
@@ -45,7 +45,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 （自动机那一例的自环），`dashexpand` 之后涨 1（第 176 页那四条线），复议 `fit` 围住几个框之后
 涨 2（第 244 页那棵树本来就是手写的六个框加五条枝），`circle split` 之后涨 3（`Multi-Part
 Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章涨 3、16 章涨 1（那一节整节清零，
-见下）：
+见下），`Implies` 之后 15 章涨 3、16 章涨 1（三条等号的例子与那个三节点的图）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -228,6 +228,18 @@ Font` 那一例（第 233 页，`every text node part` 斜体、`every lower nod
 `fill=mix(#000000, #ffffff, 0.5)` 与 `pattern=bricks` 各一句。三个名字按这一层的规矩写成横
 线（`fivepointed-stars`）。15 章因此是 48 / 27，16 章是 97 / 14。
 
+`Implies` 落地之后 15 章涨 3、16 章涨 1。15 章「Graphic Parameters: Double Lines and Bordered
+Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implies$` 排成公式，右边接一条 `3ex`
+长的双线，尖是 `-{Implies[]}`，三例只差字号与线宽（`\Huge` + `thick`、`\normalsize` + 细线、
+`\tiny` + `very thin`）。`math` 写出那段公式（`=\implies` 由引擎排得出来），`line` 写出双线，
+`centers=` 拿 `0.45ex` 按字号换成的数——`double equal sign distance` 在 TikZ 里只是
+`double distance between line centers=0.45ex`（`tikz.code.tex:233`），与 `above=2pt+3pt` 那几例
+同一条口径：算的是那张图，不是那个样式名。16 章那一例是 `Implies` 的定义下面那个图
+（`pgfmanual-en-tikz-arrows.tex:2159-2165`）：`graph[clockwise=3, math nodes]` 把三个希腊字母摆
+成一圈，三条边都是 `double equal sign distance, -Implies`。图是正三角形的三个顶点与三条边，
+手摆三个 `math` 与三条 `line` 就是同一张画，与 `graph` 那例 `slant`（同名那节的第二例）判法
+相同。15 章因此是 51 / 24，16 章是 98 / 13。
+
 13、14 章那两列是按小节粗核的，复议时会有一两例的出入；15 章逐个点过；17 章是新数的，判据
 见上面那几条口径，出入同样在一两例之内。
 
@@ -242,10 +254,10 @@ Font` 那一例（第 233 页，`every text node part` 斜体、`every lower nod
   `append after command`（2）、一条语句两段曲线（1）、圆角只给一个角或给在圆上（3）、
   `svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、
   属性动画（1）、`\pgfextra`（2）、soft path（1）。
-- **15 章**：`double equal sign distance`（3）、`tips` 与箭头形状
-  （2）、`shading=radial`（1）、`use as bounding box` 与 `trim left`（6）、
-  页面级的 clip 与 fading（2）、`preaction` / `postaction`（6）、`decorate` 与阴影（2）、
-  `plot[smooth cycle]` 的双线（1）、`path picture`（2）、一条语句里线段加圆（1）。
+- **15 章**：`tips` 与箭头形状（2）、`shading=radial`（1）、`use as bounding box` 与
+  `trim left`（6）、页面级的 clip 与 fading（2）、`preaction` / `postaction`（6）、
+  `decorate` 与阴影（2）、`plot[smooth cycle]` 的双线（1）、`path picture`（2）、一条语句里
+  线段加圆（1）。
 
 这些不是「同一样东西的另一种写法」：`clip`、`path picture`、`preaction` 是另外的输出
 模型；`shading=radial` 要第二种 paint server；`use as bounding box` 是图与页的关系，不是图里
@@ -337,7 +349,7 @@ Font` 那一例（第 233 页，`every text node part` 斜体、`every lower nod
 | 　Specifying the Line End | 5 | 5 | 0 |
 | 　Defining Shorthands | 8 | 8 | 0 |
 | 　Scoping of Arrow Keys | 1 | 0 | 1 |
-| Reference: Mathematical Barbed | 1 | 0 | 1 |
+| Reference: Mathematical Barbed | 1 | 1 | 0 |
 | 　Geometric | 1 | 1 | 0 |
 | 　Caps | 5 | 5 | 0 |
 
@@ -362,13 +374,13 @@ Font` 那一例（第 233 页，`every text node part` 斜体、`every lower nod
   只有一种裁法，线仍沿曲线切（`DESIGN.md`「曲线端上的尖」）。那两例的正文讲的正是这个扭。
 - **两支正文字形的尖**：`Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow`（10：
   Overview 1、Size 1、`Line Styling` 6、`Bending and Flexing` 2）——它们是 CM 的字形轮廓，
-  不是几何图形。
-- **`Implies` 与 `double equal sign distance`**（1）。
+  不是几何图形。`Implies` 与它们不是一类：那是画出来的形，轮廓在
+  `pgflibraryarrows.meta.code.tex:770-783`，这一轮收了。
 - **`arrows={[bend]}` 的作用域**（1）：源码里就是一个 `...`，没有图。
 
-97 例能画，靠的是这几轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
-十五种尖（`to` `Stealth` `Latex` `Triangle` `Kite` `Bar` `Circle` `Bracket` `Hooks`、空尖
-`_`，与五支链尾 `Butt Cap` `Round Cap` `Triangle Cap` `Fast Round` `Fast Triangle`）、
+98 例能画，靠的是这几轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
+十六种尖（`to` `Stealth` `Latex` `Triangle` `Kite` `Bar` `Circle` `Bracket` `Hooks` `Implies`、
+空尖 `_`，与五支链尾 `Butt Cap` `Round Cap` `Triangle Cap` `Fast Round` `Fast Triangle`）、
 尺寸与形状的十来个键（`length` `width` `width'` `inset` `inset'` `angle` `angle'`
 `scale` `scale length` `scale width` `line width` `sep` `slant` `arc`）、翻转与半支
 （`reversed` `harpoon` `left` `right` `swap`）、颜色（`open` `fill` `color` 与一个裸颜色名，

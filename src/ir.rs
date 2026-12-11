@@ -150,6 +150,9 @@ pub enum TipKind {
     Hook,
     /// Nothing at all, but the padding its `sep` asks for: TikZ's `_`.
     Space,
+    /// An arrowhead drawn as one stroked curve, sized by the stroke it sits
+    /// on: TikZ's `Implies`, which turns a doubled line into `⟹`.
+    Implies,
     /// A flat end as wide as the line: TikZ's `Butt Cap`.
     ButtCap,
     /// A half ellipse at the end: TikZ's `Round Cap`.
@@ -339,8 +342,12 @@ impl Tip {
     /// to stop where the tip's own back is.
     pub fn is_open(&self) -> bool {
         match self.kind {
-            // These four are outlines and nothing else, whatever `fill` says.
-            TipKind::To | TipKind::Bar | TipKind::Bracket | TipKind::Hook => true,
+            // These five are outlines and nothing else, whatever `fill` says.
+            TipKind::To
+            | TipKind::Bar
+            | TipKind::Bracket
+            | TipKind::Hook
+            | TipKind::Implies => true,
             TipKind::Space => false,
             _ => self.fill == TipFill::Open,
         }
@@ -367,6 +374,10 @@ impl Tip {
                 self.length + 0.5 * width
             }
             TipKind::FastRound | TipKind::FastTriangle => self.length,
+            // `Implies` is drawn from the path's end outwards: its back is
+            // behind the end and its point beyond it, so the line under it is
+            // never cut (`pgflibraryarrows.meta.code.tex:757-790`).
+            TipKind::Implies => 0.0,
             _ if self.is_open() => (self.length - self.inset).max(0.0),
             _ => 0.0,
         }

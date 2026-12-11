@@ -662,9 +662,9 @@ line (0, 0) (100, 0) arrow="-{Stealth[length=8, open]}";
 （`src/tips.rs`），键的语法在那里不再管用。样式里的数一律是像素，与别处同一个数；TikZ 的
 `5mm` / `10pt` 要先换成像素（1pt = 4/3，1mm = 3.78），换算是调用方的事。
 
-十五种尖：`to`（`>`，两支不带面的斜线，TikZ 的默认箭头）、`Stealth`、`Latex`、`Triangle`、
-`Kite`、`Bar`（`|`）、`Circle`（`o`）、`Bracket`、`Hooks`，`_`（什么都不画，只留它那一份
-间隔），与五支链尾 `Butt Cap`、`Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`。
+十六种尖：`to`（`>`，两支不带面的斜线，TikZ 的默认箭头）、`Stealth`、`Latex`、`Triangle`、
+`Kite`、`Bar`（`|`）、`Circle`（`o`）、`Bracket`、`Hooks`、`Implies`，`_`（什么都不画，只留它那
+一份间隔），与五支链尾 `Butt Cap`、`Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`。
 `Straight Barb` 是 `to` 的另一个名字，`latex` / `stealth` 是小写的旧名，指同一支。
 名字里的空格照写。`<` 也是 `to`：尖的坐标系本来就朝路外，所以同一支形在起点读出来就是朝后
 的；写在止段时它是倒过来的那一支（TikZ 的 `-<`）。
@@ -706,13 +706,28 @@ line (0, 0) (100, 0) width=10 cap=round arrow="-Butt Cap";
 line (0, 0) (100, 0) width=10 arrow="-{Round Cap[] . Fast Round[]}";
 ```
 
+**等号的尖。** `Implies` 是一支画出来的尖，用在双线上模仿 `⟹`：这一笔的外线宽 `2 × width +
+core`、内线宽 `core`，取 `a = (外 + 内) / 4`，两条弧的后端在路径末端之后 `1.34a`、交点在末端
+之外 `2.06a`、上下各 `2.65a`，它自己那一笔的宽是这条路径的 `width`。尺寸全从这一笔量出来，不用
+给；单线上少一次内描边，`a` 落到线宽的四分之一，比双线上小一半。它画在末端的两边，路径一个数
+也不裁：线一直画到末端，与空心的尖相反。
+
+等号两条横线的距离是 `0.45ex`（TikZ 的 `double equal sign distance`，`tikz.code.tex:233`），这里
+写成 `centers=` 的一个数：`ex` 取字体的 x 高，内置正文面是字号的 `0.543` 倍，字号 12 时
+`centers=2.93`。手册第 178 页那三行就是这样接起来的（`design/09-chapter-account.md`）。
+
+```hxs
+line (0, 0) (100, 0) width=thin double=bg centers=4.09 arrow="-{Implies[]}";
+```
+
 **叠起来与线停在哪儿。** 一端最多四个尖：`->>`、`>>>`、`-{Stealth[] Latex[]}`。起止两段的
 次序是相反的——起那段第一个写的最靠外，止那段最后一个写的最靠外，所以
 `arrow="Stealth[] Latex[]-Latex[] Stealth[]"` 是对称的；这也是 TikZ 的读法
 （`pgfmanual-en-tikz-arrows.tex:1380`）。相邻两个之间的距离是里头那个的 `sep`。
 
 空心的尖把线裁短：线停在 `length − inset` 处，尖自己仍落在路径的端点上。`to` `Bar`
-`Bracket` `Hooks` 与写了 `open` 的尖都是这样。别的实心的尖把线头盖住，路径一个数也不动——
+`Bracket` `Hooks` 与写了 `open` 的尖都是这样；`Implies` 是这支里唯一不裁的，它横跨末端。
+别的实心的尖把线头盖住，路径一个数也不动——
 这也是金样在改了箭头之后一字不差的原因。链尾是例外：它厚一个线宽，描边自己的圆端帽会从平头
 后面探出来，所以线也裁短，停在它的尾里，`Fast` 两支正好停在它们的后沿。
 
@@ -734,9 +749,8 @@ line (0, 0) (100, 0) arrow="<<<->.";
 `.` 偏到序列的内端（止段写 `.>>>`，起段写 `<.`）时，线停在所有尖的后面，与不写 `.` 一样。
 `.` 后面可以跟方括号，但里面什么也不管用；一端只写一个 `.`，写两个报错。
 
-**不认的**：`foo /.tip` 简写与 `>=`、`Computer Modern Rightarrow` 与 `Implies`。缺的是另
-一层名字或另一种字形，不是这一段写法；第 16 章 111 例因此是 94 / 17
-（`design/09-chapter-account.md`）。
+**不认的**：`foo /.tip` 简写与 `>=`、`Computer Modern Rightarrow`。缺的是另一层名字或另一种
+字形，不是这一段写法；第 16 章 111 例因此是 98 / 13（`design/09-chapter-account.md`）。
 
 **折角。** 一条语句里的拐角按 `join=` 画：`miter` 把两条边的外沿延长到相交，`round` 在顶点放
 一个半径半个线宽的圆，`bevel` 在两个外角之间切一刀。TikZ 的 `line join` 是同一个键，初始值
@@ -2402,6 +2416,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 路径 | 弧长、切线、端点、零长段（§3.1）；`arrow` 的图元限制与箭头落点 | `tests/geom.rs` + `tests/arrows.rs` |
 | 箭头样式 | 默认那一支是这门语言一直在画的三角；引号里的两段说哪端、哪支形；四个老词仍作数；`>` 的斜线不带面且线停在它自己的后沿；`length=` 换尺寸、`width'` 跟最后那个 `length`；`scale` 乘尺寸不乘笔；外线宽比例挑双线哪一次的线宽；空心的尖把线停在 `inset`；括号里的颜色只染这一支；一摞尖的次序与 `[0]` 在最外；`reversed` 原地转向；`harpoon` 留半支、`swap` 换半支；画不出来的样式报得出来 | `tests/tips.rs` |
 | 弯上的尖 | 曲线端点上的 `quick` / `flex` / `bend`：转角是一半的弧形、系数是几成、`flex'` 量到后角、`bend` 的轮廓落在弧上、一端一支要弯其余跟着、直线上的四种写法一字不差、系数写错报得出来 | `tests/bending.rs` |
+| 等号的尖 | 尺寸是两次描边宽度的四分之一的平均、单线上落回线宽的四分之一、后端在末端之前而交点在末端之外、线一个数也不裁、笔宽是线宽且不填、手册第 178 页那一行、拼错的名字说得出来 | `tests/implies.rs` |
 | 路径上的字 | `name=` 与 `(名字, t)`、`sloped` 的角度、`above=` 的法向、两张名字表、越界与未定义、闭合形状只有方位 | `tests/paths.rs` |
 | 回头路上的字 | 切向朝左就先转 180°（横的回到 0°、第三象限变第一象限）、竖的不转、`upsidedown` 保原向、法向跟着转、曲线回头的两段都读得正、没有 `sloped` 时 `upsidedown` 报错 | `tests/upsidedown.rs` |
 | 圆角 | `corner=` 的几何（直角的 `P0`/`C1`/`C2`/`P3`、60° 仍按内缩量）、不随 `scale` 缩、放不下就报错、闭合折线的起点落在切点、轴对齐的 `rect` 仍是 `Item::Rect`、列表一个角一个数且 `0` 留作尖角、个数与路径对不上就报错 | `tests/corner.rs` |
@@ -2553,10 +2568,11 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 - 一个尖（`ir::Tip`）记的是**一支形与它的尺寸**：哪一种（`TipKind`）、沿轴多长、横向多宽、
   后沿收进多少、自己那一笔多粗、填什么、倒不倒、只画半边还是要整个、歪多少。全是数，所以
   `Style` 仍是 `Copy`，一条路径的样式不带着一摞字符串走。
-- 十五支形在 `src/tips.rs` 里各是一小段轮廓，画在尖自己的坐标系里：尖在原点，线沿 `−x` 退。
+- 十六支形在 `src/tips.rs` 里各是一小段轮廓，画在尖自己的坐标系里：尖在原点，线沿 `−x` 退。
   `svg.rs` 只把这套坐标放到端点上去（`x` 沿 `dir`、`y` 沿它的左手），两个出口因此共用一份
   几何，`y` 的翻转仍只有一处。五支链尾的尺寸取自线宽，身后那一截尾另算（`tips::footprint`），
-  因为摆放要按整支、`length=` 只指主体。
+  因为摆放要按整支、`length=` 只指主体。`Implies` 的尺寸取自两次描边的宽度，原点在路径的
+  末端上，轮廓于是有一半在原点之外；它的 `length` 只量原点之后的半截。
 - `geom::head_len` 与 `geom::ARROW_HEAD_HALF` 现在是**默认那一支**的两个数（`Triangle`，
   `6 + 2w` 长、`0.84` 宽）。它们留在 `geom` 的理由没变：那是"箭头长什么样"，不是某个出口
   的事。

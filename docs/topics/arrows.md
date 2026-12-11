@@ -3,7 +3,7 @@
 一条开路径的两端各可以挂一串尖。尖是一个形加几个尺寸；`arrow=` 收的是 TikZ 那段箭头样式，
 两段之间有一个 `-`，左边管起点、右边管终点。这一页对着手册第 16 章 Arrows（190–222 页）看，
 按小节顺序收语言里有的那部分：十支形、哪一端、尺寸从哪来、空心的尖把线停在哪儿、怎么叠、
-线停在叠起来的哪一支、链尾、在曲线上朝哪边。样式文本的语法在
+线停在叠起来的哪一支、链尾、等号的尖、在曲线上朝哪边。样式文本的语法在
 [`../HELIXLANG.md`](../HELIXLANG.md) §3.1「箭头样式」。
 
 每张 SVG 图都由它上面的那段代码生成，`tests/topics.rs` 核对两者是否一致。规则见
@@ -73,6 +73,8 @@ line (120, 26) (282, 26) arrow="-Hooks" stroke=accent;
 `>` 与 `|` 是 `to` 与 `Bar` 的单字符写法，`o` 是 `Circle` 的；`<` 也是 `to`，尖的坐标系
 朝路外，所以同一支形在起点读出来就朝后，写在止段是倒过来的那一支。`Straight Barb` 是 `to` 的
 另一个名字，`latex`、`stealth` 是小写的旧名，指同一支。名字里的空格照写。
+
+第十一支 `Implies` 的尺寸不在这张表里：它从坐下那一笔的两次描边量，见「等号的尖」。
 
 ## 哪一端
 
@@ -395,7 +397,49 @@ line (120, 52) (250, 52) width=10 arrow="-{Triangle Cap[] . Fast Triangle[] Fast
 </svg>
 <!-- /fig -->
 
+## 等号的尖
+
+`Implies` 是一支画出来的尖，两条三次曲线交在一点。它的尺寸不是自己的：坐着的那一笔在双线上
+描两遍，外线宽 `2 × width + core`、内线宽 `core`，取两者四分之一的平均 `a = (外 + 内) / 4`，
+后端在路径末端之后 `1.34a`，交点在末端之外 `2.06a`，上下各 `2.65a`，笔宽是这条路径的 `width`。
+所以线加粗、芯加厚，尖跟着长大，不用另给尺寸。
+
+它画在末端的两边：后端落在末端之前，交点落在末端之后，路径一个数也不裁。这一点与别的尖不同
+——空心的尖会把线停在 `length − inset`，这里线一直画到末端。
+
+手册第 178 页那三行用它模仿等号：一个 `=` 与一个 `\implies` 排成公式，右边接一条 `3ex` 长的
+双线。等号两条横线的距离是 `0.45ex`，写成 `centers=` 时要按这一句的字号换成数——这里 `ex` 是
+字号的 0.543 倍，字号 21 时 `centers=5.13`。
+
+单线上也画得出来，只是少了一次内描边，`a` 落到线宽的四分之一，比双线上小一半。手册因此说这支
+尖只在双线上讲得通（`pgfmanual-en-tikz-arrows.tex:2155`）。
+
+图里两行是同一条 `-{Implies[]}`，上细下粗，两条线的中心距各按等号的比例跟着变（`4.85 ×
+width`）。
+
+```hxs
+rect (0, 0) (300, 104) fill=bg;
+text (14, 84) "thin" anchor=west color=text_dim;
+line (80, 80) (232, 80) width=thin double=bg centers=4.09 arrow="-{Implies[]}" stroke=accent;
+text (14, 38) "very thick" anchor=west color=text_dim;
+line (80, 34) (232, 34) width=very-thick double=bg centers=12.28 arrow="-{Implies[]}" stroke=accent;
+```
+
+<!-- fig implies -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -104 300 104" width="300" height="104">
+<rect x="0" y="-104" width="300" height="104" rx="0" fill="#04060a"/>
+<text x="14" y="-79.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">thin</text>
+<path d="M 80 -80 L 232 -80" fill="none" stroke="#73d9ff" stroke-width="4.93" stroke-miterlimit="10"/>
+<path d="M 80 -80 L 232 -80" fill="none" stroke="#04060a" stroke-width="3.25" stroke-miterlimit="10"/>
+<path d="M 229.26 -85.42 C 230.59 -82.56  234.17 -80.1  236.21 -80 C 234.17 -79.9  230.59 -77.44  229.26 -74.58" fill="none" stroke="#73d9ff" stroke-width="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="14" y="-33.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">very thick</text>
+<path d="M 80 -34 L 232 -34" fill="none" stroke="#73d9ff" stroke-width="14.81" stroke-miterlimit="10"/>
+<path d="M 80 -34 L 232 -34" fill="none" stroke="#04060a" stroke-width="9.75" stroke-miterlimit="10"/>
+<path d="M 223.77 -50.27 C 227.76 -41.67  238.51 -34.31  244.65 -34 C 238.51 -33.69  227.76 -26.33  223.77 -17.73" fill="none" stroke="#73d9ff" stroke-width="2.53" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+<!-- /fig -->
+
 ## 不认的
 
-`foo /.tip` 这种给尖起名字的写法、`>=` 与 `Computer Modern Rightarrow`、`Implies`。缺的是
-另一种几何或另一层名字，不是这一段样式的写法。
+`foo /.tip` 这种给尖起名字的写法、`>=` 与 `Computer Modern Rightarrow`。缺的是另一种几何或
+另一层名字，不是这一段样式的写法。

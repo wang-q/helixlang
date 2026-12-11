@@ -652,7 +652,7 @@ fn tip_at(out: &mut String, tip: &Tip, seat: Seat, style: &Style) {
     let ink = tip.ink.or(style.stroke);
     let solid = !matches!(
         tip.kind,
-        TipKind::To | TipKind::Bar | TipKind::Bracket | TipKind::Hook
+        TipKind::To | TipKind::Bar | TipKind::Bracket | TipKind::Hook | TipKind::Implies
     ) && tip.fill != TipFill::Open;
     let mut attrs = String::new();
     // What the outline is filled with. Three of the four answers come from the

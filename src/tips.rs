@@ -398,6 +398,7 @@ fn kind_of(name: &str) -> Option<TipKind> {
         "Bracket" => TipKind::Bracket,
         "Hooks" | "Hook" => TipKind::Hook,
         "_" => TipKind::Space,
+        "Implies" => TipKind::Implies,
         "Butt Cap" | "butt cap" => TipKind::ButtCap,
         "Round Cap" | "round cap" => TipKind::RoundCap,
         "Triangle Cap" | "triangle cap" => TipKind::TriangleCap,
@@ -430,6 +431,13 @@ fn single(c: char) -> Option<TipKind> {
 /// the manual's picture where it does not. `1pt` is `4/3` here, because a
 /// logical pixel is `0.75pt` (`docs/HELIXLANG.md` §10.2).
 fn defaults(kind: TipKind, f: Frame) -> Tip {
+    // `Implies` is the one tip with no size of its own: TikZ builds it out of
+    // the two widths of the stroke under it, so it is made here before the
+    // tables below — which are "a dimension plus line-width factors" — can
+    // speak about it.
+    if kind == TipKind::Implies {
+        return implies(f);
+    }
     let w = f.width;
     let (dim, lwf) = match kind {
         TipKind::To => (5.3, 4.0),
@@ -442,6 +450,8 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         TipKind::Bracket => (2.0, 4.0),
         TipKind::Hook => (4.0, 4.0),
         TipKind::Space => (0.0, 0.0),
+        // Sized by `implies` above, from the stroke rather than from a table.
+        TipKind::Implies => (0.0, 0.0),
         // Caps are the line's own width: their body is half of it
         // (`defaults = {length = +0pt .5}`), and a fast one is that again,
         // because its inset is another half (`pgflibraryarrows.meta.code.tex:1335`、
@@ -461,6 +471,8 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         TipKind::Bracket => (0.6, 0.0),
         TipKind::Hook => (0.0, 0.0),
         TipKind::Space => (0.0, 0.0),
+        // Sized by `implies` above.
+        TipKind::Implies => (0.0, 0.0),
         // As thick as the line, and no wider.
         TipKind::ButtCap
         | TipKind::RoundCap
@@ -504,6 +516,45 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         slant: 0.0,
         arc: 180.0,
         sep,
+        mode: TipMode::Quick,
+    }
+}
+
+/// The `Implies` head, made out of the stroke it sits on.
+///
+/// TikZ gives this tip no size of its own. Every length in its drawing is a
+/// multiple of `a = .25·outer + .25·inner`, the two widths of the doubled
+/// stroke under it (`pgflibraryarrows.meta.code.tex:764-766`), and its own pen
+/// is `b = .5·outer − .5·inner` — which under a doubled line is the line's
+/// width, since the outer pass is `2·width + core` and the inner one `core`.
+/// A line that is not doubled has no inner pass, so `a` falls to a quarter of
+/// the width; that is why the manual says the tip only makes sense on a
+/// doubled line (`pgfmanual-en-tikz-arrows.tex:2155-2158`).
+///
+/// The frame here has its origin at the path's end, and the shape straddles
+/// it: the back of the two limbs is `1.34a` behind the end and the point
+/// `2.06a` beyond it. So `length` — what stacking measures — is the part
+/// behind the origin, and the writer needs no offset for the rest.
+fn implies(f: Frame) -> Tip {
+    let inner = (f.total - 2.0 * f.width).max(0.0);
+    let a = 0.25 * (f.total + inner);
+    Tip {
+        kind: TipKind::Implies,
+        length: 1.34 * a,
+        width: 5.3 * a,
+        inset: 0.0,
+        // The stroke is the limb's own thickness, one line width.
+        line: f.width.max(0.0),
+        ink: None,
+        fill: TipFill::Ink,
+        cap_round: true,
+        join_round: true,
+        reversed: false,
+        harpoon: false,
+        swap: false,
+        slant: 0.0,
+        arc: 180.0,
+        sep: 1.173 + 0.3 * f.width.max(0.0),
         mode: TipMode::Quick,
     }
 }
@@ -1024,6 +1075,24 @@ pub fn outline(t: &Tip) -> Vec<Cmd> {
                 ));
             }
             cmds.push(Cmd::Close);
+        }
+        TipKind::Implies => {
+            // Two cubics meeting at the point, which lies past the path's end.
+            // Every coordinate is a multiple of `a`, the unit `implies` sized
+            // this tip by, so the drawing is fixed as long as the stroke's two
+            // widths are (`pgflibraryarrows.meta.code.tex:770-783`).
+            let a = l / 1.34;
+            cmds.push(Cmd::Move(P::new(-1.34 * a, 2.65 * a)));
+            cmds.push(Cmd::Curve(
+                P::new(-0.69 * a, 1.25 * a),
+                P::new(1.06 * a, 0.05 * a),
+                P::new(2.06 * a, 0.0),
+            ));
+            cmds.push(Cmd::Curve(
+                P::new(1.06 * a, -0.05 * a),
+                P::new(-0.69 * a, -1.25 * a),
+                P::new(-1.34 * a, -2.65 * a),
+            ));
         }
         TipKind::Triangle | TipKind::Kite | TipKind::Stealth => {
             // A triangle is a kite with no inset; a kite carries the width to a

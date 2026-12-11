@@ -1,8 +1,8 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做了 `pattern=`（三块瓦片铺满一个面），账因此是 15 章 48 / 27、16 章 97 / 14、
-17 章 87 / 41。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮做了 `Implies`（等号那支尖），账因此是 15 章 51 / 24、16 章 98 / 13、17 章 87 / 41。
+仓库没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -33,14 +33,15 @@
   `lowerface=` / `lowercolor=`（§2.5「拆开的圆」）。
 - **标注**：`label=` / `labelmath=` / `pin=` / `pinmath=`，位置写角度或方位名，字自己朝外；
   `labeldistance=` / `pindistance=`（默认 `3ex`，随字号走）。
-- **箭头**：`arrow=` 的四个词，或引号里的 TikZ 样式：十五支形——十支箭头（`to`、`Stealth`、
-  `Latex`、`Triangle`、`Kite`、`Bar`、`Circle`、`Bracket`、`Hooks`、`_`）与五支链尾（`Butt Cap`、
-  `Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`），一端最多四个，`length=` /
-  `width'` / `inset'` / `angle` / `scale` / `open` / `reversed` / `harpoon` / `slant` 那一套
-  选项，`.` 说线停在哪一支，`<` 是止段里倒过来的 `to`；尖在弯上按 `quick`、`flex=` /
-  `flex'=`、`bend` 三种摆法；尖填什么色是 `fill=` 那一列：不写填笔色，`open` 不填，
+- **箭头**：`arrow=` 的四个词，或引号里的 TikZ 样式：十六支形——十一支箭头（`to`、`Stealth`、
+  `Latex`、`Triangle`、`Kite`、`Bar`、`Circle`、`Bracket`、`Hooks`、`Implies`、`_`）与五支链尾
+  （`Butt Cap`、`Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`），一端最多四个，
+  `length=` / `width'` / `inset'` / `angle` / `scale` / `open` / `reversed` / `harpoon` /
+  `slant` 那一套选项，`.` 说线停在哪一支，`<` 是止段里倒过来的 `to`；尖在弯上按 `quick`、
+  `flex=` / `flex'=`、`bend` 三种摆法；尖填什么色是 `fill=` 那一列：不写填笔色，`open` 不填，
   `pgffillcolor` 取路径自己的填充色；`tips=` 说这一句的尖画不画（`true` / `proper` / `never`），
-  零长的路径把尖画在那一点上、朝上（§3.1「箭头样式」）。
+  零长的路径把尖画在那一点上、朝上。`Implies` 的尺寸从坐下那一笔的两次描边量，横跨路径的末
+  端（§3.1「等号的尖」）。
 - **描边与填充**：`width=` / `dash=` / `dashphase=` / `dashexpand`（空档伸缩，图案正好铺满
   整条路径）/ `cap=` / `join=` / `miterlimit=` /
   `double=` / `core=` / `centers=` / `fill=` / `fill=a..b` / `shadeangle=` / `fillrule=` /
@@ -56,23 +57,20 @@
 
 ## 这一轮
 
-`pattern=` 落地：一个面由一块瓦片铺满。账里 15 章那一小节三例、16 章那面墙一起清零。
+`Implies` 落地：双线末端的一支折角里的尖，手册 15 章那三行等号与 16 章那一例三节点的图一起
+清零。
 
-- **语法**：`pattern=dots|fivepointed-stars|bricks`（名字照这一层的规矩写成横线）与
-  `patterncolor=`（TikZ 的 `pattern color`，两边先后都一样）。`fill=` 与 `pattern=` 说同一
-  件事，前面那个算；写别的名字报错并列出这三种。
-- **瓦片**：尺寸照 `pgflibrarypatterns.code.tex`——点 3pt 见方一颗半点半径的圆，星 3mm 见方
-  一颗半径 1mm 的五角星（星心离角 1mm），砖 4mm 见方两排、竖缝错开半块。
-- **SVG**：一份 `<pattern patternUnits="userSpaceOnUse">`，一份 `fill="url(#…)"`。PGF 的瓦片
-  边框比步长大，靠邻瓦补全边上的墨；SVG 裁在瓦片里，所以同一幅小图写在瓦片的四个角上
-  （星整颗落在瓦片里，一份就够）。翻转做在数上，不做 `scale(1 -1)`：瓦片从负的 `y` 铺起时
-  那个浏览器把整块面画成空白（记在 `DESIGN.md`）。
-- 测试 `tests/pattern.rs` 19 条；`topics/paths.md` 新卡「图案」；`HELIXLANG.md` §2.3 键表与
-  一段、§2.7、§4.1 白名单、§5.3、§7 测试表；`DESIGN.md` 新节「图案」、两行核对记录、
-  「刻意不跟」那一行改口、库去向的「视觉」一行。
-
-账：15 章 45 / 30 → 48 / 27，16 章 96 / 15 → 97 / 14（`Bending and Flexing` 12 / 5 → 13 / 4），
-缺口单里「pattern（3）」与「墙本身（1）」两行删了。
+- **尺寸**：TikZ 的这支尖没有自己的尺寸，外线宽 `outer = 2w + c`、内线宽 `inner = c`，取
+  `a = .25·outer + .25·inner`，笔宽 `.5·outer − .5·inner`（就是 `w`）。单线上内线是 0，`a`
+  落到 `.25w`，比双线上小一半。
+- **轮廓**：两条三次曲线，后端在路径末端之后 `1.34a`、尖端在末端之外 `2.06a`、上下各
+  `2.65a`。所以它横跨末端：`length` 只量端点之后那半截，线一个数也不裁。
+- **账**：15 章 48 / 27 → 51 / 24，16 章 97 / 14 → 98 / 13，`Reference: Mathematical Barbed`
+  1 / 0 / 1 → 1 / 1 / 0。`double equal sign distance` 判成写法糖（`0.45ex` 按字号换成
+  `centers=` 的一个数，与 `above=2pt+3pt` 同一条口径），16 章那一例按手摆三个 `math` 与三条
+  `line` 判能画（照第 217 页量过位置渲过）。
+- 测试 `tests/implies.rs` 7 条；`topics/arrows.md` 新卡「等号的尖」；`HELIXLANG.md` §3.1 的
+  十六支形与「等号的尖」一段、§7 测试表、§10.2；`DESIGN.md` 新节与两行核对记录。
 
 ## 还差的
 
@@ -87,28 +85,28 @@
   是写进 `Item::Text` 还是多写几条。记在这里，不算做完。
 - **`foreach` 自己（2）**：与「图是数据不是程序」相抵，判过不做。
 - **组的 `rotate=` 转不动图案**、**字跟着 `scale=` 缩**、**梯形的两个角度键**、**飞镖自己那几个
-  锚点**、**尖不进包围盒**、**实心尖不裁线**、**`quick` 的那个扭**、**`tabular`**、**`text` 这个
-  锚点**、**闭合的过点曲线**、**`cap angle=`**、**`ex` 还没进变量表**、**`above=` / `below=` 与
-  TikZ 同名不同义**、**`rectangle split` 的三段以上**：都还在，判过的不重开。
+  锚点**、**尖不进包围盒**（`Implies` 伸出末端的那一截因此得靠一张比内容大的底框兜住，
+  `topics/arrows.md` 那张卡就是这么做的）、
+  **实心尖不裁线**、**`quick` 的那个扭**、**`tabular`**、**`text` 这个锚点**、**闭合的过点
+  曲线**、**`cap angle=`**、**`ex` 还没进变量表**、**`above=` / `below=` 与 TikZ 同名不同义**、
+  **`rectangle split` 的三段以上**：都还在，判过的不重开。
 - **`HELIXLANG.md` §9.1 那两条与现在 PDF 的口径对不上**（都还写着"等 `pdf.rs`"）。
+- **`HELIXLANG.md` §3.1 与 09 的账里还写着"1pt = 4/3、1mm = 3.78"**，而代码里是
+  `PT = 60×2.54/72.27`（1pt = 2.1088 px）、`MM = 6`。新写下的数（`0.45ex`、`centers=`）按
+  后者算；那两处旧数要不要改，先定哪一边是对的。
 - **两条提交标题是坏的**：`53df6ed`、`073207d`（`-F` 的文件里 subject 后缺空行）。
 - **`KEY_NAMES` 漂了**：`shape=`、`borderrotate=`、`split=`、`textwidth=` 这些键不在那张
   「是不是写错了」的表里，只影响提示。补要一次补全，别一个一个加。
 
 ## 下一轮的候选
 
-**`double equal sign distance` 那 3 例（15 章）加 `Implies` 那 1 例（16 章）**，动笔前先记两条
-这一轮核过的：
+账里剩下的输出模型最大的一项是 `preaction` / `postaction`（15 章 6 例）。动笔前先判它值不值：
+它是一套"同一条路径再画一遍、换个样式"的模型，TikZ 侧是 `\pgfscope` 加几份临时路径，SVG 侧
+要的是把同一条 `d` 抄成几个 `<path>`；先量一张图（第 186 页那两例）再定它是不是"同一张画的
+另一种说法"，还是另一层模型。
 
-- `double equal sign distance` 只是一个距离：`double distance between line centers=0.45ex`
-  （`tikz.code.tex:233`）。这里的 `centers=` 已经能写一个距离，缺的是"0.45 个 x 高"怎么落到
-  一个数上——`ex` 在编译期算得出（`pindistance` 的默认值是 `3ex`，`compile.rs` 的
-  `face.x_height`），要不要另起一个键、`ex` 按哪个字号量，先定这两件。
-- `Implies` **不是字形**，是一支画出来的尖（`pgflibraryarrows.meta.code.tex:757-790`：两条
-  三次曲线拼成一个"⟹"，尺寸全从线宽与内线宽算）。所以它进来不算"把字弄进来"，与那两支
-  CM 字形的尖不是一件事。
-
-之后是账里剩下的输出模型（`preaction` 6 例最大，是另一套模型，先判它值不值）。
+之后是 `remember picture` 与 `current page`（16 例，跨图引用，是图与页的关系），与
+`use as bounding box` / `trim left`（6 例，同样是图与页）。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
@@ -120,7 +118,7 @@
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那九条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 180 --panels          # 对照手册时
+$ python tools/manual.py 178 --panels          # 对照手册时
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -132,14 +130,16 @@ $ python tools/manual.py 180 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
+- `Implies`：定义在 `libraries/pgflibraryarrows.meta.code.tex:757-790`，`a` 与笔宽在
+  `:764-766`，两条曲线在 `:770-783`；手册那三行在 178 页（`pgfmanual-en-tikz-actions.tex:
+  581-609`），那一个三节点的图在 217 页（`pgfmanual-en-tikz-arrows.tex:2159-2165`）。
+  `double equal sign distance` 是 `tikz.code.tex:233` 的一行样式。
 - 图案：瓦片在 `libraries/pgflibrarypatterns.code.tex`（`dots` `:72`、`fivepointed stars`
   `:90`、`bricks` `:121`），手册那一节在 180 页（`pgfmanual-en-tikz-actions.tex:692-750`），
-  键在 `tikzlibrarypatterns.code.tex:7-19`；第 179 页的 PDF 里三个 pattern 对象是
-  `XStep 2.9888`、`8.50394`、`11.33858`（大点），与 3pt / 3mm / 4mm 逐位对得上。
+  键在 `tikzlibrarypatterns.code.tex:7-19`。
 - 自环：`tikzlibrarytopaths.code.tex:142-146`（`\tikz@to@modify` 把节点写成 `q.105`）、
   `:225-230`（绝对角挪控制点）、`:364-373`（`loop` 的三个样式）；手册那台自动机在
   `pgfmanual-en-tikz-shapes.tex:1982-2000`，印在第 247 页。
-- `align/justify` 在 `tikz.code.tex:1182`，`text justified` 在 `:1141`（`\rightskip 0pt`）。
 - 四条多边形边框：菱形在 `libraries/pgflibraryshapes.geometric.code.tex:234-341`，等腰
   三角形在 `:1992-2290`，飞镖在 `:3006-3451`，梯形在 `:930-1520`；手册那几张图在
   `pgfmanual-en-tikz-shapes.tex:630-720`。

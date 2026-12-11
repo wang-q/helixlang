@@ -914,6 +914,41 @@ TikZ 的答案让"画出来"这一半成立，于是报错改成画：`geom::arr
   读它要排在这句的 `width=` 之后——两个键在 `apply_style_keys` 里的次序因此不是随意的。
   中心距不比线宽大时芯厚为零或负，报错并说出减剩多少。
 
+### 等号的尖：尺寸从两次描边量
+
+`Implies` 是十六支尖里唯一没有自己的尺寸的一支：TikZ 给它的一段 setup 里，所有长度都由它坐着
+的那一笔的两次描边算出（`libraries/pgflibraryarrows.meta.code.tex:757-790`）。外线宽
+`outer = 2w + c`、内线宽 `inner = c`，取 `a = .25·outer + .25·inner`（`:764-766`），它自己那一
+笔的宽是 `.5·outer − .5·inner`，也就是 `w`。轮廓是两条三次曲线：
+
+```
+(-1.34a, 2.65a) → 控制点 (-0.69a, 1.25a)、(1.06a, 0.05a) → (2.06a, 0)
+(2.06a, 0)      → 控制点 (1.06a, -0.05a)、(-0.69a, -1.25a) → (-1.34a, -2.65a)
+```
+
+源里的数是 `-1.4a`、`2.65a` 那一套，画之前整支往 `x` 方向挪了 `0.06a`，两个数并起来就是上面
+这个。
+
+它横跨路径的末端。别的尖把尖端放在端点上、后沿退进去；这一支的后端在端点之后 `1.34a`、尖端
+在端点之外 `2.06a`，所以线一个数也不裁（`ir::Tip::shorten` 对它答 0）。叠尖时的 `length` 只
+量端点之后的那半截，写出端照旧把原点放在端点上，另一半靠轮廓里的正 `x` 自己伸出去。这条规矩
+与 `pgfarrowssettipend` 一致：那里的尖端记的是 `2.06a + .5b`，比 0 大（`:766`）。
+
+手册那三行把 `0.45ex` 落到一个数上。`double equal sign distance` 只是一个样式名，内容是
+`double distance between line centers=0.45ex`（`frontendlayer/tikz/tikz.code.tex:233`）。这里
+`centers=` 已经能写一个距离，缺的只是 `ex` 这个单位，而它随字号变：内置正文面的 x 高是
+`0.543em`，字号 12 时 `0.45ex` 是 2.93，字号 21 时是 5.13。第 178 页那三行的中心距量出来是
+4.8074 / 1.9323 / 0.9662pt（`\Huge` / `\normalsize` / `\tiny`），各自的 `a` 正好是它的一半，
+两头的数因此与这里算的一致。单位换算是调用方的事，与 `1pt`、`1mm` 一样，所以不再起一个键。
+
+单线上它也画得出来。没有芯时内线是 0，`a` 落到 `.25w`，比双线上小一半。收下这个答案而不是
+报错，是因为 TikZ 也不报；手册自己说这支尖只在双线上讲得通（`pgfmanual-en-tikz-arrows.tex:
+2155-2158`），图与话一起才是它的用法。
+
+`length=` 照写就照缩。PGF 的 `parameters` 只让缓存失效，尺寸仍从线宽算，所以那里
+`Implies[length=…]` 什么也不改。这里十六支尖共用一个轮廓入口，轮廓从 `length` 起算，写下的
+`length=` 因此把整支放大；给一支不能配尺寸的尖破一次例，比给它单开一条通路省事。
+
 ### 虚线的空档可以伸缩
 
 图案按原样重复时，最后一段短划被路径的尽头切掉一截。`dashexpand` 让空档分掉剩下的长度，
@@ -1608,7 +1643,7 @@ tip end、back end、line end、visual tip end（`basiclayer/pgfcorearrows.code.
 三次；mark 是形状数据，可以挂在路径两端，也可以当 draw 函数单独画
 （`ref/cetz-0.5.3/docs/basics/marks.mdx:8`）。
 
-这里的 IR 是值，一支尖也是值（`src/ir.rs:162` 的 `Tip`），十支形各有自己的参数。缺的是一张
+这里的 IR 是值，一支尖也是值（`src/ir.rs:162` 的 `Tip`），每支形各有自己的参数。缺的是一张
 "任意形状挂在路径上"的表：mark 与路径解耦、多个记号、每个记号单独样式，都要那张表。
 
 ### 输出与尺寸
@@ -1721,7 +1756,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那四条（`diamond`、`isosceles triangle`、`dart`、`trapezium`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在「盒子里的多边形」与「边框自己的角」；`trapezium` 的两个角度键还没有，写死 60° |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` / `angles` 要它时按锚点写；`svg.path` 是输入格式 |
 | 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 不在输出模型内 |
-| 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十五种尖（十支箭头与五支链尾）与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），`tips=` 的三个值也收了；老式 `arrows` 的 `>=` 与 `/.tip` 仍不收 |
+| 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十六种尖（十一支箭头与五支链尾）与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），`tips=` 的三个值也收了；老式 `arrows` 的 `>=` 与 `/.tip` 仍不收 |
 
 ## 还没有的
 
@@ -1799,12 +1834,14 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1806` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape`；写在节点自己的选项里则总适用——`rotate=` 因此把字也转过去，只转边的是 `shape border rotate`（`:690-700`） |
 | `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换；七个名字（`tikz.code.tex:1577-1583`）各是一个固定的数，这里收成 `width=` 的七个取值 |
 | `dash pattern` | 同上 `:326-410` | `on` / `off` 交替的图案，初始 `solid`；`dash phase` 挪起点（`:340`），这里叫 `dashphase=`；十几个现成图案（`tikz.code.tex:1584-1601`）收成 `dash=` 的取值，带点的那些拿线宽当点长，所以读在 `width=` 之后；`dash expand off` 在 TikZ 里借 decorations 重排（`:364`），这里自己按长度算，叫 `dashexpand` |
-| `tips` | `pgfmanual-en-tikz-actions.tex:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点（我们这边也是了：`ir::Tip` 是十五种形之一，见 §10.2） |
+| `tips` | `pgfmanual-en-tikz-actions.tex:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点（我们这边也是了：`ir::Tip` 是十六种形之一，见 §10.2） |
 | `tips` 的取值与零长的路径 | `pgfmanual-en-tikz-arrows.tex:145`、`:150-193` | 五个值 `true` / `proper` / `on draw` / `on proper draw` / `never`（`false` 同 `never`），初始 `on draw`；子路径的坐标全在一处时尖画在那一点上、朝上，只有 `proper` 抑制它们（`:188-193`）；`cycle` 或 `circle` 出现时哪儿都不画（`:172-175`） |
 | `arrows.meta` 的默认尺寸 | `libraries/pgflibraryarrows.meta.code.tex:903-910` | `Stealth` 是 `length = +3pt 4.5 .8`（3pt 加 4.5 个线宽，外线宽按 .8 折算）、`width' = +0pt .75`（长度的 .75）、`inset' = +0pt .325`；`Kite` 是 `+3.6pt +5.4`、`width' .5`、`inset' .25`；`Triangle` 就是 inset 为 0 的 `Kite`；`Turned Square` 同宽同高 |
 | `arrows.meta` 的 `sep` | 同上 `:329` | 默认 `0.88pt .3 1`；两个尖挨着时量的是**里头那个**的 `sep` |
 | 五支链尾 | `libraries/pgflibraryarrows.meta.code.tex:1286`、`:1335`、`:1377`、`:1423`、`:1453` | `Round Cap` / `Butt Cap` / `Triangle Cap` / `Fast Triangle` / `Fast Round`，五支的 `length` 都是 `+0pt .5`（半个线宽），`Fast` 两支另加 `inset = +0pt .5`；`Butt Cap` 与 `Round Cap` / `Triangle Cap` 的画法从 `-0.75\pgflinewidth` 起笔（`:1308`、`:1348`、`:1399`），那截盖住描边自己的端帽；线端记在 `-.5\pgflinewidth`（`:1296`、`:1341`、`:1387`），`Fast` 两支只在倒过来时才动线端（`:1430`、`:1460`） |
 | 链尾的摆放 | `pgfmanual.pdf` 第 220 页的矢量坐标 | `-{Round Cap[] . Fast Round[] Fast Round[]}` 的三段各占 1.25、1.0、1.0 个线宽，且首尾相接，最外那支的前沿在路径的端点上；几支之间没有 `sep` |
+| `Implies` 的尺寸与轮廓 | `libraries/pgflibraryarrows.meta.code.tex:757-790` | `a = .25·outer + .25·inner`、笔宽 `.5·outer − .5·inner`；画法是两条三次曲线（`-1.4a/2.65a` 那套数再加 `x` 方向 `0.06a`），后端 `-1.36a + .5b`、尖端 `2.06a + .5b`；`parameters` 只有 `\pgfarrowlength`，尺寸仍从线宽算 |
+| 等号那三行的量 | `pgfmanual.pdf` 第 178、179 页的矢量坐标 | `\Huge`：外线 5.6044pt、内线 4.0104pt，笔 0.797pt，中心距 4.8074pt，尖的后端在端点之后 1.34a、尖端在之外 2.06a；`\normalsize`：2.3307 / 1.5338 / 0.3985 / 1.9323pt；`\tiny`：1.1654 / 0.7669 / 0.1993 / 0.9662pt。三行的 `a` 都正好是中心距的一半 |
 | `cap angle=` | `libraries/pgflibraryarrows.meta.code.tex:1361-1373` | 把 `length` 设成 `线宽 / (2 tan(角度/2))` |
 | 箭头样的两段次序 | `pgfmanual-en-tikz-arrows.tex:1380-1383` | 起点那段最后写的最靠外，终点那段最后写的最靠里；两段次序相反，所以读的时候把止段倒过来 |
 | `width'` 跟谁 | 同上 `:1144-1160` | 按**最后**的 `length` 算，选项的先后因此有影响；`scale` 乘在别的选项之后，线宽不乘 |
