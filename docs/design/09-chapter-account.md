@@ -30,9 +30,9 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
-| 15 Actions on Paths | 75 | 51 | 24 |
+| 15 Actions on Paths | 75 | 53 | 22 |
 | 16 Arrows | 111 | 100 | 11 |
-| 17 Nodes and Edges | 128 | 87 | 41 |
+| 17 Nodes and Edges | 128 | 88 | 40 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -46,7 +46,8 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 涨 2（第 244 页那棵树本来就是手写的六个框加五条枝），`circle split` 之后涨 3（`Multi-Part
 Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章涨 3、16 章涨 1（那一节整节清零，
 见下），`Implies` 之后 15 章涨 3、16 章涨 1（三条等号的例子与那个三节点的图），`quick` 的裁法
-之后 16 章涨 2（`Bending and Flexing` 里那两张墙图）：
+之后 16 章涨 2（`Bending and Flexing` 里那两张墙图）、`preaction` 与 `transform shape` 之后
+15 章涨 2、17 章涨 1（两处都是复议，理由在下面两段）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -244,6 +245,23 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 手摆三个 `math` 与三条 `line` 就是同一张画，与 `graph` 那例 `slant`（同名那节的第二例）判法
 相同。15 章因此是 51 / 24，16 章是 98 / 13。
 
+15 章「Doing Multiple Actions on a Path」那 6 例这一轮逐例判过，两例画得出、四例仍缺。
+画得出的是第 187 页与第 189 页那两张：同一个矩形按 4mm 与 2mm 各描一遍，写下的次序就是
+叠的次序，写成同一组角的两条 `rect` 与手册一致（第 189 页那一例的第二遍画在主画之上，两句
+照那个次序写）。另四例分两样。头两例（第 188 页的阴影与第三例的头一句）是同一条路径带两段
+子路径，一个矩形加一个圆：这里一条语句只装一条路径、填一次，拆成 `rect` 与 `wedge` 两句的
+话，两支子路径相交的那一弯会被填两遍。第 188 页那个阴影量过，灰只有一种 `#7a7a66`（50% 的
+黑压在 `#f4f4cc` 上），TikZ 是整条路径填一次；第三例的渐变也按并集的盒子算，两句各有一段
+坡。另两例（第 188 页第四个、第 189 页第二个）要 `path fading`，那是掩膜。这一节因此是
+2 / 4，15 章是 53 / 22。
+
+17 章「Transformations」那 2 例判过一例：第 244 页底下那张三行的 A、B 图写得出。外层的
+`rotate=30` 与 `rotate=60` 只转坐标、节点自己不动，所以第二行的两个框角度是 0、位置是转过
+的数（`(1,0)` 在 30° 下是 `(52, 30)`）；`transform shape` 把外层的角加到节点自己的角上，
+第三行 B 是 90+60。这里的 `rotate=` 本来就是节点自己的角（转盒子也转字），把和写成那个数
+就是同一张画；`scale=1.5` 按盒子与字写开（`size=` 与 `font=`）。另 1 例是非线性变换
+（`curvilinear` 把网格与节点一起弯），这里没有那一层。这一节因此是 1 / 1，17 章是 88 / 40。
+
 13、14 章那两列是按小节粗核的，复议时会有一两例的出入；15 章逐个点过；17 章是新数的，判据
 见上面那几条口径，出入同样在一两例之内。
 
@@ -259,11 +277,11 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
   `svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、
   属性动画（1）、`\pgfextra`（2）、soft path（1）。
 - **15 章**：`tips` 与箭头形状（2）、`shading=radial`（1）、`use as bounding box` 与
-  `trim left`（6）、页面级的 clip 与 fading（2）、`preaction` / `postaction`（6）、
-  `decorate` 与阴影（2）、`plot[smooth cycle]` 的双线（1）、`path picture`（2）、一条语句里
-  线段加圆（1）。
+  `trim left`（6）、页面级的 clip 与 fading（2）、`preaction` 里那两例带两段子路径的（2）、
+  `path fading`（2）、`decorate` 与阴影（2）、`plot[smooth cycle]` 的双线（1）、`path picture`
+  （2）、一条语句里线段加圆（1）。
 
-这些不是「同一样东西的另一种写法」：`clip`、`path picture`、`preaction` 是另外的输出
+这些不是「同一样东西的另一种写法」：`clip`、`path picture`、`path fading` 是另外的输出
 模型；`shading=radial` 要第二种 paint server；`use as bounding box` 是图与页的关系，不是图里
 的一条语句。
 
@@ -284,7 +302,7 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 | Basic Placement Options | 4 | 4 | 0 |
 | Advanced Placement Options | 11 | 11 | 0 |
 | Fitting Nodes to a Set of Coordinates | 2 | 2 | 0 |
-| Transformations | 2 | 0 | 2 |
+| Transformations | 2 | 1 | 1 |
 | Placing Nodes on a Line or Curve Explicitly | 13 | 13 | 0 |
 | Placing Nodes on a Line or Curve Implicitly | 1 | 1 | 0 |
 | The Label and Pin Options: Overview | 2 | 2 | 0 |
@@ -301,7 +319,7 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 按缺口分：
 
 - **另外的输出模型**：动画（`begin on=click`，1）、`remember picture` 与 `current page`
-  （8）、`node also` / `late options`（2）、`transform shape`（2）、非线性变换（1）。
+  （8）、`node also` / `late options`（2）、非线性变换（1）。
 - **形状库里没有的形状**：这一节清零——`diamond`、`isosceles triangle`、`dart` 与
   `trapezium` 四个都是 `shape=` 的值，边框自己转是 `borderrotate=`；`shape aspect` 与
   `shape border uses incircle` 判成写法糖（写 `size=` / `inset=`），梯形的两个角度键写死
@@ -318,7 +336,7 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 「字的排版」那 6 例（手写 `\\` 断行那几例）以前要一个框加两条 `text` 才拼得出来，现在一条
 `rect … text="a\nb" align=…` 就够；账不因为这件事动，因为画出来的是同一张图。
 
-能画的 84 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
+能画的 88 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
 路径上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处正是
 `docs/topics/nodes.md` 的三节；边与路径本身在 `paths.md` 里。
 

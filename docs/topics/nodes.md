@@ -244,7 +244,9 @@ ellipse (250, 70) text="椭圆" rotate=-20 stroke=warm;
 <!-- /fig -->
 
 圆的半径比字的半宽大，因为要够到字的角。椭圆的 `rotate=` 转的是整个形状：边、方位词与字一
-起转（`coordinates.md` 的「形状自己转」）。
+起转（`coordinates.md` 的「形状自己转」）。TikZ 的 `transform shape` 是同一个角，只是它从外层
+来：那里外层的 `rotate=` 只转坐标，要它落到节点上才写这个键，落下来就是把两个角加起来，所以
+这里写一个和。缩放同理，`scale=` 写进 `size=` 与 `font=`。
 
 ### 下限
 
@@ -1147,6 +1149,6 @@ text (b, 0.5) "默认" above=10 anchor=base sloped;
 - **形状库的其余几样。** `shape aspect` 与 `shape border uses incircle` 改的是尺寸，写
   `size=` / `inset=` 就是同一张图；梯形的两个角度键写死 60°；飞镖自己那几个锚点（`tip`、
   两条尾）还没有。四条边框与 `borderrotate=` 本身都有了。
-- **摆放的其余几样。** `transform shape` 让 `scale=` 连字一起缩，`text` 那个锚点（形状的
-  原点，这里没有原点这个东西）。量中心写 `(名字.center …)`，见 `coordinates.md` 的「量中心」；
+- **摆放的其余几样。** `text` 那个锚点（形状的原点，这里没有原点这个东西）。量中心写
+  `(名字.center …)`，见 `coordinates.md` 的「量中心」；
   角上一个数沿斜边、一对数按轴，见那一页的「从边上让开一段」。

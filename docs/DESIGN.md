@@ -1727,6 +1727,31 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `outer sep=auto` | 它按节点被缩放的倍数把半个线宽除回去；这里的 `scale=` 只在 `group` 上，节点没有这个数 |
 | `edge` 算子 | `edges` 是"一个起点挂几条"的那条语句；`edge` 是同一张图的另一种组织，见下 |
 | 标注的选项表 | `label=` `pin=` 是键（见下），但 `[red]` `[centered]` `[name=…]` `[pin edge=…]` 那套方括号选项、`every label` / `every pin edge` 两套样式都不收：它们改的是标注自己怎么画 |
+| `preaction` / `postaction` | 同一条路径按另一套样式再用一遍；这里写成同坐标的两条语句，见「一条路径用几遍」 |
+| `transform shape` | 外层的角加到节点自己的角上；这里把和写进 `rotate=`，`scale=` 写进 `size=` 与 `font=`，见下 |
+
+### 一条路径用几遍：`preaction` 与 `postaction`
+
+TikZ 的这两个键说的是同一条路径按另一套样式再用一次：`preaction` 的几遍画在主画之下，
+`postaction` 的几遍画在主画之上，各按写下的次序（第 187–189 页，
+`pgfmanual-en-tikz-actions.tex:1270-1400`）。这里一条语句就是一条路径，一次填充与一次描边，
+同一路径的两遍写成同一组坐标的两条语句，谁写在前面谁在下面。第 187 页那张（4mm 蓝在 2mm
+红背后）与第 189 页那张（2mm 蓝在 4mm 红上面）因此画得出：`rect (0, 0) (120, 120)
+width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的角与尺寸相同。
+
+另四例缺的不是这个键。第 188 页的阴影与第三例的头一句都是"一个矩形加一个圆"这一条路径：
+一条语句只装一条路径，填一次，拆成 `rect` 与 `wedge` 两句，两支子路径相交的那一弯会被填
+两遍。手册那页的灰只有一种 `#7a7a66`（50% 的黑压在 `#f4f4cc` 上），TikZ 是整条路径填一次；
+第三例的渐变也按并集的盒子算，两句各有一段坡。第 188 页第四个与第 189 页第二个要
+`path fading`，那是掩膜，不是描边或填充。
+
+### `transform shape`：外层的角写进 `rotate=`
+
+外层的 `rotate=` 只转坐标，节点自己不动；`transform shape` 把外层的角加到节点自己的角上
+（`pgfmanual-en-tikz-shapes.tex:1795-1810`，第 244 页底下那三行的图：第一行没有外层角，第二
+行的框正着，第三行的 B 是 90+60）。这里的 `rotate=` 本来就是节点自己的角，转盒子也转字
+（「形状自己转」），所以把两个角加起来写、位置写转过的数就是同一张画；`scale=1.5` 写进
+`size=` 与 `font=`。那张图是六条 `rect … text=`。
 
 ### `edge` 是一个语句，`label` 与 `pin` 是两个键
 
@@ -1848,7 +1873,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 默认 `shade` 的坡 | `frontendlayer/tikz/tikz.code.tex:628-637` | `axis` 声明的是 0/25/50/75/100bp 五个停点，上下各四分之一是平的，`top` 是 `gray`、`bottom` 是白。PDF 第 183 页渲出来是一条直线坡：1cm 那块方块的像素从 130 一路线性升到 251，两个四分之一处没有平台，所以两色的 `fill=a..b` 与 `\shade` 是同一张图 |
 | `.. controls ..` 的端点 | `frontendlayer/tikz/tikz.code.tex:3230-3240` | 朝相邻控制点裁 |
 | `parabola` | `pgfmanual-en-tikz-paths.tex:691-785`、`basiclayer/pgfcorepathconstruct.code.tex:1261-1310` | 顶点默认在旧的当前点（`bend pos` 是 0），`parabola height` 是 `bend pos=.5` 加一个向上的偏移；两半各一条三次，系数 `.1125` / `.225` 是试出来的，这里换成精确的二次弧 |
-| 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1806` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape`；写在节点自己的选项里则总适用——`rotate=` 因此把字也转过去，只转边的是 `shape border rotate`（`:690-700`） |
+| 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1806` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape`；写在节点自己的选项里则总适用——`rotate=` 因此把字也转过去，只转边的是 `shape border rotate`（`:690-700`）。第 244 页底下那三行量过：第二行的框正着（外层的 `rotate=30` 只转坐标），第三行的 B 是 90+60 |
 | `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换；七个名字（`tikz.code.tex:1577-1583`）各是一个固定的数，这里收成 `width=` 的七个取值 |
 | `dash pattern` | 同上 `:326-410` | `on` / `off` 交替的图案，初始 `solid`；`dash phase` 挪起点（`:340`），这里叫 `dashphase=`；十几个现成图案（`tikz.code.tex:1584-1601`）收成 `dash=` 的取值，带点的那些拿线宽当点长，所以读在 `width=` 之后；`dash expand off` 在 TikZ 里借 decorations 重排（`:364`），这里自己按长度算，叫 `dashexpand` |
 | `tips` | `pgfmanual-en-tikz-actions.tex:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点（我们这边也是了：`ir::Tip` 是十六种形之一，见 §10.2） |
@@ -1922,6 +1947,8 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 梯形、三角形、飞镖的基线两端 | 同上 `:1337`、`:1342`、`:1348`、`:1353`、`:2209-2229`、`:3372-3388` | `base east` / `base west` / `mid east` / `mid west` 都是"从基点或中点朝东西打一条射线，取边框上的交点"（`\pgf@anchor@…@border` 带一个参考点）；盒子与圆那边是 `\northeast\pgf@y=0pt` / `\centerpoint\advance\pgf@x by\radius\pgf@y=0pt`（`modules/pgfmoduleshapes.code.tex:1064`、`:1273`），写的是盒子东沿与圆东点，不求交 |
 | 字盒的高与深 | `pgfmanual-en-tikz-shapes.tex:1143-1165` | `text height` / `text depth` 换掉的是**字盒**（TeX 排出来的那个盒子）的高与深，形状再按新盒子加 `inner sep`；手册自己说"除特殊情况外推荐 `minimum size`"，两者的差别就是字坐在哪——`text height` 让字坐在盒子的下沿，`minimum height` 让字在框里居中 |
 | xcolor 的 `red!20` | `pgfmanual-en-tikz-actions.tex:100-118` | `颜色!百分比` 是"这个色与白按比例混"，`颜色!百分比!另一个色` 是两刀；`\fill[color=red!20]` 与 `\fill[red!20]` 是同一个圆，后者只是 TikZ 给不认识的键一个"当颜色名再试一次"的机会（`:118`）。`red!20` 在 RGB 里是 `(1, 0.8, 0.8)`，即 `#ffcccc` |
+| `preaction` 与 `postaction` 的次序 | `pgfmanual-en-tikz-actions.tex:1270-1400`、第 187–189 页 | 先按写下的次序画每一遍 `preaction`，再主画，再 `postaction`；一遍就是这条路径换一套样式用一次，同一个矩形描两遍写两条 `rect` 就是那张画 |
+| 阴影那一页的灰 | 同上 `:1306-1316`、第 188 页 | 矩形加圆这一条路径填一次黑、50% 不透明，整片灰只有一种：PDF 里量得 `#7a7a66` = 50% 黑压在 `#f4f4cc` 上，两支子路径相交的那一弯没有更深的一层 |
 
 ## 代码量与口径
 
