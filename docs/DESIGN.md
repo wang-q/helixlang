@@ -498,37 +498,69 @@ TikZ 的 `ellipse` 有两层：`ellipse (2cm and 1cm)` 是路径算子，写两�
 
 ### 盒子里内接的多边形
 
-TikZ 的 `diamond` 与 `isosceles triangle` 是 `shapes.geometric` 的两个节点形状，尺寸由字与
-一个角度算出来：菱形的两条半对角线由 `w/2 + aspect·h/2` 与 `w/2/aspect + h/2` 给出
+TikZ 的 `diamond`、`isosceles triangle` 与 `dart` 是 `shapes.geometric` 的三个节点形状，尺寸由
+字与一个角度算出来：菱形的两条半对角线由 `w/2 + aspect·h/2` 与 `w/2/aspect + h/2` 给出
 （`pgflibraryshapes.geometric.code.tex:236-276`），三角形的顶角是 `isosceles triangle apex
-angle` 这个键（`:1994`）。两者都是先把字框摆进去，再让边框贴着字框的角。这里没有节点，
-盒子是写下的，所以同两条边框是 `rect` 上的一个 `shape=`，几何从盒子的两条半轴取：
+angle` 这个键（`:1994`），飞镖的两个角是 `dart tip angle` 与 `dart tail angle`（`:3000-3001`，
+默认 45° 与 135°）。三者都是先把字框摆进去，再让边框贴着字框的角。这里没有节点，盒子是写下的，
+所以同三条边框是 `rect` 上的一个 `shape=`，几何从盒子的两条半轴取：
 
 | 边框 | 顶点，以两条半轴为单位 | PGF 的背景路径 |
 | --- | --- | --- |
 | `diamond` | `(0,1)` `(1,0)` `(0,-1)` `(-1,0)` | `:328-341` |
 | `triangle` | `(0,1)` `(1,-1)` `(-1,-1)` | `:2280-2290` |
+| `dart` | `(1,0)` `(-1,-1)` `(-1+凹口,0)` `(-1,1)` | `:3443-3451` |
+
+飞镖的凹口是一个**长度**，不是一个比例：PGF 从字框与尾角算出两尾之间那段
+（`:3108-3155`），折到盒子上就是从西沿往里 `半高·cot(尾角/2)`。所以盒子越高，凹口进得越深。
 
 四条后果：
 
 - **方位词落在边上。** 菱形的 `north east` 是东北那条边的中点，PGF 的锚点表写的也是
   `(.5x, .5y)`（`:298-302`），两者是同一个点；三角形的九个词都是"射线从中心出去"，PGF 把它
-  写成同一个 `\pgf@anchor@isosceles triangle@border`（`:2230-2261`）。所以多边形与圆、椭圆
-  共用一条射线求交，只是曲线的方程换成多边形的边（`ShapeKind::reach`）。
+  写成同一个 `\pgf@anchor@isosceles triangle@border`（`:2230-2261`）；飞镖也一样
+  （`:3393-3440`）。所以多边形与圆、椭圆共用一条射线求交，只是曲线的方程换成多边形的边
+  （`ir::ShapeKind::reach`）。飞镖的 `west` 落在凹口那个尖上：射线走的是两条尾之间的开口。
 - **`anchor=` 也按边挂。** `anchor=east` 说的是形状东边的那一点，盒子的东沿在三角形外面，
   照盒沿挂会偏出去半个底。这里按射线落在边上的比例把盒子挪回去，挂出来的点与
   `(名字.east)` 是同一个。
 - **字撑开时盒子按边框自己的规矩长。** 菱形的两条半对角线都取 `(宽+高)/2`（PGF 的
   `w/2 + aspect·h/2` 在 aspect 1 时就是它），字框四个角落在四条边上；三角形定 60° 顶角，
-  半高 `(宽/2)/tan30 + 高/2`、半底是它乘 `tan30` 的两倍。写下的 `size=` 是精确的，那就判
+  半高 `(宽/2)/tan30 + 高/2`、半底是它乘 `tan30` 的两倍；飞镖定 45° 尖角，半长是半高的
+  `cot 22.5° / 2`，字的东边两个角落在通往尖的那两条边上。写下的 `size=` 是精确的，那就判
   字框的四个角在不在多边形里，不在就报错并给出它要的框（与椭圆同一个判法）。
 - **画出来的墨与锚点分开。** `outersep=` 只推锚点：`span_shape` 放大 `u` / `v`，
   `poly_ink` 按写下的半轴出点。与盒子的 `box_path` 是同一条规矩。
 
 `shape aspect` 与 `shape border uses incircle` 不收：它们改的是"字撑出多大的盒子"，而这里的
-盒子是写下的，要那样一个框就写 `size=`。`shape border rotate` 也不收，理由在「形状自己转」
-一节。`corner=` 报错：多边形的角是尖的，没有直角可磨。裁切取多边形（`Shape::outline`），
-`fit` 仍取包围盒的四个角：多边形切掉的是盒子的两个角，框宁可大。
+盒子是写下的，要那样一个框就写 `size=`。边框自己转的那一个（`shape border rotate`）收成了
+`borderrotate=`，理由在「边框自己的角」。`corner=` 报错：多边形的角是尖的，没有直角可磨。
+裁切取多边形（`Shape::outline`），`fit` 仍取包围盒的四个角：多边形切掉的是盒子的两个角，框
+宁可大。
+
+### 边框自己的角：`borderrotate=`
+
+`shape border rotate` 转的是边框，字留在原处（`pgfmanual-en-tikz-shapes.tex:690-700`）。这
+与 `rotate=` 是两件事，手册 230 页那四个飞镖就是给这张表用的：同一个字，一个转边框、一个转
+整个节点、一个两样都转。
+
+三件事：
+
+- **轴是形状的中心，角在形状自己的框里量。** 转过的是边框的多边形，`u` / `v` 不动，字更不
+  动。角与 `(名字.角度)` 同一套读法：方盒子上就是纸面的一转；非方形的盒子按两根轴的长度换算
+  （`ir::poly` 先乘轴长、转、再除回去），否则 45° 转出来的是斜切不是转向。
+- **只有多边形有边框角。** 盒子的"边框"就是四条边，转过去是另一个盒子，`rotate=` 已经做这
+  件事；圆与椭圆转过去还是自己。所以 `borderrotate=` 写在别的 `shape=` 上、或写在没有
+  `shape=` 的 `rect` 上，报错并指向 `rotate=`，不静默收下。
+- **盒子不变。** 边框转出去可以越出盒子：PGF 那边也一样，它在 `shape border uses incircle`
+  时把节点的尺寸做成外接圆的正方形，转起来才不越界，而这里的盒子是作者写下的，越不越界由他
+  定。`size=` 承诺的仍是**没转**的那条边框装得下字（`poly_corners` 按 `tilt = 0` 判），转过去
+  以后字会不会被切，与 PGF 一样不查。
+
+PGF 在没有 `incircle` 时把角取整到 90° 的倍数（`:3077-3082`），因为那样的边框尺寸是从字框的
+自然宽高算出来的，转一点就不再贴字。这里的盒子是写下的，边框转多少度都不会动字，所以不收
+整。手册那两个例子（飞镖那四个、梯形那个 30°）都靠 `incircle` 才转得动，在这里换成写下的
+`size=`。
 
 ### 形状自己转：轴是它站的那个点
 
@@ -547,8 +579,8 @@ TikZ 的 node 能带变换：`\node[rotate=20] {…}` 把边、方位词与字�
 
 **字跟着转。** TikZ 的 node 变换管字，手册那张图里 `An ellipse` 与两行 `A rectangle` 都斜着
 排；"只转边、不动字"是另一个键 `shape border rotate`（`pgfmanual-en-tikz-shapes.tex:690-700`），
-那是给形状的边框单开的一个口子，这里不做。所以 `rotate=` 落在 `Item::Text.rotate` 上，与
-`text` 语句的 `rotate=` 走同一条路。
+那是给形状的边框单开的一个口子，这里叫 `borderrotate=`，只对多边形收，见「边框自己的角」。
+所以 `rotate=` 落在 `Item::Text.rotate` 上，与 `text` 语句的 `rotate=` 走同一条路。
 
 **转过之后是一条闭合路径。** SVG 的 `<rect>` 与 `<ellipse>` 都没有 rotation，与
 `group rotate=` 底下一样按角出路径。`Shape` 里存的 `u` / `v` 是转过的向量，所以方位词、
@@ -1537,7 +1569,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`；蛇形只做了两点开口线的 `wave=`，括号是 `brace` 一条语句 |
 | 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 只有线性两色（`fill=a..b`）；径向、球面、图案、阴影都各要一套 |
 | 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`，接起来是折线，穿过这列点是 `spline`（`plot[smooth]` 那一半；闭合的、按公式采样的都没有）；散点标记等第一张要它的图 |
-| 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那两条（`diamond`、`isosceles triangle`）成了 `rect` 的 `shape=`，理由在「盒子里内接的多边形」；`dart` 与 `trapezium` 的边还要一个角度，还没有 |
+| 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那三条（`diamond`、`isosceles triangle`、`dart`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在「盒子里内接的多边形」与「边框自己的角」；`trapezium` 的边还要一个角度，还有它那四个边与四个角的锚点，还没有 |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` / `angles` 要它时按锚点写；`svg.path` 是输入格式 |
 | 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 不在输出模型内 |
 | 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十五种尖（十支箭头与五支链尾）与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），`tips=` 的三个值也收了；老式 `arrows` 的 `>=` 与 `/.tip` 仍不收 |
@@ -1596,8 +1628,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 两个颜色拼成一个 | `pgfmanual-en-tutorial-chains.tex:16-52` | `red!50!black!50` 是“先掺黑、再掺白”，两刀，不是一次算：`#800000` 再与白对半成 `#C08080`；`black!20` 是`#CCCCCC` |
 | 渐变与箭头 | 同上 `:108-112` | `top color` / `bottom color` 是夹在两个键里的一层竖向 shading；`>={Stealth[round]}` 与 `tip/.style={->,shorten >=1pt}` 说明箭头是个具名形状（我们的三角原本只是"末端那个三角"，现在也是十五种具名的尖之一了） |
 | 路径名 | `frontendlayer/tikz/libraries/tikzlibraryintersections.code.tex:39` | `name path` 在 `\tikz@intersect@namedpaths`，是库不是核心 |
-| `name path` 的语义 | `pgfmanual-en-tikz-coordinates.tex:775-790` | 给路径命名并存几何；与 `name`（只挂 hyperlink）不同；手册第一个例子是椭圆与矩形求交 |
-| `name intersections` | 同上 `:790` 起 | 交点默认命名 `intersection-1`、`-2`…… |
+| `name path` 的语义 | `pgfmanual-en-tikz-coordinates.tex:775-790` | 给路径命名并存几何；与 `name`（只挂 hyperlink）不同；手册第一个例子是椭圆与矩形求交 || `name intersections` | 同上 `:790` 起 | 交点默认命名 `intersection-1`、`-2`…… |
 | `intersections` 的采样 | `libraries/pgflibraryintersections.code.tex:689`、`:12` | 二分容差 `0.1pt`；文件头一处注释说两条曲线各 600 个采样点时还好，超过 700 就失败 |
 | `save path` / `use path` | `pgfmanual-en-tikz-paths.tex:1405-1425` | 内置，把软路径存进宏 |
 | `cycle` | `pgfmanual-en-tikz-paths.tex:242` | "the straight line from the current point to go to the last point specified by a move-to operation" |
@@ -1627,6 +1658,10 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `circle` 形状的半径 | `pgfmoduleshapes.code.tex:1187-1250` | 半径向量的长度，即半对角线 |
 | `\pgfpointshapeborder` | 同上 | 路径两端停在形状边界 |
 | `text width` | `pgfmanual-en-tikz-shapes.tex:923` | 定宽 TeX 盒子，断行交给段落算法；`align` 单独也有效 |
+| 飞镖的两个角 | `libraries/shapes/pgflibraryshapes.geometric.code.tex:3000-3001` | `dart tip angle` 初始 45、`dart tail angle` 初始 135；两尾之间的分离由 `cosec(半尾角 − 半尖角)·sin·cos` 与尖的长度算出来（`:3108-3126`），凹口因此是一个长度 |
+| 飞镖的四个点与路径 | 同上 `:3159-3180`、`:3443-3451` | 尖在东、两尾在西边两个角、凹口在两尾之间；路径按 尖 → 左尾 → 凹口 → 右尾 收口 |
+| 飞镖的方位词 | 同上 `:3393-3442` | 九个方位词与 `base` / `mid` 的两端都走 `\pgf@anchor@dart@border`，也就是射线与边求交；另外还有 `tip` / `left tail` / `right tail` / `tail center` 与两条边中点（`:3425-3442`），这里还没收 |
+| `shape border rotate` 的取整 | 同上 `:3060`、`:3077-3082`；`pgfmanual-en-tikz-shapes.tex:690-700` | 用 `incircle` 时按真实角度转，否则取整到 90° 的倍数，因为边框尺寸是从字的自然宽高算的；手册 230 页那四个飞镖与 231 页那两个梯形都靠 `incircle` 才转得动 |
 | 排版与量盒的次序 | `tikz.code.tex:1132`、`:3888`；`ref/cetz-0.5.3/src/canvas.typ:198`、`src/draw/shapes.typ:1082` | TikZ 的 `text width` 只记下宽度，断行交给 `minipage`，盒子由 TeX 排出来；CeTZ 用 `std.measure` 量 Typst 排完的内容。两边都是先排版、再量盒，这里先量字、再撑盒 |
 | 回头路上的字 | `basiclayer/pgfcoretransformations.code.tex:481-487`、`frontendlayer/tikz/tikz.code.tex:1097`、`pgfmanual-en-tikz-shapes.tex:2008-2040` | `\pgftransformlineattime` 在 `sloped` 之后判 `\ifdim\pgf@xc<0pt`：为负就把切向两个分量都取反，`allow upside down` 关掉这一下；手册说默认 "text is never upside down"，两条线的例子（`:2016-2021`）靠它 |
 | `plot coordinates` | `pgfmanual-en-tikz-plots.tex:113` | 一列坐标进一条路径，不需要 `foreach` |

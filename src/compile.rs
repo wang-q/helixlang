@@ -6,7 +6,7 @@ use std::sync::Arc;
 use crate::font::{Cut, Face, Font};
 use crate::ir::{
     ANCHORS, Anchor, Arrow, Bounds, Cap, Dash, Figure, FillRule, Item, Join, MathStyle,
-    P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Style, TipFill, Tips,
+    P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Style, TipFill, Tips, poly,
 };
 use crate::{geom, math, palette, parse, runs, tips, vars};
 use parse::{Coord, Diag, Key, Leg, Stmt, Value, nearest};
@@ -312,6 +312,7 @@ fn span_shape(
     kind: ShapeKind,
     lines: Lines,
     outer: f32,
+    tilt: f32,
 ) -> Shape {
     let c = gx.apply(center);
     // `outer` is the separation `outersep=` writes, in the statement's own
@@ -336,6 +337,7 @@ fn span_shape(
         kind,
         base: lines.base,
         mid: lines.mid,
+        tilt,
     }
 }
 
@@ -392,13 +394,14 @@ fn outer_sep(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<f32> {
 ///
 /// The box is the shape's bounding box in every case: a diamond's four vertices
 /// are the middle of its four sides, a triangle's are the middle of the top side
-/// and the two lower corners. TikZ's `diamond` and `isosceles triangle` are node
-/// shapes whose **size** is built from the words and an angle
-/// (`pgflibraryshapes.geometric.code.tex:234`, `:1992`); a box here is something
-/// the author writes, so the same two borders are one word each and the angle
-/// follows from the box (`docs/DESIGN.md`). `shape aspect` and `shape border
-/// uses incircle` change that size in TikZ, so here they are written into
-/// `size=`.
+/// and the two lower corners, a dart's are the middle of the east side, the two
+/// west corners and a notch between them. TikZ's `diamond`, `isosceles
+/// triangle` and `dart` are node shapes whose **size** is built from the words
+/// and an angle (`pgflibraryshapes.geometric.code.tex:234`, `:1992`, `:3006`); a
+/// box here is something the author writes, so the same three borders are one
+/// word each and the angles follow from the box (`docs/DESIGN.md`). `shape
+/// aspect` and `shape border uses incircle` change that size in TikZ, so here
+/// they are written into `size=`.
 fn shape_of(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<ShapeKind> {
     let Some(k) = keys.take("shape") else {
         return Some(ShapeKind::Box);
@@ -409,7 +412,8 @@ fn shape_of(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<ShapeKind> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`shape=` 后面要一个词：`box` / `diamond` / `triangle`".to_string(),
+                msg: "`shape=` 后面要一个词：`box` / `diamond` / `triangle` / `dart`"
+                    .to_string(),
             });
             return None;
         }
@@ -421,7 +425,7 @@ fn shape_of(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<ShapeKind> {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "`shape=` 收 `box` / `diamond` / `triangle`：`{word}` 不在里面"
+                    "`shape=` 收 `box` / `diamond` / `triangle` / `dart`：`{word}` 不在里面"
                 ),
             });
             None
@@ -435,6 +439,7 @@ fn kind_word(word: &str) -> Option<ShapeKind> {
         "box" => ShapeKind::Box,
         "diamond" => ShapeKind::Diamond,
         "triangle" => ShapeKind::Triangle,
+        "dart" => ShapeKind::Dart,
         _ => return None,
     })
 }
@@ -447,6 +452,7 @@ fn shape_word(kind: ShapeKind) -> &'static str {
         ShapeKind::Ellipse => "椭圆",
         ShapeKind::Diamond => "菱形",
         ShapeKind::Triangle => "三角形",
+        ShapeKind::Dart => "飞镖",
     }
 }
 
@@ -460,6 +466,12 @@ fn shape_word(kind: ShapeKind) -> &'static str {
 /// where this language takes it from the box: an apex of `2·atan(u/2v)` at
 /// half-height `v` has half-base `2v·tan30`, and the words' top corners need
 /// `v ≥ (w/2)/tan30 + h/2`. Both are the smallest box the polygon holds them in.
+///
+/// A dart's tail angle is 135° whatever the box is, so its notch is fixed as a
+/// fraction of the height; its tip angle is 45° in TikZ (`:3000`) and that is
+/// the ratio the grown box keeps: half-length over half-height is
+/// `cot 22.5° / 2`. The words' east corners then sit on the two edges running
+/// to the point, which is where the arm below comes from.
 fn poly_grow(kind: ShapeKind, w: f32, h: f32) -> (f32, f32) {
     match kind {
         ShapeKind::Diamond => (w + h, w + h),
@@ -467,17 +479,31 @@ fn poly_grow(kind: ShapeKind, w: f32, h: f32) -> (f32, f32) {
             let t = (30.0_f32).to_radians().tan();
             (2.0 * w + 2.0 * t * h, w / t + h)
         }
+        ShapeKind::Dart => {
+            let k = 22.5_f32.to_radians().tan().recip() / 2.0;
+            let b = ((w / 2.0 + h) / k).max(h / 2.0);
+            (2.0 * k * b, 2.0 * b)
+        }
         _ => (w, h),
     }
 }
 
 /// The ink a polygon draws: the border itself, at the size written.
 ///
-/// `gx` carries the statement's own space to the page, and `half` is half the
-/// written box — not the [`Shape`]'s, which `outersep=` has already pushed out.
-fn poly_ink(kind: ShapeKind, center: P, half: (f32, f32), gx: Xf, style: Style) -> Item {
-    let pts = kind
-        .polygon()
+/// `gx` carries the statement's own space to the page, `half` is half the
+/// written box — not the [`Shape`]'s, which `outersep=` has already pushed out —
+/// and `tilt` is `borderrotate=`: the border turns about the middle, in the
+/// statement's frame, so a `group` turns it further.
+fn poly_ink(
+    kind: ShapeKind,
+    center: P,
+    half: (f32, f32),
+    gx: Xf,
+    tilt: f32,
+    style: Style,
+) -> Item {
+    let (pts, n) = poly(kind, half, tilt);
+    let pts = pts[..n]
         .iter()
         .map(|&(sx, sy)| {
             gx.apply(P::new(center.x + sx * half.0, center.y + sy * half.1))
@@ -645,7 +671,15 @@ impl Compiler {
                     let spin = self.num_in(keys, "rotate", 0).unwrap_or(0.0);
                     let gx = spun(xf, self.pivot_of(pts, *fit, xf, center), spin);
                     let half = ((pb.x - pa.x).abs() / 2.0, (pb.y - pa.y).abs() / 2.0);
-                    let shape = span_shape(center, half, gx, kind, k.lines, sep(xf, &k));
+                    let shape = span_shape(
+                        center,
+                        half,
+                        gx,
+                        kind,
+                        k.lines,
+                        sep(xf, &k),
+                        k.border.unwrap_or(0.0),
+                    );
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
                 Stmt::Ellipse { pts, fit, keys, .. } => {
@@ -680,6 +714,7 @@ impl Compiler {
                         ShapeKind::Ellipse,
                         k.lines,
                         sep(xf, &k),
+                        0.0,
                     );
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
@@ -716,6 +751,7 @@ impl Compiler {
                         ShapeKind::Circle,
                         k.lines,
                         sep(xf, &k),
+                        0.0,
                     );
                     self.names.insert(name.to_string(), Place::Shape(shape));
                 }
@@ -1454,6 +1490,7 @@ impl Compiler {
             ShapeKind::Box,
             Lines::default(),
             0.0,
+            0.0,
         );
         self.names.insert(name.to_string(), Place::Shape(shape));
     }
@@ -1973,6 +2010,7 @@ impl Compiler {
                     minw: keys.num("minw", &mut self.diags),
                     minh: keys.num("minh", &mut self.diags),
                     outer: outer_sep(&mut keys, &mut self.diags),
+                    border: keys.num("borderrotate", &mut self.diags),
                 };
                 // A shape's own turn, read before the leftovers are reported:
                 // `rotate=` is the shape's word here, not one it cannot use.
@@ -1981,6 +2019,19 @@ impl Compiler {
                     Some(k) => k,
                     None => return,
                 };
+                // The border's own turn, and the one shape it cannot turn: a
+                // box that turns is a turned box, which `rotate=` already is.
+                let tilt = k.border.unwrap_or(0.0);
+                if tilt != 0.0 && !kind.is_polygon() {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "`borderrotate=` 只转多边形（`shape=diamond` / `triangle` / \
+                              `dart`）：盒子要转就写 `rotate=`"
+                            .into(),
+                    });
+                    return;
+                }
                 let corner = self.corner_num(&mut keys, line, "`rect`");
                 if kind.is_polygon() && corner != 0.0 {
                     self.diags.push(Diag {
@@ -1989,7 +2040,7 @@ impl Compiler {
                         msg: format!(
                             "`corner=` 是给盒子的四个直角的：{}的角是 {} 个尖，磨不了",
                             shape_word(kind),
-                            kind.polygon().len()
+                            poly(kind, (1.0, 1.0), 0.0).1
                         ),
                     });
                     return;
@@ -2044,13 +2095,13 @@ impl Compiler {
                         let gx = spun(xf, self.pivot_of(pts, *fit, xf, mid), spin);
                         let item = if kind.is_polygon() {
                             let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
-                            poly_ink(kind, mid, half, gx, style)
+                            poly_ink(kind, mid, half, gx, tilt, style)
                         } else {
                             self.box_path(a, b, gx, corner, style, line)
                         };
                         self.push(item);
                         let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
-                        let shape = span_shape(mid, half, gx, kind, k.lines, sep(xf, &k));
+                        let shape = span_shape(mid, half, gx, kind, k.lines, sep(xf, &k), tilt);
                         self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
                     } else {
                         let pa = self.point(&pts[0], xf, line);
@@ -2063,7 +2114,15 @@ impl Compiler {
                         });
                         let mid = P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0);
                         let half = ((pb.x - pa.x).abs() / 2.0, (pb.y - pa.y).abs() / 2.0);
-                        let shape = span_shape(mid, half, Xf::IDENTITY, ShapeKind::Box, k.lines, sep(xf, &k));
+                        let shape = span_shape(
+                            mid,
+                            half,
+                            Xf::IDENTITY,
+                            ShapeKind::Box,
+                            k.lines,
+                            sep(xf, &k),
+                            0.0,
+                        );
                         self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
                     }
                     return;
@@ -2081,7 +2140,7 @@ impl Compiler {
                 let gx = spun(xf, self.pivot_of(pts, *fit, xf, mid), spin);
                 if kind.is_polygon() {
                     let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
-                    let item = poly_ink(kind, mid, half, gx, style);
+                    let item = poly_ink(kind, mid, half, gx, tilt, style);
                     self.push(item);
                 } else if turned {
                     let item = self.box_path(a, b, gx, corner, style, line);
@@ -2100,7 +2159,7 @@ impl Compiler {
                     self.push_node(n, gx.apply(mid), gx.degrees());
                 }
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
-                let shape = span_shape(mid, half, gx, kind, k.lines, sep(xf, &k));
+                let shape = span_shape(mid, half, gx, kind, k.lines, sep(xf, &k), tilt);
                 self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
             }
             Stmt::Ellipse { pts, fit, keys, .. } => {
@@ -2115,6 +2174,13 @@ impl Compiler {
                         line: k.line,
                         col: k.col,
                         msg: "椭圆没有角：`corner=` 是给 `rect` 的".into(),
+                    });
+                }
+                if let Some(k) = keys.take("borderrotate") {
+                    self.diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "椭圆没有边框角：`borderrotate=` 只转多边形，要转写 `rotate=`".into(),
                     });
                 }
                 let look = MarkLook {
@@ -2147,6 +2213,7 @@ impl Compiler {
                     minw: keys.num("minw", &mut self.diags),
                     minh: keys.num("minh", &mut self.diags),
                     outer: outer_sep(&mut keys, &mut self.diags),
+                    border: None,
                 };
                 let spin = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
@@ -2214,7 +2281,7 @@ impl Compiler {
                     self.push_node(n, gx.apply(mid), gx.degrees());
                 }
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
-                let shape = span_shape(mid, half, gx, ShapeKind::Ellipse, k.lines, sep(xf, &k));
+                let shape = span_shape(mid, half, gx, ShapeKind::Ellipse, k.lines, sep(xf, &k), 0.0);
                 self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
             }
             Stmt::Grid {
@@ -2350,6 +2417,10 @@ impl Compiler {
                         "圆转过去还是同一个圆：要转字就另写一条 `text … rotate=`，\
                          方位词也仍是东南西北",
                     ),
+                    (
+                        "borderrotate",
+                        "圆没有边框角：`borderrotate=` 只转多边形，圆转过去还是同一个圆",
+                    ),
                 ] {
                     if let Some(k) = keys.take(name) {
                         self.diags.push(Diag {
@@ -2394,6 +2465,7 @@ impl Compiler {
                     minw: keys.num("minw", &mut self.diags),
                     minh: keys.num("minh", &mut self.diags),
                     outer: outer_sep(&mut keys, &mut self.diags),
+                    border: None,
                 };
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
@@ -2439,7 +2511,7 @@ impl Compiler {
                 // A circle has one radius and no corner, so its frame only
                 // decides which way `label=60` points: the two half-axes are
                 // the radius along the frame's own axes.
-                let shape = span_shape(c, (r, r), xf, ShapeKind::Circle, k.lines, sep(xf, &k));
+                let shape = span_shape(c, (r, r), xf, ShapeKind::Circle, k.lines, sep(xf, &k), 0.0);
                 self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
             }
             Stmt::Text { at, text, keys, .. } => {
@@ -4123,6 +4195,7 @@ impl Compiler {
             min: self.num_in(keys, "min", 0),
             minw: self.num_in(keys, "minw", 0),
             minh: self.num_in(keys, "minh", 0),
+            border: self.num_in(keys, "borderrotate", 0),
             // The words' baseline, as a distance above the middle of their
             // frame: `push_node` puts a run at `+(down - up)/2`, so that is
             // where the shape's `base` anchors have to be.
@@ -4392,11 +4465,14 @@ impl Compiler {
         };
         box_keys.hang = Some(Hang::Corner(0.0, 0.0));
         let (mut a, mut b) = self.rect_corners(pts, false, &box_keys, at)?;
+        let tilt = k.border.unwrap_or(0.0);
+        let half = ((b.x - a.x) / 2.0, (b.y - a.y) / 2.0);
+        let (border, n) = poly(kind, half, tilt);
         let (sx, sy) = k.hang_pair(b.y - a.y);
         if sx != 0.0 || sy != 0.0 {
             let (fx, fy) = match k.hang {
                 Some(Hang::Base(_)) | Some(Hang::Mid(_)) => (sx, sy),
-                _ => kind.reach((sx, sy)),
+                _ => ShapeKind::reach(&border[..n], (sx, sy)),
             };
             let dx = fx * (b.x - a.x) / 2.0;
             let dy = fy * (b.y - a.y) / 2.0;
@@ -4407,11 +4483,18 @@ impl Compiler {
             let (rx, ry) = ((b.x - a.x) / 2.0, (b.y - a.y) / 2.0);
             if rx > 0.0 && ry > 0.0 {
                 // A hair inside, so a box the author sized to touch still fits.
+                // The check is against the border as the box built it, before
+                // `borderrotate=` turned it: a turn is a choice about the
+                // picture, and what `size=` promises is the box.
+                let (flat, m) = poly(kind, half, 0.0);
                 let f = 1.0 - 1e-4;
                 let inside = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
                     .iter()
                     .all(|&(qx, qy)| {
-                        kind.holds((qx * f * tw / 2.0 / rx, qy * f * th / 2.0 / ry))
+                        ShapeKind::holds(
+                            &flat[..m],
+                            (qx * f * tw / 2.0 / rx, qy * f * th / 2.0 / ry),
+                        )
                     });
                 if !inside {
                     let (nw, nh) = poly_grow(kind, tw, th);
@@ -5380,6 +5463,9 @@ struct BoxKeys {
     /// `minimum width` / `minimum height`: the same floor on one side only.
     minw: Option<f32>,
     minh: Option<f32>,
+    /// `borderrotate=`: the border's own angle, which moves the border and
+    /// leaves the words where they are. Only a polygon has one.
+    border: Option<f32>,
     /// Where the words' baseline and their mid-line sit, as distances above the
     /// middle of the frame. Both `0.0` for a shape with no words.
     lines: Lines,
@@ -6276,7 +6362,7 @@ fn region_of_shape(shape: &Shape) -> Result<Item, String> {
                 style,
             })
         }
-        ShapeKind::Diamond | ShapeKind::Triangle => Ok(Item::Line {
+        ShapeKind::Diamond | ShapeKind::Triangle | ShapeKind::Dart => Ok(Item::Line {
             pts: shape.outline(),
             closed: true,
             style,

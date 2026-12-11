@@ -1076,6 +1076,12 @@ pub struct Shape {
     /// the face the words were set in, and the shape is not told which one that
     /// was. Equal to `base` when there are no words.
     pub mid: f32,
+    /// The border's own angle, in degrees, read in the shape's frame and turned
+    /// about the middle. TikZ's `shape border rotate`, which moves the border
+    /// and leaves the words where they are
+    /// (`pgfmanual-en-tikz-shapes.tex:690-700`). Zero for every border that is
+    /// not a polygon, and for a polygon nobody turned.
+    pub tilt: f32,
 }
 
 /// The borders a named shape can have.
@@ -1086,8 +1092,8 @@ pub struct Shape {
 /// arm because a circle has one radius, which `meet` and the diagnostics ask
 /// for and an ellipse cannot answer.
 ///
-/// A diamond and a triangle are polygons inscribed in the same box, and are
-/// told apart only by [`ShapeKind::polygon`].
+/// A diamond, a triangle and a dart are polygons inscribed in the same box, and
+/// are told apart only by [`ShapeKind::polygon`].
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ShapeKind {
     /// Four straight sides.
@@ -1100,27 +1106,75 @@ pub enum ShapeKind {
     Diamond,
     /// Three sides: the middle of the top side, and both lower corners.
     Triangle,
+    /// Four sides with one of them folded in: the point east, the two tails
+    /// west, and a notch between them.
+    Dart,
+}
+
+/// Half of PGF's `dart tail angle`, which is 135° (`pgflibraryshapes.geometric.code.tex:3001`).
+pub const DART_TAIL_HALF: f32 = 67.5;
+
+/// The polygon a border follows, as multiples of the two half-axes.
+///
+/// Clockwise from the top, and every vertex inscribed in the box: the diamond's
+/// are its four side midpoints, the triangle's are the middle of the top side
+/// and the two lower corners, the dart's are the middle of the east side, the
+/// two west corners, and a notch between them. A triangle's apex angle is
+/// therefore `2·atan(width / (2·height))`, which a box grown around words
+/// fixes at 60° — the angle TikZ's `isosceles triangle` opens at by default.
+/// Empty for the borders that are not polygons.
+///
+/// `ratio` is the box's half-height over its half-width. Only the dart reads
+/// it: its notch is a fraction of the **height**, so the same tail angle cuts
+/// deeper into a tall box than into a wide one. `tilt` is the border's own
+/// angle (degrees), turned in the shape's frame about the middle — which is a
+/// rotation of (multiples × the two axis lengths), not of the multiples
+/// themselves, and turned back afterwards.
+pub fn poly(kind: ShapeKind, half: (f32, f32), tilt: f32) -> ([(f32, f32); 4], usize) {
+    let ratio = if half.0 != 0.0 && half.1 != 0.0 {
+        half.1 / half.0
+    } else {
+        1.0
+    };
+    let (mut pts, n) = kind.polygon(ratio);
+    if tilt == 0.0 || half.0 == 0.0 || half.1 == 0.0 {
+        return (pts, n);
+    }
+    let (sin, cos) = tilt.to_radians().sin_cos();
+    for p in &mut pts[..n] {
+        let (x, y) = (p.0 * half.0, p.1 * half.1);
+        *p = ((x * cos - y * sin) / half.0, (x * sin + y * cos) / half.1);
+    }
+    (pts, n)
 }
 
 impl ShapeKind {
     /// Whether the border is a polygon rather than a box or a curve.
     pub fn is_polygon(self) -> bool {
-        matches!(self, Self::Diamond | Self::Triangle)
+        matches!(self, Self::Diamond | Self::Triangle | Self::Dart)
     }
 
-    /// The polygon this border follows, as multiples of the two half-axes.
-    ///
-    /// Clockwise from the top, and every vertex inscribed in the box: the
-    /// diamond's are its four side midpoints, the triangle's are the middle of
-    /// the top side and the two lower corners. A triangle's apex angle is
-    /// therefore `2·atan(width / (2·height))`, which a box grown around words
-    /// fixes at 60° — the angle TikZ's `isosceles triangle` opens at by default.
-    /// Empty for the borders that are not polygons.
-    pub fn polygon(self) -> &'static [(f32, f32)] {
+    /// The polygon this border follows, before any border turn.
+    pub fn polygon(self, ratio: f32) -> ([(f32, f32); 4], usize) {
         match self {
-            Self::Diamond => &[(0.0, 1.0), (1.0, 0.0), (0.0, -1.0), (-1.0, 0.0)],
-            Self::Triangle => &[(0.0, 1.0), (1.0, -1.0), (-1.0, -1.0)],
-            _ => &[],
+            Self::Diamond => ([(0.0, 1.0), (1.0, 0.0), (0.0, -1.0), (-1.0, 0.0)], 4),
+            Self::Triangle => ([(0.0, 1.0), (1.0, -1.0), (-1.0, -1.0), (0.0, 0.0)], 3),
+            Self::Dart => {
+                // PGF's dart points east: the point is the middle of the east
+                // side, the two tails are the west corners, and the notch is
+                // `cot(tail angle / 2)` half-heights in from the west side
+                // (`libraries/shapes/pgflibraryshapes.geometric.code.tex:3108-3126`,
+                // `:3168-3178`). TikZ builds the shape around the words' frame,
+                // where the tail angle also fixes the length; here the box is
+                // written, so it fixes only the notch and the point's angle
+                // follows from the box.
+                let notch = ratio / DART_TAIL_HALF.to_radians().tan();
+                (
+                    [(1.0, 0.0), (-1.0, -1.0), (-1.0 + notch, 0.0), (-1.0, 1.0)],
+                    4,
+                )
+            }
+            _ => ([(0.0, 0.0); 4], 0),
         }
     }
 
@@ -1134,8 +1188,7 @@ impl ShapeKind {
     /// (`pgflibraryshapes.geometric.code.tex:298-302`) — and a triangle with
     /// wherever its slant happens to be. A ray that hits nothing answers the
     /// centre, which is what a ray of no length asks for.
-    pub fn reach(self, dir: (f32, f32)) -> (f32, f32) {
-        let pts = self.polygon();
+    pub fn reach(pts: &[(f32, f32)], dir: (f32, f32)) -> (f32, f32) {
         let (dx, dy) = dir;
         let mut best = f32::INFINITY;
         for (i, p) in pts.iter().enumerate() {
@@ -1172,8 +1225,7 @@ impl ShapeKind {
     ///
     /// The crossing number, not a sign test: a dart would need the one and the
     /// other kinds are convex only by accident. Used to ask whether words fit.
-    pub fn holds(self, p: (f32, f32)) -> bool {
-        let pts = self.polygon();
+    pub fn holds(pts: &[(f32, f32)], p: (f32, f32)) -> bool {
         if pts.is_empty() {
             return false;
         }
@@ -1236,7 +1288,7 @@ impl Shape {
                 let t = 1.0 / (a * a + b * b).sqrt();
                 return P::new(self.center.x + dx * t, self.center.y + dy * t);
             }
-            ShapeKind::Diamond | ShapeKind::Triangle => {
+            ShapeKind::Diamond | ShapeKind::Triangle | ShapeKind::Dart => {
                 // The ray, read in the shape's own frame: `a` and `b` are the
                 // multiples of the two half-axes it is made of.
                 let uu = self.u.0 * self.u.0 + self.u.1 * self.u.1;
@@ -1246,7 +1298,8 @@ impl Shape {
                 }
                 let a = (dx * self.u.0 + dy * self.u.1) / uu;
                 let b = (dx * self.v.0 + dy * self.v.1) / vv;
-                let (fx, fy) = self.kind.reach((a, b));
+                let (pts, n) = self.poly();
+                let (fx, fy) = ShapeKind::reach(&pts[..n], (a, b));
                 return self.own(fx, fy);
             }
             ShapeKind::Box => {}
@@ -1386,6 +1439,19 @@ impl Shape {
         )
     }
 
+    /// The border's polygon, in the same multiples, with the border's own angle
+    /// folded in.
+    ///
+    /// The two half-axes are its two lengths; [`poly`] needs the box's, not the
+    /// turned ones, because a turn does not change how tall the box is.
+    fn poly(&self) -> ([(f32, f32); 4], usize) {
+        let half = (
+            (self.u.0 * self.u.0 + self.u.1 * self.u.1).sqrt(),
+            (self.v.0 * self.v.0 + self.v.1 * self.v.1).sqrt(),
+        );
+        poly(self.kind, half, self.tilt)
+    }
+
     /// The baseline words, as the multiple of the width they sit at: `base` is
     /// `0`, `base_west` is `-1`, `base_east` is `1`. Their height is the
     /// shape's own [`Shape::base`].
@@ -1438,8 +1504,24 @@ impl Shape {
     /// it takes the corners and accepts the extra room (`docs/DESIGN.md`).
     ///
     /// A polygon's vertices are its box's edges, so the same four corners hold
-    /// it, with room to spare at the two that the polygon cuts off.
+    /// it, with room to spare at the two that the polygon cuts off — until a
+    /// turned border leaves them behind, and then the border itself is what has
+    /// to be covered.
     pub fn extent(&self) -> Bounds {
+        if self.kind.is_polygon() && self.tilt != 0.0 {
+            let pts = self.outline();
+            let mut b = Bounds {
+                min: pts[0],
+                max: pts[0],
+            };
+            for p in &pts[1..] {
+                b.min.x = b.min.x.min(p.x);
+                b.min.y = b.min.y.min(p.y);
+                b.max.x = b.max.x.max(p.x);
+                b.max.y = b.max.y.max(p.y);
+            }
+            return b;
+        }
         let dx = self.u.0.abs() + self.v.0.abs();
         let dy = self.u.1.abs() + self.v.1.abs();
         Bounds {
@@ -1455,11 +1537,8 @@ impl Shape {
     /// ink a `rect` draws is at the written size, which `docs/DESIGN.md` keeps
     /// apart from the anchors' one.
     pub fn outline(&self) -> Vec<P> {
-        self.kind
-            .polygon()
-            .iter()
-            .map(|&(sx, sy)| self.own(sx, sy))
-            .collect()
+        let (pts, n) = self.poly();
+        pts[..n].iter().map(|&(sx, sy)| self.own(sx, sy)).collect()
     }
 }
 

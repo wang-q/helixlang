@@ -258,6 +258,127 @@ fn an_unknown_shape_word_is_refused() {
     assert!(msg.contains("diamond"), "{msg}");
 }
 
+/// 飞镖朝东：尖在东沿中点，两条尾在西边两个角，凹口从西沿往里 `半高·cot 67.5°`
+/// ——PGF 的 `dart tail angle` 是 135°（`pgflibraryshapes.geometric.code.tex:3016`）。
+#[test]
+fn a_dart_points_east_with_a_notch_between_its_tails() {
+    let fig = ok("rect (0, 0) shape=dart size=(200, 100);");
+    let pts = polygon(&fig);
+    assert_eq!(pts.len(), 4);
+    assert!(near(pts[0], P::new(100.0, 0.0)), "{:?}", pts[0]);
+    assert!(near(pts[1], P::new(-100.0, -50.0)), "{:?}", pts[1]);
+    // 凹口：`-100 + 50·cot 67.5°`。
+    let notch = -100.0 + 50.0 / 67.5_f32.to_radians().tan();
+    assert!(
+        near(pts[2], P::new(notch, 0.0)),
+        "{:?} 应落在 {notch}",
+        pts[2]
+    );
+    assert!(near(pts[3], P::new(-100.0, 50.0)), "{:?}", pts[3]);
+}
+
+/// 凹口是一个**长度**，不是宽高的比例：盒子越高，它进去得越深。
+#[test]
+fn a_taller_dart_has_a_deeper_notch() {
+    let fig = ok("rect (0, 0) shape=dart size=(200, 200);");
+    let pts = polygon(&fig);
+    let notch = -100.0 + 100.0 / 67.5_f32.to_radians().tan();
+    assert!(
+        near(pts[2], P::new(notch, 0.0)),
+        "{:?} 应落在 {notch}",
+        pts[2]
+    );
+}
+
+/// 方位词按射线：`north` 是竖射线与尖到左尾那条边的交点，正好在半高处；`west`
+/// 走的是两条尾之间的开口，落在凹口那个尖上——它是边框，只是朝里。
+#[test]
+fn a_darts_compass_word_is_on_an_edge() {
+    let fig = ok("rect (0, 0) shape=dart size=(200, 100) name=d;");
+    let d = shape(&fig, "d");
+    assert!(near(d.anchor("north").unwrap(), P::new(0.0, 25.0)));
+    assert!(near(d.anchor("east").unwrap(), P::new(100.0, 0.0)));
+    let notch = -100.0 + 50.0 / 67.5_f32.to_radians().tan();
+    assert!(near(d.anchor("west").unwrap(), P::new(notch, 0.0)));
+}
+
+/// 字撑开飞镖：尖角仍是 45°，所以半长是半高的 `cot 22.5° / 2` 倍；字的东边两个角
+/// 落在通往尖的那两条边上。
+#[test]
+fn words_grow_a_dart_to_a_forty_five_degree_point() {
+    let fig = ok(
+        "rect (0, 0) text=\"An ellipse\";\nrect (0, 0) shape=dart text=\"An ellipse\" name=d;",
+    );
+    let Some(Item::Rect { min, max, .. }) =
+        fig.items.iter().find(|i| matches!(i, Item::Rect { .. }))
+    else {
+        panic!("图里应该有一个盒子");
+    };
+    let (w, h) = (max.x - min.x, max.y - min.y);
+    let d = shape(&fig, "d");
+    let (a, b) = (d.u.0, d.v.1);
+    let k = 22.5_f32.to_radians().tan().recip() / 2.0;
+    let want_b = ((w / 2.0 + h) / k).max(h / 2.0);
+    assert!((b - want_b).abs() < 1e-3, "{b} 对 {want_b}");
+    assert!((a - k * want_b).abs() < 1e-3, "{a}");
+    // 尖角：`2·atan(半高 / 半长 / 2)` 的两倍。
+    let tip = 2.0 * (b / (2.0 * a)).atan().to_degrees();
+    assert!((tip - 45.0).abs() < 1e-3, "{tip}");
+}
+
+/// `borderrotate=` 只转边框：字还在原处，尖转到东北。
+#[test]
+fn a_turned_border_leaves_the_words_alone() {
+    let fig =
+        ok("rect (0, 0) shape=dart size=(200, 100) borderrotate=45 text=\"a\" name=d;");
+    let pts = polygon(&fig);
+    let c = shape(&fig, "d").center;
+    let (sin, cos) = 45.0_f32.to_radians().sin_cos();
+    let want = P::new(c.x + 100.0 * cos, c.y + 100.0 * sin);
+    assert!(near(pts[0], want), "{:?} 应落在 {want:?}", pts[0]);
+    let Some(Item::Text { pos, .. }) =
+        fig.items.iter().find(|i| matches!(i, Item::Text { .. }))
+    else {
+        panic!("图里应该有一行字");
+    };
+    // 字的基线压在中心下面一点，横着排：转过的是边框，不是字。
+    assert!((pos.x - c.x).abs() < 1e-3, "{pos:?}");
+}
+
+/// 边框的角与形状自己的 `rotate=` 叠在一起：两个 45° 就是 90°，尖朝北。
+#[test]
+fn a_turned_border_and_a_turned_shape_add_up() {
+    let fig =
+        ok("rect (0, 0) shape=dart size=(200, 100) rotate=45 borderrotate=45 name=d;");
+    let pts = polygon(&fig);
+    let c = shape(&fig, "d").center;
+    let want = P::new(c.x, c.y + 100.0);
+    assert!(near(pts[0], want), "{:?} 应落在 {want:?}", pts[0]);
+}
+
+/// 盒子、圆与椭圆没有自己的边框角：要转就写 `rotate=`（圆连 `rotate=` 也不收）。
+#[test]
+fn border_rotate_is_refused_off_the_polygons() {
+    for src in [
+        "rect (0, 0) size=(80, 40) borderrotate=30;",
+        "rect (0, 0) shape=box size=(80, 40) borderrotate=30;",
+    ] {
+        let msg = err(src);
+        assert!(msg.contains("borderrotate"), "{msg}");
+        assert!(msg.contains("rotate="), "{msg}");
+    }
+    assert!(err("ellipse (0, 0) size=(40, 20) borderrotate=30;").contains("边框角"));
+    assert!(err("circle (0, 0) r=10 borderrotate=30;").contains("边框角"));
+}
+
+/// `corner=` 报的是飞镖，不是盒子。
+#[test]
+fn corner_is_refused_on_a_dart() {
+    let msg = err("rect (0, 0) shape=dart size=(100, 100) corner=8;");
+    assert!(msg.contains("corner"), "{msg}");
+    assert!(msg.contains("飞镖"), "{msg}");
+}
+
 /// `shape=box` 写出来是同一个盒子。
 #[test]
 fn shape_box_is_the_default() {

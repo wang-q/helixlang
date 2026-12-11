@@ -59,27 +59,65 @@ ellipse (196, 60) text="abc" stroke=text_dim;
 </svg>
 <!-- /fig -->
 
-### 四边形与三角形
+### 四条边、三条边与一只飞镖
 
 `shape=` 换的是边框，`size=`、字撑开、`anchor=` 与 `rotate=` 都不动。`diamond` 是盒子四条边的
-中点连起来，`triangle` 是上边的中点与两个下角；方位词落在边上，三角形的 `east` 落在横射线与
-斜边相交处。
+中点连起来，`triangle` 是上边的中点与两个下角，`dart` 是东沿中点那个尖加西边两个角、中间一个
+凹口；方位词落在边上，三角形的 `east` 落在横射线与斜边相交处，飞镖的 `west` 落在凹口上。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-rect (60, 60) shape=diamond text="abc" stroke=text_dim;
-rect (180, 60) shape=triangle text="abc" stroke=text_dim;
+rect (0, 0) (240, 180) fill=bg;
+rect (60, 140) shape=diamond text="abc" stroke=text_dim;
+rect (180, 140) shape=triangle text="abc" stroke=text_dim;
+rect (60, 55) shape=dart text="abc" stroke=text_dim;
+rect (180, 55) shape=dart text="abc" rotate=45 stroke=text_dim;
 ```
 
 <!-- fig polygon-borders -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
-<rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
-<path d="M 60 -82.93 L 82.93 -60 L 60 -37.07 L 37.07 -60 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="60" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
-<path d="M 180 -92.24 L 217.23 -27.76 L 142.77 -27.76 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="180" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -180 240 180" width="240" height="180">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 60 -162.93 L 82.93 -140 L 60 -117.07 L 37.07 -140 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="60" y="-135.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<path d="M 180 -172.24 L 217.23 -107.76 L 142.77 -107.76 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="180" y="-135.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<path d="M 93.13 -55 L 26.87 -27.56 L 38.24 -55 L 26.87 -82.44 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="60" y="-50.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<path d="M 203.42 -78.42 L 175.98 -12.17 L 164.61 -39.61 L 137.17 -50.98 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="180" y="-50.2" transform="rotate(-45 180 -55)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 </svg>
 <!-- /fig -->
+
+左上菱形、右上三角形，下面两只飞镖：右边那只整个转了 45°，字也斜着排。
+
+### 转边框，不动字
+
+`borderrotate=` 只转边框那条多边形，字留在原处。第四只飞镖另加了 `rotate=`，两个角叠着走：
+边框转了 45° 又和整个形状一起转了 45°。盒子不变，转出去的边框可以越出盒子。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+rect (60, 140) shape=dart text="a" stroke=text_dim;
+rect (180, 140) shape=dart text="b" borderrotate=45 stroke=text_dim;
+rect (60, 55) shape=dart text="c" rotate=45 stroke=text_dim;
+rect (180, 55) shape=dart text="d" rotate=45 borderrotate=45 stroke=text_dim;
+```
+
+<!-- fig border-turn -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -180 240 180" width="240" height="180">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 86.62 -140 L 33.38 -117.95 L 42.52 -140 L 33.38 -162.05 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="60" y="-135.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">a</text>
+<path d="M 199.06 -159.06 L 176.73 -105.15 L 167.48 -127.48 L 145.15 -136.73 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="180" y="-135.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">b</text>
+<path d="M 78.63 -73.63 L 56.8 -20.93 L 47.76 -42.76 L 25.93 -51.8 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="60" y="-50.2" transform="rotate(-45 60 -55)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">c</text>
+<path d="M 180 -81.97 L 202.34 -28.03 L 180 -37.28 L 157.66 -28.03 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="180" y="-50.2" transform="rotate(-45 180 -55)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">d</text>
+</svg>
+<!-- /fig -->
+
+上排左边不转，右边只转边框；下排左边只转形状，右边两样都转。四个字都是正的，只有转过形状
+的两个跟着斜过来。
 
 ### 框怎么画
 
