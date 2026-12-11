@@ -377,6 +377,8 @@ pub enum Stmt {
     Spline {
         /// The points it passes through, at least two.
         pts: Vec<Coord>,
+        /// `close` flag: the last point joins the first by one more cubic.
+        closed: bool,
         /// Options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.
@@ -2651,16 +2653,13 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             // neither key has anything to work on. Said here rather than left
             // for the key reader, which would report an unused key instead of
             // the reason.
-            if let Some(k) = keys
-                .iter()
-                .find(|k| k.name == "corner" || k.name == "wave" || k.name == "close")
+            if let Some(k) = keys.iter().find(|k| k.name == "corner" || k.name == "wave")
             {
                 let why = match k.name.as_str() {
                     "corner" => {
                         "`spline` 上没有顶角：角是两条直边夹出来的，它是一串曲线"
                     }
-                    "wave" => "`wave=` 沿两点连的直弦撒，`spline` 没有直弦",
-                    _ => "首尾两点重了才是一圈；闭合的过点曲线要另一种写法，先不收",
+                    _ => "`wave=` 沿两点连的直弦撒，`spline` 没有直弦",
                 };
                 return Err(Diag {
                     line: k.line,
@@ -2668,8 +2667,12 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                     msg: format!("`{}` 与 `spline` 写不到一起：{why}", k.name),
                 });
             }
+            // `close` is a flag rather than a key, read the way `line` reads it.
+            let closed = keys.iter().any(|k| k.name == "close" && k.value.is_none());
+            keys.retain(|k| !(k.name == "close" && k.value.is_none()));
             Ok(Stmt::Spline {
                 pts: coords,
+                closed,
                 keys,
                 line,
             })

@@ -30,7 +30,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
-| 15 Actions on Paths | 75 | 59 | 16 |
+| 15 Actions on Paths | 75 | 60 | 15 |
 | 16 Arrows | 111 | 100 | 11 |
 | 17 Nodes and Edges | 128 | 88 | 40 |
 
@@ -48,7 +48,8 @@ Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章�
 见下），`Implies` 之后 15 章涨 3、16 章涨 1（三条等号的例子与那个三节点的图），`quick` 的裁法
 之后 16 章涨 2（`Bending and Flexing` 里那两张墙图）、`preaction` 与 `transform shape` 之后
 15 章涨 2、17 章涨 1（两处都是复议，理由在下面两段），`bbox` 与 `trim` 之后 15 章涨 5
-（六例里五例），`(ink.方位)` 之后涨 1（剩下那一例要"此刻的框"的两个角）：
+（六例里五例），`(ink.方位)` 之后涨 1（剩下那一例要"此刻的框"的两个角），`spline` 的 `close`
+之后 15 章涨 1（`plot[smooth cycle]` 的双线，双线本来就有）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -201,9 +202,11 @@ Explicitly` 里那一例是一台四个状态的自动机，两个自环写 `loo
 （`pgfmanual-en-tikz-actions.tex:370-378`），四条都画得出，算出来的虚数组与第 176 页 PDF 里
 那四个逐位相同。15 章因此是 45 / 30。
 
-`spline`（过点曲线）一例也不涨：这五章里与它沾边的只有 15 章 `plot[smooth cycle]` 的双线
-那一例，而那一例同时缺"闭合"与"双线"，补上开口的过点曲线仍画不出那张图。`group name=`
-（组的盒子）同样一例不涨：这五章不围 scope 取包围盒（`local bounding box` 在
+`spline` 落地时一例不涨：与它沾边的只有 15 章 `plot[smooth cycle]` 的双线那一例，那一例同时缺
+"闭合"与"双线"，补上开口的过点曲线仍画不出那张图。这一轮 `close` 落地，双线本来就有
+（`double=`），那一例因此画得出：`spline (0, 0) (60, 60) (60, 0) (0, 60) close double=bg;`，
+四点围一圈是四段三次，回来的那一段是曲线，缝上只有一个切向。15 章因此是 60 / 15。
+`group name=`（组的盒子）一例不涨：这五章不围 scope 取包围盒（`local bounding box` 在
 `pgfmanual-en-base-nodes.tex:723`，不在 13–17 章），17 章「Fitting Nodes to a Set of
 Coordinates」那两例也不是围 scope，是一棵树加两个围住几个框的椭圆。
 
@@ -278,6 +281,16 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 就是同一张画；`scale=1.5` 按盒子与字写开（`size=` 与 `font=`）。另 1 例是非线性变换
 （`curvilinear` 把网格与节点一起弯），这里没有那一层。这一节因此是 1 / 1，17 章是 88 / 40。
 
+14 章那两条这一轮核过（交接单点名要核的）：都不是假缺口，账不动。`let` 的四例教的是"在一条
+路径里临时记下点名与数"——名字在这里只由形状落下（`rect … name=`），算在 `$( … )` 里，一条
+语句中途不引入名字。三例的墨迹能用两三条语句重画（一条 `line`、`(a |- b)` 一个点、一条 `line`
+加一个 `point`），第四例（圆与一条线相切）还要 `rnd` 随机点，那张图本来就不可复现。
+`insert path` 与 `append after command` 是"样式里装一段路径"：图是一线两点、一框一线，可那一
+节教的是这个键。判法与 `to`、`foreach`、`move-to`、中途换样式相同：14 章这 25 条缺口大半是
+路径语法的机制，拿别的句子重画一张同样墨迹的图，不算这一例画得出，缺的正是那句话本身。
+与 `preaction`、`fit` 那两次复议不同：那两处的写法在语言里对得上（同样的两条语句、
+`ellipse fit`），这两处没有对得上的写法，补上它们要往"图是数据不是程序"上开口子。
+
 13、14 章那两列是按小节粗核的，复议时会有一两例的出入；15 章逐个点过；17 章是新数的，判据
 见上面那几条口径，出入同样在一两例之内。
 
@@ -294,7 +307,7 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
   属性动画（1）、`\pgfextra`（2）、soft path（1）。
 - **15 章**：`tips` 与箭头形状（2）、`shading=radial`（1）、页面级的 clip 与 fading（2）、
   `preaction` 里那两例带两段子路径的（2）、`path fading`（2）、`decorate` 与阴影（2）、
-  `plot[smooth cycle]` 的双线（1）、`path picture`（2）、一条语句里线段加圆（1）。
+  `path picture`（2）、一条语句里线段加圆（1）。
 
 这些不是「同一样东西的另一种写法」：`clip`、`path picture`、`path fading` 是另外的输出
 模型；`shading=radial` 要第二种 paint server。

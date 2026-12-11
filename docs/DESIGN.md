@@ -1542,8 +1542,16 @@ CeTZ 的 `catmull` 做同一件事（`ref/cetz-0.5.3/src/bezier.typ:457`）：�
 两个点时两个控制点落在弦上，画的是一条直线。要直线就写 `line`；`spline` 收两个点的意思是
 "点是一列一列给的，这一列只有两个"，不是另一个画直线的写法。
 
-闭合的不做：首末相接时两端各要一个"外头的邻点"，那是另一套边界条件，而账里唯一想要闭合过
-点曲线的例子（15 章 `plot[smooth cycle]` 的双线）同时还缺双线，先补哪个都画不出来。
+闭合的另有一套边界条件：首点的"前一个"是末点，末点的"后一个"是首点，缝上因此只有一个切向，
+不必给两端各补一个"外头的邻点"。PGF 的 `smooth cycle` 是这么做的——`\pgfplothandlerclosedcurve`
+把两头接起来，最后一段从末点走到首点（`libraries/pgflibraryplothandlers.code.tex:117-240`），
+账里想要闭合过点曲线的唯一一例（15 章 `plot[smooth cycle]` 的双线）因此画得出来，双线本来就有
+（`double=`）。段数比开口同点多一段：四点围一圈是四段，回来那段是画出来的曲线，不是 `Z` 补的
+直线；`closed` 与它后面那条零长的收口只用来告诉写出端这一笔没有端点，`arrow=` 因此报"没有端点"。
+
+六分之一与 PGF 的松紧不是同一个数：`\pgfsetplottension{0.5}` 存的是 `0.5 × 0.2775 = 0.13875`
+（`libraries/pgflibraryplothandlers.code.tex:98-105`），比六分之一紧一点。开口时就是这样，闭合
+的照同一条，缝上的切向仍是唯一的。
 
 **端头裁到形状边界，方向朝相邻的那个点。** 这是 `line` 端头的规矩（`trim_ends`：朝路径上
 下一个东西），在这里另有一层用处：裁完要按裁过的点重算控制点，曲线离开形状的方向与裁它
@@ -1918,7 +1926,7 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 | 布局 | `positioning`、`fit`、`matrix`、`chains`、`trees`、`mindmap`、`graphs`、`automata`、`petri`、`er`、`circuits`、`folding`、`rdf` | 全是程序式布局。对应物是 `let` + 序列 + `tree`（布局在 Rust 里算，图只收结果）；`fit` 与 `(名字 below 42)` 是其中两个不需要迭代的特例，已经做了；`matrix` 的一行是 `row` |
 | 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`；蛇形只做了两点开口线的 `wave=`，括号是 `brace` 一条语句 |
 | 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 只有线性两色（`fill=a..b`）；`patterns` 里的三块瓦片收了（`pattern=`，见「图案」），其余十七种与带参数的 `patterns.meta` 没有收，径向、球面、污点、阴影一样都没有 |
-| 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`，接起来是折线，穿过这列点是 `spline`（`plot[smooth]` 那一半；闭合的、按公式采样的都没有）；散点标记等第一张要它的图 |
+| 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`，接起来是折线，穿过这列点是 `spline`（`plot[smooth]` 与 `smooth cycle` 两半，闭合的写 `close`；按公式采样的没有）；散点标记等第一张要它的图 |
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那四条（`diamond`、`isosceles triangle`、`dart`、`trapezium`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在「盒子里的多边形」与「边框自己的角」；`trapezium` 的两个角度键还没有，写死 60° |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` / `angles` 要它时按锚点写；`svg.path` 是输入格式 |
 | 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 不在输出模型内 |
@@ -2034,6 +2042,7 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 | 排版与量盒的次序 | `tikz.code.tex:1132`、`:3888`；`ref/cetz-0.5.3/src/canvas.typ:198`、`src/draw/shapes.typ:1082` | TikZ 的 `text width` 只记下宽度，断行交给 `minipage`，盒子由 TeX 排出来；CeTZ 用 `std.measure` 量 Typst 排完的内容。两边都是先排版、再量盒，这里先量字、再撑盒 |
 | 回头路上的字 | `basiclayer/pgfcoretransformations.code.tex:481-487`、`frontendlayer/tikz/tikz.code.tex:1097`、`pgfmanual-en-tikz-shapes.tex:2008-2040` | `\pgftransformlineattime` 在 `sloped` 之后判 `\ifdim\pgf@xc<0pt`：为负就把切向两个分量都取反，`allow upside down` 关掉这一下；手册说默认 "text is never upside down"，两条线的例子（`:2016-2021`）靠它 |
 | `plot coordinates` | `pgfmanual-en-tikz-plots.tex:113` | 一列坐标进一条路径，不需要 `foreach` |
+| 闭合的平滑曲线 | `libraries/pgflibraryplothandlers.code.tex:114-240`、`frontendlayer/tikz/tikz.code.tex:1234` | `smooth cycle` 就是 `\pgfplothandlerclosedcurve`：控制点隔缝取邻点（首点的"前一个"是末点、末点的"后一个"是首点），末段从末点走回首点之后才收口；`plot[smooth]` 的松紧是 `0.5 × 0.2775 = 0.13875`（`:98-105`），这里按 CeTZ 的六分之一 |
 | `plot file` | 同上 `:265-290` | 读 gnuplot 写出的 `.table`；`plot function` 要 gnuplot 与 `--shell-escape` |
 | `ellipse` | `frontendlayer/tikz/tikz.code.tex:3601` | `\pgfpathellipse` 用样条网格逼近，不是 SVG 的 `<ellipse>` |
 | `\foreach` | `pgfmanual-en-pgffor.tex:11-80` | 迭代体在 TeX group 里执行 |

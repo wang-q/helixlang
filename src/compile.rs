@@ -1445,9 +1445,9 @@ impl Compiler {
                     style,
                 })
             }
-            Stmt::Spline { pts, .. } => {
+            Stmt::Spline { pts, closed, .. } => {
                 let points = self.silent_spline(pts, xf)?;
-                Some(self.spline_item(pts, &points, style))
+                Some(self.spline_item(pts, &points, *closed, style))
             }
             Stmt::Bend {
                 from,
@@ -1890,17 +1890,23 @@ impl Compiler {
                 self.carry = carry_of(&item);
                 self.push(item);
             }
-            Stmt::Spline { pts, keys, .. } => {
+            Stmt::Spline {
+                pts, keys, closed, ..
+            } => {
                 let line = stmt.line();
-                let Some(points) = self.spline_points(pts, xf, line) else {
+                let Some(points) = self.spline_points(pts, xf, *closed, line) else {
                     return;
                 };
                 let mut keys = self.keys(keys.clone());
                 let _ = keys.take("name");
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
-                let item = self.spline_item(pts, &points, style);
-                self.no_direction(&item, &style, line);
+                let item = self.spline_item(pts, &points, *closed, style);
+                if *closed {
+                    self.no_ends(&style, line, "闭合的 `spline`");
+                } else {
+                    self.no_direction(&item, &style, line);
+                }
                 self.carry = carry_of(&item);
                 self.push(item);
             }
@@ -3509,15 +3515,29 @@ impl Compiler {
     /// next point stays where it was written: moving the control points of the
     /// untrimmed curve instead would either hook back into the shape or fold the
     /// last segment over itself.
-    fn spline_item(&self, written: &[Coord], pts: &[P], style: Style) -> Item {
+    ///
+    /// A closed spline has no ends to pull: the first point is a point of the
+    /// curve like every other, and the ring is cut nowhere. Its last segment is
+    /// the one that returns to the first point, so the item carries `n` cubics
+    /// and `closed` — the `Z` the backends add behind them is the zero-length
+    /// closing line, which only tells them the stroke has no ends.
+    fn spline_item(
+        &self,
+        written: &[Coord],
+        pts: &[P],
+        closed: bool,
+        style: Style,
+    ) -> Item {
         let mut pts = pts.to_vec();
-        let last = pts.len() - 1;
-        pts[0] = self.border_of(&written[0], pts[0], pts[1]);
-        pts[last] = self.border_of(&written[last], pts[last], pts[last - 1]);
+        if !closed {
+            let last = pts.len() - 1;
+            pts[0] = self.border_of(&written[0], pts[0], pts[1]);
+            pts[last] = self.border_of(&written[last], pts[last], pts[last - 1]);
+        }
         Item::Path {
             start: pts[0],
-            segs: spline_segs(&pts),
-            closed: false,
+            segs: spline_segs(&pts, closed),
+            closed,
             style,
         }
     }
@@ -3664,7 +3684,13 @@ impl Compiler {
     /// to draw: the control points collapse onto the point itself, and the
     /// stretch the author asked for is gone. A near miss is left alone — it
     /// draws, small, and the figure is the author's.
-    fn spline_points(&mut self, pts: &[Coord], xf: Xf, line: u32) -> Option<Vec<P>> {
+    fn spline_points(
+        &mut self,
+        pts: &[Coord],
+        xf: Xf,
+        closed: bool,
+        line: u32,
+    ) -> Option<Vec<P>> {
         let first = match &pts[0] {
             Coord::Rel { .. } => {
                 self.diags.push(Diag {
@@ -3696,6 +3722,26 @@ impl Compiler {
                 return None;
             }
             out.push(p);
+        }
+        // The seam is a pair like any other once `close` is written: the last
+        // point walks back to the first by one more cubic, and two points on one
+        // spot leave nothing for it to pass through.
+        if closed
+            && let (Some(last), Some(first)) = (out.last(), out.first())
+            && last.x == first.x
+            && last.y == first.y
+        {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: format!(
+                    "`spline` 的首尾两点都在 ({}, {})：`close` 那一段没有东西可画，\
+                     去掉一个点或去掉 `close`",
+                    fmt_num(first.x),
+                    fmt_num(first.y)
+                ),
+            });
+            return None;
         }
         Some(out)
     }
@@ -7589,25 +7635,46 @@ fn bend_curve(
 ///
 /// Each pair of neighbours is one cubic, and its two control points sit a sixth
 /// of the way along the line through each point's two neighbours — the same
-/// factor CeTZ divides by (`src/bezier.typ:436`, tension `.5`). The first point
-/// is its own "before" and the last its own "after", so the ends leave and
-/// arrive along the chord to their neighbours and two points give a straight
-/// line whose controls only shorten the ends.
-fn spline_segs(pts: &[P]) -> Vec<Seg> {
+/// factor CeTZ divides by (`src/bezier.typ:436`, tension `.5`). An open spline
+/// makes the first point its own "before" and the last its own "after", so the
+/// ends leave and arrive along the chord to their neighbours and two points give
+/// a straight line whose controls only shorten the ends.
+///
+/// A closed one takes the neighbours across the seam: the first point's
+/// "before" is the last point, and the last point's "after" is the first, so the
+/// ring has one tangent at the seam instead of two. It also has one more cubic
+/// than an open spline of the same points — the one coming back to the start —
+/// and that cubic is a real segment, not the straight closing edge a flag alone
+/// would draw (TikZ's `plot[smooth cycle]`, `pgfplothandlerclosedcurve`).
+fn spline_segs(pts: &[P], closed: bool) -> Vec<Seg> {
     let n = pts.len();
-    let mut segs = Vec::with_capacity(n.saturating_sub(1));
-    for i in 0..n.saturating_sub(1) {
+    let at = |i: isize| pts[(i.rem_euclid(n as isize)) as usize];
+    let segs = if closed { n } else { n.saturating_sub(1) };
+    let mut out = Vec::with_capacity(segs);
+    for i in 0..segs {
         let a = pts[i];
-        let b = pts[i + 1];
-        let before = if i == 0 { a } else { pts[i - 1] };
-        let after = if i + 2 >= n { b } else { pts[i + 2] };
-        segs.push(Seg::Curve {
+        let b = at(i as isize + 1);
+        let before = if closed {
+            at(i as isize - 1)
+        } else if i == 0 {
+            a
+        } else {
+            pts[i - 1]
+        };
+        let after = if closed {
+            at(i as isize + 2)
+        } else if i + 2 >= n {
+            b
+        } else {
+            pts[i + 2]
+        };
+        out.push(Seg::Curve {
             c1: P::new(a.x + (b.x - before.x) / 6.0, a.y + (b.y - before.y) / 6.0),
             c2: P::new(b.x - (after.x - a.x) / 6.0, b.y - (after.y - a.y) / 6.0),
             to: b,
         });
     }
-    segs
+    out
 }
 
 /// The ink a statement takes when it writes none of its own.

@@ -172,8 +172,47 @@ spline (24, 16) (76, 74) (132, 22) (200, 66) width=5 stroke=text;
 上成了两处转弯。
 
 控制点是邻点连线的六分之一。两个点时就落在弦上，画的是一条直线；要点在哪儿就写在哪儿，
-坐标可以照 `line` 那样写 `++`。`corner=` 磨的是两条直边的夹角，`wave=` 沿直弦撒，`close`
-要首尾相接时的另一套算法，三样都报错。端点是形状名时裁到边界，裁的方向朝相邻的那个点。
+坐标可以照 `line` 那样写 `++`。`corner=` 磨的是两条直边的夹角，`wave=` 沿直弦撒，两样都报错。
+端点是形状名时裁到边界，裁的方向朝相邻的那个点。
+
+### 绕一圈
+
+末点要接回首点时，`close` 多画一段：那一段是曲线，不是收口用的直线。圈上的控制点隔着缝取
+邻点，首点的"前一个"是末点、末点的"后一个"是首点，缝上因此只有一个切向。左边那条没写
+`close`，末点停在第四点上，缝里那一段空着；右边多写一个词，四点围成一圈。
+
+```hxs
+rect (0, 0) (240, 140) fill=bg;
+spline (62, 104) (96, 70) (62, 36) (28, 70) width=5 stroke=text_dim dash=4,4;
+point (62, 104) name=a dot;
+point (96, 70) name=b dot;
+point (62, 36) name=c dot;
+point (28, 70) name=d dot;
+spline (178, 104) (212, 70) (178, 36) (144, 70) close width=5 stroke=text;
+point (178, 104) name=e dot;
+point (212, 70) name=f dot;
+point (178, 36) name=g dot;
+point (144, 70) name=h dot;
+```
+
+<!-- fig spline-ring -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -140 240 140" width="240" height="140">
+<rect x="0" y="-140" width="240" height="140" rx="0" fill="#04060a"/>
+<path d="M 62 -104 C 67.67 -98.33, 96 -81.33, 96 -70 C 96 -58.67, 73.33 -36, 62 -36 C 50.67 -36, 33.67 -64.33, 28 -70" fill="none" stroke="#808ca6" stroke-width="5" stroke-dasharray="4 4" stroke-miterlimit="10"/>
+<circle cx="62" cy="-104" r="2" fill="#f2f7ff"/>
+<circle cx="96" cy="-70" r="2" fill="#f2f7ff"/>
+<circle cx="62" cy="-36" r="2" fill="#f2f7ff"/>
+<circle cx="28" cy="-70" r="2" fill="#f2f7ff"/>
+<path d="M 178 -104 C 189.33 -104, 212 -81.33, 212 -70 C 212 -58.67, 189.33 -36, 178 -36 C 166.67 -36, 144 -58.67, 144 -70 C 144 -81.33, 166.67 -104, 178 -104 Z" fill="none" stroke="#f2f7ff" stroke-width="5" stroke-miterlimit="10"/>
+<circle cx="178" cy="-104" r="2" fill="#f2f7ff"/>
+<circle cx="212" cy="-70" r="2" fill="#f2f7ff"/>
+<circle cx="178" cy="-36" r="2" fill="#f2f7ff"/>
+<circle cx="144" cy="-70" r="2" fill="#f2f7ff"/>
+</svg>
+<!-- /fig -->
+
+闭合的曲线没有端点，`arrow=` 报"没有端点"，与闭合的 `line`、`circle` 同一条；首尾两点
+写在一处再 `close` 也报错，缝上没有东西可画。名字照旧能走一圈，`t = 1` 落在起点上。
 
 ### 矩形
 

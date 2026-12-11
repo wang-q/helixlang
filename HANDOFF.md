@@ -1,10 +1,10 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮把"此刻的框"读回来：坐标里写 `(ink.方位)` 就是到这一句为止的图框，十五个锚点与一
-个起了名的 `rect` 同一张表。手册第 184 页最后一例用这一对坐标画两道框，先套两个圆、再套"第一道
-框加后来那个圆"，现在画得出。账：15 章 59 / 16，其余三章未动。仓库没有远端，历史都在本地，
-commit 号看 `git log -1`。
+能力。这一轮把过点曲线收成圈：`spline … close` 多画一段走回第一个点，缝上的控制点隔着缝取邻点，
+所以绕过去只有一个切向；闭合的曲线没有端点，收不了箭头，却能 `fill`、起名、`(名字, t)` 走一圈。
+手册 15 章那例 `plot[smooth cycle]` 的双线因此画得出，账 15 章走到 60 / 15。仓库没有远端，历史都
+在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -19,9 +19,9 @@ commit 号看 `git log -1`。
   角上一个数沿斜边、一对数按轴。**`(ink.方位)` 是到这一句为止的框**：上面画过的每条图元合成
   的矩形，这一句自己不算，写过 `bbox` 之后答那个框、不再长。
 - **路径**：`line`（含 `|-` / `-|` 的拐弯）、`curve`、`spline`（一列点，每两点之间一段三次，
-  至少两个点）、`bend`（两端写同一个形状时是一个环）、`arc`、`parabola`、`sin` / `cos`、
-  `rect`、`circle`、`ellipse`、`grid`、`brace`、`edges`（一个起点挂几条边），加 `close` 与
-  `corner=`。
+  至少两个点，写 `close` 收成圈）、`bend`（两端写同一个形状时是一个环）、`arc`、`parabola`、
+  `sin` / `cos`、`rect`、`circle`、`ellipse`、`grid`、`brace`、`edges`（一个起点挂几条边），
+  加 `close` 与 `corner=`。
 - **形状**：`size=` / `r=` / `min=` / `minw=` / `minh=` / `inset=` / `through=` / `fit` /
   `rotate=` / `anchor=` / `outersep=`（十五个锚点词，与 `(名字.方位)` 同一张表）；边框除了
   盒子、圆与椭圆，还有四个多边形：`shape=diamond`（菱形过四条边的中点）、`shape=triangle`
@@ -66,32 +66,34 @@ commit 号看 `git log -1`。
 
 ## 这一轮
 
-**此刻的框是一个坐标**（`src/compile.rs` 的 `INK`、`grow_ink`、`place_of`、`box_shape`、
-`name_late`）。
+**`spline … close`**（`src/parse.rs` 的 `close` 旗标、`src/compile.rs` 的 `spline_item` /
+`spline_segs` / `spline_points`）。
 
-- `(ink.方位)` 与 `(ink)` 走的是形状表那一条路，所以十五个锚点、`(ink.30)`、`fit (ink)`、
-  裸 `(ink)` 的线端裁到边框全都现成。它不进 `Figure::names`：那张表收作者起的名字，而它每一
-  句都在动，答它的是编译器自己的一个盒子。
-- 量在语句之前：`emit` 一进来就把上次之后新画的图元并进盒子（`grow_ink`），所以画框的那一
-  句不在自己的框里。每条图元只量一次；源文本里没有 `ink` 的图一次都不量。
-- 写过 `bbox` 之后 `place_of` 直接答那个框。一条 `group clip=` 把组折成一条图元，`items`
-  会变短，那时把盒子清零重量——裁掉的不进图的尺寸。
-- `ink` 是留着的词（`name=ink` 报错）；用 `(ink.…)` 定角的框可以起名，名字在那一句末尾进表，
-  与 `group name=` 同一条，所以只给写在下面的语句用。
-- 动了的东西：`src/compile.rs`（上面五处，另把组盒子的那段换成 `box_shape`）。测试
-  `tests/current_box.rs` 12 条。文档：`HELIXLANG.md` §2.2 一段、§2.4 一条、§7 两行（顺带补上
-  上一轮漏掉的 `tests/frame.rs` 那行）；`DESIGN.md` 新节「此刻的框」+ 核对记录一行 +「还没有
-  的」删一条；`docs/topics/paths.md` 新卡「框住画过的东西」；09 重数那一节。
+- `close` 与 `line` 上的那个同一个读法：一个不写值的旗标，取出来以后不留在键里。它多画一段，
+  四点围一圈是四段；回来那段是画出来的三次，`closed` 后面那条零长的收口只告诉写出端这一笔
+  没有端点。
+- 缝上的邻点隔着缝取：首点的"前一个"是末点，末点的"后一个"是首点，所以缝上只有一个切向。
+  开口的照旧各当一次自己的邻点，旧金样一字未动。
+- 闭合的没有端点：`arrow=` 报"闭合的 `spline` 没有端点"（`no_ends`，与闭合的 `line` 同一句）；
+  首尾两点写在一处再 `close` 报"缝上没有东西可画"。名字照旧能走一圈，`t = 1` 落在起点上，
+  零长的收口不带偏参数。
+- 动了的东西：`src/parse.rs`（`Stmt::Spline` 加 `closed`）、`src/compile.rs`（四处），测试
+  `tests/spline.rs` 19 条（`close` 六条 + 原来十三条，其中 `close` 报错那条改成首尾重合的
+  写法）。文档：`HELIXLANG.md` §2.2 的表与「过点曲线」两段、§7 一条；`DESIGN.md` 的「过点
+  曲线」一段 + 核对记录一行 + 数据与绘图那行；`docs/topics/paths.md` 新卡「绕一圈」；
+  `09` 重数 15 章。
+- 交接单点名要核的 14 章两条（`let` 的路径语法 4 例、`insert path` / `append after command`
+  2 例）核过，**不是假缺口**，账不动，理由写进 `09` 的那一段：那一章缺的是路径语法的机制，
+  拿别的句子重画一张同样墨迹的图不算这一例画得出。
 
 ## 还差的
 
 - **`current path bounding box`（0 例）**：与 `ink` 同页的那个节点，量的是当前这条路，不是整
   张图。手册只提了一句，没有例子；`DESIGN.md`「还没有的」里等一张图。
-- **09 的缺口单比表少一条**：这一轮删掉 `current bounding box` 之后是九条、加起来 15，表里
-  16。差在旧账，与这一轮无关，没为它重数整章。
+- **09 的缺口单比表少一条**：九条加起来比 17 章那列少一条，差在旧账，没为它重数整章。
 - **`Implies` 相对端点的位置没核过**：PGF 把它的 tip end 记在端点之外 `2.06·a`
-  （`pgflibraryarrows.meta.code.tex:769`），这里一直是零（尖横跨端点）。第 178 页那三行只
-  量了尺寸。
+  （`libraries/pgflibraryarrows.meta.code.tex:769`），这里一直是零（尖横跨端点）。第 178 页
+  那三行只量了尺寸。
 - **两支正文字形的尖（16 章 10 例）**：`Computer Modern Rightarrow` 与 `Classical TikZ
   Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字。
 - **另几个输出模型**：`preaction` 里装两段子路径的两例（2）、`path fading`（2）、`remember
@@ -101,9 +103,9 @@ commit 号看 `git log -1`。
 - **`align=justify`（1）**：SVG 的 `textLength` 摊的是字距不是词距，排出来不是两边对齐。
 - **`foreach` 自己（2）**：与「图是数据不是程序」相抵，判过不做。
 - **组的 `rotate=` 转不动图案**、**字跟着 `scale=` 缩**、**梯形的两个角度键**、**飞镖自己那几个
-  锚点**、**尖不进包围盒**、**实心尖不裁线**、**`tabular`**、**`text` 这个锚点**、**闭合的过点
-  曲线**、**`cap angle=`**、**`ex` 还没进变量表**、**`above=` / `below=` 与 TikZ 同名不同义**、
-  **`rectangle split` 的三段以上**：都还在，判过的不重开。
+  锚点**、**尖不进包围盒**、**实心尖不裁线**、**`tabular`**、**`text` 这个锚点**、**一 stroke
+  里 line 接 curve 的接缝与圆角**、**`cap angle=`**、**`ex` 还没进变量表**、**`above=` /
+  `below=` 与 TikZ 同名不同义**、**`rectangle split` 的三段以上**：都还在，判过的不重开。
 - **09 里一处自相矛盾**：数法那一段把"单位算术"写成"另一种写法、图画得一样"，缺口单里又有一条
   「单位算术 `(2cm,-5mm+2pt)`（1）」（13 章）。
 - **`HELIXLANG.md` §9.1 那两条与现在 PDF 的口径对不上**（都还写着"等 `pdf.rs`"）。
@@ -115,12 +117,13 @@ commit 号看 `git log -1`。
 
 ## 下一轮的候选
 
-先核 14 章那两条是真是假：`let` 的路径语法（4 例）与 `insert path` / `append after command`
-（2 例）。两条都可能是写法糖——`let \p1=(a) in` 的用法多半是取一段文字再放进坐标，手写一遍
-是同一张图。
+先核 15 章 `path picture` 那两例能不能用 `group clip=` 画出同一张图（裁剪已经落地，`path
+picture` 就是"把路径当裁剪面、在里面画东西"）：能就是复议 +2，不能再谈要不要第二种填充模型。
 
-之后按账挑：15 章 `path picture`（2）要另一种填充模型；17 章的 `remember picture` 与
-`current page`（8）是最大的单项，要跨图的坐标，与"一张图一份 IR"相抵。
+之后按账挑：`shading=radial`（1）与 `path fading`（2）是同一个 paint server 家族，SVG 一边是
+`radialGradient`、一边是 `mask`；`decorate` 与阴影（2）要另一套装饰模型。17 章那 40 例里最大
+的两块是引号写法（判过不做）与 `remember picture` / `current page`（8，要跨图的坐标，与"一张
+图一份 IR"相抵）。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
@@ -145,8 +148,7 @@ $ python tools/manual.py 184 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的三处依据：`modules/pgfmoduleshapes.code.tex:1116-1123`（`current bounding box` 是
-  一个 `rectangle`，两个角读 `\pgf@picminx` 那一族）、`basiclayer/pgfcorepathusage.code.tex:78`
-  （`bbox` 之后停止计数）、`pgfmanual-en-tikz-actions.tex:1056-1074`（那两个框的手册原文）。
-  都在 `DESIGN.md` 的核对记录里。
+- 这一轮的两处依据：`libraries/pgflibraryplothandlers.code.tex:114-240`（`closedcurve` 隔缝取
+  邻点、末段走回首点才收口）、`:98-105`（`\pgfsetplottension` 的 `0.5×0.2775`）。都在
+  `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

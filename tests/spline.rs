@@ -188,18 +188,105 @@ fn the_same_point_twice_is_refused() {
     assert!(d[0].msg.contains("相邻两个点都在 (30, 30)"), "{}", d[0]);
 }
 
-/// 折角与蛇形都是两条直边之间的事，`spline` 没有直边，`close` 也没有地方收口。
+/// 折角与蛇形都是两条直边之间的事，`spline` 没有直边。
 #[test]
 fn the_keys_that_need_a_straight_edge_are_refused() {
     for (src, want) in [
         ("spline (0, 0) (30, 30) corner=4;", "没有顶角"),
         ("spline (0, 0) (30, 30) wave=4;", "没有直弦"),
-        ("spline (0, 0) (30, 30) close;", "闭合的过点曲线"),
     ] {
         let d = err(src);
         assert!(d[0].msg.contains("写不到一起"), "{}", d[0]);
         assert!(d[0].msg.contains(want), "{}", d[0]);
     }
+}
+
+/// `close` 多画一段：四个点围成一圈是四段三次，最后一段走回起点。
+#[test]
+fn a_closed_spline_returns_to_its_first_point() {
+    let fig = ok("spline (0, 0) (60, 40) (140, 20) (60, -40) close stroke=text;");
+    let (start, segs) = path(&fig);
+    assert_eq!(segs.len(), 4, "四点多一段：{segs:?}");
+    let (_, _, to) = cubic(segs.last().expect("一段"));
+    assert!(close(to, 0.0, 0.0), "末段回到起点：{to:?}");
+    assert!(close(start, 0.0, 0.0), "{start:?}");
+}
+
+/// 缝上的两个控制点隔着缝取邻点：首点的"前一个"是末点，末点的"后一个"是首点。
+/// 所以缝上只有一个切向，绕过去是顺的，不是折的。
+#[test]
+fn the_seam_takes_its_neighbours_across_the_ring() {
+    let fig = ok("spline (0, 0) (60, 40) (140, 20) (60, -40) close stroke=text;");
+    let (start, segs) = path(&fig);
+    let (c1, _, _) = cubic(segs.first().expect("一段"));
+    assert!(close(c1, 0.0, 80.0 / 6.0), "首点的前一个是末点：{c1:?}");
+    let (_, c2, _) = cubic(segs.last().expect("一段"));
+    assert!(close(c2, 0.0, -80.0 / 6.0), "末点的后一个是首点：{c2:?}");
+    // 切线在缝上相等：起点朝 c1 的方向与末段从 c2 进到起点的方向是同一支。
+    let out = (c1.x - start.x, c1.y - start.y);
+    let into = (start.x - c2.x, start.y - c2.y);
+    assert!(
+        (out.0 - into.0).abs() < 1e-2 && (out.1 - into.1).abs() < 1e-2,
+        "缝上只有一个切向：{out:?} {into:?}"
+    );
+}
+
+/// 闭合的曲线没有端点：写 `arrow=` 报出来，与闭合的 `line`、`circle` 同一条。
+#[test]
+fn a_closed_spline_has_no_ends_to_hang_an_arrow_on() {
+    let d = err("spline (0, 0) (60, 40) (140, 20) close arrow=\"-to\";");
+    assert!(d[0].msg.contains("闭合的 `spline` 没有端点"), "{}", d[0]);
+}
+
+/// 一张真图：手册第 178 页那条双线的闭合平滑曲线（`plot[smooth cycle]` 加
+/// `double`）。四点围一圈，圈上四段都是三次，缝上只有一个切向。
+#[test]
+fn a_closed_spline_wrapped_in_double_lines() {
+    let fig = ok(
+        "spline (0, 0) (60, 60) (60, 0) (0, 60) close stroke=text width=4 double=bg;",
+    );
+    let Some(Item::Path {
+        closed,
+        segs,
+        style,
+        ..
+    }) = fig.items.iter().find(|i| matches!(i, Item::Path { .. }))
+    else {
+        panic!("一条 `spline` 该画成 Item::Path：{:?}", fig.items);
+    };
+    assert!(closed, "`close` 写在图元上");
+    assert_eq!(segs.len(), 4, "四点四段：{segs:?}");
+    assert!(style.double.is_some(), "双线：{style:?}");
+}
+
+/// 闭合的曲线也是一个能走的名字：`(名字, t)` 从起点沿圈走，`t = 1` 回到起点，
+/// 收口那一段零长不把参数带偏。
+#[test]
+fn a_closed_spline_can_be_walked_by_its_name() {
+    let fig = ok(
+        "spline (100, 0) (0, 100) (-100, 0) (0, -100) close stroke=text name=ring;\n\
+         point (ring, 0.5) name=half dot;\n\
+         point (ring, 1) name=back dot;",
+    );
+    let dots: Vec<P> = fig
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Point { pos, .. } => Some(*pos),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(dots.len(), 2, "两个点：{dots:?}");
+    // 四个点对称摆，半圈正好落在第三个点 (-100, 0) 上；一圈回到起点。
+    assert!(close(dots[0], -100.0, 0.0), "半圈：{:?}", dots[0]);
+    assert!(close(dots[1], 100.0, 0.0), "一圈回到起点：{:?}", dots[1]);
+}
+
+/// 首尾写同一个点再 `close`：缝上没有东西可画，报出来。
+#[test]
+fn the_seam_written_twice_is_refused() {
+    let d = err("spline (0, 0) (60, 40) (0, 0) close;");
+    assert!(d[0].msg.contains("首尾两点都在 (0, 0)"), "{}", d[0]);
 }
 
 /// 第一个点是 `++`：这一句里它前面还没有点可量。
