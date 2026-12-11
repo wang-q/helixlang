@@ -30,7 +30,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
-| 15 Actions on Paths | 75 | 44 | 31 |
+| 15 Actions on Paths | 75 | 45 | 30 |
 | 16 Arrows | 111 | 96 | 15 |
 | 17 Nodes and Edges | 128 | 82 | 46 |
 
@@ -42,7 +42,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 之后涨 7（`Where and When Arrow Tips Are Placed` 一整节，其中四例是复议口径、三例是新能力），
 `fill=pgffillcolor` 之后涨 2（`Coloring` 的 #50 是复议、#54 是新能力），默认的 `shade`
 之后涨 2（两色 `fill=a..b` 与它是同一条坡，复议），`bend` 两端落在同一个形状上之后涨 1
-（自动机那一例的自环）：
+（自动机那一例的自环），`dashexpand` 之后涨 1（第 176 页那四条线）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -181,6 +181,10 @@ Explicitly` 里那一例是一台四个状态的自动机，两个自环写 `loo
 标注，都不缺；`shorten >=1pt` 不进图，两边的端点本来就落在边框上，TikZ 的尖离边框差 1pt。
 这一节因此是 13 / 0，17 章是 82 / 46。
 
+`dashexpand` 落地之后 15 章涨 1：`Actions on Paths` 里那一例是四条同图案、不同长的线
+（`pgfmanual-en-tikz-actions.tex:370-378`），四条都画得出，算出来的虚数组与第 176 页 PDF 里
+那四个逐位相同。15 章因此是 45 / 30。
+
 `spline`（过点曲线）一例也不涨：这五章里与它沾边的只有 15 章 `plot[smooth cycle]` 的双线
 那一例，而那一例同时缺"闭合"与"双线"，补上开口的过点曲线仍画不出那张图。`group name=`
 （组的盒子）同样一例不涨：这五章不围 scope 取包围盒（`local bounding box` 在
@@ -200,15 +204,14 @@ Coordinates」那两例缺的是树不暴露名字，不是缺一个盒子。
   `append after command`（2）、一条语句两段曲线（1）、圆角只给一个角或给在圆上（3）、
   `svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、
   属性动画（1）、`\pgfextra`（2）、soft path（1）。
-- **15 章**：`dash expand off`（1）、`double equal sign distance`（3）、`tips` 与箭头形状
+- **15 章**：`double equal sign distance`（3）、`tips` 与箭头形状
   （2）、pattern（3）、`shading=radial`（1）、`use as bounding box` 与 `trim left`（6）、
   页面级的 clip 与 fading（2）、`preaction` / `postaction`（6）、`decorate` 与阴影（2）、
   `plot[smooth cycle]` 的双线（1）、`path picture`（2）、一条语句里线段加圆（1）。
 
 这些不是「同一样东西的另一种写法」：`clip`、`path picture`、`preaction` 是另外的输出
 模型；`pattern` 要 SVG 的 `<pattern>`；`shading=radial` 要第二种 paint server；
-`use as bounding box` 是图与页的关系，不是图里的一条语句；`dash expand off` 要
-decorations 重排图案。
+`use as bounding box` 是图与页的关系，不是图里的一条语句。
 
 ## 17 章按小节
 

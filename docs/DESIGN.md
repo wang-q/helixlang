@@ -884,6 +884,27 @@ TikZ 的答案让"画出来"这一半成立，于是报错改成画：`geom::arr
   读它要排在这句的 `width=` 之后——两个键在 `apply_style_keys` 里的次序因此不是随意的。
   中心距不比线宽大时芯厚为零或负，报错并说出减剩多少。
 
+### 虚线的空档可以伸缩
+
+图案按原样重复时，最后一段短划被路径的尽头切掉一截。`dashexpand` 让空档分掉剩下的长度，
+短划保持写下的长度，TikZ 的 `dash expand off`（`pgfmanual-en-tikz-actions.tex:364-378`）。
+
+PGF 的算法四步（`tikz.code.tex:154-186`）：相位换成 `max(on − phase, 0)`，剩下的长度是
+`全长 − on + 2 × 新相位`，整段数取 `max(⌊剩下 ÷ (on + off)⌋, 1)`，空档取
+`max(剩下 ÷ 整段数 − on, off)`。相位换成 `on − phase` 就是"图案挪一段画"的来源：不写
+`dashphase` 时图案从空档起，所以开头与末尾各是一段空档，中间的短划都是整段。
+
+三处边界：
+
+- **量的是路径自己的长**，不是尖吃掉之后剩下的那截。TikZ 也是这样：手册那四条线的虚数组按
+  26/24/22/20pt 算，而画出来的线两端各短 0.3pt（各一支 `|`）。这里 `shortened` 在裁边之前
+  算长度，正是这个次序，所以一条虚线戴不戴尖，空档一样宽。
+- **只收一段画、一段空**。算式要的就是那两个数，多段的图案它重写成两段，其余的画会消失，
+  所以报错而不是照画。
+- **正好整除时只挪不伸**：长度是整段的倍数时，空档仍是写下的那个数，变的只有起点。
+
+图在 `topics/paths.md` 的「虚线」。
+
 ### 数圈：一个带值的键，不是一个开关
 
 `fillrule=` 的两个值与 TikZ 同义，只是 TikZ 把它写成两个不带值的开关——`nonzero rule`
@@ -1702,7 +1723,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `parabola` | `pgfmanual-en-tikz-paths.tex:691-785`、`basiclayer/pgfcorepathconstruct.code.tex:1261-1310` | 顶点默认在旧的当前点（`bend pos` 是 0），`parabola height` 是 `bend pos=.5` 加一个向上的偏移；两半各一条三次，系数 `.1125` / `.225` 是试出来的，这里换成精确的二次弧 |
 | 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1806` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape`；写在节点自己的选项里则总适用——`rotate=` 因此把字也转过去，只转边的是 `shape border rotate`（`:690-700`） |
 | `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换；七个名字（`tikz.code.tex:1577-1583`）各是一个固定的数，这里收成 `width=` 的七个取值 |
-| `dash pattern` | 同上 `:326-410` | `on` / `off` 交替的图案，初始 `solid`；`dash phase` 挪起点（`:340`），这里叫 `dashphase=`；十几个现成图案（`tikz.code.tex:1584-1601`）收成 `dash=` 的取值，带点的那些拿线宽当点长，所以读在 `width=` 之后；`dash expand off` 要 decorations（`:364`），不收 |
+| `dash pattern` | 同上 `:326-410` | `on` / `off` 交替的图案，初始 `solid`；`dash phase` 挪起点（`:340`），这里叫 `dashphase=`；十几个现成图案（`tikz.code.tex:1584-1601`）收成 `dash=` 的取值，带点的那些拿线宽当点长，所以读在 `width=` 之后；`dash expand off` 在 TikZ 里借 decorations 重排（`:364`），这里自己按长度算，叫 `dashexpand` |
 | `tips` | `pgfmanual-en-tikz-actions.tex:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点（我们这边也是了：`ir::Tip` 是十五种形之一，见 §10.2） |
 | `tips` 的取值与零长的路径 | `pgfmanual-en-tikz-arrows.tex:145`、`:150-193` | 五个值 `true` / `proper` / `on draw` / `on proper draw` / `never`（`false` 同 `never`），初始 `on draw`；子路径的坐标全在一处时尖画在那一点上、朝上，只有 `proper` 抑制它们（`:188-193`）；`cycle` 或 `circle` 出现时哪儿都不画（`:172-175`） |
 | `arrows.meta` 的默认尺寸 | `libraries/pgflibraryarrows.meta.code.tex:903-910` | `Stealth` 是 `length = +3pt 4.5 .8`（3pt 加 4.5 个线宽，外线宽按 .8 折算）、`width' = +0pt .75`（长度的 .75）、`inset' = +0pt .325`；`Kite` 是 `+3.6pt +5.4`、`width' .5`、`inset' .25`；`Triangle` 就是 inset 为 0 的 `Kite`；`Turned Square` 同宽同高 |
@@ -1756,6 +1777,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 混用与沿曲线裁边 | `pgfmanual-en-tikz-arrows.tex:1453-1460`、`:1147-1160`、`basiclayer/pgfcorearrows.code.tex:801` | 一端有一支 `flex` / `flex'` / `bend`，同端其余 `quick` 一并按 `flex`，起止两段各判；`flex` 的裁边沿曲线量（那里把 `\pgf@precise@shorteningtrue`），手册说 `quick` 则"变形"了曲线 |
 | 线端的回退量 | `basiclayer/pgfcorearrows.code.tex:806-824`、`:792`、`:804`；`pgfmanual-en-tikz-arrows.tex:1537-1569` | 每支尖贡献 `tip end − back end + sep`；`.` 之前那支按 `tip end + sep − line end` 算，`.` 把 `\ifpgf@arrow@after@line@end` 翻真以后只累总长、不再动线端；`. ` 由 `\pgf@dot@text` 认，手册说多个 `.` 时第一个赢（`:1559`）、写在 `.` 后的选项无效果（`:1569`） |
 | 尖填什么色 | `pgfmanual-en-tikz-arrows.tex:775-857`、`libraries/pgflibraryarrows.meta.code.tex:957-958`、`:975` | 实心尖先描后填，`fill` 不写即笔色（`color` 空着取描边色），`open` / `none` 不填，`pgffillcolor` 取路径的填充色（图形状态里的一个寄存器）；`Stealth` 的线端记在 `inset + yc − 0.25·线宽`，`yc` 是凹口处的斜接量，所以实心尖也裁线；第 199 页那一例（`length=10pt`、`ultra thick`）的线端比路径终点缩进约六个点 |
+| `dash expand off` | `frontendlayer/tikz/tikz.code.tex:154-186`、`pgfmanual-en-tikz-actions.tex:364-378` | 空档伸缩的四步：`phase' = max(on − phase, 0)`、`rest = 全长 − on + 2·phase'`、`n = max(⌊rest ÷ (on+off)⌋, 1)`、`off' = max(rest ÷ n − on, off)`，最后 `\pgfsetdash{{+on}{+off'}}{+phase'}`。第 176 页那四条线的 PDF 虚数组依次是 `[3.985 1.993]`、`[3.985 2.989]`、`[3.985 2.491]`、`[3.985 1.993]`，相位都是 3.985（1pt = 0.99628 大点）；按 26/24/22/20pt 的全长算，四步给出的数与它们逐位相同 |
 | CeTZ 的目标 | `ref/cetz-0.5.3/README.md:3`、`docs/overview.md:8`、`docs/tutorials/karl.mdx:5` | API 受 TikZ 与 Processing 影响；画布自动伸缩、up is positive；教程是 Karl 那篇的平行版 |
 | 菱形的尺寸与锚点 | `libraries/shapes/pgflibraryshapes.geometric.code.tex:236-276`、`:284-302`、`:328-341` | 两条半对角线是 `w/2 + aspect·h/2` 与 `w/2/aspect + h/2`；`north` / `east` / `south` / `west` 是四个顶点，四个斜词是 `(.5x, .5y)`；背景路径过 `(±(x−1.414·outer xsep), 0)` 与 `(0, ±(y−1.414·outer ysep))`——锚点带 `outer sep`、墨不带，差的是斜接量 |
 | 等腰三角形的尺寸与锚点 | 同上 `:1994`、`:2230-2290` | 顶角是键 `isosceles triangle apex angle`，初始 60°；九个方位词全部走 `\pgf@anchor@isosceles triangle@border`（射线与三角形求交），不是写死的点；背景路径是 `\apex → \lowerleft → \lowerright → close` |

@@ -928,8 +928,33 @@ line (20, 24) (220, 24) dash=20,10 dashphase=20 width=3 stroke=text;
 三条都是 200 长、图案 30，相位依次是 0、10、20。第一条从短划的头开始，第二条开头只剩半段，
 第三条开头是那 10 的空档。
 
-图案不按端点伸缩：200 长的线配 30 的图案，六整段之后剩 20，最后那段短划在坐标上收尾，该
-空的那 10 没有地方空了。
+图案不按端点伸缩：200 长的线配 30 的图案，六整段之后剩 20，最后那段短划在路径的尽头被切短。
+`dashexpand` 改这一处，短划保持写下的长度，空档分掉剩下的长度。TikZ 的 `dash expand off`
+（`pgfmanual-en-tikz-actions.tex:364`）。
+
+图案同时挪了一段画：不写 `dashphase` 时，路径从一段空档起，末尾也落在一段空档里。它只对
+一段画、一段空的图案有效，`dash=(20, 10, 4, 10)` 报错。
+
+```hxs
+rect (0, 0) (240, 96) fill=bg;
+line (20, 76) (215, 76) dash=20,10 width=3 stroke=text_dim;
+line (20, 58) (215, 58) dash=20,10 dashexpand width=3 stroke=text;
+line (20, 34) (205, 34) dash=20,10 width=3 stroke=text_dim;
+line (20, 16) (205, 16) dash=20,10 dashexpand width=3 stroke=text;
+```
+
+<!-- fig expand -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -96 240 96" width="240" height="96">
+<rect x="0" y="-96" width="240" height="96" rx="0" fill="#04060a"/>
+<path d="M 20 -76 L 215 -76" fill="none" stroke="#808ca6" stroke-width="3" stroke-dasharray="20 10" stroke-miterlimit="10"/>
+<path d="M 20 -58 L 215 -58" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-dasharray="20 10.71" stroke-dashoffset="20" stroke-miterlimit="10"/>
+<path d="M 20 -34 L 205 -34" fill="none" stroke="#808ca6" stroke-width="3" stroke-dasharray="20 10" stroke-miterlimit="10"/>
+<path d="M 20 -16 L 205 -16" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-dasharray="20 14.17" stroke-dashoffset="20" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+上面一对是 195 长，下面一对是 185 长。不写 `dashexpand` 的两条，末段短划被路径的尽头切到
+15 与 5；写了的每段都是 20，空档各是 10.71 与 14.17。
 
 一条语句是一条路径，图案沿整条走。折线在拐角处不停表，转角落在哪一段就画哪一段，那一段
 跟着弯过去。要让图案在角上正好接上，只能挑一个与路径长相配的图案，或者把角写成两句。
@@ -1287,8 +1312,6 @@ rect (24, 24) (216, 136) stroke=text_dim;
   `sin` / `cos`。
 - **`double equal sign distance`**：按等号两条横线的间距取数，TikZ 用它模仿等号；它是一套
   字号与间距的换算，不是这里的一个数。
-- **`dash expand off`**：把空档拉伸到正好铺满整条路径（`pgfmanual-en-tikz-actions.tex:364`），
-  要 decorations 的重排；图案在这里按长度重复，不伸缩。
 - **`\path[tips]` 与箭头的其他形状**：箭头只有一种，长在描边上（`:636` 是只画尖的那种
   写法）；TikZ 的箭头形状与伸缩在 §16，不在这两章。
 - **钻洞**：`evenodd` 能让自穿路径的中段空出来，但一条语句只有一条连续路径，手册那种

@@ -6829,7 +6829,7 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 66] = [
+pub const KEY_NAMES: [&str; 67] = [
     "stroke",
     "fill",
     "width",
@@ -6889,6 +6889,7 @@ pub const KEY_NAMES: [&str; 66] = [
     "bendpos",
     "height",
     "dashphase",
+    "dashexpand",
     "clip",
     "label",
     "labelmath",
@@ -7921,6 +7922,36 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if let Some(n) = keys.num("dashphase", diags) {
         style.dashphase = n;
     }
+    // `dashexpand` is TikZ's `dash expand off`: the gaps stretch so that the
+    // pattern fills the path. The arithmetic wants one on and one off, so a
+    // pattern of more parts, or none at all, is refused here rather than
+    // quietly drawn as if the key were not there.
+    if let Some(k) = keys.take("dashexpand") {
+        if k.value.is_some() {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`dashexpand` 是裸标志，不写值".to_string(),
+            });
+        }
+        match style.dash {
+            Some(d) if d.parts().len() == 2 => style.dashexpand = true,
+            Some(_) => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg:
+                    "`dashexpand` 只对一段画、一段空的图案有效：它要把图案重写成那两段，\
+                      `dash=(20, 10, 4, 10)` 的第二段画会被吞掉"
+                        .to_string(),
+            }),
+            None => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`dashexpand` 要与 `dash=` 一起写：它说的是那个图案的空档怎么分"
+                    .to_string(),
+            }),
+        }
+    }
     if let Some(k) = keys.take("arrow") {
         match k.value {
             Some(Value::Str(ref spec)) => {
@@ -8144,6 +8175,47 @@ fn legs_said(steps: &[Leg]) -> String {
     }
     out.join(" / ")
 }
+
+/// Widens the gaps of a dash pattern so that the pattern fills the path.
+///
+/// TikZ's `dash expand off` (`tikz.code.tex:154-186`): the dashes keep the
+/// length they were written with and the gaps take up the slack, so the last
+/// dash is a whole one instead of one cut short by the end of the path. `len`
+/// is the path's own length, before the tips are given their share. Both the
+/// pattern and the phase come out changed — the pattern starts one dash in —
+/// and both are what the writer hands to SVG, so nothing downstream has to
+/// know the key was written.
+fn stretched(item: &mut Item, len: f32) {
+    let Some(style) = style_mut(item) else {
+        return;
+    };
+    if !style.dashexpand {
+        return;
+    }
+    let Some(dash) = style.dash else {
+        return;
+    };
+    if let Some((dash, phase)) = dash.stretched(len, style.dashphase) {
+        style.dash = Some(dash);
+        style.dashphase = phase;
+    }
+}
+
+/// The style of an item that has one to give: everything with a stroke.
+fn style_mut(item: &mut Item) -> Option<&mut Style> {
+    match item {
+        Item::Line { style, .. }
+        | Item::Curve { style, .. }
+        | Item::Arc { style, .. }
+        | Item::Wedge { style, .. }
+        | Item::Rect { style, .. }
+        | Item::Path { style, .. }
+        | Item::Circle { style, .. }
+        | Item::Ellipse { style, .. } => Some(style),
+        _ => None,
+    }
+}
+
 /// Gives up the end of a path that an open arrow tip would leave visible.
 ///
 /// TikZ shortens every path that carries a tip; here only the paths where it
@@ -8158,6 +8230,11 @@ fn legs_said(steps: &[Leg]) -> String {
 /// A tip longer than the last segment stops at that segment's far point: TikZ
 /// eats whole segments and warns, which is a second pass this does not do.
 fn shortened(mut item: Item) -> Item {
+    // The path's own length, before the tips are given their share: that is
+    // the length TikZ measures the dash pattern against, so a dashed line
+    // wearing a tip keeps the pattern it would have had without one.
+    let len = geom::resolve(&item).map_or(0.0, |p| geom::length(&p));
+    stretched(&mut item, len);
     let (style, closed) = match &item {
         Item::Line { style, closed, .. } => (*style, *closed),
         Item::Curve { style, .. } => (*style, false),
@@ -8171,7 +8248,6 @@ fn shortened(mut item: Item) -> Item {
     // A path with no length has nothing to give up — cutting it would only move
     // an arc's angles — and `tips=` can drop the heads altogether; either way
     // the geometry stays exactly as written.
-    let len = geom::resolve(&item).map_or(0.0, |p| geom::length(&p));
     if len <= 0.0 || !style.heads_drawn(len) {
         return item;
     }

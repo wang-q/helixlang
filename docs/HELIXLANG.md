@@ -556,6 +556,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `width` | 数（逻辑像素），或一个名字：`ultra-thin` `very-thin` `thin` `semithick` `thick` `very-thick` `ultra-thick`，依次是 0.1 到 1.6pt，TikZ 的七个命名线宽 | `1.0` |
 | `dash` | 一串长度，交替画与不画（`a,b` 或 `(a,b,c,d)`），或一个名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案 | `solid` |
 | `dashphase` | 数（仅虚线）：图案从第几段开始，TikZ 的 `dash phase`；SVG 的 `stroke-dashoffset` 数的也是这个距离，数照抄 | `0` |
+| `dashexpand` | 裸标志（仅虚线，且图案是一段画、一段空）：空档伸缩，图案正好铺满整条路径，TikZ 的 `dash expand off`。短划保持写下的长度，开头与末尾各留一段空档 | 不写即图案原样重复，末段被路径的尽头切短 |
 | `angle` | 度（仅 `bend`）：两端对称的弓形，等于 `out=angle in=180−angle`，即 TikZ 的 `bend left=angle`；正数往行进方向的左侧拐 | `30` |
 | `out` / `in` | 度（仅 `bend`）：`out` 是起点那个控制点、`in` 是终点那个，都从弦量，正数朝行进方向的左侧；两端在一处时没有弦，改从横轴量。不写 `in` 时取 `180 − out`。TikZ 的 `out=` / `in=` 默认是绝对角，要写 `relative` 才是这个读法 | `30` / `180 − out` |
 | `looseness` | 数（仅 `bend`）：控制点离端点的距离乘几倍，TikZ 的 `looseness`；1 时 `out` 与 `in` 相差 90° 正好一段四分之一圆 | `1` |
@@ -1997,8 +1998,9 @@ Style {
     stroke: Option<Color>,
     fill: Option<Color>,
     width: f32,
-    dash: Option<(f32, f32)>,
-    dashphase: f32,      // 图案从第几段开始，TikZ 的 dash phase
+    dash: Option<Dash>,     // 一串 on/off，最多四对（§2.3）
+    dashphase: f32,         // 图案从第几段开始，TikZ 的 dash phase
+    dashexpand: bool,       // 空档伸缩，图案正好铺满路径，TikZ 的 dash expand off
     arrow: Arrow,        // No / Start / End / Both
     cap: Cap,            // Butt / Rect / Round
     join: Join,          // Miter / Round / Bevel
@@ -2359,6 +2361,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 字盒的高与深 | `textheight=` 与 `textdepth=` 换掉量出来的字盒（两个数各管一边、宽一个数不动）、字跟着盒子下沿走一半、高与深都写 0 是一条线、`minh=` 仍取大的、`base` 锚点跟着挪、公式也认、圆按新盒子长半径、负数与非数被拒、没有字的形状没有字盒 | `tests/text_height.rs` |
 | 墨 | 一条语句自己有没有墨、`fill=` 不出边框、`style=` 算说过话、字也算墨、`stroke=none`、箭头要有一条描边、`opacity` 与补的那条墨 | `tests/ink.rs` |
 | 有名字的线宽与虚线 | 七个名字各是各的点数、名字与它的数画出同一张图、负数与不认识的名字报错、十三个图案各自的对数与间隔、带点的图案点长取自线宽、四个数的图案原样写进 `stroke-dasharray`、`solid` 是没有图案、奇数个与太长的图案被拒 | `tests/style.rs` |
+| 虚线铺满 | 空档分掉剩下的长度、图案挪一段画、正好整除时只挪不伸、量的是路径自己的长（戴不戴尖一样）、圆按周长、手册第 176 页那四条线的四个数、多段图案与没有图案与写了值各自报错 | `tests/dash_expand.rs` |
 | 形状自己转 | 盒子转过去还是那个盒子（四条边、中点不动、角各转了那个角）、字跟着转（正负都写）、方位词与角度坐标跟着转、连线仍停在转过的边上、组的转向叠在上面、转轴是写下的那个点（`anchor=west` 钉住西边中点）、两个角与 `fit` 绕中心、椭圆转成四段曲线且点在曲线上、`circle` 不收、零度一个字节不动、边界跟着转、`style=` 里能写、列表被拒 | `tests/rotate.rs` |
 | 椭圆 | `size=` 是两条轴的全长、字撑开时半轴乘 `√2`（四角落在曲线上）、写死的尺寸按四角判、`min=` 是半轴的下限、边词/角词/角度三种方位、横线与斜线停在曲线上、`fit`、转过成四段曲线、默认墨、`<ellipse>` | `tests/ellipse.rs` |
 | 四条多边形边框 | 菱形过四条边的中点、三角形的顶在盒子上边中点、飞镖的尖在东沿中点且凹口按尾角 135° 进去、梯形的上边是盒子的宽而底比顶宽 `2·半高·cot 60°`、方位词落在边上（菱形 `north_east` 是边中点、三角形的 `east` 是斜边上的点、飞镖的 `west` 在凹口上、梯形的八个边角词与 `north` / `south` 同处）、角度是射线与边求交、线停在多边形的边上、字撑开按各自的规矩（菱形 `宽+高` 见方、三角形顶角 60°、飞镖尖角 45°、梯形不长）、写死的尺寸装不下字就报错、`anchor=` 按边挂、`outersep=` 只推锚点、`rotate=` 带着边框转、`borderrotate=` 只转边框且与 `rotate=` 叠着走、盒子与圆不收它、裁切取多边形、标注挂在边上、`corner=` 与不认识的词各自报错、`shape=box` 与不写同图 | `tests/shape.rs` |

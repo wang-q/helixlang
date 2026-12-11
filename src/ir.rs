@@ -598,6 +598,32 @@ impl Dash {
     pub fn parts(&self) -> &[f32] {
         &self.parts[..self.len as usize]
     }
+
+    /// This pattern with its gap widened so that it fills a path of `len`, and
+    /// the phase that goes with it.
+    ///
+    /// TikZ's `dash expand off` (`tikz.code.tex:154-186`): the dashes keep the
+    /// length they were written with and the gaps take up the slack, so no dash
+    /// is cut short by the end of the path. The phase moves one whole dash in,
+    /// which starts the path inside the first gap and ends it inside the last.
+    ///
+    /// `None` for a pattern that is not one on and one off: the arithmetic
+    /// needs exactly those two numbers, and TikZ's key says the same.
+    pub fn stretched(self, len: f32, phase: f32) -> Option<(Self, f32)> {
+        let parts = self.parts();
+        if parts.len() != 2 {
+            return None;
+        }
+        let (on, off) = (parts[0], parts[1]);
+        let phase = (on - phase).max(0.0);
+        // What is left once the path has started inside the pattern and given
+        // up its last whole dash: the gaps divide this into whole periods.
+        let rest = len - on + 2.0 * phase;
+        let period = on + off;
+        let n = (rest / period).floor().max(1.0);
+        let off = (rest / n - on).max(off);
+        Some((Self::of(&[on, off])?, phase))
+    }
 }
 
 /// Style of a stroked or filled shape.
@@ -613,6 +639,9 @@ pub struct Style {
     pub dash: Option<Dash>,
     /// How far into the dash pattern the path starts: PGF's `dash phase`.
     pub dashphase: f32,
+    /// Whether the gaps of the pattern stretch so that it fills the path:
+    /// TikZ's `dash expand off`.
+    pub dashexpand: bool,
     /// Arrow heads.
     pub arrow: Arrow,
     /// Which shapes those heads are; empty means the default triangle.
@@ -651,6 +680,7 @@ impl Default for Style {
             width: 1.0,
             dash: None,
             dashphase: 0.0,
+            dashexpand: false,
             arrow: Arrow::No,
             heads: Heads::NONE,
             tips: Tips::Always,
