@@ -34,7 +34,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 章 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 45 | 3 |
-| 14 Syntax for Path Specifications | 55 | 35 | 20 |
+| 14 Syntax for Path Specifications | 55 | 38 | 17 |
 | 15 Actions on Paths | 75 | 69 | 6 |
 | 16 Arrows | 111 | 100 | 11 |
 | 17 Nodes and Edges | 128 | 115 | 13 |
@@ -71,7 +71,8 @@ node` 之后涨 1（`Syntax of the Node Command` 里那张 "ABCD"，见下），
 见下），`curve` 接成一条之后涨 1（第 156 页两段相接的那幅，见下），复议折线转曲线的接续角
 磨圆之后涨 1（四例里剩下那例，`curve` 链画出同一张图，见下），复议 `barycentric` 之后 13 章
 涨 1（第 140 页那张三角形与十个标签，三个角的加权和写成 `$( … )$，见下），复议 `tangent cs`
-之后 13 章涨 1（第 143 页那张切线与两个切点，两个点是 `$( … )$ 折出的闭式，见下）：
+之后 13 章涨 1（第 143 页那张切线与两个切点，两个点是 `$( … )$ 折出的闭式，见下），复议
+路径中途的选项之后 14 章涨 3（第 153 页那四例里改判的三例，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -417,6 +418,18 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 `a_tangent_from_a_point_to_a_circle_is_two_folds` 钉着两个点与"半径垂直于切线"）。13 章因此
 是 45 / 3。
 
+14 章开头那四例（第 153 页，`pgfmanual-en-tikz-paths.tex:37-74`）这一轮逐张照 PDF 的矢量核过，
+四张都画得出，缺口单里那一项（记 3 条）因此清零：前两例（`:37-41` 的开关、`:49-53` 把它放进
+花括号）印出来是同一张折线，`(0,0)` 起、五个顶点，四个角里两个圆两个尖。开关管的是被走到
+那个角——`\pgfpathlineto` 先把记号塞进路径再追加线段（`pgfcorepathconstruct.code.tex:181`），
+记号记的顶点是下一个坐标（`pgfcorepathprocessing.code.tex:396-405`），所以 `(1,1)` 与 `(3,0)`
+仍是尖的，圆的是 `(2,0)` 与 `(3,1)`。这里写成一句 `line … corner=(0, 8.44, 8.44, 0)`；第 153
+页量得两个切点各距顶点 4pt（= 8.44px）、控制点 0.5523·4pt，与 `geom::rounded` 逐点相同。第三例
+（`:61-65`）两个 `color=` 只有后一个算数，整条是蓝的，就是一句 `stroke=#0000ff`——这一例原来
+就记在能画里。第四例（`:70-74`）是手册自己说的"拆成几条 `\path`"，三句 `line`、黑红蓝各一段、
+端点接在前一句的末端。四张钉进 `tests/path_options.rs`，做法在 `DESIGN.md` 的「一个角一个数」。
+这一节因此是 4 / 0，14 章是 38 / 17。
+
 13、14 章那两列是按小节粗核的（13 章这一轮把上面那一小节逐个点过），复议时会有一两例的
 出入；15 章逐个点过；17 章是新数的，判据见上面那几条口径，出入同样在一两例之内。
 
@@ -427,10 +440,10 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 - **13 章**：自定义坐标系（1）、`name intersections` 的通用版（1）、`[turn]` 接在弧后面与写在
   `controls` 里的两例（2）。`barycentric`（1）与 `tangent cs:`（1）这两轮判成假缺口，见下。
   这几条加起来比表里多一条，差在 `xyz` 那一节（表按 5 扣、实际挡住 6 例），见上面那一段。
-- **14 章**：一条语句里的 move-to（1，`current subpath start` 那个名字）、路径中途改选项与
-  作用域（3）、`insert path` 与
+- **14 章**：一条语句里的 move-to（1，`current subpath start` 那个名字）、`insert path` 与
   `append after command`（2）、`svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、
-  `let` 的路径语法（4）、属性动画（1）、`\pgfextra`（2）、soft path（1）。
+  `let` 的路径语法（4）、属性动画（1）、`\pgfextra`（2）、soft path（1）。路径中途改选项
+  与作用域那一项这一轮清零（四例全画得出，见上）。
 
   「Rounding Corners」那 4 例（手册 157–158 页，`pgfmanual-en-tikz-paths.tex:390-421`）逐例
   照图核过，旧账记的「圆角只给一个角或给在圆上（3）」判错了：`:399-404` 的直角折线配
@@ -447,7 +460,7 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
   末段各一段三次——逐点对上手册的矢量（1cm = 60），`tests/corner.rs` 的
   `a_line_to_curve_join_is_one_curve_chain` 钉着。补"一条语句里直线段接曲线段"的路径语法
   （与 `let`、`insert path` 同族）没有必要：画的是同一张图，不是那个写法。14 章因此是
-  35 / 20。
+  38 / 17。
 
   「一条语句两段曲线」那一例（`pgfmanual-en-tikz-paths.tex:329-335`，第 156 页）这一轮收了。
   `curve` 现在能接一串三次：头四个坐标一段，之后每三个坐标多一段，整条是一条 `Item::Path`，

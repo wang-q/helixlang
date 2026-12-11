@@ -768,6 +768,19 @@ TikZ 的第二种用法是在路径中间开关：`[rounded corners=10pt] -- …
 的两端不是角，四个点两个数，闭合的四个点四个数；对不上就报错，不按前几个数画。几何函数
 因此按**顶点**收一列内缩量，端点补零，与它已经按顶点编号的分段循环对得上。
 
+手册第 153 页开头那四例是同一件事的四种写法，逐张照 PDF 的矢量核过（1cm = 60px）。前两例
+（`pgfmanual-en-tikz-paths.tex:37-41` 的开关、`:49-53` 把它放进花括号）印出来是同一张折线。
+开关管的是被走到的那个角：`\pgfpathlineto` 先把"圆这个角"的记号塞进路径、再追加线段
+（`pgfcorepathconstruct.code.tex:181`），记号记的顶点是下一个坐标
+（`pgfcorepathprocessing.code.tex:396-405`）；所以 `-- (1,1) [rounded corners]` 里的 `(1,1)`
+仍是尖的，圆的是它后面那个 `(2,0)`。这一句写成 `corner=(0, 8.44, 8.44, 0)`：裸 `rounded
+corners` 的 4pt 落在中间两个角上，两端写零。
+
+后两例是整条路径的选项。`[color=red] … [color=blue]` 只有后一个算数
+（`pgfmanual-en-tikz-paths.tex:55-59`），而这里的颜色是语句的属性，所以第三例就是一句
+`line … stroke=#0000ff`，五段直线、没有一个弧。手册自己写出的"拆成几条 `\path`"是第四例：
+三句 `line`，黑红蓝各一段，端点接在前一句的末端。
+
 `rect` 只收一个数。它的四角按构造一样，会不一样的是"一个盒子"，那就不是盒子了；四角不同的
 形状写成闭合的四点 `line`，与 `rect` 转过之后走的那条路是同一条。
 
@@ -2325,6 +2338,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | `rounded corners` | `pgfmanual-en-tikz-paths.tex:385`、`:390-393`、`:399-404`、`:406-415`、`:419-421`；`tikz.code.tex:282` | 参数是 **inset**，不是半径；裸 `rounded corners` 默认 4pt；inset 不随 `scale` 缩；中途开关写成列表，`0` 即 `sharp corners`；四例都画得出，第一例 `:391` 的 `line-to` 转 `curve-to` 接续角用 κ 三次写进一条 `curve` 链（第 157 页谷底那段弧，`tests/corner.rs` 钉着） |
 | 一条路径接两段 `curve-to` | `pgfmanual-en-tikz-paths.tex:329-335`、`:945`；手册第 156 页 | `.. controls (c) .. p .. controls (d) and (e) .. q` 是一条路径、一次描边，接缝按 `line join` 补角；省略 `and` 时第二个控制点取第一个（`paths.tex:326-327`）。PDF 量出那两段的控制点是 `(1,1)`、`(1,1)` 与 `(5,0)`、`(5,1)`，墨迹框 `(0,0)`–`(5,1)`；`curve` 接成一条后逐点对上（1cm = 60），`tests/curve_chain.rs` 钉着 |
 | `rounded corners` 的直角弧 | `pgfcorepathprocessing.code.tex:396-416`；手册第 158 页 `:399-404` | 10pt inset 在直角上切出的四分之一圆，圆心恰是手册那枚 `(10pt,15pt)` 灰细圆的圆心；`tests/corner.rs` 钉着切点与两个控制点 |
+| 路径中途的选项 | `pgfmanual-en-tikz-paths.tex:37-74`；第 153 页 PDF 的矢量；`basiclayer/pgfcorepathconstruct.code.tex:181`、`basiclayer/pgfcorepathprocessing.code.tex:396-405` | 四例是四种写法、三张图：前两例同图（`:37-41` 的开关与 `:49-53` 的花括号），开关落在**被走到**的角上（记号先入路径、顶点取下一个坐标），两个切点各距顶点 4pt = 8.44px、控制点 0.5523·4pt；第三例（`:61-65`）两个 `color=` 只有后一个算数，整条蓝；第四例（`:70-74`）是手册自己拆的三句，黑红蓝各一段。`tests/path_options.rs` 钉着 |
 | `\pgfsetcornersarced` | `basiclayer/pgfcorepathconstruct.code.tex:64` | 记的是 `{x}{y}` 两个内缩量 |
 | 圆角的控制点 | `basiclayer/pgfcorepathprocessing.code.tex:396-416` | `C1 = P0 + 0.5522847·(顶点−P0)`；直角即 κ 圆弧，非直角 "not as nice"（`paths.tex:417`） |
 | 闭合路径的首角 | 同上 `:437` | `\pgfprocess@specialroundclose` 也圆第一个顶点，起点被挪到切点 |
