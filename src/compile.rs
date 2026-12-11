@@ -8954,12 +8954,11 @@ fn paint_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Paint>> {
 
 /// The tile `pattern=` names.
 ///
-/// Three of the library's twelve form-only tiles, and no more: those three are
-/// what the manual's own examples pave a shape with, and a tile nobody has
-/// drawn against would be a shape made up here rather than read
-/// (`docs/DESIGN.md`「图案」). A name outside the three is an error rather than
-/// an empty pavement, because a pattern that silently drew nothing would look
-/// like a shape that was never filled.
+/// Five of the library's tiles, and no more: those five are what the manual's own
+/// examples pave a shape with, and a tile nobody has drawn against would be a
+/// shape made up here rather than read (`docs/DESIGN.md`「图案」). A name outside
+/// them is an error rather than an empty pavement, because a pattern that
+/// silently drew nothing would look like a shape that was never filled.
 fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
     let name = match &k.value {
         Some(Value::Ident(name)) => name.as_str(),
@@ -8967,7 +8966,8 @@ fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`pattern=` 要一个名字：`dots`、`fivepointed-stars` 或 `bricks`"
+                msg: "`pattern=` 要一个名字：`dots`、`fivepointed-stars`、`bricks`、\
+                      `horizontal-lines-light-blue` 或 `crosshatch-dots-light-steel-blue`"
                     .to_string(),
             });
             return None;
@@ -8977,6 +8977,10 @@ fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
         "dots" => Tile::Dots,
         "fivepointed-stars" => Tile::Stars,
         "bricks" => Tile::Bricks,
+        // The library's two inherently coloured tiles, whose own pictures paint
+        // a backdrop as well as their marks.
+        "horizontal-lines-light-blue" => Tile::LinesLightBlue,
+        "crosshatch-dots-light-steel-blue" => Tile::DotsLightSteelBlue,
         "none" => {
             diags.push(Diag {
                 line: k.line,
@@ -8986,18 +8990,26 @@ fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
             });
             return None;
         }
-        // The three names are also what a typo is measured against, so a near
-        // miss gets the same "did you mean" a colour name does.
+        // The names are also what a typo is measured against, so a near miss gets
+        // the same "did you mean" a colour name does.
         _ => {
-            let hint = nearest(name, &["dots", "fivepointed-stars", "bricks"])
+            let names = [
+                "dots",
+                "fivepointed-stars",
+                "bricks",
+                "horizontal-lines-light-blue",
+                "crosshatch-dots-light-steel-blue",
+            ];
+            let hint = nearest(name, &names)
                 .map(|n| format!("，是不是 `{n}`？"))
                 .unwrap_or_default();
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "没有叫 `{name}` 的图案{hint}：这里只收了 `dots`、\
-                     `fivepointed-stars` 与 `bricks`"
+                    "没有叫 `{name}` 的图案{hint}：这里只收了 `dots`、`fivepointed-stars`、\
+                     `bricks`、`horizontal-lines-light-blue` 与 \
+                     `crosshatch-dots-light-steel-blue`"
                 ),
             });
             return None;
@@ -9005,6 +9017,34 @@ fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
     };
     Some(tile)
 }
+
+/// The circular names of the fadings library, and where their ramp starts.
+///
+/// Each is declared with its stops in `bp` over a 25bp disc, and PGF fits that
+/// disc onto the box's inscribed ellipse, so a stop's fraction of the way out is
+/// the number of `bp` over 25 (`libraries/pgflibraryfadings.code.tex:39-57`).
+/// The ring's three stops are `solid`, then the middle of the short gap inwards,
+/// then the edge, which is where the writer puts them.
+///
+/// The spellings are the library's, spaces and all: `fading=` takes them inside
+/// quotes because a bare word here has no spaces and no trailing number.
+fn radial_fading(name: &str) -> Option<Fading> {
+    Some(match name {
+        "circle with fuzzy edge 10 percent" => Fading::Circle { solid: 0.90 },
+        "circle with fuzzy edge 15 percent" => Fading::Circle { solid: 0.85 },
+        "circle with fuzzy edge 20 percent" => Fading::Circle { solid: 0.80 },
+        "fuzzy ring 15 percent" => Fading::Ring { solid: 0.85 },
+        _ => return None,
+    })
+}
+
+/// The four radial names, as `fading=` wants them and as an error lists them.
+const RADIAL_NAMES: [&str; 4] = [
+    "\"circle with fuzzy edge 10 percent\"",
+    "\"circle with fuzzy edge 15 percent\"",
+    "\"circle with fuzzy edge 20 percent\"",
+    "\"fuzzy ring 15 percent\"",
+];
 
 /// One colour by name, with `@alpha` allowed — the reading `color=` gets,
 /// factored out for the inks a string may name inside itself.
@@ -9224,6 +9264,16 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
         // here both orders land in the same place for the same reason.
         match color_of(&k, diags) {
             Some(Some(c)) => match &mut style.fill {
+                Some(Paint::Pattern { tile, .. }) if tile.backdrop().is_some() => {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "这块瓦片自带颜色（库里的 `inherently colored` 那几块），\
+                              `patterncolor=` 换不掉它；要一种颜色的图案写 `dots` 或 \
+                             `bricks`"
+                            .to_string(),
+                    });
+                }
                 Some(Paint::Pattern { color, .. }) => *color = c,
                 _ => diags.push(Diag {
                     line: k.line,
@@ -9640,10 +9690,11 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             msg: "`shadowscale=` 要有 `shadow`：它只说影比原形大多少".to_string(),
         });
     }
-    // `fading=` is TikZ's `path fading` with the four straight names of the
-    // fadings library, and `fadingangle=` its `fading angle`. Both are read here
-    // and both are refused where they would change nothing: a ramp needs a
-    // shape to be fitted over, and an angle needs a ramp to turn.
+    // `fading=` is TikZ's `path fading`: the four straight names of the fadings
+    // library, the four circular ones, or `none`; `fadingangle=` is its `fading
+    // angle`. Both are read here and both are refused where they would change
+    // nothing: a ramp needs a shape to be fitted over, and an angle needs a
+    // straight ramp to turn.
     let angle_key = keys.take("fadingangle");
     let mut angle = 0.0;
     let mut angle_ok = false;
@@ -9664,21 +9715,56 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     match keys.take("fading") {
         Some(k) => match k.value {
             Some(Value::Ident(ref word)) if word == "none" => {}
-            Some(Value::Ident(ref word)) => match Side::of(word) {
-                Some(side) => style.fading = Some(Fading { side, angle }),
+            Some(Value::Ident(ref word)) => {
+                if let Some(side) = Side::of(word) {
+                    style.fading = Some(Fading::Side { side, angle });
+                } else {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: format!(
+                            "`fading={word}` 不认识；四个方向是 `south` `north` `east` \
+                             `west`（这个方向淡掉），径向的四个要放进引号、照库里的名字\
+                             写：{}；`none` 表示不淡",
+                            RADIAL_NAMES.join("、")
+                        ),
+                    });
+                }
+            }
+            // The circular names of the fadings library hold spaces and end in
+            // a number, so they are written the way the library spells them,
+            // inside quotes — the same treatment an arrow style gets.
+            Some(Value::Str(ref name)) => match radial_fading(name) {
+                Some(fade) => {
+                    // A circular ramp is fitted to the box's two half-axes; a
+                    // turned one would want another ellipse, and no example
+                    // asks for it, so the key is refused instead of ignored.
+                    if let Some(k) = angle_key.filter(|_| angle_ok) {
+                        diags.push(Diag {
+                            line: k.line,
+                            col: k.col,
+                            msg: "`fadingangle=` 只转四个方向词写的那条直坡；径向的淡出\
+                                  铺在框的内接椭圆上，这里不给它转角"
+                                .to_string(),
+                        });
+                    }
+                    style.fading = Some(fade);
+                }
                 None => diags.push(Diag {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "`fading={word}` 不认识；四个方向：`south`（往下淡掉）`north` \
-                         `east` `west`，或 `none` 表示不淡"
+                        "`fading=\"{name}\"` 不认识；径向的四个名字是 {}",
+                        RADIAL_NAMES.join("、")
                     ),
                 }),
             },
             _ => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`fading=` 要一个方向词：`south` `north` `east` `west`，或 `none`"
+                msg: "`fading=` 要一个名字：裸词 `south` `north` `east` `west` 或 `none`，\
+                      径向的四个用引号照库里的写法（\"circle with fuzzy edge 15 \
+                      percent\"、\"fuzzy ring 15 percent\"）"
                     .to_string(),
             }),
         },

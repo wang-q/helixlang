@@ -35,7 +35,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 43 | 5 |
 | 14 Syntax for Path Specifications | 55 | 31 | 24 |
-| 15 Actions on Paths | 75 | 68 | 7 |
+| 15 Actions on Paths | 75 | 69 | 6 |
 | 16 Arrows | 111 | 100 | 11 |
 | 17 Nodes and Edges | 128 | 110 | 18 |
 
@@ -61,7 +61,8 @@ Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章�
 （两段子路径那三例与 move-to 的头一例，见下），复议 `[relative]` 作用域之后
 13 章涨 2（13.4.3 那两张，见下），`fading` 的四个方向之后 15 章涨 1（第 189 页那一例的
 两层淡出，见下），标注的选项表之后 17 章涨 4（`The Label Option` 两例与 `The Pin Option`
-两例，见下），引号写法复议之后 17 章涨 14（两节 15 例里 14 例，见下），标注自己的框与
+两例，见下），径向的四支淡出与两块自带颜色的瓦片之后 15 章涨 1（第 188 页那颗四层叠起来
+的按钮，见下），引号写法复议之后 17 章涨 14（两节 15 例里 14 例，见下），标注自己的框与
 `absolute` 之后 17 章涨 3（`The Label Option` 剩下那两例与引号语法那张矩阵的第五行，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
@@ -307,9 +308,17 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 同一组坐标上：渐变加 2mm 白描边的一句 `paths`，白面 `path fading=south` 的第二句，半透明
 蓝转 45° 的第三句，三句各写一遍那段路径就是同一张画。`left color` / `right color` 是
 `fill=左..右 shadeangle=90`，`opacity=.5` 是 `#0000ff80`，`postaction` 在这里就是"后一句、
-同坐标"（`DESIGN.md` 的「一条路径用几遍」）。第 188 页第四个仍缺，它要径向的两支淡出
+同坐标"（`DESIGN.md` 的「一条路径用几遍」）。第 188 页第四个当时仍缺，它要径向的两支淡出
 （`circle with fuzzy edge 20 percent`、`fuzzy ring 15 percent`）与两块没有的瓦片
 （`horizontal lines light blue`、`crosshatch dots light steel blue`）。
+
+那一项这一轮收了，第 188 页第四个（`:1344-1380`）因此也画得出：那颗按钮是一条路径叠四遍，
+写下的次序就是叠的次序——影子（黑、半透明、挪 1mm、`circle with fuzzy edge 20 percent`）、
+图案（自带颜色的瓦片 + `circle with fuzzy edge 15 percent`）、亮面（白到灰、45°、同一支
+坡、两成透明）、边环（`fuzzy ring 15 percent` 加黑到更黑的坡），四句同坐标的 `circle`，
+再加一条 `text` 写字。两个按钮各四句，半径照第 188 页 PDF 的矢量量（32.15pt 与 24.05pt）。
+径向的四支与两块瓦片都是照库里抄的：停点在 `pgflibraryfadings.code.tex:39-57`，瓦片在
+`pgflibrarypatterns.code.tex:201-217` 与 `:246-262`。这一节因此是 3 / 3，15 章是 69 / 6。
 
 14 章 move-to 那两例跟着改判一例。`The Move-To Operation` 的头一例是
 `\draw (0,0) --(2,0) (0,1) --(2,1);`（`pgfmanual-en-tikz-paths.tex:195-200`），教的正是"路径
@@ -384,15 +393,15 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
   `svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、
   属性动画（1）、`\pgfextra`（2）、soft path（1）。
 - **15 章**：`tips` 与箭头形状（2）、`shading=radial`（1）、页面级的 clip 与 fading（2）、
-  径向的 `path fading`（1：`circle with fuzzy edge` 与 `fuzzy ring`，四支直着的已收）、
   外部图片（`\includegraphics`，1）。
 
   `shading=radial` 这一条这一轮核过：15 章的 `codeexample` 里一例也没有用 `shading=`（第 183
   页那三张 `\shadedraw` 是正文里的内联 `\tikz` 图），所以做出来一例不涨。那一行的数字要么指
   别的一例，要么是旧账的差，动 15 章时先对一遍。
 
-这些不是「同一样东西的另一种写法」：径向的 `path fading` 是另一条坡（直的四个方向已收，
-写出端一层掩膜），`shading=radial` 要第二种 paint server，外部图片要一个读图的一端。
+这些不是「同一样东西的另一种写法」：`shading=radial` 要第二种 paint server，外部图片要一个
+读图的一端。径向的 `path fading` 这一轮收了（四支直坡与四个径向的名字，`fading=`），页面上
+的两处 clip 与 fading 是另一层的事：它们罩的是整页，不是一句。
 
 标注的选项表落地之后，`The Label Option` 那 7 例重数成 5 / 2，`The Pin Option` 那 5 例是
 4 / 1；这一轮把给标注画框的 `draw` 与量在纸面上的 `absolute` 收了，前者那 7 例成了 7 / 0，

@@ -7,9 +7,12 @@
 //! 通到那一边的直线：近的一边全无，远的一边全有，正中一半。`fading angle=` 把整条坡绕框心
 //! 转过去，转在铺开之前，于是宽高不等的框上斜着的坡会被拉歪——与手册第 189 页那张 PDF 里
 //! 的变换矩阵逐项对上。
+//!
+//! 径向的四支（`circle with fuzzy edge 10/15/20 percent`、`fuzzy ring 15 percent`，
+//! `:39-57`）是同一个铺法：声明里 25bp 的那个圆落到框的内接椭圆上，停点按它折算成半径的
+//! 几分之几。`circle` 是中间实、边上淡掉，`ring` 只在边上留一道窄环。
 
 use helixlang::{Fading, Item, Side, compile};
-
 fn ok(src: &str) -> helixlang::Figure {
     match compile(src) {
         Ok(f) => f,
@@ -48,6 +51,14 @@ fn fading(src: &str) -> Fading {
     panic!("这份源码里没有淡出：{src}");
 }
 
+/// The side and the angle a straight ramp was written with.
+fn straight(src: &str) -> (Side, f32) {
+    match fading(src) {
+        Fading::Side { side, angle } => (side, angle),
+        other => panic!("这一句要的是一条直坡：{other:?}"),
+    }
+}
+
 /// The `<linearGradient>` a mask is filled with, as its four numbers.
 fn ramp(src: &str) -> [f32; 4] {
     let svg = svg(src);
@@ -78,9 +89,10 @@ fn the_four_sides_are_the_four_words() {
         ("east", Side::East),
         ("west", Side::West),
     ] {
-        let f = fading(&format!("rect (0, 0) (40, 40) fill=text fading={word};"));
-        assert_eq!(f.side, side, "`fading={word}`");
-        assert_eq!(f.angle, 0.0, "不写角度就是不转");
+        let (got, angle) =
+            straight(&format!("rect (0, 0) (40, 40) fill=text fading={word};"));
+        assert_eq!(got, side, "`fading={word}`");
+        assert_eq!(angle, 0.0, "不写角度就是不转");
     }
 }
 
@@ -95,13 +107,15 @@ fn none_turns_the_ramp_off() {
 /// 角度照写下来，与 `rotate=` 一样逆时针量。
 #[test]
 fn the_angle_is_a_number_of_degrees() {
-    let f = fading("rect (0, 0) (40, 40) fill=text fading=south fadingangle=45;");
-    assert_eq!(f.side, Side::South);
-    assert!(close(f.angle, 45.0), "{}", f.angle);
+    let (side, angle) =
+        straight("rect (0, 0) (40, 40) fill=text fading=south fadingangle=45;");
+    assert_eq!(side, Side::South);
+    assert!(close(angle, 45.0), "{angle}");
     // 写在 `fading=` 前面也一样：两个键各说一件事。
-    let f = fading("rect (0, 0) (40, 40) fill=text fadingangle=-30 fading=east;");
-    assert_eq!(f.side, Side::East);
-    assert!(close(f.angle, -30.0), "{}", f.angle);
+    let (side, angle) =
+        straight("rect (0, 0) (40, 40) fill=text fadingangle=-30 fading=east;");
+    assert_eq!(side, Side::East);
+    assert!(close(angle, -30.0), "{angle}");
 }
 
 /// 坡的两端落在框的两条边上：`south` 从上沿（白）到下沿（黑）。
@@ -270,11 +284,15 @@ fn two_faded_items_do_not_share_a_mask() {
 fn a_style_carries_the_ramp() {
     let fig =
         ok("style faded=fading=south;\nrect (0, 0) (40, 40) fill=text style=faded;");
-    let f = fig.items[0]
+    let (side, _) = match fig.items[0]
         .style()
         .and_then(|s| s.fading)
-        .expect("一层淡出");
-    assert_eq!(f.side, Side::South);
+        .expect("一层淡出")
+    {
+        Fading::Side { side, angle } => (side, angle),
+        other => panic!("这一句要的是一条直坡：{other:?}"),
+    };
+    assert_eq!(side, Side::South);
 }
 
 /// 一个圆与一个椭圆也收：坡铺在它们自己的框上。
@@ -298,4 +316,144 @@ fn the_mask_covers_every_kind_of_item() {
             other => panic!("{other:?}"),
         }
     }
+}
+
+/// 四个径向的名字，各自带着库里声明的那两个停点。
+#[test]
+fn the_circular_names_are_the_library_declarations() {
+    for (word, fade) in [
+        (
+            "circle with fuzzy edge 10 percent",
+            Fading::Circle { solid: 0.90 },
+        ),
+        (
+            "circle with fuzzy edge 15 percent",
+            Fading::Circle { solid: 0.85 },
+        ),
+        (
+            "circle with fuzzy edge 20 percent",
+            Fading::Circle { solid: 0.80 },
+        ),
+        ("fuzzy ring 15 percent", Fading::Ring { solid: 0.85 }),
+    ] {
+        let src = format!("rect (0, 0) (40, 40) fill=text fading=\"{word}\";");
+        assert_eq!(fading(&src), fade, "`fading={word}`");
+    }
+}
+
+/// 径向的坡铺在框的内接椭圆上：单位圆的渐变被框的两条半轴放大。
+#[test]
+fn a_circular_ramp_is_stretched_over_the_box() {
+    let out = svg(
+        "rect (0, 0) (40, 40) fill=text fading=\"circle with fuzzy edge 15 percent\";",
+    );
+    assert!(out.contains("<radialGradient "), "{out}");
+    // 框是 (0,0)–(40,40)，写出端的 y 翻过来，于是框心是 (20, −20)、半轴各 20。
+    assert!(
+        out.contains("gradientTransform=\"translate(20 -20) scale(20 20)\""),
+        "{out}"
+    );
+    // 窄框上同一个圆变成横着的椭圆：半轴跟着框走。
+    let out = svg(
+        "rect (0, 0) (200, 40) fill=text fading=\"circle with fuzzy edge 15 percent\";",
+    );
+    assert!(
+        out.contains("gradientTransform=\"translate(100 -20) scale(100 20)\""),
+        "{out}"
+    );
+}
+
+/// 圆的停点：中间实，八成五以外线性淡到边上。
+#[test]
+fn the_circle_is_solid_in_the_middle_and_gone_at_the_edge() {
+    let out = svg(
+        "rect (0, 0) (40, 40) fill=text fading=\"circle with fuzzy edge 15 percent\";",
+    );
+    assert!(
+        out.contains("<stop offset=\"0\" stop-color=\"#ffffff\"/>")
+            && out.contains("<stop offset=\"0.85\" stop-color=\"#ffffff\"/>")
+            && out.contains("<stop offset=\"1\" stop-color=\"#000000\"/>"),
+        "{out}"
+    );
+}
+
+/// 环的四个停点：中心空、`0.85` 处还是空、`0.925` 最亮、边上又归零。
+#[test]
+fn the_ring_is_gone_on_both_sides_of_a_thin_band() {
+    let out = svg("rect (0, 0) (40, 40) fill=text fading=\"fuzzy ring 15 percent\";");
+    let at = out.find("<radialGradient ").expect("一条径向的坡");
+    let ramp = &out[at..];
+    let stops: Vec<&str> = ramp
+        .split("<stop ")
+        .skip(1)
+        .map(|s| &s[..s.find("/>").expect("一个停点")])
+        .collect();
+    assert_eq!(stops.len(), 4, "{ramp}");
+    assert!(stops[0].contains("offset=\"0\"") && stops[0].contains("#000000"));
+    assert!(stops[1].contains("offset=\"0.85\"") && stops[1].contains("#000000"));
+    assert!(stops[2].contains("offset=\"0.93\"") && stops[2].contains("#ffffff"));
+    assert!(stops[3].contains("offset=\"1\"") && stops[3].contains("#000000"));
+}
+
+/// 径向的淡出没有转角可给：角度只转四个方向词写的那条直坡。
+#[test]
+fn a_circular_ramp_takes_no_angle() {
+    let m = message(
+        "rect (0, 0) (40, 40) fill=text fading=\"fuzzy ring 15 percent\" fadingangle=45;",
+    );
+    assert!(m.contains("`fadingangle=` 只转四个方向词"), "{m}");
+}
+
+/// 不认识的名字要报错，并把径向的四个名字一起说出来。
+#[test]
+fn a_name_the_fadings_library_does_not_have_is_refused() {
+    let m = message("rect (0, 0) (40, 40) fill=text fading=circle;");
+    assert!(m.contains("`fading=circle` 不认识"), "{m}");
+    assert!(
+        m.contains("circle with fuzzy edge 15 percent")
+            && m.contains("fuzzy ring 15 percent"),
+        "{m}"
+    );
+}
+
+/// 手册第 188 页那颗按钮：一句话叠四层，从影子到亮边。
+///
+/// TikZ 那边是这个样式里四个 `preaction` 加主画（`button/.style`，
+/// `pgfmanual-en-tikz-actions.tex:1355-1380`）；写下的次序就是叠的次序，所以这里是
+/// 四句同坐标的语句：影子、图案、亮面、边环。尺寸照第 188 页 PDF 的矢量量：
+/// 大按钮半径 32.15pt（67.8）、小按钮 24.05pt（50.7），影子往右下挪 1mm。
+#[test]
+fn the_manual_page_188_buttons() {
+    let src = "\
+        circle (138, 54) r=68 fill=#000000 fading=\"circle with fuzzy edge 20 percent\" \
+            opacity=0.5;\n\
+        circle (132, 60) r=68 pattern=horizontal-lines-light-blue \
+            fading=\"circle with fuzzy edge 15 percent\";\n\
+        circle (132, 60) r=68 fill=#ffffff..#808080 shadeangle=45 \
+            fading=\"circle with fuzzy edge 15 percent\" opacity=0.2;\n\
+        circle (132, 60) r=68 fill=#f2f2f2..#333333 shadeangle=45 \
+            fading=\"fuzzy ring 15 percent\";\n\
+        circle (66, 84) r=51 fill=#000000 fading=\"circle with fuzzy edge 20 percent\" \
+            opacity=0.5;\n\
+        circle (60, 90) r=51 pattern=crosshatch-dots-light-steel-blue \
+            fading=\"circle with fuzzy edge 15 percent\";\n\
+        circle (60, 90) r=51 fill=#ffffff..#808080 shadeangle=45 \
+            fading=\"circle with fuzzy edge 15 percent\" opacity=0.2;\n\
+        circle (60, 90) r=51 fill=#f2f2f2..#333333 shadeangle=45 \
+            fading=\"fuzzy ring 15 percent\";";
+    let fig = ok(src);
+    assert_eq!(fig.items.len(), 8, "两个按钮各四层");
+    // 影子是同一颗圆挪了 1mm，填黑、半透明。
+    let out = svg(src);
+    assert!(
+        out.contains("<circle cx=\"138\" cy=\"-54\" r=\"68\" fill=\"#00000080\"/>"),
+        "{out}"
+    );
+    // 图案那一层不带描边：瓦片只画面。
+    assert!(out.contains("fill=\"url(#pat0)\""), "{out}");
+    assert!(out.contains("fill=\"url(#pat1)\""), "{out}");
+    // 中间亮面那一层是两成透明的白到灰。
+    assert!(out.contains("stop-color=\"#ffffff33\""), "{out}");
+    // 四层各有自己的一层罩子。
+    assert_eq!(out.matches("<mask ").count(), 8, "{out}");
 }

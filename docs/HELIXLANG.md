@@ -596,12 +596,12 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `stroke` | 颜色或 `none` | `none`；语句一个墨键都没写时补一条 `stroke=text`（见下「默认墨」） |
 | `fill` | 颜色、`上..下`（两色渐变，方向由 `shadeangle=` 转）或 `none` | `none` |
 | `fillrule` | `nonzero` / `evenodd`：一条自己穿过自己的闭合路径，面怎么数圈（见下「数圈」）；TikZ 是两个不带值的开关 `nonzero rule` / `even odd rule` | `nonzero` |
-| `pattern` | 名字：`dots` / `fivepointed-stars` / `bricks`：这个面是一块瓦片铺满，而不是一种颜色（见下「图案」）。与 `fill=` 说同一件事，两个都写时前面那个算 | 无 |
-| `patterncolor` | 颜色：瓦片自己那道墨的颜色，TikZ 的 `pattern color`；写在 `pattern=` 前后都一样 | `text`（默认墨） |
+| `pattern` | 名字：`dots` / `fivepointed-stars` / `bricks` / `horizontal-lines-light-blue` / `crosshatch-dots-light-steel-blue`：这个面是一块瓦片铺满，而不是一种颜色（见下「图案」）。后两块自带颜色，`patterncolor=` 换不掉它们。与 `fill=` 说同一件事，两个都写时前面那个算 | 无 |
+| `patterncolor` | 颜色：瓦片自己那道墨的颜色，TikZ 的 `pattern color`；写在 `pattern=` 前后都一样。`pattern=` 是自带颜色的那两块时报错 | `text`（默认墨） |
 | `shadow` | 裸标志：形状底下垫一份自己的副本，TikZ 的 `circular drop shadow`。副本是**这条路径**的第二次走法，绕它包围盒的中心放大、往右下挪一点、填半灰，到盒子的边上淡掉（见下「影子」）。`text` / `math` / `row` / `point` 没有形状，写了报错 | 不写即不垫 |
 | `shadowscale` | 数（大于 0，仅 `shadow`）：副本比原形大多少倍，TikZ 的 `shadow scale`；不写 `shadow` 时报错 | `1.1` |
-| `fading` | 名字：`south` / `north` / `east` / `west`（这个方向的边上淡到全无），或 `none`（不淡）：这一句自己的墨沿那个方向淡掉，TikZ 的 `path fading`（见下「`fading=` 淡的是这一句自己的墨」）。只有四个方向，径向的两支还没收；`text` / `math` / `row` / `point` 写了报错 | 不写即不淡 |
-| `fadingangle` | 度（仅 `fading=`）：整条坡绕框心转多少，与 `rotate=` 一样逆时针量，TikZ 的 `fading angle`；不写 `fading=` 报错 | `0` |
+| `fading` | 名字：裸词 `south` / `north` / `east` / `west`（这个方向的边上淡到全无）、引号里的 `"circle with fuzzy edge 10 percent"` / `"…15 percent"` / `"…20 percent"` / `"fuzzy ring 15 percent"`（径向：中间实、边上淡掉，或边上留一道窄环），或 `none`（不淡）：这一句自己的墨照这条坡淡掉，TikZ 的 `path fading`（见下「`fading=` 淡的是这一句自己的墨」）。`text` / `math` / `row` / `point` 写了报错 | 不写即不淡 |
+| `fadingangle` | 度（仅 `fading=` 的四个方向词）：整条坡绕框心转多少，与 `rotate=` 一样逆时针量，TikZ 的 `fading angle`；不写 `fading=`、或 `fading=` 是径向的时报错 | `0` |
 | `width` | 数（逻辑像素），或一个名字：`ultra-thin` `very-thin` `thin` `semithick` `thick` `very-thick` `ultra-thick`，依次是 0.1 到 1.6pt，TikZ 的七个命名线宽 | `1.0` |
 | `dash` | 一串长度，交替画与不画（`a,b` 或 `(a,b,c,d)`），或一个名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案 | `solid` |
 | `dashphase` | 数（仅虚线）：图案从第几段开始，TikZ 的 `dash phase`；SVG 的 `stroke-dashoffset` 数的也是这个距离，数照抄 | `0` |
@@ -695,6 +695,19 @@ TikZ 的 `shading angle` 也把渐变铺满外接矩形，两边的变形一样�
 整条坡绕框心转过去，与 `rotate=` 一样逆时针量，斜着写在宽高不等的框上会被拉歪。它管的是
 一整句的墨，所以"渐变铺面、再淡一层白"要两句同坐标的语句，手册第 189 页那个形状就是三层
 这样叠出来的。`text` / `math` / `row` / `point` 没有可罩的形状，写了报错。
+
+径向的四支照库里的名字写，名字里有空格、末尾是数，所以放在引号里：
+
+```hxs
+circle (60, 60) r=40 fill=warm fading="circle with fuzzy edge 20 percent";
+circle (180, 60) r=40 fill=warm fading="fuzzy ring 15 percent";
+```
+
+`circle with fuzzy edge …` 是中间实、到框的边上淡成没有，`fuzzy ring …` 只在边上留一道窄环。
+"圆"铺的其实是框的内接椭圆：声明里 25bp 那个圆落到框上，宽框上因此是一个横着的椭圆——与
+那四支直坡在宽框上被拉歪是同一件事。名字里的百分数说那道虚边有多宽：`20 percent` 从八成的
+半径处开始淡，`15` 是八成五，`10` 是九成。径向的淡出没有 `fadingangle=`：坡铺在椭圆上，
+转角要另一套几何，这里不给，写了报错。
 
 **一点上的尖。** 一条开路径的坐标全落在一处时（两端重合的 `line`、`from` 与 `to` 相同的
 `arc`、两点重合的 `bend`、四点重合的 `curve`），它没有长度，也就没有切向。TikZ 在这里仍把尖
@@ -848,11 +861,14 @@ bevel。上限是 `miterlimit=`，TikZ 的 `miter limit`，初始值 10，要一
 `nonzero rule` / `even odd rule`（`pgfmanual-en-tikz-actions.tex:762`、`:804`），这里收成
 一个带值的键，默认是前者，也就是 SVG 的默认。
 
-**图案。** `pattern=` 让一个面由一块瓦片铺满。三块瓦片，尺寸照 `pgflibrarypatterns.code.tex`：
+**图案。** `pattern=` 让一个面由一块瓦片铺满。五块瓦片，尺寸照 `pgflibrarypatterns.code.tex`：
 `dots` 是 3pt 见方一颗点，`fivepointed-stars` 是 3mm 见方一颗半径 1mm 的五角星，
-`bricks` 是 4mm 见方两排砖。瓦片本身不带底色，画的只有它自己的墨，颜色由 `patterncolor=`
-给（TikZ 的 `pattern color`，`:735`），不写就是默认墨。图案库另有十七种，这五章的例子里
-没有一例用到，没有收；写别的名字报错并列出这三种。
+`bricks` 是 4mm 见方两排砖，`horizontal-lines-light-blue` 是 100pt 宽、4pt 高的两条淡蓝横带，
+`crosshatch-dots-light-steel-blue` 是 8pt 见方一块钢青底上两对凹点。前三条瓦片本身不带底色，
+画的只有它自己的墨，颜色由 `patterncolor=` 给（TikZ 的 `pattern color`，`:735`），不写就是
+默认墨；后两条是库里 `inherently colored` 的那一族，底色与几道墨都写在瓦片自己里，
+`patterncolor=` 写了报错。图案库另有十五种，这五章的例子里没有一例用到，没有收；写别的
+名字报错并列出这五种。
 
 `fill=` 与 `pattern=` 说同一件事，两个都写时前面那个算，与别的重复键相同。所以"先平涂
 一层、再铺一层图案"是两句写在同一块面上的语句（手册 180 页的 `\fill[red]` 加
@@ -1551,13 +1567,12 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
   `text (0, $x + 12)` 仍然报错，要写 `text (0, $( $x + 12 ))`。没有拼接、没有类型推断、
   没有条件、没有运行期求值。
 - 页面级的裁剪：`group clip=` 裁的是一组图元，图超出 `size` 时仍然溢出。径向渐变、透明度组、
-  滤镜、`<use>`、图案库其余十七种瓦片也都没有（`pattern=` 只收三块，§2.3「图案」；影子里那
+  滤镜、`<use>`、图案库其余十五种瓦片也都没有（`pattern=` 只收五块，§2.3「图案」；影子里那
   条淡出是径向的，但它是影子自己的填法，不是一个能写在 `fill=` 上的值）。
 - 一条路径画两遍：`preaction` / `postaction` 不收，同一条路径要第二种样式时写两条语句，角与
   尺寸相同，谁写在前面谁在下面。TikZ 那条"一个矩形加一个圆"的路径是 `paths`（§2.2），回头
-  再描一遍仍是两条语句。`path fading` 的四个方向收了（`fading=`，§2.3），径向的两支
-  （`circle with fuzzy edge`、`fuzzy ring`）仍不收：它们要另一条坡，影子里那层淡出是
-  它的一处用法。
+  再描一遍仍是两条语句。`path fading` 的八支都收了（`fading=`，§2.3）：四支直坡与四个径向
+  的名字；径向的淡出没有 `fadingangle=`。
 - 装饰：`decorations` 的通用机制（沿路径撒标记）与 snake 的其余形态；锯齿是例外，一个裸
   `zigzag` 把它换成折线（§2.3），其余装饰没有图要，仍不收。箭头库的
   `/.tip`（给一支尖起名字）、`tips` 的"不画路径只放尖"（`\path[tips]`）——十支现成的形收了，
@@ -2438,15 +2453,18 @@ SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给
 <g transform="translate(x y)">…</g>              <!-- 只在 math 片段里 -->
 <g clip-path="url(#…)">…</g>                     <!-- group clip= -->
 <g mask="url(#…)">…</g>                          <!-- fading= -->
-<defs><linearGradient>…<pattern>…<clipPath>…<mask>…    <!-- 用一次定义一份 -->
+<defs><linearGradient>…<radialGradient>…<pattern>…<clipPath>…<mask>…    <!-- 用一次定义一份 -->
 ```
 
-`<mask>` 里只有一条 `<rect>`，填的是一条白到黑的 `<linearGradient>`：淡出是它唯一一处用法，
-白留黑走（SVG 读 mask 的亮度，除非另说）。坐标系用 `userSpaceOnUse`，因为坡要按那句的墨盒
-铺，而这个盒子在写出端量得出（`item_bounds`），不必让读入端再猜一次。
+`<mask>` 里只有一条 `<rect>`，填的是一条白到黑的渐变：淡出是它唯一一处用法，白留黑走（SVG
+读 mask 的亮度，除非另说）。坐标系用 `userSpaceOnUse`，因为坡要按那句的墨盒铺，而这个盒子
+在写出端量得出（`item_bounds`），不必让读入端再猜一次。直的四个方向填 `<linearGradient>`；
+径向的那几支填 `<radialGradient>`，写在自己的单位圆里（`r="1"`），再用 `gradientTransform`
+把那个圆换成框的两条半轴——SVG 的径向渐变只有圆，椭圆只能这样给。
 
 `fill` 除了颜色，还可以是 `url(#…)`：渐变与图案各是一份 paint server，定义在顶上的 `<defs>`
-里；`<pattern>` 的内容是 `<path>` 与 `<circle>`，单位与画布相同（`patternUnits="userSpaceOnUse"`）。
+里；`<pattern>` 的内容是 `<path>`、`<circle>` 与 `<rect>`，单位与画布相同
+（`patternUnits="userSpaceOnUse"`）。
 
 公式**不再**是嵌套的 `<svg>`。以前每个公式是一份"文件里的文件"：浏览器会进去，栅格化工具与
 Illustrator 的某些导出路径不认，图上就少一块。片段的单位本来就是逻辑像素（排版时已经按最终
@@ -2606,8 +2624,9 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 纸与框 | `bbox` 的两个角与它之前画过的合成框、之后画的照画不进框、第二条报错、组里不收；`trim` 切一边与切两边、后写盖前写、切没了报错、画一笔不动 | `tests/frame.rs` |
 | 此刻的框 | 框是上面画过的东西（各带半个线宽）、这一句自己的墨不算、第三个圆与第一道框一起围进去、十五个方位与角度、`fit (ink)`、起名在那一句末尾、裸 `(ink)` 的线端裁到边框、`bbox` 之后冻住、`trim` 不动它、没画东西就报错、`name=ink` 报错、不能当路径 | `tests/current_box.rs` |
 | 有名字的线宽与虚线 | 七个名字各是各的点数、名字与它的数画出同一张图、负数与不认识的名字报错、十三个图案各自的对数与间隔、带点的图案点长取自线宽、四个数的图案原样写进 `stroke-dasharray`、`solid` 是没有图案、奇数个与太长的图案被拒 | `tests/style.rs` |
-| 图案 | 三块瓦片的尺寸与内容（点铺到瓦片四角、星整颗落在瓦片里、砖的两排与四份）、默认墨与 `patterncolor=` 两头都算、`fill=` 与 `pattern=` 前面那个算且这句盖住样式、一处一份 `<pattern>`、`opacity` 淡瓦片的墨、尖取图案的墨、手册 180 页两例与 16 章那面墙、认不得的名字（含候选）与 `pattern=none` 与裸 `pattern` 与没有图案的 `patterncolor=` 各自报错 | `tests/pattern.rs` |
+| 图案 | 五块瓦片的尺寸与内容（点铺到瓦片四角、星整颗落在瓦片里、砖的两排与四份、淡蓝横带探出半点靠邻瓦补、钢青底上的两对点）、默认墨与 `patterncolor=` 两头都算、自带颜色的瓦片拒绝 `patterncolor=`、`fill=` 与 `pattern=` 前面那个算且这句盖住样式、一处一份 `<pattern>`、`opacity` 淡瓦片的墨（自带的底色也淡）、尖取图案的墨、手册 180 页两例与 16 章那面墙、认不得的名字（含候选）与 `pattern=none` 与裸 `pattern` 与没有图案的 `patterncolor=` 各自报错 | `tests/pattern.rs` |
 | 影子 | 影子先画、形状后画、放大绕**路径**的框（锯齿的圆按折线的框、弧按四分之一圆的框）、`shadowscale=` 换倍数而默认是 1.1、副本没有描边也不再投影子、矩形两边与圆角一起放大、影子进图的框、写出端一条 `<radialGradient>`（八成五实色、到边上透明、半灰 `#808080`）、手册第 189 页那张星、`text` / `math` / `row` / `point` 各自报错、`shadowscale=` 没有 `shadow` 与两个值写错各自报错 | `tests/shadow.rs` |
+| 淡出 | 四个方向各往自己那一侧淡、坡铺在墨盒的两条边上、转角转在铺开之前（45° 落在两个角上、宽框上被拉长）、径向的四支照库里的停点、铺的是框的内接椭圆、环的三个停点、`none` 不淡、`fadingangle=` 只转直坡、`text` / `math` / `row` / `point` 各自报错、手册 189 页那三层与 188 页那两个按钮 | `tests/fading.rs` |
 | 虚线铺满 | 空档分掉剩下的长度、图案挪一段画、正好整除时只挪不伸、量的是路径自己的长（戴不戴尖一样）、圆按周长、手册第 176 页那四条线的四个数、多段图案与没有图案与写了值各自报错 | `tests/dash_expand.rs` |
 | 形状自己转 | 盒子转过去还是那个盒子（四条边、中点不动、角各转了那个角）、字跟着转（正负都写）、方位词与角度坐标跟着转、连线仍停在转过的边上、组的转向叠在上面、转轴是写下的那个点（`anchor=west` 钉住西边中点）、两个角与 `fit` 绕中心、椭圆转成四段曲线且点在曲线上、`circle` 不收、零度一个字节不动、边界跟着转、`style=` 里能写、列表被拒 | `tests/rotate.rs` |
 | 椭圆 | `size=` 是两条轴的全长、字撑开时半轴乘 `√2`（四角落在曲线上）、写死的尺寸按四角判、`min=` 是半轴的下限、边词/角词/角度三种方位、横线与斜线停在曲线上、`fit`、转过成四段曲线、默认墨、`<ellipse>` | `tests/ellipse.rs` |

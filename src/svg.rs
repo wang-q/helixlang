@@ -835,44 +835,73 @@ fn put(out: &mut String, tag: &str, geom: &str, style: &Style, defs: &mut String
     out.push_str(&format!("<{tag} {geom} {}/>\n", paint(&hollow, defs)));
 }
 
-/// The `<mask>` and the `<linearGradient>` that fill it, for a fading fitted
-/// over the box `b`.
+/// The `<mask>` and the gradient that fills it, for a fading fitted over the box
+/// `b`.
 ///
 /// A mask is the only syntax that reaches a stroke as well as a fill, which is
 /// what `path fading` does in TikZ (`tikz.code.tex:2247-2261`): the item is
 /// drawn as usual and the mask decides how much of it survives. White keeps
 /// ink, black drops it — SVG reads the mask's luminance unless told otherwise.
 ///
-/// The ramp is opaque at the far side, gone at the near one, and half faded
-/// across the middle of the box. That is what the library's stops come to once
-/// PGF has fitted them: the 0bp..100bp fading picture is stretched so that the
-/// box lands on 25bp..75bp, its flat quarters fall outside the box, and what
+/// A straight ramp is opaque at the far side, gone at the near one, and half
+/// faded across the middle of the box. That is what the library's stops come to
+/// once PGF has fitted them: the 0bp..100bp fading picture is stretched so that
+/// the box lands on 25bp..75bp, its flat quarters fall outside the box, and what
 /// is left over the box is a straight line from nothing to everything
 /// (`pgfcoretransparency.code.tex:176-206`). `angle` turns the whole ramp about
 /// the middle of the box, in the box's own frame rather than in a circle, which
-/// is what makes a turned fading run diagonally across a wide box.
+/// is what makes a turned fading run diagonally across a wide box. The circular
+/// ones are fitted the same way, which is what puts their 25bp circle on the
+/// box's edge.
 fn masked(fade: Fading, b: Bounds, id: &str, gid: &str) -> (String, String) {
     // PGF's own floor on a box with no extent, so that a fading over a straight
     // line has a direction to run in (`pgfcoretransparency.code.tex:186-192`).
     let w = (b.max.x - b.min.x).max(0.2);
     let h = (b.max.y - b.min.y).max(0.2);
     let (cx, cy) = ((b.min.x + b.max.x) * 0.5, -(b.min.y + b.max.y) * 0.5);
-    // Which way the ink thins out, first in the figure's frame (where the angle
-    // is counter-clockwise), then in the writer's, where y points down.
-    let (dx, dy) = fade.side.toward();
-    let (sin, cos) = fade.angle.to_radians().sin_cos();
-    let (ux, uy) = (dx * cos - dy * sin, -(dx * sin + dy * cos));
-    // The far end of the ramp and the near one. The gradient is measured in the
-    // box's own axes, so a step `u` across the box is `(w·ux, h·uy)` on paper.
-    let (hx, hy) = (0.5 * w * ux, 0.5 * h * uy);
-    let (x0, y0) = (fmt(cx - hx), fmt(cy - hy));
-    let (x1, y1) = (fmt(cx + hx), fmt(cy + hy));
-    let gradient = format!(
-        "<linearGradient id=\"{gid}\" gradientUnits=\"userSpaceOnUse\" \
-         x1=\"{x0}\" y1=\"{y0}\" x2=\"{x1}\" y2=\"{y1}\">\
-         <stop offset=\"0\" stop-color=\"#ffffff\"/>\
-         <stop offset=\"1\" stop-color=\"#000000\"/></linearGradient>\n"
-    );
+    let gradient = match fade {
+        Fading::Side { side, angle } => {
+            // Which way the ink thins out, first in the figure's frame (where
+            // the angle is counter-clockwise), then in the writer's, where y
+            // points down.
+            let (dx, dy) = side.toward();
+            let (sin, cos) = angle.to_radians().sin_cos();
+            let (ux, uy) = (dx * cos - dy * sin, -(dx * sin + dy * cos));
+            // The far end of the ramp and the near one. The gradient is measured
+            // in the box's own axes, so a step `u` across the box is
+            // `(w·ux, h·uy)` on paper.
+            let (hx, hy) = (0.5 * w * ux, 0.5 * h * uy);
+            let (x0, y0) = (fmt(cx - hx), fmt(cy - hy));
+            let (x1, y1) = (fmt(cx + hx), fmt(cy + hy));
+            format!(
+                "<linearGradient id=\"{gid}\" gradientUnits=\"userSpaceOnUse\" \
+                 x1=\"{x0}\" y1=\"{y0}\" x2=\"{x1}\" y2=\"{y1}\">\
+                 <stop offset=\"0\" stop-color=\"#ffffff\"/>\
+                 <stop offset=\"1\" stop-color=\"#000000\"/></linearGradient>\n"
+            )
+        }
+        // The circular ones: the fading picture's disc is the box's inscribed
+        // ellipse, so the ramp runs out from the middle along both half-axes at
+        // once. SVG has no ellipse for a radial gradient, but it has the
+        // transform that turns a circle into one.
+        Fading::Circle { solid } => {
+            radial_ramp(gid, cx, cy, w, h, &[(0.0, true), (solid, true)])
+        }
+        // The ring: opaque at `solid`, gone at the edge, and gone again on the
+        // way in — the library's three inner stops (21.25bp, 23.125bp, 25bp)
+        // over its 25bp radius.
+        Fading::Ring { solid } => {
+            let mid = 0.5 * (solid + 1.0);
+            radial_ramp(
+                gid,
+                cx,
+                cy,
+                w,
+                h,
+                &[(0.0, false), (solid, false), (mid, true)],
+            )
+        }
+    };
     // The region is the box with half its larger side added all round, and the
     // rect in it is the same: the ramp is pinned to the box by the gradient's
     // own two ends, so a rect larger than the box paints nothing new — but a
@@ -897,6 +926,39 @@ fn masked(fade: Fading, b: Bounds, id: &str, gid: &str) -> (String, String) {
         fmt(rh)
     );
     (mask, gradient)
+}
+
+/// A radial ramp inside a mask: white where the ink stays, black where it goes.
+///
+/// The stops are fractions of the box's half-width, so the gradient is written
+/// in its own unit circle (`r="1"`) and the `gradientTransform` hands that
+/// circle the box's two half-axes. A circular fading is therefore an ellipse on
+/// a box that is not square, which is what PGF's fit does to it.
+fn radial_ramp(
+    gid: &str,
+    cx: f32,
+    cy: f32,
+    w: f32,
+    h: f32,
+    stops: &[(f32, bool)],
+) -> String {
+    let mut out = format!(
+        "<radialGradient id=\"{gid}\" gradientUnits=\"userSpaceOnUse\" \
+         cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate({} {}) scale({} {})\">",
+        fmt(cx),
+        fmt(cy),
+        fmt(0.5 * w),
+        fmt(0.5 * h)
+    );
+    for (at, kept) in stops {
+        out.push_str(&format!(
+            "<stop offset=\"{}\" stop-color=\"{}\"/>",
+            fmt(*at),
+            if *kept { "#ffffff" } else { "#000000" }
+        ));
+    }
+    out.push_str("<stop offset=\"1\" stop-color=\"#000000\"/></radialGradient>\n");
+    out
 }
 
 fn paint(style: &Style, defs: &mut String) -> String {
@@ -1142,6 +1204,83 @@ fn pattern_def(id: &str, tile: Tile, color: Rgba) -> String {
                     color.hex(),
                     fmt(pen)
                 ));
+            }
+            (step, step, body)
+        }
+        // `horizontal lines light blue`: the first of the two tiles that bring
+        // their own colours — a hundred points wide and four high, filled with
+        // two pale blue bands, the lower from 0 to 2.5pt and the upper from 2pt
+        // to 4.5pt (`:201-217`). The upper band reaches half a point past the
+        // tile, so the copy one tile down is what fills that half point here;
+        // both bands span the full width, so no copy is needed sideways.
+        Tile::LinesLightBlue => {
+            let step = 4.0 * PT;
+            let wide = 100.0 * PT;
+            let down = |y: f32| step - y;
+            // `blue!10` is the tone the tile calls its own (`Tile::backdrop`);
+            // the upper band is `blue!15`, one notch deeper, which nothing else
+            // needs to know. `color` is the pattern's alpha and nothing more —
+            // a tile with its own colours has none to be given.
+            let tint = |c: Rgba| Rgba::with_alpha(c.r, c.g, c.b, color.a);
+            let lower = tint(tile.backdrop().expect("一块自带颜色的瓦片"));
+            let upper = tint(Rgba::rgb(0.85, 0.85, 1.0));
+            let band = |from: f32, to: f32, c: Rgba| {
+                format!(
+                    "<rect x=\"0\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{}\"/>",
+                    fmt(down(to)),
+                    fmt(wide),
+                    fmt(to - from),
+                    c.hex()
+                )
+            };
+            let mut body = String::new();
+            for dy in [0.0, step] {
+                body.push_str(&format!("<g transform=\"translate(0 {})\">", fmt(dy)));
+                body.push_str(&band(0.0, 2.5 * PT, lower));
+                body.push_str(&band(2.0 * PT, 4.5 * PT, upper));
+                body.push_str("</g>");
+            }
+            (wide, step, body)
+        }
+        // `crosshatch dots light steel blue`: light steel blue over the whole
+        // eight-point square, then two pairs of dots — a pale one and, half a
+        // point lower, a dark one, which is what makes them look pressed in
+        // (`:246-262`). The dark tone is the library's `black!50!lightsteelblue`,
+        // half of the backdrop. Everything sits inside the tile, so one copy
+        // does.
+        Tile::DotsLightSteelBlue => {
+            let step = 8.0 * PT;
+            let down = |y: f32| step - y;
+            let steel = Rgba::with_alpha(0.6875, 0.765625, 0.8671875, color.a);
+            let dark =
+                Rgba::with_alpha(steel.r * 0.5, steel.g * 0.5, steel.b * 0.5, color.a);
+            // `dark!10` and `dark!70`: that colour mixed with white.
+            let mix = |c: Rgba, k: f32| {
+                Rgba::with_alpha(
+                    c.r * k + 1.0 - k,
+                    c.g * k + 1.0 - k,
+                    c.b * k + 1.0 - k,
+                    color.a,
+                )
+            };
+            let mut body = format!(
+                "<rect x=\"0\" y=\"0\" width=\"{}\" height=\"{}\" fill=\"{}\"/>",
+                fmt(step),
+                fmt(step),
+                steel.hex()
+            );
+            // Two pairs of dots: the pale one first, the dark one half a point
+            // above it.
+            for (x, y) in [(2.0, 1.75), (6.0, 5.75)] {
+                for (lift, c) in [(0.0, mix(dark, 0.10)), (0.5, mix(dark, 0.70))] {
+                    body.push_str(&format!(
+                        "<circle cx=\"{}\" cy=\"{}\" r=\"{}\" fill=\"{}\"/>",
+                        fmt(x * PT),
+                        fmt(down((y + lift) * PT)),
+                        fmt(PT),
+                        c.hex()
+                    ));
+                }
             }
             (step, step, body)
         }

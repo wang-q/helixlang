@@ -1057,28 +1057,38 @@ PGF 的算法四步（`tikz.code.tex:154-186`）：相位换成 `max(on − phas
 （`pgfmanual-en-tikz-actions.tex:818-822`），`paths` 落地之后那一句写得出（「一条路径，几段
 子路径」）；`paths.md` 那张卡用的是自穿的五角星，两种数法在一根闭合的路径上就分得开。
 
-### 图案：三块瓦片，挂在图的原点上
+### 图案：五块瓦片，挂在图的原点上
 
 一个面可以是"一块小图重复铺满"。TikZ 的那个面是一种 paint server，`pattern=` 报名字、
 `pattern color=` 报颜色（`pgfmanual-en-tikz-actions.tex:713-742`）；SVG 那边是
 `<pattern>` 加 `fill="url(#…)"`，两边说的是同一件事，所以这里也只加这两个键。
 
-三块瓦片，一块一块按 `pgflibrarypatterns.code.tex` 抄：
+五块瓦片，一块一块按 `pgflibrarypatterns.code.tex` 抄：
 
 | 名字 | 步长 | 内容 | 出处 |
 | --- | --- | --- | --- |
 | `dots` | 3pt | 半点半径的圆，落在每个格点上 | `:72-76` |
 | `fivepointed-stars` | 3mm | 半径 1mm 的五角星，星心在格里 1mm 处，顶点按 18°、162°、306°、90°、234° | `:90-100` |
 | `bricks` | 4mm | 两排砖：横缝在 1mm 与 3mm，竖缝错开半块 | `:121-138` |
+| `horizontal-lines-light-blue` | 100pt × 4pt | 两条淡蓝横带：下带 0–2.5pt、上带 2–4.5pt，上带探出半点 | `:201-217` |
+| `crosshatch-dots-light-steel-blue` | 8pt | 钢青的底，两对点各一半点，浅的在下、深的在上 | `:246-262` |
 
-收这三种，不收另外十七种：库里有十二种只给形状的与八种自带底色的，这五章的例子只用得上
-这三种（`09-chapter-account.md`），别的抄进来没有一张图能核对。名字也不照抄 TikZ 的空格，
+收这五种，不收另外十五种：库里有十二种只给形状的与八种自带底色的，这五章的例子只用得上
+这五块（`09-chapter-account.md`），别的抄进来没有一张图能核对。名字也不照抄 TikZ 的空格，
 按这一层的规矩写成横线（`loosely-dash-dot` 那一族同一个写法）。
+
+**后两块自带颜色。** 库里它们是用 `\pgfdeclarepatterninherentlycolored` 声明的：小图里画的
+不只是几道墨，还有一整块底（`blue!10` 与 `blue!15` 的两条带、`light steel blue` 的一片）。
+所以 `patterncolor=` 对它们没有意义，写了报错而不是悄悄丢掉——一个能改颜色的键在那里改不
+动任何东西。`Paint::Pattern` 因此仍带一个颜色：只给前三种用，后两种只用它的 alpha，
+`opacity=` 淡的是瓦片里所有的墨，自带的底色一起淡。要问"这块瓦片是什么颜色"的地方（尖取
+`pgffillcolor`、一个点的圆点）答的是那片底色，`Tile::backdrop` 一处给。
 
 **PGF 的瓦片边框比步长大，SVG 的裁剪比瓦片小。** `dots` 声明的是 `(-1pt,-1pt)` 到
 `(1pt,1pt)`、步长 3pt，所以角落上那颗圆由邻瓦补完整；`bricks` 的边框到 5mm、步长 4mm，
 同理。SVG 把图案的内容裁在瓦片里，补偿的办法是把同一幅小图写在瓦片的四个角上（`translate`
-一份到每个角），整张格子上的并集就是 PGF 画的那一幅。星整颗落在瓦片里，一份就够。
+一份到每个角），整张格子上的并集就是 PGF 画的那一幅。星整颗落在瓦片里，一份就够；淡蓝的
+横带横贯整个宽度，只有上下要补，所以写两份；钢青的点全在瓦片里，也只要一份。
 
 **瓦片从哪儿铺起。** PGF 把图案挂在图的原点上（`\pgfsetfillpattern` 之后的 CTM），这里也
 挂在图的 `(0, 0)`：`patternUnits="userSpaceOnUse"`、`x=0`、`y=0`。两处不同：
@@ -1095,7 +1105,7 @@ PGF 的算法四步（`tikz.code.tex:154-186`）：相位换成 `max(on − phas
 正好让下面那层透出来。
 
 **颜色从哪来。** 不写 `patterncolor=` 时用的是默认墨，不是 TikZ 的黑色：黑线在深底上什么
-也看不见。`opacity=` 淡的是瓦片里那道墨；瓦片没有底色，所以淡墨就是淡整块面。
+也看不见。`opacity=` 淡的是瓦片里那道墨；前三种瓦片没有底色，所以淡墨就是淡整块面。
 `fill=pgffillcolor` 的尖取的是这个颜色，与 `Paint::at` 给一个面拣的那一个色相同。
 
 ### 影子：同一条路径的第二份，淡向盒子的边
@@ -1769,9 +1779,21 @@ PGF 两头夹住的值一致。
 `0.6037 1.00615 -0.6037 1.00615`，正好是 `diag(w/50, h/50) · R(45)`。这里的式子是
 `alpha = 1/2 + [R(−θ)·u]`，`u` 是以框的两条半轴归一化的坐标，两边对上。
 
-淡出的四条边各一个词，`none` 是"这一句不淡"。径向的两支（`circle with fuzzy edge`、
-`fuzzy ring`）没有收：手册 188 页那个按钮要它们，还要两块没有的瓦片（`horizontal lines`、
-`crosshatch dots`），所以那一例仍在账上。
+**径向的几支铺的是框的内接椭圆。** `circle with fuzzy edge …` 与 `fuzzy ring …` 是同一张
+100bp 的图里的一条径向坡：中心 0bp，边上是 50bp，于是声明里 25bp 那个圆落在框上正好是框的
+边缘，坡的一条条停点按"占 25bp 的几分之几"折成半径的几分之几（`circle 15 percent` 是
+21.25/25 = 0.85，`20` 是 0.8，`10` 是 0.9）。宽高不等的框上它是一个横着的椭圆，这仍是
+PGF 的做法——图被拉伸，圆跟着拉伸。SVG 的 `<radialGradient>` 只有圆，所以渐变写在自己的
+单位圆里（`r="1"`），`gradientTransform` 把那个圆换成框的两条半轴：`translate(框心)
+scale(半宽, 半高)`。
+
+`fuzzy ring 15 percent` 的三个停点是 21.25bp、23.125bp、25bp：0.85 处还全无，中间那点最实，
+到 1 又是全无——一道贴着边的窄环。手册第 188 页那两个按钮靠它做"边上有光泽"。
+
+径向的淡出没有 `fading angle`：坡铺在椭圆上，转一个角要另一套几何，而手册那两节没有一例
+要它，所以 `fadingangle=` 与径向的名字一起写时报错，不悄悄丢掉。名字照库里的写法带空格、
+末尾是数，裸词写不成一个记号，所以 `fading=` 收引号里的那一串——与 `arrow=` 收 TikZ 样式
+是同一条路（`HELIXLANG.md` §2.3）。
 
 ### 图的框由作者定
 
@@ -2000,7 +2022,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | shading 的其余形状 | 只有线性的两色渐变（`fill=a..b`，方向 `shadeangle=`）；`ball`、`radial` 与内外两层色要另一条 paint server |
 | `shade` 这个词 | 默认那条坡就是 `#808080` 到白，写 `fill=#808080..#ffffff` 是同一张图（第 183 页量过，见核对记录）；收这个词等于给一个面添第二种说法 |
 | `red!20` 的混色写法 | 混色只有值位置上那一处：`mix(甲, 乙, 量)`，参数是颜色名或 `#rrggbb`。`!` 是 xcolor 的简写，收它要先把 xcolor 那十几个名字搬进调色板；`red!20` 写成 `mix(#ffffff, #ff0000, 0.2)` 已经是同一个数（`#ffcccc`），两刀是两重 `mix` |
-| pattern 的其余十七种 | 三块瓦片已经收了（「图案」）。另九种只给形状（线、格、棋盘……）、另八种自带底色，这五章的 417 个例子里没有一例用到，抄进来没有图可以核对 |
+| pattern 的其余十五种 | 五块瓦片已经收了（「图案」）。另九种只给形状（线、格、棋盘……）、另六种自带底色，这五章的 417 个例子里没有一例用到，抄进来没有图可以核对 |
 | 透明度组、滤镜 | `opacity` 是逐图元属性，组隔离不做 |
 | `<use>`、外部化 | 没有"引用另一段图"的机制；复用由调用方拼数据 |
 | 单位 `cm`/`pt`/`em` | 坐标就是逻辑 px；单位会让每个数都带换算上下文。名字表内部按 pt 换成 px（`width=thin`），但 `width=` 与 `dash=` 的值仍是一个数或一个名字，DSL 里不出现单位 |
@@ -2053,8 +2075,8 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 拆成两句各填一次，两支子路径相交的那一弯会被填两遍，而手册那页的灰只有一种 `#7a7a66`（50%
 的黑压在 `#f4f4cc` 上）：TikZ 是整条路径填一次。第三例的渐变也按并集的盒子算，拆开各有一段
 坡。这三句现在由 `paths` 画（「一条路径，几段子路径」），账上从缺口里划掉。第 189 页第二个
-要的 `path fading` 也收了（`fading=`，见「淡出」）；第 188 页第四个要径向的那两支与两块
-没有的瓦片，仍在缺口里。
+要的 `path fading` 也收了（`fading=`，见「淡出」）；第 188 页第四个是那颗按钮，四层叠在同一
+组坐标上，要的径向淡出与两块自带颜色的瓦片后来都收了，那一例因此也画得出。
 
 ### `transform shape`：外层的角写进 `rotate=`
 
@@ -2163,7 +2185,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | 坐标计算 | `calc`、`through`、`intersections`、`fixedpointarithmetic` | `calc` 的 `!t!` / `!1cm!` / `!角度:` / 投影都收了（§坐标与代数），坐标前的 `[shift=]` 也收了；`through` 是 `circle … through=`；`intersections` 的通用版不做（圆/线/线三对已由 `meet` 闭式覆盖） |
 | 布局 | `positioning`、`fit`、`matrix`、`chains`、`trees`、`mindmap`、`graphs`、`automata`、`petri`、`er`、`circuits`、`folding`、`rdf` | 全是程序式布局。对应物是 `let` + 序列 + `tree`（布局在 Rust 里算，图只收结果）；`fit` 与 `(名字 below 42)` 是其中两个不需要迭代的特例，已经做了；`matrix` 的一行是 `row` |
 | 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`；蛇形只做了两点开口线的 `wave=`，括号是 `brace` 一条语句 |
-| 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 只有线性两色（`fill=a..b`）；`patterns` 里的三块瓦片收了（`pattern=`，见「图案」），其余十七种与带参数的 `patterns.meta` 没有收；`shadows` 只收了 `circular drop shadow` 一支（`shadow=`，见「影子」），`drop shadow` / `copy shadow` / `circular glow` 没有图要；径向、球面、污点渐变也没有 |
+| 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 只有线性两色（`fill=a..b`）；`patterns` 里的五块瓦片收了（`pattern=`，见「图案」），其余十五种与带参数的 `patterns.meta` 没有收；`shadows` 只收了 `circular drop shadow` 一支（`shadow=`，见「影子」），`drop shadow` / `copy shadow` / `circular glow` 没有图要；球面与污点渐变也没有 |
 | 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`，接起来是折线，穿过这列点是 `spline`（`plot[smooth]` 与 `smooth cycle` 两半，闭合的写 `close`；按公式采样的没有）；散点标记等第一张要它的图 |
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那四条（`diamond`、`isosceles triangle`、`dart`、`trapezium`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在「盒子里的多边形」与「边框自己的角」；`trapezium` 的两个角度键还没有，写死 60° |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` 的引号是 `label=` 与路径上 `text` 的另一种拼法，不收（见「标注自己的选项」）；`angles` 要它时按锚点写；`svg.path` 是输入格式 |
@@ -2206,10 +2228,6 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
   与挂在它上面的 `fit` 都没有名字可指。手册 244 页那张六节点的树是手写的（六个
   `rect … text= … name=` 加五条 `line`），这里要的是 Newick 那种画法里围住一整个分支的图。
   先要答两件：节点按什么起名（叶名里有空格与斜体），内部节点的名字现在当支持度用。
-- 径向的淡出：`circle with fuzzy edge 10|15|20 percent` 与 `fuzzy ring 15 percent`
-  （`libraries/pgflibraryfadings.code.tex:41-64`）。四支直的在（「淡出」），径向的要另一条
-  坡：圆心不动，45% 到 50% 的半轴之间从实色落到全无，`fuzzy ring` 再窄一层、中间那一圈
-  是实色。第一张要它的图；手册 188 页那个按钮还缺两块瓦片。
 - 梯形的两个角度键：`trapezium left/right angle` 现在都写死 60°。收它们要先答"角度与盒子谁
   说话"：梯形是上边定宽、角度定斜、下边由两者算出，三角形是盒子定宽高、顶角跟着走，两种口径
   相反。第一张要直角梯形（90°/45°）的图。
@@ -2256,6 +2274,9 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | 淡出的四支 | `libraries/pgflibraryfadings.code.tex:18-38` | `east` / `west` 是横向、`north` / `south` 是竖向的两色图，0bp 到 100bp；`south` 在 0bp（下沿）是 `pgftransparent!100`、75bp 起 `!0` |
 | 淡出铺开时的框与次序 | `basiclayer/pgfcoretransparency.code.tex:176-206`、`:219-252` | 先挪到框心、再按 `w/50`、`h/50` 放大、`#2`（`fading angle` 的 rotate）在放大之内；描过的那一支把框各边多算一个线宽。注释写明"没有变换时路径的左下角落在 25bp、右上角落在 75bp" |
 | 淡出是图状态 | `frontendlayer/tikz/tikz.code.tex:2247-2261`、`:553-581` | `path fading` 记的是名字与一个模式位，描边时走 `forcurrentpathstroked`；`fadingangle` 就是 `fading transform={rotate=…}` |
+| 径向的四支 | `libraries/pgflibraryfadings.code.tex:39-57` | `circle with fuzzy edge 10 / 15 / 20 percent` 是中心 0bp 到 25bp 的径向坡，停点在 22.5 / 21.25 / 20bp 与 25bp；`fuzzy ring 15 percent` 在 21.25bp 与 25bp 之间夹一个 23.125bp 的实点。四条都写到 50bp（外圈），所以 25bp 那个圆正是框的边缘 |
+| 径向坡怎么铺 | `basiclayer/pgfcoreshade.code.tex:470-518` | 径向渐变的外圈半径是最后一个停点的半径，整张图是它的两倍宽（`:484-487` 那句"外圈直径 2cm 就得到 4cm 见方的一张图"），于是 `circle with fuzzy edge` 的外圈 50bp 给出 100bp 见方的一张图，与直坡同一张，`pgfsetfadingforcurrentpath` 那套 25bp…75bp 的铺法一字不改 |
+| 两块自带颜色的瓦片 | `libraries/pgflibrarypatterns.code.tex:201-217`、`:246-262` | `horizontal lines light blue` 是 100pt×4pt 的步长、两块 `blue!10` / `blue!15` 的矩形（下带 0–2.5pt、上带 2–4.5pt）；`crosshatch dots light steel blue` 是 8pt 见方、`light steel blue` 铺满一块底，两对半径 1pt 的点在 `(2, 1.75)` 与 `(6, 5.75)`，深的那对高半点。`pgf@lightsteelblue` 是 `rgb 0.6875, 0.765625, 0.8671875` |
 | 第 189 页那张的矩阵 | `pgfmanual.pdf` 第 189 页内容流 | 白面那层是 `0.85376 0 0 1.42293 -21.43 -35.71 cm`（框 42.52×70.87，各除以 50 得这两个数，平移是框心的负值）；蓝面那层是 `0.6037 1.00615 -0.6037 1.00615 21.26 -65.18 cm`，即 `diag(w/50,h/50)·R(45)` |
 | 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1806` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape`；写在节点自己的选项里则总适用——`rotate=` 因此把字也转过去，只转边的是 `shape border rotate`（`:690-700`）。第 244 页底下那三行量过：第二行的框正着（外层的 `rotate=30` 只转坐标），第三行的 B 是 90+60 |
 | 引号写法 | `pgfmanual-en-tikz-shapes.tex:2394`、`:2407`、`:2499`、`:2546`、`:2566`、`:2783`、`:2791` | node 的选项里 `"文字"` 一律展开成 `label={[选项]文字}`（`:2407`），标注那边先跑 `every label quotes`（`:2499`）；`quotes mean pin` 把同一个展开换成 `pin`（`:2546`），`node quotes mean` 换成使用者给的替换（`:2566`）。`edge` 的选项里展开成 `edge node=node[every edge quotes,…]{文字}`（`:2783`），后者默认 `auto`（`:2791`），所以那几段字落在行进方向的左侧 |
@@ -2331,7 +2352,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | CeTZ 的样式合并 | `ref/cetz-0.5.3/docs/basics/styling.mdx:38`、`:68` | `set-style` 与 Typst 的 set rule 同义；三层 `function > element type > global`，`auto` 取父层 |
 | CeTZ 的投影 | `ref/cetz-0.5.3/src/draw/projection.typ:166` | `_projection` 收 `sorted` 与 `cull-face`，4×4 矩阵在 ctx 里 |
 | 尖的四个位置 | `basiclayer/pgfcorearrows.code.tex:64-84`、`:717-724` | `settipend` / `setbackend` / `setlineend` / `setvisualtipend`；`flex` 让视觉的那一对落在路径上；视觉后沿默认等于后角，`Stealth` 改记 `inset`（`libraries/pgflibraryarrows.meta.code.tex:994`） |
-| 三块瓦片 | `libraries/pgflibrarypatterns.code.tex:72-76`、`:90-100`、`:121-138` | `dots` 是 `(-1pt,-1pt)`–`(1pt,1pt)`、步长 3pt、半点的实心圆；`fivepointed stars` 是 `0`–`3mm`、步长 3mm，星心 `(1mm,1mm)`、半径 1mm，五个顶点按 18°/162°/306°/90°/234°；`bricks` 是 `(-1pt,-1pt)`–`5mm`、步长 4mm、线宽 0.8pt，横缝在 1mm 与 3mm，竖缝 `x=1mm`（0–1mm、3–4mm）与 `x=3mm`（1–3mm） |
+| 三块只给形状的瓦片 | `libraries/pgflibrarypatterns.code.tex:72-76`、`:90-100`、`:121-138` | `dots` 是 `(-1pt,-1pt)`–`(1pt,1pt)`、步长 3pt、半点的实心圆；`fivepointed stars` 是 `0`–`3mm`、步长 3mm，星心 `(1mm,1mm)`、半径 1mm，五个顶点按 18°/162°/306°/90°/234°；`bricks` 是 `(-1pt,-1pt)`–`5mm`、步长 4mm、线宽 0.8pt，横缝在 1mm 与 3mm，竖缝 `x=1mm`（0–1mm、3–4mm）与 `x=3mm`（1–3mm） |
 | 图案库有多少种 | 同上 `:15-140`、`:151-240` | 十二种 `\pgfdeclarepatternformonly`（只给形状）加八种 `\pgfdeclarepatterninherentlycolored`（自带底色），共二十种 |
 | 图案的 CI 与锚 | `basiclayer/pgfcorepatterns.code.tex:207-280`、`frontendlayer/tikz/libraries/tikzlibrarypatterns.code.tex:7-19` | 颜色是每次用的时候传进去的（`\pgfsetfillpattern{#1}{#2}`），所以 `pattern color` 与 `pattern` 谁先写都一样；`\tikz@pattern@color` 初始 `black`，`\tikz@pattern` 初始 `dots` |
 | 尖的三种摆法 | `pgfmanual-en-tikz-arrows.tex:995-1312`、`:1185-1190`、`:1239-1247` | `quick` 沿端点切线平移；`flex` 把尖转到视觉后沿落在曲线上，系数 0 照切线、1 照弦，中间插值；`flex'` 改量到整支的后角（"ultimate back end"），所以转得多一点 |

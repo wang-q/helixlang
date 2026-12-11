@@ -242,7 +242,7 @@ fn any_path_with_a_face_can_be_paved() {
     assert!(out.contains(" Z\""), "{out}");
 }
 
-/// 名字收窄成三种，别的一律报错并列出这三个。
+/// 名字收窄成五种，别的一律报错并列出这五个。
 #[test]
 fn an_unknown_tile_is_refused_by_name() {
     let msg = message("rect (0, 0) (10, 10) pattern=grid;");
@@ -250,6 +250,8 @@ fn an_unknown_tile_is_refused_by_name() {
     assert!(msg.contains("`dots`"), "{msg}");
     assert!(msg.contains("`fivepointed-stars`"), "{msg}");
     assert!(msg.contains("`bricks`"), "{msg}");
+    assert!(msg.contains("`horizontal-lines-light-blue`"), "{msg}");
+    assert!(msg.contains("`crosshatch-dots-light-steel-blue`"), "{msg}");
 }
 
 /// 差一个字母时给出一个候选，与颜色名的「是不是」是同一条。
@@ -265,6 +267,59 @@ fn pattern_none_points_at_fill_none() {
     let msg = message("rect (0, 0) (10, 10) pattern=none;");
     assert!(msg.contains("`pattern=none` 不写就是了"), "{msg}");
     assert!(msg.contains("`fill=none`"), "{msg}");
+}
+
+/// `horizontal lines light blue`：100pt 宽、4pt 高的一条，两块淡蓝的横带。
+///
+/// 下带从 0 到 2.5pt，上带从 2pt 到 4.5pt，探出瓦片半点——那一截由下一份副本
+/// 补上，所以规律是两份，不是四份：两条带都横贯整个瓦片，左右不需要邻瓦。
+#[test]
+fn the_light_blue_lines_are_two_bands_on_a_hundred_point_tile() {
+    let out = svg("rect (0, 0) (60, 60) pattern=horizontal-lines-light-blue;");
+    // 100pt = 210.88，4pt = 8.44。
+    assert!(out.contains("width=\"210.88\" height=\"8.44\""), "{out}");
+    let def = out.split("</pattern>").next().unwrap_or("");
+    assert_eq!(count(def, "<rect "), 4, "两条带 × 两份：{out}");
+    // `blue!10` 与 `blue!15`：一成与一成半的蓝，其余是白。
+    assert!(def.contains("fill=\"#e6e6ff\""), "{def}");
+    assert!(def.contains("fill=\"#d9d9ff\""), "{def}");
+}
+
+/// `crosshatch dots light steel blue`：8pt 见方，钢青的底、两对凹进去的点。
+#[test]
+fn the_steel_blue_dots_bring_their_own_colours() {
+    let out = svg("rect (0, 0) (60, 60) pattern=crosshatch-dots-light-steel-blue;");
+    // 8pt = 16.87。
+    assert!(out.contains("width=\"16.87\" height=\"16.87\""), "{out}");
+    let def = out.split("</pattern>").next().unwrap_or("");
+    // 一整块钢青的底，四颗点分两种：浅的在前、深的在后。
+    assert!(
+        def.contains(
+            "<rect x=\"0\" y=\"0\" width=\"16.87\" height=\"16.87\" fill=\"#afc3dd\"/>"
+        ),
+        "{def}"
+    );
+    assert_eq!(count(def, "<circle "), 4, "{def}");
+    assert!(def.contains("fill=\"#eeeff1\""), "{def}");
+    assert!(def.contains("fill=\"#8a919a\""), "{def}");
+}
+
+/// 自带颜色的瓦片没有可以换的墨：`patterncolor=` 报错，不静默丢掉。
+#[test]
+fn a_tile_with_its_own_colours_refuses_pattern_colour() {
+    let msg = message(
+        "rect (0, 0) (10, 10) pattern=crosshatch-dots-light-steel-blue patterncolor=accent;",
+    );
+    assert!(msg.contains("这块瓦片自带颜色"), "{msg}");
+}
+
+/// `opacity=` 淡的是瓦片里所有的墨，自带的底色也一样。
+#[test]
+fn opacity_fades_a_tile_that_paints_its_own_backdrop() {
+    let out =
+        svg("rect (0, 0) (10, 10) pattern=horizontal-lines-light-blue opacity=0.5;");
+    assert!(out.contains("fill=\"#e6e6ff80\""), "{out}");
+    assert!(out.contains("fill=\"#d9d9ff80\""), "{out}");
 }
 
 /// 不带名字的 `pattern` 没有"上一层"可继承。

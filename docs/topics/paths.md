@@ -1337,8 +1337,9 @@ rect (112, 15) (236, 75) pattern=bricks stroke=text_dim;
 写在同一个框上的语句，与手册 180 页先 `\fill[red]` 再 `\pattern[...]` 是同一个做法。
 
 瓦片挂在整张图的原点上，一组里写 `rotate=` 转不动它。这一点与 TikZ 不同，TikZ 把图案跟
-路径一起转（`docs/DESIGN.md`「图案」）。别的名字报错并列出这三种：图案库里另有十七种（线、
-格、棋盘那九种只给形状，另八种自带底色），这五章的例子里没有一例用到，就没有收。
+路径一起转（`docs/DESIGN.md`「图案」）。别的名字报错并列出这五种：图案库里另有十五种（九种
+只给形状，另六种自带底色，`horizontal-lines-light-blue` 与 `crosshatch-dots-light-steel-blue`
+是后一族里收下的两块），这五章的例子里没有一例用到，就没有收。
 
 ### 数圈
 
@@ -1406,6 +1407,35 @@ rect (136, 15) (236, 75) fill=warm fading=south fadingangle=45 stroke=text_dim;
 
 两张都是同一个色，左边往下淡，右边转 45° 之后往右下淡：最亮的一角在左上，最暗的一角在
 右下。两个键各说一件，写在前在后都一样。
+
+径向的几支淡出照库里的名字写，名字里有空格、末尾是数，所以放在引号里：`circle with fuzzy
+edge 20 percent` 是中间实、到边上淡成没有，`fuzzy ring 15 percent` 只在边上留一道窄环。
+"圆"铺的其实是这一句的框的内接椭圆——宽的框上因此是一个横着的椭圆，与上一张转过 45° 的
+坡被拉歪是同一件事。手册第 188 页那颗按钮靠四支这样的坡叠出来。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+rect (16, 20) (156, 70) fill=warm fading="circle with fuzzy edge 20 percent";
+circle (200, 45) r=30 fill=warm fading="fuzzy ring 15 percent";
+```
+
+<!-- fig fading-radial -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<defs>
+<radialGradient id="mask0g" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(86 -45) scale(70 25)"><stop offset="0" stop-color="#ffffff"/><stop offset="0.8" stop-color="#ffffff"/><stop offset="1" stop-color="#000000"/></radialGradient>
+<mask id="mask0" maskUnits="userSpaceOnUse" x="-54" y="-140" width="280" height="190"><rect x="-54" y="-140" width="280" height="190" fill="url(#mask0g)"/></mask>
+<radialGradient id="mask1g" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(200 -45) scale(30 30)"><stop offset="0" stop-color="#000000"/><stop offset="0.85" stop-color="#000000"/><stop offset="0.93" stop-color="#ffffff"/><stop offset="1" stop-color="#000000"/></radialGradient>
+<mask id="mask1" maskUnits="userSpaceOnUse" x="140" y="-105" width="120" height="120"><rect x="140" y="-105" width="120" height="120" fill="url(#mask1g)"/></mask>
+</defs>
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<g mask="url(#mask0)">
+<rect x="16" y="-70" width="140" height="50" rx="0" fill="#ffb861"/>
+</g>
+<g mask="url(#mask1)">
+<circle cx="200" cy="-45" r="30" fill="#ffb861"/>
+</g>
+</svg>
+<!-- /fig -->
 
 ### 裁掉溢出的部分
 

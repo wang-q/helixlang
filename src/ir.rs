@@ -643,10 +643,15 @@ pub enum FillRule {
 ///
 /// TikZ declares these as a bounding box, a step and a little picture
 /// (`pgflibrarypatterns.code.tex`); the geometry is the writer's business, so
-/// the IR carries the name only. Three of the library's twelve form-only tiles
-/// are here because three are what the manual's own examples use
-/// (`docs/DESIGN.md`「图案」); a tile nobody has drawn against would be a shape
-/// made up here rather than read.
+/// the IR carries the name only. Five of the library's tiles are here because
+/// five are what the manual's own examples use (`docs/DESIGN.md`「图案」); a
+/// tile nobody has drawn against would be a shape made up here rather than
+/// read.
+///
+/// The last two bring their own colours — the library declares them with
+/// `\pgfdeclarepatterninherentlycolored`, and the picture inside them paints a
+/// backdrop as well as its marks. `patterncolor=` has nothing to recolour on
+/// those, and the compiler says so rather than quietly ignoring it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tile {
     /// A dot at every lattice point, three points apart: `pattern=dots`.
@@ -656,6 +661,28 @@ pub enum Tile {
     Stars,
     /// Two rows of bricks on a four-millimetre square: `pattern=bricks`.
     Bricks,
+    /// Two pale blue bands across a tile a hundred points wide and four high:
+    /// `pattern=horizontal-lines-light-blue`.
+    LinesLightBlue,
+    /// Light steel blue with a pair of embossed dots on an eight-point square:
+    /// `pattern=crosshatch-dots-light-steel-blue`.
+    DotsLightSteelBlue,
+}
+
+impl Tile {
+    /// The tone this tile lays over the whole face, for the tiles that bring
+    /// their own colours; `None` for the ones whose ink is given.
+    ///
+    /// It is the backdrop, not the marks: the places that need one colour for a
+    /// pattern (`Paint::at`, and a tip taking the path's fill) are answered with
+    /// what the face mostly looks like.
+    pub fn backdrop(self) -> Option<Rgba> {
+        match self {
+            Tile::LinesLightBlue => Some(Rgba::rgb(0.90, 0.90, 1.00)),
+            Tile::DotsLightSteelBlue => Some(Rgba::rgb(0.6875, 0.765625, 0.8671875)),
+            _ => None,
+        }
+    }
 }
 
 /// What fills a shape: one flat colour, a shade from its top down to its
@@ -685,9 +712,10 @@ pub enum Paint {
         angle: f32,
     },
     /// A tile repeated over the shape, drawn in one colour: TikZ's
-    /// `pattern=` with `pattern color=`. The tile's own background is empty,
-    /// which is what lets a shape be filled with a colour and paved over in a
-    /// second statement.
+    /// `pattern=` with `pattern color=`. A form-only tile's own background is
+    /// empty, which is what lets a shape be filled with a colour and paved over
+    /// in a second statement. The two tiles that bring their own colours ignore
+    /// `color`, except for its alpha.
     Pattern {
         /// Which tile.
         tile: Tile,
@@ -727,8 +755,9 @@ impl Paint {
             }
             // A pattern is no one colour either; the ink its lines are drawn in
             // is the closest answer, and the one a tip taking the path's fill
-            // needs (`fill=pgffillcolor`).
-            Paint::Pattern { color, .. } => color,
+            // needs (`fill=pgffillcolor`). A tile that brings its own colours
+            // answers with the backdrop it lays down.
+            Paint::Pattern { tile, color } => tile.backdrop().unwrap_or(color),
             // A fade is one colour thinning out, so the colour is the whole
             // answer; a single dot has no room to thin across.
             Paint::Fade(c) => c,
@@ -746,8 +775,10 @@ impl Paint {
                 bottom: fade(bottom),
                 angle,
             },
-            // The tile's background is empty, so fading its ink is fading the
-            // whole pavement: nothing underneath shows through less.
+            // The tile's background is empty for a form-only tile, so fading
+            // its ink is fading the whole pavement: nothing underneath shows
+            // through less. A tile that paints its own backdrop takes the same
+            // alpha on every colour it uses.
             Paint::Pattern { tile, color } => Paint::Pattern {
                 tile,
                 color: fade(color),
@@ -810,24 +841,46 @@ impl Side {
     }
 }
 
-/// One straight fading over the shape's box: TikZ's `path fading` with one of
-/// the fadings library's four straight names, turned by `fading angle`.
+/// A fading over the shape's box: TikZ's `path fading`.
 ///
-/// The ramp runs the whole way across the box — opaque at the far edge, gone at
-/// the near one — and the middle of the box is half faded. That is what the
-/// library's stops come to once PGF has stretched them over the path: the
-/// declared 0bp..100bp picture is fitted so that the path's box lands on 25bp
-/// .. 75bp, the flat quarters of the declaration fall outside it, and what is
-/// left over the box is `alpha = 1/2 + u` for `u` the fraction of the way
-/// across (`pgfcoretransparency.code.tex:176-206`; the reading is worked out in
+/// Three ramps, all of them read off the fadings library. The straight one runs
+/// the whole way across the box — opaque at the far edge, gone at the near one —
+/// and the middle of the box is half faded. That is what the library's stops
+/// come to once PGF has stretched them over the path: the declared 0bp..100bp
+/// picture is fitted so that the path's box lands on 25bp..75bp, the flat
+/// quarters of the declaration fall outside it, and what is left over the box is
+/// `alpha = 1/2 + u` for `u` the fraction of the way across
+/// (`pgfcoretransparency.code.tex:176-206`; the reading is worked out in
 /// `docs/DESIGN.md`「淡出」).
+///
+/// The other two are the circular ones. PGF fits the same 100bp picture over the
+/// box, so a stop at 25bp of the declaration's 50bp radius lands on the box's
+/// edge: the disc is the box's inscribed ellipse, and the two numbers below are
+/// the declared stops over that radius.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub struct Fading {
-    /// Which side goes.
-    pub side: Side,
-    /// TikZ's `fading angle`, in degrees counter-clockwise: the whole ramp
-    /// turns with it, and the box it is fitted over stays put.
-    pub angle: f32,
+pub enum Fading {
+    /// A straight ramp across the box, a side name of the fadings library turned
+    /// by `fading angle`.
+    Side {
+        /// Which side goes.
+        side: Side,
+        /// TikZ's `fading angle`, in degrees counter-clockwise: the whole ramp
+        /// turns with it, and the box it is fitted over stays put.
+        angle: f32,
+    },
+    /// A disc inside the box, solid out to `solid` of the way and linear from
+    /// there to the edge: `circle with fuzzy edge … percent`.
+    Circle {
+        /// Where the ramp starts, as a fraction of the box's half-width.
+        solid: f32,
+    },
+    /// A thin ring near the box's edge, gone inside and again outside:
+    /// `fuzzy ring 15 percent`. The three stops are `solid`, the middle of the
+    /// ramp inwards from it, and the edge.
+    Ring {
+        /// Where the ring becomes opaque, as a fraction of the box's half-width.
+        solid: f32,
+    },
 }
 
 /// A dash pattern: lengths in pixels, alternating on and off, starting with on.
