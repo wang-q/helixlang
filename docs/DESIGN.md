@@ -410,6 +410,36 @@ TikZ 的 `text width`，写成不开口的一个词：`width=` 已经是线宽�
 是允许的，两个都写 0 时字盒是一条线（框只剩两边的 `inset`）。没有字的形状没有字盒可写，
 与 `inset=` 同一句话。`scale=` 里仍不收：这一条是形状里有没有字，与高写不写无关。
 
+### 拆开的圆：一道弦，两段字
+
+TikZ 的 `circle split` 是一个形状、两个 part（`pgflibraryshapes.multipart.code.tex:28`；手册
+232 页）。两件事在这里各落到一处：`split` 是形状自己的裸标志，说弦在正中、框按两半算；
+`lower=` / `lowermath=` 是下半段的字，与 `text=` / `math=` 同一对读法。TikZ 把下半段写成
+`\nodepart{lower}` 塞进 node 的字里（`pgfmanual-en-tikz-shapes.tex:737-746`），那是往字符串里
+放一个排版命令；这门语言的字是键，所以另起一个键，两半各说各的。
+
+- **框是"两倍高的那半"。** 每一半是那半的字加两份 `inset`，一份到弦、一份到圆沿，所以宽是
+  `max(两段的宽) + 2·inset`、高是 `2·max(两段的高) + 4·inset`，圆仍取这个框的半对角线。PGF 的
+  `radius` 算的正是同样三样（`:51-135`）：最宽那半的一半加 `inner xsep`、最高那半加
+  `2·inner ysep`，两个数当向量取长度。同一条式子，两边画出来同一个圆。
+- **两段各在自己那半居中。** PGF 让两段都贴着弦，上下各留一份 `inner ysep`，余下的空当留在
+  外侧；`minimum size` 撑大的圆里，它的字仍挤在正中。这里居中：写下的 `r=` 是作者给的尺寸，
+  字往哪边靠没有依据，两段的高度差很大时，差出的是半个行高。
+- **弦跟着描边走，不跟着 `double` 走。** TikZ 的弦画在 `\beforebackgroundpath` 里，一次
+  `\pgfusepath{stroke}`（`:157-179`），`double` 包的是背景路径，所以手册 231 页那张
+  `circle split,draw,double,fill=red!20` 边上两道、弦一道。这里的 `double` 是 `Style` 的一个
+  字段，弦抄样式时把 `double` 与 `fill` 都清掉：弦只有一条线，也不填面。没有描边的圆没有弦，
+  这与"字自己就是墨"是同一条：只填色的圆只剩填色与两段字。
+- **`rectangle split` 不做。** 它按段各算高度（段高不同时刻度线不在正中）、段数可以多于两段，
+  还有横向的变体与 `\nodepart{two}` 那一套名字；手册这五章里的三例都是圆（Multipart 2 例、
+  Text Parameters: Font 1 例）。要的那张画是一道弦分两半，不是一组会各自长高的格子。
+- **两段字各是一个 run，`Node` 因此分成两半。** `Node` 现在是一个 `Part` 加一个可选的
+  `Part`：字号、切面、字面、颜色、盒子的高与深都在 `Part` 里，`inset` 留在 `Node` 上（TikZ 也
+  只有一个 `inner sep`，两段各按它让开弦与圆沿）。`push_node` 把上段放在 `+半格/2`、下段放在
+  `−半格/2`，`base` / `mid` 仍答上段的基线：一个形状只有一条基线。
+- **`split` 与 `lower=` 不从 `style=` 里读，** 与 `text=` / `math=` 同一条理由：形状的尺寸
+  依赖它们，样式只该决定"怎么画"。
+
 ### 三处故意的偏差
 
 - **`size=` / `r=` 是精确的，不是下限。** TikZ 的 node frame 是 `max(字 + inner sep,
@@ -1766,6 +1796,9 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `outer sep` | `pgfmanual-en-tikz-shapes.tex:514-586` | 背景路径外的一圈看不见的空白，锚点因此外移；默认半个线宽，`auto` 按描不描边与线宽算 |
 | 锚点与背景路径 | `modules/pgfmoduleshapes.code.tex:953-975`、`:1098-1101` | 锚点里有 `outer sep`（`northeast` / `southwest` 各加一份 `outer xsep` / `ysep`），背景路径把它减回去（四角各内缩一份），所以描了边的框锚点正好在描边外沿 |
 | `minimum width` / `minimum height` | `pgfmanual-en-tikz-shapes.tex:588-628`、`modules/pgfmoduleshapes.code.tex:1243-1252` | 两把尺各管一边，矩形按轴取大；圆只有一条半径，两半各夹一次、大的那个算数 |
+| `circle split` 的两段 | `libraries/shapes/pgflibraryshapes.multipart.code.tex:28`、`pgfmanual-en-tikz-shapes.tex:737-746` | 段名是 `text` 与 `lower`；下半段用 `\nodepart{lower}` 写在 node 的字里，选项只对这一段落 |
+| `circle split` 的半径 | `libraries/shapes/pgflibraryshapes.multipart.code.tex:51-135` | 两个数当向量取长度：`max(半宽) + inner xsep` 与 `max(段高) + 2·inner ysep`（再加半个线宽）；段高是两段里更高的那段，不是两段之和 |
+| `circle split` 的弦 | 同上 `:157-179` | 画在 `\beforebackgroundpath` 里：圆心两侧各一个"半径 − outer sep − 半线宽"的点，`\pgfusepath{stroke}` 一次；`double` 的芯不套在它上面（手册 231 页那幅边上两道、弦一道） |
 | 公式扁平化 | `src/math.rs:237-240` | `width`/`height` 取自 ratex 的 `<svg>` 属性，与 `viewBox` 同源 |
 | 公式片段 | `tests/golden/*.svg` | 标签只有 `path`、`rect`，无 `id` / `<defs>` / `<style>` |
 | TikZ 的三层与路径语法 | `pgfmanual-en-introduction.tex:61`、`:88-96` | system layer 包住 dvips / dvipdfm / pdftex 的差别；basic layer 画一个三角形要五条命令，frontend 一条 |

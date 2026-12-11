@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use crate::font::{Cut, Face, Font};
 use crate::ir::{
-    ANCHORS, Anchor, Arrow, Bounds, Cap, Dash, Figure, FillRule, Item, Join, MathStyle,
-    P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Style, TipFill, Tips, poly,
+    ANCHORS, Anchor, Arrow, Bounds, Cap, Dash, Figure, FillRule, Heads, Item, Join,
+    MathStyle, P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Style, TipFill, Tips, poly,
 };
 use crate::{geom, math, palette, parse, runs, tips, vars};
 use parse::{Coord, Diag, Key, Leg, Stmt, Value, nearest};
@@ -283,18 +283,14 @@ fn half_ex(face: Face, font: &Font, size: f32) -> f32 {
 
 /// Where a shape's words put their two lines.
 ///
-/// `push_node` sets a run down at `+(down - up)/2`, so that is the baseline; the
-/// `x` is half its own height above that. A formula answers with the type size
-/// of the box it sits in — `ex` is the surrounding font's, not the formula's,
-/// which is what TeX does too.
+/// The answer is `Node::lines`, which knows whether the words are one part or
+/// two; this is the `None` arm for a shape with no words at all. A formula
+/// answers with the type size of the box it sits in — `ex` is the surrounding
+/// font's, not the formula's, which is what TeX does too.
 fn word_lines(node: Option<&Node>, font: &Font) -> Lines {
-    let Some(n) = node else {
-        return Lines::default();
-    };
-    let base = (n.down - n.up) / 2.0;
-    Lines {
-        base,
-        mid: base + half_ex(n.face, font, n.size),
+    match node {
+        Some(n) => n.lines(font),
+        None => Lines::default(),
     }
 }
 
@@ -1982,6 +1978,19 @@ impl Compiler {
                 // its nine anchors and nothing else. Taking the key here keeps
                 // it from being reported as one this statement cannot use.
                 let _ = keys.take("name");
+                // `split` is a circle's word: a box cut in two is TikZ's
+                // `rectangle split`, which stacks parts of their own heights
+                // (`docs/DESIGN.md`), not a chord across the middle.
+                if let Some(k) = keys.take("split") {
+                    self.diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "`split` 只给 `circle`：方块拆两半是 TikZ 的 `rectangle split`，\
+                              这里不收"
+                            .into(),
+                    });
+                    return;
+                }
                 // `fit` is a flag of the statement, not of a style: what a box
                 // wraps is a fact about that line of the file.
                 if keys.flag("fit", &mut self.diags) && !*fit {
@@ -2028,7 +2037,8 @@ impl Compiler {
                 let marks = keys.marks(&["label", "labelmath", "pin", "pinmath"]);
                 for name in [
                     "text", "math", "font", "inset", "cut", "face", "align", "textwidth",
-                    "textheight", "textdepth", "color",
+                    "textheight", "textdepth", "color", "lower", "lowermath", "lowerfont",
+                    "lowercut", "lowerface", "lowercolor",
                 ] {
                     let _ = keys.take(name);
                 }
@@ -2201,6 +2211,14 @@ impl Compiler {
                 let _ = keys.take("name");
                 let _ = keys.flag("fit", &mut self.diags);
                 let pad = keys.num("pad", &mut self.diags);
+                if let Some(k) = keys.take("split") {
+                    self.diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "`split` 只给 `circle`：椭圆没有拆开的写法".into(),
+                    });
+                    return;
+                }
                 while let Some(k) = keys.take("corner") {
                     self.diags.push(Diag {
                         line: k.line,
@@ -2231,7 +2249,8 @@ impl Compiler {
                 let marks = keys.marks(&["label", "labelmath", "pin", "pinmath"]);
                 for name in [
                     "text", "math", "font", "inset", "cut", "face", "align", "textwidth",
-                    "textheight", "textdepth", "color",
+                    "textheight", "textdepth", "color", "lower", "lowermath", "lowerfont",
+                    "lowercut", "lowerface", "lowercolor",
                 ] {
                     let _ = keys.take(name);
                 }
@@ -2440,6 +2459,11 @@ impl Compiler {
                 let mut keys = self.keys(keys.clone());
                 let _ = keys.take("name");
                 let _ = keys.flag("fit", &mut self.diags);
+                // `split` is TikZ's `circle split`: the circle is cut across the
+                // middle and the two halves hold the two parts of the text. Read
+                // here beside the words, because the two keys are one idea and
+                // `node_in` has already said so when only one of them is written.
+                let split = keys.flag("split", &mut self.diags);
                 let pad = keys.num("pad", &mut self.diags);
                 for (name, why) in [
                     ("size", "`size=` 是给 `rect` 的：圆的尺寸就是一个 `r=`"),
@@ -2477,10 +2501,11 @@ impl Compiler {
                     .unwrap_or_else(|| look.pin_gap(font));
                 let marks = keys.marks(&["label", "labelmath", "pin", "pinmath"]);
                 // `min=` stays: it is read into the box below, and only the
-                // label's own four keys are `node_in`'s.
+                // label's own keys are `node_in`'s.
                 for name in [
                     "text", "math", "font", "inset", "cut", "face", "align", "textwidth",
-                    "textheight", "textdepth", "color",
+                    "textheight", "textdepth", "color", "lower", "lowermath", "lowerfont",
+                    "lowercut", "lowerface", "lowercolor",
                 ] {
                     let _ = keys.take(name);
                 }
@@ -2537,6 +2562,32 @@ impl Compiler {
                     r: r * xf.s,
                     style,
                 });
+                if split && let Some(stroke) = style.stroke {
+                    // The cut is part of the border, not a second line: it takes
+                    // the border's width, dash and colour, and it is **not**
+                    // doubled — TikZ strokes a shape's foreground path once,
+                    // while `double` only wraps the background path
+                    // (`pgflibraryshapes.multipart.code.tex:166-179`; the
+                    // manual's own `circle split` on page 231 shows a doubled
+                    // rim over a single chord).
+                    let chord = Style {
+                        stroke: Some(stroke),
+                        fill: None,
+                        double: None,
+                        core: None,
+                        arrow: Arrow::No,
+                        heads: Heads::NONE,
+                        ..style
+                    };
+                    self.push(Item::Line {
+                        pts: vec![
+                            xf.apply(P::new(local_center.x - r, local_center.y)),
+                            xf.apply(P::new(local_center.x + r, local_center.y)),
+                        ],
+                        closed: false,
+                        style: chord,
+                    });
+                }
                 if let Some(n) = node {
                     self.push_node(n, c, xf.degrees());
                 }
@@ -3994,16 +4045,32 @@ impl Compiler {
 
     /// The frame a `rect` needs to hold these words: `inset` on every side.
     fn node_box(&self, n: &Node) -> (f32, f32) {
-        (n.w + 2.0 * n.inset, n.up + n.down + 2.0 * n.inset)
+        n.frame()
     }
 
-    /// The label, centred in the shape it belongs to.
+    /// The node's words, each part centred in the half it sits in.
     ///
     /// A run is placed by its baseline, and "centred" means the middle of the
     /// ink, not the middle of the line: the two differ by half of what hangs
-    /// above the baseline against what hangs below.
+    /// above the baseline against what hangs below. A split node's halves are
+    /// a quarter of the frame above and below the middle, which is where
+    /// `Node::lines` takes the baseline from.
     fn push_node(&mut self, n: Node, center: P, turn: f32) {
-        let Node {
+        let quarter = if n.lower.is_some() {
+            n.frame().1 / 4.0
+        } else {
+            0.0
+        };
+        let upper = P::new(center.x, center.y + quarter);
+        self.push_part(n.upper, upper, turn);
+        if let Some(lower) = n.lower {
+            self.push_part(lower, P::new(center.x, center.y - quarter), turn);
+        }
+    }
+
+    /// One part of a node's words, its ink centred on `center`.
+    fn push_part(&mut self, part: Part, center: P, turn: f32) {
+        let Part {
             body,
             cut,
             align,
@@ -4013,8 +4080,7 @@ impl Compiler {
             size,
             face,
             color,
-            ..
-        } = n;
+        } = part;
         let pos = P::new(center.x, center.y + (down - up) / 2.0);
         match body {
             // One line keeps the one statement it always was: the same point,
@@ -5946,6 +6012,60 @@ fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
 /// the max of the two; with `size=` already meaning "this is the size" in a
 /// figure, a second, weaker floor is a third way to answer "how big is this box".
 struct Node {
+    /// The words every node has: TikZ's `text` part, which sits in the upper
+    /// half when the shape is split.
+    upper: Part,
+    /// The other half of a split shape — `circle … split` — where TikZ's
+    /// `\nodepart{lower}` puts its words. `None` for a node of one part.
+    lower: Option<Part>,
+    /// `inner sep`, on every side. One number for the whole node: TikZ has one
+    /// `inner sep` too, and the two halves are separated by it, not by a number
+    /// of their own.
+    inset: f32,
+}
+
+impl Node {
+    /// The box the words need, `inset` included: what the shape has to hold.
+    ///
+    /// A split node is twice as tall as its taller half plus two insets above
+    /// and below, because each half is a part plus one inset on either side of
+    /// it — the gap to the divider and the gap to the border. PGF counts the
+    /// same three things in its `circle split` radius
+    /// (`pgflibraryshapes.multipart.code.tex:53-77`): the taller part's height,
+    /// `2 · inner ysep`, and half a line width.
+    fn frame(&self) -> (f32, f32) {
+        let (w, h) = (self.upper.w, self.upper.up + self.upper.down);
+        let Some(lower) = &self.lower else {
+            return (w + 2.0 * self.inset, h + 2.0 * self.inset);
+        };
+        let w = w.max(lower.w);
+        let h = h.max(lower.up + lower.down);
+        (w + 2.0 * self.inset, 2.0 * h + 4.0 * self.inset)
+    }
+
+    /// Where the upper half's words put their two lines, measured from the
+    /// middle of the shape: the baseline, and half an `x` above it.
+    fn lines(&self, font: &Font) -> Lines {
+        let p = &self.upper;
+        let base = (p.down - p.up) / 2.0;
+        // A split node's upper part is centred in the upper half, so its
+        // baseline is a quarter of the frame higher than a one-part node's.
+        let base = base
+            + if self.lower.is_some() {
+                self.frame().1 / 4.0
+            } else {
+                0.0
+            };
+        Lines {
+            base,
+            mid: base + half_ex(p.face, font, p.size),
+        }
+    }
+}
+
+/// One half of a node's words: what it says, how it is set, and how big it came
+/// out. Two of these make a split node; one makes every other.
+struct Part {
     body: NodeBody,
     /// The cut the words are set in. TikZ says this in the style (`font=\itshape`);
     /// a shape here says it as a key, because the shape has no font of its own.
@@ -5961,8 +6081,6 @@ struct Node {
     w: f32,
     up: f32,
     down: f32,
-    /// `inner sep`, on every side.
-    inset: f32,
     /// The type size the box was measured at.
     size: f32,
     /// Which face the box was measured in. A formula keeps it too: its letters
@@ -6038,6 +6156,24 @@ fn box_side(keys: &mut Keys, name: &str, note: &mut Vec<Diag>) -> Option<f32> {
     }
 }
 
+/// How one part's words are set: the type, the face, and the box the author
+/// wrote instead of measuring.
+///
+/// A split node has two of these, and the lower one starts as a copy of the
+/// upper: TikZ's `every lower node part` style is empty until someone fills it
+/// in, so a half that says nothing about its face is set like the other half.
+#[derive(Clone, Copy)]
+struct TextLook {
+    size: f32,
+    cut: Cut,
+    face: Face,
+    color: Rgba,
+    align: Align,
+    textwidth: Option<f32>,
+    textheight: Option<f32>,
+    textdepth: Option<f32>,
+}
+
 /// The words a shape holds, read from the statement's own keys.
 ///
 /// A free function rather than a method because two passes read it: the collect
@@ -6048,44 +6184,65 @@ fn box_side(keys: &mut Keys, name: &str, note: &mut Vec<Diag>) -> Option<f32> {
 /// The keys are read from the statement as written, not through `style=` chains:
 /// `text=`/`math=` are the words themselves, and a node whose words came out of
 /// a style would be a node whose size depends on what `style=` happened to mean.
+/// `split` and `lower=` are read the same way, for the same reason: the frame is
+/// twice as tall when the shape has two halves.
 fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
     let mut keys = Keys::new(items.to_vec());
     let text = keys.take("text");
     let math = keys.take("math");
-    let (text, math) = match (text, math) {
-        (None, None) => {
-            if let Some(k) = keys.take("inset") {
+    let lower = keys.take("lower");
+    let lowermath = keys.take("lowermath");
+    let split = keys.flag("split", note);
+    let upper_given = text.is_some() || math.is_some();
+    let lower_given = lower.is_some() || lowermath.is_some();
+    if split && !(upper_given && lower_given) {
+        let at = lower
+            .as_ref()
+            .or(lowermath.as_ref())
+            .or(text.as_ref())
+            .or(math.as_ref());
+        note.push(Diag {
+            line: at.map_or(1, |k| k.line),
+            col: at.map_or(1, |k| k.col),
+            msg: "`split` 要两段字：上半段写 `text=` / `math=`，下半段写 `lower=` / \
+                  `lowermath=`"
+                .into(),
+        });
+        return None;
+    }
+    if !split && lower_given {
+        let at = lower.as_ref().or(lowermath.as_ref());
+        note.push(Diag {
+            line: at.map_or(1, |k| k.line),
+            col: at.map_or(1, |k| k.col),
+            msg: "`lower=` / `lowermath=` 是拆开形状的下半段：只有 `circle … split` 有\
+                  两段字"
+                .into(),
+        });
+        return None;
+    }
+    if !upper_given {
+        if let Some(k) = keys.take("inset") {
+            note.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`inset=` 是字到边框的距离：这个形状里没有字".into(),
+            });
+        }
+        // The text box's height and depth are the words' box, so a shape
+        // with no words has nothing to be tall: the same sentence `inset=`
+        // gets, for the same reason.
+        for name in ["textheight", "textdepth"] {
+            if let Some(k) = keys.take(name) {
                 note.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`inset=` 是字到边框的距离：这个形状里没有字".into(),
+                    msg: format!("`{name}=` 是字盒的高与深：这个形状里没有字"),
                 });
             }
-            // The text box's height and depth are the words' box, so a shape
-            // with no words has nothing to be tall: the same sentence `inset=`
-            // gets, for the same reason.
-            for name in ["textheight", "textdepth"] {
-                if let Some(k) = keys.take(name) {
-                    note.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: format!("`{name}=` 是字盒的高与深：这个形状里没有字"),
-                    });
-                }
-            }
-            return None;
         }
-        (Some(text), None) => (Some(text), None),
-        (None, Some(math)) => (None, Some(math)),
-        (Some(_), Some(second)) => {
-            note.push(Diag {
-                line: second.line,
-                col: second.col,
-                msg: "`text=` 与 `math=` 只能写一个：一个形状只装一段字".into(),
-            });
-            return None;
-        }
-    };
+        return None;
+    }
     let size = keys.num("font", note).unwrap_or(12.0);
     let color = keys
         .color("color", note)
@@ -6153,12 +6310,83 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
             }
         },
     };
+    let look = TextLook {
+        size,
+        cut,
+        face,
+        color,
+        align,
+        textwidth,
+        textheight,
+        textdepth,
+    };
+    let upper = part_in(text, math, ("text", "math"), look, font, note)?;
+    let lower = if split {
+        let half = TextLook {
+            size: keys.num("lowerfont", note).unwrap_or(look.size),
+            cut: keys.cut_named("lowercut", note).unwrap_or(look.cut),
+            face: keys.face_named("lowerface", note).unwrap_or(look.face),
+            color: keys
+                .color("lowercolor", note)
+                .flatten()
+                .unwrap_or(look.color),
+            ..look
+        };
+        Some(part_in(
+            lower,
+            lowermath,
+            ("lower", "lowermath"),
+            half,
+            font,
+            note,
+        )?)
+    } else {
+        None
+    };
+    Some(Node {
+        upper,
+        lower,
+        inset,
+    })
+}
+
+/// One part's words: a string broken into lines, or a formula.
+///
+/// `names` is what this part's two keys are called, so that a mistake inside the
+/// lower half says `lower=` and not `text=`.
+fn part_in(
+    text: Option<Key>,
+    math: Option<Key>,
+    names: (&str, &str),
+    look: TextLook,
+    font: &Font,
+    note: &mut Vec<Diag>,
+) -> Option<Part> {
+    let TextLook {
+        size,
+        cut,
+        face,
+        color,
+        align,
+        textwidth,
+        textheight,
+        textdepth,
+    } = look;
+    let (text_name, math_name) = names;
+    if let (Some(_), Some(second)) = (&text, &math) {
+        note.push(Diag {
+            line: second.line,
+            col: second.col,
+            msg: format!("`{text_name}=` 与 `{math_name}=` 只能写一个：一段只装一段字"),
+        });
+        return None;
+    }
     if let Some(k) = text {
         let Some(Value::Str(body)) = k.value else {
             note.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`text=` 要一个引号里的字符串".into(),
+                msg: format!("`{text_name}=` 要一个引号里的字符串"),
             });
             return None;
         };
@@ -6223,7 +6451,7 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
             face.ascent(font) * size + (lines.len() - 1) as f32 * line_gap(size)
         });
         let down = textdepth.unwrap_or_else(|| face.descent(font) * size);
-        return Some(Node {
+        return Some(Part {
             body: NodeBody::Text { lines },
             cut,
             align,
@@ -6231,7 +6459,6 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
             up,
             down,
             face,
-            inset,
             size,
             color,
         });
@@ -6243,7 +6470,9 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
         note.push(Diag {
             line: k.line,
             col: k.col,
-            msg: "`textwidth=` 只管 `text=`：公式的宽度由排版引擎算，不折行".into(),
+            msg: format!(
+                "`textwidth=` 只管 `{text_name}=`：公式的宽度由排版引擎算，不折行"
+            ),
         });
         return None;
     }
@@ -6251,7 +6480,7 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
         note.push(Diag {
             line: k.line,
             col: k.col,
-            msg: "`math=` 要一个引号里的字符串".into(),
+            msg: format!("`{math_name}=` 要一个引号里的字符串"),
         });
         return None;
     };
@@ -6280,7 +6509,7 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
                 textheight.unwrap_or(set.metrics.ascent),
                 textdepth.unwrap_or(set.metrics.descent),
             );
-            Some(Node {
+            Some(Part {
                 body: NodeBody::Math {
                     latex,
                     style: MathStyle::Inline,
@@ -6291,7 +6520,6 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
                 w,
                 up,
                 down,
-                inset,
                 size,
                 face,
                 color,
@@ -6301,7 +6529,7 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
             note.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("`math=` 排不出来：{why}"),
+                msg: format!("`{math_name}=` 排不出来：{why}"),
             });
             None
         }
@@ -7428,36 +7656,40 @@ impl Keys {
     /// of its own, so the face is a key, and the words are the ones
     /// `Face::word` prints.
     fn face(&mut self, diags: &mut Vec<Diag>) -> Face {
-        let Some(k) = self.take("face") else {
+        match self.face_named("face", diags) {
+            Some(face) => face,
             // `mono` is the older spelling: a bare flag, from when there were
             // two faces and the second one only ever meant "digits that line
             // up". It still reads as `face=mono`, because every figure and
             // every table written before `face=` uses it.
-            return if self.flag("mono", diags) {
-                Face::Mono
-            } else {
-                Face::Ui
-            };
-        };
+            None if self.flag("mono", diags) => Face::Mono,
+            None => Face::Ui,
+        }
+    }
+
+    /// `face=` (or `lowerface=`) when it is written, `None` when it is not — the
+    /// lower half of a split node keeps the upper half's face unless it says.
+    fn face_named(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<Face> {
+        let k = self.take(name)?;
         match &k.value {
-            Some(Value::Ident(word)) => match Face::from_word(word) {
+            Some(Value::Ident(word)) => Some(match Face::from_word(word) {
                 Some(face) => face,
                 None => {
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "`face=` 收 `sans` `mono` `serif`".into(),
+                        msg: format!("`{name}=` 收 `sans` `mono` `serif`"),
                     });
                     Face::Ui
                 }
-            },
+            }),
             _ => {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`face=` 要一个词：`sans` `mono` `serif`".into(),
+                    msg: format!("`{name}=` 要一个词：`sans` `mono` `serif`"),
                 });
-                Face::Ui
+                Some(Face::Ui)
             }
         }
     }
@@ -7466,22 +7698,26 @@ impl Keys {
     /// them. One reader for the shape's own text and for the labels hung on it,
     /// so `cut=italic` reaches both or neither.
     fn cut(&mut self, diags: &mut Vec<Diag>) -> Cut {
-        let Some(k) = self.take("cut") else {
-            return Cut::Plain;
-        };
+        self.cut_named("cut", diags).unwrap_or(Cut::Plain)
+    }
+
+    /// `cut=` (or `lowercut=`) when it is written: the lower half of a split
+    /// node keeps the upper half's cut unless it says otherwise.
+    fn cut_named(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<Cut> {
+        let k = self.take(name)?;
         let word = match &k.value {
             Some(Value::Ident(word)) => Cut::from_word(word),
             _ => None,
         };
         match word {
-            Some(cut) => cut,
+            Some(cut) => Some(cut),
             None => {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`cut=` 收 `plain` `bold` `italic` `bold-italic`".into(),
+                    msg: format!("`{name}=` 收 `plain` `bold` `italic` `bold-italic`"),
                 });
-                Cut::Plain
+                Some(Cut::Plain)
             }
         }
     }

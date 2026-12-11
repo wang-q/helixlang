@@ -32,7 +32,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 45 | 30 |
 | 16 Arrows | 111 | 96 | 15 |
-| 17 Nodes and Edges | 128 | 84 | 44 |
+| 17 Nodes and Edges | 128 | 87 | 41 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -43,7 +43,8 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 `fill=pgffillcolor` 之后涨 2（`Coloring` 的 #50 是复议、#54 是新能力），默认的 `shade`
 之后涨 2（两色 `fill=a..b` 与它是同一条坡，复议），`bend` 两端落在同一个形状上之后涨 1
 （自动机那一例的自环），`dashexpand` 之后涨 1（第 176 页那四条线），复议 `fit` 围住几个框之后
-涨 2（第 244 页那棵树本来就是手写的六个框加五条枝）：
+涨 2（第 244 页那棵树本来就是手写的六个框加五条枝），`circle split` 之后涨 3（`Multi-Part
+Nodes` 的两例与 Font 那一例）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -202,6 +203,17 @@ Coordinates」那两例也不是围 scope，是一棵树加两个围住几个框
 并集（按边界，不按中心），root 到 b 的枝从东沿到西沿。树不把节点交出来这件事本身还没做，
 记在 `DESIGN.md` 的「还没有的」，但要的是那张画。这一小节因此是 2 / 0，17 章是 84 / 44。
 
+`circle` 上的 `split` 落地之后 17 章涨 3，两处缺口一起清零。`Multi-Part Nodes` 那两例（第
+231、232 页）都是"一道弦把圆分成上下两半"，区别只在下半段的字色：`circle … split math="q_1"
+lowermath="00"` 画得出，第二例多写一个 `lowercolor=accent`；第一例的 `double` 与 `fill=red!20`
+是圆自己的描边与填色，弦按 PGF 的 `\beforebackgroundpath` 只有一道，不跟着 double 翻倍
+（`pgflibraryshapes.multipart.code.tex:157-179`，第 231 页的 PDF 里量得出）。`Text Parameters:
+Font` 那一例（第 233 页，`every text node part` 斜体、`every lower node part` 小一号）要的是
+"每半各自的字体"，写成 `lowerfont=` / `lowercut=` / `lowerface=`。`\nodepart` 这个命令本身不收
+（字在这里是键），`rectangle split` 也不收：它按段各自的高度排字，这五章没有一例用到，理由在
+`DESIGN.md` 的「拆开的圆」与 `HELIXLANG.md` §2.7。`Multi-Part Nodes` 因此是 2 / 0，
+`Text Parameters: Font` 是 5 / 0，17 章是 87 / 41。
+
 13、14 章那两列是按小节粗核的，复议时会有一两例的出入；15 章逐个点过；17 章是新数的，判据
 见上面那几条口径，出入同样在一两例之内。
 
@@ -233,9 +245,9 @@ Coordinates」那两例也不是围 scope，是一棵树加两个围住几个框
 | Syntax of the Node Command | 12 | 8 | 4 |
 | Predefined Shapes | 1 | 1 | 0 |
 | Common Options | 10 | 10 | 0 |
-| Multi-Part Nodes | 2 | 0 | 2 |
+| Multi-Part Nodes | 2 | 2 | 0 |
 | Text Parameters: Color and Opacity | 1 | 1 | 0 |
-| Text Parameters: Font | 5 | 4 | 1 |
+| Text Parameters: Font | 5 | 5 | 0 |
 | Text Parameters: Alignment and Width | 16 | 13 | 3 |
 | Text Parameters: Height and Depth | 1 | 1 | 0 |
 | Positioning Nodes Using Anchors | 2 | 2 | 0 |
@@ -260,7 +272,6 @@ Coordinates」那两例也不是围 scope，是一棵树加两个围住几个框
 
 - **另外的输出模型**：动画（`begin on=click`，1）、`remember picture` 与 `current page`
   （8）、`node also` / `late options`（2）、`transform shape`（2）、非线性变换（1）。
-- **多部分节点**：`nodepart` 与每部分各一个字体（3）。
 - **形状库里没有的形状**：这一节清零——`diamond`、`isosceles triangle`、`dart` 与
   `trapezium` 四个都是 `shape=` 的值，边框自己转是 `borderrotate=`；`shape aspect` 与
   `shape border uses incircle` 判成写法糖（写 `size=` / `inset=`），梯形的两个角度键写死

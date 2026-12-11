@@ -135,7 +135,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `rect` | `rect <角> <角> 键…;` / `rect <点> size=(宽, 高) [anchor=<方位>] 键…;` / `rect fit <坐标>… [pad=<数>] 键…;` | 三种写法，见下；`corner=` 磨圆角，`shape=` 换成菱形、三角形、飞镖或梯形（§2.2 的「`shape=`」一段），`borderrotate=` 只转边框，`name=` 给十五个锚点（§2.4；梯形另有它的八个边角词） |
 | `ellipse` | `ellipse <中心> size=(宽, 高) [anchor=<方位>] 键…;` / `ellipse fit <坐标>… [pad=<数>] 键…;` | 内接于一个盒子的椭圆；`size=`、字撑开、`fit` 三种，与 `rect` 同一个盒子；`name=` 给十五个锚点，落点在曲线上；没有两个角的写法 |
 | `grid` | `grid <角> <角> step=<数或(x,y)> [phase=<origin \| corner>] 键…;` | 网格：两角定框、一个步长（一项写 0 则那一向不画）；相位默认挂在**语句自己的原点**上（与 TikZ 一样，框角不齐就没有边线），`phase=corner` 改挂两角的最小值；一行一条 `line`，不发新 IR |
-| `circle` | `circle <圆心> r=<数> [name=<标识>] 键…;` / `circle <圆心> through=<名字> …` / `circle fit <坐标>… [pad=<数>] 键…;` | `r`、`through`，或围出来；`name` 给十五个锚点，`east` 落在圆上 |
+| `circle` | `circle <圆心> r=<数> [name=<标识>] 键…;` / `circle <圆心> through=<名字> …` / `circle fit <坐标>… [pad=<数>] 键…;` | `r`、`through`，或围出来；`name` 给十五个锚点，`east` 落在圆上；`split` 把圆分成两半，下半段写 `lower=` / `lowermath=`（§2.5「拆开的圆」） |
 | `meet` | `meet (<名字>) (<名字>) …;`（`[take=<方向>] name=<标识>`） | 两条有名字的路径的交点：两个圆、一个圆与一条线、两条线；`take=` 按方向挑一个，只有一个交点时可以不写 |
 | `text` | `text <位置> "文本" 键…;` | 正文；`anchor=` 说这个点指的是字盒的哪个方位（默认 `base_west`：基线的左端）；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `above` |
 | `math` | `math <位置> "LaTeX" [inline] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义 |
@@ -599,6 +599,9 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `labeldistance` | 数：标注与边框之间再插多远，TikZ 的 `label distance`；负数往里 | `0` |
 | `pindistance` | 数：`pin` 那条细线多长，TikZ 的 `pin distance` | `3ex`（字号 12 时 19.5） |
 | `text` / `math` | 字符串（仅 `rect` `circle` `ellipse`）：形状里的字，**形状由它撑开**（§2.5「形状里的字」）；两个只能写一个 | 无 |
+| `split` | 裸标志（仅 `circle`）：把圆分成两半，上半段装 `text=` / `math=`、下半段装 `lower=` / `lowermath=`，TikZ 的 `circle split`；弦在正中，框按高的那半算（§2.5「拆开的圆」） | 不写即一个圆 |
+| `lower` / `lowermath` | 字符串（仅带 `split` 的 `circle`）：下半段的字，与 `text=` / `math=` 同一对读法 | 无（与 `split` 同写） |
+| `lowerfont` / `lowercut` / `lowerface` / `lowercolor` | 数 / 切面 / 字面 / 颜色（仅带 `split` 的 `circle`）：下半段自己的字号、切面、字面与颜色，TikZ 的 `every lower node part`；不写就取上半段的 | 同上半段 |
 | `font` | 数（仅形状里的字）：字多大 | `12` |
 | `cut` | `plain` / `bold` / `italic` / `bold-italic`（仅形状里的 `text=`）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` |
 | `min` | 数（仅形状里的字）：框的两条轴各取的下限，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 |
@@ -1185,6 +1188,32 @@ rect (270, 390) size=(22, 22) style=trans name=e1;
 - `fit` 的框是围出来的，收不了字；`text=` 与 `math=` 只能写一个。字写在这条语句上，**不放进
   `style=`**：形状的尺寸依赖它，样式只该决定"怎么画"。
 
+#### 拆开的圆：`split` 与 `lower=`
+
+TikZ 的 `circle split` 是一个圆被一道弦分成两半，上半装 `text` 那一部分、下半装 `\nodepart{lower}`
+那一部分（`pgflibraryshapes.multipart.code.tex:23-179`）。这里它是 `circle` 上的一个裸标志
+`split`，下半段的字另写一个键：
+
+```hxs
+circle (70, 70) split stroke=text math="q_1" lowermath="00";
+circle (210, 70) split stroke=text text="state" lower="output" cut=italic lowerfont=9 lowercut=plain;
+```
+
+- 弦在正中，两端落在圆上，所以它就是直径。上半段在这一半的正中，下半段在下一半的正中。
+- 框按高的那半算：宽是最宽那一行加 2 × `inset`，高是两倍高的那半加 4 × `inset`——每一半是那半
+  的字加两份 `inset`，一份到弦、一份到圆沿。半径取这个框的半对角线，与字撑开的圆同一条；
+  PGF 把同样三样东西算进它的 `radius`（`pgflibraryshapes.multipart.code.tex:53-77`）。写下的
+  `r=` 仍是精确尺寸：圆多大由作者定，两段字仍在各自那半的正中。
+- 下半段默认跟着上半段的字号、切面、字面与颜色，`lowerfont=` / `lowercut=` / `lowerface=` /
+  `lowercolor=` 各改一样。`align=` 与 `textwidth=` 两段共用，几行字各自折行、各自居中。
+- 弦是边框的一部分：线宽、颜色、虚线跟着 `stroke=` 走，没有描边的圆没有弦，只剩填色与两段字。
+  `double=` 只把圆的边画两遍，弦仍是一道——手册 231 页那张 `circle split,draw,double,fill` 就是
+  这样，边上两道、弦一道。
+- `split` 与 `lower=`（或 `lowermath=`）要么都写，要么都不写；只写一个时报错并说明缺哪一半。
+  两段各只能装一段字，`text=` 与 `math=` 同一条规矩。
+- `rect` 与 `ellipse` 没有拆开的写法。方块拆两半是 TikZ 的 `rectangle split`，它把几段各按
+  自己的高摞起来、段数也可以多于两段，与这里一道弦分两半不是一件事（§2.7）。
+
 #### 标注：`label=` 与 `pin=`
 
 TikZ 把标注挂在 node 上：`label=60:$60^\circ$` 再排一段字，`pin=right:X` 多一条从边界射出的
@@ -1371,7 +1400,8 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
   `left=40 of load` 那样的**方向键**仍不收。through 的 `circle through=(B)` 是
   `circle … through=`（§2.2）；intersections 只做了两边都算得出来的组合——圆与圆、圆与直线、
   直线与直线，而且直线只算画出来那一段。带曲线的两条路径要靠采样加求根，答案的好坏取决于
-  步长，所以那一版留着没做。
+  步长，所以那一版留着没做。shapes 库里拆开的方块 `rectangle split` 没收：它把几段各按自己的
+  高摞起来、段数可以多于两段，语言里只有 `circle split` 那一种一道弦分两半（§2.5）。
 
 ### 2.8 例子
 
@@ -2359,6 +2389,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 锚点与墨 | `outersep=` 推出去的是锚点与停到边框上的线、画出来的框不动、圆仍是一条半径、不随 `scale` 缩、负数与 `auto` 报错；`minw=` / `minh=` 各托一边、与 `min=` 取大、写死了 `size=` 或没有字都报错 | `tests/outer_sep.rs` |
 | 字与框的锚点 | 不写是 `base_west`、`north` / `south` / `center` 与公式用引擎量的盒子、`base` 三种落在基线、`mid` 三种在基线上面半个 x（既不是基线也不是行心，公式也用外面字号的 x）、框也有这两条线（`size=` 定死、`min=` 撑高都不挪它们）、没字的框六个词与 `center` / `west` / `east` 同一点、两条框挂在一条基线或一条中线上、圆的基线落在弧上、转过组里跟着半轴转、老的 `w` / `c` / `e` 与 `valign=` 各自报错 | `tests/anchors.rs` |
 | 字盒的高与深 | `textheight=` 与 `textdepth=` 换掉量出来的字盒（两个数各管一边、宽一个数不动）、字跟着盒子下沿走一半、高与深都写 0 是一条线、`minh=` 仍取大的、`base` 锚点跟着挪、公式也认、圆按新盒子长半径、负数与非数被拒、没有字的形状没有字盒 | `tests/text_height.rs` |
+| 拆开的圆 | 弦在正中且是直径、两段各在自己那半的正中、框是两倍高的那半加四份 `inset`（半径取半对角线）、下半段自己的颜色与字号切面、不写就跟上半段、弦不跟 `double` 走、转过组里跟着转、写下的 `r=` 仍贴在正中、两段各只能一段字、只写 `split` 或只写 `lower=` 报错、`rect` 与 `ellipse` 各自报错 | `tests/split.rs` |
 | 墨 | 一条语句自己有没有墨、`fill=` 不出边框、`style=` 算说过话、字也算墨、`stroke=none`、箭头要有一条描边、`opacity` 与补的那条墨 | `tests/ink.rs` |
 | 有名字的线宽与虚线 | 七个名字各是各的点数、名字与它的数画出同一张图、负数与不认识的名字报错、十三个图案各自的对数与间隔、带点的图案点长取自线宽、四个数的图案原样写进 `stroke-dasharray`、`solid` 是没有图案、奇数个与太长的图案被拒 | `tests/style.rs` |
 | 虚线铺满 | 空档分掉剩下的长度、图案挪一段画、正好整除时只挪不伸、量的是路径自己的长（戴不戴尖一样）、圆按周长、手册第 176 页那四条线的四个数、多段图案与没有图案与写了值各自报错 | `tests/dash_expand.rs` |
