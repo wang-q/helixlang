@@ -67,7 +67,14 @@ pub fn compile_with_font(
 ) -> Result<Figure, Vec<Diag>> {
     let (src, lets, map) = crate::vars::substitute_lets_mapped(src, vars, font)?;
     let stmts = parse::parse(&src).map_err(|diags| remap(diags, &map))?;
-    let mut compiler = Compiler::default();
+    // A figure that never writes `ink` has no reason to pay for measuring it,
+    // and the word is written nowhere else in the language. The test is on the
+    // text rather than on the parse tree because a coordinate may arrive through
+    // a `let` or a style, and both are in the text by then.
+    let mut compiler = Compiler {
+        ink_wanted: src.contains(INK),
+        ..Compiler::default()
+    };
     compiler.declare(&stmts);
     compiler.collect(&stmts, Xf::IDENTITY, font);
     compiler.emit_all(&stmts, Xf::IDENTITY, font);
@@ -337,6 +344,29 @@ fn span_shape(
     }
 }
 
+/// A page-aligned rectangle around `b`, as a shape.
+///
+/// The box the anchors read is the page's own: PGF makes both a `group`'s
+/// `local bounding box` and the `current bounding box` node a `rectangle` out
+/// of picture coordinates with an identity transform
+/// (`modules/pgfmoduleshapes.code.tex:1147`, `:1116-1123`), so a turned group
+/// never turns it. One reader for the two, so the box `(ink.…)` answers with
+/// and the box `group name=` hands out cannot disagree about which corners
+/// they are.
+fn box_shape(b: Bounds) -> Shape {
+    let center = P::new((b.min.x + b.max.x) / 2.0, (b.min.y + b.max.y) / 2.0);
+    let half = ((b.max.x - b.min.x) / 2.0, (b.max.y - b.min.y) / 2.0);
+    span_shape(
+        center,
+        half,
+        Xf::IDENTITY,
+        ShapeKind::Box,
+        Lines::default(),
+        0.0,
+        0.0,
+    )
+}
+
 /// The separation a named shape's border answers with, in the statement's own
 /// frame.
 ///
@@ -524,6 +554,16 @@ fn poly_ink(
     }
 }
 
+/// The one word a coordinate may use that the file did not name: `(ink.north)`
+/// is the picture's box as it stands when that statement is read.
+///
+/// TikZ spells it `current bounding box` — a node, so it has a `rectangle`'s
+/// anchors and a size that is always the picture's own
+/// (`modules/pgfmoduleshapes.code.tex:1116-1123`). A coordinate here cannot
+/// hold a space, and the word is a box of ink rather than a page, so it is
+/// `ink`.
+const INK: &str = "ink";
+
 /// Whether later steps measure from this coordinate's point. Every place does,
 /// except `+`, which leaves the point where it was.
 fn advances(c: &Coord) -> bool {
@@ -561,6 +601,17 @@ struct Compiler {
     /// drawn when it was read, plus its own two corners. `None` — the usual
     /// case — means the frame is simply the ink.
     frame: Option<Bounds>,
+    /// The ink of every item written above the statement being read, for
+    /// `(ink.方位)`. Grown one statement at a time by [`Compiler::grow_ink`],
+    /// because a figure's box at a point in the file is only known once the
+    /// statements above it have been written.
+    ink: Option<Bounds>,
+    /// How many items [`Compiler::ink`] has taken in; the rest arrived during
+    /// the statement now being read and are not part of its answer.
+    ink_upto: usize,
+    /// Whether the file says `ink` anywhere. Measuring every item twice is the
+    /// price of `(ink.…)`, and a figure that never asks does not pay it.
+    ink_wanted: bool,
     /// Where `trim left=` / `trim right=` cut that frame.
     trim: Trim,
 }
@@ -606,6 +657,15 @@ impl Compiler {
                 _ => (None, ""),
             };
             if let Some(name) = name {
+                if name == INK {
+                    self.diags.push(Diag {
+                        line: stmt.line(),
+                        col: 1,
+                        msg: format!(
+                            "`{INK}` 是留给「到这一句为止的框」的名字（§2.4）：换一个"
+                        ),
+                    });
+                }
                 match self.declared.get(name) {
                     Some((line, first)) => self.diags.push(Diag {
                         line: stmt.line(),
@@ -949,6 +1009,64 @@ impl Compiler {
         })
     }
 
+    /// What a name in a coordinate stands for: one the file wrote, or the word
+    /// the picture keeps for itself.
+    ///
+    /// `ink` is not in `names`: it moves with every statement, so it is answered
+    /// from the compiler's own box instead of being stored where a name the
+    /// author wrote lives. `bbox` freezes it — PGF stops counting at the end of
+    /// the path that says so (`basiclayer/pgfcorepathusage.code.tex:78`), so from
+    /// then on the box is the frame that was written down.
+    ///
+    /// `None` also during the collect pass, which runs before anything is
+    /// drawn: a shape whose corners want the box gets measured by the writer,
+    /// and its name — if it carries one — is registered there.
+    fn place_of(&self, name: &str) -> Option<Place> {
+        if name == INK {
+            return self.frame.or(self.ink).map(|b| Place::Shape(box_shape(b)));
+        }
+        self.names.get(name).copied()
+    }
+
+    /// Takes in the items written since the last statement, so `(ink.方位)` has
+    /// a box to answer with.
+    ///
+    /// A statement at a time rather than a scan per coordinate: every item is
+    /// measured once, and a figure that never says `ink` pays only for a walk
+    /// through the items it was already holding. What a statement draws itself
+    /// is not part of its own answer, which is why this runs before the
+    /// statement rather than after it.
+    fn grow_ink(&mut self, font: &Font) {
+        if !self.ink_wanted {
+            return;
+        }
+        // A `group clip=` folds what its body drew into a single item, so the
+        // list can get shorter and the ink measured so far can hold what the
+        // region now hides. Clipped ink does not count (`docs/DESIGN.md`), so
+        // that is a reason to start the measurement over rather than to patch
+        // it.
+        if self.items.len() < self.ink_upto {
+            self.ink = None;
+            self.ink_upto = 0;
+        }
+        if self.ink_upto == self.items.len() {
+            return;
+        }
+        for item in &self.items[self.ink_upto..] {
+            let Some(b) = item_bounds(item, font) else {
+                continue;
+            };
+            match &mut self.ink {
+                Some(ink) => {
+                    ink.include(b.min);
+                    ink.include(b.max);
+                }
+                None => self.ink = Some(b),
+            }
+        }
+        self.ink_upto = self.items.len();
+    }
+
     /// A coordinate, or `None` when it names something not collected yet. Silent:
     /// this pass runs before the tables are complete, so a miss is either a later
     /// round's job or the emit pass's error to report.
@@ -994,7 +1112,7 @@ impl Compiler {
         dir: (i8, i8),
         xf: Xf,
     ) -> Option<P> {
-        let place = self.names.get(base)?;
+        let place = self.place_of(base)?;
         if let Some(word) = anchor {
             return match place {
                 Place::Shape(s) => s.anchor(word),
@@ -1008,7 +1126,7 @@ impl Compiler {
         };
         match place {
             Place::Shape(s) => Some(s.step_edge((dx, dy))),
-            Place::Point(p) => Some(*p),
+            Place::Point(p) => Some(p),
         }
     }
 
@@ -1355,8 +1473,8 @@ impl Compiler {
                 let (p0, c1, c2, p3) = bend_curve(
                     a,
                     b,
-                    shape_a,
-                    shape_b,
+                    shape_a.as_ref(),
+                    shape_b.as_ref(),
                     *out_deg,
                     *in_deg,
                     Reach {
@@ -1448,8 +1566,8 @@ impl Compiler {
             }
         };
         let start = key.line.max(line);
-        match self.names.get(&name) {
-            Some(Place::Shape(shape)) => match region_of_shape(shape) {
+        match self.place_of(&name) {
+            Some(Place::Shape(shape)) => match region_of_shape(&shape) {
                 Ok(region) => Some(region),
                 Err(why) => {
                     self.diags.push(Diag {
@@ -1514,22 +1632,31 @@ impl Compiler {
             });
             return;
         };
-        let center =
-            P::new((ink.min.x + ink.max.x) / 2.0, (ink.min.y + ink.max.y) / 2.0);
-        let half = ((ink.max.x - ink.min.x) / 2.0, (ink.max.y - ink.min.y) / 2.0);
-        let shape = span_shape(
-            center,
-            half,
-            Xf::IDENTITY,
-            ShapeKind::Box,
-            Lines::default(),
-            0.0,
-            0.0,
-        );
+        let shape = box_shape(ink);
         self.names.insert(name.to_string(), Place::Shape(shape));
     }
 
+    /// Registers a shape's name when the collect pass could not.
+    ///
+    /// A box whose corners read `(ink.…)` is only measurable while it is being
+    /// written, so its name reaches the table at the end of its own statement —
+    /// the rule `group name=` already follows. A statement *above* it still
+    /// cannot see the name, and that is the honest answer: the box did not
+    /// exist yet. Everything else was already registered by `collect_pass`, and
+    /// this leaves it alone.
+    fn name_late(&mut self, name: Option<&str>, shape: Shape) {
+        let Some(name) = name else {
+            return;
+        };
+        if name != INK && !self.names.contains_key(name) {
+            self.names.insert(name.to_string(), Place::Shape(shape));
+        }
+    }
+
     fn emit(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
+        // `(ink.…)` answers with what was drawn *above* this statement, so the
+        // box is brought up to date before the statement adds anything.
+        self.grow_ink(font);
         match stmt {
             Stmt::Style { name, keys, .. } => {
                 self.styles
@@ -1809,8 +1936,8 @@ impl Compiler {
                 let (p0, c1, c2, p3) = bend_curve(
                     a,
                     b,
-                    shape_a,
-                    shape_b,
+                    shape_a.as_ref(),
+                    shape_b.as_ref(),
                     *out_deg,
                     *in_deg,
                     Reach {
@@ -1994,6 +2121,9 @@ impl Compiler {
             Stmt::Rect { pts, fit, keys, .. } => {
                 let line = stmt.line();
                 let node = node_in(keys, font, &mut self.diags);
+                // Claimed again at the end of the statement, for the one case
+                // the collect pass cannot measure (`name_late`).
+                let late = keyed_name(keys);
                 let mut keys = self.keys(keys.clone());
                 // The name was read in the collect pass, as a shape: it keeps
                 // its nine anchors and nothing else. Taking the key here keeps
@@ -2165,6 +2295,7 @@ impl Compiler {
                         self.push(item);
                         let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
                         let shape = span_shape(mid, half, gx, kind, k.lines, sep(xf, &k), tilt);
+                        self.name_late(late, shape);
                         self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
                     } else {
                         let pa = self.point(&pts[0], xf, line);
@@ -2186,6 +2317,7 @@ impl Compiler {
                             sep(xf, &k),
                             0.0,
                         );
+                        self.name_late(late, shape);
                         self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
                     }
                     return;
@@ -2223,11 +2355,13 @@ impl Compiler {
                 }
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
                 let shape = span_shape(mid, half, gx, kind, k.lines, sep(xf, &k), tilt);
+                self.name_late(late, shape);
                 self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
             }
             Stmt::Ellipse { pts, fit, keys, .. } => {
                 let line = stmt.line();
                 let node = node_in(keys, font, &mut self.diags);
+                let late = keyed_name(keys);
                 let mut keys = self.keys(keys.clone());
                 let _ = keys.take("name");
                 let _ = keys.flag("fit", &mut self.diags);
@@ -2354,6 +2488,7 @@ impl Compiler {
                 }
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
                 let shape = span_shape(mid, half, gx, ShapeKind::Ellipse, k.lines, sep(xf, &k), 0.0);
+                self.name_late(late, shape);
                 self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
             }
             Stmt::Grid {
@@ -2477,6 +2612,7 @@ impl Compiler {
             } => {
                 let line = stmt.line();
                 let node = node_in(keys, font, &mut self.diags);
+                let late = keyed_name(keys);
                 let mut keys = self.keys(keys.clone());
                 let _ = keys.take("name");
                 let _ = keys.flag("fit", &mut self.diags);
@@ -2616,6 +2752,7 @@ impl Compiler {
                 // decides which way `label=60` points: the two half-axes are
                 // the radius along the frame's own axes.
                 let shape = span_shape(c, (r, r), xf, ShapeKind::Circle, k.lines, sep(xf, &k), 0.0);
+                self.name_late(late, shape);
                 self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
             }
             Stmt::Text { at, text, keys, .. } => {
@@ -3415,13 +3552,29 @@ impl Compiler {
     }
 
     /// The shape a coordinate names, if it names one rather than a point.
-    fn shape_named(&self, c: &Coord) -> Option<&Shape> {
+    ///
+    /// Returned by value because one of the two answers — `ink` — is built from
+    /// the compiler's own box rather than found in the table.
+    fn shape_named(&self, c: &Coord) -> Option<Shape> {
         let Coord::Named(name) = c else {
             return None;
         };
-        match self.names.get(name) {
+        match self.place_of(name) {
             Some(Place::Shape(shape)) => Some(shape),
             _ => None,
+        }
+    }
+
+    /// Why a coordinate names nothing.
+    ///
+    /// A word the picture keeps for itself is a different mistake from a name
+    /// the file never wrote: `ink` is there all along, it just has no box yet
+    /// when it is the first thing in the file.
+    fn no_place(&self, name: &str) -> String {
+        if name == INK {
+            format!("`{INK}` 是到这一句为止的框：这一句上面还没有画出东西")
+        } else {
+            format!("没有叫 `{name}` 的点")
         }
     }
 
@@ -3429,13 +3582,13 @@ impl Compiler {
         match c {
             Coord::Abs(x, y) => xf.apply(P::new(*x, *y)),
             Coord::Polar { angle, radius } => xf.apply(polar(*angle, *radius)),
-            Coord::Named(name) => match self.names.get(name) {
+            Coord::Named(name) => match self.place_of(name) {
                 Some(place) => place.at(),
                 None => {
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: format!("没有叫 `{name}` 的点"),
+                        msg: self.no_place(name),
                     });
                     P::new(0.0, 0.0)
                 }
@@ -3690,13 +3843,13 @@ impl Compiler {
         match c {
             Coord::Abs(x, y) => P::new(*x, *y),
             Coord::Polar { angle, radius } => polar(*angle, *radius),
-            Coord::Named(name) => match self.names.get(name) {
+            Coord::Named(name) => match self.place_of(name) {
                 Some(place) => xf.unapply(place.at()),
                 None => {
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: format!("没有叫 `{name}` 的点"),
+                        msg: self.no_place(name),
                     });
                     P::new(0.0, 0.0)
                 }
@@ -3755,7 +3908,7 @@ impl Compiler {
     /// point, a name that is a path, an anchor word that does not exist.
     fn anchor_at(&mut self, name: &str, anchor: &str, line: u32) -> P {
         let failed = |msg: String| Diag { line, col: 1, msg };
-        match self.names.get(name) {
+        match self.place_of(name) {
             // A path has a `t` and no border, so `(l.30)` is a different mistake
             // from `(nope.30)` and says which one it is.
             None if self.paths.contains_key(name) => {
@@ -3765,7 +3918,8 @@ impl Compiler {
                 P::new(0.0, 0.0)
             }
             None => {
-                self.diags.push(failed(format!("没有叫 `{name}` 的点")));
+                let msg = self.no_place(name);
+                self.diags.push(failed(msg));
                 P::new(0.0, 0.0)
             }
             Some(Place::Point(_)) => {
@@ -3797,7 +3951,7 @@ impl Compiler {
             // A named shape lives in the other table: it has anchors, not a
             // length to walk, so `(frame, 0.5)` is a different mistake from a
             // name that was never written.
-            let msg = match self.names.get(name) {
+            let msg = match self.place_of(name) {
                 Some(Place::Shape(_)) => {
                     format!("`{name}` 是一个形状，只有方位，没有端点与参数")
                 }
@@ -4795,7 +4949,7 @@ impl Compiler {
     /// (`docs/DESIGN.md`).
     fn item_corners(&mut self, c: &Coord, at: At) -> Option<Vec<P>> {
         if let Coord::Named(name) = c {
-            match self.names.get(name) {
+            match self.place_of(name) {
                 Some(Place::Shape(s)) => {
                     let (cx, cy) = (s.center.x, s.center.y);
                     // The box's four corners, and whatever the border puts
@@ -5275,7 +5429,7 @@ impl Compiler {
         if let Some(path) = self.paths.get(name) {
             return Some(Crossable::Stroke(path.clone()));
         }
-        match self.names.get(name) {
+        match self.place_of(name) {
             Some(Place::Shape(s)) if s.kind == ShapeKind::Circle => {
                 Some(Crossable::Rim {
                     center: s.center,

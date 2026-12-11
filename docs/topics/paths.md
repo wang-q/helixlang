@@ -1386,6 +1386,41 @@ text (216, 20) "纸外的字" anchor=west color=text;
 </svg>
 <!-- /fig -->
 
+### 框住画过的东西
+
+`(ink.方位)` 是到这一句为止的图框：它上面画过的每一条图元合成一个矩形，`south_west` 与
+`north_east` 就是它的两个角，与一个起了名的 `rect` 用同一张表。手册 184 页用这一对坐标画两
+道框：先框住两个圆，再画一个圆，然后框住"第一道框加这个圆"。
+
+第二道比第一道大，因为它把第一道也围了进去：那道框此时只是画过的东西，与两个圆没有分别。
+量在语句写出之前，所以画框的那一句自己不在框里。
+
+这张卡比手册那一例多画一个圆，一个摆在左下、一个摆在右上，好让第二道框在四边都露在头一道
+外面：手册那一例后画的圆在右下，第二道框的上边与左边就压在头一道上。卡上也没有底板：底板
+也是一条图元，画在框前面，`ink` 量到的会是整张卡。
+
+```hxs
+circle (60, 100) r=16 stroke=miss;
+circle (128, 108) r=22 stroke=miss;
+rect (ink.south_west) (ink.north_east) stroke=text_secondary;
+circle (34, 34) r=14 stroke=miss;
+circle (176, 156) r=14 stroke=miss;
+rect (ink.south_west) (ink.north_east) width=3 stroke=warm;
+```
+
+<!-- fig ink-box -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 -172 174 154" width="174" height="154">
+<circle cx="60" cy="-100" r="16" fill="none" stroke="#ff8c73" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="128" cy="-108" r="22" fill="none" stroke="#ff8c73" stroke-width="1" stroke-miterlimit="10"/>
+<rect x="43.5" y="-130.5" width="107" height="47" rx="0" fill="none" stroke="#b8c4db" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="34" cy="-34" r="14" fill="none" stroke="#ff8c73" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="176" cy="-156" r="14" fill="none" stroke="#ff8c73" stroke-width="1" stroke-miterlimit="10"/>
+<rect x="19.5" y="-170.5" width="171" height="151" rx="0" fill="none" stroke="#ffb861" stroke-width="3" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+写完 `bbox` 之后 `(ink.…)` 答的是那个框，不再随墨长大：PGF 在写下框的那条路径末尾停止计数。
+
 ## 没有的
 
 手册这两章还有几项，这里不实现：

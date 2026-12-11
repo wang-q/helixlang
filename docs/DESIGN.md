@@ -1612,8 +1612,8 @@ PGF 数的是同一个数：描过的路径进图的包围盒时，`\pgf@pathmin
 图的大小平时是量出来的，见上一节。有时要的不是量出来的那个数：几个图按同一条竖线摆齐，或者
 一条线要伸出纸外。TikZ 有三样：`use as bounding box`（这条路径的框成为图的框，此后的不算）、
 `trim left` / `trim right`（把纸的左右两边切到某个横坐标）、`current bounding box`（一个盒子
-形状的节点，范围是此刻的框）。这里收的是前两样，写成两句不画东西的语句：`bbox (0, 0)
-(120, 80);` 与 `trim left=0 right=120;`。
+形状的节点，范围是此刻的框）。三样都收了：前两样是两句不画东西的语句，`bbox (0, 0)
+(120, 80);` 与 `trim left=0 right=120;`；第三样是一个坐标 `(ink.方位)`，写在这一节末尾。
 
 **`bbox` 收的是写到它为止的墨。** 这句的两个角，加上它之前画过的每一条图元，合成框；写在它
 后面的语句照常画、照常进 `items`，只是不进 `bounds`。PGF 的开关在 `\pgfusepath` 的末尾才关
@@ -1637,6 +1637,40 @@ PGF 数的是同一个数：描过的路径进图的包围盒时，`\pgf@pathmin
 不变，变的只有 `viewBox`。切完什么都不剩（`left` 落在 `right` 右边）报错，不出一张零宽的图。
 
 `docs/topics/paths.md` 的「纸比墨小」有一张：线从纸外穿进来，两端都切在纸边上。
+
+### 此刻的框
+
+`bbox` 把框写下来，但框也可以读回来：手册最后一例先画两个圆，用一个矩形框住它们，再画第三个
+圆，用第二个矩形框住"第一个矩形加那个圆"。它要的是 TikZ 的 `current bounding box` 节点——
+一个 `rectangle`，`southwest` / `northeast` 直接读 `\pgf@picminx` 那一族
+（`modules/pgfmoduleshapes.code.tex:1116-1123`），所以它没有自己的尺寸，量的是读它那一刻的
+图。
+
+在这里它是一个坐标，写作 `(ink.方位)`：`ink` 是"到这一句为止的墨"，十五个锚点与一个起了名的
+`rect` 同一张表，`(ink)` 自己就是框心。名字用一个词是坐标不允许空格，用 `ink` 不用 `paper` 是
+因为它量的是画出来的东西，而不是纸——纸是 `bbox` 与 `trim` 说的事。它不进名字表：那条表收的是
+作者起的名字（`Figure::names`），而 `ink` 每一句都在动，所以它由编译器自己的一个盒子回答。
+
+**量在语句之前。** 这一句自己画的东西不算在里面，否则 `rect (ink.south_west)
+(ink.north_east)` 会把自己也框进去——它此时还没画。做法是把量过的图元数记下来，每读一句之前把
+新画的那几条并进盒子（`Compiler::grow_ink`），于是每条图元只量一次，一个从不写 `ink` 的图连
+这一次都不做（源文本里没有这个词就不量）。
+
+三处边界：
+
+- **`bbox` 之后它就冻住了。** PGF 在写下框的那条路径末尾停止计数（`:78`），`\pgf@picminx` 此
+  后不动，节点答的还是那个框。所以写过 `bbox` 的图里 `(ink.…)` 是那个框，哪怕后来画到了框外。
+- **`trim` 不动它。** `trim` 切的是纸的左右两边，墨还在原处；`ink` 量的是墨。
+- **一条 `group clip=` 之后从头量。** 裁切把组里的东西折成一条图元，先前量进去的墨里可能有被
+  藏起来的那一部分，而裁掉的不进图的尺寸（上一节），所以那一步把盒子清了重量。
+
+一个用 `(ink.…)` 定角的框可以 `name=`：它的尺寸要到写出这一句才量得出，名字因此在那一句末尾
+才进表——与 `group name=` 同一条规矩（「组也是一个形状」），所以它只给写在下面的语句用。
+`ink` 本身是留着的词，`rect … name=ink` 报"`ink` 是留给「到这一句为止的框」的名字"。
+
+`docs/topics/paths.md` 的「框住画过的东西」画的是同一件事：细框套住两个圆，粗框再套住细框与
+后画的圆。那张卡把后画的圆摆在对角的两处，第二道框因此在四边都露在头一道外面——手册那一例的
+三个圆在一条线上，第二道框的上边与左边正压在头一道上。
 
 ### 默认墨
 
@@ -1898,8 +1932,9 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
   被裁掉一截；只画一支尖的零长路径，图的尺寸是 `1×1`。第一张把尖放在边上的图。
 - 标注的选项表：`[red]` `[centered]` `[name=…]` `[pin edge=…]` 与 `every label` /
   `every pin edge`。第一张要给标注单独上色或起名的图。
-- `current bounding box`：一个范围是"此刻的框"的形状，它的两个角可以当坐标用。`bbox` 只把框
-  写下来，读不回来。第一张要画"此刻的框"的图（手册 `pgfmanual-en-tikz-actions.tex:1056-1074` 那一例）。
+- `current path bounding box`：与 `ink` 同页的那个节点，量的是当前这条路而不是整张图。手册
+  只提了一句，没有例子，所以它的形状还要先有一个用途：`ink` 是一个框，而这个要跟着一条还没
+  画完的路径走。第一张要它的图。
 - `text` 这个锚点：它是形状坐标系的原点，而这个语言里的形状没有原点——只有中心与两根半轴。
 - `tokens` 与字共处：node 还没有"内容"这个概念。
 - 弧上的字 `auto` / `swap` / `pos=`、`shorten >=`：现在仍手写偏移。
@@ -1969,6 +2004,7 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 | `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换；七个名字（`tikz.code.tex:1577-1583`）各是一个固定的数，这里收成 `width=` 的七个取值 |
 | `use as bounding box` | `basiclayer/pgfcorepathusage.code.tex:78`、`:116` | 开关是 `\pgf@relevantforpicturesizefalse`，在 `\pgfusepath` 的末尾才执行；尺寸那一遍在同一个函数的上面，还没关。所以这一条路径进框、之后的都不进，再写一条也改不动（要 `\pgfresetboundingbox`）；组里的只到组的末尾（`pgfmanual-en-tikz-actions.tex:1048-1050`） |
 | `\useasboundingbox` | `frontendlayer/tikz/tikz.code.tex:1959` | 就是 `\path[use as bounding box]`：不描边，只有两个角进框，没有半个线宽 |
+| `current bounding box` | `modules/pgfmoduleshapes.code.tex:1116-1123` | 一个 `rectangle` 节点：`southwest` / `northeast` 直接读 `\pgf@picminx` / `\pgf@picminy` 那一族，单位变换是恒等，所以框永远是纸面轴对齐的，也永远没有自己的尺寸。手册那一例在 `pgfmanual-en-tikz-actions.tex:1056-1074`：两个红圆、一道细框、第三个红圆、一道粗框，粗框把细框也围进去 |
 | `trim left` / `trim right` | `pgfmanual-en-tikz-actions.tex:1088`、`:1141` | 收一个长度或坐标，只用它的横坐标；"discard everything which is left of" 是说不进图的尺寸，画出来的仍在，由外层裁；`default` 复位；竖直方向归 `baseline` |
 | `dash pattern` | 同上 `:326-410` | `on` / `off` 交替的图案，初始 `solid`；`dash phase` 挪起点（`:340`），这里叫 `dashphase=`；十几个现成图案（`tikz.code.tex:1584-1601`）收成 `dash=` 的取值，带点的那些拿线宽当点长，所以读在 `width=` 之后；`dash expand off` 在 TikZ 里借 decorations 重排（`:364`），这里自己按长度算，叫 `dashexpand` |
 | `tips` | `pgfmanual-en-tikz-actions.tex:620-640` | 不画路径也能只放箭头尖（`:636`）；箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点（我们这边也是了：`ir::Tip` 是十六种形之一，见 §10.2） |

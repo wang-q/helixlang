@@ -1,0 +1,197 @@
+//! `(ink.方位)`: the box of everything drawn above the statement being read.
+//!
+//! TikZ calls it `current bounding box`
+//! (`pgfmanual-en-tikz-actions.tex:1056-1074`): a `rectangle` node whose two
+//! corners are the picture's running minimum and maximum. A coordinate here
+//! cannot hold a space, so the word is `ink` — four letters, and the fifteen
+//! anchors a `rect` answers with come with it. (`tests/ink.rs` is the other
+//! `ink`: the default paint a statement with no ink key gets.)
+//!
+//! The keepers of this file are the three edges of that box: what a statement
+//! draws is *not* in its own answer, a `bbox` freezes it (PGF stops counting at
+//! the end of the path that says so), and there is no box at all before the
+//! first thing is drawn.
+
+use helixlang::{Figure, Item, Place, compile};
+
+fn ok(src: &str) -> Figure {
+    match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn err(src: &str) -> String {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(diags) => diags
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+fn close(a: f32, b: f32) -> bool {
+    (a - b).abs() < 0.02
+}
+
+/// The box a `rect` item covers, as the four numbers it was written from.
+fn rect_at(fig: &Figure, i: usize) -> (f32, f32, f32, f32) {
+    match &fig.items[i] {
+        Item::Rect { min, max, .. } => (min.x, min.y, max.x, max.y),
+        other => panic!("第 {i} 条不是矩形：{other:?}"),
+    }
+}
+
+fn same(got: (f32, f32, f32, f32), want: (f32, f32, f32, f32)) -> bool {
+    close(got.0, want.0)
+        && close(got.1, want.1)
+        && close(got.2, want.2)
+        && close(got.3, want.3)
+}
+
+fn shape_of<'a>(fig: &'a Figure, name: &str) -> &'a helixlang::Shape {
+    match fig.names.get(name) {
+        Some(Place::Shape(s)) => s,
+        other => panic!("`{name}` 不是一个形状：{other:?}"),
+    }
+}
+
+#[test]
+fn ink_is_what_was_drawn_above_the_statement() {
+    // The manual's figure: two circles, then a rectangle around what they cover.
+    // The box is the ink, so each circle brings half a line width of stroke.
+    let fig = ok("circle (0, 0) r=10;\ncircle (80, 40) r=20;\n\
+                  rect (ink.south_west) (ink.north_east);");
+    assert!(same(rect_at(&fig, 2), (-10.5, -10.5, 100.5, 60.5)));
+}
+
+#[test]
+fn a_statement_is_not_in_its_own_box() {
+    // The rectangle that reads the box is written after the box is measured, so
+    // its own stroke is not in it: the four numbers are the first rectangle's,
+    // half a line width out.
+    let fig = ok("rect (0, 0) (40, 20);\n\
+                  rect (ink.south_west) (ink.north_east) stroke=none;");
+    assert!(same(rect_at(&fig, 1), (-0.5, -0.5, 40.5, 20.5)));
+}
+
+#[test]
+fn the_box_grows_as_the_file_goes_on() {
+    // The manual's second box: it takes in the third circle *and* the first
+    // rectangle, which is by then just another thing drawn.
+    let fig = ok("circle (0, 0) r=10;\n\
+                  circle (80, 40) r=20;\n\
+                  rect (ink.south_west) (ink.north_east);\n\
+                  circle (140, -40) r=10;\n\
+                  rect (ink.south_west) (ink.north_east) width=3;");
+    assert!(same(rect_at(&fig, 4), (-11.0, -50.5, 150.5, 61.0)));
+}
+
+#[test]
+fn ink_is_a_shape_with_fifteen_anchors() {
+    // One word, the same table a named box uses: `north`, a corner and the two
+    // side midpoints all answer.
+    let fig = ok("rect (0, 0) (60, 40) stroke=none;\n\
+                  text (ink.north) \"上\" anchor=south;\n\
+                  text (ink.south_east) \"角\" anchor=north_east;\n\
+                  line (ink.west) (ink.east);");
+    let Item::Line { pts, .. } = &fig.items[3] else {
+        panic!("第四条不是线");
+    };
+    assert!(
+        close(pts[0].x, 0.0) && close(pts[0].y, 20.0),
+        "{:?}",
+        pts[0]
+    );
+    assert!(
+        close(pts[1].x, 60.0) && close(pts[1].y, 20.0),
+        "{:?}",
+        pts[1]
+    );
+}
+
+#[test]
+fn ink_can_be_fitted_around() {
+    // `fit` reads a named shape's four corners, and `ink` is a shape for that
+    // purpose: the ellipse wraps the box and adds its own `pad=`.
+    let fig =
+        ok("rect (10, 10) (60, 40) stroke=none;\nellipse fit (ink) pad=5 name=wrap;");
+    let s = shape_of(&fig, "wrap");
+    assert!(close(s.center.x, 35.0) && close(s.center.y, 25.0), "{s:?}");
+    assert!(close(s.u.0, 30.0) && close(s.v.1, 20.0), "{s:?}");
+}
+
+#[test]
+fn a_box_measured_from_ink_can_be_named() {
+    // Its size is only known while it is written, so the name lands at the end
+    // of that statement — the rule `group name=` follows.
+    let fig = ok("circle (0, 0) r=10;\n\
+                  rect (ink.south_west) (ink.north_east) name=all;\n\
+                  text (all.north) \"整体\" anchor=south;");
+    let s = shape_of(&fig, "all");
+    assert!(close(s.center.x, 0.0) && close(s.center.y, 0.0), "{s:?}");
+    assert!(close(s.u.0, 10.5) && close(s.v.1, 10.5), "{s:?}");
+}
+
+#[test]
+fn a_line_from_ink_stops_at_its_border() {
+    // A bare `(ink)` is the middle of the box, and an end that names a shape is
+    // trimmed to its border like any other: the line leaves the east side.
+    let fig = ok("rect (0, 0) (40, 40) stroke=none;\nline (ink) (200, 20);");
+    let Item::Line { pts, .. } = &fig.items[1] else {
+        panic!("第二条不是线");
+    };
+    assert!(
+        close(pts[0].x, 40.0) && close(pts[0].y, 20.0),
+        "{:?}",
+        pts[0]
+    );
+}
+
+#[test]
+fn a_written_bbox_freezes_ink() {
+    // PGF stops counting at the end of the path that says `use as bounding box`,
+    // so the node answers with that frame from then on, however much is drawn
+    // afterwards.
+    let fig = ok("circle (0, 0) r=10;\n\
+                  bbox (0, 0) (100, 100);\n\
+                  circle (200, 0) r=10;\n\
+                  rect (ink.south_west) (ink.north_east) stroke=none;");
+    assert!(same(rect_at(&fig, 2), (-10.5, -10.5, 100.0, 100.0)));
+}
+
+#[test]
+fn a_trim_does_not_move_ink() {
+    // `trim` is the page's edge, not the ink's: the box still ends where the
+    // last stroke reached.
+    let fig = ok("line (-40, 0) (60, 0);\ntrim left=0;\n\
+                  rect (ink.south_west) (ink.north_east) stroke=none;");
+    assert!(same(rect_at(&fig, 1), (-40.5, -0.5, 60.5, 0.5)));
+}
+
+#[test]
+fn ink_before_anything_is_drawn_is_refused() {
+    let msg = err("text (ink.north) \"x\";");
+    assert!(msg.contains("还没有画出东西"), "{msg}");
+}
+
+#[test]
+fn the_word_is_not_the_author_s() {
+    let msg = err("rect (0, 0) (40, 20) name=ink;");
+    assert!(msg.contains("留给"), "{msg}");
+}
+
+#[test]
+fn ink_is_not_a_path() {
+    let msg = err("rect (0, 0) (40, 20);\ntext (ink, 0.5) \"x\";");
+    assert!(msg.contains("只有方位"), "{msg}");
+}
