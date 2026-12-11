@@ -109,6 +109,11 @@ End` 的五例里四例画得出：`<<<->>>` 的线穿到最外那一支的后�
 `yc − 0.25·线宽` 没算（见 `DESIGN.md` 的「尖填什么色」），与裁法无关。这一节因此是 15 / 2，
 16 章是 100 / 11。
 
+那一项后来补上了（`DESIGN.md` 的「每支尖自己的线端」）：`Stealth` 一族的线端改成
+`length − inset − yc + 0.25·线宽`，与 `libraries/pgflibraryarrows.meta.code.tex:975` 逐字对上，
+0.04cm 那个口径差不再有。剩下的差别挪到了默认宽度上——本项目的 `Stealth` 比 TikZ 的宽，同一个
+`length=` 下 `yc` 小一点，线停得浅一点；这是尺寸表的事，不是裁法的事。
+
 上一版这一行记的 3 / 14 里，"三张墙图"是数错了：墙只有一例（第二例），14 那列实际是 13 例
 弯的加 1 例墙。另外三处 `bend` 挡着的例子现在一并画得出：`Caps` 里两例（`[bend] Round Cap[] . f
 f f` 与三角形那支）、`Specifying the Line End` 的 `<<.<->.>>`、`Specifying Paddings` 的

@@ -1,9 +1,10 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮把描边的半个线宽算进了图的尺寸：贴边的粗描边不再被画布切掉一条，账一例未变。
-账仍是 15 章 53 / 22、16 章 100 / 11、17 章 88 / 40。仓库没有远端，历史都在本地，commit 号看
-`git log -1`。
+能力。这一轮把每支箭头的线端与它的墨前沿分开算：开口的尖不再比 TikZ 少裁一截，`to`、`Bar`
+`Bracket` `Hooks` 的点也不再压在路径端点上。账一例未变——这一项不添例子，只是把画出来的那几张
+摆对。账仍是 15 章 53 / 22、16 章 100 / 11、17 章 88 / 40。仓库没有远端，历史都在本地，commit
+号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -60,31 +61,34 @@
 
 ## 这一轮
 
-**描边算进图的尺寸**（`item_bounds` 的七条分支，`Style::edge` 一处判）。这条在上一轮的交接里
-量出来过：`rect (0, 0) (120, 120) width=24;` 的 `viewBox` 原本是 `0 -120 120 120`，描边那 12
-像素在画布外面。现在四条边各往外半个线宽，`viewBox` 是 `-12 -132 144 144`，量法与 PGF 同
-（`pgfcorepathusage.code.tex:121-127`：描过的路径才加 `0.5\pgflinewidth`）。
+**每支尖自己的线端**（`Tip::lead` 与 `Tip::shorten`，`ir.rs` 里一处）。PGF 给每支尖记两个位置：
+墨的最前沿（`\pgfarrowssettipend`）与线必须停的地方（`\pgfarrowssetlineend`），都相对尖自己的
+原点，逐支各写各的（`basiclayer/pgfcorearrows.code.tex:62-84`）。这一层原先把它们压成一个
+"`length − inset`"，两件事因此都错了一点。
 
-- **只描边才加**：只填不描的形状、`stroke=none` 的形状都停在几何上，一个数不加。`minw=` /
-  `minh=` / `fit` 给的是几何，不在这个数里。
-- **双线按外圈那道**：`double=` 把线宽换成 `2 · 线宽 + 芯`（`tikz.code.tex:204-213`），半个
-  宽度是 `线宽 + 芯/2`，与写出端画的最外那道笔同一个数。
-- **组的盒子跟着走**：组围盒子走的就是 `item_bounds` 这份量法，所以转过 30° 的框与不转的框
-  不再差一个线宽——以前转过的那条走 `Item::Path`（带半个线宽），不转的走 `Item::Rect`（不带）。
-- 七种带几何的图元都改了：`line`、`curve`、`arc`、`wedge`、`rect`、`circle`、`ellipse`，加
-  `corner=` 造出来的 `Path`。
+- **墨落在端点上，点不一定**：`Tip::lead` 是墨在点前面伸出多远。`to` 伸出它自己的斜接
+  （`0.5·线宽·√(1 + 4·(length/width)²)`），`Bar` `Bracket` `Hooks` 伸出半个线宽；其余是零。
+  写出端把点按这个数退到端点里面（`svg::stack`），所以这几支的点现在落在端点里侧，墨的外沿
+  才落在端点上。
+- **裁多少逐支定**：`to` 半个线宽，`Bar` `Bracket` 四分之一，`Stealth` 一族
+  `length − inset − yc + 0.25·线宽`（`yc` 是凹口那道内折角的斜接量，本条就是上一轮交接里
+  点名的那 0.04cm），`Kite` `length − yc`，`Latex` 与前缘的 `Circle` `length − 0.5·线宽`，
+  `Hooks` `length − 0.25·线宽`，`Implies` 零。
+- **`Bracket` 的形状跟着改**：TikZ 的 `Tee Barb` 是竖杆加两道横臂（"complete I"，
+  `pgflibraryarrows.meta.code.tex:485-500`），横臂向后盖过线，竖杆落在端点上。
+- 实心的尖仍不裁：TikZ 连它们也裁，那一截藏在轮廓里，画出来一样，金样因此不动。
 
-动了的东西：`tests/golden/primer.svg` 一行（`viewBox` 左沿 20 → 19.5，宽 319.62 → 320.12，
-那一处是一条描边的 `rect`）；`tests/dsl.rs` 与 `tests/group_name.rs` 里断言盒子的那几条跟着
-改数（盒子现在含半个线宽，与转过的那条一直用的量法一致）；新增 `tests/bounds.rs` 六条。
-`figures/` 与 `docs/tutorials/` 里没有一张 PNG 的尺寸变（边沿都由字定），所以没有重出图。
-账一例未变：这五章没有哪一例是因为缺这半个线宽而画不出的。
+动了的东西：`src/ir.rs`（`Tip::pen` / `lead` / `shorten` 与 `miter`）、`src/tips.rs`
+（`footprint` 收宽度、`shortening` 按 `lead` 累加、`Bracket` 的轮廓）、`src/svg.rs`（落座按
+`lead` 退）。测试：`tests/tips.rs` 按新的数改了一批并加三条，`tests/quick.rs` 的三个数改成
+36.14（`Stealth[length=60,open]` 现在让出 60 − 19.5 − 5.86 + 1.5），`tests/tips_when.rs` 两处
+顶点改成"退一个斜接"。`docs/topics/arrows.md` 与 `nodes.md` 的图重出（`HXS_FILL=1`）。
 
 ## 还差的
 
-- **开口尖裁的短一截（0.04cm，1cm 的尖）**：TikZ 的线端记在 `inset + yc − 0.25·线宽`
-  （`pgflibraryarrows.meta.code.tex:975`），这里的 `Tip::shorten` 只减 `inset`。差的是
-  `yc − 0.25·线宽`（1mm 线宽时 1.17pt）。补它会动所有开口尖的线长，金样一起变。
+- **`Implies` 相对端点的位置没核过**：PGF 把它的 tip end 记在端点之外 `2.06·a`
+  （`pgflibraryarrows.meta.code.tex:769`），按 `tip end − line end` 算，线该比现在多退 2.06a；
+  这里一直是零（尖横跨端点）。第 178 页那三行只量了尺寸，没量它相对端点的位置。
 - **两支正文字形的尖（16 章 10 例）**：`Computer Modern Rightarrow` 与 `Classical TikZ
   Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字，描出来就是自己发明形状。
 - **另几个输出模型**：`preaction` 里装两段子路径的两例（2）、`path fading`（2）、
@@ -114,11 +118,9 @@
 
 ## 下一轮的候选
 
-先修**开口尖裁的短一截**：TikZ 的线端在 `inset` 之外还减 `yc − 0.25·线宽`
-（`pgflibraryarrows.meta.code.tex:975`），这里只减 `inset`。改动在 `Tip::shorten` 一处与
-`tips::shortening` 的累加，量法现成（第 199、203 页那两例都量过），代价是所有开口尖的线长
-一起变、金样跟着重出。之后是 `use as bounding box` / `trim left`（6 例，图与页的关系）、
-`remember picture` 与 `current page`（8 例，同样跨图）。
+先做 `use as bounding box` / `trim left`（6 例，图与页的关系），再做 `remember picture` 与
+`current page`（8 例，同样跨图）。顺手可核**`Implies` 的位置**：`pend` 记在端点之外 `2.06a`，
+若第 178 页量下来确实如此，`Tip::shorten` 就该还它 2.06a（一张卡与一条测试跟着改）。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
@@ -143,6 +145,6 @@ $ python tools/manual.py 188 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 描边的半个线宽在 `basiclayer/pgfcorepathusage.code.tex:121-127`，双线换宽度在
-  `frontendlayer/tikz/tikz.code.tex:204-213`；这一轮的数都在 `DESIGN.md` 的核对记录里。
+- 每支尖的两个端点在 `basiclayer/pgfcorearrows.code.tex:62-84`，逐支的表在各支的 `setup code`
+  （`libraries/pgflibraryarrows.meta.code.tex`）；这一轮的数都在 `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

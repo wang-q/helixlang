@@ -40,8 +40,9 @@ fn close(a: P, b: (f32, f32), tol: f32) -> bool {
 }
 
 /// A quarter turn out to the east, whose end tangent is level. A
-/// `Stealth[length=60, open]` is 40.5 long once its 19.5 inset is taken off, so
-/// an end that slides gives up exactly that much.
+/// `Stealth[length=60, open]` gives up 36.14 of the line: 60 minus its 19.5
+/// inset, minus the 5.86 miter its notch's stroke leaves in front of that
+/// inset, plus a quarter of the 6-wide pen (`ir::Tip::shorten`).
 fn curve(mode: &str) -> helixlang::Figure {
     figure(&format!(
         "curve (-100, -50) (0, -50) (0, 0) (100, 0) stroke=gap width=6 \
@@ -63,11 +64,11 @@ fn the_end_slides_down_the_tangent_and_the_supports_stay() {
         close(*c1, (0.0, -50.0), 1e-3) && close(*c2, (0.0, 0.0), 1e-3),
         "the supports stay where they were written: {c1:?} {c2:?}"
     );
-    // 40.5 back along the line to the second support point, which is the
+    // 36.14 back along the line to the second support point, which is the
     // tangent at the end; that line is horizontal here.
     assert!(
-        close(*p3, (59.5, 0.0), 1e-3),
-        "the end slides to (59.5, 0), it is at {p3:?}"
+        close(*p3, (63.859, 0.0), 1e-2),
+        "the end slides to (63.859, 0), it is at {p3:?}"
     );
 }
 
@@ -82,7 +83,7 @@ fn following_the_curve_reshapes_the_cubic_instead() {
         "the cut along the curve moves both supports: {c1:?} {c2:?}"
     );
     assert!(
-        !close(*p3, (59.5, 0.0), 1.0),
+        !close(*p3, (63.859, 0.0), 1.0),
         "and it stops at a different point: {p3:?}"
     );
 }
@@ -102,8 +103,8 @@ fn the_start_slides_the_same_way() {
     );
     // The tangent at the start is the line to the first support point: up.
     assert!(
-        close(*p0, (0.0, 40.5), 1e-3),
-        "the start slides to (0, 40.5), it is at {p0:?}"
+        close(*p0, (0.0, 36.141), 1e-2),
+        "the start slides to (0, 36.141), it is at {p0:?}"
     );
     assert!(
         close(*p3, (100.0, 0.0), 1e-3),
@@ -174,8 +175,9 @@ fn an_arc_is_the_same_picture_too() {
 
 #[test]
 fn the_tip_still_ends_where_the_path_did() {
-    // The line gave up 40.5 of itself; the tip goes back out the way the line
-    // came, so its own point sits on the end the path used to have.
+    // The line gave up 36.14 of itself; a `Stealth` hangs by its point, which
+    // is its own ink front, so that point sits on the end the path used to
+    // have: `ir::Tip::lead` is zero here.
     let svg = svg_of(
         "curve (-100, -50) (0, -50) (0, 0) (100, 0) stroke=gap width=6 \
          arrow=\"-{Stealth[length=60,open,quick]}\" ;",

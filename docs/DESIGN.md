@@ -762,10 +762,10 @@ TikZ 的第二种用法是在路径中间开关：`[rounded corners=10pt] -- …
 
 PGF 一支尖记四列，其中有 tip end、back end 与 line end（`basiclayer/pgfcorearrows.code.tex:64-84`），
 回退量是 `tip end + sep − line end`，`.` 之后写的尖只贡献 `tip end − back end + sep`
-（`:806-824`，开关在 `:792` 与 `:811` 翻）。这一层的尖只记 `length` 与 `inset`，那条算式就落成
-"长度与 `sep` 累加、减去停靠那一支的 `inset`"。不写 `.` 时线穿到最外那一支的后沿，写了才停在
-某一支之前（`pgfmanual-en-tikz-arrows.tex:1537-1545`）：`<<<->>>` 这一类例子过去画不出，差的
-就是线端那一支尖的 `inset`。
+（`:806-824`，开关在 `:792` 与 `:811` 翻）。这一层的尖原先只记 `length` 与 `inset`，那条算式就
+落成"长度与 `sep` 累加、减去停靠那一支的 `inset`"；现在两支端点逐支不同（下一节），停靠那一支
+贡献的是它自己的 `shorten`，线穿过去的那几支贡献 `length + lead + sep`。不写 `.` 时线穿到最
+外那一支的后沿，写了才停在某一支之前（`pgfmanual-en-tikz-arrows.tex:1537-1545`）。
 
 三处边界是按手册定的：
 
@@ -777,6 +777,36 @@ PGF 一支尖记四列，其中有 tip end、back end 与 line end（`basiclayer
 
 `stop_*` 是 `u8`，`Heads` 因此仍是 `Copy` 的值；停在第几支、`sep` 加不加，都在 `shortening`
 里一次算完，写出端不知道 `.` 存在。
+
+### 每支尖自己的线端
+
+一支尖在 TikZ 里记两个位置：**视觉尖端**（`\pgfarrowssettipend`，墨的最前沿）与**线端**
+（`\pgfarrowssetlineend`，线必须停的地方），都相对尖自己的原点
+（`basiclayer/pgfcorearrows.code.tex:62-84`）。这两个数逐支各写各的，没有一条公式套得住。
+这一层原先把它们压成一个"`length − inset`"，开口的尖因此比 TikZ 少裁一截：`Stealth` 的线端记
+在 `inset + yc − 0.25·线宽`（`libraries/pgflibraryarrows.meta.code.tex:975`），`yc` 是凹口那道
+内折角的斜接量，少算它，线就停得比该停的地方更靠后。
+
+现在 `ir::Tip` 上多了两个数，把那张表逐支抄下来：
+
+- `Tip::lead(width)` 是墨在点前面伸出多远，即视觉尖端减 `length`。只有四支不是零：`to` 的两笔
+  在点上合成一个尖角，伸出的是它自己的斜接 `0.5·线宽·√(1 + 4·(length/width)²)`
+  （`:137-153`）；`Bar` `Bracket` `Hooks` 是横着画过点的一道笔画，伸出半个线宽（`:265-283`）。
+  写出端把点按这个数退到路径端点里面，墨的外沿因此落在端点上。
+- `Tip::shorten(width)` 是从路径端点到线停处的整段：`lead` 加这一支自己的一截。`to` 半个线宽
+  （线落在 V 里，`:158-160`），`Bar` `Bracket` 四分之一线宽（落在笔画后面，`:462`），`Stealth`
+  一族停在凹口前面 `yc` 处、再让回四分之一线宽（`:975`），`Kite` 停在尾点、尾点被后两角的
+  斜接顶前了同样的 `yc`（`:1112-1114`），`Latex` 停在后沿，比 `length` 少半个线宽
+  （`:842-847`），`Circle` 停在前缘后面半个线宽（`:1230-1232`），`Hooks` 留四分之一线宽
+  （`:283-289`），`Implies` 一个数也不裁（`:757-790`）。
+
+实心的尖仍然不裁。TikZ 连它们也裁（`:975` 那张表对填不填都成立），但那一截藏在尖的轮廓里，
+画出来一样，金样因此一个字节也不动。这是第十一轮「尖填什么色」时就定下的取舍，不是这一轮的
+疏漏。
+
+`yc` 与 `to` 的前斜接是同一条式子：`0.5·线宽·√(1 + 4·(那段长/宽)²)`。宽度取这支尖自己的
+`width`，与 TikZ 的 `\pgfarrowwidth` 同位；本项目的默认宽度比 TikZ 宽，同一个 `length=` 下
+`yc` 小一些，线因此裁得比 TikZ 浅一点。差在默认尺寸，不在算式。
 
 ### 尖填什么色：笔色、空、路径的填充
 
@@ -1967,6 +1997,7 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 | `quick` 怎么裁 | `pgfmanual-en-tikz-arrows.tex:1093-1095`、`:1107-1113`、`basiclayer/pgfcorepathusage.code.tex:369-451`、`:437`、`:446-451` | 末段若是曲线且没开 `precise`，读成"两个支持点照旧、端点换掉"；新端点是 `\pgfpointlineatdistance{d}` 从端点朝第二支持点量的那一点（`:437`），支持点因此不动，之后 `\pgfsubpathstart` 把末段重写成这条曲线（`:446-451`）。手册把代价写在正文里：线不再是原来那条，尖端附近弯得更急。第 203 页那两图量过：支持点仍在 `(0,-0.5)`、`(0,0)`，端点落在 `0.366` cm；正文"第二支持点也挪同样多"那句与印出来的图不符，按图算 |
 | 线端的回退量 | `basiclayer/pgfcorearrows.code.tex:806-824`、`:792`、`:804`；`pgfmanual-en-tikz-arrows.tex:1537-1569` | 每支尖贡献 `tip end − back end + sep`；`.` 之前那支按 `tip end + sep − line end` 算，`.` 把 `\ifpgf@arrow@after@line@end` 翻真以后只累总长、不再动线端；`. ` 由 `\pgf@dot@text` 认，手册说多个 `.` 时第一个赢（`:1559`）、写在 `.` 后的选项无效果（`:1569`） |
 | 尖填什么色 | `pgfmanual-en-tikz-arrows.tex:775-857`、`libraries/pgflibraryarrows.meta.code.tex:957-958`、`:975` | 实心尖先描后填，`fill` 不写即笔色（`color` 空着取描边色），`open` / `none` 不填，`pgffillcolor` 取路径的填充色（图形状态里的一个寄存器）；`Stealth` 的线端记在 `inset + yc − 0.25·线宽`，`yc` 是凹口处的斜接量，所以实心尖也裁线；第 199 页那一例（`length=10pt`、`ultra thick`）的线端比路径终点缩进约六个点 |
+| 每支尖的两个端点 | `libraries/pgflibraryarrows.meta.code.tex` 各支的 `setup code`：`:137-160`、`:265-289`、`:459-462`、`:839-852`、`:967-987`、`:1106-1119`、`:1230-1234` | `to` 的 tip end 是 `length + xc`、line end 是 `length − 0.5·线宽`；`Stealth` 的 tip end 就是 `length`（点上的斜接不计），line end 是 `inset + yc − 0.25·线宽`；`xc` 与 `yc` 是同一条斜接式，后者把长度换成凹口那一段；`Latex` 把 `length` 减半个线宽当作 tip end 与后沿；`Circle` 的 line end 是 `+0.5·线宽`；`Tee Barb`（`Bar`、`Bracket`）是 `−0.25·线宽`；`Hooks` 是 `+0.25·线宽`、tip end 多半个线宽 |
 | `dash expand off` | `frontendlayer/tikz/tikz.code.tex:154-186`、`pgfmanual-en-tikz-actions.tex:364-378` | 空档伸缩的四步：`phase' = max(on − phase, 0)`、`rest = 全长 − on + 2·phase'`、`n = max(⌊rest ÷ (on+off)⌋, 1)`、`off' = max(rest ÷ n − on, off)`，最后 `\pgfsetdash{{+on}{+off'}}{+phase'}`。第 176 页那四条线的 PDF 虚数组依次是 `[3.985 1.993]`、`[3.985 2.989]`、`[3.985 2.491]`、`[3.985 1.993]`，相位都是 3.985（1pt = 0.99628 大点）；按 26/24/22/20pt 的全长算，四步给出的数与它们逐位相同 |
 | CeTZ 的目标 | `ref/cetz-0.5.3/README.md:3`、`docs/overview.md:8`、`docs/tutorials/karl.mdx:5` | API 受 TikZ 与 Processing 影响；画布自动伸缩、up is positive；教程是 Karl 那篇的平行版 |
 | 菱形的尺寸与锚点 | `libraries/shapes/pgflibraryshapes.geometric.code.tex:236-276`、`:284-302`、`:328-341` | 两条半对角线是 `w/2 + aspect·h/2` 与 `w/2/aspect + h/2`；`north` / `east` / `south` / `west` 是四个顶点，四个斜词是 `(.5x, .5y)`；背景路径过 `(±(x−1.414·outer xsep), 0)` 与 `(0, ±(y−1.414·outer ysep))`——锚点带 `outer sep`、墨不带，差的是斜接量 |

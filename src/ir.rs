@@ -364,17 +364,86 @@ impl Tip {
         self.kind.is_cap()
     }
 
-    /// How much of the line this tip swallows, from its front backwards.
+    /// The pen this tip is drawn with.
     ///
-    /// TikZ calls the difference between the tip end and the visual end the
-    /// inset: an open tip stops the line at `length - inset`, which for a
-    /// `Stealth` is where its back notch sits. A cap's body is filled, but the
-    /// stroke's own round cap would still poke out of it: the three plain caps
-    /// pull the stroke half a line width past their back, where their tail
-    /// hides it, and the two fast ones stop it at their back
-    /// (`pgflibraryarrows.meta.code.tex:1296`、`:1341`、`:1387`、`:1460`).
-    pub fn shorten(&self, width: f32) -> f32 {
+    /// A tip may bring its own (`line width=`), and an open one that brings
+    /// none is drawn with the path's — that is what the writer hands it
+    /// (`svg::tip_at`). A closed tip with no pen of its own is filled and not
+    /// stroked, so it has none.
+    fn pen(&self, width: f32) -> f32 {
+        if self.line > 0.0 {
+            self.line
+        } else if self.is_open() {
+            width
+        } else {
+            0.0
+        }
+    }
+
+    /// How far this tip's own ink reaches in front of its point: TikZ's
+    /// `\pgfarrowssettipend`, less the length the outline is drawn over.
+    ///
+    /// TikZ hangs a tip by its *painted* front on the end of the path, so a tip
+    /// whose ink runs past its own point has to be pulled back by that much.
+    /// Three kinds do: the barb, whose two strokes meet in a miter
+    /// (`pgflibraryarrows.meta.code.tex:150-153`, the `xc` it computes); and
+    /// the bar, the bracket and the hook, which are strokes laid across the
+    /// point, so half a pen of them lies in front (`:265-283`).
+    ///
+    /// Every other kind's front *is* its point — `Stealth` and `Kite` ask for
+    /// no more than their length there (`:987`、`:1119`), and `Latex` and a
+    /// closed round end are even pulled back a pen width (`:850-852`、
+    /// `:1234`), which this language leaves at the point so that a figure with
+    /// a filled tip keeps the bytes it had.
+    pub fn lead(&self, width: f32) -> f32 {
+        let pen = self.pen(width);
+        if pen <= 0.0 {
+            return 0.0;
+        }
+        let h = 0.5 * self.width;
         match self.kind {
+            // A round join has no miter to reach out with; TikZ asks for half a
+            // pen there instead (`pgflibraryarrows.meta.code.tex:150-153`).
+            TipKind::To if self.join_round => 0.5 * pen,
+            TipKind::To => miter(self.length, h, pen),
+            TipKind::Bar | TipKind::Bracket | TipKind::Hook => 0.5 * pen,
+            _ => 0.0,
+        }
+    }
+
+    /// How much of the line this tip swallows, from its own point backwards.
+    ///
+    /// TikZ gives each kind its own line end: the place a line has to stop so
+    /// that the tip's own ink covers it (`basiclayer/pgfcorearrows.code.tex:77-78`).
+    /// There is no one formula. A barb's line runs into the V and stops half a
+    /// pen width behind the point (`pgflibraryarrows.meta.code.tex:158-160`); a
+    /// bar and a bracket stop a quarter width behind theirs, under the stroke
+    /// (`:462`); a notched tip stops behind the notch by the miter its reentrant
+    /// corner leaves there, less a quarter width (`:975`); the kite stops at its
+    /// tail point, which the same kind of miter puts `yc` forward of the back
+    /// (`:1112-1114`); a closed round end keeps half a width of its rim
+    /// (`:1230-1232`); `Latex`'s back edge is a pen width forward of its length
+    /// (`:842-847`); the hook's arc keeps a quarter width (`:283-289`); and
+    /// `Implies` cuts nothing, ending where its own origin is (`:757-790`).
+    ///
+    /// A tip that is filled and not stroked by this language covers the end
+    /// either way, so nothing is asked of the line there.
+    ///
+    /// A cap's body is filled too, but the stroke's own round cap would still
+    /// poke out of it: the three plain caps pull the stroke half a line width
+    /// past their back, where their tail hides it, and the two fast ones stop it
+    /// at their back (`:1296`、`:1341`、`:1387`、`:1460`).
+    ///
+    /// What comes back is the whole distance from the path's end: the tip's
+    /// point is [`Tip::lead`] behind it, so that much is added to the cut. The
+    /// table of all of them is in `docs/DESIGN.md`.
+    pub fn shorten(&self, width: f32) -> f32 {
+        let pen = self.pen(width);
+        let h = 0.5 * self.width;
+        // The miter a reentrant corner leaves in front of it: the notch of a
+        // `Stealth`, the tail of a kite (`pgflibraryarrows.meta.code.tex:938-971`).
+        let yc = miter(self.inset, h, pen);
+        let cut = match self.kind {
             TipKind::ButtCap | TipKind::RoundCap | TipKind::TriangleCap => {
                 self.length + 0.5 * width
             }
@@ -383,10 +452,45 @@ impl Tip {
             // behind the end and its point beyond it, so the line under it is
             // never cut (`pgflibraryarrows.meta.code.tex:757-790`).
             TipKind::Implies => 0.0,
-            _ if self.is_open() => (self.length - self.inset).max(0.0),
-            _ => 0.0,
-        }
+            // Two strokes converge on the point; the line runs between them
+            // and stops half a pen width in, where their ink meets.
+            TipKind::To => 0.5 * pen,
+            // The bar is drawn across the path's own end and the line stops
+            // just behind it, under the stroke (`:462`).
+            TipKind::Bar | TipKind::Bracket => 0.25 * pen,
+            // The hook's arc keeps a quarter width of itself in front of the
+            // line, its two round caps sitting there (`:283-289`).
+            TipKind::Hook => self.length - 0.25 * pen,
+            _ if !self.is_open() => 0.0,
+            // The far rim of a round end, half a stroke inside it.
+            TipKind::Circle => self.length - 0.5 * pen,
+            // `Latex` is drawn with its back edge a pen width forward of its
+            // length, so its own point is that much closer than `length`.
+            TipKind::Latex => self.length - 0.5 * pen,
+            // A kite's back is its tail point, which the miter at the two back
+            // corners pushes forward by `yc`.
+            TipKind::Kite => self.length - yc,
+            // A cut-in back: the stroke's miter fills the notch from the vertex
+            // forward, and the line ends a quarter width inside that band. With
+            // no notch the same arithmetic gives the flat back its quarter
+            // width, because `yc` is then half a pen.
+            TipKind::Stealth | TipKind::Triangle => {
+                self.length - self.inset - yc + 0.25 * pen
+            }
+            _ => self.length,
+        };
+        self.lead(width) + cut.max(0.0)
     }
+}
+
+/// How far a stroke of width `pen` runs past the point where two edges meet:
+/// half the pen over the sine of the half angle, which for flanks `length`
+/// long and `h` off the axis is TikZ's `0.5·line width·√(1 + 4·(length/width)²)`.
+fn miter(length: f32, h: f32, pen: f32) -> f32 {
+    if h <= 0.0 {
+        return 0.0;
+    }
+    0.5 * pen * (length * length + h * h).sqrt() / h
 }
 
 /// The tips at the two ends of a path, in the order they are stacked.

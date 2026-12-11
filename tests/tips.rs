@@ -57,11 +57,13 @@ fn svg_at(width: f32, body: &str) -> String {
     }
 }
 
-/// Every path in the SVG whose `d` the tips produced: the heads come after the
-/// stroke, and the stroke is the line's own `d`.
+/// Every path in the SVG whose `d` the tips produced. A stroke is a two-point
+/// path — `M x y L x y` — and a tip is at least three: a barb's two back
+/// corners and its point. `Bar` and `Bracket` are a stroke laid across the
+/// point and are two as well, so no test here asks for one of those this way.
 fn heads(svg: &str) -> Vec<String> {
     svg.lines()
-        .filter(|l| l.starts_with("<path") && !l.contains("stroke-miterlimit"))
+        .filter(|l| l.starts_with("<path") && points(l).len() >= 3)
         .map(|l| l.to_string())
         .collect()
 }
@@ -158,21 +160,29 @@ fn the_four_old_words_still_work() {
 /// TikZ's first example pair: `->` is the barbed `to`, and the start of a
 /// specification is listed the other way round.
 #[test]
-fn to_is_the_barbed_head_and_it_stops_the_line_at_its_own_back() {
+fn to_is_the_barbed_head_and_it_stops_the_line_half_a_width_in() {
     let s = style("arrow=\"-to\"");
     let tip = s.heads.end[0];
     assert_eq!(tip.kind, TipKind::To);
     assert!(tip.is_open(), "a barb is two strokes, not a fill");
     assert!(tip.line > 0.0, "so it is stroked");
-    assert!((tip.shorten(1.0) - tip.length).abs() < 1e-4);
+    // The line runs into the V and stops half a pen width behind its point
+    // (`pgflibraryarrows.meta.code.tex:158-160`); the point itself is the
+    // barb's own miter behind the path's end, so that its ink lands there.
+    assert!(
+        (tip.shorten(1.0) - tip.lead(1.0) - 0.5).abs() < 1e-4,
+        "{} − {}",
+        tip.shorten(1.0),
+        tip.lead(1.0)
+    );
 
     let svg = svg_of("arrow=\"-to\"");
-    // 4 + 4.5·w … the width here is 1, so the line gives up 8.5 of its 100.
+    // 4.4 of the line's 100 is given up: the 3.9 miter plus half a line width.
     let end = stroke_end(&svg);
     assert!(
-        (end - (100.0 - tip.length)).abs() < 1e-3,
-        "the line should stop at the back of the barb, at {}: {end}\n{svg}",
-        100.0 - tip.length
+        (end - (100.0 - tip.shorten(1.0))).abs() < 1e-2,
+        "the line should stop at {}, a miter and a half width in: {end}\n{svg}",
+        100.0 - tip.shorten(1.0)
     );
 }
 
@@ -221,26 +231,73 @@ fn the_outer_factor_picks_which_of_a_doubled_lines_widths_counts() {
 }
 
 #[test]
-fn an_open_tip_stops_the_line_at_its_inset() {
+fn an_open_tip_stops_the_line_inside_its_own_ink() {
     let s = style("arrow=\"-{Stealth[open, length=20]}\"");
     let tip = s.heads.end[0];
     assert_eq!(tip.fill, TipFill::Open);
     assert!((tip.inset - 6.5).abs() < 1e-3, "{}", tip.inset);
+    // Behind the notch by the miter its reentrant corner leaves there (5.86
+    // here), less a quarter of the pen's width (`pgflibraryarrows.meta.code.tex:975`).
     assert!(
-        (tip.shorten(1.0) - 13.5).abs() < 1e-3,
+        (tip.shorten(1.0) - 12.614).abs() < 1e-3,
         "{}",
         tip.shorten(1.0)
     );
 
     let svg = svg_of("arrow=\"-{Stealth[open, length=20]}\"");
-    // The line stops at length − inset; the tip itself still reaches the end.
+    // The line stops inside the head, past its notch; the tip itself still
+    // reaches the end.
     let stop = stroke_end(&svg);
-    assert!((stop - 86.5).abs() < 1e-3, "line ends at {stop}, want 86.5");
+    assert!(
+        (stop - 87.386).abs() < 1e-2,
+        "line ends at {stop}, want 87.386"
+    );
     assert_eq!(points(&heads(&svg)[0])[0].0, 100.0, "the tip is at the end");
     assert!(
         svg.contains("fill=\"none\""),
         "an open tip is not filled:\n{svg}"
     );
+}
+
+/// A tip whose back is a flat edge has no notch to hide behind: the line stops
+/// a quarter width inside that edge, where its stroke covers it.
+#[test]
+fn a_flat_backed_triangle_keeps_a_quarter_width_of_the_line() {
+    let s = style("arrow=\"-{Triangle[open, length=20, width'=0 1]}\"");
+    let tip = s.heads.end[0];
+    assert_eq!(tip.inset, 0.0);
+    assert!(
+        (tip.shorten(1.0) - 19.75).abs() < 1e-3,
+        "{}",
+        tip.shorten(1.0)
+    );
+}
+
+/// Every open tip the line runs into stops under its own ink, at its own place:
+/// a flat back keeps a quarter width, `Latex`'s back edge is a pen forward of
+/// its length, a kite's tail is pushed forward by the miter at its back
+/// corners, a closed round end keeps half its rim, a hook a quarter of its arc.
+#[test]
+fn the_other_open_tips_stop_under_their_own_ink() {
+    let s = style("arrow=\"-{Latex[open]}\"");
+    assert!((s.heads.end[0].shorten(1.0) - 9.7).abs() < 1e-3);
+
+    let s = style("arrow=\"-{Kite[open]}\"");
+    assert!((s.heads.end[0].shorten(1.0) - 9.493).abs() < 1e-3);
+
+    let s = style("arrow=\"-Hooks\"");
+    assert!((s.heads.end[0].shorten(1.0) - 8.25).abs() < 1e-3);
+
+    let s = style("arrow=\"-{Circle[open, length=20]}\"");
+    assert!((s.heads.end[0].shorten(1.0) - 19.5).abs() < 1e-3);
+
+    // The bar and the bracket are strokes across the point: the line stops a
+    // quarter width behind the stroke, and the stroke reaches half a width
+    // forward of it.
+    for spec in ["-Bar", "-Bracket"] {
+        let s = style(&format!("arrow=\"{spec}\""));
+        assert!((s.heads.end[0].shorten(1.0) - 0.75).abs() < 1e-3, "{spec}");
+    }
 }
 
 #[test]
@@ -303,8 +360,10 @@ fn a_spec_may_stack_tips_and_the_first_one_sits_at_the_end() {
     let svg = svg_of("arrow=\"->>\"");
     let heads = heads(&svg);
     assert_eq!(heads.len(), 2, "{svg}");
-    // The second barb starts one length plus one padding behind the first.
-    let back = 100.0 - outer.length - outer.sep;
+    // The second barb sits one padded footprint behind the first, and hangs by
+    // its own ink front too: a tip costs the length it covers and the miter it
+    // reaches forward with (`tips::footprint`).
+    let back = 100.0 - (outer.lead(1.0) + outer.length + outer.sep) - inner.lead(1.0);
     let x = points(&heads[1])[1].0; // a barb's first point is its back corner
     assert!(
         (x - back).abs() < 1e-2,
@@ -316,9 +375,9 @@ fn a_spec_may_stack_tips_and_the_first_one_sits_at_the_end() {
     // (`pgfmanual-en-tikz-arrows.tex:1391`).
     let stop = stroke_end(&svg);
     assert!(
-        (stop - (100.0 - outer.length)).abs() < 1e-2,
-        "the line should reach the outer barb's back, at {}: {stop}",
-        100.0 - outer.length
+        (stop - (100.0 - outer.shorten(1.0))).abs() < 1e-2,
+        "the line should reach the outer barb's own ink, at {}: {stop}",
+        100.0 - outer.shorten(1.0)
     );
 
     // A written end specification is listed from the path outwards: the last
@@ -336,8 +395,9 @@ fn a_spec_may_stack_tips_and_the_first_one_sits_at_the_end() {
 fn the_less_than_sign_is_the_barb_seen_from_the_other_side() {
     let left = svg_of("arrow=\"<-\"");
     let right = svg_of("arrow=\"->\"");
-    // A barb's point is at the end of the path it hangs on; its two arms reach
-    // back from there. The start one therefore points left, at `0`.
+    // A barb hangs its *ink* on the end of the path, so its point sits a miter
+    // inside and its two arms reach back from there. The start one therefore
+    // points left, with its ink at `0` and its arms reaching into the path.
     let span = |svg: &str| {
         points(&heads(svg)[0])
             .iter()
@@ -346,15 +406,21 @@ fn the_less_than_sign_is_the_barb_seen_from_the_other_side() {
                 (lo.min(x), hi.max(x))
             })
     };
+    let s = style("arrow=\"<-\"");
+    let tip = s.heads.start[0];
+    let (lead, arm) = (tip.lead(1.0), tip.length);
     let (lo, hi) = span(&left);
     assert!(
-        (lo - 0.0).abs() < 1e-3 && hi > 1.0,
-        "a start barb: {lo}..{hi}"
+        (lo - lead).abs() < 1e-2 && (hi - (lead + arm)).abs() < 1e-2,
+        "a start barb: its point at {lead}, its arms to {}, got {lo}..{hi}",
+        lead + arm
     );
     let (lo, hi) = span(&right);
     assert!(
-        (hi - 100.0).abs() < 1e-3 && lo < 99.0,
-        "an end barb: {lo}..{hi}"
+        (hi - (100.0 - lead)).abs() < 1e-2 && (lo - (100.0 - lead - arm)).abs() < 1e-2,
+        "an end barb: its point at {}, its arms back to {}, got {lo}..{hi}",
+        100.0 - lead,
+        100.0 - lead - arm
     );
 
     // In an end specification it is the barb turned round, so its point is at
@@ -379,13 +445,14 @@ fn a_dot_stops_the_line_at_the_tip_it_names() {
     let outer = s.heads.start[0];
     let full = stroke_start(&plain);
     assert!(
-        (full - outer.length).abs() < 1e-2,
-        "the line should start at the outer barb's back, at {}: {full}",
-        outer.length
+        (full - outer.shorten(1.0)).abs() < 1e-2,
+        "the line should start in the outer barb's own ink, at {}: {full}",
+        outer.shorten(1.0)
     );
 
     // A dot after the first one written leaves the line at the second: shorter
-    // by the third barb and the room between them.
+    // by the third barb, the room between them, and the ink the outer one
+    // reaches forward with.
     let dotted = svg_of("arrow=\"<.<<-\"");
     let s = style("arrow=\"<.<<-\"");
     assert_eq!(
@@ -394,7 +461,7 @@ fn a_dot_stops_the_line_at_the_tip_it_names() {
     );
     let mid = s.heads.start[1];
     let stop = stroke_start(&dotted);
-    let want = outer.length + outer.sep + mid.length;
+    let want = outer.lead(1.0) + outer.length + outer.sep + mid.shorten(1.0);
     assert!(
         (stop - want).abs() < 1e-2,
         "the line should start at {}, it starts at {stop}",
@@ -415,12 +482,10 @@ fn a_dot_in_front_of_every_tip_stops_the_line_behind_them_all() {
     let svg = svg_of("arrow=\"-{.>>>}\"");
     let stop = stroke_end(&svg);
     let last = s.heads.end[2];
-    let want = s.heads.end[0].length
-        + s.heads.end[0].sep
-        + s.heads.end[1].length
-        + s.heads.end[1].sep
-        + last.length
-        + last.sep;
+    // Every tip here is threaded, so each costs its own length and the ink in
+    // front of its point (`tips::shortening`).
+    let t = |tip: helixlang::Tip| tip.lead(1.0) + tip.length + tip.sep;
+    let want = t(s.heads.end[0]) + t(s.heads.end[1]) + t(last);
     assert!(
         (stop - (100.0 - want)).abs() < 1e-2,
         "the line should stop at {}, it stops at {stop}",

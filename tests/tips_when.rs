@@ -49,10 +49,12 @@ fn style(keys: &str) -> Style {
 
 /// The paths the tips produced: heads come after the stroke, and the stroke is
 /// the only path carrying a miter limit.
+/// The paths a tip drew: a stroke is two points, a tip at least three.
 fn heads(svg: &str) -> Vec<Vec<(f32, f32)>> {
     svg.lines()
-        .filter(|l| l.starts_with("<path") && !l.contains("stroke-miterlimit"))
+        .filter(|l| l.starts_with("<path"))
         .map(points)
+        .filter(|p| p.len() >= 3)
         .collect()
 }
 
@@ -88,10 +90,16 @@ fn a_path_with_no_length_puts_its_heads_on_the_spot_pointing_up() {
     let svg = svg("line (100, 100) (100, 100) arrow=\"<->\" stroke=text;");
     let heads = heads(&svg);
     assert_eq!(heads.len(), 2, "one barb for each end:\n{svg}");
+    // A barb hangs by the ink in front of its point, so the point sits a miter
+    // inside the spot and the two barbs' ink meets there (`ir::Tip::lead`).
+    let lead = 3.907;
     for head in &heads {
         let apex = head[1];
         assert!((apex.0 - 100.0).abs() < 1e-3, "apex x: {apex:?}\n{svg}");
-        assert!((apex.1 + 100.0).abs() < 1e-3, "apex y: {apex:?}\n{svg}");
+        assert!(
+            (apex.1 - (-100.0 + lead)).abs() < 1e-2,
+            "apex y: {apex:?}\n{svg}"
+        );
         // SVG's y runs down, so a barb below the apex on screen has the larger
         // y, and that is an arrow pointing up.
         assert!(
@@ -162,6 +170,6 @@ fn a_line_then_a_spot_reads_as_two_subpaths() {
     assert_eq!(heads.len(), 2, "the line wears none, the spot both:\n{svg}");
     for head in &heads {
         assert!((head[1].0 - 180.0).abs() < 1e-3, "{head:?}");
-        assert!((head[1].1 + 100.0).abs() < 1e-3, "{head:?}");
+        assert!((head[1].1 - (-100.0 + 3.907)).abs() < 1e-2, "{head:?}");
     }
 }

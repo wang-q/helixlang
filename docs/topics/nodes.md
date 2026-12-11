@@ -376,10 +376,10 @@ line (200, 45) (b) arrow="-to" width=4;
 <text x="80" y="-153.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">10</text>
 <rect x="178" y="-173" width="44" height="30" rx="0" fill="none" stroke="#f2f7ff" stroke-width="6" stroke-miterlimit="10"/>
 <text x="200" y="-153.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">3</text>
-<path d="M 80 -45 L 80 -111.7" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
-<path d="M 75.2 -111.7 L 80 -133 L 84.8 -111.7" fill="none" stroke="#f2f7ff" stroke-width="4"/>
-<path d="M 200 -45 L 200 -118.7" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
-<path d="M 195.2 -118.7 L 200 -140 L 204.8 -118.7" fill="none" stroke="#f2f7ff" stroke-width="4"/>
+<path d="M 80 -45 L 80 -121.9" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
+<path d="M 75.2 -102.6 L 80 -123.9 L 84.8 -102.6" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
+<path d="M 200 -45 L 200 -128.9" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
+<path d="M 195.2 -109.6 L 200 -130.9 L 204.8 -109.6" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 

@@ -183,7 +183,13 @@ pub(crate) fn shortening(heads: &Heads, arrow: Arrow, width: f32) -> (f32, f32) 
             return 0.0;
         }
         let b = (stop as usize).min(n);
-        let mut back: f32 = tips[..b].iter().map(|t| t.length + t.sep).sum();
+        // Everything outside the tip the line stops at is threaded: the line
+        // runs through those to their own backs, so each of them costs its
+        // painted length (`length` plus the ink in front of its point).
+        let mut back: f32 = tips[..b]
+            .iter()
+            .map(|t| t.length + t.lead(width) + t.sep)
+            .sum();
         if b < n {
             // A filled tip that is not a cap is not asked to move the line: it
             // covers the end either way. The line runs to its back all the same,
@@ -191,7 +197,7 @@ pub(crate) fn shortening(heads: &Heads, arrow: Arrow, width: f32) -> (f32, f32) 
             back += if tips[b].is_open() || tips[b].is_cap() {
                 tips[b].shorten(width)
             } else {
-                tips[b].length
+                tips[b].length + tips[b].lead(width)
             };
         }
         back.max(0.0)
@@ -895,10 +901,11 @@ fn tail(t: &Tip) -> f32 {
     }
 }
 
-/// How far behind its front one tip reaches: its own length, and the tail a cap
-/// adds. This is what the next tip in a stack is placed against.
-pub(crate) fn footprint(t: &Tip) -> f32 {
-    t.length + tail(t)
+/// How far behind the path's end one tip reaches: the ink in front of its
+/// point, its own length, and the tail a cap adds. This is what the next tip in
+/// a stack is placed against, and what a line threaded through it gives up.
+pub(crate) fn footprint(t: &Tip, width: f32) -> f32 {
+    t.lead(width) + t.length + tail(t)
 }
 
 /// The five caps, in the tip's own frame.
@@ -1016,12 +1023,19 @@ pub fn outline(t: &Tip) -> Vec<Cmd> {
             cmds.push(Cmd::Line(P::new(0.0, if half { 0.0 } else { -h })));
         }
         TipKind::Bracket => {
+            // A `]`: the bar across the path's own end and two flanges
+            // reaching back over the line, which is where the line stops. TikZ
+            // strokes the three as three pieces (`Tee Barb`, the "complete I"
+            // shape, `pgflibraryarrows.meta.code.tex:485-500`), which is the
+            // same picture as one path with square corners.
             cmds.push(Cmd::Move(P::new(0.0, h)));
             cmds.push(Cmd::Line(P::new(-l, h)));
-            cmds.push(Cmd::Line(P::new(-l, if half { 0.0 } else { -h })));
             if !half {
+                cmds.push(Cmd::Move(P::new(-l, -h)));
                 cmds.push(Cmd::Line(P::new(0.0, -h)));
             }
+            cmds.push(Cmd::Move(P::new(0.0, h)));
+            cmds.push(Cmd::Line(P::new(0.0, if half { 0.0 } else { -h })));
         }
         TipKind::Hook => {
             // A half circle of radius `l/2` from the tip, `arc` degrees of it.

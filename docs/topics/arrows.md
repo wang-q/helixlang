@@ -41,8 +41,8 @@ line (120, 26) (282, 26) arrow="-Hooks" stroke=accent;
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -240 300 240" width="300" height="240">
 <rect x="0" y="-240" width="300" height="240" rx="0" fill="#04060a"/>
 <text x="14" y="-214.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">to</text>
-<path d="M 120 -218 L 272.7 -218" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 272.7 -219.2 L 282 -218 L 272.7 -216.8" fill="none" stroke="#73d9ff" stroke-width="1"/>
+<path d="M 120 -218 L 277.59 -218" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 268.79 -219.2 L 278.09 -218 L 268.79 -216.8" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="14" y="-190.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Stealth</text>
 <path d="M 120 -194 L 282 -194" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 282 -194 L 273.5 -197.19 L 276.26 -194 L 273.5 -190.81 Z" fill="#73d9ff"/>
@@ -56,17 +56,17 @@ line (120, 26) (282, 26) arrow="-Hooks" stroke=accent;
 <path d="M 120 -122 L 282 -122" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 282 -122 L 274.35 -124.55 L 271.8 -122 L 274.35 -119.45 Z" fill="#73d9ff"/>
 <text x="14" y="-94.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Bar</text>
-<path d="M 120 -98 L 282 -98" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 282 -100 L 282 -96" fill="none" stroke="#73d9ff" stroke-width="1"/>
+<path d="M 120 -98 L 281.25 -98" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 281.5 -100 L 281.5 -96" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="14" y="-70.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Circle</text>
 <path d="M 120 -74 L 282 -74" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 282 -74 C 282 -75.22  281.02 -76.2  279.8 -76.2 C 278.58 -76.2  277.6 -75.22  277.6 -74 C 277.6 -72.78  278.58 -71.8  279.8 -71.8 C 281.02 -71.8  282 -72.78  282 -74 Z" fill="#73d9ff"/>
 <text x="14" y="-46.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Bracket</text>
-<path d="M 120 -50 L 276 -50" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 282 -51.8 L 276 -51.8 L 276 -48.2 L 282 -48.2" fill="none" stroke="#73d9ff" stroke-width="1"/>
+<path d="M 120 -50 L 281.25 -50" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 281.5 -51.8 L 275.5 -51.8 M 275.5 -48.2 L 281.5 -48.2 M 281.5 -51.8 L 281.5 -48.2" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="14" y="-22.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Hooks</text>
-<path d="M 120 -26 L 274 -26" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 282 -26 C 282 -28.21  280.21 -30  278 -30 C 275.79 -30  274 -28.21  274 -26" fill="none" stroke="#73d9ff" stroke-width="1"/>
+<path d="M 120 -26 L 273.75 -26" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 281.5 -26 C 281.5 -28.21  279.71 -30  277.5 -30 C 275.29 -30  273.5 -28.21  273.5 -26" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -96,8 +96,8 @@ line (30, 12) (210, 12) arrow="Stealth-Latex" stroke=text width=2;
 <!-- fig two-ends -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -140 240 140" width="240" height="140">
 <rect x="0" y="-140" width="240" height="140" rx="0" fill="#04060a"/>
-<path d="M 30 -108 L 196.7 -108" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 196.7 -110.4 L 210 -108 L 196.7 -105.6" fill="none" stroke="#f2f7ff" stroke-width="2"/>
+<path d="M 30 -108 L 203.37 -108" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 191.07 -110.4 L 204.37 -108 L 191.07 -105.6" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 30 -76 L 210 -76" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 210 -76 L 197 -80.88 L 201.23 -76 L 197 -71.12 Z" fill="#f2f7ff"/>
 <path d="M 30 -44 L 210 -44" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
@@ -147,10 +147,12 @@ line (150, 36) (282, 36) arrow="-{Stealth[scale=2]}" stroke=accent width=2;
 
 ## 空心的尖把线停住
 
-实心的尖盖住线头，路径一个数也不动。空心的尖把线裁短：线停在 `length − inset` 处，尖自己
-仍落在路径的端点上。`to`、`Bar`、`Bracket`、`Hooks` 与写了 `open` 的尖都是这样。几支叠在一起
-时，线穿到最外那一支，停在它的后沿，里头的尖是线穿过去的；改这一处写 `.`，见「线停在哪
-一支」。
+实心的尖盖住线头，路径一个数也不动。空心的尖把线裁短，裁多少由尖自己定：`to` 停在它 V 的
+点后面半个线宽，`Stealth` 一族停在凹口前面（凹口后头那一段斜接也算在内），`Latex` 停在它的后
+沿，`Hooks` 留四分之一线宽。`to`、`Bar`、`Bracket`、`Hooks` 的墨还比它们的点往外多出半条线
+宽，所以这几支的点落在端点里面，墨的外沿落在端点上。几支叠在一起时，线穿到最外那一支，停在
+它后面；里头的尖是线穿过去的，每一支都按它的长加上墨前沿那一段算。改这一处写 `.`，见「线停
+在哪一支」。
 
 下面三行是虚线的 `Stealth`、`Stealth[open]` 与 `Stealth[open, length=24]`；线头停在哪儿，
 断口看得出来。
@@ -167,10 +169,10 @@ line (30, 40) (210, 40) dash=4,3 arrow="-{Stealth[open, length=24]}" stroke=warm
 <rect x="0" y="-150" width="240" height="150" rx="0" fill="#04060a"/>
 <path d="M 30 -112 L 210 -112" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
 <path d="M 210 -112 L 197 -116.88 L 201.23 -112 L 197 -107.12 Z" fill="#ffb861"/>
-<path d="M 30 -76 L 201.23 -76" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
-<path d="M 210 -76 L 197 -80.88 L 201.23 -76 L 197 -71.12 Z" fill="none" stroke="#ffb861" stroke-width="2"/>
-<path d="M 30 -40 L 193.8 -40" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
-<path d="M 210 -40 L 186 -44.88 L 193.8 -40 L 186 -35.12 Z" fill="none" stroke="#ffb861" stroke-width="2"/>
+<path d="M 30 -76 L 202.05 -76" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
+<path d="M 210 -76 L 197 -80.88 L 201.23 -76 L 197 -71.12 Z" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 30 -40 L 195.19 -40" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
+<path d="M 210 -40 L 186 -44.88 L 193.8 -40 L 186 -35.12 Z" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -221,19 +223,19 @@ line (150, 36) (282, 36) arrow="-{Bar[] Stealth[]}" stroke=accent width=2;
 <!-- fig stacked -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -160 300 160" width="300" height="160">
 <rect x="0" y="-160" width="300" height="160" rx="0" fill="#04060a"/>
-<path d="M 150 -132 L 268.7 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 268.7 -134.4 L 282 -132 L 268.7 -129.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 253.63 -134.4 L 266.93 -132 L 253.63 -129.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 150 -100 L 268.7 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 268.7 -102.4 L 282 -100 L 268.7 -97.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 253.63 -102.4 L 266.93 -100 L 253.63 -97.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 238.55 -102.4 L 251.85 -100 L 238.55 -97.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 150 -132 L 275.37 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 263.07 -134.4 L 276.37 -132 L 263.07 -129.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 242.36 -134.4 L 255.66 -132 L 242.36 -129.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 150 -100 L 275.37 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 263.07 -102.4 L 276.37 -100 L 263.07 -97.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 242.36 -102.4 L 255.66 -100 L 242.36 -97.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 221.66 -102.4 L 234.96 -100 L 221.66 -97.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 150 -68 L 282 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 266.4 -73.15 C 273.42 -71.19  277.32 -69.03  282 -68 C 277.32 -66.97  273.42 -64.81  266.4 -62.85 Z" fill="#73d9ff"/>
 <path d="M 264.63 -68 L 251.63 -72.88 L 255.85 -68 L 251.63 -63.12 Z" fill="#73d9ff"/>
-<path d="M 150 -36 L 282 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 150 -36 L 269 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 282 -36 L 269 -40.88 L 273.23 -36 L 269 -31.12 Z" fill="#73d9ff"/>
-<path d="M 267.23 -40 L 267.23 -32" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 266.23 -40 L 266.23 -32" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -320,11 +322,11 @@ curve (28, 20) (128, 20) (128, 60) (228, 60) stroke=accent width=6 arrow="-{Stea
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -200 300 200" width="300" height="200">
 <rect x="0" y="-200" width="300" height="200" rx="0" fill="#04060a"/>
 <path d="M 28 -132 C 128 -132, 128 -172, 228 -172" fill="none" stroke="#808ca6" stroke-width="6" stroke-miterlimit="10"/>
-<path d="M 28 -132 C 128 -132, 128 -172, 179.4 -172" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
-<path d="M 228 -172 L 156 -183.62 L 179.4 -172 L 156 -160.38 Z" fill="none" stroke="#73d9ff" stroke-width="6"/>
+<path d="M 28 -132 C 128 -132, 128 -172, 184.64 -172" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 228 -172 L 156 -183.62 L 179.4 -172 L 156 -160.38 Z" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
 <path d="M 28 -20 C 128 -20, 128 -60, 228 -60" fill="none" stroke="#808ca6" stroke-width="6" stroke-miterlimit="10"/>
-<path d="M 28 -20 C 108.59 -20, 124.23 -45.98, 179.62 -56.07" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
-<path d="M 228.01 -59.12 L 156.74 -74.62 L 179.48 -61.74 L 155.49 -51.4 Z" fill="none" stroke="#73d9ff" stroke-width="6"/>
+<path d="M 28 -20 C 111.05 -20, 125.13 -47.59, 184.79 -56.94" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 228.01 -59.33 L 156.61 -74.19 L 179.46 -61.52 L 155.56 -50.97 Z" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -347,27 +349,27 @@ line (40, 40) (260, 40) arrow="<<<-.>>>" stroke=accent width=2;
 <!-- fig line-end -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -132 300 132" width="300" height="132">
 <rect x="0" y="-132" width="300" height="132" rx="0" fill="#04060a"/>
-<path d="M 53.3 -104 L 246.7 -104" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 246.7 -106.4 L 260 -104 L 246.7 -101.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 231.63 -106.4 L 244.93 -104 L 231.63 -101.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 216.55 -106.4 L 229.85 -104 L 216.55 -101.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 53.3 -101.6 L 40 -104 L 53.3 -106.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 68.37 -101.6 L 55.07 -104 L 68.37 -106.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 83.45 -101.6 L 70.15 -104 L 83.45 -106.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 68.37 -72 L 216.55 -72" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 246.7 -74.4 L 260 -72 L 246.7 -69.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 231.63 -74.4 L 244.93 -72 L 231.63 -69.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 216.55 -74.4 L 229.85 -72 L 216.55 -69.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 53.3 -69.6 L 40 -72 L 53.3 -74.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 68.37 -69.6 L 55.07 -72 L 68.37 -74.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 83.45 -69.6 L 70.15 -72 L 83.45 -74.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 53.3 -40 L 214.78 -40" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 246.7 -42.4 L 260 -40 L 246.7 -37.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 231.63 -42.4 L 244.93 -40 L 231.63 -37.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 216.55 -42.4 L 229.85 -40 L 216.55 -37.6" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 53.3 -37.6 L 40 -40 L 53.3 -42.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 68.37 -37.6 L 55.07 -40 L 68.37 -42.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
-<path d="M 83.45 -37.6 L 70.15 -40 L 83.45 -42.4" fill="none" stroke="#73d9ff" stroke-width="2"/>
+<path d="M 46.63 -104 L 253.37 -104" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 241.07 -106.4 L 254.37 -104 L 241.07 -101.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 220.36 -106.4 L 233.66 -104 L 220.36 -101.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 199.66 -106.4 L 212.96 -104 L 199.66 -101.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 58.93 -101.6 L 45.63 -104 L 58.93 -106.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 79.64 -101.6 L 66.34 -104 L 79.64 -106.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 100.34 -101.6 L 87.04 -104 L 100.34 -106.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 67.34 -72 L 211.96 -72" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 241.07 -74.4 L 254.37 -72 L 241.07 -69.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 220.36 -74.4 L 233.66 -72 L 220.36 -69.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 199.66 -74.4 L 212.96 -72 L 199.66 -69.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 58.93 -69.6 L 45.63 -72 L 58.93 -74.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 79.64 -69.6 L 66.34 -72 L 79.64 -74.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 100.34 -69.6 L 87.04 -72 L 100.34 -74.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 46.63 -40 L 197.89 -40" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 241.07 -42.4 L 254.37 -40 L 241.07 -37.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 220.36 -42.4 L 233.66 -40 L 220.36 -37.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 199.66 -42.4 L 212.96 -40 L 199.66 -37.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 58.93 -37.6 L 45.63 -40 L 58.93 -42.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 79.64 -37.6 L 66.34 -40 L 79.64 -42.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 100.34 -37.6 L 87.04 -40 L 100.34 -42.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -433,7 +435,7 @@ line (120, 52) (250, 52) width=10 arrow="-{Triangle Cap[] . Fast Triangle[] Fast
 所以线加粗、芯加厚，尖跟着长大，不用另给尺寸。
 
 它画在末端的两边：后端落在末端之前，交点落在末端之后，路径一个数也不裁。这一点与别的尖不同
-——空心的尖会把线停在 `length − inset`，这里线一直画到末端。
+——空心尖的线都停在端点里面一点，这里线一直画到末端。
 
 手册第 178 页那三行用它模仿等号：一个 `=` 与一个 `\implies` 排成公式，右边接一条 `3ex` 长的
 双线。等号两条横线的距离是 `0.45ex`，写成 `centers=` 时要按这一句的字号换成数——这里 `ex` 是

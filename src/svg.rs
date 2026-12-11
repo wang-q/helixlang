@@ -515,13 +515,18 @@ fn stack(
     let total = geom::length(path);
     let mut back = 0.0;
     for tip in &tips[..n] {
+        // `back` counts from the end of the path to this tip's own ink front;
+        // its point sits that far back plus the ink it reaches forward. That
+        // is where TikZ puts it too, so a barb's miter lands on the path's end
+        // instead of running past it.
+        let lead = tip.lead(style.width);
         let mut seat = Seat {
-            at: arc_point(tip_end, (-tip_dir.0, -tip_dir.1), bend, back),
+            at: arc_point(tip_end, (-tip_dir.0, -tip_dir.1), bend, back + lead),
             dir: tip_dir,
             bend,
         };
-        if tip.mode.on_the_curve() && back > cut && total > 0.0 {
-            let left = back - cut;
+        if tip.mode.on_the_curve() && back + lead > cut && total > 0.0 {
+            let left = back + lead - cut;
             let t = if which == Arrow::End {
                 1.0 - left / total
             } else {
@@ -534,7 +539,7 @@ fn stack(
             }
         }
         tip_at(out, tip, seat, style);
-        back += tips::footprint(tip) + tip.sep;
+        back += tips::footprint(tip, style.width) + tip.sep;
     }
 }
 
@@ -586,7 +591,10 @@ fn tip_at(out: &mut String, tip: &Tip, seat: Seat, style: &Style) {
     let (dir, bend) = match tip.mode {
         TipMode::Flex(f) => (turned(seat.dir, f * seat.bend * tip.visual() * 0.5), 0.0),
         TipMode::FlexPrime(f) => (
-            turned(seat.dir, f * seat.bend * tips::footprint(tip) * 0.5),
+            turned(
+                seat.dir,
+                f * seat.bend * tips::footprint(tip, style.width) * 0.5,
+            ),
             0.0,
         ),
         TipMode::Bend => (seat.dir, seat.bend),
@@ -711,6 +719,12 @@ fn tip_at(out: &mut String, tip: &Tip, seat: Seat, style: &Style) {
         }
         if tip.join_round {
             attrs.push_str(" stroke-linejoin=\"round\"");
+        } else {
+            // SVG bevels a miter longer than four widths; TikZ keeps it up to
+            // ten, and a barb's own point is such a spike. Without this the ink
+            // the writer leaves room for at the end of the path would not be
+            // the ink drawn there.
+            attrs.push_str(&format!(" stroke-miterlimit=\"{}\"", fmt(style.miterlimit)));
         }
     }
     out.push_str(&format!("<path d=\"{d}\"{attrs}/>\n"));
