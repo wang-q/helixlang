@@ -1837,9 +1837,30 @@ impl Compiler {
                 let mut keys = self.keys(keys.clone());
                 self.no_shadow(&mut keys, "`point`");
                 self.no_fading(&mut keys, "`point`");
+                self.no_zigzag(&mut keys, "`point`");
+                let written = keys.items.clone();
+                let quiet = self.diags.len();
                 let style = self.resolve_ink(&mut keys, Ink::Fill);
+                // A key that complained about its own value has already said
+                // what is wrong with this statement; naming it again here would
+                // report the same mistake twice.
+                let named = self.diags.len() == quiet
+                    && self.only_colour(&written, &keys, "`point`");
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`point`");
+                if *dot && !named && style.fill.is_none() && style.stroke.is_none() {
+                    // `dot` asks for ink and the two keys that could give it
+                    // were both said to be nothing: the author wrote a mark and
+                    // the picture would have none.
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg:
+                            "`point` 写了 `dot`，这一句却一种墨也没有：`stroke=none` / \
+                              `fill=none` 拿掉的就是那颗点"
+                                .into(),
+                    });
+                }
                 self.names.insert(name.clone(), Place::Point(p));
                 if *dot {
                     // A dot marks a place, not a direction, so nothing can be
@@ -4635,6 +4656,41 @@ impl Compiler {
                 ),
             });
         }
+    }
+
+    /// Names the keys a `point`'s ink cannot use, and returns whether it named
+    /// any.
+    ///
+    /// [`Compiler::resolve_ink`] reads every style key it knows into the
+    /// `Style`, and a dot's ink is one colour: a pen width, a dash pattern, a
+    /// tile or a fill rule is read there and then drawn as nothing, which
+    /// leaves the picture quietly different from what was written — the one
+    /// thing this compiler never does (`AGENTS.md`, 不静默降级). A key that is
+    /// still in the list afterwards is not one of those: it is either a name
+    /// this compiler does not know or one this statement has no place for, and
+    /// [`Compiler::report_leftovers`] already answers for both.
+    ///
+    /// `arrow` is left out for [`Compiler::no_ends`] to answer for in its own
+    /// words. The return value is for the caller: when a key written as ink
+    /// (`pattern=`) has just been named, the dot's missing colour is the same
+    /// mistake twice.
+    fn only_colour(&mut self, written: &[Key], left: &Keys, subject: &str) -> bool {
+        const INK: [&str; 5] = ["fill", "stroke", "color", "opacity", "arrow"];
+        let mut named = false;
+        for k in written {
+            if INK.contains(&k.name.as_str())
+                || left.items.iter().any(|l| l.name == k.name)
+            {
+                continue;
+            }
+            named = true;
+            self.diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!("{subject} 只认一颗点的墨色：`{}` 落不到它上面", k.name),
+            });
+        }
+        named
     }
 
     fn push(&mut self, item: Item) {
