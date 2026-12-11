@@ -408,6 +408,11 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
   页那三张 `\shadedraw` 是正文里的内联 `\tikz` 图），所以做出来一例不涨。那一行的数字要么指
   别的一例，要么是旧账的差，动 15 章时先对一遍。
 
+  `current path bounding box` 也是 0 例，交接单里的小账这一轮判过不做：13–17 章没有一张
+  `codeexample` 用它，`actions.tex:1063-1076` 那张框住红圆的图写的是 `current bounding box`
+  （这里是 `(ink.方位)`）。它只在两处定义段与 path picture 正文里出现，两处用途分别由
+  `shadow`（绕框心放大）与 `group clip=` 覆盖，理由与源码行号在 `DESIGN.md` 的「此刻的框」。
+
 这些不是「同一样东西的另一种写法」：`shading=radial` 要第二种 paint server，外部图片要一个
 读图的一端。径向的 `path fading` 这一轮收了（四支直坡与四个径向的名字，`fading=`），页面上
 的两处 clip 与 fading 是另一层的事：它们罩的是整页，不是一句。

@@ -1,9 +1,9 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮收 `Implies` 的尖端：线停在 PGF 记下的 `2.06a + .5b`，轮廓退到那一点后面，交点仍
-在线端之外 `2.06a`。上一轮把 `KEY_NAMES` 从 78 补到 94，十六个语言接受的键不再报成拼错。仓库
-没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮把交接单最后一件小事 `current path bounding box` 判过不做：手册这五章没有一张图用它，
+两处用途都由 `shadow` 的框心与 `group clip=` 覆盖。交接单点名的三件小事于是全部结清（`KEY_NAMES`、
+`Implies` 尖端、这一件）。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -87,20 +87,20 @@
 
 ## 这一轮
 
-**`Implies` 按 PGF 记的尖端挂，线不再画到写下的端点。**
+**`current path bounding box` 判过不做：交接单最后一件小事结清。**
 
-- 交接单点名的第二件小事。先量第 178 页 `\normalsize` 那行的矢量：外线宽 2.33075pt、内线宽
-  1.53375pt，线端 x=177.795、交点 x=179.785，相差 1.9902pt = `2.06a`。PGF 的
-  `pgfarrowssettipend` 记在 `2.06a + .5b`（`pgflibraryarrows.meta.code.tex:769`），写下的端点
-  还在交点之前 `.5b`；上一版把轮廓原点放在端点上、线一直画到端点，等于把这个尖端记成零。
-- `ir::Tip` 加一个 `tipend` 字段，只有 `Implies` 非零（双线上 `b = w`，单线上 `b = .5w`）；
-  `lead` 对它答这个值，`shorten` 仍是 `lead + 0`，于是裁边与轮廓退让是同一段。
-  `tips::apply` 在写 `length=` 时按同一比例改它。轮廓一点没动，交点与线端之间仍是 `2.06a`。
-- 裁边后写下的端点与尖之间的位置变了：`topics/arrows.md` 那张图两条线各短了一截
-  （细的 232 → 227.37、粗的 232 → 218.09），`HXS_FILL` 重出。三处散文与 `09` 的账同步写清口径：
-  交点落在线端之外 `2.06a`、写下的端点之前 `.5b`。
-- 测试 `tests/implies.rs` 两条改数、两条钉住尖端与第 178 页的量（共 7 条）。账一例未动：
-  这三行等号与 16 章那个三节点图的画法没变，15 章仍 69 / 6、16 章仍 100 / 11。
+- 这一项在 PGF 里读 `\pgf@pathminx` 那一族（`modules/pgfmoduleshapes.code.tex:1126-1133`），量的是
+  正在构造的那一条路径自己的框，与整幅图的 `(ink.方位)` 不同。手册 13–17 章没有一张
+  `codeexample` 用它：唯一那张框住红圆的图（`pgfmanual-en-tikz-actions.tex:1063-1076`）写的是
+  `current bounding box`，也就是这里的 `ink`。它只出现在两处定义段
+  （`pgfmanual-en-base-nodes.tex:672-675`、`pgfmanual-en-tikz-actions.tex:1060-1061`）与 path
+  picture 的正文里。
+- 两处用途都有等价写法：影子缩放中心写作 `(current path bounding box.center)`
+  （`libraries/tikzlibraryshadows.code.tex:28`），这里 `shadow` 绕自己的框心放大（「影子」一节）；
+  `path picture bounding box` 取它在那段代码执行前的大小（`pgfmanual-en-tikz-actions.tex:866-872`），
+  这里 `path picture` 写成 `group clip=`。它要"路径内部再跑代码"的模型，这门语言没有。
+- 零代码改动。判断写进 `DESIGN.md` 的「此刻的框」与核对记录、「刻意不跟 TikZ 的地方」表，以及
+  `09` 账的「不在语言里的」段。账一例未动：这一项本就是 0 例，不在缺口单里，15 章仍 69 / 6。
 
 ## 还差的
 
@@ -117,7 +117,6 @@
   Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字。
 - **另几个输出模型**：页面级 fading（2）、动画（1）、外部图片（1）、图案库其余十五种（20 种
   收了 5）。
-- **一处小账**：`current path bounding box`（0 例，与 `ink` 同页，量的是当前这条路）。
 - **`paths` 的影子不跟 `opacity=` 淡**（与别的图元同一条），**`point` 不查样式键**。
 - **`HELIXLANG.md` §9.1 那两条与现在 PDF 的口径对不上**（都还写着"等 `pdf.rs`"）。
 - **`HELIXLANG.md` §3.1 与 09 的账里还写着"1pt = 4/3、1mm = 3.78"**，而代码里是
@@ -126,10 +125,15 @@
 
 ## 下一轮的候选
 
-交接单点名的三件不涨例的小事已做两件：`KEY_NAMES`（上一轮，78 → 94）与本轮的 `Implies` 尖端。
-剩 `current path bounding box`（0 例，与 `ink` 同页，量的是当前这条路），下一轮先做这一件。
-要再涨例，可给标注补画框的键（如第 252 页那条 `snake` 的 `pin edge`），或回账逐节找还没复议过的
-写法。动手前照账逐例量过，别按印象判断。
+交接单点名的三件小事全部结清：`KEY_NAMES`（78 → 94）、`Implies` 尖端、本轮的
+`current path bounding box`（判不做）。下一轮换方向，找能真涨例的写法：
+
+- 账里最大的一处是 17 章那 8 例 `remember picture` / `current page`，已判**不做**，不碰。
+- 值得先核的是 17 章「The Pin Option」剩下那 1 例：手册第 252 页 `every pin edge` 的
+  `decoration={snake,pre length=4pt}`（`pgfmanual-en-tikz-shapes.tex:2347-2354`）。注意渲出来的
+  第 252 页面板是直引脚，与源码里的 snake 写法对不上，动手前先照手册那张图逐处核，别按源码印象判。
+  判得能画，要给 `pinedge` 补正弦装饰（现在只有 `zigzag` 的折线）。
+- 或回账逐节找还没复议过的写法。动手前照账逐例量过，别按印象判断。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
@@ -156,7 +160,8 @@ $ python tools/manual.py 234 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`libraries/pgflibraryarrows.meta.code.tex:764-769`（`Implies` 的 `tip end`）
-  与 `pgfmanual.pdf` 第 178 页 `\normalsize` 那行的矢量坐标（线端、交点与两次描边的宽）。
-  在 `DESIGN.md` 的核对记录里。
+- 这一轮的依据：`modules/pgfmoduleshapes.code.tex:1126-1133`（`current path bounding box` 读
+  `\pgf@pathminx` 那一族）、两处定义段 `pgfmanual-en-base-nodes.tex:672-675` 与
+  `pgfmanual-en-tikz-actions.tex:1060-1061`、两处用途 `libraries/tikzlibraryshadows.code.tex:28`
+  与 `pgfmanual-en-tikz-actions.tex:866-872`。在 `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。
