@@ -119,6 +119,52 @@ rect (180, 55) shape=dart text="d" rotate=45 borderrotate=45 stroke=text_dim;
 上排左边不转，右边只转边框；下排左边只转形状，右边两样都转。四个字都是正的，只有转过形状
 的两个跟着斜过来。
 
+### 第五条边框：梯形
+
+`shape=trapezium` 的两条边各斜 60°，上边是盒子的宽、高是盒子的高，下边因此比上边宽
+`2·半高·cot 60°`，落在盒子外面；它另有八个词，四个角与四条边的中点。上边与下边的中点既是
+`top_side` / `bottom_side`，也是 `north` / `south`。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+rect (56, 100) shape=trapezium size=(44, 44) text="A" stroke=text_dim name=a;
+circle (a.top_left_corner) r=2 fill=miss;
+circle (a.top_right_corner) r=2 fill=miss;
+circle (a.bottom_right_corner) r=2 fill=miss;
+circle (a.bottom_left_corner) r=2 fill=miss;
+circle (a.top_side) r=2 fill=accent;
+circle (a.right_side) r=2 fill=accent;
+circle (a.bottom_side) r=2 fill=accent;
+circle (a.left_side) r=2 fill=accent;
+rect (176, 96) shape=trapezium size=(44, 44) text="B" borderrotate=30 stroke=text_dim name=b;
+circle (b.bottom_left_corner) r=2 fill=miss;
+circle (b.left_side) r=2 fill=accent;
+```
+
+<!-- fig trapezium -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -180 240 180" width="240" height="180">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 34 -122 L 78 -122 L 103.4 -78 L 8.6 -78 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="56" y="-95.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A</text>
+<circle cx="34" cy="-122" r="2" fill="#ff8c73"/>
+<circle cx="78" cy="-122" r="2" fill="#ff8c73"/>
+<circle cx="103.4" cy="-78" r="2" fill="#ff8c73"/>
+<circle cx="8.6" cy="-78" r="2" fill="#ff8c73"/>
+<circle cx="56" cy="-122" r="2" fill="#73d9ff"/>
+<circle cx="90.7" cy="-100" r="2" fill="#73d9ff"/>
+<circle cx="56" cy="-78" r="2" fill="#73d9ff"/>
+<circle cx="21.3" cy="-100" r="2" fill="#73d9ff"/>
+<path d="M 145.95 -104.05 L 184.05 -126.05 L 228.05 -100.65 L 145.95 -53.25 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="176" y="-91.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">B</text>
+<circle cx="145.95" cy="-53.25" r="2" fill="#ff8c73"/>
+<circle cx="145.95" cy="-78.65" r="2" fill="#73d9ff"/>
+</svg>
+<!-- /fig -->
+
+左边那只把八个点都标出来：红点在四个角上，蓝点在四条边的中点上。右边那只只转了边框 30°，
+字还是正的，标出的两个点跟着边框走。
+
+
 ### 框怎么画
 
 `stroke=` 画边、`fill=` 铺面、`width=` 是边线的粗细、`corner=` 把矩形的角磨圆。四个键各管

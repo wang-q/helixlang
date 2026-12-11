@@ -496,47 +496,68 @@ TikZ 的 `ellipse` 有两层：`ellipse (2cm and 1cm)` 是路径算子，写两�
 `group rotate=` 的椭圆是四段三次贝塞尔，不是 `<ellipse>`——SVG 的椭圆标签不能转，同 `rect`
 在转过之后变成闭合路径。
 
-### 盒子里内接的多边形
+### 盒子里的多边形
 
-TikZ 的 `diamond`、`isosceles triangle` 与 `dart` 是 `shapes.geometric` 的三个节点形状，尺寸由
-字与一个角度算出来：菱形的两条半对角线由 `w/2 + aspect·h/2` 与 `w/2/aspect + h/2` 给出
-（`pgflibraryshapes.geometric.code.tex:236-276`），三角形的顶角是 `isosceles triangle apex
-angle` 这个键（`:1994`），飞镖的两个角是 `dart tip angle` 与 `dart tail angle`（`:3000-3001`，
-默认 45° 与 135°）。三者都是先把字框摆进去，再让边框贴着字框的角。这里没有节点，盒子是写下的，
-所以同三条边框是 `rect` 上的一个 `shape=`，几何从盒子的两条半轴取：
+TikZ 的 `diamond`、`isosceles triangle`、`dart` 与 `trapezium` 是 `shapes.geometric` 的四个
+节点形状，尺寸由字与一个角度算出来：菱形的两条半对角线由 `w/2 + aspect·h/2` 与
+`w/2/aspect + h/2` 给出（`pgflibraryshapes.geometric.code.tex:236-276`），三角形的顶角是
+`isosceles triangle apex angle` 这个键（`:1994`），飞镖的两个角是 `dart tip angle` 与
+`dart tail angle`（`:3000-3001`，默认 45° 与 135°），梯形两条边的斜度是 `trapezium left
+angle` 与 `trapezium right angle`（`:930-936`，默认 60°）。四者都是先把字框摆进去，再让边框
+贴着字框的角。这里没有节点，盒子是写下的，所以同四条边框是 `rect` 上的一个 `shape=`，几何从
+盒子的两条半轴取：
 
 | 边框 | 顶点，以两条半轴为单位 | PGF 的背景路径 |
 | --- | --- | --- |
 | `diamond` | `(0,1)` `(1,0)` `(0,-1)` `(-1,0)` | `:328-341` |
 | `triangle` | `(0,1)` `(1,-1)` `(-1,-1)` | `:2280-2290` |
 | `dart` | `(1,0)` `(-1,-1)` `(-1+凹口,0)` `(-1,1)` | `:3443-3451` |
+| `trapezium` | `(-1,1)` `(1,1)` `(1+外扩,-1)` `(-1-外扩,-1)` | `:1120-1146` |
 
 飞镖的凹口是一个**长度**，不是一个比例：PGF 从字框与尾角算出两尾之间那段
 （`:3108-3155`），折到盒子上就是从西沿往里 `半高·cot(尾角/2)`。所以盒子越高，凹口进得越深。
+梯形的外扩也是长度：`leftextension` 是 `2·半高·cot(角度)`（`:1008-1012`），折到盒子上是
+`2·(半高/半宽)·cot 60°`，同样随高度长。
 
-四条后果：
+**梯形是唯一一条不等于包围盒的边框。** 它的上边就是盒子的宽、高就是盒子的高，底边比上边长
+`2·外扩`，伸到盒子外面去——PGF 那边也是这样：上半两个角是 `(±半宽, ±半高)`，下半两个角各
+加一份 `leftextension`（`:1120-1146`），盒子只包住上边。所以 `size=` 在梯形上承诺的是上边，
+`fit`、`extent`、裁切与 `outersep=` 都按画出来的四条边算（`Shape::extent` 因此对梯形取边框
+自己的包围盒，另三条仍是盒子的四个角——它们切掉的是盒子的两个角，框宁可大）。
+
+六条后果：
 
 - **方位词落在边上。** 菱形的 `north east` 是东北那条边的中点，PGF 的锚点表写的也是
   `(.5x, .5y)`（`:298-302`），两者是同一个点；三角形的九个词都是"射线从中心出去"，PGF 把它
   写成同一个 `\pgf@anchor@isosceles triangle@border`（`:2230-2261`）；飞镖也一样
   （`:3393-3440`）。所以多边形与圆、椭圆共用一条射线求交，只是曲线的方程换成多边形的边
   （`ir::ShapeKind::reach`）。飞镖的 `west` 落在凹口那个尖上：射线走的是两条尾之间的开口。
+- **梯形另有八个边角词。** 四个角与四条边的中点，PGF 写作 `top left corner` / `left side`
+  这一族（`:1390-1420`），这里是带下划线的同名八个：它们说的是**边**不是射线，所以另立一张
+  小表（`Shape::trapezium_word`），点从边框自己的多边形上取，`borderrotate=` 转过以后跟着转。
+  上边与下边的中点同时也是 `north` 与 `south`（那两条射线正落在中点上）。
+- **基线与中线的两端在多边形上也是求交。** `base_east` 在 PGF 的三角形、飞镖与梯形上是"从
+  基点朝东打一条射线，取它离开边框的地方"（`:2209-2229`、`:3372-3381`、`:1337-1357`），盒子
+  与圆却是"盒子东沿、高度取基线"（`pgfmoduleshapes.code.tex:1064`、`:1273`）。两条都照抄：
+  多边形上按边求交（`Shape::line_end`），盒子的那几个词不动。
 - **`anchor=` 也按边挂。** `anchor=east` 说的是形状东边的那一点，盒子的东沿在三角形外面，
   照盒沿挂会偏出去半个底。这里按射线落在边上的比例把盒子挪回去，挂出来的点与
   `(名字.east)` 是同一个。
 - **字撑开时盒子按边框自己的规矩长。** 菱形的两条半对角线都取 `(宽+高)/2`（PGF 的
   `w/2 + aspect·h/2` 在 aspect 1 时就是它），字框四个角落在四条边上；三角形定 60° 顶角，
   半高 `(宽/2)/tan30 + 高/2`、半底是它乘 `tan30` 的两倍；飞镖定 45° 尖角，半长是半高的
-  `cot 22.5° / 2`，字的东边两个角落在通往尖的那两条边上。写下的 `size=` 是精确的，那就判
-  字框的四个角在不在多边形里，不在就报错并给出它要的框（与椭圆同一个判法）。
+  `cot 22.5° / 2`，字的东边两个角落在通往尖的那两条边上；梯形什么都不用长——上边与高就是
+  字框的宽与高，字框的上边两个角正落在它的上边两个角上，底边本来就更宽。写下的 `size=` 是
+  精确的，那就判字框的四个角在不在多边形里，不在就报错并给出它要的框（与椭圆同一个判法）。
 - **画出来的墨与锚点分开。** `outersep=` 只推锚点：`span_shape` 放大 `u` / `v`，
   `poly_ink` 按写下的半轴出点。与盒子的 `box_path` 是同一条规矩。
 
-`shape aspect` 与 `shape border uses incircle` 不收：它们改的是"字撑出多大的盒子"，而这里的
-盒子是写下的，要那样一个框就写 `size=`。边框自己转的那一个（`shape border rotate`）收成了
-`borderrotate=`，理由在「边框自己的角」。`corner=` 报错：多边形的角是尖的，没有直角可磨。
-裁切取多边形（`Shape::outline`），`fit` 仍取包围盒的四个角：多边形切掉的是盒子的两个角，框
-宁可大。
+`shape aspect`、`shape border uses incircle` 与梯形的 `trapezium stretches` 都不收：它们改的
+是"字撑出多大的盒子"，而这里的盒子是写下的，要那样一个框就写 `size=`。梯形的两个角度键也
+写死成 60°：收下它们要回答"角度与盒子谁说话"——盒子上边定宽、角度定斜，下边由两者算出，
+与三角形"盒子说宽高、角度跟着走"是相反的口径，等一张要别的角度的图再定。边框自己转的那一个
+（`shape border rotate`）收成了 `borderrotate=`，理由在「边框自己的角」。`corner=` 报错：
+多边形的角是尖的，没有直角可磨。裁切取多边形（`Shape::outline`）。
 
 ### 边框自己的角：`borderrotate=`
 
@@ -1569,7 +1590,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`；蛇形只做了两点开口线的 `wave=`，括号是 `brace` 一条语句 |
 | 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 只有线性两色（`fill=a..b`）；径向、球面、图案、阴影都各要一套 |
 | 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`，接起来是折线，穿过这列点是 `spline`（`plot[smooth]` 那一半；闭合的、按公式采样的都没有）；散点标记等第一张要它的图 |
-| 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那三条（`diamond`、`isosceles triangle`、`dart`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在「盒子里内接的多边形」与「边框自己的角」；`trapezium` 的边还要一个角度，还有它那四个边与四个角的锚点，还没有 |
+| 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那四条（`diamond`、`isosceles triangle`、`dart`、`trapezium`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在「盒子里的多边形」与「边框自己的角」；`trapezium` 的两个角度键还没有，写死 60° |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` / `angles` 要它时按锚点写；`svg.path` 是输入格式 |
 | 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 不在输出模型内 |
 | 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十五种尖（十支箭头与五支链尾）与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），`tips=` 的三个值也收了；老式 `arrows` 的 `>=` 与 `/.tip` 仍不收 |
@@ -1600,6 +1621,9 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 - `cap angle=角度`：按线宽与张角算链尾的 `length`（`length = 线宽 / (2 tan(角度/2))`，
   `pgflibraryarrows.meta.code.tex:1361-1373`）。`Triangle Cap[length=…]` 现在能给同一个数；
   有人按角度写时收它，省掉自己算正切。
+- 梯形的两个角度键：`trapezium left/right angle` 现在都写死 60°。收它们要先答"角度与盒子谁
+  说话"：梯形是上边定宽、角度定斜、下边由两者算出，三角形是盒子定宽高、顶角跟着走，两种口径
+  相反。第一张要直角梯形（90°/45°）的图。
 
 ## 核对记录（PGF 3.1.12）
 
@@ -1696,6 +1720,9 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | CeTZ 的目标 | `ref/cetz-0.5.3/README.md:3`、`docs/overview.md:8`、`docs/tutorials/karl.mdx:5` | API 受 TikZ 与 Processing 影响；画布自动伸缩、up is positive；教程是 Karl 那篇的平行版 |
 | 菱形的尺寸与锚点 | `libraries/shapes/pgflibraryshapes.geometric.code.tex:236-276`、`:284-302`、`:328-341` | 两条半对角线是 `w/2 + aspect·h/2` 与 `w/2/aspect + h/2`；`north` / `east` / `south` / `west` 是四个顶点，四个斜词是 `(.5x, .5y)`；背景路径过 `(±(x−1.414·outer xsep), 0)` 与 `(0, ±(y−1.414·outer ysep))`——锚点带 `outer sep`、墨不带，差的是斜接量 |
 | 等腰三角形的尺寸与锚点 | 同上 `:1994`、`:2230-2290` | 顶角是键 `isosceles triangle apex angle`，初始 60°；九个方位词全部走 `\pgf@anchor@isosceles triangle@border`（射线与三角形求交），不是写死的点；背景路径是 `\apex → \lowerleft → \lowerright → close` |
+| 梯形的两个角与尺寸 | 同上 `:930-936`、`:1008-1012`、`:1076`、`:1120-1146` | `trapezium left angle` / `right angle` 各一个键，初始 60°；`leftextension = 2·half height·cot(angle)`（右边同法），存进 `\leftextension` / `\rightextension`；下半两角各加一份，上半两角只在 `leftextension < 0` 时往里收——所以盒子包住的是**上边**，底边挂在外头 |
+| 梯形的八个边角锚点 | 同上 `:1390-1420` | `bottom left corner` / `top left corner` / `top right corner` / `bottom right corner` 是四个顶点，`left side` / `right side` / `top side` / `bottom side` 是四条边的中点（各取两顶点的一半）；点用带斜接量的 `borderpoint`，`shape border rotate` 之后跟着转 |
+| 梯形、三角形、飞镖的基线两端 | 同上 `:1337`、`:1342`、`:1348`、`:1353`、`:2209-2229`、`:3372-3388` | `base east` / `base west` / `mid east` / `mid west` 都是"从基点或中点朝东西打一条射线，取边框上的交点"（`\pgf@anchor@…@border` 带一个参考点）；盒子与圆那边是 `\northeast\pgf@y=0pt` / `\centerpoint\advance\pgf@x by\radius\pgf@y=0pt`（`modules/pgfmoduleshapes.code.tex:1064`、`:1273`），写的是盒子东沿与圆东点，不求交 |
 
 ## 代码量与口径
 

@@ -250,11 +250,11 @@ fn corner_is_refused_on_a_polygon() {
     assert!(msg.contains("菱形"), "{msg}");
 }
 
-/// 别的词报错，并列出收的那三个。
+/// 别的词报错，并列出收的那五个。
 #[test]
 fn an_unknown_shape_word_is_refused() {
-    let msg = err("rect (0, 0) shape=trapezium size=(100, 100);");
-    assert!(msg.contains("trapezium"), "{msg}");
+    let msg = err("rect (0, 0) shape=hexagon size=(100, 100);");
+    assert!(msg.contains("hexagon"), "{msg}");
     assert!(msg.contains("diamond"), "{msg}");
 }
 
@@ -420,4 +420,142 @@ fn a_label_hangs_on_the_polygon() {
     };
     // 顶点在 y=50，标注再往外，所以基线一定高于顶点。
     assert!(pos.y > 50.0, "标注的基线在 {pos:?}");
+}
+
+/// 梯形：`size=(200, 100)` 给上边 200 宽、高 100，两条边各斜 60°，下边因此比上边宽
+/// `2·半高·cot 60°`（PGF 的 `leftextension`，`pgflibraryshapes.geometric.code.tex:1000-1017`）。
+#[test]
+fn a_trapezium_widens_its_base() {
+    let fig = ok("rect (0, 0) shape=trapezium size=(200, 100);");
+    let pts = polygon(&fig);
+    assert_eq!(pts.len(), 4);
+    let ext = 2.0 * 50.0 / 60.0_f32.to_radians().tan();
+    assert!(near(pts[0], P::new(-100.0, 50.0)), "{:?}", pts[0]);
+    assert!(near(pts[1], P::new(100.0, 50.0)), "{:?}", pts[1]);
+    assert!(near(pts[2], P::new(100.0 + ext, -50.0)), "{:?}", pts[2]);
+    assert!(near(pts[3], P::new(-100.0 - ext, -50.0)), "{:?}", pts[3]);
+}
+
+/// 下边伸出去的那个长度按**高度**算：同样的上边，盒子越高，底越宽。
+#[test]
+fn a_taller_trapezium_has_a_wider_base() {
+    let fig = ok("rect (0, 0) shape=trapezium size=(200, 200);");
+    let pts = polygon(&fig);
+    let ext = 2.0 * 100.0 / 60.0_f32.to_radians().tan();
+    assert!(near(pts[2], P::new(100.0 + ext, -100.0)), "{:?}", pts[2]);
+}
+
+/// 八个边角词：四个角是顶点，四条边是边的中点（PGF 的 `bottom left corner` 那一族，
+/// `pgflibraryshapes.geometric.code.tex:1390-1420`）。
+#[test]
+fn a_trapeziums_eight_words_name_its_corners_and_sides() {
+    let fig = ok("rect (0, 0) shape=trapezium size=(200, 100) name=t;");
+    let t = shape(&fig, "t");
+    let ext = 2.0 * 50.0 / 60.0_f32.to_radians().tan();
+    let (l, r) = (-100.0 - ext, 100.0 + ext);
+    assert!(near(
+        t.anchor("top_left_corner").unwrap(),
+        P::new(-100.0, 50.0)
+    ));
+    assert!(near(
+        t.anchor("top_right_corner").unwrap(),
+        P::new(100.0, 50.0)
+    ));
+    assert!(near(
+        t.anchor("bottom_right_corner").unwrap(),
+        P::new(r, -50.0)
+    ));
+    assert!(near(
+        t.anchor("bottom_left_corner").unwrap(),
+        P::new(l, -50.0)
+    ));
+    assert!(near(t.anchor("top_side").unwrap(), P::new(0.0, 50.0)));
+    assert!(near(t.anchor("bottom_side").unwrap(), P::new(0.0, -50.0)));
+    assert!(near(
+        t.anchor("left_side").unwrap(),
+        P::new((l - 100.0) / 2.0, 0.0)
+    ));
+    assert!(near(
+        t.anchor("right_side").unwrap(),
+        P::new((r + 100.0) / 2.0, 0.0)
+    ));
+}
+
+/// 基线的东端落在斜边上，不是盒子的东沿：PGF 的 `base east` 从基点朝东打一条射线
+/// （`pgflibraryshapes.geometric.code.tex:1337-1361`）。手册 231 页那两个蓝点就是它。
+#[test]
+fn a_trapeziums_base_east_is_on_the_slant() {
+    let fig = ok("rect (0, 0) shape=trapezium size=(200, 100) text=\"A\" name=t;");
+    let t = shape(&fig, "t");
+    let east = t.anchor("base_east").unwrap();
+    assert!(east.x > 100.0, "盒子的东沿在 100，斜边上的点在 {east:?}");
+    assert!((east.y - t.v.1 * t.base).abs() < 1e-3, "{east:?}");
+    // 右斜边从 `(1, 1)` 到 `(1 + ext, -1)`：横坐标是 `1 + ext·(1 - h)/2`。
+    let ext = 2.0 * 50.0 / 60.0_f32.to_radians().tan();
+    let want = 100.0 + ext * (1.0 - t.base) / 2.0;
+    assert!((east.x - want).abs() < 1e-3, "{east:?} 应落在 {want}");
+}
+
+/// 字撑开梯形：盒子就是字框，上边与字同宽、高度同高，下边自己伸出去——所以这里
+/// **不**按 `poly_grow` 放大，与另三条边框不同。
+#[test]
+fn words_grow_a_trapezium_by_nothing() {
+    let fig = ok(
+        "rect (0, 0) text=\"An ellipse\";\nrect (0, 0) shape=trapezium text=\"An ellipse\" name=t;",
+    );
+    let Some(Item::Rect { min, max, .. }) =
+        fig.items.iter().find(|i| matches!(i, Item::Rect { .. }))
+    else {
+        panic!("图里应该有一个盒子");
+    };
+    let (w, h) = (max.x - min.x, max.y - min.y);
+    let t = shape(&fig, "t");
+    assert!((t.u.0 - w / 2.0).abs() < 1e-3, "{} 对 {}", t.u.0, w / 2.0);
+    assert!((t.v.1 - h / 2.0).abs() < 1e-3, "{} 对 {}", t.v.1, h / 2.0);
+}
+
+/// `size=` 比字窄就报错，给出它要的那个框：上边要与字同宽。
+#[test]
+fn words_must_fit_a_written_trapezium() {
+    let msg = err(
+        "rect (0, 0) shape=trapezium size=(40, 20) text=\"a very long line of words\";",
+    );
+    assert!(msg.contains("字放不进"), "{msg}");
+    assert!(msg.contains("梯形"), "{msg}");
+}
+
+/// `borderrotate=` 转边框、字留在原处：上边转到 30° 上，两个上角一起走。
+#[test]
+fn a_turned_trapezium_border_leaves_the_words_alone() {
+    let fig = ok(
+        "rect (0, 0) shape=trapezium size=(200, 100) borderrotate=30 text=\"a\" name=t;",
+    );
+    let pts = polygon(&fig);
+    let (sin, cos) = 30.0_f32.to_radians().sin_cos();
+    let corner = P::new(-100.0, 50.0);
+    let want = P::new(
+        corner.x * cos - corner.y * sin,
+        corner.x * sin + corner.y * cos,
+    );
+    assert!(near(pts[0], want), "{:?} 应落在 {want:?}", pts[0]);
+    let t = shape(&fig, "t");
+    assert!(near(t.anchor("top_left_corner").unwrap(), want));
+    let Some(Item::Text { pos, .. }) =
+        fig.items.iter().find(|i| matches!(i, Item::Text { .. }))
+    else {
+        panic!("图里应该有一行字");
+    };
+    assert!(pos.x.abs() < 1e-3, "{pos:?}");
+}
+
+/// 盒子不是包围盒：`fit` 围住一个梯形，框要够到伸出去的两个下角。
+#[test]
+fn a_fit_around_a_trapezium_reaches_its_base() {
+    let fig = ok(
+        "rect (0, 0) shape=trapezium size=(200, 100) name=t;\nrect fit (t) pad=0 name=f;",
+    );
+    let f = shape(&fig, "f");
+    let ext = 2.0 * 50.0 / 60.0_f32.to_radians().tan();
+    assert!((f.u.0 - (100.0 + ext)).abs() < 1e-3, "{}", f.u.0);
+    assert!((f.v.1 - 50.0).abs() < 1e-3, "{}", f.v.1);
 }

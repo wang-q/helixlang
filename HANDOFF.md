@@ -1,8 +1,9 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做的是飞镖与边框自转：`shape=dart` 与 `rect` 上的 `borderrotate=`，第 17 章因此是
-79 / 49（`09-chapter-account.md`）。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮做的是第五条边框：`shape=trapezium` 与它的八个边角词，第 17 章因此是 80 / 48
+（`09-chapter-account.md`），`Common Options` 那一小节满了。仓库没有远端，历史都在本地，
+commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -20,11 +21,14 @@
   `brace`、`edges`（一个起点挂几条边），加 `close` 与 `corner=`。
 - **形状**：`size=` / `r=` / `min=` / `minw=` / `minh=` / `inset=` / `through=` / `fit` /
   `rotate=` / `anchor=` / `outersep=`（十五个锚点词，与 `(名字.方位)` 同一张表）；边框除了
-  盒子、圆与椭圆，还有三个多边形：`shape=diamond`（菱形过四条边的中点）、`shape=triangle`
+  盒子、圆与椭圆，还有四个多边形：`shape=diamond`（菱形过四条边的中点）、`shape=triangle`
   （三角形的顶在上边中点）、`shape=dart`（朝东的飞镖：尖在东沿中点，两尾在西边两个角，
-  中间一个凹口），方位词落在边上、锚点跟着走；`borderrotate=` 只转边框、字留在原处（与
-  `rotate=` 叠着走，只对多边形收）；框里的字 `text=`（`\n` 分行、`textwidth=` 折行、`align=`）、
-  `math=`、`cut=` / `face=` / `font=` / `color=`。
+  中间一个凹口）、`shape=trapezium`（上边是盒子的宽、底比顶宽 `2·半高·cot 60°`，落在盒子
+  外面）；方位词落在边上，梯形的八个边角词（`top_left_corner` / `bottom_side` 这一族）落在
+  四条边与四个角上，多边形的 `base_west` / `base_east` / `mid_west` / `mid_east` 也落在斜边上；
+  `borderrotate=` 只转边框、字留在原处（与 `rotate=` 叠着走，只对多边形收）；框里的字
+  `text=`（`\n` 分行、`textwidth=` 折行、`align=`）、`math=`、`cut=` / `face=` / `font=` /
+  `color=`。
 - **标注**：`label=` / `labelmath=` / `pin=` / `pinmath=`，位置写角度或方位名，字自己朝外；
   `labeldistance=` / `pindistance=`（默认 `3ex`，随字号走）。
 - **箭头**：`arrow=` 的四个词，或引号里的 TikZ 样式：十五支形——十支箭头（`to`、`Stealth`、
@@ -48,44 +52,51 @@
 
 ## 这一轮
 
-`Common Options` 那一节剩下的两例里的飞镖那一个（手册 230 页的四个飞镖）。它是这条边框第一次
-要"只转边、不动字"，所以一起做进来的是 `borderrotate=`。
+`Common Options` 剩下的最后一例：手册 231 页那两个梯形。它要一条没有的边框、八个边角词，
+以及一处旧口径（基线的东端）在多边形上不正确。
 
-- **飞镖的几何从盒子取。** 尖在东沿的中点，两尾在西边的两个角，凹口从西沿往里
-  `半高·cot 67.5°`（PGF 的 `dart tail angle` 是 135°，`:3000-3001`）。凹口是一个**长度**，
-  所以盒子越高它进得越深；写下的 `size=` 是精确的，尖角于是跟着盒子的宽高走
-  （`2·atan(半高/半长)`），字撑开时按 45° 那次定比例（`poly_grow` 的 `Dart` 臂）。
-- **边框的角在形状自己的框里量，绕中心转。** 先乘两根轴的长度、转、再除回去（`ir::poly`），
-  否则非方形的盒子上 45° 转出来是斜切。`Shape` 多一个 `tilt` 字段，射线求交、`outline`、
-  裁切区域、`extent` 都跟着它走；`tilt = 0` 一条分支都不进，旧图逐字节没动。
-- **盒子不变，`size=` 只承诺没转的那条边框。** `poly_corners` 判"字放不放得进"用的是
-  `tilt = 0` 的多边形：转过的边框可以切到字，PGF 连这个也不查。
-- **只有多边形收这个键。** 盒子、圆、椭圆各报一句自己的话（圆的连 `rotate=` 都不收）。
+- **梯形的盒子给的是上边。** 上边就是盒子的宽、高就是盒子的高，两条边各斜 60°，底比顶宽
+  `2·半高·cot 60°`——这是 PGF 的 `leftextension`，加在下边两个角上、不加在上边
+  （`pgflibraryshapes.geometric.code.tex:1008-1012`、`:1120-1146`）。所以它是唯一一条不等于
+  包围盒的边框：`Shape::extent` 对它取边框自己的包围盒，另三条仍是盒子的四个角（那两条切掉
+  的是盒子的两个角，框宁可大）；`fit` 围一个形状时因此也取「盒子四角 ∪ 边框」。
+- **字撑开不长。** `poly_grow` 对梯形什么都不做：字框的上边两个角正落在梯形的上边两个角上，
+  底本来就更宽。写下的 `size=` 仍判字框四角在不在多边形里。
+- **八个词另立一张小表。** `top_left_corner` / `top_right_corner` / `bottom_right_corner` /
+  `bottom_left_corner` 与 `top_side` / `right_side` / `bottom_side` / `left_side`，从
+  `borderrotate=` 转过的多边形上取（角是顶点，边是两顶点的一半）；上边与下边的中点同时也是
+  `north` / `south`。
+- **基线与中线的两端在多边形上求交。** 旧写法是「盒子的东沿 + 基线高度」，在梯形上落在墨里面；
+  PGF 对三角形、飞镖与梯形都是「从基点朝东西打射线、取边框上的交点」
+  （`:2225`、`:3377`、`:1337`），而对盒子与圆写的正是旧写法（`pgfmoduleshapes.code.tex:1064`、
+  `:1273`）。两边都照抄：多边形走 `Shape::line_end`（新加的 `ShapeKind::leave` 是这条射线），
+  盒子、圆、椭圆不动。`anchor=base_east` 也走这一条。
+- **`fit` 的并集是这次唯一的旧行为改动。** `item_corners` 原来只取盒子的四角，梯形的底会漏在
+  框外；现在取盒子与 `extent` 的并集，另三条边框的 `extent` 就是盒子，输出逐字节没变。
 
-账：`Common Options` 8 / 2 → 9 / 1，17 章 78 / 50 → 79 / 49。剩下那一例是 `trapezium`。
+账：`Common Options` 9 / 1 → 10 / 0，17 章 79 / 49 → 80 / 48。
 
-文档：`HELIXLANG.md` §2.2 的「`shape=`」一段（第三个 `shape=` 词与新的「`borderrotate=` 只转
-边框」一段）、§3 键表、§7 测试表；`DESIGN.md` 的「盒子里内接的多边形」加一行飞镖与凹口、
-新一节「边框自己的角」、库去向表里 `shapes` 那行、核对记录四行；`docs/topics/nodes.md` 两张卡
-（「四条边、三条边与一只飞镖」与「转边框，不动字」，`HXS_FILL` 重出）。
+文档：`HELIXLANG.md` §2.2 的「`shape=`」一段（第四个词、新一段「梯形的盒子给的是上边」、
+八个词与基线两端、角度那句加了梯形）、§3 键表、§7 测试表、`rect` 那一行；`DESIGN.md` 的
+「盒子里的多边形」（改了标题、表加一行、外扩一段、八个词与基线两条、`grow` 那句、不收的那
+一句）、核对记录三行、「还没有的」加梯形的角度键；`docs/topics/nodes.md` 新卡「第五条边框：
+梯形」（`HXS_FILL=1` 重出）；09 的账重数。
 
 验收：`cargo fmt`、`cargo clippy --all-targets`（零警告）、全量测试全绿（55 个 test-result 块、
-874 条），其中 `tests/shape.rs` 新增 8 条。
+882 条），其中 `tests/shape.rs` 新增 8 条。
 
 ## 还差的
 
-- **`shape=trapezium`**：两条边的角度（`trapezium left/right angle`，默认 60）与它自己的八个
-  锚点（`left side` / `bottom side` / `bottom left corner` 那一族）。下一轮的第一件。
+- **梯形的两个角度键**：`trapezium left/right angle` 写死 60°。收它们要先答「角度与盒子谁
+  说话」——梯形是上边定宽、角度定斜、底由两者算出，三角形是盒子定宽高、顶角跟着走。
 - **飞镖自己那几个锚点**：`tip` / `left tail` / `right tail` / `tail center` 与两条边中点
   （`pgflibraryshapes.geometric.code.tex:3425-3442`），还没有；没有图要它们。
-- **两条边框的角度键**：`dart tip angle` / `trapezium angle` 现在写死成 PGF 的默认值，写下的
-  盒子反推角度。要自由改角度得先想清楚"角度与盒子谁说话"（三角形现在是盒子说话）。
 - **尖不进包围盒**：框只量墨，尖画在框外，一条走到右沿的箭头会被裁一截；只画一支尖的图尺寸
   是 `1×1`。第一张把尖放在边上的图（`DESIGN.md` 的「还没有的」）。
 - **实心尖不裁线**：TikZ 把实心尖的线端也缩进后沿一点，这里一个数不动。差别藏在尖的轮廓里，
   线比尖宽时才露出来，还没有这样的图，所以不学。
 - **`/.tip` 与 "不画路径只放尖"**：`Defining Shorthands` 那 8 例的图都画得出（把尖直接写进
-  `arrow=`），缺的是"给一支尖取个名字"这件事，判过不收（§2.7）。
+  `arrow=`），缺的是"给一支尖取个名字"，判过不收（§2.7）。
 - **`quick` 的那个扭**：TikZ 沿切线挪端点，与这里"只沿曲线切"的口径相冲，判过一次再说。
 - **标注的选项表**：`[red]` / `[centered]` / `[name=…]` / `every label`，判过不做（`DESIGN.md`）。
 - **字的排版**：`align=justify`、`tabular`、`node halign header`、`text height` / `text depth`。
@@ -101,21 +112,23 @@
 
 ## 下一轮的候选
 
-**`shape=trapezium`（1 例）**：`Common Options` 剩下的最后一例（手册 231 页那两个梯形）。要做
-三件：两条边的角度收成什么键（写死 60 还是收一个 `angle=`）、它自己的八个锚点（四个角与四条
-边的中点，PGF 的 `:1395-1420`，例子只用到三个）、以及那个 `shape border rotate=30`
-（`borderrotate=` 已经有）。先量 231 页那张图，再定角度键收不收。
+按账挑，最大的一处不再是形状，而是 15 章里两样小而散的东西：
 
-之后按账挑：`loop above` 的自环（1）、`text height` / `text depth`（1）、`transform shape`
-（2）、`fit` 围住树的节点（2，要树暴露名字，是一件独立的活）；第 15 章只剩 `preaction` /
-`postaction`（6）与 `red!20` 混色（2）。引号写法 15 与标注选项表 10 判过不做。
+**15 章的 `red!20` 混色（2 例）**：PGF 的颜色可以写 `red!20`（二分色与白）、`red!50!black`
+（两刀），解析器里给颜色加一层 `!`。这两例的图现在只能手算成 `#ff8080` 一类写出来，收了它
+才是原样。其次是 **`transform shape`（2 例，17 章）**——字跟着 `scale=` 缩，与现在"字撑开的
+形状不能放在 `scale=` 里"那条报错是同一件事的两面。再往下是 **`text height` / `text depth`
+（1 例，要给 `Font` 加两项纵向尺寸）** 与 **`loop above` 自环（1 例）**。
+
+15 章的 `preaction` / `postaction` 记 6 例，但先核过再用：那 6 例里四例的 preaction 内容是
+`path fading` / `pattern` / `shading`，都是不跟的输出模型，收了 preaction 也只多画一两个。
 
 **三条不是账里的**：尖不进包围盒（`DESIGN.md`「还没有的」，等第一张把尖放在边上的图）；
 实心尖不裁线；`above=` / `below=` 与 TikZ 同名不同义。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`（`DESIGN.md` 的「刻意不跟 TikZ 的地方」与
-「盒子里内接的多边形」）。
+「盒子里的多边形」）。
 
 ## 验收
 
@@ -132,15 +145,17 @@ $ python tools/manual.py 231 --panels          # 对照手册时
 
 - 手册页号按 3.1.12 起算，147 页是第一页；各章范围与源码文件名在 `09-chapter-account.md`。
   `python tools/manual.py 147` 渲一页，`--panels` 只裁示例面板，`--find "…"` 搜词，依赖
-  `pymupdf`。
+  `pymupdf`。手册 231 页那张图的矢量坐标可以直接读：两个梯形各四个顶点，`A` 是
+  `(19.96, 19.96)` 的方框，`B` 是同一个框转过 30°。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 三条多边形边框：菱形在 `libraries/shapes/pgflibraryshapes.geometric.code.tex:234-341`
+- 四条多边形边框：菱形在 `libraries/shapes/pgflibraryshapes.geometric.code.tex:234-341`
   （尺寸 `:250-253`、锚点 `:284-302`、背景路径 `:328-341`），等腰三角形在 `:1992-2290`
   （顶角键 `:1994`、九个方位词 `:2230-2261`、背景路径 `:2280-2290`），飞镖在 `:3006-3451`
-  （两个角 `:3000-3001`、四个点 `:3159-3180`、锚点 `:3393-3442`、背景路径 `:3443-3451`）；
-  梯形在 `:947-1520`（两个角 `:930-936`、八个边角锚点 `:1390-1420`）。手册那三张图在
-  `pgfmanual-en-tikz-shapes.tex:630-720`。
+  （两个角 `:3000-3001`、四个点 `:3159-3180`、锚点 `:3393-3442`、背景路径 `:3443-3451`），
+  梯形在 `:930-1520`（两个角 `:930-936`、外扩 `:1008-1012`、四个点 `:1120-1146`、八个边角
+  锚点 `:1390-1420`）。手册那几张图在 `pgfmanual-en-tikz-shapes.tex:630-720`，梯形那张在
+  `:702-713`。
 - 箭头那几处原文：形与默认尺寸在 `pgflibraryarrows.meta.code.tex:903-910`，五支链尾在
   `:1286`、`:1335`、`:1377`、`:1423`、`:1453`，`.` 的语义在
   `pgfmanual-en-tikz-arrows.tex:1537-1569`，第 220 页有链尾的矢量坐标（`pymupdf` 的

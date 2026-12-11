@@ -392,16 +392,17 @@ fn outer_sep(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<f32> {
 
 /// `shape=`: which border a `rect` draws inside its box.
 ///
-/// The box is the shape's bounding box in every case: a diamond's four vertices
-/// are the middle of its four sides, a triangle's are the middle of the top side
-/// and the two lower corners, a dart's are the middle of the east side, the two
-/// west corners and a notch between them. TikZ's `diamond`, `isosceles
-/// triangle` and `dart` are node shapes whose **size** is built from the words
-/// and an angle (`pgflibraryshapes.geometric.code.tex:234`, `:1992`, `:3006`); a
-/// box here is something the author writes, so the same three borders are one
-/// word each and the angles follow from the box (`docs/DESIGN.md`). `shape
-/// aspect` and `shape border uses incircle` change that size in TikZ, so here
-/// they are written into `size=`.
+/// The box is the shape's bounding box in every case but the trapezium: a
+/// diamond's four vertices are the middle of its four sides, a triangle's are
+/// the middle of the top side and the two lower corners, a dart's are the middle
+/// of the east side, the two west corners and a notch between them, a trapezium's
+/// top edge is the box's width and its bottom hangs wider. TikZ's `diamond`,
+/// `isosceles triangle`, `dart` and `trapezium` are node shapes whose **size**
+/// is built from the words and an angle (`pgflibraryshapes.geometric.code.tex:234`,
+/// `:1992`, `:3006`, `:947`); a box here is something the author writes, so the
+/// same four borders are one word each and the angles follow from the box
+/// (`docs/DESIGN.md`). `shape aspect` and `shape border uses incircle` change
+/// that size in TikZ, so here they are written into `size=`.
 fn shape_of(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<ShapeKind> {
     let Some(k) = keys.take("shape") else {
         return Some(ShapeKind::Box);
@@ -412,7 +413,8 @@ fn shape_of(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<ShapeKind> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`shape=` 后面要一个词：`box` / `diamond` / `triangle` / `dart`"
+                msg: "`shape=` 后面要一个词：`box` / `diamond` / `triangle` / `dart` / \
+                      `trapezium`"
                     .to_string(),
             });
             return None;
@@ -425,7 +427,8 @@ fn shape_of(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<ShapeKind> {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "`shape=` 收 `box` / `diamond` / `triangle` / `dart`：`{word}` 不在里面"
+                    "`shape=` 收 `box` / `diamond` / `triangle` / `dart` / `trapezium`：`{word}` \
+                     不在里面"
                 ),
             });
             None
@@ -440,6 +443,7 @@ fn kind_word(word: &str) -> Option<ShapeKind> {
         "diamond" => ShapeKind::Diamond,
         "triangle" => ShapeKind::Triangle,
         "dart" => ShapeKind::Dart,
+        "trapezium" => ShapeKind::Trapezium,
         _ => return None,
     })
 }
@@ -453,6 +457,7 @@ fn shape_word(kind: ShapeKind) -> &'static str {
         ShapeKind::Diamond => "菱形",
         ShapeKind::Triangle => "三角形",
         ShapeKind::Dart => "飞镖",
+        ShapeKind::Trapezium => "梯形",
     }
 }
 
@@ -472,6 +477,13 @@ fn shape_word(kind: ShapeKind) -> &'static str {
 /// the ratio the grown box keeps: half-length over half-height is
 /// `cot 22.5° / 2`. The words' east corners then sit on the two edges running
 /// to the point, which is where the arm below comes from.
+///
+/// A trapezium grows by nothing: its top edge is the words' width and its
+/// height theirs, so the two upper corners land on its two upper corners and
+/// the bottom, which hangs wider, has room to spare. PGF's
+/// `trapezium stretches` keys exist because a *minimum width* on that shape
+/// widens the top and the bottom together; here a floor is the author's
+/// business (`minw=`), and the shape simply takes what is written.
 fn poly_grow(kind: ShapeKind, w: f32, h: f32) -> (f32, f32) {
     match kind {
         ShapeKind::Diamond => (w + h, w + h),
@@ -2027,7 +2039,7 @@ impl Compiler {
                         line,
                         col: 1,
                         msg: "`borderrotate=` 只转多边形（`shape=diamond` / `triangle` / \
-                              `dart`）：盒子要转就写 `rotate=`"
+                              `dart` / `trapezium`）：盒子要转就写 `rotate=`"
                             .into(),
                     });
                     return;
@@ -4471,7 +4483,13 @@ impl Compiler {
         let (sx, sy) = k.hang_pair(b.y - a.y);
         if sx != 0.0 || sy != 0.0 {
             let (fx, fy) = match k.hang {
-                Some(Hang::Base(_)) | Some(Hang::Mid(_)) => (sx, sy),
+                // A baseline or midline word keeps its height and travels
+                // sideways, so on a polygon it lands where that horizontal ray
+                // leaves the border — the same point `(名字.base_east)` is.
+                Some(Hang::Base(_)) | Some(Hang::Mid(_)) => {
+                    ShapeKind::leave(&border[..n], (0.0, sy), (sx, 0.0))
+                        .unwrap_or((sx, sy))
+                }
                 _ => ShapeKind::reach(&border[..n], (sx, sy)),
             };
             let dx = fx * (b.x - a.x) / 2.0;
@@ -4570,16 +4588,27 @@ impl Compiler {
             match self.names.get(name) {
                 Some(Place::Shape(s)) => {
                     let (cx, cy) = (s.center.x, s.center.y);
-                    let mut out = Vec::with_capacity(4);
+                    // The box's four corners, and whatever the border puts
+                    // outside them: a trapezium's base hangs wider than the
+                    // box it was given. `fit` covers what is on the page, so
+                    // it takes the union and stays the bigger frame.
+                    let mut b = Bounds::point(P::new(cx, cy));
                     for (sx, sy) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
                     {
-                        let p = P::new(
+                        b.include(P::new(
                             cx + sx * s.u.0 + sy * s.v.0,
                             cy + sx * s.u.1 + sy * s.v.1,
-                        );
-                        out.push(at.xf.unapply(p));
+                        ));
                     }
-                    return Some(out);
+                    let e = s.extent();
+                    b.include(e.min);
+                    b.include(e.max);
+                    return Some(vec![
+                        at.xf.unapply(b.min),
+                        at.xf.unapply(P::new(b.max.x, b.min.y)),
+                        at.xf.unapply(b.max),
+                        at.xf.unapply(P::new(b.min.x, b.max.y)),
+                    ]);
                 }
                 Some(Place::Point(_)) => {}
                 None => {
@@ -6362,7 +6391,10 @@ fn region_of_shape(shape: &Shape) -> Result<Item, String> {
                 style,
             })
         }
-        ShapeKind::Diamond | ShapeKind::Triangle | ShapeKind::Dart => Ok(Item::Line {
+        ShapeKind::Diamond
+        | ShapeKind::Triangle
+        | ShapeKind::Dart
+        | ShapeKind::Trapezium => Ok(Item::Line {
             pts: shape.outline(),
             closed: true,
             style,

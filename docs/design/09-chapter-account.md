@@ -32,7 +32,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 40 | 35 |
 | 16 Arrows | 111 | 96 | 15 |
-| 17 Nodes and Edges | 128 | 79 | 49 |
+| 17 Nodes and Edges | 128 | 80 | 48 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -147,9 +147,12 @@ Curve Explicitly` 那 13 例里，两条线的那一例（`:2016-2021`）一直�
 飞镖（`every node/.style={dart, shape border uses incircle, inner sep=1pt, draw}`，四个
 `shape border rotate` 与 `rotate` 的搭配）：四个 `rect … shape=dart text="A" …` 写得出同一张
 图，`borderrotate=` 是那句 `shape border rotate`，`incircle` 与 `inner sep` 只是把字撑出的
-盒子和内边距调大，写成 `size=` / `inset=` 就是同一张。剩下那一例是 `trapezium`：它的边还要
-一个角度，那一例还画 `shape border rotate=30`，并且要梯形自己的四个边与四个角的锚点
-（`left side`、`bottom side`、`bottom left corner`）。17 章因此是 79 / 49。
+盒子和内边距调大，写成 `size=` / `inset=` 就是同一张。`trapezium` 落地之后这一小节满了：
+手册 231 页那两个梯形（`shape border uses incircle` 加 `shape border rotate=30`，六个锚点
+各打一个点）现在画得出——`shape=trapezium` 的上边是盒子、底边由 60° 的边算出来，
+`borderrotate=` 是那句 `shape border rotate`，`incircle` 仍写成 `size=`，`left side` /
+`bottom side` / `bottom left corner` 与另五个词是本轮新收的；`base east` 落在斜边上，也是
+PGF 的位置。17 章因此是 80 / 48。
 
 `spline`（过点曲线）一例也不涨：这五章里与它沾边的只有 15 章 `plot[smooth cycle]` 的双线
 那一例，而那一例同时缺"闭合"与"双线"，补上开口的过点曲线仍画不出那张图。`group name=`
@@ -188,7 +191,7 @@ decorations 重排图案。
 | Nodes and Their Shapes | 1 | 1 | 0 |
 | Syntax of the Node Command | 12 | 8 | 4 |
 | Predefined Shapes | 1 | 1 | 0 |
-| Common Options | 10 | 9 | 1 |
+| Common Options | 10 | 10 | 0 |
 | Multi-Part Nodes | 2 | 0 | 2 |
 | Text Parameters: Color and Opacity | 1 | 1 | 0 |
 | Text Parameters: Font | 5 | 4 | 1 |
@@ -217,11 +220,10 @@ decorations 重排图案。
 - **另外的输出模型**：动画（`begin on=click`，1）、`remember picture` 与 `current page`
   （8）、`node also` / `late options`（2）、`transform shape`（2）、非线性变换（1）。
 - **多部分节点**：`nodepart` 与每部分各一个字体（3）。
-- **形状库里没有的形状**：`trapezium` 一条（1）：它的两条边要一个角度，那一例还要梯形自己
-  的八个锚点（`left side` / `bottom side` / `bottom left corner` 那一族）。
-  `diamond`、`isosceles triangle` 与 `dart` 已经是 `shape=` 的三个值，边框自己转是
-  `borderrotate=`；`shape aspect` 与 `shape border uses incircle` 判成写法糖（写 `size=` /
-  `inset=`）。
+- **形状库里没有的形状**：这一节清零——`diamond`、`isosceles triangle`、`dart` 与
+  `trapezium` 四个都是 `shape=` 的值，边框自己转是 `borderrotate=`；`shape aspect` 与
+  `shape border uses incircle` 判成写法糖（写 `size=` / `inset=`），梯形的两个角度键写死
+  60°（`DESIGN.md` 的「还没有的」）。
 - **字的排版**：`align=justify`（1）、`tabular`（1）、`node halign header`（1）、
   `text height`（1）。`text width=` 与折行已经落地，`flush left` / `flush right` /
   `flush center` 用 `align=` 加宽度写出来是同一张图。
@@ -235,7 +237,7 @@ decorations 重排图案。
 「字的排版」那 6 例（手写 `\\` 断行那几例）以前要一个框加两条 `text` 才拼得出来，现在一条
 `rect … text="a\nb" align=…` 就够；账不因为这件事动，因为画出来的是同一张图。
 
-能画的 79 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
+能画的 80 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
 路径上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处正是
 `docs/topics/nodes.md` 的三节；边与路径本身在 `paths.md` 里。
 

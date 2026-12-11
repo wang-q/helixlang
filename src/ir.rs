@@ -1092,8 +1092,9 @@ pub struct Shape {
 /// arm because a circle has one radius, which `meet` and the diagnostics ask
 /// for and an ellipse cannot answer.
 ///
-/// A diamond, a triangle and a dart are polygons inscribed in the same box, and
-/// are told apart only by [`ShapeKind::polygon`].
+/// A diamond, a triangle, a dart and a trapezium are polygons, and are told
+/// apart only by [`ShapeKind::polygon`]. The first three are inscribed in the
+/// box; the trapezium's bottom edge is wider than it (see [`poly`]).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ShapeKind {
     /// Four straight sides.
@@ -1109,10 +1110,17 @@ pub enum ShapeKind {
     /// Four sides with one of them folded in: the point east, the two tails
     /// west, and a notch between them.
     Dart,
+    /// Four sides, the top one the box's width and the bottom one wider: both
+    /// sides lean out at 60°.
+    Trapezium,
 }
 
 /// Half of PGF's `dart tail angle`, which is 135° (`pgflibraryshapes.geometric.code.tex:3001`).
 pub const DART_TAIL_HALF: f32 = 67.5;
+
+/// PGF's `trapezium left angle` and `trapezium right angle`, both 60° by default
+/// (`pgflibraryshapes.geometric.code.tex:930-936`).
+pub const TRAPEZIUM_ANGLE: f32 = 60.0;
 
 /// The polygon a border follows, as multiples of the two half-axes.
 ///
@@ -1124,12 +1132,20 @@ pub const DART_TAIL_HALF: f32 = 67.5;
 /// fixes at 60° — the angle TikZ's `isosceles triangle` opens at by default.
 /// Empty for the borders that are not polygons.
 ///
-/// `ratio` is the box's half-height over its half-width. Only the dart reads
-/// it: its notch is a fraction of the **height**, so the same tail angle cuts
-/// deeper into a tall box than into a wide one. `tilt` is the border's own
-/// angle (degrees), turned in the shape's frame about the middle — which is a
-/// rotation of (multiples × the two axis lengths), not of the multiples
-/// themselves, and turned back afterwards.
+/// The trapezium is the one border wider than its box: its top edge is the
+/// box's width and its two sides lean out at [`TRAPEZIUM_ANGLE`], so the bottom
+/// runs from `-1 - ext` to `1 + ext`. TikZ builds the shape the same way —
+/// `leftextension` is `2·half height·cot(angle)`, added to the lower corners
+/// and not to the upper ones (`:1008-1012`, `:1120-1146`) — and the words' box
+/// is the top edge, which is why its bottom hangs outside it.
+///
+/// `ratio` is the box's half-height over its half-width. The dart reads it
+/// for its notch, which is a fraction of the **height**, so the same tail angle
+/// cuts deeper into a tall box than into a wide one; the trapezium reads it for
+/// the same reason, its extensions being fractions of the height too. `tilt` is
+/// the border's own angle (degrees), turned in the shape's frame about the
+/// middle — which is a rotation of (multiples × the two axis lengths), not of
+/// the multiples themselves, and turned back afterwards.
 pub fn poly(kind: ShapeKind, half: (f32, f32), tilt: f32) -> ([(f32, f32); 4], usize) {
     let ratio = if half.0 != 0.0 && half.1 != 0.0 {
         half.1 / half.0
@@ -1151,7 +1167,10 @@ pub fn poly(kind: ShapeKind, half: (f32, f32), tilt: f32) -> ([(f32, f32); 4], u
 impl ShapeKind {
     /// Whether the border is a polygon rather than a box or a curve.
     pub fn is_polygon(self) -> bool {
-        matches!(self, Self::Diamond | Self::Triangle | Self::Dart)
+        matches!(
+            self,
+            Self::Diamond | Self::Triangle | Self::Dart | Self::Trapezium
+        )
     }
 
     /// The polygon this border follows, before any border turn.
@@ -1174,6 +1193,21 @@ impl ShapeKind {
                     4,
                 )
             }
+            Self::Trapezium => {
+                // `left extension` is `2·half height·cot(angle)`, so in half
+                // widths it is `2·ratio·cot`: the same 60° side cuts a wider
+                // base out of a tall box than out of a short one.
+                let ext = 2.0 * ratio / TRAPEZIUM_ANGLE.to_radians().tan();
+                (
+                    [
+                        (-1.0, 1.0),
+                        (1.0, 1.0),
+                        (1.0 + ext, -1.0),
+                        (-1.0 - ext, -1.0),
+                    ],
+                    4,
+                )
+            }
             _ => ([(0.0, 0.0); 4], 0),
         }
     }
@@ -1189,25 +1223,43 @@ impl ShapeKind {
     /// wherever its slant happens to be. A ray that hits nothing answers the
     /// centre, which is what a ray of no length asks for.
     pub fn reach(pts: &[(f32, f32)], dir: (f32, f32)) -> (f32, f32) {
+        Self::leave(pts, (0.0, 0.0), dir).unwrap_or((0.0, 0.0))
+    }
+
+    /// Where a ray from `from` in `dir` leaves the polygon, or `None` for one
+    /// that meets no edge.
+    ///
+    /// The first edge it crosses, so a ray that starts inside a notched border
+    /// leaves through the notch's side and not through the far one. Used by
+    /// [`ShapeKind::reach`] for a ray from the middle, and by a shape's baseline
+    /// words, which travel sideways from a point on the baseline rather than
+    /// from the middle (PGF's `base east` on a trapezium is the border point
+    /// reached from the basepoint, `pgflibraryshapes.geometric.code.tex:1337`).
+    pub fn leave(
+        pts: &[(f32, f32)],
+        from: (f32, f32),
+        dir: (f32, f32),
+    ) -> Option<(f32, f32)> {
         let (dx, dy) = dir;
         let mut best = f32::INFINITY;
         for (i, p) in pts.iter().enumerate() {
             let q = pts[(i + 1) % pts.len()];
             let (ex, ey) = (q.0 - p.0, q.1 - p.1);
-            // `t·dir = p + s·e`, solved for `t` first by crossing both sides
-            // with the edge, then for `s` by crossing with the ray.
+            // `from + t·dir = p + s·e`, solved for `t` first by crossing both
+            // sides with the edge, then for `s` by crossing with the ray.
             let den = dx * ey - dy * ex;
             if den.abs() < 1e-9 {
                 continue;
             }
-            let t = (p.0 * ey - p.1 * ex) / den;
+            let (fx, fy) = (p.0 - from.0, p.1 - from.1);
+            let t = (fx * ey - fy * ex) / den;
             if t <= 0.0 {
                 continue;
             }
             let s = if ex.abs() > ey.abs() {
-                (t * dx - p.0) / ex
+                (from.0 + t * dx - p.0) / ex
             } else {
-                (t * dy - p.1) / ey
+                (from.1 + t * dy - p.1) / ey
             };
             if !(-1e-6..=1.0 + 1e-6).contains(&s) {
                 continue;
@@ -1215,9 +1267,9 @@ impl ShapeKind {
             best = best.min(t);
         }
         if best.is_finite() {
-            (best * dx, best * dy)
+            Some((from.0 + best * dx, from.1 + best * dy))
         } else {
-            (0.0, 0.0)
+            None
         }
     }
 
@@ -1288,7 +1340,10 @@ impl Shape {
                 let t = 1.0 / (a * a + b * b).sqrt();
                 return P::new(self.center.x + dx * t, self.center.y + dy * t);
             }
-            ShapeKind::Diamond | ShapeKind::Triangle | ShapeKind::Dart => {
+            ShapeKind::Diamond
+            | ShapeKind::Triangle
+            | ShapeKind::Dart
+            | ShapeKind::Trapezium => {
                 // The ray, read in the shape's own frame: `a` and `b` are the
                 // multiples of the two half-axes it is made of.
                 let uu = self.u.0 * self.u.0 + self.u.1 * self.u.1;
@@ -1389,14 +1444,30 @@ impl Shape {
         if let Ok(deg) = word.parse::<f32>() {
             return Some(self.border_at(deg));
         }
-        // The words that name a line come first: their height in the shape's
+        // The words that name a corner or a side of a trapezium: its own eight,
+        // which name edges rather than rays, so neither `sign` nor the ray
+        // table can hold them.
+        if self.kind == ShapeKind::Trapezium
+            && let Some((edge, corner)) = Shape::trapezium_word(word)
+        {
+            let (pts, n) = self.poly();
+            let a = pts[edge % n];
+            let p = if corner {
+                a
+            } else {
+                let b = pts[(edge + 1) % n];
+                ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0)
+            };
+            return Some(self.own(p.0, p.1));
+        }
+        // The words that name a line come next: their height in the shape's
         // own frame is a fraction, not a sign, so `Shape::sign` cannot hold
         // them.
         if let Some(sx) = Shape::base_sign(word) {
-            return Some(self.own(sx, self.base));
+            return Some(self.line_end(sx, self.base));
         }
         if let Some(sx) = Shape::mid_sign(word) {
-            return Some(self.own(sx, self.mid));
+            return Some(self.line_end(sx, self.mid));
         }
         let (sx, sy) = Shape::sign(word)?;
         // A polygon's compass words are all on its slanted border, so each of
@@ -1437,6 +1508,43 @@ impl Shape {
             self.center.x + sx * self.u.0 + sy * self.v.0,
             self.center.y + sx * self.u.1 + sy * self.v.1,
         )
+    }
+
+    /// The end of a word that names the baseline or the midline: `base`,
+    /// `base_east`, `mid_east` and the rest.
+    ///
+    /// On a polygon the end is where a horizontal ray from that line leaves the
+    /// border, which is what PGF's `base east` is on an isosceles triangle, a
+    /// dart and a trapezium (`pgflibraryshapes.geometric.code.tex:2225`,
+    /// `:3377`, `:1337`); on a box, a circle and an ellipse it is the
+    /// box's own edge at that height, as PGF's rectangle and circle write it
+    /// (`pgfmoduleshapes.code.tex:1064`, `:1273`).
+    fn line_end(&self, sx: f32, h: f32) -> P {
+        if sx != 0.0 && self.kind.is_polygon() {
+            let (pts, n) = self.poly();
+            if let Some((x, y)) = ShapeKind::leave(&pts[..n], (0.0, h), (sx, 0.0)) {
+                return self.own(x, y);
+            }
+        }
+        self.own(sx, h)
+    }
+
+    /// The eight words only a trapezium answers with, as an edge of its border:
+    /// `true` for a corner, `false` for the middle of the side leaving that
+    /// corner. The order is the border's own, clockwise from the top-left
+    /// (`ShapeKind::polygon`).
+    fn trapezium_word(word: &str) -> Option<(usize, bool)> {
+        Some(match word {
+            "top_left_corner" => (0, true),
+            "top_right_corner" => (1, true),
+            "bottom_right_corner" => (2, true),
+            "bottom_left_corner" => (3, true),
+            "top_side" => (0, false),
+            "right_side" => (1, false),
+            "bottom_side" => (2, false),
+            "left_side" => (3, false),
+            _ => return None,
+        })
     }
 
     /// The border's polygon, in the same multiples, with the border's own angle
@@ -1505,10 +1613,12 @@ impl Shape {
     ///
     /// A polygon's vertices are its box's edges, so the same four corners hold
     /// it, with room to spare at the two that the polygon cuts off — until a
-    /// turned border leaves them behind, and then the border itself is what has
-    /// to be covered.
+    /// turned border leaves them behind, or a trapezium's bottom hangs outside
+    /// the box, and then the border itself is what has to be covered.
     pub fn extent(&self) -> Bounds {
-        if self.kind.is_polygon() && self.tilt != 0.0 {
+        if self.kind.is_polygon()
+            && (self.tilt != 0.0 || self.kind == ShapeKind::Trapezium)
+        {
             let pts = self.outline();
             let mut b = Bounds {
                 min: pts[0],
