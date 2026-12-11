@@ -747,6 +747,12 @@ but not as nice"。
 - 闭合折线的第一个顶点也是角；代价是起点被挪到切点，写出端的 `M` 落在切点上，不落在顶点上。
 - 轴对齐的 `rect` 仍走 `<rect rx>`（SVG 的真圆弧，精确），只有转过的 `rect` 走贝塞尔。
 
+手册 157–158 页那一节的四例照图核过：直角折线配一枚半径 10pt 的灰细圆（`:399-404`，10pt
+的内缩量切出的正是那枚圆的左上四分之一，`tests/corner.rs` 钉着切点与控制点）、中途开关
+（`:409-415`，写成 `corner=(10.54, 21.09, 21.09, 0)`）、圆角矩形（`:419-421`，
+`rect … corner=`）三张都画得出；只有第一例折线转曲线的接续角磨圆做不到，理由在
+「刻意不跟 TikZ 的地方」。
+
 ### 一个角一个数：一列数代替中途开关
 
 TikZ 的第二种用法是在路径中间开关：`[rounded corners=10pt] -- … -- [sharp corners] -- …
@@ -2058,6 +2064,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `foreach` | 展开期的边界；重复交给序列与 `each` |
 | 重名时静默覆盖 | "改错一个名字只能靠眼睛找" |
 | 超短段静默 | `corner` 在那里只提醒 "inadvertent effects" |
+| 直线转曲线的接续角磨圆 | TikZ 的一条 `\draw` 里 `(2,0) .. controls …` 把 `line-to` 接成 `curve-to`，`rounded corners` 连这个接续点也磨圆（手册第 157 页那张折线转曲线的谷底是一段弧）。这里 `line` 不收 `controls`、`curve` 另起一条语句，两条的端点都不算角，拼出来是尖的。补它要的是"一条语句里直线段接曲线段"这条路径语法，与 `let` 的路径语法、`insert path` 同一族；手册那一节另三例（直角配圆、中途开关、圆角矩形）都画得出，见「`corner=` 是内缩量」 |
 | 未知键只报存在性 | TikZ 的 `pgfkeys` 只报 "I do not know the key"（`pgfkeys.code.tex:1150`），键在这条语句上有没有意义另由作用域管；这里分两种报：键存在但不属于这条语句，与键根本不存在（后者给出最近的键名）。作者写错的通常是键站错了语句，只说键不存在，会把人引到别处找。`KEY_NAMES` 因此要收齐语言接受的每个键——包括只在 `node_in` 与形状键的读取循环里消费的那些（`shape=` / `borderrotate=` / `split=` / `textwidth=` / `textheight=` / `textdepth=` / `align=` / `cut=` / `face=` / `lower*` / `phase=`）。漏一个，它落在别的语句上就被当成拼错，还会指到不相干的近邻（`shape`→`scale`、`align`→`valign`、`cut`→`out`、`face`→`name`）；`tests/dsl.rs` 的两个测试钉着这张表 |
 | `outer sep` 的默认值 | TikZ 默认半个线宽，锚点落在描边的外沿；这里默认 `0`，要就写 `outersep=`（见「锚点在边框外面」） |
 | `outer sep=auto` | 它按节点被缩放的倍数把半个线宽除回去；这里的 `scale=` 只在 `group` 上，节点没有这个数 |
@@ -2292,7 +2299,8 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | `grid` 相位 | `basiclayer/pgfcorepathconstruct.code.tex:1149-1156` | 首线 `ceil(近角/step)·step`，相位在**原点**；这里照做，`phase=corner` 是另一挂法 |
 | `grid` 末线 | 同上 `:1172-1184` | 越过 `yb` 后退 0.01pt 硬补；超过就丢（手册承认 "last lines may be omitted"） |
 | `grid` 与变换 | `pgfmanual-en-tikz-paths.tex:610` | "All coordinate transformations apply to the grid" |
-| `rounded corners` | `pgfmanual-en-tikz-paths.tex:385`、`:393`、`:406-411` | 参数是 **inset**，不是半径；inset 不随 `scale` 缩；中途开关在这里写成列表，`0` 即 `sharp corners` |
+| `rounded corners` | `pgfmanual-en-tikz-paths.tex:385`、`:390-393`、`:399-404`、`:406-415`、`:419-421` | 参数是 **inset**，不是半径；inset 不随 `scale` 缩；中途开关写成列表，`0` 即 `sharp corners`；四例里三例画得出，第一例 `:391` 的 `line-to` 转 `curve-to` 接续角磨圆做不到（第 157 页谷底是弧） |
+| `rounded corners` 的直角弧 | `pgfcorepathprocessing.code.tex:396-416`；手册第 158 页 `:399-404` | 10pt inset 在直角上切出的四分之一圆，圆心恰是手册那枚 `(10pt,15pt)` 灰细圆的圆心；`tests/corner.rs` 钉着切点与两个控制点 |
 | `\pgfsetcornersarced` | `basiclayer/pgfcorepathconstruct.code.tex:64` | 记的是 `{x}{y}` 两个内缩量 |
 | 圆角的控制点 | `basiclayer/pgfcorepathprocessing.code.tex:396-416` | `C1 = P0 + 0.5522847·(顶点−P0)`；直角即 κ 圆弧，非直角 "not as nice"（`paths.tex:417`） |
 | 闭合路径的首角 | 同上 `:437` | `\pgfprocess@specialroundclose` 也圆第一个顶点，起点被挪到切点 |

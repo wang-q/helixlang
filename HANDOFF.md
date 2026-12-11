@@ -1,9 +1,9 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做交接单点名的 17 章 `Late Code and Late Options`（`node also` / `late options`，2
-例）：照第 261 页面板核过，两例画的是同一张图，"事后挂标注"的两条命令不收，判**假缺口**。
-仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮做交接单点名的 14 章 `rounded corners`（手册 157–158 页，4 例）：逐例照图核过，
+旧账记的三例缺口判错——直角配圆、中途开关、圆角矩形都画得出；只有折线转曲线的接续角磨圆
+是真缺口。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -89,18 +89,22 @@
 
 ## 这一轮
 
-**17 章 `Late Code and Late Options`（2 例）判假缺口：两例是同一张图，"事后挂标注"不收。**
+**14 章 `rounded corners`（手册 157–158 页，4 例）复议：旧账三例缺口判错，三例画得出，一例
+接续角磨圆是真缺口。**
 
-- 交接单上一轮点名先核这例，动手前照第 261 页面板逐像素看过：两例的图一模一样，一个
-  `draw,circle` 的 "Hello"，顶上一个 "world"；源码也确认只是事后挂标注的两条路——`node also
-  [label=above:world] (a)` 与 `\path [late options={name=a,label=above:world}]`
-  （`pgfmanual-en-tikz-shapes.tex:3005-3053`）。交接单写的"262–263 页"错了，实际在 261 页。
-- TikZ 的 `late options` 不能改已建 node 的外观，只能经 `append after command` 再跑一次标注
-  node（`tikz.code.tex:4208`、`:4274-4277`、`:4430-4451`）。这里没有"改一个已存在的形状"这回事，
-  标注是建形状时写下的键：`circle (0, 0) r=20 text="Hello" label=north:"world";` 一条就是那张图。
-- 判法与 `execute at begin node`、`tabular` 相同：算的是那张图，不是那条命令。零代码改动，只加
-  钉图测试 `tests/nodes.rs::a_late_label_is_a_label_on_the_shape`。
-- 账：这一节 2/0 → 2/2，17 章 113/15 → 115/13；缺口单"另外的输出模型"里删掉这一项。
+- 交接单点名先核这节，照图逐例渲过（`out/scratch/rc1..rc4`），判据是"同一张图画不画得出"，
+  不照"圆角只给一个角"这个说法记。手册源码在 `pgfmanual-en-tikz-paths.tex:390-421`。
+- 三例画得出：`:399-404` 的直角折线配半径 10pt 灰细圆——`line (0,0) (0,52.71) (84.34,52.71)
+  corner=21.09` 切出的正是那枚圆的左上四分之一；`:409-415` 的中途开关写成
+  `corner=(10.54, 21.09, 21.09, 0)`（列表形式早就有）；`:419-421` 的圆角矩形是 `rect … corner=`。
+  都在 `tests/corner.rs::the_three_rounded_corner_examples_on_page_158` 钉着。
+- 一例画不出：`:390-393` 的 `\draw [rounded corners] (0,0) -- (1,1) -- (2,0) .. controls
+  (3,1) .. (4,0)` 把 `(2,0)` 的 `line-to` 接成 `curve-to`，手册把这个接续点也磨圆（第 157 页
+  谷底是弧）。这里 `line` 不收 `controls`、`curve` 是另一条语句，两条的端点都不算角，拼出来
+  谷底是尖的。补它要的是"一条语句里直线段接曲线段"这条路径语法，与 `let` 的路径语法、
+  `insert path` 同一族，不单为圆角开口子。
+- 账：14 章 31/24 → 33/22；缺口单「圆角只给一个角或给在圆上（3）」改成「直线转曲线的接续角
+  磨圆（1）」。零代码能力改动，只加一条钉图测试。
 
 ## 还差的
 
@@ -113,7 +117,8 @@
   样子（含蛇形）都收了。
 - **`[relative]` 之外 13 章那五处都是机制**：barycentric、`(名字.tangent cs:…)`、自定义坐标系、
   通用交点、把 `turn` 写进 `arc` 与 `curve` 的控制点。
-- **14 章 `current subpath start`（1）**：一个坐标层的名字，与 `let` 同一族。
+- **14 章 `current subpath start`（1）**：一个坐标层的名字，与 `let` 同一族。另「直线转曲线的
+  接续角磨圆」（1，`:391`）：要"一条语句里直线段接曲线段"的路径语法，与 `let` 的路径语法同源。
 - **两支正文字形的尖（16 章 10 例）**：`Computer Modern Rightarrow` 与 `Classical TikZ
   Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字。
 - **另几个输出模型**：页面级 fading（2）、动画（1）、外部图片（1）、图案库其余十五种（20 种
@@ -127,13 +132,13 @@
 ## 下一轮的候选
 
 17 章按小节表清零了三处（`The Pin Option`、`Placing Nodes on a Line or Curve Explicitly`、
-`Late Code and Late Options`），剩下真涨例的缺口都不大。下一轮回账逐节找还没复议过、能真涨 1 例
-的写法；动手前照账逐例量过，别按印象判断：
+`Late Code and Late Options`），14 章 `rounded corners` 这一轮也复议过了。剩下真涨例的缺口都
+不大。下一轮回账逐节找还没复议过、能真涨 1 例的写法；动手前照账逐例量过，别按印象判断：
 
-- 14 章 `rounded corners` 那 3 例（`pgfmanual-en-tikz-paths.tex:391`、`:402`、`:420`，第 153 页）
-  先核：`corner=` 已有"一个角一个数"的列表形式（`corner=(10, 0, 5)`，`DESIGN.md` 的「一个角
-  一个数」），中途开关那例（`:411`）也许已经覆盖。照图逐例核哪几例画得出，别照"圆角只给一个
-  角"这个说法记缺口。
+- 14 章还有一处可复议：账里「一条语句两段曲线（1）」与刚记下的「直线转曲线的接续角磨圆（1）」
+  同源，都是"一条语句里直线段接曲线段"这条路径语法。先核那例（`curve` 一节）能不能用
+  `spline` / `paths` 画得出：`spline` 控制点不写、`curve` 控制点要写全，手册混写的一种也许
+  落不进两者，别凭印象判写法糖。
 - 15 章那六例里，`tips` 与箭头形状（2）和页面级的 clip / fading（2）要新的输出模型；
   `shading=radial` 不在 `codeexample` 里，做了不涨；外部图片要读图的一端。都不宜先做。
 - 17 章 `remember picture` / `current page`（8 例）已判**不做**，不碰。
@@ -154,7 +159,7 @@
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那九条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 261                   # 对照手册时；这一页整页看
+$ python tools/manual.py 157                   # 对照手册时；这一页整页看
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -166,7 +171,8 @@ $ python tools/manual.py 261                   # 对照手册时；这一页整�
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`pgfmanual-en-tikz-shapes.tex:3005-3053`（`node also` 与 `late options` 两例）、
-  `frontendlayer/tikz/tikz.code.tex:4208`、`:4274-4277`、`:4430-4451`（两者都经 `late options`
-  再跑标注 node）、第 261 页面板（两例同一张图）。在 `DESIGN.md` 的核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-paths.tex:390-421`（`Rounding Corners` 四例）、
+  `basiclayer/pgfcorepathprocessing.code.tex:396-416`（直角内缩量的控制点公式）、第 157–158 页
+  四张面板（`:391` 谷底是弧；`:402` 直角弧落在灰圆左上四分之一；`:411` 中途开关；`:420` 圆角
+  矩形）。在 `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

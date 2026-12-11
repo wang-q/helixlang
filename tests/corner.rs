@@ -163,6 +163,43 @@ fn a_negative_corner_is_refused() {
     assert!(message.contains("负数"), "{message}");
 }
 
+/// The three drawable `rounded corners` figures on manual page 158. That
+/// section has four examples; the first (`:390-393`, a `line-to` continuing as
+/// a `curve-to`) needs the corner at the join between the two, which is a
+/// path-grammar gap recorded in the account. The other three are figures this
+/// language already draws, and the right angle is the one worth pinning: an
+/// inset of 10pt makes a quarter circle whose centre is exactly the (10pt,
+/// 15pt) grey guide circle in the manual.
+#[test]
+fn the_three_rounded_corner_examples_on_page_158() {
+    // 10pt = 21.09px, 25pt = 52.71px, 40pt = 84.34px; the guide circle sits
+    // at (10pt, 15pt) = (21.09, 31.63).
+    let fig = ok(
+        "circle (21.09, 31.63) r=21.09 stroke=border width=0.4 fill=none;\n\
+         line (0,0) (0,52.71) (84.34,52.71) corner=21.09 stroke=text;",
+    );
+    let (_, segs, _) = path(&fig);
+    assert_eq!(segs.len(), 3, "直线、直角的一段弧、直线");
+    let Seg::Line(to) = segs[0] else {
+        panic!("来路还是直线：{:?}", segs[0]);
+    };
+    assert!(same(to, 0.0, 31.62), "来路退 10pt：{to:?}");
+    let Seg::Curve { c1, c2, to } = segs[1] else {
+        panic!("直角是一段贝塞尔：{:?}", segs[1]);
+    };
+    assert!(same(c1, 0.0, 43.27), "C1 朝顶点：{c1:?}");
+    assert!(same(c2, 9.44, 52.71), "C2 朝顶点：{c2:?}");
+    assert!(same(to, 21.09, 52.71), "去路进 10pt：{to:?}");
+
+    // The other two figures: the mid-path switch (rounded / sharp / rounded)
+    // and the rounded rectangle. Both already have a keeper below; writing
+    // the manual's numbers here pins them to the same three-example panel.
+    let _ = ok(
+        "line (0,0) (60,60) (120,60) (120,0) close corner=(10.54, 21.09, 21.09, 0) stroke=text;",
+    );
+    let _ = ok("rect (0,0) (42.17, 17) corner=8.5 stroke=text;");
+}
+
 /// TikZ's page-386 figure, `[rounded corners=10pt] … [sharp corners] … [rounded
 /// corners=5pt] -- cycle`, said the way a statement says things: the numbers
 /// are the corners in the order the path reaches them, and a zero is the
