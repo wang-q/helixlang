@@ -1366,9 +1366,11 @@ circle (300, 80) r=40 math="q_0" pin=60:"q" pinmath=east:"x_1" pindistance=30;
 - `pin` 的细线从边框量到字的那一边，颜色 `text_dim`、线宽是默认线宽。手册的 `every pin edge`
   是 `help lines`（灰、0.2pt），这里的灰是 `text_dim`，线宽不另设。
 - 标注与形状里的字同一副脸：`font=` `cut=` `face=` `color=` 一起过去。不改形状自己的尺寸。
-- 形状自己转了（`rotate=`，或在一组里），标注的字也跟着转：它是这个形状的一段字，与框里的字
-  同一条规矩（TikZ 要写 `transform shape` 才这样，这里 `rotate=` 本来就是那个意思）。公式标注
-  不转，公式本来就不跟着框转（§2.6）。
+- 标注立在自己的位置上，**不跟形状的角转**：形状写 `rotate=` 只转边框与框里的字，挂上去的
+  标注只换位置（TikZ 的标注是另起的 node，手册 251 页那张 `[red]center:R` 的红 R 是正的）。
+  跟着转的是外面的 `group rotate=`——那是整幅画的角。公式标注也不转（§2.6）。
+- 挂上去的那一边（不写 `anchor=` 时的默认）按**纸上**的方向挑：形状转了 30° 时 `label=east`
+  落在纸上的东南角一侧（TikZ 的 `\tikz@auto@anchor` 也从纸面方向挑）。
 - 一条语句可以挂几个标注，按写下的次序排（TikZ 的多个 `label=` 也是这样）。
 
 #### 标注自己的样子
@@ -1388,12 +1390,20 @@ circle (300, 80) r=40 text="q" labelmath=[name=la]north_west:"a,b" pin=[pinedge=
 | `name=` | 标识 | 这段字的盒子进形状表，后面的语句能从 `(名字.方位)` 起笔 |
 | `pindistance=` | 数（仅 `pin`） | 这一支引脚自己的长度，换掉语句上的那个 |
 | `pinedge=` | 一组键（仅 `pin`），`{stroke=… width=… arrow="…" shorten=…}` | 那条细线的样子：墨、线宽、箭头；`shorten=` 从靠形状的那一头留出一段 |
+| `draw` | 裸标志 | 给这段字画一圈框，TikZ 的 node `draw` |
+| `inset=` | 数 | 字与框之间留多少，默认三分之一字号（TikZ 的 `inner sep`） |
+| `width=` | 数或线宽名（七个） | 框的线宽，默认 1 |
+| `absolute` | 裸标志 | 位置的角度量在纸面上，不量在形状自己的框里 |
 
-- 括号里只收上面这五样。`pinedge=` 的那组键读的是线条的键（`stroke=` `width=` `arrow=`），
+- 括号里只收上面这九样。`pinedge=` 的那组键读的是线条的键（`stroke=` `width=` `arrow=`），
   `shorten=` 是几何：从边框那一头留出多远，免得尖压在边框上。
-- `every label` / `every pin edge` 这两层默认样式没有，`label position=` 与 `absolute` 也没有
-  （后者把角量在纸面上，这里一律量在形状自己的框里），`centered` 也不收（标注是一行，靠哪边
-  没有分别）。
+- `draw` 的框与字同一个墨：`[#ff0000 draw]` 两样都红（TikZ 的 `[red,draw]`）。写了 `draw`，
+  字往里让一个 `inset`，框的近边才落在边框点上——TikZ 挂的是框，不是字。`name=` 因此读到整个
+  框的盒子。`inset=` 与 `width=` 只在有 `draw` 时有意义，单写报错。
+- `absolute` 管的是位置：形状转了（`rotate=`）时，不写它，`label=east` 去形状转过的东边；
+  写了它就去纸上的正东。手册 250 页那一对就是这两个。
+- `every label` / `every pin edge` 这两层默认样式没有，`label position=` 也没有
+  （不写位置就是 `north`），`centered` 也不收（标注是一行，靠哪边没有分别）。
 - 标注是**一行**。要两行就另写一条 `text`，锚用那个方位名。
 
 #### 字号、宽度：一句放不放得下，问字体

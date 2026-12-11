@@ -19,9 +19,9 @@
 TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`、`pin=60:$q_0$` 与
 `pin distance=1cm` 都算能画。选项表落地之后 `[red]`、`[name=…]`、`[below]`、`[pin edge=…]`
 与括号里的 `pin distance=` 也算（`label=[#ff0000]north:"X"`、`anchor=north`、
-`pinedge={stroke=…}`，见 `DESIGN.md` 的「标注自己的选项」）；仍不算的是 `every label` /
-`every pin edge` 这两层整幅图的默认样式、`absolute`、只有两行才有分别的 `centered`，以及给
-标注画一个框的 `draw`。
+`pinedge={stroke=…}`，见 `DESIGN.md` 的「标注自己的选项」）；也收某一处标注自己的框与位置量在
+哪一帧（`draw` / `inset=` / `width=` / `absolute`，见 `DESIGN.md` 的「标注站得直」）。仍不算的
+是 `every label` / `every pin edge` 这两层整幅图的默认样式，与只有两行才有分别的 `centered`。
 
 `edge` 那组按 `edges` 算：一条语句对一条语句，画出来是同一张图（§2.2，图在
 `topics/paths.md` 的「挂几条」）。`pin=` 是一个键，落在 17 章那两小节里。引号那 15 例不按
@@ -37,7 +37,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 14 Syntax for Path Specifications | 55 | 31 | 24 |
 | 15 Actions on Paths | 75 | 68 | 7 |
 | 16 Arrows | 111 | 100 | 11 |
-| 17 Nodes and Edges | 128 | 106 | 22 |
+| 17 Nodes and Edges | 128 | 109 | 19 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -61,7 +61,8 @@ Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章�
 （两段子路径那三例与 move-to 的头一例，见下），复议 `[relative]` 作用域之后
 13 章涨 2（13.4.3 那两张，见下），`fading` 的四个方向之后 15 章涨 1（第 189 页那一例的
 两层淡出，见下），标注的选项表之后 17 章涨 4（`The Label Option` 两例与 `The Pin Option`
-两例，见下），引号写法复议之后 17 章涨 14（两节 15 例里 14 例，见下）：
+两例，见下），引号写法复议之后 17 章涨 14（两节 15 例里 14 例，见下），标注自己的框与
+`absolute` 之后 17 章涨 3（`The Label Option` 剩下那两例与引号语法那张矩阵的第五行，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -394,22 +395,25 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 写出端一层掩膜），`shading=radial` 要第二种 paint server，外部图片要一个读图的一端。
 
 标注的选项表落地之后，`The Label Option` 那 7 例重数成 5 / 2，`The Pin Option` 那 5 例是
-4 / 1。画得出的：`label distance=5mm` 那三个（本来就画得出）、手册第 251 页那个七段字的圆
-（`[below]` 写成 `anchor=north`，`[centered]` 只有一行时没有分别，七段落法与印出来那张逐段
-对得上）、`[red]center:R`（`rect … rotate=90 label=[#ff0000]center:"R"`，R 跟着形状转过
-90°，与第 251 页那张一样）、`[red]above:X`（`label=[#ff0000]north:"X"`）、
-`[name=label node]above left:$a,b$`（`labelmath=[name=la]north_west:"a,b"` 之后写
-`line (la) +(1,1)`，线从那个盒子的中心起笔）；引脚那侧是 `pin edge={blue,thick}`（第 253 页
-那张，写成 `pin=[pinedge={stroke=#0000ff width=thick}]east:"X"`：线是蓝的、0.8pt 宽，字仍是
-黑的）与 `pin edge={<-,shorten <=1pt}`（`pinedge={arrow="<-" shorten=2.11}`：尖在边框那一头
-朝形状，`shorten` 让它离开画出来的那道边，与第 253 页那张对过）。剩下三例各缺一样：
-`absolute` 那两张（第 250 页）的标注外面各有一个红框，这里没有给标注画框的键，第二张还
-把角量在纸面上（这两张以前记在能画里，按 `transform shape` 与"把角改写"算的；复看时那个
-红框补不上，改记缺口）；`every pin edge` 那例（第 252 页）的线是 `decoration={snake}` 的蛇形，
-这里只有 `zigzag`。17 章因此是 92 / 36。
+4 / 1；这一轮把给标注画框的 `draw` 与量在纸面上的 `absolute` 收了，前者那 7 例成了 7 / 0，
+后者的 4 / 1 不动。画得出的：`label distance=5mm` 那三个（本来就画得出）、手册第 251 页那个
+七段字的圆（`[below]` 写成 `anchor=north`，`[centered]` 只有一行时没有分别，七段落法与印出来
+那张逐段对得上）、`[red]center:R`（`rect … rotate=90 label=[#ff0000]center:"R"`；R 是**正的**，
+上一版记成"跟着形状转过 90°"是判错了——第 251 页 PDF 里 `main node` 那一行方向是 `(0,−1)`，
+R 是 `(1,0)`，标注是另起的 node，形状的转角到不了它）、`[red]above:X`
+（`label=[#ff0000]north:"X"`）、`[name=label node]above left:$a,b$`
+（`labelmath=[name=la]north_west:"a,b"` 之后写 `line (la) +(1,1)`，线从那个盒子的中心起笔）；
+第 250 页那两张 `absolute`（`rect … rotate=-80 label=[#ff0000 draw]east:"label"`，第二张多写
+`absolute`）：红框是那段字加一圈 `inset`，两张都量过 PDF 的矢量——第一张的框在边框点的西北
+角上，第二张（`absolute`）在西边中点上。引脚那侧是 `pin edge={blue,thick}`（第 253 页那张，
+写成 `pin=[pinedge={stroke=#0000ff width=thick}]east:"X"`：线是蓝的、0.8pt 宽，字仍是黑的）
+与 `pin edge={<-,shorten <=1pt}`（`pinedge={arrow="<-" shorten=2.11}`：尖在边框那一头朝形状，
+`shorten` 让它离开画出来的那道边，与第 253 页那张对过）。剩下那一例是 `every pin edge`
+（第 252 页）：那条线是 `decoration={snake}` 的蛇形，这里只有 `zigzag`。17 章因此是 109 / 19。
 
-引号那两节这一轮逐一重数，`The Quotes Syntax` 是 9 / 1，`Nodes on Edges: Quotes Syntax` 是
-5 / 0。引号在 TikZ 里是 `label={[选项]文字}` 的另一种拼法（`pgfmanual-en-tikz-shapes.tex:2394`
+引号那两节上一轮逐一重数，`The Quotes Syntax` 是 9 / 1，`Nodes on Edges: Quotes Syntax` 是
+5 / 0；这一轮收了 `draw`，前者成了 10 / 0（矩阵那张的第五行）。引号在 TikZ 里是
+`label={[选项]文字}` 的另一种拼法（`pgfmanual-en-tikz-shapes.tex:2394`
 给的是那个形状、`:2407` 给的是一一对应的写法），这门语言写的就是后一种，所以 `"my label" red`
 是 `label=[#ff0000]"my label"`，`"$90^\circ$" above` 是 `labelmath=north:"90^\circ"`，
 `"left:$180^\circ$"` 是 `labelmath=west:"180^\circ"`（第 254 页那两张是同一个圆，差别只在
@@ -420,10 +424,10 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 那例给两段字各起一个名字，就是 `[name=…]`，名字不进画面，那条线照第 256 页从"1"的盒子连到
 "2"的盒子。边上的五例各是路径上的几段字，写成 `text (路径, t)` 加 `above=` / `below=`：
 `near start` 与 `near end` 是 0.25 与 0.75，白底那个写 `bg=`，小一号写 `size=`，四段共一条
-路径的那一例就是四条 `text` 落在同一条线上。十四张写过十二张（第 2 例与第 1 例、第 5 例与
-第 4 例各是同一张），与第 254–259 页的面板对过。剩下的一例是矩阵那张的第五行
-（`"label" {red,draw,thick}`）：字外那个红框要给标注画框的键，与 `absolute` 那两张是同一个
-缺口。17 章因此是 106 / 22。
+路径的那一例就是四条 `text` 落在同一条线上。十四张写过十三张（第 2 例与第 1 例、第 5 例与
+第 4 例各是同一张），与第 254–259 页的面板对过。矩阵那张的第五行
+（`"label" {red,draw,thick}`）这一轮也画得出：`label=[#ff0000 draw width=thick]"label"`——那
+圈框是上面那个 `draw`，`thick` 是 `width=` 的一个名字。17 章因此是 109 / 19。
 
 ## 17 章按小节
 
@@ -446,9 +450,9 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 | Placing Nodes on a Line or Curve Explicitly | 13 | 13 | 0 |
 | Placing Nodes on a Line or Curve Implicitly | 1 | 1 | 0 |
 | The Label and Pin Options: Overview | 2 | 2 | 0 |
-| The Label Option | 7 | 5 | 2 |
+| The Label Option | 7 | 7 | 0 |
 | The Pin Option | 5 | 4 | 1 |
-| The Quotes Syntax | 10 | 9 | 1 |
+| The Quotes Syntax | 10 | 10 | 0 |
 | Using Nodes as Coordinates | 1 | 1 | 0 |
 | Edge: Basic Syntax | 4 | 4 | 0 |
 | Nodes on Edges: Quotes Syntax | 5 | 5 | 0 |
@@ -467,18 +471,16 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 - **字的排版**：`align=justify`（1）、`tabular`（1）、`node halign header`（1）。
   `text width=` 与折行已经落地，`text height=` / `text depth=` 也落地，`flush left` /
   `flush right` / `flush center` 用 `align=` 加宽度写出来是同一张图。
-- **标注的画框与两层样式**：给标注画一个框（1：引号语法的矩阵那张第五行
-  `{red,draw,thick}`，与 `absolute` 那两张要的红框是同一个缺口）、`every label` / `every pin edge`
-  （3：`absolute` 那两张要 `every label/.style={draw,red}` 画一个红框，`every pin edge` 那例
-  要一条蛇形的线）、`absolute`（2 里的第二张）、`centered`（只有两行才有分别）。选项表本身
-  （`[red]` `[name=…]` `[anchor=…]` `pindistance=` `pinedge=`）上一轮收了，引号写法这一轮判成
-  同一张图，见上面那段。
+- **标注的两层样式**：`every label` 与 `every pin edge`（1：第 252 页那条蛇形的线要
+  `every pin edge` 的 `decoration={snake}`，这里只有 `zigzag`）、`centered`（只有两行才有
+  分别）。某一处标注的样子全都收了（`[red]` `[name=…]` `[anchor=…]` `[draw]` `[absolute]`
+  `pindistance=` `pinedge=`），引号写法判成同一张图，见上面两段。
 - **别的**：`foreach` 自己（2）、`execute at begin node`（1）。
 
 「字的排版」那 6 例（手写 `\\` 断行那几例）以前要一个框加两条 `text` 才拼得出来，现在一条
 `rect … text="a\nb" align=…` 就够；账不因为这件事动，因为画出来的是同一张图。
 
-能画的 106 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
+能画的 109 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
 路径上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处正是
 `docs/topics/nodes.md` 的三节；边与路径本身在 `paths.md` 里。
 

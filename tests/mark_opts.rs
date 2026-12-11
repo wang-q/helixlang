@@ -180,11 +180,31 @@ fn a_pin_distance_inside_the_bracket_is_that_pins_own() {
     assert_eq!(xs, [50.0, -70.0], "东边 20+30，西边 -20-50");
 }
 
-/// 标注是一段字，它的墨跟着形状的角走：`rotate=90` 也让标注里的字转过去。
+/// 标注是一段字，它自己是一个 node：形状自己转了，字仍站着。手册 251 页那张
+/// `[red]center:R` 里 `main node` 转了 90°、红 R 是正的，量过 PDF 的矢量。
 #[test]
-fn a_label_on_a_turned_box_turns_with_it() {
+fn a_label_on_a_turned_box_stands_up() {
     let fig = ok("rect (0, 0) size=(80, 40) text=\"main node\" rotate=90 \
          label=[accent]center:\"R\" stroke=none;");
+    let Item::Text { rotate, pos, .. } = fig
+        .items
+        .iter()
+        .find(|item| matches!(item, Item::Text { text, .. } if text == "R"))
+        .expect("标注那一段字")
+    else {
+        unreachable!()
+    };
+    assert_eq!(*rotate, 0.0, "形状的 `rotate=` 到不了标注");
+    assert_eq!(pos.x, 0.0, "仍在框心");
+}
+
+/// 跟在形状自己的角上转相反：外面的 `group rotate=` 是整幅画的角，标注跟着它转。
+#[test]
+fn a_label_in_a_turned_group_turns_with_the_picture() {
+    let fig = ok(
+        "group rotate=30 { rect (0, 0) size=(80, 40) text=\"main node\" \
+         label=[accent]center:\"R\" stroke=none; }",
+    );
     let Item::Text { rotate, .. } = fig
         .items
         .iter()
@@ -193,7 +213,7 @@ fn a_label_on_a_turned_box_turns_with_it() {
     else {
         unreachable!()
     };
-    assert_eq!(*rotate, 90.0);
+    assert!((rotate - 30.0).abs() < 1e-3, "{rotate}");
 }
 
 /// 手册 251 页那张：一个圆挂七段字，`[below]` 那一份用 `anchor=north` 写。
@@ -263,4 +283,191 @@ fn the_manuals_braces_are_one_level_too_many() {
     let braces = err("circle (0, 0) r=20 label={[red]north:\"X\"} stroke=none;");
     assert!(braces.contains("去掉花括号"), "{braces}");
     assert!(braces.contains("label=[red]north"), "{braces}");
+}
+
+fn rects(fig: &helixlang::Figure) -> Vec<(P, P, Style)> {
+    fig.items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Rect {
+                min, max, style, ..
+            } => Some((*min, *max, *style)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `draw` 给这段字画一圈自己的框：TikZ 的 node 边框，四边各留 `inner sep`
+/// （`pgfmoduleshapes.code.tex:888-889` 的初值是 `.3333em`），这里默认三分之一个字。
+#[test]
+fn a_draw_on_a_label_frames_its_words() {
+    let fig = ok("circle (0, 0) r=20 label=[draw]east:\"X\" stroke=none;");
+    let (min, max, style) = rects(&fig)[0];
+    let (pos, _, _, _) = &texts(&fig)[0];
+    let pad = 12.0 / 3.0;
+    assert_eq!(style.stroke, Some(colour("text")), "框与字同一个墨");
+    assert!(
+        (min.x - 20.0).abs() < 1e-3,
+        "框的西边落在边框点上：{}",
+        min.x
+    );
+    let w = helixlang::text_width("X", 12.0);
+    assert!(
+        (max.x - (pos.x + w + pad)).abs() < 1e-3,
+        "东边是字的宽再加一圈：{}，字宽 {}",
+        max.x,
+        w
+    );
+    assert!(
+        (min.y - (pos.y - 12.0 * helixlang::font::descent() - pad)).abs() < 1e-3,
+        "下边是字盒的下沿再加一圈：{}",
+        min.y
+    );
+}
+
+/// `inset=` 与 `width=` 是这个框自己的：字往里让 `inset`，线多粗由 `width=` 说。
+#[test]
+fn inset_and_width_are_the_frames_own() {
+    let tight = ok("circle (0, 0) r=20 label=[draw inset=1]east:\"X\" stroke=none;");
+    let wide =
+        ok("circle (0, 0) r=20 label=[draw inset=1 width=thick]east:\"X\" stroke=none;");
+    let a = rects(&tight)[0];
+    let b = rects(&wide)[0];
+    assert!(
+        (a.0.x - 20.0).abs() < 1e-3 && (b.0.x - 20.0).abs() < 1e-3,
+        "近边不动"
+    );
+    assert!(
+        (b.2.width - 1.68695).abs() < 1e-3,
+        "`thick` 是 0.8pt：{}",
+        b.2.width
+    );
+    assert!(
+        (b.1.x - a.1.x).abs() < 1e-3,
+        "`width=` 不动框的大小：{} vs {}",
+        a.1.x,
+        b.1.x
+    );
+    // frame 的字往里让了一个 `inset`；不写 `draw` 时字边就贴着边框点。
+    let pad = 12.0 / 3.0;
+    let bare = ok("circle (0, 0) r=20 label=east:\"X\" stroke=none;");
+    let framed = ok("circle (0, 0) r=20 label=[draw]east:\"X\" stroke=none;");
+    assert!((texts(&framed)[0].0.x - (texts(&bare)[0].0.x + pad)).abs() < 1e-3);
+}
+
+/// 名字读到的是整个 node：有框时 `(名字.west)` 落在框上，不是字边。
+#[test]
+fn a_framed_label_is_named_by_its_frame() {
+    let framed = ok(
+        "circle (0, 0) r=20 label=[draw name=la]east:\"X\" stroke=none;\
+         line (la.west) (0, 40) stroke=accent;",
+    );
+    let (pts, _) = lines(&framed)
+        .into_iter()
+        .find(|(p, _)| p.len() == 2 && (p[1].y - 40.0).abs() < 1e-3)
+        .expect("一条从框的西边起笔的线");
+    assert!(
+        (pts[0].x - 20.0).abs() < 1e-3,
+        "框的西边就是圆的东沿：{}",
+        pts[0].x
+    );
+}
+
+/// 手册 250 页那一对：同一句话，第二张多写 `absolute`。形状转了 80°，没有
+/// `absolute` 时标注去它自己的 east（纸上朝下偏右），有了就去纸上的正东。
+#[test]
+fn the_manuals_absolute_pair_moves_the_place_not_the_words() {
+    let body = "rect (0, 0) size=(80, 26) text=\"main node\" stroke=none rotate=-80";
+    let local = ok(&format!("{body} label=[#ff0000 draw]east:\"label\";"));
+    let paper = ok(&format!(
+        "{body} label=[#ff0000 draw absolute]east:\"label\";"
+    ));
+    let find = |fig: &helixlang::Figure| {
+        let item = fig
+            .items
+            .iter()
+            .find(|item| matches!(item, Item::Text { text, .. } if text == "label"))
+            .expect("标注那一段字");
+        match item {
+            Item::Text { pos, rotate, .. } => (*pos, *rotate),
+            _ => unreachable!(),
+        }
+    };
+    let (a, ra) = find(&local);
+    let (b, rb) = find(&paper);
+    assert_eq!(ra, 0.0, "两张的字都站着");
+    assert_eq!(rb, 0.0);
+    assert!(
+        a.y < -20.0,
+        "没有 `absolute`：去了转过的东边，在下方 {}",
+        a.y
+    );
+    let bare = ok(&format!("{body} label=east:\"label\";"));
+    let (flat, _, _, _) = &texts(&bare)[0];
+    assert!(
+        (b.y - flat.y).abs() < 1e-3,
+        "有了 `absolute`：在正东，与不转时同一个高度"
+    );
+    assert!(b.x > a.x, "{} vs {}", a.x, b.x);
+    for fig in [&local, &paper] {
+        let (min, max, _) = rects(fig)[0];
+        assert!(
+            max.x - min.x < 60.0 && max.y - min.y < 30.0,
+            "框是正的、贴着字：{} × {}",
+            max.x - min.x,
+            max.y - min.y
+        );
+    }
+}
+
+/// 外面的 `group rotate=` 是整幅画的角：框跟着转，于是写成四个角的一条闭合线。
+#[test]
+fn a_frame_turns_with_the_picture() {
+    let fig =
+        ok("group rotate=30 { circle (0, 0) r=20 label=[draw]east:\"X\" stroke=none; }");
+    let frame = fig
+        .items
+        .iter()
+        .find_map(|item| match item {
+            Item::Line { pts, closed, .. } if *closed && pts.len() == 4 => {
+                Some(pts.clone())
+            }
+            _ => None,
+        })
+        .expect("一圈四角的框");
+    // 四条边的长与不转时一样，只是转了 30°；离形状最近的那一只角落在
+    // 转过的边框点上——纸上它是东南角，字的锚也从东南来。
+    let plain = ok("circle (0, 0) r=20 label=[draw]east:\"X\" stroke=none;");
+    let (min, max, _) = rects(&plain)[0];
+    let (w, h) = (max.x - min.x, max.y - min.y);
+    let side = |a: P, b: P| ((a.x - b.x).powi(2) + (a.y - b.y).powi(2)).sqrt();
+    let mut seen: Vec<f32> =
+        (0..4).map(|i| side(frame[i], frame[(i + 1) % 4])).collect();
+    let mut want = vec![w, h, w, h];
+    seen.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    want.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    for (got, want) in seen.iter().zip(&want) {
+        assert!((got - want).abs() < 0.01, "{} vs {}", got, want);
+    }
+    let (sin, cos) = 30f32.to_radians().sin_cos();
+    let point = P::new(20.0 * cos, 20.0 * sin);
+    assert!(
+        frame
+            .iter()
+            .any(|p| (p.x - point.x).abs() < 0.01 && (p.y - point.y).abs() < 0.01),
+        "转过的东沿该有框的一角：{:?}，实得 {:?}",
+        point,
+        frame
+    );
+}
+
+/// 框的三样各有自己的话：没有 `draw` 就没有框；`draw` 是裸标志。
+#[test]
+fn a_frame_key_without_a_frame_is_reported() {
+    let inset = err("circle (0, 0) r=20 label=[inset=3]east:\"X\" stroke=none;");
+    assert!(inset.contains("没有 `draw`"), "{inset}");
+    let width = err("circle (0, 0) r=20 label=[width=2]east:\"X\" stroke=none;");
+    assert!(width.contains("没有 `draw`"), "{width}");
+    let valued = err("circle (0, 0) r=20 label=[draw=red]east:\"X\" stroke=none;");
+    assert!(valued.contains("裸标志"), "{valued}");
 }

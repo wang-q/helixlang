@@ -1030,6 +1030,36 @@ circle (255, 92) r=30 text="q" fill=neutral stroke=text_dim pin=[pinedge={stroke
 条时贴的是它的东边，整段字挂在圆外），45° 那份起了名字，线从那个盒子起笔。右边的圆上，东边
 那支引脚的线是 `warm`、四个像素宽，北边那支仍是默认的灰细线：`pinedge=` 只管写它的那一支。
 
+### 标注也能有自己的框
+
+`draw` 给这段字画一圈框：字盒子四边各留三分之一字号，`inset=` 换掉这个数，`width=` 换线宽。
+框的墨跟着字走，所以 `[warm draw]` 两样都是暖色。写了框，字往里让一个 `inset`，框的近边才
+落在边框点上——挂上去的是一整个 node，不是一段字。
+
+标注自己站得直：形状写 `rotate=`，转的是边框与框里的字，标注只换位置。手册 251 页那张
+`[red]center:R` 的红 R 就是正的，印出来量过。要它按纸面的方向摆，写 `absolute`：右图那一段
+与左图同一条语句，多这一个词，标注就从"转过的那一边"换到"纸上的正东"。
+
+```hxs
+rect (0, 0) (360, 190) fill=bg;
+rect (70, 112) size=(70, 24) text="main node" fill=neutral stroke=text_dim rotate=-80 label=[warm draw]east:"label";
+rect (250, 112) size=(70, 24) text="main node" fill=neutral stroke=text_dim rotate=-80 label=[warm draw absolute]east:"label";
+```
+
+<!-- fig mark-frame -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -190 360 190" width="360" height="190">
+<rect x="0" y="-190" width="360" height="190" rx="0" fill="#04060a"/>
+<path d="M 52.1 -144.38 L 64.26 -75.45 L 87.9 -79.62 L 75.74 -148.55 Z" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="70" y="-107.2" transform="rotate(80 70 -112)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">main node</text>
+<rect x="76.08" y="-77.53" width="33.97" height="22.4" rx="0" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
+<text x="80.08" y="-61.53" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="start">label</text>
+<path d="M 232.1 -144.38 L 244.26 -75.45 L 267.9 -79.62 L 255.74 -148.55 Z" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="250" y="-107.2" transform="rotate(80 250 -112)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">main node</text>
+<rect x="262.19" y="-123.2" width="33.97" height="22.4" rx="0" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
+<text x="266.19" y="-107.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="start">label</text>
+</svg>
+<!-- /fig -->
+
 ## 自己写一条 text
 
 `label=` 只替作者挑锚。要两行、要单独上色、要给它起个名字，就另写一条 `text`：位置是形状的

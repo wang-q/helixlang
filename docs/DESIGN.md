@@ -2058,9 +2058,9 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 `label=3` 因此落法不同）——这是一张表，写在每条 `text` 里就是每处都抄一遍。边框点也一样：
 它读的是 `(b.60)` 读的那张表（`Shape::border_at`），所以同一个名字在坐标里与在标注上指一处。
 
-键不收的几样，与别的糖一样：`every label` / `every pin edge` 两套样式、`label position=` 与
-`absolute`（后者把角量在纸面上，这里一律量在形状自己的框里）。它们改的是整幅图或整条语句的
-默认值，不是某一处标注的样子；某一处要的样子由值前面那串键说（下一节）。
+键不收的几样，与别的糖一样：`every label` / `every pin edge` 两套样式与 `label position=`
+（后者就是本语言的"不写位置"，默认 `north`）。它们改的是整幅图或整条语句的默认值，不是某一
+处标注的样子；某一处要的样子由值前面那串键说（下一节）。
 
 `pindistance` 的默认是 `3ex`，与手册一致：`ex` 现在能从字体里取（见「`mid` 的半个 x 从
 字体里来」），所以它随字号与字面走，12 号字是 19.5、36 号字是 58.6，不再是一个固定数。
@@ -2092,9 +2092,27 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 `shorten=`。后者不进样式表，因为它不是线的样子而是几何：从边框那一头留出多远。手册那两例的
 `pin edge={blue,thick}` 与 `pin edge={<-,shorten <=1pt}` 就是这两半。
 
-标注的字跟着形状转。TikZ 里这要写 `transform shape`，而这里的 `rotate=` 本来就是"转这个形
-状连同它的字"，所以标注（形状的一段字）跟着转是同一条规矩，不是新的一条。公式标注不转：
-`Item::Math` 没有转角，`math` 语句在组里也不转。
+### 标注站得直，可以有自己的框
+
+标注是又一个 node，不是形状的一段字，所以形状自己写 `rotate=` 时，它只换位置、不换方向。
+TikZ 的 `label` 在 `append after command` 里另起一个 node，主 node 的 `transform shape` 到
+不了它（`tikz.code.tex:890-905`），手册 251 页那张的 `main node` 转了 90°、印出来的红 R 是
+正的（第 251 页的 PDF 矢量量过）。图画自己的 `group rotate=` 是另一回事，那是整幅画的角，
+标注跟着它转：本仓库里标注的转角取的是语句那一层（`xf`），不是形状自己转的那一层（`gx`）。
+公式标注不转。这一条改过口径：它原先跟着形状的角转，是照着手册散文里那句 `transform shape`
+推的，量了印出来的图才知道推反了。
+
+`draw` 给标注一圈自己的框，就是 TikZ 的 node `draw`。框是字盒子四边各留 `字号 / 3`——TikZ 的
+`inner sep` 初值是 `.3333em`（`pgfmoduleshapes.code.tex:888-889`）；`inset=` 换掉这个数，
+`width=` 换线宽（`thick` 那七个名字照收），墨与字是同一个（`[#ff0000 draw]` 两样都红，
+与 TikZ 的 `[red,draw]` 一条规矩）。写了 `draw`，字往里让一个 `inset`，框的近边才落在边框
+点上：TikZ 挂的是框，不是字。`name=` 读到的是整个 node，有框时就是框的盒子。
+
+`absolute` 把位置的角度量在纸面上。手册 250 页那一对是同一条语句（`rotate=-80` 的框），第二张
+多一个 `absolute`，标注就从"它转过的东边"换到"纸上的正东"，两张的字都是正的。挂上去的那一
+边（`anchor` 的默认值）按**纸上**的方向挑，TikZ 也是这么挑的（`tikz.code.tex:803-816`）：
+转了 30° 的形状上写 `label=east`，标注用的是东南角。位置的角度量在哪一帧与框画在哪儿是两件
+事，但在 TikZ 里它们是同一个 node 的两个选项，所以两张都收在同一张小表里。
 
 TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项，node 里展开成
 `label={[选项]文字}`（`pgfmanual-en-tikz-shapes.tex:2394`、`:2407`），`edge` 上展开成
@@ -2103,7 +2121,8 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 就是那段字（逗号、冒号照写），选项写在值前面。后一半是路径上的几段字，写 `text (路径, t)`
 加 `above=` / `below=`，`near start` 与 `near end` 是 0.25 与 0.75。所以这里不收引号这一层
 语法，画出来是同一张图；手册 17 章那两节 15 例按这一点数（`docs/design/09-chapter-account.md`），
-14 例画得出，剩的一例要的是给标注画框的 `draw`，与 `absolute` 那两张是同一个缺口。
+15 例全部画得出：最后一例（矩阵第五行 `"label" {red,draw,thick}`）要的是上面那个 `draw`，
+写成 `label=[#ff0000 draw width=thick]"label"`。
 
 ### TikZ 的 62 个库去向
 
@@ -2127,10 +2146,10 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 
 - 尖算进图的尺寸。包围盒现在只量墨（描边与填充），尖画在框外：一条走到图右沿的箭头，尖会
   被裁掉一截；只画一支尖的零长路径，图的尺寸是 `1×1`。第一张把尖放在边上的图。
-- 标注的两层样式：`every label` / `every pin edge`，给标注画一个框的 `draw`，以及把角量在
-  纸面上的 `absolute`、只有两行才有分别的 `centered`。选项表本身已收（`[red]` `[name=…]`
-  `[anchor=…]` `pindistance=` `pinedge=`，见「标注自己的选项」），引号写法判成同一张图。
-  第一张要给整幅图统一改标注样式、或要求标注自带一个框的图。
+- 标注的两层样式：`every label` / `every pin edge`，以及只有两行才有分别的 `centered`。
+  某一处的墨、锚、名字、边框与位置量在哪一帧都已收（`[red]` `[name=…]` `[anchor=…]` `[draw]`
+  `[absolute]` `pindistance=` `pinedge=`，见「标注自己的选项」与「标注站得直」），引号写法判成
+  同一张图。第一张要给整幅图统一改标注样式、或要求两行标注的图。
 - `current path bounding box`：与 `ink` 同页的那个节点，量的是当前这条路而不是整张图。手册
   只提了一句，没有例子，所以它的形状还要先有一个用途：`ink` 是一个框，而这个要跟着一条还没
   画完的路径走。第一张要它的图。
@@ -2305,7 +2324,11 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | 双线到包围盒那一步的线宽 | `frontendlayer/tikz/tikz.code.tex:204-213`、`:214-219` | `double distance` 把 `\pgflinewidth` 换成 `2·线宽 + 芯`（不写芯时 `+0.6pt`），换在 `\pgfusepath` 之前，所以包围盒收的是外圈那道笔的一半 |
 | `label` 的选项表 | `pgfmanual-en-tikz-shapes.tex:2170`、`:2309` | 值是 `[选项]角:字`，花括号只在括号里有逗号时才要；标注是又一个 node，选项是 node 的选项，`below` 在它身上就是 `anchor=north`（`:2238`），`every label` 的默认是 `draw=none,fill=none`（`:2297`） |
 | `pin edge` 的两半 | 同上 `:2344-2373` | `pin edge=<选项>` 设那条边的选项（`{<-,shorten <=1pt}` 是其中一例），`every pin edge` 的初值是 `help lines`；`pin distance` 在 `pin` 的选项里也能写，换掉语句上那个 |
-| 第 251–253 页那几张标注图 | 第 251、252、253 页 | `[red]center:R` 的 R 跟着形状转过 90°（写了 `transform shape`），压在 `main node` 正中；`pin edge=<-` 的尖在**边框那一头**、尖朝形状，`shorten <=1pt` 让尖离开画出来的那道边；`pin edge={blue,thick}` 只改那条边，字仍是黑的 |
+| 第 251–253 页那几张标注图 | 第 251、252、253 页 | `[red]center:R` 的 `main node` 转了 90°（`transform shape`），红 R 仍是**正的**：第 251 页 PDF 里 `main node` 那一行的方向是 `(0, −1)`，R 那一行是 `(1, 0)`；标注是另起的 node，主 node 的转角到不了它；`pin edge=<-` 的尖在**边框那一头**、尖朝形状，`shorten <=1pt` 让尖离开画出来的那道边；`pin edge={blue,thick}` 只改那条边，字仍是黑的 |
+| 标注也是一个 node | `frontendlayer/tikz/tikz.code.tex:770-820`、`:890-905` | `label` 在 `append after command` 里另起一个 `node [anchor=@auto, every label, …]`，只挪到边框点，没有 `\pgftransformrotate`；`absolute` 那一支先 `\pgftransformreset`、再沿纸面角找边框点（`:778-785`） |
+| 标注挂上去的那一边 | `frontendlayer/tikz/tikz.code.tex:803-816`、`:4486-4522` | 非 `absolute` 时取边框点与中心的差、在纸面上归一化，再按象限挑锚（`\tikz@auto@anchor`，死区 `0.05pt`）；`\tikz@compute@direction` 那张 4/87/94… 的表只用在 `absolute` 与"点落在中心"上 |
+| 边框的 `inner sep` | `modules/pgfmoduleshapes.code.tex:888-889` | `inner xsep` / `inner ysep` 的初值都是 `.3333em` |
+| 第 250 页那一对 | 第 250 页的矢量坐标 | 两张的标注都**正着**：主 node 的方向是 `(0.174, 0.985)`，`label` 那一行是 `(1, 0)`；没有 `absolute` 那张的框是 `[153.55 464.36 180.95 478.02]`（边框点在框的西北角），有 `absolute` 那张是 `[153.55 533.53 180.95 547.19]`（边框点在框的西边中点、竖直居中） |
 
 ## 代码量与口径
 

@@ -2286,7 +2286,7 @@ impl Compiler {
                         let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
                         let shape = span_shape(mid, half, gx, kind, k.lines, sep(xf, &k), tilt);
                         self.name_late(late, shape);
-                        self.push_marks(marks, &shape, font, look, gx.degrees());
+                        self.push_marks(marks, &shape, font, look, xf.degrees());
                     } else {
                         let pa = self.point(&pts[0], xf, line);
                         let pb = self.point(&pts[1], xf, line);
@@ -2346,7 +2346,7 @@ impl Compiler {
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
                 let shape = span_shape(mid, half, gx, kind, k.lines, sep(xf, &k), tilt);
                 self.name_late(late, shape);
-                self.push_marks(marks, &shape, font, look, gx.degrees());
+                self.push_marks(marks, &shape, font, look, xf.degrees());
             }
             Stmt::Ellipse { pts, fit, keys, .. } => {
                 let line = stmt.line();
@@ -2481,7 +2481,7 @@ impl Compiler {
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
                 let shape = span_shape(mid, half, gx, ShapeKind::Ellipse, k.lines, sep(xf, &k), 0.0);
                 self.name_late(late, shape);
-                self.push_marks(marks, &shape, font, look, gx.degrees());
+                self.push_marks(marks, &shape, font, look, xf.degrees());
             }
             Stmt::Grid {
                 a, b, step, keys, ..
@@ -4641,6 +4641,10 @@ impl Compiler {
     /// grows outward. That anchor is the whole point of the key — written as a
     /// separate `text` it would be the author's job to pick it, and picking it
     /// by hand is what `label=` exists to avoid.
+    ///
+    /// `turn` is the **picture's** angle, not the shape's: a label stands up
+    /// inside its scope, so a shape that writes `rotate=` moves the place on the
+    /// border and leaves the words where they are.
     fn push_marks(
         &mut self,
         marks: Vec<Key>,
@@ -4683,23 +4687,38 @@ impl Compiler {
             if let Some(c) = opts.color {
                 look.color = c;
             }
-            let (on, away, dir) = match seat {
-                Seat::Center => (shape.center, "center", (0.0, 0.0)),
+            let (on, dir) = match seat {
+                Seat::Center => (shape.center, (0.0, 0.0)),
                 Seat::Ray(deg) => {
-                    let dir = shape.dir_at(deg);
-                    (shape.border_dir(dir), face_away(deg), dir)
+                    // Where the ray leaves: in the shape's own frame, unless
+                    // `absolute` reads it on the paper — a box turned 80° has a
+                    // paper `east` that its own `east` no longer points at
+                    // (`tikz.code.tex:778-785`).
+                    let dir = if opts.absolute {
+                        let (sin, cos) = deg.to_radians().sin_cos();
+                        (cos, sin)
+                    } else {
+                        shape.dir_at(deg)
+                    };
+                    (shape.border_dir(dir), dir)
                 }
                 Seat::Word(word, deg) => {
-                    let p = shape.anchor(word).unwrap_or(shape.center);
-                    let v = (p.x - shape.center.x, p.y - shape.center.y);
-                    let len = (v.0 * v.0 + v.1 * v.1).sqrt();
-                    let dir = if len > 0.0 {
-                        (v.0 / len, v.1 / len)
+                    let p = if opts.absolute {
+                        let (sin, cos) = deg.to_radians().sin_cos();
+                        shape.border_dir((cos, sin))
                     } else {
-                        (0.0, 0.0)
+                        shape.anchor(word).unwrap_or(shape.center)
                     };
-                    (p, face_away(deg), dir)
+                    (p, toward(shape.center, p))
                 }
+            };
+            // Which side of its own box the words turn to the shape is read off
+            // the way the place actually came out, not off the angle as written:
+            // a label on a turned box faces the point the paper shows, which is
+            // how TikZ picks it too (`tikz.code.tex:803-816`).
+            let away = match seat {
+                Seat::Center => "center",
+                _ => face_away(dir.1.atan2(dir.0).to_degrees()),
             };
             let gap = if pin {
                 opts.gap.unwrap_or(look.pin_gap)
@@ -4735,7 +4754,7 @@ impl Compiler {
                     None => continue,
                 },
             };
-            let item = if is_math {
+            let mut item = if is_math {
                 match math::typeset(&words, look.size, look.color, MathStyle::Inline) {
                     Ok(set) => Item::Math {
                         pos: P::new(
@@ -4775,20 +4794,72 @@ impl Compiler {
                     color: look.color,
                     face: look.face,
                     cut: look.cut,
-                    // A label is one of the shape's words: the frame's turn
-                    // reaches it the same way it reaches the words inside the
-                    // shape (`rotate=90` on the shape turns the `R` written at
-                    // its center — the manual's `transform shape` example).
+                    // A label stands up: it is a node of its own, put down at a
+                    // point on the shape's border, so the shape's own `rotate=`
+                    // never reaches its words — the manual's `center:R` on a box
+                    // turned 90° prints the `R` upright. The picture's own turn
+                    // does reach it, the way it reaches everything inside a
+                    // `scope` (`tikz.code.tex:890-905`).
                     rotate: turn,
                     text_length: None,
                 }
             };
+            // `draw`: the words stand in a frame of their own. TikZ's node
+            // border is the words plus `inner sep` on every side, a third of the
+            // type size unless written (`pgfmoduleshapes.code.tex:888-889`), and
+            // the node is hung by that border — so the frame's near side sits on
+            // the point and the words move `inset` in from it.
+            //
+            // The move happens in the picture's frame, not the page's: a label
+            // inside a turned `group` is hung by its turned side, so both the
+            // words and their frame are read in the frame they will be turned
+            // in.
+            let mut frame = None;
+            if let Some(width) = opts.frame
+                && let Some(b) = words_box(&item, font)
+            {
+                let pad = opts.inset.unwrap_or(look.size / 3.0);
+                let middle =
+                    P::new((b.min.x + b.max.x) * 0.5, (b.min.y + b.max.y) * 0.5);
+                // From the frame's own middle to the point it hangs by: the
+                // words' reach to their anchor, plus the air the frame adds.
+                let (ox, oy) = (
+                    at.x - middle.x - pad * inward(anchor),
+                    at.y - middle.y - pad * inward_y(valign),
+                );
+                let (sin, cos) = turn.to_radians().sin_cos();
+                let (rx, ry) = (ox * cos - oy * sin, ox * sin + oy * cos);
+                let (dx, dy) = (at.x - rx - middle.x, at.y - ry - middle.y);
+                match &mut item {
+                    Item::Text { pos, .. } | Item::Math { pos, .. } => {
+                        pos.x += dx;
+                        pos.y += dy;
+                    }
+                    _ => {}
+                }
+                let b = Bounds {
+                    min: P::new(b.min.x + dx, b.min.y + dy),
+                    max: P::new(b.max.x + dx, b.max.y + dy),
+                }
+                .grow(pad);
+                // The stroke is the words' own ink, so `[red draw]` reddens
+                // both, and it is laid down before the words so a fill would
+                // stand under them.
+                let style = Style {
+                    stroke: Some(look.color),
+                    width,
+                    ..Style::default()
+                };
+                self.push(framed(b, turn, style));
+                frame = Some(turned(b, turn));
+            }
             // `name=` on a mark names the box those words sit in, so a later
             // statement can hang from `(名字.north)`: TikZ's
             // `label={[name=label node]…}`. The entry carries the same numbers
-            // the ink does — the em box, not the drawn glyphs.
+            // the ink does — the em box, not the drawn glyphs — and the frame's
+            // box when there is one, since a named node is the whole node.
             if let Some(name) = opts.name.take()
-                && let Some(ink) = item_bounds(&item, font)
+                && let Some(ink) = frame.or_else(|| item_bounds(&item, font))
             {
                 self.names.insert(name, Place::Shape(box_shape(ink)));
             }
@@ -4902,6 +4973,40 @@ impl Compiler {
                 }
             }
         }
+        // A mark is a node, so `draw` gives it a border of its own: the words'
+        // box stroked, with `inset=` of air around them. `width=` is that
+        // stroke's thickness — `{red,draw,thick}` in TikZ, whose bare `thick`
+        // is this language's `width=thick`.
+        let frame = keys.flag("draw", &mut self.diags);
+        if frame {
+            out.frame = Some(match keys.take("width") {
+                Some(k) => width_of(&k, &mut self.diags).unwrap_or(1.0),
+                None => 1.0,
+            });
+            out.inset = keys.num("inset", &mut self.diags);
+        } else {
+            for (name, why) in [
+                (
+                    "width",
+                    "`width=` 是那圈框的线宽：标注没有 `draw`，画的框不存",
+                ),
+                (
+                    "inset",
+                    "`inset=` 是字到框的距离：标注没有 `draw`，字外边没有那道线",
+                ),
+            ] {
+                if let Some(key) = keys.take(name) {
+                    self.diags.push(Diag {
+                        line: key.line,
+                        col: key.col,
+                        msg: why.to_string(),
+                    });
+                }
+            }
+        }
+        // Where the place is measured: TikZ's `absolute` reads the angle on the
+        // paper, this language's default reads it in the shape's own frame.
+        out.absolute = keys.flag("absolute", &mut self.diags);
         self.report_leftovers(&keys);
         out
     }
@@ -6489,6 +6594,16 @@ struct MarkOpts {
     /// `pinedge={…}`: the look of the line the pin hangs by, and how much of
     /// its near end `shorten=` leaves out.
     edge: Option<(Style, f32)>,
+    /// `draw`: the width of the frame round the words. A mark is a node in
+    /// TikZ, and a node's `draw` strokes its own border — the words plus
+    /// `inner sep` on every side (`pgfmoduleshapes.code.tex:888-889`).
+    frame: Option<f32>,
+    /// `inset=`: the gap between the words and that frame, in place of a third
+    /// of the type size.
+    inset: Option<f32>,
+    /// `absolute`: the place is an angle on the paper rather than one in the
+    /// shape's own frame (`tikz.code.tex:778-785`).
+    absolute: bool,
 }
 
 /// The ink of a pin's hairline. TikZ's `every pin edge` is `help lines`, which
@@ -6641,39 +6756,8 @@ pub(crate) fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
             }
             .grow(style.edge()),
         ),
-        Item::Text {
-            pos,
-            anchor,
-            text,
-            size,
-            face,
-            cut,
-            rotate,
-            ..
-        } => {
-            let w = face.width(font, *cut, text, *size);
-            let (x0, x1) = anchor_span(pos.x, w, *anchor);
-            // The em box, not the ink: a figure reserves room for the font,
-            // which leaves a little air above a Latin capital and none above
-            // an ideograph.
-            let b = Bounds {
-                min: P::new(x0, pos.y - face.descent(font) * size),
-                max: P::new(x1, pos.y + face.ascent(font) * size),
-            };
-            Some(turned(b, *rotate))
-        }
-        Item::Math {
-            pos,
-            anchor,
-            metrics,
-            ..
-        } => {
-            let (x0, x1) = anchor_span(pos.x, metrics.width, *anchor);
-            Some(Bounds {
-                min: P::new(x0, pos.y - metrics.descent),
-                max: P::new(x1, pos.y + metrics.ascent),
-            })
-        }
+        Item::Text { rotate, .. } => words_box(item, font).map(|b| turned(b, *rotate)),
+        Item::Math { .. } => words_box(item, font),
         Item::Point { pos, dot: true, .. } => Some(Bounds {
             min: P::new(pos.x - 2.0, pos.y - 2.0),
             max: P::new(pos.x + 2.0, pos.y + 2.0),
@@ -7352,6 +7436,115 @@ fn anchor_span(x: f32, w: f32, anchor: Anchor) -> (f32, f32) {
     }
 }
 
+/// The unit vector from `from` to `to`, and `(0, 0)` when they are one point.
+fn toward(from: P, to: P) -> (f32, f32) {
+    let (dx, dy) = (to.x - from.x, to.y - from.y);
+    let len = (dx * dx + dy * dy).sqrt();
+    if len == 0.0 {
+        (0.0, 0.0)
+    } else {
+        (dx / len, dy / len)
+    }
+}
+
+/// Which way a box hung by this side moves when it has to grow inward: a box
+/// whose `west` edge sits on a point moves east to keep its border there while
+/// its words make room for a frame.
+fn inward(anchor: Anchor) -> f32 {
+    match anchor {
+        Anchor::West => 1.0,
+        Anchor::East => -1.0,
+        Anchor::Center => 0.0,
+    }
+}
+
+/// The same for the vertical side. A frame's border is its em box, so `base`
+/// and `mid` — which sit inside that box rather than on an edge of it — have
+/// nowhere to move to.
+fn inward_y(valign: VAlign) -> f32 {
+    match valign {
+        VAlign::North => -1.0,
+        VAlign::South => 1.0,
+        VAlign::Center | VAlign::Base | VAlign::Mid => 0.0,
+    }
+}
+
+/// The box a run or a formula occupies, before any turn.
+///
+/// A mark's `draw` strokes this box grown by `inset`, and `name=` hands the same
+/// box out, so the two readers measure the words in one place.
+fn words_box(item: &Item, font: &Font) -> Option<Bounds> {
+    match item {
+        Item::Text {
+            pos,
+            anchor,
+            text,
+            size,
+            face,
+            cut,
+            ..
+        } => {
+            let w = face.width(font, *cut, text, *size);
+            let (x0, x1) = anchor_span(pos.x, w, *anchor);
+            // The em box, not the ink: a figure reserves room for the font,
+            // which leaves a little air above a Latin capital and none above
+            // an ideograph.
+            Some(Bounds {
+                min: P::new(x0, pos.y - face.descent(font) * size),
+                max: P::new(x1, pos.y + face.ascent(font) * size),
+            })
+        }
+        Item::Math {
+            pos,
+            anchor,
+            metrics,
+            ..
+        } => {
+            let (x0, x1) = anchor_span(pos.x, metrics.width, *anchor);
+            Some(Bounds {
+                min: P::new(x0, pos.y - metrics.descent),
+                max: P::new(x1, pos.y + metrics.ascent),
+            })
+        }
+        _ => None,
+    }
+}
+
+/// A mark's frame, turned with the picture the way its words are.
+///
+/// A `rect` is axis-aligned, so only a frame with nothing to turn is one; a
+/// frame inside a turned `group` is four corners joined, which is the same
+/// stroke and the same turn the words get.
+fn framed(b: Bounds, turn: f32, style: Style) -> Item {
+    if turn == 0.0 {
+        return Item::Rect {
+            min: b.min,
+            max: b.max,
+            radius: 0.0,
+            style,
+        };
+    }
+    let middle = P::new((b.min.x + b.max.x) * 0.5, (b.min.y + b.max.y) * 0.5);
+    let (sin, cos) = turn.to_radians().sin_cos();
+    let at = |p: P| {
+        let (dx, dy) = (p.x - middle.x, p.y - middle.y);
+        P::new(
+            middle.x + dx * cos - dy * sin,
+            middle.y + dx * sin + dy * cos,
+        )
+    };
+    Item::Line {
+        pts: vec![
+            at(b.min),
+            at(P::new(b.max.x, b.min.y)),
+            at(b.max),
+            at(P::new(b.min.x, b.max.y)),
+        ],
+        closed: true,
+        style,
+    }
+}
+
 /// `(30:60)`: degrees counterclockwise from `+x`, on a canvas where y points up.
 /// No unit conversion, because the language has one unit — a radius of `60` is
 /// the same sixty pixels as a `60` in a pair, and `1cm` was always `60` here.
@@ -7804,7 +7997,7 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 76] = [
+pub const KEY_NAMES: [&str; 78] = [
     "stroke",
     "fill",
     "pattern",
@@ -7881,6 +8074,8 @@ pub const KEY_NAMES: [&str; 76] = [
     "shadowscale",
     "fading",
     "fadingangle",
+    "draw",
+    "absolute",
 ];
 
 /// How many statements a tree holds that put a name in the place table, groups
@@ -8801,6 +8996,49 @@ fn dash_names() -> String {
     .join(" ")
 }
 
+/// `width=`: a number of pixels, or one of TikZ's seven names.
+///
+/// The names exist because 0.4pt and 1.2pt are the two ends of a range nobody
+/// wants to remember; here they are kept as names that resolve through `PT`, so
+/// a figure that says `width=thick` and a figure that says `width=1.68695` draw
+/// the same line. `None` when the key says neither — the sentence has been said.
+fn width_of(k: &Key, diags: &mut Vec<Diag>) -> Option<f32> {
+    match k.value {
+        Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
+        Some(Value::Num(_)) => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`width=` 不能是负数".to_string(),
+            });
+            None
+        }
+        Some(Value::Ident(ref s)) => match named_width(s) {
+            Some(px) => Some(px),
+            None => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!(
+                        "`width={s}` 不认识：要么一个数，要么 {}",
+                        width_names()
+                    ),
+                });
+                None
+            }
+        },
+        _ => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`width=` 要一个数（像素），或一个名字：`thin` 是 0.4pt"
+                    .to_string(),
+            });
+            None
+        }
+    }
+}
+
 fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if let Some(k) = keys.take("stroke")
         && let Some(c) = color_of(&k, diags)
@@ -8895,32 +9133,10 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     // remember; here they are kept as names that resolve through `PT`, so a
     // figure that says `width=thick` and a figure that says `width=1.68695`
     // draw the same line.
-    if let Some(k) = keys.take("width") {
-        match k.value {
-            Some(Value::Num(n)) if n >= 0.0 => style.width = n as f32,
-            Some(Value::Num(_)) => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`width=` 不能是负数".to_string(),
-            }),
-            Some(Value::Ident(ref s)) => match named_width(s) {
-                Some(px) => style.width = px,
-                None => diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: format!(
-                        "`width={s}` 不认识：要么一个数，要么 {}",
-                        width_names()
-                    ),
-                }),
-            },
-            _ => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`width=` 要一个数（像素），或一个名字：`thin` 是 0.4pt"
-                    .to_string(),
-            }),
-        }
+    if let Some(k) = keys.take("width")
+        && let Some(w) = width_of(&k, diags)
+    {
+        style.width = w;
     }
     // The core has two ways of being said: its own thickness, or the distance
     // between the centres of the two lines, which TikZ calls `double distance
