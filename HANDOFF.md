@@ -1,8 +1,8 @@
 # 交接
 
 截至 2026-12-12。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做 13 章的 `barycentric`（手册 140 页那一例）：照 PDF 矢量量过判**假缺口**——十个标签
-是三个定点的加权和，写成 `$( … )$` 就是同一张图，不必收重心坐标系。仓库没有远端，历史都在本地，
+能力。这一轮做 13 章的 `tangent cs:`（手册 143 页那一例）：照 PDF 矢量量过判**假缺口**——切点是
+闭式，两个切点各是一次 `$( … )$` 折出来的数，不必收那套坐标写法。仓库没有远端，历史都在本地，
 commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
@@ -18,6 +18,7 @@ commit 号看 `git log -1`。
   角上一个数沿斜边、一对数按轴。`(ink.方位)` 是到这一句为止的框：上面画过的每条图元合成的
   矩形，这一句自己不算，写过 `bbox` 之后答那个框、不再长。第三条轴没有基向量，要斜着画就
   把方向写成一对数（`(-23.1, -23.1)`，TikZ 的 `z` 默认值；`topics/coordinates.md` 的「第三条轴」）。
+  过圆外一点作切线也是数：两个切点是 `$( … )$` 的闭式（第 143 页那一例，见下）。
 - **路径**：`line`（含 `|-` / `-|` 的拐弯）、`curve`（头四个坐标一段，之后每多三个坐标多一段
   三次，整条一条路径、接缝按 `join=` 补角）、`spline`（一列点，每两点之间一段三次，
   至少两个点，写 `close` 收成圈）、`bend`（两端写同一个形状时是一个环）、`arc`、`parabola`、
@@ -90,20 +91,24 @@ commit 号看 `git log -1`。
 
 ## 这一轮
 
-**13 章 `barycentric`（手册 140 页，1 例）判假缺口：十个标签是三个定点的加权和，写成
-`$( … )$` 就是同一张图，零代码。**
+**13 章 `tangent cs:`（手册 143 页，1 例）判假缺口：切点是闭式，两个切点各是一次 `$( … )$`，
+零代码。**
 
-- 手册那一例（`pgfmanual-en-tikz-coordinates.tex:313-350`）画三个定点围成的三角形，三个角在
-  `(90:3cm)`、`(210:3cm)`、`(-30:3cm)`；里面十个标签各写一个权重三元组，位置就是三个角的坐标
-  按权重相加再除以权重和。三个角是定数，所以每个标签的横、纵坐标各是一次 `$( … )$` 能折出的数。
-  图用三条语句：三角形一条 `line … close`，标签十条 `text … anchor=center`，角点三条 `point`。
-- 用 pymupdf 量第 140 页的矢量字框，十个标签逐个对过：横坐标逐位相同，纵坐标差 0.64–1.46pt，
-  差在印出来的字框中心不是写下标签时用的基线。复现图 `target/tmp/bary.png` 与手册面板一致。
-  十个数写进 `tests/polar.rs` 的 `a_barycentric_diagram_is_ten_weighted_averages` 钉着
-  （polar 测试 8 → 9 条）。
-- 账：13 章 43/5 → 44/4，缺口单删 `barycentric`（1）。文档同步：`DESIGN.md`「刻意不跟」新一行 +
-  核对一行（定义与第 140 页字框），`topics/coordinates.md`「没有的」那条改口（语法不收，图
-  画得出），09 账。`HELIXLANG.md` 与 topics 图未动（没有新语法），不跑 `HXS_FILL`。
+- 手册那一例（`pgfmanual-en-tikz-coordinates.tex:623-634`）画一个 `(3, 2)` 的点、一个圆心在
+  `(1, 1)`、`minimum size=40pt` 的圆，与一条红线 `(a) -- 切点1 -- (c.center) -- 切点2 --
+  cycle`；底下一张 3×2 的 `help lines` 网格。切点是 `C + (r²/d)·u ± (r·√(d²−r²)/d)·u⊥`，
+  `u = (P−C)/d`，正负各是两条切线里的一条。点、圆心与半径都是定数，所以两个切点各是一次
+  `$( … )$`；图是 `grid`、`circle`（字写 `math="c"`）与一条 `line … close`。
+- 量第 143 页的 PDF 矢量：切点落在 `(54.045, 102.174)` 与 `(90.164, 29.931)`（1cm = 60），
+  折出来的两个数是 `(54.032, 102.179)` 与 `(90.162, 29.918)`，差 0.013px。复现图
+  `target/tmp/tangent.png` 与手册面板一致。
+- 半径写 `20pt + 0.2pt` 而不是 20pt：TikZ 在节点 `east` 锚点所定的那个圆上找切点
+  （`tikzlibrarycalc.code.tex:441-449`），锚点带着默认的 `outer sep`，也就是半个 0.4pt 的线宽。
+  这一条写进了 `DESIGN.md` 的核对记录，别人照画时不必再量一遍。
+- 账：13 章 44/4 → 45/3，缺口单里那一项删了（剩下的三条加起来仍比表里多一条，差在 `xyz`
+  那一节，与上一版同一个差）。文档同步：`DESIGN.md` 的「刻意不跟」新一行 + 核对一行、
+  `topics/coordinates.md`「没有的」那条改口（语法不收，图画得出）、09 账。`HELIXLANG.md` 与
+  topics 的图未动（没有新语法），不跑 `HXS_FILL`。测试 `tests/polar.rs` 新一条（10 条）。
 
 ## 还差的
 
@@ -111,11 +116,10 @@ commit 号看 `git log -1`。
   `codeexample` 里，做出来一例不涨）、页面级的 clip 与 fading（2）、外部图片（1）。
 - **17 章剩下的排版与别的**：`node halign header`（1，`code only` 无图，已核过保持缺口）、
   `foreach` 自己（2）；`every label` / `every pin edge` 两层整幅图的默认样式本身（0 例要它）。
-  `Late Code and Late Options` 那 2 例这一轮判假缺口，已移出。
 - **标注只剩两层默认样式与 `centered`**：某一处的墨、锚、名字、框、位置量在哪一帧、引脚线的
   样子（含蛇形）都收了。
-- **`[relative]` 之外 13 章那四处都是机制**：`(名字.tangent cs:…)`、自定义坐标系、通用交点、
-  把 `turn` 写进 `arc` 与 `curve` 的控制点。`barycentric` 这一轮判假缺口，已移出。
+- **13 章剩下的三处都是机制**：自定义坐标系、`name intersections` 的通用版（曲线求交要采样）、
+  把 `turn` 写进 `arc` 与 `curve` 的控制点。`barycentric` 与 `tangent cs:` 这两轮判假缺口，已移出。
 - **14 章 `current subpath start`（1）**：一个坐标层的名字，与 `let` 同一族。
 - **两支正文字形的尖（16 章 10 例）**：`Computer Modern Rightarrow` 与 `Classical TikZ
   Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字。
@@ -129,29 +133,24 @@ commit 号看 `git log -1`。
 
 ## 下一轮的候选
 
-17 章按小节表清零了三处（`The Pin Option`、`Placing Nodes on a Line or Curve Explicitly`、
-`Late Code and Late Options`），14 章 `rounded corners`（四例全画得出）、「一条语句两段曲线」与
-「直线转曲线的接续角磨圆」三轮都做完了，13 章 `barycentric` 这一轮也判假缺口。剩下真涨例的缺口
-都不大。下一轮回账逐节找还没复议过、能真涨 1 例的写法；动手前照账逐例量过，别按印象判断：
+13 章这一族四件（`xyz`、`[relative]`、`barycentric`、`tangent cs:`）都判了假缺口，剩下的三处
+都是机制。能真涨例的地方只剩两处没逐例核过，下一轮先核第一处：
 
-- 14 章那条「直线段接曲线段」的路径语法（`:391`）已判假缺口：整条当一条 `curve` 链写就是
-  那张图，`line` 不必收 `controls`。别再为它开语法。
-- 13 章 `barycentric` 已判假缺口：三个角是定数，十个标签是加权和，写成 `$( … )$` 就是那张图。
-  别再为它开坐标系。接下来可核 13 章的 `tangent cs:`（1 例，过圆外一点作切线）——先照第 141
-  页那张图量两条切线是不是闭式解，再定要不要新坐标形式。
-- 15 章那六例里，`tips` 与箭头形状（2）和页面级的 clip / fading（2）要新的输出模型；
-  `shading=radial` 不在 `codeexample` 里，做了不涨；外部图片要读图的一端。都不宜先做。
+- 14 章「路径中途改选项」那 4 例（`pgfmanual-en-tikz-paths.tex:37-74`）：账里记的是 3 条缺口，
+  可源码里第一与第二（`:37-41` / `:49-53`）画的是同一张圆角折线，第三与第四（`:61-65` /
+  `:70-74`）画的是同一条整蓝的路径。圆角那张要的是"一个角一个数"的 `corner=` 列表（已经有了），
+  蓝线那张是 `stroke=`。动手前逐例照图核，别按账里的条数判。
+- 17 章 `foreach` 自己那 2 例（`node foreach`）：它只是把同一句重复几遍的（`pos` 那一串、
+  八个方位那一圈）一直算能画，这两例是"`foreach` 就是主题"，先看源码有没有图。
+- 15 章那六例与 16 章的 CM 字形尖都不宜先做（要新的输出模型或那份字）。
 - 17 章 `remember picture` / `current page`（8 例）已判**不做**，不碰。
-- 16 章剩下的 11 例里 10 例是 CM 字形尖（`Line Styling` 6、`Overview` 1、`Size` 1、
-  `Bending and Flexing` 2），仓库没有那份字，别照印象当写法糖去核；剩 1 例是 `arrows={[bend]}`
-  作用域，源码只有 `...`，没有图。这一章不宜再翻。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
 `preaction` / `postaction` 这两个键、`transform shape` 这个键、`trim top` / `bottom`、
-`x=` / `y=` / `z=` 与 `xyz` 三套坐标系、路径里的作用域与 `current point is local`、`foreach`、
-`quotes` 那层引号语法、`remember picture` / `current page`、`decorations` 通用机制
-（`DESIGN.md` 的「刻意不跟 TikZ 的地方」，`HELIXLANG.md` §2.7）。
+`x=` / `y=` / `z=` 与 `xyz` 三套坐标系、`barycentric cs:`、`tangent cs:`、路径里的作用域与
+`current point is local`、`foreach`、`quotes` 那层引号语法、`remember picture` / `current page`、
+`decorations` 通用机制（`DESIGN.md` 的「刻意不跟 TikZ 的地方」，`HELIXLANG.md` §2.7）。
 
 ## 验收
 
@@ -171,6 +170,7 @@ $ python tools/manual.py 157                   # 对照手册时；这一页整�
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`pgfmanual-en-tikz-coordinates.tex:313-350`（`barycentric cs:` 的定义与那一例），
-  第 140 页那幅（PDF 矢量量出三角形三个顶点与十个标签的字框）。在 `DESIGN.md` 的核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-coordinates.tex:623-634`（那一例）与
+  `frontendlayer/tikz/libraries/tikzlibrarycalc.code.tex:418-469`（切点的算法与 `east` 锚点），
+  第 143 页那幅的 PDF 矢量（两个切点、圆心、半径）。都在 `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

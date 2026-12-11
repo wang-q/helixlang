@@ -33,7 +33,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 
 | 章 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
-| 13 Specifying Coordinates | 48 | 44 | 4 |
+| 13 Specifying Coordinates | 48 | 45 | 3 |
 | 14 Syntax for Path Specifications | 55 | 35 | 20 |
 | 15 Actions on Paths | 75 | 69 | 6 |
 | 16 Arrows | 111 | 100 | 11 |
@@ -70,7 +70,8 @@ node` 之后涨 1（`Syntax of the Node Command` 里那张 "ABCD"，见下），
 （`Late Code and Late Options` 两例，见下），复议 `Rounding Corners` 之后涨 2（四例里三例，
 见下），`curve` 接成一条之后涨 1（第 156 页两段相接的那幅，见下），复议折线转曲线的接续角
 磨圆之后涨 1（四例里剩下那例，`curve` 链画出同一张图，见下），复议 `barycentric` 之后 13 章
-涨 1（第 140 页那张三角形与十个标签，三个角的加权和写成 `$( … )$，见下）：
+涨 1（第 140 页那张三角形与十个标签，三个角的加权和写成 `$( … )$，见下），复议 `tangent cs`
+之后 13 章涨 1（第 143 页那张切线与两个切点，两个点是 `$( … )$ 折出的闭式，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -402,6 +403,20 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 钉着十个数）。与 `xyz`、`[relative]` 同一条口径：算的是那张图，不是那个坐标系。13 章因此
 是 44 / 4。
 
+`tangent cs:` 那一例（13.2.3「Tangent Coordinate Systems」，第 143 页，
+`pgfmanual-en-tikz-coordinates.tex:623-634`）这一轮也判成**假缺口**。那张图画的是一个
+`(3, 2)` 的点、一个圆心在 `(1, 1)`、半径 `minimum size=40pt` 的圆，与一条红线
+`(a) -- 切点1 -- (c.center) -- 切点2 -- cycle`。切点是闭式：`u = (P−C)/d`、`d = |P−C|` 时
+`C + (r²/d)·u ± (r·√(d²−r²)/d)·u⊥`，正负各是两条切线里的一条。手册的点、圆心与半径都是
+定数，两个切点因此各是一次 `$( … )$` 能折出的数；图是 `grid`、`circle`（字是 `math="c"`）与
+一条 `line … close`。量第 143 页的 PDF 矢量：两个切点落在 `(54.045, 102.174)` 与
+`(90.164, 29.931)`（1cm = 60），折出来的两个数与它们相差 0.013px。半径取的是
+`20pt + 0.2pt` 而不是 20pt：TikZ 在节点 `east` 锚点所定的圆上找切点
+（`tikzlibrarycalc.code.tex:441-449`），那个锚点带着默认的 `outer sep` 半个线宽。与 `xyz`、
+`barycentric` 同一条口径：算的是那张图，不是那个坐标写法（`tests/polar.rs` 的
+`a_tangent_from_a_point_to_a_circle_is_two_folds` 钉着两个点与"半径垂直于切线"）。13 章因此
+是 45 / 3。
+
 13、14 章那两列是按小节粗核的（13 章这一轮把上面那一小节逐个点过），复议时会有一两例的
 出入；15 章逐个点过；17 章是新数的，判据见上面那几条口径，出入同样在一两例之内。
 
@@ -409,9 +424,9 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 
 按小节分。
 
-- **13 章**：`(名字.tangent cs:…)`（1）、自定义坐标系（1）、`name intersections` 的通用版
-  （1）、`[turn]` 接在弧后面与写在 `controls` 里的两例（2）。`barycentric`（1）这一轮判成假
-  缺口，见下。
+- **13 章**：自定义坐标系（1）、`name intersections` 的通用版（1）、`[turn]` 接在弧后面与写在
+  `controls` 里的两例（2）。`barycentric`（1）与 `tangent cs:`（1）这两轮判成假缺口，见下。
+  这几条加起来比表里多一条，差在 `xyz` 那一节（表按 5 扣、实际挡住 6 例），见上面那一段。
 - **14 章**：一条语句里的 move-to（1，`current subpath start` 那个名字）、路径中途改选项与
   作用域（3）、`insert path` 与
   `append after command`（2）、`svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、

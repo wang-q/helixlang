@@ -145,6 +145,60 @@ fn a_turned_basis_is_a_turned_group() {
     close(named(&written, "p"), P::new(-30.0, 51.9615));
 }
 
+/// The tangent example on manual page 143 (`pgfmanual-en-tikz-coordinates.tex:623-634`):
+/// a point at `(3, 2)`, a circle of radius 20pt at `(1, 1)`, and the red path
+/// `(a) -- (tangent 1) -- (c.center) -- (tangent 2) -- cycle`.
+///
+/// A tangent point is a fold of four numbers. With `u = (P - C)/d` and
+/// `d = |P - C|` it is `C + (r²/d)·u ± (r·√(d² - r²)/d)·u⊥`; the manual's `P`
+/// and `C` are fixed, so the two points are two `$( ... )` and no coordinate
+/// system has to be added.
+///
+/// `r` is 20pt plus half a line width, because TikZ takes the tangent on the
+/// circle through the node's `east` anchor (`tikzlibrarycalc.code.tex:441-449`)
+/// and that anchor carries the default `outer sep`. With the manual's 0.4pt
+/// line: 20.2pt = 42.6 px. Page 143 measures the two points at
+/// `(54.045, 102.174)` and `(90.164, 29.931)`; the folds land within 0.02 px.
+#[test]
+fn a_tangent_from_a_point_to_a_circle_is_two_folds() {
+    let fig = ok(
+        "let cx = 60; let cy = 60; let r = 42.6;
+         let dx = 120; let dy = 60;
+         let d = $( sqrt($dx*$dx + $dy*$dy) );
+         let along = $( $r*$r / $d );
+         let side = $( $r * sqrt($d*$d - $r*$r) / $d );
+         point ($( $cx + $along*$dx/$d - $side*$dy/$d ), $( $cy + $along*$dy/$d + $side*$dx/$d )) name=t1;
+         point ($( $cx + $along*$dx/$d + $side*$dy/$d ), $( $cy + $along*$dy/$d - $side*$dx/$d )) name=t2;",
+    );
+    let t1 = named(&fig, "t1");
+    let t2 = named(&fig, "t2");
+    for (name, p, pdf) in [
+        ("t1", t1, P::new(54.045, 102.174)),
+        ("t2", t2, P::new(90.164, 29.931)),
+    ] {
+        assert!(
+            (p.x - pdf.x).abs() < 0.02 && (p.y - pdf.y).abs() < 0.02,
+            "{name} 落在 ({}, {})，第 143 页量的是 ({}, {})",
+            p.x,
+            p.y,
+            pdf.x,
+            pdf.y
+        );
+    }
+    // Both are on the circle and both radii are square to the tangent they end.
+    let c = P::new(60.0, 60.0);
+    let p = P::new(180.0, 120.0);
+    for t in [t1, t2] {
+        let (rx, ry) = (t.x - c.x, t.y - c.y);
+        let (sx, sy) = (t.x - p.x, t.y - p.y);
+        assert!(
+            ((rx * rx + ry * ry).sqrt() - 42.6).abs() < 1e-3,
+            "切点不在圆上"
+        );
+        assert!((rx * sx + ry * sy).abs() < 0.02, "半径与切线不垂直");
+    }
+}
+
 /// The barycentric diagram on manual page 140 (`pgfmanual-en-tikz-coordinates.tex:341-350`):
 /// three corners at polar positions and ten labels at weighted averages of them.
 /// A barycentric point is `(a1*v1+...)/(a1+...)`; the corners are three fixed numbers,
