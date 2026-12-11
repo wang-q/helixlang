@@ -8150,7 +8150,13 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 78] = [
+///
+/// `report_leftovers` also uses this to tell a real key on the wrong statement
+/// ("键 X 不能用在这条语句上") from a typo ("未知的键 X，是不是 Y？"). A key
+/// that is accepted somewhere but absent here gets the wrong message and can
+/// even pick a bogus neighbour, so the list has to cover every reader, including
+/// the ones in `node_in` and the loops that drop shape keys after reading them.
+pub const KEY_NAMES: [&str; 94] = [
     "stroke",
     "fill",
     "pattern",
@@ -8177,9 +8183,12 @@ pub const KEY_NAMES: [&str; 78] = [
     "style",
     "at",
     "rotate",
+    "borderrotate",
     "scale",
+    "shape",
     "corner",
     "gap",
+    "phase",
     "depth",
     "mode",
     "support",
@@ -8196,10 +8205,23 @@ pub const KEY_NAMES: [&str; 78] = [
     "text",
     "math",
     "font",
+    "align",
+    "cut",
+    "face",
+    "textwidth",
+    "textheight",
+    "textdepth",
+    "lower",
+    "lowermath",
+    "lowerfont",
+    "lowercut",
+    "lowerface",
+    "lowercolor",
     "min",
     "minw",
     "minh",
     "outersep",
+    "split",
     "wave",
     "zigzag",
     "angle",

@@ -1,9 +1,9 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮复议 `execute at begin node`：手册第 227 页那张 "ABCD" 用一条 `text` 画得出，判成
-假缺口，17 章 111 / 17 → 112 / 16；同批核过 `node halign header` 是 `code only` 无图，保持缺口。
-仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮补 `KEY_NAMES` 里漂掉的键（交接单点名的第一件小事）：表从 78 涨到 94，十六个语言接受
+的键不再报成拼错。上一轮复议 `execute at begin node` 判假缺口、17 章 111 / 17 → 112 / 16，`node
+halign header` 是 `code only` 无图保持缺口。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -86,27 +86,27 @@
 
 ## 这一轮
 
-**复议 `execute at begin node`：判成假缺口，17 章 111 / 17 → 112 / 16；同批核过
-`node halign header`，保持缺口。**
+**补 `KEY_NAMES`：表从 78 涨到 94，十六个语言接受的键不再报成拼错。**
 
-- HANDOFF 上一轮点名的两处"要真涨例先核是不是假缺口"，这一轮逐例核完。
-- 手册第 227 页那一例（`pgfmanual-en-tikz-shapes.tex:359-365`）在作用域里写全局的
-  `execute at begin node={A}` / `execute at end node={D}`，节点自己写
-  `execute at begin node={B}`、文字 `C`，渲出来是一行 "ABCD"（第 227 页第一个面板）。三个键
-  只往节点的字前后接一段代码，这里没有插代码这回事，效果就是四个字母连成一段字。一条
-  `text "ABCD"` 就是那张图，按第 17 章"同一张图另写一条 `text` 算能画"的口径算能画。
-- `execute at begin/end node` 这两个键本身不收：接代码要 LaTeX 的展开期，与 `foreach`、
-  `preaction` 同类；`node halign header` 那一例的 `codeexample` 标着 `code only`
-  （`pgfmanual-en-tikz-shapes.tex:1098-1101`，第 236 页），正文只有宏定义和带省略号的
-  `\tikz [...] ...`，没有图，判法同 16 章 `arrows={[bend]}` 那段没图的代码，保持缺口。
-- 账：`Syntax of the Node Command` 12 / 8 / 4 → 12 / 9 / 3，17 章 111 / 17 → 112 / 16；
-  缺口单「别的」那行删掉 `execute at begin node`（1），剩 `foreach` 自己（2）。
-- 文档：`DESIGN.md`「刻意不跟」加两行、核对记录加两行；09 的概览表、按小节表、随能力涨那
-  一段、详细段落与能画的总数同步。
-- 测试：`tests/nodes.rs` 加一条 `an_execute_at_begin_node_is_one_run_of_text`（一段 "ABCD"、
-  无框无别的图元）。
-
-无代码改动：能力都已具备，这一轮只把口径与账记下来。
+- 交接单点名的第一件小事，点的是四个键（`shape=` / `borderrotate=` / `split=` / `textwidth=`）。
+  动手前把「语言实际接受哪些键」逐个核了一遍：从 `compile.rs` 的 `Keys` 读取点（`take` / `num` /
+  `flag` / `pair` / `color` / `coord`，含三个形状分支里 `for name in […]` 的读取循环）提出 83 个
+  键，与当时的 78 项表逐差，漏的是十六个，不是四个。多出的十二个：`textheight=` /
+  `textdepth=` / `align=` / `cut=` / `face=` / `lower=` / `lowermath=` / `lowerfont=` /
+  `lowercut=` / `lowerface=` / `lowercolor=` / `phase=`——都是形状与 `grid` 接受的键，写错语句
+  时同样被报成「未知的键」。既然是同一处漏，就一次补齐，不留半截（交接单的「四个」是漏数）。
+- 反向也核过：表里另有十一个键（`angle` / `apex` / `bendpos` / `height` / `in` / `out` /
+  `looseness` / `inloose` / `outloose` / `mindist` / `pattern`）不在那 83 个里，但它们由箭头样式
+  文本与 `grid` 的嵌套读取消费，都是真键，不删。
+- 修前用 `hxs` 实测：`line … shape=x` 报「未知的键 `shape`，是不是 `scale`？」，`align`→`valign`、
+  `cut`→`out`、`face`→`name` 同理，其余十个报「未知的键 X」。修后十六个都报「键 X 不能用在这条
+  语句上」，不再带不相干的近邻；`shape=` 与 `textwidth=` 写错时还能给出正确近邻。
+- `report_leftovers`（`compile.rs:4203`）靠 `KEY_NAMES.contains` 分两种报错，这张表因此要收齐每个
+  被接受的键，含只在 `node_in` 与形状键循环里读的那些。`src/compile.rs` 的表加十六项、注释写明
+  这条约束；`tests/dsl.rs` 加两条（`every_accepted_key_is_a_real_key_not_a_typo` 逐键断言无
+  「未知的键」与「是不是」，`a_typo_of_a_late_key_still_gets_its_neighbour` 钉 `textwidht` /
+  `shap` 的近邻）；`DESIGN.md`「刻意不跟 TikZ 的地方」那行「未知键只报存在性」补一句做法。
+- 账一例未动：这是报错表的漏项，不涉及手册任何一张图，17 章仍是 112 / 16。
 
 ## 还差的
 
@@ -126,8 +126,7 @@
 - **两处小账**：`current path bounding box`（0 例，与 `ink` 同页，量的是当前这条路）、
   `Implies` 的 tip end（PGF 记在端点之外 `2.06·a`，`libraries/pgflibraryarrows.meta.code.tex:769`，
   这里一直是零）。
-- **`paths` 的影子不跟 `opacity=` 淡**（与别的图元同一条），**`point` 不查样式键**、
-  **`KEY_NAMES` 漂了**：`shape=`、`borderrotate=`、`split=`、`textwidth=` 仍不在表里。
+- **`paths` 的影子不跟 `opacity=` 淡**（与别的图元同一条），**`point` 不查样式键**。
 - **`HELIXLANG.md` §9.1 那两条与现在 PDF 的口径对不上**（都还写着"等 `pdf.rs`"）。
 - **`HELIXLANG.md` §3.1 与 09 的账里还写着"1pt = 4/3、1mm = 3.78"**，而代码里是
   `PT = 60×2.54/72.27`（1pt = 2.1088 px）、`MM = 6`。两处旧数要不要改，先定哪一边是对的。
@@ -135,12 +134,10 @@
 
 ## 下一轮的候选
 
-账里能涨例子的已所剩无几——连续几轮把 `tabular`、`execute at begin node` 判成假缺口后，
-两处"要真涨例先核"的候选（`node halign header`、`execute at begin node`）本轮都核完：前者
-`code only` 无图保持缺口，后者假缺口涨 1。下一轮先做三件不涨例的小事：`KEY_NAMES` 里漂掉的
-四个键（`shape=` / `borderrotate=` / `split=` / `textwidth=`，半小时的事，纠的是报错里的键名
-表）、`Implies` 的 tip end（PGF 记在端点之外 `2.06·a`，这里一直是零）、`current path bounding
-box`（0 例，与 `ink` 同页）。
+交接单点名的三件不涨例的小事，本轮做掉第一件：`KEY_NAMES`（从 78 补到 94）。剩两件：
+`Implies` 的 tip end（PGF 记在端点之外 `2.06·a`，`libraries/pgflibraryarrows.meta.code.tex:769`，
+这里一直是零；第 178 页那两行中心距只量过尺寸）、`current path bounding box`（0 例，与 `ink`
+同页，量的是当前这条路）。下一轮先做这两件里的一件。
 
 要再涨例，得回到账里逐节找还没复议过的写法，或给标注补画框的键（如第 252 页那条 `snake`
 的 `pin edge`）。再做之前先照账逐例量过，别按印象动手。

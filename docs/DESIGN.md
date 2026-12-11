@@ -2040,7 +2040,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `foreach` | 展开期的边界；重复交给序列与 `each` |
 | 重名时静默覆盖 | "改错一个名字只能靠眼睛找" |
 | 超短段静默 | `corner` 在那里只提醒 "inadvertent effects" |
-| 未知键只报存在性 | TikZ 的 `pgfkeys` 只报 "I do not know the key"（`pgfkeys.code.tex:1150`），键在这条语句上有没有意义另由作用域管；这里分两种报：键存在但不属于这条语句，与键根本不存在（后者给出最近的键名）。作者写错的通常是键站错了语句，只说键不存在，会把人引到别处找 |
+| 未知键只报存在性 | TikZ 的 `pgfkeys` 只报 "I do not know the key"（`pgfkeys.code.tex:1150`），键在这条语句上有没有意义另由作用域管；这里分两种报：键存在但不属于这条语句，与键根本不存在（后者给出最近的键名）。作者写错的通常是键站错了语句，只说键不存在，会把人引到别处找。`KEY_NAMES` 因此要收齐语言接受的每个键——包括只在 `node_in` 与形状键的读取循环里消费的那些（`shape=` / `borderrotate=` / `split=` / `textwidth=` / `textheight=` / `textdepth=` / `align=` / `cut=` / `face=` / `lower*` / `phase=`）。漏一个，它落在别的语句上就被当成拼错，还会指到不相干的近邻（`shape`→`scale`、`align`→`valign`、`cut`→`out`、`face`→`name`）；`tests/dsl.rs` 的两个测试钉着这张表 |
 | `outer sep` 的默认值 | TikZ 默认半个线宽，锚点落在描边的外沿；这里默认 `0`，要就写 `outersep=`（见「锚点在边框外面」） |
 | `outer sep=auto` | 它按节点被缩放的倍数把半个线宽除回去；这里的 `scale=` 只在 `group` 上，节点没有这个数 |
 | `edge` 算子 | `edges` 是"一个起点挂几条"的那条语句；`edge` 是同一张图的另一种组织，见下 |

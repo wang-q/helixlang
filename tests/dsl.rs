@@ -534,6 +534,49 @@ fn a_real_key_in_the_wrong_statement_is_not_a_typo() {
 }
 
 #[test]
+fn every_accepted_key_is_a_real_key_not_a_typo() {
+    // These keys are read by shapes (`node_in`, the shape-key loops, `grid`),
+    // so they are real in the language. They drifted out of `KEY_NAMES`: on a
+    // statement that does not take them they were reported as unknown keys,
+    // some with a bogus neighbour (`shape`→`scale`, `align`→`valign`,
+    // `cut`→`out`, `face`→`name`). Every one must get the "real key, wrong
+    // statement" message with no suggestion.
+    for key in [
+        "shape",
+        "borderrotate",
+        "split",
+        "textwidth",
+        "textheight",
+        "textdepth",
+        "align",
+        "cut",
+        "face",
+        "lower",
+        "lowermath",
+        "lowerfont",
+        "lowercut",
+        "lowerface",
+        "lowercolor",
+        "phase",
+    ] {
+        let src = format!("line (0, 0) (10, 10) {key}=1;");
+        let msg = err(&src);
+        assert!(msg.contains("不能用在这条语句上"), "{src} → {msg}");
+        assert!(!msg.contains("未知的键"), "{src} → {msg}");
+        assert!(!msg.contains("是不是"), "{src} → {msg}");
+    }
+}
+
+#[test]
+fn a_typo_of_a_late_key_still_gets_its_neighbour() {
+    // The keys added to the table must also work as suggestion targets.
+    let msg = err("line (0, 0) (10, 10) textwidht=1;");
+    assert!(msg.contains("是不是 `textwidth`"), "{msg}");
+    let msg = err("line (0, 0) (10, 10) shap=1;");
+    assert!(msg.contains("是不是 `shape`"), "{msg}");
+}
+
+#[test]
 fn a_rect_in_a_turned_group_keeps_all_four_corners() {
     // The two corners written are *opposite* ones, so their min/max is not the
     // turned shape: a 28×28 square at 30° came out 10.25×38.25 — a rectangle
