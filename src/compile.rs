@@ -2341,7 +2341,7 @@ impl Compiler {
                     });
                 }
                 if let Some(n) = node {
-                    self.push_node(n, gx.apply(mid), gx.degrees());
+                    self.push_node(n, gx.apply(mid), gx.degrees(), font);
                 }
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
                 let shape = span_shape(mid, half, gx, kind, k.lines, sep(xf, &k), tilt);
@@ -2476,7 +2476,7 @@ impl Compiler {
                     });
                 }
                 if let Some(n) = node {
-                    self.push_node(n, gx.apply(mid), gx.degrees());
+                    self.push_node(n, gx.apply(mid), gx.degrees(), font);
                 }
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
                 let shape = span_shape(mid, half, gx, ShapeKind::Ellipse, k.lines, sep(xf, &k), 0.0);
@@ -2740,7 +2740,7 @@ impl Compiler {
                     });
                 }
                 if let Some(n) = node {
-                    self.push_node(n, c, xf.degrees());
+                    self.push_node(n, c, xf.degrees(), font);
                 }
                 // A circle has one radius and no corner, so its frame only
                 // decides which way `label=60` points: the two half-axes are
@@ -4535,21 +4535,21 @@ impl Compiler {
     /// above the baseline against what hangs below. A split node's halves are
     /// a quarter of the frame above and below the middle, which is where
     /// `Node::lines` takes the baseline from.
-    fn push_node(&mut self, n: Node, center: P, turn: f32) {
+    fn push_node(&mut self, n: Node, center: P, turn: f32, font: &Font) {
         let quarter = if n.lower.is_some() {
             n.frame().1 / 4.0
         } else {
             0.0
         };
         let upper = P::new(center.x, center.y + quarter);
-        self.push_part(n.upper, upper, turn);
+        self.push_part(n.upper, upper, turn, font);
         if let Some(lower) = n.lower {
-            self.push_part(lower, P::new(center.x, center.y - quarter), turn);
+            self.push_part(lower, P::new(center.x, center.y - quarter), turn, font);
         }
     }
 
     /// One part of a node's words, its ink centred on `center`.
-    fn push_part(&mut self, part: Part, center: P, turn: f32) {
+    fn push_part(&mut self, part: Part, center: P, turn: f32, font: &Font) {
         let Part {
             body,
             cut,
@@ -4594,7 +4594,7 @@ impl Compiler {
                 let base = (down - up) / 2.0 + gaps;
                 for (k, line) in lines.iter().enumerate() {
                     let (dx, anchor) = match align {
-                        Align::Left => (-w / 2.0, Anchor::West),
+                        Align::Left | Align::Justify => (-w / 2.0, Anchor::West),
                         Align::Center => (0.0, Anchor::Center),
                         Align::Right => (w / 2.0, Anchor::East),
                     };
@@ -4603,6 +4603,20 @@ impl Compiler {
                         center.x + dx * cos - dy * sin,
                         center.y + dx * sin + dy * cos,
                     );
+                    // A justified line goes out word by word, so the stretch
+                    // lands in the gaps the author wrote rather than between
+                    // every pair of letters.
+                    if align == Align::Justify && line.broken && stretches(&line.text) {
+                        let set = Justified {
+                            column: w,
+                            size,
+                            face,
+                            cut,
+                            color,
+                        };
+                        self.push_words(line, pos, turn, set, font);
+                        continue;
+                    }
                     self.push(Item::Text {
                         pos,
                         anchor,
@@ -4626,6 +4640,68 @@ impl Compiler {
                 metrics: set.metrics,
                 parts: set.parts,
             }),
+        }
+    }
+
+    /// One justified line, set word by word to the column's width.
+    ///
+    /// TeX stretches the glue between words and nothing else: the letters keep
+    /// the spacing their font gave them, which is why the line is written as a
+    /// run per word instead of one run told to be wider (`textLength` would
+    /// spread the extra over every pair of letters). The extra goes in equal
+    /// shares, one per gap, as an unadorned interword glue does.
+    fn push_words(
+        &mut self,
+        line: &LabelLine,
+        start: P,
+        turn: f32,
+        set: Justified,
+        font: &Font,
+    ) {
+        let Justified {
+            column,
+            size,
+            face,
+            cut,
+            color,
+        } = set;
+        let words: Vec<&str> = line
+            .text
+            .split(' ')
+            .filter(|word| !word.is_empty())
+            .collect();
+        let gaps = (words.len() - 1) as f32;
+        let space = face.width(font, cut, " ", size);
+        let natural: f32 = words
+            .iter()
+            .map(|word| face.width(font, cut, word, size))
+            .sum::<f32>()
+            + gaps * space;
+        // The column is what the wrap fitted the line into, so the extra is the
+        // width the line left unused. A line that already reaches the column —
+        // or one the numbers say is wider — is set as it stands.
+        let stretch = ((column - natural) / gaps).max(0.0);
+        let (sin, cos) = turn.to_radians().sin_cos();
+        let mut at = 0.0;
+        for (k, word) in words.iter().enumerate() {
+            let w = face.width(font, cut, word, size);
+            let pos = P::new(start.x + at * cos, start.y + at * sin);
+            self.push(Item::Text {
+                pos,
+                anchor: Anchor::West,
+                text: (*word).to_string(),
+                size,
+                color,
+                face,
+                cut,
+                rotate: turn,
+                // The next word's place was worked out from this one's measured
+                // advance, so the viewer is told how wide this word is meant to
+                // be — the same claim a line of several inks makes. The last
+                // word has nothing after it to land inside, and stays as it is.
+                text_length: if k + 1 < words.len() { Some(w) } else { None },
+            });
+            at += w + space + stretch;
         }
     }
 
@@ -6880,15 +6956,41 @@ enum NodeBody {
 struct LabelLine {
     text: String,
     w: f32,
+    /// Whether this line ends where the column ran out — a break this compiler
+    /// made, with more of the same paragraph below it. TikZ's `justify` reaches
+    /// exactly these lines: the last line of a paragraph, and every line the
+    /// author ended with `\\`, keep their ragged right border (TeX gives those
+    /// two an infinite stretch at the end, so the glue between words never
+    /// stretches).
+    broken: bool,
+}
+
+/// What setting one justified line needs: the column it has to reach, and the
+/// type it is set in.
+///
+/// The rest of the block's numbers — the baseline, the line gaps — are the same
+/// for every line and already spent by the time a word is placed.
+#[derive(Clone, Copy)]
+struct Justified {
+    column: f32,
+    size: f32,
+    face: Face,
+    cut: Cut,
+    color: Rgba,
 }
 
 /// Which edge of a box's ink the lines are set against — TikZ's `align`, without
-/// the values that only change how a *broken* right border looks.
+/// the values that only change how a *broken* right border looks (`flush left`
+/// and its two siblings say the same thing here: the breaks are the same, and
+/// the border left over is ragged either way).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Align {
     Left,
     Center,
     Right,
+    /// Both edges flush: the gaps between words grow until the line reaches the
+    /// column. TikZ's `justify` — `pgfmanual-en-tikz-shapes.tex:1057-1067`.
+    Justify,
 }
 
 /// `textheight=` / `textdepth=`: how tall the words' box is, in pixels.
@@ -7035,6 +7137,7 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
                     "left" => Some(Align::Left),
                     "center" => Some(Align::Center),
                     "right" => Some(Align::Right),
+                    "justify" => Some(Align::Justify),
                     _ => None,
                 },
                 _ => None,
@@ -7045,7 +7148,7 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
                     note.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "`align=` 收 `left` `center` `right`：几行字靠哪一边"
+                        msg: "`align=` 收 `left` `center` `right` `justify`：几行字靠哪一边"
                             .into(),
                     });
                     return None;
@@ -7164,7 +7267,7 @@ fn part_in(
         // if the author drew one, and TeX drops them too.
         let parts: Vec<&str> = body.split("\\n").collect();
         let last = parts.len() - 1;
-        let mut texts: Vec<String> = parts
+        let texts: Vec<String> = parts
             .iter()
             .enumerate()
             .map(|(i, part)| {
@@ -7183,32 +7286,47 @@ fn part_in(
         // A written `textwidth=` breaks every paragraph to that column. `\n`
         // still forces a break, and each forced line is broken on its own: the
         // author asked for that break, not for a paragraph.
-        if let Some(width) = textwidth {
-            let mut wrapped: Vec<String> = Vec::new();
-            for one in &texts {
-                match wrap_line(face, font, cut, size, one, width) {
-                    Ok(mut pieces) => wrapped.append(&mut pieces),
-                    Err((word, w)) => {
-                        note.push(Diag {
-                            line: k.line,
-                            col: k.col,
-                            msg: format!(
-                                "`textwidth=` 放不下 `{word}`：它要 {w:.1}，这一列只有 {width:.1}"
-                            ),
+        //
+        // Every piece of a paragraph but its last ends where the column ran
+        // out; that is the break `align=justify` stretches, and the reason a
+        // last line and a written break are not stretched (see `LabelLine`).
+        let mut lines: Vec<LabelLine> = Vec::new();
+        match textwidth {
+            Some(width) => {
+                for one in &texts {
+                    let pieces = match wrap_line(face, font, cut, size, one, width) {
+                        Ok(pieces) => pieces,
+                        Err((word, w)) => {
+                            note.push(Diag {
+                                line: k.line,
+                                col: k.col,
+                                msg: format!(
+                                    "`textwidth=` 放不下 `{word}`：它要 {w:.1}，这一列只有 {width:.1}"
+                                ),
+                            });
+                            return None;
+                        }
+                    };
+                    let last = pieces.len() - 1;
+                    for (i, piece) in pieces.into_iter().enumerate() {
+                        lines.push(LabelLine {
+                            w: face.width(font, cut, &piece, size),
+                            text: piece,
+                            broken: i < last,
                         });
-                        return None;
                     }
                 }
             }
-            texts = wrapped;
+            None => {
+                for text in &texts {
+                    lines.push(LabelLine {
+                        w: face.width(font, cut, text, size),
+                        text: text.clone(),
+                        broken: false,
+                    });
+                }
+            }
         }
-        let lines: Vec<LabelLine> = texts
-            .iter()
-            .map(|text| LabelLine {
-                w: face.width(font, cut, text, size),
-                text: text.clone(),
-            })
-            .collect();
         // The box is the widest line, and the first line's ascent plus the last
         // line's descent: the breaks in between are whole line gaps. A written
         // width is kept even when every line is shorter — that is what the
@@ -7377,6 +7495,16 @@ fn wrap_line(
         start = end;
     }
     Ok(out)
+}
+
+/// Whether a line has a gap for `align=justify` to widen.
+///
+/// The gaps are the spaces between words, so a line of one word offers none —
+/// and neither does a line of Chinese, which this language breaks between
+/// characters: there is no glue to stretch, and the line keeps its ragged
+/// border, as TeX's does when the interword glue is missing.
+fn stretches(line: &str) -> bool {
+    line.split(' ').filter(|word| !word.is_empty()).count() > 1
 }
 
 /// Whether a line may end after `a` and begin again at `b`.

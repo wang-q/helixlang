@@ -1,9 +1,9 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮给标注自己那串键补了四样：`draw`（画一圈框）、`inset=`、`width=`，以及把位置角度
-量在纸面上的 `absolute`；同时改正了上一轮的一条错判——标注并不跟形状的角转。17 章 106 / 22 →
-109 / 19。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮收 `align=justify`（17 章涨 1，110 / 18），并把账里最大的一项
+`remember picture` / `current page`（8 例）判成不做——那八张图的坐标都在页与正文里。仓库没有
+远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -34,9 +34,10 @@
   四条边与四个角上，多边形的 `base_west` / `base_east` / `mid_west` / `mid_east` 也落在斜边上；
   `borderrotate=` 只转边框、字留在原处（与 `rotate=` 叠着走，只对多边形收）；框里的字
   `text=`（`\n` 分行、`textwidth=` 折行、`textheight=` / `textdepth=` 写下字盒的高与深、
-  `align=`）、`math=`、`cut=` / `face=` / `font=` / `color=`；圆还能拆成两半：`circle … split
-  text="state" lower="output"`，下半段自带 `lowermath=` 与 `lowerfont=` / `lowercut=` /
-  `lowerface=` / `lowercolor=`（§2.5「拆开的圆」）。
+  `align=` 的四个词 `left` / `center` / `right` / `justify`）、`math=`、`cut=` / `face=` /
+  `font=` / `color=`；圆还能拆成两半：`circle … split text="state" lower="output"`，下半段
+  自带 `lowermath=` 与 `lowerfont=` / `lowercut=` / `lowerface=` / `lowercolor=`（§2.5
+  「拆开的圆」）。
 - **标注**：`label=` / `labelmath=` / `pin=` / `pinmath=`，位置写角度或方位名，字自己朝外；
   `labeldistance=` / `pindistance=`（默认 `3ex`，随字号走）。值前面还能写一串自己的键
   （§2.5「标注自己的样子」）：一层墨（裸的调色板名或 `#rrggbb`，也可以 `color=`）、
@@ -84,39 +85,39 @@
 
 ## 这一轮
 
-**标注自己那串键补了四样，并改正上一轮的一条错判：给标注画框的 `draw`、字到框的 `inset=`、
-框的线宽 `width=`，以及把位置角度量在纸面上的 `absolute`。17 章 106 / 22 → 109 / 19。**
+**`align=justify` 落地，17 章 109 / 19 → 110 / 18；账里最大的那项 `remember picture` /
+`current page`（8 例）判成不做。**
 
-- 错判在这一处：上一轮写的是"标注的字跟着形状转"。量了手册第 251 页的 PDF 矢量才知道推反了：
-  `main node` 那一行的方向是 `(0, −1)`，红 `R` 是 `(1, 0)`。TikZ 的 `label` 在
-  `append after command` 里另起一个 node（`tikz.code.tex:770-820`），主 node 的转角到不了它。
-  现在标注的转角取语句那一层（`xf.degrees()`），所以 `group rotate=` 仍带着它转，形状的
-  `rotate=` 只换位置。
-- 挂上去的那一边也改成按纸面方向挑（`tikz.code.tex:803-816` 的 `\tikz@auto@anchor`：边框点
-  与中心的差归一化后按象限取锚），所以转了 30° 的形状上写 `label=east`，标注落在纸上的东南
-  角一侧。`absolute` 是同一件事的另一半：位置角度改从纸面量，边框点也按纸面方向取。
-- `draw` 画的框是字盒子四边各留 `字号 / 3`——TikZ 的 `inner sep` 初值 `.3333em`
-  （`pgfmoduleshapes.code.tex:888-889`）。写了框，字往里让一个 `inset`，框的近边落在边框点
-  上：挂上去的是一整个 node，不是一段字，`name=` 因此读到框的盒子。`inset=` / `width=` 只
-  对写了 `draw` 的标注收，单写各报一句自己的话；`absolute` 是裸标志，不收 `auto`。
-- 文档：`DESIGN.md` 新增「标注站得直，可以有自己的框」，删掉旧口径那句；`HELIXLANG.md` §2.5
-  的选项表加四行、两条规矩改写；`topics/nodes.md` 新增「标注也能有自己的框」与
-  `fig mark-frame`（两张 `rotate=-80` 的框并排，右图多写 `absolute`，两张的字都是正的）。
-- 测试：`tests/mark_opts.rs` 14 → 21 条，其中一条是旧的 `…_turns_with_it` 改名反转成
-  `a_label_on_a_turned_box_stands_up`，另加七条（框、`inset=`/`width=`、名字读到框、
-  第 250 页那一对、组里跟着转、没框时写 `inset=` 报错）。
-- 账：`The Label Option` 7 | 5 | 2 → 7 | 7 | 0，`The Quotes Syntax` 10 | 9 | 1 → 10 | 10 | 0，
-  17 章 106 / 22 → 109 / 19。`The Pin Option` 仍是 4 / 1（缺的那例要蛇形装饰）。
+- 撑开的是**词间的空档**，不是字母之间：一条对齐的行写成若干个 `Item::Text`，每个词自己一个
+  位置，多出来的宽度平分给这一行的每个空档（`Compiler::push_words`）。另一条路是给整行一个
+  `textLength`，但 `lengthAdjust="spacing"` 摊的是每一对字母，一行字会被"拉开字距"。
+  除最后一个词，每个词都带上自己量出来的宽度，下一个词的位置才不会在别人的字体里塌掉。
+- **不撑的两处与 TeX 同源**：一段的最后一行（TeX 的 `\parfillskip`）与写下的 `\n` 断出来的
+  行（`\\` 的 `\hfil`）。`LabelLine` 因此多一个 `broken` 字段，它记的是"这一行后面还有"，
+  不是"这一行短"。没有 `textwidth=` 就没有折行，`justify` 与 `left` 一样；一个词独占一行、
+  一行全是汉字（没有空档）也撑不起来。
+- 账：`Text Parameters: Alignment and Width` 13 / 3 → 14 / 2，17 章 109 / 19 → 110 / 18。
+  手册那一例在第 234 页（`pgfmanual-en-tikz-shapes.tex:1061-1067`），断点与手册那张不同
+  （字号、字体、折行都是这边的），框宽、列宽、每行顶两边、末行不齐这四件事一样。
+- `remember picture` 与 `current page` 判成**不做**：那八张图（`:2846-2993`，第 259–261 页）
+  没有一张是独立的一幅，坐标都在页与正文里；`overlay` 那一半已有等价写法（`bbox` 写下纸），
+  缺的是另一个坐标系。理由写进 `DESIGN.md` 的「刻意不跟」与核对记录，账里单起了一段。
+- 文档：`DESIGN.md` 新节「`align=justify`：撑开的是词间的空档」+ 核对两行 + 两处改口；
+  `HELIXLANG.md` §2.5 的 `align` 段与键表；`topics/nodes.md` 新增「两端对齐」与 `fig justify`
+  （`HXS_FILL` 重出）；09 与 `HANDOFF.md`。
+- 测试：`tests/justify.rs` 10 条（两边、词序、空档一样宽、段末与 `\n` 不撑、一个词、汉字、
+  没有列宽、转过 90°、词表、手册那个框）。
 
 ## 还差的
 
 - **标注只剩两层默认样式**：`every label` / `every pin edge`（1 例，第 252 页那条蛇形的
   `pin edge` 要 `decoration={snake}`，这里只有 `zigzag`），与只有两行才有分别的 `centered`
-  （标注本来就只有一行）。某一处标注的样子已经全收（墨、锚、名字、框、`absolute`、
-  `pindistance=`、`pinedge=`）。
+  （标注本来就只有一行）。某一处标注的样子已经全收。
 - **15 章剩下的七例**：`tips` 与箭头形状（2）、`shading=radial`（1，那一行不在
   `codeexample` 里，做出来一例不涨）、页面级的 clip 与 fading（2）、径向的 `path fading`
   （1，还连带两块瓦片）、外部图片（1）。
+- **17 章剩下的排版与别的**：`tabular`（1）、`node halign header`（1）、`foreach` 自己（2）、
+  `execute at begin node`（1）。
 - **`[relative]` 之外 13 章那五处都是机制**：barycentric、`(名字.tangent cs:…)`、自定义坐标系、
   通用交点、把 `turn` 写进 `arc` 与 `curve` 的控制点。
 - **14 章 `current subpath start`（1）**：一个坐标层的名字，与 `let` 同一族。
@@ -125,11 +126,10 @@
   这里一直是零）。
 - **两支正文字形的尖（16 章 10 例）**：`Computer Modern Rightarrow` 与 `Classical TikZ
   Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字。
-- **另几个输出模型**：`remember picture` 与 `current page`（8）、页面级 fading（2）、动画（1）、
-  外部图片（1）、图案库其余十七种（20 种收了 3）。
+- **另几个输出模型**：页面级 fading（2）、动画（1）、外部图片（1）、图案库其余十七种（20 种
+  收了 3）。
 - **`paths` 的影子不跟 `opacity=` 淡**（与别的图元同一条），**`point` 不查样式键**、
-  **`KEY_NAMES` 漂了**：`shape=`、`borderrotate=`、`split=`、`textwidth=` 仍不在表里
-  （这一轮补了 `draw` 与 `absolute`）。
+  **`KEY_NAMES` 漂了**：`shape=`、`borderrotate=`、`split=`、`textwidth=` 仍不在表里。
 - **`HELIXLANG.md` §9.1 那两条与现在 PDF 的口径对不上**（都还写着"等 `pdf.rs`"）。
 - **`HELIXLANG.md` §3.1 与 09 的账里还写着"1pt = 4/3、1mm = 3.78"**，而代码里是
   `PT = 60×2.54/72.27`（1pt = 2.1088 px）、`MM = 6`。两处旧数要不要改，先定哪一边是对的。
@@ -137,22 +137,22 @@
 
 ## 下一轮的候选
 
-账里现在最大的一处是 17 章的 `remember picture`（8 例，要先把图与页的坐标分开），那是最费事的
-一件：现在的坐标系只有图自己那一层，`current page` 要另一层，`overlay` 还要"不占纸面的位置"。
+账里能涨例子的只剩几处小的。**15 章径向的 `path fading`**（第 188 页第四个）连带两块瓦片
+（`horizontal lines`、`crosshatch dots`），要先把瓦片体系扩一遍，然后两坡
+（`circle with fuzzy edge`、`fuzzy ring`）与那五层叠起来的按钮一起做，涨 1。
 
-其次是 15 章径向的 `path fading`（第 188 页第四个）：那一例还连带两块瓦片
-（`horizontal lines`、`crosshatch dots`），少一样都画不出同图，所以不单成一味地做径向那两支
-坡；这一项要先把瓦片体系从头扩一遍。
+**17 章的 `tabular`**（1 例）：第 236 页那张表，要"框里排一张表"，行高列宽由表自己定。这一
+条比 `justify` 大得多，要先定语法（`table=` 收一段 TSV？）。
 
-再往下是小的三件，各是一两处：上面「两处小账」那两条，与 `KEY_NAMES` 里漂掉的四个键
-（`shape=` / `borderrotate=` / `split=` / `textwidth=`）。
+再往下是三件小的：`KEY_NAMES` 里漂掉的四个键（`shape=` / `borderrotate=` / `split=` /
+`textwidth=`，半小时的事）、`Implies` 的 tip end、`current path bounding box`。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
 `preaction` / `postaction` 这两个键、`transform shape` 这个键、`trim top` / `bottom`、
 `x=` / `y=` / `z=` 与 `xyz` 三套坐标系、路径里的作用域与 `current point is local`、`foreach`、
-`quotes` 那层引号语法（`"X" red` 写成 `label=[red]"X"`）
-（`DESIGN.md` 的「刻意不跟 TikZ 的地方」与「盒子里的多边形」，`HELIXLANG.md` §2.7）。
+`quotes` 那层引号语法、`remember picture` / `current page`（`DESIGN.md` 的「刻意不跟 TikZ 的
+地方」，`HELIXLANG.md` §2.7）。
 
 ## 验收
 
@@ -160,7 +160,7 @@
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那九条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 251 --panels          # 对照手册时
+$ python tools/manual.py 234 --panels          # 对照手册时
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -168,12 +168,12 @@ $ python tools/manual.py 251 --panels          # 对照手册时
 ## 材料
 
 - 手册页号按 3.1.12 起算，第 13 章是 136–152 页；各章范围与源码文件名在 `09-chapter-account.md`。
-  `python tools/manual.py 137` 渲一页，`--panels` 只裁示例面板，`--find "…"` 搜词，依赖
+  `python tools/manual.py 234` 渲一页，`--panels` 只裁示例面板，`--find "…"` 搜词，依赖
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`frontendlayer/tikz/tikz.code.tex:770-820`、`:890-905`（`label` 是另起的
-  node）、`:803-816`、`:4486-4522`（挂边按纸面方向挑）、`modules/pgfmoduleshapes.code.tex:888-889`
-  （`inner sep` 的 `.3333em`），以及手册第 250 页（`absolute` 那一对）与第 251 页（红 R 是正
-  的）的矢量坐标。都在 `DESIGN.md` 的核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-shapes.tex:1057-1071`（`justify` 的两条路与"排得很糟"
+  那句）、`:2846-2993`（`remember picture` 与 `current page` 两节），以及手册第 234 页
+  （那个黄框断成四行、前两行的 `demon-` 还断了字）与第 259–261 页的矢量。都在 `DESIGN.md`
+  的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

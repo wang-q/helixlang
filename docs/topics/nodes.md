@@ -600,6 +600,44 @@ rect (120, 60) textwidth=110 text="一个节点是一个形状加一段字。" i
 </svg>
 <!-- /fig -->
 
+### 两端对齐
+
+`align=justify` 把每一行撑到列的两边，撑开的是词与词之间的空档。下面两个框装同一句、同一个
+列宽，断点也一样：上框的右沿是毛的，下框除了最后一行，每一行都顶到框的内边。多出来的宽度
+平分给这一行的每一个空档，字母的间距不动——TeX 拉的是词间胶。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+rect (120, 140) textwidth=176 inset=12 text="This is a demonstration text for showing how line breaking works." align=left stroke=text_dim;
+rect (120, 56) textwidth=176 inset=12 text="This is a demonstration text for showing how line breaking works." align=justify stroke=text_dim;
+```
+
+<!-- fig justify -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -180 240 180" width="240" height="180">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<rect x="20" y="-173.6" width="200" height="67.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="32" y="-149.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">This is a demonstration text for</text>
+<text x="32" y="-135.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">showing how line breaking</text>
+<text x="32" y="-120.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">works.</text>
+<rect x="20" y="-89.6" width="200" height="67.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="32" y="-65.6" textLength="22.01" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">This</text>
+<text x="59.3" y="-65.6" textLength="8.23" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">is</text>
+<text x="72.83" y="-65.6" textLength="6.43" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">a</text>
+<text x="84.55" y="-65.6" textLength="78.86" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">demonstration</text>
+<text x="168.71" y="-65.6" textLength="19.55" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">text</text>
+<text x="193.55" y="-65.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">for</text>
+<text x="32" y="-51.2" textLength="44.39" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">showing</text>
+<text x="90.83" y="-51.2" textLength="22.84" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">how</text>
+<text x="128.1" y="-51.2" textLength="19.27" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">line</text>
+<text x="161.81" y="-51.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">breaking</text>
+<text x="32" y="-36.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">works.</text>
+</svg>
+<!-- /fig -->
+
+最后一行留着不齐的右沿，写下的 `\n` 断出来的行也一样：这两处后面还有空档吃不掉的余量。
+没有 `textwidth=` 就没有折行，`justify` 这时与 `left` 没有分别；一个词独占一行、或一行全是
+汉字（没有空档），也没有可撑的地方。
+
 ### 切面
 
 `cut=` 说框里的字用哪个切面：`plain`（默认）、`bold`、`italic`、`bold-italic`。加粗换同一族
@@ -1241,9 +1279,9 @@ text (b, 0.5) "默认" above=10 anchor=base sloped;
 - **标注的两层样式。** `every label` / `every pin edge` 这两层默认样式，`label position=` 与
   `absolute`（角量在纸面上），`centered`（要给两行才有分别）。位置、距离、字、颜色、锚、
   名字与引脚那条线的样子都收（上文「标注自己的样子」）。
-- **块排版。** `align=justify` 要把行里的空格撑开，`tabular` 要一张表，`\matrix` 要一串
-  节点，`node halign header` 要一个表头。宽度已经能写了（上面「折到多宽」），`flush left` /
-  `flush right` / `flush center` 就是 `align=` 加宽度。
+- **块排版。** `tabular` 要一张表，`\matrix` 要一串节点，`node halign header` 要一个表头。
+  宽度与两端对齐已经能写（上面「折到多宽」与「两端对齐」），`flush left` / `flush right` /
+  `flush center` 就是 `align=` 加宽度。
 - **多部分节点。** `circle split`、`nodepart`，以及给每一部分各一个字体。
 - **形状库的其余几样。** `shape aspect` 与 `shape border uses incircle` 改的是尺寸，写
   `size=` / `inset=` 就是同一张图；梯形的两个角度键写死 60°；飞镖自己那几个锚点（`tip`、

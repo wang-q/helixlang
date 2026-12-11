@@ -37,7 +37,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 14 Syntax for Path Specifications | 55 | 31 | 24 |
 | 15 Actions on Paths | 75 | 68 | 7 |
 | 16 Arrows | 111 | 100 | 11 |
-| 17 Nodes and Edges | 128 | 109 | 19 |
+| 17 Nodes and Edges | 128 | 110 | 18 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -463,13 +463,13 @@ R 是 `(1,0)`，标注是另起的 node，形状的转角到不了它）、`[red
 按缺口分：
 
 - **另外的输出模型**：动画（`begin on=click`，1）、`remember picture` 与 `current page`
-  （8）、`node also` / `late options`（2）、非线性变换（1）。
+  （8，判过不做，见下）、`node also` / `late options`（2）、非线性变换（1）。
 - **形状库里没有的形状**：这一节清零——`diamond`、`isosceles triangle`、`dart` 与
   `trapezium` 四个都是 `shape=` 的值，边框自己转是 `borderrotate=`；`shape aspect` 与
   `shape border uses incircle` 判成写法糖（写 `size=` / `inset=`），梯形的两个角度键写死
   60°（`DESIGN.md` 的「还没有的」）。
-- **字的排版**：`align=justify`（1）、`tabular`（1）、`node halign header`（1）。
-  `text width=` 与折行已经落地，`text height=` / `text depth=` 也落地，`flush left` /
+- **字的排版**：`tabular`（1）、`node halign header`（1）。`text width=` 与折行已经落地，
+  `text height=` / `text depth=` 也落地，`align=justify` 这一轮落地（见下），`flush left` /
   `flush right` / `flush center` 用 `align=` 加宽度写出来是同一张图。
 - **标注的两层样式**：`every label` 与 `every pin edge`（1：第 252 页那条蛇形的线要
   `every pin edge` 的 `decoration={snake}`，这里只有 `zigzag`）、`centered`（只有两行才有
@@ -477,10 +477,29 @@ R 是 `(1,0)`，标注是另起的 node，形状的转角到不了它）、`[red
   `pindistance=` `pinedge=`），引号写法判成同一张图，见上面两段。
 - **别的**：`foreach` 自己（2）、`execute at begin node`（1）。
 
+`align=justify` 落地之后 17 章涨 1：`Text Parameters: Alignment and Width` 那一例是手册第 234
+页的黄色框（`\node[fill=yellow!80!black,text width=3cm,align=justify]{This is a demonstration
+text …}`，`pgfmanual-en-tikz-shapes.tex:1061-1067`），写成 `rect … textwidth=180
+align=justify text="…"` 是同一个框、同一段字：框宽是 180 加两边各一份 `inset`，除最后一行
+之外每行都顶到框的内边，最后一行留着毛边。断点与手册那张不同（那个框里是 10pt 的 LaTeX
+正文，这里 12 个逻辑像素的字，折行由 `wrap_line` 自己算，`demonstration` 也不会断字），按这
+一章一直用的口径——"同一张图"判的是框、列宽、对齐与末行不齐这几件事，字由两边的排版各自排。
+这一节因此是 14 / 2，17 章是 110 / 18。
+
+`remember picture` 与 `current page` 那 8 例（`pgfmanual-en-tikz-shapes.tex:2846-2993`，
+第 259–261 页）这一轮判成**不做**，不是排在缺口里的一件。那两节的图没有一张是独立的一幅：
+前两张是标着 `code only` 的内联小图，节点就写在正文的句子里（红圆与蓝方块夹在字行中间）；
+第三张自己说"尺寸为零，箭头画在它的范围之外"——两个端点正是正文里那两个内联节点；第四张
+的 `n1` / `n2` 也在正文里，`Big circle` 只是那一段里的一个框。`current page` 那三张把东西
+钉在页角与页心（第 260 页下半页那张粉框就落在页面左下角）。画得出它们先要有"一页纸"与正文
+的排版，而这里的出口是一幅图：纸是墨量出来的，坐标只有图自己那一层。`overlay` 那一半倒是
+已经有等价写法（`bbox` 把纸写下来，之后画的墨不进尺寸），缺的是它另一半——另一个坐标系。
+理由并进 `DESIGN.md` 的「还没有的」。
+
 「字的排版」那 6 例（手写 `\\` 断行那几例）以前要一个框加两条 `text` 才拼得出来，现在一条
 `rect … text="a\nb" align=…` 就够；账不因为这件事动，因为画出来的是同一张图。
 
-能画的 109 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
+能画的 110 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
 路径上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处正是
 `docs/topics/nodes.md` 的三节；边与路径本身在 `paths.md` 里。
 
