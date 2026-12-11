@@ -443,6 +443,36 @@ bend (130, 32) (224, 32) angle=45 looseness=0.12 mindist=22 stroke=warm width=2;
 弦 94 长，臂只有 4.4，灰那条几乎就是直线；`mindist=22` 把两臂抬到 22，同样两个角度就画出
 一段弧。
 
+### 绕回自己
+
+两端写同一个形状，`bend` 画的是一条从边界出去、再落回边界的路径。弦没有长度，`out=` 与
+`in=` 于是不从弦量，改从横轴量：两端各是形状边界上朝那个角的一点，两个控制点沿同样的
+两个角伸出去。TikZ 的 `loop` 算的是同一件事，同一个节点写成 `(q.105)` 与 `(q.75)`
+（`tikzlibrarytopaths.code.tex:373`）；它的样式另写了松紧 8 与最短 5mm（`:364-370`），控制点
+到端点的距离因此是两点之间那条弦的 8 × 0.3915 倍。
+
+```hxs
+rect (0, 0) (240, 150) fill=bg;
+circle (120, 75) r=26 width=1.6 name=q;
+bend (q) (q) out=105 in=75 looseness=8 arrow=end width=2;
+bend (q) (q) out=285 in=255 looseness=8 arrow=end width=2;
+```
+
+<!-- fig loop -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -150 240 150" width="240" height="150">
+<rect x="0" y="-150" width="240" height="150" rx="0" fill="#04060a"/>
+<circle cx="120" cy="-75" r="26" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 113.27 -100.11 C 102.36 -140.83, 137.64 -140.83, 126.73 -100.11" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 126.73 -100.11 L 133.37 -108.69 L 125.26 -110.86 Z" fill="#f2f7ff"/>
+<path d="M 126.73 -49.89 C 137.64 -9.17, 102.36 -9.17, 113.27 -49.89" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 113.27 -49.89 L 106.63 -41.31 L 114.74 -39.14 Z" fill="#f2f7ff"/>
+</svg>
+<!-- /fig -->
+
+上面那个环从圆的 105° 出去、75° 回来，两个角都是纸上的角，与两点之间的方向无关；下面那个把
+两个角换到 285° 与 255°，环挂在另一侧。两个角写成同一个数时两端落在同一处，那句话没有环可画，
+报错。
+
 ### 抛物线
 
 `parabola` 是一条 `y = x²`：顶点上切线水平，两边各自是一段抛物线。TikZ 的 `parabola` 也把

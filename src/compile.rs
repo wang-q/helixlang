@@ -1330,6 +1330,13 @@ impl Compiler {
                 let b = self.silent_follow(to, xf, a)?;
                 let shape_a = self.shape_named(from);
                 let shape_b = self.shape_named(to);
+                // Two ends on one spot with the same angle at both: the two
+                // border points are one point, so there is neither a chord nor
+                // a loop to draw. The emit pass is where that speaks; here the
+                // path table only has to leave the statement out.
+                if a == b && *out_deg == *in_deg {
+                    return None;
+                }
                 let (p0, c1, c2, p3) = bend_curve(
                     a,
                     b,
@@ -1769,6 +1776,19 @@ impl Compiler {
                 let b = self.follow(to, xf, a, line);
                 let shape_a = self.shape_named(from);
                 let shape_b = self.shape_named(to);
+                // Two ends on one spot with the same angle at both: the two
+                // border points are one point, so there is neither a chord nor
+                // a loop to draw. A loop leaves by one direction and comes back
+                // by another.
+                if a == b && *out_deg == *in_deg {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "`bend` 的两端在一处时 `out=` 与 `in=` 要写两个不同的角：一端出去、一端回来"
+                            .to_string(),
+                    });
+                    return;
+                }
                 let (p0, c1, c2, p3) = bend_curve(
                     a,
                     b,
@@ -6969,6 +6989,13 @@ struct Reach {
 /// lifted to `min_dist` — PGF's floor, applied after the multiplication
 /// (`tikzlibrarytopaths.code.tex:207-220`), so a tight looseness still leaves a
 /// curve wide enough to see.
+///
+/// Two ends on one spot have no chord to measure those angles from. They are
+/// read from `+x` instead, and each end becomes the shape's border in its own
+/// direction: with a shape at both ends that is a loop, which is how TikZ
+/// spells a self-edge (`q1.105` to `q1.75`,
+/// `tikzlibrarytopaths.code.tex:364-373`). Without a shape there is no border
+/// to leave from, and the path stays the point it was.
 fn bend_curve(
     a: P,
     b: P,
@@ -6980,23 +7007,41 @@ fn bend_curve(
 ) -> (P, P, P, P) {
     const LOOSENESS: f32 = 0.3915;
     let (dx, dy) = (b.x - a.x, b.y - a.y);
-    if dx == 0.0 && dy == 0.0 {
-        return (a, a, a, a);
-    }
-    let phi = dy.atan2(dx);
     // `bend left` turns the path counter-clockwise out of the chord, so the
     // near end is met `out` away from it and the far end `in`; `out=` / `in=`
     // say the same two angles one at a time, and `bend left=a` is `in = 180 − a`.
     let out = out_deg.to_radians();
     let far = in_deg.to_radians();
     let dir = |t: f32| (t.cos(), t.sin());
-    let start = match shape_a {
-        Some(shape) => shape.border_dir(dir(phi + out)),
-        None => a,
-    };
-    let end = match shape_b {
-        Some(shape) => shape.border_dir(dir(phi + far)),
-        None => b,
+    let (start, end, coincident) = if dx == 0.0 && dy == 0.0 {
+        // Both ends on one spot: there is no chord for the two angles to be
+        // measured from, so they are read from `+x` and each end is the shape's
+        // border in its own direction. Two ends on one shape then leave and come
+        // back — a loop. TikZ writes a self-edge exactly this way, as `q1.105`
+        // to `q1.75` (`tikzlibrarytopaths.code.tex:364-373`), and its two
+        // control points are shifted by the absolute angles, not by the angles
+        // off a chord the way `bend left` does it. Without a shape at both ends
+        // there is no border to leave from, and the path stays the one point it
+        // was.
+        match (shape_a, shape_b) {
+            (Some(sa), Some(sb)) => {
+                (sa.border_dir(dir(out)), sb.border_dir(dir(far)), true)
+            }
+            _ => return (a, a, a, a),
+        }
+    } else {
+        let phi = dy.atan2(dx);
+        (
+            match shape_a {
+                Some(shape) => shape.border_dir(dir(phi + out)),
+                None => a,
+            },
+            match shape_b {
+                Some(shape) => shape.border_dir(dir(phi + far)),
+                None => b,
+            },
+            false,
+        )
     };
     // The frame is built on the two ends, not on the two centres: they are what
     // the curve actually runs between.
@@ -7005,7 +7050,9 @@ fn bend_curve(
     if span == 0.0 {
         return (start, start, start, start);
     }
-    let psi = ey.atan2(ex);
+    // A loop has no chord, so its two angles already point where they point;
+    // everywhere else they sit off the line between the ends.
+    let psi = if coincident { 0.0 } else { ey.atan2(ex) };
     let base = LOOSENESS * span;
     let reach_out = (base * reach.near).max(reach.min);
     let reach_in = (base * reach.far).max(reach.min);

@@ -466,6 +466,22 @@ SVG 的框算：方向是 `(sin θ, cos θ)`，梯度轴穿过框心、长度取
 `looseness=0.1` 的贝塞尔配上 `mindist` 会从几乎直线变成一段弓。三个键都没乘进 `width`，
 它们说的是几何，与线宽无关。
 
+### 两端在一处：`bend` 画一个环
+
+`bend (q) (q)` 的两端是同一个形状，弦没有长度，`out=` / `in=` 也就无从"从弦量"。这时两个角
+改从横轴量，两端各落在形状边界上朝那个角的一点；控制点的方向还是那两个角，距离还是
+`0.3915 × 两端之间 × 松紧`，`mindist=` 还是下限。除了"从哪里量"，别的都没有变。
+
+TikZ 的自环算的是同一件事：`\tikz@to@modify` 把同一个节点写成 `q.105` 与 `q.75`
+（`tikzlibrarytopaths.code.tex:142-146`、`:373`），PGF 拿这两个锚点当两个端点；不写
+`relative` 的 `to` 按**绝对角**挪控制点（`:225-230`），所以环的方向由样式里的两个角定死，
+与两点之间的方向无关。松紧 8 与最短 5mm 也写在那条样式里
+（`:364-370`），不是几何本身的一部分。
+
+两端在一处而只有一端写着形状时没有边界可落，路径仍是那一个点，按「一点上的尖」办；两个角
+写成同一个数时两端落在同一处，那句话没有环可画，报错——静默画一个点会让"环没张开"看起来
+像"环很小"。
+
 ### 椭圆：同一个盒子，换一条曲线
 
 TikZ 的 `ellipse` 有两层：`ellipse (2cm and 1cm)` 是路径算子，写两条半轴；
@@ -1548,6 +1564,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | --- | --- |
 | 页面级的裁剪 | `group clip=` 裁的是一组图元；图超出 `size` 时仍由调用方按 `size` 摆位、超出部分溢出 |
 | shading 的其余形状 | 只有线性的两色渐变（`fill=a..b`，方向 `shadeangle=`）；`ball`、`radial` 与内外两层色要另一条 paint server |
+| `shade` 这个词 | 默认那条坡就是 `#808080` 到白，写 `fill=#808080..#ffffff` 是同一张图（第 183 页量过，见核对记录）；收这个词等于给一个面添第二种说法 |
 | `red!20` 的混色写法 | 混色只有值位置上那一处：`mix(甲, 乙, 量)`，参数是颜色名或 `#rrggbb`。`!` 是 xcolor 的简写，收它要先把 xcolor 那十几个名字搬进调色板；`red!20` 写成 `mix(#ffffff, #ff0000, 0.2)` 已经是同一个数（`#ffcccc`），两刀是两重 `mix` |
 | pattern | 输出白名单里没有；加进来要把 SVG 的 `<pattern>` 纳入 IR |
 | 透明度组、滤镜 | `opacity` 是逐图元属性，组隔离不做 |
@@ -1576,9 +1593,10 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 `edge` 那一节（257 页）的基本语法四例，起点都是节点的中心或一条路径的末端，`edges` 直接画
 得出来：重画的第一例（四个字母与六条边），五个箭头的落点与那条虚线都对得上，图在
 `topics/paths.md` 的「挂几条」。标注与摆位那节开头两例（四个圆点串成一条链）要的是
-`circle`、`edges` 与两条 `text`。剩下一例是自动机里的 `loop above`，缺的是那套样式与形状，
-不是 `edge`。唯一对不上的是 TikZ 可以把 `edge` 挂在主路径中间的任意坐标后面；在"一条路径
-一条语句"里，那是另写一条 `edges`，画的还是同一张图。
+`circle`、`edges` 与两条 `text`。自动机那一例（两个自环）现在画得出：`loop above` 的环就是
+`bend (q) (q)`，见「两端在一处」；这一组缺的只剩 `edge` 上的引号那五例。唯一对不上的是 TikZ
+可以把 `edge` 挂在主路径中间的任意坐标后面；在"一条路径一条语句"里，那是另写一条 `edges`，
+画的还是同一张图。
 
 `label=` 与 `pin=` 改判为**键**，而且判成写法糖：形状语句在画完自己的框之后，按标注的位置
 算出一个边框点，把一段字推在那里（`pin` 再加一条到字的细线）。IR 里多出来的就是一条 `text`
@@ -1678,6 +1696,8 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `pos=` | `pgfmanual-en-tikz-shapes.tex:1866` | 挂在**上一段**上；0 是上一个坐标，1 是当前坐标 |
 | `markings` 的 `at position` | `pgfmanual-en-library-decorations.tex:730` | 按 "a factor of the total path length"；负值从末端算；超过 1 不画 |
 | `bend left` | `frontendlayer/tikz/libraries/tikzlibrarytopaths.code.tex:204-221`、`:252-345` | 两端各落在"弦转过弯角"的射线上；控制点 `0.3915 × 距离 × 该端松紧`，两臂都不短于 `min distance`；`bend left=a` 就是 `out=a, in=180−a, relative`（`pgfmanual-en-library-edges.tex:114`） |
+| `loop` 的两端 | `frontendlayer/tikz/libraries/tikzlibrarytopaths.code.tex:142-146`、`:225-230`、`:364-373` | 自环把同一个节点写成 `q.105` 与 `q.75` 两个锚点；不写 `relative` 的 `to` 按绝对角挪控制点；`looseness=8` 与 `min distance=5mm` 在样式里，`every loop` 另加 `->, shorten >=1pt`。手册那台自动机在 `pgfmanual-en-tikz-shapes.tex:1982-2000` |
+| 默认 `shade` 的坡 | `frontendlayer/tikz/tikz.code.tex:628-637` | `axis` 声明的是 0/25/50/75/100bp 五个停点，上下各四分之一是平的，`top` 是 `gray`、`bottom` 是白。PDF 第 183 页渲出来是一条直线坡：1cm 那块方块的像素从 130 一路线性升到 251，两个四分之一处没有平台，所以两色的 `fill=a..b` 与 `\shade` 是同一张图 |
 | `.. controls ..` 的端点 | `frontendlayer/tikz/tikz.code.tex:3230-3240` | 朝相邻控制点裁 |
 | `parabola` | `pgfmanual-en-tikz-paths.tex:691-785`、`basiclayer/pgfcorepathconstruct.code.tex:1261-1310` | 顶点默认在旧的当前点（`bend pos` 是 0），`parabola height` 是 `bend pos=.5` 加一个向上的偏移；两半各一条三次，系数 `.1125` / `.225` 是试出来的，这里换成精确的二次弧 |
 | 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1806` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape`；写在节点自己的选项里则总适用——`rotate=` 因此把字也转过去，只转边的是 `shape border rotate`（`:690-700`） |

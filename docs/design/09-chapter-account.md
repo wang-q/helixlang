@@ -30,9 +30,9 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
-| 15 Actions on Paths | 75 | 42 | 33 |
+| 15 Actions on Paths | 75 | 44 | 31 |
 | 16 Arrows | 111 | 96 | 15 |
-| 17 Nodes and Edges | 128 | 81 | 47 |
+| 17 Nodes and Edges | 128 | 82 | 46 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -40,7 +40,9 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 命名线宽与命名虚线后 15 章涨 14。箭头里的 `.` 与 `<` 之后 16 章涨 2，五支链尾之后涨 3，
 尖在弯上的三种摆法之后涨 13（其中 `Bending` 9、`Caps` 与另两小节 4），`tips=` 与零长的路径
 之后涨 7（`Where and When Arrow Tips Are Placed` 一整节，其中四例是复议口径、三例是新能力），
-`fill=pgffillcolor` 之后涨 2（`Coloring` 的 #50 是复议、#54 是新能力）：
+`fill=pgffillcolor` 之后涨 2（`Coloring` 的 #50 是复议、#54 是新能力），默认的 `shade`
+之后涨 2（两色 `fill=a..b` 与它是同一条坡，复议），`bend` 两端落在同一个形状上之后涨 1
+（自动机那一例的自环）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -165,6 +167,20 @@ PGF 的位置。17 章因此是 81 / 47（`textheight=` 之后涨了一例，见
 混色在这个语言里只有 `mix` 一处，`!` 那套简写不收（`DESIGN.md` 的「刻意不跟」），所以算的
 是那张图，不是那个词。15 章因此是 42 / 33。
 
+默认的 `shade` 判成**假缺口**：`\shade` 与 `\shadedraw` 那两个小圆是同一个圆，`shadedraw`
+多一条描边。它的坡是"从上到下由灰到白"，而这里写 `fill=#808080..#ffffff` 画的是同一条坡。
+PGF 的确把 `axis` 声明成 0/25/50/75/100bp 五个停点、上下各四分之一压平
+（`tikz.code.tex:628-637`），但印出来的第 183 页不是这样：左下那块 1cm 的方块从 `#828282`
+一路线性升到白，两个四分之一处都没有平台，像素是 130、160、191、221、251。手册与源码在这里
+不一致时按手册那张图算。这两例算能画，15 章因此是 44 / 31。
+
+`bend` 两端落在同一个形状上画成环之后，17 章涨 1：`Placing Nodes on a Line or Curve
+Explicitly` 里那一例是一台四个状态的自动机，两个自环写 `loop above` 与 `loop below`，现在
+`bend (q1) (q1) out=105 in=75 looseness=8 arrow=end` 画出同一个环
+（`tikzlibrarytopaths.code.tex:364-373`）。其余部分是 `circle` 加 `line`、`edges` 与手摆的
+标注，都不缺；`shorten >=1pt` 不进图，两边的端点本来就落在边框上，TikZ 的尖离边框差 1pt。
+这一节因此是 13 / 0，17 章是 82 / 46。
+
 `spline`（过点曲线）一例也不涨：这五章里与它沾边的只有 15 章 `plot[smooth cycle]` 的双线
 那一例，而那一例同时缺"闭合"与"双线"，补上开口的过点曲线仍画不出那张图。`group name=`
 （组的盒子）同样一例不涨：这五章不围 scope 取包围盒（`local bounding box` 在
@@ -187,8 +203,7 @@ Coordinates」那两例缺的是树不暴露名字，不是缺一个盒子。
 - **15 章**：`dash expand off`（1）、`double equal sign distance`（3）、`tips` 与箭头形状
   （2）、pattern（3）、`shading=radial`（1）、`use as bounding box` 与 `trim left`（6）、
   页面级的 clip 与 fading（2）、`preaction` / `postaction`（6）、`decorate` 与阴影（2）、
-  `plot[smooth cycle]` 的双线（1）、`path picture`（2）、默认 `shade` 的灰渐变（2）、
-  一条语句里线段加圆（1）。
+  `plot[smooth cycle]` 的双线（1）、`path picture`（2）、一条语句里线段加圆（1）。
 
 这些不是「同一样东西的另一种写法」：`clip`、`path picture`、`preaction` 是另外的输出
 模型；`pattern` 要 SVG 的 `<pattern>`；`shading=radial` 要第二种 paint server；
@@ -213,7 +228,7 @@ decorations 重排图案。
 | Advanced Placement Options | 11 | 11 | 0 |
 | Fitting Nodes to a Set of Coordinates | 2 | 0 | 2 |
 | Transformations | 2 | 0 | 2 |
-| Placing Nodes on a Line or Curve Explicitly | 13 | 12 | 1 |
+| Placing Nodes on a Line or Curve Explicitly | 13 | 13 | 0 |
 | Placing Nodes on a Line or Curve Implicitly | 1 | 1 | 0 |
 | The Label and Pin Options: Overview | 2 | 2 | 0 |
 | The Label Option | 7 | 3 | 4 |
@@ -238,7 +253,7 @@ decorations 重排图案。
 - **字的排版**：`align=justify`（1）、`tabular`（1）、`node halign header`（1）。
   `text width=` 与折行已经落地，`text height=` / `text depth=` 也落地，`flush left` /
   `flush right` / `flush center` 用 `align=` 加宽度写出来是同一张图。
-- **边的算子**：`edge` 上的引号（5）、自动机里的 `loop above`（1）。
+- **边的算子**：`edge` 上的引号（5）。
 - **标注的选项表**：`label={[red]…}` / `{[centered]…}` / `{[name=…]…}`（5）、`every label` 与
   `absolute`（2）、`every pin edge` 与 `pin edge=`（3）、引号写法的 label（10）。键本身
   （`label=` `pin=` `label distance=` `pin distance=`）已经收了。
@@ -248,7 +263,7 @@ decorations 重排图案。
 「字的排版」那 6 例（手写 `\\` 断行那几例）以前要一个框加两条 `text` 才拼得出来，现在一条
 `rect … text="a\nb" align=…` 就够；账不因为这件事动，因为画出来的是同一张图。
 
-能画的 80 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
+能画的 82 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
 路径上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处正是
 `docs/topics/nodes.md` 的三节；边与路径本身在 `paths.md` 里。
 

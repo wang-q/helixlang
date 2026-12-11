@@ -1,9 +1,8 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做的是字盒的高与深（`textheight=` / `textdepth=`），并把 15 章那两个 `red!20` 判成
-假缺口：账因此是 17 章 81 / 47、15 章 42 / 33。仓库没有远端，历史都在本地，commit 号看
-`git log -1`。
+能力。这一轮做的是 `bend` 的自环（两端写同一个形状），并把默认 `shade` 判成假缺口：账因此是
+15 章 44 / 31、17 章 82 / 46。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -17,8 +16,9 @@
   名字后面写方位就从那个点起步（`.center` 量中心、`.base_east` 量基线、`.mid_east` 量中线），
   角上一个数沿斜边、一对数按轴。
 - **路径**：`line`（含 `|-` / `-|` 的拐弯）、`curve`、`spline`（一列点，每两点之间一段三次，
-  至少两个点）、`bend`、`arc`、`parabola`、`sin` / `cos`、`rect`、`circle`、`ellipse`、`grid`、
-  `brace`、`edges`（一个起点挂几条边），加 `close` 与 `corner=`。
+  至少两个点）、`bend`（两端写同一个形状时是一个环）、`arc`、`parabola`、`sin` / `cos`、
+  `rect`、`circle`、`ellipse`、`grid`、`brace`、`edges`（一个起点挂几条边），加 `close` 与
+  `corner=`。
 - **形状**：`size=` / `r=` / `min=` / `minw=` / `minh=` / `inset=` / `through=` / `fit` /
   `rotate=` / `anchor=` / `outersep=`（十五个锚点词，与 `(名字.方位)` 同一张表）；边框除了
   盒子、圆与椭圆，还有四个多边形：`shape=diamond`（菱形过四条边的中点）、`shape=triangle`
@@ -54,80 +54,59 @@
 
 两件事：一件新能力，一处复议。
 
-- **`textheight=` / `textdepth=` 换的是字盒，不是框。** TikZ 的 `text height` / `text depth`
-  把字盒的高与深换成写下的数，形状再按新盒子加四边的 `inset`（手册 17 章
-  `pgfmanual-en-tikz-shapes.tex:1143-1165`）。读在 `node_in` 一处：`Node` 的 `up` / `down`
-  本来就是"形状要装的那个盒子"，写下的数落进去以后 `node_box`、`base` 锚点、收集那一遍一起
-  改，没有第二处要跟着动。写下的高换掉**整块**字的高度，几行之间的行距不再另加；0 允许，
-  高与深都写 0 时字盒是一条线；没有字的形状没有字盒可写，与 `inset=` 同一句话。
-- **它和 `minh=` 不是一件事。** `minh=` 托框，字在框里居中；`textheight=` 换字盒，字坐在盒子
-  的下沿。手册自己说"除特殊情况外推荐 `minimum size`"，但两者画的不是同一张图，所以都留着。
-  这是账里那一例唯一要的东西。
-- **15 章那两例 `red!20` 判成假缺口。** 两个例子是同一个圆，差别只在 `color=red!20` 与裸的
-  `red!20` 两种写法（`pgfmanual-en-tikz-actions.tex:110`、`:116`）；颜色是"二分红八分白"，
-  `mix(#ffffff, #ff0000, 0.2)` 就是同一个数 `#ffcccc`（`tests/dsl.rs` 有一条钉着）。混色在这个
-  语言里只有 `mix` 一处，`!` 那套简写不收——`DESIGN.md` 的「刻意不跟」加了一行，写清它要先把
-  xcolor 那十几个名字搬进调色板。
+- **`bend` 两端是同一个形状时，画的是一条环。** 弦没有长度，`out=` / `in=` 于是无从"从弦量"，
+  改从横轴正向量；两端各落在形状边界上朝那个角的一点，控制点的方向还是那两个角，距离还是
+  `0.3915 × 两端之间 × 松紧`，`mindist=` 还是下限。TikZ 的自环算的是同一件事：`loop above`
+  把同一个节点写成 `q.105` 与 `q.75`，两个角是绝对角，松紧 8 与最短 5mm 在样式里
+  （`tikzlibrarytopaths.code.tex:364-373`）。
+- **只有一端写着形状时按老规矩办，两个角写同一数时报错。** 前者没有边界可落，仍是那一个点
+  （§3.1「一点上的尖」）；后者两端落在同一处，静默画一个点会让"环没张开"看起来像"环很小"。
+- **默认 `shade` 判成假缺口。** `\shade` 与 `\shadedraw` 是两个同心的圆，差别只在多一条描边；
+  坡是"从上到下由灰到白"，`fill=#808080..#ffffff` 画的是同一条。源码里 `axis` 声明了五个停点、
+  上下各四分之一压平，但第 183 页印出来是一条直线坡（1cm 方块从 `#828282` 线性升到白，两个
+  四分之一处没有平台），手册与源码不一致时按手册那张图算。
 
-账：15 章 40 / 35 → 42 / 33，17 章 `Text Parameters: Height and Depth` 1 / 0 / 1 → 1 / 1 / 0，
-17 章 80 / 48 → 81 / 47。
+账：15 章 42 / 33 → 44 / 31，17 章 `Placing Nodes on a Line or Curve Explicitly` 12 / 1 →
+13 / 0，17 章 81 / 47 → 82 / 46。
 
-文档：`HELIXLANG.md` §2.3（混色那一句给了 `mix` 的写法）、§2.5（新一段「`textheight=` 与
-`textdepth=` 是字盒的高与深」）、§3 键表、§7 测试表；`DESIGN.md` 新节「字盒的高与深：写下的数
-换掉量出来的」、「刻意不跟」一行、核对记录两行、「还没有的」里一处断了行的列表；`docs/topics/
-nodes.md` 新卡「写下的高与深」（`HXS_FILL=1` 重出），并清掉两条过期的「没有的」（四条边框与
-`borderrotate=` 早已落地，`outer sep` 与 `text height` 也是）。
+文档：`HELIXLANG.md` §2.2 新一段「两端是同一个形状时，`bend` 画的是一个环」、§3 键表两行
+（`bend` 的表行与 `out` / `in`）、§3.1「一点上的尖」补一句、§7 测试表加一行；`DESIGN.md` 新节
+「两端在一处：`bend` 画一个环」、「`edge` 是一个语句」里那处过期的 `loop above`、核对记录
+两行；`docs/topics/paths.md` 新卡「绕回自己」（`HXS_FILL=1` 重出）。
 
-验收：`cargo fmt`、`cargo clippy --all-targets`（零警告）、全量测试全绿（56 个 test-result 块、
-895 条），其中 `tests/text_height.rs` 12 条、`tests/dsl.rs` 新增 1 条。
+验收：`cargo fmt`、`cargo clippy --all-targets`（零警告）、全量测试全绿（57 个 test-result 块），
+其中 `tests/loop.rs` 六条。
 
 ## 还差的
 
-- **字跟着 `scale=` 缩**（TikZ 的 `transform shape`）。现在带字的形状放进 `scale=` 的 `group`
-  直接报错。这一轮核过手册那两个例子：第一个（`rotate=60` 那三行 `A` / `B`）**写得出来**——
-  `rect … rotate=` 带着字转，`font=` 与 `size=` 写大就是 `scale=1.5`，所以它是写法糖，不是
-  缺口；第二个是曲线坐标变换（`\pgftransformnonlinear`），另一个输出模型。要收的只是"一个
-  `group` 里二十个框一起放大"这件事的省事写法，等第一张真需要的图。
-- **梯形的两个角度键**：`trapezium left/right angle` 写死 60°。收它们要先答「角度与盒子谁
-  说话」——梯形是上边定宽、角度定斜、底由两者算出，三角形是盒子定宽高、顶角跟着走。
-- **飞镖自己那几个锚点**：`tip` / `left tail` / `right tail` / `tail center` 与两条边中点
-  （`pgflibraryshapes.geometric.code.tex:3425-3442`），还没有；没有图要它们。
-- **尖不进包围盒**：框只量墨，尖画在框外，一条走到右沿的箭头会被裁一截；只画一支尖的图尺寸
-  是 `1×1`。第一张把尖放在边上的图（`DESIGN.md` 的「还没有的」）。
-- **实心尖不裁线**：TikZ 把实心尖的线端也缩进后沿一点，这里一个数不动。差别藏在尖的轮廓里，
-  线比尖宽时才露出来，还没有这样的图，所以不学。
-- **`/.tip` 与 "不画路径只放尖"**：`Defining Shorthands` 那 8 例的图都画得出（把尖直接写进
-  `arrow=`），缺的是"给一支尖取个名字"，判过不收（§2.7）。
-- **`quick` 的那个扭**：TikZ 沿切线挪端点，与这里"只沿曲线切"的口径相冲，判过一次再说。
-- **标注的选项表**：`[red]` / `[centered]` / `[name=…]` / `every label`，判过不做（`DESIGN.md`）。
-- **字的排版**：`align=justify`、`tabular`、`node halign header`。
-- **`text` 这个锚点**：它是形状坐标系的原点，而这个语言的形状没有原点，只有中心与两根半轴。
-- **闭合的过点曲线**：首末相接时两端各要一个"外头的邻点"，`spline` 现在只收开口的。
-- **`cap angle=`**：按线宽与张角算链尾的 `length`，`DESIGN.md` 的「还没有的」里有触发条件。
-- **`ex` 还没进变量表**：`$ui_x` 一类没给。
-- **`above=` / `below=` 与 TikZ 同名不同义**：这里是路径法向的位移，TikZ 的 `above` 是
-  `anchor=south` 的糖。判一次：改名，还是留着说清。
+- **`fit` 围住树的节点**（17 章 2 例）：缺的不是盒子——`rect fit` 早在——是树不暴露名字。两例
+  都还给椭圆围住几片叶，要先把「有字号的内部节点」与「树上的名字」两件都收了。
+- **`dash expand off`**（15 章 1 例）：`off` 段伸缩，图案正好铺满整条路径；SVG 的
+  `stroke-dasharray` 不伸缩，得自己按路径长度算一遍。
+- **`edge` 上的引号**（17 章 5 例）：`edge node {…}` 那一套要的是另一种说法，不是另一条语句。
+- **`preaction` / `postaction`（6）、`pattern`（3）、`use as bounding box` / `trim left`（6）**：
+  都是另一个输出模型或图与页的关系，不建议先动。
+- **两支正文字形的尖**（16 章 10 例）：`Computer Modern Rightarrow` 与 `Classical TikZ
+  Rightarrow` 是 CM 的字形轮廓，不是几何图形。
+- **字跟着 `scale=` 缩**、**梯形的两个角度键**、**飞镖自己那几个锚点**、**尖不进包围盒**、
+  **实心尖不裁线**、**`quick` 的那个扭**、**标注的选项表**、**字的排版**
+  （`align=justify` / `tabular`）、**`text` 这个锚点**、**闭合的过点曲线**、**`cap angle=`**、
+  **`ex` 还没进变量表**、**`above=` / `below=` 与 TikZ 同名不同义**：都还在，判过的不重开。
 - **`HELIXLANG.md` §9.1 那两条与现在 PDF 的口径对不上**（都还写着"等 `pdf.rs`"）。
-- **两条提交标题是坏的**：`53df6ed`、`073207d`（`-F` 的文件里 subject 后缺空行）。改要
-  rebase、hash 会变；没有远端，等决定。
+- **两条提交标题是坏的**：`53df6ed`、`073207d`（`-F` 的文件里 subject 后缺空行）。
 
 ## 下一轮的候选
 
-按账挑，剩下最大的一处是 15 章里那几样要另一个输出模型的：`preaction` / `postaction`（记 6
-例，四例的内容是 fading / pattern / shading，收了也只多画一两个）、`pattern`（3）、
-`use as bounding box` / `trim left`（6，图与页的关系）。都不建议先动。
-
-能真涨的是小件：**`dash expand off`（1）**要 decorations 重排图案；**默认 `shade` 的灰渐变
-（2）**是"不写方向的两色渐变"，`fill=a..b` 已经有一半；**17 章的 `loop above` 自环（1）**要
-一条从形状的北边出去再回来的曲线；**`fit` 围住树的节点（2）**要树把名字交出来，与
-`group name=` 是同一件事的另一半。这几项都还没有图要它们，先核一遍再挑。
+按账挑，能真涨的都是小件：**`dash expand off`（1）**要按路径长度重算图案；**`fit` 围住树的
+节点（2）**要树交出自己的名字，与 `group name=` 是同一件事的另一半，先把「内部节点的字」收了
+才谈得上围住。
 
 **三条不是账里的**：尖不进包围盒（`DESIGN.md`「还没有的」，等第一张把尖放在边上的图）；
 实心尖不裁线；`above=` / `below=` 与 TikZ 同名不同义。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
-`shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色（`DESIGN.md` 的「刻意
-不跟 TikZ 的地方」与「盒子里的多边形」）。
+`shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词
+（`DESIGN.md` 的「刻意不跟 TikZ 的地方」与「盒子里的多边形」）。
 
 ## 验收
 
@@ -135,7 +114,7 @@ nodes.md` 新卡「写下的高与深」（`HXS_FILL=1` 重出），并清掉两
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那九条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 231 --panels          # 对照手册时
+$ python tools/manual.py 247 --panels          # 对照手册时
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -147,10 +126,12 @@ $ python tools/manual.py 231 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 四条多边形边框：菱形在 `libraries/shapes/pgflibraryshapes.geometric.code.tex:234-341`，等腰
+- 自环：`tikzlibrarytopaths.code.tex:142-146`（`\tikz@to@modify` 把节点写成 `q.105`）、
+  `:225-230`（绝对角挪控制点）、`:364-373`（`loop` 的三个样式）；手册那台自动机在
+  `pgfmanual-en-tikz-shapes.tex:1982-2000`，印在第 247 页。
+- 默认 `shade` 的坡：`tikz.code.tex:628-637`（`axis` 的五个停点与 `gray` / 白）；手册
+  183 页那三张是 `shading=axis` / `radial` / `ball` 并排。
+- 四条多边形边框：菱形在 `libraries/pgflibraryshapes.geometric.code.tex:234-341`，等腰
   三角形在 `:1992-2290`，飞镖在 `:3006-3451`，梯形在 `:930-1520`；手册那几张图在
   `pgfmanual-en-tikz-shapes.tex:630-720`。
-- 字盒的高与深：`pgfmanual-en-tikz-shapes.tex:1143-1165`（`text height` 与 `text depth` 两
-  个键，`text height=10pt` 那张图在 `:1155`）。
-- 混色：`pgfmanual-en-tikz-actions.tex:100-118`（`颜色!百分比` 与"再当颜色名试一次"）。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。
