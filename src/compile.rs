@@ -6,7 +6,7 @@ use std::sync::Arc;
 use crate::font::{Cut, Face, Font};
 use crate::ir::{
     ANCHORS, Anchor, Arrow, Bounds, Cap, Dash, Figure, FillRule, Item, Join, MathStyle,
-    P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Style, Tips,
+    P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Style, TipFill, Tips,
 };
 use crate::{geom, math, palette, parse, runs, tips, vars};
 use parse::{Coord, Diag, Key, Leg, Stmt, Value, nearest};
@@ -7370,6 +7370,26 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             }
             _ => style.arrow = Arrow::No,
         };
+        // `fill=pgffillcolor` hands the tips the path's own fill, so a fill that
+        // is a gradient has to be refused here: a gradient shows a different
+        // colour at every height, and a tip is one colour.
+        if matches!(style.fill, Some(Paint::Shade { .. }))
+            && style
+                .heads
+                .at(Arrow::Start)
+                .iter()
+                .chain(style.heads.at(Arrow::End))
+                .any(|t| t.fill == TipFill::Path)
+        {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg:
+                    "`fill=pgffillcolor` 要路径的 `fill=` 是平涂：渐变每一处颜色都不同，\
+                      给不了尖一种颜色"
+                        .to_string(),
+            });
+        }
     }
     if let Some(k) = keys.take("tips") {
         style.tips = match k.value {

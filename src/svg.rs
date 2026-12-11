@@ -655,13 +655,25 @@ fn tip_at(out: &mut String, tip: &Tip, seat: Seat, style: &Style) {
         TipKind::To | TipKind::Bar | TipKind::Bracket | TipKind::Hook
     ) && tip.fill != TipFill::Open;
     let mut attrs = String::new();
-    match (solid, tip.fill) {
-        (true, TipFill::Colour(c)) => attrs.push_str(&format!(" fill=\"{}\"", c.hex())),
-        (true, _) => match ink {
-            Some(c) => attrs.push_str(&format!(" fill=\"{}\"", c.hex())),
-            None => attrs.push_str(" fill=\"none\""),
-        },
-        (false, _) => attrs.push_str(" fill=\"none\""),
+    // What the outline is filled with. Three of the four answers come from the
+    // tip; the fourth looks at the shape the tip sits on.
+    let coat = if solid {
+        match tip.fill {
+            TipFill::Colour(c) => Some(c),
+            TipFill::Path => match style.fill {
+                Some(Paint::Solid(c)) => Some(c),
+                // A gradient is not one colour, so the compiler refuses this
+                // pairing before the writer is handed the figure.
+                Some(Paint::Shade { .. }) | None => ink,
+            },
+            TipFill::Ink | TipFill::Open => ink,
+        }
+    } else {
+        None
+    };
+    match coat {
+        Some(c) => attrs.push_str(&format!(" fill=\"{}\"", c.hex())),
+        None => attrs.push_str(" fill=\"none\""),
     }
     // A stroke-only shape is drawn by its outline; a filled one is filled, and
     // stroked as well only when `line width=` asked for a pen. An *open* filled

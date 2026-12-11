@@ -614,7 +614,7 @@ line (0, 0) (100, 0) arrow="-{Stealth[length=8, open]}";
 | `scale=` `scale length=` `scale width=` | 长宽同乘、只乘长、只乘宽；乘在其它选项之后，线宽不乘 |
 | `line width=` | 这个尖自己那一笔的粗细；实心的尖默认不描边，写了才有边 |
 | `sep=` | 它与里头那一个之间的空 |
-| `open` / `fill=颜色` / `color=颜色` | 空心（只剩轮廓）；换填充色；换笔色。一个裸的颜色名（`[red]`）两种颜色一起换 |
+| `open` / `fill=颜色` / `color=颜色` | 空心（只剩轮廓）；换填充色，`pgffillcolor` 是这条路径自己的填充色；换笔色。一个裸的颜色名（`[red]`）两种颜色一起换 |
 | `reversed` `harpoon` `left` `right` `swap` | 尖倒过来、只画左半边、`left` 就是 `harpoon`、`right` 是 `harpoon` 加 `swap`、左右换 |
 | `round` `sharp` `line cap=` `line join=` | 端帽与折角都圆 / 都尖；也可以各管一样 |
 | `slant=` `arc=` | 歪多少（斜体的意思）；`Hooks` 那一段弧是几度 |
@@ -2412,6 +2412,8 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   的事。
 - 空心的尖把路径裁短（`compile.rs` 的 `shortened`）：线停在 `length − inset`，尖仍在端点。
   实心的尖把线头盖住，路径不动；链尾两者都不是，它实心却要裁，见 §3.1「箭头样式」。
+- 填什么也在 `Tip` 里（`ir::TipFill`）：不写 `fill=` 用笔色，`open` 不填，`fill=pgffillcolor`
+  用这条路径自己的填充色。第三种要到写出那一遍才知道，所以 IR 只记"跟路径走"。
 - `arrow=` 的引用样式由 `src/tips.rs` 读，TikZ 的语法原样；一个端最多四个尖。
 
 **为什么**：尺寸有三个来源（一个数、线宽的几倍、长度的几分之几），乘出来的顺序还有讲究

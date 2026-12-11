@@ -253,6 +253,48 @@ fn a_colour_inside_the_brackets_paints_the_tip_and_nothing_else() {
     assert_eq!(heads(&svg).len(), 1, "one stroke and one head:\n{svg}");
 }
 
+/// `fill=pgffillcolor` is the one colour that is not in the palette: it asks the
+/// path what its own fill is (`pgmanual-en-tikz-arrows.tex:846-855`).
+#[test]
+fn pgffillcolor_asks_the_path_what_its_fill_is() {
+    let s = style("arrow=\"-{Stealth[fill=pgffillcolor]}\"");
+    assert_eq!(s.heads.end[0].fill, TipFill::Path);
+
+    let svg = svg_of("fill=#ff8080 arrow=\"-{Stealth[fill=pgffillcolor]}\"");
+    let head = &heads(&svg)[0];
+    assert!(
+        head.contains("fill=\"#ff8080\""),
+        "want the path's fill:\n{svg}"
+    );
+}
+
+/// A drawn line that is not filled has no fill colour of its own; TikZ leaves
+/// the tip in the drawing colour then, which is what a tip with no `fill` gets
+/// anyway.
+#[test]
+fn pgffillcolor_with_no_fill_of_its_own_takes_the_stroke() {
+    let svg = svg_of("arrow=\"-{Stealth[fill=pgffillcolor]}\"");
+    let ink = helixlang::palette::text().hex();
+    let head = &heads(&svg)[0];
+    assert!(head.contains(&format!("fill=\"{ink}\"")), "{svg}");
+}
+
+/// One colour per tip is not something a gradient can answer, so the pair is
+/// refused at compile time rather than resolved by a guess.
+#[test]
+fn a_gradient_has_no_single_colour_to_give_a_tip() {
+    let d = diags(
+        "line (0, 0) (100, 0) fill=#ff0000..#0000ff arrow=\"-{Stealth[fill=pgffillcolor]}\";",
+    );
+    let msg = d
+        .iter()
+        .map(|d| d.to_string())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(msg.contains("pgffillcolor"), "{msg}");
+    assert!(msg.contains("平涂"), "{msg}");
+}
+
 #[test]
 fn a_spec_may_stack_tips_and_the_first_one_sits_at_the_end() {
     let s = style("arrow=\"->>\"");

@@ -704,6 +704,9 @@ fn options(cs: &[char]) -> Result<Opts, String> {
             "fill" => {
                 o.fill = Some(match value {
                     Some("none") => TipFill::Open,
+                    // The one colour that is not in the palette: it stands for
+                    // whatever this path is filled with.
+                    Some("pgffillcolor") => TipFill::Path,
                     Some(name) => TipFill::Colour(colour(name)?),
                     None => TipFill::Ink,
                 })

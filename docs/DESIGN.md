@@ -592,6 +592,29 @@ PGF 一支尖记四列，其中有 tip end、back end 与 line end（`basiclayer
 `stop_*` 是 `u8`，`Heads` 因此仍是 `Copy` 的值；停在第几支、`sep` 加不加，都在 `shortening`
 里一次算完，写出端不知道 `.` 存在。
 
+### 尖填什么色：笔色、空、路径的填充
+
+实心的尖画两遍：先描轮廓，再把轮廓填满（`pgfmanual-en-tikz-arrows.tex:775-779`）。填的那个
+颜色有三个来源。不写 `fill=` 时是画它的笔色，`color` 空着就取路径的描边色（`:781-788`）。
+`open` 与 `fill=none` 不填，只剩轮廓（`:811-832`）。`fill=pgffillcolor` 取这条路径自己的
+填充色（`:846-855`）。
+
+前两种在 IR 里就是 `TipFill::Ink` 与 `TipFill::Open`，读样式时就定下来。第三种是
+`TipFill::Path`，只有类型没有值：路径填什么，要到同一条语句的 `fill=` 收完才知道，所以写出
+那一遍才解析（`svg::tip_at`）。路径的 `fill=` 是平涂就取那个颜色；没写 `fill=` 就退到描边
+色，TikZ 的填充色本来也跟着笔色走。路径填的是渐变时给不出一种颜色，编译期报错，不拿一个
+中间值顶上。
+
+TikZ 把填充色记成图形状态里的一个寄存器，`pgffillcolor` 永远是它的当前值，所以与 `fill=`
+写在指令的哪一头无关。这里同样：`apply_style_keys` 先收 `fill=` 再读 `arrow=`，与键在源码
+里的先后无关。
+
+第十六章那两例的差别就在这里。同一句 `stroke=#ff0000 fill=#ff8080`，尖的填充不写时是红的
+（笔色），写成 `pgffillcolor` 时是粉的（路径的填充）。前一种画得出：实心的尖不裁线，它的
+填充盖住线头。TikZ 连实心尖也裁，线端记在 `inset` 往后一点、让粗线的端头缩进凹口里
+（`libraries/pgflibraryarrows.meta.code.tex:975`），裁掉的那一截落在尖的轮廓以内，画出来
+一处也看不出差别，除非线比尖还宽。
+
 ### 链尾：厚度是线宽的那几支
 
 五支链尾（`Butt Cap`、`Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`）与别的尖
@@ -1538,6 +1561,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `bend` 的映射 | `libraries/pgflibrarycurvilinear.code.tex:284-299`、`basiclayer/pgfcorearrows.code.tex:169-172` | 默认 `bending mode=orthogonal`：尖的局部 `(x, y)` 送到沿曲线量 `x`、再沿法向偏 `y` 的那点；另有 `polar`（保到原点的距离）与 `none` |
 | 混用与沿曲线裁边 | `pgfmanual-en-tikz-arrows.tex:1453-1460`、`:1147-1160`、`basiclayer/pgfcorearrows.code.tex:801` | 一端有一支 `flex` / `flex'` / `bend`，同端其余 `quick` 一并按 `flex`，起止两段各判；`flex` 的裁边沿曲线量（那里把 `\pgf@precise@shorteningtrue`），手册说 `quick` 则"变形"了曲线 |
 | 线端的回退量 | `basiclayer/pgfcorearrows.code.tex:806-824`、`:792`、`:804`；`pgfmanual-en-tikz-arrows.tex:1537-1569` | 每支尖贡献 `tip end − back end + sep`；`.` 之前那支按 `tip end + sep − line end` 算，`.` 把 `\ifpgf@arrow@after@line@end` 翻真以后只累总长、不再动线端；`. ` 由 `\pgf@dot@text` 认，手册说多个 `.` 时第一个赢（`:1559`）、写在 `.` 后的选项无效果（`:1569`） |
+| 尖填什么色 | `pgfmanual-en-tikz-arrows.tex:775-857`、`libraries/pgflibraryarrows.meta.code.tex:957-958`、`:975` | 实心尖先描后填，`fill` 不写即笔色（`color` 空着取描边色），`open` / `none` 不填，`pgffillcolor` 取路径的填充色（图形状态里的一个寄存器）；`Stealth` 的线端记在 `inset + yc − 0.25·线宽`，`yc` 是凹口处的斜接量，所以实心尖也裁线；第 199 页那一例（`length=10pt`、`ultra thick`）的线端比路径终点缩进约六个点 |
 | CeTZ 的目标 | `ref/cetz-0.5.3/README.md:3`、`docs/overview.md:8`、`docs/tutorials/karl.mdx:5` | API 受 TikZ 与 Processing 影响；画布自动伸缩、up is positive；教程是 Karl 那篇的平行版 |
 
 ## 代码量与口径

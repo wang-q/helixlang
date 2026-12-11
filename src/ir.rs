@@ -210,9 +210,10 @@ impl TipMode {
 
 /// What fills one arrow tip.
 ///
-/// Three answers, because "no colour given" is not the same as "no fill": TikZ
+/// Four answers, because "no colour given" is not the same as "no fill": TikZ
 /// fills a closed tip with the colour it strokes it in unless `fill=none` says
-/// otherwise, and `fill=white` is a third thing again.
+/// otherwise, `fill=white` is a third thing again, and `fill=pgffillcolor` is
+/// the one that follows the shape the tip sits on.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum TipFill {
     /// Not filled at all: `open`, or `fill=none`.
@@ -222,6 +223,10 @@ pub enum TipFill {
     Ink,
     /// Filled with a colour of its own.
     Colour(Rgba),
+    /// Filled with the colour the path itself is filled in — TikZ's
+    /// `fill=pgffillcolor`. A path with no fill of its own is filled with its
+    /// stroke colour there too, which is what `Ink` already does.
+    Path,
 }
 
 /// One arrow tip, with every size already in pixels.

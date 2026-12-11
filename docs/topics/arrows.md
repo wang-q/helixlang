@@ -175,6 +175,34 @@ line (30, 40) (210, 40) dash=4,3 arrow="-{Stealth[open, length=24]}" stroke=warm
 裁的量沿端点处的切线量，所以曲线上的线头也停在切线方向上，不按弦。空心的尖没有自己的笔时
 用这条线的线宽画，所以 `Stealth[open]` 的轮廓粗细跟着 `width=` 走。
 
+## 实心的尖填什么色
+
+实心的尖先描一圈轮廓，再把轮廓填满；填的颜色有三处来源。不写 `fill=` 时是笔色，也就是这条
+路径的 `stroke=`；`open` 不填；`fill=pgffillcolor` 取路径自己的填充色。
+
+下面两行是同一条路径，`stroke=accent fill=warm`。上一行的尖没写 `fill=`，填的是笔色；下一
+行写了 `fill=pgffillcolor`，尖里是路径的橙色，只剩描边那一圈蓝。两支尖都比默认宽
+（`width'=0 1.2`），不然填的那一小块在这个尺寸下看不出来。
+
+```hxs
+rect (0, 0) (300, 190) fill=bg;
+line (40, 140) (140, 180) (240, 140) stroke=accent fill=warm width=2 arrow="-{Stealth[length=26, width'=0 1.2]}";
+line (40, 50) (140, 90) (240, 50) stroke=accent fill=warm width=2 arrow="-{Stealth[length=26, width'=0 1.2, fill=pgffillcolor]}";
+```
+
+<!-- fig tip-fill -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -190 300 190" width="300" height="190">
+<rect x="0" y="-190" width="300" height="190" rx="0" fill="#04060a"/>
+<path d="M 40 -140 L 140 -180 L 240 -140" fill="#ffb861" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 240 -140 L 221.65 -164.14 L 223.71 -146.52 L 210.07 -135.17 Z" fill="#73d9ff"/>
+<path d="M 40 -50 L 140 -90 L 240 -50" fill="#ffb861" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 240 -50 L 221.65 -74.14 L 223.71 -56.52 L 210.07 -45.17 Z" fill="#ffb861"/>
+</svg>
+<!-- /fig -->
+
+路径自己没写 `fill=` 时，`pgffillcolor` 退到笔色，与不写 `fill=` 画出来一样。路径填的是渐变
+时报错：一个尖只有一种颜色，渐变每一处都不同。
+
 ## 叠起来
 
 一端最多四个尖。`->>` 是两个 `to`，尖与尖之间空 `sep`；写 `_` 的那一支自己不画，只把间隔

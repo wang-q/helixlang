@@ -31,7 +31,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 40 | 35 |
-| 16 Arrows | 111 | 94 | 17 |
+| 16 Arrows | 111 | 96 | 15 |
 | 17 Nodes and Edges | 128 | 70 | 58 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
@@ -39,7 +39,8 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 `rotate=` 后 13 章涨 1（§13.5 末尾那张综合图），跨语句的 `turn` 后 13 章涨 2（§13.8 的 `bend` 与 `plot` 两例），
 命名线宽与命名虚线后 15 章涨 14。箭头里的 `.` 与 `<` 之后 16 章涨 2，五支链尾之后涨 3，
 尖在弯上的三种摆法之后涨 13（其中 `Bending` 9、`Caps` 与另两小节 4），`tips=` 与零长的路径
-之后涨 7（`Where and When Arrow Tips Are Placed` 一整节，其中四例是复议口径、三例是新能力）：
+之后涨 7（`Where and When Arrow Tips Are Placed` 一整节，其中四例是复议口径、三例是新能力），
+`fill=pgffillcolor` 之后涨 2（`Coloring` 的 #50 是复议、#54 是新能力）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -98,6 +99,14 @@ f f` 与三角形那支）、`Specifying the Line End` 的 `<<.<->.>>`、`Specif
 这里还多一层：TikZ 静默不画尖，这里对 `line … close` 与 `circle` 报"没有端点"（§2.7 的口径），
 而那一例的图本来就没有尖，两条语句照样画得出。`tips` 的五个值里 `on draw` / `on proper draw`
 不收：它们与 `true` / `proper` 同义（尖本来就画在描边上）。16 章因此是 94 / 17。
+
+`Coloring` 那两例这一轮都画得出，这一小节因此是满的 10 / 0。#54 要的是 `fill=pgffillcolor`
+（尖取路径自己的填充色），#50 本来画得出：尖不写 `fill=` 时填笔色，画面与手册第 199 页那张
+一样。上一版给这两例记的理由"TikZ 还会把填充的路径在箭头那里裁掉一截，这里只裁描边"不准：
+裁的是路径本身，填充与描边共用它，这里也一样；两边的差别在**实心**尖上——TikZ 连它也裁
+（线端记在 `inset` 往里一点，`libraries/pgflibraryarrows.meta.code.tex:975`），这里一个数也
+不动，但那一截缩在尖的轮廓以内，两头画出来是同一张图（量法与数见 `DESIGN.md` 的「尖填什么
+色」）。16 章因此是 96 / 15。
 
 `Defining Shorthands` 那 8 例现在名副其实：`-{Stealth[sep] . >>}`、`-{foo[red] . bar}` 与 `>-<` 都要 `.` 或 `<`，过去
 只是按"把尖直接写进 `arrow=` 就是同一张图"记的。
@@ -212,7 +221,7 @@ decorations 重排图案。
 | 　Arc Angles | 1 | 1 | 0 |
 | 　Slanting | 2 | 2 | 0 |
 | 　Reversing, Halving, Swapping | 8 | 8 | 0 |
-| 　Coloring | 10 | 8 | 2 |
+| 　Coloring | 10 | 10 | 0 |
 | 　Line Styling | 14 | 8 | 6 |
 | 　Bending and Flexing | 17 | 12 | 5 |
 | Arrow Tip Specifications：Syntax | 0 | 0 | 0 |
@@ -234,8 +243,9 @@ decorations 重排图案。
   是「定义简写」这件事，不是那些图——与 `foreach` 只在它自己是主题时才算缺口同一条。
 - **`slant` 那两例**的图都能画；第二例（`graph` 里三个数学节点）要手摆三个 `math` 与两条
   `line`，是同一张图。
-- **`fill=red!50` 那两例**（#50、#54）判成缺口：混色可以写 `#ff8080`，但 TikZ 还会把填充的
-  路径在箭头那里裁掉一截，这里只裁描边。是「一张图」与「差一点」的差别。
+- **`fill=red!50` 那两例**（#50、#54）现在都画得出：混色照旧写 `#ff8080`，两例的差别在尖
+  自己的填充（#50 不写 `fill=`，填笔色；#54 写 `pgffillcolor`，填路径的填充色）。判法与两处
+  改口的理由在下一段。
 
 按缺口分：
 
@@ -248,15 +258,15 @@ decorations 重排图案。
   Overview 1、Size 1、`Line Styling` 6、`Bending and Flexing` 2）——它们是 CM 的字形轮廓，
   不是几何图形。
 - **`Implies` 与 `double equal sign distance`**（1）。
-- **填充的路径在箭头处不裁**（2，见上）。
 - **`arrows={[bend]}` 的作用域**（1）：源码里就是一个 `...`，没有图。
 
-94 例能画，靠的是这几轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
+96 例能画，靠的是这几轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
 十五种尖（`to` `Stealth` `Latex` `Triangle` `Kite` `Bar` `Circle` `Bracket` `Hooks`、空尖
 `_`，与五支链尾 `Butt Cap` `Round Cap` `Triangle Cap` `Fast Round` `Fast Triangle`）、
 尺寸与形状的十来个键（`length` `width` `width'` `inset` `inset'` `angle` `angle'`
 `scale` `scale length` `scale width` `line width` `sep` `slant` `arc`）、翻转与半支
-（`reversed` `harpoon` `left` `right` `swap`）、颜色（`open` `fill` `color` 与一个裸颜色名）、
+（`reversed` `harpoon` `left` `right` `swap`）、颜色（`open` `fill` `color` 与一个裸颜色名，
+`fill=pgffillcolor` 取路径自己的填充色）、
 线上样式（`round` `sharp` `line cap` `line join`）、`.` 与 `<`（线停在第几支尖上，止段里
 倒过来的 `to`）、尖在弯上的三种摆法（`quick`、`flex=` / `flex'=`、`bend`，以及一端的传导
 规则），"空心尖把线裁短"这一条几何（不写 `.` 时线穿到最外那一支的后沿），与链尾自己的那一条：
