@@ -1371,6 +1371,21 @@ fn a_colour_can_be_mixed_from_two() {
     assert_eq!(half.a, 1.0);
 }
 
+/// `red!20` 与白按二八混，是同一个数：xcolor 在 RGB 里给 `(1, 0.8, 0.8)`。
+///
+/// 这是 `docs/HELIXLANG.md` §2.3 那句"要混色就用 `mix`"的可执行版本：手册那两个
+/// `\fill[color=red!20]` / `\fill[red!20]` 的例子（`pgfmanual-en-tikz-actions.tex:110`、
+/// `:116`）这样写出来就是同一个圆、同一个色，所以账里算能画。
+#[test]
+fn a_mix_spells_xcolors_red_at_twenty() {
+    let fig = ok("circle (0, 0) r=10 fill=mix( #ffffff, #ff0000, 0.2 ) stroke=none;");
+    let Item::Circle { style, .. } = &fig.items[0] else {
+        panic!("第一个图元应该是圆");
+    };
+    let ink = ink(style.fill).expect("a colour");
+    assert_eq!(ink.hex(), "#ffcccc");
+}
+
 /// 量夹在 0..1：`mix(a, b, 2)` 就是 `b`，不是把两个通道推到界外。
 #[test]
 fn a_mix_amount_is_clamped() {

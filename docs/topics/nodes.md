@@ -465,6 +465,33 @@ rect (200, 60) text="框里的字\n两行" font=13 inset=6 align=right stroke=te
 三个框里是同一句，第二条只有两个字。`align=` 换一下，那两个字落到墨盒的左端、中间、右端，
 框的宽窄与位置不变。
 
+### 写下的高与深
+
+`textheight=` 与 `textdepth=` 换掉的是字盒的高与深（TikZ 的 `text height` / `text depth`），
+框再按新盒子加四边的 `inset=`。它和 `minh=` 不是一件事：`minh=` 托的是框，字仍在框里居中；
+写下的高是字盒的高，字坐在盒子的下沿。
+
+```hxs
+rect (0, 0) (240, 120) fill=bg;
+rect (44, 60) text="y" stroke=text_dim;
+rect (120, 60) text="y" minh=27 stroke=text_dim;
+rect (196, 60) text="y" textheight=21 textdepth=0 stroke=text_dim;
+```
+
+<!-- fig text-height -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
+<rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
+<rect x="38.19" y="-70.2" width="11.62" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="44" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">y</text>
+<rect x="114.19" y="-73.5" width="11.62" height="27" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="120" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">y</text>
+<rect x="190.19" y="-73.5" width="11.62" height="27" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="196" y="-49.5" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">y</text>
+</svg>
+<!-- /fig -->
+
+后两个框一样高，字的位置差一截。
+
 ### 折到多宽
 
 `textwidth=` 是这一列排多宽（TikZ 的 `text width`）。同一句给三个宽度，行数跟着变；框宽是
@@ -1089,9 +1116,9 @@ text (b, 0.5) "默认" above=10 anchor=base sloped;
   节点，`node halign header` 要一个表头。宽度已经能写了（上面「折到多宽」），`flush left` /
   `flush right` / `flush center` 就是 `align=` 加宽度。
 - **多部分节点。** `circle split`、`nodepart`，以及给每一部分各一个字体。
-- **形状库。** `diamond`、`dart`、`isosceles triangle`、`trapezium`，以及 `shape border
-  rotate`、`shape border uses incircle`、`shape aspect`。
-- **摆放的其余几样。** `outer sep` 把锚点推出去半个线宽，`text height` 把字框定死，
-  `transform shape` 让 `scale=` 连字一起缩，`text` 那个锚点（形状的原点，这里没有原点这个
-  东西）。量中心写 `(名字.center …)`，见 `coordinates.md` 的「量中心」；角上一个数沿斜边、
-  一对数按轴，见那一页的「从边上让开一段」。
+- **形状库的其余几样。** `shape aspect` 与 `shape border uses incircle` 改的是尺寸，写
+  `size=` / `inset=` 就是同一张图；梯形的两个角度键写死 60°；飞镖自己那几个锚点（`tip`、
+  两条尾）还没有。四条边框与 `borderrotate=` 本身都有了。
+- **摆放的其余几样。** `transform shape` 让 `scale=` 连字一起缩，`text` 那个锚点（形状的
+  原点，这里没有原点这个东西）。量中心写 `(名字.center …)`，见 `coordinates.md` 的「量中心」；
+  角上一个数沿斜边、一对数按轴，见那一页的「从边上让开一段」。

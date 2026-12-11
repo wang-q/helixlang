@@ -586,6 +586,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `inset` | 数：字到框边的距离，TikZ 的 `inner sep`。写在 `text` `math` 上要配 `bg=`，默认 `2`；写在形状上就是字到形状边框的距离，默认 `3` | 见左 |
 | `align` | `left` / `center` / `right`（形状里的 `text=`）：几行字靠墨盒的哪一边；一行时没有分别 | `center` |
 | `textwidth` | 数（仅形状里的 `text=`，逻辑像素）：这一列排多宽，TikZ 的 `text width`。超出去就折行，框宽 = 它 + 两边各一份 `inset`；一个词比它宽时报错并给出它要多少 | 无（不写即按最宽的一行撑开） |
+| `textheight` / `textdepth` | 数（仅形状里的字，逻辑像素，不小于 0）：字盒的高与深，TikZ 的 `text height` / `text depth`。写下的数换掉量出来的那一份，框按新盒子加 `inset` 长，字坐在盒子的下沿；高换掉整块字的高度，行距不再另加；`minh=` 托的是框，两者取大的 | 无（不写即按排出来的量） |
 | `label` / `labelmath` | `位置:"文字"`（仅 `rect` `circle` `ellipse`）：在边框外挂一段字，TikZ 的 `label=`。位置是 0–360 的角度或九个方位名，不写是 `north`；字的锚自己朝外；`labelmath` 排的是公式 | 无 |
 | `pin` / `pinmath` | 同上（仅 `rect` `circle` `ellipse`）：另外画一条从边框到字的细线，TikZ 的 `pin=` | 无 |
 | `labeldistance` | 数：标注与边框之间再插多远，TikZ 的 `label distance`；负数往里 | `0` |
@@ -782,9 +783,10 @@ bevel。上限是 `miterlimit=`，TikZ 的 `miter limit`，初始值 10，要一
 不透明度要在 0 到 1 之间，写错报在那一句上。这不是混色——要混色用 §2.9.3 的 `mix`——
 而是**同一个墨的不同浓淡**。
 
-**没有** `red!70!black` 这种混合语法——要混色就用 `mix`，或加一个颜色名。**加一个颜色名要
-动三处**：`palette.rs` 的 `get`、`palette.rs` 的 `NAMES`、这里这张名单。`palette.rs` 有一条
-测试查"名单与查表是否一致"：改一边不改另一边就红。
+**没有** `red!70!black` 这种混合语法——要混色就用 `mix`，或加一个颜色名。`red!20` 是二分色
+与白，写成 `mix(#ffffff, #ff0000, 0.2)` 就是同一个数（`#ffcccc`）；两刀是两重 `mix`。**加一个
+颜色名要动三处**：`palette.rs` 的 `get`、`palette.rs` 的 `NAMES`、这里这张名单。`palette.rs`
+有一条测试查"名单与查表是否一致"：改一边不改另一边就红。
 
 ### 2.4 作用域与命名
 
@@ -1152,6 +1154,16 @@ rect (270, 390) size=(22, 22) style=trans name=e1;
 
   ```hxs
   rect (60, 60) textwidth=120 text="A node grows from its words." inset=6;
+  ```
+- **`textheight=` 与 `textdepth=` 是字盒的高与深。** TikZ 的 `text height` / `text depth`：
+  字先排成一个盒子，这两个键把这个盒子的上沿与下沿换成写下的数，框再按新盒子加四边的
+  `inset` 长。宽度由字量出来（或 `textwidth=` 写下），高与深由作者写下，两件事分开。
+  写下的高换掉整块字的高度，几行之间的行距不再另加。字坐在盒子的下沿，所以框长高时字相对
+  框心往下走一半——`minh=` 托的是框，字在框里仍居中，两者不是一件事。公式也认这两个键
+  （`math=` 那一段与 `text=` 同一套读法）。写 0 是允许的：高与深都写 0，字盒就是一条线。
+
+  ```hxs
+  rect (60, 60) text="y" textheight=21 textdepth=0 inset=6;
   ```
 - `cut=` 说这些字用哪个切面：`plain`（默认）/ `bold` / `italic` / `bold-italic`，与行内
   标记同一套词。它是 TikZ 样式里的 `font=\itshape`——形状没有自己的字体，只有一个切面。
@@ -2336,6 +2348,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 盒子的几何 | `size=` 与两个角写出同一个盒子、九个方位的落点、`fit` 的包围盒与 `pad`（含负值与收反）、转过的形状按四角盖住、`circle fit` 取半对角线、三条互斥写法的报错、`scale` 不放大 `pad` | `tests/fit.rs` |
 | 锚点与墨 | `outersep=` 推出去的是锚点与停到边框上的线、画出来的框不动、圆仍是一条半径、不随 `scale` 缩、负数与 `auto` 报错；`minw=` / `minh=` 各托一边、与 `min=` 取大、写死了 `size=` 或没有字都报错 | `tests/outer_sep.rs` |
 | 字与框的锚点 | 不写是 `base_west`、`north` / `south` / `center` 与公式用引擎量的盒子、`base` 三种落在基线、`mid` 三种在基线上面半个 x（既不是基线也不是行心，公式也用外面字号的 x）、框也有这两条线（`size=` 定死、`min=` 撑高都不挪它们）、没字的框六个词与 `center` / `west` / `east` 同一点、两条框挂在一条基线或一条中线上、圆的基线落在弧上、转过组里跟着半轴转、老的 `w` / `c` / `e` 与 `valign=` 各自报错 | `tests/anchors.rs` |
+| 字盒的高与深 | `textheight=` 与 `textdepth=` 换掉量出来的字盒（两个数各管一边、宽一个数不动）、字跟着盒子下沿走一半、高与深都写 0 是一条线、`minh=` 仍取大的、`base` 锚点跟着挪、公式也认、圆按新盒子长半径、负数与非数被拒、没有字的形状没有字盒 | `tests/text_height.rs` |
 | 墨 | 一条语句自己有没有墨、`fill=` 不出边框、`style=` 算说过话、字也算墨、`stroke=none`、箭头要有一条描边、`opacity` 与补的那条墨 | `tests/ink.rs` |
 | 有名字的线宽与虚线 | 七个名字各是各的点数、名字与它的数画出同一张图、负数与不认识的名字报错、十三个图案各自的对数与间隔、带点的图案点长取自线宽、四个数的图案原样写进 `stroke-dasharray`、`solid` 是没有图案、奇数个与太长的图案被拒 | `tests/style.rs` |
 | 形状自己转 | 盒子转过去还是那个盒子（四条边、中点不动、角各转了那个角）、字跟着转（正负都写）、方位词与角度坐标跟着转、连线仍停在转过的边上、组的转向叠在上面、转轴是写下的那个点（`anchor=west` 钉住西边中点）、两个角与 `fit` 绕中心、椭圆转成四段曲线且点在曲线上、`circle` 不收、零度一个字节不动、边界跟着转、`style=` 里能写、列表被拒 | `tests/rotate.rs` |

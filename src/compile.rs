@@ -2008,7 +2008,7 @@ impl Compiler {
                 let marks = keys.marks(&["label", "labelmath", "pin", "pinmath"]);
                 for name in [
                     "text", "math", "font", "inset", "cut", "face", "align", "textwidth",
-                    "color",
+                    "textheight", "textdepth", "color",
                 ] {
                     let _ = keys.take(name);
                 }
@@ -2211,7 +2211,7 @@ impl Compiler {
                 let marks = keys.marks(&["label", "labelmath", "pin", "pinmath"]);
                 for name in [
                     "text", "math", "font", "inset", "cut", "face", "align", "textwidth",
-                    "color",
+                    "textheight", "textdepth", "color",
                 ] {
                     let _ = keys.take(name);
                 }
@@ -2460,7 +2460,7 @@ impl Compiler {
                 // label's own four keys are `node_in`'s.
                 for name in [
                     "text", "math", "font", "inset", "cut", "face", "align", "textwidth",
-                    "color",
+                    "textheight", "textdepth", "color",
                 ] {
                     let _ = keys.take(name);
                 }
@@ -5933,6 +5933,11 @@ struct Node {
     /// Which edge of the ink box the lines are set against.
     align: Align,
     /// The ink's box, measured from the baseline: what the shape has to hold.
+    ///
+    /// `up` and `down` are the words' own box until `textheight=` or
+    /// `textdepth=` writes one; a written number replaces the measured one
+    /// whole, line gaps included, because it is the author's claim about the
+    /// box and not a floor under it (`minh=` is the floor).
     w: f32,
     up: f32,
     down: f32,
@@ -5980,6 +5985,39 @@ enum Align {
     Right,
 }
 
+/// `textheight=` / `textdepth=`: how tall the words' box is, in pixels.
+///
+/// A written box is the author's claim about the words, so it has to be a
+/// length: zero is allowed (a box with no height is a line), a negative one is
+/// not a box at all.
+fn box_side(keys: &mut Keys, name: &str, note: &mut Vec<Diag>) -> Option<f32> {
+    let k = keys.take(name)?;
+    let what = if name == "textheight" {
+        "高度"
+    } else {
+        "深度"
+    };
+    match k.value {
+        Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
+        Some(Value::Num(_)) => {
+            note.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!("`{name}=` 不能是负数：它是字盒的{what}"),
+            });
+            None
+        }
+        _ => {
+            note.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!("`{name}=` 要一个数：它是字盒的{what}"),
+            });
+            None
+        }
+    }
+}
+
 /// The words a shape holds, read from the statement's own keys.
 ///
 /// A free function rather than a method because two passes read it: the collect
@@ -6003,6 +6041,18 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
                     msg: "`inset=` 是字到边框的距离：这个形状里没有字".into(),
                 });
             }
+            // The text box's height and depth are the words' box, so a shape
+            // with no words has nothing to be tall: the same sentence `inset=`
+            // gets, for the same reason.
+            for name in ["textheight", "textdepth"] {
+                if let Some(k) = keys.take(name) {
+                    note.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: format!("`{name}=` 是字盒的高与深：这个形状里没有字"),
+                    });
+                }
+            }
             return None;
         }
         (Some(text), None) => (Some(text), None),
@@ -6022,6 +6072,12 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
         .flatten()
         .unwrap_or(Rgba::rgb(0.95, 0.97, 1.0));
     let inset = keys.num("inset", note).unwrap_or(3.0);
+    // TikZ's `text height` / `text depth`: the words' box written instead of
+    // measured (`pgfmanual-en-tikz-shapes.tex:1143-1165`). `textwidth=` writes
+    // the width the same way, and a written height replaces the whole of it —
+    // the gaps between lines are part of what the author wrote, not added to it.
+    let textheight = box_side(&mut keys, "textheight", note);
+    let textdepth = box_side(&mut keys, "textdepth", note);
     let cut = keys.cut(note);
     let face = keys.face(note);
     // Which edge the lines are set against. A one-line label cannot show the
@@ -6143,8 +6199,10 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
         // author asked the frame to be.
         let w = textwidth
             .unwrap_or_else(|| lines.iter().fold(0.0f32, |wide, line| wide.max(line.w)));
-        let up = face.ascent(font) * size + (lines.len() - 1) as f32 * line_gap(size);
-        let down = face.descent(font) * size;
+        let up = textheight.unwrap_or_else(|| {
+            face.ascent(font) * size + (lines.len() - 1) as f32 * line_gap(size)
+        });
+        let down = textdepth.unwrap_or_else(|| face.descent(font) * size);
         return Some(Node {
             body: NodeBody::Text { lines },
             cut,
@@ -6197,8 +6255,11 @@ fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
     }
     match math::typeset(&latex, size, color, MathStyle::Inline) {
         Ok(set) => {
-            let (w, up, down) =
-                (set.metrics.width, set.metrics.ascent, set.metrics.descent);
+            let (w, up, down) = (
+                set.metrics.width,
+                textheight.unwrap_or(set.metrics.ascent),
+                textdepth.unwrap_or(set.metrics.descent),
+            );
             Some(Node {
                 body: NodeBody::Math {
                     latex,

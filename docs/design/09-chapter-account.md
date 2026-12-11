@@ -30,9 +30,9 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
-| 15 Actions on Paths | 75 | 40 | 35 |
+| 15 Actions on Paths | 75 | 42 | 33 |
 | 16 Arrows | 111 | 96 | 15 |
-| 17 Nodes and Edges | 128 | 80 | 48 |
+| 17 Nodes and Edges | 128 | 81 | 47 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -152,7 +152,18 @@ Curve Explicitly` 那 13 例里，两条线的那一例（`:2016-2021`）一直�
 各打一个点）现在画得出——`shape=trapezium` 的上边是盒子、底边由 60° 的边算出来，
 `borderrotate=` 是那句 `shape border rotate`，`incircle` 仍写成 `size=`，`left side` /
 `bottom side` / `bottom left corner` 与另五个词是本轮新收的；`base east` 落在斜边上，也是
-PGF 的位置。17 章因此是 80 / 48。
+PGF 的位置。17 章因此是 81 / 47（`textheight=` 之后涨了一例，见下）。
+
+`textheight=` 与 `textdepth=` 落地之后，17 章「Text Parameters: Height and Depth」那唯一一例
+画得出：两个写着 `y` 的框，第二个多写一个 `text height`，这里就是 `textheight=`（10pt 换成
+21 个逻辑像素），框长高一截、字相对往下坐——这正是 `minh=` 画不出的那一点（`minh=` 托框，
+字仍在框里居中）。17 章因此是 81 / 47。
+
+15 章那两例 `red!20` 判成**假缺口**：两个例子是同一个圆，差别只在 `color=red!20` 与裸的
+`red!20` 两种写法（`pgfmanual-en-tikz-actions.tex:110`、`:116`），而颜色本身是"二分红八分
+白"，`mix(#ffffff, #ff0000, 0.2)` 就是同一个数（`#ffcccc`，`tests/dsl.rs` 有一条钉着）。
+混色在这个语言里只有 `mix` 一处，`!` 那套简写不收（`DESIGN.md` 的「刻意不跟」），所以算的
+是那张图，不是那个词。15 章因此是 42 / 33。
 
 `spline`（过点曲线）一例也不涨：这五章里与它沾边的只有 15 章 `plot[smooth cycle]` 的双线
 那一例，而那一例同时缺"闭合"与"双线"，补上开口的过点曲线仍画不出那张图。`group name=`
@@ -177,7 +188,7 @@ Coordinates」那两例缺的是树不暴露名字，不是缺一个盒子。
   （2）、pattern（3）、`shading=radial`（1）、`use as bounding box` 与 `trim left`（6）、
   页面级的 clip 与 fading（2）、`preaction` / `postaction`（6）、`decorate` 与阴影（2）、
   `plot[smooth cycle]` 的双线（1）、`path picture`（2）、默认 `shade` 的灰渐变（2）、
-  PGF 的颜色混色 `red!20`（2）、一条语句里线段加圆（1）。
+  一条语句里线段加圆（1）。
 
 这些不是「同一样东西的另一种写法」：`clip`、`path picture`、`preaction` 是另外的输出
 模型；`pattern` 要 SVG 的 `<pattern>`；`shading=radial` 要第二种 paint server；
@@ -196,7 +207,7 @@ decorations 重排图案。
 | Text Parameters: Color and Opacity | 1 | 1 | 0 |
 | Text Parameters: Font | 5 | 4 | 1 |
 | Text Parameters: Alignment and Width | 16 | 13 | 3 |
-| Text Parameters: Height and Depth | 1 | 0 | 1 |
+| Text Parameters: Height and Depth | 1 | 1 | 0 |
 | Positioning Nodes Using Anchors | 2 | 2 | 0 |
 | Basic Placement Options | 4 | 4 | 0 |
 | Advanced Placement Options | 11 | 11 | 0 |
@@ -224,9 +235,9 @@ decorations 重排图案。
   `trapezium` 四个都是 `shape=` 的值，边框自己转是 `borderrotate=`；`shape aspect` 与
   `shape border uses incircle` 判成写法糖（写 `size=` / `inset=`），梯形的两个角度键写死
   60°（`DESIGN.md` 的「还没有的」）。
-- **字的排版**：`align=justify`（1）、`tabular`（1）、`node halign header`（1）、
-  `text height`（1）。`text width=` 与折行已经落地，`flush left` / `flush right` /
-  `flush center` 用 `align=` 加宽度写出来是同一张图。
+- **字的排版**：`align=justify`（1）、`tabular`（1）、`node halign header`（1）。
+  `text width=` 与折行已经落地，`text height=` / `text depth=` 也落地，`flush left` /
+  `flush right` / `flush center` 用 `align=` 加宽度写出来是同一张图。
 - **边的算子**：`edge` 上的引号（5）、自动机里的 `loop above`（1）。
 - **标注的选项表**：`label={[red]…}` / `{[centered]…}` / `{[name=…]…}`（5）、`every label` 与
   `absolute`（2）、`every pin edge` 与 `pin edge=`（3）、引号写法的 label（10）。键本身

@@ -384,7 +384,7 @@ TikZ 的 `text width`，写成不开口的一个词：`width=` 已经是线宽�
 写下的 `\n` 仍然断，每一段各折各的：作者写那个断行是要它断，不是要一个段落。公式不折：
 它的宽度是排版引擎量出来的，再切一刀就与引擎自己的断行打架。
 
-没有的：`justify`（撑开行里的空格）、`tabular`、`text height` / `text depth`（把字框定死）。
+没有的：`justify`（撑开行里的空格）、`tabular`。
 
 多出来的高，上伸要算上每个断行，于是 `up = ascent + (n−1)·行距`，首行基线按
 `(down − up)/2 + (n−1)·行距` 落。这个 `+ 行距` 漏掉过一次，两行的字于是挂在框外面
@@ -392,6 +392,23 @@ TikZ 的 `text width`，写成不开口的一个词：`width=` 已经是线宽�
 
 框转的时候，几行字跟着一起转：每行的偏移从框心算，转的是那个偏移，不是每行绕自己，否则
 两条基线仍然平平地并着，只是字歪了。单行的框走原来那条路，一个字节没变。
+
+### 字盒的高与深：写下的数换掉量出来的
+
+`textwidth=` 写下的是宽度，`textheight=` 与 `textdepth=` 写下的是同一个盒子的高与深
+（TikZ 的 `text height` / `text depth`，`pgfmanual-en-tikz-shapes.tex:1143-1165`）。三个数
+管三个方向，读法一样：字先排成一个盒子，写下的数换掉量出来的那一份，形状再按新盒子加四边
+的 `inset`。`Node` 的 `up` / `down` 本来就是"形状要装的那个盒子"，写下的数落进这两个字段，
+`node_box`、`base` 锚点、收集那一遍因此一起改，没有第二处要跟着动。
+
+**它和 `minh=` 不是一件事，差别在字坐在哪。** `minh=` 托的是**框**：框长到那个高度，字仍在
+框里居中。`textheight=` 换的是**字盒**：字坐在盒子的下沿，框按字盒加 `inset` 长。手册那张图
+（一个 `y` 的框，第二个多写 `text height=10pt`）要的正是后者——框高了一截，字相对往下走。
+手册自己说"除特殊情况外推荐 `minimum size`"，这里两个都留着，因为它们画出来的不是同一张图。
+
+写下的高换掉**整块**字的高度：几行之间那 `(n−1)·行距` 不再另加，作者写的就是盒子的高。写 0
+是允许的，两个都写 0 时字盒是一条线（框只剩两边的 `inset`）。没有字的形状没有字盒可写，
+与 `inset=` 同一句话。`scale=` 里仍不收：这一条是形状里有没有字，与高写不写无关。
 
 ### 三处故意的偏差
 
@@ -1531,6 +1548,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | --- | --- |
 | 页面级的裁剪 | `group clip=` 裁的是一组图元；图超出 `size` 时仍由调用方按 `size` 摆位、超出部分溢出 |
 | shading 的其余形状 | 只有线性的两色渐变（`fill=a..b`，方向 `shadeangle=`）；`ball`、`radial` 与内外两层色要另一条 paint server |
+| `red!20` 的混色写法 | 混色只有值位置上那一处：`mix(甲, 乙, 量)`，参数是颜色名或 `#rrggbb`。`!` 是 xcolor 的简写，收它要先把 xcolor 那十几个名字搬进调色板；`red!20` 写成 `mix(#ffffff, #ff0000, 0.2)` 已经是同一个数（`#ffcccc`），两刀是两重 `mix` |
 | pattern | 输出白名单里没有；加进来要把 SVG 的 `<pattern>` 纳入 IR |
 | 透明度组、滤镜 | `opacity` 是逐图元属性，组隔离不做 |
 | `<use>`、外部化 | 没有"引用另一段图"的机制；复用由调用方拼数据 |
@@ -1600,7 +1618,8 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 **等一个触发**：
 
 - 尖算进图的尺寸。包围盒现在只量墨（描边与填充），尖画在框外：一条走到图右沿的箭头，尖会
-  被裁掉一截；只画一支尖的零长路径，图的尺寸是 `1×1`。第一张把尖放在边上的图。- 标注的选项表：`[red]` `[centered]` `[name=…]` `[pin edge=…]` 与 `every label` /
+  被裁掉一截；只画一支尖的零长路径，图的尺寸是 `1×1`。第一张把尖放在边上的图。
+- 标注的选项表：`[red]` `[centered]` `[name=…]` `[pin edge=…]` 与 `every label` /
   `every pin edge`。第一张要给标注单独上色或起名的图。
 - `text` 这个锚点：它是形状坐标系的原点，而这个语言里的形状没有原点——只有中心与两根半轴。
 - `tokens` 与字共处：node 还没有"内容"这个概念。
@@ -1723,6 +1742,8 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 梯形的两个角与尺寸 | 同上 `:930-936`、`:1008-1012`、`:1076`、`:1120-1146` | `trapezium left angle` / `right angle` 各一个键，初始 60°；`leftextension = 2·half height·cot(angle)`（右边同法），存进 `\leftextension` / `\rightextension`；下半两角各加一份，上半两角只在 `leftextension < 0` 时往里收——所以盒子包住的是**上边**，底边挂在外头 |
 | 梯形的八个边角锚点 | 同上 `:1390-1420` | `bottom left corner` / `top left corner` / `top right corner` / `bottom right corner` 是四个顶点，`left side` / `right side` / `top side` / `bottom side` 是四条边的中点（各取两顶点的一半）；点用带斜接量的 `borderpoint`，`shape border rotate` 之后跟着转 |
 | 梯形、三角形、飞镖的基线两端 | 同上 `:1337`、`:1342`、`:1348`、`:1353`、`:2209-2229`、`:3372-3388` | `base east` / `base west` / `mid east` / `mid west` 都是"从基点或中点朝东西打一条射线，取边框上的交点"（`\pgf@anchor@…@border` 带一个参考点）；盒子与圆那边是 `\northeast\pgf@y=0pt` / `\centerpoint\advance\pgf@x by\radius\pgf@y=0pt`（`modules/pgfmoduleshapes.code.tex:1064`、`:1273`），写的是盒子东沿与圆东点，不求交 |
+| 字盒的高与深 | `pgfmanual-en-tikz-shapes.tex:1143-1165` | `text height` / `text depth` 换掉的是**字盒**（TeX 排出来的那个盒子）的高与深，形状再按新盒子加 `inner sep`；手册自己说"除特殊情况外推荐 `minimum size`"，两者的差别就是字坐在哪——`text height` 让字坐在盒子的下沿，`minimum height` 让字在框里居中 |
+| xcolor 的 `red!20` | `pgfmanual-en-tikz-actions.tex:100-118` | `颜色!百分比` 是"这个色与白按比例混"，`颜色!百分比!另一个色` 是两刀；`\fill[color=red!20]` 与 `\fill[red!20]` 是同一个圆，后者只是 TikZ 给不认识的键一个"当颜色名再试一次"的机会（`:118`）。`red!20` 在 RGB 里是 `(1, 0.8, 0.8)`，即 `#ffcccc` |
 
 ## 代码量与口径
 
