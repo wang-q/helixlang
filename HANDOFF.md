@@ -2,9 +2,8 @@
 
 截至 2026-12-12。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
 能力。这一轮做 15 章 `Adding Arrow Tips to a Path`（手册 179 页，
-`pgfmanual-en-tikz-actions.tex:626-641`）：一条**只有尖、没有线**的路径现在画得出，账 15 章
-69 / 6 → 71 / 4（其中一例核出是旧账的假缺口）。仓库没有远端，历史都在本地，commit 号看
-`git log -1`。
+`pgfmanual-en-tikz-actions.tex:626-641`）：一条**只有尖、没有线**的路径现在画得出，尖的墨也
+进框了，账 15 章 69 / 6 → 71 / 4。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -104,10 +103,13 @@
   三角。写到这边是 `bend (0, 0) (60, 0) angle=30 arrow="-{Latex[open, length=13.33, bend]}"`，
   前一张多写 `stroke=none`。两例都渲过 PNG 对着 179 页的面板看：一张 14×10 只有尖，一张
   61×10 弧与尖，尖贴着曲线收尾的方向。
-- 前一张要的能力是"没有描边也画尖"。原先 `arrow` 遇上 `stroke=none` 报"要开笔画"，这一轮
-  把那条诊断删了：尖是它自己的一份墨，`stroke=none` 拿走的是线（同 PGF 的
-  `\pgf@up@draw@arrows@only`，`pgfcorepathusage.code.tex:136-141`）。描边关掉时尖的颜色取整张
-  图的默认墨，所以只写 `arrow=` 的路径也画得出一枚黑尖。
+- 两例是两处不同的拦路，都在这一轮的能力里。前一处的 `arrow` 原先要求有一条描边（"要开笔画"
+  那条诊断，`no_direction` 与八处调用一起删了）。后一处是尖的墨原先不算进图的框：拿上一版
+  编同一句，画布只有 49.41 宽，而尖画到 59.93 的横坐标上，右边一截落在画布外；路径数据逐字节
+  相同，差的只是 `viewBox`（49.41 → 60.93）。
+- 尖的颜色不再跟着描边走：描边关掉时落回整张图的默认墨（`svg.rs` 的
+  `tip.ink.or(style.stroke).unwrap_or_else(palette::text)`），所以只写 `arrow=` 的路径也画得出
+  一枚黑尖（同 PGF 的 `\pgf@up@draw@arrows@only`，`pgfcorepathusage.code.tex:136-141`）。
 - 一起改的两条，都是这件事的后果：**纸是墨**——描边、填充、影子三样都是空的图元返回 `None`，
   不进图的框（`compile.rs` 的 `shape_bounds`；裁剪区域仍按几何量，走 `geometry_bounds`）；
   **尖也进框**——`item_bounds` 现在并上 `arrow_bounds`，量法与写出端共用 `tips::seats` /
@@ -149,8 +151,8 @@
 
 ## 下一轮的候选
 
-这一轮把 15 章 `Adding Arrow Tips to a Path` 清完（两例：一例靠"只有尖"补上，一例核出是旧账
-记的假缺口）。往下三件是现成可做的：
+这一轮把 15 章 `Adding Arrow Tips to a Path` 清完（两例：一处是描边关掉后尖照样画，一处是尖
+的墨进框）。往下三件是现成可做的：
 
 - 14 章 `The To Path Operation` 那 4 例（`:987` 的 `every to={bend left}`、`:997` 的
   `every to={append after command}`、`:1069` 的 `to path=` 弯曲线、`:1084` 的 `my loop`）：四张
