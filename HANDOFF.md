@@ -1,9 +1,9 @@
 # 交接
 
 截至 2026-12-12。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做 13 章 `turn` 的另一个位置（手册第 148 页，`pgfmanual-en-tikz-coordinates.tex:1000`）：
-`curve` 的控制点上现在也写 `turn`，读的是接上来的那一截，账 13 章 45 / 3 → 46 / 2。仓库没有
-远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮收 13 章 `turn` 那一组的最后一例：`arc` 的 `center=` 变成可省的键，不写就从上一笔的
+末端起笔，圆心退回一个半径（手册第 147 页那条三瓣的图）。账 13 章仍 46 / 2——那一例手算三个圆心
+也画得出，收的是 TikZ 的默认形式；缺口单剩两条，与表对上。仓库没有远端，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -16,13 +16,14 @@
   （十五个词：九个方位、三条基线与三条中线）与
   `(名字.角度)`、`at(path, t)`、`meet`（两圆、圆与线、两线）；相对摆放 `(名字 方位 数)`，
   名字后面写方位就从那个点起步（`.center` 量中心、`.base_east` 量基线、`.mid_east` 量中线），
-  角上一个数沿斜边、一对数按轴。`(ink.方位)` 是到这一句为止的框：上面画过的每条图元合成的
+  角上一个数沿斜边走、一对数按轴。`(ink.方位)` 是到这一句为止的框：上面画过的每条图元合成的
   矩形，这一句自己不算，写过 `bbox` 之后答那个框、不再长。第三条轴没有基向量，要斜着画就
   把方向写成一对数（`(-23.1, -23.1)`，TikZ 的 `z` 默认值；`topics/coordinates.md` 的「第三条轴」）。
   过圆外一点作切线也是数：两个切点是 `$( … )$` 的闭式（第 143 页那一例，见下）。
 - **路径**：`line`（含 `|-` / `-|` 的拐弯）、`curve`（头四个坐标一段，之后每多三个坐标多一段
   三次，整条一条路径、接缝按 `join=` 补角；控制点可以写 `turn`）、`spline`（一列点，每两点之间一段三次，
-  至少两个点，写 `close` 收成圈）、`bend`（两端写同一个形状时是一个环）、`arc`、`parabola`、
+  至少两个点，写 `close` 收成圈）、`bend`（两端写同一个形状时是一个环）、`arc`（`center=` 可省，
+  不写就从上一笔的末端起笔，圆心退回一个半径）、`parabola`、
   `sin` / `cos`、`rect`、`circle`、`ellipse`、`grid`、`brace`、`edges`（一个起点挂几条边），
   加 `close` 与 `corner=`；把起点再写一遍不是 `close`，起点那里仍是两个端点（§2.2，
   `topics/paths.md` 的「收口」）；任何一条描出来的路径都能写 `zigzag` 换成一圈锯齿（段长 10pt、
@@ -97,41 +98,34 @@
 
 ## 这一轮
 
-**13 章 `turn` 的第二个位置：`curve` 的控制点，账 13 章 45 / 3 → 46 / 2。**
+**13 章 `turn` 那一组的最后一例：`arc` 的 `center=` 可省。账 13 章仍 46 / 2。**
 
-- 手册第 148 页那一例（`pgfmanual-en-tikz-coordinates.tex:1000`）是
-  `(0.5,0.5) -| (2,1) -- ([turn]1,1) .. controls ([turn]0:1cm) .. ([turn]-90:1cm)`。这里写成两句：
-  `line (30, 30) (120, 30) (120, 60) (turn 60, 60)` 与
-  `curve (60, 120) (turn 0: 60) (turn 0: 60) (turn -90: 60)`。第 148 页的矢量量过：控制点与端点
-  各在曲线起点 1cm 外，方向 135° 与 45°，与这里折出来的数只差 1cm 的换算（1cm = 60）。
-- `-|` 的拐点不是写下的坐标，所以折线那一句把 (120,60) 写成第三个点。这与 `corner=` 按写下的
-  顶点数同一条规矩：`turn` 读的也是写下的两点。手册那一句的 `-|` 自带拐点，TikZ 读到的方向因此
-  是竖直的；这里把它写出来，墨迹与手册相同。
-- 代码：`turned_along(step, xf, dir, base)` 收一个世界方向与基点，`turned_from` 与 `turned_at`
-  变成它的两个包装；`turn_dir(out, carry)` 答一段曲线上该读的方向（同一句里读末两点连的弦，
-  第一段读上一条语句留下的切向）；`silent_curve` / `curve_points` 各多一个 `cubic_point` /
-  `cubic_here`。`emit_shape` 里 `reads_it` 收进 `Stmt::Curve`——原先 `curve` 一进来就把这一对
-  清掉，现在它读完才清。
-- 一处小差别写进了 `DESIGN.md`：跨语句读的是三次式在末端的导数，同一句里读的是末控制点到端点
-  的弦，TikZ 两处都读弦。
-- 测试：`tests/turn.rs` 19 → 27 条（钩子的四个点、三个控制点读同一帧、接成两段读上一段的弦、
-  组里不转两遍、第一个点不能是 `turn`、`bend` 仍不收、带名字的 `curve` 走得到、`+` 仍在）；
-  `tests/dsl.rs` 那条改判成"前面没有一笔"。
-- 文档：`HELIXLANG.md` §2.1 / §2.2、`DESIGN.md` 的「`turn`：读的是位置」与「`turn` 跨语句」
-  两节 + 核对记录一行、`topics/coordinates.md` 新卡 `fig turn-curve`、09 的重数与缺口单。
+- 手册第 147 页那一例（`pgfmanual-en-tikz-coordinates.tex:991-993`）是三条 30° 的弧，每两条
+  之间一句 `-- ([turn]0:1cm)`，三个圆心都没写。现在照写：`arc center=(-60, 0) r=60 from=0 to=30;`
+  之后 `line (turn 0: 60);`、`arc r=60 from=30 to=60;` 依次到 `line (turn 30: 60);`。那面板的
+  六段按 1cm = 60 折过来与这里相差不到 0.5 像素。
+- 代码：`Stmt::Arc.center` 改成 `Option`（`parse.rs`），`compile.rs` 的 `arc_center(start, r, from)`
+  倒推圆心；`emit_shape` 的 `reads_it` 收进「没有 `center=` 的 `arc`」——它要先读上一笔的末端
+  再写自己的。前面没有一笔时报错并给出 `center=` 这条出路。
+- 账：13 章仍 46 / 2。那一例手算三个圆心写在 `center=` 上也画得出，收的是 TikZ 的默认形式
+  （`DESIGN.md` 的「`arc` 的圆心由上一笔的末端倒推」）；缺口单里那一行删了，旧账「缺口单比
+  表里多一条」的差也一并对上（现在剩自定义坐标系与通用交点两条，与表里的 2 相符）。
+- 文档：`HELIXLANG.md` §2.2 的语句表与「`turn`」之后新一段、`DESIGN.md` 新一节 + 核对记录一行、
+  `topics/coordinates.md` 新卡「三瓣」、09 的两处重数。测试 `tests/arc_from.rs` 12 条。
 
 ## 还差的
 
-- **13 章剩下的两条是机制**：自定义坐标系（1）、`name intersections` 的通用版（曲线求交要
-  采样，1）。`[turn]` 接在弧后面那一例（1）要 `arc` 能从当前点起笔。
+- **16 章还剩 11 例，其中 10 例是两支箭头的形**：`Computer Modern Rightarrow` 与
+  `Classical TikZ Rightarrow`。旧账说它们要 CM 的字形，核过是记错了：两支都是画出来的形
+  （`pgflibraryarrows.meta.code.tex:529-610`、`:663-750`），与 `Implies` 同一路，缺的只是
+  `src/tips.rs` 里没画这两支。剩那一例 `arrows={[bend]}` 源码里就是一个 `...`，没有图。
+- **13 章剩下的两条都判过不做**：自定义坐标系（1）、`name intersections` 的通用版（1）。
 - **14 章剩下的十六项**：`insert path` / `append after command`（2）、`svg`（1）、`every to` /
   `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、属性动画（1）、`\pgfextra`（2）、
   soft path（1）。这一族大半是路径语法的机制，判法是"拿别的句子重画同样墨迹的图不算这一例
   画得出"（`09` 里写着），动手前逐例说清有没有对得上的写法。
 - **15 章剩下的四例**：`shading=radial`（1，不在 `codeexample` 里，做出来一例不涨）、页面级的
   clip 与 fading（2）、外部图片（1）。
-- **16 章**：两支正文字形的尖（10 例）要 `Computer Modern Rightarrow` 与 `Classical TikZ
-  Rightarrow` 的字形轮廓，仓库里没有那份字；`arrows={[bend]}` 那例源码里就是一个 `...`，没有图。
 - **17 章**：`node halign header`（1，`code only` 无图）、`foreach` 自己（2）、非线性变换（1）。
 - **另几个输出模型**：页面级 fading（2）、动画（1）、外部图片（1）、图案库其余十五种（20 种
   收了 5）。`decorations` 的通用机制没收，`coil` 等装饰没有图要。
@@ -143,16 +137,13 @@
 
 ## 下一轮的候选
 
-这一轮把 13 章 `turn` 的控制点收完，往下三件是现成可做的：
-
-- 13 章 `[turn]` 接在弧后面那一例（`pgfmanual-en-tikz-coordinates.tex:1000-1013`）：三条 30° 的
-  弧由 `-- ([turn]0:1cm)` 接着，要 `arc` 能只写起止角与半径、从当前点起笔（TikZ 的默认形式，
-  圆心由当前点倒推）。一句里弧与直线交替，所以还得一句一截地写，接缝的切向是连续的。做完
-  这一小节就满了。
-- 14 章 `The To Path Operation` 那 4 例（`:987` 的 `every to={bend left}`、`:997` 的
-  `every to={append after command}`、`:1069` 的 `to path=` 弯曲线、`:1084` 的 `my loop`）：四张
-  图用 `bend` / `curve` / 自环都画得出，可这一节教的是 `to` 这个键本身，账里按"教的是这个键"
-  记缺口。动手前先定判法。
+- 16 章那两支箭头的形（10 例，账里最大的一块）：两支都是两段三次的开口形、末端一个斜接，
+  `length` / `width'` / `line width` 的默认值在 `pgflibraryarrows.meta.code.tex:529-536` 与
+  `:663-671`。先按第 190–222 页那几张量一遍 `pend` / `visual backend`，再落进 `TipKind`。
+- 15 章页面级的 clip 与 fading（2 例）：要「一页纸」这一层，纸从墨量出来，与现在的输出模型
+  不是一条路。
+- 14 章 `every to` / `to path=`（4 例）：四张图都用 `bend` / `curve` / 自环画得出，可那一节教
+  的是 `to` 这个键，账里按"教的是这个键"记缺口。动手前先定判法。
 - 17 章 `foreach` 自己那 2 例（`:301` 三个 `text`、`:311` 十二个框）：改判要先改账的「数法」，
   等于给 17 章开一个新口径，别顺手做。
 
@@ -167,10 +158,10 @@ start`、路径里的作用域与 `current point is local`、`foreach`、`quotes
 ## 验收
 
 ```console
-$ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那九条要用
+$ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那几条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 148                   # 对照手册时；这一页整页看
+$ python tools/manual.py 147                   # 对照手册时；这一页整页看
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -182,8 +173,8 @@ $ python tools/manual.py 148                   # 对照手册时；这一页整�
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`pgfmanual-en-tikz-coordinates.tex:1000-1010`（§13 那一例的源码）、
-  `frontendlayer/tikz/tikz.code.tex:373-386`（`/tikz/turn` 拿 `\tikz@tangent` 定朝向）、
-  `:3179-3197`（`.. controls` 三个坐标读完才落进路径）、第 148 页那张面板的矢量。都在
-  `DESIGN.md` 的「`turn`：读的是位置」与核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-coordinates.tex:991-993`（三条弧那一例）、
+  `basiclayer/pgfcorepathconstruct.code.tex:274-276`（`\pgfpatharc` 接在当前点上、当前点在起角）
+  与 `:344-402`（用 `\pgf@path@lastx` 倒推圆心）、第 147 页那张面板的矢量。都在 `DESIGN.md` 的
+  「`arc` 的圆心由上一笔的末端倒推」与核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

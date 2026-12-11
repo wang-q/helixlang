@@ -1541,11 +1541,16 @@ impl Compiler {
                 to,
                 ..
             } => {
-                let c = self.silent_point(center, xf)?;
+                let start = *from + xf.degrees();
+                let radius = *r * xf.s;
+                let c = match center {
+                    Some(c) => self.silent_point(c, xf)?,
+                    None => arc_center(carry?.end, radius, start),
+                };
                 Some(Item::Arc {
                     center: c,
-                    r: *r * xf.s,
-                    from: *from + xf.degrees(),
+                    r: radius,
+                    from: start,
                     to: *to + xf.degrees(),
                     style,
                 })
@@ -1781,10 +1786,12 @@ impl Compiler {
 
     fn emit_shape(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
         // A `line` or a `curve` reads the end the statement before it left, so
-        // its pair is not cleared until after its points are read. Everything
-        // else either hands on its own end or cuts the chain; a statement that
-        // draws nothing leaves the pair alone.
-        let reads_it = matches!(stmt, Stmt::Line { .. } | Stmt::Curve { .. });
+        // its pair is not cleared until after its points are read — and an `arc`
+        // written without `center=` reads it too, since that is where it starts.
+        // Everything else either hands on its own end or cuts the chain; a
+        // statement that draws nothing leaves the pair alone.
+        let reads_it = matches!(stmt, Stmt::Line { .. } | Stmt::Curve { .. })
+            || matches!(stmt, Stmt::Arc { center: None, .. });
         if !reads_it && !matches!(stmt, Stmt::Meet { .. } | Stmt::Spacing { .. }) {
             self.carry = None;
         }
@@ -2039,7 +2046,25 @@ impl Compiler {
                 ..
             } => {
                 let line = stmt.line();
-                let c = self.point(center, xf, line);
+                let start = from + xf.degrees();
+                let radius = r * xf.s;
+                let c = match center {
+                    Some(c) => self.point(c, xf, line),
+                    None => match self.carry {
+                        Some(carry) => arc_center(carry.end, radius, start),
+                        None => {
+                            self.diags.push(Diag {
+                                line,
+                                col: 1,
+                                msg: "不写 `center=` 的 `arc` 从上一笔的末端起笔，这里前面没有\
+                                      一笔：它要么写在一条留下端点的路径之后（`line`、`curve`、\
+                                      `bend`、`arc`、`parabola`），要么把 `center=` 写出来"
+                                    .into(),
+                            });
+                            return;
+                        }
+                    },
+                };
                 let mut keys = self.keys(keys.clone());
                 let _ = keys.take("name");
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
@@ -2060,10 +2085,10 @@ impl Compiler {
                     });
                     return;
                 }
-                let from = from + xf.degrees();
+                let from = start;
                 let item = Item::Arc {
                     center: c,
-                    r: r * xf.s,
+                    r: radius,
                     from,
                     to: from + span,
                     style,
@@ -8100,6 +8125,18 @@ fn mask_style() -> Style {
 fn polar(angle: f32, radius: f32) -> P {
     let (sin, cos) = angle.to_radians().sin_cos();
     P::new(radius * cos, radius * sin)
+}
+
+/// The centre of an `arc` written without `center=`: the stroke before it
+/// stopped at `start`, and that point sits on the circle at `from` degrees, so
+/// the centre is one radius back along that heading.
+///
+/// TikZ reads `arc[start angle=…]` the same way — the current point becomes the
+/// point at the start angle (`pgfcorepathconstruct.code.tex:276`), which is why
+/// its arc examples need no centre at all.
+fn arc_center(start: P, r: f32, from: f32) -> P {
+    let (sin, cos) = from.to_radians().sin_cos();
+    P::new(start.x - r * cos, start.y - r * sin)
 }
 
 /// Why a `turn` step could not be taken. The three ways are told apart because

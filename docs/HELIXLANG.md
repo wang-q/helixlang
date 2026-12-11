@@ -130,7 +130,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `parabola` | `parabola <起点> <终点> [apex=<坐标> \| bendpos=<数>] [height=<数>] 键…;` | 一条抛物线：顶点（切线水平的那点）在起点、弦上某处正上方，或给定的点；两边各一段二次弧（§2.2 的 `parabola` 一段） |
 | `brace` | `brace <起点> <终点> [amp=<数>] [aspect=<数>] [mirror] 键…;` | 区间括号：两端各一个四分之一弯、中间平走、半路折出尖；`amp` 是尖高出弦多少（默认 10），`aspect` 是尖落在弦的几分之几处（默认 0.5），`mirror` 把它翻到另一侧 |
 | `edges` | `edges <起点> [公用键…] { (<终点>) [angle=<度>] 键…; … }` | 一条语句挂几条边：每一臂就是一条 `line`（有 `angle=` 时是一条 `bend`） |
-| `arc` | `arc center=<坐标> r=<数> from=<度> to=<度> 键…;` | 圆弧：`to` 比 `from` 大就逆时针，小就顺时针，差按写出来的算（`from=0 to=-90` 是顺时针的四分之一，`from=350 to=10` 是顺时针走 340°，与 TikZ 的 `arc (350:10:…)` 同一条，`pgfcorepathconstruct.code.tex:276`） |
+| `arc` | `arc [center=<坐标>] r=<数> from=<度> to=<度> 键…;` | 圆弧：`to` 比 `from` 大就逆时针，小就顺时针，差按写出来的算（`from=0 to=-90` 是顺时针的四分之一，`from=350 to=10` 是顺时针走 340°，与 TikZ 的 `arc (350:10:…)` 同一条，`pgfcorepathconstruct.code.tex:276`）；不写 `center=` 就从上一笔的末端起笔，`from` 那一角落在那里、圆心退回一个半径 |
 | `wedge` | `wedge center=<坐标> inner=<数> outer=<数> from=<度> to=<度> 键…;` | 环形扇区（轮盘、进度环那一格）；两条半径夹一圈带子，`fill` 填带子、`stroke` 描轮廓 |
 | `rect` | `rect <角> <角> 键…;` / `rect <点> size=(宽, 高) [anchor=<方位>] 键…;` / `rect fit <坐标>… [pad=<数>] 键…;` | 三种写法，见下；`corner=` 磨圆角，`shape=` 换成菱形、三角形、飞镖或梯形（§2.2 的「`shape=`」一段），`borderrotate=` 只转边框，`name=` 给十五个锚点（§2.4；梯形另有它的八个边角词） |
 | `ellipse` | `ellipse <中心> size=(宽, 高) [anchor=<方位>] 键…;` / `ellipse fit <坐标>… [pad=<数>] 键…;` | 内接于一个盒子的椭圆；`size=`、字撑开、`fit` 三种，与 `rect` 同一个盒子；`name=` 给十五个锚点，落点在曲线上；没有两个角的写法 |
@@ -262,6 +262,17 @@ text (profile, 0.5) "轮廓" sloped;   // t 按总弧长走，字顺着那一点
 都读完才把它落进路径。`bend` 的坐标位置不收 `turn`：它的两端就是一条曲线的两个头，没有第三个
 位置可挂。连着写几个 `turn`，给的是每一转折的角度，折返、螺旋这类图就不必先把每个拐点的坐标
 算出来（`docs/topics/coordinates.md` 的「拐过来的下一步」与「勾回来」）。
+
+**`arc` 的圆心也可以不写。** 不写 `center=` 的 `arc` 从上一笔的末端起笔：`from=` 那一角落在
+那个点上，圆心就是起点沿这一角退回一个半径（`起点 − r·(cos from, sin from)`）。TikZ 的
+`arc[start angle=…]` 是同一条读法，当前点成为圆上起角那一点，圆心由它推出来
+（`pgfcorepathconstruct.code.tex:274-276`）；手册第 147 页那条三瓣的图三个圆心一个也没有写。
+
+两条同半径、从接缝处接着转的弧因此落在同一个圆上，接缝处也只有一个切向。弧后面接
+`line (turn 0: …)` 或 `curve` 的控制点，读的是弧收尾的切向，与接在任何一笔后面一样。前面没有
+留下末端的一笔时报错：第一条语句、`circle` 与 `rect` 之后都没有，写 `center=` 是那一条出路。
+`from=` 与 `to=` 仍按本句框里的角度读，外层组转过的角照旧加上（`docs/topics/coordinates.md`
+的「三瓣」）。
 
 **`parabola` 的两半各是一段抛物线。** 顶点是曲线转向的那一点，那里切线水平；TikZ 也把顶点
 放在旧的当前点上，所以它的 `(0,0) parabola (1,1.5)` 画的是一条从起点水平出发的曲线

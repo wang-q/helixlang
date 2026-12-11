@@ -75,7 +75,8 @@ node` 之后涨 1（`Syntax of the Node Command` 里那张 "ABCD"，见下），
 路径中途的选项之后 14 章涨 3（第 153 页那四例里改判的三例，见下），复议 `current subpath
 start` 之后 14 章涨 1（第 155 页那张走回起点的方框，见下），`stroke=none` 留得住尖与尖进框
 之后 15 章涨 2（179 页 `Adding Arrow Tips to a Path` 那两例，见下），`turn` 写进 `curve` 的控制点
-之后 13 章涨 1（第 148 页那条钩子，见下）：
+之后 13 章涨 1（第 148 页那条钩子，见下），`arc` 的 `center=` 可省之后一例不涨（第 147 页那条
+三瓣的图，手算三个圆心写在 `center=` 上也画得出，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -386,7 +387,8 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 
 旧账在这一节记的是 5 条（`xyz` 四例加单位算术一例），实际挡住的是 6 个例子：`.tex:103` 与
 `:116` 是同一对点的两种写法，两条都带 `-5mm+2pt`。表里仍按 5 扣，所以缺口单比表里多一条，
-与上一版是同一个差。
+与上一版是同一个差。这条差在 `[turn]` 接在弧后面那一例收进来之后消失：缺口单剩两条，与表里
+的 46 / 2 对上。
 
 `[relative]` 作用域那两例（13.4.3「Relative Coordinates and Scopes」，第 148 页）这一轮判成
 **假缺口**，复议前记成 0 / 2。两例画的都是一条四点的折线：默认那条，作用域不动当前点，红线
@@ -449,9 +451,9 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 
 按小节分。
 
-- **13 章**：自定义坐标系（1）、`name intersections` 的通用版（1）、`[turn]` 接在弧后面（1）。
-  `barycentric`（1）与 `tangent cs:`（1）判成假缺口，`[turn]` 写进 `curve` 的控制点这一轮收了，
-  见上。这几条加起来比表里多一条，差在 `xyz` 那一节（表按 5 扣、实际挡住 6 例），见上面那一段。
+- **13 章**：自定义坐标系（1）、`name intersections` 的通用版（1）。`barycentric`（1）与
+  `tangent cs:`（1）判成假缺口，`[turn]` 写进 `curve` 的控制点与接在弧后面这两处都收了（后者
+  是 TikZ 的默认形式，见上）。两条正好对上表里的 2。
 - **14 章**：`insert path` 与 `append after command`（2）、`svg`（1）、`every to` / `to path=`
   （4）、`foreach`（1）、`let` 的路径语法（4）、属性动画（1）、`\pgfextra`（2）、soft path
   （1）。一条语句里的 move-to 与路径中途改选项两处这一轮清零（前者由 `paths` 补上、第二例
@@ -688,8 +690,19 @@ label=above:world}];`（`pgfmanual-en-tikz-shapes.tex:3005-3053`）。TikZ 的 `
 `-|` 的拐点不是写下的点，所以折线那句把它写成 (120,60) 这个坐标，三笔都与手册同一条墨迹。
 这一点与「一条语句几个顶点」的老账一致：`corner=` 也是按写下的顶点数的。
 
-弧那一例仍缺：它在两条弧之间接 `turn`，而这里的 `arc` 要写圆心与起止角，不从当前点起笔。
-13 章因此是 46 / 2。
+弧那一例这一轮画得出（手册第 147 页，`pgfmanual-en-tikz-coordinates.tex:991-993`）：
+`(0,0) arc [start angle=0] -- ([turn]0:1cm) arc [start angle=30] -- ([turn]0:1cm)
+arc [start angle=60] -- ([turn]30:1cm)`。三条 30° 的弧由上一笔的末端接下去，圆心一个也没有写；
+这一轮让 `arc` 的 `center=` 可省（不写就退回一个半径定圆心），所以手册那六句照写：
+`arc center=(-60, 0) r=60 from=0 to=30;`、`line (turn 0: 60);`、`arc r=60 from=30 to=60;`
+依此到 `line (turn 30: 60);`。第 147 页面板的六段按 1cm = 60 折过来，六个数相差不到 0.5 像素
+（弧在 PDF 里是三次近似），`tests/arc_from.rs` 钉着。
+
+这一例的图手算三个圆心写在 `center=` 上也画得出来，所以账不涨：13 章仍是 46 / 2。收的是
+TikZ 的默认形式——`arc` 本是唯一一个把位置写在语句里的形状，`turn` 能从弧接出去、弧接不回来，
+那条链就断在中间（`DESIGN.md` 的「`arc` 的圆心由上一笔的末端倒推」，图在
+`topics/coordinates.md` 的「三瓣」）。缺口单里那一行因此删了，旧账"缺口单比表里多一条"的差
+也一并对上。
 
 ## 16 章按小节
 
@@ -730,10 +743,12 @@ label=above:world}];`（`pgfmanual-en-tikz-shapes.tex:3005-3053`）。TikZ 的 `
 
 按缺口分：
 
-- **两支正文字形的尖**：`Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow`（10：
-  Overview 1、Size 1、`Line Styling` 6、`Bending and Flexing` 2）——它们是 CM 的字形轮廓，
-  不是几何图形。`Implies` 与它们不是一类：那是画出来的形，轮廓在
-  `pgflibraryarrows.meta.code.tex:770-783`，这一轮收了。
+- **两支箭头的形没画**：`Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow`（10：
+  Overview 1、Size 1、`Line Styling` 6、`Bending and Flexing` 2）。旧账说它们是 CM 的字形轮廓、
+  仓库里没有那份字，核过是记错了：两支都是画出来的形，与 `Implies` 同一路——两段三次起笔在
+  端点上、张开的翼比 `to` 更长，轮廓在 `pgflibraryarrows.meta.code.tex:529-610`（Classical）
+  与 `:663-750`（Computer Modern），末端一个斜接。不收只因为没画（`src/tips.rs` 的
+  `TipKind` 里还没有这两支），不是缺字。
 - **`arrows={[bend]}` 的作用域**（1）：源码里就是一个 `...`，没有图。
 
 100 例能画，靠的是这几轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、

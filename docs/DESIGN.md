@@ -277,6 +277,30 @@ TikZ 的另一半自由代价更大：一句 `\draw` 可以有多个子路径（
 （次数、嵌套、作用域、循环里定义名字、错误行号）。重复交给序列与 `each`；需要"重复装饰"
 时加数据原语（`grid` 是第一例），不加控制流。
 
+### `arc` 的圆心由上一笔的末端倒推
+
+PGF 的 `\pgfpatharc` 接在**当前点**上：当前点落在起角上，终点在止角上，圆心从这两件事倒推
+（`pgfcorepathconstruct.code.tex:274-276`）。TikZ 因此不必交代圆心，手册第 147 页那条三瓣的
+图（`pgfmanual-en-tikz-coordinates.tex:991-993`）三个圆心一个也没有写：三条 30° 的弧之间各接
+一条 `-- ([turn]0:1cm)`，每条的起点都是前一条的落点。
+
+这里的 `arc` 原先是唯一一个把位置写在语句里的形状：`line`、`curve`、`spline`、`bend`、
+`parabola` 都写自己的端点，接在上一笔哪里由端点决定；`arc` 却要写 `center=`。于是
+`turn` 结了弧的切向，弧却接不回去——手册这条链（弧、直线、弧、直线、弧）在语言里只能靠手算
+三个圆心写出来，而这三个数在源码里一个也没有。
+
+收的方式是让 `center=` 变成可省的一个键：不写就从上一笔的末端起笔，`from=` 那一角落在那里，
+圆心是起点沿这一角退回一个半径（`compile.rs` 的 `arc_center`）。`from=` 与 `to=` 仍按语句自己
+那一层框的角度读，半径照 `xf.s` 缩放，所以同一句在转过 90° 的组里，倒推出来的圆心也跟着转。
+
+读上一笔的末端要动一处次序：`emit_shape` 一进来就把这一对清掉（除非语句自己读它），`arc`
+因此进了 `reads_it`——它在这句话里是"先读后写"，与 `line`、`curve` 一样。前面没有一笔时
+（第一条语句、`circle` 与 `rect` 之后）报错并给出 `center=` 这条出路，不去接更早的一笔，
+与 `turn` 的那一条同一个口径。
+
+这一例在账里不涨——三个圆心手算出来写在 `center=` 上，画出来是同一张图。收它是因为
+`arc` 与别的笔画不成一条链：`turn` 已经能从弧接出去，弧接不回来，链就断在中间。
+
 ### 坐标的选项只收位移
 
 TikZ 把坐标括号里那对方括号交给一套完整的选项：`shift`、`scale`、`rotate`、颜色、样式
@@ -2386,6 +2410,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | 一条路径接两段 `curve-to` | `pgfmanual-en-tikz-paths.tex:329-335`、`:945`；手册第 156 页 | `.. controls (c) .. p .. controls (d) and (e) .. q` 是一条路径、一次描边，接缝按 `line join` 补角；省略 `and` 时第二个控制点取第一个（`paths.tex:326-327`）。PDF 量出那两段的控制点是 `(1,1)`、`(1,1)` 与 `(5,0)`、`(5,1)`，墨迹框 `(0,0)`–`(5,1)`；`curve` 接成一条后逐点对上（1cm = 60），`tests/curve_chain.rs` 钉着 |
 | `rounded corners` 的直角弧 | `pgfcorepathprocessing.code.tex:396-416`；手册第 158 页 `:399-404` | 10pt inset 在直角上切出的四分之一圆，圆心恰是手册那枚 `(10pt,15pt)` 灰细圆的圆心；`tests/corner.rs` 钉着切点与两个控制点 |
 | `turn` 读的是路径 | `frontendlayer/tikz/tikz.code.tex:373-386`、`:3179-3197` | `/tikz/turn` 拿 `\tikz@tangent`（路径上倒数第二个点）减 `\tikz@lastx/y` 定 x 轴，朝向是**来向**；`.. controls (a) and (b) .. (c)` 的三个坐标要到 `\tikz@curveCcheck` 之后才落进路径，所以一段里的三个 `[turn]` 读的是同一截。第 148 页那条钩子量得：控制点与端点各在曲线起点 1cm 外，方向 135° 与 45°（`tests/turn.rs` 钉着） |
+| `arc` 从当前点起笔 | `basiclayer/pgfcorepathconstruct.code.tex:274-276`、`:344-402`；`pgfmanual-en-tikz-coordinates.tex:991-993` 与第 147 页面板的矢量 | `\pgfpatharc{起角}{止角}{半径}` 接在**当前点**上：当前点落在起角上（`\pgf@path@lastx`），终点按两角在圆上的差算，圆心从不写出来。手册那一例是三条 30° 的弧与三条 `-- ([turn]0:1cm)`，三个圆心都没写；那面板的六段按 1cm = 60 折过来与这里相差不到 0.5 像素（弧在 PDF 里是三次近似）：弧末 `(-8.04, 30)`、`(-60, 103.92)`、`(-141.96, 141.96)`，直线末 `(-38.04, 81.96)`、`(-111.96, 133.92)`、`(-193.92, 111.96)`，倒推的圆心是 `(-60, 0)`、`(-90, 51.96)`、`(-141.96, 81.96)`。`tests/arc_from.rs` 钉着 |
 | 路径中途的选项 | `pgfmanual-en-tikz-paths.tex:37-74`；第 153 页 PDF 的矢量；`basiclayer/pgfcorepathconstruct.code.tex:181`、`basiclayer/pgfcorepathprocessing.code.tex:396-405` | 四例是四种写法、三张图：前两例同图（`:37-41` 的开关与 `:49-53` 的花括号），开关落在**被走到**的角上（记号先入路径、顶点取下一个坐标），两个切点各距顶点 4pt = 8.44px、控制点 0.5523·4pt；第三例（`:61-65`）两个 `color=` 只有后一个算数，整条蓝；第四例（`:70-74`）是手册自己拆的三句，黑红蓝各一段。`tests/path_options.rs` 钉着 |
 | `\pgfsetcornersarced` | `basiclayer/pgfcorepathconstruct.code.tex:64` | 记的是 `{x}{y}` 两个内缩量 |
 | 圆角的控制点 | `basiclayer/pgfcorepathprocessing.code.tex:396-416` | `C1 = P0 + 0.5522847·(顶点−P0)`；直角即 κ 圆弧，非直角 "not as nice"（`paths.tex:417`） |

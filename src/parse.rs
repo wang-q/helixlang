@@ -475,10 +475,11 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `arc center=… r=… from=… to=… keys;`
+    /// `arc center=… r=… from=… to=… keys;`, or the same without `center=`,
+    /// where the arc begins at the far end of the stroke before it.
     Arc {
-        /// Centre.
-        center: Coord,
+        /// Centre, or `None` to take it from where the last stroke stopped.
+        center: Option<Coord>,
         /// Radius.
         r: f32,
         /// Start angle in degrees, counter-clockwise.
@@ -3074,10 +3075,11 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 }
                 _ => true,
             });
-            let (Some(center), Some(r), Some(from), Some(to)) = (center, r, from, to)
-            else {
+            let (Some(r), Some(from), Some(to)) = (r, from, to) else {
                 return Err(bad(
-                    "`arc` 要 `center=` `r=` `from=` `to=` 四个都写".to_string()
+                    "`arc` 要 `r=` `from=` `to=` 三个都写（`center=` 可以不写，不写就从上一笔的\
+                     末端起笔）"
+                        .to_string(),
                 ));
             };
             Ok(Stmt::Arc {

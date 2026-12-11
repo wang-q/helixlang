@@ -1245,6 +1245,62 @@ text (128, 156) "终点" size=10 color=warm;
 </svg>
 <!-- /fig -->
 
+### 三瓣
+
+不写 `center=` 的 `arc` 从上一笔的末端起笔：`from=` 那一角落在那个点上，圆心是起点沿这一角
+退回一个半径。下图照手册第 147 页那一例画：三条 30° 的弧，每两条之间顺切向接一条 60 像素
+（手册的 1cm）的直线，三个圆心一个也没有写。暖色的小点与虚线是倒推出来的圆心，各连到它
+那条弧的起笔处。
+
+```hxs
+rect (0, 0) (320, 250) fill=bg;
+group at=(290, 70) {
+  line (-60, 0) (0, 0) stroke=warm width=1 dash=3,3;
+  line (-90, 51.96) (-38.04, 81.96) stroke=warm width=1 dash=3,3;
+  line (-141.96, 81.96) (-60, 103.92) stroke=warm width=1 dash=3,3;
+  arc center=(-60, 0) r=60 from=0 to=30 stroke=accent width=1.6;
+  line (turn 0: 60) stroke=accent width=1.6;
+  arc r=60 from=30 to=60 stroke=accent width=1.6;
+  line (turn 0: 60) stroke=accent width=1.6;
+  arc r=60 from=60 to=90 stroke=accent width=1.6;
+  line (turn 30: 60) stroke=accent width=1.6;
+  circle (-60, 0) r=3 fill=warm;
+  circle (-90, 51.96) r=3 fill=warm;
+  circle (-141.96, 81.96) r=3 fill=warm;
+}
+circle (290, 70) r=4 fill=text_dim;
+text (296, 58) "起点" size=10 color=text_dim;
+text (296, 88) "30°" size=10 color=accent;
+text (206, 102) "圆心" size=10 color=warm;
+```
+
+<!-- fig arc-from -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -250 320 250" width="320" height="250">
+<rect x="0" y="-250" width="320" height="250" rx="0" fill="#04060a"/>
+<path d="M 230 -70 L 290 -70" fill="none" stroke="#ffb861" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<path d="M 200 -121.96 L 251.96 -151.96" fill="none" stroke="#ffb861" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<path d="M 148.04 -151.96 L 230 -173.92" fill="none" stroke="#ffb861" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<path d="M 290 -70 A 60 60 0 0 0 281.96 -100" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 281.96 -100 L 251.96 -151.96" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 251.96 -151.96 A 60 60 0 0 0 230 -173.92" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 230 -173.92 L 178.04 -203.92" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 178.04 -203.92 A 60 60 0 0 0 148.04 -211.96" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 148.04 -211.96 L 96.08 -181.96" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<circle cx="230" cy="-70" r="3" fill="#ffb861"/>
+<circle cx="200" cy="-121.96" r="3" fill="#ffb861"/>
+<circle cx="148.04" cy="-151.96" r="3" fill="#ffb861"/>
+<circle cx="290" cy="-70" r="4" fill="#808ca6"/>
+<text x="296" y="-58" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="start">起点</text>
+<text x="296" y="-88" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#73d9ff" text-anchor="start">30°</text>
+<text x="206" y="-102" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#ffb861" text-anchor="start">圆心</text>
+</svg>
+<!-- /fig -->
+
+第一条弧前面没有可接的笔画，所以它写了 `center=`。后两条的圆心由上一笔的末端与起角算出来：
+两条同半径、从接缝处接着转的弧因此落在同一个圆上。接在弧后面的 `line (turn …)` 读的是弧收尾
+的切向，三处接缝都只有一个切向。前面没有留下末端的一笔时报错，`circle` 与 `rect` 之后也接
+不上，写 `center=` 是那一条出路。
+
 ### 垂足
 
 `(b ! (a) ! (c))` 是 `a` 到直线 `bc` 的垂足，相当于 TikZ 的 `($(b)!(a)!(c)$)`。它问的是
