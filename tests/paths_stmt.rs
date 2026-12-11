@@ -205,3 +205,30 @@ fn a_turned_group_turns_every_subpath() {
     assert!((east.x + 90.0).abs() < 1e-2, "{east:?}");
     assert!((east.y - 60.0).abs() < 1e-2, "{east:?}");
 }
+
+#[test]
+fn a_path_that_returns_to_its_start_is_not_closed() {
+    // 手册第 155 页 `(current subpath start)` 那一例（`pgfmanual-en-tikz-paths.tex:200-211`）：
+    // 线走回起点，可是没有 `--cycle`，起点那里是两个端点、不是一个拐角——2mm 的线宽下缺
+    // 一个角。这一段起点本来就写在语句里，所以那个名字不收（`DESIGN.md` 的「刻意不跟」）。
+    let open = "line (0, 0) (60, 0) (60, 60) (0, 60) (0, 0) width=12 stroke=#ffffff;";
+    let fig = ok(open);
+    let Some(Item::Line { pts, closed, .. }) = fig.items.first() else {
+        panic!("折线是一个 Item::Line：{:?}", fig.items.first());
+    };
+    assert_eq!(pts.len(), 5, "起点写了两次");
+    assert!(!closed, "回到起点不等于收口");
+    let out = svg::to_svg(&fig);
+    assert_eq!(out.matches('Z').count(), 0, "{out}");
+
+    // 写 `close` 才是拐角：四个点，末段由写出端补成 `Z`。
+    let shut = "line (0, 0) (60, 0) (60, 60) (0, 60) width=12 stroke=#ffffff close;";
+    let fig = ok(shut);
+    let Some(Item::Line { pts, closed, .. }) = fig.items.first() else {
+        panic!("折线是一个 Item::Line：{:?}", fig.items.first());
+    };
+    assert_eq!(pts.len(), 4);
+    assert!(*closed, "`close` 补的正是起点那个角");
+    let out = svg::to_svg(&fig);
+    assert_eq!(out.matches('Z').count(), 1, "{out}");
+}

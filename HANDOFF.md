@@ -1,10 +1,10 @@
 # 交接
 
 截至 2026-12-12。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做 14 章开头那四例（`pgfmanual-en-tikz-paths.tex:37-74`，手册 153 页）：路径中途的
-选项与整条路径的选项。逐张照 PDF 的矢量核过，四张都画得出——前两例同图（`corner=` 一列数，
-两端写零）、第三例是最后那个 `color=` 算数（一句 `stroke=`）、第四例是手册自己拆的三句。
-账 14 章 35 / 20 → 38 / 17。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮做 14 章 `The Move-To Operation` 的第二例（手册 155 页，
+`pgfmanual-en-tikz-paths.tex:200-211`）：那句 `current subpath start` 判成假缺口，那个点就是这
+一段写下的第一个坐标。账 14 章 38 / 17 → 39 / 16，零代码，一条钉图测试。仓库没有远端，历史
+都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -24,7 +24,8 @@
   三次，整条一条路径、接缝按 `join=` 补角）、`spline`（一列点，每两点之间一段三次，
   至少两个点，写 `close` 收成圈）、`bend`（两端写同一个形状时是一个环）、`arc`、`parabola`、
   `sin` / `cos`、`rect`、`circle`、`ellipse`、`grid`、`brace`、`edges`（一个起点挂几条边），
-  加 `close` 与 `corner=`；任何一条描出来的路径都能写 `zigzag` 换成一圈锯齿（段长 10pt、
+  加 `close` 与 `corner=`；把起点再写一遍不是 `close`，起点那里仍是两个端点（§2.2，
+  `topics/paths.md` 的「收口」）；任何一条描出来的路径都能写 `zigzag` 换成一圈锯齿（段长 10pt、
   振幅 2.5pt，PGF 的初值，见 §2.3 与 `topics/paths.md` 的「锯齿」）。`paths { … }` 把括号里
   几句形状装成一条路径：句与句之间抬笔，整条只填一次、描一次（§2.2，`topics/paths.md` 的
   「一个面」）。`corner=` 一个数管全部顶角，一列数一个角一个数，`0` 就是那个角的
@@ -63,7 +64,8 @@
   什么色是 `fill=` 那一列：不写填笔色，`open` 不填，`pgffillcolor` 取路径自己的填充色；
   `tips=` 说这一句的尖画不画（`true` / `proper` / `never`），零长的路径把尖画在那一点上、
   朝上。`Implies` 的尺寸从坐下那一笔的两次描边量，线停在它记下的尖端 `2.06a + .5b`，交点仍在
-  线端之外 `2.06a`（§3.1「等号的尖」）。
+  线端之外 `2.06a`（§3.1「等号的尖」）。尖要挂在一条描出来的路径上：`stroke=none` 加
+  `arrow=` 报错。
 - **描边与填充**：`width=` / `dash=` / `dashphase=` / `dashexpand`（空档伸缩，图案正好铺满
   整条路径）/ `cap=` / `join=` / `miterlimit=` /
   `double=` / `core=` / `centers=` / `fill=` / `fill=a..b` / `shadeangle=` / `fillrule=` /
@@ -94,40 +96,40 @@
 
 ## 这一轮
 
-**14 章开头那四例（手册 153 页）判假缺口：三例改判，四张都画得出，零代码。**
+**14 章 `The Move-To Operation` 的第二例判假缺口（`current subpath start`），账 14 章
+38 / 17 → 39 / 16。**
 
-- 四例是 `Syntax for Path Specifications` 一节里"选项能做什么"的三种情形：`:37-41` 在路径
-  中间开关 `rounded corners` / `sharp corners`，`:49-53` 把开关放进花括号，`:61-65` 给两个
-  `color=`（只有后一个算数），`:70-74` 是手册自己说的"拆成几条 `\path`"。
-- 第 153 页的 PDF 矢量量过（1cm = 60px）：前两例的段序列逐段相同（七段：两条直线、两段角、
-  三条直线），圆角落在 `(2,0)` 与 `(3,1)`，`(1,1)` 与 `(3,0)` 仍是尖的。原因在源码：
-  `\pgfpathlineto` 先把"圆这个角"的记号塞进路径、再追加线段
-  （`pgfcorepathconstruct.code.tex:181`），记号记的顶点是下一个坐标
-  （`pgfcorepathprocessing.code.tex:396-405`），所以开关管的是被走到那个角。两个切点各距顶点
-  4pt = 8.44px，控制点 `0.5523·4pt`，与 `geom::rounded` 逐点相同。这里写成
-  `line (0,0) (60,60) (120,0) (180,60) (180,0) (120,60) corner=(0, 8.44, 8.44, 0)`。
-- 第三例整条蓝（`[color=red]` 被后面那个 `[color=blue]` 顶掉），就是一句
-  `line … stroke=#0000ff`，五段直线、没有一个弧；这一例原来就记在能画里。第四例是三句
-  `line`，黑红蓝各一段，端点接在前一句的末端——手册写的就是这三句。
-- 测试 `tests/path_options.rs` 四条：前两例的七个段与两个角（逐点对数）、"零是尖角"
-  （四个角都写数就多两段）、整条蓝、三句三种色。`DESIGN.md` 的「一个角一个数」补了这一段、
-  核对记录加一行；`HELIXLANG.md` §2.2 的 `corner=` 一段补一句"开关管的是被走到的角"。
-- 账：这一节 4 / 0，14 章 35 / 20 → 38 / 17，缺口单里那一项（记 3 条）清零。`HELIXLANG` 与
-  topics 的图没有新语法，不跑 `HXS_FILL`。
+- 手册第 155 页那一例（`pgfmanual-en-tikz-paths.tex:200-211`）是一句 `line width=2mm` 的
+  `\draw (0,0) -- (1,0) -- (1,1) -- (0,1) -- (current subpath start)`。正文自己写着它
+  "is not closed (as `--cycle` would do) … the line just starts and ends at the origin"。
+  2mm 的线宽下这件事看得见：起点那里是两个平头端点，缺一个角。`tools/manual.py 155` 的第二张
+  面板量过（方块 1cm、线宽 2mm、左下角一个凹口）。
+- 这里的路径是一列写下来的坐标，起点就是第一个数，所以
+  `line (0, 0) (60, 0) (60, 60) (0, 60) (0, 0) width=12` 画出来是同一张图。`topics/paths.md`
+  的「收口」早就把这一张与写 `close` 的那一张并排放着，测试也是照这一对写的。
+- 旧账把这句与 `let` 记成一族是判错了：`let` 造的是两条路径的交点那样没写过的点，
+  `current subpath start` 指的是已经写在语句里的第一个坐标，省下的只是再写一遍。
+- `tests/paths_stmt.rs::a_path_that_returns_to_its_start_is_not_closed` 钉着两头：五个点、
+  `closed` 假、写出端一个 `Z` 也没有；写 `close` 的那一张四个点、`closed` 真、一个 `Z`。
+- 文档四处：`DESIGN.md` 的「刻意不跟」加一行、核对记录加一行（`:268` 说 `rounded corners` 把
+  `--cycle` 换写成 `(current subpath start)--cycle`，可见那个点就是这一段的 move-to）、
+  `HELIXLANG.md` 与 `topics/paths.md` 各一句。账重数：总表、涨例那一段、缺口单、`The Move-To
+  Operation` 那两段。代码与图都没动，不跑 `HXS_FILL`。
 
 ## 还差的
 
-- **15 章剩下的六例**：`tips` 与箭头形状（2）、`shading=radial`（1，那一行不在
-  `codeexample` 里，做出来一例不涨）、页面级的 clip 与 fading（2）、外部图片（1）。
+- **15 章剩下的六例**：`Adding Arrow Tips to a Path` 那两例（下面第一件）、`shading=radial`
+  （1，不在 `codeexample` 里，做出来一例不涨）、页面级的 clip 与 fading（2）、外部图片（1）。
 - **17 章剩下的排版与别的**：`node halign header`（1，`code only` 无图，已核过保持缺口）、
-  `foreach` 自己（2）。
+  `foreach` 自己（2）、非线性变换（1）。
 - **标注只剩两层默认样式与 `centered`**：某一处的墨、锚、名字、框、位置量在哪一帧、引脚线的
   样子（含蛇形）都收了。
 - **13 章剩下的三处都是机制**：自定义坐标系、`name intersections` 的通用版（曲线求交要采样）、
   把 `turn` 写进 `arc` 与 `curve` 的控制点。
-- **14 章剩下的九项**：`current subpath start`（1）、`insert path` / `append after command`（2）、
-  `svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、属性动画（1）、
-  `\pgfextra`（2）、soft path（1）。
+- **14 章剩下的八项**：`insert path` / `append after command`（2）、`svg`（1）、`every to` /
+  `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、属性动画（1）、`\pgfextra`（2）、
+  soft path（1）。这一族大半是路径语法的机制，判法是"拿别的句子重画同样墨迹的图不算这一例
+  画得出"（`09` 里写着），动手前逐例说清有没有对得上的写法。
 - **两支正文字形的尖（16 章 10 例）**：`Computer Modern Rightarrow` 与 `Classical TikZ
   Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字。
 - **另几个输出模型**：页面级 fading（2）、动画（1）、外部图片（1）、图案库其余十五种（20 种
@@ -140,27 +142,31 @@
 
 ## 下一轮的候选
 
-这一轮把 14 章开头那一节清了。往下两处还没逐例核过，先核第一处：
+这一轮把 14 章 `The Move-To Operation` 清完（两例：一例由 `paths` 补上，一例判假缺口）。往下
+第一件已经照图核过一半：
 
-- 14 章 `The To Path Operation` 那 9 例里记在缺口里的 4 例（`:987` 的 `every to={bend left}`、
-  `:997` 的 `every to={append after command}`、`:1069` 的 `to path=` 弯曲线、`:1084` 的
-  `my loop`）：四张图用 `bend` / `curve` / 自环都画得出，但这一节教的是 `to` 这个键本身，
-  账里按"教的是这个键"记缺口。动手前先定判法：`corner=` 那一节能判成能画，是因为语言里有
-  对得上的写法（一列数），`to` 这一节有没有同等的写法，逐例说清楚再动。
-- 17 章 `foreach` 自己那 2 例（`:301` 三个 `text`、`:311` 十二个框）：账的「数法」里定过
-  "`foreach` 只在它自己就是那一例要教的东西时才算不在语言里"，这两例的图都画得出，但改判
-  要先改那条数法，等于给 17 章开一个新口径，别顺手做。
-- 14 章 `current subpath start`（`:203`，1 例）要一个坐标层的名字，与 `let` 同族；真要涨例
-  而不要复议，这是最小的一个。
-- 15 章那六例与 16 章的 CM 字形尖都不宜先做（要新的输出模型或那份字）。
+- 15 章 `Adding Arrow Tips to a Path`（第 179 页，`pgfmanual-en-tikz-actions.tex:632-641`）两例。
+  `\draw[tips, -{Latex[open,length=10pt,bend]}]` 那一张是"弯线加末端一个空心三角"，这里写
+  `bend (0, 0) (60, 0) angle=45 arrow="-{Latex[open]}"` 就是同一张，先复议这一例（账里把两例
+  一起记成缺口，按面板算只能算一例）。`\path[tips, …]` 那一张只有那个三角、没有线，要"不描边
+  也画尖"：`arrow` 现在报"要开笔画"，先定是给 `tips=` 加一个值，还是照旧判不做（§2.7 现在写
+  的是不收）。
+- 14 章 `The To Path Operation` 那 4 例（`:987` 的 `every to={bend left}`、`:997` 的
+  `every to={append after command}`、`:1069` 的 `to path=` 弯曲线、`:1084` 的 `my loop`）：四张
+  图用 `bend` / `curve` / 自环都画得出，可这一节教的是 `to` 这个键本身，账里按"教的是这个键"
+  记缺口。动手前先定判法，与 `corner=` 那一节能判成能画的理由对照着说。
+- 17 章 `foreach` 自己那 2 例（`:301` 三个 `text`、`:311` 十二个框）：改判要先改账的「数法」，
+  等于给 17 章开一个新口径，别顺手做。
+- 15 章其余四例与 16 章那 10 例都不宜先做（要新的输出模型，或那份 CM 的字）。
 - 17 章 `remember picture` / `current page`（8 例）已判**不做**，不碰。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
 `preaction` / `postaction` 这两个键、`transform shape` 这个键、`trim top` / `bottom`、
-`x=` / `y=` / `z=` 与 `xyz` 三套坐标系、`barycentric cs:`、`tangent cs:`、路径里的作用域与
-`current point is local`、`foreach`、`quotes` 那层引号语法、`remember picture` / `current page`、
-`decorations` 通用机制（`DESIGN.md` 的「刻意不跟 TikZ 的地方」，`HELIXLANG.md` §2.7）。
+`x=` / `y=` / `z=` 与 `xyz` 三套坐标系、`barycentric cs:`、`tangent cs:`、`current subpath
+start`、路径里的作用域与 `current point is local`、`foreach`、`quotes` 那层引号语法、
+`remember picture` / `current page`、`decorations` 通用机制（`DESIGN.md` 的「刻意不跟 TikZ
+的地方」，`HELIXLANG.md` §2.7）。
 
 ## 验收
 
@@ -168,7 +174,7 @@
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那九条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 153                   # 对照手册时；这一页整页看
+$ python tools/manual.py 155                   # 对照手册时；这一页整页看
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -180,7 +186,7 @@ $ python tools/manual.py 153                   # 对照手册时；这一页整�
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`pgfmanual-en-tikz-paths.tex:37-74`（四例）、`:385`（`rounded corners` 的
-  inset）、第 153 页那四张图的 PDF 矢量，与 `pgfcorepathconstruct.code.tex:181`、
-  `pgfcorepathprocessing.code.tex:396-405`（记号与顶点）。都在 `DESIGN.md` 的核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-paths.tex:200-211`（那句 `current subpath start` 与它下面
+  说"不是闭合路径"的正文）、`:268`（`rounded corners` 把 `--cycle` 换写成
+  `(current subpath start)--cycle`）、第 155 页第二张面板。都在 `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

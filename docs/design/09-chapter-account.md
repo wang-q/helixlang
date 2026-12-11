@@ -34,7 +34,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 章 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 45 | 3 |
-| 14 Syntax for Path Specifications | 55 | 38 | 17 |
+| 14 Syntax for Path Specifications | 55 | 39 | 16 |
 | 15 Actions on Paths | 75 | 69 | 6 |
 | 16 Arrows | 111 | 100 | 11 |
 | 17 Nodes and Edges | 128 | 115 | 13 |
@@ -72,7 +72,8 @@ node` 之后涨 1（`Syntax of the Node Command` 里那张 "ABCD"，见下），
 磨圆之后涨 1（四例里剩下那例，`curve` 链画出同一张图，见下），复议 `barycentric` 之后 13 章
 涨 1（第 140 页那张三角形与十个标签，三个角的加权和写成 `$( … )$，见下），复议 `tangent cs`
 之后 13 章涨 1（第 143 页那张切线与两个切点，两个点是 `$( … )$ 折出的闭式，见下），复议
-路径中途的选项之后 14 章涨 3（第 153 页那四例里改判的三例，见下）：
+路径中途的选项之后 14 章涨 3（第 153 页那四例里改判的三例，见下），复议 `current subpath
+start` 之后 14 章涨 1（第 155 页那张走回起点的方框，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -340,7 +341,7 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 `\draw (0,0) --(2,0) (0,1) --(2,1);`（`pgfmanual-en-tikz-paths.tex:195-200`），教的正是"路径
 已经在画的时候再来一个坐标，就从那里另起一段、与前面的不相连"，`paths` 括号里两句就是这件事，
 两笔中间抬笔。这一条不是"拿别的语句重画同一张图"：写下的仍是一条语句、一条路径。第二例
-（`:186`）缺的是一个坐标层的名字 `current subpath start`，与 `let` 同一族，仍在缺口里。
+（`current subpath start`）当时记的是"缺一个坐标层的名字"，后来判成假缺口，见下。
 14 章因此是 31 / 24。
 
 `Establishing a Bounding Box` 那 6 例这一轮逐个写过。手册前两例的纸都是写下来的：第一例是
@@ -430,6 +431,15 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 端点接在前一句的末端。四张钉进 `tests/path_options.rs`，做法在 `DESIGN.md` 的「一个角一个数」。
 这一节因此是 4 / 0，14 章是 38 / 17。
 
+`The Move-To Operation` 的第二例（`:200-211`，第 155 页）这一轮判成**假缺口**。那句
+`(current subpath start)` 就是这一段的 move-to 那个点，而这里每一段的起点都写在语句里。
+手册那张是一条 2mm 宽的方框，走回 `(0,0)` 却不是一个闭合路径，起点那里是两个平头端点，
+缺一个角；写成 `line (0, 0) (60, 0) (60, 60) (0, 60) (0, 0) width=12` 画出来就是那张图
+（`topics/paths.md` 的「收口」把这一张与写 `close` 的那一张并排放，`tests/paths_stmt.rs` 的
+`a_path_that_returns_to_its_start_is_not_closed` 钉着"回到起点不收口"与 `close` 的那一个角）。
+名字省下的是把那一个坐标再写一遍；`let` 造的是没写过的点（两条路径的交点、两段量出来的
+距离），两者不在一族。这一点记进 `DESIGN.md` 的「刻意不跟」，14 章因此是 39 / 16。
+
 13、14 章那两列是按小节粗核的（13 章这一轮把上面那一小节逐个点过），复议时会有一两例的
 出入；15 章逐个点过；17 章是新数的，判据见上面那几条口径，出入同样在一两例之内。
 
@@ -440,10 +450,10 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 - **13 章**：自定义坐标系（1）、`name intersections` 的通用版（1）、`[turn]` 接在弧后面与写在
   `controls` 里的两例（2）。`barycentric`（1）与 `tangent cs:`（1）这两轮判成假缺口，见下。
   这几条加起来比表里多一条，差在 `xyz` 那一节（表按 5 扣、实际挡住 6 例），见上面那一段。
-- **14 章**：一条语句里的 move-to（1，`current subpath start` 那个名字）、`insert path` 与
-  `append after command`（2）、`svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、
-  `let` 的路径语法（4）、属性动画（1）、`\pgfextra`（2）、soft path（1）。路径中途改选项
-  与作用域那一项这一轮清零（四例全画得出，见上）。
+- **14 章**：`insert path` 与 `append after command`（2）、`svg`（1）、`every to` / `to path=`
+  （4）、`foreach`（1）、`let` 的路径语法（4）、属性动画（1）、`\pgfextra`（2）、soft path
+  （1）。一条语句里的 move-to 与路径中途改选项两处这一轮清零（前者由 `paths` 补上、第二例
+  判成假缺口，后者四例全画得出，见上）。
 
   「Rounding Corners」那 4 例（手册 157–158 页，`pgfmanual-en-tikz-paths.tex:390-421`）逐例
   照图核过，旧账记的「圆角只给一个角或给在圆上（3）」判错了：`:399-404` 的直角折线配

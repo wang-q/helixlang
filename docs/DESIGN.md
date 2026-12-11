@@ -2111,6 +2111,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `remember picture` / `current page` | 要第二层坐标：图在页上的位置，以及"一页纸"的四个角。这里的出口是一幅图，纸由墨量出来，只有图自己那一层。手册那两节的八张图没有一张是独立的一幅——两张是正文里的内联小图，另两张的一端在正文的句子里，`current page` 那三张钉在页角与页心（`pgfmanual-en-tikz-shapes.tex:2846-2993`，第 259–261 页）。`overlay` 那一半已有等价写法：`bbox` 写下纸之后画的墨不进尺寸 |
 | `transform shape` | 外层的角加到节点自己的角上；这里把和写进 `rotate=`，`scale=` 写进 `size=` 与 `font=`，见下 |
 | 路径里的作用域 `{ … }` 与 `current point is local` | 作用域在一条路径里只管"下一点从哪儿起"：`{ -- ++(0,1) }` 之后那一步仍从括号里走出来，`current point is local` 让它退回括号前的点（`pgfmanual-en-tikz-coordinates.tex:1033-1061`）。这里的路径是一列写下来的点，跳到哪儿就把那个点写出来，两张图一样（`tests/dsl.rs`） |
+| `current subpath start` | 那个点就是这一段的 move-to，而这里每一段的起点都写在语句里。手册第 155 页那张 2mm 宽的方框走回 `(0,0)` 却没有 `--cycle`，写成 `line (0, 0) (60, 0) (60, 60) (0, 60) (0, 0)` 是同一张：起点是两个平头端点，缺一个角，`close` 才补上（`topics/paths.md` 的「收口」）。它省下的是把一个坐标再写一遍，`let` 造的是两条路径的交点那样没写过的点，两者不在一族 |
 
 ### 基向量是单位阵：`xyz` 的三套写法
 
@@ -2478,6 +2479,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | 边框的 `inner sep` | `modules/pgfmoduleshapes.code.tex:888-889` | `inner xsep` / `inner ysep` 的初值都是 `.3333em` |
 | 第 250 页那一对 | 第 250 页的矢量坐标 | 两张的标注都**正着**：主 node 的方向是 `(0.174, 0.985)`，`label` 那一行是 `(1, 0)`；没有 `absolute` 那张的框是 `[153.55 464.36 180.95 478.02]`（边框点在框的西北角），有 `absolute` 那张是 `[153.55 533.53 180.95 547.19]`（边框点在框的西边中点、竖直居中） |
 | `node also` / `late options` | `pgfmanual-en-tikz-shapes.tex:2996-3053`、`frontendlayer/tikz/tikz.code.tex:4208`、`:4274-4277`、`:4430-4451` | 两例的图一模一样：一个 `draw,circle` 的 "Hello"，顶上一个 "world"。两种写法只是把 `label=above:world` 在后加给已建的 node——`node also` 走 `late options`，后者在 `\path` 上按 `name=a` 找同一个 node，各自经 `append after command` 再跑一次标注 node（`tikz.code.tex:4208`）。`late options` 在 TikZ 里不能改 node 的外观，只能加标注这类事后路径；这里标注是建形状时的键，无需事后一步 |
+| `current subpath start` | `pgfmanual-en-tikz-paths.tex:200-211`、`:268` | 手册自己写着那张方框 "is not closed (as `--cycle` would do) … the line just starts and ends at the origin"，2mm 的线宽下起点因此缺一个角；`:268` 说 `rounded corners` 把 `--cycle` 换写成 `(current subpath start)--cycle`，那个点就是这一段的 move-to |
 
 ## 代码量与口径
 

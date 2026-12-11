@@ -134,7 +134,8 @@ edges (b) width=1.6 { (a) arrow=end; (c) arrow=end; (d) angle=-30 arrow=start; }
 
 `close` 说两件事：把最后一段接回起点，并说起点那里是一个拐角。只把坐标写回起点，接回的
 是两条线的端点，起点外侧的角缺一块；`close` 补的正是那一块。手册 155 页
-`(current subpath start)` 那一例讲的就是前者，它明确写着这不等于 `--cycle`。
+`(current subpath start)` 那一例讲的就是前者，它明确写着这不等于 `--cycle`。TikZ 给那个
+起点起了一个名字，这里不写名字：起点就是语句里第一个坐标。
 
 ```hxs
 rect (0, 0) (240, 90) fill=bg;
