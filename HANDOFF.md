@@ -1,8 +1,8 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做了新语句 `paths`：一句路径装几段子路径，整条只填一次。15 章 64 / 11 → 67 / 8，
-14 章 30 / 25 → 31 / 24。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮做的是 15 章 `path fading` 的四个方向：一句自己的墨沿一边淡掉，写出端一层掩膜。
+15 章 67 / 8 → 68 / 7。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -52,7 +52,9 @@
   `double=` / `core=` / `centers=` / `fill=` / `fill=a..b` / `shadeangle=` / `fillrule=` /
   `pattern=`（三块瓦片：`dots` / `fivepointed-stars` / `bricks`）/ `patterncolor=` /
   `shadow`（形状底下垫一份自己的副本，放大 1.1 倍、往右下挪 0.3 个 x 高、半灰、向盒子的边
-  淡掉；`shadowscale=` 改倍数）/ `opacity=`。
+  淡掉；`shadowscale=` 改倍数）/ `fading=`（`south` / `north` / `east` / `west` / `none`：
+  这一句的墨沿那个方向淡掉，填充与描边一起；`fadingangle=` 让整条坡绕框心转）/
+  `opacity=`。
   颜色三种写法：调色板名、`名字@不透明度`、`#rrggbb`；混色在值位置上的 `mix`。一条路径要
   两种样式时写两条语句（同坐标，谁在前谁在下），`preaction` 与 `postaction` 就是这个意思；
   两条语句各自填一遍，要一个面就写 `paths`。
@@ -74,44 +76,43 @@
 
 ## 这一轮
 
-**`paths` 落地：一条路径装几段子路径，15 章那三例划掉。**
+**`fading=` 落地：一句自己的墨沿一边淡掉，15 章第 189 页那一例划掉。**
 
-- `Item::Path` 从「起点 + 一列段 + `closed`」改成「一列 `Subpath` + 样式」。只有一个子路径时
-  行为一字未变（所有旧语句走同一个 `Item::path(...)`，旧金样逐字节没动）；几个时每段各自
-  收口、整条的 `closed` 置假，`geom::resolve` 把收口边写成真的 `Seg::Line`，两段之间那一跳
-  不占弧长。写出端每段一个 `M`、各自 `Z`，一个 `d` 串、一条 `fill`，所以 nonzero 与 evenodd
-  都按整条路径数一次绕数。
-- 括号里收十种形状（`line`、`curve`、`spline`、`bend`、`parabola`、`brace`、`arc`、`rect`、
-  `circle`、`ellipse`）与里层 `paths`。`grid`、`tree`、`group`、文字、`point` 各自报错，它们
-  画的不是一条路径。
-- 圆与弧要并进 `d` 串，所以走 PGF 走的那条路：`geom::arc_cubics` 把弧按不超过 90° 切成三次
-  （`:302-330`、`:861-880`），把手 `4/3·tan(θ/4)·r`。
-- 三样收不了：`arrow=`（一个端点，几段各有起头）、`zigzag`（那一跳也长齿）、`name=`
-  （`(名字, t)` 要在几段上算弧长）。前两样清掉样式位再报错，写下的图是不带它们的那条。
-- `Compiler` 上多一个 `held`：括号里 `push` 只入栈，`shortened` / `zigzagged` / `shadow_copy`
-  留给整条路径做一次，`keys()` 把里层的键报错并丢弃。
-- 顺手修掉解析器的老毛病：裸标志后面直接跟 `{` 时被吞成原子（`row (0,0) gap=4 zigzag { … }`
-  报的那句"写成 `row <左端> 键… { … }`"）。现在一律当裸键，那种写法剩下的报错是它该有的
-  "这一句不收 `zigzag`"。
-- 账：15 章 64 / 11 → 67 / 8（`Doing Multiple Actions` 4 / 2），14 章 30 / 25 → 31 / 24
-  （move-to 的头一例改判，第二例要 `current subpath start` 那个名字）。
-- 文档：`HELIXLANG.md` §2.2 / §2.7 / §3 / §7、`DESIGN.md` 新节「一条路径，几段子路径」+ 核对
-  三行 + 两处旧说法改口、`topics/paths.md` 新的「一个面」卡（`HXS_FILL` 重出）、09、HANDOFF。
-  测试 `tests/paths_stmt.rs` 16 条。
+- 四个方向 `south` / `north` / `east` / `west` 取自 fadings 库那四支坡
+  （`libraries/pgflibraryfadings.code.tex:18-38`），`none` 是"这一句不淡"，`fadingangle=` 是
+  它的 `fading angle`（`rotate=` 的读法，逆时针）。
+- 坡铺在这句**墨**的框上（`item_bounds`：几何加上半个线宽，没描边就不加），与 PGF 给描过的
+  路径铺淡出时算的是同一个框（`pgfcoretransparency.code.tex:219-252`）。框里量到的是一条
+  直线：近的一边全无、远的一边全有、正中一半——库里两头那四分之一的平段落在框外，PGF 让框
+  落在 25bp 与 75bp 上（`:176-206`）。
+- 转角转在铺开之前，所以宽高不等的框上斜着的坡会被拉歪。手册第 189 页那张 PDF 里
+  `fading angle=45` 的矩阵 `0.6037 1.00615 -0.6037 1.00615` 正好是 `diag(w/50,h/50)·R(45)`，
+  这里的式子逐项对上。
+- 写出端：这一句整句包进 `<g mask="url(#…)">`，`<defs>` 里一条 `<linearGradient>`（白到黑，
+  `userSpaceOnUse`）与一条 `<mask>`（范围是框的两倍，尖与半个线宽不被切掉）。不能改成把
+  alpha 乘进填充：描边与图案没有透明度的渐变。
+- `text` / `math` / `row` / `point` 报"没有可以罩住的形状"；`fadingangle=` 单独写报错。
+- `Item::style` / `Item::style_mut` 收进 `ir.rs`（编译期与写出端共用一张表），
+  `compile::item_bounds` 提成 `pub(crate)` 给写出端量同一个框。
+- 账：15 章 67 / 8 → 68 / 7（`Doing Multiple Actions on a Path` 4 / 2 → 5 / 1）。第 188 页
+  第四个仍缺：它要径向的两支淡出与两块没有的瓦片。
+- 文档：`HELIXLANG.md` §2.3 / §2.7 / §4.1 / §5.3、`DESIGN.md` 新节「淡出」+ 核对四行 +
+  「还没有的」一条 + 两处旧说法改口、`topics/paths.md` 新卡「淡出」、09、HANDOFF。测试
+  `tests/fading.rs` 17 条。
 
 ## 还差的
 
-- **15 章剩下的八例**：`tips` 与箭头形状（2）、`shading=radial`（1，那一行不在
-  `codeexample` 里，做出来一例不涨）、页面级的 clip 与 fading（2）、`path fading`（2）、
-  外部图片（1）。
-- **`path fading` 仍不是一个键**：影子那层淡出是它的一处用法（`Paint::Fade`），`path fading=`
-  本身收不了——`south` 一族是方向性的，`fuzzy edge` 要一张 fading 图。
-- **`paths` 的三样收不了**：`arrow=`、`zigzag`、`name=`。前两样要一个说法（几段各有端点、
-  那一跳怎么撒齿），第三样要 `(名字, t)` 在多段上算弧长。都记在 `DESIGN.md` 那一节。
+- **15 章剩下的七例**：`tips` 与箭头形状（2）、`shading=radial`（1，那一行不在
+  `codeexample` 里，做出来一例不涨）、页面级的 clip 与 fading（2）、径向的 `path fading`
+  （1，`circle with fuzzy edge` 与 `fuzzy ring`，还连带两块瓦片）、外部图片（1）。
+- **径向的淡出没有**：`circle with fuzzy edge 10|15|20 percent` 与 `fuzzy ring 15 percent`
+  是另一条坡（圆心不动，45% 到 50% 的半轴之间落到全无；`fuzzy ring` 再窄一圈）。影子里那层
+  淡出（`Paint::Fade`）只是它的一处用法，不是同一个键。
+- **`paths` 的三样收不了**：`arrow=`、`zigzag`、`name=`。
 - **`[relative]` 之外 13 章那五处都是机制**：barycentric、`(名字.tangent cs:…)`、自定义坐标系、
-  通用交点、把 `turn` 写进 `arc` 与 `curve` 的控制点。补哪一个都要加一层新模型。
+  通用交点、把 `turn` 写进 `arc` 与 `curve` 的控制点。
 - **14 章 `current subpath start`（1）**：一个坐标层的名字，与 `let` 同一族。
-- **`current path bounding box`（0 例）**：与 `ink` 同页，量的是当前这条路；手册只提一句。
+- **`current path bounding box`（0 例）**：与 `ink` 同页，量的是当前这条路。
 - **`Implies` 相对端点的位置没核过**：PGF 把 tip end 记在端点之外 `2.06·a`
   （`libraries/pgflibraryarrows.meta.code.tex:769`），这里一直是零。
 - **两支正文字形的尖（16 章 10 例）**：`Computer Modern Rightarrow` 与 `Classical TikZ
@@ -119,8 +120,8 @@
 - **另几个输出模型**：`remember picture` 与 `current page`（8）、页面级 fading（2）、动画（1）、
   外部图片（1）、图案库其余十七种（20 种收了 3）。
 - **`paths` 的影子不跟 `opacity=` 淡**（与别的图元同一条），**`point` 不查样式键**、
-  **`KEY_NAMES` 漂了**（`shape=`、`borderrotate=`、`split=`、`textwidth=` 都不在表里）：
-  前两样本轮没碰，第三样仍未补。
+  **`KEY_NAMES` 漂了**：这一轮顺手补了 `fading` 与 `fadingangle` 两个，`shape=`、
+  `borderrotate=`、`split=`、`textwidth=` 仍不在表里。
 - **标注的选项表（20）与边的引号（5）**、**`foreach` 自己（2）**、**`align=justify`（1）**、
   **`tabular`**、**`text` 这个锚点**、**尖不进包围盒**、**实心尖不裁线**、**`cap angle=`**、
   **`ex` 还没进变量表**、**组的 `rotate=` 转不动图案**、**梯形的两个角度键**、
@@ -133,10 +134,10 @@
 
 ## 下一轮的候选
 
-15 章里能挑的是 `path fading`（2 例，第 188 页第四个与第 189 页第二个）与页面级的 clip。
-前者要掩膜：`path fading=south` 是按盒子方向的线性淡出，`circle with fuzzy edge 15 percent`
-已经进了 `Paint::Fade`，缺的是把 fading 做成一个能写在路径上的键（一个 `Paint` 值，SVG 那边
-一个 `<mask>` 或一条带 `stop-opacity` 的渐变）。做之前先量第 188 页第四个的淡出方向与停点。
+15 章里能挑的是径向的 `path fading`（1 例，第 188 页第四个）：`circle with fuzzy edge 15
+percent` 就是影子那个 `Paint::Fade` 的径（85% 实色、到边归零），`fuzzy ring 15 percent` 再窄
+一圈、中间一圈是实色；难在那张图还要 `horizontal lines light blue` 与 `crosshatch dots
+light steel blue` 两块瓦片，做淡出也仍画不出那一例。要涨这一例就得连瓦片一起做。
 
 也可以转去 13 章那五处机制，或 17 章的 `remember picture`（8 例，要先把图与页的坐标分开）。
 
@@ -164,8 +165,8 @@ $ python tools/manual.py 188 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`pgfmanual-en-tikz-paths.tex:174-186`、`:195-200`（move-to 的两例）、
-  `pgfmanual-en-tikz-actions.tex:186`、`:1306-1315`、`:1329-1339`（三张两段子路径的图）、
-  `basiclayer/pgfcorepathconstruct.code.tex:302-330`、`:861-880`（弧切成三次）。都在
-  `DESIGN.md` 的核对记录里。
+- 这一轮的依据：`libraries/pgflibraryfadings.code.tex:18-38`、
+  `basiclayer/pgfcoretransparency.code.tex:176-206`、`:219-252`、
+  `frontendlayer/tikz/tikz.code.tex:553-581`、`:2247-2261`、`pgfmanual-en-tikz-actions.tex:1408-1415`，
+  以及手册第 189 页内容流里那两个矩阵。都在 `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

@@ -5,9 +5,9 @@ use std::sync::Arc;
 
 use crate::font::{Cut, Face, Font};
 use crate::ir::{
-    ANCHORS, Anchor, Arrow, Bounds, Cap, Dash, Figure, FillRule, Heads, Item, Join,
-    MathStyle, P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Style, Subpath, Tile,
-    TipFill, Tips, poly,
+    ANCHORS, Anchor, Arrow, Bounds, Cap, Dash, Fading, Figure, FillRule, Heads, Item,
+    Join, MathStyle, P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Side, Style, Subpath,
+    Tile, TipFill, Tips, poly,
 };
 use crate::{geom, math, palette, parse, runs, tips, vars};
 use parse::{Coord, Diag, Key, Leg, Stmt, Value, nearest};
@@ -1729,6 +1729,7 @@ impl Compiler {
                 let p = self.point(at, xf, line);
                 let mut keys = self.keys(keys.clone());
                 self.no_shadow(&mut keys, "`point`");
+                self.no_fading(&mut keys, "`point`");
                 let style = self.resolve_ink(&mut keys, Ink::Fill);
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`point`");
@@ -2749,6 +2750,7 @@ impl Compiler {
                 self.no_opacity(&mut keys, "`text`");
                 self.no_zigzag(&mut keys, "`text`");
                 self.no_shadow(&mut keys, "`text`");
+                self.no_fading(&mut keys, "`text`");
                 let (anchor, mut valign) = keys.anchor(&mut self.diags);
                 if let Some(old) = keys.valign(&mut self.diags) {
                     valign = old;
@@ -2971,6 +2973,7 @@ impl Compiler {
                 self.no_opacity(&mut keys, "`math`");
                 self.no_zigzag(&mut keys, "`math`");
                 self.no_shadow(&mut keys, "`math`");
+                self.no_fading(&mut keys, "`math`");
                 let (anchor, mut valign) = keys.anchor(&mut self.diags);
                 if let Some(old) = keys.valign(&mut self.diags) {
                     valign = old;
@@ -3060,6 +3063,7 @@ impl Compiler {
                 self.no_opacity(&mut keys, "`row`");
                 self.no_zigzag(&mut keys, "`row`");
                 self.no_shadow(&mut keys, "`row`");
+                self.no_fading(&mut keys, "`row`");
                 // One size, one colour and one gap for the whole line: that is
                 // what a row is, next to a handful of `text` and `math` that
                 // happen to stand in a line.
@@ -4417,6 +4421,25 @@ impl Compiler {
                     "{subject} 没有可以投影的形状，`shadow` 是给它底下的那份副本的"
                 ),
             });
+        }
+    }
+
+    /// Rejects `fading` where there is no shape to fit a ramp over.
+    ///
+    /// Same argument as [`Compiler::no_shadow`]: the key is real, so a `Style`
+    /// would carry it to an item that draws its ink some other way and the
+    /// ramp would be dropped without a word.
+    fn no_fading(&mut self, keys: &mut Keys, subject: &str) {
+        for name in ["fading", "fadingangle"] {
+            if let Some(k) = keys.take(name) {
+                self.diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!(
+                        "{subject} 没有可以罩住的形状，`fading=` 铺在这句自己的边框上"
+                    ),
+                });
+            }
         }
     }
 
@@ -6280,7 +6303,7 @@ fn hang_word(word: &str) -> Option<Hang> {
     Shape::sign(word).map(|(sx, sy)| Hang::Corner(sx, sy))
 }
 
-fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
+pub(crate) fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
     match item {
         // What a clip shows is what falls inside its region: the figure is as
         // big as the visible part, so the two bounds meet. Nothing inside the
@@ -7574,7 +7597,7 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 72] = [
+pub const KEY_NAMES: [&str; 74] = [
     "stroke",
     "fill",
     "pattern",
@@ -7647,6 +7670,8 @@ pub const KEY_NAMES: [&str; 72] = [
     "pindistance",
     "shadow",
     "shadowscale",
+    "fading",
+    "fadingangle",
 ];
 
 /// How many statements a tree holds that put a name in the place table, groups
@@ -9037,6 +9062,59 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             msg: "`shadowscale=` 要有 `shadow`：它只说影比原形大多少".to_string(),
         });
     }
+    // `fading=` is TikZ's `path fading` with the four straight names of the
+    // fadings library, and `fadingangle=` its `fading angle`. Both are read here
+    // and both are refused where they would change nothing: a ramp needs a
+    // shape to be fitted over, and an angle needs a ramp to turn.
+    let angle_key = keys.take("fadingangle");
+    let mut angle = 0.0;
+    let mut angle_ok = false;
+    if let Some(k) = &angle_key {
+        match k.value {
+            Some(Value::Num(n)) => {
+                angle = n as f32;
+                angle_ok = true;
+            }
+            _ => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`fadingangle=` 要一个角度（度），与 `rotate=` 一样逆时针量"
+                    .to_string(),
+            }),
+        }
+    }
+    match keys.take("fading") {
+        Some(k) => match k.value {
+            Some(Value::Ident(ref word)) if word == "none" => {}
+            Some(Value::Ident(ref word)) => match Side::of(word) {
+                Some(side) => style.fading = Some(Fading { side, angle }),
+                None => diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!(
+                        "`fading={word}` 不认识；四个方向：`south`（往下淡掉）`north` \
+                         `east` `west`，或 `none` 表示不淡"
+                    ),
+                }),
+            },
+            _ => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`fading=` 要一个方向词：`south` `north` `east` `west`，或 `none`"
+                    .to_string(),
+            }),
+        },
+        None => {
+            if let Some(k) = angle_key.filter(|_| angle_ok) {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`fadingangle=` 要有 `fading=`：它只说那层淡出往哪边转"
+                        .to_string(),
+                });
+            }
+        }
+    }
     if let Some(k) = keys.take("opacity") {
         if let Some(Value::Num(n)) = k.value {
             let a = n.clamp(0.0, 1.0) as f32;
@@ -9126,7 +9204,7 @@ fn legs_said(steps: &[Leg]) -> String {
 /// and both are what the writer hands to SVG, so nothing downstream has to
 /// know the key was written.
 fn stretched(item: &mut Item, len: f32) {
-    let Some(style) = style_mut(item) else {
+    let Some(style) = item.style_mut() else {
         return;
     };
     if !style.dashexpand {
@@ -9138,39 +9216,6 @@ fn stretched(item: &mut Item, len: f32) {
     if let Some((dash, phase)) = dash.stretched(len, style.dashphase) {
         style.dash = Some(dash);
         style.dashphase = phase;
-    }
-}
-
-/// The style of an item that has one to give: everything with a stroke.
-///
-/// The reader, for the questions asked before the item is changed; `style_mut`
-/// is the same list for the ones that change it.
-fn style_of(item: &Item) -> Option<&Style> {
-    match item {
-        Item::Line { style, .. }
-        | Item::Curve { style, .. }
-        | Item::Arc { style, .. }
-        | Item::Wedge { style, .. }
-        | Item::Rect { style, .. }
-        | Item::Path { style, .. }
-        | Item::Circle { style, .. }
-        | Item::Ellipse { style, .. } => Some(style),
-        _ => None,
-    }
-}
-
-/// The style of an item that has one to give: everything with a stroke.
-fn style_mut(item: &mut Item) -> Option<&mut Style> {
-    match item {
-        Item::Line { style, .. }
-        | Item::Curve { style, .. }
-        | Item::Arc { style, .. }
-        | Item::Wedge { style, .. }
-        | Item::Rect { style, .. }
-        | Item::Path { style, .. }
-        | Item::Circle { style, .. }
-        | Item::Ellipse { style, .. } => Some(style),
-        _ => None,
     }
 }
 
@@ -9187,7 +9232,7 @@ fn style_mut(item: &mut Item) -> Option<&mut Style> {
 /// The face is only read to measure text, and a run of text carries no style to
 /// cast a shadow with, so the built-in one answers every question asked here.
 fn shadow_copy(item: &Item) -> Option<Item> {
-    let scale = style_of(item)?.shadow?;
+    let scale = item.style()?.shadow?;
     let b = item_bounds(item, Font::builtin())?;
     let c = P::new((b.min.x + b.max.x) / 2.0, (b.min.y + b.max.y) / 2.0);
     // `.3ex` each way, down and right: the values inside `circular drop shadow`,
@@ -9287,8 +9332,8 @@ fn shadow_copy(item: &Item) -> Option<Item> {
             ry: ry * scale,
             style,
         },
-        // Everything else draws no path: `style_of` has already turned away the
-        // runs of text and the clips, and a point is a place, not a shape.
+        // Everything else draws no path: `Item::style` has already turned away
+        // the runs of text and the clips, and a point is a place, not a shape.
         Item::Text { .. }
         | Item::Math { .. }
         | Item::Point { .. }
@@ -9307,7 +9352,7 @@ fn shadow_copy(item: &Item) -> Option<Item> {
 /// a second item. A path of no length keeps its own geometry: there is no
 /// direction along it for a tooth to stand on.
 fn zigzagged(item: Item) -> Item {
-    let Some(style) = style_of(&item).copied() else {
+    let Some(style) = item.style().copied() else {
         return item;
     };
     if !style.zigzag {

@@ -600,6 +600,8 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `patterncolor` | 颜色：瓦片自己那道墨的颜色，TikZ 的 `pattern color`；写在 `pattern=` 前后都一样 | `text`（默认墨） |
 | `shadow` | 裸标志：形状底下垫一份自己的副本，TikZ 的 `circular drop shadow`。副本是**这条路径**的第二次走法，绕它包围盒的中心放大、往右下挪一点、填半灰，到盒子的边上淡掉（见下「影子」）。`text` / `math` / `row` / `point` 没有形状，写了报错 | 不写即不垫 |
 | `shadowscale` | 数（大于 0，仅 `shadow`）：副本比原形大多少倍，TikZ 的 `shadow scale`；不写 `shadow` 时报错 | `1.1` |
+| `fading` | 名字：`south` / `north` / `east` / `west`（这个方向的边上淡到全无），或 `none`（不淡）：这一句自己的墨沿那个方向淡掉，TikZ 的 `path fading`（见下「`fading=` 淡的是这一句自己的墨」）。只有四个方向，径向的两支还没收；`text` / `math` / `row` / `point` 写了报错 | 不写即不淡 |
+| `fadingangle` | 度（仅 `fading=`）：整条坡绕框心转多少，与 `rotate=` 一样逆时针量，TikZ 的 `fading angle`；不写 `fading=` 报错 | `0` |
 | `width` | 数（逻辑像素），或一个名字：`ultra-thin` `very-thin` `thin` `semithick` `thick` `very-thick` `ultra-thick`，依次是 0.1 到 1.6pt，TikZ 的七个命名线宽 | `1.0` |
 | `dash` | 一串长度，交替画与不画（`a,b` 或 `(a,b,c,d)`），或一个名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案 | `solid` |
 | `dashphase` | 数（仅虚线）：图案从第几段开始，TikZ 的 `dash phase`；SVG 的 `stroke-dashoffset` 数的也是这个距离，数照抄 | `0` |
@@ -685,6 +687,14 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 左上角走到右下角；角度是按形状自己的框算的，所以宽高不等的框上斜着的渐变会被拉伸，
 TikZ 的 `shading angle` 也把渐变铺满外接矩形，两边的变形一样（`pgfmanual-en-tikz-actions.tex:988`）。
 它只跟渐变一起写：`fill=` 是平涂或没写时报错，平涂没有方向可转。
+
+**`fading=` 淡的是这一句自己的墨。** 写 `fading=south` 之后，这句画的填充与描边一起往下淡：
+上沿全在，下沿全无，正中一半。四个方向 `south` / `north` / `east` / `west` 取自 fadings 库的
+四支坡（`libraries/pgflibraryfadings.code.tex:18-38`），名字指的是**淡掉的那一边**；`none` 是
+这一句不淡。坡铺在这句里所有墨合起来的框上，写了描边就往外各算半个线宽；`fadingangle=` 把
+整条坡绕框心转过去，与 `rotate=` 一样逆时针量，斜着写在宽高不等的框上会被拉歪。它管的是
+一整句的墨，所以"渐变铺面、再淡一层白"要两句同坐标的语句，手册第 189 页那个形状就是三层
+这样叠出来的。`text` / `math` / `row` / `point` 没有可罩的形状，写了报错。
 
 **一点上的尖。** 一条开路径的坐标全落在一处时（两端重合的 `line`、`from` 与 `to` 相同的
 `arc`、两点重合的 `bend`、四点重合的 `curve`），它没有长度，也就没有切向。TikZ 在这里仍把尖
@@ -1509,8 +1519,9 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
   条淡出是径向的，但它是影子自己的填法，不是一个能写在 `fill=` 上的值）。
 - 一条路径画两遍：`preaction` / `postaction` 不收，同一条路径要第二种样式时写两条语句，角与
   尺寸相同，谁写在前面谁在下面。TikZ 那条"一个矩形加一个圆"的路径是 `paths`（§2.2），回头
-  再描一遍仍是两条语句。`path fading` 是掩膜，也不收——影子那层淡出是它的一处用法
-  （§2.3「影子」），不是一个能写在路径上的键。
+  再描一遍仍是两条语句。`path fading` 的四个方向收了（`fading=`，§2.3），径向的两支
+  （`circle with fuzzy edge`、`fuzzy ring`）仍不收：它们要另一条坡，影子里那层淡出是
+  它的一处用法。
 - 装饰：`decorations` 的通用机制（沿路径撒标记）与 snake 的其余形态；锯齿是例外，一个裸
   `zigzag` 把它换成折线（§2.3），其余装饰没有图要，仍不收。箭头库的
   `/.tip`（给一支尖起名字）、`tips` 的"不画路径只放尖"（`\path[tips]`）——十支现成的形收了，
@@ -2386,8 +2397,13 @@ SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给
 <text x y [transform="rotate(a cx cy)"] font-family font-size text-anchor fill>…</text>
 <g transform="translate(x y)">…</g>              <!-- 只在 math 片段里 -->
 <g clip-path="url(#…)">…</g>                     <!-- group clip= -->
-<defs><linearGradient>…<pattern>…<clipPath>…    <!-- 用一次定义一份 -->
+<g mask="url(#…)">…</g>                          <!-- fading= -->
+<defs><linearGradient>…<pattern>…<clipPath>…<mask>…    <!-- 用一次定义一份 -->
 ```
+
+`<mask>` 里只有一条 `<rect>`，填的是一条白到黑的 `<linearGradient>`：淡出是它唯一一处用法，
+白留黑走（SVG 读 mask 的亮度，除非另说）。坐标系用 `userSpaceOnUse`，因为坡要按那句的墨盒
+铺，而这个盒子在写出端量得出（`item_bounds`），不必让读入端再猜一次。
 
 `fill` 除了颜色，还可以是 `url(#…)`：渐变与图案各是一份 paint server，定义在顶上的 `<defs>`
 里；`<pattern>` 的内容是 `<path>` 与 `<circle>`，单位与画布相同（`patternUnits="userSpaceOnUse"`）。
@@ -2455,6 +2471,9 @@ IR 是唯一的契约，任何渲染端都只认 `Item`。集成时只需要守�
 - `Figure::number("名字")` 读回这一页 `let` 定的数，供命中测试一类的下游使用（§3）。
 
 ### 5.3 填充与描边
+
+`Style` 里的 `fading` 是罩在**整条**图元上的一层坡，不是填充的一部分：消费方要么画一层
+掩膜，要么明说画不了。它与填充分开，原因是描边与图案也在这层坡下面（§2.3「`fading=`」）。
 
 `Style` 里 `fill` / `stroke` 都是 `Option`；`Path.closed` 只描述"这一笔画是否收口"。描边
 按 `closed` 决定是否补最后一段；填充的闭合规则见 §10.3。`fill` 是 `Paint`：平涂、两色渐变，

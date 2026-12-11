@@ -1714,6 +1714,36 @@ PGF 数的是同一个数：描过的路径进图的包围盒时，`\pgf@pathmin
 组围出来的盒子走的是这条现成的量法，所以组的盒子也跟着往外半个线宽：转过 30° 的框与不转的
 框，盒子不再差一个线宽。
 
+### 淡出：一条坡罩在这句的墨上
+
+`fading=` 是 TikZ 的 `path fading`：这一句自己的墨沿一个方向淡掉，填充与描边一起。四个方向
+`north` / `south` / `east` / `west` 读的是 fadings 库那四支坡
+（`libraries/pgflibraryfadings.code.tex:18-38`）；`fadingangle=` 是它的 `fading angle`。
+
+**坡铺在这句的墨的框上，不是涂在某个颜色上。** 所以写出端给这一句罩一层 `<mask>`：图元照常
+画，白留黑走。不能改成"把 alpha 乘进填充"：描边没有透明度的渐变，图案也没有，一句描边加填充
+的形状要的是同一条坡罩住两种墨。这也是 TikZ 的做法，它的淡出是图状态的一件，装在那条路径的
+选项里（`frontendlayer/tikz/tikz.code.tex:2247-2261`）。
+
+框取的是墨盒，也就是几何往外各半个线宽。这是 PGF 给描过的路径铺淡出时算的那个框
+（`basiclayer/pgfcoretransparency.code.tex:219-252`，`\advance` 了整整一个 `\pgflinewidth`），
+没描边的路径两个数相同。旧金样因此一字未变：只有写了 `fading=` 的图元进这条罩子。
+
+**坡在框里是一条直线，正中一半。** 库里四支坡是 0bp 到 100bp 的一张图，两头各四分之一是平的；
+PGF 把它铺开时让路径的框落在 25bp 与 75bp 上（`basiclayer/pgfcoretransparency.code.tex:176-206`
+的注释写明了这件事），两个平的四分之一落在框外面。所以框里量得到的是：近的一边全无、远的一边
+全有、正中一半，中间是直的。写出端的渐变就取框的两条边当端点，框外由 `pad` 保持端点色，与
+PGF 两头夹住的值一致。
+
+**转角转在铺开之前。** PGF 的变换次序是先转、再按框的两条半轴铺开、再挪到框心，所以宽高不等
+的框上斜着的坡会被拉歪：手册第 189 页那张 PDF 里，`fading angle=45` 的矩阵是
+`0.6037 1.00615 -0.6037 1.00615`，正好是 `diag(w/50, h/50) · R(45)`。这里的式子是
+`alpha = 1/2 + [R(−θ)·u]`，`u` 是以框的两条半轴归一化的坐标，两边对上。
+
+淡出的四条边各一个词，`none` 是"这一句不淡"。径向的两支（`circle with fuzzy edge`、
+`fuzzy ring`）没有收：手册 188 页那个按钮要它们，还要两块没有的瓦片（`horizontal lines`、
+`crosshatch dots`），所以那一例仍在账上。
+
 ### 图的框由作者定
 
 图的大小平时是量出来的，见上一节。有时要的不是量出来的那个数：几个图按同一条竖线摆齐，或者
@@ -1992,8 +2022,9 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 另四例缺的不是这个键。第 188 页的阴影与第三例的头一句都是"一个矩形加一个圆"这一条路径，
 拆成两句各填一次，两支子路径相交的那一弯会被填两遍，而手册那页的灰只有一种 `#7a7a66`（50%
 的黑压在 `#f4f4cc` 上）：TikZ 是整条路径填一次。第三例的渐变也按并集的盒子算，拆开各有一段
-坡。这三句现在由 `paths` 画（「一条路径，几段子路径」），账上从缺口里划掉。第 188 页第四个与
-第 189 页第二个要 `path fading`，那是掩膜，不是描边或填充。
+坡。这三句现在由 `paths` 画（「一条路径，几段子路径」），账上从缺口里划掉。第 189 页第二个
+要的 `path fading` 也收了（`fading=`，见「淡出」）；第 188 页第四个要径向的那两支与两块
+没有的瓦片，仍在缺口里。
 
 ### `transform shape`：外层的角写进 `rotate=`
 
@@ -2084,6 +2115,10 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
   与挂在它上面的 `fit` 都没有名字可指。手册 244 页那张六节点的树是手写的（六个
   `rect … text= … name=` 加五条 `line`），这里要的是 Newick 那种画法里围住一整个分支的图。
   先要答两件：节点按什么起名（叶名里有空格与斜体），内部节点的名字现在当支持度用。
+- 径向的淡出：`circle with fuzzy edge 10|15|20 percent` 与 `fuzzy ring 15 percent`
+  （`libraries/pgflibraryfadings.code.tex:41-64`）。四支直的在（「淡出」），径向的要另一条
+  坡：圆心不动，45% 到 50% 的半轴之间从实色落到全无，`fuzzy ring` 再窄一层、中间那一圈
+  是实色。第一张要它的图；手册 188 页那个按钮还缺两块瓦片。
 - 梯形的两个角度键：`trapezium left/right angle` 现在都写死 60°。收它们要先答"角度与盒子谁
   说话"：梯形是上边定宽、角度定斜、下边由两者算出，三角形是盒子定宽高、顶角跟着走，两种口径
   相反。第一张要直角梯形（90°/45°）的图。
@@ -2127,6 +2162,10 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 | 基向量与 `xyz` | `pgfmanual-en-tikz-transformations.tex:59-149`、`pgfmanual-en-tikz-coordinates.tex:127-296` | `x` / `y` / `z` 三根向量，初始 1cm、1cm、`(-3.85mm, -3.85mm)`；`(a,b)` 是 `a·x + b·y`，`(a,b,c)` 再加 `c·z`；`xyz polar` 把 `radius` 乘在 `|x|`、`|y|` 两条半轴围出的椭圆上（`=2` 在 `x=1.5cm`、`y=1cm` 下 30° 落在 `(2.598cm, 1cm)`）。第 137–139 页那六例的 PDF 矢量逐个对上 |
 | `.. controls ..` 的端点 | `frontendlayer/tikz/tikz.code.tex:3230-3240` | 朝相邻控制点裁 |
 | `parabola` | `pgfmanual-en-tikz-paths.tex:691-785`、`basiclayer/pgfcorepathconstruct.code.tex:1261-1310` | 顶点默认在旧的当前点（`bend pos` 是 0），`parabola height` 是 `bend pos=.5` 加一个向上的偏移；两半各一条三次，系数 `.1125` / `.225` 是试出来的，这里换成精确的二次弧 |
+| 淡出的四支 | `libraries/pgflibraryfadings.code.tex:18-38` | `east` / `west` 是横向、`north` / `south` 是竖向的两色图，0bp 到 100bp；`south` 在 0bp（下沿）是 `pgftransparent!100`、75bp 起 `!0` |
+| 淡出铺开时的框与次序 | `basiclayer/pgfcoretransparency.code.tex:176-206`、`:219-252` | 先挪到框心、再按 `w/50`、`h/50` 放大、`#2`（`fading angle` 的 rotate）在放大之内；描过的那一支把框各边多算一个线宽。注释写明"没有变换时路径的左下角落在 25bp、右上角落在 75bp" |
+| 淡出是图状态 | `frontendlayer/tikz/tikz.code.tex:2247-2261`、`:553-581` | `path fading` 记的是名字与一个模式位，描边时走 `forcurrentpathstroked`；`fadingangle` 就是 `fading transform={rotate=…}` |
+| 第 189 页那张的矩阵 | `pgfmanual.pdf` 第 189 页内容流 | 白面那层是 `0.85376 0 0 1.42293 -21.43 -35.71 cm`（框 42.52×70.87，各除以 50 得这两个数，平移是框心的负值）；蓝面那层是 `0.6037 1.00615 -0.6037 1.00615 21.26 -65.18 cm`，即 `diag(w/50,h/50)·R(45)` |
 | 文字与变换 | `pgfmanual-en-tikz-shapes.tex:1776-1806` | 变换默认不作用于节点；"Scaling text is evil, rotating slightly less so"；要缩写 `transform shape`；写在节点自己的选项里则总适用——`rotate=` 因此把字也转过去，只转边的是 `shape border rotate`（`:690-700`）。第 244 页底下那三行量过：第二行的框正着（外层的 `rotate=30` 只转坐标），第三行的 B 是 90+60 |
 | `line width` | `pgfmanual-en-tikz-actions.tex:200` | 独立长度，初始 0.4pt，不参与坐标变换；七个名字（`tikz.code.tex:1577-1583`）各是一个固定的数，这里收成 `width=` 的七个取值 |
 | `use as bounding box` | `basiclayer/pgfcorepathusage.code.tex:78`、`:116` | 开关是 `\pgf@relevantforpicturesizefalse`，在 `\pgfusepath` 的末尾才执行；尺寸那一遍在同一个函数的上面，还没关。所以这一条路径进框、之后的都不进，再写一条也改不动（要 `\pgfresetboundingbox`）；组里的只到组的末尾（`pgfmanual-en-tikz-actions.tex:1048-1050`） |

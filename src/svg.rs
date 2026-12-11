@@ -8,8 +8,8 @@
 use crate::font::{Face, Font};
 use crate::geom;
 use crate::ir::{
-    Anchor, Arrow, Cap, Figure, FillRule, Item, Join, P, Paint, Rgba, Seg, Style, Tile,
-    Tip, TipFill, TipKind, TipMode,
+    Anchor, Arrow, Bounds, Cap, Fading, Figure, FillRule, Item, Join, P, Paint, Rgba,
+    Seg, Style, Tile, Tip, TipFill, TipKind, TipMode,
 };
 use crate::math;
 use crate::tips;
@@ -81,7 +81,32 @@ pub fn to_html(fig: &Figure, title: &str) -> String {
     )
 }
 
+/// Writes one item, behind a mask when its style asked for a fading.
+///
+/// A fading is a ramp over the *whole* item, stroke and tips included, so the
+/// item is written into a holding string first and wrapped once. The ramp is
+/// fitted to the item's own box — the ink box, which is the path's box grown by
+/// half a line width when something is stroked, exactly the box PGF fits a
+/// fading over (`pgfcoretransparency.code.tex:176-206`).
 fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
+    let Some(fade) = item.style().and_then(|style| style.fading) else {
+        return write_ink(out, item, font, defs);
+    };
+    // A shot at the truth: an item with no ink of its own has no box to fit a
+    // ramp over, and a mask over nothing is nothing.
+    let Some(b) = crate::compile::item_bounds(item, font) else {
+        return write_ink(out, item, font, defs);
+    };
+    let mut body = String::new();
+    write_ink(&mut body, item, font, defs);
+    let n = defs.matches("<mask ").count();
+    let (mask, gradient) = masked(fade, b, &format!("mask{n}"), &format!("mask{n}g"));
+    defs.push_str(&gradient);
+    defs.push_str(&mask);
+    out.push_str(&format!("<g mask=\"url(#mask{n})\">\n{body}</g>\n"));
+}
+
+fn write_ink(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
     match item {
         // A clip is a region and what shows through it. The region is written
         // into `<clipPath>` as the ordinary element it is: SVG reads the raw
@@ -90,7 +115,10 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
         Item::Clip { region, items } => {
             let n = defs.matches("<clipPath").count() + 1;
             let mut held = String::new();
-            write_item(&mut held, region, font, &mut String::new());
+            // A clip reads its child's geometry and ignores its ink, so the
+            // region goes out unadorned: a mask has no place inside a
+            // `<clipPath>`.
+            write_ink(&mut held, region, font, &mut String::new());
             defs.push_str(&format!("<clipPath id=\"clip{n}\">\n{held}</clipPath>\n"));
             out.push_str(&format!("<g clip-path=\"url(#clip{n})\">\n"));
             for inner in items {
@@ -805,6 +833,70 @@ fn put(out: &mut String, tag: &str, geom: &str, style: &Style, defs: &mut String
         ..*style
     };
     out.push_str(&format!("<{tag} {geom} {}/>\n", paint(&hollow, defs)));
+}
+
+/// The `<mask>` and the `<linearGradient>` that fill it, for a fading fitted
+/// over the box `b`.
+///
+/// A mask is the only syntax that reaches a stroke as well as a fill, which is
+/// what `path fading` does in TikZ (`tikz.code.tex:2247-2261`): the item is
+/// drawn as usual and the mask decides how much of it survives. White keeps
+/// ink, black drops it — SVG reads the mask's luminance unless told otherwise.
+///
+/// The ramp is opaque at the far side, gone at the near one, and half faded
+/// across the middle of the box. That is what the library's stops come to once
+/// PGF has fitted them: the 0bp..100bp fading picture is stretched so that the
+/// box lands on 25bp..75bp, its flat quarters fall outside the box, and what
+/// is left over the box is a straight line from nothing to everything
+/// (`pgfcoretransparency.code.tex:176-206`). `angle` turns the whole ramp about
+/// the middle of the box, in the box's own frame rather than in a circle, which
+/// is what makes a turned fading run diagonally across a wide box.
+fn masked(fade: Fading, b: Bounds, id: &str, gid: &str) -> (String, String) {
+    // PGF's own floor on a box with no extent, so that a fading over a straight
+    // line has a direction to run in (`pgfcoretransparency.code.tex:186-192`).
+    let w = (b.max.x - b.min.x).max(0.2);
+    let h = (b.max.y - b.min.y).max(0.2);
+    let (cx, cy) = ((b.min.x + b.max.x) * 0.5, -(b.min.y + b.max.y) * 0.5);
+    // Which way the ink thins out, first in the figure's frame (where the angle
+    // is counter-clockwise), then in the writer's, where y points down.
+    let (dx, dy) = fade.side.toward();
+    let (sin, cos) = fade.angle.to_radians().sin_cos();
+    let (ux, uy) = (dx * cos - dy * sin, -(dx * sin + dy * cos));
+    // The far end of the ramp and the near one. The gradient is measured in the
+    // box's own axes, so a step `u` across the box is `(w·ux, h·uy)` on paper.
+    let (hx, hy) = (0.5 * w * ux, 0.5 * h * uy);
+    let (x0, y0) = (fmt(cx - hx), fmt(cy - hy));
+    let (x1, y1) = (fmt(cx + hx), fmt(cy + hy));
+    let gradient = format!(
+        "<linearGradient id=\"{gid}\" gradientUnits=\"userSpaceOnUse\" \
+         x1=\"{x0}\" y1=\"{y0}\" x2=\"{x1}\" y2=\"{y1}\">\
+         <stop offset=\"0\" stop-color=\"#ffffff\"/>\
+         <stop offset=\"1\" stop-color=\"#000000\"/></linearGradient>\n"
+    );
+    // The region is the box with half its larger side added all round, and the
+    // rect in it is the same: the ramp is pinned to the box by the gradient's
+    // own two ends, so a rect larger than the box paints nothing new — but a
+    // stroke's half-width and a tip's barbs reach past the ink box, and the
+    // region is what drops everything outside it. The two-pixel floor keeps a
+    // flat box (a straight line's) from clipping its own stroke.
+    let m = (0.5 * w.max(h)).max(2.0);
+    let (rx, ry) = (b.min.x - m, -b.max.y - m);
+    let (rw, rh) = (w + 2.0 * m, h + 2.0 * m);
+    let mask = format!(
+        "<mask id=\"{id}\" maskUnits=\"userSpaceOnUse\" x=\"{}\" y=\"{}\" \
+         width=\"{}\" height=\"{}\">\
+         <rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"url(#{gid})\"/>\
+         </mask>\n",
+        fmt(rx),
+        fmt(ry),
+        fmt(rw),
+        fmt(rh),
+        fmt(rx),
+        fmt(ry),
+        fmt(rw),
+        fmt(rh)
+    );
+    (mask, gradient)
 }
 
 fn paint(style: &Style, defs: &mut String) -> String {

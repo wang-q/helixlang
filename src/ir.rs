@@ -757,6 +757,79 @@ impl Paint {
     }
 }
 
+/// The side of its box a fading thins a shape out towards.
+///
+/// The word names the side that *disappears*: `South` is opaque along the top
+/// edge and gone along the bottom one, which is how PGF declares the four
+/// (`libraries/pgflibraryfadings.code.tex:18-38`: the vertical ones run from
+/// `pgftransparent!0` at 0bp to `!100` at 100bp, and the bottom of a fading
+/// picture is 0bp).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Side {
+    /// Gone at the top edge: TikZ's `path fading=north`.
+    North,
+    /// Gone at the bottom edge: `path fading=south`.
+    South,
+    /// Gone at the right edge: `path fading=east`.
+    East,
+    /// Gone at the left edge: `path fading=west`.
+    West,
+}
+
+impl Side {
+    /// The word, as TikZ spells it and as `fading=` takes it.
+    pub fn word(self) -> &'static str {
+        match self {
+            Side::North => "north",
+            Side::South => "south",
+            Side::East => "east",
+            Side::West => "west",
+        }
+    }
+
+    /// Which way the ink thins out, in the figure's own frame: `(1, 0)` for
+    /// `east`, `(0, -1)` for `south`.
+    pub fn toward(self) -> (f32, f32) {
+        match self {
+            Side::North => (0.0, 1.0),
+            Side::South => (0.0, -1.0),
+            Side::East => (1.0, 0.0),
+            Side::West => (-1.0, 0.0),
+        }
+    }
+
+    /// The side this word names, or `None` for a word that names none.
+    pub fn of(word: &str) -> Option<Self> {
+        match word {
+            "north" => Some(Side::North),
+            "south" => Some(Side::South),
+            "east" => Some(Side::East),
+            "west" => Some(Side::West),
+            _ => None,
+        }
+    }
+}
+
+/// One straight fading over the shape's box: TikZ's `path fading` with one of
+/// the fadings library's four straight names, turned by `fading angle`.
+///
+/// The ramp runs the whole way across the box — opaque at the far edge, gone at
+/// the near one — and the middle of the box is half faded. That is what the
+/// library's stops come to once PGF has stretched them over the path: the
+/// declared 0bp..100bp picture is fitted so that the path's box lands on 25bp
+/// .. 75bp, the flat quarters of the declaration fall outside it, and what is
+/// left over the box is `alpha = 1/2 + u` for `u` the fraction of the way
+/// across (`pgfcoretransparency.code.tex:176-206`; the reading is worked out in
+/// `docs/DESIGN.md`「淡出」).
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Fading {
+    /// Which side goes.
+    pub side: Side,
+    /// TikZ's `fading angle`, in degrees counter-clockwise: the whole ramp
+    /// turns with it, and the box it is fitted over stays put.
+    pub angle: f32,
+}
+
 /// A dash pattern: lengths in pixels, alternating on and off, starting with on.
 ///
 /// TikZ spells one as `on 2pt off 3pt on 4pt off 4pt`. The words carry no
@@ -887,6 +960,10 @@ pub struct Style {
     /// the shadow is a preaction, so a zigzagged path casts a zigzagged shadow
     /// (`libraries/tikzlibraryshadows.code.tex:13-24`).
     pub shadow: Option<f32>,
+    /// A ramp the shape fades out along, `None` for full ink: TikZ's `path
+    /// fading`. It reaches the stroke as well as the fill, which is why the
+    /// writer puts the item behind a mask instead of tinting one paint.
+    pub fading: Option<Fading>,
 }
 
 impl Default for Style {
@@ -909,6 +986,7 @@ impl Default for Style {
             fillrule: FillRule::NonZero,
             zigzag: false,
             shadow: None,
+            fading: None,
         }
     }
 }
@@ -2028,6 +2106,40 @@ impl Item {
         Item::Path {
             subpaths: vec![Subpath::new(start, segs, closed)],
             style,
+        }
+    }
+
+    /// The style this item is drawn with, for the items that have one.
+    ///
+    /// One table, two readers: the compiler asks it which paths an arrow or a
+    /// shadow belongs to, and the writer asks it whether the item hides behind
+    /// a fading's mask.
+    pub fn style(&self) -> Option<&Style> {
+        match self {
+            Item::Line { style, .. }
+            | Item::Curve { style, .. }
+            | Item::Arc { style, .. }
+            | Item::Wedge { style, .. }
+            | Item::Rect { style, .. }
+            | Item::Path { style, .. }
+            | Item::Circle { style, .. }
+            | Item::Ellipse { style, .. } => Some(style),
+            _ => None,
+        }
+    }
+
+    /// [`Item::style`], to write through.
+    pub fn style_mut(&mut self) -> Option<&mut Style> {
+        match self {
+            Item::Line { style, .. }
+            | Item::Curve { style, .. }
+            | Item::Arc { style, .. }
+            | Item::Wedge { style, .. }
+            | Item::Rect { style, .. }
+            | Item::Path { style, .. }
+            | Item::Circle { style, .. }
+            | Item::Ellipse { style, .. } => Some(style),
+            _ => None,
         }
     }
 }

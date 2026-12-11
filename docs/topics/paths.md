@@ -1368,6 +1368,45 @@ line (182, 79) (162, 17.5) (214.3, 55.5) (149.7, 55.5) (202, 17.5) fill=accent f
 `paths fillrule=evenodd { rect …; circle …; }`（「一个面」）。这里的卡拿自穿的五角星演示
 同一个规则，两种数法在一根闭合的路径上就分得开。
 
+### 淡出
+
+`fading=` 让这一句自己的墨沿着一个方向淡掉，TikZ 的 `path fading`：`fading=south` 是往下
+淡，上沿全实、下沿全无、正中一半。方向有四个：`south`、`north`、`east`、`west`，读的是
+fadings 库那四支坡（`libraries/pgflibraryfadings.code.tex:18-38`）。`fadingangle=` 把整条坡
+绕框心转过去，与 `rotate=` 一样逆时针量；不写 `fading=` 只写角度报错，没有坡可转。
+
+坡铺在这一句的框上，框量的是**墨**：写了描边就往外各算半个线宽，与 PGF 给描过的路径铺
+淡出时算的是同一个框（`pgfcoretransparency.code.tex:215-240`）。淡的是整句的墨，填充与描边
+一起，右边那张的边框在右下角也跟着没了。填色与淡出是两件事，可以各写一句：手册 189 页
+那个形状就是三层，渐变加白描边、白面淡出、半透明的蓝淡出，同一组坐标写三句 `paths`。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+rect (16, 15) (116, 75) fill=warm fading=south stroke=text_dim;
+rect (136, 15) (236, 75) fill=warm fading=south fadingangle=45 stroke=text_dim;
+```
+
+<!-- fig fading -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<defs>
+<linearGradient id="mask0g" gradientUnits="userSpaceOnUse" x1="66" y1="-75.5" x2="66" y2="-14.5"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#000000"/></linearGradient>
+<mask id="mask0" maskUnits="userSpaceOnUse" x="-35" y="-126" width="202" height="162"><rect x="-35" y="-126" width="202" height="162" fill="url(#mask0g)"/></mask>
+<linearGradient id="mask1g" gradientUnits="userSpaceOnUse" x1="150.29" y1="-66.57" x2="221.71" y2="-23.43"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#000000"/></linearGradient>
+<mask id="mask1" maskUnits="userSpaceOnUse" x="85" y="-126" width="202" height="162"><rect x="85" y="-126" width="202" height="162" fill="url(#mask1g)"/></mask>
+</defs>
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<g mask="url(#mask0)">
+<rect x="16" y="-75" width="100" height="60" rx="0" fill="#ffb861" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+</g>
+<g mask="url(#mask1)">
+<rect x="136" y="-75" width="100" height="60" rx="0" fill="#ffb861" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+</g>
+</svg>
+<!-- /fig -->
+
+两张都是同一个色，左边往下淡，右边转 45° 之后往右下淡：最亮的一角在左上，最暗的一角在
+右下。两个键各说一件，写在前在后都一样。
+
 ### 裁掉溢出的部分
 
 `group clip=窗 { … }` 里的东西只显示在 `窗` 围出的面里，面外那部分不进文件。`窗` 是一个起
@@ -1599,7 +1638,8 @@ rect (ink.south_west) (ink.north_east) width=3 stroke=warm;
 - **钻洞**：`evenodd` 能让自穿路径的中段空出来，但一条语句只有一条连续路径，手册那种
   "矩形里挖一个圆"的多段路径写不出来。
 - **页面级的 fading**：第 15 章其余的动作。裁切这一层已经有两处：`group clip=` 裁一组图元，
-  `bbox` 与 `trim` 定纸的大小；`path fading` 那样的掩膜没有。
+  `bbox` 与 `trim` 定纸的大小。一句自己的淡出有了（「淡出」），管到后面所有语句的那种没有；
+  径向的两支（`circle with fuzzy edge`、`fuzzy ring`）也没有。
 - **`shading` 的其余形状**：`fill=a..b` 只有线性的两色过渡，方向由 `shadeangle=` 转；
   球面、内外两层色的 shading 没有。
 - **`let` 操作**：手册的 `let \p1=(a) in` 是路径里的临时寄存器，只在那一句里有效；这里的
