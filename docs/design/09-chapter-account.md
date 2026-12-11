@@ -440,7 +440,7 @@ R 是 `(1,0)`，标注是另起的 node，形状的转角到不了它）、`[red
 | Multi-Part Nodes | 2 | 2 | 0 |
 | Text Parameters: Color and Opacity | 1 | 1 | 0 |
 | Text Parameters: Font | 5 | 5 | 0 |
-| Text Parameters: Alignment and Width | 16 | 13 | 3 |
+| Text Parameters: Alignment and Width | 16 | 14 | 2 |
 | Text Parameters: Height and Depth | 1 | 1 | 0 |
 | Positioning Nodes Using Anchors | 2 | 2 | 0 |
 | Basic Placement Options | 4 | 4 | 0 |
