@@ -1,8 +1,8 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮收了径向的淡出（四支）与两块自带颜色的瓦片：手册第 188 页那颗四层叠起来的按钮
-画得出，15 章 68 / 7 → 69 / 6。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮复议 `tabular`：手册第 233 页那张四词的框用一个 `rect` 加四条 `text` 画得出，判成
+假缺口，17 章 110 / 18 → 111 / 17。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -85,41 +85,28 @@
 
 ## 这一轮
 
-**径向的淡出与两块自带颜色的瓦片落地，15 章 68 / 7 → 69 / 6，「Doing Multiple Actions on a
-Path」那一节清零（3 / 3）。**
+**`tabular` 判成假缺口，17 章 110 / 18 → 111 / 17，「字的排版」那一组少一处。**
 
-- `fading=` 多收四个名字，照库里的写法带空格、末尾是数：`"circle with fuzzy edge 10|15|20
-  percent"` 与 `"fuzzy ring 15 percent"`。裸词写不成一个记号（`-15` 被读成减号），所以放在
-  引号里——与 `arrow=` 收 TikZ 样式是同一条路。`Fading` 从"一个边词加一个角"变成三个臂：
-  `Side`（带角）、`Circle`、`Ring`。
-- 径向的坡铺的是**框的内接椭圆**，与直坡同一张 100bp 的图：声明里 25bp 那个圆落到框的边缘，
-  停点按"占 25bp 的几分之几"折算。SVG 的 `<radialGradient>` 只有圆，渐变因此写在自己的单位
-  圆里、`gradientTransform` 把那个圆换成框的两条半轴（`translate(框心) scale(半宽, 半高)`），
-  宽框上就是一个横着的椭圆。`fuzzy ring` 的三个停点是 0.85、0.925、1：贴边的一道窄环。
-- `fadingangle=` 与径向的名字一起写报错：坡铺在椭圆上，转角是另一套几何，手册那两节没有一例
-  要它。不静默丢掉。
-- 两块瓦片是库里 `inherently colored` 那一族：`horizontal-lines-light-blue`（100pt×4pt，两块
-  `blue!10` / `blue!15` 的横带，上带探出半点，靠下一份副本补）与
-  `crosshatch-dots-light-steel-blue`（8pt 见方，钢青底加两对凹点）。它们自带底色，所以
-  `patterncolor=` 对它们报错；`opacity=` 仍管用，淡的是瓦片里所有的墨（`Paint::Pattern` 的
-  颜色只剩 alpha）。"这块瓦片是什么颜色"由 `Tile::backdrop` 一处答，尖取 `pgffillcolor` 时
-  用它。
-- 账：`Doing Multiple Actions on a Path` 2 / 3 → 3 / 3，15 章 68 / 7 → 69 / 6。第 188 页那颗
-  按钮（`:1344-1380`）是四层叠在同一组坐标上：影子、图案、亮面、边环，两个按钮各四句
-  `circle` 加一条 `text`，半径照 PDF 的矢量量（32.15pt 与 24.05pt）。
-- 文档：`HELIXLANG.md` §2.3（`pattern` / `patterncolor` / `fading` / `fadingangle` 四个键行、
-  「淡出」一段、图案一段）、§4.1 白名单、§2.7 不认的、§7 测试表加一行「淡出」；`DESIGN.md`
-  「图案」改名并加两行表与一段「后两块自带颜色」、核对记录三行；`topics/paths.md` 新卡
-  「圆着淡」（`HXS_FILL` 出）；09 与 `HANDOFF.md`。
-- 测试：`tests/fading.rs` 23 → 30（径向四支的停点、椭圆的两条半轴、环的四个停点、角度被拒、
-  手册第 188 页那颗按钮）；`tests/pattern.rs` 19 → 23（两块瓦片的步长与颜色、拒绝
-  `patterncolor=`、`opacity` 连底色一起淡、名字表五种）。
+- 手册第 233 页那一例（`pgfmanual-en-tikz-shapes.tex:881-888`）是
+  `node[draw]{\begin{tabular}{cc}…}`：一个框装四个词，两列各居中。量过 PDF 的矢量——两列中心
+  相距约 58pt、两行基线相距约 12pt，框比字四周各大一份 `.3333em` 的 `inner sep`。
+- 这里一个 `rect` 加四条 `text … anchor=center` 就是那张图，按第 17 章"同一张图另写一条
+  `text` 算能画"的口径算能画，渲过且与第 233 页那张逐处对上。`tabular` 这个环境本身不收：
+  它要 LaTeX 的 `\halign`、列宽由各列最宽的一格定；要一张表时把每格写在它该在的位置上。
+- 账：`Text Parameters: Alignment and Width` 14 / 2 → 15 / 1，17 章 110 / 18 → 111 / 17。
+  缺口单「字的排版」那行删掉 `tabular`（1），剩 `node halign header`（1）。
+- 文档：`DESIGN.md` 的「`textwidth=`」一节把"没有的：`tabular`"换成假缺口的理由、「刻意不跟」
+  加一行、核对记录加一行；09 的概览表、按小节表、随能力涨那一段与详细段落同步。
+- 测试：`tests/nodes.rs` 加一条 `a_tabular_is_a_box_and_four_runs`（一个框加四条字、两列两行
+  各自对齐、宽高写下的数不变）。
+
+无代码改动：能力都已具备，这一轮只把口径与账记下来。
 
 ## 还差的
 
 - **15 章剩下的六例**：`tips` 与箭头形状（2）、`shading=radial`（1，那一行不在
   `codeexample` 里，做出来一例不涨）、页面级的 clip 与 fading（2）、外部图片（1）。
-- **17 章剩下的排版与别的**：`tabular`（1）、`node halign header`（1）、`foreach` 自己（2）、
+- **17 章剩下的排版与别的**：`node halign header`（1）、`foreach` 自己（2）、
   `execute at begin node`（1）。
 - **标注只剩两层默认样式**：`every label` / `every pin edge`（1 例，第 252 页那条蛇形的
   `pin edge` 要 `decoration={snake}`，这里只有 `zigzag`），与只有两行才有分别的 `centered`。
@@ -142,12 +129,14 @@ Path」那一节清零（3 / 3）。**
 
 ## 下一轮的候选
 
-账里能涨例子的只剩几处小的。**17 章的 `tabular`**（1 例）是其中最大的一块：第 236 页那张
-表，要"框里排一张表"，行高列宽由表自己定。它比 `justify` 大得多，要先定语法（`table=` 收一段
-TSV？还是照 `let` 那一路由调用方折好再摆）。
+账里能涨例子的已所剩无几——上一轮把最大的一块 `tabular` 判成假缺口后，涨例只能靠复议别的
+口径。先做三件小的：`KEY_NAMES` 里漂掉的四个键（`shape=` / `borderrotate=` / `split=` /
+`textwidth=`，半小时的事，不涨例，纠的是报错里的键名表）、`Implies` 的 tip end（PGF 记在端点
+之外 `2.06·a`，这里一直是零）、`current path bounding box`（0 例，与 `ink` 同页）。
 
-再往下是三件小的：`KEY_NAMES` 里漂掉的四个键（`shape=` / `borderrotate=` / `split=` /
-`textwidth=`，半小时的事）、`Implies` 的 tip end、`current path bounding box`。
+要真涨例，下一处是 17 章 `node halign header`（1）与 `execute at begin node`（1），两者都要
+先核是不是假缺口；`node halign header` 那一节讲的是 LaTeX 的 `\halign` 头，多半与 `tabular`
+同路。再做之前先照账逐例量过，别按印象动手。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
@@ -174,9 +163,6 @@ $ python tools/manual.py 234 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`libraries/pgflibraryfadings.code.tex:39-57`（径向四支的停点）、
-  `basiclayer/pgfcoreshade.code.tex:470-518`（径向渐变的外圈与整张图的尺寸）、
-  `libraries/pgflibrarypatterns.code.tex:201-217` 与 `:246-262`（两块自带颜色的瓦片），以及
-  第 188 页那颗按钮的矢量（`pgfmanual-en-tikz-actions.tex:1344-1380`）。都在 `DESIGN.md` 的
-  核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-shapes.tex:881-888`（第 233 页那张 `tabular` 的源码）与
+  同页 PDF 的矢量坐标（两列中心与两行基线的间距、`inner sep`）。在 `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

@@ -37,7 +37,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 14 Syntax for Path Specifications | 55 | 31 | 24 |
 | 15 Actions on Paths | 75 | 69 | 6 |
 | 16 Arrows | 111 | 100 | 11 |
-| 17 Nodes and Edges | 128 | 110 | 18 |
+| 17 Nodes and Edges | 128 | 111 | 17 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -63,7 +63,8 @@ Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章�
 两层淡出，见下），标注的选项表之后 17 章涨 4（`The Label Option` 两例与 `The Pin Option`
 两例，见下），径向的四支淡出与两块自带颜色的瓦片之后 15 章涨 1（第 188 页那颗四层叠起来
 的按钮，见下），引号写法复议之后 17 章涨 14（两节 15 例里 14 例，见下），标注自己的框与
-`absolute` 之后 17 章涨 3（`The Label Option` 剩下那两例与引号语法那张矩阵的第五行，见下）：
+`absolute` 之后 17 章涨 3（`The Label Option` 剩下那两例与引号语法那张矩阵的第五行，见下），
+复议 `tabular` 之后 17 章涨 1（第 233 页那张四词的框，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -449,7 +450,7 @@ R 是 `(1,0)`，标注是另起的 node，形状的转角到不了它）、`[red
 | Multi-Part Nodes | 2 | 2 | 0 |
 | Text Parameters: Color and Opacity | 1 | 1 | 0 |
 | Text Parameters: Font | 5 | 5 | 0 |
-| Text Parameters: Alignment and Width | 16 | 14 | 2 |
+| Text Parameters: Alignment and Width | 16 | 15 | 1 |
 | Text Parameters: Height and Depth | 1 | 1 | 0 |
 | Positioning Nodes Using Anchors | 2 | 2 | 0 |
 | Basic Placement Options | 4 | 4 | 0 |
@@ -477,7 +478,7 @@ R 是 `(1,0)`，标注是另起的 node，形状的转角到不了它）、`[red
   `trapezium` 四个都是 `shape=` 的值，边框自己转是 `borderrotate=`；`shape aspect` 与
   `shape border uses incircle` 判成写法糖（写 `size=` / `inset=`），梯形的两个角度键写死
   60°（`DESIGN.md` 的「还没有的」）。
-- **字的排版**：`tabular`（1）、`node halign header`（1）。`text width=` 与折行已经落地，
+- **字的排版**：`node halign header`（1）。`text width=` 与折行已经落地，
   `text height=` / `text depth=` 也落地，`align=justify` 这一轮落地（见下），`flush left` /
   `flush right` / `flush center` 用 `align=` 加宽度写出来是同一张图。
 - **标注的两层样式**：`every label` 与 `every pin edge`（1：第 252 页那条蛇形的线要
@@ -508,7 +509,16 @@ align=justify text="…"` 是同一个框、同一段字：框宽是 180 加两�
 「字的排版」那 6 例（手写 `\\` 断行那几例）以前要一个框加两条 `text` 才拼得出来，现在一条
 `rect … text="a\nb" align=…` 就够；账不因为这件事动，因为画出来的是同一张图。
 
-能画的 110 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
+`tabular` 那一例判成**假缺口**。手册第 233 页的 `node[draw]{\begin{tabular}{cc}…}`
+（`pgfmanual-en-tikz-shapes.tex:881-888`）画的是"一个框装四个词、两列各居中"：四个词
+`upper left` / `upper right` / `lower left` / `lower right`，两列中心相距约 58pt、两行基线
+相距约 12pt，框比字四周各大一份 `inner sep`（`.3333em`）。这里一个 `rect` 加四条
+`text … anchor=center` 就是那张图，按第 17 章"同一张图另写一条 `text` 算能画"的口径算能画。
+`tabular` 这个环境本身不收——它是 LaTeX 的表格排版，列宽由各列最宽的一格定；要一张表时
+把每格写在它该在的位置上（`tests/nodes.rs` 的 `a_tabular_is_a_box_and_four_runs` 钉着这张图）。
+`Text Parameters: Alignment and Width` 因此是 15 / 1，17 章是 111 / 17。
+
+能画的 111 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
 路径上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处正是
 `docs/topics/nodes.md` 的三节；边与路径本身在 `paths.md` 里。
 

@@ -386,7 +386,9 @@ TikZ 的 `text width`，写成不开口的一个词：`width=` 已经是线宽�
 写下的 `\n` 仍然断，每一段各折各的：作者写那个断行是要它断，不是要一个段落。公式不折：
 它的宽度是排版引擎量出来的，再切一刀就与引擎自己的断行打架。
 
-没有的：`tabular`。
+`tabular` 不收：它是 LaTeX 的表格排版，列宽由各列最宽的一格定。手册第 233 页那张四词的
+表是一个框加四条 `text … anchor=center`（图与口径在 `design/09-chapter-account.md`）；
+把每格写在它该在的位置上就是同一张图，`tabular` 这个环境本身不进语言。
 
 多出来的高，上伸要算上每个断行，于是 `up = ascent + (n−1)·行距`，首行基线按
 `(down − up)/2 + (n−1)·行距` 落。这个 `+ 行距` 漏掉过一次，两行的字于是挂在框外面
@@ -2029,6 +2031,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 3D、透视 | 真正的立体要动坐标、点、边界、弧长、文字摆放与写出端；要立体图时，调用方先把它投影成二维坐标再写进来，投影矩阵留在调用方。TikZ 那三套基向量的写法是另一件事，见下 |
 | `x=` / `y=` / `z=` 与 `xyz` 坐标系 | 数是像素，`(a, b)` 已经是 `a·(1, 0) + b·(0, 1)`，基向量恒为单位阵；改基、三个分量、单位算术都是同一张图的另一种写法（第 137–139 页那六例量过），见下 |
 | 正文里的 `$...$`、富文本 | `row` 是一行里并排几段，公式要显式写 `math "…"`；`text` 不偷偷解析 `$` |
+| `tabular` 表格环境 | 列宽由各列最宽的一格定，要 LaTeX 的 `\halign`；这里把每格写在它该在的位置上：手册第 233 页那张四词的表是一个框加四条 `text … anchor=center`，同一张图，见「`textwidth=`：列宽是写下的，断点是算出来的」 |
 | `plot`（按公式采样） | 坐标槽里放自由变量 = λ；曲线走数据 |
 | `svg` 操作 | `svg.path` 是输入格式，不是一门作图的语法；真要从 SVG 来，读它的是调用方 |
 | `intersections` 的通用版 | 采样加二分，好坏取决于步长；圆与直线、直线与直线都有闭式 |
@@ -2307,6 +2310,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | `circle` 形状的半径 | `pgfmoduleshapes.code.tex:1187-1250` | 半径向量的长度，即半对角线 |
 | `\pgfpointshapeborder` | 同上 | 路径两端停在形状边界 |
 | `text width` | `pgfmanual-en-tikz-shapes.tex:923` | 定宽 TeX 盒子，断行交给段落算法；`align` 单独也有效 |
+| 第 233 页那张 `tabular` | `pgfmanual-en-tikz-shapes.tex:881-888`；第 233 页的矢量坐标 | `node[draw]{tabular{cc}}` 画的是框装四个词、两列各居中：两列中心相距约 58pt、两行基线相距约 12pt，框比字四周各大一份 `.3333em` 的 `inner sep`。一个 `rect` 加四条 `text … anchor=center` 就是这张图 |
 | `align=justify` | `pgfmanual-en-tikz-shapes.tex:1057-1067` | 没有 `text width` 时与 `left` 相同；有宽度时行被撑满，手册自己说这个例子"排得很糟"（`:1068-1071`）。撑的是词间胶：段末是 `\parfillskip`、`\\` 是 `\hfil`，两处都不拉 |
 | `remember picture` 与 `current page` | `pgfmanual-en-tikz-shapes.tex:2846-2993`；`pgfmanual.pdf` 第 259–261 页 | 前两例标着 `code only`；连箭头那张自己说"尺寸为零，箭头画在范围之外"，两个端点就是正文里的 `n1` / `n2`；第四例的一端也在正文里；`current page` 三例钉在页角与页心。八张都依赖页与正文的排版，判过不做 |
 | 飞镖的两个角 | `libraries/shapes/pgflibraryshapes.geometric.code.tex:3000-3001` | `dart tip angle` 初始 45、`dart tail angle` 初始 135；两尾之间的分离由 `cosec(半尾角 − 半尖角)·sin·cos` 与尖的长度算出来（`:3108-3126`），凹口因此是一个长度 |

@@ -442,3 +442,46 @@ fn a_point_without_dot_is_a_place_and_draws_nothing() {
     assert_eq!(figure.items.len(), 0, "没有 `dot` 就没有图元");
     assert!(figure.names.contains_key("a"));
 }
+
+/// 手册第 233 页 `\node[draw]{\begin{tabular}{cc}…}` 那张图：一个框装四个词、
+/// 两列各居中。这里不用 `tabular`：一个框加四条 `text` 就是同一张图。
+/// 第 17 章按"同一张图另写一条 `text` 算能画"的口径把它记成能画。
+#[test]
+fn a_tabular_is_a_box_and_four_runs() {
+    let fig = ok("rect (150, 80) size=(258, 64) stroke=text width=0.8;\n\
+                  text (86, 95) \"upper left\" size=20 color=text anchor=center;\n\
+                  text (208, 95) \"upper right\" size=20 color=text anchor=center;\n\
+                  text (86, 66) \"lower left\" size=20 color=text anchor=center;\n\
+                  text (208, 66) \"lower right\" size=20 color=text anchor=center;\n");
+    assert_eq!(fig.items.len(), 5, "一个框加四个词");
+    let (w, h) = size(&fig);
+    assert!(
+        (w - 258.0).abs() < 1e-3 && (h - 64.0).abs() < 1e-3,
+        "{w}×{h}"
+    );
+    let words: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Text { pos, text, .. } => Some((pos.x, pos.y, text.as_str())),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(words.len(), 4, "四个词");
+    // 两列的中心各落在一处，两行各有一条基线。
+    let centres = |row: &str| -> Vec<f32> {
+        words
+            .iter()
+            .filter(|(_, _, t)| t.starts_with(row))
+            .map(|(x, _, _)| *x)
+            .collect()
+    };
+    let upper = centres("upper");
+    let lower = centres("lower");
+    assert_eq!(upper.len(), 2, "上排两个词");
+    assert_eq!(lower.len(), 2, "下排两个词");
+    assert!((upper[0] - lower[0]).abs() < 1e-3, "左列两行同一列");
+    assert!((upper[1] - lower[1]).abs() < 1e-3, "右列两行同一列");
+    assert!(upper[1] - upper[0] > 100.0, "两列分开");
+    assert!(words[0].1 - words[2].1 > 20.0, "两行分开");
+}
