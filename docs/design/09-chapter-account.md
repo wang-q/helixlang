@@ -32,7 +32,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 40 | 35 |
 | 16 Arrows | 111 | 96 | 15 |
-| 17 Nodes and Edges | 128 | 76 | 52 |
+| 17 Nodes and Edges | 128 | 78 | 50 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -56,7 +56,10 @@ right` 那例（上排两个 `right=of`，下排两个 `base right=of`），两�
 方位各摆一圈）差别只在四个角上，现在一个数缩成各 42.4、一对数仍是各 60，两串画得出两种
 位置。`mid` 落地之后涨 2：`mid left` / `mid right` 那例（两排 `mid left=of`，横着摆三个
 节点，中线对齐），还有 `anchor=mid` 那一例（`x`、`y`、`t` 三个字连成一条线，按中线摆）。
-x 高从 `OS/2` 取，`mid` 因此与 `base`、`center` 都是不同的三条线。17 章因此是 70 / 58。
+x 高从 `OS/2` 取，`mid` 因此与 `base`、`center` 都是不同的三条线。`shape=` 的两条多边形边框
+（菱形与等腰三角形）之后涨 2：`Common Options` 里那两张图要的 `shape aspect` 与 `shape border
+uses incircle` 改的是尺寸，写成 `size=` 就是同一张，另两例（`dart`、`trapezium`）要边框自己
+转一个角。17 章因此是 78 / 50。
 
 这一轮把 `Common Options` 那 10 例逐个重数了，`outer sep` 与 `minimum height` 落地之后是
 6 / 4。`outer sep` 的两张图（默认那三个框、`outer sep=auto` 那三个框）现在都画得出：这里
@@ -135,6 +138,13 @@ Curve Explicitly` 那 13 例里，两条线的那一例（`:2016-2021`）一直�
 `$y$` 是倒的，这一轮才真的对上；`allow upside down` 那两例原来靠"这里不翻正"凑巧对上，现在
 要写新键；剩下的是一例自环（`loop above`）。这一节因此是 12 / 1，17 章是 76 / 52。
 
+`diamond` 与 `isosceles triangle` 落地之后，`Common Options` 是 8 / 2。两张图都画得出：
+`shape aspect=1` 与 `=2` 是同一个字的菱形两条半对角线之比，这里写成 `size=` 的两个数；
+`shape border uses incircle` 改的是字撑出多大的三角形，也是写 `size=`（两个都是"改尺寸"的
+键，判法与 `text width` 写数、`minimum width` 那几例相同）。剩下的两例是 `dart` 与
+`trapezium`：边框的形状还差一个角度（`dart tip angle`、`trapezium angle`），`trapezium` 那一
+例还画 `shape border rotate=30`，两张图都还要边框的旋转。17 章因此是 78 / 50。
+
 `spline`（过点曲线）一例也不涨：这五章里与它沾边的只有 15 章 `plot[smooth cycle]` 的双线
 那一例，而那一例同时缺"闭合"与"双线"，补上开口的过点曲线仍画不出那张图。`group name=`
 （组的盒子）同样一例不涨：这五章不围 scope 取包围盒（`local bounding box` 在
@@ -172,7 +182,7 @@ decorations 重排图案。
 | Nodes and Their Shapes | 1 | 1 | 0 |
 | Syntax of the Node Command | 12 | 8 | 4 |
 | Predefined Shapes | 1 | 1 | 0 |
-| Common Options | 10 | 6 | 4 |
+| Common Options | 10 | 8 | 2 |
 | Multi-Part Nodes | 2 | 0 | 2 |
 | Text Parameters: Color and Opacity | 1 | 1 | 0 |
 | Text Parameters: Font | 5 | 4 | 1 |
@@ -201,8 +211,9 @@ decorations 重排图案。
 - **另外的输出模型**：动画（`begin on=click`，1）、`remember picture` 与 `current page`
   （8）、`node also` / `late options`（2）、`transform shape`（2）、非线性变换（1）。
 - **多部分节点**：`nodepart` 与每部分各一个字体（3）。
-- **形状库里没有的形状**：`diamond` / `dart` / `isosceles triangle` / `trapezium`，及
-  `shape aspect` / `shape border rotate` / `shape border uses incircle`（4）。
+- **形状库里没有的形状**：`dart` 与 `trapezium`，两条边框的形状要一个角度，`trapezium` 那一
+  例还要 `shape border rotate`（2）。`diamond` 与 `isosceles triangle` 已经是 `shape=` 的两个
+  值；`shape aspect` 与 `shape border uses incircle` 判成写法糖（写 `size=`）。
 - **字的排版**：`align=justify`（1）、`tabular`（1）、`node halign header`（1）、
   `text height`（1）。`text width=` 与折行已经落地，`flush left` / `flush right` /
   `flush center` 用 `align=` 加宽度写出来是同一张图。
@@ -216,7 +227,7 @@ decorations 重排图案。
 「字的排版」那 6 例（手写 `\\` 断行那几例）以前要一个框加两条 `text` 才拼得出来，现在一条
 `rect … text="a\nb" align=…` 就够；账不因为这件事动，因为画出来的是同一张图。
 
-能画的 72 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
+能画的 78 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
 路径上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处正是
 `docs/topics/nodes.md` 的三节；边与路径本身在 `paths.md` 里。
 

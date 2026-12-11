@@ -132,7 +132,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `edges` | `edges <起点> [公用键…] { (<终点>) [angle=<度>] 键…; … }` | 一条语句挂几条边：每一臂就是一条 `line`（有 `angle=` 时是一条 `bend`） |
 | `arc` | `arc center=<坐标> r=<数> from=<度> to=<度> 键…;` | 圆弧：`to` 比 `from` 大就逆时针，小就顺时针，差按写出来的算（`from=0 to=-90` 是顺时针的四分之一，`from=350 to=10` 是顺时针走 340°，与 TikZ 的 `arc (350:10:…)` 同一条，`pgfcorepathconstruct.code.tex:276`） |
 | `wedge` | `wedge center=<坐标> inner=<数> outer=<数> from=<度> to=<度> 键…;` | 环形扇区（轮盘、进度环那一格）；两条半径夹一圈带子，`fill` 填带子、`stroke` 描轮廓 |
-| `rect` | `rect <角> <角> 键…;` / `rect <点> size=(宽, 高) [anchor=<方位>] 键…;` / `rect fit <坐标>… [pad=<数>] 键…;` | 三种写法，见下；`corner=` 磨圆角，`name=` 给十五个锚点（§2.4） |
+| `rect` | `rect <角> <角> 键…;` / `rect <点> size=(宽, 高) [anchor=<方位>] 键…;` / `rect fit <坐标>… [pad=<数>] 键…;` | 三种写法，见下；`corner=` 磨圆角，`shape=` 换成菱形或三角形（§2.2 的「`shape=`」一段），`name=` 给十五个锚点（§2.4） |
 | `ellipse` | `ellipse <中心> size=(宽, 高) [anchor=<方位>] 键…;` / `ellipse fit <坐标>… [pad=<数>] 键…;` | 内接于一个盒子的椭圆；`size=`、字撑开、`fit` 三种，与 `rect` 同一个盒子；`name=` 给十五个锚点，落点在曲线上；没有两个角的写法 |
 | `grid` | `grid <角> <角> step=<数或(x,y)> [phase=<origin \| corner>] 键…;` | 网格：两角定框、一个步长（一项写 0 则那一向不画）；相位默认挂在**语句自己的原点**上（与 TikZ 一样，框角不齐就没有边线），`phase=corner` 改挂两角的最小值；一行一条 `line`，不发新 IR |
 | `circle` | `circle <圆心> r=<数> [name=<标识>] 键…;` / `circle <圆心> through=<名字> …` / `circle fit <坐标>… [pad=<数>] 键…;` | `r`、`through`，或围出来；`name` 给十五个锚点，`east` 落在圆上 |
@@ -421,6 +421,25 @@ circle fit (load) (write) pad=8;
 （控制点系数 `0.5522847`，与 `corner=` 同一个数），起点仍在东点，点仍在同一个椭圆上。
 不转过时用 `<ellipse>`，两个半径各一个数，读者一眼看得见它是椭圆而不是一串曲线。
 
+**`shape=` 换的是盒子的边框，不是它的尺寸。** 不写就是矩形；`shape=diamond` 换成四条边的中点
+连起来的四边形，`shape=triangle` 换成上边的中点与两个下角。`size=`、`fit`、字撑开、`anchor=`、
+`rotate=`、`label=` 都照旧，换的只有边框那一条：
+
+```hxs
+rect (60, 60) shape=diamond size=(120, 90) text="d";
+rect (180, 60) shape=triangle size=(120, 90) text="t";
+```
+
+**方位词落在边框上，不是盒子的边上。** 菱形的 `east` 是东顶点，那里正好也是盒子东沿的中点；
+三角形的 `east` 是横射线与斜边相交的地方，盒子的东沿在它外面。`(名字.角度)` 一样按射线与
+多边形的边求交，`anchor=west` 把那个交点放在写的坐标上。`corner=` 不收：这两条边框的角是尖的，
+没有直角可磨。
+
+TikZ 的菱形与等腰三角形是节点形状，尺寸由字加一个角度键算出来（`shape aspect`、
+`isosceles triangle apex angle`）。这里的盒子是写下的，所以同两条边框是一个词，那两个角度
+跟着盒子的宽高走：菱形是宽比高，三角形的顶角是 `2·atan(宽 / 2高)`，字撑开时正好 60°
+（`docs/DESIGN.md` 的「盒子里内接的多边形」）。
+
 **形状自己转：`rotate=` 转的是形状，轴是它写下的那个点。** 写在 `rect` 与 `ellipse` 上，
 度、逆时针为正。几何、方位词与字一起转，与 `group rotate=` 底下是同一套：转了 20° 的盒子，
 `(r.north)` 跟着偏到左上，框里的字也斜着排（TikZ 的 `\node[rotate=20]` 是同一件事）。
@@ -529,6 +548,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `opacity` | `0..1` | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
 | `anchor` | 这个点指的是盒子的哪个点：`center` / `north` / `south` / `east` / `west` / 四个角，基线的三种 `base` / `base_west` / `base_east`，中线的三种 `mid` / `mid_west` / `mid_east`。`text` `math` 与 `rect` `ellipse` `circle` 都收这十五个，也读同一张表：两条线都是框里那行字的（没有字的框，这六个词就是中心与左右边） | `base_west`（形状是 `center`） |
 | `size` | 数（仅 `text` `math` `row`，字号）；一个数或 `(宽, 高)`（仅 `rect` `ellipse`，盒子的尺寸，`rect (点) size=…` 那一种写法） | `12`；`rect` `ellipse` 无 |
+| `shape` | `box` / `diamond` / `triangle`（仅 `rect`）：这个盒子的边框是哪一条。`box` 是四条边，两个多边形都内接在同一个盒子里、方位词落在边上；`corner=` 不收 | `box` |
 | `fit` | 裸标志（仅 `rect`、`ellipse` 与 `circle`）：后面的坐标是要围住的东西，不是角 | 不写即不围 |
 | `pad` | 数（仅 `fit`，逻辑像素）：框往四周推出去多少，可为负；不随 `scale=` 缩 | `0` |
 | `color` | 颜色（仅 `text` `math` `row`，以及形状里的字） | `text` |
@@ -1060,6 +1080,11 @@ rect (270, 390) size=(22, 22) style=trans name=e1;
   字框的四个角正好落在曲线上（PGF 的 `1.4142136`，
   `pgflibraryshapes.geometric.code.tex:39-40`）。圆只有一条半径，要同时够到四个角，所以取
   半对角线；椭圆有两条半轴，各乘一次 `√2` 就够到同样的四个角。
+- **菱形与三角形按各自的规矩托住字框。** 菱形的两条半对角线都取 `(宽 + 高) / 2`，字框的四个
+  角落在四条边上（PGF 的 `width/2 + aspect·height/2` 在 `aspect=1` 时就是这个数，
+  `pgflibraryshapes.geometric.code.tex:250-253`）。三角形的顶角是 60°，半高
+  `(宽/2)/tan30 + 高/2`、半底是它乘 `tan30` 的两倍；PGF 那边顶角是写下的键（`:1994`），
+  这里由盒子定。
 - `min=` 是**下限**，TikZ 的 `minimum size`。字小的时候框不会缩过它，所以一个写着 `p` 的
   库所和一个写着 `p_{10}` 的库所可以一样大。对椭圆它是两条半轴的下限（PGF 按
   `minimum width` / `minimum height` 的一半夹）。`minw=` 与 `minh=` 各托一边，TikZ 的
@@ -2281,6 +2306,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 有名字的线宽与虚线 | 七个名字各是各的点数、名字与它的数画出同一张图、负数与不认识的名字报错、十三个图案各自的对数与间隔、带点的图案点长取自线宽、四个数的图案原样写进 `stroke-dasharray`、`solid` 是没有图案、奇数个与太长的图案被拒 | `tests/style.rs` |
 | 形状自己转 | 盒子转过去还是那个盒子（四条边、中点不动、角各转了那个角）、字跟着转（正负都写）、方位词与角度坐标跟着转、连线仍停在转过的边上、组的转向叠在上面、转轴是写下的那个点（`anchor=west` 钉住西边中点）、两个角与 `fit` 绕中心、椭圆转成四段曲线且点在曲线上、`circle` 不收、零度一个字节不动、边界跟着转、`style=` 里能写、列表被拒 | `tests/rotate.rs` |
 | 椭圆 | `size=` 是两条轴的全长、字撑开时半轴乘 `√2`（四角落在曲线上）、写死的尺寸按四角判、`min=` 是半轴的下限、边词/角词/角度三种方位、横线与斜线停在曲线上、`fit`、转过成四段曲线、默认墨、`<ellipse>` | `tests/ellipse.rs` |
+| 四边形与三角形 | 菱形过四条边的中点、三角形的顶在盒子上边中点、方位词落在边上（菱形 `north_east` 是边中点、三角形的 `east` 是斜边上的点）、角度是射线与边求交、线停在多边形的边上、字撑开按各自的规矩（菱形 `宽+高` 见方、三角形顶角 60°）、写死的尺寸装不下字就报错、`anchor=` 按边挂、`outersep=` 只推锚点、`rotate=` 带着边框转、裁切取多边形、标注挂在边上、`corner=` 与不认识的词各自报错、`shape=box` 与不写同图 | `tests/shape.rs` |
 | 序列化 | IR → SVG，与入库文件**逐字节**比对；`figures/` 与 `golden/` 两个集合必须相等，`.tsv` 不算样张；`coverage.hxs` 的表由测试自己读 | `tests/golden.rs` + `tests/golden/*.svg` |
 | 题目页 | `docs/topics/*.md` 里每个 `hxs` 块下面那张图就是它画出来的（逐字节）；缺图、缺代码、重名都报；`HXS_FILL=1` 重出 | `tests/topics.rs` |
 | 输出的形状 | 整份文件只有一个 `<svg>`（公式是同一层的 `<g>`）、公式的 `translate` 落在给的锚点上、文件里没有 `id=`（渐变那条 `<linearGradient>` 是唯一的例外）、`arc` 的 `sweep-flag` 跟着转向的符号走 | `tests/svg.rs` |

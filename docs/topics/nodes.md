@@ -59,6 +59,28 @@ ellipse (196, 60) text="abc" stroke=text_dim;
 </svg>
 <!-- /fig -->
 
+### 四边形与三角形
+
+`shape=` 换的是边框，`size=`、字撑开、`anchor=` 与 `rotate=` 都不动。`diamond` 是盒子四条边的
+中点连起来，`triangle` 是上边的中点与两个下角；方位词落在边上，三角形的 `east` 落在横射线与
+斜边相交处。
+
+```hxs
+rect (0, 0) (240, 120) fill=bg;
+rect (60, 60) shape=diamond text="abc" stroke=text_dim;
+rect (180, 60) shape=triangle text="abc" stroke=text_dim;
+```
+
+<!-- fig polygon-borders -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
+<rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
+<path d="M 60 -82.93 L 82.93 -60 L 60 -37.07 L 37.07 -60 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="60" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<path d="M 180 -92.24 L 217.23 -27.76 L 142.77 -27.76 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="180" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+</svg>
+<!-- /fig -->
+
 ### 框怎么画
 
 `stroke=` 画边、`fill=` 铺面、`width=` 是边线的粗细、`corner=` 把矩形的角磨圆。四个键各管

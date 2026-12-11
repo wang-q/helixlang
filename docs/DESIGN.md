@@ -486,14 +486,49 @@ TikZ 的 `ellipse` 有两层：`ellipse (2cm and 1cm)` 是路径算子，写两�
   `:1286`、`pgflibraryshapes.geometric.code.tex:148`）。`(e.45)` 量的是另一条射线：纸上的
   45°，解 `α² + β² = 1`，两个分量都是 `rx·ry / √(rx² + ry²)`。两者在圆上重合，在压扁的
   椭圆上分开，PGF 也把它们分开；CeTZ 把 `north-east` 当成 45°，于是那个词在两家给出两个
-  点，这里取 PGF 的。`Shape` 因此是三条边，不是"圆与盒子"两种：盒子取
-  `max(|α|, |β|) = 1`，圆与椭圆取 `α² + β² = 1`，只是圆多一个半径可问。
+  点，这里取 PGF 的。`Shape` 因此是五种边框，不是"圆与盒子"两种：盒子取
+  `max(|α|, |β|) = 1`，圆与椭圆取 `α² + β² = 1`，只是圆多一个半径可问；菱形与三角形是
+  内接在同一个盒子里的多边形，见下一节。
 - **`anchor=` 与 `(名字.方位)` 是同一个点。** 两个读者共用一张表（`Shape::anchor`），
   `ellipse … anchor=north_east` 于是把曲线上的东北点放在写的坐标上，不是把盒角放上去。
 
 `meet` 仍然只收圆：椭圆没有单一的半径，两个闭式解（圆与圆、圆与线）都用不上它。转进
 `group rotate=` 的椭圆是四段三次贝塞尔，不是 `<ellipse>`——SVG 的椭圆标签不能转，同 `rect`
 在转过之后变成闭合路径。
+
+### 盒子里内接的多边形
+
+TikZ 的 `diamond` 与 `isosceles triangle` 是 `shapes.geometric` 的两个节点形状，尺寸由字与
+一个角度算出来：菱形的两条半对角线由 `w/2 + aspect·h/2` 与 `w/2/aspect + h/2` 给出
+（`pgflibraryshapes.geometric.code.tex:236-276`），三角形的顶角是 `isosceles triangle apex
+angle` 这个键（`:1994`）。两者都是先把字框摆进去，再让边框贴着字框的角。这里没有节点，
+盒子是写下的，所以同两条边框是 `rect` 上的一个 `shape=`，几何从盒子的两条半轴取：
+
+| 边框 | 顶点，以两条半轴为单位 | PGF 的背景路径 |
+| --- | --- | --- |
+| `diamond` | `(0,1)` `(1,0)` `(0,-1)` `(-1,0)` | `:328-341` |
+| `triangle` | `(0,1)` `(1,-1)` `(-1,-1)` | `:2280-2290` |
+
+四条后果：
+
+- **方位词落在边上。** 菱形的 `north east` 是东北那条边的中点，PGF 的锚点表写的也是
+  `(.5x, .5y)`（`:298-302`），两者是同一个点；三角形的九个词都是"射线从中心出去"，PGF 把它
+  写成同一个 `\pgf@anchor@isosceles triangle@border`（`:2230-2261`）。所以多边形与圆、椭圆
+  共用一条射线求交，只是曲线的方程换成多边形的边（`ShapeKind::reach`）。
+- **`anchor=` 也按边挂。** `anchor=east` 说的是形状东边的那一点，盒子的东沿在三角形外面，
+  照盒沿挂会偏出去半个底。这里按射线落在边上的比例把盒子挪回去，挂出来的点与
+  `(名字.east)` 是同一个。
+- **字撑开时盒子按边框自己的规矩长。** 菱形的两条半对角线都取 `(宽+高)/2`（PGF 的
+  `w/2 + aspect·h/2` 在 aspect 1 时就是它），字框四个角落在四条边上；三角形定 60° 顶角，
+  半高 `(宽/2)/tan30 + 高/2`、半底是它乘 `tan30` 的两倍。写下的 `size=` 是精确的，那就判
+  字框的四个角在不在多边形里，不在就报错并给出它要的框（与椭圆同一个判法）。
+- **画出来的墨与锚点分开。** `outersep=` 只推锚点：`span_shape` 放大 `u` / `v`，
+  `poly_ink` 按写下的半轴出点。与盒子的 `box_path` 是同一条规矩。
+
+`shape aspect` 与 `shape border uses incircle` 不收：它们改的是"字撑出多大的盒子"，而这里的
+盒子是写下的，要那样一个框就写 `size=`。`shape border rotate` 也不收，理由在「形状自己转」
+一节。`corner=` 报错：多边形的角是尖的，没有直角可磨。裁切取多边形（`Shape::outline`），
+`fit` 仍取包围盒的四个角：多边形切掉的是盒子的两个角，框宁可大。
 
 ### 形状自己转：轴是它站的那个点
 
@@ -1502,7 +1537,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`；蛇形只做了两点开口线的 `wave=`，括号是 `brace` 一条语句 |
 | 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 只有线性两色（`fill=a..b`）；径向、球面、图案、阴影都各要一套 |
 | 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`，接起来是折线，穿过这列点是 `spline`（`plot[smooth]` 那一半；闭合的、按公式采样的都没有）；散点标记等第一张要它的图 |
-| 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点，节点只有 `text` / `math` |
+| 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那两条（`diamond`、`isosceles triangle`）成了 `rect` 的 `shape=`，理由在「盒子里内接的多边形」；`dart` 与 `trapezium` 的边还要一个角度，还没有 |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` / `angles` 要它时按锚点写；`svg.path` 是输入格式 |
 | 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 不在输出模型内 |
 | 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十五种尖（十支箭头与五支链尾）与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），`tips=` 的三个值也收了；老式 `arrows` 的 `>=` 与 `/.tip` 仍不收 |
@@ -1624,6 +1659,8 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 线端的回退量 | `basiclayer/pgfcorearrows.code.tex:806-824`、`:792`、`:804`；`pgfmanual-en-tikz-arrows.tex:1537-1569` | 每支尖贡献 `tip end − back end + sep`；`.` 之前那支按 `tip end + sep − line end` 算，`.` 把 `\ifpgf@arrow@after@line@end` 翻真以后只累总长、不再动线端；`. ` 由 `\pgf@dot@text` 认，手册说多个 `.` 时第一个赢（`:1559`）、写在 `.` 后的选项无效果（`:1569`） |
 | 尖填什么色 | `pgfmanual-en-tikz-arrows.tex:775-857`、`libraries/pgflibraryarrows.meta.code.tex:957-958`、`:975` | 实心尖先描后填，`fill` 不写即笔色（`color` 空着取描边色），`open` / `none` 不填，`pgffillcolor` 取路径的填充色（图形状态里的一个寄存器）；`Stealth` 的线端记在 `inset + yc − 0.25·线宽`，`yc` 是凹口处的斜接量，所以实心尖也裁线；第 199 页那一例（`length=10pt`、`ultra thick`）的线端比路径终点缩进约六个点 |
 | CeTZ 的目标 | `ref/cetz-0.5.3/README.md:3`、`docs/overview.md:8`、`docs/tutorials/karl.mdx:5` | API 受 TikZ 与 Processing 影响；画布自动伸缩、up is positive；教程是 Karl 那篇的平行版 |
+| 菱形的尺寸与锚点 | `libraries/shapes/pgflibraryshapes.geometric.code.tex:236-276`、`:284-302`、`:328-341` | 两条半对角线是 `w/2 + aspect·h/2` 与 `w/2/aspect + h/2`；`north` / `east` / `south` / `west` 是四个顶点，四个斜词是 `(.5x, .5y)`；背景路径过 `(±(x−1.414·outer xsep), 0)` 与 `(0, ±(y−1.414·outer ysep))`——锚点带 `outer sep`、墨不带，差的是斜接量 |
+| 等腰三角形的尺寸与锚点 | 同上 `:1994`、`:2230-2290` | 顶角是键 `isosceles triangle apex angle`，初始 60°；九个方位词全部走 `\pgf@anchor@isosceles triangle@border`（射线与三角形求交），不是写死的点；背景路径是 `\apex → \lowerleft → \lowerright → close` |
 
 ## 代码量与口径
 

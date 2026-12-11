@@ -1078,13 +1078,16 @@ pub struct Shape {
     pub mid: f32,
 }
 
-/// The three curves a named shape's border can be.
+/// The borders a named shape can have.
 ///
 /// A box and an ellipse are both `|u|` by `|v|` around the centre, but the ray
 /// leaves them at different places: a box at `max(|α|, |β|) = 1`, an ellipse at
 /// `α² + β² = 1`. A circle is the ellipse with `|u| = |v|`; it stays its own
 /// arm because a circle has one radius, which `meet` and the diagnostics ask
 /// for and an ellipse cannot answer.
+///
+/// A diamond and a triangle are polygons inscribed in the same box, and are
+/// told apart only by [`ShapeKind::polygon`].
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ShapeKind {
     /// Four straight sides.
@@ -1093,6 +1096,99 @@ pub enum ShapeKind {
     Circle,
     /// Round, with two half axes.
     Ellipse,
+    /// Four sides through the middle of each side of the box: a rhombus.
+    Diamond,
+    /// Three sides: the middle of the top side, and both lower corners.
+    Triangle,
+}
+
+impl ShapeKind {
+    /// Whether the border is a polygon rather than a box or a curve.
+    pub fn is_polygon(self) -> bool {
+        matches!(self, Self::Diamond | Self::Triangle)
+    }
+
+    /// The polygon this border follows, as multiples of the two half-axes.
+    ///
+    /// Clockwise from the top, and every vertex inscribed in the box: the
+    /// diamond's are its four side midpoints, the triangle's are the middle of
+    /// the top side and the two lower corners. A triangle's apex angle is
+    /// therefore `2·atan(width / (2·height))`, which a box grown around words
+    /// fixes at 60° — the angle TikZ's `isosceles triangle` opens at by default.
+    /// Empty for the borders that are not polygons.
+    pub fn polygon(self) -> &'static [(f32, f32)] {
+        match self {
+            Self::Diamond => &[(0.0, 1.0), (1.0, 0.0), (0.0, -1.0), (-1.0, 0.0)],
+            Self::Triangle => &[(0.0, 1.0), (1.0, -1.0), (-1.0, -1.0)],
+            _ => &[],
+        }
+    }
+
+    /// Where a ray through the centre leaves the polygon, as multiples of the
+    /// two half-axes.
+    ///
+    /// The ray is a direction in the same multiples: `(1, 0)` is the box's east
+    /// edge, `(1, 1)` its north-east corner. A box answers `(1, 1)` with the
+    /// corner itself; a diamond answers with the middle of its north-east side
+    /// — the same place PGF's `north east` anchor names
+    /// (`pgflibraryshapes.geometric.code.tex:298-302`) — and a triangle with
+    /// wherever its slant happens to be. A ray that hits nothing answers the
+    /// centre, which is what a ray of no length asks for.
+    pub fn reach(self, dir: (f32, f32)) -> (f32, f32) {
+        let pts = self.polygon();
+        let (dx, dy) = dir;
+        let mut best = f32::INFINITY;
+        for (i, p) in pts.iter().enumerate() {
+            let q = pts[(i + 1) % pts.len()];
+            let (ex, ey) = (q.0 - p.0, q.1 - p.1);
+            // `t·dir = p + s·e`, solved for `t` first by crossing both sides
+            // with the edge, then for `s` by crossing with the ray.
+            let den = dx * ey - dy * ex;
+            if den.abs() < 1e-9 {
+                continue;
+            }
+            let t = (p.0 * ey - p.1 * ex) / den;
+            if t <= 0.0 {
+                continue;
+            }
+            let s = if ex.abs() > ey.abs() {
+                (t * dx - p.0) / ex
+            } else {
+                (t * dy - p.1) / ey
+            };
+            if !(-1e-6..=1.0 + 1e-6).contains(&s) {
+                continue;
+            }
+            best = best.min(t);
+        }
+        if best.is_finite() {
+            (best * dx, best * dy)
+        } else {
+            (0.0, 0.0)
+        }
+    }
+
+    /// Whether a point given in the same multiples is inside the polygon.
+    ///
+    /// The crossing number, not a sign test: a dart would need the one and the
+    /// other kinds are convex only by accident. Used to ask whether words fit.
+    pub fn holds(self, p: (f32, f32)) -> bool {
+        let pts = self.polygon();
+        if pts.is_empty() {
+            return false;
+        }
+        let mut inside = false;
+        for (i, a) in pts.iter().enumerate() {
+            let b = pts[(i + 1) % pts.len()];
+            if (a.1 > p.1) != (b.1 > p.1) {
+                let x = a.0 + (p.1 - a.1) * (b.0 - a.0) / (b.1 - a.1);
+                if p.0 < x {
+                    inside = !inside;
+                }
+            }
+        }
+        inside
+    }
 }
 
 impl Shape {
@@ -1139,6 +1235,19 @@ impl Shape {
                 let b = (self.u.0 * dy - self.u.1 * dx) / det;
                 let t = 1.0 / (a * a + b * b).sqrt();
                 return P::new(self.center.x + dx * t, self.center.y + dy * t);
+            }
+            ShapeKind::Diamond | ShapeKind::Triangle => {
+                // The ray, read in the shape's own frame: `a` and `b` are the
+                // multiples of the two half-axes it is made of.
+                let uu = self.u.0 * self.u.0 + self.u.1 * self.u.1;
+                let vv = self.v.0 * self.v.0 + self.v.1 * self.v.1;
+                if uu < 1e-12 || vv < 1e-12 {
+                    return self.center;
+                }
+                let a = (dx * self.u.0 + dy * self.u.1) / uu;
+                let b = (dx * self.v.0 + dy * self.v.1) / vv;
+                let (fx, fy) = self.kind.reach((a, b));
+                return self.own(fx, fy);
             }
             ShapeKind::Box => {}
         }
@@ -1237,6 +1346,16 @@ impl Shape {
             return Some(self.own(sx, self.mid));
         }
         let (sx, sy) = Shape::sign(word)?;
+        // A polygon's compass words are all on its slanted border, so each of
+        // them is the ray it names: a triangle's `east` is where the horizontal
+        // ray leaves the slant, not the right edge of the box. PGF spells those
+        // anchors that way too (`pgf@anchor@isosceles triangle@border`).
+        if self.kind.is_polygon() {
+            return Some(self.border_dir((
+                sx * self.u.0 + sy * self.v.0,
+                sx * self.u.1 + sy * self.v.1,
+            )));
+        }
         if sx == 0.0 || sy == 0.0 {
             return Some(self.own(sx, sy));
         }
@@ -1317,6 +1436,9 @@ impl Shape {
     /// `group` has turned has its anchors on the middle of its edges, and the
     /// box through those cuts its corners off. A `fit` frame has to cover, so
     /// it takes the corners and accepts the extra room (`docs/DESIGN.md`).
+    ///
+    /// A polygon's vertices are its box's edges, so the same four corners hold
+    /// it, with room to spare at the two that the polygon cuts off.
     pub fn extent(&self) -> Bounds {
         let dx = self.u.0.abs() + self.v.0.abs();
         let dy = self.u.1.abs() + self.v.1.abs();
@@ -1324,6 +1446,20 @@ impl Shape {
             min: P::new(self.center.x - dx, self.center.y - dy),
             max: P::new(self.center.x + dx, self.center.y + dy),
         }
+    }
+
+    /// The polygon a named shape's border follows, as world points.
+    ///
+    /// Empty for a border that is not a polygon. The points are at the size the
+    /// anchors answer with, which is where a clip cuts (`region_of_shape`); the
+    /// ink a `rect` draws is at the written size, which `docs/DESIGN.md` keeps
+    /// apart from the anchors' one.
+    pub fn outline(&self) -> Vec<P> {
+        self.kind
+            .polygon()
+            .iter()
+            .map(|&(sx, sy)| self.own(sx, sy))
+            .collect()
     }
 }
 
