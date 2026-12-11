@@ -1069,6 +1069,32 @@ circle (255, 92) r=30 text="q" fill=neutral stroke=text_dim pin=[pinedge={stroke
 条时贴的是它的东边，整段字挂在圆外），45° 那份起了名字，线从那个盒子起笔。右边的圆上，东边
 那支引脚的线是 `warm`、四个像素宽，北边那支仍是默认的灰细线：`pinedge=` 只管写它的那一支。
 
+引脚那条细线还能写成波浪：`pinedge={snake prelength=…}` 把直线换成正弦，周期 10pt、振幅
+2.5pt（PGF 的 `snake` 初值），`prelength=` 是起头留直的像素数（手册第 252 页写 `pre length=4pt`，
+约 8.44）。三条引脚各写一遍，尖仍落在边框那一头：
+
+```hxs
+rect (0, 0) (210, 155) fill=bg;
+circle (60, 52) r=34 text="my circle" fill=neutral stroke=text_dim pindistance=42 pin=[pinedge={snake arrow="<-" prelength=8}]north:"Z" pin=[pinedge={snake arrow="<-" prelength=8}]north_east:"Y" pin=[pinedge={snake arrow="<-" prelength=8}]east:"X";
+```
+
+<!-- fig snake-pin -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -155 210 155" width="210" height="155">
+<rect x="0" y="-155" width="210" height="155" rx="0" fill="#04060a"/>
+<circle cx="60" cy="-52" r="34" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="60" y="-47.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">my circle</text>
+<path d="M 60 -90.41 L 60 -94 L 59.5 -95.31 L 58.16 -96.62 L 56.39 -97.92 L 54.77 -99.23 L 55.1 -100.54 L 56.2 -101.85 L 57.88 -103.15 L 59.87 -104.46 L 61.88 -105.77 L 63.61 -107.08 L 64.8 -108.38 L 65.27 -109.69 L 64.95 -111 L 63.88 -112.31 L 62.24 -113.62 L 60.26 -114.92 L 58.24 -116.23 L 56.48 -117.54 L 55.26 -118.85 L 54.74 -120.15 L 55.01 -121.46 L 56.06 -122.77 L 58.25 -124.08 L 59.81 -125.38 L 60.41 -126.69 L 60 -128" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 61.2 -99.21 L 60 -89.91 L 58.8 -99.21" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="60" y="-130.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Z</text>
+<path d="M 87.16 -79.16 L 89.7 -81.7 L 90.27 -82.97 L 90.25 -84.85 L 89.92 -87.03 L 89.7 -89.1 L 90.86 -89.79 L 92.56 -89.93 L 94.67 -89.67 L 97 -89.19 L 99.35 -88.69 L 101.5 -88.39 L 103.26 -88.48 L 104.52 -89.07 L 105.22 -90.22 L 105.39 -91.9 L 105.15 -93.99 L 104.68 -96.31 L 104.17 -98.66 L 103.86 -100.83 L 103.91 -102.62 L 104.47 -103.91 L 105.59 -104.65 L 107.26 -104.83 L 109.73 -104.21 L 111.75 -104.03 L 113.1 -104.53 L 113.74 -105.74" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 94.23 -84.53 L 86.8 -78.8 L 92.53 -86.23" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="113.74" y="-108.14" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">Y</text>
+<path d="M 98.41 -52 L 102 -52 L 103.31 -52.5 L 104.62 -53.84 L 105.92 -55.61 L 107.23 -57.23 L 108.54 -56.9 L 109.85 -55.8 L 111.15 -54.12 L 112.46 -52.13 L 113.77 -50.12 L 115.08 -48.39 L 116.38 -47.2 L 117.69 -46.73 L 119 -47.05 L 120.31 -48.12 L 121.62 -49.76 L 122.92 -51.74 L 124.23 -53.76 L 125.54 -55.52 L 126.85 -56.74 L 128.15 -57.26 L 129.46 -56.99 L 130.77 -55.94 L 132.08 -53.75 L 133.38 -52.19 L 134.69 -51.59 L 136 -52" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 107.21 -50.8 L 97.91 -52 L 107.21 -53.2" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="136" y="-47.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">X</text>
+</svg>
+<!-- /fig -->
+
 ### 标注也能有自己的框
 
 `draw` 给这段字画一圈框：字盒子四边各留三分之一字号，`inset=` 换掉这个数，`width=` 换线宽。

@@ -1,9 +1,9 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮把交接单最后一件小事 `current path bounding box` 判过不做：手册这五章没有一张图用它，
-两处用途都由 `shadow` 的框心与 `group clip=` 覆盖。交接单点名的三件小事于是全部结清（`KEY_NAMES`、
-`Implies` 尖端、这一件）。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮做 17 章 `The Pin Option` 剩下那 1 例：三条蛇形引脚。交接单上一轮点名先核这例，
+照第 252 页的面板量过——**印出来是正弦波，不是直引脚**，上一版记错了，是真缺口。仓库没有远端，
+历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -44,9 +44,11 @@
   `anchor=`（换掉朝外那一边，手册的 `[below]` 就是 `anchor=north`）、`name=`（那段字的盒子
   进形状表，能写 `(名字.north)`）、`pindistance=`（这一支引脚自己的长度）、
   `pinedge={…}`（那条细线的 `stroke=` / `width=` / `arrow=`，另加 `shorten=` 从靠形状的
-  那一头留出一段）、`draw`（给这段字画一圈框，`inset=` 留下字到框的距离、`width=` 换线宽）、
-  `absolute`（位置的角度量在纸面上）。标注立在自己的位置上，不跟形状的角转，跟着转的是外层的
-  `group rotate=`。
+  那一头留出一段；再写 `snake` 就把线换成正弦波浪，周期 10pt、振幅 2.5pt 的 PGF 初值，
+  `prelength=` 说起头留直多少像素——手册 252 页那三条波形引脚，每条各写一遍
+  `pinedge={snake prelength=8.44 arrow="<-"}`）、`draw`（给这段字画一圈框，`inset=` 留下字到框
+  的距离、`width=` 换线宽）、`absolute`（位置的角度量在纸面上）。标注立在自己的位置上，不跟
+  形状的角转，跟着转的是外层的 `group rotate=`。
 - **箭头**：`arrow=` 的四个词，或引号里的 TikZ 样式：十六支形——十一支箭头（`to`、`Stealth`、
   `Latex`、`Triangle`、`Kite`、`Bar`、`Circle`、`Bracket`、`Hooks`、`Implies`、`_`）与五支链尾
   （`Butt Cap`、`Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`），一端最多四个，
@@ -87,36 +89,37 @@
 
 ## 这一轮
 
-**`current path bounding box` 判过不做：交接单最后一件小事结清。**
+**17 章 `The Pin Option` 最后 1 例落地：三条蛇形引脚，pin 自己的键收 `snake`。**
 
-- 这一项在 PGF 里读 `\pgf@pathminx` 那一族（`modules/pgfmoduleshapes.code.tex:1126-1133`），量的是
-  正在构造的那一条路径自己的框，与整幅图的 `(ink.方位)` 不同。手册 13–17 章没有一张
-  `codeexample` 用它：唯一那张框住红圆的图（`pgfmanual-en-tikz-actions.tex:1063-1076`）写的是
-  `current bounding box`，也就是这里的 `ink`。它只出现在两处定义段
-  （`pgfmanual-en-base-nodes.tex:672-675`、`pgfmanual-en-tikz-actions.tex:1060-1061`）与 path
-  picture 的正文里。
-- 两处用途都有等价写法：影子缩放中心写作 `(current path bounding box.center)`
-  （`libraries/tikzlibraryshadows.code.tex:28`），这里 `shadow` 绕自己的框心放大（「影子」一节）；
-  `path picture bounding box` 取它在那段代码执行前的大小（`pgfmanual-en-tikz-actions.tex:866-872`），
-  这里 `path picture` 写成 `group clip=`。它要"路径内部再跑代码"的模型，这门语言没有。
-- 零代码改动。判断写进 `DESIGN.md` 的「此刻的框」与核对记录、「刻意不跟 TikZ 的地方」表，以及
-  `09` 账的「不在语言里的」段。账一例未动：这一项本就是 0 例，不在缺口单里，15 章仍 69 / 6。
+- 动手前照第 252 页面板核过：三条引脚印出来是正弦波（Z 正上、Y 右上、X 正右，靠圆那端各一支
+  `<-`），不是直的。交接单上一版写"渲出来是直引脚"记错了，源码写
+  `every pin edge/.style={<-,decorate,decoration={snake,pre length=4pt}}`
+  （`pgfmanual-en-tikz-shapes.tex:2347-2354`），两边对得上，是真缺口。
+- 不收 `decorations` 那套通用机制（要沿任意路径撒标记，是"路径上的程序"这一层）；snake 只有
+  引脚这一处要，收成 `pinedge={snake prelength=…}`——`snake` 裸标志 + `prelength=` 起头留直
+  的像素数。三条引脚各写一遍。
+- 波形走 PGF 的 `snake`（`pgflibrarydecorations.pathmorphing.code.tex:162-207`）：周期 10pt、
+  振幅 2.5pt（一切装饰的初值，`pgfmoduledecorations.code.tex:41-42`），每周期十六个点采样成
+  折线，起头四分之一段爬上振幅、收尾回到直线，首尾两点钉在边框与字上，箭头裁边照旧在折线上
+  量。`prelength` 单写报错，手册的 `4pt` 按 `PT` 折成 8.44。
+- 账：`The Pin Option` 5/4 → 5/5，17 章 112/16 → 113/15；缺口单里 `every pin edge` 那条蛇形线
+  移出，只剩两层默认样式本身。测试 `tests/snake_pin.rs` 7 条，渲了一张与上页面板对过。
 
 ## 还差的
 
 - **15 章剩下的六例**：`tips` 与箭头形状（2）、`shading=radial`（1，那一行不在
   `codeexample` 里，做出来一例不涨）、页面级的 clip 与 fading（2）、外部图片（1）。
 - **17 章剩下的排版与别的**：`node halign header`（1，`code only` 无图，已核过保持缺口）、
-  `foreach` 自己（2）。
-- **标注只剩两层默认样式**：`every label` / `every pin edge`（1 例，第 252 页那条蛇形的
-  `pin edge` 要 `decoration={snake}`，这里只有 `zigzag`），与只有两行才有分别的 `centered`。
+  `foreach` 自己（2）；`every label` / `every pin edge` 两层整幅图的默认样式本身（0 例要它）。
+- **标注只剩两层默认样式与 `centered`**：某一处的墨、锚、名字、框、位置量在哪一帧、引脚线的
+  样子（含蛇形）都收了。
 - **`[relative]` 之外 13 章那五处都是机制**：barycentric、`(名字.tangent cs:…)`、自定义坐标系、
   通用交点、把 `turn` 写进 `arc` 与 `curve` 的控制点。
 - **14 章 `current subpath start`（1）**：一个坐标层的名字，与 `let` 同一族。
 - **两支正文字形的尖（16 章 10 例）**：`Computer Modern Rightarrow` 与 `Classical TikZ
   Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字。
 - **另几个输出模型**：页面级 fading（2）、动画（1）、外部图片（1）、图案库其余十五种（20 种
-  收了 5）。
+  收了 5）。`decorations` 的通用机制没收，`coil` 等装饰没有图要。
 - **`paths` 的影子不跟 `opacity=` 淡**（与别的图元同一条），**`point` 不查样式键**。
 - **`HELIXLANG.md` §9.1 那两条与现在 PDF 的口径对不上**（都还写着"等 `pdf.rs`"）。
 - **`HELIXLANG.md` §3.1 与 09 的账里还写着"1pt = 4/3、1mm = 3.78"**，而代码里是
@@ -125,22 +128,25 @@
 
 ## 下一轮的候选
 
-交接单点名的三件小事全部结清：`KEY_NAMES`（78 → 94）、`Implies` 尖端、本轮的
-`current path bounding box`（判不做）。下一轮换方向，找能真涨例的写法：
+17 章按小节表清零了两处（`The Pin Option`、`Placing Nodes on a Line or Curve Explicitly`），剩下
+真涨例的缺口都不大。下一轮回账逐节找还没复议过、能真涨 1 例的写法；动手前照账逐例量过，别按
+印象判断：
 
-- 账里最大的一处是 17 章那 8 例 `remember picture` / `current page`，已判**不做**，不碰。
-- 值得先核的是 17 章「The Pin Option」剩下那 1 例：手册第 252 页 `every pin edge` 的
-  `decoration={snake,pre length=4pt}`（`pgfmanual-en-tikz-shapes.tex:2347-2354`）。注意渲出来的
-  第 252 页面板是直引脚，与源码里的 snake 写法对不上，动手前先照手册那张图逐处核，别按源码印象判。
-  判得能画，要给 `pinedge` 补正弦装饰（现在只有 `zigzag` 的折线）。
-- 或回账逐节找还没复议过的写法。动手前照账逐例量过，别按印象判断。
+- 15 章那六例里，`tips` 与箭头形状（2）和页面级的 clip / fading（2）要新的输出模型；
+  `shading=radial` 不在 `codeexample` 里，做了不涨；外部图片要读图的一端。都不宜先做。
+- 17 章 `remember picture` / `current page`（8 例）已判**不做**，不碰。
+- 16 章剩下的 11 例里 10 例是 CM 字形尖（`Line Styling` 6、`Overview` 1、`Size` 1、
+  `Bending and Flexing` 2），仓库没有那份字，别照印象当写法糖去核；剩 1 例是 `arrows={[bend]}`
+  作用域，源码只有 `...`，没有图。这一章不宜再翻。
+- 真要再核，先看 17 章 `Late Code and Late Options`（`node also` / `late options`，2 例）能不能
+  按"同一张图另写一条语句"的口径画得出；动手前逐例量第 262–263 页，别照印象判。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
 `preaction` / `postaction` 这两个键、`transform shape` 这个键、`trim top` / `bottom`、
 `x=` / `y=` / `z=` 与 `xyz` 三套坐标系、路径里的作用域与 `current point is local`、`foreach`、
-`quotes` 那层引号语法、`remember picture` / `current page`（`DESIGN.md` 的「刻意不跟 TikZ 的
-地方」，`HELIXLANG.md` §2.7）。
+`quotes` 那层引号语法、`remember picture` / `current page`、`decorations` 通用机制
+（`DESIGN.md` 的「刻意不跟 TikZ 的地方」，`HELIXLANG.md` §2.7）。
 
 ## 验收
 
@@ -148,7 +154,7 @@
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那九条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 234 --panels          # 对照手册时
+$ python tools/manual.py 252 --panels          # 对照手册时；这一页没有面板，整页看
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -160,8 +166,8 @@ $ python tools/manual.py 234 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`modules/pgfmoduleshapes.code.tex:1126-1133`（`current path bounding box` 读
-  `\pgf@pathminx` 那一族）、两处定义段 `pgfmanual-en-base-nodes.tex:672-675` 与
-  `pgfmanual-en-tikz-actions.tex:1060-1061`、两处用途 `libraries/tikzlibraryshadows.code.tex:28`
-  与 `pgfmanual-en-tikz-actions.tex:866-872`。在 `DESIGN.md` 的核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-shapes.tex:2347-2354`（`every pin edge` 的 snake）、
+  `libraries/decorations/pgflibrarydecorations.pathmorphing.code.tex:162-207`（snake 的状态机）、
+  `modules/pgfmoduledecorations.code.tex:41-42`（segment / amplitude 初值）、第 252 页面板（三条
+  引脚是正弦波）。在 `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

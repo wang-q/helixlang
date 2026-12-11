@@ -2167,6 +2167,22 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 `shorten=`。后者不进样式表，因为它不是线的样子而是几何：从边框那一头留出多远。手册那两例的
 `pin edge={blue,thick}` 与 `pin edge={<-,shorten <=1pt}` 就是这两半。
 
+### 引脚上的蛇形：一处装饰，收在 `pinedge` 里
+
+手册第 252 页 `every pin edge` 那一例画三条波形引脚（上、右上、右各一支 `<-` 尖），源码写
+`decorate, decoration={snake,pre length=4pt}`（`pgfmanual-en-tikz-shapes.tex:2347-2354`）。
+这里不收 `decorations` 那套通用机制：通用装饰器要沿任意路径撒标记，是"路径上的程序"那一层，
+这门语言没有；snake 只有引脚这一处要，所以收成 `pinedge={snake prelength=…}`——`snake`
+是那条线自己的裸标志，`prelength=` 是起头留直的像素数（手册的 `4pt` 按 `PT` 折成 8.44）。
+
+波形取自 PGF 的 `snake` 装饰（`pgflibrarydecorations.pathmorphing.code.tex:162-207`）：它把一条
+直线走成一个正弦，起头四分之一段爬上振幅、交替 down / up 两个余弦-正弦半波、收尾四分之一段
+回到直线。这里按每周期十六个点采样成一条折线（`geom::snake`），周期与振幅仍用 PGF 给一切
+装饰的初值 10pt / 2.5pt（`pgfmoduledecorations.code.tex:41-42`），首尾两点钉在边框与字上，
+所以尖和字按各自的老规矩落位，箭头裁边也在同一条折线上量。写 `snake` 之前的那截线是直的，
+`prelength=` 就说那截多长；不写是零，整条都起波，单写 `prelength` 报错。
+`every pin edge` 那层整幅图的默认样式仍不收，三条引脚各写一遍 `pinedge={snake …}`。
+
 ### 标注站得直，可以有自己的框
 
 标注是又一个 node，不是形状的一段字，所以形状自己写 `rotate=` 时，它只换位置、不换方向。
@@ -2224,7 +2240,9 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 - 标注的两层样式：`every label` / `every pin edge`，以及只有两行才有分别的 `centered`。
   某一处的墨、锚、名字、边框与位置量在哪一帧都已收（`[red]` `[name=…]` `[anchor=…]` `[draw]`
   `[absolute]` `pindistance=` `pinedge=`，见「标注自己的选项」与「标注站得直」），引号写法判成
-  同一张图。第一张要给整幅图统一改标注样式、或要求两行标注的图。
+  同一张图。第 252 页那三条 `every pin edge` 的蛇形引脚也画得出：每条各写一遍
+  `pinedge={snake …}`（见「引脚上的蛇形」），整幅图的默认样式仍不收。第一张要给整幅图统一改
+  标注样式、或要求两行标注的图。
 - `current path bounding box`：与 `ink` 同页的那个节点，量的是当前这条路而不是整张图。手册
   只提了一句，没有例子，所以它的形状还要先有一个用途：`ink` 是一个框，而这个要跟着一条还没
   画完的路径走。第一张要它的图。
@@ -2404,6 +2422,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | 双线到包围盒那一步的线宽 | `frontendlayer/tikz/tikz.code.tex:204-213`、`:214-219` | `double distance` 把 `\pgflinewidth` 换成 `2·线宽 + 芯`（不写芯时 `+0.6pt`），换在 `\pgfusepath` 之前，所以包围盒收的是外圈那道笔的一半 |
 | `label` 的选项表 | `pgfmanual-en-tikz-shapes.tex:2170`、`:2309` | 值是 `[选项]角:字`，花括号只在括号里有逗号时才要；标注是又一个 node，选项是 node 的选项，`below` 在它身上就是 `anchor=north`（`:2238`），`every label` 的默认是 `draw=none,fill=none`（`:2297`） |
 | `pin edge` 的两半 | 同上 `:2344-2373` | `pin edge=<选项>` 设那条边的选项（`{<-,shorten <=1pt}` 是其中一例），`every pin edge` 的初值是 `help lines`；`pin distance` 在 `pin` 的选项里也能写，换掉语句上那个 |
+| 第 252 页的蛇形引脚 | `pgfmanual-en-tikz-shapes.tex:2347-2354`、`libraries/decorations/pgflibrarydecorations.pathmorphing.code.tex:156-207`、`modules/pgfmoduledecorations.code.tex:41-42` | 那一例在作用域里写 `every pin edge/.style={<-,decorate,decoration={snake,pre length=4pt}}`，三条引脚印出来都是正弦波（第 252 页面板量过，不是直的）；`snake` 用三次曲线渐入四分之一段、cosine+sine 交替半波、渐出四分之一段，周期与振幅取一切装饰的初值 10pt / 2.5pt；`pre length` 让开头 4pt 不装饰 |
 | 第 251–253 页那几张标注图 | 第 251、252、253 页 | `[red]center:R` 的 `main node` 转了 90°（`transform shape`），红 R 仍是**正的**：第 251 页 PDF 里 `main node` 那一行的方向是 `(0, −1)`，R 那一行是 `(1, 0)`；标注是另起的 node，主 node 的转角到不了它；`pin edge=<-` 的尖在**边框那一头**、尖朝形状，`shorten <=1pt` 让尖离开画出来的那道边；`pin edge={blue,thick}` 只改那条边，字仍是黑的 |
 | 标注也是一个 node | `frontendlayer/tikz/tikz.code.tex:770-820`、`:890-905` | `label` 在 `append after command` 里另起一个 `node [anchor=@auto, every label, …]`，只挪到边框点，没有 `\pgftransformrotate`；`absolute` 那一支先 `\pgftransformreset`、再沿纸面角找边框点（`:778-785`） |
 | 标注挂上去的那一边 | `frontendlayer/tikz/tikz.code.tex:803-816`、`:4486-4522` | 非 `absolute` 时取边框点与中心的差、在纸面上归一化，再按象限挑锚（`\tikz@auto@anchor`，死区 `0.05pt`）；`\tikz@compute@direction` 那张 4/87/94… 的表只用在 `absolute` 与"点落在中心"上 |

@@ -37,7 +37,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 14 Syntax for Path Specifications | 55 | 31 | 24 |
 | 15 Actions on Paths | 75 | 69 | 6 |
 | 16 Arrows | 111 | 100 | 11 |
-| 17 Nodes and Edges | 128 | 112 | 16 |
+| 17 Nodes and Edges | 128 | 113 | 15 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -65,7 +65,8 @@ Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章�
 的按钮，见下），引号写法复议之后 17 章涨 14（两节 15 例里 14 例，见下），标注自己的框与
 `absolute` 之后 17 章涨 3（`The Label Option` 剩下那两例与引号语法那张矩阵的第五行，见下），
 复议 `tabular` 之后 17 章涨 1（第 233 页那张四词的框，见下），复议 `execute at begin
-node` 之后涨 1（`Syntax of the Node Command` 里那张 "ABCD"，见下）：
+node` 之后涨 1（`Syntax of the Node Command` 里那张 "ABCD"，见下），`pinedge={snake}` 之后
+涨 1（`The Pin Option` 剩下那三条波形引脚，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -432,7 +433,8 @@ R 是 `(1,0)`，标注是另起的 node，形状的转角到不了它）、`[red
 写成 `pin=[pinedge={stroke=#0000ff width=thick}]east:"X"`：线是蓝的、0.8pt 宽，字仍是黑的）
 与 `pin edge={<-,shorten <=1pt}`（`pinedge={arrow="<-" shorten=2.11}`：尖在边框那一头朝形状，
 `shorten` 让它离开画出来的那道边，与第 253 页那张对过）。剩下那一例是 `every pin edge`
-（第 252 页）：那条线是 `decoration={snake}` 的蛇形，这里只有 `zigzag`。17 章因此是 109 / 19。
+（第 252 页）：那条线是 `decoration={snake}` 的蛇形，当时这里只有 `zigzag`，记在缺口里。
+17 章因此是 109 / 19。这一例后来收了（见下面「引脚的蛇形」那一段），这一节是 5 / 0。
 
 引号那两节上一轮逐一重数，`The Quotes Syntax` 是 9 / 1，`Nodes on Edges: Quotes Syntax` 是
 5 / 0；这一轮收了 `draw`，前者成了 10 / 0（矩阵那张的第五行）。引号在 TikZ 里是
@@ -474,7 +476,7 @@ R 是 `(1,0)`，标注是另起的 node，形状的转角到不了它）、`[red
 | Placing Nodes on a Line or Curve Implicitly | 1 | 1 | 0 |
 | The Label and Pin Options: Overview | 2 | 2 | 0 |
 | The Label Option | 7 | 7 | 0 |
-| The Pin Option | 5 | 4 | 1 |
+| The Pin Option | 5 | 5 | 0 |
 | The Quotes Syntax | 10 | 10 | 0 |
 | Using Nodes as Coordinates | 1 | 1 | 0 |
 | Edge: Basic Syntax | 4 | 4 | 0 |
@@ -494,10 +496,11 @@ R 是 `(1,0)`，标注是另起的 node，形状的转角到不了它）、`[red
 - **字的排版**：`node halign header`（1）。`text width=` 与折行已经落地，
   `text height=` / `text depth=` 也落地，`align=justify` 这一轮落地（见下），`flush left` /
   `flush right` / `flush center` 用 `align=` 加宽度写出来是同一张图。
-- **标注的两层样式**：`every label` 与 `every pin edge`（1：第 252 页那条蛇形的线要
-  `every pin edge` 的 `decoration={snake}`，这里只有 `zigzag`）、`centered`（只有两行才有
-  分别）。某一处标注的样子全都收了（`[red]` `[name=…]` `[anchor=…]` `[draw]` `[absolute]`
-  `pindistance=` `pinedge=`），引号写法判成同一张图，见上面两段。
+- **标注的两层样式**：`every label` 与 `every pin edge` 这两层整幅图的默认样式本身（0 例要
+  它：第 252 页那三条蛇形引脚这一轮收了，每条各写一遍 `pinedge={snake …}`，见上）、
+  `centered`（只有两行才有分别）。某一处标注的样子全都收了（`[red]` `[name=…]` `[anchor=…]`
+  `[draw]` `[absolute]` `pindistance=` `pinedge={… snake prelength=…}`），引号写法判成同一张图，
+  见上面两段。
 - **别的**：`foreach` 自己（2）。
 
 `align=justify` 落地之后 17 章涨 1：`Text Parameters: Alignment and Width` 那一例是手册第 234
@@ -549,7 +552,16 @@ align=justify text="…"` 是同一个框、同一段字：框宽是 180 加两�
 没有图要对，也没有可画的那张图。判法与 16 章 `arrows={[bend]}` 那例相同：源码里是一段
 没有图的代码，仍记在缺口里，不因为"画不出同一张图"改成能画。
 
-能画的 112 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
+`The Pin Option` 剩下那一例这一轮收了。**动手前照图核，不按源码印象判**：第 252 页那一面板
+里的三条引脚印出来是正弦波，不是直线（上一版交接单记成"直引脚"，核过是记错了）。源码写
+`every pin edge/.style={<-,decorate,decoration={snake,pre length=4pt}}`
+（`pgfmanual-en-tikz-shapes.tex:2347-2354`），三条各朝上、右上、右，都带 `<-` 尖。这里不收
+那层整幅图的默认样式，而给引脚自己的键加一对：`pinedge={snake prelength=8.44 arrow="<-"}`。
+`snake` 走 PGF 的波形，`prelength` 是起头留直的像素数（手册 4pt 按 `PT` 折成 8.44），周期与
+振幅取装饰初值 10pt / 2.5pt，两端收回直线上、尖与字照旧落位，做法与源码行号在 `DESIGN.md` 的
+「引脚上的蛇形」。这一节因此是 5 / 0，17 章是 113 / 15。
+
+能画的 113 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
 路径上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处正是
 `docs/topics/nodes.md` 的三节；边与路径本身在 `paths.md` 里。
 

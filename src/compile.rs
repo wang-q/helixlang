@@ -4828,8 +4828,12 @@ impl Compiler {
                 // stays on the border — so a tip written there stands clear of
                 // the shape it points at.
                 let from = P::new(on.x + dir.0 * trim, on.y + dir.1 * trim);
+                let pts = match opts.snake {
+                    Some(pre) => geom::snake(from, at, pre, SNAKE_SEG, SNAKE_AMP),
+                    None => vec![from, at],
+                };
                 self.push(Item::Line {
-                    pts: vec![from, at],
+                    pts,
                     closed: false,
                     style,
                 });
@@ -5048,6 +5052,24 @@ impl Compiler {
                         // `shorten=` is not a style key: it says how much of
                         // the line to leave out, which is geometry.
                         let trim = line.num("shorten", &mut self.diags).unwrap_or(0.0);
+                        // `snake` decorates the hairline itself, and
+                        // `prelength=` is the straight lead before the first
+                        // wave. Both are the pin edge's own, not style keys;
+                        // TikZ spells them `decorate` / `decoration={snake,pre
+                        // length=4pt}` on `every pin edge`
+                        // (`pgfmanual-en-tikz-shapes.tex:2347-2354`).
+                        let snake = line.flag("snake", &mut self.diags);
+                        let pre = line.num("prelength", &mut self.diags);
+                        if snake {
+                            out.snake = Some(pre.unwrap_or(0.0).max(0.0));
+                        } else if pre.is_some() {
+                            self.diags.push(Diag {
+                                line: key.line,
+                                col: key.col,
+                                msg: "`prelength=` 给 `snake` 留直的起头：要先写 `pinedge={snake}`"
+                                    .to_string(),
+                            });
+                        }
                         self.report_leftovers(&line);
                         out.edge = Some((style, trim));
                     }
@@ -6681,6 +6703,10 @@ struct MarkOpts {
     /// `pinedge={…}`: the look of the line the pin hangs by, and how much of
     /// its near end `shorten=` leaves out.
     edge: Option<(Style, f32)>,
+    /// `pinedge={snake prelength=…}`: replace the hairline with PGF's sinusoidal
+    /// `snake` decoration. The number is the straight lead before the first
+    /// wave; `None` leaves the line straight.
+    snake: Option<f32>,
     /// `draw`: the width of the frame round the words. A mark is a node in
     /// TikZ, and a node's `draw` strokes its own border — the words plus
     /// `inner sep` on every side (`pgfmoduleshapes.code.tex:888-889`).
@@ -8156,7 +8182,7 @@ fn mapped(item: Item, xf: Xf) -> Item {
 /// that is accepted somewhere but absent here gets the wrong message and can
 /// even pick a bogus neighbour, so the list has to cover every reader, including
 /// the ones in `node_in` and the loops that drop shape keys after reading them.
-pub const KEY_NAMES: [&str; 94] = [
+pub const KEY_NAMES: [&str; 96] = [
     "stroke",
     "fill",
     "pattern",
@@ -8244,6 +8270,8 @@ pub const KEY_NAMES: [&str; 94] = [
     "pinmath",
     "pindistance",
     "pinedge",
+    "snake",
+    "prelength",
     "shorten",
     "shadow",
     "shadowscale",
@@ -9116,6 +9144,13 @@ const PT: f32 = 60.0 * 2.54 / 72.27;
 const ZIGZAG_SEG: f32 = 10.0 * PT;
 /// Half the peak-to-peak height of one `zigzag` tooth, in pixels.
 const ZIGZAG_AMP: f32 = 2.5 * PT;
+
+/// Segment and amplitude of the `snake` decoration on a pin's hairline, in
+/// pixels. They are the same two PGF decoration defaults the zigzag uses
+/// (`pgfmoduledecorations.code.tex:41-42`); the manual's pin example writes
+/// only `pre length=4pt` and leaves these two alone.
+const SNAKE_SEG: f32 = 10.0 * PT;
+const SNAKE_AMP: f32 = 2.5 * PT;
 
 /// How much bigger than the shape a `shadow`'s copy is, before `shadowscale=`.
 ///

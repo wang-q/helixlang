@@ -466,6 +466,52 @@ pub fn zigzag(path: &Path, seg: f32, amp: f32) -> Option<Vec<P>> {
     Some(pts)
 }
 
+/// The sinusoid PGF's `snake` decoration walks along a pin's hairline.
+///
+/// `pgflibrarydecorations.pathmorphing.code.tex:162-207` builds the wave from
+/// shaped eases: a quarter-wave up, alternating cosine/sine half-waves, and a
+/// quarter-wave back to the path. Sampled densely, that is one sine of period
+/// `seg` and height `amp`, eased to the straight line at both ends. `pre` is
+/// the `pre length` the manual's pin example writes: that much of the line
+/// stays straight before the first wave. Points are in source coordinates, the
+/// offset along the segment's left normal; the first and last points sit on
+/// the segment itself, so the tip and the words keep their ends.
+pub fn snake(a: P, b: P, pre: f32, seg: f32, amp: f32) -> Vec<P> {
+    let dx = b.x - a.x;
+    let dy = b.y - a.y;
+    let len = (dx * dx + dy * dy).sqrt();
+    if len <= 0.0 || seg <= 0.0 {
+        return vec![a, b];
+    }
+    let (ux, uy) = (dx / len, dy / len);
+    let (nx, ny) = (-uy, ux);
+    let pre = pre.clamp(0.0, len);
+    let wave = len - pre;
+    // Sixteen samples per period: enough that the polyline the writer emits
+    // reads as the library's smooth curve and not as a row of corners.
+    let steps = ((wave / seg) * 16.0).ceil().max(2.0) as usize;
+    let mut pts = Vec::with_capacity(steps + 2);
+    pts.push(a);
+    if pre > 0.0 {
+        pts.push(P::new(a.x + ux * pre, a.y + uy * pre));
+    }
+    for i in 1..=steps {
+        let s = pre + wave * (i as f32 / steps as f32);
+        let x = a.x + ux * s;
+        let y = a.y + uy * s;
+        // Ease the height in over the first quarter-period and out over the
+        // last, so the first and last wave meet the straight lead and the
+        // word end without a kink.
+        let ease = ((s - pre) / (0.25 * seg))
+            .min(1.0)
+            .min((wave - (s - pre)) / (0.25 * seg))
+            .max(0.0);
+        let off = amp * (2.0 * std::f32::consts::PI * (s - pre) / seg).sin() * ease;
+        pts.push(P::new(x + nx * off, y + ny * off));
+    }
+    pts
+}
+
 /// Signed curvature at one end: positive where the path turns to its left as it
 /// is travelled from its start to its end.
 ///
