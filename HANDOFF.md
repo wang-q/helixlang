@@ -1,9 +1,9 @@
 # 交接
 
 截至 2026-12-12。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做 15 章 `Adding Arrow Tips to a Path`（手册 179 页，
-`pgfmanual-en-tikz-actions.tex:626-641`）：一条**只有尖、没有线**的路径现在画得出，尖的墨也
-进框了，账 15 章 69 / 6 → 71 / 4。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮做 13 章 `turn` 的另一个位置（手册第 148 页，`pgfmanual-en-tikz-coordinates.tex:1000`）：
+`curve` 的控制点上现在也写 `turn`，读的是接上来的那一截，账 13 章 45 / 3 → 46 / 2。仓库没有
+远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -12,7 +12,8 @@
 ## 现在能画什么
 
 - **坐标**：绝对、极坐标、`+` / `++`、坐标自己的 `[shift=]`、`turn`（同一句里，或从上一条
-  语句的末端起笔）、`!t!`、形状的锚点（十五个词：九个方位、三条基线与三条中线）与
+  语句的末端起笔；`curve` 的控制点里也收，一段的三个读同一个方向）、`!t!`、形状的锚点
+  （十五个词：九个方位、三条基线与三条中线）与
   `(名字.角度)`、`at(path, t)`、`meet`（两圆、圆与线、两线）；相对摆放 `(名字 方位 数)`，
   名字后面写方位就从那个点起步（`.center` 量中心、`.base_east` 量基线、`.mid_east` 量中线），
   角上一个数沿斜边、一对数按轴。`(ink.方位)` 是到这一句为止的框：上面画过的每条图元合成的
@@ -20,7 +21,7 @@
   把方向写成一对数（`(-23.1, -23.1)`，TikZ 的 `z` 默认值；`topics/coordinates.md` 的「第三条轴」）。
   过圆外一点作切线也是数：两个切点是 `$( … )$` 的闭式（第 143 页那一例，见下）。
 - **路径**：`line`（含 `|-` / `-|` 的拐弯）、`curve`（头四个坐标一段，之后每多三个坐标多一段
-  三次，整条一条路径、接缝按 `join=` 补角）、`spline`（一列点，每两点之间一段三次，
+  三次，整条一条路径、接缝按 `join=` 补角；控制点可以写 `turn`）、`spline`（一列点，每两点之间一段三次，
   至少两个点，写 `close` 收成圈）、`bend`（两端写同一个形状时是一个环）、`arc`、`parabola`、
   `sin` / `cos`、`rect`、`circle`、`ellipse`、`grid`、`brace`、`edges`（一个起点挂几条边），
   加 `close` 与 `corner=`；把起点再写一遍不是 `close`，起点那里仍是两个端点（§2.2，
@@ -96,51 +97,42 @@
 
 ## 这一轮
 
-**15 章 `Adding Arrow Tips to a Path` 的两例都画得出，账 15 章 69 / 6 → 71 / 4。**
+**13 章 `turn` 的第二个位置：`curve` 的控制点，账 13 章 45 / 3 → 46 / 2。**
 
-- 手册第 179 页那一节（`pgfmanual-en-tikz-actions.tex:626-641`）正好两例，同一段弧配同一个
-  `-{Latex[open,length=10pt,bend]}`：`\path[…]` 一张只有那个空心的三角，`\draw[…]` 一张弧加
-  三角。写到这边是 `bend (0, 0) (60, 0) angle=30 arrow="-{Latex[open, length=13.33, bend]}"`，
-  前一张多写 `stroke=none`。两例都渲过 PNG 对着 179 页的面板看：一张 14×10 只有尖，一张
-  61×10 弧与尖，尖贴着曲线收尾的方向。
-- 两例是两处不同的拦路，都在这一轮的能力里。前一处的 `arrow` 原先要求有一条描边（"要开笔画"
-  那条诊断，`no_direction` 与八处调用一起删了）。后一处是尖的墨原先不算进图的框：拿上一版
-  编同一句，画布只有 49.41 宽，而尖画到 59.93 的横坐标上，右边一截落在画布外；路径数据逐字节
-  相同，差的只是 `viewBox`（49.41 → 60.93）。
-- 尖的颜色不再跟着描边走：描边关掉时落回整张图的默认墨（`svg.rs` 的
-  `tip.ink.or(style.stroke).unwrap_or_else(palette::text)`），所以只写 `arrow=` 的路径也画得出
-  一枚黑尖（同 PGF 的 `\pgf@up@draw@arrows@only`，`pgfcorepathusage.code.tex:136-141`）。
-- 一起改的两条，都是这件事的后果：**纸是墨**——描边、填充、影子三样都是空的图元返回 `None`，
-  不进图的框（`compile.rs` 的 `shape_bounds`；裁剪区域仍按几何量，走 `geometry_bounds`）；
-  **尖也进框**——`item_bounds` 现在并上 `arrow_bounds`，量法与写出端共用 `tips::seats` /
-  `tips::placed`，所以画出来与量出来不会分家。
-- 摆放那段代码从 `svg::stack` 搬进 `tips.rs`（`Seat` / `Placed` / `seats` / `placed` / `solid` /
-  `pen`），搬动本身一个字节不改：改行为之前整套测试跑过一遍，金样逐字节比过。
-- 测试：新增 `tests/tip_ink.rs` 十条（只有尖的纸、空心尖让线早停而纸到端点、零长路径上站一支
-  尖、闭合路径仍不戴尖、`tips=never` 什么都不画）；改判三条旧测试（`tests/arrows.rs` 的
-  `an_arrow_needs_no_stroke_to_be_drawn`、`tests/ink.rs`、`tests/bounds.rs` 的零尺寸框）。
-  `tests/clip.rs` 与 `tests/current_box.rs` 里拿 `rect … stroke=none` 当占位的那几处改成
-  `fill=bg`——占位图元现在不占纸了，这是新规矩的直接后果。
-- 文档：`HELIXLANG.md` §2.3 / §3.1 的 `arrow` 行与 §5.2、`DESIGN.md` 的「纸是墨」与「尖是
-  独一份的墨」两节、`topics/arrows.md` 的「只有尖」一张卡（`HXS_FILL=1` 出图）、`01-arrows.md`
-  一句注、账的四处（总表、涨例那段、15 章缺口单）。
+- 手册第 148 页那一例（`pgfmanual-en-tikz-coordinates.tex:1000`）是
+  `(0.5,0.5) -| (2,1) -- ([turn]1,1) .. controls ([turn]0:1cm) .. ([turn]-90:1cm)`。这里写成两句：
+  `line (30, 30) (120, 30) (120, 60) (turn 60, 60)` 与
+  `curve (60, 120) (turn 0: 60) (turn 0: 60) (turn -90: 60)`。第 148 页的矢量量过：控制点与端点
+  各在曲线起点 1cm 外，方向 135° 与 45°，与这里折出来的数只差 1cm 的换算（1cm = 60）。
+- `-|` 的拐点不是写下的坐标，所以折线那一句把 (120,60) 写成第三个点。这与 `corner=` 按写下的
+  顶点数同一条规矩：`turn` 读的也是写下的两点。手册那一句的 `-|` 自带拐点，TikZ 读到的方向因此
+  是竖直的；这里把它写出来，墨迹与手册相同。
+- 代码：`turned_along(step, xf, dir, base)` 收一个世界方向与基点，`turned_from` 与 `turned_at`
+  变成它的两个包装；`turn_dir(out, carry)` 答一段曲线上该读的方向（同一句里读末两点连的弦，
+  第一段读上一条语句留下的切向）；`silent_curve` / `curve_points` 各多一个 `cubic_point` /
+  `cubic_here`。`emit_shape` 里 `reads_it` 收进 `Stmt::Curve`——原先 `curve` 一进来就把这一对
+  清掉，现在它读完才清。
+- 一处小差别写进了 `DESIGN.md`：跨语句读的是三次式在末端的导数，同一句里读的是末控制点到端点
+  的弦，TikZ 两处都读弦。
+- 测试：`tests/turn.rs` 19 → 27 条（钩子的四个点、三个控制点读同一帧、接成两段读上一段的弦、
+  组里不转两遍、第一个点不能是 `turn`、`bend` 仍不收、带名字的 `curve` 走得到、`+` 仍在）；
+  `tests/dsl.rs` 那条改判成"前面没有一笔"。
+- 文档：`HELIXLANG.md` §2.1 / §2.2、`DESIGN.md` 的「`turn`：读的是位置」与「`turn` 跨语句」
+  两节 + 核对记录一行、`topics/coordinates.md` 新卡 `fig turn-curve`、09 的重数与缺口单。
 
 ## 还差的
 
-- **15 章剩下的四例**：`shading=radial`（1，不在 `codeexample` 里，做出来一例不涨）、页面级的
-  clip 与 fading（2）、外部图片（1）。
-- **17 章剩下的排版与别的**：`node halign header`（1，`code only` 无图，已核过保持缺口）、
-  `foreach` 自己（2）、非线性变换（1）。
-- **标注只剩两层默认样式与 `centered`**：某一处的墨、锚、名字、框、位置量在哪一帧、引脚线的
-  样子（含蛇形）都收了。
-- **13 章剩下的三处都是机制**：自定义坐标系、`name intersections` 的通用版（曲线求交要采样）、
-  把 `turn` 写进 `arc` 与 `curve` 的控制点。
-- **14 章剩下的八项**：`insert path` / `append after command`（2）、`svg`（1）、`every to` /
+- **13 章剩下的两条是机制**：自定义坐标系（1）、`name intersections` 的通用版（曲线求交要
+  采样，1）。`[turn]` 接在弧后面那一例（1）要 `arc` 能从当前点起笔。
+- **14 章剩下的十六项**：`insert path` / `append after command`（2）、`svg`（1）、`every to` /
   `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、属性动画（1）、`\pgfextra`（2）、
   soft path（1）。这一族大半是路径语法的机制，判法是"拿别的句子重画同样墨迹的图不算这一例
   画得出"（`09` 里写着），动手前逐例说清有没有对得上的写法。
-- **两支正文字形的尖（16 章 10 例）**：`Computer Modern Rightarrow` 与 `Classical TikZ
-  Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字。
+- **15 章剩下的四例**：`shading=radial`（1，不在 `codeexample` 里，做出来一例不涨）、页面级的
+  clip 与 fading（2）、外部图片（1）。
+- **16 章**：两支正文字形的尖（10 例）要 `Computer Modern Rightarrow` 与 `Classical TikZ
+  Rightarrow` 的字形轮廓，仓库里没有那份字；`arrows={[bend]}` 那例源码里就是一个 `...`，没有图。
+- **17 章**：`node halign header`（1，`code only` 无图）、`foreach` 自己（2）、非线性变换（1）。
 - **另几个输出模型**：页面级 fading（2）、动画（1）、外部图片（1）、图案库其余十五种（20 种
   收了 5）。`decorations` 的通用机制没收，`coil` 等装饰没有图要。
 - **`paths` 的影子不跟 `opacity=` 淡**（与别的图元同一条），**`point` 不查样式键**。
@@ -151,18 +143,18 @@
 
 ## 下一轮的候选
 
-这一轮把 15 章 `Adding Arrow Tips to a Path` 清完（两例：一处是描边关掉后尖照样画，一处是尖
-的墨进框）。往下三件是现成可做的：
+这一轮把 13 章 `turn` 的控制点收完，往下三件是现成可做的：
 
+- 13 章 `[turn]` 接在弧后面那一例（`pgfmanual-en-tikz-coordinates.tex:1000-1013`）：三条 30° 的
+  弧由 `-- ([turn]0:1cm)` 接着，要 `arc` 能只写起止角与半径、从当前点起笔（TikZ 的默认形式，
+  圆心由当前点倒推）。一句里弧与直线交替，所以还得一句一截地写，接缝的切向是连续的。做完
+  这一小节就满了。
 - 14 章 `The To Path Operation` 那 4 例（`:987` 的 `every to={bend left}`、`:997` 的
   `every to={append after command}`、`:1069` 的 `to path=` 弯曲线、`:1084` 的 `my loop`）：四张
   图用 `bend` / `curve` / 自环都画得出，可这一节教的是 `to` 这个键本身，账里按"教的是这个键"
-  记缺口。动手前先定判法，与 `corner=` 那一节能判成能画的理由对照着说。
+  记缺口。动手前先定判法。
 - 17 章 `foreach` 自己那 2 例（`:301` 三个 `text`、`:311` 十二个框）：改判要先改账的「数法」，
   等于给 17 章开一个新口径，别顺手做。
-- 16 章那 10 例要两份 CM 的字形轮廓，15 章其余四例要新的输出模型（径向底纹、页面级淡出、
-  读图的那一端），都不宜先做。
-- 17 章 `remember picture` / `current page`（8 例）已判**不做**，不碰。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
@@ -178,7 +170,7 @@ start`、路径里的作用域与 `current point is local`、`foreach`、`quotes
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那九条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 179                   # 对照手册时；这一页整页看
+$ python tools/manual.py 148                   # 对照手册时；这一页整页看
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -190,9 +182,8 @@ $ python tools/manual.py 179                   # 对照手册时；这一页整�
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`pgfmanual-en-tikz-actions.tex:626-641`（§15.4 那两例的源码）、
-  `basiclayer/pgfcorepathusage.code.tex:136-141` 与 `:186`（`\pgf@up@draw@arrows@only`）、
-  `:116-127`（`\pgfusepath` 只补半个线宽）、`pgfcorepathconstruct.code.tex:127-144`（PGF 在构造
-  时就把点记进图框）、`tikz.code.tex:1088`（`overlay`）、第 179 页两张面板。都在 `DESIGN.md`
-  的「纸是墨」与「尖是独一份的墨」里。
+- 这一轮的依据：`pgfmanual-en-tikz-coordinates.tex:1000-1010`（§13 那一例的源码）、
+  `frontendlayer/tikz/tikz.code.tex:373-386`（`/tikz/turn` 拿 `\tikz@tangent` 定朝向）、
+  `:3179-3197`（`.. controls` 三个坐标读完才落进路径）、第 148 页那张面板的矢量。都在
+  `DESIGN.md` 的「`turn`：读的是位置」与核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

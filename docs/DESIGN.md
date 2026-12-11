@@ -222,8 +222,11 @@ TikZ 的 `([turn]-45:1cm)` 是坐标上的一个选项（`/tikz/turn`，`pgfmanu
 末端的切向），要么让它读位置。取后者，因为手册的用法就是位置：`-- ([turn]-30:1cm)` 后面
 没有名字可给，作者也没打算给。
 
-于是它只写在 `line` 的坐标位置：第二个点之后才有位置与朝向；`curve`、`bend` 的一条语句自己
-就是一截曲线，写在那里等于问"这一截的切向"，没有答案。
+于是它只写在**位置**上：`line` 的坐标，与 `curve` 的控制点。前者第二个点之后才有位置与朝向；
+后者读的是接上来的那一截——一段的三个控制点都读同一个方向，因为 TikZ 的 `turn` 读的是**路径**
+上最后两个点（`tikz.code.tex:373-386` 走 `\tikz@tangent`），而 `.. controls (a) and (b) .. (c)`
+的三个坐标读完才落进路径（同文件 `:3179-3197`）。`bend` 的两个坐标就是曲线的两个头，没有第三个
+位置，写在它上面报错。
 
 ### `turn` 跨语句：记一对末端与切向
 
@@ -254,6 +257,12 @@ TikZ 的 `([turn]-45:1cm)` 是坐标上的一个选项（`/tikz/turn`，`pgfmanu
 "接更早的一笔"——越过一条没有末端的语句去接上一笔，画出来的图会与读源码时的直觉相反。
 
 这一对只在编译期活着，不进 IR，也不引入运行期：写完一条语句就更新，读下一个 `turn` 时用它。
+读它的不只是以 `turn` 开头的 `line`：`curve` 第一段的控制点也读它，那时路径上还没有这一句的
+任何点，TikZ 那边读到的也正是上一截。
+
+一个 `curve` 里接成几段时，第二段起读的是上一段末两个点连的弦，那就是 TikZ 路径上的最后两个
+点。这里与跨语句那一半有一处小差别：跨语句读的是三次式在末端的**导数**，同一句里读的是末控制点
+到端点的**弦**。TikZ 两处都读弦，收尾弯得厉害时这两个方向差得出来。
 
 一处次序是 load-bearing：方向在**语句自己的坐标系**里取，步子也在那里转。组的 `rotate=`
 把这一截与这一步一起转过去，所以取世界坐标里的方向再去转世界坐标里的步子，会把那个角加两
@@ -2376,6 +2385,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | `rounded corners` | `pgfmanual-en-tikz-paths.tex:385`、`:390-393`、`:399-404`、`:406-415`、`:419-421`；`tikz.code.tex:282` | 参数是 **inset**，不是半径；裸 `rounded corners` 默认 4pt；inset 不随 `scale` 缩；中途开关写成列表，`0` 即 `sharp corners`；四例都画得出，第一例 `:391` 的 `line-to` 转 `curve-to` 接续角用 κ 三次写进一条 `curve` 链（第 157 页谷底那段弧，`tests/corner.rs` 钉着） |
 | 一条路径接两段 `curve-to` | `pgfmanual-en-tikz-paths.tex:329-335`、`:945`；手册第 156 页 | `.. controls (c) .. p .. controls (d) and (e) .. q` 是一条路径、一次描边，接缝按 `line join` 补角；省略 `and` 时第二个控制点取第一个（`paths.tex:326-327`）。PDF 量出那两段的控制点是 `(1,1)`、`(1,1)` 与 `(5,0)`、`(5,1)`，墨迹框 `(0,0)`–`(5,1)`；`curve` 接成一条后逐点对上（1cm = 60），`tests/curve_chain.rs` 钉着 |
 | `rounded corners` 的直角弧 | `pgfcorepathprocessing.code.tex:396-416`；手册第 158 页 `:399-404` | 10pt inset 在直角上切出的四分之一圆，圆心恰是手册那枚 `(10pt,15pt)` 灰细圆的圆心；`tests/corner.rs` 钉着切点与两个控制点 |
+| `turn` 读的是路径 | `frontendlayer/tikz/tikz.code.tex:373-386`、`:3179-3197` | `/tikz/turn` 拿 `\tikz@tangent`（路径上倒数第二个点）减 `\tikz@lastx/y` 定 x 轴，朝向是**来向**；`.. controls (a) and (b) .. (c)` 的三个坐标要到 `\tikz@curveCcheck` 之后才落进路径，所以一段里的三个 `[turn]` 读的是同一截。第 148 页那条钩子量得：控制点与端点各在曲线起点 1cm 外，方向 135° 与 45°（`tests/turn.rs` 钉着） |
 | 路径中途的选项 | `pgfmanual-en-tikz-paths.tex:37-74`；第 153 页 PDF 的矢量；`basiclayer/pgfcorepathconstruct.code.tex:181`、`basiclayer/pgfcorepathprocessing.code.tex:396-405` | 四例是四种写法、三张图：前两例同图（`:37-41` 的开关与 `:49-53` 的花括号），开关落在**被走到**的角上（记号先入路径、顶点取下一个坐标），两个切点各距顶点 4pt = 8.44px、控制点 0.5523·4pt；第三例（`:61-65`）两个 `color=` 只有后一个算数，整条蓝；第四例（`:70-74`）是手册自己拆的三句，黑红蓝各一段。`tests/path_options.rs` 钉着 |
 | `\pgfsetcornersarced` | `basiclayer/pgfcorepathconstruct.code.tex:64` | 记的是 `{x}{y}` 两个内缩量 |
 | 圆角的控制点 | `basiclayer/pgfcorepathprocessing.code.tex:396-416` | `C1 = P0 + 0.5522847·(顶点−P0)`；直角即 κ 圆弧，非直角 "not as nice"（`paths.tex:417`） |

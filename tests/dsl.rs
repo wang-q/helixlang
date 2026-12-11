@@ -1817,7 +1817,7 @@ fn a_turn_turns_with_the_group_around_it() {
 }
 
 /// 它要两个点：一个给位置，一个给朝向。只有起点时说"前面要有两个点"；零点之间
-/// 没有朝向；不在 `line` 里则没有"刚走过的一截"。
+/// 没有朝向；不在 `line` 的坐标或 `curve` 的控制点上则没有"刚走过的一截"。
 #[test]
 fn a_turn_needs_a_segment_behind_it() {
     let message = err("line (0, 0) (turn 0: 60);");
@@ -1829,6 +1829,8 @@ fn a_turn_needs_a_segment_behind_it() {
     let message = err("circle (turn 0: 5) r=3;");
     assert!(message.contains("只写在"), "{message}");
 
+    // `curve` 的控制点收 `turn`（`tests/turn.rs`）：这一句错在它前面没有一笔，
+    // 不在它写错了位置。
     let message = err("curve (0, 0) (10, 10) (20, 20) (turn 0: 5);");
-    assert!(message.contains("只写在"), "{message}");
+    assert!(message.contains("上一条语句"), "{message}");
 }

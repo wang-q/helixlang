@@ -1188,6 +1188,63 @@ text (44, 132) "切向" size=10 color=accent;
 </svg>
 <!-- /fig -->
 
+### 勾回来
+
+`curve` 的控制点也能写 `turn`，读的仍是接上来的那一截：一段的三个控制点读同一个方向。
+下图画一条折线，折线末端顺着来向再走一段，曲线从那里起笔；两个 `(turn 0: 50)` 把控制点放在
+来向的左侧，`(turn -90: 50)` 把终点放在右侧，曲线在顶上回头，端点在折线末端的右侧。
+第一段的三个控制点读上一条语句的收尾方向，接成几段的 `curve` 从第二段起读上一段末两点连的弦。
+
+```hxs
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=20 stroke=border;
+line (50, 30) (140, 30) (140, 60) (turn 50, 50) stroke=accent width=1.6;
+curve (90, 110) (turn 0: 50) (turn 0: 50) (turn -90: 50) stroke=accent width=1.6;
+circle (90, 110) r=4 fill=text_dim;
+circle (54.64, 145.36) r=4 fill=warm;
+circle (125.36, 145.36) r=4 fill=warm;
+text (40, 92) "起笔" size=10 color=text_dim;
+text (8, 156) "控制点" size=10 color=warm;
+text (128, 156) "终点" size=10 color=warm;
+```
+
+<!-- fig turn-curve -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -180.5 241 181" width="241" height="181">
+<rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 20 -0 L 20 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 40 -0 L 40 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 60 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 80 -0 L 80 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 100 -0 L 100 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 140 -0 L 140 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 160 -0 L 160 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 200 -0 L 200 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 220 -0 L 220 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 240 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -20 L 240 -20" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -40 L 240 -40" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -60 L 240 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -80 L 240 -80" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -100 L 240 -100" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -140 L 240 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -160 L 240 -160" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 50 -30 L 140 -30 L 140 -60 L 90 -110" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 90 -110 C 54.64 -145.36, 54.64 -145.36, 125.36 -145.36" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<circle cx="90" cy="-110" r="4" fill="#808ca6"/>
+<circle cx="54.64" cy="-145.36" r="4" fill="#ffb861"/>
+<circle cx="125.36" cy="-145.36" r="4" fill="#ffb861"/>
+<text x="40" y="-92" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="start">起笔</text>
+<text x="8" y="-156" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#ffb861" text-anchor="start">控制点</text>
+<text x="128" y="-156" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#ffb861" text-anchor="start">终点</text>
+</svg>
+<!-- /fig -->
+
 ### 垂足
 
 `(b ! (a) ! (c))` 是 `a` 到直线 `bc` 的垂足，相当于 TikZ 的 `($(b)!(a)!(c)$)`。它问的是

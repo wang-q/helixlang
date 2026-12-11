@@ -33,7 +33,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 
 | 章 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
-| 13 Specifying Coordinates | 48 | 45 | 3 |
+| 13 Specifying Coordinates | 48 | 46 | 2 |
 | 14 Syntax for Path Specifications | 55 | 39 | 16 |
 | 15 Actions on Paths | 75 | 71 | 4 |
 | 16 Arrows | 111 | 100 | 11 |
@@ -74,7 +74,8 @@ node` 之后涨 1（`Syntax of the Node Command` 里那张 "ABCD"，见下），
 之后 13 章涨 1（第 143 页那张切线与两个切点，两个点是 `$( … )$ 折出的闭式，见下），复议
 路径中途的选项之后 14 章涨 3（第 153 页那四例里改判的三例，见下），复议 `current subpath
 start` 之后 14 章涨 1（第 155 页那张走回起点的方框，见下），`stroke=none` 留得住尖与尖进框
-之后 15 章涨 2（179 页 `Adding Arrow Tips to a Path` 那两例，见下）：
+之后 15 章涨 2（179 页 `Adding Arrow Tips to a Path` 那两例，见下），`turn` 写进 `curve` 的控制点
+之后 13 章涨 1（第 148 页那条钩子，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -417,8 +418,8 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 `20pt + 0.2pt` 而不是 20pt：TikZ 在节点 `east` 锚点所定的圆上找切点
 （`tikzlibrarycalc.code.tex:441-449`），那个锚点带着默认的 `outer sep` 半个线宽。与 `xyz`、
 `barycentric` 同一条口径：算的是那张图，不是那个坐标写法（`tests/polar.rs` 的
-`a_tangent_from_a_point_to_a_circle_is_two_folds` 钉着两个点与"半径垂直于切线"）。13 章因此
-是 45 / 3。
+`a_tangent_from_a_point_to_a_circle_is_two_folds` 钉着两个点与"半径垂直于切线"）。13 章那时
+是 45 / 3，`turn` 写进 `curve` 的控制点之后是 46 / 2。
 
 14 章开头那四例（第 153 页，`pgfmanual-en-tikz-paths.tex:37-74`）这一轮逐张照 PDF 的矢量核过，
 四张都画得出，缺口单里那一项（记 3 条）因此清零：前两例（`:37-41` 的开关、`:49-53` 把它放进
@@ -448,9 +449,9 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 
 按小节分。
 
-- **13 章**：自定义坐标系（1）、`name intersections` 的通用版（1）、`[turn]` 接在弧后面与写在
-  `controls` 里的两例（2）。`barycentric`（1）与 `tangent cs:`（1）这两轮判成假缺口，见下。
-  这几条加起来比表里多一条，差在 `xyz` 那一节（表按 5 扣、实际挡住 6 例），见上面那一段。
+- **13 章**：自定义坐标系（1）、`name intersections` 的通用版（1）、`[turn]` 接在弧后面（1）。
+  `barycentric`（1）与 `tangent cs:`（1）判成假缺口，`[turn]` 写进 `curve` 的控制点这一轮收了，
+  见上。这几条加起来比表里多一条，差在 `xyz` 那一节（表按 5 扣、实际挡住 6 例），见上面那一段。
 - **14 章**：`insert path` 与 `append after command`（2）、`svg`（1）、`every to` / `to path=`
   （4）、`foreach`（1）、`let` 的路径语法（4）、属性动画（1）、`\pgfextra`（2）、soft path
   （1）。一条语句里的 move-to 与路径中途改选项两处这一轮清零（前者由 `paths` 补上、第二例
@@ -670,15 +671,25 @@ label=above:world}];`（`pgfmanual-en-tikz-shapes.tex:3005-3053`）。TikZ 的 `
 
 ## `turn` 那一组的五例
 
-三例能画。第一例（§13「Rotational Relative Coordinates」）在同一条 `line` 里：`turn` 读前
+四例能画。第一例（§13「Rotational Relative Coordinates」）在同一条 `line` 里：`turn` 读前
 两点的方向，所以 `(0,0) -- (1,1) -- ([turn]-45:1cm) -- ([turn]-30:1cm)` 是一句 `line`。
 `bend` 与 `plot` 那两例接的是上一句画完的路径：`line` 的第一个点写 `turn`，编译器从上一笔的
 末端与切向起笔，那一段也画出来。做法与边界在 `DESIGN.md` 的「`turn` 跨语句」，图在
 `topics/coordinates.md` 的「拐过来的下一步」。
 
-另外两例各缺一样别的东西：弧那一例在两条弧之间接 `turn`，而这里的 `arc` 要写圆心与起止角，
-不从当前点起笔；`controls` 那一例把 `turn` 写进 `curve` 的控制点，这里 `turn` 只写在 `line`
-的坐标位置。
+`controls` 那一例这一轮画得出（手册第 148 页，`pgfmanual-en-tikz-coordinates.tex:1000-1010`）：
+`(0.5,0.5) -| (2,1) -- ([turn]1,1) .. controls ([turn]0:1cm) .. ([turn]-90:1cm)`，折线之后一条
+曲线，两个 `turn` 都在控制点上。这里写两句：折线那一句走到 (60,120)，`curve` 从那里起笔，
+`(turn 0: 60)` 当两个控制点、`(turn -90: 60)` 当端点，读的都是折线收尾的 135°。第 148 页的
+矢量量过：控制点与端点各在曲线起点 1cm 外，方向 135° 与 45°，与这里折出来的两个数只差
+1cm 的换算（1cm = 60）。做法在 `DESIGN.md` 的「`turn`：读的是位置」与「`turn` 跨语句」，
+图在 `topics/coordinates.md` 的「拐过来的下一步」之后那张。
+
+`-|` 的拐点不是写下的点，所以折线那句把它写成 (120,60) 这个坐标，三笔都与手册同一条墨迹。
+这一点与「一条语句几个顶点」的老账一致：`corner=` 也是按写下的顶点数的。
+
+弧那一例仍缺：它在两条弧之间接 `turn`，而这里的 `arc` 要写圆心与起止角，不从当前点起笔。
+13 章因此是 46 / 2。
 
 ## 16 章按小节
 

@@ -1,5 +1,5 @@
 //! `turn` 接上一条语句：`line (turn -30: 60) …` 从上一笔的末端、顺着它来时的
-//! 朝向迈出一步。
+//! 朝向迈出一步；`curve` 的控制点上写 `turn`，读的也是接上来的那一截。
 //!
 //! 同一条 `line` 里的 `turn` 读的是前面两个点（`tests/dsl.rs` 管着）；这里管的是
 //! 写在第一个点上的那一种，它要的是**上一条语句**留下的末端与切向。切向取自
@@ -8,9 +8,10 @@
 //!
 //! 守在这道门上的几条：直线的末端、曲线的收尾切向、裁到形状边界之后的末端、
 //! 组里的转向、`wave` 的两头、闭合与没有末端的语句清掉这一对、什么都不画的语句
-//! 不清、`clip` 组的两边都清、以及没有上一条时说出来。
+//! 不清、`clip` 组的两边都清、以及没有上一条时说出来。`curve` 那一段另有一个
+//! 自由：三个控制点读的是**同一截**，因为 TikZ 把它们都读完才把这一段落进路径。
 
-use helixlang::{Item, P, compile};
+use helixlang::{Item, P, Seg, compile};
 
 fn ok(src: &str) -> helixlang::Figure {
     match compile(src) {
@@ -43,6 +44,14 @@ fn last_line(fig: &helixlang::Figure) -> &[P] {
         panic!("最后一条该是折线：{:?}", fig.items.last());
     };
     pts
+}
+
+/// 最后一条语句画出来的三次：四个点，头一个是起点。
+fn last_curve(fig: &helixlang::Figure) -> [P; 4] {
+    let Some(Item::Curve { p0, c1, c2, p3, .. }) = fig.items.last() else {
+        panic!("最后一条该是三次曲线：{:?}", fig.items.last());
+    };
+    [*p0, *c1, *c2, *p3]
 }
 
 fn close(a: P, x: f32, y: f32) -> bool {
@@ -246,4 +255,90 @@ fn a_zigzag_written_with_turns_between_statements() {
     // 第一笔朝东，第二笔往左转 90° 走到 (100, 80)，第三笔接着往北再走 40。
     near(start, 100.0, 120.0);
     assert_eq!(fig.items.len(), 3, "{:?}", fig.items.len());
+}
+
+/// `curve` 的控制点里能写 `turn`：手册第 148 页那条钩子
+/// （`\draw (0.5,0.5) -| (2,1) -- ([turn]1,1) .. controls ([turn]0:1cm) ..
+/// ([turn]-90:1cm)`）。折线走上去，控制点顺着来向出去 1cm、终点再转 −90° 回来，
+/// 曲线因此在顶上勾一个弯，收在来向的右手边。
+#[test]
+fn a_control_point_turns_against_the_stroke_that_arrives() {
+    let fig = ok("line (30, 30) (120, 30) (120, 60) (turn 60, 60);\n\
+         curve (60, 120) (turn 0: 60) (turn 0: 60) (turn -90: 60);");
+    let [p0, c1, c2, p3] = last_curve(&fig);
+    let reach = 60.0 * std::f32::consts::FRAC_1_SQRT_2;
+    near(p0, 60.0, 120.0);
+    near(c1, 60.0 - reach, 120.0 + reach);
+    near(c2, c1.x, c1.y);
+    near(p3, 60.0 + reach, 120.0 + reach);
+}
+
+/// 三个控制点读的是同一截：第二个写同样的 `turn` 落回第一个上，不按"上一段"再转
+/// 一次——TikZ 也是把这一段的三个坐标都读完才落进路径。
+#[test]
+fn every_control_of_one_cubic_turns_in_the_same_frame() {
+    let fig = ok("line (0, 0) (100, 0);\n\
+         curve (100, 0) (turn 0: 20) (turn 0: 20) (turn 90: 20);");
+    let [p0, c1, c2, p3] = last_curve(&fig);
+    near(p0, 100.0, 0.0);
+    near(c1, 120.0, 0.0);
+    near(c2, 120.0, 0.0);
+    near(p3, 100.0, 20.0);
+}
+
+/// 接成一条的两段：第二段读的是第一段末两点连的弦（末控制点到端点），与 TikZ
+/// 读路径上最后两个点一样。
+#[test]
+fn a_later_cubic_turns_against_the_chord_of_the_one_before() {
+    let fig = ok("line (0, 0) (100, 0);\n\
+         curve (100, 0) (100, 0) (60, 60) (200, 0) (turn 90: 20) (0, 0) (200, 100);");
+    let Some(Item::Path { subpaths, .. }) = fig.items.last() else {
+        panic!("两段接成一条路径：{:?}", fig.items.last());
+    };
+    let Some(Seg::Curve { c1, .. }) = subpaths[0].segs.get(1) else {
+        panic!("第二段该是三次：{:?}", subpaths[0].segs);
+    };
+    // 第一段收在 (200, 0)、末控制点是 (60, 60)，弦朝东南；转 90° 之后那一点落在
+    // 起点的东北侧。
+    let len = (140.0f32).hypot(60.0);
+    near(*c1, 200.0 + 20.0 * 60.0 / len, 20.0 * 140.0 / len);
+}
+
+/// 组里的转向照旧只加一遍：组转过 90°，上一笔在纸上朝北，控制点也朝北。
+#[test]
+fn a_curve_turn_in_a_turned_group_is_not_doubled() {
+    let fig = ok("group rotate=90 {\n  line (0, 0) (100, 0);\n\
+         curve (100, 0) (turn 0: 20) (turn 0: 20) (turn 90: 20);\n}");
+    let [p0, c1, _, p3] = last_curve(&fig);
+    near(p0, 0.0, 100.0);
+    near(c1, 0.0, 120.0);
+    near(p3, -20.0, 100.0);
+}
+
+/// `curve` 的第一个点是一个地方：`turn` 只写在控制点上。
+#[test]
+fn a_curve_cannot_open_with_a_turn() {
+    let message = err("line (0, 0) (100, 0);\ncurve (turn 0: 20) (0, 0) (0, 0) (0, 0);");
+    assert!(message.contains("第一个点"), "{message}");
+}
+
+/// `bend` 仍不收：它的两端就是一条曲线的两个头，没有第三个位置可挂 `turn`。
+#[test]
+fn a_bend_takes_no_turn() {
+    let message = err("line (0, 0) (100, 0);\nbend (turn 0: 20) (100, 0);");
+    assert!(message.contains("只写在"), "{message}");
+}
+
+/// 写了名字的 `curve` 也能以 `turn` 收尾，路径表量得到它。
+#[test]
+fn a_named_curve_with_turns_is_walkable() {
+    let fig = ok("line (0, 0) (100, 0);\n\
+         curve (100, 0) (turn 0: 20) (turn 0: 20) (turn 90: 20) name=c;\n\
+         point (c, 0.5) name=m;");
+    let Some(place) = fig.names.get("m") else {
+        panic!("点了名就该在名字表里：{:?}", fig.names.keys());
+    };
+    // 控制的字在两端各是 (100, 0) 与 (100, 20)，控制点都甩到东边；按弧长走到
+    // 一半时它在 (113.47, 5.74)——路径表量的是画出来的那一截，不是两端的弦。
+    near(place.at(), 113.47, 5.74);
 }

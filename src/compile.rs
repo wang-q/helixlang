@@ -1223,21 +1223,48 @@ impl Compiler {
     /// control point from its end, and a relative end from its start
     /// (`pgfmanual-en-tikz-coordinates.tex:945`). Each later cubic starts where
     /// the previous one ended, so it adds only its two controls and its end.
-    fn silent_curve(&self, pts: &[Coord], xf: Xf) -> Option<Vec<P>> {
+    ///
+    /// A `turn` in one of those three positions reads the piece arriving at the
+    /// cubic's start, and all three of them read the same one.
+    fn silent_curve(
+        &self,
+        pts: &[Coord],
+        xf: Xf,
+        carry: Option<Carry>,
+    ) -> Option<Vec<P>> {
         let p0 = match &pts[0] {
-            Coord::Rel { .. } => return None,
+            Coord::Rel { .. } | Coord::Turn { .. } => return None,
             c => self.silent_point(c, xf)?,
         };
         let mut out = vec![p0];
         let mut from = p0;
         for seg in pts[1..].chunks_exact(3) {
-            let p3 = self.silent_follow(&seg[2], xf, from)?;
-            let c1 = self.silent_follow(&seg[0], xf, from)?;
-            let c2 = self.silent_follow(&seg[1], xf, p3)?;
+            let dir = turn_dir(&out, carry);
+            let p3 = self.cubic_point(&seg[2], xf, from, from, dir)?;
+            let c1 = self.cubic_point(&seg[0], xf, from, from, dir)?;
+            let c2 = self.cubic_point(&seg[1], xf, from, p3, dir)?;
             out.extend([c1, c2, p3]);
             from = p3;
         }
         Some(out)
+    }
+
+    /// One coordinate of a cubic, silently. `start` is where the cubic begins,
+    /// which is what a `turn` steps out from; `base` is what a `+` or `++`
+    /// measures from, and the second control point measures from the cubic's
+    /// end instead. A `turn` with `dir` of `None` has nothing to turn against.
+    fn cubic_point(
+        &self,
+        c: &Coord,
+        xf: Xf,
+        start: P,
+        base: P,
+        dir: Option<(f32, f32)>,
+    ) -> Option<P> {
+        match c {
+            Coord::Turn { step } => turned_along(step, xf, dir?, start).ok(),
+            _ => self.silent_follow(c, xf, base),
+        }
     }
 
     /// A `spline`'s points in order. The first is a place; every later one may
@@ -1439,7 +1466,7 @@ impl Compiler {
                 Some(Item::path(start, segs, false, style))
             }
             Stmt::Curve { pts, .. } => {
-                let p = self.silent_curve(pts, xf)?;
+                let p = self.silent_curve(pts, xf, carry)?;
                 Some(self.curve_item(pts, &p, style))
             }
             Stmt::Spline { pts, closed, .. } => {
@@ -1753,11 +1780,11 @@ impl Compiler {
     }
 
     fn emit_shape(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
-        // A `line` reads the end the statement before it left, so its pair is
-        // not cleared until after its points are read. Everything else either
-        // hands on its own end or cuts the chain; a statement that draws nothing
-        // leaves the pair alone.
-        let reads_it = matches!(stmt, Stmt::Line { .. });
+        // A `line` or a `curve` reads the end the statement before it left, so
+        // its pair is not cleared until after its points are read. Everything
+        // else either hands on its own end or cuts the chain; a statement that
+        // draws nothing leaves the pair alone.
+        let reads_it = matches!(stmt, Stmt::Line { .. } | Stmt::Curve { .. });
         if !reads_it && !matches!(stmt, Stmt::Meet { .. } | Stmt::Spacing { .. }) {
             self.carry = None;
         }
@@ -3861,13 +3888,14 @@ impl Compiler {
 
     /// A `turn` where no segment has been walked. It needs either the end of
     /// the statement before, or two points written before it, and only a `line`
-    /// has either.
+    /// and a `curve` have either.
     fn turn_here(&mut self, line: u32) -> P {
         self.diags.push(Diag {
             line,
             col: 1,
             msg: "`turn` 顺着刚走过那一截的朝向转，这里没有那一截：它只写在 `line` 的\
-                  坐标位置——写在第一个点时接上一条语句，之后要前面至少有两个点"
+                  坐标位置与 `curve` 的控制点上——写在 `line` 的第一个点时接上一条语句，\
+                  之后要前面至少有两个点"
                 .to_string(),
         });
         P::new(0.0, 0.0)
@@ -3953,18 +3981,58 @@ impl Compiler {
     fn curve_points(&mut self, pts: &[Coord], xf: Xf, line: u32) -> Vec<P> {
         let p0 = match &pts[0] {
             Coord::Rel { .. } => self.rel_here(line),
+            Coord::Turn { .. } => {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: "`curve` 的第一个点是一个地方：`turn` 只写在控制点上，\
+                          它读的是接上来的那一截"
+                        .to_string(),
+                });
+                P::new(0.0, 0.0)
+            }
             c => self.point(c, xf, line),
         };
         let mut out = vec![p0];
         let mut from = p0;
         for seg in pts[1..].chunks_exact(3) {
-            let p3 = self.follow(&seg[2], xf, from, line);
-            let c1 = self.follow(&seg[0], xf, from, line);
-            let c2 = self.follow(&seg[1], xf, p3, line);
+            let dir = turn_dir(&out, self.carry);
+            let p3 = self.cubic_here(&seg[2], xf, from, from, dir, line);
+            let c1 = self.cubic_here(&seg[0], xf, from, from, dir, line);
+            let c2 = self.cubic_here(&seg[1], xf, from, p3, dir, line);
             out.extend([c1, c2, p3]);
             from = p3;
         }
         out
+    }
+
+    /// One coordinate of a cubic, saying what went wrong with a `turn` that has
+    /// nothing to turn against. `start` and `base` as in [`Compiler::cubic_point`].
+    fn cubic_here(
+        &mut self,
+        c: &Coord,
+        xf: Xf,
+        start: P,
+        base: P,
+        dir: Option<(f32, f32)>,
+        line: u32,
+    ) -> P {
+        let Coord::Turn { step } = c else {
+            return self.follow(c, xf, base, line);
+        };
+        let turned =
+            dir.map_or(Err(TurnMiss::NoEnd), |d| turned_along(step, xf, d, start));
+        match turned {
+            Ok(p) => p,
+            Err(miss) => {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: miss.text(),
+                });
+                base
+            }
+        }
     }
 
     /// One operator's right-hand side, in the frame the operators work in, with
@@ -8056,9 +8124,9 @@ impl TurnMiss {
                     .to_string()
             }
             TurnMiss::NoEnd => {
-                "`turn` 读上一条语句末端的朝向，这里没有：它写在 `line` 的第一个点时，\
-                 前面得是一条留下端点的路径（`rect`、`circle`、`grid`、文本与 `clip` 组\
-                 之后都没有）"
+                "`turn` 读上一条语句末端的朝向，这里没有：它写在 `line` 的第一个点或\
+                 `curve` 的第一段控制点上时，前面得是一条留下端点的路径（`rect`、\
+                 `circle`、`grid`、文本与 `clip` 组之后都没有）"
                     .to_string()
             }
             TurnMiss::Flat => "`turn` 要转的那一截两端是同一个点，没有朝向".to_string(),
@@ -8089,17 +8157,15 @@ fn carry_of(item: &Item) -> Option<Carry> {
     })
 }
 
-/// `(turn -45: 60)` as the first point of a `line`: a step in the frame of the
-/// statement that just ended.
+/// `(turn -45: 60)` with the piece arriving at `base` pulling it round: `dir` is
+/// that piece's heading in world space, `base` its far end.
 ///
-/// The stored end and heading are world space; the heading is pulled back into
-/// this statement's frame before the step is turned, exactly as [`turned_at`]
-/// does for a segment inside the same `line`.
-fn turned_from(step: &Coord, xf: Xf, carry: Option<Carry>) -> Result<P, TurnMiss> {
-    let Some(carry) = carry else {
-        return Err(TurnMiss::NoEnd);
-    };
-    let (x, y) = carry.dir;
+/// The heading is pulled back into the statement's own frame, and the step is
+/// turned there too. Both halves matter: a group's `rotate=` turns the piece and
+/// the step by the same angle, so taking the angle of the world piece and then
+/// rotating a world-space step by it would apply that angle twice.
+fn turned_along(step: &Coord, xf: Xf, dir: (f32, f32), base: P) -> Result<P, TurnMiss> {
+    let (x, y) = dir;
     // A direction loses the translation and keeps the turn, so the inverse is
     // the same rotation the point inverse uses, without subtracting `tx, ty`.
     let dx = (x * xf.cos + y * xf.sin) / xf.s;
@@ -8115,36 +8181,39 @@ fn turned_from(step: &Coord, xf: Xf, carry: Option<Carry>) -> Result<P, TurnMiss
     let (sin, cos) = dy.atan2(dx).sin_cos();
     let turned = P::new(local.x * cos - local.y * sin, local.x * sin + local.y * cos);
     let off = xf.vector(turned);
-    Ok(P::new(carry.end.x + off.x, carry.end.y + off.y))
+    Ok(P::new(base.x + off.x, base.y + off.y))
 }
 
-/// `(turn -45: 60)`: a step in the frame of the piece that just arrived.
-///
-/// The incoming direction is taken in the statement's own frame, and the step is
-/// turned there too. Both halves matter: a group's `rotate=` turns the segment
-/// and the step by the same angle, so taking the angle of the world segment and
-/// then rotating a world-space step by it would apply that angle twice.
+/// `(turn -45: 60)` as the first point of a `line`: a step in the frame of the
+/// statement that just ended.
+fn turned_from(step: &Coord, xf: Xf, carry: Option<Carry>) -> Result<P, TurnMiss> {
+    match carry {
+        Some(carry) => turned_along(step, xf, carry.dir, carry.end),
+        None => Err(TurnMiss::NoEnd),
+    }
+}
+
+/// `(turn -45: 60)` inside one `line`: a step in the frame of the segment that
+/// just arrived, whose heading is the chord of the two points before it.
 fn turned_at(step: &Coord, xf: Xf, seen: &[P]) -> Result<P, TurnMiss> {
-    let n = seen.len();
-    if n < 2 {
-        return Err(TurnMiss::Short);
+    match seen {
+        [.., prev, last] => {
+            turned_along(step, xf, (last.x - prev.x, last.y - prev.y), *last)
+        }
+        _ => Err(TurnMiss::Short),
     }
-    let (prev, last) = (seen[n - 2], seen[n - 1]);
-    let a = xf.unapply(prev);
-    let b = xf.unapply(last);
-    let (dx, dy) = (b.x - a.x, b.y - a.y);
-    if dx.hypot(dy) < 1e-6 {
-        return Err(TurnMiss::Flat);
+}
+
+/// The heading a `turn` inside a `curve` reads: the piece arriving at the
+/// cubic's first point. Inside one cubic that is the chord of the two points
+/// before it; at the curve's own start it is whatever heading the statement
+/// before left, since TikZ reads every coordinate of `.. controls (a) .. (b)`
+/// before it appends any of them (`pgfmanual-en-tikz-coordinates.tex:1000`).
+fn turn_dir(out: &[P], carry: Option<Carry>) -> Option<(f32, f32)> {
+    match out {
+        [.., prev, last] => Some((last.x - prev.x, last.y - prev.y)),
+        _ => carry.map(|c| c.dir),
     }
-    let local = match step {
-        Coord::Abs(x, y) => P::new(*x, *y),
-        Coord::Polar { angle, radius } => polar(*angle, *radius),
-        _ => return Err(TurnMiss::Step),
-    };
-    let (sin, cos) = dy.atan2(dx).sin_cos();
-    let turned = P::new(local.x * cos - local.y * sin, local.x * sin + local.y * cos);
-    let off = xf.vector(turned);
-    Ok(P::new(last.x + off.x, last.y + off.y))
 }
 
 /// `a ! t ! b`, `a ! 1cm ! b`, `a ! 1cm ! 90: b`: a step out from `a` along
