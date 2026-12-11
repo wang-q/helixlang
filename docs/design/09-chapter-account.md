@@ -17,8 +17,11 @@
 `DESIGN.md` 的「画与标注分开」。`label=` 与 `pin=` 落地之后这两个键自己也收（它们在编译期
 展开成同样的一条 `text` / `math`，`pin` 再加一条 `line`），所以判的是"这张图的标注要不要
 TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`、`pin=60:$q_0$` 与
-`pin distance=1cm` 都算能画；`[centered]`、`[red]`、`[name=…]`、`[pin edge=…]`、
-`every label` / `every pin edge`、`label position=` 与 `absolute` 不算。
+`pin distance=1cm` 都算能画。选项表落地之后 `[red]`、`[name=…]`、`[below]`、`[pin edge=…]`
+与括号里的 `pin distance=` 也算（`label=[#ff0000]north:"X"`、`anchor=north`、
+`pinedge={stroke=…}`，见 `DESIGN.md` 的「标注自己的选项」）；仍不算的是 `every label` /
+`every pin edge` 这两层整幅图的默认样式、`absolute`、只有两行才有分别的 `centered`，以及给
+标注画一个框的 `draw`。
 
 `edge` 那组按 `edges` 算：一条语句对一条语句，画出来是同一张图（§2.2，图在
 `topics/paths.md` 的「挂几条」）。引号写法与 `pin=` 不按这条算，它们要的是另一种说法，不是
@@ -33,7 +36,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 14 Syntax for Path Specifications | 55 | 31 | 24 |
 | 15 Actions on Paths | 75 | 68 | 7 |
 | 16 Arrows | 111 | 100 | 11 |
-| 17 Nodes and Edges | 128 | 88 | 40 |
+| 17 Nodes and Edges | 128 | 92 | 36 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -56,7 +59,8 @@ Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章�
 见下），影子（`shadow`）之后 15 章涨 1（同页那颗星，见下），`paths` 之后 15 章涨 3、14 章涨 1
 （两段子路径那三例与 move-to 的头一例，见下），复议 `[relative]` 作用域之后
 13 章涨 2（13.4.3 那两张，见下），`fading` 的四个方向之后 15 章涨 1（第 189 页那一例的
-两层淡出，见下）：
+两层淡出，见下），标注的选项表之后 17 章涨 4（`The Label Option` 两例与 `The Pin Option`
+两例，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -64,7 +68,8 @@ Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章�
 `justify` 不在里面，17 章于是是 67 / 61。`label=` 与 `pin=` 判成写法糖之后涨 3：`label
 distance=5mm` 那例（三个标注）、`pin=60:$q_0$` 那例、`pin distance=1cm` 那例（三个引脚）。
 带方括号选项的五例（`[red]`、`[centered]`、`[name=…]`）与 `every label` / `absolute` /
-`every pin edge` 那五例仍在缺口，缺的是标注自己的样式。量中心（`(名字.center 方位 数)`）之后
+`every pin edge` 那五例当时仍在缺口，缺的是标注自己的样式；这一轮把那张选项表收了，见下面
+那两段。量中心（`(名字.center 方位 数)`）之后
 涨 2：`above=1cm of` 那串与 `node distance=5mm` 那一串（两串都是三个框）现在写得出来，
 量的是中心距，与 `on grid` 打开时同图。`base` 那三个锚点落地之后涨 1：`base left` / `base
 right` 那例（上排两个 `right=of`，下排两个 `base right=of`），两排的差别只在基线，而框现在
@@ -387,6 +392,21 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 这些不是「同一样东西的另一种写法」：径向的 `path fading` 是另一条坡（直的四个方向已收，
 写出端一层掩膜），`shading=radial` 要第二种 paint server，外部图片要一个读图的一端。
 
+标注的选项表落地之后，`The Label Option` 那 7 例重数成 5 / 2，`The Pin Option` 那 5 例是
+4 / 1。画得出的：`label distance=5mm` 那三个（本来就画得出）、手册第 251 页那个七段字的圆
+（`[below]` 写成 `anchor=north`，`[centered]` 只有一行时没有分别，七段落法与印出来那张逐段
+对得上）、`[red]center:R`（`rect … rotate=90 label=[#ff0000]center:"R"`，R 跟着形状转过
+90°，与第 251 页那张一样）、`[red]above:X`（`label=[#ff0000]north:"X"`）、
+`[name=label node]above left:$a,b$`（`labelmath=[name=la]north_west:"a,b"` 之后写
+`line (la) +(1,1)`，线从那个盒子的中心起笔）；引脚那侧是 `pin edge={blue,thick}`（第 253 页
+那张，写成 `pin=[pinedge={stroke=#0000ff width=thick}]east:"X"`：线是蓝的、0.8pt 宽，字仍是
+黑的）与 `pin edge={<-,shorten <=1pt}`（`pinedge={arrow="<-" shorten=2.11}`：尖在边框那一头
+朝形状，`shorten` 让它离开画出来的那道边，与第 253 页那张对过）。剩下三例各缺一样：
+`absolute` 那两张（第 250 页）的标注外面各有一个红框，这里没有给标注画框的键，第二张还
+把角量在纸面上（这两张以前记在能画里，按 `transform shape` 与"把角改写"算的；复看时那个
+红框补不上，改记缺口）；`every pin edge` 那例（第 252 页）的线是 `decoration={snake}` 的蛇形，
+这里只有 `zigzag`。17 章因此是 92 / 36。
+
 ## 17 章按小节
 
 | 小节 | 例 | 同图能画 | 不在语言里 |
@@ -408,8 +428,8 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
 | Placing Nodes on a Line or Curve Explicitly | 13 | 13 | 0 |
 | Placing Nodes on a Line or Curve Implicitly | 1 | 1 | 0 |
 | The Label and Pin Options: Overview | 2 | 2 | 0 |
-| The Label Option | 7 | 3 | 4 |
-| The Pin Option | 5 | 2 | 3 |
+| The Label Option | 7 | 5 | 2 |
+| The Pin Option | 5 | 4 | 1 |
 | The Quotes Syntax | 10 | 0 | 10 |
 | Using Nodes as Coordinates | 1 | 1 | 0 |
 | Edge: Basic Syntax | 4 | 4 | 0 |
@@ -430,15 +450,16 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
   `text width=` 与折行已经落地，`text height=` / `text depth=` 也落地，`flush left` /
   `flush right` / `flush center` 用 `align=` 加宽度写出来是同一张图。
 - **边的算子**：`edge` 上的引号（5）。
-- **标注的选项表**：`label={[red]…}` / `{[centered]…}` / `{[name=…]…}`（5）、`every label` 与
-  `absolute`（2）、`every pin edge` 与 `pin edge=`（3）、引号写法的 label（10）。键本身
-  （`label=` `pin=` `label distance=` `pin distance=`）已经收了。
+- **标注的两层样式与画框**：`every label` / `every pin edge`（3：`absolute` 那两张要
+  `every label/.style={draw,red}` 画一个红框，`every pin edge` 那例要一条蛇形的线）、
+  `absolute`（2 里的第二张）、`centered`（只有两行才有分别）、引号写法的 label（10）。
+  选项表本身（`[red]` `[name=…]` `[anchor=…]` `pindistance=` `pinedge=`）这一轮收了。
 - **别的**：`foreach` 自己（2）、`execute at begin node`（1）。
 
 「字的排版」那 6 例（手写 `\\` 断行那几例）以前要一个框加两条 `text` 才拼得出来，现在一条
 `rect … text="a\nb" align=…` 就够；账不因为这件事动，因为画出来的是同一张图。
 
-能画的 88 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
+能画的 92 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
 路径上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处正是
 `docs/topics/nodes.md` 的三节；边与路径本身在 `paths.md` 里。
 

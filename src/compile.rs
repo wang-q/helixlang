@@ -2160,7 +2160,7 @@ impl Compiler {
                 // The face, size, cut and colour are read again because the
                 // labels hung on this shape are set from them
                 // (`push_marks`), and `node_in` keeps them to itself.
-                let look = MarkLook {
+                let mut look = MarkLook {
                     size: keys.num("font", &mut self.diags).unwrap_or(12.0),
                     face: keys.face(&mut self.diags),
                     cut: keys.cut(&mut self.diags),
@@ -2168,11 +2168,13 @@ impl Compiler {
                         .color("color", &mut self.diags)
                         .flatten()
                         .unwrap_or_else(palette::text),
+                    label_gap: 0.0,
+                    pin_gap: 0.0,
                 };
-                let label_gap = keys.num("labeldistance", &mut self.diags).unwrap_or(0.0);
-                let pin_gap = keys
+                look.label_gap = keys.num("labeldistance", &mut self.diags).unwrap_or(0.0);
+                look.pin_gap = keys
                     .num("pindistance", &mut self.diags)
-                    .unwrap_or_else(|| look.pin_gap(font));
+                    .unwrap_or_else(|| look.default_pin_gap(font));
                 let marks = keys.marks(&["label", "labelmath", "pin", "pinmath"]);
                 for name in [
                     "text", "math", "font", "inset", "cut", "face", "align", "textwidth",
@@ -2284,7 +2286,7 @@ impl Compiler {
                         let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
                         let shape = span_shape(mid, half, gx, kind, k.lines, sep(xf, &k), tilt);
                         self.name_late(late, shape);
-                        self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
+                        self.push_marks(marks, &shape, font, look, gx.degrees());
                     } else {
                         let pa = self.point(&pts[0], xf, line);
                         let pb = self.point(&pts[1], xf, line);
@@ -2306,7 +2308,7 @@ impl Compiler {
                             0.0,
                         );
                         self.name_late(late, shape);
-                        self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
+                        self.push_marks(marks, &shape, font, look, xf.degrees());
                     }
                     return;
                 }
@@ -2344,7 +2346,7 @@ impl Compiler {
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
                 let shape = span_shape(mid, half, gx, kind, k.lines, sep(xf, &k), tilt);
                 self.name_late(late, shape);
-                self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
+                self.push_marks(marks, &shape, font, look, gx.degrees());
             }
             Stmt::Ellipse { pts, fit, keys, .. } => {
                 let line = stmt.line();
@@ -2376,7 +2378,7 @@ impl Compiler {
                         msg: "椭圆没有边框角：`borderrotate=` 只转多边形，要转写 `rotate=`".into(),
                     });
                 }
-                let look = MarkLook {
+                let mut look = MarkLook {
                     size: keys.num("font", &mut self.diags).unwrap_or(12.0),
                     face: keys.face(&mut self.diags),
                     cut: keys.cut(&mut self.diags),
@@ -2384,11 +2386,13 @@ impl Compiler {
                         .color("color", &mut self.diags)
                         .flatten()
                         .unwrap_or_else(palette::text),
+                    label_gap: 0.0,
+                    pin_gap: 0.0,
                 };
-                let label_gap = keys.num("labeldistance", &mut self.diags).unwrap_or(0.0);
-                let pin_gap = keys
+                look.label_gap = keys.num("labeldistance", &mut self.diags).unwrap_or(0.0);
+                look.pin_gap = keys
                     .num("pindistance", &mut self.diags)
-                    .unwrap_or_else(|| look.pin_gap(font));
+                    .unwrap_or_else(|| look.default_pin_gap(font));
                 let marks = keys.marks(&["label", "labelmath", "pin", "pinmath"]);
                 for name in [
                     "text", "math", "font", "inset", "cut", "face", "align", "textwidth",
@@ -2477,7 +2481,7 @@ impl Compiler {
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
                 let shape = span_shape(mid, half, gx, ShapeKind::Ellipse, k.lines, sep(xf, &k), 0.0);
                 self.name_late(late, shape);
-                self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
+                self.push_marks(marks, &shape, font, look, gx.degrees());
             }
             Stmt::Grid {
                 a, b, step, keys, ..
@@ -2631,7 +2635,7 @@ impl Compiler {
                         });
                     }
                 }
-                let look = MarkLook {
+                let mut look = MarkLook {
                     size: keys.num("font", &mut self.diags).unwrap_or(12.0),
                     face: keys.face(&mut self.diags),
                     cut: keys.cut(&mut self.diags),
@@ -2639,11 +2643,13 @@ impl Compiler {
                         .color("color", &mut self.diags)
                         .flatten()
                         .unwrap_or_else(palette::text),
+                    label_gap: 0.0,
+                    pin_gap: 0.0,
                 };
-                let label_gap = keys.num("labeldistance", &mut self.diags).unwrap_or(0.0);
-                let pin_gap = keys
+                look.label_gap = keys.num("labeldistance", &mut self.diags).unwrap_or(0.0);
+                look.pin_gap = keys
                     .num("pindistance", &mut self.diags)
-                    .unwrap_or_else(|| look.pin_gap(font));
+                    .unwrap_or_else(|| look.default_pin_gap(font));
                 let marks = keys.marks(&["label", "labelmath", "pin", "pinmath"]);
                 // `min=` stays: it is read into the box below, and only the
                 // label's own keys are `node_in`'s.
@@ -2741,7 +2747,7 @@ impl Compiler {
                 // the radius along the frame's own axes.
                 let shape = span_shape(c, (r, r), xf, ShapeKind::Circle, k.lines, sep(xf, &k), 0.0);
                 self.name_late(late, shape);
-                self.push_marks(marks, &shape, font, look, label_gap, pin_gap);
+                self.push_marks(marks, &shape, font, look, xf.degrees());
             }
             Stmt::Text { at, text, keys, .. } => {
                 let line = stmt.line();
@@ -4641,14 +4647,17 @@ impl Compiler {
         shape: &Shape,
         font: &Font,
         look: MarkLook,
-        label_gap: f32,
-        pin_gap: f32,
+        turn: f32,
     ) {
         for k in marks {
             let pin = k.name.starts_with("pin");
             let is_math = k.name.ends_with("math");
-            let (seat, words) = match mark_value(&k) {
-                Ok(pair) => pair,
+            let Mark {
+                seat,
+                words,
+                opts: mark_keys,
+            } = match mark_value(&k) {
+                Ok(mark) => mark,
                 Err(msg) => {
                     self.diags.push(Diag {
                         line: k.line,
@@ -4669,6 +4678,11 @@ impl Compiler {
                 });
                 continue;
             }
+            let mut opts = self.mark_opts(mark_keys, pin, &k);
+            let mut look = look;
+            if let Some(c) = opts.color {
+                look.color = c;
+            }
             let (on, away, dir) = match seat {
                 Seat::Center => (shape.center, "center", (0.0, 0.0)),
                 Seat::Ray(deg) => {
@@ -4687,64 +4701,209 @@ impl Compiler {
                     (p, face_away(deg), dir)
                 }
             };
-            let gap = if pin { pin_gap } else { label_gap };
+            let gap = if pin {
+                opts.gap.unwrap_or(look.pin_gap)
+            } else {
+                look.label_gap
+            };
             let at = P::new(on.x + dir.0 * gap, on.y + dir.1 * gap);
             if pin {
+                let (style, trim) = match opts.edge.take() {
+                    Some(edge) => edge,
+                    None => (
+                        Style {
+                            stroke: Some(text_dim()),
+                            ..Style::default()
+                        },
+                        0.0,
+                    ),
+                };
+                // `shorten=` on the edge bites the near end — the end that
+                // stays on the border — so a tip written there stands clear of
+                // the shape it points at.
+                let from = P::new(on.x + dir.0 * trim, on.y + dir.1 * trim);
                 self.push(Item::Line {
-                    pts: vec![on, at],
+                    pts: vec![from, at],
                     closed: false,
-                    style: Style {
-                        stroke: Some(text_dim()),
-                        ..Style::default()
-                    },
+                    style,
                 });
             }
-            let Some((anchor, valign)) = anchor_pair(away) else {
-                continue;
+            let (anchor, valign) = match opts.anchor {
+                Some(pair) => pair,
+                None => match anchor_pair(away) {
+                    Some(pair) => pair,
+                    None => continue,
+                },
             };
-            if is_math {
+            let item = if is_math {
                 match math::typeset(&words, look.size, look.color, MathStyle::Inline) {
-                    Ok(set) => {
-                        let pos = P::new(
+                    Ok(set) => Item::Math {
+                        pos: P::new(
                             at.x,
                             at.y + valign.shift_math(
                                 set.metrics.ascent,
                                 set.metrics.descent,
                                 half_ex(look.face, font, look.size),
                             ),
-                        );
-                        self.push(Item::Math {
-                            pos,
-                            anchor,
-                            latex: words,
-                            size: look.size,
-                            color: look.color,
-                            style: MathStyle::Inline,
-                            metrics: set.metrics,
-                            parts: set.parts,
+                        ),
+                        anchor,
+                        latex: words,
+                        size: look.size,
+                        color: look.color,
+                        style: MathStyle::Inline,
+                        metrics: set.metrics,
+                        parts: set.parts,
+                    },
+                    Err(why) => {
+                        self.diags.push(Diag {
+                            line: k.line,
+                            col: k.col,
+                            msg: format!("`{}` 的公式排不出来：{why}", k.name),
                         });
+                        continue;
                     }
-                    Err(why) => self.diags.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: format!("`{}` 的公式排不出来：{why}", k.name),
+                }
+            } else {
+                Item::Text {
+                    pos: P::new(
+                        at.x,
+                        at.y + valign.shift(look.face, look.size, font, 1),
+                    ),
+                    anchor,
+                    text: words,
+                    size: look.size,
+                    color: look.color,
+                    face: look.face,
+                    cut: look.cut,
+                    // A label is one of the shape's words: the frame's turn
+                    // reaches it the same way it reaches the words inside the
+                    // shape (`rotate=90` on the shape turns the `R` written at
+                    // its center — the manual's `transform shape` example).
+                    rotate: turn,
+                    text_length: None,
+                }
+            };
+            // `name=` on a mark names the box those words sit in, so a later
+            // statement can hang from `(名字.north)`: TikZ's
+            // `label={[name=label node]…}`. The entry carries the same numbers
+            // the ink does — the em box, not the drawn glyphs.
+            if let Some(name) = opts.name.take()
+                && let Some(ink) = item_bounds(&item, font)
+            {
+                self.names.insert(name, Place::Shape(box_shape(ink)));
+            }
+            self.push(item);
+        }
+    }
+
+    /// The options in front of a mark's words: TikZ's `label={[red]…}`.
+    ///
+    /// A mark is a node in TikZ — `label` and `pin` run `node` again — so its
+    /// options are a node's: an ink, an anchor of its own, a name, and for a pin
+    /// the look of the line it hangs by. This language gives a node no option
+    /// list (a shape is a statement), so what a mark needs of one is read here,
+    /// and what is left over is reported like any statement's leftover key.
+    fn mark_opts(&mut self, opts: Vec<Key>, pin: bool, k: &Key) -> MarkOpts {
+        let mut out = MarkOpts::default();
+        if opts.is_empty() {
+            return out;
+        }
+        let mut keys = Keys::new(opts);
+        // A bare palette word is the words' ink: TikZ writes `[red]`, and the
+        // word stands where a key would.
+        let mut bare: Option<(String, u32)> = None;
+        keys.items.retain(|key| {
+            if key.value.is_none()
+                && bare.is_none()
+                && palette::get(split_alpha(&key.name).0).is_some()
+            {
+                bare = Some((key.name.clone(), key.line));
+                false
+            } else {
+                true
+            }
+        });
+        if let Some((name, line)) = bare {
+            out.color = ink_named(&name, line, &mut self.diags);
+        }
+        if let Some(key) = keys.take("color") {
+            match color_of(&key, &mut self.diags) {
+                Some(Some(c)) => out.color = Some(c),
+                Some(None) => self.diags.push(Diag {
+                    line: key.line,
+                    col: key.col,
+                    msg: format!("`{}` 的字总要一个颜色：`color=none` 没有意思", k.name),
+                }),
+                // `color_of` has already said what is wrong with the value.
+                None => {}
+            }
+        }
+        if keys.items.iter().any(|key| key.name == "anchor") {
+            out.anchor = Some(keys.anchor(&mut self.diags));
+        }
+        if let Some(key) = keys.take("name") {
+            match key.value {
+                Some(Value::Ident(word)) => out.name = Some(word),
+                _ => self.diags.push(Diag {
+                    line: key.line,
+                    col: key.col,
+                    msg: "`name=` 后面要一个标识：这个盒子只用来写 `(名字.方位)`"
+                        .to_string(),
+                }),
+            }
+        }
+        if let Some(key) = keys.take("pindistance") {
+            if !pin {
+                self.diags.push(Diag {
+                    line: key.line,
+                    col: key.col,
+                    msg: "`pindistance=` 只给 `pin=`：`label=` 的距离写在语句上（`labeldistance=`）"
+                        .to_string(),
+                });
+            } else {
+                match key.value {
+                    Some(Value::Num(n)) => out.gap = Some(n as f32),
+                    _ => self.diags.push(Diag {
+                        line: key.line,
+                        col: key.col,
+                        msg: "`pindistance=` 要一个数：这条细线多长".to_string(),
                     }),
                 }
-                continue;
             }
-            let pos = P::new(at.x, at.y + valign.shift(look.face, look.size, font, 1));
-            self.push(Item::Text {
-                pos,
-                anchor,
-                text: words,
-                size: look.size,
-                color: look.color,
-                face: look.face,
-                cut: look.cut,
-                rotate: 0.0,
-                text_length: None,
-            });
         }
+        if let Some(key) = keys.take("pinedge") {
+            if !pin {
+                self.diags.push(Diag {
+                    line: key.line,
+                    col: key.col,
+                    msg: "`pinedge=` 只给 `pin=`：`label=` 没有那条细线".to_string(),
+                });
+            } else {
+                match key.value {
+                    Some(Value::Keys(list)) => {
+                        let mut line = Keys::new(list);
+                        let mut style = Style {
+                            stroke: Some(text_dim()),
+                            ..Style::default()
+                        };
+                        apply_style_keys(&mut style, &mut line, &mut self.diags);
+                        // `shorten=` is not a style key: it says how much of
+                        // the line to leave out, which is geometry.
+                        let trim = line.num("shorten", &mut self.diags).unwrap_or(0.0);
+                        self.report_leftovers(&line);
+                        out.edge = Some((style, trim));
+                    }
+                    _ => self.diags.push(Diag {
+                        line: key.line,
+                        col: key.col,
+                        msg: "`pinedge=` 要一组键：`pinedge={stroke=blue width=thick}`"
+                            .to_string(),
+                    }),
+                }
+            }
+        }
+        self.report_leftovers(&keys);
+        out
     }
 
     /// `size=`, `anchor=` and `pad=`, read through `style=` chains and without a
@@ -6154,7 +6313,7 @@ impl MarkLook {
     /// nothing: TikZ's `pin distance` is `3ex`
     /// (`pgfmanual-en-tikz-shapes.tex:2323`), three x-heights of the font the
     /// words are set in.
-    fn pin_gap(self, font: &Font) -> f32 {
+    fn default_pin_gap(self, font: &Font) -> f32 {
         3.0 * self.face.x_height(font) * self.size
     }
 }
@@ -6194,20 +6353,39 @@ fn seat_word(word: &str) -> Option<Seat> {
     })
 }
 
+/// The place, the words and the options of one `label=` / `pin=` key.
+struct Mark {
+    /// Where the words sit on the shape.
+    seat: Seat,
+    /// What they say.
+    words: String,
+    /// The keys written in front of the place, `[red]` and its neighbours.
+    opts: Vec<Key>,
+}
+
 /// The place and the words of one `label=` / `pin=` key.
 ///
-/// Two forms are read: a place and a string (`north:"A"`, `60:"q"`), and a
-/// string alone (`"A"`), which is TikZ's default position, above (`north`).
-fn mark_value(k: &Key) -> Result<(Seat, String), String> {
+/// Three forms are read: a place and a string (`north:"A"`, `60:"q"`), a string
+/// alone (`"A"`), which is TikZ's default position, above (`north`), and either
+/// of those behind a list of options (`[red]north:"A"`).
+fn mark_value(k: &Key) -> Result<Mark, String> {
     let Some(value) = &k.value else {
         return Err(format!(
             "`{}` 要一个位置和一段字：写成 `north:\"A\"` 或 `60:\"A\"`",
             k.name
         ));
     };
+    let (opts, value): (Vec<Key>, &Value) = match value {
+        Value::Opts(opts, rest) => (opts.clone(), rest),
+        other => (Vec::new(), other),
+    };
     // TikZ's `label=$s$` names no place: the default is above.
     if let Value::Str(words) = value {
-        return Ok((Seat::Word("north", 90.0), words.clone()));
+        return Ok(Mark {
+            seat: Seat::Word("north", 90.0),
+            words: words.clone(),
+            opts,
+        });
     }
     let Value::Beside(at, text) = value else {
         return Err(format!(
@@ -6231,7 +6409,11 @@ fn mark_value(k: &Key) -> Result<(Seat, String), String> {
     let Value::Str(words) = &**text else {
         return Err(format!("`{}` 的冒号后面要一个引号里的字符串", k.name));
     };
-    Ok((seat, words.clone()))
+    Ok(Mark {
+        seat,
+        words: words.clone(),
+        opts,
+    })
 }
 
 /// Which side of its own box a label turns to the shape, for a mark pushed out
@@ -6282,6 +6464,31 @@ struct MarkLook {
     face: Face,
     cut: Cut,
     color: Rgba,
+    /// `labeldistance=`: how far a label's words sit from the border.
+    label_gap: f32,
+    /// `pindistance=`: the same for a pin's words, `3ex` unless written.
+    pin_gap: f32,
+}
+
+/// What one mark's own options say — TikZ's `label={[red]above:X}`.
+///
+/// Empty for a mark written without them, which is most of them; every field
+/// then answers "as the statement says".
+#[derive(Default)]
+struct MarkOpts {
+    /// The words' ink, from a bare palette word or `color=`.
+    color: Option<Rgba>,
+    /// Which side of its own box the words turn to the shape. TikZ's
+    /// `label={[below]180:…}` sets it with a placement key; here it is the
+    /// same `anchor=` a `text` reads.
+    anchor: Option<(Anchor, VAlign)>,
+    /// A name for the words' box, so `(名字.north)` reads where they sit.
+    name: Option<String>,
+    /// `pindistance=`: this pin's own reach.
+    gap: Option<f32>,
+    /// `pinedge={…}`: the look of the line the pin hangs by, and how much of
+    /// its near end `shorten=` leaves out.
+    edge: Option<(Style, f32)>,
 }
 
 /// The ink of a pin's hairline. TikZ's `every pin edge` is `help lines`, which
@@ -7597,7 +7804,7 @@ fn mapped(item: Item, xf: Xf) -> Item {
 }
 
 /// Every key the language accepts, for the "did you mean" hint.
-pub const KEY_NAMES: [&str; 74] = [
+pub const KEY_NAMES: [&str; 76] = [
     "stroke",
     "fill",
     "pattern",
@@ -7668,6 +7875,8 @@ pub const KEY_NAMES: [&str; 74] = [
     "pin",
     "pinmath",
     "pindistance",
+    "pinedge",
+    "shorten",
     "shadow",
     "shadowscale",
     "fading",

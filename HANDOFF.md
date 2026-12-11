@@ -1,8 +1,9 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做的是 15 章 `path fading` 的四个方向：一句自己的墨沿一边淡掉，写出端一层掩膜。
-15 章 67 / 8 → 68 / 7。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮做的是标注自己的选项表：`label=[red]north:"X"` 那串方括号里的键（颜色、`anchor=`、
+`name=`、`pindistance=`、`pinedge=`）。17 章 88 / 40 → 92 / 36。仓库没有远端，历史都在本地，
+commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -37,7 +38,12 @@
   text="state" lower="output"`，下半段自带 `lowermath=` 与 `lowerfont=` / `lowercut=` /
   `lowerface=` / `lowercolor=`（§2.5「拆开的圆」）。
 - **标注**：`label=` / `labelmath=` / `pin=` / `pinmath=`，位置写角度或方位名，字自己朝外；
-  `labeldistance=` / `pindistance=`（默认 `3ex`，随字号走）。
+  `labeldistance=` / `pindistance=`（默认 `3ex`，随字号走）。值前面还能写一串自己的键
+  （§2.5「标注自己的样子」）：一层墨（裸的调色板名或 `#rrggbb`，也可以 `color=`）、
+  `anchor=`（换掉朝外那一边，手册的 `[below]` 就是 `anchor=north`）、`name=`（那段字的盒子
+  进形状表，能写 `(名字.north)`）、`pindistance=`（这一支引脚自己的长度）、
+  `pinedge={…}`（那条细线的 `stroke=` / `width=` / `arrow=`，另加 `shorten=` 从靠形状的
+  那一头留出一段）。标注的字跟着形状转，公式标注不转。
 - **箭头**：`arrow=` 的四个词，或引号里的 TikZ 样式：十六支形——十一支箭头（`to`、`Stealth`、
   `Latex`、`Triangle`、`Kite`、`Bar`、`Circle`、`Bracket`、`Hooks`、`Implies`、`_`）与五支链尾
   （`Butt Cap`、`Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`），一端最多四个，
@@ -76,39 +82,36 @@
 
 ## 这一轮
 
-**`fading=` 落地：一句自己的墨沿一边淡掉，15 章第 189 页那一例划掉。**
+**标注自己的选项表落地：`label=[red]north:"X"`，17 章两小节划掉四例。**
 
-- 四个方向 `south` / `north` / `east` / `west` 取自 fadings 库那四支坡
-  （`libraries/pgflibraryfadings.code.tex:18-38`），`none` 是"这一句不淡"，`fadingangle=` 是
-  它的 `fading angle`（`rotate=` 的读法，逆时针）。
-- 坡铺在这句**墨**的框上（`item_bounds`：几何加上半个线宽，没描边就不加），与 PGF 给描过的
-  路径铺淡出时算的是同一个框（`pgfcoretransparency.code.tex:219-252`）。框里量到的是一条
-  直线：近的一边全无、远的一边全有、正中一半——库里两头那四分之一的平段落在框外，PGF 让框
-  落在 25bp 与 75bp 上（`:176-206`）。
-- 转角转在铺开之前，所以宽高不等的框上斜着的坡会被拉歪。手册第 189 页那张 PDF 里
-  `fading angle=45` 的矩阵 `0.6037 1.00615 -0.6037 1.00615` 正好是 `diag(w/50,h/50)·R(45)`，
-  这里的式子逐项对上。
-- 写出端：这一句整句包进 `<g mask="url(#…)">`，`<defs>` 里一条 `<linearGradient>`（白到黑，
-  `userSpaceOnUse`）与一条 `<mask>`（范围是框的两倍，尖与半个线宽不被切掉）。不能改成把
-  alpha 乘进填充：描边与图案没有透明度的渐变。
-- `text` / `math` / `row` / `point` 报"没有可以罩住的形状"；`fadingangle=` 单独写报错。
-- `Item::style` / `Item::style_mut` 收进 `ir.rs`（编译期与写出端共用一张表），
-  `compile::item_bounds` 提成 `pub(crate)` 给写出端量同一个框。
-- 账：15 章 67 / 8 → 68 / 7（`Doing Multiple Actions on a Path` 4 / 2 → 5 / 1）。第 188 页
-  第四个仍缺：它要径向的两支淡出与两块没有的瓦片。
-- 文档：`HELIXLANG.md` §2.3 / §2.7 / §4.1 / §5.3、`DESIGN.md` 新节「淡出」+ 核对四行 +
-  「还没有的」一条 + 两处旧说法改口、`topics/paths.md` 新卡「淡出」、09、HANDOFF。测试
-  `tests/fading.rs` 17 条。
+- 值前面一串方括号里空格分开的键，只对这一个标注生效：一层墨（裸的调色板名、`#rrggbb`，或
+  `color=`）、`anchor=`（那十五个词里的一个，换掉"背对形状"那一边）、`name=`（这段字的盒子
+  进形状表）、`pindistance=` 与 `pinedge={…}`（只给 `pin`）。`pinedge` 收的是线的那几个键
+  （`stroke=` `width=` `arrow=`）加一个 `shorten=`。
+- 解析器两个新值：`Value::Opts`（`[键…]` 在值前面）与 `Value::Keys`（`{键…}` 当一个值，给
+  `pinedge=` 用）。括号里的键与语句的键同一种写法：空格分开，不是逗号。`pinedge` 与
+  `shorten` 补进了 `KEY_NAMES`（74 → 76），错拼时才有"是不是 `…`"那一句。
+- `name=` 量的是墨的同一个盒子（`item_bounds` 的 `Text` 那一支），名字在写完这一句之后才进
+  表，与 `group name=` 一样。
+- 顺手改了一条旧行为：标注的字现在跟着形状的角走（`rotate=90` 的框里，`center` 上的字也转
+  90°）。TikZ 要写 `transform shape`，这里 `rotate=` 本来就是那个意思；没有一张旧图受影响
+  （测试与金样都过）。
+- 账：`The Label Option` 3 / 4 → 5 / 2，`The Pin Option` 2 / 3 → 4 / 1，17 章 88 / 40 →
+  92 / 36。`absolute` 那两张从能画改记缺口：标注外面那个红框这里画不出。
+- 文档：`HELIXLANG.md` §2.5（新小节与键表两行）、`DESIGN.md` 新节「标注自己的选项」+ 核对
+  三行 + 「还没有的」改口、`topics/nodes.md` 新卡「标注自己的样子」（`HXS_FILL` 出）、09、
+  HANDOFF。测试 `tests/mark_opts.rs` 13 条（含"去掉花括号"那一句）。
 
 ## 还差的
 
 - **15 章剩下的七例**：`tips` 与箭头形状（2）、`shading=radial`（1，那一行不在
   `codeexample` 里，做出来一例不涨）、页面级的 clip 与 fading（2）、径向的 `path fading`
-  （1，`circle with fuzzy edge` 与 `fuzzy ring`，还连带两块瓦片）、外部图片（1）。
-- **径向的淡出没有**：`circle with fuzzy edge 10|15|20 percent` 与 `fuzzy ring 15 percent`
-  是另一条坡（圆心不动，45% 到 50% 的半轴之间落到全无；`fuzzy ring` 再窄一圈）。影子里那层
-  淡出（`Paint::Fade`）只是它的一处用法，不是同一个键。
-- **`paths` 的三样收不了**：`arrow=`、`zigzag`、`name=`。
+  （1，还连带两块瓦片）、外部图片（1）。
+- **标注还差三处**：给标注画一个框（`draw`，第 250 页那两张靠它）、`every label` /
+  `every pin edge` 两层默认样式、`absolute`（角量在纸面上）。`centered` 只有两行才有分别。
+- **引号写法（10 例 + `edge` 上的 5 例）**：有了选项表之后，`"my label"` 那一串写成
+  `label=[red]"my label"` 就是同一张画，所以它可能也是写法糖；先照 `edge` 那一组的口径核一遍
+  再定。
 - **`[relative]` 之外 13 章那五处都是机制**：barycentric、`(名字.tangent cs:…)`、自定义坐标系、
   通用交点、把 `turn` 写进 `arc` 与 `curve` 的控制点。
 - **14 章 `current subpath start`（1）**：一个坐标层的名字，与 `let` 同一族。
@@ -120,13 +123,7 @@
 - **另几个输出模型**：`remember picture` 与 `current page`（8）、页面级 fading（2）、动画（1）、
   外部图片（1）、图案库其余十七种（20 种收了 3）。
 - **`paths` 的影子不跟 `opacity=` 淡**（与别的图元同一条），**`point` 不查样式键**、
-  **`KEY_NAMES` 漂了**：这一轮顺手补了 `fading` 与 `fadingangle` 两个，`shape=`、
-  `borderrotate=`、`split=`、`textwidth=` 仍不在表里。
-- **标注的选项表（20）与边的引号（5）**、**`foreach` 自己（2）**、**`align=justify`（1）**、
-  **`tabular`**、**`text` 这个锚点**、**尖不进包围盒**、**实心尖不裁线**、**`cap angle=`**、
-  **`ex` 还没进变量表**、**组的 `rotate=` 转不动图案**、**梯形的两个角度键**、
-  **`above=` / `below=` 与 TikZ 同名不同义**、**一 stroke 里 line 接 curve 的接缝与圆角**：
-  都还在，判过的不重开。
+  **`KEY_NAMES` 漂了**：`shape=`、`borderrotate=`、`split=`、`textwidth=` 仍不在表里。
 - **`HELIXLANG.md` §9.1 那两条与现在 PDF 的口径对不上**（都还写着"等 `pdf.rs`"）。
 - **`HELIXLANG.md` §3.1 与 09 的账里还写着"1pt = 4/3、1mm = 3.78"**，而代码里是
   `PT = 60×2.54/72.27`（1pt = 2.1088 px）、`MM = 6`。两处旧数要不要改，先定哪一边是对的。
@@ -134,12 +131,16 @@
 
 ## 下一轮的候选
 
-15 章里能挑的是径向的 `path fading`（1 例，第 188 页第四个）：`circle with fuzzy edge 15
-percent` 就是影子那个 `Paint::Fade` 的径（85% 实色、到边归零），`fuzzy ring 15 percent` 再窄
-一圈、中间一圈是实色；难在那张图还要 `horizontal lines light blue` 与 `crosshatch dots
-light steel blue` 两块瓦片，做淡出也仍画不出那一例。要涨这一例就得连瓦片一起做。
+先核 17 章那 15 例引号写法：选项表落地之后它们可能一例不缺（写成 `label=[red]"…"`），核完账
+就动，不动代码。
 
-也可以转去 13 章那五处机制，或 17 章的 `remember picture`（8 例，要先把图与页的坐标分开）。
+要真涨一例的是 15 章径向的 `path fading`（第 188 页第四个），但它要连两块瓦片
+（`horizontal lines`、`crosshatch dots`）一起做，一轮装不下；也可以只做径向那两支坡
+（`circle with fuzzy edge` 与 `fuzzy ring`，与影子的 `Paint::Fade` 同一条径），先把 `fading=`
+的第二个值收进来。
+
+也可以给标注补一个画框的键（`draw` + `inner sep`，第 250 页那两张就齐了），或者转去 17 章的
+`remember picture`（8 例，要先把图与页的坐标分开）。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
@@ -153,7 +154,7 @@ light steel blue` 两块瓦片，做淡出也仍画不出那一例。要涨这�
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那九条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 188 --panels          # 对照手册时
+$ python tools/manual.py 251 --panels          # 对照手册时
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -165,8 +166,6 @@ $ python tools/manual.py 188 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`libraries/pgflibraryfadings.code.tex:18-38`、
-  `basiclayer/pgfcoretransparency.code.tex:176-206`、`:219-252`、
-  `frontendlayer/tikz/tikz.code.tex:553-581`、`:2247-2261`、`pgfmanual-en-tikz-actions.tex:1408-1415`，
-  以及手册第 189 页内容流里那两个矩阵。都在 `DESIGN.md` 的核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-shapes.tex:2170`（`label` 的选项表）、`:2309`、`:2344-2373`
+  （`pin edge`），以及手册第 250–253 页那几张图。都在 `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

@@ -644,7 +644,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `align` | `left` / `center` / `right`（形状里的 `text=`）：几行字靠墨盒的哪一边；一行时没有分别 | `center` |
 | `textwidth` | 数（仅形状里的 `text=`，逻辑像素）：这一列排多宽，TikZ 的 `text width`。超出去就折行，框宽 = 它 + 两边各一份 `inset`；一个词比它宽时报错并给出它要多少 | 无（不写即按最宽的一行撑开） |
 | `textheight` / `textdepth` | 数（仅形状里的字，逻辑像素，不小于 0）：字盒的高与深，TikZ 的 `text height` / `text depth`。写下的数换掉量出来的那一份，框按新盒子加 `inset` 长，字坐在盒子的下沿；高换掉整块字的高度，行距不再另加；`minh=` 托的是框，两者取大的 | 无（不写即按排出来的量） |
-| `label` / `labelmath` | `位置:"文字"`（仅 `rect` `circle` `ellipse`）：在边框外挂一段字，TikZ 的 `label=`。位置是 0–360 的角度或九个方位名，不写是 `north`；字的锚自己朝外；`labelmath` 排的是公式 | 无 |
+| `label` / `labelmath` | `[选项…]位置:"文字"`（仅 `rect` `circle` `ellipse`）：在边框外挂一段字，TikZ 的 `label=`。位置是 0–360 的角度或九个方位名，不写是 `north`；字的锚自己朝外；`labelmath` 排的是公式；选项见 §2.5「标注自己的样子」 | 无 |
 | `pin` / `pinmath` | 同上（仅 `rect` `circle` `ellipse`）：另外画一条从边框到字的细线，TikZ 的 `pin=` | 无 |
 | `labeldistance` | 数：标注与边框之间再插多远，TikZ 的 `label distance`；负数往里 | `0` |
 | `pindistance` | 数：`pin` 那条细线多长，TikZ 的 `pin distance` | `3ex`（字号 12 时 19.5） |
@@ -1366,14 +1366,35 @@ circle (300, 80) r=40 math="q_0" pin=60:"q" pinmath=east:"x_1" pindistance=30;
 - `pin` 的细线从边框量到字的那一边，颜色 `text_dim`、线宽是默认线宽。手册的 `every pin edge`
   是 `help lines`（灰、0.2pt），这里的灰是 `text_dim`，线宽不另设。
 - 标注与形状里的字同一副脸：`font=` `cut=` `face=` `color=` 一起过去。不改形状自己的尺寸。
+- 形状自己转了（`rotate=`，或在一组里），标注的字也跟着转：它是这个形状的一段字，与框里的字
+  同一条规矩（TikZ 要写 `transform shape` 才这样，这里 `rotate=` 本来就是那个意思）。公式标注
+  不转，公式本来就不跟着框转（§2.6）。
 - 一条语句可以挂几个标注，按写下的次序排（TikZ 的多个 `label=` 也是这样）。
 
-不收的四样，都指向同一件事——标注没有自己的选项表：
+#### 标注自己的样子
 
+标注在 TikZ 里是又一个 node（`label` 与 `pin` 内部再跑一遍 `node`），所以它收的是 node 的
+选项。位置前面写一串键，方括号里，空格分开——TikZ 的 `label={[red]above:X}`：
+
+```hxs
+circle (100, 80) r=40 text="q" name=c label=[warm]north:"亮" label=[anchor=north]180:"贴";
+circle (300, 80) r=40 text="q" labelmath=[name=la]north_west:"a,b" pin=[pinedge={arrow="<-" shorten=4} pindistance=30]east:"X";
+```
+
+| 键 | 值 | 意思 |
+| --- | --- | --- |
+| 一个颜色名 | 裸的调色板名或 `#rrggbb`，也可以写 `color=` | 这段字的墨（`[red]` 在这里写成 `[#ff0000]` 或 `[warm]`） |
+| `anchor=` | 十五个方位词（与 `anchor=` 同一张表） | 换掉"背对形状"那一边。手册的 `label={[below]180:…}` 是 `anchor=north`：字盒的顶贴在边框点上 |
+| `name=` | 标识 | 这段字的盒子进形状表，后面的语句能从 `(名字.方位)` 起笔 |
+| `pindistance=` | 数（仅 `pin`） | 这一支引脚自己的长度，换掉语句上的那个 |
+| `pinedge=` | 一组键（仅 `pin`），`{stroke=… width=… arrow="…" shorten=…}` | 那条细线的样子：墨、线宽、箭头；`shorten=` 从靠形状的那一头留出一段 |
+
+- 括号里只收上面这五样。`pinedge=` 的那组键读的是线条的键（`stroke=` `width=` `arrow=`），
+  `shorten=` 是几何：从边框那一头留出多远，免得尖压在边框上。
+- `every label` / `every pin edge` 这两层默认样式没有，`label position=` 与 `absolute` 也没有
+  （后者把角量在纸面上，这里一律量在形状自己的框里），`centered` 也不收（标注是一行，靠哪边
+  没有分别）。
 - 标注是**一行**。要两行就另写一条 `text`，锚用那个方位名。
-- `label={[red]above:X}` 那套方括号选项没有；颜色要另写一条 `text`。
-- `every label` / `every pin edge` 这两套样式没有；`pin edge=` 也没有。
-- 给标注起名（`[name=label node]`）没有，`label position=` 与 `absolute` 也没有。
 
 #### 字号、宽度：一句放不放得下，问字体
 

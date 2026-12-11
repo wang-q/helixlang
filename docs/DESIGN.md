@@ -2058,12 +2058,43 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 `label=3` 因此落法不同）——这是一张表，写在每条 `text` 里就是每处都抄一遍。边框点也一样：
 它读的是 `(b.60)` 读的那张表（`Shape::border_at`），所以同一个名字在坐标里与在标注上指一处。
 
-键不收的几样，与别的糖一样：`[red]` `[centered]` `[name=…]` `[pin edge=…]` 那套方括号选项、
-`every label` / `every pin edge` 两套样式、`label position=` 与 `absolute`。它们改的是标注
-自己怎么画（颜色、框、名字、线的样式），那是另一条 `text` / `line` 的事，不是"挂在哪"。
+键不收的几样，与别的糖一样：`every label` / `every pin edge` 两套样式、`label position=` 与
+`absolute`（后者把角量在纸面上，这里一律量在形状自己的框里）。它们改的是整幅图或整条语句的
+默认值，不是某一处标注的样子；某一处要的样子由值前面那串键说（下一节）。
 
 `pindistance` 的默认是 `3ex`，与手册一致：`ex` 现在能从字体里取（见「`mid` 的半个 x 从
 字体里来」），所以它随字号与字面走，12 号字是 19.5、36 号字是 58.6，不再是一个固定数。
+
+### 标注自己的选项：一张小表，读在 `push_marks`
+
+标注在 TikZ 里是又一个 node（`label` 与 `pin` 内部再跑一遍 `node`，
+`pgfmanual-en-tikz-shapes.tex:2170`），所以它收 node 的选项。这门语言里 node 没有选项表：一个
+形状就是一条语句，键是语句的键。于是标注要的那几样另起一张小表，只在这个键的值前面生效：
+`label=[red]north:"X"`。
+
+三处写法与 TikZ 不同，都是这门语言自己的规矩：
+
+- 不要那对花括号。TikZ 的 `label={[red]above:X}` 里括号是给逗号用的；这里的键用空格分开，
+  一个值里不会出现逗号，所以 `[red]` 直接跟在 `=` 后面。
+- `above` 在这里是 `north`。位置与 `anchor=` 都用那十五个方位词，与 `(a.north)` 一张表。
+- `[below]` 写成 `anchor=north`。TikZ 的 `below` 是一个摆放键，效果是把标注的锚换成 `north`；
+  这里没有摆放键，只有 `anchor=`，写出来的数与它一样。
+
+颜色两样写法都收：一个裸的调色板名站在键的位置上（TikZ 的 `[red]` 就是这个），或者写
+`color=`、写颜色字面量。仓库的调色板只有主题色，没有 TikZ 那套 `red` / `blue`，所以手册那
+几例在这里写成 `[#ff0000]` 或 `[warm]`——判的是那张画，不是那个词。
+
+`name=` 让那段字的盒子进形状表，用的是墨量出来的同一个盒子（`item_bounds` 的 `Text`
+那一支，与 `group name=` 同一份量法），所以 `(名字.north)` 与围住这段字的框是同一条边。
+名字在这一句**写完之后**才进表，与 `group name=` 一样：写在它上面的语句看不见它。
+
+`pinedge=` 收一组花括号里的键，那是**一条线**的键（`stroke=` `width=` `arrow=`），另加一个
+`shorten=`。后者不进样式表，因为它不是线的样子而是几何：从边框那一头留出多远。手册那两例的
+`pin edge={blue,thick}` 与 `pin edge={<-,shorten <=1pt}` 就是这两半。
+
+标注的字跟着形状转。TikZ 里这要写 `transform shape`，而这里的 `rotate=` 本来就是"转这个形
+状连同它的字"，所以标注（形状的一段字）跟着转是同一条规矩，不是新的一条。公式标注不转：
+`Item::Math` 没有转角，`math` 语句在组里也不转。
 
 ### TikZ 的 62 个库去向
 
@@ -2087,8 +2118,9 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 
 - 尖算进图的尺寸。包围盒现在只量墨（描边与填充），尖画在框外：一条走到图右沿的箭头，尖会
   被裁掉一截；只画一支尖的零长路径，图的尺寸是 `1×1`。第一张把尖放在边上的图。
-- 标注的选项表：`[red]` `[centered]` `[name=…]` `[pin edge=…]` 与 `every label` /
-  `every pin edge`。第一张要给标注单独上色或起名的图。
+- 标注的两层样式：`every label` / `every pin edge`，以及把角量在纸面上的 `absolute`、
+  只有两行才有分别的 `centered`。选项表本身已收（`[red]` `[name=…]` `[anchor=…]`
+  `pindistance=` `pinedge=`，见「标注自己的选项」）。第一张要给整幅图统一改标注样式的图。
 - `current path bounding box`：与 `ink` 同页的那个节点，量的是当前这条路而不是整张图。手册
   只提了一句，没有例子，所以它的形状还要先有一个用途：`ink` 是一个框，而这个要跟着一条还没
   画完的路径走。第一张要它的图。
@@ -2260,6 +2292,9 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 | 阴影那一页的灰 | 同上 `:1306-1316`、第 188 页 | 矩形加圆这一条路径填一次黑、50% 不透明，整片灰只有一种：PDF 里量得 `#7a7a66` = 50% 黑压在 `#f4f4cc` 上，两支子路径相交的那一弯没有更深的一层 |
 | 描边的半个线宽进包围盒 | `basiclayer/pgfcorepathusage.code.tex:121-127` | 描过的路径才加：`\pgf@pathminx` / `y` 各让开 `0.5\pgflinewidth`，`max` 那一侧加一半；`\pgf@up@stroke` 空着的路径（只填、`stroke=none`）一个字也不加 |
 | 双线到包围盒那一步的线宽 | `frontendlayer/tikz/tikz.code.tex:204-213`、`:214-219` | `double distance` 把 `\pgflinewidth` 换成 `2·线宽 + 芯`（不写芯时 `+0.6pt`），换在 `\pgfusepath` 之前，所以包围盒收的是外圈那道笔的一半 |
+| `label` 的选项表 | `pgfmanual-en-tikz-shapes.tex:2170`、`:2309` | 值是 `[选项]角:字`，花括号只在括号里有逗号时才要；标注是又一个 node，选项是 node 的选项，`below` 在它身上就是 `anchor=north`（`:2238`），`every label` 的默认是 `draw=none,fill=none`（`:2297`） |
+| `pin edge` 的两半 | 同上 `:2344-2373` | `pin edge=<选项>` 设那条边的选项（`{<-,shorten <=1pt}` 是其中一例），`every pin edge` 的初值是 `help lines`；`pin distance` 在 `pin` 的选项里也能写，换掉语句上那个 |
+| 第 251–253 页那几张标注图 | 第 251、252、253 页 | `[red]center:R` 的 R 跟着形状转过 90°（写了 `transform shape`），压在 `main node` 正中；`pin edge=<-` 的尖在**边框那一头**、尖朝形状，`shorten <=1pt` 让尖离开画出来的那道边；`pin edge={blue,thick}` 只改那条边，字仍是黑的 |
 
 ## 代码量与口径
 

@@ -893,7 +893,8 @@ line (c.mid_east) (d.mid_west) stroke=match dash=2,2 width=1;
 
 手册把标注挂在 node 上（`label=`、`pin=`，`pgfmanual-en-tikz-shapes.tex:2133`），位置、距离、字
 都从 node 算。这里有两条路：形状语句上的 `label=` / `pin=`，或者另写一条 `text` 自己摆。
-键做的只有一件事，算字的哪一边朝外；位置在两种写法里是同一处，都是形状的边框。
+键管两件事：算字的哪一边朝外，与这段字自己的样子（值前面那串方括号，本节最后一张）。位置在
+两种写法里是同一处，都是形状的边框。
 
 ### 字自己朝外
 
@@ -990,6 +991,44 @@ circle (250, 62) r=26 text="x" fill=neutral stroke=text_dim pinmath=north:"x_1" 
 <!-- /fig -->
 
 标注与形状里的字同一副脸：`font=` `cut=` `face=` `color=` 一起过去。
+
+### 标注自己的样子
+
+`label=` 与 `pin=` 的位置前面可以写一串键，方括号里，空格分开：TikZ 的 `label={[red]above:X}`
+（`pgfmanual-en-tikz-shapes.tex:2170`）。标注在 TikZ 里是又一个 node，所以它收的东西是一个
+node 的：一层墨（裸的调色板名或 `#rrggbb`，也可以写 `color=`）、自己的锚（`anchor=`，十五个
+方位词）、一个名字（`name=`，后面的语句能从 `(名字.方位)` 起笔）；引脚另收 `pinedistance=`
+与 `pinedge={…}`，后者是一组线的键——`stroke=`、`width=`、`arrow=`，另有 `shorten=` 从靠
+形状的那一头留出一段。
+
+```hxs
+rect (0, 0) (340, 175) fill=bg;
+circle (100, 92) r=38 text="q" fill=neutral stroke=text_dim label=[warm]north:"亮" label=[anchor=north]180:"贴" label=[name=tip]45:"45";
+line (tip) +(26, 26) stroke=warm width=2;
+circle (255, 92) r=30 text="q" fill=neutral stroke=text_dim pin=[pinedge={stroke=warm width=4} pindistance=24]east:"粗" pin=north:"细";
+```
+
+<!-- fig mark-options -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -175 340 175" width="340" height="175">
+<rect x="0" y="-175" width="340" height="175" rx="0" fill="#04060a"/>
+<circle cx="100" cy="-92" r="38" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="100" y="-87.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">q</text>
+<text x="100" y="-132.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="middle">亮</text>
+<text x="62" y="-80" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">贴</text>
+<text x="126.87" y="-121.27" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">45</text>
+<path d="M 139.37 -132.32 L 159.12 -152.07" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<circle cx="255" cy="-92" r="30" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="255" y="-87.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">q</text>
+<path d="M 285 -92 L 309 -92" fill="none" stroke="#ffb861" stroke-width="4" stroke-miterlimit="10"/>
+<text x="309" y="-87.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">粗</text>
+<path d="M 255 -122 L 255 -141.55" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="255" y="-143.95" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">细</text>
+</svg>
+<!-- /fig -->
+
+左边的圆上，顶上的`亮`是 `[warm]` 换的墨，西边的`贴`把自己的顶边贴在边框点上（不写这一
+条时贴的是它的东边，整段字挂在圆外），45° 那份起了名字，线从那个盒子起笔。右边的圆上，东边
+那支引脚的线是 `warm`、四个像素宽，北边那支仍是默认的灰细线：`pinedge=` 只管写它的那一支。
 
 ## 自己写一条 text
 
@@ -1169,9 +1208,9 @@ text (b, 0.5) "默认" above=10 anchor=base sloped;
 
 ## 没有的
 
-- **标注的选项表。** `label={[red]above:X}` 那套方括号（颜色、`centered`、`name=`）、
-  `every label` / `every pin edge` 两套样式、`label position=` 与 `absolute`。键收的是位置与
-  距离，收不了"标注自己怎么画"；那是另写一条 `text` 的事。
+- **标注的两层样式。** `every label` / `every pin edge` 这两层默认样式，`label position=` 与
+  `absolute`（角量在纸面上），`centered`（要给两行才有分别）。位置、距离、字、颜色、锚、
+  名字与引脚那条线的样子都收（上文「标注自己的样子」）。
 - **块排版。** `align=justify` 要把行里的空格撑开，`tabular` 要一张表，`\matrix` 要一串
   节点，`node halign header` 要一个表头。宽度已经能写了（上面「折到多宽」），`flush left` /
   `flush right` / `flush center` 就是 `align=` 加宽度。

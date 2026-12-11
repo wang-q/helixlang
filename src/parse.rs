@@ -277,6 +277,20 @@ pub enum Value {
     /// `(a: 30)` is inside brackets, which the coordinate reader owns. So the
     /// two halves are read here, and no other key can accidentally mean this.
     Beside(Box<Value>, Box<Value>),
+    /// A list of options in front of a value, `[red]north:"X"`: the look of a
+    /// `label=` / `pin=`.
+    ///
+    /// TikZ puts the same list between `[` and `]` inside the braces of the
+    /// key (`label={[red]above:X}`); here nothing needs the outer braces,
+    /// because a value here is not a comma-separated argument.
+    Opts(Vec<Key>, Box<Value>),
+    /// A group of keys as a value, `{stroke=blue width=thick}`.
+    ///
+    /// One key takes a whole option list of its own — a `pin=`'s edge is a
+    /// line, and a line's look is a statement's keys — so the group is read
+    /// where a value is read, and the key that takes it reads it like a
+    /// statement's keys.
+    Keys(Vec<Key>),
 }
 
 /// A `key=value` pair, or a bare flag such as `close`.
@@ -1715,7 +1729,8 @@ impl Parser {
                     return Err(Diag {
                         line,
                         col,
-                        msg: "`[…]` 是坐标自己的选项，写在坐标里：`([shift=(10, 0)] 1, 1)`"
+                        msg: "`[…]` 只有两处：坐标自己的选项（`([shift=(10, 0)] 1, 1)`），\
+                              和标注值前面的选项（`label=[red]north:\"X\"`）"
                             .to_string(),
                     });
                 }
@@ -2344,6 +2359,18 @@ impl Parser {
     /// here. Keeping the shape generic means the parser does not have to know
     /// which keys are paints.
     fn value(&mut self) -> Result<Value, Diag> {
+        // `[red]north:"X"` and `{stroke=blue}` both stand in front of, or in
+        // place of, a value: the first is a mark's options, the second a key's
+        // own group of keys.
+        if self.eat(&Tok::LBracket) {
+            let opts = self.bracket_keys(Tok::RBracket, "标注的选项表")?;
+            let rest = self.value()?;
+            return Ok(Value::Opts(opts, Box::new(rest)));
+        }
+        if self.eat(&Tok::LBrace) {
+            let keys = self.bracket_keys(Tok::RBrace, "这组键")?;
+            return Ok(Value::Keys(keys));
+        }
         let first = self.scalar_value()?;
         if self.eat(&Tok::Range) {
             let second = self.scalar_value()?;
@@ -2354,6 +2381,82 @@ impl Parser {
             return Ok(Value::Beside(Box::new(first), Box::new(second)));
         }
         Ok(first)
+    }
+
+    /// The keys between a pair of brackets, in the shape a statement's keys
+    /// have: space-separated, `键` or `键=值`, and a value may again be a list.
+    ///
+    /// `close` is `]` for a mark's options and `}` for a group of keys; `what`
+    /// names the list in the sentence a mistake earns.
+    fn bracket_keys(&mut self, close: Tok, what: &str) -> Result<Vec<Key>, Diag> {
+        let mut out = Vec::new();
+        loop {
+            let Some((tok, line, col)) =
+                self.peek().map(|t| (t.tok.clone(), t.line, t.col))
+            else {
+                return Err(Diag {
+                    line: self.last_line,
+                    col: 1,
+                    msg: format!("{what}少一个收尾"),
+                });
+            };
+            match tok {
+                Tok::RBracket if close == Tok::RBracket => {
+                    self.at += 1;
+                    return Ok(out);
+                }
+                Tok::RBrace if close == Tok::RBrace => {
+                    self.at += 1;
+                    return Ok(out);
+                }
+                Tok::Ident(name) => {
+                    self.at += 1;
+                    let value = if self.eat(&Tok::Eq) {
+                        Some(self.value()?)
+                    } else {
+                        None
+                    };
+                    out.push(Key {
+                        name,
+                        value,
+                        line,
+                        col,
+                    });
+                }
+                // A colour literal stands where a colour word does:
+                // `label=[#ff0000]north:"X"` is TikZ's `label={[red]…}` with
+                // the ink written out.
+                Tok::Color(c) => {
+                    self.at += 1;
+                    out.push(Key {
+                        name: "color".to_string(),
+                        value: Some(Value::Color(c)),
+                        line,
+                        col,
+                    });
+                }
+                // The manual writes the options inside braces, because TeX
+                // needs them for the commas: `label={[red]above:X}`. A value
+                // here is not a comma-separated argument, so the braces are
+                // one level too many.
+                Tok::LBracket if close == Tok::RBrace => {
+                    return Err(Diag {
+                        line,
+                        col,
+                        msg: "TikZ 的 `label={[red]above:X}` 在这里去掉花括号：\
+                              `label=[red]north:\"X\"`"
+                            .to_string(),
+                    });
+                }
+                _ => {
+                    return Err(Diag {
+                        line,
+                        col,
+                        msg: format!("{what}里写 `键` 或 `键=值`，用空格分开"),
+                    });
+                }
+            }
+        }
     }
 
     /// Three or more plain numbers in brackets, or nothing taken at all.
