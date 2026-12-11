@@ -33,12 +33,13 @@ fn err(src: &str) -> Vec<Diag> {
 
 /// 图里那条路径的起点与全部段。
 fn path(fig: &helixlang::Figure) -> (P, &[Seg]) {
-    let Some(Item::Path { start, segs, .. }) =
+    let Some(Item::Path { subpaths, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Path { .. }))
     else {
         panic!("一条 `spline` 该画成 Item::Path：{:?}", fig.items);
     };
-    (*start, segs)
+    let sub = &subpaths[0];
+    (sub.start, &sub.segs)
 }
 
 fn cubic(seg: &Seg) -> (P, P, P) {
@@ -245,15 +246,13 @@ fn a_closed_spline_wrapped_in_double_lines() {
     let fig = ok(
         "spline (0, 0) (60, 60) (60, 0) (0, 60) close stroke=text width=4 double=bg;",
     );
-    let Some(Item::Path {
-        closed,
-        segs,
-        style,
-        ..
-    }) = fig.items.iter().find(|i| matches!(i, Item::Path { .. }))
+    let Some(Item::Path { subpaths, style }) =
+        fig.items.iter().find(|i| matches!(i, Item::Path { .. }))
     else {
         panic!("一条 `spline` 该画成 Item::Path：{:?}", fig.items);
     };
+    let sub = &subpaths[0];
+    let (closed, segs) = (sub.closed, &sub.segs);
     assert!(closed, "`close` 写在图元上");
     assert_eq!(segs.len(), 4, "四点四段：{segs:?}");
     assert!(style.double.is_some(), "双线：{style:?}");
@@ -309,8 +308,9 @@ fn a_profile_through_five_points() {
          text (profile, 0.5) \"half\" above=6;");
     let mut paths = 0;
     for item in &fig.items {
-        if let Item::Path { segs, .. } = item {
+        if let Item::Path { subpaths, .. } = item {
             paths += 1;
+            let segs = &subpaths[0].segs;
             assert_eq!(segs.len(), 4, "五点多段：{segs:?}");
         }
     }

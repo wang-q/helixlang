@@ -112,36 +112,39 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
             put(out, "path", &format!("d=\"{d}\""), style, defs);
             arrows(out, item, style);
         }
-        Item::Path {
-            start,
-            segs,
-            closed,
-            style,
-        } => {
-            if segs.is_empty() {
+        Item::Path { subpaths, style } => {
+            if subpaths.iter().all(|sub| sub.segs.is_empty()) {
                 return;
             }
-            let mut d = format!("M {} {}", fmt(start.x), fmt(-start.y));
-            for seg in segs {
-                match seg {
-                    Seg::Line(to) => {
-                        d.push_str(&format!(" L {} {}", fmt(to.x), fmt(-to.y)));
-                    }
-                    Seg::Curve { c1, c2, to } => {
-                        d.push_str(&format!(
-                            " C {} {}, {} {}, {} {}",
-                            fmt(c1.x),
-                            fmt(-c1.y),
-                            fmt(c2.x),
-                            fmt(-c2.y),
-                            fmt(to.x),
-                            fmt(-to.y)
-                        ));
+            // One `M` per subpath: the pen lifts between them, and a `Z` closes
+            // the subpath it ends rather than the whole `d`.
+            let mut d = String::new();
+            for sub in subpaths {
+                if sub.segs.is_empty() {
+                    continue;
+                }
+                d.push_str(&format!("M {} {}", fmt(sub.start.x), fmt(-sub.start.y)));
+                for seg in &sub.segs {
+                    match seg {
+                        Seg::Line(to) => {
+                            d.push_str(&format!(" L {} {}", fmt(to.x), fmt(-to.y)));
+                        }
+                        Seg::Curve { c1, c2, to } => {
+                            d.push_str(&format!(
+                                " C {} {}, {} {}, {} {}",
+                                fmt(c1.x),
+                                fmt(-c1.y),
+                                fmt(c2.x),
+                                fmt(-c2.y),
+                                fmt(to.x),
+                                fmt(-to.y)
+                            ));
+                        }
                     }
                 }
-            }
-            if *closed {
-                d.push_str(" Z");
+                if sub.closed {
+                    d.push_str(" Z");
+                }
             }
             put(out, "path", &format!("d=\"{d}\""), style, defs);
             arrows(out, item, style);

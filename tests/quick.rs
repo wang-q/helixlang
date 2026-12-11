@@ -249,17 +249,19 @@ fn each_end_of_a_spline_answers_for_itself() {
     let f = figure(&body(
         "{Stealth[length=40,open,quick]}-{Stealth[length=40,open]}",
     ));
-    let Item::Path { segs, style, .. } = &f.items[0] else {
+    let Item::Path { subpaths, style } = &f.items[0] else {
         panic!("expected a path");
     };
+    let segs = &subpaths[0].segs;
     assert!(style.heads.cuts_quickly(Arrow::Start));
     assert!(!style.heads.cuts_quickly(Arrow::End));
     // What the spline itself would have drawn, with no tips at all.
-    let Item::Path { segs: s, .. } =
+    let Item::Path { subpaths, .. } =
         &figure("spline (0, 0) (50, 60) (100, 0) stroke=gap width=4;").items[0]
     else {
         panic!("expected a path");
     };
+    let s = &subpaths[0].segs;
     let (Seg::Curve { c1, c2, .. }, Seg::Curve { c1: e1, c2: e2, .. }) =
         (&segs[0], &segs[segs.len() - 1])
     else {

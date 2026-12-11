@@ -40,16 +40,13 @@ fn err(src: &str) -> String {
 
 /// The one path in the figure.
 fn path(fig: &helixlang::Figure) -> (P, Vec<Seg>, bool) {
-    let Some(Item::Path {
-        start,
-        segs,
-        closed,
-        ..
-    }) = fig.items.iter().find(|i| matches!(i, Item::Path { .. }))
+    let Some(Item::Path { subpaths, .. }) =
+        fig.items.iter().find(|i| matches!(i, Item::Path { .. }))
     else {
         panic!("图里应该有一条 Item::Path");
     };
-    (*start, segs.clone(), *closed)
+    let sub = &subpaths[0];
+    (sub.start, sub.segs.clone(), sub.closed)
 }
 
 fn close(a: f32, b: f32) -> bool {

@@ -30,8 +30,8 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 章 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 43 | 5 |
-| 14 Syntax for Path Specifications | 55 | 30 | 25 |
-| 15 Actions on Paths | 75 | 64 | 11 |
+| 14 Syntax for Path Specifications | 55 | 31 | 24 |
+| 15 Actions on Paths | 75 | 67 | 8 |
 | 16 Arrows | 111 | 100 | 11 |
 | 17 Nodes and Edges | 128 | 88 | 40 |
 
@@ -53,7 +53,8 @@ Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章�
 之后 15 章涨 1（`plot[smooth cycle]` 的双线，双线本来就有），复议 `path picture` 之后 15 章
 涨 2（182 页那三例里两例），复议 `xyz` 与单位算术之后 13 章涨 5（`Canvas, XYZ, and Polar`
 那一小节 8 例全画得出，见下），锯齿（`zigzag`）之后 15 章涨 1（第 189 页那个 3×2 的矩形，
-见下），影子（`shadow`）之后 15 章涨 1（同页那颗星，见下），复议 `[relative]` 作用域之后
+见下），影子（`shadow`）之后 15 章涨 1（同页那颗星，见下），`paths` 之后 15 章涨 3、14 章涨 1
+（两段子路径那三例与 move-to 的头一例，见下），复议 `[relative]` 作用域之后
 13 章涨 2（13.4.3 那两张，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
@@ -287,6 +288,20 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 的边淡掉（`circle (0, 0) r=94 … zigzag shadow shadowscale=1.05`，`tests/shadow.rs`，做法在
 `DESIGN.md` 的「影子」）。这一节因此是 2 / 0，15 章是 64 / 11。
 
+`paths` 落地之后 15 章那三例「一条路径带两段子路径」都画得出：第 188 页的阴影（`:1306-1315`）、
+同页第三例（`:1329-1339`）、与第 186 行那句 `\path[draw=red] (0,0) -- (1,1) -- (2,1)
+circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里两句形状就是那一句，整条路径
+填一次，相交的那一弯只有一层。前两例的另外几层各写一句 `paths`：影子是同一组坐标挪 1mm 的
+一份、填 `#000000@0.5`，渐变与星纹各按并集的盒子铺一遍，三层的边界因此都落在并集上。
+「Doing Multiple Actions on a Path」是 4 / 2，15 章是 67 / 8。
+
+14 章 move-to 那两例跟着改判一例。`The Move-To Operation` 的头一例是
+`\draw (0,0) --(2,0) (0,1) --(2,1);`（`pgfmanual-en-tikz-paths.tex:195-200`），教的正是"路径
+已经在画的时候再来一个坐标，就从那里另起一段、与前面的不相连"，`paths` 括号里两句就是这件事，
+两笔中间抬笔。这一条不是"拿别的语句重画同一张图"：写下的仍是一条语句、一条路径。第二例
+（`:186`）缺的是一个坐标层的名字 `current subpath start`，与 `let` 同一族，仍在缺口里。
+14 章因此是 31 / 24。
+
 `Establishing a Bounding Box` 那 6 例这一轮逐个写过。手册前两例的纸都是写下来的：第一例是
 `\draw[use as bounding box]` 画出来的一条矩形，这里写成 `bbox (120, 0) (180, 60);` 加一条同
 角的 `rect`，两句各管一件（框与墨）；第二例的矩形不画，就是那一句 `bbox`。第四、五、六例是
@@ -310,8 +325,9 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 语句中途不引入名字。三例的墨迹能用两三条语句重画（一条 `line`、`(a |- b)` 一个点、一条 `line`
 加一个 `point`），第四例（圆与一条线相切）还要 `rnd` 随机点，那张图本来就不可复现。
 `insert path` 与 `append after command` 是"样式里装一段路径"：图是一线两点、一框一线，可那一
-节教的是这个键。判法与 `to`、`foreach`、`move-to`、中途换样式相同：14 章这 25 条缺口大半是
-路径语法的机制，拿别的句子重画一张同样墨迹的图，不算这一例画得出，缺的正是那句话本身。
+节教的是这个键。判法与 `to`、`foreach`、中途换样式相同：14 章这 24 条缺口大半是
+路径语法的机制，拿别的句子重画一张同样墨迹的图，不算这一例画得出，缺的正是那句话本身
+（`move-to` 那一项由 `paths` 补上了，所以不在这一列里，见上）。
 与 `preaction`、`fit` 那两次复议不同：那两处的写法在语言里对得上（同样的两条语句、
 `ellipse fit`），这两处没有对得上的写法，补上它们要往"图是数据不是程序"上开口子。
 
@@ -346,13 +362,13 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 
 - **13 章**：barycentric（1）、`(名字.tangent cs:…)`（1）、自定义坐标系（1）、`name
   intersections` 的通用版（1）、`[turn]` 接在弧后面与写在 `controls` 里的两例（2）。
-- **14 章**：一条语句里的 move-to（2）、路径中途改选项与作用域（3）、`insert path` 与
+- **14 章**：一条语句里的 move-to（1，`current subpath start` 那个名字）、路径中途改选项与
+  作用域（3）、`insert path` 与
   `append after command`（2）、一条语句两段曲线（1）、圆角只给一个角或给在圆上（3）、
   `svg`（1）、`every to` / `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、
   属性动画（1）、`\pgfextra`（2）、soft path（1）。
 - **15 章**：`tips` 与箭头形状（2）、`shading=radial`（1）、页面级的 clip 与 fading（2）、
-  `preaction` 里那两例带两段子路径的（2）、`path fading`（2）、
-  外部图片（`\includegraphics`，1）、一条语句里线段加圆（1）。
+  `path fading`（2）、外部图片（`\includegraphics`，1）。
 
   `shading=radial` 这一条这一轮核过：15 章的 `codeexample` 里一例也没有用 `shading=`（第 183
   页那三张 `\shadedraw` 是正文里的内联 `\tikz` 图），所以做出来一例不涨。那一行的数字要么指

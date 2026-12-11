@@ -6,8 +6,8 @@ use std::sync::Arc;
 use crate::font::{Cut, Face, Font};
 use crate::ir::{
     ANCHORS, Anchor, Arrow, Bounds, Cap, Dash, Figure, FillRule, Heads, Item, Join,
-    MathStyle, P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Style, Tile, TipFill, Tips,
-    poly,
+    MathStyle, P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Style, Subpath, Tile,
+    TipFill, Tips, poly,
 };
 use crate::{geom, math, palette, parse, runs, tips, vars};
 use parse::{Coord, Diag, Key, Leg, Stmt, Value, nearest};
@@ -614,6 +614,11 @@ struct Compiler {
     ink_wanted: bool,
     /// Where `trim left=` / `trim right=` cut that frame.
     trim: Trim,
+    /// Where the pieces of a `paths` block collect while the block is being
+    /// built. Set exactly while a statement inside one is being read: those
+    /// statements draw into here instead of onto the page, and their own keys
+    /// are refused (`Compiler::keys`), because the block's style is the path's.
+    held: Option<Vec<Item>>,
 }
 
 /// The end of a stroke statement: where it stopped, and the unit heading of its
@@ -1404,12 +1409,7 @@ impl Compiler {
                     && let Some(insets) = corner.per_vertex(pts.len(), *closed)
                     && let Ok((start, segs)) = geom::rounded(&pts, *closed, &insets)
                 {
-                    return Some(Item::Path {
-                        start,
-                        segs,
-                        closed: *closed,
-                        style,
-                    });
+                    return Some(Item::path(start, segs, *closed, style));
                 }
                 Some(Item::Line {
                     pts,
@@ -1428,12 +1428,7 @@ impl Compiler {
                 let a = self.silent_point(from, xf)?;
                 let b = self.silent_follow(to, xf, a)?;
                 let (start, segs) = geom::brace(a, b, *amp, *aspect, *mirror);
-                Some(Item::Path {
-                    start,
-                    segs,
-                    closed: false,
-                    style,
-                })
+                Some(Item::path(start, segs, false, style))
             }
             Stmt::Curve { pts, .. } => {
                 let p = self.silent_curve(pts, xf)?;
@@ -1508,12 +1503,7 @@ impl Compiler {
                 let a = self.border_of(from, a, half_way(a, apex));
                 let b = self.border_of(to, b, half_way(b, apex));
                 let (start, segs) = geom::parabola(a, b, apex);
-                Some(Item::Path {
-                    start,
-                    segs,
-                    closed: false,
-                    style,
-                })
+                Some(Item::path(start, segs, false, style))
             }
             Stmt::Arc {
                 center,
@@ -1997,12 +1987,7 @@ impl Compiler {
                 let a = self.border_of(from, a, half_way(a, apex));
                 let b = self.border_of(to, b, half_way(b, apex));
                 let (start, segs) = geom::parabola(a, b, apex);
-                let item = Item::Path {
-                    start,
-                    segs,
-                    closed: false,
-                    style,
-                };
+                let item = Item::path(start, segs, false, style);
                 self.no_direction(&item, &style, line);
                 self.carry = carry_of(&item);
                 self.push(item);
@@ -2024,12 +2009,7 @@ impl Compiler {
                 let style = self.resolve_ink(&mut keys, Ink::Stroke);
                 self.report_leftovers(&keys);
                 let (start, segs) = geom::brace(a, b, *amp, *aspect, *mirror);
-                let item = Item::Path {
-                    start,
-                    segs,
-                    closed: false,
-                    style,
-                };
+                let item = Item::path(start, segs, false, style);
                 self.no_direction(&item, &style, line);
                 self.carry = carry_of(&item);
                 self.push(item);
@@ -3261,6 +3241,95 @@ impl Compiler {
             } => {
                 let _ = self.meet_at(a, b, *take, At::writing(xf, *line));
             }
+            Stmt::Paths { body, keys, .. } => {
+                let line = stmt.line();
+                let mut keys = self.keys(keys.clone());
+                if keys.take("name").is_some() {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "`paths` 还没有 `name=`：一条名字是一条走法，`(名字, t)` 要在几条\
+                              子路径上算弧长，这一轮没做"
+                            .into(),
+                    });
+                }
+                let mut style = self.resolve_ink(&mut keys, Ink::Stroke);
+                self.report_leftovers(&keys);
+                // Two keys that would each have to say what they mean across a
+                // jump: the teeth would run along it, and an end would be the
+                // end of one subpath out of several. Both are dropped, so what
+                // is drawn after the sentence is the path without them.
+                if style.zigzag {
+                    style.zigzag = false;
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "`paths` 没有 `zigzag`：锯齿沿一条路径撒，子路径之间那一跳也会\
+                              长出一排齿。要锯齿就分开写几句"
+                            .into(),
+                    });
+                }
+                if !matches!(style.arrow, Arrow::No) {
+                    style.arrow = Arrow::No;
+                    style.heads = Heads::NONE;
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "`paths` 没有 `arrow=`：一条路径的端点只有一个，几段子路径各有各的\
+                              起头与收尾"
+                            .into(),
+                    });
+                }
+                let mut subpaths = Vec::new();
+                let mut refused = false;
+                let saved = self.held.take();
+                for inner in body {
+                    if !draws_one_path(inner) {
+                        refused = true;
+                        self.diags.push(Diag {
+                            line: inner.line(),
+                            col: 1,
+                            msg: "`paths` 里只放画一条路径的形状：`line`、`curve`、`spline`、\
+                                  `bend`、`parabola`、`brace`、`arc`、`rect`、`circle`、\
+                                  `ellipse`；文字、点、网格、树、组都不行"
+                                .into(),
+                        });
+                        continue;
+                    }
+                    self.held = Some(Vec::new());
+                    self.emit(inner, xf, font);
+                    let got = self.held.take().unwrap_or_default();
+                    for item in &got {
+                        // A statement that resolves to no geometry — a line with
+                        // one point — is simply not there, like it is when it is
+                        // written on its own.
+                        if let Some(more) = subpaths_of(item) {
+                            subpaths.extend(more);
+                        }
+                    }
+                }
+                self.held = saved;
+                if subpaths.is_empty() {
+                    // One sentence per mistake: a body of refused statements has
+                    // already said what was wrong with it.
+                    if !refused {
+                        self.diags.push(Diag {
+                            line,
+                            col: 1,
+                            msg: "`paths` 里没有一条画得出来的路径：写下的坐标全落在一处，\
+                                  或者没有一句形状"
+                                .into(),
+                        });
+                    }
+                    return;
+                }
+                let item = Item::Path { subpaths, style };
+                self.no_direction(&item, &style, line);
+                // Several subpaths have no single end to hand on, and a closed
+                // one has none either: the chain of `turn` stops here.
+                self.carry = None;
+                self.push(item);
+            }
             Stmt::Group { .. }
             | Stmt::Point { .. }
             | Stmt::Style { .. }
@@ -3541,12 +3610,7 @@ impl Compiler {
             pts[0] = self.border_of(&written[0], pts[0], pts[1]);
             pts[last] = self.border_of(&written[last], pts[last], pts[last - 1]);
         }
-        Item::Path {
-            start: pts[0],
-            segs: spline_segs(&pts, closed),
-            closed,
-            style,
-        }
+        Item::path(pts[0], spline_segs(&pts, closed), closed, style)
     }
 
     /// Pulls each end of a path that names a shape to that shape's border.
@@ -4073,6 +4137,16 @@ impl Compiler {
     /// Builds a key list, splicing the referenced styles in at the end so this
     /// statement's own keys win: `take` always finds the first match.
     fn keys(&mut self, items: Vec<Key>) -> Keys {
+        if self.held.is_some() && !items.is_empty() {
+            let first = &items[0];
+            self.diags.push(Diag {
+                line: first.line,
+                col: first.col,
+                msg: "`paths` 里的一句只写形状与坐标：样式写在 `paths` 上，它管整条路径"
+                    .into(),
+            });
+            return Keys::new(Vec::new());
+        }
         let mut keys = Keys::new(items);
         self.expand_style(&mut keys, 0);
         keys
@@ -4347,6 +4421,13 @@ impl Compiler {
     }
 
     fn push(&mut self, item: Item) {
+        // A `paths` block is building one item out of several statements, so
+        // what they draw waits here: shortening, teeth and a shadow are the
+        // path's own, applied once to the whole thing below.
+        if let Some(held) = self.held.as_mut() {
+            held.push(item);
+            return;
+        }
         let item = shortened(zigzagged(item));
         // A shadow is a second copy of the same path, under it, so it goes in
         // first: later items sit on top. Building it here rather than at the
@@ -5616,12 +5697,7 @@ impl Compiler {
         .into_iter()
         .map(|(to, c1, c2)| Seg::Curve { c1, c2, to })
         .collect();
-        Item::Path {
-            start: p0,
-            segs,
-            closed: true,
-            style,
-        }
+        Item::path(p0, segs, true, style)
     }
 
     /// `corner=`: how far each edge is cut back at a vertex — TikZ's *inset*,
@@ -5737,12 +5813,7 @@ impl Compiler {
         if closed {
             segs.push(Seg::Line(pts[0]));
         }
-        Item::Path {
-            start: pts[0],
-            segs,
-            closed,
-            style,
-        }
+        Item::path(pts[0], segs, closed, style)
     }
 
     fn stroked(
@@ -5773,12 +5844,7 @@ impl Compiler {
             };
             match geom::rounded(&pts, closed, &insets) {
                 Ok((start, segs)) => {
-                    return Item::Path {
-                        start,
-                        segs,
-                        closed,
-                        style,
-                    };
+                    return Item::path(start, segs, closed, style);
                 }
                 Err(too_short) => {
                     let cuts = if too_short.head == too_short.tail {
@@ -6291,29 +6357,37 @@ fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
             }
             .grow(style.edge()),
         ),
-        Item::Path {
-            start, segs, style, ..
-        } => {
+        Item::Path { subpaths, style } => {
             // A corner cuts *inside* the polyline it came from, so the box of
             // the vertices still holds the curve — what has to be added is the
             // control points' reach, which `bezier` samples answer.
-            let mut b = Bounds::point(*start);
-            let mut at = *start;
-            for seg in segs {
-                match seg {
-                    Seg::Line(to) => {
-                        b.include(*to);
-                        at = *to;
+            let mut b: Option<Bounds> = None;
+            for sub in subpaths {
+                let mut at = sub.start;
+                b = Some(match b {
+                    Some(mut b) => {
+                        b.include(at);
+                        b
                     }
-                    Seg::Curve { c1, c2, to } => {
-                        for i in 0..=16 {
-                            b.include(bezier(at, *c1, *c2, *to, i as f32 / 16.0));
+                    None => Bounds::point(at),
+                });
+                for seg in &sub.segs {
+                    match seg {
+                        Seg::Line(to) => {
+                            b.as_mut().expect("seeded").include(*to);
+                            at = *to;
                         }
-                        at = *to;
+                        Seg::Curve { c1, c2, to } => {
+                            for i in 0..=16 {
+                                let p = bezier(at, *c1, *c2, *to, i as f32 / 16.0);
+                                b.as_mut().expect("seeded").include(p);
+                            }
+                            at = *to;
+                        }
                     }
                 }
             }
-            Some(b.grow(style.edge()))
+            Some(b?.grow(style.edge()))
         }
         Item::Circle {
             center, r, style, ..
@@ -7163,12 +7237,75 @@ fn region_of_path(path: &geom::Path) -> Result<Item, String> {
         geom::Seg::Cubic { p0, .. } => *p0,
         geom::Seg::Arc { .. } => unreachable!("已拒"),
     };
-    Ok(Item::Path {
-        start,
-        segs,
-        closed: true,
-        style,
-    })
+    Ok(Item::path(start, segs, true, style))
+}
+
+/// Whether a statement draws exactly one path, so `paths` can take it apart.
+///
+/// The list is the shapes, not the statements that draw several things: a
+/// `grid` is a stack of lines, a `tree` is a tree, a `wedge` is a ring between
+/// two arcs, and a `group` is whatever is inside it.
+fn draws_one_path(stmt: &Stmt) -> bool {
+    matches!(
+        stmt,
+        Stmt::Line { .. }
+            | Stmt::Curve { .. }
+            | Stmt::Spline { .. }
+            | Stmt::Bend { .. }
+            | Stmt::Parabola { .. }
+            | Stmt::Brace { .. }
+            | Stmt::Arc { .. }
+            | Stmt::Rect { .. }
+            | Stmt::Circle { .. }
+            | Stmt::Ellipse { .. }
+            | Stmt::Paths { .. }
+    )
+}
+
+/// The subpaths one shape contributes to a `paths` block.
+///
+/// A shape is one subpath, which is the same walk the rest of the compiler
+/// reads: `geom::resolve` holds the answer for every kind of item, so nothing
+/// here has to know how a circle or a rounded box is built. An arc comes back as
+/// the cubics PGF would have handed the renderer (`geom::arc_cubics`).
+fn subpaths_of(item: &Item) -> Option<Vec<Subpath>> {
+    // A `paths` inside a `paths` is already in the form wanted; going through
+    // `resolve` would put its pieces back together and lose the boundaries.
+    if let Item::Path { subpaths, .. } = item {
+        return Some(subpaths.clone());
+    }
+    let path = geom::resolve(item)?;
+    let mut segs = Vec::new();
+    let mut start = None;
+    for seg in &path.segs {
+        match seg {
+            geom::Seg::Line { a, b } => {
+                start.get_or_insert(*a);
+                segs.push(Seg::Line(*b));
+            }
+            geom::Seg::Cubic { p0, c1, c2, p3 } => {
+                start.get_or_insert(*p0);
+                segs.push(Seg::Curve {
+                    c1: *c1,
+                    c2: *c2,
+                    to: *p3,
+                });
+            }
+            geom::Seg::Arc {
+                center,
+                r,
+                from,
+                sweep,
+            } => {
+                for (p0, c1, c2, p3) in geom::arc_cubics(*center, *r, *from, *sweep) {
+                    start.get_or_insert(p0);
+                    segs.push(Seg::Curve { c1, c2, to: p3 });
+                }
+            }
+        }
+    }
+    let start = start?;
+    Some(vec![Subpath::new(start, segs, path.closed)])
 }
 
 /// The style of a region: no ink, and no width to pad a bound with.
@@ -9117,25 +9254,26 @@ fn shadow_copy(item: &Item) -> Option<Item> {
             radius: radius * scale,
             style,
         },
-        Item::Path {
-            start,
-            segs,
-            closed,
-            ..
-        } => Item::Path {
-            start: at(*start),
-            segs: segs
+        Item::Path { subpaths, .. } => Item::Path {
+            subpaths: subpaths
                 .iter()
-                .map(|seg| match seg {
-                    Seg::Line(to) => Seg::Line(at(*to)),
-                    Seg::Curve { c1, c2, to } => Seg::Curve {
-                        c1: at(*c1),
-                        c2: at(*c2),
-                        to: at(*to),
-                    },
+                .map(|sub| Subpath {
+                    start: at(sub.start),
+                    segs: sub
+                        .segs
+                        .iter()
+                        .map(|seg| match seg {
+                            Seg::Line(to) => Seg::Line(at(*to)),
+                            Seg::Curve { c1, c2, to } => Seg::Curve {
+                                c1: at(*c1),
+                                c2: at(*c2),
+                                to: at(*to),
+                            },
+                        })
+                        .collect(),
+                    closed: sub.closed,
                 })
                 .collect(),
-            closed: *closed,
             style,
         },
         Item::Circle { center, r, .. } => Item::Circle {
@@ -9211,7 +9349,7 @@ fn shortened(mut item: Item) -> Item {
         Item::Line { style, closed, .. } => (*style, *closed),
         Item::Curve { style, .. } => (*style, false),
         Item::Arc { style, .. } => (*style, false),
-        Item::Path { style, closed, .. } => (*style, *closed),
+        Item::Path { style, subpaths } => (*style, subpaths.iter().any(|s| s.closed)),
         _ => return item,
     };
     if closed || matches!(style.arrow, Arrow::No) {
@@ -9300,16 +9438,34 @@ fn shortened(mut item: Item) -> Item {
                 }
             }
         }
-        Item::Path { start: p, segs, .. } => {
-            let n = segs.len();
-            if n > 0 {
-                if end > 0.0 {
-                    let prev = if n >= 2 { seg_end(p, &segs[n - 2]) } else { *p };
-                    cut_end(&mut segs[n - 1], prev, end, quick_end);
+        Item::Path { subpaths, .. } => {
+            let n = subpaths.len();
+            if n == 0 {
+                return item;
+            }
+            if end > 0.0 {
+                let last = &mut subpaths[n - 1];
+                let segs = last.segs.len();
+                if segs > 0 {
+                    let prev = if segs >= 2 {
+                        seg_end(&last.start, &last.segs[segs - 2])
+                    } else {
+                        last.start
+                    };
+                    cut_end(&mut last.segs[segs - 1], prev, end, quick_end);
                 }
-                if start > 0.0 {
-                    let first_end = seg_end(p, &segs[0]);
-                    *p = cut_start(*p, &mut segs[0], first_end, start, quick_start);
+            }
+            if start > 0.0 {
+                let first = &mut subpaths[0];
+                if !first.segs.is_empty() {
+                    let first_end = seg_end(&first.start, &first.segs[0]);
+                    first.start = cut_start(
+                        first.start,
+                        &mut first.segs[0],
+                        first_end,
+                        start,
+                        quick_start,
+                    );
                 }
             }
         }

@@ -1,9 +1,8 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做了 15 章 `Decorating and Morphing a Path` 的第二例：`shadow`（TikZ 的
-`circular drop shadow`）落地，那一节清零。15 章 63 / 12 → 64 / 11。
-仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮做了新语句 `paths`：一句路径装几段子路径，整条只填一次。15 章 64 / 11 → 67 / 8，
+14 章 30 / 25 → 31 / 24。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -22,7 +21,9 @@
   至少两个点，写 `close` 收成圈）、`bend`（两端写同一个形状时是一个环）、`arc`、`parabola`、
   `sin` / `cos`、`rect`、`circle`、`ellipse`、`grid`、`brace`、`edges`（一个起点挂几条边），
   加 `close` 与 `corner=`；任何一条描出来的路径都能写 `zigzag` 换成一圈锯齿（段长 10pt、
-  振幅 2.5pt，PGF 的初值，见 §2.3 与 `topics/paths.md` 的「锯齿」）。
+  振幅 2.5pt，PGF 的初值，见 §2.3 与 `topics/paths.md` 的「锯齿」）。`paths { … }` 把括号里
+  几句形状装成一条路径：句与句之间抬笔，整条只填一次、描一次（§2.2，`topics/paths.md` 的
+  「一个面」）。
 - **形状**：`size=` / `r=` / `min=` / `minw=` / `minh=` / `inset=` / `through=` / `fit` /
   `rotate=` / `anchor=` / `outersep=`（十五个锚点词，与 `(名字.方位)` 同一张表）；边框除了
   盒子、圆与椭圆，还有四个多边形：`shape=diamond`（菱形过四条边的中点）、`shape=triangle`
@@ -53,7 +54,8 @@
   `shadow`（形状底下垫一份自己的副本，放大 1.1 倍、往右下挪 0.3 个 x 高、半灰、向盒子的边
   淡掉；`shadowscale=` 改倍数）/ `opacity=`。
   颜色三种写法：调色板名、`名字@不透明度`、`#rrggbb`；混色在值位置上的 `mix`。一条路径要
-  两种样式时写两条语句（同坐标，谁在前谁在下），`preaction` 与 `postaction` 就是这个意思。
+  两种样式时写两条语句（同坐标，谁在前谁在下），`preaction` 与 `postaction` 就是这个意思；
+  两条语句各自填一遍，要一个面就写 `paths`。
 - **裁切**：`group clip=形状 { … }` 把一组图元裁在形状或路径的面里，面外那截不进文件。手册的
   `path picture` 写成两句：形状自己那一句管填与描边，图画在组里（`topics/paths.md` 的
   「形状自己当窗」）。
@@ -72,48 +74,53 @@
 
 ## 这一轮
 
-**影子落地，15 章 `Decorating and Morphing a Path` 清零。**
+**`paths` 落地：一条路径装几段子路径，15 章那三例划掉。**
 
-- `shadow` 是一个裸标志（`shadowscale=` 配套），写在任何一条有路径的语句上。落点在
-  `compile.rs` 的 `push`：路径定稿之后（`zigzag` 换过、尖裁过）造一份副本塞在它前面——
-  绕**路径的框**放大、往右下挪 0.3 个 x 高、填 `#808080`、没有描边。副本的填充是一种新的
-  填充 `Paint::Fade`：中心到 85% 是实色，到盒子的边线性归零，SVG 那边是一条
-  `<radialGradient>`（`objectBoundingBox`、`r=0.5`）。
-- 四个数从 `tikzlibraryshadows.code.tex:69-81` 抄：`shadow scale=1.1`、两个位移各 `.3ex`、
-  `fill=black!50`；淡出是 `circle with fuzzy edge 15 percent` 的两个停点
-  （`pgflibraryfadings.code.tex:44-47`）。第 189 页那张星量过：放大 1.048（名义 1.05）、
-  两个位移各 1.35pt、灰 `#808080`、实色到半宽的 0.86、0.96 处归零。
-- 用渐变而不是 `feGaussianBlur`：模糊半径没有出处，滤镜还会撑大元素的框，而图的框是从 IR
-  量的。
-- 账：15 章 63 / 12 → 64 / 11，`Decorating and Morphing a Path` 2 / 0，缺口单删「阴影（1）」。
-- 文档六处同步（HELIXLANG §2.3 键表 + 「影子」+ §2.7 + §7 测试表、DESIGN 一节 + 核对三行、
-  `topics/nodes.md` 新卡、09、HANDOFF）。测试 `tests/shadow.rs` 12 条。
+- `Item::Path` 从「起点 + 一列段 + `closed`」改成「一列 `Subpath` + 样式」。只有一个子路径时
+  行为一字未变（所有旧语句走同一个 `Item::path(...)`，旧金样逐字节没动）；几个时每段各自
+  收口、整条的 `closed` 置假，`geom::resolve` 把收口边写成真的 `Seg::Line`，两段之间那一跳
+  不占弧长。写出端每段一个 `M`、各自 `Z`，一个 `d` 串、一条 `fill`，所以 nonzero 与 evenodd
+  都按整条路径数一次绕数。
+- 括号里收十种形状（`line`、`curve`、`spline`、`bend`、`parabola`、`brace`、`arc`、`rect`、
+  `circle`、`ellipse`）与里层 `paths`。`grid`、`tree`、`group`、文字、`point` 各自报错，它们
+  画的不是一条路径。
+- 圆与弧要并进 `d` 串，所以走 PGF 走的那条路：`geom::arc_cubics` 把弧按不超过 90° 切成三次
+  （`:302-330`、`:861-880`），把手 `4/3·tan(θ/4)·r`。
+- 三样收不了：`arrow=`（一个端点，几段各有起头）、`zigzag`（那一跳也长齿）、`name=`
+  （`(名字, t)` 要在几段上算弧长）。前两样清掉样式位再报错，写下的图是不带它们的那条。
+- `Compiler` 上多一个 `held`：括号里 `push` 只入栈，`shortened` / `zigzagged` / `shadow_copy`
+  留给整条路径做一次，`keys()` 把里层的键报错并丢弃。
+- 顺手修掉解析器的老毛病：裸标志后面直接跟 `{` 时被吞成原子（`row (0,0) gap=4 zigzag { … }`
+  报的那句"写成 `row <左端> 键… { … }`"）。现在一律当裸键，那种写法剩下的报错是它该有的
+  "这一句不收 `zigzag`"。
+- 账：15 章 64 / 11 → 67 / 8（`Doing Multiple Actions` 4 / 2），14 章 30 / 25 → 31 / 24
+  （move-to 的头一例改判，第二例要 `current subpath start` 那个名字）。
+- 文档：`HELIXLANG.md` §2.2 / §2.7 / §3 / §7、`DESIGN.md` 新节「一条路径，几段子路径」+ 核对
+  三行 + 两处旧说法改口、`topics/paths.md` 新的「一个面」卡（`HXS_FILL` 重出）、09、HANDOFF。
+  测试 `tests/paths_stmt.rs` 16 条。
 
 ## 还差的
 
-- **15 章剩下的十一例**：`tips` 与箭头形状（2）、`shading=radial`（1，那一行不在
-  `codeexample` 里，做出来一例不涨）、页面级的 clip 与 fading（2）、`preaction` 里那两例带
-  两段子路径的（2）、`path fading`（2）、外部图片（1）、一条语句里线段加圆（1）。
+- **15 章剩下的八例**：`tips` 与箭头形状（2）、`shading=radial`（1，那一行不在
+  `codeexample` 里，做出来一例不涨）、页面级的 clip 与 fading（2）、`path fading`（2）、
+  外部图片（1）。
 - **`path fading` 仍不是一个键**：影子那层淡出是它的一处用法（`Paint::Fade`），`path fading=`
   本身收不了——`south` 一族是方向性的，`fuzzy edge` 要一张 fading 图。
+- **`paths` 的三样收不了**：`arrow=`、`zigzag`、`name=`。前两样要一个说法（几段各有端点、
+  那一跳怎么撒齿），第三样要 `(名字, t)` 在多段上算弧长。都记在 `DESIGN.md` 那一节。
 - **`[relative]` 之外 13 章那五处都是机制**：barycentric、`(名字.tangent cs:…)`、自定义坐标系、
   通用交点、把 `turn` 写进 `arc` 与 `curve` 的控制点。补哪一个都要加一层新模型。
+- **14 章 `current subpath start`（1）**：一个坐标层的名字，与 `let` 同一族。
 - **`current path bounding box`（0 例）**：与 `ink` 同页，量的是当前这条路；手册只提一句。
 - **`Implies` 相对端点的位置没核过**：PGF 把 tip end 记在端点之外 `2.06·a`
   （`libraries/pgflibraryarrows.meta.code.tex:769`），这里一直是零。
 - **两支正文字形的尖（16 章 10 例）**：`Computer Modern Rightarrow` 与 `Classical TikZ
   Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字。
-- **另几个输出模型**：一条路径装两段子路径（3）、`remember picture` 与 `current page`（8）、
-  页面级 fading（2）、动画（1）、外部图片（1）、图案库其余十七种（20 种收了 3）。
-- **`row` 的裸标志不能写在 `key=value` 后面**：`row (0, 0) gap=4 zigzag { … }` 与
-  `… shadow { … }` 都报"写成 `row <左端> 键… { … }`"这句笼统的话，写在最前面才行。解析器的事，
-  与这一轮无关，但 `zigzag` / `shadow` 都碰得到。
-- **影子不跟 `opacity=` 淡**：`opacity=` 落在形状自己的 `Style` 上，副本是另一个；TikZ 那边
-  整条路径一起淡。写在 HELIXLANG 里了，要补得给副本一个 alpha。
-- **`point` 不查样式键**：`point (0,0) name=a width=4;` 与 `… zigzag;` 都静默收下（`shadow`
-  这一轮单独拒了）。要补就一次补全。
-- **`KEY_NAMES` 漂了**：`shape=`、`borderrotate=`、`split=`、`textwidth=` 这些键不在那张
-  「是不是写错了」的表里。这一轮只加了 `shadow` 与 `shadowscale`，补要一次补全。
+- **另几个输出模型**：`remember picture` 与 `current page`（8）、页面级 fading（2）、动画（1）、
+  外部图片（1）、图案库其余十七种（20 种收了 3）。
+- **`paths` 的影子不跟 `opacity=` 淡**（与别的图元同一条），**`point` 不查样式键**、
+  **`KEY_NAMES` 漂了**（`shape=`、`borderrotate=`、`split=`、`textwidth=` 都不在表里）：
+  前两样本轮没碰，第三样仍未补。
 - **标注的选项表（20）与边的引号（5）**、**`foreach` 自己（2）**、**`align=justify`（1）**、
   **`tabular`**、**`text` 这个锚点**、**尖不进包围盒**、**实心尖不裁线**、**`cap angle=`**、
   **`ex` 还没进变量表**、**组的 `rotate=` 转不动图案**、**梯形的两个角度键**、
@@ -126,11 +133,10 @@
 
 ## 下一轮的候选
 
-15 章能真涨的是**一条路径装两段子路径**：一句 `preaction` 两例（第 188 页那个矩形加一个圆）
-与「一条语句里线段加圆」那一例，加起来 3 例。`Item::Path` 现在是「起点 + 一列段」，加一段
-`Seg::Move(p)` 就是并列的第二条子路径；填充按整条路径一次算，nonzero 与 evenodd 都不变，
-SVG 的 `d` 串本来就能装几段。要动的是 `geom::resolve`（折线走法与弧长）、`item_bounds`、
-`svg` 的 `d` 串，以及「一条路径只有一个起笔」这条隐含的假设在裁边、箭头、`name=` 里的用法。
+15 章里能挑的是 `path fading`（2 例，第 188 页第四个与第 189 页第二个）与页面级的 clip。
+前者要掩膜：`path fading=south` 是按盒子方向的线性淡出，`circle with fuzzy edge 15 percent`
+已经进了 `Paint::Fade`，缺的是把 fading 做成一个能写在路径上的键（一个 `Paint` 值，SVG 那边
+一个 `<mask>` 或一条带 `stop-opacity` 的渐变）。做之前先量第 188 页第四个的淡出方向与停点。
 
 也可以转去 13 章那五处机制，或 17 章的 `remember picture`（8 例，要先把图与页的坐标分开）。
 
@@ -146,7 +152,7 @@ SVG 的 `d` 串本来就能装几段。要动的是 `geom::resolve`（折线走�
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那九条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 189 --panels          # 对照手册时
+$ python tools/manual.py 188 --panels          # 对照手册时
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -158,7 +164,8 @@ $ python tools/manual.py 189 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`libraries/tikzlibraryshadows.code.tex:13-24`、`:69-81`（四个数）、
-  `libraries/pgflibraryfadings.code.tex:44-47`（淡出的两个停点）、手册第 189 页（量的那一张）。
-  都在 `DESIGN.md` 的核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-paths.tex:174-186`、`:195-200`（move-to 的两例）、
+  `pgfmanual-en-tikz-actions.tex:186`、`:1306-1315`、`:1329-1339`（三张两段子路径的图）、
+  `basiclayer/pgfcorepathconstruct.code.tex:302-330`、`:861-880`（弧切成三次）。都在
+  `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

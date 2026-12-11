@@ -720,9 +720,10 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
     // 三条绕行线的高度就是源码里那三个 `skip loop`：51、51、93。
     let horizontal = |y: f32| {
         figure.items.iter().any(|item| {
-            let Item::Path { start, segs, .. } = item else {
+            let Item::Path { subpaths, .. } = item else {
                 return false;
             };
+            let (start, segs) = (&subpaths[0].start, &subpaths[0].segs);
             let mut from = *start;
             for seg in segs {
                 let to = match seg {
@@ -753,8 +754,8 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
         .iter()
         .find_map(|item| match item {
             Item::Line { pts, .. } if (pts[0].x - 40.0).abs() < 1e-3 => Some(pts[1]),
-            Item::Path { start, segs, .. } if (start.x - 40.0).abs() < 1e-3 => {
-                match segs.first() {
+            Item::Path { subpaths, .. } if (subpaths[0].start.x - 40.0).abs() < 1e-3 => {
+                match subpaths[0].segs.first() {
                     Some(Seg::Line(p)) => Some(*p),
                     _ => None,
                 }

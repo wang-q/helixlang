@@ -694,6 +694,19 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
+    /// `paths 键… { 形状; 形状; … }` — one path built out of several.
+    ///
+    /// TikZ's one `\draw` with a move-to in the middle. The pieces are shapes
+    /// without keys of their own: the style on the braces covers the whole
+    /// path, which is what makes the fill one face instead of two.
+    Paths {
+        /// The shapes it is made of, in drawing order.
+        body: Vec<Stmt>,
+        /// Options.
+        keys: Vec<Key>,
+        /// Line the statement starts on, for diagnostics.
+        line: u32,
+    },
 }
 
 impl Stmt {
@@ -725,6 +738,7 @@ impl Stmt {
             | Stmt::Layer { line, .. }
             | Stmt::Spacing { line, .. }
             | Stmt::Bbox { line, .. }
+            | Stmt::Paths { line, .. }
             | Stmt::Trim { line, .. } => *line,
         }
     }
@@ -1430,6 +1444,43 @@ impl Parser {
                 line: tok.line,
             });
         }
+        if word == "paths" {
+            let mut keys = Vec::new();
+            for atom in atoms {
+                match atom {
+                    Atom::Key(k) => keys.push(k),
+                    _ => {
+                        return Err(Diag {
+                            line: tok.line,
+                            col: tok.col,
+                            msg: "`paths` 后面只接键与 `{ … }`：形状写在括号里"
+                                .to_string(),
+                        });
+                    }
+                }
+            }
+            if !self.eat(&Tok::LBrace) {
+                let (line, col) = self.here();
+                return Err(Diag {
+                    line,
+                    col,
+                    msg: "`paths` 后面要有 `{ … }`，里面一句一个形状".to_string(),
+                });
+            }
+            let body = self.block()?;
+            if body.is_empty() {
+                return Err(Diag {
+                    line: tok.line,
+                    col: tok.col,
+                    msg: "`paths` 的 `{ }` 是空的：一条路径至少一段".to_string(),
+                });
+            }
+            return Ok(Stmt::Paths {
+                body,
+                keys,
+                line: tok.line,
+            });
+        }
         if word == "group" {
             let mut keys = Vec::new();
             for atom in atoms {
@@ -1709,10 +1760,9 @@ impl Parser {
                             line,
                             col,
                         }));
-                    } else if matches!(self.peek().map(|t| &t.tok), Some(Tok::LBrace)) {
-                        // `group … {` — the body follows, the word is the key.
-                        out.push(Atom::Ident(name));
                     } else {
+                        // A bare flag, even when a block follows: the key is
+                        // the key whether or not the next token is `{`.
                         out.push(Atom::Key(Key {
                             name,
                             value: None,
@@ -3362,10 +3412,10 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
 }
 
 /// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 24] = [
+pub const STATEMENTS: [&str; 25] = [
     "line", "curve", "spline", "bend", "parabola", "brace", "row", "arc", "wedge",
     "rect", "grid", "circle", "text", "math", "point", "meet", "tree", "group", "style",
-    "layer", "spacing", "edges", "bbox", "trim",
+    "layer", "spacing", "edges", "bbox", "trim", "paths",
 ];
 
 fn nearest_suffix(word: &str, candidates: &[&str]) -> String {

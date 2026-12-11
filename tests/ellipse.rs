@@ -239,15 +239,11 @@ fn a_turned_ellipse_is_a_path() {
         !fig.items.iter().any(|i| matches!(i, Item::Ellipse { .. })),
         "转过的椭圆不能写成 <ellipse>"
     );
-    let Some(Item::Path {
-        start,
-        segs,
-        closed,
-        ..
-    }) = fig.items.last()
-    else {
+    let Some(Item::Path { subpaths, .. }) = fig.items.last() else {
         panic!("应该是一条闭合路径");
     };
+    let sub = &subpaths[0];
+    let (start, segs, closed) = (sub.start, &sub.segs, sub.closed);
     assert!(closed);
     assert_eq!(segs.len(), 4);
     // 世界坐标的 `x²/40² + y²/20² = 1` 是没转过的椭圆；转回去再量。

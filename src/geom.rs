@@ -308,34 +308,44 @@ pub fn resolve(item: &Item) -> Option<Path> {
                 closed: true,
             }
         }
-        Item::Path {
-            start,
-            segs,
-            closed,
-            ..
-        } => {
-            let mut cur = *start;
-            let mut out = Vec::with_capacity(segs.len());
-            for seg in segs {
-                match seg {
-                    IrSeg::Line(to) => {
-                        out.push(Seg::Line { a: cur, b: *to });
-                        cur = *to;
+        Item::Path { subpaths, .. } => {
+            // A path of one subpath is every statement but `paths`: its closing
+            // edge stays the flag it has always been. With several, the pen
+            // lifts between them, and a closing edge belongs to the subpath it
+            // closes — so each is written out as the straight segment it is and
+            // the item-wide flag goes away. `length` and `at` therefore count
+            // only ink, and a jump between two subpaths costs nothing.
+            let one = subpaths.len() == 1;
+            let mut out = Vec::new();
+            for sub in subpaths {
+                let mut cur = sub.start;
+                for seg in &sub.segs {
+                    match seg {
+                        IrSeg::Line(to) => {
+                            out.push(Seg::Line { a: cur, b: *to });
+                            cur = *to;
+                        }
+                        IrSeg::Curve { c1, c2, to } => {
+                            out.push(Seg::Cubic {
+                                p0: cur,
+                                c1: *c1,
+                                c2: *c2,
+                                p3: *to,
+                            });
+                            cur = *to;
+                        }
                     }
-                    IrSeg::Curve { c1, c2, to } => {
-                        out.push(Seg::Cubic {
-                            p0: cur,
-                            c1: *c1,
-                            c2: *c2,
-                            p3: *to,
-                        });
-                        cur = *to;
-                    }
+                }
+                if sub.closed && !one {
+                    out.push(Seg::Line {
+                        a: cur,
+                        b: sub.start,
+                    });
                 }
             }
             Path {
                 segs: out,
-                closed: *closed,
+                closed: one && subpaths[0].closed,
             }
         }
         // A clip is a mask, not a line to walk: its held items are the ones a
@@ -560,6 +570,41 @@ pub fn arrow_ends(path: &Path) -> Option<Ends> {
 /// way round, which is what `arc from=0 to=-90` asks for.
 fn sweep_of(from: f32, to: f32) -> f32 {
     to - from
+}
+
+/// An arc as the cubic pieces PGF hands the renderer, each `(p0, c1, c2, p3)`.
+///
+/// PGF cuts an arc into steps of at most 90° (`pgfcorepathconstruct.code.tex:302-330`)
+/// and each step goes out as one `curveto` (`:861-880`): the handle of a piece
+/// of angle θ is `4/3·tan(θ/4)·r`, which is `κ·r` for a quarter. No backend is
+/// ever handed an arc by TikZ, so a circle inside a `paths` block drawn this way
+/// is what TikZ would have drawn — the ellipse here has used the same four
+/// quarters since it was added.
+pub fn arc_cubics(center: P, r: f32, from: f32, sweep: f32) -> Vec<(P, P, P, P)> {
+    if r <= 0.0 || sweep == 0.0 {
+        return Vec::new();
+    }
+    let steps = ((sweep.abs() / 90.0).ceil() as usize).max(1);
+    let step = sweep / steps as f32;
+    let handle = (4.0 / 3.0) * (step.to_radians() / 4.0).tan() * r;
+    let sign = step.signum();
+    let mut out = Vec::with_capacity(steps);
+    for i in 0..steps {
+        let (a0, a1) = (from + step * i as f32, from + step * (i + 1) as f32);
+        let p0 = on_circle(center, r, a0);
+        let p1 = on_circle(center, r, a1);
+        // The tangent at angle a is `(-sin a, cos a)` walking counter-clockwise,
+        // and its negative the other way.
+        let t0 = (-a0.to_radians().sin() * sign, a0.to_radians().cos() * sign);
+        let t1 = (-a1.to_radians().sin() * sign, a1.to_radians().cos() * sign);
+        out.push((
+            p0,
+            P::new(p0.x + t0.0 * handle, p0.y + t0.1 * handle),
+            P::new(p1.x - t1.0 * handle, p1.y - t1.1 * handle),
+            p1,
+        ));
+    }
+    out
 }
 
 /// The point at `degrees` on a circle.

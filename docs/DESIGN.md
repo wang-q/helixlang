@@ -1024,8 +1024,9 @@ PGF 的算法四步（`tikz.code.tex:154-186`）：相位换成 `max(on − phas
 `evenodd` 单写出来什么也不说明，而 `fillrule=evenodd` 说清了它是"面的规则"取哪个值。
 
 规则本身照 SVG 的 `fill-rule`：默认 `nonzero`，与 TikZ 的默认相同，所以不写的时候两边一致。
-能分辨两者的只有一条自己穿过自己的路径；手册演示它用的是"一条路径里一个矩形加一个圆"，
-那要两段子路径，一条语句装不下，所以 `paths.md` 那张卡改用自穿的五角星，同一个规则。
+能分辨两者的只有一条自己穿过自己的路径。手册演示它用的是"一条路径里一个矩形套一个圆"
+（`pgfmanual-en-tikz-actions.tex:818-822`），`paths` 落地之后那一句写得出（「一条路径，几段
+子路径」）；`paths.md` 那张卡用的是自穿的五角星，两种数法在一根闭合的路径上就分得开。
 
 ### 图案：三块瓦片，挂在图的原点上
 
@@ -1646,6 +1647,43 @@ IR 里没有拐角这个图元，也不必加：一步拐弯就是两段 `Seg::L
 两者写在同一句 `line` 里报错，而不是让圆角在一半顶点上生效。`wave=` 同理：蛇形沿两点连的
 直弦撒，拐过弯的一步不是一条直弦。
 
+### 一条路径，几段子路径
+
+TikZ 的一句路径可以在中间再给一个坐标，从那里另起一段（`pgfmanual-en-tikz-paths.tex:174-186`）：
+笔抬起来挪到新坐标再接着画，写下的还是一条路径，填一次、描一次。`paths` 是这个说法的语句
+（§2.2），括号里几句形状各画一段，句与句之间抬笔。
+
+**IR 里 `Path` 装的是一列 `Subpath`。** 改之前是「起点 + 一列段 + 一个 `closed`」，那套形状
+只对一条子路径成立：几个子路径共用一个 `closed` 时，`geom` 会从最后一笔的末端接一条直线回
+第一段的起点，弧长、`at` 与 `length` 都按那条不存在的边算。所以一个子路径时 `closed` 仍是
+原来那个标志，几个时每段各自收口、整条的 `closed` 置假，两段之间那一跳不占弧长，`length`
+与 `(名字, t)` 只数墨。只画一条路径的语句全走 `Item::path(...)` 这一个构造函数，旧的金样因此
+逐字节未变。
+
+**填一次是这件事的全部理由。** 手册第 188 页那个矩形加一个圆的路径，灰只有一种 `#7a7a66`：
+TikZ 整条路径填一次，两支子路径相交的那一片没有第二层。拆成 `rect` 与 `circle` 两句各填一次，
+相交处是两层，渐变也各算各的盒子。SVG 的 `d` 串本来就是几段 `M…Z` 并列，nonzero 与 evenodd
+按整条路径数绕数（§3），写出端要改的只有一件事：每段一个 `M`、各自 `Z`，一条 `fill`。
+
+**圆与弧在这里才变成三次曲线。** 平时 `circle` 在写出端是一条 `<circle>`，规整、省地方。
+并进 `d` 串要的是段的形状，于是走 PGF 走的那条路：弧按不超过 90° 切
+（`basiclayer/pgfcorepathconstruct.code.tex:302-330`），每片一条 `curveto`（`:861-880`），
+把手 `4/3·tan(θ/4)·r`，四分之一就是 κ。这件事在 `geom::arc_cubics`；`ellipse` 从加进来那天
+起用的也是这四个四分之一，所以同一个圆在 `paths` 里与在外面画出来一样。
+
+**三样收不了，各是一个说法。** `arrow=` 要一个端点，几段各有各的起头与收尾；`zigzag` 沿路径
+撒齿，段与段那一跳也会长出一排。这两样先清掉样式位再报错，写下的图因此是那条没有它们的路径，
+不是一个还带着尖的错图。`name=` 要一条走法，`(名字, t)` 得在几段上算弧长，只报一句。
+
+**里层语句不带键。** 颜色、线宽、虚线是整条路径的事，写在 `paths` 上。`Compiler` 上多一个
+`held`，只在括号里被设上：`push` 见它只入栈，`shortened`、`zigzagged`、`shadow_copy` 留给
+整条路径做一次（影子因此是整条路径的一份副本，不是每段各一份）；`keys()` 见它把里层的键
+报错并丢弃，不让它静默生效。`held` 与 `spacing`、`carry` 一样挂在编译器上而不进 IR：它说的是
+"这一句读到哪儿了"，不是纸上的东西。
+
+**`paths` 里还能写 `paths`。** 里层已经是一列 `Subpath`，直接并进来，不再走 `geom::resolve`
+——那会把它的几段接回一条，段与段的边界就丢了。
+
 ## 墨
 
 ### 描边算进图的尺寸
@@ -1951,11 +1989,11 @@ TikZ 的这两个键说的是同一条路径按另一套样式再用一次：`pr
 红背后）与第 189 页那张（2mm 蓝在 4mm 红上面）因此画得出：`rect (0, 0) (120, 120)
 width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的角与尺寸相同。
 
-另四例缺的不是这个键。第 188 页的阴影与第三例的头一句都是"一个矩形加一个圆"这一条路径：
-一条语句只装一条路径，填一次，拆成 `rect` 与 `wedge` 两句，两支子路径相交的那一弯会被填
-两遍。手册那页的灰只有一种 `#7a7a66`（50% 的黑压在 `#f4f4cc` 上），TikZ 是整条路径填一次；
-第三例的渐变也按并集的盒子算，两句各有一段坡。第 188 页第四个与第 189 页第二个要
-`path fading`，那是掩膜，不是描边或填充。
+另四例缺的不是这个键。第 188 页的阴影与第三例的头一句都是"一个矩形加一个圆"这一条路径，
+拆成两句各填一次，两支子路径相交的那一弯会被填两遍，而手册那页的灰只有一种 `#7a7a66`（50%
+的黑压在 `#f4f4cc` 上）：TikZ 是整条路径填一次。第三例的渐变也按并集的盒子算，拆开各有一段
+坡。这三句现在由 `paths` 画（「一条路径，几段子路径」），账上从缺口里划掉。第 188 页第四个与
+第 189 页第二个要 `path fading`，那是掩膜，不是描边或填充。
 
 ### `transform shape`：外层的角写进 `rotate=`
 
@@ -2146,6 +2184,10 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 | `circle split` 的两段 | `libraries/shapes/pgflibraryshapes.multipart.code.tex:28`、`pgfmanual-en-tikz-shapes.tex:737-746` | 段名是 `text` 与 `lower`；下半段用 `\nodepart{lower}` 写在 node 的字里，选项只对这一段落 |
 | `circle split` 的半径 | `libraries/shapes/pgflibraryshapes.multipart.code.tex:51-135` | 两个数当向量取长度：`max(半宽) + inner xsep` 与 `max(段高) + 2·inner ysep`（再加半个线宽）；段高是两段里更高的那段，不是两段之和 |
 | `circle split` 的弦 | 同上 `:157-179` | 画在 `\beforebackgroundpath` 里：圆心两侧各一个"半径 − outer sep − 半线宽"的点，`\pgfusepath{stroke}` 一次；`double` 的芯不套在它上面（手册 231 页那幅边上两道、弦一道） |
+| 一条路径里的 move-to | `pgfmanual-en-tikz-paths.tex:174-186`、`:195-200` | 一句 `\path` 中间再给一个坐标就是一次 move-to："If a path is already under construction … a move-to operation will start a new part of the path that is not connected to any of the previous segments"；写下的仍是同一条路径，填一次、描一次 |
+| 弧切成几步 | `basiclayer/pgfcorepathconstruct.code.tex:302-330` | 一步 90°；剩下的跨度落在 90° 到 115° 之间时改切 60°，免得最后一段太短（箭头裁边要它）。这里在 `paths` 里按等分切（`ceil(|sweep|/90)` 份），因为 `paths` 不收 `arrow=` |
+| 一片弧一条 `curveto` | 同上 `:861-880` | `\pgfpatharcofellipse@` 用两端点处的切向造一条三次，把手 `4/3·tan(θ/4)·r`，四分之一即 κ |
+| 第 188 页那两三段子路径的图 | `pgfmanual-en-tikz-actions.tex:186`、`:1306-1315`、`:1329-1339` | 一条 `\path`/`\draw` 里先给形状再给 `circle`：`(0,0) -- (1,1) circle[…]`、`[fill=red] (0,0) rectangle (1,2) (1,2) circle […]`、`[pattern=fivepointed stars] … (0,0) rectangle (1,2) (1,2) circle […]`；一次填充算整条路径，影子与渐变各是它的另一遍 |
 | 公式扁平化 | `src/math.rs:237-240` | `width`/`height` 取自 ratex 的 `<svg>` 属性，与 `viewBox` 同源 |
 | 公式片段 | `tests/golden/*.svg` | 标签只有 `path`、`rect`，无 `id` / `<defs>` / `<style>` |
 | TikZ 的三层与路径语法 | `pgfmanual-en-introduction.tex:61`、`:88-96` | system layer 包住 dvips / dvipdfm / pdftex 的差别；basic layer 画一个三角形要五条命令，frontend 一条 |

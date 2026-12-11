@@ -208,11 +208,13 @@ fn a_fitted_box_turns_about_its_middle() {
 #[test]
 fn a_turned_ellipse_is_four_curves() {
     let fig = ok("ellipse (100, 100) size=(120, 60) rotate=30 name=e;");
-    let Some(Item::Path { start, segs, .. }) =
+    let Some(Item::Path { subpaths, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Path { .. }))
     else {
         panic!("转过的椭圆不能写成 <ellipse>");
     };
+    let sub = &subpaths[0];
+    let (start, segs) = (sub.start, &sub.segs);
     assert_eq!(segs.len(), 4);
     // 转回去量：-30° 之后应落在 x²/60² + y²/30² = 1 上。
     let (sin, cos) = 30f32.to_radians().sin_cos();

@@ -1,0 +1,207 @@
+//! 一条语句装几条子路径：`paths { … }`（`docs/HELIXLANG.md` §2.2，`DESIGN.md`
+//! 的「一条语句，几条子路径」）。
+//!
+//! TikZ 的一句 `\draw` 里可以再给一个坐标，从那里另起一段（move-to，
+//! `pgfmanual-en-tikz-paths.tex:174`），描边与填充仍按**一条**路径算：填充只填一次，
+//! 两支子路径相交的那一弯不会更深一层。这一份钉着的就是那一条——单条路径的语句各管各的
+//! 面，`paths` 是一个面。三处细节各有自己的理由：里头的语句不带键（样式是整条路径的）、
+//! `arrow=` 与 `zigzag` 不收（一个端点、一条走法），圆与弧变成 PGF 本来就会变成的几段三次
+//! （`pgfcorepathconstruct.code.tex:302-330`、`:861-880`）。
+
+use helixlang::{Item, Seg, compile, svg};
+
+fn ok(src: &str) -> helixlang::Figure {
+    match compile(src) {
+        Ok(f) => f,
+        Err(d) => panic!(
+            "{}",
+            d.iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn err(src: &str) -> String {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(d) => d
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+/// 图里唯一的那条路径，连同它的子路径。
+fn subpaths(fig: &helixlang::Figure) -> &[helixlang::Subpath] {
+    let Some(Item::Path { subpaths, .. }) = fig.items.first() else {
+        panic!("应该画成一条 Item::Path：{:?}", fig.items.first());
+    };
+    subpaths
+}
+
+const TWO: &str =
+    "paths fill=#ff0000 { rect (0, 0) (60, 120); circle (60, 120) r=30; };";
+
+#[test]
+fn two_shapes_are_one_item_and_one_face() {
+    let fig = ok(TWO);
+    assert_eq!(fig.items.len(), 1, "一条语句一个图元");
+    let subs = subpaths(&fig);
+    assert_eq!(subs.len(), 2, "两段子路径");
+    assert!(subs[0].closed && subs[1].closed, "矩形与圆都是闭合的");
+    // 矩形三条边加一条收口的边（收口是 `closed`，不写进段里），圆四段三次。
+    assert_eq!(subs[0].segs.len(), 3);
+    assert_eq!(subs[1].segs.len(), 4);
+}
+
+#[test]
+fn the_writer_lifts_the_pen_between_subpaths() {
+    let out = svg::to_svg(&ok(TWO));
+    let d = out
+        .split("d=\"")
+        .nth(1)
+        .and_then(|s| s.split('"').next())
+        .expect("一条 path");
+    assert_eq!(d.matches('M').count(), 2, "每段子路径一个 M：{d}");
+    assert_eq!(d.matches('Z').count(), 2, "每段子路径自己收口：{d}");
+    // 一个面：一个 `d`，一条 `fill`。
+    assert_eq!(out.matches("<path").count(), 1, "{out}");
+    assert_eq!(out.matches("fill=\"#ff0000\"").count(), 1, "{out}");
+}
+
+#[test]
+fn a_line_and_a_circle_do_not_touch() {
+    // 手册第 174 页那句 `(0,0) -- (1,1) -- (2,1) circle [radius=10pt]`：圆是另起一段，
+    // 圆周不从线端长出来，线停在圆心。
+    let src = "paths stroke=#ff0000 { line (0, 0) (60, 60) (120, 60); circle (120, 60) r=21; };";
+    let fig = ok(src);
+    let subs = subpaths(&fig);
+    assert_eq!(subs.len(), 2);
+    assert!(!subs[0].closed, "折线是开口的");
+    assert_eq!(subs[0].segs.len(), 2);
+    assert!(subs[1].closed);
+    // 圆从东点起笔，圆心是折线的末点。
+    let east = subs[1].start;
+    assert!(
+        (east.x - 141.0).abs() < 1e-3 && (east.y - 60.0).abs() < 1e-3,
+        "{east:?}"
+    );
+}
+
+#[test]
+fn the_paper_holds_every_subpath() {
+    // 圆伸到矩形右边 30，图上沿也高 30。
+    let fig = ok(TWO);
+    let (w, h) = fig.size();
+    assert!((w - 90.0).abs() < 1e-3, "宽 {w}");
+    assert!((h - 150.0).abs() < 1e-3, "高 {h}");
+}
+
+#[test]
+fn a_shadow_is_one_copy_of_the_whole_path() {
+    let fig = ok(
+        "paths fill=#ff0000 shadow { rect (0, 0) (60, 120); circle (60, 120) r=30; };",
+    );
+    assert_eq!(fig.items.len(), 2, "影子垫在下面，一条路径一份");
+    let Some(Item::Path { subpaths: copy, .. }) = fig.items.first() else {
+        panic!("影子也是一条路径");
+    };
+    assert_eq!(copy.len(), 2, "影子里仍是两段子路径，一起填一次");
+}
+
+#[test]
+fn an_arc_comes_out_as_the_quarters_pgf_would_send() {
+    // 90° 一段，180° 两段：PGF 按不超过 90° 切（`pgfcorepathconstruct.code.tex:302-330`）。
+    let fig = ok("paths stroke=#ff0000 { arc center=(0, 0) r=40 from=0 to=90; };");
+    assert_eq!(subpaths(&fig)[0].segs.len(), 1);
+    let fig = ok("paths stroke=#ff0000 { arc center=(0, 0) r=40 from=0 to=180; };");
+    assert_eq!(subpaths(&fig)[0].segs.len(), 2);
+    // 圆是一整圈：四段。
+    let fig = ok("paths fill=#ff0000 { circle (0, 0) r=40; };");
+    assert_eq!(subpaths(&fig)[0].segs.len(), 4);
+}
+
+#[test]
+fn a_quarter_is_the_handle_a_rounded_corner_uses() {
+    // 一段 90° 的两个控制点各在半轴外 κ·r 处：与椭圆、圆角用的是同一个数。
+    let fig = ok("paths stroke=#ff0000 { circle (0, 0) r=100; };");
+    let Some(Seg::Curve { c1, .. }) = subpaths(&fig)[0].segs.first() else {
+        panic!("圆是四段三次");
+    };
+    assert!((c1.x - 100.0).abs() < 1e-2, "{c1:?}");
+    assert!((c1.y - 55.23).abs() < 1e-2, "{c1:?}");
+}
+
+#[test]
+fn a_paths_inside_a_paths_keeps_its_pieces() {
+    let fig = ok(
+        "paths fill=#ff0000 { paths { rect (0, 0) (60, 120); } circle (60, 120) r=30; };",
+    );
+    assert_eq!(subpaths(&fig).len(), 2, "里层那一句的两段直接并进来");
+}
+
+#[test]
+fn a_closed_line_inside_closes_its_own_run() {
+    let fig = ok(
+        "paths fill=#ff0000 { line (0, 0) (60, 0) (60, 60) close; circle (120, 60) r=10; };",
+    );
+    let subs = subpaths(&fig);
+    assert!(subs[0].closed, "`close` 只关这一段");
+    assert!(subs[1].closed);
+}
+
+#[test]
+fn keys_inside_are_refused() {
+    let msg = err("paths fill=#ff0000 { rect (0, 0) (60, 120) fill=#00ff00; };");
+    assert!(msg.contains("样式写在 `paths` 上"), "{msg}");
+}
+
+#[test]
+fn a_shape_it_cannot_take_apart_is_refused() {
+    let msg = err("paths { text (0, 0) \"hi\"; };");
+    assert!(msg.contains("只放画一条路径的形状"), "{msg}");
+    assert!(
+        !msg.contains("没有一条画得出来的路径"),
+        "一句话说一个错：{msg}"
+    );
+    let msg = err("paths { grid (0, 0) (60, 60) step=10; };");
+    assert!(msg.contains("只放画一条路径的形状"), "{msg}");
+}
+
+#[test]
+fn the_end_of_a_compound_is_not_one_point() {
+    let msg = err("paths arrow=end { rect (0, 0) (60, 120); };");
+    assert!(msg.contains("没有 `arrow=`"), "{msg}");
+}
+
+#[test]
+fn teeth_would_run_along_the_jump() {
+    let msg = err("paths zigzag { rect (0, 0) (60, 120); };");
+    assert!(msg.contains("没有 `zigzag`"), "{msg}");
+}
+
+#[test]
+fn a_name_would_have_to_walk_two_runs() {
+    let msg = err("paths name=p { rect (0, 0) (60, 120); };");
+    assert!(msg.contains("还没有 `name=`"), "{msg}");
+}
+
+#[test]
+fn an_empty_block_is_refused() {
+    let msg = err("paths { };");
+    assert!(msg.contains("是空的"), "{msg}");
+}
+
+#[test]
+fn a_turned_group_turns_every_subpath() {
+    // 组转 90°：圆心 (60, 120) 落到 (-120, 60)。转过的圆还是那个圆，起笔仍在世界
+    // 的东边，所以起点是圆心往右一个半径。
+    let fig = ok("group rotate=90 { paths fill=#ff0000 { circle (60, 120) r=30; }; };");
+    let subs = subpaths(&fig);
+    let east = subs[0].start;
+    assert!((east.x + 90.0).abs() < 1e-2, "{east:?}");
+    assert!((east.y - 60.0).abs() < 1e-2, "{east:?}");
+}

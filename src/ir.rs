@@ -1129,13 +1129,14 @@ pub enum Item {
     /// a polyline, one cubic, one arc. This one is "several of those joined",
     /// which is the only form a corner can be drawn in: four sides and four
     /// arcs is not four statements, it is one stroke with eight pieces.
+    ///
+    /// More than one subpath is what `paths` asks for: TikZ's one path with a
+    /// move-to in the middle. It is the only way to fill a union of pieces
+    /// once — two fills of two touching shapes leave a second layer of ink
+    /// where they overlap.
     Path {
-        /// Where the stroke starts.
-        start: P,
-        /// The segments after it.
-        segs: Vec<Seg>,
-        /// Whether the last point joins the first.
-        closed: bool,
+        /// The subpaths, in the order they are travelled.
+        subpaths: Vec<Subpath>,
         /// Stroke and fill.
         style: Style,
     },
@@ -1993,6 +1994,42 @@ pub enum Seg {
         /// End point.
         to: P,
     },
+}
+
+/// One continuous run of an [`Item::Path`].
+///
+/// A path of one subpath is a stroke from its start to its last point. Two or
+/// more are the pieces of one stroke that do not touch: the pen lifts between
+/// them, and the fill still counts the whole as one face, which is the point.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Subpath {
+    /// Where this run starts.
+    pub start: P,
+    /// The segments after it.
+    pub segs: Vec<Seg>,
+    /// Whether the last point joins `start`.
+    pub closed: bool,
+}
+
+impl Subpath {
+    /// A run from its start, its segments and whether it closes.
+    pub fn new(start: P, segs: Vec<Seg>, closed: bool) -> Self {
+        Self {
+            start,
+            segs,
+            closed,
+        }
+    }
+}
+
+impl Item {
+    /// A path of one subpath, which is what every statement but `paths` draws.
+    pub fn path(start: P, segs: Vec<Seg>, closed: bool, style: Style) -> Self {
+        Item::Path {
+            subpaths: vec![Subpath::new(start, segs, closed)],
+            style,
+        }
+    }
 }
 
 /// A compiled figure.

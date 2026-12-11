@@ -38,12 +38,13 @@ fn err(src: &str) -> String {
 
 /// 图里那条拐过弯的线；形状在前，所以按类型找。
 fn path(fig: &helixlang::Figure) -> (P, &[Seg]) {
-    let Some(Item::Path { start, segs, .. }) =
+    let Some(Item::Path { subpaths, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Path { .. }))
     else {
         panic!("拐过弯的线该画成 Item::Path：{:?}", fig.items);
     };
-    (*start, segs)
+    let sub = &subpaths[0];
+    (sub.start, &sub.segs)
 }
 
 fn close(a: P, x: f32, y: f32) -> bool {

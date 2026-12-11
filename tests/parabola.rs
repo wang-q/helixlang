@@ -38,10 +38,11 @@ fn err(src: &str) -> String {
 
 /// 图里那条路径的起点与全部段。
 fn path(fig: &helixlang::Figure) -> (P, &[Seg]) {
-    let Some(Item::Path { start, segs, .. }) = fig.items.first() else {
+    let Some(Item::Path { subpaths, .. }) = fig.items.first() else {
         panic!("parabola 应该画成一条 Item::Path：{:?}", fig.items.first());
     };
-    (*start, segs)
+    let sub = &subpaths[0];
+    (sub.start, &sub.segs)
 }
 
 fn close(a: P, x: f32, y: f32) -> bool {
@@ -161,9 +162,10 @@ fn a_height_without_a_place_lands_at_the_middle() {
 #[test]
 fn a_turned_group_turns_the_height() {
     let fig = ok("group rotate=90 { parabola (0, 0) (100, 0) height=60 stroke=text; }");
-    let Some(Item::Path { segs, .. }) = fig.items.first() else {
+    let Some(Item::Path { subpaths, .. }) = fig.items.first() else {
         panic!("组里是一条路径：{:?}", fig.items.first());
     };
+    let segs = &subpaths[0].segs;
     let Seg::Curve { to: bend, .. } = segs[0] else {
         panic!("前半段是曲线：{:?}", segs[0]);
     };

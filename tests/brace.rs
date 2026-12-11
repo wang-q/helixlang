@@ -37,10 +37,11 @@ fn err(src: &str) -> String {
 
 /// 图里那条路径的起点与全部段。
 fn path(fig: &helixlang::Figure) -> (P, &[Seg]) {
-    let Some(Item::Path { start, segs, .. }) = fig.items.first() else {
+    let Some(Item::Path { subpaths, .. }) = fig.items.first() else {
         panic!("brace 应该画成一条 Item::Path：{:?}", fig.items.first());
     };
-    (*start, segs)
+    let sub = &subpaths[0];
+    (sub.start, &sub.segs)
 }
 
 fn close(a: P, x: f32, y: f32) -> bool {
