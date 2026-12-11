@@ -833,8 +833,8 @@ TikZ 记主体那一段；写 `length=` 时两边差一个 `inset`。
 
 一支尖摆在弯的端点上有三种摆法（`pgfmanual-en-tikz-arrows.tex:995-1312`）。`quick` 把尖
 自己坐标里的轮廓沿端点切线平移到端点上，尖的轴就是切线；`flex` 让尖绕端点转一个角，转到它的
-后沿落在曲线上；`bend` 不转尖，把整支轮廓贴着端点处的曲率弯过去。不写就是 `quick`，所以
-加这一项之前画出的图一字不动。
+后沿落在曲线上；`bend` 不转尖，把整支轮廓贴着端点处的曲率弯过去。不写时摆法就是 `quick`，
+所以加这一项之前画出的图一字不动。摆法与裁法是两件事，后者另说（见本节末）。
 
 转多少度是量出来的。PGF 记一支尖的四个位置，其中"视觉的"那一对是 `visual tip end` 与
 `visual back end`（`basiclayer/pgfcorearrows.code.tex:64-85`），`flex` 要做的正是让这两个
@@ -857,18 +857,35 @@ TikZ 记主体那一段；写 `length=` 时两边差一个 `inset`。
 尖的端点要按曲率圆摆回原处（`arc_point`）。曲率圆与曲线在端点相切，两者只差二阶，弯得深时
 差得出来：照切线把端点挪过去，尖端会落在路径端点外头，线尖与路径之间留一道孔。摆回来以后
 尖端仍在路径端点上。曲率为 0 时 `arc_point` 退回沿直线，与 `quick` 的算法一字不差，金样里
-的直线一个数也没有动。
+的直线一个数也没有动。写了 `quick` 的那一端要的正是这条直线：线是沿切线让的，尖也沿切线回到
+原来的端点上，所以 `svg.rs` 的 `stack` 把那里的曲率当 0 用。
 
-裁边只有一种算法，沿曲线切（`geom::sub_cubic`，de Casteljau 分割），留下的那一段切向与曲率
-都还是原曲线的。TikZ 分两种：`quick` 把端点沿切线挪近，挪完的线不再是原曲线的一段
-（`:1147-1152`）；`flex` 沿曲线量，所以剩下的是原曲线的一段（`:1155-1160`，开关在
-`basiclayer/pgfcorearrows.code.tex:801`）。这里不学前者：一条线只该有一种裁法，而沿曲线切在
-两种摆法下都说得通。
+裁边有两种算法，写不写 `quick` 决定用哪一种。不写时沿曲线切（`geom::sub_cubic`，de Casteljau
+分割），留下的那一段切向与曲率都还是原曲线的，这也是 `bending` 库的路子（`:1155-1160`，开关在
+`basiclayer/pgfcorearrows.code.tex:801`）。写了 `quick` 就照 TikZ 的廉价做法：端点沿切线退
+`d`、两个控制点不动（`:1093-1095`；PGF 在 `basiclayer/pgfcorepathusage.code.tex:369-451` 把末段
+读成"端点沿到第二支持点的直线退 `d`"），于是那一段里弯得更急——手册正是拿这个当 `quick` 的
+短处在讲（`:1107-1113`）。
+
+手册正文说 `quick` 还要"把第二支持点也挪同样多"（`:1093-1095`），印出来的图不是这样。第 203
+页那两张（单尖与三支叠放）的两个支持点都还在写下的地方，量得 `(0, -0.5)` 与 `(0, 0)`，与
+源码的读法一致；端点落在 `0.366` cm，正文说的 6.25mm 也差着一点。正文那句只说方向保住了，
+按印出来的图算。
+
+TikZ 那边 `quick` 是默认，`bending` 库一装就全改成 `flex`。这里反过来：默认的那一种留给曲线，
+`quick` 要写出来。理由有两条。一是画出来的线：沿曲线切在三种摆法下都说得通，而且不改变线的
+形状；二是金样，改默认等于把所有曲线上的箭头重画一遍。两边的差别只在写了 `quick` 的地方
+（`tests/quick.rs` 钉着直线与弧上写不写同图）。
+
+一端几支尖的裁法只有一种，因为一笔只裁一次。写出来的 `quick` 落在 `ir::Heads` 的两个 `bool`
+上，不落在 `Tip` 里：那是"这一端怎么裁"，不是"这一支尖怎么摆"。`arc` 是个例外，它的端点只能
+沿圆走，写 `quick` 与不写同一张图，`shortened` 裁弧的时候因此把这一端的两个 `bool` 清掉，
+写出端才按圆弧把尖摆回原处（`ir::Heads::cuts_quickly` 的读法见 `src/svg.rs` 的 `stack`）。
 
 一端的几支尖不能一半照切线、一半照弦。规则分开看起止两端：只要有一段里有一支写了 `flex` /
-`flex'` / `bend`，那一段里其余的 `quick` 一并当作 `flex`（`pgfmanual-en-tikz-arrows.tex:1453-1460`）。
-混用的麻烦不在裁边（这里本来就一种），在摆位：叠起来的几支一半落在弧上、一半落在切线上，
-相邻两支之间就会裂出缝。
+`flex'` / `bend`，那一段里其余的 `quick` 一并当作 `flex`（`pgfmanual-en-tikz-arrows.tex:1453-1460`），
+写过的那个 `quick` 也一并作废，这一端改按曲线裁。混用的麻烦在摆位与裁边两处：叠起来的几支一半
+落在弧上、一半落在切线上，相邻两支之间就会裂出缝；裁法一头沿曲线、一头沿切线，线又只有一条。
 
 ### 一点上的尖：`tips=` 与零长的路径
 
@@ -1893,6 +1910,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 尖的三种摆法 | `pgfmanual-en-tikz-arrows.tex:995-1312`、`:1185-1190`、`:1239-1247` | `quick` 沿端点切线平移；`flex` 把尖转到视觉后沿落在曲线上，系数 0 照切线、1 照弦，中间插值；`flex'` 改量到整支的后角（"ultimate back end"），所以转得多一点 |
 | `bend` 的映射 | `libraries/pgflibrarycurvilinear.code.tex:284-299`、`basiclayer/pgfcorearrows.code.tex:169-172` | 默认 `bending mode=orthogonal`：尖的局部 `(x, y)` 送到沿曲线量 `x`、再沿法向偏 `y` 的那点；另有 `polar`（保到原点的距离）与 `none` |
 | 混用与沿曲线裁边 | `pgfmanual-en-tikz-arrows.tex:1453-1460`、`:1147-1160`、`basiclayer/pgfcorearrows.code.tex:801` | 一端有一支 `flex` / `flex'` / `bend`，同端其余 `quick` 一并按 `flex`，起止两段各判；`flex` 的裁边沿曲线量（那里把 `\pgf@precise@shorteningtrue`），手册说 `quick` 则"变形"了曲线 |
+| `quick` 怎么裁 | `pgfmanual-en-tikz-arrows.tex:1093-1095`、`:1107-1113`、`basiclayer/pgfcorepathusage.code.tex:369-451`、`:437`、`:446-451` | 末段若是曲线且没开 `precise`，读成"两个支持点照旧、端点换掉"；新端点是 `\pgfpointlineatdistance{d}` 从端点朝第二支持点量的那一点（`:437`），支持点因此不动，之后 `\pgfsubpathstart` 把末段重写成这条曲线（`:446-451`）。手册把代价写在正文里：线不再是原来那条，尖端附近弯得更急。第 203 页那两图量过：支持点仍在 `(0,-0.5)`、`(0,0)`，端点落在 `0.366` cm；正文"第二支持点也挪同样多"那句与印出来的图不符，按图算 |
 | 线端的回退量 | `basiclayer/pgfcorearrows.code.tex:806-824`、`:792`、`:804`；`pgfmanual-en-tikz-arrows.tex:1537-1569` | 每支尖贡献 `tip end − back end + sep`；`.` 之前那支按 `tip end + sep − line end` 算，`.` 把 `\ifpgf@arrow@after@line@end` 翻真以后只累总长、不再动线端；`. ` 由 `\pgf@dot@text` 认，手册说多个 `.` 时第一个赢（`:1559`）、写在 `.` 后的选项无效果（`:1569`） |
 | 尖填什么色 | `pgfmanual-en-tikz-arrows.tex:775-857`、`libraries/pgflibraryarrows.meta.code.tex:957-958`、`:975` | 实心尖先描后填，`fill` 不写即笔色（`color` 空着取描边色），`open` / `none` 不填，`pgffillcolor` 取路径的填充色（图形状态里的一个寄存器）；`Stealth` 的线端记在 `inset + yc − 0.25·线宽`，`yc` 是凹口处的斜接量，所以实心尖也裁线；第 199 页那一例（`length=10pt`、`ultra thick`）的线端比路径终点缩进约六个点 |
 | `dash expand off` | `frontendlayer/tikz/tikz.code.tex:154-186`、`pgfmanual-en-tikz-actions.tex:364-378` | 空档伸缩的四步：`phase' = max(on − phase, 0)`、`rest = 全长 − on + 2·phase'`、`n = max(⌊rest ÷ (on+off)⌋, 1)`、`off' = max(rest ÷ n − on, off)`，最后 `\pgfsetdash{{+on}{+off'}}{+phase'}`。第 176 页那四条线的 PDF 虚数组依次是 `[3.985 1.993]`、`[3.985 2.989]`、`[3.985 2.491]`、`[3.985 1.993]`，相位都是 3.985（1pt = 0.99628 大点）；按 26/24/22/20pt 的全长算，四步给出的数与它们逐位相同 |

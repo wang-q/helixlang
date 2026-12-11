@@ -293,12 +293,39 @@ arc center=(176, 66) r=42 from=180 to=0 arrow="-Stealth" stroke=accent width=2;
 </svg>
 <!-- /fig -->
 
-TikZ 把这个行为叫 `quick`，也是这里的默认，写不写一样。另两种摆法让尖跟着弯走：`flex` 把尖
-转一个角，转到它的后沿落在曲线上；`bend` 不转尖，把整支轮廓贴着曲线弯过去。
+尖按端点切线摆这件事，TikZ 叫 `quick`，摆法上也是这里的默认。线从哪里停是另一件事：不写
+`quick`，线沿曲线切，留下来的还是原来那条；写了才照 TikZ 的廉价做法。另两种摆法让尖跟着弯
+走：`flex` 把尖转一个角，转到它的后沿落在曲线上；`bend` 不转尖，把整支轮廓贴着曲线弯过去。
 
 `flex` 转的角度是它后沿底下那段弧转过的一半。半径 120 的四分之一弧上配一支默认大小的尖，
 只差六度，这就是上面那张图里两支尖看不出分别的原因。手册那几张图把尖写到 1cm，是为了让
 这一点差别看得见。
+
+## 写了 `quick` 的线
+
+`quick` 换掉的是线。端点沿切线退回去，两个控制点留在原处，尖端前那一段因此弯得更急，整条线
+不再是原来那条。下面两行是同一条 `curve`，灰线是不挂尖的原样：上一行写了 `quick`，蓝线比
+灰线早一步拱上去，两线在尖端前分开一截；下一行不写，线沿曲线切，蓝线与灰线重合。
+
+```hxs
+rect (0, 0) (300, 200) fill=bg;
+curve (28, 132) (128, 132) (128, 172) (228, 172) stroke=text_dim width=6;
+curve (28, 132) (128, 132) (128, 172) (228, 172) stroke=accent width=6 arrow="-{Stealth[length=72,open,quick]}";
+curve (28, 20) (128, 20) (128, 60) (228, 60) stroke=text_dim width=6;
+curve (28, 20) (128, 20) (128, 60) (228, 60) stroke=accent width=6 arrow="-{Stealth[length=72,open]}";
+```
+
+<!-- fig quick-cut -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -200 300 200" width="300" height="200">
+<rect x="0" y="-200" width="300" height="200" rx="0" fill="#04060a"/>
+<path d="M 28 -132 C 128 -132, 128 -172, 228 -172" fill="none" stroke="#808ca6" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 28 -132 C 128 -132, 128 -172, 179.4 -172" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 228 -172 L 156 -183.62 L 179.4 -172 L 156 -160.38 Z" fill="none" stroke="#73d9ff" stroke-width="6"/>
+<path d="M 28 -20 C 128 -20, 128 -60, 228 -60" fill="none" stroke="#808ca6" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 28 -20 C 108.59 -20, 124.23 -45.98, 179.62 -56.07" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 228.01 -59.12 L 156.74 -74.62 L 179.48 -61.74 L 155.49 -51.4 Z" fill="none" stroke="#73d9ff" stroke-width="6"/>
+</svg>
+<!-- /fig -->
 
 ## 线停在哪一支
 

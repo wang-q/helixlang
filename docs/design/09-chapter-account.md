@@ -31,7 +31,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 13 Specifying Coordinates | 48 | 36 | 12 |
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 51 | 24 |
-| 16 Arrows | 111 | 98 | 13 |
+| 16 Arrows | 111 | 100 | 11 |
 | 17 Nodes and Edges | 128 | 87 | 41 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
@@ -45,7 +45,8 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 （自动机那一例的自环），`dashexpand` 之后涨 1（第 176 页那四条线），复议 `fit` 围住几个框之后
 涨 2（第 244 页那棵树本来就是手写的六个框加五条枝），`circle split` 之后涨 3（`Multi-Part
 Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章涨 3、16 章涨 1（那一节整节清零，
-见下），`Implies` 之后 15 章涨 3、16 章涨 1（三条等号的例子与那个三节点的图）：
+见下），`Implies` 之后 15 章涨 3、16 章涨 1（三条等号的例子与那个三节点的图），`quick` 的裁法
+之后 16 章涨 2（`Bending and Flexing` 里那两张墙图）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -95,14 +96,17 @@ End` 的五例里四例画得出：`<<<->>>` 的线穿到最外那一支的后�
 `flex` / `flex'` / `bend` 这一轮把 `Bending and Flexing` 整节重数了，连带重数了它牵动的三小节。
 这一节 17 例的背景都是同一面砖墙（`\wall` 里一条 `pattern=bricks`）。墙按别处的口径不算：
 `Size`、`Scaling`、`Line Styling`、`Defining Shorthands` 里也有墙，那几节一直按"墙是背景"记，
-本节只有第二例以墙本身为题，当时按缺口记（`pattern` 还没有）。17 例里画得出 13：一条直线挂尖、
-一条曲线不带尖、
-`flex` 三档（`flex`、`flex=0`、`flex=.5`）、`flex'`、`bend` 的两张单尖图、铺着砖的那面墙，
-与 `{[flex,sep]}>>>` `{[bend,sep]}>>>` 两张多尖图。两例是 `Computer Modern Rightarrow`，
-并入字形那一项。剩下的两例
-写 `quick` 挂在弯上，是同图而不是同一张画：TikZ 的 `quick` 把端点沿切线挪，扭坏了曲线，这里
-只有一种裁法，线仍沿曲线切（理由在 `DESIGN.md`「曲线端上的尖」）。那两例的正文讲的正是那个扭，
-所以判成"差一点"。
+本节只有第二例以墙本身为题，当时按缺口记（`pattern` 还没有）。17 例里画得出 15：一条直线挂尖、
+一条曲线不带尖、`flex` 三档（`flex`、`flex=0`、`flex=.5`）、`flex'`、`bend` 的两张单尖图、铺着
+砖的那面墙、`{[flex,sep]}>>>` 与 `{[bend,sep]}>>>` 两张多尖图，以及这一轮收的那两例 `quick`
+（单尖与 `{[quick,sep]}>>>`）。剩下两例是两支正文字形的尖，并入字形那一项。
+
+`quick` 那两例原来记成"差一点"：这里只有一种裁法，线仍沿曲线切，而那两例的正文讲的正是"线被
+扭了"。这一轮把两种裁法分开——写了 `quick` 的端，端点沿切线退、两个支持点不动（`DESIGN.md` 的
+「写了 quick 的线」）。手册第 203 页那两张图量过：支持点确实还在 `(0, -0.5)` 与 `(0, 0)`，端点
+落在 `0.366`；这里退 `length − inset`，落在 `0.325`，差的 0.04cm 是开口尖末端那一项
+`yc − 0.25·线宽` 没算（见 `DESIGN.md` 的「尖填什么色」），与裁法无关。这一节因此是 15 / 2，
+16 章是 100 / 11。
 
 上一版这一行记的 3 / 14 里，"三张墙图"是数错了：墙只有一例（第二例），14 那列实际是 13 例
 弯的加 1 例墙。另外三处 `bend` 挡着的例子现在一并画得出：`Caps` 里两例（`[bend] Round Cap[] . f
@@ -343,7 +347,7 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 | 　Reversing, Halving, Swapping | 8 | 8 | 0 |
 | 　Coloring | 10 | 10 | 0 |
 | 　Line Styling | 14 | 8 | 6 |
-| 　Bending and Flexing | 17 | 13 | 4 |
+| 　Bending and Flexing | 17 | 15 | 2 |
 | Arrow Tip Specifications：Syntax | 0 | 0 | 0 |
 | 　Specifying Paddings | 5 | 5 | 0 |
 | 　Specifying the Line End | 5 | 5 | 0 |
@@ -369,16 +373,13 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 
 按缺口分：
 
-- **`quick` 会把线扭一下**（2）：`Bending and Flexing` 里那两例写 `quick` 挂在弯上。键本身有了，
-  图的差别在线上：TikZ 的 `quick` 把端点沿切线挪近，挪完的线不再是原曲线的一段；这里两种摆法
-  只有一种裁法，线仍沿曲线切（`DESIGN.md`「曲线端上的尖」）。那两例的正文讲的正是这个扭。
 - **两支正文字形的尖**：`Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow`（10：
   Overview 1、Size 1、`Line Styling` 6、`Bending and Flexing` 2）——它们是 CM 的字形轮廓，
   不是几何图形。`Implies` 与它们不是一类：那是画出来的形，轮廓在
   `pgflibraryarrows.meta.code.tex:770-783`，这一轮收了。
 - **`arrows={[bend]}` 的作用域**（1）：源码里就是一个 `...`，没有图。
 
-98 例能画，靠的是这几轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
+100 例能画，靠的是这几轮新收的几样：`arrow=` 认引号里的 TikZ 样式（起止各一串尖、最多四个）、
 十六种尖（`to` `Stealth` `Latex` `Triangle` `Kite` `Bar` `Circle` `Bracket` `Hooks` `Implies`、
 空尖 `_`，与五支链尾 `Butt Cap` `Round Cap` `Triangle Cap` `Fast Round` `Fast Triangle`）、
 尺寸与形状的十来个键（`length` `width` `width'` `inset` `inset'` `angle` `angle'`
@@ -386,8 +387,9 @@ Lines」末尾那三例（第 178、179 页）都是同一个构件：`$=\implie
 （`reversed` `harpoon` `left` `right` `swap`）、颜色（`open` `fill` `color` 与一个裸颜色名，
 `fill=pgffillcolor` 取路径自己的填充色）、
 线上样式（`round` `sharp` `line cap` `line join`）、`.` 与 `<`（线停在第几支尖上，止段里
-倒过来的 `to`）、尖在弯上的三种摆法（`quick`、`flex=` / `flex'=`、`bend`，以及一端的传导
-规则），"空心尖把线裁短"这一条几何（不写 `.` 时线穿到最外那一支的后沿），与链尾自己的那一条：
+倒过来的 `to`）、尖在弯上的三种摆法与两种裁法（`quick` 沿切线裁，不写沿曲线裁；`flex=` /
+`flex'=` / `bend` 仍沿曲线，一端写了弯的同端跟着走），"空心尖把线裁短"这一条几何（不写 `.` 时
+线穿到最外那一支的后沿），与链尾自己的那一条：
 厚取线宽，线端停在尾里。另加 `tips=` 的三个值（`true` / `proper` / `never`）与零长的路径：
 坐标全在一处时尖画在那一点上、朝上，`proper` 抑制它。
 

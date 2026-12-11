@@ -1,0 +1,317 @@
+//! `quick`: the tip's cheap way of shortening a curve.
+//!
+//! TikZ has two answers to "the line is not straight" and this one is the
+//! simpler: instead of walking along the curve, the end slides back down the
+//! tangent at the end, and the supports stay where they were — so the curve
+//! inside them bends a little more (`pgfmanual-en-tikz-arrows.tex:1073-1130`).
+//! Here that only happens where `quick` was written; an end that names nothing
+//! follows the curve, which is the `bending` library's way
+//! (`docs/DESIGN.md`「曲线端上的尖」).
+
+use helixlang::{Arrow, Item, P, Seg, TipMode, compile};
+
+fn svg_of(src: &str) -> String {
+    match compile(src) {
+        Ok(f) => helixlang::svg::to_svg(&f),
+        Err(d) => panic!(
+            "{}",
+            d.iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn figure(src: &str) -> helixlang::Figure {
+    compile(src).unwrap_or_else(|d| {
+        panic!(
+            "{}",
+            d.iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        )
+    })
+}
+
+fn close(a: P, b: (f32, f32), tol: f32) -> bool {
+    (a.x - b.0).abs() < tol && (a.y - b.1).abs() < tol
+}
+
+/// A quarter turn out to the east, whose end tangent is level. A
+/// `Stealth[length=60, open]` is 40.5 long once its 19.5 inset is taken off, so
+/// an end that slides gives up exactly that much.
+fn curve(mode: &str) -> helixlang::Figure {
+    figure(&format!(
+        "curve (-100, -50) (0, -50) (0, 0) (100, 0) stroke=gap width=6 \
+         arrow=\"-{{Stealth[length=60,open,{mode}]}}\" ;"
+    ))
+}
+
+#[test]
+fn the_end_slides_down_the_tangent_and_the_supports_stay() {
+    let Item::Curve { p0, c1, c2, p3, .. } = &curve("quick").items[0] else {
+        panic!("expected a curve");
+    };
+    assert_eq!(
+        (p0.x, p0.y),
+        (-100.0, -50.0),
+        "the other end is not touched"
+    );
+    assert!(
+        close(*c1, (0.0, -50.0), 1e-3) && close(*c2, (0.0, 0.0), 1e-3),
+        "the supports stay where they were written: {c1:?} {c2:?}"
+    );
+    // 40.5 back along the line to the second support point, which is the
+    // tangent at the end; that line is horizontal here.
+    assert!(
+        close(*p3, (59.5, 0.0), 1e-3),
+        "the end slides to (59.5, 0), it is at {p3:?}"
+    );
+}
+
+#[test]
+fn following_the_curve_reshapes_the_cubic_instead() {
+    // The same end without `quick`: nothing is where it was written.
+    let Item::Curve { c1, c2, p3, .. } = &curve("").items[0] else {
+        panic!("expected a curve");
+    };
+    assert!(
+        !close(*c1, (0.0, -50.0), 1.0) && !close(*c2, (0.0, 0.0), 1.0),
+        "the cut along the curve moves both supports: {c1:?} {c2:?}"
+    );
+    assert!(
+        !close(*p3, (59.5, 0.0), 1.0),
+        "and it stops at a different point: {p3:?}"
+    );
+}
+
+#[test]
+fn the_start_slides_the_same_way() {
+    let f = figure(
+        "curve (0, 0) (0, 50) (100, 50) (100, 0) stroke=gap width=6 \
+         arrow=\"{Stealth[length=60,open,quick]}-\" ;",
+    );
+    let Item::Curve { p0, c1, c2, p3, .. } = &f.items[0] else {
+        panic!("expected a curve");
+    };
+    assert!(
+        close(*c1, (0.0, 50.0), 1e-3) && close(*c2, (100.0, 50.0), 1e-3),
+        "the supports stay: {c1:?} {c2:?}"
+    );
+    // The tangent at the start is the line to the first support point: up.
+    assert!(
+        close(*p0, (0.0, 40.5), 1e-3),
+        "the start slides to (0, 40.5), it is at {p0:?}"
+    );
+    assert!(
+        close(*p3, (100.0, 0.0), 1e-3),
+        "the other end is not touched"
+    );
+}
+
+#[test]
+fn quick_beside_flex_is_flex_again() {
+    // TikZ cannot mix the two ways of shortening one end, so a `quick` written
+    // beside a `flex` is read as one (`pgfmanual-en-tikz-arrows.tex:1453-1460`).
+    let Item::Curve {
+        p0,
+        c1,
+        c2,
+        p3,
+        style,
+        ..
+    } = &curve("quick,flex").items[0]
+    else {
+        panic!("expected a curve");
+    };
+    let Item::Curve {
+        p0: q0,
+        c1: d1,
+        c2: d2,
+        p3: q3,
+        ..
+    } = &curve("flex").items[0]
+    else {
+        panic!("expected a curve");
+    };
+    assert_eq!(
+        ((p0.x, p0.y), (c1.x, c1.y), (c2.x, c2.y), (p3.x, p3.y)),
+        ((q0.x, q0.y), (d1.x, d1.y), (d2.x, d2.y), (q3.x, q3.y)),
+        "the quick one follows the flex"
+    );
+    assert!(
+        !style.heads.cuts_quickly(Arrow::End),
+        "and the end no longer cuts along its tangent"
+    );
+}
+
+#[test]
+fn a_straight_line_is_the_same_picture_written_either_way() {
+    let plain =
+        svg_of("line (0, 0) (100, 0) stroke=gap width=2 arrow=\"-{Stealth[open]}\";");
+    let quick = svg_of(
+        "line (0, 0) (100, 0) stroke=gap width=2 arrow=\"-{Stealth[open,quick]}\";",
+    );
+    assert_eq!(plain, quick, "a line has no tangent to slide down");
+}
+
+#[test]
+fn an_arc_is_the_same_picture_too() {
+    // An arc's end can only move along the circle it is on, so there is no
+    // second way: a `quick` on it changes nothing, down to the bytes.
+    let plain = svg_of(
+        "arc center=(0, 0) r=80 from=0 to=90 stroke=gap width=3 \
+         arrow=\"-{Stealth[open]}\";",
+    );
+    let quick = svg_of(
+        "arc center=(0, 0) r=80 from=0 to=90 stroke=gap width=3 \
+         arrow=\"-{Stealth[open,quick]}\";",
+    );
+    assert_eq!(plain, quick);
+}
+
+#[test]
+fn the_tip_still_ends_where_the_path_did() {
+    // The line gave up 40.5 of itself; the tip goes back out the way the line
+    // came, so its own point sits on the end the path used to have.
+    let svg = svg_of(
+        "curve (-100, -50) (0, -50) (0, 0) (100, 0) stroke=gap width=6 \
+         arrow=\"-{Stealth[length=60,open,quick]}\" ;",
+    );
+    let head = svg
+        .lines()
+        .filter(|l| l.starts_with("<path"))
+        .nth(1)
+        .expect("a tip after the curve");
+    assert!(
+        head.starts_with("<path d=\"M 100 -0 L 40 -11.62 L 59.5 -0 L 40 11.62 Z\""),
+        "the tip's point is at the path's old end: {head}"
+    );
+}
+
+/// The middle of the last path in the document, read back into the figure's
+/// frame (the writer flips y). A barb's outline starts and ends on its two
+/// back corners, so their mean is the point its axis runs through.
+fn last_axis(svg: &str) -> (f32, f32) {
+    let line = svg.lines().rfind(|l| l.starts_with("<path")).unwrap();
+    let d = line
+        .split("d=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap();
+    let nums: Vec<f32> = d
+        .split(|c: char| !c.is_ascii_digit() && c != '-' && c != '.')
+        .filter(|s| !s.is_empty())
+        .map(|s| s.parse::<f32>().unwrap())
+        .collect();
+    let at = |i: usize| (nums[2 * i], -nums[2 * i + 1]);
+    let (a, b) = (at(0), at(nums.len() / 2 - 1));
+    ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0)
+}
+
+#[test]
+fn stacked_tips_of_a_quick_end_leave_the_curve() {
+    // The manual's second complaint: shifting along the tangent is fine for one
+    // tip and wrong for three, because the third one no longer lies on the
+    // curve (`pgfmanual-en-tikz-arrows.tex:1115-1129`). The end's tangent here
+    // is level, so a stack that left the curve shows up as a y away from zero.
+    let quad = "curve (-100, -50) (0, -50) (0, 0) (100, 0) stroke=gap width=4 \
+                arrow=\"-{[QUICK sep]>>>}\" ;";
+    let quick = last_axis(&svg_of(&quad.replace("QUICK", "quick,")));
+    let flex = last_axis(&svg_of(&quad.replace("QUICK", "flex,")));
+    assert!(
+        quick.1.abs() < 0.5,
+        "a quick stack slides down one line: {quick:?}"
+    );
+    assert!(
+        flex.1.abs() > 2.0,
+        "a flex stack follows the curve, which turns here: {flex:?}"
+    );
+    assert!(
+        quick.1.abs() < flex.1.abs() / 4.0,
+        "the whole point of the manual's second picture"
+    );
+}
+
+#[test]
+fn each_end_of_a_spline_answers_for_itself() {
+    // Two ends, two pieces: a `quick` at the start says nothing about the end,
+    // which follows the curve as it always did.
+    let body = |arrow: &str| {
+        format!("spline (0, 0) (50, 60) (100, 0) stroke=gap width=4 arrow=\"{arrow}\" ;")
+    };
+    let f = figure(&body(
+        "{Stealth[length=40,open,quick]}-{Stealth[length=40,open]}",
+    ));
+    let Item::Path { segs, style, .. } = &f.items[0] else {
+        panic!("expected a path");
+    };
+    assert!(style.heads.cuts_quickly(Arrow::Start));
+    assert!(!style.heads.cuts_quickly(Arrow::End));
+    // What the spline itself would have drawn, with no tips at all.
+    let Item::Path { segs: s, .. } =
+        &figure("spline (0, 0) (50, 60) (100, 0) stroke=gap width=4;").items[0]
+    else {
+        panic!("expected a path");
+    };
+    let (Seg::Curve { c1, c2, .. }, Seg::Curve { c1: e1, c2: e2, .. }) =
+        (&segs[0], &segs[segs.len() - 1])
+    else {
+        panic!("expected two curves");
+    };
+    let (Seg::Curve { c1: n1, c2: n2, .. }, Seg::Curve { c1: m1, c2: m2, .. }) =
+        (&s[0], &s[s.len() - 1])
+    else {
+        panic!("expected two curves");
+    };
+    // The first piece keeps the supports it was written with.
+    assert!(
+        (c1.x - n1.x).abs() < 1e-3 && (c1.y - n1.y).abs() < 1e-3,
+        "the first piece kept its supports: {c1:?} vs {n1:?}"
+    );
+    assert!(
+        (c2.x - n2.x).abs() < 1e-3 && (c2.y - n2.y).abs() < 1e-3,
+        "and its second one: {c2:?} vs {n2:?}"
+    );
+    // The last piece was reshaped by the end's curve-following cut.
+    assert!(
+        (e1.x - m1.x).abs() > 0.5 || (e1.y - m1.y).abs() > 0.5,
+        "the last piece was reshaped: {e1:?} vs {m1:?}"
+    );
+    assert!(
+        (e2.x - m2.x).abs() > 0.5 || (e2.y - m2.y).abs() > 0.5,
+        "and so was its second support: {e2:?} vs {m2:?}"
+    );
+}
+
+#[test]
+fn the_manual_example_on_a_wall() {
+    // The figure teaches one thing: the red line is no longer the line it was,
+    // and the sharper curvature sits near the tip
+    // (`pgfmanual-en-tikz-arrows.tex:1107-1113`). Two curves that start and end
+    // the same would not show it, so the middle has to differ.
+    let wall = "line (-100, 0) (100, 0) stroke=text_dim width=6;\n";
+    let body = |mode: &str| {
+        format!(
+            "{wall}curve (-100, -50) (0, -50) (0, 0) (100, 0) stroke=text width=6 \
+             arrow=\"-{{Stealth[length=60,open,color=accent{mode}]}}\" ;"
+        )
+    };
+    let quick = svg_of(&body(",quick"));
+    let plain = svg_of(&body(""));
+    assert_ne!(quick, plain, "the two curves are drawn differently");
+    let f = figure(&body(",quick"));
+    let Item::Curve { c1, c2, style, .. } = &f.items[1] else {
+        panic!("expected the curve after the wall");
+    };
+    assert!(
+        close(*c1, (0.0, -50.0), 1e-3) && close(*c2, (0.0, 0.0), 1e-3),
+        "quick keeps the supports it was given: {c1:?} {c2:?}"
+    );
+    assert_eq!(style.heads.end[0].mode, TipMode::Quick);
+    assert!(style.heads.cuts_quickly(Arrow::End));
+}

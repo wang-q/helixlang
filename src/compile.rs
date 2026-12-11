@@ -8586,6 +8586,15 @@ fn shortened(mut item: Item) -> Item {
     if start <= 0.0 && end <= 0.0 {
         return item;
     }
+    // Two ways to give up the last few pixels. Following the curve leaves a
+    // piece of the same cubic, which is what the tips are measured against and
+    // what every curved end here did before `quick` was read: it is the
+    // `bending` library's way (`pgfmanual-en-tikz-arrows.tex:1155-1160`).
+    // Along the tangent is TikZ's cheaper one, and it does reshape the rest of
+    // the curve — the manual calls that "much sharper curvature near its end"
+    // (`:1093-1113`) — so it only happens where `quick` was written.
+    let quick_start = style.heads.cuts_quickly(Arrow::Start);
+    let quick_end = style.heads.cuts_quickly(Arrow::End);
     match &mut item {
         Item::Line { pts, .. } => {
             let n = pts.len();
@@ -8599,23 +8608,42 @@ fn shortened(mut item: Item) -> Item {
             }
         }
         Item::Curve { p0, c1, c2, p3, .. } => {
-            // The cut follows the curve, not the tangent: what is left is a
-            // piece of the same cubic, so the tangent and the curvature at the
-            // new end are the ones the original had there, which is what a tip
-            // put on a curve is measured against.
             let (mut a, mut b, mut c, mut d) = (*p0, *c1, *c2, *p3);
             if end > 0.0 {
-                (a, b, c, d) = geom::sub_cubic(a, b, c, d, end, true);
+                if quick_end {
+                    // The end slides back along the line to the second support
+                    // point, which is the tangent at the end; the supports stay
+                    // where they were, so the tangent keeps its direction and
+                    // the curve inside them bends a little more.
+                    d = towards(d, c, end);
+                } else {
+                    (a, b, c, d) = geom::sub_cubic(a, b, c, d, end, true);
+                }
             }
             if start > 0.0 {
-                (a, b, c, d) = geom::sub_cubic(a, b, c, d, start, false);
+                if quick_start {
+                    a = towards(a, b, start);
+                } else {
+                    (a, b, c, d) = geom::sub_cubic(a, b, c, d, start, false);
+                }
             }
             *p0 = a;
             *c1 = b;
             *c2 = c;
             *p3 = d;
         }
-        Item::Arc { r, from, to, .. } => {
+        Item::Arc {
+            r,
+            from,
+            to,
+            style: arc_style,
+            ..
+        } => {
+            // An arc's end can only move along the circle it is already on, so
+            // there is no tangent to slide it down: a `quick` here cuts the way
+            // it always did, and the writer is told so by the flag going away.
+            arc_style.heads.quick_start = false;
+            arc_style.heads.quick_end = false;
             if *r > 0.0 {
                 let sign = if *to < *from { -1.0 } else { 1.0 };
                 if start > 0.0 {
@@ -8636,11 +8664,11 @@ fn shortened(mut item: Item) -> Item {
             if n > 0 {
                 if end > 0.0 {
                     let prev = if n >= 2 { seg_end(p, &segs[n - 2]) } else { *p };
-                    cut_end(&mut segs[n - 1], prev, end);
+                    cut_end(&mut segs[n - 1], prev, end, quick_end);
                 }
                 if start > 0.0 {
                     let first_end = seg_end(p, &segs[0]);
-                    *p = cut_start(*p, &mut segs[0], first_end, start);
+                    *p = cut_start(*p, &mut segs[0], first_end, start, quick_start);
                 }
             }
         }
@@ -8669,10 +8697,17 @@ fn towards(from: P, towards: P, d: f32) -> P {
 }
 
 /// Pulls a path segment's end back by `d`, keeping its end tangent.
-fn cut_end(seg: &mut Seg, prev: P, d: f32) {
+///
+/// The end follows the curve unless `quick` says to slide it along the tangent,
+/// which is the same two answers a lone cubic gets above.
+fn cut_end(seg: &mut Seg, prev: P, d: f32, quick: bool) {
     match seg {
         Seg::Line(to) => *to = towards(*to, prev, d),
         Seg::Curve { c1, c2, to } => {
+            if quick {
+                *to = towards(*to, *c2, d);
+                return;
+            }
             let (_, b, c, e) = geom::sub_cubic(prev, *c1, *c2, *to, d, true);
             *c1 = b;
             *c2 = c;
@@ -8682,10 +8717,13 @@ fn cut_end(seg: &mut Seg, prev: P, d: f32) {
 }
 
 /// The same at the start of the path, which is the item's own point.
-fn cut_start(p: P, seg: &mut Seg, to: P, d: f32) -> P {
+fn cut_start(p: P, seg: &mut Seg, to: P, d: f32, quick: bool) -> P {
     match seg {
         Seg::Line(..) => towards(p, to, d),
         Seg::Curve { c1, c2, .. } => {
+            if quick {
+                return towards(p, *c1, d);
+            }
             let (a, b, c, _) = geom::sub_cubic(p, *c1, *c2, to, d, false);
             *c1 = b;
             *c2 = c;

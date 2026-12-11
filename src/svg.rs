@@ -498,8 +498,16 @@ fn stack(
     // start, so the curvature read along the travel has to be turned round at
     // one of the two. The sign of `bend` is then the one the tip frame wants:
     // positive where the path turns towards the tip's own left.
-    let k = geom::curvature(path, which == Arrow::End);
-    let bend = if which == Arrow::End { -k } else { k };
+    //
+    // An end cut along its tangent (`quick`) gave its length up in a straight
+    // line, so the tips go back out the same way: with no curvature the point
+    // below is the plain shift along the tangent, and nothing is turned.
+    let bend = if style.heads.cuts_quickly(which) {
+        0.0
+    } else {
+        let k = geom::curvature(path, which == Arrow::End);
+        if which == Arrow::End { -k } else { k }
+    };
     // The path gave up its end to the tips; the tip end is that far back out
     // along the circle the path was following, not along its tangent.
     let tip_end = arc_point(end.tip, end.dir, -bend, cut);

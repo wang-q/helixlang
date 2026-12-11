@@ -157,6 +157,8 @@ pub(crate) fn read(
     heads.nend = nend;
     heads.stop_start = start.dot.map_or(0, |k| k as u8);
     heads.stop_end = end.dot.map_or(0, |k| (nend - k) as u8);
+    heads.quick_start = start.quick;
+    heads.quick_end = end.quick;
     Ok((arrow, heads))
 }
 
@@ -212,6 +214,8 @@ pub(crate) fn shortening(heads: &Heads, arrow: Arrow, width: f32) -> (f32, f32) 
 struct Side {
     tips: Vec<Tip>,
     dot: Option<usize>,
+    /// A `quick` was written anywhere in this side.
+    quick: bool,
 }
 
 /// Reads one side of the specification.
@@ -223,6 +227,10 @@ fn side(cs: &[char], f: Frame, tail: bool) -> Result<Side, String> {
     let mut out: Vec<Tip> = Vec::new();
     let mut dot: Option<usize> = None;
     let mut all = Opts::default();
+    // A `quick` written anywhere on this side, before or after a name. Every
+    // tip's mode starts as `Quick`, so the mode alone cannot tell "written"
+    // from "not written", and the cut the line takes hangs on that.
+    let mut asked = false;
     let mut at = 0;
     while at < cs.len() {
         match cs[at] {
@@ -230,6 +238,9 @@ fn side(cs: &[char], f: Frame, tail: bool) -> Result<Side, String> {
             '[' => {
                 let (body, next) = bracket(cs, at)?;
                 let opts = options(&body)?;
+                if opts.mode == Some(TipMode::Quick) {
+                    asked = true;
+                }
                 if let Some(last) = out.last_mut() {
                     *last = apply(*last, opts, f);
                 } else {
@@ -247,6 +258,7 @@ fn side(cs: &[char], f: Frame, tail: bool) -> Result<Side, String> {
                 if let Some(k) = inner.dot {
                     dot = Some(one_dot(dot, base + k)?);
                 }
+                asked |= inner.quick;
                 at = next;
             }
             _ => {
@@ -306,7 +318,11 @@ fn side(cs: &[char], f: Frame, tail: bool) -> Result<Side, String> {
                 }
                 if peek < cs.len() && cs[peek] == '[' {
                     let (body, next) = bracket(cs, peek)?;
-                    tip = apply(tip, options(&body)?, f);
+                    let opts = options(&body)?;
+                    if opts.mode == Some(TipMode::Quick) {
+                        asked = true;
+                    }
+                    tip = apply(tip, opts, f);
                     at = next;
                 }
                 push(&mut out, tip)?;
@@ -317,13 +333,18 @@ fn side(cs: &[char], f: Frame, tail: bool) -> Result<Side, String> {
     // reads a `quick` beside a `flex` as `flex` too, because the shortening
     // of the two cannot be mixed (`pgfmanual-en-tikz-arrows.tex:1453-1460`).
     if out.iter().any(|t| t.mode.on_the_curve()) {
+        asked = false;
         for t in &mut out {
             if t.mode == TipMode::Quick {
                 t.mode = TipMode::Flex(1.0);
             }
         }
     }
-    Ok(Side { tips: out, dot })
+    Ok(Side {
+        tips: out,
+        dot,
+        quick: asked,
+    })
 }
 
 /// A side carries at most one `.`: two would name two ends for one line.

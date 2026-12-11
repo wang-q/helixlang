@@ -186,10 +186,15 @@ impl TipKind {
 /// On a straight line every answer is the same one; the difference only shows
 /// on a path that turns, which is why TikZ keeps three of them and calls the
 /// plain one `quick` (`pgfmanual-en-tikz-arrows.tex:995-1130`).
+///
+/// The mode is about where the tip sits. Which way the line gave up its last
+/// few pixels is a second question with two answers, and `quick` is also the
+/// name of the cheap one: see [`Heads::cuts_quickly`].
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum TipMode {
     /// Stand the tip's axis on the end's tangent, and shift along it. TikZ's
-    /// default without the `bending` library.
+    /// default without the `bending` library, and the one TikZ also shortens
+    /// the line with when it is written out.
     Quick,
     /// Turn the axis off the tangent so the tip's own back sits on the curve,
     /// the number being how far of the way to go: `flex`, TikZ's `flex=f`.
@@ -408,6 +413,18 @@ pub struct Heads {
     /// The same for the end. The tips there are listed inwards, so the count
     /// runs from the path's own end.
     pub stop_end: u8,
+    /// Whether the start gave its length up along the tangent: a `quick` was
+    /// written on that side of the specification.
+    ///
+    /// TikZ shortens a curve the same way either way unless the `bending`
+    /// library is loaded, and then `quick` is what it did before
+    /// (`pgfmanual-en-tikz-arrows.tex:1147-1160`, the switch is
+    /// `basiclayer/pgfcorearrows.code.tex:801`). Here the curve-following cut
+    /// is the one nobody has to ask for, so this is a fact about what was
+    /// *written*, not about what the tips do.
+    pub quick_start: bool,
+    /// The same for the end.
+    pub quick_end: bool,
 }
 
 impl Heads {
@@ -419,7 +436,23 @@ impl Heads {
         nend: 0,
         stop_start: 0,
         stop_end: 0,
+        quick_start: false,
+        quick_end: false,
     };
+
+    /// Whether this end cuts along its tangent instead of the curve.
+    ///
+    /// False for an end that wrote no `quick`, and false as well where a tip
+    /// asked for the curve: `quick` beside `flex` is read as `flex` there
+    /// (`pgfmanual-en-tikz-arrows.tex:1453-1460`), which `tips::read` does
+    /// before this is ever asked.
+    pub fn cuts_quickly(&self, end: Arrow) -> bool {
+        match end {
+            Arrow::Start => self.quick_start,
+            Arrow::End => self.quick_end,
+            _ => false,
+        }
+    }
 
     /// The tips at one end, as a slice.
     pub fn at(&self, end: Arrow) -> &[Tip] {
