@@ -758,16 +758,18 @@ impl Tile {
 }
 
 /// What fills a shape: one flat colour, a shade from its top down to its
-/// bottom, a tile repeated across it, or a colour that thins out towards its
-/// edge.
+/// bottom, the same shade swept out from the middle, a tile repeated across it,
+/// or a colour that thins out towards its edge.
 ///
 /// The second is TikZ's `top color=` / `bottom color=` pair, which is how a
 /// manual from 1990 draws a box that is meant to look raised. It is a paint and
 /// not a colour because the two ends are not interchangeable, and because a
 /// shade is not "a colour at 0.5": every renderer interpolates it in its own
 /// space, and a figure that measured it as one ink would be measuring the wrong
-/// thing. The third is the same argument once more: a pattern is a little
-/// picture repeated, not a colour at all.
+/// thing. The third and fourth are the same argument with the ramp running
+/// outwards, which is what makes a disc look like a sphere. The fifth is that
+/// argument once more: a pattern is a little picture repeated, not a colour at
+/// all.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Paint {
     /// One colour, all over.
@@ -783,6 +785,26 @@ pub enum Paint {
         /// down — TikZ's `shading angle`, whose 90 is left to right.
         angle: f32,
     },
+    /// A ramp that runs outwards from the middle of the shape's box: TikZ's
+    /// `shading=radial`. `center` sits at the middle of the box and `edge` at
+    /// its edge, so a box that is not square stretches the circle into an
+    /// ellipse — the same stretch PGF's own fit puts on it
+    /// (`pgfcoreshade.code.tex:886-900`: the path's box lands on the middle
+    /// half of the shading, so a stop at 25bp is the halfway line).
+    ///
+    /// No angle travels with it: a ramp with no direction has nothing for
+    /// `shadeangle=` to turn, and the compiler says so rather than dropping it.
+    Radial {
+        /// The colour at the middle.
+        center: Rgba,
+        /// The colour at the edge of the box.
+        edge: Rgba,
+    },
+    /// The same ramp, lit from one corner: TikZ's `shading=ball`. One colour
+    /// mixed towards white where the light hits and towards black at the far
+    /// rim, at the five radii PGF declares, with the light up and to the left
+    /// of the middle (`tikz.code.tex:639-645`).
+    Ball(Rgba),
     /// A tile repeated over the shape, drawn in one colour: TikZ's
     /// `pattern=` with `pattern color=`. A form-only tile's own background is
     /// empty, which is what lets a shape be filled with a colour and paved over
@@ -825,6 +847,20 @@ impl Paint {
                     top.a + (bottom.a - top.a) * t,
                 )
             }
+            // A radial ramp is the same straight line of colour, measured out
+            // from the middle instead of down from the top.
+            Paint::Radial { center, edge } => {
+                let t = t.clamp(0.0, 1.0);
+                Rgba::with_alpha(
+                    center.r + (edge.r - center.r) * t,
+                    center.g + (edge.g - center.g) * t,
+                    center.b + (edge.b - center.b) * t,
+                    center.a + (edge.a - center.a) * t,
+                )
+            }
+            // A ball is one colour gone dark at the rim; the colour it is made
+            // of is the closest single answer.
+            Paint::Ball(c) => c,
             // A pattern is no one colour either; the ink its lines are drawn in
             // is the closest answer, and the one a tip taking the path's fill
             // needs (`fill=pgffillcolor`). A tile that brings its own colours
@@ -847,6 +883,11 @@ impl Paint {
                 bottom: fade(bottom),
                 angle,
             },
+            Paint::Radial { center, edge } => Paint::Radial {
+                center: fade(center),
+                edge: fade(edge),
+            },
+            Paint::Ball(c) => Paint::Ball(fade(c)),
             // The tile's background is empty for a form-only tile, so fading
             // its ink is fading the whole pavement: nothing underneath shows
             // through less. A tile that paints its own backdrop takes the same

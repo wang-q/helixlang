@@ -35,7 +35,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | --- | --- | --- | --- |
 | 13 Specifying Coordinates | 48 | 46 | 2 |
 | 14 Syntax for Path Specifications | 55 | 39 | 16 |
-| 15 Actions on Paths | 75 | 71 | 4 |
+| 15 Actions on Paths | 75 | 72 | 3 |
 | 16 Arrows | 111 | 110 | 1 |
 | 17 Nodes and Edges | 128 | 115 | 13 |
 
@@ -77,7 +77,8 @@ start` 之后 14 章涨 1（第 155 页那张走回起点的方框，见下）�
 之后 15 章涨 2（179 页 `Adding Arrow Tips to a Path` 那两例，见下），`turn` 写进 `curve` 的控制点
 之后 13 章涨 1（第 148 页那条钩子，见下），`arc` 的 `center=` 可省之后一例不涨（第 147 页那条
 三瓣的图，手算三个圆心写在 `center=` 上也画得出，见下），两支画出来的箭头之后 16 章涨 10
-（Overview 1、`Size` 1、`Line Styling` 6、`Bending and Flexing` 2，见下）：
+（Overview 1、`Size` 1、`Line Styling` 6、`Bending and Flexing` 2，见下），`shading=` 之后
+15 章涨 1（第 183 页那三块 axis / radial / ball，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -485,8 +486,7 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
   写成两句 `curve` 时接缝豁口，`paths` 的两句之间抬笔也有这道口子，`spline` 的控制点由邻点
   算出、落不到手册写下的位置，都不是同一张图（`tests/curve_chain.rs` 钉着一条路径与那四个
   控制点）。这一节因此是 34 / 21。
-- **15 章**：`shading=radial`（1）、页面级的 clip 与 fading（2）、
-  外部图片（`\includegraphics`，1）。
+- **15 章**：页面级的 clip 与 fading（2）、外部图片（`\includegraphics`，1）。
 
   `tips` 与箭头形状这一条这一轮清零了。179 页 §15.4（`adding arrow tips to a path`，
   `pgfmanual-en-tikz-actions.tex:626-641`）正好两例：`\path[tips, -{Latex[open,length=10pt,
@@ -501,18 +501,24 @@ circle [radius=10pt]`。三例写的都是一条路径里带 move-to，括号里
   一截落在画布外被切掉。同一句在两版上的路径数据逐字节相同，差的只是 `viewBox`。所以这一条从
   「2 例的缺口」改成 0，两处都在这一个能力里。
 
-  `shading=radial` 这一条这一轮核过：15 章的 `codeexample` 里一例也没有用 `shading=`（第 183
-  页那三张 `\shadedraw` 是正文里的内联 `\tikz` 图），所以做出来一例不涨。那一行的数字要么指
-  别的一例，要么是旧账的差，动 15 章时先对一遍。
+  `shading=` 这一条上一版记的是「15 章的 `codeexample` 里一例也没有用 `shading=`（第 183 页那
+  三张 `\shadedraw` 是正文里的内联 `\tikz` 图），所以做出来一例不涨」，这一轮核过是记错了：
+  `pgfmanual-en-tikz-actions.tex:966-970` 就是一个 `codeexample`，里面是三行内联 `\tikz`，
+  排出来正是第 183 页那三块。「正文里的内联图」与「不在 `codeexample` 里」是两件事，
+  `codeexample` 排的就是它写下的那几行。三块里 `axis` 那块本来就画得出
+  （`fill=#808080..#ffffff`），`radial` 与 `ball` 要的是第二条 paint server，这一轮随
+  `shading=` 收了：三块各一条坡，逐点对过第 183 页的面板（`tests/shading.rs` 的
+  `the_three_panels_on_page_183_are_one_figure` 钉着三条定义，量法在 `DESIGN.md` 的
+  「三种坡」与核对记录）。15 章因此是 72 / 3。
 
   `current path bounding box` 也是 0 例，交接单里的小账这一轮判过不做：13–17 章没有一张
   `codeexample` 用它，`actions.tex:1063-1076` 那张框住红圆的图写的是 `current bounding box`
   （这里是 `(ink.方位)`）。它只在两处定义段与 path picture 正文里出现，两处用途分别由
   `shadow`（绕框心放大）与 `group clip=` 覆盖，理由与源码行号在 `DESIGN.md` 的「此刻的框」。
 
-这些不是「同一样东西的另一种写法」：`shading=radial` 要第二种 paint server，外部图片要一个
-读图的一端。径向的 `path fading` 这一轮收了（四支直坡与四个径向的名字，`fading=`），页面上
-的两处 clip 与 fading 是另一层的事：它们罩的是整页，不是一句。
+这些不是「同一样东西的另一种写法」：外部图片要一个读图的一端。径向的 `path fading` 早收了
+（四支直坡与四个径向的名字，`fading=`），`shading=` 的三种坡这一轮也收了（它们是填充，不是
+掩膜）；页面上的两处 clip 与 fading 是另一层的事：它们罩的是整页，不是一句。
 
 标注的选项表落地之后，`The Label Option` 那 7 例重数成 5 / 2，`The Pin Option` 那 5 例是
 4 / 1；这一轮把给标注画框的 `draw` 与量在纸面上的 `absolute` 收了，前者那 7 例成了 7 / 0，

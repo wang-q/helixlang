@@ -618,6 +618,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | --- | --- | --- |
 | `stroke` | 颜色或 `none` | `none`；语句一个墨键都没写时补一条 `stroke=text`（见下「默认墨」） |
 | `fill` | 颜色、`上..下`（两色渐变，方向由 `shadeangle=` 转）或 `none` | `none` |
+| `shading` | `axis` / `radial` / `ball`：这层坡往哪儿铺——从上沿到下沿、从框心到框边、还是拿一个颜色调出五个停点从左上照亮（见下「`shading=` 说这层坡怎么铺」）。颜色仍取 `fill=`：前两个要 `a..b`、球要一个色；不写 `fill=` 时用 PGF 的默认（灰到白、灰到白、蓝）。`text` / `math` / `row` / `point` 没有面，写了报错 | 不写即按 `fill=` 自己的意思 |
 | `fillrule` | `nonzero` / `evenodd`：一条自己穿过自己的闭合路径，面怎么数圈（见下「数圈」）；TikZ 是两个不带值的开关 `nonzero rule` / `even odd rule` | `nonzero` |
 | `pattern` | 名字：`dots` / `fivepointed-stars` / `bricks` / `horizontal-lines-light-blue` / `crosshatch-dots-light-steel-blue`：这个面是一块瓦片铺满，而不是一种颜色（见下「图案」）。后两块自带颜色，`patterncolor=` 换不掉它们。与 `fill=` 说同一件事，两个都写时前面那个算 | 无 |
 | `patterncolor` | 颜色：瓦片自己那道墨的颜色，TikZ 的 `pattern color`；写在 `pattern=` 前后都一样。`pattern=` 是自带颜色的那两块时报错 | `text`（默认墨） |
@@ -652,7 +653,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `double` | 颜色：给这条描边一个芯，`stroke=` 的颜色成边框（见下「双线」） | 无（单线） |
 | `core` | 数：双线中间那道芯的宽度，TikZ 的 `double distance`；整条 `2 × width + core` 宽，两边边框各一个 `width`。没有 `double=` 时报错 | 等于 `width` |
 | `centers` | 数：双线的两条线中心之间隔多远，TikZ 的 `double distance between line centers`；芯厚是它减 `width`，所以必须比线宽大。与 `core=` 同写是矛盾 | 无（芯等于 `width`） |
-| `shadeangle` | 度（仅渐变的 `fill=`）：这层过渡朝哪边走，零度是上到下、`90` 是左到右，TikZ 的 `shading angle`。`fill=` 不是渐变时报错，平涂没有方向可转 | `0` |
+| `shadeangle` | 度（仅直坡：`fill=a..b` 或 `shading=axis`）：这层过渡朝哪边走，零度是上到下、`90` 是左到右，TikZ 的 `shading angle`。平涂、`radial` 与 `ball` 都没有方向可转，写了报错 | `0` |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写一列数，一个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` |
 | `opacity` | `0..1` | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
 | `anchor` | 这个点指的是盒子的哪个点：`center` / `north` / `south` / `east` / `west` / 四个角，基线的三种 `base` / `base_west` / `base_east`，中线的三种 `mid` / `mid_west` / `mid_east`。`text` `math` 与 `rect` `ellipse` `circle` 都收这十五个，也读同一张表：两条线都是框里那行字的（没有字的框，这六个词就是中心与左右边） | `base_west`（形状是 `center`） |
@@ -706,10 +707,24 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 出现在值里，别处写 `..` 会报"`..` 只在 `fill=` 里用"。两端都得是颜色，写 `none` 报错——
 "一头没有"不是更淡的渐变，是这句没答完。`opacity=` 仍是一个数，两端一起淡。
 
+**`shading=` 说这层坡怎么铺。** `fill=a..b` 给的是两个颜色，`shading=` 说的是它们从哪儿走到
+哪儿：`axis` 从上沿走到下沿（`fill=a..b` 本来就是这一条，这个名只是把它说出来），`radial` 从
+框心走到框边——宽高不等的框把它拉成椭圆，与 `fading=` 的径向一样铺满那个框（`DESIGN.md` 的
+「三种坡」）。两个颜色仍是 `fill=` 给的，第一个在框心、第二个在框边。`ball` 不一样：它要
+**一个**颜色，按 PGF 的五个停点调出球——中心偏左上那一处最亮（那个颜色混八五成白），往外
+经过它自己、七成黑、半黑，到最外是纯黑；灯在框心往左上各偏五分之一处，半径取到框的边
+（`tikz.code.tex:639-645`）。不写 `fill=` 时三个名字都用 PGF 的起手色：两条坡是灰到白，球
+是蓝，所以 `circle (0, 0) r=30 shading=ball;` 就够了。
+
+`shading=` 与 `fill=` 说的是同一个面，两句矛盾时各报一句，不静默盖掉写下的东西：`fill=none`
+之后再写 `shading=` 报"`fill=none` 把它拿走了"，`fill=` 是一个色却要 `axis` / `radial`、或者
+是两个色却要 `ball`，也各有一句话。坡没有"内外两层色"那一套键：要别的颜色就换 `fill=` 的两端。
+
 **`shadeangle=` 转的是渐变，不是形状。** 零度从上沿走到下沿，`90` 从左沿走到右沿，`45` 从
 左上角走到右下角；角度是按形状自己的框算的，所以宽高不等的框上斜着的渐变会被拉伸，
 TikZ 的 `shading angle` 也把渐变铺满外接矩形，两边的变形一样（`pgfmanual-en-tikz-actions.tex:988`）。
-它只跟渐变一起写：`fill=` 是平涂或没写时报错，平涂没有方向可转。
+它只跟直坡一起写：`fill=` 是平涂、没写，或者 `shading=` 是径向的时候都报错，这几种都没有
+方向可转。
 
 **`fading=` 淡的是这一句自己的墨。** 写 `fading=south` 之后，这句画的填充与描边一起往下淡：
 上沿全在，下沿全无，正中一半。四个方向 `south` / `north` / `east` / `west` 取自 fadings 库的
@@ -1610,9 +1625,10 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 - **变量只有 `$名字` 一种**（§2.9），算术只在 `let` 的右边与 `$( … )` 里（§2.9.1）：
   `text (0, $x + 12)` 仍然报错，要写 `text (0, $( $x + 12 ))`。没有拼接、没有类型推断、
   没有条件、没有运行期求值。
-- 页面级的裁剪：`group clip=` 裁的是一组图元，图超出 `size` 时仍然溢出。径向渐变、透明度组、
-  滤镜、`<use>`、图案库其余十五种瓦片也都没有（`pattern=` 只收五块，§2.3「图案」；影子里那
-  条淡出是径向的，但它是影子自己的填法，不是一个能写在 `fill=` 上的值）。
+- 页面级的裁剪：`group clip=` 裁的是一组图元，图超出 `size` 时仍然溢出。渐变的其余形状
+  （`color wheel`、bilinear 那几支、`inner color=` / `outer color=` 那一套内外两层色的键）、
+  透明度组、滤镜、`<use>`、图案库其余十五种瓦片也都没有（`pattern=` 只收五块，§2.3「图案」；
+  影子里那条淡出是径向的，但它是影子自己的填法，与 `shading=radial` 是两条路）。
 - 一条路径画两遍：`preaction` / `postaction` 不收，同一条路径要第二种样式时写两条语句，角与
   尺寸相同，谁写在前面谁在下面。TikZ 那条"一个矩形加一个圆"的路径是 `paths`（§2.2），回头
   再描一遍仍是两条语句。`path fading` 的八支都收了（`fading=`，§2.3）：四支直坡与四个径向
@@ -2654,6 +2670,7 @@ tree.hxs:16:1  公式里不许改字号：`\Huge`。字号请用 `size=` 给
 | 交点（圆与线、线与线） | 等边三角形的两个解、`take=` 说的是哪一侧不是第几个、转过组跟着转、两个交点要说话、分开/内切报错、相切不用说话、盒子不收；线段只算画出来那一段、弦穿两次要说话、顶点只算一次、`stroke=none` 照样算、两条折线交两次、平行段跳过、闭合边算一段、曲线不收、点不是边 | `tests/meet.rs` |
 | 字面 | 正体一个属性都不多写、加粗真更宽（`\textbf`）、斜体一点不宽（`\emph`）、斜体里嵌的换色仍然斜、`bold` 是保留词不是颜色名、等宽的粗体还是那套格子；形状里的 `cut=` 与 `face=`（衬线更宽、`mono` 与 `face=mono` 同图） | `tests/cut.rs` |
 | 渐变 | `..` 两端各是一个色、平涂仍是平涂、SVG 里是一条 `<linearGradient>`（零度从上到下，`shadeangle=` 转方向）、两个面两条定义、没有渐变就不写 `<defs>`、`none` 与数字被拒、`opacity` 两端一起淡、中点是直线插值 | `tests/shade.rs` |
+| 三种坡 | `shading=` 的三个名字各写一条 `<linearGradient>` / `<radialGradient>`、颜色仍取 `fill=`、不写 `fill=` 时是 PGF 的那三个默认、`axis` 就是两色的直坡、球是五个停点从左上照亮、`opacity` 五个停点一起淡、名字写错、一个色给径向、两个色给球、`fill=none` 与 `shadeangle=` 各自报错、尖不能取径向的 `pgffillcolor`、`text` 与 `point` 不收 | `tests/shading.rs` |
 | 数学 | 公式 → 包围盒、基线、盒子外的命令被拒 | 同上 |
 | 公式的部件 | 上下标降半行、分式线在中间、每个字形不出盒、变量斜体算符正体、`\sqrt` 是字形而 `\overbrace` 是轮廓、字面名能查到字体文件 | `tests/math.rs` |
 | 一行几段 | 每段从上一段的右边缘加 `gap` 起、公式落在正文的基线上、整行一个字号与颜色、一段里可以有两种颜色、段末的空格是距离、`{ }` 里只收两样、一段只有一行 | `tests/row.rs` |

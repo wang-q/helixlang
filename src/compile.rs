@@ -4521,10 +4521,11 @@ impl Compiler {
         }
     }
 
-    /// Rejects `fading` where there is no shape to fit a ramp over.
+    /// Rejects `fading` and `shading` where there is no shape to fit a ramp
+    /// over.
     ///
-    /// Same argument as [`Compiler::no_shadow`]: the key is real, so a `Style`
-    /// would carry it to an item that draws its ink some other way and the
+    /// Same argument as [`Compiler::no_shadow`]: the keys are real, so a `Style`
+    /// would carry them to an item that draws its ink some other way and the
     /// ramp would be dropped without a word.
     fn no_fading(&mut self, keys: &mut Keys, subject: &str) {
         for name in ["fading", "fadingangle"] {
@@ -4537,6 +4538,15 @@ impl Compiler {
                     ),
                 });
             }
+        }
+        if let Some(k) = keys.take("shading") {
+            self.diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!(
+                    "{subject} 没有可以铺坡的面，`shading=` 铺在这句自己的填充上"
+                ),
+            });
         }
     }
 
@@ -8393,11 +8403,12 @@ fn mapped(item: Item, xf: Xf) -> Item {
 /// that is accepted somewhere but absent here gets the wrong message and can
 /// even pick a bogus neighbour, so the list has to cover every reader, including
 /// the ones in `node_in` and the loops that drop shape keys after reading them.
-pub const KEY_NAMES: [&str; 96] = [
+pub const KEY_NAMES: [&str; 97] = [
     "stroke",
     "fill",
     "pattern",
     "patterncolor",
+    "shading",
     "width",
     "dash",
     "arrow",
@@ -9279,6 +9290,102 @@ fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
     Some(tile)
 }
 
+/// `shading=` picks how the fill's colours sweep: `axis` is the straight ramp
+/// `fill=a..b` already draws, `radial` runs the same two colours from the middle
+/// of the box outwards, and `ball` lights one colour from one corner.
+///
+/// The colours stay `fill=`'s business — one face, one answer — so this key
+/// rewrites the paint it finds rather than carrying colours of its own. Written
+/// alone, each ramp falls back to the one PGF ships (`tikz.code.tex:628-650`:
+/// grey to white from the top, grey in the middle out to white, and a blue
+/// ball), which is what lets `shading=` mean "shade this shape" the way TikZ's
+/// own key does without a second set of colour keys.
+fn shading_of(k: &Key, style: &mut Style, bare: bool, diags: &mut Vec<Diag>) {
+    let name = match &k.value {
+        Some(Value::Ident(name)) => name.as_str(),
+        _ => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`shading=` 要一个名字：`axis`、`radial` 或 `ball`".to_string(),
+            });
+            return;
+        }
+    };
+    if bare {
+        diags.push(Diag {
+            line: k.line,
+            col: k.col,
+            msg: "`shading=` 要一个面：同一句里的 `fill=none` 把它拿走了".to_string(),
+        });
+        return;
+    }
+    let two_colours = |what: &str| {
+        format!("`shading={what}` 要两个颜色的 `fill=a..b`：{what} 的两个头各取一个")
+    };
+    match name {
+        "axis" => match style.fill {
+            None => {
+                style.fill = Some(Paint::Shade {
+                    top: SHADE_GREY,
+                    bottom: SHADE_WHITE,
+                    angle: 0.0,
+                });
+            }
+            // The two colours of `fill=a..b` are already this ramp; the word only
+            // names it, which is what TikZ writes when it means the default one.
+            Some(Paint::Shade { .. }) => {}
+            Some(_) => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: two_colours("axis"),
+            }),
+        },
+        "radial" => match style.fill {
+            None => {
+                style.fill = Some(Paint::Radial {
+                    center: SHADE_GREY,
+                    edge: SHADE_WHITE,
+                });
+            }
+            Some(Paint::Shade { top, bottom, .. }) => {
+                style.fill = Some(Paint::Radial {
+                    center: top,
+                    edge: bottom,
+                });
+            }
+            Some(_) => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: two_colours("radial"),
+            }),
+        },
+        "ball" => match style.fill {
+            None => style.fill = Some(Paint::Ball(SHADE_BLUE)),
+            Some(Paint::Solid(c)) => style.fill = Some(Paint::Ball(c)),
+            Some(_) => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`shading=ball` 要一个颜色的 `fill=`：五个停点都由它调出来"
+                    .to_string(),
+            }),
+        },
+        _ => {
+            let names = ["axis", "radial", "ball"];
+            let hint = nearest(name, &names)
+                .map(|n| format!("，是不是 `{n}`？"))
+                .unwrap_or_default();
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!(
+                    "没有叫 `{name}` 的坡{hint}：只有 `axis`、`radial` 与 `ball`"
+                ),
+            });
+        }
+    }
+}
+
 /// The circular names of the fadings library, and where their ramp starts.
 ///
 /// Each is declared with its stops in `bp` over a 25bp disc, and PGF fits that
@@ -9373,6 +9480,14 @@ const SHADOW_SCALE: f32 = 1.1;
 /// What a shadow's copy is filled with: TikZ's `black!50`, which is half of
 /// black and half of white (`libraries/tikzlibraryshadows.code.tex:76`).
 const SHADOW_GREY: Rgba = Rgba::rgb(0.5, 0.5, 0.5);
+
+/// The colours PGF's three shadings start from, before any `fill=` says
+/// otherwise: `gray` at the light end of the axis ramp and at the middle of the
+/// radial one, `white` at the other end of both, and the ball's `blue`
+/// (`tikz.code.tex:646-650`).
+const SHADE_GREY: Rgba = Rgba::rgb(0.5, 0.5, 0.5);
+const SHADE_WHITE: Rgba = Rgba::rgb(1.0, 1.0, 1.0);
+const SHADE_BLUE: Rgba = Rgba::rgb(0.0, 0.0, 1.0);
 
 /// TikZ's seven named line widths (`tikz.code.tex:1577-1583`), in points.
 ///
@@ -9511,9 +9626,13 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     // here treats a repeat; a style's keys are spliced in after the statement's
     // own, so a statement's paint overrides the style's.
     let mut paint = keys.marks(&["fill", "pattern"]).into_iter();
+    // `fill=none` written out loud, so that a `shading=` in the same sentence
+    // is refused instead of quietly filling a face that was just taken away.
+    let mut bare = false;
     if let Some(k) = paint.next() {
         if k.name == "fill" {
             if let Some(c) = paint_of(&k, diags) {
+                bare = c.is_none();
                 style.fill = c;
             }
         } else if let Some(tile) = tile_of(&k, diags) {
@@ -9559,13 +9678,24 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             None => {}
         }
     }
+    if let Some(k) = keys.take("shading") {
+        shading_of(&k, style, bare, diags);
+    }
     if let Some(k) = keys.take("shadeangle") {
         // TikZ's `shading angle` turns the shading, not the shape. It only
-        // means something under a gradient, so a solid fill that has no
-        // direction to turn is refused rather than left looking set.
+        // means something under a gradient that has a direction, so a solid
+        // fill, and a ramp that runs outwards, are refused rather than left
+        // looking set.
         match k.value {
             Some(Value::Num(n)) => match &mut style.fill {
                 Some(Paint::Shade { angle, .. }) => *angle = n as f32,
+                Some(Paint::Radial { .. } | Paint::Ball(_)) => diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg:
+                        "`shadeangle=` 说的是直坡的方向：径向的坡四面一样，没有方向可转"
+                            .to_string(),
+                }),
                 _ => diags.push(Diag {
                     line: k.line,
                     col: k.col,
@@ -9804,15 +9934,17 @@ fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             _ => style.arrow = Arrow::No,
         };
         // `fill=pgffillcolor` hands the tips the path's own fill, so a fill that
-        // is a gradient has to be refused here: a gradient shows a different
-        // colour at every height, and a tip is one colour.
-        if matches!(style.fill, Some(Paint::Shade { .. }))
-            && style
-                .heads
-                .at(Arrow::Start)
-                .iter()
-                .chain(style.heads.at(Arrow::End))
-                .any(|t| t.fill == TipFill::Path)
+        // is a ramp has to be refused here: a ramp shows a different colour at
+        // every place on the shape, and a tip is one colour.
+        if matches!(
+            style.fill,
+            Some(Paint::Shade { .. } | Paint::Radial { .. } | Paint::Ball(_))
+        ) && style
+            .heads
+            .at(Arrow::Start)
+            .iter()
+            .chain(style.heads.at(Arrow::End))
+            .any(|t| t.fill == TipFill::Path)
         {
             diags.push(Diag {
                 line: k.line,

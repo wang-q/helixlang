@@ -1,9 +1,9 @@
 # 交接
 
 截至 2026-12-12。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮收 16 章最后一大块：两支画出来的箭头 `Computer Modern Rightarrow` 与
-`Classical TikZ Rightarrow`（两段三次、各带一笔自己的线）。账 16 章 100 / 11 → 110 / 1，缺口单
-只剩 `arrows={[bend]}` 那一条。仓库没有远端，commit 号看 `git log -1`。
+能力。这一轮收 15 章的 `shading=`：`axis` / `radial` / `ball` 三种坡，颜色仍归 `fill=`。账 15 章
+71 / 4 → 72 / 3，顺带改正上一版"第 183 页那三块不在 `codeexample` 里"的记法。仓库没有远端，
+commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -72,7 +72,9 @@
   再写 `arrow=` 不报错，线不画、尖照画，纸里只剩那枚尖（§3.1、`topics/arrows.md` 的「只有尖」）。
 - **描边与填充**：`width=` / `dash=` / `dashphase=` / `dashexpand`（空档伸缩，图案正好铺满
   整条路径）/ `cap=` / `join=` / `miterlimit=` /
-  `double=` / `core=` / `centers=` / `fill=` / `fill=a..b` / `shadeangle=` / `fillrule=` /
+  `double=` / `core=` / `centers=` / `fill=` / `fill=a..b` / `shadeangle=` / `shading=`
+  （`axis` / `radial` / `ball`：这层坡往哪儿铺，颜色仍取 `fill=`；不写 `fill=` 时用 PGF 的
+  起手色）/ `fillrule=` /
   `pattern=`（五块瓦片：`dots` / `fivepointed-stars` / `bricks` / `horizontal-lines-light-blue` /
   `crosshatch-dots-light-steel-blue`，后两块自带颜色）/ `patterncolor=` /
   `shadow`（形状底下垫一份自己的副本，放大 1.1 倍、往右下挪 0.3 个 x 高、半灰、向盒子的边
@@ -101,26 +103,31 @@
 
 ## 这一轮
 
-**16 章那两支画出来的箭头：`Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow`。
-账 16 章 110 / 1。**
+**15 章的 `shading=`：`axis` / `radial` / `ball` 三种坡，颜色仍归 `fill=`。账 15 章 72 / 3。**
 
-- 两支不是字形，是画出来的形：两段三次在端点上合成一个尖，各用一笔自己的线描（旧的那支是
-  1992 年以前 `\rightarrow` 的形）。库把 `length` 记成 painted length，两端各含半个笔宽，
-  drawing code 一进来先减掉一个笔宽；`width'` 乘的是加回来那个数（`pgflibraryarrows.meta.code.tex:529-610`、
-  `:663-750`）。
-- 代码：`TipKind` 加 `ClassicalRight` / `CmRight` 与 `painted_length()`；`tips::stroked` 造
-  尺寸（笔宽 `0.8w` / `w`），`tips::apply` 在 painted 单位里读 `length=`，写下的
-  `width=` 才拦得住跟着变的宽；`Tip::visual` 对这两支答 0，`flex` 因此没有弦可量；`lead`
-  圆折角半笔宽、`line join=miter` 按末段控制点的斜接（cot 6.4 / 7.0312），`shorten` 加回
-  `0.6` / `0.5` 个笔宽；轮廓在 `tips::stroked_arrow`，画在尖自己的坐标系里。
-- 账：16 章 100 / 11 → 110 / 1，四小节改为满（Overview、`Size`、`Line Styling`、
-  `Bending and Flexing`），缺口单只剩 `arrows={[bend]}`（源码里就是一个 `...`，没有图）。
-  十例的判法在 09 新起的「两支画出来的箭头」一节。
-- 文档：`HELIXLANG.md` §3.1（十八种尖、新一段「两支画出来的箭头」、「不认的」去掉这一支）、
-  `DESIGN.md` 新节 + 核对记录一行、`topics/arrows.md` 新卡「两支画出来的箭头」（`HXS_FILL`
-  出图）、09 的表与汇总、§10.2 与 `design/README.md` 的计数（十六 → 十八）。
-- 测试 `tests/right_arrows.rs` 十一条：尺寸、painted length、后写的 `length=` 带着宽走、
-  线端、斜接、轮廓的起点与端点、端帽与折角的六个例子、`flex` 不转、名字不认时报错。
+- 三个名字是 PGF 声明过的三种铺法（`tikz.code.tex:628-650`）：`axis` 竖着五个停点、最外两个
+  四分之一落在框外；`radial` 的 0bp 在框心、25bp 在框边（`pgfshadepath` 把路径的框铺在
+  25bp…75bp 之间，`pgfcoreshade.code.tex:886-906`）；`ball` 的灯在框心往左上各 10bp，五站
+  是同一个颜色与白、黑相混。颜色不另开 `inner color=` / `outer color=` / `ball color=`：
+  它们与 `fill=` 说同一个面。
+- 代码：`Paint` 加 `Radial { center, edge }` 与 `Ball(Rgba)`，`at` / `fade` 各补两臂；
+  `compile.rs` 的 `shading_of` 一处读名字（`axis` 无 `fill=` 时是灰到白的两色直坡，`radial`
+  取 `fill=a..b` 的两端当心与边，`ball` 要一个色），与 `fill=none` / `shadeangle=` 各有一句
+  矛盾话；`no_fading` 一并挡 `text` / `math` / `row` / `point` 上的 `shading=`；尖的
+  `pgffillcolor` 对三种坡都报"尖只有一个色"。`svg.rs` 写两条 `<radialGradient>`：`radial`
+  用 `r="0.5"` 让外圈落在边中点，`ball` 用 `r="1"` 加 `fx` / `fy="0.3"`。
+- 账：15 章 71 / 4 → 72 / 3。上一版记的"第 183 页那三块是正文里的内联 `\tikz`，不在
+  `codeexample` 里，做出来一例不涨"是记错了：`pgfmanual-en-tikz-actions.tex:966-970` 就是
+  一个 `codeexample`，三行内联 `\tikz` 排出来正是那三块。`axis` 那块本来就画得出
+  （`fill=#808080..#ffffff`），`radial` 与 `ball` 随这一轮收了，三块各一条坡，逐点量过第 183
+  页的面板（`tests/shading.rs` 的 `the_three_panels_on_page_183_are_one_figure`）。
+- 文档：`HELIXLANG.md` §2.3 键表加 `shading` 行、正文新一段「`shading=` 说这层坡怎么铺」、
+  `shadeangle` 改成"仅直坡"、§6「不认的」与 §7 能力表各一行；`DESIGN.md` 新节「三种坡」+
+  核对记录三行 + 库去向与「刻意不跟」改口；`topics/paths.md` 新卡「三种坡」（`HXS_FILL` 出图）、
+  「没有的」改口；09 的汇总、总述句、15 章缺口单与旧记法的更正。
+- 测试 `tests/shading.rs` 十一条：三个名字各写一条定义、颜色仍取 `fill=`、不写 `fill=` 时的
+  三个起手色、`axis` 就是两色直坡、球的五个停点与灯位、`opacity` 五站一起淡、四个错句、
+  两处矛盾、尖不能取坡、`text` 与 `point` 不收、三块合成一图。
 
 ## 还差的
 
@@ -130,12 +137,11 @@
   `to path=`（4）、`foreach`（1）、`let` 的路径语法（4）、属性动画（1）、`\pgfextra`（2）、
   soft path（1）。这一族大半是路径语法的机制，判法是"拿别的句子重画同样墨迹的图不算这一例
   画得出"（`09` 里写着），动手前逐例说清有没有对得上的写法。
-- **15 章剩下的四例**：`shading=radial`（1，不在 `codeexample` 里，做出来一例不涨）、页面级的
-  clip 与 fading（2）、外部图片（1）。
+- **15 章剩下的三例**：页面级的 clip 与 fading（2）、外部图片（1）。
 - **17 章**：`node halign header`（1，`code only` 无图）、`foreach` 自己（2）、非线性变换（1）。
-- **另几个输出模型**：页面级 fading（2）、动画（1）、外部图片（1）、图案库其余十五种（20 种
-  收了 5）。`decorations` 的通用机制没收，`coil` 等装饰没有图要。
-- **pt 换算有两套口径**：这一轮那两支尖的尺寸用代码里的 `PT`（`60×2.54/72.27`，1pt = 2.1088
+- **另几个输出模型**：动画（1）、图案库其余十五种（20 种收了 5）。`decorations` 的通用机制没收，
+  `coil` 等装饰没有图要。
+- **pt 换算有两套口径**：两支画出来的尖的尺寸用代码里的 `PT`（`60×2.54/72.27`，1pt = 2.1088
   像素，与 `zigzag` / `snake` 同一个数），表里其余尖的尺寸是 `1pt = 4/3`（`src/tips.rs` 的
   注释与 `HELIXLANG.md` §3.1、09 的账都这么写）。两套差 1.58 倍，只在那两支尖上看得出来。
   要定就一起定：改表里的数会动所有金样，改代码就要重核 `zigzag` 与 `snake` 的图。
@@ -151,11 +157,14 @@
   的是 `to` 这个键，账里按"教的是这个键"记缺口。动手前先定判法。
 - 17 章 `foreach` 自己那 2 例（`:301` 三个 `text`、`:311` 十二个框）：改判要先改账的「数法」，
   等于给 17 章开一个新口径，别顺手做。
+- `shading` 库剩下的铺法（`color wheel`、bilinear 那一族）：库里有声明、这五章没有图，做了
+  一例不涨；要收先找到要它的一张图。
 - 16 章 `cap angle=`（0 例）：`length=` 已经能给同一个数，没有图要它，见 `DESIGN.md` 的
   「链尾」。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
+`shade` / `shadedraw` 两个动词、`inner color=` / `outer color=` / `ball color=` 那一套键、
 `preaction` / `postaction` 这两个键、`transform shape` 这个键、`trim top` / `bottom`、
 `x=` / `y=` / `z=` 与 `xyz` 三套坐标系、`barycentric cs:`、`tangent cs:`、`current subpath
 start`、路径里的作用域与 `current point is local`、`foreach`、`quotes` 那层引号语法、
@@ -168,7 +177,7 @@ start`、路径里的作用域与 `current point is local`、`foreach`、`quotes
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那几条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 200 --panels          # 对照手册时；这一页整页看
+$ python tools/manual.py 183                    # 对照手册时
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -180,8 +189,8 @@ $ python tools/manual.py 200 --panels          # 对照手册时；这一页整�
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`libraries/pgflibraryarrows.meta.code.tex:529-610`（Classical 的 `defaults`、
-  `setup code`、`drawing code`）与 `:663-750`（Computer Modern 同上）、
-  `pgfmanual-en-tikz-arrows.tex:1270-1275`（`flex` 对它们不转）、第 200 页那六个 Line Styling
-  面板。都在 `DESIGN.md` 的「两支画出来的箭头」与核对记录里。
+- 这一轮的依据：`frontendlayer/tikz/tikz.code.tex:596-650`（`shading=` 的三个名字、五站停点与
+  起手色）、`basiclayer/pgfcoreshade.code.tex:886-906`（路径的框铺在 25bp…75bp 之间）、
+  `pgfmanual-en-tikz-actions.tex:966-970`（第 183 页那三块的 `codeexample`）。三处都在
+  `DESIGN.md` 的「三种坡」与核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

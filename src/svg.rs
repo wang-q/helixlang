@@ -571,7 +571,8 @@ fn tip_at(out: &mut String, tip: &Tip, seat: tips::Seat, style: &Style) {
                 Some(Paint::Pattern { color, .. }) => Some(color),
                 // A gradient is not one colour, so the compiler refuses this
                 // pairing before the writer is handed the figure.
-                Some(Paint::Shade { .. }) | None => ink,
+                Some(Paint::Shade { .. } | Paint::Radial { .. } | Paint::Ball(_))
+                | None => ink,
             },
             TipFill::Ink | TipFill::Open => ink,
         }
@@ -784,6 +785,41 @@ fn paint(style: &Style, defs: &mut String) -> String {
                  <stop offset=\"1\" stop-color=\"{}\"/></linearGradient>\n",
                 top.hex(),
                 bottom.hex()
+            ));
+            attrs.push_str(&format!("fill=\"url(#{id})\""));
+        }
+        // A radial ramp: the middle of the box one colour, its edge the other.
+        // `r="0.5"` in the shape's own box puts the outer circle on the edge
+        // midpoints, which is where PGF's 25bp stop lands, and a box that is not
+        // square stretches the circle into an ellipse the same way.
+        Some(Paint::Radial { center, edge }) => {
+            let id = format!("radial{}", defs.matches("<radialGradient").count());
+            defs.push_str(&format!(
+                "<radialGradient id=\"{id}\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\">\
+                 <stop offset=\"0\" stop-color=\"{}\"/>\
+                 <stop offset=\"1\" stop-color=\"{}\"/></radialGradient>\n",
+                center.hex(),
+                edge.hex()
+            ));
+            attrs.push_str(&format!("fill=\"url(#{id})\""));
+        }
+        // The ball: five stops of one colour, lit from up and to the left. The
+        // light sits at (-10bp, 10bp) of a 50bp radius, so it is a fifth of the
+        // half-box out from the middle both ways; the stops are the declared
+        // radii over that 50bp (`tikz.code.tex:639-645`).
+        Some(Paint::Ball(color)) => {
+            let id = format!("radial{}", defs.matches("<radialGradient").count());
+            let mut stops = String::new();
+            for (at, stop) in ball_stops(color) {
+                stops.push_str(&format!(
+                    "<stop offset=\"{}\" stop-color=\"{}\"/>",
+                    fmt(at),
+                    stop.hex()
+                ));
+            }
+            defs.push_str(&format!(
+                "<radialGradient id=\"{id}\" cx=\"0.5\" cy=\"0.5\" r=\"1\" \
+                 fx=\"0.3\" fy=\"0.3\">{stops}</radialGradient>\n"
             ));
             attrs.push_str(&format!("fill=\"url(#{id})\""));
         }
@@ -1103,6 +1139,33 @@ fn pattern_def(id: &str, tile: Tile, color: Rgba) -> String {
 const PT: f32 = 60.0 * 2.54 / 72.27;
 /// A millimetre in logical pixels.
 const MM: f32 = 6.0;
+
+/// The five stops of a ball: one colour mixed towards white where the light
+/// lands and towards black at the rim.
+///
+/// PGF declares them at 0, 9, 18, 25 and 50 bp of a 50bp radius, the colour
+/// mixed 15 parts to white, 75 to white, 70 to black and 50 to black, the last
+/// stop plain black (`tikz.code.tex:639-645`). The gradient is written with the
+/// full half-box as its radius (`r="1"`), so each fraction is the stop's radius
+/// over 50bp: the third one lands on the box's edge and the last is twice as far
+/// out, which is where the corners of a non-square box take their darkening.
+fn ball_stops(color: Rgba) -> [(f32, Rgba); 5] {
+    let towards = |other: [f32; 3], share: f32| {
+        Rgba::with_alpha(
+            color.r + (other[0] - color.r) * share,
+            color.g + (other[1] - color.g) * share,
+            color.b + (other[2] - color.b) * share,
+            color.a,
+        )
+    };
+    [
+        (0.0, towards([1.0, 1.0, 1.0], 0.85)),
+        (0.18, towards([1.0, 1.0, 1.0], 0.25)),
+        (0.36, towards([0.0, 0.0, 0.0], 0.30)),
+        (0.5, towards([0.0, 0.0, 0.0], 0.50)),
+        (1.0, towards([0.0, 0.0, 0.0], 1.00)),
+    ]
+}
 
 /// How much of a [`Paint::Fade`]'s box is solid before it starts to thin out.
 ///

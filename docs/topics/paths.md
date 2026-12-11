@@ -1328,6 +1328,38 @@ rect (136, 15) (236, 75) fill=accent..track shadeangle=90 stroke=text_dim;
 落在左沿，第二个落在右沿。角度是按形状自己的框算的，宽高不等的框上斜着的渐变会被拉伸；
 TikZ 也把渐变铺满外接矩形，两边的变形一样。
 
+### 三种坡
+
+`shading=` 说这层坡怎么铺。`axis` 从上沿走到下沿，就是上面那条两色渐变，这个名只是把它说
+出来；`radial` 从框心走到框边，第一个色在框心、第二个在框边；`ball` 拿一个颜色调出五个停
+点，灯在框心偏左上那一处，往外经过它自己、七成黑、半黑，到最外是纯黑。前两个要 `fill=a..b`
+的两端，球只要一个色。不写 `fill=` 时三个名字各用 PGF 的起手色（灰到白、灰到白、蓝）。
+
+```hxs
+rect (0, 0) (240, 90) fill=bg;
+rect (16, 15) (86, 75) shading=axis fill=text_dim..neutral stroke=text_dim;
+rect (96, 15) (166, 75) shading=radial fill=accent..bg stroke=text_dim;
+circle (206, 45) r=30 shading=ball fill=accent stroke=text_dim;
+```
+
+<!-- fig shading -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<defs>
+<linearGradient id="shade0" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#808ca6"/><stop offset="1" stop-color="#131821"/></linearGradient>
+<radialGradient id="radial0" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#73d9ff"/><stop offset="1" stop-color="#04060a"/></radialGradient>
+<radialGradient id="radial1" cx="0.5" cy="0.5" r="1" fx="0.3" fy="0.3"><stop offset="0" stop-color="#eaf9ff"/><stop offset="0.18" stop-color="#96e2ff"/><stop offset="0.36" stop-color="#5098b3"/><stop offset="0.5" stop-color="#396c80"/><stop offset="1" stop-color="#000000"/></radialGradient>
+</defs>
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<rect x="16" y="-75" width="70" height="60" rx="0" fill="url(#shade0)" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<rect x="96" y="-75" width="70" height="60" rx="0" fill="url(#radial0)" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="206" cy="-45" r="30" fill="url(#radial1)" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+左边那块与上面那张卡的左块是同一个面，只是把"灰到白"换成了两个别的色；中间那块的亮在框心，
+球的亮在左上角，越靠边越暗——两处宽高都不等的地方，径向的圆被拉成椭圆（`DESIGN.md` 的
+「三种坡」）。
+
 ### 图案
 
 一个面也可以是一块瓦片铺满。`pattern=` 写瓦片的名字，这里收了三种：`dots`（3pt 见方一颗
@@ -1693,7 +1725,7 @@ rect (ink.south_west) (ink.north_east) width=3 stroke=warm;
 - **页面级的 fading**：第 15 章其余的动作。裁切这一层已经有两处：`group clip=` 裁一组图元，
   `bbox` 与 `trim` 定纸的大小。一句自己的淡出有了（「淡出」），管到后面所有语句的那种没有；
   径向的两支（`circle with fuzzy edge`、`fuzzy ring`）也没有。
-- **`shading` 的其余形状**：`fill=a..b` 只有线性的两色过渡，方向由 `shadeangle=` 转；
-  球面、内外两层色的 shading 没有。
+- **`shading` 的其余铺法**：`axis` / `radial` / `ball` 三个名字收了（「三种坡」）；库里其余
+  的铺法（`color wheel`、bilinear 那一族）与内外两层色的键（`inner color=` 一类）没有。
 - **`let` 操作**：手册的 `let \p1=(a) in` 是路径里的临时寄存器，只在那一句里有效；这里的
   `let` 是一条语句（§2.10），管到它所在的块结束。
