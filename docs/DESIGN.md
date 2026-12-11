@@ -2050,6 +2050,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 正文里的 `$...$`、富文本 | `row` 是一行里并排几段，公式要显式写 `math "…"`；`text` 不偷偷解析 `$` |
 | `tabular` 表格环境 | 列宽由各列最宽的一格定，要 LaTeX 的 `\halign`；这里把每格写在它该在的位置上：手册第 233 页那张四词的表是一个框加四条 `text … anchor=center`，同一张图，见「`textwidth=`：列宽是写下的，断点是算出来的」 |
 | `execute at begin/end node` | 在节点的字前后接一段代码，要 LaTeX 的展开期；手册第 227 页那例把 `A` `B` `C` `D` 接成一行 "ABCD"，一条 `text "ABCD"` 就是同一张图。键本身不进语言，与 `foreach` 同类 |
+| `node also` / `late options` | 事后往一个已经建好的 node 上挂标注的两条路（第 261 页两例画的是同一张图：一个 "Hello" 圆顶上挂 "world"）。这里标注是形状自己的键，写一条 `circle … text="Hello" label=north:"world"` 就是那张图；没有"改一个已存在的形状"这回事，与 `execute at begin node` 同类 |
 | `node halign header` | 给 `align` 在不折行时用 `\halign` 排多行；手册第 236 页那例是 `code only`，没有图，折行与多行对齐由 `textwidth=` 与 `align=` 做 |
 | `plot`（按公式采样） | 坐标槽里放自由变量 = λ；曲线走数据 |
 | `svg` 操作 | `svg.path` 是输入格式，不是一门作图的语法；真要从 SVG 来，读它的是调用方 |
@@ -2428,6 +2429,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | 标注挂上去的那一边 | `frontendlayer/tikz/tikz.code.tex:803-816`、`:4486-4522` | 非 `absolute` 时取边框点与中心的差、在纸面上归一化，再按象限挑锚（`\tikz@auto@anchor`，死区 `0.05pt`）；`\tikz@compute@direction` 那张 4/87/94… 的表只用在 `absolute` 与"点落在中心"上 |
 | 边框的 `inner sep` | `modules/pgfmoduleshapes.code.tex:888-889` | `inner xsep` / `inner ysep` 的初值都是 `.3333em` |
 | 第 250 页那一对 | 第 250 页的矢量坐标 | 两张的标注都**正着**：主 node 的方向是 `(0.174, 0.985)`，`label` 那一行是 `(1, 0)`；没有 `absolute` 那张的框是 `[153.55 464.36 180.95 478.02]`（边框点在框的西北角），有 `absolute` 那张是 `[153.55 533.53 180.95 547.19]`（边框点在框的西边中点、竖直居中） |
+| `node also` / `late options` | `pgfmanual-en-tikz-shapes.tex:2996-3053`、`frontendlayer/tikz/tikz.code.tex:4208`、`:4274-4277`、`:4430-4451` | 两例的图一模一样：一个 `draw,circle` 的 "Hello"，顶上一个 "world"。两种写法只是把 `label=above:world` 在后加给已建的 node——`node also` 走 `late options`，后者在 `\path` 上按 `name=a` 找同一个 node，各自经 `append after command` 再跑一次标注 node（`tikz.code.tex:4208`）。`late options` 在 TikZ 里不能改 node 的外观，只能加标注这类事后路径；这里标注是建形状时的键，无需事后一步 |
 
 ## 代码量与口径
 

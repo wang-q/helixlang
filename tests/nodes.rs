@@ -505,3 +505,33 @@ fn an_execute_at_begin_node_is_one_run_of_text() {
         .collect();
     assert_eq!(words, vec!["ABCD"], "A、B、C、D 连成一段");
 }
+
+/// 手册第 261 页「Late Code and Late Options」那两例：`node also [label=above:world] (a)`
+/// 与 `\path [late options={name=a,label=above:world}]` 画的是同一张图——一个写着 "Hello"
+/// 的圆，顶上一个 "world"。两种写法只是"事后往已有的 node 上挂标注"的两条路；这里标注
+/// 是形状自己的键，一条语句就画出同一张。第 17 章按"同一张图另写一条 `text` 算能画"的
+/// 口径记成能画（`09-chapter-account.md`）。
+#[test]
+fn a_late_label_is_a_label_on_the_shape() {
+    let fig = ok("circle (0, 0) r=20 text=\"Hello\" label=north:\"world\";\n");
+    let (_, r) = circle(&fig);
+    assert!((r - 20.0).abs() < 1e-3, "圆还是那个圆：{r}");
+    let words: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Text { text, pos, .. } => Some((text.as_str(), pos.y)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(words.len(), 2, "圆里一段字、顶上一段标注");
+    let hello = words
+        .iter()
+        .find(|(t, _)| *t == "Hello")
+        .expect("圆里的 Hello");
+    let world = words
+        .iter()
+        .find(|(t, _)| *t == "world")
+        .expect("顶上的 world");
+    assert!(world.1 > hello.1 + 20.0, "world 挂在圆的上方");
+}

@@ -37,7 +37,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 14 Syntax for Path Specifications | 55 | 31 | 24 |
 | 15 Actions on Paths | 75 | 69 | 6 |
 | 16 Arrows | 111 | 100 | 11 |
-| 17 Nodes and Edges | 128 | 113 | 15 |
+| 17 Nodes and Edges | 128 | 115 | 13 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -66,7 +66,8 @@ Nodes` 的两例与 Font 那一例），`pattern` 的三块瓦片之后 15 章�
 `absolute` 之后 17 章涨 3（`The Label Option` 剩下那两例与引号语法那张矩阵的第五行，见下），
 复议 `tabular` 之后 17 章涨 1（第 233 页那张四词的框，见下），复议 `execute at begin
 node` 之后涨 1（`Syntax of the Node Command` 里那张 "ABCD"，见下），`pinedge={snake}` 之后
-涨 1（`The Pin Option` 剩下那三条波形引脚，见下）：
+涨 1（`The Pin Option` 剩下那三条波形引脚，见下），复议 `node also` / `late options` 之后涨 2
+（`Late Code and Late Options` 两例，见下）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例当时仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -483,12 +484,13 @@ R 是 `(1,0)`，标注是另起的 node，形状的转角到不了它）、`[red
 | Nodes on Edges: Quotes Syntax | 5 | 5 | 0 |
 | Referencing a Node in a Different Picture | 5 | 0 | 5 |
 | Referencing the Current Page Node | 3 | 0 | 3 |
-| Late Code and Late Options | 2 | 0 | 2 |
+| Late Code and Late Options | 2 | 2 | 0 |
 
 按缺口分：
 
 - **另外的输出模型**：动画（`begin on=click`，1）、`remember picture` 与 `current page`
-  （8，判过不做，见下）、`node also` / `late options`（2）、非线性变换（1）。
+  （8，判过不做，见下）、非线性变换（1）。`node also` / `late options`（2）这一轮判成假缺口，
+  见下。
 - **形状库里没有的形状**：这一节清零——`diamond`、`isosceles triangle`、`dart` 与
   `trapezium` 四个都是 `shape=` 的值，边框自己转是 `borderrotate=`；`shape aspect` 与
   `shape border uses incircle` 判成写法糖（写 `size=` / `inset=`），梯形的两个角度键写死
@@ -561,7 +563,17 @@ align=justify text="…"` 是同一个框、同一段字：框宽是 180 加两�
 振幅取装饰初值 10pt / 2.5pt，两端收回直线上、尖与字照旧落位，做法与源码行号在 `DESIGN.md` 的
 「引脚上的蛇形」。这一节因此是 5 / 0，17 章是 113 / 15。
 
-能画的 113 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
+`Late Code and Late Options` 那 2 例这一轮判成**假缺口**。第 261 页那一小节的两张图逐像素
+一样：一个 `draw,circle` 的 "Hello"，正上方一个 "world"。两例的差别只在事后怎么把标注挂上去
+——头一例 `node also [label=above:world] (a);`，第二例 `\path [late options={name=a,
+label=above:world}];`（`pgfmanual-en-tikz-shapes.tex:3005-3053`）。TikZ 的 `late options` 不能
+改已建 node 的外观，只能靠 `append after command` 再跑一次标注 node（`tikz.code.tex:4208`、
+`:4274-4277`、`:4430-4451`）。这里没有"改一个已存在的形状"这回事，标注是建形状时写下的键：
+`circle (0, 0) r=20 text="Hello" label=north:"world";` 一条就是那张图（`tests/nodes.rs` 的
+`a_late_label_is_a_label_on_the_shape` 钉着）。判法与 `execute at begin node`、`tabular` 相同：
+算的是那张图，不是那条事后挂标注的命令。这一节因此是 2 / 0，17 章是 115 / 13。
+
+能画的 115 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
 路径上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处正是
 `docs/topics/nodes.md` 的三节；边与路径本身在 `paths.md` 里。
 

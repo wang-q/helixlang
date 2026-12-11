@@ -1,9 +1,9 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做 17 章 `The Pin Option` 剩下那 1 例：三条蛇形引脚。交接单上一轮点名先核这例，
-照第 252 页的面板量过——**印出来是正弦波，不是直引脚**，上一版记错了，是真缺口。仓库没有远端，
-历史都在本地，commit 号看 `git log -1`。
+能力。这一轮做交接单点名的 17 章 `Late Code and Late Options`（`node also` / `late options`，2
+例）：照第 261 页面板核过，两例画的是同一张图，"事后挂标注"的两条命令不收，判**假缺口**。
+仓库没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -89,21 +89,18 @@
 
 ## 这一轮
 
-**17 章 `The Pin Option` 最后 1 例落地：三条蛇形引脚，pin 自己的键收 `snake`。**
+**17 章 `Late Code and Late Options`（2 例）判假缺口：两例是同一张图，"事后挂标注"不收。**
 
-- 动手前照第 252 页面板核过：三条引脚印出来是正弦波（Z 正上、Y 右上、X 正右，靠圆那端各一支
-  `<-`），不是直的。交接单上一版写"渲出来是直引脚"记错了，源码写
-  `every pin edge/.style={<-,decorate,decoration={snake,pre length=4pt}}`
-  （`pgfmanual-en-tikz-shapes.tex:2347-2354`），两边对得上，是真缺口。
-- 不收 `decorations` 那套通用机制（要沿任意路径撒标记，是"路径上的程序"这一层）；snake 只有
-  引脚这一处要，收成 `pinedge={snake prelength=…}`——`snake` 裸标志 + `prelength=` 起头留直
-  的像素数。三条引脚各写一遍。
-- 波形走 PGF 的 `snake`（`pgflibrarydecorations.pathmorphing.code.tex:162-207`）：周期 10pt、
-  振幅 2.5pt（一切装饰的初值，`pgfmoduledecorations.code.tex:41-42`），每周期十六个点采样成
-  折线，起头四分之一段爬上振幅、收尾回到直线，首尾两点钉在边框与字上，箭头裁边照旧在折线上
-  量。`prelength` 单写报错，手册的 `4pt` 按 `PT` 折成 8.44。
-- 账：`The Pin Option` 5/4 → 5/5，17 章 112/16 → 113/15；缺口单里 `every pin edge` 那条蛇形线
-  移出，只剩两层默认样式本身。测试 `tests/snake_pin.rs` 7 条，渲了一张与上页面板对过。
+- 交接单上一轮点名先核这例，动手前照第 261 页面板逐像素看过：两例的图一模一样，一个
+  `draw,circle` 的 "Hello"，顶上一个 "world"；源码也确认只是事后挂标注的两条路——`node also
+  [label=above:world] (a)` 与 `\path [late options={name=a,label=above:world}]`
+  （`pgfmanual-en-tikz-shapes.tex:3005-3053`）。交接单写的"262–263 页"错了，实际在 261 页。
+- TikZ 的 `late options` 不能改已建 node 的外观，只能经 `append after command` 再跑一次标注
+  node（`tikz.code.tex:4208`、`:4274-4277`、`:4430-4451`）。这里没有"改一个已存在的形状"这回事，
+  标注是建形状时写下的键：`circle (0, 0) r=20 text="Hello" label=north:"world";` 一条就是那张图。
+- 判法与 `execute at begin node`、`tabular` 相同：算的是那张图，不是那条命令。零代码改动，只加
+  钉图测试 `tests/nodes.rs::a_late_label_is_a_label_on_the_shape`。
+- 账：这一节 2/0 → 2/2，17 章 113/15 → 115/13；缺口单"另外的输出模型"里删掉这一项。
 
 ## 还差的
 
@@ -111,6 +108,7 @@
   `codeexample` 里，做出来一例不涨）、页面级的 clip 与 fading（2）、外部图片（1）。
 - **17 章剩下的排版与别的**：`node halign header`（1，`code only` 无图，已核过保持缺口）、
   `foreach` 自己（2）；`every label` / `every pin edge` 两层整幅图的默认样式本身（0 例要它）。
+  `Late Code and Late Options` 那 2 例这一轮判假缺口，已移出。
 - **标注只剩两层默认样式与 `centered`**：某一处的墨、锚、名字、框、位置量在哪一帧、引脚线的
   样子（含蛇形）都收了。
 - **`[relative]` 之外 13 章那五处都是机制**：barycentric、`(名字.tangent cs:…)`、自定义坐标系、
@@ -128,18 +126,20 @@
 
 ## 下一轮的候选
 
-17 章按小节表清零了两处（`The Pin Option`、`Placing Nodes on a Line or Curve Explicitly`），剩下
-真涨例的缺口都不大。下一轮回账逐节找还没复议过、能真涨 1 例的写法；动手前照账逐例量过，别按
-印象判断：
+17 章按小节表清零了三处（`The Pin Option`、`Placing Nodes on a Line or Curve Explicitly`、
+`Late Code and Late Options`），剩下真涨例的缺口都不大。下一轮回账逐节找还没复议过、能真涨 1 例
+的写法；动手前照账逐例量过，别按印象判断：
 
+- 14 章 `rounded corners` 那 3 例（`pgfmanual-en-tikz-paths.tex:391`、`:402`、`:420`，第 153 页）
+  先核：`corner=` 已有"一个角一个数"的列表形式（`corner=(10, 0, 5)`，`DESIGN.md` 的「一个角
+  一个数」），中途开关那例（`:411`）也许已经覆盖。照图逐例核哪几例画得出，别照"圆角只给一个
+  角"这个说法记缺口。
 - 15 章那六例里，`tips` 与箭头形状（2）和页面级的 clip / fading（2）要新的输出模型；
   `shading=radial` 不在 `codeexample` 里，做了不涨；外部图片要读图的一端。都不宜先做。
 - 17 章 `remember picture` / `current page`（8 例）已判**不做**，不碰。
 - 16 章剩下的 11 例里 10 例是 CM 字形尖（`Line Styling` 6、`Overview` 1、`Size` 1、
   `Bending and Flexing` 2），仓库没有那份字，别照印象当写法糖去核；剩 1 例是 `arrows={[bend]}`
   作用域，源码只有 `...`，没有图。这一章不宜再翻。
-- 真要再核，先看 17 章 `Late Code and Late Options`（`node also` / `late options`，2 例）能不能
-  按"同一张图另写一条语句"的口径画得出；动手前逐例量第 262–263 页，别照印象判。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
@@ -154,7 +154,7 @@
 $ TMP=$PWD/target/tmp TEMP=$PWD/target/tmp cargo test  # 系统 temp 不可写时，cli 那九条要用
 $ cargo fmt && cargo clippy --all-targets
 $ HXS_FILL=1 cargo test --test topics          # 改了 topics 里的图才需要
-$ python tools/manual.py 252 --panels          # 对照手册时；这一页没有面板，整页看
+$ python tools/manual.py 261                   # 对照手册时；这一页整页看
 ```
 
 三样都干净才算收尾；`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改。
@@ -166,8 +166,7 @@ $ python tools/manual.py 252 --panels          # 对照手册时；这一页没�
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`pgfmanual-en-tikz-shapes.tex:2347-2354`（`every pin edge` 的 snake）、
-  `libraries/decorations/pgflibrarydecorations.pathmorphing.code.tex:162-207`（snake 的状态机）、
-  `modules/pgfmoduledecorations.code.tex:41-42`（segment / amplitude 初值）、第 252 页面板（三条
-  引脚是正弦波）。在 `DESIGN.md` 的核对记录里。
+- 这一轮的依据：`pgfmanual-en-tikz-shapes.tex:3005-3053`（`node also` 与 `late options` 两例）、
+  `frontendlayer/tikz/tikz.code.tex:4208`、`:4274-4277`、`:4430-4451`（两者都经 `late options`
+  再跑标注 node）、第 261 页面板（两例同一张图）。在 `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。
