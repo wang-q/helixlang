@@ -102,11 +102,16 @@
 - `remember picture` 与 `current page` 判成**不做**：那八张图（`:2846-2993`，第 259–261 页）
   没有一张是独立的一幅，坐标都在页与正文里；`overlay` 那一半已有等价写法（`bbox` 写下纸），
   缺的是另一个坐标系。理由写进 `DESIGN.md` 的「刻意不跟」与核对记录，账里单起了一段。
+- **顺手修了一行字的老毛病**：`align=` 本来只管两行以上的块，一行字永远居中，所以
+  `textwidth=180 align=left text="short"` 落在一列的中间、`align=right` 看不出分别。现在一行
+  也靠写下的那条边（TikZ 的 `text width` 加 `align` 是这样，它的 `justify` 条目也说没有断行
+  时等于 `left`）；不写列宽时框就是这一行的宽度，三种边是同一个点，旧图的字节一个没变。
+  `edge(align, w)` 是两条路共用的那一处。
 - 文档：`DESIGN.md` 新节「`align=justify`：撑开的是词间的空档」+ 核对两行 + 两处改口；
   `HELIXLANG.md` §2.5 的 `align` 段与键表；`topics/nodes.md` 新增「两端对齐」与 `fig justify`
   （`HXS_FILL` 重出）；09 与 `HANDOFF.md`。
-- 测试：`tests/justify.rs` 10 条（两边、词序、空档一样宽、段末与 `\n` 不撑、一个词、汉字、
-  没有列宽、转过 90°、词表、手册那个框）。
+- 测试：`tests/justify.rs` 12 条（两边、词序、空档一样宽、段末与 `\n` 不撑、一个词、汉字、
+  没有列宽、转过 90°、词表、手册那个框、一行字靠哪条边、没有列宽时三种边是一点）。
 
 ## 还差的
 
