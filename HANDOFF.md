@@ -1,9 +1,9 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮补 `KEY_NAMES` 里漂掉的键（交接单点名的第一件小事）：表从 78 涨到 94，十六个语言接受
-的键不再报成拼错。上一轮复议 `execute at begin node` 判假缺口、17 章 111 / 17 → 112 / 16，`node
-halign header` 是 `code only` 无图保持缺口。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮收 `Implies` 的尖端：线停在 PGF 记下的 `2.06a + .5b`，轮廓退到那一点后面，交点仍
+在线端之外 `2.06a`。上一轮把 `KEY_NAMES` 从 78 补到 94，十六个语言接受的键不再报成拼错。仓库
+没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -55,7 +55,8 @@ halign header` 是 `code only` 无图保持缺口。仓库没有远端，历史�
   `flex=` / `flex'=`、`bend` 三种摆法，线写不写 `quick` 分两种裁法（沿切线 / 沿曲线）；尖填
   什么色是 `fill=` 那一列：不写填笔色，`open` 不填，`pgffillcolor` 取路径自己的填充色；
   `tips=` 说这一句的尖画不画（`true` / `proper` / `never`），零长的路径把尖画在那一点上、
-  朝上。`Implies` 的尺寸从坐下那一笔的两次描边量，横跨路径的末端（§3.1「等号的尖」）。
+  朝上。`Implies` 的尺寸从坐下那一笔的两次描边量，线停在它记下的尖端 `2.06a + .5b`，交点仍在
+  线端之外 `2.06a`（§3.1「等号的尖」）。
 - **描边与填充**：`width=` / `dash=` / `dashphase=` / `dashexpand`（空档伸缩，图案正好铺满
   整条路径）/ `cap=` / `join=` / `miterlimit=` /
   `double=` / `core=` / `centers=` / `fill=` / `fill=a..b` / `shadeangle=` / `fillrule=` /
@@ -86,33 +87,26 @@ halign header` 是 `code only` 无图保持缺口。仓库没有远端，历史�
 
 ## 这一轮
 
-**补 `KEY_NAMES`：表从 78 涨到 94，十六个语言接受的键不再报成拼错。**
+**`Implies` 按 PGF 记的尖端挂，线不再画到写下的端点。**
 
-- 交接单点名的第一件小事，点的是四个键（`shape=` / `borderrotate=` / `split=` / `textwidth=`）。
-  动手前把「语言实际接受哪些键」逐个核了一遍：从 `compile.rs` 的 `Keys` 读取点（`take` / `num` /
-  `flag` / `pair` / `color` / `coord`，含三个形状分支里 `for name in […]` 的读取循环）提出 83 个
-  键，与当时的 78 项表逐差，漏的是十六个，不是四个。多出的十二个：`textheight=` /
-  `textdepth=` / `align=` / `cut=` / `face=` / `lower=` / `lowermath=` / `lowerfont=` /
-  `lowercut=` / `lowerface=` / `lowercolor=` / `phase=`——都是形状与 `grid` 接受的键，写错语句
-  时同样被报成「未知的键」。既然是同一处漏，就一次补齐，不留半截（交接单的「四个」是漏数）。
-- 反向也核过：表里另有十一个键（`angle` / `apex` / `bendpos` / `height` / `in` / `out` /
-  `looseness` / `inloose` / `outloose` / `mindist` / `pattern`）不在那 83 个里，但它们由箭头样式
-  文本与 `grid` 的嵌套读取消费，都是真键，不删。
-- 修前用 `hxs` 实测：`line … shape=x` 报「未知的键 `shape`，是不是 `scale`？」，`align`→`valign`、
-  `cut`→`out`、`face`→`name` 同理，其余十个报「未知的键 X」。修后十六个都报「键 X 不能用在这条
-  语句上」，不再带不相干的近邻；`shape=` 与 `textwidth=` 写错时还能给出正确近邻。
-- `report_leftovers`（`compile.rs:4203`）靠 `KEY_NAMES.contains` 分两种报错，这张表因此要收齐每个
-  被接受的键，含只在 `node_in` 与形状键循环里读的那些。`src/compile.rs` 的表加十六项、注释写明
-  这条约束；`tests/dsl.rs` 加两条（`every_accepted_key_is_a_real_key_not_a_typo` 逐键断言无
-  「未知的键」与「是不是」，`a_typo_of_a_late_key_still_gets_its_neighbour` 钉 `textwidht` /
-  `shap` 的近邻）；`DESIGN.md`「刻意不跟 TikZ 的地方」那行「未知键只报存在性」补一句做法。
-- 账一例未动：这是报错表的漏项，不涉及手册任何一张图，17 章仍是 112 / 16。
+- 交接单点名的第二件小事。先量第 178 页 `\normalsize` 那行的矢量：外线宽 2.33075pt、内线宽
+  1.53375pt，线端 x=177.795、交点 x=179.785，相差 1.9902pt = `2.06a`。PGF 的
+  `pgfarrowssettipend` 记在 `2.06a + .5b`（`pgflibraryarrows.meta.code.tex:769`），写下的端点
+  还在交点之前 `.5b`；上一版把轮廓原点放在端点上、线一直画到端点，等于把这个尖端记成零。
+- `ir::Tip` 加一个 `tipend` 字段，只有 `Implies` 非零（双线上 `b = w`，单线上 `b = .5w`）；
+  `lead` 对它答这个值，`shorten` 仍是 `lead + 0`，于是裁边与轮廓退让是同一段。
+  `tips::apply` 在写 `length=` 时按同一比例改它。轮廓一点没动，交点与线端之间仍是 `2.06a`。
+- 裁边后写下的端点与尖之间的位置变了：`topics/arrows.md` 那张图两条线各短了一截
+  （细的 232 → 227.37、粗的 232 → 218.09），`HXS_FILL` 重出。三处散文与 `09` 的账同步写清口径：
+  交点落在线端之外 `2.06a`、写下的端点之前 `.5b`。
+- 测试 `tests/implies.rs` 两条改数、两条钉住尖端与第 178 页的量（共 7 条）。账一例未动：
+  这三行等号与 16 章那个三节点图的画法没变，15 章仍 69 / 6、16 章仍 100 / 11。
 
 ## 还差的
 
 - **15 章剩下的六例**：`tips` 与箭头形状（2）、`shading=radial`（1，那一行不在
   `codeexample` 里，做出来一例不涨）、页面级的 clip 与 fading（2）、外部图片（1）。
-- **17 章剩下的排版与别的**：`node halign header`（1，`code only` 无图，本轮核过保持缺口）、
+- **17 章剩下的排版与别的**：`node halign header`（1，`code only` 无图，已核过保持缺口）、
   `foreach` 自己（2）。
 - **标注只剩两层默认样式**：`every label` / `every pin edge`（1 例，第 252 页那条蛇形的
   `pin edge` 要 `decoration={snake}`，这里只有 `zigzag`），与只有两行才有分别的 `centered`。
@@ -123,9 +117,7 @@ halign header` 是 `code only` 无图保持缺口。仓库没有远端，历史�
   Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字。
 - **另几个输出模型**：页面级 fading（2）、动画（1）、外部图片（1）、图案库其余十五种（20 种
   收了 5）。
-- **两处小账**：`current path bounding box`（0 例，与 `ink` 同页，量的是当前这条路）、
-  `Implies` 的 tip end（PGF 记在端点之外 `2.06·a`，`libraries/pgflibraryarrows.meta.code.tex:769`，
-  这里一直是零）。
+- **一处小账**：`current path bounding box`（0 例，与 `ink` 同页，量的是当前这条路）。
 - **`paths` 的影子不跟 `opacity=` 淡**（与别的图元同一条），**`point` 不查样式键**。
 - **`HELIXLANG.md` §9.1 那两条与现在 PDF 的口径对不上**（都还写着"等 `pdf.rs`"）。
 - **`HELIXLANG.md` §3.1 与 09 的账里还写着"1pt = 4/3、1mm = 3.78"**，而代码里是
@@ -134,13 +126,10 @@ halign header` 是 `code only` 无图保持缺口。仓库没有远端，历史�
 
 ## 下一轮的候选
 
-交接单点名的三件不涨例的小事，本轮做掉第一件：`KEY_NAMES`（从 78 补到 94）。剩两件：
-`Implies` 的 tip end（PGF 记在端点之外 `2.06·a`，`libraries/pgflibraryarrows.meta.code.tex:769`，
-这里一直是零；第 178 页那两行中心距只量过尺寸）、`current path bounding box`（0 例，与 `ink`
-同页，量的是当前这条路）。下一轮先做这两件里的一件。
-
-要再涨例，得回到账里逐节找还没复议过的写法，或给标注补画框的键（如第 252 页那条 `snake`
-的 `pin edge`）。再做之前先照账逐例量过，别按印象动手。
+交接单点名的三件不涨例的小事已做两件：`KEY_NAMES`（上一轮，78 → 94）与本轮的 `Implies` 尖端。
+剩 `current path bounding box`（0 例，与 `ink` 同页，量的是当前这条路），下一轮先做这一件。
+要再涨例，可给标注补画框的键（如第 252 页那条 `snake` 的 `pin edge`），或回账逐节找还没复议过的
+写法。动手前照账逐例量过，别按印象判断。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
 `shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
@@ -167,7 +156,7 @@ $ python tools/manual.py 234 --panels          # 对照手册时
   `pymupdf`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 的路径是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`
   （`DESIGN.md` 引它时省掉前面三段），CeTZ 是 `ref/cetz-0.5.3/`。
-- 这一轮的依据：`pgfmanual-en-tikz-shapes.tex:359-365`（第 227 页那张 "ABCD" 的源码）与
-  同页第一个面板，以及 `:1098-1101`（第 236 页 `code only` 的 `node halign header`）。
+- 这一轮的依据：`libraries/pgflibraryarrows.meta.code.tex:764-769`（`Implies` 的 `tip end`）
+  与 `pgfmanual.pdf` 第 178 页 `\normalsize` 那行的矢量坐标（线端、交点与两次描边的宽）。
   在 `DESIGN.md` 的核对记录里。
 - 这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。

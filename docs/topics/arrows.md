@@ -431,11 +431,11 @@ line (120, 52) (250, 52) width=10 arrow="-{Triangle Cap[] . Fast Triangle[] Fast
 
 `Implies` 是一支画出来的尖，两条三次曲线交在一点。它的尺寸不是自己的：坐着的那一笔在双线上
 描两遍，外线宽 `2 × width + core`、内线宽 `core`，取两者四分之一的平均 `a = (外 + 内) / 4`，
-后端在路径末端之后 `1.34a`，交点在末端之外 `2.06a`，上下各 `2.65a`，笔宽是这条路径的 `width`。
-所以线加粗、芯加厚，尖跟着长大，不用另给尺寸。
+交点上下各 `2.65a`，笔宽是这条路径的 `width`。线加粗、芯加厚，尖跟着长大，不用另给尺寸。
 
-它画在末端的两边：后端落在末端之前，交点落在末端之后，路径一个数也不裁。这一点与别的尖不同
-——空心尖的线都停在端点里面一点，这里线一直画到末端。
+TikZ 把这支尖的尖端记在写下的端点之前 `2.06a + .5b`，其中 `b = (外 − 内) / 2`。线停在那里，
+交点因此落在线端之外 `2.06a`、写下的端点之前 `.5b`，两条弧的后端落在线端之前 `1.34a`。
+空心尖按自己记下的线端裁；这一支也裁，交点仍在线端之外。
 
 手册第 178 页那三行用它模仿等号：一个 `=` 与一个 `\implies` 排成公式，右边接一条 `3ex` 长的
 双线。等号两条横线的距离是 `0.45ex`，写成 `centers=` 时要按这一句的字号换成数——这里 `ex` 是
@@ -459,13 +459,13 @@ line (80, 34) (232, 34) width=very-thick double=bg centers=12.28 arrow="-{Implie
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -104 300 104" width="300" height="104">
 <rect x="0" y="-104" width="300" height="104" rx="0" fill="#04060a"/>
 <text x="14" y="-79.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">thin</text>
-<path d="M 80 -80 L 232 -80" fill="none" stroke="#73d9ff" stroke-width="4.93" stroke-miterlimit="10"/>
-<path d="M 80 -80 L 232 -80" fill="none" stroke="#04060a" stroke-width="3.25" stroke-miterlimit="10"/>
-<path d="M 229.26 -85.42 C 230.59 -82.56  234.17 -80.1  236.21 -80 C 234.17 -79.9  230.59 -77.44  229.26 -74.58" fill="none" stroke="#73d9ff" stroke-width="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 80 -80 L 227.37 -80" fill="none" stroke="#73d9ff" stroke-width="4.93" stroke-miterlimit="10"/>
+<path d="M 80 -80 L 227.37 -80" fill="none" stroke="#04060a" stroke-width="3.25" stroke-miterlimit="10"/>
+<path d="M 224.63 -85.42 C 225.95 -82.56  229.53 -80.1  231.58 -80 C 229.53 -79.9  225.95 -77.44  224.63 -74.58" fill="none" stroke="#73d9ff" stroke-width="0.84" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="14" y="-33.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">very thick</text>
-<path d="M 80 -34 L 232 -34" fill="none" stroke="#73d9ff" stroke-width="14.81" stroke-miterlimit="10"/>
-<path d="M 80 -34 L 232 -34" fill="none" stroke="#04060a" stroke-width="9.75" stroke-miterlimit="10"/>
-<path d="M 223.77 -50.27 C 227.76 -41.67  238.51 -34.31  244.65 -34 C 238.51 -33.69  227.76 -26.33  223.77 -17.73" fill="none" stroke="#73d9ff" stroke-width="2.53" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 80 -34 L 218.09 -34" fill="none" stroke="#73d9ff" stroke-width="14.81" stroke-miterlimit="10"/>
+<path d="M 80 -34 L 218.09 -34" fill="none" stroke="#04060a" stroke-width="9.75" stroke-miterlimit="10"/>
+<path d="M 209.86 -50.27 C 213.85 -41.67  224.59 -34.31  230.73 -34 C 224.59 -33.69  213.85 -26.33  209.86 -17.73" fill="none" stroke="#73d9ff" stroke-width="2.53" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 <!-- /fig -->
 

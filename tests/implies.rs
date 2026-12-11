@@ -101,35 +101,51 @@ fn a_line_that_is_not_doubled_has_no_inner_pass() {
 }
 
 #[test]
-fn the_shape_straddles_the_end_of_the_path() {
+fn the_shape_straddles_the_line_end_pgf_hangs_it_by() {
     let width = 1.5;
-    let svg = svg_of(width, "double=bg core=6 arrow=\"-{Implies[]}\"");
+    let style = style_at(width, "double=bg core=6 arrow=\"-{Implies[]}\"");
+    let tip = style.heads.end[0];
     let a = 0.25 * (2.0 * width + 6.0 + 6.0);
-    // The point lies `2.06a` past the end of the path, the back of the limbs
-    // `1.34a` before it: the head is drawn around the end, not behind it.
-    let tip = heads(&svg);
-    assert_eq!(tip.len(), 1, "{svg}");
+    let b = 0.5 * (2.0 * width + 6.0 - 6.0);
+    // PGF records the tip end at `2.06a + .5b` past the written endpoint
+    // (`pgflibraryarrows.meta.code.tex:769`). The head is hung there, so its
+    // own point lands `.5b` short of the endpoint, its back `1.34a` further in.
+    assert!(
+        (tip.tipend - (2.06 * a + 0.5 * b)).abs() < 1e-4,
+        "tip end at {}",
+        tip.tipend
+    );
+    let svg = svg_of(width, "double=bg core=6 arrow=\"-{Implies[]}\"");
+    let head = heads(&svg);
+    assert_eq!(head.len(), 1, "{svg}");
     // Seven points: the move, one curve's three, then the other three. The
     // writer spells `x y` per point and flips `y`.
-    let n = numbers(&tip[0]);
-    assert!((n[0] - (100.0 - 1.34 * a)).abs() < 1e-2, "back at {}", n[0]);
-    assert!((n[1] + 2.65 * a).abs() < 1e-2, "top at {}", n[1]);
+    let n = numbers(&head[0]);
     assert!(
-        (n[6] - (100.0 + 2.06 * a)).abs() < 1e-2,
-        "point at {}",
-        n[6]
+        (n[0] - (100.0 - tip.tipend - 1.34 * a)).abs() < 1e-2,
+        "back at {}",
+        n[0]
     );
+    assert!((n[1] + 2.65 * a).abs() < 1e-2, "top at {}", n[1]);
+    assert!((n[6] - (100.0 - 0.5 * b)).abs() < 1e-2, "point at {}", n[6]);
     assert!(n[7].abs() < 1e-2, "the point is on the path: {}", n[7]);
 }
 
 #[test]
-fn the_line_runs_to_the_end_it_always_did() {
+fn the_line_stops_at_the_recorded_tip_end() {
     let bare = stroke_end(&svg_of(1.5, "double=bg core=6"));
     let tipped = stroke_end(&svg_of(1.5, "double=bg core=6 arrow=\"-{Implies[]}\""));
+    let style = style_at(1.5, "double=bg core=6 arrow=\"-{Implies[]}\"");
     assert!(
-        (bare - tipped).abs() < 1e-4,
-        "the head is drawn around the end, so nothing is cut: {bare} against {tipped}"
+        (bare - tipped - style.heads.end[0].tipend).abs() < 1e-2,
+        "the line gives up the tip end: {bare} against {tipped}"
     );
+    // Measured on page 178, normalsize: outer 2.33075pt, inner 1.53375pt, the
+    // stroke ends at x=177.795 and the head's point at x=179.785. Their gap is
+    // `2.06a`; the line end is the tip end, so the written endpoint lies a
+    // further `.5b` past the point.
+    let a: f32 = 0.25 * (2.33075 + 1.53375);
+    assert!((179.78545 - 177.79524 - 2.06 * a).abs() < 1e-3);
 }
 
 #[test]

@@ -530,6 +530,7 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
     Tip {
         kind,
         length,
+        tipend: 0.0,
         width,
         inset,
         line,
@@ -565,9 +566,15 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
 fn implies(f: Frame) -> Tip {
     let inner = (f.total - 2.0 * f.width).max(0.0);
     let a = 0.25 * (f.total + inner);
+    // PGF also keeps `b = .5·(outer − inner)` and records the tip end at
+    // `2.06a + .5b` (`:764-769`). The printed rows on page 178 measure the
+    // line stopping exactly that far before the written endpoint; the head's
+    // own point then sits `.5b` short of it.
+    let b = 0.5 * (f.total - inner);
     Tip {
         kind: TipKind::Implies,
         length: 1.34 * a,
+        tipend: 2.06 * a + 0.5 * b,
         width: 5.3 * a,
         inset: 0.0,
         // The stroke is the limb's own thickness, one line width.
@@ -652,6 +659,11 @@ fn apply(mut tip: Tip, o: Opts, f: Frame) -> Tip {
     }
     let sl = o.scale_l.unwrap_or(1.0);
     let sw = o.scale_w.unwrap_or(1.0);
+    // `Implies` has no size of its own; writing `length=` scales the head
+    // drawn from the stroke, so the tip end TikZ records scales with it.
+    if tip.kind == TipKind::Implies && tip.length > 0.0 {
+        tip.tipend *= (length * sl) / tip.length;
+    }
     tip.length = length * sl;
     tip.inset = inset * sl;
     tip.width = width * sw;

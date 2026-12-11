@@ -249,6 +249,14 @@ pub struct Tip {
     pub kind: TipKind,
     /// Distance from the tip to the back, along the line.
     pub length: f32,
+    /// How far TikZ's `tip end` lies beyond this frame's origin.
+    ///
+    /// Zero for every tip drawn with its point at the origin. `Implies` is
+    /// drawn with its point `2.06a` forward of the origin and asks for a
+    /// further `.5b` (`pgflibraryarrows.meta.code.tex:769`), so its frame is
+    /// set that far behind the path's end and the line gives up the same
+    /// distance.
+    pub tipend: f32,
     /// Full width across the line.
     pub width: f32,
     /// How far the back is cut in, along the axis.
@@ -291,6 +299,7 @@ impl Tip {
         Self {
             kind: TipKind::Triangle,
             length,
+            tipend: 0.0,
             width: 2.0 * length * crate::geom::ARROW_HEAD_HALF,
             inset: 0.0,
             // Filled and not stroked: stroking the triangle as well would make
@@ -314,6 +323,7 @@ impl Tip {
     pub const SPACE: Self = Self {
         kind: TipKind::Space,
         length: 0.0,
+        tipend: 0.0,
         width: 0.0,
         inset: 0.0,
         line: 0.0,
@@ -380,7 +390,7 @@ impl Tip {
         }
     }
 
-    /// How far this tip's own ink reaches in front of its point: TikZ's
+    /// How far this tip's point is pulled back from the path's end: TikZ's
     /// `\pgfarrowssettipend`, less the length the outline is drawn over.
     ///
     /// TikZ hangs a tip by its *painted* front on the end of the path, so a tip
@@ -390,12 +400,20 @@ impl Tip {
     /// the bar, the bracket and the hook, which are strokes laid across the
     /// point, so half a pen of them lies in front (`:265-283`).
     ///
+    /// `Implies` carries the whole distance TikZ records beyond the end
+    /// (`2.06a + .5b`, `:769`): its outline already puts the point `2.06a`
+    /// ahead of the frame, and the extra half of `b` is where TikZ hangs it.
+    /// The line gives up that much too, so the two still meet at the head.
+    ///
     /// Every other kind's front *is* its point — `Stealth` and `Kite` ask for
     /// no more than their length there (`:987`、`:1119`), and `Latex` and a
     /// closed round end are even pulled back a pen width (`:850-852`、
     /// `:1234`), which this language leaves at the point so that a figure with
     /// a filled tip keeps the bytes it had.
     pub fn lead(&self, width: f32) -> f32 {
+        if self.kind == TipKind::Implies {
+            return self.tipend;
+        }
         let pen = self.pen(width);
         if pen <= 0.0 {
             return 0.0;
@@ -424,7 +442,8 @@ impl Tip {
     /// (`:1112-1114`); a closed round end keeps half a width of its rim
     /// (`:1230-1232`); `Latex`'s back edge is a pen width forward of its length
     /// (`:842-847`); the hook's arc keeps a quarter width (`:283-289`); and
-    /// `Implies` cuts nothing, ending where its own origin is (`:757-790`).
+    /// `Implies` gives up the tip end `2.06a + .5b` through [`Tip::lead`] and
+    /// cuts nothing beyond it (`:757-790`).
     ///
     /// A tip that is filled and not stroked by this language covers the end
     /// either way, so nothing is asked of the line there.
@@ -448,9 +467,9 @@ impl Tip {
                 self.length + 0.5 * width
             }
             TipKind::FastRound | TipKind::FastTriangle => self.length,
-            // `Implies` is drawn from the path's end outwards: its back is
-            // behind the end and its point beyond it, so the line under it is
-            // never cut (`pgflibraryarrows.meta.code.tex:757-790`).
+            // The line stops where TikZ's tip end sits, which `lead` already
+            // counted; the ink of this head straddles that point
+            // (`pgflibraryarrows.meta.code.tex:757-790`).
             TipKind::Implies => 0.0,
             // Two strokes converge on the point; the line runs between them
             // and stops half a pen width in, where their ink meets.
