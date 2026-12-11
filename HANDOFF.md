@@ -1,8 +1,8 @@
 # 交接
 
 截至 2026-12-11。`docs/design/` 只剩 `README.md` 与 `09-chapter-account.md`，收尾做完，往后按账挑
-能力。这一轮做的是 `dashexpand`（空档伸缩，图案正好铺满路径）：账因此是 15 章 45 / 30、17 章
-82 / 46。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
+能力。这一轮没有新能力：交接单点的 `fit` 围住树的节点核成**假缺口**，账因此是 15 章 45 / 30、
+16 章 96 / 15、17 章 84 / 44。仓库没有远端，历史都在本地，commit 号看 `git log -1`。
 
 这一份写四样：能画什么、这一轮停在哪、还差什么、下一轮先做哪一件。语法与边界见
 `docs/HELIXLANG.md`，取舍的理由见 `docs/DESIGN.md`，手册那五章的账见
@@ -53,61 +53,61 @@
 
 ## 这一轮
 
-一件新能力，没有复议。
+交接单上唯一一件"能真涨"的候选，核过是假缺口。
 
-- **`dashexpand`：空档伸缩，图案正好铺满整条路径。** 不写它时图案按原样重复，最后一段短划被
-  路径的尽头切掉一截；写了它，短划保持写下的长度，空档分掉剩下的长度，TikZ 的
-  `dash expand off`（`pgfmanual-en-tikz-actions.tex:364-378`）。四步照 PGF 的算法
-  （`tikz.code.tex:154-186`）：相位换成 `max(on − phase, 0)`，剩下的长度
-  `全长 − on + 2 × 新相位`，整段数 `max(⌊剩下 ÷ (on+off)⌋, 1)`，空档
-  `max(剩下 ÷ 整段数 − on, off)`。相位同时被换成 `on − phase`，这就是"图案挪一段画"的来源：
-  开头与末尾各是一段空档，中间的短划都是整段。
-- **长度在裁边之前量。** `shortened` 本来就在裁之前算出 `geom::length`，`stretched` 拿的就是
-  那个数，所以一条虚线戴不戴尖、空档一样宽——TikZ 也按 26pt 而不是画出来的 25.3pt 算。
-- **只收一段画、一段空。** 算式要的就是那两个数，多段的图案会被重写成两段，其余的画消失，
-  所以报错；没有 `dash=` 与写了值也各报一句自己的话。
+- **手册 244 页那张树，本来就画得出。** `Fitting Nodes to a Set of Coordinates` 的两个例子
+  是：一棵六节点的 `child` 树，两个 `ellipse, fit=` 把其中几个节点围起来（第二个只是把两个
+  椭圆画在框前面）。六个框是 `rect … text= … name=`，五条枝是两句名字之间的 `line`（两端
+  停在边框上），两个椭圆是 `ellipse fit (root) (b) (d) (e)`。摆位照 TikZ 的 `level distance`
+  与 `sibling distance` 量出来，一句一个框——与 `Advanced Placement Options` 那三例、与
+  `edges` 那 5 例是同一条口径：换一种写法写出同一张画，算能画。
+- 证据是 `tests/fit.rs` 的 `frames_wrap_a_tree_drawn_by_hand`：把那张画整张写一遍，钉着
+  椭圆等于四个框的并集（按边界，不按中心）、root 到 b 的枝从东沿到西沿。
+- 剩下那件事不在这一张画里：`tree` 一条语句画完枝与叶名，节点不进形状表，所以 Newick 那种
+  画法里围不住一整个分支。记进 `DESIGN.md` 的「还没有的」，附两件要先答的（节点按什么起名、
+  内部节点的名字现在当支持度用）。
 
-手册第 176 页那四条线（26/24/22/20pt，图案 `on 4pt off 2pt`）的虚数组在 PDF 里依次是
-`[3.985 1.993]`、`[3.985 2.989]`、`[3.985 2.491]`、`[3.985 1.993]`，相位都是 3.985；这里算出来
-是 2.67 / 4 / 3.33 / 2.67 与 5.33（逻辑像素），逐个对上，`tests/dash_expand.rs` 钉着。
-
-账：15 章 `Actions on Paths` 44 / 31 → 45 / 30，缺口单里那一项删了。
-
-文档：`HELIXLANG.md` §2.3 键表一行、§3 的 `Style` 清单（`dash` 那一行的类型也一并改对）、
-§7 测试表一行；`DESIGN.md` 新节「虚线的空档可以伸缩」、核对记录一行、`dash pattern` 那行改口；
-`docs/topics/paths.md` 的「虚线」一段散文加一张卡（`HXS_FILL=1` 重出），「没有的」里删掉这一项。
-
-验收：`cargo fmt`、`cargo clippy --all-targets`（零警告）、全量测试全绿（58 个 test-result 块），
-其中 `tests/dash_expand.rs` 九条。
+账：17 章 82 / 46 → 84 / 44，`Fitting` 那一小节 0 → 2，缺口单里那一行删了。
 
 ## 还差的
 
-- **`fit` 围住树的节点**（17 章 2 例）：缺的不是盒子——`rect fit` 早在——是树不暴露名字。两例
-  都还给椭圆围住几片叶，要先把「有字号的内部节点」与「树上的名字」两件都收了。
-- **`edge` 上的引号**（17 章 5 例）：`edge node {…}` 那一套要的是另一种说法，不是另一条语句。
-- **`preaction` / `postaction`（6）、`pattern`（3）、`use as bounding box` / `trim left`（6）**：
-  都是另一个输出模型或图与页的关系，不建议先动。
-- **两支正文字形的尖**（16 章 10 例）：`Computer Modern Rightarrow` 与 `Classical TikZ
-  Rightarrow` 是 CM 的字形轮廓，不是几何图形。
+- **多部分节点（17 章 5 例）**：`circle split` / `rectangle split` 与 `\nodepart`，每部分
+  各一个字体。这是账里剩下最大的一件，也是唯一一件不牵另一个输出模型的。
+- **`pattern`（15 章 3 例）**：要 SVG 的 `<pattern>`，砖墙那一例（16 章，1）也压在它上面；
+  别处的墙是背景，不算。
+- **两支正文字形的尖（16 章 10 例）**：`Computer Modern Rightarrow` 与 `Classical TikZ
+  Rightarrow` 是 CM 的字形轮廓，仓库里没有那份字，描出来就是自己发明形状。
+- **另几个输出模型**：`preaction` / `postaction`（6）、`use as bounding box` / `trim left`（6）、
+  `remember picture` 与 `current page`（8）、`decorate` 与阴影（2）、`path picture`（2）、
+  `pattern` 之外的两样（`shading=radial` 1、页面级 clip 与 fading 2）、动画（1）。
+- **标注的选项表（20）与边的引号（5）**：判过不做，理由在 `DESIGN.md`。
+- **`align=justify`（1）**：写得出，但 SVG 的 `textLength` 加 `lengthAdjust="spacing"` 摊的是
+  每个字距，不是词距——排出来是字距拉开，不是两边对齐。要它得让每一行按词摆位置，先想清
+  是写进 `Item::Text` 还是多写几条。记在这里，不算做完。
+- **`foreach` 自己（2）**：与「图是数据不是程序」相抵，判过不做。
 - **字跟着 `scale=` 缩**、**梯形的两个角度键**、**飞镖自己那几个锚点**、**尖不进包围盒**、
-  **实心尖不裁线**、**`quick` 的那个扭**、**标注的选项表**、**字的排版**
-  （`align=justify` / `tabular`）、**`text` 这个锚点**、**闭合的过点曲线**、**`cap angle=`**、
-  **`ex` 还没进变量表**、**`above=` / `below=` 与 TikZ 同名不同义**：都还在，判过的不重开。
+  **实心尖不裁线**、**`quick` 的那个扭**、**`tabular`**、**`text` 这个锚点**、**闭合的过点
+  曲线**、**`cap angle=`**、**`ex` 还没进变量表**、**`above=` / `below=` 与 TikZ 同名不同义**：
+  都还在，判过的不重开。
 - **`HELIXLANG.md` §9.1 那两条与现在 PDF 的口径对不上**（都还写着"等 `pdf.rs`"）。
 - **两条提交标题是坏的**：`53df6ed`、`073207d`（`-F` 的文件里 subject 后缺空行）。
 
 ## 下一轮的候选
 
-按账挑，能真涨的只剩一件：**`fit` 围住树的节点（2）**要树交出自己的名字，与 `group name=`
-是同一件事的另一半，先把「内部节点的字」收了才谈得上围住；它比账里写的更大，动手前先想清
-「树上的名字」怎么与形状表接上。
+**多部分节点（5 例）**，账里剩下最大的一件。动笔前先定语法，这里给一个默认，没人否就按它做：
 
-**三条不是账里的**：尖不进包围盒（`DESIGN.md`「还没有的」，等第一张把尖放在边上的图）；
-实心尖不裁线；`above=` / `below=` 与 TikZ 同名不同义。
+- 一部分一部分地写，照 `label=` 与 `pin=` 的样子再添一个键：`text="q_1" lower="00"`，
+  `shape=split` 的框在正中间横一道线，第一份字居中在上半、第二份在下半；各自能写
+  `size=` / `color=` / `face=` 的话，用 `\n` 那种分段写法还是另立键，也要定。
+- 另一种是照 TikZ 的 `\nodepart{lower}` 写进 `text=` 里，那是把一个排版命令塞进字符串，
+  与这个语言"字是键"的做法相抵，不倾向它。
+
+先做 `shape=split` 的盒子（`circle split` 紧随其后），边做边看那 5 例里哪几例真涨得动，
+涨不动的复议掉、写进账。
 
 **明确不做**：自定义坐标系、通用路径交点、`hxs --pdf`、`edge` 算子、`/.tip`、`outersep=auto`、
-`shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词
-（`DESIGN.md` 的「刻意不跟 TikZ 的地方」与「盒子里的多边形」）。
+`shape aspect` 与 `shape border uses incircle`、`red!20` 那套 `!` 混色、默认 `shade` 那个词、
+`foreach`（`DESIGN.md` 的「刻意不跟 TikZ 的地方」与「盒子里的多边形」）。
 
 ## 验收
 
@@ -130,8 +130,11 @@ $ python tools/manual.py 247 --panels          # 对照手册时
 - 自环：`tikzlibrarytopaths.code.tex:142-146`（`\tikz@to@modify` 把节点写成 `q.105`）、
   `:225-230`（绝对角挪控制点）、`:364-373`（`loop` 的三个样式）；手册那台自动机在
   `pgfmanual-en-tikz-shapes.tex:1982-2000`，印在第 247 页。
-- 默认 `shade` 的坡：`tikz.code.tex:628-637`（`axis` 的五个停点与 `gray` / 白）；手册
-  183 页那三张是 `shading=axis` / `radial` / `ball` 并排。
+- 多部分节点：手册 231 页（`pgfmanual-en-tikz-shapes.tex:720-785`）与库那一章的
+  「Creating Multi-Part Nodes」（`:1140` 起）；实现两份——
+  `libraries/shapes/pgflibraryshapes.multipart.code.tex`（形状与各部锚点）、
+  `frontendlayer/tikz/libraries/tikzlibraryshapes.multipart.code.tex`（TikZ 那一层）。
+  `align/justify` 在 `tikz.code.tex:1182`，`text justified` 在 `:1141`（`\rightskip 0pt`）。
 - 四条多边形边框：菱形在 `libraries/pgflibraryshapes.geometric.code.tex:234-341`，等腰
   三角形在 `:1992-2290`，飞镖在 `:3006-3451`，梯形在 `:930-1520`；手册那几张图在
   `pgfmanual-en-tikz-shapes.tex:630-720`。

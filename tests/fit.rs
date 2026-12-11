@@ -257,3 +257,80 @@ fn a_size_in_a_style_reaches_the_name_too() {
     assert!(same(min, 100.0, -32.0), "下边是 b 的底：{min:?}");
     assert!(same(max, 260.0, 100.0), "上边是 a 的顶：{max:?}");
 }
+
+/// The six boxes a tree is made of are boxes; the frames around two groups of
+/// them are `fit`. The manual's figure (p.~244) is a `child` tree, and its
+/// reach — nodes named, two ellipses wrapped round some of them — is this
+/// language's `rect … text= … name=` plus `ellipse fit`, written once per node.
+#[test]
+fn frames_wrap_a_tree_drawn_by_hand() {
+    // Level 30, siblings 57 apart: TikZ's `level distance=8mm` and the default
+    // `sibling distance=15mm`, in logical pixels.
+    let fig = ok("rect (0, 0) text=\"root\" name=root;\n\
+                  rect (30, 57) text=\"a\" name=a;\n\
+                  rect (30, 0) text=\"b\" name=b;\n\
+                  rect (30, -57) text=\"c\" name=c;\n\
+                  rect (60, 28) text=\"d\" name=d;\n\
+                  rect (60, -28) text=\"e\" name=e;\n\
+                  ellipse fit (root) (b) (d) (e) stroke=text;\n\
+                  ellipse fit (b) (c) (e) stroke=text;\n\
+                  line (root) (a);\n\
+                  line (root) (b);\n\
+                  line (root) (c);\n\
+                  line (b) (d);\n\
+                  line (b) (e);");
+    let boxes: Vec<(P, P)> = fig
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Rect { min, max, .. } => Some((*min, *max)),
+            _ => None,
+        })
+        .collect();
+    let ovals: Vec<(P, f32, f32)> = fig
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Ellipse { center, rx, ry, .. } => Some((*center, *rx, *ry)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(boxes.len(), 6, "六个框");
+    assert_eq!(ovals.len(), 2, "两个椭圆");
+
+    // The frame is the union of the boxes it names, borders included: that is
+    // why `(root)` may be written where a coordinate would be, and why the
+    // frame is bigger than the four centres would make it.
+    let union = |idx: &[usize]| {
+        let mut lo = boxes[idx[0]].0;
+        let mut hi = boxes[idx[0]].1;
+        for &i in idx {
+            lo = P::new(lo.x.min(boxes[i].0.x), lo.y.min(boxes[i].0.y));
+            hi = P::new(hi.x.max(boxes[i].1.x), hi.y.max(boxes[i].1.y));
+        }
+        (lo, hi)
+    };
+    for (oval, idx) in [(ovals[0], [0, 2, 4, 5]), (ovals[1], [2, 3, 5, 5])] {
+        let (lo, hi) = union(&idx);
+        let (center, rx, ry) = oval;
+        assert!(
+            same(center, (lo.x + hi.x) / 2.0, (lo.y + hi.y) / 2.0),
+            "{center:?}"
+        );
+        assert!(close(rx, (hi.x - lo.x) / 2.0), "半宽 {rx}");
+        assert!(close(ry, (hi.y - lo.y) / 2.0), "半高 {ry}");
+    }
+
+    // The branches were written between names, so they stop at the two boxes
+    // instead of running from centre to centre.
+    let Some(Item::Line { pts, .. }) = fig.items.iter().find(|i| match i {
+        Item::Line { pts, .. } => {
+            pts.len() == 2 && close(pts[0].y, 0.0) && close(pts[1].y, 0.0)
+        }
+        _ => false,
+    }) else {
+        panic!("root 与 b 之间应该有一条横枝");
+    };
+    assert!(close(pts[0].x, boxes[0].1.x), "从 root 的东沿出：{pts:?}");
+    assert!(close(pts[1].x, boxes[2].0.x), "到 b 的西沿止：{pts:?}");
+}

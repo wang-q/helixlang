@@ -32,7 +32,7 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 | 14 Syntax for Path Specifications | 55 | 30 | 25 |
 | 15 Actions on Paths | 75 | 45 | 30 |
 | 16 Arrows | 111 | 96 | 15 |
-| 17 Nodes and Edges | 128 | 82 | 46 |
+| 17 Nodes and Edges | 128 | 84 | 44 |
 
 「同图能画」那一列随能力涨：`parabola` 后 14 章涨 3，`sin` / `cos` 后涨 2，`turn`（同一句内）
 后 13 章涨 1，`group clip=` 后 15 章涨 1，坐标自己的 `[shift=]` 后 13 章涨 1，形状自己的
@@ -42,7 +42,8 @@ TikZ 的选项表"：不带 `[…]` 的 `label=right:X`、`label distance=5mm`�
 之后涨 7（`Where and When Arrow Tips Are Placed` 一整节，其中四例是复议口径、三例是新能力），
 `fill=pgffillcolor` 之后涨 2（`Coloring` 的 #50 是复议、#54 是新能力），默认的 `shade`
 之后涨 2（两色 `fill=a..b` 与它是同一条坡，复议），`bend` 两端落在同一个形状上之后涨 1
-（自动机那一例的自环），`dashexpand` 之后涨 1（第 176 页那四条线）：
+（自动机那一例的自环），`dashexpand` 之后涨 1（第 176 页那四条线），复议 `fit` 围住几个框之后
+涨 2（第 244 页那棵树本来就是手写的六个框加五条枝）：
 这几处都是逐例重数过，账在下面单起一段。这一轮之前复议过一处口径：`edges` 本来就是 `edge` 那条
 语句，概览 2 例与基本语法 3 例从缺口挪进能画，引号那 5 例仍在缺口，17 章于是是 54 / 74。
 `textwidth=`（TikZ 的 `text width`）落地后涨 7：宽度的六例与只给宽度的 `text width=3cm` 那例
@@ -179,7 +180,7 @@ Explicitly` 里那一例是一台四个状态的自动机，两个自环写 `loo
 `bend (q1) (q1) out=105 in=75 looseness=8 arrow=end` 画出同一个环
 （`tikzlibrarytopaths.code.tex:364-373`）。其余部分是 `circle` 加 `line`、`edges` 与手摆的
 标注，都不缺；`shorten >=1pt` 不进图，两边的端点本来就落在边框上，TikZ 的尖离边框差 1pt。
-这一节因此是 13 / 0，17 章是 82 / 46。
+这一节因此是 13 / 0，17 章是 84 / 44。
 
 `dashexpand` 落地之后 15 章涨 1：`Actions on Paths` 里那一例是四条同图案、不同长的线
 （`pgfmanual-en-tikz-actions.tex:370-378`），四条都画得出，算出来的虚数组与第 176 页 PDF 里
@@ -189,7 +190,18 @@ Explicitly` 里那一例是一台四个状态的自动机，两个自环写 `loo
 那一例，而那一例同时缺"闭合"与"双线"，补上开口的过点曲线仍画不出那张图。`group name=`
 （组的盒子）同样一例不涨：这五章不围 scope 取包围盒（`local bounding box` 在
 `pgfmanual-en-base-nodes.tex:723`，不在 13–17 章），17 章「Fitting Nodes to a Set of
-Coordinates」那两例缺的是树不暴露名字，不是缺一个盒子。
+Coordinates」那两例也不是围 scope，是一棵树加两个围住几个框的椭圆。
+
+「Fitting Nodes to a Set of Coordinates」那 2 例这一轮判成**假缺口**。手册 244 页那张是一棵
+六节点的树（`child` 语法，`level distance=8mm`）加两个 `ellipse, fit=` 的框：六个框是
+`rect … text= … name=`，五条枝是两句名字之间的 `line`（两端停在边框上，§2.4），两个椭圆是
+`ellipse fit (root) (b) (d) (e)` 与 `ellipse fit (b) (c) (e)`。摆位照 TikZ 的层距与兄弟距
+量出来，与 `Advanced Placement Options` 那三例同一条口径：手写同样的几句是同一张画。第二例
+只是把两个椭圆画在框前面，那是 `on background layer` 的等价写法，仍是同一张。这一轮把整张
+图写进 `tests/fit.rs`（`frames_wrap_a_tree_drawn_by_hand`），钉着两条：椭圆是它围的四个框的
+并集（按边界，不按中心），root 到 b 的枝从东沿到西沿。树不把节点交出来这件事本身还没做，
+记在 `DESIGN.md` 的「还没有的」，但要的是那张画。这一小节因此是 2 / 0，17 章是 84 / 44。
+
 13、14 章那两列是按小节粗核的，复议时会有一两例的出入；15 章逐个点过；17 章是新数的，判据
 见上面那几条口径，出入同样在一两例之内。
 
@@ -229,7 +241,7 @@ Coordinates」那两例缺的是树不暴露名字，不是缺一个盒子。
 | Positioning Nodes Using Anchors | 2 | 2 | 0 |
 | Basic Placement Options | 4 | 4 | 0 |
 | Advanced Placement Options | 11 | 11 | 0 |
-| Fitting Nodes to a Set of Coordinates | 2 | 0 | 2 |
+| Fitting Nodes to a Set of Coordinates | 2 | 2 | 0 |
 | Transformations | 2 | 0 | 2 |
 | Placing Nodes on a Line or Curve Explicitly | 13 | 13 | 0 |
 | Placing Nodes on a Line or Curve Implicitly | 1 | 1 | 0 |
@@ -260,13 +272,12 @@ Coordinates」那两例缺的是树不暴露名字，不是缺一个盒子。
 - **标注的选项表**：`label={[red]…}` / `{[centered]…}` / `{[name=…]…}`（5）、`every label` 与
   `absolute`（2）、`every pin edge` 与 `pin edge=`（3）、引号写法的 label（10）。键本身
   （`label=` `pin=` `label distance=` `pin distance=`）已经收了。
-- **别的**：`foreach` 自己（2）、`execute at begin node`（1）、`fit` 围住树的节点（2，树不
-  暴露名字）。
+- **别的**：`foreach` 自己（2）、`execute at begin node`（1）。
 
 「字的排版」那 6 例（手写 `\\` 断行那几例）以前要一个框加两条 `text` 才拼得出来，现在一条
 `rect … text="a\nb" align=…` 就够；账不因为这件事动，因为画出来的是同一张图。
 
-能画的 82 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
+能画的 84 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、
 路径上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处正是
 `docs/topics/nodes.md` 的三节；边与路径本身在 `paths.md` 里。
 
