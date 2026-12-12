@@ -131,7 +131,8 @@ pub const MAX_TIPS: usize = 4;
 /// draws pictures with.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum TipKind {
-    /// A barbed `>`: two strokes meeting at the tip, no fill. TikZ's `to`.
+    /// A barbed `>`: two curved strokes meeting at the tip, no fill. TikZ's
+    /// `to`, drawn as the library's own declaration does.
     To,
     /// A filled head whose back is cut inwards: TikZ's `Stealth`.
     Stealth,
@@ -435,10 +436,10 @@ impl Tip {
     ///
     /// TikZ hangs a tip by its *painted* front on the end of the path, so a tip
     /// whose ink runs past its own point has to be pulled back by that much.
-    /// Three kinds do: the barb, whose two strokes meet in a miter
-    /// (`pgflibraryarrows.meta.code.tex:150-153`, the `xc` it computes); and
-    /// the bar, the bracket and the hook, which are strokes laid across the
-    /// point, so half a pen of them lies in front (`:265-283`).
+    /// Three kinds do: the old barb, whose round join reaches half a pen past
+    /// its point; the bar, the bracket and the hook, which are strokes laid
+    /// across the point, so half a pen of them lies in front (`:265-283`); and
+    /// the two heads drawn as a stroked curve, which reach out the same way.
     ///
     /// `Implies` carries the whole distance TikZ records beyond the end
     /// (`2.06a + .5b`, `:769`): its outline already puts the point `2.06a`
@@ -460,8 +461,9 @@ impl Tip {
         }
         let h = 0.5 * self.width;
         match self.kind {
-            // A round join has no miter to reach out with; TikZ asks for half a
-            // pen there instead (`pgflibraryarrows.meta.code.tex:150-153`).
+            // A round join has no miter to reach out with; TikZ's barb asks for
+            // half a pen there (`basiclayer/pgfcorearrows.code.tex:1157-1158`),
+            // and this language's `sharp` would turn the cusp into a miter.
             TipKind::To if self.join_round => 0.5 * pen,
             TipKind::To => miter(self.length, h, pen),
             TipKind::Bar | TipKind::Bracket | TipKind::Hook => 0.5 * pen,
@@ -481,10 +483,11 @@ impl Tip {
     ///
     /// TikZ gives each kind its own line end: the place a line has to stop so
     /// that the tip's own ink covers it (`basiclayer/pgfcorearrows.code.tex:77-78`).
-    /// There is no one formula. A barb's line runs into the V and stops half a
-    /// pen width behind the point (`pgflibraryarrows.meta.code.tex:158-160`); a
-    /// bar and a bracket stop a quarter width behind theirs, under the stroke
-    /// (`:462`); a notched tip stops behind the notch by the miter its reentrant
+    /// There is no one formula. The old barb's line stops a fifth of the head
+    /// behind its point, at the frame the library draws it in
+    /// (`basiclayer/pgfcorearrows.code.tex:1143-1169`); a bar and a bracket
+    /// stop a quarter width behind theirs, under the stroke (`:462`); a
+    /// notched tip stops behind the notch by the miter its reentrant
     /// corner leaves there, less a quarter width (`:975`); the kite stops at its
     /// tail point, which the same kind of miter puts `yc` forward of the back
     /// (`:1112-1114`); a closed round end keeps half a width of its rim
@@ -519,9 +522,12 @@ impl Tip {
             // counted; the ink of this head straddles that point
             // (`pgflibraryarrows.meta.code.tex:757-790`).
             TipKind::Implies => 0.0,
-            // Two strokes converge on the point; the line runs between them
-            // and stops half a pen width in, where their ink meets.
-            TipKind::To => 0.5 * pen,
+            // The old barb is drawn around the line's end: its ink front lands
+            // on the end and its point sits half a pen inside, while the line
+            // stops at the frame the library draws the barb in — a fifth of
+            // the length back from the point (`0.75t` of `3.75t`,
+            // `basiclayer/pgfcorearrows.code.tex:1143-1169`).
+            TipKind::To => 0.2 * self.length,
             // The bar is drawn across the path's own end and the line stops
             // just behind it, under the stroke (`:462`).
             TipKind::Bar | TipKind::Bracket => 0.25 * pen,

@@ -604,9 +604,10 @@ fn tip_at(out: &mut String, tip: &Tip, seat: tips::Seat, style: &Style) {
             attrs.push_str(" stroke-linejoin=\"round\"");
         } else {
             // SVG bevels a miter longer than four widths; TikZ keeps it up to
-            // ten, and a barb's own point is such a spike. Without this the ink
-            // the writer leaves room for at the end of the path would not be
-            // the ink drawn there.
+            // ten, and a tip's flanks can make such a spike (the two drawn
+            // heads written `sharp`, say). Without this the ink the writer
+            // leaves room for at the end of the path would not be the ink
+            // drawn there.
             attrs.push_str(&format!(" stroke-miterlimit=\"{}\"", fmt(style.miterlimit)));
         }
     }

@@ -413,13 +413,19 @@ fn brace(cs: &[char], at: usize) -> Result<(Vec<char>, usize), String> {
 ///
 /// TikZ's rule (`pgfmanual-en-tikz-arrows.tex:1420-1429`) is the longest run up
 /// to the next bracket first, then a single character; the table here is that
-/// same rule with a shorter list. Old names and their `arrows.meta`
-/// replacements are both accepted — `latex` and `Latex` differ only in how
-/// their sizes default.
+/// same rule with a shorter list. Case is part of the name: `to` is the old
+/// barb of the basic layer, while `To` is `arrows.meta`'s shorthand for the
+/// modern `\rightarrow` (`pgflibraryarrows.meta.code.tex:1598`, and the manual
+/// says so on page 217). Names the library defines but this language draws no
+/// shape for are not listed at all, so writing one reports it rather than
+/// drawing something else under that name.
 fn kind_of(name: &str) -> Option<TipKind> {
     let name = name.trim();
     Some(match name {
-        ">" | "to" | "To" | "Straight Barb" => TipKind::To,
+        ">" | "to" => TipKind::To,
+        "To" | "Computer Modern Rightarrow" | "computer modern rightarrow" => {
+            TipKind::CmRight
+        }
         "Stealth" | "stealth" => TipKind::Stealth,
         "Latex" | "latex" => TipKind::Latex,
         "Triangle" | "triangle" => TipKind::Triangle,
@@ -433,7 +439,6 @@ fn kind_of(name: &str) -> Option<TipKind> {
         "Classical TikZ Rightarrow" | "classical tikz rightarrow" => {
             TipKind::ClassicalRight
         }
-        "Computer Modern Rightarrow" | "computer modern rightarrow" => TipKind::CmRight,
         "Butt Cap" | "butt cap" => TipKind::ButtCap,
         "Round Cap" | "round cap" => TipKind::RoundCap,
         "Triangle Cap" | "triangle cap" => TipKind::TriangleCap,
@@ -446,7 +451,7 @@ fn kind_of(name: &str) -> Option<TipKind> {
 /// The single-character shorthands, minus the ones that are ordinary names.
 ///
 /// `<` is the barb seen from the other side: a tip's frame already points out
-/// of the path, so the same `To` that comes to a point at the end of a line
+/// of the path, so the same `to` that comes to a point at the end of a line
 /// leaves the start of one pointing the other way
 /// (`pgfmanual-en-tikz-arrows.tex:103-109`).
 fn single(c: char) -> Option<TipKind> {
@@ -487,6 +492,11 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
     if kind == TipKind::Implies {
         return implies(f);
     }
+    // The old barb is the one tip drawn from a `pt` constant of its own rather
+    // than from a length and a `width'`, so it too is made before the tables.
+    if kind == TipKind::To {
+        return barb(f);
+    }
     // The two heads from the manual's arrow library are stroked curves sized by
     // their own pen, not outlines sized by a table.
     if kind.painted_length() {
@@ -494,7 +504,7 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
     }
     let w = f.width;
     let (dim, lwf) = match kind {
-        TipKind::To => (5.3, 4.0),
+        TipKind::To => (0.0, 0.0),
         TipKind::Stealth => (4.0, 4.5),
         TipKind::Latex => (4.8, 5.4),
         TipKind::Triangle => (6.0, 2.0),
@@ -517,7 +527,7 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
     };
     let length = dim * FROM_96 + lwf * w;
     let (lf, wlwf) = match kind {
-        TipKind::To => (0.0, 2.4),
+        TipKind::To => (0.0, 0.0),
         TipKind::Stealth => (0.75, 0.0),
         TipKind::Latex => (0.66, 0.0),
         TipKind::Triangle => (0.84, 0.0),
@@ -554,7 +564,7 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         // A closed tip is filled and not stroked: stroking it as well is what
         // TikZ does, and it would make the default head a little fatter than
         // the triangle this language drew before tips existed.
-        TipKind::To | TipKind::Bar | TipKind::Bracket | TipKind::Hook => w,
+        TipKind::Bar | TipKind::Bracket | TipKind::Hook => w,
         _ => 0.0,
     };
     // Caps sit edge to edge: their bodies are exactly the line's width, so a
@@ -579,6 +589,55 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         slant: 0.0,
         arc: 180.0,
         sep,
+        mode: TipMode::Quick,
+    }
+}
+
+/// The old barb, `to`: the tip `->` has always meant.
+///
+/// It is not a filled shape and not a table of line widths either. TikZ's
+/// declaration draws it as two cubics that start at the back's two corners and
+/// meet at the point, stroked with a pen of its own, with round caps and a
+/// round join (`basiclayer/pgfcorearrows.code.tex:1143-1169`). Every number in
+/// that drawing is a multiple of `t = 0.28pt + 0.3w`, and its two extends add
+/// up to `1.05pt + 1.925w` — which is `3.75t` from the point to the back plus
+/// the pen at either end, what [`Tip::length`] keeps here.
+///
+/// The ink lands on the path's end rather than behind it: the round join
+/// reaches half a pen past the point (that is [`Tip::lead`]), and the point
+/// therefore sits half a pen back. The line stops `0.75t` behind the point,
+/// where the declaration's own frame starts; [`Tip::shorten`] answers the whole
+/// stretch from the path's end, `0.21pt + 0.625w`.
+fn barb(f: Frame) -> Tip {
+    let w = f.width.max(0.0);
+    let pen = 0.8 * w;
+    // The one number the whole drawing is a multiple of: a fifth of a point
+    // plus three tenths of the line's width (the library's `\pgfutil@tempdima`).
+    let t = 0.28 * PT + 0.3 * w;
+    Tip {
+        kind: TipKind::To,
+        // `3.75t` behind the point, plus the pen of the round caps at either
+        // end, is the `1.05pt + 1.925w` the two extends add up to.
+        length: 3.75 * t,
+        tipend: 0.0,
+        // Eight `t` across, which is the `4t` either side the declaration
+        // draws to; half a pen of ink goes outside that.
+        width: 8.0 * t,
+        // The old declaration knows no `width'`: a written `length=` leaves
+        // the width where it is.
+        width_of: 0.0,
+        inset: 0.0,
+        line: pen,
+        ink: None,
+        fill: TipFill::Ink,
+        cap_round: true,
+        join_round: true,
+        reversed: false,
+        harpoon: false,
+        swap: false,
+        slant: 0.0,
+        arc: 180.0,
+        sep: SEP + 0.3 * w,
         mode: TipMode::Quick,
     }
 }
@@ -1192,10 +1251,27 @@ pub fn outline(t: &Tip) -> Vec<Cmd> {
             cmds = stroked_arrow(t);
         }
         TipKind::To => {
+            // Two cubics from the back's two corners to the point, which is
+            // the library's own drawing of this barb
+            // (`basiclayer/pgfcorearrows.code.tex:1154-1166`): the back is
+            // `3.75t` behind the point and `4t` either side of it, and the two
+            // curves meet at the point with a round join. Written here as
+            // fractions of the length and the half width so that a written
+            // `length=` or `width=` still reshapes the head.
+            const BACK: f32 = 0.933_333_3; // 3.5t of 3.75t
+            const KNEE: f32 = 0.2; // 0.75t of 3.75t
             cmds.push(Cmd::Move(P::new(-l, h)));
-            cmds.push(Cmd::Line(P::new(0.0, 0.0)));
+            cmds.push(Cmd::Curve(
+                P::new(-BACK * l, 0.625 * h),
+                P::new(-KNEE * l, 0.0625 * h),
+                P::new(0.0, 0.0),
+            ));
             if !half {
-                cmds.push(Cmd::Line(P::new(-l, -h)));
+                cmds.push(Cmd::Curve(
+                    P::new(-KNEE * l, -0.0625 * h),
+                    P::new(-BACK * l, -0.625 * h),
+                    P::new(-l, -h),
+                ));
             }
         }
         TipKind::Bar => {
@@ -1470,8 +1546,8 @@ pub fn seats(
     for tip in &tips[..n] {
         // `back` counts from the end of the path to this tip's own ink front;
         // its point sits that far back plus the ink it reaches forward. That
-        // is where TikZ puts it too, so a barb's miter lands on the path's end
-        // instead of running past it.
+        // is where TikZ puts it too, so a tip's ink front lands on the path's
+        // end instead of running past it.
         let lead = tip.lead(style.width);
         let mut seat = Seat {
             at: arc_point(tip_end, (-tip_dir.0, -tip_dir.1), bend, back + lead),

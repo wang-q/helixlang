@@ -1,15 +1,20 @@
 # 交接
 
-截至 2026-12-12。这一轮补上「宽跟着长度走」：`Stealth[length=20]` 现在宽 15，与 TikZ 一样。
-每支尖的倍数记在 `ir::Tip::width_of`（TikZ 的 `width'`），`tips::apply` 读到 `length=` 时用它
-算宽；同一次里写下的 `width=` 或 `width'=` 会盖掉它。`to`、`Bar`、五支链尾与 `Hooks` 的这个数
-是零，宽不跟长度走。语法写在 `HELIXLANG.md` §10.2「写 `length=` 会带走宽」，理由与各支的倍数
-在 `DESIGN.md`「宽是长度的几倍」。金样只有 `docs/topics/arrows.md` 动了，其中 `quick-cut` 那张
-卡的 `length=72` 改成 48：宽跟上之后 72 太长，尖的墨出了框。
+截至 2026-12-12。这一轮把 `to` 换成库里那一支：老式倒钩，两支三次曲线、圆端帽圆折角，尺寸全按
+`t = 0.28pt + 0.3 × 线宽` 写——长 `3.75t`、宽 `8t`、笔 `0.8 × 线宽`（`tips::barb`）。此前它是
+两道直线配一个斜接：线宽 1 时长 12.4、宽 2.4，斜接顶出点外 5.19；现在是 3.34 长、7.12 宽的两支
+宽钩，线停的位置也从"点后半个线宽"变成库里记的 `0.21pt + 0.625` 个线宽（`ir::Tip::shorten` 的
+`to` 那一条答 `0.2 × length`，即 `0.75t`）。同一处核了名字：`To` 归 `Computer Modern
+Rightarrow`，`Straight Barb` 不再当 `to` 的别名、写它报不认识——现在 `to` 是弯的，顶不了那支
+直臂的。理由在 `DESIGN.md`「老式的那支倒钩」与「宽是长度的几倍」，语法在 `HELIXLANG.md` §3.1。
+
+金样动了 `docs/topics/arrows.md` 四张（十支形、哪一端、叠起来、线停在哪一支）与
+`docs/topics/nodes.md` 一张（锚点在边框外面），都没有出框。测试跟着动的：`tests/tips.rs` 一条
+重写并新增一条（大小写与不收的名字）、`tests/tips_when.rs` 两条按新的 `lead`（半个笔）改、
+`tests/quick.rs` 里叠三支那条的 y 下限从 2.0 降到 1.0（尖短了，三个叠起来够不着那么远）。
 
 上一轮把度量收成一套：一厘米六十像素，即 152.4 dpi，1pt 是 2.11，1mm 是 6。`PT` 只有
-`src/units.rs` 一份（`MM` 也在那里），箭头尺寸表整张乘 `PT ÷ (4/3)`，与两支画出来的箭头平齐。
-语法在 `HELIXLANG.md` §2.1「数字」那一条，理由在 `DESIGN.md`「度量：六十像素一厘米」。
+`src/units.rs` 一份（`MM` 也在那里），箭头尺寸表整张乘 `PT ÷ (4/3)`。
 
 这一份只写会变的：停在哪、还差什么、下一轮先做哪一件。能画什么看 `docs/HELIXLANG.md`，
 取舍的理由与十二份的分界看 `docs/DESIGN.md`，手册 13–17 章逐例的账看
@@ -32,26 +37,28 @@
 - **结构上的四件**（`DESIGN.md`「源码的分工」末尾）：`Tip` 留 `ir`（搬走要让 `ir::Heads` 反过来
   取 `tips::Tip`）；`parse.rs` 与 `vars.rs` 不按行数拆；`coords.rs` 不按 CeTZ 分三份；一条路径
   不照 PGF 分成构造、加工、使用三段。`compile/` 的 `use` 已是精确清单，别再换回 glob。
+- **库里有、这里不画的尖**（`Straight Barb`、`Arc Barb`、`Tee Barb`、`Rectangle`、`Ellipse`
+  等）：名字不收，写出来报"不认识"，不拿相近的一支顶上。这一轮把 `Straight Barb` 从 `to` 的
+  别名里摘掉，就是这条判据执行的结果（`DESIGN.md`「老式的那支倒钩」末段）。
 
 ## 还差什么
 
 都是同一支尖上的账，没有排定要做：
 
-- **`to` 的默认尺寸与库里的老式 `to` 对不上**。表里是长 `5.3` 像素加 4 个线宽、宽 `2.4` 个
-  线宽；库里的 `to` 是长 `1.05pt` 加 `1.925` 个线宽、宽 `2.24pt` 加 `2.4` 个线宽
-  （`basiclayer/pgfcorearrows.code.tex:1143-1169`），线宽 1 时我们 12.4×2.4、库里 4.1×7.1。
-  另外老式 `to` 不读 `length=`，这里收。要改就连形状一起回 PGF 重核，`yc` 与 `shorten` 的几条
-  测试跟着动。
 - **三支的比例是照图拟合的**：`Latex` 的 `width_of` 是 `.66`（库里 `width'` 是 `.75`），
-  `Triangle` 是 `.84`（库里 `Triangle` 就是 inset 为 0 的 `Kite`，`.5`），`Bracket` 是 `.6`
-  （库里那一支没有 `width'`，宽是常数）。改成库里的数会动所有含这三支尖的金样，得重新对着
-  手册的图核一遍。
+  `Triangle` 是 `.84`（库里 `Triangle` 是 `Stealth[inset=0, angle=60:2.7pt+3.6]`，
+  `pgflibraryarrows.meta.code.tex:1593`），`Bracket` 是 `.6`（库里那一支是
+  `Tee Barb[inset'=0 1, length=0.75pt+1]`，没有 `width'`）。改成库里的数会动所有含这三支尖的
+  金样，得重新对着手册的图核一遍。
+- **裸 `arrow=end` 走 `Tip::head`**（`geom::head_len` = `6 + 2w`，`Triangle`），不查尺寸表，与
+  `defaults` 表不同名不同源；手册第 42 页那张小图里 `->` 是倒钩，这一门语言的 `end` 一直是
+  三角。未动。
 
 ## 下一轮先做哪一件
 
-没有排定的。要接着做，从 `to` 开始：先把它按老式 `to` 的形状重画（长与宽都含 `pt` 常数），
-再看 `tests/tips.rs` 里 `to_is_the_barbed_head_and_it_stops_the_line_half_a_width_in` 与该支在
-`topics/arrows.md` 的卡要不要重出。
+没有排定的。要接着做，从那三支拟合的比例开始：先把 `Triangle` 按 `Stealth[inset=0,
+angle=60:2.7pt 3.6]` 重算（长 `cos 60° × (2.7pt + 3.6 线宽)`、宽同数），再看 `Latex` 与
+`Bracket`，每一支都要重出 `topics/arrows.md` 的卡并对着手册的图核。
 
 ## 验收
 
@@ -62,6 +69,9 @@
 ## 材料
 
 - 手册页号按 3.1.12 起算，第 13 章是 136–152 页；各章范围与源码文件名在 `09-chapter-account.md`。
+  老式 `to` 的声明在 `basiclayer/pgfcorearrows.code.tex:1143-1169`，`To /.tip` 的两次定义在
+  `:1170`（基础层）与 `libraries/pgflibraryarrows.meta.code.tex:1598`（`arrows.meta`）；手册
+  217 页明说 `To` 是 `Computer Modern Rightarrow` 的简写。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`（手册源码在
   `ref/pgf_3.1.12.tds/pgf/`），CeTZ 是 `ref/cetz-0.5.3/`。这一轮的细节在 `.workbuddy/memory/`
   当天的日志里，该目录不入库。

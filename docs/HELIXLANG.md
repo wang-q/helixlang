@@ -807,13 +807,24 @@ line (0, 0) (100, 0) arrow="-{Stealth[length=8, open]}";
 （`src/tips.rs`），键的语法在那里不再管用。样式里的数一律是像素，与别处同一个数；TikZ 的
 `5mm` / `10pt` 要先换成像素（1pt = 2.11，1mm = 6，见 §2.1），换算是调用方的事。
 
-十八种尖：`to`（`>`，两支不带面的斜线，TikZ 的默认箭头）、`Stealth`、`Latex`、`Triangle`、
+十八种尖：`to`（`>`，两支弧线合成的一支倒钩，TikZ 的默认箭头）、`Stealth`、`Latex`、`Triangle`、
 `Kite`、`Bar`（`|`）、`Circle`（`o`）、`Bracket`、`Hooks`、`Implies`、`Computer Modern
 Rightarrow`、`Classical TikZ Rightarrow`，`_`（什么都不画，只留它那一份间隔），与五支链尾
 `Butt Cap`、`Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`。
-`Straight Barb` 是 `to` 的另一个名字，`latex` / `stealth` 是小写的旧名，指同一支。
-名字里的空格照写。`<` 也是 `to`：尖的坐标系本来就朝路外，所以同一支形在起点读出来就是朝后
-的；写在止段时它是倒过来的那一支（TikZ 的 `-<`）。
+`Straight Barb` 库里另有自己的一支，这里没有画：写它会报"不认识"，不会拿另一支顶这个名字。
+大小写是名字的一部分：`to` 是基础层那支老倒钩，`>` 就是它；`To` 在装了 `arrows.meta` 的 TikZ
+里是 `Computer Modern Rightarrow` 的简写（手册 217 页），这里照办。`latex` 与 `stealth` 这两个
+小写名字也收，画的是同一支 `Latex` / `Stealth`。名字里的空格照写。`<` 也是 `to`：尖的坐标系
+本来就朝路外，所以同一支形在起点读出来就是朝后的；写在止段时它是倒过来的那一支（TikZ 的
+`-<`）。
+
+`to` 的尺寸全是同一个 `pt` 常数 `t = 0.28pt + 0.3 × 线宽` 的倍数：后角在点后面 `3.75t`、两角
+相隔 `8t`、笔宽 `0.8 × 线宽`，端帽与折角都是圆的（`basiclayer/pgfcorearrows.code.tex:1143-1169`）。
+换成人读的数，长是 `1.05pt` 加 `1.125` 个线宽、宽是 `2.24pt` 加 `2.4` 个、笔 `0.8` 个；库里
+记的 `1.05pt + 1.925` 与 `2.24pt + 2.4` 是画出来的墨，两端各多半个笔。库里另给两个 extend：
+端点往后 `0.84pt + 1.3` 个线宽到墨的后沿，往前 `0.21pt + 0.625` 个到墨的最前沿。画的时候整套
+按半个笔退回来，墨的最前沿因此落在端点上，线停在端点后面 `0.21pt + 0.625` 个线宽处、比点再
+靠后 `0.75t`。`length=` 在这里改的是后角到点的那一段，`width'` 它没有。
 
 **两支画出来的箭头。** `Computer Modern Rightarrow` 与 `Classical TikZ Rightarrow` 不是一个
 填出来的面，是两条三次曲线，各用一笔自己的线描出来（`\rightarrow` 的今形与 1992 年以前的旧
@@ -850,8 +861,8 @@ Rightarrow`、`Classical TikZ Rightarrow`，`_`（什么都不画，只留它那
 `Stealth` 是 `.75`，`Latex` 是 `.66`，`Kite` 是 `.5`，`Triangle` 是 `.84`，`Circle` 是 `1`，
 `Bracket` 是 `.6`，两支画出来的箭头是 `2.096774` 与 `1.9237`。所以 `Stealth[length=20]` 的宽是
 15，张角与默认那支一样。要宽不跟着走，同一次里写一个 `width=`，或者先把 `width'=` 写下来；
-`to`、`Bar`、`Hooks` 与五支链尾没有这个倍数：`to` 与 `Bar` 的宽按线宽算，链尾的宽就是线宽，
-`Hooks` 是一条弧，宽这一项不参与成形。
+`to`、`Bar`、`Hooks` 与五支链尾没有这个倍数：`to` 的宽是 `2.24pt` 加 `2.4` 个线宽、`Bar` 的
+宽按线宽算，链尾的宽就是线宽，`Hooks` 是一条弧，宽这一项不参与成形。
 
 `quick` / `flex` / `bend` 说的是同一个问题：路径在端点那里是弯的，尖怎么摆。`quick` 沿切线，
 `flex` 把尖转一个角度让它的后沿落在曲线上，`bend` 把整支轮廓贴着曲线弯过去。不写也是沿切线摆，

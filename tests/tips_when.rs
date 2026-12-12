@@ -90,11 +90,14 @@ fn a_path_with_no_length_puts_its_heads_on_the_spot_pointing_up() {
     let svg = svg("line (100, 100) (100, 100) arrow=\"<->\" stroke=text;");
     let heads = heads(&svg);
     assert_eq!(heads.len(), 2, "one barb for each end:\n{svg}");
-    // A barb hangs by the ink in front of its point, so the point sits a miter
-    // inside the spot and the two barbs' ink meets there (`ir::Tip::lead`).
-    let lead = 5.18;
+    // A barb hangs by the ink in front of its point, so the point sits half a
+    // pen inside the spot and the two barbs' ink meets there (`ir::Tip::lead`:
+    // the round join of the `to` head is half its `0.8` pen).
+    let lead = 0.4;
     for head in &heads {
-        let apex = head[1];
+        // A barb's outline is back corner, two controls, the point, two more
+        // controls, the other back corner.
+        let apex = head[3];
         assert!((apex.0 - 100.0).abs() < 1e-3, "apex x: {apex:?}\n{svg}");
         assert!(
             (apex.1 - (-100.0 + lead)).abs() < 1e-2,
@@ -103,7 +106,7 @@ fn a_path_with_no_length_puts_its_heads_on_the_spot_pointing_up() {
         // SVG's y runs down, so a barb below the apex on screen has the larger
         // y, and that is an arrow pointing up.
         assert!(
-            head[0].1 > apex.1 && head[2].1 > apex.1,
+            head[0].1 > apex.1 && head[6].1 > apex.1,
             "the barbs should sit below the apex on screen: {head:?}\n{svg}"
         );
     }
@@ -169,7 +172,9 @@ fn a_line_then_a_spot_reads_as_two_subpaths() {
     let heads = heads(&svg);
     assert_eq!(heads.len(), 2, "the line wears none, the spot both:\n{svg}");
     for head in &heads {
-        assert!((head[1].0 - 180.0).abs() < 1e-3, "{head:?}");
-        assert!((head[1].1 - (-100.0 + 5.18)).abs() < 1e-2, "{head:?}");
+        // A barb's point is the third command of its outline, after the back
+        // corner and two controls.
+        assert!((head[3].0 - 180.0).abs() < 1e-3, "{head:?}");
+        assert!((head[3].1 - (-100.0 + 0.4)).abs() < 1e-2, "{head:?}");
     }
 }

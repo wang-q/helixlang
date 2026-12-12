@@ -910,11 +910,10 @@ PGF 一支尖记四列，其中有 tip end、back end 与 line end（`basiclayer
 `.84` 与 `.6`，两支画出来的箭头是 `2.096774` 与 `1.9237`。库给 `Latex` 的 `width'` 也是 `.75`，
 这里的 `.66` 是原先按图定的比例，与 `Triangle` 的 `.84` 一样，改它会动所有金样，这一轮不动。
 
-`to`、`Bar`、`Hooks` 与五支链尾没有这个倍数，`width_of` 是零：`to` 与 `Bar` 的宽按线宽算，
-链尾的宽就是那一个线宽，`Hooks` 是一条弧，宽这一项不参与成形，`length=` 对它们只动长。TikZ
-那边同样：老式 `to` 的形状按 `\pgflinewidth` 画，`length` 它不读
-（`basiclayer/pgfcorearrows.code.tex:1143-1169`）；链尾的 `length` 是半个线宽，宽就是那一个线宽
-（`libraries/pgflibraryarrows.meta.code.tex:1284-1310`）。
+`to`、`Bar`、`Hooks` 与五支链尾没有这个倍数，`width_of` 是零：`Bar` 的宽按线宽算，`to` 的宽是
+`2.24pt` 加 `2.4` 个线宽（库里的原数，见「老式的那支倒钩」），链尾的宽就是那一个线宽，
+`Hooks` 是一条弧，宽这一项不参与成形。`length=` 对这些只动长。TikZ 那边老式 `to` 根本不读
+`length`（`basiclayer/pgfcorearrows.code.tex:1143-1169`），这里收，改的是后角到尖的那一段。
 
 在这一条补上之前，只有两支画出来的箭头的宽跟着长度走（倍数写在 `stroked` 里），其余十一支的
 宽停在默认那一份上，`Stealth[length=20]` 因此比 TikZ 窄了近一半。
@@ -930,14 +929,16 @@ PGF 一支尖记四列，其中有 tip end、back end 与 line end（`basiclayer
 
 现在 `ir::Tip` 上多了两个数，把那张表逐支抄下来：
 
-- `Tip::lead(width)` 是墨在点前面伸出多远，即视觉尖端减 `length`。只有四支不是零：`to` 的两笔
-  在点上合成一个尖角，伸出的是它自己的斜接 `0.5·线宽·√(1 + 4·(length/width)²)`
-  （`:137-153`）；`Bar` `Bracket` `Hooks` 是横着画过点的一道笔画，伸出半个线宽（`:265-283`）。
-  写出端把点按这个数退到路径端点里面，墨的外沿因此落在端点上。
-- `Tip::shorten(width)` 是从路径端点到线停处的整段：`lead` 加这一支自己的一截。`to` 半个线宽
-  （线落在 V 里，`:158-160`），`Bar` `Bracket` 四分之一线宽（落在笔画后面，`:462`），`Stealth`
-  一族停在凹口前面 `yc` 处、再让回四分之一线宽（`:975`），`Kite` 停在尾点、尾点被后两角的
-  斜接顶前了同样的 `yc`（`:1112-1114`），`Latex` 停在后沿，比 `length` 少半个线宽
+- `Tip::lead(width)` 是墨在点前面伸出多远，即视觉尖端减 `length`。只有这些不是零：老式 `to` 的
+  两笔在点上以圆折角相接，伸出半个笔宽，写成 `sharp` 则换成同一个尖角的斜接
+  `0.5·线宽·√(1 + 4·(length/width)²)`；`Bar` `Bracket` `Hooks` 是横着画过点的一道笔画，伸出
+  半个线宽（`:265-283`）；两支画出来的箭头同样是圆折角半个笔宽、`sharp` 时换成末段控制点给出
+  的斜接。写出端把点按这个数退到路径端点里面，墨的外沿因此落在端点上。
+- `Tip::shorten(width)` 是从路径端点到线停处的整段：`lead` 加这一支自己的一截。老式 `to` 的线
+  停在钩的坐标系原点上，即尖前面 `0.75t` 处，加上 `lead` 正好是库里记的
+  `0.21pt + 0.625·线宽`（`:1143-1169`）；`Bar` `Bracket` 四分之一线宽（落在笔画后面，`:462`），
+  `Stealth` 一族停在凹口前面 `yc` 处、再让回四分之一线宽（`:975`），`Kite` 停在尾点、尾点被
+  后两角的斜接顶前了同样的 `yc`（`:1112-1114`），`Latex` 停在后沿，比 `length` 少半个线宽
   （`:842-847`），`Circle` 停在前缘后面半个线宽（`:1230-1232`），`Hooks` 留四分之一线宽
   （`:283-289`），`Implies` 把 `2.06a + .5b` 记在 `lead` 里、那一截之后不再另裁（`:769`）。
 
@@ -990,10 +991,49 @@ TikZ 的 late 选项：后写的 `length=` 把宽度一起改（`pgfmanual-en-ti
 裁掉之后线端与交点之间仍是 `2.06a`。这是第十一轮「尖填什么色」时就定下的取舍，不是这一轮的
 疏漏。
 
-`yc` 与 `to` 的前斜接是同一条式子：`0.5·线宽·√(1 + 4·(那段长/宽)²)`。宽度取这支尖自己的
-`width`，与 TikZ 的 `\pgfarrowwidth` 同位；`width_of` 接上之后，同一支尖同一个 `length=` 下
-两边量出的是同一个比例，`yc` 也相同。`to` 的默认长在库里查不到出处（表里是 `5.3`，老式 `to`
-是 `1.05pt` 加 `1.925` 个线宽），那一支的 `yc` 与别支对不上，差在默认尺寸，不在算式。
+`yc` 与 `to` 写成 `sharp` 时那个前斜接是同一条式子：`0.5·线宽·√(1 + 4·(那段长/宽)²)`。宽度取
+这支尖自己的 `width`，与 TikZ 的 `\pgfarrowwidth` 同位；`width_of` 接上之后，同一支尖同一个
+`length=` 下两边量出的是同一个比例，`yc` 也相同。`to` 的默认尺寸这一轮换成库里的
+`1.05pt + 1.925` 与 `2.24pt + 2.4`（见「老式的那支倒钩」），它的 `yc` 与别支量的是同一套数；
+此前表里写的是 `5.3`，那一支的 `yc` 与别支对不上，差在默认尺寸，不在算式。
+
+### 老式的那支倒钩
+
+`to` 不在 `arrows.meta` 里，它在基础层，写作 `\pgfarrowsdeclare{to}{to}`
+（`basiclayer/pgfcorearrows.code.tex:1143-1169`）。两支三次曲线从后角起笔，在点上合成一个
+圆折角，整支用一笔 `0.8 × 线宽` 的线描出来，端帽与折角都是圆的。每个数都是
+`t = 0.28pt + 0.3 × 线宽` 的倍数，`ir::Tip` 的坐标原点放在点上：
+
+| 位置 | 在尖自己的坐标里 |
+| --- | --- |
+| 后角 | `(−3.75t, ±4t)` |
+| 两条曲线的控制点 | `(−3.5t, ±2.5t)`、`(−0.75t, ±0.25t)` |
+| 点 | `(0, 0)` |
+| 笔 | `0.8 × 线宽` |
+
+声明里另有两个 extend：`−0.84pt − 1.3 × 线宽` 与 `0.21pt + 0.625 × 线宽`。两数相加是画出来
+的整段 `1.05pt + 1.925 × 线宽`，减掉两端各半个笔就是 `Tip::length`，也就是后角到点的那
+`3.75t`（`tips::barb`）。宽记 `8t`，两侧各多出半个笔，墨因此是 `2.24pt + 2.4 × 线宽`。
+老式声明没有 `width'`，`width_of` 是零，`length=` 只动长。
+
+墨的最前沿落在路径端点上：点上的圆折角向外伸出半个笔宽，整套轮廓按这个数退回来（`Tip::lead`
+在这个场合答半个笔），墨的最前沿就落在端点上。线停在端点后面 `0.21pt + 0.625 × 线宽` 处，比
+点再靠后 `0.75t`（`Tip::shorten` 答的是端点到线停处的那一整段）。
+
+换成这张表之前，这一支是两道直线配一个斜接：`length` 是 `5.3px + 4` 个线宽、宽 `2.4` 个，
+线宽 1 时是 12.4 长、2.4 宽的一根细尖，斜接顶出点外 5.19。库里这一支是 4.1 长、7.9 宽的
+两支宽钩。改过之后 `topics/arrows.md` 的四张图（十支形、哪一端、叠起来、线停在哪一支）与
+`topics/nodes.md` 的「锚点在边框外面」重新出过，别处一个字节没动。
+
+`length=` 与 `width=` 在这一支上也收：轮廓的数写成 `length` 与 `width` 的分数，写了尺寸之后
+形状跟着变。老式声明里没有这两个键，这一条是语言自己的。
+
+名字这一轮也跟着核过。`arrows.meta` 的大小写是两张表：小写的 `to` 是基础层那支老倒钩，
+`To` 是这一层给 `Computer Modern Rightarrow` 起的简写（`libraries/pgflibraryarrows.meta.code.tex:1598`，
+手册 217 页明说）。`Straight Barb` 是另一支：两道直线、`length = 1.5pt 2`、`width' = 2`、笔
+是线宽（`:129-135`），这门语言没有画它，`tips::kind_of` 因此也不收这个名字——宁可报
+"不认识"，不拿形状相近的老倒钩顶上。此前把这两个名字并进 `to`，是在 `to` 还画成两道直线加
+斜接的时候，那时两者确实同形。
 
 ### 尖填什么色：笔色、空、路径的填充
 
@@ -2701,6 +2741,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | CeTZ 的样式合并 | `ref/cetz-0.5.3/docs/basics/styling.mdx:38`、`:68` | `set-style` 与 Typst 的 set rule 同义；三层 `function > element type > global`，`auto` 取父层 |
 | CeTZ 的投影 | `ref/cetz-0.5.3/src/draw/projection.typ:166` | `_projection` 收 `sorted` 与 `cull-face`，4×4 矩阵在 ctx 里 |
 | 尖的四个位置 | `basiclayer/pgfcorearrows.code.tex:64-84`、`:717-724` | `settipend` / `setbackend` / `setlineend` / `setvisualtipend`；`flex` 让视觉的那一对落在路径上；视觉后沿默认等于后角，`Stealth` 改记 `inset`（`libraries/pgflibraryarrows.meta.code.tex:994`） |
+| 老式倒钩的两个 extend | `basiclayer/pgfcorearrows.code.tex:1143-1169`、`:1170` | `to` 的两个 extend 是 `−0.84pt − 1.3·线宽` 与 `0.21pt + 0.625·线宽`；形状全按 `t = 0.28pt + 0.3·线宽` 写，笔 `0.8·线宽`，圆端帽圆折角，线端不写（即 0），于是线让出 tip end 那一整段；`To /.tip = to` 把这一支接进 `arrows.meta` 的名字表 |
 | 三块只给形状的瓦片 | `libraries/pgflibrarypatterns.code.tex:72-76`、`:90-100`、`:121-138` | `dots` 是 `(-1pt,-1pt)`–`(1pt,1pt)`、步长 3pt、半点的实心圆；`fivepointed stars` 是 `0`–`3mm`、步长 3mm，星心 `(1mm,1mm)`、半径 1mm，五个顶点按 18°/162°/306°/90°/234°；`bricks` 是 `(-1pt,-1pt)`–`5mm`、步长 4mm、线宽 0.8pt，横缝在 1mm 与 3mm，竖缝 `x=1mm`（0–1mm、3–4mm）与 `x=3mm`（1–3mm） |
 | 图案库有多少种 | 同上 `:15-140`、`:151-240` | 十二种 `\pgfdeclarepatternformonly`（只给形状）加八种 `\pgfdeclarepatterninherentlycolored`（自带底色），共二十种 |
 | 图案的 CI 与锚 | `basiclayer/pgfcorepatterns.code.tex:207-280`、`frontendlayer/tikz/libraries/tikzlibrarypatterns.code.tex:7-19` | 颜色是每次用的时候传进去的（`\pgfsetfillpattern{#1}{#2}`），所以 `pattern color` 与 `pattern` 谁先写都一样；`\tikz@pattern@color` 初始 `black`，`\tikz@pattern` 初始 `dots` |

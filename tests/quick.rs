@@ -251,7 +251,10 @@ fn stacked_tips_of_a_quick_end_leave_the_curve() {
         "a quick stack slides down one line: {quick:?}"
     );
     assert!(
-        flex.1.abs() > 2.0,
+        flex.1.abs() > 1.0,
+        // The barbs are the library's `3.75t` long, so a stack of three only
+        // reaches back to where the curve has begun to turn: a little over a
+        // unit of y is what the third one leaves the level tangent by.
         "a flex stack follows the curve, which turns here: {flex:?}"
     );
     assert!(

@@ -157,31 +157,47 @@ fn the_four_old_words_still_work() {
     }
 }
 
-/// TikZ's first example pair: `->` is the barbed `to`, and the start of a
-/// specification is listed the other way round.
+/// TikZ's first example pair: `->` is the barbed `to`, whose ink is drawn
+/// around the line's end rather than in front of its own point.
 #[test]
-fn to_is_the_barbed_head_and_it_stops_the_line_half_a_width_in() {
+fn to_is_the_old_barb_drawn_around_the_line_s_end() {
     let s = style("arrow=\"-to\"");
     let tip = s.heads.end[0];
     assert_eq!(tip.kind, TipKind::To);
     assert!(tip.is_open(), "a barb is two strokes, not a fill");
     assert!(tip.line > 0.0, "so it is stroked");
-    // The line runs into the V and stops half a pen width behind its point
-    // (`pgflibraryarrows.meta.code.tex:158-160`); the point itself is the
-    // barb's own miter behind the path's end, so that its ink lands there.
     assert!(
-        (tip.shorten(1.0) - tip.lead(1.0) - 0.5).abs() < 1e-4,
-        "{} − {}",
-        tip.shorten(1.0),
+        tip.cap_round && tip.join_round,
+        "the library's pen ends and joins round"
+    );
+    // The library's own numbers: `t = 0.28pt + 0.3w`, the back `3.75t` behind
+    // the point, eight `t` across, and a pen of `0.8w`
+    // (`basiclayer/pgfcorearrows.code.tex:1143-1169`).
+    const PT: f32 = 60.0 * 2.54 / 72.27;
+    let t = 0.28 * PT + 0.3;
+    assert!((tip.length - 3.75 * t).abs() < 1e-3, "{}", tip.length);
+    assert!((tip.width - 8.0 * t).abs() < 1e-3, "{}", tip.width);
+    assert!((tip.line - 0.8).abs() < 1e-4);
+    // Its point stands `0.75t` in front of the path's end, and the ink of the
+    // round join half a pen beyond that: `0.21pt + 0.625w` in all.
+    let reach = 0.21 * PT + 0.625;
+    assert!(
+        (tip.lead(1.0) - 0.5 * tip.line).abs() < 1e-4,
+        "{}",
         tip.lead(1.0)
+    );
+    assert!(
+        (tip.shorten(1.0) - reach).abs() < 1e-4,
+        "the line should stop {} short of the end, it stops {}",
+        reach,
+        tip.shorten(1.0)
     );
 
     let svg = svg_of("arrow=\"-to\"");
-    // 4.4 of the line's 100 is given up: the 3.9 miter plus half a line width.
     let end = stroke_end(&svg);
     assert!(
         (end - (100.0 - tip.shorten(1.0))).abs() < 1e-2,
-        "the line should stop at {}, a miter and a half width in: {end}\n{svg}",
+        "the line should stop at {}, a barb's reach in: {end}\n{svg}",
         100.0 - tip.shorten(1.0)
     );
 }
@@ -202,10 +218,14 @@ fn a_length_moves_the_width_with_it_unless_the_width_was_written() {
     let s = style("arrow=\"-{Stealth[width'=0 0.5, length=10]}\"");
     assert!((s.heads.end[0].width - 5.0).abs() < 1e-4);
 
-    // A barb's width is a multiple of the line width and takes no part in it.
+    // A barb's width is a dimension plus line widths, and takes no part in it.
     let s = style("arrow=\"-{to[length=20]}\"");
     assert!((s.heads.end[0].length - 20.0).abs() < 1e-4);
-    assert!((s.heads.end[0].width - 2.4).abs() < 1e-4);
+    assert!(
+        (s.heads.end[0].width - 7.1237).abs() < 1e-3,
+        "{}",
+        s.heads.end[0].width
+    );
 
     // `angle` sets both, from one dimension: length cos A, width 2 sin(A/2).
     let s = style("arrow=\"-{Stealth[angle=60:10]}\"");
@@ -389,13 +409,14 @@ fn a_spec_may_stack_tips_and_the_first_one_sits_at_the_end() {
     let heads = heads(&svg);
     assert_eq!(heads.len(), 2, "{svg}");
     // The second barb sits one padded footprint behind the first, and hangs by
-    // its own ink front too: a tip costs the length it covers and the miter it
-    // reaches forward with (`tips::footprint`).
+    // its own ink front too: a tip costs the length it covers and the half pen
+    // it reaches forward with (`tips::footprint`).
     let back = 100.0 - (outer.lead(1.0) + outer.length + outer.sep) - inner.lead(1.0);
-    let x = points(&heads[1])[1].0; // a barb's first point is its back corner
+    let x = points(&heads[1])[0].0; // a barb starts at its back corner
     assert!(
-        (x - back).abs() < 1e-2,
-        "the inner barb should start at {back}, it starts at {x}:\n{}",
+        (x - (back - inner.length)).abs() < 1e-2,
+        "the inner barb's back should be at {}, it is at {x}:\n{}",
+        back - inner.length,
         heads[1]
     );
     // The line reaches the outermost tip, so the barb behind it is threaded:
@@ -423,9 +444,10 @@ fn a_spec_may_stack_tips_and_the_first_one_sits_at_the_end() {
 fn the_less_than_sign_is_the_barb_seen_from_the_other_side() {
     let left = svg_of("arrow=\"<-\"");
     let right = svg_of("arrow=\"->\"");
-    // A barb hangs its *ink* on the end of the path, so its point sits a miter
-    // inside and its two arms reach back from there. The start one therefore
-    // points left, with its ink at `0` and its arms reaching into the path.
+    // A barb hangs its *ink* on the end of the path, so its point sits half its
+    // pen inside and its two arms reach back from there. The start one
+    // therefore points left, with its ink at `0` and its arms reaching into the
+    // path.
     let span = |svg: &str| {
         points(&heads(svg)[0])
             .iter()
@@ -460,6 +482,27 @@ fn the_less_than_sign_is_the_barb_seen_from_the_other_side() {
     // Stacked, both sides read three barbs.
     let s = style("arrow=\"<<<->>>\"");
     assert_eq!((s.heads.nstart, s.heads.nend), (3, 3));
+}
+
+/// Case is part of a tip's name: `arrows.meta` gives `To` to the modern
+/// `\rightarrow`, and the names it has but this language draws no shape for are
+/// refused rather than answered with a neighbour
+/// (`pgflibraryarrows.meta.code.tex:1589-1602`、`pgfmanual-en-tikz-arrows.tex:2065`).
+#[test]
+fn a_capital_letter_is_a_different_tip_and_a_missing_one_is_refused() {
+    let s = style("arrow=\"-To\"");
+    assert_eq!(s.heads.end[0].kind, TipKind::CmRight);
+    assert!(s.heads.end[0].line > 0.0, "it is drawn with a pen");
+
+    // `Straight Barb` is the archetypal two-straight-line barb, which nothing
+    // here draws; `to` is a barb of a different shape.
+    let d = diags("line (0, 0) (100, 0) arrow=\"-Straight Barb\";");
+    let msg = d
+        .iter()
+        .map(|d| d.to_string())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(msg.contains("Straight Barb"), "{msg}");
 }
 
 /// `.` names the tip the line stops at; the tips outside it are drawn but the

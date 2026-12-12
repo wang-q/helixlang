@@ -42,8 +42,8 @@ line (120, 26) (282, 26) arrow="-Hooks" stroke=accent;
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -240 300 240" width="300" height="240">
 <rect x="0" y="-240" width="300" height="240" rx="0" fill="#04060a"/>
 <text x="14" y="-214.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">to</text>
-<path d="M 120 -218 L 276.32 -218" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 264.43 -219.2 L 276.82 -218 L 264.43 -216.8" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -218 L 280.93 -218" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 278.26 -221.56 C 278.48 -220.23  280.93 -218.22  281.6 -218 C 280.93 -217.78  278.48 -215.77  278.26 -214.44" fill="none" stroke="#73d9ff" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="14" y="-190.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Stealth</text>
 <path d="M 120 -194 L 282 -194" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 282 -194 L 271.17 -198.06 L 274.69 -194 L 271.17 -189.94 Z" fill="#73d9ff"/>
@@ -72,8 +72,10 @@ line (120, 26) (282, 26) arrow="-Hooks" stroke=accent;
 <!-- /fig -->
 
 `>` 与 `|` 是 `to` 与 `Bar` 的单字符写法，`o` 是 `Circle` 的；`<` 也是 `to`，尖的坐标系
-朝路外，所以同一支形在起点读出来就朝后，写在止段是倒过来的那一支。`Straight Barb` 是 `to` 的
-另一个名字，`latex`、`stealth` 是小写的旧名，指同一支。名字里的空格照写。
+本来就朝路外，所以同一支形在起点读出来就朝后，写在止段是倒过来的那一支。`To` 在装了
+`arrows.meta` 的 TikZ 里是 `Computer Modern Rightarrow` 的简写，这里照办；小写的 `latex` 与
+`stealth` 也收，画的是同一支。`Straight Barb` 与库里另外几支这里没有画，写它们会报不认识。
+名字里的空格照写。
 
 第十一支 `Implies` 的尺寸不在这张表里：它从坐下那一笔的两次描边量，见「等号的尖」。
 
@@ -131,7 +133,7 @@ line (132, 74) (268, 74) width=10 arrow="-{Computer Modern Rightarrow[sharp]}" s
 `-` 左边那段管起点，右边那段管终点；只写一段时，那一段管哪一端由 `-` 在哪边决定，空的那一边
 没有尖。四个词是同一件事的简写，用的却是默认的 `Triangle`：`arrow=end` 是终点一支三角，
 `arrow=start` 只挂起点，`arrow=both` 两端都挂，`arrow=none` 两端都不挂。写成样式时，`>` 画的
-另一支形（两道斜线的 `to`），与 `end` 的那支不是同一支。
+另一支形（两支弧线合成的倒钩 `to`），与 `end` 的那支不是同一支。
 
 下面四行自上而下是 `->`、`-Stealth`、`Stealth-` 与 `Stealth-Latex`。
 
@@ -146,8 +148,8 @@ line (30, 12) (210, 12) arrow="Stealth-Latex" stroke=text width=2;
 <!-- fig two-ends -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -140 240 140" width="240" height="140">
 <rect x="0" y="-140" width="240" height="140" rx="0" fill="#04060a"/>
-<path d="M 30 -108 L 202.1 -108" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 186.72 -110.4 L 203.1 -108 L 186.72 -105.6" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 30 -108 L 208.31 -108" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 204.74 -112.76 C 205.03 -110.98  208.31 -108.3  209.2 -108 C 208.31 -107.7  205.03 -105.02  204.74 -103.24" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 30 -76 L 210 -76" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 210 -76 L 194.67 -81.75 L 199.65 -76 L 194.67 -70.25 Z" fill="#f2f7ff"/>
 <path d="M 30 -44 L 210 -44" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
@@ -197,12 +199,12 @@ line (150, 36) (282, 36) arrow="-{Stealth[scale=2]}" stroke=accent width=2;
 
 ## 空心的尖把线停住
 
-实心的尖盖住线头，路径一个数也不动。空心的尖把线裁短，裁多少由尖自己定：`to` 停在它 V 的
-点后面半个线宽，`Stealth` 一族停在凹口前面（凹口后头那一段斜接也算在内），`Latex` 停在它的后
-沿，`Hooks` 留四分之一线宽。`Bar`、`Bracket`、`Hooks` 的墨还比它们的点往外多出半条线
-宽，所以这几支的点落在端点里面，墨的外沿落在端点上。几支叠在一起时，线穿到最外那一支，停在
-它后面；里头的尖是线穿过去的，每一支都按它的长加上墨前沿那一段算。改这一处写 `.`，见「线停
-在哪一支」。
+实心的尖盖住线头，路径一个数也不动。空心的尖把线裁短，裁多少由尖自己定：`to` 停在它的点后
+面 `0.75t`（`t = 0.28pt + 0.3 × 线宽`），`Stealth` 一族停在凹口前面（凹口后头那一段斜接也算
+在内），`Latex` 停在它的后沿，`Hooks` 留四分之一线宽。`to` 的墨比它的点往外多出半个笔
+（`0.4` 个线宽），`Bar`、`Bracket`、`Hooks` 多出半个线宽，所以这几支的点落在端点里面，墨的
+外沿落在端点上。几支叠在一起时，线穿到最外那一支，停在它后面；里头的尖是线穿过去的，每一支
+都按它的长加上墨前沿那一段算。改这一处写 `.`，见「线停在哪一支」。
 
 下面三行是虚线的 `Stealth`、`Stealth[open]` 与 `Stealth[open, length=24]`；线头停在哪儿，
 断口看得出来。
@@ -273,13 +275,13 @@ line (150, 36) (282, 36) arrow="-{Bar[] Stealth[]}" stroke=accent width=2;
 <!-- fig stacked -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -160 300 160" width="300" height="160">
 <rect x="0" y="-160" width="300" height="160" rx="0" fill="#04060a"/>
-<path d="M 150 -132 L 274.1 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 258.72 -134.4 L 275.1 -132 L 258.72 -129.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 232.98 -134.4 L 249.36 -132 L 232.98 -129.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 150 -100 L 274.1 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 258.72 -102.4 L 275.1 -100 L 258.72 -97.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 232.98 -102.4 L 249.36 -100 L 232.98 -97.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 207.25 -102.4 L 223.63 -100 L 207.25 -97.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 150 -132 L 280.31 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 276.74 -136.76 C 277.03 -134.98  280.31 -132.3  281.2 -132 C 280.31 -131.7  277.03 -129.02  276.74 -127.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 269.02 -136.76 C 269.31 -134.98  272.59 -132.3  273.48 -132 C 272.59 -131.7  269.31 -129.02  269.02 -127.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 150 -100 L 280.31 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 276.74 -104.76 C 277.03 -102.98  280.31 -100.3  281.2 -100 C 280.31 -99.7  277.03 -97.02  276.74 -95.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 269.02 -104.76 C 269.31 -102.98  272.59 -100.3  273.48 -100 C 272.59 -99.7  269.31 -97.02  269.02 -95.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 261.3 -104.76 C 261.59 -102.98  264.87 -100.3  265.76 -100 C 264.87 -99.7  261.59 -97.02  261.3 -95.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 150 -68 L 282 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 263.61 -74.07 C 271.88 -71.76  276.48 -69.21  282 -68 C 276.48 -66.79  271.88 -64.24  263.61 -61.93 Z" fill="#73d9ff"/>
 <path d="M 261.15 -68 L 245.83 -73.75 L 250.81 -68 L 245.83 -62.25 Z" fill="#73d9ff"/>
@@ -400,27 +402,27 @@ line (40, 40) (260, 40) arrow="<<<-.>>>" stroke=accent width=2;
 <!-- fig line-end -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -132 300 132" width="300" height="132">
 <rect x="0" y="-132" width="300" height="132" rx="0" fill="#04060a"/>
-<path d="M 47.9 -104 L 252.1 -104" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 236.72 -106.4 L 253.1 -104 L 236.72 -101.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 210.98 -106.4 L 227.36 -104 L 210.98 -101.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 185.25 -106.4 L 201.63 -104 L 185.25 -101.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 63.28 -101.6 L 46.9 -104 L 63.28 -106.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 89.02 -101.6 L 72.64 -104 L 89.02 -106.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 114.75 -101.6 L 98.37 -104 L 114.75 -106.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 73.64 -72 L 200.63 -72" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 236.72 -74.4 L 253.1 -72 L 236.72 -69.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 210.98 -74.4 L 227.36 -72 L 210.98 -69.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 185.25 -74.4 L 201.63 -72 L 185.25 -69.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 63.28 -69.6 L 46.9 -72 L 63.28 -74.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 89.02 -69.6 L 72.64 -72 L 89.02 -74.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 114.75 -69.6 L 98.37 -72 L 114.75 -74.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 47.9 -40 L 182.79 -40" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 236.72 -42.4 L 253.1 -40 L 236.72 -37.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 210.98 -42.4 L 227.36 -40 L 210.98 -37.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 185.25 -42.4 L 201.63 -40 L 185.25 -37.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 63.28 -37.6 L 46.9 -40 L 63.28 -42.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 89.02 -37.6 L 72.64 -40 L 89.02 -42.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 114.75 -37.6 L 98.37 -40 L 114.75 -42.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 41.69 -104 L 258.31 -104" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 254.74 -108.76 C 255.03 -106.98  258.31 -104.3  259.2 -104 C 258.31 -103.7  255.03 -101.02  254.74 -99.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 247.02 -108.76 C 247.31 -106.98  250.59 -104.3  251.48 -104 C 250.59 -103.7  247.31 -101.02  247.02 -99.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 239.3 -108.76 C 239.59 -106.98  242.87 -104.3  243.76 -104 C 242.87 -103.7  239.59 -101.02  239.3 -99.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 45.26 -99.24 C 44.97 -101.02  41.69 -103.7  40.8 -104 C 41.69 -104.3  44.97 -106.98  45.26 -108.76" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 52.98 -99.24 C 52.69 -101.02  49.41 -103.7  48.52 -104 C 49.41 -104.3  52.69 -106.98  52.98 -108.76" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 60.7 -99.24 C 60.41 -101.02  57.13 -103.7  56.24 -104 C 57.13 -104.3  60.41 -106.98  60.7 -108.76" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 49.41 -72 L 242.87 -72" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 254.74 -76.76 C 255.03 -74.98  258.31 -72.3  259.2 -72 C 258.31 -71.7  255.03 -69.02  254.74 -67.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 247.02 -76.76 C 247.31 -74.98  250.59 -72.3  251.48 -72 C 250.59 -71.7  247.31 -69.02  247.02 -67.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 239.3 -76.76 C 239.59 -74.98  242.87 -72.3  243.76 -72 C 242.87 -71.7  239.59 -69.02  239.3 -67.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 45.26 -67.24 C 44.97 -69.02  41.69 -71.7  40.8 -72 C 41.69 -72.3  44.97 -74.98  45.26 -76.76" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 52.98 -67.24 C 52.69 -69.02  49.41 -71.7  48.52 -72 C 49.41 -72.3  52.69 -74.98  52.98 -76.76" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 60.7 -67.24 C 60.41 -69.02  57.13 -71.7  56.24 -72 C 57.13 -72.3  60.41 -74.98  60.7 -76.76" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 41.69 -40 L 236.84 -40" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 254.74 -44.76 C 255.03 -42.98  258.31 -40.3  259.2 -40 C 258.31 -39.7  255.03 -37.02  254.74 -35.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 247.02 -44.76 C 247.31 -42.98  250.59 -40.3  251.48 -40 C 250.59 -39.7  247.31 -37.02  247.02 -35.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 239.3 -44.76 C 239.59 -42.98  242.87 -40.3  243.76 -40 C 242.87 -39.7  239.59 -37.02  239.3 -35.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 45.26 -35.24 C 44.97 -37.02  41.69 -39.7  40.8 -40 C 41.69 -40.3  44.97 -42.98  45.26 -44.76" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 52.98 -35.24 C 52.69 -37.02  49.41 -39.7  48.52 -40 C 49.41 -40.3  52.69 -42.98  52.98 -44.76" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 60.7 -35.24 C 60.41 -37.02  57.13 -39.7  56.24 -40 C 57.13 -40.3  60.41 -42.98  60.7 -44.76" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 <!-- /fig -->
 
