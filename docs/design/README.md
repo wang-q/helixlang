@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | [`09-chapter-account.md`](09-chapter-account.md) | 手册 13–17 章逐例的账，判下一项做什么 | 记录 |
 | [`10-against-tikz-and-cetz.md`](10-against-tikz-and-cetz.md) | 三列功能表与按流水线的实现对照，每格带行号 | 记录 |
-| [`11-compile-split.md`](11-compile-split.md) | `src/compile.rs` 的拆分计划：目标布局、九步、验收 | 待执行 |
+| [`11-compile-split.md`](11-compile-split.md) | `src/compile.rs` 的拆分计划：目标布局、十步、验收 | 待执行 |
 
 行号按各篇写作时的提交记，改过代码以后会漂，按函数名找。参考项目的文件名在 `ref/` 下各只有
 一份，正文省略目录，按文件名与行号找。

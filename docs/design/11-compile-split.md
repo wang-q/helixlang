@@ -2,19 +2,25 @@
 
 ## 现状
 
-`src/compile.rs` 10,785 行，没有分节注释，全部在一条模块路径 `crate::compile` 下。
+`src/compile.rs` 10,785 行，没有分节注释，全部在一条模块路径 `crate::compile` 下。下面按行分段量过，合计与文件相等：
 
-| 部分 | 行数 | 说明 |
+| 行 | 段 | 行数 |
 | --- | --- | --- |
-| 入口与图组装（`compile*`、`remap`、`figure_of*`、`bounds_of`） | ~150 | 对外只有 5 个 `pub fn` 与 1 个 `pub(crate) fn item_bounds` |
-| `Xf` / `Lines` / 形状词表 / `poly_*` | ~470 | 纯几何与关键字 |
-| `Compiler` 结构与两条状态小类型 | ~80 | 20 个字段，一个 `impl` 从 652 行开到 6527 行 |
-| `impl Compiler` 的 143 个方法 | 5,687 | 其中 `emit_shape` 一个函数 1,610 行 |
-| `Node`/`Part`/断行/锚词 | ~1,400 | 文字排版 |
-| `KEY_NAMES` 与语句计数 | ~200 | 语句覆盖表 |
-| `Keys`、颜色/图案/影/线宽/虚线的解析表 | ~1,100 | 样式 |
-| `apply_style_keys` | 585 | 一个函数收下全部样式键 |
-| 路径装饰（影子、缩短、锯齿、拉伸、转角、映射） | ~450 | `Item` 级变换 |
+| 1–160 | 入口与图组装：`compile*`、`remap`、`figure_of*`、`bounds_of` 与几个常量（`bounds_of` 第 5 步归 `bounds.rs`，`Phase`/`GRID_*`/`OVAL_GROW`/`CORNER_RAY` 第 9 步归 `shapes.rs`） | 160 |
+| 161–577 | `Xf`、`Lines`、形状词表、`poly_*`、`span_shape`/`box_shape` | 417 |
+| 578–651 | `Compiler` 结构与 `Carry`/`Trim`，18 个字段 | 74 |
+| 652–6518 | `impl Compiler`，105 个方法 | 5,867 |
+| 6519–7248 | 角、`At`、`BoxKeys`、`Mark*`、锚词、`item_bounds` 一族 | 730 |
+| 7249–8050 | 文字排版：`Node`/`Part`/断行/`words_box`（`words_box` 第 5 步归 `bounds.rs`） | 802 |
+| 8051–8280 | 框与区域：`framed`、`region_of_*`、`subpaths_of` | 230 |
+| 8281–8551 | 坐标算子：`polar`、`arc_center`、`TurnMiss`、`turned_*`、`along`、`foot`、`bezier`、`mapped` | 271 |
+| 8552–8712 | `KEY_NAMES` 与语句计数 | 161 |
+| 8713–8894 | `bend_curve`、`spline_segs`、`Ink` | 182 |
+| 8895–9763 | `Keys` 与颜色/图案/影/线宽/虚线的解析表 | 869 |
+| 9764–10355 | `apply_style_keys` | 592 |
+| 10356–10785 | `bend_on`/`corner_of`/`legs_said` 与路径装饰（影子、缩短、锯齿、拉伸、映射） | 430 |
+
+对外只有 5 个 `pub fn`、1 个 `pub(crate) fn item_bounds` 与 1 个 `pub const KEY_NAMES`。
 
 最大的十处：
 
@@ -31,16 +37,21 @@
 | `rect_corners` | 142 |
 | `geometry_bounds` | 142 |
 
-`emit_shape` 是一个 `match stmt`，18 条臂：`Line`、`Curve`、`Spline`、`Bend`、`Parabola`、
+`emit_shape` 是一个 `match stmt`，18 条画图的臂：`Line`、`Curve`、`Spline`、`Bend`、`Parabola`、
 `Brace`、`Arc`、`Wedge`、`Rect`、`Ellipse`、`Grid`、`Circle`、`Text`、`Math`、`Row`、`Tree`、
-`Meet`、`Paths`、`Group`。每条臂各自读键、算几何、发诊断、落 `Item`，互不共享局部变量。
+`Meet`、`Paths`。末尾还有一条空臂，`Group` 与 `Point`、`Style`、`Layer`、`Spacing`、`Bbox`、
+`Trim`、`Clip` 都落在那里。每条画图的臂各自读键、算几何、发诊断、落 `Item`，互不共享局部变量；
+`carry` 在进 `match` 之前按语句种类清一次，有几支臂中途还会再清。
 
 ## 目标
 
 1. 拆成 `src/compile/` 目录，保留 `crate::compile` 路径与 `lib.rs` 的 `pub use`，对外 API 一字不改。
-2. 单文件不超过 ~2,400 行；除 `emit_*` 家族外没有超过 200 行的函数。
-3. **行为不变**：诊断的文字、行号、顺序不变，SVG 与金样逐字节不变。
-4. 不新增依赖、不新增抽象类型、不改名（方便 grep 与对照 `09` 的账）。
+   `mod compile;` 是私有的，五个入口在 crate 根。
+2. 单文件不超过 2,400 行；除 `emit_*` 家族与 `push_marks` 外，没有超过 200 行的函数。`push_marks`
+   225 行是写明的例外：标注、钉、落框在同一趟 `for` 里走，拆它要动逻辑，另开一轮。
+3. 行为不变：诊断的文字、行号、顺序不变，SVG 与金样逐字节不变。
+4. 不新增依赖、不新增抽象类型、不改名。一条提交只搬不改，`git log -S <函数名>` 才找得回它是
+   从哪儿搬来的。
 
 ## 不做的
 
@@ -50,51 +61,78 @@
 
 ## 目标布局
 
+九份，行数按现文件逐个函数量过，合计 10,785：
+
 ```
 src/compile/
-  mod.rs       入口、Compiler 结构、四条 pass（declare/collect/emit/frame）、KEY_NAMES   ~1,400
-  coords.rs    坐标算子与纯几何：run/point/along/turn/foot/polar/bezier/Xf            ~1,100
-  decorate.rs  Item 级装饰：shadow_copy/shortened/zigzagged/stretched/turned/mapped      ~450
-  style.rs     Keys、apply_style_keys、颜色/图案/影/线宽/虚线的表与解析                  ~1,250
-  text.rs      Node/Part/断行/锚词/CJK 换行、words_box、span_shape                       ~1,000
-  marks.rs     标注与钉：Mark/MarkOpts/Seat/At/Crossable、push_marks/push_part/push_words ~700
-  bounds.rs    bounds/region/subpaths/framed/mask_style，item_bounds 在此导出             ~550
-  shapes.rs    emit_shape 拆成的 emit_<家族>、四种角的计算、stroke 三件、grid/layer      ~2,400
+  mod.rs       入口、Compiler 结构、四条 pass（declare/collect/emit/frame）、KEY_NAMES   ~1,249
+  coords.rs    坐标算子与纯几何：Xf/run/point/along/turn/foot/polar/bezier/bend_curve/Corners  ~1,588
+  style.rs     Keys、apply_style_keys、颜色/图案/影/线宽/虚线的表与解析                    ~1,645
+  text.rs      Node/Part/断行/锚词/CJK 换行、span_shape、VAlign、`Keys` 的 anchor/valign   ~1,407
+  bounds.rs    bounds/region/subpaths/framed/mask_style/words_box，item_bounds 在此导出     ~544
+  marks.rs     标注与钉：Mark/MarkOpts/Seat/At/Crossable、push_marks/push_part/push_words  ~795
+  decorate.rs  Item 级装饰：shadow_copy/shortened/zigzagged/stretched/mapped               ~474
+  stroke.rs    描边、圆周与角的墨：stroke_*、rim_*、circle_at、corner、border_of           ~795
+  shapes.rs    emit_shape 拆成的 18 个 emit_*、角的算法、grid、形状词表                     ~2,288
 ```
 
-模块之间只允许单向依赖：`mod` → 其余；`shapes` 可用 `coords`/`style`；
-`marks`/`text` 可用 `coords`/`style`/`bounds`；`bounds` 不依赖 `text`。
-跨模块的帮助函数标 `pub(super)`，`item_bounds` 在 `mod.rs` 里 `pub(crate) use` 出去。
+八份不够：把 `stroke.rs` 并回 `shapes.rs` 是 3,083 行，超过第 2 条的上限。
+
+依赖只算自由函数。固有方法（`impl Compiler`）搬到哪个文件，`self.…` 的调用点都不用改：
+
+- `mod` → 其余全部。
+- `coords`、`style` → 互不引用，只向上用 `ir`/`geom`/`parse`。
+- `text` → `coords`、`style`。
+- `bounds` → `text`（`words_box` 用 `anchor_span`）、`coords`、`style`。
+- `marks` → `text`（`toward`/`inward`/`inward_y`/`anchor_span`/`box_shape`/`box_keys`）、
+  `bounds`（`words_box`/`framed`/`region_of_shape`）、`coords`、`style`。
+- `decorate` → `bounds`（`shadow_copy` 用 `item_bounds`）、`coords`（`waved` 收 `&Corners`）、`style`。
+- `stroke` → `coords`（`Corners`）、`style`。
+- `shapes` → `text`（`node_in`/`span_shape`/`sep`）、`bounds`（`subpaths_of`）、`coords`、`style`。
+
+跨模块的自由函数标 `pub(super)`（在 `compile::x` 里就是 `pub(in crate::compile)`，兄弟模块看得见）；
+`item_bounds` 在 `mod.rs` 里 `pub(crate) use` 出去。
 
 ## 阶段
 
-每一步一个提交，提交信息写清「搬了哪一组、行为不变」，每步都过下面第「验收」节的五条。
+每一步一个提交，提交信息写清「搬了哪一组、行为不变」，每步都过下面「验收」节。
 
-| # | 步骤 | 搬什么 | 大约行数 | 风险 |
+| # | 步骤 | 搬什么 | 行数 | 风险 |
 | --- | --- | --- | --- | --- |
 | 1 | 骨架 | `git mv src/compile.rs src/compile/mod.rs`，内容不动 | 0 | 低：Rust 认同一路径，编译即验 |
-| 2 | `coords.rs` | `Xf`/`spun`、`run`/`point`/`local_point`/`silent_local`、`along`/`turned_*`/`turn_dir`/`foot`、`polar`/`arc_center`/`bezier`、`bend_on`/`half_way`/`corner_of`/`same_point`/`spline_segs` | ~900 | 低：多数不收 `&mut self` |
-| 3 | `decorate.rs` | `shadow_copy`/`shortened`/`zigzagged`/`stretched`/`turned`/`mapped`/`cut_*`/`towards`/`seg_end`/`bend_curve` | ~450 | 低：只与 `Item`/`Seg` 打交道 |
-| 4 | `style.rs` | `Keys` 及 `impl`、`apply_style_keys`、`color_of`/`paint_of`/`shade_end`/`shading_of`/`tile_of`/`ink_named`、`WIDTHS`/`RADIAL_NAMES`/`PT`/`SHADOW_*`、`named_*`/`*_names` | ~1,250 | 中：`apply_style_keys` 585 行，先原地拆成颜色/线/尖/图案/影/其余六段，再整体搬 |
-| 5 | `text.rs` | `Node`/`Part`/`NodeBody`/`LabelLine`/`Justified`/`Align`/`TextLook`、`node_in`/`part_in`/`box_side`、`wrap_line`/`stretches`/`may_break`/`is_cjk`/`NO_BREAK_*`、`half_ex`/`word_lines`/`span_shape`/`box_shape`/`words_box`/`anchor_span`/`toward`/`inward*`/`edge`、`anchor_pair`/`ANCHORS_TEXT`/`hang_word`/`seat_word`/`face_away`/`text_dim` | ~1,050 | 中：跨 `bounds` 与 `style`，先搬结构再搬函数 |
-| 6 | `marks.rs` | `Mark`/`MarkOpts`/`MarkLook`/`Seat`/`At`/`Crossable`/`BoxKeys`、`mark_value`/`mark_opts`/`push_marks`/`push_part`/`push_words`/`crossable_of`/`region_named` | ~700 | 中低 |
-| 7 | `bounds.rs` | `bounds_of`/`geometry_bounds`/`shape_bounds`/`arrow_bounds`/`tip_bounds`、`region_of_shape`/`region_of_path`/`subpaths_of`/`draws_one_path`、`framed`/`mask_style`、`item_bounds` | ~550 | 低：`svg.rs` 只认 `crate::compile::item_bounds`，保持导出即可 |
-| 8 | `shapes.rs` | `emit_shape` 的 18 条臂各自成 `emit_line`/`emit_curve`/…/`emit_group`；连同 `rect_corners`/`oval_corners`/`poly_corners`/`circle_at`/`rim_stroke`/`stroke_item`/`stroked`/`stroke_stroke`/`poly_*`/`grid_steps`/`switch_layer` | ~2,400 | 最高：空臂搬移要逐条对，`carry` 的清理顺序不能动 |
-| 9 | 收尾 | 各文件行数、函数行数过一遍；`HANDOFF.md` 记一句；没有逻辑改动就只提交目录结构 | — | 低 |
+| 2 | `coords.rs` | `Xf`/`spun`、`run`/`point`/`local_point`/`silent_local`、`along`/`turned_*`/`turn_dir`/`foot`、`polar`/`arc_center`/`bezier`、`bend_on`/`half_way`/`corner_of`/`same_point`/`spline_segs`、`Corners` 与 `curve_item`/`spline_item` | ~1,588 | 低：`point`/`run`/`local_point` 收 `&mut self`，要在文件里另开一个 `impl Compiler`，签名一字不改 |
+| 3 | `style.rs` | `Keys` 及 `impl`（`anchor`/`valign` 两个读键留到第 4 步，它们返回 `VAlign`）、`apply_style_keys`、`color_of`/`paint_of`/`shade_end`/`shading_of`/`tile_of`/`ink_named`/`ink`、`WIDTHS`/`RADIAL_NAMES`/`PT`/`SHADOW_*`/`ZIGZAG_*`/`SNAKE_*`、`named_*`/`*_names`/`width_of`、`no_*` 与 `only_colour`/`line_widths`/`key_in` 一族 | ~1,645 | 中：`apply_style_keys` 先照取键顺序原地拆段（见风险 4），再整体搬 |
+| 4 | `text.rs` | `Node`/`Part`/`NodeBody`/`LabelLine`/`Justified`/`Align`/`TextLook`/`VAlign`、`node_in`/`part_in`/`box_side`、`wrap_line`/`stretches`/`may_break`/`is_cjk`/`NO_BREAK_*`/`half_ex`/`word_lines`、`span_shape`/`box_shape`/`sep`、`anchor_span`/`toward`/`inward*`/`edge`、`anchor_pair`/`ANCHORS_TEXT`/`BoxKeys`/`Hang`/`box_keys`、`Keys` 的 `anchor`/`valign` 两个读键 | ~1,407 | 中：结构先搬、函数后搬 |
+| 5 | `bounds.rs` | `bounds_of`/`geometry_bounds`/`shape_bounds`/`arrow_bounds`/`tip_bounds`、`region_of_shape`/`region_of_path`/`subpaths_of`/`draws_one_path`、`framed`/`mask_style`/`words_box`、`item_bounds` | ~544 | 低：`svg.rs` 只认 `crate::compile::item_bounds`，保持导出即可 |
+| 6 | `marks.rs` | `Mark`/`MarkOpts`/`MarkLook`/`Seat`/`At`/`Crossable`、`mark_value`/`mark_opts`/`push_marks`/`push_part`/`push_words`/`crossable_of`/`region_named`/`backdrop`、`seat_word`/`hang_word`/`face_away`/`text_dim`/`default_pin_gap` | ~795 | 中低：`push_marks` 原样搬 |
+| 7 | `decorate.rs` | `shadow_copy`/`shortened`/`zigzagged`/`stretched`/`waved`/`mapped`/`cut_*`/`towards`/`seg_end` | ~474 | 低：只与 `Item`/`Seg` 打交道，影子那处读 `bounds::item_bounds` |
+| 8 | `stroke.rs` | `stroke_item`/`stroked`/`stroke_stroke`、`rim_stroke`/`rim_rim`、`circle_at`/`oval_path`/`box_path`/`meet_at`、`corner`/`corner_num`/`curved`/`pick`/`edges_of`/`border_of` | ~795 | 低：全是固有方法，调用点不动 |
+| 9 | `shapes.rs` | `emit_shape` 的 18 条臂各自成 `emit_line`/`emit_curve`/…/`emit_paths`；连同 `rect_corners`/`oval_corners`/`poly_corners`/`fit_corners`/`item_corners`/`grid_steps`/`grid_phase`、形状词表与 `poly_*` | ~2,288 | 最高：每条臂逐条对，`carry` 的清理顺序不能动 |
+| 10 | 收尾 | 各文件行数、函数行数过一遍；`HANDOFF.md` 记一句；没有逻辑改动就只提交目录结构 | — | 低 |
 
-第 8 步的做法：先把一条臂原样搬成 `fn emit_line(&mut self, pts: &[Coord], steps: &[Leg], closed: bool, keys: &[Key], line: u32)`，
-`match` 里只留 `Stmt::Line { .. } => self.emit_line(…)`，跑一次测试；再搬下一条。
-一个提交里搬 18 条臂，但每搬一条都编译一次，最后一起提交。
+第 9 步的做法：一条臂原样搬成
+`fn emit_line(&mut self, stmt: &Stmt, xf: Xf, font: &Font)`，臂内自己解构 `Stmt::Line { .. }`；
+`match` 里只留 `Stmt::Line { .. } => self.emit_line(stmt, xf, font)`。签名统一成三样，是因为
+每条臂都要 `stmt.line()` 或 `xf`，而参数超过七个会触 `clippy::too_many_arguments`（全文现在只有
+`circle_at` 一处 `#[allow]`）。进 `match` 之前那段 `reads_it` 与第一次 `self.carry = None` 留在
+调度函数里，臂里中途清 `carry` 的语句原样带过去。一个提交里搬 18 条臂，每搬一条编译一次。
+
+臂里有 37 个裸 `return`，搬出去以后语义不变，靠的是 `match` 之后没有别的语句；调度函数以后也别在
+`match` 后面加收尾。
 
 ## 验收（每一步都过）
 
 ```console
 $ cargo fmt
 $ cargo clippy --all-targets          # 零警告
-$ cargo test                          # 1116 条，全绿
-$ cargo test --test topics            # 不比写：只比文档里已存的 SVG 字节
-$ cargo doc --no-deps                 # 看有没有断掉的 intra-doc 链接（`[`Compiler::grow_ink`]` 这类）
+$ cargo test                          # 全绿；系统 temp 不可写时前面加 TMP=$PWD/target/tmp TEMP=$PWD/target/tmp
+$ cargo test --test topics            # 只比文档里已存的 SVG 字节，不重出
+$ cargo doc --no-deps --document-private-items   # 警告数与改动前相同
 ```
+
+`cargo test` 现在是 1,199 条，条数会随改动变，判据是零失败。`cargo doc --no-deps` 不给私有模块
+出文档，查 `compile` 的链接要加 `--document-private-items`；改动前的基线是 5 条警告（`font`/`tips`/
+`vars` 三处指向私有项，`bin/hxs.rs` 一处代码块），不多不少才算过。
 
 外加两条只给这一步看的：
 
@@ -104,25 +142,40 @@ $ cargo doc --no-deps                 # 看有没有断掉的 intra-doc 链接�
 
 ## 风险
 
-1. **诊断顺序**：`emit_shape` 的每条臂里诊断的先后就是报错的先后，搬移时保持臂内语句原顺序。
+1. **诊断顺序**：`emit_shape` 每条臂里诊断的先后就是报错的先后，搬移时保持臂内语句原顺序。
 2. **私有字段可见性**：`Compiler` 定义在 `mod.rs`，子模块是它的后代，字段可直接读；但跨模块调用的
-   帮助函数要补 `pub(super)`/`pub(crate)`，漏标会有大量 `private` 错误——按编译错误补，不提前改。
-3. **文档链接**：`//!`/`///` 里的 `[`…`]` 链接会随路径变化而失效，靠 `cargo doc --no-deps` 的警告。
-4. **`apply_style_keys` 的键分发**：它按 `Key` 的类别分派（颜色、影、图案、尖、线），拆函数时先把
-   `match` 的每个分支划出来，再分别成函数；不要顺手合并相似分支。
-5. **来回搬**：`words_box`/`region_of_*` 同时被 `text`、`marks`、`bounds` 用；先放 `bounds`，`text`
-   与 `marks` 从 `bounds` 用。若发现一个函数被三个模块用，就地留在 `mod.rs`，不硬塞。
+   自由函数要补 `pub(super)`/`pub(crate)`，漏标会有大量 `private` 错误——按编译错误补，不提前改。
+   固有方法不受影响，`self.…` 无论搬到哪个文件都照旧。
+3. **文档链接**：`cargo doc --no-deps` 不给私有模块出文档，查这里的链接要加
+   `--document-private-items`。裸名链接全文只有三处：`compile_with`、`figure_of` 留在 `mod.rs`，
+   `poly_grow` 跟着 `shapes` 走。
+4. **`apply_style_keys` 的取键顺序**：它不是按类别分派的 `match`，是 21 处连续的取键（`keys.take`
+   与 `fill`/`pattern` 那一处 `keys.marks`），顺序就是报错顺序；`bare` 从 `fill`/`pattern` 流进
+   `shading_of`，`core`/`centers` 在 `width` 之前取、之后才用，`shadowscale`/`fadingangle` 同理。
+   拆函数时这几处跨段的值要当参数传，各段的调用顺序照 1–21 原序，不合并相似段。
+5. **来回搬**：`words_box` 只被 `push_marks` 与 `geometry_bounds` 用，放 `bounds`，这两处从那里用；
+   `region_of_*` 只被 `region_named` 与 `emit` 用，同样放 `bounds`。若发现一个自由函数被三个以上
+   模块用，就地留在 `mod.rs`。
+6. **裸 `return`**：`emit_shape` 的臂里有 37 个，靠「`match` 之后没有语句」成立。
+7. **`push_marks`**：225 行原样搬进 `marks.rs`，是第 2 条上限写明的例外。
 
 ## 完成后的样子
 
-- 最大的文件 `shapes.rs` ~2,400 行，`mod.rs` ~1,400 行；最长的函数是 `emit_line` 约 100 行。
-- 对外 API 与 `lib.rs` 的 `pub use` 不变；`helixlang::compile` 的五个入口仍可用。
-- 每加一种图形只动 `shapes.rs` 一条臂；每加一个样式键只动 `style.rs` 一处。
+- 最大的是 `shapes.rs` 2,288 行，`style.rs` 1,645，`coords.rs` 1,588；最长的函数是 `emit_rect`
+  约 240 行（`Rect` 臂 242 行），`push_marks` 225 行保持原样。
+- 对外 API 与 `lib.rs` 的 `pub use` 不变；`helixlang::{compile, compile_with, compile_with_font,
+  figure_of, figure_of_with}` 仍在 crate 根，`crate::compile::item_bounds` 仍可达。
+- 每加一种图形只动 `shapes.rs` 一条臂（语法在 `parse.rs`、图元在 `ir.rs`，按现有规矩同批改）；
+  每加一个样式键只动 `style.rs` 一处。
+
+## 已定的两件
+
+1. 九份，不取三份：只拆 `shapes`/`style`/`text` 时，`mod.rs` 要留 5,445 行（实测），没有意义。
+2. `emit_shape` 要拆：1,610 行是全文件唯一必拆处，18 条臂的边界也最清楚。
 
 ## 待定
 
-1. 粒度：按上表 8 个文件，还是只拆三块（`shapes`/`style`/`text`），其余留 `mod.rs`？
-2. `emit_shape` 拆不拆？1,610 行是这份文件里真正难读的一处，拆成 18 个函数会动最多代码，
-   但每个函数的边界最清楚。
-
-定了以后按第 1 步开始，执行完这一篇并进 `DESIGN.md`，只留结论。
+1. `stroke.rs` 这个名字：它装描边、圆周与角的墨，不装坐标。叫 `pen.rs` 也行，定了在提交信息里写明。
+2. 先做第 3、9 步（价值最大的两步）时，第 9 步的臂对 `node_in`/`span_shape`/`subpaths_of` 的引用
+   先写 `super::node_in`（这时它们还在 `mod.rs`），第 4、5 步搬完再改成 `super::text::node_in` 与
+   `super::bounds::subpaths_of`。要不要这样换顺序，还是照 1–10 走。
