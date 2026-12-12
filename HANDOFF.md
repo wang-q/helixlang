@@ -1,59 +1,39 @@
 # 交接
 
-截至 2026-12-12。这一轮做的是文档一致性：`HELIXLANG.md` 与 `DESIGN.md` 对着代码、对着彼此过了一遍，
-53 条缺口按 `docs/design/11-spec-review.md` 的账全部改完。代码一行没动，图一个字节没动。
+截至 2026-12-12。这一轮做文档：`HELIXLANG.md` 与 `DESIGN.md` 按 `docs/design/11-spec-review.md` 的
+53 条逐句对过代码改完（`10fd4ca`），随后把两篇里的历史与过程清掉——`HELIXLANG.md` 的 §8 由里程碑
+换成「代码位置与分工」、§10.4 删除、`.fig` 改名经过与日期去掉；`DESIGN.md` 的 PGF 核对记录与代码量
+快照移到 `docs/design/12-pgf-check.md`、`13-code-size.md`，两篇加目录，§2.7 与「刻意不跟 TikZ 的
+地方」互相指路。代码一行没动，两篇各约 2,900 行。
 
-- 规范那边 37 条：`Item` / `Style` / `Place` / `Figure` 的类型清单、`arc` 的注释、圆角、`-o`、
-  §4.1 的 SVG 属性白名单、`arrow=` 的语句表、`name=` 的七种、默认墨、`clip=`、`row`、`math` 的键、
-  `label=` 的角度、layer 的五条约束、行列号的规则、round-trip、诊断样例、`each` 的嵌套、`anchor=`
-  的十五个词、`corner=` 的 θ、`thick` 的真值、`shadowscale` 的初值、梯形的下边宽。每一条都先实测
-  再改；实测的命令与输出在台账末尾。
-- 设计那边 16 条：`meet` 收三种、十五个词、七种边框、`face` 在 `Part`、两处「下一节」、`tips=` 的
-  四个写法、默认墨补四条、`||` 拆成两行、`anchor=` 补 `mid` 三种、留下的末端补 `spline`、「四处
-  偏差」、「八处逐项对照」、行数与最大文件重数。
-- 验收：`cargo fmt --check` 与 `cargo clippy --all-targets` 退出码 0，`cargo test` 81 个 suite、
-  1217 passed。台账记着每条的代码行号与实测数。
+- 验收：`cargo fmt --check` 与 `cargo clippy --all-targets` 退出码 0（Windows 增量锁的 `os error 5`
+  是环境噪音），`cargo test` 81 个 suite、1217 passed。
 
-这一份只写会变的：停在哪、还差什么、下一轮先做哪一件。能画什么看 `docs/HELIXLANG.md`，
-取舍的理由与十二份的分界看 `docs/DESIGN.md`，手册 13–17 章逐例的账看
-`docs/design/09-chapter-account.md`，接手入口是 `AGENTS.md`。仓库没有远端，commit 号看
-`git log -1`。
+这一份只写会变的：停在哪、还差什么、下一轮先做哪一件。能画什么看 `docs/HELIXLANG.md`，取舍的理由
+与十二份的分界看 `docs/DESIGN.md`，手册 13–17 章逐例的账看 `docs/design/09-chapter-account.md`，
+接手入口是 `AGENTS.md`。仓库没有远端，commit 号看 `git log -1`。
 
 ## 还差什么
 
-没有待办。尖与文档两路都收在这一轮了；剩下的都在下面「判过的」里。要再开一件，先得有一个新的
-判据——某支尖在手册上量出来与这里差多少、或哪条语法与 `HELIXLANG.md` 对不上——否则就是在判过的
-条目上重走一遍。文档这一边，`docs/design/11-spec-review.md` 的 53 条已改完，那份是记录，改完就
-冻结，不再往里加。
+没有待办。要再开一件，得有一个新判据——某支尖在手册上量出来与这里差多少、或哪条语法与
+`HELIXLANG.md` 对不上。`11-spec-review.md` 的 53 条已改完，那份是记录，冻结不再往里加。
 
 ## 判过的，别再开
 
-- **`end` 不是 `Triangle` 的别名**：两套数、两条来路，理由在 `DESIGN.md` 的「默认那一支」。要改成
-  别名，就是换掉所有默认箭头的图，那得有一个比"两个名字合一"更重的理由。
-- **实心尖的裁量不照库里的 `.25·线宽`**：那一条与摆位绑在一起，不只是个数。摆位要沿曲线退
-  `cut` 那么多，裁得多就退得多，弯端上的尖就歪。要照库里的数，得先把 `seats` 走的那一段与线端
-  的裁量拆成两件事，那是另一轮的事。`Circle` 也在这条里：实心的它停在 `covered` 算出的那一点，
-  不照库里 `length − 0.5·线宽`，差的半条线宽埋在圆里。
-- **弯端上的尖歪一两度**：`bend (0,0) (10,0) angle=60` 量到 2°（`tests/arrows.rs` 的容差因此是
-  0.03），根子同上——`tips::seats` 从裁过的端点沿 `geom::curvature` 的半单位平均走回来，走得
-  越长差得越多。
-- **13–17 章的账到此为止**：剩下的 33 例判过不做。13 章 2 例、14 章 16 例早先判过；15 章外部
-  图片 1 例、16 章 `arrows={[bend]}` 作用域 1 例、17 章动画与 `remember picture` / `current
-  page` / `foreach` 自己 / `node halign header` / 非线性变换共 13 例，按「13–17 全例覆盖不是
-  目标」判过不做。`09` 里的数仍是能画/不能画的事实，不是待办；这条判据写在 `DESIGN.md` 的
-  「刻意不跟 TikZ 的地方」开头。
-- **教程 05 判过不做**：mindmap、日历、背景整篇不画。自动摆位（`grow cyclic` 与 `sibling
-  angle`）与日历库各占不跟表里的一行（「布局」与「数据与绘图」），概念之间那条渐变连接
-  （`circle connection bar`）属装饰那一路；折行、`shadow`、`group clip=` 加渐变背景都画得出，
-  剩下的不够单独成篇。理由在 `docs/tutorials/README.md` 那张表下面。
-- **另几个输出模型**：整页淡出、图案库其余十五种的理由在 `DESIGN.md` 的「刻意不跟 TikZ 的
-  地方」；`decorations` 的通用机制不在那张表里，理由在「引脚上的蛇形」那一节。都没有图要。
-- **结构上的四件**（`DESIGN.md`「源码的分工」末尾）：`Tip` 留 `ir`（搬走要让 `ir::Heads` 反过来
-  取 `tips::Tip`）；`parse.rs` 与 `vars.rs` 不按行数拆；`coords.rs` 不按 CeTZ 分三份；一条路径
-  不照 PGF 分成构造、加工、使用三段。`compile/` 的 `use` 已是精确清单，别再换回 glob。
-- **库里有、这里不画的尖**（`Straight Barb`、`Arc Barb`、`Tee Barb`、`Rectangle`、`Ellipse`
-  等）：名字不收，写出来报"不认识"，不拿相近的一支顶上（`DESIGN.md`「老式的那支倒钩」末段）。
-  `Bar`/`Bracket` 的尺寸照 `Tee Barb` 改了，名字仍不收。
+- **`end` 不是 `Triangle` 的别名**：两套数、两条来路（`DESIGN.md`「默认那一支」）。合并等于换掉
+  所有默认箭头的图。
+- **实心尖的裁量不照库里的 `.25·线宽`**：摆位要沿曲线退 `cut`，裁多少退多少，弯端上的尖会歪；
+  `Circle` 也在这条里。
+- **弯端上的尖歪一两度**：`tests/arrows.rs` 的容差 0.03 由此来；`tips::seats` 从裁过的端点沿
+  `geom::curvature` 走回来。
+- **13–17 章的账到此为止**：33 例判过不做，数仍是事实不是待办；判据在 `DESIGN.md`「刻意不跟
+  TikZ 的地方」开头。
+- **教程 05 判过不做**：mindmap、日历、背景整篇不画；理由在 `docs/tutorials/README.md` 的表下。
+- **另几个输出模型**：整页淡出、图案库其余十五种、`decorations` 的通用机制，都没有图要。
+- **结构上的四件**（`DESIGN.md`「源码的分工」末尾）：`Tip` 留 `ir`；`parse.rs` 与 `vars.rs` 不按
+  行数拆；`coords.rs` 不分三份；一条路径不分构造、加工、使用三段。
+- **库里有、这里不画的尖**：名字不收，写出来报"不认识"；`Bar` / `Bracket` 的尺寸照 `Tee Barb`，
+  名字仍不收。
 
 ## 下一轮先做哪一件
 

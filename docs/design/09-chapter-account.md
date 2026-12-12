@@ -230,7 +230,7 @@ percent` 加黑到更黑的坡），再加一条 `text`；两个按钮各四句�
   两版上的路径数据逐字节相同，差的只是 `viewBox`（`DESIGN.md` 的「尖是独一份的墨」）。
 - `shading=` 3 例（第 183 页，`:966-970`）画得出：`axis`、`radial`、`ball` 各一条坡，逐点
   对过面板（`tests/shading.rs` 的 `the_three_panels_on_page_183_are_one_figure` 钉着三条
-  定义，量法在 `DESIGN.md` 的「三种坡」与核对记录）。
+  定义，量法在 `DESIGN.md` 的「三种坡」与 `12-pgf-check.md`）。
 - `Fill Pattern` 3 例（第 180 页）画得出：前两例是同一个圆铺点子、同一个矩形铺五角星，第二
   例换成 `patterncolor=` 的两种颜色。第三例的路径是「左壁、半圆顶、右壁」再加一条底边，
   一条语句装不下（`arc` 是独立的一句，不在 `line` 的步子表里），但那张画的面本来就是「矩形
