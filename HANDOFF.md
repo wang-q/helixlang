@@ -1,14 +1,13 @@
 # 交接
 
-截至 2026-12-12。停在「`AGENTS.md` 重排与拆分计划」这一轮：照本机其他仓库共用的骨架重写了
-`AGENTS.md`（语言规则、核心工作原则、必须遵守、禁止、项目概览、构建与运行、架构、关键约定、
-开发工作流、测试约定、Git 工作流、文档维护），项目特有的条目原样保留；`src/compile.rs` 的拆分
-计划写进 `docs/design/11-compile-split.md`，待审、未动代码。上一轮的文档定点改动已经提交。代码
-没动，13–17 章那本账一例未动。仓库没有远端，commit 号看 `git log -1`。
+截至 2026-12-12。停在「`src/compile.rs` 拆成 `src/compile/` 九份」这一轮：逐块搬到
+`coords`/`style`/`text`/`bounds`/`marks`/`decorate`/`stroke`/`shapes`，`emit_shape` 按十八条
+臂拆成 `emit_*`，`apply_style_keys` 按取键顺序拆成四段；每一步一个提交，诊断文字与图都没变。
+代码的逻辑一行没改；13–17 章那本账一例未动。仓库没有远端，commit 号看 `git log -1`。
 
 这一份只写会变的：停在哪、还差什么、下一轮先做哪一件。能画什么看 `docs/HELIXLANG.md`，
-取舍的理由看 `docs/DESIGN.md`，手册那五章逐例的账看 `docs/design/09-chapter-account.md`，
-接手入口是 `AGENTS.md`。
+取舍的理由与九份的分界看 `docs/DESIGN.md`，手册那五章逐例的账看
+`docs/design/09-chapter-account.md`，接手入口是 `AGENTS.md`。
 
 ## 还差什么
 

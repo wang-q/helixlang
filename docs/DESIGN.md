@@ -2673,3 +2673,23 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 空节点在两边都得写出来（TikZ 写 `\node [p1] [point] {}`，我们写 `point … name=p1`），
 省下的只有链的那几行，反过来每个节点要自己写 `size=` / `font=` / `face=`，而 TikZ 一句
 `[nonterminal]` 就带上了。口径上 TikZ 那边算进了三个只给这张图用的 `\tikzset`。
+
+## 源码的分工
+
+`src/compile/` 分九份，按一条语句从读到画的位置分：`mod.rs` 是入口与四条 pass
+（`declare`/`collect`/`emit`/`frame`），`coords.rs` 放坐标与一条路径的几何，`style.rs` 读样式键，
+`text.rs` 排字与框，`bounds.rs` 量墨与区域，`marks.rs` 摆标注与钉，`decorate.rs` 在一条路径上再
+画一层，`stroke.rs` 画描边、圆周与角，`shapes.rs` 装 `emit_shape` 的十八个 `emit_*`。
+
+分界按依赖方向定。`coords` 与 `style` 只用 `ir`/`geom`/`parse`，`text` 用它们，`bounds` 再用
+`text`，`marks`/`decorate`/`stroke` 在那之上，`shapes` 在最后。`At` 与 `Crossable` 因此放在
+`coords`：角的算法与描边都要用，放在 `marks` 会让 `stroke` 反过来依赖 `marks`。`Keys` 的
+`anchor`/`valign`/`hang` 放在 `text`，它们答的是 `VAlign` 与 `Hang`，留在 `style` 会让两处互相
+依赖。
+
+单文件上限 2,400 行，现在最大的是 `shapes.rs` 2,343 行。除 `emit_*` 家族与 `push_marks` 没有
+超过 200 行的函数；`push_marks` 225 行是写明的例外，标注、钉与框在同一趟 `for` 里走。
+`apply_style_keys` 依次取二十二个键，这个顺序就是报错的顺序，拆成四段后仍按原序调用。
+
+固有方法的可见性随定义所在的模块走，不随类型：搬到子模块的方法都带 `pub(super)`，否则
+`mod.rs` 连 `self.run` 都调不到。
