@@ -2677,8 +2677,8 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 ## 源码的分工
 
 `src/compile/` 分十二份，按一条语句从读到画的位置分：`mod.rs` 是入口与四条 pass
-（`declare`/`collect`/`emit`/`frame`），`coords.rs` 放坐标与一条路径的几何，`style.rs` 放样式与
-`Keys` 的类型，`keys.rs` 从语句上取键并列出 `KEY_NAMES`，`text.rs` 排字与框，`bounds.rs` 量墨与
+（`declare`/`collect`/`emit`/`frame`），`coords.rs` 放坐标与一条路径的几何，`style.rs` 放样式、
+`Keys` 的类型与 `KEY_NAMES`，`keys.rs` 从语句上取键，`text.rs` 排字与框，`bounds.rs` 量墨与
 区域，`marks.rs` 摆标注与钉，`decorate.rs` 在一条路径上再画一层，`stroke.rs` 画描边、圆周与角，
 `corners.rs` 求一个框的两个角，`grid.rs` 算 lattice 的相位、线数与线，`shapes.rs` 装 `emit_shape`
 的十七个 `emit_*`。
@@ -2690,15 +2690,17 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 `stroke` 反过来依赖 `marks`。`Keys` 的 `anchor`/`valign`/`hang` 放在 `text`，它们答的是
 `VAlign` 与 `Hang`，留在 `style` 会让两处互相依赖。
 
-`Keys` 这个类型留在 `style`，取键的十三个方法在 `keys`：固有方法不需要 import，`style` 调
-`keys.num()` 不必加一句 `use`，两个模块之间于是只有 `keys` 到 `style` 一条边。若把类型也搬进
-`keys`，`keys` 要取 `style` 的 `color_of`、`style` 又要取 `keys` 的类型，方向就反了一边。
+`Keys` 这个类型与 `KEY_NAMES` 留在 `style`，取键的十三个方法在 `keys`：固有方法不需要 import，
+`style` 调 `keys.num()` 不必加一句 `use`，两个模块之间于是只有 `keys` 到 `style` 一条边。
+若把类型也搬进 `keys`，`keys` 要取 `style` 的 `color_of`、`style` 又要取 `keys` 的类型，
+方向就反了一边。
 
 方向写在各文件头部的 `use` 里：`crate::` 与 `super::` 分开列，`super::<模块>::` 说出名字属于
-哪一份，`bounds` 顶上就写着 `use crate::{geom, tips};`。`mod.rs` 自己只留 `use self::<模块>::*`，
-收拢四条 pass 要用的东西。它仍是约定，编译器只查名字找不找得到，不查谁不该依赖谁。
+哪一份，`bounds` 顶上就写着 `use crate::{geom, tips};`。`mod.rs` 对子模块只留
+`use self::<模块>::*`，其余由 `crate::` 与 `parse::` 直接列出，收拢四条 pass 要用的东西。它仍是
+约定，编译器只查名字找不找得到，不查谁不该依赖谁。
 
-单文件上限 2,400 行，现在最大的是 `shapes.rs` 1,706 行。除 `emit_*` 家族与 `push_marks` 没有
+单文件上限 2,400 行，现在最大的是 `shapes.rs` 1,716 行。除 `emit_*` 家族与 `push_marks` 没有
 超过 200 行的函数；`push_marks` 225 行是写明的例外，标注、钉与框在同一趟 `for` 里走。
 `apply_style_keys` 依次取二十三个键，这个顺序就是报错的顺序，拆成四段后仍按原序调用。
 

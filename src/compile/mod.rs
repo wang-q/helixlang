@@ -25,7 +25,7 @@ pub(crate) use self::bounds::item_bounds;
 use self::bounds::*;
 use self::coords::*;
 use self::decorate::*;
-pub use self::keys::KEY_NAMES;
+pub use self::style::KEY_NAMES;
 use self::style::*;
 use self::text::*;
 

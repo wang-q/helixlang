@@ -1,122 +1,14 @@
-//! Reading the keys off a statement, and the list of every name the language
-//! accepts.
+//! Reading the keys off a statement.
 //!
 //! `Keys` is a cursor over the key list: `take` removes what it returns, so a
 //! repeat of a key is a style overriding a statement rather than an unknown key.
 //! The type itself is in `style.rs` with the struct's fields; inherent methods
-//! need no import, so this module depends on `style` and nothing depends back.
+//! need no import, so this module depends on `style`.
 
 use super::style::{Keys, color_of};
 use crate::font::{Cut, Face};
 use crate::ir::Rgba;
 use crate::parse::{Coord, Diag, Key, Value};
-
-/// Every key the language accepts, for the "did you mean" hint.
-///
-/// `report_leftovers` also uses this to tell a real key on the wrong statement
-/// ("键 X 不能用在这条语句上") from a typo ("未知的键 X，是不是 Y？"). A key
-/// that is accepted somewhere but absent here gets the wrong message and can
-/// even pick a bogus neighbour, so the list has to cover every reader, including
-/// the ones in `node_in` and the loops that drop shape keys after reading them.
-pub const KEY_NAMES: [&str; 97] = [
-    "stroke",
-    "fill",
-    "pattern",
-    "patterncolor",
-    "shading",
-    "width",
-    "dash",
-    "arrow",
-    "tips",
-    "cap",
-    "join",
-    "miterlimit",
-    "double",
-    "core",
-    "centers",
-    "shadeangle",
-    "fillrule",
-    "opacity",
-    "anchor",
-    "valign",
-    "size",
-    "color",
-    "mono",
-    "name",
-    "style",
-    "at",
-    "rotate",
-    "borderrotate",
-    "scale",
-    "shape",
-    "corner",
-    "gap",
-    "phase",
-    "depth",
-    "mode",
-    "support",
-    "inline",
-    "display",
-    "sloped",
-    "upsidedown",
-    "above",
-    "below",
-    "pad",
-    "fit",
-    "bg",
-    "inset",
-    "text",
-    "math",
-    "font",
-    "align",
-    "cut",
-    "face",
-    "textwidth",
-    "textheight",
-    "textdepth",
-    "lower",
-    "lowermath",
-    "lowerfont",
-    "lowercut",
-    "lowerface",
-    "lowercolor",
-    "min",
-    "minw",
-    "minh",
-    "outersep",
-    "split",
-    "wave",
-    "zigzag",
-    "angle",
-    "out",
-    "in",
-    "looseness",
-    "outloose",
-    "inloose",
-    "mindist",
-    "apex",
-    "bendpos",
-    "height",
-    "dashphase",
-    "dashexpand",
-    "clip",
-    "label",
-    "labelmath",
-    "labeldistance",
-    "pin",
-    "pinmath",
-    "pindistance",
-    "pinedge",
-    "snake",
-    "prelength",
-    "shorten",
-    "shadow",
-    "shadowscale",
-    "fading",
-    "fadingangle",
-    "draw",
-    "absolute",
-];
 
 impl Keys {
     pub(super) fn new(items: Vec<Key>) -> Self {

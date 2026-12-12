@@ -7,7 +7,7 @@ use super::style::{
     width_of,
 };
 use super::text::{
-    Align, Hang, Justified, LabelLine, Node, NodeBody, Part, Patch, VAlign, anchor_pair,
+    Align, Justified, LabelLine, Node, NodeBody, Part, Patch, VAlign, anchor_pair,
     anchor_span, box_shape, edge, half_ex, inward, inward_y, stretches, toward,
 };
 use super::{Compiler, line_gap, shape_word};
@@ -218,19 +218,6 @@ pub(super) struct MarkOpts {
 /// is `gray` (`tikz.code.tex:1559`); this palette's gray is the dim text ink.
 pub(super) fn text_dim() -> Rgba {
     palette::get("text_dim").unwrap_or_else(palette::text)
-}
-
-/// The words a box may hang by: the nine compass words, and the three that name
-/// a baseline. One table for both, so `anchor=base_west` and `(a.base_west)`
-/// cannot drift apart.
-pub(super) fn hang_word(word: &str) -> Option<Hang> {
-    if let Some(sx) = Shape::base_sign(word) {
-        return Some(Hang::Base(sx));
-    }
-    if let Some(sx) = Shape::mid_sign(word) {
-        return Some(Hang::Mid(sx));
-    }
-    Shape::sign(word).map(|(sx, sy)| Hang::Corner(sx, sy))
 }
 
 impl Compiler {

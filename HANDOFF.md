@@ -1,8 +1,8 @@
 # 交接
 
 截至 2026-12-12。「源码组织」这一轮收尾了：`Shape` 与 `ShapeKind` 从 `ir.rs` 搬到 `src/shape.rs`，
-`compile/shapes.rs` 的求角与 `grid` 拆成 `corners.rs`、`grid.rs`，`mod.rs` 的取键与 `KEY_NAMES`
-搬到 `keys.rs`，`compile/` 从九份到十二份。代码逻辑一行没改，13–17 章那本账一例未动；
+`compile/shapes.rs` 的求角与 `grid` 拆成 `corners.rs`、`grid.rs`，`mod.rs` 的取键方法搬到
+`keys.rs`，`KEY_NAMES` 留在 `style.rs`，`compile/` 从九份到十二份。代码逻辑一行没改，13–17 章那本账一例未动；
 计划笔记已并入 `DESIGN.md` 并删掉。仓库没有远端，commit 号看 `git log -1`。
 
 这一份只写会变的：停在哪、还差什么、下一轮先做哪一件。能画什么看 `docs/HELIXLANG.md`，
@@ -13,7 +13,7 @@
 
 - **结构这一轮做完了**：`Tip` 留 `ir` 是判过不做（搬走要让 `ir::Heads` 反过来取 `tips::Tip`），
   理由在 `DESIGN.md`「源码的分工」末尾。`compile/` 十一个子模块的 `use super::*` 换成了精确
-  清单，`crate::` 与 `super::<模块>::` 分开列；`mod.rs` 只留 `use self::x::*`。别再当缺口开。
+  清单，`crate::` 与 `super::<模块>::` 分开列；`mod.rs` 对子模块只留 `use self::x::*`。别再当缺口开。
 - **16 章还剩 1 例**：`arrows={[bend]}` 的作用域，源码里就是一个 `...`，没有图。
 - **13 章剩下的两条都判过不做**：自定义坐标系（1）、`name intersections` 的通用版（1）。
 - **14 章剩下的十六项**：`insert path` / `append after command`（2）、`svg`（1）、`every to` /

@@ -1,7 +1,6 @@
 //! Words: boxes, line breaking, anchors, and the runs they are set in.
 
 use super::coords::{Lines, Xf};
-use super::marks::hang_word;
 use super::style::Keys;
 use super::{Compiler, line_gap};
 use crate::font::{Cut, Face, Font};
@@ -192,6 +191,19 @@ pub(super) enum Hang {
     Base(f32),
     /// `mid`, `mid_west` or `mid_east`: the same, one line higher.
     Mid(f32),
+}
+
+/// The words a box may hang by: the nine compass words, and the three that name
+/// a baseline. One table for both, so `anchor=base_west` and `(a.base_west)`
+/// cannot drift apart.
+pub(super) fn hang_word(word: &str) -> Option<Hang> {
+    if let Some(sx) = Shape::base_sign(word) {
+        return Some(Hang::Base(sx));
+    }
+    if let Some(sx) = Shape::mid_sign(word) {
+        return Some(Hang::Mid(sx));
+    }
+    Shape::sign(word).map(|(sx, sy)| Hang::Corner(sx, sy))
 }
 
 impl BoxKeys {
