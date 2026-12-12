@@ -2,6 +2,8 @@
 
 ## Unreleased - ReleaseDate
 
+## 0.1.0 - 2026-12-12
+
 ### New Features
 - **The language**: coordinates (cartesian, polar, relative, named), `key=value` options, `let` and `$( … )` arithmetic, `$variables`, and the `each` / `for` / `count` / `sort` / `item` forms over runs.
 - **Shapes**: `rect`, `circle`, `ellipse`, `arc`, `wedge`, `line`, `curve`, `spline`, `bend`, `parabola`, `brace`, `row`, `grid`, `point` and `tree`, with one box model for `rect` / `circle` / `ellipse` / `text` / `grid`; `fit` boxes; `name=` plus fifteen anchors; `group`, `layer`, `style`, `paths`, `clip`, `trim` and `meet`.

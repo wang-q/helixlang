@@ -1,20 +1,113 @@
-# HelixLang
+<p align="center">
+  <img src="assets/readme/hero.svg" width="100%" alt="HelixLang: describe a figure in a few lines of text and get an SVG with typeset math, no TeX. Beside the title, five lines of .hxs source and the unit-circle figure they draw.">
+</p>
 
-[![Build](https://github.com/wang-q/helixlang/actions/workflows/build.yml/badge.svg)](https://github.com/wang-q/helixlang/actions/workflows/build.yml)
-[![Publish](https://github.com/wang-q/helixlang/actions/workflows/publish.yml/badge.svg)](https://github.com/wang-q/helixlang/actions/workflows/publish.yml)
-[![codecov](https://codecov.io/gh/wang-q/helixlang/branch/main/graph/badge.svg)](https://codecov.io/gh/wang-q/helixlang)
+<p align="center">
+  <a href="https://github.com/wang-q/helixlang/actions/workflows/build.yml"><img src="https://github.com/wang-q/helixlang/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+  <a href="https://github.com/wang-q/helixlang/actions/workflows/publish.yml"><img src="https://github.com/wang-q/helixlang/actions/workflows/publish.yml/badge.svg" alt="Publish"></a>
+  <a href="https://codecov.io/gh/wang-q/helixlang"><img src="https://codecov.io/gh/wang-q/helixlang/branch/main/graph/badge.svg" alt="codecov"></a>
+</p>
 
-A small declarative figure language. A `.hxs` file compiles to an IR and writes
-SVG (or HTML); formulas go through [ratex](https://crates.io/crates/ratex-layout)
-and become paths, so the output has no web-font or KaTeX dependency.
+<p align="center">
+  <a href="docs/tutorials">Tutorials</a> ·
+  <a href="docs/topics">Topics</a> ·
+  <a href="docs/HELIXLANG.md">Specification</a> ·
+  <a href="docs/DESIGN.md">Design notes</a> ·
+  <a href="README.zh-CN.md">中文</a>
+</p>
+
+HelixLang is a small declarative figure language. A `.hxs` file lists
+coordinates, shapes, text and formulas; `hxs` compiles it to SVG (or HTML).
+Formulas go through [ratex](https://crates.io/crates/ratex-layout) and become
+paths, so the output has no TeX, KaTeX or web-font dependency.
 
 The crate knows nothing about any application. It has no window, no GPU and no
 application layer: geometry, text widths and line placement all come from the
 file's own `let`s and from the data a caller passes in.
 
+## Gallery
+
+Each picture is a `.hxs` file in [`docs/tutorials/`](docs/tutorials), rendered
+by `tools/svg2png.py`; `tests/tutorials.rs` keeps every one of them compiling.
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/tutorials/01-a-unit-circle.md"><img src="docs/tutorials/01-a-unit-circle.png" alt="A unit circle on a grid with the sine, cosine and tangent of 30 degrees drawn in three colours, and a card of the three formulas"></a></td>
+    <td width="50%"><a href="docs/tutorials/02-a-petri-net.md"><img src="docs/tutorials/02-a-petri-net.png" alt="Two Petri nets on rounded panels joined by a snaked arrow captioned: replacement of the capacity by two places"></a></td>
+  </tr>
+  <tr>
+    <td><b>Unit circle</b> · <code>let</code>, grid, wedge, formulas</td>
+    <td><b>Petri net</b> · nodes, bent edges, tokens, <code>wave=</code></td>
+  </tr>
+  <tr>
+    <td><a href="docs/tutorials/03-euclids-elements.md"><img src="docs/tutorials/03-euclids-elements.png" alt="Euclid's Proposition I: an equilateral triangle built on two intersecting circles, beside the proposition text"></a></td>
+    <td><a href="docs/tutorials/03b-euclids-second.md"><img src="docs/tutorials/03b-euclids-second.png" alt="Euclid's Proposition II: circles, extended lines and labelled points beside the full proof, with key words in colour"></a></td>
+  </tr>
+  <tr>
+    <td><b>Euclid I</b> · circle intersections (<code>meet</code>)</td>
+    <td><b>Euclid II</b> · a circle meeting a line, text in several inks</td>
+  </tr>
+  <tr>
+    <td colspan="2"><a href="docs/tutorials/04-diagrams-as-simple-graphs.md"><img src="docs/tutorials/04-diagrams-as-simple-graphs.png" alt="A syntax diagram for an unsigned number: rounded and square boxes joined by bent arrows"></a></td>
+  </tr>
+  <tr>
+    <td colspan="2"><b>Syntax diagram</b> · rounded boxes, bent paths, serif and mono faces</td>
+  </tr>
+</table>
+
+## A first look
+
+The unit circle starts from two numbers; every coordinate after them is a
+`$( … )` expression over the file's own `let`s. An excerpt of
+[`01-a-unit-circle.hxs`](docs/tutorials/01-a-unit-circle.hxs):
+
+```text
+let cx = 250;
+let cy = 270;
+let r = 130;
+let deg = 30;
+let c = $( cos($deg) );
+let s = $( sin($deg) );
+let px = $( $cx + $r * $c );            // the point at 30° on the circle
+let py = $( $cy + $r * $s );
+
+point ($cx, $cy) name=o;
+point ($px, $py) name=p;
+point ($px, $cy) name=f;
+circle (o) r=$r stroke=text_secondary width=1.2;
+line (o) (f) stroke=accent width=3 cap=round;      // cosine
+line (f) (p) stroke=miss width=3 cap=round;        // sine
+math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
+```
+
+Coordinates are logical pixels with y pointing up. `accent`, `miss` and
+`text_secondary` are names from the built-in palette.
+
+## How it works
+
+<p align="center">
+  <img src="assets/readme/pipeline.svg" width="100%" alt="A .hxs file goes through parse, calc and compile into one flat IR, written out as SVG or HTML. Compile measures text from font tables and sets formulas with ratex. tools/svg2png.py and tools/svg2pdf.py turn the SVG into PNG or PDF.">
+</p>
+
+`parse` reads the statements, `calc` folds `let` and `$( … )` into numbers, and
+`compile` resolves styles, names and anchors into one flat IR. The SVG and the
+HTML writer both read that IR. Text is measured from the font's own tables, and
+formulas are set by ratex while the figure compiles, so a formula's width,
+ascent and descent are known when it is placed.
+
 ## Installation
 
 Current release: 0.1.0
+
+> [!NOTE]
+> 0.1.0 is being prepared and is not on crates.io yet. Until it is, build from
+> a clone of the repository. The crate needs Rust 1.97.1 or newer.
+
+```console
+$ cargo install --path .      # from a clone: the `hxs` command
+```
+
+Once the release is published:
 
 ```console
 $ cargo install helixlang     # the `hxs` command
@@ -34,6 +127,29 @@ $ hxs figures/tree.hxs --font face.ttf # measure text in another face
 $ hxs --help
 ```
 
+The examples in `figures/` are the shortest way to see each feature.
+
+## Learn the language
+
+The documentation under `docs/` is written in Chinese.
+
+- **[Tutorials](docs/tutorials)** walk four of the TikZ manual's five tutorials
+  in the manual's order; chapter 3 gets two entries, one per proposition. Each
+  entry is three files with one stem: a `.md` that explains, the `.hxs` it talks
+  about, and a `.png` preview. The fifth, a mind map with a calendar and a
+  gradient background, is judged not worth drawing.
+  [`docs/tutorials/README.md`](docs/tutorials/README.md) is the index: the status
+  of each, the abilities it asked for, and the reason the fifth is not drawn.
+- **[Topics](docs/topics)** cover the chapters of the manual that are reference
+  rather than narrative: coordinates, paths, arrows, nodes. One page per subject;
+  each example is a few lines of code and the picture they draw, with a grid
+  behind it to be counted. The picture is written into the page from the code
+  above it, and `tests/topics.rs` fails when the two drift apart.
+  `tools/preview.py` lays a page's figures out side by side.
+- **[`docs/HELIXLANG.md`](docs/HELIXLANG.md)** is the grammar and the rules.
+- **[`docs/DESIGN.md`](docs/DESIGN.md)** holds the decisions behind them: why a
+  rule is what it is, and what TikZ does instead.
+
 ## PNG
 
 `hxs` writes SVG and HTML, not PNG. A PNG is a rasterisation of the SVG, and the
@@ -46,11 +162,17 @@ dependency: `tools/svg2png.py` asks a headless Edge or Chrome to render the SVG 
 $ python tools/svg2png.py figures/tree.hxs        # → figures/tree.png, 2×
 $ python tools/svg2png.py figures/tree.svg -o out/tree.png
 $ python tools/svg2png.py a.hxs b.svg -o out/ --scale 3
+$ python tools/svg2png.py figures/tree.hxs --engine resvg   # no browser
 ```
 
 It finds the browser itself (Edge on Windows, Chrome or Chromium elsewhere; pass
-`--browser` if yours lives somewhere unusual). By hand it is one call (the
-executable is `msedge` on Windows, `google-chrome` or `chromium` elsewhere):
+`--browser` if yours lives somewhere unusual).
+
+<details>
+<summary>Doing it by hand, and why the window size matters</summary>
+
+By hand it is one call (the executable is `msedge` on Windows, `google-chrome`
+or `chromium` elsewhere):
 
 ```console
 $ msedge --headless=new --force-device-scale-factor=2 \
@@ -60,6 +182,11 @@ $ msedge --headless=new --force-device-scale-factor=2 \
 The window must equal the SVG's `width` and `height`: a browser lays an SVG out as
 a document, so a wider window leaves a margin and a narrower one crops. That is
 also why the script reads the size from the SVG instead of asking you for it.
+
+</details>
+
+<details>
+<summary>The resvg engine</summary>
 
 `--engine resvg` does the same job with [resvg](https://github.com/linebender/resvg)
 instead: no window, no desktop, which is what a build box has. It is not the better
@@ -77,9 +204,7 @@ finding no face at all, writes the picture with the labels missing, exits 0, and
 says `No match for` on stderr only — `tools/resvg.py` treats that line as a
 failure, since a diagram without its labels still looks like a diagram.
 
-```console
-$ python tools/svg2png.py figures/tree.hxs --engine resvg
-```
+</details>
 
 ## PDF
 
@@ -96,6 +221,9 @@ $ python tools/svg2pdf.py docs/topics/coordinates.md -o out/cards/
 The page is the figure: one unit is one pixel is 0.75 pt, no margin, so a 640×400
 figure becomes a 480×300 pt page and `\includegraphics` needs no scaling. One
 figure, one page; several figures, several files, as with the PNG step.
+
+<details>
+<summary>The krilla engine</summary>
 
 `--engine krilla` writes the page without a browser, for a CI runner or a
 container. It needs one build first, and then runs like the other engines:
@@ -117,36 +245,7 @@ vector and carry their type, and neither puts a picture in the file. A pixel
 test stays on the PNG: two pages that differ in the second decimal of a point
 are not what such a test compares.
 
-## Tutorials
-
-[`docs/tutorials/`](docs/tutorials) walks four of the manual's five tutorials in
-the manual's order, one entry per tutorial — chapter 3 gets two, its two
-propositions: a `.md` that explains, the `.hxs` it
-talks about, a `.png` preview — same stem, three files. The fifth, a mind map
-with a calendar and a gradient background, is judged not worth drawing. The first
-one builds a single figure from a blank canvas to a compiled SVG: coordinates,
-styles, layers, `let`, a grid whose step is the radius, a circle and a wedge,
-tick labels wearing their own ground (`bg=`), text and formulas side by side.
-The second draws the manual's whole Petri net: two nets on fitted, rounded
-panels, edges that stop on a shape's border instead of its centre, tokens placed
-by the petri library's own table, a snaked arrow (`wave=`) with a three-line
-caption whose two words wear another ink (`[capacity]{color=miss}`).
-[`docs/tutorials/README.md`](docs/tutorials/README.md) is the index: the status
-of each, the abilities it asked for, and the reason the fifth is not drawn.
-`tests/tutorials.rs` keeps every tutorial compiling and every figure next to its
-prose.
-
-## Topics
-
-[`docs/topics/`](docs/topics) is the other format, for the chapters of the manual
-that are reference rather than narrative: coordinates, paths, arrows, nodes.
-One page per subject, each example a few lines of code and the picture those
-lines draw, with a grid behind it to be counted.
-
-The picture is not pasted: it is written into the page from
-the code above it, and `tests/topics.rs` fails when the two drift apart, so a stale
-figure cannot survive a `cargo test`. `tools/preview.py` lays a page's figures out
-side by side, and screenshots them, when the point is to compare them at once.
+</details>
 
 ## As a library
 
@@ -168,7 +267,37 @@ never touches variables or faces does not have to mention them. `compile`
 returns `Result<Figure, Vec<Diag>>`: a figure or every diagnostic that
 stopped it.
 
+## Fonts
+
+Text is measured from font bytes: `Font::from_bytes` reads `head` (units per
+em), `hhea` (ascent and descent) and `cmap`/`hmtx` (advances). There is no
+generated metrics table. Kerning is not modelled: a run is the sum of advances,
+which is a few thousandths of an em wider than a shaping renderer draws.
+
+The built-in face is `assets/fonts/NotoSansSC-ascii.ttf`, a 95-glyph printable
+ASCII subset of Noto Sans SC (SIL OFL 1.1, see `assets/fonts/OFL-Noto.txt`). A
+character the face has no glyph for falls back to one em (0.55 em for ASCII),
+which is what CJK ideographs measure anyway.
+
+<details>
+<summary>Bold, italic and the eight subsets</summary>
+
+Eight subsets in all, four cuts of two families; `tools/make_font_subset.py`
+rebuilds them. Bold is the same family at weight 700. Italic is a different
+family — `Arimo-ascii-italic.ttf` and `Tinos-ascii-italic.ttf` — because neither
+CJK family has an italic face, and a renderer left to invent one differs from
+the next renderer: the browser slants it, resvg sets it upright. Arimo and Tinos
+are Arial Italic and Times New Roman Italic advance for advance, so a leaning
+run measured from these files is drawn at that width wherever those faces exist;
+Chinese characters in such a run stay in the upright family. Licences:
+`OFL-Arimo.txt`, `OFL-Tinos.txt`.
+
+</details>
+
 ## What is in the box
+
+<details>
+<summary>Source, examples, tests and tools</summary>
 
 - `src/parse.rs` — the DSL parser, `src/vars.rs` — `$( … )` arithmetic and
   sentence holes, `src/compile/` — IR building, `src/svg.rs` — the writer.
@@ -185,35 +314,10 @@ stopped it.
   not ship); `tools/figures.py`, `tools/shot.py`, `tools/resvg.py` and
   `tools/svgpdf.py` are what those share; `tools/make_font_subset.py` — rebuilds
   the built-in faces; `tools/svg-pdf/` — the krilla writer, a crate of its own.
+- `assets/readme/` — the pictures on this page, and their Chinese versions
+  for [`README.zh-CN.md`](README.zh-CN.md).
 
-The grammar and the rules are in [`docs/HELIXLANG.md`](docs/HELIXLANG.md); the
-decisions behind them — why a rule is what it is, and what TikZ does instead —
-are in [`docs/DESIGN.md`](docs/DESIGN.md). The examples in `figures/` are the
-shortest way to see each feature.
-
-## Fonts
-
-Text is measured from font bytes: `Font::from_bytes` reads `head` (units per
-em), `hhea` (ascent and descent) and `cmap`/`hmtx` (advances). There is no
-generated metrics table.
-
-The built-in face is `assets/fonts/NotoSansSC-ascii.ttf`, a 95-glyph printable
-ASCII subset of Noto Sans SC (SIL OFL 1.1, see `assets/fonts/OFL-Noto.txt`). A
-character the face has no glyph for falls back to one em (0.55 em for ASCII),
-which is what CJK ideographs measure anyway.
-
-Eight subsets in all, four cuts of two families; `tools/make_font_subset.py`
-rebuilds them. Bold is the same family at weight 700. Italic is a different
-family — `Arimo-ascii-italic.ttf` and `Tinos-ascii-italic.ttf` — because neither
-CJK family has an italic face, and a renderer left to invent one differs from
-the next renderer: the browser slants it, resvg sets it upright. Arimo and Tinos
-are Arial Italic and Times New Roman Italic advance for advance, so a leaning
-run measured from these files is drawn at that width wherever those faces exist;
-Chinese characters in such a run stay in the upright family. Licences:
-`OFL-Arimo.txt`, `OFL-Tinos.txt`.
-
-Kerning is not modelled: a run is the sum of advances, which is a few
-thousandths of an em wider than a shaping renderer draws.
+</details>
 
 ## Tests
 

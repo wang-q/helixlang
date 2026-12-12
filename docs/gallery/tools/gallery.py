@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Extract every "code block + figure" pair from docs/topics/*.md into data.js.
+
+The Markdown stays the only source of truth: this script copies the hxs block and
+the SVG that docs/topics already keeps byte-locked by tests/topics.rs. Nothing is
+compiled here, so it runs on a machine with no Rust toolchain.
+
+    $ python tools/gallery.py --src ../../helixlang-main/docs/topics
+    $ python tools/gallery.py --src ... --check      # verify only, exit 1 on drift
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+FENCE = re.compile(r"```hxs\r?\n(.*?)```", re.S)
+FIG = re.compile(r"<!-- fig ([\w.-]+) -->\r?\n(.*?)<!-- /fig -->", re.S)
+H1 = re.compile(r"^#\s+(.+?)\s*$", re.M)
+SCRIPT = re.compile(r"<script\b.*?</script>", re.S)
+
+# Learning order first; the rest alphabetical. A page not listed goes last.
+ORDER = ["coordinates", "paths", "nodes", "arrows", "readme"]
+
+STATEMENTS = set(
+    """line curve spline bend parabola brace row arc wedge rect circle ellipse grid
+       text math point meet tree group style layer spacing edges bbox trim clip paths
+       let""".split()
+)
+
+# Statements that draw something; used for the filter chips to stay meaningful.
+DRAWS = STATEMENTS - {"let", "style", "layer", "spacing", "bbox"}
+
+
+def statements_of(code):
+    """Statement words that actually appear, in first-use order."""
+    seen = []
+    for raw in code.splitlines():
+        line = raw.split("//")[0].strip()
+        if not line:
+            continue
+        m = re.match(r"[A-Za-z_]+", line)
+        if m and m.group(0) in STATEMENTS and m.group(0) not in seen:
+            seen.append(m.group(0))
+    return seen
+
+
+def title_of(text, fallback):
+    m = H1.search(text)
+    if not m:
+        return fallback
+    title = m.group(1).strip()
+    return title if len(title) <= 24 else title[:24] + "…"
+
+
+def slug_order(slug):
+    return (ORDER.index(slug) if slug in ORDER else len(ORDER), slug)
+
+
+def build(src):
+    pages, problems = [], []
+    total = 0
+    for md in sorted(Path(src).glob("*.md"), key=lambda p: slug_order(p.stem.lower())):
+        text = md.read_text(encoding="utf-8")
+        codes = FENCE.findall(text)
+        figs = FIG.findall(text)
+        if len(codes) != len(figs):
+            problems.append(
+                f"{md.name}: {len(codes)} hxs blocks vs {len(figs)} figures"
+            )
+            continue
+        items = []
+        for i, ((name, svg), code) in enumerate(zip(figs, codes), 1):
+            svg = SCRIPT.sub("", svg).strip()
+            body = code.rstrip("\n")
+            items.append(
+                {
+                    "id": f"{md.stem}-{i:02d}",
+                    "label": name,
+                    "code": body,
+                    "svg": svg,
+                    "stmts": statements_of(body),
+                    "lines": len(body.splitlines()),
+                }
+            )
+        pages.append(
+            {
+                "slug": md.stem.lower(),
+                "title": title_of(text, md.stem),
+                "figs": items,
+            }
+        )
+        total += len(items)
+    return pages, total, problems
+
+
+def write_js(pages, total, out):
+    data = {
+        "generated": "from docs/topics/*.md",
+        "total": total,
+        "pages": pages,
+    }
+    body = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    Path(out).write_text(
+        "window.HELIX_DATA = " + body + ";\n", encoding="utf-8", newline="\n"
+    )
+
+
+def main():
+    here = Path(__file__).resolve().parent
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--src", default=str(here / "../../helixlang-main/docs/topics"))
+    ap.add_argument("--out", default=str(here / "../data.js"))
+    ap.add_argument("--check", action="store_true", help="verify only, write nothing")
+    ap.add_argument("--quiet", action="store_true")
+    args = ap.parse_args()
+
+    if not Path(args.src).is_dir():
+        print(f"找不到源目录：{args.src}", file=sys.stderr)
+        return 2
+
+    pages, total, problems = build(args.src)
+
+    for p in pages:
+        if not args.quiet:
+            print(f"{p['slug']:<12} {len(p['figs']):>3} 组  {p['title']}")
+    print(f"{'合计':<12} {total:>3} 组")
+
+    if problems:
+        for p in problems:
+            print(f"错：{p}", file=sys.stderr)
+        return 1
+
+    if total != 141:
+        print(f"注意：抽到 {total} 组，预期 141 组", file=sys.stderr)
+
+    if args.check:
+        print("校验通过，未写文件")
+        return 0
+
+    write_js(pages, total, args.out)
+    size = os.path.getsize(args.out)
+    print(f"已写 {args.out}（{size / 1024:.0f} KB）")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
