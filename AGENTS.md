@@ -97,6 +97,10 @@ $ HXS_FILL=1 cargo test --test topics           # 改完 topics 的图，写回�
 `svg2png.py --engine resvg` 与 `svg2pdf.py --engine krilla` 是给没有桌面环境的机器的；
 krilla 要先 `cargo build --manifest-path tools/svg-pdf/Cargo.toml`。
 
+CI 在 `.github/workflows/`：`build.yml` 每次 push / PR 跑 fmt、clippy、三平台 `cargo test`、
+`cargo package` 与 MSRV 检查；`publish.yml` 在推 `v*` tag 时先跑测试，再上传三平台二进制到
+Release。命令与本地那三样一致，不为 CI 另设一套。
+
 ## 架构
 
 数据流：`.hxs` → `parse` → `calc` → `compile` → `ir` → `svg`（HTML 是同一份 IR 换一层壳）。

@@ -1,0 +1,113 @@
+name: Build
+
+# Branches, pull requests and tags all run the same checks: a tag that does not
+# compile or test is caught here, in parallel with publish.yml, and the build
+# jobs there wait for their own copy of the tests anyway.
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+# CI only reads the repository (no releases, no cache writes to git).
+permissions:
+  contents: read
+
+# A newer push to a PR branch cancels its older run; pushes to main run to the end.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+  RUST_BACKTRACE: 1
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The release in publish.yml ships binaries for these three platforms,
+        # so the suite runs on all three as well. `tests/topics.rs` compares
+        # figures byte for byte, which also pins the line endings on each.
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      # `build-warnings` defaults to `deny`, which fails on future-incompatibility
+      # notices from dependencies that cannot be fixed here. Our own code stays
+      # strict: the lint job runs Clippy with `-D warnings`.
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          build-warnings: warn
+      - uses: Swatinem/rust-cache@v2
+      - name: Run tests
+        run: cargo test --locked
+
+  lint:
+    name: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          components: rustfmt, clippy
+          build-warnings: warn
+      - uses: Swatinem/rust-cache@v2
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+      # The docs are part of the crate; a broken link is a failure here rather
+      # than a surprise on docs.rs.
+      - name: Check the docs
+        run: RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps
+
+  package:
+    name: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          build-warnings: warn
+      - uses: Swatinem/rust-cache@v2
+      # `cargo package` repacks the crate and compiles that copy, so a missing
+      # README or LICENSE, or a file the manifest leaves out, fails before the
+      # tag instead of at `cargo publish`.
+      - name: Package the crate
+        run: cargo package --locked
+
+  msrv:
+    name: msrv (${{ matrix.rust }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Mirrors `rust-version` in Cargo.toml.
+        rust: ["1.97.1"]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Rust ${{ matrix.rust }}
+        run: rustup toolchain install ${{ matrix.rust }} --profile minimal
+      # This job installs the toolchain with rustup, so the cache is explicit.
+      - uses: Swatinem/rust-cache@v2
+      - name: Check the declared minimum version still compiles
+        run: cargo +${{ matrix.rust }} check --locked --all-targets

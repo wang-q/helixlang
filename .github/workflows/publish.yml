@@ -1,0 +1,131 @@
+name: Publish
+
+# `cargo release` creates the tag; this turns it into a GitHub Release with one
+# binary per platform. The tests run again here so a tag is never uploaded
+# without them, even though build.yml also covers tags.
+on:
+  push:
+    tags: ["v*"]
+
+# Needed to create the release and attach assets.
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_RELEASE_DEBUG: 0
+
+jobs:
+  check:
+    name: Check the tagged tree
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          build-warnings: warn
+      - uses: Swatinem/rust-cache@v2
+      - name: Run tests
+        run: cargo test --locked
+
+  linux:
+    name: Linux (glibc 2.17)
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          build-warnings: warn
+      - uses: Swatinem/rust-cache@v2
+      # Zig links against an older glibc than the runner's, so the binary runs
+      # on distributions older than Ubuntu 24.04.
+      - uses: goto-bus-stop/setup-zig@v2
+      - name: Install cargo-zigbuild
+        run: cargo install cargo-zigbuild --locked
+      - name: Build
+        run: cargo zigbuild --locked --release --target x86_64-unknown-linux-gnu.2.17
+      - name: Package
+        run: |
+          tar -C target/x86_64-unknown-linux-gnu/release \
+            -czf hxs-x86_64-unknown-linux-gnu.tar.gz hxs
+      - name: Upload binary to release
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: hxs-x86_64-unknown-linux-gnu.tar.gz
+          asset_name: hxs-x86_64-unknown-linux-gnu.tar.gz
+          tag: ${{ github.ref }}
+          overwrite: true
+
+  macos:
+    name: macOS (arm64)
+    needs: check
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          build-warnings: warn
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: cargo build --locked --release
+      - name: Package
+        run: |
+          tar -C target/release -czf hxs-aarch64-apple-darwin.tar.gz hxs
+      - name: Upload binary to release
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: hxs-aarch64-apple-darwin.tar.gz
+          asset_name: hxs-aarch64-apple-darwin.tar.gz
+          tag: ${{ github.ref }}
+          overwrite: true
+
+  windows:
+    name: Windows (static CRT)
+    needs: check
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          build-warnings: warn
+      - uses: Swatinem/rust-cache@v2
+      # Static CRT: the .exe runs without the Visual C++ redistributable.
+      - name: Build
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --locked --release
+      - name: Package
+        shell: pwsh
+        run: |
+          Compress-Archive -Path ./target/release/hxs.exe `
+            -DestinationPath ./hxs-x86_64-pc-windows-msvc.zip
+      - name: Upload binary to release
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: hxs-x86_64-pc-windows-msvc.zip
+          asset_name: hxs-x86_64-pc-windows-msvc.zip
+          tag: ${{ github.ref }}
+          overwrite: true
