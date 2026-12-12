@@ -2,8 +2,16 @@
 //! （`docs/HELIXLANG.md` §2.2 的 `point`，`DESIGN.md` 的「默认墨」）。
 //!
 //! 带 `dot` 的 `point` 画的是一个填了一色的圆，所以只有 `fill=` / `stroke=` /
-//! `color=` / `opacity=` 有落点；笔宽、虚线与瓦片都会被 `resolve_ink` 读进 `Style`
-//! 然后什么也不画——真键写成那样，图就跟写的不一样了，这一层不静默（`AGENTS.md`）。
+//! `opacity=` 有落点；笔宽、虚线与瓦片都会被 `resolve_ink` 读进 `Style` 然后什么也
+//! 不画——真键写成那样，图就跟写的不一样了，这一层不静默（`AGENTS.md`）。
+//!
+//! 不带 `dot` 的 `point` 是 `\coordinate`：记一个位置，不落墨。TikZ 的
+//! `coordinate` 形状没有背景路径，`\coordinate[fill=red]` 读过去就丢了，一声不响；
+//! CeTZ 的 `anchor("p", (1, 1))` 只有两个参数，写 `fill:` 编译不过。这里键是真的
+//! （它是那颗点的键），所以走第三条：写了不是 `none` 的墨就报一句——`fill=` 加
+//! 忘了 `dot` 正是它会抓的错。
+//!
+//! `color=` 不在这几个键里：在这个语言里它是字的墨，点没有字。
 
 use helixlang::{Item, compile};
 
@@ -47,9 +55,9 @@ fn dot_of(fig: &helixlang::Figure) -> &helixlang::Style {
     style
 }
 
-/// 四个墨色键落在点上，点就画成那个颜色与那个透明度。
+/// 三个墨色键落在点上，点就画成那个颜色与那个透明度。
 #[test]
-fn a_dot_keeps_the_four_colour_keys() {
+fn a_dot_keeps_the_colour_keys() {
     let fig = ok("point (10, 10) name=p dot fill=accent opacity=0.5;");
     assert_eq!(fig.items.len(), 1, "{:?}", fig.items);
     let style = dot_of(&fig);
@@ -128,4 +136,52 @@ fn a_point_that_draws_nothing_takes_a_name_and_no_ink() {
         "{:?}",
         fig.items[0]
     );
+}
+
+/// 没有那颗点，三个墨键都没有落点：各报一句，说的是 `dot`。
+#[test]
+fn a_point_without_a_dot_names_the_ink_it_cannot_use() {
+    for key in ["fill=accent", "stroke=accent", "opacity=0.5"] {
+        let src = format!("point (10, 10) name=p {key};");
+        let said = message(&src);
+        let name = key.split('=').next().unwrap();
+        assert!(said.contains("不写 `dot`"), "`{key}` 该说这一句：{said}");
+        assert!(said.contains(name), "要指到是哪个键：{said}");
+        assert_eq!(count(&src), 1, "只该报这一句：{said}");
+    }
+}
+
+/// 说"没有墨"的两种写法是实话，收下：`fill=none` 与 `stroke=none`。
+#[test]
+fn a_point_may_say_it_has_no_ink() {
+    for src in [
+        "point (10, 10) name=p fill=none;\nline (p) (60, 60);\n",
+        "point (10, 10) name=p stroke=none;\nline (p) (60, 60);\n",
+    ] {
+        let fig = ok(src);
+        assert_eq!(fig.items.len(), 1, "{src}: {:?}", fig.items);
+    }
+}
+
+/// `style=` 里带过来的墨也一样：`fill=` 落到一个不画点的 `point` 上，报的还是那句。
+#[test]
+fn ink_from_a_style_reaches_a_point_without_a_dot() {
+    let src = "style s = fill=accent;\npoint (10, 10) name=p style=s;\n";
+    let said = message(src);
+    assert!(said.contains("不写 `dot`"), "{said}");
+    assert!(said.contains("`fill`"), "{said}");
+}
+
+/// `color=` 是字的墨，点没有字：带不带 `dot` 都是"这条语句不认这个键"。
+#[test]
+fn color_belongs_to_words_not_to_a_point() {
+    for src in [
+        "point (10, 10) name=p color=accent;",
+        "point (10, 10) name=p dot color=accent;",
+    ] {
+        let said = message(src);
+        assert!(said.contains("不能用在这条语句上"), "{src}: {said}");
+        assert!(said.contains("`color`"), "{src}: {said}");
+        assert_eq!(count(src), 1, "{src} 只该报一句：{said}");
+    }
 }

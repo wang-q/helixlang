@@ -1,10 +1,10 @@
 # 交接
 
-截至 2026-12-12。「一行字只认它自己的墨」这一轮做完了：`text` / `math` / `row` 上那些落不到纸上的
-键不再静默收下。笔、面、尖三族各一句（`width=` 一类报"没有笔画"，`fill=` 一类报"没有面"，
-`tips=` 报"没有路径"），值本身写错时不补第二句。代码在 `src/compile/style.rs` 的 `resolve_words`
-与 `no_reader`，测试是 `tests/word_ink.rs`，键表在 `HELIXLANG.md` §2.5「一行字收哪几个键」，
-理由在 `DESIGN.md`「一行字只认它自己的墨」。仓库没有远端，commit 号看 `git log -1`。
+截至 2026-12-12。这一轮把 `point` 的两半补齐：不写 `dot` 的点什么都不画，`fill=` / `stroke=` /
+`opacity=` 写在它上面报一句；`color=` 从它的键表里删掉，因为这里的 `color` 是字的墨。代码在
+`src/compile/style.rs` 的 `no_dot_ink`（映照 `only_colour` 的 `INK` 从五个减到四个），测试是
+`tests/point_ink.rs` 的九条，语法写进 `HELIXLANG.md` §2.5「一行字收哪几个键」与 §2.3「默认墨」，
+理由与两家的出处写在 `DESIGN.md` 同名那一节末尾。仓库没有远端，commit 号看 `git log -1`。
 
 这一份只写会变的：停在哪、还差什么、下一轮先做哪一件。能画什么看 `docs/HELIXLANG.md`，
 取舍的理由与十二份的分界看 `docs/DESIGN.md`，手册 13–17 章逐例的账看
@@ -39,14 +39,6 @@
   - 差 1.58 倍只在那两支**画出来的**尖上看得出来：`ClassicalRight` 与 `CmRight` 用 `PT`，表里其余
     十一支按 4/3 拟合。要么把这两支改成 4/3（动 `tests/right_arrows.rs` 与 `arrows.md` 那一张
     卡），要么把整张表乘 1.58（动所有金样，并重新对着手册核一遍）。
-- **不写 `dot` 的 `point` 什么都不画，四个墨键落在它上面也是空的**：`point (10, 10) name=p
-  fill=accent;` 与不写它一样。上一轮判成"它没有画出别的东西，不算静默降级"（`tests/point_ink.rs`
-  的 `a_point_that_draws_nothing_takes_a_name_and_no_ink` 就是这个立场）。要改就按这一轮的规矩
-  改：值不是 `none` 的墨键报一句。
-- **`point` 的 `color=` 写在文档里，代码不认**：`HELIXLANG.md` 的 `point` 行说它收 `fill=` /
-  `stroke=` / `color=` / `opacity=`，但 `apply_style_keys` 里没有 `color`，写上去报"不能用在这条
-  语句上"（带不带 `dot` 都一样）。要么给 `point` 读 `color=`（当 `fill=` 用），要么把这一行改成
-  三个键，`style.rs` 的 `only_colour` 里那个 `color` 一并删。
 
 ## 下一轮先做哪一件
 
@@ -61,5 +53,6 @@ pt：先定"这张表按哪个口径"，再动数。
 ## 材料
 
 - 手册页号按 3.1.12 起算，第 13 章是 136–152 页；各章范围与源码文件名在 `09-chapter-account.md`。
-- 参考项目在 `ref/` 下各一份：PGF 3.1.12 是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`，CeTZ 是
-  `ref/cetz-0.5.3/`。这一轮的细节在 `.workbuddy/memory/` 当天的日志里，该目录不入库。
+- 参考项目在 `ref/` 下各一份：PGF 3.1.12 是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`（手册源码在
+  `ref/pgf_3.1.12.tds/pgf/`），CeTZ 是 `ref/cetz-0.5.3/`。这一轮的细节在 `.workbuddy/memory/`
+  当天的日志里，该目录不入库。

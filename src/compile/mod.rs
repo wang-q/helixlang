@@ -923,10 +923,15 @@ impl Compiler {
                 // A key that complained about its own value has already said
                 // what is wrong with this statement; naming it again here would
                 // report the same mistake twice.
-                let named = self.diags.len() == quiet
-                    && self.only_colour(&written, &keys, "`point`");
+                let clean = self.diags.len() == quiet;
+                let named = clean && self.only_colour(&written, &keys, "`point`");
                 self.report_leftovers(&keys);
                 self.no_ends(&style, line, "`point`");
+                if !*dot && clean {
+                    // Without a dot the three inks have nothing to colour: this
+                    // statement is TikZ's `\coordinate`, a name for a place.
+                    self.no_dot_ink(&written, &keys, "`point`");
+                }
                 if *dot && !named && style.fill.is_none() && style.stroke.is_none() {
                     // `dot` asks for ink and the two keys that could give it
                     // were both said to be nothing: the author wrote a mark and

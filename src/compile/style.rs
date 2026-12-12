@@ -1504,13 +1504,19 @@ impl Compiler {
     /// words. The return value is for the caller: when a key written as ink
     /// (`pattern=`) has just been named, the dot's missing colour is the same
     /// mistake twice.
+    ///
+    /// `color=` is not in the list: here it is the ink of the *words* (`text`,
+    /// `math`, `row`, a shape's `text=`), and a point has none — its dot is
+    /// coloured by `fill=`. TikZ's `color=` is a different key, the current
+    /// colour for fill, draw and text (`pgfmanual-en-tikz-actions.tex:99-103`),
+    /// and CeTZ has no such key at all: it splits into `fill` and `stroke`.
     pub(super) fn only_colour(
         &mut self,
         written: &[Key],
         left: &Keys,
         subject: &str,
     ) -> bool {
-        const INK: [&str; 5] = ["fill", "stroke", "color", "opacity", "arrow"];
+        const INK: [&str; 4] = ["fill", "stroke", "opacity", "arrow"];
         let mut named = false;
         for k in written {
             if INK.contains(&k.name.as_str())
@@ -1526,6 +1532,39 @@ impl Compiler {
             });
         }
         named
+    }
+
+    /// Names the inks written on a `point` that has no `dot`: there is no dot
+    /// to colour, and the `Style` those keys were read into is dropped.
+    ///
+    /// The two references answer a bare point in two ways, and neither of them
+    /// is "say nothing, then draw nothing quietly". TikZ's `coordinate` shape
+    /// declares no background path, so `\coordinate[fill=red]` is read and then
+    /// skipped without a word (`modules/pgfmoduleshapes.code.tex:80-84` is the
+    /// skip, `:841-875` the shape — "It is only used to reference a point for
+    /// later usage. Nothing is drawn"). CeTZ has no narrow form at all: its
+    /// `anchor("p", (1, 1))` takes a name and a position and no style
+    /// (`src/draw/grouping.typ:392`), so `fill:` on one does not compile.
+    ///
+    /// Here the key is real — it is the dot's key — so the third way is open and
+    /// it is the one this compiler takes: `fill=` without `dot` is how a
+    /// dot gets lost, and `fill=none` is the honest way to say a point has no
+    /// ink.
+    pub(super) fn no_dot_ink(&mut self, written: &[Key], left: &Keys, subject: &str) {
+        for k in written {
+            let name = k.name.as_str();
+            if !["fill", "stroke", "opacity"].contains(&name)
+                || left.items.iter().any(|l| l.name == name)
+                || matches!(&k.value, Some(Value::Ident(word)) if word == "none")
+            {
+                continue;
+            }
+            self.diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!("{subject} 不写 `dot` 就没有一颗点：`{name}` 落不到它上面"),
+            });
+        }
     }
 }
 

@@ -1548,6 +1548,19 @@ TikZ 的 `anchor=` 只有一套词，九个方位加 `base`（`pgfmanual-en-tikz
 `opacity=`、`zigzag`、`shadow=`、`fading=`、`shading=` 不在这三族里：它们有各自的句子，写在这
 三句上时先被那些句子拿走（`no_opacity`、`no_zigzag`、`no_shadow`、`no_fading`）。
 
+`point` 的另一半按同一把尺子量。写 `dot` 的点画一小片墨，`fill=` / `stroke=` / `opacity=` 落在
+它上面；不写 `dot` 的点什么都不画，它是 TikZ 的 `\coordinate`
+（`pgfmanual-en-tikz-shapes.tex:415-421`）。空点上的墨键，两家参照的答法不同。TikZ 的
+`coordinate` 形状没有声明背景路径，`\coordinate[fill=red]` 的选项读进去就没了，一声不响
+（`modules/pgfmoduleshapes.code.tex:80-84` 那一跳，形状在 `:841-875`，注释写着 "Nothing is
+drawn"）。CeTZ 没有窄的写法：`anchor("p", (1, 1))` 只要名字与位置
+（`src/draw/grouping.typ:392`），写 `fill:` 编译不过。
+
+这里键是真的，它是那颗点的键，所以取第三条：值不是 `none` 的墨键报一句。`fill=` 后面忘了
+`dot` 是漏掉一颗点最普通的写法，静默收下就正是这一节要挡的那种"图跟写的不一样"。`color=`
+不在里面：这个语言里它是字的墨，点没有字；TikZ 的 `color=` 是另一件东西，当前作用域的填、
+描、字三种颜色（`pgfmanual-en-tikz-actions.tex:99-103`），CeTZ 干脆没有这个键。
+
 ### 多段字的宽度写进 SVG
 
 一行几段不同颜色的字，在渲染端没有那份字体时会互相压住。三层原因：
