@@ -6,14 +6,16 @@
   var tabsEl = document.getElementById("tabs");
   var filtersEl = document.getElementById("filters");
   var counterEl = document.getElementById("counter");
+  var badgeEl = document.getElementById("gallery-n");
 
   if (!DATA || !DATA.pages) {
-    listEl.innerHTML = '<p class="empty">没有读到 data.js ——先运行 <code>python tools/gallery.py</code>。</p>';
+    listEl.innerHTML = '<p class="empty">没有读到 data.js——先运行 <code>python tools/gallery.py</code>。</p>';
     return;
   }
 
-  var state = { slug: null, stmt: null };
+  var state = { slug: DATA.pages[0].slug, stmt: null };
   var seq = 0;
+  var rendered = false;
 
   /* ---------- helpers ---------- */
 
@@ -42,7 +44,8 @@
       var a = attrs.replace(/\s(?:width|height)="[^"]*"/g, "");
       return '<svg' + a + ' preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">';
     });
-    return s;
+    // 浅色主题下把颜色换一套（形状不动），见 theme.js
+    return window.HelixTheme ? window.HelixTheme.colorize(s) : s;
   }
 
   function allFigs() {
@@ -58,19 +61,26 @@
     return allFigs.cache;
   }
 
+  function figsOf(slug) {
+    for (var i = 0; i < DATA.pages.length; i++) {
+      if (DATA.pages[i].slug === slug) return DATA.pages[i].figs;
+    }
+    return [];
+  }
+
+  function titleOf(slug) {
+    for (var i = 0; i < DATA.pages.length; i++) {
+      if (DATA.pages[i].slug === slug) return DATA.pages[i].title;
+    }
+    return slug;
+  }
+
   function visibleFigs() {
     var base = state.slug === "all" ? allFigs() : figsOf(state.slug);
     if (!state.stmt) return base;
     return base.filter(function (f) {
       return f.stmts.indexOf(state.stmt) !== -1;
     });
-  }
-
-  function figsOf(slug) {
-    for (var i = 0; i < DATA.pages.length; i++) {
-      if (DATA.pages[i].slug === slug) return DATA.pages[i].figs;
-    }
-    return [];
   }
 
   function bindHover(card) {
@@ -94,7 +104,10 @@
   function cardHTML(fig) {
     var prefix = "s" + ++seq;
     var lines = fig.code.split("\n").map(function (line, i) {
-      return '<span class="ln" data-l="' + (i + 1) + '">' + esc(line) + "</span>";
+      // 逐行着色：字符串和注释都不会跨行，所以一行一行算是对的，
+      // 也省得把整段 HTML 再按换行切开（那才是容易切坏的地方）。
+      var body = window.HelixHL ? window.HelixHL.highlight(line) : esc(line);
+      return '<span class="ln" data-l="' + (i + 1) + '">' + body + "</span>";
     });
     var stmts = fig.stmts.slice(0, 6).join(" · ");
     return (
@@ -112,18 +125,6 @@
     );
   }
 
-  // Writing the URL is a nicety. A sandboxed iframe (a preview panel, an embed)
-  // throws SecurityError on replaceState, and that must not kill the click.
-  function setHash(slug) {
-    try {
-      if (history.replaceState) {
-        history.replaceState(null, "", slug === "all" ? "#" : "#" + slug);
-      }
-    } catch (e) {
-      /* 沙箱里不允许改 history，标签页照常切换 */
-    }
-  }
-
   function renderTabs() {
     var items = [{ slug: "all", title: "全部", n: allFigs().length }].concat(
       DATA.pages.map(function (p) {
@@ -133,7 +134,7 @@
     tabsEl.innerHTML = items
       .map(function (t) {
         return (
-          '<button class="tab" role="tab" data-slug="' + esc(t.slug) + '" ' +
+          '<button type="button" class="tab" role="tab" data-slug="' + esc(t.slug) + '" ' +
           'aria-selected="' + (t.slug === state.slug) + '">' +
           esc(t.title) + '<span class="n">' + t.n + "</span></button>"
         );
@@ -141,10 +142,15 @@
       .join("");
     Array.prototype.forEach.call(tabsEl.children, function (btn) {
       btn.addEventListener("click", function () {
-        state.slug = btn.dataset.slug;
         state.stmt = null;
-        render();
-        setHash(state.slug);
+        // The shell owns the hash; it comes straight back through onChange.
+        if (window.HelixShell) window.HelixShell.go("#gallery/" + btn.dataset.slug);
+        else {
+          state.slug = btn.dataset.slug;
+          renderTabs();
+          renderFilters();
+          renderCards();
+        }
       });
     });
   }
@@ -165,11 +171,11 @@
       return;
     }
     filtersEl.innerHTML =
-      '<button class="chip" aria-pressed="' + (state.stmt === null) + '" data-stmt="">全部语句</button>' +
+      '<button type="button" class="chip" aria-pressed="' + (state.stmt === null) + '" data-stmt="">全部语句</button>' +
       names
         .map(function (s) {
           return (
-            '<button class="chip" aria-pressed="' + (state.stmt === s) + '" data-stmt="' +
+            '<button type="button" class="chip" aria-pressed="' + (state.stmt === s) + '" data-stmt="' +
             esc(s) + '">' + esc(s) + " " + counts[s] + "</button>"
           );
         })
@@ -198,13 +204,6 @@
     audit();
   }
 
-  function titleOf(slug) {
-    for (var i = 0; i < DATA.pages.length; i++) {
-      if (DATA.pages[i].slug === slug) return DATA.pages[i].title;
-    }
-    return slug;
-  }
-
   // Acceptance check for the id-prefix step: no duplicate ids may survive.
   function audit() {
     var nodes = document.querySelectorAll("[id]");
@@ -220,28 +219,56 @@
     return dup.length;
   }
 
-  function render() {
+  function focusFig(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    Array.prototype.forEach.call(listEl.querySelectorAll(".card.target"), function (c) {
+      c.classList.remove("target");
+    });
+    el.classList.add("target");
+    el.scrollIntoView({ block: "center" });
+  }
+
+  /* ---------- react to the shell's view state ---------- */
+
+  function sync(s) {
+    if (s.view !== "gallery") return;
+
+    var slug = s.slug && (s.slug === "all" || figsOf(s.slug).length)
+      ? s.slug
+      : DATA.pages[0].slug;
+    var changed = slug !== state.slug;
+
+    if (changed) {
+      state.slug = slug;
+      state.stmt = null;
+    }
+    if (changed || !rendered) {
+      renderTabs();
+      renderFilters();
+    }
+    rendered = true;
+    renderCards();
+
+    if (s.fig) window.requestAnimationFrame(function () { focusFig(s.fig); });
+  }
+
+  badgeEl.textContent = allFigs().length;
+
+  if (window.HelixTheme) {
+    window.HelixTheme.onChange(function () {
+      if (!rendered) return;
+      var y = window.scrollY;
+      renderCards();
+      window.scrollTo(0, y);
+    });
+  }
+
+  if (window.HelixShell) {
+    window.HelixShell.onChange(sync);
+  } else {
     renderTabs();
     renderFilters();
     renderCards();
-  }
-
-  var hash = (location.hash || "").replace("#", "");
-  var parts = hash.split("/");
-  var want = parts[0];
-  // #play/<fig id> belongs to the editor, not to the tabs.
-  var toEditor = want === "play";
-  state.slug = !toEditor && want && (want === "all" || figsOf(want).length)
-    ? want
-    : DATA.pages[0].slug;
-  render();
-
-  // #paths/paths-47 lands on one figure -- handy for pointing at one example.
-  if (!toEditor && parts[1]) {
-    var target = document.getElementById(parts[1]);
-    if (target) {
-      target.classList.add("target");
-      target.scrollIntoView({ block: "center" });
-    }
   }
 })();

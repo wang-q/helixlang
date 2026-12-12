@@ -1,42 +1,52 @@
-// The play page: load hxswasm.wasm, compile on every keystroke, show the figure.
+// 在线编译：把 hxswasm.wasm 加载进来，每敲一次键就重编译一次，显示诊断。
 //
-// The module's ABI is plain C -- hxs_alloc / hxs_compile / hxs_free over a
-// [u32 little-endian length][UTF-8 JSON] buffer -- so this file needs no
-// wasm-bindgen glue. See wasm/src/lib.rs for the contract.
+// 模块的 ABI 是纯 C —— hxs_alloc / hxs_compile / hxs_free 配一个
+// [u32 小端长度][UTF-8 JSON] 的缓冲区 —— 所以这里不需要 wasm-bindgen 胶水。
+// 契约见生成它的 wasm/src/lib.rs。
 (function () {
   "use strict";
 
   var $ = function (id) { return document.getElementById(id); };
   var srcEl = $("src");
   var gutterEl = $("gutter");
+  var hlEl = $("hl");
   var figEl = $("fig");
   var statusEl = $("status");
   var diagsEl = $("diags");
-  var infoEl = $("info");
   var fromEl = $("from");
   var fatalEl = $("fatal");
+  var caretEl = $("caret");
+  var metricsEl = $("metrics");
+  var presetEl = $("preset");
+  var liveEl = $("live");
+  var runEl = $("run");
+  var dirtyEl = $("dirty");
 
+  // 默认示例：两个旋钮（r、deg），各自只有一个来源。
+  // 刻意不放"改某个数字"之类的句子——文字里的数不会被替换，写了只会误导。
   var DEFAULT_SRC = [
-    "// 改一个数字，右边的图会跟着动",
-    "layer 0;",
-    "rect (0, 0) (360, 240) fill=bg;",
-    "",
-    "style axis = stroke=text_secondary width=1.2 arrow=end;",
-    "line (40, 40) (330, 40) style=axis;",
-    "line (40, 40) (40, 210) style=axis;",
-    "",
-    "let r = 70;",
-    "let deg = 35;",
-    "point (120, 120) name=o;",
-    "circle (o) r=$r stroke=accent width=1.6;",
-    "wedge center=(o) inner=0 outer=$( $r / 2 ) from=0 to=$deg fill=match@0.2 stroke=none;",
-    "",
-    'text (205, 160) "改 deg 试试" size=13 color=text;',
-    'math (205, 118) "\\sin 35^\\circ" size=16 color=accent anchor=base_west;'
+    '// 改 r 和 deg 这两个数，图形会跟着变',
+    'layer 0;',
+    '',
+    'style axis  = stroke=text_secondary width=1 arrow=end;',
+    // fill=accent@0.18 是"同一个墨，淡一点"；match 是调色板里另一支墨（绿色），不是"取强调色"
+    'style slice = fill=accent@0.18 stroke=accent width=1.4;',
+    '',
+    'line (-132, 0) (132, 0) style=axis;',
+    'line (0, -118) (0, 118) style=axis;',
+    '',
+    'let r = 84;      // 圆和扇形的半径',
+    'let deg = 42;    // 扇形张开到多少度',
+    '',
+    'wedge center=(0,0) inner=0 outer=$r from=0 to=$deg style=slice;',
+    'circle (0, 0) r=$r stroke=accent width=1.6;',
+    '',
+    'math (-64, 46) "\\sin\\theta" size=16 color=accent;'
   ].join("\n");
 
   var wasm = null;
   var ready = false;
+  var loading = false;
   var lastGood = "";
   var seq = 0;
   var timer = 0;
@@ -50,6 +60,78 @@
       .replace(/>/g, "&gt;");
   }
 
+
+  /* ---------- 词法着色 ----------
+   *
+   * 画廊卡片也用这一份（通过 window.HelixHL），所以它必须在这里就绪：
+   * app.js 晚于本文件加载，首屏渲染时直接调用。
+   *
+   * 只分类：注释、字符串、数字、语句名、属性名、$变量。不解释语义——
+   * 「这个值是颜色还是长度」要查符号表，那是编译器的事；在这里猜错了，
+   * 会把画错的行显示成对的，比不着色更糟。
+   */
+
+  // 取自 src/parse.rs 的 STATEMENTS，外加赋值关键字 let。
+  var HL_WORDS = (
+    "line curve spline bend parabola brace row arc wedge rect circle ellipse grid " +
+    "text math point meet tree group style layer spacing edges bbox trim clip paths let"
+  ).split(" ");
+
+  var HL_KEYWORD = {};
+  HL_WORDS.forEach(function (w) { HL_KEYWORD[w] = 1; });
+
+  // 顺序即优先级：注释和字符串先吃掉，里面的 // 与数字才不会被拆开。
+  var HL_TOKEN = new RegExp(
+    [
+      "//[^\\n]*",                        // 注释
+      // 结尾的引号可选：正在输入半个字符串时也不能让整个模式失败，
+      // 否则每敲一个引号就可能退化成逐字符重扫。
+      '"(?:[^"\\\\\\n]|\\\\.)*"?',        // 字符串
+      "-?\\d+(?:\\.\\d+)?",               // 数字
+      "\\$[A-Za-z_][\\w-]*",              // $变量
+      "[A-Za-z_][\\w-]*(?=\\s*=)",        // 属性名 / 赋值目标
+      "[A-Za-z_][\\w-]*"                  // 其余标识符
+    ].join("|"),
+    "g"
+  );
+
+  // 只看词本身分不出「属性名」和「普通标识符」，得回看它后面是不是等号。
+  function hlClassOf(tok, src, end) {
+    var c = tok.charAt(0);
+    if (c === "/") return "t-c";
+    if (c === '"') return "t-s";
+    if (c === "$") return "t-v";
+    if (c === "-" || (c >= "0" && c <= "9")) return "t-n";
+    // 先判属性名：`style=axis` 里的 style 是键，`style axis = …` 里的 style 是语句
+    if (/^\s*=/.test(src.slice(end, end + 8))) return "t-k";
+    if (HL_KEYWORD[tok]) return "t-w";
+    return ""; // 普通标识符：不上色，留给正文色
+  }
+
+  function highlightHelix(src) {
+    var out = "";
+    var last = 0;
+    var m;
+
+    HL_TOKEN.lastIndex = 0;
+    while ((m = HL_TOKEN.exec(src)) !== null) {
+      var tok = m[0];
+      var end = m.index + tok.length;
+      var cls = hlClassOf(tok, src, end);
+      out += esc(src.slice(last, m.index));
+      out += cls ? '<span class="' + cls + '">' + esc(tok) + "</span>" : esc(tok);
+      last = end;
+      if (tok === "") HL_TOKEN.lastIndex++; // 保险：空匹配不前进会死循环
+    }
+    out += esc(src.slice(last));
+
+    // 源码以换行结尾时，<pre> 不会多出一行，textarea 会——补一个换行对齐行高。
+    if (src.charAt(src.length - 1) === "\n") out += "\n";
+    return out;
+  }
+
+  window.HelixHL = { highlight: highlightHelix };
+
   function setStatus(text, kind) {
     statusEl.textContent = text;
     statusEl.className = "status" + (kind ? " " + kind : "");
@@ -57,9 +139,26 @@
 
   function fail(text) {
     ready = false;
+    loading = false;
     setStatus("编译器不可用", "warn");
     fatalEl.hidden = false;
     fatalEl.innerHTML = text;
+  }
+
+  // 「实时」开着就每敲一次键重编译；关掉则等「编译」或 Ctrl+Enter。
+  function liveOn() {
+    return !liveEl || liveEl.checked;
+  }
+
+  function setDirty(on) {
+    dirtyEl.hidden = !on;
+    runEl.classList.toggle("dirty", on);
+  }
+
+  function size(n) {
+    if (n < 1024) return n + " B";
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " kB";
+    return (n / 1048576).toFixed(1) + " MB";
   }
 
   // hxs numbers its mask/clip ids per document ("mask0", "clip1"), so a page
@@ -75,17 +174,35 @@
     s = s.replace(/\b(xlink:)?href="#([^"]+)"/g, function (m, xl, id) {
       return (xl || "") + 'href="#' + prefix + "-" + id + '"';
     });
-    return s;
+    // 浅色主题下把颜色换一套（形状不动），见 theme.js
+    return window.HelixTheme ? window.HelixTheme.colorize(s) : s;
   }
 
   /* ---------- the wasm boundary ---------- */
 
   function load() {
+    if (ready || loading) return;
+
     if (typeof WebAssembly === "undefined") {
       fail("这个浏览器不支持 WebAssembly，换一个（Chrome / Edge / Firefox / Safari 的新版本都可以）。");
       return;
     }
-    setStatus("正在加载编译器…（4.7 MB，只此一次）", "busy");
+    // 双击打开 index.html 是最自然的动作，而浏览器不允许 file:// 页面
+    // fetch 同目录文件（origin 是 "null"），所以先说清楚，别让它表现成
+    // 一句 "Failed to fetch"。
+    if (location.protocol === "file:") {
+      fail(
+        "<b>这个页面是双击打开的吧？</b>浏览器不允许 <code>file://</code> 页面读取同目录的 " +
+        "<code>hxswasm.wasm</code>，所以这里没法编译。<br>" +
+        "在 <code>docs/gallery/</code> 目录下执行 <code>python -m http.server 8000</code>，" +
+        "然后打开 <code>http://localhost:8000</code>。"
+      );
+      return;
+    }
+
+    loading = true;
+    setStatus("正在加载编译器… 4.7 MB", "busy");
+    metricsEl.textContent = "只取一次，之后全在本地跑";
 
     fetch("hxswasm.wasm")
       .then(function (r) {
@@ -110,14 +227,15 @@
       .then(function (res) {
         wasm = res.instance.exports;
         ready = true;
-        setStatus("编译器就绪", "ok");
+        loading = false;
+        setStatus("就绪", "ok");
         compile();
       })
       .catch(function (e) {
         fail(
           "<b>加载失败：</b><code>" + esc(e.message) + "</code><br>" +
-          "这个页面需要从 http(s) 打开，<code>file://</code> 下取不到 <code>hxswasm.wasm</code>。" +
-          "本地预览请用 <code>python -m http.server</code>。"
+          "取不到 <code>hxswasm.wasm</code>。若页面是经 http 打开的，检查该文件是否和 " +
+          "<code>index.html</code> 在同一个目录。"
         );
       });
   }
@@ -139,20 +257,23 @@
     return JSON.parse(json);
   }
 
-  /* ---------- render ---------- */
+  /* ---------- compile ---------- */
 
   function compile() {
     if (!ready) return;
     window.clearTimeout(timer);
+    setDirty(false);
 
     var text = srcEl.value;
     var out;
+    var t0 = performance.now();
     try {
       out = callWasm(text);
     } catch (e) {
       fail("编译时抛出异常：<code>" + esc(e.message) + "</code>");
       return;
     }
+    var ms = performance.now() - t0;
 
     renderDiags(out);
 
@@ -160,11 +281,13 @@
       lastGood = out.svg;
       figEl.innerHTML = prepare(out.svg, "p" + ++seq);
       figEl.classList.remove("stale");
-      infoEl.textContent = out.w + " × " + out.h + " px · " +
-        text.split("\n").length + " 行 · " + out.svg.length + " 字节 SVG";
+      setStatus("就绪", "ok");
+      metricsEl.textContent =
+        out.w + " × " + out.h + " px · " + size(out.svg.length) + " SVG · " + ms.toFixed(1) + " ms";
     } else {
       figEl.classList.toggle("stale", !!lastGood);
-      infoEl.textContent = lastGood ? "这一版编译没通过，图停在上一版" : "还没编译成功过";
+      setStatus(out.diagnostics.length + " 处问题", "warn");
+      metricsEl.textContent = lastGood ? "这一版没通过，图停在上一版" : "还没编译成功过";
     }
   }
 
@@ -183,7 +306,11 @@
 
   function schedule() {
     window.clearTimeout(timer);
-    timer = window.setTimeout(compile, 220);
+    if (!liveOn()) {
+      setDirty(true);
+      return;
+    }
+    timer = window.setTimeout(compile, 200);
   }
 
   /* ---------- editor plumbing ---------- */
@@ -196,6 +323,38 @@
       gutterEl.innerHTML = html;
     }
     gutterEl.scrollTop = srcEl.scrollTop;
+    syncHighlight();
+  }
+
+  // 着色层永远跟着源码走：改字、载入示例、跳转深链接都从这里过。
+  function syncHighlight() {
+    if (!hlEl || !window.HelixHL) return;
+    hlEl.innerHTML = window.HelixHL.highlight(srcEl.value);
+    fitHighlightHeight();
+    // 赋 scrollTop 会强制一次布局，所以放在 innerHTML 之后是安全的
+    hlEl.scrollTop = srcEl.scrollTop;
+    hlEl.scrollLeft = srcEl.scrollLeft;
+  }
+
+  // textarea 一旦出现横向滚动条，它的可视高度就比外框矮一条滚动条（Windows 上约 10px），
+  // 而着色层是 overflow:hidden 不占这条。不对齐的话，滚到底时两者会差这一条的高度。
+  function fitHighlightHeight() {
+    if (!hlEl) return;
+    var barH = srcEl.getBoundingClientRect().height - srcEl.clientHeight;
+    if (barH > 0.5) {
+      var wrapH = hlEl.parentNode.getBoundingClientRect().height;
+      hlEl.style.height = wrapH - barH + "px";
+    } else {
+      hlEl.style.height = ""; // 没有横条时回到 CSS 的 inset:0
+    }
+  }
+
+  function syncCaret() {
+    var at = srcEl.selectionStart;
+    var before = srcEl.value.slice(0, at);
+    var line = before.split("\n").length;
+    var col = at - before.lastIndexOf("\n");
+    caretEl.textContent = "第 " + line + " 行 · 第 " + col + " 列";
   }
 
   function jumpTo(line, col) {
@@ -207,40 +366,88 @@
     srcEl.focus();
     srcEl.setSelectionRange(offset, offset);
     syncGutter();
+    syncCaret();
   }
 
-  /* ---------- deep link: play.html#coordinates-01 ---------- */
+  /* ---------- 从画廊带过来的代码 ---------- */
 
-  function hashId() {
-    var h = (location.hash || "").replace("#", "");
-    return h.indexOf("play/") === 0 ? h.slice(5) : "";
-  }
-
-  function codeFromHash() {
-    var id = hashId();
-    if (!id || !window.HELIX_DATA) return null;
-    var pages = window.HELIX_DATA.pages || [];
+  function figureById(id) {
+    var pages = (window.HELIX_DATA && window.HELIX_DATA.pages) || [];
     for (var i = 0; i < pages.length; i++) {
       var figs = pages[i].figs || [];
       for (var j = 0; j < figs.length; j++) {
         if (figs[j].id === id) {
-          fromEl.textContent = "来自 " + pages[i].title + " · " + figs[j].label;
-          return figs[j].code;
+          return { fig: figs[j], slug: pages[i].slug, title: pages[i].title };
         }
       }
     }
     return null;
   }
 
+  function showFrom(found) {
+    if (!found) {
+      fromEl.hidden = true;
+      fromEl.textContent = "";
+      fromEl.removeAttribute("href");
+      return;
+    }
+    fromEl.hidden = false;
+    fromEl.textContent = "来自 " + found.title + " · " + found.fig.label;
+    fromEl.href = "#gallery/" + found.slug + "/" + found.fig.id;
+    fromEl.title = "在画廊里看这一张";
+  }
+
+  function loadFigure(id) {
+    var found = figureById(id);
+    if (!found) return false;
+    srcEl.value = found.fig.code;
+    syncGutter();
+    syncCaret();
+    showFrom(found);
+    compile();
+    return true;
+  }
+
   /* ---------- wiring ---------- */
 
   srcEl.addEventListener("input", function () {
     syncGutter();
+    syncCaret();
+    showFrom(null); // 改过之后，「来自」就不再准确了
     schedule();
+  });
+
+  runEl.addEventListener("click", compile);
+
+  liveEl.addEventListener("change", function () {
+    try {
+      localStorage.setItem("helixlang-live", liveEl.checked ? "1" : "0");
+    } catch (e) {
+      /* 隐私模式下写不了，只是记不住偏好 */
+    }
+    // 切回实时时，把攒着的那一版补上，别让用户以为卡住了
+    if (liveEl.checked && !dirtyEl.hidden) compile();
   });
 
   srcEl.addEventListener("scroll", function () {
     gutterEl.scrollTop = srcEl.scrollTop;
+    if (hlEl) {
+      hlEl.scrollTop = srcEl.scrollTop;
+      hlEl.scrollLeft = srcEl.scrollLeft;
+    }
+  });
+
+  // 初次的补偿值可能在布局稳定前就量了（那时框还矮二十来像素），这里补一次。
+  // 只盯 window resize 不够：初次稳定、换主题都不会触发它。
+  // 注意 ResizeObserver 只报盒子尺寸变化，横向滚动条出现时盒子尺寸不变，
+  // 那条路径由「输入 → syncHighlight」覆盖，滚动时也不必重算。
+  if (window.ResizeObserver) {
+    new ResizeObserver(fitHighlightHeight).observe(srcEl);
+  }
+  window.addEventListener("resize", fitHighlightHeight);
+
+  ["keyup", "click", "select"].forEach(function (ev) {
+    srcEl.addEventListener(ev, syncCaret);
   });
 
   srcEl.addEventListener("keydown", function (e) {
@@ -256,6 +463,7 @@
       srcEl.value = v.slice(0, at) + "  " + v.slice(srcEl.selectionEnd);
       srcEl.setSelectionRange(at + 2, at + 2);
       syncGutter();
+      syncCaret();
       schedule();
     }
   });
@@ -266,10 +474,23 @@
     jumpTo(+btn.dataset.line, +btn.dataset.col);
   });
 
+  presetEl.addEventListener("change", function () {
+    var id = presetEl.value;
+    if (!id) {
+      srcEl.value = DEFAULT_SRC;
+      syncGutter();
+      syncCaret();
+      showFrom(null);
+      compile();
+      return;
+    }
+    loadFigure(id);
+  });
+
   $("copy").addEventListener("click", function () {
     if (!lastGood) return;
     navigator.clipboard.writeText(lastGood).then(
-      function () { setStatus("SVG 已复制到剪贴板", "ok"); },
+      function () { setStatus("SVG 已复制", "ok"); },
       function () { setStatus("浏览器不允许复制，请手动选中", "warn"); }
     );
   });
@@ -284,26 +505,35 @@
     window.setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   });
 
-  function reveal() {
-    var host = document.getElementById("play");
-    if (host) host.scrollIntoView({ block: "start" });
+  try {
+    if (localStorage.getItem("helixlang-live") === "0") liveEl.checked = false;
+  } catch (e) {
+    /* 读不到就用默认值：开 */
   }
 
-  var linked = codeFromHash();
-  srcEl.value = linked || DEFAULT_SRC;
+  srcEl.value = DEFAULT_SRC;
   syncGutter();
-  if (linked) reveal();
+  syncCaret();
 
-  // The compiler is 1.7 MB compressed: let the gallery paint first, then stream.
-  window.setTimeout(load, 260);
+  /* ---------- 视图状态：只有进到「在线编译」才去取那 4.7 MB ---------- */
 
-  // A card's "编辑器" link points at #play/<fig id>: same page, no navigation.
-  window.addEventListener("hashchange", function () {
-    var code = codeFromHash();
-    if (!code) return;
-    srcEl.value = code;
-    syncGutter();
-    reveal();
-    compile();
-  });
+  if (window.HelixTheme) {
+    window.HelixTheme.onChange(function () {
+      if (lastGood) figEl.innerHTML = prepare(lastGood, "p" + ++seq);
+    });
+  }
+
+  function sync(s) {
+    if (s.view !== "play") return;
+    load(); // 幂等：ready 或 loading 时直接返回
+    if (s.fig) loadFigure(s.fig);
+    // 视图隐藏时着色层量不到高度，回来时对一次滚动位置
+    syncHighlight();
+  }
+
+  if (window.HelixShell) {
+    window.HelixShell.onChange(sync);
+  } else {
+    load();
+  }
 })();
