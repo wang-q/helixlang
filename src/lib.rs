@@ -17,6 +17,7 @@ pub mod newick;
 pub mod palette;
 pub mod parse;
 pub mod runs;
+pub mod shape;
 pub mod svg;
 pub mod table;
 pub mod tips;
@@ -30,11 +31,12 @@ pub use compile::{
 };
 pub use font::{Cut, Face, Font, text_width};
 pub use ir::{
-    ANCHORS, Anchor, Arrow, Bounds, Cap, Fading, Figure, Heads, Item, MathBox,
-    MathStyle, P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Side, Style, Subpath, Tile,
-    Tip, TipFill, TipKind, TipMode, Tips,
+    Anchor, Arrow, Bounds, Cap, Fading, Figure, Heads, Item, MathBox, MathStyle, P,
+    Paint, Place, Rgba, Seg, Side, Style, Subpath, Tile, Tip, TipFill, TipKind, TipMode,
+    Tips,
 };
 pub use parse::{Diag, STATEMENTS};
+pub use shape::{ANCHORS, Shape, ShapeKind};
 pub use vars::{
     Record, Var, Vars, font_vars_of, interpolate, printed, record, spell,
     substitute_lets_with, substitute_with,

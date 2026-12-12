@@ -5,10 +5,11 @@ use std::sync::Arc;
 
 use crate::font::{Cut, Face, Font};
 use crate::ir::{
-    ANCHORS, Anchor, Arrow, Bounds, Cap, Dash, Fading, Figure, FillRule, Heads, Item,
-    Join, MathStyle, P, Paint, Place, Rgba, Seg, Shape, ShapeKind, Side, Style, Subpath,
-    Tile, Tip, TipFill, Tips, poly,
+    Anchor, Arrow, Bounds, Cap, Dash, Fading, Figure, FillRule, Heads, Item, Join,
+    MathStyle, P, Paint, Place, Rgba, Seg, Side, Style, Subpath, Tile, Tip, TipFill,
+    Tips,
 };
+use crate::shape::{ANCHORS, Shape, ShapeKind, poly};
 use crate::{geom, math, palette, parse, runs, tips, vars};
 use parse::{Coord, Diag, Key, Leg, Stmt, Value, nearest};
 
