@@ -1,0 +1,479 @@
+//! Item-level decorations: shadows, shortened ends, zigzags.
+
+use super::*;
+
+/// Moves one of the items a sub-layout produced into the statement's frame.
+///
+/// `tree` only emits lines and text; anything else would mean a sub-layout grew
+/// a new kind of output without this function being told, so it is passed
+/// through untouched rather than silently mangled.
+pub(super) fn mapped(item: Item, xf: Xf) -> Item {
+    match item {
+        Item::Line { pts, closed, style } => Item::Line {
+            pts: pts.into_iter().map(|p| xf.apply(p)).collect(),
+            closed,
+            style,
+        },
+        Item::Text {
+            pos,
+            anchor,
+            text,
+            size,
+            color,
+            face,
+            cut,
+            rotate,
+            text_length,
+        } => Item::Text {
+            pos: xf.apply(pos),
+            anchor,
+            text,
+            size,
+            color,
+            face,
+            cut,
+            rotate: rotate + xf.degrees(),
+            text_length,
+        },
+        other => other,
+    }
+}
+
+/// Widens the gaps of a dash pattern so that the pattern fills the path.
+///
+/// TikZ's `dash expand off` (`tikz.code.tex:154-186`): the dashes keep the
+/// length they were written with and the gaps take up the slack, so the last
+/// dash is a whole one instead of one cut short by the end of the path. `len`
+/// is the path's own length, before the tips are given their share. Both the
+/// pattern and the phase come out changed — the pattern starts one dash in —
+/// and both are what the writer hands to SVG, so nothing downstream has to
+/// know the key was written.
+pub(super) fn stretched(item: &mut Item, len: f32) {
+    let Some(style) = item.style_mut() else {
+        return;
+    };
+    if !style.dashexpand {
+        return;
+    }
+    let Some(dash) = style.dash else {
+        return;
+    };
+    if let Some((dash, phase)) = dash.stretched(len, style.dashphase) {
+        style.dash = Some(dash);
+        style.dashphase = phase;
+    }
+}
+
+/// The copy a `shadow` draws under a shape, or `None` when nothing casts one.
+///
+/// TikZ's `circular drop shadow` is a preaction: the path is walked again, grown
+/// about the middle of its own bounding box, shifted down and to the right, and
+/// filled with half grey that fades out towards the box's edge
+/// (`libraries/tikzlibraryshadows.code.tex:69-81`). The growth and the shift are
+/// the whole of the geometry, and both are about the box the path covers, not
+/// about a centre the shape was drawn around — which is why a zigzagged circle
+/// casts a shadow of the zigzag.
+///
+/// The face is only read to measure text, and a run of text carries no style to
+/// cast a shadow with, so the built-in one answers every question asked here.
+pub(super) fn shadow_copy(item: &Item) -> Option<Item> {
+    let scale = item.style()?.shadow?;
+    let b = item_bounds(item, Font::builtin())?;
+    let c = P::new((b.min.x + b.max.x) / 2.0, (b.min.y + b.max.y) / 2.0);
+    // `.3ex` each way, down and right: the values inside `circular drop shadow`,
+    // measured in the default face at the default size.
+    let nudge = 0.3 * Font::builtin().x_height() * 12.0;
+    let at = |p: P| {
+        P::new(
+            c.x + (p.x - c.x) * scale + nudge,
+            c.y + (p.y - c.y) * scale - nudge,
+        )
+    };
+    let style = Style {
+        fill: Some(Paint::Fade(SHADOW_GREY)),
+        ..Style::default()
+    };
+    Some(match item {
+        Item::Line { pts, closed, .. } => Item::Line {
+            pts: pts.iter().map(|p| at(*p)).collect(),
+            closed: *closed,
+            style,
+        },
+        Item::Curve { p0, c1, c2, p3, .. } => Item::Curve {
+            p0: at(*p0),
+            c1: at(*c1),
+            c2: at(*c2),
+            p3: at(*p3),
+            style,
+        },
+        // A uniform growth keeps an arc an arc: its centre moves, its radius
+        // grows, and the two angles are angles.
+        Item::Arc {
+            center,
+            r,
+            from,
+            to,
+            ..
+        } => Item::Arc {
+            center: at(*center),
+            r: r * scale,
+            from: *from,
+            to: *to,
+            style,
+        },
+        Item::Wedge {
+            center,
+            inner,
+            outer,
+            from,
+            to,
+            ..
+        } => Item::Wedge {
+            center: at(*center),
+            inner: inner * scale,
+            outer: outer * scale,
+            from: *from,
+            to: *to,
+            style,
+        },
+        Item::Rect {
+            min, max, radius, ..
+        } => Item::Rect {
+            min: at(*min),
+            max: at(*max),
+            radius: radius * scale,
+            style,
+        },
+        Item::Path { subpaths, .. } => Item::Path {
+            subpaths: subpaths
+                .iter()
+                .map(|sub| Subpath {
+                    start: at(sub.start),
+                    segs: sub
+                        .segs
+                        .iter()
+                        .map(|seg| match seg {
+                            Seg::Line(to) => Seg::Line(at(*to)),
+                            Seg::Curve { c1, c2, to } => Seg::Curve {
+                                c1: at(*c1),
+                                c2: at(*c2),
+                                to: at(*to),
+                            },
+                        })
+                        .collect(),
+                    closed: sub.closed,
+                })
+                .collect(),
+            style,
+        },
+        Item::Circle { center, r, .. } => Item::Circle {
+            center: at(*center),
+            r: r * scale,
+            style,
+        },
+        Item::Ellipse { center, rx, ry, .. } => Item::Ellipse {
+            center: at(*center),
+            rx: rx * scale,
+            ry: ry * scale,
+            style,
+        },
+        // Everything else draws no path: `Item::style` has already turned away
+        // the runs of text and the clips, and a point is a place, not a shape.
+        Item::Text { .. }
+        | Item::Math { .. }
+        | Item::Point { .. }
+        | Item::Clip { .. } => {
+            return None;
+        }
+    })
+}
+
+/// Replaces a path with the saw-tooth `zigzag` would put in its place.
+///
+/// The decoration is not a second drawing laid over the first: TikZ hands the
+/// decorated path to the renderer in place of the original, so the stroke, the
+/// paint and the tips all land on the teeth. That is why this turns the item
+/// into a `Line` of the walked points and keeps the style, rather than emitting
+/// a second item. A path of no length keeps its own geometry: there is no
+/// direction along it for a tooth to stand on.
+pub(super) fn zigzagged(item: Item) -> Item {
+    let Some(style) = item.style().copied() else {
+        return item;
+    };
+    if !style.zigzag {
+        return item;
+    }
+    let Some(path) = geom::resolve(&item) else {
+        return item;
+    };
+    let Some(pts) = geom::zigzag(&path, ZIGZAG_SEG, ZIGZAG_AMP) else {
+        return item;
+    };
+    Item::Line {
+        pts,
+        closed: path.closed,
+        style,
+    }
+}
+
+/// Gives up the end of a path that an open arrow tip would leave visible.
+///
+/// TikZ shortens every path that carries a tip; here only the paths where it
+/// shows are shortened. A filled head covers the end of the line, so moving it
+/// would change the `d` string and not the picture, and the goldens rest on
+/// that string; an open head is hollow, and a line running through it up to the
+/// tip is a different drawing. A cap wears the line's own width, so the stroke
+/// has to stop under it or its round cap pokes out. `length - inset` is how much
+/// TikZ gives up for an open tip and the cap's own length for a cap, and the
+/// same amount is taken here, along the end's own tangent (TikZ's `quick`).
+///
+/// A tip longer than the last segment stops at that segment's far point: TikZ
+/// eats whole segments and warns, which is a second pass this does not do.
+pub(super) fn shortened(mut item: Item) -> Item {
+    // The path's own length, before the tips are given their share: that is
+    // the length TikZ measures the dash pattern against, so a dashed line
+    // wearing a tip keeps the pattern it would have had without one.
+    let len = geom::resolve(&item).map_or(0.0, |p| geom::length(&p));
+    stretched(&mut item, len);
+    let (style, closed) = match &item {
+        Item::Line { style, closed, .. } => (*style, *closed),
+        Item::Curve { style, .. } => (*style, false),
+        Item::Arc { style, .. } => (*style, false),
+        Item::Path { style, subpaths } => (*style, subpaths.iter().any(|s| s.closed)),
+        _ => return item,
+    };
+    if closed || matches!(style.arrow, Arrow::No) {
+        return item;
+    }
+    // A path with no length has nothing to give up — cutting it would only move
+    // an arc's angles — and `tips=` can drop the heads altogether; either way
+    // the geometry stays exactly as written.
+    if len <= 0.0 || !style.heads_drawn(len) {
+        return item;
+    }
+    let (start, end) = tips::shortening(&style.heads, style.arrow, style.width);
+    if start <= 0.0 && end <= 0.0 {
+        return item;
+    }
+    // Two ways to give up the last few pixels. Following the curve leaves a
+    // piece of the same cubic, which is what the tips are measured against and
+    // what every curved end here did before `quick` was read: it is the
+    // `bending` library's way (`pgfmanual-en-tikz-arrows.tex:1155-1160`).
+    // Along the tangent is TikZ's cheaper one, and it does reshape the rest of
+    // the curve — the manual calls that "much sharper curvature near its end"
+    // (`:1093-1113`) — so it only happens where `quick` was written.
+    let quick_start = style.heads.cuts_quickly(Arrow::Start);
+    let quick_end = style.heads.cuts_quickly(Arrow::End);
+    match &mut item {
+        Item::Line { pts, .. } => {
+            let n = pts.len();
+            if n >= 2 {
+                if end > 0.0 {
+                    pts[n - 1] = towards(pts[n - 1], pts[n - 2], end);
+                }
+                if start > 0.0 {
+                    pts[0] = towards(pts[0], pts[1], start);
+                }
+            }
+        }
+        Item::Curve { p0, c1, c2, p3, .. } => {
+            let (mut a, mut b, mut c, mut d) = (*p0, *c1, *c2, *p3);
+            if end > 0.0 {
+                if quick_end {
+                    // The end slides back along the line to the second support
+                    // point, which is the tangent at the end; the supports stay
+                    // where they were, so the tangent keeps its direction and
+                    // the curve inside them bends a little more.
+                    d = towards(d, c, end);
+                } else {
+                    (a, b, c, d) = geom::sub_cubic(a, b, c, d, end, true);
+                }
+            }
+            if start > 0.0 {
+                if quick_start {
+                    a = towards(a, b, start);
+                } else {
+                    (a, b, c, d) = geom::sub_cubic(a, b, c, d, start, false);
+                }
+            }
+            *p0 = a;
+            *c1 = b;
+            *c2 = c;
+            *p3 = d;
+        }
+        Item::Arc {
+            r,
+            from,
+            to,
+            style: arc_style,
+            ..
+        } => {
+            // An arc's end can only move along the circle it is already on, so
+            // there is no tangent to slide it down: a `quick` here cuts the way
+            // it always did, and the writer is told so by the flag going away.
+            arc_style.heads.quick_start = false;
+            arc_style.heads.quick_end = false;
+            if *r > 0.0 {
+                let sign = if *to < *from { -1.0 } else { 1.0 };
+                if start > 0.0 {
+                    *from += sign * (start / *r).to_degrees();
+                }
+                if end > 0.0 {
+                    *to -= sign * (end / *r).to_degrees();
+                }
+                // An arc that swallows itself would be drawn backwards; leave a
+                // thousandth of a degree rather than flip the sweep.
+                if (*to - *from).abs() < 1e-3 {
+                    *to = *from + sign * 1e-3;
+                }
+            }
+        }
+        Item::Path { subpaths, .. } => {
+            let n = subpaths.len();
+            if n == 0 {
+                return item;
+            }
+            if end > 0.0 {
+                let last = &mut subpaths[n - 1];
+                let segs = last.segs.len();
+                if segs > 0 {
+                    let prev = if segs >= 2 {
+                        seg_end(&last.start, &last.segs[segs - 2])
+                    } else {
+                        last.start
+                    };
+                    cut_end(&mut last.segs[segs - 1], prev, end, quick_end);
+                }
+            }
+            if start > 0.0 {
+                let first = &mut subpaths[0];
+                if !first.segs.is_empty() {
+                    let first_end = seg_end(&first.start, &first.segs[0]);
+                    first.start = cut_start(
+                        first.start,
+                        &mut first.segs[0],
+                        first_end,
+                        start,
+                        quick_start,
+                    );
+                }
+            }
+        }
+        _ => {}
+    }
+    item
+}
+
+/// Where a segment ends, given where it starts.
+pub(super) fn seg_end(_from: &P, seg: &Seg) -> P {
+    match seg {
+        Seg::Line(to) => *to,
+        Seg::Curve { to, .. } => *to,
+    }
+}
+
+/// The point `d` along the way from `from` to `towards`, stopping short of it.
+pub(super) fn towards(from: P, towards: P, d: f32) -> P {
+    let (dx, dy) = (towards.x - from.x, towards.y - from.y);
+    let len = dx.hypot(dy);
+    if len < 1e-6 {
+        return from;
+    }
+    let d = d.min(len * 0.999);
+    P::new(from.x + dx / len * d, from.y + dy / len * d)
+}
+
+/// Pulls a path segment's end back by `d`, keeping its end tangent.
+///
+/// The end follows the curve unless `quick` says to slide it along the tangent,
+/// which is the same two answers a lone cubic gets above.
+pub(super) fn cut_end(seg: &mut Seg, prev: P, d: f32, quick: bool) {
+    match seg {
+        Seg::Line(to) => *to = towards(*to, prev, d),
+        Seg::Curve { c1, c2, to } => {
+            if quick {
+                *to = towards(*to, *c2, d);
+                return;
+            }
+            let (_, b, c, e) = geom::sub_cubic(prev, *c1, *c2, *to, d, true);
+            *c1 = b;
+            *c2 = c;
+            *to = e;
+        }
+    }
+}
+
+/// The same at the start of the path, which is the item's own point.
+pub(super) fn cut_start(p: P, seg: &mut Seg, to: P, d: f32, quick: bool) -> P {
+    match seg {
+        Seg::Line(..) => towards(p, to, d),
+        Seg::Curve { c1, c2, .. } => {
+            if quick {
+                return towards(p, *c1, d);
+            }
+            let (a, b, c, _) = geom::sub_cubic(p, *c1, *c2, to, d, false);
+            *c1 = b;
+            *c2 = c;
+            a
+        }
+    }
+}
+
+impl Compiler {
+    /// Resolves one coordinate. `line` is the statement it came from: a missing
+    /// name is reported there, not at a made-up position.
+    /// TikZ trims every path that names a node to that node's border, so
+    /// `line (a) (b)` joins two shapes rather than their middles.
+    ///
+    /// Only the two ends are trimmed: a shape in the middle of a path would need
+    /// both directions satisfied (TikZ bisects them), and no figure has asked
+    /// for that yet. An anchored coordinate — `(a.west)` — is a point the author
+    /// chose, so it is left where it was put.
+    /// A `line` carrying `wave=`: PGF's snake.
+    ///
+    /// Only an open, two-point `line` is a chord to walk. A polyline would need
+    /// the decoration to follow its own arc length, and a closed one has no ends
+    /// for the head to aim at — both say so instead of drawing something close.
+    pub(super) fn waved(
+        &mut self,
+        pts: Vec<P>,
+        amp: f32,
+        len: f32,
+        closed: bool,
+        corner: &Corners,
+        line: u32,
+    ) -> Vec<P> {
+        let gripe = if closed {
+            Some("闭合的 `line` 收不了口：`wave=` 要一条有头有尾的线".to_string())
+        } else if pts.len() != 2 {
+            Some(format!(
+                "`wave=` 只画一段直线：这条 `line` 有 {} 个点，先拆成一条条两点的线",
+                pts.len()
+            ))
+        } else if corner.asked() {
+            Some(
+                "`wave=` 与 `corner=` 不能同时写：蛇形线处处是弯，没有直边可磨"
+                    .to_string(),
+            )
+        } else {
+            None
+        };
+        if let Some(msg) = gripe {
+            self.diags.push(Diag { line, col: 1, msg });
+            return pts;
+        }
+        match geom::wave(pts[0], pts[1], amp, len) {
+            Ok(waved) => waved,
+            Err(geom::NoWave::NotAPositivePeriod) => {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: format!(
+                        "`wave=` 要两个正数（振幅,波长），这里收到 `{amp},{len}`"
+                    ),
+                });
+                pts
+            }
+        }
+    }
+}
