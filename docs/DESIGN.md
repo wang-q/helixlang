@@ -2683,8 +2683,9 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 相位、线数与线，`shapes.rs` 装 `emit_shape` 的十七个 `emit_*`。
 
 分界按依赖方向定。`coords` 与 `style` 只用 `ir`/`geom`/`parse`，`text` 用它们，`bounds` 再用
-`text`，`marks`/`decorate`/`stroke` 在那之上，`corners` 与 `grid` 用 `coords`/`style`/`text`，
-`shapes` 在最后。`At` 与 `Crossable` 因此放在
+`text`，`marks`/`decorate`/`stroke` 在那之上，`corners` 用 `coords`/`style`/`text`
+（`BoxKeys` 与 `Hang` 在 `text`），`grid` 用 `coords`/`style`，`shapes` 在最后。`At` 与
+`Crossable` 因此放在
 `coords`：角的算法与描边都要用，放在 `marks` 会让 `stroke` 反过来依赖 `marks`。`Keys` 的
 `anchor`/`valign`/`hang` 放在 `text`，它们答的是 `VAlign` 与 `Hang`，留在 `style` 会让两处互相
 依赖。
