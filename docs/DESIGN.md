@@ -2676,19 +2676,27 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 
 ## 源码的分工
 
-`src/compile/` 分十一份，按一条语句从读到画的位置分：`mod.rs` 是入口与四条 pass
-（`declare`/`collect`/`emit`/`frame`），`coords.rs` 放坐标与一条路径的几何，`style.rs` 读样式键，
-`text.rs` 排字与框，`bounds.rs` 量墨与区域，`marks.rs` 摆标注与钉，`decorate.rs` 在一条路径上再
-画一层，`stroke.rs` 画描边、圆周与角，`corners.rs` 求一个框的两个角，`grid.rs` 算 lattice 的
-相位、线数与线，`shapes.rs` 装 `emit_shape` 的十七个 `emit_*`。
+`src/compile/` 分十二份，按一条语句从读到画的位置分：`mod.rs` 是入口与四条 pass
+（`declare`/`collect`/`emit`/`frame`），`coords.rs` 放坐标与一条路径的几何，`style.rs` 放样式与
+`Keys` 的类型，`keys.rs` 从语句上取键并列出 `KEY_NAMES`，`text.rs` 排字与框，`bounds.rs` 量墨与
+区域，`marks.rs` 摆标注与钉，`decorate.rs` 在一条路径上再画一层，`stroke.rs` 画描边、圆周与角，
+`corners.rs` 求一个框的两个角，`grid.rs` 算 lattice 的相位、线数与线，`shapes.rs` 装 `emit_shape`
+的十七个 `emit_*`。
 
-分界按依赖方向定。`coords` 与 `style` 只用 `ir`/`geom`/`parse`，`text` 用它们，`bounds` 再用
-`text`，`marks`/`decorate`/`stroke` 在那之上，`corners` 用 `coords`/`style`/`text`
-（`BoxKeys` 与 `Hang` 在 `text`），`grid` 用 `coords`/`style`，`shapes` 在最后。`At` 与
-`Crossable` 因此放在
-`coords`：角的算法与描边都要用，放在 `marks` 会让 `stroke` 反过来依赖 `marks`。`Keys` 的
-`anchor`/`valign`/`hang` 放在 `text`，它们答的是 `VAlign` 与 `Hang`，留在 `style` 会让两处互相
-依赖。
+分界按依赖方向定。`coords` 与 `style` 只用 `ir`/`geom`/`parse`，`keys` 只用 `style`，
+`text` 用前两者，`bounds` 再用 `text`，`marks`/`decorate`/`stroke` 在那之上，`corners` 用
+`coords`/`style`/`text`（`BoxKeys` 与 `Hang` 在 `text`），`grid` 用 `coords`/`style`，
+`shapes` 在最后。`At` 与 `Crossable` 因此放在 `coords`：角的算法与描边都要用，放在 `marks` 会让
+`stroke` 反过来依赖 `marks`。`Keys` 的 `anchor`/`valign`/`hang` 放在 `text`，它们答的是
+`VAlign` 与 `Hang`，留在 `style` 会让两处互相依赖。
+
+`Keys` 这个类型留在 `style`，取键的十三个方法在 `keys`：固有方法不需要 import，`style` 调
+`keys.num()` 不必加一句 `use`，两个模块之间于是只有 `keys` 到 `style` 一条边。若把类型也搬进
+`keys`，`keys` 要取 `style` 的 `color_of`、`style` 又要取 `keys` 的类型，方向就反了一边。
+
+这条方向在代码里看不出来：子模块顶部一律 `use super::*`，crate 根的模块名也是经
+`mod.rs` 的 `use` 进来的，`bounds` 里只写得出 `tips::seats`，看不出 `tips` 是从哪一层
+来的。它是约定，报错只报名字找不到，不报方向反了。
 
 单文件上限 2,400 行，现在最大的是 `shapes.rs` 1,706 行。除 `emit_*` 家族与 `push_marks` 没有
 超过 200 行的函数；`push_marks` 225 行是写明的例外，标注、钉与框在同一趟 `for` 里走。
@@ -2700,3 +2708,10 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 `src/shape.rs` 在 crate 根，不在 `compile/`：`Shape` 与 `ShapeKind` 的边框与锚点是几何，
 `ir.rs` 的其余部分是数据与图元，分法与 PGF 的 `pgfcoreobjects`（对象）与 `pgfmoduleshapes`
 （形状）同。`Place` 仍留 `ir`，它是一张名字表的一项，不是形状的一部分。
+
+没跟着做的四件。`Tip` 留 `ir`：它在 `Style.heads` 的 `Heads` 里，搬进 `tips.rs` 要
+`ir::Heads` 反过来取 `tips::Tip`，两边也只是换个大小（`ir` 1,755 与 `tips` 1,625 会变成
+1,448 与 1,932）。`parse.rs` 与 `vars.rs` 不按行数拆，两条都是单一管线，拆开增加的是交叉引用。
+`coords.rs` 不按 CeTZ 分成 `coordinate`、`vector`、`matrix`，那是几何库的分层，这里的一份是
+语言自己的坐标算子。一条路径也不照 PGF 分成构造、加工、使用三段：IR 已烘焙几何，没有第二个
+消费者。

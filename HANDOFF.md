@@ -1,19 +1,19 @@
 # 交接
 
-截至 2026-12-12。停在「源码组织」这一轮：`Shape` 与 `ShapeKind` 从 `ir.rs` 搬到 `src/shape.rs`，
-`compile/shapes.rs` 的求角与 `grid` 拆成 `corners.rs`、`grid.rs`，`compile/` 从九份到十一份。
-两个提交，代码逻辑一行没改，13–17 章那本账一例未动。仓库没有远端，commit 号看 `git log -1`。
+截至 2026-12-12。「源码组织」这一轮收尾了：`Shape` 与 `ShapeKind` 从 `ir.rs` 搬到 `src/shape.rs`，
+`compile/shapes.rs` 的求角与 `grid` 拆成 `corners.rs`、`grid.rs`，`mod.rs` 的取键与 `KEY_NAMES`
+搬到 `keys.rs`，`compile/` 从九份到十二份。代码逻辑一行没改，13–17 章那本账一例未动；
+计划笔记已并入 `DESIGN.md` 并删掉。仓库没有远端，commit 号看 `git log -1`。
 
 这一份只写会变的：停在哪、还差什么、下一轮先做哪一件。能画什么看 `docs/HELIXLANG.md`，
-取舍的理由与十一份的分界看 `docs/DESIGN.md`，手册那五章逐例的账看
+取舍的理由与十二份的分界看 `docs/DESIGN.md`，手册那五章逐例的账看
 `docs/design/09-chapter-account.md`，接手入口是 `AGENTS.md`。
 
 ## 还差什么
 
-- **结构：第三步没做**。`impl Keys`（`compile/mod.rs`，13 个方法）与 `KEY_NAMES` 搬 `keys.rs`
-  未动：方法要全加 `pub(super)`，`KEY_NAMES` 要在 `mod.rs` 留 `pub use`。`use super::*` 换精确
-  清单也未动。`Tip`（`ir.rs` 266–572）搬不搬 `tips.rs` 未定。细目在
-  `docs/design/11-source-layout.md`。
+- **结构这一轮到此为止**，两处判过不做，理由在 `DESIGN.md`「源码的分工」末尾：`Tip` 留 `ir`
+  （搬走要让 `ir::Heads` 反过来取 `tips::Tip`），`compile/*.rs` 顶部的 `use super::*` 不换精确
+  清单（十个文件各要十几到三十几个名字，收益只在阅读）。这两条别当缺口重开。
 - **16 章还剩 1 例**：`arrows={[bend]}` 的作用域，源码里就是一个 `...`，没有图。
 - **13 章剩下的两条都判过不做**：自定义坐标系（1）、`name intersections` 的通用版（1）。
 - **14 章剩下的十六项**：`insert path` / `append after command`（2）、`svg`（1）、`every to` /
@@ -36,7 +36,7 @@
 ## 下一轮先做哪一件
 
 `text` / `math` / `row` 的笔键：要接这三句，先定"一行字有没有面"（`text` 的 `bg=` 是面，
-`width=` 仍不是笔）。结构上的第三步（`keys.rs`）等下一次动 `compile` 时顺手做。
+`width=` 仍不是笔）。
 
 ## 验收
 
