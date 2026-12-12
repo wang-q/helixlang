@@ -236,10 +236,10 @@ fn an_open_tip_stops_the_line_inside_its_own_ink() {
     let tip = s.heads.end[0];
     assert_eq!(tip.fill, TipFill::Open);
     assert!((tip.inset - 6.5).abs() < 1e-3, "{}", tip.inset);
-    // Behind the notch by the miter its reentrant corner leaves there (5.86
-    // here), less a quarter of the pen's width (`pgflibraryarrows.meta.code.tex:975`).
+    // Behind the notch by the miter its reentrant corner leaves there, less a
+    // quarter of the pen's width (`pgflibraryarrows.meta.code.tex:975`).
     assert!(
-        (tip.shorten(1.0) - 12.614).abs() < 1e-3,
+        (tip.shorten(1.0) - 12.8062).abs() < 1e-3,
         "{}",
         tip.shorten(1.0)
     );
@@ -249,8 +249,8 @@ fn an_open_tip_stops_the_line_inside_its_own_ink() {
     // reaches the end.
     let stop = stroke_end(&svg);
     assert!(
-        (stop - 87.386).abs() < 1e-2,
-        "line ends at {stop}, want 87.386"
+        (stop - 87.19).abs() < 1e-2,
+        "line ends at {stop}, want 87.19"
     );
     assert_eq!(points(&heads(&svg)[0])[0].0, 100.0, "the tip is at the end");
     assert!(
@@ -280,13 +280,25 @@ fn a_flat_backed_triangle_keeps_a_quarter_width_of_the_line() {
 #[test]
 fn the_other_open_tips_stop_under_their_own_ink() {
     let s = style("arrow=\"-{Latex[open]}\"");
-    assert!((s.heads.end[0].shorten(1.0) - 9.7).abs() < 1e-3);
+    assert!(
+        (s.heads.end[0].shorten(1.0) - 12.4915).abs() < 1e-3,
+        "{}",
+        s.heads.end[0].shorten(1.0)
+    );
 
     let s = style("arrow=\"-{Kite[open]}\"");
-    assert!((s.heads.end[0].shorten(1.0) - 9.493).abs() < 1e-3);
+    assert!(
+        (s.heads.end[0].shorten(1.0) - 12.2844).abs() < 1e-3,
+        "{}",
+        s.heads.end[0].shorten(1.0)
+    );
 
     let s = style("arrow=\"-Hooks\"");
-    assert!((s.heads.end[0].shorten(1.0) - 8.25).abs() < 1e-3);
+    assert!(
+        (s.heads.end[0].shorten(1.0) - 10.5763).abs() < 1e-3,
+        "{}",
+        s.heads.end[0].shorten(1.0)
+    );
 
     let s = style("arrow=\"-{Circle[open, length=20]}\"");
     assert!((s.heads.end[0].shorten(1.0) - 19.5).abs() < 1e-3);

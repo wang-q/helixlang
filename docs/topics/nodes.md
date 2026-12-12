@@ -376,10 +376,10 @@ line (200, 45) (b) arrow="-to" width=4;
 <text x="80" y="-153.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">10</text>
 <rect x="178" y="-173" width="44" height="30" rx="0" fill="none" stroke="#f2f7ff" stroke-width="6" stroke-miterlimit="10"/>
 <text x="200" y="-153.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">3</text>
-<path d="M 80 -45 L 80 -121.9" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
-<path d="M 75.2 -102.6 L 80 -123.9 L 84.8 -102.6" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
-<path d="M 200 -45 L 200 -128.9" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
-<path d="M 195.2 -109.6 L 200 -130.9 L 204.8 -109.6" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
+<path d="M 80 -45 L 80 -120.65" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
+<path d="M 75.2 -98.26 L 80 -122.65 L 84.8 -98.26" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
+<path d="M 200 -45 L 200 -127.65" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
+<path d="M 195.2 -105.26 L 200 -129.65 L 204.8 -105.26" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -1084,14 +1084,14 @@ circle (60, 52) r=34 text="my circle" fill=neutral stroke=text_dim pindistance=4
 <rect x="0" y="-155" width="210" height="155" rx="0" fill="#04060a"/>
 <circle cx="60" cy="-52" r="34" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="60" y="-47.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">my circle</text>
-<path d="M 60 -90.41 L 60 -94 L 59.5 -95.31 L 58.16 -96.62 L 56.39 -97.92 L 54.77 -99.23 L 55.1 -100.54 L 56.2 -101.85 L 57.88 -103.15 L 59.87 -104.46 L 61.88 -105.77 L 63.61 -107.08 L 64.8 -108.38 L 65.27 -109.69 L 64.95 -111 L 63.88 -112.31 L 62.24 -113.62 L 60.26 -114.92 L 58.24 -116.23 L 56.48 -117.54 L 55.26 -118.85 L 54.74 -120.15 L 55.01 -121.46 L 56.06 -122.77 L 58.25 -124.08 L 59.81 -125.38 L 60.41 -126.69 L 60 -128" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 61.2 -99.21 L 60 -89.91 L 58.8 -99.21" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 60 -91.68 L 60 -94 L 59.5 -95.31 L 58.16 -96.62 L 56.39 -97.92 L 54.77 -99.23 L 55.1 -100.54 L 56.2 -101.85 L 57.88 -103.15 L 59.87 -104.46 L 61.88 -105.77 L 63.61 -107.08 L 64.8 -108.38 L 65.27 -109.69 L 64.95 -111 L 63.88 -112.31 L 62.24 -113.62 L 60.26 -114.92 L 58.24 -116.23 L 56.48 -117.54 L 55.26 -118.85 L 54.74 -120.15 L 55.01 -121.46 L 56.06 -122.77 L 58.25 -124.08 L 59.81 -125.38 L 60.41 -126.69 L 60 -128" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 61.2 -103.57 L 60 -91.18 L 58.8 -103.57" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="60" y="-130.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Z</text>
-<path d="M 87.16 -79.16 L 89.7 -81.7 L 90.27 -82.97 L 90.25 -84.85 L 89.92 -87.03 L 89.7 -89.1 L 90.86 -89.79 L 92.56 -89.93 L 94.67 -89.67 L 97 -89.19 L 99.35 -88.69 L 101.5 -88.39 L 103.26 -88.48 L 104.52 -89.07 L 105.22 -90.22 L 105.39 -91.9 L 105.15 -93.99 L 104.68 -96.31 L 104.17 -98.66 L 103.86 -100.83 L 103.91 -102.62 L 104.47 -103.91 L 105.59 -104.65 L 107.26 -104.83 L 109.73 -104.21 L 111.75 -104.03 L 113.1 -104.53 L 113.74 -105.74" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 94.23 -84.53 L 86.8 -78.8 L 92.53 -86.23" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 88.06 -80.06 L 89.7 -81.7 L 90.27 -82.97 L 90.25 -84.85 L 89.92 -87.03 L 89.7 -89.1 L 90.86 -89.79 L 92.56 -89.93 L 94.67 -89.67 L 97 -89.19 L 99.35 -88.69 L 101.5 -88.39 L 103.26 -88.48 L 104.52 -89.07 L 105.22 -90.22 L 105.39 -91.9 L 105.15 -93.99 L 104.68 -96.31 L 104.17 -98.66 L 103.86 -100.83 L 103.91 -102.62 L 104.47 -103.91 L 105.59 -104.65 L 107.26 -104.83 L 109.73 -104.21 L 111.75 -104.03 L 113.1 -104.53 L 113.74 -105.74" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 97.31 -87.61 L 87.71 -79.71 L 95.61 -89.31" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="113.74" y="-108.14" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">Y</text>
-<path d="M 98.41 -52 L 102 -52 L 103.31 -52.5 L 104.62 -53.84 L 105.92 -55.61 L 107.23 -57.23 L 108.54 -56.9 L 109.85 -55.8 L 111.15 -54.12 L 112.46 -52.13 L 113.77 -50.12 L 115.08 -48.39 L 116.38 -47.2 L 117.69 -46.73 L 119 -47.05 L 120.31 -48.12 L 121.62 -49.76 L 122.92 -51.74 L 124.23 -53.76 L 125.54 -55.52 L 126.85 -56.74 L 128.15 -57.26 L 129.46 -56.99 L 130.77 -55.94 L 132.08 -53.75 L 133.38 -52.19 L 134.69 -51.59 L 136 -52" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 107.21 -50.8 L 97.91 -52 L 107.21 -53.2" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 99.68 -52 L 102 -52 L 103.31 -52.5 L 104.62 -53.84 L 105.92 -55.61 L 107.23 -57.23 L 108.54 -56.9 L 109.85 -55.8 L 111.15 -54.12 L 112.46 -52.13 L 113.77 -50.12 L 115.08 -48.39 L 116.38 -47.2 L 117.69 -46.73 L 119 -47.05 L 120.31 -48.12 L 121.62 -49.76 L 122.92 -51.74 L 124.23 -53.76 L 125.54 -55.52 L 126.85 -56.74 L 128.15 -57.26 L 129.46 -56.99 L 130.77 -55.94 L 132.08 -53.75 L 133.38 -52.19 L 134.69 -51.59 L 136 -52" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 111.57 -50.8 L 99.18 -52 L 111.57 -53.2" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="136" y="-47.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">X</text>
 </svg>
 <!-- /fig -->

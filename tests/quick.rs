@@ -39,15 +39,32 @@ fn close(a: P, b: (f32, f32), tol: f32) -> bool {
     (a.x - b.0).abs() < tol && (a.y - b.1).abs() < tol
 }
 
-/// A quarter turn out to the east, whose end tangent is level. A
-/// `Stealth[length=60, open]` gives up 36.14 of the line: 60 minus its 19.5
-/// inset, minus the 5.86 miter its notch's stroke leaves in front of that
-/// inset, plus a quarter of the 6-wide pen (`ir::Tip::shorten`).
+/// A quarter turn out to the east, whose end tangent is level. How much of the
+/// line the tip gives up is its own `shorten`: the head's length, less its
+/// inset, less the miter its notch's stroke leaves in front of that inset,
+/// plus a quarter of the pen (`ir::Tip::shorten`). The tests read it from the
+/// tip rather than writing it down, so the size table can move.
 fn curve(mode: &str) -> helixlang::Figure {
     figure(&format!(
         "curve (-100, -50) (0, -50) (0, 0) (100, 0) stroke=gap width=6 \
          arrow=\"-{{Stealth[length=60,open,{mode}]}}\" ;"
     ))
+}
+
+/// What the tip at the end of [`curve`] takes off the line.
+fn cut(f: &helixlang::Figure) -> f32 {
+    match &f.items[0] {
+        Item::Curve { style, .. } => style.heads.end[0].shorten(6.0),
+        other => panic!("expected a curve, got {other:?}"),
+    }
+}
+
+/// The same for a head written at the start.
+fn cut_start(f: &helixlang::Figure) -> f32 {
+    match &f.items[0] {
+        Item::Curve { style, .. } => style.heads.start[0].shorten(6.0),
+        other => panic!("expected a curve, got {other:?}"),
+    }
 }
 
 #[test]
@@ -64,11 +81,12 @@ fn the_end_slides_down_the_tangent_and_the_supports_stay() {
         close(*c1, (0.0, -50.0), 1e-3) && close(*c2, (0.0, 0.0), 1e-3),
         "the supports stay where they were written: {c1:?} {c2:?}"
     );
-    // 36.14 back along the line to the second support point, which is the
-    // tangent at the end; that line is horizontal here.
+    // Back along the line to the second support point, which is the tangent at
+    // the end; that line is horizontal here.
+    let cut = cut(&curve("quick"));
     assert!(
-        close(*p3, (63.859, 0.0), 1e-2),
-        "the end slides to (63.859, 0), it is at {p3:?}"
+        close(*p3, (100.0 - cut, 0.0), 1e-2),
+        "the end slides to (100 − {cut}, 0), it is at {p3:?}"
     );
 }
 
@@ -82,8 +100,9 @@ fn following_the_curve_reshapes_the_cubic_instead() {
         !close(*c1, (0.0, -50.0), 1.0) && !close(*c2, (0.0, 0.0), 1.0),
         "the cut along the curve moves both supports: {c1:?} {c2:?}"
     );
+    let cut = cut(&curve(""));
     assert!(
-        !close(*p3, (63.859, 0.0), 1.0),
+        !close(*p3, (100.0 - cut, 0.0), 1.0),
         "and it stops at a different point: {p3:?}"
     );
 }
@@ -102,9 +121,10 @@ fn the_start_slides_the_same_way() {
         "the supports stay: {c1:?} {c2:?}"
     );
     // The tangent at the start is the line to the first support point: up.
+    let cut = cut_start(&f);
     assert!(
-        close(*p0, (0.0, 36.141), 1e-2),
-        "the start slides to (0, 36.141), it is at {p0:?}"
+        close(*p0, (0.0, cut), 1e-2),
+        "the start slides to (0, {cut}), it is at {p0:?}"
     );
     assert!(
         close(*p3, (100.0, 0.0), 1e-3),
@@ -175,9 +195,10 @@ fn an_arc_is_the_same_picture_too() {
 
 #[test]
 fn the_tip_still_ends_where_the_path_did() {
-    // The line gave up 36.14 of itself; a `Stealth` hangs by its point, which
-    // is its own ink front, so that point sits on the end the path used to
-    // have: `ir::Tip::lead` is zero here.
+    // The line gave up part of itself; a `Stealth` hangs by its point, which is
+    // its own ink front, so that point sits on the end the path used to have:
+    // `ir::Tip::lead` is zero here. The path's old end is `(100, 0)`, which is
+    // where the tip's outline starts, and its notch stays behind that.
     let svg = svg_of(
         "curve (-100, -50) (0, -50) (0, 0) (100, 0) stroke=gap width=6 \
          arrow=\"-{Stealth[length=60,open,quick]}\" ;",
@@ -188,7 +209,7 @@ fn the_tip_still_ends_where_the_path_did() {
         .nth(1)
         .expect("a tip after the curve");
     assert!(
-        head.starts_with("<path d=\"M 100 -0 L 40 -11.62 L 59.5 -0 L 40 11.62 Z\""),
+        head.starts_with("<path d=\"M 100 -0 L 40 ") && head.contains(" L 59.5 -0 "),
         "the tip's point is at the path's old end: {head}"
     );
 }

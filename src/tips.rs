@@ -17,6 +17,7 @@ use crate::ir::{
     Arrow, Heads, MAX_TIPS, P, Rgba, Style, Tip, TipFill, TipKind, TipMode,
 };
 use crate::palette;
+use crate::units::PT;
 
 /// The path a spec is read against: how wide its stroke is, and how wide a
 /// doubled stroke covers.
@@ -458,12 +459,26 @@ fn single(c: char) -> Option<TipKind> {
     }
 }
 
+/// What the table in [`defaults`] was fitted at, as a factor: a TikZ point
+/// counted as `4/3` pixels, which is what a 96 dpi screen makes of it. The
+/// paper here is 152.4 dpi, so those dimensions are 1.5875 short of `PT` and
+/// are multiplied by this on the way into a [`Tip`].
+const FROM_96: f32 = PT / (4.0 / 3.0);
+
+/// The gap between two tips written at one end (`>>`), in pixels: 1.173 at the
+/// table's 96 dpi plus three tenths of the path's width. Caps sit edge to edge
+/// and take none.
+const SEP: f32 = 1.173 * FROM_96;
+
 /// A fresh tip of this kind, with TikZ's default sizes.
 ///
 /// The dimensions are TikZ's own where the manual prints them (`Stealth` is
 /// `3pt 4.5`, a length of `3pt` plus 4.5 line widths) and chosen to look like
-/// the manual's picture where it does not. `1pt` is `4/3` here, because a
-/// logical pixel is `0.75pt` (`docs/HELIXLANG.md` §10.2).
+/// the manual's picture where it does not. The numbers in the table below are
+/// what those dimensions came to when a point was counted as `4/3` pixels, the
+/// reading a 96 dpi screen gives — the paper here is 152.4 dpi, so each one is
+/// stretched by [`FROM_96`] on the way into a [`Tip`]. The two heads built by
+/// `stroked` take `PT` itself and are not stretched again.
 fn defaults(kind: TipKind, f: Frame) -> Tip {
     // `Implies` is the one tip with no size of its own: TikZ builds it out of
     // the two widths of the stroke under it, so it is made here before the
@@ -500,7 +515,7 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         TipKind::ButtCap | TipKind::RoundCap | TipKind::TriangleCap => (0.0, 0.5),
         TipKind::FastRound | TipKind::FastTriangle => (0.0, 1.0),
     };
-    let length = dim + lwf * w;
+    let length = dim * FROM_96 + lwf * w;
     let (lf, wlwf) = match kind {
         TipKind::To => (0.0, 2.4),
         TipKind::Stealth => (0.75, 0.0),
@@ -542,7 +557,7 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
     // Caps sit edge to edge: their bodies are exactly the line's width, so a
     // stack of them reads as one end. Every other tip keeps the padding TikZ
     // gives it, which is where the gap in `>>` comes from.
-    let sep = if kind.is_cap() { 0.0 } else { 1.173 + 0.3 * w };
+    let sep = if kind.is_cap() { 0.0 } else { SEP + 0.3 * w };
     Tip {
         kind,
         length,
@@ -604,19 +619,10 @@ fn implies(f: Frame) -> Tip {
         swap: false,
         slant: 0.0,
         arc: 180.0,
-        sep: 1.173 + 0.3 * f.width.max(0.0),
+        sep: SEP + 0.3 * f.width.max(0.0),
         mode: TipMode::Quick,
     }
 }
-
-/// One point in logical pixels: sixty to the centimetre, seventy-two and a
-/// quarter to the inch. The library sizes these two heads in points.
-///
-/// The dimensions in [`defaults`] are converted with `1pt = 4/3` instead: that
-/// table was fitted to the manual's pictures where the library prints no
-/// number, and a factor of 1.58 on the dimensions of the older tips has not
-/// been settled (`HANDOFF.md` keeps the question open).
-const PT: f32 = 60.0 * 2.54 / 72.27;
 
 /// The two heads the arrow library draws as a single stroked curve.
 ///
@@ -654,7 +660,7 @@ fn stroked(kind: TipKind, f: Frame) -> Tip {
         swap: false,
         slant: 0.0,
         arc: 180.0,
-        sep: 1.173 + 0.3 * w,
+        sep: SEP + 0.3 * w,
         mode: TipMode::Quick,
     }
 }

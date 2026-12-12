@@ -42,32 +42,32 @@ line (120, 26) (282, 26) arrow="-Hooks" stroke=accent;
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -240 300 240" width="300" height="240">
 <rect x="0" y="-240" width="300" height="240" rx="0" fill="#04060a"/>
 <text x="14" y="-214.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">to</text>
-<path d="M 120 -218 L 277.59 -218" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 268.79 -219.2 L 278.09 -218 L 268.79 -216.8" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -218 L 276.32 -218" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 264.43 -219.2 L 276.82 -218 L 264.43 -216.8" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="14" y="-190.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Stealth</text>
 <path d="M 120 -194 L 282 -194" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 282 -194 L 273.5 -197.19 L 276.26 -194 L 273.5 -190.81 Z" fill="#73d9ff"/>
+<path d="M 282 -194 L 271.17 -198.06 L 274.69 -194 L 271.17 -189.94 Z" fill="#73d9ff"/>
 <text x="14" y="-166.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Latex</text>
 <path d="M 120 -170 L 282 -170" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 271.8 -173.37 C 276.39 -172.09  278.94 -170.67  282 -170 C 278.94 -169.33  276.39 -167.91  271.8 -166.63 Z" fill="#73d9ff"/>
+<path d="M 269.01 -174.29 C 274.85 -172.66  278.1 -170.86  282 -170 C 278.1 -169.14  274.85 -167.34  269.01 -165.71 Z" fill="#73d9ff"/>
 <text x="14" y="-142.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Triangle</text>
 <path d="M 120 -146 L 282 -146" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 282 -146 L 274 -149.36 L 274 -142.64 Z" fill="#73d9ff"/>
+<path d="M 282 -146 L 270.51 -150.83 L 270.51 -141.17 Z" fill="#73d9ff"/>
 <text x="14" y="-118.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Kite</text>
 <path d="M 120 -122 L 282 -122" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 282 -122 L 274.35 -124.55 L 271.8 -122 L 274.35 -119.45 Z" fill="#73d9ff"/>
+<path d="M 282 -122 L 272.26 -125.25 L 269.01 -122 L 272.26 -118.75 Z" fill="#73d9ff"/>
 <text x="14" y="-94.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Bar</text>
 <path d="M 120 -98 L 281.25 -98" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 281.5 -100 L 281.5 -96" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="14" y="-70.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Circle</text>
 <path d="M 120 -74 L 282 -74" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 282 -74 C 282 -75.22  281.02 -76.2  279.8 -76.2 C 278.58 -76.2  277.6 -75.22  277.6 -74 C 277.6 -72.78  278.58 -71.8  279.8 -71.8 C 281.02 -71.8  282 -72.78  282 -74 Z" fill="#73d9ff"/>
+<path d="M 282 -74 C 282 -75.6  280.7 -76.9  279.1 -76.9 C 277.5 -76.9  276.2 -75.6  276.2 -74 C 276.2 -72.4  277.5 -71.1  279.1 -71.1 C 280.7 -71.1  282 -72.4  282 -74 Z" fill="#73d9ff"/>
 <text x="14" y="-46.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Bracket</text>
 <path d="M 120 -50 L 281.25 -50" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 281.5 -51.8 L 275.5 -51.8 M 275.5 -48.2 L 281.5 -48.2 M 281.5 -51.8 L 281.5 -48.2" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 281.5 -52.15 L 274.34 -52.15 M 274.34 -47.85 L 281.5 -47.85 M 281.5 -52.15 L 281.5 -47.85" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="14" y="-22.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Hooks</text>
-<path d="M 120 -26 L 273.75 -26" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 281.5 -26 C 281.5 -28.21  279.71 -30  277.5 -30 C 275.29 -30  273.5 -28.21  273.5 -26" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -26 L 271.42 -26" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 281.5 -26 C 281.5 -28.85  279.19 -31.16  276.34 -31.16 C 273.49 -31.16  271.17 -28.85  271.17 -26" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -146,15 +146,15 @@ line (30, 12) (210, 12) arrow="Stealth-Latex" stroke=text width=2;
 <!-- fig two-ends -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -140 240 140" width="240" height="140">
 <rect x="0" y="-140" width="240" height="140" rx="0" fill="#04060a"/>
-<path d="M 30 -108 L 203.37 -108" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 191.07 -110.4 L 204.37 -108 L 191.07 -105.6" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 30 -108 L 202.1 -108" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 186.72 -110.4 L 203.1 -108 L 186.72 -105.6" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 30 -76 L 210 -76" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 210 -76 L 197 -80.88 L 201.23 -76 L 197 -71.12 Z" fill="#f2f7ff"/>
+<path d="M 210 -76 L 194.67 -81.75 L 199.65 -76 L 194.67 -70.25 Z" fill="#f2f7ff"/>
 <path d="M 30 -44 L 210 -44" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 30 -44 L 43 -39.12 L 38.78 -44 L 43 -48.88 Z" fill="#f2f7ff"/>
+<path d="M 30 -44 L 45.33 -38.25 L 40.35 -44 L 45.33 -49.75 Z" fill="#f2f7ff"/>
 <path d="M 30 -12 L 210 -12" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 194.4 -17.15 C 201.42 -15.19  205.32 -13.03  210 -12 C 205.32 -10.97  201.42 -8.81  194.4 -6.85 Z" fill="#f2f7ff"/>
-<path d="M 30 -12 L 43 -7.12 L 38.78 -12 L 43 -16.88 Z" fill="#f2f7ff"/>
+<path d="M 191.61 -18.07 C 199.88 -15.76  204.48 -13.21  210 -12 C 204.48 -10.79  199.88 -8.24  191.61 -5.93 Z" fill="#f2f7ff"/>
+<path d="M 30 -12 L 45.33 -6.25 L 40.35 -12 L 45.33 -17.75 Z" fill="#f2f7ff"/>
 </svg>
 <!-- /fig -->
 
@@ -182,13 +182,13 @@ line (150, 36) (282, 36) arrow="-{Stealth[scale=2]}" stroke=accent width=2;
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -160 300 160" width="300" height="160">
 <rect x="0" y="-160" width="300" height="160" rx="0" fill="#04060a"/>
 <path d="M 150 -132 L 282 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 282 -132 L 269 -136.88 L 273.23 -132 L 269 -127.12 Z" fill="#73d9ff"/>
+<path d="M 282 -132 L 266.67 -137.75 L 271.65 -132 L 266.67 -126.25 Z" fill="#73d9ff"/>
 <path d="M 150 -100 L 282 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 282 -100 L 266 -104.88 L 271.2 -100 L 266 -95.12 Z" fill="#73d9ff"/>
+<path d="M 282 -100 L 266 -105.75 L 271.2 -100 L 266 -94.25 Z" fill="#73d9ff"/>
 <path d="M 150 -68 L 282 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 282 -68 L 269 -75.8 L 273.23 -68 L 269 -60.2 Z" fill="#73d9ff"/>
+<path d="M 282 -68 L 266.67 -77.2 L 271.65 -68 L 266.67 -58.8 Z" fill="#73d9ff"/>
 <path d="M 150 -36 L 282 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 282 -36 L 256 -45.75 L 264.45 -36 L 256 -26.25 Z" fill="#73d9ff"/>
+<path d="M 282 -36 L 251.35 -47.49 L 261.31 -36 L 251.35 -24.51 Z" fill="#73d9ff"/>
 </svg>
 <!-- /fig -->
 
@@ -218,11 +218,11 @@ line (30, 40) (210, 40) dash=4,3 arrow="-{Stealth[open, length=24]}" stroke=warm
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -150 240 150" width="240" height="150">
 <rect x="0" y="-150" width="240" height="150" rx="0" fill="#04060a"/>
 <path d="M 30 -112 L 210 -112" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
-<path d="M 210 -112 L 197 -116.88 L 201.23 -112 L 197 -107.12 Z" fill="#ffb861"/>
-<path d="M 30 -76 L 202.05 -76" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
-<path d="M 210 -76 L 197 -80.88 L 201.23 -76 L 197 -71.12 Z" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 30 -40 L 195.19 -40" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
-<path d="M 210 -40 L 186 -44.88 L 193.8 -40 L 186 -35.12 Z" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 210 -112 L 194.67 -117.75 L 199.65 -112 L 194.67 -106.25 Z" fill="#ffb861"/>
+<path d="M 30 -76 L 200.48 -76" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
+<path d="M 210 -76 L 194.67 -81.75 L 199.65 -76 L 194.67 -70.25 Z" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 30 -40 L 194.99 -40" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
+<path d="M 210 -40 L 186 -45.75 L 193.8 -40 L 186 -34.25 Z" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -273,19 +273,19 @@ line (150, 36) (282, 36) arrow="-{Bar[] Stealth[]}" stroke=accent width=2;
 <!-- fig stacked -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -160 300 160" width="300" height="160">
 <rect x="0" y="-160" width="300" height="160" rx="0" fill="#04060a"/>
-<path d="M 150 -132 L 275.37 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 263.07 -134.4 L 276.37 -132 L 263.07 -129.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 242.36 -134.4 L 255.66 -132 L 242.36 -129.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 150 -100 L 275.37 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 263.07 -102.4 L 276.37 -100 L 263.07 -97.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 242.36 -102.4 L 255.66 -100 L 242.36 -97.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 221.66 -102.4 L 234.96 -100 L 221.66 -97.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 150 -132 L 274.1 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 258.72 -134.4 L 275.1 -132 L 258.72 -129.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 232.98 -134.4 L 249.36 -132 L 232.98 -129.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 150 -100 L 274.1 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 258.72 -102.4 L 275.1 -100 L 258.72 -97.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 232.98 -102.4 L 249.36 -100 L 232.98 -97.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 207.25 -102.4 L 223.63 -100 L 207.25 -97.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 150 -68 L 282 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 266.4 -73.15 C 273.42 -71.19  277.32 -69.03  282 -68 C 277.32 -66.97  273.42 -64.81  266.4 -62.85 Z" fill="#73d9ff"/>
-<path d="M 264.63 -68 L 251.63 -72.88 L 255.85 -68 L 251.63 -63.12 Z" fill="#73d9ff"/>
-<path d="M 150 -36 L 269 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 282 -36 L 269 -40.88 L 273.23 -36 L 269 -31.12 Z" fill="#73d9ff"/>
-<path d="M 266.23 -40 L 266.23 -32" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 263.61 -74.07 C 271.88 -71.76  276.48 -69.21  282 -68 C 276.48 -66.79  271.88 -64.24  263.61 -61.93 Z" fill="#73d9ff"/>
+<path d="M 261.15 -68 L 245.83 -73.75 L 250.81 -68 L 245.83 -62.25 Z" fill="#73d9ff"/>
+<path d="M 150 -36 L 266.67 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 282 -36 L 266.67 -41.75 L 271.65 -36 L 266.67 -30.25 Z" fill="#73d9ff"/>
+<path d="M 263.22 -40 L 263.22 -32" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -314,13 +314,13 @@ line (30, 36) (210, 36) arrow="-{Stealth[slant=0.4]}" stroke=accent width=2;
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -160 240 160" width="240" height="160">
 <rect x="0" y="-160" width="240" height="160" rx="0" fill="#04060a"/>
 <path d="M 30 -132 L 210 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 210 -132 L 223 -136.88 L 218.77 -132 L 223 -127.12 Z" fill="#73d9ff"/>
+<path d="M 210 -132 L 225.33 -137.75 L 220.35 -132 L 225.33 -126.25 Z" fill="#73d9ff"/>
 <path d="M 30 -100 L 210 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 210 -100 L 200 -107 L 200 -100 Z" fill="#73d9ff"/>
+<path d="M 210 -100 L 196.51 -107 L 196.51 -100 Z" fill="#73d9ff"/>
 <path d="M 30 -68 L 210 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 210 -68 L 200 -61 L 200 -68 Z" fill="#73d9ff"/>
+<path d="M 210 -68 L 196.51 -61 L 196.51 -68 Z" fill="#73d9ff"/>
 <path d="M 30 -36 L 210 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 210 -36 L 198.95 -40.88 L 201.23 -36 L 195.05 -31.12 Z" fill="#73d9ff"/>
+<path d="M 210 -36 L 196.97 -41.75 L 199.65 -36 L 192.37 -30.25 Z" fill="#73d9ff"/>
 </svg>
 <!-- /fig -->
 
@@ -340,9 +340,9 @@ arc center=(176, 66) r=42 from=180 to=0 arrow="-Stealth" stroke=accent width=2;
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -150 240 150" width="240" height="150">
 <rect x="0" y="-150" width="240" height="150" rx="0" fill="#04060a"/>
 <path d="M 16 -24 C 16 -130, 104 -130, 104 -24" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 104 -24 L 108.88 -37 L 104 -32.78 L 99.12 -37 Z" fill="#f2f7ff"/>
+<path d="M 104 -24 L 109.75 -39.33 L 104 -34.35 L 98.25 -39.33 Z" fill="#f2f7ff"/>
 <path d="M 134 -66 A 42 42 0 0 1 218 -66" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 218 -66 L 222.88 -79 L 218 -74.78 L 213.12 -79 Z" fill="#73d9ff"/>
+<path d="M 218 -66 L 223.75 -81.33 L 218 -76.35 L 212.25 -81.33 Z" fill="#73d9ff"/>
 </svg>
 <!-- /fig -->
 
@@ -373,11 +373,11 @@ curve (28, 20) (128, 20) (128, 60) (228, 60) stroke=accent width=6 arrow="-{Stea
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -200 300 200" width="300" height="200">
 <rect x="0" y="-200" width="300" height="200" rx="0" fill="#04060a"/>
 <path d="M 28 -132 C 128 -132, 128 -172, 228 -172" fill="none" stroke="#808ca6" stroke-width="6" stroke-miterlimit="10"/>
-<path d="M 28 -132 C 128 -132, 128 -172, 184.64 -172" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
-<path d="M 228 -172 L 156 -183.62 L 179.4 -172 L 156 -160.38 Z" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 28 -132 C 128 -132, 128 -172, 184.27 -172" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 228 -172 L 156 -184.5 L 179.4 -172 L 156 -159.5 Z" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
 <path d="M 28 -20 C 128 -20, 128 -60, 228 -60" fill="none" stroke="#808ca6" stroke-width="6" stroke-miterlimit="10"/>
-<path d="M 28 -20 C 111.05 -20, 125.13 -47.59, 184.79 -56.94" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
-<path d="M 228.01 -59.33 L 156.61 -74.19 L 179.46 -61.52 L 155.56 -50.97 Z" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 28 -20 C 110.88 -20, 125.07 -47.47, 184.42 -56.88" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 228.01 -59.31 L 156.66 -75.1 L 179.46 -61.54 L 155.51 -50.13 Z" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -400,27 +400,27 @@ line (40, 40) (260, 40) arrow="<<<-.>>>" stroke=accent width=2;
 <!-- fig line-end -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -132 300 132" width="300" height="132">
 <rect x="0" y="-132" width="300" height="132" rx="0" fill="#04060a"/>
-<path d="M 46.63 -104 L 253.37 -104" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 241.07 -106.4 L 254.37 -104 L 241.07 -101.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 220.36 -106.4 L 233.66 -104 L 220.36 -101.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 199.66 -106.4 L 212.96 -104 L 199.66 -101.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 58.93 -101.6 L 45.63 -104 L 58.93 -106.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 79.64 -101.6 L 66.34 -104 L 79.64 -106.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 100.34 -101.6 L 87.04 -104 L 100.34 -106.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 67.34 -72 L 211.96 -72" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 241.07 -74.4 L 254.37 -72 L 241.07 -69.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 220.36 -74.4 L 233.66 -72 L 220.36 -69.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 199.66 -74.4 L 212.96 -72 L 199.66 -69.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 58.93 -69.6 L 45.63 -72 L 58.93 -74.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 79.64 -69.6 L 66.34 -72 L 79.64 -74.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 100.34 -69.6 L 87.04 -72 L 100.34 -74.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 46.63 -40 L 197.89 -40" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 241.07 -42.4 L 254.37 -40 L 241.07 -37.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 220.36 -42.4 L 233.66 -40 L 220.36 -37.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 199.66 -42.4 L 212.96 -40 L 199.66 -37.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 58.93 -37.6 L 45.63 -40 L 58.93 -42.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 79.64 -37.6 L 66.34 -40 L 79.64 -42.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 100.34 -37.6 L 87.04 -40 L 100.34 -42.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 47.9 -104 L 252.1 -104" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 236.72 -106.4 L 253.1 -104 L 236.72 -101.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 210.98 -106.4 L 227.36 -104 L 210.98 -101.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 185.25 -106.4 L 201.63 -104 L 185.25 -101.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 63.28 -101.6 L 46.9 -104 L 63.28 -106.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 89.02 -101.6 L 72.64 -104 L 89.02 -106.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 114.75 -101.6 L 98.37 -104 L 114.75 -106.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 73.64 -72 L 200.63 -72" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 236.72 -74.4 L 253.1 -72 L 236.72 -69.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 210.98 -74.4 L 227.36 -72 L 210.98 -69.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 185.25 -74.4 L 201.63 -72 L 185.25 -69.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 63.28 -69.6 L 46.9 -72 L 63.28 -74.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 89.02 -69.6 L 72.64 -72 L 89.02 -74.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 114.75 -69.6 L 98.37 -72 L 114.75 -74.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 47.9 -40 L 182.79 -40" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 236.72 -42.4 L 253.1 -40 L 236.72 -37.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 210.98 -42.4 L 227.36 -40 L 210.98 -37.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 185.25 -42.4 L 201.63 -40 L 185.25 -37.6" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 63.28 -37.6 L 46.9 -40 L 63.28 -42.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 89.02 -37.6 L 72.64 -40 L 89.02 -42.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 114.75 -37.6 L 98.37 -40 L 114.75 -42.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -539,9 +539,9 @@ bend (40, 50) (240, 50) angle=30 stroke=none arrow="-{Latex[open, length=24, ben
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -170 300 170" width="300" height="170">
 <rect x="0" y="-170" width="300" height="170" rx="0" fill="#04060a"/>
 <path d="M 40 -120 C 100.98 -155.21, 159.19 -158.75, 219.61 -130.64" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 220.86 -135.73 L 224.08 -133.4 L 226.91 -131.19 L 229.43 -129.09 L 231.71 -127.11 L 233.83 -125.22 L 235.87 -123.41 L 237.89 -121.66 L 239.97 -119.94 L 237.45 -120.9 L 234.92 -121.72 L 232.33 -122.47 L 229.63 -123.17 L 226.75 -123.88 L 223.65 -124.63 L 220.27 -125.45 L 216.55 -126.38 L 217.09 -127.55 L 217.63 -128.72 L 218.17 -129.89 L 218.7 -131.06 L 219.24 -132.23 L 219.78 -133.39 L 220.32 -134.56 L 220.86 -135.73" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 221.24 -136.57 L 224.42 -134.11 L 227.21 -131.77 L 229.67 -129.56 L 231.9 -127.46 L 233.97 -125.46 L 235.95 -123.56 L 237.93 -121.72 L 239.97 -119.94 L 237.41 -120.83 L 234.84 -121.57 L 232.2 -122.22 L 229.44 -122.82 L 226.51 -123.41 L 223.36 -124.04 L 219.93 -124.74 L 216.17 -125.54 L 216.8 -126.92 L 217.44 -128.3 L 218.07 -129.68 L 218.7 -131.06 L 219.34 -132.43 L 219.97 -133.81 L 220.61 -135.19 L 221.24 -136.57" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 40 -50 C 100.83 -85.12, 158.9 -88.74, 219.16 -60.85" fill="none"/>
-<path d="M 220.11 -64.11 L 223.42 -62.02 L 226.35 -60.05 L 228.97 -58.19 L 231.35 -56.42 L 233.57 -54.74 L 235.7 -53.11 L 237.81 -51.52 L 239.96 -49.94 L 237.52 -51.03 L 235.09 -52.01 L 232.59 -52.94 L 229.99 -53.85 L 227.21 -54.78 L 224.21 -55.76 L 220.93 -56.83 L 217.3 -58 L 217.65 -58.76 L 218 -59.53 L 218.35 -60.29 L 218.7 -61.06 L 219.06 -61.82 L 219.41 -62.59 L 219.76 -63.35 L 220.11 -64.11" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 220.5 -64.95 L 223.76 -62.73 L 226.64 -60.64 L 229.21 -58.65 L 231.54 -56.77 L 233.71 -54.98 L 235.78 -53.26 L 237.85 -51.59 L 239.96 -49.94 L 237.49 -50.96 L 235 -51.86 L 232.46 -52.69 L 229.8 -53.5 L 226.97 -54.31 L 223.92 -55.17 L 220.59 -56.12 L 216.91 -57.16 L 217.36 -58.14 L 217.81 -59.11 L 218.26 -60.08 L 218.7 -61.06 L 219.15 -62.03 L 219.6 -63 L 220.05 -63.98 L 220.5 -64.95" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 

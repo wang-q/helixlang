@@ -7,7 +7,7 @@ use crate::ir::{
     Tips,
 };
 use crate::parse::{Coord, Diag, Key, Value, nearest};
-use crate::{palette, runs, tips};
+use crate::{palette, runs, tips, units::PT};
 
 /// The ink a statement takes when it writes none of its own.
 ///
@@ -343,15 +343,6 @@ pub(super) fn ink_named(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<
         }
     }
 }
-
-/// One TeX point in logical pixels.
-///
-/// A figure's scale is 60 pixels to the centimetre — the same 60 that makes
-/// `node distance=1cm` a twentieth of a page — and TeX's point is 1/72.27 of an
-/// inch, so a point is `60 × 2.54 ÷ 72.27` pixels. The named widths and dash
-/// patterns are written in points in PGF's own source, so they come through
-/// this one number.
-pub(super) const PT: f32 = 60.0 * 2.54 / 72.27;
 
 /// How long one tooth of a `zigzag` is, and how far it stands off the path.
 ///

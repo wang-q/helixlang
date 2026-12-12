@@ -86,13 +86,25 @@ fn axis(points: &[(f32, f32)]) -> f32 {
     (-dx).atan2(dy).to_degrees()
 }
 
+/// The head the quarter arc ends with, sized by the compiler. The tests below
+/// ask what a tip of whatever size the table gives would lean and how far its
+/// corners reach, so they read the size rather than write it down.
+fn head(r: f32, tip: &str) -> helixlang::Tip {
+    let figure = compile(&quarter(r, tip)).unwrap();
+    match &figure.items[0] {
+        Item::Arc { style, .. } => style.heads.end[0],
+        other => panic!("expected an arc, got {other:?}"),
+    }
+}
+
 #[test]
 fn flex_turns_the_head_by_half_the_turn_under_it() {
-    // The path turns 1/120 of a radian per unit of arc; a `Stealth[scale=3]` is
-    // 39 long with a 12.675 notch, so its visual end is 26.325 back. The chord
-    // from there to the tip is half that turn off the tangent.
+    // The path turns 1/120 of a radian per unit of arc; the `Stealth[scale=3]`
+    // is a table-sized head, and its visual end is `length − inset` back. The
+    // chord from there to the tip is half that turn off the tangent.
     let r = 120.0;
-    let want = -((39.0_f32 - 12.675) / (2.0 * r)).to_degrees();
+    let t = head(r, "");
+    let want = -((t.length - t.inset) / (2.0 * r)).to_degrees();
     let plain = axis(&last_points(&svg_of(&quarter(r, ""))));
     let flexed = axis(&last_points(&svg_of(&quarter(r, ", flex"))));
     assert!(
@@ -128,9 +140,10 @@ fn a_factor_turns_the_head_part_of_the_way() {
 #[test]
 fn flex_prime_measures_to_the_back_of_the_tip() {
     // `flex'` puts the tip's backmost point on the curve instead of the visual
-    // end, so it turns further: 39 back rather than 26.325.
+    // end, so it turns further: the whole `length` rather than `length − inset`.
     let r = 120.0;
-    let want = -(39.0_f32 / (2.0 * r)).to_degrees();
+    let t = head(r, "");
+    let want = -(t.length / (2.0 * r)).to_degrees();
     let leaned = axis(&last_points(&svg_of(&quarter(r, ", flex'"))));
     assert!(
         (leaned - want).abs() < 0.1,
@@ -144,7 +157,7 @@ fn bend_lays_the_whole_head_on_the_curve() {
     // `r - h` for the one at `+y`, `r + h` for the one at `-y`, where `h` is
     // half the tip's width.
     let r = 120.0;
-    let h = 39.0 * 0.75 / 2.0;
+    let h = head(r, ", bend").width / 2.0;
     let points = last_points(&svg_of(&quarter(r, ", bend")));
     let back: Vec<(f32, f32)> = points[1..points.len() - 1].to_vec();
     let far = back.iter().map(|p| p.0.hypot(p.1)).fold(0.0f32, f32::max);

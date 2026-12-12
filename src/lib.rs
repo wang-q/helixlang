@@ -22,6 +22,7 @@ pub mod svg;
 pub mod table;
 pub mod tips;
 pub mod tree;
+pub mod units;
 pub mod vars;
 
 mod compile;

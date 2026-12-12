@@ -115,6 +115,7 @@ krilla 要先 `cargo build --manifest-path tools/svg-pdf/Cargo.toml`。
 - `src/table.rs`：TSV → 记录。
 - `src/vars.rs`：`$name` 变量。
 - `src/palette.rs`：颜色名。
+- `src/units.rs`：一像素有多长：厘米六十、点二点一一、毫米六（`PT` 与 `MM`）。
 - `src/svg.rs`：写出端。
 - `src/bin/hxs.rs`：命令行。
 - `tests/`：每条能力一个文件；`tests/topics.rs` 与 `tests/tutorials.rs` 管文档里的图。

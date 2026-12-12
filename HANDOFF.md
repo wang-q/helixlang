@@ -1,14 +1,18 @@
 # 交接
 
-截至 2026-12-12。这一轮把 `point` 的两半补齐：不写 `dot` 的点什么都不画，`fill=` / `stroke=` /
-`opacity=` 写在它上面报一句；`color=` 从它的键表里删掉，因为这里的 `color` 是字的墨。代码在
-`src/compile/style.rs` 的 `no_dot_ink`（映照 `only_colour` 的 `INK` 从五个减到四个），测试是
-`tests/point_ink.rs` 的九条，语法写进 `HELIXLANG.md` §2.5「一行字收哪几个键」与 §2.3「默认墨」，
-理由与两家的出处写在 `DESIGN.md` 同名那一节末尾。仓库没有远端，commit 号看 `git log -1`。
+截至 2026-12-12。这一轮把度量收成一套。语言的比例尺是一厘米六十像素，也就是 152.4 dpi，
+所以 1pt 是 `60 × 2.54 ÷ 72.27` = 2.11，1mm 是 6。`PT` 原来在 `tips.rs`、`svg.rs`、
+`compile/style.rs` 各写一份，现在只有 `src/units.rs` 一份（`MM` 也在那里）。箭头的尺寸表
+按的是另一套数：96 dpi 的 `1pt = 4/3`，比 `PT` 小 1.5875 倍，而 `ClassicalRight` 与
+`CmRight` 两支本来就用 `PT`。这轮整张表乘 `PT ÷ (4/3)`，十三支平齐，连同 `>>` 那个间隔。
+语法在 `HELIXLANG.md` §2.1「数字」那一条，理由与 PGF、CeTZ 的做法在 `DESIGN.md`
+「度量：六十像素一厘米」。金样跟着重出：`docs/topics/arrows.md` 与 `nodes.md`，
+`docs/tutorials/` 三张 PNG（01、02、04）。
 
 这一份只写会变的：停在哪、还差什么、下一轮先做哪一件。能画什么看 `docs/HELIXLANG.md`，
 取舍的理由与十二份的分界看 `docs/DESIGN.md`，手册 13–17 章逐例的账看
-`docs/design/09-chapter-account.md`，接手入口是 `AGENTS.md`。
+`docs/design/09-chapter-account.md`，接手入口是 `AGENTS.md`。仓库没有远端，commit 号看
+`git log -1`。
 
 ## 判过的，别再开
 
@@ -29,20 +33,17 @@
 
 ## 还差什么
 
-- **pt 换算有两套口径，要先定一套**：
-  - 尖的尺寸表（`src/tips.rs` 的 `defaults`）按 `1pt = 4/3` 拟合，注释与 `HELIXLANG.md` §10.2
-    都这么写。4/3 是"按 12 像素的字对 TikZ 的 10pt 量"：60 单位 = 1cm，而默认字号 12 单位只有
-    0.2cm ≈ 5.7pt，字比 TeX 的小，沿途的 pt 数也按这个比例缩。
-  - `PT`（`60×2.54/72.27`，1pt = 2.1088）是物理换算：1cm = 60 单位，所以 1mm = 6。命名线宽、虚线
-    名字、`zigzag` / `snake` 都用它。`HELIXLANG.md` §10.2 那句"`1mm = 3.78`"是 CSS 的换算，与
-    1cm = 60 冲突。
-  - 差 1.58 倍只在那两支**画出来的**尖上看得出来：`ClassicalRight` 与 `CmRight` 用 `PT`，表里其余
-    十一支按 4/3 拟合。要么把这两支改成 4/3（动 `tests/right_arrows.rs` 与 `arrows.md` 那一张
-    卡），要么把整张表乘 1.58（动所有金样，并重新对着手册核一遍）。
+- **`width'` 没有跟着写下的 `length=` 走**。`Stealth[length=20]` 把长度换成 20、`inset` 跟着
+  变成 6.5，宽度却还是表里那一份：`tips.rs` 的 `apply` 只在笔宽非零时按比例缩宽度，填充型
+  的尖不缩。TikZ 的 `width'` 是长度的比例，`length=` 写在前面时宽度跟着它走
+  （`pgfmanual-en-tikz-arrows.tex:450-458`）。这一轮改表把这个差放大了，`tests/tips.rs` 的
+  `an_open_tip_stops_the_line_inside_its_own_ink` 与 `the_other_open_tips_stop_under_their_own_ink`
+  是按现状写下的数，修之前先改那两条。修完 `Stealth`、`Latex`、`Kite` 的形状都会变，含这些尖的
+  图要重出。
 
 ## 下一轮先做哪一件
 
-pt：先定"这张表按哪个口径"，再动数。
+`width'`：先让 `apply` 的宽度按 `length ÷ 旧长度` 缩（不再看笔宽），再重出那几张图。
 
 ## 验收
 

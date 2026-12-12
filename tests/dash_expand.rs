@@ -123,20 +123,21 @@ fn a_closed_shape_is_measured_all_the_way_round() {
 ///
 /// PDF 里写下的虚数组依次是 `[3.985 1.993]`、`[3.985 2.989]`、`[3.985 2.491]`、
 /// `[3.985 1.993]`，相位都是 3.985（1pt = 0.99628 大点）；这里换成逻辑像素
-/// （1pt = 4/3）算，是 2.67 / 4 / 3.33 / 2.67 与 5.33。
+/// （1pt = 2.11，见 `docs/HELIXLANG.md` §2.1），线是 54.83 / 50.61 / 46.39 / 42.18，
+/// 图案是 8.44 与 4.22。
 #[test]
 fn the_four_lines_of_the_manual() {
     let out = svg(
-        "line (0, 0) (34.66667, 0) dash=5.33333,2.66667 dashexpand stroke=text;\n\
-         line (0, 10) (32, 10) dash=5.33333,2.66667 dashexpand stroke=text;\n\
-         line (0, 20) (29.33333, 20) dash=5.33333,2.66667 dashexpand stroke=text;\n\
-         line (0, 30) (26.66667, 30) dash=5.33333,2.66667 dashexpand stroke=text;",
+        "line (0, 0) (54.82779, 0) dash=8.43504,4.21752 dashexpand stroke=text;\n\
+         line (0, 10) (50.61024, 10) dash=8.43504,4.21752 dashexpand stroke=text;\n\
+         line (0, 20) (46.39270, 20) dash=8.43504,4.21752 dashexpand stroke=text;\n\
+         line (0, 30) (42.17520, 30) dash=8.43504,4.21752 dashexpand stroke=text;",
     );
     let want = [
-        "stroke-dasharray=\"5.33 2.67\" stroke-dashoffset=\"5.33\"",
-        "stroke-dasharray=\"5.33 4\" stroke-dashoffset=\"5.33\"",
-        "stroke-dasharray=\"5.33 3.33\" stroke-dashoffset=\"5.33\"",
-        "stroke-dasharray=\"5.33 2.67\" stroke-dashoffset=\"5.33\"",
+        "stroke-dasharray=\"8.44 4.22\" stroke-dashoffset=\"8.44\"",
+        "stroke-dasharray=\"8.44 6.33\" stroke-dashoffset=\"8.44\"",
+        "stroke-dasharray=\"8.44 5.27\" stroke-dashoffset=\"8.44\"",
+        "stroke-dasharray=\"8.44 4.22\" stroke-dashoffset=\"8.44\"",
     ];
     for (i, w) in want.iter().enumerate() {
         assert!(out.contains(w), "第 {} 条应是 {w}：\n{out}", i + 1);

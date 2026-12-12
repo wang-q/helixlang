@@ -14,6 +14,7 @@ use crate::ir::{
 use crate::math;
 use crate::palette;
 use crate::tips;
+use crate::units::{MM, PT};
 
 const FONT_STACK: &str =
     "Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif";
@@ -1133,12 +1134,6 @@ fn pattern_def(id: &str, tile: Tile, color: Rgba) -> String {
         fmt(h)
     )
 }
-
-/// A TeX point and a millimetre in logical pixels: sixty to the centimetre,
-/// the same scale a line width is written in.
-const PT: f32 = 60.0 * 2.54 / 72.27;
-/// A millimetre in logical pixels.
-const MM: f32 = 6.0;
 
 /// The five stops of a ball: one colour mixed towards white where the light
 /// lands and towards black at the rim.

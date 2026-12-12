@@ -92,7 +92,7 @@ fn a_path_with_no_length_puts_its_heads_on_the_spot_pointing_up() {
     assert_eq!(heads.len(), 2, "one barb for each end:\n{svg}");
     // A barb hangs by the ink in front of its point, so the point sits a miter
     // inside the spot and the two barbs' ink meets there (`ir::Tip::lead`).
-    let lead = 3.907;
+    let lead = 5.18;
     for head in &heads {
         let apex = head[1];
         assert!((apex.0 - 100.0).abs() < 1e-3, "apex x: {apex:?}\n{svg}");
@@ -170,6 +170,6 @@ fn a_line_then_a_spot_reads_as_two_subpaths() {
     assert_eq!(heads.len(), 2, "the line wears none, the spot both:\n{svg}");
     for head in &heads {
         assert!((head[1].0 - 180.0).abs() < 1e-3, "{head:?}");
-        assert!((head[1].1 - (-100.0 + 3.907)).abs() < 1e-2, "{head:?}");
+        assert!((head[1].1 - (-100.0 + 5.18)).abs() < 1e-2, "{head:?}");
     }
 }

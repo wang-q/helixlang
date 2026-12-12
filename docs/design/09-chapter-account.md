@@ -301,7 +301,7 @@ path picture 正文里出现，两处用途分别由 `shadow`（绕框心放大�
 ### 判据的细节
 
 - 写法糖算能画。`->` 在这里是 `arrow="-to"`，`-{Stealth[length=5mm, open]}` 是
-  `arrow="-{Stealth[length=18.9, open]}"`（没有单位，1pt = 4/3、1mm = 3.78 由调用方算）。
+  `arrow="-{Stealth[length=30, open]}"`（没有单位，1pt = 2.11、1mm = 6 由调用方算）。
   尺寸写在一个数上，所以手册的 `5mm` / `10pt` 都换成了像素，图一样。
 - `foo /.tip` 与 `>=`（Defining Shorthands 那 8 例）本身不在语言里，但每一例的图都是
   「一条线，端上有某个尖」：把尖直接写进 `arrow=`，画出来是同一张图。判成缺口的是「定义简
