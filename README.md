@@ -120,63 +120,9 @@ keeps every tutorial compiling and every figure next to its prose.
 ## Topics
 
 [`docs/topics/`](docs/topics) is the other format, for the chapters of the manual
-that are reference rather than narrative. One page per subject, each example a few
-lines of code and the picture those lines draw — `coordinates.md` is twenty
-ways to say where a point is: a literal pair, a name, an anchor, an angle on that
-anchor, a polar angle, a `t` along a path, a cross (`-|`), an offset, a shift on
-one coordinate, `!…!` in its three moods, a foot of a perpendicular, a crossing of
-two strokes, a step turned by the heading of the segment behind it or by the end
-and heading of the stroke before it — each with a 240×180 card the reader can
-check against the grid. `paths.md` opens the two
-chapters on paths: where one statement ends, whether two ends join, and what
-`close` adds to walking back — then the ink a statement carries: `width=` straddles
-the path, `corner=` cuts each corner back by one number for all of them or by a
-list with one number for each, a zero leaving that corner sharp, `cap=` closes an
-end three ways, `join=` turns a corner three more, a spike past ten widths is cut
-flat unless `miterlimit=` moves that ceiling, `width=` also answers to seven names
-from `ultra-thin` to `ultra-thick`, `dash=` runs a pattern to the end — a list of
-lengths, or one of thirteen names from `dotted` to `loosely-dash-dot-dot` —
-`double=` draws one path twice so it can pass over another, `core=` says how wide
-the second pass is while `centers=` says how far apart the two lines run, and
-`arrow=` puts a head on the tangent. A `bend` takes its two ends one at a time,
-`out=` and `in=`, so a curve can leave one way and arrive another, and each end
-may be loosened on its own. A `parabola` is one `y = x²` between two points: its
-bend sits at the start unless `bendpos=` and `height=` or `apex=` move it, and
-each side of the bend is one quadratic arc. A `spline` runs one cubic between
-each pair of the points it is given, so the curve passes through every one of
-them and the control points are worked out from the neighbours instead of being
-written. Writing `sin` or `cos` between two
-points of a `line` makes that step a quarter turn of a sine or cosine, and
-alternating the two makes a whole wave; writing `|-` or `-|` there makes it two
-straight pieces meeting at a right angle, vertical or horizontal first, with the
-corner worked out from the two ends. `spacing` sets how far a bare `(a below)`
-walks, one number per axis, for every coordinate written after it. A `rect` or
-an `ellipse` takes
-`rotate=`, turning about the point it was placed at, and the compass anchors,
-the angle anchors and the words turn with it, so a line still stops on its
-turned edge. A `brace` spans two points with an
-interval bracket, `amp=` and `aspect=` saying how high its tip stands and where
-along the span it sits. `fillrule=` then decides how a fill counts the boundary
-of a path that crosses itself, and `group clip=<name>` shows a group only inside
-the face that name stands for, so what overflows is not written into the file
-at all. A `clip (<name>)` on its own says the same for every statement below it.
-
-`nodes.md` opens the chapter on nodes, where the language splits what TikZ keeps
-together: a shape statement carries the words it holds, so `rect … text="abc"`
-draws the frame and the label as one. The frame grows from its words — a circle
-takes the half diagonal of that box, an ellipse `√2` times it, both so the corners
-of the words stay inside — and `min=` puts a floor under the size, while a written
-`size=` or `r=` stays exact and says what does not fit. `inset=` is the gap from
-words to rim, `rect fit` and `circle fit` build a frame out of what is already
-there, and `through=` takes a circle out to a named point. Inside, `cut=` picks a
-cut of the face, `face=` picks the face, `font=` the size, and `math=` sets a
-formula in text style. A `\n` in `text=` makes a second line, and `align=` says
-which edge of the ink the lines stand on. `label=` and `pin=` hang a caption on
-the frame's border with the caption's own box turned away from it, and `pin` adds
-the hairline out to the words; `labeldistance=` and `pindistance=` set how far.
-A caption that needs two lines, its own colour or a name of its own is a `text`
-statement placed by a compass word instead, and `bg=` puts a patch under it where
-a grid line would otherwise cross the letters.
+that are reference rather than narrative: coordinates, paths, arrows, nodes.
+One page per subject, each example a few lines of code and the picture those
+lines draw, with a grid behind it to be counted.
 
 The picture is not pasted: it is written into the page from
 the code above it, and `tests/topics.rs` fails when the two drift apart, so a stale
