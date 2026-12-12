@@ -900,6 +900,25 @@ PGF 一支尖记四列，其中有 tip end、back end 与 line end（`basiclayer
 `stop_*` 是 `u8`，`Heads` 因此仍是 `Copy` 的值；停在第几支、`sep` 加不加，都在 `shortening`
 里一次算完，写出端不知道 `.` 存在。
 
+### 宽是长度的几倍
+
+宽有两种写法：`width=` 是一个长度，`width'=` 是长度的几倍（`pgfmanual-en-tikz-arrows.tex:418-458`）。
+库里给了 `width'` 的尖都按后一种写，写作 `width' = +0pt .75` 这样的三个数，依次是绝对项、
+长度的倍数与外线宽所占的比例。倍数记在 `ir::Tip::width_of` 里，`tips::apply` 读到 `length=` 时用它算宽，同一次里写下的
+`width=` 或 `width'=` 会盖掉它（`wide` 那个开关）。各支的倍数：`Stealth` 是 `.75`（库里的原数），
+`Latex` 是 `.66`，`Kite` 是 `.5`，`Circle` 是 `1`，`Triangle` 与 `Bracket` 是照手册的图拟合的
+`.84` 与 `.6`，两支画出来的箭头是 `2.096774` 与 `1.9237`。库给 `Latex` 的 `width'` 也是 `.75`，
+这里的 `.66` 是原先按图定的比例，与 `Triangle` 的 `.84` 一样，改它会动所有金样，这一轮不动。
+
+`to`、`Bar`、`Hooks` 与五支链尾没有这个倍数，`width_of` 是零：`to` 与 `Bar` 的宽按线宽算，
+链尾的宽就是那一个线宽，`Hooks` 是一条弧，宽这一项不参与成形，`length=` 对它们只动长。TikZ
+那边同样：老式 `to` 的形状按 `\pgflinewidth` 画，`length` 它不读
+（`basiclayer/pgfcorearrows.code.tex:1143-1169`）；链尾的 `length` 是半个线宽，宽就是那一个线宽
+（`libraries/pgflibraryarrows.meta.code.tex:1284-1310`）。
+
+在这一条补上之前，只有两支画出来的箭头的宽跟着长度走（倍数写在 `stroked` 里），其余十一支的
+宽停在默认那一份上，`Stealth[length=20]` 因此比 TikZ 窄了近一半。
+
 ### 每支尖自己的线端
 
 一支尖在 TikZ 里记两个位置：**视觉尖端**（`\pgfarrowssettipend`，墨的最前沿）与**线端**
@@ -972,8 +991,9 @@ TikZ 的 late 选项：后写的 `length=` 把宽度一起改（`pgfmanual-en-ti
 疏漏。
 
 `yc` 与 `to` 的前斜接是同一条式子：`0.5·线宽·√(1 + 4·(那段长/宽)²)`。宽度取这支尖自己的
-`width`，与 TikZ 的 `\pgfarrowwidth` 同位；本项目的默认宽度比 TikZ 宽，同一个 `length=` 下
-`yc` 小一些，线因此裁得比 TikZ 浅一点。差在默认尺寸，不在算式。
+`width`，与 TikZ 的 `\pgfarrowwidth` 同位；`width_of` 接上之后，同一支尖同一个 `length=` 下
+两边量出的是同一个比例，`yc` 也相同。`to` 的默认长在库里查不到出处（表里是 `5.3`，老式 `to`
+是 `1.05pt` 加 `1.925` 个线宽），那一支的 `yc` 与别支对不上，差在默认尺寸，不在算式。
 
 ### 尖填什么色：笔色、空、路径的填充
 

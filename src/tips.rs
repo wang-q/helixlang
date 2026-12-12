@@ -539,6 +539,9 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         | TipKind::FastTriangle => (0.0, 1.0),
     };
     let width = lf * length + wlwf * w;
+    // The same fraction, kept as the tip's own `width'`: it is what a later
+    // `length=` multiplies.
+    let width_of = lf;
     let inset = match kind {
         TipKind::Stealth => 0.325 * length,
         TipKind::Kite => 0.25 * length,
@@ -563,6 +566,7 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         length,
         tipend: 0.0,
         width,
+        width_of,
         inset,
         line,
         ink: None,
@@ -607,6 +611,9 @@ fn implies(f: Frame) -> Tip {
         length: 1.34 * a,
         tipend: 2.06 * a + 0.5 * b,
         width: 5.3 * a,
+        // Its widths come from the doubled stroke under it, not from its
+        // length, so a written `length=` does not move them.
+        width_of: 0.0,
         inset: 0.0,
         // The stroke is the limb's own thickness, one line width.
         line: f.width.max(0.0),
@@ -649,6 +656,9 @@ fn stroked(kind: TipKind, f: Frame) -> Tip {
         length: (painted - pen).max(0.0),
         tipend: 0.0,
         width: ratio * painted,
+        // `width'` in their defaults is this multiple of the painted length
+        // (`pgflibraryarrows.meta.code.tex:532`、`:667`).
+        width_of: ratio,
         inset: 0.0,
         line: pen,
         ink: None,
@@ -727,8 +737,13 @@ fn apply(mut tip: Tip, o: Opts, f: Frame) -> Tip {
         width = s.at(f, length);
         wide = true;
     }
-    if pen > 0.0 && !wide && tip.length + pen > 0.0 {
-        width = tip.width * length / (tip.length + pen);
+    if !wide && tip.width_of > 0.0 {
+        // `width'` is a multiple of the length (`Stealth`'s is `+0pt .75`,
+        // `pgflibraryarrows.meta.code.tex:59-62`), so a `length=` written in
+        // this list moves the width with it unless a width was written too.
+        // The length here counts the pen of a stroked head, which is what its
+        // `width'` multiplies as well.
+        width = tip.width_of * length;
     }
     // A `Stealth`'s default inset is a fraction of the length (`inset'` is
     // `0 0.325`), so a new length moves it unless the inset was named itself.

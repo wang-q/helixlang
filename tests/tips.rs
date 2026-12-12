@@ -187,12 +187,25 @@ fn to_is_the_barbed_head_and_it_stops_the_line_half_a_width_in() {
 }
 
 #[test]
-fn a_length_replaces_the_default_size_and_a_width_can_follow_the_length() {
+fn a_length_moves_the_width_with_it_unless_the_width_was_written() {
+    // `Stealth`'s `width'` is .75 of its length, so a written length brings the
+    // width along (`pgfmanual-en-tikz-arrows.tex:450-458`).
     let s = style("arrow=\"-{Stealth[length=20]}\"");
     assert!((s.heads.end[0].length - 20.0).abs() < 1e-4);
-    // width' is a multiple of the length, so it moves with it.
+    assert!((s.heads.end[0].width - 15.0).abs() < 1e-4);
+
+    // A written `width=` in the same list is the one that stays.
+    let s = style("arrow=\"-{Stealth[length=20, width=5]}\"");
+    assert!((s.heads.end[0].width - 5.0).abs() < 1e-4);
+
+    // `width'` is a multiple of the length, so it moves with it.
     let s = style("arrow=\"-{Stealth[width'=0 0.5, length=10]}\"");
     assert!((s.heads.end[0].width - 5.0).abs() < 1e-4);
+
+    // A barb's width is a multiple of the line width and takes no part in it.
+    let s = style("arrow=\"-{to[length=20]}\"");
+    assert!((s.heads.end[0].length - 20.0).abs() < 1e-4);
+    assert!((s.heads.end[0].width - 2.4).abs() < 1e-4);
 
     // `angle` sets both, from one dimension: length cos A, width 2 sin(A/2).
     let s = style("arrow=\"-{Stealth[angle=60:10]}\"");
@@ -235,11 +248,14 @@ fn an_open_tip_stops_the_line_inside_its_own_ink() {
     let s = style("arrow=\"-{Stealth[open, length=20]}\"");
     let tip = s.heads.end[0];
     assert_eq!(tip.fill, TipFill::Open);
+    // `length=20` moves the width too: a `Stealth`'s `width'` is three quarters
+    // of its length, so the notch is at .325 and the span 15.
+    assert!((tip.width - 15.0).abs() < 1e-3, "{}", tip.width);
     assert!((tip.inset - 6.5).abs() < 1e-3, "{}", tip.inset);
     // Behind the notch by the miter its reentrant corner leaves there, less a
     // quarter of the pen's width (`pgflibraryarrows.meta.code.tex:975`).
     assert!(
-        (tip.shorten(1.0) - 12.8062).abs() < 1e-3,
+        (tip.shorten(1.0) - 13.0884).abs() < 1e-3,
         "{}",
         tip.shorten(1.0)
     );
@@ -249,8 +265,8 @@ fn an_open_tip_stops_the_line_inside_its_own_ink() {
     // reaches the end.
     let stop = stroke_end(&svg);
     assert!(
-        (stop - 87.19).abs() < 1e-2,
-        "line ends at {stop}, want 87.19"
+        (stop - 86.91).abs() < 1e-2,
+        "line ends at {stop}, want 86.91"
     );
     assert_eq!(points(&heads(&svg)[0])[0].0, 100.0, "the tip is at the end");
     assert!(

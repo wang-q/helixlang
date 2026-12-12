@@ -279,6 +279,14 @@ pub struct Tip {
     pub tipend: f32,
     /// Full width across the line.
     pub width: f32,
+    /// The multiple of [`Tip::length`] that width is made of: TikZ's `width'`
+    /// as the tip's defaults write it (`Stealth` is `+0pt .75`).
+    ///
+    /// Zero when the width does not follow the length — a barb's, a cap's,
+    /// which are the line's own width — so a `length=` leaves those alone.
+    /// `tips.rs` reads it in `apply` to give a new length its width
+    /// (`pgfmanual-en-tikz-arrows.tex:450-458`).
+    pub width_of: f32,
     /// How far the back is cut in, along the axis.
     pub inset: f32,
     /// The tip's own stroke width.
@@ -321,6 +329,7 @@ impl Tip {
             length,
             tipend: 0.0,
             width: 2.0 * length * crate::geom::ARROW_HEAD_HALF,
+            width_of: 2.0 * crate::geom::ARROW_HEAD_HALF,
             inset: 0.0,
             // Filled and not stroked: stroking the triangle as well would make
             // the head a little fatter than the one drawn before tips existed.
@@ -345,6 +354,7 @@ impl Tip {
         length: 0.0,
         tipend: 0.0,
         width: 0.0,
+        width_of: 0.0,
         inset: 0.0,
         line: 0.0,
         ink: None,

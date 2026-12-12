@@ -163,9 +163,9 @@ line (30, 12) (210, 12) arrow="Stealth-Latex" stroke=text width=2;
 
 ## 尺寸
 
-每支形有一套默认尺寸：沿轴多长、横向多宽、后沿往回收多少。`length=` 与 `width=` 改前两个，
-一个数是像素；`width'=` 把宽写成长度的几倍，`inset'=` 管后沿，也是长度的几倍。`scale=` 在
-其它选项都算完之后乘上去，线宽不乘。
+每支形有一套默认尺寸：沿轴多长、横向多宽、后沿往回收多少。`length=` 改长度，宽按这支自己的
+`width'` 跟着走；`width=` 是一个宽度，一个数是像素，它拦得住 `length=`。`width'=` 把宽写成
+长度的几倍，`inset'=` 管后沿，也是长度的几倍。`scale=` 在其它选项都算完之后乘上去，线宽不乘。
 
 下面四行自上而下是默认的一支、`Stealth[length=16]`、`Stealth[width'=0 1.2]` 与
 `Stealth[scale=2]`。
@@ -184,7 +184,7 @@ line (150, 36) (282, 36) arrow="-{Stealth[scale=2]}" stroke=accent width=2;
 <path d="M 150 -132 L 282 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 282 -132 L 266.67 -137.75 L 271.65 -132 L 266.67 -126.25 Z" fill="#73d9ff"/>
 <path d="M 150 -100 L 282 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 282 -100 L 266 -105.75 L 271.2 -100 L 266 -94.25 Z" fill="#73d9ff"/>
+<path d="M 282 -100 L 266 -106 L 271.2 -100 L 266 -94 Z" fill="#73d9ff"/>
 <path d="M 150 -68 L 282 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 282 -68 L 266.67 -77.2 L 271.65 -68 L 266.67 -58.8 Z" fill="#73d9ff"/>
 <path d="M 150 -36 L 282 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
@@ -221,8 +221,8 @@ line (30, 40) (210, 40) dash=4,3 arrow="-{Stealth[open, length=24]}" stroke=warm
 <path d="M 210 -112 L 194.67 -117.75 L 199.65 -112 L 194.67 -106.25 Z" fill="#ffb861"/>
 <path d="M 30 -76 L 200.48 -76" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
 <path d="M 210 -76 L 194.67 -81.75 L 199.65 -76 L 194.67 -70.25 Z" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 30 -40 L 194.99 -40" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
-<path d="M 210 -40 L 186 -45.75 L 193.8 -40 L 186 -34.25 Z" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 30 -40 L 194.62 -40" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
+<path d="M 210 -40 L 186 -49 L 193.8 -40 L 186 -31 Z" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -364,20 +364,20 @@ arc center=(176, 66) r=42 from=180 to=0 arrow="-Stealth" stroke=accent width=2;
 ```hxs
 rect (0, 0) (300, 200) fill=bg;
 curve (28, 132) (128, 132) (128, 172) (228, 172) stroke=text_dim width=6;
-curve (28, 132) (128, 132) (128, 172) (228, 172) stroke=accent width=6 arrow="-{Stealth[length=72,open,quick]}";
+curve (28, 132) (128, 132) (128, 172) (228, 172) stroke=accent width=6 arrow="-{Stealth[length=48,open,quick]}";
 curve (28, 20) (128, 20) (128, 60) (228, 60) stroke=text_dim width=6;
-curve (28, 20) (128, 20) (128, 60) (228, 60) stroke=accent width=6 arrow="-{Stealth[length=72,open]}";
+curve (28, 20) (128, 20) (128, 60) (228, 60) stroke=accent width=6 arrow="-{Stealth[length=48,open]}";
 ```
 
 <!-- fig quick-cut -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -200 300 200" width="300" height="200">
 <rect x="0" y="-200" width="300" height="200" rx="0" fill="#04060a"/>
 <path d="M 28 -132 C 128 -132, 128 -172, 228 -172" fill="none" stroke="#808ca6" stroke-width="6" stroke-miterlimit="10"/>
-<path d="M 28 -132 C 128 -132, 128 -172, 184.27 -172" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
-<path d="M 228 -172 L 156 -184.5 L 179.4 -172 L 156 -159.5 Z" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 28 -132 C 128 -132, 128 -172, 198.07 -172" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 228 -172 L 180 -190 L 195.6 -172 L 180 -154 Z" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
 <path d="M 28 -20 C 128 -20, 128 -60, 228 -60" fill="none" stroke="#808ca6" stroke-width="6" stroke-miterlimit="10"/>
-<path d="M 28 -20 C 110.88 -20, 125.07 -47.47, 184.42 -56.88" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
-<path d="M 228.01 -59.31 L 156.66 -75.1 L 179.46 -61.54 L 155.51 -50.13 Z" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 28 -20 C 116.89 -20, 126.77 -51.61, 198.11 -58.63" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 228 -59.77 L 180.4 -78.8 L 195.61 -60.47 L 179.62 -42.81 Z" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -539,9 +539,9 @@ bend (40, 50) (240, 50) angle=30 stroke=none arrow="-{Latex[open, length=24, ben
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -170 300 170" width="300" height="170">
 <rect x="0" y="-170" width="300" height="170" rx="0" fill="#04060a"/>
 <path d="M 40 -120 C 100.98 -155.21, 159.19 -158.75, 219.61 -130.64" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 221.24 -136.57 L 224.42 -134.11 L 227.21 -131.77 L 229.67 -129.56 L 231.9 -127.46 L 233.97 -125.46 L 235.95 -123.56 L 237.93 -121.72 L 239.97 -119.94 L 237.41 -120.83 L 234.84 -121.57 L 232.2 -122.22 L 229.44 -122.82 L 226.51 -123.41 L 223.36 -124.04 L 219.93 -124.74 L 216.17 -125.54 L 216.8 -126.92 L 217.44 -128.3 L 218.07 -129.68 L 218.7 -131.06 L 219.34 -132.43 L 219.97 -133.81 L 220.61 -135.19 L 221.24 -136.57" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 222.02 -138.25 L 225.11 -135.54 L 227.79 -132.95 L 230.15 -130.49 L 232.27 -128.17 L 234.23 -125.96 L 236.12 -123.86 L 238 -121.86 L 239.97 -119.94 L 237.33 -120.7 L 234.67 -121.27 L 231.93 -121.73 L 229.07 -122.11 L 226.03 -122.48 L 222.77 -122.86 L 219.24 -123.31 L 215.39 -123.86 L 216.22 -125.66 L 217.05 -127.46 L 217.88 -129.26 L 218.7 -131.06 L 219.53 -132.86 L 220.36 -134.65 L 221.19 -136.45 L 222.02 -138.25" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 40 -50 C 100.83 -85.12, 158.9 -88.74, 219.16 -60.85" fill="none"/>
-<path d="M 220.5 -64.95 L 223.76 -62.73 L 226.64 -60.64 L 229.21 -58.65 L 231.54 -56.77 L 233.71 -54.98 L 235.78 -53.26 L 237.85 -51.59 L 239.96 -49.94 L 237.49 -50.96 L 235 -51.86 L 232.46 -52.69 L 229.8 -53.5 L 226.97 -54.31 L 223.92 -55.17 L 220.59 -56.12 L 216.91 -57.16 L 217.36 -58.14 L 217.81 -59.11 L 218.26 -60.08 L 218.7 -61.06 L 219.15 -62.03 L 219.6 -63 L 220.05 -63.98 L 220.5 -64.95" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 222.02 -68.25 L 225.11 -65.54 L 227.79 -62.95 L 230.15 -60.49 L 232.27 -58.16 L 234.23 -55.95 L 236.12 -53.86 L 238 -51.86 L 239.96 -49.94 L 237.33 -50.69 L 234.67 -51.27 L 231.93 -51.72 L 229.06 -52.11 L 226.03 -52.47 L 222.77 -52.86 L 219.24 -53.31 L 215.39 -53.86 L 216.22 -55.66 L 217.05 -57.46 L 217.88 -59.26 L 218.7 -61.06 L 219.53 -62.86 L 220.36 -64.65 L 221.19 -66.45 L 222.02 -68.25" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
