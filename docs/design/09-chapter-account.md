@@ -1,8 +1,9 @@
 # 手册 13–17 章：逐例的账
 
-状态：记录。判「同一张图能不能画出来」，给「下一项做什么」用；做法与三张表在
-[`docs/topics/`](../topics/)，判过的取舍在 [`DESIGN.md`](../DESIGN.md) 的「刻意不跟 TikZ 的
-地方」与「还没有的」。这一篇只记现在的数：每章的数在它自己的表里，段里写的是那一节现在的数。
+状态：记录。判「同一张图能不能画出来」，记的是现在能画多少，不再拿来定下一项做什么；做法与
+三张表在 [`docs/topics/`](../topics/)，判过的取舍在 [`DESIGN.md`](../DESIGN.md) 的「刻意不跟
+TikZ 的地方」与「还没有的」。这一篇只记现在的数：每章的数在它自己的表里，段里写的是那一节
+现在的数。
 
 ## 数法
 
@@ -37,6 +38,11 @@
 | 15 Actions on Paths | 75 | 74 | 1 |
 | 16 Arrows | 111 | 110 | 1 |
 | 17 Nodes and Edges | 128 | 115 | 13 |
+
+2026-12-12：13–17 章全例覆盖不再作为目标，表里的 33 例缺口全部判过不做。13 章两条与 14 章
+十六项早先判过；15 章外部图片、16 章 `arrows={[bend]}` 作用域、17 章动画与 `remember picture` /
+`current page` / `foreach` 自己 / `node halign header` / 非线性变换按同一决定判过不做。下面的数
+仍是能画/不能画的事实，不是待办。
 
 ## 13 章：坐标
 
@@ -102,7 +108,7 @@ coordinates.tex:1037-1042`、`:1051-1057`，`tests/dsl.rs` 的
 
 ### 不在语言里的
 
-自定义坐标系（1）、`name intersections` 的通用版（1）。两条正好对上表里的 2；其余各节没有
+自定义坐标系（1）、`name intersections` 的通用版（1），已判过不做。两条正好对上表里的 2；其余各节没有
 缺口，按同一判据数过。
 
 ## 14 章：路径怎么写
@@ -159,7 +165,7 @@ corners=10pt` / `sharp corners` / `rounded corners=5pt`，写成 `corner=(10.54,
 
 ### `let` 与样式里的路径
 
-`let` 的四例仍是缺口。四例教的是「在一条路径里临时记下点名与数」，名字在这里只由形状落下
+`let` 的四例判过不做。四例教的是「在一条路径里临时记下点名与数」，名字在这里只由形状落下
 （`rect … name=`），算在 `$( … )$` 里，一条语句中途不引入名字。三例的墨迹能用两三条语句重画
 （一条 `line`、`(a |- b)` 一个点、一条 `line` 加一个 `point`），第四例（圆与一条线相切）
 还要 `rnd` 随机点，那张图本来就不可复现；判法与 `to`、`foreach` 相同，缺的是那句话本身。
@@ -174,7 +180,7 @@ corners=10pt` / `sharp corners` / `rounded corners=5pt`，写成 `corner=(10.54,
 
 `insert path` 与 `append after command`（2）、`svg`（1）、`every to` / `to path=`（4）、
 `foreach`（1）、`let` 的路径语法（4）、属性动画（1）、`\pgfextra`（2）、soft path（1），
-共 16。一条语句里的 move-to 与路径中途改选项两处都已清零（前者由 `paths` 补上，后者四例全
+共 16，已判过不做。一条语句里的 move-to 与路径中途改选项两处都已清零（前者由 `paths` 补上，后者四例全
 画得出）；其余各节没有缺口。
 
 ## 15 章：对路径做什么
@@ -255,7 +261,7 @@ percent` 加黑到更黑的坡），再加一条 `text`；两个按钮各四句�
 `group clip=形状` 就是这件事——形状自己那一句管填与描边，叉画在下一句的组里，超出形状的那
 截裁掉；TikZ 的描边在那张画之后，这里的描边与填充同在一句，同色时看不出来。
 `tests/clip.rs` 的 `a_shape_is_a_window_for_a_picture` 钉着这张图。第三例往形状里放的是一张
-外部图片，仍在缺口里。
+外部图片，已判过不做。
 
 `current path bounding box` 0 例：13–17 章没有一张 `codeexample` 用它（`actions.tex:1063-1076`
 那张框住红圆的图写的是 `current bounding box`，这里是 `(ink.方位)`）；它只在两处定义段与
@@ -264,7 +270,7 @@ path picture 正文里出现，两处用途分别由 `shadow`（绕框心放大�
 
 ### 不在语言里的
 
-外部图片（`\includegraphics`，1）。径向的 `path fading` 与 `shading=` 的三种坡都已收，整页
+外部图片（`\includegraphics`，1），已判过不做。径向的 `path fading` 与 `shading=` 的三种坡都已收，整页
 的那一层淡出仍是另一层的事；其余各节没有缺口。
 
 ## 16 章：箭头
@@ -309,7 +315,7 @@ path picture 正文里出现，两处用途分别由 `shadow`（绕框心放大�
 
 ### 不在语言里的
 
-`arrows={[bend]}` 的作用域（1）：源码里就是一个 `...`，没有图。
+`arrows={[bend]}` 的作用域（1）：源码里就是一个 `...`，没有图；已判过不做。
 
 ### 按小节判过的几处
 
@@ -351,7 +357,7 @@ Triangle[]}`，另两例是同样两条链画在 `to [bend left]` 上。
 `Defining Shorthands` 8 例都画得出：`-{Stealth[sep] . >>}`、`-{foo[red] . bar}` 与 `>-<` 都
 要 `.` 或 `<`，把尖直接写进 `arrow=` 就是同一张图。
 
-`Scoping of Arrow Keys` 1 例仍在缺口。
+`Scoping of Arrow Keys` 1 例已判过不做。
 
 `Arc Angles`、`Slanting`、`Reversing, Halving, Swapping`、`Scaling` 各节按同一判据数过，
 表里是满的。
@@ -372,7 +378,7 @@ Modern）。`length` 含两端各半个笔宽，`width'` 乘的是这个 painted
 记在 `length` 上，`flex` 没有弦可量，画出来不带转（手册自己说这一例 "does not really flex
 the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
 
-16 章因此是 110 / 1。
+16 章因此是 110 / 1；那 1 例已判过不做。
 
 ## 17 章：节点与边
 
@@ -410,19 +416,19 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
 按缺口分：
 
 - 另外的输出模型：动画（`begin on=click`，1）、`remember picture` 与 `current page`
-  （8，判过不做，见下）、非线性变换（1）。
+  （8，判过不做，见下）、非线性变换（1），都判过不做。
 - 形状库里没有的形状：这一节清零——`diamond`、`isosceles triangle`、`dart` 与
   `trapezium` 四个都是 `shape=` 的值，边框自己转是 `borderrotate=`；`shape aspect` 与
   `shape border uses incircle` 判成写法糖（写 `size=` / `inset=`），梯形的两个角度键写死
   60°（`DESIGN.md` 的「还没有的」）。
-- 字的排版：`node halign header`（1）。`text width=` 与折行、`text height=` /
+- 字的排版：`node halign header`（1），判过不做。`text width=` 与折行、`text height=` /
   `text depth=`、`align=justify` 都已落地；`flush left` / `flush right` / `flush center` 用
   `align=` 加宽度写出来是同一张图。
 - 标注的两层样式：`every label` 与 `every pin edge` 这两层整幅图的默认样式本身（0 例要
   它：第 252 页那三条蛇形引脚每条各写一遍 `pinedge={snake …}`）、`centered`（只有两行才有
   分别）。某一处标注的样子全都收了（`[red]` `[name=…]` `[anchor=…]` `[draw]` `[absolute]`
   `pindistance=` `pinedge={… snake prelength=…}`），引号写法判成同一张图。
-- 别的：`foreach` 自己（2）。
+- 别的：`foreach` 自己（2），判过不做。
 
 ### 各节判过的几处
 
@@ -450,7 +456,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
 - `Text Parameters: Alignment and Width` 16 / 15 / 1：缺口是 `node halign header`（第 236 页，
   `:1098-1101`）：它的 `codeexample` 标着 `code only`，正文只有一句宏定义
   `\def\myheader{…}` 和一行带省略号的 `\tikz [node halign header=\myheader] ...`，没有画出
-  图；判法与 16 章 `arrows={[bend]}` 那例相同：源码里是一段没有图的代码，仍记在缺口里。
+  图；判法与 16 章 `arrows={[bend]}` 那例相同：源码里是一段没有图的代码，已判过不做。
   `tabular` 那一例（第 233 页，`:881-888`）判成假缺口：一个框装四个词、两列各居中，一个
   `rect` 加四条 `text … anchor=center` 就是那张图（`tests/nodes.rs` 的
   `a_tabular_is_a_box_and_four_runs` 钉着）；`tabular` 环境本身不收。`align=justify` 落地
@@ -471,7 +477,8 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   `rotate=60` 只转坐标、节点自己不动，所以第二行的两个框角度是 0、位置是转过的数（`(1,0)`
   在 30° 下是 `(52, 30)`）；`transform shape` 把外层的角加到节点自己的角上，第三行 B 是
   90+60。这里的 `rotate=` 本来就是节点自己的角，把和写成那个数就是同一张画；`scale=1.5` 按
-  盒子与字写开。另 1 例是非线性变换（`curvilinear` 把网格与节点一起弯），这里没有那一层。
+  盒子与字写开。另 1 例是非线性变换（`curvilinear` 把网格与节点一起弯），这里没有那一层，
+  判过不做。
 - `Placing Nodes on a Line or Curve Explicitly` 13 / 13：`sloped` 按 PGF 改了口径，切向的横
   分量为负时先把方向反过来，再拿它定角度（`pgfcoretransformations.code.tex:481-487`），字
   因此总是从左往右读；`upsidedown` 关掉这一下，法向也跟着那个方向走。自环那一例写

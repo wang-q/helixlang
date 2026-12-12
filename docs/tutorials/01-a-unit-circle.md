@@ -451,6 +451,5 @@ TikZ 的 tutorial 教的是一个通用绘图语言：相对坐标、极坐标�
 
 参考文档在 [`docs/HELIXLANG.md`](../HELIXLANG.md)；更多完整例子在 [`figures/`](../../figures/)；这张图的源文件在 [`01-a-unit-circle.hxs`](01-a-unit-circle.hxs)。
 
-其余几篇 tutorial 的进度见 [`README.md`](README.md)：02、03、03b、04 已画；05 课程表是 mindmap，
-需要 `text width` 的折行、概念云朵那套形状与 `circular drop shadow`，还没有开始（裁切与背景
-层已经能画）。
+其余几篇 tutorial 的进度见 [`README.md`](README.md)：02、03、03b、04 已画；05 课程表判过不做，
+它要的自动摆位与日历库都在 [`DESIGN.md`](../DESIGN.md) 的不跟表里，理由写在 `README.md` 那张表下面。

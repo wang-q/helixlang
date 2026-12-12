@@ -29,10 +29,17 @@ docs/tutorials/
 | 3 | 欧几里得《原本》的两个命题<br>`pgfmanual-en-tutorial-Euclid.tex` | [`03-euclids-elements`](03-euclids-elements.md)（命题 I） | **已画** | 半径是两点之间的距离（`circle through=(B)` → `through=`）、两圆交点（`intersections` → `meet`）、`take=` 挑哪一个、背景层（`pgfonlayer` → `layer 0`）、行内换色、字面（`\textbf`/`\emph` → `{cut=bold}`/`{cut=italic}`，可以套着写） |
 | 3b | 同上，命题 II<br>（同一章的后半） | [`03b-euclids-second`](03b-euclids-second.md) | **已画** | 圆与**一段线**的交点（`name path` → 给线起 `name=`，`meet` 照旧收两个名字）、`!3.75!` 往延长线上取点、把命题 I 当子程序用（两个 `stroke=none` 的圆）、圆的 135° 方位 |
 | 4 | 把图写成简单的 graph<br>`pgfmanual-en-tutorial-chains.tex` | [`04-diagrams-as-simple-graphs`](04-diagrams-as-simple-graphs.md) | **已画**（第二张，干净的那张） | 链（`start chain` + `node distance`）换成一排坐标、`minimum size=6mm` 与 `inner sep`（→ `size=` / `inset=`）、`rounded corners`（→ `corner=`）、两种字面（`font=\itshape` / `\ttfamily` → `face=serif` / `face=mono`）、`top color`/`bottom color`（→ `fill=上..下`）、`vh path` / `hv path`（`-\|` `\|-` 折成点）、`skip loop`（同上）、箭头贴边（`shorten >=-1pt` → 端点写形状名） |
-| 5 | 一张课程表（mindmap）<br>`pgfmanual-en-tutorial-map.tex` | `05-a-lecture-map` | 未开始 | `text width` 折行、概念云朵那套形状与 `sibling angle` 的自动摆位、`circular drop shadow`；裁切（`\clip` → `group clip=`）与背景层（`layer 0`）已经能画 |
+| 5 | 一张课程表（mindmap）、日历与背景<br>`pgfmanual-en-tutorial-map.tex` | 无 | 判过不做 | 自动摆位（`grow cyclic` 与 `sibling angle`）与日历库各占 `DESIGN.md` 不跟表里的一行；概念之间那条渐变连接（`circle connection bar`）属装饰那一路。`textwidth=` 折行、`shadow`、`group clip=` 加渐变背景都画得出 |
+
+第 5 篇判过不做。它要的三件里，两件已经写在不跟的那张表里：「布局」那一行（`mindmap` 属程序式
+布局，对应物是 `let` + 序列 + `tree`）与「数据与绘图」那一行（`calendar`，数据在调用方）。第三件
+是概念之间那条渐变连接（`circle connection bar`）：库里沿两个圆的连线铺一条坡，属装饰那一路。
+图里剩下的部分（`textwidth=` 折行、`shadow`、`group clip=` 加渐变背景）都画得出，只是不够单独
+成篇。
 
 每篇补了什么，各篇末尾的「和 TikZ 的关系」列全了；代码量与口径见 [`DESIGN.md`](../DESIGN.md)
-的「代码量与口径」。表里的状态只记到「这张图算不算画得出」，差在哪一句写在各篇。
+的「代码量与口径」。表里的状态只记到「这张图算不算画得出」，差在哪一句写在各篇；第 5 篇没有篇，
+差在哪写在上面那一段。
 
 ## 加一篇的步骤
 
@@ -50,7 +57,8 @@ docs/tutorials/
    机器上加 `--engine resvg`，两者的区别见 `README.md` 的 PNG 一节。
 4. **写 `.md`。** 一节一段，每段回答"为什么这样写"，不重复 `HELIXLANG.md` 的键表。末尾
    一节固定写"和 TikZ 的关系"：哪些习惯照抄，哪些换写法，哪些干脆没做。
-5. **在上面的表里加一行。** 状态只有三种：未开始 / 已画（缺什么）/ 完成。
+5. **在上面的表里加一行。** 状态有四种：未开始 / 已画（缺什么）/ 完成 / 判过不做。最后一种要在
+   表下写清缺的是哪几件、为什么不补。
 
 ## 命名与顺序
 

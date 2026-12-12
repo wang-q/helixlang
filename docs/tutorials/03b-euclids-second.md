@@ -307,7 +307,8 @@ point (290, 372) name=C;   →   point (290, 330) name=C;
 - **`text width` 自动断行与两端对齐。** 见 §8。
 - **`\A` 这样的宏。** 源码用 `\def\A{\textcolor{orange}{$A$}}` 把"橙 A"包起来，整张图用了
   十四次；这里 A 在图上是一处 `math`，在正文里是 `[A]{color=warm}` 那样的一段——换色改这两处。
-- **`\clip`。** 这一章没有；课程表那一篇才有，现在写成 `group clip=<名字>`。
+- **`\clip`。** 这一章没有；写 `group clip=<名字> { … }` 是同一个意思，见 `HELIXLANG.md` 的
+  §2.4 与 [`topics/paths.md`](../topics/paths.md)。
 
 ## 12. 这一篇验证了什么
 

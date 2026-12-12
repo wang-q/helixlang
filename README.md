@@ -103,19 +103,21 @@ are not what such a test compares.
 
 ## Tutorials
 
-[`docs/tutorials/`](docs/tutorials) walks the five tutorials of the TikZ manual in
+[`docs/tutorials/`](docs/tutorials) walks four of the manual's five tutorials in
 the manual's order, one entry per chapter: a `.md` that explains, the `.hxs` it
-talks about, a `.png` preview — same stem, three files. The first one builds a
-single figure from a blank canvas to a compiled SVG: coordinates, styles, layers,
-`let`, a grid whose step is the radius, a circle and a wedge, tick labels wearing
-their own ground (`bg=`), text and formulas side by side. The second draws the
-manual's whole Petri net: two nets on fitted, rounded panels, edges that stop on a
-shape's border instead of its centre, tokens placed by the petri library's own
-table, a snaked arrow (`wave=`) with a three-line caption whose two words wear
-another ink (`[capacity]{color=miss}`).
-[`docs/tutorials/README.md`](docs/tutorials/README.md) is the index, the status,
-and the list of abilities each remaining chapter asks for. `tests/tutorials.rs`
-keeps every tutorial compiling and every figure next to its prose.
+talks about, a `.png` preview — same stem, three files. The fifth, a mind map
+with a calendar and a gradient background, is judged not worth drawing. The first
+one builds a single figure from a blank canvas to a compiled SVG: coordinates,
+styles, layers, `let`, a grid whose step is the radius, a circle and a wedge,
+tick labels wearing their own ground (`bg=`), text and formulas side by side.
+The second draws the manual's whole Petri net: two nets on fitted, rounded
+panels, edges that stop on a shape's border instead of its centre, tokens placed
+by the petri library's own table, a snaked arrow (`wave=`) with a three-line
+caption whose two words wear another ink (`[capacity]{color=miss}`).
+[`docs/tutorials/README.md`](docs/tutorials/README.md) is the index: the status
+of each, the abilities it asked for, and the reason the fifth is not drawn.
+`tests/tutorials.rs` keeps every tutorial compiling and every figure next to its
+prose.
 
 ## Topics
 

@@ -14,7 +14,7 @@
 
 | 文件 | 管什么 | 状态 |
 | --- | --- | --- |
-| [`09-chapter-account.md`](09-chapter-account.md) | 手册 13–17 章逐例的账，判下一项做什么 | 记录 |
+| [`09-chapter-account.md`](09-chapter-account.md) | 手册 13–17 章逐例的账，记现在能画多少 | 记录 |
 | [`10-against-tikz-and-cetz.md`](10-against-tikz-and-cetz.md) | 三列功能表与按流水线的实现对照，每格带行号 | 记录 |
 
 行号按各篇写作时的提交记，改过代码以后会漂，按函数名找。参考项目的文件名在 `ref/` 下各只有
