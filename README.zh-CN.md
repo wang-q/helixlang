@@ -120,6 +120,56 @@ $ hxs --help
 
 教程以 TikZ 手册为对照写成。没学过 TikZ 的读者可以只看 `.hxs` 与 `.png`，跳过各篇末尾「和 TikZ 的关系」一节。
 
+## 让 AI 助手作图
+
+[`skills/helixlang/`](skills/helixlang) 是一份 Claude Code 的 skill：一个带 `SKILL.md` 的目录。请求里提到 HelixLang、`.hxs`，或者要用文字语言写一张图时，助手会加载它。它告诉助手怎样写 `.hxs`、编译、看结果、再改。
+
+编译器以 WebAssembly 的形式随 skill 一起带着（`bin/hxswasm.wasm`），由本 crate 构建，与 [`docs/topics`](docs/topics) 里的图逐字节核对过。所以 skill 不需要本仓库，也不需要 Rust 工具链：有 Node 22 或更新就能编译，截图用机器上已有的 Chrome、Edge 或 Chromium。
+
+把目录复制到 Claude Code 找 skill 的地方，再自检一次：
+
+```console
+$ cp -r skills/helixlang ~/.claude/skills/            # 所有项目都能用
+$ cp -r skills/helixlang <项目>/.claude/skills/       # 或者只给一个项目
+$ node ~/.claude/skills/helixlang/tools/selftest.mjs
+```
+
+Windows 上的用户目录是 `%USERPROFILE%\.claude\skills\`。自检报出 Node 版本，加载 wasm，编译全部模板，把带金样的逐字节比一遍，并说明有没有找到浏览器。
+
+之后直接用自然语言提：「用 HelixLang 画一张投稿流程的流程图」「这份 `.hxs` 编不过」「fig.hxs 里的标签压到箭头了」。助手从最接近的模板起手，在你的文件旁边写出 `fig.hxs`，编译成 `fig.svg`，截图成 `fig.png`，按看到的问题修改，最后说明这几步里实际跑了哪几步。
+
+这几个工具也可以手动在任意目录下调用：
+
+```console
+$ node ~/.claude/skills/helixlang/tools/render.mjs fig.hxs   # → fig.svg，出错时按 行:列 报诊断
+$ node ~/.claude/skills/helixlang/tools/shot.mjs fig.hxs     # → fig.svg 与 2 倍的 fig.png
+$ node ~/.claude/skills/helixlang/tools/lint.mjs fig.hxs     # 编译前的快速检查
+```
+
+出的 SVG 与 `hxs` 写出的相同。wasm 版唯一做不到的是 `--data`：它的入口不传变量，所以给 skill 用的图把数写在文件里，用 `let` 或 `each`。
+
+<details>
+<summary>skill 里有什么，以及怎样与 crate 保持同步</summary>
+
+- `SKILL.md`：工作流程。挑模板、写、编译、读 SVG 里的数、看截图、如实报告。
+- `templates/`：每条语句一个短例子，带它的金样 `.svg`（来自 `docs/topics`）；教程；按门类的整图示例：柱状图、热图、流程图、状态机、甘特图、表格、通路图、树。
+- `references/`：语法、诊断与改法、作图时实测出的坑、键表、调色板，以及 `docs/HELIXLANG.md` 的逐字副本，引用的行号在 skill 里都查得到。
+- `tools/`：`render.mjs`、`shot.mjs`、`lint.mjs`、`selftest.mjs`。
+- `maintain/`：从本仓库重新生成 skill，以及构建 wasm 的 crate。助手作图时用不到。
+
+改了 `docs/`、语法或编译器之后，在仓库根目录下：
+
+```console
+$ python skills/helixlang/maintain/extract.py --check   # 看哪些漂移了
+$ python skills/helixlang/maintain/extract.py           # 重新生成模板与参考表
+$ node skills/helixlang/maintain/verify_golden.mjs      # wasm 对整份 docs/topics 逐字节比
+$ node skills/helixlang/tools/selftest.mjs
+```
+
+重建 wasm 本身是对 `skills/helixlang/maintain/wasm/` 这个 crate 跑一次 `cargo build`，步骤见 [`maintain/README.md`](skills/helixlang/maintain/README.md)。`cargo test` 不覆盖 skill。
+
+</details>
+
 ## PNG
 
 `hxs` 写 SVG 和 HTML，不写 PNG。PNG 是 SVG 的栅格化，做栅格化的是最终显示这张图的程序，实际上就是浏览器。所以 crate 里没有图像库，仓库也不为此加依赖：`tools/svg2png.py` 让无头的Edge 或 Chrome 按 2 倍渲染 SVG，把 PNG 写到你指定的位置。
@@ -221,6 +271,7 @@ let svg = to_svg(&figure);
 - `figures/*.hxs`：示例（`coverage.hxs` 读 `coverage.tsv`）；`tests/golden/*.svg`：布局与写出端的逐字节基线。
 - `tools/svg2png.py`：经无头浏览器把图出成 PNG；`tools/svg2pdf.py`：同一张图出成 PDF；`tools/preview.py`：把一页专题的图摆在一张纸上；`tools/manual.py`：渲染 TikZ 手册的一页作对照（它读 `ref/` 下的手册，本仓库不带）；`tools/figures.py`、`tools/shot.py`、`tools/resvg.py` 与 `tools/svgpdf.py` 是它们共用的模块；`tools/make_font_subset.py`：重切内置字体；`tools/svg-pdf/`：krilla 写出端，一个单独的 crate。
 - `assets/readme/`：本页的横幅与流程图，以及英文版 [`README.md`](README.md) 用的同名图。
+- `skills/helixlang/`：给 AI 助手用的 skill，编译器以 wasm 形式带在里面；见[让 AI 助手作图](#让-ai-助手作图)。
 
 </details>
 

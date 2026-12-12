@@ -1,0 +1,82 @@
+// 出处：docs/tutorials/03-euclids-elements.hxs（整份文件，逐字复制）
+// 第 3 篇：欧几里得《原本》命题 I（pgfmanual-en-tutorial-Euclid.tex:38-101 那张图）。
+//
+// 源码这一章教的是"尺规作图"：A、B 是随便两个点，C 是**作**出来的 —— 以 A 为
+// 心、过 B 画一个圆，以 B 为心、过 A 再画一个圆，两圆相交处就是 C。于是三条边
+// 自然相等，谁也没量过长度。整张图只有四个数是作者定的，其余全是算出来的。
+//
+// 逐处的对照（这里写的 → 源码里的那一处）：
+//
+//   `circle (A) through=B`   `\node [circle through=(B)] at (A) {}`：半径是
+//                            两点之间的距离，不是写出来的数（`through` 库）
+//   `meet (D) (E) take=above`
+//                            `\path [name intersections={of=D and E,by=C}]`：
+//                            两圆的两个交点，取上面那个（`intersections` 库）
+//   `(D.west)` `(E.east)`    `label=left:$D$`：D、E 两个字贴在圆的左右边缘上，
+//                            位置是圆的方位算出来的，不再写半径
+//   `layer 0` 里的三角形      `\begin{pgfonlayer}{background}\fill … -- cycle;`
+//   `line (A) (C) (B)`       `\draw [output] (A) -- (C);` 与 `(B) -- (C);`：源码
+//                            是两条直线，这里合成一条折线过 C，画出来一样
+//   `circle … r=4.2 style=dot`
+//                            `\fill [black,opacity=.5] (\point) circle [radius=2pt]`
+//   三行 `text`              那个 `text width=10cm,align=justify` 的 node
+//
+// 一处照抄不了：源码在 A、B 上加了 `rand` 的抖动（`(0,0) + .1*(rand,rand)`），
+// 意思是不许拿"它们正好在格点上"当条件。`\pgfmathsetseed{1}` 把它钉死，所以
+// 手册那张图是可复现的；我们没有那套伪随机序列，抖动量写成数，位置照样不在格子上。
+
+layer 0;
+rect (0, 0) (940, 360) fill=bg;
+
+// 画布上只有这四个数。A 与 B 是 1.25cm 与 0.25cm 那两点各挪一点点，挪的方向
+// 与多少都写在这儿，读的人知道这两个点是"随便的"，不是量出来的。
+point (148, 118) name=A;
+point (226, 133) name=B;
+
+// 命题 I 的三个顶点压在最底层：源码把它写在最后，却放在 background 层。
+// 先算交点再填色 —— 名字在写之前就能用（§2.4），所以 C 可以先出现在这里。
+meet (D) (E) take=above name=C;
+line (A) (C) (B) close fill=warm@0.34 stroke=none;
+
+layer 1;
+// input 是源码的 `blue!80!black`（两条已知的线），output 是 `red!70!black`
+// （两条作出来的线），help lines 是 `thin,draw=black!50`（两个圆）。
+style input = stroke=accent width=1.7;
+style output = stroke=miss width=1.7;
+style help = stroke=text_dim@0.5 width=0.9;
+style dot = fill=text@0.55 stroke=none;
+style in_word = color=accent;
+style out_word = color=miss;
+style plain_word = color=text_secondary;
+
+// 两个圆：半径是 A 到 B 的距离。源码先教 `veclen` 与 let，再给出 `through` ——
+// 这里只有后一种，因为前一种算完还得把半径交给下一条语句，而这是两条语句之间
+// 的约定，不是图的一部分。
+circle (A) through=B name=D style=help;
+circle (B) through=A name=E style=help;
+
+line (A) (B) style=input;      // 那条"已给的有限直线"
+line (A) (C) (B) style=output; // 两条"作出来的直线"，一条折线过 C
+
+// 三个顶点的小圆点：`opacity=.5` 的黑点。压在半透明的橙色三角形上也看得见。
+circle (A) r=4.2 style=dot;
+circle (B) r=4.2 style=dot;
+circle (C) r=4.2 style=dot;
+
+// 五个字母。A、B 是已知的（input 色），C 是作出来的（output 色），D、E 是圆的
+// 名字，用正文色淡写。`(D.west)` 是圆 D 的左边缘 —— 源码的 `label=left:$D$`
+// 量的是节点边框，不是中心，所以半径改了这五个字自己会跟着走。
+math (A + (-9, -5)) "$A$" size=17 style=in_word anchor=base_east;
+math (B + (9, -5)) "$B$" size=17 style=in_word anchor=base_west;
+math (C + (0, 10)) "$C$" size=17 style=out_word anchor=base;
+math (D.west + (-8, -5)) "$D$" size=17 style=plain_word anchor=base_east;
+math (E.east + (8, -5)) "$E$" size=17 style=plain_word anchor=base_west;
+
+// 右边那段话。源码是一整块 `align=justify` 的 node，这里是三行 —— 行距、段距
+// 都写出来，因为它们不是同一个行距：段与段之间空 `\vskip1em`。
+// 换色用 `[字]{color=墨}`，就是源码的 `\textcolor`；换行用 `\n`，是作者写的断点。
+// 第一行是 `\textbf`（标题加粗），第二行是 `\emph`（说明排成斜体）—— 属性写在
+// 方括号后面，所以两个方括号是套着的：外面那层在句尾管斜体，里面三处各管各的颜色。
+text (400, 310) "[Proposition I]{cut=bold}" size=16 color=text;
+text (400, 284) "[To construct an [equilateral triangle]{color=warm} on a given [finite straight line]{color=accent}.]{cut=italic}" size=16 color=text_secondary;
+text (400, 244) "Let [AB]{color=accent} be the given [finite straight line]{color=accent}. ..." size=16 color=text_secondary;

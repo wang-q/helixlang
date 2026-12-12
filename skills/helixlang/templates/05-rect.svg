@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
+<rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
+<path d="M 24 -20 L 72 -68 L 120 -20" fill="none" stroke="#f2f7ff" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 136 -20 L 172.69 -56.69 C 178.93 -62.93, 189.07 -62.93, 195.31 -56.69 L 232 -20" fill="none" stroke="#f2f7ff" stroke-width="6" stroke-miterlimit="10"/>
+</svg>

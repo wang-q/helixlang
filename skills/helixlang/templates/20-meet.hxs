@@ -1,0 +1,13 @@
+// 出处：docs/topics/coordinates.md:1364（图 line-meet）
+// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=30 stroke=border;
+point (30, 25) name=a dot fill=text_dim;
+point (210, 25) name=b dot fill=text_dim;
+point (140, 155) name=c dot fill=text_dim;
+line (a) (b) (c) close name=tri stroke=text_dim;
+line (c) (120, 25) name=cm stroke=accent width=1.6;
+line (b) (85, 90) name=bn stroke=warm width=1.6;
+meet (cm) (bn) name=g;   // 两条中线，交于重心
+line (a) (175, 90) stroke=text_dim dash=3,3;
+circle (g) r=4 fill=text;

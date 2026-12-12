@@ -1,0 +1,21 @@
+[package]
+name = "hxswasm"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# The library is the compiler; `default-features = false` drops the `cli`
+# feature, which is the only thing that pulls in clap and writes files.
+[dependencies]
+# The repo root, when this skill sits at `<repo>/skills/helixlang`. Elsewhere,
+# point this at a helixlang checkout.
+helixlang = { path = "../../../..", default-features = false }
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
+codegen-units = 1

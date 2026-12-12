@@ -1,0 +1,43 @@
+// 出处：examples/stress/06-gantt.hxs（本地示例：编译通过，没有金样锁定；结构可抄，数值与版面要自己核）
+// 压力测试 06 / 甘特与时间轴：月份刻度、五条任务、今日线、里程碑
+let W = 560;
+let H = 340;
+let x0 = 120;
+let x1 = 520;
+
+layer 0;
+rect (0, 0) ($W, $H) fill=bg;
+
+// 月份刻度：六格，线从底到顶
+each $i in 0, 1, 2, 3, 4, 5, 6 {
+	line ($( $x0 + $i * 66.7 ), 72) ($( $x0 + $i * 66.7 ), 256) stroke=border width=1;
+}
+
+// 五条任务：起点、长度、颜色写在值里
+each $y, $l, $w, $c in (232, 8, 190, "accent"), (196, 60, 250, "warm"), (160, 132, 120, "match"), (124, 178, 260, "miss"), (88, 240, 200, "text_dim") {
+	rect ($( $x0 + $l ), $( $y - 9 )) ($( $x0 + $l + $w ), $( $y + 9 )) fill=$c@0.75 stroke=$c width=1 corner=6;
+}
+
+// 今日线：虚线 + 顶部箭头
+line (352, 64) (352, 268) stroke=text width=1.2 dash=densely-dashed;
+line (352, 268) (352, 276) stroke=text width=1.2 arrow=end;
+
+// 里程碑：一颗点
+circle (468, 160) r=5 fill=text;
+circle (468, 160) r=11 stroke=text width=1;
+
+layer 1;
+text (24, 312) "五条任务，一条今天" size=18 color=text;
+text (24, 290) "横条的长度就是工期；六格刻度均分，间距 66.7 = (520−120)/6" size=10 color=text_dim;
+
+text (24, 228) "取数" size=10 color=text_secondary;
+text (24, 192) "清洗" size=10 color=text_secondary;
+text (24, 156) "建模" size=10 color=text_secondary;
+text (24, 120) "评审" size=10 color=text_secondary;
+text (24, 84) "交付" size=10 color=text_secondary;
+
+text (356, 284) "今天" size=9 color=text;
+each $m, $x in ("M1", 120), ("M2", 187), ("M3", 254), ("M4", 320), ("M5", 387), ("M6", 454) {
+	text ($x, 54) "$m" size=9 color=text_dim;
+}
+text (492, 156) "里程碑" size=9 color=text_dim;

@@ -1,0 +1,7 @@
+// 出处：docs/topics/paths.md:759（图 brace）
+// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
+rect (0, 0) (240, 90) fill=bg;
+line (20, 32) (110, 32) stroke=text_dim dash=4,4;
+brace (20, 32) (110, 32) amp=18 stroke=accent width=1.6;
+line (130, 32) (220, 32) stroke=text_dim dash=4,4;
+brace (130, 32) (220, 32) amp=18 aspect=0.35 stroke=warm width=1.6;

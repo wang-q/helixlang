@@ -1,0 +1,202 @@
+// 出处：examples/pathway.hxs（本地示例：编译通过，没有金样锁定；结构可抄，数值与版面要自己核）
+// KEGG 式通路图：胰岛素信号 → GLUT4 转位 → 葡萄糖摄取。
+//
+// 整个画面就是一张网络，不是拼块。节点三类：小分子 = 实心圆，蛋白 = 描边圆角框，
+// 过程 = 虚线框；边两种端头：箭头 = 激活，末端一条短垂线 = 抑制（KEGG 的 ⊣）。
+//
+// 走线的三条纪律（这版是改出来的）：
+//   1. 主干水平、支路竖直，任何一条线都不许穿过节点框；
+//   2. AKT 四面都被占（下 mTOR、左 PDK1、右 AS160），它的两条抑制输出走**上方天花板**：
+//      y=730 / y=755 横过去再向下，像电路板，不穿任何框；
+//   3. 长反馈（S6K → IRS1）走最底下 y=340 的通道，绕开图例与第三层。
+
+let W = 1440;
+let H = 1020;
+
+layer 0;
+rect (0, 0) ($W, $H) fill=bg;
+
+// ── 三个分区 ────────────────────────────────────────────
+rect (60, 850) (1380, 978) fill=accent@0.05 stroke=border width=1 corner=10;
+rect (60, 140) (1380, 780) fill=neutral stroke=border width=1 corner=10;
+
+// ── 质膜：两条线 + 磷脂尾 ───────────────────────────────
+line (60, 806) (1380, 806) stroke=gap width=1.6;
+line (60, 822) (1380, 822) stroke=gap width=1.6;
+each $x in 75, 123, 171, 219, 267, 363, 411, 459, 507, 555, 603, 651, 699, 747, 795, 843, 891, 939, 987, 1035, 1083, 1131, 1227, 1275, 1323 {
+	line ($x, 806) ($x, 822) stroke=gap@0.4 width=0.6;
+}
+
+// ── 主干与支路的边 ──────────────────────────────────────
+bend (198, 892) (300, 820) angle=18 arrow=end stroke=accent width=1.4;
+line (330, 774) (330, 702) arrow=end stroke=base_c width=1.4;
+line (378, 680) (418, 680) arrow=end stroke=base_c width=1.4;
+line (518, 680) (572, 680) arrow=end stroke=base_c width=1.4;
+line (588, 662) (578, 609) arrow=end stroke=base_c width=1.4;
+line (620, 595) (684, 665) arrow=end stroke=base_c width=1.4;
+line (778, 680) (808, 680) arrow=end stroke=base_c width=1.4;
+line (908, 680) (938, 680) arrow=end stroke=base_c width=1.4;
+bend (1038, 690) (1120, 790) angle=-14 arrow=end stroke=base_c width=1.4;
+
+// 葡萄糖：进细胞 → 磷酸化 → 分流
+bend (1262, 892) (1180, 826) angle=26 arrow=end stroke=accent width=1.4;
+line (1290, 872) (1268, 738) arrow=end stroke=accent width=1.4;
+line (1262, 700) (1283, 665) arrow=end stroke=accent width=1.4;
+line (1290, 618) (1285, 540) arrow=end stroke=accent width=1.4;
+line (1285, 502) (1285, 460) arrow=end stroke=accent width=1.4;
+line (1285, 422) (1285, 380) arrow=end stroke=accent width=1.4;
+
+// 促生长支路
+line (730, 660) (730, 540) arrow=end stroke=base_c width=1.4;
+line (778, 520) (808, 520) arrow=end stroke=base_c width=1.4;
+line (860, 503) (890, 448) arrow=end stroke=base_c width=1.4;
+
+// ── 六条抑制边：线 + 末端短垂线 ─────────────────────────
+line (480, 598) (588, 658) stroke=miss width=1.4;
+line (580, 654) (596, 664) stroke=miss width=1.6;
+line (600, 537) (600, 652) stroke=miss width=1.4;
+line (592, 654) (608, 654) stroke=miss width=1.6;
+line (240, 714) (298, 770) stroke=miss width=1.4;
+line (292, 764) (308, 774) stroke=miss width=1.6;
+
+// AKT 的两条抑制输出：走上方天花板，绕开 PDK1 与 mTOR
+line (730, 700) (730, 730) (640, 730) (640, 452) stroke=miss width=1.4;
+line (634, 458) (648, 446) stroke=miss width=1.6;
+line (700, 700) (700, 755) (500, 755) (500, 452) stroke=miss width=1.4;
+line (494, 458) (508, 446) stroke=miss width=1.6;
+
+// 长反馈：S6K → IRS1，走最底下 y=340
+line (860, 503) (860, 340) (250, 340) (250, 717) (278, 703) stroke=miss width=1.4;
+line (272, 696) (284, 710) stroke=miss width=1.6;
+
+// ── 胞外 ────────────────────────────────────────────────
+circle (170, 900) r=28 fill=accent stroke=none;
+text (170, 897) "胰岛素" size=10 color=bg anchor=center;
+circle (1290, 900) r=28 fill=accent stroke=none;
+text (1290, 897) "葡萄糖" size=10 color=bg anchor=center;
+
+// ── 质膜上的两个跨膜蛋白 ────────────────────────────────
+rect (300, 774) (360, 854) fill=warm@0.18 stroke=warm width=1.6 corner=4;
+text (330, 818) "INSR" size=9 color=text anchor=center;
+text (330, 800) "受体" size=7 color=warm anchor=center;
+rect (1120, 774) (1180, 854) fill=warm@0.18 stroke=warm width=1.6 corner=4;
+text (1150, 818) "GLUT4" size=8 color=text anchor=center;
+text (1150, 800) "转运体" size=7 color=warm anchor=center;
+
+// ── 胞质主干 ────────────────────────────────────────────
+rect (282, 660) (378, 700) fill=base_c@0.14 stroke=base_c width=1.4 corner=4;
+text (330, 676) "IRS1" size=9 color=text anchor=center;
+text (330, 654) "接头蛋白" size=7 color=text_dim;
+
+rect (422, 660) (518, 700) fill=base_c@0.14 stroke=base_c width=1.4 corner=4;
+text (470, 676) "PI3K" size=9 color=text anchor=center;
+text (470, 654) "p85 / p110" size=7 color=text_dim;
+
+circle (600, 680) r=24 fill=warm stroke=none;
+text (600, 677) "PIP3" size=8 color=bg anchor=center;
+
+rect (682, 660) (778, 700) fill=base_c@0.14 stroke=base_c width=1.4 corner=4;
+text (730, 676) "AKT" size=9 color=text anchor=center;
+text (730, 654) "Ser473" size=7 color=text_dim;
+
+rect (812, 660) (908, 700) fill=base_c@0.14 stroke=base_c width=1.4 corner=4;
+text (860, 676) "AS160" size=9 color=text anchor=center;
+text (860, 654) "Rab-GAP" size=7 color=text_dim;
+
+rect (942, 660) (1038, 700) fill=gap@0.10 stroke=gap width=1.2 dash=dashed corner=4;
+text (990, 680) "GLUT4 囊泡" size=8 color=text_secondary anchor=center;
+
+// ── 上支 ────────────────────────────────────────────────
+rect (160, 683) (240, 717) fill=match@0.12 stroke=match width=1.2 corner=4;
+text (200, 700) "PTP1B" size=8 color=text anchor=center;
+
+rect (400, 573) (480, 607) fill=match@0.12 stroke=match width=1.2 corner=4;
+text (440, 590) "PTEN" size=8 color=text anchor=center;
+
+rect (540, 573) (620, 607) fill=base_c@0.14 stroke=base_c width=1.4 corner=4;
+text (580, 590) "PDK1" size=8 color=text anchor=center;
+
+// ── 下支 ────────────────────────────────────────────────
+rect (560, 503) (640, 537) fill=match@0.12 stroke=match width=1.2 corner=4;
+text (600, 520) "SHIP2" size=8 color=text anchor=center;
+
+rect (682, 503) (778, 537) fill=base_c@0.14 stroke=base_c width=1.4 corner=4;
+text (730, 520) "mTORC1" size=8 color=text anchor=center;
+
+rect (812, 503) (908, 537) fill=base_c@0.14 stroke=base_c width=1.4 corner=4;
+text (860, 520) "S6K1" size=8 color=text anchor=center;
+
+// ── 第三层 ──────────────────────────────────────────────
+rect (460, 413) (540, 447) fill=base_c@0.14 stroke=base_c width=1.4 corner=4;
+text (500, 430) "GSK3" size=8 color=text anchor=center;
+
+rect (600, 413) (680, 447) fill=base_u@0.14 stroke=base_u width=1.2 corner=4;
+text (640, 430) "FOXO" size=8 color=text anchor=center;
+
+rect (712, 412) (808, 448) fill=gap@0.10 stroke=gap width=1.2 dash=dashed corner=4;
+text (760, 430) "脂质合成" size=8 color=text_secondary anchor=center;
+
+rect (842, 412) (938, 448) fill=gap@0.10 stroke=gap width=1.2 dash=dashed corner=4;
+text (890, 430) "蛋白合成" size=8 color=text_secondary anchor=center;
+
+// ── 第四层：FOXO 的转录输出（糖异生）──────────────────
+line (640, 413) (612, 326) arrow=end stroke=base_u width=1.4;
+line (660, 413) (718, 326) arrow=end stroke=base_u width=1.4;
+line (650, 307) (678, 307) arrow=end stroke=base_u width=1.4;
+line (770, 307) (828, 307) arrow=end stroke=base_u width=1.4;
+
+rect (560, 290) (650, 324) fill=gap@0.10 stroke=gap width=1.2 dash=dashed corner=4;
+text (605, 307) "PEPCK" size=8 color=text_secondary anchor=center;
+rect (680, 290) (770, 324) fill=gap@0.10 stroke=gap width=1.2 dash=dashed corner=4;
+text (725, 307) "G6Pase" size=8 color=text_secondary anchor=center;
+rect (830, 290) (910, 324) fill=gap@0.08 stroke=gap width=1.2 dash=dashed corner=4;
+text (870, 307) "肝糖输出" size=8 color=text_secondary anchor=center;
+
+// ── 代谢链（右侧竖直）────────────────────────────────────
+rect (1200, 700) (1280, 734) fill=base_c@0.14 stroke=base_c width=1.4 corner=4;
+text (1240, 717) "HK" size=8 color=text anchor=center;
+
+circle (1290, 640) r=22 fill=warm stroke=none;
+text (1290, 637) "G6P" size=8 color=bg anchor=center;
+
+rect (1245, 502) (1325, 538) fill=gap@0.10 stroke=gap width=1.2 dash=dashed corner=4;
+text (1285, 520) "糖原合成" size=7 color=text_secondary anchor=center;
+
+rect (1245, 422) (1325, 458) fill=gap@0.10 stroke=gap width=1.2 dash=dashed corner=4;
+text (1285, 440) "糖原" size=8 color=text_secondary anchor=center;
+
+rect (1245, 342) (1325, 378) fill=gap@0.10 stroke=gap width=1.2 dash=dashed corner=4;
+text (1285, 360) "乳酸" size=8 color=text_secondary anchor=center;
+
+// ── 图例（右下）─────────────────────────────────────────
+circle (966, 286) r=8 fill=warm stroke=none;
+text (984, 283) "小分子" size=8 color=text_dim;
+rect (956, 242) (974, 260) fill=base_c@0.14 stroke=base_c width=1.2 corner=3;
+text (984, 247) "蛋白（激酶 / 接头）" size=8 color=text_dim;
+rect (956, 202) (974, 220) fill=gap@0.10 stroke=gap width=1.2 dash=dashed corner=3;
+text (984, 207) "过程（转运 / 合成）" size=8 color=text_dim;
+line (956, 170) (980, 170) arrow=end stroke=base_c width=1.4;
+text (988, 167) "激活" size=8 color=text_dim;
+line (956, 142) (980, 142) stroke=miss width=1.4;
+line (974, 136) (986, 148) stroke=miss width=1.6;
+text (994, 139) "抑制" size=8 color=text_dim;
+
+// ── 左下：四处刹车 ──────────────────────────────────────
+text (60, 268) "四处刹车，压住同一个出口" size=9 color=text_secondary;
+text (1100, 250) "读完只需回答一个问题：" size=8 color=text_dim;
+text (1100, 228) "你的样本里，哪一道闸门被打开了？" size=8 color=text_dim;
+text (60, 244) "PTEN 把 PIP3 变回 PIP2；SHIP2 走另一条水解路；PTP1B 直接把受体去磷酸化；" size=8 color=text_dim;
+text (60, 224) "S6K 回头压住 IRS1。任何一处过强，GLUT4 都上不了膜——血糖就下不来。" size=8 color=text_dim;
+text (60, 204) "FOXO 被 AKT 压住时糖异生关着；胰岛素一撤，PEPCK 与 G6Pase 就起来，肝糖照样往外走。" size=8 color=text_dim;
+text (60, 184) "所以两条路要一起看：膜上的 GLUT4 决定进多少，肝里的糖异生决定出多少。" size=8 color=text_dim;
+text (60, 164) "数据：示意，非定量。" size=7 color=text_dim;
+
+// ── 页眉与分区标签 ──────────────────────────────────────
+layer 1;
+text (60, 998) "胰岛素信号：一条主链，四处刹车" size=22 color=text;
+text (60, 974) "28 个节点、28 条边 · 箭头 = 激活，短线 = 抑制 · 长反馈走最底下，不穿节点" size=9 color=text_dim;
+text (1380, 998) "2026-12-12" size=9 color=text_dim anchor=base_east;
+
+text (76, 960) "胞外" size=9 color=accent;
+text (76, 840) "质膜" size=9 color=gap;
+text (76, 754) "胞质" size=9 color=text_dim;
