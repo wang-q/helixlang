@@ -21,9 +21,12 @@ crates.io（18:10，MIT，lib + `hxs`，1.7 MB）、docs.rs 构建成功。之�
 
 ## 还差什么
 
-- **画廊没上线**：`https://wang-q.github.io/helixlang/gallery/` 仍是 404，仓库里没有 Pages
-  的 workflow，`docs/gallery/README.md` 写的是手工 `git init` 推到 gh-pages 那条老路。
-- `gallery.py --check` 在代码块数与图数不等时返回非零，可以挂 CI，还没挂。
+- **画廊已经挂在 Pages 上**：`https://wang-q.github.io/helixlang/gallery/`，141 组，`data.js`
+  287 KB，站点源是 `docs/`（没有 workflow）。根路径 `/helixlang/` 是 404，因为 `docs/` 下
+  没有 `index.html`。README 里没有指向这个页面的链接，只有 About 的 Website 写着它。
+- `gallery.py --check` 能从仓库根跑（`python docs/gallery/tools/gallery.py --src docs/topics
+  --check`，现在通过：坐标 29 / 路径 53 / 节点 44 / 箭头 14 / readme 1），但没挂 CI；
+  `data.js` 是手工生成的，改了 `docs/topics/` 它不会自己跟。
 - GitHub Release `v0.1.0` 的 body 是空的，`CHANGELOG.md` 的 0.1.0 段可以贴上去。
 - crates.io 与 docs.rs 上的 README 是 0.1.0 打包那份，改版要等下一次发版才跟得上。
 - `codecov.yml` 本地验不了（tarpaulin 只跑 Linux，本机没 docker），第一次 push `main`
@@ -37,8 +40,8 @@ crates.io（18:10，MIT，lib + `hxs`，1.7 MB）、docs.rs 构建成功。之�
 
 ## 下一轮先做
 
-把画廊挂上线：Pages 的源设成 `docs/`（或补一个 workflow），顺手把 `gallery.py --check`
-放进去，别让 `data.js` 和 `docs/topics/` 悄悄走散。
+把 `gallery.py --check` 挂进 `build.yml`（一条 step），别让 `data.js` 和 `docs/topics/`
+悄悄走散；README 顺手补一行指向画廊页的链接。
 
 ## 判过的，别再开
 
