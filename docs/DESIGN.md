@@ -171,9 +171,9 @@ x `0.272em` 是两个数，`mid` 因此既不等于 `base` 也不等于 `center`
 转过、缩过的组里它跟着 `v` 一起走，不必再过一遍变换。字盒那一边则是 `VAlign::Mid`，与
 `north` / `south` / `center` 并列；`anchor=mid` 挂在框上时走 `Hang::Mid`，等框高定下来再折。
 
-还有一处顺带：`Node` 的 `face` 从 `NodeBody::Text` 挪到了 `Node` 上。公式的 `ex` 是**外面**
-那段字的字体给的（TeX 里 `$…$` 里的 `1ex` 也是当前正文字体的），原来那个字段只在 `Text`
-里，公式那一支读不到它。
+还有一处顺带：`Node` 里那份字的 `face` 从 `NodeBody::Text` 挪到了 `Part` 上。公式的 `ex` 是
+**外面**那段字的字体给的（TeX 里 `$…$` 里的 `1ex` 也是当前正文字体的），原来那个字段只在
+`Text` 里，公式那一支读不到它。
 
 ### `!…!`：一个记号，三种问法
 
@@ -250,7 +250,7 @@ TikZ 的 `([turn]-45:1cm)` 是坐标上的一个选项（`/tikz/turn`，`pgfmanu
 `-- ([turn]0:1cm)` 本来也是这个意思：当前点不动，`turn` 只换读极坐标的框，线从左端走到那个
 坐标。
 
-哪些语句留下这一对是显式定的：`line`（开口的）、`curve`、`bend`、`parabola`、`brace`、`arc`
+哪些语句留下这一对是显式定的：`line`（开口的）、`curve`、`spline`、`bend`、`parabola`、`brace`、`arc`
 留；闭合的 `line`、`rect`、`circle`、`ellipse`、`grid`、`wedge`、`tree`、文本、`math`、`row`
 清掉；`point`（不带 `dot`）、`meet`、`layer`、`spacing` 不画东西，留着。`clip` 组的两边都清：
 组里的末端可能落在裁掉的地方，组外的一笔也接不进一个只显示一块面的区域。清掉是"报错"，不是
@@ -326,8 +326,8 @@ TikZ 把坐标括号里那对方括号交给一套完整的选项：`shift`、`s
 | 尺寸与一个点 | `rect (点) size=(宽, 高) [anchor=方位] …` |
 | 一列要围住的东西 | `rect fit (…) [pad=数] …` |
 
-`anchor=` 指"盒子的哪个点落在这个坐标上"，取值是十五个词（九个方位加三条线各三个），默认
-`center`。`anchor=west` 读作"盒子从这点往右长"。三种写法互斥，同时写两句就报错并给出"那你想写哪一种"，不猜。
+`anchor=` 指"盒子的哪个点落在这个坐标上"，取值是十五个词（九个方位加 `base`、`mid`
+两条线各三个），默认 `center`。`anchor=west` 读作"盒子从这点往右长"。三种写法互斥，同时写两句就报错并给出"那你想写哪一种"，不猜。
 `size=56` 与 `size=(56, 56)` 同义；宽或高为负报错（`-40` 不是尺寸，是把两条边对调）。
 
 方向键 `right=24 of a` 不做：TikZ 写它是因为节点位置只能从别的节点算——它没有坐标可写。
@@ -370,7 +370,7 @@ TikZ 的 `fit` 取 `east`/`west`/`north`/`south` 四个锚点（`pgfmanual-en-li
 - 圆：`r = hypot(宽/2 + inset, 高/2 + inset)`，与最大的那份下限的一半取大。
   **半对角线**，不是半条边，宽字才不会被圆切掉角。`circle fit` 也是它。
 - 椭圆：两条半轴各取 `√2 ×(宽/2)`，分别与 `minw/2`、`minh/2` 取大。**两条半轴各乘
-  `√2`**，字框的四个角落在曲线上（下一节「椭圆」）。
+  `√2`**，字框的四个角落在曲线上（见「椭圆」一节）。
 
 字画在框正中（`push_node` 一处算，`Item::Text` 与 `Item::Math` 各走一次）。
 
@@ -504,30 +504,28 @@ TikZ 的 `circle split` 是一个形状、两个 part（`pgflibraryshapes.multip
 - **`split` 与 `lower=` 不从 `style=` 里读，** 与 `text=` / `math=` 同一条理由：形状的尺寸
   依赖它们，样式只该决定"怎么画"。
 
-### 三处故意的偏差
+### 四处故意的偏差
 
 - **`size=` / `r=` 是精确的，不是下限。** TikZ 的 node frame 是 `max(字 + inner sep,
   minimum size)`，写死 `minimum size` 之后字更大，框还会长大。我们不这么做：写出来就是那个
   尺寸，字放不下就报错，并报出差多少。理由是"这个盒子多大"在图上只能有一个答案；要下限写
   `min=`。  (第 04 篇量出来之后改了主意：那张图的框宽是从 PDF 上量的，写死比"字撑开"更准。)
 
-**渐变写在 `fill=` 里，不另开两个键。** TikZ 用 `top color=` 与 `bottom color=` 两个键说
-shading，我们写 `fill=上..下`：`fill` 本来就在答"这个面怎么上色"，再加两个只在它成立时才有
-意义的键，等于把一句话拆成三句。IR 里 `Style.fill` 因此是 `Option<Paint>`（平涂 / 渐变），
-不是 `Option<Rgba>`——平涂成了特例，而不是另一种东西。两端都得是颜色：一头 `none` 的渐变不是
-"更淡"，是没答完，报错。
-
-方向是同一层漆的第三个事实，所以 `angle` 在 `Paint::Shade` 里，`shadeangle=` 落在它上面：
-`fill=` 说"怎么上色"，`shadeangle=` 说"朝哪边"，两个键都在答同一个面的问题，而平涂不写它。
-TikZ 的 `shading angle` 也是"转渐变不转形状"（`pgfmanual-en-tikz-actions.tex:988`）。数按
-SVG 的框算：方向是 `(sin θ, cos θ)`，梯度轴穿过框心、长度取单位方框在这个方向的跨度
-`|sin θ| + |cos θ|`，所以零度是 `(0.5, 0)→(0.5, 1)`、90° 是 `(0, 0.5)→(1, 0.5)`、45° 从
-一个角到对角。SVG 的 `objectBoundingBox` 会把渐变拉成框的长宽比，宽高不等的框上斜着的方向
-因此不是纸上那个角——TikZ 把渐变铺满外接矩形，同一个变形。
+- **渐变写在 `fill=` 里，不另开两个键。** TikZ 用 `top color=` 与 `bottom color=` 两个键说
+  shading，我们写 `fill=上..下`：`fill` 本来就在答"这个面怎么上色"，再加两个只在它成立时才有
+  意义的键，等于把一句话拆成三句。IR 里 `Style.fill` 因此是 `Option<Paint>`（平涂 / 渐变），
+  不是 `Option<Rgba>`——平涂成了特例，而不是另一种东西。两端都得是颜色：一头 `none` 的渐变不是
+  "更淡"，是没答完，报错。方向是同一层漆的第三个事实，所以 `angle` 在 `Paint::Shade` 里，
+  `shadeangle=` 落在它上面：`fill=` 说"怎么上色"，`shadeangle=` 说"朝哪边"，两个键都在答同一个
+  面的问题，而平涂不写它。TikZ 的 `shading angle` 也是"转渐变不转形状"
+  （`pgfmanual-en-tikz-actions.tex:988`）。数按 SVG 的框算：方向是 `(sin θ, cos θ)`，梯度轴穿过
+  框心、长度取单位方框在这个方向的跨度 `|sin θ| + |cos θ|`，所以零度是 `(0.5, 0)→(0.5, 1)`、
+  90° 是 `(0, 0.5)→(1, 0.5)`、45° 从一个角到对角。SVG 的 `objectBoundingBox` 会把渐变拉成框的
+  长宽比，宽高不等的框上斜着的方向因此不是纸上那个角——TikZ 把渐变铺满外接矩形，同一个变形。
 
 - **字撑开的形状不收 `scale=`。** 框是几何、字是排版；`group scale=2` 会把框放大而字不动，
   字就顶出去了。TikZ 是"忽略"，我们是一条报错——忽略等于让人以为框缩了。
-- **`curve` 的端点朝相邻控制点裁，`bend` 按自己的去向裁**（下一节）。
+- **`curve` 的端点朝相邻控制点裁，`bend` 按自己的去向裁**（见「路径裁到形状边界」）。
 
 ### 三种坡：`shading=` 选铺法，颜色归 `fill=`
 
@@ -631,15 +629,15 @@ TikZ 的 `ellipse` 有两层：`ellipse (2cm and 1cm)` 是路径算子，写两�
   `:1286`、`pgflibraryshapes.geometric.code.tex:148`）。`(e.45)` 量的是另一条射线：纸上的
   45°，解 `α² + β² = 1`，两个分量都是 `rx·ry / √(rx² + ry²)`。两者在圆上重合，在压扁的
   椭圆上分开，PGF 也把它们分开；CeTZ 把 `north-east` 当成 45°，于是那个词在两家给出两个
-  点，这里取 PGF 的。`Shape` 因此是五种边框，不是"圆与盒子"两种：盒子取
-  `max(|α|, |β|) = 1`，圆与椭圆取 `α² + β² = 1`，只是圆多一个半径可问；菱形与三角形是
-  内接在同一个盒子里的多边形，见下一节。
+  点，这里取 PGF 的。`Shape` 因此是七种边框：盒子取
+  `max(|α|, |β|) = 1`，圆与椭圆取 `α² + β² = 1`，只是圆多一个半径可问；菱形、三角形、飞镖
+  与梯形是内接在同一个盒子里的多边形，见下一节。
 - **`anchor=` 与 `(名字.方位)` 是同一个点。** 两个读者共用一张表（`Shape::anchor`），
   `ellipse … anchor=north_east` 于是把曲线上的东北点放在写的坐标上，不是把盒角放上去。
 
-`meet` 仍然只收圆：椭圆没有单一的半径，两个闭式解（圆与圆、圆与线）都用不上它。转进
-`group rotate=` 的椭圆是四段三次贝塞尔，不是 `<ellipse>`——SVG 的椭圆标签不能转，同 `rect`
-在转过之后变成闭合路径。
+`meet` 收圆与圆、圆与线、线与线：椭圆没有单一的半径，两个闭式解（圆与圆、圆与线）都用
+不上它。转进 `group rotate=` 的椭圆是四段三次贝塞尔，不是 `<ellipse>`——SVG 的椭圆标签不能
+转，同 `rect` 在转过之后变成闭合路径。
 
 ### 盒子里的多边形
 
@@ -1202,7 +1200,8 @@ TikZ 那边 `quick` 是默认，`bending` 库一装就全改成 `flex`。这里�
 手册把"尖画在哪儿"列成四条前提（`pgfmanual-en-tikz-arrows.tex:71-82`），其中一条是路径要
 "有两个端点"，另一条是 `tips` 这个键说了算（`:145`）。前者在 TikZ 里不是"没方向就报错"：
 一条子路径的坐标全落在一处时，它把尖放在那一点上、朝上（`:188-193`）。这一项收了那个答案，
-同一条规则也收了 `tips` 的三个值。
+同一条规则也收了 `tips` 的四个写法：`true` / `proper` / `never` / `false`（TikZ 的 `on draw`
+与 `on proper draw` 分别是前两个）。
 
 零长的路径本来在这里报"没有长度，画不了箭头"，理由是"图里写了，要么画出来，要么说清楚"。
 TikZ 的答案让"画出来"这一半成立，于是报错改成画：`geom::arrow_ends` 对零长的开路径给两端
@@ -1598,11 +1597,13 @@ Times New Roman，九十五个可打印字符一个不差）：量宽用的是�
 `e` 也不是"东边的中点"，是"东边、基线"。测纵向的是另一个键 `valign=`，而 `math` 连它都没有。
 
 TikZ 的 `anchor=` 只有一套词，九个方位加 `base`（`pgfmanual-en-tikz-shapes.tex` 的
-"Positioning Nodes"）：一个词说"盒子的哪个点落在坐标上"，两个维一起说。这是我们要的：同一个
-`anchor=north` 在框上、在形状上、在 `(a.north)` 里都是同一个点。
+"Positioning Nodes"）；这里另收 `mid` 三种（见下）。一个词说"盒子的哪个点落在坐标上"，
+两个维一起说。这是我们要的：同一个 `anchor=north` 在框上、在形状上、在 `(a.north)` 里都是
+同一个点。
 
 所以 `anchor=` 收`center` / `north` / `south` / `east` / `west` 与四个角，`text` `math` 另收
-`base` / `base_west` / `base_east`（框后来也收这三个，见「框的基线记在形状里」）。横向那一半
+`base` / `base_west` / `base_east` 与平行的 `mid` / `mid_west` / `mid_east`（框后来也收这六个，
+见「框的基线记在形状里」与「`mid` 的半个 x 从字体里来」）。横向那一半
 就是 `Anchor`（`West` / `Center` / `East`），
 纵向那一半在编译期折成基线的位移（`VAlign`），所以 IR 里的 `pos` 仍是基线，写出端与读回端
 都不知道这件事发生过。`north` / `south` / `center` 对公式用 `Math::metrics`，对一行字用字的
@@ -2250,8 +2251,8 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 
 我们的语句名字是图元，不是动词，墨挂在键上。TikZ 的办法没有地方可挂，CeTZ 的有：`Style` 就是
 那个槽，缺的是"每个语句的默认是什么"这一格。于是定成一条按语句索引的默认：一个墨键都没写时，
-`line` `curve` `bend` `arc` `rect` `circle` `grid` `wedge` `tree` 描一条 `stroke=text`，
-`point … dot` 填一片 `fill=text`。
+`line` `curve` `spline` `bend` `parabola` `brace` `arc` `rect` `circle` `ellipse` `grid`
+`wedge` `tree` 描一条 `stroke=text`，`point … dot` 填一片 `fill=text`。
 
 三处后果是定这条时要的：
 
@@ -2307,7 +2308,7 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 ## 与两家参照的分歧
 
 同一张图，TikZ 写成一段路径语法，CeTZ 写成一串函数调用。两边取哪种形状由宿主决定，这里取
-哪种形状由自己的 parser 与 IR 决定。下面按八处对照，每处写完两边，再写这里。
+哪种形状由自己的 parser 与 IR 决定。下面按八处逐项对照，每处写完两边，再写这里；末节收尾。
 
 ### 入口：一门语法，一串函数
 
@@ -2448,7 +2449,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `outer sep` 的默认值 | TikZ 默认半个线宽，锚点落在描边的外沿；这里默认 `0`，要就写 `outersep=`（见「锚点在边框外面」） |
 | `outer sep=auto` | 它按节点被缩放的倍数把半个线宽除回去；这里的 `scale=` 只在 `group` 上，节点没有这个数 |
 | `edge` 算子 | `edges` 是"一个起点挂几条"的那条语句；`edge` 是同一张图的另一种组织，见下 |
-| 标注的选项表 | `label=` `pin=` 是键（见下），但 `[red]` `[centered]` `[name=…]` `[pin edge=…]` 那套方括号选项、`every label` / `every pin edge` 两套样式都不收：它们改的是标注自己怎么画 |
+| 标注的选项表 | `label=` `pin=` 是键（见下）；标注自己那层方括号已经收成一张小表（`[red]` `[name=…]` `[anchor=…]` `[draw]` `[pin edge=…]`，见「标注自己的选项」），只有 `[centered]` 与 `every label` / `every pin edge` 两套样式不收：它们改的是整幅图或整条语句的默认值 |
 | `preaction` / `postaction` | 同一条路径按另一套样式再用一遍；这里写成同坐标的两条语句，见「一条路径用几遍」 |
 | `current path bounding box` | 量的是当前这一条路径自己的框（`\pgf@pathminx` 那一族），与整幅图的 `ink` 不同。13–17 章没有图用它，两处用途都有等价写法：影子的缩放中心由 `shadow` 绕框心放大，path picture 的定位由 `group clip=` 做。它要的是"路径内部再跑代码"的模型，这里没有（见「此刻的框」） |
 | `remember picture` / `current page` | 要第二层坐标：图在页上的位置，以及"一页纸"的四个角。这里的出口是一幅图，纸由墨量出来，只有图自己那一层。手册那两节的八张图没有一张是独立的一幅——两张是正文里的内联小图，另两张的一端在正文的句子里，`current page` 那三张钉在页角与页心（`pgfmanual-en-tikz-shapes.tex:2846-2993`，第 259–261 页）。`overlay` 那一半已有等价写法：`bbox` 写下纸之后画的墨不进尺寸 |
@@ -2617,7 +2618,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那四条（`diamond`、`isosceles triangle`、`dart`、`trapezium`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在「盒子里的多边形」与「边框自己的角」；`trapezium` 的两个角度键还没有，写死 60° |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` 的引号是 `label=` 与路径上 `text` 的另一种拼法，不收（见「标注自己的选项」）；`angles` 要它时按锚点写；`svg.path` 是输入格式 |
 | 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 不在输出模型内 |
-| 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十八种尖（十三支箭头与五支链尾）与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），`tips=` 的三个值也收了；老式 `arrows` 的 `>=` 与 `/.tip` 仍不收 |
+| 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十八种尖（十三支箭头与五支链尾）与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），`tips=` 的四个写法也收了；老式 `arrows` 的 `>=` 与 `/.tip` 仍不收 |
 
 ## 还没有的
 
@@ -2691,7 +2692,8 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | 两个颜色拼成一个 | `pgfmanual-en-tutorial-chains.tex:16-52` | `red!50!black!50` 是“先掺黑、再掺白”，两刀，不是一次算：`#800000` 再与白对半成 `#C08080`；`black!20` 是`#CCCCCC` |
 | 渐变与箭头 | 同上 `:108-112` | `top color` / `bottom color` 是夹在两个键里的一层竖向 shading；`>={Stealth[round]}` 与 `tip/.style={->,shorten >=1pt}` 说明箭头是个具名形状（我们的三角原本只是"末端那个三角"，现在也是十五种具名的尖之一了） |
 | 路径名 | `frontendlayer/tikz/libraries/tikzlibraryintersections.code.tex:39` | `name path` 在 `\tikz@intersect@namedpaths`，是库不是核心 |
-| `name path` 的语义 | `pgfmanual-en-tikz-coordinates.tex:775-790` | 给路径命名并存几何；与 `name`（只挂 hyperlink）不同；手册第一个例子是椭圆与矩形求交 || `name intersections` | 同上 `:790` 起 | 交点默认命名 `intersection-1`、`-2`…… |
+| `name path` 的语义 | `pgfmanual-en-tikz-coordinates.tex:775-790` | 给路径命名并存几何；与 `name`（只挂 hyperlink）不同；手册第一个例子是椭圆与矩形求交 |
+| `name intersections` | 同上 `:790` 起 | 交点默认命名 `intersection-1`、`-2`…… |
 | `intersections` 的采样 | `libraries/pgflibraryintersections.code.tex:689`、`:12` | 二分容差 `0.1pt`；文件头一处注释说两条曲线各 600 个采样点时还好，超过 700 就失败 |
 | `save path` / `use path` | `pgfmanual-en-tikz-paths.tex:1405-1425` | 内置，把软路径存进宏 |
 | `cycle` | `pgfmanual-en-tikz-paths.tex:242` | "the straight line from the current point to go to the last point specified by a move-to operation" |
@@ -2845,8 +2847,9 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | 04 语法图 | 37 / 37 / 1771 | 44 / 31 / 1367 | 行 0.84 倍，语句 1.19 倍 |
 
 前四张图的语句数都是两到五倍，差的是**一条语句能装多少东西**，不是图：TikZ 的一条语句可以
-横跨六行，`\foreach` 一次画七个刻度，一段说明整块塞进一个 `node`。行数上后三张已经反超或
-接近，因为它的说明按 80 列硬折，我们每行一条 `text`。
+横跨六行，`\foreach` 一次画七个刻度，一段说明整块塞进一个 `node`。行数上除了 01 那张（1.16
+倍），其余四张我们都更少（0.55 到 0.84 倍）：它的说明按 80 列硬折，我们每行一条 `text`，
+同一段话它折成好几行。
 
 第 04 张是例外：语句只多了一成九（37 对 31）。那张图本来就没什么可省的——它的十个 `support`
 空节点在两边都得写出来（TikZ 写 `\node [p1] [point] {}`，我们写 `point … name=p1`），
@@ -2879,8 +2882,10 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 `use self::<模块>::*`，其余由 `crate::` 与 `parse::` 直接列出，收拢四条 pass 要用的东西。它仍是
 约定，编译器只查名字找不找得到，不查谁不该依赖谁。
 
-单文件上限 2,400 行，现在最大的是 `shapes.rs` 1,716 行。除 `emit_*` 家族与 `push_marks` 没有
-超过 200 行的函数；`push_marks` 225 行是写明的例外，标注、钉与框在同一趟 `for` 里走。
+单文件上限 2,400 行（`src/compile/` 这一族），现在最大的是 `shapes.rs` 1,713 行；全 `src/`
+最大的是 `parse.rs` 3,589 与 `vars.rs` 3,317，两份都是单一管线，不按行数拆，见下。除 `emit_*`
+家族与 `push_marks` 没有超过 200 行的函数；`push_marks` 225 行是写明的例外，标注、钉与框在同一趟
+`for` 里走。
 `apply_style_keys` 依次取二十三个键，这个顺序就是报错的顺序，拆成四段后仍按原序调用。
 
 固有方法的可见性随定义所在的模块走，不随类型：搬到子模块的方法都带 `pub(super)`，否则
@@ -2891,8 +2896,8 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 （形状）同。`Place` 仍留 `ir`，它是一张名字表的一项，不是形状的一部分。
 
 没跟着做的四件。`Tip` 留 `ir`：它在 `Style.heads` 的 `Heads` 里，搬进 `tips.rs` 要
-`ir::Heads` 反过来取 `tips::Tip`，两边也只是换个大小（`ir` 1,755 与 `tips` 1,625 会变成
-1,448 与 1,932）。`parse.rs` 与 `vars.rs` 不按行数拆，两条都是单一管线，拆开增加的是交叉引用。
+`ir::Heads` 反过来取 `tips::Tip`，两边也只是换个大小（`ir` 1,818 与 `tips` 1,830，换过来只是
+把两边差拉得更开）。`parse.rs` 与 `vars.rs` 不按行数拆，两条都是单一管线，拆开增加的是交叉引用。
 `coords.rs` 不按 CeTZ 分成 `coordinate`、`vector`、`matrix`，那是几何库的分层，这里的一份是
 语言自己的坐标算子。一条路径也不照 PGF 分成构造、加工、使用三段：IR 已烘焙几何，没有第二个
 消费者。
