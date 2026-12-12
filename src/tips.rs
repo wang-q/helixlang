@@ -512,7 +512,11 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         TipKind::Bar => (0.0, 0.0),
         TipKind::Circle => (2.4, 2.0),
         TipKind::Bracket => (1.0, 1.0),
-        TipKind::Hook => (4.0, 4.0),
+        // The library writes `length = +0.75pt 1.25` and then takes half a line
+        // width off it in the setup code, so what reaches back from the front
+        // is `0.75pt + 0.75` of a line width
+        // (`libraries/pgflibraryarrows.meta.code.tex:224`、`:249`).
+        TipKind::Hook => (1.0, 0.75),
         TipKind::Space => (0.0, 0.0),
         // Sized by `implies` above, from the stroke rather than from a table.
         TipKind::Implies => (0.0, 0.0),
@@ -542,7 +546,11 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         TipKind::Bar => (4.0, 0.0, 4.0),
         TipKind::Circle => (0.0, 1.0, 0.0),
         TipKind::Bracket => (4.0, 0.0, 4.0),
-        TipKind::Hook => (0.0, 0.0, 0.0),
+        // `Hooks` is written as `width' = +0pt 4 -1`: four times the length it
+        // was declared with, less a line width — and the setup code takes
+        // another one off, which leaves exactly `4 · length`
+        // (`libraries/pgflibraryarrows.meta.code.tex:225`、`:249-250`).
+        TipKind::Hook => (0.0, 4.0, 0.0),
         TipKind::Space => (0.0, 0.0, 0.0),
         // Sized by `implies` above.
         TipKind::Implies => (0.0, 0.0, 0.0),
@@ -1294,6 +1302,38 @@ fn stroked_arrow(t: &Tip) -> Vec<Cmd> {
     cmds
 }
 
+/// One elliptical arc, from `from` to `to` radians, as cubics of at most a
+/// quarter turn each.
+///
+/// The controls are the unit circle's `4/3 · tan(Δ/4)` with the two radii
+/// scaling x and y apart, which is the shape the library draws: its arc is a
+/// unit circle under `\pgftransformxscale{length}` and
+/// `\pgftransformyscale{.25 width}`
+/// (`libraries/pgflibraryarrows.meta.code.tex:307-312`).
+fn arc_between(cmds: &mut Vec<Cmd>, c: P, rx: f32, ry: f32, from: f32, to: f32) {
+    let sweep = to - from;
+    if sweep.abs() < 1e-5 {
+        return;
+    }
+    let turns = (sweep.abs() / std::f32::consts::FRAC_PI_2).ceil().max(1.0);
+    let step = sweep / turns;
+    let mut th = from;
+    for _ in 0..turns as usize {
+        let next = th + step;
+        let k = 4.0 / 3.0 * (step / 4.0).tan();
+        let (s0, c0) = (th.sin(), th.cos());
+        let (s1, c1) = (next.sin(), next.cos());
+        let p0 = P::new(c.x + rx * c0, c.y + ry * s0);
+        let p1 = P::new(c.x + rx * c1, c.y + ry * s1);
+        cmds.push(Cmd::Curve(
+            P::new(p0.x - k * rx * s0, p0.y + k * ry * c0),
+            P::new(p1.x + k * rx * s1, p1.y - k * ry * c1),
+            p1,
+        ));
+        th = next;
+    }
+}
+
 /// The outline of one tip, in its own frame.
 pub fn outline(t: &Tip) -> Vec<Cmd> {
     use crate::ir::P;
@@ -1351,25 +1391,25 @@ pub fn outline(t: &Tip) -> Vec<Cmd> {
             cmds.push(Cmd::Line(P::new(0.0, if half { 0.0 } else { -h })));
         }
         TipKind::Hook => {
-            // A half circle of radius `l/2` from the tip, `arc` degrees of it.
-            let r = l * 0.5;
-            let c = P::new(-r, 0.0);
-            let sweep = t.arc.to_radians();
-            let mut a = 0.0;
-            cmds.push(Cmd::Move(P::new(0.0, 0.0)));
-            while a < sweep.abs() - 1e-4 {
-                let step = (sweep.abs() - a).min(std::f32::consts::FRAC_PI_2);
-                let k = 4.0 / 3.0 * (step / 4.0).tan();
-                let p0 = P::new(c.x + r * a.cos(), c.y + r * a.sin());
-                let p1 = P::new(c.x + r * (a + step).cos(), c.y + r * (a + step).sin());
-                let (s0, c0) = (a.sin(), a.cos());
-                let (s1, c1) = ((a + step).sin(), (a + step).cos());
-                cmds.push(Cmd::Curve(
-                    P::new(p0.x - k * r * s0, p0.y + k * r * c0),
-                    P::new(p1.x + k * r * s1, p1.y - k * r * c1),
-                    p1,
-                ));
-                a += step;
+            // Two arcs of one ellipse, radii `length` forwards and a quarter of
+            // the width sideways, meeting in a cusp a length behind the front:
+            // the library draws a unit circle scaled by `(length, .25 width)`,
+            // one arc from `arc − 90°` back to the cusp and the other mirrored
+            // below it (`libraries/pgflibraryarrows.meta.code.tex:307-312`).
+            let (rx, ry) = (l, (0.25 * t.width).max(0.0));
+            let cusp = -std::f32::consts::FRAC_PI_2;
+            let a = t.arc.to_radians() + cusp;
+            let back = -t.hook_reach();
+            let upper = P::new(back, ry);
+            cmds.push(Cmd::Move(P::new(
+                upper.x + rx * a.cos(),
+                upper.y + ry * a.sin(),
+            )));
+            arc_between(&mut cmds, upper, rx, ry, a, cusp);
+            // A harpoon keeps the upper arc and drops the one below it
+            // (`libraries/pgflibraryarrows.meta.code.tex:311-314`).
+            if !half {
+                arc_between(&mut cmds, P::new(back, -ry), rx, ry, -cusp, -a);
             }
         }
         TipKind::Circle => {

@@ -1,26 +1,23 @@
 # 交接
 
-截至 2026-12-13。这一轮修的是实心尖的线端：线一直画到尖的点上，而那里轮廓宽为零，方的端头
-从尖里冒出来，尖看着是平的。
+截至 2026-12-13。这一轮换的是 `Hooks` 的尺寸与轮廓，都照库里那一支的声明。
 
-- 实心的尖现在也裁线（`ir::Tip::shorten` 的 `_ if !self.is_open()` 一支，量在 `ir::covered`）：
-  侧边从点往后张开 `宽 ÷ 长`，线宽在 `线宽 · 长 ÷ 宽` 之后才整个被包住，线停在那里。默认那支
-  `arrow=end` 是 8 长、6.72 宽，线宽 1 时停 1.19，正好在两根侧边的宽度等于线宽处。
-- 与 TikZ 差一处，是判过的（见「判过的，别再开」）：库让线停在 `长 − .25·线宽` 处
-  （`libraries/pgflibraryarrows.meta.code.tex:975`），深得多。深的那一截同样藏在尖里，但尖是按
-  "退到线停处"摆回来的（`tips::seats` 的 `cut`），走的路长，刀口与曲线在弯端上差得就多。
-- `tips::shortening` 里"实心非帽尖不裁"那一支删了：画得出墨的尖现在走同一个 `shorten`。
-- 代价：弯的端点上尖会歪一两度。`bend (0,0) (10,0) angle=60` 的那一支量到 2°（`tests/arrows.rs`
-  的容差因此从 0.01 放到 0.03）：开口的尖本来就是这么摆的，一直带着这个差，实心的这一轮才带着
-  它走同样的路。
+- 长是 `0.75pt + 1.25` 个线宽，声明的 `setup code` 又拿走半个，往后伸的因此是 `0.75pt +
+  0.75`；宽写的是 `width' = +0pt 4 -1`，那一处再减一个线宽，合起来正好是 `4 · length`，
+  写下的 `length=` 照样带走宽（`libraries/pgflibraryarrows.meta.code.tex:223-250`）。
+- 形换了一对椭圆弧：x 半径是长、y 半径是四分之一宽，两只在离正面一个长处相交成尖；`arc=`
+  是每只弧各几度。浅于 90 度时弧到不了椭圆最前面，库把尖端拉回 `sin(arc)·length`，这里跟着
+  退，墨仍落在端点（`:262-267`、`:307-314`）。`harpoon` 只留上面那只，线端也不再让四分之一
+  线宽（`:286`、`:311-314`）。
+- 核对的办法是量 PDF 的矢量命令：第 197 页 `\tikz[ultra thick]` 的三支、第 214 页三列
+  （0.4 / 0.8 / 1.6pt）的深与高都对得上 4:1，`arc=270` 那一支的 x 跨度正好是两倍长，说明
+  背面在离正面一个长处。
 
-动过的基准与图：`tests/golden/primer.svg`（弯头上那一支的刀口与 0.01 的转角）、
-`docs/topics/` 三页（arrows、coordinates、paths）、`docs/tutorials/` 三张 PNG。散文改了
-`DESIGN.md` 的「每支尖自己的线端」「尖填什么色」与链尾那一段，`HELIXLANG.md` §3.1 与「源码的
-分工」，`topics/arrows.md` 那一节改名成「尖把线停住」。测试改五处：`tests/tips.rs` 两条
-（默认头停 1.19、实心叠尖的 `.` 现在移线）、`tests/tip_ink.rs` 一条数（框到 100.0）、
-`tests/arrows.rs` 的容差，`tests/loop.rs` 与 `tests/tutorials.rs` 改成量尖的尖端——线自己让出了
-一截，压在边框上的是尖。
+动过的：`src/tips.rs`（两张表的 `Hook` 行、`arc_between`、轮廓那一段）、`src/ir.rs`
+（`hook_reach`、harpoon 的线端、`TipKind::Hook` 的注）、`tests/tips.rs`（`-Hooks` 的长、宽、
+线端，另加一条量形的）、`docs/topics/arrows.md` 的十支形卡（`HXS_FILL=1` 重出）。散文改了
+`HELIXLANG.md` §3.1 三处（宽跟着长走、默认尺寸、`arc=`）与 `DESIGN.md` 的「宽是长度的几倍」
+「每支尖自己的线端」。金样与教程没动，它们不画 `Hooks`。
 
 这一份只写会变的：停在哪、还差什么、下一轮先做哪一件。能画什么看 `docs/HELIXLANG.md`，
 取舍的理由与十二份的分界看 `docs/DESIGN.md`，手册 13–17 章逐例的账看
@@ -54,24 +51,17 @@
 
 都是同一支尖上的账，没有排定要做：
 
-- **`Hooks` 的默认尺寸与轮廓都不照库里的声明**：库里那一支是 `length = 0.75pt + 1.25`、
-  `width' = 0pt 4 −1`（`libraries/pgflibraryarrows.meta.code.tex:223-226`），弧画在一个 x 按
-  `length`、y 按 `0.25·width` 缩放的单位圆上（`:307-311`），默认那支因此是 2.83 深、10.33 高的
-  一条扁弧。这里 `tips::outline` 的 `Hook` 取 `r = length / 2`，默认长 10.33、深 5.17、高 10.33：
-  看着像同一支，写下的 `length=` 却差得更远（`Hooks[length=20]` 在这边是直径 20，库里是深 20、
-  高 79）。改它要换成库里的两个数与椭圆弧，金样会跟着动。
 - **`Circle` 的默认尺寸还是照图定的**：表里 `2.4 + 2`（线宽 1 时 5.8），库里的声明是
-  `length = +2.39365pt +3.191538`（`:1219`，线宽 1 时 8.24）、`width' = 1`。改它同样要重核
+  `length = +2.39365pt +3.191538`（`:1219`，线宽 1 时 8.24）、`width' = 1`。改它要重核
   `topics/arrows.md` 的十支形与含 `o` 的图。
-- **裸 `arrow=end` 走 `Tip::head`**（`geom::head_len` = `6 + 2w`，`0.84` 宽），不查尺寸表，
+- **裸 `arrow=end` 走 `Tip::head`**（`geom::head_len` = `6 + 2w`、`0.84` 宽），不查尺寸表，
   与 `defaults` 不同名不同源；手册第 42 页那张小图里 `->` 是倒钩，这一门语言的 `end` 一直是
   三角。两者现在差得更多了（`Triangle` 8.05 × 9.29 对 8 × 6.72）。未动。
 
 ## 下一轮先做哪一件
 
-先做 `Hooks` 那一件：它不只是尺寸，`length=` 的含义与 TikZ 不同，是这一层唯一的语义分叉。
-轮廓换成库里的椭圆弧、默认数换成 `0.75pt + 1.25` 与 `width' = 0pt 4 −1`，画出来的默认图会变
-矮一些，但 `length=` 从此与手册同义。`Circle` 与 `arrow=end` 排在它后面。
+先做 `Circle` 那一件：改两个数与 `width' = 1`，重核 `topics/arrows.md` 的十支形与含 `o` 的图，
+金样会跟着动一处。`arrow=end` 那件要先定它与 `Triangle` 的关系，不是改数。
 
 ## 验收
 
@@ -83,11 +73,14 @@
 ## 材料
 
 - 手册页号按 3.1.12 起算，第 13 章是 136–152 页；各章范围与源码文件名在 `09-chapter-account.md`。
-  十六种 tip 的声明在 `libraries/pgflibraryarrows.meta.code.tex`（`Latex` `:810`、`Kite`
-  `:1032`、`Circle` `:1217`、`Arc Barb` `:334`、`Tee Barb` `:440`，别名表在 `:1587-1601`）；
-  `angle` 与 `length'` 这类三参数键的读法在 `basiclayer/pgfcorearrows.code.tex:26-100`；
-  线端（`\pgfarrowssetlineend`）的语义在 `basiclayer/pgfcorearrows.code.tex:77-78`，裁多少由
-  `:795-820` 的 `\pgf@arrow@compute@shortening` 算成 `尖端 − 线端`。
+  十六种 tip 的声明在 `libraries/pgflibraryarrows.meta.code.tex`（`Latex` `:810`、`Hooks`
+  `:223-325`、`Kite` `:1032`、`Circle` `:1217`、`Arc Barb` `:334`、`Tee Barb` `:440`，别名表在
+  `:1587-1601`）；`angle` 与 `length'` 这类三参数键的读法在
+  `basiclayer/pgfcorearrows.code.tex:26-100`；线端（`\pgfarrowssetlineend`）的语义在
+  `basiclayer/pgfcorearrows.code.tex:77-78`，裁多少由 `:795-820` 的
+  `\pgf@arrow@compute@shortening` 算成 `尖端 − 线端`。
+- 量一支尖的真实尺寸，从手册 PDF 里抽矢量命令再量：`python tools/manual.py 214` 看页，
+  `pymupdf` 的 `get_drawings()` 给的是 TikZ 自己写下的坐标，比照着图估准。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`（手册源码在
   `ref/pgf_3.1.12.tds/pgf/`），CeTZ 是 `ref/cetz-0.5.3/`。这一轮的细节在 `.workbuddy/memory/`
   当天的日志里，该目录不入库。

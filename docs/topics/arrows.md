@@ -66,8 +66,8 @@ line (120, 26) (282, 26) arrow="-Hooks" stroke=accent;
 <path d="M 120 -50 L 281.25 -50" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 281.5 -55.16 L 278.92 -55.16 M 278.92 -44.84 L 281.5 -44.84 M 281.5 -55.16 L 281.5 -44.84" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="14" y="-22.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Hooks</text>
-<path d="M 120 -26 L 271.42 -26" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 281.5 -26 C 281.5 -28.85  279.19 -31.16  276.34 -31.16 C 273.49 -31.16  271.17 -28.85  271.17 -26" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -26 L 279.42 -26" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 279.17 -30.66 C 280.46 -30.66  281.5 -29.62  281.5 -28.33 C 281.5 -27.04  280.46 -26  279.17 -26 C 280.46 -26  281.5 -24.96  281.5 -23.67 C 281.5 -22.38  280.46 -21.34  279.17 -21.34" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -201,12 +201,12 @@ line (150, 36) (282, 36) arrow="-{Stealth[scale=2]}" stroke=accent width=2;
 
 画得出墨的尖都把线裁短，裁多少由尖自己定：`to` 停在它的点后面
 `0.75t`（`t = 0.28pt + 0.3 × 线宽`），`Stealth` 一族停在凹口前面（凹口后头那一段斜接
-也算在内），`Latex` 停在它的后沿，`Hooks` 留四分之一线宽。实心的尖停在自己的轮廓刚好比
-线宽的那一处：侧边从点往后张开，线宽在那之后就被包住。不裁的话，方的端头正落在尖的点
-上，那里轮廓宽为零，尖看着是平的。`to` 的墨比它的点往外多出半个笔（`0.4` 个线宽），
-`Bar`、`Bracket`、`Hooks` 多出半个线宽，所以这几支的点落在端点里面，墨的外沿落在端点
-上。几支叠在一起时，线穿到最外那一支，停在它后面；里头的尖是线穿过去的，每一支都按它
-的长加上墨前沿那一段算。改这一处写 `.`，见「线停在哪一支」。
+也算在内），`Latex` 停在它的后沿，`Hooks` 停在两只弧相交那一点前面四分之一线宽。实心的尖
+停在自己的轮廓刚好比线宽的那一处：侧边从点往后张开，线宽在那之后就被包住。不裁的话，方
+的端头正落在尖的点上，那里轮廓宽为零，尖看着是平的。`to` 的墨比它的点往外多出半个笔
+（`0.4` 个线宽），`Bar`、`Bracket`、`Hooks` 多出半个线宽，所以这几支的点落在端点里面，
+墨的外沿落在端点上。几支叠在一起时，线穿到最外那一支，停在它后面；里头的尖是线穿过去的，
+每一支都按它的长加上墨前沿那一段算。改这一处写 `.`，见「线停在哪一支」。
 
 下面三行是虚线的 `Stealth`、`Stealth[open]` 与 `Stealth[open, length=24]`；线头停在哪儿，
 断口看得出来。
@@ -301,7 +301,7 @@ line (150, 36) (282, 36) arrow="-{Bar[] Stealth[]}" stroke=accent width=2;
 
 `reversed` 把尖倒过来，两端各自翻各自的方向。`harpoon` 只留一半，`left` 是它的另一个写法，
 `right` 是 `harpoon` 加 `swap`。`slant=` 把形往一边推，是斜体那个方向；`arc=` 改 `Hooks`
-那一段弧的张角。
+两只弧各自的张角。
 
 下面四行自上而下是 `Stealth[reversed]`、`Triangle[harpoon]`、`Triangle[harpoon, swap]` 与
 `Stealth[slant=0.4]`；半支的三角比整支窄，两行把 `width=` 写宽了一点。

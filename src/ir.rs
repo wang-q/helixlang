@@ -148,7 +148,8 @@ pub enum TipKind {
     Circle,
     /// A square bracket at the end, `[` (or `]` when reversed).
     Bracket,
-    /// A single arc, `arc=` degrees of it.
+    /// Two arcs that meet in a cusp behind the line's end, `arc=` degrees of
+    /// each: TikZ's `Hooks`.
     Hook,
     /// Nothing at all, but the padding its `sep` asks for: TikZ's `_`.
     Space,
@@ -479,6 +480,20 @@ impl Tip {
         }
     }
 
+    /// How far a hook reaches in front of its cusp.
+    ///
+    /// The whole length for every arc the manual draws pictures of; a shallower
+    /// one does not reach the ellipse's widest point, and the library pulls its
+    /// tip end back to `sin(arc)` of the length there
+    /// (`libraries/pgflibraryarrows.meta.code.tex:262-267`).
+    pub(crate) fn hook_reach(&self) -> f32 {
+        if self.arc < 90.0 {
+            (self.length * self.arc.to_radians().sin()).max(0.0)
+        } else {
+            self.length
+        }
+    }
+
     /// How much of the line this tip swallows, from its own point backwards.
     ///
     /// TikZ gives each kind its own line end: the place a line has to stop so
@@ -492,7 +507,8 @@ impl Tip {
     /// tail point, which the same kind of miter puts `yc` forward of the back
     /// (`:1112-1114`); a closed round end keeps half a width of its rim
     /// (`:1230-1232`); `Latex`'s back edge is a pen width forward of its length
-    /// (`:842-847`); the hook's arc keeps a quarter width (`:283-289`); and
+    /// (`:842-847`); the hook's cusp keeps a quarter width, and nothing at all
+    /// when there is only one arc to meet (`:285-289`); and
     /// `Implies` gives up the tip end `2.06a + .5b` through [`Tip::lead`] and
     /// cuts nothing beyond it (`:757-790`).
     ///
@@ -533,9 +549,12 @@ impl Tip {
             // The bar is drawn across the path's own end and the line stops
             // just behind it, under the stroke (`:462`).
             TipKind::Bar | TipKind::Bracket => 0.25 * pen,
-            // The hook's arc keeps a quarter width of itself in front of the
-            // line, its two round caps sitting there (`:283-289`).
-            TipKind::Hook => self.length - 0.25 * pen,
+            // The hook's cusp keeps a quarter width of itself in front of the
+            // line, its round caps sitting there; a harpoon draws no cusp and
+            // keeps nothing (`:285-289`).
+            TipKind::Hook => {
+                self.hook_reach() - if self.harpoon { 0.0 } else { 0.25 * pen }
+            }
             // TikZ's line end for the two stroked heads is a fixed fraction of
             // a pen behind their drawn point — `.6` for the older one, `.5` for
             // the newer — whatever the join is (`:555-559`、`:695-701`).

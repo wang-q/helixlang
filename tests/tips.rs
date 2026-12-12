@@ -381,11 +381,23 @@ fn the_other_open_tips_stop_under_their_own_ink() {
         s.heads.end[0].shorten(1.0)
     );
 
+    // The declaration writes `length = +0.75pt 1.25` and its setup takes half
+    // a line width off that; the width is written as four lengths less a line
+    // width and loses another one there, which leaves exactly four lengths
+    // (`libraries/pgflibraryarrows.meta.code.tex:223-250`). The line stops a
+    // quarter width inside the cusp (`:285-289`).
     let s = style("arrow=\"-Hooks\"");
+    let hook = s.heads.end[0];
+    assert!((hook.length - 2.3316).abs() < 1e-3, "{}", hook.length);
     assert!(
-        (s.heads.end[0].shorten(1.0) - 10.5763).abs() < 1e-3,
+        (hook.width - 4.0 * hook.length).abs() < 1e-3,
+        "four lengths tall, {}",
+        hook.width
+    );
+    assert!(
+        (hook.shorten(1.0) - (hook.length + 0.25)).abs() < 1e-3,
         "{}",
-        s.heads.end[0].shorten(1.0)
+        hook.shorten(1.0)
     );
 
     let s = style("arrow=\"-{Circle[open, length=20]}\"");
@@ -400,6 +412,62 @@ fn the_other_open_tips_stop_under_their_own_ink() {
     }
 }
 
+/// The hook is two arcs of one ellipse meeting in a cusp a length behind the
+/// front, `width` tall — not a circle of diameter `length`
+/// (`libraries/pgflibraryarrows.meta.code.tex:307-312`).
+#[test]
+fn a_hook_is_two_arcs_meeting_behind_the_line() {
+    let s = style("arrow=\"-Hooks\"");
+    let (length, width) = (s.heads.end[0].length, s.heads.end[0].width);
+    let svg = svg_of("arrow=\"-Hooks\"");
+    let pts = points(&heads(&svg)[0]);
+    let back = pts.iter().map(|p| p.0).fold(f32::INFINITY, f32::min);
+    let front = pts.iter().map(|p| p.0).fold(f32::NEG_INFINITY, f32::max);
+    let top = pts.iter().map(|p| p.1).fold(f32::INFINITY, f32::min);
+    let bottom = pts.iter().map(|p| p.1).fold(f32::NEG_INFINITY, f32::max);
+
+    assert!(
+        (front - back - length).abs() < 0.02,
+        "深是长：{back} {front}"
+    );
+    assert!(
+        (bottom - top - width).abs() < 0.02,
+        "高是宽：{top} {bottom}"
+    );
+    assert!((top + bottom).abs() < 0.02, "上下对称：{top} {bottom}");
+    // The two arcs meet on the axis at the back, and bulge to a quarter width
+    // either side of it at the front: the line runs in between the two.
+    assert!(
+        pts.iter()
+            .any(|p| (p.0 - back).abs() < 0.02 && p.1.abs() < 0.02),
+        "两只弧在背面相交"
+    );
+    assert!(
+        !pts.iter()
+            .any(|p| (p.0 - front).abs() < 0.02 && p.1.abs() < 0.02),
+        "正面不在轴上，两只弧之间留着一道口"
+    );
+    assert!(
+        pts.iter().any(
+            |p| (p.0 - front).abs() < 0.02 && (p.1.abs() - width / 4.0).abs() < 0.02
+        ),
+        "正面鼓在四分之一宽处"
+    );
+
+    // A shallow arc never reaches the widest point of the ellipse, and its tip
+    // end comes back with it, so its ink still lands on the end of the path
+    // (`libraries/pgflibraryarrows.meta.code.tex:262-265`).
+    let shallow = svg_of("arrow=\"-{Hooks[arc=60]}\"");
+    let shallow_front = points(&heads(&shallow)[0])
+        .iter()
+        .map(|p| p.0)
+        .fold(f32::NEG_INFINITY, f32::max);
+    assert!(
+        (shallow_front - front).abs() < 0.02,
+        "浅弧的墨也落在端点上：{shallow_front} 对 {front}"
+    );
+}
+
 #[test]
 fn a_colour_inside_the_brackets_paints_the_tip_and_nothing_else() {
     let s = style("arrow=\"-{Stealth[#ff0000]}\"");
@@ -409,7 +477,6 @@ fn a_colour_inside_the_brackets_paints_the_tip_and_nothing_else() {
     assert!(svg.contains("fill=\"#ff0000\""), "{svg}");
     assert_eq!(heads(&svg).len(), 1, "one stroke and one head:\n{svg}");
 }
-
 /// `fill=pgffillcolor` is the one colour that is not in the palette: it asks the
 /// path what its own fill is (`pgmanual-en-tikz-arrows.tex:846-855`).
 #[test]
