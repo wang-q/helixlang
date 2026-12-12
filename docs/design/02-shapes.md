@@ -130,7 +130,7 @@ TikZ 的 `text width`，写成不开口的一个词：`width=` 已经是线宽�
 它的宽度是排版引擎量出来的，再切一刀就与引擎自己的断行打架。
 
 `tabular` 不收：它是 LaTeX 的表格排版，列宽由各列最宽的一格定。手册第 233 页那张四词的
-表是一个框加四条 `text … anchor=center`（图与口径在 `design/09-chapter-account.md`）；
+表是一个框加四条 `text … anchor=center`（图与口径在 `09-chapter-account.md`）；
 把每格写在它该在的位置上就是同一张图，`tabular` 这个环境本身不进语言。
 
 多出来的高，上伸要算上每个断行，于是 `up = ascent + (n−1)·行距`，首行基线按

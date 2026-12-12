@@ -106,7 +106,7 @@ TikZ 的 `anchor=` 只有一套词，九个方位加 `base`（`pgfmanual-en-tikz
 
 所以 `anchor=` 收`center` / `north` / `south` / `east` / `west` 与四个角，`text` `math` 另收
 `base` / `base_west` / `base_east` 与平行的 `mid` / `mid_west` / `mid_east`（框后来也收这六个，
-见「框的基线记在形状里」与 `14-coordinates.md` 的「`mid` 的半个 x 从字体里来」）。横向那一半
+见「框的基线记在形状里」与 `01-coordinates.md` 的「`mid` 的半个 x 从字体里来」）。横向那一半
 就是 `Anchor`（`West` / `Center` / `East`），
 纵向那一半在编译期折成基线的位移（`VAlign`），所以 IR 里的 `pos` 仍是基线，写出端与读回端
 都不知道这件事发生过。`north` / `south` / `center` 对公式用 `Math::metrics`，对一行字用字的

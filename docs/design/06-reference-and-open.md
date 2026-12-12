@@ -75,7 +75,7 @@ TikZ 的 `\draw` 立刻把路径写进当前 picture，scope 只改键与变换�
 收集、按 `z-index` 排序后写出（`ref/cetz-0.5.3/src/canvas.typ:108`）；`group` 把元素收成一个
 有名元素并算包围盒（`src/draw/grouping.typ:266`）。
 
-这里是 IR，先收集后写出，所以组除了变换还答得出一个盒（`14-coordinates.md` 的「组也是一个形状」）。
+这里是 IR，先收集后写出，所以组除了变换还答得出一个盒（`01-coordinates.md` 的「组也是一个形状」）。
 
 ### 几何：待解释的 token 与值
 
@@ -148,10 +148,10 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 单位 `cm`/`pt`/`em` | 坐标就是逻辑 px；单位会让每个数都带换算上下文。名字表内部按 pt 换成 px（`width=thin`），但 `width=` 与 `dash=` 的值仍是一个数或一个名字，DSL 里不出现单位 |
 | 3D、透视 | 真正的立体要动坐标、点、边界、弧长、文字摆放与写出端；要立体图时，调用方先把它投影成二维坐标再写进来，投影矩阵留在调用方。TikZ 那三套基向量的写法是另一件事，见下 |
 | `x=` / `y=` / `z=` 与 `xyz` 坐标系 | 数是像素，`(a, b)` 已经是 `a·(1, 0) + b·(0, 1)`，基向量恒为单位阵；改基、三个分量、单位算术都是同一张图的另一种写法（第 137–139 页那六例量过），见下 |
-| `barycentric cs:` | 重心坐标是 `(α₁v₁+…)/(α₁+…)`；手册第 140 页那张图的三个角是定数，十个标签的坐标因此都是能在 `let` 里折出的数，写成 `$( … )$` 就是同一张图（十个位置逐个量过，见 `design/12-pgf-check.md`）。要它收名字当向量、在建形状以后按权重取点，是一条坐标算术的新规则；没有第二张图要它 |
-| `tangent cs:` | 过圆外一点作圆的切线，切点是闭式：`C + (r²/d)·u ± (r·√(d²−r²)/d)·u⊥`，`u = (P−C)/d`，正负各是一个解。手册第 143 页那一例的点、圆心与半径都是定数，两个切点就是两次 `$( … )$` 折出来的数，加上一条 `line … close` 就是那张图（量过，见 `design/12-pgf-check.md`）。收它要在坐标层按形状名取点、解一支二次方程，与 `barycentric` 同一条路，没有第二张图要它 |
+| `barycentric cs:` | 重心坐标是 `(α₁v₁+…)/(α₁+…)`；手册第 140 页那张图的三个角是定数，十个标签的坐标因此都是能在 `let` 里折出的数，写成 `$( … )$` 就是同一张图（十个位置逐个量过，见 `12-pgf-check.md`）。要它收名字当向量、在建形状以后按权重取点，是一条坐标算术的新规则；没有第二张图要它 |
+| `tangent cs:` | 过圆外一点作圆的切线，切点是闭式：`C + (r²/d)·u ± (r·√(d²−r²)/d)·u⊥`，`u = (P−C)/d`，正负各是一个解。手册第 143 页那一例的点、圆心与半径都是定数，两个切点就是两次 `$( … )$` 折出来的数，加上一条 `line … close` 就是那张图（量过，见 `12-pgf-check.md`）。收它要在坐标层按形状名取点、解一支二次方程，与 `barycentric` 同一条路，没有第二张图要它 |
 | 正文里的 `$...$`、富文本 | `row` 是一行里并排几段，公式要显式写 `math "…"`；`text` 不偷偷解析 `$` |
-| `tabular` 表格环境 | 列宽由各列最宽的一格定，要 LaTeX 的 `\halign`；这里把每格写在它该在的位置上：手册第 233 页那张四词的表是一个框加四条 `text … anchor=center`，同一张图，见 `15-shapes.md` 的「`textwidth=`：列宽是写下的，断点是算出来的」 |
+| `tabular` 表格环境 | 列宽由各列最宽的一格定，要 LaTeX 的 `\halign`；这里把每格写在它该在的位置上：手册第 233 页那张四词的表是一个框加四条 `text … anchor=center`，同一张图，见 `02-shapes.md` 的「`textwidth=`：列宽是写下的，断点是算出来的」 |
 | `execute at begin/end node` | 在节点的字前后接一段代码，要 LaTeX 的展开期；手册第 227 页那例把 `A` `B` `C` `D` 接成一行 "ABCD"，一条 `text "ABCD"` 就是同一张图。键本身不进语言，与 `foreach` 同类 |
 | `node also` / `late options` | 事后往一个已经建好的 node 上挂标注的两条路（第 261 页两例画的是同一张图：一个 "Hello" 圆顶上挂 "world"）。这里标注是形状自己的键，写一条 `circle … text="Hello" label=north:"world"` 就是那张图；没有"改一个已存在的形状"这回事，与 `execute at begin node` 同类 |
 | `node halign header` | 给 `align` 在不折行时用 `\halign` 排多行；手册第 236 页那例是 `code only`，没有图，折行与多行对齐由 `textwidth=` 与 `align=` 做 |
@@ -163,14 +163,14 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 箭头键的作用域（`arrows={[bend]}`） | 16 章那 1 例源码里只有 `...`，没有图；收它要一层作用域，没有第二张图要它 |
 | 重名时静默覆盖 | "改错一个名字只能靠眼睛找" |
 | 超短段静默 | `corner` 在那里只提醒 "inadvertent effects" |
-| `line` 收 `controls`（接续角当路径语法） | TikZ 的一条 `\draw` 里 `(2,0) .. controls …` 把 `line-to` 接成 `curve-to`，`rounded corners` 连这个接续点也磨圆（手册第 157 页那张折线转曲线的谷底是一段弧）。这里不让 `line` 收 `controls`：整条路径写成一条 `curve` 链，直线段是退化三次、接续角是 κ 三次，就是同一张图（见 `15-shapes.md` 的「`corner=` 是内缩量」）。为圆角单开"一条语句里直线段接曲线段"的语法，与 `let` 的路径语法、`insert path` 同一族，不做 |
+| `line` 收 `controls`（接续角当路径语法） | TikZ 的一条 `\draw` 里 `(2,0) .. controls …` 把 `line-to` 接成 `curve-to`，`rounded corners` 连这个接续点也磨圆（手册第 157 页那张折线转曲线的谷底是一段弧）。这里不让 `line` 收 `controls`：整条路径写成一条 `curve` 链，直线段是退化三次、接续角是 κ 三次，就是同一张图（见 `02-shapes.md` 的「`corner=` 是内缩量」）。为圆角单开"一条语句里直线段接曲线段"的语法，与 `let` 的路径语法、`insert path` 同一族，不做 |
 | 未知键只报存在性 | TikZ 的 `pgfkeys` 只报 "I do not know the key"（`pgfkeys.code.tex:1150`），键在这条语句上有没有意义另由作用域管；这里分两种报：键存在但不属于这条语句，与键根本不存在（后者给出最近的键名）。作者写错的通常是键站错了语句，只说键不存在，会把人引到别处找。`KEY_NAMES` 因此要收齐语言接受的每个键——包括只在 `node_in` 与形状键的读取循环里消费的那些（`shape=` / `borderrotate=` / `split=` / `textwidth=` / `textheight=` / `textdepth=` / `align=` / `cut=` / `face=` / `lower*` / `phase=`）。漏一个，它落在别的语句上就被当成拼错，还会指到不相干的近邻（`shape`→`scale`、`align`→`valign`、`cut`→`out`、`face`→`name`）；`tests/dsl.rs` 的两个测试钉着这张表 |
 | `outer sep` 的默认值 | TikZ 默认半个线宽，锚点落在描边的外沿；这里默认 `0`，要就写 `outersep=`（见「锚点在边框外面」） |
 | `outer sep=auto` | 它按节点被缩放的倍数把半个线宽除回去；这里的 `scale=` 只在 `group` 上，节点没有这个数 |
 | `edge` 算子 | `edges` 是"一个起点挂几条"的那条语句；`edge` 是同一张图的另一种组织，见下 |
 | 标注的选项表 | `label=` `pin=` 是键（见下）；标注自己那层方括号已经收成一张小表（`[red]` `[name=…]` `[anchor=…]` `[draw]` `[pin edge=…]`，见「标注自己的选项」），只有 `[centered]` 与 `every label` / `every pin edge` 两套样式不收：它们改的是整幅图或整条语句的默认值 |
 | `preaction` / `postaction` | 同一条路径按另一套样式再用一遍；这里写成同坐标的两条语句，见「一条路径用几遍」 |
-| `current path bounding box` | 量的是当前这一条路径自己的框（`\pgf@pathminx` 那一族），与整幅图的 `ink` 不同。13–17 章没有图用它，两处用途都有等价写法：影子的缩放中心由 `shadow` 绕框心放大，path picture 的定位由 `group clip=` 做。它要的是"路径内部再跑代码"的模型，这里没有（见 `17-ink.md` 的「此刻的框」） |
+| `current path bounding box` | 量的是当前这一条路径自己的框（`\pgf@pathminx` 那一族），与整幅图的 `ink` 不同。13–17 章没有图用它，两处用途都有等价写法：影子的缩放中心由 `shadow` 绕框心放大，path picture 的定位由 `group clip=` 做。它要的是"路径内部再跑代码"的模型，这里没有（见 `04-ink.md` 的「此刻的框」） |
 | `remember picture` / `current page` | 要第二层坐标：图在页上的位置，以及"一页纸"的四个角。这里的出口是一幅图，纸由墨量出来，只有图自己那一层。手册那两节的八张图没有一张是独立的一幅——两张是正文里的内联小图，另两张的一端在正文的句子里，`current page` 那三张钉在页角与页心（`pgfmanual-en-tikz-shapes.tex:2846-2993`，第 259–261 页）。`overlay` 那一半已有等价写法：`bbox` 写下纸之后画的墨不进尺寸 |
 | `transform shape` | 外层的角加到节点自己的角上；这里把和写进 `rotate=`，`scale=` 写进 `size=` 与 `font=`，见下 |
 | 路径里的作用域 `{ … }` 与 `current point is local` | 作用域在一条路径里只管"下一点从哪儿起"：`{ -- ++(0,1) }` 之后那一步仍从括号里走出来，`current point is local` 让它退回括号前的点（`pgfmanual-en-tikz-coordinates.tex:1033-1061`）。这里的路径是一列写下来的点，跳到哪儿就把那个点写出来，两张图一样（`tests/dsl.rs`） |
@@ -204,7 +204,7 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 另四例缺的不是这个键。第 188 页的阴影与第三例的头一句都是"一个矩形加一个圆"这一条路径，
 拆成两句各填一次，两支子路径相交的那一弯会被填两遍，而手册那页的灰只有一种 `#7a7a66`（50%
 的黑压在 `#f4f4cc` 上）：TikZ 是整条路径填一次。第三例的渐变也按并集的盒子算，拆开各有一段
-坡。这三句现在由 `paths` 画（`14-coordinates.md` 的「一条路径，几段子路径」），账上从缺口里划掉。第 189 页第二个
+坡。这三句现在由 `paths` 画（`01-coordinates.md` 的「一条路径，几段子路径」），账上从缺口里划掉。第 189 页第二个
 要的 `path fading` 也收了（`fading=`，见「淡出」）；第 188 页第四个是那颗按钮，四层叠在同一
 组坐标上，要的径向淡出与两块自带颜色的瓦片后来都收了，那一例因此也画得出。
 
@@ -333,7 +333,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`；蛇形只做了两点开口线的 `wave=`，括号是 `brace` 一条语句 |
 | 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 三样：线性两色（`fill=a..b`）、径向两色与球面（`shading=radial` / `ball`，见「三种坡」）；`patterns` 里的五块瓦片收了（`pattern=`，见「图案」），其余十五种与带参数的 `patterns.meta` 没有收；`shadows` 只收了 `circular drop shadow` 一支（`shadow=`，见「影子」），`drop shadow` / `copy shadow` / `circular glow` 没有图要；`color wheel`、bilinear 那几支与污点渐变也没有（`shadings` 库的其余声明） |
 | 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`，接起来是折线，穿过这列点是 `spline`（`plot[smooth]` 与 `smooth cycle` 两半，闭合的写 `close`；按公式采样的没有）；散点标记等第一张要它的图 |
-| 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那四条（`diamond`、`isosceles triangle`、`dart`、`trapezium`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在 `15-shapes.md` 的「盒子里的多边形」与「边框自己的角」；`trapezium` 的两个角度键还没有，写死 60° |
+| 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那四条（`diamond`、`isosceles triangle`、`dart`、`trapezium`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在 `02-shapes.md` 的「盒子里的多边形」与「边框自己的角」；`trapezium` 的两个角度键还没有，写死 60° |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` 的引号是 `label=` 与路径上 `text` 的另一种拼法，不收（见「标注自己的选项」）；`angles` 要它时按锚点写；`svg.path` 是输入格式 |
 | 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 不在输出模型内 |
 | 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十八种尖（十三支箭头与五支链尾）与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），`tips=` 的四个写法也收了；老式 `arrows` 的 `>=` 与 `/.tip` 仍不收 |

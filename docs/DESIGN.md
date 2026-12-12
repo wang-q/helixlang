@@ -36,12 +36,12 @@
 判据与下面两节留在本文，其余按主题分在 [`design/`](design/) 各篇：
 
 - 本文：判据、度量、源码的分工
-- [`design/14-coordinates.md`](design/14-coordinates.md)：坐标与代数、名字与路径、几何计算
-- [`design/15-shapes.md`](design/15-shapes.md)：形状与盒子
-- [`design/16-lines-and-tips.md`](design/16-lines-and-tips.md)：线与尖
-- [`design/17-ink.md`](design/17-ink.md)：墨
-- [`design/18-text-and-data.md`](design/18-text-and-data.md)：字与数据
-- [`design/19-reference-and-open.md`](design/19-reference-and-open.md)：参照与判过
+- [`design/01-coordinates.md`](design/01-coordinates.md)：坐标与代数、名字与路径、几何计算
+- [`design/02-shapes.md`](design/02-shapes.md)：形状与盒子
+- [`design/03-lines-and-tips.md`](design/03-lines-and-tips.md)：线与尖
+- [`design/04-ink.md`](design/04-ink.md)：墨
+- [`design/05-text-and-data.md`](design/05-text-and-data.md)：字与数据
+- [`design/06-reference-and-open.md`](design/06-reference-and-open.md)：参照与判过
 - 核对记录与代码量：[`design/12-pgf-check.md`](design/12-pgf-check.md)、
   [`design/13-code-size.md`](design/13-code-size.md)
 

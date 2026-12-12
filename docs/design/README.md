@@ -1,9 +1,9 @@
 # 设计笔记
 
-这一目录收 [`DESIGN.md`](../DESIGN.md) 的六篇正文与五份记录，分两路。正文：[`14-coordinates.md`](14-coordinates.md)
-写坐标、名字与几何；[`15-shapes.md`](15-shapes.md) 写形状与盒子；[`16-lines-and-tips.md`](16-lines-and-tips.md)
-写一条曲线的几段与箭头；[`17-ink.md`](17-ink.md) 写描边、填充与影子；[`18-text-and-data.md`](18-text-and-data.md)
-写字与数据；[`19-reference-and-open.md`](19-reference-and-open.md) 写与两家参照的分歧、刻意不跟的与
+这一目录收 [`DESIGN.md`](../DESIGN.md) 的六篇正文与五份记录，分两路。正文：[`01-coordinates.md`](01-coordinates.md)
+写坐标、名字与几何；[`02-shapes.md`](02-shapes.md) 写形状与盒子；[`03-lines-and-tips.md`](03-lines-and-tips.md)
+写一条曲线的几段与箭头；[`04-ink.md`](04-ink.md) 写描边、填充与影子；[`05-text-and-data.md`](05-text-and-data.md)
+写字与数据；[`06-reference-and-open.md`](06-reference-and-open.md) 写与两家参照的分歧、刻意不跟的与
 还没有的。`DESIGN.md` 只剩导语、判据、目录、度量与源码的分工。
 
 记录五份：[`09-chapter-account.md`](09-chapter-account.md) 数手册 13–17 章每个 `codeexample` 在
@@ -12,22 +12,22 @@
 与 `DESIGN.md` 的每一句对过代码，逐条判正误、落在哪、怎么改；[`12-pgf-check.md`](12-pgf-check.md)
 收 PGF 3.1.12 的行号与结论；[`13-code-size.md`](13-code-size.md) 是代码量与 TikZ 的对比快照。规范
 以 `HELIXLANG.md` 为准，定下来的取舍与理由在 `DESIGN.md` 与这六篇里；这些记录都不提议改动，缺的
-地方等触发条件，见 [`19-reference-and-open.md`](19-reference-and-open.md) 的「还没有的」。
+地方等触发条件，见 [`06-reference-and-open.md`](06-reference-and-open.md) 的「还没有的」。
 
-早先的八篇笔记（01 箭头、02 交点、03 过点曲线、04 字宽与折行、05 组的名字、06 三点圆与裁剪、
-07 不跟的五处、08 两家参照的分歧）都已并入 `DESIGN.md`，源文件删了；并入时按 `ref/` 重核过
+早先的八篇笔记（箭头、交点、过点曲线、字宽与折行、组的名字、三点圆与裁剪、不跟的五处、
+两家参照的分歧）都已并入 `DESIGN.md`，源文件删了；并入时按 `ref/` 重核过
 行号，那一份表在 [`12-pgf-check.md`](12-pgf-check.md)。
 
 ## 各篇各管什么
 
 | 文件 | 管什么 | 状态 |
 | --- | --- | --- |
-| [`14-coordinates.md`](14-coordinates.md) | 坐标与代数、名字与路径、几何计算 | 正文 |
-| [`15-shapes.md`](15-shapes.md) | 形状与盒子的二十节 | 正文 |
-| [`16-lines-and-tips.md`](16-lines-and-tips.md) | 一条曲线的几段、描边的端头与折角、十八支箭头 | 正文 |
-| [`17-ink.md`](17-ink.md) | 描边、填、铺与影子，包围盒 | 正文 |
-| [`18-text-and-data.md`](18-text-and-data.md) | 字与排版、数据与重复 | 正文 |
-| [`19-reference-and-open.md`](19-reference-and-open.md) | 与两家参照的分歧、刻意不跟 TikZ 的地方、还没有的 | 正文 |
+| [`01-coordinates.md`](01-coordinates.md) | 坐标与代数、名字与路径、几何计算 | 正文 |
+| [`02-shapes.md`](02-shapes.md) | 形状与盒子的二十节 | 正文 |
+| [`03-lines-and-tips.md`](03-lines-and-tips.md) | 一条曲线的几段、描边的端头与折角、十八支箭头 | 正文 |
+| [`04-ink.md`](04-ink.md) | 描边、填、铺与影子，包围盒 | 正文 |
+| [`05-text-and-data.md`](05-text-and-data.md) | 字与排版、数据与重复 | 正文 |
+| [`06-reference-and-open.md`](06-reference-and-open.md) | 与两家参照的分歧、刻意不跟 TikZ 的地方、还没有的 | 正文 |
 | [`09-chapter-account.md`](09-chapter-account.md) | 手册 13–17 章逐例的账，记现在能画多少 | 记录 |
 | [`10-against-tikz-and-cetz.md`](10-against-tikz-and-cetz.md) | 三列功能表与按流水线的实现对照，每格带行号 | 记录 |
 | [`11-spec-review.md`](11-spec-review.md) | 两篇规范逐句对代码，判过的条数与改法 | 记录 |

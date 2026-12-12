@@ -1,7 +1,7 @@
 # 与 TikZ、CeTZ 的逐项对照
 
-状态：记录。这份不改规范，也不提改动；取舍的理由在 `19-reference-and-open.md` 的「与两家参照
-的分歧」与 `19-reference-and-open.md` 的「刻意不跟 TikZ 的地方」，还缺什么在 `19-reference-and-open.md` 的「还没有的」与
+状态：记录。这份不改规范，也不提改动；取舍的理由在 `06-reference-and-open.md` 的「与两家参照
+的分歧」与 `06-reference-and-open.md` 的「刻意不跟 TikZ 的地方」，还缺什么在 `06-reference-and-open.md` 的「还没有的」与
 [`09-chapter-account.md`](09-chapter-account.md)。
 
 三边的版本：TikZ/PGF 3.1.12（`ref/pgf_3.1.12.tds`）、CeTZ 0.5.3（`ref/cetz-0.5.3`）、这里
@@ -21,14 +21,14 @@
 | 能力 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
 | 绝对坐标 | `(x,y)`，另有 `xyz` 三维坐标（`pgfmanual-en-tikz-coordinates.tex:82`） | `(x,y)` 与 `(x,y,z)`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:12`） | `(x, y)`（`HELIXLANG.md` §2.1） |
-| 相对坐标 | `+` 与 `++`，后者更新保存点（`pgfmanual-en-tikz-coordinates.tex:915-1019`） | `rel`、`to`、`update`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:52-66`） | `+` 与 `++`，保存点在一条路径内（`HELIXLANG.md` §2.1、`14-coordinates.md` 的「相对坐标在一条路径里」） |
-| 极坐标 | `(30:2)`（`pgfmanual-en-tikz-coordinates.tex:82`） | `(angle, radius)`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:91`） | 一套，负半径报错（`14-coordinates.md` 的「极坐标：只有一套」） |
+| 相对坐标 | `+` 与 `++`，后者更新保存点（`pgfmanual-en-tikz-coordinates.tex:915-1019`） | `rel`、`to`、`update`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:52-66`） | `+` 与 `++`，保存点在一条路径内（`HELIXLANG.md` §2.1、`01-coordinates.md` 的「相对坐标在一条路径里」） |
+| 极坐标 | `(30:2)`（`pgfmanual-en-tikz-coordinates.tex:82`） | `(angle, radius)`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:91`） | 一套，负半径报错（`01-coordinates.md` 的「极坐标：只有一套」） |
 | 直角折线 | `-\|`、`\|-`（`frontendlayer/tikz/tikz.code.tex:5419`） | `("a","\|-","b")`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:257`） | `-\|`、`\|-`（`HELIXLANG.md` §2.1） |
 | 坐标算式 | calc 库的 `($…$)` 与 `let … in`（`frontendlayer/tikz/libraries/tikzlibrarycalc.code.tex:20`、`:91`） | 没有坐标算式，用 Typst 自己算好再传 | `let` 与 `$( … )`，解析前折成数（`HELIXLANG.md` §2.9.1） |
-| 插值与投影 | `!t!` 三种问法（`pgfmanual-en-tikz-coordinates.tex:1064` 起） | `(a, 0.5, b)`、`(project: …)`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:300`、`:381`） | `!…!` 一个记号三种问法（`14-coordinates.md` 的「`!…!`」） |
+| 插值与投影 | `!t!` 三种问法（`pgfmanual-en-tikz-coordinates.tex:1064` 起） | `(a, 0.5, b)`、`(project: …)`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:300`、`:381`） | `!…!` 一个记号三种问法（`01-coordinates.md` 的「`!…!`」） |
 | 形状锚点作坐标 | `(node.anchor)`（`frontendlayer/tikz/tikz.code.tex:5383`） | `"name.anchor"`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:161`、`ref/cetz-0.5.3/docs/basics/anchors.mdx:9`） | `(名字.方位)`、`(名字.30)`、`(名字 below 42)`（`DESIGN.md`） |
-| 两条线的交点 | `(intersection of a--b and c--d)`（`frontendlayer/tikz/tikz.code.tex:5474`） | 只有函数 `intersections`，不在坐标里（`ref/cetz-0.5.3/src/intersection.typ:16-149`） | `meet`，闭式解且只算画出来那一段（`14-coordinates.md` 的「`meet`」） |
-| 自定义坐标系 | 可以声明新的坐标系统（`pgfmanual-en-tikz-coordinates.tex:640`） | 可注册解析器，回调 `(ctx, coordinate) => coordinate`（`ref/cetz-0.5.3/src/draw/util.typ:45-57`） | 没有，算子在 parser 里（`19-reference-and-open.md` 的「坐标：解析期成点」） |
+| 两条线的交点 | `(intersection of a--b and c--d)`（`frontendlayer/tikz/tikz.code.tex:5474`） | 只有函数 `intersections`，不在坐标里（`ref/cetz-0.5.3/src/intersection.typ:16-149`） | `meet`，闭式解且只算画出来那一段（`01-coordinates.md` 的「`meet`」） |
+| 自定义坐标系 | 可以声明新的坐标系统（`pgfmanual-en-tikz-coordinates.tex:640`） | 可注册解析器，回调 `(ctx, coordinate) => coordinate`（`ref/cetz-0.5.3/src/draw/util.typ:45-57`） | 没有，算子在 parser 里（`06-reference-and-open.md` 的「坐标：解析期成点」） |
 
 ### 1.2 路径语法
 
@@ -38,12 +38,12 @@
 | 三次贝塞尔 | `.. controls (a) and (b) ..`（`basiclayer/pgfcorepathconstruct.code.tex:223`） | `bezier`、`catmull`、`hobby`（`ref/cetz-0.5.3/src/draw/shapes.typ:1725`、`:1906`） | `curve` 一段或几段三次（`HELIXLANG.md` §2.2） |
 | 弧 | `arc`、`arcto`，长弧按 45° 拆段（`basiclayer/pgfcorepathconstruct.code.tex:289`、`:460`） | `arc` 与 `arc-through`，OPEN/CLOSE/PIE 三种模式（`ref/cetz-0.5.3/src/draw/shapes.typ:233`） | `arc` 与 `wedge`，跨度要求不足一圈（`HELIXLANG.md` §10.1） |
 | 闭合 | `cycle`（`basiclayer/pgfcorepathconstruct.code.tex:204`） | `close`（`ref/cetz-0.5.3/src/draw/shapes.typ:577`） | `close`（`HELIXLANG.md` §2.2） |
-| 圆角 | `rounded corners`，可只对部分角（`basiclayer/pgfcorepathconstruct.code.tex:22`） | `rect` 的 `radius` 字典（`ref/cetz-0.5.3/src/draw/shapes.typ:1527`） | `corner=` 一个数或一列数（`15-shapes.md` 的「一个角一个数」） |
-| 网格 | `grid`（`pgfmanual-en-tikz-paths.tex:599`） | `grid`，`step` 可为字典或数组（`ref/cetz-0.5.3/src/draw/shapes.typ:902`） | `grid`，相位两种，末边不硬补（`14-coordinates.md` 的「`grid`」） |
+| 圆角 | `rounded corners`，可只对部分角（`basiclayer/pgfcorepathconstruct.code.tex:22`） | `rect` 的 `radius` 字典（`ref/cetz-0.5.3/src/draw/shapes.typ:1527`） | `corner=` 一个数或一列数（`02-shapes.md` 的「一个角一个数」） |
+| 网格 | `grid`（`pgfmanual-en-tikz-paths.tex:599`） | `grid`，`step` 可为字典或数组（`ref/cetz-0.5.3/src/draw/shapes.typ:902`） | `grid`，相位两种，末边不硬补（`01-coordinates.md` 的「`grid`」） |
 | 函数曲线 | `plot`、`parabola`、`sine`/`cosine`（`pgfmanual-en-tikz-paths.tex:788`、`:825`） | 没有 plot 库，0.3.0 移除，改为包外（`ref/cetz-0.5.3/CHANGES.md:149-150`、`:184-185`） | `parabola`、`sine`/`cosine`、`wave`、`spline`（`DESIGN.md` 各节） |
 | SVG 路径语法 | 有库解析 SVG path 的 `d`（`frontendlayer/tikz/libraries/tikzlibrarysvg.path.code.tex:21`） | `svg-path` 命令（`ref/cetz-0.5.3/src/draw/shapes.typ:2252`） | 没有（`HELIXLANG.md` §2.2 的语句表里没有它） |
 | 两条路径的布尔 | 没有通用布尔 | `boolean` 四种运算（`ref/cetz-0.5.3/src/draw/boolean.typ:53-138`） | 没有 |
-| 裁剪 | `\clip` 与 `scope`（`frontendlayer/tikz/tikz.code.tex:1957`） | `clip`，fill 与 stroke 分开处理（`ref/cetz-0.5.3/src/draw/clip.typ:9-120`） | `group clip=` 与 `clip (名字)`（`14-coordinates.md` 的「裁切」） |
+| 裁剪 | `\clip` 与 `scope`（`frontendlayer/tikz/tikz.code.tex:1957`） | `clip`，fill 与 stroke 分开处理（`ref/cetz-0.5.3/src/draw/clip.typ:9-120`） | `group clip=` 与 `clip (名字)`（`01-coordinates.md` 的「裁切」） |
 | 沿路径取点 | 装饰的 markings 能取 | `point-at`、`length`、`shorten-to`（`ref/cetz-0.5.3/src/path-util.typ:190-308`） | `geom` 的任意比例点与切线（`HELIXLANG.md` §3.1） |
 
 ### 1.3 形状与文字
@@ -53,7 +53,7 @@
 | 节点 | `node`，形状是排好的 TeX 盒子（`modules/pgfmoduleshapes.code.tex:13`） | `content`，任意 Typst 内容加 `frame`（`ref/cetz-0.5.3/src/draw/shapes.typ:1223`） | 形状语句带 `text=`（`HELIXLANG.md` §2.5） |
 | 声明新形状 | `\pgfdeclareshape`，背景/前景路径与钩子（`modules/pgfmoduleshapes.code.tex:757`） | 没有形状声明，只有 draw 函数 | 没有（`HELIXLANG.md` §2.2 的语句表里没有它） |
 | 锚点 | 三套 `savedanchor`/`anchor`/`anchorborder`（`modules/pgfmoduleshapes.code.tex:452`、`:512`） | 命名锚点、边界锚点、路径锚点（`ref/cetz-0.5.3/docs/basics/anchors.mdx:33-62`） | 方位、角度、外沿（`HELIXLANG.md` §2.2） |
-| 形状由字撑开 | 宽高取排好的盒子（`modules/pgfmoduleshapes.code.tex:851-854`） | `std.measure`（`ref/cetz-0.5.3/src/draw/shapes.typ:1082`） | `15-shapes.md` 的「形状由字撑开」 |
+| 形状由字撑开 | 宽高取排好的盒子（`modules/pgfmoduleshapes.code.tex:851-854`） | `std.measure`（`ref/cetz-0.5.3/src/draw/shapes.typ:1082`） | `02-shapes.md` 的「形状由字撑开」 |
 | `fit` | fit 库（`frontendlayer/tikz/libraries/tikzlibraryfit.code.tex:22`） | `rect-around`（`ref/cetz-0.5.3/src/draw/shapes.typ:2168`） | `rect fit`、`circle fit`（`HELIXLANG.md` §2.2） |
 | 相对放置 | positioning 库（`frontendlayer/tikz/libraries/tikzlibrarypositioning.code.tex:13`） | 靠 `anchor:` 参数 | `(名字 below 60)`（`DESIGN.md`） |
 | matrix | matrix 库（`frontendlayer/tikz/libraries/tikzlibrarymatrix.code.tex:15`） | 没有节点矩阵；`ref/cetz-0.5.3/src/matrix.typ:83` 只是变换用的矩阵乘法 | 没有 |
@@ -80,7 +80,7 @@
 | 键值 | `\pgfkeys`，默认路径 `/tikz`（`utilities/pgfkeys.code.tex:11`、`:340`） | 样式字典与函数参数 | 键表，未知键报错并给最近邻居（`HELIXLANG.md` §2.3） |
 | 命名样式 | `.style` 给一组键起名（`pgfmanual-en-tikz-scopes.tex:198`） | 没有命名样式，只有 `set-style`（`ref/cetz-0.5.3/src/draw/styling.typ:7`） | `style=` 引用（`HELIXLANG.md` §2.3） |
 | 作用域 | TeX group 与 `\pgfscope`，组内改色结束就恢复（`basiclayer/pgfcorescopes.code.tex:48-65`） | `scope` 开一层字典，退出时只交回 nodes 与 shared-state（`ref/cetz-0.5.3/src/draw/grouping.typ:85-100`） | 编译期作用域链（`HELIXLANG.md` §2.4） |
-| 分层覆盖 | `every …` 钩子与 `\tikzset` | 三层字典，`function > element type > global`（`ref/cetz-0.5.3/docs/basics/styling.mdx:68`） | 语句、`style=`、默认三层，次序固定（`19-reference-and-open.md` 的「样式」） |
+| 分层覆盖 | `every …` 钩子与 `\tikzset` | 三层字典，`function > element type > global`（`ref/cetz-0.5.3/docs/basics/styling.mdx:68`） | 语句、`style=`、默认三层，次序固定（`06-reference-and-open.md` 的「样式」） |
 | 颜色名 | `colorlet` / xcolor | palette 库（`ref/cetz-0.5.3/src/lib/palette.typ:24`） | `src/palette.rs`，单一来源 |
 | 不透明度 | `fill opacity` 与 `stroke opacity` 分开（`basiclayer/pgfcoretransparency.code.tex:22`、`:36`） | `fill`/`stroke` 各自带 alpha | `opacity=` 乘进颜色的 alpha（`src/ir.rs`） |
 
@@ -88,7 +88,7 @@
 
 | 能力 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
-| 组 | `scope`，取盒要另建 `local bounding box` 节点（`frontendlayer/tikz/tikz.code.tex:954`） | `group` 收成有名元素并算盒（`ref/cetz-0.5.3/src/draw/grouping.typ:266`） | `group`，同时答得出盒（`14-coordinates.md`` 的「组也是一个形状」） |
+| 组 | `scope`，取盒要另建 `local bounding box` 节点（`frontendlayer/tikz/tikz.code.tex:954`） | `group` 收成有名元素并算盒（`ref/cetz-0.5.3/src/draw/grouping.typ:266`） | `group`，同时答得出盒（`01-coordinates.md`` 的「组也是一个形状」） |
 | 命名 | `name=`，名字在一个 picture 里（`frontendlayer/tikz/tikz.code.tex:951`） | `ctx.nodes`，名字不能含 `.`（`ref/cetz-0.5.3/src/process.typ:48-61`） | 两张表，形状与路径各一（`HELIXLANG.md` §2.4） |
 | 层 | PGF 层的 `pgfonlayer`（`basiclayer/pgfcorelayers.code.tex:77-79`） | `on-layer` 写 `z-index`，canvas 最后排序（`ref/cetz-0.5.3/src/draw/grouping.typ:560`） | `layer N`（`HELIXLANG.md` §2.11） |
 | 背景 | backgrounds 库（`frontendlayer/tikz/libraries/tikzlibrarybackgrounds.code.tex:15`） | canvas 的 `background` 参数（`ref/cetz-0.5.3/src/canvas.typ:88`） | 图层与 `bbox`（`HELIXLANG.md` §2.11） |
@@ -99,10 +99,10 @@
 | 能力 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
 | 装饰器 | `\pgfdeclaredecoration` 加状态机，沿路径走（`modules/pgfmoduledecorations.code.tex:34`、`:69-90`） | decorations 库四种路径装饰与 brace（`ref/cetz-0.5.3/src/lib/decorations/path.typ:11-71`） | `zigzag`、`wave`、`brace` 三条具名，通用状态机没有（`DESIGN.md`） |
-| 图案 | patterns 两类与 `patterns.meta`（`basiclayer/pgfcorepatterns.code.tex:55`） | 没有 | 五块瓦片挂在图的原点上（`17-ink.md` 的「图案」） |
-| 渐变 | shadings 三类（`basiclayer/pgfcoreshade.code.tex:416`） | 用 Typst 的 gradient | `fill=上..下` 三种坡（`17-ink.md` 的「三种坡」） |
-| 淡出与蒙版 | fadings，灰度图当透明度（`basiclayer/pgfcoretransparency.code.tex:108`） | 没有 | `fade` 罩在这句的墨上（`17-ink.md` 的「淡出」） |
-| 投影 | shadows 库（`frontendlayer/tikz/libraries/tikzlibraryshadows.code.tex:43`） | 没有 | 同一条路径的第二份（`17-ink.md` 的「影子」） |
+| 图案 | patterns 两类与 `patterns.meta`（`basiclayer/pgfcorepatterns.code.tex:55`） | 没有 | 五块瓦片挂在图的原点上（`04-ink.md` 的「图案」） |
+| 渐变 | shadings 三类（`basiclayer/pgfcoreshade.code.tex:416`） | 用 Typst 的 gradient | `fill=上..下` 三种坡（`04-ink.md` 的「三种坡」） |
+| 淡出与蒙版 | fadings，灰度图当透明度（`basiclayer/pgfcoretransparency.code.tex:108`） | 没有 | `fade` 罩在这句的墨上（`04-ink.md` 的「淡出」） |
+| 投影 | shadows 库（`frontendlayer/tikz/libraries/tikzlibraryshadows.code.tex:43`） | 没有 | 同一条路径的第二份（`04-ink.md` 的「影子」） |
 | 文字沿路径 | `text along path`（`pgfmanual-en-library-decorations.tex:1362`） | 没有 | 顺着路径写的字（`DESIGN.md`） |
 
 ### 1.8 重复与数据
@@ -118,7 +118,7 @@
 
 | 能力 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
-| 3D | 3d 与 perspective 库，把平面嵌进三维（`frontendlayer/tikz/libraries/tikzlibrary3d.code.tex:39`） | 4×4 矩阵、`ortho`/`perspective`、深度排序与剔除（`ref/cetz-0.5.3/src/draw/projection.typ:254`、`:355`） | 没有（`19-reference-and-open.md`` 的「3D 与重活」） |
+| 3D | 3d 与 perspective 库，把平面嵌进三维（`frontendlayer/tikz/libraries/tikzlibrary3d.code.tex:39`） | 4×4 矩阵、`ortho`/`perspective`、深度排序与剔除（`ref/cetz-0.5.3/src/draw/projection.typ:254`、`:355`） | 没有（`06-reference-and-open.md`` 的「3D 与重活」） |
 | 动画 | animations 库，system 层可出真动画或快照（`pgfmanual-en-tikz-animations.tex:245`、`systemlayer/pgfsysanimations.code.tex:11`） | 没有 | 没有 |
 
 ### 1.10 输出与扩展
@@ -132,20 +132,20 @@
 
 ## 2. 实现：一条流水线上的分工
 
-逐处的取舍写在 `19-reference-and-open.md` 的「与两家参照的分歧」，那里按八处讲了两边各怎么做、这里为什么这么
+逐处的取舍写在 `06-reference-and-open.md` 的「与两家参照的分歧」，那里按八处讲了两边各怎么做、这里为什么这么
 切。这一节按流水线排一遍，补上证据行号；最后一段量三边的代码。
 
 | 环节 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
 | 输入 | TeX 字符流；catcode 让路径语法内嵌，`label` 里的 `:` 在解析时单独当 active 字符（`frontendlayer/tikz/tikz.code.tex:690-695`） | Typst 函数调用，`canvas` 收一个代码块，先求值成 element（`ref/cetz-0.5.3/manual.typ:105`） | `.hxs` 文本，`src/parse.rs` 的递归下降（`HELIXLANG.md` §2） |
-| 中间状态 | 寄存器加 `/tikz` 键表；scope 结束由 TeX group 恢复，线宽与颜色另行显式存取（`basiclayer/pgfcorescopes.code.tex:48-65`） | 一个 `ctx` 字典：`length`、`prev`、`style`、`transform`、`nodes`、`groups`、`marks`（`ref/cetz-0.5.3/src/canvas.typ:43-71`） | `Compiler` 上的 `spacing` 与 `carry`，其余进 IR（`19-reference-and-open.md` 的「状态」） |
-| 坐标求值 | 解析期算成寄存器里的点，`(a -\| b)` 与 `(a.north)` 都是语法的一部分 | 值是字典或数组，`_resolve-system` 按键名或类型分派，自定义解析器先跑（`ref/cetz-0.5.3/src/coordinate.typ:283`、`src/draw/util.typ:45`） | 算子在 parser 里，`let` 只给数（`19-reference-and-open.md` 的「坐标」） |
-| 样式 | `pgfkeys` 键表，后写覆盖先写，`.style` 起名 | 三层字典逐键合并，`auto` 取父值，`none` 直接生效（`ref/cetz-0.5.3/src/styles.typ:203-220`、`:269-345`） | 编译期展开，次序固定（`19-reference-and-open.md` 的「样式」） |
-| 元素与组 | `\draw` 立刻写进当前 picture，收不回来；要取盒另建节点 | draw 返回闭包，canvas 统一收集、按 `z-index` 排序后写出（`ref/cetz-0.5.3/src/canvas.typ:100-206`） | 先收集成 IR 再写出（`19-reference-and-open.md` 的「元素与组」） |
+| 中间状态 | 寄存器加 `/tikz` 键表；scope 结束由 TeX group 恢复，线宽与颜色另行显式存取（`basiclayer/pgfcorescopes.code.tex:48-65`） | 一个 `ctx` 字典：`length`、`prev`、`style`、`transform`、`nodes`、`groups`、`marks`（`ref/cetz-0.5.3/src/canvas.typ:43-71`） | `Compiler` 上的 `spacing` 与 `carry`，其余进 IR（`06-reference-and-open.md` 的「状态」） |
+| 坐标求值 | 解析期算成寄存器里的点，`(a -\| b)` 与 `(a.north)` 都是语法的一部分 | 值是字典或数组，`_resolve-system` 按键名或类型分派，自定义解析器先跑（`ref/cetz-0.5.3/src/coordinate.typ:283`、`src/draw/util.typ:45`） | 算子在 parser 里，`let` 只给数（`06-reference-and-open.md` 的「坐标」） |
+| 样式 | `pgfkeys` 键表，后写覆盖先写，`.style` 起名 | 三层字典逐键合并，`auto` 取父值，`none` 直接生效（`ref/cetz-0.5.3/src/styles.typ:203-220`、`:269-345`） | 编译期展开，次序固定（`06-reference-and-open.md` 的「样式」） |
+| 元素与组 | `\draw` 立刻写进当前 picture，收不回来；要取盒另建节点 | draw 返回闭包，canvas 统一收集、按 `z-index` 排序后写出（`ref/cetz-0.5.3/src/canvas.typ:100-206`） | 先收集成 IR 再写出（`06-reference-and-open.md` 的「元素与组」） |
 | 路径几何 | soft path 是待解释的 token 串，缓冲满就换缓冲，`\pgfusepath` 才交给驱动（`systemlayer/pgfsyssoftpath.code.tex:13-36`） | 路径是 `(origin, closed, segments)`，段只有直线与三次（`ref/cetz-0.5.3/src/path-util.typ:235-257`） | IR 是值，`geom` 把一条路径解析一次（`HELIXLANG.md` §3.1） |
 | 字体与排版 | node 是排好的 TeX 盒子，宽高取 `\wd`/`\ht`/`\dp`（`modules/pgfmoduleshapes.code.tex:851-854`） | 文字与公式走 `content`，`std.measure` 量尺寸（`ref/cetz-0.5.3/src/draw/shapes.typ:1074-1090`） | 从字体字节的 `head`/`hhea`/`cmap`/`hmtx` 量（`src/font.rs`） |
 | 输出 | system 层收束到 `\pgfsys@`，驱动有 pdftex、dvips、dvipdfmx、luatex（`systemlayer/pgfsys-pdftex.def:16`） | 写出 Typst 的 `curve` 与 `content`，导出由编译器做（`ref/cetz-0.5.3/src/canvas.typ:147-204`） | `src/svg.rs` 写白名单标签（`HELIXLANG.md` §4） |
-| 重活 | graphdrawing 的 212 个 Lua 文件做自动布局；箭头尖按参数缓存凸包 | 布尔、树布局、aabb、三次极值在 Rust 编成 WASM 的 `cetz-core`（`cetz-core/src/lib.rs:157-244`） | 编译期 Rust，没有解释器要喂（`19-reference-and-open.md`` 的「3D 与重活」） |
+| 重活 | graphdrawing 的 212 个 Lua 文件做自动布局；箭头尖按参数缓存凸包 | 布尔、树布局、aabb、三次极值在 Rust 编成 WASM 的 `cetz-core`（`cetz-core/src/lib.rs:157-244`） | 编译期 Rust，没有解释器要喂（`06-reference-and-open.md`` 的「3D 与重活」） |
 
 三边的代码量，口径是非空行（空行不计，注释算），只数三家的源文件，手册、测试与工具不计：
 
@@ -165,7 +165,7 @@ TikZ 本体 `frontendlayer/tikz/tikz.code.tex` 是 5049 行。CeTZ 的 Typst 侧
 
 TikZ 的库要按文件数口径数，手册里的 `\begin{tikzlibrary}` 是另一回事。`frontendlayer/tikz/
 libraries/tikzlibrary*.code.tex` 有 59 个，PGF 自己的 `libraries/*.code.tex` 有 18 个，两边重名
-13 个，合起来 64 个；`19-reference-and-open.md` 的「TikZ 的 62 个库去向」用的是去掉 deprecated 的 `snakes` 与
+13 个，合起来 64 个；`06-reference-and-open.md` 的「TikZ 的 62 个库去向」用的是去掉 deprecated 的 `snakes` 与
 `profiler` 的口径。改这张表之前先把口径写在头顶，否则同一份清单会数出三个数。
 
 CeTZ 没有库的注册机制：能力就是 `src/lib/*.typ` 里导出的函数（tree、angle、palette、

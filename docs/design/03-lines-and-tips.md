@@ -328,7 +328,7 @@ TikZ 把填充色记成图形状态里的一个寄存器，`pgffillcolor` 永远
 TikZ 记主体那一段；写 `length=` 时两边差一个 `inset`。
 
 手册的 `cap angle=` 按线宽与张角反算 `length`（`:1361-1373`），这里没做：`length=` 已经能给
-同一个数，那个键等到有人按角度写再收（见 `19-reference-and-open.md` 的「还没有的」）。
+同一个数，那个键等到有人按角度写再收（见 `06-reference-and-open.md` 的「还没有的」）。
 
 ### 曲线端上的尖：`quick` / `flex` / `bend`
 

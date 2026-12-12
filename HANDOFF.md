@@ -4,7 +4,7 @@
 53 条逐句对过代码改完（`10fd4ca`），随后把两篇里的历史与过程清掉——`HELIXLANG.md` 的 §8 由里程碑
 换成「代码位置与分工」、§10.4 删除、`.fig` 改名经过与日期去掉；`DESIGN.md` 的 PGF 核对记录与代码量
 快照移到 `docs/design/12-pgf-check.md`、`13-code-size.md`。最后按主题把 `DESIGN.md` 拆成六篇
-（`docs/design/14-coordinates.md` … `19-reference-and-open.md`），总目只剩导语、判据、目录、度量与
+（`docs/design/01-coordinates.md` … `06-reference-and-open.md`），总目只剩导语、判据、目录、度量与
 源码的分工；全仓指向搬走的章节的引用一并改到新文件。代码一行没动。
 
 - 验收：`cargo fmt --check` 与 `cargo clippy --all-targets` 退出码 0（Windows 增量锁的 `os error 5`
@@ -21,14 +21,14 @@
 
 ## 判过的，别再开
 
-- **`end` 不是 `Triangle` 的别名**：两套数、两条来路（`design/16-lines-and-tips.md`「默认那一支」）。
+- **`end` 不是 `Triangle` 的别名**：两套数、两条来路（`design/03-lines-and-tips.md`「默认那一支」）。
   合并等于换掉所有默认箭头的图。
 - **实心尖的裁量不照库里的 `.25·线宽`**：摆位要沿曲线退 `cut`，裁多少退多少，弯端上的尖会歪；
   `Circle` 也在这条里。
 - **弯端上的尖歪一两度**：`tests/arrows.rs` 的容差 0.03 由此来；`tips::seats` 从裁过的端点沿
   `geom::curvature` 走回来。
 - **13–17 章的账到此为止**：33 例判过不做，数仍是事实不是待办；判据在
-  `design/19-reference-and-open.md`「刻意不跟 TikZ 的地方」开头。
+  `design/06-reference-and-open.md`「刻意不跟 TikZ 的地方」开头。
 - **教程 05 判过不做**：mindmap、日历、背景整篇不画；理由在 `docs/tutorials/README.md` 的表下。
 - **另几个输出模型**：整页淡出、图案库其余十五种、`decorations` 的通用机制，都没有图要。
 - **结构上的四件**（`DESIGN.md`「源码的分工」末尾）：`Tip` 留 `ir`；`parse.rs` 与 `vars.rs` 不按
@@ -38,7 +38,7 @@
 
 ## 下一轮先做哪一件
 
-没有排好的。接手时先跑一遍验收，再读 `design/19-reference-and-open.md` 的判过表；真有新判据再开。
+没有排好的。接手时先跑一遍验收，再读 `design/06-reference-and-open.md` 的判过表；真有新判据再开。
 
 ## 验收
 

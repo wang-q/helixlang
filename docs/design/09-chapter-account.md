@@ -1,8 +1,8 @@
 # 手册 13–17 章：逐例的账
 
 状态：记录。判「同一张图能不能画出来」，记的是现在能画多少，不再拿来定下一项做什么；做法与
-三张表在 [`docs/topics/`](../topics/)，判过的取舍在 `19-reference-and-open.md` 的「刻意不跟
-TikZ 的地方」与 `19-reference-and-open.md` 的「还没有的」。这一篇只记现在的数：每章的数在它自己的表里，段里写的是那一节
+三张表在 [`docs/topics/`](../topics/)，判过的取舍在 `06-reference-and-open.md` 的「刻意不跟
+TikZ 的地方」与 `06-reference-and-open.md` 的「还没有的」。这一篇只记现在的数：每章的数在它自己的表里，段里写的是那一节
 现在的数。
 
 ## 数法
@@ -13,14 +13,14 @@ TikZ 的地方」与 `19-reference-and-open.md` 的「还没有的」。这一�
 `x=` / `y=` 与 `xyz` 那三套坐标系、单位算术，这里用另一种写法，图画得一样，算能画。
 
 第 17 章另有一条口径，因为那里一半的图里都有字：同一张图另写一条 `text` 算能画。手册把
-位置、距离、字都挂在 node 上，这里是一条形状语句加一条 `text`，设计上的理由在 `19-reference-and-open.md`
+位置、距离、字都挂在 node 上，这里是一条形状语句加一条 `text`，设计上的理由在 `06-reference-and-open.md`
 的「`edge` 是一个语句，`label` 与 `pin` 是两个键」。`label=` 与 `pin=` 落地之后这两个键自己也收（它们在编译期展开成同样的
 一条 `text` / `math`，`pin` 再加一条 `line`），所以判的是这张图的标注要不要 TikZ 的选项表：
 不带 `[…]` 的 `label=right:X`、`label distance=5mm`、`pin=60:$q_0$` 与 `pin distance=1cm`
 都算能画。选项表落地之后 `[red]`、`[name=…]`、`[below]`、`[pin edge=…]` 与括号里的
 `pin distance=` 也算（`label=[#ff0000]north:"X"`、`anchor=north`、`pinedge={stroke=…}`，
-见 `19-reference-and-open.md` 的「标注自己的选项」），某一处标注自己的框与位置量在哪一帧也收（`draw` /
-`inset=` / `width=` / `absolute`，见 `19-reference-and-open.md` 的「标注站得直」）。仍不算的是 `every label` /
+见 `06-reference-and-open.md` 的「标注自己的选项」），某一处标注自己的框与位置量在哪一帧也收（`draw` /
+`inset=` / `width=` / `absolute`，见 `06-reference-and-open.md` 的「标注站得直」）。仍不算的是 `every label` /
 `every pin edge` 这两层整幅图的默认样式，与只有两行才有分别的 `centered`。
 
 `edge` 那组按 `edges` 算：一条语句对一条语句，画出来是同一张图（§2.2，图在
@@ -56,7 +56,7 @@ TikZ 的地方」与 `19-reference-and-open.md` 的「还没有的」。这一�
 y={(-1cm,0cm)}` 那条 `(30:1) … (180:1)` 是默认的六边形转了 90°（`tests/polar.rs` 的
 `a_turned_basis_is_a_turned_group`）；单位算术 `(2cm, -5mm+2pt)` 写成 `-25.78`。六张图都渲过、
 与 PDF 的矢量对过，第 137 页那两张三根轴的图是同一张（`xyz cs` 与隐式的三个分量）。理由在
-`19-reference-and-open.md` 的「基向量是单位阵」。
+`06-reference-and-open.md` 的「基向量是单位阵」。
 
 ### `Barycentric Systems`
 
@@ -93,7 +93,7 @@ coordinates.tex:1037-1042`、`:1051-1057`，`tests/dsl.rs` 的
 - 同一条 `line` 里的那一例：`turn` 读前两点的方向，`(0,0) -- (1,1) -- ([turn]-45:1cm) --
   ([turn]-30:1cm)` 是一句。
 - 跨语句的两例（`bend` 与 `plot`）：`line` 的第一个点写 `turn`，编译器从上一笔的末端与切向
-  起笔，那一段也画出来。做法与边界在 `14-coordinates.md` 的「`turn` 跨语句」，图在
+  起笔，那一段也画出来。做法与边界在 `01-coordinates.md` 的「`turn` 跨语句」，图在
   `topics/coordinates.md` 的「拐过来的下一步」。
 - `controls` 那一例（第 148 页，`:1000-1010`）：折线之后一条曲线，两个 `turn` 都在控制点
   上；这里写两句，折线走到 `(60, 120)`，`curve` 从那里起笔，`(turn 0: 60)` 当两个控制点、
@@ -103,7 +103,7 @@ coordinates.tex:1037-1042`、`:1051-1057`，`tests/dsl.rs` 的
   一个也没写——`arc center=(-60, 0) r=60 from=0 to=30;`、`line (turn 0: 60);`、
   `arc r=60 from=30 to=60;`，依此到 `line (turn 30: 60);`。面板六段按 1cm = 60 折过来相差
   不到 0.5 像素（弧在 PDF 里是三次近似），`tests/arc_from.rs` 钉着。这一例手算三个圆心写在
-  `center=` 上也画得出，所以账不涨；收的是 TikZ 的默认形式（`14-coordinates.md` 的「`arc` 的圆心由
+  `center=` 上也画得出，所以账不涨；收的是 TikZ 的默认形式（`01-coordinates.md` 的「`arc` 的圆心由
   上一笔的末端倒推」，图在 `topics/coordinates.md` 的「三瓣」）。
 
 ### 不在语言里的
@@ -124,7 +124,7 @@ coordinates.tex:1037-1042`、`:1051-1057`，`tests/dsl.rs` 的
 `line … corner=(0, 8.44, 8.44, 0)`；第 153 页量得两个切点各距顶点 4pt（= 8.44px）、控制点
 0.5523·4pt，与 `geom::rounded` 逐点相同。第三例（`:61-65`）两个 `color=` 只有后一个算数，
 整条是蓝的，就是一句 `stroke=#0000ff`。第四例（`:70-74`）是手册自己说的「拆成几条 `\path`」，
-三句 `line`、黑红蓝各一段。四张钉进 `tests/path_options.rs`，做法在 `15-shapes.md` 的「一个角
+三句 `line`、黑红蓝各一段。四张钉进 `tests/path_options.rs`，做法在 `02-shapes.md` 的「一个角
 一个数」。
 
 ### Move-To
@@ -139,7 +139,7 @@ move-to 那个点，而这里每一段的起点都写在语句里。手册那张
 (0, 60) (0, 0) width=12` 画出来就是那张图（`topics/paths.md` 的「收口」把这一张与写 `close`
 的那一张并排放，`tests/paths_stmt.rs` 的 `a_path_that_returns_to_its_start_is_not_closed`
 钉着）。名字省下的是把那一个坐标再写一遍；`let` 造的是没写过的点，两者不在一族，这一点记进
-`19-reference-and-open.md` 的「刻意不跟」。
+`06-reference-and-open.md` 的「刻意不跟」。
 
 ### `Rounding Corners`
 
@@ -192,9 +192,9 @@ corners=10pt` / `sharp corners` / `rounded corners=5pt`，写成 `corner=(10.54,
 6 例全画得出。手册前两例的纸都是写下来的：第一例写成 `bbox (120, 0) (180, 60);` 加一条同角
 的 `rect`，两句各管一件（框与墨）；第二例的矩形不画，就是那一句 `bbox`。第四、五、六例是
 `trim left` / `trim right`：一条 `grid` 从 -1 画到 3，左边切到零之后纸短一截，四个三角形那
-一例的两张图因此对齐在零点上。最后一例要「此刻的框」的两个角（`17-ink.md`），`(ink.方位)` 收了：两个红圆
+一例的两张图因此对齐在零点上。最后一例要「此刻的框」的两个角（`04-ink.md`），`(ink.方位)` 收了：两个红圆
 之后写一句 `rect (ink.south_west) (ink.north_east)` 就是那道细框，再画一个红圆之后同样的一
-句就是那道粗框——它把细框也围了进去（§2.4、`17-ink.md` 的「此刻的框」）。
+句就是那道粗框——它把细框也围了进去（§2.4、`04-ink.md` 的「此刻的框」）。
 
 ### `Doing Multiple Actions on a Path`
 
@@ -216,9 +216,9 @@ percent` 加黑到更黑的坡），再加一条 `text`；两个按钮各四句�
 
 2 例全画得出。第一例是第 189 页那个 3×2 的矩形——先按默认线宽描一遍，再写一句同角的
 `rect zigzag` 描成红的；齿距 10pt、上下各 2.5pt，与印出来那张的齿数、齿高都对上
-（`tests/zigzag.rs`，走法与数在 `14-coordinates.md` 的「锯齿」）。第二例给一个圆形的节点套
+（`tests/zigzag.rs`，走法与数在 `01-coordinates.md` 的「锯齿」）。第二例给一个圆形的节点套
 `circular drop shadow` 之后再加锯齿：`shadow` 是那条路径的第二份，绕自己的框放大 1.1 倍、
-往右下挪 0.3 个 x 高、填半灰、向盒子的边淡掉（`tests/shadow.rs`，做法在 `17-ink.md` 的「影子」）。
+往右下挪 0.3 个 x 高、填半灰、向盒子的边淡掉（`tests/shadow.rs`，做法在 `04-ink.md` 的「影子」）。
 
 ### 尖、坡、图案与双线
 
@@ -226,10 +226,10 @@ percent` 加黑到更黑的坡），再加一条 `text`；两个按钮各四句�
   一例写 `stroke=none`；写到这边是一句 `bend (0, 0) (60, 0) angle=30 arrow="-{Latex[open,
   length=13.33, bend]}"`。两处拦路都在这一个能力里：`arrow` 原先要求有一条描边（那条检查删了），
   尖的墨原先不算进图的框——旧版画布只有 49.41 宽而尖画到 59.93，右边一截被切掉；同一句在
-  两版上的路径数据逐字节相同，差的只是 `viewBox`（`17-ink.md` 的「尖是独一份的墨」）。
+  两版上的路径数据逐字节相同，差的只是 `viewBox`（`04-ink.md` 的「尖是独一份的墨」）。
 - `shading=` 3 例（第 183 页，`:966-970`）画得出：`axis`、`radial`、`ball` 各一条坡，逐点
   对过面板（`tests/shading.rs` 的 `the_three_panels_on_page_183_are_one_figure` 钉着三条
-  定义，量法在 `17-ink.md` 的「三种坡」与 `12-pgf-check.md`）。
+  定义，量法在 `04-ink.md` 的「三种坡」与 `12-pgf-check.md`）。
 - `Fill Pattern` 3 例（第 180 页）画得出：前两例是同一个圆铺点子、同一个矩形铺五角星，第二
   例换成 `patterncolor=` 的两种颜色。第三例的路径是「左壁、半圆顶、右壁」再加一条底边，
   一条语句装不下（`arc` 是独立的一句，不在 `line` 的步子表里），但那张画的面本来就是「矩形
@@ -251,7 +251,7 @@ percent` 加黑到更黑的坡），再加一条 `text`；两个按钮各四句�
 `Clipping and Fading (Soft Clipping)` 那节三例全画得出（186–187 页，`:1208-1248`）：第 186 页
 是 `\draw[clip]` 画出来的圆当窗、红圆只留一弯；第 187 页是 `\clip` 的同一个圆、自己不画；
 第三例是作用域里的 `\fill[clip]`，一直是 `group clip=`。前两例写成顶层的一条 `clip (名字);`：
-窗上面的图元照旧，下面的折进 `Item::Clip`（`14-coordinates.md` 的「裁切说在两个语句之间的边界上」）。
+窗上面的图元照旧，下面的折进 `Item::Clip`（`01-coordinates.md` 的「裁切说在两个语句之间的边界上」）。
 面板 63.07 与 62.67pt、边框都是 5.77pt，纸是 2cm+0.4pt 与 2cm；`Item::Clip` 的边界取窗自己
 的几何（PGF 在 `pgfcorepathusage.code.tex:172` 停止计数），`tests/page_clip.rs` 钉着两张图与
 四种写错。
@@ -265,7 +265,7 @@ percent` 加黑到更黑的坡），再加一条 `text`；两个按钮各四句�
 `current path bounding box` 0 例：13–17 章没有一张 `codeexample` 用它（`actions.tex:1063-1076`
 那张框住红圆的图写的是 `current bounding box`，这里是 `(ink.方位)`）；它只在两处定义段与
 path picture 正文里出现，两处用途分别由 `shadow`（绕框心放大）与 `group clip=` 覆盖，理由与
-源码行号在 `17-ink.md` 的「此刻的框」。
+源码行号在 `04-ink.md` 的「此刻的框」。
 
 ### 不在语言里的
 
@@ -311,7 +311,7 @@ path picture 正文里出现，两处用途分别由 `shadow`（绕框心放大�
   填充（#50 不写 `fill=`，填笔色；#54 写 `pgffillcolor`，填路径的填充色）。实心尖的裁法：
   TikZ 连它也裁（线端记在 `inset` 往里一点，`pgflibraryarrows.meta.code.tex:975`），这里按尖
   自己的轮廓裁到刚好把线宽包住那一处，比库里浅；裁掉的那一截缩在轮廓以内，两头画出来是同一
-  张图（`16-lines-and-tips.md` 的「尖填什么色」）。
+  张图（`03-lines-and-tips.md` 的「尖填什么色」）。
 
 ### 不在语言里的
 
@@ -348,9 +348,9 @@ Triangle[]}`，另两例是同样两条链画在 `to [bend left]` 上。
 `Bending and Flexing` 17 例全画得出：一条直线挂尖、一条曲线不带尖、`flex` 三档（`flex`、
 `flex=0`、`flex=.5`）、`flex'`、`bend` 的两张单尖图、铺着砖的那面墙、`{[flex,sep]}>>>` 与
 `{[bend,sep]}>>>` 两张多尖图，以及这一轮收的两例 `quick`（单尖与 `{[quick,sep]}>>>`）。墙
-按别处的口径不算（`pattern` 已经有）。`quick` 的端沿切线退、两个支持点不动（`16-lines-and-tips.md` 的「曲线端上的尖」）：手册第 203 页那两张图量过，支持点确实还在 `(0, -0.5)` 与 `(0, 0)`，
+按别处的口径不算（`pattern` 已经有）。`quick` 的端沿切线退、两个支持点不动（`03-lines-and-tips.md` 的「曲线端上的尖」）：手册第 203 页那两张图量过，支持点确实还在 `(0, -0.5)` 与 `(0, 0)`，
 端点落在 `0.366`。`Stealth` 一族的线端是 `length − inset − yc + 0.25·线宽`，与
-`pgflibraryarrows.meta.code.tex:975` 逐字对上；剩下的差别只在默认宽度上（`16-lines-and-tips.md` 的「每支尖自己的线端」）。
+`pgflibraryarrows.meta.code.tex:975` 逐字对上；剩下的差别只在默认宽度上（`03-lines-and-tips.md` 的「每支尖自己的线端」）。
 
 `Defining Shorthands` 8 例都画得出：`-{Stealth[sep] . >>}`、`-{foo[red] . bar}` 与 `>-<` 都
 要 `.` 或 `<`，把尖直接写进 `arrow=` 就是同一张图。
@@ -366,7 +366,7 @@ Triangle[]}`，另两例是同样两条链画在 `to [bend left]` 上。
 路：两段三次在端点上合成尖、翼比 `to` 更长、末端一个斜接，轮廓在
 `libraries/pgflibraryarrows.meta.code.tex:529-610`（Classical）与 `:663-750`（Computer
 Modern）。`length` 含两端各半个笔宽，`width'` 乘的是这个 painted length，笔宽是路径线宽的
-`0.8` 与 `1`，线端让出 `0.6` 与 `0.5` 个笔宽；做法在 `16-lines-and-tips.md` 的「两支画出来的箭头」。
+`0.8` 与 `1`，线端让出 `0.6` 与 `0.5` 个笔宽；做法在 `03-lines-and-tips.md` 的「两支画出来的箭头」。
 
 十例因此能画：概览（第 190 页）那两张是两条 `bend`——`(A) edge [bend left=45] (B)` 与
 `(B) edge [in=-110, out=-70, looseness=8] (B)`（两端同名的环）——加两个圆框，尖的
@@ -418,7 +418,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
 - 形状库里没有的形状：这一节清零——`diamond`、`isosceles triangle`、`dart` 与
   `trapezium` 四个都是 `shape=` 的值，边框自己转是 `borderrotate=`；`shape aspect` 与
   `shape border uses incircle` 判成写法糖（写 `size=` / `inset=`），梯形的两个角度键写死
-  60°（`19-reference-and-open.md` 的「还没有的」）。
+  60°（`06-reference-and-open.md` 的「还没有的」）。
 - 字的排版：`node halign header`（1），判过不做。`text width=` 与折行、`text height=` /
   `text depth=`、`align=justify` 都已落地；`flush left` / `flush right` / `flush center` 用
   `align=` 加宽度写出来是同一张图。
@@ -447,7 +447,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   `\beforebackgroundpath` 只有一道，不跟着 `double` 翻倍
   （`pgflibraryshapes.multipart.code.tex:157-179`）。`\nodepart` 这个命令本身不收（字在这里
   是键），`rectangle split` 也不收：它按段各自的高度排字，这五章没有一例用到，理由在
-  `15-shapes.md` 的「拆开的圆」与 `HELIXLANG.md` §2.7。
+  `02-shapes.md` 的「拆开的圆」与 `HELIXLANG.md` §2.7。
 - `Text Parameters: Font` 5 / 5：第 233 页那一例（`every text node part` 斜体、
   `every lower node part` 小一号）要的是「每半各自的字体」，写成 `lowerfont=` / `lowercut=`
   / `lowerface=`。
@@ -470,7 +470,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   `ellipse fit (b) (c) (e)`，摆位照 TikZ 的层距与兄弟距手写；第二例只是把两个椭圆画在框
   前面，那是 `on background layer` 的等价写法。`tests/fit.rs` 的
   `frames_wrap_a_tree_drawn_by_hand` 钉着：椭圆是它围的四个框的并集（按边界），root 到 b
-  的枝从东沿到西沿。树不把节点交出来这件事本身还没做，记在 `19-reference-and-open.md` 的「还没有的」。
+  的枝从东沿到西沿。树不把节点交出来这件事本身还没做，记在 `06-reference-and-open.md` 的「还没有的」。
 - `Transformations` 2 / 1 / 1：第 244 页底下那张三行的 A、B 图写得出。外层的 `rotate=30` 与
   `rotate=60` 只转坐标、节点自己不动，所以第二行的两个框角度是 0、位置是转过的数（`(1,0)`
   在 30° 下是 `(52, 30)`）；`transform shape` 把外层的角加到节点自己的角上，第三行 B 是
@@ -492,7 +492,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   `pin=[pinedge={stroke=#0000ff width=thick}]east:"X"`）、`pin edge={<-,shorten <=1pt}`
   （`pinedge={arrow="<-" shorten=2.11}`）。第 252 页那三条引脚印出来是正弦波，不是直线：
   `pinedge={snake prelength=8.44 arrow="<-"}`，`snake` 走 PGF 的波形，`prelength` 是起头留
-  直的像素数（手册 4pt 按 `PT` 折成 8.44），做法在 `19-reference-and-open.md` 的「引脚上的蛇形」。
+  直的像素数（手册 4pt 按 `PT` 折成 8.44），做法在 `06-reference-and-open.md` 的「引脚上的蛇形」。
 - `The Quotes Syntax` 10 / 10、`Nodes on Edges: Quotes Syntax` 5 / 5：引号在 TikZ 里是
   `label={[选项]文字}` 的另一种拼法（`pgfmanual-en-tikz-shapes.tex:2394`、`:2407`），这门
   语言写的就是后一种：`"my label" red` 是 `label=[#ff0000]"my label"`，`"$90^\circ$"
@@ -508,7 +508,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   就写在正文的句子里；`current page` 那三张把东西钉在页角与页心。画得出它们先要有「一页纸」
   与正文的排版，而这里的出口是一幅图：纸是墨量出来的，坐标只有图自己那一层。`overlay` 那
   一半倒是已经有等价写法（`bbox` 把纸写下来，之后画的墨不进尺寸），缺的是另一个坐标系。理
-  由并进 `19-reference-and-open.md` 的「还没有的」。
+  由并进 `06-reference-and-open.md` 的「还没有的」。
 - `Late Code and Late Options` 2 / 2：第 261 页那两张图逐像素一样，差别只在事后怎么把标注挂
   上去（`node also [label=above:world] (a);` 与 `late options`）。TikZ 的 `late options` 不
   能改已建 node 的外观，只能靠 `append after command` 再跑一次标注 node（`tikz.code.tex:4208`
