@@ -111,7 +111,7 @@ def write_js(pages, total, out):
 def main():
     here = Path(__file__).resolve().parent
     ap = argparse.ArgumentParser()
-    ap.add_argument("--src", default=str(here / "../../helixlang-main/docs/topics"))
+    ap.add_argument("--src", default=str(here / "../../topics"))
     ap.add_argument("--out", default=str(here / "../data.js"))
     ap.add_argument("--check", action="store_true", help="verify only, write nothing")
     ap.add_argument("--quiet", action="store_true")

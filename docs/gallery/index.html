@@ -3,29 +3,138 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HelixLang 画廊 · 代码与图</title>
-<meta name="description" content="HelixLang 的 141 组「代码 + 图」对照，取自项目 docs/topics，由测试逐字节校验。">
+<title>HelixLang · 在线编译与画廊</title>
+<meta name="description" content="在浏览器里把 .hxs 编译成 SVG，以及 141 组代码与图的对照。编译器是 WebAssembly，代码不出本机。">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body data-view="play">
 
-<header class="masthead">
-  <h1>HelixLang 画廊</h1>
-  <p class="lede">左边是代码，右边是它画出来的图。全部取自项目的 <code>docs/topics/</code>，
-     每一张都由项目的测试逐字节校验——图不会和代码说不一样的话。</p>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#play" aria-label="HelixLang 首页">
+      <svg class="brand-mark" viewBox="0 0 32 32" width="22" height="22" fill="none"
+           stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+        <path d="M10 5c0 7.5 12 7.5 12 15"/>
+        <path d="M22 5c0 7.5-12 7.5-12 15"/>
+      </svg>
+      <span class="brand-name">HelixLang</span>
+    </a>
+
+    <nav class="seg" role="tablist" aria-label="主视图">
+      <button type="button" class="seg-btn" role="tab" data-view="play" aria-selected="true">
+        在线编译
+      </button>
+      <button type="button" class="seg-btn" role="tab" data-view="gallery" aria-selected="false">
+        画廊<span class="seg-n" id="gallery-n"></span>
+      </button>
+    </nav>
+
+    <p class="topbar-note">WebAssembly · 无后端</p>
+
+    <button type="button" class="theme-btn" id="theme-toggle" aria-pressed="false"
+            aria-label="切换深浅主题" title="切换深浅主题">
+      <svg class="i-sun" viewBox="0 0 24 24" width="16" height="16" fill="none"
+           stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.2"/>
+        <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4 17 7M7 17l-1.6 1.6"/>
+      </svg>
+      <svg class="i-moon" viewBox="0 0 24 24" width="16" height="16" fill="none"
+           stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+           stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/>
+      </svg>
+    </button>
+  </div>
 </header>
 
-<nav class="tabs" id="tabs" aria-label="按主题页浏览"></nav>
-<div class="filters" id="filters" aria-label="按语句筛选"></div>
-<p class="counter" id="counter" role="status" aria-live="polite"></p>
+<!-- ============ 在线编译 ============ -->
+<section class="view" id="view-play" data-view="play" aria-label="在线编译">
+  <p class="lede-line">左边写 <code>.hxs</code>，右边出图，编译器跑在页面里。
+     <span class="lede-long">代码不出本机；<code>$变量</code> 不替换，字体只含内置子集。</span></p>
 
-<main id="list"></main>
+  <div class="workbench">
+    <div class="wb-bar">
+      <span class="status busy" id="status" role="status">准备中…</span>
 
-<footer>
-  <p>鼠标停在代码上，右边的图会亮；停在图上，对应的代码会亮。点一下可以锁定。</p>
-</footer>
+      <label class="sel" title="载入一个现成的例子">
+        <span>示例</span>
+        <select id="preset">
+          <option value="">默认</option>
+          <option value="arrows-01">十种箭头</option>
+          <option value="paths-03">一个面</option>
+          <option value="nodes-02">三个形状</option>
+          <option value="coordinates-02">相对坐标</option>
+        </select>
+      </label>
 
+      <a class="from" id="from" hidden></a>
+      <span class="spacer"></span>
+
+      <label class="switch" title="关掉之后只在点「编译」或按 Ctrl+Enter 时编译">
+        <input type="checkbox" id="live" role="switch" checked>
+        <span class="track" aria-hidden="true"></span>
+        <span class="switch-label">实时</span>
+      </label>
+
+      <button type="button" class="btn run" id="run" title="Ctrl+Enter">编译</button>
+      <button type="button" class="btn" id="copy" title="复制为 SVG 文本">复制</button>
+      <button type="button" class="btn" id="download" title="下载 figure.svg">下载</button>
+    </div>
+
+    <div class="wb-main">
+      <div class="pane editor">
+        <div class="gutter" id="gutter" aria-hidden="true"></div>
+        <div class="code-wrap">
+          <pre class="hl" id="hl" aria-hidden="true"></pre>
+          <textarea id="src" spellcheck="false" wrap="off" autocomplete="off"
+            aria-label="HelixLang 源码"></textarea>
+        </div>
+      </div>
+      <div class="pane preview">
+        <div class="fatal" id="fatal" hidden></div>
+        <div class="fig-box" id="fig"></div>
+      </div>
+    </div>
+
+    <ul class="diags" id="diags" hidden></ul>
+
+    <div class="wb-foot">
+      <span id="caret">第 1 行 · 第 1 列</span>
+      <span class="sep" aria-hidden="true"></span>
+      <span id="metrics">—</span>
+      <span id="dirty" hidden>未编译的改动</span>
+      <span class="spacer"></span>
+      <span class="keys"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 编译</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 画廊 ============ -->
+<section class="view" id="view-gallery" data-view="gallery" aria-label="画廊" hidden>
+  <div class="view-head">
+    <h1>画廊</h1>
+    <p><code>docs/topics/</code> 里的代码与它画出的图，每一张都由项目的测试逐字节校验。
+       鼠标停在代码上，图会亮；停在图上，代码会亮。点一下可以锁定。</p>
+  </div>
+
+  <div class="gbar">
+    <nav class="tabs" id="tabs" aria-label="按主题页浏览"></nav>
+    <div class="filters" id="filters" aria-label="按语句筛选"></div>
+  </div>
+
+  <p class="counter" id="counter" role="status" aria-live="polite"></p>
+  <div id="list"></div>
+
+  <footer>
+    <p>卡片右侧的「编辑器」会把那张图的代码带进在线编译，带过去之后可以继续改。</p>
+  </footer>
+</section>
+
+<script src="shell.js"></script>
+<script src="theme.js"></script>
 <script src="data.js"></script>
+<!-- play.js 必须在 app.js 之前：它挂了 window.HelixHL，画廊首屏渲染就要用 -->
+<script src="play.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

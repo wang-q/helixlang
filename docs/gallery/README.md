@@ -1,50 +1,150 @@
-# HelixLang 画廊
+# HelixLang：在线编译 + 画廊
 
-HelixLang 项目 `docs/topics/` 里 141 组「代码 + 图」的对照浏览页。纯静态：三个文件
-（`index.html` / `styles.css` / `app.js`）加一份 `data.js`，没有框架，没有构建步骤，
-没有后端。
+一个页面、两个视图，顶部导航切换：
+
+| 视图 | 内容 |
+| --- | --- |
+| 在线编译 | 左边写 `.hxs`，右边出图；编译器是 wasm，代码不出本机 |
+| 画廊 | `docs/topics/` 里 141 组「代码 + 图」的对照 |
+
+纯静态：`index.html` / `styles.css` / `shell.js` / `theme.js` / `app.js` / `play.js` /
+`data.js` / `hxswasm.wasm`，没有框架、没有构建步骤、没有后端。
 
 ## 本地看
 
-直接双击 `index.html` 即可（脚本用经典 `<script>`，不走 `fetch`，`file://` 下也能跑）。
-也可以起个本地服务：
+`file://` 下没有编译器——`fetch` 取不到 `hxswasm.wasm`。起个本地服务：
 
 ```console
 $ python -m http.server 8000
 ```
+
+然后打开 `http://localhost:8000/`。`file://` 下图库照样能看，编辑器会直接说明为什么编不了。
 
 ## 重新生成数据
 
 图不是重新画的，是从 Markdown 里抽出来的——`docs/topics/*.md` 仍是唯一真相：
 
 ```console
-$ python tools/gallery.py --src ../helixlang-main/docs/topics
-$ python tools/gallery.py --src ../helixlang-main/docs/topics --check   # 只校验，不写文件
+$ python tools/gallery.py --src ../topics
+$ python tools/gallery.py --src ../topics --check     # 只校验，不写文件
 ```
 
-`--check` 在代码块数与图数不相等时返回非零退出码，可以挂 CI。
+`--check` 在代码块数与图数不相等时返回非零退出码，可以挂 CI。改了 `docs/topics/` 之后要重跑，
+否则画廊里的图和文档会对不上。
 
-## 发到 GitHub Pages
+## 站点怎么来的
 
-```console
-$ git init
-$ git add .
-$ git commit -m "gallery: first build"
-$ git remote add origin git@github.com:<你的账号>/helixlang-gallery.git
-$ git push -u origin main
-```
-
-然后在仓库的 Settings → Pages：Source 选 `Deploy from a branch`，分支 `main`，
-目录 `/ (root)`。几十秒后访问：
+这个目录就是 GitHub Pages 的发布源，不需要单独开仓库：
 
 ```text
-https://<你的账号>.github.io/helixlang-gallery/
+仓库 Settings → Pages → Source: Deploy from a branch
+Branch: main    Folder: /docs
 ```
 
-两点说明：
+`docs/.nojekyll` 必须留在 `docs/` 根目录（不是本目录）——它让 Pages 跳过 Jekyll，
+直接发布静态文件。少了它，构建会卡在 `Build with Jekyll` 那一步，deploy 永远不执行。
 
-- 仓库根目录的 `.nojekyll` 必须留着。没有它，以 `_` 开头的文件会被 Jekyll 忽略。
-- 本目录没有 `_` 前缀的文件，但留着它省得以后改名时踩坑。
+站点地址：`https://<owner>.github.io/helixlang/gallery/`。
+
+## 地址与视图
+
+`shell.js` 只认 hash，`index.html` 里两个 `<section class="view">` 靠它切换：
+
+| hash | 结果 |
+| --- | --- |
+| （空）/ `#play` | 在线编译，默认示例 |
+| `#play/<fig id>` | 在线编译，载入那张图的代码（卡片上的「编辑器」就是它） |
+| `#gallery` / `#gallery/<slug>` | 画廊，全部 / 某个主题 |
+| `#gallery/<slug>/<fig id>` | 画廊，定位并框出某张图 |
+| `#<slug>` / `#<slug>/<id>` | 旧链接的兼容写法，等同上面两条 |
+
+wasm 只在第一次进「在线编译」时取，落在画廊页不会白白下载 4.7 MB。
+
+两个视图的滚动行为不同：**在线编译锁在视口里**（`html.is-locked` + `body[data-view=play]`），
+页面本身不滚，只有编辑器、预览、诊断各自内部滚；画廊照常整页滚动。
+
+滚动条只有画廊有，所以编译页要用内边距把那条缝补上，否则切换视图时整页会左右跳半个滚动条
+（Windows 上 7px）。`shell.js` 用一个探针量出真实宽度写进 `--sbw`，`html.is-locked body`
+拿它做 `padding-right`——两个视图的内容宽度因此始终相等。不要改成 `scrollbar-gutter: stable`：
+`overflow: hidden` 下它不保留槽位，两套一起用还会反向补偿 8px。
+
+## 深浅主题
+
+右上角的按钮切换深浅。没手动选过时跟着系统的 `prefers-color-scheme`，选过一次就记住
+（`localStorage` 的 `helixlang-theme`）。
+
+界面颜色全部走 CSS 变量，浅色只是同一套变量换一组值。图不一样：编译器输出的 SVG 里颜色
+已经解析成 sRGB 字面量，所以浅色下要在 `theme.js` 里重映射一次——这是 `src/palette.rs`
+开头明确允许的：
+
+> A consumer that draws the IR sees resolved sRGB values; it can map them onto its own
+> theme without consulting this table.
+
+`theme.js` 里的 `MAP` 覆盖 `data.js` 实际出现的全部 19 种颜色（含 7 种带透明度的
+`#rrggbbaa`，只换前六位、保留结尾的透明度）。**形状一个像素都不动，只换颜色**；浅色下的
+取值是"纸变白、墨变深、色相保住、亮度倒过来、饱和度压一点"，渐变两端也顺着翻。
+
+新增颜色时记得往 `MAP` 里补一条，否则它在浅色下会保持深色（能在白底上看见，但会很扎眼）。
+
+## 代码高亮
+
+`play.js` 里的 `highlightHelix()` 只做词法：注释、字符串、数字、语句名、属性名、`$变量`。**不解释语义**——
+`fill=bg` 里的 `bg` 是颜色还是长度要查符号表，那是编译器的事；在这里猜错会把画错的行显示成对的。
+
+实现是两层叠在一起：`<pre class="hl">` 在下画颜色，`<textarea>` 在上只留光标与选区
+（`color: transparent` + `caret-color`）。所以**两层的字体、行高、内边距、制表位、换行规则
+必须完全一致**，差一项就会整列错位；这几项在 `styles.css` 里由 `#src, .hl` 共享一条规则，
+不要单独给某一边加 padding 或 font。滚动的同步在 `play.js` 的 `syncHighlight()`。
+
+两个已知的坑，都已在代码里处理：
+
+- 源码以换行结尾时 `<pre>` 不会多出一行，`textarea` 会——`highlight()` 补一个换行对齐。
+- 属性名的判定要回看后面有没有 `=`：`style axis = …` 里的 `style` 是语句，
+  `style=slice` 里的 `style` 是属性。只看词本身分不出来。
+
+颜色全部是 CSS 变量（`--tok-w/k/n/s/v/c`），深浅主题各一套，切换时不需要重画。
+
+同一套着色器也用在**画廊卡片**的代码上（`app.js` 的 `cardHTML`）：卡片里是一行一行算的，
+因为字符串和注释都不跨行；这样就不必把整段 HTML 再按换行切开，那才是容易切坏的地方。
+
+它挂在 `window.HelixHL` 上，所以 **`play.js` 必须排在 `app.js` 前面**——画廊首屏渲染时就要用。
+`index.html` 里的加载顺序是有意的：`shell` → `theme` → `data` → `play` → `app`，别按字母顺手排。
+
+## 在线编译
+
+编辑器把 `.hxs` 编成 SVG：`hxswasm.wasm` 用 `WebAssembly.instantiate` 加载，
+没有后端，代码不出本机。ABI 是三个 C 函数——`hxs_alloc` / `hxs_compile` / `hxs_free`，
+返回值是 `[u32 长度][UTF-8 JSON]`，约定写在生成它的 `wasm/src/lib.rs` 里。
+
+- 体积 4.7 MB（gzip 后 1.7 MB），只取一次，之后全在本地跑。实测：一行的小图 0.12 ms，
+  `docs/tutorials/01` 那张大图 5.2 ms，所以每敲一个字都能重画，不必按按钮。
+- 模块带着 wasm-bindgen 的导入（`__wbindgen_placeholder__` 等，由依赖树里的 js-sys / web-sys
+  带进来），而 ABI 本身是纯 C。`play.js` 用两个存根命名空间糊过去——那些导入只服务于 JS
+  互操作路径，这个 ABI 不走。真走到会抛异常并在页面上报出来，不会静默出错。
+- `$变量` 不会被替换（传的是 `Vars::new()`），会按字面量画出来——所以文字、公式里
+  **不能**放"会被替换的数字"。默认示例因此刻意写成：`r` 和 `deg` 各只有一个来源
+  （两行 `let`），文字里不出现任何数字，公式用 `\theta` 而不是写死 `42^\circ`。
+  早先那版把 35 同时写在 `let deg`、公式和提示语里，只有一处驱动几何，改错地方就成了"只变文字"。
+- 工具条上的「实时」开关：开着时每敲一次键重编译（防抖 200 ms）；关掉后只在点「编译」或
+  按 `Ctrl+Enter` 时编译，改动未编译期间底部状态条会亮一个 `未编译的改动`，编译按钮转为实心。
+  偏好存在 `localStorage`，关一次就记住。
+- 卡片上的「编辑器」把那张图的代码带进在线编译：`#play/<fig id>`。反过来，编辑器里的
+  「来自 …」是一个链接，跳回 `#gallery/<slug>/<fig id>`。
+
+输出与本地编译器一致：拿 `docs/topics` 里的 140 张能编译的图逐字节比过，除尾部换行外**零差异**。
+唯一的例外是 `docs/topics/README.md` 里的片段（`point (60, 60) dot;`，缺 `name=`），
+那段从未被 `tests/topics.rs` 编译过，原生编译器同样报错。
+
+重新生成 wasm（那个工程不在本仓库内）：
+
+```console
+$ cd <wasm 工程>
+$ cargo build --release --target wasm32-unknown-unknown
+$ cp target/wasm32-unknown-unknown/release/hxswasm.wasm <repo>/docs/gallery/hxswasm.wasm
+```
+
+换文件之前先跑一次逐字节比对——wasm32 的 libm 与系统 libm 在极少数输入上差最后一位，
+虽然这次 140 张全过，但那是实测结论，不是保证。
 
 ## 交互做到哪一步
 
@@ -52,6 +152,6 @@ https://<你的账号>.github.io/helixlang-gallery/
 | --- | --- | --- |
 | L0 | 鼠标进代码块 → 整图发亮；反之亦然；点击可锁定 | 已生效 |
 | L1 | 一行代码 ↔ 一组图形元素 | 未做，需要手工映射（限小图） |
-| L2 | 全部 141 组行级联动 | 未做，需要编译器输出 sidecar 映射 |
+| L2 | 全部图的行级联动 | 未做：编译器不输出元素与源码行的对应关系 |
 
-L1 与 L2 的前提见 `../画廊与教程-实现计划.md` 的 §4。
+L1 与 L2 的前提见仓库外的实现计划文档。
