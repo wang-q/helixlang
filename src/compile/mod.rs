@@ -12,6 +12,10 @@ use crate::ir::{
 use crate::{geom, math, palette, parse, runs, tips, vars};
 use parse::{Coord, Diag, Key, Leg, Stmt, Value, nearest};
 
+mod coords;
+
+use self::coords::*;
+
 /// A grid line that lands within this of the far corner counts as on it: the
 /// last line is eleven additions of `step`, not exactly the corner.
 const GRID_TOL: f32 = 1e-3;
@@ -153,131 +157,6 @@ fn bounds_of(items: &[Item], font: &Font) -> Option<Bounds> {
         }
     }
     bounds
-}
-
-/// Translate, rotate and uniformly scale. Groups compose these; nothing else
-/// does, so a `circle` stays a circle.
-#[derive(Clone, Copy)]
-struct Xf {
-    tx: f32,
-    ty: f32,
-    cos: f32,
-    sin: f32,
-    s: f32,
-}
-
-impl Xf {
-    const IDENTITY: Xf = Xf {
-        tx: 0.0,
-        ty: 0.0,
-        cos: 1.0,
-        sin: 0.0,
-        s: 1.0,
-    };
-
-    fn apply(self, p: P) -> P {
-        let x = p.x * self.s;
-        let y = p.y * self.s;
-        P::new(
-            self.tx + x * self.cos - y * self.sin,
-            self.ty + x * self.sin + y * self.cos,
-        )
-    }
-
-    /// The point in the frame `self` maps from: coordinates that names live in
-    /// are world coordinates, and an operator such as `-|` works on the numbers
-    /// the author wrote, which are the ones before this transform.
-    fn unapply(self, p: P) -> P {
-        let x = p.x - self.tx;
-        let y = p.y - self.ty;
-        P::new(
-            (x * self.cos + y * self.sin) / self.s,
-            (-x * self.sin + y * self.cos) / self.s,
-        )
-    }
-
-    /// The same transform without its translation: what a displacement becomes.
-    ///
-    /// A step written `++(1, 0)` is a length in the statement's own frame, and
-    /// the point it is added to is a world point, so only the turning and the
-    /// scale may touch it. A group turned 90° turns the step, and does not move
-    /// it somewhere else.
-    fn vector(self, p: P) -> P {
-        let x = p.x * self.s;
-        let y = p.y * self.s;
-        P::new(x * self.cos - y * self.sin, x * self.sin + y * self.cos)
-    }
-
-    /// A turn in place: rotate by `deg` about `pivot`, then apply `self`.
-    ///
-    /// A shape's own `rotate=` spins it where it stands, so what it needs is the
-    /// statement's transform with a turn in front of it. The pivot is read in
-    /// the statement's own frame, and a group's turn still composes on the
-    /// outside — the shape turns inside the group, as `rotate=` on a node does.
-    fn about(self, pivot: P, deg: f32) -> Xf {
-        let (sin, cos) = deg.to_radians().sin_cos();
-        let spin = Xf {
-            tx: pivot.x - (pivot.x * cos - pivot.y * sin),
-            ty: pivot.y - (pivot.x * sin + pivot.y * cos),
-            cos,
-            sin,
-            s: 1.0,
-        };
-        spin.then(self)
-    }
-
-    /// `self` first, then `outer`.
-    fn then(self, outer: Xf) -> Xf {
-        let t = outer.apply(P::new(self.tx, self.ty));
-        Xf {
-            tx: t.x,
-            ty: t.y,
-            cos: outer.cos * self.cos - outer.sin * self.sin,
-            sin: outer.sin * self.cos + outer.cos * self.sin,
-            s: outer.s * self.s,
-        }
-    }
-
-    fn degrees(self) -> f32 {
-        self.sin.atan2(self.cos).to_degrees()
-    }
-}
-
-/// `xf` with a turn about `pivot` in front of it — and the very same `xf` when
-/// there is no turn, so that a statement without `rotate=` moves no digit.
-fn spun(xf: Xf, pivot: P, deg: f32) -> Xf {
-    if deg == 0.0 { xf } else { xf.about(pivot, deg) }
-}
-
-/// The two lines a shape's words give it, as distances above the middle of the
-/// ink: the baseline, and the middle of a lower-case `x`.
-///
-/// Kept together because one place measures both — a run put at
-/// `+(down - up)/2` — and both become fractions of the half-height in the same
-/// step (`Lines::over`), so a shape never carries one as a distance and the
-/// other as a fraction.
-#[derive(Clone, Copy, Default)]
-struct Lines {
-    /// The baseline. `0.0` for a shape with no words.
-    base: f32,
-    /// Half an x above the baseline, which is what `mid` names. Equal to `base`
-    /// when there are no words: a box with no type has no `x` to measure.
-    mid: f32,
-}
-
-impl Lines {
-    /// The same two lines as fractions of the half-height, which is how a shape
-    /// carries them: as fractions they ride the transforms `v` rides.
-    fn over(self, half_height: f32) -> Self {
-        if half_height > 0.0 {
-            Self {
-                base: self.base / half_height,
-                mid: self.mid / half_height,
-            }
-        } else {
-            Self::default()
-        }
-    }
 }
 
 /// Half a lower-case `x` at this size, in pixels: how far `mid` sits above the
@@ -565,15 +444,6 @@ fn poly_ink(
 /// `ink`.
 const INK: &str = "ink";
 
-/// Whether later steps measure from this coordinate's point. Every place does,
-/// except `+`, which leaves the point where it was.
-fn advances(c: &Coord) -> bool {
-    match c {
-        Coord::Rel { advance, .. } => *advance,
-        _ => true,
-    }
-}
-
 #[derive(Default)]
 struct Compiler {
     names: BTreeMap<String, Place>,
@@ -647,6 +517,3729 @@ struct Trim {
     left: Option<f32>,
     right: Option<f32>,
     line: u32,
+}
+
+/// The three keys that describe a box's geometry, already read.
+///
+/// `size=` and `pad=` are lengths; `hang` is where the box's anchor sits, as a
+/// multiple of each half-side. Both passes need the same three numbers, so they
+/// are read once here and passed on rather than re-read (`docs/DESIGN.md`).
+#[derive(Clone, Copy)]
+struct BoxKeys {
+    size: Option<(f32, f32)>,
+    hang: Option<Hang>,
+    pad: Option<f32>,
+    /// How far outside the written border the anchors sit: TikZ's `outer sep`,
+    /// a length of ink.
+    outer: Option<f32>,
+    /// The frame the shape's words need, if it holds any (`docs/DESIGN.md`).
+    node: Option<(f32, f32)>,
+    /// TikZ's `minimum size`: a floor under both sides of the frame, not a size.
+    min: Option<f32>,
+    /// `minimum width` / `minimum height`: the same floor on one side only.
+    minw: Option<f32>,
+    minh: Option<f32>,
+    /// `borderrotate=`: the border's own angle, which moves the border and
+    /// leaves the words where they are. Only a polygon has one.
+    border: Option<f32>,
+    /// Where the words' baseline and their mid-line sit, as distances above the
+    /// middle of the frame. Both `0.0` for a shape with no words.
+    lines: Lines,
+}
+
+/// Which point of a box a coordinate hangs the box by.
+///
+/// The nine compass words are multiples of the two half-sides, so they are
+/// known the moment the word is read. A baseline word is not: how far above the
+/// middle the baseline sits depends on the words, and how much of the frame
+/// that is depends on the frame's final height, which `min=` and the ellipse's
+/// `√2` both move. So the word is kept, and the height is filled in when the
+/// box is known.
+#[derive(Clone, Copy)]
+enum Hang {
+    /// A compass word: a multiple of each half-side.
+    Corner(f32, f32),
+    /// `base`, `base_west` or `base_east`: the multiple along the width, with
+    /// the height read off the box.
+    Base(f32),
+    /// `mid`, `mid_west` or `mid_east`: the same, one line higher.
+    Mid(f32),
+}
+
+impl BoxKeys {
+    /// The floor under the frame's width, and under its height. `min=` is
+    /// TikZ's `minimum size`, one number for both sides; the two per-side keys
+    /// ask for a taller or a wider box without moving the other side, which is
+    /// what `node[minimum height=1cm]` means.
+    fn floor_w(&self) -> f32 {
+        self.min.unwrap_or(0.0).max(self.minw.unwrap_or(0.0))
+    }
+
+    fn floor_h(&self) -> f32 {
+        self.min.unwrap_or(0.0).max(self.minh.unwrap_or(0.0))
+    }
+
+    /// Whether any floor was written. `size=` and a floor answer the same
+    /// question twice, so one of them has to be refused.
+    fn has_floor(&self) -> bool {
+        self.min.is_some() || self.minw.is_some() || self.minh.is_some()
+    }
+
+    /// The anchor a box hangs by, as a multiple of each half-side, for a frame
+    /// `h` tall. A word that names a line — `base` or `mid` — keeps its distance
+    /// from the middle whatever the frame's height turns out to be; that is what
+    /// hanging by it means, and why the height has to wait until now.
+    fn hang_pair(&self, h: f32) -> (f32, f32) {
+        let line = |d: f32| if h > 0.0 { d / (h / 2.0) } else { 0.0 };
+        match self.hang {
+            Some(Hang::Base(sx)) => (sx, line(self.lines.base)),
+            Some(Hang::Mid(sx)) => (sx, line(self.lines.mid)),
+            Some(Hang::Corner(sx, sy)) => (sx, sy),
+            None => (0.0, 0.0),
+        }
+    }
+}
+
+/// Where a hang word sits on a box.
+///
+/// The nine compass words, plus the three short spellings `text` has always
+/// taken, so that `anchor=` reads the same on a label and on a box.
+/// The words `anchor=` on a line of type takes, and the two axes each names.
+///
+/// The compass words are `Shape::sign`'s table, so `anchor=north_east` and
+/// `(a.north_east)` name one point; `base`, `base_west` and `base_east` are the
+/// baseline spellings, which only a line of type has. TikZ spells them with a
+/// space (`anchor=base west`); here the two halves are joined with `_`, as they
+/// are in `(a.north_east)`.
+fn anchor_pair(word: &str) -> Option<(Anchor, VAlign)> {
+    Some(match word {
+        "base" => (Anchor::Center, VAlign::Base),
+        "base_west" => (Anchor::West, VAlign::Base),
+        "base_east" => (Anchor::East, VAlign::Base),
+        "mid" => (Anchor::Center, VAlign::Mid),
+        "mid_west" => (Anchor::West, VAlign::Mid),
+        "mid_east" => (Anchor::East, VAlign::Mid),
+        "north" => (Anchor::Center, VAlign::North),
+        "south" => (Anchor::Center, VAlign::South),
+        "west" => (Anchor::West, VAlign::Center),
+        "east" => (Anchor::East, VAlign::Center),
+        "center" => (Anchor::Center, VAlign::Center),
+        "north_west" => (Anchor::West, VAlign::North),
+        "north_east" => (Anchor::East, VAlign::North),
+        "south_west" => (Anchor::West, VAlign::South),
+        "south_east" => (Anchor::East, VAlign::South),
+        _ => return None,
+    })
+}
+
+/// The words a "did you mean" hint offers for an anchor on a line of type.
+const ANCHORS_TEXT: [&str; 15] = [
+    "base",
+    "center",
+    "north",
+    "south",
+    "east",
+    "west",
+    "north_east",
+    "north_west",
+    "south_east",
+    "south_west",
+    "base_west",
+    "base_east",
+    "mid",
+    "mid_west",
+    "mid_east",
+];
+
+impl MarkLook {
+    /// How far a `pin=` sets its words from the border when the statement says
+    /// nothing: TikZ's `pin distance` is `3ex`
+    /// (`pgfmanual-en-tikz-shapes.tex:2323`), three x-heights of the font the
+    /// words are set in.
+    fn default_pin_gap(self, font: &Font) -> f32 {
+        3.0 * self.face.x_height(font) * self.size
+    }
+}
+
+/// Where a `label=` / `pin=` puts its words.
+#[derive(Clone, Copy)]
+enum Seat {
+    /// A ray at this angle, in the shape's own frame: the border point is where
+    /// the ray leaves, which is TikZ's `node.60`.
+    Ray(f32),
+    /// One of the shape's named anchors, with the angle that names the same
+    /// place. `north` is the middle of the top side, `north_east` the corner of
+    /// a box — the same points `(a.north)` and `(a.north_east)` read.
+    Word(&'static str, f32),
+    /// The middle: TikZ's `label=center:…`, which writes on top of the node.
+    Center,
+}
+
+/// The place word a mark may be written with, as the anchor and its angle.
+///
+/// TikZ replaces `above`, `below`, `left`, `right` and the four corners with
+/// `90`, `270`, `180`, `0`, `135`, … before it reads the place
+/// (`pgfmanual-en-tikz-shapes.tex:2168`); here the words are the compass ones a
+/// coordinate already uses, so the manual's `above` is written `north`.
+fn seat_word(word: &str) -> Option<Seat> {
+    Some(match word {
+        "center" => Seat::Center,
+        "north" => Seat::Word("north", 90.0),
+        "south" => Seat::Word("south", 270.0),
+        "east" => Seat::Word("east", 0.0),
+        "west" => Seat::Word("west", 180.0),
+        "north_east" => Seat::Word("north_east", 45.0),
+        "north_west" => Seat::Word("north_west", 135.0),
+        "south_east" => Seat::Word("south_east", 315.0),
+        "south_west" => Seat::Word("south_west", 225.0),
+        _ => return None,
+    })
+}
+
+/// The place, the words and the options of one `label=` / `pin=` key.
+struct Mark {
+    /// Where the words sit on the shape.
+    seat: Seat,
+    /// What they say.
+    words: String,
+    /// The keys written in front of the place, `[red]` and its neighbours.
+    opts: Vec<Key>,
+}
+
+/// The place and the words of one `label=` / `pin=` key.
+///
+/// Three forms are read: a place and a string (`north:"A"`, `60:"q"`), a string
+/// alone (`"A"`), which is TikZ's default position, above (`north`), and either
+/// of those behind a list of options (`[red]north:"A"`).
+fn mark_value(k: &Key) -> Result<Mark, String> {
+    let Some(value) = &k.value else {
+        return Err(format!(
+            "`{}` 要一个位置和一段字：写成 `north:\"A\"` 或 `60:\"A\"`",
+            k.name
+        ));
+    };
+    let (opts, value): (Vec<Key>, &Value) = match value {
+        Value::Opts(opts, rest) => (opts.clone(), rest),
+        other => (Vec::new(), other),
+    };
+    // TikZ's `label=$s$` names no place: the default is above.
+    if let Value::Str(words) = value {
+        return Ok(Mark {
+            seat: Seat::Word("north", 90.0),
+            words: words.clone(),
+            opts,
+        });
+    }
+    let Value::Beside(at, text) = value else {
+        return Err(format!(
+            "`{}` 要一个位置和一段字：写成 `north:\"A\"` 或 `60:\"A\"`",
+            k.name
+        ));
+    };
+    let seat = match &**at {
+        Value::Num(deg) => Seat::Ray(*deg as f32),
+        Value::Ident(word) => seat_word(word).ok_or_else(|| {
+            format!(
+                "`{}` 的位置收 0–360 的角度或九个方位名（手册的 `above` 在这里是 \
+                 `north`），`{word}` 不是",
+                k.name
+            )
+        })?,
+        _ => {
+            return Err(format!("`{}` 的冒号前面要一个角度或方位名", k.name));
+        }
+    };
+    let Value::Str(words) = &**text else {
+        return Err(format!("`{}` 的冒号后面要一个引号里的字符串", k.name));
+    };
+    Ok(Mark {
+        seat,
+        words: words.clone(),
+        opts,
+    })
+}
+
+/// Which side of its own box a label turns to the shape, for a mark pushed out
+/// at `deg`.
+///
+/// TikZ's rule (`pgfmanual-en-tikz-shapes.tex:2241`): a place within two degrees
+/// of a major direction takes that direction's side — `0°` faces `west`, `90°`
+/// `south` — and every place between two of them takes the corner between, so
+/// `30°` is `south_west` and `110°` `south_east`. The two-degree window is what
+/// makes `label=2` and `label=3` land differently, the "jump" the manual warns
+/// about; the printed figure at page 251 shows it.
+///
+/// `\tikz@compute@direction` (`tikz.code.tex:916`) cuts its sectors at whole
+/// numbers `4`, `87`, `94`, …, one degree looser than the prose on each side.
+/// The prose and the picture agree with each other and not with that table, and
+/// a reader is taught the window, so the window is what is written here.
+fn face_away(deg: f32) -> &'static str {
+    let d = deg.rem_euclid(360.0);
+    // The window is closed at both ends and wraps at 0: 358° is `west` too.
+    let near = |major: f32| {
+        let apart = (d - major).abs();
+        apart <= 2.0 || apart >= 358.0
+    };
+    if near(0.0) {
+        "west"
+    } else if near(90.0) {
+        "south"
+    } else if near(180.0) {
+        "east"
+    } else if near(270.0) {
+        "north"
+    } else if d < 90.0 {
+        "south_west"
+    } else if d < 180.0 {
+        "south_east"
+    } else if d < 270.0 {
+        "north_east"
+    } else {
+        "north_west"
+    }
+}
+
+/// How a shape's marks are set: the same face, size, cut and colour as the
+/// words inside the shape, because a label belongs to the node it hangs on.
+#[derive(Clone, Copy)]
+struct MarkLook {
+    size: f32,
+    face: Face,
+    cut: Cut,
+    color: Rgba,
+    /// `labeldistance=`: how far a label's words sit from the border.
+    label_gap: f32,
+    /// `pindistance=`: the same for a pin's words, `3ex` unless written.
+    pin_gap: f32,
+}
+
+/// What one mark's own options say — TikZ's `label={[red]above:X}`.
+///
+/// Empty for a mark written without them, which is most of them; every field
+/// then answers "as the statement says".
+#[derive(Default)]
+struct MarkOpts {
+    /// The words' ink, from a bare palette word or `color=`.
+    color: Option<Rgba>,
+    /// Which side of its own box the words turn to the shape. TikZ's
+    /// `label={[below]180:…}` sets it with a placement key; here it is the
+    /// same `anchor=` a `text` reads.
+    anchor: Option<(Anchor, VAlign)>,
+    /// A name for the words' box, so `(名字.north)` reads where they sit.
+    name: Option<String>,
+    /// `pindistance=`: this pin's own reach.
+    gap: Option<f32>,
+    /// `pinedge={…}`: the look of the line the pin hangs by, and how much of
+    /// its near end `shorten=` leaves out.
+    edge: Option<(Style, f32)>,
+    /// `pinedge={snake prelength=…}`: replace the hairline with PGF's sinusoidal
+    /// `snake` decoration. The number is the straight lead before the first
+    /// wave; `None` leaves the line straight.
+    snake: Option<f32>,
+    /// `draw`: the width of the frame round the words. A mark is a node in
+    /// TikZ, and a node's `draw` strokes its own border — the words plus
+    /// `inner sep` on every side (`pgfmoduleshapes.code.tex:888-889`).
+    frame: Option<f32>,
+    /// `inset=`: the gap between the words and that frame, in place of a third
+    /// of the type size.
+    inset: Option<f32>,
+    /// `absolute`: the place is an angle on the paper rather than one in the
+    /// shape's own frame (`tikz.code.tex:778-785`).
+    absolute: bool,
+}
+
+/// The ink of a pin's hairline. TikZ's `every pin edge` is `help lines`, which
+/// is `gray` (`tikz.code.tex:1559`); this palette's gray is the dim text ink.
+fn text_dim() -> Rgba {
+    palette::get("text_dim").unwrap_or_else(palette::text)
+}
+
+/// The words a box may hang by: the nine compass words, and the three that name
+/// a baseline. One table for both, so `anchor=base_west` and `(a.base_west)`
+/// cannot drift apart.
+fn hang_word(word: &str) -> Option<Hang> {
+    if let Some(sx) = Shape::base_sign(word) {
+        return Some(Hang::Base(sx));
+    }
+    if let Some(sx) = Shape::mid_sign(word) {
+        return Some(Hang::Mid(sx));
+    }
+    Shape::sign(word).map(|(sx, sy)| Hang::Corner(sx, sy))
+}
+
+/// The ink one item puts on the page.
+///
+/// Two parts: the shape itself, and the arrow tips that hang on its ends. A tip
+/// is a shape of its own — it is drawn beyond the end the path gave up, and a
+/// path with `stroke=none` draws nothing but its tips — so the box has to take
+/// it in as well.
+pub(crate) fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
+    let shape = shape_bounds(item, font);
+    let heads = item.style().and_then(|s| arrow_bounds(item, s));
+    match (shape, heads) {
+        (Some(a), Some(b)) => Some(Bounds {
+            min: P::new(a.min.x.min(b.min.x), a.min.y.min(b.min.y)),
+            max: P::new(a.max.x.max(b.max.x), a.max.y.max(b.max.y)),
+        }),
+        (a, b) => a.or(b),
+    }
+}
+
+/// The ink the tips on this item's ends add, or `None` when it wears none.
+///
+/// A tip sits beyond the end of the path it hangs on, and an open one is drawn
+/// as an outline half a pen wide; both of those reach outside the path. The
+/// tips are placed by [`tips::seats`] and shaped by [`tips::placed`], the same
+/// two calls the writer makes, so what is drawn and what is measured cannot
+/// drift apart.
+fn arrow_bounds(item: &Item, style: &Style) -> Option<Bounds> {
+    if matches!(style.arrow, Arrow::No) {
+        return None;
+    }
+    let path = geom::resolve(item)?;
+    let total = geom::length(&path);
+    if !style.heads_drawn(total) {
+        return None;
+    }
+    let ends = geom::arrow_ends(&path)?;
+    let (start, end) = if total > 0.0 {
+        tips::shortening(&style.heads, style.arrow, style.width)
+    } else {
+        (0.0, 0.0)
+    };
+    let mut b: Option<Bounds> = None;
+    for (which, end, cut) in [
+        (Arrow::End, ends.end, end),
+        (Arrow::Start, ends.start, start),
+    ] {
+        if !matches!(style.arrow, Arrow::Both) && style.arrow != which {
+            continue;
+        }
+        for (tip, seat) in tips::seats(&path, end, which, cut, style) {
+            if let Some(ink) = tip_bounds(&tip, seat, style) {
+                b = Some(match b {
+                    Some(v) => Bounds {
+                        min: P::new(v.min.x.min(ink.min.x), v.min.y.min(ink.min.y)),
+                        max: P::new(v.max.x.max(ink.max.x), v.max.y.max(ink.max.y)),
+                    },
+                    None => ink,
+                });
+            }
+        }
+    }
+    b
+}
+
+/// One tip's own box: its outline, and half the pen that draws it.
+///
+/// The outline is read through its control points, which is what the writer
+/// turns into a cubic — a curve stays inside the hull of those points, so the
+/// box is a little larger than the ink and never smaller.
+fn tip_bounds(tip: &Tip, seat: tips::Seat, style: &Style) -> Option<Bounds> {
+    let mut b: Option<Bounds> = None;
+    for cmd in tips::placed(tip, seat, style) {
+        let mut add = |p: P| match &mut b {
+            Some(v) => v.include(p),
+            None => b = Some(Bounds::point(p)),
+        };
+        match cmd {
+            tips::Placed::Move(p) | tips::Placed::Line(p) => add(p),
+            tips::Placed::Curve(a, c, p) => {
+                add(a);
+                add(c);
+                add(p);
+            }
+            tips::Placed::Close => {}
+        }
+    }
+    b.map(|v| v.grow(tips::pen(tip, style).unwrap_or(0.0) * 0.5))
+}
+
+/// The box of one item's ink, without the tips on its ends.
+///
+/// A path with nothing to paint is no ink, and therefore no paper: PGF counts
+/// a path into the picture's box when it is *used*, so one that is only walked
+/// leaves the box where it was (`pgfcorepathusage.code.tex:121-127`). That is
+/// what makes a figure whose only ink is a tip as small as the tip.
+fn shape_bounds(item: &Item, font: &Font) -> Option<Bounds> {
+    let blank = item
+        .style()
+        .is_some_and(|s| s.stroke.is_none() && s.fill.is_none() && s.shadow.is_none());
+    if blank {
+        return None;
+    }
+    geometry_bounds(item, font)
+}
+
+/// The box of one item's geometry, whether or not anything is painted on it.
+///
+/// Only a clip's region is read this way: a window that is not drawn is still a
+/// window, and the part of the drawing it shows has to be cut at its edge.
+fn geometry_bounds(item: &Item, font: &Font) -> Option<Bounds> {
+    match item {
+        // A window is as big as the window, not as big as what shows through it:
+        // PGF stops counting the picture's size the moment a path is used as a
+        // clip (`basiclayer/pgfcorepathusage.code.tex:172`), so everything inside
+        // adds nothing and the region's own geometry is what is left. Page 187
+        // measures it: that example's clipping circle is 2cm across, is never
+        // drawn, and the picture is still 2cm square — while the visible lens is
+        // 1cm wide.
+        Item::Clip { region, .. } => geometry_bounds(region, font),
+        Item::Line { pts, style, .. } => {
+            let mut b = Bounds::point(pts.first().copied().unwrap_or(P::new(0.0, 0.0)));
+            for p in pts {
+                b.include(*p);
+            }
+            Some(b.grow(style.edge()))
+        }
+        Item::Curve {
+            p0,
+            c1,
+            c2,
+            p3,
+            style,
+        } => {
+            let mut b = Bounds::point(*p0);
+            for i in 0..=16 {
+                let t = i as f32 / 16.0;
+                let q = bezier(*p0, *c1, *c2, *p3, t);
+                b.include(q);
+            }
+            Some(b.grow(style.edge()))
+        }
+        Item::Arc {
+            center,
+            r,
+            from,
+            to,
+            style,
+        } => {
+            let mut b = Bounds::point(*center);
+            for i in 0..=24 {
+                let a = (from + (to - from) * i as f32 / 24.0).to_radians();
+                b.include(P::new(center.x + r * a.cos(), center.y + r * a.sin()));
+            }
+            Some(b.grow(style.edge()))
+        }
+        Item::Wedge {
+            center,
+            inner,
+            outer,
+            from,
+            to,
+            style,
+        } => {
+            // The centre is *not* part of the shape, so it must not widen the
+            // box: a wedge on the right of the origin has its left edge at
+            // `inner`, not at 0.
+            let at = |degrees: f32, r: f32| {
+                let a = degrees.to_radians();
+                P::new(center.x + r * a.cos(), center.y + r * a.sin())
+            };
+            let mut b = Bounds::point(at(*from, *inner));
+            for i in 0..=24 {
+                let degrees = from + (to - from) * i as f32 / 24.0;
+                for r in [inner, outer] {
+                    b.include(at(degrees, *r));
+                }
+            }
+            Some(b.grow(style.edge()))
+        }
+        Item::Rect {
+            min, max, style, ..
+        } => Some(
+            Bounds {
+                min: *min,
+                max: *max,
+            }
+            .grow(style.edge()),
+        ),
+        Item::Path { subpaths, style } => {
+            // A corner cuts *inside* the polyline it came from, so the box of
+            // the vertices still holds the curve — what has to be added is the
+            // control points' reach, which `bezier` samples answer.
+            let mut b: Option<Bounds> = None;
+            for sub in subpaths {
+                let mut at = sub.start;
+                b = Some(match b {
+                    Some(mut b) => {
+                        b.include(at);
+                        b
+                    }
+                    None => Bounds::point(at),
+                });
+                for seg in &sub.segs {
+                    match seg {
+                        Seg::Line(to) => {
+                            b.as_mut().expect("seeded").include(*to);
+                            at = *to;
+                        }
+                        Seg::Curve { c1, c2, to } => {
+                            for i in 0..=16 {
+                                let p = bezier(at, *c1, *c2, *to, i as f32 / 16.0);
+                                b.as_mut().expect("seeded").include(p);
+                            }
+                            at = *to;
+                        }
+                    }
+                }
+            }
+            Some(b?.grow(style.edge()))
+        }
+        Item::Circle {
+            center, r, style, ..
+        } => Some(
+            Bounds {
+                min: P::new(center.x - r, center.y - r),
+                max: P::new(center.x + r, center.y + r),
+            }
+            .grow(style.edge()),
+        ),
+        Item::Ellipse {
+            center,
+            rx,
+            ry,
+            style,
+            ..
+        } => Some(
+            Bounds {
+                min: P::new(center.x - rx, center.y - ry),
+                max: P::new(center.x + rx, center.y + ry),
+            }
+            .grow(style.edge()),
+        ),
+        Item::Text { rotate, .. } => words_box(item, font).map(|b| turned(b, *rotate)),
+        Item::Math { .. } => words_box(item, font),
+        Item::Point { pos, dot: true, .. } => Some(Bounds {
+            min: P::new(pos.x - 2.0, pos.y - 2.0),
+            max: P::new(pos.x + 2.0, pos.y + 2.0),
+        }),
+        Item::Point { .. } => None,
+    }
+}
+
+/// A shape's own label — TikZ's *node text*, and the reason a node is one object
+/// rather than a box plus a string dropped at its centre.
+///
+/// The words are measured **before** the shape is sized: PGF's `circle` takes
+/// its radius from the text's half diagonal plus `inner sep`
+/// (`pgfmoduleshapes.code.tex:1198-1250`), and every other shape grows its frame
+/// the same way. `inset=` is that `inner sep`.
+///
+/// One place we do not copy TikZ: a written `size=` (or `r=`) is **exact** here,
+/// and words that do not fit are reported with the numbers, instead of the shape
+/// quietly growing past them. TikZ's `minimum size` is a floor and its frame is
+/// the max of the two; with `size=` already meaning "this is the size" in a
+/// figure, a second, weaker floor is a third way to answer "how big is this box".
+struct Node {
+    /// The words every node has: TikZ's `text` part, which sits in the upper
+    /// half when the shape is split.
+    upper: Part,
+    /// The other half of a split shape — `circle … split` — where TikZ's
+    /// `\nodepart{lower}` puts its words. `None` for a node of one part.
+    lower: Option<Part>,
+    /// `inner sep`, on every side. One number for the whole node: TikZ has one
+    /// `inner sep` too, and the two halves are separated by it, not by a number
+    /// of their own.
+    inset: f32,
+}
+
+impl Node {
+    /// The box the words need, `inset` included: what the shape has to hold.
+    ///
+    /// A split node is twice as tall as its taller half plus two insets above
+    /// and below, because each half is a part plus one inset on either side of
+    /// it — the gap to the divider and the gap to the border. PGF counts the
+    /// same three things in its `circle split` radius
+    /// (`pgflibraryshapes.multipart.code.tex:53-77`): the taller part's height,
+    /// `2 · inner ysep`, and half a line width.
+    fn frame(&self) -> (f32, f32) {
+        let (w, h) = (self.upper.w, self.upper.up + self.upper.down);
+        let Some(lower) = &self.lower else {
+            return (w + 2.0 * self.inset, h + 2.0 * self.inset);
+        };
+        let w = w.max(lower.w);
+        let h = h.max(lower.up + lower.down);
+        (w + 2.0 * self.inset, 2.0 * h + 4.0 * self.inset)
+    }
+
+    /// Where the upper half's words put their two lines, measured from the
+    /// middle of the shape: the baseline, and half an `x` above it.
+    fn lines(&self, font: &Font) -> Lines {
+        let p = &self.upper;
+        let base = (p.down - p.up) / 2.0;
+        // A split node's upper part is centred in the upper half, so its
+        // baseline is a quarter of the frame higher than a one-part node's.
+        let base = base
+            + if self.lower.is_some() {
+                self.frame().1 / 4.0
+            } else {
+                0.0
+            };
+        Lines {
+            base,
+            mid: base + half_ex(p.face, font, p.size),
+        }
+    }
+}
+
+/// One half of a node's words: what it says, how it is set, and how big it came
+/// out. Two of these make a split node; one makes every other.
+struct Part {
+    body: NodeBody,
+    /// The cut the words are set in. TikZ says this in the style (`font=\itshape`);
+    /// a shape here says it as a key, because the shape has no font of its own.
+    cut: Cut,
+    /// Which edge of the ink box the lines are set against.
+    align: Align,
+    /// The ink's box, measured from the baseline: what the shape has to hold.
+    ///
+    /// `up` and `down` are the words' own box until `textheight=` or
+    /// `textdepth=` writes one; a written number replaces the measured one
+    /// whole, line gaps included, because it is the author's claim about the
+    /// box and not a floor under it (`minh=` is the floor).
+    w: f32,
+    up: f32,
+    down: f32,
+    /// The type size the box was measured at.
+    size: f32,
+    /// Which face the box was measured in. A formula keeps it too: its letters
+    /// come from the engine's own faces, but `ex` — what `mid` is half of — is
+    /// the surrounding text's, as it is in TeX.
+    face: Face,
+    color: Rgba,
+}
+
+/// A node's words. Two variants because the language has two kinds of run
+/// everywhere else — `text` and `math` are separate statements — and a node that
+/// took only one would be a third spelling of "put words here".
+enum NodeBody {
+    Text {
+        lines: Vec<LabelLine>,
+    },
+    Math {
+        latex: String,
+        style: MathStyle,
+        set: math::Typeset,
+    },
+}
+
+/// One line of a label, with the width it was measured at.
+///
+/// The width is kept rather than measured again: the block's own width is the
+/// widest line, and `align=` needs each line's own width to place it against an
+/// edge of that block.
+struct LabelLine {
+    text: String,
+    w: f32,
+    /// Whether this line ends where the column ran out — a break this compiler
+    /// made, with more of the same paragraph below it. TikZ's `justify` reaches
+    /// exactly these lines: the last line of a paragraph, and every line the
+    /// author ended with `\\`, keep their ragged right border (TeX gives those
+    /// two an infinite stretch at the end, so the glue between words never
+    /// stretches).
+    broken: bool,
+}
+
+/// What setting one justified line needs: the column it has to reach, and the
+/// type it is set in.
+///
+/// The rest of the block's numbers — the baseline, the line gaps — are the same
+/// for every line and already spent by the time a word is placed.
+#[derive(Clone, Copy)]
+struct Justified {
+    column: f32,
+    size: f32,
+    face: Face,
+    cut: Cut,
+    color: Rgba,
+}
+
+/// Which edge of a box's ink the lines are set against — TikZ's `align`, without
+/// the values that only change how a *broken* right border looks (`flush left`
+/// and its two siblings say the same thing here: the breaks are the same, and
+/// the border left over is ragged either way).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Align {
+    Left,
+    Center,
+    Right,
+    /// Both edges flush: the gaps between words grow until the line reaches the
+    /// column. TikZ's `justify` — `pgfmanual-en-tikz-shapes.tex:1057-1067`.
+    Justify,
+}
+
+/// `textheight=` / `textdepth=`: how tall the words' box is, in pixels.
+///
+/// A written box is the author's claim about the words, so it has to be a
+/// length: zero is allowed (a box with no height is a line), a negative one is
+/// not a box at all.
+fn box_side(keys: &mut Keys, name: &str, note: &mut Vec<Diag>) -> Option<f32> {
+    let k = keys.take(name)?;
+    let what = if name == "textheight" {
+        "高度"
+    } else {
+        "深度"
+    };
+    match k.value {
+        Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
+        Some(Value::Num(_)) => {
+            note.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!("`{name}=` 不能是负数：它是字盒的{what}"),
+            });
+            None
+        }
+        _ => {
+            note.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!("`{name}=` 要一个数：它是字盒的{what}"),
+            });
+            None
+        }
+    }
+}
+
+/// How one part's words are set: the type, the face, and the box the author
+/// wrote instead of measuring.
+///
+/// A split node has two of these, and the lower one starts as a copy of the
+/// upper: TikZ's `every lower node part` style is empty until someone fills it
+/// in, so a half that says nothing about its face is set like the other half.
+#[derive(Clone, Copy)]
+struct TextLook {
+    size: f32,
+    cut: Cut,
+    face: Face,
+    color: Rgba,
+    align: Align,
+    textwidth: Option<f32>,
+    textheight: Option<f32>,
+    textdepth: Option<f32>,
+}
+
+/// The words a shape holds, read from the statement's own keys.
+///
+/// A free function rather than a method because two passes read it: the collect
+/// pass sizes a named shape's box before the writer runs, and it has nowhere to
+/// put a complaint. The writer hands in its own list; the collect pass hands in a
+/// scratch one and drops it, so a label that does not set is reported once.
+///
+/// The keys are read from the statement as written, not through `style=` chains:
+/// `text=`/`math=` are the words themselves, and a node whose words came out of
+/// a style would be a node whose size depends on what `style=` happened to mean.
+/// `split` and `lower=` are read the same way, for the same reason: the frame is
+/// twice as tall when the shape has two halves.
+fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
+    let mut keys = Keys::new(items.to_vec());
+    let text = keys.take("text");
+    let math = keys.take("math");
+    let lower = keys.take("lower");
+    let lowermath = keys.take("lowermath");
+    let split = keys.flag("split", note);
+    let upper_given = text.is_some() || math.is_some();
+    let lower_given = lower.is_some() || lowermath.is_some();
+    if split && !(upper_given && lower_given) {
+        let at = lower
+            .as_ref()
+            .or(lowermath.as_ref())
+            .or(text.as_ref())
+            .or(math.as_ref());
+        note.push(Diag {
+            line: at.map_or(1, |k| k.line),
+            col: at.map_or(1, |k| k.col),
+            msg: "`split` 要两段字：上半段写 `text=` / `math=`，下半段写 `lower=` / \
+                  `lowermath=`"
+                .into(),
+        });
+        return None;
+    }
+    if !split && lower_given {
+        let at = lower.as_ref().or(lowermath.as_ref());
+        note.push(Diag {
+            line: at.map_or(1, |k| k.line),
+            col: at.map_or(1, |k| k.col),
+            msg: "`lower=` / `lowermath=` 是拆开形状的下半段：只有 `circle … split` 有\
+                  两段字"
+                .into(),
+        });
+        return None;
+    }
+    if !upper_given {
+        if let Some(k) = keys.take("inset") {
+            note.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`inset=` 是字到边框的距离：这个形状里没有字".into(),
+            });
+        }
+        // The text box's height and depth are the words' box, so a shape
+        // with no words has nothing to be tall: the same sentence `inset=`
+        // gets, for the same reason.
+        for name in ["textheight", "textdepth"] {
+            if let Some(k) = keys.take(name) {
+                note.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("`{name}=` 是字盒的高与深：这个形状里没有字"),
+                });
+            }
+        }
+        return None;
+    }
+    let size = keys.num("font", note).unwrap_or(12.0);
+    let color = keys
+        .color("color", note)
+        .flatten()
+        .unwrap_or(Rgba::rgb(0.95, 0.97, 1.0));
+    let inset = keys.num("inset", note).unwrap_or(3.0);
+    // TikZ's `text height` / `text depth`: the words' box written instead of
+    // measured (`pgfmanual-en-tikz-shapes.tex:1143-1165`). `textwidth=` writes
+    // the width the same way, and a written height replaces the whole of it —
+    // the gaps between lines are part of what the author wrote, not added to it.
+    let textheight = box_side(&mut keys, "textheight", note);
+    let textdepth = box_side(&mut keys, "textdepth", note);
+    let cut = keys.cut(note);
+    let face = keys.face(note);
+    // Which edge the lines are set against. A one-line label cannot show the
+    // difference, so this is read for every label and used only by a block.
+    let align = match keys.take("align") {
+        None => Align::Center,
+        Some(k) => {
+            let word = match &k.value {
+                Some(Value::Ident(word)) => match word.as_str() {
+                    "left" => Some(Align::Left),
+                    "center" => Some(Align::Center),
+                    "right" => Some(Align::Right),
+                    "justify" => Some(Align::Justify),
+                    _ => None,
+                },
+                _ => None,
+            };
+            match word {
+                Some(align) => align,
+                None => {
+                    note.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "`align=` 收 `left` `center` `right` `justify`：几行字靠哪一边"
+                            .into(),
+                    });
+                    return None;
+                }
+            }
+        }
+    };
+    // `textwidth=` is TikZ's `text width`: the column the words are broken to.
+    // A key rather than something measured from the frame, because "this wide"
+    // is what the author decides and the frame is what follows it.
+    let textwidth = match keys.take("textwidth") {
+        None => None,
+        Some(k) => match k.value {
+            Some(Value::Num(n)) if n > 0.0 => Some(n as f32),
+            Some(Value::Num(_)) => {
+                note.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`textwidth=` 要一个正数：它是这一列排多宽".into(),
+                });
+                return None;
+            }
+            _ => {
+                note.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`textwidth=` 要一个数".into(),
+                });
+                return None;
+            }
+        },
+    };
+    let look = TextLook {
+        size,
+        cut,
+        face,
+        color,
+        align,
+        textwidth,
+        textheight,
+        textdepth,
+    };
+    let upper = part_in(text, math, ("text", "math"), look, font, note)?;
+    let lower = if split {
+        let half = TextLook {
+            size: keys.num("lowerfont", note).unwrap_or(look.size),
+            cut: keys.cut_named("lowercut", note).unwrap_or(look.cut),
+            face: keys.face_named("lowerface", note).unwrap_or(look.face),
+            color: keys
+                .color("lowercolor", note)
+                .flatten()
+                .unwrap_or(look.color),
+            ..look
+        };
+        Some(part_in(
+            lower,
+            lowermath,
+            ("lower", "lowermath"),
+            half,
+            font,
+            note,
+        )?)
+    } else {
+        None
+    };
+    Some(Node {
+        upper,
+        lower,
+        inset,
+    })
+}
+
+/// One part's words: a string broken into lines, or a formula.
+///
+/// `names` is what this part's two keys are called, so that a mistake inside the
+/// lower half says `lower=` and not `text=`.
+fn part_in(
+    text: Option<Key>,
+    math: Option<Key>,
+    names: (&str, &str),
+    look: TextLook,
+    font: &Font,
+    note: &mut Vec<Diag>,
+) -> Option<Part> {
+    let TextLook {
+        size,
+        cut,
+        face,
+        color,
+        align,
+        textwidth,
+        textheight,
+        textdepth,
+    } = look;
+    let (text_name, math_name) = names;
+    if let (Some(_), Some(second)) = (&text, &math) {
+        note.push(Diag {
+            line: second.line,
+            col: second.col,
+            msg: format!("`{text_name}=` 与 `{math_name}=` 只能写一个：一段只装一段字"),
+        });
+        return None;
+    }
+    if let Some(k) = text {
+        let Some(Value::Str(body)) = k.value else {
+            note.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!("`{text_name}=` 要一个引号里的字符串"),
+            });
+            return None;
+        };
+        // The two characters a `text` statement breaks lines on, and the same
+        // line gap between the baselines. The spaces beside a break are not set:
+        // a manual that writes `This is a\\ demonstration` means an indent only
+        // if the author drew one, and TeX drops them too.
+        let parts: Vec<&str> = body.split("\\n").collect();
+        let last = parts.len() - 1;
+        let texts: Vec<String> = parts
+            .iter()
+            .enumerate()
+            .map(|(i, part)| {
+                if last == 0 {
+                    (*part).to_string()
+                } else {
+                    let head = if i == 0 { *part } else { part.trim_start() };
+                    if i == last {
+                        head.to_string()
+                    } else {
+                        head.trim_end().to_string()
+                    }
+                }
+            })
+            .collect();
+        // A written `textwidth=` breaks every paragraph to that column. `\n`
+        // still forces a break, and each forced line is broken on its own: the
+        // author asked for that break, not for a paragraph.
+        //
+        // Every piece of a paragraph but its last ends where the column ran
+        // out; that is the break `align=justify` stretches, and the reason a
+        // last line and a written break are not stretched (see `LabelLine`).
+        let mut lines: Vec<LabelLine> = Vec::new();
+        match textwidth {
+            Some(width) => {
+                for one in &texts {
+                    let pieces = match wrap_line(face, font, cut, size, one, width) {
+                        Ok(pieces) => pieces,
+                        Err((word, w)) => {
+                            note.push(Diag {
+                                line: k.line,
+                                col: k.col,
+                                msg: format!(
+                                    "`textwidth=` 放不下 `{word}`：它要 {w:.1}，这一列只有 {width:.1}"
+                                ),
+                            });
+                            return None;
+                        }
+                    };
+                    let last = pieces.len() - 1;
+                    for (i, piece) in pieces.into_iter().enumerate() {
+                        lines.push(LabelLine {
+                            w: face.width(font, cut, &piece, size),
+                            text: piece,
+                            broken: i < last,
+                        });
+                    }
+                }
+            }
+            None => {
+                for text in &texts {
+                    lines.push(LabelLine {
+                        w: face.width(font, cut, text, size),
+                        text: text.clone(),
+                        broken: false,
+                    });
+                }
+            }
+        }
+        // The box is the widest line, and the first line's ascent plus the last
+        // line's descent: the breaks in between are whole line gaps. A written
+        // width is kept even when every line is shorter — that is what the
+        // author asked the frame to be.
+        let w = textwidth
+            .unwrap_or_else(|| lines.iter().fold(0.0f32, |wide, line| wide.max(line.w)));
+        let up = textheight.unwrap_or_else(|| {
+            face.ascent(font) * size + (lines.len() - 1) as f32 * line_gap(size)
+        });
+        let down = textdepth.unwrap_or_else(|| face.descent(font) * size);
+        return Some(Part {
+            body: NodeBody::Text { lines },
+            cut,
+            align,
+            w,
+            up,
+            down,
+            face,
+            size,
+            color,
+        });
+    }
+    let Some(k) = math else {
+        unreachable!("两种写法都没有的话上面已经返回了")
+    };
+    if textwidth.is_some() {
+        note.push(Diag {
+            line: k.line,
+            col: k.col,
+            msg: format!(
+                "`textwidth=` 只管 `{text_name}=`：公式的宽度由排版引擎算，不折行"
+            ),
+        });
+        return None;
+    }
+    let Some(Value::Str(latex)) = k.value else {
+        note.push(Diag {
+            line: k.line,
+            col: k.col,
+            msg: format!("`{math_name}=` 要一个引号里的字符串"),
+        });
+        return None;
+    };
+    // A node's formula is set the way TikZ sets node text: text style, never
+    // display — a display formula is taller than the line it sits in.
+    if cut != Cut::Plain {
+        note.push(Diag {
+            line: k.line,
+            col: k.col,
+            msg: "`cut=` 只管 `text=`：公式里哪个字母斜，由公式自己决定".into(),
+        });
+        return None;
+    }
+    if align != Align::Center {
+        note.push(Diag {
+            line: k.line,
+            col: k.col,
+            msg: "`align=` 只管 `text=`：一个公式是一行，没有哪一边可对齐".into(),
+        });
+        return None;
+    }
+    match math::typeset(&latex, size, color, MathStyle::Inline) {
+        Ok(set) => {
+            let (w, up, down) = (
+                set.metrics.width,
+                textheight.unwrap_or(set.metrics.ascent),
+                textdepth.unwrap_or(set.metrics.descent),
+            );
+            Some(Part {
+                body: NodeBody::Math {
+                    latex,
+                    style: MathStyle::Inline,
+                    set,
+                },
+                cut,
+                align,
+                w,
+                up,
+                down,
+                size,
+                face,
+                color,
+            })
+        }
+        Err(why) => {
+            note.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!("`{math_name}=` 排不出来：{why}"),
+            });
+            None
+        }
+    }
+}
+
+/// Breaks one line of type into the pieces that fit `width`.
+///
+/// A break falls after a space or between two characters of a run written
+/// without spaces: Chinese breaks between characters, and a hyphen is a place a
+/// word may be cut. Punctuation that closes a phrase stays on the line it
+/// closes, and punctuation that opens one stays on the line it opens — a `。`
+/// at the head of a line is the one thing a reader notices.
+///
+/// The spaces beside a break are not set, the same rule a written `\n` follows.
+/// A run wider than the column on its own comes back with its width: a figure
+/// has no page to overflow onto, and a frame narrower than the word inside it
+/// draws a lie.
+fn wrap_line(
+    face: Face,
+    font: &Font,
+    cut: Cut,
+    size: f32,
+    line: &str,
+    width: f32,
+) -> Result<Vec<String>, (String, f32)> {
+    if line.trim().is_empty() {
+        return Ok(vec![String::new()]);
+    }
+    let mut out: Vec<String> = Vec::new();
+    let mut start = 0;
+    while start < line.len() {
+        // The spaces a break left behind are a gap, not a line of their own.
+        while let Some(rest) = line[start..].strip_prefix(' ') {
+            start = line.len() - rest.len();
+        }
+        if start >= line.len() {
+            break;
+        }
+        let mut best: Option<usize> = None;
+        let mut end = start;
+        for ch in line[start..].chars() {
+            end += ch.len_utf8();
+            if face.width(font, cut, &line[start..end], size) > width + 1e-3 {
+                break;
+            }
+            if end == line.len() {
+                best = Some(end);
+                break;
+            }
+            let next = line[end..].chars().next().unwrap_or(' ');
+            if may_break(ch, next) {
+                best = Some(end);
+            }
+        }
+        let Some(end) = best else {
+            // Not one atom fits: name the first one and what it asks for.
+            let mut stop = start;
+            for ch in line[start..].chars() {
+                stop += ch.len_utf8();
+                if stop < line.len() {
+                    let next = line[stop..].chars().next().unwrap_or(' ');
+                    if ch.is_whitespace()
+                        || next.is_whitespace()
+                        || is_cjk(ch)
+                        || is_cjk(next)
+                    {
+                        break;
+                    }
+                }
+            }
+            let word = line[start..stop].trim().to_string();
+            let w = face.width(font, cut, &word, size);
+            return Err((word, w));
+        };
+        out.push(line[start..end].trim_end().to_string());
+        start = end;
+    }
+    Ok(out)
+}
+
+/// Which edge of the words' box `align=` sets a line against: the sideways
+/// offset from the box's centre, and the anchor that lands on it.
+///
+/// `justify` sets both edges, so a line that does not stretch — the last of a
+/// paragraph, a line of one word — starts at the left edge, which is what
+/// TikZ's `justify` does without a `text width` (`pgfmanual-en-tikz-shapes.tex:1057-1058`).
+fn edge(align: Align, w: f32) -> (f32, Anchor) {
+    match align {
+        Align::Left | Align::Justify => (-w / 2.0, Anchor::West),
+        Align::Center => (0.0, Anchor::Center),
+        Align::Right => (w / 2.0, Anchor::East),
+    }
+}
+
+/// Whether a line has a gap for `align=justify` to widen.
+///
+/// The gaps are the spaces between words, so a line of one word offers none —
+/// and neither does a line of Chinese, which this language breaks between
+/// characters: there is no glue to stretch, and the line keeps its ragged
+/// border, as TeX's does when the interword glue is missing.
+fn stretches(line: &str) -> bool {
+    line.split(' ').filter(|word| !word.is_empty()).count() > 1
+}
+
+/// Whether a line may end after `a` and begin again at `b`.
+fn may_break(a: char, b: char) -> bool {
+    if a.is_whitespace() || b.is_whitespace() {
+        // One gap between words, never a line break inside it.
+        return !(a.is_whitespace() && b.is_whitespace());
+    }
+    if a == '-' {
+        return b != '-';
+    }
+    if !(is_cjk(a) || is_cjk(b)) {
+        return false;
+    }
+    !NO_BREAK_AFTER.contains(&a) && !NO_BREAK_BEFORE.contains(&b)
+}
+
+/// A character Chinese type sets without spaces between its neighbours.
+fn is_cjk(ch: char) -> bool {
+    matches!(
+        ch as u32,
+        0x2E80..=0x9FFF | 0xF900..=0xFAFF | 0xFE30..=0xFE4F | 0xFF00..=0xFFEF
+    )
+}
+
+/// Punctuation that may not start a line.
+const NO_BREAK_BEFORE: &[char] = &[
+    '，', '。', '、', '；', '：', '？', '！', '）', '」', '』', '》', '〉', '】', '”',
+    '’', ',', '.', ';', ':', '?', '!', ')', ']', '}', '%',
+];
+
+/// Punctuation that may not end a line.
+const NO_BREAK_AFTER: &[char] =
+    &['（', '「', '『', '《', '〈', '【', '“', '‘', '(', '[', '{'];
+
+/// A line of type's own ground (`bg=`), in the words the box needs.
+///
+/// `up`/`down` are the ink's reach from the baseline, already in pixels: a run
+/// gets them from the font table, a formula from the typesetter's measured box.
+/// `turn` is the run's angle, carried so the patch can refuse to be built under
+/// a run that no longer sits square on it.
+struct Patch {
+    w: f32,
+    up: f32,
+    down: f32,
+    anchor: Anchor,
+    inset: f32,
+    color: Rgba,
+    turn: f32,
+}
+
+fn anchor_span(x: f32, w: f32, anchor: Anchor) -> (f32, f32) {
+    match anchor {
+        Anchor::West => (x, x + w),
+        Anchor::Center => (x - w * 0.5, x + w * 0.5),
+        Anchor::East => (x - w, x),
+    }
+}
+
+/// The unit vector from `from` to `to`, and `(0, 0)` when they are one point.
+fn toward(from: P, to: P) -> (f32, f32) {
+    let (dx, dy) = (to.x - from.x, to.y - from.y);
+    let len = (dx * dx + dy * dy).sqrt();
+    if len == 0.0 {
+        (0.0, 0.0)
+    } else {
+        (dx / len, dy / len)
+    }
+}
+
+/// Which way a box hung by this side moves when it has to grow inward: a box
+/// whose `west` edge sits on a point moves east to keep its border there while
+/// its words make room for a frame.
+fn inward(anchor: Anchor) -> f32 {
+    match anchor {
+        Anchor::West => 1.0,
+        Anchor::East => -1.0,
+        Anchor::Center => 0.0,
+    }
+}
+
+/// The same for the vertical side. A frame's border is its em box, so `base`
+/// and `mid` — which sit inside that box rather than on an edge of it — have
+/// nowhere to move to.
+fn inward_y(valign: VAlign) -> f32 {
+    match valign {
+        VAlign::North => -1.0,
+        VAlign::South => 1.0,
+        VAlign::Center | VAlign::Base | VAlign::Mid => 0.0,
+    }
+}
+
+/// The box a run or a formula occupies, before any turn.
+///
+/// A mark's `draw` strokes this box grown by `inset`, and `name=` hands the same
+/// box out, so the two readers measure the words in one place.
+fn words_box(item: &Item, font: &Font) -> Option<Bounds> {
+    match item {
+        Item::Text {
+            pos,
+            anchor,
+            text,
+            size,
+            face,
+            cut,
+            ..
+        } => {
+            let w = face.width(font, *cut, text, *size);
+            let (x0, x1) = anchor_span(pos.x, w, *anchor);
+            // The em box, not the ink: a figure reserves room for the font,
+            // which leaves a little air above a Latin capital and none above
+            // an ideograph.
+            Some(Bounds {
+                min: P::new(x0, pos.y - face.descent(font) * size),
+                max: P::new(x1, pos.y + face.ascent(font) * size),
+            })
+        }
+        Item::Math {
+            pos,
+            anchor,
+            metrics,
+            ..
+        } => {
+            let (x0, x1) = anchor_span(pos.x, metrics.width, *anchor);
+            Some(Bounds {
+                min: P::new(x0, pos.y - metrics.descent),
+                max: P::new(x1, pos.y + metrics.ascent),
+            })
+        }
+        _ => None,
+    }
+}
+
+/// A mark's frame, turned with the picture the way its words are.
+///
+/// A `rect` is axis-aligned, so only a frame with nothing to turn is one; a
+/// frame inside a turned `group` is four corners joined, which is the same
+/// stroke and the same turn the words get.
+fn framed(b: Bounds, turn: f32, style: Style) -> Item {
+    if turn == 0.0 {
+        return Item::Rect {
+            min: b.min,
+            max: b.max,
+            radius: 0.0,
+            style,
+        };
+    }
+    let middle = P::new((b.min.x + b.max.x) * 0.5, (b.min.y + b.max.y) * 0.5);
+    let (sin, cos) = turn.to_radians().sin_cos();
+    let at = |p: P| {
+        let (dx, dy) = (p.x - middle.x, p.y - middle.y);
+        P::new(
+            middle.x + dx * cos - dy * sin,
+            middle.y + dx * sin + dy * cos,
+        )
+    };
+    Item::Line {
+        pts: vec![
+            at(b.min),
+            at(P::new(b.max.x, b.min.y)),
+            at(b.max),
+            at(P::new(b.min.x, b.max.y)),
+        ],
+        closed: true,
+        style,
+    }
+}
+
+/// `(30:60)`: degrees counterclockwise from `+x`, on a canvas where y points up.
+/// No unit conversion, because the language has one unit — a radius of `60` is
+/// the same sixty pixels as a `60` in a pair, and `1cm` was always `60` here.
+/// A named shape as a clip region.
+///
+/// A box is written as four corners rather than as a `rect`, because a `rect` is
+/// axis-aligned and a box inside a turned group is not. A circle stays a circle:
+/// the group's scale is uniform, so one radius still describes it. An ellipse
+/// whose axes have been turned is the one case the items cannot say — an
+/// `ellipse` item is upright — so it is refused instead of drawn flat.
+fn region_of_shape(shape: &Shape) -> Result<Item, String> {
+    let c = shape.center;
+    let (ux, uy) = shape.u;
+    let (vx, vy) = shape.v;
+    let style = mask_style();
+    let flat = 1e-3;
+    match shape.kind {
+        ShapeKind::Box => {
+            let corner = |su: f32, sv: f32| {
+                P::new(c.x + su * ux + sv * vx, c.y + su * uy + sv * vy)
+            };
+            Ok(Item::Line {
+                pts: vec![
+                    corner(-1.0, -1.0),
+                    corner(1.0, -1.0),
+                    corner(1.0, 1.0),
+                    corner(-1.0, 1.0),
+                ],
+                closed: true,
+                style,
+            })
+        }
+        ShapeKind::Diamond
+        | ShapeKind::Triangle
+        | ShapeKind::Dart
+        | ShapeKind::Trapezium => Ok(Item::Line {
+            pts: shape.outline(),
+            closed: true,
+            style,
+        }),
+        ShapeKind::Circle => Ok(Item::Circle {
+            center: c,
+            r: ux.hypot(uy),
+            style,
+        }),
+        ShapeKind::Ellipse => {
+            // `u` is the half axis drawn along the shape's own x. Upright means
+            // it is horizontal; a quarter turn swaps the two, which is still an
+            // ellipse, just with the radii the other way round.
+            let (rx, ry) = if uy.abs() <= flat {
+                (ux.abs(), vy.abs())
+            } else if ux.abs() <= flat {
+                (vx.abs(), uy.abs())
+            } else {
+                return Err("它转过一个角，而裁切的椭圆只能是不歪的".to_string());
+            };
+            Ok(Item::Ellipse {
+                center: c,
+                rx,
+                ry,
+                style,
+            })
+        }
+    }
+}
+
+/// A named path as a clip region.
+///
+/// The path is closed whether or not the statement said `close`: a region is a
+/// face. Its segments go into the item as they are, so a clip keeps whatever
+/// shape the path has, at the precision the path has.
+fn region_of_path(path: &geom::Path) -> Result<Item, String> {
+    let style = mask_style();
+    let mut end = Vec::with_capacity(path.segs.len());
+    let mut straight = Vec::with_capacity(path.segs.len() + 1);
+    let mut segs = Vec::with_capacity(path.segs.len());
+    for seg in &path.segs {
+        match seg {
+            geom::Seg::Line { a, b } => {
+                if straight.is_empty() {
+                    straight.push(*a);
+                }
+                straight.push(*b);
+                end.push(*b);
+                segs.push(Seg::Line(*b));
+            }
+            geom::Seg::Cubic { c1, c2, p3, .. } => {
+                straight.clear();
+                end.push(*p3);
+                segs.push(Seg::Curve {
+                    c1: *c1,
+                    c2: *c2,
+                    to: *p3,
+                });
+            }
+            geom::Seg::Arc { .. } => {
+                return Err("它里面有圆弧，裁剪的边还不会走弧线".to_string());
+            }
+        }
+    }
+    let Some(first) = path.segs.first() else {
+        return Err("它是空的，围不出面".to_string());
+    };
+    if !end.is_empty() && !straight.is_empty() && straight.len() == path.segs.len() + 1 {
+        return Ok(Item::Line {
+            pts: straight,
+            closed: true,
+            style,
+        });
+    }
+    let start = match first {
+        geom::Seg::Line { a, .. } => *a,
+        geom::Seg::Cubic { p0, .. } => *p0,
+        geom::Seg::Arc { .. } => unreachable!("已拒"),
+    };
+    Ok(Item::path(start, segs, true, style))
+}
+
+/// Whether a statement draws exactly one path, so `paths` can take it apart.
+///
+/// The list is the shapes, not the statements that draw several things: a
+/// `grid` is a stack of lines, a `tree` is a tree, a `wedge` is a ring between
+/// two arcs, and a `group` is whatever is inside it.
+fn draws_one_path(stmt: &Stmt) -> bool {
+    matches!(
+        stmt,
+        Stmt::Line { .. }
+            | Stmt::Curve { .. }
+            | Stmt::Spline { .. }
+            | Stmt::Bend { .. }
+            | Stmt::Parabola { .. }
+            | Stmt::Brace { .. }
+            | Stmt::Arc { .. }
+            | Stmt::Rect { .. }
+            | Stmt::Circle { .. }
+            | Stmt::Ellipse { .. }
+            | Stmt::Paths { .. }
+    )
+}
+
+/// The subpaths one shape contributes to a `paths` block.
+///
+/// A shape is one subpath, which is the same walk the rest of the compiler
+/// reads: `geom::resolve` holds the answer for every kind of item, so nothing
+/// here has to know how a circle or a rounded box is built. An arc comes back as
+/// the cubics PGF would have handed the renderer (`geom::arc_cubics`).
+fn subpaths_of(item: &Item) -> Option<Vec<Subpath>> {
+    // A `paths` inside a `paths` is already in the form wanted; going through
+    // `resolve` would put its pieces back together and lose the boundaries.
+    if let Item::Path { subpaths, .. } = item {
+        return Some(subpaths.clone());
+    }
+    let path = geom::resolve(item)?;
+    let mut segs = Vec::new();
+    let mut start = None;
+    for seg in &path.segs {
+        match seg {
+            geom::Seg::Line { a, b } => {
+                start.get_or_insert(*a);
+                segs.push(Seg::Line(*b));
+            }
+            geom::Seg::Cubic { p0, c1, c2, p3 } => {
+                start.get_or_insert(*p0);
+                segs.push(Seg::Curve {
+                    c1: *c1,
+                    c2: *c2,
+                    to: *p3,
+                });
+            }
+            geom::Seg::Arc {
+                center,
+                r,
+                from,
+                sweep,
+            } => {
+                for (p0, c1, c2, p3) in geom::arc_cubics(*center, *r, *from, *sweep) {
+                    start.get_or_insert(p0);
+                    segs.push(Seg::Curve { c1, c2, to: p3 });
+                }
+            }
+        }
+    }
+    let start = start?;
+    Some(vec![Subpath::new(start, segs, path.closed)])
+}
+
+/// The style of a region: no ink, and no width to pad a bound with.
+///
+/// A region is geometry. Its width is zero rather than one because the bounds
+/// of a clip are read off its region, and a half-width of pretend ink would
+/// make the figure a pixel bigger than the thing it shows.
+fn mask_style() -> Style {
+    Style {
+        stroke: None,
+        fill: None,
+        width: 0.0,
+        ..Style::default()
+    }
+}
+
+/// Where a statement stopped and which way it was going, in world space.
+///
+/// Only an open path with a length has an end. A closed shape comes back to its
+/// start, and a grid is many lines at once, so neither can hand one on.
+fn carry_of(item: &Item) -> Option<Carry> {
+    let path = geom::resolve(item)?;
+    if path.closed {
+        return None;
+    }
+    let hit = geom::at(&path, 1.0)?;
+    if hit.tangent == (0.0, 0.0) {
+        return None;
+    }
+    Some(Carry {
+        end: hit.p,
+        dir: hit.tangent,
+    })
+}
+
+/// A number as a diagnostic writes it: two decimals at most, no trailing zeros.
+///
+/// A message about a corner has to show the coordinates the author wrote, not
+/// `59.999996`: the point of the message is that the number is recognisable.
+fn fmt_num(v: f32) -> String {
+    let s = format!("{v:.2}");
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+/// Moves one of the items a sub-layout produced into the statement's frame.
+///
+/// `tree` only emits lines and text; anything else would mean a sub-layout grew
+/// a new kind of output without this function being told, so it is passed
+/// through untouched rather than silently mangled.
+fn mapped(item: Item, xf: Xf) -> Item {
+    match item {
+        Item::Line { pts, closed, style } => Item::Line {
+            pts: pts.into_iter().map(|p| xf.apply(p)).collect(),
+            closed,
+            style,
+        },
+        Item::Text {
+            pos,
+            anchor,
+            text,
+            size,
+            color,
+            face,
+            cut,
+            rotate,
+            text_length,
+        } => Item::Text {
+            pos: xf.apply(pos),
+            anchor,
+            text,
+            size,
+            color,
+            face,
+            cut,
+            rotate: rotate + xf.degrees(),
+            text_length,
+        },
+        other => other,
+    }
+}
+
+/// Every key the language accepts, for the "did you mean" hint.
+///
+/// `report_leftovers` also uses this to tell a real key on the wrong statement
+/// ("键 X 不能用在这条语句上") from a typo ("未知的键 X，是不是 Y？"). A key
+/// that is accepted somewhere but absent here gets the wrong message and can
+/// even pick a bogus neighbour, so the list has to cover every reader, including
+/// the ones in `node_in` and the loops that drop shape keys after reading them.
+pub const KEY_NAMES: [&str; 97] = [
+    "stroke",
+    "fill",
+    "pattern",
+    "patterncolor",
+    "shading",
+    "width",
+    "dash",
+    "arrow",
+    "tips",
+    "cap",
+    "join",
+    "miterlimit",
+    "double",
+    "core",
+    "centers",
+    "shadeangle",
+    "fillrule",
+    "opacity",
+    "anchor",
+    "valign",
+    "size",
+    "color",
+    "mono",
+    "name",
+    "style",
+    "at",
+    "rotate",
+    "borderrotate",
+    "scale",
+    "shape",
+    "corner",
+    "gap",
+    "phase",
+    "depth",
+    "mode",
+    "support",
+    "inline",
+    "display",
+    "sloped",
+    "upsidedown",
+    "above",
+    "below",
+    "pad",
+    "fit",
+    "bg",
+    "inset",
+    "text",
+    "math",
+    "font",
+    "align",
+    "cut",
+    "face",
+    "textwidth",
+    "textheight",
+    "textdepth",
+    "lower",
+    "lowermath",
+    "lowerfont",
+    "lowercut",
+    "lowerface",
+    "lowercolor",
+    "min",
+    "minw",
+    "minh",
+    "outersep",
+    "split",
+    "wave",
+    "zigzag",
+    "angle",
+    "out",
+    "in",
+    "looseness",
+    "outloose",
+    "inloose",
+    "mindist",
+    "apex",
+    "bendpos",
+    "height",
+    "dashphase",
+    "dashexpand",
+    "clip",
+    "label",
+    "labelmath",
+    "labeldistance",
+    "pin",
+    "pinmath",
+    "pindistance",
+    "pinedge",
+    "snake",
+    "prelength",
+    "shorten",
+    "shadow",
+    "shadowscale",
+    "fading",
+    "fadingangle",
+    "draw",
+    "absolute",
+];
+
+/// How many statements a tree holds that put a name in the place table, groups
+/// included — points, and the named shapes whose anchors are places too. A name
+/// chain can be no longer than this, so it also bounds the sweeps `collect`
+/// needs.
+fn point_count(stmts: &[Stmt]) -> usize {
+    stmts
+        .iter()
+        .map(|stmt| match stmt {
+            Stmt::Point { .. } => 1,
+            Stmt::Rect { keys, .. } | Stmt::Circle { keys, .. } => {
+                usize::from(keyed_name(keys).is_some())
+            }
+            Stmt::Group { body, .. } => point_count(body),
+            _ => 0,
+        })
+        .sum()
+}
+
+/// How many named paths a tree holds, groups included. Bounds the same sweeps,
+/// for the other chain.
+fn path_count(stmts: &[Stmt]) -> usize {
+    stmts
+        .iter()
+        .map(|stmt| match stmt {
+            Stmt::Group { body, .. } => path_count(body),
+            other => usize::from(path_name(other).is_some()),
+        })
+        .sum()
+}
+
+/// The name a stroke statement gives its path. The four shapes `arrow` accepts
+/// are the four that can carry one.
+fn path_name(stmt: &Stmt) -> Option<&str> {
+    let keys = match stmt {
+        Stmt::Line { keys, .. }
+        | Stmt::Curve { keys, .. }
+        | Stmt::Spline { keys, .. }
+        | Stmt::Bend { keys, .. }
+        | Stmt::Parabola { keys, .. }
+        | Stmt::Brace { keys, .. }
+        | Stmt::Arc { keys, .. } => keys,
+        _ => return None,
+    };
+    keyed_name(keys)
+}
+
+/// The `name=` a key list carries, if it carries one spelled as a word.
+fn keyed_name(keys: &[Key]) -> Option<&str> {
+    keys.iter().find_map(|k| match (k.name.as_str(), &k.value) {
+        ("name", Some(Value::Ident(s))) => Some(s.as_str()),
+        _ => None,
+    })
+}
+
+/// The ink a statement takes when it writes none of its own.
+///
+/// Two kinds, one row each, in one place — `docs/HELIXLANG.md` §2.3 keeps the
+/// rule, this keeps the two colours. A statement that outlines something takes
+/// `Stroke`, which is TikZ's `\draw`: the verb itself carries a 0.4pt black.
+/// `point … dot` is the ink rather than an outline of it, so it takes `Fill`,
+/// the way `\fill` does.
+///
+/// CeTZ keeps the same pair in a table (`ref/cetz-0.5.3/src/styles.typ:3`:
+/// `fill: none, stroke: (paint: black, …)`), and `docs/DESIGN.md`「墨」says why
+/// this language needs the statement rather than the key to carry it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Ink {
+    /// A line in the body ink.
+    Stroke,
+    /// A patch of the body ink.
+    Fill,
+}
+
+impl Ink {
+    fn apply(self, style: &mut Style) {
+        let ink = palette::text();
+        match self {
+            Ink::Stroke => style.stroke = Some(ink),
+            Ink::Fill => style.fill = Some(Paint::Solid(ink)),
+        }
+    }
+}
+
+struct Keys {
+    items: Vec<Key>,
+    /// Whether the statement said anything about ink at all: `stroke=`,
+    /// `fill=`, a `style=` that carries either, or the words a shape holds
+    /// (`text=` / `math=`, which draws itself).
+    ///
+    /// Read once, when the list is built, because resolving the keys takes them
+    /// out: by the time the style exists, the evidence is gone. It decides one
+    /// thing — whether the statement's default ink applies
+    /// (`docs/HELIXLANG.md` §2.3, 默认墨).
+    wrote_ink: bool,
+}
+
+/// Which part of a line of text its point names, vertically.
+///
+/// The three box words are the ones a shape has too — `north` is the top of the
+/// line box, `center` its middle, `south` its bottom — and `base` is the
+/// baseline, which a shape does not have. A word may name both axes at once
+/// (`north_east`); the horizontal half is `Anchor`, and it is the same table a
+/// shape reads for `(name.north_east)`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum VAlign {
+    /// The top of the line box.
+    North,
+    /// The middle of the line box: what a row of a table means.
+    Center,
+    /// The bottom of the line box.
+    South,
+    /// The baseline. What a point on a page usually means, and the default.
+    Base,
+    /// Half a lower-case `x` above the baseline: TikZ's `mid`, which centres a
+    /// row of words whose tails would make their middles wobble.
+    Mid,
+}
+
+impl VAlign {
+    /// How far the baseline sits from the named edge, in pixels, upwards, for
+    /// a block of `lines` lines whose baselines are one `line_gap` apart.
+    ///
+    /// Only the lines *below* the first matter: the anchor names the edge of the
+    /// whole block, and every line after the first sits lower. `north` and `base`
+    /// are therefore the same whatever the count is.
+    fn shift(self, face: Face, size: f32, font: &Font, lines: usize) -> f32 {
+        let below = (lines.saturating_sub(1)) as f32 * line_gap(size);
+        match self {
+            VAlign::Base => 0.0,
+            VAlign::Mid => -half_ex(face, font, size),
+            VAlign::Center => -face.half(font) * size + below / 2.0,
+            VAlign::North => -face.ascent(font) * size,
+            VAlign::South => face.descent(font) * size + below,
+        }
+    }
+
+    /// The same, for a formula: the engine measured its box, and those numbers
+    /// are the ones to place it by — a formula's descent is deeper than a line
+    /// of text's, so `north` / `south` / `center` come from `metrics`.
+    fn shift_math(self, up: f32, down: f32, ex: f32) -> f32 {
+        match self {
+            VAlign::Base => 0.0,
+            VAlign::Mid => -ex,
+            VAlign::Center => -(up - down) * 0.5,
+            VAlign::North => -up,
+            VAlign::South => down,
+        }
+    }
+}
+
+/// Distance between the baselines of two lines of one block, in pixels —
+/// TeX's `\baselineskip`, 1.2 em.
+fn line_gap(size: f32) -> f32 {
+    size * 1.2
+}
+
+impl Keys {
+    fn new(items: Vec<Key>) -> Self {
+        let wrote_ink = items.iter().any(|k| {
+            matches!(
+                k.name.as_str(),
+                "stroke" | "fill" | "pattern" | "style" | "text" | "math"
+            )
+        });
+        Self { items, wrote_ink }
+    }
+    /// Removes every entry with this name and returns the first, so a key can be
+    /// repeated by a style without the copy showing up as "unknown key". First
+    /// wins, which is what makes statement keys override a referenced style.
+    /// A bare flag, e.g. `inline` in `math … inline;`.
+    ///
+    /// A flag written with a value (`inline=true`) is worth naming: every other
+    /// key here takes `name=value`, so the habit is easy to fall into.
+    fn flag(&mut self, name: &str, diags: &mut Vec<Diag>) -> bool {
+        let Some(k) = self.take(name) else {
+            return false;
+        };
+        if k.value.is_some() {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!("`{name}` 是裸标志，不写值"),
+            });
+        }
+        true
+    }
+    fn take(&mut self, name: &str) -> Option<Key> {
+        let mut found = None;
+        self.items.retain(|k| {
+            if k.name != name {
+                return true;
+            }
+            if found.is_none() {
+                found = Some(k.clone());
+            }
+            false
+        });
+        found
+    }
+    /// Every key with one of these names, in the order they were written.
+    ///
+    /// `label`, `labelmath`, `pin` and `pinmath` say four things about one
+    /// statement and TikZ adds them in the order given (`\node[...]` with three
+    /// `pin=` options draws three pins in that order), so they cannot be taken
+    /// one name at a time: taking all `label`s first and all `pin`s after would
+    /// reorder the picture.
+    fn marks(&mut self, names: &[&str]) -> Vec<Key> {
+        let mut found = Vec::new();
+        self.items.retain(|k| {
+            if names.contains(&k.name.as_str()) {
+                found.push(k.clone());
+                false
+            } else {
+                true
+            }
+        });
+        found
+    }
+    fn num(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<f32> {
+        let k = self.take(name)?;
+        match k.value {
+            Some(Value::Num(n)) => Some(n as f32),
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("键 `{name}` 要一个数"),
+                });
+                None
+            }
+        }
+    }
+    fn coord(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<Coord> {
+        let k = self.take(name)?;
+        match k.value {
+            Some(Value::Coord(c)) => Some(c),
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("键 `{name}` 要一个坐标"),
+                });
+                None
+            }
+        }
+    }
+    /// `anchor=` on a run of text or a formula: which point of its box the
+    /// coordinate names.
+    ///
+    /// One word may name both axes. The nine compass words are the ones a shape
+    /// reads for `(name.north_east)` — one table, two readers — and `base`, plus
+    /// `base_west` / `base_east`, are the three a line of type has and a shape
+    /// does not. So `anchor=` says the same thing on a label and on a box, as in
+    /// TikZ, and `west` is the middle of the left edge there too.
+    fn anchor(&mut self, diags: &mut Vec<Diag>) -> (Anchor, VAlign) {
+        let Some(k) = self.take("anchor") else {
+            return (Anchor::West, VAlign::Base);
+        };
+        match k.value {
+            Some(Value::Ident(name)) => match anchor_pair(&name) {
+                Some(pair) => pair,
+                None => {
+                    let hint = nearest(&name, &ANCHORS_TEXT)
+                        .map(|n| format!("，是不是 `{n}`？"))
+                        .unwrap_or_default();
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: format!(
+                            "`anchor={name}` 不认识{hint}；方位有 {}",
+                            ANCHORS_TEXT.join(" ")
+                        ),
+                    });
+                    (Anchor::West, VAlign::Base)
+                }
+            },
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`anchor=` 要一个方位名，比如 `base` 或 `north_east`"
+                        .to_string(),
+                });
+                (Anchor::West, VAlign::Base)
+            }
+        }
+    }
+    /// `valign=` was the vertical half of the anchor, before `anchor=` took both
+    /// axes. It still reads, so that an old figure says what to write instead of
+    /// "unknown key", and it maps onto the word that means the same point.
+    fn valign(&mut self, diags: &mut Vec<Diag>) -> Option<VAlign> {
+        let k = self.take("valign")?;
+        let word = match &k.value {
+            Some(Value::Ident(word)) => word.as_str(),
+            _ => "",
+        };
+        let today = match word {
+            "base" => "base",
+            "middle" => "center",
+            "top" => "north",
+            "bottom" => "south",
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`valign=` 收 `base` `middle` `top` `bottom`".to_string(),
+                });
+                return None;
+            }
+        };
+        diags.push(Diag {
+            line: k.line,
+            col: k.col,
+            msg: format!("`valign={word}` 并进了 `anchor=`：这里写 `anchor={today}`"),
+        });
+        Some(match word {
+            "middle" => VAlign::Center,
+            "top" => VAlign::North,
+            "bottom" => VAlign::South,
+            _ => VAlign::Base,
+        })
+    }
+    /// `anchor=` on a box: which of its twelve points the box is hung by.
+    fn hang(&mut self, diags: &mut Vec<Diag>) -> Option<Hang> {
+        let k = self.take("anchor")?;
+        let Some(Value::Ident(word)) = k.value else {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`anchor=` 要一个方位名，比如 `west` 或 `north_east`".to_string(),
+            });
+            return None;
+        };
+        match hang_word(&word) {
+            Some(hang) => Some(hang),
+            None => {
+                let hint = nearest(&word, &ANCHORS)
+                    .map(|n| format!("，是不是 `{n}`？"))
+                    .unwrap_or_default();
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!(
+                        "`anchor={word}` 不认识{hint}；方位有 {}",
+                        ANCHORS.join(" ")
+                    ),
+                });
+                None
+            }
+        }
+    }
+    /// `size=`: a width and a height, or one number for both.
+    fn pair(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<(f32, f32)> {
+        let k = self.take(name)?;
+        match k.value {
+            Some(Value::Num(n)) => Some((n as f32, n as f32)),
+            Some(Value::Pair(a, b)) => Some((a, b)),
+            Some(Value::Coord(Coord::Abs(a, b))) => Some((a, b)),
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("键 `{name}` 要一个数，或一对 `(宽, 高)`"),
+                });
+                None
+            }
+        }
+    }
+    fn color(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<Option<Rgba>> {
+        let k = self.take(name)?;
+        color_of(&k, diags)
+    }
+    /// `face=` on the words inside a shape: which of the three faces sets them.
+    ///
+    /// TikZ says this in a style — `font=\itshape` for a box that quotes a book,
+    /// `font=\ttfamily` for one that quotes a machine. A shape here has no font
+    /// of its own, so the face is a key, and the words are the ones
+    /// `Face::word` prints.
+    fn face(&mut self, diags: &mut Vec<Diag>) -> Face {
+        match self.face_named("face", diags) {
+            Some(face) => face,
+            // `mono` is the older spelling: a bare flag, from when there were
+            // two faces and the second one only ever meant "digits that line
+            // up". It still reads as `face=mono`, because every figure and
+            // every table written before `face=` uses it.
+            None if self.flag("mono", diags) => Face::Mono,
+            None => Face::Ui,
+        }
+    }
+    /// `face=` (or `lowerface=`) when it is written, `None` when it is not — the
+    /// lower half of a split node keeps the upper half's face unless it says.
+    fn face_named(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<Face> {
+        let k = self.take(name)?;
+        match &k.value {
+            Some(Value::Ident(word)) => Some(match Face::from_word(word) {
+                Some(face) => face,
+                None => {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: format!("`{name}=` 收 `sans` `mono` `serif`"),
+                    });
+                    Face::Ui
+                }
+            }),
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("`{name}=` 要一个词：`sans` `mono` `serif`"),
+                });
+                Some(Face::Ui)
+            }
+        }
+    }
+    /// `cut=` on a shape's words: which of the four faces of the family sets
+    /// them. One reader for the shape's own text and for the labels hung on it,
+    /// so `cut=italic` reaches both or neither.
+    fn cut(&mut self, diags: &mut Vec<Diag>) -> Cut {
+        self.cut_named("cut", diags).unwrap_or(Cut::Plain)
+    }
+    /// `cut=` (or `lowercut=`) when it is written: the lower half of a split
+    /// node keeps the upper half's cut unless it says otherwise.
+    fn cut_named(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<Cut> {
+        let k = self.take(name)?;
+        let word = match &k.value {
+            Some(Value::Ident(word)) => Cut::from_word(word),
+            _ => None,
+        };
+        match word {
+            Some(cut) => Some(cut),
+            None => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("`{name}=` 收 `plain` `bold` `italic` `bold-italic`"),
+                });
+                Some(Cut::Plain)
+            }
+        }
+    }
+    /// `mode=` for `tree`: which axis carries the information.
+    fn mode(&mut self, diags: &mut Vec<Diag>) -> crate::tree::Mode {
+        use crate::tree::Mode;
+        let Some(k) = self.take("mode") else {
+            return Mode::Phylogram;
+        };
+        match k.value {
+            Some(Value::Ident(name)) => match name.as_str() {
+                "phylogram" => Mode::Phylogram,
+                "cladogram" => Mode::Cladogram,
+                _ => {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: format!(
+                            "`mode={name}` 不认识，只有 `phylogram` `cladogram`"
+                        ),
+                    });
+                    Mode::Phylogram
+                }
+            },
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`mode=` 要 `phylogram` 或 `cladogram`".to_string(),
+                });
+                Mode::Phylogram
+            }
+        }
+    }
+}
+
+/// Splits `name@opacity` in two; a bare name carries no opacity.
+fn split_alpha(name: &str) -> (&str, Option<&str>) {
+    match name.split_once('@') {
+        Some((base, spec)) => (base, Some(spec)),
+        None => (name, None),
+    }
+}
+
+fn color_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Rgba>> {
+    match &k.value {
+        Some(Value::Color(c)) => Some(Some(*c)),
+        Some(Value::Ident(name)) => {
+            if name == "none" {
+                return Some(None);
+            }
+            ink_named(name, k.line, diags).map(Some)
+        }
+        _ => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!("键 `{}` 要一个颜色", k.name),
+            });
+            None
+        }
+    }
+}
+
+/// One end of a shade: a colour literal or a palette word, never `none`.
+///
+/// `fill=none` means "no face at all"; a shade with one end missing is not a
+/// fainter shade, it is a question the figure did not answer, so it is refused
+/// rather than guessed.
+fn shade_end(v: &Value, k: &Key, diags: &mut Vec<Diag>) -> Option<Rgba> {
+    match v {
+        Value::Color(c) => Some(*c),
+        Value::Ident(name) if name == "none" => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "渐变的两端都得是颜色，不能是 `none`".into(),
+            });
+            None
+        }
+        Value::Ident(name) => ink_named(name, k.line, diags),
+        _ => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`..` 的两边要各是一个颜色".into(),
+            });
+            None
+        }
+    }
+}
+
+/// `fill=` is a paint: one colour, or two ends joined by `..`.
+fn paint_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Paint>> {
+    if let Some(Value::Range(top, bottom)) = &k.value {
+        let top = shade_end(top, k, diags)?;
+        let bottom = shade_end(bottom, k, diags)?;
+        // The direction is `shadeangle=`'s business, read after this key;
+        // straight down is the way a shade runs when nothing says otherwise.
+        return Some(Some(Paint::Shade {
+            top,
+            bottom,
+            angle: 0.0,
+        }));
+    }
+    color_of(k, diags).map(|c| c.map(Paint::Solid))
+}
+
+/// The tile `pattern=` names.
+///
+/// Five of the library's tiles, and no more: those five are what the manual's own
+/// examples pave a shape with, and a tile nobody has drawn against would be a
+/// shape made up here rather than read (`docs/DESIGN.md`「图案」). A name outside
+/// them is an error rather than an empty pavement, because a pattern that
+/// silently drew nothing would look like a shape that was never filled.
+fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
+    let name = match &k.value {
+        Some(Value::Ident(name)) => name.as_str(),
+        _ => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`pattern=` 要一个名字：`dots`、`fivepointed-stars`、`bricks`、\
+                      `horizontal-lines-light-blue` 或 `crosshatch-dots-light-steel-blue`"
+                    .to_string(),
+            });
+            return None;
+        }
+    };
+    let tile = match name {
+        "dots" => Tile::Dots,
+        "fivepointed-stars" => Tile::Stars,
+        "bricks" => Tile::Bricks,
+        // The library's two inherently coloured tiles, whose own pictures paint
+        // a backdrop as well as their marks.
+        "horizontal-lines-light-blue" => Tile::LinesLightBlue,
+        "crosshatch-dots-light-steel-blue" => Tile::DotsLightSteelBlue,
+        "none" => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`pattern=none` 不写就是了；要这块面空着，写 `fill=none`"
+                    .to_string(),
+            });
+            return None;
+        }
+        // The names are also what a typo is measured against, so a near miss gets
+        // the same "did you mean" a colour name does.
+        _ => {
+            let names = [
+                "dots",
+                "fivepointed-stars",
+                "bricks",
+                "horizontal-lines-light-blue",
+                "crosshatch-dots-light-steel-blue",
+            ];
+            let hint = nearest(name, &names)
+                .map(|n| format!("，是不是 `{n}`？"))
+                .unwrap_or_default();
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!(
+                    "没有叫 `{name}` 的图案{hint}：这里只收了 `dots`、`fivepointed-stars`、\
+                     `bricks`、`horizontal-lines-light-blue` 与 \
+                     `crosshatch-dots-light-steel-blue`"
+                ),
+            });
+            return None;
+        }
+    };
+    Some(tile)
+}
+
+/// `shading=` picks how the fill's colours sweep: `axis` is the straight ramp
+/// `fill=a..b` already draws, `radial` runs the same two colours from the middle
+/// of the box outwards, and `ball` lights one colour from one corner.
+///
+/// The colours stay `fill=`'s business — one face, one answer — so this key
+/// rewrites the paint it finds rather than carrying colours of its own. Written
+/// alone, each ramp falls back to the one PGF ships (`tikz.code.tex:628-650`:
+/// grey to white from the top, grey in the middle out to white, and a blue
+/// ball), which is what lets `shading=` mean "shade this shape" the way TikZ's
+/// own key does without a second set of colour keys.
+fn shading_of(k: &Key, style: &mut Style, bare: bool, diags: &mut Vec<Diag>) {
+    let name = match &k.value {
+        Some(Value::Ident(name)) => name.as_str(),
+        _ => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`shading=` 要一个名字：`axis`、`radial` 或 `ball`".to_string(),
+            });
+            return;
+        }
+    };
+    if bare {
+        diags.push(Diag {
+            line: k.line,
+            col: k.col,
+            msg: "`shading=` 要一个面：同一句里的 `fill=none` 把它拿走了".to_string(),
+        });
+        return;
+    }
+    let two_colours = |what: &str| {
+        format!("`shading={what}` 要两个颜色的 `fill=a..b`：{what} 的两个头各取一个")
+    };
+    match name {
+        "axis" => match style.fill {
+            None => {
+                style.fill = Some(Paint::Shade {
+                    top: SHADE_GREY,
+                    bottom: SHADE_WHITE,
+                    angle: 0.0,
+                });
+            }
+            // The two colours of `fill=a..b` are already this ramp; the word only
+            // names it, which is what TikZ writes when it means the default one.
+            Some(Paint::Shade { .. }) => {}
+            Some(_) => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: two_colours("axis"),
+            }),
+        },
+        "radial" => match style.fill {
+            None => {
+                style.fill = Some(Paint::Radial {
+                    center: SHADE_GREY,
+                    edge: SHADE_WHITE,
+                });
+            }
+            Some(Paint::Shade { top, bottom, .. }) => {
+                style.fill = Some(Paint::Radial {
+                    center: top,
+                    edge: bottom,
+                });
+            }
+            Some(_) => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: two_colours("radial"),
+            }),
+        },
+        "ball" => match style.fill {
+            None => style.fill = Some(Paint::Ball(SHADE_BLUE)),
+            Some(Paint::Solid(c)) => style.fill = Some(Paint::Ball(c)),
+            Some(_) => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`shading=ball` 要一个颜色的 `fill=`：五个停点都由它调出来"
+                    .to_string(),
+            }),
+        },
+        _ => {
+            let names = ["axis", "radial", "ball"];
+            let hint = nearest(name, &names)
+                .map(|n| format!("，是不是 `{n}`？"))
+                .unwrap_or_default();
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!(
+                    "没有叫 `{name}` 的坡{hint}：只有 `axis`、`radial` 与 `ball`"
+                ),
+            });
+        }
+    }
+}
+
+/// The circular names of the fadings library, and where their ramp starts.
+///
+/// Each is declared with its stops in `bp` over a 25bp disc, and PGF fits that
+/// disc onto the box's inscribed ellipse, so a stop's fraction of the way out is
+/// the number of `bp` over 25 (`libraries/pgflibraryfadings.code.tex:39-57`).
+/// The ring's three stops are `solid`, then the middle of the short gap inwards,
+/// then the edge, which is where the writer puts them.
+///
+/// The spellings are the library's, spaces and all: `fading=` takes them inside
+/// quotes because a bare word here has no spaces and no trailing number.
+fn radial_fading(name: &str) -> Option<Fading> {
+    Some(match name {
+        "circle with fuzzy edge 10 percent" => Fading::Circle { solid: 0.90 },
+        "circle with fuzzy edge 15 percent" => Fading::Circle { solid: 0.85 },
+        "circle with fuzzy edge 20 percent" => Fading::Circle { solid: 0.80 },
+        "fuzzy ring 15 percent" => Fading::Ring { solid: 0.85 },
+        _ => return None,
+    })
+}
+
+/// The four radial names, as `fading=` wants them and as an error lists them.
+const RADIAL_NAMES: [&str; 4] = [
+    "\"circle with fuzzy edge 10 percent\"",
+    "\"circle with fuzzy edge 15 percent\"",
+    "\"circle with fuzzy edge 20 percent\"",
+    "\"fuzzy ring 15 percent\"",
+];
+
+/// One colour by name, with `@alpha` allowed — the reading `color=` gets,
+/// factored out for the inks a string may name inside itself.
+fn ink_named(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<Rgba> {
+    let (base, opacity) = split_alpha(name);
+    let Some(c) = palette::get(base) else {
+        let hint = nearest(base, &palette::NAMES)
+            .map(|n| format!("，是不是 `{n}`？"))
+            .unwrap_or_default();
+        diags.push(Diag {
+            line,
+            col: 1,
+            msg: format!("没有叫 `{base}` 的颜色{hint}"),
+        });
+        return None;
+    };
+    let Some(spec) = opacity else {
+        return Some(c);
+    };
+    match spec.parse::<f32>() {
+        Ok(a) if (0.0..=1.0).contains(&a) => Some(Rgba::with_alpha(c.r, c.g, c.b, a)),
+        _ => {
+            diags.push(Diag {
+                line,
+                col: 1,
+                msg: format!("`@{spec}` 要是 0 到 1 之间的不透明度"),
+            });
+            None
+        }
+    }
+}
+
+/// One TeX point in logical pixels.
+///
+/// A figure's scale is 60 pixels to the centimetre — the same 60 that makes
+/// `node distance=1cm` a twentieth of a page — and TeX's point is 1/72.27 of an
+/// inch, so a point is `60 × 2.54 ÷ 72.27` pixels. The named widths and dash
+/// patterns are written in points in PGF's own source, so they come through
+/// this one number.
+const PT: f32 = 60.0 * 2.54 / 72.27;
+
+/// How long one tooth of a `zigzag` is, and how far it stands off the path.
+///
+/// The two numbers PGF declares for every decoration before a library changes
+/// them (`pgfmoduledecorations.code.tex:41-42`): 10pt of segment and 2.5pt of
+/// amplitude. The manual's figure on page 189 is drawn with them.
+const ZIGZAG_SEG: f32 = 10.0 * PT;
+
+/// Half the peak-to-peak height of one `zigzag` tooth, in pixels.
+const ZIGZAG_AMP: f32 = 2.5 * PT;
+
+/// Segment and amplitude of the `snake` decoration on a pin's hairline, in
+/// pixels. They are the same two PGF decoration defaults the zigzag uses
+/// (`pgfmoduledecorations.code.tex:41-42`); the manual's pin example writes
+/// only `pre length=4pt` and leaves these two alone.
+const SNAKE_SEG: f32 = 10.0 * PT;
+
+const SNAKE_AMP: f32 = 2.5 * PT;
+
+/// How much bigger than the shape a `shadow`'s copy is, before `shadowscale=`.
+///
+/// TikZ's `shadow scale` inside `circular drop shadow`
+/// (`libraries/tikzlibraryshadows.code.tex:73`); the manual's one figure on page
+/// 189 writes 1.05 over it.
+const SHADOW_SCALE: f32 = 1.1;
+
+/// What a shadow's copy is filled with: TikZ's `black!50`, which is half of
+/// black and half of white (`libraries/tikzlibraryshadows.code.tex:76`).
+const SHADOW_GREY: Rgba = Rgba::rgb(0.5, 0.5, 0.5);
+
+/// The colours PGF's three shadings start from, before any `fill=` says
+/// otherwise: `gray` at the light end of the axis ramp and at the middle of the
+/// radial one, `white` at the other end of both, and the ball's `blue`
+/// (`tikz.code.tex:646-650`).
+const SHADE_GREY: Rgba = Rgba::rgb(0.5, 0.5, 0.5);
+
+const SHADE_WHITE: Rgba = Rgba::rgb(1.0, 1.0, 1.0);
+
+const SHADE_BLUE: Rgba = Rgba::rgb(0.0, 0.0, 1.0);
+
+/// TikZ's seven named line widths (`tikz.code.tex:1577-1583`), in points.
+///
+/// A name here is a width, not a style, so it is written `width=thin` instead
+/// of `thin`: every option in this language says what it sets. A name that TikZ
+/// spells with a space is spelled with a hyphen here, because a space is what
+/// separates one key from the next.
+const WIDTHS: [(&str, f32); 7] = [
+    ("ultra-thin", 0.1),
+    ("very-thin", 0.2),
+    ("thin", 0.4),
+    ("semithick", 0.6),
+    ("thick", 0.8),
+    ("very-thick", 1.2),
+    ("ultra-thick", 1.6),
+];
+
+fn named_width(name: &str) -> Option<f32> {
+    WIDTHS
+        .iter()
+        .find(|(n, _)| *n == name)
+        .map(|(_, pt)| pt * PT)
+}
+
+fn width_names() -> String {
+    WIDTHS
+        .iter()
+        .map(|(n, _)| format!("`{n}`"))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// TikZ's named dash patterns (`tikz.code.tex:1584-1601`), as lengths in pixels.
+///
+/// The patterns that begin with a dot take their "on" length from the line
+/// width — `dotted` is `on \pgflinewidth off 2pt` — so the width has to be read
+/// before this, which it is: the dash block sits below `width=`. `w` below
+/// stands for that width.
+///
+/// `None` for `solid`, which is the absence of a pattern rather than a pattern
+/// of zeroes; `Err` for a word that is not one of the thirteen.
+fn named_dash(name: &str, w: f32) -> Option<Option<Dash>> {
+    let pt = |n: f32| n * PT;
+    let parts: Vec<f32> = match name {
+        "solid" => return Some(None),
+        "dotted" => vec![w, pt(2.0)],
+        "densely-dotted" => vec![w, pt(1.0)],
+        "loosely-dotted" => vec![w, pt(4.0)],
+        "dashed" => vec![pt(3.0), pt(3.0)],
+        "densely-dashed" => vec![pt(3.0), pt(2.0)],
+        "loosely-dashed" => vec![pt(3.0), pt(6.0)],
+        "dash-dot" => vec![pt(3.0), pt(2.0), w, pt(2.0)],
+        "densely-dash-dot" => vec![pt(3.0), pt(1.0), w, pt(1.0)],
+        "loosely-dash-dot" => vec![pt(3.0), pt(4.0), w, pt(4.0)],
+        "dash-dot-dot" => vec![pt(3.0), pt(2.0), w, pt(2.0), w, pt(2.0)],
+        "densely-dash-dot-dot" => vec![pt(3.0), pt(1.0), w, pt(1.0), w, pt(1.0)],
+        "loosely-dash-dot-dot" => vec![pt(3.0), pt(4.0), w, pt(4.0), w, pt(4.0)],
+        _ => return None,
+    };
+    Dash::of(&parts).map(Some)
+}
+
+fn dash_names() -> String {
+    [
+        "solid",
+        "dotted",
+        "densely-dotted",
+        "loosely-dotted",
+        "dashed",
+        "densely-dashed",
+        "loosely-dashed",
+        "dash-dot",
+        "densely-dash-dot",
+        "loosely-dash-dot",
+        "dash-dot-dot",
+        "densely-dash-dot-dot",
+        "loosely-dash-dot-dot",
+    ]
+    .iter()
+    .map(|n| format!("`{n}`"))
+    .collect::<Vec<_>>()
+    .join(" ")
+}
+
+/// `width=`: a number of pixels, or one of TikZ's seven names.
+///
+/// The names exist because 0.4pt and 1.2pt are the two ends of a range nobody
+/// wants to remember; here they are kept as names that resolve through `PT`, so
+/// a figure that says `width=thick` and a figure that says `width=1.68695` draw
+/// the same line. `None` when the key says neither — the sentence has been said.
+fn width_of(k: &Key, diags: &mut Vec<Diag>) -> Option<f32> {
+    match k.value {
+        Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
+        Some(Value::Num(_)) => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`width=` 不能是负数".to_string(),
+            });
+            None
+        }
+        Some(Value::Ident(ref s)) => match named_width(s) {
+            Some(px) => Some(px),
+            None => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!(
+                        "`width={s}` 不认识：要么一个数，要么 {}",
+                        width_names()
+                    ),
+                });
+                None
+            }
+        },
+        _ => {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`width=` 要一个数（像素），或一个名字：`thin` 是 0.4pt"
+                    .to_string(),
+            });
+            None
+        }
+    }
+}
+
+fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
+    if let Some(k) = keys.take("stroke")
+        && let Some(c) = color_of(&k, diags)
+    {
+        style.stroke = c;
+    }
+    // `fill=` and `pattern=` answer one question — what covers this shape — so
+    // they are read together and the first one written wins, the way every key
+    // here treats a repeat; a style's keys are spliced in after the statement's
+    // own, so a statement's paint overrides the style's.
+    let mut paint = keys.marks(&["fill", "pattern"]).into_iter();
+    // `fill=none` written out loud, so that a `shading=` in the same sentence
+    // is refused instead of quietly filling a face that was just taken away.
+    let mut bare = false;
+    if let Some(k) = paint.next() {
+        if k.name == "fill" {
+            if let Some(c) = paint_of(&k, diags) {
+                bare = c.is_none();
+                style.fill = c;
+            }
+        } else if let Some(tile) = tile_of(&k, diags) {
+            style.fill = Some(Paint::Pattern {
+                tile,
+                // TikZ's `pattern color` starts out black; here it starts out
+                // as the ink a statement that writes none of its own gets, or a
+                // pattern on the dark background would be invisible.
+                color: palette::text(),
+            });
+        }
+    }
+    if let Some(k) = keys.take("patterncolor") {
+        // TikZ stores the colour and hands it to the pattern when the options
+        // run, so it does not matter which side of `pattern=` it is written on;
+        // here both orders land in the same place for the same reason.
+        match color_of(&k, diags) {
+            Some(Some(c)) => match &mut style.fill {
+                Some(Paint::Pattern { tile, .. }) if tile.backdrop().is_some() => {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "这块瓦片自带颜色（库里的 `inherently colored` 那几块），\
+                              `patterncolor=` 换不掉它；要一种颜色的图案写 `dots` 或 \
+                             `bricks`"
+                            .to_string(),
+                    });
+                }
+                Some(Paint::Pattern { color, .. }) => *color = c,
+                _ => diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`patterncolor=` 要给图案换颜色，这一句得先有 `pattern=`"
+                        .to_string(),
+                }),
+            },
+            Some(None) => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`patterncolor=` 要一个颜色；不要图案写 `fill=none`".to_string(),
+            }),
+            // `color_of` has already said what is wrong with the value.
+            None => {}
+        }
+    }
+    if let Some(k) = keys.take("shading") {
+        shading_of(&k, style, bare, diags);
+    }
+    if let Some(k) = keys.take("shadeangle") {
+        // TikZ's `shading angle` turns the shading, not the shape. It only
+        // means something under a gradient that has a direction, so a solid
+        // fill, and a ramp that runs outwards, are refused rather than left
+        // looking set.
+        match k.value {
+            Some(Value::Num(n)) => match &mut style.fill {
+                Some(Paint::Shade { angle, .. }) => *angle = n as f32,
+                Some(Paint::Radial { .. } | Paint::Ball(_)) => diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg:
+                        "`shadeangle=` 说的是直坡的方向：径向的坡四面一样，没有方向可转"
+                            .to_string(),
+                }),
+                _ => diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`shadeangle=` 要有渐变的 `fill=`：它说这层渐变朝哪边走"
+                        .to_string(),
+                }),
+            },
+            _ => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`shadeangle=` 要一个角度（度）：90 是从左到右".to_string(),
+            }),
+        }
+    }
+    if let Some(k) = keys.take("double")
+        && let Some(c) = color_of(&k, diags)
+    {
+        style.double = c;
+    }
+    if let Some(k) = keys.take("fillrule") {
+        style.fillrule = match k.value {
+            Some(Value::Ident(ref s)) if s == "evenodd" => FillRule::EvenOdd,
+            Some(Value::Ident(ref s)) if s == "nonzero" => FillRule::NonZero,
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`fillrule=` 要 `nonzero` 或 `evenodd`".to_string(),
+                });
+                FillRule::NonZero
+            }
+        };
+    }
+    // A width is a number of pixels or one of TikZ's seven names. The names
+    // exist because 0.4pt and 1.2pt are the two ends of a range nobody wants to
+    // remember; here they are kept as names that resolve through `PT`, so a
+    // figure that says `width=thick` and a figure that says `width=1.68695`
+    // draw the same line.
+    if let Some(k) = keys.take("width")
+        && let Some(w) = width_of(&k, diags)
+    {
+        style.width = w;
+    }
+    // The core has two ways of being said: its own thickness, or the distance
+    // between the centres of the two lines, which TikZ calls `double distance
+    // between line centers`. They are one number apart — the centre distance
+    // holds the core plus one border — so both at once is a contradiction, not
+    // an order of precedence.
+    let core_key = keys.take("core");
+    let centers_key = keys.take("centers");
+    let both = core_key.is_some() && centers_key.is_some();
+    if both {
+        let line = core_key.as_ref().map(|k| k.line).unwrap_or(0);
+        diags.push(Diag {
+            line,
+            col: 1,
+            msg: "`core=` 与 `centers=` 是同一个厚度的两种数法，写一个就够了"
+                .to_string(),
+        });
+    }
+    if let Some(k) = core_key.filter(|_| !both) {
+        // TikZ's `double distance` is the thickness of the second pass, not the
+        // gap between the two lines, so it is a width and it only means
+        // anything under a doubled stroke. Saying it without `double=` would
+        // otherwise change nothing at all.
+        match k.value {
+            Some(Value::Num(n)) if n >= 0.0 => {
+                if style.double.is_some() {
+                    style.core = Some(n as f32);
+                } else {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "`core=` 要有 `double=`：它是双线中间那道芯的宽度"
+                            .to_string(),
+                    });
+                }
+            }
+            _ => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`core=` 要一个不小于 0 的数".to_string(),
+            }),
+        }
+    }
+    if let Some(k) = centers_key.filter(|_| !both) {
+        // `double distance between line centers` counts from the middle of one
+        // line to the middle of the other (`pgfmanual-en-tikz-actions.tex:563`).
+        // A centre distance holds one border and the core, so the core is it
+        // minus the width; the first pass is `2 * width + core`, which is the
+        // manual's `width + distance`.
+        match k.value {
+            Some(Value::Num(_)) if style.double.is_none() => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`centers=` 要有 `double=`：它说的是两条线的中心隔多远".to_string(),
+            }),
+            Some(Value::Num(n)) if (n as f32) <= style.width => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!(
+                    "`centers=` 是两条线的中心距，要比线宽 {} 大：减掉线宽才是芯的厚度，\
+                     现在只剩 {}",
+                    fmt_num(style.width),
+                    fmt_num(n as f32 - style.width)
+                ),
+            }),
+            Some(Value::Num(n)) => style.core = Some(n as f32 - style.width),
+            _ => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`centers=` 要一个数：两条线的中心隔多远".to_string(),
+            }),
+        }
+    }
+    // A pattern is a list of lengths, on and off in turn, or one of TikZ's
+    // thirteen names. `solid` is a name for having no pattern at all, which is
+    // why it comes back as the inner `None`. The named patterns that begin with
+    // a dot measure their dots by the line width, so this has to be read after
+    // `width=` — the same order the `centers=` block depends on, and for the
+    // same reason: one key is written in terms of another.
+    if let Some(k) = keys.take("dash") {
+        let (line, col) = (k.line, k.col);
+        let mut bad = false;
+        match k.value {
+            Some(Value::Pair(a, b)) => match Dash::of(&[a, b]) {
+                Some(p) => style.dash = Some(p),
+                None => bad = true,
+            },
+            // `(2, 3, 4, 4)`: three or more numbers in parentheses come in as a
+            // list, and two as a coordinate, which is the same two numbers.
+            Some(Value::List(ref v)) => match Dash::of(v) {
+                Some(p) => style.dash = Some(p),
+                None => bad = true,
+            },
+            Some(Value::Coord(Coord::Abs(a, b))) => match Dash::of(&[a, b]) {
+                Some(p) => style.dash = Some(p),
+                None => bad = true,
+            },
+            Some(Value::Ident(ref s)) => match named_dash(s, style.width) {
+                // `solid` comes back as `Some(None)`: a name for no pattern.
+                Some(p) => style.dash = p,
+                None => {
+                    diags.push(Diag {
+                        line,
+                        col,
+                        msg: format!(
+                            "`dash={s}` 不认识：要么一串长度，要么 {}",
+                            dash_names()
+                        ),
+                    });
+                }
+            },
+            _ => bad = true,
+        }
+        if bad {
+            diags.push(Diag {
+                line,
+                col,
+                msg: "`dash=` 要 `段长,间隔`、方括号里的偶数个长度（`[2, 1, 4, 1]`，\
+                      交替画与不画），或一个名字：`dashed` 是 `3pt` 与 `3pt`"
+                    .to_string(),
+            });
+        }
+    }
+    if let Some(n) = keys.num("dashphase", diags) {
+        style.dashphase = n;
+    }
+    // `dashexpand` is TikZ's `dash expand off`: the gaps stretch so that the
+    // pattern fills the path. The arithmetic wants one on and one off, so a
+    // pattern of more parts, or none at all, is refused here rather than
+    // quietly drawn as if the key were not there.
+    if let Some(k) = keys.take("dashexpand") {
+        if k.value.is_some() {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`dashexpand` 是裸标志，不写值".to_string(),
+            });
+        }
+        match style.dash {
+            Some(d) if d.parts().len() == 2 => style.dashexpand = true,
+            Some(_) => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg:
+                    "`dashexpand` 只对一段画、一段空的图案有效：它要把图案重写成那两段，\
+                      `dash=(20, 10, 4, 10)` 的第二段画会被吞掉"
+                        .to_string(),
+            }),
+            None => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`dashexpand` 要与 `dash=` 一起写：它说的是那个图案的空档怎么分"
+                    .to_string(),
+            }),
+        }
+    }
+    if let Some(k) = keys.take("arrow") {
+        match k.value {
+            Some(Value::Str(ref spec)) => {
+                match tips::read(spec, style.width, style.core) {
+                    Ok((arrow, heads)) => {
+                        style.arrow = arrow;
+                        style.heads = heads;
+                    }
+                    Err(msg) => {
+                        diags.push(Diag {
+                            line: k.line,
+                            col: k.col,
+                            msg,
+                        });
+                        style.arrow = Arrow::No;
+                    }
+                }
+            }
+            Some(Value::Ident(ref s)) => {
+                style.arrow = match s.as_str() {
+                    "start" => Arrow::Start,
+                    "end" => Arrow::End,
+                    "both" => Arrow::Both,
+                    "none" => Arrow::No,
+                    _ => {
+                        diags.push(Diag {
+                            line: k.line,
+                            col: k.col,
+                            msg: format!(
+                                "`arrow={s}` 不认识，只有 `start` `end` `both` `none`，\
+                             或者引号里的箭头样式（`arrow=\"-Stealth\"`）"
+                            ),
+                        });
+                        Arrow::No
+                    }
+                }
+            }
+            _ => style.arrow = Arrow::No,
+        };
+        // `fill=pgffillcolor` hands the tips the path's own fill, so a fill that
+        // is a ramp has to be refused here: a ramp shows a different colour at
+        // every place on the shape, and a tip is one colour.
+        if matches!(
+            style.fill,
+            Some(Paint::Shade { .. } | Paint::Radial { .. } | Paint::Ball(_))
+        ) && style
+            .heads
+            .at(Arrow::Start)
+            .iter()
+            .chain(style.heads.at(Arrow::End))
+            .any(|t| t.fill == TipFill::Path)
+        {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg:
+                    "`fill=pgffillcolor` 要路径的 `fill=` 是平涂：渐变每一处颜色都不同，\
+                      给不了尖一种颜色"
+                        .to_string(),
+            });
+        }
+    }
+    if let Some(k) = keys.take("tips") {
+        style.tips = match k.value {
+            None => Tips::Always,
+            Some(Value::Ident(ref s)) => match s.as_str() {
+                "true" => Tips::Always,
+                "proper" => Tips::Proper,
+                "never" | "false" => Tips::Never,
+                _ => {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: format!(
+                            "`tips={s}` 不认识：要 `true` `proper` `never` 或 `false`。\
+                             TikZ 的 `on draw` 与 `on proper draw` 就是前两个——\
+                             这里的尖本来就画在描边上"
+                        ),
+                    });
+                    Tips::Always
+                }
+            },
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`tips=` 要一个词：`true` `proper` `never` 或 `false`"
+                        .to_string(),
+                });
+                Tips::Always
+            }
+        };
+    }
+    if let Some(k) = keys.take("cap") {
+        style.cap = match k.value {
+            Some(Value::Ident(ref s)) if s == "round" => Cap::Round,
+            Some(Value::Ident(ref s)) if s == "rect" => Cap::Rect,
+            Some(Value::Ident(ref s)) if s == "butt" => Cap::Butt,
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`cap=` 要 `butt` `rect` 或 `round`".to_string(),
+                });
+                Cap::Butt
+            }
+        };
+    }
+    if let Some(k) = keys.take("join") {
+        style.join = match k.value {
+            Some(Value::Ident(ref s)) if s == "miter" => Join::Miter,
+            Some(Value::Ident(ref s)) if s == "round" => Join::Round,
+            Some(Value::Ident(ref s)) if s == "bevel" => Join::Bevel,
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`join=` 要 `miter` `round` 或 `bevel`".to_string(),
+                });
+                Join::Miter
+            }
+        };
+    }
+    if let Some(k) = keys.take("miterlimit") {
+        // TikZ's `miter limit`, initially 10: how far a spike may run past the
+        // vertex, in multiples of the line width, before the join turns into a
+        // bevel. SVG measures the same ratio, but its own floor is 1 and its
+        // own default 4, so this number is always written out under `miter`.
+        match k.value {
+            Some(Value::Num(n)) if n >= 1.0 => {
+                if style.join == Join::Miter {
+                    style.miterlimit = n as f32;
+                } else {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "`miterlimit=` 只在 `join=miter` 上有意义".to_string(),
+                    });
+                }
+            }
+            _ => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`miterlimit=` 要一个不小于 1 的数，SVG 的上限从 1 起".to_string(),
+            }),
+        }
+    }
+    // `zigzag` is TikZ's `decorate, decoration=zigzag` without the two keys it
+    // takes to say it: the path is walked with the decoration's own starting
+    // numbers, 10pt of segment and 2.5pt of amplitude. Everything the flag
+    // changes is geometry, so it is read here and applied in `push`.
+    if keys.flag("zigzag", diags) {
+        style.zigzag = true;
+    }
+    // `shadow` is TikZ's `circular drop shadow`, and `shadowscale=` the one key
+    // of it worth writing: the copy is otherwise the style's own numbers
+    // (`libraries/tikzlibraryshadows.code.tex:69-81`). Both are read together so
+    // that either order is the same statement, the way `pattern` and
+    // `patterncolor` are.
+    let scale_key = keys.take("shadowscale");
+    let mut scale = None;
+    let mut bad = false;
+    if let Some(k) = &scale_key {
+        match k.value {
+            Some(Value::Num(n)) if n > 0.0 => scale = Some(n as f32),
+            Some(Value::Num(_)) => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`shadowscale=` 要一个正数：影比原形大多少倍".to_string(),
+                });
+                bad = true;
+            }
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`shadowscale=` 要一个数：影比原形大多少倍".to_string(),
+                });
+                bad = true;
+            }
+        }
+    }
+    let wants = keys.flag("shadow", diags);
+    if wants {
+        style.shadow = Some(scale.unwrap_or(SHADOW_SCALE));
+    } else if let Some(k) = scale_key.filter(|_| !bad) {
+        // TikZ keeps `shadow scale` as a value the style reads when it runs, so
+        // writing it alone leaves the path unshadowed and says nothing. Here it
+        // is refused: a number that changes no drawing is a mistake.
+        diags.push(Diag {
+            line: k.line,
+            col: k.col,
+            msg: "`shadowscale=` 要有 `shadow`：它只说影比原形大多少".to_string(),
+        });
+    }
+    // `fading=` is TikZ's `path fading`: the four straight names of the fadings
+    // library, the four circular ones, or `none`; `fadingangle=` is its `fading
+    // angle`. Both are read here and both are refused where they would change
+    // nothing: a ramp needs a shape to be fitted over, and an angle needs a
+    // straight ramp to turn.
+    let angle_key = keys.take("fadingangle");
+    let mut angle = 0.0;
+    let mut angle_ok = false;
+    if let Some(k) = &angle_key {
+        match k.value {
+            Some(Value::Num(n)) => {
+                angle = n as f32;
+                angle_ok = true;
+            }
+            _ => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`fadingangle=` 要一个角度（度），与 `rotate=` 一样逆时针量"
+                    .to_string(),
+            }),
+        }
+    }
+    match keys.take("fading") {
+        Some(k) => match k.value {
+            Some(Value::Ident(ref word)) if word == "none" => {}
+            Some(Value::Ident(ref word)) => {
+                if let Some(side) = Side::of(word) {
+                    style.fading = Some(Fading::Side { side, angle });
+                } else {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: format!(
+                            "`fading={word}` 不认识；四个方向是 `south` `north` `east` \
+                             `west`（这个方向淡掉），径向的四个要放进引号、照库里的名字\
+                             写：{}；`none` 表示不淡",
+                            RADIAL_NAMES.join("、")
+                        ),
+                    });
+                }
+            }
+            // The circular names of the fadings library hold spaces and end in
+            // a number, so they are written the way the library spells them,
+            // inside quotes — the same treatment an arrow style gets.
+            Some(Value::Str(ref name)) => match radial_fading(name) {
+                Some(fade) => {
+                    // A circular ramp is fitted to the box's two half-axes; a
+                    // turned one would want another ellipse, and no example
+                    // asks for it, so the key is refused instead of ignored.
+                    if let Some(k) = angle_key.filter(|_| angle_ok) {
+                        diags.push(Diag {
+                            line: k.line,
+                            col: k.col,
+                            msg: "`fadingangle=` 只转四个方向词写的那条直坡；径向的淡出\
+                                  铺在框的内接椭圆上，这里不给它转角"
+                                .to_string(),
+                        });
+                    }
+                    style.fading = Some(fade);
+                }
+                None => diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!(
+                        "`fading=\"{name}\"` 不认识；径向的四个名字是 {}",
+                        RADIAL_NAMES.join("、")
+                    ),
+                }),
+            },
+            _ => diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`fading=` 要一个名字：裸词 `south` `north` `east` `west` 或 `none`，\
+                      径向的四个用引号照库里的写法（\"circle with fuzzy edge 15 \
+                      percent\"、\"fuzzy ring 15 percent\"）"
+                    .to_string(),
+            }),
+        },
+        None => {
+            if let Some(k) = angle_key.filter(|_| angle_ok) {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`fadingangle=` 要有 `fading=`：它只说那层淡出往哪边转"
+                        .to_string(),
+                });
+            }
+        }
+    }
+    if let Some(k) = keys.take("opacity") {
+        if let Some(Value::Num(n)) = k.value {
+            let a = n.clamp(0.0, 1.0) as f32;
+            if let Some(c) = style.stroke {
+                style.stroke = Some(Rgba::with_alpha(c.r, c.g, c.b, c.a * a));
+            }
+            if let Some(c) = style.double {
+                style.double = Some(Rgba::with_alpha(c.r, c.g, c.b, c.a * a));
+            }
+            if let Some(p) = style.fill {
+                style.fill = Some(p.fade(a));
+            }
+        } else {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`opacity=` 要一个 0 到 1 的数".to_string(),
+            });
+        }
+    }
+}
+
+/// Widens the gaps of a dash pattern so that the pattern fills the path.
+///
+/// TikZ's `dash expand off` (`tikz.code.tex:154-186`): the dashes keep the
+/// length they were written with and the gaps take up the slack, so the last
+/// dash is a whole one instead of one cut short by the end of the path. `len`
+/// is the path's own length, before the tips are given their share. Both the
+/// pattern and the phase come out changed — the pattern starts one dash in —
+/// and both are what the writer hands to SVG, so nothing downstream has to
+/// know the key was written.
+fn stretched(item: &mut Item, len: f32) {
+    let Some(style) = item.style_mut() else {
+        return;
+    };
+    if !style.dashexpand {
+        return;
+    }
+    let Some(dash) = style.dash else {
+        return;
+    };
+    if let Some((dash, phase)) = dash.stretched(len, style.dashphase) {
+        style.dash = Some(dash);
+        style.dashphase = phase;
+    }
+}
+
+/// The copy a `shadow` draws under a shape, or `None` when nothing casts one.
+///
+/// TikZ's `circular drop shadow` is a preaction: the path is walked again, grown
+/// about the middle of its own bounding box, shifted down and to the right, and
+/// filled with half grey that fades out towards the box's edge
+/// (`libraries/tikzlibraryshadows.code.tex:69-81`). The growth and the shift are
+/// the whole of the geometry, and both are about the box the path covers, not
+/// about a centre the shape was drawn around — which is why a zigzagged circle
+/// casts a shadow of the zigzag.
+///
+/// The face is only read to measure text, and a run of text carries no style to
+/// cast a shadow with, so the built-in one answers every question asked here.
+fn shadow_copy(item: &Item) -> Option<Item> {
+    let scale = item.style()?.shadow?;
+    let b = item_bounds(item, Font::builtin())?;
+    let c = P::new((b.min.x + b.max.x) / 2.0, (b.min.y + b.max.y) / 2.0);
+    // `.3ex` each way, down and right: the values inside `circular drop shadow`,
+    // measured in the default face at the default size.
+    let nudge = 0.3 * Font::builtin().x_height() * 12.0;
+    let at = |p: P| {
+        P::new(
+            c.x + (p.x - c.x) * scale + nudge,
+            c.y + (p.y - c.y) * scale - nudge,
+        )
+    };
+    let style = Style {
+        fill: Some(Paint::Fade(SHADOW_GREY)),
+        ..Style::default()
+    };
+    Some(match item {
+        Item::Line { pts, closed, .. } => Item::Line {
+            pts: pts.iter().map(|p| at(*p)).collect(),
+            closed: *closed,
+            style,
+        },
+        Item::Curve { p0, c1, c2, p3, .. } => Item::Curve {
+            p0: at(*p0),
+            c1: at(*c1),
+            c2: at(*c2),
+            p3: at(*p3),
+            style,
+        },
+        // A uniform growth keeps an arc an arc: its centre moves, its radius
+        // grows, and the two angles are angles.
+        Item::Arc {
+            center,
+            r,
+            from,
+            to,
+            ..
+        } => Item::Arc {
+            center: at(*center),
+            r: r * scale,
+            from: *from,
+            to: *to,
+            style,
+        },
+        Item::Wedge {
+            center,
+            inner,
+            outer,
+            from,
+            to,
+            ..
+        } => Item::Wedge {
+            center: at(*center),
+            inner: inner * scale,
+            outer: outer * scale,
+            from: *from,
+            to: *to,
+            style,
+        },
+        Item::Rect {
+            min, max, radius, ..
+        } => Item::Rect {
+            min: at(*min),
+            max: at(*max),
+            radius: radius * scale,
+            style,
+        },
+        Item::Path { subpaths, .. } => Item::Path {
+            subpaths: subpaths
+                .iter()
+                .map(|sub| Subpath {
+                    start: at(sub.start),
+                    segs: sub
+                        .segs
+                        .iter()
+                        .map(|seg| match seg {
+                            Seg::Line(to) => Seg::Line(at(*to)),
+                            Seg::Curve { c1, c2, to } => Seg::Curve {
+                                c1: at(*c1),
+                                c2: at(*c2),
+                                to: at(*to),
+                            },
+                        })
+                        .collect(),
+                    closed: sub.closed,
+                })
+                .collect(),
+            style,
+        },
+        Item::Circle { center, r, .. } => Item::Circle {
+            center: at(*center),
+            r: r * scale,
+            style,
+        },
+        Item::Ellipse { center, rx, ry, .. } => Item::Ellipse {
+            center: at(*center),
+            rx: rx * scale,
+            ry: ry * scale,
+            style,
+        },
+        // Everything else draws no path: `Item::style` has already turned away
+        // the runs of text and the clips, and a point is a place, not a shape.
+        Item::Text { .. }
+        | Item::Math { .. }
+        | Item::Point { .. }
+        | Item::Clip { .. } => {
+            return None;
+        }
+    })
+}
+
+/// Replaces a path with the saw-tooth `zigzag` would put in its place.
+///
+/// The decoration is not a second drawing laid over the first: TikZ hands the
+/// decorated path to the renderer in place of the original, so the stroke, the
+/// paint and the tips all land on the teeth. That is why this turns the item
+/// into a `Line` of the walked points and keeps the style, rather than emitting
+/// a second item. A path of no length keeps its own geometry: there is no
+/// direction along it for a tooth to stand on.
+fn zigzagged(item: Item) -> Item {
+    let Some(style) = item.style().copied() else {
+        return item;
+    };
+    if !style.zigzag {
+        return item;
+    }
+    let Some(path) = geom::resolve(&item) else {
+        return item;
+    };
+    let Some(pts) = geom::zigzag(&path, ZIGZAG_SEG, ZIGZAG_AMP) else {
+        return item;
+    };
+    Item::Line {
+        pts,
+        closed: path.closed,
+        style,
+    }
+}
+
+/// Gives up the end of a path that an open arrow tip would leave visible.
+///
+/// TikZ shortens every path that carries a tip; here only the paths where it
+/// shows are shortened. A filled head covers the end of the line, so moving it
+/// would change the `d` string and not the picture, and the goldens rest on
+/// that string; an open head is hollow, and a line running through it up to the
+/// tip is a different drawing. A cap wears the line's own width, so the stroke
+/// has to stop under it or its round cap pokes out. `length - inset` is how much
+/// TikZ gives up for an open tip and the cap's own length for a cap, and the
+/// same amount is taken here, along the end's own tangent (TikZ's `quick`).
+///
+/// A tip longer than the last segment stops at that segment's far point: TikZ
+/// eats whole segments and warns, which is a second pass this does not do.
+fn shortened(mut item: Item) -> Item {
+    // The path's own length, before the tips are given their share: that is
+    // the length TikZ measures the dash pattern against, so a dashed line
+    // wearing a tip keeps the pattern it would have had without one.
+    let len = geom::resolve(&item).map_or(0.0, |p| geom::length(&p));
+    stretched(&mut item, len);
+    let (style, closed) = match &item {
+        Item::Line { style, closed, .. } => (*style, *closed),
+        Item::Curve { style, .. } => (*style, false),
+        Item::Arc { style, .. } => (*style, false),
+        Item::Path { style, subpaths } => (*style, subpaths.iter().any(|s| s.closed)),
+        _ => return item,
+    };
+    if closed || matches!(style.arrow, Arrow::No) {
+        return item;
+    }
+    // A path with no length has nothing to give up — cutting it would only move
+    // an arc's angles — and `tips=` can drop the heads altogether; either way
+    // the geometry stays exactly as written.
+    if len <= 0.0 || !style.heads_drawn(len) {
+        return item;
+    }
+    let (start, end) = tips::shortening(&style.heads, style.arrow, style.width);
+    if start <= 0.0 && end <= 0.0 {
+        return item;
+    }
+    // Two ways to give up the last few pixels. Following the curve leaves a
+    // piece of the same cubic, which is what the tips are measured against and
+    // what every curved end here did before `quick` was read: it is the
+    // `bending` library's way (`pgfmanual-en-tikz-arrows.tex:1155-1160`).
+    // Along the tangent is TikZ's cheaper one, and it does reshape the rest of
+    // the curve — the manual calls that "much sharper curvature near its end"
+    // (`:1093-1113`) — so it only happens where `quick` was written.
+    let quick_start = style.heads.cuts_quickly(Arrow::Start);
+    let quick_end = style.heads.cuts_quickly(Arrow::End);
+    match &mut item {
+        Item::Line { pts, .. } => {
+            let n = pts.len();
+            if n >= 2 {
+                if end > 0.0 {
+                    pts[n - 1] = towards(pts[n - 1], pts[n - 2], end);
+                }
+                if start > 0.0 {
+                    pts[0] = towards(pts[0], pts[1], start);
+                }
+            }
+        }
+        Item::Curve { p0, c1, c2, p3, .. } => {
+            let (mut a, mut b, mut c, mut d) = (*p0, *c1, *c2, *p3);
+            if end > 0.0 {
+                if quick_end {
+                    // The end slides back along the line to the second support
+                    // point, which is the tangent at the end; the supports stay
+                    // where they were, so the tangent keeps its direction and
+                    // the curve inside them bends a little more.
+                    d = towards(d, c, end);
+                } else {
+                    (a, b, c, d) = geom::sub_cubic(a, b, c, d, end, true);
+                }
+            }
+            if start > 0.0 {
+                if quick_start {
+                    a = towards(a, b, start);
+                } else {
+                    (a, b, c, d) = geom::sub_cubic(a, b, c, d, start, false);
+                }
+            }
+            *p0 = a;
+            *c1 = b;
+            *c2 = c;
+            *p3 = d;
+        }
+        Item::Arc {
+            r,
+            from,
+            to,
+            style: arc_style,
+            ..
+        } => {
+            // An arc's end can only move along the circle it is already on, so
+            // there is no tangent to slide it down: a `quick` here cuts the way
+            // it always did, and the writer is told so by the flag going away.
+            arc_style.heads.quick_start = false;
+            arc_style.heads.quick_end = false;
+            if *r > 0.0 {
+                let sign = if *to < *from { -1.0 } else { 1.0 };
+                if start > 0.0 {
+                    *from += sign * (start / *r).to_degrees();
+                }
+                if end > 0.0 {
+                    *to -= sign * (end / *r).to_degrees();
+                }
+                // An arc that swallows itself would be drawn backwards; leave a
+                // thousandth of a degree rather than flip the sweep.
+                if (*to - *from).abs() < 1e-3 {
+                    *to = *from + sign * 1e-3;
+                }
+            }
+        }
+        Item::Path { subpaths, .. } => {
+            let n = subpaths.len();
+            if n == 0 {
+                return item;
+            }
+            if end > 0.0 {
+                let last = &mut subpaths[n - 1];
+                let segs = last.segs.len();
+                if segs > 0 {
+                    let prev = if segs >= 2 {
+                        seg_end(&last.start, &last.segs[segs - 2])
+                    } else {
+                        last.start
+                    };
+                    cut_end(&mut last.segs[segs - 1], prev, end, quick_end);
+                }
+            }
+            if start > 0.0 {
+                let first = &mut subpaths[0];
+                if !first.segs.is_empty() {
+                    let first_end = seg_end(&first.start, &first.segs[0]);
+                    first.start = cut_start(
+                        first.start,
+                        &mut first.segs[0],
+                        first_end,
+                        start,
+                        quick_start,
+                    );
+                }
+            }
+        }
+        _ => {}
+    }
+    item
+}
+
+/// Where a segment ends, given where it starts.
+fn seg_end(_from: &P, seg: &Seg) -> P {
+    match seg {
+        Seg::Line(to) => *to,
+        Seg::Curve { to, .. } => *to,
+    }
+}
+
+/// The point `d` along the way from `from` to `towards`, stopping short of it.
+fn towards(from: P, towards: P, d: f32) -> P {
+    let (dx, dy) = (towards.x - from.x, towards.y - from.y);
+    let len = dx.hypot(dy);
+    if len < 1e-6 {
+        return from;
+    }
+    let d = d.min(len * 0.999);
+    P::new(from.x + dx / len * d, from.y + dy / len * d)
+}
+
+/// Pulls a path segment's end back by `d`, keeping its end tangent.
+///
+/// The end follows the curve unless `quick` says to slide it along the tangent,
+/// which is the same two answers a lone cubic gets above.
+fn cut_end(seg: &mut Seg, prev: P, d: f32, quick: bool) {
+    match seg {
+        Seg::Line(to) => *to = towards(*to, prev, d),
+        Seg::Curve { c1, c2, to } => {
+            if quick {
+                *to = towards(*to, *c2, d);
+                return;
+            }
+            let (_, b, c, e) = geom::sub_cubic(prev, *c1, *c2, *to, d, true);
+            *c1 = b;
+            *c2 = c;
+            *to = e;
+        }
+    }
+}
+
+/// The same at the start of the path, which is the item's own point.
+fn cut_start(p: P, seg: &mut Seg, to: P, d: f32, quick: bool) -> P {
+    match seg {
+        Seg::Line(..) => towards(p, to, d),
+        Seg::Curve { c1, c2, .. } => {
+            if quick {
+                return towards(p, *c1, d);
+            }
+            let (a, b, c, _) = geom::sub_cubic(p, *c1, *c2, to, d, false);
+            *c1 = b;
+            *c2 = c;
+            a
+        }
+    }
 }
 
 impl Compiler {
@@ -958,24 +4551,6 @@ impl Compiler {
         inner.then(xf)
     }
 
-    /// The `corner=` a stroke statement will be drawn with, read without
-    /// reporting anything: the collect pass runs before diagnostics are worth
-    /// raising, and the emit pass repeats the reading with a voice.
-    ///
-    /// A corner may come from a `style=`, so the style chain is followed here as
-    /// well — first match wins, the same order `Keys::take` uses, or a label on
-    /// the path would sit on a line the figure does not draw.
-    fn silent_corner(&self, keys: &[Key]) -> Corners {
-        let Some(k) = self.key_in(keys, "corner", 0) else {
-            return Corners::All(0.0);
-        };
-        match k.value.as_ref().and_then(numbers_of) {
-            Some(nums) if nums.len() == 1 => Corners::All(nums[0].max(0.0)),
-            Some(nums) => Corners::Each(nums.into_iter().map(|d| d.max(0.0)).collect()),
-            None => Corners::All(0.0),
-        }
-    }
-
     /// One key, read through `style=` chains, without a word about a bad value.
     fn num_in(&self, keys: &[Key], name: &str, depth: usize) -> Option<f32> {
         self.key_in(keys, name, depth).and_then(|k| match k.value {
@@ -1076,315 +4651,6 @@ impl Compiler {
             }
         }
         self.ink_upto = self.items.len();
-    }
-
-    /// A coordinate, or `None` when it names something not collected yet. Silent:
-    /// this pass runs before the tables are complete, so a miss is either a later
-    /// round's job or the emit pass's error to report.
-    fn silent_point(&self, c: &Coord, xf: Xf) -> Option<P> {
-        match c {
-            Coord::Abs(x, y) => Some(xf.apply(P::new(*x, *y))),
-            Coord::Polar { angle, radius } => Some(xf.apply(polar(*angle, *radius))),
-            Coord::Named(n) => self.names.get(n).map(Place::at),
-            Coord::Anchor { name, anchor } => {
-                self.names.get(name).and_then(|place| match place {
-                    Place::Shape(s) => s.anchor(anchor),
-                    Place::Point(_) => None,
-                })
-            }
-            Coord::OnPath { name, t } => self
-                .paths
-                .get(name)
-                .and_then(|p| geom::at(p, *t))
-                .map(|h| h.p),
-            Coord::Derived { .. } => Some(xf.apply(self.silent_local(c, xf)?)),
-            Coord::Aside { .. } => Some(xf.apply(self.silent_local(c, xf)?)),
-            Coord::Shift { .. } => Some(xf.apply(self.silent_local(c, xf)?)),
-            // A step is measured from the point before it, which only a path
-            // knows. The emit pass says so; here it is simply not a place yet.
-            Coord::Rel { .. } => None,
-            Coord::Turn { .. } => None,
-        }
-    }
-
-    /// Where a relative placement starts, in world space: one of the named
-    /// shape's anchors when the coordinate names one, otherwise the edge in
-    /// that direction, or the named point itself when it is not a shape.
-    /// Callers pull the result back into their own frame before stepping along
-    /// `dir`, so a turned group turns the step with it.
-    ///
-    /// The direction has to be turned first: `dir` is written in the
-    /// statement's frame, and the shape's border is a question about the world.
-    /// An anchor needs no turning — it is already a place on the page.
-    fn aside_edge(
-        &self,
-        base: &str,
-        anchor: Option<&str>,
-        dir: (i8, i8),
-        xf: Xf,
-    ) -> Option<P> {
-        let place = self.place_of(base)?;
-        if let Some(word) = anchor {
-            return match place {
-                Place::Shape(s) => s.anchor(word),
-                Place::Point(_) => None,
-            };
-        }
-        let (dx, dy) = {
-            let here = xf.apply(P::new(0.0, 0.0));
-            let step = xf.apply(P::new(f32::from(dir.0), f32::from(dir.1)));
-            (step.x - here.x, step.y - here.y)
-        };
-        match place {
-            Place::Shape(s) => Some(s.step_edge((dx, dy))),
-            Place::Point(p) => Some(p),
-        }
-    }
-
-    /// A step taken as a displacement. `(1, 0)` is one pixel along this frame's
-    /// own x, and `(30:60)` is sixty along its ray at 30°, so a group that is
-    /// turned turns the step with it.
-    fn silent_step(&self, c: &Coord, xf: Xf) -> Option<P> {
-        match c {
-            Coord::Abs(x, y) => Some(xf.vector(P::new(*x, *y))),
-            Coord::Polar { angle, radius } => Some(xf.vector(polar(*angle, *radius))),
-            // A moved coordinate is still a step, so `++([shift=…] 1, 0)` works.
-            Coord::Shift { by, at } => {
-                let a = self.silent_step(at, xf)?;
-                let b = self.silent_step(by, xf)?;
-                Some(P::new(a.x + b.x, a.y + b.y))
-            }
-            _ => None,
-        }
-    }
-
-    /// The same step before the frame is applied: the two parts of `shift=`
-    /// add up in the statement's own axes.
-    fn silent_step_local(&self, c: &Coord) -> Option<P> {
-        match c {
-            Coord::Abs(x, y) => Some(P::new(*x, *y)),
-            Coord::Polar { angle, radius } => Some(polar(*angle, *radius)),
-            Coord::Shift { by, at } => {
-                let a = self.silent_step_local(at)?;
-                let b = self.silent_step_local(by)?;
-                Some(P::new(a.x + b.x, a.y + b.y))
-            }
-            _ => None,
-        }
-    }
-
-    /// A coordinate, with `++` and `+` measured from the point before it.
-    fn silent_follow(&self, c: &Coord, xf: Xf, base: P) -> Option<P> {
-        match c {
-            Coord::Rel { step, .. } => {
-                let off = self.silent_step(step, xf)?;
-                Some(P::new(base.x + off.x, base.y + off.y))
-            }
-            _ => self.silent_point(c, xf),
-        }
-    }
-
-    /// A `line`'s points in order. A step needs a point in front of it, so the
-    /// first point of a path has to be a place — or a `turn`, which starts at
-    /// the end of the previous stroke and steps on from there.
-    ///
-    /// The second half of the answer says whether that opening point was
-    /// prepended: the previous end is where the line begins, so the first
-    /// written `turn` is its second vertex, not its first.
-    fn silent_run(
-        &self,
-        pts: &[Coord],
-        xf: Xf,
-        carry: Option<Carry>,
-    ) -> Option<(Vec<P>, bool)> {
-        let opening = matches!(pts.first(), Some(Coord::Turn { .. })) && carry.is_some();
-        let mut out = Vec::with_capacity(pts.len() + usize::from(opening));
-        if let Some(carry) = carry.filter(|_| opening) {
-            out.push(carry.end);
-        }
-        let mut base: Option<P> = None;
-        let mut first = true;
-        for c in pts {
-            let p = match c {
-                Coord::Turn { step } if first => turned_from(step, xf, carry).ok()?,
-                Coord::Turn { step } => turned_at(step, xf, &out).ok()?,
-                _ => match base {
-                    Some(b) => self.silent_follow(c, xf, b)?,
-                    None if matches!(c, Coord::Rel { .. }) => return None,
-                    None => self.silent_point(c, xf)?,
-                },
-            };
-            out.push(p);
-            if advances(c) {
-                base = Some(p);
-            }
-            first = false;
-        }
-        Some((out, opening))
-    }
-
-    /// A `curve`'s points, four for the first cubic and three per later one.
-    /// The rules are TikZ's, and they are not the path's: a relative first
-    /// control point measures from that cubic's start, a relative second
-    /// control point from its end, and a relative end from its start
-    /// (`pgfmanual-en-tikz-coordinates.tex:945`). Each later cubic starts where
-    /// the previous one ended, so it adds only its two controls and its end.
-    ///
-    /// A `turn` in one of those three positions reads the piece arriving at the
-    /// cubic's start, and all three of them read the same one.
-    fn silent_curve(
-        &self,
-        pts: &[Coord],
-        xf: Xf,
-        carry: Option<Carry>,
-    ) -> Option<Vec<P>> {
-        let p0 = match &pts[0] {
-            Coord::Rel { .. } | Coord::Turn { .. } => return None,
-            c => self.silent_point(c, xf)?,
-        };
-        let mut out = vec![p0];
-        let mut from = p0;
-        for seg in pts[1..].chunks_exact(3) {
-            let dir = turn_dir(&out, carry);
-            let p3 = self.cubic_point(&seg[2], xf, from, from, dir)?;
-            let c1 = self.cubic_point(&seg[0], xf, from, from, dir)?;
-            let c2 = self.cubic_point(&seg[1], xf, from, p3, dir)?;
-            out.extend([c1, c2, p3]);
-            from = p3;
-        }
-        Some(out)
-    }
-
-    /// One coordinate of a cubic, silently. `start` is where the cubic begins,
-    /// which is what a `turn` steps out from; `base` is what a `+` or `++`
-    /// measures from, and the second control point measures from the cubic's
-    /// end instead. A `turn` with `dir` of `None` has nothing to turn against.
-    fn cubic_point(
-        &self,
-        c: &Coord,
-        xf: Xf,
-        start: P,
-        base: P,
-        dir: Option<(f32, f32)>,
-    ) -> Option<P> {
-        match c {
-            Coord::Turn { step } => turned_along(step, xf, dir?, start).ok(),
-            _ => self.silent_follow(c, xf, base),
-        }
-    }
-
-    /// A `spline`'s points in order. The first is a place; every later one may
-    /// be a step from the one before it, the `+` / `++` a `line` also reads.
-    fn silent_spline(&self, pts: &[Coord], xf: Xf) -> Option<Vec<P>> {
-        let first = match &pts[0] {
-            Coord::Rel { .. } => return None,
-            c => self.silent_point(c, xf)?,
-        };
-        let mut out = Vec::with_capacity(pts.len());
-        out.push(first);
-        for c in &pts[1..] {
-            let before = *out.last().expect("the first point");
-            out.push(self.silent_follow(c, xf, before)?);
-        }
-        Some(out)
-    }
-
-    /// Where a shape's own `rotate=` turns it: the coordinate written after its
-    /// name — the point `anchor=` hangs the frame from — or the middle of the
-    /// frame when the statement wrote no single point.
-    ///
-    /// Two loose corners and a `fit` box have no such point, so they turn about
-    /// their own middle. TikZ's `rotate` is a path option and turns about the
-    /// coordinate origin; a statement here has no origin to turn about, and a
-    /// box that flew across the page would not be what an author wrote it for
-    /// (`docs/DESIGN.md`).
-    ///
-    /// The point is read silently: the shape's own reader will say what is wrong
-    /// with a coordinate it cannot resolve, and saying it twice would be two
-    /// diagnostics for one mistake.
-    fn pivot_of(&self, pts: &[Coord], fit: bool, xf: Xf, mid: P) -> P {
-        match pts {
-            [one] if !fit => self.silent_local(one, xf).unwrap_or(mid),
-            _ => mid,
-        }
-    }
-
-    /// The same coordinate, in the frame the operators work in. A name holds a
-    /// world point, so it is pulled back through `xf` before its x or its y is
-    /// borrowed; a literal pair was written in this frame already.
-    fn silent_local(&self, c: &Coord, xf: Xf) -> Option<P> {
-        match c {
-            Coord::Abs(x, y) => Some(P::new(*x, *y)),
-            Coord::Polar { angle, radius } => Some(polar(*angle, *radius)),
-            Coord::Named(n) => self.names.get(n).map(|p| xf.unapply(p.at())),
-            Coord::Anchor { name, anchor } => self
-                .names
-                .get(name)
-                .and_then(|place| match place {
-                    Place::Shape(s) => s.anchor(anchor),
-                    Place::Point(_) => None,
-                })
-                .map(|p| xf.unapply(p)),
-            Coord::OnPath { name, t } => self
-                .paths
-                .get(name)
-                .and_then(|p| geom::at(p, *t))
-                .map(|h| xf.unapply(h.p)),
-            // Off the shape's edge, then `dist` further in this frame's own
-            // axes — which is what makes `(w1 below 42)` follow a turned group.
-            // A written pair keeps one number per axis; a single number is a
-            // distance along the way, so a corner splits it (`Walk::axes`).
-            Coord::Aside {
-                base,
-                anchor,
-                dir,
-                dist,
-            } => {
-                let edge =
-                    xf.unapply(self.aside_edge(base, anchor.as_deref(), *dir, xf)?);
-                let (dx, dy) = dist.axes(*dir);
-                Some(P::new(
-                    edge.x + f32::from(dir.0) * dx,
-                    edge.y + f32::from(dir.1) * dy,
-                ))
-            }
-            Coord::Rel { .. } => None,
-            Coord::Turn { .. } => None,
-            Coord::Shift { by, at } => {
-                let p = self.silent_local(at, xf)?;
-                let off = self.silent_step_local(by)?;
-                Some(P::new(p.x + off.x, p.y + off.y))
-            }
-            Coord::Derived { base, ops } => {
-                let mut p = self.silent_local(base, xf)?;
-                for op in ops {
-                    p = self.silent_op(op, p, xf)?;
-                }
-                Some(p)
-            }
-        }
-    }
-
-    fn silent_op(&self, op: &parse::Op, p: P, xf: Xf) -> Option<P> {
-        Some(match op {
-            parse::Op::Across(c) => {
-                let o = self.silent_local(c, xf)?;
-                P::new(o.x, p.y)
-            }
-            parse::Op::Down(c) => {
-                let o = self.silent_local(c, xf)?;
-                P::new(p.x, o.y)
-            }
-            parse::Op::Offset(dx, dy) => P::new(p.x + dx, p.y + dy),
-            parse::Op::Along { step, turn, to } => {
-                along(p, self.silent_local(to, xf)?, *step, *turn)?
-            }
-            parse::Op::Foot { through, onto } => {
-                let a = self.silent_local(through, xf)?;
-                let c = self.silent_local(onto, xf)?;
-                foot(p, a, c)?
-            }
-        })
     }
 
     /// The shape a stroke statement draws, with a thrown-away style: geometry
@@ -3738,98 +7004,6 @@ impl Compiler {
         }
     }
 
-    /// The one path a `curve` draws: one cubic for four points, and a chain of
-    /// cubics joined at their ends when more were written. Only the outer ends
-    /// are pulled to a named shape's border; the joins stay where they were
-    /// written. A chain is one `Item::Path`, so the writer joins the segments
-    /// with the stroke's `join` instead of capping each one separately.
-    fn curve_item(&self, written: &[Coord], pts: &[P], style: Style) -> Item {
-        let mut pts = pts.to_vec();
-        let last = pts.len() - 1;
-        pts[0] = self.border_of(&written[0], pts[0], pts[1]);
-        // The last point is index 3 of the last cubic: `n` cubics lay out as
-        // start, then three points each, so the end sits at 3n.
-        pts[last] = self.border_of(&written[last], pts[last], pts[last - 1]);
-        if pts.len() == 4 {
-            return Item::Curve {
-                p0: pts[0],
-                c1: pts[1],
-                c2: pts[2],
-                p3: pts[3],
-                style,
-            };
-        }
-        let segs = pts[1..]
-            .chunks_exact(3)
-            .map(|s| Seg::Curve {
-                c1: s[0],
-                c2: s[1],
-                to: s[2],
-            })
-            .collect();
-        Item::path(pts[0], segs, false, style)
-    }
-
-    /// The one path a `spline` draws: a cubic between each pair of points, its
-    /// two ends pulled to the border of the shape they name.
-    ///
-    /// An end is pulled toward the point next to it, which is what a `line`'s
-    /// ends do too, and the curve is then built through the pulled ends. The
-    /// curve therefore leaves the shape along the ray it was cut on, and the
-    /// next point stays where it was written: moving the control points of the
-    /// untrimmed curve instead would either hook back into the shape or fold the
-    /// last segment over itself.
-    ///
-    /// A closed spline has no ends to pull: the first point is a point of the
-    /// curve like every other, and the ring is cut nowhere. Its last segment is
-    /// the one that returns to the first point, so the item carries `n` cubics
-    /// and `closed` — the `Z` the backends add behind them is the zero-length
-    /// closing line, which only tells them the stroke has no ends.
-    fn spline_item(
-        &self,
-        written: &[Coord],
-        pts: &[P],
-        closed: bool,
-        style: Style,
-    ) -> Item {
-        let mut pts = pts.to_vec();
-        if !closed {
-            let last = pts.len() - 1;
-            pts[0] = self.border_of(&written[0], pts[0], pts[1]);
-            pts[last] = self.border_of(&written[last], pts[last], pts[last - 1]);
-        }
-        Item::path(pts[0], spline_segs(&pts, closed), closed, style)
-    }
-
-    /// Pulls each end of a path that names a shape to that shape's border.
-    ///
-    /// `toward` is the point the end is pulled along the ray to, so it has to be
-    /// the *next thing on the path*, not the next written coordinate: a `|-` or
-    /// `-|` step leaves at right angles, and pulling along the chord instead
-    /// would put the end on the wrong side of the shape.
-    fn trim_ends(&self, pts: &[P], written: &[Coord], steps: &[Leg]) -> Vec<P> {
-        let mut out = pts.to_vec();
-        if pts.len() < 2 {
-            return out;
-        }
-        let last = pts.len() - 1;
-        let head =
-            corner_of(pts[0], pts[1], steps.first().copied().unwrap_or(Leg::Line));
-        // The end is pulled from the last thing on the path, which is the corner
-        // when the last step turns and the point before it when it does not.
-        // `corner_of` would answer the end itself in the second case, and a ray
-        // toward a point is no direction at all.
-        let tail = match steps.last() {
-            Some(leg @ (Leg::Across | Leg::Down)) => {
-                corner_of(pts[last - 1], pts[last], *leg)
-            }
-            _ => pts[last - 1],
-        };
-        out[0] = self.border_of(&written[0], pts[0], head);
-        out[last] = self.border_of(&written[last], pts[last], tail);
-        out
-    }
-
     /// The shape a coordinate names, if it names one rather than a point.
     ///
     /// Returned by value because one of the two answers — `ink` — is built from
@@ -3855,480 +7029,6 @@ impl Compiler {
         } else {
             format!("没有叫 `{name}` 的点")
         }
-    }
-
-    fn point(&mut self, c: &Coord, xf: Xf, line: u32) -> P {
-        match c {
-            Coord::Abs(x, y) => xf.apply(P::new(*x, *y)),
-            Coord::Polar { angle, radius } => xf.apply(polar(*angle, *radius)),
-            Coord::Named(name) => match self.place_of(name) {
-                Some(place) => place.at(),
-                None => {
-                    self.diags.push(Diag {
-                        line,
-                        col: 1,
-                        msg: self.no_place(name),
-                    });
-                    P::new(0.0, 0.0)
-                }
-            },
-            Coord::Anchor { name, anchor } => self.anchor_at(name, anchor, line),
-            Coord::OnPath { name, t } => match self.on_path(name, *t, line) {
-                Some(hit) => hit.p,
-                None => P::new(0.0, 0.0),
-            },
-            // The operators work where the author wrote the numbers, so the whole
-            // chain is computed in the statement's own frame and then placed —
-            // which is why `(o -| p)` inside a turned group turns with it.
-            Coord::Derived { base, ops } => {
-                let mut p = self.local_point(base, xf, line);
-                for op in ops {
-                    p = match op {
-                        parse::Op::Across(c) => {
-                            let o = self.local_point(c, xf, line);
-                            P::new(o.x, p.y)
-                        }
-                        parse::Op::Down(c) => {
-                            let o = self.local_point(c, xf, line);
-                            P::new(p.x, o.y)
-                        }
-                        parse::Op::Offset(dx, dy) => P::new(p.x + dx, p.y + dy),
-                        parse::Op::Along { step, turn, to } => {
-                            let o = self.local_point(to, xf, line);
-                            match along(p, o, *step, *turn) {
-                                Some(q) => q,
-                                None => {
-                                    self.diags.push(Diag {
-                                        line,
-                                        col: 1,
-                                        msg: "`!…!` 要一个方向，可是链的起点与那个点是同一个点"
-                                            .to_string(),
-                                    });
-                                    p
-                                }
-                            }
-                        }
-                        parse::Op::Foot { through, onto } => {
-                            let a = self.local_point(through, xf, line);
-                            let c = self.local_point(onto, xf, line);
-                            match foot(p, a, c) {
-                                Some(q) => q,
-                                None => {
-                                    self.diags.push(Diag {
-                                        line,
-                                        col: 1,
-                                        msg: "投影片要一条线，可是它的两端是同一个点——\
-                                              没有方向可投"
-                                            .to_string(),
-                                    });
-                                    p
-                                }
-                            }
-                        }
-                    };
-                }
-                xf.apply(p)
-            }
-            Coord::Aside { .. } => xf.apply(self.local_point(c, xf, line)),
-            Coord::Shift { .. } => xf.apply(self.local_point(c, xf, line)),
-            Coord::Rel { .. } => self.rel_here(line),
-            Coord::Turn { .. } => self.turn_here(line),
-        }
-    }
-
-    /// A `spline`'s points, with the two mistakes only a spline can make said
-    /// out loud: a first point that is a step, and the same point twice.
-    ///
-    /// Two equal neighbours are refused because there is no cubic between them
-    /// to draw: the control points collapse onto the point itself, and the
-    /// stretch the author asked for is gone. A near miss is left alone — it
-    /// draws, small, and the figure is the author's.
-    fn spline_points(
-        &mut self,
-        pts: &[Coord],
-        xf: Xf,
-        closed: bool,
-        line: u32,
-    ) -> Option<Vec<P>> {
-        let first = match &pts[0] {
-            Coord::Rel { .. } => {
-                self.diags.push(Diag {
-                    line,
-                    col: 1,
-                    msg: "`spline` 的第一个点是一个地方：`++` 与 `+` 量的是前一个点，\
-                          这一句里它前面还没有点"
-                        .to_string(),
-                });
-                return None;
-            }
-            c => self.point(c, xf, line),
-        };
-        let mut out = vec![first];
-        for c in &pts[1..] {
-            let before = *out.last().expect("the first point");
-            let p = self.follow(c, xf, before, line);
-            if p.x == before.x && p.y == before.y {
-                self.diags.push(Diag {
-                    line,
-                    col: 1,
-                    msg: format!(
-                        "`spline` 相邻两个点都在 ({}, {})：穿过同一个点两次，中间没有一段\
-                         可画",
-                        fmt_num(p.x),
-                        fmt_num(p.y)
-                    ),
-                });
-                return None;
-            }
-            out.push(p);
-        }
-        // The seam is a pair like any other once `close` is written: the last
-        // point walks back to the first by one more cubic, and two points on one
-        // spot leave nothing for it to pass through.
-        if closed
-            && let (Some(last), Some(first)) = (out.last(), out.first())
-            && last.x == first.x
-            && last.y == first.y
-        {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: format!(
-                    "`spline` 的首尾两点都在 ({}, {})：`close` 那一段没有东西可画，\
-                     去掉一个点或去掉 `close`",
-                    fmt_num(first.x),
-                    fmt_num(first.y)
-                ),
-            });
-            return None;
-        }
-        Some(out)
-    }
-
-    /// A `++` or `+` where no path runs. It names a step, and a step needs the
-    /// point written before it, so outside `line`, `curve` and `bend` there is
-    /// nothing for it to be measured from.
-    fn rel_here(&mut self, line: u32) -> P {
-        self.diags.push(Diag {
-            line,
-            col: 1,
-            msg: "`++` 与 `+` 量的是前一个点，这里没有：它们只写在 `line`、`curve`、\
-                  `bend` 的坐标位置"
-                .to_string(),
-        });
-        P::new(0.0, 0.0)
-    }
-
-    /// A `turn` where no segment has been walked. It needs either the end of
-    /// the statement before, or two points written before it, and only a `line`
-    /// and a `curve` have either.
-    fn turn_here(&mut self, line: u32) -> P {
-        self.diags.push(Diag {
-            line,
-            col: 1,
-            msg: "`turn` 顺着刚走过那一截的朝向转，这里没有那一截：它只写在 `line` 的\
-                  坐标位置与 `curve` 的控制点上——写在 `line` 的第一个点时接上一条语句，\
-                  之后要前面至少有两个点"
-                .to_string(),
-        });
-        P::new(0.0, 0.0)
-    }
-
-    /// A coordinate, with `++` and `+` measured from the point before it.
-    fn follow(&mut self, c: &Coord, xf: Xf, base: P, line: u32) -> P {
-        match c {
-            Coord::Rel { step, .. } => match self.silent_step(step, xf) {
-                Some(off) => P::new(base.x + off.x, base.y + off.y),
-                None => {
-                    self.diags.push(Diag {
-                        line,
-                        col: 1,
-                        msg: "相对坐标的步子写一对数或一个角度，如 `++(1, 0)`、`+(30: 60)`"
-                            .to_string(),
-                    });
-                    base
-                }
-            },
-            _ => self.point(c, xf, line),
-        }
-    }
-
-    /// A `line`'s points in order, with the same rule as `silent_run`: the
-    /// second half says whether the previous end was prepended.
-    fn run(&mut self, pts: &[Coord], xf: Xf, line: u32) -> (Vec<P>, bool) {
-        let opening =
-            matches!(pts.first(), Some(Coord::Turn { .. })) && self.carry.is_some();
-        let mut out = Vec::with_capacity(pts.len() + usize::from(opening));
-        if let Some(carry) = self.carry.filter(|_| opening) {
-            out.push(carry.end);
-        }
-        let mut base: Option<P> = None;
-        let mut first = true;
-        for c in pts {
-            let p = match c {
-                // The first coordinate of a statement is where a `turn` meets
-                // the statement before it; after that, it reads the two points
-                // written in this `line`.
-                Coord::Turn { step } if first => {
-                    match turned_from(step, xf, self.carry) {
-                        Ok(p) => p,
-                        Err(miss) => {
-                            self.diags.push(Diag {
-                                line,
-                                col: 1,
-                                msg: miss.text(),
-                            });
-                            out.last().copied().unwrap_or(P::new(0.0, 0.0))
-                        }
-                    }
-                }
-                // `turn` reads the two points before it, not one, so it is
-                // settled here rather than in `follow`.
-                Coord::Turn { step } => match turned_at(step, xf, &out) {
-                    Ok(p) => p,
-                    Err(miss) => {
-                        self.diags.push(Diag {
-                            line,
-                            col: 1,
-                            msg: miss.text(),
-                        });
-                        out.last().copied().unwrap_or(P::new(0.0, 0.0))
-                    }
-                },
-                _ => match base {
-                    Some(b) => self.follow(c, xf, b, line),
-                    None if matches!(c, Coord::Rel { .. }) => self.rel_here(line),
-                    None => self.point(c, xf, line),
-                },
-            };
-            out.push(p);
-            if advances(c) {
-                base = Some(p);
-            }
-            first = false;
-        }
-        (out, opening)
-    }
-
-    /// A `curve`'s points, with the same rule as `silent_curve`.
-    fn curve_points(&mut self, pts: &[Coord], xf: Xf, line: u32) -> Vec<P> {
-        let p0 = match &pts[0] {
-            Coord::Rel { .. } => self.rel_here(line),
-            Coord::Turn { .. } => {
-                self.diags.push(Diag {
-                    line,
-                    col: 1,
-                    msg: "`curve` 的第一个点是一个地方：`turn` 只写在控制点上，\
-                          它读的是接上来的那一截"
-                        .to_string(),
-                });
-                P::new(0.0, 0.0)
-            }
-            c => self.point(c, xf, line),
-        };
-        let mut out = vec![p0];
-        let mut from = p0;
-        for seg in pts[1..].chunks_exact(3) {
-            let dir = turn_dir(&out, self.carry);
-            let p3 = self.cubic_here(&seg[2], xf, from, from, dir, line);
-            let c1 = self.cubic_here(&seg[0], xf, from, from, dir, line);
-            let c2 = self.cubic_here(&seg[1], xf, from, p3, dir, line);
-            out.extend([c1, c2, p3]);
-            from = p3;
-        }
-        out
-    }
-
-    /// One coordinate of a cubic, saying what went wrong with a `turn` that has
-    /// nothing to turn against. `start` and `base` as in [`Compiler::cubic_point`].
-    fn cubic_here(
-        &mut self,
-        c: &Coord,
-        xf: Xf,
-        start: P,
-        base: P,
-        dir: Option<(f32, f32)>,
-        line: u32,
-    ) -> P {
-        let Coord::Turn { step } = c else {
-            return self.follow(c, xf, base, line);
-        };
-        let turned =
-            dir.map_or(Err(TurnMiss::NoEnd), |d| turned_along(step, xf, d, start));
-        match turned {
-            Ok(p) => p,
-            Err(miss) => {
-                self.diags.push(Diag {
-                    line,
-                    col: 1,
-                    msg: miss.text(),
-                });
-                base
-            }
-        }
-    }
-
-    /// One operator's right-hand side, in the frame the operators work in, with
-    /// the missing-name errors reported at the statement.
-    /// A step read in the statement's own frame, for `shift=`.
-    fn local_step(&mut self, c: &Coord, line: u32) -> P {
-        match c {
-            Coord::Abs(x, y) => P::new(*x, *y),
-            Coord::Polar { angle, radius } => polar(*angle, *radius),
-            Coord::Shift { by, at } => {
-                let a = self.local_step(at, line);
-                let b = self.local_step(by, line);
-                P::new(a.x + b.x, a.y + b.y)
-            }
-            _ => {
-                self.diags.push(Diag {
-                    line,
-                    col: 1,
-                    msg: "`shift=` 要一对数或极坐标：位移不从名字那里量".to_string(),
-                });
-                P::new(0.0, 0.0)
-            }
-        }
-    }
-
-    fn local_point(&mut self, c: &Coord, xf: Xf, line: u32) -> P {
-        match c {
-            Coord::Abs(x, y) => P::new(*x, *y),
-            Coord::Polar { angle, radius } => polar(*angle, *radius),
-            Coord::Named(name) => match self.place_of(name) {
-                Some(place) => xf.unapply(place.at()),
-                None => {
-                    self.diags.push(Diag {
-                        line,
-                        col: 1,
-                        msg: self.no_place(name),
-                    });
-                    P::new(0.0, 0.0)
-                }
-            },
-            Coord::Anchor { name, anchor } => {
-                let p = self.anchor_at(name, anchor, line);
-                xf.unapply(p)
-            }
-            Coord::OnPath { name, t } => match self.on_path(name, *t, line) {
-                Some(hit) => xf.unapply(hit.p),
-                None => P::new(0.0, 0.0),
-            },
-            Coord::Rel { .. } => self.rel_here(line),
-            Coord::Turn { .. } => self.turn_here(line),
-            Coord::Shift { by, at } => {
-                let p = self.local_point(at, xf, line);
-                let off = self.local_step(by, line);
-                P::new(p.x + off.x, p.y + off.y)
-            }
-            Coord::Derived { .. } => xf.unapply(self.point(c, xf, line)),
-            Coord::Aside {
-                base,
-                anchor,
-                dir,
-                dist,
-            } => {
-                let start = match anchor {
-                    // `anchor_at` says what is wrong with a written anchor — no
-                    // such name, a bare point, a word that is not one — so the
-                    // phrase does not repeat that sentence in its own words.
-                    Some(word) => Some(xf.unapply(self.anchor_at(base, word, line))),
-                    None => self.aside_edge(base, None, *dir, xf).map(|e| xf.unapply(e)),
-                };
-                match start {
-                    Some(p) => {
-                        let (dx, dy) = dist.axes(*dir);
-                        P::new(p.x + f32::from(dir.0) * dx, p.y + f32::from(dir.1) * dy)
-                    }
-                    None => {
-                        self.diags.push(Diag {
-                            line,
-                            col: 1,
-                            msg: format!(
-                                "没有叫 `{base}` 的东西，`({base} …)` 不知道从哪儿起步"
-                            ),
-                        });
-                        P::new(0.0, 0.0)
-                    }
-                }
-            }
-        }
-    }
-
-    /// One of a shape's nine anchors, or an angle, in world space, or a
-    /// diagnostic saying what went wrong: no such name, a name that is a bare
-    /// point, a name that is a path, an anchor word that does not exist.
-    fn anchor_at(&mut self, name: &str, anchor: &str, line: u32) -> P {
-        let failed = |msg: String| Diag { line, col: 1, msg };
-        match self.place_of(name) {
-            // A path has a `t` and no border, so `(l.30)` is a different mistake
-            // from `(nope.30)` and says which one it is.
-            None if self.paths.contains_key(name) => {
-                self.diags.push(failed(format!(
-                    "`{name}` 是一条路径，只有 `({name}, t)`；方位是形状的事"
-                )));
-                P::new(0.0, 0.0)
-            }
-            None => {
-                let msg = self.no_place(name);
-                self.diags.push(failed(msg));
-                P::new(0.0, 0.0)
-            }
-            Some(Place::Point(_)) => {
-                self.diags
-                    .push(failed(format!("`{name}` 是一个点，没有方位")));
-                P::new(0.0, 0.0)
-            }
-            Some(Place::Shape(s)) => match s.anchor(anchor) {
-                Some(p) => p,
-                None => {
-                    let hint = nearest(anchor, &ANCHORS)
-                        .map(|n| format!("，是不是 `{n}`"))
-                        .unwrap_or_default();
-                    self.diags.push(failed(format!(
-                        "`{name}` 没有叫 `{anchor}` 的方位{hint}；方位有 {}",
-                        ANCHORS.join(" ")
-                    )));
-                    P::new(0.0, 0.0)
-                }
-            },
-        }
-    }
-
-    /// The point and unit direction at `t` of the named path. Reports a path that
-    /// is not there, a `t` outside `0..=1`, and a path with no length to walk:
-    /// a zero-length `line` has two ends but no fraction of the way between them.
-    fn on_path(&mut self, name: &str, t: f32, line: u32) -> Option<geom::Hit> {
-        let Some(path) = self.paths.get(name).cloned() else {
-            // A named shape lives in the other table: it has anchors, not a
-            // length to walk, so `(frame, 0.5)` is a different mistake from a
-            // name that was never written.
-            let msg = match self.place_of(name) {
-                Some(Place::Shape(_)) => {
-                    format!("`{name}` 是一个形状，只有方位，没有端点与参数")
-                }
-                _ => format!("没有叫 `{name}` 的路径"),
-            };
-            self.diags.push(Diag { line, col: 1, msg });
-            return None;
-        };
-        if !(0.0..=1.0).contains(&t) {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: format!("路径参数要在 0 与 1 之间：`({name}, {t})`"),
-            });
-            return None;
-        }
-        let hit = geom::at(&path, t);
-        if hit.is_none() {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: format!("路径 `{name}` 没有长度，量不到 `t`"),
-            });
-        }
-        hit
     }
 
     /// Where a statement that may sit on a path puts its point, and the direction
@@ -4461,37 +7161,6 @@ impl Compiler {
                 msg: format!("{subject} 没有端点，画不了箭头"),
             });
         }
-    }
-
-    /// The turn an `arc` covers, signed: counter-clockwise when `to` is the
-    /// larger angle, clockwise when it is the smaller — the reading PGF's
-    /// `\pgfpatharc` states ("if #2 > #1 the arc is drawn counter-clockwise,
-    /// otherwise it is clockwise", `pgfcorepathconstruct.code.tex:276`). So
-    /// `350 → 10` is 340° the long way round, not 20° across zero.
-    ///
-    /// A full turn or more is reported rather than drawn: the SVG writer emits
-    /// one `A`, and an `A` whose ends coincide is dropped whole by the browser
-    /// (SVG 1.1 F.6.2) — a figure that compiles must not lose half of itself on
-    /// the way out.
-    ///
-    /// The two overflows get one sentence each: `0 → 450` has nothing to do
-    /// with a full circle, so the "use `circle`" line would be advice for a
-    /// figure the author is not drawing.
-    fn arc_span(&mut self, from: f32, to: f32, line: u32) -> Option<f32> {
-        let delta = to - from;
-        let msg = if delta.abs() == 360.0 {
-            "整圈用 `circle`，或拆成两条 180° 的 `arc`"
-        } else if delta.abs() > 360.0 {
-            "一条 `arc` 只画不足一圈，拆成多条"
-        } else {
-            return Some(delta);
-        };
-        self.diags.push(Diag {
-            line,
-            col: 1,
-            msg: msg.into(),
-        });
-        None
     }
 
     /// `phase=`: where the lattice is pinned along both axes.
@@ -4749,8 +7418,6 @@ impl Compiler {
             },
         });
     }
-
-    // ---- boxes whose geometry comes from somewhere else (`docs/DESIGN.md`) ----
 
     /// Reports, unless this is the collect pass.
     ///
@@ -5389,17 +8056,6 @@ impl Compiler {
             // frame: `push_node` puts a run at `+(down - up)/2`, so that is
             // where the shape's `base` anchors have to be.
             lines: word_lines(node.as_ref(), font),
-        }
-    }
-
-    /// A coordinate in the statement's own space: silently when this is the
-    /// collect pass, with the usual diagnostics when it is the writer.
-    fn local_maybe(&mut self, c: &Coord, at: At) -> Option<P> {
-        if at.quiet {
-            self.silent_local(c, at.xf)
-        } else {
-            let p = self.local_point(c, at.xf, at.line);
-            Some(p)
         }
     }
 
@@ -6514,4272 +9170,5 @@ impl Compiler {
             }
         }
         Item::Line { pts, closed, style }
-    }
-}
-
-/// `corner=` as it was written: one number for every corner, or one per corner.
-///
-/// TikZ spells the second case by switching the option on and off partway along
-/// a path — `[rounded corners=10pt] … [sharp corners] … [rounded corners=5pt]`.
-/// An option that comes and goes between two points has no home in a statement
-/// that is one line of the file, so the same drawing is said by listing the
-/// numbers: the n-th one is the n-th corner the path reaches, and a `0` is
-/// TikZ's `sharp corners` at that corner.
-#[derive(Clone, Debug, PartialEq)]
-enum Corners {
-    /// The same inset at every corner: the common case, and the only one a
-    /// shape whose corners are alike (`rect`) can take.
-    All(f32),
-    /// One inset per corner, in the order the path reaches them.
-    Each(Vec<f32>),
-}
-
-impl Corners {
-    /// Whether any corner asks to be rounded at all.
-    fn asked(&self) -> bool {
-        match self {
-            Corners::All(d) => *d > 0.0,
-            Corners::Each(v) => v.iter().any(|d| *d > 0.0),
-        }
-    }
-
-    /// One inset per **vertex**, ends included, or `None` when the list does
-    /// not have one number for each corner.
-    ///
-    /// The ends of an open path are not corners, so an open four-point line
-    /// takes two numbers and a closed one takes four. The ends keep a zero so
-    /// that the geometry can index by vertex without asking which case it is in.
-    fn per_vertex(&self, n: usize, closed: bool) -> Option<Vec<f32>> {
-        match self {
-            Corners::All(d) => (n >= 2).then(|| vec![*d; n]),
-            Corners::Each(v) if closed && v.len() == n => Some(v.clone()),
-            Corners::Each(v) if !closed && n >= 2 && v.len() == n - 2 => {
-                let mut insets = Vec::with_capacity(n);
-                insets.push(0.0);
-                insets.extend_from_slice(v);
-                insets.push(0.0);
-                Some(insets)
-            }
-            Corners::Each(_) => None,
-        }
-    }
-}
-
-/// How many corners a polyline of `n` points has.
-fn corner_count(n: usize, closed: bool) -> usize {
-    if closed { n } else { n.saturating_sub(2) }
-}
-
-/// The numbers a `corner=` value holds, however the parser had to spell them.
-///
-/// One number is a list of one; two are a `Pair`, or the `Coord::Abs` a bracket
-/// of two numbers becomes; three or more are a `List`. Nothing else is a list,
-/// and the caller decides whether the count fits the path.
-fn numbers_of(v: &Value) -> Option<Vec<f32>> {
-    match v {
-        Value::Num(n) => Some(vec![*n as f32]),
-        Value::Pair(a, b) => Some(vec![*a, *b]),
-        Value::List(v) => Some(v.clone()),
-        Value::Coord(Coord::Abs(a, b)) => Some(vec![*a, *b]),
-        _ => None,
-    }
-}
-
-/// Where a statement is being read: its frame, the line to blame, and whether
-/// this is the pass that may speak.
-///
-/// A box is built twice — once to give its name a place, once to draw it — and
-/// the two passes differ in exactly these three things.
-#[derive(Clone, Copy)]
-struct At {
-    xf: Xf,
-    line: u32,
-    quiet: bool,
-}
-
-impl At {
-    /// The collect pass: no frame to blame and nothing to say.
-    fn collecting(xf: Xf) -> At {
-        At {
-            xf,
-            line: 0,
-            quiet: true,
-        }
-    }
-
-    /// The writer: the statement's own line, and a voice.
-    fn writing(xf: Xf, line: u32) -> At {
-        At {
-            xf,
-            line,
-            quiet: false,
-        }
-    }
-}
-
-/// What one side of a `meet` is.
-///
-/// Two things can be crossed, and both of them are already in a table: a round
-/// `Place` has a centre and a radius, and a stroke with `name=` is in the path
-/// table. The box and the point are named only to say why they are neither.
-enum Crossable {
-    /// A circle, as the rim sees itself.
-    Rim {
-        /// Middle, in world space.
-        center: P,
-        /// Radius, in world space.
-        radius: f32,
-    },
-    /// A named stroke, to walk segment by segment.
-    Stroke(geom::Path),
-}
-
-/// The three keys that describe a box's geometry, already read.
-///
-/// `size=` and `pad=` are lengths; `hang` is where the box's anchor sits, as a
-/// multiple of each half-side. Both passes need the same three numbers, so they
-/// are read once here and passed on rather than re-read (`docs/DESIGN.md`).
-#[derive(Clone, Copy)]
-struct BoxKeys {
-    size: Option<(f32, f32)>,
-    hang: Option<Hang>,
-    pad: Option<f32>,
-    /// How far outside the written border the anchors sit: TikZ's `outer sep`,
-    /// a length of ink.
-    outer: Option<f32>,
-    /// The frame the shape's words need, if it holds any (`docs/DESIGN.md`).
-    node: Option<(f32, f32)>,
-    /// TikZ's `minimum size`: a floor under both sides of the frame, not a size.
-    min: Option<f32>,
-    /// `minimum width` / `minimum height`: the same floor on one side only.
-    minw: Option<f32>,
-    minh: Option<f32>,
-    /// `borderrotate=`: the border's own angle, which moves the border and
-    /// leaves the words where they are. Only a polygon has one.
-    border: Option<f32>,
-    /// Where the words' baseline and their mid-line sit, as distances above the
-    /// middle of the frame. Both `0.0` for a shape with no words.
-    lines: Lines,
-}
-
-/// Which point of a box a coordinate hangs the box by.
-///
-/// The nine compass words are multiples of the two half-sides, so they are
-/// known the moment the word is read. A baseline word is not: how far above the
-/// middle the baseline sits depends on the words, and how much of the frame
-/// that is depends on the frame's final height, which `min=` and the ellipse's
-/// `√2` both move. So the word is kept, and the height is filled in when the
-/// box is known.
-#[derive(Clone, Copy)]
-enum Hang {
-    /// A compass word: a multiple of each half-side.
-    Corner(f32, f32),
-    /// `base`, `base_west` or `base_east`: the multiple along the width, with
-    /// the height read off the box.
-    Base(f32),
-    /// `mid`, `mid_west` or `mid_east`: the same, one line higher.
-    Mid(f32),
-}
-
-impl BoxKeys {
-    /// The floor under the frame's width, and under its height. `min=` is
-    /// TikZ's `minimum size`, one number for both sides; the two per-side keys
-    /// ask for a taller or a wider box without moving the other side, which is
-    /// what `node[minimum height=1cm]` means.
-    fn floor_w(&self) -> f32 {
-        self.min.unwrap_or(0.0).max(self.minw.unwrap_or(0.0))
-    }
-
-    fn floor_h(&self) -> f32 {
-        self.min.unwrap_or(0.0).max(self.minh.unwrap_or(0.0))
-    }
-
-    /// Whether any floor was written. `size=` and a floor answer the same
-    /// question twice, so one of them has to be refused.
-    fn has_floor(&self) -> bool {
-        self.min.is_some() || self.minw.is_some() || self.minh.is_some()
-    }
-
-    /// The anchor a box hangs by, as a multiple of each half-side, for a frame
-    /// `h` tall. A word that names a line — `base` or `mid` — keeps its distance
-    /// from the middle whatever the frame's height turns out to be; that is what
-    /// hanging by it means, and why the height has to wait until now.
-    fn hang_pair(&self, h: f32) -> (f32, f32) {
-        let line = |d: f32| if h > 0.0 { d / (h / 2.0) } else { 0.0 };
-        match self.hang {
-            Some(Hang::Base(sx)) => (sx, line(self.lines.base)),
-            Some(Hang::Mid(sx)) => (sx, line(self.lines.mid)),
-            Some(Hang::Corner(sx, sy)) => (sx, sy),
-            None => (0.0, 0.0),
-        }
-    }
-}
-
-/// Where a hang word sits on a box.
-///
-/// The nine compass words, plus the three short spellings `text` has always
-/// taken, so that `anchor=` reads the same on a label and on a box.
-/// The words `anchor=` on a line of type takes, and the two axes each names.
-///
-/// The compass words are `Shape::sign`'s table, so `anchor=north_east` and
-/// `(a.north_east)` name one point; `base`, `base_west` and `base_east` are the
-/// baseline spellings, which only a line of type has. TikZ spells them with a
-/// space (`anchor=base west`); here the two halves are joined with `_`, as they
-/// are in `(a.north_east)`.
-fn anchor_pair(word: &str) -> Option<(Anchor, VAlign)> {
-    Some(match word {
-        "base" => (Anchor::Center, VAlign::Base),
-        "base_west" => (Anchor::West, VAlign::Base),
-        "base_east" => (Anchor::East, VAlign::Base),
-        "mid" => (Anchor::Center, VAlign::Mid),
-        "mid_west" => (Anchor::West, VAlign::Mid),
-        "mid_east" => (Anchor::East, VAlign::Mid),
-        "north" => (Anchor::Center, VAlign::North),
-        "south" => (Anchor::Center, VAlign::South),
-        "west" => (Anchor::West, VAlign::Center),
-        "east" => (Anchor::East, VAlign::Center),
-        "center" => (Anchor::Center, VAlign::Center),
-        "north_west" => (Anchor::West, VAlign::North),
-        "north_east" => (Anchor::East, VAlign::North),
-        "south_west" => (Anchor::West, VAlign::South),
-        "south_east" => (Anchor::East, VAlign::South),
-        _ => return None,
-    })
-}
-
-/// The words a "did you mean" hint offers for an anchor on a line of type.
-const ANCHORS_TEXT: [&str; 15] = [
-    "base",
-    "center",
-    "north",
-    "south",
-    "east",
-    "west",
-    "north_east",
-    "north_west",
-    "south_east",
-    "south_west",
-    "base_west",
-    "base_east",
-    "mid",
-    "mid_west",
-    "mid_east",
-];
-
-impl MarkLook {
-    /// How far a `pin=` sets its words from the border when the statement says
-    /// nothing: TikZ's `pin distance` is `3ex`
-    /// (`pgfmanual-en-tikz-shapes.tex:2323`), three x-heights of the font the
-    /// words are set in.
-    fn default_pin_gap(self, font: &Font) -> f32 {
-        3.0 * self.face.x_height(font) * self.size
-    }
-}
-
-/// Where a `label=` / `pin=` puts its words.
-#[derive(Clone, Copy)]
-enum Seat {
-    /// A ray at this angle, in the shape's own frame: the border point is where
-    /// the ray leaves, which is TikZ's `node.60`.
-    Ray(f32),
-    /// One of the shape's named anchors, with the angle that names the same
-    /// place. `north` is the middle of the top side, `north_east` the corner of
-    /// a box — the same points `(a.north)` and `(a.north_east)` read.
-    Word(&'static str, f32),
-    /// The middle: TikZ's `label=center:…`, which writes on top of the node.
-    Center,
-}
-
-/// The place word a mark may be written with, as the anchor and its angle.
-///
-/// TikZ replaces `above`, `below`, `left`, `right` and the four corners with
-/// `90`, `270`, `180`, `0`, `135`, … before it reads the place
-/// (`pgfmanual-en-tikz-shapes.tex:2168`); here the words are the compass ones a
-/// coordinate already uses, so the manual's `above` is written `north`.
-fn seat_word(word: &str) -> Option<Seat> {
-    Some(match word {
-        "center" => Seat::Center,
-        "north" => Seat::Word("north", 90.0),
-        "south" => Seat::Word("south", 270.0),
-        "east" => Seat::Word("east", 0.0),
-        "west" => Seat::Word("west", 180.0),
-        "north_east" => Seat::Word("north_east", 45.0),
-        "north_west" => Seat::Word("north_west", 135.0),
-        "south_east" => Seat::Word("south_east", 315.0),
-        "south_west" => Seat::Word("south_west", 225.0),
-        _ => return None,
-    })
-}
-
-/// The place, the words and the options of one `label=` / `pin=` key.
-struct Mark {
-    /// Where the words sit on the shape.
-    seat: Seat,
-    /// What they say.
-    words: String,
-    /// The keys written in front of the place, `[red]` and its neighbours.
-    opts: Vec<Key>,
-}
-
-/// The place and the words of one `label=` / `pin=` key.
-///
-/// Three forms are read: a place and a string (`north:"A"`, `60:"q"`), a string
-/// alone (`"A"`), which is TikZ's default position, above (`north`), and either
-/// of those behind a list of options (`[red]north:"A"`).
-fn mark_value(k: &Key) -> Result<Mark, String> {
-    let Some(value) = &k.value else {
-        return Err(format!(
-            "`{}` 要一个位置和一段字：写成 `north:\"A\"` 或 `60:\"A\"`",
-            k.name
-        ));
-    };
-    let (opts, value): (Vec<Key>, &Value) = match value {
-        Value::Opts(opts, rest) => (opts.clone(), rest),
-        other => (Vec::new(), other),
-    };
-    // TikZ's `label=$s$` names no place: the default is above.
-    if let Value::Str(words) = value {
-        return Ok(Mark {
-            seat: Seat::Word("north", 90.0),
-            words: words.clone(),
-            opts,
-        });
-    }
-    let Value::Beside(at, text) = value else {
-        return Err(format!(
-            "`{}` 要一个位置和一段字：写成 `north:\"A\"` 或 `60:\"A\"`",
-            k.name
-        ));
-    };
-    let seat = match &**at {
-        Value::Num(deg) => Seat::Ray(*deg as f32),
-        Value::Ident(word) => seat_word(word).ok_or_else(|| {
-            format!(
-                "`{}` 的位置收 0–360 的角度或九个方位名（手册的 `above` 在这里是 \
-                 `north`），`{word}` 不是",
-                k.name
-            )
-        })?,
-        _ => {
-            return Err(format!("`{}` 的冒号前面要一个角度或方位名", k.name));
-        }
-    };
-    let Value::Str(words) = &**text else {
-        return Err(format!("`{}` 的冒号后面要一个引号里的字符串", k.name));
-    };
-    Ok(Mark {
-        seat,
-        words: words.clone(),
-        opts,
-    })
-}
-
-/// Which side of its own box a label turns to the shape, for a mark pushed out
-/// at `deg`.
-///
-/// TikZ's rule (`pgfmanual-en-tikz-shapes.tex:2241`): a place within two degrees
-/// of a major direction takes that direction's side — `0°` faces `west`, `90°`
-/// `south` — and every place between two of them takes the corner between, so
-/// `30°` is `south_west` and `110°` `south_east`. The two-degree window is what
-/// makes `label=2` and `label=3` land differently, the "jump" the manual warns
-/// about; the printed figure at page 251 shows it.
-///
-/// `\tikz@compute@direction` (`tikz.code.tex:916`) cuts its sectors at whole
-/// numbers `4`, `87`, `94`, …, one degree looser than the prose on each side.
-/// The prose and the picture agree with each other and not with that table, and
-/// a reader is taught the window, so the window is what is written here.
-fn face_away(deg: f32) -> &'static str {
-    let d = deg.rem_euclid(360.0);
-    // The window is closed at both ends and wraps at 0: 358° is `west` too.
-    let near = |major: f32| {
-        let apart = (d - major).abs();
-        apart <= 2.0 || apart >= 358.0
-    };
-    if near(0.0) {
-        "west"
-    } else if near(90.0) {
-        "south"
-    } else if near(180.0) {
-        "east"
-    } else if near(270.0) {
-        "north"
-    } else if d < 90.0 {
-        "south_west"
-    } else if d < 180.0 {
-        "south_east"
-    } else if d < 270.0 {
-        "north_east"
-    } else {
-        "north_west"
-    }
-}
-
-/// How a shape's marks are set: the same face, size, cut and colour as the
-/// words inside the shape, because a label belongs to the node it hangs on.
-#[derive(Clone, Copy)]
-struct MarkLook {
-    size: f32,
-    face: Face,
-    cut: Cut,
-    color: Rgba,
-    /// `labeldistance=`: how far a label's words sit from the border.
-    label_gap: f32,
-    /// `pindistance=`: the same for a pin's words, `3ex` unless written.
-    pin_gap: f32,
-}
-
-/// What one mark's own options say — TikZ's `label={[red]above:X}`.
-///
-/// Empty for a mark written without them, which is most of them; every field
-/// then answers "as the statement says".
-#[derive(Default)]
-struct MarkOpts {
-    /// The words' ink, from a bare palette word or `color=`.
-    color: Option<Rgba>,
-    /// Which side of its own box the words turn to the shape. TikZ's
-    /// `label={[below]180:…}` sets it with a placement key; here it is the
-    /// same `anchor=` a `text` reads.
-    anchor: Option<(Anchor, VAlign)>,
-    /// A name for the words' box, so `(名字.north)` reads where they sit.
-    name: Option<String>,
-    /// `pindistance=`: this pin's own reach.
-    gap: Option<f32>,
-    /// `pinedge={…}`: the look of the line the pin hangs by, and how much of
-    /// its near end `shorten=` leaves out.
-    edge: Option<(Style, f32)>,
-    /// `pinedge={snake prelength=…}`: replace the hairline with PGF's sinusoidal
-    /// `snake` decoration. The number is the straight lead before the first
-    /// wave; `None` leaves the line straight.
-    snake: Option<f32>,
-    /// `draw`: the width of the frame round the words. A mark is a node in
-    /// TikZ, and a node's `draw` strokes its own border — the words plus
-    /// `inner sep` on every side (`pgfmoduleshapes.code.tex:888-889`).
-    frame: Option<f32>,
-    /// `inset=`: the gap between the words and that frame, in place of a third
-    /// of the type size.
-    inset: Option<f32>,
-    /// `absolute`: the place is an angle on the paper rather than one in the
-    /// shape's own frame (`tikz.code.tex:778-785`).
-    absolute: bool,
-}
-
-/// The ink of a pin's hairline. TikZ's `every pin edge` is `help lines`, which
-/// is `gray` (`tikz.code.tex:1559`); this palette's gray is the dim text ink.
-fn text_dim() -> Rgba {
-    palette::get("text_dim").unwrap_or_else(palette::text)
-}
-
-/// The words a box may hang by: the nine compass words, and the three that name
-/// a baseline. One table for both, so `anchor=base_west` and `(a.base_west)`
-/// cannot drift apart.
-fn hang_word(word: &str) -> Option<Hang> {
-    if let Some(sx) = Shape::base_sign(word) {
-        return Some(Hang::Base(sx));
-    }
-    if let Some(sx) = Shape::mid_sign(word) {
-        return Some(Hang::Mid(sx));
-    }
-    Shape::sign(word).map(|(sx, sy)| Hang::Corner(sx, sy))
-}
-
-/// The ink one item puts on the page.
-///
-/// Two parts: the shape itself, and the arrow tips that hang on its ends. A tip
-/// is a shape of its own — it is drawn beyond the end the path gave up, and a
-/// path with `stroke=none` draws nothing but its tips — so the box has to take
-/// it in as well.
-pub(crate) fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
-    let shape = shape_bounds(item, font);
-    let heads = item.style().and_then(|s| arrow_bounds(item, s));
-    match (shape, heads) {
-        (Some(a), Some(b)) => Some(Bounds {
-            min: P::new(a.min.x.min(b.min.x), a.min.y.min(b.min.y)),
-            max: P::new(a.max.x.max(b.max.x), a.max.y.max(b.max.y)),
-        }),
-        (a, b) => a.or(b),
-    }
-}
-
-/// The ink the tips on this item's ends add, or `None` when it wears none.
-///
-/// A tip sits beyond the end of the path it hangs on, and an open one is drawn
-/// as an outline half a pen wide; both of those reach outside the path. The
-/// tips are placed by [`tips::seats`] and shaped by [`tips::placed`], the same
-/// two calls the writer makes, so what is drawn and what is measured cannot
-/// drift apart.
-fn arrow_bounds(item: &Item, style: &Style) -> Option<Bounds> {
-    if matches!(style.arrow, Arrow::No) {
-        return None;
-    }
-    let path = geom::resolve(item)?;
-    let total = geom::length(&path);
-    if !style.heads_drawn(total) {
-        return None;
-    }
-    let ends = geom::arrow_ends(&path)?;
-    let (start, end) = if total > 0.0 {
-        tips::shortening(&style.heads, style.arrow, style.width)
-    } else {
-        (0.0, 0.0)
-    };
-    let mut b: Option<Bounds> = None;
-    for (which, end, cut) in [
-        (Arrow::End, ends.end, end),
-        (Arrow::Start, ends.start, start),
-    ] {
-        if !matches!(style.arrow, Arrow::Both) && style.arrow != which {
-            continue;
-        }
-        for (tip, seat) in tips::seats(&path, end, which, cut, style) {
-            if let Some(ink) = tip_bounds(&tip, seat, style) {
-                b = Some(match b {
-                    Some(v) => Bounds {
-                        min: P::new(v.min.x.min(ink.min.x), v.min.y.min(ink.min.y)),
-                        max: P::new(v.max.x.max(ink.max.x), v.max.y.max(ink.max.y)),
-                    },
-                    None => ink,
-                });
-            }
-        }
-    }
-    b
-}
-
-/// One tip's own box: its outline, and half the pen that draws it.
-///
-/// The outline is read through its control points, which is what the writer
-/// turns into a cubic — a curve stays inside the hull of those points, so the
-/// box is a little larger than the ink and never smaller.
-fn tip_bounds(tip: &Tip, seat: tips::Seat, style: &Style) -> Option<Bounds> {
-    let mut b: Option<Bounds> = None;
-    for cmd in tips::placed(tip, seat, style) {
-        let mut add = |p: P| match &mut b {
-            Some(v) => v.include(p),
-            None => b = Some(Bounds::point(p)),
-        };
-        match cmd {
-            tips::Placed::Move(p) | tips::Placed::Line(p) => add(p),
-            tips::Placed::Curve(a, c, p) => {
-                add(a);
-                add(c);
-                add(p);
-            }
-            tips::Placed::Close => {}
-        }
-    }
-    b.map(|v| v.grow(tips::pen(tip, style).unwrap_or(0.0) * 0.5))
-}
-
-/// The box of one item's ink, without the tips on its ends.
-///
-/// A path with nothing to paint is no ink, and therefore no paper: PGF counts
-/// a path into the picture's box when it is *used*, so one that is only walked
-/// leaves the box where it was (`pgfcorepathusage.code.tex:121-127`). That is
-/// what makes a figure whose only ink is a tip as small as the tip.
-fn shape_bounds(item: &Item, font: &Font) -> Option<Bounds> {
-    let blank = item
-        .style()
-        .is_some_and(|s| s.stroke.is_none() && s.fill.is_none() && s.shadow.is_none());
-    if blank {
-        return None;
-    }
-    geometry_bounds(item, font)
-}
-
-/// The box of one item's geometry, whether or not anything is painted on it.
-///
-/// Only a clip's region is read this way: a window that is not drawn is still a
-/// window, and the part of the drawing it shows has to be cut at its edge.
-fn geometry_bounds(item: &Item, font: &Font) -> Option<Bounds> {
-    match item {
-        // A window is as big as the window, not as big as what shows through it:
-        // PGF stops counting the picture's size the moment a path is used as a
-        // clip (`basiclayer/pgfcorepathusage.code.tex:172`), so everything inside
-        // adds nothing and the region's own geometry is what is left. Page 187
-        // measures it: that example's clipping circle is 2cm across, is never
-        // drawn, and the picture is still 2cm square — while the visible lens is
-        // 1cm wide.
-        Item::Clip { region, .. } => geometry_bounds(region, font),
-        Item::Line { pts, style, .. } => {
-            let mut b = Bounds::point(pts.first().copied().unwrap_or(P::new(0.0, 0.0)));
-            for p in pts {
-                b.include(*p);
-            }
-            Some(b.grow(style.edge()))
-        }
-        Item::Curve {
-            p0,
-            c1,
-            c2,
-            p3,
-            style,
-        } => {
-            let mut b = Bounds::point(*p0);
-            for i in 0..=16 {
-                let t = i as f32 / 16.0;
-                let q = bezier(*p0, *c1, *c2, *p3, t);
-                b.include(q);
-            }
-            Some(b.grow(style.edge()))
-        }
-        Item::Arc {
-            center,
-            r,
-            from,
-            to,
-            style,
-        } => {
-            let mut b = Bounds::point(*center);
-            for i in 0..=24 {
-                let a = (from + (to - from) * i as f32 / 24.0).to_radians();
-                b.include(P::new(center.x + r * a.cos(), center.y + r * a.sin()));
-            }
-            Some(b.grow(style.edge()))
-        }
-        Item::Wedge {
-            center,
-            inner,
-            outer,
-            from,
-            to,
-            style,
-        } => {
-            // The centre is *not* part of the shape, so it must not widen the
-            // box: a wedge on the right of the origin has its left edge at
-            // `inner`, not at 0.
-            let at = |degrees: f32, r: f32| {
-                let a = degrees.to_radians();
-                P::new(center.x + r * a.cos(), center.y + r * a.sin())
-            };
-            let mut b = Bounds::point(at(*from, *inner));
-            for i in 0..=24 {
-                let degrees = from + (to - from) * i as f32 / 24.0;
-                for r in [inner, outer] {
-                    b.include(at(degrees, *r));
-                }
-            }
-            Some(b.grow(style.edge()))
-        }
-        Item::Rect {
-            min, max, style, ..
-        } => Some(
-            Bounds {
-                min: *min,
-                max: *max,
-            }
-            .grow(style.edge()),
-        ),
-        Item::Path { subpaths, style } => {
-            // A corner cuts *inside* the polyline it came from, so the box of
-            // the vertices still holds the curve — what has to be added is the
-            // control points' reach, which `bezier` samples answer.
-            let mut b: Option<Bounds> = None;
-            for sub in subpaths {
-                let mut at = sub.start;
-                b = Some(match b {
-                    Some(mut b) => {
-                        b.include(at);
-                        b
-                    }
-                    None => Bounds::point(at),
-                });
-                for seg in &sub.segs {
-                    match seg {
-                        Seg::Line(to) => {
-                            b.as_mut().expect("seeded").include(*to);
-                            at = *to;
-                        }
-                        Seg::Curve { c1, c2, to } => {
-                            for i in 0..=16 {
-                                let p = bezier(at, *c1, *c2, *to, i as f32 / 16.0);
-                                b.as_mut().expect("seeded").include(p);
-                            }
-                            at = *to;
-                        }
-                    }
-                }
-            }
-            Some(b?.grow(style.edge()))
-        }
-        Item::Circle {
-            center, r, style, ..
-        } => Some(
-            Bounds {
-                min: P::new(center.x - r, center.y - r),
-                max: P::new(center.x + r, center.y + r),
-            }
-            .grow(style.edge()),
-        ),
-        Item::Ellipse {
-            center,
-            rx,
-            ry,
-            style,
-            ..
-        } => Some(
-            Bounds {
-                min: P::new(center.x - rx, center.y - ry),
-                max: P::new(center.x + rx, center.y + ry),
-            }
-            .grow(style.edge()),
-        ),
-        Item::Text { rotate, .. } => words_box(item, font).map(|b| turned(b, *rotate)),
-        Item::Math { .. } => words_box(item, font),
-        Item::Point { pos, dot: true, .. } => Some(Bounds {
-            min: P::new(pos.x - 2.0, pos.y - 2.0),
-            max: P::new(pos.x + 2.0, pos.y + 2.0),
-        }),
-        Item::Point { .. } => None,
-    }
-}
-
-/// A shape's own label — TikZ's *node text*, and the reason a node is one object
-/// rather than a box plus a string dropped at its centre.
-///
-/// The words are measured **before** the shape is sized: PGF's `circle` takes
-/// its radius from the text's half diagonal plus `inner sep`
-/// (`pgfmoduleshapes.code.tex:1198-1250`), and every other shape grows its frame
-/// the same way. `inset=` is that `inner sep`.
-///
-/// One place we do not copy TikZ: a written `size=` (or `r=`) is **exact** here,
-/// and words that do not fit are reported with the numbers, instead of the shape
-/// quietly growing past them. TikZ's `minimum size` is a floor and its frame is
-/// the max of the two; with `size=` already meaning "this is the size" in a
-/// figure, a second, weaker floor is a third way to answer "how big is this box".
-struct Node {
-    /// The words every node has: TikZ's `text` part, which sits in the upper
-    /// half when the shape is split.
-    upper: Part,
-    /// The other half of a split shape — `circle … split` — where TikZ's
-    /// `\nodepart{lower}` puts its words. `None` for a node of one part.
-    lower: Option<Part>,
-    /// `inner sep`, on every side. One number for the whole node: TikZ has one
-    /// `inner sep` too, and the two halves are separated by it, not by a number
-    /// of their own.
-    inset: f32,
-}
-
-impl Node {
-    /// The box the words need, `inset` included: what the shape has to hold.
-    ///
-    /// A split node is twice as tall as its taller half plus two insets above
-    /// and below, because each half is a part plus one inset on either side of
-    /// it — the gap to the divider and the gap to the border. PGF counts the
-    /// same three things in its `circle split` radius
-    /// (`pgflibraryshapes.multipart.code.tex:53-77`): the taller part's height,
-    /// `2 · inner ysep`, and half a line width.
-    fn frame(&self) -> (f32, f32) {
-        let (w, h) = (self.upper.w, self.upper.up + self.upper.down);
-        let Some(lower) = &self.lower else {
-            return (w + 2.0 * self.inset, h + 2.0 * self.inset);
-        };
-        let w = w.max(lower.w);
-        let h = h.max(lower.up + lower.down);
-        (w + 2.0 * self.inset, 2.0 * h + 4.0 * self.inset)
-    }
-
-    /// Where the upper half's words put their two lines, measured from the
-    /// middle of the shape: the baseline, and half an `x` above it.
-    fn lines(&self, font: &Font) -> Lines {
-        let p = &self.upper;
-        let base = (p.down - p.up) / 2.0;
-        // A split node's upper part is centred in the upper half, so its
-        // baseline is a quarter of the frame higher than a one-part node's.
-        let base = base
-            + if self.lower.is_some() {
-                self.frame().1 / 4.0
-            } else {
-                0.0
-            };
-        Lines {
-            base,
-            mid: base + half_ex(p.face, font, p.size),
-        }
-    }
-}
-
-/// One half of a node's words: what it says, how it is set, and how big it came
-/// out. Two of these make a split node; one makes every other.
-struct Part {
-    body: NodeBody,
-    /// The cut the words are set in. TikZ says this in the style (`font=\itshape`);
-    /// a shape here says it as a key, because the shape has no font of its own.
-    cut: Cut,
-    /// Which edge of the ink box the lines are set against.
-    align: Align,
-    /// The ink's box, measured from the baseline: what the shape has to hold.
-    ///
-    /// `up` and `down` are the words' own box until `textheight=` or
-    /// `textdepth=` writes one; a written number replaces the measured one
-    /// whole, line gaps included, because it is the author's claim about the
-    /// box and not a floor under it (`minh=` is the floor).
-    w: f32,
-    up: f32,
-    down: f32,
-    /// The type size the box was measured at.
-    size: f32,
-    /// Which face the box was measured in. A formula keeps it too: its letters
-    /// come from the engine's own faces, but `ex` — what `mid` is half of — is
-    /// the surrounding text's, as it is in TeX.
-    face: Face,
-    color: Rgba,
-}
-
-/// A node's words. Two variants because the language has two kinds of run
-/// everywhere else — `text` and `math` are separate statements — and a node that
-/// took only one would be a third spelling of "put words here".
-enum NodeBody {
-    Text {
-        lines: Vec<LabelLine>,
-    },
-    Math {
-        latex: String,
-        style: MathStyle,
-        set: math::Typeset,
-    },
-}
-
-/// One line of a label, with the width it was measured at.
-///
-/// The width is kept rather than measured again: the block's own width is the
-/// widest line, and `align=` needs each line's own width to place it against an
-/// edge of that block.
-struct LabelLine {
-    text: String,
-    w: f32,
-    /// Whether this line ends where the column ran out — a break this compiler
-    /// made, with more of the same paragraph below it. TikZ's `justify` reaches
-    /// exactly these lines: the last line of a paragraph, and every line the
-    /// author ended with `\\`, keep their ragged right border (TeX gives those
-    /// two an infinite stretch at the end, so the glue between words never
-    /// stretches).
-    broken: bool,
-}
-
-/// What setting one justified line needs: the column it has to reach, and the
-/// type it is set in.
-///
-/// The rest of the block's numbers — the baseline, the line gaps — are the same
-/// for every line and already spent by the time a word is placed.
-#[derive(Clone, Copy)]
-struct Justified {
-    column: f32,
-    size: f32,
-    face: Face,
-    cut: Cut,
-    color: Rgba,
-}
-
-/// Which edge of a box's ink the lines are set against — TikZ's `align`, without
-/// the values that only change how a *broken* right border looks (`flush left`
-/// and its two siblings say the same thing here: the breaks are the same, and
-/// the border left over is ragged either way).
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Align {
-    Left,
-    Center,
-    Right,
-    /// Both edges flush: the gaps between words grow until the line reaches the
-    /// column. TikZ's `justify` — `pgfmanual-en-tikz-shapes.tex:1057-1067`.
-    Justify,
-}
-
-/// `textheight=` / `textdepth=`: how tall the words' box is, in pixels.
-///
-/// A written box is the author's claim about the words, so it has to be a
-/// length: zero is allowed (a box with no height is a line), a negative one is
-/// not a box at all.
-fn box_side(keys: &mut Keys, name: &str, note: &mut Vec<Diag>) -> Option<f32> {
-    let k = keys.take(name)?;
-    let what = if name == "textheight" {
-        "高度"
-    } else {
-        "深度"
-    };
-    match k.value {
-        Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
-        Some(Value::Num(_)) => {
-            note.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: format!("`{name}=` 不能是负数：它是字盒的{what}"),
-            });
-            None
-        }
-        _ => {
-            note.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: format!("`{name}=` 要一个数：它是字盒的{what}"),
-            });
-            None
-        }
-    }
-}
-
-/// How one part's words are set: the type, the face, and the box the author
-/// wrote instead of measuring.
-///
-/// A split node has two of these, and the lower one starts as a copy of the
-/// upper: TikZ's `every lower node part` style is empty until someone fills it
-/// in, so a half that says nothing about its face is set like the other half.
-#[derive(Clone, Copy)]
-struct TextLook {
-    size: f32,
-    cut: Cut,
-    face: Face,
-    color: Rgba,
-    align: Align,
-    textwidth: Option<f32>,
-    textheight: Option<f32>,
-    textdepth: Option<f32>,
-}
-
-/// The words a shape holds, read from the statement's own keys.
-///
-/// A free function rather than a method because two passes read it: the collect
-/// pass sizes a named shape's box before the writer runs, and it has nowhere to
-/// put a complaint. The writer hands in its own list; the collect pass hands in a
-/// scratch one and drops it, so a label that does not set is reported once.
-///
-/// The keys are read from the statement as written, not through `style=` chains:
-/// `text=`/`math=` are the words themselves, and a node whose words came out of
-/// a style would be a node whose size depends on what `style=` happened to mean.
-/// `split` and `lower=` are read the same way, for the same reason: the frame is
-/// twice as tall when the shape has two halves.
-fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Option<Node> {
-    let mut keys = Keys::new(items.to_vec());
-    let text = keys.take("text");
-    let math = keys.take("math");
-    let lower = keys.take("lower");
-    let lowermath = keys.take("lowermath");
-    let split = keys.flag("split", note);
-    let upper_given = text.is_some() || math.is_some();
-    let lower_given = lower.is_some() || lowermath.is_some();
-    if split && !(upper_given && lower_given) {
-        let at = lower
-            .as_ref()
-            .or(lowermath.as_ref())
-            .or(text.as_ref())
-            .or(math.as_ref());
-        note.push(Diag {
-            line: at.map_or(1, |k| k.line),
-            col: at.map_or(1, |k| k.col),
-            msg: "`split` 要两段字：上半段写 `text=` / `math=`，下半段写 `lower=` / \
-                  `lowermath=`"
-                .into(),
-        });
-        return None;
-    }
-    if !split && lower_given {
-        let at = lower.as_ref().or(lowermath.as_ref());
-        note.push(Diag {
-            line: at.map_or(1, |k| k.line),
-            col: at.map_or(1, |k| k.col),
-            msg: "`lower=` / `lowermath=` 是拆开形状的下半段：只有 `circle … split` 有\
-                  两段字"
-                .into(),
-        });
-        return None;
-    }
-    if !upper_given {
-        if let Some(k) = keys.take("inset") {
-            note.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`inset=` 是字到边框的距离：这个形状里没有字".into(),
-            });
-        }
-        // The text box's height and depth are the words' box, so a shape
-        // with no words has nothing to be tall: the same sentence `inset=`
-        // gets, for the same reason.
-        for name in ["textheight", "textdepth"] {
-            if let Some(k) = keys.take(name) {
-                note.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: format!("`{name}=` 是字盒的高与深：这个形状里没有字"),
-                });
-            }
-        }
-        return None;
-    }
-    let size = keys.num("font", note).unwrap_or(12.0);
-    let color = keys
-        .color("color", note)
-        .flatten()
-        .unwrap_or(Rgba::rgb(0.95, 0.97, 1.0));
-    let inset = keys.num("inset", note).unwrap_or(3.0);
-    // TikZ's `text height` / `text depth`: the words' box written instead of
-    // measured (`pgfmanual-en-tikz-shapes.tex:1143-1165`). `textwidth=` writes
-    // the width the same way, and a written height replaces the whole of it —
-    // the gaps between lines are part of what the author wrote, not added to it.
-    let textheight = box_side(&mut keys, "textheight", note);
-    let textdepth = box_side(&mut keys, "textdepth", note);
-    let cut = keys.cut(note);
-    let face = keys.face(note);
-    // Which edge the lines are set against. A one-line label cannot show the
-    // difference, so this is read for every label and used only by a block.
-    let align = match keys.take("align") {
-        None => Align::Center,
-        Some(k) => {
-            let word = match &k.value {
-                Some(Value::Ident(word)) => match word.as_str() {
-                    "left" => Some(Align::Left),
-                    "center" => Some(Align::Center),
-                    "right" => Some(Align::Right),
-                    "justify" => Some(Align::Justify),
-                    _ => None,
-                },
-                _ => None,
-            };
-            match word {
-                Some(align) => align,
-                None => {
-                    note.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: "`align=` 收 `left` `center` `right` `justify`：几行字靠哪一边"
-                            .into(),
-                    });
-                    return None;
-                }
-            }
-        }
-    };
-    // `textwidth=` is TikZ's `text width`: the column the words are broken to.
-    // A key rather than something measured from the frame, because "this wide"
-    // is what the author decides and the frame is what follows it.
-    let textwidth = match keys.take("textwidth") {
-        None => None,
-        Some(k) => match k.value {
-            Some(Value::Num(n)) if n > 0.0 => Some(n as f32),
-            Some(Value::Num(_)) => {
-                note.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`textwidth=` 要一个正数：它是这一列排多宽".into(),
-                });
-                return None;
-            }
-            _ => {
-                note.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`textwidth=` 要一个数".into(),
-                });
-                return None;
-            }
-        },
-    };
-    let look = TextLook {
-        size,
-        cut,
-        face,
-        color,
-        align,
-        textwidth,
-        textheight,
-        textdepth,
-    };
-    let upper = part_in(text, math, ("text", "math"), look, font, note)?;
-    let lower = if split {
-        let half = TextLook {
-            size: keys.num("lowerfont", note).unwrap_or(look.size),
-            cut: keys.cut_named("lowercut", note).unwrap_or(look.cut),
-            face: keys.face_named("lowerface", note).unwrap_or(look.face),
-            color: keys
-                .color("lowercolor", note)
-                .flatten()
-                .unwrap_or(look.color),
-            ..look
-        };
-        Some(part_in(
-            lower,
-            lowermath,
-            ("lower", "lowermath"),
-            half,
-            font,
-            note,
-        )?)
-    } else {
-        None
-    };
-    Some(Node {
-        upper,
-        lower,
-        inset,
-    })
-}
-
-/// One part's words: a string broken into lines, or a formula.
-///
-/// `names` is what this part's two keys are called, so that a mistake inside the
-/// lower half says `lower=` and not `text=`.
-fn part_in(
-    text: Option<Key>,
-    math: Option<Key>,
-    names: (&str, &str),
-    look: TextLook,
-    font: &Font,
-    note: &mut Vec<Diag>,
-) -> Option<Part> {
-    let TextLook {
-        size,
-        cut,
-        face,
-        color,
-        align,
-        textwidth,
-        textheight,
-        textdepth,
-    } = look;
-    let (text_name, math_name) = names;
-    if let (Some(_), Some(second)) = (&text, &math) {
-        note.push(Diag {
-            line: second.line,
-            col: second.col,
-            msg: format!("`{text_name}=` 与 `{math_name}=` 只能写一个：一段只装一段字"),
-        });
-        return None;
-    }
-    if let Some(k) = text {
-        let Some(Value::Str(body)) = k.value else {
-            note.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: format!("`{text_name}=` 要一个引号里的字符串"),
-            });
-            return None;
-        };
-        // The two characters a `text` statement breaks lines on, and the same
-        // line gap between the baselines. The spaces beside a break are not set:
-        // a manual that writes `This is a\\ demonstration` means an indent only
-        // if the author drew one, and TeX drops them too.
-        let parts: Vec<&str> = body.split("\\n").collect();
-        let last = parts.len() - 1;
-        let texts: Vec<String> = parts
-            .iter()
-            .enumerate()
-            .map(|(i, part)| {
-                if last == 0 {
-                    (*part).to_string()
-                } else {
-                    let head = if i == 0 { *part } else { part.trim_start() };
-                    if i == last {
-                        head.to_string()
-                    } else {
-                        head.trim_end().to_string()
-                    }
-                }
-            })
-            .collect();
-        // A written `textwidth=` breaks every paragraph to that column. `\n`
-        // still forces a break, and each forced line is broken on its own: the
-        // author asked for that break, not for a paragraph.
-        //
-        // Every piece of a paragraph but its last ends where the column ran
-        // out; that is the break `align=justify` stretches, and the reason a
-        // last line and a written break are not stretched (see `LabelLine`).
-        let mut lines: Vec<LabelLine> = Vec::new();
-        match textwidth {
-            Some(width) => {
-                for one in &texts {
-                    let pieces = match wrap_line(face, font, cut, size, one, width) {
-                        Ok(pieces) => pieces,
-                        Err((word, w)) => {
-                            note.push(Diag {
-                                line: k.line,
-                                col: k.col,
-                                msg: format!(
-                                    "`textwidth=` 放不下 `{word}`：它要 {w:.1}，这一列只有 {width:.1}"
-                                ),
-                            });
-                            return None;
-                        }
-                    };
-                    let last = pieces.len() - 1;
-                    for (i, piece) in pieces.into_iter().enumerate() {
-                        lines.push(LabelLine {
-                            w: face.width(font, cut, &piece, size),
-                            text: piece,
-                            broken: i < last,
-                        });
-                    }
-                }
-            }
-            None => {
-                for text in &texts {
-                    lines.push(LabelLine {
-                        w: face.width(font, cut, text, size),
-                        text: text.clone(),
-                        broken: false,
-                    });
-                }
-            }
-        }
-        // The box is the widest line, and the first line's ascent plus the last
-        // line's descent: the breaks in between are whole line gaps. A written
-        // width is kept even when every line is shorter — that is what the
-        // author asked the frame to be.
-        let w = textwidth
-            .unwrap_or_else(|| lines.iter().fold(0.0f32, |wide, line| wide.max(line.w)));
-        let up = textheight.unwrap_or_else(|| {
-            face.ascent(font) * size + (lines.len() - 1) as f32 * line_gap(size)
-        });
-        let down = textdepth.unwrap_or_else(|| face.descent(font) * size);
-        return Some(Part {
-            body: NodeBody::Text { lines },
-            cut,
-            align,
-            w,
-            up,
-            down,
-            face,
-            size,
-            color,
-        });
-    }
-    let Some(k) = math else {
-        unreachable!("两种写法都没有的话上面已经返回了")
-    };
-    if textwidth.is_some() {
-        note.push(Diag {
-            line: k.line,
-            col: k.col,
-            msg: format!(
-                "`textwidth=` 只管 `{text_name}=`：公式的宽度由排版引擎算，不折行"
-            ),
-        });
-        return None;
-    }
-    let Some(Value::Str(latex)) = k.value else {
-        note.push(Diag {
-            line: k.line,
-            col: k.col,
-            msg: format!("`{math_name}=` 要一个引号里的字符串"),
-        });
-        return None;
-    };
-    // A node's formula is set the way TikZ sets node text: text style, never
-    // display — a display formula is taller than the line it sits in.
-    if cut != Cut::Plain {
-        note.push(Diag {
-            line: k.line,
-            col: k.col,
-            msg: "`cut=` 只管 `text=`：公式里哪个字母斜，由公式自己决定".into(),
-        });
-        return None;
-    }
-    if align != Align::Center {
-        note.push(Diag {
-            line: k.line,
-            col: k.col,
-            msg: "`align=` 只管 `text=`：一个公式是一行，没有哪一边可对齐".into(),
-        });
-        return None;
-    }
-    match math::typeset(&latex, size, color, MathStyle::Inline) {
-        Ok(set) => {
-            let (w, up, down) = (
-                set.metrics.width,
-                textheight.unwrap_or(set.metrics.ascent),
-                textdepth.unwrap_or(set.metrics.descent),
-            );
-            Some(Part {
-                body: NodeBody::Math {
-                    latex,
-                    style: MathStyle::Inline,
-                    set,
-                },
-                cut,
-                align,
-                w,
-                up,
-                down,
-                size,
-                face,
-                color,
-            })
-        }
-        Err(why) => {
-            note.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: format!("`{math_name}=` 排不出来：{why}"),
-            });
-            None
-        }
-    }
-}
-
-/// Breaks one line of type into the pieces that fit `width`.
-///
-/// A break falls after a space or between two characters of a run written
-/// without spaces: Chinese breaks between characters, and a hyphen is a place a
-/// word may be cut. Punctuation that closes a phrase stays on the line it
-/// closes, and punctuation that opens one stays on the line it opens — a `。`
-/// at the head of a line is the one thing a reader notices.
-///
-/// The spaces beside a break are not set, the same rule a written `\n` follows.
-/// A run wider than the column on its own comes back with its width: a figure
-/// has no page to overflow onto, and a frame narrower than the word inside it
-/// draws a lie.
-fn wrap_line(
-    face: Face,
-    font: &Font,
-    cut: Cut,
-    size: f32,
-    line: &str,
-    width: f32,
-) -> Result<Vec<String>, (String, f32)> {
-    if line.trim().is_empty() {
-        return Ok(vec![String::new()]);
-    }
-    let mut out: Vec<String> = Vec::new();
-    let mut start = 0;
-    while start < line.len() {
-        // The spaces a break left behind are a gap, not a line of their own.
-        while let Some(rest) = line[start..].strip_prefix(' ') {
-            start = line.len() - rest.len();
-        }
-        if start >= line.len() {
-            break;
-        }
-        let mut best: Option<usize> = None;
-        let mut end = start;
-        for ch in line[start..].chars() {
-            end += ch.len_utf8();
-            if face.width(font, cut, &line[start..end], size) > width + 1e-3 {
-                break;
-            }
-            if end == line.len() {
-                best = Some(end);
-                break;
-            }
-            let next = line[end..].chars().next().unwrap_or(' ');
-            if may_break(ch, next) {
-                best = Some(end);
-            }
-        }
-        let Some(end) = best else {
-            // Not one atom fits: name the first one and what it asks for.
-            let mut stop = start;
-            for ch in line[start..].chars() {
-                stop += ch.len_utf8();
-                if stop < line.len() {
-                    let next = line[stop..].chars().next().unwrap_or(' ');
-                    if ch.is_whitespace()
-                        || next.is_whitespace()
-                        || is_cjk(ch)
-                        || is_cjk(next)
-                    {
-                        break;
-                    }
-                }
-            }
-            let word = line[start..stop].trim().to_string();
-            let w = face.width(font, cut, &word, size);
-            return Err((word, w));
-        };
-        out.push(line[start..end].trim_end().to_string());
-        start = end;
-    }
-    Ok(out)
-}
-
-/// Which edge of the words' box `align=` sets a line against: the sideways
-/// offset from the box's centre, and the anchor that lands on it.
-///
-/// `justify` sets both edges, so a line that does not stretch — the last of a
-/// paragraph, a line of one word — starts at the left edge, which is what
-/// TikZ's `justify` does without a `text width` (`pgfmanual-en-tikz-shapes.tex:1057-1058`).
-fn edge(align: Align, w: f32) -> (f32, Anchor) {
-    match align {
-        Align::Left | Align::Justify => (-w / 2.0, Anchor::West),
-        Align::Center => (0.0, Anchor::Center),
-        Align::Right => (w / 2.0, Anchor::East),
-    }
-}
-
-/// Whether a line has a gap for `align=justify` to widen.
-///
-/// The gaps are the spaces between words, so a line of one word offers none —
-/// and neither does a line of Chinese, which this language breaks between
-/// characters: there is no glue to stretch, and the line keeps its ragged
-/// border, as TeX's does when the interword glue is missing.
-fn stretches(line: &str) -> bool {
-    line.split(' ').filter(|word| !word.is_empty()).count() > 1
-}
-
-/// Whether a line may end after `a` and begin again at `b`.
-fn may_break(a: char, b: char) -> bool {
-    if a.is_whitespace() || b.is_whitespace() {
-        // One gap between words, never a line break inside it.
-        return !(a.is_whitespace() && b.is_whitespace());
-    }
-    if a == '-' {
-        return b != '-';
-    }
-    if !(is_cjk(a) || is_cjk(b)) {
-        return false;
-    }
-    !NO_BREAK_AFTER.contains(&a) && !NO_BREAK_BEFORE.contains(&b)
-}
-
-/// A character Chinese type sets without spaces between its neighbours.
-fn is_cjk(ch: char) -> bool {
-    matches!(
-        ch as u32,
-        0x2E80..=0x9FFF | 0xF900..=0xFAFF | 0xFE30..=0xFE4F | 0xFF00..=0xFFEF
-    )
-}
-
-/// Punctuation that may not start a line.
-const NO_BREAK_BEFORE: &[char] = &[
-    '，', '。', '、', '；', '：', '？', '！', '）', '」', '』', '》', '〉', '】', '”',
-    '’', ',', '.', ';', ':', '?', '!', ')', ']', '}', '%',
-];
-
-/// Punctuation that may not end a line.
-const NO_BREAK_AFTER: &[char] =
-    &['（', '「', '『', '《', '〈', '【', '“', '‘', '(', '[', '{'];
-
-/// A line of type's own ground (`bg=`), in the words the box needs.
-///
-/// `up`/`down` are the ink's reach from the baseline, already in pixels: a run
-/// gets them from the font table, a formula from the typesetter's measured box.
-/// `turn` is the run's angle, carried so the patch can refuse to be built under
-/// a run that no longer sits square on it.
-struct Patch {
-    w: f32,
-    up: f32,
-    down: f32,
-    anchor: Anchor,
-    inset: f32,
-    color: Rgba,
-    turn: f32,
-}
-
-fn anchor_span(x: f32, w: f32, anchor: Anchor) -> (f32, f32) {
-    match anchor {
-        Anchor::West => (x, x + w),
-        Anchor::Center => (x - w * 0.5, x + w * 0.5),
-        Anchor::East => (x - w, x),
-    }
-}
-
-/// The unit vector from `from` to `to`, and `(0, 0)` when they are one point.
-fn toward(from: P, to: P) -> (f32, f32) {
-    let (dx, dy) = (to.x - from.x, to.y - from.y);
-    let len = (dx * dx + dy * dy).sqrt();
-    if len == 0.0 {
-        (0.0, 0.0)
-    } else {
-        (dx / len, dy / len)
-    }
-}
-
-/// Which way a box hung by this side moves when it has to grow inward: a box
-/// whose `west` edge sits on a point moves east to keep its border there while
-/// its words make room for a frame.
-fn inward(anchor: Anchor) -> f32 {
-    match anchor {
-        Anchor::West => 1.0,
-        Anchor::East => -1.0,
-        Anchor::Center => 0.0,
-    }
-}
-
-/// The same for the vertical side. A frame's border is its em box, so `base`
-/// and `mid` — which sit inside that box rather than on an edge of it — have
-/// nowhere to move to.
-fn inward_y(valign: VAlign) -> f32 {
-    match valign {
-        VAlign::North => -1.0,
-        VAlign::South => 1.0,
-        VAlign::Center | VAlign::Base | VAlign::Mid => 0.0,
-    }
-}
-
-/// The box a run or a formula occupies, before any turn.
-///
-/// A mark's `draw` strokes this box grown by `inset`, and `name=` hands the same
-/// box out, so the two readers measure the words in one place.
-fn words_box(item: &Item, font: &Font) -> Option<Bounds> {
-    match item {
-        Item::Text {
-            pos,
-            anchor,
-            text,
-            size,
-            face,
-            cut,
-            ..
-        } => {
-            let w = face.width(font, *cut, text, *size);
-            let (x0, x1) = anchor_span(pos.x, w, *anchor);
-            // The em box, not the ink: a figure reserves room for the font,
-            // which leaves a little air above a Latin capital and none above
-            // an ideograph.
-            Some(Bounds {
-                min: P::new(x0, pos.y - face.descent(font) * size),
-                max: P::new(x1, pos.y + face.ascent(font) * size),
-            })
-        }
-        Item::Math {
-            pos,
-            anchor,
-            metrics,
-            ..
-        } => {
-            let (x0, x1) = anchor_span(pos.x, metrics.width, *anchor);
-            Some(Bounds {
-                min: P::new(x0, pos.y - metrics.descent),
-                max: P::new(x1, pos.y + metrics.ascent),
-            })
-        }
-        _ => None,
-    }
-}
-
-/// A mark's frame, turned with the picture the way its words are.
-///
-/// A `rect` is axis-aligned, so only a frame with nothing to turn is one; a
-/// frame inside a turned `group` is four corners joined, which is the same
-/// stroke and the same turn the words get.
-fn framed(b: Bounds, turn: f32, style: Style) -> Item {
-    if turn == 0.0 {
-        return Item::Rect {
-            min: b.min,
-            max: b.max,
-            radius: 0.0,
-            style,
-        };
-    }
-    let middle = P::new((b.min.x + b.max.x) * 0.5, (b.min.y + b.max.y) * 0.5);
-    let (sin, cos) = turn.to_radians().sin_cos();
-    let at = |p: P| {
-        let (dx, dy) = (p.x - middle.x, p.y - middle.y);
-        P::new(
-            middle.x + dx * cos - dy * sin,
-            middle.y + dx * sin + dy * cos,
-        )
-    };
-    Item::Line {
-        pts: vec![
-            at(b.min),
-            at(P::new(b.max.x, b.min.y)),
-            at(b.max),
-            at(P::new(b.min.x, b.max.y)),
-        ],
-        closed: true,
-        style,
-    }
-}
-
-/// `(30:60)`: degrees counterclockwise from `+x`, on a canvas where y points up.
-/// No unit conversion, because the language has one unit — a radius of `60` is
-/// the same sixty pixels as a `60` in a pair, and `1cm` was always `60` here.
-/// A named shape as a clip region.
-///
-/// A box is written as four corners rather than as a `rect`, because a `rect` is
-/// axis-aligned and a box inside a turned group is not. A circle stays a circle:
-/// the group's scale is uniform, so one radius still describes it. An ellipse
-/// whose axes have been turned is the one case the items cannot say — an
-/// `ellipse` item is upright — so it is refused instead of drawn flat.
-fn region_of_shape(shape: &Shape) -> Result<Item, String> {
-    let c = shape.center;
-    let (ux, uy) = shape.u;
-    let (vx, vy) = shape.v;
-    let style = mask_style();
-    let flat = 1e-3;
-    match shape.kind {
-        ShapeKind::Box => {
-            let corner = |su: f32, sv: f32| {
-                P::new(c.x + su * ux + sv * vx, c.y + su * uy + sv * vy)
-            };
-            Ok(Item::Line {
-                pts: vec![
-                    corner(-1.0, -1.0),
-                    corner(1.0, -1.0),
-                    corner(1.0, 1.0),
-                    corner(-1.0, 1.0),
-                ],
-                closed: true,
-                style,
-            })
-        }
-        ShapeKind::Diamond
-        | ShapeKind::Triangle
-        | ShapeKind::Dart
-        | ShapeKind::Trapezium => Ok(Item::Line {
-            pts: shape.outline(),
-            closed: true,
-            style,
-        }),
-        ShapeKind::Circle => Ok(Item::Circle {
-            center: c,
-            r: ux.hypot(uy),
-            style,
-        }),
-        ShapeKind::Ellipse => {
-            // `u` is the half axis drawn along the shape's own x. Upright means
-            // it is horizontal; a quarter turn swaps the two, which is still an
-            // ellipse, just with the radii the other way round.
-            let (rx, ry) = if uy.abs() <= flat {
-                (ux.abs(), vy.abs())
-            } else if ux.abs() <= flat {
-                (vx.abs(), uy.abs())
-            } else {
-                return Err("它转过一个角，而裁切的椭圆只能是不歪的".to_string());
-            };
-            Ok(Item::Ellipse {
-                center: c,
-                rx,
-                ry,
-                style,
-            })
-        }
-    }
-}
-
-/// A named path as a clip region.
-///
-/// The path is closed whether or not the statement said `close`: a region is a
-/// face. Its segments go into the item as they are, so a clip keeps whatever
-/// shape the path has, at the precision the path has.
-fn region_of_path(path: &geom::Path) -> Result<Item, String> {
-    let style = mask_style();
-    let mut end = Vec::with_capacity(path.segs.len());
-    let mut straight = Vec::with_capacity(path.segs.len() + 1);
-    let mut segs = Vec::with_capacity(path.segs.len());
-    for seg in &path.segs {
-        match seg {
-            geom::Seg::Line { a, b } => {
-                if straight.is_empty() {
-                    straight.push(*a);
-                }
-                straight.push(*b);
-                end.push(*b);
-                segs.push(Seg::Line(*b));
-            }
-            geom::Seg::Cubic { c1, c2, p3, .. } => {
-                straight.clear();
-                end.push(*p3);
-                segs.push(Seg::Curve {
-                    c1: *c1,
-                    c2: *c2,
-                    to: *p3,
-                });
-            }
-            geom::Seg::Arc { .. } => {
-                return Err("它里面有圆弧，裁剪的边还不会走弧线".to_string());
-            }
-        }
-    }
-    let Some(first) = path.segs.first() else {
-        return Err("它是空的，围不出面".to_string());
-    };
-    if !end.is_empty() && !straight.is_empty() && straight.len() == path.segs.len() + 1 {
-        return Ok(Item::Line {
-            pts: straight,
-            closed: true,
-            style,
-        });
-    }
-    let start = match first {
-        geom::Seg::Line { a, .. } => *a,
-        geom::Seg::Cubic { p0, .. } => *p0,
-        geom::Seg::Arc { .. } => unreachable!("已拒"),
-    };
-    Ok(Item::path(start, segs, true, style))
-}
-
-/// Whether a statement draws exactly one path, so `paths` can take it apart.
-///
-/// The list is the shapes, not the statements that draw several things: a
-/// `grid` is a stack of lines, a `tree` is a tree, a `wedge` is a ring between
-/// two arcs, and a `group` is whatever is inside it.
-fn draws_one_path(stmt: &Stmt) -> bool {
-    matches!(
-        stmt,
-        Stmt::Line { .. }
-            | Stmt::Curve { .. }
-            | Stmt::Spline { .. }
-            | Stmt::Bend { .. }
-            | Stmt::Parabola { .. }
-            | Stmt::Brace { .. }
-            | Stmt::Arc { .. }
-            | Stmt::Rect { .. }
-            | Stmt::Circle { .. }
-            | Stmt::Ellipse { .. }
-            | Stmt::Paths { .. }
-    )
-}
-
-/// The subpaths one shape contributes to a `paths` block.
-///
-/// A shape is one subpath, which is the same walk the rest of the compiler
-/// reads: `geom::resolve` holds the answer for every kind of item, so nothing
-/// here has to know how a circle or a rounded box is built. An arc comes back as
-/// the cubics PGF would have handed the renderer (`geom::arc_cubics`).
-fn subpaths_of(item: &Item) -> Option<Vec<Subpath>> {
-    // A `paths` inside a `paths` is already in the form wanted; going through
-    // `resolve` would put its pieces back together and lose the boundaries.
-    if let Item::Path { subpaths, .. } = item {
-        return Some(subpaths.clone());
-    }
-    let path = geom::resolve(item)?;
-    let mut segs = Vec::new();
-    let mut start = None;
-    for seg in &path.segs {
-        match seg {
-            geom::Seg::Line { a, b } => {
-                start.get_or_insert(*a);
-                segs.push(Seg::Line(*b));
-            }
-            geom::Seg::Cubic { p0, c1, c2, p3 } => {
-                start.get_or_insert(*p0);
-                segs.push(Seg::Curve {
-                    c1: *c1,
-                    c2: *c2,
-                    to: *p3,
-                });
-            }
-            geom::Seg::Arc {
-                center,
-                r,
-                from,
-                sweep,
-            } => {
-                for (p0, c1, c2, p3) in geom::arc_cubics(*center, *r, *from, *sweep) {
-                    start.get_or_insert(p0);
-                    segs.push(Seg::Curve { c1, c2, to: p3 });
-                }
-            }
-        }
-    }
-    let start = start?;
-    Some(vec![Subpath::new(start, segs, path.closed)])
-}
-
-/// The style of a region: no ink, and no width to pad a bound with.
-///
-/// A region is geometry. Its width is zero rather than one because the bounds
-/// of a clip are read off its region, and a half-width of pretend ink would
-/// make the figure a pixel bigger than the thing it shows.
-fn mask_style() -> Style {
-    Style {
-        stroke: None,
-        fill: None,
-        width: 0.0,
-        ..Style::default()
-    }
-}
-
-fn polar(angle: f32, radius: f32) -> P {
-    let (sin, cos) = angle.to_radians().sin_cos();
-    P::new(radius * cos, radius * sin)
-}
-
-/// The centre of an `arc` written without `center=`: the stroke before it
-/// stopped at `start`, and that point sits on the circle at `from` degrees, so
-/// the centre is one radius back along that heading.
-///
-/// TikZ reads `arc[start angle=…]` the same way — the current point becomes the
-/// point at the start angle (`pgfcorepathconstruct.code.tex:276`), which is why
-/// its arc examples need no centre at all.
-fn arc_center(start: P, r: f32, from: f32) -> P {
-    let (sin, cos) = from.to_radians().sin_cos();
-    P::new(start.x - r * cos, start.y - r * sin)
-}
-
-/// Why a `turn` step could not be taken. The three ways are told apart because
-/// they are three different mistakes, and the fix for each is different: add a
-/// point, move a point, or write the step.
-enum TurnMiss {
-    /// Fewer than two points behind it: no segment to turn from.
-    Short,
-    /// No previous stroke left an end to start from.
-    NoEnd,
-    /// The segment behind it has no direction, so there is nothing to turn from.
-    Flat,
-    /// The step was not a pair or a polar.
-    Step,
-}
-
-impl TurnMiss {
-    fn text(self) -> String {
-        match self {
-            TurnMiss::Short => {
-                "`turn` 顺着刚走过那一截的朝向转，所以它前面要有两个点：现在只有这么些"
-                    .to_string()
-            }
-            TurnMiss::NoEnd => {
-                "`turn` 读上一条语句末端的朝向，这里没有：它写在 `line` 的第一个点或\
-                 `curve` 的第一段控制点上时，前面得是一条留下端点的路径（`rect`、\
-                 `circle`、`grid`、文本与 `clip` 组之后都没有）"
-                    .to_string()
-            }
-            TurnMiss::Flat => "`turn` 要转的那一截两端是同一个点，没有朝向".to_string(),
-            TurnMiss::Step => {
-                "`turn` 的步子写一对数或一个角度，如 `(turn 0: 60)`、`(turn 1, 1)`"
-                    .to_string()
-            }
-        }
-    }
-}
-
-/// Where a statement stopped and which way it was going, in world space.
-///
-/// Only an open path with a length has an end. A closed shape comes back to its
-/// start, and a grid is many lines at once, so neither can hand one on.
-fn carry_of(item: &Item) -> Option<Carry> {
-    let path = geom::resolve(item)?;
-    if path.closed {
-        return None;
-    }
-    let hit = geom::at(&path, 1.0)?;
-    if hit.tangent == (0.0, 0.0) {
-        return None;
-    }
-    Some(Carry {
-        end: hit.p,
-        dir: hit.tangent,
-    })
-}
-
-/// `(turn -45: 60)` with the piece arriving at `base` pulling it round: `dir` is
-/// that piece's heading in world space, `base` its far end.
-///
-/// The heading is pulled back into the statement's own frame, and the step is
-/// turned there too. Both halves matter: a group's `rotate=` turns the piece and
-/// the step by the same angle, so taking the angle of the world piece and then
-/// rotating a world-space step by it would apply that angle twice.
-fn turned_along(step: &Coord, xf: Xf, dir: (f32, f32), base: P) -> Result<P, TurnMiss> {
-    let (x, y) = dir;
-    // A direction loses the translation and keeps the turn, so the inverse is
-    // the same rotation the point inverse uses, without subtracting `tx, ty`.
-    let dx = (x * xf.cos + y * xf.sin) / xf.s;
-    let dy = (-x * xf.sin + y * xf.cos) / xf.s;
-    if dx.hypot(dy) < 1e-6 {
-        return Err(TurnMiss::Flat);
-    }
-    let local = match step {
-        Coord::Abs(x, y) => P::new(*x, *y),
-        Coord::Polar { angle, radius } => polar(*angle, *radius),
-        _ => return Err(TurnMiss::Step),
-    };
-    let (sin, cos) = dy.atan2(dx).sin_cos();
-    let turned = P::new(local.x * cos - local.y * sin, local.x * sin + local.y * cos);
-    let off = xf.vector(turned);
-    Ok(P::new(base.x + off.x, base.y + off.y))
-}
-
-/// `(turn -45: 60)` as the first point of a `line`: a step in the frame of the
-/// statement that just ended.
-fn turned_from(step: &Coord, xf: Xf, carry: Option<Carry>) -> Result<P, TurnMiss> {
-    match carry {
-        Some(carry) => turned_along(step, xf, carry.dir, carry.end),
-        None => Err(TurnMiss::NoEnd),
-    }
-}
-
-/// `(turn -45: 60)` inside one `line`: a step in the frame of the segment that
-/// just arrived, whose heading is the chord of the two points before it.
-fn turned_at(step: &Coord, xf: Xf, seen: &[P]) -> Result<P, TurnMiss> {
-    match seen {
-        [.., prev, last] => {
-            turned_along(step, xf, (last.x - prev.x, last.y - prev.y), *last)
-        }
-        _ => Err(TurnMiss::Short),
-    }
-}
-
-/// The heading a `turn` inside a `curve` reads: the piece arriving at the
-/// cubic's first point. Inside one cubic that is the chord of the two points
-/// before it; at the curve's own start it is whatever heading the statement
-/// before left, since TikZ reads every coordinate of `.. controls (a) .. (b)`
-/// before it appends any of them (`pgfmanual-en-tikz-coordinates.tex:1000`).
-fn turn_dir(out: &[P], carry: Option<Carry>) -> Option<(f32, f32)> {
-    match out {
-        [.., prev, last] => Some((last.x - prev.x, last.y - prev.y)),
-        _ => carry.map(|c| c.dir),
-    }
-}
-
-/// `a ! t ! b`, `a ! 1cm ! b`, `a ! 1cm ! 90: b`: a step out from `a` along
-/// the ray to `b`.
-///
-/// A share of the ray needs no direction — half of an empty ray is the same
-/// point — so `None` is reserved for the one case that really is undefined: a
-/// length along a ray that has none.
-///
-/// The turn is applied to the ray, not to the result, and the length is read
-/// off the unturned ray: `1cm` is a distance whichever way the ray points.
-fn along(p: P, to: P, step: parse::Step, turn: Option<f32>) -> Option<P> {
-    let (dx, dy) = (to.x - p.x, to.y - p.y);
-    let len = (dx * dx + dy * dy).sqrt();
-    let (dx, dy) = match turn {
-        Some(deg) => {
-            let (sin, cos) = deg.to_radians().sin_cos();
-            (dx * cos - dy * sin, dx * sin + dy * cos)
-        }
-        None => (dx, dy),
-    };
-    let k = match step {
-        parse::Step::Part(t) => t,
-        parse::Step::Length(d) => {
-            if len == 0.0 {
-                return None;
-            }
-            d / len
-        }
-    };
-    Some(P::new(p.x + dx * k, p.y + dy * k))
-}
-
-/// The foot of the perpendicular from `through` on the line `p`–`onto`.
-///
-/// The line, not the segment: TikZ's `($(b)!(a)!(c)$)` drops it on the line
-/// through the two points, so a foot beyond an end is an answer, not an error.
-/// `None` only when the two points that name the line are the same point.
-fn foot(p: P, through: P, onto: P) -> Option<P> {
-    let (dx, dy) = (onto.x - p.x, onto.y - p.y);
-    let d2 = dx * dx + dy * dy;
-    if d2 == 0.0 {
-        return None;
-    }
-    let t = ((through.x - p.x) * dx + (through.y - p.y) * dy) / d2;
-    Some(P::new(p.x + t * dx, p.y + t * dy))
-}
-
-/// The box a turned run covers: its four corners swung about its own middle.
-///
-/// A run turns in place (`rotate=` pivots on the middle of the box), so the box
-/// is the same box, seen at an angle. The box a reader can draw a frame around
-/// is the axis-aligned one that holds it.
-fn turned(b: Bounds, degrees: f32) -> Bounds {
-    if degrees == 0.0 {
-        return b;
-    }
-    let middle = P::new((b.min.x + b.max.x) * 0.5, (b.min.y + b.max.y) * 0.5);
-    let (sin, cos) = degrees.to_radians().sin_cos();
-    let at = |p: P| {
-        let (dx, dy) = (p.x - middle.x, p.y - middle.y);
-        P::new(
-            middle.x + dx * cos - dy * sin,
-            middle.y + dx * sin + dy * cos,
-        )
-    };
-    let mut out = Bounds::point(at(b.min));
-    for corner in [
-        P::new(b.min.x, b.max.y),
-        P::new(b.max.x, b.min.y),
-        P::new(b.max.x, b.max.y),
-    ] {
-        out.include(at(corner));
-    }
-    out
-}
-
-/// A number as a diagnostic writes it: two decimals at most, no trailing zeros.
-///
-/// A message about a corner has to show the coordinates the author wrote, not
-/// `59.999996`: the point of the message is that the number is recognisable.
-fn fmt_num(v: f32) -> String {
-    let s = format!("{v:.2}");
-    s.trim_end_matches('0').trim_end_matches('.').to_string()
-}
-
-fn bezier(p0: P, c1: P, c2: P, p3: P, t: f32) -> P {
-    let u = 1.0 - t;
-    let a = u * u * u;
-    let b = 3.0 * u * u * t;
-    let c = 3.0 * u * t * t;
-    let d = t * t * t;
-    P::new(
-        a * p0.x + b * c1.x + c * c2.x + d * p3.x,
-        a * p0.y + b * c1.y + c * c2.y + d * p3.y,
-    )
-}
-
-/// Moves one of the items a sub-layout produced into the statement's frame.
-///
-/// `tree` only emits lines and text; anything else would mean a sub-layout grew
-/// a new kind of output without this function being told, so it is passed
-/// through untouched rather than silently mangled.
-fn mapped(item: Item, xf: Xf) -> Item {
-    match item {
-        Item::Line { pts, closed, style } => Item::Line {
-            pts: pts.into_iter().map(|p| xf.apply(p)).collect(),
-            closed,
-            style,
-        },
-        Item::Text {
-            pos,
-            anchor,
-            text,
-            size,
-            color,
-            face,
-            cut,
-            rotate,
-            text_length,
-        } => Item::Text {
-            pos: xf.apply(pos),
-            anchor,
-            text,
-            size,
-            color,
-            face,
-            cut,
-            rotate: rotate + xf.degrees(),
-            text_length,
-        },
-        other => other,
-    }
-}
-
-/// Every key the language accepts, for the "did you mean" hint.
-///
-/// `report_leftovers` also uses this to tell a real key on the wrong statement
-/// ("键 X 不能用在这条语句上") from a typo ("未知的键 X，是不是 Y？"). A key
-/// that is accepted somewhere but absent here gets the wrong message and can
-/// even pick a bogus neighbour, so the list has to cover every reader, including
-/// the ones in `node_in` and the loops that drop shape keys after reading them.
-pub const KEY_NAMES: [&str; 97] = [
-    "stroke",
-    "fill",
-    "pattern",
-    "patterncolor",
-    "shading",
-    "width",
-    "dash",
-    "arrow",
-    "tips",
-    "cap",
-    "join",
-    "miterlimit",
-    "double",
-    "core",
-    "centers",
-    "shadeangle",
-    "fillrule",
-    "opacity",
-    "anchor",
-    "valign",
-    "size",
-    "color",
-    "mono",
-    "name",
-    "style",
-    "at",
-    "rotate",
-    "borderrotate",
-    "scale",
-    "shape",
-    "corner",
-    "gap",
-    "phase",
-    "depth",
-    "mode",
-    "support",
-    "inline",
-    "display",
-    "sloped",
-    "upsidedown",
-    "above",
-    "below",
-    "pad",
-    "fit",
-    "bg",
-    "inset",
-    "text",
-    "math",
-    "font",
-    "align",
-    "cut",
-    "face",
-    "textwidth",
-    "textheight",
-    "textdepth",
-    "lower",
-    "lowermath",
-    "lowerfont",
-    "lowercut",
-    "lowerface",
-    "lowercolor",
-    "min",
-    "minw",
-    "minh",
-    "outersep",
-    "split",
-    "wave",
-    "zigzag",
-    "angle",
-    "out",
-    "in",
-    "looseness",
-    "outloose",
-    "inloose",
-    "mindist",
-    "apex",
-    "bendpos",
-    "height",
-    "dashphase",
-    "dashexpand",
-    "clip",
-    "label",
-    "labelmath",
-    "labeldistance",
-    "pin",
-    "pinmath",
-    "pindistance",
-    "pinedge",
-    "snake",
-    "prelength",
-    "shorten",
-    "shadow",
-    "shadowscale",
-    "fading",
-    "fadingangle",
-    "draw",
-    "absolute",
-];
-
-/// How many statements a tree holds that put a name in the place table, groups
-/// included — points, and the named shapes whose anchors are places too. A name
-/// chain can be no longer than this, so it also bounds the sweeps `collect`
-/// needs.
-fn point_count(stmts: &[Stmt]) -> usize {
-    stmts
-        .iter()
-        .map(|stmt| match stmt {
-            Stmt::Point { .. } => 1,
-            Stmt::Rect { keys, .. } | Stmt::Circle { keys, .. } => {
-                usize::from(keyed_name(keys).is_some())
-            }
-            Stmt::Group { body, .. } => point_count(body),
-            _ => 0,
-        })
-        .sum()
-}
-
-/// How many named paths a tree holds, groups included. Bounds the same sweeps,
-/// for the other chain.
-fn path_count(stmts: &[Stmt]) -> usize {
-    stmts
-        .iter()
-        .map(|stmt| match stmt {
-            Stmt::Group { body, .. } => path_count(body),
-            other => usize::from(path_name(other).is_some()),
-        })
-        .sum()
-}
-
-/// The name a stroke statement gives its path. The four shapes `arrow` accepts
-/// are the four that can carry one.
-fn path_name(stmt: &Stmt) -> Option<&str> {
-    let keys = match stmt {
-        Stmt::Line { keys, .. }
-        | Stmt::Curve { keys, .. }
-        | Stmt::Spline { keys, .. }
-        | Stmt::Bend { keys, .. }
-        | Stmt::Parabola { keys, .. }
-        | Stmt::Brace { keys, .. }
-        | Stmt::Arc { keys, .. } => keys,
-        _ => return None,
-    };
-    keyed_name(keys)
-}
-
-/// The `name=` a key list carries, if it carries one spelled as a word.
-fn keyed_name(keys: &[Key]) -> Option<&str> {
-    keys.iter().find_map(|k| match (k.name.as_str(), &k.value) {
-        ("name", Some(Value::Ident(s))) => Some(s.as_str()),
-        _ => None,
-    })
-}
-
-/// How far a `bend`'s two control points sit from their ends: PGF's two
-/// loosenesses and the floor under both.
-///
-/// Three numbers that always travel together, which is why they are one
-/// argument rather than three: `bend_curve` already takes the two points, the
-/// two shapes and the two angles.
-#[derive(Clone, Copy, Debug)]
-struct Reach {
-    /// Multiple of the 0.3915 reach at the near end.
-    near: f32,
-    /// The same multiple at the far end.
-    far: f32,
-    /// What neither reach may fall below.
-    min: f32,
-}
-
-/// A `bend`: where it sits on its two shapes, and the two control points that
-/// make the arc — PGF's `bend left=<angle>`
-/// (`tikzlibrarytopaths.code.tex:252-345`).
-///
-/// PGF does not put either end where the chord meets the shape. It puts it
-/// where a ray turned by the bend angle does: the path is *leaving* along
-/// `chord + angle` and *arriving* along `chord + 180 − angle`, so those are the
-/// directions its ends are attached by. With a 45° chord and a 45° bend that
-/// makes the far end the circle's west (or east) point, and the arrow arrives
-/// horizontally — the manual's picture. Cutting on the chord instead leaves it
-/// stabbing the rim at 45°, pointing at the centre.
-///
-/// The control points then sit `0.3915` of the distance between those two ends
-/// away, at the same two angles, measured in the frame of the ends themselves
-/// (`\tikz@to@compute@distance@main`). `loose` multiplies that reach, which is
-/// PGF's `looseness`; the far end's angle is `in`, which `bend left=a` writes as
-/// `180 − a` and `out=` / `in=` let an author say on its own. The two reaches
-/// are separate, `out looseness` and `in looseness`, and either one may be
-/// lifted to `min_dist` — PGF's floor, applied after the multiplication
-/// (`tikzlibrarytopaths.code.tex:207-220`), so a tight looseness still leaves a
-/// curve wide enough to see.
-///
-/// Two ends on one spot have no chord to measure those angles from. They are
-/// read from `+x` instead, and each end becomes the shape's border in its own
-/// direction: with a shape at both ends that is a loop, which is how TikZ
-/// spells a self-edge (`q1.105` to `q1.75`,
-/// `tikzlibrarytopaths.code.tex:364-373`). Without a shape there is no border
-/// to leave from, and the path stays the point it was.
-fn bend_curve(
-    a: P,
-    b: P,
-    shape_a: Option<&Shape>,
-    shape_b: Option<&Shape>,
-    out_deg: f32,
-    in_deg: f32,
-    reach: Reach,
-) -> (P, P, P, P) {
-    const LOOSENESS: f32 = 0.3915;
-    let (dx, dy) = (b.x - a.x, b.y - a.y);
-    // `bend left` turns the path counter-clockwise out of the chord, so the
-    // near end is met `out` away from it and the far end `in`; `out=` / `in=`
-    // say the same two angles one at a time, and `bend left=a` is `in = 180 − a`.
-    let out = out_deg.to_radians();
-    let far = in_deg.to_radians();
-    let dir = |t: f32| (t.cos(), t.sin());
-    let (start, end, coincident) = if dx == 0.0 && dy == 0.0 {
-        // Both ends on one spot: there is no chord for the two angles to be
-        // measured from, so they are read from `+x` and each end is the shape's
-        // border in its own direction. Two ends on one shape then leave and come
-        // back — a loop. TikZ writes a self-edge exactly this way, as `q1.105`
-        // to `q1.75` (`tikzlibrarytopaths.code.tex:364-373`), and its two
-        // control points are shifted by the absolute angles, not by the angles
-        // off a chord the way `bend left` does it. Without a shape at both ends
-        // there is no border to leave from, and the path stays the one point it
-        // was.
-        match (shape_a, shape_b) {
-            (Some(sa), Some(sb)) => {
-                (sa.border_dir(dir(out)), sb.border_dir(dir(far)), true)
-            }
-            _ => return (a, a, a, a),
-        }
-    } else {
-        let phi = dy.atan2(dx);
-        (
-            match shape_a {
-                Some(shape) => shape.border_dir(dir(phi + out)),
-                None => a,
-            },
-            match shape_b {
-                Some(shape) => shape.border_dir(dir(phi + far)),
-                None => b,
-            },
-            false,
-        )
-    };
-    // The frame is built on the two ends, not on the two centres: they are what
-    // the curve actually runs between.
-    let (ex, ey) = (end.x - start.x, end.y - start.y);
-    let span = (ex * ex + ey * ey).sqrt();
-    if span == 0.0 {
-        return (start, start, start, start);
-    }
-    // A loop has no chord, so its two angles already point where they point;
-    // everywhere else they sit off the line between the ends.
-    let psi = if coincident { 0.0 } else { ey.atan2(ex) };
-    let base = LOOSENESS * span;
-    let reach_out = (base * reach.near).max(reach.min);
-    let reach_in = (base * reach.far).max(reach.min);
-    let (cx1, cy1) = dir(psi + out);
-    let (cx2, cy2) = dir(psi + far);
-    (
-        start,
-        P::new(start.x + cx1 * reach_out, start.y + cy1 * reach_out),
-        P::new(end.x + cx2 * reach_in, end.y + cy2 * reach_in),
-        end,
-    )
-}
-
-/// The cubics a `spline` is made of: Catmull–Rom through the points.
-///
-/// Each pair of neighbours is one cubic, and its two control points sit a sixth
-/// of the way along the line through each point's two neighbours — the same
-/// factor CeTZ divides by (`src/bezier.typ:436`, tension `.5`). An open spline
-/// makes the first point its own "before" and the last its own "after", so the
-/// ends leave and arrive along the chord to their neighbours and two points give
-/// a straight line whose controls only shorten the ends.
-///
-/// A closed one takes the neighbours across the seam: the first point's
-/// "before" is the last point, and the last point's "after" is the first, so the
-/// ring has one tangent at the seam instead of two. It also has one more cubic
-/// than an open spline of the same points — the one coming back to the start —
-/// and that cubic is a real segment, not the straight closing edge a flag alone
-/// would draw (TikZ's `plot[smooth cycle]`, `pgfplothandlerclosedcurve`).
-fn spline_segs(pts: &[P], closed: bool) -> Vec<Seg> {
-    let n = pts.len();
-    let at = |i: isize| pts[(i.rem_euclid(n as isize)) as usize];
-    let segs = if closed { n } else { n.saturating_sub(1) };
-    let mut out = Vec::with_capacity(segs);
-    for i in 0..segs {
-        let a = pts[i];
-        let b = at(i as isize + 1);
-        let before = if closed {
-            at(i as isize - 1)
-        } else if i == 0 {
-            a
-        } else {
-            pts[i - 1]
-        };
-        let after = if closed {
-            at(i as isize + 2)
-        } else if i + 2 >= n {
-            b
-        } else {
-            pts[i + 2]
-        };
-        out.push(Seg::Curve {
-            c1: P::new(a.x + (b.x - before.x) / 6.0, a.y + (b.y - before.y) / 6.0),
-            c2: P::new(b.x - (after.x - a.x) / 6.0, b.y - (after.y - a.y) / 6.0),
-            to: b,
-        });
-    }
-    out
-}
-
-/// The ink a statement takes when it writes none of its own.
-///
-/// Two kinds, one row each, in one place — `docs/HELIXLANG.md` §2.3 keeps the
-/// rule, this keeps the two colours. A statement that outlines something takes
-/// `Stroke`, which is TikZ's `\draw`: the verb itself carries a 0.4pt black.
-/// `point … dot` is the ink rather than an outline of it, so it takes `Fill`,
-/// the way `\fill` does.
-///
-/// CeTZ keeps the same pair in a table (`ref/cetz-0.5.3/src/styles.typ:3`:
-/// `fill: none, stroke: (paint: black, …)`), and `docs/DESIGN.md`「墨」says why
-/// this language needs the statement rather than the key to carry it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Ink {
-    /// A line in the body ink.
-    Stroke,
-    /// A patch of the body ink.
-    Fill,
-}
-
-impl Ink {
-    fn apply(self, style: &mut Style) {
-        let ink = palette::text();
-        match self {
-            Ink::Stroke => style.stroke = Some(ink),
-            Ink::Fill => style.fill = Some(Paint::Solid(ink)),
-        }
-    }
-}
-
-struct Keys {
-    items: Vec<Key>,
-    /// Whether the statement said anything about ink at all: `stroke=`,
-    /// `fill=`, a `style=` that carries either, or the words a shape holds
-    /// (`text=` / `math=`, which draws itself).
-    ///
-    /// Read once, when the list is built, because resolving the keys takes them
-    /// out: by the time the style exists, the evidence is gone. It decides one
-    /// thing — whether the statement's default ink applies
-    /// (`docs/HELIXLANG.md` §2.3, 默认墨).
-    wrote_ink: bool,
-}
-
-/// Which part of a line of text its point names, vertically.
-///
-/// The three box words are the ones a shape has too — `north` is the top of the
-/// line box, `center` its middle, `south` its bottom — and `base` is the
-/// baseline, which a shape does not have. A word may name both axes at once
-/// (`north_east`); the horizontal half is `Anchor`, and it is the same table a
-/// shape reads for `(name.north_east)`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum VAlign {
-    /// The top of the line box.
-    North,
-    /// The middle of the line box: what a row of a table means.
-    Center,
-    /// The bottom of the line box.
-    South,
-    /// The baseline. What a point on a page usually means, and the default.
-    Base,
-    /// Half a lower-case `x` above the baseline: TikZ's `mid`, which centres a
-    /// row of words whose tails would make their middles wobble.
-    Mid,
-}
-
-impl VAlign {
-    /// How far the baseline sits from the named edge, in pixels, upwards, for
-    /// a block of `lines` lines whose baselines are one `line_gap` apart.
-    ///
-    /// Only the lines *below* the first matter: the anchor names the edge of the
-    /// whole block, and every line after the first sits lower. `north` and `base`
-    /// are therefore the same whatever the count is.
-    fn shift(self, face: Face, size: f32, font: &Font, lines: usize) -> f32 {
-        let below = (lines.saturating_sub(1)) as f32 * line_gap(size);
-        match self {
-            VAlign::Base => 0.0,
-            VAlign::Mid => -half_ex(face, font, size),
-            VAlign::Center => -face.half(font) * size + below / 2.0,
-            VAlign::North => -face.ascent(font) * size,
-            VAlign::South => face.descent(font) * size + below,
-        }
-    }
-
-    /// The same, for a formula: the engine measured its box, and those numbers
-    /// are the ones to place it by — a formula's descent is deeper than a line
-    /// of text's, so `north` / `south` / `center` come from `metrics`.
-    fn shift_math(self, up: f32, down: f32, ex: f32) -> f32 {
-        match self {
-            VAlign::Base => 0.0,
-            VAlign::Mid => -ex,
-            VAlign::Center => -(up - down) * 0.5,
-            VAlign::North => -up,
-            VAlign::South => down,
-        }
-    }
-}
-
-/// Distance between the baselines of two lines of one block, in pixels —
-/// TeX's `\baselineskip`, 1.2 em.
-fn line_gap(size: f32) -> f32 {
-    size * 1.2
-}
-
-impl Keys {
-    fn new(items: Vec<Key>) -> Self {
-        let wrote_ink = items.iter().any(|k| {
-            matches!(
-                k.name.as_str(),
-                "stroke" | "fill" | "pattern" | "style" | "text" | "math"
-            )
-        });
-        Self { items, wrote_ink }
-    }
-
-    /// Removes every entry with this name and returns the first, so a key can be
-    /// repeated by a style without the copy showing up as "unknown key". First
-    /// wins, which is what makes statement keys override a referenced style.
-    /// A bare flag, e.g. `inline` in `math … inline;`.
-    ///
-    /// A flag written with a value (`inline=true`) is worth naming: every other
-    /// key here takes `name=value`, so the habit is easy to fall into.
-    fn flag(&mut self, name: &str, diags: &mut Vec<Diag>) -> bool {
-        let Some(k) = self.take(name) else {
-            return false;
-        };
-        if k.value.is_some() {
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: format!("`{name}` 是裸标志，不写值"),
-            });
-        }
-        true
-    }
-
-    fn take(&mut self, name: &str) -> Option<Key> {
-        let mut found = None;
-        self.items.retain(|k| {
-            if k.name != name {
-                return true;
-            }
-            if found.is_none() {
-                found = Some(k.clone());
-            }
-            false
-        });
-        found
-    }
-
-    /// Every key with one of these names, in the order they were written.
-    ///
-    /// `label`, `labelmath`, `pin` and `pinmath` say four things about one
-    /// statement and TikZ adds them in the order given (`\node[...]` with three
-    /// `pin=` options draws three pins in that order), so they cannot be taken
-    /// one name at a time: taking all `label`s first and all `pin`s after would
-    /// reorder the picture.
-    fn marks(&mut self, names: &[&str]) -> Vec<Key> {
-        let mut found = Vec::new();
-        self.items.retain(|k| {
-            if names.contains(&k.name.as_str()) {
-                found.push(k.clone());
-                false
-            } else {
-                true
-            }
-        });
-        found
-    }
-
-    fn num(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<f32> {
-        let k = self.take(name)?;
-        match k.value {
-            Some(Value::Num(n)) => Some(n as f32),
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: format!("键 `{name}` 要一个数"),
-                });
-                None
-            }
-        }
-    }
-
-    fn coord(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<Coord> {
-        let k = self.take(name)?;
-        match k.value {
-            Some(Value::Coord(c)) => Some(c),
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: format!("键 `{name}` 要一个坐标"),
-                });
-                None
-            }
-        }
-    }
-
-    /// `anchor=` on a run of text or a formula: which point of its box the
-    /// coordinate names.
-    ///
-    /// One word may name both axes. The nine compass words are the ones a shape
-    /// reads for `(name.north_east)` — one table, two readers — and `base`, plus
-    /// `base_west` / `base_east`, are the three a line of type has and a shape
-    /// does not. So `anchor=` says the same thing on a label and on a box, as in
-    /// TikZ, and `west` is the middle of the left edge there too.
-    fn anchor(&mut self, diags: &mut Vec<Diag>) -> (Anchor, VAlign) {
-        let Some(k) = self.take("anchor") else {
-            return (Anchor::West, VAlign::Base);
-        };
-        match k.value {
-            Some(Value::Ident(name)) => match anchor_pair(&name) {
-                Some(pair) => pair,
-                None => {
-                    let hint = nearest(&name, &ANCHORS_TEXT)
-                        .map(|n| format!("，是不是 `{n}`？"))
-                        .unwrap_or_default();
-                    diags.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: format!(
-                            "`anchor={name}` 不认识{hint}；方位有 {}",
-                            ANCHORS_TEXT.join(" ")
-                        ),
-                    });
-                    (Anchor::West, VAlign::Base)
-                }
-            },
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`anchor=` 要一个方位名，比如 `base` 或 `north_east`"
-                        .to_string(),
-                });
-                (Anchor::West, VAlign::Base)
-            }
-        }
-    }
-
-    /// `valign=` was the vertical half of the anchor, before `anchor=` took both
-    /// axes. It still reads, so that an old figure says what to write instead of
-    /// "unknown key", and it maps onto the word that means the same point.
-    fn valign(&mut self, diags: &mut Vec<Diag>) -> Option<VAlign> {
-        let k = self.take("valign")?;
-        let word = match &k.value {
-            Some(Value::Ident(word)) => word.as_str(),
-            _ => "",
-        };
-        let today = match word {
-            "base" => "base",
-            "middle" => "center",
-            "top" => "north",
-            "bottom" => "south",
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`valign=` 收 `base` `middle` `top` `bottom`".to_string(),
-                });
-                return None;
-            }
-        };
-        diags.push(Diag {
-            line: k.line,
-            col: k.col,
-            msg: format!("`valign={word}` 并进了 `anchor=`：这里写 `anchor={today}`"),
-        });
-        Some(match word {
-            "middle" => VAlign::Center,
-            "top" => VAlign::North,
-            "bottom" => VAlign::South,
-            _ => VAlign::Base,
-        })
-    }
-
-    /// `anchor=` on a box: which of its twelve points the box is hung by.
-    fn hang(&mut self, diags: &mut Vec<Diag>) -> Option<Hang> {
-        let k = self.take("anchor")?;
-        let Some(Value::Ident(word)) = k.value else {
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`anchor=` 要一个方位名，比如 `west` 或 `north_east`".to_string(),
-            });
-            return None;
-        };
-        match hang_word(&word) {
-            Some(hang) => Some(hang),
-            None => {
-                let hint = nearest(&word, &ANCHORS)
-                    .map(|n| format!("，是不是 `{n}`？"))
-                    .unwrap_or_default();
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: format!(
-                        "`anchor={word}` 不认识{hint}；方位有 {}",
-                        ANCHORS.join(" ")
-                    ),
-                });
-                None
-            }
-        }
-    }
-
-    /// `size=`: a width and a height, or one number for both.
-    fn pair(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<(f32, f32)> {
-        let k = self.take(name)?;
-        match k.value {
-            Some(Value::Num(n)) => Some((n as f32, n as f32)),
-            Some(Value::Pair(a, b)) => Some((a, b)),
-            Some(Value::Coord(Coord::Abs(a, b))) => Some((a, b)),
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: format!("键 `{name}` 要一个数，或一对 `(宽, 高)`"),
-                });
-                None
-            }
-        }
-    }
-
-    fn color(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<Option<Rgba>> {
-        let k = self.take(name)?;
-        color_of(&k, diags)
-    }
-
-    /// `face=` on the words inside a shape: which of the three faces sets them.
-    ///
-    /// TikZ says this in a style — `font=\itshape` for a box that quotes a book,
-    /// `font=\ttfamily` for one that quotes a machine. A shape here has no font
-    /// of its own, so the face is a key, and the words are the ones
-    /// `Face::word` prints.
-    fn face(&mut self, diags: &mut Vec<Diag>) -> Face {
-        match self.face_named("face", diags) {
-            Some(face) => face,
-            // `mono` is the older spelling: a bare flag, from when there were
-            // two faces and the second one only ever meant "digits that line
-            // up". It still reads as `face=mono`, because every figure and
-            // every table written before `face=` uses it.
-            None if self.flag("mono", diags) => Face::Mono,
-            None => Face::Ui,
-        }
-    }
-
-    /// `face=` (or `lowerface=`) when it is written, `None` when it is not — the
-    /// lower half of a split node keeps the upper half's face unless it says.
-    fn face_named(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<Face> {
-        let k = self.take(name)?;
-        match &k.value {
-            Some(Value::Ident(word)) => Some(match Face::from_word(word) {
-                Some(face) => face,
-                None => {
-                    diags.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: format!("`{name}=` 收 `sans` `mono` `serif`"),
-                    });
-                    Face::Ui
-                }
-            }),
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: format!("`{name}=` 要一个词：`sans` `mono` `serif`"),
-                });
-                Some(Face::Ui)
-            }
-        }
-    }
-
-    /// `cut=` on a shape's words: which of the four faces of the family sets
-    /// them. One reader for the shape's own text and for the labels hung on it,
-    /// so `cut=italic` reaches both or neither.
-    fn cut(&mut self, diags: &mut Vec<Diag>) -> Cut {
-        self.cut_named("cut", diags).unwrap_or(Cut::Plain)
-    }
-
-    /// `cut=` (or `lowercut=`) when it is written: the lower half of a split
-    /// node keeps the upper half's cut unless it says otherwise.
-    fn cut_named(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<Cut> {
-        let k = self.take(name)?;
-        let word = match &k.value {
-            Some(Value::Ident(word)) => Cut::from_word(word),
-            _ => None,
-        };
-        match word {
-            Some(cut) => Some(cut),
-            None => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: format!("`{name}=` 收 `plain` `bold` `italic` `bold-italic`"),
-                });
-                Some(Cut::Plain)
-            }
-        }
-    }
-
-    /// `mode=` for `tree`: which axis carries the information.
-    fn mode(&mut self, diags: &mut Vec<Diag>) -> crate::tree::Mode {
-        use crate::tree::Mode;
-        let Some(k) = self.take("mode") else {
-            return Mode::Phylogram;
-        };
-        match k.value {
-            Some(Value::Ident(name)) => match name.as_str() {
-                "phylogram" => Mode::Phylogram,
-                "cladogram" => Mode::Cladogram,
-                _ => {
-                    diags.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: format!(
-                            "`mode={name}` 不认识，只有 `phylogram` `cladogram`"
-                        ),
-                    });
-                    Mode::Phylogram
-                }
-            },
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`mode=` 要 `phylogram` 或 `cladogram`".to_string(),
-                });
-                Mode::Phylogram
-            }
-        }
-    }
-}
-
-/// Splits `name@opacity` in two; a bare name carries no opacity.
-fn split_alpha(name: &str) -> (&str, Option<&str>) {
-    match name.split_once('@') {
-        Some((base, spec)) => (base, Some(spec)),
-        None => (name, None),
-    }
-}
-
-fn color_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Rgba>> {
-    match &k.value {
-        Some(Value::Color(c)) => Some(Some(*c)),
-        Some(Value::Ident(name)) => {
-            if name == "none" {
-                return Some(None);
-            }
-            ink_named(name, k.line, diags).map(Some)
-        }
-        _ => {
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: format!("键 `{}` 要一个颜色", k.name),
-            });
-            None
-        }
-    }
-}
-
-/// One end of a shade: a colour literal or a palette word, never `none`.
-///
-/// `fill=none` means "no face at all"; a shade with one end missing is not a
-/// fainter shade, it is a question the figure did not answer, so it is refused
-/// rather than guessed.
-fn shade_end(v: &Value, k: &Key, diags: &mut Vec<Diag>) -> Option<Rgba> {
-    match v {
-        Value::Color(c) => Some(*c),
-        Value::Ident(name) if name == "none" => {
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "渐变的两端都得是颜色，不能是 `none`".into(),
-            });
-            None
-        }
-        Value::Ident(name) => ink_named(name, k.line, diags),
-        _ => {
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`..` 的两边要各是一个颜色".into(),
-            });
-            None
-        }
-    }
-}
-
-/// `fill=` is a paint: one colour, or two ends joined by `..`.
-fn paint_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Paint>> {
-    if let Some(Value::Range(top, bottom)) = &k.value {
-        let top = shade_end(top, k, diags)?;
-        let bottom = shade_end(bottom, k, diags)?;
-        // The direction is `shadeangle=`'s business, read after this key;
-        // straight down is the way a shade runs when nothing says otherwise.
-        return Some(Some(Paint::Shade {
-            top,
-            bottom,
-            angle: 0.0,
-        }));
-    }
-    color_of(k, diags).map(|c| c.map(Paint::Solid))
-}
-
-/// The tile `pattern=` names.
-///
-/// Five of the library's tiles, and no more: those five are what the manual's own
-/// examples pave a shape with, and a tile nobody has drawn against would be a
-/// shape made up here rather than read (`docs/DESIGN.md`「图案」). A name outside
-/// them is an error rather than an empty pavement, because a pattern that
-/// silently drew nothing would look like a shape that was never filled.
-fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
-    let name = match &k.value {
-        Some(Value::Ident(name)) => name.as_str(),
-        _ => {
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`pattern=` 要一个名字：`dots`、`fivepointed-stars`、`bricks`、\
-                      `horizontal-lines-light-blue` 或 `crosshatch-dots-light-steel-blue`"
-                    .to_string(),
-            });
-            return None;
-        }
-    };
-    let tile = match name {
-        "dots" => Tile::Dots,
-        "fivepointed-stars" => Tile::Stars,
-        "bricks" => Tile::Bricks,
-        // The library's two inherently coloured tiles, whose own pictures paint
-        // a backdrop as well as their marks.
-        "horizontal-lines-light-blue" => Tile::LinesLightBlue,
-        "crosshatch-dots-light-steel-blue" => Tile::DotsLightSteelBlue,
-        "none" => {
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`pattern=none` 不写就是了；要这块面空着，写 `fill=none`"
-                    .to_string(),
-            });
-            return None;
-        }
-        // The names are also what a typo is measured against, so a near miss gets
-        // the same "did you mean" a colour name does.
-        _ => {
-            let names = [
-                "dots",
-                "fivepointed-stars",
-                "bricks",
-                "horizontal-lines-light-blue",
-                "crosshatch-dots-light-steel-blue",
-            ];
-            let hint = nearest(name, &names)
-                .map(|n| format!("，是不是 `{n}`？"))
-                .unwrap_or_default();
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: format!(
-                    "没有叫 `{name}` 的图案{hint}：这里只收了 `dots`、`fivepointed-stars`、\
-                     `bricks`、`horizontal-lines-light-blue` 与 \
-                     `crosshatch-dots-light-steel-blue`"
-                ),
-            });
-            return None;
-        }
-    };
-    Some(tile)
-}
-
-/// `shading=` picks how the fill's colours sweep: `axis` is the straight ramp
-/// `fill=a..b` already draws, `radial` runs the same two colours from the middle
-/// of the box outwards, and `ball` lights one colour from one corner.
-///
-/// The colours stay `fill=`'s business — one face, one answer — so this key
-/// rewrites the paint it finds rather than carrying colours of its own. Written
-/// alone, each ramp falls back to the one PGF ships (`tikz.code.tex:628-650`:
-/// grey to white from the top, grey in the middle out to white, and a blue
-/// ball), which is what lets `shading=` mean "shade this shape" the way TikZ's
-/// own key does without a second set of colour keys.
-fn shading_of(k: &Key, style: &mut Style, bare: bool, diags: &mut Vec<Diag>) {
-    let name = match &k.value {
-        Some(Value::Ident(name)) => name.as_str(),
-        _ => {
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`shading=` 要一个名字：`axis`、`radial` 或 `ball`".to_string(),
-            });
-            return;
-        }
-    };
-    if bare {
-        diags.push(Diag {
-            line: k.line,
-            col: k.col,
-            msg: "`shading=` 要一个面：同一句里的 `fill=none` 把它拿走了".to_string(),
-        });
-        return;
-    }
-    let two_colours = |what: &str| {
-        format!("`shading={what}` 要两个颜色的 `fill=a..b`：{what} 的两个头各取一个")
-    };
-    match name {
-        "axis" => match style.fill {
-            None => {
-                style.fill = Some(Paint::Shade {
-                    top: SHADE_GREY,
-                    bottom: SHADE_WHITE,
-                    angle: 0.0,
-                });
-            }
-            // The two colours of `fill=a..b` are already this ramp; the word only
-            // names it, which is what TikZ writes when it means the default one.
-            Some(Paint::Shade { .. }) => {}
-            Some(_) => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: two_colours("axis"),
-            }),
-        },
-        "radial" => match style.fill {
-            None => {
-                style.fill = Some(Paint::Radial {
-                    center: SHADE_GREY,
-                    edge: SHADE_WHITE,
-                });
-            }
-            Some(Paint::Shade { top, bottom, .. }) => {
-                style.fill = Some(Paint::Radial {
-                    center: top,
-                    edge: bottom,
-                });
-            }
-            Some(_) => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: two_colours("radial"),
-            }),
-        },
-        "ball" => match style.fill {
-            None => style.fill = Some(Paint::Ball(SHADE_BLUE)),
-            Some(Paint::Solid(c)) => style.fill = Some(Paint::Ball(c)),
-            Some(_) => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`shading=ball` 要一个颜色的 `fill=`：五个停点都由它调出来"
-                    .to_string(),
-            }),
-        },
-        _ => {
-            let names = ["axis", "radial", "ball"];
-            let hint = nearest(name, &names)
-                .map(|n| format!("，是不是 `{n}`？"))
-                .unwrap_or_default();
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: format!(
-                    "没有叫 `{name}` 的坡{hint}：只有 `axis`、`radial` 与 `ball`"
-                ),
-            });
-        }
-    }
-}
-
-/// The circular names of the fadings library, and where their ramp starts.
-///
-/// Each is declared with its stops in `bp` over a 25bp disc, and PGF fits that
-/// disc onto the box's inscribed ellipse, so a stop's fraction of the way out is
-/// the number of `bp` over 25 (`libraries/pgflibraryfadings.code.tex:39-57`).
-/// The ring's three stops are `solid`, then the middle of the short gap inwards,
-/// then the edge, which is where the writer puts them.
-///
-/// The spellings are the library's, spaces and all: `fading=` takes them inside
-/// quotes because a bare word here has no spaces and no trailing number.
-fn radial_fading(name: &str) -> Option<Fading> {
-    Some(match name {
-        "circle with fuzzy edge 10 percent" => Fading::Circle { solid: 0.90 },
-        "circle with fuzzy edge 15 percent" => Fading::Circle { solid: 0.85 },
-        "circle with fuzzy edge 20 percent" => Fading::Circle { solid: 0.80 },
-        "fuzzy ring 15 percent" => Fading::Ring { solid: 0.85 },
-        _ => return None,
-    })
-}
-
-/// The four radial names, as `fading=` wants them and as an error lists them.
-const RADIAL_NAMES: [&str; 4] = [
-    "\"circle with fuzzy edge 10 percent\"",
-    "\"circle with fuzzy edge 15 percent\"",
-    "\"circle with fuzzy edge 20 percent\"",
-    "\"fuzzy ring 15 percent\"",
-];
-
-/// One colour by name, with `@alpha` allowed — the reading `color=` gets,
-/// factored out for the inks a string may name inside itself.
-fn ink_named(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<Rgba> {
-    let (base, opacity) = split_alpha(name);
-    let Some(c) = palette::get(base) else {
-        let hint = nearest(base, &palette::NAMES)
-            .map(|n| format!("，是不是 `{n}`？"))
-            .unwrap_or_default();
-        diags.push(Diag {
-            line,
-            col: 1,
-            msg: format!("没有叫 `{base}` 的颜色{hint}"),
-        });
-        return None;
-    };
-    let Some(spec) = opacity else {
-        return Some(c);
-    };
-    match spec.parse::<f32>() {
-        Ok(a) if (0.0..=1.0).contains(&a) => Some(Rgba::with_alpha(c.r, c.g, c.b, a)),
-        _ => {
-            diags.push(Diag {
-                line,
-                col: 1,
-                msg: format!("`@{spec}` 要是 0 到 1 之间的不透明度"),
-            });
-            None
-        }
-    }
-}
-
-/// One TeX point in logical pixels.
-///
-/// A figure's scale is 60 pixels to the centimetre — the same 60 that makes
-/// `node distance=1cm` a twentieth of a page — and TeX's point is 1/72.27 of an
-/// inch, so a point is `60 × 2.54 ÷ 72.27` pixels. The named widths and dash
-/// patterns are written in points in PGF's own source, so they come through
-/// this one number.
-const PT: f32 = 60.0 * 2.54 / 72.27;
-
-/// How long one tooth of a `zigzag` is, and how far it stands off the path.
-///
-/// The two numbers PGF declares for every decoration before a library changes
-/// them (`pgfmoduledecorations.code.tex:41-42`): 10pt of segment and 2.5pt of
-/// amplitude. The manual's figure on page 189 is drawn with them.
-const ZIGZAG_SEG: f32 = 10.0 * PT;
-/// Half the peak-to-peak height of one `zigzag` tooth, in pixels.
-const ZIGZAG_AMP: f32 = 2.5 * PT;
-
-/// Segment and amplitude of the `snake` decoration on a pin's hairline, in
-/// pixels. They are the same two PGF decoration defaults the zigzag uses
-/// (`pgfmoduledecorations.code.tex:41-42`); the manual's pin example writes
-/// only `pre length=4pt` and leaves these two alone.
-const SNAKE_SEG: f32 = 10.0 * PT;
-const SNAKE_AMP: f32 = 2.5 * PT;
-
-/// How much bigger than the shape a `shadow`'s copy is, before `shadowscale=`.
-///
-/// TikZ's `shadow scale` inside `circular drop shadow`
-/// (`libraries/tikzlibraryshadows.code.tex:73`); the manual's one figure on page
-/// 189 writes 1.05 over it.
-const SHADOW_SCALE: f32 = 1.1;
-
-/// What a shadow's copy is filled with: TikZ's `black!50`, which is half of
-/// black and half of white (`libraries/tikzlibraryshadows.code.tex:76`).
-const SHADOW_GREY: Rgba = Rgba::rgb(0.5, 0.5, 0.5);
-
-/// The colours PGF's three shadings start from, before any `fill=` says
-/// otherwise: `gray` at the light end of the axis ramp and at the middle of the
-/// radial one, `white` at the other end of both, and the ball's `blue`
-/// (`tikz.code.tex:646-650`).
-const SHADE_GREY: Rgba = Rgba::rgb(0.5, 0.5, 0.5);
-const SHADE_WHITE: Rgba = Rgba::rgb(1.0, 1.0, 1.0);
-const SHADE_BLUE: Rgba = Rgba::rgb(0.0, 0.0, 1.0);
-
-/// TikZ's seven named line widths (`tikz.code.tex:1577-1583`), in points.
-///
-/// A name here is a width, not a style, so it is written `width=thin` instead
-/// of `thin`: every option in this language says what it sets. A name that TikZ
-/// spells with a space is spelled with a hyphen here, because a space is what
-/// separates one key from the next.
-const WIDTHS: [(&str, f32); 7] = [
-    ("ultra-thin", 0.1),
-    ("very-thin", 0.2),
-    ("thin", 0.4),
-    ("semithick", 0.6),
-    ("thick", 0.8),
-    ("very-thick", 1.2),
-    ("ultra-thick", 1.6),
-];
-
-fn named_width(name: &str) -> Option<f32> {
-    WIDTHS
-        .iter()
-        .find(|(n, _)| *n == name)
-        .map(|(_, pt)| pt * PT)
-}
-
-fn width_names() -> String {
-    WIDTHS
-        .iter()
-        .map(|(n, _)| format!("`{n}`"))
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
-/// TikZ's named dash patterns (`tikz.code.tex:1584-1601`), as lengths in pixels.
-///
-/// The patterns that begin with a dot take their "on" length from the line
-/// width — `dotted` is `on \pgflinewidth off 2pt` — so the width has to be read
-/// before this, which it is: the dash block sits below `width=`. `w` below
-/// stands for that width.
-///
-/// `None` for `solid`, which is the absence of a pattern rather than a pattern
-/// of zeroes; `Err` for a word that is not one of the thirteen.
-fn named_dash(name: &str, w: f32) -> Option<Option<Dash>> {
-    let pt = |n: f32| n * PT;
-    let parts: Vec<f32> = match name {
-        "solid" => return Some(None),
-        "dotted" => vec![w, pt(2.0)],
-        "densely-dotted" => vec![w, pt(1.0)],
-        "loosely-dotted" => vec![w, pt(4.0)],
-        "dashed" => vec![pt(3.0), pt(3.0)],
-        "densely-dashed" => vec![pt(3.0), pt(2.0)],
-        "loosely-dashed" => vec![pt(3.0), pt(6.0)],
-        "dash-dot" => vec![pt(3.0), pt(2.0), w, pt(2.0)],
-        "densely-dash-dot" => vec![pt(3.0), pt(1.0), w, pt(1.0)],
-        "loosely-dash-dot" => vec![pt(3.0), pt(4.0), w, pt(4.0)],
-        "dash-dot-dot" => vec![pt(3.0), pt(2.0), w, pt(2.0), w, pt(2.0)],
-        "densely-dash-dot-dot" => vec![pt(3.0), pt(1.0), w, pt(1.0), w, pt(1.0)],
-        "loosely-dash-dot-dot" => vec![pt(3.0), pt(4.0), w, pt(4.0), w, pt(4.0)],
-        _ => return None,
-    };
-    Dash::of(&parts).map(Some)
-}
-
-fn dash_names() -> String {
-    [
-        "solid",
-        "dotted",
-        "densely-dotted",
-        "loosely-dotted",
-        "dashed",
-        "densely-dashed",
-        "loosely-dashed",
-        "dash-dot",
-        "densely-dash-dot",
-        "loosely-dash-dot",
-        "dash-dot-dot",
-        "densely-dash-dot-dot",
-        "loosely-dash-dot-dot",
-    ]
-    .iter()
-    .map(|n| format!("`{n}`"))
-    .collect::<Vec<_>>()
-    .join(" ")
-}
-
-/// `width=`: a number of pixels, or one of TikZ's seven names.
-///
-/// The names exist because 0.4pt and 1.2pt are the two ends of a range nobody
-/// wants to remember; here they are kept as names that resolve through `PT`, so
-/// a figure that says `width=thick` and a figure that says `width=1.68695` draw
-/// the same line. `None` when the key says neither — the sentence has been said.
-fn width_of(k: &Key, diags: &mut Vec<Diag>) -> Option<f32> {
-    match k.value {
-        Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
-        Some(Value::Num(_)) => {
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`width=` 不能是负数".to_string(),
-            });
-            None
-        }
-        Some(Value::Ident(ref s)) => match named_width(s) {
-            Some(px) => Some(px),
-            None => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: format!(
-                        "`width={s}` 不认识：要么一个数，要么 {}",
-                        width_names()
-                    ),
-                });
-                None
-            }
-        },
-        _ => {
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`width=` 要一个数（像素），或一个名字：`thin` 是 0.4pt"
-                    .to_string(),
-            });
-            None
-        }
-    }
-}
-
-fn apply_style_keys(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
-    if let Some(k) = keys.take("stroke")
-        && let Some(c) = color_of(&k, diags)
-    {
-        style.stroke = c;
-    }
-    // `fill=` and `pattern=` answer one question — what covers this shape — so
-    // they are read together and the first one written wins, the way every key
-    // here treats a repeat; a style's keys are spliced in after the statement's
-    // own, so a statement's paint overrides the style's.
-    let mut paint = keys.marks(&["fill", "pattern"]).into_iter();
-    // `fill=none` written out loud, so that a `shading=` in the same sentence
-    // is refused instead of quietly filling a face that was just taken away.
-    let mut bare = false;
-    if let Some(k) = paint.next() {
-        if k.name == "fill" {
-            if let Some(c) = paint_of(&k, diags) {
-                bare = c.is_none();
-                style.fill = c;
-            }
-        } else if let Some(tile) = tile_of(&k, diags) {
-            style.fill = Some(Paint::Pattern {
-                tile,
-                // TikZ's `pattern color` starts out black; here it starts out
-                // as the ink a statement that writes none of its own gets, or a
-                // pattern on the dark background would be invisible.
-                color: palette::text(),
-            });
-        }
-    }
-    if let Some(k) = keys.take("patterncolor") {
-        // TikZ stores the colour and hands it to the pattern when the options
-        // run, so it does not matter which side of `pattern=` it is written on;
-        // here both orders land in the same place for the same reason.
-        match color_of(&k, diags) {
-            Some(Some(c)) => match &mut style.fill {
-                Some(Paint::Pattern { tile, .. }) if tile.backdrop().is_some() => {
-                    diags.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: "这块瓦片自带颜色（库里的 `inherently colored` 那几块），\
-                              `patterncolor=` 换不掉它；要一种颜色的图案写 `dots` 或 \
-                             `bricks`"
-                            .to_string(),
-                    });
-                }
-                Some(Paint::Pattern { color, .. }) => *color = c,
-                _ => diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`patterncolor=` 要给图案换颜色，这一句得先有 `pattern=`"
-                        .to_string(),
-                }),
-            },
-            Some(None) => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`patterncolor=` 要一个颜色；不要图案写 `fill=none`".to_string(),
-            }),
-            // `color_of` has already said what is wrong with the value.
-            None => {}
-        }
-    }
-    if let Some(k) = keys.take("shading") {
-        shading_of(&k, style, bare, diags);
-    }
-    if let Some(k) = keys.take("shadeangle") {
-        // TikZ's `shading angle` turns the shading, not the shape. It only
-        // means something under a gradient that has a direction, so a solid
-        // fill, and a ramp that runs outwards, are refused rather than left
-        // looking set.
-        match k.value {
-            Some(Value::Num(n)) => match &mut style.fill {
-                Some(Paint::Shade { angle, .. }) => *angle = n as f32,
-                Some(Paint::Radial { .. } | Paint::Ball(_)) => diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg:
-                        "`shadeangle=` 说的是直坡的方向：径向的坡四面一样，没有方向可转"
-                            .to_string(),
-                }),
-                _ => diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`shadeangle=` 要有渐变的 `fill=`：它说这层渐变朝哪边走"
-                        .to_string(),
-                }),
-            },
-            _ => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`shadeangle=` 要一个角度（度）：90 是从左到右".to_string(),
-            }),
-        }
-    }
-    if let Some(k) = keys.take("double")
-        && let Some(c) = color_of(&k, diags)
-    {
-        style.double = c;
-    }
-    if let Some(k) = keys.take("fillrule") {
-        style.fillrule = match k.value {
-            Some(Value::Ident(ref s)) if s == "evenodd" => FillRule::EvenOdd,
-            Some(Value::Ident(ref s)) if s == "nonzero" => FillRule::NonZero,
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`fillrule=` 要 `nonzero` 或 `evenodd`".to_string(),
-                });
-                FillRule::NonZero
-            }
-        };
-    }
-    // A width is a number of pixels or one of TikZ's seven names. The names
-    // exist because 0.4pt and 1.2pt are the two ends of a range nobody wants to
-    // remember; here they are kept as names that resolve through `PT`, so a
-    // figure that says `width=thick` and a figure that says `width=1.68695`
-    // draw the same line.
-    if let Some(k) = keys.take("width")
-        && let Some(w) = width_of(&k, diags)
-    {
-        style.width = w;
-    }
-    // The core has two ways of being said: its own thickness, or the distance
-    // between the centres of the two lines, which TikZ calls `double distance
-    // between line centers`. They are one number apart — the centre distance
-    // holds the core plus one border — so both at once is a contradiction, not
-    // an order of precedence.
-    let core_key = keys.take("core");
-    let centers_key = keys.take("centers");
-    let both = core_key.is_some() && centers_key.is_some();
-    if both {
-        let line = core_key.as_ref().map(|k| k.line).unwrap_or(0);
-        diags.push(Diag {
-            line,
-            col: 1,
-            msg: "`core=` 与 `centers=` 是同一个厚度的两种数法，写一个就够了"
-                .to_string(),
-        });
-    }
-    if let Some(k) = core_key.filter(|_| !both) {
-        // TikZ's `double distance` is the thickness of the second pass, not the
-        // gap between the two lines, so it is a width and it only means
-        // anything under a doubled stroke. Saying it without `double=` would
-        // otherwise change nothing at all.
-        match k.value {
-            Some(Value::Num(n)) if n >= 0.0 => {
-                if style.double.is_some() {
-                    style.core = Some(n as f32);
-                } else {
-                    diags.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: "`core=` 要有 `double=`：它是双线中间那道芯的宽度"
-                            .to_string(),
-                    });
-                }
-            }
-            _ => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`core=` 要一个不小于 0 的数".to_string(),
-            }),
-        }
-    }
-    if let Some(k) = centers_key.filter(|_| !both) {
-        // `double distance between line centers` counts from the middle of one
-        // line to the middle of the other (`pgfmanual-en-tikz-actions.tex:563`).
-        // A centre distance holds one border and the core, so the core is it
-        // minus the width; the first pass is `2 * width + core`, which is the
-        // manual's `width + distance`.
-        match k.value {
-            Some(Value::Num(_)) if style.double.is_none() => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`centers=` 要有 `double=`：它说的是两条线的中心隔多远".to_string(),
-            }),
-            Some(Value::Num(n)) if (n as f32) <= style.width => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: format!(
-                    "`centers=` 是两条线的中心距，要比线宽 {} 大：减掉线宽才是芯的厚度，\
-                     现在只剩 {}",
-                    fmt_num(style.width),
-                    fmt_num(n as f32 - style.width)
-                ),
-            }),
-            Some(Value::Num(n)) => style.core = Some(n as f32 - style.width),
-            _ => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`centers=` 要一个数：两条线的中心隔多远".to_string(),
-            }),
-        }
-    }
-    // A pattern is a list of lengths, on and off in turn, or one of TikZ's
-    // thirteen names. `solid` is a name for having no pattern at all, which is
-    // why it comes back as the inner `None`. The named patterns that begin with
-    // a dot measure their dots by the line width, so this has to be read after
-    // `width=` — the same order the `centers=` block depends on, and for the
-    // same reason: one key is written in terms of another.
-    if let Some(k) = keys.take("dash") {
-        let (line, col) = (k.line, k.col);
-        let mut bad = false;
-        match k.value {
-            Some(Value::Pair(a, b)) => match Dash::of(&[a, b]) {
-                Some(p) => style.dash = Some(p),
-                None => bad = true,
-            },
-            // `(2, 3, 4, 4)`: three or more numbers in parentheses come in as a
-            // list, and two as a coordinate, which is the same two numbers.
-            Some(Value::List(ref v)) => match Dash::of(v) {
-                Some(p) => style.dash = Some(p),
-                None => bad = true,
-            },
-            Some(Value::Coord(Coord::Abs(a, b))) => match Dash::of(&[a, b]) {
-                Some(p) => style.dash = Some(p),
-                None => bad = true,
-            },
-            Some(Value::Ident(ref s)) => match named_dash(s, style.width) {
-                // `solid` comes back as `Some(None)`: a name for no pattern.
-                Some(p) => style.dash = p,
-                None => {
-                    diags.push(Diag {
-                        line,
-                        col,
-                        msg: format!(
-                            "`dash={s}` 不认识：要么一串长度，要么 {}",
-                            dash_names()
-                        ),
-                    });
-                }
-            },
-            _ => bad = true,
-        }
-        if bad {
-            diags.push(Diag {
-                line,
-                col,
-                msg: "`dash=` 要 `段长,间隔`、方括号里的偶数个长度（`[2, 1, 4, 1]`，\
-                      交替画与不画），或一个名字：`dashed` 是 `3pt` 与 `3pt`"
-                    .to_string(),
-            });
-        }
-    }
-    if let Some(n) = keys.num("dashphase", diags) {
-        style.dashphase = n;
-    }
-    // `dashexpand` is TikZ's `dash expand off`: the gaps stretch so that the
-    // pattern fills the path. The arithmetic wants one on and one off, so a
-    // pattern of more parts, or none at all, is refused here rather than
-    // quietly drawn as if the key were not there.
-    if let Some(k) = keys.take("dashexpand") {
-        if k.value.is_some() {
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`dashexpand` 是裸标志，不写值".to_string(),
-            });
-        }
-        match style.dash {
-            Some(d) if d.parts().len() == 2 => style.dashexpand = true,
-            Some(_) => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg:
-                    "`dashexpand` 只对一段画、一段空的图案有效：它要把图案重写成那两段，\
-                      `dash=(20, 10, 4, 10)` 的第二段画会被吞掉"
-                        .to_string(),
-            }),
-            None => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`dashexpand` 要与 `dash=` 一起写：它说的是那个图案的空档怎么分"
-                    .to_string(),
-            }),
-        }
-    }
-    if let Some(k) = keys.take("arrow") {
-        match k.value {
-            Some(Value::Str(ref spec)) => {
-                match tips::read(spec, style.width, style.core) {
-                    Ok((arrow, heads)) => {
-                        style.arrow = arrow;
-                        style.heads = heads;
-                    }
-                    Err(msg) => {
-                        diags.push(Diag {
-                            line: k.line,
-                            col: k.col,
-                            msg,
-                        });
-                        style.arrow = Arrow::No;
-                    }
-                }
-            }
-            Some(Value::Ident(ref s)) => {
-                style.arrow = match s.as_str() {
-                    "start" => Arrow::Start,
-                    "end" => Arrow::End,
-                    "both" => Arrow::Both,
-                    "none" => Arrow::No,
-                    _ => {
-                        diags.push(Diag {
-                            line: k.line,
-                            col: k.col,
-                            msg: format!(
-                                "`arrow={s}` 不认识，只有 `start` `end` `both` `none`，\
-                             或者引号里的箭头样式（`arrow=\"-Stealth\"`）"
-                            ),
-                        });
-                        Arrow::No
-                    }
-                }
-            }
-            _ => style.arrow = Arrow::No,
-        };
-        // `fill=pgffillcolor` hands the tips the path's own fill, so a fill that
-        // is a ramp has to be refused here: a ramp shows a different colour at
-        // every place on the shape, and a tip is one colour.
-        if matches!(
-            style.fill,
-            Some(Paint::Shade { .. } | Paint::Radial { .. } | Paint::Ball(_))
-        ) && style
-            .heads
-            .at(Arrow::Start)
-            .iter()
-            .chain(style.heads.at(Arrow::End))
-            .any(|t| t.fill == TipFill::Path)
-        {
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg:
-                    "`fill=pgffillcolor` 要路径的 `fill=` 是平涂：渐变每一处颜色都不同，\
-                      给不了尖一种颜色"
-                        .to_string(),
-            });
-        }
-    }
-    if let Some(k) = keys.take("tips") {
-        style.tips = match k.value {
-            None => Tips::Always,
-            Some(Value::Ident(ref s)) => match s.as_str() {
-                "true" => Tips::Always,
-                "proper" => Tips::Proper,
-                "never" | "false" => Tips::Never,
-                _ => {
-                    diags.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: format!(
-                            "`tips={s}` 不认识：要 `true` `proper` `never` 或 `false`。\
-                             TikZ 的 `on draw` 与 `on proper draw` 就是前两个——\
-                             这里的尖本来就画在描边上"
-                        ),
-                    });
-                    Tips::Always
-                }
-            },
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`tips=` 要一个词：`true` `proper` `never` 或 `false`"
-                        .to_string(),
-                });
-                Tips::Always
-            }
-        };
-    }
-    if let Some(k) = keys.take("cap") {
-        style.cap = match k.value {
-            Some(Value::Ident(ref s)) if s == "round" => Cap::Round,
-            Some(Value::Ident(ref s)) if s == "rect" => Cap::Rect,
-            Some(Value::Ident(ref s)) if s == "butt" => Cap::Butt,
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`cap=` 要 `butt` `rect` 或 `round`".to_string(),
-                });
-                Cap::Butt
-            }
-        };
-    }
-    if let Some(k) = keys.take("join") {
-        style.join = match k.value {
-            Some(Value::Ident(ref s)) if s == "miter" => Join::Miter,
-            Some(Value::Ident(ref s)) if s == "round" => Join::Round,
-            Some(Value::Ident(ref s)) if s == "bevel" => Join::Bevel,
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`join=` 要 `miter` `round` 或 `bevel`".to_string(),
-                });
-                Join::Miter
-            }
-        };
-    }
-    if let Some(k) = keys.take("miterlimit") {
-        // TikZ's `miter limit`, initially 10: how far a spike may run past the
-        // vertex, in multiples of the line width, before the join turns into a
-        // bevel. SVG measures the same ratio, but its own floor is 1 and its
-        // own default 4, so this number is always written out under `miter`.
-        match k.value {
-            Some(Value::Num(n)) if n >= 1.0 => {
-                if style.join == Join::Miter {
-                    style.miterlimit = n as f32;
-                } else {
-                    diags.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: "`miterlimit=` 只在 `join=miter` 上有意义".to_string(),
-                    });
-                }
-            }
-            _ => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`miterlimit=` 要一个不小于 1 的数，SVG 的上限从 1 起".to_string(),
-            }),
-        }
-    }
-    // `zigzag` is TikZ's `decorate, decoration=zigzag` without the two keys it
-    // takes to say it: the path is walked with the decoration's own starting
-    // numbers, 10pt of segment and 2.5pt of amplitude. Everything the flag
-    // changes is geometry, so it is read here and applied in `push`.
-    if keys.flag("zigzag", diags) {
-        style.zigzag = true;
-    }
-    // `shadow` is TikZ's `circular drop shadow`, and `shadowscale=` the one key
-    // of it worth writing: the copy is otherwise the style's own numbers
-    // (`libraries/tikzlibraryshadows.code.tex:69-81`). Both are read together so
-    // that either order is the same statement, the way `pattern` and
-    // `patterncolor` are.
-    let scale_key = keys.take("shadowscale");
-    let mut scale = None;
-    let mut bad = false;
-    if let Some(k) = &scale_key {
-        match k.value {
-            Some(Value::Num(n)) if n > 0.0 => scale = Some(n as f32),
-            Some(Value::Num(_)) => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`shadowscale=` 要一个正数：影比原形大多少倍".to_string(),
-                });
-                bad = true;
-            }
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`shadowscale=` 要一个数：影比原形大多少倍".to_string(),
-                });
-                bad = true;
-            }
-        }
-    }
-    let wants = keys.flag("shadow", diags);
-    if wants {
-        style.shadow = Some(scale.unwrap_or(SHADOW_SCALE));
-    } else if let Some(k) = scale_key.filter(|_| !bad) {
-        // TikZ keeps `shadow scale` as a value the style reads when it runs, so
-        // writing it alone leaves the path unshadowed and says nothing. Here it
-        // is refused: a number that changes no drawing is a mistake.
-        diags.push(Diag {
-            line: k.line,
-            col: k.col,
-            msg: "`shadowscale=` 要有 `shadow`：它只说影比原形大多少".to_string(),
-        });
-    }
-    // `fading=` is TikZ's `path fading`: the four straight names of the fadings
-    // library, the four circular ones, or `none`; `fadingangle=` is its `fading
-    // angle`. Both are read here and both are refused where they would change
-    // nothing: a ramp needs a shape to be fitted over, and an angle needs a
-    // straight ramp to turn.
-    let angle_key = keys.take("fadingangle");
-    let mut angle = 0.0;
-    let mut angle_ok = false;
-    if let Some(k) = &angle_key {
-        match k.value {
-            Some(Value::Num(n)) => {
-                angle = n as f32;
-                angle_ok = true;
-            }
-            _ => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`fadingangle=` 要一个角度（度），与 `rotate=` 一样逆时针量"
-                    .to_string(),
-            }),
-        }
-    }
-    match keys.take("fading") {
-        Some(k) => match k.value {
-            Some(Value::Ident(ref word)) if word == "none" => {}
-            Some(Value::Ident(ref word)) => {
-                if let Some(side) = Side::of(word) {
-                    style.fading = Some(Fading::Side { side, angle });
-                } else {
-                    diags.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: format!(
-                            "`fading={word}` 不认识；四个方向是 `south` `north` `east` \
-                             `west`（这个方向淡掉），径向的四个要放进引号、照库里的名字\
-                             写：{}；`none` 表示不淡",
-                            RADIAL_NAMES.join("、")
-                        ),
-                    });
-                }
-            }
-            // The circular names of the fadings library hold spaces and end in
-            // a number, so they are written the way the library spells them,
-            // inside quotes — the same treatment an arrow style gets.
-            Some(Value::Str(ref name)) => match radial_fading(name) {
-                Some(fade) => {
-                    // A circular ramp is fitted to the box's two half-axes; a
-                    // turned one would want another ellipse, and no example
-                    // asks for it, so the key is refused instead of ignored.
-                    if let Some(k) = angle_key.filter(|_| angle_ok) {
-                        diags.push(Diag {
-                            line: k.line,
-                            col: k.col,
-                            msg: "`fadingangle=` 只转四个方向词写的那条直坡；径向的淡出\
-                                  铺在框的内接椭圆上，这里不给它转角"
-                                .to_string(),
-                        });
-                    }
-                    style.fading = Some(fade);
-                }
-                None => diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: format!(
-                        "`fading=\"{name}\"` 不认识；径向的四个名字是 {}",
-                        RADIAL_NAMES.join("、")
-                    ),
-                }),
-            },
-            _ => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`fading=` 要一个名字：裸词 `south` `north` `east` `west` 或 `none`，\
-                      径向的四个用引号照库里的写法（\"circle with fuzzy edge 15 \
-                      percent\"、\"fuzzy ring 15 percent\"）"
-                    .to_string(),
-            }),
-        },
-        None => {
-            if let Some(k) = angle_key.filter(|_| angle_ok) {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`fadingangle=` 要有 `fading=`：它只说那层淡出往哪边转"
-                        .to_string(),
-                });
-            }
-        }
-    }
-    if let Some(k) = keys.take("opacity") {
-        if let Some(Value::Num(n)) = k.value {
-            let a = n.clamp(0.0, 1.0) as f32;
-            if let Some(c) = style.stroke {
-                style.stroke = Some(Rgba::with_alpha(c.r, c.g, c.b, c.a * a));
-            }
-            if let Some(c) = style.double {
-                style.double = Some(Rgba::with_alpha(c.r, c.g, c.b, c.a * a));
-            }
-            if let Some(p) = style.fill {
-                style.fill = Some(p.fade(a));
-            }
-        } else {
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`opacity=` 要一个 0 到 1 的数".to_string(),
-            });
-        }
-    }
-}
-
-/// Where a `parabola`'s bend sits when it is not written as a point: `at` of
-/// the way along the chord from `a` to `b`, lifted by `height` along `up`.
-///
-/// TikZ's `parabola height` is `bend pos=.5` plus a `bend` of `+(0,h)`, so the
-/// height is a step in the drawing's own frame — a turned group lifts the bend
-/// the way it turns a `++` step.
-fn bend_on(a: P, b: P, at: f32, height: f32, up: P) -> P {
-    P::new(
-        a.x + (b.x - a.x) * at + up.x * height,
-        a.y + (b.y - a.y) * at + up.y * height,
-    )
-}
-
-/// The control point of the quadratic from `p` to the bend: half way along
-/// horizontally, level with the bend.
-fn half_way(p: P, apex: P) -> P {
-    P::new(0.5 * (p.x + apex.x), apex.y)
-}
-
-/// Where a `-|` or `|-` step turns.
-///
-/// `-|` is "first horizontal, then vertical" (`pgfmanual-en-tikz-paths.tex:282`),
-/// so it keeps the height it started at and takes the `x` it is going to; `|-`
-/// keeps the `x` (`:305`). Every other step turns nowhere, and the point the
-/// path is pulled toward is the far end itself.
-fn corner_of(a: P, b: P, leg: Leg) -> P {
-    match leg {
-        Leg::Across => P::new(b.x, a.y),
-        Leg::Down => P::new(a.x, b.y),
-        Leg::Line | Leg::Sin | Leg::Cos => b,
-    }
-}
-
-/// Whether two points are the same one, to the precision the drawing keeps.
-fn same_point(a: P, b: P) -> bool {
-    (a.x - b.x).abs() < 1e-4 && (a.y - b.y).abs() < 1e-4
-}
-
-/// The step words a `line` uses, in the order they first appear, so a message
-/// about the whole statement can name what is in it.
-fn legs_said(steps: &[Leg]) -> String {
-    let mut out: Vec<&str> = Vec::new();
-    for leg in steps {
-        let word = match leg {
-            Leg::Line => continue,
-            Leg::Sin => "`sin`",
-            Leg::Cos => "`cos`",
-            Leg::Across => "`-|`",
-            Leg::Down => "`|-`",
-        };
-        if !out.contains(&word) {
-            out.push(word);
-        }
-    }
-    out.join(" / ")
-}
-
-/// Widens the gaps of a dash pattern so that the pattern fills the path.
-///
-/// TikZ's `dash expand off` (`tikz.code.tex:154-186`): the dashes keep the
-/// length they were written with and the gaps take up the slack, so the last
-/// dash is a whole one instead of one cut short by the end of the path. `len`
-/// is the path's own length, before the tips are given their share. Both the
-/// pattern and the phase come out changed — the pattern starts one dash in —
-/// and both are what the writer hands to SVG, so nothing downstream has to
-/// know the key was written.
-fn stretched(item: &mut Item, len: f32) {
-    let Some(style) = item.style_mut() else {
-        return;
-    };
-    if !style.dashexpand {
-        return;
-    }
-    let Some(dash) = style.dash else {
-        return;
-    };
-    if let Some((dash, phase)) = dash.stretched(len, style.dashphase) {
-        style.dash = Some(dash);
-        style.dashphase = phase;
-    }
-}
-
-/// The copy a `shadow` draws under a shape, or `None` when nothing casts one.
-///
-/// TikZ's `circular drop shadow` is a preaction: the path is walked again, grown
-/// about the middle of its own bounding box, shifted down and to the right, and
-/// filled with half grey that fades out towards the box's edge
-/// (`libraries/tikzlibraryshadows.code.tex:69-81`). The growth and the shift are
-/// the whole of the geometry, and both are about the box the path covers, not
-/// about a centre the shape was drawn around — which is why a zigzagged circle
-/// casts a shadow of the zigzag.
-///
-/// The face is only read to measure text, and a run of text carries no style to
-/// cast a shadow with, so the built-in one answers every question asked here.
-fn shadow_copy(item: &Item) -> Option<Item> {
-    let scale = item.style()?.shadow?;
-    let b = item_bounds(item, Font::builtin())?;
-    let c = P::new((b.min.x + b.max.x) / 2.0, (b.min.y + b.max.y) / 2.0);
-    // `.3ex` each way, down and right: the values inside `circular drop shadow`,
-    // measured in the default face at the default size.
-    let nudge = 0.3 * Font::builtin().x_height() * 12.0;
-    let at = |p: P| {
-        P::new(
-            c.x + (p.x - c.x) * scale + nudge,
-            c.y + (p.y - c.y) * scale - nudge,
-        )
-    };
-    let style = Style {
-        fill: Some(Paint::Fade(SHADOW_GREY)),
-        ..Style::default()
-    };
-    Some(match item {
-        Item::Line { pts, closed, .. } => Item::Line {
-            pts: pts.iter().map(|p| at(*p)).collect(),
-            closed: *closed,
-            style,
-        },
-        Item::Curve { p0, c1, c2, p3, .. } => Item::Curve {
-            p0: at(*p0),
-            c1: at(*c1),
-            c2: at(*c2),
-            p3: at(*p3),
-            style,
-        },
-        // A uniform growth keeps an arc an arc: its centre moves, its radius
-        // grows, and the two angles are angles.
-        Item::Arc {
-            center,
-            r,
-            from,
-            to,
-            ..
-        } => Item::Arc {
-            center: at(*center),
-            r: r * scale,
-            from: *from,
-            to: *to,
-            style,
-        },
-        Item::Wedge {
-            center,
-            inner,
-            outer,
-            from,
-            to,
-            ..
-        } => Item::Wedge {
-            center: at(*center),
-            inner: inner * scale,
-            outer: outer * scale,
-            from: *from,
-            to: *to,
-            style,
-        },
-        Item::Rect {
-            min, max, radius, ..
-        } => Item::Rect {
-            min: at(*min),
-            max: at(*max),
-            radius: radius * scale,
-            style,
-        },
-        Item::Path { subpaths, .. } => Item::Path {
-            subpaths: subpaths
-                .iter()
-                .map(|sub| Subpath {
-                    start: at(sub.start),
-                    segs: sub
-                        .segs
-                        .iter()
-                        .map(|seg| match seg {
-                            Seg::Line(to) => Seg::Line(at(*to)),
-                            Seg::Curve { c1, c2, to } => Seg::Curve {
-                                c1: at(*c1),
-                                c2: at(*c2),
-                                to: at(*to),
-                            },
-                        })
-                        .collect(),
-                    closed: sub.closed,
-                })
-                .collect(),
-            style,
-        },
-        Item::Circle { center, r, .. } => Item::Circle {
-            center: at(*center),
-            r: r * scale,
-            style,
-        },
-        Item::Ellipse { center, rx, ry, .. } => Item::Ellipse {
-            center: at(*center),
-            rx: rx * scale,
-            ry: ry * scale,
-            style,
-        },
-        // Everything else draws no path: `Item::style` has already turned away
-        // the runs of text and the clips, and a point is a place, not a shape.
-        Item::Text { .. }
-        | Item::Math { .. }
-        | Item::Point { .. }
-        | Item::Clip { .. } => {
-            return None;
-        }
-    })
-}
-
-/// Replaces a path with the saw-tooth `zigzag` would put in its place.
-///
-/// The decoration is not a second drawing laid over the first: TikZ hands the
-/// decorated path to the renderer in place of the original, so the stroke, the
-/// paint and the tips all land on the teeth. That is why this turns the item
-/// into a `Line` of the walked points and keeps the style, rather than emitting
-/// a second item. A path of no length keeps its own geometry: there is no
-/// direction along it for a tooth to stand on.
-fn zigzagged(item: Item) -> Item {
-    let Some(style) = item.style().copied() else {
-        return item;
-    };
-    if !style.zigzag {
-        return item;
-    }
-    let Some(path) = geom::resolve(&item) else {
-        return item;
-    };
-    let Some(pts) = geom::zigzag(&path, ZIGZAG_SEG, ZIGZAG_AMP) else {
-        return item;
-    };
-    Item::Line {
-        pts,
-        closed: path.closed,
-        style,
-    }
-}
-
-/// Gives up the end of a path that an open arrow tip would leave visible.
-///
-/// TikZ shortens every path that carries a tip; here only the paths where it
-/// shows are shortened. A filled head covers the end of the line, so moving it
-/// would change the `d` string and not the picture, and the goldens rest on
-/// that string; an open head is hollow, and a line running through it up to the
-/// tip is a different drawing. A cap wears the line's own width, so the stroke
-/// has to stop under it or its round cap pokes out. `length - inset` is how much
-/// TikZ gives up for an open tip and the cap's own length for a cap, and the
-/// same amount is taken here, along the end's own tangent (TikZ's `quick`).
-///
-/// A tip longer than the last segment stops at that segment's far point: TikZ
-/// eats whole segments and warns, which is a second pass this does not do.
-fn shortened(mut item: Item) -> Item {
-    // The path's own length, before the tips are given their share: that is
-    // the length TikZ measures the dash pattern against, so a dashed line
-    // wearing a tip keeps the pattern it would have had without one.
-    let len = geom::resolve(&item).map_or(0.0, |p| geom::length(&p));
-    stretched(&mut item, len);
-    let (style, closed) = match &item {
-        Item::Line { style, closed, .. } => (*style, *closed),
-        Item::Curve { style, .. } => (*style, false),
-        Item::Arc { style, .. } => (*style, false),
-        Item::Path { style, subpaths } => (*style, subpaths.iter().any(|s| s.closed)),
-        _ => return item,
-    };
-    if closed || matches!(style.arrow, Arrow::No) {
-        return item;
-    }
-    // A path with no length has nothing to give up — cutting it would only move
-    // an arc's angles — and `tips=` can drop the heads altogether; either way
-    // the geometry stays exactly as written.
-    if len <= 0.0 || !style.heads_drawn(len) {
-        return item;
-    }
-    let (start, end) = tips::shortening(&style.heads, style.arrow, style.width);
-    if start <= 0.0 && end <= 0.0 {
-        return item;
-    }
-    // Two ways to give up the last few pixels. Following the curve leaves a
-    // piece of the same cubic, which is what the tips are measured against and
-    // what every curved end here did before `quick` was read: it is the
-    // `bending` library's way (`pgfmanual-en-tikz-arrows.tex:1155-1160`).
-    // Along the tangent is TikZ's cheaper one, and it does reshape the rest of
-    // the curve — the manual calls that "much sharper curvature near its end"
-    // (`:1093-1113`) — so it only happens where `quick` was written.
-    let quick_start = style.heads.cuts_quickly(Arrow::Start);
-    let quick_end = style.heads.cuts_quickly(Arrow::End);
-    match &mut item {
-        Item::Line { pts, .. } => {
-            let n = pts.len();
-            if n >= 2 {
-                if end > 0.0 {
-                    pts[n - 1] = towards(pts[n - 1], pts[n - 2], end);
-                }
-                if start > 0.0 {
-                    pts[0] = towards(pts[0], pts[1], start);
-                }
-            }
-        }
-        Item::Curve { p0, c1, c2, p3, .. } => {
-            let (mut a, mut b, mut c, mut d) = (*p0, *c1, *c2, *p3);
-            if end > 0.0 {
-                if quick_end {
-                    // The end slides back along the line to the second support
-                    // point, which is the tangent at the end; the supports stay
-                    // where they were, so the tangent keeps its direction and
-                    // the curve inside them bends a little more.
-                    d = towards(d, c, end);
-                } else {
-                    (a, b, c, d) = geom::sub_cubic(a, b, c, d, end, true);
-                }
-            }
-            if start > 0.0 {
-                if quick_start {
-                    a = towards(a, b, start);
-                } else {
-                    (a, b, c, d) = geom::sub_cubic(a, b, c, d, start, false);
-                }
-            }
-            *p0 = a;
-            *c1 = b;
-            *c2 = c;
-            *p3 = d;
-        }
-        Item::Arc {
-            r,
-            from,
-            to,
-            style: arc_style,
-            ..
-        } => {
-            // An arc's end can only move along the circle it is already on, so
-            // there is no tangent to slide it down: a `quick` here cuts the way
-            // it always did, and the writer is told so by the flag going away.
-            arc_style.heads.quick_start = false;
-            arc_style.heads.quick_end = false;
-            if *r > 0.0 {
-                let sign = if *to < *from { -1.0 } else { 1.0 };
-                if start > 0.0 {
-                    *from += sign * (start / *r).to_degrees();
-                }
-                if end > 0.0 {
-                    *to -= sign * (end / *r).to_degrees();
-                }
-                // An arc that swallows itself would be drawn backwards; leave a
-                // thousandth of a degree rather than flip the sweep.
-                if (*to - *from).abs() < 1e-3 {
-                    *to = *from + sign * 1e-3;
-                }
-            }
-        }
-        Item::Path { subpaths, .. } => {
-            let n = subpaths.len();
-            if n == 0 {
-                return item;
-            }
-            if end > 0.0 {
-                let last = &mut subpaths[n - 1];
-                let segs = last.segs.len();
-                if segs > 0 {
-                    let prev = if segs >= 2 {
-                        seg_end(&last.start, &last.segs[segs - 2])
-                    } else {
-                        last.start
-                    };
-                    cut_end(&mut last.segs[segs - 1], prev, end, quick_end);
-                }
-            }
-            if start > 0.0 {
-                let first = &mut subpaths[0];
-                if !first.segs.is_empty() {
-                    let first_end = seg_end(&first.start, &first.segs[0]);
-                    first.start = cut_start(
-                        first.start,
-                        &mut first.segs[0],
-                        first_end,
-                        start,
-                        quick_start,
-                    );
-                }
-            }
-        }
-        _ => {}
-    }
-    item
-}
-
-/// Where a segment ends, given where it starts.
-fn seg_end(_from: &P, seg: &Seg) -> P {
-    match seg {
-        Seg::Line(to) => *to,
-        Seg::Curve { to, .. } => *to,
-    }
-}
-
-/// The point `d` along the way from `from` to `towards`, stopping short of it.
-fn towards(from: P, towards: P, d: f32) -> P {
-    let (dx, dy) = (towards.x - from.x, towards.y - from.y);
-    let len = dx.hypot(dy);
-    if len < 1e-6 {
-        return from;
-    }
-    let d = d.min(len * 0.999);
-    P::new(from.x + dx / len * d, from.y + dy / len * d)
-}
-
-/// Pulls a path segment's end back by `d`, keeping its end tangent.
-///
-/// The end follows the curve unless `quick` says to slide it along the tangent,
-/// which is the same two answers a lone cubic gets above.
-fn cut_end(seg: &mut Seg, prev: P, d: f32, quick: bool) {
-    match seg {
-        Seg::Line(to) => *to = towards(*to, prev, d),
-        Seg::Curve { c1, c2, to } => {
-            if quick {
-                *to = towards(*to, *c2, d);
-                return;
-            }
-            let (_, b, c, e) = geom::sub_cubic(prev, *c1, *c2, *to, d, true);
-            *c1 = b;
-            *c2 = c;
-            *to = e;
-        }
-    }
-}
-
-/// The same at the start of the path, which is the item's own point.
-fn cut_start(p: P, seg: &mut Seg, to: P, d: f32, quick: bool) -> P {
-    match seg {
-        Seg::Line(..) => towards(p, to, d),
-        Seg::Curve { c1, c2, .. } => {
-            if quick {
-                return towards(p, *c1, d);
-            }
-            let (a, b, c, _) = geom::sub_cubic(p, *c1, *c2, to, d, false);
-            *c1 = b;
-            *c2 = c;
-            a
-        }
     }
 }
