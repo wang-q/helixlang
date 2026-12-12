@@ -511,11 +511,7 @@ pub(super) fn width_of(k: &Key, diags: &mut Vec<Diag>) -> Option<f32> {
     }
 }
 
-pub(super) fn apply_style_keys(
-    style: &mut Style,
-    keys: &mut Keys,
-    diags: &mut Vec<Diag>,
-) {
+fn style_paint(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if let Some(k) = keys.take("stroke")
         && let Some(c) = color_of(&k, diags)
     {
@@ -615,6 +611,24 @@ pub(super) fn apply_style_keys(
     {
         style.double = c;
     }
+}
+
+/// Applies the style keys a statement carries, in the order they were written.
+///
+/// The order matters: it is the order the diagnostics come out in, so the four
+/// halves below are called in the same sequence as the keys are read.
+pub(super) fn apply_style_keys(
+    style: &mut Style,
+    keys: &mut Keys,
+    diags: &mut Vec<Diag>,
+) {
+    style_paint(style, keys, diags);
+    style_line(style, keys, diags);
+    style_heads(style, keys, diags);
+    style_effects(style, keys, diags);
+}
+
+fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if let Some(k) = keys.take("fillrule") {
         style.fillrule = match k.value {
             Some(Value::Ident(ref s)) if s == "evenodd" => FillRule::EvenOdd,
@@ -794,6 +808,9 @@ pub(super) fn apply_style_keys(
             }),
         }
     }
+}
+
+fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if let Some(k) = keys.take("arrow") {
         match k.value {
             Some(Value::Str(ref spec)) => {
@@ -945,6 +962,9 @@ pub(super) fn apply_style_keys(
     // takes to say it: the path is walked with the decoration's own starting
     // numbers, 10pt of segment and 2.5pt of amplitude. Everything the flag
     // changes is geometry, so it is read here and applied in `push`.
+}
+
+fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if keys.flag("zigzag", diags) {
         style.zigzag = true;
     }
