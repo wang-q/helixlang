@@ -1176,8 +1176,7 @@ impl Compiler {
                 msg: "`sloped` / `above=` / `below=` 要配 `(路径名, t)` 坐标".into(),
             });
         }
-        let style = self.resolve_style(&mut keys);
-        self.report_leftovers(&keys);
+        let style = self.resolve_words(&mut keys, "`text`");
         self.no_ends(&style, line, "`text`");
         // A string may hold more than one line (`\n`) and more than one
         // ink (`[words]{color=ink}`) — TikZ's `align=center` plus `\\`, and its
@@ -1370,8 +1369,7 @@ impl Compiler {
         } else {
             MathStyle::Display
         };
-        let paint = self.resolve_style(&mut keys);
-        self.report_leftovers(&keys);
+        let paint = self.resolve_words(&mut keys, "`math`");
         self.no_ends(&paint, line, "`math`");
         match math::typeset(latex, size, color, style) {
             Ok(set) => {
@@ -1445,8 +1443,7 @@ impl Compiler {
             .flatten()
             .unwrap_or(Rgba::rgb(0.95, 0.97, 1.0));
         let gap = keys.num("gap", &mut self.diags).unwrap_or(6.0);
-        let style = self.resolve_style(&mut keys);
-        self.report_leftovers(&keys);
+        let style = self.resolve_words(&mut keys, "`row`");
         self.no_ends(&style, line, "`row`");
         // Every piece is laid from the left edge of the one before it,
         // on one baseline: the row is a line of prose, and a formula in

@@ -1,11 +1,10 @@
 # 交接
 
-截至 2026-12-12。「源码组织」这一轮收尾了：`Shape` 与 `ShapeKind` 从 `ir.rs` 搬到 `src/shape.rs`，
-`compile/shapes.rs` 的求角与 `grid` 拆成 `corners.rs`、`grid.rs`，`mod.rs` 的取键方法搬到
-`keys.rs`（`Keys` 的类型与 `KEY_NAMES` 仍在 `style.rs`），`compile/` 从九份到十二份，十一个
-子模块的 `use` 换成了精确清单。同一天把手册 13–17 章的账结掉：剩下的 33 例与教程 05
-（mindmap、日历、背景）判过不做。代码逻辑一行没改，金样与 `docs/topics/` 的图没碰。
-仓库没有远端，commit 号看 `git log -1`。
+截至 2026-12-12。「一行字只认它自己的墨」这一轮做完了：`text` / `math` / `row` 上那些落不到纸上的
+键不再静默收下。笔、面、尖三族各一句（`width=` 一类报"没有笔画"，`fill=` 一类报"没有面"，
+`tips=` 报"没有路径"），值本身写错时不补第二句。代码在 `src/compile/style.rs` 的 `resolve_words`
+与 `no_reader`，测试是 `tests/word_ink.rs`，键表在 `HELIXLANG.md` §2.5「一行字收哪几个键」，
+理由在 `DESIGN.md`「一行字只认它自己的墨」。仓库没有远端，commit 号看 `git log -1`。
 
 这一份只写会变的：停在哪、还差什么、下一轮先做哪一件。能画什么看 `docs/HELIXLANG.md`，
 取舍的理由与十二份的分界看 `docs/DESIGN.md`，手册 13–17 章逐例的账看
@@ -30,19 +29,28 @@
 
 ## 还差什么
 
-- **`text` / `math` / `row` 同样吞掉笔那几类键**（同一族，`point` 这一轮已经是这个样子）：
-  `text (0, 0) "x" width=4;` 与 `dash=dashed` 都不响。
-- **pt 换算有两套口径**：两支画出来的尖的尺寸用代码里的 `PT`（`60×2.54/72.27`，1pt = 2.1088
-  像素，与 `zigzag` / `snake` 同一个数），表里其余尖的尺寸是 `1pt = 4/3`（`src/tips.rs` 的
-  注释与 `HELIXLANG.md` §3.1、09 的账都这么写）。两套差 1.58 倍，只在那两支尖上看得出来。
-  要定就一起定：改表里的数会动所有金样，改代码就要重核 `zigzag` 与 `snake` 的图。
-- **`point` 之外还有一处不查样式键**：不写 `dot` 的 `point` 什么都不画，四个墨键落在它上面
-  也是空的，这一轮没有管（它没有画出别的东西，与"静默降级"不同）。
+- **pt 换算有两套口径，要先定一套**：
+  - 尖的尺寸表（`src/tips.rs` 的 `defaults`）按 `1pt = 4/3` 拟合，注释与 `HELIXLANG.md` §10.2
+    都这么写。4/3 是"按 12 像素的字对 TikZ 的 10pt 量"：60 单位 = 1cm，而默认字号 12 单位只有
+    0.2cm ≈ 5.7pt，字比 TeX 的小，沿途的 pt 数也按这个比例缩。
+  - `PT`（`60×2.54/72.27`，1pt = 2.1088）是物理换算：1cm = 60 单位，所以 1mm = 6。命名线宽、虚线
+    名字、`zigzag` / `snake` 都用它。`HELIXLANG.md` §10.2 那句"`1mm = 3.78`"是 CSS 的换算，与
+    1cm = 60 冲突。
+  - 差 1.58 倍只在那两支**画出来的**尖上看得出来：`ClassicalRight` 与 `CmRight` 用 `PT`，表里其余
+    十一支按 4/3 拟合。要么把这两支改成 4/3（动 `tests/right_arrows.rs` 与 `arrows.md` 那一张
+    卡），要么把整张表乘 1.58（动所有金样，并重新对着手册核一遍）。
+- **不写 `dot` 的 `point` 什么都不画，四个墨键落在它上面也是空的**：`point (10, 10) name=p
+  fill=accent;` 与不写它一样。上一轮判成"它没有画出别的东西，不算静默降级"（`tests/point_ink.rs`
+  的 `a_point_that_draws_nothing_takes_a_name_and_no_ink` 就是这个立场）。要改就按这一轮的规矩
+  改：值不是 `none` 的墨键报一句。
+- **`point` 的 `color=` 写在文档里，代码不认**：`HELIXLANG.md` 的 `point` 行说它收 `fill=` /
+  `stroke=` / `color=` / `opacity=`，但 `apply_style_keys` 里没有 `color`，写上去报"不能用在这条
+  语句上"（带不带 `dot` 都一样）。要么给 `point` 读 `color=`（当 `fill=` 用），要么把这一行改成
+  三个键，`style.rs` 的 `only_colour` 里那个 `color` 一并删。
 
 ## 下一轮先做哪一件
 
-`text` / `math` / `row` 的笔键：要接这三句，先定"一行字有没有面"（`text` 的 `bg=` 是面，
-`width=` 仍不是笔）。
+pt：先定"这张表按哪个口径"，再动数。
 
 ## 验收
 

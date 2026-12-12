@@ -382,6 +382,39 @@ pub(super) const SHADOW_SCALE: f32 = 1.1;
 /// black and half of white (`libraries/tikzlibraryshadows.code.tex:76`).
 pub(super) const SHADOW_GREY: Rgba = Rgba::rgb(0.5, 0.5, 0.5);
 
+/// What the style keys a line of type cannot use are asking for, by family.
+///
+/// Three answers for three different drawings: a pen (`width=`, `dash=`), a
+/// face (`fill=`, `pattern=`) and the two ends of a path (`tips=`). A line of
+/// type has none of the three — its ink is `color=`, and the patch behind it is
+/// `bg=` — so the key has nowhere to land. The rest of the style keys never
+/// reach this table: `opacity`, `zigzag`, `shadow`, `fading`, `fadingangle` and
+/// `shading` are taken by their own refusals before the style is read, and
+/// `arrow` is the one a line of type answers.
+const WORD_WANTS: [(&str, &[&str]); 3] = [
+    (
+        "没有笔画",
+        &[
+            "stroke",
+            "double",
+            "core",
+            "centers",
+            "width",
+            "dash",
+            "dashphase",
+            "dashexpand",
+            "cap",
+            "join",
+            "miterlimit",
+        ],
+    ),
+    (
+        "没有面",
+        &["fill", "fillrule", "pattern", "patterncolor", "shadeangle"],
+    ),
+    ("没有路径", &["tips"]),
+];
+
 /// The colours PGF's three shadings start from, before any `fill=` says
 /// otherwise: `gray` at the light end of the axis ramp and at the middle of the
 /// radial one, `white` at the other end of both, and the ball's `blue`
@@ -1214,10 +1247,57 @@ impl Compiler {
         }
     }
 
-    pub(super) fn resolve_style(&mut self, keys: &mut Keys) -> Style {
+    /// The style of a statement that sets words: `text`, `math` and `row`.
+    ///
+    /// Such a statement draws ink of its own (`color=`) and, on `text` and
+    /// `math`, a patch behind the words (`bg=`). It has no stroke for `width=`
+    /// to thicken, no border for `fill=` to cover and no path for a tip to sit
+    /// on, so every style key it can write is one it has no reader for. They are
+    /// real keys, so `apply_style_keys` would carry them into a `Style` nothing
+    /// looks at and they would vanish; this names them instead
+    /// (`docs/DESIGN.md`, 不静默降级).
+    ///
+    /// A key whose value was refused has already said what is wrong with this
+    /// statement — naming the key too would be the same mistake twice — so the
+    /// sweep runs only when the style itself came out quiet, the rule a `point`
+    /// follows.
+    pub(super) fn resolve_words(&mut self, keys: &mut Keys, subject: &str) -> Style {
+        let written = keys.items.clone();
+        let quiet = self.diags.len();
         let mut style = Style::default();
         apply_style_keys(&mut style, keys, &mut self.diags);
+        if self.diags.len() == quiet {
+            self.no_reader(&written, keys, subject);
+        }
+        self.report_leftovers(keys);
         style
+    }
+
+    /// Names every written key a line of type has no reader for, with what the
+    /// key was asking for: a pen, a face, or a path with two ends.
+    ///
+    /// `left` is what the statement itself did not take: those are unknown names
+    /// or keys another statement owns, and [`Compiler::report_leftovers`] has
+    /// already answered for them. `arrow` is the one style key a line of type
+    /// answers — [`Compiler::no_ends`] speaks for every value but `none`, and
+    /// `none` is the honest way to say this line has no ends.
+    fn no_reader(&mut self, written: &[Key], left: &Keys, subject: &str) {
+        for k in written {
+            let name = k.name.as_str();
+            if name == "arrow" || left.items.iter().any(|l| l.name == name) {
+                continue;
+            }
+            let why = WORD_WANTS
+                .iter()
+                .find(|(_, names)| names.contains(&name))
+                .map(|(why, _)| *why)
+                .unwrap_or("没有用到它的地方");
+            self.diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!("{subject} {why}：`{name}` 落不到它上面"),
+            });
+        }
     }
 
     /// The style of a statement that draws something, with the default ink of

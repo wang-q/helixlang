@@ -1523,6 +1523,31 @@ TikZ 的 `anchor=` 只有一套词，九个方位加 `base`（`pgfmanual-en-tikz
 同写报错）；`inset` 不随 `scale` 缩；一块底只盖住它底下那一个图元。叫 `inset=` 不叫 `pad=`，
 因为 `text` 上的 `pad=` 已经是"整数补零"（`pad=2` 把 `1` 写成 `01`）。
 
+### 一行字只认它自己的墨
+
+`text`、`math`、`row` 画的是字：墨是 `color=`，`text` 与 `math` 另有一块垫在字底下的 `bg=`。
+笔（`width=` / `dash=` / `double=`）、面（`fill=` / `pattern=`）、尖（`tips=`）都没有落点，因为这
+一句没有一条画出来的路径。TikZ 的 `\node[draw,fill]` 在这里是两条语句：边框是 `rect`，字是
+它的 `text=`，而 `bg=` 只是那块平色。
+
+`apply_style_keys` 不认识句子的种类，它把这十来个键全读进一个 `Style`。这三句拿到 `Style`
+之后只看一件事：有没有端点（`arrow=`，由 `no_ends` 说话）。于是 `text (0, 0) "x" width=4;` 与
+不写它画出来一模一样，而写的人以为线宽改了。`point` 用的是同一套做法（一颗点的墨）：写下的
+键先留一份，样式读完再逐个对，落不到纸上的按笔、面、路径三族各报一句。
+
+四条边界：
+
+- **值本身写错时不再补一句。** 样式读完一遍，诊断比读之前多了，就说明已经有键说了自己错在
+  哪儿（`width=x`、没有 `double=` 的 `core=2`），这一遍不再点名，免得同一个错说两次。
+- **这句自己没读到的键不算。** `bg=` 写在 `row` 上、`inset=` 没配 `bg=`，都由
+  `report_leftovers` 说"不能用在这条语句上"，这一遍跳过它们。
+- **`arrow` 留给 `no_ends`。** 除 `none` 以外的值它都说"没有端点"，`none` 说的是实话，收下。
+- **`style=` 里带过来的也算。** `style box = fill=accent;` 用在 `text` 上，`fill=` 报"没有面"，
+  因为这一句确实不会画出那块面。
+
+`opacity=`、`zigzag`、`shadow=`、`fading=`、`shading=` 不在这三族里：它们有各自的句子，写在这
+三句上时先被那些句子拿走（`no_opacity`、`no_zigzag`、`no_shadow`、`no_fading`）。
+
 ### 多段字的宽度写进 SVG
 
 一行几段不同颜色的字，在渲染端没有那份字体时会互相压住。三层原因：

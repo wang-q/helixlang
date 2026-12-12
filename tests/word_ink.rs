@@ -1,0 +1,172 @@
+//! 一行字只认它自己的墨：`text` / `math` / `row` 收哪几个键
+//! （`docs/HELIXLANG.md` §2.2 的 `text` `math` `row`，`DESIGN.md` 的「不静默降级」）。
+//!
+//! 这三句画的是字，不是形状：墨是 `color=`，`text` 与 `math` 另有一块垫在字底下的
+//! `bg=`。笔（`width=` / `dash=`）、面（`fill=` / `pattern=`）与尖（`tips=`）都没有
+//! 落点——`apply_style_keys` 会把它们读进一个没人看的 `Style`，图就跟写的不一样了。
+//! 这一层不静默：笔、面、路径各一句，认不出是哪个的键也不漏。
+
+use helixlang::{Item, compile};
+
+fn ok(src: &str) -> helixlang::Figure {
+    match compile(src) {
+        Ok(f) => f,
+        Err(d) => panic!(
+            "{}",
+            d.iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+/// 一份源码的报错，一句一行。
+fn message(src: &str) -> String {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(d) => d
+            .iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+/// 报了哪几条，按句数算。
+fn count(src: &str) -> usize {
+    match compile(src) {
+        Ok(_) => panic!("这份源码应该报错：{src}"),
+        Err(d) => d.len(),
+    }
+}
+
+/// 三条语句都写同一行字：`text` 一段正文、`math` 一条公式、`row` 一段正文。
+fn lines(key: &str) -> [String; 3] {
+    [
+        format!("text (0, 0) \"x\" {key};"),
+        format!("math (0, 0) \"x^2\" {key};"),
+        format!("row (0, 0) {key} {{ \"x\"; }}"),
+    ]
+}
+
+/// 笔上的键：这三句没有描边，一行字跟着报"没有笔画"。
+#[test]
+fn the_pen_keys_have_no_stroke_to_land_on() {
+    for key in [
+        "stroke=accent",
+        "width=5",
+        "dash=dashed",
+        "dashphase=2",
+        "double=accent",
+        "cap=round",
+        "join=round",
+        "miterlimit=3",
+    ] {
+        for src in lines(key) {
+            let said = message(&src);
+            let name = key.split('=').next().unwrap();
+            assert!(said.contains("没有笔画"), "`{src}` 该说这一句：{said}");
+            assert!(said.contains(name), "要指到是哪个键：{said}");
+        }
+    }
+}
+
+/// 一个键写在另一个键之上时两句都说，各指各的键。
+#[test]
+fn each_key_of_a_pair_is_named() {
+    for (key, names) in [
+        ("dash=dashed dashexpand", ["dash", "dashexpand"]),
+        ("double=accent core=2", ["double", "core"]),
+        ("double=accent centers=4", ["double", "centers"]),
+    ] {
+        let said = message(&format!("text (0, 0) \"x\" {key};"));
+        assert_eq!(count(&format!("text (0, 0) \"x\" {key};")), 2, "{said}");
+        for name in names {
+            assert!(said.contains(&format!("`{name}`")), "少了 `{name}`：{said}");
+        }
+    }
+}
+
+/// 面上的键：一行字底下那块是 `bg=`，不是一块可以上色的面。
+#[test]
+fn the_face_keys_have_no_border_to_cover() {
+    for key in ["fill=accent", "fillrule=evenodd", "pattern=dots"] {
+        for src in lines(key) {
+            let said = message(&src);
+            assert!(said.contains("没有面"), "`{src}` 该说这一句：{said}");
+        }
+    }
+    let said = message("text (0, 0) \"x\" fill=accent..text shadeangle=30;");
+    assert_eq!(
+        count("text (0, 0) \"x\" fill=accent..text shadeangle=30;"),
+        2,
+        "{said}"
+    );
+}
+
+/// 尖挂在一条路径的两头：这三句没有路径。
+#[test]
+fn the_tip_keys_have_no_path_to_sit_on() {
+    for src in lines("tips=never") {
+        let said = message(&src);
+        assert!(said.contains("没有路径"), "`{src}` 该说这一句：{said}");
+        assert!(said.contains("tips"), "{said}");
+    }
+}
+
+/// 值与键两样都错时只说一句：值那一句已经说了错在哪儿。
+#[test]
+fn a_key_that_complains_about_its_value_is_not_named_twice() {
+    for key in [
+        "width=x",
+        "fill=white",
+        "shadeangle=30",
+        "core=2",
+        "dash=rainbow",
+    ] {
+        let src = format!("text (0, 0) \"x\" {key};");
+        assert_eq!(count(&src), 1, "{src} 只该报一句：{}", message(&src));
+    }
+}
+
+/// `style=` 里带过来的笔键也算这一句的：它落不到这一行字上。
+#[test]
+fn a_pen_key_from_a_style_is_named_too() {
+    let src = "style edge = width=3 dash=dashed;\ntext (0, 0) \"x\" style=edge;\n";
+    let said = message(src);
+    assert!(said.contains("没有笔画"), "{said}");
+    assert!(said.contains("`width`"), "{said}");
+}
+
+/// `arrow` 是唯一一句这三句答得上来的：`none` 说的是"这条线没有端点"。
+#[test]
+fn the_one_end_word_a_line_of_type_answers() {
+    assert_eq!(ok("text (0, 0) \"x\" arrow=none;").items.len(), 1);
+    let said = message("text (0, 0) \"x\" arrow=end;");
+    assert!(said.contains("没有端点"), "{said}");
+}
+
+/// `bg=` 只有 `text` 与 `math` 有：`row` 写它是这一句不认这个键，不是"没有面"。
+#[test]
+fn bg_belongs_to_a_line_of_type_not_a_row() {
+    let fig = ok("text (0, 0) \"Hi\" color=accent bg=bg;\n");
+    assert!(matches!(fig.items[0], Item::Rect { .. }), "{:?}", fig.items);
+    assert!(matches!(fig.items[1], Item::Text { .. }), "{:?}", fig.items);
+    let said = message("row (0, 0) bg=bg { \"x\"; }");
+    assert!(said.contains("不能用在这条语句上"), "{said}");
+}
+
+/// 一条真实的图：三条语句各写一句，墨与底色照旧。
+#[test]
+fn a_figure_that_sets_three_kinds_of_words_still_sets_them() {
+    let fig = ok("text (20, 60) \"$x$\" color=accent bg=bg;\n\
+                  math (20, 30) \"x^2 + 1\" color=accent;\n\
+                  row (20, 0) color=accent gap=8 { \"so\"; math \"x\"; }\n");
+    let texts = fig
+        .items
+        .iter()
+        .filter(|i| matches!(i, Item::Text { .. } | Item::Math { .. }))
+        .count();
+    assert_eq!(texts, 4, "{:?}", fig.items);
+}

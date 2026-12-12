@@ -139,9 +139,9 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `grid` | `grid <角> <角> step=<数或(x,y)> [phase=<origin \| corner>] 键…;` | 网格：两角定框、一个步长（一项写 0 则那一向不画）；相位默认挂在**语句自己的原点**上（与 TikZ 一样，框角不齐就没有边线），`phase=corner` 改挂两角的最小值；一行一条 `line`，不发新 IR |
 | `circle` | `circle <圆心> r=<数> [name=<标识>] 键…;` / `circle <圆心> through=<名字> …` / `circle fit <坐标>… [pad=<数>] 键…;` | `r`、`through`，或围出来；`name` 给十五个锚点，`east` 落在圆上；`split` 把圆分成两半，下半段写 `lower=` / `lowermath=`（§2.5「拆开的圆」） |
 | `meet` | `meet (<名字>) (<名字>) …;`（`[take=<方向>] name=<标识>`） | 两条有名字的路径的交点：两个圆、一个圆与一条线、两条线；`take=` 按方向挑一个，只有一个交点时可以不写 |
-| `text` | `text <位置> "文本" 键…;` | 正文；`anchor=` 说这个点指的是字盒的哪个方位（默认 `base_west`：基线的左端）；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `above` |
-| `math` | `math <位置> "LaTeX" [inline] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义 |
-| `row` | `row <左端> 键… { "文本" ; math "LaTeX" ; … }` | 一行横排若干段，正文与公式混着来；整行一个字号、一个颜色、一个 `gap=`，段宽量出来接着排（§2.5「一行里排几段」） |
+| `text` | `text <位置> "文本" 键…;` | 正文；`anchor=` 说这个点指的是字盒的哪个方位（默认 `base_west`：基线的左端）；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `above`。墨只有 `color=` 与垫底的 `bg=`，笔、面、尖那些键写了报错（§2.5「一行字收哪几个键」） |
+| `math` | `math <位置> "LaTeX" [inline] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义。收的键与 `text` 同一套（§2.5「一行字收哪几个键」） |
+| `row` | `row <左端> 键… { "文本" ; math "LaTeX" ; … }` | 一行横排若干段，正文与公式混着来；整行一个字号、一个颜色、一个 `gap=`，段宽量出来接着排（§2.5「一行里排几段」）。笔、面、尖那些键同样落不到它上面 |
 | `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，默认 `fill=text`。点只有一色墨，所以只认 `fill=` / `stroke=` / `color=` / `opacity=` 这四个键，`width=` / `dash=` / `pattern=` 一类报"落不到它上面" |
 | `tree` | `tree <位置> "Newick" depth=<数> 键…;` | 一棵树；`<位置>` 是根，y 上是叶子的中点 |
 | `group` | `group [at=<坐标>] [rotate=<度>] [scale=<数>] [clip=<名字>] [name=<标识>] { … }` | 作用域 + 变换；`clip=` 把组里的东西裁在那个名字围出的面里；`name=` 把这一组围出的盒子做成一个形状（§2.4） |
@@ -1328,6 +1328,28 @@ math ($px - 8, 300) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg inset
 - **一块底只盖住这一个图元底下的东西。** 它按语句顺序压在前一个图元上，`layer` 不变；
   要一块底压住整段话，写一条 `rect`，不要让每条 `text` 各垫一块——那样框会一块压一块，
   接缝露出来。
+
+#### 一行字收哪几个键
+
+`text`、`math`、`row` 画的是字，没有一条描边，也没有一块可以上色的面。`color=` 是这一行的
+墨，`size=` 是字号，`anchor=` 说这个点落在字盒的哪个方位；`text` 另有 `rotate=`、`sloped=`、
+`above=` / `below=`、`face=` / `mono`，`math` 另有 `inline` / `display`，`row` 另有 `gap=`，
+`text` 与 `math` 另有垫底的 `bg=` 与配它的 `inset=`。`arrow=none` 说这一行没有端点。
+
+其余那些键没有落点，写了报错，句子说的是键想要什么：
+
+| 键 | 报的句子 |
+| --- | --- |
+| `stroke=` `width=` `dash=` `dashphase=` `dashexpand` `double=` `core=` `centers=` `cap=` `join=` `miterlimit=` | 没有笔画 |
+| `fill=` `fillrule=` `pattern=` `patterncolor=` `shadeangle=` | 没有面 |
+| `tips=` | 没有路径 |
+
+`opacity=`、`zigzag`、`shadow=`、`fading=`、`shading=` 在这三句上各有各的句子（§2.3 的键表）。
+值本身写错时只报值那一句：`width=x` 说的是线宽要一个数，不再补一句没有笔画。写在 `style=`
+里的这些键照样报。
+
+要给一行字一块可以上色、可以投影的面，写字撑开的 `rect`（下一节），它是 TikZ 的
+`node[draw,fill]`；`bg=` 垫的是一块平色。
 
 #### 形状里的字：一个框与它装着的字
 
