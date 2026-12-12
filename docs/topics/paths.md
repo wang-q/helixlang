@@ -114,12 +114,12 @@ edges (b) width=1.6 { (a) arrow=end; (c) arrow=end; (d) angle=-30 arrow=start; }
 <text x="200" y="-37.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">c</text>
 <rect x="189.43" y="-152.2" width="13.14" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="196" y="-137.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">d</text>
-<path d="M 113.44 -81.48 L 46.22 -45.34" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 113.44 -81.48 L 47.89 -46.24" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
 <path d="M 46.22 -45.34 L 56.15 -46.29 L 52.49 -53.1 Z" fill="#f2f7ff"/>
-<path d="M 126.56 -81.48 L 194.05 -45.2" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 126.56 -81.48 L 192.37 -46.1" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
 <path d="M 194.05 -45.2 L 187.77 -52.96 L 184.12 -46.15 Z" fill="#f2f7ff"/>
-<path d="M 126.56 -85.79 C 157.63 -88.65, 178.58 -103.46, 191.64 -131.8" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
-<path d="M 126.56 -85.79 L 136.07 -82.79 L 135.37 -90.48 Z" fill="#f2f7ff"/>
+<path d="M 128.45 -85.98 C 158.49 -89.26, 178.85 -104.04, 191.64 -131.8" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 126.56 -85.79 L 136.07 -82.78 L 135.37 -90.48 Z" fill="#f2f7ff"/>
 </svg>
 <!-- /fig -->
 
@@ -375,9 +375,9 @@ arc center=(176, 45) r=34 from=0 to=-90 width=5 stroke=hot arrow=end;
 <!-- fig arc -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
 <rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
-<path d="M 106 -45 A 34 34 0 0 0 72 -79" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 106 -45 A 34 34 0 0 0 77.92 -78.48" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
 <path d="M 72 -79 L 88 -72.28 L 88 -85.72 Z" fill="#73d9ff"/>
-<path d="M 210 -45 A 34 34 0 0 1 176 -11" fill="none" stroke="#f2944d" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 210 -45 A 34 34 0 0 1 181.92 -11.52" fill="none" stroke="#f2944d" stroke-width="5" stroke-miterlimit="10"/>
 <path d="M 176 -11 L 192 -4.28 L 192 -17.72 Z" fill="#f2944d"/>
 </svg>
 <!-- /fig -->
@@ -550,10 +550,10 @@ bend (q) (q) out=285 in=255 looseness=8 arrow=end width=2;
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -150 240 150" width="240" height="150">
 <rect x="0" y="-150" width="240" height="150" rx="0" fill="#04060a"/>
 <circle cx="120" cy="-75" r="26" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
-<path d="M 113.27 -100.11 C 102.36 -140.83, 137.64 -140.83, 126.73 -100.11" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 126.73 -100.11 L 133.37 -108.69 L 125.26 -110.86 Z" fill="#f2f7ff"/>
-<path d="M 126.73 -49.89 C 137.64 -9.17, 102.36 -9.17, 113.27 -49.89" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 113.27 -49.89 L 106.63 -41.31 L 114.74 -39.14 Z" fill="#f2f7ff"/>
+<path d="M 113.27 -100.11 C 102.57 -140.04, 136.29 -140.81, 127.31 -102.43" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 126.73 -100.12 L 133.4 -108.67 L 125.29 -110.87 Z" fill="#f2f7ff"/>
+<path d="M 126.73 -49.89 C 137.43 -9.96, 103.71 -9.19, 112.69 -47.57" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 113.27 -49.88 L 106.6 -41.33 L 114.71 -39.13 Z" fill="#f2f7ff"/>
 </svg>
 <!-- /fig -->
 
@@ -1279,9 +1279,9 @@ line (30, 18) (200, 18) dash=8,6 arrow=both stroke=text width=2;
 <!-- fig arrow -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -90 240 90" width="240" height="90">
 <rect x="0" y="-90" width="240" height="90" rx="0" fill="#04060a"/>
-<path d="M 30 -52 C 85.18 -89.22, 144.82 -89.22, 200 -52" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 200 -52 L 194.06 -61.07 L 189.36 -54.11 Z" fill="#f2f7ff"/>
-<path d="M 30 -18 L 200 -18" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="8 6" stroke-miterlimit="10"/>
+<path d="M 30 -52 C 84.52 -88.77, 143.4 -89.21, 198.02 -53.32" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 200 -52 L 194.06 -61.08 L 189.36 -54.11 Z" fill="#f2f7ff"/>
+<path d="M 32.38 -18 L 197.62 -18" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="8 6" stroke-miterlimit="10"/>
 <path d="M 200 -18 L 190 -22.2 L 190 -13.8 Z" fill="#f2f7ff"/>
 <path d="M 30 -18 L 40 -13.8 L 40 -22.2 Z" fill="#f2f7ff"/>
 </svg>

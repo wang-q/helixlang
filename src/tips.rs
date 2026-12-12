@@ -168,10 +168,11 @@ pub(crate) fn read(
 
 /// How much of the path each end gives up to its tips.
 ///
-/// Zero when nothing needs it: a filled tip covers the end of the line, so the
-/// picture is the same either way and the `d` string stays what it was, and the
-/// goldens rest on that string. An open tip leaves the line visible, and a cap
-/// wears the line's own width, so both of those move it; see [`Tip::shorten`].
+/// Zero when nothing needs it: a tip that draws no ink of its own, or a stack
+/// of them, leaves the path as it was written. Every tip that does draw asks
+/// the line to stop inside it — a filled one too, because its outline is nought
+/// wide at its point and the stroke's square end would stand in that notch; see
+/// [`Tip::shorten`].
 ///
 /// The line reaches the outermost tip unless a `.` says otherwise — TikZ's rule
 /// — so the tips further in are threaded by it. The dot's count is the tip the
@@ -195,14 +196,7 @@ pub(crate) fn shortening(heads: &Heads, arrow: Arrow, width: f32) -> (f32, f32) 
             .map(|t| t.length + t.lead(width) + t.sep)
             .sum();
         if b < n {
-            // A filled tip that is not a cap is not asked to move the line: it
-            // covers the end either way. The line runs to its back all the same,
-            // because the tips outside it are threaded.
-            back += if tips[b].is_open() || tips[b].is_cap() {
-                tips[b].shorten(width)
-            } else {
-                tips[b].length + tips[b].lead(width)
-            };
+            back += tips[b].shorten(width);
         }
         back.max(0.0)
     };

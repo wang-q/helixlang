@@ -745,28 +745,34 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
     assert!(horizontal(79.0), "`digit` 那条沉 51");
     assert!(horizontal(37.0), "底下那条沉 93");
 
-    // 入口的箭头压在第一个框的左边：框从 76 起，箭头就落在 76。
+    // 入口的箭头压在第一个框的左边：框从 76 起，尖的尖端就落在 76。线自己停在
+    // 尖里，让出的是这个框的那根线宽撑得开的那一小截（`ir::Tip::shorten`）。
     let west = center("ui1").x - 231.0 / 2.0;
     // 连线的样式里有圆角，所以一条线落成 `Path` 还是 `Line` 取决于它有没有折角；
     // 入口那条没有折角，但仍然是 `Path`（磨角是样式的一部分）。
-    let entry = figure
+    let (entry, width) = figure
         .items
         .iter()
         .find_map(|item| match item {
-            Item::Line { pts, .. } if (pts[0].x - 40.0).abs() < 1e-3 => Some(pts[1]),
-            Item::Path { subpaths, .. } if (subpaths[0].start.x - 40.0).abs() < 1e-3 => {
+            Item::Line { pts, style, .. } if (pts[0].x - 40.0).abs() < 1e-3 => {
+                Some((pts[1], style.width))
+            }
+            Item::Path {
+                subpaths, style, ..
+            } if (subpaths[0].start.x - 40.0).abs() < 1e-3 => {
                 match subpaths[0].segs.first() {
-                    Some(Seg::Line(p)) => Some(*p),
+                    Some(Seg::Line(p)) => Some((*p, style.width)),
                     _ => None,
                 }
             }
             _ => None,
         })
         .unwrap_or_else(|| panic!("入口那条线从 (40, 130) 出发"));
+    let cut = helixlang::Tip::head(width).shorten(width);
     assert!(
-        (entry.x - west).abs() < 1e-3,
-        "箭头尖压在边框上：{} 对 {}",
+        (entry.x - (west - cut)).abs() < 1e-3,
+        "线的末端在边框里 {cut} 处：{} 对 {}",
         entry.x,
-        west
+        west - cut
     );
 }

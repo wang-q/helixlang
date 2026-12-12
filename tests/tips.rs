@@ -124,8 +124,17 @@ fn the_default_head_is_the_triangle_this_language_always_drew() {
     assert!((tip.length - 8.0).abs() < 1e-4, "{}", tip.length);
     assert!((tip.width - 6.72).abs() < 1e-4, "{}", tip.width);
     assert_eq!(tip.kind, TipKind::Triangle);
-    assert!(!tip.is_open(), "a filled head covers the line's end");
-    assert_eq!(tip.shorten(1.0), 0.0, "so the line is not shortened");
+    assert!(!tip.is_open(), "a filled head is drawn as one outline");
+    // It hides the line everywhere it is wider than it, which is everywhere
+    // but its own point: there the outline is nought wide, so the line stops
+    // where the head is one line width across — `line · length / head width`
+    // behind the point (`ir::Tip::shorten`).
+    let want = 1.0 * 8.0 / 6.72;
+    assert!(
+        (tip.shorten(1.0) - want).abs() < 1e-4,
+        "the line should stop {want} inside the head, it stops {}",
+        tip.shorten(1.0)
+    );
 }
 
 #[test]
@@ -608,13 +617,26 @@ fn a_dot_in_front_of_every_tip_stops_the_line_behind_them_all() {
     assert_eq!(heads(&svg).len(), 3, "all three tips are drawn:\n{svg}");
 }
 
-/// A filled stack is covered by its own ink, so the dot changes nothing the
-/// picture shows — the `d` string stays what it was.
+/// A filled stack is hidden by its own ink, but the line still stops inside the
+/// tip the dot names: the picture keeps its shape, the `d` string does not.
 #[test]
-fn a_dot_between_filled_tips_moves_nothing() {
+fn a_dot_between_filled_tips_moves_the_line_inside_one_of_them() {
+    let s = style("arrow=\"-{Stealth[] . Stealth[] Stealth[]}\"");
     let plain = svg_of("arrow=\"-{Stealth[] Stealth[] Stealth[]}\"");
     let dotted = svg_of("arrow=\"-{Stealth[] . Stealth[] Stealth[]}\"");
-    assert_eq!(plain, dotted);
+    assert_ne!(plain, dotted, "the dot moves the end of the line");
+    // The dot names the tip on the path's own side of it, which for an end is
+    // the last one written — here the innermost. The two outside it are
+    // threaded, so each costs its whole drawn length, and the line stops where
+    // it hides in the one the dot names (`tips::shortening`).
+    let threaded = |t: helixlang::Tip| t.length + t.lead(1.0) + t.sep;
+    let (outer, middle, named) = (s.heads.end[0], s.heads.end[1], s.heads.end[2]);
+    let want = 100.0 - (threaded(outer) + threaded(middle) + named.shorten(1.0));
+    let stop = stroke_end(&dotted);
+    assert!(
+        (stop - want).abs() < 1e-2,
+        "the line should stop at {want}, it stops at {stop}"
+    );
 }
 
 #[test]

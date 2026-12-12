@@ -155,9 +155,10 @@ fn an_open_tip_leaves_the_line_short_and_the_paper_reaches_the_end() {
 
 #[test]
 fn a_filled_tip_is_inside_the_path_and_still_widens_the_paper() {
-    // 实心的尖不裁线（线到端点），但它的倒钩比线宽：框在上下各让开一块。
+    // 实心的尖也裁线：线停在尖里，画的最后一笔就是尖的轮廓，尖的尖端仍是写下的
+    // 端点。所以纸的右边只到那里，那条线自己也到不了半根线宽以外去。
     let fig = ok("line (0, 0) (100, 0) arrow=end;");
-    assert!(close(fig.bounds.max.x, 100.5), "{:?}", fig.bounds);
+    assert!(close(fig.bounds.max.x, 100.0), "{:?}", fig.bounds);
     assert!(
         fig.bounds.max.y > 1.0 && fig.bounds.min.y < -1.0,
         "倒钩比半个线宽宽：{:?}",

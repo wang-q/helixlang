@@ -2,7 +2,7 @@
 
 一条开路径的两端各可以挂一串尖。尖是一个形加几个尺寸；`arrow=` 收的是 TikZ 那段箭头样式，
 两段之间有一个 `-`，左边管起点、右边管终点。这一页对着手册第 16 章 Arrows（190–222 页）看，
-按小节顺序收语言里有的那部分：十支形、两支画出来的箭头、哪一端、尺寸、空心的尖把线停住、
+按小节顺序收语言里有的那部分：十支形、两支画出来的箭头、哪一端、尺寸、尖把线停住、
 实心的尖填什么色、叠起来、转向与半边、曲线上的尖、写了 `quick` 的线、线停在哪一支、链尾、
 等号的尖、只有尖。
 样式文本的语法在 [`../HELIXLANG.md`](../HELIXLANG.md) §3.1「箭头样式」。
@@ -45,22 +45,22 @@ line (120, 26) (282, 26) arrow="-Hooks" stroke=accent;
 <path d="M 120 -218 L 280.93 -218" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 278.26 -221.56 C 278.48 -220.23  280.93 -218.22  281.6 -218 C 280.93 -217.78  278.48 -215.77  278.26 -214.44" fill="none" stroke="#73d9ff" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="14" y="-190.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Stealth</text>
-<path d="M 120 -194 L 282 -194" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -194 L 280.67 -194" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 282 -194 L 271.17 -198.06 L 274.69 -194 L 271.17 -189.94 Z" fill="#73d9ff"/>
 <text x="14" y="-166.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Latex</text>
-<path d="M 120 -170 L 282 -170" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -170 L 280.67 -170" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 271.17 -174.06 C 276.05 -172.52  278.75 -170.81  282 -170 C 278.75 -169.19  276.05 -167.48  271.17 -165.94 Z" fill="#73d9ff"/>
 <text x="14" y="-142.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Triangle</text>
-<path d="M 120 -146 L 282 -146" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -146 L 281.13 -146" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 282 -146 L 273.95 -150.65 L 273.95 -141.35 Z" fill="#73d9ff"/>
 <text x="14" y="-118.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Kite</text>
-<path d="M 120 -122 L 282 -122" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -122 L 280 -122" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 282 -122 L 272.26 -125.25 L 269.01 -122 L 272.26 -118.75 Z" fill="#73d9ff"/>
 <text x="14" y="-94.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Bar</text>
 <path d="M 120 -98 L 281.25 -98" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 281.5 -103.16 L 281.5 -92.84" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="14" y="-70.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Circle</text>
-<path d="M 120 -74 L 282 -74" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -74 L 281 -74" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 282 -74 C 282 -75.6  280.7 -76.9  279.1 -76.9 C 277.5 -76.9  276.2 -75.6  276.2 -74 C 276.2 -72.4  277.5 -71.1  279.1 -71.1 C 280.7 -71.1  282 -72.4  282 -74 Z" fill="#73d9ff"/>
 <text x="14" y="-46.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Bracket</text>
 <path d="M 120 -50 L 281.25 -50" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
@@ -150,11 +150,11 @@ line (30, 12) (210, 12) arrow="Stealth-Latex" stroke=text width=2;
 <rect x="0" y="-140" width="240" height="140" rx="0" fill="#04060a"/>
 <path d="M 30 -108 L 208.31 -108" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 204.74 -112.76 C 205.03 -110.98  208.31 -108.3  209.2 -108 C 208.31 -107.7  205.03 -105.02  204.74 -103.24" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 30 -76 L 210 -76" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 30 -76 L 207.33 -76" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 210 -76 L 194.67 -81.75 L 199.65 -76 L 194.67 -70.25 Z" fill="#f2f7ff"/>
-<path d="M 30 -44 L 210 -44" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 32.67 -44 L 210 -44" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 30 -44 L 45.33 -38.25 L 40.35 -44 L 45.33 -49.75 Z" fill="#f2f7ff"/>
-<path d="M 30 -12 L 210 -12" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 32.67 -12 L 207.33 -12" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 194.67 -17.75 C 201.57 -15.56  205.4 -13.15  210 -12 C 205.4 -10.85  201.57 -8.44  194.67 -6.25 Z" fill="#f2f7ff"/>
 <path d="M 30 -12 L 45.33 -6.25 L 40.35 -12 L 45.33 -17.75 Z" fill="#f2f7ff"/>
 </svg>
@@ -183,13 +183,13 @@ line (150, 36) (282, 36) arrow="-{Stealth[scale=2]}" stroke=accent width=2;
 <!-- fig sizes -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -160 300 160" width="300" height="160">
 <rect x="0" y="-160" width="300" height="160" rx="0" fill="#04060a"/>
-<path d="M 150 -132 L 282 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 150 -132 L 279.33 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 282 -132 L 266.67 -137.75 L 271.65 -132 L 266.67 -126.25 Z" fill="#73d9ff"/>
-<path d="M 150 -100 L 282 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 150 -100 L 279.33 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 282 -100 L 266 -106 L 271.2 -100 L 266 -94 Z" fill="#73d9ff"/>
-<path d="M 150 -68 L 282 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 150 -68 L 280.33 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 282 -68 L 266.67 -77.2 L 271.65 -68 L 266.67 -58.8 Z" fill="#73d9ff"/>
-<path d="M 150 -36 L 282 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 150 -36 L 279.33 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 282 -36 L 251.35 -47.49 L 261.31 -36 L 251.35 -24.51 Z" fill="#73d9ff"/>
 </svg>
 <!-- /fig -->
@@ -197,14 +197,16 @@ line (150, 36) (282, 36) arrow="-{Stealth[scale=2]}" stroke=accent width=2;
 一支尖的长度写 `length=0 3 .5` 这样三个数时，第二个是线宽的几倍、第三个是外线宽占多少；
 双线（`double=`）上才分得出差别。`angle=角度:长度` 一次给长与宽，`angle'=角度` 只改宽。
 
-## 空心的尖把线停住
+## 尖把线停住
 
-实心的尖盖住线头，路径一个数也不动。空心的尖把线裁短，裁多少由尖自己定：`to` 停在它的点后
-面 `0.75t`（`t = 0.28pt + 0.3 × 线宽`），`Stealth` 一族停在凹口前面（凹口后头那一段斜接也算
-在内），`Latex` 停在它的后沿，`Hooks` 留四分之一线宽。`to` 的墨比它的点往外多出半个笔
-（`0.4` 个线宽），`Bar`、`Bracket`、`Hooks` 多出半个线宽，所以这几支的点落在端点里面，墨的
-外沿落在端点上。几支叠在一起时，线穿到最外那一支，停在它后面；里头的尖是线穿过去的，每一支
-都按它的长加上墨前沿那一段算。改这一处写 `.`，见「线停在哪一支」。
+画得出墨的尖都把线裁短，裁多少由尖自己定：`to` 停在它的点后面
+`0.75t`（`t = 0.28pt + 0.3 × 线宽`），`Stealth` 一族停在凹口前面（凹口后头那一段斜接
+也算在内），`Latex` 停在它的后沿，`Hooks` 留四分之一线宽。实心的尖停在自己的轮廓刚好比
+线宽的那一处：侧边从点往后张开，线宽在那之后就被包住。不裁的话，方的端头正落在尖的点
+上，那里轮廓宽为零，尖看着是平的。`to` 的墨比它的点往外多出半个笔（`0.4` 个线宽），
+`Bar`、`Bracket`、`Hooks` 多出半个线宽，所以这几支的点落在端点里面，墨的外沿落在端点
+上。几支叠在一起时，线穿到最外那一支，停在它后面；里头的尖是线穿过去的，每一支都按它
+的长加上墨前沿那一段算。改这一处写 `.`，见「线停在哪一支」。
 
 下面三行是虚线的 `Stealth`、`Stealth[open]` 与 `Stealth[open, length=24]`；线头停在哪儿，
 断口看得出来。
@@ -219,7 +221,7 @@ line (30, 40) (210, 40) dash=4,3 arrow="-{Stealth[open, length=24]}" stroke=warm
 <!-- fig open-line -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -150 240 150" width="240" height="150">
 <rect x="0" y="-150" width="240" height="150" rx="0" fill="#04060a"/>
-<path d="M 30 -112 L 210 -112" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
+<path d="M 30 -112 L 207.33 -112" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
 <path d="M 210 -112 L 194.67 -117.75 L 199.65 -112 L 194.67 -106.25 Z" fill="#ffb861"/>
 <path d="M 30 -76 L 200.48 -76" fill="none" stroke="#ffb861" stroke-width="2" stroke-dasharray="4 3" stroke-miterlimit="10"/>
 <path d="M 210 -76 L 194.67 -81.75 L 199.65 -76 L 194.67 -70.25 Z" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
@@ -249,9 +251,9 @@ line (40, 50) (140, 90) (240, 50) stroke=accent fill=warm width=2 arrow="-{Steal
 <!-- fig tip-fill -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -190 300 190" width="300" height="190">
 <rect x="0" y="-190" width="300" height="190" rx="0" fill="#04060a"/>
-<path d="M 40 -140 L 140 -180 L 240 -140" fill="#ffb861" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 40 -140 L 140 -180 L 238.45 -140.62" fill="#ffb861" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 240 -140 L 221.65 -164.14 L 223.71 -146.52 L 210.07 -135.17 Z" fill="#73d9ff"/>
-<path d="M 40 -50 L 140 -90 L 240 -50" fill="#ffb861" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 40 -50 L 140 -90 L 238.45 -50.62" fill="#ffb861" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 240 -50 L 221.65 -74.14 L 223.71 -56.52 L 210.07 -45.17 Z" fill="#ffb861"/>
 </svg>
 <!-- /fig -->
@@ -282,10 +284,10 @@ line (150, 36) (282, 36) arrow="-{Bar[] Stealth[]}" stroke=accent width=2;
 <path d="M 276.74 -104.76 C 277.03 -102.98  280.31 -100.3  281.2 -100 C 280.31 -99.7  277.03 -97.02  276.74 -95.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 269.02 -104.76 C 269.31 -102.98  272.59 -100.3  273.48 -100 C 272.59 -99.7  269.31 -97.02  269.02 -95.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 261.3 -104.76 C 261.59 -102.98  264.87 -100.3  265.76 -100 C 264.87 -99.7  261.59 -97.02  261.3 -95.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 150 -68 L 282 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 150 -68 L 279.33 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 266.67 -73.75 C 273.57 -71.56  277.4 -69.15  282 -68 C 277.4 -66.85  273.57 -64.44  266.67 -62.25 Z" fill="#73d9ff"/>
 <path d="M 264.22 -68 L 248.89 -73.75 L 253.87 -68 L 248.89 -62.25 Z" fill="#73d9ff"/>
-<path d="M 150 -36 L 266.67 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 150 -36 L 279.33 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 282 -36 L 266.67 -41.75 L 271.65 -36 L 266.67 -30.25 Z" fill="#73d9ff"/>
 <path d="M 263.22 -43.16 L 263.22 -28.84" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 </svg>
@@ -315,13 +317,13 @@ line (30, 36) (210, 36) arrow="-{Stealth[slant=0.4]}" stroke=accent width=2;
 <!-- fig turned -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -160 240 160" width="240" height="160">
 <rect x="0" y="-160" width="240" height="160" rx="0" fill="#04060a"/>
-<path d="M 30 -132 L 210 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 30 -132 L 207.33 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 210 -132 L 225.33 -137.75 L 220.35 -132 L 225.33 -126.25 Z" fill="#73d9ff"/>
-<path d="M 30 -100 L 210 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 30 -100 L 208.4 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 210 -100 L 198.83 -107 L 198.83 -100 Z" fill="#73d9ff"/>
-<path d="M 30 -68 L 210 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 30 -68 L 208.4 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 210 -68 L 198.83 -61 L 198.83 -68 Z" fill="#73d9ff"/>
-<path d="M 30 -36 L 210 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 30 -36 L 207.33 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 210 -36 L 196.97 -41.75 L 199.65 -36 L 192.37 -30.25 Z" fill="#73d9ff"/>
 </svg>
 <!-- /fig -->
@@ -341,9 +343,9 @@ arc center=(176, 66) r=42 from=180 to=0 arrow="-Stealth" stroke=accent width=2;
 <!-- fig on-curve -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -150 240 150" width="240" height="150">
 <rect x="0" y="-150" width="240" height="150" rx="0" fill="#04060a"/>
-<path d="M 16 -24 C 16 -130, 104 -130, 104 -24" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 104 -24 L 109.75 -39.33 L 104 -34.35 L 98.25 -39.33 Z" fill="#f2f7ff"/>
-<path d="M 134 -66 A 42 42 0 0 1 218 -66" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 16 -24 C 16 -129.1, 102.51 -129.99, 103.98 -26.69" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 104 -24.02 L 109.75 -39.34 L 104 -34.36 L 98.26 -39.35 Z" fill="#f2f7ff"/>
+<path d="M 134 -66 A 42 42 0 0 1 217.92 -68.66" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 218 -66 L 223.75 -81.33 L 218 -76.35 L 212.25 -81.33 Z" fill="#73d9ff"/>
 </svg>
 <!-- /fig -->

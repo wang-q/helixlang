@@ -127,7 +127,7 @@ fn an_arrow_on_a_loop_arrives_at_the_border() {
     let fig = ok(
         "circle (100, 100) r=50 name=q;\nbend (q) (q) out=105 in=75 looseness=8 arrow=end;",
     );
-    let Some(Item::Curve { p3, style, .. }) = fig
+    let Some(Item::Curve { style, .. }) = fig
         .items
         .iter()
         .find(|item| matches!(item, Item::Curve { .. }))
@@ -135,5 +135,22 @@ fn an_arrow_on_a_loop_arrives_at_the_border() {
         panic!("bend 应该画成一条三次曲线");
     };
     assert_eq!(style.arrow, helixlang::Arrow::End, "终点上有一支尖");
-    assert!((p3.y - 148.30).abs() < 0.01, "尖端落在边框上：{p3:?}");
+    // 线停在尖里（`ir::Tip::shorten`），让出的那一截归尖：画出来的尖端仍落在写下
+    // 的那个端点上，所以它压在边框上。最后写出来的是尖，它跟着曲线拐过去。
+    let svg = helixlang::svg::to_svg(&fig);
+    let head = svg
+        .lines()
+        .rfind(|line| line.starts_with("<path"))
+        .expect("a tip after the curve");
+    let y: f32 = head
+        .split("d=\"")
+        .nth(1)
+        .expect("a d")
+        .split(|c: char| !c.is_ascii_digit() && c != '-' && c != '.')
+        .filter(|s| !s.is_empty())
+        .nth(1)
+        .expect("a y")
+        .parse()
+        .expect("a number");
+    assert!((-y - 148.30).abs() < 0.01, "尖端落在边框上：{head}");
 }

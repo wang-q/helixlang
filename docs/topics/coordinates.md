@@ -216,7 +216,7 @@ circle (r.north) r=3 fill=warm;
 <text x="80" y="-115.2" transform="rotate(-20 80 -120)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A rectangle</text>
 <path d="M 266.29 -32.5 C 274.02 -45.89, 255.09 -71.3, 224 -89.25 C 192.91 -107.2, 161.44 -110.89, 153.71 -97.5 C 145.98 -84.11, 164.91 -58.7, 196 -40.75 C 227.09 -22.8, 258.56 -19.11, 266.29 -32.5 Z" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="210" y="-60.2" transform="rotate(30 210 -65)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">An ellipse</text>
-<path d="M 112.45 -106.27 L 152.03 -89.52" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 112.45 -106.27 L 149.84 -90.45" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 152.03 -89.52 L 144.46 -97.29 L 141.19 -89.55 Z" fill="#73d9ff"/>
 <circle cx="71.79" cy="-142.55" r="3" fill="#ffb861"/>
 </svg>
@@ -290,11 +290,11 @@ curve (b) (b + (130, 0)) (d + (0, -70)) (d) width=3 stroke=accent arrow=both;
 <path d="M 200.51 -58.46 L 155.06 -194.82" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-miterlimit="10"/>
 <path d="M 196.78 -210 L 298 -210" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-miterlimit="10"/>
 <path d="M 70 -104.62 L 70 -260 L 150 -260 L 150 -227.03" fill="none" stroke="#ffb861" stroke-width="3" stroke-miterlimit="10"/>
-<path d="M 150 -192.97 L 150 -30 L 180 -30" fill="none" stroke="#ffb861" stroke-width="3" stroke-miterlimit="10"/>
+<path d="M 150 -192.97 L 150 -30 L 176.43 -30" fill="none" stroke="#ffb861" stroke-width="3" stroke-miterlimit="10"/>
 <path d="M 180 -30 L 168 -35.04 L 168 -24.96 Z" fill="#ffb861"/>
-<path d="M 240 -30 C 340 -30, 330 -140, 330 -191.52" fill="none" stroke="#73d9ff" stroke-width="3" stroke-miterlimit="10"/>
-<path d="M 330 -191.52 L 324.96 -179.52 L 335.04 -179.52 Z" fill="#73d9ff"/>
-<path d="M 240 -30 L 252 -24.96 L 252 -35.04 Z" fill="#73d9ff"/>
+<path d="M 243.58 -30.05 C 337.57 -32.6, 330.39 -135.76, 330.01 -187.96" fill="none" stroke="#73d9ff" stroke-width="3" stroke-miterlimit="10"/>
+<path d="M 330 -191.53 L 324.99 -179.52 L 335.07 -179.55 Z" fill="#73d9ff"/>
+<path d="M 240.01 -30 L 252.01 -24.95 L 252.02 -35.03 Z" fill="#73d9ff"/>
 </svg>
 <!-- /fig -->
 

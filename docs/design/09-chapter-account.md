@@ -310,8 +310,9 @@ path picture 正文里出现，两处用途分别由 `shadow`（绕框心放大�
   `line`，是同一张图。
 - `fill=red!50` 那两例（#50、#54）都画得出：混色照旧写 `#ff8080`，两例的差别在尖自己的
   填充（#50 不写 `fill=`，填笔色；#54 写 `pgffillcolor`，填路径的填充色）。实心尖的裁法：
-  TikZ 连它也裁（线端记在 `inset` 往里一点，`pgflibraryarrows.meta.code.tex:975`），这里一个
-  数也不动，但那一截缩在尖的轮廓以内，两头画出来是同一张图（`DESIGN.md` 的「尖填什么色」）。
+  TikZ 连它也裁（线端记在 `inset` 往里一点，`pgflibraryarrows.meta.code.tex:975`），这里按尖
+  自己的轮廓裁到刚好把线宽包住那一处，比库里浅；裁掉的那一截缩在轮廓以内，两头画出来是同一
+  张图（`DESIGN.md` 的「尖填什么色」）。
 
 ### 不在语言里的
 
@@ -322,7 +323,7 @@ path picture 正文里出现，两处用途分别由 `shadow`（绕框心放大�
 `Specifying the Line End` 5 例全画得出：`<<<->>>` 的线穿到最外那一支的后沿（TikZ 的默认，
 `pgfmanual-en-tikz-arrows.tex:1537-1539`），`<.<<->.>>` 两端的线各停在第二支，
 `<<.<-.>>>` 的线停在整叠后面，`-{Stealth[] . Stealth[] Stealth[]}` 的 `.` 夹在实心尖之间、
-画面与不写 `.` 一样。
+线因此停在里头的尖里，画面与不写 `.` 一样。
 
 `Specifying Paddings` 5 例全画得出：`-{>>[sep=2pt]}` 与 `to [bend left]` 上那几条由
 「`bend` 两端落在同一个形状上」与尖的线端补上。

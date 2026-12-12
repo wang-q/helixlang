@@ -496,8 +496,10 @@ impl Tip {
     /// `Implies` gives up the tip end `2.06a + .5b` through [`Tip::lead`] and
     /// cuts nothing beyond it (`:757-790`).
     ///
-    /// A tip that is filled and not stroked by this language covers the end
-    /// either way, so nothing is asked of the line there.
+    /// Every kind answers, filled or open. A filled tip covers the line's end
+    /// where the outline is wider than the stroke, but not at its own point,
+    /// where the outline is nought wide: a line drawn up to that point is a
+    /// square end standing in the tip's notch, whichever colour the two are.
     ///
     /// A cap's body is filled too, but the stroke's own round cap would still
     /// poke out of it: the three plain caps pull the stroke half a line width
@@ -539,7 +541,13 @@ impl Tip {
             // the newer — whatever the join is (`:555-559`、`:695-701`).
             TipKind::ClassicalRight => 0.6 * pen,
             TipKind::CmRight => 0.5 * pen,
-            _ if !self.is_open() => 0.0,
+            // A filled tip hides the line under its own ink, so the line stops
+            // where the tip is one line width across and no further. TikZ goes
+            // further — a quarter width inside the tip's back (`:975`) — and
+            // that is hidden just the same, but a tip is placed by walking back
+            // from the end of the line (`tips::seats`), and the longer the walk
+            // on a curve the less the walk and the curve agree.
+            _ if !self.is_open() => covered(width, self.length, self.width),
             // The far rim of a round end, half a stroke inside it.
             TipKind::Circle => self.length - 0.5 * pen,
             // `Latex` is drawn with its back edge a pen width forward of its
@@ -559,6 +567,20 @@ impl Tip {
         };
         self.lead(width) + cut.max(0.0)
     }
+}
+
+/// How far behind its point a filled tip is one line width across.
+///
+/// The flanks of the heads drawn as filled outlines open at `across / length`
+/// per unit, so a stroke of `width` is inside the outline once it is
+/// `width · length / across` behind the point. A tip with no width or no length
+/// has nothing to hide under, and a tip narrower than the line it ends has no
+/// such place at all: both stop at the tip's own back.
+fn covered(width: f32, length: f32, across: f32) -> f32 {
+    if width <= 0.0 || length <= 0.0 || across <= 0.0 {
+        return 0.0;
+    }
+    (width * length / across).min(length)
 }
 
 /// How far a stroke of width `pen` runs past the point where two edges meet:
