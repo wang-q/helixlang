@@ -471,9 +471,9 @@ const SEP: f32 = 1.173 * FROM_96;
 
 /// A fresh tip of this kind, with TikZ's default sizes.
 ///
-/// The dimensions are TikZ's own where the manual prints them (`Stealth` is
-/// `3pt 4.5`, a length of `3pt` plus 4.5 line widths) and chosen to look like
-/// the manual's picture where it does not. The numbers in the table below are
+/// Every one of them is now a declaration in the library read as it stands
+/// (`Stealth` is `3pt 4.5`, a length of `3pt` plus 4.5 line widths); none is
+/// fitted to the manual's picture any more. The numbers in the table below are
 /// what those dimensions came to when a point was counted as `4/3` pixels, the
 /// reading a 96 dpi screen gives — the paper here is 152.4 dpi, so each one is
 /// stretched by [`FROM_96`] on the way into a [`Tip`]. The two heads built by
@@ -510,7 +510,11 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         TipKind::Triangle => (0.0, 0.0),
         TipKind::Kite => (4.8, 5.4),
         TipKind::Bar => (0.0, 0.0),
-        TipKind::Circle => (2.4, 2.0),
+        // `length = +2.39365pt +3.191538` (`libraries/pgflibraryarrows.meta.code.tex:1219`):
+        // the dimension is `2.39365pt`, which at this table's 96 dpi is the same
+        // 3.1915 the line-width factor beside it names, so the tip grows by one
+        // diameter per line width.
+        TipKind::Circle => (3.191533, 3.191538),
         TipKind::Bracket => (1.0, 1.0),
         // The library writes `length = +0.75pt 1.25` and then takes half a line
         // width off it in the setup code, so what reaches back from the front
@@ -544,6 +548,8 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         // library hands both the same `width = +3pt 4`
         // (`libraries/pgflibraryarrows.meta.code.tex:443`、`:1596-1597`).
         TipKind::Bar => (4.0, 0.0, 4.0),
+        // `width' = +0pt 1` (`libraries/pgflibraryarrows.meta.code.tex:1220`): the
+        // disc is as tall as it is long.
         TipKind::Circle => (0.0, 1.0, 0.0),
         TipKind::Bracket => (4.0, 0.0, 4.0),
         // `Hooks` is written as `width' = +0pt 4 -1`: four times the length it
@@ -1413,8 +1419,13 @@ pub fn outline(t: &Tip) -> Vec<Cmd> {
             }
         }
         TipKind::Circle => {
-            // Four quarter curves; `half` keeps the upper two and closes the
-            // diameter, which is the half disc a harpoon asks for.
+            // Four quarter curves. What is drawn is the rim of the ink: the
+            // library's ellipse is half a pen inside that rim and stroked back
+            // out to it, which is why its radii carry the `-.5\pgfarrowlinewidth`
+            // (`libraries/pgflibraryarrows.meta.code.tex:1267-1269`). So the
+            // radii here are the outer ones, and `length` is the diameter seen.
+            // `half` keeps the upper two and closes the diameter, which is the
+            // half disc a harpoon asks for.
             let (rx, ry) = (l * 0.5, h);
             let k = 0.552_284_8;
             let c = P::new(-rx, 0.0);

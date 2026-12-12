@@ -412,6 +412,44 @@ fn the_other_open_tips_stop_under_their_own_ink() {
     }
 }
 
+/// A circle is a disc a length across, and the length grows by a whole
+/// diameter per line width: `length = +2.39365pt +3.191538`, `width' = +0pt 1`
+/// (`libraries/pgflibraryarrows.meta.code.tex:1219-1220`). What is drawn here is
+/// the ink's own rim — TikZ's ellipse is half a pen inside it, stroked back out
+/// (`:1267-1269`) — so `length` is the diameter the eye sees.
+#[test]
+fn a_circle_is_a_disc_a_length_across() {
+    let s = style("arrow=\"-Circle\"");
+    let tip = s.heads.end[0];
+    assert!((tip.length - 8.2391).abs() < 1e-2, "{}", tip.length);
+    assert!((tip.width - tip.length).abs() < 1e-3, "width' is one");
+    // A written length carries the width with it, as a `Stealth`'s does.
+    let long = style("arrow=\"-{Circle[length=20]}\"");
+    assert!((long.heads.end[0].width - 20.0).abs() < 1e-3);
+
+    let svg = svg_of("arrow=\"-Circle\"");
+    let pts = points(&heads(&svg)[0]);
+    let back = pts.iter().map(|p| p.0).fold(f32::INFINITY, f32::min);
+    let front = pts.iter().map(|p| p.0).fold(f32::NEG_INFINITY, f32::max);
+    let top = pts.iter().map(|p| p.1).fold(f32::INFINITY, f32::min);
+    let bottom = pts.iter().map(|p| p.1).fold(f32::NEG_INFINITY, f32::max);
+    assert!(
+        (front - 100.0).abs() < 1e-2 && (back - (100.0 - tip.length)).abs() < 1e-2,
+        "the disc spans the length: {back}..{front}"
+    );
+    assert!(
+        ((front - back) - (bottom - top)).abs() < 1e-2,
+        "as tall as it is long: {top}..{bottom}"
+    );
+    assert!((bottom + top).abs() < 1e-2, "symmetric about the line");
+    // The line stops under the disc and no further.
+    let stop = stroke_end(&svg);
+    assert!(
+        stop > back && stop < front,
+        "line ends at {stop}, outside the disc {back}..{front}"
+    );
+}
+
 /// The hook is two arcs of one ellipse meeting in a cusp a length behind the
 /// front, `width` tall — not a circle of diameter `length`
 /// (`libraries/pgflibraryarrows.meta.code.tex:307-312`).

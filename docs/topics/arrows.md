@@ -61,7 +61,7 @@ line (120, 26) (282, 26) arrow="-Hooks" stroke=accent;
 <path d="M 281.5 -103.16 L 281.5 -92.84" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="14" y="-70.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Circle</text>
 <path d="M 120 -74 L 281 -74" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 282 -74 C 282 -75.6  280.7 -76.9  279.1 -76.9 C 277.5 -76.9  276.2 -75.6  276.2 -74 C 276.2 -72.4  277.5 -71.1  279.1 -71.1 C 280.7 -71.1  282 -72.4  282 -74 Z" fill="#73d9ff"/>
+<path d="M 282 -74 C 282 -76.28  280.16 -78.12  277.88 -78.12 C 275.61 -78.12  273.76 -76.28  273.76 -74 C 273.76 -71.72  275.61 -69.88  277.88 -69.88 C 280.16 -69.88  282 -71.72  282 -74 Z" fill="#73d9ff"/>
 <text x="14" y="-46.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Bracket</text>
 <path d="M 120 -50 L 281.25 -50" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 281.5 -55.16 L 278.92 -55.16 M 278.92 -44.84 L 281.5 -44.84 M 281.5 -55.16 L 281.5 -44.84" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
