@@ -35,6 +35,7 @@
 | 07-not-copied.md | 不跟的五处 | 已并入 [DESIGN.md](../DESIGN.md)，见「刻意不跟 TikZ 的地方」 |
 | 08-two-engines.md | CeTZ 与 TikZ 的分歧 | 已并入 [DESIGN.md](../DESIGN.md)，见「与两家参照的分歧」 |
 | [09-chapter-account.md](09-chapter-account.md) | 手册 13–17 章逐例的账 | 记录 |
+| [10-against-tikz-and-cetz.md](10-against-tikz-and-cetz.md) | 与 TikZ、CeTZ 的逐项对照 | 记录 |
 
 `docs/design/` 现在只剩这份地图与 09 的账。09 不提议改动：它数的是手册这五章每个
 `codeexample` 在这里画不画得出来，用来判下一项做什么。01 落地时换了路（线端在编译期裁，不在
