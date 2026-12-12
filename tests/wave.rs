@@ -139,3 +139,9 @@ fn a_bend_cannot_take_one_yet() {
         "曲线上的蛇形还没做，键要说出来：{message}"
     );
 }
+
+#[test]
+fn a_wavelength_much_shorter_than_the_chord_is_refused() {
+    let message = err("line (0, 0) (100, 0) wave=3,0.000001;\n");
+    assert!(message.contains("太细"), "{message}");
+}

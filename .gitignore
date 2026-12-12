@@ -22,9 +22,9 @@
 # Scratch TEMP for test runs that cannot write the system temp dir
 /.tmp
 
-# Offline copies of third-party material (provenance in docs/REFERENCE.md).
-# Slides, syllabi and scraped pages stay out of the repository; re-fetch them
-# from the addresses recorded there instead of committing them.
+# Offline copies of third-party material (TikZ 3.1.12 and CeTZ 0.5.3; versions
+# are in the header of docs/DESIGN.md). Slides, syllabi and scraped pages stay
+# out of the repository as well; re-fetch them instead of committing them.
 /ref
 *.orig
 *.rej

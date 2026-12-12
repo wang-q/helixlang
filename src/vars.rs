@@ -194,7 +194,7 @@ pub fn record<const N: usize>(pairs: [(&str, Var); N]) -> Record {
 /// let gutter = $( 5 * $mono_advance * $text + 2 * $gap );
 /// ```
 ///
-/// A `let` may not take one of these names ([`bind`] refuses a second
+/// A `let` may not take one of these names (`bind` refuses a second
 /// definition), which is the point: one metric, one definition, in the table
 /// the renderer also reads. A caller that binds one of them anyway wins, which
 /// is how a test pins a metric — never how a figure should lay out a page.
@@ -764,16 +764,20 @@ fn replace_var(text: &str, name: &str, value: &str) -> String {
     while let Some(at) = rest.find('$') {
         out.push_str(&rest[..at]);
         let after = &rest[at + 1..];
-        let ends = after[name.len()..]
-            .chars()
-            .next()
-            .is_none_or(|c| !(c.is_alphanumeric() || c == '_'));
-        if after.starts_with(name) && ends {
-            out.push_str(value);
-            rest = &after[name.len()..];
-        } else {
-            out.push('$');
-            rest = after;
+        let ends = |tail: &str| {
+            tail.chars()
+                .next()
+                .is_none_or(|c| !(c.is_alphanumeric() || c == '_'))
+        };
+        match after.strip_prefix(name).filter(|tail| ends(tail)) {
+            Some(tail) => {
+                out.push_str(value);
+                rest = tail;
+            }
+            None => {
+                out.push('$');
+                rest = after;
+            }
         }
     }
     out.push_str(rest);

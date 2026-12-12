@@ -72,6 +72,10 @@ fn broken_trees_say_where_they_broke() {
         ("(A,B))", "之后还有"),
         ("(A:);", "要一个枝长"),
         ("", "空树"),
+        ("('A:1,B:1);", "没有收尾的 `'`"),
+        ("(A,B) [comment;", "没有收尾的 `]`"),
+        ("(A:-1,B:1);", "枝长不能是负数"),
+        ("(A:1e999,B:1);", "太大"),
     ];
     for (src, want) in cases {
         let err = newick::parse(src).expect_err(src);

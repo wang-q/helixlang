@@ -566,7 +566,7 @@ pub(super) fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Optio
         }
         return None;
     }
-    let size = keys.num("font", note).unwrap_or(12.0);
+    let size = keys.size("font", note).unwrap_or(12.0);
     let color = keys
         .color("color", note)
         .flatten()
@@ -647,7 +647,7 @@ pub(super) fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Optio
     let upper = part_in(text, math, ("text", "math"), look, font, note)?;
     let lower = if split {
         let half = TextLook {
-            size: keys.num("lowerfont", note).unwrap_or(look.size),
+            size: keys.size("lowerfont", note).unwrap_or(look.size),
             cut: keys.cut_named("lowercut", note).unwrap_or(look.cut),
             face: keys.face_named("lowerface", note).unwrap_or(look.face),
             color: keys

@@ -140,6 +140,15 @@ fn a_longer_name_is_another_name() {
     assert!(message.contains("kk"), "{message}");
 }
 
+/// A hole shorter than the loop variable's name is a different (unbound) name.
+/// The rename pass used to cut the tail at the name's byte length, which ran
+/// past the end of `$l` and panicked.
+#[test]
+fn a_shorter_hole_is_not_the_loop_variable() {
+    let message = err("each $label in (1, 2) {\n  text (0, 0) $l;\n}");
+    assert!(message.contains("变量 `l`"), "{message}");
+}
+
 /// A row that does not carry one value per variable says so, with both numbers.
 #[test]
 fn a_row_of_the_wrong_length_says_so() {

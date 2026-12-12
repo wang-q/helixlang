@@ -43,7 +43,8 @@ fn box_of(
     style: MathStyle,
 ) -> Result<ratex_layout::LayoutBox, String> {
     check(latex)?;
-    let nodes = ratex_parser::parse(latex).map_err(|e| format!("{e:?}"))?;
+    let nodes =
+        ratex_parser::parse(latex).map_err(|e| format!("这个公式排不出来：{e}"))?;
     // The engine's `Text` is TeX's text style, which is the one an inline
     // formula gets. Spelling the mapping here rather than re-exporting the
     // engine's enum keeps the rest of the crate from learning eight style names

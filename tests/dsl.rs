@@ -1834,3 +1834,18 @@ fn a_turn_needs_a_segment_behind_it() {
     let message = err("curve (0, 0) (10, 10) (20, 20) (turn 0: 5);");
     assert!(message.contains("上一条语句"), "{message}");
 }
+
+/// 一个只装得进 `f64` 的数，坐标里没有它：`f32` 的顶点会是 `inf`，写出端照着印。
+#[test]
+fn a_number_too_large_for_the_drawing_is_reported() {
+    let big = "9".repeat(40);
+    let message = err(&format!("line (0, 0) ({big}, 0);"));
+    assert!(message.contains("太大"), "{message}");
+}
+
+/// 字号乘出的是宽度：零或负数不是"更小的字"，量不出可读的一行。
+#[test]
+fn a_font_size_has_to_be_positive() {
+    let message = err("rect (0, 0) (10, 10) text=\"x\" font=-5;");
+    assert!(message.contains("正数"), "{message}");
+}

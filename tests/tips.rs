@@ -969,3 +969,16 @@ fn caps_stack_edge_to_edge_so_the_end_reads_as_one() {
         "{lo}..{hi}"
     );
 }
+
+/// What follows `#` is a colour name the author typed; six bytes of Chinese is
+/// not six hex digits, and used to be sliced into three pairs of bytes.
+#[test]
+fn a_hex_colour_that_is_not_hex_is_reported() {
+    let found = diags("line (0, 0) (1, 1) arrow=\"-{Stealth[#中文]}\";");
+    let text = found
+        .iter()
+        .map(|d| d.to_string())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(text.contains("不认识"), "{text}");
+}

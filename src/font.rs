@@ -17,7 +17,7 @@
 //! close it would be a much larger thing to maintain than the error is worth.
 //!
 //! A character the face has no glyph for is not an error. ASCII falls back to
-//! [`ASCII_ADVANCE`], everything else to one em — the rule that holds for the
+//! `ASCII_ADVANCE`, everything else to one em — the rule that holds for the
 //! ideographs and full-width punctuation a CJK face is set with. [`Font::measured`]
 //! says which of the two happened.
 
@@ -358,7 +358,7 @@ pub fn x_height() -> f32 {
 /// is the same family at another point on its weight axis; `italic` is another
 /// family, because the upright ones here have no face that leans. A leaning run
 /// therefore has its own advances, and is measured in the face it will be drawn
-/// in — see [`BUILTIN_ITALIC`] for why it is a different typeface and why that
+/// in — see `BUILTIN_ITALIC` for why it is a different typeface and why that
 /// is the same answer a book gives.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Cut {

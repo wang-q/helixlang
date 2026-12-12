@@ -1,65 +1,41 @@
 # 交接
 
-截至 2026-12-12。这一轮做文档：`HELIXLANG.md` 与 `DESIGN.md` 按 `docs/design/11-spec-review.md` 的
-53 条逐句对过代码改完（`10fd4ca`），随后把两篇里的历史与过程清掉——`HELIXLANG.md` 的 §8 由里程碑
-换成「代码位置与分工」、§10.4 删除、`.fig` 改名经过与日期去掉；`DESIGN.md` 的 PGF 核对记录与代码量
-快照移到 `docs/design/12-pgf-check.md`、`13-code-size.md`。最后按主题把 `DESIGN.md` 拆成六篇
-（`docs/design/01-coordinates.md` … `06-reference-and-open.md`），总目只剩导语、判据、目录、度量与
-源码的分工；全仓指向搬走的章节的引用一并改到新文件。代码一行没动。
+截至 2026-12-12。这一轮做 **0.1.0 的发布准备**，没有发版：`cargo release` 由用户自己跑。
 
-- 验收：`cargo fmt --check` 与 `cargo clippy --all-targets` 退出码 0（Windows 增量锁的 `os error 5`
-  是环境噪音），`cargo test` 81 个 suite、1217 passed。
-
-这一份只写会变的：停在哪、还差什么、下一轮先做哪一件。能画什么看 `docs/HELIXLANG.md`，取舍的理由
-与六篇的分工看 `docs/DESIGN.md` 与 `docs/design/README.md`，手册 13–17 章逐例的账看
-`docs/design/09-chapter-account.md`，接手入口是 `AGENTS.md`。仓库没有远端，commit 号看 `git log -1`。
+- 两次审核（文档、代码）之后，补齐了发版需要的骨架：`Cargo.toml` 的 `repository` /
+  `homepage` / `documentation`，`release.toml`（照 `clmd` / `nwr` / `pgr` 的写法），
+  `CHANGELOG.md` 的空 `## Unreleased - ReleaseDate` 段，README 的 Installation 与
+  「As a library」两节。
+- 代码审核里能修的已修：`each` 循环变量的字节切片、`#` 后非 ASCII 的十六进制色、
+  数字字面量的 `f32` 溢出、`decimals=` / `fixed=` / `pad=` 的上限、`wave=` 的采样上限、
+  `arc` 的半径、`wedge` 的 `inner=`、`font=` 的字号、Newick 未收尾的引号/注释与负枝长、
+  只带 `\r` 行尾的 TSV、SVG 里的控制字符、`Diag` 实现 `Error`、`math` 报错的中文前缀。
+  每条都有测试。
+- 文档与代码对不上的地方一并改了：`STATEMENTS` 补 `ellipse`，`KEY_NAMES` 补
+  `amp` / `aspect` / `through` / `take` / `format`，`13-code-size.md` 的 03b 记数，
+  `topics/README.md` 的「十几段」，`HELIXLANG.md` §2.3 的编号，`design/README.md` 的
+  07/08 缺号，`.gitignore` 指向的 `docs/REFERENCE.md`。
+- 验收：`cargo fmt --check`、`cargo clippy --all-targets`（零警告；Windows 增量锁的
+  `os error 5` 是环境噪音）、`cargo test` 81 个 suite、1224 passed、`cargo doc --no-deps`
+  无警告、`cargo package --offline` 通过。
 
 ## 还差什么
 
-没有待办。要再开一件，得有一个新判据——某支尖在手册上量出来与这里差多少、或哪条语法与
-`HELIXLANG.md` 对不上。`11-spec-review.md` 的 53 条已改完，那份是记录，冻结不再往里加。
+发版本身：版本号、tag、推送，按用户自己的流程走。审核里判定「先不做」的三条留在代码里：
+
+- 递归下降没有深度上限：几百 KB 的 `group {` / `((((` 会把栈撑爆，报 abort 而不是 `Diag`。
+- `svg::to_svg` 遇到排不出的公式会静默跳过那一块（`compile` 阶段已经排过一次，实际很难触发）。
+- 库的公开面还宽：`parse::Atom`、`parse::nearest`、`calc` 的内部类型都在 `pub` 里，
+  0.1.0 之后收窄算破坏性改动。
+
+`text` 语句的 `size=0` 是「不画」（`net` 靠它把字号乘成零），负数没有单独报错，保持原样。
 
 ## 判过的，别再开
 
-- **`end` 不是 `Triangle` 的别名**：两套数、两条来路（`design/03-lines-and-tips.md`「默认那一支」）。
-  合并等于换掉所有默认箭头的图。
-- **实心尖的裁量不照库里的 `.25·线宽`**：摆位要沿曲线退 `cut`，裁多少退多少，弯端上的尖会歪；
-  `Circle` 也在这条里。
-- **弯端上的尖歪一两度**：`tests/arrows.rs` 的容差 0.03 由此来；`tips::seats` 从裁过的端点沿
-  `geom::curvature` 走回来。
-- **13–17 章的账到此为止**：33 例判过不做，数仍是事实不是待办；判据在
-  `design/06-reference-and-open.md`「刻意不跟 TikZ 的地方」开头。
-- **教程 05 判过不做**：mindmap、日历、背景整篇不画；理由在 `docs/tutorials/README.md` 的表下。
-- **另几个输出模型**：整页淡出、图案库其余十五种、`decorations` 的通用机制，都没有图要。
-- **结构上的四件**（`DESIGN.md`「源码的分工」末尾）：`Tip` 留 `ir`；`parse.rs` 与 `vars.rs` 不按
-  行数拆；`coords.rs` 不分三份；一条路径不分构造、加工、使用三段。
-- **库里有、这里不画的尖**：名字不收，写出来报"不认识"；`Bar` / `Bracket` 的尺寸照 `Tee Barb`，
-  名字仍不收。
-
-## 下一轮先做哪一件
-
-没有排好的。接手时先跑一遍验收，再读 `design/06-reference-and-open.md` 的判过表；真有新判据再开。
-
-## 验收
-
-三样都干净才算收尾，命令见 `AGENTS.md`；系统 temp 不可写时 `cargo test` 前面加
-`TMP=$PWD/target/tmp TEMP=$PWD/target/tmp`（这台机器要加，否则 `tests/cli.rs` 全部报"建不了
-临时目录"）。`docs/topics/*.md` 里的 SVG 由 `tests/topics.rs` 逐字节绑定，不能手改，要重出就
-`HXS_FILL=1`。
+上一轮那份长表在 `git show 8aa2ba9:HANDOFF.md`，判据仍在 `docs/design/06-reference-and-open.md`。
+`AGENTS.md` 里「仓库没有远端」已改为「有 `origin`，不 push」。
 
 ## 材料
 
-- 手册页号按 3.1.12 起算，第 13 章是 136–152 页；各章范围与源码文件名在 `09-chapter-account.md`。
-  十六种 tip 的声明在 `libraries/pgflibraryarrows.meta.code.tex`（`Latex` `:810`、`Hooks`
-  `:223-325`、`Kite` `:1032`、`Circle` `:1217`、`Arc Barb` `:334`、`Tee Barb` `:440`，别名表在
-  `:1587-1601`）；`angle` 与 `length'` 这类三参数键的读法在
-  `basiclayer/pgfcorearrows.code.tex:26-100`；线端（`\pgfarrowssetlineend`）的语义在
-  `basiclayer/pgfcorearrows.code.tex:77-78`，裁多少由 `:795-820` 的
-  `\pgfarrow@compute@shortening` 算成 `尖端 − 线端`。
-- 量一支尖的真实尺寸，从手册 PDF 里抽矢量命令再量：`python tools/manual.py 214` 看页，
-  `pymupdf` 的 `get_drawings()` 给的是 TikZ 自己写下的坐标，比照着图估准。量圆看 211 与 212 页
-  （有/无 `[open]` 两张表）；`get_drawings()` 的 `rect` 是路径的框，不含描边，所以量出来的是
-  `length − 线宽`。
-- 参考项目在 `ref/` 下各一份：PGF 3.1.12 是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`（手册源码在
-  `ref/pgf_3.1.12.tds/pgf/`），CeTZ 是 `ref/cetz-0.5.3/`。这一轮的细节在 `.workbuddy/memory/`
-  当天的日志里，该目录不入库。
+发布约定照 `clmd` / `nwr` / `pgr`：`release.toml` 的四条替换、`v0.1.0` 这样的 tag、
+`README.md` 里的 `Current release:` 一行、`CHANGELOG.md` 的 `Unreleased` / `ReleaseDate` 两个记号。

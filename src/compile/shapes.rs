@@ -581,7 +581,7 @@ impl Compiler {
         // labels hung on this shape are set from them
         // (`push_marks`), and `node_in` keeps them to itself.
         let mut look = MarkLook {
-            size: keys.num("font", &mut self.diags).unwrap_or(12.0),
+            size: keys.size("font", &mut self.diags).unwrap_or(12.0),
             face: keys.face(&mut self.diags),
             cut: keys.cut(&mut self.diags),
             color: keys
@@ -819,7 +819,7 @@ impl Compiler {
             });
         }
         let mut look = MarkLook {
-            size: keys.num("font", &mut self.diags).unwrap_or(12.0),
+            size: keys.size("font", &mut self.diags).unwrap_or(12.0),
             face: keys.face(&mut self.diags),
             cut: keys.cut(&mut self.diags),
             color: keys
@@ -982,7 +982,7 @@ impl Compiler {
             }
         }
         let mut look = MarkLook {
-            size: keys.num("font", &mut self.diags).unwrap_or(12.0),
+            size: keys.size("font", &mut self.diags).unwrap_or(12.0),
             face: keys.face(&mut self.diags),
             cut: keys.cut(&mut self.diags),
             color: keys

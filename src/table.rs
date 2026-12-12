@@ -80,12 +80,19 @@ pub fn read(text: &str) -> Result<Table, TableError> {
     // Excel writes a byte-order mark; it is a fact about the encoding, not a
     // character in the first column's name.
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    // `str::lines` splits on `\n` only, so a file with bare `\r` endings would
+    // read as one row holding every cell.
+    let text = if text.contains('\r') {
+        std::borrow::Cow::Owned(text.replace("\r\n", "\n").replace('\r', "\n"))
+    } else {
+        std::borrow::Cow::Borrowed(text)
+    };
+    let text = text.as_ref();
 
     let mut header: Option<(u32, Vec<&str>)> = None;
     let mut body: Vec<(u32, Vec<&str>)> = Vec::new();
-    for (index, raw) in text.lines().enumerate() {
+    for (index, row) in text.lines().enumerate() {
         let line = index as u32 + 1;
-        let row = raw.strip_suffix('\r').unwrap_or(raw);
         if row.trim().is_empty() || row.trim_start().starts_with('#') {
             continue;
         }

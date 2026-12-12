@@ -212,3 +212,14 @@ fn a_call_on_a_missing_table_says_the_name_is_unbound() {
     );
     assert!(!message.contains("写法不对"), "{message}");
 }
+
+/// 只带 `\r` 行尾的表（老 Mac、某些导出工具）也要按行读，不能整份当成一行。
+#[test]
+fn a_table_with_bare_carriage_return_endings_still_has_rows() {
+    let table = helixlang::table::read("x\ty\r1\t2\r3\t4").expect("reads");
+    assert_eq!(table.columns, ["x", "y"]);
+    let Var::Records(rows) = &table.rows else {
+        panic!("a table is a run of records");
+    };
+    assert_eq!(rows.len(), 2);
+}

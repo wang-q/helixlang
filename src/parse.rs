@@ -17,6 +17,8 @@ pub struct Diag {
     pub msg: String,
 }
 
+impl std::error::Error for Diag {}
+
 impl std::fmt::Display for Diag {
     /// `line:col  message`, with no file name — the caller knows which source it
     /// compiled and prefixes it, which keeps this usable for a string that never
@@ -1046,7 +1048,17 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                     col += 1;
                 }
                 match text.parse::<f64>() {
-                    Ok(n) => Tok::Num(n),
+                    // Every number ends up in a `f32` coordinate, so a literal
+                    // that only fits a `f64` is one nothing can draw.
+                    Ok(n) if n.is_finite() && (n as f32).is_finite() => Tok::Num(n),
+                    Ok(_) => {
+                        diags.push(Diag {
+                            line: start.0,
+                            col: start.1,
+                            msg: format!("`{text}` 太大，画不出来"),
+                        });
+                        continue;
+                    }
                     Err(_) => {
                         diags.push(Diag {
                             line: start.0,
@@ -1150,6 +1162,11 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
 }
 
 pub(crate) fn parse_hex(digits: &str) -> Option<Rgba> {
+    // Below the length test: `digits[0..2]` would split a multi-byte character
+    // in half, and a name after `#` is whatever the caller typed.
+    if !digits.is_ascii() {
+        return None;
+    }
     let q = |s: &str| u8::from_str_radix(s, 16).ok();
     match digits.len() {
         6 => Some(Rgba::rgb(
@@ -2578,36 +2595,50 @@ impl Parser {
 /// row can be blank until its number is known, and the statement that prints it
 /// is the same statement every row.
 fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, String> {
+    // A label with a billion zeros to its left is a typo, not a drawing, and
+    // `format!` would allocate the zeros anyway.
+    const MOST_PLACES: f64 = 20.0;
+    const MOST_PADDING: f64 = 32.0;
     let mut digits = 2;
     let mut written = false;
     let mut fixed: Option<usize> = None;
     let mut pad = 0;
     let mut prefix = String::new();
     let mut form: Option<String> = None;
-    keys.retain(|k| match (&k.name[..], &k.value) {
-        ("decimals", Some(Value::Num(n))) => {
-            digits = n.max(0.0) as usize;
-            written = true;
-            false
+    let mut kept = Vec::with_capacity(keys.len());
+    for key in keys.drain(..) {
+        match (&key.name[..], &key.value) {
+            ("decimals", Some(Value::Num(n))) => {
+                if *n > MOST_PLACES {
+                    return Err(format!(
+                        "`decimals=` 最多 {MOST_PLACES} 位小数，这里写的是 `{n}`"
+                    ));
+                }
+                digits = n.max(0.0) as usize;
+                written = true;
+            }
+            ("fixed", Some(Value::Num(n))) => {
+                if *n > MOST_PLACES {
+                    return Err(format!(
+                        "`fixed=` 最多 {MOST_PLACES} 位小数，这里写的是 `{n}`"
+                    ));
+                }
+                fixed = Some(n.max(0.0) as usize);
+            }
+            ("pad", Some(Value::Num(n))) => {
+                if *n > MOST_PADDING {
+                    return Err(format!(
+                        "`pad=` 最多 {MOST_PADDING} 位，这里写的是 `{n}`"
+                    ));
+                }
+                pad = n.max(0.0) as usize;
+            }
+            ("prefix", Some(Value::Str(s))) => prefix.clone_from(s),
+            ("format", Some(Value::Ident(name))) => form = Some(name.clone()),
+            _ => kept.push(key),
         }
-        ("fixed", Some(Value::Num(n))) => {
-            fixed = Some(n.max(0.0) as usize);
-            false
-        }
-        ("pad", Some(Value::Num(n))) => {
-            pad = n.max(0.0) as usize;
-            false
-        }
-        ("prefix", Some(Value::Str(s))) => {
-            prefix.clone_from(s);
-            false
-        }
-        ("format", Some(Value::Ident(name))) => {
-            form = Some(name.clone());
-            false
-        }
-        _ => true,
-    });
+    }
+    *keys = kept;
     if let Some(name) = &form {
         if !crate::vars::FORMATS.split('/').any(|known| known == name) {
             return Err(format!(
@@ -3095,6 +3126,11 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                         .to_string(),
                 ));
             };
+            // SVG reads a zero radius as a straight line and a negative one as
+            // its absolute value, so neither is a drawing of an arc.
+            if !(r > 0.0 && r.is_finite()) {
+                return Err(bad(format!("`arc` 的 `r=` 要一个正数，这里写的是 `{r}`")));
+            }
             Ok(Stmt::Arc {
                 center,
                 r,
@@ -3141,6 +3177,11 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                         .to_string(),
                 ));
             };
+            if inner < 0.0 {
+                return Err(bad(format!(
+                    "`wedge` 的 `inner=` 不能是负数，这里写的是 `{inner}`"
+                )));
+            }
             if inner >= outer {
                 return Err(bad(format!(
                     "`wedge` 的 `inner=` 要小于 `outer=`，这里 {inner} ≥ {outer}"
@@ -3548,10 +3589,10 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
 }
 
 /// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 26] = [
+pub const STATEMENTS: [&str; 27] = [
     "line", "curve", "spline", "bend", "parabola", "brace", "row", "arc", "wedge",
-    "rect", "grid", "circle", "text", "math", "point", "meet", "tree", "group", "style",
-    "layer", "spacing", "edges", "bbox", "trim", "clip", "paths",
+    "rect", "circle", "ellipse", "grid", "text", "math", "point", "meet", "tree",
+    "group", "style", "layer", "spacing", "edges", "bbox", "trim", "clip", "paths",
 ];
 
 fn nearest_suffix(word: &str, candidates: &[&str]) -> String {

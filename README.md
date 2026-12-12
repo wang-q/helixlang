@@ -8,6 +8,18 @@ The crate knows nothing about any application. It has no window, no GPU and no
 application layer: geometry, text widths and line placement all come from the
 file's own `let`s and from the data a caller passes in.
 
+## Installation
+
+Current release: 0.1.0
+
+```console
+$ cargo install helixlang     # the `hxs` command
+$ cargo add helixlang         # or the library only
+```
+
+The binary is the default `cli` feature; a build that only wants the library
+turns it off with `default-features = false`, and then does not link `clap`.
+
 ## Quick start
 
 ```console
@@ -104,7 +116,8 @@ are not what such a test compares.
 ## Tutorials
 
 [`docs/tutorials/`](docs/tutorials) walks four of the manual's five tutorials in
-the manual's order, one entry per chapter: a `.md` that explains, the `.hxs` it
+the manual's order, one entry per tutorial — chapter 3 gets two, its two
+propositions: a `.md` that explains, the `.hxs` it
 talks about, a `.png` preview — same stem, three files. The fifth, a mind map
 with a calendar and a gradient background, is judged not worth drawing. The first
 one builds a single figure from a blank canvas to a compiled SVG: coordinates,
@@ -131,18 +144,25 @@ the code above it, and `tests/topics.rs` fails when the two drift apart, so a st
 figure cannot survive a `cargo test`. `tools/preview.py` lays a page's figures out
 side by side, and screenshots them, when the point is to compare them at once.
 
-As a library:
+## As a library
+
+`hxs` is a thin `main`: the whole language is a crate call.
 
 ```rust
-let figure = helixlang::compile(source)?;
-let svg = helixlang::svg::to_svg(&figure);
+use helixlang::{compile, svg::to_svg};
+
+let source = include_str!("../figures/tree.hxs");
+let figure = compile(source).expect("the figure compiles");
+let svg = to_svg(&figure);
 ```
 
 With `$variables` to fill in, call `compile_with(source, &vars)`; to measure in
 your own face as well, `compile_with_font(source, &vars, &font)`. Those are the
 whole ladder — `compile` is `compile_with(source, &Vars::new())` and
 `compile_with` is `compile_with_font(…, Font::builtin())` — so a caller that
-never touches variables or faces does not have to mention them.
+never touches variables or faces does not have to mention them. `compile`
+returns `Result<Figure, Vec<Diag>>`: a figure or every diagnostic that
+stopped it.
 
 ## What is in the box
 
@@ -157,7 +177,8 @@ never touches variables or faces does not have to mention them.
 - `tools/svg2png.py` — a figure as a PNG, through a headless browser;
   `tools/svg2pdf.py` — the same figure as a PDF; `tools/preview.py` — a topic
   page's figures on one sheet; `tools/manual.py` — one page of the TikZ manual,
-  for comparison; `tools/figures.py`, `tools/shot.py`, `tools/resvg.py` and
+  for comparison (it reads the manual under `ref/`, which this repository does
+  not ship); `tools/figures.py`, `tools/shot.py`, `tools/resvg.py` and
   `tools/svgpdf.py` are what those share; `tools/make_font_subset.py` — rebuilds
   the built-in faces; `tools/svg-pdf/` — the krilla writer, a crate of its own.
 
@@ -201,4 +222,5 @@ move a baseline, regenerate it with `hxs` and say why in the commit.
 
 ## License
 
-MIT. The bundled font is under the SIL Open Font License 1.1.
+MIT, see [`LICENSE`](LICENSE). The bundled fonts are under the SIL Open Font
+License 1.1, see [`assets/fonts/`](assets/fonts).

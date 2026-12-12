@@ -2427,7 +2427,7 @@ Style {
     double: Option<Color>,  // 双线的芯；有它就把这条路径画两遍
     core: Option<f32>,      // 芯的厚度，TikZ 的 double distance；None 即 width
     fillrule: FillRule,     // NonZero / EvenOdd
-    zigzag: bool,           // 这条路径换成沿它走的一圈锯齿（§2.6）
+    zigzag: bool,           // 这条路径换成沿它走的一圈锯齿（§2.3）
     shadow: Option<f32>,    // 下面那层影子的放大倍数，TikZ 的 shadow scale（§5）
     fading: Option<Fading>, // 沿一条坡淡出：TikZ 的 path fading（§5）
 }                           // `opacity=` 在编译期乘进颜色的 alpha，不留在 Style 里

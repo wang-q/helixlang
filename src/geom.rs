@@ -932,6 +932,8 @@ pub enum NoWave {
     /// Every period must be positive: an amplitude or a wavelength of zero is
     /// the straight line, and saying so twice is not a decoration.
     NotAPositivePeriod,
+    /// A wavelength far short of the chord would sample millions of points.
+    TooFine,
 }
 
 /// A straight segment drawn as a wave — PGF's `snake` decoration.
@@ -956,6 +958,11 @@ pub fn wave(a: P, b: P, amplitude: f32, wavelength: f32) -> Result<Vec<P>, NoWav
     // Thirty-two samples per period: at a wavelength of a few pixels a polyline
     // is already smoother than the stroke that draws it.
     let periods = (chord / wavelength).floor().max(1.0);
+    // Thirty-two samples per period, so a wavelength a hundred thousand times
+    // shorter than the chord is already more points than a drawing needs.
+    if !(periods * 32.0).is_finite() || periods * 32.0 > 100_000.0 {
+        return Err(NoWave::TooFine);
+    }
     let span = periods * wavelength;
     let ease = wavelength * 5.0 / 16.0;
     let steps = (periods * 32.0).ceil() as usize;

@@ -481,6 +481,16 @@ impl Compiler {
                 });
                 pts
             }
+            Err(geom::NoWave::TooFine) => {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: format!(
+                        "`wave=` 的波长相对线长太细：波长 `{len}` 在这条线上要画十万个以上的采样点"
+                    ),
+                });
+                pts
+            }
         }
     }
 }

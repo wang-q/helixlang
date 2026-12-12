@@ -1,9 +1,11 @@
 //! `hxs` — compile `.hxs` sources to SVG.
 //!
-//!     hxs figures/tree.hxs                     # writes figures/tree.svg
-//!     hxs figures/tree.hxs -o out/tree.html -H
-//!     hxs figures/*.hxs -o out/fig              # one file per input
-//!     hxs figures/coverage.hxs --data figures/coverage.tsv
+//! ```console
+//! $ hxs figures/tree.hxs                     # writes figures/tree.svg
+//! $ hxs figures/tree.hxs -o out/tree.html -H
+//! $ hxs figures/*.hxs -o out/fig              # one file per input
+//! $ hxs figures/coverage.hxs --data figures/coverage.tsv
+//! ```
 //!
 //! The source extension is the tool's name; `tree.hxs → tree.svg` reads as
 //! "the hxs compiler ate it". It used to be `.fig`, which collided with XFig

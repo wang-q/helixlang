@@ -72,6 +72,30 @@ impl Keys {
         });
         found
     }
+    /// A font size. Zero or less is not a smaller face: the line's width is a
+    /// multiple of it, so there is nothing to measure.
+    pub(super) fn size(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<f32> {
+        let k = self.take(name)?;
+        match k.value {
+            Some(Value::Num(n)) if n > 0.0 && n.is_finite() => Some(n as f32),
+            Some(Value::Num(n)) => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("`{name}=` 要一个正数：它是字有多大，这里写的是 `{n}`"),
+                });
+                None
+            }
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("`{name}=` 要一个数"),
+                });
+                None
+            }
+        }
+    }
     pub(super) fn num(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<f32> {
         let k = self.take(name)?;
         match k.value {

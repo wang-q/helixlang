@@ -4,7 +4,7 @@
 //! change in what a browser shows. Either the language grew, or the writer
 //! drifted — both deserve a diff in the review rather than a quiet new output.
 //!
-//! Four samples, four jobs: `tree.hxs` is the layout (Newick → coordinates),
+//! Five samples, five jobs: `tree.hxs` is the layout (Newick → coordinates),
 //! `primer.hxs` is the writer (every statement once, both `math` forms, a turned
 //! `group`), `bars.hxs` is a data box — `grid`, bars on top of it, ticks
 //! outside — and `callout.hxs` is the annotation: boxes sized with `size=`, a

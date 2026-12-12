@@ -251,3 +251,12 @@ fn a_zero_span_arc_is_still_one_point() {
     assert!(near(c.x, 60.0 - 10.0 * 0.8660254, 5e-2), "圆心在 {c:?}");
     assert!(near(c.y, -10.0 * 0.5, 5e-2), "圆心在 {c:?}");
 }
+
+/// `r=0` 在 SVG 里退化成直线，`r<0` 被取绝对值：两种都不是一段弧。
+#[test]
+fn a_radius_has_to_be_positive() {
+    let message = err("line (0, 0) (60, 0);\narc r=0 from=0 to=30;");
+    assert!(message.contains("正数"), "{message}");
+    let message = err("line (0, 0) (60, 0);\narc r=-10 from=0 to=30;");
+    assert!(message.contains("正数"), "{message}");
+}

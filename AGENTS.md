@@ -104,11 +104,12 @@ krilla 要先 `cargo build --manifest-path tools/svg-pdf/Cargo.toml`。
 - `src/parse.rs`：词法与递归下降。
 - `src/calc.rs`：`let` 与 `$( … )` 的算式，解析前折成数。
 - `src/compile/`：AST → IR：样式、组变换、名字表、坐标算子（十二份，分界见 `docs/DESIGN.md`「源码的分工」）。
-- `src/shape.rs`：`Shape` 与 `ShapeKind`，一个框的边框与九个锚点。
+- `src/shape.rs`：`Shape` 与 `ShapeKind`，一个框的边框与十五个锚点。
 - `src/ir.rs`：IR，扁平、y 向上、逻辑像素。
 - `src/geom.rs`：一条路径的几何：段、弧长、任意比例的点与切线。
 - `src/font.rs`：字体的字宽与上下高度。
 - `src/runs.rs`：多行、多色、多字重的字符串。
+- `src/tips.rs`：TikZ 的箭头尖写法（`arrow=`、`tips=`）读成端点装饰。
 - `src/math.rs`：与 LaTeX 引擎的唯一接口。
 - `src/newick.rs`：Newick 解析。
 - `src/tree.rs`：树布局。
@@ -119,7 +120,7 @@ krilla 要先 `cargo build --manifest-path tools/svg-pdf/Cargo.toml`。
 - `src/svg.rs`：写出端。
 - `src/bin/hxs.rs`：命令行。
 - `tests/`：每条能力一个文件；`tests/topics.rs` 与 `tests/tutorials.rs` 管文档里的图。
-- `tools/`：出图与核对脚本（`preview.py`、`svg2png.py`、`svg2pdf.py`、`manual.py` 与它们共用的模块）。
+- `tools/`：出图与核对脚本（`preview.py`、`svg2png.py`、`svg2pdf.py`、`manual.py`，共用模块 `figures.py`、`shot.py`、`resvg.py`、`svgpdf.py`、`paper.py`）。
 
 ## 关键约定
 
@@ -181,7 +182,7 @@ krilla 要先 `cargo build --manifest-path tools/svg-pdf/Cargo.toml`。
 
 ## Git 工作流
 
-- 没有远端，不 push；一轮收尾提交一次，不边做边提。
+- 有 `origin`（`github.com/wang-q/helixlang`），不 push；一轮收尾提交一次，不边做边提。
 - 提交前 `git status` 过一遍：`target/`、`out/`、`shots/`、临时脚本不进提交，不相关的东西不混进同一个提交。
 - 一条提交只做一件事；提交信息写成文件再 `git commit -F`，subject 后留一个空行；英文。
 - 不重写历史；`ref/` 与 `.workbuddy/` 已忽略，不要 `-f` 加进来。

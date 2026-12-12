@@ -1686,7 +1686,7 @@ pub fn seats(
 /// The shape is [`outline`]'s; this puts it where [`Seat`] says. A tip that
 /// asked to bend keeps its axis and bends the drawing itself, along the circle
 /// that matches the end's curvature — a cubic on that circle is not a cubic any
-/// more, so its pieces are walked in [`BEND_STEPS`] steps.
+/// more, so its pieces are walked in `BEND_STEPS` steps.
 pub fn placed(t: &Tip, seat: Seat, style: &Style) -> Vec<Placed> {
     let cmds = outline(t);
     if cmds.is_empty() {
