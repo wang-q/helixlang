@@ -97,21 +97,17 @@ ascent and descent are known when it is placed.
 
 ## Installation
 
-Current release: 0.1.0
-
-> [!NOTE]
-> 0.1.0 is being prepared and is not on crates.io yet. Until it is, build from
-> a clone of the repository. The crate needs Rust 1.97.1 or newer.
-
-```console
-$ cargo install --path .      # from a clone: the `hxs` command
-```
-
-Once the release is published:
+Current release: 0.1.0, on crates.io. The crate needs Rust 1.97.1 or newer.
 
 ```console
 $ cargo install helixlang     # the `hxs` command
 $ cargo add helixlang         # or the library only
+```
+
+From a clone, to work on it:
+
+```console
+$ cargo install --path .      # the `hxs` command
 ```
 
 The binary is the default `cli` feature; a build that only wants the library

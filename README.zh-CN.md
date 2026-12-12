@@ -84,20 +84,17 @@ math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_wes
 
 ## 安装
 
-当前版本：0.1.0
-
-> [!NOTE]
-> 0.1.0 正在准备发布，还没有上 crates.io。发布之前请从仓库的克隆构建。需要 Rust 1.97.1 或更新。
-
-```console
-$ cargo install --path .      # 在克隆目录里：安装 `hxs` 命令
-```
-
-发布之后：
+当前版本：0.1.0，已在 crates.io 上。需要 Rust 1.97.1 或更新。
 
 ```console
 $ cargo install helixlang     # `hxs` 命令
 $ cargo add helixlang         # 或者只要库
+```
+
+要在克隆目录里改它：
+
+```console
+$ cargo install --path .      # `hxs` 命令
 ```
 
 命令行是默认的 `cli` 特性。只要库的构建用 `default-features = false` 关掉它，这时不链接 `clap`。
