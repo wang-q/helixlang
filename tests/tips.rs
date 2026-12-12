@@ -227,13 +227,56 @@ fn a_length_moves_the_width_with_it_unless_the_width_was_written() {
         s.heads.end[0].width
     );
 
-    // `angle` sets both, from one dimension: length cos A, width 2 sin(A/2).
+    // `angle` sets both, from one dimension: the walk goes half the angle off
+    // the axis, so the length is that cosine and the width twice that sine.
     let s = style("arrow=\"-{Stealth[angle=60:10]}\"");
-    assert!((s.heads.end[0].length - 5.0).abs() < 1e-3);
+    assert!((s.heads.end[0].length - 8.660_254).abs() < 1e-3);
     assert!((s.heads.end[0].width - 10.0).abs() < 1e-3);
     // `angle'` keeps the length and turns the width.
     let s = style("arrow=\"-{Stealth[length=10, angle'=90]}\"");
     assert!((s.heads.end[0].width - 20.0).abs() < 1e-3);
+}
+
+/// The three tips whose sizes were once fitted to the picture now come out of
+/// the library's own declarations, dimension and all.
+#[test]
+fn three_tips_are_sized_as_the_library_declares_them() {
+    // One TeX point, in the pixels of this paper.
+    const PT: f32 = 60.0 * 2.54 / 72.27;
+
+    // `Latex`: `length = +3pt 4.5 .8`, `width' = +0pt .75`
+    // (`libraries/pgflibraryarrows.meta.code.tex:812-813`).
+    let s = style("arrow=\"-Latex\"");
+    let t = s.heads.end[0];
+    assert!((t.length - (3.0 * PT + 4.5)).abs() < 1e-3, "{}", t.length);
+    assert!((t.width - 0.75 * t.length).abs() < 1e-3, "{}", t.width);
+
+    // `Triangle` is `Stealth[inset=0, angle=60:2.7pt 3.6]` (`:1593`): the walk
+    // is a hypotenuse, so the depth is its cosine of thirty degrees and the
+    // span all of it.
+    let s = style("arrow=\"-Triangle\"");
+    let t = s.heads.end[0];
+    let d = 2.7 * PT + 3.6;
+    assert!((t.length - 0.866_025_4 * d).abs() < 1e-3, "{}", t.length);
+    assert!((t.width - d).abs() < 1e-3, "{}", t.width);
+    assert_eq!(t.inset, 0.0, "`angle` cuts nothing in");
+    // The walk sets the width itself, so a written `length=` leaves it.
+    let s = style("arrow=\"-{Triangle[length=20]}\"");
+    assert!((s.heads.end[0].width - d).abs() < 1e-3);
+
+    // `Bar` and `Bracket` are one `Tee Barb` at two lengths: `width = +3pt 4`
+    // for both, and the bracket's `inset' = +0pt 1` puts its bar on the very
+    // end of its arms (`:443`、`:1596-1597`).
+    let s = style("arrow=\"-Bar\"");
+    assert!((s.heads.end[0].width - (3.0 * PT + 4.0)).abs() < 1e-3);
+    let s = style("arrow=\"-Bracket\"");
+    let t = s.heads.end[0];
+    assert!((t.length - (0.75 * PT + 1.0)).abs() < 1e-3, "{}", t.length);
+    assert!((t.width - (3.0 * PT + 4.0)).abs() < 1e-3, "{}", t.width);
+    assert!((t.inset - t.length).abs() < 1e-4, "the bar is at the tip");
+    // A written length drags the inset with it, the way `inset'` says.
+    let s = style("arrow=\"-{Bracket[length=20]}\"");
+    assert!((s.heads.end[0].inset - 20.0).abs() < 1e-3);
 }
 
 #[test]
@@ -317,7 +360,7 @@ fn a_flat_backed_triangle_keeps_a_quarter_width_of_the_line() {
 fn the_other_open_tips_stop_under_their_own_ink() {
     let s = style("arrow=\"-{Latex[open]}\"");
     assert!(
-        (s.heads.end[0].shorten(1.0) - 12.4915).abs() < 1e-3,
+        (s.heads.end[0].shorten(1.0) - 10.3264).abs() < 1e-3,
         "{}",
         s.heads.end[0].shorten(1.0)
     );

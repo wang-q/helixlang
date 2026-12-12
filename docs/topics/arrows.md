@@ -49,22 +49,22 @@ line (120, 26) (282, 26) arrow="-Hooks" stroke=accent;
 <path d="M 282 -194 L 271.17 -198.06 L 274.69 -194 L 271.17 -189.94 Z" fill="#73d9ff"/>
 <text x="14" y="-166.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Latex</text>
 <path d="M 120 -170 L 282 -170" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 269.01 -174.29 C 274.85 -172.66  278.1 -170.86  282 -170 C 278.1 -169.14  274.85 -167.34  269.01 -165.71 Z" fill="#73d9ff"/>
+<path d="M 271.17 -174.06 C 276.05 -172.52  278.75 -170.81  282 -170 C 278.75 -169.19  276.05 -167.48  271.17 -165.94 Z" fill="#73d9ff"/>
 <text x="14" y="-142.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Triangle</text>
 <path d="M 120 -146 L 282 -146" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 282 -146 L 270.51 -150.83 L 270.51 -141.17 Z" fill="#73d9ff"/>
+<path d="M 282 -146 L 273.95 -150.65 L 273.95 -141.35 Z" fill="#73d9ff"/>
 <text x="14" y="-118.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Kite</text>
 <path d="M 120 -122 L 282 -122" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 282 -122 L 272.26 -125.25 L 269.01 -122 L 272.26 -118.75 Z" fill="#73d9ff"/>
 <text x="14" y="-94.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Bar</text>
 <path d="M 120 -98 L 281.25 -98" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 281.5 -100 L 281.5 -96" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 281.5 -103.16 L 281.5 -92.84" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="14" y="-70.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Circle</text>
 <path d="M 120 -74 L 282 -74" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 282 -74 C 282 -75.6  280.7 -76.9  279.1 -76.9 C 277.5 -76.9  276.2 -75.6  276.2 -74 C 276.2 -72.4  277.5 -71.1  279.1 -71.1 C 280.7 -71.1  282 -72.4  282 -74 Z" fill="#73d9ff"/>
 <text x="14" y="-46.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Bracket</text>
 <path d="M 120 -50 L 281.25 -50" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 281.5 -52.15 L 274.34 -52.15 M 274.34 -47.85 L 281.5 -47.85 M 281.5 -52.15 L 281.5 -47.85" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 281.5 -55.16 L 278.92 -55.16 M 278.92 -44.84 L 281.5 -44.84 M 281.5 -55.16 L 281.5 -44.84" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="14" y="-22.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Hooks</text>
 <path d="M 120 -26 L 271.42 -26" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 281.5 -26 C 281.5 -28.85  279.19 -31.16  276.34 -31.16 C 273.49 -31.16  271.17 -28.85  271.17 -26" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
@@ -155,7 +155,7 @@ line (30, 12) (210, 12) arrow="Stealth-Latex" stroke=text width=2;
 <path d="M 30 -44 L 210 -44" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 30 -44 L 45.33 -38.25 L 40.35 -44 L 45.33 -49.75 Z" fill="#f2f7ff"/>
 <path d="M 30 -12 L 210 -12" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 191.61 -18.07 C 199.88 -15.76  204.48 -13.21  210 -12 C 204.48 -10.79  199.88 -8.24  191.61 -5.93 Z" fill="#f2f7ff"/>
+<path d="M 194.67 -17.75 C 201.57 -15.56  205.4 -13.15  210 -12 C 205.4 -10.85  201.57 -8.44  194.67 -6.25 Z" fill="#f2f7ff"/>
 <path d="M 30 -12 L 45.33 -6.25 L 40.35 -12 L 45.33 -17.75 Z" fill="#f2f7ff"/>
 </svg>
 <!-- /fig -->
@@ -283,11 +283,11 @@ line (150, 36) (282, 36) arrow="-{Bar[] Stealth[]}" stroke=accent width=2;
 <path d="M 269.02 -104.76 C 269.31 -102.98  272.59 -100.3  273.48 -100 C 272.59 -99.7  269.31 -97.02  269.02 -95.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 261.3 -104.76 C 261.59 -102.98  264.87 -100.3  265.76 -100 C 264.87 -99.7  261.59 -97.02  261.3 -95.24" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 150 -68 L 282 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 263.61 -74.07 C 271.88 -71.76  276.48 -69.21  282 -68 C 276.48 -66.79  271.88 -64.24  263.61 -61.93 Z" fill="#73d9ff"/>
-<path d="M 261.15 -68 L 245.83 -73.75 L 250.81 -68 L 245.83 -62.25 Z" fill="#73d9ff"/>
+<path d="M 266.67 -73.75 C 273.57 -71.56  277.4 -69.15  282 -68 C 277.4 -66.85  273.57 -64.44  266.67 -62.25 Z" fill="#73d9ff"/>
+<path d="M 264.22 -68 L 248.89 -73.75 L 253.87 -68 L 248.89 -62.25 Z" fill="#73d9ff"/>
 <path d="M 150 -36 L 266.67 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 282 -36 L 266.67 -41.75 L 271.65 -36 L 266.67 -30.25 Z" fill="#73d9ff"/>
-<path d="M 263.22 -40 L 263.22 -32" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 263.22 -43.16 L 263.22 -28.84" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 
@@ -318,9 +318,9 @@ line (30, 36) (210, 36) arrow="-{Stealth[slant=0.4]}" stroke=accent width=2;
 <path d="M 30 -132 L 210 -132" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 210 -132 L 225.33 -137.75 L 220.35 -132 L 225.33 -126.25 Z" fill="#73d9ff"/>
 <path d="M 30 -100 L 210 -100" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 210 -100 L 196.51 -107 L 196.51 -100 Z" fill="#73d9ff"/>
+<path d="M 210 -100 L 198.83 -107 L 198.83 -100 Z" fill="#73d9ff"/>
 <path d="M 30 -68 L 210 -68" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 210 -68 L 196.51 -61 L 196.51 -68 Z" fill="#73d9ff"/>
+<path d="M 210 -68 L 198.83 -61 L 198.83 -68 Z" fill="#73d9ff"/>
 <path d="M 30 -36 L 210 -36" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 210 -36 L 196.97 -41.75 L 199.65 -36 L 192.37 -30.25 Z" fill="#73d9ff"/>
 </svg>
@@ -541,9 +541,9 @@ bend (40, 50) (240, 50) angle=30 stroke=none arrow="-{Latex[open, length=24, ben
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -170 300 170" width="300" height="170">
 <rect x="0" y="-170" width="300" height="170" rx="0" fill="#04060a"/>
 <path d="M 40 -120 C 100.98 -155.21, 159.19 -158.75, 219.61 -130.64" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 222.02 -138.25 L 225.11 -135.54 L 227.79 -132.95 L 230.15 -130.49 L 232.27 -128.17 L 234.23 -125.96 L 236.12 -123.86 L 238 -121.86 L 239.97 -119.94 L 237.33 -120.7 L 234.67 -121.27 L 231.93 -121.73 L 229.07 -122.11 L 226.03 -122.48 L 222.77 -122.86 L 219.24 -123.31 L 215.39 -123.86 L 216.22 -125.66 L 217.05 -127.46 L 217.88 -129.26 L 218.7 -131.06 L 219.53 -132.86 L 220.36 -134.65 L 221.19 -136.45 L 222.02 -138.25" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 222.47 -139.23 L 225.51 -136.37 L 228.14 -133.64 L 230.43 -131.04 L 232.49 -128.58 L 234.39 -126.25 L 236.22 -124.04 L 238.05 -121.94 L 239.97 -119.94 L 237.29 -120.62 L 234.57 -121.1 L 231.77 -121.44 L 228.85 -121.7 L 225.75 -121.93 L 222.43 -122.17 L 218.84 -122.48 L 214.94 -122.88 L 215.88 -124.92 L 216.82 -126.97 L 217.76 -129.01 L 218.7 -131.06 L 219.64 -133.1 L 220.59 -135.14 L 221.53 -137.19 L 222.47 -139.23" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 40 -50 C 100.83 -85.12, 158.9 -88.74, 219.16 -60.85" fill="none"/>
-<path d="M 222.02 -68.25 L 225.11 -65.54 L 227.79 -62.95 L 230.15 -60.49 L 232.27 -58.16 L 234.23 -55.95 L 236.12 -53.86 L 238 -51.86 L 239.96 -49.94 L 237.33 -50.69 L 234.67 -51.27 L 231.93 -51.72 L 229.06 -52.11 L 226.03 -52.47 L 222.77 -52.86 L 219.24 -53.31 L 215.39 -53.86 L 216.22 -55.66 L 217.05 -57.46 L 217.88 -59.26 L 218.7 -61.06 L 219.53 -62.86 L 220.36 -64.65 L 221.19 -66.45 L 222.02 -68.25" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 222.47 -69.23 L 225.51 -66.37 L 228.14 -63.64 L 230.44 -61.04 L 232.49 -58.58 L 234.39 -56.24 L 236.22 -54.03 L 238.05 -51.93 L 239.96 -49.94 L 237.29 -50.61 L 234.57 -51.09 L 231.77 -51.44 L 228.84 -51.7 L 225.74 -51.93 L 222.43 -52.17 L 218.84 -52.48 L 214.94 -52.88 L 215.88 -54.92 L 216.82 -56.97 L 217.76 -59.01 L 218.7 -61.06 L 219.64 -63.1 L 220.59 -65.14 L 221.53 -67.19 L 222.47 -69.23" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
 

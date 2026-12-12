@@ -1,17 +1,24 @@
 # 交接
 
-截至 2026-12-12。这一轮把 `to` 换成库里那一支：老式倒钩，两支三次曲线、圆端帽圆折角，尺寸全按
-`t = 0.28pt + 0.3 × 线宽` 写——长 `3.75t`、宽 `8t`、笔 `0.8 × 线宽`（`tips::barb`）。此前它是
-两道直线配一个斜接：线宽 1 时长 12.4、宽 2.4，斜接顶出点外 5.19；现在是 3.34 长、7.12 宽的两支
-宽钩，线停的位置也从"点后半个线宽"变成库里记的 `0.21pt + 0.625` 个线宽（`ir::Tip::shorten` 的
-`to` 那一条答 `0.2 × length`，即 `0.75t`）。同一处核了名字：`To` 归 `Computer Modern
-Rightarrow`，`Straight Barb` 不再当 `to` 的别名、写它报不认识——现在 `to` 是弯的，顶不了那支
-直臂的。理由在 `DESIGN.md`「老式的那支倒钩」与「宽是长度的几倍」，语法在 `HELIXLANG.md` §3.1。
+截至 2026-12-12。这一轮把三支照图拟合的尖换回库里的声明，并修了 `angle=` 的半角。
 
-金样动了 `docs/topics/arrows.md` 四张（十支形、哪一端、叠起来、线停在哪一支）与
-`docs/topics/nodes.md` 一张（锚点在边框外面），都没有出框。测试跟着动的：`tests/tips.rs` 一条
-重写并新增一条（大小写与不收的名字）、`tests/tips_when.rs` 两条按新的 `lead`（半个笔）改、
-`tests/quick.rs` 里叠三支那条的 y 下限从 2.0 降到 1.0（尖短了，三个叠起来够不着那么远）。
+- `Latex`：`width'` `.66` → `.75`，长从 `4.8 + 5.4` 回到 `3pt + 4.5`（`:812-813`）。那一行原先
+  是照 `Kite` 抄的，`3.6pt + 5.4` 才是 `Kite` 的数（`:1034`）。
+- `Triangle`：从 `6 + 2`、宽 `.84` 换成 `Stealth[inset=0, angle=60:2.7pt 3.6]`（`:1593`），由新
+  的 `tips::triangle` 造：长 `cos 30° × (2.7pt + 3.6 线宽)`、宽就是那一段。线宽 1 时 8.05 长、
+  9.29 宽，比 `Stealth`（10.83 × 8.12）短而宽。
+- `Bar` 与 `Bracket`：同一支 `Tee Barb`，宽都是 `3pt` 加 4 个线宽（`:443`、`:1596-1597`）。
+  `Bracket` 的长 `0.75pt + 1`、`inset` 等于长（`inset'=0 1`），线宽 1 时 2.58 长、10.33 宽；
+  `Bar` 是它的长度零。
+- `angle=角度:长度` 原先按整角取余弦、按半角取正弦，两个数不是同一支形；现在都按半角
+  （`basiclayer/pgfcorearrows.code.tex:568-577`），`angle'=` 同样（`:579-585`）。`Triangle` 的
+  60° 就靠这一条。
+- 尺寸表因此改成三份数：长一份（`dim` + 线宽倍数）、宽一份（绝对项 + 长度的倍数 + 线宽的
+  倍数）。`width_of` 仍是宽那一份里"长度的倍数"，为零的尖不让 `length=` 带走宽。
+
+金样只动了 `docs/topics/arrows.md` 六张（十支形、哪一端、叠起来、转向、曲线上的尖），都没有
+出框。测试：`tests/tips.rs` 里 `angle` 与 `Latex` 两个数按新的写，另加一条
+`three_tips_are_sized_as_the_library_declares_them`。
 
 上一轮把度量收成一套：一厘米六十像素，即 152.4 dpi，1pt 是 2.11，1mm 是 6。`PT` 只有
 `src/units.rs` 一份（`MM` 也在那里），箭头尺寸表整张乘 `PT ÷ (4/3)`。
@@ -38,27 +45,32 @@ Rightarrow`，`Straight Barb` 不再当 `to` 的别名、写它报不认识—�
   取 `tips::Tip`）；`parse.rs` 与 `vars.rs` 不按行数拆；`coords.rs` 不按 CeTZ 分三份；一条路径
   不照 PGF 分成构造、加工、使用三段。`compile/` 的 `use` 已是精确清单，别再换回 glob。
 - **库里有、这里不画的尖**（`Straight Barb`、`Arc Barb`、`Tee Barb`、`Rectangle`、`Ellipse`
-  等）：名字不收，写出来报"不认识"，不拿相近的一支顶上。这一轮把 `Straight Barb` 从 `to` 的
-  别名里摘掉，就是这条判据执行的结果（`DESIGN.md`「老式的那支倒钩」末段）。
+  等）：名字不收，写出来报"不认识"，不拿相近的一支顶上（`DESIGN.md`「老式的那支倒钩」末段）。
+  这一轮 `Bar`/`Bracket` 的尺寸照 `Tee Barb` 改了，名字仍不收。
 
 ## 还差什么
 
 都是同一支尖上的账，没有排定要做：
 
-- **三支的比例是照图拟合的**：`Latex` 的 `width_of` 是 `.66`（库里 `width'` 是 `.75`），
-  `Triangle` 是 `.84`（库里 `Triangle` 是 `Stealth[inset=0, angle=60:2.7pt+3.6]`，
-  `pgflibraryarrows.meta.code.tex:1593`），`Bracket` 是 `.6`（库里那一支是
-  `Tee Barb[inset'=0 1, length=0.75pt+1]`，没有 `width'`）。改成库里的数会动所有含这三支尖的
-  金样，得重新对着手册的图核一遍。
-- **裸 `arrow=end` 走 `Tip::head`**（`geom::head_len` = `6 + 2w`，`Triangle`），不查尺寸表，与
-  `defaults` 表不同名不同源；手册第 42 页那张小图里 `->` 是倒钩，这一门语言的 `end` 一直是
-  三角。未动。
+- **`Hooks` 的默认尺寸与轮廓都不照库里的声明**：库里那一支是 `length = 0.75pt + 1.25`、
+  `width' = 0pt 4 −1`（`libraries/pgflibraryarrows.meta.code.tex:223-226`），弧画在一个 x 按
+  `length`、y 按 `0.25·width` 缩放的单位圆上（`:307-311`），默认那支因此是 2.83 深、10.33 高的
+  一条扁弧。这里 `tips::outline` 的 `Hook` 取 `r = length / 2`，默认长 10.33、深 5.17、高 10.33：
+  看着像同一支，写下的 `length=` 却差得更远（`Hooks[length=20]` 在这边是直径 20，库里是深 20、
+  高 79）。改它要换成库里的两个数与椭圆弧，金样会跟着动。
+- **`Circle` 的默认尺寸还是照图定的**：表里 `2.4 + 2`（线宽 1 时 5.8），库里的声明是
+  `length = +2.39365pt +3.191538`（`:1219`，线宽 1 时 8.24）、`width' = 1`。改它同样要重核
+  `topics/arrows.md` 的十支形与含 `o` 的图。
+- **裸 `arrow=end` 走 `Tip::head`**（`geom::head_len` = `6 + 2w`，`0.84` 宽），不查尺寸表，
+  与 `defaults` 不同名不同源；手册第 42 页那张小图里 `->` 是倒钩，这一门语言的 `end` 一直是
+  三角。这一轮 `Triangle` 改名成库里的形状之后，两者差得更多了（8.05 × 9.29 对 8 × 6.72）。
+  未动。
 
 ## 下一轮先做哪一件
 
-没有排定的。要接着做，从那三支拟合的比例开始：先把 `Triangle` 按 `Stealth[inset=0,
-angle=60:2.7pt 3.6]` 重算（长 `cos 60° × (2.7pt + 3.6 线宽)`、宽同数），再看 `Latex` 与
-`Bracket`，每一支都要重出 `topics/arrows.md` 的卡并对着手册的图核。
+先做 `Hooks` 那一件：它不只是尺寸，`length=` 的含义与 TikZ 不同，是这一层唯一的语义分叉。
+轮廓换成库里的椭圆弧、默认数换成 `0.75pt + 1.25` 与 `width' = 0pt 4 −1`，画出来的默认图会变
+矮一些，但 `length=` 从此与手册同义。`Circle` 与 `arrow=end` 排在它后面。
 
 ## 验收
 
@@ -69,9 +81,9 @@ angle=60:2.7pt 3.6]` 重算（长 `cos 60° × (2.7pt + 3.6 线宽)`、宽同数
 ## 材料
 
 - 手册页号按 3.1.12 起算，第 13 章是 136–152 页；各章范围与源码文件名在 `09-chapter-account.md`。
-  老式 `to` 的声明在 `basiclayer/pgfcorearrows.code.tex:1143-1169`，`To /.tip` 的两次定义在
-  `:1170`（基础层）与 `libraries/pgflibraryarrows.meta.code.tex:1598`（`arrows.meta`）；手册
-  217 页明说 `To` 是 `Computer Modern Rightarrow` 的简写。
+  十六种 tip 的声明在 `libraries/pgflibraryarrows.meta.code.tex`（`Latex` `:810`、`Kite`
+  `:1032`、`Circle` `:1217`、`Arc Barb` `:334`、`Tee Barb` `:440`，别名表在 `:1587-1601`）；
+  `angle` 与 `length'` 这类三参数键的读法在 `basiclayer/pgfcorearrows.code.tex:26-100`。
 - 参考项目在 `ref/` 下各一份：PGF 3.1.12 是 `ref/pgf_3.1.12.tds/tex/generic/pgf/`（手册源码在
   `ref/pgf_3.1.12.tds/pgf/`），CeTZ 是 `ref/cetz-0.5.3/`。这一轮的细节在 `.workbuddy/memory/`
   当天的日志里，该目录不入库。

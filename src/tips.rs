@@ -497,6 +497,11 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
     if kind == TipKind::To {
         return barb(f);
     }
+    // `Triangle` is spelled as an angle and a length rather than as a length
+    // and a `width'`, so its two numbers come out of that construction.
+    if kind == TipKind::Triangle {
+        return triangle(f);
+    }
     // The two heads from the manual's arrow library are stroked curves sized by
     // their own pen, not outlines sized by a table.
     if kind.painted_length() {
@@ -506,12 +511,13 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
     let (dim, lwf) = match kind {
         TipKind::To => (0.0, 0.0),
         TipKind::Stealth => (4.0, 4.5),
-        TipKind::Latex => (4.8, 5.4),
-        TipKind::Triangle => (6.0, 2.0),
+        TipKind::Latex => (4.0, 4.5),
+        // Made by `triangle` above, from an `angle` and a length.
+        TipKind::Triangle => (0.0, 0.0),
         TipKind::Kite => (4.8, 5.4),
         TipKind::Bar => (0.0, 0.0),
         TipKind::Circle => (2.4, 2.0),
-        TipKind::Bracket => (2.0, 4.0),
+        TipKind::Bracket => (1.0, 1.0),
         TipKind::Hook => (4.0, 4.0),
         TipKind::Space => (0.0, 0.0),
         // Sized by `implies` above, from the stroke rather than from a table.
@@ -526,35 +532,46 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
         TipKind::FastRound | TipKind::FastTriangle => (0.0, 1.0),
     };
     let length = dim * FROM_96 + lwf * w;
-    let (lf, wlwf) = match kind {
-        TipKind::To => (0.0, 0.0),
-        TipKind::Stealth => (0.75, 0.0),
-        TipKind::Latex => (0.66, 0.0),
-        TipKind::Triangle => (0.84, 0.0),
-        TipKind::Kite => (0.5, 0.0),
-        TipKind::Bar => (0.0, 4.0),
-        TipKind::Circle => (1.0, 0.0),
-        TipKind::Bracket => (0.6, 0.0),
-        TipKind::Hook => (0.0, 0.0),
-        TipKind::Space => (0.0, 0.0),
+    // The width is a length of its own. TikZ writes it either as a dimension
+    // plus line-width factors (`width = +3pt 4`) or as a multiple of the
+    // length (`width' = +0pt .75`, `:59-62`); the fraction kept here is the
+    // second of those two — the number a later `length=` multiplies.
+    let (wdim, lf, wlwf) = match kind {
+        TipKind::To => (0.0, 0.0, 0.0),
+        TipKind::Stealth => (0.0, 0.75, 0.0),
+        TipKind::Latex => (0.0, 0.75, 0.0),
+        TipKind::Triangle => (0.0, 0.0, 0.0),
+        TipKind::Kite => (0.0, 0.5, 0.0),
+        // `Bar` and `Bracket` are the two lengths of one `Tee Barb`, and the
+        // library hands both the same `width = +3pt 4`
+        // (`libraries/pgflibraryarrows.meta.code.tex:443`、`:1596-1597`).
+        TipKind::Bar => (4.0, 0.0, 4.0),
+        TipKind::Circle => (0.0, 1.0, 0.0),
+        TipKind::Bracket => (4.0, 0.0, 4.0),
+        TipKind::Hook => (0.0, 0.0, 0.0),
+        TipKind::Space => (0.0, 0.0, 0.0),
         // Sized by `implies` above.
-        TipKind::Implies => (0.0, 0.0),
+        TipKind::Implies => (0.0, 0.0, 0.0),
         // Sized by `stroked` above.
-        TipKind::ClassicalRight | TipKind::CmRight => (0.0, 0.0),
+        TipKind::ClassicalRight | TipKind::CmRight => (0.0, 0.0, 0.0),
         // As thick as the line, and no wider.
         TipKind::ButtCap
         | TipKind::RoundCap
         | TipKind::TriangleCap
         | TipKind::FastRound
-        | TipKind::FastTriangle => (0.0, 1.0),
+        | TipKind::FastTriangle => (0.0, 0.0, 1.0),
     };
-    let width = lf * length + wlwf * w;
-    // The same fraction, kept as the tip's own `width'`: it is what a later
-    // `length=` multiplies.
+    let width = wdim * FROM_96 + lf * length + wlwf * w;
+    // The fraction, kept as the tip's own `width'`: zero where the width is
+    // written out, so a later `length=` leaves those alone.
     let width_of = lf;
     let inset = match kind {
         TipKind::Stealth => 0.325 * length,
         TipKind::Kite => 0.25 * length,
+        // `Bracket` is the `Tee Barb` whose inset is its whole length: the bar
+        // stands on the path's end and the two arms reach back from it
+        // (`inset' = +0pt +1`, `libraries/pgflibraryarrows.meta.code.tex:1597`).
+        TipKind::Bracket => length,
         // The fast caps are set forward by half a line width, which is what
         // scoops their back out (`inset = +0pt .5`).
         TipKind::FastRound | TipKind::FastTriangle => 0.5 * w,
@@ -632,6 +649,43 @@ fn barb(f: Frame) -> Tip {
         fill: TipFill::Ink,
         cap_round: true,
         join_round: true,
+        reversed: false,
+        harpoon: false,
+        swap: false,
+        slant: 0.0,
+        arc: 180.0,
+        sep: SEP + 0.3 * w,
+        mode: TipMode::Quick,
+    }
+}
+
+/// `Triangle`: `arrows.meta`'s `Stealth[inset=0, angle=60:2.7pt 3.6]`
+/// (`libraries/pgflibraryarrows.meta.code.tex:1593`).
+///
+/// The `angle` key takes a full angle and a length, halves the angle and walks
+/// that far along the polar line, so the walk's two coordinates are the
+/// length and half the width (`basiclayer/pgfcorearrows.code.tex:568-577`).
+/// At `60` the walk is `2.7pt + 3.6w`, and the head comes out `√3/2` of it
+/// deep and all of it wide — a triangle whose two flanks meet at 60°:
+/// 8.05 by 9.29 at line width 1, where a `Stealth` is 10.83 by 8.12.
+///
+/// The walk assigns the width itself, and TikZ runs it after every `width'`,
+/// so nothing ties the width to the length: a written `length=` leaves it.
+fn triangle(f: Frame) -> Tip {
+    let w = f.width.max(0.0);
+    let d = 2.7 * PT + 3.6 * w;
+    Tip {
+        kind: TipKind::Triangle,
+        length: 0.866_025_4 * d,
+        tipend: 0.0,
+        width: d,
+        width_of: 0.0,
+        inset: 0.0,
+        line: 0.0,
+        ink: None,
+        fill: TipFill::Ink,
+        cap_round: false,
+        join_round: false,
         reversed: false,
         harpoon: false,
         swap: false,
@@ -779,9 +833,13 @@ fn apply(mut tip: Tip, o: Opts, f: Frame) -> Tip {
         length = s.at(f);
     }
     if let Some((deg, s)) = o.angle {
+        // Half the angle is the one the polar walk takes: its cosine lands on
+        // the axis as the length and twice its sine spans the width
+        // (`basiclayer/pgfcorearrows.code.tex:568-577`).
         let d = s.at(f);
-        length = deg.to_radians().cos() * d;
-        width = 2.0 * (deg.to_radians() / 2.0).sin() * d;
+        let half = deg.to_radians() / 2.0;
+        length = half.cos() * d;
+        width = 2.0 * half.sin() * d;
         wide = true;
     }
     if let Some(deg) = o.angle_of {
@@ -805,14 +863,19 @@ fn apply(mut tip: Tip, o: Opts, f: Frame) -> Tip {
         width = tip.width_of * length;
     }
     // A `Stealth`'s default inset is a fraction of the length (`inset'` is
-    // `0 0.325`), so a new length moves it unless the inset was named itself.
-    // A cap's inset is half a line width, and stays put.
-    let mut inset =
-        if matches!(tip.kind, TipKind::Stealth | TipKind::Kite) && tip.length > 0.0 {
-            tip.inset * (length / tip.length)
-        } else {
-            tip.inset
-        };
+    // `0 0.325`), and so is a `Bracket`'s (`0 1`: the back of the bar is at
+    // the very end of its arms, `libraries/pgflibraryarrows.meta.code.tex:1597`),
+    // so a new length moves either unless the inset was named itself. A cap's
+    // inset is half a line width, and stays put.
+    let mut inset = if matches!(
+        tip.kind,
+        TipKind::Stealth | TipKind::Kite | TipKind::Bracket
+    ) && tip.length > 0.0
+    {
+        tip.inset * (length / tip.length)
+    } else {
+        tip.inset
+    };
     if let Some(s) = o.inset {
         inset = s.at(f);
     }
