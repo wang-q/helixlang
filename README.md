@@ -2,6 +2,7 @@
 
 [![Build](https://github.com/wang-q/helixlang/actions/workflows/build.yml/badge.svg)](https://github.com/wang-q/helixlang/actions/workflows/build.yml)
 [![Publish](https://github.com/wang-q/helixlang/actions/workflows/publish.yml/badge.svg)](https://github.com/wang-q/helixlang/actions/workflows/publish.yml)
+[![codecov](https://codecov.io/gh/wang-q/helixlang/branch/main/graph/badge.svg)](https://codecov.io/gh/wang-q/helixlang)
 
 A small declarative figure language. A `.hxs` file compiles to an IR and writes
 SVG (or HTML); formulas go through [ratex](https://crates.io/crates/ratex-layout)

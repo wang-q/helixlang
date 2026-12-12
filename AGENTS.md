@@ -98,7 +98,9 @@ $ HXS_FILL=1 cargo test --test topics           # 改完 topics 的图，写回�
 krilla 要先 `cargo build --manifest-path tools/svg-pdf/Cargo.toml`。
 
 CI 在 `.github/workflows/`：`build.yml` 每次 push / PR 跑三平台 `cargo test`、`cargo package`
-与 MSRV 检查；`publish.yml` 在推 `v*` tag 时先跑测试，再上传三平台二进制到 Release。
+与 MSRV 检查；`publish.yml` 在推 `v*` tag 时先跑测试，再上传三平台二进制到 Release；
+`codecov.yml` 在 push 到 `main` 时跑 tarpaulin 传覆盖率；`dependabot.yml` 每周把依赖与
+action 的更新各并成一条 PR。
 fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开发用的工具链新，报的是本地
 不存在的 lint，这三样按「必须遵守」在提交前手工跑。
 

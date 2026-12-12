@@ -72,7 +72,9 @@ jobs:
   macos:
     name: macOS (arm64)
     needs: check
-    runs-on: macos-latest
+    # Pinned rather than `macos-latest`: the label has moved once already, and
+    # the asset name below names an architecture.
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
@@ -80,15 +82,18 @@ jobs:
           persist-credentials: false
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
+          target: aarch64-apple-darwin
           build-warnings: warn
       - uses: Swatinem/rust-cache@v2
       - name: Build
         env:
+          # 11.0 is the floor for arm64; the old 10.12 only applied to Intel.
           MACOSX_DEPLOYMENT_TARGET: "11.0"
-        run: cargo build --locked --release
+        run: cargo build --locked --release --target aarch64-apple-darwin
       - name: Package
         run: |
-          tar -C target/release -czf hxs-aarch64-apple-darwin.tar.gz hxs
+          tar -C target/aarch64-apple-darwin/release \
+            -czf hxs-aarch64-apple-darwin.tar.gz hxs
       - name: Upload binary to release
         uses: svenstaro/upload-release-action@v2
         with:

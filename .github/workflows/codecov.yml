@@ -1,0 +1,40 @@
+name: Code Coverage
+
+# Only the main branch reports coverage: a pull request from a fork cannot see
+# the token, and a second upload per commit would only make the graph noisier.
+on:
+  push:
+    branches:
+      - main
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: codecov helixlang
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: xd009642/tarpaulin:develop-nightly
+      options: --security-opt seccomp=unconfined
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      # `--follow-exec` is what measures `tests/cli.rs`: those cases run the
+      # `hxs` binary as a child process, and without it only the harness that
+      # spawned it would be counted. `--bins` instruments that binary.
+      - name: Generate code coverage
+        run: |
+          cargo +nightly tarpaulin --locked --bins --tests --follow-exec \
+            --engine llvm --out xml -- --test-threads 1
+
+      - name: Upload to codecov.io
+        uses: codecov/codecov-action@v7
+        with:
+          fail_ci_if_error: true
+          token: ${{ secrets.CODECOV_TOKEN }}

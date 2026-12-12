@@ -20,10 +20,13 @@
   无警告、`cargo package --offline` 通过。
 - CI 补上了，照 `necom` / `freecell` 的写法：`build.yml`（三平台 `cargo test`、
   `cargo package`、MSRV 1.97.1），`publish.yml`（推 `v*` tag → 三个平台的
-  `hxs` 二进制，Linux 走 zigbuild glibc 2.17，Windows 走静态 CRT）。README 加了两个 badge。
+  `hxs` 二进制，Linux 走 zigbuild glibc 2.17，Windows 走静态 CRT，macOS 钉 `macos-26` +
+  `aarch64-apple-darwin`），`codecov.yml`（push `main` 时 tarpaulin 上传，`CODECOV_TOKEN`
+  已由用户加好），`dependabot.yml`（每周把 cargo 与 actions 各并一条 PR）。README 加了
+  三个 badge。
   lint（fmt / clippy / rustdoc）**从 CI 里拿掉了**：`4605ecd` 第一次跑，runner 的 `stable`
   比本地 1.97.1 新，clippy 报出本地没有的警告，判的是工具链而不是改动；这三样只在提交前
-  手工跑。第一次推到 GitHub 后要看 `msrv` 与 `publish` 的资产名是否如预期。
+  手工跑。第一次推到 GitHub 后要看 `msrv`、`codecov` 与 `publish` 的资产名是否如预期。
 
 ## 还差什么
 
