@@ -153,11 +153,11 @@
 | --- | --- | --- | --- |
 | TikZ/PGF | 418 个源码文件 | 约 12.98 万 | TeX 引擎本身 |
 | CeTZ | `src/*.typ` 与 `cetz-core/src/*.rs` | 约 1.37 万（Typst 10145、Rust 3523） | Typst 0.15（`ref/cetz-0.5.3/typst.toml:4`） |
-| 这里 | `src/*.rs` 17 个文件 | 约 2.73 万 | `clap`、`ttf-parser`、`ratex-*` |
+| 这里 | `src/**/*.rs` 25 个文件 | 约 2.76 万 | `clap`、`ttf-parser`、`ratex-*` |
 
 TikZ 那 12.98 万里，`graphdrawing` 占 3.34 万，库占 3.14 万，`frontendlayer` 占 2.23 万；
 TikZ 本体 `frontendlayer/tikz/tikz.code.tex` 是 5050 行。CeTZ 的 Typst 侧 10145 行里，
-`draw/` 与 `lib/` 占大半；Rust 侧只做四类计算。这里 2.73 万里，`src/compile.rs` 10785 行、
+`draw/` 与 `lib/` 占大半；Rust 侧只做四类计算。这里 2.76 万里，`src/compile/` 11047 行（`mod.rs` 1510 行）、
 `src/parse.rs` 3589 行、`src/ir.rs` 2393 行，测试另有 77 个文件、1199 条 `#[test]`。
 
 ## 3. 数库的口径

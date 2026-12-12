@@ -290,7 +290,7 @@ PGF 的 `\pgfpatharc` 接在**当前点**上：当前点落在起角上，终点
 三个圆心写出来，而这三个数在源码里一个也没有。
 
 收的方式是让 `center=` 变成可省的一个键：不写就从上一笔的末端起笔，`from=` 那一角落在那里，
-圆心是起点沿这一角退回一个半径（`compile.rs` 的 `arc_center`）。`from=` 与 `to=` 仍按语句自己
+圆心是起点沿这一角退回一个半径（`compile/coords.rs` 的 `arc_center`）。`from=` 与 `to=` 仍按语句自己
 那一层框的角度读，半径照 `xf.s` 缩放，所以同一句在转过 90° 的组里，倒推出来的圆心也跟着转。
 
 读上一笔的末端要动一处次序：`emit_shape` 一进来就把这一对清掉（除非语句自己读它），`arc`
@@ -769,7 +769,7 @@ TikZ 的默认值来自节点继承的那条线宽，`\draw[line width=5pt]` 里
 线宽是 2.5。这里的 `width=` 是每条语句自己的事，`rect … fill=` 上写一个 `width=` 并不画出
 线来，"锚点在 2.5 外"这件事只有写出来才说得清。
 
-实现上它不加字段：`span_shape` 把 `u` / `v` 各乘 `1 + outersep/半轴`（`compile.rs` 的
+实现上它不加字段：`span_shape` 把 `u` / `v` 各乘 `1 + outersep/半轴`（`compile/text.rs` 的
 `span_shape`），`u` / `v` 是形状唯一的尺寸，`Shape::anchor`、`Shape::border_dir`、
 `place` 的边框裁切、`fit` 的四个角都从它量，所以一处改动全都跟着动。基线那两条线按新的
 半高折算成比例，字不动。`outersep=` 是墨的长度，`group scale=` 不放大它，与 `pad`、
@@ -1145,7 +1145,7 @@ TikZ 的答案让"画出来"这一半成立，于是报错改成画：`geom::arr
 
 TikZ 给每支尖记的 `tip end` 是挂在写下的端点上的位置。这一支记在 `2.06a + .5b`
 （`b = .5·outer − .5·inner`，`:766-769`），比轮廓的交点还往前 `.5b`。这里把这段距离存进
-`ir::Tip::tipend`：`svg::stack` 把轮廓的原点退到端点后面那么远，线也在 `compile.rs` 的
+`ir::Tip::tipend`：`svg::stack` 把轮廓的原点退到端点后面那么远，线也在 `compile/decorate.rs` 的
 `shortened` 里让出同样一段。交点因此落在端点之前 `.5b`、线端之前 `2.06a`，后端落在线端之前
 `1.34a`。手册第 178 页 `\normalsize` 那一行量得外线宽 2.33075pt、内线宽 1.53375pt，线与交点
 分别在 x=177.795 与 x=179.785，相差 `2.06a = 1.9902pt`。
@@ -1259,7 +1259,7 @@ PGF 的算法四步（`tikz.code.tex:154-186`）：相位换成 `max(on − phas
 （`libraries/tikzlibraryshadows.code.tex:13-24`、`:69-81`）。四个数：放大 1.1、两个位移各
 `.3ex`、灰是黑的一半。
 
-这里照这四件事做，落点在 `compile.rs` 的 `push`：路径定稿之后（`zigzag` 换过、尖裁过）
+这里照这四件事做，落点在 `compile/mod.rs` 的 `push`：路径定稿之后（`zigzag` 换过、尖裁过）
 造一份副本，塞在它前面。副本因此跟着**路径**走：锯齿的圆投出锯齿的影子，开口的 `line`
 投出它围出来的那块面，转过的形状投出转过的轮廓。
 
@@ -1578,7 +1578,7 @@ TikZ 的 `anchor=` 只有一套词，九个方位加 `base`（`pgfmanual-en-tikz
 `sloped` 的字贴着路径走，而路径可以回头。TikZ 在这里有一条规矩：切向的横分量为负就把方向
 整个反过来，再拿它定角度（`pgfcoretransformations.code.tex:481-487` 的
 `\ifdim\pgf@xc<0pt`；曲线那一段在 `:576-583`，判的是同一个符号）。于是向下、向左的每一段，字读起来仍是左到右，倾角是那条直线在纸上的
-斜度。`src/compile.rs` 照这一条做：横分量为负就两个分量都取反，等于零的竖线不动，PGF 判的
+斜度。`src/compile/shapes.rs` 照这一条做：横分量为负就两个分量都取反，等于零的竖线不动，PGF 判的
 也是严格小于。
 
 一条从右往左的连线，顺着走就是倒着的字。图里常见的回头路是"这条边指回去"，它的标注要读得
@@ -1750,7 +1750,7 @@ TikZ 的 `decorate, decoration=zigzag` 不属于那句路径：装饰后的路�
 （`center finish`）再走到端点（`final`）。顶点落在弧长上、法向取那一点的切向——正是
 `geom::at` 回答的两件事，锯齿是它的第一个消费者。
 
-段长 10pt、振幅 2.5pt 写死成 `compile.rs` 的 `ZIGZAG_SEG` 与 `ZIGZAG_AMP`：这是 PGF 给一切
+段长 10pt、振幅 2.5pt 写死成 `compile/style.rs` 的 `ZIGZAG_SEG` 与 `ZIGZAG_AMP`：这是 PGF 给一切
 装饰的初值（`pgfmoduledecorations.code.tex:41-42`），第 189 页那张 3×2 的矩形用的就是它们：
 一条边上每 10pt 一个齿，齿尖离边缘上下各 2.5pt，与印出来那张的齿数、齿高都对得上。`amplitude` 与 `segment length` 两个键不收：没有一张图画过它们，
 收进来等于给同一圈齿添第二种说法，而"写下来就是这一张"只认图。两端各先留一段直线的
@@ -1957,7 +1957,7 @@ PGF 为此专门留了一个分支：既不描也不填、但 `tips` 要尖时�
 包围盒读的是同一对函数，画出来与量出来因此不会分家。轮廓按控制点取框——一条三次留在它
 控制点的凸包里面，框只大不小。半支笔也加进去：空心的尖是拿笔描出来的，墨在轮廓外半个线宽。
 
-那段摆放原来是 `svg::stack` 里的一段，搬进 `tips.rs` 是为了让两个读者都能调它（`compile.rs`
+那段摆放原来是 `svg::stack` 里的一段，搬进 `tips.rs` 是为了让两个读者都能调它（`compile/bounds.rs`
 的 `arrow_bounds` 与 `svg.rs` 的 `stack`）。搬动本身不改一个字节，金样逐字节比过。
 
 ### 淡出：一条坡罩在这句的墨上
@@ -2689,7 +2689,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 
 单文件上限 2,400 行，现在最大的是 `shapes.rs` 2,343 行。除 `emit_*` 家族与 `push_marks` 没有
 超过 200 行的函数；`push_marks` 225 行是写明的例外，标注、钉与框在同一趟 `for` 里走。
-`apply_style_keys` 依次取二十二个键，这个顺序就是报错的顺序，拆成四段后仍按原序调用。
+`apply_style_keys` 依次取二十三个键，这个顺序就是报错的顺序，拆成四段后仍按原序调用。
 
 固有方法的可见性随定义所在的模块走，不随类型：搬到子模块的方法都带 `pub(super)`，否则
 `mod.rs` 连 `self.run` 都调不到。

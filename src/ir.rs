@@ -1115,7 +1115,7 @@ pub struct Style {
     pub fillrule: FillRule,
     /// Whether the path is replaced by the saw-tooth TikZ's `decoration=zigzag`
     /// draws along it. The geometry of that walk is `geom::zigzag`, and it is
-    /// applied once, where every drawn item passes (`compile.rs::push`).
+    /// applied once, where every drawn item passes (`compile/mod.rs::push`).
     pub zigzag: bool,
     /// How much bigger than the shape the copy drawn under it is, or `None` for
     /// no copy: TikZ's `circular drop shadow`, whose `shadow scale` this is.

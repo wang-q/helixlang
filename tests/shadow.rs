@@ -10,7 +10,7 @@
 use helixlang::compile;
 use helixlang::{Item, Paint, Rgba, Style};
 
-/// 影子的默认倍数与半灰，与 `compile.rs` 的两个常量对着写。
+/// 影子的默认倍数与半灰，与 `compile/style.rs` 的两个常量对着写。
 const SCALE: f32 = 1.1;
 
 fn ok(src: &str) -> helixlang::Figure {

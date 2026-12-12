@@ -145,7 +145,7 @@ never touches variables or faces does not have to mention them.
 ## What is in the box
 
 - `src/parse.rs` — the DSL parser, `src/vars.rs` — `$( … )` arithmetic and
-  sentence holes, `src/compile.rs` — IR building, `src/svg.rs` — the writer.
+  sentence holes, `src/compile/` — IR building, `src/svg.rs` — the writer.
 - `src/math.rs` — formulas through ratex; `src/newick.rs` / `src/tree.rs` —
   trees and their layout; `src/geom.rs` — paths and arrows; `src/table.rs` —
   the TSV reader behind `--data`.

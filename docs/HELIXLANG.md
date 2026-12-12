@@ -2427,7 +2427,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 | `circle` | 一个 `Arc`，起于 `(cx + r, cy)`，`from = 0, sweep = 360`，`closed = true`——这里的 `closed` 是“没有端点、不给箭头”，不是“还要补一条边”（末点已在起点上；写成 `false` 会让一支圆拿到两支叠在一起的箭头） |
 | `point` / `text` / `math` | `None`——位置归字体表与排版引擎，`Path` 只管笔画 |
 
-`tree` 在 `compile.rs` 里已经展开成 `line`，`geom` 不知道它。
+`tree` 在 `compile/shapes.rs` 里已经展开成 `line`，`geom` 不知道它。
 
 **起点就是 `t = 0`**，矩形与圆的起点因此是 `resolve` 的一部分，不是实现细节：改一个起点
 等于改掉所有把标签挂在半途的图。矩形的起点依 `r` 而变
@@ -2490,8 +2490,8 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 避开浮点下溢。长度非零的曲线最多只有一端落到这里——两端都失效要求 `c1 == p0 == c2 == p3`，
 那就是零长。
 
-“没有端点就没有箭头”分三处判，都在 `compile.rs`、都在**解出样式之后**（`arrow` 可以从
-`style=` 继承，只查这一句的键会漏）：
+“没有端点就没有箭头”分三处判，都在 `compile/`、都在**解出样式之后**（判在 `compile/style.rs` 的
+`no_ends`；`arrow` 可以从 `style=` 继承，只查这一句的键会漏）：
 
 - **形状没有端点**：`rect` / `circle` / `wedge` / `tree` / `point` / `text` / `math` 与
   `line … close` 报“没有端点，画不了箭头”，按图元判，不看几何。
@@ -2766,14 +2766,15 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 
 ## 10. 弧与箭头：规则与结构
 
-这一节放已经定下的几条。10.1、10.3、10.4 是规则，都已在代码里（`compile.rs` 的 `arc_span` 与
+这一节放已经定下的几条。10.1、10.3、10.4 是规则，都已在代码里（`compile/coords.rs` 的 `arc_span` 与
 `fill`+`arrow` 那一对、SVG 写出端对 `arc` 的弦闭），留着防反复——改口径之前先读这里为什么这么
 定。10.2 不是规则而是**结构**：箭头那一摞数放在哪、形画在哪，改它之前先看清三处怎么分工。
 当初的核对记录——PGF 与 Manim 怎么处理——一并留着。
 
 ### 10.1 跨度：不足一圈（`arc` / `wedge`）
 
-- **检查**：`compile.rs` 对 `arc` / `wedge` 的 `to − from` 要求 `−360 < to − from < 360`。
+- **检查**：`compile/coords.rs` 的 `arc_span`（`arc`）与 `compile/shapes.rs` 的 `emit_wedge`
+  （`wedge`）对 `to − from` 要求 `−360 < to − from < 360`。
   两种越界分开报，不合成一句（`0→450` 用不上"整圈"那句）：正好一圈（`|to − from| == 360`）
   报"整圈用 `circle`，或拆成两条 180° 的 `arc`"；超出一圈（`|to − from| > 360`）报"一条
   `arc` 只画不足一圈，拆成多条"。`wedge` 的超出一圈报"一条 `wedge` 只画不足一圈，拆成多条"；
@@ -2810,7 +2811,7 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 - `geom::head_len` 与 `geom::ARROW_HEAD_HALF` 现在是**默认那一支**的两个数（`Triangle`，
   `6 + 2w` 长、`0.84` 宽）。它们留在 `geom` 的理由没变：那是"箭头长什么样"，不是某个出口
   的事。
-- 空心的尖把路径裁短（`compile.rs` 的 `shortened`）：每支尖按自己那一段退（`Tip::shorten`），
+- 空心的尖把路径裁短（`compile/decorate.rs` 的 `shortened`）：每支尖按自己那一段退（`Tip::shorten`），
   点的位置也按它自己的墨另算（`Tip::lead`）。实心的尖把线头盖住，路径不动；链尾两者都不是，
   它实心却要裁，见 §3.1「箭头样式」。
 - 裁法不在 `Tip` 里，在 `ir::Heads` 的两个 `bool` 上：那是**这一端**的一个事实（写没写
