@@ -1,11 +1,21 @@
 //! The drawing arms of `emit_shape`, one per statement kind.
 
-use super::bounds::*;
-use super::coords::*;
-use super::decorate::*;
-use super::style::*;
-use super::text::*;
-use super::*;
+use super::bounds::{draws_one_path, subpaths_of};
+use super::coords::{
+    At, Corners, Reach, Xf, arc_center, bend_curve, bend_on, half_way, legs_said, spun,
+};
+use super::decorate::mapped;
+use super::marks::MarkLook;
+use super::style::{Ink, Keys};
+use super::text::{
+    BoxKeys, Patch, half_ex, node_in, outer_sep, sep, span_shape, word_lines,
+};
+use super::{Compiler, carry_of, keyed_name, kind_word, line_gap, shape_word};
+use crate::font::{Face, Font};
+use crate::ir::{Anchor, Arrow, Heads, Item, MathStyle, P, Rgba, Style};
+use crate::parse::{Coord, Diag, Leg, Stmt, Value};
+use crate::shape::{ShapeKind, poly};
+use crate::{geom, math, palette, parse, runs};
 
 /// `shape=`: which border a `rect` draws inside its box.
 ///

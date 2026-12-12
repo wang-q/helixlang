@@ -1,6 +1,10 @@
 //! Frames, path coordinates, and the operators that read them.
 
-use super::*;
+use super::{Carry, Compiler, fmt_num};
+use crate::ir::{Bounds, Item, P, Place, Seg, Style};
+use crate::parse::{Coord, Diag, Key, Leg, Value, nearest};
+use crate::shape::{ANCHORS, Shape};
+use crate::{geom, parse};
 
 /// Translate, rotate and uniformly scale. Groups compose these; nothing else
 /// does, so a `circle` stays a circle.

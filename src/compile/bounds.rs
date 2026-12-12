@@ -1,6 +1,13 @@
 //! Ink bounds, regions, and the frames that clip them.
 
-use super::*;
+use super::Compiler;
+use super::coords::{bezier, turned};
+use super::text::anchor_span;
+use crate::font::Font;
+use crate::ir::{Arrow, Bounds, Item, P, Seg, Style, Subpath, Tip};
+use crate::parse::Stmt;
+use crate::shape::{Shape, ShapeKind};
+use crate::{geom, tips};
 
 /// The union of every item's bounds, measured in `font`.
 pub(super) fn bounds_of(items: &[Item], font: &Font) -> Option<Bounds> {

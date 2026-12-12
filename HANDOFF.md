@@ -11,9 +11,9 @@
 
 ## 还差什么
 
-- **结构这一轮到此为止**，两处判过不做，理由在 `DESIGN.md`「源码的分工」末尾：`Tip` 留 `ir`
-  （搬走要让 `ir::Heads` 反过来取 `tips::Tip`），`compile/*.rs` 顶部的 `use super::*` 不换精确
-  清单（十个文件各要十几到三十几个名字，收益只在阅读）。这两条别当缺口重开。
+- **结构这一轮做完了**：`Tip` 留 `ir` 是判过不做（搬走要让 `ir::Heads` 反过来取 `tips::Tip`），
+  理由在 `DESIGN.md`「源码的分工」末尾。`compile/` 十一个子模块的 `use super::*` 换成了精确
+  清单，`crate::` 与 `super::<模块>::` 分开列；`mod.rs` 只留 `use self::x::*`。别再当缺口开。
 - **16 章还剩 1 例**：`arrows={[bend]}` 的作用域，源码里就是一个 `...`，没有图。
 - **13 章剩下的两条都判过不做**：自定义坐标系（1）、`name intersections` 的通用版（1）。
 - **14 章剩下的十六项**：`insert path` / `append after command`（2）、`svg`（1）、`every to` /

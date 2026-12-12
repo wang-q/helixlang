@@ -1,6 +1,14 @@
 //! Words: boxes, line breaking, anchors, and the runs they are set in.
 
-use super::*;
+use super::coords::{Lines, Xf};
+use super::marks::hang_word;
+use super::style::Keys;
+use super::{Compiler, line_gap};
+use crate::font::{Cut, Face, Font};
+use crate::ir::{Anchor, Bounds, MathStyle, P, Rgba};
+use crate::math;
+use crate::parse::{Diag, Key, Value, nearest};
+use crate::shape::{ANCHORS, Shape, ShapeKind};
 
 /// Half a lower-case `x` at this size, in pixels: how far `mid` sits above the
 /// baseline.

@@ -1,6 +1,13 @@
 //! Item-level decorations: shadows, shortened ends, zigzags.
 
-use super::*;
+use super::Compiler;
+use super::bounds::item_bounds;
+use super::coords::{Corners, Xf};
+use super::style::{SHADOW_GREY, ZIGZAG_AMP, ZIGZAG_SEG};
+use crate::font::Font;
+use crate::ir::{Arrow, Item, P, Paint, Seg, Style, Subpath};
+use crate::parse::Diag;
+use crate::{geom, tips};
 
 /// Moves one of the items a sub-layout produced into the statement's frame.
 ///

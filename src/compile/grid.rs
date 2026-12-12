@@ -1,6 +1,11 @@
 //! `grid`: where the lattice is pinned, how many lines it has, and the lines.
 
-use super::*;
+use super::Compiler;
+use super::coords::Xf;
+use super::style::{Ink, Keys};
+use crate::font::Font;
+use crate::ir::{Item, P};
+use crate::parse::{Diag, Stmt, Value};
 
 /// A grid line that lands within this of the far corner counts as on it: the
 /// last line is eleven additions of `step`, not exactly the corner.

@@ -1,6 +1,11 @@
 //! Where a box's two corners are: the five ways a statement can give them.
 
-use super::*;
+use super::coords::At;
+use super::text::{BoxKeys, Hang};
+use super::{Compiler, fmt_num, poly_grow, shape_word};
+use crate::ir::{Bounds, P, Place};
+use crate::parse::Coord;
+use crate::shape::{ShapeKind, poly};
 
 /// How much bigger an ellipse is than the words it holds: PGF multiplies each
 /// half-axis by `1.4142136`, which puts the four corners of the words' frame on

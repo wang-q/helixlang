@@ -3,15 +3,11 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::font::{Cut, Face, Font};
-use crate::ir::{
-    Anchor, Arrow, Bounds, Cap, Dash, Fading, Figure, FillRule, Heads, Item, Join,
-    MathStyle, P, Paint, Place, Rgba, Seg, Side, Style, Subpath, Tile, Tip, TipFill,
-    Tips,
-};
-use crate::shape::{ANCHORS, Shape, ShapeKind, poly};
-use crate::{geom, math, palette, parse, runs, tips, vars};
-use parse::{Coord, Diag, Key, Leg, Stmt, Value, nearest};
+use crate::font::Font;
+use crate::ir::{Bounds, Figure, Item, P, Place};
+use crate::shape::{Shape, ShapeKind};
+use crate::{geom, parse, vars};
+use parse::{Coord, Diag, Key, Stmt, Value};
 
 mod bounds;
 mod coords;
@@ -30,7 +26,6 @@ use self::bounds::*;
 use self::coords::*;
 use self::decorate::*;
 pub use self::keys::KEY_NAMES;
-use self::marks::*;
 use self::style::*;
 use self::text::*;
 

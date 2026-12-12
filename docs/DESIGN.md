@@ -2694,9 +2694,9 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 `keys.num()` 不必加一句 `use`，两个模块之间于是只有 `keys` 到 `style` 一条边。若把类型也搬进
 `keys`，`keys` 要取 `style` 的 `color_of`、`style` 又要取 `keys` 的类型，方向就反了一边。
 
-这条方向在代码里看不出来：子模块顶部一律 `use super::*`，crate 根的模块名也是经
-`mod.rs` 的 `use` 进来的，`bounds` 里只写得出 `tips::seats`，看不出 `tips` 是从哪一层
-来的。它是约定，报错只报名字找不到，不报方向反了。
+方向写在各文件头部的 `use` 里：`crate::` 与 `super::` 分开列，`super::<模块>::` 说出名字属于
+哪一份，`bounds` 顶上就写着 `use crate::{geom, tips};`。`mod.rs` 自己只留 `use self::<模块>::*`，
+收拢四条 pass 要用的东西。它仍是约定，编译器只查名字找不找得到，不查谁不该依赖谁。
 
 单文件上限 2,400 行，现在最大的是 `shapes.rs` 1,706 行。除 `emit_*` 家族与 `push_marks` 没有
 超过 200 行的函数；`push_marks` 225 行是写明的例外，标注、钉与框在同一趟 `for` 里走。

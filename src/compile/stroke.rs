@@ -1,6 +1,15 @@
 //! Strokes, rims, and the corner geometry of round and box paths.
 
-use super::*;
+use super::coords::{
+    At, Corners, Crossable, Reach, Xf, arc_center, bend_curve, bend_on, corner_count,
+    corner_of, half_way, numbers_of, same_point,
+};
+use super::style::Keys;
+use super::text::BoxKeys;
+use super::{Carry, Compiler, fmt_num};
+use crate::geom;
+use crate::ir::{Item, P, Seg, Style};
+use crate::parse::{Coord, Diag, Leg, Stmt};
 
 impl Compiler {
     /// The shape a stroke statement draws, with a thrown-away style: geometry

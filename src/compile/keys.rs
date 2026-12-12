@@ -6,7 +6,10 @@
 //! The type itself is in `style.rs` with the struct's fields; inherent methods
 //! need no import, so this module depends on `style` and nothing depends back.
 
-use super::*;
+use super::style::{Keys, color_of};
+use crate::font::{Cut, Face};
+use crate::ir::Rgba;
+use crate::parse::{Coord, Diag, Key, Value};
 
 /// Every key the language accepts, for the "did you mean" hint.
 ///

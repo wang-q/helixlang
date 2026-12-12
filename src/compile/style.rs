@@ -1,6 +1,14 @@
 //! Style keys, and the tables that turn a value into ink.
 
-use super::*;
+use super::keys::KEY_NAMES;
+use super::{Compiler, fmt_num};
+use crate::font::{Face, Font};
+use crate::ir::{
+    Arrow, Cap, Dash, Fading, FillRule, Join, Paint, Rgba, Side, Style, Tile, TipFill,
+    Tips,
+};
+use crate::parse::{Coord, Diag, Key, Value, nearest};
+use crate::{palette, runs, tips};
 
 /// The ink a statement takes when it writes none of its own.
 ///

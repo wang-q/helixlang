@@ -1,6 +1,21 @@
 //! Labels, pins, and the words they hang on a shape.
 
-use super::*;
+use super::bounds::{framed, item_bounds, region_of_path, region_of_shape, words_box};
+use super::coords::{At, Crossable, turned};
+use super::style::{
+    Keys, SNAKE_AMP, SNAKE_SEG, apply_style_keys, color_of, ink_named, split_alpha,
+    width_of,
+};
+use super::text::{
+    Align, Hang, Justified, LabelLine, Node, NodeBody, Part, Patch, VAlign, anchor_pair,
+    anchor_span, box_shape, edge, half_ex, inward, inward_y, stretches, toward,
+};
+use super::{Compiler, line_gap, shape_word};
+use crate::font::{Cut, Face, Font};
+use crate::ir::{Anchor, Bounds, Item, MathStyle, P, Paint, Place, Rgba, Style};
+use crate::parse::{Diag, Key, Value};
+use crate::shape::{Shape, ShapeKind};
+use crate::{geom, math, palette};
 
 impl MarkLook {
     /// How far a `pin=` sets its words from the border when the statement says
