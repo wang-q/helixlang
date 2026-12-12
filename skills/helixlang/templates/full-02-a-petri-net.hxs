@@ -1,0 +1,130 @@
+// 出处：docs/tutorials/02-a-petri-net.hxs（整份文件，逐字复制）
+// 第 2 篇：一个 Petri 网（pgfmanual-en-tutorial-nodes.tex:32-116 那张图）。
+//
+// 源码整章只教一件事：node —— 形状和它里面的字是一个对象。图画的是"把库所的
+// 容量换成两个库所"：左边一张网，`s` 上写着容量 `s ≤ 3`；右边一张网，`s` 被
+// 拆成 `s` 与 `s̄` 两个红库所，四条边在中间交叉成 X。中间一条蛇形箭头把两张
+// 网连起来，说明写的是同一句话。
+//
+// 逐处的对照（这里写的 → 源码里的那一处）：
+//
+//   `r=18`                 `every place/.style={minimum size=6mm}`
+//   `size=(24, 24)`        `every transition/.style={minimum size=4mm}`
+//   相邻 60                `node distance=1.3cm`：78 的中心距减去 18 的半径
+//   `(w1 below 60)`        `[below=of w1]`：从那条边再走一段
+//   `edges (e1) style=edge { … }`
+//                          `\node (e1) {} edge (w1) edge (c1);`：一个点出几条边，
+//                          块头的键下发给每一臂
+//   `arrow=start`          `edge[pre]`：箭头在变迁那一头
+//   `arrow=end`            `edge[post]`：箭头在库所那一头
+//   `(e1) (w1)` 这种端点    写在形状名上，裁到边界：沿弧自己的切向，不是弦
+//   `angle=45`             `bend left=45`：离弦方向转 45°，控制点在各端的 0.3915 处
+//   `wave=2.4,12`          `decoration={snake,amplitude=.4mm,segment length=2mm}`
+//   三行居中 + `[字]{color=miss}`   `node[above,text width=3cm,align=center]` 与 `\textcolor`
+//   `rect fit … corner=8`  `\node[fill=black!10,rounded corners,fit=(w1)(w2)…]`
+//
+// 一处照抄不了：TikZ 的说明由 TeX 按 `text width=3cm` 自己断行，这里是作者写的
+// `\n`。断点在源码里正好也是这三处，所以读起来一样。
+
+layer 0;
+rect (0, 0) (720, 500) fill=bg;
+
+// 两张网各一块圆角底。`fit` 围的是节点本身（不是中心），四边让出 6 —— 那是
+// fit 节点自己的 `inner sep`。它压在最底下，所以先写。
+style panel = fill=neutral stroke=none;
+
+layer 1;
+rect fit (w1) (w2) (e1) (e2) (l1) (l2) pad=6 corner=8 name=r1 style=panel;
+rect fit (w1b) (w2b) (e1b) (e2b) (l1b) (l2b) pad=6 corner=8 name=r2 style=panel;
+
+layer 2;
+// 库所与变迁。库所是空的圆，字在外面——`label=above:$s\le3$` 在 TikZ 里也是另一个节点。
+style place = fill=accent@0.22 stroke=accent width=1.4;
+style red_place = fill=miss@0.28 stroke=miss width=1.4;
+style transition = fill=text@0.22 stroke=text_dim width=1.2;
+style edge = stroke=text_dim width=1.2;
+style note = color=miss;
+style token = fill=text stroke=none;
+
+// 一列库所。`(w1 below 60)` 是源码的 `below=of w1`：从那条边再走 60 落下圆心。
+// 60 不是拍的 —— `node distance=1.3cm` 是 78 的中心距，减去出发那一边的 18。
+// 好处是它量的是边：库所长到 r=30，这一列还是 60 的间隙，中心自动往下让。
+circle (180, 420) r=18 style=place name=w1;
+circle (w1 below 60) r=18 style=place name=c1;
+circle (c1 below 60) r=18 style=place name=s;
+circle (s below 60) r=18 style=place name=c2;
+circle (c2 below 60) r=18 style=place name=w2;
+
+// 右网是同一张网往右 6cm（源码 `[xshift=6cm]`），只有 `s` 那一行不同：
+// 它拆成两个红库所，各自从 `c1` 往下 60、左右各 30（`xshift=±5mm`）。
+circle (w1.center + (360, 0)) r=18 style=place name=w1b;
+circle (c1.center + (360, 0)) r=18 style=place name=c1b;
+circle (c1 below 60 + (330, 0)) r=18 style=red_place name=s1;   // 360 − 30
+circle (c1 below 60 + (390, 0)) r=18 style=red_place name=s2;   // 360 + 30
+circle (c2.center + (360, 0)) r=18 style=place name=c2b;
+circle (w2.center + (360, 0)) r=18 style=place name=w2b;
+
+// 四个变迁站在 `c1` / `c2` 两边（`left=of`、`right=of`）。同样量边：60 是
+// 78 减去 18，而不是减去方块自己的半宽 12 —— 方块写多大都不挤。
+rect (c1 left 60) size=(24, 24) style=transition name=e1;
+rect (c2 left 60) size=(24, 24) style=transition name=e2;
+rect (c1 right 60) size=(24, 24) style=transition name=l1;
+rect (c2 right 60) size=(24, 24) style=transition name=l2;
+
+rect (e1.center + (360, 0)) size=(24, 24) style=transition name=e1b;
+rect (e2.center + (360, 0)) size=(24, 24) style=transition name=e2b;
+rect (l1.center + (360, 0)) size=(24, 24) style=transition name=l1b;
+rect (l2.center + (360, 0)) size=(24, 24) style=transition name=l2b;
+
+layer 3;
+// 左网十二条边。`edges (起点) { … }` 是一条语句出几条边 —— 源码里那四个 `\node`
+// 各挂三个 `edge`，正是这个写法。`angle=` 是 TikZ 的 `bend angle`：正数往行进
+// 方向的左手边转，所以 `bend left` 写正、`bend right` 写负。两端因此不落在弦上，
+// 而落在各自转弯 45° 的那条射线上 —— 上面两条边正是这样横着贴住 `w1` 的左右两端。
+//
+// `style=edge` 写在块头上，四条边共用；每臂各自写的键盖过它（`key_in` 取首个匹配）。
+edges (e1) style=edge { (c1) arrow=end; (w1) angle=45 arrow=start; (s) angle=-45 arrow=end; }
+edges (e2) style=edge { (c2) arrow=end; (w2) angle=-45 arrow=start; (s) angle=45 arrow=end; }
+
+edges (l1) style=edge { (c1) arrow=start; (s) angle=45 arrow=start; (w1) angle=-45 arrow=end name=post1; }
+point (post1, 0.5) name=apex1;
+math (apex1 + (9, 9)) "2" size=17 style=note anchor=base;
+
+edges (l2) style=edge { (c2) arrow=start; (s) angle=-45 arrow=start; (w2) angle=45 arrow=end name=post2; }
+point (post2, 0.5) name=apex2;
+math (apex2 + (9, -9)) "2" size=17 style=note anchor=base;
+
+// 右网十六条边。`s` 拆成 `s` 与 `s̄` 之后，去往它们的边都是直的，在中间交叉成 X。
+edges (e1b) style=edge { (c1b) arrow=end; (w1b) angle=45 arrow=start; (s1) arrow=end; (s2) arrow=start; }
+edges (e2b) style=edge { (c2b) arrow=end; (w2b) angle=-45 arrow=start; (s1) arrow=end; (s2) arrow=start; }
+
+edges (l1b) style=edge { (c1b) arrow=start; (s1) arrow=start; (s2) arrow=end; (w1b) angle=-45 arrow=end name=post3; }
+point (post3, 0.5) name=apex3;
+math (apex3 + (9, 9)) "2" size=17 style=note anchor=base;
+
+edges (l2b) style=edge { (c2b) arrow=start; (s1) arrow=start; (s2) arrow=end; (w2b) angle=45 arrow=end name=post4; }
+point (post4, 0.5) name=apex4;
+math (apex4 + (9, -9)) "2" size=17 style=note anchor=base;
+
+// 令牌。`tokens=1` 是一颗落在中心；`tokens=3` 是三颗摆成边长一个 `token distance`
+// 的三角形 —— petri 库的三号摆法：第一颗在 (0, 0.57)，另两颗在 (±0.5, −0.306)，
+// 都乘上 `token distance`（1.5ex，这里折成 13.6）。
+circle (w1) r=5.6 style=token;
+circle (w2) r=5.6 style=token;
+circle (w1b) r=5.6 style=token;
+circle (w2b) r=5.6 style=token;
+circle (s2 + (0, 7.8)) r=5.6 style=token;
+circle (s2 + (-6.8, -4.2)) r=5.6 style=token;
+circle (s2 + (6.8, -4.2)) r=5.6 style=token;
+
+// 库所外面的字：`label=above:$s\le3$`、`label=left:$s$`、`label=right:$\bar s$`，
+// 全红（源码里 `every label/.style={red}`）。公式坐在基线上，两侧的标签因此
+// 往下让一点，才是视觉上的居中。
+math (s + (0, 24)) "$s \le 3$" size=17 style=note anchor=base;
+math (s1 + (-24, -5)) "$s$" size=17 style=note anchor=base_east;
+math (s2 + (24, -5)) "$\bar s$" size=17 style=note anchor=base_west;
+
+// 中间的蛇形箭头：两端写在两块底上，裁到边界。
+layer 4;
+line (r1) (r2) wave=2.4,12 stroke=text width=1.4 arrow=end;
+text (360, 272) "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=south;
