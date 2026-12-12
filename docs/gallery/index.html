@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HelixLang 画廊 · 代码与图</title>
+<meta name="description" content="HelixLang 的 141 组「代码 + 图」对照，取自项目 docs/topics，由测试逐字节校验。">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="masthead">
+  <h1>HelixLang 画廊</h1>
+  <p class="lede">左边是代码，右边是它画出来的图。全部取自项目的 <code>docs/topics/</code>，
+     每一张都由项目的测试逐字节校验——图不会和代码说不一样的话。</p>
+</header>
+
+<nav class="tabs" id="tabs" aria-label="按主题页浏览"></nav>
+<div class="filters" id="filters" aria-label="按语句筛选"></div>
+<p class="counter" id="counter" role="status" aria-live="polite"></p>
+
+<main id="list"></main>
+
+<footer>
+  <p>鼠标停在代码上，右边的图会亮；停在图上，对应的代码会亮。点一下可以锁定。</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

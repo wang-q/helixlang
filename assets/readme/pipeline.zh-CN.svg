@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="350" viewBox="0 0 1200 350" role="img" aria-labelledby="title desc">
+  <title id="title">一份 .hxs 怎样变成一张图</title>
+  <desc id="desc">.hxs 文件经过 parse、calc、compile 变成一份扁平的 IR，写出端把它写成 SVG 或 HTML。compile 从字体自己的表里量字宽，公式交给 ratex 排成路径。SVG 再经 tools/svg2png.py 转成 PNG，或经 tools/svg2pdf.py 转成 PDF。</desc>
+
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10L2.5 5Z" fill="#73D9FF"/>
+    </marker>
+    <marker id="tip-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10L2.5 5Z" fill="#808CA6"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="350" rx="20" fill="#04060A"/>
+
+  <!-- ============ Inputs to compile ============ -->
+  <g id="inputs" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="19" text-anchor="middle">
+    <rect x="404" y="36" width="270" height="48" rx="12" fill="#0A1019" stroke="#B3D9FF" stroke-opacity="0.18"/>
+    <text x="539" y="67" fill="#B8C4DB">字体的表 → 字宽</text>
+    <rect x="734" y="36" width="270" height="48" rx="12" fill="#0A1019" stroke="#B3D9FF" stroke-opacity="0.18"/>
+    <text x="869" y="67" fill="#B8C4DB">ratex → 公式排成路径</text>
+    <g stroke="#808CA6" stroke-width="1.4" fill="none" marker-end="url(#tip-dim)">
+      <path d="M539 84C539 108 640 112 682 134"/>
+      <path d="M869 84C869 108 768 112 726 134"/>
+    </g>
+  </g>
+
+  <!-- ============ Main row ============ -->
+  <g id="stages" text-anchor="middle">
+    <g fill="#0A1019" stroke="#B3D9FF" stroke-opacity="0.18">
+      <rect x="64" y="138" width="160" height="80" rx="14"/>
+      <rect x="264" y="138" width="140" height="80" rx="14"/>
+      <rect x="444" y="138" width="140" height="80" rx="14"/>
+      <rect x="624" y="138" width="160" height="80" rx="14"/>
+      <rect x="1004" y="138" width="132" height="80" rx="14"/>
+    </g>
+    <rect x="824" y="138" width="140" height="80" rx="14" fill="#73D9FF" fill-opacity="0.10" stroke="#73D9FF" stroke-opacity="0.7"/>
+
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#F2F7FF">
+      <text x="144" y="173">.hxs</text>
+      <text x="334" y="173">parse</text>
+      <text x="514" y="173">calc</text>
+      <text x="704" y="173">compile</text>
+      <text x="894" y="173" fill="#73D9FF">IR</text>
+      <text x="1070" y="173">SVG</text>
+    </g>
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#808CA6">
+      <text x="144" y="201">一份文本</text>
+      <text x="334" y="201">读成语句</text>
+      <text x="514" y="201">let · $( … )</text>
+      <text x="704" y="201">样式 · 名字</text>
+      <text x="894" y="201">扁平 · y 向上</text>
+      <text x="1070" y="201">或 HTML</text>
+    </g>
+
+    <g stroke="#73D9FF" stroke-width="1.6" marker-end="url(#tip)">
+      <line x1="226" y1="178" x2="260" y2="178"/>
+      <line x1="406" y1="178" x2="440" y2="178"/>
+      <line x1="586" y1="178" x2="620" y2="178"/>
+      <line x1="786" y1="178" x2="820" y2="178"/>
+      <line x1="966" y1="178" x2="1000" y2="178"/>
+    </g>
+  </g>
+
+  <!-- ============ Exports ============ -->
+  <g id="exports" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="19">
+    <path d="M1070 220V244H748V264M1022 244V264" stroke="#808CA6" stroke-width="1.4" fill="none"/>
+    <path d="M748 270L742.5 260H753.5Z M1022 270L1016.5 260H1027.5Z" fill="#808CA6"/>
+    <rect x="620" y="272" width="256" height="48" rx="12" fill="#0A1019" stroke="#FFB861" stroke-opacity="0.45"/>
+    <text x="748" y="303" text-anchor="middle" fill="#B8C4DB"><tspan fill="#FFB861" font-weight="700">PNG</tspan>  tools/svg2png.py</text>
+    <rect x="908" y="272" width="228" height="48" rx="12" fill="#0A1019" stroke="#FFB861" stroke-opacity="0.45"/>
+    <text x="1022" y="303" text-anchor="middle" fill="#B8C4DB"><tspan fill="#FFB861" font-weight="700">PDF</tspan>  tools/svg2pdf.py</text>
+    <text x="64" y="292" font-size="18" fill="#808CA6">hxs 只写 SVG 与 HTML。</text>
+    <text x="64" y="318" font-size="18" fill="#808CA6">PNG、PDF 由浏览器转出，CI 上用 resvg / krilla。</text>
+  </g>
+</svg>
