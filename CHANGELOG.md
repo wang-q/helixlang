@@ -2,6 +2,8 @@
 
 ## Unreleased - ReleaseDate
 
+## 0.1.1 - 2026-12-12
+
 ### Library
 - `tips::shortening` is public. It reports how far each end of a path gave up to
   its arrow tips, so a renderer that draws the IR itself puts a tip back where the
