@@ -2676,18 +2676,20 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 
 ## 源码的分工
 
-`src/compile/` 分九份，按一条语句从读到画的位置分：`mod.rs` 是入口与四条 pass
+`src/compile/` 分十一份，按一条语句从读到画的位置分：`mod.rs` 是入口与四条 pass
 （`declare`/`collect`/`emit`/`frame`），`coords.rs` 放坐标与一条路径的几何，`style.rs` 读样式键，
 `text.rs` 排字与框，`bounds.rs` 量墨与区域，`marks.rs` 摆标注与钉，`decorate.rs` 在一条路径上再
-画一层，`stroke.rs` 画描边、圆周与角，`shapes.rs` 装 `emit_shape` 的十八个 `emit_*`。
+画一层，`stroke.rs` 画描边、圆周与角，`corners.rs` 求一个框的两个角，`grid.rs` 算 lattice 的
+相位、线数与线，`shapes.rs` 装 `emit_shape` 的十七个 `emit_*`。
 
 分界按依赖方向定。`coords` 与 `style` 只用 `ir`/`geom`/`parse`，`text` 用它们，`bounds` 再用
-`text`，`marks`/`decorate`/`stroke` 在那之上，`shapes` 在最后。`At` 与 `Crossable` 因此放在
+`text`，`marks`/`decorate`/`stroke` 在那之上，`corners` 与 `grid` 用 `coords`/`style`/`text`，
+`shapes` 在最后。`At` 与 `Crossable` 因此放在
 `coords`：角的算法与描边都要用，放在 `marks` 会让 `stroke` 反过来依赖 `marks`。`Keys` 的
 `anchor`/`valign`/`hang` 放在 `text`，它们答的是 `VAlign` 与 `Hang`，留在 `style` 会让两处互相
 依赖。
 
-单文件上限 2,400 行，现在最大的是 `shapes.rs` 2,343 行。除 `emit_*` 家族与 `push_marks` 没有
+单文件上限 2,400 行，现在最大的是 `shapes.rs` 1,706 行。除 `emit_*` 家族与 `push_marks` 没有
 超过 200 行的函数；`push_marks` 225 行是写明的例外，标注、钉与框在同一趟 `for` 里走。
 `apply_style_keys` 依次取二十三个键，这个顺序就是报错的顺序，拆成四段后仍按原序调用。
 

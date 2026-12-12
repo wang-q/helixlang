@@ -15,7 +15,9 @@ use parse::{Coord, Diag, Key, Leg, Stmt, Value, nearest};
 
 mod bounds;
 mod coords;
+mod corners;
 mod decorate;
+mod grid;
 mod marks;
 mod shapes;
 mod stroke;

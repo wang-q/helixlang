@@ -103,7 +103,8 @@ krilla 要先 `cargo build --manifest-path tools/svg-pdf/Cargo.toml`。
 
 - `src/parse.rs`：词法与递归下降。
 - `src/calc.rs`：`let` 与 `$( … )` 的算式，解析前折成数。
-- `src/compile/`：AST → IR：样式、组变换、名字表、坐标算子（九份，分界见 `docs/DESIGN.md`「源码的分工」）。
+- `src/compile/`：AST → IR：样式、组变换、名字表、坐标算子（十一份，分界见 `docs/DESIGN.md`「源码的分工」）。
+- `src/shape.rs`：`Shape` 与 `ShapeKind`，一个框的边框与九个锚点。
 - `src/ir.rs`：IR，扁平、y 向上、逻辑像素。
 - `src/geom.rs`：一条路径的几何：段、弧长、任意比例的点与切线。
 - `src/font.rs`：字体的字宽与上下高度。
