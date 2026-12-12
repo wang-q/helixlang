@@ -982,3 +982,29 @@ fn a_hex_colour_that_is_not_hex_is_reported() {
         .join("\n");
     assert!(text.contains("不认识"), "{text}");
 }
+
+/// The cut a path gives up to its tips is part of the crate's surface. A
+/// renderer that draws the IR itself puts each tip back where the path *used
+/// to* end, and the sum it needs is this one — a copy of it in another crate
+/// drifts the day the parts are added differently.
+#[test]
+fn the_cut_a_path_owes_its_tips_reads_from_outside() {
+    for body in [
+        // The same tip on both ends.
+        "arrow=\"<->\"",
+        // A dot on the start side, so the two ends give up different amounts.
+        "arrow=\"<.<<-Stealth[]\"",
+    ] {
+        let s = style(body);
+        let (start, end) = helixlang::tips::shortening(&s.heads, s.arrow, s.width);
+        let svg = svg_of(body);
+        assert!(
+            (stroke_start(&svg) - start).abs() < 1e-2
+                && (100.0 - stroke_end(&svg) - end).abs() < 1e-2,
+            "{body}: the sum says {start} in and {end} back, the writer stops at {} \
+             and {}",
+            stroke_start(&svg),
+            stroke_end(&svg)
+        );
+    }
+}

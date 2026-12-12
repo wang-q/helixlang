@@ -27,6 +27,10 @@
   lint（fmt / clippy / rustdoc）**从 CI 里拿掉了**：`4605ecd` 第一次跑，runner 的 `stable`
   比本地 1.97.1 新，clippy 报出本地没有的警告，判的是工具链而不是改动；这三样只在提交前
   手工跑。第一次推到 GitHub 后要看 `msrv`、`codecov` 与 `publish` 的资产名是否如预期。
+- `tips::shortening` 改成了 `pub`：兄弟仓 `helixplay` 的 `docs/DEBT.md` D1 要的就是这个口子，
+  渲染端按同一个和把箭头尖放回原路径末端，不必在那边抄一份 `cut_of`。`tests/tips.rs` 加了
+  一条从 crate 外读它、并与 SVG 里线的端点对账的测试。那边删 `cut_of`、跑 `--stills` 对账
+  是另一件事，没动。
 
 ## 还差什么
 

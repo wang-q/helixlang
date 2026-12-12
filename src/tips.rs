@@ -178,7 +178,12 @@ pub(crate) fn read(
 /// — so the tips further in are threaded by it. The dot's count is the tip the
 /// line stops at; a count of `n` means no tip at all, and the line stops behind
 /// the whole stack.
-pub(crate) fn shortening(heads: &Heads, arrow: Arrow, width: f32) -> (f32, f32) {
+///
+/// Public because it is a contract, not a helper: a renderer that draws the IR
+/// itself puts each tip back where the path *used to* end, and the sum it needs
+/// is this one. Copying it is how the two drift apart — a change to the way the
+/// parts are added would then be wrong in the copy, and wrong silently.
+pub fn shortening(heads: &Heads, arrow: Arrow, width: f32) -> (f32, f32) {
     let at = |end, on: bool, stop: u8| {
         if !on {
             return 0.0;

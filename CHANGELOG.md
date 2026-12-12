@@ -12,3 +12,4 @@
 
 ### Notes
 - First release. `docs/HELIXLANG.md` is the specification; the figures in `docs/topics/` and `docs/tutorials/` are compiled and compared byte for byte by the test suite.
+- The IR is public, so a program can draw it itself; `tips::shortening` is public too, because a renderer has to put each arrow tip back where the path used to end and should read that sum instead of copying it.
