@@ -93,6 +93,11 @@ src/compile/
 跨模块的自由函数标 `pub(super)`（在 `compile::x` 里就是 `pub(in crate::compile)`，兄弟模块看得见）；
 `item_bounds` 在 `mod.rs` 里 `pub(crate) use` 出去。
 
+`radial_fading`/`split_alpha` 跟 `style`（`cut_*`、`turned_*`、`named_*`、`*_names` 已在各步里）。
+其余落点没写死的小函数留 `mod.rs`：`fmt_num`、`keyed_name`、`carry_of`、`line_gap`、`outer_sep`、
+`numbers_of`、`point_count`、`path_count`、`path_name`、`advances`、`shape_of`、`shape_word`、
+`kind_word`、`poly_ink`、`corner_count`。第 9 步搬完若发现其中一个只被一个模块用，再跟着搬。
+
 ## 阶段
 
 每一步一个提交，提交信息写清「搬了哪一组、行为不变」，每步都过下面「验收」节。
@@ -110,12 +115,19 @@ src/compile/
 | 9 | `shapes.rs` | `emit_shape` 的 18 条臂各自成 `emit_line`/`emit_curve`/…/`emit_paths`；连同 `rect_corners`/`oval_corners`/`poly_corners`/`fit_corners`/`item_corners`/`grid_steps`/`grid_phase`、形状词表与 `poly_*` | ~2,288 | 最高：每条臂逐条对，`carry` 的清理顺序不能动 |
 | 10 | 收尾 | 各文件行数、函数行数过一遍；`HANDOFF.md` 记一句；没有逻辑改动就只提交目录结构 | — | 低 |
 
+第 1 步只搬文件：`compile.rs` 里没有 `#[cfg(test)] mod tests`，83 条单测都在别的文件，这一步不碰测试。
+
+第 4 步要顺手打开 `Keys` 的可见性：`Keys` 与它的 `items`/`wrote_ink` 现在在 `style.rs` 里是私有的，
+`text.rs` 要写 `impl Keys { fn anchor… fn valign… }`，得标 `pub(super) struct Keys` 与 `pub(super)`
+字段，这两个方法也 `pub(super)`；否则第 9 步搬进 `shapes.rs` 的 `keys.anchor(…)` 调不到。
+
 第 9 步的做法：一条臂原样搬成
 `fn emit_line(&mut self, stmt: &Stmt, xf: Xf, font: &Font)`，臂内自己解构 `Stmt::Line { .. }`；
 `match` 里只留 `Stmt::Line { .. } => self.emit_line(stmt, xf, font)`。签名统一成三样，是因为
-每条臂都要 `stmt.line()` 或 `xf`，而参数超过七个会触 `clippy::too_many_arguments`（全文现在只有
-`circle_at` 一处 `#[allow]`）。进 `match` 之前那段 `reads_it` 与第一次 `self.carry = None` 留在
-调度函数里，臂里中途清 `carry` 的语句原样带过去。一个提交里搬 18 条臂，每搬一条编译一次。
+每条臂都要 `stmt.line()` 或 `xf`，而参数超过七个会触 `clippy::too_many_arguments`（`compile.rs` 里
+现在只有 `circle_at` 一处 `#[allow]`，`src/vars.rs` 另有一处，不在这份文件）。进 `match` 之前那段
+`reads_it` 与第一次 `self.carry = None` 留在调度函数里，臂里中途清 `carry` 的语句原样带过去。
+一个提交里搬 18 条臂，每搬一条编译一次。
 
 臂里有 37 个裸 `return`，搬出去以后语义不变，靠的是 `match` 之后没有别的语句；调度函数以后也别在
 `match` 后面加收尾。
@@ -131,8 +143,9 @@ $ cargo doc --no-deps --document-private-items   # 警告数与改动前相同
 ```
 
 `cargo test` 现在是 1,199 条，条数会随改动变，判据是零失败。`cargo doc --no-deps` 不给私有模块
-出文档，查 `compile` 的链接要加 `--document-private-items`；改动前的基线是 5 条警告（`font`/`tips`/
-`vars` 三处指向私有项，`bin/hxs.rs` 一处代码块），不多不少才算过。
+出文档，查 `compile` 的链接要加 `--document-private-items`；改动前的基线是 5 条警告：4 条是
+public 文档链到私有项（`font` 的 `ASCII_ADVANCE`、`Cut` 的 `BUILTIN_ITALIC`、`placed` 的
+`BEND_STEPS`、`font_vars` 的 `bind`），`bin/hxs.rs` 一条代码块解析不了，不多不少才算过。
 
 外加两条只给这一步看的：
 
@@ -168,14 +181,11 @@ $ cargo doc --no-deps --document-private-items   # 警告数与改动前相同
 - 每加一种图形只动 `shapes.rs` 一条臂（语法在 `parse.rs`、图元在 `ir.rs`，按现有规矩同批改）；
   每加一个样式键只动 `style.rs` 一处。
 
-## 已定的两件
+## 已定的四件
 
 1. 九份，不取三份：只拆 `shapes`/`style`/`text` 时，`mod.rs` 要留 5,445 行（实测），没有意义。
 2. `emit_shape` 要拆：1,610 行是全文件唯一必拆处，18 条臂的边界也最清楚。
-
-## 待定
-
-1. `stroke.rs` 这个名字：它装描边、圆周与角的墨，不装坐标。叫 `pen.rs` 也行，定了在提交信息里写明。
-2. 先做第 3、9 步（价值最大的两步）时，第 9 步的臂对 `node_in`/`span_shape`/`subpaths_of` 的引用
-   先写 `super::node_in`（这时它们还在 `mod.rs`），第 4、5 步搬完再改成 `super::text::node_in` 与
-   `super::bounds::subpaths_of`。要不要这样换顺序，还是照 1–10 走。
+3. 名字用 `stroke.rs`：它装的是墨（`stroke_*`/`rim_*`/`corner`/`border_of`）与圆、盒的路径
+   （`circle_at`/`box_path`/`oval_path`），不管坐标；`pen.rs` 会让人以为它管笔的画法。
+4. 顺序照 1–10，不先做 3、9：第 9 步的臂要调 `node_in`/`span_shape`/`subpaths_of`，先做 9 得
+   临时写 `super::node_in`，第 4、5 步再改回来，多一轮机械改动；且 9 在 8 之后，依赖都就位。
