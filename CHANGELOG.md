@@ -12,6 +12,15 @@
 - **Data**: Newick trees, TSV tables through `hxs --data`, and polylines.
 - **Output**: SVG and HTML from one flat IR, sized to the drawing; the `hxs` command line.
 
+### Library
+- `compile(source)`, `compile_with(source, &vars)` and
+  `compile_with_font(source, &vars, &font)` return a `Figure` or every `Diag` that
+  stopped it; `svg::to_svg` writes that figure. The IR is public, so a program that
+  wants to draw the figure itself reads the same items the writer reads.
+- `tips::shortening` says how far each end of a path gave up to its arrow tips, so a
+  renderer can put a tip back where the path used to end.
+
 ### Notes
-- First release. `docs/HELIXLANG.md` is the specification; the figures in `docs/topics/` and `docs/tutorials/` are compiled and compared byte for byte by the test suite.
-- The IR is public, so a program can draw it itself; `tips::shortening` is public too, because a renderer has to put each arrow tip back where the path used to end and should read that sum instead of copying it.
+- First release; Rust 1.97.1 or newer (edition 2024).
+- `docs/HELIXLANG.md` is the specification; the figures in `docs/topics/` and
+  `docs/tutorials/` are compiled and compared byte for byte by the test suite.
