@@ -2,8 +2,9 @@
 
 一条开路径的两端各可以挂一串尖。尖是一个形加几个尺寸；`arrow=` 收的是 TikZ 那段箭头样式，
 两段之间有一个 `-`，左边管起点、右边管终点。这一页对着手册第 16 章 Arrows（190–222 页）看，
-按小节顺序收语言里有的那部分：十支形、两支画出来的箭头、哪一端、尺寸从哪来、空心的尖把线停在
-哪儿、怎么叠、线停在叠起来的哪一支、链尾、等号的尖、在曲线上朝哪边、只有尖没有线的时候。
+按小节顺序收语言里有的那部分：十支形、两支画出来的箭头、哪一端、尺寸、空心的尖把线停住、
+实心的尖填什么色、叠起来、转向与半边、曲线上的尖、写了 `quick` 的线、线停在哪一支、链尾、
+等号的尖、只有尖。
 样式文本的语法在 [`../HELIXLANG.md`](../HELIXLANG.md) §3.1「箭头样式」。
 
 每张 SVG 图都由它上面的那段代码生成，`tests/topics.rs` 核对两者是否一致。规则见
@@ -112,10 +113,9 @@ line (132, 74) (268, 74) width=10 arrow="-{Computer Modern Rightarrow[sharp]}" s
 </svg>
 <!-- /fig -->
 
-两支的尺寸全从线宽来：笔宽是这条路径的线宽的 `width`（`Classical` 是 `0.8 × width`），`length`
-是 `1.6pt` 加 `2.2` 个线宽（`Classical` 是 `1.05pt` 加 `1.925`），宽度按 `2.096774` 倍算
-（`Classical` 是 `1.9237`）——乘的是库里那个 `length`，两端各含半个笔宽，写下的 `length=`
-也照这个数算，所以后写 `length=` 会把宽度一起改，只有写下的 `width=` 拦得住。第三行把线加粗
+两支的尺寸全从线宽来，数目见 [`../HELIXLANG.md`](../HELIXLANG.md) §3.1「两支画出来的箭头」。
+这里只看宽度：它按库里那个 `length` 折算，两端各含半个笔宽，写下的 `length=` 也照这个数算，
+所以后写 `length=` 会把宽度一起改，只有写下的 `width=` 拦得住。第三行把线加粗
 到 10，笔也跟着到 10，翼的墨压到线的两边；与第二行比，整支的长与宽都跟着线宽一起长，只有笔
 占线宽的比例不变。
 
@@ -130,8 +130,8 @@ line (132, 74) (268, 74) width=10 arrow="-{Computer Modern Rightarrow[sharp]}" s
 
 `-` 左边那段管起点，右边那段管终点；只写一段时，那一段管哪一端由 `-` 在哪边决定，空的那一边
 没有尖。四个词是同一件事的简写，用的却是默认的 `Triangle`：`arrow=end` 是终点一支三角，
-`arrow=start` 只挂起点，`arrow=both` 两端都挂。写成样式时，`>` 画的另一支形（两道斜线的
-`to`），与 `end` 的那支不是同一支。
+`arrow=start` 只挂起点，`arrow=both` 两端都挂，`arrow=none` 两端都不挂。写成样式时，`>` 画的
+另一支形（两道斜线的 `to`），与 `end` 的那支不是同一支。
 
 下面四行自上而下是 `->`、`-Stealth`、`Stealth-` 与 `Stealth-Latex`。
 
@@ -199,7 +199,7 @@ line (150, 36) (282, 36) arrow="-{Stealth[scale=2]}" stroke=accent width=2;
 
 实心的尖盖住线头，路径一个数也不动。空心的尖把线裁短，裁多少由尖自己定：`to` 停在它 V 的
 点后面半个线宽，`Stealth` 一族停在凹口前面（凹口后头那一段斜接也算在内），`Latex` 停在它的后
-沿，`Hooks` 留四分之一线宽。`to`、`Bar`、`Bracket`、`Hooks` 的墨还比它们的点往外多出半条线
+沿，`Hooks` 留四分之一线宽。`Bar`、`Bracket`、`Hooks` 的墨还比它们的点往外多出半条线
 宽，所以这几支的点落在端点里面，墨的外沿落在端点上。几支叠在一起时，线穿到最外那一支，停在
 它后面；里头的尖是线穿过去的，每一支都按它的长加上墨前沿那一段算。改这一处写 `.`，见「线停
 在哪一支」。
@@ -291,12 +291,13 @@ line (150, 36) (282, 36) arrow="-{Bar[] Stealth[]}" stroke=accent width=2;
 
 起止两段的次序是相反的：起那段第一个写的最靠外，止那段最后一个写的最靠外。所以
 `Stealth-Latex` 与 `Latex-Stealth` 画出来一样，而 `-{Stealth[] Latex[]}` 与
-`-{Latex[] Stealth[]}` 是两支不同的叠法——前者的 `Stealth` 在外，后者在里。
+`-{Latex[] Stealth[]}` 是两支不同的叠法：前者的 `Latex` 在外，后者的 `Latex` 在里。
 
 ## 转向与半边
 
 `reversed` 把尖倒过来，两端各自翻各自的方向。`harpoon` 只留一半，`left` 是它的另一个写法，
-`right` 是 `harpoon` 加 `swap`。`slant=` 把形往一边推，是斜体那个方向。
+`right` 是 `harpoon` 加 `swap`。`slant=` 把形往一边推，是斜体那个方向；`arc=` 改 `Hooks`
+那一段弧的张角。
 
 下面四行自上而下是 `Stealth[reversed]`、`Triangle[harpoon]`、`Triangle[harpoon, swap]` 与
 `Stealth[slant=0.4]`；半支的三角比整支窄，两行把 `width=` 写宽了一点。
@@ -550,5 +551,5 @@ bend (40, 50) (240, 50) angle=30 stroke=none arrow="-{Latex[open, length=24, ben
 
 ## 不认的
 
-`foo /.tip` 这种给尖起名字的写法、`>=` 与 `Computer Modern Rightarrow`。缺的是另一种几何或
+`foo /.tip` 这种给尖起名字的写法、`>=`。缺的是另一种几何或
 另一层名字，不是这一段样式的写法。

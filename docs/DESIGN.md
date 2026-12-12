@@ -1279,7 +1279,10 @@ PGF 的算法四步（`tikz.code.tex:154-186`）：相位换成 `max(on − phas
 只收这一种影。`drop shadow` 是硬边、只挪不放，`copy shadow` 与 `double copy shadow` 是同色
 副本，`circular glow` 是四面发光，这五章没有一例用到；`shadow xshift=` / `yshift=` 同理，
 位移写死在 0.3 个 x 高。`opacity=` 落在形状自己的 `Style` 上，副本是另一个 `Style`，所以
-淡形状不淡影子，TikZ 那边整条路径一起淡。这一条写在 `HELIXLANG.md` 里，不静默。
+淡形状不淡影子。TikZ 那边也是这个结果，只是原因不同：`opacity=` 记成路径选项
+（`frontendlayer/tikz/tikz.code.tex:248`），影子那一遍 preaction 在 `\tikz@finish` 的第 3 步
+就画完了（`:2230`），选项要到第 5' 步才执行（`:2286`），跟的只有外层作用域当时设下的那一层。
+两边的行为一样，`HELIXLANG.md` 仍把这一句写出来，免得读者以为影子会跟着淡。
 
 影子进图的框。副本比原形大，画布因此比原形宽一圈，`(ink.方位)` 也算它，因为它是画出来的
 东西；TikZ 的 preaction 路径同样进 `\pgfpic` 的框。
@@ -2455,7 +2458,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 - `tokens` 与字共处：node 还没有"内容"这个概念。
 - 弧上的字 `auto` / `swap` / `pos=`、`shorten >=`：现在仍手写偏移。
 - 曲线与曲线的交点（三次无闭式，只能采样）。
-- 真的斜体字面、句内字号、`rand`（要先把随机种子写进文件）。
+- 句内字号、`rand`（要先把随机种子写进文件）。
 - 过三个已有点的圆：`circle through (A) (B) (C) name=o`。圆心是三个点的外心，由两条中垂线闭式
   解出，三个点共线时报错并给出这三个点。CeTZ 有 `circle-through(a, b, c)`
   （`ref/cetz-0.5.3/src/draw/shapes.typ:150`）；TikZ 的核心没有，`through` 库只收一个点，现在

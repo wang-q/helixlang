@@ -153,9 +153,11 @@ never touches variables or faces does not have to mention them.
   `tests/golden/*.svg` — byte-for-byte baselines for the layout and for the
   writer.
 - `tools/svg2png.py` — a figure as a PNG, through a headless browser;
-  `tools/preview.py` — a topic page's figures on one sheet;
-  `tools/figures.py` and `tools/shot.py` are what those two share;
-  `tools/make_font_subset.py` — rebuilds the built-in faces.
+  `tools/svg2pdf.py` — the same figure as a PDF; `tools/preview.py` — a topic
+  page's figures on one sheet; `tools/manual.py` — one page of the TikZ manual,
+  for comparison; `tools/figures.py`, `tools/shot.py`, `tools/resvg.py` and
+  `tools/svgpdf.py` are what those share; `tools/make_font_subset.py` — rebuilds
+  the built-in faces; `tools/svg-pdf/` — the krilla writer, a crate of its own.
 
 The grammar and the rules are in [`docs/HELIXLANG.md`](docs/HELIXLANG.md); the
 decisions behind them — why a rule is what it is, and what TikZ does instead —

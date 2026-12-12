@@ -220,7 +220,7 @@ rect (185, 60) size=(60, 36) text="abc" corner=12 stroke=text_dim;
 ### 字撑开框
 
 不写尺寸时，框的宽是字的墨盒宽加两边的 `inset=`，高是这一行的上伸与下伸加两边的 `inset=`。
-`circle` 的半径取这个框的**半对角线**（`pgfmoduleshapes.code.tex:1198-1250`），`ellipse` 的
+`circle` 的半径取这个框的半对角线（`pgfmoduleshapes.code.tex:1198-1250`），`ellipse` 的
 两条半轴取字框的 `√2` 倍（`pgflibraryshapes.geometric.code.tex:39-40`）：两种取法都让字框的
 四个角落在边框里，取半宽会切掉宽字的角。
 
@@ -489,8 +489,9 @@ line (150, 60) (p) stroke=warm dash=4,4;
 
 ## 框里的字
 
-字号由 `font=` 给，默认 12。框按这个数去量字，所以字号变了，字撑开的框跟着变。带字的形状
-不能放进 `scale=` 的 `group`：框跟着缩、字不缩，两边会差一个倍数（§2.4）。
+字号由 `font=` 给，默认 12。框按这个数去量字，所以字号变了，字撑开的框跟着变。框由坐标或
+字撑开的形状不能放进 `scale=` 的 `group`：框跟着缩、字不缩，两边会差一个倍数（§2.4）。
+`size=` 定的框不随组缩，字也不缩，可以放。
 
 ### 两行
 
@@ -603,7 +604,7 @@ rect (120, 60) textwidth=110 text="一个节点是一个形状加一段字。" i
 ### 两端对齐
 
 `align=justify` 把每一行撑到列的两边，撑开的是词与词之间的空档。下面两个框装同一句、同一个
-列宽，断点也一样：上框的右沿是毛的，下框除了最后一行，每一行都顶到框的内边。多出来的宽度
+列宽，断点也一样：上框每行的右端不齐，下框除了最后一行，每一行都顶到框的内边。多出来的宽度
 平分给这一行的每一个空档，字母的间距不动——TeX 拉的是词间胶。
 
 ```hxs
@@ -932,8 +933,8 @@ line (c.mid_east) (d.mid_west) stroke=match dash=2,2 width=1;
 
 手册把标注挂在 node 上（`label=`、`pin=`，`pgfmanual-en-tikz-shapes.tex:2133`），位置、距离、字
 都从 node 算。这里有两条路：形状语句上的 `label=` / `pin=`，或者另写一条 `text` 自己摆。
-键管两件事：算字的哪一边朝外，与这段字自己的样子（值前面那串方括号，本节最后一张）。位置在
-两种写法里是同一处，都是形状的边框。
+键管两件事：算字的哪一边朝外，与这段字自己的样子（值前面那串方括号，见下面「标注自己的
+样子」）。位置在两种写法里是同一处，都是形状的边框。
 
 ### 字自己朝外
 
@@ -1303,16 +1304,16 @@ text (b, 0.5) "默认" above=10 anchor=base sloped;
 
 ## 没有的
 
-- **标注的两层样式。** `every label` / `every pin edge` 这两层默认样式，`label position=` 与
-  `absolute`（角量在纸面上），`centered`（要给两行才有分别）。位置、距离、字、颜色、锚、
-  名字与引脚那条线的样子都收（上文「标注自己的样子」）。
-- **块排版。** `tabular` 要一张表，`\matrix` 要一串节点，`node halign header` 要一个表头。
+- 标注的两层样式：`every label` / `every pin edge` 这两层默认样式、`label position=` 与
+  `centered`（要给两行才有分别）。位置、距离、字、颜色、锚、名字与引脚那条线的样子都收
+  （上文「标注自己的样子」）。
+- 块排版：`tabular` 要一张表，`\matrix` 要一串节点，`node halign header` 要一个表头。
   宽度与两端对齐已经能写（上面「折到多宽」与「两端对齐」），`flush left` / `flush right` /
   `flush center` 就是 `align=` 加宽度。
-- **多部分节点。** `circle split`、`nodepart`，以及给每一部分各一个字体。
-- **形状库的其余几样。** `shape aspect` 与 `shape border uses incircle` 改的是尺寸，写
+- 多部分节点：`circle split`、`nodepart`，以及给每一部分各一个字体。
+- 形状库的其余几样：`shape aspect` 与 `shape border uses incircle` 改的是尺寸，写
   `size=` / `inset=` 就是同一张图；梯形的两个角度键写死 60°；飞镖自己那几个锚点（`tip`、
   两条尾）还没有。四条边框与 `borderrotate=` 本身都有了。
-- **摆放的其余几样。** `text` 那个锚点（形状的原点，这里没有原点这个东西）。量中心写
+- 摆放的其余几样：`text` 那个锚点（形状的原点，这里没有原点这个东西）。量中心写
   `(名字.center …)`，见 `coordinates.md` 的「量中心」；
-  角上一个数沿斜边、一对数按轴，见那一页的「从边上让开一段」。
+  角上一个数沿斜边、一对数按轴，见那一页的「从边界量起的距离」。

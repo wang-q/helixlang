@@ -31,18 +31,8 @@ docs/tutorials/
 | 4 | 把图写成简单的 graph<br>`pgfmanual-en-tutorial-chains.tex` | [`04-diagrams-as-simple-graphs`](04-diagrams-as-simple-graphs.md) | **已画**（第二张，干净的那张） | 链（`start chain` + `node distance`）换成一排坐标、`minimum size=6mm` 与 `inner sep`（→ `size=` / `inset=`）、`rounded corners`（→ `corner=`）、两种字面（`font=\itshape` / `\ttfamily` → `face=serif` / `face=mono`）、`top color`/`bottom color`（→ `fill=上..下`）、`vh path` / `hv path`（`-\|` `\|-` 折成点）、`skip loop`（同上）、箭头贴边（`shorten >=-1pt` → 端点写形状名） |
 | 5 | 一张课程表（mindmap）<br>`pgfmanual-en-tutorial-map.tex` | `05-a-lecture-map` | 未开始 | `text width` 折行、概念云朵那套形状与 `sibling angle` 的自动摆位、`circular drop shadow`；裁切（`\clip` → `group clip=`）与背景层（`layer 0`）已经能画 |
 
-每篇补了什么，各篇末尾的「和 TikZ 的关系」有对照；这里只记与「这张图算不算画得出」有关的那几处。
-代码量与口径见 [`DESIGN.md`](../DESIGN.md) 的「代码量与口径」。01 只对上了手册那章的开篇图，
-同一章后半的 `clip`、抛物线、`shading`、交点、`scoping`、变换、`for` 七节，语言里都有对应
-写法，那些小图还没照着画。02 是整张 Petri 网：`\foreach` 是 `each`、`edge` 是 `edges`、
-`below=of` 是 `(名字 below 60)`，还没跟的只剩 `auto` / `swap` 与 `text width` 的自动断行。
-03 补"算出来的点"：半径来自两点距离、交点来自两个圆、底下那层填色来自 `layer 0`，末尾那段
-说明逼出了 `{cut=bold}` 与 `{cut=italic}`——源码那 11 条里有一条是整块说明（五段正文、七行
-`\node`），我们这边是三行 `text`，所以行数只有它的六成、语句数却是两倍多。03b 补 `meet` 的
-另一半（圆与一段线，只算画出来那段），并拿命题 I 当子程序用（两个 `stroke=none` 的圆）；行数
-第一次反过来（55 对 72，字符数 3196 对 3086），差别在断行：它的说明按 80 列硬折，我们一行一句。
-04 是手册那章的干净版：竖向渐变与形状里的字面，坐标从 `pgfmanual.pdf` 第 70 页的矢量命令上量
-（1pt = 3px）；写它还翻出一个真 bug，`min=` 从进来那天起就没生效，来龙去脉在那篇 §6。
+每篇补了什么，各篇末尾的「和 TikZ 的关系」列全了；代码量与口径见 [`DESIGN.md`](../DESIGN.md)
+的「代码量与口径」。表里的状态只记到「这张图算不算画得出」，差在哪一句写在各篇。
 
 ## 加一篇的步骤
 
@@ -67,6 +57,3 @@ docs/tutorials/
 编号是手册的顺序，不是我们动手的顺序——以后要补第 2 篇就补 02，不留空号也不重排。
 名字取章节标题的小写连字符形式，三个文件共用同一个 stem，这样 `tests/tutorials.rs`
 的配对检查不用维护任何名单。
-
-在 2026-12-09 之前，第 1 篇的图在 `tutorial/unit-circle.hxs`、讲解在 `docs/TUTORIAL.md`；
-更早的计划文件里写的还是那两个旧路径，那些文件已并入 [`DESIGN.md`](../DESIGN.md)。
