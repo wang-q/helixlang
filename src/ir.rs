@@ -324,6 +324,12 @@ impl Tip {
     /// It stays the default so that a figure written before tips existed still
     /// draws the same picture. TikZ's `->` is [`TipKind::To`], which is written
     /// `arrow="-to"` here.
+    ///
+    /// It shares [`TipKind::Triangle`]'s outline and nothing else: its apex is
+    /// `2·atan(0.42)`, about 45.6°, where the tip the library names is 60°, and
+    /// its width follows its length (`width_of` is `0.84`) where that one's is
+    /// set by its `angle` walk. The two are not spellings of one tip; the
+    /// reason is in `docs/DESIGN.md`, under「默认那一支」.
     pub fn head(width: f32) -> Self {
         let length = crate::geom::head_len(width);
         Self {

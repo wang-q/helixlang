@@ -874,8 +874,9 @@ Rightarrow`、`Classical TikZ Rightarrow`，`_`（什么都不画，只留它那
 `3pt` 加 4 个线宽，`Bracket` 的长是 `0.75pt` 加 1、`inset` 等于长；`Hooks` 是 `0.75pt` 加 1.25
 个线宽，声明里的 `setup code` 又拿走半个，往后伸的因此是 `0.75pt` 加 `0.75`，宽是它的四倍——线宽 1
 时 2.33 深、9.32 高；`Circle` 是 `2.39365pt` 加 3.19 个线宽，宽等于长，线宽 1 时直径 8.24。
-不写名字的 `arrow=end` 不是这里的 `Triangle`：它是这门语言最早那支三角，`6` 加 2 个线宽长、
-`0.84` 宽（§10.2）。
+不写名字的 `arrow=end` 不是这里的 `Triangle`：它走同一段轮廓，比例是这门语言最早的那一支，
+`6` 加 2 个线宽长、`0.84` 倍宽，顶角 45.6°；`Triangle` 是 60°，宽跟着 `angle` 那一次走、不
+跟着长（§10.2，理由在 `docs/DESIGN.md` 的「默认那一支」）。
 
 `quick` / `flex` / `bend` 说的是同一个问题：路径在端点那里是弯的，尖怎么摆。`quick` 沿切线，
 `flex` 把尖转一个角度让它的后沿落在曲线上，`bend` 把整支轮廓贴着曲线弯过去。不写也是沿切线摆，
@@ -2548,12 +2549,12 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 点自己当两端的 tip，方向 `(0, 1)`（TikZ 的"朝上"）；画一支还是两支由 `arrow` 决定，两支重
 合成一支。画不画由 `Style::tips` 说（`heads_drawn(len)`）：`proper` 要长度不为零，`never` 一律
 不画，压缩与写出端都先问它，问过之后再谈裁多长。
-头形不归这一层：`Ends` 只给 tip 与切向，画哪支形、多长多宽是 `Style::heads` 的事，由 `tips.rs`
-读样式、`svg.rs` 照 `tips::outline` 摆（§10.2）。`geom::head_len(width) = 6 + 2·width` 与
-`geom::ARROW_HEAD_HALF = 0.42` 还在，但现在是**默认那一支**（`Triangle` 的 `Tip::head`）的两个
-数，不再是"箭头的尺寸"。**尖与描边各是一份墨**：没有 `stroke` 的路径照样画尖，只是没有线；
-尖的颜色取描边色，描边被关掉时取整张图的默认墨（§2.3），所以那一句也不会落成一支无色可画
-的尖。
+头形不归这一层：`Ends` 只给 tip 与切向，画哪支形、多长多宽是 `Style::heads` 的事，由
+`tips.rs` 读样式、`svg.rs` 照 `tips::outline` 摆（§10.2）。`geom::head_len(width) = 6 + 2·width`
+与 `geom::ARROW_HEAD_HALF = 0.42` 还在，但现在是**默认那一支**（`Tip::head`：轮廓走
+`TipKind::Triangle` 那一段，比例是它自己的）的两个数，不再是"箭头的尺寸"。
+**尖与描边各是一份墨**：没有 `stroke` 的路径照样画尖，只是没有线；尖的颜色取描边色，
+描边被关掉时取整张图的默认墨（§2.3），所以那一句也不会落成一支无色可画的尖。
 
 **端点没有一阶导数时取下一项**：首尾重合的 `curve`（`c1 == p0` 且 `p3 == p0`）在起点既没有
 `3(c1 − p0)`，弦 `p3 − p0` 也是零，`at` 原来的兜底没东西可取，会给出 `(0, 0)`——一支塌在 tip
@@ -2880,9 +2881,10 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   几何，`y` 的翻转仍只有一处。五支链尾的尺寸取自线宽，身后那一截尾另算（`tips::footprint`），
   因为摆放要按整支、`length=` 只指主体。`Implies` 的尺寸取自两次描边的宽度，`Tip::tipend`
   记着 TikZ 的尖端离写下的端点多远；轮廓仍按这一点摆放，交点落在端点之前 `.5b`。
-- `geom::head_len` 与 `geom::ARROW_HEAD_HALF` 现在是**默认那一支**的两个数（`Triangle`，
-  `6 + 2w` 长、`0.84` 宽）。它们留在 `geom` 的理由没变：那是"箭头长什么样"，不是某个出口
-  的事。
+- `geom::head_len` 与 `geom::ARROW_HEAD_HALF` 是**默认那一支**的两个数：轮廓走
+  `TipKind::Triangle` 那一段，比例是这门语言自己的（`6 + 2w` 长、`0.84` 倍宽，顶角 45.6°），
+  与命名的 `Triangle` 不是一回事。它们留在 `geom` 的理由没变：那是"默认的箭头长什么样"，不是
+  某个出口的事。
 - 每支画得出墨的尖都把路径裁短（`compile/decorate.rs` 的 `shortened`）：按自己那一段退
   （`Tip::shorten`），点的位置也按它自己的墨另算（`Tip::lead`）。实心的尖退到轮廓刚好包住线宽
   的那一处，链尾退得更深，见 §3.1「箭头样式」。

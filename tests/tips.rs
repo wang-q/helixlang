@@ -138,6 +138,28 @@ fn the_default_head_is_the_triangle_this_language_always_drew() {
 }
 
 #[test]
+fn the_default_head_is_not_the_triangle_the_library_names() {
+    // 同一段轮廓，两套比例。`end` 是 `6 + 2w` 长、`0.84` 倍宽，顶角
+    // `2·atan(0.42)`；`Triangle` 是库里 `angle=60:2.7pt 3.6` 那一次走，顶角 60°。
+    // 合成一支会换掉每一张画了裸 `arrow=end` 的图，判过不合并（`docs/DESIGN.md`
+    // 的「默认那一支」）；这一条把两套数都钉住，免得以后悄悄漂。
+    let plain = helixlang::Tip::head(1.0);
+    let named = style("arrow=\"-Triangle\"").heads.end[0];
+    let apex = |t: &helixlang::Tip| 2.0 * (0.5 * t.width / t.length).atan().to_degrees();
+    assert!((apex(&plain) - 45.56).abs() < 0.05, "end: {}", apex(&plain));
+    assert!(
+        (apex(&named) - 60.0).abs() < 0.05,
+        "Triangle: {}",
+        apex(&named)
+    );
+    assert!((plain.length - 8.0).abs() < 1e-4 && (plain.width - 6.72).abs() < 1e-4);
+    assert!((named.length - 8.05).abs() < 0.01 && (named.width - 9.29).abs() < 0.01);
+    assert_eq!(plain.kind, named.kind, "one outline, two proportions");
+    // 默认那支的宽跟着长走（`width_of`），`Triangle` 的宽由 `angle` 那一次走定下。
+    assert!(plain.width_of > 0.0 && named.width_of == 0.0);
+}
+
+#[test]
 fn a_quoted_spec_says_which_ends_and_which_shape() {
     let s = style("arrow=\"-Stealth\"");
     assert_eq!(s.arrow, Arrow::End);

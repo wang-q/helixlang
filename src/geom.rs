@@ -23,15 +23,18 @@ const EASE_STEPS: usize = 48;
 /// the step never enters length or position.
 const CUBIC_PROBE: f32 = 0.01;
 
-/// Half the width of an arrow head, as a fraction of its length.
+/// Half the width of the default head, as a fraction of its length.
 ///
-/// A head shape has two numbers, this one and [`head_len`]; both backends read
-/// them from here. `0.42` was chosen when the first renderer was written — the
-/// one looked at most often — not a number a spec dictates.
+/// A head shape has two numbers, this one and [`head_len`], and since every
+/// named tip is sized by its library declaration they now belong to the one
+/// head that has no name: `arrow=end`, made by [`crate::ir::Tip::head`]. The
+/// `0.42` was chosen when the first renderer was written — the one looked at
+/// most often — not a number a spec dictates.
 pub const ARROW_HEAD_HALF: f32 = 0.42;
 
-/// How long an arrow head is on a stroke of this width: `6 + 2·width`, a little
-/// longer than the stroke is wide so the head still reads on a thick line.
+/// How long the default head is on a stroke of this width: `6 + 2·width`, a
+/// little longer than the stroke is wide so the head still reads on a thick
+/// line.
 pub fn head_len(width: f32) -> f32 {
     6.0 + 2.0 * width
 }
@@ -93,9 +96,10 @@ pub struct Hit {
 
 /// One end of an open path, ready for an arrow head.
 ///
-/// Source coordinates, y up, like every point in the IR. The size of the head
-/// is not here — it comes from the stroke width through [`head_len`], and the
-/// half width is [`ARROW_HEAD_HALF`].
+/// Source coordinates, y up, like every point in the IR. Only the point and the
+/// heading are here: how big the head is belongs to the tip
+/// ([`crate::ir::Tip::length`], [`crate::ir::Tip::width`]), and the default
+/// head takes its two numbers from [`head_len`] and [`ARROW_HEAD_HALF`].
 #[derive(Clone, Copy, Debug)]
 pub struct End {
     /// The point the head points at.
