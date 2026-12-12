@@ -1,0 +1,345 @@
+//! Reading the keys off a statement, and the list of every name the language
+//! accepts.
+//!
+//! `Keys` is a cursor over the key list: `take` removes what it returns, so a
+//! repeat of a key is a style overriding a statement rather than an unknown key.
+//! The type itself is in `style.rs` with the struct's fields; inherent methods
+//! need no import, so this module depends on `style` and nothing depends back.
+
+use super::*;
+
+/// Every key the language accepts, for the "did you mean" hint.
+///
+/// `report_leftovers` also uses this to tell a real key on the wrong statement
+/// ("键 X 不能用在这条语句上") from a typo ("未知的键 X，是不是 Y？"). A key
+/// that is accepted somewhere but absent here gets the wrong message and can
+/// even pick a bogus neighbour, so the list has to cover every reader, including
+/// the ones in `node_in` and the loops that drop shape keys after reading them.
+pub const KEY_NAMES: [&str; 97] = [
+    "stroke",
+    "fill",
+    "pattern",
+    "patterncolor",
+    "shading",
+    "width",
+    "dash",
+    "arrow",
+    "tips",
+    "cap",
+    "join",
+    "miterlimit",
+    "double",
+    "core",
+    "centers",
+    "shadeangle",
+    "fillrule",
+    "opacity",
+    "anchor",
+    "valign",
+    "size",
+    "color",
+    "mono",
+    "name",
+    "style",
+    "at",
+    "rotate",
+    "borderrotate",
+    "scale",
+    "shape",
+    "corner",
+    "gap",
+    "phase",
+    "depth",
+    "mode",
+    "support",
+    "inline",
+    "display",
+    "sloped",
+    "upsidedown",
+    "above",
+    "below",
+    "pad",
+    "fit",
+    "bg",
+    "inset",
+    "text",
+    "math",
+    "font",
+    "align",
+    "cut",
+    "face",
+    "textwidth",
+    "textheight",
+    "textdepth",
+    "lower",
+    "lowermath",
+    "lowerfont",
+    "lowercut",
+    "lowerface",
+    "lowercolor",
+    "min",
+    "minw",
+    "minh",
+    "outersep",
+    "split",
+    "wave",
+    "zigzag",
+    "angle",
+    "out",
+    "in",
+    "looseness",
+    "outloose",
+    "inloose",
+    "mindist",
+    "apex",
+    "bendpos",
+    "height",
+    "dashphase",
+    "dashexpand",
+    "clip",
+    "label",
+    "labelmath",
+    "labeldistance",
+    "pin",
+    "pinmath",
+    "pindistance",
+    "pinedge",
+    "snake",
+    "prelength",
+    "shorten",
+    "shadow",
+    "shadowscale",
+    "fading",
+    "fadingangle",
+    "draw",
+    "absolute",
+];
+
+impl Keys {
+    pub(super) fn new(items: Vec<Key>) -> Self {
+        let wrote_ink = items.iter().any(|k| {
+            matches!(
+                k.name.as_str(),
+                "stroke" | "fill" | "pattern" | "style" | "text" | "math"
+            )
+        });
+        Self { items, wrote_ink }
+    }
+    /// Removes every entry with this name and returns the first, so a key can be
+    /// repeated by a style without the copy showing up as "unknown key". First
+    /// wins, which is what makes statement keys override a referenced style.
+    /// A bare flag, e.g. `inline` in `math … inline;`.
+    ///
+    /// A flag written with a value (`inline=true`) is worth naming: every other
+    /// key here takes `name=value`, so the habit is easy to fall into.
+    pub(super) fn flag(&mut self, name: &str, diags: &mut Vec<Diag>) -> bool {
+        let Some(k) = self.take(name) else {
+            return false;
+        };
+        if k.value.is_some() {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: format!("`{name}` 是裸标志，不写值"),
+            });
+        }
+        true
+    }
+    pub(super) fn take(&mut self, name: &str) -> Option<Key> {
+        let mut found = None;
+        self.items.retain(|k| {
+            if k.name != name {
+                return true;
+            }
+            if found.is_none() {
+                found = Some(k.clone());
+            }
+            false
+        });
+        found
+    }
+    /// Every key with one of these names, in the order they were written.
+    ///
+    /// `label`, `labelmath`, `pin` and `pinmath` say four things about one
+    /// statement and TikZ adds them in the order given (`\node[...]` with three
+    /// `pin=` options draws three pins in that order), so they cannot be taken
+    /// one name at a time: taking all `label`s first and all `pin`s after would
+    /// reorder the picture.
+    pub(super) fn marks(&mut self, names: &[&str]) -> Vec<Key> {
+        let mut found = Vec::new();
+        self.items.retain(|k| {
+            if names.contains(&k.name.as_str()) {
+                found.push(k.clone());
+                false
+            } else {
+                true
+            }
+        });
+        found
+    }
+    pub(super) fn num(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<f32> {
+        let k = self.take(name)?;
+        match k.value {
+            Some(Value::Num(n)) => Some(n as f32),
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("键 `{name}` 要一个数"),
+                });
+                None
+            }
+        }
+    }
+    pub(super) fn coord(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<Coord> {
+        let k = self.take(name)?;
+        match k.value {
+            Some(Value::Coord(c)) => Some(c),
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("键 `{name}` 要一个坐标"),
+                });
+                None
+            }
+        }
+    }
+    /// `size=`: a width and a height, or one number for both.
+    pub(super) fn pair(
+        &mut self,
+        name: &str,
+        diags: &mut Vec<Diag>,
+    ) -> Option<(f32, f32)> {
+        let k = self.take(name)?;
+        match k.value {
+            Some(Value::Num(n)) => Some((n as f32, n as f32)),
+            Some(Value::Pair(a, b)) => Some((a, b)),
+            Some(Value::Coord(Coord::Abs(a, b))) => Some((a, b)),
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("键 `{name}` 要一个数，或一对 `(宽, 高)`"),
+                });
+                None
+            }
+        }
+    }
+    pub(super) fn color(
+        &mut self,
+        name: &str,
+        diags: &mut Vec<Diag>,
+    ) -> Option<Option<Rgba>> {
+        let k = self.take(name)?;
+        color_of(&k, diags)
+    }
+    /// `face=` on the words inside a shape: which of the three faces sets them.
+    ///
+    /// TikZ says this in a style — `font=\itshape` for a box that quotes a book,
+    /// `font=\ttfamily` for one that quotes a machine. A shape here has no font
+    /// of its own, so the face is a key, and the words are the ones
+    /// `Face::word` prints.
+    pub(super) fn face(&mut self, diags: &mut Vec<Diag>) -> Face {
+        match self.face_named("face", diags) {
+            Some(face) => face,
+            // `mono` is the older spelling: a bare flag, from when there were
+            // two faces and the second one only ever meant "digits that line
+            // up". It still reads as `face=mono`, because every figure and
+            // every table written before `face=` uses it.
+            None if self.flag("mono", diags) => Face::Mono,
+            None => Face::Ui,
+        }
+    }
+    /// `face=` (or `lowerface=`) when it is written, `None` when it is not — the
+    /// lower half of a split node keeps the upper half's face unless it says.
+    pub(super) fn face_named(
+        &mut self,
+        name: &str,
+        diags: &mut Vec<Diag>,
+    ) -> Option<Face> {
+        let k = self.take(name)?;
+        match &k.value {
+            Some(Value::Ident(word)) => Some(match Face::from_word(word) {
+                Some(face) => face,
+                None => {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: format!("`{name}=` 收 `sans` `mono` `serif`"),
+                    });
+                    Face::Ui
+                }
+            }),
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("`{name}=` 要一个词：`sans` `mono` `serif`"),
+                });
+                Some(Face::Ui)
+            }
+        }
+    }
+    /// `cut=` on a shape's words: which of the four faces of the family sets
+    /// them. One reader for the shape's own text and for the labels hung on it,
+    /// so `cut=italic` reaches both or neither.
+    pub(super) fn cut(&mut self, diags: &mut Vec<Diag>) -> Cut {
+        self.cut_named("cut", diags).unwrap_or(Cut::Plain)
+    }
+    /// `cut=` (or `lowercut=`) when it is written: the lower half of a split
+    /// node keeps the upper half's cut unless it says otherwise.
+    pub(super) fn cut_named(
+        &mut self,
+        name: &str,
+        diags: &mut Vec<Diag>,
+    ) -> Option<Cut> {
+        let k = self.take(name)?;
+        let word = match &k.value {
+            Some(Value::Ident(word)) => Cut::from_word(word),
+            _ => None,
+        };
+        match word {
+            Some(cut) => Some(cut),
+            None => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("`{name}=` 收 `plain` `bold` `italic` `bold-italic`"),
+                });
+                Some(Cut::Plain)
+            }
+        }
+    }
+    /// `mode=` for `tree`: which axis carries the information.
+    pub(super) fn mode(&mut self, diags: &mut Vec<Diag>) -> crate::tree::Mode {
+        use crate::tree::Mode;
+        let Some(k) = self.take("mode") else {
+            return Mode::Phylogram;
+        };
+        match k.value {
+            Some(Value::Ident(name)) => match name.as_str() {
+                "phylogram" => Mode::Phylogram,
+                "cladogram" => Mode::Cladogram,
+                _ => {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: format!(
+                            "`mode={name}` 不认识，只有 `phylogram` `cladogram`"
+                        ),
+                    });
+                    Mode::Phylogram
+                }
+            },
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`mode=` 要 `phylogram` 或 `cladogram`".to_string(),
+                });
+                Mode::Phylogram
+            }
+        }
+    }
+}
