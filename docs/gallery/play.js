@@ -211,8 +211,13 @@
 
   /* ---------- deep link: play.html#coordinates-01 ---------- */
 
+  function hashId() {
+    var h = (location.hash || "").replace("#", "");
+    return h.indexOf("play/") === 0 ? h.slice(5) : "";
+  }
+
   function codeFromHash() {
-    var id = (location.hash || "").replace("#", "");
+    var id = hashId();
     if (!id || !window.HELIX_DATA) return null;
     var pages = window.HELIX_DATA.pages || [];
     for (var i = 0; i < pages.length; i++) {
@@ -279,9 +284,26 @@
     window.setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   });
 
+  function reveal() {
+    var host = document.getElementById("play");
+    if (host) host.scrollIntoView({ block: "start" });
+  }
+
   var linked = codeFromHash();
   srcEl.value = linked || DEFAULT_SRC;
-  if (linked) document.title = "在线编译 · " + location.hash.replace("#", "");
   syncGutter();
-  load();
+  if (linked) reveal();
+
+  // The compiler is 1.7 MB compressed: let the gallery paint first, then stream.
+  window.setTimeout(load, 260);
+
+  // A card's "编辑器" link points at #play/<fig id>: same page, no navigation.
+  window.addEventListener("hashchange", function () {
+    var code = codeFromHash();
+    if (!code) return;
+    srcEl.value = code;
+    syncGutter();
+    reveal();
+    compile();
+  });
 })();

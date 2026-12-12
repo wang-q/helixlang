@@ -102,7 +102,7 @@
         '<div class="card-h">' +
           '<span class="name">' + esc(fig.label) + "</span>" +
           '<span class="stmts">' + esc(stmts) + "</span>" +
-          '<a class="open" href="play.html#' + esc(fig.id) + '">编辑器</a>' +
+          '<a class="open" href="#play/' + esc(fig.id) + '">编辑器</a>' +
         "</div>" +
         '<div class="split">' +
           '<pre class="code"><code>' + lines.join("") + "</code></pre>" +
@@ -229,11 +229,15 @@
   var hash = (location.hash || "").replace("#", "");
   var parts = hash.split("/");
   var want = parts[0];
-  state.slug = want && (want === "all" || figsOf(want).length) ? want : DATA.pages[0].slug;
+  // #play/<fig id> belongs to the editor, not to the tabs.
+  var toEditor = want === "play";
+  state.slug = !toEditor && want && (want === "all" || figsOf(want).length)
+    ? want
+    : DATA.pages[0].slug;
   render();
 
   // #paths/paths-47 lands on one figure -- handy for pointing at one example.
-  if (parts[1]) {
+  if (!toEditor && parts[1]) {
     var target = document.getElementById(parts[1]);
     if (target) {
       target.classList.add("target");
