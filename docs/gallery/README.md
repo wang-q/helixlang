@@ -55,3 +55,25 @@ https://<你的账号>.github.io/helixlang-gallery/
 | L2 | 全部 141 组行级联动 | 未做，需要编译器输出 sidecar 映射 |
 
 L1 与 L2 的前提见 `../画廊与教程-实现计划.md` 的 §4。
+
+## 在线编译（play.html）
+
+`play.html` 在浏览器里把 `.hxs` 编成 SVG：`hxswasm.wasm` 用 `WebAssembly.instantiate` 加载，
+没有后端，代码不出本机。ABI 是三个 C 函数——`hxs_alloc` / `hxs_compile` / `hxs_free`，
+返回值是 `[u32 长度][UTF-8 JSON]`，约定写在生成它的 `wasm/src/lib.rs` 里。
+
+- 体积 4.7 MB（gzip 后 1.7 MB），进页面即开始加载，之后全在本地跑。实测：一行的小图 0.12 ms，
+  `docs/tutorials/01` 那张大图 5.2 ms，所以每敲一个字都能重画，不必按按钮。
+- 模块带着 wasm-bindgen 的导入（`__wbindgen_placeholder__` 等，由依赖树里的 js-sys / web-sys
+  带进来），而 ABI 本身是纯 C。`play.js` 用两个存根命名空间糊过去——那些导入只服务于 JS
+  互操作路径，这个 ABI 不走。真走到会抛异常并在页面上报出来，不会静默出错。
+- `$变量` 不会被替换（传的是 `Vars::new()`），会按字面量画出来。
+- 从画廊的任意卡片点「编辑器」可以带着那张图的代码进来：`play.html#<fig id>`。
+
+重新生成 wasm（那个工程不在本仓库内）：
+
+```console
+$ cd <wasm 工程>
+$ cargo build --release --target wasm32-unknown-unknown
+$ cp target/wasm32-unknown-unknown/release/hxswasm.wasm <repo>/docs/gallery/hxswasm.wasm
+```

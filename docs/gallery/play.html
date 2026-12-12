@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HelixLang 在线编译</title>
+<meta name="description" content="在浏览器里把 .hxs 编成 SVG：编译器是 WebAssembly，没有后端，图不上传。">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="play.css">
+</head>
+<body class="play">
+
+<header class="masthead">
+  <h1>HelixLang 在线编译</h1>
+  <p class="lede">左边改代码，右边立刻出图。编译器是这个页面加载的 <code>hxswasm.wasm</code>，
+     跑在浏览器里——没有后端，代码不会离开这台机器。</p>
+</header>
+
+<div class="bar">
+  <span class="status busy" id="status" role="status">准备中…</span>
+  <span class="from" id="from"></span>
+  <span class="spacer"></span>
+  <button type="button" id="copy">复制 SVG</button>
+  <button type="button" id="download">下载 SVG</button>
+  <a class="back" href="index.html">← 回画廊</a>
+</div>
+
+<main class="play-main">
+  <section class="pane editor">
+    <div class="gutter" id="gutter" aria-hidden="true"></div>
+    <textarea id="src" spellcheck="false" wrap="off" autocomplete="off"
+      aria-label="HelixLang 源码"></textarea>
+  </section>
+  <section class="pane preview">
+    <div class="fig-box" id="fig"></div>
+    <p class="info" id="info"></p>
+  </section>
+</main>
+
+<ul class="diags" id="diags" hidden></ul>
+
+<div class="fatal" id="fatal" hidden></div>
+
+<footer>
+  <p>快捷键 <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 立即编译。<code>$变量</code> 不会被替换——这里没有外部数据，
+     它按字面量画出来。字体只带内置子集（中英文字形齐全，生僻字按 1 em 估宽）。</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="play.js"></script>
+</body>
+</html>

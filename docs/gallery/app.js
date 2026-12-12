@@ -102,6 +102,7 @@
         '<div class="card-h">' +
           '<span class="name">' + esc(fig.label) + "</span>" +
           '<span class="stmts">' + esc(stmts) + "</span>" +
+          '<a class="open" href="play.html#' + esc(fig.id) + '">编辑器</a>' +
         "</div>" +
         '<div class="split">' +
           '<pre class="code"><code>' + lines.join("") + "</code></pre>" +
