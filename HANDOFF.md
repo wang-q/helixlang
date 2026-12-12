@@ -6,8 +6,9 @@
 按的是另一套数：96 dpi 的 `1pt = 4/3`，比 `PT` 小 1.5875 倍，而 `ClassicalRight` 与
 `CmRight` 两支本来就用 `PT`。这轮整张表乘 `PT ÷ (4/3)`，十三支平齐，连同 `>>` 那个间隔。
 语法在 `HELIXLANG.md` §2.1「数字」那一条，理由与 PGF、CeTZ 的做法在 `DESIGN.md`
-「度量：六十像素一厘米」。金样跟着重出：`docs/topics/arrows.md` 与 `nodes.md`，
-`docs/tutorials/` 三张 PNG（01、02、04）。
+「度量：六十像素一厘米」。金样跟着重出：`docs/topics/arrows.md` 与 `nodes.md` 变了；
+`docs/tutorials/` 三张 PNG 重出过而字节没变，那里的箭头走 `Tip::head`（`geom::head_len` 是
+`6 + 2w`），不查这张表。
 
 这一份只写会变的：停在哪、还差什么、下一轮先做哪一件。能画什么看 `docs/HELIXLANG.md`，
 取舍的理由与十二份的分界看 `docs/DESIGN.md`，手册 13–17 章逐例的账看
