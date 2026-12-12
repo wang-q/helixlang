@@ -1,47 +1,44 @@
 # 交接
 
-截至 2026-12-12。这一轮做 **0.1.0 的发布准备**，没有发版：`cargo release` 由用户自己跑。
+截至 2026-12-12。**0.1.0 已发出**（`9a205b2` 的 `v0.1.0`）：GitHub Release 三个二进制、
+crates.io（18:10，MIT，lib + `hxs`，1.7 MB）、docs.rs 构建成功。之后没有新 tag。
 
-- 两次审核（文档、代码）之后，补齐了发版需要的骨架：`Cargo.toml` 的 `repository` /
-  `homepage` / `documentation`，`release.toml`（照 `clmd` / `nwr` / `pgr` 的写法），
-  `CHANGELOG.md` 的空 `## Unreleased - ReleaseDate` 段，README 的 Installation 与
-  「As a library」两节。
-- 代码审核里能修的已修：`each` 循环变量的字节切片、`#` 后非 ASCII 的十六进制色、
-  数字字面量的 `f32` 溢出、`decimals=` / `fixed=` / `pad=` 的上限、`wave=` 的采样上限、
-  `arc` 的半径、`wedge` 的 `inner=`、`font=` 的字号、Newick 未收尾的引号/注释与负枝长、
-  只带 `\r` 行尾的 TSV、SVG 里的控制字符、`Diag` 实现 `Error`、`math` 报错的中文前缀。
-  每条都有测试。
-- 文档与代码对不上的地方一并改了：`STATEMENTS` 补 `ellipse`，`KEY_NAMES` 补
-  `amp` / `aspect` / `through` / `take` / `format`，`13-code-size.md` 的 03b 记数，
-  `topics/README.md` 的「十几段」，`HELIXLANG.md` §2.3 的编号，`design/README.md` 的
-  07/08 缺号，`.gitignore` 指向的 `docs/REFERENCE.md`。
-- 验收：`cargo fmt --check`、`cargo clippy --all-targets`（零警告；Windows 增量锁的
-  `os error 5` 是环境噪音）、`cargo test` 81 个 suite、1224 passed、`cargo doc --no-deps`
-  无警告、`cargo package --offline` 通过。
-- CI 补上了，照 `necom` / `freecell` 的写法：`build.yml`（三平台 `cargo test`、
-  `cargo package`、MSRV 1.97.1），`publish.yml`（推 `v*` tag → 三个平台的
-  `hxs` 二进制，Linux 走 zigbuild glibc 2.17，Windows 走静态 CRT，macOS 钉 `macos-26` +
-  `aarch64-apple-darwin`），`codecov.yml`（push `main` 时 tarpaulin 上传，`CODECOV_TOKEN`
-  已由用户加好），`dependabot.yml`（每周把 cargo 与 actions 各并一条 PR）。README 加了
-  三个 badge。
-  lint（fmt / clippy / rustdoc）**从 CI 里拿掉了**：`4605ecd` 第一次跑，runner 的 `stable`
-  比本地 1.97.1 新，clippy 报出本地没有的警告，判的是工具链而不是改动；这三样只在提交前
-  手工跑。第一次推到 GitHub 后要看 `msrv`、`codecov` 与 `publish` 的资产名是否如预期。
-- `tips::shortening` 改成了 `pub`：兄弟仓 `helixplay` 的 `docs/DEBT.md` D1 要的就是这个口子，
-  渲染端按同一个和把箭头尖放回原路径末端，不必在那边抄一份 `cut_of`。`tests/tips.rs` 加了
-  一条从 crate 外读它、并与 SVG 里线的端点对账的测试。那边删 `cut_of`、跑 `--stills` 对账
-  是另一件事，没动。
+- 0.1.0 之后合并进来两件：PR #2 `feat/gallery`（`docs/gallery/`，141 组「代码 + 图」的
+  静态浏览页，`data.js` 由 `docs/gallery/tools/gallery.py` 从 `docs/topics/*.md` 抽，
+  Markdown 仍是唯一真相；README 改版加 hero / pipeline 两张 SVG 与 `README.zh-CN.md`），
+  与 PR #1（dependabot 的 actions 组）。
+- CI 四个文件，照 `necom` / `freecell`：`build.yml`（三平台 `cargo test`、`cargo package`、
+  MSRV = `rust-version` 1.97.1）、`publish.yml`（`v*` tag → 先跑测试再传三平台 `hxs`；
+  Linux zigbuild glibc 2.17、Windows 静态 CRT、macOS 钉 `macos-26` +
+  `aarch64-apple-darwin`，0.1.0 那次端到端跑通）、`codecov.yml`（push `main` 跑 tarpaulin，
+  `--follow-exec` 才量得到 `tests/cli.rs` 的子进程）、`dependabot.yml`（每周 cargo 与
+  actions 各一条 PR）。lint（fmt / clippy / rustdoc）**不进 CI**：`4605ecd` 第一次跑，
+  runner 的 `stable` 比本地 1.97.1 新，报的是本地不存在的 lint，判的是工具链；这三样按
+  「必须遵守」在提交前手工跑。
+- `tips::shortening` 改成 `pub`（`2622f69`），是 `helixplay` 的 `docs/DEBT.md` D1 要的口子，
+  那边已核对过。`tests/tips.rs` 有一条从 crate 外读它、与 SVG 里线的端点对账的测试。
+  这条记在 `CHANGELOG.md` 的 `Unreleased`，不在 0.1.0 段：`git tag --contains 2622f69` 为空。
 
 ## 还差什么
 
-发版本身：版本号、tag、推送，按用户自己的流程走。审核里判定「先不做」的三条留在代码里：
+- **画廊没上线**：`https://wang-q.github.io/helixlang/gallery/` 仍是 404，仓库里没有 Pages
+  的 workflow，`docs/gallery/README.md` 写的是手工 `git init` 推到 gh-pages 那条老路。
+- `gallery.py --check` 在代码块数与图数不等时返回非零，可以挂 CI，还没挂。
+- GitHub Release `v0.1.0` 的 body 是空的，`CHANGELOG.md` 的 0.1.0 段可以贴上去。
+- crates.io 与 docs.rs 上的 README 是 0.1.0 打包那份，改版要等下一次发版才跟得上。
+- `codecov.yml` 本地验不了（tarpaulin 只跑 Linux，本机没 docker），第一次 push `main`
+  时看那一格；`msrv` job 也还没在 GHA 上跑过。
+- `tools/svg-pdf` 是独立 crate，不在 CI 里。
 
-- 递归下降没有深度上限：几百 KB 的 `group {` / `((((` 会把栈撑爆，报 abort 而不是 `Diag`。
-- `svg::to_svg` 遇到排不出的公式会静默跳过那一块（`compile` 阶段已经排过一次，实际很难触发）。
-- 库的公开面还宽：`parse::Atom`、`parse::nearest`、`calc` 的内部类型都在 `pub` 里，
-  0.1.0 之后收窄算破坏性改动。
+审核里判「先不做」的三条仍在：递归下降没有深度上限（几百 KB 的 `group {` 会把栈撑爆，
+报 abort 而不是 `Diag`）；`svg::to_svg` 遇到排不出的公式静默跳过那一块；库的公开面还宽
+（`parse::Atom`、`parse::nearest`、`calc` 的内部类型），0.1.0 之后收窄算破坏性改动。
+`text` 的 `size=0` 是「不画」（`net` 靠它把字号乘成零），负数不单独报错，保持原样。
 
-`text` 语句的 `size=0` 是「不画」（`net` 靠它把字号乘成零），负数没有单独报错，保持原样。
+## 下一轮先做
+
+把画廊挂上线：Pages 的源设成 `docs/`（或补一个 workflow），顺手把 `gallery.py --check`
+放进去，别让 `data.js` 和 `docs/topics/` 悄悄走散。
 
 ## 判过的，别再开
 
@@ -51,4 +48,5 @@
 ## 材料
 
 发布约定照 `clmd` / `nwr` / `pgr`：`release.toml` 的四条替换、`v0.1.0` 这样的 tag、
-`README.md` 里的 `Current release:` 一行、`CHANGELOG.md` 的 `Unreleased` / `ReleaseDate` 两个记号。
+`README.md` 里的 `Current release:` 一行、`CHANGELOG.md` 的 `Unreleased` / `ReleaseDate`
+两个记号。
