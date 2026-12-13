@@ -163,6 +163,19 @@ fn a_pdf_flag_writes_one_page() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// A `.pdf` destination selects the same writer as `--pdf`.
+#[test]
+fn a_pdf_extension_selects_the_pdf_writer() {
+    let dir = scratch("pdf-extension");
+    fs::write(dir.join("fig.hxs"), GOOD).unwrap();
+
+    let out = run(&dir, &["fig.hxs", "-o", "fig.pdf"]);
+    assert!(out.status.success(), "{out:?}");
+    let bytes = fs::read(dir.join("fig.pdf")).unwrap();
+    assert!(bytes.starts_with(b"%PDF-"), "写的要是 PDF");
+    let _ = fs::remove_dir_all(&dir);
+}
+
 /// `--pdf` 不能悄悄写出一份 SVG。
 #[test]
 fn a_pdf_flag_with_an_svg_name_is_an_error() {
