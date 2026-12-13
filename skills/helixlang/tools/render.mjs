@@ -114,6 +114,10 @@ function parseArgs(argv) {
   let json = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
+    if (['-o', '--out', '--wasm'].includes(a) &&
+        (argv[i + 1] === undefined || argv[i + 1].startsWith('--') || argv[i + 1] === '-o')) {
+      fail(`选项 ${a} 缺少参数值`);
+    }
     if (a === '-o' || a === '--out') out = argv[++i];
     else if (a === '--wasm') wasm = argv[++i];
     else if (a === '--json') json = true;

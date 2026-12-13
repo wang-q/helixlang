@@ -216,6 +216,10 @@ function parseArgs(argv) {
   const opts = { inputs: [], out: null, scale: 2, browser: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
+    if (['-o', '--out', '--scale', '--browser'].includes(a) &&
+        (argv[i + 1] === undefined || argv[i + 1].startsWith('--') || argv[i + 1] === '-o')) {
+      die(`选项 ${a} 缺少参数值`);
+    }
     if (a === '-o' || a === '--out') opts.out = argv[++i];
     else if (a === '--scale') opts.scale = Number(argv[++i]);
     else if (a === '--browser') opts.browser = argv[++i];
@@ -224,7 +228,7 @@ function parseArgs(argv) {
   }
   if (!opts.inputs.length) die('用法：node tools/shot.mjs <fig.svg|fig.hxs>… [-o out.png] [--scale 2] [--browser 路径]');
   if (opts.out && opts.inputs.length > 1) die('-o 只能配一个输入');
-  if (!(opts.scale > 0)) die('--scale 要一个正数');
+  if (!Number.isFinite(opts.scale) || !(opts.scale > 0)) die('--scale 要一个有限正数');
   return opts;
 }
 
