@@ -1101,7 +1101,7 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
   上面）：收集阶段反复扫描点、交点、命名形状和命名路径，直到名字表不再变化。
 - **路径名是另一张表**：`line` / `curve` / `spline` / `bend` / `parabola` / `brace` / `arc` 上的
   `name=` 给那条 **路径**取名，坐标写 `(名字, t)` 就能取上面的点（§3.1）。路径名与位置名不共用名字空间——
-  `point`、`rect`、`circle`、`ellipse`、`group` 的名字都在位置表里，因此形状与路径也可以同名：
+  `point`、`meet`、`rect`、`circle`、`ellipse`、`group` 的名字都在位置表里，因此形状与路径也可以同名：
   `rect … name=x` 与 `line … name=x` 可并存，`(x.north)` 取形状、`(x, 0.5)` 取路径。两张表一起收，
   同样可以向后写：路径的端点可以是写在下面的命名点，`(名字, t)` 也可以出现在路径上面。
   路径表内重名报错，不能让第二条路径覆盖第一条。
