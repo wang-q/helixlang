@@ -1,12 +1,13 @@
-//! 一条语句装几条子路径：`paths { … }`（`docs/HELIXLANG.md` §2.2，`DESIGN.md`
-//! 的「一条语句，几条子路径」）。
+//! Several subpaths in one statement: `paths { … }` (`docs/HELIXLANG.md` §2.2
+//! and `DESIGN.md`, “one statement, several subpaths”).
 //!
-//! TikZ 的一句 `\draw` 里可以再给一个坐标，从那里另起一段（move-to，
-//! `pgfmanual-en-tikz-paths.tex:174`），描边与填充仍按**一条**路径算：填充只填一次，
-//! 两支子路径相交的那一弯不会更深一层。这一份钉着的就是那一条——单条路径的语句各管各的
-//! 面，`paths` 是一个面。三处细节各有自己的理由：里头的语句不带键（样式是整条路径的）、
-//! `arrow=` 与 `zigzag` 不收（一个端点、一条走法），圆与弧变成 PGF 本来就会变成的几段三次
-//! （`pgfcorepathconstruct.code.tex:302-330`、`:861-880`）。
+//! TikZ lets another coordinate inside one `\draw` start a new subpath (move-to,
+//! `pgfmanual-en-tikz-paths.tex:174`), while stroke and fill still belong to one
+//! path. This file pins down that single fill: intersecting subpaths do not
+//! darken each other. Geometry keys stay with each subpath; style keys belong
+//! outside. `arrow=` and `zigzag` are refused because the compound has no single
+//! pair of ends or continuous walk. Circles and arcs become PGF's cubic pieces
+//! (`pgfcorepathconstruct.code.tex:302-330`, `:861-880`).
 
 use helixlang::{Item, Seg, compile, svg};
 
@@ -122,6 +123,29 @@ fn an_arc_comes_out_as_the_quarters_pgf_would_send() {
     // 圆是一整圈：四段。
     let fig = ok("paths fill=#ff0000 { circle (0, 0) r=40; };");
     assert_eq!(subpaths(&fig)[0].segs.len(), 4);
+}
+
+#[test]
+fn a_sized_ellipse_can_be_a_subpath() {
+    let fig = ok("paths stroke=#ff0000 { ellipse (0, 0) size=(80, 40); };");
+    let subs = subpaths(&fig);
+    assert_eq!(subs.len(), 1);
+    assert!(subs[0].closed);
+    assert_eq!(subs[0].segs.len(), 4, "椭圆由四段三次曲线组成");
+}
+
+#[test]
+fn a_rounded_rectangle_can_be_a_subpath() {
+    let fig = ok("paths stroke=#ff0000 { rect (0, 0) size=(80, 40) corner=5; };");
+    let subs = subpaths(&fig);
+    assert_eq!(subs.len(), 1);
+    assert!(subs[0].closed);
+    assert!(
+        subs[0]
+            .segs
+            .iter()
+            .any(|seg| matches!(seg, Seg::Curve { .. }))
+    );
 }
 
 #[test]

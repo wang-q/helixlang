@@ -1161,6 +1161,21 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     }
 }
 
+/// Keys that change a path body's geometry rather than the shared path style.
+/// A `paths` statement keeps every body's geometry but draws all of it with one
+/// paint and one set of line effects.
+const PATH_GEOMETRY_KEYS: [&str; 9] = [
+    "size",
+    "anchor",
+    "fit",
+    "pad",
+    "shape",
+    "corner",
+    "borderrotate",
+    "rotate",
+    "wave",
+];
+
 impl Compiler {
     /// One key, read through `style=` chains, without a word about a bad value.
     pub(super) fn num_in(&self, keys: &[Key], name: &str, depth: usize) -> Option<f32> {
@@ -1323,15 +1338,23 @@ impl Compiler {
     /// Builds a key list, splicing the referenced styles in at the end so this
     /// statement's own keys win: `take` always finds the first match.
     pub(super) fn keys(&mut self, items: Vec<Key>) -> Keys {
-        if self.held.is_some() && !items.is_empty() {
-            let first = &items[0];
-            self.diags.push(Diag {
-                line: first.line,
-                col: first.col,
-                msg: "`paths` 里的一句只写形状与坐标：样式写在 `paths` 上，它管整条路径"
-                    .into(),
-            });
-            return Keys::new(Vec::new());
+        if self.held.is_some() {
+            let mut keys = Keys::new(items);
+            if let Some(first) = keys
+                .items
+                .iter()
+                .find(|key| !PATH_GEOMETRY_KEYS.contains(&key.name.as_str()))
+            {
+                self.diags.push(Diag {
+                    line: first.line,
+                    col: first.col,
+                    msg: "`paths` 里的一句只写形状、坐标和几何键：样式写在 `paths` 上，它管整条路径"
+                        .into(),
+                });
+                keys.items
+                    .retain(|key| PATH_GEOMETRY_KEYS.contains(&key.name.as_str()));
+            }
+            return keys;
         }
         let mut keys = Keys::new(items);
         self.expand_style(&mut keys, 0);
