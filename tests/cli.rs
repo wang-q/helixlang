@@ -46,6 +46,22 @@ fn a_batch_writes_one_file_per_input() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// Without `-o`, each input keeps its own directory as the output location.
+#[test]
+fn a_batch_defaults_to_each_source_directory() {
+    let dir = scratch("default-output");
+    fs::create_dir_all(dir.join("a")).unwrap();
+    fs::create_dir_all(dir.join("b")).unwrap();
+    fs::write(dir.join("a/one.hxs"), GOOD).unwrap();
+    fs::write(dir.join("b/two.hxs"), GOOD).unwrap();
+
+    let out = run(&dir, &["a/one.hxs", "b/two.hxs"]);
+    assert!(out.status.success(), "默认位置按源文件分开：{out:?}");
+    assert!(dir.join("a/one.svg").is_file());
+    assert!(dir.join("b/two.svg").is_file());
+    let _ = fs::remove_dir_all(&dir);
+}
+
 /// A file path cannot be the destination for more than one batch input.
 #[test]
 fn a_batch_refuses_one_shared_file_destination() {
