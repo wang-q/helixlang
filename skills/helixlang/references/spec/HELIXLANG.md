@@ -2649,7 +2649,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 避开浮点下溢。长度非零的曲线最多只有一端落到这里——两端都失效要求 `c1 == p0 == c2 == p3`，
 那就是零长。
 
-“没有端点就没有箭头”分三处判，都在 `compile/`、都在**解出样式之后**（判在 `compile/style.rs` 的
+箭头的端点与显示条件都在 `compile/` 中、**解出样式之后**检查（判在 `compile/style.rs` 的
 `no_ends`；`arrow` 可以从 `style=` 继承，只查这一句的键会漏）：
 
 - **形状没有端点**：`rect` / `circle` / `wedge` / `tree` / `point` / `text` / `math` 与
@@ -2660,11 +2660,10 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 没有笔画不再是错误：`arrow` 与 `stroke=` 是两回事，尖有自己的墨，`stroke=none` 只把线拿走
 （§2.3「箭头样式」）。
 
-零长的路径不再有第四处判：`line (0,0) (0,0)`、`arc … from=x to=x`、`bend (0,0) (0,0)`、四点
+零长的路径可以挂尖：`line (0,0) (0,0)`、`arc … from=x to=x`、`bend (0,0) (0,0)`、四点
 重合的 `curve` 都编得过（`line` 只看坐标个数），解出来的 `length` 是 `0`，尖落在那个点上朝上。
 
-行号一律指这一句：`arrow` 被 `resolve_style` 收走之后 `first_line()` 会退回 1，所以取语句自己
-的键，不回头找 `arrow` 那一行。
+箭头端点错误使用语句自己的行号，列为 1；即使 `arrow=` 来自样式，也指向使用它的语句。
 
 **三个出口**
 
