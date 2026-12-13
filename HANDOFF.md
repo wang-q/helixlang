@@ -2,6 +2,6 @@
 
 截至 2026-12-13。一致性审核仍在进行。
 
-本轮修正双语 README 的源码模块归属（`calc.rs` / `vars.rs`）与工具模块清单（补 `paper.py`）。`cargo fmt --check`、`cargo clippy --all-targets`、`cargo test`、专题索引与 skill 派生文件检查均通过。
+本轮修正双语 README 的模块归属和工具清单；修正规范中 `.hxs` 变更提示及数字字面量边界，并重建 skill 派生文件。Rust 门槛、skill 自测、wasm 专题金样与派生文件检查通过。
 
-下一轮从 `docs/HELIXLANG.md` 的语法、键表与解析/编译实现逐项对照；发现问题继续修正，再跑仓库门槛。
+下一轮继续逐项核对 `docs/HELIXLANG.md` 的语句、键值范围与对应编译分支；每项修正后核对规范副本与测试。
