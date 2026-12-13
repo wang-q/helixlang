@@ -377,12 +377,15 @@ pub fn length(path: &Path) -> f32 {
 
 /// Point and unit tangent at `t` in `0..=1` by arc length.
 ///
-/// `t` is clamped to the ends. `None` only when the whole path has no length
-/// (no segments, or every segment degenerate): a zero-length segment in the
-/// middle is skipped, not fatal.
+/// `t` is clamped to the ends. `None` when `t` is not finite, the measured path
+/// length is not finite or has no length, or every segment is degenerate. A
+/// zero-length segment in the middle is skipped, not fatal.
 pub fn at(path: &Path, t: f32) -> Option<Hit> {
+    if !t.is_finite() {
+        return None;
+    }
     let total = length(path);
-    if total <= 0.0 {
+    if !total.is_finite() || total <= 0.0 {
         return None;
     }
     let t = t.clamp(0.0, 1.0);

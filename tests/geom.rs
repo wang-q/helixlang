@@ -501,3 +501,15 @@ fn a_head_is_sized_by_the_stroke_and_has_one_half_width() {
     assert_eq!(geom::head_len(3.0), 12.0);
     assert!((geom::ARROW_HEAD_HALF - 0.42).abs() < 1e-6);
 }
+
+#[test]
+fn at_rejects_nonfinite_parameters_and_nonfinite_path_lengths() {
+    let p = path(&line(&[(0.0, 0.0), (10.0, 0.0)], false));
+    assert!(geom::at(&p, f32::NAN).is_none());
+    assert!(geom::at(&p, f32::INFINITY).is_none());
+    assert!(geom::at(&p, f32::NEG_INFINITY).is_none());
+
+    let huge = path(&line(&[(f32::MAX, 0.0), (-f32::MAX, 0.0)], false));
+    assert!(!geom::length(&huge).is_finite());
+    assert!(geom::at(&huge, 0.5).is_none());
+}
