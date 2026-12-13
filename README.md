@@ -406,8 +406,9 @@ Chinese characters in such a run stay in the upright family. Licences:
 <details>
 <summary>Source, examples, tests and tools</summary>
 
-- `src/parse.rs` — the DSL parser, `src/vars.rs` — `$( … )` arithmetic and
-  sentence holes, `src/compile/` — IR building, `src/svg.rs` — SVG and HTML,
+- `src/parse.rs` — the DSL parser, `src/calc.rs` — `$( … )` arithmetic,
+  `src/vars.rs` — variables and sentence holes, `src/compile/` — IR building,
+  `src/svg.rs` — SVG and HTML,
   `src/pdf.rs` — PDF.
 - `src/math.rs` — formulas through ratex; `src/newick.rs` / `src/tree.rs` —
   trees and their layout; `src/geom.rs` — paths and arrows; `src/table.rs` —
@@ -419,8 +420,9 @@ Chinese characters in such a run stay in the upright family. Licences:
   `tools/svg2pdf.py` — the same figure as a PDF; `tools/preview.py` — a topic
   page's figures on one sheet; `tools/manual.py` — one page of the TikZ manual,
   for comparison (it reads the manual under `ref/`, which this repository does
-  not ship); `tools/figures.py`, `tools/shot.py`, `tools/resvg.py` and
-  `tools/svgpdf.py` are what those share; `tools/make_font_subset.py` — rebuilds
+  not ship); `tools/figures.py`, `tools/shot.py`, `tools/resvg.py`,
+  `tools/svgpdf.py` and `tools/paper.py` are what those share;
+  `tools/make_font_subset.py` — rebuilds
   the built-in faces; `tools/svg-pdf/` — the krilla writer, a crate of its own.
 - `assets/readme/` — the pictures on this page, and their Chinese versions
   for [`README.zh-CN.md`](README.zh-CN.md).
