@@ -223,3 +223,14 @@ fn nested_group_scales_must_stay_finite() {
         "{message}"
     );
 }
+
+#[test]
+fn transformed_coordinates_must_stay_finite() {
+    let message = err("group scale=2 {\n\
+         line (200000000000000000000000000000000000000, 0) (0, 0);\n\
+         }");
+    assert!(
+        message.contains("坐标变换后的点超出有限数值范围"),
+        "{message}"
+    );
+}

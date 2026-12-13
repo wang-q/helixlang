@@ -1116,7 +1116,7 @@ impl Compiler {
     }
 
     pub(super) fn point(&mut self, c: &Coord, xf: Xf, line: u32) -> P {
-        match c {
+        let point = match c {
             Coord::Abs(x, y) => xf.apply(P::new(*x, *y)),
             Coord::Polar { angle, radius } => xf.apply(polar(*angle, *radius)),
             Coord::Named(name) => match self.place_of(name) {
@@ -1191,6 +1191,16 @@ impl Compiler {
             Coord::Shift { .. } => xf.apply(self.local_point(c, xf, line)),
             Coord::Rel { .. } => self.rel_here(line),
             Coord::Turn { .. } => self.turn_here(line),
+        };
+        if !point.x.is_finite() || !point.y.is_finite() {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "坐标变换后的点超出有限数值范围".into(),
+            });
+            P::new(0.0, 0.0)
+        } else {
+            point
         }
     }
 
