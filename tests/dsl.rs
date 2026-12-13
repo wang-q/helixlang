@@ -1988,3 +1988,20 @@ fn repeated_named_geometry_keys_keep_the_first_value() {
     );
     assert!(err("circle (0,0) r=bad r=20;").contains("r="));
 }
+
+// Unused syntax must fail instead of disappearing from the drawing.
+#[test]
+fn unused_strings_coordinates_and_circle_radii_are_errors() {
+    for source in [
+        "line (0,0) (20,20) \"ignored\";",
+        "circle (0,0) r=20 \"ignored\";",
+        "rect (0,0) (20,20) \"ignored\";",
+        "point (0,0) name=a \"ignored\";",
+        "arc (100,100) center=(0,0) r=20 from=0 to=90;",
+        "wedge (100,100) center=(0,0) inner=0 outer=20 from=0 to=90;",
+        "circle (0,0) r=bad text=\"x\";",
+        "circle (0,0) r text=\"x\";",
+    ] {
+        err(source);
+    }
+}

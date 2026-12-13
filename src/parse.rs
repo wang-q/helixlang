@@ -2766,7 +2766,13 @@ fn build_line(atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
             }
             Atom::Key(k) => keys.push(k),
             // A string on a `line` has never meant anything; keep it that way.
-            Atom::Str(_) | Atom::Ident(_) => {}
+            Atom::Str(_) | Atom::Ident(_) => {
+                return Err(Diag {
+                    line,
+                    col,
+                    msg: "`line` 只收坐标、路径走法与键，不收独立字符串或名字".into(),
+                });
+            }
         }
     }
     if said {
@@ -2869,6 +2875,16 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
         true
     });
     let bad = |msg: String| Diag { line, col, msg };
+    if !matches!(word, "text" | "math" | "tree" | "clip" | "bbox" | "trim")
+        && !strings.is_empty()
+    {
+        return Err(bad(format!(
+            "`{word}` 不收独立字符串：文字要写在对应的键或文字语句里"
+        )));
+    }
+    if matches!(word, "arc" | "wedge") && !coords.is_empty() {
+        return Err(bad(format!("`{word}` 的圆心写在 `center=`，不收独立坐标")));
+    }
     match word {
         "curve" => {
             if coords.len() < 4 || (coords.len() - 4) % 3 != 0 {
@@ -3424,10 +3440,13 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             let mut r = None;
             let mut through = None;
             let mut bad_through = false;
+            let mut bad_radius = None;
             keys.retain(|k| {
                 if k.name == "r" {
                     if let Some(Value::Num(n)) = k.value {
                         r = Some(n);
+                    } else {
+                        bad_radius = Some((k.line, k.col));
                     }
                     false
                 } else if k.name == "through" {
@@ -3440,6 +3459,13 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                     true
                 }
             });
+            if let Some((line, col)) = bad_radius {
+                return Err(Diag {
+                    line,
+                    col,
+                    msg: "`circle` 的 `r=` 要一个数".into(),
+                });
+            }
             if bad_through {
                 return Err(bad(
                     "`through=` 收一个名字：`circle (A) through=B`，半径就是这两点的距离"
