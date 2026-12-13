@@ -304,8 +304,9 @@ $ hxs slides.hxs --pdf --font SourceHanSansSC-Normal.otf \
 ```
 
 A bold-italic run leans in the italic file, or stands upright in the bold one
-when no italic was given. The SVG writer still names its fixed font stack, so
-these files change the measurements and the PDF, not the preview.
+when no italic was given. The SVG writer puts each file's family name ahead of
+its fallback stack, with the file's own weight and slant, so a browser that has
+the face shows the cut the PDF embeds.
 
 `tools/svg2pdf.py` still prints an existing SVG with a browser, which is the way
 to turn a card or any other SVG-only input into a page; that route measures a

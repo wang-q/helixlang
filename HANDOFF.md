@@ -14,8 +14,9 @@ clippy 干净；CFF 与字距的 PDF 用 PyMuPDF 核过，文字能选、能取�
 
 之后按用户 2026-12-13 的新要求，中文字体不再一律内置：`Font` 可以带同族的粗体与斜体两份
 文件，`Cut::face` 按 cut 取，命令行是 `--bold-font` / `--italic-font`。`tests/faces.rs`
-五条钉住量宽、粗斜体的回退与 PDF 嵌入。粗斜体先落到斜体，没有斜体再落到粗体；`face=serif`
-仍是内置的 ASCII 衬线。SVG 预览仍写固定字体栈，换的脸只改量与 PDF 嵌入。
+八条钉住量宽、粗斜体的回退、PDF 嵌入，以及 SVG 预览是否按文件写出 family、字重与斜度。
+粗斜体先落到斜体，没有斜体再落到粗体；`face=serif` 仍是内置的 ASCII 衬线。SVG 预览把
+那份文件的 family 写在栈前，字重与斜度取文件自己的；Mono 与 Serif 仍写内置栈。
 
 ## 还差什么
 
@@ -23,8 +24,6 @@ clippy 干净；CFF 与字距的 PDF 用 PyMuPDF 核过，文字能选、能取�
 - 审核判「先不做」的三条仍在：递归下降没有深度上限；`svg::to_svg` 遇到排不出的公式静默
   跳过；库的公开面还宽。
 - PDF：CFF2 仍不支持；`pdf-writer` 要不要标版本上限没定；中文衬线仍是内置的 ASCII 面。
-- 换的脸在 SVG 预览里不出现（`font-family` 仍是固定栈）；要让预览也换，得从字体名与 `OS/2`
-  的字重拼 `font-family` / `font-weight`，并处理没有斜体面的楷体。
 
 ## 下一轮先做
 

@@ -346,6 +346,18 @@ fn write_ink(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
                 (Face::Serif, false) => SERIF_STACK,
                 (Face::Serif, true) => SERIF_STACK_ITALIC,
             };
+            // A face the caller handed in is named ahead of the stack, so a
+            // browser that has it draws the cut the layout measured; without
+            // one the stack, the cut's weight and the italic stack are all
+            // there is. Mono and serif are always the crate's own faces.
+            let drawn = match face {
+                Face::Ui => Some(cut.face(font)).filter(|drawn| !drawn.is_builtin()),
+                Face::Mono | Face::Serif => None,
+            };
+            let family = match drawn.and_then(|drawn| drawn.family()) {
+                Some(name) => format!("{name}, {stack}"),
+                None => stack.to_string(),
+            };
             // A turned run is turned here, where the y axis flips: a
             // counter-clockwise angle in the figure is a clockwise one in SVG,
             // and the pivot is the middle of the run's own box — the same pivot
@@ -374,29 +386,43 @@ fn write_ink(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
                 }
                 None => String::new(),
             };
-            // A run set heavier or leaning says so, and only the runs that are:
-            // a plain one writes neither attribute, so the bytes of every figure
-            // that was already here stay as they were. `700` is the weight the
-            // bold cut was taken at; a leaning run names a family that has an
-            // italic face and says which cut of it it wants, since a lean this
-            // file did not choose is a lean on a face nobody measured.
-            let heaviness = match (cut.bold(), cut.italic()) {
-                (false, false) => String::new(),
-                (bold, italic) => {
+            // A run set heavier or leaning says so. With a face of the
+            // caller's the weight and the slant are the file's own — a CJK
+            // family's "bold" may be a Medium at 500 — and a plain run of a
+            // custom face names it too, so a preview shows the cut the PDF
+            // embeds. Without one the stack's own cuts answer: 700 and
+            // italic, and a plain run writes neither attribute, which keeps
+            // the bytes of every built-in figure as they were.
+            let heaviness = match drawn {
+                Some(drawn) => {
                     let mut out = String::new();
-                    if bold {
-                        out.push_str(" font-weight=\"700\"");
+                    if drawn.weight() != 400 {
+                        out.push_str(&format!(" font-weight=\"{}\"", drawn.weight()));
                     }
-                    if italic {
+                    if drawn.is_italic() {
                         out.push_str(" font-style=\"italic\"");
                     }
                     out
                 }
+                None => match (cut.bold(), cut.italic()) {
+                    (false, false) => String::new(),
+                    (bold, italic) => {
+                        let mut out = String::new();
+                        if bold {
+                            out.push_str(" font-weight=\"700\"");
+                        }
+                        if italic {
+                            out.push_str(" font-style=\"italic\"");
+                        }
+                        out
+                    }
+                },
             };
             out.push_str(&format!(
-                "<text x=\"{}\" y=\"{}\"{turn}{fit} font-family=\"{stack}\" font-size=\"{}\"{heaviness} fill=\"{}\" text-anchor=\"{}\">{}</text>\n",
+                "<text x=\"{}\" y=\"{}\"{turn}{fit} font-family=\"{}\" font-size=\"{}\"{heaviness} fill=\"{}\" text-anchor=\"{}\">{}</text>\n",
                 fmt(pos.x),
                 fmt(-pos.y),
+                escape(&family),
                 fmt(*size),
                 color.hex(),
                 anchor_name(*anchor),

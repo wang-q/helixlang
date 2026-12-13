@@ -116,6 +116,88 @@ fn the_pdf_writer_embeds_the_bold_file() {
 }
 
 #[test]
+fn the_svg_names_the_face_and_its_slant() {
+    let family = read("assets/fonts/NotoSansSC-ascii.ttf")
+        .with_bold(read("assets/fonts/Arimo-ascii-italic.ttf"));
+    let figure = match compile_with_font(
+        "text (0, 0) \"[abc]{cut=bold}\";",
+        &Vars::new(),
+        &family,
+    ) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    };
+    let svg = helixlang::svg::to_svg(&figure);
+    assert!(
+        svg.contains("font-family=\"Arimo, "),
+        "预览该先请粗体文件自己的 family：{svg}"
+    );
+    assert!(
+        svg.contains("font-style=\"italic\""),
+        "文件自己带斜度，预览该说斜体：{svg}"
+    );
+}
+
+#[test]
+fn the_svg_writes_the_weight_the_file_carries() {
+    let family = read("assets/fonts/NotoSansSC-ascii.ttf")
+        .with_bold(read("assets/fonts/NotoSansSC-ascii-bold.ttf"));
+    let figure = match compile_with_font(
+        "text (0, 0) \"[abc]{cut=bold}\";",
+        &Vars::new(),
+        &family,
+    ) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    };
+    let svg = helixlang::svg::to_svg(&figure);
+    assert!(
+        svg.contains("font-weight=\"700\""),
+        "粗体文件写了 700，预览该照写：{svg}"
+    );
+}
+
+#[test]
+fn a_mono_run_keeps_the_mono_stack() {
+    let family = read("assets/fonts/NotoSansSC-ascii.ttf")
+        .with_bold(read("assets/fonts/Arimo-ascii-italic.ttf"));
+    let figure = match compile_with_font(
+        "text (0, 0) \"[abc]{cut=bold}\" face=mono size=10;",
+        &Vars::new(),
+        &family,
+    ) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    };
+    let svg = helixlang::svg::to_svg(&figure);
+    assert!(
+        !svg.contains("font-family=\"Arimo"),
+        "等宽文本走等宽栈，不该请那份粗体文件：{svg}"
+    );
+}
+
+#[test]
 fn the_cli_takes_a_face_per_cut() {
     let dir = std::env::temp_dir().join(format!("hxs-faces-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);

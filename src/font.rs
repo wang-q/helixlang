@@ -114,6 +114,14 @@ pub struct Font {
     bold: Option<Arc<Font>>,
     /// The file the same family ships for `cut=italic`, when the caller gave one.
     italic: Option<Arc<Font>>,
+    /// The family the name table gives, for a preview to ask the system for.
+    family: Option<Arc<str>>,
+    /// The OS/2 weight class, 100 to 900 (400 when the table is missing).
+    weight: u16,
+    /// Whether the face is set leaning.
+    leaning: bool,
+    /// Whether the bytes are the crate's own embeddings rather than a caller's.
+    builtin: bool,
 }
 
 impl fmt::Debug for Font {
@@ -147,6 +155,10 @@ impl Font {
             x_height: read_x_height(&face, upm),
             bold: None,
             italic: None,
+            family: read_family(&face).map(Arc::from),
+            weight: face.weight().to_number(),
+            leaning: face.is_italic(),
+            builtin: false,
         })
     }
 
@@ -172,10 +184,7 @@ impl Font {
     /// The built-in face, for figures and tests that bring no font of their own.
     pub fn builtin() -> &'static Font {
         static FONT: OnceLock<Font> = OnceLock::new();
-        FONT.get_or_init(|| {
-            Font::from_bytes(BUILTIN)
-                .expect("the built-in face is a valid TrueType font")
-        })
+        FONT.get_or_init(|| embedded(BUILTIN))
     }
 
     /// [`Font::builtin`] as a shared handle, for a figure's default.
@@ -188,64 +197,43 @@ impl Font {
     /// The built-in face's bold cut, for runs set in `bold`.
     pub fn builtin_bold() -> &'static Font {
         static FONT: OnceLock<Font> = OnceLock::new();
-        FONT.get_or_init(|| {
-            Font::from_bytes(BUILTIN_BOLD)
-                .expect("the built-in bold face is a valid TrueType font")
-        })
+        FONT.get_or_init(|| embedded(BUILTIN_BOLD))
     }
 
     /// The built-in serif face, for `face=serif`.
     pub fn builtin_serif() -> &'static Font {
         static FONT: OnceLock<Font> = OnceLock::new();
-        FONT.get_or_init(|| {
-            Font::from_bytes(BUILTIN_SERIF)
-                .expect("the built-in serif face is a valid TrueType font")
-        })
+        FONT.get_or_init(|| embedded(BUILTIN_SERIF))
     }
 
     /// That face at weight 700.
     pub fn builtin_serif_bold() -> &'static Font {
         static FONT: OnceLock<Font> = OnceLock::new();
-        FONT.get_or_init(|| {
-            Font::from_bytes(BUILTIN_SERIF_BOLD)
-                .expect("the built-in serif bold face is a valid TrueType font")
-        })
+        FONT.get_or_init(|| embedded(BUILTIN_SERIF_BOLD))
     }
 
     /// The leaning cut, for `cut=italic`.
     pub fn builtin_italic() -> &'static Font {
         static FONT: OnceLock<Font> = OnceLock::new();
-        FONT.get_or_init(|| {
-            Font::from_bytes(BUILTIN_ITALIC)
-                .expect("the leaning face is a valid TrueType font")
-        })
+        FONT.get_or_init(|| embedded(BUILTIN_ITALIC))
     }
 
     /// That face at weight 700, for `cut=bold-italic`.
     pub fn builtin_bold_italic() -> &'static Font {
         static FONT: OnceLock<Font> = OnceLock::new();
-        FONT.get_or_init(|| {
-            Font::from_bytes(BUILTIN_BOLD_ITALIC)
-                .expect("the leaning bold face is a valid TrueType font")
-        })
+        FONT.get_or_init(|| embedded(BUILTIN_BOLD_ITALIC))
     }
 
     /// The leaning serif, for `face=serif` with `cut=italic`.
     pub fn builtin_serif_italic() -> &'static Font {
         static FONT: OnceLock<Font> = OnceLock::new();
-        FONT.get_or_init(|| {
-            Font::from_bytes(BUILTIN_SERIF_ITALIC)
-                .expect("the leaning serif face is a valid TrueType font")
-        })
+        FONT.get_or_init(|| embedded(BUILTIN_SERIF_ITALIC))
     }
 
     /// That face at weight 700.
     pub fn builtin_serif_bold_italic() -> &'static Font {
         static FONT: OnceLock<Font> = OnceLock::new();
-        FONT.get_or_init(|| {
-            Font::from_bytes(BUILTIN_SERIF_BOLD_ITALIC)
-                .expect("the leaning serif bold face is a valid TrueType font")
-        })
+        FONT.get_or_init(|| embedded(BUILTIN_SERIF_BOLD_ITALIC))
     }
 
     pub(crate) fn face(&self) -> Option<TtfFace<'_>> {
@@ -255,6 +243,26 @@ impl Font {
     /// The face's own file, for a writer that embeds it.
     pub(crate) fn bytes(&self) -> &[u8] {
         &self.bytes
+    }
+
+    /// The family the name table gives, for a preview to ask the system for.
+    pub(crate) fn family(&self) -> Option<&str> {
+        self.family.as_deref()
+    }
+
+    /// The OS/2 weight class, 100 to 900 (400 when the table is missing).
+    pub(crate) fn weight(&self) -> u16 {
+        self.weight
+    }
+
+    /// Whether the face is set leaning.
+    pub(crate) fn is_italic(&self) -> bool {
+        self.leaning
+    }
+
+    /// Whether the bytes came with the crate rather than from the caller.
+    pub(crate) fn is_builtin(&self) -> bool {
+        self.builtin
     }
 
     fn glyph_advance(&self, ch: char) -> Option<f32> {
@@ -348,6 +356,40 @@ fn read_x_height(face: &TtfFace<'_>, upm: f32) -> f32 {
         Some(h) if h > 0 => f32::from(h) / upm,
         _ => f32::from(face.ascender()) / upm * 0.5,
     }
+}
+
+/// One of the crate's own faces, marked so a preview leaves it on the stack.
+fn embedded(bytes: &'static [u8]) -> Font {
+    let mut font =
+        Font::from_bytes(bytes).expect("a built-in face is a valid TrueType font");
+    font.builtin = true;
+    font
+}
+
+/// The family name a preview can ask the system for.
+///
+/// The typographic family (`name` 16) groups the weights; without it the legacy
+/// family (1) does. An English record (language `0x409`) wins over a localized
+/// one, because that is the name CSS pages usually use; a face with no name
+/// table answers `None` and the caller keeps its fallback stack.
+fn read_family(face: &TtfFace<'_>) -> Option<String> {
+    let mut best: Option<(bool, bool, String)> = None;
+    for name in face.names() {
+        if (name.name_id != 1 && name.name_id != 16) || !name.is_unicode() {
+            continue;
+        }
+        let Some(value) = name.to_string() else {
+            continue;
+        };
+        let rank = (name.name_id == 16, name.language_id == 0x409);
+        if best
+            .as_ref()
+            .is_none_or(|(typographic, english, _)| rank > (*typographic, *english))
+        {
+            best = Some((rank.0, rank.1, value));
+        }
+    }
+    best.map(|(_, _, value)| value)
 }
 
 /// Advance width of one character in the built-in face, in em.

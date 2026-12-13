@@ -19,7 +19,10 @@
   are measured and embedded in, so a CJK family that publishes each weight as
   its own file sets normal and bold from the command line. `bold-italic` leans
   in the italic file, or stands upright in the bold one when no italic was
-  given. Without these files the built-in ASCII faces still answer.
+  given. Without these files the built-in ASCII faces still answer. The SVG and
+  HTML writers put the file's family name ahead of their fallback stack, with
+  the file's own weight and slant, so a browser that has the face shows the cut
+  the PDF embeds; mono and serif runs keep their built-in stacks.
 
 ### Fixes
 - **PDF spacing**: a run with `text_length` spreads the difference over `/Tc`,
