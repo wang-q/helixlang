@@ -149,8 +149,8 @@ PGF 一支尖记四列，其中有 tip end、back end 与 line end（`basiclayer
 
 区别也不只在两个数，在数的来路：默认头的宽跟着长走（`width_of = 0.84`），与 `Stealth` 的
 `.75` 同一种写法；`Triangle` 的宽由 `angle` 那一次走定下，`width_of` 是零，写 `length=` 也带
-不动它。同一段轮廓配两套数不算重复，`Bar` 与 `Bracket` 就是这样共用一支 `Tee Barb` 的。手册
-§3.1 有一句说明，`tests/tips.rs` 把两套数都钉住。
+不动它。同一段轮廓配两套数不算重复，`Bar` 与 `Bracket` 就是这样共用一支 `Tee Barb` 的。`HELIXLANG.md`
+§2.3 有一句说明，`tests/tips.rs` 把两套数都钉住。
 
 ### 每支尖自己的线端
 
@@ -402,11 +402,10 @@ TikZ 的答案让"画出来"这一半成立，于是报错改成画：`geom::arr
 的 `arc`、弦为零的 `bend`、四点重合的 `curve` 因此走同一条路——判的是"坐标都在一处"，不是
 判哪一种图元。
 
-`tips` 的五个值里，`on draw` 与 `on proper draw` 是"只在画这条路径时"的意思，而这里的尖本来
-就画在描边上（没有 `stroke=` 是错误，见 §3.1），两个词于是与 `true`、`proper` 同义，只收后两
-个写法。`proper` 是唯一读几何的值：它要长度不为零。`Style::heads_drawn(len)` 是这一条的唯
-一出处，压缩（`shortened`）与写出端（`svg::arrows`）都先问它，再谈裁多长——否则 `never` 会把
-线白裁一截，`proper` 会把零长的弧裁成一个千分之一度的小角。
+TikZ 的 `on draw` 与 `on proper draw` 只在描边时画尖；这里没有这两个写法。
+`true` 与 `proper` 都可以配 `stroke=none`，尖的墨独立于描边（`HELIXLANG.md` §2.3）。
+`proper` 要求路径长度不为零。`Style::heads_drawn(len)` 是这一条的唯一出处，
+裁短路径与写出端都先问它，再计算裁剪量，避免 `never` 留下裁短的描边。
 
 闭合的路径仍然报"没有端点"：TikZ 在 `cycle` 与 `circle` 上静默地不画尖（`:172-175`），这里
 按 §2.7 的口径报出来，写下的那一条不至于被悄悄丢掉。

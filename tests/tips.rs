@@ -1,6 +1,6 @@
 //! Arrow tips: which shape, which size, and where the line stops.
 //!
-//! The spec is TikZ's own text (`docs/HELIXLANG.md` §3.1「箭头样式」), so most of these
+//! The spec is TikZ's own text (`docs/HELIXLANG.md` §2.3「箭头样式」), so most of these
 //! read a document, look at the one style it wrote, and check the numbers the
 //! spec asked for. The last few look at the SVG, because the one thing a style
 //! cannot say is where the *line* ends: an open tip stops the path short, and

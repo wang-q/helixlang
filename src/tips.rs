@@ -1,6 +1,6 @@
 //! TikZ's arrow-tip specifications, read into heads.
 //!
-//! `docs/HELIXLANG.md` §3.1「箭头样式」 has the grammar; this module is the reader. A
+//! `docs/HELIXLANG.md` §2.3「箭头样式」 has the grammar; this module is the reader. A
 //! specification is TikZ's own text — `->`, `-{Stealth[length=8, open]}`,
 //! `>->`, `<<<->>>` — because the manual's whole chapter on arrows is written
 //! in it, and the alternative (a flat key per parameter) is thirteen keys that
@@ -313,7 +313,7 @@ fn side(cs: &[char], f: Frame, tail: bool) -> Result<Side, String> {
                                 "：名字后面的 `.` 会被当成名字的一部分，要隔开\
                                  （`Stealth[] . Stealth[]`）"
                             } else {
-                                "，认得的名字在 `docs/HELIXLANG.md` §3.1「箭头样式」"
+                                "，认得的名字在 `docs/HELIXLANG.md` §2.3「箭头样式」"
                             };
                             return Err(format!("箭头样式里不认识 `{name}`{help}"));
                         }

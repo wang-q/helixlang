@@ -1,7 +1,7 @@
 //! Tips on a curved end: `flex`, `flex'` and `bend`.
 //!
 //! TikZ's three answers to "the line is not straight" (`docs/HELIXLANG.md`
-//! §3.1「箭头样式」, `pgfmanual-en-tikz-arrows.tex:995-1312`). A `flex` tip is
+//! §2.3「箭头样式」, `pgfmanual-en-tikz-arrows.tex:995-1312`). A `flex` tip is
 //! still a rigid shape: it turns off the tangent until its own back sits on the
 //! curve. A `bend` tip keeps its axis and the drawing itself is laid on the
 //! curve. The numbers below come from a quarter arc, where the curve under the

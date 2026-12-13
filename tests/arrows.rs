@@ -1,7 +1,7 @@
 //! Where an arrow may go, and which way it points.
 //!
 //! The diagnostics half is the rule in `docs/HELIXLANG.md` §3.1: an `arrow` on
-//! a shape with no ends, or on a path told not to stroke, is an error instead of
+//! a shape with no ends is an error instead of
 //! being accepted and silently dropped. A path with no length is not: TikZ puts
 //! its tips on that spot, pointing up (`tests/tips_when.rs`).
 

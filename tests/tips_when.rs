@@ -1,5 +1,5 @@
 //! When a path wears heads at all: TikZ's `tips` key, and the path with no
-//! length (`docs/HELIXLANG.md` §3.1「箭头样式」，`DESIGN.md`「一点上的尖」).
+//! length (`docs/HELIXLANG.md` §2.3「箭头样式」，`DESIGN.md`「一点上的尖」).
 //!
 //! The rule is the third of the manual's four conditions
 //! (`pgfmanual-en-tikz-arrows.tex:145`): `tips=never` drops the heads

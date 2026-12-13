@@ -1,7 +1,7 @@
 # 14 · PDF 写出端
 
 `tools/svg2pdf.py` 把 `hxs` 写出的 SVG 交给浏览器印成一页，`--engine krilla` 换 `tools/svg-pdf`；
-两条都读 SVG，页面上的字由浏览器排版后印出。`helixplay` 的
+两条都读 SVG，分别由浏览器与 krilla 排版写出。`helixplay` 的
 `docs/SPLIT.md` 要的是另一条：`hxs` 直接读 IR 写 PDF，字仍是字，书里能选中、能搜索（S4）。
 这页记录这条路的设计与当前实现，代码在 `src/pdf.rs`。语法与语义以
 [`HELIXLANG.md`](../HELIXLANG.md) 为准；本页只解释 PDF 写出端的实现选择。
