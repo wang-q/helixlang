@@ -125,6 +125,22 @@ fn a_grid_takes_a_step_per_axis() {
         .count();
     assert_eq!(vertical, 5, "0..100 每 25 一条");
     assert_eq!(fig.items.len(), 5 + 3, "横线 0、50、100");
+    assert_eq!(
+        xs_ys(&fig),
+        xs_ys(&ok("grid (0, 0) (100, 100) step=25,50 stroke=text;")),
+        "裸写的数对与括号写法等价"
+    );
+}
+
+#[test]
+fn grid_step_diagnostics_show_both_pair_spellings() {
+    let wanted = ["step=40", "step=40,60", "step=(40,60)"];
+    for source in ["grid (0,0) (100,100);", "grid (0,0) (100,100) step=wrong;"] {
+        let message = err(source);
+        for spelling in wanted {
+            assert!(message.contains(spelling), "{source}: {message}");
+        }
+    }
 }
 
 /// 一项写 0：那一向不画，另一向照旧。TikZ 的 `grid [ystep=0]` 是同一件事。

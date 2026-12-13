@@ -3431,12 +3431,14 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 return Err(Diag {
                     line,
                     col,
-                    msg: "`step=` 要一个数或一个坐标 `(x, y)`".to_string(),
+                    msg: "`step=` 要一个数或一对数：`step=40`、`step=40,60` 或 `step=(40,60)`"
+                        .to_string(),
                 });
             }
             let Some(step) = step else {
                 return Err(bad(
-                    "`grid` 要一个 `step=`：`step=40`，或 `step=(40, 60)`".to_string()
+                    "`grid` 要一个 `step=`：`step=40`、`step=40,60` 或 `step=(40,60)`"
+                        .to_string(),
                 ));
             };
             let mut it = coords.into_iter();

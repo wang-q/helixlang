@@ -388,7 +388,7 @@ arc center=(176, 45) r=34 from=0 to=-90 width=5 stroke=hot arrow=end;
 
 ### 网格
 
-`grid` 的两个角定框，`step=` 定格子的边长，一个数或一对数。线落在步长的整数倍处：
+`grid` 的两个角定框，`step=` 定格子的边长，一个数或一对数。数对可写成 `step=40,60` 或 `step=(40,60)`。线落在步长的整数倍处：
 相位挂在语句自己的原点上，和 TikZ 的 `\pgfpathgrid` 一样
 （`pgfmanual-en-tikz-paths.tex:669`）。框的角不是步长的整数倍时，那一边就没有线。
 网格只画开放线段，不接受 `fill=`、`pattern=`、`shading=`、`shadeangle=` 或 `fillrule=`；要底色另画一个形状。
