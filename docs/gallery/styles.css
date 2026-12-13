@@ -1056,6 +1056,16 @@ html[data-theme="light"] .cmp-dot-hxs { background: #0d8a58; }
 html[data-theme="light"] .cmp-scores .r1 { color: #0d8a58; }
 .cmp-scores .cmp-total td { font-size: 15px; font-weight: 700; color: var(--text); }
 
+.cmp-picks { margin-top: 46px; }
+.cmp-picks td:first-child {
+  width: 128px;
+  white-space: nowrap;
+  color: var(--text);
+  font-weight: 600;
+}
+.cmp-picks td:last-child { text-align: left; line-height: 1.62; }
+.cmp-picks .cmp-note { margin-top: 12px; }
+
 /* ---------- 体量视图 ---------- */
 
 .sz-overview { margin-bottom: 40px; }

@@ -89,6 +89,31 @@
     );
   }
 
+  // 按图形模式给建议。文案与 eval/report.html 的结论一致，只压短。
+  function pickTable() {
+    var rows = [
+      ["流程 / 架构图",
+       "三者都能胜任。TikZ 的节点加箭头最经典；helixlang 用 name 锚点与 edges 改线最省力；SVG 写法直白，改布局要重算坐标。"],
+      ["数学函数 / 几何",
+       "TikZ 的 plot 最强；helixlang 用 spline 过采样点、meet 求交点（注意 sin / cos 是沿连线画拱形的操作数，不是函数图像）；SVG 要手算采样点。"],
+      ["数据可视化",
+       "helixlang 的 --data 读 TSV 加 points() 最强；TikZ 靠 foreach 加 datavisualization；SVG 全靠脚本预生成。"],
+      ["图标 / 装饰图形",
+       "SVG 最直接，渐变与 filter 随意；TikZ 够用但啰嗦；helixlang 生态薄。这一列 SVG 占优。"],
+      ["复杂多交联图",
+       "TikZ 的 graphdrawing 与 bend 最成熟；helixlang 用 bend 加命名点可控；SVG 的交叉边与箭头方向全手工，最费。"]
+    ];
+    var body = rows.map(function (r) {
+      return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>";
+    }).join("");
+    return (
+      '<section class="cmp-scores cmp-picks"><h2>按图形模式的最佳选择</h2>' +
+      '<table><tbody>' + body + "</tbody></table>" +
+      '<p class="cmp-note">整体：TikZ 综合第一（8.5），表达力与生态无出其右；helixlang 紧随（8.1），' +
+      "简洁度、数据驱动、报错体验突出，缺在生态；直接 SVG（6.9）胜在零依赖与易用，输在复用的抽象层。</p></section>"
+    );
+  }
+
   function build() {
     var out = D.groups.map(function (g) {
       var cards = g.routes.map(function (r) {
@@ -102,7 +127,7 @@
         "</section>"
       );
     });
-    listEl.innerHTML = out.join("") + scoreTable();
+    listEl.innerHTML = out.join("") + scoreTable() + pickTable();
     built = true;
     audit();
   }
