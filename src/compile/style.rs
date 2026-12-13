@@ -1385,6 +1385,14 @@ impl Compiler {
             Some(def) => {
                 let mut inner = Keys::new(def);
                 self.expand_style(&mut inner, depth + 1);
+                while let Some(k) = inner.take("name") {
+                    self.diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "`name=` 不能放在 `style=` 里：名字属于使用样式的那条语句"
+                            .into(),
+                    });
+                }
                 keys.items.extend(inner.items);
             }
             None => self.diags.push(Diag {

@@ -114,6 +114,22 @@ fn a_path_that_is_not_there_is_refused() {
 }
 
 #[test]
+fn a_path_name_cannot_be_reused() {
+    let d = diags("line (0, 0) (10, 0) name=l;\nline (0, 0) (0, 10) name=l;");
+    assert!(d[0].msg.contains("路径名 `l` 已经有主"), "{}", d[0]);
+    assert_eq!(d[0].line, 2);
+}
+
+#[test]
+fn a_point_and_a_path_can_share_a_name() {
+    let fig = compile_ok(
+        "point (0, 0) name=x; line (0, 0) (10, 0) name=x; \
+         text (x) \"point\"; text (x, 0.5) \"path\";",
+    );
+    assert_eq!(fig.names["x"].at(), P::new(0.0, 0.0));
+}
+
+#[test]
 fn sloped_off_a_path_is_refused() {
     let d = diags("text (10, 20) \"x\" sloped;");
     assert!(d[0].msg.contains("要配 `(路径名, t)` 坐标"), "{}", d[0]);

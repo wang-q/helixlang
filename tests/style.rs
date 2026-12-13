@@ -111,6 +111,15 @@ fn a_width_name_that_is_not_one_lists_the_ones_that_are() {
 }
 
 #[test]
+fn a_style_cannot_assign_an_object_name() {
+    let message = err("style named=name=edge; line (0,0) (10,0) style=named;");
+    assert!(
+        message.contains("`name=` 不能放在 `style=` 里"),
+        "{message}"
+    );
+}
+
+#[test]
 fn the_plain_patterns_are_their_lengths() {
     // `tikz.code.tex:1588-1590`：3pt 对 3pt、2pt、6pt。
     let dashed = parts("line (0,0) (10,0) dash=dashed;");

@@ -1619,6 +1619,14 @@ impl Parser {
         let mut shared = Vec::new();
         for atom in self.atoms()? {
             match atom {
+                Atom::Key(k) if k.name == "name" => {
+                    return Err(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "`edges` 块头不能给所有边共用一个 `name=`：路径名写在单独一臂上"
+                            .to_string(),
+                    });
+                }
                 Atom::Key(k) => shared.push(k),
                 _ => {
                     let (line, col) = self.here();

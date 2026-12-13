@@ -12,7 +12,7 @@
    "file": "templates/01-point.hxs",
    "covers": "point",
    "source": "docs/topics/coordinates.md",
-   "line": 105,
+   "line": 106,
    "lock": "golden",
    "statements": [
     "rect",
@@ -151,7 +151,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/HELIXLANG.md",
-   "line": 1546,
+   "line": 1548,
    "lock": "spec",
    "statements": [
     "circle"
@@ -161,7 +161,7 @@
    "file": "templates/14-group.hxs",
    "covers": "group",
    "source": "docs/topics/coordinates.md",
-   "line": 448,
+   "line": 449,
    "lock": "golden",
    "statements": [
     "rect",
@@ -175,7 +175,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1454,
+   "line": 1456,
    "lock": "spec",
    "statements": [
     "style",
@@ -235,7 +235,7 @@
    "file": "templates/20-meet.hxs",
    "covers": "meet",
    "source": "docs/topics/coordinates.md",
-   "line": 1364,
+   "line": 1365,
    "lock": "golden",
    "statements": [
     "rect",

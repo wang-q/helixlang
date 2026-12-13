@@ -242,6 +242,8 @@ struct Compiler {
     /// Every word a name was given to, with the line and the statement that
     /// claimed it. One table for points and shapes: a name is one thing.
     declared: BTreeMap<String, (u32, &'static str)>,
+    /// Path names have their own namespace, but are still unique within it.
+    declared_paths: BTreeMap<String, u32>,
     /// Where the last stroke statement ended and which way it was going, in
     /// world space, for a `turn` that opens the next `line`. `None` after a
     /// statement with no end, so a `turn` cannot reach past it.
@@ -394,6 +396,19 @@ impl Compiler {
     /// only place the mistake can be seen.
     fn declare(&mut self, stmts: &[Stmt]) {
         for stmt in stmts {
+            if let Some(name) = path_name(stmt) {
+                if let Some(first_line) = self.declared_paths.get(name) {
+                    self.diags.push(Diag {
+                        line: stmt.line(),
+                        col: 1,
+                        msg: format!(
+                            "路径名 `{name}` 已经有主：第 {first_line} 行的路径用过它"
+                        ),
+                    });
+                } else {
+                    self.declared_paths.insert(name.to_string(), stmt.line());
+                }
+            }
             let (name, what) = match stmt {
                 Stmt::Point { name, .. } => (Some(name.as_str()), "point"),
                 Stmt::Meet { name, .. } => (Some(name.as_str()), "meet"),

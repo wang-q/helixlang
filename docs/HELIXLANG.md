@@ -161,7 +161,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `bend` | `bend <起点> <终点> [angle=<度> \| out=<度> in=<度>] [looseness=<数>] [outloose=<数>] [inloose=<数>] [mindist=<数>] 键…;` | 三次弧：`angle=` 是两端对称的弓形（默认 30，即 TikZ 的 `bend angle`），`out=` / `in=` 各说一端的控制点往哪边；控制点在各端 `0.3915 × 弦长 × 那端的松紧` 处，都不短于 `mindist=`。两端写同一个形状时是一个环（§2.2） |
 | `parabola` | `parabola <起点> <终点> [apex=<坐标> \| bendpos=<数>] [height=<数>] 键…;` | 一条抛物线：顶点（切线水平的那点）在起点、弦上某处正上方，或给定的点；两边各一段二次弧（§2.2 的 `parabola` 一段） |
 | `brace` | `brace <起点> <终点> [amp=<数>] [aspect=<数>] [mirror] 键…;` | 区间括号：两端各一个四分之一弯、中间平走、半路折出尖；`amp` 是尖高出弦多少（默认 10），`aspect` 是尖落在弦的几分之几处（默认 0.5），`mirror` 把它翻到另一侧 |
-| `edges` | `edges <起点> [公用键…] { (<终点>) [angle=<度>] 键…; … }` | 一条语句挂几条边：每一臂就是一条 `line`（有 `angle=` 时是一条 `bend`） |
+| `edges` | `edges <起点> [公用键…] { (<终点>) [angle=<度>] 键…; … }` | 一条语句挂几条边：每一臂就是一条 `line`（有 `angle=` 时是一条 `bend`）；`name=` 是每一臂的路径名，只能写在臂上 |
 | `arc` | `arc [center=<坐标>] r=<数> from=<度> to=<度> 键…;` | `r` 必须为正数。圆弧：`to` 比 `from` 大就逆时针，小就顺时针，差按写出来的算（`from=0 to=-90` 是顺时针的四分之一，`from=350 to=10` 是顺时针走 340°，与 TikZ 的 `arc (350:10:…)` 同一条，`pgfcorepathconstruct.code.tex:276`）；不写 `center=` 就从上一笔的末端起笔，`from` 那一角落在那里、圆心退回一个半径 |
 | `wedge` | `wedge center=<坐标> inner=<数> outer=<数> from=<度> to=<度> 键…;` | 环形扇区（轮盘、进度环那一格）；两条半径夹一圈带子，`fill` 填带子、`stroke` 描轮廓 |
 | `rect` | `rect <角> <角> 键…;` / `rect <点> size=(宽, 高) [anchor=<方位>] 键…;` / `rect fit <坐标>… [pad=<数>] 键…;` | 三种写法，见下；`corner=` 磨圆角，`shape=` 换成菱形、三角形、飞镖或梯形（§2.2 的「`shape=`」一段），`borderrotate=` 只转边框，`name=` 给十五个锚点（§2.4；梯形另有它的八个边角词） |
@@ -389,6 +389,7 @@ bend (e1) (s) angle=-45 style=edge arrow=end;
 - **块头写公用的键**：`edges (e1) style=edge { … }` 里的键落在每一臂上。臂自己的键先写、
   先被读到（`key_in` 取首个匹配），所以一臂的 `width=6` 盖过块头的 `width=3`。块头只收键：
   `edges (a) (b) { … }` 报错——"去哪儿"是一臂的事。
+- `name=` 给一条路径取名，所以只能写在臂上；块头的 `name=` 会重复给每条边，报错。
 - **一臂只连一个终点**：`(终点)` 之后跟键，不再跟坐标。终点也可以直接写 `++(1, 0)`，从块头
   那个起点量——一臂只有一个点可量，所以 `+` 与 `++` 在这里没有区别。
 - 一臂就是它拼出来的那条路径，所以端点照旧裁到形状边界、`arrow=` 照旧画在端头、`name=`
@@ -748,7 +749,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `outersep` | 非负数（`rect` / `ellipse` / `circle`，逻辑像素）：锚点落在边框外面多远，TikZ 的 `outer sep`。画出来的框不动，`fit` 围的盒子与停到边框上的路径跟着动；不随 `scale=` 缩；`auto` 不收 | `0` |
 | `mono` | 裸标志（仅 `text`）：用等宽脸排这一行 | 不写即正文脸 |
 | `format` | 印法：`p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（仅 `text`，与 `decimals` / `fixed` 互斥） | 无 |
-| `name` | 标识：`point` 给点取名；`line` / `curve` / `spline` / `bend` / `parabola` / `brace` / `arc` 给路径取名，坐标写 `(名字, t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `(名字.方位)`（§2.4） | 无 |
+| `name` | 标识：`point` 给点取名；`line` / `curve` / `spline` / `bend` / `parabola` / `brace` / `arc` 给路径取名，坐标写 `(名字, t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `(名字.方位)`（§2.4）。名字属于具体语句，不能写进 `style=` | 无 |
 | `clip` | 标识（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；区域形状自己的墨按原语句的样式照常画，`corner=` 的圆角也不带过来（区域是那个框） | 无 |
 | `sloped` | 裸标志（仅 `text`）：角度取所在路径的切线；切向朝左时先把方向转过来 180°，字从左往右读。与 `rotate=` 互斥 | 不写即不转 |
 | `upsidedown` | 裸标志（仅 `text`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 |
@@ -1094,6 +1095,7 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
   `name=` 给那条 **路径**取名，坐标写 `(名字, t)` 就能取上面的点（§3.1）。点与路径不共用名字空间——
   `point x` 与 `line … name=x` 可以并存，`(x)` 取点、`(x, 0.5)` 取路径。两张表一起收，
   同样可以向后写：路径的端点可以是写在下面的命名点，`(名字, t)` 也可以出现在路径上面。
+  路径表内重名报错，不能让第二条路径覆盖第一条。
 - **闭合的 `line` 也是路径，名字走的是一圈。** `t` 从写下的第一个点起、沿书写方向按周长量，
   `(l, 0)` 与 `(l, 1)` 落在同一点——这不是特例，是 `at` 对闭合路径的定义（§3.1）。
   也不是我们独有的读法：TikZ 的 `name path`（`intersections` 库）直接收闭合图形——手册讲

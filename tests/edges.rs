@@ -186,3 +186,18 @@ fn the_header_refuses_a_destination() {
     let message = err("point (0, 0) name=a;\nedges (a) (b) { (a); }");
     assert!(message.contains("公用的键"), "{message}");
 }
+
+#[test]
+fn the_header_cannot_give_every_arm_the_same_path_name() {
+    let message = err("edges (0, 0) name=e { (10, 0); (0, 10); }");
+    assert!(
+        message.contains("不能给所有边共用一个 `name=`"),
+        "{message}"
+    );
+    let message =
+        err("style named=name=e; edges (0, 0) style=named { (10, 0); (0, 10); }");
+    assert!(
+        message.contains("`name=` 不能放在 `style=` 里"),
+        "{message}"
+    );
+}

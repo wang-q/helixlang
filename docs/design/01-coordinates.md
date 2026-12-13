@@ -323,7 +323,8 @@ TikZ 把坐标括号里那对方括号交给一套完整的选项：`shift`、`s
 ### 两张表
 
 `names` 放"一个地方"（点、形状），`paths` 放"一条可以走的线"。点与路径不共用名字空间：
-`point x` 与 `line … name=x` 可以并存，`(x)` 取点、`(x, 0.5)` 取路径。
+`point x` 与 `line … name=x` 可以并存，`(x)` 取点、`(x, 0.5)` 取路径。各表内部的名字唯一，
+重复时报错。
 
 TikZ 里也是两张：点与形状本来就是一张表（`\coordinate` 建的是一个 shape，类型叫
 `coordinate`，所有名字写进 `pgf@sh@ns@名字`，`pgfmoduleshapes.code.tex:69`、`:329`、`:847`），
