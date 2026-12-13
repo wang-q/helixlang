@@ -1065,7 +1065,16 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     }
     match keys.take("fading") {
         Some(k) => match k.value {
-            Some(Value::Ident(ref word)) if word == "none" => {}
+            Some(Value::Ident(ref word)) if word == "none" => {
+                if let Some(k) = angle_key.filter(|_| angle_ok) {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "`fadingangle=` 只适用于方向性的 `fading=`：`none` 没有淡出可供旋转"
+                            .to_string(),
+                    });
+                }
+            }
             Some(Value::Ident(ref word)) => {
                 if let Some(side) = Side::of(word) {
                     style.fading = Some(Fading::Side { side, angle });

@@ -199,6 +199,14 @@ fn the_angle_needs_a_ramp() {
     assert!(m.contains("`fadingangle=` 要有 `fading=`"), "{m}");
 }
 
+/// `none` names the absence of a ramp, so there is nothing for its angle to turn.
+#[test]
+fn a_fading_angle_cannot_rotate_no_fading() {
+    let m = message("rect (0, 0) (40, 40) fill=text fading=none fadingangle=45;");
+    assert!(m.contains("`fadingangle=`"), "{m}");
+    assert!(m.contains("没有淡出可供旋转"), "{m}");
+}
+
 /// 角度要一个数。
 #[test]
 fn the_angle_takes_a_number() {
