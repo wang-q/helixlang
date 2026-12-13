@@ -122,6 +122,27 @@ fn one_broken_source_leaves_the_rest_written() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// A write failure is isolated to that input; later batch outputs still land.
+#[test]
+fn one_failed_output_does_not_stop_the_batch() {
+    let dir = scratch("write-failure");
+    fs::write(dir.join("one.hxs"), GOOD).unwrap();
+    fs::write(dir.join("two.hxs"), GOOD).unwrap();
+    fs::create_dir_all(dir.join("out/one.svg")).unwrap();
+
+    let out = run(&dir, &["one.hxs", "two.hxs", "-o", "out"]);
+    assert!(!out.status.success(), "一个输出失败后退出码非零：{out:?}");
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("写不了 out/one.svg"),
+        "要指出失败的输出路径：{out:?}"
+    );
+    assert!(
+        dir.join("out/two.svg").is_file(),
+        "前一个输出失败不应阻止后一个"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn stdout_refuses_more_than_one_input() {
     let dir = scratch("stdout");
