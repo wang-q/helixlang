@@ -76,6 +76,22 @@ const FORBIDDEN: [&str; 12] = [
     "\\tiny",
 ];
 
+const MATRIX_ENVIRONMENTS: [&str; 13] = [
+    "matrix",
+    "matrix*",
+    "pmatrix",
+    "pmatrix*",
+    "bmatrix",
+    "bmatrix*",
+    "Bmatrix",
+    "Bmatrix*",
+    "vmatrix",
+    "vmatrix*",
+    "Vmatrix",
+    "Vmatrix*",
+    "smallmatrix",
+];
+
 fn check(latex: &str) -> Result<(), String> {
     for word in FORBIDDEN {
         if let Some(at) = latex.find(word) {
@@ -88,7 +104,21 @@ fn check(latex: &str) -> Result<(), String> {
             ));
         }
     }
-    if latex.contains("\\\\") {
+    for environment in latex.split("\\begin{").skip(1) {
+        if let Some(end) = environment.find('}') {
+            let name = &environment[..end];
+            if !MATRIX_ENVIRONMENTS.contains(&name) {
+                return Err(format!("公式里不支持 `{name}` 环境"));
+            }
+        }
+    }
+    let has_cr = latex.match_indices("\\cr").any(|(at, token)| {
+        !latex[at + token.len()..]
+            .chars()
+            .next()
+            .is_some_and(char::is_alphabetic)
+    });
+    if latex.contains("\\\\") || has_cr {
         return Err("公式里不许换行；要两行就写两条 `math`".to_string());
     }
     Ok(())

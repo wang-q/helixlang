@@ -163,6 +163,40 @@ fn a_part_can_be_an_outline() {
 }
 
 #[test]
+fn matrix_environments_are_allowed_but_other_environments_are_not() {
+    math::typeset(
+        r"\begin{pmatrix}a&b\end{pmatrix}",
+        18.0,
+        INK,
+        MathStyle::Display,
+    )
+    .expect("矩阵环境可用");
+
+    for bad in [
+        r"\begin{aligned}a&=b\end{aligned}",
+        r"\begin{cases}a&b\end{cases}",
+        r"\begin{array}{cc}a&b\end{array}",
+    ] {
+        let error = math::typeset(bad, 18.0, INK, MathStyle::Display).unwrap_err();
+        assert!(
+            error.contains("不支持") && error.contains("环境"),
+            "{bad}: {error}"
+        );
+    }
+}
+
+#[test]
+fn matrix_rows_cannot_use_alternate_line_breaks() {
+    for bad in [
+        r"\begin{matrix}a&b\\c&d\end{matrix}",
+        r"\begin{matrix}a&b\cr c&d\end{matrix}",
+    ] {
+        let error = math::typeset(bad, 18.0, INK, MathStyle::Display).unwrap_err();
+        assert!(error.contains("不许换行"), "{bad}: {error}");
+    }
+}
+
+#[test]
 fn a_radical_is_a_glyph_and_a_rule() {
     // Worth pinning: `\sqrt` is *not* an outline, so a renderer with no path
     // filler still draws it. The overbar is a rule, which is the only extra.
