@@ -3,7 +3,7 @@
  * A heuristic checker for `.hxs` sources — **not a compiler**. `render.mjs` is
  * the compiler and the only thing that says whether a figure compiles; this is
  * a cheap first pass that reports patterns that are wrong for certain, each a
- * rule the compiler also enforces (`references/syntax.md` cites the spec line).
+ * rule the compiler also enforces (`references/syntax.md` cites the spec section).
  *
  *   $ node <skill>/tools/lint.mjs fig.hxs other.hxs
  *   $ node <skill>/tools/lint.mjs --self-test          # prove it still catches things
@@ -22,8 +22,8 @@ const TIKZ =
 // Statements whose ink is a line of type, not a path: no pen, no face.
 const TEXTY = new Set(['text', 'math', 'row']);
 const NO_INK =
-  /(?:stroke|fill|width|dash|dashphase|dashexpand|pattern|patterncolor|cap|join|miterlimit|tips|shading|shadeangle|shadow|shadowscale|fading|fadingangle|double|core|centers|arrow)=/g;
-const MATH_NOT_ALLOWED = /\\(text|color|Huge|huge|Large|large|tiny|scriptsize|normalsize)\b/;
+  /\b(?:stroke|fill|width|dash|dashphase|dashexpand|pattern|patterncolor|cap|join|miterlimit|tips|shading|shadeangle|shadow|shadowscale|fading|fadingangle|double|core|centers)=|\barrow\s*=(?!\s*none\b)/g;
+const MATH_NOT_ALLOWED = /\\(text|textbf|color|huge|Huge|LARGE|Large|large|small|footnotesize|scriptsize|tiny)(?!\p{L})/u;
 const STATEMENTS = new Set(
   `line curve spline bend parabola brace row arc wedge rect circle ellipse grid
    text math point meet tree group style layer spacing edges bbox trim clip paths
@@ -99,15 +99,19 @@ export function lintText(text) {
 
     const kw = keywordOf(code);
     if (TEXTY.has(kw)) {
-      for (const m of code.matchAll(NO_INK)) {
+      // Limit statement-specific checks to the first statement on this line.
+      const end = code.indexOf(';');
+      const statement = end < 0 ? code : code.slice(0, end);
+      const source = end < 0 ? raw : raw.slice(0, end);
+      for (const m of statement.matchAll(NO_INK)) {
         add(no, m.index + 1, 'E', `\`${m[0]}\` 在 \`${kw}\` 上没有落点：字没有笔画也没有面`);
       }
-      for (const m of code.matchAll(/opacity=/g)) {
+      for (const m of statement.matchAll(/\bopacity\s*=/g)) {
         add(no, m.index + 1, 'E', '文字没有 `opacity=`：淡写把 alpha 挂到颜色上，`color=text_dim@0.4`');
       }
-      for (const s of stringsOf(raw)) {
+      for (const s of stringsOf(source)) {
         const base = raw.indexOf('"' + s);
-        const m = s.match(MATH_NOT_ALLOWED);
+        const m = kw === 'math' ? s.match(MATH_NOT_ALLOWED) : null;
         if (m) {
           const where = kw === 'math' || code.includes('math') ? 'math' : '公式';
           add(no, base + 1, 'E', `\`${m[0]}\` 不在 LaTeX 子集里（${where} 会排版失败）：颜色用 \`color=\`、字号用 \`size=\``);
@@ -185,6 +189,10 @@ const CASES = [
   ['方括号已转义', 'text (0,0) "区间 \\[0, 1] 合法";\n', null],
   ['行内样式', 'text (0,0) "前 [关键]{color=warm} 后";\n', null],
   ['math 里的方括号', 'math (0,0) "\\left[ x \\right]";\n', null],
+  ['正文里的 LaTeX 字面量', 'text (0,0) "\\Huge";\n', null],
+  ['文字没有箭头（空格）', 'text (0,0) "a" arrow = none;\n', null],
+  ['文字没有箭头', 'text (0,0) "a" arrow=none;\n', null],
+  ['同一行的后续路径', 'text (0,0) "a"; line (0,0) (10,0) stroke=warm;\n', null],
   ['正常', 'let r = 10;\ncircle (0,0) r=$r fill=warm@0.2;\n', null],
   ['正常 each', 'each $x in 1, 2 { point ($x, 0) name=p$x; }\n', null],
   ['CRLF 行尾', 'let r = 10;\r\ncircle (0,0) r=$r;\r\n', null],
