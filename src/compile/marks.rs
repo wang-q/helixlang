@@ -844,9 +844,27 @@ impl Compiler {
                         // length=4pt}` on `every pin edge`
                         // (`pgfmanual-en-tikz-shapes.tex:2347-2354`).
                         let snake = line.flag("snake", &mut self.diags);
-                        let pre = line.num("prelength", &mut self.diags);
+                        let pre = line.take("prelength").and_then(|key| match key.value {
+                            Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
+                            Some(Value::Num(_)) => {
+                                self.diags.push(Diag {
+                                    line: key.line,
+                                    col: key.col,
+                                    msg: "`prelength=` 不能是负数：它是蛇形前留直的长度".into(),
+                                });
+                                None
+                            }
+                            _ => {
+                                self.diags.push(Diag {
+                                    line: key.line,
+                                    col: key.col,
+                                    msg: "键 `prelength` 要一个数".into(),
+                                });
+                                None
+                            }
+                        });
                         if snake {
-                            out.snake = Some(pre.unwrap_or(0.0).max(0.0));
+                            out.snake = Some(pre.unwrap_or(0.0));
                         } else if pre.is_some() {
                             self.diags.push(Diag {
                                 line: key.line,

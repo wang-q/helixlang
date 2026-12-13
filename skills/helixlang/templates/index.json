@@ -140,7 +140,7 @@
    "file": "templates/12-text.hxs",
    "covers": "text",
    "source": "docs/topics/nodes.md",
-   "line": 1140,
+   "line": 1141,
    "lock": "golden",
    "statements": [
     "rect",

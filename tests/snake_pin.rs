@@ -179,6 +179,11 @@ fn bad_snake_keys_are_reported() {
     let valued =
         err("circle (0, 0) r=20 pin=[pinedge={snake=2}]east:\"X\" stroke=none;");
     assert!(valued.contains("裸标志"), "{valued}");
+
+    let negative = err(
+        "circle (0, 0) r=20 pin=[pinedge={snake prelength=-8}]east:\"X\" stroke=none;",
+    );
+    assert!(negative.contains("`prelength=` 不能是负数"), "{negative}");
 }
 
 /// `label` 没有那条线，`snake` 与 `pinedge` 一样只给 `pin`。

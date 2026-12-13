@@ -1607,7 +1607,7 @@ circle (300, 80) r=40 text="q" labelmath=[name=la]north_west:"a,b" pin=[pinedge=
 | `anchor=` | 十五个方位词（与 `anchor=` 同一张表） | 换掉"背对形状"那一边。手册的 `label={[below]180:…}` 是 `anchor=north`：字盒的顶贴在边框点上 |
 | `name=` | 标识 | 这段字的盒子进形状表，后面的语句能从 `(名字.方位)` 起笔 |
 | `pindistance=` | 数（仅 `pin`） | 这一支引脚自己的长度，换掉语句上的那个 |
-| `pinedge=` | 一组键（仅 `pin`），`{stroke=… width=… arrow="…" shorten=… snake prelength=…}` | 那条细线的样子：墨、线宽、箭头；`shorten=` 从靠形状的那一头留出一段；`snake` 把线换成正弦波浪（TikZ 的 `decoration=snake`），`prelength=` 是起头留直的像素数 |
+| `pinedge=` | 一组键（仅 `pin`），`{stroke=… width=… arrow="…" shorten=… snake prelength=…}` | 那条细线的样子：墨、线宽、箭头；`shorten=` 从靠形状的那一头留出一段；`snake` 把线换成正弦波浪（TikZ 的 `decoration=snake`），`prelength=` 是非负的起头留直像素数 |
 | `draw` | 裸标志 | 给这段字画一圈框，TikZ 的 node `draw` |
 | `inset=` | 数 | 字与框之间留多少，默认三分之一字号（TikZ 的 `inner sep`） |
 | `width=` | 数或线宽名（七个） | 框的线宽，默认 1 |
@@ -1617,7 +1617,7 @@ circle (300, 80) r=40 text="q" labelmath=[name=la]north_west:"a,b" pin=[pinedge=
   `shorten=` 是几何：从边框那一头留出多远，免得尖压在边框上。
 - `pinedge={snake}` 把那条细线换成一条正弦波浪：周期 10pt、振幅 2.5pt（PGF 的默认，
   按 `PT = 60×2.54/72.27` 折成像素），两端收回到直线上，箭头的尖与字的那一头都不动。
-  `prelength=` 说起头多少像素仍是直线（手册第 252 页写 `pre length=4pt`，约 8.44 像素）；
+  `prelength=` 说起头多少像素仍是直线，不能为负（手册第 252 页写 `pre length=4pt`，约 8.44 像素）；
   不写是 0，整条线都起波，单写 `prelength` 不写 `snake` 报错。`every pin edge` 那层默认样式
   不收，要把三条引脚都画成波浪，就每条各写一遍 `pinedge={snake …}`。
 - `draw` 的框与字同一个墨：`[#ff0000 draw]` 两样都红（TikZ 的 `[red,draw]`）。写了 `draw`，
