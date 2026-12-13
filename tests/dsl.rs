@@ -1923,3 +1923,68 @@ fn repeated_bend_keys_keep_the_first_value() {
         );
     }
 }
+
+// Parse-time keys must agree with compiler-time first-key precedence.
+#[test]
+fn repeated_parse_time_keys_keep_the_first_value() {
+    for (source, extra) in [
+        ("parabola (0,0) (100,40) height=10", "height=30"),
+        ("brace (0,0) (100,0) amp=10 aspect=0.3", "amp=20 aspect=0.7"),
+        (
+            "arc center=(0,0) r=30 from=0 to=90",
+            "center=(10,10) r=40 from=20 to=160",
+        ),
+        (
+            "wedge center=(0,0) inner=10 outer=30 from=0 to=90",
+            "inner=15 outer=40 from=20 to=160",
+        ),
+        ("grid (0,0) (100,100) step=20", "step=40"),
+        ("circle (0,0) r=20", "r=30"),
+        ("point (0,0) name=a dot", "name=b"),
+        (
+            "bbox (0,0) (100,100); trim left=10 right=90",
+            "left=20 right=80",
+        ),
+    ] {
+        let first = ok(&format!("{source};"));
+        let repeated = ok(&format!("{source} {extra};"));
+        assert_eq!(first.names, repeated.names, "{source}");
+        assert_eq!(
+            helixlang::svg::to_svg(&first),
+            helixlang::svg::to_svg(&repeated),
+            "{source}"
+        );
+    }
+}
+
+// Named intersections, through circles and edge arms share the same rule.
+#[test]
+fn repeated_named_geometry_keys_keep_the_first_value() {
+    for (source, extra) in [
+        (
+            "point (20,0) name=a; point (40,0) name=b; circle (0,0) through=a",
+            "through=b",
+        ),
+        (
+            "circle (0,0) r=30 name=a; circle (30,0) r=30 name=b; meet (a) (b) take=above name=p",
+            "take=below name=q",
+        ),
+        ("parabola (0,0) (100,40) apex=(50,60)", "apex=(40,80)"),
+    ] {
+        let first = ok(&format!("{source};"));
+        let repeated = ok(&format!("{source} {extra};"));
+        assert_eq!(first.names, repeated.names, "{source}");
+        assert_eq!(
+            helixlang::svg::to_svg(&first),
+            helixlang::svg::to_svg(&repeated),
+            "{source}"
+        );
+    }
+    let first = ok("edges (0,0) { (100,0) angle=20; }");
+    let repeated = ok("edges (0,0) { (100,0) angle=20 angle=40; }");
+    assert_eq!(
+        helixlang::svg::to_svg(&first),
+        helixlang::svg::to_svg(&repeated)
+    );
+    assert!(err("circle (0,0) r=bad r=20;").contains("r="));
+}

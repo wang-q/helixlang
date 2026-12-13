@@ -1683,6 +1683,9 @@ impl Parser {
                         if k.name != "angle" {
                             return true;
                         }
+                        if angle.is_some() {
+                            return false;
+                        }
                         match k.value {
                             Some(Value::Num(n)) => angle = Some(n as f32),
                             _ => bad_angle = true,
@@ -2832,6 +2835,39 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             Atom::Ident(_) => {}
         }
     }
+    // Only deduplicate keys consumed here; repeatable marks stay in order.
+    let single: &[&str] = match word {
+        "bend" => &[
+            "angle",
+            "out",
+            "in",
+            "looseness",
+            "outloose",
+            "inloose",
+            "mindist",
+        ],
+        "parabola" => &["apex", "bendpos", "height"],
+        "brace" => &["amp", "aspect"],
+        "arc" => &["center", "r", "from", "to"],
+        "wedge" => &["center", "inner", "outer", "from", "to"],
+        "trim" => &["left", "right"],
+        "grid" => &["step"],
+        "circle" => &["r", "through"],
+        "point" => &["name"],
+        "meet" => &["name", "take"],
+        _ => &[],
+    };
+    let mut seen = Vec::new();
+    keys.retain(|key| {
+        if !single.contains(&key.name.as_str()) {
+            return true;
+        }
+        if seen.contains(&key.name) {
+            return false;
+        }
+        seen.push(key.name.clone());
+        true
+    });
     let bad = |msg: String| Diag { line, col, msg };
     match word {
         "curve" => {
@@ -2915,9 +2951,6 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                     "mindist" => &mut mindist,
                     _ => return true,
                 };
-                if slot.is_some() {
-                    return false;
-                }
                 match k.value {
                     Some(Value::Num(n)) => *slot = Some(n as f32),
                     _ => bad = Some((k.line, k.col, k.name.clone())),
