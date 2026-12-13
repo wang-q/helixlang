@@ -327,19 +327,18 @@ fn fmt_num(v: f32) -> String {
     s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
-/// How many statements a tree holds that put a name in the place table, groups
-/// included — points, and the named shapes whose anchors are places too. A name
-/// chain can be no longer than this, so it also bounds the sweeps `collect`
-/// needs.
-fn point_count(stmts: &[Stmt]) -> usize {
+/// How many collected place names a statement tree can add, including group
+/// bodies: points, crossings, and named rectangles, ellipses, and circles. A
+/// name chain can be no longer than this, so it also bounds `collect`'s sweeps.
+fn place_count(stmts: &[Stmt]) -> usize {
     stmts
         .iter()
         .map(|stmt| match stmt {
-            Stmt::Point { .. } => 1,
-            Stmt::Rect { keys, .. } | Stmt::Circle { keys, .. } => {
-                usize::from(keyed_name(keys).is_some())
-            }
-            Stmt::Group { body, .. } => point_count(body),
+            Stmt::Point { .. } | Stmt::Meet { .. } => 1,
+            Stmt::Rect { keys, .. }
+            | Stmt::Ellipse { keys, .. }
+            | Stmt::Circle { keys, .. } => usize::from(keyed_name(keys).is_some()),
+            Stmt::Group { body, .. } => place_count(body),
             _ => 0,
         })
         .sum()
@@ -454,10 +453,10 @@ impl Compiler {
     /// top-down; a point may sit on a path and a path may end on a point, so one
     /// sweep resolves one link of either chain — sweep until neither table moves.
     ///
-    /// The number of `point` and named-path statements bounds the rounds: a chain
-    /// can be no longer than the things it runs through.
+    /// The number of named places and paths bounds the rounds: a chain can be
+    /// no longer than the things it runs through.
     fn collect(&mut self, stmts: &[Stmt], xf: Xf, font: &Font) {
-        for _ in 0..=point_count(stmts) + path_count(stmts) {
+        for _ in 0..=place_count(stmts) + path_count(stmts) {
             let before = (self.names.clone(), self.paths.clone());
             self.collect_pass(stmts, xf, font);
             let mut carry = None;

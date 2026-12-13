@@ -267,6 +267,22 @@ fn a_named_ellipse_is_an_ellipse() {
     assert!(message.contains("半径"), "{message}");
 }
 
+#[test]
+fn a_forward_chain_counts_named_ellipses() {
+    let fig = ok("ellipse (e2) size=(10, 10) name=e1;\n\
+         ellipse (e3) size=(10, 10) name=e2;\n\
+         ellipse (e4) size=(10, 10) name=e3;\n\
+         ellipse (e5) size=(10, 10) name=e4;\n\
+         ellipse (p) size=(10, 10) name=e5;\n\
+         point (100, 80) name=p;\n\
+         line (e1) (160, 80);");
+    assert_eq!(shape(&fig, "e1").center, P::new(100.0, 80.0));
+    let Some(Item::Line { pts, .. }) = fig.items.last() else {
+        panic!("末尾应有一条从 e1 出发的线");
+    };
+    assert_eq!(pts[0], P::new(105.0, 80.0));
+}
+
 /// 椭圆没有两个角：那是盒子的说法。
 #[test]
 fn an_ellipse_has_no_two_corners() {
