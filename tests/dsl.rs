@@ -2005,3 +2005,16 @@ fn unused_strings_coordinates_and_circle_radii_are_errors() {
         err(source);
     }
 }
+
+#[test]
+fn explicit_circle_radii_must_be_positive() {
+    for radius in ["0", "-2"] {
+        let message = err(&format!("circle (0,0) r={radius};"));
+        assert!(message.contains("`r=` 要一个正数"), "{message}");
+    }
+    let message = err("point (0,0) name=c; circle (0,0) through=c;");
+    assert!(
+        message.contains("`through=` 必须离圆心有正距离"),
+        "{message}"
+    );
+}

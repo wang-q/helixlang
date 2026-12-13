@@ -266,7 +266,12 @@ impl Compiler {
             let (lo, hi) = self.fit_corners(pts, k.pad.unwrap_or(0.0), at)?;
             let (w, h) = (hi.x - lo.x, hi.y - lo.y);
             let c = P::new((lo.x + hi.x) / 2.0, (lo.y + hi.y) / 2.0);
-            return Some((c, (w * w + h * h).sqrt() / 2.0));
+            let radius = (w * w + h * h).sqrt() / 2.0;
+            if !radius.is_finite() || radius <= 0.0 {
+                self.note(at, "`circle fit` 围出的半径必须是正数".into());
+                return None;
+            }
+            return Some((c, radius));
         }
         if pts.len() != 1 {
             self.note(
@@ -293,14 +298,27 @@ impl Compiler {
                 return None;
             }
             let t = self.local_maybe(&Coord::Named(name.to_string()), at)?;
-            return Some((c, (t.x - c.x).hypot(t.y - c.y)));
+            let radius = (t.x - c.x).hypot(t.y - c.y);
+            if !radius.is_finite() || radius <= 0.0 {
+                self.note(at, "`circle` 的 `through=` 必须离圆心有正距离".into());
+                return None;
+            }
+            return Some((c, radius));
         }
         let Some((tw, th)) = k.node else {
             if k.has_floor() {
                 self.note(at, "`min=` 是字撑开的圆的下限：没有字，半径写 `r=`".into());
                 return None;
             }
-            return Some((c, r?));
+            let radius = r?;
+            if !radius.is_finite() || radius <= 0.0 {
+                self.note(
+                    at,
+                    format!("`circle` 的 `r=` 要一个正数，这里是 `{radius}`"),
+                );
+                return None;
+            }
+            return Some((c, radius));
         };
         // The radius a node's circle needs is the half diagonal of the frame its
         // words need, the same rule `circle fit` uses. A written `r=` that is
@@ -331,7 +349,11 @@ impl Compiler {
                 );
                 None
             }
-            Some(r) => Some((c, r)),
+            Some(r) if r.is_finite() && r > 0.0 => Some((c, r)),
+            Some(r) => {
+                self.note(at, format!("`circle` 的 `r=` 要一个正数，这里是 `{r}`"));
+                None
+            }
             None => Some((c, need)),
         }
     }
