@@ -151,6 +151,21 @@ fn a_scaled_group_scales_its_box() {
     );
 }
 
+/// Group transforms inherited from a style apply while forward names are
+/// collected, as they do when the group is written.
+#[test]
+fn a_group_style_transforms_forward_names() {
+    let fig = ok("style shifted=at=(100, 40) rotate=90 scale=2;\n\
+         group style=shifted { rect (0, 0) (20, 10) name=r stroke=none fill=none; }\n\
+         line (r.east) ++(10, 0);");
+    let shape = shape(&fig, "r");
+    assert!(
+        same(shape.center, 90.0, 60.0),
+        "变换后的中心：{:?}",
+        shape.center
+    );
+}
+
 /// 组里再写组：内层匿名也一起算，内层自己有名就各算各的。
 #[test]
 fn an_inner_group_contributes_its_items_to_the_outer_box() {

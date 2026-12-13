@@ -196,6 +196,21 @@ fn a_clip_group_cuts_the_chain_on_both_sides() {
     assert!(message.contains("没有"), "{message}");
 }
 
+/// `style=` can supply the group clip too; the prepass must cut the same chain
+/// the writer cuts.
+#[test]
+fn a_style_clipped_group_cuts_the_chain_on_both_sides() {
+    let message = err(
+        "rect (0, 0) (100, 100) name=hole;\nstyle window=clip=hole;\nline (0, 0) (50, 50);\ngroup style=window { line (turn 0: 20) (0, 0); }",
+    );
+    assert!(message.contains("没有"), "{message}");
+
+    let message = err(
+        "rect (0, 0) (100, 100) name=hole;\nstyle window=clip=hole;\nline (0, 0) (50, 50);\ngroup style=window { line (0, 0) (10, 10); }\nline (turn 0: 20) (0, 0);",
+    );
+    assert!(message.contains("没有"), "{message}");
+}
+
 /// 图一开始就 `turn`：没有上一条语句，说出来。
 #[test]
 fn a_turn_with_nothing_before_it_says_so() {

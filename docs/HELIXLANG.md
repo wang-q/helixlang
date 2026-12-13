@@ -1179,6 +1179,8 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
     四个角。
 - `group` 只做三件事：给内部的语句叠加一个变换，让内部的 `style` 定义不外泄，被 `clip=`
   指名时把里面的图元裁在一个面里。
+- `group` 的 `at=`、`rotate=`、`scale=`、`clip=` 也会读它引用的 `style=`；语句上同名的键
+  优先。`name=` 属于组本身，不能放进样式。前向名字收集与实际绘制使用同一套展开规则。
 - **`clip=` 裁的是一组图元，不是一个状态。** `group clip=洞 { … }` 里的东西只显示在 `洞`
   围出的面里；`洞` 是一个起了名字的形状（`rect` / `circle` / `ellipse`）或路径（`line` /
   `curve` / `spline` / `bend` / `parabola` / `brace`；`arc` 还不会裁），它自己的墨照常画，不想要就把

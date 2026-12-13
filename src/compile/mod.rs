@@ -639,7 +639,10 @@ impl Compiler {
                 continue;
             }
             if let Stmt::Group { keys, body, .. } = stmt {
-                let clipped = keys.iter().any(|k| k.name == "clip");
+                // `emit` expands `style=` before reading `clip=`. Keep the
+                // path walk in the same scope when a group gets its clip key
+                // from a style.
+                let clipped = self.key_in(keys, "clip", 0).is_some();
                 if clipped {
                     *carry = None;
                 }
@@ -690,7 +693,15 @@ impl Compiler {
     /// emit pass reports what is actually wrong.
     fn group_xf(&self, keys: &[Key], xf: Xf) -> Xf {
         let mut sink = Vec::new();
-        let mut k = Keys::new(keys.to_vec());
+        // The writer expands a group's `style=` before taking these keys. The
+        // prepasses must place forward names in that same frame.
+        let mut expanded = Vec::new();
+        for name in ["at", "rotate", "scale"] {
+            if let Some(key) = self.key_in(keys, name, 0) {
+                expanded.push(key);
+            }
+        }
+        let mut k = Keys::new(expanded);
         let at = k.coord("at", &mut sink);
         let rotate = k.num("rotate", &mut sink).unwrap_or(0.0);
         let scale = k.num("scale", &mut sink).unwrap_or(1.0);
