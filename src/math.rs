@@ -94,7 +94,7 @@ const MATRIX_ENVIRONMENTS: [&str; 13] = [
 
 fn check(latex: &str) -> Result<(), String> {
     for word in FORBIDDEN {
-        if let Some(at) = latex.find(word) {
+        for (at, _) in latex.match_indices(word) {
             let after = latex[at + word.len()..].chars().next();
             if after.is_some_and(|c| c.is_alphabetic()) {
                 continue;

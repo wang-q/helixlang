@@ -355,3 +355,12 @@ fn special_alphabets_resolve_to_embedded_glyphs() {
         assert!(helixlang::svg::to_svg(&fig).contains("<path"), "{latex}");
     }
 }
+
+#[test]
+fn a_longer_command_does_not_hide_a_later_forbidden_command() {
+    math::typeset(r"\textstyle x", 12.0, INK, MathStyle::Display)
+        .expect("textstyle is a distinct command");
+    let error = math::typeset(r"\textstyle \text{x}", 12.0, INK, MathStyle::Display)
+        .expect_err("the later text command must be checked");
+    assert!(error.contains("不许在公式里用 `\\text`"), "{error}");
+}
