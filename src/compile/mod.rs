@@ -70,6 +70,15 @@ pub fn compile_with_font(
     compiler.collect(&stmts, Xf::IDENTITY, font);
     compiler.emit_all(&stmts, Xf::IDENTITY, font);
     compiler.close_clips();
+    if compiler.diags.is_empty()
+        && compiler.items.iter().any(|item| !item.geometry_is_finite())
+    {
+        compiler.diags.push(Diag {
+            line: stmts.last().map(Stmt::line).unwrap_or(1),
+            col: 1,
+            msg: "图元几何超出有限数值范围".into(),
+        });
+    }
     let bounds = compiler.frame_bounds(font);
     if compiler.diags.is_empty() && !bounds.is_finite() {
         compiler.diags.push(Diag {

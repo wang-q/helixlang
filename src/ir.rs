@@ -30,6 +30,10 @@ impl P {
     pub const fn shifted(self, dx: f32, dy: f32) -> Self {
         Self::new(self.x + dx, self.y + dy)
     }
+
+    pub(crate) fn is_finite(self) -> bool {
+        self.x.is_finite() && self.y.is_finite()
+    }
 }
 
 /// An sRGB colour with straight alpha, all channels in `0..=1`.
@@ -1357,6 +1361,32 @@ pub enum MathPart {
     },
 }
 
+impl MathPart {
+    fn geometry_is_finite(&self) -> bool {
+        match self {
+            MathPart::Glyph { at, size, .. } => at.is_finite() && size.is_finite(),
+            MathPart::Rule {
+                at,
+                width,
+                thickness,
+                ..
+            } => at.is_finite() && width.is_finite() && thickness.is_finite(),
+            MathPart::Rect { at, size, .. } => at.is_finite() && size.is_finite(),
+            MathPart::Path { cmds, width, .. } => {
+                width.is_finite()
+                    && cmds.iter().all(|cmd| match cmd {
+                        PathCmd::Move(p) | PathCmd::Line(p) => p.is_finite(),
+                        PathCmd::Quad(a, b) => a.is_finite() && b.is_finite(),
+                        PathCmd::Cubic(a, b, c) => {
+                            a.is_finite() && b.is_finite() && c.is_finite()
+                        }
+                        PathCmd::Close => true,
+                    })
+            }
+        }
+    }
+}
+
 /// One drawing instruction.
 #[derive(Clone, Debug)]
 pub enum Item {
@@ -1560,6 +1590,87 @@ pub enum Item {
         /// What is shown through it.
         items: Vec<Item>,
     },
+}
+
+impl Item {
+    /// Whether every geometric number in this item is finite.
+    pub(crate) fn geometry_is_finite(&self) -> bool {
+        match self {
+            Item::Line { pts, .. } => pts.iter().all(|p| p.is_finite()),
+            Item::Curve { p0, c1, c2, p3, .. } => {
+                p0.is_finite() && c1.is_finite() && c2.is_finite() && p3.is_finite()
+            }
+            Item::Arc {
+                center,
+                r,
+                from,
+                to,
+                ..
+            } => {
+                center.is_finite() && r.is_finite() && from.is_finite() && to.is_finite()
+            }
+            Item::Wedge {
+                center,
+                inner,
+                outer,
+                from,
+                to,
+                ..
+            } => {
+                center.is_finite()
+                    && inner.is_finite()
+                    && outer.is_finite()
+                    && from.is_finite()
+                    && to.is_finite()
+            }
+            Item::Rect {
+                min, max, radius, ..
+            } => min.is_finite() && max.is_finite() && radius.is_finite(),
+            Item::Path { subpaths, .. } => subpaths.iter().all(|subpath| {
+                subpath.start.is_finite()
+                    && subpath.segs.iter().all(|seg| match seg {
+                        Seg::Line(to) => to.is_finite(),
+                        Seg::Curve { c1, c2, to } => {
+                            c1.is_finite() && c2.is_finite() && to.is_finite()
+                        }
+                    })
+            }),
+            Item::Circle { center, r, .. } => center.is_finite() && r.is_finite(),
+            Item::Ellipse { center, rx, ry, .. } => {
+                center.is_finite() && rx.is_finite() && ry.is_finite()
+            }
+            Item::Text {
+                pos,
+                size,
+                rotate,
+                text_length,
+                ..
+            } => {
+                pos.is_finite()
+                    && size.is_finite()
+                    && rotate.is_finite()
+                    && text_length.is_none_or(f32::is_finite)
+            }
+            Item::Math {
+                pos,
+                size,
+                metrics,
+                parts,
+                ..
+            } => {
+                pos.is_finite()
+                    && size.is_finite()
+                    && metrics.width.is_finite()
+                    && metrics.ascent.is_finite()
+                    && metrics.descent.is_finite()
+                    && parts.iter().all(MathPart::geometry_is_finite)
+            }
+            Item::Point { pos, .. } => pos.is_finite(),
+            Item::Clip { region, items } => {
+                region.geometry_is_finite() && items.iter().all(Item::geometry_is_finite)
+            }
+        }
+    }
 }
 
 /// Axis-aligned bounds of everything visible.

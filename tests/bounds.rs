@@ -45,6 +45,24 @@ fn an_unrepresentable_page_extent_is_rejected() {
     );
 }
 
+#[test]
+fn a_written_bbox_does_not_hide_non_finite_ellipse_geometry() {
+    let source = "bbox (0, 0) (100, 100);\n\
+                 group scale=2 {\n\
+                   ellipse (0, 0) size=(300000000000000000000000000000000000000, \
+                                       300000000000000000000000000000000000000);\n\
+                 }";
+    let message = match compile(source) {
+        Ok(_) => panic!("固定包围盒不能遮住无穷椭圆半轴"),
+        Err(diags) => diags
+            .iter()
+            .map(|diag| diag.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    };
+    assert!(message.contains("图元几何超出有限数值范围"), "{message}");
+}
+
 /// The four numbers of the figure's box, for a readable failure.
 fn box_of(fig: &helixlang::Figure) -> (f32, f32, f32, f32) {
     (
