@@ -308,6 +308,12 @@ when no italic was given. The SVG writer puts each file's family name ahead of
 its fallback stack, with the file's own weight and slant, so a browser that has
 the face shows the cut the PDF embeds.
 
+The built-in faces are ASCII subsets. Text outside them — an ideograph, a degree
+sign — has no glyph to embed, and `--pdf` stops with the character and its code
+point instead of writing a blank. A figure with such text needs a face that has
+it: `--font` for the plain cut, `--bold-font` and `--italic-font` for the other
+two. Without one, write the SVG; the browser picks the face there.
+
 `tools/svg2pdf.py` still prints an existing SVG with a browser, which is the way
 to turn a card or any other SVG-only input into a page; that route measures a
 unit as a CSS pixel, 0.75 pt, so its pages are larger than the direct writer's.

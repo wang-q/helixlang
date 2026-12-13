@@ -72,7 +72,9 @@ $ python tools/svg2png.py out/tree.hxs -o out/tree.png               # 单张
 ```
 
 贴进论文、交给排版，用 `tools/svg2pdf.py`：同样满幅，页面就是图的大小，矢量，字跟着文件走。
-各自的取舍见 `README.md` 的 PNG 与 PDF 两节。
+`hxs --pdf` 直接从 IR 写，不经过浏览器，内置字只有可打印 ASCII；图里有汉字与 `°` 这类非 ASCII
+字符时，先用 `--font`（`--bold-font` / `--italic-font` 管另外两个 cut）交一份有这些字的字体，
+否则停在缺的那个字上。各自的取舍见 `README.md` 的 PNG 与 PDF 两节。
 
 ## 加一页
 
