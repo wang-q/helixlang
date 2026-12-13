@@ -867,7 +867,7 @@ impl Compiler {
         };
         let mut out = vec![p0];
         let mut from = p0;
-        for seg in pts[1..].chunks_exact(3) {
+        for seg in pts[1..].as_chunks::<3>().0 {
             let dir = turn_dir(&out, carry);
             let p3 = self.cubic_point(&seg[2], xf, from, from, dir)?;
             let c1 = self.cubic_point(&seg[0], xf, from, from, dir)?;
@@ -1032,7 +1032,9 @@ impl Compiler {
             };
         }
         let segs = pts[1..]
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .map(|s| Seg::Curve {
                 c1: s[0],
                 c2: s[1],
@@ -1378,7 +1380,7 @@ impl Compiler {
         };
         let mut out = vec![p0];
         let mut from = p0;
-        for seg in pts[1..].chunks_exact(3) {
+        for seg in pts[1..].as_chunks::<3>().0 {
             let dir = turn_dir(&out, self.carry);
             let p3 = self.cubic_here(&seg[2], xf, from, from, dir, line);
             let c1 = self.cubic_here(&seg[0], xf, from, from, dir, line);

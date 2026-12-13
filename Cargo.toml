@@ -7,7 +7,6 @@ rust-version = "1.97.1"
 license = "MIT"
 authors = ["wang-q <wang-q@outlook.com>"]
 documentation = "https://docs.rs/helixlang"
-homepage = "https://github.com/wang-q/helixlang"
 repository = "https://github.com/wang-q/helixlang"
 readme = "README.md"
 keywords = ["svg", "graphics", "typesetting", "dsl"]
