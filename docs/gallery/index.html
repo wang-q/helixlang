@@ -12,12 +12,7 @@
 <header class="topbar">
   <div class="topbar-in">
     <a class="brand" href="#play" aria-label="HelixLang 首页">
-      <svg class="brand-mark" viewBox="0 0 32 32" width="22" height="22" fill="none"
-           stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
-        <path d="M10 5c0 7.5 12 7.5 12 15"/>
-        <path d="M22 5c0 7.5-12 7.5-12 15"/>
-      </svg>
-      <span class="brand-name">HelixLang</span>
+      <span class="brand-name"><i>Helix</i>Lang</span>
     </a>
 
     <nav class="seg" role="tablist" aria-label="主视图">
@@ -26,6 +21,12 @@
       </button>
       <button type="button" class="seg-btn" role="tab" data-view="gallery" aria-selected="false">
         画廊<span class="seg-n" id="gallery-n"></span>
+      </button>
+      <button type="button" class="seg-btn" role="tab" data-view="compare" aria-selected="false">
+        横评<span class="seg-n" id="compare-n">5</span>
+      </button>
+      <button type="button" class="seg-btn" role="tab" data-view="size" aria-selected="false">
+        代码量<span class="seg-n" id="size-n">4</span>
       </button>
     </nav>
 
@@ -130,11 +131,42 @@
   </footer>
 </section>
 
+<!-- ============ 横评 ============ -->
+<section class="view" id="view-compare" data-view="compare" aria-label="三方横评" hidden>
+  <div class="view-head">
+    <h1>三方横评</h1>
+    <p>同一批图形，三种生成范式：<code>直接 SVG</code>（按提示词手写） ·
+       <code>TikZ/PGF</code>（TeX 声明式，预渲染） · <code>helixlang</code>（<code>.hxs</code> → SVG 编译）。
+       每类图形三方画的是同一对象，可逐图对照；图形与文字都跟随深浅主题。</p>
+  </div>
+  <div id="cmp-list"></div>
+  <footer>
+    <p>评分见文末，10 分制加权，含实测后的相对评价与主观判断。TikZ 由 TeX 引擎预渲染成 SVG，字体已内嵌，不依赖外部服务。</p>
+  </footer>
+</section>
+
+<!-- ============ 代码量 ============ -->
+<section class="view" id="view-size" data-view="size" aria-label="代码量" hidden>
+  <div class="view-head">
+    <h1>代码量</h1>
+    <p>同一张图写两遍：<code>SVG</code> 把每个图元单独写出来，<code>helixlang</code> 用数据加算式生成。
+       四个案例的图元从 240 到 987 个。下面的行数与字符数由脚本从实际文件量出，没有估算。</p>
+  </div>
+  <div id="sz-list"></div>
+  <footer>
+    <p>字符数含缩进与换行。按 3.5 字符约 1 token，可自行折算生成成本。</p>
+  </footer>
+</section>
+
 <script src="shell.js"></script>
 <script src="theme.js"></script>
 <script src="data.js"></script>
 <!-- play.js 必须在 app.js 之前：它挂了 window.HelixHL，画廊首屏渲染就要用 -->
 <script src="play.js"></script>
 <script src="app.js"></script>
+<script src="compare-data.js"></script>
+<script src="compare.js"></script>
+<script src="size-data.js"></script>
+<script src="size.js"></script>
 </body>
 </html>
