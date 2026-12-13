@@ -195,9 +195,8 @@ fn read_face(path: &Path) -> Result<Font, String> {
 
 /// Every `--data` table, read into the name its file gives it.
 ///
-/// Read once per invocation, not once per input: a batch of figures drawn from
-/// one table is the normal case, and reading it five times would only be five
-/// more chances to disagree with itself.
+/// Read for each input by `one`, before compiling that input. A batch loads
+/// the tables again for each figure.
 ///
 /// This is the whole of what the command line does with data. The library keeps
 /// its one signature — source plus variables — so `compile_with` stays a
@@ -246,7 +245,7 @@ fn table_name(path: &Path) -> Result<String, String> {
     }
 }
 
-/// Where a source writes to. A `-o` with an `.svg` / `.html` extension names the
+/// Where a source writes to. A `-o` with an `.svg` / `.html` / `.pdf` extension names the
 /// file; anything else is a directory, which is what makes `hxs *.hxs -o out/`
 /// do the obvious thing.
 fn destination(input: &Path, out: Option<&Path>, ext: &str) -> PathBuf {

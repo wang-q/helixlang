@@ -17,7 +17,7 @@
 </p>
 
 HelixLang is a small declarative figure language. A `.hxs` file lists
-coordinates, shapes, text and formulas; `hxs` compiles it to SVG (or HTML).
+coordinates, shapes, text and formulas; `hxs` compiles it to SVG, HTML or PDF.
 Formulas go through [ratex](https://crates.io/crates/ratex-layout) and become
 paths, so the output has no TeX, KaTeX or web-font dependency.
 

@@ -16,7 +16,7 @@
   <a href="docs/DESIGN.md">设计说明</a>
 </p>
 
-HelixLang 是一门小的声明式作图语言。一份 `.hxs` 文件列出坐标、形状、文字和公式，`hxs` 把它编译成 SVG（或 HTML）。公式经 [ratex](https://crates.io/crates/ratex-layout) 排版后写成路径，所以输出不依赖 TeX、KaTeX 或网页字体。
+HelixLang 是一门小的声明式作图语言。一份 `.hxs` 文件列出坐标、形状、文字和公式，`hxs` 把它编译成 SVG、HTML 或 PDF。公式经 [ratex](https://crates.io/crates/ratex-layout) 排版后写成路径，所以输出不依赖 TeX、KaTeX 或网页字体。
 
 这个 crate 不认识任何应用。它没有窗口、没有 GPU，也没有应用层：几何、字宽和行的摆放都来自文件自己的 `let`，以及调用方传入的数据。
 
@@ -77,10 +77,10 @@ math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_wes
 ## 工作方式
 
 <p align="center">
-  <img src="assets/readme/pipeline.zh-CN.svg" width="100%" alt=".hxs 文件经过 parse、calc、compile 变成一份扁平的 IR，再写成 SVG 或 HTML。compile 从字体的表里量字宽，公式交给 ratex 排版。tools/svg2png.py 与 tools/svg2pdf.py 把 SVG 转成 PNG 或 PDF。">
+  <img src="assets/readme/pipeline.zh-CN.svg" width="100%" alt=".hxs 文件经过 parse、calc、compile 变成一份扁平的 IR，再写成 SVG、HTML 或 PDF。compile 从字体的表里量字宽，公式交给 ratex 排版。tools/svg2png.py 与 tools/svg2pdf.py 把 SVG 转成 PNG 或 PDF。">
 </p>
 
-`parse` 读出语句，`calc` 把 `let` 与 `$( … )` 折成数，`compile` 解析样式、名字和锚点，得到一份扁平的 IR。SVG 与 HTML 两个写出端都只读这份 IR。字宽从字体自己的表里量；公式在编译时由ratex 排好，放置一个公式时它的宽度、上高与下深已经确定。
+`parse` 读出语句，`calc` 把 `let` 与 `$( … )` 折成数，`compile` 解析样式、名字和锚点，得到一份扁平的 IR。SVG、HTML 与 PDF 写出端都只读这份 IR。字宽从字体自己的表里量；公式在编译时由ratex 排好，放置一个公式时它的宽度、上高与下深已经确定。
 
 ## 安装
 

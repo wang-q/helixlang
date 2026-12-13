@@ -2833,7 +2833,7 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   中文正体与粗体都进 PDF。`face=serif` 仍是内置的 ASCII 衬线面。内置面也是 `compile` /
   `compile_with` 的默认：不交字体的库调用方量到的就是它。
 
-- `-o` 的路径带 `.svg` / `.html` 扩展名就当文件，否则当目录——`hxs *.hxs -o out` 因此
+- `-o` 的路径带 `.svg` / `.html` / `.pdf` 扩展名就当文件，否则当目录——`hxs *.hxs -o out` 因此
   不必再要一个"这是目录"的开关。
 - 批量里某个文件编译失败时，其余照常编完，退出码非零，诊断带文件名前缀。这条与 `-s` 只配
   一个输入、`-o *.html -H` 出一页，都由 `tests/cli.rs` 跑**真二进制**盯着：`src/bin/hxs.rs`
@@ -2850,7 +2850,7 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 
 ## 8. 代码位置与分工
 
-渲染端不在这个 crate 里：本仓只交 IR 与 SVG 两个出口，任何吃 `Item` 的渲染器都按 §5 接。
+渲染端不在这个 crate 里：本仓提供 IR，以及 SVG、HTML 与 PDF 写出端，任何吃 `Item` 的渲染器都按 §5 接。
 
 代码位置：`src/{parse,calc,vars,compile,ir,geom,math,palette,font,newick,tree,svg,pdf}.rs`，命令行在
 `src/bin/hxs.rs`。规矩是 `parse` 只认 token、`compile` 只认 AST 与样式、`ir` 不含逻辑、
