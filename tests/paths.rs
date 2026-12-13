@@ -97,6 +97,22 @@ fn a_run_may_name_a_path_written_below_it() {
     assert!(close(pos.x, 50.0, 0.5), "{pos:?}");
 }
 
+/// Group boxes enter the name table when their body has been written. A path
+/// that starts there must still become available to later path coordinates.
+#[test]
+fn a_path_after_a_named_group_is_walkable() {
+    let fig = compile_ok(
+        "group name=g { rect (0, 0) (100, 100) stroke=text; }\n\
+         line (g.east) (200, 50) name=p;\n\
+         text (p, 0.5) \"x\";",
+    );
+    let (pos, _) = text(&fig);
+    assert!(
+        close(pos.x, 150.25, 0.1) && close(pos.y, 50.0, 0.1),
+        "{pos:?}"
+    );
+}
+
 #[test]
 fn a_t_outside_the_path_is_refused() {
     for bad in ["1.5", "-0.2"] {

@@ -10,7 +10,9 @@ use super::style::{Ink, Keys};
 use super::text::{
     BoxKeys, Patch, half_ex, node_in, outer_sep, sep, span_shape, word_lines,
 };
-use super::{Compiler, carry_of, keyed_name, kind_word, line_gap, shape_word};
+use super::{
+    Compiler, carry_of, keyed_name, kind_word, line_gap, path_name, shape_word,
+};
 use crate::font::{Face, Font};
 use crate::ir::{Anchor, Arrow, Heads, Item, MathStyle, P, Rgba, Style};
 use crate::parse::{Coord, Diag, Leg, Stmt, Value};
@@ -124,6 +126,7 @@ impl Compiler {
         if !reads_it && !matches!(stmt, Stmt::Meet { .. } | Stmt::Spacing { .. }) {
             self.carry = None;
         }
+        let start = self.items.len();
         match stmt {
             Stmt::Line { .. } => self.emit_line(stmt, xf, font),
             Stmt::Curve { .. } => self.emit_curve(stmt, xf, font),
@@ -157,6 +160,16 @@ impl Compiler {
             | Stmt::Bbox { .. }
             | Stmt::Trim { .. }
             | Stmt::Clip { .. } => {}
+        }
+        // A group name is measured only after its body is written. A path that
+        // starts from that name therefore cannot be collected in the earlier
+        // pass; register it here so later statements can walk it.
+        if let Some(name) = path_name(stmt)
+            && !self.paths.contains_key(name)
+            && let Some(item) = self.items.get(start..).and_then(|items| items.last())
+            && let Some(path) = geom::resolve(item)
+        {
+            self.paths.insert(name.to_string(), path);
         }
     }
 
