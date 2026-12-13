@@ -225,6 +225,18 @@ fn a_shape_without_a_stroke_keeps_its_own_size() {
     assert_eq!(box_of(&hollow), (0.0, 0.0, 0.0, 0.0));
 }
 
+#[test]
+fn zero_size_text_math_and_rows_do_not_grow_the_page() {
+    for source in [
+        "text (40, 50) \"x\" size=0;",
+        "math (40, 50) \"x\" size=0;",
+        "row (0, 0) size=0 gap=100 { \"a\"; \"b\"; }",
+    ] {
+        let figure = ok(source);
+        assert_eq!(box_of(&figure), (0.0, 0.0, 0.0, 0.0), "{source}");
+    }
+}
+
 /// 双线是同一路径画两遍，第一遍就宽成 `2 · 线宽 + 芯`；包围盒算的是这一遍。
 #[test]
 fn a_doubled_stroke_counts_its_outer_pass() {

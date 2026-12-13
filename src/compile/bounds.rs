@@ -143,6 +143,10 @@ pub(super) fn tip_bounds(tip: &Tip, seat: tips::Seat, style: &Style) -> Option<B
 /// leaves the box where it was (`pgfcorepathusage.code.tex:121-127`). That is
 /// what makes a figure whose only ink is a tip as small as the tip.
 pub(super) fn shape_bounds(item: &Item, font: &Font) -> Option<Bounds> {
+    if matches!(item, Item::Text { size, .. } | Item::Math { size, .. } if *size <= 0.0)
+    {
+        return None;
+    }
     let blank = item
         .style()
         .is_some_and(|s| s.stroke.is_none() && s.fill.is_none() && s.shadow.is_none());
