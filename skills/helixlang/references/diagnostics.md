@@ -11,8 +11,8 @@
 
 | 消息（片段） | 出处 | 为什么 | 怎么改 |
 | --- | --- | --- | --- |
-| `语句少一个 `;`` | `src/parse.rs:1749` | 语句没收尾 | 每条语句都以 `;` 结尾，`each`/`group`/`row` 的块也不例外 |
-| `不认识的语句 `node`，是不是 `point`？` | `src/parse.rs:3585`、`:3592` | 拼错，或写了 TikZ 的命令（`\draw`、`\node`、`\foreach`）这里没有 | 对着 `references/syntax.md` §3 的 27 条查；TikZ 的名字一个都不通用 |
+| `语句少一个 `;`` | `src/parse.rs:1749` | 语句没收尾 | 普通语句和块内各条语句以 `;` 结尾；`group` / `row` / `each` 的右花括号后不要求分号 |
+| `不认识的语句 `node`` | `src/parse.rs:3585`、`:3592` | 拼错，或写了 TikZ 的命令（`\draw`、`\node`、`\foreach`）这里没有 | 对着 `references/syntax.md` §3 的 27 条查；TikZ 的名字一个都不通用 |
 | `未知的键 `widthq`，是不是 `width`？` | §6:2765 的例子 | 键名拼错（编辑距离 ≤2 才给提示） | 查 `references/keys.md` |
 | `不认识字符 `%`` + `语句少一个 `;`` | `src/parse.rs:1148` | 注释写成了 `%` | 注释统一 `//` |
 | `颜色要写成 `#rrggbb` 或 `#rrggbbaa`` + `语句少一个 `;`` | 实测 | 注释写成了 `#`（`#` 只给颜色） | 注释统一 `//` |
@@ -35,11 +35,14 @@
 
 | 消息 | 出处 | 为什么 | 怎么改 |
 | --- | --- | --- | --- |
-| `没有笔画` | `src/compile/style.rs:387` | 在 `text` / `math` / `row` / `point` 上写了 `stroke=`、`width=`、`dash=`、`cap=`、`join=`… | 字没有描边；要框就写 `rect (点) size=… text="…"` |
+| `没有笔画` | `src/compile/style.rs:387` | 在 `text` / `math` / `row` 上写了 `stroke=`、`width=`、`dash=`、`cap=`、`join=`… | 字没有描边；要框就写 `rect (点) size=… text="…"` |
 | `没有面` | `src/compile/style.rs:403` | 同一批语句上写了 `fill=`、`pattern=`、`shadeangle=` | 同上；要给字垫色用 `bg=` |
 | `文字没有 `opacity=`：淡写在颜色上（`color=text_dim@0.4`）` | `src/compile/style.rs:1417`、`src/parse.rs:3455` | 字没有 `opacity=` 这个键 | 把 alpha 挂到颜色名上 |
 | `没有 `lime` 这个颜色` | `src/tips.rs:1104` | 颜色名拼错（提示里会给最近的名字） | 对着 `references/palette.md` 的 28 个名字用 |
 | `没有路径`（`tips=` 一类） | §2.5:1410 的表 | 在字上写了只属于路径的键 | 删掉，或换一条真的路径语句 |
+
+`point … dot` 允许 `fill=` / `stroke=` / `opacity=`；不带 `dot` 时非空墨色会报错。
+其他描边、填充与文字专用键按点的规则报告“落不到它上面”（规范 §2.5「一行字收哪几个键」）。
 
 ## 3 算式与变量
 
