@@ -52,6 +52,12 @@ pub(super) fn item_drawing_is_finite(item: &Item, font: &Font) -> bool {
     {
         return false;
     }
+    if let Some(style) = item.style()
+        && (style.arrow != Arrow::No || style.dashexpand)
+        && geom::resolve(item).is_some_and(|path| !geom::length(&path).is_finite())
+    {
+        return false;
+    }
     if let Item::Clip { region, items } = item {
         item_drawing_is_finite(region, font)
             && items.iter().all(|item| item_drawing_is_finite(item, font))

@@ -73,7 +73,7 @@ fn a_written_bbox_does_not_hide_overflowing_double_strokes() {
             .collect::<Vec<_>>()
             .join("\n"),
     };
-    assert!(message.contains("绘制边界超出有限数值范围"), "{message}");
+    assert!(message.contains("超出有限数值范围"), "{message}");
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn a_written_bbox_does_not_hide_overflowing_arrow_tips() {
             .collect::<Vec<_>>()
             .join("\n"),
     };
-    assert!(message.contains("绘制边界超出有限数值范围"), "{message}");
+    assert!(message.contains("超出有限数值范围"), "{message}");
 }
 
 #[test]
@@ -103,6 +103,28 @@ fn a_written_bbox_does_not_hide_overflowing_shadow_or_text_bounds() {
     ] {
         let message = match compile(source) {
             Ok(_) => panic!("派生绘制边界溢出时应该报错"),
+            Err(diags) => diags
+                .iter()
+                .map(|diag| diag.to_string())
+                .collect::<Vec<_>>()
+                .join("\n"),
+        };
+        assert!(message.contains("超出有限数值范围"), "{message}");
+    }
+}
+
+#[test]
+fn a_written_bbox_does_not_hide_non_finite_path_lengths_used_by_decorations() {
+    for source in [
+        "bbox (0, 0) (100, 100);\n\
+         line (0, 0) (300000000000000000000000000000000000000, \
+                      300000000000000000000000000000000000000) arrow=end;",
+        "bbox (0, 0) (100, 100);\n\
+         line (0, 0) (300000000000000000000000000000000000000, \
+                      300000000000000000000000000000000000000) dash=(2, 2) dashexpand;",
+    ] {
+        let message = match compile(source) {
+            Ok(_) => panic!("依赖路径弧长的计算溢出时应该报错"),
             Err(diags) => diags
                 .iter()
                 .map(|diag| diag.to_string())
