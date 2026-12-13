@@ -147,6 +147,23 @@ fn a_point_and_a_path_can_share_a_name() {
 }
 
 #[test]
+fn a_shape_and_a_path_can_share_a_name() {
+    let fig = compile_ok(
+        "rect (0, 0) (10, 10) name=x;\n\
+         line (x.east) (20, 5) name=x;\n\
+         text (x.north) \"shape\"; text (x, 0.5) \"path\";",
+    );
+    assert_eq!(fig.names["x"].at(), P::new(5.0, 5.0));
+    assert_eq!(
+        fig.items
+            .iter()
+            .filter(|item| matches!(item, Item::Text { .. }))
+            .count(),
+        2
+    );
+}
+
+#[test]
 fn sloped_off_a_path_is_refused() {
     let d = diags("text (10, 20) \"x\" sloped;");
     assert!(d[0].msg.contains("要配 `(路径名, t)` 坐标"), "{}", d[0]);
