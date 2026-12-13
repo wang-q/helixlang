@@ -1622,7 +1622,7 @@ impl Bounds {
 pub enum Place {
     /// A `point`, or the center of a shape asked for by its bare name.
     Point(P),
-    /// A named `rect` or `circle`, reduced to what its anchors need.
+    /// A named shape or group box, reduced to what its anchors need.
     Shape(Shape),
 }
 

@@ -2384,7 +2384,7 @@ let row_line = $( $top_y - ( $i - 1 ) * $row_gap - $mono_half * $text ) for $cou
 ```text
 Figure {
     items: Vec<Item>,              // 绘制顺序 = 叠放顺序（画家算法）
-    names: BTreeMap<String, Place>, // 命名的“地方”：点，或带九个方位的形状；路径名是编译期的表，不进这里，见 §2.4
+    names: BTreeMap<String, Place>, // 命名的“地方”：点，或带十五个通用锚点的形状；路径名是编译期的表，不进这里，见 §2.4
     bounds: Bounds,                // 图的框：可见图元的墨，或 `bbox` 写下的那个；宽高由 Figure::size() 给出
     splits: Vec<usize>,            // `layer` 切出的层边界；空 = 只有一层
     lets: BTreeMap<String, Var>,   // 这一页自己定的数（§2.9.1），读回来用
@@ -2420,7 +2420,7 @@ MathPart =
 
 Place =
   | Point(P)                                  // `point`，或形状的裸名字
-  | Shape { center: P, u, v, kind: ShapeKind, base, mid, tilt }   // 方位由它算：u/v 是半宽半高（世界向量，含 outersep）；kind 决定边框是盒、圆、椭圆还是多边形；base/mid 是基线、`mid` 各占半高的比例；tilt 是边框自己的角
+  | Shape(Shape)                             // Shape 的字段：center: P, u, v, kind: ShapeKind, base, mid, tilt   // 方位由它算：u/v 是半宽半高（世界向量，含 outersep）；kind 决定边框是盒、圆、椭圆还是多边形；base/mid 是基线、`mid` 各占半高的比例；tilt 是边框自己的角
 
 Style {
     stroke: Option<Color>,
@@ -2431,7 +2431,7 @@ Style {
     dashexpand: bool,       // 空档伸缩，图案正好铺满路径，TikZ 的 dash expand off
     arrow: Arrow,           // No / Start / End / Both
     heads: Heads,           // 尖的形状；空 = 默认的三角
-    tips: Tips,             // 尖画不画：True / Proper / Never / False（§2.3）
+    tips: Tips,             // 尖画不画：Always / Proper / Never（§2.3）
     cap: Cap,               // Butt / Rect / Round
     join: Join,             // Miter / Round / Bevel
     miterlimit: f32,        // 尖最多伸出顶点的倍数，越过改 bevel（§2.3）
@@ -2445,10 +2445,9 @@ Style {
 ```
 
 **`Path` 是"几段拼起来的一条路"，不是第二个 `Line`。** 三个简单变体各带语义——`Line` 是一列
-顶点，`Curve` 是四点贝塞尔，`Arc` 是圆心与两个角——而 `Path` 是"直线接曲线再接直线"。它因此
-只在**一句话画不出一个简单形状**时出现：带 `corner=` 的折线，和转过的 `rect`。判据干净：写了
-`corner` 且大于 0、且这条语句不是轴对齐的 `rect`，才发 `Path`；其余一律走简单变体，这样每个
-消费方（SVG、包围盒、`geom`，以及不在这个 crate 里的渲染端）不必为"一条直线"写两遍分派。
+顶点，`Curve` 是四点贝塞尔，`Arc` 是圆心与两个角——而 `Path` 是"直线接曲线再接直线"。它用于需要组合直线段与三次贝塞尔段的图元，包括圆角折线、曲线链、样条、抛物线、
+花括号、旋转后的矩形与椭圆，以及 `paths` 的复合路径。能直接用简单变体表示的图元仍保留
+其语义，例如单段三次曲线用 `Curve`，轴对齐的圆角矩形用 `Rect`。
 `Seg` 只有直线与三次两种，没有弧：圆角本来就是贝塞尔，弧在这里没有第二个使用者。
 
 `Path` 装的是 `Subpath` 的一列，`paths` 一句话就是几段。单个 `Subpath` 时 `closed` 是那条
@@ -2459,8 +2458,8 @@ Style {
 三条不变量，测试会盯：
 
 1. `bounds` 是图的框，平时就是**所有可见图元**的包围盒，量的是墨：描过的图元各往外半个线宽
-   （双线按外圈那道算），只填不描的与 `stroke=none` 的不往外走；一个墨键都不写的图元没有墨，
-   也就不占纸。尖是另外一份墨：它落在路径末端之外，轮廓加上自己那支笔的一半都算进来，所以
+   （双线按外圈那道算），只填不描的与 `stroke=none` 的不往外走；显式没有描边与填充的图元不占纸。源码语句没有写墨键时，
+   编译器按 §2.3 补默认墨，不能据此判断它不可见。尖是另外一份墨：它落在路径末端之外，轮廓加上自己那支笔的一半都算进来，所以
    一条只挂尖的路径，纸就是那枚尖。不画点的 `point` 不算，
    `point dot` 的算（半径 2 px）。`bbox` 把它换成写下的那个，`trim` 再切左右两边，两者都只
    动这一个字段（§2.2）。`Figure::size()` 从它给出宽高。理由在 `design/04-ink.md` 的「描边算进图的

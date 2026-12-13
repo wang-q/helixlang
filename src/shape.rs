@@ -2,7 +2,7 @@
 
 use crate::ir::{Bounds, P};
 
-/// A named closed shape, as the nine anchors see it.
+/// A named closed shape, as the fifteen common anchors see it.
 ///
 /// The frame is carried by vectors rather than by an angle, so a shape drawn
 /// inside a turned, scaled `group` reports the anchors it actually has: `u` is

@@ -1,7 +1,7 @@
 //! Reading the keys off a statement.
 //!
 //! `Keys` is a cursor over the key list: `take` removes what it returns, so a
-//! repeat of a key is a style overriding a statement rather than an unknown key.
+//! repeat of a key is a statement overriding a style rather than an unknown key.
 //! The type itself is in `style.rs` with the struct's fields; inherent methods
 //! need no import, so this module depends on `style`.
 
