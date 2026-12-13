@@ -26,6 +26,12 @@ impl Xf {
         s: 1.0,
     };
 
+    pub(super) fn is_finite(self) -> bool {
+        [self.tx, self.ty, self.cos, self.sin, self.s]
+            .iter()
+            .all(|value| value.is_finite())
+    }
+
     pub(super) fn apply(self, p: P) -> P {
         let x = p.x * self.s;
         let y = p.y * self.s;

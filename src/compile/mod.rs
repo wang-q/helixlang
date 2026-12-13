@@ -885,13 +885,22 @@ impl Compiler {
                     sin: rotate.to_radians().sin(),
                     s: scale,
                 };
+                let composed = inner.then(xf);
+                if !composed.is_finite() {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "`group` 组合后的变换超出有限数值范围".into(),
+                    });
+                    return;
+                }
                 let start = self.items.len();
                 if clip.is_some() {
                     // What the region hides cannot be walked to: the end of a
                     // path inside it may be outside the hole.
                     self.carry = None;
                 }
-                self.emit_all(body, inner.then(xf), font);
+                self.emit_all(body, composed, font);
                 if let Some(region) = clip {
                     let held = self.items.split_off(start);
                     self.items.push(Item::Clip {

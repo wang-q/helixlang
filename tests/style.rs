@@ -210,3 +210,16 @@ fn group_scale_rejects_zero_and_accepts_negative_values() {
     assert!(message.contains("非零"), "{message}");
     ok("group scale=-2 { line (0,0) (10,0); }");
 }
+
+#[test]
+fn nested_group_scales_must_stay_finite() {
+    let message = err("group scale=2 {\n\
+         group scale=200000000000000000000000000000000000000 {\n\
+         line (0, 0) (1, 0);\n\
+         }\n\
+         }");
+    assert!(
+        message.contains("组合后的变换超出有限数值范围"),
+        "{message}"
+    );
+}
