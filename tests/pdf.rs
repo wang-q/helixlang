@@ -118,6 +118,36 @@ fn a_font_is_subset_to_the_glyphs_a_page_uses() {
     assert!(text.contains("/Identity-H"), "CID 仍是新 GID：{text}");
 }
 
+#[test]
+fn a_cff_font_is_embedded_as_cid_type0() {
+    let bytes = fs::read("tests/fixtures/cff-subset.otf").expect("读 CFF 测试字体");
+    let font = Font::from_bytes(&bytes).expect("CFF 测试字体应当能读");
+    let src = r#"text (10, 20) "Hello" size=12;"#;
+    let figure = match compile_with_font(src, &Vars::new(), &font) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    };
+    let out = pdf::to_pdf(&figure).expect("CFF 字体应当能嵌进 PDF");
+    let text = String::from_utf8_lossy(&out);
+    assert!(
+        text.contains("/CIDFontType0"),
+        "CFF 走 CIDFontType0：{text}"
+    );
+    assert!(text.contains("/CIDFontType0C"), "字体流是裸 CFF 表：{text}");
+    assert!(
+        text.contains("/FontFile3"),
+        "CFF 的字体流叫 FontFile3：{text}"
+    );
+    assert!(!text.contains("/CIDFontType2"), "CFF 不该再写成 TrueType");
+}
+
 /// The `/Tc` the page sets before its text, if it sets one.
 fn char_spacing(pdf: &str) -> Option<f32> {
     let at = pdf.find(" Tc")?;

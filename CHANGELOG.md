@@ -7,7 +7,9 @@
   directly from the IR, with its fonts embedded and `/ToUnicode` maps so the text
   stays selectable and searchable. The page is the figure's bounds at 1/60 cm per
   logical pixel. Each embedded face is subset to the glyphs the page uses, so a
-  CJK face adds a few KB instead of the whole file. Fadings, shadows, ball
+  CJK face adds a few KB instead of the whole file. TrueType outlines are
+  embedded as a CIDFontType2; CFF outlines as a CIDFontType0 carrying the bare
+  `CFF ` table. Fadings, shadows, ball
   shadings and gradients with translucent ends are written as Luminosity soft
   masks; when a fill carries a mask of its own and the item also has `fading=`,
   the two multiply through an isolated transparency group. `Pattern` paints

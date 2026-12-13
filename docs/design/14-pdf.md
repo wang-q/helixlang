@@ -86,8 +86,10 @@ Mono 四种不嵌字体，用 PDF 的 base-14 `Courier`。`Face::Mono` 的 `MONO
 
 嵌入的三件事：
 
-- 字体对象 `Type0`，`/Encoding /Identity-H`，`/DescendantFonts` 指向 `CIDFontType2`，
-  `/CIDToGIDMap /Identity`。CID 就是 GID。`FontDescriptor` 写 `Ascent`、`Descent`、`FontBBox`
+- 字体对象 `Type0`，`/Encoding /Identity-H`，`/DescendantFonts` 指向 CID 字体。
+  TrueType 走 `CIDFontType2` + `FontFile2` + `/CIDToGIDMap /Identity`，CID 就是 GID；
+  CFF 走 `CIDFontType0` + `FontFile3`，流里是裸 `CFF ` 表（`/Subtype /CIDFontType0C`），
+  不写 `/CIDToGIDMap`，CID 仍是 GID。`FontDescriptor` 写 `Ascent`、`Descent`、`FontBBox`
   与 `Flags`。
 - `/W` 列出用到的字的宽度，`adv = Font::advance(ch) * 1000` 四舍五入；`/DW 1000` 兜底。
 - `/ToUnicode` 给 `bfchar` 表（`UnicodeCmap`），GID 映回字符，字才能选中与搜索。
@@ -98,11 +100,12 @@ Mono 四种不嵌字体，用 PDF 的 base-14 `Courier`。`Face::Mono` 的 `MONO
 写，内容里的 `Tj` 也从 `Entry.cids` 取新 GID。布局、`font_width` 仍用原字体的 advance，不随
 子集变。
 
-`subsetter` 能吃 TrueType 与 CFF；写出端现在只写 `CIDFontType2` + `FontFile2`，所以
-`face.tables().glyf` 为空时报中文错误，不把 CFF 当 TrueType 嵌。`Font::from_bytes` 仍只取
-TTC 的 index 0，其他 face 不选。
+`subsetter` 能吃 TrueType 与 CFF，按输入决定返回什么：TrueType 回一份子集字体，CFF 回一份
+OpenType 容器，里面是要嵌的 `CFF ` 表；写出端从表目录里取出 `CFF ` 再写 `/FontFile3`。
+既没有 `glyf` 也没有 `CFF` 才报错。`Font::from_bytes` 仍只取 TTC 的 index 0，其他 face
+不选。
 
-`src/font.rs` 已有 `pub(crate) bytes()` 与 `face()`：前者给子集器，后者取 `glyf`、`FontBBox`
+`src/font.rs` 已有 `pub(crate) bytes()` 与 `face()`：前者给子集器，后者取轮廓表、`FontBBox`
 与字宽。
 
 画字：
@@ -215,6 +218,8 @@ SMask。两张坡的灰度相乘，与 SVG 里 `<g mask>` 套一个自带 alpha 
   6.326277；图案仍能戴 `fading` 的 SMask。
 - 字体子集：用 `NotoSansSC-ascii.ttf`（112 KB）出一份带字的 PDF，`/Length1` 小于原字体的一半，
   `/ToUnicode` 与 `/Identity-H` 仍在；`minimal.pdf` 随之缩小。
+- CFF 字体（`tests/fixtures/cff-subset.otf`，Source Han Sans 的四个字母的子集）出
+  `/CIDFontType0`、`/CIDFontType0C` 与 `/FontFile3`，没有 `/CIDFontType2`。
 - 金样放 `tests/golden/pdf/`，逐字节比；升 `pdf-writer` 时说明字节变化。
 
 ## 与文档的同步
@@ -228,21 +233,23 @@ SMask。两张坡的灰度相乘，与 SVG 里 `<g mask>` 套一个自带 alpha 
 ## 已经落地的
 
 1. `Cargo.toml` 加 `pdf-writer = "0.15"`，`src/lib.rs` 加 `pub mod pdf;`。
-2. `src/pdf.rs` 写页面、坐标、路径、`Solid`、`Clip`；`tests/pdf.rs`（现二十条测试）。
+2. `src/pdf.rs` 写页面、坐标、路径、`Solid`、`Clip`；`tests/pdf.rs`（现二十一条测试）。
 3. 字体表、`ToUnicode`、文字与 `text_length`、缺字错误。
 4. `Shade`、`Radial`、虚线、`double`。
 5. `hxs --pdf` 与 `-o *.pdf`；金样 `tests/golden/pdf/minimal.pdf`、`shades.pdf` 与 `patterns.pdf`。
 6. `Fade`（含 `shadow` 的副本）、`Ball`、渐变两端 alpha、`Style.fading`，都走 Luminosity
    的 SMask；五种 `Pattern` 写成 Tiling Pattern。
 7. 字体按页用到的字子集化：`subsetter 0.2`，`default-features = false`。`minimal.pdf` 从
-   114 KB 降到几 KB；CFF 轮廓报错，TTC 仍只取 index 0。
+   114 KB 降到几 KB；TTC 仍只取 index 0。
 8. `fading=` 与填充自带的坡同用时，用一张隔离的组把两张 SMask 相乘；
    `tests/pdf.rs` 的 `a_fading_mask_multiplies_with_a_gradient_alpha` 钉住这一结构。
+9. CFF 轮廓出 `CIDFontType0`，`/FontFile3` 里是子集容器中取出的裸 `CFF ` 表；
+   `tests/fixtures/cff-subset.otf` 是测试字体，`tests/pdf.rs` 钉住字体对象的写法。
+   `subsetter` 对 CFF 的输入回 OpenType 容器，所以写出端要读表目录。`CFF2` 仍不支持。
 
 ## 还没定
 
-- CFF 轮廓：现在直接报错；要做就得写 `CIDFontType0` + `FontFile3`，仓库里没有 CFF 测试字体。
-- 中文的粗体与衬线：内置只有 ASCII。正体用 `--font` 交一份含汉字的 TrueType 已经能出，
+- 中文的粗体与衬线：内置只有 ASCII。正体用 `--font` 交一份含汉字的 TrueType 或 CFF 已经能出，
   子集后只有几十 KB；粗体、斜体、衬线这一族要等 `Figure` 有字体表。用户 2026-12-13 定：
   这些**放到最后再做**，不排期，也不先为它动 IR。
 - 要不要给 `pdf-writer` 标版本上限。

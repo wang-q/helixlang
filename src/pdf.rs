@@ -8,12 +8,14 @@
 //! written in IR units, not converted one by one.
 //!
 //! Fonts are subset to the glyphs the page uses: a Type 0 font with
-//! `/Identity-H`, a CID font with `/CIDToGIDMap /Identity`, a descriptor and the
-//! file itself. The subsetter renumbers the glyphs from one, so a CID is the
-//! new glyph ID. A `/ToUnicode` map turns those IDs back into characters, which
-//! is what lets a reader select and search text. The monospaced face carries no
-//! file: Courier is one of the fourteen fonts every reader has, and its advance
-//! is 600/1000, the same as [`Face::Mono`].
+//! `/Identity-H`, a CID font, a descriptor and the file itself. TrueType
+//! outlines go in a CIDFontType2 with `/CIDToGIDMap /Identity`; CFF outlines go
+//! in a CIDFontType0 whose `/FontFile3` is the bare `CFF ` table. The subsetter
+//! renumbers the glyphs from one, so a CID is the new glyph ID either way. A
+//! `/ToUnicode` map turns those IDs back into characters, which is what lets a
+//! reader select and search text. The monospaced face carries no file: Courier
+//! is one of the fourteen fonts every reader has, and its advance is 600/1000,
+//! the same as [`Face::Mono`].
 //!
 //! A font that has no glyph for a character is an error here, not a guess.
 //! The SVG writer can let a viewer substitute a face; a PDF carries the face
@@ -378,9 +380,10 @@ impl Fonts {
                 .font
                 .face()
                 .ok_or_else(|| "PDF 写出端：嵌入的字体读不出来".to_string())?;
-            if face.tables().glyf.is_none() {
+            let cff = face.tables().cff.is_some();
+            if !cff && face.tables().glyf.is_none() {
                 return Err(format!(
-                    "PDF 写出端：{}是 CFF 轮廓，目前只嵌 TrueType",
+                    "PDF 写出端：{}既不是 TrueType 也不是 CFF 轮廓",
                     self.entries[index].label
                 ));
             }
@@ -394,10 +397,22 @@ impl Fonts {
                             self.entries[index].label
                         )
                     })?;
-            let length = bytes.len() as i32;
-            let mut stream = pdf.stream(file, &bytes);
-            stream.pair(Name(b"Length1"), length);
-            stream.finish();
+            if cff {
+                let table = cff_table(&bytes).ok_or_else(|| {
+                    format!(
+                        "PDF 写出端：{}裁字体后没有 CFF 表",
+                        self.entries[index].label
+                    )
+                })?;
+                let mut stream = pdf.stream(file, table);
+                stream.pair(Name(b"Subtype"), Name(b"CIDFontType0C"));
+                stream.finish();
+            } else {
+                let length = bytes.len() as i32;
+                let mut stream = pdf.stream(file, &bytes);
+                stream.pair(Name(b"Length1"), length);
+                stream.finish();
+            }
 
             let upm = f32::from(face.units_per_em());
             let scale = 1000.0 / upm;
@@ -415,8 +430,12 @@ impl Fonts {
                 ))
                 .italic_angle(face.italic_angle())
                 .ascent(self.entries[index].font.ascent() * 1000.0)
-                .descent(-self.entries[index].font.descent() * 1000.0)
-                .font_file2(file);
+                .descent(-self.entries[index].font.descent() * 1000.0);
+            if cff {
+                descriptor_dict.font_file3(file);
+            } else {
+                descriptor_dict.font_file2(file);
+            }
             if let Some(height) = face.capital_height() {
                 descriptor_dict.cap_height(f32::from(height) * scale);
             }
@@ -425,7 +444,11 @@ impl Fonts {
             let mut cids = BTreeMap::new();
             let mut cid_dict = pdf.cid_font(cid);
             cid_dict
-                .subtype(CidFontType::Type2)
+                .subtype(if cff {
+                    CidFontType::Type0
+                } else {
+                    CidFontType::Type2
+                })
                 .base_font(name)
                 .system_info(SystemInfo {
                     registry: Str(b"Adobe"),
@@ -433,8 +456,10 @@ impl Fonts {
                     supplement: 0,
                 })
                 .font_descriptor(descriptor)
-                .default_width(1000.0)
-                .cid_to_gid_map_predefined(Name(b"Identity"));
+                .default_width(1000.0);
+            if !cff {
+                cid_dict.cid_to_gid_map_predefined(Name(b"Identity"));
+            }
             {
                 let mut widths = cid_dict.widths();
                 for (gid, ch) in &self.entries[index].chars {
@@ -489,6 +514,26 @@ fn cut_word(cut: Cut) -> &'static str {
         Cut::Italic => "斜",
         Cut::BoldItalic => "粗斜",
     }
+}
+
+/// The `CFF ` table inside an OpenType font.
+///
+/// The subsetter answers in a container, an OpenType font whose outlines are
+/// in `CFF `; a CID font's `/FontFile3` wants the table alone.
+fn cff_table(sfnt: &[u8]) -> Option<&[u8]> {
+    let count = u16::from_be_bytes([*sfnt.get(4)?, *sfnt.get(5)?]) as usize;
+    for index in 0..count {
+        let record = 12 + index * 16;
+        if sfnt.get(record..record + 4)? != b"CFF " {
+            continue;
+        }
+        let offset: [u8; 4] = sfnt.get(record + 8..record + 12)?.try_into().ok()?;
+        let length: [u8; 4] = sfnt.get(record + 12..record + 16)?.try_into().ok()?;
+        let offset = u32::from_be_bytes(offset) as usize;
+        let length = u32::from_be_bytes(length) as usize;
+        return sfnt.get(offset..offset + length);
+    }
+    None
 }
 
 /// One run of text, with the fields the operator writer needs.

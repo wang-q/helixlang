@@ -2818,8 +2818,10 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 ```
 
 - **量字的脸默认是 crate 内置的 ASCII 子集**（Noto Sans SC，95 个可打印字符）。`--font`
-  换成任何 TTF：宽度、包围盒、行心都按那份字节算，写出的仍是 `<text>`，浏览器要有这个字体
-  才画得对。`--font` 就是给调用方自己的字体用的；内置面只服务 `hxs` 与测试。
+  换成任何 TTF：宽度、包围盒、行心都按那份字节算。写 SVG / HTML 时它只落成字体名，浏览器
+  要有这个字体才画得对；写 PDF 时字体按页用到的字子集嵌入，查看端不需要装它——交一份含汉字
+  的 TrueType 或 CFF，中文正体就能进 PDF。粗体、斜体、衬线仍是内置的 ASCII 面。内置面只服务
+  `hxs` 与测试。
 
 - `-o` 的路径带 `.svg` / `.html` 扩展名就当文件，否则当目录——`hxs *.hxs -o out` 因此
   不必再要一个"这是目录"的开关。
