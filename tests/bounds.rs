@@ -93,6 +93,26 @@ fn a_written_bbox_does_not_hide_overflowing_arrow_tips() {
     assert!(message.contains("绘制边界超出有限数值范围"), "{message}");
 }
 
+#[test]
+fn a_written_bbox_does_not_hide_overflowing_shadow_or_text_bounds() {
+    for source in [
+        "bbox (0, 0) (100, 100);\n\
+         rect (0, 0) (10, 10) shadow shadowscale=200000000000000000000000000000000000000;",
+        "bbox (0, 0) (100, 100);\n\
+         text (0, 0) size=300000000000000000000000000000000000000 \"WWWWWWWWWW\";",
+    ] {
+        let message = match compile(source) {
+            Ok(_) => panic!("派生绘制边界溢出时应该报错"),
+            Err(diags) => diags
+                .iter()
+                .map(|diag| diag.to_string())
+                .collect::<Vec<_>>()
+                .join("\n"),
+        };
+        assert!(message.contains("超出有限数值范围"), "{message}");
+    }
+}
+
 /// The four numbers of the figure's box, for a readable failure.
 fn box_of(fig: &helixlang::Figure) -> (f32, f32, f32, f32) {
     (
