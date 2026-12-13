@@ -117,7 +117,7 @@ pub enum Coord {
     /// `(name, t)`, a point on a named path: `t` is the arc-length parameter,
     /// `0` at the start and `1` at the end (`docs/HELIXLANG.md` §3.1).
     OnPath { name: String, t: f32 },
-    /// `(frame.west)`: one of the nine anchors of a named `rect` or `circle`.
+    /// `(frame.west)` or `(frame.30)`: an anchor or angle on a named shape.
     Anchor { name: String, anchor: String },
     /// `(w1 below 42)`: from the edge of the shape called `w1`, `42` further
     /// that way — TikZ's `below=of w1` with `on grid` off, which measures from

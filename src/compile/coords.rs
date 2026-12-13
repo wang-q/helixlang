@@ -1529,8 +1529,8 @@ impl Compiler {
         }
     }
 
-    /// One of a shape's nine anchors, or an angle, in world space, or a
-    /// diagnostic saying what went wrong: no such name, a name that is a bare
+    /// One of a shape's common or shape-specific anchors or an angle in world
+    /// space, or a diagnostic saying what went wrong: no such name, a bare
     /// point, a name that is a path, an anchor word that does not exist.
     pub(super) fn anchor_at(&mut self, name: &str, anchor: &str, line: u32) -> P {
         let failed = |msg: String| Diag { line, col: 1, msg };
