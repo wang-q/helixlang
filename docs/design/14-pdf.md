@@ -243,7 +243,8 @@ SMask。两张坡的灰度相乘，与 SVG 里 `<g mask>` 套一个自带 alpha 
    `tests/pdf.rs` 的 `a_fading_mask_multiplies_with_a_gradient_alpha` 钉住这一结构。
 9. CFF 轮廓出 `CIDFontType0`，`/FontFile3` 里是子集容器中取出的裸 `CFF ` 表；
    `tests/fixtures/cff-subset.otf` 是测试字体，`tests/pdf.rs` 钉住字体对象的写法。
-   `subsetter` 对 CFF 的输入回 OpenType 容器，所以写出端要读表目录。`CFF2` 仍不支持。
+   `subsetter` 对 CFF 的输入回 OpenType 容器，所以写出端要读表目录。`CFF2` 不支持，也不
+   打算做：要实例化就得引 skrifa，中文字体只有字重、没有四切面，收益不抵依赖。
 10. 每个 cut 一份调用方给的脸：`Font` 带同族的粗体与斜体文件，`Cut::face` 按 cut 取；
    命令行 `--bold-font` / `--italic-font`，`tests/faces.rs` 钉住量宽、回退、PDF 嵌入与 SVG
    预览的 family。
