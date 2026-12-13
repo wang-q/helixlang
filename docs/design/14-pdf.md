@@ -1,9 +1,10 @@
 # 14 · PDF 写出端
 
-`tools/svg2pdf.py` 现在把 `hxs` 写出的 SVG 交给浏览器印成一页，`--engine krilla` 换 `tools/svg-pdf`；
-两条都读 SVG，页面上的字是路径（`docs/HELIXLANG.md:2631-2632`、`:2840-2841`）。`helixplay` 的
+`tools/svg2pdf.py` 把 `hxs` 写出的 SVG 交给浏览器印成一页，`--engine krilla` 换 `tools/svg-pdf`；
+两条都读 SVG，页面上的字由浏览器排版后印出。`helixplay` 的
 `docs/SPLIT.md` 要的是另一条：`hxs` 直接读 IR 写 PDF，字仍是字，书里能选中、能搜索（S4）。
-这一页定这条路的写法。实现落在 `src/pdf.rs`，下面按定下的口径记；与代码不符处以此页为准。
+这页记录这条路的设计与当前实现，代码在 `src/pdf.rs`。语法与语义以
+[`HELIXLANG.md`](../HELIXLANG.md) 为准；本页只解释 PDF 写出端的实现选择。
 
 ## 依赖
 
@@ -11,18 +12,18 @@
 `subsetter = { version = "0.2", default-features = false }`，typst 的字体子集器，把页面用到的
 字形裁出来。
 
-- `pdf-writer` 子树 5 个包：`bitflags`、`itoa`、`memchr`、`ryu`；`subsetter` 关掉
-  `variable-fonts` 后只带 `rustc-hash` 一个。`krilla` 0.8 是 81 个，多出来的 `skrifa`、
-  `rustybuzz`、`subsetter`、`tiny-skia-path` 与几份图像编解码。
+- `pdf-writer` 的依赖树只有少量基础包；`subsetter` 关掉 `variable-fonts` 后只增加
+  `rustc-hash`。`krilla` 还会带入 `skrifa`、`rustybuzz`、`subsetter`、`tiny-skia-path` 与图像
+  编解码库，因此只给 SVG 转 PDF 的工具放在独立 crate。
 - 字宽已由 `src/font.rs` 用 `ttf-parser` 量过，这里不 shaping、不 bidi、不做字宽回退。
   子集器只裁嵌入的那份字节，布局仍用原字体的 advance。
 - 输出字节由我们排，金样才能逐字节比。
 
 字体、着色、图案与遮罩因此自己写。`pdf-writer` 不校验间接引用，也不检查必填字段。
 
-`Cargo.toml` 的 `[dependencies]` 加 `subsetter` 一行；`pdf-writer` 不加 feature，`subsetter` 明确关掉
-`variable-fonts`，免得把 `skrifa`、`write-fonts`、`kurbo` 一起拉进来。wasm 目标的体积成了
-问题再门控。
+`Cargo.toml` 的 `[dependencies]` 使用 `pdf-writer` 与 `subsetter`；`pdf-writer` 不加 feature，
+`subsetter` 明确关掉 `variable-fonts`，免得把 `skrifa`、`write-fonts`、`kurbo` 一起拉进来。wasm
+目标的体积成了问题再门控。
 
 ## 接口
 
@@ -32,8 +33,8 @@
 pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String>
 ```
 
-`src/bin/hxs.rs` 加 `--pdf`，`-o` 的 `.pdf` 后缀当文件名。现在的 `destination` 只认 `svg` 与
-`html`（`src/bin/hxs.rs:191-202`）。
+`src/bin/hxs.rs` 的 `--pdf` 与 `-o` 的 `.pdf` 后缀都调用同一个 PDF 写出端；`destination()` 将
+`.svg`、`.html`、`.pdf` 视为文件名，其他 `-o` 路径视为目录。
 
 ## 页面与坐标
 
@@ -79,8 +80,8 @@ Resources 只写用得上的：`/Font`（每个用到的 face 与 cut 一份）�
 衬线四种仍是 crate 内置：正 `NotoSerifSC-ascii.ttf`，粗 `NotoSerifSC-ascii-bold.ttf`，
 斜 `Tinos-ascii-italic.ttf`，粗斜 `Tinos-ascii-bold-italic.ttf`。
 
-Mono 四种不嵌字体，用 PDF 的 base-14 `Courier`。`Face::Mono` 的 `MONO_ADVANCE = 0.600`
-（`src/font.rs:484`）与 Courier 的 600/1000 相同，换过去宽度不变。
+Mono 四种不嵌字体，用 PDF 的 base-14 `Courier`。`src/font.rs` 中 `Face::MONO_ADVANCE = 0.600`
+与 Courier 的 600/1000 相同，换过去宽度不变。
 
 嵌入的三件事：
 
@@ -113,15 +114,16 @@ BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
 ```
 
 - 锚点：`Anchor::West` 的 `x` 就是 `pos.x`，`Center` 减半个宽，`East` 减整个宽
-  （`src/svg.rs:922-928` 的 `span`）。
+  （`src/svg.rs` 的 `span()`）。
 - 颜色用 `rg` 加 `ExtGState` 的 `/ca`；`Text.color` 与 `Rgba.a` 都走这条。
-- 旋转绕文字盒子中心，与 `src/svg.rs:353-363` 同一个轴。`Tm` 写成 `T(轴) R(θ) T(-轴) T(x, y)`，
+- 旋转绕文字盒子中心，与 `src/svg.rs` 的文字 `rotate=` 分支同一个轴。`Tm` 写成
+  `T(轴) R(θ) T(-轴) T(x, y)`，
   θ 用 IR 的 `rotate`，PDF 与 IR 同向，不取负。
 - `text_length`：PDF 没有 `textLength`，用 `Tc` 补差。`Tc` 对每个字都加一次，摊的是字与字之间的
   空档，所以写 `(目标宽 - 自然宽) / (字数 - 1)`，与 SVG `lengthAdjust="spacing"` 的除数相同；单字
   没有空档，忽略。写完 `Tj` 把 `Tc` 归零。图里排版给出的 `text_length` 就是自然宽，这一项通常是 0；
   它管的是外部 IR 把 `text_length` 设成别的数。
-- `size <= 0` 的文字不画（IR 的约定，`src/svg.rs:339`）。
+- `size <= 0` 的文字不画（`src/svg.rs` 与 `src/pdf.rs` 的文字写出分支）。
 
 缺字在写流之前查完，`Font::measured(ch)` 为假就报错。Mono 只认 ASCII。
 
@@ -152,14 +154,14 @@ BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
 - `Clip`：`q`、区域路径 `W n`、子项、`Q`。区域是任意 `Item`，按 `Item::Clip` 的顺序递归。
 - 其余：`d` 写虚线（数组与 `dashphase`），`J`/`j`/`M` 写端头、折角与 miter，`w` 写线宽，
   `fillrule` 决定 `f` 还是 `f*`。`double` 画两遍：先宽 `2*width + core` 的 border 色，再宽
-  `core` 的 `double` 色（`src/svg.rs:617-660` 的 `put`）。
+  `core` 的 `double` 色（`src/svg.rs` 的 `put()`）。
 - `Style.fading` 是整项外面的遮罩：先 `q`，给这一项戴上 mask，再画，最后 `Q`。刷子（描边与
   箭头）也在里面，才与 `svg` 的 `write_item` 同口径。填充自己带坡（`Fade`、或两端 alpha 不同
   的渐变）时，这一项先画进一张隔离的组：组里戴填充的坡，页面上给组戴 `fading=`，两层透明度
   相乘，见「蒙版」。
 - `Item::Math` 的 `parts` 是路径，照 `PathCmd` 画。
 
-箭头不在 IR 里。`src/svg.rs:471` 的 `arrows` 用 `geom::arrow_ends`、`tips::shortening`、
+箭头不在 IR 里。`src/svg.rs` 的 `arrows()` 用 `geom::arrow_ends`、`tips::shortening`、
 `tips::seats`、`tips::placed` 取轮廓，PDF 走同一条路：实心头填充，空心头按 `tips::pen` 的
 宽度描边。
 
