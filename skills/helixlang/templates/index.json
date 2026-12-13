@@ -140,7 +140,7 @@
    "file": "templates/12-text.hxs",
    "covers": "text",
    "source": "docs/topics/nodes.md",
-   "line": 1144,
+   "line": 1145,
    "lock": "golden",
    "statements": [
     "rect",
@@ -151,7 +151,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/HELIXLANG.md",
-   "line": 1553,
+   "line": 1554,
    "lock": "spec",
    "statements": [
     "circle"
@@ -175,7 +175,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1461,
+   "line": 1462,
    "lock": "spec",
    "statements": [
     "style",

@@ -467,10 +467,11 @@ circle fit (box) stroke=warm;
 
 扁框的四个角正好落在圆上。取半宽会让圆切掉两个角，取半高切掉另外两个。
 
-### 圆过那一点
+### 圆过点或形状中心
 
-`through=` 给一个带名字的点，半径是圆心到它的距离，TikZ 的 `circle through`。与 `r=`、
-`fit`、`text=`、`min=`、`minw=`、`minh=` 同写报错：半径由两点距离定，不能再给它尺寸或下限。
+`through=` 给一个名字：点取那个点，形状取它的中心。半径是圆心到这个位置的距离，TikZ 的
+`circle through`。与 `r=`、`fit`、`text=`、`min=`、`minw=`、`minh=` 同写报错：半径由两点距离定，
+不能再给它尺寸或下限。
 
 ```hxs
 rect (0, 0) (240, 120) fill=bg;
