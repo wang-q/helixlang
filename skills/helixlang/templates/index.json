@@ -1,0 +1,709 @@
+{
+ "generated_by": "maintain/extract.py",
+ "source_repo": "wang-q/helixlang v0.1.1",
+ "lock": {
+  "golden": "上游 tests/topics.rs 逐字节锁定；同名 .svg 是金样",
+  "spec": "规范里的例子；编得过，出图没有锁定",
+  "example": "本地示例图；编得过，出图没有锁定",
+  "tutorial": "docs/tutorials 的整份版面；编得过，出图没有逐字节锁定"
+ },
+ "templates": [
+  {
+   "file": "templates/01-point.hxs",
+   "covers": "point",
+   "source": "docs/topics/coordinates.md",
+   "line": 105,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "grid",
+    "point",
+    "line"
+   ]
+  },
+  {
+   "file": "templates/02-line.hxs",
+   "covers": "line",
+   "source": "docs/topics/arrows.md",
+   "line": 246,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "line"
+   ]
+  },
+  {
+   "file": "templates/03-circle.hxs",
+   "covers": "circle",
+   "source": "docs/topics/nodes.md",
+   "line": 177,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "circle"
+   ]
+  },
+  {
+   "file": "templates/04-grid.hxs",
+   "covers": "grid",
+   "source": "docs/topics/paths.md",
+   "line": 396,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "grid"
+   ]
+  },
+  {
+   "file": "templates/05-rect.hxs",
+   "covers": "rect",
+   "source": "docs/topics/paths.md",
+   "line": 299,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "line"
+   ]
+  },
+  {
+   "file": "templates/06-arc.hxs",
+   "covers": "arc",
+   "source": "docs/topics/arrows.md",
+   "line": 338,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "curve",
+    "arc"
+   ]
+  },
+  {
+   "file": "templates/07-curve.hxs",
+   "covers": "curve",
+   "source": "docs/topics/paths.md",
+   "line": 159,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "line",
+    "curve"
+   ]
+  },
+  {
+   "file": "templates/08-spline.hxs",
+   "covers": "spline",
+   "source": "docs/topics/paths.md",
+   "line": 205,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "line",
+    "spline"
+   ]
+  },
+  {
+   "file": "templates/09-bend.hxs",
+   "covers": "bend",
+   "source": "docs/topics/arrows.md",
+   "line": 537,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "bend"
+   ]
+  },
+  {
+   "file": "templates/10-brace.hxs",
+   "covers": "brace",
+   "source": "docs/topics/paths.md",
+   "line": 759,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "line",
+    "brace"
+   ]
+  },
+  {
+   "file": "templates/11-parabola.hxs",
+   "covers": "parabola",
+   "source": "docs/topics/paths.md",
+   "line": 581,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "line",
+    "parabola"
+   ]
+  },
+  {
+   "file": "templates/12-text.hxs",
+   "covers": "text",
+   "source": "docs/topics/nodes.md",
+   "line": 1140,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "text"
+   ]
+  },
+  {
+   "file": "templates/13-split.hxs",
+   "covers": "split",
+   "source": "docs/HELIXLANG.md",
+   "line": 1521,
+   "lock": "spec",
+   "statements": [
+    "circle"
+   ]
+  },
+  {
+   "file": "templates/14-group.hxs",
+   "covers": "group",
+   "source": "docs/topics/coordinates.md",
+   "line": 448,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "grid",
+    "group",
+    "line",
+    "circle"
+   ]
+  },
+  {
+   "file": "templates/15-style.hxs",
+   "covers": "style",
+   "source": "docs/HELIXLANG.md",
+   "line": 1430,
+   "lock": "spec",
+   "statements": [
+    "style",
+    "circle",
+    "rect"
+   ]
+  },
+  {
+   "file": "templates/16-arrow.hxs",
+   "covers": "arrow",
+   "source": "docs/topics/paths.md",
+   "line": 370,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "arc"
+   ]
+  },
+  {
+   "file": "templates/17-edges.hxs",
+   "covers": "edges",
+   "source": "docs/topics/paths.md",
+   "line": 98,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "edges"
+   ]
+  },
+  {
+   "file": "templates/18-paths.hxs",
+   "covers": "paths",
+   "source": "docs/topics/paths.md",
+   "line": 67,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "paths",
+    "circle"
+   ]
+  },
+  {
+   "file": "templates/19-clip.hxs",
+   "covers": "clip",
+   "source": "docs/topics/paths.md",
+   "line": 1561,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "grid",
+    "line",
+    "circle",
+    "clip"
+   ]
+  },
+  {
+   "file": "templates/20-meet.hxs",
+   "covers": "meet",
+   "source": "docs/topics/coordinates.md",
+   "line": 1364,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "grid",
+    "point",
+    "line",
+    "meet",
+    "circle"
+   ]
+  },
+  {
+   "file": "templates/21-ellipse.hxs",
+   "covers": "ellipse",
+   "source": "docs/topics/paths.md",
+   "line": 345,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "circle",
+    "ellipse"
+   ]
+  },
+  {
+   "file": "templates/22-bbox.hxs",
+   "covers": "bbox",
+   "source": "docs/topics/paths.md",
+   "line": 1696,
+   "lock": "golden",
+   "statements": [
+    "bbox",
+    "rect",
+    "grid",
+    "line",
+    "circle",
+    "text"
+   ]
+  },
+  {
+   "file": "templates/full-01-a-unit-circle.hxs",
+   "covers": "整份版面",
+   "source": "docs/tutorials/01-a-unit-circle.hxs",
+   "line": 1,
+   "lock": "tutorial",
+   "fig": "01-a-unit-circle",
+   "statements": [
+    "layer",
+    "rect",
+    "let",
+    "style",
+    "grid",
+    "point",
+    "circle",
+    "line",
+    "each",
+    "math",
+    "wedge",
+    "text"
+   ]
+  },
+  {
+   "file": "templates/full-02-a-petri-net.hxs",
+   "covers": "整份版面",
+   "source": "docs/tutorials/02-a-petri-net.hxs",
+   "line": 1,
+   "lock": "tutorial",
+   "fig": "02-a-petri-net",
+   "statements": [
+    "layer",
+    "rect",
+    "style",
+    "circle",
+    "edges",
+    "point",
+    "math",
+    "line",
+    "text"
+   ]
+  },
+  {
+   "file": "templates/full-03-euclids-elements.hxs",
+   "covers": "整份版面",
+   "source": "docs/tutorials/03-euclids-elements.hxs",
+   "line": 1,
+   "lock": "tutorial",
+   "fig": "03-euclids-elements",
+   "statements": [
+    "layer",
+    "rect",
+    "point",
+    "meet",
+    "line",
+    "style",
+    "circle",
+    "math",
+    "text"
+   ]
+  },
+  {
+   "file": "templates/full-03b-euclids-second.hxs",
+   "covers": "整份版面",
+   "source": "docs/tutorials/03b-euclids-second.hxs",
+   "line": 1,
+   "lock": "tutorial",
+   "fig": "03b-euclids-second",
+   "statements": [
+    "layer",
+    "rect",
+    "point",
+    "style",
+    "circle",
+    "meet",
+    "line",
+    "math",
+    "text"
+   ]
+  },
+  {
+   "file": "templates/full-04-diagrams-as-simple-graphs.hxs",
+   "covers": "整份版面",
+   "source": "docs/tutorials/04-diagrams-as-simple-graphs.hxs",
+   "line": 1,
+   "lock": "tutorial",
+   "fig": "04-diagrams-as-simple-graphs",
+   "statements": [
+    "layer",
+    "rect",
+    "style",
+    "circle",
+    "point",
+    "line"
+   ]
+  },
+  {
+   "file": "templates/ex-collage.hxs",
+   "covers": "信息密度测试 v2 / 十块铺满的拼贴，块与块只留 12 px。",
+   "source": "examples/collage.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "grid",
+    "line",
+    "each",
+    "circle",
+    "text",
+    "spline"
+   ]
+  },
+  {
+   "file": "templates/ex-compass.hxs",
+   "covers": "能力罗盘 / 1080×1040。",
+   "source": "examples/compass.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "each",
+    "line",
+    "circle",
+    "spline",
+    "wedge",
+    "arc",
+    "math",
+    "grid",
+    "text"
+   ]
+  },
+  {
+   "file": "templates/ex-dashboard.hxs",
+   "covers": "密度压力测试 / 一张单细胞 CRISPR 筛选的总览页。",
+   "source": "examples/dashboard.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "grid",
+    "line",
+    "each",
+    "circle",
+    "text",
+    "spline"
+   ]
+  },
+  {
+   "file": "templates/ex-pathway.hxs",
+   "covers": "KEGG 式通路图：胰岛素信号 → GLUT4 转位 → 葡萄糖摄取。",
+   "source": "examples/pathway.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "line",
+    "each",
+    "bend",
+    "circle",
+    "text"
+   ]
+  },
+  {
+   "file": "templates/ex-pelican.hxs",
+   "covers": "鹈鹕骑自行车：640×460。",
+   "source": "examples/pelican.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "line",
+    "ellipse",
+    "circle",
+    "each",
+    "curve",
+    "spline",
+    "text"
+   ]
+  },
+  {
+   "file": "templates/ex-phylogeny.hxs",
+   "covers": "《一支谱系，三种读法》—— 1000×700，暗底，两块面板。",
+   "source": "examples/phylogeny.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "grid",
+    "line",
+    "style",
+    "tree",
+    "brace",
+    "wedge",
+    "each",
+    "text",
+    "math"
+   ]
+  },
+  {
+   "file": "templates/ex-stress-01-geometry.hxs",
+   "covers": "压力测试 01 / 几何与三角：圆、内接六边形（点由角度算出来）、角弧、切线、公式卡",
+   "source": "examples/stress/01-geometry.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "circle",
+    "each",
+    "line",
+    "arc",
+    "text",
+    "math"
+   ]
+  },
+  {
+   "file": "templates/ex-stress-02-chart.hxs",
+   "covers": "压力测试 02 / 统计柱状图：八根柱（each 展开）、轴与刻度、误差棒、均值线、图例",
+   "source": "examples/stress/02-chart.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "grid",
+    "each",
+    "line",
+    "text"
+   ]
+  },
+  {
+   "file": "templates/ex-stress-03-heatmap.hxs",
+   "covers": "压力测试 03 / 热图：四行六列，颜色由 mix 按数值混出来；右侧一条渐变图例",
+   "source": "examples/stress/03-heatmap.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "each",
+    "line",
+    "text"
+   ]
+  },
+  {
+   "file": "templates/ex-stress-04-flowchart.hxs",
+   "covers": "压力测试 04 / 流程图：圆角框、菱形判断、分支标签、回退箭头",
+   "source": "examples/stress/04-flowchart.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "line",
+    "bend",
+    "text"
+   ]
+  },
+  {
+   "file": "templates/ex-stress-05-states.hxs",
+   "covers": "压力测试 05 / 状态机：三个状态、三条转移、一个初始标记。",
+   "source": "examples/stress/05-states.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "circle",
+    "bend",
+    "line",
+    "text",
+    "math"
+   ]
+  },
+  {
+   "file": "templates/ex-stress-06-gantt.hxs",
+   "covers": "压力测试 06 / 甘特与时间轴：月份刻度、五条任务、今日线、里程碑",
+   "source": "examples/stress/06-gantt.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "each",
+    "line",
+    "circle",
+    "text"
+   ]
+  },
+  {
+   "file": "templates/ex-stress-07-formulas.hxs",
+   "covers": "压力测试 07 / 公式排版：分式、根式、积分、求和、矩阵、希腊字母与上下标",
+   "source": "examples/stress/07-formulas.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "text",
+    "math"
+   ]
+  },
+  {
+   "file": "templates/ex-stress-08-decor.hxs",
+   "covers": "压力测试 08 / 装饰全表：图案、渐变、球面、淡出、投影、双线、虚线名、圆角",
+   "source": "examples/stress/08-decor.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "line",
+    "wedge",
+    "brace",
+    "text"
+   ]
+  },
+  {
+   "file": "templates/ex-stress-09-network.hxs",
+   "covers": "压力测试 09 / 网络图：edges 一臂一条、跨层连线用 bend、节点自带标签",
+   "source": "examples/stress/09-network.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "circle",
+    "edges",
+    "bend",
+    "text"
+   ]
+  },
+  {
+   "file": "templates/ex-stress-10-table.hxs",
+   "covers": "压力测试 10 / 表格：表头底、斑马行、三种对齐、一列数字右对齐、合计行",
+   "source": "examples/stress/10-table.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "each",
+    "line",
+    "text"
+   ]
+  },
+  {
+   "file": "templates/ex-timeline.hxs",
+   "covers": "信息密度测试 / 一条时间轴，六段上下交错，引线互相指认。",
+   "source": "examples/timeline.hxs",
+   "line": 1,
+   "lock": "example",
+   "statements": [
+    "let",
+    "layer",
+    "rect",
+    "line",
+    "text",
+    "each",
+    "circle",
+    "spline"
+   ]
+  },
+  {
+   "covers": "wedge",
+   "kind": "see-also",
+   "file": "templates/full-01-a-unit-circle.hxs",
+   "spec": "references/spec/HELIXLANG.md §2.2 的 `wedge`，行 164"
+  },
+  {
+   "covers": "math",
+   "kind": "see-also",
+   "file": "templates/full-01-a-unit-circle.hxs",
+   "spec": "references/spec/HELIXLANG.md §2.5，行 1670「两种公式形式」"
+  },
+  {
+   "covers": "row",
+   "kind": "see-also",
+   "file": null,
+   "spec": "references/spec/HELIXLANG.md §2.5，行 1301「一行里排几段」"
+  },
+  {
+   "covers": "layer",
+   "kind": "see-also",
+   "file": "templates/full-01-a-unit-circle.hxs",
+   "spec": "references/spec/HELIXLANG.md §2.11，行 2308"
+  },
+  {
+   "covers": "tree",
+   "kind": "see-also",
+   "file": "templates/ex-phylogeny.hxs",
+   "spec": "references/spec/HELIXLANG.md §2.6，行 1708"
+  },
+  {
+   "covers": "each",
+   "kind": "see-also",
+   "file": "templates/ex-stress-02-chart.hxs",
+   "spec": "references/spec/HELIXLANG.md §2.10.2，行 2267"
+  },
+  {
+   "covers": "let",
+   "kind": "see-also",
+   "file": "templates/full-01-a-unit-circle.hxs",
+   "spec": "references/spec/HELIXLANG.md §2.9.1，行 1891"
+  },
+  {
+   "covers": "trim",
+   "kind": "see-also",
+   "file": null,
+   "spec": "references/spec/HELIXLANG.md §2.2 的 `trim`，行 181"
+  }
+ ]
+}

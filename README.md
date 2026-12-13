@@ -97,7 +97,7 @@ ascent and descent are known when it is placed.
 
 ## Installation
 
-Current release: 0.1.0, on crates.io. The crate needs Rust 1.97.1 or newer.
+Current release: 0.1.1, on crates.io. The crate needs Rust 1.97.1 or newer.
 
 ```console
 $ cargo install helixlang     # the `hxs` command
@@ -145,6 +145,81 @@ The documentation under `docs/` is written in Chinese.
 - **[`docs/HELIXLANG.md`](docs/HELIXLANG.md)** is the grammar and the rules.
 - **[`docs/DESIGN.md`](docs/DESIGN.md)** holds the decisions behind them: why a
   rule is what it is, and what TikZ does instead.
+
+## Drawing with an agent
+
+[`skills/helixlang/`](skills/helixlang) is a skill for Claude Code: a directory
+with a `SKILL.md` that an agent loads when a request mentions HelixLang or
+`.hxs`, or asks for a figure written in a text language. It tells the agent
+how to write a `.hxs` file, compile it, look at the result and fix it. Like
+`docs/`, its text is in Chinese.
+
+The compiler ships inside the skill as WebAssembly (`bin/hxswasm.wasm`), built
+from this crate and checked byte for byte against the figures in
+[`docs/topics`](docs/topics). The skill therefore needs neither this repository
+nor a Rust toolchain: Node 22 or newer compiles, and a Chrome, Edge or Chromium
+already on the machine takes the screenshot.
+
+Copy the directory to where Claude Code looks for skills, then check it once:
+
+```console
+$ cp -r skills/helixlang ~/.claude/skills/            # for every project
+$ cp -r skills/helixlang <project>/.claude/skills/    # or for one project
+$ node ~/.claude/skills/helixlang/tools/selftest.mjs
+```
+
+On Windows the user directory is `%USERPROFILE%\.claude\skills\`. The self-test
+reports the Node version, loads the wasm, compiles every template, compares the
+golden ones byte for byte and says whether it found a browser.
+
+After that, ask in plain words: "draw a flowchart of the review process with
+HelixLang", "this `.hxs` does not compile", "make the labels in fig.hxs stop
+overlapping the arrows". The agent starts from the nearest template, writes
+`fig.hxs` beside your files, compiles it to `fig.svg`, screenshots `fig.png`,
+corrects what it sees, and reports which of those steps it ran.
+
+The same tools run by hand, from any directory:
+
+```console
+$ node ~/.claude/skills/helixlang/tools/render.mjs fig.hxs   # → fig.svg, or line:col diagnostics
+$ node ~/.claude/skills/helixlang/tools/shot.mjs fig.hxs     # → fig.svg and fig.png at 2×
+$ node ~/.claude/skills/helixlang/tools/lint.mjs fig.hxs     # quick checks before compiling
+```
+
+The SVG is the one `hxs` writes. The one thing the wasm build cannot do is
+`--data`: its entry point passes no variables, so a figure meant for the skill
+keeps its numbers in the file, as `let` or `each`.
+
+<details>
+<summary>What the skill contains, and keeping it in step with the crate</summary>
+
+- `SKILL.md` — the workflow: pick a template, write, compile, read the numbers
+  in the SVG, look at a screenshot, report honestly.
+- `templates/` — one short example per statement with its golden `.svg` (from
+  `docs/topics`), the tutorials, and whole example figures by kind: charts,
+  heatmaps, flowcharts, state machines, Gantt charts, tables, pathways, trees.
+- `references/` — syntax, diagnostics and their fixes, pitfalls found by
+  drawing, the key table, the palette, and a verbatim copy of
+  `docs/HELIXLANG.md` so every line number cited resolves inside the skill.
+- `tools/` — `render.mjs`, `shot.mjs`, `lint.mjs`, `selftest.mjs`.
+- `maintain/` — regenerating the skill from this repository, and the crate that
+  builds the wasm. The agent never needs it.
+
+After a change to `docs/`, the grammar or the compiler, from the repository root:
+
+```console
+$ python skills/helixlang/maintain/extract.py --check   # what drifted
+$ python skills/helixlang/maintain/extract.py           # regenerate templates and references
+$ node skills/helixlang/maintain/verify_golden.mjs      # wasm against all of docs/topics
+$ node skills/helixlang/tools/selftest.mjs
+```
+
+Rebuilding the wasm itself is one `cargo build` against the crate in
+`skills/helixlang/maintain/wasm/`; the steps are in
+[`maintain/README.md`](skills/helixlang/maintain/README.md). `cargo test` does
+not cover the skill.
+
+</details>
 
 ## PNG
 
@@ -312,6 +387,8 @@ Chinese characters in such a run stay in the upright family. Licences:
   the built-in faces; `tools/svg-pdf/` — the krilla writer, a crate of its own.
 - `assets/readme/` — the pictures on this page, and their Chinese versions
   for [`README.zh-CN.md`](README.zh-CN.md).
+- `skills/helixlang/` — the agent skill, with the compiler as wasm; see
+  [Drawing with an agent](#drawing-with-an-agent).
 
 </details>
 

@@ -1,0 +1,5 @@
+// 出处：docs/topics/paths.md:345（图 round）
+// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
+rect (0, 0) (240, 90) fill=bg;
+circle (60, 45) r=32 fill=track stroke=text_dim;
+ellipse (172, 45) size=(104, 58) fill=track stroke=text_dim;

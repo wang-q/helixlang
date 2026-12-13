@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -170 240 170" width="240" height="170">
+<rect x="0" y="-170" width="240" height="170" rx="0" fill="#04060a"/>
+<rect x="113.44" y="-95.2" width="13.12" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="120" y="-80.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">b</text>
+<rect x="33.78" y="-52.2" width="12.43" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="40" y="-37.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">a</text>
+<rect x="194.05" y="-52.2" width="11.9" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="200" y="-37.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">c</text>
+<rect x="189.43" y="-152.2" width="13.14" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="196" y="-137.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">d</text>
+<path d="M 113.44 -81.48 L 47.89 -46.24" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 46.22 -45.34 L 56.15 -46.29 L 52.49 -53.1 Z" fill="#f2f7ff"/>
+<path d="M 126.56 -81.48 L 192.37 -46.1" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 194.05 -45.2 L 187.77 -52.96 L 184.12 -46.15 Z" fill="#f2f7ff"/>
+<path d="M 128.45 -85.98 C 158.49 -89.26, 178.85 -104.04, 191.64 -131.8" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 126.56 -85.79 L 136.07 -82.78 L 135.37 -90.48 Z" fill="#f2f7ff"/>
+</svg>

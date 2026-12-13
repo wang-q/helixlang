@@ -1,0 +1,9 @@
+// 出处：docs/topics/paths.md:1561（图 page-clip）
+// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
+rect (0, 0) (240, 180) fill=bg;
+grid (0, 0) (240, 180) step=20 stroke=border;
+line (0, 164) (240, 164) stroke=text width=3;
+circle (120, 84) r=58 stroke=accent width=1.7 name=hole;
+clip (hole);
+line (-20, 84) (260, 84) stroke=accent width=10;
+rect (-20, 16) (260, 52) fill=warm;

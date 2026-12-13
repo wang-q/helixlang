@@ -1,0 +1,5 @@
+// 出处：docs/topics/paths.md:299（图 rounded）
+// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
+rect (0, 0) (240, 90) fill=bg;
+line (24, 20) (72, 68) (120, 20) width=6 stroke=text;
+line (136, 20) (184, 68) (232, 20) corner=16 width=6 stroke=text;
