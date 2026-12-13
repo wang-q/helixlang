@@ -1,8 +1,9 @@
 //! Tokenizer and recursive-descent parser for the figure DSL.
 //!
-//! The language is data, not a program: there are no variables, no loops and no
-//! expressions. Every statement ends with `;`, every option is `key=value`, and
-//! a coordinate is either `(x, y)` or `(name)`. See `docs/HELIXLANG.md` §2.
+//! The expanded source is a drawing description: variables, `each` loops, and
+//! arithmetic expressions have already been resolved. Simple statements end
+//! with `;`, block statements end with `}`, keys may be values or bare flags,
+//! and coordinates have several forms. See `docs/HELIXLANG.md` §2.
 
 use crate::ir::Rgba;
 
