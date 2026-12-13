@@ -118,16 +118,46 @@ fn a_font_is_subset_to_the_glyphs_a_page_uses() {
     assert!(text.contains("/Identity-H"), "CID 仍是新 GID：{text}");
 }
 
+/// The `/Tc` the page sets before its text, if it sets one.
+fn char_spacing(pdf: &str) -> Option<f32> {
+    let at = pdf.find(" Tc")?;
+    let start = pdf[..at]
+        .rfind(char::is_whitespace)
+        .map(|index| index + 1)
+        .unwrap_or(0);
+    pdf[start..at].parse().ok()
+}
+
 #[test]
 fn text_length_sets_character_spacing() {
-    let mut figure = figure(r#"text (10, 20) "Hello" size=12;"#);
+    let bytes = fs::read("assets/fonts/NotoSansSC-ascii.ttf").expect("读测试字体");
+    let font = Font::from_bytes(&bytes).expect("测试字体应当能读");
+    let src = r#"text (10, 20) "Hello" size=12;"#;
+    let mut figure = match compile_with_font(src, &Vars::new(), &font) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    };
     match figure.items.first_mut().expect("图里要有一条字") {
         Item::Text { text_length, .. } => *text_length = Some(120.0),
         other => panic!("第一条不是字：{other:?}"),
     }
     let out = pdf::to_pdf(&figure).expect("PDF 应当能写出");
     let text = String::from_utf8_lossy(&out);
-    assert!(text.contains(" Tc"), "字距要落成 Tc：{text}");
+    let spacing = char_spacing(&text).expect("字距要落成 Tc");
+    // Five characters, four gaps: the SVG writer's `lengthAdjust="spacing"`
+    // spreads the difference between characters, not over all five.
+    let expected = (120.0 - font.width("Hello", 12.0)) / 4.0;
+    assert!(
+        (spacing - expected).abs() < 1e-3,
+        "五字四空：期望 {expected}，写出 {spacing}"
+    );
 }
 
 #[test]

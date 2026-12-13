@@ -116,8 +116,10 @@ BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
 - 颜色用 `rg` 加 `ExtGState` 的 `/ca`；`Text.color` 与 `Rgba.a` 都走这条。
 - 旋转绕文字盒子中心，与 `src/svg.rs:353-363` 同一个轴。`Tm` 写成 `T(轴) R(θ) T(-轴) T(x, y)`，
   θ 用 IR 的 `rotate`，PDF 与 IR 同向，不取负。
-- `text_length`：PDF 没有 `textLength`，用 `Tc` 补差。`Tc` 对每个字都加一次，所以写
-  `(目标宽 - 自然宽) / 字数`；字数 0 时忽略，写完 `Tj` 把 `Tc` 归零。
+- `text_length`：PDF 没有 `textLength`，用 `Tc` 补差。`Tc` 对每个字都加一次，摊的是字与字之间的
+  空档，所以写 `(目标宽 - 自然宽) / (字数 - 1)`，与 SVG `lengthAdjust="spacing"` 的除数相同；单字
+  没有空档，忽略。写完 `Tj` 把 `Tc` 归零。图里排版给出的 `text_length` 就是自然宽，这一项通常是 0；
+  它管的是外部 IR 把 `text_length` 设成别的数。
 - `size <= 0` 的文字不画（IR 的约定，`src/svg.rs:339`）。
 
 缺字在写流之前查完，`Font::measured(ch)` 为假就报错。Mono 只认 ASCII。
@@ -243,5 +245,4 @@ SMask。两张坡的灰度相乘，与 SVG 里 `<g mask>` 套一个自带 alpha 
 - 中文的粗体与衬线：内置只有 ASCII。正体用 `--font` 交一份含汉字的 TrueType 已经能出，
   子集后只有几十 KB；粗体、斜体、衬线这一族要等 `Figure` 有字体表。用户 2026-12-13 定：
   这些**放到最后再做**，不排期，也不先为它动 IR。
-- `text_length` 的 `Tc` 分配与 SVG `lengthAdjust="spacing"` 的细节对齐。
 - 要不要给 `pdf-writer` 标版本上限。

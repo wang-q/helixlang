@@ -13,6 +13,14 @@
   the two multiply through an isolated transparency group. `Pattern` paints
   become tiling patterns in the same five tiles the SVG writer draws.
 
+### Fixes
+- **PDF spacing**: a run with `text_length` spreads the difference over `/Tc`,
+  one gap per pair of characters, `(target - natural) / (count - 1)`. That is the
+  divisor the SVG writer's `lengthAdjust="spacing"` uses; a single character has
+  no gap and no `/Tc`. A figure compiled from a `.hxs` file already has the
+  natural width there, so its `/Tc` is 0; this shows on a caller-built IR that
+  stretches a run.
+
 ## 0.1.1 - 2026-12-12
 
 ### Library

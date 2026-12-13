@@ -1511,9 +1511,14 @@ impl Ctx<'_> {
         self.content.set_font(Name(entry.name.as_bytes()), size);
         self.content.set_text_matrix(matrix);
         if let Some(target) = text_length {
-            let count = text.chars().count() as f32;
-            if count > 0.0 && target.is_finite() {
-                let spacing = (target - width) / count;
+            // `Tc` adds to every glyph's advance. Spreading the difference over
+            // all characters would move the last glyph one gap short of the
+            // target; the SVG writer's `lengthAdjust="spacing"` adjusts the
+            // gaps between characters, so the divisor is one less than the
+            // count. A single character has no gap to stretch.
+            let count = text.chars().count();
+            if count > 1 && target.is_finite() {
+                let spacing = (target - width) / (count - 1) as f32;
                 self.content.set_char_spacing(spacing);
             }
         }
