@@ -120,7 +120,7 @@ $ hxs figures/tree.hxs                 # writes figures/tree.svg
 $ hxs figures/coverage.hxs --data figures/coverage.tsv   # its points are a table
 $ hxs figures/tree.hxs -o out/tree.html -H
 $ hxs figures/*.hxs -o out/           # one file per input; a batch needs a directory
-$ hxs figures/tree.hxs --font face.ttf       # measure and embed another face
+$ hxs figures/tree.hxs --font face.ttf       # measure text with another face
 $ hxs figures/tree.hxs --font normal.otf --bold-font medium.otf   # a file per cut
 $ hxs --help
 ```
