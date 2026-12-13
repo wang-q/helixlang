@@ -76,7 +76,7 @@ pub fn compile_with_font(
         compiler.diags.push(Diag {
             line: stmts.last().map(Stmt::line).unwrap_or(1),
             col: 1,
-            msg: "图元几何超出有限数值范围".into(),
+            msg: "图元几何或描边计算超出有限数值范围".into(),
         });
     }
     let bounds = compiler.frame_bounds(font);

@@ -60,7 +60,23 @@ fn a_written_bbox_does_not_hide_non_finite_ellipse_geometry() {
             .collect::<Vec<_>>()
             .join("\n"),
     };
-    assert!(message.contains("图元几何超出有限数值范围"), "{message}");
+    assert!(message.contains("超出有限数值范围"), "{message}");
+}
+
+#[test]
+fn a_written_bbox_does_not_hide_overflowing_double_strokes() {
+    let source = "bbox (0, 0) (100, 100);\n\
+                 line (10, 10) (90, 90) width=200000000000000000000000000000000000000 \
+                 double=text core=200000000000000000000000000000000000000;";
+    let message = match compile(source) {
+        Ok(_) => panic!("双线的外宽溢出时应该报错"),
+        Err(diags) => diags
+            .iter()
+            .map(|diag| diag.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    };
+    assert!(message.contains("描边计算超出有限数值范围"), "{message}");
 }
 
 /// The four numbers of the figure's box, for a readable failure.

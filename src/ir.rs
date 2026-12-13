@@ -360,6 +360,26 @@ impl Tip {
         }
     }
 
+    fn geometry_is_finite(&self) -> bool {
+        [
+            self.length,
+            self.tipend,
+            self.width,
+            self.width_of,
+            self.inset,
+            self.line,
+            self.slant,
+            self.arc,
+            self.sep,
+        ]
+        .iter()
+        .all(|value| value.is_finite())
+            && match self.mode {
+                TipMode::Quick | TipMode::Bend => true,
+                TipMode::Flex(amount) | TipMode::FlexPrime(amount) => amount.is_finite(),
+            }
+    }
+
     /// A tip with nothing drawn: the `_` of `>_>`.
     pub const SPACE: Self = Self {
         kind: TipKind::Space,
@@ -1257,6 +1277,17 @@ impl Style {
         };
         outer * 0.5
     }
+
+    fn geometry_is_finite(&self) -> bool {
+        [self.width, self.dashphase, self.miterlimit, self.edge()]
+            .iter()
+            .all(|value| value.is_finite())
+            && self.core.is_none_or(f32::is_finite)
+            && self.shadow.is_none_or(f32::is_finite)
+            && self.heads.start.iter().all(Tip::geometry_is_finite)
+            && self.heads.end.iter().all(Tip::geometry_is_finite)
+            && (self.arrow == Arrow::No || Tip::head(self.width).geometry_is_finite())
+    }
 }
 
 /// Which of TeX's two formula styles a formula is set in.
@@ -1595,7 +1626,7 @@ pub enum Item {
 impl Item {
     /// Whether every geometric number in this item is finite.
     pub(crate) fn geometry_is_finite(&self) -> bool {
-        match self {
+        let finite = match self {
             Item::Line { pts, .. } => pts.iter().all(|p| p.is_finite()),
             Item::Curve { p0, c1, c2, p3, .. } => {
                 p0.is_finite() && c1.is_finite() && c2.is_finite() && p3.is_finite()
@@ -1669,7 +1700,8 @@ impl Item {
             Item::Clip { region, items } => {
                 region.geometry_is_finite() && items.iter().all(Item::geometry_is_finite)
             }
-        }
+        };
+        finite && self.style().is_none_or(Style::geometry_is_finite)
     }
 }
 
