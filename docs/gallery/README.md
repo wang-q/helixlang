@@ -115,7 +115,7 @@ wasm 只在第一次进「在线编译」时取，落在画廊页不会白白下
 
 编辑器把 `.hxs` 编成 SVG：`hxswasm.wasm` 用 `WebAssembly.instantiate` 加载，
 没有后端，代码不出本机。ABI 是三个 C 函数——`hxs_alloc` / `hxs_compile` / `hxs_free`，
-返回值是 `[u32 长度][UTF-8 JSON]`，约定写在生成它的 `wasm/src/lib.rs` 里。
+返回值是 `[u32 长度][UTF-8 JSON]`，约定写在 `skills/helixlang/maintain/wasm/src/lib.rs` 里。
 
 - 体积 4.7 MiB（gzip 后 1.7 MiB），只取一次，之后全在本地跑。实测：一行的小图 0.12 ms，
   `docs/tutorials/01` 那张大图 5.2 ms，所以每敲一个字都能重画，不必按按钮。
@@ -135,13 +135,17 @@ wasm 只在第一次进「在线编译」时取，落在画廊页不会白白下
 输出与本地编译器一致：140 张专题图逐字节比过，除尾部换行外**零差异**。规则页
 `docs/topics/README.md` 另有一段结构示例，SVG 是占位、不参与比对；`tests/topics.rs` 单独检查它能编译。
 
-重新生成 wasm（那个工程不在本仓库内）：
+重新生成 wasm 使用本仓库的 `skills/helixlang/maintain/wasm/`，从仓库根目录运行：
 
 ```console
-$ cd <wasm 工程>
-$ cargo build --release --target wasm32-unknown-unknown
-$ cp target/wasm32-unknown-unknown/release/hxswasm.wasm <repo>/docs/gallery/hxswasm.wasm
+$ cargo build --release --target wasm32-unknown-unknown --manifest-path skills/helixlang/maintain/wasm/Cargo.toml
+$ node skills/helixlang/maintain/verify_golden.mjs --wasm target/wasm32-unknown-unknown/release/hxswasm.wasm
+$ cp target/wasm32-unknown-unknown/release/hxswasm.wasm docs/gallery/
+$ cp target/wasm32-unknown-unknown/release/hxswasm.wasm skills/helixlang/bin/
 ```
+
+两处使用相同产物。工具链与构建细节见
+[`维护说明`](../../skills/helixlang/maintain/README.md)。
 
 换文件之前先跑一次逐字节比对——wasm32 的 libm 与系统 libm 在极少数输入上差最后一位，
 虽然这次 140 张全过，但那是实测结论，不是保证。

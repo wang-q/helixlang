@@ -49,6 +49,7 @@ $ cargo build --release --target wasm32-unknown-unknown --ignore-rust-version \
 ```console
 $ node skills/helixlang/maintain/verify_golden.mjs --wasm target/wasm32-unknown-unknown/release/hxswasm.wasm
 $ cp target/wasm32-unknown-unknown/release/hxswasm.wasm skills/helixlang/bin/
+$ cp target/wasm32-unknown-unknown/release/hxswasm.wasm docs/gallery/
 $ node skills/helixlang/tools/selftest.mjs
 ```
 
