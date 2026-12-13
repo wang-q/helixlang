@@ -781,6 +781,12 @@ fn a_spec_that_cannot_be_drawn_says_so() {
         ("arrow=\"-{>.>.}\"", "一个"),
         // A name and a dot run into each other: TikZ needs the brackets.
         ("arrow=\"-Stealth.\"", "隔开"),
+        ("arrow=\"-{Stealth[line cap=flat]}\"", "line cap"),
+        ("arrow=\"-{Stealth[line join=bevel]}\"", "line join"),
+        ("arrow=\"-{Stealth[line cap]}\"", "line cap"),
+        ("arrow=\"-{Stealth[open=true]}\"", "裸标志"),
+        ("arrow=\"-{Stealth[round=false]}\"", "裸标志"),
+        ("arrow=\"-{Stealth[color]}\"", "要一个颜色"),
     ] {
         let d = diags(&format!("line (0, 0) (100, 0) stroke=text {src};"));
         assert_eq!(d.len(), 1, "{src} → {d:?}");
@@ -790,6 +796,47 @@ fn a_spec_that_cannot_be_drawn_says_so() {
             d[0].msg
         );
     }
+}
+
+#[test]
+fn the_arrow_pen_can_be_fixed_or_follow_its_length() {
+    let fixed = style("arrow=\"-{Stealth[line width=2]}\"").heads.end[0];
+    assert_eq!(fixed.line, 2.0);
+
+    let following = style("arrow=\"-{Stealth[line width'=0 0.1]}\"").heads.end[0];
+    assert!((following.line - following.length * 0.1).abs() < 1e-4);
+
+    let later_fixed = style("arrow=\"-{Stealth[line width'=0 0.1, line width=2]}\"")
+        .heads
+        .end[0];
+    assert_eq!(later_fixed.line, 2.0);
+
+    let later_following = style("arrow=\"-{Stealth[line width=2, line width'=0 0.1]}\"")
+        .heads
+        .end[0];
+    assert!((later_following.line - later_following.length * 0.1).abs() < 1e-4);
+}
+
+#[test]
+fn line_cap_and_join_options_take_their_documented_choices() {
+    let round = style("arrow=\"-{Stealth[line cap=round, line join=round]}\"")
+        .heads
+        .end[0];
+    assert!(round.cap_round && round.join_round);
+
+    let square = style("arrow=\"-{Stealth[line cap=butt, line join=miter]}\"")
+        .heads
+        .end[0];
+    assert!(!square.cap_round && !square.join_round);
+}
+
+#[test]
+fn a_bare_fill_uses_the_tip_ink() {
+    let tip = style("arrow=\"-{Stealth[open, fill]}\"").heads.end[0];
+    assert_eq!(tip.fill, TipFill::Ink);
+
+    let tip = style("arrow=\"-{Stealth[fill=none]}\"").heads.end[0];
+    assert_eq!(tip.fill, TipFill::Open);
 }
 
 #[test]

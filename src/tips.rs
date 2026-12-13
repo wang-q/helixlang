@@ -63,6 +63,12 @@ impl OfLength {
     }
 }
 
+#[derive(Clone, Copy)]
+enum LineWidth {
+    Stroke(Size),
+    Length(OfLength),
+}
+
 /// The options written after one tip, before they are resolved.
 ///
 /// Collected rather than applied in place because two of them look at the
@@ -77,7 +83,7 @@ struct Opts {
     inset_of: Option<OfLength>,
     angle: Option<(f32, Size)>,
     angle_of: Option<f32>,
-    line: Option<Size>,
+    line: Option<LineWidth>,
     sep: Option<Size>,
     fill: Option<TipFill>,
     ink: Option<Option<Rgba>>,
@@ -914,8 +920,11 @@ fn apply(mut tip: Tip, o: Opts, f: Frame) -> Tip {
     };
     tip.inset = inset * sl;
     tip.width = width * sw;
-    if let Some(s) = o.line {
-        tip.line = s.at(f);
+    if let Some(line) = o.line {
+        tip.line = match line {
+            LineWidth::Stroke(size) => size.at(f),
+            LineWidth::Length(size) => size.at(f, length),
+        };
     }
     if let Some(fill) = o.fill {
         tip.fill = fill;
@@ -959,6 +968,23 @@ fn options(cs: &[char]) -> Result<Opts, String> {
             Some((k, v)) => (k.trim(), Some(v.trim())),
             None => (text, None),
         };
+        if value.is_some()
+            && matches!(
+                key,
+                "open"
+                    | "reversed"
+                    | "harpoon"
+                    | "left"
+                    | "right"
+                    | "swap"
+                    | "round"
+                    | "sharp"
+                    | "quick"
+                    | "bend"
+            )
+        {
+            return Err(format!("箭头样式里的 `{key}` 是裸标志，不写值"));
+        }
         let nums = |v: Option<&str>| -> Result<Vec<f32>, String> {
             let v = v.unwrap_or("");
             let mut out = Vec::new();
@@ -994,17 +1020,8 @@ fn options(cs: &[char]) -> Result<Opts, String> {
             "width'" => o.width_of = Some(of(value)?),
             "inset" => o.inset = Some(size(value)?),
             "inset'" => o.inset_of = Some(of(value)?),
-            "line width" => o.line = Some(size(value)?),
-            "line width'" => {
-                // The prime form is a multiple of the length; this language
-                // keeps the dimension and says so in the spec's table.
-                let n = nums(value)?;
-                o.line = Some(Size {
-                    dim: n.first().copied().unwrap_or(0.0),
-                    lwf: 0.0,
-                    outer: 0.0,
-                });
-            }
+            "line width" => o.line = Some(LineWidth::Stroke(size(value)?)),
+            "line width'" => o.line = Some(LineWidth::Length(of(value)?)),
             "sep" => o.sep = Some(size(value)?),
             "angle" => {
                 let Some((deg, rest)) = value.and_then(|v| v.split_once(':')) else {
@@ -1048,7 +1065,12 @@ fn options(cs: &[char]) -> Result<Opts, String> {
                     None => TipFill::Ink,
                 })
             }
-            "color" => o.ink = Some(value.map(colour).transpose()?),
+            "color" => {
+                let Some(name) = value else {
+                    return Err("箭头样式里的 `color=` 要一个颜色".into());
+                };
+                o.ink = Some(Some(colour(name)?));
+            }
             "opacity" => {
                 return Err(
                     "箭头自己不带 `opacity`：整句的 `opacity=` 已经管到它".into()
@@ -1070,8 +1092,20 @@ fn options(cs: &[char]) -> Result<Opts, String> {
                 o.cap = Some(false);
                 o.join = Some(false);
             }
-            "line cap" => o.cap = Some(value == Some("round")),
-            "line join" => o.join = Some(value == Some("round")),
+            "line cap" => {
+                o.cap = Some(match value {
+                    Some("butt") => false,
+                    Some("round") => true,
+                    _ => return Err("`line cap=` 要 `butt` 或 `round`".into()),
+                });
+            }
+            "line join" => {
+                o.join = Some(match value {
+                    Some("miter") => false,
+                    Some("round") => true,
+                    _ => return Err("`line join=` 要 `miter` 或 `round`".into()),
+                });
+            }
             "quick" => o.mode = Some(TipMode::Quick),
             "bend" => o.mode = Some(TipMode::Bend),
             "flex" => o.mode = Some(TipMode::Flex(factor(value)?)),

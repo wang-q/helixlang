@@ -25,7 +25,7 @@
    "file": "templates/02-line.hxs",
    "covers": "line",
    "source": "docs/topics/arrows.md",
-   "line": 246,
+   "line": 247,
    "lock": "golden",
    "statements": [
     "rect",
@@ -69,7 +69,7 @@
    "file": "templates/06-arc.hxs",
    "covers": "arc",
    "source": "docs/topics/arrows.md",
-   "line": 340,
+   "line": 341,
    "lock": "golden",
    "statements": [
     "rect",
@@ -105,7 +105,7 @@
    "file": "templates/09-bend.hxs",
    "covers": "bend",
    "source": "docs/topics/arrows.md",
-   "line": 539,
+   "line": 540,
    "lock": "golden",
    "statements": [
     "rect",
@@ -151,7 +151,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/HELIXLANG.md",
-   "line": 1555,
+   "line": 1558,
    "lock": "spec",
    "statements": [
     "circle"
@@ -175,7 +175,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1463,
+   "line": 1466,
    "lock": "spec",
    "statements": [
     "style",

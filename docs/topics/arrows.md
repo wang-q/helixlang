@@ -122,7 +122,7 @@ line (132, 74) (268, 74) width=10 arrow="-{Computer Modern Rightarrow[sharp]}" s
 占线宽的比例不变。
 
 末一行写了 `sharp`：两端变平头，折角换成斜接，末段那一对控制点给出一个尖，伸出写下的端点之外。
-换成 `round` 与 `line join=round` 就缩回圆头，第二行那支就是圆折角。
+换成 `round` 与 `line join=round` 就缩回圆头，第二行那支就是圆折角。单独设置时，`line cap=` 收 `butt` / `round`，`line join=` 收 `miter` / `round`。
 
 这两支天生是空心的，`open` 与 `fill=` 没有可改的地方；要换颜色，用 `color=` 或一个裸的颜色名
 （§3.1「箭头样式」的选项表）。弯的路径上它们不转：库把视觉端点记在尖端上，`flex` 没有弦可量，
@@ -168,6 +168,7 @@ line (30, 12) (210, 12) arrow="Stealth-Latex" stroke=text width=2;
 每支形有一套默认尺寸：沿轴多长、横向多宽、后沿往回收多少。`length=` 改长度，宽按这支自己的
 `width'` 跟着走；`width=` 是一个宽度，一个数是像素，它拦得住 `length=`。`width'=` 把宽写成
 长度的几倍，`inset'=` 管后沿，也是长度的几倍。`scale=` 在其它选项都算完之后乘上去，线宽不乘。
+`line width=` 按路径线宽与双线外宽量尖自己的笔宽；`line width'=` 还可以按尖长量，二者都不随 `scale=` 缩放。
 
 下面四行自上而下是默认的一支、`Stealth[length=16]`、`Stealth[width'=0 1.2]` 与
 `Stealth[scale=2]`。

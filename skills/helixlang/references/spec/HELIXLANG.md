@@ -875,11 +875,14 @@ Rightarrow`、`Classical TikZ Rightarrow`，`_`（什么都不画，只留它那
 | `angle=角度:长度` | 一次给长与宽：把角减半，沿那一方向走这个长度，走出来的两个坐标就是长与半宽（`angle=60` 因此是一支张角 60° 的尖） |
 | `angle'=角度` | 只改宽：两倍半角的正切乘长度，长度不动 |
 | `scale=` `scale length=` `scale width=` | 长宽同乘、只乘长、只乘宽；乘在其它选项之后，线宽不乘 |
-| `line width=` | 这个尖自己那一笔的粗细；实心的尖默认不描边，写了才有边 |
+| `line width=` | 这个尖自己那一笔的粗细，按路径线宽与双线外宽量；实心的尖默认不描边，写了才有边 |
+| `line width'=` | 这个尖自己那一笔的粗细，按尖长和路径线宽量；数的次序与 `width'=` 相同 |
 | `sep=` | 它与里头那一个之间的空 |
-| `open` / `fill=颜色` / `color=颜色` | 空心（只剩轮廓）；换填充色，`pgffillcolor` 是这条路径自己的填充色；换笔色。一个裸的颜色名（`[red]`）两种颜色一起换 |
+| `open` / `fill` / `fill=颜色` / `color=颜色` | 裸 `open` 或 `fill=none` 设空心；裸 `fill` 用笔色填满，`fill=颜色` 换填充色，`pgffillcolor` 是这条路径自己的填充色；`color=颜色` 换笔色。一个裸的颜色名（`[red]`）两种颜色一起换；`open` 不带值，同一尖的 `open` 与 `fill` 以后写的为准 |
 | `reversed` `harpoon` `left` `right` `swap` | 尖倒过来、只画左半边、`left` 就是 `harpoon`、`right` 是 `harpoon` 加 `swap`、左右换 |
-| `round` `sharp` `line cap=` `line join=` | 端帽与折角都圆 / 都尖；也可以各管一样 |
+| `round` / `sharp` | 裸标志：端帽与折角都圆 / 都尖 |
+| `line cap=` | `butt` / `round`：只改这个尖自己的端帽 |
+| `line join=` | `miter` / `round`：只改这个尖自己的折角 |
 | `slant=` `arc=` | 歪多少（斜体的意思）；`Hooks` 的两只弧各是几度，浅于 90 度时弧到不了最前面，尖跟着退 |
 | `quick` | 曲线上的尖按端点切线摆，线也沿切线挪回端点（TikZ 的 `quick`）；不写时尖仍照切线摆，线改沿曲线切 |
 | `flex=` `flex'=` | 把尖转过来，让它自己的后沿落在曲线上；系数 `0` 是照切线、`1` 是照弦，中间按比例转。`flex'` 量到整支的后角，转得比 `flex` 多一点 |
