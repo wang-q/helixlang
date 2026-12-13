@@ -110,6 +110,32 @@ impl Keys {
             }
         }
     }
+    pub(super) fn nonnegative(
+        &mut self,
+        name: &str,
+        diags: &mut Vec<Diag>,
+    ) -> Option<f32> {
+        let k = self.take(name)?;
+        match k.value {
+            Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
+            Some(Value::Num(_)) => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("`{name}=` 不能是负数：它是尺寸下限"),
+                });
+                None
+            }
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("键 `{name}` 要一个数"),
+                });
+                None
+            }
+        }
+    }
     pub(super) fn coord(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<Coord> {
         let k = self.take(name)?;
         match k.value {

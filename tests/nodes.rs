@@ -535,3 +535,19 @@ fn a_late_label_is_a_label_on_the_shape() {
         .expect("顶上的 world");
     assert!(world.1 > hello.1 + 20.0, "world 挂在圆的上方");
 }
+
+#[test]
+fn negative_size_floors_are_rejected() {
+    for key in ["min", "minw", "minh"] {
+        let message = err(&format!("rect (0,0) text=\"x\" {key}=-1;"));
+        assert!(
+            message.contains(&format!("`{key}=` 不能是负数")),
+            "{message}"
+        );
+        let message = err(&format!("circle (0,0) text=\"x\" {key}=-1;"));
+        assert!(
+            message.contains(&format!("`{key}=` 不能是负数")),
+            "{message}"
+        );
+    }
+}

@@ -731,8 +731,8 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `lowerfont` / `lowercut` / `lowerface` / `lowercolor` | 数 / 切面 / 字面 / 颜色（仅带 `split` 的 `circle`）：下半段自己的字号、切面、字面与颜色，TikZ 的 `every lower node part`；不写就取上半段的 | 同上半段 |
 | `font` | 数（仅形状里的字）：字多大 | `12` |
 | `cut` | `plain` / `bold` / `italic` / `bold-italic`（仅形状里的 `text=`）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` |
-| `min` | 数（仅形状里的字）：框的两条轴各取的下限，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 |
-| `minw` / `minh` | 数（仅形状里的字）：只给宽或只给高的下限，TikZ 的 `minimum width` / `minimum height`；与 `min=` 同写取大的，只给高时宽仍由字撑开 | 无 |
+| `min` | 数（仅形状里的字）：框的两条轴各取的下限，必须 ≥ 0，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 |
+| `minw` / `minh` | 数（仅形状里的字）：只给宽或只给高的下限，必须 ≥ 0，TikZ 的 `minimum width` / `minimum height`；与 `min=` 同写取大的，只给高时宽仍由字撑开 | 无 |
 | `outersep` | 数（`rect` / `ellipse` / `circle`，逻辑像素）：锚点落在边框外面多远，TikZ 的 `outer sep`。画出来的框不动，`fit` 围的盒子与停到边框上的路径跟着动；不随 `scale=` 缩；`auto` 不收 | `0` |
 | `mono` | 裸标志（仅 `text`）：用等宽脸排这一行 | 不写即正文脸 |
 | `format` | 印法：`p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（仅 `text`，与 `decimals` / `fixed` 互斥） | 无 |

@@ -317,3 +317,14 @@ fn svg_writes_an_ellipse_tag() {
         "{out}"
     );
 }
+
+#[test]
+fn negative_size_floors_are_rejected_for_ellipses() {
+    for key in ["min", "minw", "minh"] {
+        let message = err(&format!("ellipse (0,0) text=\"x\" {key}=-1;"));
+        assert!(
+            message.contains(&format!("`{key}=` 不能是负数")),
+            "{message}"
+        );
+    }
+}
