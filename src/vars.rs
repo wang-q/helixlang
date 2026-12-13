@@ -330,8 +330,7 @@ fn expand_all(
                 text.truncate(close_at + 1);
             }
             each(
-                &text, &seg, &mut scope, font, keep_lets, &mut lets, &mut out,
-                &mut diags,
+                &text, &seg, &mut scope, font, keep_lets, &mut out, &mut diags,
             );
             continue;
         }
@@ -545,7 +544,6 @@ fn each(
     scope: &mut Vars,
     font: &Font,
     keep_lets: bool,
-    lets: &mut Vars,
     out: &mut Out,
     diags: &mut Vec<Diag>,
 ) {
@@ -644,6 +642,8 @@ fn each(
         + text[head(text)..body_at].matches('\n').count() as u32
         + body[..lead].matches('\n').count() as u32;
     for row in &rows {
+        let mut local_scope = scope.clone();
+        let mut local_lets = Vars::new();
         let mut copy = body.to_string();
         for (name, value) in vars.iter().zip(row.iter()) {
             copy = replace_var(&copy, name, value);
@@ -663,7 +663,15 @@ fn each(
                 text,
                 own_line: true,
             };
-            simple(&seg, scope, font, keep_lets, lets, out, diags);
+            simple(
+                &seg,
+                &mut local_scope,
+                font,
+                keep_lets,
+                &mut local_lets,
+                out,
+                diags,
+            );
         }
     }
 }

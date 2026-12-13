@@ -205,3 +205,24 @@ fn each_in_strings_and_comments_is_not_a_loop() {
         );
     }
 }
+
+#[test]
+fn let_definitions_belong_to_each_copy() {
+    let fig = ok("each $x in (10), (20) { let y=$( $x + 5 ); circle ($x,$y) r=2; }");
+    let centers: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Circle { center, .. } => Some((center.x, center.y)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(centers, vec![(10.0, 15.0), (20.0, 25.0)]);
+    assert!(
+        fig.number("y").is_none(),
+        "local lets are not page definitions"
+    );
+    let msg =
+        err("each $x in (10) { let y=15; circle ($x,$y) r=2; } circle (0,$y) r=2;");
+    assert!(msg.contains("没有给 `$` 变量 `y` 定值"), "{msg}");
+}
