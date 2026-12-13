@@ -228,6 +228,14 @@ fn a_name_taken_twice_is_reported_on_the_second() {
     assert!(msg.contains("第 1 行"), "{msg}");
 }
 
+/// A later group name must not leak backward from the probe into collection.
+#[test]
+fn a_group_name_is_not_available_above_its_group() {
+    let msg = err("text (panel.north) \"x\";\n\
+         group name=panel { rect (0, 0) (40, 20) stroke=text; }");
+    assert!(msg.contains("没有叫 `panel` 的点"), "{msg}");
+}
+
 /// 空组：没有图元就没有盒子，名字要求一个形状。
 #[test]
 fn an_empty_group_has_no_box() {

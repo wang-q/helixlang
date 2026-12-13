@@ -229,6 +229,9 @@ struct Compiler {
     /// on purpose: a path is a shape, a point is a place, and one name may not
     /// stand for both.
     paths: BTreeMap<String, geom::Path>,
+    /// Group boxes measured by a probe emission. Collection exposes each one
+    /// only after walking that group's body, matching `name_group` in writing.
+    group_names: BTreeMap<String, Place>,
     styles: Vec<BTreeMap<String, Vec<Key>>>,
     items: Vec<Item>,
     diags: Vec<Diag>,
@@ -356,6 +359,31 @@ fn path_count(stmts: &[Stmt]) -> usize {
         .sum()
 }
 
+/// Named groups become available only after their bodies have been written,
+/// but a body may depend on places and paths collected in earlier rounds.
+fn group_count(stmts: &[Stmt]) -> usize {
+    stmts
+        .iter()
+        .map(|stmt| match stmt {
+            Stmt::Group { keys, body, .. } => {
+                usize::from(keyed_name(keys).is_some()) + group_count(body)
+            }
+            _ => 0,
+        })
+        .sum()
+}
+
+fn group_names(stmts: &[Stmt], names: &mut Vec<String>) {
+    for stmt in stmts {
+        if let Stmt::Group { keys, body, .. } = stmt {
+            if let Some(name) = keyed_name(keys) {
+                names.push(name.to_string());
+            }
+            group_names(body, names);
+        }
+    }
+}
+
 /// The name a stroke statement gives its path. The four shapes `arrow` accepts
 /// are the four that can carry one.
 fn path_name(stmt: &Stmt) -> Option<&str> {
@@ -456,15 +484,68 @@ impl Compiler {
     /// The number of named places and paths bounds the rounds: a chain can be
     /// no longer than the things it runs through.
     fn collect(&mut self, stmts: &[Stmt], xf: Xf, font: &Font) {
-        for _ in 0..=place_count(stmts) + path_count(stmts) {
-            let before = (self.names.clone(), self.paths.clone());
+        for _ in 0..=place_count(stmts) + path_count(stmts) + group_count(stmts) {
+            self.forget_group_names();
+            let before = (
+                self.names.clone(),
+                self.paths.clone(),
+                self.group_names.clone(),
+            );
             self.collect_pass(stmts, xf, font);
+            self.forget_group_names();
             let mut carry = None;
             self.collect_paths(stmts, xf, &mut carry);
-            if self.names == before.0 && self.paths == before.1 {
+            self.forget_group_names();
+            self.group_names = if group_count(stmts) == 0 {
+                BTreeMap::new()
+            } else {
+                self.probe_group_names(stmts, xf, font)
+            };
+            if self.names == before.0
+                && self.paths == before.1
+                && self.group_names == before.2
+            {
                 return;
             }
         }
+    }
+
+    fn forget_group_names(&mut self) {
+        for name in self.group_names.keys() {
+            self.names.remove(name);
+        }
+    }
+
+    /// Group boxes depend on drawn ink, so measuring them shares the writer's
+    /// geometry. The probe sees the names collected so far, and its results
+    /// become visible at group boundaries in the next collection round.
+    fn probe_group_names(
+        &self,
+        stmts: &[Stmt],
+        xf: Xf,
+        font: &Font,
+    ) -> BTreeMap<String, Place> {
+        let mut names = self.names.clone();
+        for name in self.group_names.keys() {
+            names.remove(name);
+        }
+        let mut probe = Compiler {
+            names,
+            paths: self.paths.clone(),
+            ink_wanted: self.ink_wanted,
+            ..Compiler::default()
+        };
+        probe.emit_all(stmts, xf, font);
+        probe.close_clips();
+
+        let mut declared = Vec::new();
+        group_names(stmts, &mut declared);
+        declared
+            .into_iter()
+            .filter_map(|name| {
+                probe.names.get(&name).copied().map(|place| (name, place))
+            })
+            .collect()
     }
 
     fn collect_pass(&mut self, stmts: &[Stmt], xf: Xf, font: &Font) {
@@ -613,6 +694,11 @@ impl Compiler {
                 Stmt::Group { keys, body, .. } => {
                     let inner = self.group_xf(keys, xf);
                     self.collect_pass(body, inner, font);
+                    if let Some(name) = keyed_name(keys)
+                        && let Some(place) = self.group_names.get(name)
+                    {
+                        self.names.insert(name.to_string(), *place);
+                    }
                 }
                 _ => {}
             }
@@ -647,6 +733,11 @@ impl Compiler {
                     *carry = None;
                 }
                 self.collect_paths(body, self.group_xf(keys, xf), carry);
+                if let Some(name) = keyed_name(keys)
+                    && let Some(place) = self.group_names.get(name)
+                {
+                    self.names.insert(name.to_string(), *place);
+                }
                 if clipped {
                     *carry = None;
                 }

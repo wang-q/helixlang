@@ -103,8 +103,9 @@ fn a_run_may_name_a_path_written_below_it() {
 fn a_path_after_a_named_group_is_walkable() {
     let fig = compile_ok(
         "group name=g { rect (0, 0) (100, 100) stroke=text; }\n\
+         point (p, 0.5) name=m;\n\
          line (g.east) (200, 50) name=p;\n\
-         text (p, 0.5) \"x\";",
+         text (m) \"x\";",
     );
     let (pos, _) = text(&fig);
     assert!(
