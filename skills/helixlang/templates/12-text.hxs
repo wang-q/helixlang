@@ -1,4 +1,4 @@
-// 出处：docs/topics/nodes.md:1142（图 text-outside）
+// 出处：docs/topics/nodes.md:1141（图 text-outside）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 rect (0, 0) (240, 120) fill=bg;
 rect (105, 56) size=(90, 40) text="main" name=b stroke=text_dim;

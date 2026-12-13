@@ -1613,7 +1613,7 @@ circle (300, 80) r=40 text="q" labelmath=[name=la]north_west:"a,b" pin=[pinedge=
 | `width=` | 数或线宽名（七个） | 框的线宽，默认 1 |
 | `absolute` | 裸标志 | 位置的角度量在纸面上，不量在形状自己的框里 |
 
-- 括号里只收上面这九样。`pinedge=` 的普通样式键按 §2.3 的线条键读取（如 `stroke=` `width=` `dash=` `cap=` `arrow=`），
+- 括号里只收上面这九样。`pinedge=` 的普通样式键按 §2.3 的线条键直接读取（如 `stroke=` `width=` `dash=` `cap=` `arrow=`）；`style=` 是语句级别的别名，这里不展开，
   `shorten=` 是几何：从边框那一头沿引脚方向移多远，正数向字端缩、负数移进形状。
   它不受 `pindistance=` 限制；超过字端时，线起点越过字端，线段方向反过来。
 - `pinedge={snake}` 把那条细线换成一条正弦波浪：周期 10pt、振幅 2.5pt（PGF 的默认，

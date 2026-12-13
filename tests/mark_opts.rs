@@ -159,6 +159,17 @@ fn a_pin_edge_takes_dash_and_cap_style_keys() {
     assert_eq!(style.cap, Cap::Round);
 }
 
+/// The nested list reads direct line style values, not a statement-level style alias.
+#[test]
+fn a_pin_edge_does_not_expand_named_styles() {
+    let message =
+        err("circle (0, 0) r=20 pin=[pinedge={style=edge}]east:\"X\" stroke=none;");
+    assert!(
+        message.contains("键 `style` 不能用在这条语句上"),
+        "{message}"
+    );
+}
+
 /// 那条线也带箭头，`shorten=` 啃掉靠形状的那一头。
 #[test]
 fn a_pin_edge_carries_an_arrow_and_shortens_its_near_end() {
