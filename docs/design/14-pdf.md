@@ -240,6 +240,8 @@ SMask。两张坡的灰度相乘，与 SVG 里 `<g mask>` 套一个自带 alpha 
 ## 还没定
 
 - CFF 轮廓：现在直接报错；要做就得写 `CIDFontType0` + `FontFile3`，仓库里没有 CFF 测试字体。
-- 中文的粗体与衬线：内置只有 ASCII。
+- 中文的粗体与衬线：内置只有 ASCII。正体用 `--font` 交一份含汉字的 TrueType 已经能出，
+  子集后只有几十 KB；粗体、斜体、衬线这一族要等 `Figure` 有字体表。用户 2026-12-13 定：
+  这些**放到最后再做**，不排期，也不先为它动 IR。
 - `text_length` 的 `Tc` 分配与 SVG `lengthAdjust="spacing"` 的细节对齐。
 - 要不要给 `pdf-writer` 标版本上限。

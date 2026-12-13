@@ -24,8 +24,9 @@ index 0。细节在 `docs/design/14-pdf.md`。
 
 ## 延后
 
-- 中文的粗体与衬线没有字形（内置全 ASCII，`Figure.font` 只有一份）。真要用，得给 `Figure`
-  加字体表，那是 IR 变更。用户明确说往后延，不排下一轮，也不要先为它动 IR。
+- 中文的粗体、斜体、衬线都不做（内置全 ASCII，`Figure.font` 只有一份；真要做是 IR 变更）。
+  用户 2026-12-13 定：放到最后再做，下一轮不碰。正体用 `--font` 已经能出，子集后几十 KB。
+  记在 `docs/design/14-pdf.md` 的「还没定」。
 - CFF 的 `CIDFontType0` + `FontFile3`：仓库没有 CFF 测试字体，先保持报错。
 
 ## 判过的，别再开
