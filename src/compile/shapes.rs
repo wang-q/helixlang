@@ -418,8 +418,8 @@ impl Compiler {
             unreachable!()
         };
         let line = stmt.line();
-        let start = from + xf.degrees();
-        let radius = r * xf.s;
+        let start = from + xf.radial_degrees();
+        let radius = r * xf.s.abs();
         let c = match center {
             Some(c) => self.point(c, xf, line),
             None => match self.carry {
@@ -512,11 +512,11 @@ impl Compiler {
             });
             return;
         }
-        let from = from + xf.degrees();
+        let from = from + xf.radial_degrees();
         self.push(Item::Wedge {
             center: c,
-            inner: inner * xf.s,
-            outer: outer * xf.s,
+            inner: inner * xf.s.abs(),
+            outer: outer * xf.s.abs(),
             from,
             to: from + span,
             style,
@@ -1064,7 +1064,7 @@ impl Compiler {
         };
         self.push(Item::Circle {
             center: c,
-            r: r * xf.s,
+            r: r * xf.s.abs(),
             style,
         });
         if split && let Some(stroke) = style.stroke {

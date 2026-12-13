@@ -98,6 +98,12 @@ impl Xf {
     pub(super) fn degrees(self) -> f32 {
         self.sin.atan2(self.cos).to_degrees()
     }
+
+    /// Direction of geometry under this transform. A negative uniform scale
+    /// turns every radial direction around by half a turn.
+    pub(super) fn radial_degrees(self) -> f32 {
+        self.degrees() + if self.s < 0.0 { 180.0 } else { 0.0 }
+    }
 }
 
 /// `xf` with a turn about `pivot` in front of it — and the very same `xf` when

@@ -177,8 +177,8 @@ impl Compiler {
                 to,
                 ..
             } => {
-                let start = *from + xf.degrees();
-                let radius = *r * xf.s;
+                let start = *from + xf.radial_degrees();
+                let radius = *r * xf.s.abs();
                 let c = match center {
                     Some(c) => self.silent_point(c, xf)?,
                     None => arc_center(carry?.end, radius, start),
@@ -187,7 +187,7 @@ impl Compiler {
                     center: c,
                     r: radius,
                     from: start,
-                    to: *to + xf.degrees(),
+                    to: *to + xf.radial_degrees(),
                     style,
                 })
             }

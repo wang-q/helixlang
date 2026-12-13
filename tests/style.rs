@@ -212,6 +212,36 @@ fn group_scale_rejects_zero_and_accepts_negative_values() {
 }
 
 #[test]
+fn negative_group_scale_keeps_radial_sizes_positive() {
+    let circle = ok("group scale=-2 { circle (0, 0) r=10; }");
+    let Item::Circle { center, r, .. } = circle.items[0] else {
+        panic!("应该编译成圆");
+    };
+    assert_eq!(r, 20.0);
+    assert_eq!(center, helixlang::P::new(0.0, 0.0));
+
+    let arc = ok("group scale=-2 { arc center=(0, 0) r=10 from=0 to=90; }");
+    let Item::Arc { r, from, to, .. } = arc.items[0] else {
+        panic!("应该编译成弧");
+    };
+    assert_eq!((r, from, to), (20.0, 180.0, 270.0));
+
+    let wedge =
+        ok("group scale=-2 { wedge center=(0, 0) inner=5 outer=10 from=0 to=90; }");
+    let Item::Wedge {
+        inner,
+        outer,
+        from,
+        to,
+        ..
+    } = wedge.items[0]
+    else {
+        panic!("应该编译成环形扇区");
+    };
+    assert_eq!((inner, outer, from, to), (10.0, 20.0, 180.0, 270.0));
+}
+
+#[test]
 fn nested_group_scales_must_stay_finite() {
     let message = err("group scale=2 {\n\
          group scale=200000000000000000000000000000000000000 {\n\
