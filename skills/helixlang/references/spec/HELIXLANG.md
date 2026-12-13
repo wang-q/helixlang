@@ -2708,6 +2708,7 @@ SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给
 <path d="M … L … C … A … Z" fill stroke stroke-width stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit fill-rule>
 <rect x y width height rx>
 <circle cx cy r>
+<ellipse cx cy rx ry>
 <text x y [transform="rotate(a cx cy)"] font-family font-size font-weight font-style text-anchor fill [textLength lengthAdjust]>…</text>
 <g transform="translate(x y)">…</g>              <!-- 只在 math 片段里 -->
 <g clip-path="url(#…)">…</g>                     <!-- group clip= -->

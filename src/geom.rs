@@ -2,12 +2,12 @@
 //!
 //! An [`Item`] is the data; a [`Path`] is a derived view of it: segments, length,
 //! and a point with a tangent at any fraction of the arc. The SVG writer, the
-//! screen renderer and the future PDF writer all take their points and
+//! screen renderer and the PDF writer all take their points and
 //! directions from here instead of interpreting arcs and curves themselves.
 //!
 //! Everything is in source coordinates — y up, like the IR. A consumer that
-//! flips the axis does so once, at its own boundary (`svg.rs`'s `head` is the
-//! only flip for that channel); nothing here knows about the flip.
+//! flips the axis does so at its own output boundary (`svg.rs` for SVG);
+//! nothing here knows about the flip.
 
 use crate::ir::{Item, P, Seg as IrSeg};
 
