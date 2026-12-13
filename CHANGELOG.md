@@ -14,6 +14,12 @@
   masks; when a fill carries a mask of its own and the item also has `fading=`,
   the two multiply through an isolated transparency group. `Pattern` paints
   become tiling patterns in the same five tiles the SVG writer draws.
+- **A face per cut**: `Font::with_bold` / `Font::with_italic` and `hxs
+  --bold-font` / `--italic-font` choose the files `cut=bold` and `cut=italic`
+  are measured and embedded in, so a CJK family that publishes each weight as
+  its own file sets normal and bold from the command line. `bold-italic` leans
+  in the italic file, or stands upright in the bold one when no italic was
+  given. Without these files the built-in ASCII faces still answer.
 
 ### Fixes
 - **PDF spacing**: a run with `text_length` spreads the difference over `/Tc`,

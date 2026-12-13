@@ -2814,14 +2814,17 @@ hxs figures/tree.hxs --pdf            # 同上，文件名跟输入走
 hxs figures/*.hxs -o out              # 每个输入一个文件，目录自动建
 hxs figures/tree.hxs -s > tree.svg    # 写到标准输出，只配一个输入
 hxs figures/tree.hxs --font faces/noto.ttf   # 量字改用它，不再用内置的 ASCII 面
+hxs figures/tree.hxs --font normal.otf --bold-font medium.otf   # 粗体用同族的另一份
 hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（§2.9.4）
 ```
 
-- **量字的脸默认是 crate 内置的 ASCII 子集**（Noto Sans SC，95 个可打印字符）。`--font`
-  换成任何 TTF：宽度、包围盒、行心都按那份字节算。写 SVG / HTML 时它只落成字体名，浏览器
-  要有这个字体才画得对；写 PDF 时字体按页用到的字子集嵌入，查看端不需要装它——交一份含汉字
-  的 TrueType 或 CFF，中文正体就能进 PDF。粗体、斜体、衬线仍是内置的 ASCII 面。内置面只服务
-  `hxs` 与测试。
+- **量字的脸默认是 crate 内置的 ASCII 子集**（Noto Sans SC，95 个可打印字符）。`--font` 换正体，
+  `--bold-font` 换 `cut=bold`，`--italic-font` 换 `cut=italic`；宽度、包围盒、行心按对应那份
+  字节算。CJK 字族一个文件一个权重，哪一份算“粗”只有调用方知道，所以由命令行点名；粗斜体
+  没有第四份文件，先落到斜体，没有斜体再落到粗体。写 SVG / HTML 时 `font-family` 仍是那份
+  固定栈，换的脸只影响量与包围盒，预览要看到它们得系统装着；写 PDF 时每份按页用到的字子集
+  嵌入，查看端不用装——交 Source Han Sans 的 Normal 与 Medium，中文正体与粗体都进 PDF。
+  `face=serif` 仍是内置的 ASCII 衬线面。内置面只服务 `hxs` 与测试。
 
 - `-o` 的路径带 `.svg` / `.html` 扩展名就当文件，否则当目录——`hxs *.hxs -o out` 因此
   不必再要一个"这是目录"的开关。

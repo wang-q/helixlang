@@ -65,17 +65,18 @@ Resources 只写用得上的：`/Font`（每个用到的 face 与 cut 一份）�
 
 ## 字体
 
-| run | 字 | 文件 |
-| --- | --- | --- |
-| Ui，`Cut::Plain` | 调用方的 `Figure.font` | 调用方给的 TTF |
-
-其余七种是 crate 内置：
-
-| run | 文件 |
+| run | 字 |
 | --- | --- |
-| Ui，粗 | `NotoSansSC-ascii-bold.ttf` |
-| Ui，斜 | `Arimo-ascii-italic.ttf` |
-| Ui，粗斜 | `Arimo-ascii-bold-italic.ttf` |
+| Ui，`Cut::Plain` | 调用方的 `Figure.font`（`--font`） |
+| Ui，`Cut::Bold` | 同族的 `--bold-font`；没给就用 `NotoSansSC-ascii-bold.ttf` |
+| Ui，`Cut::Italic` | 同族的 `--italic-font`；没给就用 `Arimo-ascii-italic.ttf` |
+| Ui，`Cut::BoldItalic` | 先 `--italic-font`，没有就 `--bold-font`，都没有才用 `Arimo-ascii-bold-italic.ttf` |
+
+粗体、斜体、粗斜体不再一律是内置：CJK 字族一个文件一个权重，哪一份算“粗”只有调用方知道
+（`Font::with_bold` / `with_italic`，命令行是 `--bold-font` / `--italic-font`）。粗斜体没有
+第四份文件，回退次序如上；把一份斜体再加粗要另画一套轮廓。
+
+衬线四种仍是 crate 内置：
 | Serif，正 | `NotoSerifSC-ascii.ttf` |
 | Serif，粗 | `NotoSerifSC-ascii-bold.ttf` |
 | Serif，斜 | `Tinos-ascii-italic.ttf` |
@@ -246,10 +247,11 @@ SMask。两张坡的灰度相乘，与 SVG 里 `<g mask>` 套一个自带 alpha 
 9. CFF 轮廓出 `CIDFontType0`，`/FontFile3` 里是子集容器中取出的裸 `CFF ` 表；
    `tests/fixtures/cff-subset.otf` 是测试字体，`tests/pdf.rs` 钉住字体对象的写法。
    `subsetter` 对 CFF 的输入回 OpenType 容器，所以写出端要读表目录。`CFF2` 仍不支持。
+10. 每个 cut 一份调用方给的脸：`Font` 带同族的粗体与斜体文件，`Cut::face` 按 cut 取；
+   命令行 `--bold-font` / `--italic-font`，`tests/faces.rs` 钉住量宽、回退与 PDF 嵌入。
 
 ## 还没定
 
-- 中文的粗体与衬线：内置只有 ASCII。正体用 `--font` 交一份含汉字的 TrueType 或 CFF 已经能出，
-  子集后只有几十 KB；粗体、斜体、衬线这一族要等 `Figure` 有字体表。用户 2026-12-13 定：
-  这些**放到最后再做**，不排期，也不先为它动 IR。
+- 中文的衬线：正体、粗体、斜体已能由调用方指定，`face=serif` 仍是内置的 ASCII 衬线；
+  要换得给 `face=serif` 也开一条“调用方给文件”的路。
 - 要不要给 `pdf-writer` 标版本上限。

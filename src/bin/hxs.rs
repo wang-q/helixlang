@@ -48,10 +48,27 @@ struct Cli {
     /// Measure text in this font file instead of the built-in ASCII face.
     ///
     /// The picture goes out as `<text>`, so this changes the widths and the
-    /// bounds, not the shapes: a preview and a browser still need a face that
-    /// has the characters.
+    /// bounds in SVG; writing a PDF also embeds this face, so a font with the
+    /// characters makes them selectable without the reader installing it.
     #[arg(long, value_name = "PATH")]
     font: Option<PathBuf>,
+
+    /// Measure and embed `cut=bold` runs in this face.
+    ///
+    /// A family that publishes each weight as its own file — most CJK families
+    /// do — names the weight here: the face `cut=bold` is measured and drawn
+    /// in. Without it the crate's built-in bold face answers, which covers
+    /// ASCII but not Chinese.
+    #[arg(long, value_name = "PATH")]
+    bold_font: Option<PathBuf>,
+
+    /// Measure and embed `cut=italic` runs in this face.
+    ///
+    /// The same for leaning text: a CJK family usually sets emphasis in another
+    /// typeface, so this is that file. `cut=bold-italic` leans in it too, since
+    /// a leaning face cannot be made bolder without a third file.
+    #[arg(long, value_name = "PATH")]
+    italic_font: Option<PathBuf>,
 
     /// Read a tab-separated table into `$name`, where `name` is the file's stem.
     ///
@@ -106,14 +123,7 @@ fn main() -> ExitCode {
 fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
     let src =
         fs::read_to_string(input).map_err(|e| format!("{}: {e}", input.display()))?;
-    let font = match &cli.font {
-        Some(path) => {
-            let bytes =
-                fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-            Font::from_bytes(&bytes).map_err(|e| format!("{}: {e}", path.display()))?
-        }
-        None => Font::builtin().clone(),
-    };
+    let font = faces(cli)?;
     let figure = compile_with_font(&src, &tables(cli)?, &font).map_err(|diags| {
         diags
             .iter()
@@ -157,6 +167,30 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
         path.display(),
         figure.items.len()
     ))
+}
+
+/// The faces this run is measured and drawn in.
+///
+/// The plain file is the figure's own; the bold and leaning files are the ones
+/// a family publishes separately, and only the caller knows which weight plays
+/// which part.
+fn faces(cli: &Cli) -> Result<Font, String> {
+    let mut font = match &cli.font {
+        Some(path) => read_face(path)?,
+        None => Font::builtin().clone(),
+    };
+    if let Some(path) = &cli.bold_font {
+        font = font.with_bold(read_face(path)?);
+    }
+    if let Some(path) = &cli.italic_font {
+        font = font.with_italic(read_face(path)?);
+    }
+    Ok(font)
+}
+
+fn read_face(path: &Path) -> Result<Font, String> {
+    let bytes = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    Font::from_bytes(&bytes).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Every `--data` table, read into the name its file gives it.

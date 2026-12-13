@@ -100,7 +100,9 @@ const BUILTIN_SERIF_BOLD_ITALIC: &[u8] =
 
 /// A face to measure text in: its bytes plus the vertical metrics.
 ///
-/// Cloning shares the bytes; the four numbers are copied.
+/// A family that publishes its weights as separate files can be carried whole:
+/// the bold and leaning faces are optional siblings, and a run's cut picks
+/// between them. Cloning shares the bytes; a face never copies a file.
 #[derive(Clone)]
 pub struct Font {
     bytes: Arc<[u8]>,
@@ -108,6 +110,10 @@ pub struct Font {
     ascent: f32,
     descent: f32,
     x_height: f32,
+    /// The file the same family ships for `cut=bold`, when the caller gave one.
+    bold: Option<Arc<Font>>,
+    /// The file the same family ships for `cut=italic`, when the caller gave one.
+    italic: Option<Arc<Font>>,
 }
 
 impl fmt::Debug for Font {
@@ -139,7 +145,28 @@ impl Font {
             ascent: f32::from(face.ascender()) / upm,
             descent: -f32::from(face.descender()) / upm,
             x_height: read_x_height(&face, upm),
+            bold: None,
+            italic: None,
         })
+    }
+
+    /// Attaches the face the same family ships for bold text.
+    ///
+    /// A CJK family usually publishes one file per weight, so "bold" is a
+    /// choice the caller makes rather than a point this crate can pick: the
+    /// file handed here is what `cut=bold` is measured and drawn in.
+    pub fn with_bold(mut self, bold: Font) -> Self {
+        self.bold = Some(Arc::new(bold));
+        self
+    }
+
+    /// Attaches the face the same family ships for leaning text.
+    ///
+    /// A CJK family often has no italic and sets emphasis in another typeface
+    /// instead (楷体 beside 宋体); this is that file.
+    pub fn with_italic(mut self, italic: Font) -> Self {
+        self.italic = Some(Arc::new(italic));
+        self
     }
 
     /// The built-in face, for figures and tests that bring no font of their own.
@@ -415,17 +442,32 @@ impl Cut {
         matches!(self, Cut::Italic | Cut::BoldItalic)
     }
 
-    /// The face these words are measured in.
+    /// The face these words are set in.
     ///
-    /// Plain text keeps whatever face the figure brought; the other three cuts
-    /// come from the crate, because they are the ones a caller's face cannot
-    /// answer for — a second weight, a second typeface, or both.
+    /// Plain text keeps whatever face the figure brought. A bold or leaning run
+    /// takes the file the same family ships for that cut, if the caller gave
+    /// one — most CJK families publish each weight as its own file, so the
+    /// caller is the only one who knows which weight "bold" means. Without it
+    /// the crate's own face answers, which is what an ASCII figure wants.
+    ///
+    /// `bold-italic` has no file of its own: it leans in the italic face, or
+    /// stands upright in the bold one when that is all there is. Making a
+    /// leaning face bolder would mean drawing a second set of outlines.
     pub(crate) fn face(self, font: &Font) -> &Font {
         match (self.bold(), self.italic()) {
             (false, false) => font,
-            (true, false) => Font::builtin_bold(),
-            (false, true) => Font::builtin_italic(),
-            (true, true) => Font::builtin_bold_italic(),
+            (true, false) => {
+                font.bold.as_deref().unwrap_or_else(|| Font::builtin_bold())
+            }
+            (false, true) => font
+                .italic
+                .as_deref()
+                .unwrap_or_else(|| Font::builtin_italic()),
+            (true, true) => font
+                .italic
+                .as_deref()
+                .or(font.bold.as_deref())
+                .unwrap_or_else(|| Font::builtin_bold_italic()),
         }
     }
 }

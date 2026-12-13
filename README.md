@@ -119,7 +119,8 @@ turns it off with `default-features = false`, and then does not link `clap`.
 $ hxs figures/tree.hxs                 # writes figures/tree.svg
 $ hxs figures/coverage.hxs --data figures/coverage.tsv   # its points are a table
 $ hxs figures/tree.hxs -o out/tree.html -H
-$ hxs figures/tree.hxs --font face.ttf # measure text in another face
+$ hxs figures/tree.hxs --font face.ttf       # measure and embed another face
+$ hxs figures/tree.hxs --font normal.otf --bold-font medium.otf   # a file per cut
 $ hxs --help
 ```
 
@@ -292,6 +293,19 @@ $ hxs figures/tree.hxs -o out/tree.pdf
 The page is the figure, with no margin: a logical pixel is 1/60 cm, so a 640×400
 figure becomes a 302×189 pt page and `\includegraphics` needs no scaling. One
 figure, one page; several figures, several files, as with the PNG step.
+
+A face is chosen per cut. `--font` is the plain face; `--bold-font` and
+`--italic-font` are the files `cut=bold` and `cut=italic` are measured and
+embedded in. A CJK family that publishes one weight per file is set that way:
+
+```console
+$ hxs slides.hxs --pdf --font SourceHanSansSC-Normal.otf \
+    --bold-font SourceHanSansSC-Medium.otf --italic-font LXGWWenKai-Regular.ttf
+```
+
+A bold-italic run leans in the italic file, or stands upright in the bold one
+when no italic was given. The SVG writer still names its fixed font stack, so
+these files change the measurements and the PDF, not the preview.
 
 `tools/svg2pdf.py` still prints an existing SVG with a browser, which is the way
 to turn a card or any other SVG-only input into a page; that route measures a
