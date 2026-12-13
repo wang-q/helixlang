@@ -151,7 +151,9 @@ BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
   `fillrule` 决定 `f` 还是 `f*`。`double` 画两遍：先宽 `2*width + core` 的 border 色，再宽
   `core` 的 `double` 色（`src/svg.rs:617-660` 的 `put`）。
 - `Style.fading` 是整项外面的遮罩：先 `q`，给这一项戴上 mask，再画，最后 `Q`。刷子（描边与
-  箭头）也在里面，才与 `svg` 的 `write_item` 同口径。
+  箭头）也在里面，才与 `svg` 的 `write_item` 同口径。填充自己带坡（`Fade`、或两端 alpha 不同
+  的渐变）时，这一项先画进一张隔离的组：组里戴填充的坡，页面上给组戴 `fading=`，两层透明度
+  相乘，见「蒙版」。
 - `Item::Math` 的 `parts` 是路径，照 `PathCmd` 画。
 
 箭头不在 IR 里。`src/svg.rs:471` 的 `arrows` 用 `geom::arrow_ends`、`tips::shortening`、
@@ -183,8 +185,11 @@ form 的 `BBox` 与 form 里的坐标都写 IR 的逻辑像素。`gs` 是在页�
 所以从有 mask 的状态回到没有时必须显式写 `/SMask /None`；`q`/`Q` 之后缓存清空，因为栈里的
 状态已经回退。
 
-`Style.fading` 与 `Paint::Fade`、或与两端 alpha 不同的渐变同时出现时是两张 mask，没有相乘，
-报中文错误。`Fade` 的颜色本身写成不透明，透明度只由 mask 给。
+`Style.fading` 与 `Paint::Fade`、或与两端 alpha 不同的渐变同时出现时是两张 mask。一个图形
+状态只认一张 `/SMask`，所以这一项画进一张 `/Group << /S /Transparency /I true /CS /DeviceRGB >>`
+的 Form：组的内容照常写，填充的坡是组自己的 SMask；页面在 `Do` 之前给组戴 `fading=` 的
+SMask。两张坡的灰度相乘，与 SVG 里 `<g mask>` 套一个自带 alpha 的形状同口径。`Fade` 的颜色
+本身写成不透明，透明度只由 mask 给。
 
 ## 数值与错误
 
@@ -202,6 +207,8 @@ form 的 `BBox` 与 form 里的坐标都写 IR 的逻辑像素。`gs` 是在页�
 - `Fade`、两端 alpha 不同的渐变、`Style.fading` 的文件里有 `/SMask`、`/Luminosity` 与
   `/DeviceGray`；`ball` 有 `/FunctionType 3` 与四条 Type 2（五站四段）；蒙版之后回到无蒙版的
   状态里有 `/SMask /None`。
+- 渐变端点 alpha 与 `fading=` 同在一项时写两条 `/SMask`，组带 `/I true`，填充的坡在组里、
+  `fading=` 在组外。
 - 五种图案各写一条 `/PatternType 1`、`/PaintType 1` 与 `/TilingType 1`，`dots` 的 `BBox` 是
   6.326277；图案仍能戴 `fading` 的 SMask。
 - 字体子集：用 `NotoSansSC-ascii.ttf`（112 KB）出一份带字的 PDF，`/Length1` 小于原字体的一半，
@@ -219,7 +226,7 @@ form 的 `BBox` 与 form 里的坐标都写 IR 的逻辑像素。`gs` 是在页�
 ## 已经落地的
 
 1. `Cargo.toml` 加 `pdf-writer = "0.15"`，`src/lib.rs` 加 `pub mod pdf;`。
-2. `src/pdf.rs` 写页面、坐标、路径、`Solid`、`Clip`；`tests/pdf.rs`（现十九条测试）。
+2. `src/pdf.rs` 写页面、坐标、路径、`Solid`、`Clip`；`tests/pdf.rs`（现二十条测试）。
 3. 字体表、`ToUnicode`、文字与 `text_length`、缺字错误。
 4. `Shade`、`Radial`、虚线、`double`。
 5. `hxs --pdf` 与 `-o *.pdf`；金样 `tests/golden/pdf/minimal.pdf`、`shades.pdf` 与 `patterns.pdf`。
@@ -227,6 +234,8 @@ form 的 `BBox` 与 form 里的坐标都写 IR 的逻辑像素。`gs` 是在页�
    的 SMask；五种 `Pattern` 写成 Tiling Pattern。
 7. 字体按页用到的字子集化：`subsetter 0.2`，`default-features = false`。`minimal.pdf` 从
    114 KB 降到几 KB；CFF 轮廓报错，TTC 仍只取 index 0。
+8. `fading=` 与填充自带的坡同用时，用一张隔离的组把两张 SMask 相乘；
+   `tests/pdf.rs` 的 `a_fading_mask_multiplies_with_a_gradient_alpha` 钉住这一结构。
 
 ## 还没定
 

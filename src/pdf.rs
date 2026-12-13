@@ -136,6 +136,12 @@ pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String> {
                 names.pair(Name(name.as_bytes()), *reference);
             }
         }
+        if !resources.xobjects.is_empty() {
+            let mut names = page_resources.x_objects();
+            for (name, reference) in &resources.xobjects {
+                names.pair(Name(name.as_bytes()), *reference);
+            }
+        }
     }
     page_dict.finish();
 
@@ -163,6 +169,7 @@ struct Resources {
     shadings: Vec<(String, Ref)>,
     states: Vec<(String, Ref)>,
     patterns: Vec<(String, Ref)>,
+    xobjects: Vec<(String, Ref)>,
 }
 
 /// One face's entry in the font table.
@@ -618,6 +625,11 @@ impl Ctx<'_> {
     /// mask named in the graphics state, and the form's grey ramp decides how
     /// much of that ink survives. `item_bounds` is the same ink box `svg` uses,
     /// tips and half-pens included, so the two writers fit the same ramp.
+    ///
+    /// A fill that brings a ramp of its own (`Fade`, or a gradient whose endpoint
+    /// alphas differ) would need a second mask. One graphics state names one soft
+    /// mask, so that item is painted into an isolated group wearing the fill's
+    /// ramp, and the group is drawn wearing `fading=`: the two alphas multiply.
     fn shape(
         &mut self,
         item: &Item,
@@ -627,18 +639,31 @@ impl Ctx<'_> {
         let Some(fade) = style.fading else {
             return self.shape_paint(path, style);
         };
-        if has_own_alpha(style) {
-            return Err(
-                "PDF 写出端：`fading` 与渐变自带的透明度要两张掩膜，不能叠在一起"
-                    .to_string(),
-            );
-        }
         let Some(bounds) = crate::compile::item_bounds(item, &self.fonts.figure_font)
         else {
             return self.shape_paint(path, style);
         };
         let mask = self.fading_mask(fade, bounds)?;
         let outer = self.mask;
+        if has_own_alpha(style) {
+            // A graphics state names one soft mask, so the fill's own ramp and
+            // `fading=` cannot both sit in it. The item goes into an isolated
+            // group wearing the fill's ramp, and the group is drawn wearing
+            // `fading=`: the two alphas multiply, the same way an SVG `mask` on
+            // a `<g>` multiplies with the alpha of the shape inside it.
+            let group = self.shape_layer(path, style, fading_box(bounds))?;
+            self.content.save_state();
+            self.mask = Some(mask);
+            self.current = None;
+            self.alpha(1.0, 1.0)?;
+            let name = format!("Fm{}", self.resources.xobjects.len() + 1);
+            self.content.x_object(Name(name.as_bytes()));
+            self.content.restore_state();
+            self.mask = outer;
+            self.current = None;
+            self.resources.xobjects.push((name, group));
+            return Ok(());
+        }
         self.content.save_state();
         self.mask = Some(mask);
         self.current = None;
@@ -647,6 +672,70 @@ impl Ctx<'_> {
         self.mask = outer;
         self.current = None;
         result
+    }
+
+    /// Paints one shape into a form XObject of its own.
+    ///
+    /// The form is a transparency group, isolated so that what it paints does
+    /// not mix with the page behind it before the group's own mask is applied.
+    /// Its content is written in IR units with no matrix of its own; `Do` runs
+    /// under the page's `cm`, which is what puts the ink where the page's other
+    /// items are. Everything the shape's operators name (shadings, states,
+    /// patterns) belongs to the form and is written into its resource table.
+    fn shape_layer(
+        &mut self,
+        path: &geom::Path,
+        style: &Style,
+        box_: Rect,
+    ) -> Result<Ref, String> {
+        let mut content = Content::new();
+        let mut resources = Resources::default();
+        {
+            let mut inner = Ctx {
+                content: &mut content,
+                pdf: &mut *self.pdf,
+                refs: &mut *self.refs,
+                fonts: self.fonts,
+                resources: &mut resources,
+                mask: None,
+                matrix: self.matrix,
+                current: None,
+            };
+            inner.shape_paint(path, style)?;
+        }
+        let data = content.finish();
+        let form = self.refs.alloc();
+        let mut xobject = self.pdf.form_xobject(form, &data);
+        xobject.bbox(box_);
+        {
+            let mut dict = xobject.resources();
+            if !resources.shadings.is_empty() {
+                let mut names = dict.shadings();
+                for (name, reference) in &resources.shadings {
+                    names.pair(Name(name.as_bytes()), *reference);
+                }
+            }
+            if !resources.states.is_empty() {
+                let mut names = dict.ext_g_states();
+                for (name, reference) in &resources.states {
+                    names.pair(Name(name.as_bytes()), *reference);
+                }
+            }
+            if !resources.patterns.is_empty() {
+                let mut names = dict.patterns();
+                for (name, reference) in &resources.patterns {
+                    names.pair(Name(name.as_bytes()), *reference);
+                }
+            }
+        }
+        {
+            let mut group = xobject.group();
+            group.transparency();
+            group.color_space().device_rgb();
+            group.isolated(true);
+        }
+        xobject.finish();
+        Ok(form)
     }
 
     fn shape_paint(&mut self, path: &geom::Path, style: &Style) -> Result<(), String> {
@@ -1361,14 +1450,7 @@ impl Ctx<'_> {
         // The mask is the ink box with half its larger side added all round.
         // A stroke's half-width and a tip's barbs reach past the ink box, and
         // this is what leaves them some mask to be drawn in.
-        let margin = (0.5 * width.max(height)).max(2.0);
-        let box_ = Rect::new(
-            bounds.min.x - margin,
-            bounds.min.y - margin,
-            bounds.min.x - margin + width + 2.0 * margin,
-            bounds.min.y - margin + height + 2.0 * margin,
-        );
-        self.mask_form(box_, shading, matrix)
+        self.mask_form(fading_box(bounds), shading, matrix)
     }
 
     fn text(&mut self, run: TextRun<'_>) -> Result<(), String> {
@@ -1748,8 +1830,8 @@ fn gradient_alpha(paint: &Paint) -> (f32, f32) {
     }
 }
 
-/// Whether the fill needs a mask of its own, which would be the second one on
-/// an item that also has `fading=`.
+/// Whether the fill needs a soft mask of its own. An item that also has
+/// `fading=` wears that as a second mask, which is why its ink goes into a group.
 fn has_own_alpha(style: &Style) -> bool {
     match &style.fill {
         Some(Paint::Fade(_)) => true,
@@ -1759,6 +1841,21 @@ fn has_own_alpha(style: &Style) -> bool {
         }
         _ => false,
     }
+}
+
+/// The box a `fading=` mask is fitted to: the ink box with half its larger side
+/// added all round, so a stroke's half-width and a tip's barbs have mask left.
+/// The group that wears the mask is clipped to the same box.
+fn fading_box(bounds: ItemBounds) -> Rect {
+    let width = (bounds.max.x - bounds.min.x).max(0.2);
+    let height = (bounds.max.y - bounds.min.y).max(0.2);
+    let margin = (0.5 * width.max(height)).max(2.0);
+    Rect::new(
+        bounds.min.x - margin,
+        bounds.min.y - margin,
+        bounds.min.x - margin + width + 2.0 * margin,
+        bounds.min.y - margin + height + 2.0 * margin,
+    )
 }
 
 /// The five tiles, written in IR units and clipped to one cell.

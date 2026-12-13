@@ -240,6 +240,23 @@ fn a_pattern_can_carry_a_fading_mask() {
 }
 
 #[test]
+fn a_fading_mask_multiplies_with_a_gradient_alpha() {
+    let out =
+        bytes(r#"rect (0, 0) (60, 40) shading=axis fill=accent..track fading=south;"#);
+    let text = String::from_utf8_lossy(&out);
+    assert_eq!(
+        text.matches("/SMask").count(),
+        2,
+        "填充自己的坡与 `fading=` 各一张：{text}"
+    );
+    assert!(
+        text.contains("/I true"),
+        "两张掩膜靠一张隔离的组相乘：{text}"
+    );
+    assert!(text.contains("/Subtype /Form"), "{text}");
+}
+
+#[test]
 fn a_minimal_page_matches_its_golden_file() {
     let src = r#"line (10, 10) (110, 10) width=2;
 rect (10, 20) (60, 40) fill=accent;

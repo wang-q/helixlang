@@ -2632,7 +2632,8 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
   换成点乘 `72 / 2.54 / 60`；纵坐标不取负，PDF 与 IR 都是 y 向上。弧、曲线、虚线、箭头都从
   `geom` 与 `tips` 取，不再另写一份几何。字体整份嵌进文件，字形按 ID 命名并附 `ToUnicode`，
   所以书里的字仍能选中、搜索；`Fade`、`Ball`、`Style.fading` 与两端 alpha 不同的渐变都写成
-  Luminosity 的 SMask，`shadow` 的影子走 `Fade` 这一条。`Pattern` 写成 Tiling Pattern：五种瓦片
+  Luminosity 的 SMask，`shadow` 的影子走 `Fade` 这一条；填充自带坡又带 `fading=` 时，两张
+  SMask 借一张隔离的组相乘。`Pattern` 写成 Tiling Pattern：五种瓦片
   直接用 `Tile` 的尺寸，自带底色的两种连底色一起画，瓦片挂在图的原点上，不随 `rotate=` 转。
   `tools/svg2pdf.py` 仍是把 SVG 印成页的那条路，给只有 SVG 的输入用。
 

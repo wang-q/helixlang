@@ -9,8 +9,9 @@
   logical pixel. Each embedded face is subset to the glyphs the page uses, so a
   CJK face adds a few KB instead of the whole file. Fadings, shadows, ball
   shadings and gradients with translucent ends are written as Luminosity soft
-  masks; `Pattern` paints become tiling patterns in the same five tiles the SVG
-  writer draws.
+  masks; when a fill carries a mask of its own and the item also has `fading=`,
+  the two multiply through an isolated transparency group. `Pattern` paints
+  become tiling patterns in the same five tiles the SVG writer draws.
 
 ## 0.1.1 - 2026-12-12
 

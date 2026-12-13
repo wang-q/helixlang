@@ -1,10 +1,12 @@
 # 交接
 
-截至 2026-12-13。0.1.1 已发出（tag `v0.1.1`）。PDF 写出端的三步已经走完：页面、坐标、路径、
-字体、文字、渐变、裁剪与箭头；`Fade`（含 `shadow`）、`Ball`、两端 alpha 与 `Style.fading`
-的 SMask；`Pattern` 的五种 Tiling Pattern。本轮补字体子集化：`subsetter 0.2`，按页上用到的
-字裁，`minimal.pdf` 从 114 KB 降到 4.6 KB。CFF 轮廓直接报错，TTC 仍只取 index 0。细节在
-`docs/design/14-pdf.md`。
+截至 2026-12-13。0.1.1 已发出（tag `v0.1.1`）。PDF 写出端的三步早走完：页面、坐标、路径、
+字体、文字、渐变、裁剪与箭头；`Fade`（含 `shadow`）、`Ball`、两端 alpha 与 `Style.fading` 的
+SMask；`Pattern` 的五种 Tiling Pattern。本轮把 `fading=` 与填充自带透明度的叠加做出来：一个
+图形状态只认一张 `/SMask`，所以这一项画进一张 `/I true` 的隔离组，组里戴填充的坡、组外戴
+`fading=` 的坡，两张灰度相乘。`tests/pdf.rs` 的 `a_fading_mask_multiplies_with_a_gradient_alpha`
+钉住结构，PyMuPDF 渲图与 SVG 合成逐点对过（差 ≤3/255）。CFF 轮廓仍直接报错，TTC 仍只取
+index 0。细节在 `docs/design/14-pdf.md`。
 
 ## 还差什么
 
@@ -13,7 +15,7 @@
 - 审核里判「先不做」的三条仍在：递归下降没有深度上限；`svg::to_svg` 遇到排不出的公式静默
   跳过；库的公开面还宽（`parse::Atom`、`parse::nearest`、`calc` 的内部类型）。
 - PDF 的边角：CFF 只报错；中文粗体与衬线要动 IR，仍延后；`text_length` 的 `Tc` 分配与
-  SVG `lengthAdjust="spacing"` 没逐字对齐；`fading` 叠自带透明度的渐变报错，没有相乘。
+  SVG `lengthAdjust="spacing"` 没逐字对齐。
 
 ## 下一轮先做
 
