@@ -30,8 +30,6 @@
   --sel: rgba(115, 217, 255, 0.22);
   --topbar-bg: rgba(7, 10, 16, 0.86);
   --veil: rgba(255, 255, 255, 0.03);
-  --segn-bg: rgba(255, 255, 255, 0.08);
-  --segn-active: rgba(4, 16, 24, 0.16);
   --shadow: rgba(0, 0, 0, 0.9);
   --diag-bg: rgba(229, 143, 120, 0.05);
   --diag-ink: #dfb7ab;
@@ -88,8 +86,6 @@ html[data-theme="light"] {
   --sel: rgba(10, 111, 150, 0.14);
   --topbar-bg: rgba(246, 247, 249, 0.88);
   --veil: rgba(15, 23, 42, 0.04);
-  --segn-bg: rgba(0, 0, 0, 0.06);
-  --segn-active: rgba(255, 255, 255, 0.22);
   --shadow: rgba(15, 23, 42, 0.1);
   --diag-bg: rgba(176, 61, 39, 0.04);
   --diag-ink: #8c4535;
@@ -182,51 +178,73 @@ body::before {
   letter-spacing: 0.02em;
 }
 
+/* 主导航：下划线 tab。选中靠文字提亮 + 2px 指示条，不用胶囊填充，
+   免得和内容里的按钮抢注意力。指示条压在 topbar 的下边框上。 */
 .seg {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--panel);
+  display: flex;
+  align-self: stretch;
+  align-items: stretch;
+  gap: 10px;
+  margin-left: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 .seg-btn {
   appearance: none;
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  height: 100%;
   border: 0;
-  border-radius: 999px;
+  border-radius: 0;
   background: transparent;
   color: var(--muted);
-  font: 500 13px/1 var(--sans);
-  padding: 8px 16px;
+  font: 500 13.5px/1 var(--sans);
+  padding: 0 12px;
   cursor: pointer;
   white-space: nowrap;
-  transition: color 0.18s, background 0.18s;
+  transition: color 0.16s;
+}
+
+.seg-btn::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--line);
+  transform: scaleX(0);
+  transition: transform 0.18s ease, background 0.18s;
 }
 
 .seg-btn:hover { color: var(--text); }
+.seg-btn:hover::after { transform: scaleX(1); }
 
-.seg-btn[aria-selected="true"] {
-  color: var(--accent-ink);
+.seg-btn[aria-selected="true"] { color: var(--text); }
+.seg-btn[aria-selected="true"]::after {
+  transform: scaleX(1);
   background: var(--accent);
 }
 
 .seg-n {
-  font: 400 11.5px/1 var(--mono);
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: var(--segn-bg);
-  color: inherit;
-  opacity: 0.75;
+  font: 400 11px/1 var(--mono);
+  color: var(--muted);
+  opacity: 0.7;
   font-variant-numeric: tabular-nums;
 }
 
-.seg-btn[aria-selected="true"] .seg-n {
-  background: var(--segn-active);
-  opacity: 0.9;
+.seg-btn[aria-selected="true"] .seg-n { color: var(--accent); opacity: 1; }
+
+@media (max-width: 760px) {
+  .seg { gap: 0; }
+  .seg-btn { padding: 0 9px; font-size: 12.5px; }
+  .seg-btn::after { left: 9px; right: 9px; }
+  .seg-n { display: none; }
 }
 
 .theme-btn {
@@ -1234,8 +1252,8 @@ html[data-theme="light"] .theme-btn .i-moon { display: block; }
 html[data-theme="light"] .theme-btn .i-sun { display: none; }
 
 .topbar-note { display: none; }
-  .brand-name { display: none; }
-  .seg-btn { padding: 8px 12px; }
+  .seg-btn { padding: 0 12px; }
+  .theme-btn { margin-left: auto; }
 
   .view { padding: 0 16px 64px; }
   .view-head { padding: 26px 0 16px; }
@@ -1289,4 +1307,9 @@ html[data-theme="light"] .theme-btn .i-sun { display: none; }
   .tabs::-webkit-scrollbar, .filters::-webkit-scrollbar { display: none; }
 
   .tab, .chip { flex: 0 0 auto; }
+}
+
+/* 再窄的屏幕才收起品牌名，免得只剩一个叉号认不出站点 */
+@media (max-width: 640px) {
+  .brand-name { display: none; }
 }
