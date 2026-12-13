@@ -2705,12 +2705,12 @@ SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给
 
 ```text
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="minx -maxy w h" width height>
-<path d="M … L … C … A … Z" fill stroke stroke-width stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit fill-rule>
+<path d="M … L … C … A … Z" [transform="translate(x y)"] fill stroke stroke-width stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit fill-rule>
 <rect x y width height rx>
 <circle cx cy r>
 <ellipse cx cy rx ry>
 <text x y [transform="rotate(a cx cy)"] font-family font-size font-weight font-style text-anchor fill [textLength lengthAdjust]>…</text>
-<g transform="translate(x y)">…</g>              <!-- 只在 math 片段里 -->
+<g transform="translate(x y)">…</g>              <!-- math 片段与图案单元 -->
 <g clip-path="url(#…)">…</g>                     <!-- group clip= -->
 <g mask="url(#…)">…</g>                          <!-- fading= -->
 <defs><linearGradient>…<radialGradient>…<pattern>…<clipPath>…<mask>…    <!-- 用一次定义一份 -->
@@ -2739,7 +2739,7 @@ IR 是 y 向上，SVG 是 y 向下。**翻转只在写出端发生一次**：坐
 不用 `transform`。本仓没有读入端（见 §9），目前不做读写往返测试。包围盒量的是墨，贴边的描边
 因此留在纸里：`rect (0, 0) (120, 120) width=24;` 的纸是 144 见方，从 −12 起。
 
-**两处例外，都是同一个理由：没有别的语法能说这件事。**
+文字旋转、公式定位与图案单元的重复仍使用 `transform`，但不用它翻转整幅图的纵坐标。
 
 一处是**转过来的字**：`rotate=` 写出端写成 `transform="rotate(a cx cy)"`，角度取反（y 翻过来，
 转向也跟着反），中轴仍取那个盒子的中心、`y` 取负。一条 `<text>` 没有"绕哪个点"的语法，只能
@@ -2748,6 +2748,10 @@ IR 是 y 向上，SVG 是 y 向下。**翻转只在写出端发生一次**：坐
 另一处是**公式的 `translate`**：片段自己的原点在盒子左上角，要落到基线与锚点上就得挪一次，
 `<g transform="translate(x y)">` 是唯一不用改它内部坐标的写法。注意这里只有平移、**没有
 scale**：片段的单位就是像素，缩放会说明有人在补一个本来不该存在的比例。
+
+图案单元也会平移：`bricks` 用 `<path transform="translate(…)">` 重复边界笔画，
+`horizontal-lines-light-blue` 用 `<g transform="translate(…)">` 重复横带。平移量在 SVG
+坐标系里计算，不改变图元坐标的翻转规则。
 
 **这是第一处翻转，不是唯一一处。** 公式排版引擎自己还有一套：ratex 的 `DisplayList` 用
 em 作单位、**y 向下、基线在布局空间 `y = height` 处**。那套换算必须在 `math` 适配器里
