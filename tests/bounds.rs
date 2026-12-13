@@ -39,10 +39,7 @@ fn an_unrepresentable_page_extent_is_rejected() {
             .collect::<Vec<_>>()
             .join("\n"),
     };
-    assert!(
-        message.contains("包围盒坐标或宽高超出有限数值范围"),
-        "{message}"
-    );
+    assert!(message.contains("超出有限数值范围"), "{message}");
 }
 
 #[test]
@@ -76,7 +73,24 @@ fn a_written_bbox_does_not_hide_overflowing_double_strokes() {
             .collect::<Vec<_>>()
             .join("\n"),
     };
-    assert!(message.contains("描边计算超出有限数值范围"), "{message}");
+    assert!(message.contains("绘制边界超出有限数值范围"), "{message}");
+}
+
+#[test]
+fn a_written_bbox_does_not_hide_overflowing_arrow_tips() {
+    let source = "bbox (0, 0) (100, 100);\n\
+                 line (300000000000000000000000000000000000000, 0) \
+                      (310000000000000000000000000000000000000, 0) \
+                      arrow=\"{Stealth[length=300000000000000000000000000000000000000]}-\";";
+    let message = match compile(source) {
+        Ok(_) => panic!("箭头轮廓溢出时应该报错"),
+        Err(diags) => diags
+            .iter()
+            .map(|diag| diag.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    };
+    assert!(message.contains("绘制边界超出有限数值范围"), "{message}");
 }
 
 /// The four numbers of the figure's box, for a readable failure.

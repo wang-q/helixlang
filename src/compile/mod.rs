@@ -71,12 +71,15 @@ pub fn compile_with_font(
     compiler.emit_all(&stmts, Xf::IDENTITY, font);
     compiler.close_clips();
     if compiler.diags.is_empty()
-        && compiler.items.iter().any(|item| !item.geometry_is_finite())
+        && compiler
+            .items
+            .iter()
+            .any(|item| !item_drawing_is_finite(item, font))
     {
         compiler.diags.push(Diag {
             line: stmts.last().map(Stmt::line).unwrap_or(1),
             col: 1,
-            msg: "图元几何或描边计算超出有限数值范围".into(),
+            msg: "图元几何或绘制边界超出有限数值范围".into(),
         });
     }
     let bounds = compiler.frame_bounds(font);

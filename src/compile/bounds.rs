@@ -44,6 +44,22 @@ pub(crate) fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
     }
 }
 
+/// Whether geometry and every drawable extent, including arrow tips inside a
+/// clip, remain finite after placement.
+pub(super) fn item_drawing_is_finite(item: &Item, font: &Font) -> bool {
+    if !item.geometry_is_finite()
+        || item_bounds(item, font).is_some_and(|bounds| !bounds.is_finite())
+    {
+        return false;
+    }
+    if let Item::Clip { region, items } = item {
+        item_drawing_is_finite(region, font)
+            && items.iter().all(|item| item_drawing_is_finite(item, font))
+    } else {
+        true
+    }
+}
+
 /// The ink the tips on this item's ends add, or `None` when it wears none.
 ///
 /// A tip sits beyond the end of the path it hangs on, and an open one is drawn
