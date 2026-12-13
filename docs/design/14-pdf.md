@@ -1,120 +1,170 @@
-# PDF 写出端
+# 14 · PDF 写出端
 
-2026-12-13 定的。代码还没有写，这一篇只回答三件事：要写多少、IR 里的东西各映射成什么、
-哪些画不出来。触发条件是 `helixplay` 的 `docs/SPLIT.md` S4。
+`tools/svg2pdf.py` 现在把 `hxs` 写出的 SVG 交给浏览器印成一页，`--engine krilla` 换 `tools/svg-pdf`；
+两条都读 SVG，页面上的字是路径（`docs/HELIXLANG.md:2631-2632`、`:2840-2841`）。`helixplay` 的
+`docs/SPLIT.md` 要的是另一条：`hxs` 直接读 IR 写 PDF，字仍是字，书里能选中、能搜索（S4）。
+这一页定这条路的写法。代码还没有。
 
-## 现在的位置
+## 依赖
 
-`svg.rs` 是唯一的写出端：`svg::to_svg(&Figure) -> String`（`src/svg.rs:44`），
-`svg::to_html(&Figure, title)`（`src/svg.rs:73`）是同一份 IR 换一层壳。CLI 按后缀认格式，
-只有 `.svg` 与 `.html`（`src/bin/hxs.rs:69`）。
+`pdf-writer = "0.15"`，typst 写 PDF 对象、流与 xref 的那一层。
 
-`docs/HELIXLANG.md` 现在写 PDF 从写出的 SVG 转（`:2631-2632`、`:2840-2841`），那是工具链
-`tools/svg2pdf.py` 的做法。crate 里加 PDF 之后这三处要改成"直接读 IR"。
+- 子树 5 个包：`bitflags`、`itoa`、`memchr`、`ryu`。`krilla` 0.8 是 81 个，多出来的
+  `skrifa`、`rustybuzz`、`subsetter`、`tiny-skia-path` 与几份图像编解码。
+- 字宽已由 `src/font.rs` 用 `ttf-parser` 量过，这里不 shaping、不 bidi、不做字宽回退。
+- 输出字节由我们排，金样才能逐字节比。
 
-## 读什么，写成什么
+字体、着色、图案与遮罩因此自己写。`pdf-writer` 不校验间接引用，也不检查必填字段。
 
-输入只有 `&Figure`：`items`、`bounds`、`font`（`src/ir.rs:1733`、`:1768`）。不读 AST，不读
-SVG，也不碰 `parse` 与 `compile`。新文件 `src/pdf.rs`，导出
-`pub fn to_pdf(fig: &Figure) -> Result<Vec<u8>, String>`。返回字节而不是字符串，因为内容流是
-二进制。失败的 `String` 是中文，和 `compile` 的报错同一副口径。
+`Cargo.toml` 的 `[dependencies]` 加一行；不加 feature，5 个包随库编。wasm 目标的体积成了问题再门控。
 
-页面只有一页。`MediaBox` 就是 `bounds`：宽高乘一个系数，见下一节。
+## 接口
+
+`src/pdf.rs` 对外一个函数：
+
+```rust
+pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String>
+```
+
+`src/bin/hxs.rs` 加 `--pdf`，`-o` 的 `.pdf` 后缀当文件名。现在的 `destination` 只认 `svg` 与
+`html`（`src/bin/hxs.rs:191-202`）。
 
 ## 页面与坐标
 
-IR 的 y 向上，PDF 的用户空间也向上，原点在左下。写 SVG 时要给每个 y 加负号（`src/svg.rs:396`），
-写 PDF 不用；把原点平移到 `bounds.min` 即可。
+- 一逻辑像素是 1/60 cm（`src/units.rs` 的 `MM = 6`），换成点是 `72 / 2.54 / 60 = 0.472441`。
+- `MediaBox [0 0 w h]`，`w`、`h` 是 `bounds` 的宽高乘 0.472441。
+- 内容流开头 `q` 加一条 `cm`：`[0.472441 0 0 0.472441 -x0*0.472441 -y0*0.472441]`。之后的路径
+  照 IR 的坐标写，纵坐标不取负，PDF 与 IR 都是 y 向上。
+- 线宽、虚线、字号在同一条 `cm` 下，不再逐个换算。
 
-一个逻辑单位是六十分之一厘米（`src/units.rs:1-9`），PDF 的点是七十二分之一英寸，所以整页乘
-`28.3465 / 60 = 0.472441`。有了这层变换，`bounds` 换成厘米正好，字号、线宽、虚线都跟着缩，
-不必各自换算一次。变换写成内容流开头的 `cm`：`s 0 0 s -minx*s -miny*s cm`。
+## 文件骨架
 
-文件结构是 Catalog、Pages、Page、Contents、字体、ExtGState、Pattern、Shading 几类对象，
-xref 手写；对象号与偏移量要两遍才写得出来。内容流不压缩：Flate 要新依赖，而不压缩换来逐字节
-稳定的输出，`tests/golden/*.pdf` 才能直接比。时间戳与随机 ID 都不写。
+`Pdf::new()` 建文档，catalog 与 pages 两棵对象树相互引用，每页一个 `Page`，MediaBox 是
+`[0 0 w h]` 的矩形，页面内容写进 `Chunk::stream`，`Pdf::finish()` 收 xref 与 trailer。
 
-## 文字
+`pdf-writer` 给每种对象一个 writer：`type0_font`、`cid_font`、`font_descriptor`、`cmap`、
+`function_shading`、`exponential_function`、`stitching_function`、`tiling_pattern`、
+`form_xobject`、`ext_graphics`、`page` 与 `pages`。内容流是 `Chunk::stream` 写的一串字节，
+挂到 `Page::contents`。
 
-四路字体：
+内容流不压缩。`pdf-writer` 的说明写着它不替调用方压缩，流按传进去的字节写；要压缩得自己引
+`flate2`。不压缩，金样才能逐字节比。
 
-| IR | 字体 |
+Resources 只写用得上的：`/Font`（每个用到的 face 与 cut 一份）、`/ExtGState`（透明度）、
+`/Shading`（每种渐变一份）、`/Pattern`（第二步）、`/XObject`（SMask 的 Form，第二步）。
+
+内容算子由 `Content` 生成：`m`/`l`/`c`/`h` 建路径，`f`/`f*`/`S`/`B` 落墨，`q`/`Q` 存栈，
+`w`/`J`/`j`/`M`/`d` 写描边，`rg`/`RG` 给颜色，`gs` 取 ExtGState，`W`/`n` 裁剪，`sh` 填渐变，
+`BT`/`ET`/`Tf`/`Tm`/`Tj`/`Tc` 写字。
+
+## 字体
+
+| run | 字 | 文件 |
+| --- | --- | --- |
+| Ui，`Cut::Plain` | 调用方的 `Figure.font` | 调用方给的 TTF |
+
+其余七种是 crate 内置：
+
+| run | 文件 |
 | --- | --- |
-| `Face::Ui`、正体 | `Figure.font` 的那份字节 |
-| `Face::Ui`、粗体或斜体 | 内置的 NotoSansSC-ascii-bold 与 Arimo-ascii-italic 三份 |
-| `Face::Serif` | 内置的 NotoSerifSC-ascii 与 Tinos-ascii-italic 四份 |
-| `Face::Mono` | base-14 Courier，不嵌 |
+| Ui，粗 | `NotoSansSC-ascii-bold.ttf` |
+| Ui，斜 | `Arimo-ascii-italic.ttf` |
+| Ui，粗斜 | `Arimo-ascii-bold-italic.ttf` |
+| Serif，正 | `NotoSerifSC-ascii.ttf` |
+| Serif，粗 | `NotoSerifSC-ascii-bold.ttf` |
+| Serif，斜 | `Tinos-ascii-italic.ttf` |
+| Serif，粗斜 | `Tinos-ascii-bold-italic.ttf` |
 
-Mono 可以不嵌，是因为 `Face::Mono` 的步长是 0.600 em（`src/font.rs:484`），PDF 的 Courier 是
-600/1000，同一串字在两边的行宽相同。代价是 Courier 只覆盖 Latin，等宽段里的汉字要报错。
+Mono 四种不嵌字体，用 PDF 的 base-14 `Courier`。`Face::Mono` 的 `MONO_ADVANCE = 0.600`
+（`src/font.rs:484`）与 Courier 的 600/1000 相同，换过去宽度不变。
 
-嵌入用 Type0 + CIDFontType2 + Identity-H，`CIDToGIDMap` 用 Identity，字形的编号就是 CID。
-`FontDescriptor` 的 Ascent 与 Descent 取 `Font` 的两个数（`src/font.rs:278`）；BBox 在 `head`
-表里，`font.rs` 还没开这个口，要补一个。不做子集化，
-整份嵌：内置的 ASCII 子集十二到一百五十八 KB，`helixplay` 的中文子集五百五十五 KB；一份图
-通常只用两三份。
+嵌入的三件事：
 
-PDF 要一张字形到码位的表才能选中与搜索（ToUnicode CMap）。`font.rs` 现在只有正向
-（字符查字形），没有反向；在 `pdf.rs` 里用 ttf-parser 遍历 cmap 的 format 4 与 12 建表，
-BMP 之外的汉字走 format 12。`font.rs` 还要开一个 `pub(crate)` 的字节访问口，现在
-`bytes` 是私有字段。
+- 字体对象 `Type0`，`/Encoding /Identity-H`，`/DescendantFonts` 指向 `CIDFontType2`，
+  `/CIDToGIDMap /Identity`。CID 就是 GID。`FontDescriptor` 写 `Ascent`、`Descent`、`FontBBox`
+  与 `Flags`。
+- `/W` 列出用到的字的宽度，`adv = Font::advance(ch) * 1000` 四舍五入；`/DW 1000` 兜底。
+- `/ToUnicode` 给 `bfchar` 表（`UnicodeCmap`），GID 映回字符，字才能选中与搜索。
 
-缺字要报错，不按 1em 估宽画空白。`Face::Ui` 用 `Font::measured`（`src/font.rs:252`）判，
-Serif 用内置字体的同一个函数判，Mono 判 ASCII。报错带上是哪个字、哪个 face 与 cut。
+`src/font.rs` 补三个 `pub(crate)` 访问器：`bytes()`、`glyph(ch) -> Option<u16>`、
+`chars() -> impl Iterator<Item = (u16, char)>`，最后一个是 `ttf-parser` 的 cmap format 4 与 12
+反查。
 
-`pos` 是基线起点：写 SVG 时 `y` 取 `-pos.y`，锚点交给 `text-anchor`（`src/svg.rs:396`）。
-PDF 里用 `Tm` 放基线，锚点换算复用 `span`（`src/svg.rs:922`）。
+画字：
 
-`text_length` 在 PDF 里没有对应属性。先按 `Face::width` 算自然宽，再按差值与字数给 `Tc`
-（每个字后加同一段间距）。这样一行里第二种颜色不会压进第一段，字形本身也不被拉宽，与 SVG 的
-`lengthAdjust="spacing"` 一致。
+```text
+BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
+```
 
-旋转绕盒子中线，枢轴与 SVG 相同：横坐标取两端的中点，纵坐标是基线加半个行高
-（`src/svg.rs:353-364`），用 `Tm` 的六个数写。
+- 锚点：`Anchor::West` 的 `x` 就是 `pos.x`，`Center` 减半个宽，`East` 减整个宽
+  （`src/svg.rs:922-928` 的 `span`）。
+- 颜色用 `rg` 加 `ExtGState` 的 `/ca`；`Text.color` 与 `Rgba.a` 都走这条。
+- 旋转绕文字盒子中心，与 `src/svg.rs:353-363` 同一个轴。`Tm` 写成 `T(轴) R(θ) T(-轴) T(x, y)`，
+  θ 用 IR 的 `rotate`，PDF 与 IR 同向，不取负。
+- `text_length`：PDF 没有 `textLength`，用 `Tc` 补差。`Tc` 对每个字都加一次，所以写
+  `(目标宽 - 自然宽) / 字数`；字数 0 时忽略，写完 `Tj` 把 `Tc` 归零。
+- `size <= 0` 的文字不画（IR 的约定，`src/svg.rs:339`）。
 
-公式不必另做：`Item::Math` 的 `parts` 已经是矢量路径（`src/ir.rs:1518`），按普通路径写出，
-不嵌字体，也不经过 TeX。`size <= 0` 的 `text` 不画，与 `src/svg.rs:339` 一致。
+缺字在写流之前查完，`Font::measured(ch)` 为假就报错。Mono 只认 ASCII。
 
-## 填充、描边、裁剪
+## 填充
 
-| IR | PDF |
-| --- | --- |
-| `Paint::Solid` | `rg` / `RG`；透明度进 ExtGState 的 `ca` / `CA` |
-| `Paint::Shade` | shading type 2（axial），两段 Function 2；`Coords` 由 `shade_line(angle)` 换到盒子的四个角 |
-| `Paint::Radial` | type 3（两个同心圆）；非正方的盒子用 shading 字典的 `/Matrix` 拉成椭圆 |
-| `Paint::Ball` | 第二步：type 3 加偏心内圆，五段 stop 写成 stitching function |
-| `Paint::Pattern` | PatternType 1（tiling）；tile 的内容与尺寸照 `pattern_def`（`src/svg.rs:955-1134`）搬，坐标不翻 y |
-| `Paint::Fade` | ExtGState 的 `/SMask`，灰度 Form 里放 axial 或 radial shading，`/S /Luminosity` |
-| `Item::Clip` | `W n`；`evenodd` 的填充规则用 `W* n` |
+每条路径先过 `geom::resolve(item)`：`Seg::Line` 写 `l`，`Seg::Cubic` 写 `c`，`Seg::Arc` 用
+`geom::arc_cubics(center, r, from, sweep)` 折成 `c`，`closed` 写 `h`。圆、椭圆、圆角矩形与扇形
+都在这条路上，`pdf.rs` 不另写几何。
 
-`Rgba` 的 a 小于 1 时不止 Solid 一列：Solid 用 ExtGState 的 `ca` / `CA`，Shade、Radial、
-Pattern 与 Fade 的不透明度要另立一张灰度 SMask，与 Fade 那一行走同一条路。
+- `Solid`：`rg` 或 `RG`；alpha 写 `ExtGState` 的 `/ca`、`/CA`。
+- `Shade`：轴向着色（Type 2），轴由 box 与 `angle` 定，函数 Type 2（`C0`、`C1`、`N=1`）。
+  落墨是 `q`、形状 `W n`、`sh`、`Q`。
+- `Radial`：径向着色（Type 3），内圆半径 0，外圆由 `edge` 定；椭圆用 `/Matrix` 缩放。
+- `Ball`、`Pattern`、`Fade`：第二步。第一步遇到它们返回中文错误，不静默跳过。
+- `Clip`：`q`、区域路径 `W n`、子项、`Q`。区域是任意 `Item`，按 `Item::Clip` 的顺序递归。
+- 其余：`d` 写虚线（数组与 `dashphase`），`J`/`j`/`M` 写端头、折角与 miter，`w` 写线宽，
+  `fillrule` 决定 `f` 还是 `f*`。`double` 画两遍：先宽 `2*width + core` 的 border 色，再宽
+  `core` 的 `double` 色（`src/svg.rs:617-660` 的 `put`）。
+- `Style.fading` 是整项外面的遮罩（`src/svg.rs:93-111` 的 `write_item`），第二步做；第一步
+  遇到它报错。
+- `Item::Math` 的 `parts` 是路径，照 `PathCmd` 画。
 
-描边照 `svg.rs` 的次序写：`w`、`J`、`j`、`M`、`d`（虚线相位放进 `d` 的第二个数组）。双线
-（`Style::double` 与 `core`）是两遍描边，第一遍宽 `2 × width + core`，第二遍宽 `core`，与
-`src/svg.rs` 的写法一致。填充规则是 `f` 与 `f*`。影子不用另做：`Style::shadow` 在 IR 里已经
-是"同一路径放大后垫底的 `Fade`"。
+箭头不在 IR 里。`src/svg.rs:471` 的 `arrows` 用 `geom::arrow_ends`、`tips::shortening`、
+`tips::seats`、`tips::placed` 取轮廓，PDF 走同一条路：实心头填充，空心头按 `tips::pen` 的
+宽度描边。
 
-## 分两步，先做什么
+## 数值与错误
 
-第一步是 0.2.0 的 MVP：路径、文字、公式、Clip、Solid、Shade、Radial、虚线、双线与透明度；
-Mono 走 Courier；ToUnicode 与缺字报错都进这一步，没有 ToUnicode 的 PDF 选中出来是字形编号；
-`hxs -o x.pdf` 按后缀认 PDF。`helixplay` 的 51 屏能先出来。
+- 每个数先过 `is_finite`；页面宽高为 0 或负就报错。
+- 错误是 `String`，中文，与 `compile` 的 `Diag` 分开；CLI 印到 stderr 后退出。
 
-第二步补 Ball、Pattern、Fade，以及跨后端的一致性测试。
+## 测试
 
-一致性测试不逐像素。同一份 `.hxs` 出 SVG 与 PDF，读回 PDF 的内容流，比记号的条数、位置、
-颜色与字串（S4 的口径），再加一条"画不出来的东西返回 `Err`"。金样放 `tests/golden/*.pdf`，
-因为输出不压缩、不写时间戳，可以逐字节比。
+`tests/pdf.rs`：
 
-版本按 minor 走 0.2.0：新增模块与 CLI 后缀，不动 `Figure` 与 `Item`，对已有的调用方是加号。
+- 一条线、一个矩形、一段文字，出 PDF 后以 `%PDF-` 开头；同一 `Figure` 连出两次，字节相同。
+- `figures/tree.hxs` 出一份，`pdftotext` 读得出字，`pdffonts` 列出嵌入的字体。
+- Mono 里的汉字、Ui 字体里没有的字，都是中文错误。
+- 金样放 `tests/golden/pdf/`，逐字节比；升 `pdf-writer` 时说明字节变化。
 
-## 还没定的
+## 与文档的同步
 
-- 子集化。整份嵌入现在够用：内置那份十二到一百五十八 KB，`helixplay` 的中文子集五百五十五 KB。
-  真要缩，得自己重排 `loca` 与 `glyf`，那是另一个工程。
-- 中文的粗体与衬线。内置的只有 ASCII，`Figure.font` 只有一份；要支持得给 `Figure` 加字体表，
-  那是 IR 变更，等有真实用例。
-- Mono 段里的非 Latin 字：报错，还是退回 `Figure.font`。TikZ 的 `\ttfamily` 遇中文会落到
-  CJK fallback，这里先按报错定。
-- Pattern 的 tile 尺寸照 `pgflibrarypatterns.code.tex` 的毫米数原样搬，还是按 IR 的盒子缩放。
+实现落地时同批改：
+
+- `docs/HELIXLANG.md:2631-2632`、`:2840-2841` 的"PDF 从 SVG 转"；
+- `README.md` 的 CLI 一节加 `.pdf`；
+- `CHANGELOG.md` 记 New Features。
+
+## 下一轮从这接
+
+1. `Cargo.toml` 加 `pdf-writer = "0.15"`，`src/lib.rs` 加 `pub mod pdf;`。
+2. `src/pdf.rs` 写页面、坐标、路径、`Solid`、`Clip`；`tests/pdf.rs` 加最小正例。
+3. 字体表、`ToUnicode`、文字与 `text_length`、缺字错误。
+4. `Shade`、`Radial`、虚线、`double`。
+5. `hxs --pdf` 与 `-o *.pdf`；`cargo fmt`、`clippy`、`test`；三处文档同批改。
+6. 第二步：`Fade`（含 `shadow` 的副本）、`Ball`、`Pattern`，再按 S4 的判据比两个后端。
+
+## 还没定
+
+- 子集化：第一步整份嵌，中文子集进 PDF 是几百 KB。
+- 中文的粗体与衬线：内置只有 ASCII。
+- `Pattern` 的 tile 尺寸与 `Tile` 的对应。
+- `text_length` 的 `Tc` 分配与 SVG `lengthAdjust="spacing"` 的细节对齐。
+- 要不要给 `pdf-writer` 标版本上限。
