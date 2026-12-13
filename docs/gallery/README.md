@@ -1,14 +1,17 @@
 # HelixLang：在线编译 + 画廊
 
-一个页面、两个视图，顶部导航切换：
+一个页面、四个视图，顶部导航切换：
 
 | 视图 | 内容 |
 | --- | --- |
 | 在线编译 | 左边写 `.hxs`，右边出图；编译器是 wasm，代码不出本机 |
 | 画廊 | `docs/topics/` 里 141 组「代码 + 图」的对照 |
+| 横评 | 5 类图形 × 直接 SVG / TikZ / helixlang 三方对照 |
+| 体量 | 4 个案例 × SVG / helixlang，比源码行数与字符数 |
 
 纯静态：`index.html` / `styles.css` / `shell.js` / `theme.js` / `app.js` / `play.js` /
-`data.js` / `hxswasm.wasm`，没有框架、没有构建步骤、没有后端。
+`data.js` / `compare-data.js` / `compare.js` / `size-data.js` / `size.js` / `hxswasm.wasm`，
+没有框架、没有构建步骤、没有后端。
 
 ## 本地看
 
@@ -48,22 +51,24 @@ Branch: main    Folder: /docs
 
 ## 地址与视图
 
-`shell.js` 只认 hash，`index.html` 里两个 `<section class="view">` 靠它切换：
+`shell.js` 只认 hash，`index.html` 里四个 `<section class="view">` 靠它切换：
 
 | hash | 结果 |
 | --- | --- |
 | （空）/ `#play` | 在线编译，默认示例 |
+| `#compare` | 横评 |
 | `#play/<fig id>` | 在线编译，载入那张图的代码（卡片上的「编辑器」就是它） |
 | `#gallery` / `#gallery/<slug>` | 画廊，全部 / 某个主题 |
 | `#gallery/<slug>/<fig id>` | 画廊，定位并框出某张图 |
+| `#size` | 体量 |
 | `#<slug>` / `#<slug>/<id>` | 旧链接的兼容写法，等同上面两条 |
 
 wasm 只在第一次进「在线编译」时取，落在画廊页不会白白下载 4.7 MB。
 
-两个视图的滚动行为不同：**在线编译锁在视口里**（`html.is-locked` + `body[data-view=play]`），
+视图的滚动行为不同：**在线编译锁在视口里**（`html.is-locked` + `body[data-view=play]`），
 页面本身不滚，只有编辑器、预览、诊断各自内部滚；画廊照常整页滚动。
 
-滚动条只有画廊有，所以编译页要用内边距把那条缝补上，否则切换视图时整页会左右跳半个滚动条
+滚动条只在非编译视图出现，所以编译页要用内边距把那条缝补上，否则切换视图时整页会左右跳半个滚动条
 （Windows 上 7px）。`shell.js` 用一个探针量出真实宽度写进 `--sbw`，`html.is-locked body`
 拿它做 `padding-right`——两个视图的内容宽度因此始终相等。不要改成 `scrollbar-gutter: stable`：
 `overflow: hidden` 下它不保留槽位，两套一起用还会反向补偿 8px。
@@ -84,7 +89,9 @@ wasm 只在第一次进「在线编译」时取，落在画廊页不会白白下
 （含带透明度的 `#rrggbbaa`，只换前六位、保留结尾的透明度）。**形状一个像素都不动，只换颜色**；浅色下的
 取值是"纸变白、墨变深、色相保住、亮度倒过来、饱和度压一点"，渐变两端也顺着翻。
 
-新增颜色时记得往 `MAP` 里补一条，否则它在浅色下会保持深色（能在白底上看见，但会很扎眼）。
+`size-data.js`（体量视图）里的热力图与螺旋是渐变填充，实测有 973 种插值色，逐个写进表里不现实。
+所以 `colorize()` 有一条兜底：表里没有的颜色，转成 HSL、亮度取反、色相保留、饱和度乘 0.72 并封顶
+0.55，结果按十六进制缓存。表里有的仍走表，行为不变。
 
 ## 代码高亮
 

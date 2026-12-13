@@ -1,4 +1,4 @@
-// One page, two views. The hash is the only state:
+// One page, four views. The hash is the only state:
 //
 //   (empty)                 play
 //   #play                   play
@@ -7,6 +7,7 @@
 //   #gallery/<slug>         gallery, that topic
 //   #gallery/<slug>/<id>    gallery, that topic, scrolled to one card
 //   #compare                three-way comparison (SVG / TikZ / helixlang)
+//   #size                   source size (SVG vs helixlang)
 //   #<slug>                 back-compat: older links like #paths/paths-47
 //
 // Listeners register with onChange and get the current state immediately, so a
@@ -39,6 +40,7 @@
 
     if (head === "play") return { view: "play", slug: "", fig: parts[1] || "" };
     if (head === "compare") return { view: "compare", slug: "", fig: parts[1] || "" };
+    if (head === "size") return { view: "size", slug: "", fig: parts[1] || "" };
     if (head === "gallery") {
       return { view: "gallery", slug: parts[1] || "", fig: parts[2] || "" };
     }
