@@ -87,6 +87,19 @@ fn through_a_shape_means_through_its_centre() {
     );
 }
 
+/// A named group is a shape too: `through=` measures to its page-box centre.
+#[test]
+fn through_a_named_group_means_its_box_centre() {
+    let fig = ok(
+        "group name=g { rect (0, 0) (40, 40) fill=text stroke=none; }\n\
+         circle (100, 20) through=g name=c fill=text stroke=none;\n\
+         point (c.east) name=p;",
+    );
+    assert!((named_radius(&fig, "c") - 80.0).abs() < 1e-4);
+    assert!((fig.names["p"].at().x - 180.0).abs() < 1e-3);
+    assert!((fig.names["p"].at().y - 20.0).abs() < 1e-3);
+}
+
 /// The radius is measured to where the point **is**, not to where the group's
 /// transform would put it: a name is a place on the page. So a circle inside a
 /// scaled group still goes through `b` where `b` was drawn — while `r=` written
