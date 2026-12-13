@@ -181,6 +181,10 @@ fn a_closed_line_inside_closes_its_own_run() {
 fn keys_inside_are_refused() {
     let msg = err("paths fill=#ff0000 { rect (0, 0) (60, 120) fill=#00ff00; };");
     assert!(msg.contains("样式写在 `paths` 上"), "{msg}");
+    let msg = err(
+        "style red=fill=#00ff00; paths fill=#ff0000 { rect (0, 0) (60, 120) style=red; };",
+    );
+    assert!(msg.contains("样式写在 `paths` 上"), "{msg}");
 }
 
 #[test]
