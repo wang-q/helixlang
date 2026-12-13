@@ -413,8 +413,8 @@ Chinese characters in such a run stay in the upright family. Licences:
   trees and their layout; `src/geom.rs` — paths and arrows; `src/table.rs` —
   the TSV reader behind `--data`.
 - `figures/*.hxs` — worked examples (`coverage.hxs` reads `coverage.tsv`);
-  `tests/golden/*.svg` — byte-for-byte baselines for the layout and for the
-  writer.
+  `tests/golden/*.svg` — byte-for-byte SVG baselines; `tests/golden/pdf/*.pdf`
+  — byte-for-byte PDF baselines exercised by `tests/pdf.rs`.
 - `tools/svg2png.py` — a figure as a PNG, through a headless browser;
   `tools/svg2pdf.py` — the same figure as a PDF; `tools/preview.py` — a topic
   page's figures on one sheet; `tools/manual.py` — one page of the TikZ manual,
@@ -435,8 +435,9 @@ Chinese characters in such a run stay in the upright family. Licences:
 $ cargo test
 ```
 
-`tests/golden` compares the rendered SVG byte for byte. If a change is meant to
-move a baseline, regenerate it with `hxs` and say why in the commit.
+`tests/golden/*.svg` and `tests/golden/pdf/*.pdf` are compared byte for byte.
+Regenerate SVG baselines with `hxs`; PDF baselines use the fixed figures in
+`tests/pdf.rs`. Record intentional baseline changes in the commit.
 
 ## License
 

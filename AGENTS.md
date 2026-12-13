@@ -106,7 +106,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 ## 架构
 
-数据流：`.hxs` → `parse` → `calc` → `compile` → `ir` → `svg`（HTML 是同一份 IR 换一层壳）。
+数据流：`.hxs` → `parse` → `calc` → `compile` → `ir` → `svg` / `pdf`（HTML 是 SVG 的页面外壳）。
 
 - `src/parse.rs`：词法与递归下降。
 - `src/calc.rs`：`let` 与 `$( … )` 的算式，解析前折成数。
