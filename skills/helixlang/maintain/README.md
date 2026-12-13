@@ -38,7 +38,7 @@ $ cargo build --release --target wasm32-unknown-unknown --ignore-rust-version \
 - `--ignore-rust-version`：仓库写的是 `rust-version = "1.97.1"`，实测 1.96.0 也编得出。
 - 国内拉 crates.io 慢：在 `maintain/wasm/` 里放 `.cargo/config.toml`，把 `crates-io` 换成
   `sparse+https://rsproxy.cn/index/`（这个文件是本机偏好，别提交）。
-- 产物约 4.9 MB，原样放进 `bin/`，**不 strip**：它与画廊的 `docs/gallery/hxswasm.wasm` 是同一个文件，
+- 产物约 4.7 MiB，原样放进 `bin/`，**不 strip**：它与画廊的 `docs/gallery/hxswasm.wasm` 是同一个文件，
   字节相同 git 只存一份。换 wasm 时两处一起换、保持相同，否则仓库里就多存一份。
 - 模块会导入 7 个 wasm-bindgen shim（`ratex-svg → fontdb → web-sys` 带进来的）。编译路径一次也不碰，
   `tools/render.mjs` 用桩子接住，真被调到就抛错。新版本的导入名变了，实例化会报 `LinkError`，
@@ -57,8 +57,3 @@ $ node skills/helixlang/tools/selftest.mjs
 ```console
 $ node skills/helixlang/maintain/verify_golden.mjs   # docs/topics 全部，逐字节；README.md 与 tests/topics.rs 一样跳过
 ```
-
-## 顺手发现的上游问题
-
-`docs/topics/README.md` 里的例子 `point (60, 60) dot;` 现在编不过（`point` 要 `name=`），
-而 `tests/topics.rs` 跳过 `README.md`，所以上游测试发现不了。改法：`point (60, 60) name=p dot;`。

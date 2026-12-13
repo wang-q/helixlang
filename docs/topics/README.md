@@ -30,7 +30,7 @@ docs/topics/
 
 ````text
 ```hxs
-point (60, 60) dot;
+point (60, 60) name=p dot;
 ```
 
 <!-- fig absolute -->
@@ -47,6 +47,9 @@ docs/topics/coordinates.md：重出了 1 张图
 ```
 
 `-- --nocapture` 是为了看见这一行：cargo 只在测试失败时打 stdout，成功的测试里那行提示会被吞掉。
+
+这份 README 的片段只演示页面结构，`<svg …>…</svg>` 是占位，不参加图像比对；`tests/topics.rs`
+单独检查这段代码能编译。
 
 它**整页跑一遍，但只写回不一致的那几张**——比的是每一张，写的是变了的。改三个数，diff 里就
 只有三张图，别的图一个字节不动。全量 0.4 秒，所以不设“只重放一张”的开关：它省不了时间，

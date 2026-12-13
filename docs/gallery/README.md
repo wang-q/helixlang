@@ -15,18 +15,19 @@
 `file://` 下没有编译器——`fetch` 取不到 `hxswasm.wasm`。起个本地服务：
 
 ```console
+$ cd docs/gallery
 $ python -m http.server 8000
 ```
 
 然后打开 `http://localhost:8000/`。`file://` 下图库照样能看，编辑器会直接说明为什么编不了。
 
-## 重新生成数据
+## 重新生成数据（从仓库根目录运行）
 
 图不是重新画的，是从 Markdown 里抽出来的——`docs/topics/*.md` 仍是唯一真相：
 
 ```console
-$ python tools/gallery.py --src ../topics
-$ python tools/gallery.py --src ../topics --check     # 只校验，不写文件
+$ python docs/gallery/tools/gallery.py --src docs/topics
+$ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验，不写文件
 ```
 
 `--check` 在代码块数与图数不相等时返回非零退出码，可以挂 CI。改了 `docs/topics/` 之后要重跑，
@@ -58,7 +59,7 @@ Branch: main    Folder: /docs
 | `#gallery/<slug>/<fig id>` | 画廊，定位并框出某张图 |
 | `#<slug>` / `#<slug>/<id>` | 旧链接的兼容写法，等同上面两条 |
 
-wasm 只在第一次进「在线编译」时取，落在画廊页不会白白下载 4.7 MB。
+wasm 只在第一次进「在线编译」时取，落在画廊页不会白白下载 4.7 MiB。
 
 两个视图的滚动行为不同：**在线编译锁在视口里**（`html.is-locked` + `body[data-view=play]`），
 页面本身不滚，只有编辑器、预览、诊断各自内部滚；画廊照常整页滚动。
@@ -116,7 +117,7 @@ wasm 只在第一次进「在线编译」时取，落在画廊页不会白白下
 没有后端，代码不出本机。ABI 是三个 C 函数——`hxs_alloc` / `hxs_compile` / `hxs_free`，
 返回值是 `[u32 长度][UTF-8 JSON]`，约定写在生成它的 `wasm/src/lib.rs` 里。
 
-- 体积 4.7 MB（gzip 后 1.7 MB），只取一次，之后全在本地跑。实测：一行的小图 0.12 ms，
+- 体积 4.7 MiB（gzip 后 1.7 MiB），只取一次，之后全在本地跑。实测：一行的小图 0.12 ms，
   `docs/tutorials/01` 那张大图 5.2 ms，所以每敲一个字都能重画，不必按按钮。
 - 模块带着 wasm-bindgen 的导入（`__wbindgen_placeholder__` 等，由依赖树里的 js-sys / web-sys
   带进来），而 ABI 本身是纯 C。`play.js` 用两个存根命名空间糊过去——那些导入只服务于 JS
@@ -131,9 +132,8 @@ wasm 只在第一次进「在线编译」时取，落在画廊页不会白白下
 - 卡片上的「编辑器」把那张图的代码带进在线编译：`#play/<fig id>`。反过来，编辑器里的
   「来自 …」是一个链接，跳回 `#gallery/<slug>/<fig id>`。
 
-输出与本地编译器一致：拿 `docs/topics` 里的 140 张能编译的图逐字节比过，除尾部换行外**零差异**。
-唯一的例外是 `docs/topics/README.md` 里的片段（`point (60, 60) dot;`，缺 `name=`），
-那段从未被 `tests/topics.rs` 编译过，原生编译器同样报错。
+输出与本地编译器一致：140 张专题图逐字节比过，除尾部换行外**零差异**。规则页
+`docs/topics/README.md` 另有一段结构示例，SVG 是占位、不参与比对；`tests/topics.rs` 单独检查它能编译。
 
 重新生成 wasm（那个工程不在本仓库内）：
 

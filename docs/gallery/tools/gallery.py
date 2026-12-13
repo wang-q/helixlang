@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Extract every "code block + figure" pair from docs/topics/*.md into data.js.
+"""Extract each code block and its figure from docs/topics/*.md into data.js.
 
-The Markdown stays the only source of truth: this script copies the hxs block and
-the SVG that docs/topics already keeps byte-locked by tests/topics.rs. Nothing is
-compiled here, so it runs on a machine with no Rust toolchain.
+The Markdown stays the source of truth: topic page figures are byte-locked by
+tests/topics.rs. README.md is a rule page whose example SVG is a placeholder;
+its code is copied too but only compile-checked. Nothing is compiled here, so
+this script runs on a machine with no Rust toolchain.
 
-    $ python tools/gallery.py --src ../../helixlang-main/docs/topics
-    $ python tools/gallery.py --src ... --check      # verify only, exit 1 on drift
+    $ python docs/gallery/tools/gallery.py --src docs/topics
+    $ python docs/gallery/tools/gallery.py --src /path/to/helixlang-main/docs/topics --check
 """
 
 import argparse

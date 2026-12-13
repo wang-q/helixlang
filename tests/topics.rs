@@ -180,6 +180,30 @@ fn every_code_block_has_a_figure_under_it() {
     assert!(seen > 0, "docs/topics/ 里一页都没有");
 }
 
+/// The README shows the page format with a placeholder SVG, so only its code
+/// is compiled; the actual topic pages have byte-for-byte figure checks above.
+#[test]
+fn readme_example_compiles_without_a_golden() {
+    let path = dir().join("README.md");
+    let page = read(&path);
+    let figs = scan(&page).unwrap_or_else(|e| panic!("{}：{e}", path.display()));
+    assert_eq!(figs.len(), 1, "README 应该只有一段结构示例");
+    let fig = &figs[0];
+    compile(&fig.code).unwrap_or_else(|diags| {
+        panic!(
+            "{} 第 {} 行（图 `{}`）编不过：\n{}",
+            path.display(),
+            fig.line,
+            fig.slug,
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        )
+    });
+}
+
 /// The picture is a rendering of the code above it, byte for byte. When this
 /// fails, either the code changed (rewrite the figure) or the writer changed
 /// (rewrite every figure, and read the diff).
