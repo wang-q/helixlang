@@ -1041,7 +1041,7 @@ circle (250, 62) r=26 text="x" fill=neutral stroke=text_dim pinmath=north:"x_1" 
 node 的：一层墨（裸的调色板名或 `#rrggbb`，也可以写 `color=`）、自己的锚（`anchor=`，十五个
 方位词）、一个名字（`name=`，后面的语句能从 `(名字.方位)` 起笔）；引脚另收 `pinedistance=`
 与 `pinedge={…}`，后者是一组线的键——`stroke=`、`width=`、`arrow=`，另有 `shorten=` 控制靠
-形状那头的线起点：正数往字端缩，负数移进形状。
+形状那头的线起点：正数往字端缩，负数移进形状；超过 `pindistance` 时起点越过字端，线段反向。
 
 ```hxs
 rect (0, 0) (340, 175) fill=bg;

@@ -199,6 +199,16 @@ fn a_negative_pin_shorten_extends_the_edge_into_the_shape() {
     assert_eq!(pts, &[P::new(14.0, 0.0), P::new(60.0, 0.0)]);
 }
 
+/// Shortening past the word endpoint crosses it and reverses the edge segment.
+#[test]
+fn pin_shorten_past_its_distance_reverses_the_edge() {
+    let fig = ok(
+        "circle (0, 0) r=20 pin=[pinedge={shorten=60}]east:\"X\" pindistance=40 stroke=none;",
+    );
+    let (pts, _) = &lines(&fig)[0];
+    assert_eq!(pts, &[P::new(80.0, 0.0), P::new(60.0, 0.0)]);
+}
+
 /// 标注是一段字，它自己是一个 node：形状自己转了，字仍站着。手册 251 页那张
 /// `[red]center:R` 里 `main node` 转了 90°、红 R 是正的，量过 PDF 的矢量。
 #[test]
