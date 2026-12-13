@@ -2868,6 +2868,8 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 
 - `-o` 的路径带 `.svg` / `.html` / `.pdf` 扩展名就当文件，否则当目录——`hxs *.hxs -o out` 因此
   不必再要一个"这是目录"的开关。
+- 批量输入时 `-o` 要给目录；若多个输入会落到同一输出路径，命令在写出前报错，避免后一张
+  覆盖前一张。
 - 批量里某个文件编译失败时，其余照常编完，退出码非零，诊断带文件名前缀。这条与 `-s` 只配
   一个输入、`-o *.html -H` 出一页，都由 `tests/cli.rs` 跑**真二进制**盯着：`src/bin/hxs.rs`
   自己的单测只看得到 `destination()`。

@@ -46,6 +46,45 @@ fn a_batch_writes_one_file_per_input() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// A file path cannot be the destination for more than one batch input.
+#[test]
+fn a_batch_refuses_one_shared_file_destination() {
+    let dir = scratch("shared-output");
+    fs::write(dir.join("one.hxs"), GOOD).unwrap();
+    fs::write(dir.join("two.hxs"), GOOD).unwrap();
+
+    let out = run(&dir, &["one.hxs", "two.hxs", "-o", "out.svg"]);
+    assert!(!out.status.success(), "不能让后一张覆盖前一张：{out:?}");
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("多个输入时 `-o` 要给目录"),
+        "要说明批量输出需要目录：{out:?}"
+    );
+    assert!(!dir.join("out.svg").exists(), "拒绝时不能留下半批结果");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// Directory outputs still collide when two input files have the same stem.
+#[test]
+fn a_batch_refuses_duplicate_stems_in_one_output_directory() {
+    let dir = scratch("duplicate-stems");
+    fs::create_dir_all(dir.join("a")).unwrap();
+    fs::create_dir_all(dir.join("b")).unwrap();
+    fs::write(dir.join("a/fig.hxs"), GOOD).unwrap();
+    fs::write(dir.join("b/fig.hxs"), GOOD).unwrap();
+
+    let out = run(&dir, &["a/fig.hxs", "b/fig.hxs", "-o", "out"]);
+    assert!(!out.status.success(), "同名输出不能静默覆盖：{out:?}");
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("输出路径重复"),
+        "要指出目标冲突：{out:?}"
+    );
+    assert!(
+        !dir.join("out/fig.svg").exists(),
+        "检测冲突应发生在开始写出之前"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn one_broken_source_leaves_the_rest_written() {
     let dir = scratch("broken");

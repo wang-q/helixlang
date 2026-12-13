@@ -13,6 +13,7 @@
 //! "the hxs compiler ate it". It used to be `.fig`, which collided with XFig
 //! for no benefit (`docs/HELIXLANG.md` §9).
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -96,6 +97,10 @@ fn main() -> ExitCode {
     } else {
         "svg"
     };
+    if let Err(msg) = batch_destinations(&cli, ext) {
+        eprintln!("{msg}");
+        return ExitCode::FAILURE;
+    }
     let mut failed = false;
     for input in &cli.inputs {
         match one(input, &cli, ext) {
@@ -257,6 +262,48 @@ fn destination(input: &Path, out: Option<&Path>, ext: &str) -> PathBuf {
     }
 }
 
+/// Refuse a batch before writing if its inputs share an output path.
+fn batch_destinations(cli: &Cli, ext: &str) -> Result<(), String> {
+    if cli.inputs.len() <= 1 {
+        return Ok(());
+    }
+    if cli.out.as_deref().is_some_and(is_file) {
+        return Err("多个输入时 `-o` 要给目录，不能共用一个输出文件".to_string());
+    }
+    let mut seen = BTreeSet::new();
+    for input in &cli.inputs {
+        let path = destination(input, cli.out.as_deref(), ext);
+        if !seen.insert(normalized(&path)) {
+            return Err(format!("多个输入的输出路径重复：{}", path.display()));
+        }
+    }
+    Ok(())
+}
+
+/// Lexically collapse `.` and `..` so two spellings of one destination collide.
+fn normalized(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for component in path.components() {
+        match component {
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => match out.components().next_back() {
+                Some(std::path::Component::Normal(_)) => {
+                    out.pop();
+                }
+                Some(
+                    std::path::Component::RootDir | std::path::Component::Prefix(_),
+                ) => {}
+                Some(std::path::Component::ParentDir) | None => {
+                    out.push(component.as_os_str())
+                }
+                Some(std::path::Component::CurDir) => unreachable!(),
+            },
+            other => out.push(other.as_os_str()),
+        }
+    }
+    out
+}
+
 fn is_file(p: &Path) -> bool {
     p.extension()
         .is_some_and(|e| e == "svg" || e == "html" || e == "pdf")
@@ -287,6 +334,18 @@ mod tests {
         assert_eq!(
             destination(Path::new("a.hxs"), Some(Path::new("out/fig")), "svg"),
             PathBuf::from("out/fig/a.svg")
+        );
+    }
+
+    #[test]
+    fn normalized_collapses_current_and_parent_components() {
+        assert_eq!(
+            normalized(Path::new("out/a/.././fig.svg")),
+            PathBuf::from("out/fig.svg")
+        );
+        assert_eq!(
+            normalized(Path::new("/../out/fig.svg")),
+            PathBuf::from("/out/fig.svg")
         );
     }
 }
