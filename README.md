@@ -86,7 +86,7 @@ Coordinates are logical pixels with y pointing up. `accent`, `miss` and
 ## How it works
 
 <p align="center">
-  <img src="assets/readme/pipeline.svg" width="100%" alt="A .hxs file goes through parse, calc and compile into one flat IR, written out as SVG or HTML. Compile measures text from font tables and sets formulas with ratex. tools/svg2png.py and tools/svg2pdf.py turn the SVG into PNG or PDF.">
+  <img src="assets/readme/pipeline.svg" width="100%" alt="A .hxs file goes through parse, calc and compile into one flat IR, written out as SVG, HTML or PDF. Compile measures text from font tables and sets formulas with ratex. tools/svg2png.py and tools/svg2pdf.py turn the SVG into PNG or PDF.">
 </p>
 
 `parse` reads the statements, `calc` folds `let` and `$( … )` into numbers, and
@@ -280,18 +280,27 @@ failure, since a diagram without its labels still looks like a diagram.
 ## PDF
 
 A PDF is the same drawing in a container that a paper, a slide deck and a print
-shop all accept, and it is where TikZ ends up. `tools/svg2pdf.py` prints the SVG
-with the same browser, so nothing new is installed:
+shop all accept, and it is where TikZ ends up. `hxs` writes one directly from the
+IR, with its fonts embedded and its text still selectable:
+
+```console
+$ hxs figures/tree.hxs --pdf                       # → figures/tree.pdf
+$ hxs figures/tree.hxs -o out/tree.pdf
+```
+
+The page is the figure, with no margin: a logical pixel is 1/60 cm, so a 640×400
+figure becomes a 302×189 pt page and `\includegraphics` needs no scaling. One
+figure, one page; several figures, several files, as with the PNG step.
+
+`tools/svg2pdf.py` still prints an existing SVG with a browser, which is the way
+to turn a card or any other SVG-only input into a page; that route measures a
+unit as a CSS pixel, 0.75 pt, so its pages are larger than the direct writer's.
 
 ```console
 $ python tools/svg2pdf.py figures/tree.hxs          # → figures/tree.pdf
 $ python tools/svg2pdf.py figures/tree.svg -o out/tree.pdf
 $ python tools/svg2pdf.py docs/topics/coordinates.md -o out/cards/
 ```
-
-The page is the figure: one unit is one pixel is 0.75 pt, no margin, so a 640×400
-figure becomes a 480×300 pt page and `\includegraphics` needs no scaling. One
-figure, one page; several figures, several files, as with the PNG step.
 
 <details>
 <summary>The krilla engine</summary>
@@ -323,11 +332,12 @@ are not what such a test compares.
 `hxs` is a thin `main`: the whole language is a crate call.
 
 ```rust
-use helixlang::{compile, svg::to_svg};
+use helixlang::{compile, pdf::to_pdf, svg::to_svg};
 
 let source = include_str!("../figures/tree.hxs");
 let figure = compile(source).expect("the figure compiles");
 let svg = to_svg(&figure);
+let page = to_pdf(&figure).expect("the figure has a PDF");
 ```
 
 With `$variables` to fill in, call `compile_with(source, &vars)`; to measure in

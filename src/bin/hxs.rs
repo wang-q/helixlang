@@ -1,8 +1,10 @@
-//! `hxs` — compile `.hxs` sources to SVG.
+//! `hxs` — compile `.hxs` sources to SVG or PDF.
 //!
 //! ```console
 //! $ hxs figures/tree.hxs                     # writes figures/tree.svg
 //! $ hxs figures/tree.hxs -o out/tree.html -H
+//! $ hxs figures/tree.hxs -o out/tree.pdf
+//! $ hxs figures/tree.hxs --pdf
 //! $ hxs figures/*.hxs -o out/fig              # one file per input
 //! $ hxs figures/coverage.hxs --data figures/coverage.tsv
 //! ```
@@ -16,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::Parser;
-use helixlang::{Font, Vars, compile_with_font, svg};
+use helixlang::{Font, Vars, compile_with_font, pdf, svg};
 
 /// Compile `.hxs` figure sources to SVG.
 #[derive(Parser)]
@@ -26,14 +28,18 @@ struct Cli {
     #[arg(value_name = "INPUT", required = true)]
     inputs: Vec<PathBuf>,
 
-    /// Output file (`tree.svg`, `tree.html`) or directory. Defaults to the
-    /// input's own directory.
+    /// Output file (`tree.svg`, `tree.html`, `tree.pdf`) or directory.
+    /// Defaults to the input's own directory.
     #[arg(short, long, value_name = "PATH")]
     out: Option<PathBuf>,
 
     /// Write an HTML page instead of bare SVG.
     #[arg(short = 'H', long)]
     html: bool,
+
+    /// Write a PDF instead of bare SVG.
+    #[arg(long, conflicts_with_all = ["html", "stdout"])]
+    pdf: bool,
 
     /// Write the result to stdout. Only with a single input.
     #[arg(short, long)]
@@ -66,7 +72,13 @@ fn main() -> ExitCode {
         );
         return ExitCode::FAILURE;
     }
-    let ext = if cli.html { "html" } else { "svg" };
+    let ext = if cli.html {
+        "html"
+    } else if cli.pdf {
+        "pdf"
+    } else {
+        "svg"
+    };
     let mut failed = false;
     for input in &cli.inputs {
         match one(input, &cli, ext) {
@@ -109,21 +121,36 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
             .collect::<Vec<_>>()
             .join("\n")
     })?;
-    let body = if cli.html {
-        svg::to_html(&figure, &input.display().to_string())
-    } else {
-        svg::to_svg(&figure)
-    };
     if cli.stdout {
+        let body = if cli.html {
+            svg::to_html(&figure, &input.display().to_string())
+        } else {
+            svg::to_svg(&figure)
+        };
         print!("{body}");
         return Ok(String::new());
     }
     let path = destination(input, cli.out.as_deref(), ext);
+    let pdf_out = path.extension().is_some_and(|e| e == "pdf");
+    if cli.pdf && !pdf_out {
+        return Err(format!("--pdf 要写成 .pdf 文件，{} 不是", path.display()));
+    }
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)
             .map_err(|e| format!("建不了目录 {}：{e}", dir.display()))?;
     }
-    fs::write(&path, body).map_err(|e| format!("写不了 {}：{e}", path.display()))?;
+    if cli.pdf || pdf_out {
+        let bytes = pdf::to_pdf(&figure)?;
+        fs::write(&path, bytes)
+            .map_err(|e| format!("写不了 {}：{e}", path.display()))?;
+    } else {
+        let body = if cli.html {
+            svg::to_html(&figure, &input.display().to_string())
+        } else {
+            svg::to_svg(&figure)
+        };
+        fs::write(&path, body).map_err(|e| format!("写不了 {}：{e}", path.display()))?;
+    }
     let (w, h) = figure.size();
     Ok(format!(
         "{}  {w:.0}×{h:.0}  {} 个图元",
@@ -198,7 +225,8 @@ fn destination(input: &Path, out: Option<&Path>, ext: &str) -> PathBuf {
 }
 
 fn is_file(p: &Path) -> bool {
-    p.extension().is_some_and(|e| e == "svg" || e == "html")
+    p.extension()
+        .is_some_and(|e| e == "svg" || e == "html" || e == "pdf")
 }
 
 #[cfg(test)]

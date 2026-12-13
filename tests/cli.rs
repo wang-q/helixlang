@@ -96,6 +96,31 @@ fn an_out_with_an_html_extension_is_one_page() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+#[test]
+fn a_pdf_flag_writes_one_page() {
+    let dir = scratch("pdf");
+    fs::write(dir.join("fig.hxs"), GOOD).unwrap();
+
+    let out = run(&dir, &["fig.hxs", "--pdf"]);
+    assert!(out.status.success(), "{out:?}");
+    let bytes = fs::read(dir.join("fig.pdf")).unwrap();
+    assert!(bytes.starts_with(b"%PDF-"), "写的要是 PDF");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// `--pdf` 不能悄悄写出一份 SVG。
+#[test]
+fn a_pdf_flag_with_an_svg_name_is_an_error() {
+    let dir = scratch("pdf-name");
+    fs::write(dir.join("fig.hxs"), GOOD).unwrap();
+
+    let out = run(&dir, &["fig.hxs", "--pdf", "-o", "fig.svg"]);
+    assert!(!out.status.success(), "{out:?}");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("--pdf"), "{stderr}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
 /// `--data` 的全部作用：把一张表变成 `$名字`，图的其余部分一个字都不改。
 #[test]
 fn a_data_file_becomes_a_table_the_figure_can_read() {

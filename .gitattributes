@@ -1,4 +1,6 @@
 # Text files are committed with LF. Git auto-detects binary files from their
 # content, so new binary formats (png, ttf, otf, wasm, ...) need no per-extension
-# rule.
+# rule. PDF is the exception: its xref offsets count the CRLF bytes in the file,
+# so normalizing it as text would break the bytes a golden test compares.
 * text=auto eol=lf
+*.pdf binary

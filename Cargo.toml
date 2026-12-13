@@ -41,6 +41,7 @@ ratex-svg = { version = "0.1.16", features = ["embed-fonts"] }
 ratex-font = "0.1.16"
 # The same KaTeX faces, as bytes, for callers that draw the glyphs themselves.
 ratex-katex-fonts = "0.1.16"
+pdf-writer = "0.15"
 
 [[bin]]
 name = "hxs"

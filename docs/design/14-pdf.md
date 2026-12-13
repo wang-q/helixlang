@@ -3,7 +3,7 @@
 `tools/svg2pdf.py` 现在把 `hxs` 写出的 SVG 交给浏览器印成一页，`--engine krilla` 换 `tools/svg-pdf`；
 两条都读 SVG，页面上的字是路径（`docs/HELIXLANG.md:2631-2632`、`:2840-2841`）。`helixplay` 的
 `docs/SPLIT.md` 要的是另一条：`hxs` 直接读 IR 写 PDF，字仍是字，书里能选中、能搜索（S4）。
-这一页定这条路的写法。代码还没有。
+这一页定这条路的写法。实现落在 `src/pdf.rs`，下面按定下的口径记；与代码不符处以此页为准。
 
 ## 依赖
 
@@ -114,9 +114,11 @@ BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
 都在这条路上，`pdf.rs` 不另写几何。
 
 - `Solid`：`rg` 或 `RG`；alpha 写 `ExtGState` 的 `/ca`、`/CA`。
-- `Shade`：轴向着色（Type 2），轴由 box 与 `angle` 定，函数 Type 2（`C0`、`C1`、`N=1`）。
-  落墨是 `q`、形状 `W n`、`sh`、`Q`。
-- `Radial`：径向着色（Type 3），内圆半径 0，外圆由 `edge` 定；椭圆用 `/Matrix` 缩放。
+- `Shade`：轴向着色（Type 2），轴由 box 与 `angle` 定，函数 Type 2（`C0`、`C1`、`N=1`、`/Domain [0 1]`）。
+  缺 `/Domain` 时 MuPDF 只给 `C0`，纯色。端点带 alpha 时 `sh` 表达不了，要一张 Luminosity 的 SMask；
+  第一步报错，留到第二步与 `Fade` 一起做。落墨是 `q`、形状 `W n`、`sh`、`Q`。
+- `Radial`：径向着色（Type 3），内圆半径 0，外圆由 `edge` 定。`svg` 的 `r=0.5` 是 box 的一半，
+  所以是椭圆：`/Matrix` 试过的几个读者不吃，改用 `sh` 前面多一条 `cm` 把椭圆缩出来。
 - `Ball`、`Pattern`、`Fade`：第二步。第一步遇到它们返回中文错误，不静默跳过。
 - `Clip`：`q`、区域路径 `W n`、子项、`Q`。区域是任意 `Item`，按 `Item::Clip` 的顺序递归。
 - 其余：`d` 写虚线（数组与 `dashphase`），`J`/`j`/`M` 写端头、折角与 miter，`w` 写线宽，
@@ -140,26 +142,27 @@ BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
 `tests/pdf.rs`：
 
 - 一条线、一个矩形、一段文字，出 PDF 后以 `%PDF-` 开头；同一 `Figure` 连出两次，字节相同。
-- `figures/tree.hxs` 出一份，`pdftotext` 读得出字，`pdffonts` 列出嵌入的字体。
+- `figures/tree.hxs` 出的文件里有 `/FontFile2`、`/ToUnicode`、`/Identity-H`；抽取文字用
+  PyMuPDF 手工核过，字能选中。
 - Mono 里的汉字、Ui 字体里没有的字，都是中文错误。
 - 金样放 `tests/golden/pdf/`，逐字节比；升 `pdf-writer` 时说明字节变化。
 
 ## 与文档的同步
 
-实现落地时同批改：
+已同批改：
 
-- `docs/HELIXLANG.md:2631-2632`、`:2840-2841` 的"PDF 从 SVG 转"；
-- `README.md` 的 CLI 一节加 `.pdf`；
-- `CHANGELOG.md` 记 New Features。
+- `docs/HELIXLANG.md` 的 §3「三个出口」与 §8 的代码位置；
+- `README.md` 的 PDF 一节与库示例；
+- `CHANGELOG.md` 的 Unreleased。
 
-## 下一轮从这接
+## 已经落地的
 
 1. `Cargo.toml` 加 `pdf-writer = "0.15"`，`src/lib.rs` 加 `pub mod pdf;`。
-2. `src/pdf.rs` 写页面、坐标、路径、`Solid`、`Clip`；`tests/pdf.rs` 加最小正例。
+2. `src/pdf.rs` 写页面、坐标、路径、`Solid`、`Clip`；`tests/pdf.rs` 十条测试。
 3. 字体表、`ToUnicode`、文字与 `text_length`、缺字错误。
 4. `Shade`、`Radial`、虚线、`double`。
-5. `hxs --pdf` 与 `-o *.pdf`；`cargo fmt`、`clippy`、`test`；三处文档同批改。
-6. 第二步：`Fade`（含 `shadow` 的副本）、`Ball`、`Pattern`，再按 S4 的判据比两个后端。
+5. `hxs --pdf` 与 `-o *.pdf`；金样 `tests/golden/pdf/minimal.pdf` 与 `shades.pdf`。
+6. 第二步未做：`Fade`（含 `shadow` 的副本）、`Ball`、`Pattern` 仍报中文错误。
 
 ## 还没定
 

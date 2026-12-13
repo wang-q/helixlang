@@ -221,8 +221,13 @@ impl Font {
         })
     }
 
-    fn face(&self) -> Option<TtfFace<'_>> {
+    pub(crate) fn face(&self) -> Option<TtfFace<'_>> {
         TtfFace::parse(&self.bytes, 0).ok()
+    }
+
+    /// The face's own file, for a writer that embeds it.
+    pub(crate) fn bytes(&self) -> &[u8] {
+        &self.bytes
     }
 
     fn glyph_advance(&self, ch: char) -> Option<f32> {
@@ -415,7 +420,7 @@ impl Cut {
     /// Plain text keeps whatever face the figure brought; the other three cuts
     /// come from the crate, because they are the ones a caller's face cannot
     /// answer for — a second weight, a second typeface, or both.
-    fn face(self, font: &Font) -> &Font {
+    pub(crate) fn face(self, font: &Font) -> &Font {
         match (self.bold(), self.italic()) {
             (false, false) => font,
             (true, false) => Font::builtin_bold(),

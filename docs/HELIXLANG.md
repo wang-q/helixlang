@@ -457,7 +457,7 @@ line (30, 25) (g) stroke=text_dim dash=3,3;   // 第三条中线也过 G
 顶点扇开都会把中间那个洞填掉，而洞正是这个形状的意义。`inner=0` 不是错：洞退化成一个点，带子就是整块实心扇形（教程里那个角度扇形）。写死 `inner >= outer`、`|to − from|` 必须落在
 `0.5°–359.5°` 里（`to < from` 是往另一边转，跨同样的度数，不是空区间；两端各留半度，
 免得退化成一圈或一条线；整圈用两块拼，一条弧画不出环）
-都在编译期拦下。两个出口
+都在编译期拦下。SVG 与渲染端
 各按自己的办法填：SVG 是一条 `<path>` 里两条 `A` 加两条半径，`ink` 把内外两条弧拉成
 一串四边形——这形状本来就是一条带子，不需要通用三角化。
 
@@ -2491,7 +2491,7 @@ SVG 写出端仍走引擎自己的文档（字形转轮廓，预览文件不含�
 `geom.rs` 把“一条路径”解析成一份与后端无关的几何：`Item` 仍是唯一的数据，
 `Path` 只是从它派生的视图。SVG 写出端与不在这个 crate 里的渲染端都从这一层取点、切线与
 长度，不再各自解释弧与曲线。它**不进 IR**（改 IR 会动 golden，改 `geom` 不会），也不看样式
-与字体。PDF 读的是写出的 SVG，不读这一层。
+与字体。PDF 写出端也从这一层取点、切线，不另建几何。
 
 这层是被两处不一致逼出来的（现已修）：`svg.rs` 的 `curve` 曾按弦 `p0 → p3` 定箭头，而 `primer`
 的 `bend` 在端点与真切线差 **40.6°**；`arc` 曾在 SVG 里干脆没有箭头，渲染端却有。渲染端的 `heads`
@@ -2615,7 +2615,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 行号一律指这一句：`arrow` 被 `resolve_style` 收走之后 `first_line()` 会退回 1，所以取语句自己
 的键，不回头找 `arrow` 那一行。
 
-**两个出口**
+**三个出口**
 
 - **SVG**：`line`/`curve`/`arc` 的箭头都从 `arrow_ends` 取 tip 与方向，一串尖沿 `−dir` 往后退着摆；
   每支形的轮廓由 `tips::outline` 给（尖在原点、线沿 `−x`），`svg::tip_at` 把它放到端点上并写
@@ -2628,9 +2628,11 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
   `rect`/`circle` 的填充与描边按 §10.3；`wedge` 的两条弧走同一个 `span`，`to < from` 时不反向
   画大弧。`arc` 的负差统一按 `sweep` 采样，不与 SVG 的 `large-arc` 各算各的。采样步长、三角形
   怎么拼是消费方的事，IR 不规定。
-- **PDF**（不在这个 crate 里）：`tools/svg2pdf.py` 把写出的 SVG 交给浏览器印成一页（页面就是图
-  的大小），`--engine krilla` 换 `tools/svg-pdf` 那一个 crate，两条都读 SVG、不读 IR。所以弧
-  怎么转、虚线怎么按段走、字体内嵌都归它们；这里只保证 SVG 的 `A` 与 `stroke-dasharray` 写对。
+- **PDF**（`src/pdf.rs`）：与 SVG 读同一份 IR，页面就是图的包围盒。一逻辑像素是 1/60 cm，
+  换成点乘 `72 / 2.54 / 60`；纵坐标不取负，PDF 与 IR 都是 y 向上。弧、曲线、虚线、箭头都从
+  `geom` 与 `tips` 取，不再另写一份几何。字体整份嵌进文件，字形按 ID 命名并附 `ToUnicode`，
+  所以书里的字仍能选中、搜索；`Fade`、`Ball`、`Pattern` 与带透明度的渐变还没有 PDF 写法，遇到就报错，不静默
+  画成实心。`tools/svg2pdf.py` 仍是把 SVG 印成页的那条路，给只有 SVG 的输入用。
 
 **golden**：`primer.svg` 变过四次，都是有意——`bend … arrow=end` 那一支从弦方向转到切线
 （40.6°，一删一增两行）、`text (hb, 0.75)` 那一句（多一行 `A`）、`bend` 换成 PGF 的
@@ -2804,6 +2806,8 @@ tree.hxs:16:1   公式排版失败：不许在公式里用 `\Huge`，它改的�
 ```text
 hxs figures/tree.hxs                  # 就地写 figures/tree.svg
 hxs figures/tree.hxs -o out/tree.html -H
+hxs figures/tree.hxs -o out/tree.pdf  # 直接写 PDF，字可选中
+hxs figures/tree.hxs --pdf            # 同上，文件名跟输入走
 hxs figures/*.hxs -o out              # 每个输入一个文件，目录自动建
 hxs figures/tree.hxs -s > tree.svg    # 写到标准输出，只配一个输入
 hxs figures/tree.hxs --font faces/noto.ttf   # 量字改用它，不再用内置的 ASCII 面
@@ -2827,18 +2831,20 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   停在表上——文件名、行号、列号都带上，图的 SVG 一个字节都不写。库不读文件，所以
   `compile_with` 仍是纯函数；`--data` 是调用方那一侧的事，`hxs` 只是其中之一的调用方。
 - `--html` 的页面底色取自调色板的 `bg`，不写死十六进制——换调色板时预览跟着换。
+- `--pdf` 与 `-o *.pdf` 是同一个出口：页面就是图的包围盒，字体嵌在文件里，字能选中。
 
 ## 8. 代码位置与分工
 
 渲染端不在这个 crate 里：本仓只交 IR 与 SVG 两个出口，任何吃 `Item` 的渲染器都按 §5 接。
 
-代码位置：`src/{parse,calc,vars,compile,ir,geom,math,palette,font,newick,tree,svg}.rs`，命令行在
+代码位置：`src/{parse,calc,vars,compile,ir,geom,math,palette,font,newick,tree,svg,pdf}.rs`，命令行在
 `src/bin/hxs.rs`。规矩是 `parse` 只认 token、`compile` 只认 AST 与样式、`ir` 不含逻辑、
-`geom` 只解析几何（§3.1，SVG 与消费方都读它）、`svg` 是 IR 的一个出口。`math.rs` 是唯一知道
-排版引擎存在的地方，换引擎只改它；`newick.rs` 只认格式、`tree.rs` 只算坐标，两者都不画。
+`geom` 只解析几何（§3.1，SVG、PDF 与消费方都读它）、`svg` 与 `pdf` 是 IR 的两个出口。`math.rs`
+是唯一知道排版引擎存在的地方，换引擎只改它；`newick.rs` 只认格式、`tree.rs` 只算坐标，两者都
+不画。
 
-PDF 不在这个 crate 里写：`tools/svg2pdf.py` 用浏览器把 SVG 印成一页，`--engine krilla` 走
-`tools/svg-pdf`；两条都读 SVG，不另建几何。
+PDF 写出端在 `src/pdf.rs`：页面、坐标、路径、字体、文字、渐变、裁剪与箭头都在这里；它不读
+SVG，也不经过浏览器。`tools/svg2pdf.py` 仍在，给只有 SVG 的输入用。
 
 ## 9. 还没定的
 

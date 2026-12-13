@@ -1,0 +1,146 @@
+//! The PDF writer: a page that stands on its own.
+//!
+//! The golden file pins the bytes. These pin what a page has to keep: a header
+//! and an end, the same bytes from the same figure twice, a box the size of the
+//! picture, the faces it used carried inside the file, and an error instead of a
+//! silent gap when a face has no glyph for a character.
+
+use std::fs;
+
+use helixlang::ir::Item;
+use helixlang::{Figure, compile, pdf};
+
+const PT: f32 = 72.0 / 2.54 / 60.0;
+
+fn figure(src: &str) -> Figure {
+    match compile(src) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    }
+}
+
+fn bytes(src: &str) -> Vec<u8> {
+    pdf::to_pdf(&figure(src)).expect("PDF 应当能写出")
+}
+
+/// The four numbers of the page's `/MediaBox`, in points.
+fn media_box(pdf: &[u8]) -> Vec<f32> {
+    let text = String::from_utf8_lossy(pdf);
+    let start = text.find("/MediaBox").expect("页面要有 /MediaBox");
+    let rest = &text[start..];
+    let open = rest.find('[').expect("/MediaBox 后面是数组") + 1;
+    let close = rest[open..].find(']').expect("/MediaBox 要收尾") + open;
+    rest[open..close]
+        .split_whitespace()
+        .map(|v| v.parse().expect("MediaBox 里只有数"))
+        .collect()
+}
+
+#[test]
+fn a_page_has_a_header_and_an_end() {
+    let out = bytes(r#"line (10, 10) (110, 10) width=2;"#);
+    assert!(out.starts_with(b"%PDF-"), "{:?}", &out[..8]);
+    assert!(out.windows(5).any(|w| w == b"%%EOF"), "PDF 要以 %%EOF 收尾");
+}
+
+#[test]
+fn the_same_figure_comes_out_twice_the_same() {
+    let src = r#"rect (10, 10) (60, 40) fill=accent; text (10, 60) "Hi" size=12;"#;
+    assert_eq!(bytes(src), bytes(src), "同一份 IR 两次写出的字节要一样");
+}
+
+#[test]
+fn the_page_is_as_big_as_the_picture() {
+    let src = r#"line (10, 10) (110, 10) width=2;"#;
+    let figure = figure(src);
+    let (width, height) = figure.size();
+    let box_ = media_box(&pdf::to_pdf(&figure).expect("PDF 应当能写出"));
+    assert_eq!(box_.len(), 4, "{box_:?}");
+    assert!((box_[2] - width * PT).abs() < 0.01, "宽：{box_:?}");
+    assert!((box_[3] - height * PT).abs() < 0.01, "高：{box_:?}");
+}
+
+#[test]
+fn the_faces_a_page_used_are_inside_it() {
+    let src = fs::read_to_string("figures/tree.hxs").expect("读 figures/tree.hxs");
+    let out = pdf::to_pdf(&figure(&src)).expect("树应当能出 PDF");
+    let text = String::from_utf8_lossy(&out);
+    assert!(text.contains("/FontFile2"), "字体文件应当嵌进 PDF");
+    assert!(text.contains("/ToUnicode"), "字要能选、能搜");
+    assert!(text.contains("/Identity-H"), "字形应当按 ID 命名");
+    assert!(out.len() > 4096, "一份有字的 PDF 不会只有这么点字节");
+}
+
+#[test]
+fn text_length_sets_character_spacing() {
+    let mut figure = figure(r#"text (10, 20) "Hello" size=12;"#);
+    match figure.items.first_mut().expect("图里要有一条字") {
+        Item::Text { text_length, .. } => *text_length = Some(120.0),
+        other => panic!("第一条不是字：{other:?}"),
+    }
+    let out = pdf::to_pdf(&figure).expect("PDF 应当能写出");
+    let text = String::from_utf8_lossy(&out);
+    assert!(text.contains(" Tc"), "字距要落成 Tc：{text}");
+}
+
+#[test]
+fn a_mono_line_with_a_chinese_character_is_an_error() {
+    let error = pdf::to_pdf(&figure(r#"text (10, 20) "字" mono;"#)).unwrap_err();
+    assert!(error.contains("等宽字体"), "{error}");
+    assert!(error.contains('字'), "{error}");
+}
+
+#[test]
+fn a_character_the_face_does_not_have_is_an_error() {
+    let error = pdf::to_pdf(&figure(r#"text (10, 20) "字";"#)).unwrap_err();
+    assert!(error.contains("没有字符"), "{error}");
+    assert!(error.contains('字'), "{error}");
+}
+
+#[test]
+fn a_translucent_gradient_is_an_error() {
+    let error = pdf::to_pdf(&figure(
+        r#"rect (0, 0) (10, 10) shading=axis fill=accent..track;"#,
+    ))
+    .unwrap_err();
+    assert!(error.contains("透明度"), "{error}");
+}
+
+#[test]
+fn a_minimal_page_matches_its_golden_file() {
+    let src = r#"line (10, 10) (110, 10) width=2;
+rect (10, 20) (60, 40) fill=accent;
+text (10, 60) "Hi" size=12;
+"#;
+    let out = pdf::to_pdf(&figure(src)).expect("PDF 应当能写出");
+    let golden = fs::read("tests/golden/pdf/minimal.pdf").expect("读金样");
+    assert!(
+        out == golden,
+        "PDF 与金样不一样：金样 {} 字节，这次 {} 字节",
+        golden.len(),
+        out.len()
+    );
+}
+
+#[test]
+fn gradients_match_their_golden_file() {
+    let src = r#"rect (10, 10) (110, 70) fill=bg;
+rect (20, 20) (60, 60) shading=axis fill=text_dim..neutral;
+rect (70, 20) (110, 60) shading=radial fill=accent..bg;
+"#;
+    let out = pdf::to_pdf(&figure(src)).expect("PDF 应当能写出");
+    let golden = fs::read("tests/golden/pdf/shades.pdf").expect("读金样");
+    assert!(
+        out == golden,
+        "PDF 与金样不一样：金样 {} 字节，这次 {} 字节",
+        golden.len(),
+        out.len()
+    );
+}

@@ -1,0 +1,1323 @@
+//! Writing a [`Figure`] as a PDF file.
+//!
+//! The IR is in logical pixels with y up; PDF is in points with y up. One
+//! point is a seventy-second of an inch and an inch is 2.54 cm, so a pixel —
+//! one sixtieth of a centimetre — is `72 / (2.54 * 60)` points. The content
+//! stream starts with one `cm` that scales the whole IR onto the page and moves
+//! its own box's corner to the page's, so paths, widths and font sizes are
+//! written in IR units, not converted one by one.
+//!
+//! Fonts are embedded whole: a Type 0 font with `/Identity-H`, a CID font with
+//! `/CIDToGIDMap /Identity`, a descriptor and the file itself. The two ranges
+//! are the same number, so a glyph is named by its ID. A `/ToUnicode` map
+//! turns those IDs back into characters, which is what lets a reader select
+//! and search text. The monospaced face carries no file: Courier is one of the
+//! fourteen fonts every reader has, and its advance is 600/1000, the same as
+//! [`Face::Mono`].
+//!
+//! A font that has no glyph for a character is an error here, not a guess.
+//! The SVG writer can let a viewer substitute a face; a PDF carries the face
+//! with it, so a missing glyph would be drawn as nothing.
+
+use std::collections::BTreeMap;
+
+use pdf_writer::types::{
+    CidFontType, FontFlags, FunctionShadingType, LineCapStyle, LineJoinStyle,
+    SystemInfo, UnicodeCmap,
+};
+use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str};
+
+use crate::font::{Cut, Face, Font};
+use crate::geom::{self, Seg};
+use crate::ir::{
+    Anchor, Arrow, Figure, FillRule, Item, MathPart, P, Paint, PathCmd, Rgba, Style,
+    Tip, TipFill,
+};
+use crate::tips::{self, Placed};
+use crate::{math, palette};
+
+/// Points per logical pixel: `72 / (2.54 * 60)`.
+const PT: f32 = 72.0 / 2.54 / 60.0;
+
+/// Writes one picture as a PDF.
+///
+/// The page is exactly the picture's box, and every item is drawn on it in the
+/// order it appears in the IR.
+pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String> {
+    let (width, height) = figure.size();
+    if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
+        return Err("PDF 写出端：图的宽高必须是正数".to_string());
+    }
+    let page_width = width * PT;
+    let page_height = height * PT;
+
+    let mut pdf = Pdf::new();
+    let mut refs = Refs::default();
+    let catalog = refs.alloc();
+    let pages = refs.alloc();
+    let page = refs.alloc();
+    let contents = refs.alloc();
+
+    let mut fonts = Fonts::new(&figure.font);
+    for item in &figure.items {
+        fonts.collect(item)?;
+    }
+    fonts.write(&mut pdf, &mut refs)?;
+
+    let mut resources = Resources {
+        fonts: fonts
+            .entries
+            .iter()
+            .map(|entry| (entry.name.clone(), entry.reference))
+            .collect(),
+        ..Resources::default()
+    };
+    let mut content = Content::new();
+    content.save_state();
+    content.transform([
+        PT,
+        0.0,
+        0.0,
+        PT,
+        -figure.bounds.min.x * PT,
+        -figure.bounds.min.y * PT,
+    ]);
+    let mut ctx = Ctx {
+        content: &mut content,
+        pdf: &mut pdf,
+        refs: &mut refs,
+        fonts: &fonts,
+        resources: &mut resources,
+    };
+    for item in &figure.items {
+        ctx.item(item)?;
+    }
+    content.restore_state();
+    let stream = content.finish();
+    pdf.stream(contents, &stream).finish();
+
+    let mut page_dict = pdf.page(page);
+    page_dict.media_box(Rect::new(0.0, 0.0, page_width, page_height));
+    page_dict.parent(pages);
+    page_dict.contents(contents);
+    {
+        let mut page_resources = page_dict.resources();
+        {
+            let mut names = page_resources.fonts();
+            for (name, reference) in &resources.fonts {
+                names.pair(Name(name.as_bytes()), *reference);
+            }
+        }
+        if !resources.shadings.is_empty() {
+            let mut names = page_resources.shadings();
+            for (name, reference) in &resources.shadings {
+                names.pair(Name(name.as_bytes()), *reference);
+            }
+        }
+        if !resources.states.is_empty() {
+            let mut names = page_resources.ext_g_states();
+            for (name, reference) in &resources.states {
+                names.pair(Name(name.as_bytes()), *reference);
+            }
+        }
+    }
+    page_dict.finish();
+
+    pdf.pages(pages).kids([page]).count(1);
+    pdf.catalog(catalog).pages(pages);
+    Ok(pdf.finish())
+}
+
+#[derive(Default)]
+struct Refs {
+    next: i32,
+}
+
+impl Refs {
+    fn alloc(&mut self) -> Ref {
+        let reference = Ref::new(self.next + 1);
+        self.next += 1;
+        reference
+    }
+}
+
+#[derive(Default)]
+struct Resources {
+    fonts: Vec<(String, Ref)>,
+    shadings: Vec<(String, Ref)>,
+    states: Vec<(String, Ref)>,
+}
+
+/// One face's entry in the font table.
+struct Entry {
+    name: String,
+    reference: Ref,
+    font: Font,
+    /// The base-14 name when this face is not embedded (mono only).
+    courier: Option<&'static str>,
+    /// Glyph ID to the character it stands for, in ID order.
+    chars: BTreeMap<u16, char>,
+    /// The word an error names this face by.
+    label: String,
+}
+
+struct Fonts {
+    entries: Vec<Entry>,
+    keys: BTreeMap<String, usize>,
+    /// The face `Ui` and `Cut::Plain` are set in, and the one a run's half
+    /// height is measured in whatever its cut.
+    figure_font: Font,
+    /// Parsed math faces, by the name the math engine gave them.
+    math_faces: BTreeMap<String, Font>,
+}
+
+impl Fonts {
+    fn new(figure_font: &Font) -> Self {
+        Self {
+            entries: Vec::new(),
+            keys: BTreeMap::new(),
+            figure_font: figure_font.clone(),
+            math_faces: BTreeMap::new(),
+        }
+    }
+
+    fn collect(&mut self, item: &Item) -> Result<(), String> {
+        match item {
+            Item::Text {
+                text, face, cut, ..
+            } => {
+                self.use_text(*face, *cut, text)?;
+            }
+            Item::Math { parts, .. } => {
+                for part in parts {
+                    if let MathPart::Glyph { face, ch, .. } = part {
+                        self.use_math(face, *ch)?;
+                    }
+                }
+            }
+            Item::Clip { region, items } => {
+                self.collect(region)?;
+                for item in items {
+                    self.collect(item)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn use_text(&mut self, face: Face, cut: Cut, text: &str) -> Result<(), String> {
+        let key = format!("{face:?}/{cut:?}");
+        let font = match face {
+            Face::Ui => cut.face(&self.figure_font).clone(),
+            Face::Serif => match (cut.bold(), cut.italic()) {
+                (false, false) => Font::builtin_serif().clone(),
+                (true, false) => Font::builtin_serif_bold().clone(),
+                (false, true) => Font::builtin_serif_italic().clone(),
+                (true, true) => Font::builtin_serif_bold_italic().clone(),
+            },
+            // Courier carries no file; the entry still needs a face for its
+            // advances, and the caller's is the one the layout used.
+            Face::Mono => self.figure_font.clone(),
+        };
+        let label = match (face, cut) {
+            (Face::Ui, _) => format!("无衬线字体的 {} 体", cut_word(cut)),
+            (Face::Serif, _) => format!("衬线字体的 {} 体", cut_word(cut)),
+            (Face::Mono, _) => "等宽字体".to_string(),
+        };
+        let courier = match (face, cut) {
+            (Face::Mono, Cut::Plain) => Some("Courier"),
+            (Face::Mono, Cut::Bold) => Some("Courier-Bold"),
+            (Face::Mono, Cut::Italic) => Some("Courier-Oblique"),
+            (Face::Mono, Cut::BoldItalic) => Some("Courier-BoldOblique"),
+            _ => None,
+        };
+        let index = if let Some(index) = self.keys.get(&key) {
+            *index
+        } else {
+            let index = self.entries.len();
+            self.entries.push(Entry {
+                name: String::new(),
+                // Replaced by the real reference in `write`, once every face
+                // has been collected and the object numbers are known.
+                reference: Ref::new(1),
+                font,
+                courier,
+                chars: BTreeMap::new(),
+                label: label.clone(),
+            });
+            self.keys.insert(key, index);
+            index
+        };
+        let entry = &mut self.entries[index];
+        for ch in text.chars() {
+            if entry.courier.is_some() {
+                if !ch.is_ascii() {
+                    return Err(format!(
+                        "PDF 写出端的{}只有 ASCII，`{ch}` 不在其中",
+                        entry.label
+                    ));
+                }
+                entry.chars.insert(ch as u16, ch);
+            } else {
+                let gid = entry
+                    .font
+                    .face()
+                    .and_then(|face| face.glyph_index(ch))
+                    .map(|gid| gid.0)
+                    .ok_or_else(|| {
+                        format!(
+                            "PDF 写出端的{}里没有字符 `{ch}`（U+{:04X}）",
+                            entry.label, ch as u32
+                        )
+                    })?;
+                entry.chars.insert(gid, ch);
+            }
+        }
+        Ok(())
+    }
+
+    fn use_math(&mut self, face_name: &str, ch: char) -> Result<(), String> {
+        let key = format!("math/{face_name}");
+        let index = if let Some(index) = self.keys.get(&key) {
+            *index
+        } else {
+            let bytes = math::font_bytes(face_name)
+                .ok_or_else(|| format!("PDF 写出端：找不到数学字体 `{face_name}`"))?;
+            let font = Font::from_bytes(&bytes).map_err(|error| {
+                format!("PDF 写出端：数学字体 `{face_name}` 读不出来：{error}")
+            })?;
+            self.math_faces.insert(face_name.to_string(), font.clone());
+            let index = self.entries.len();
+            self.entries.push(Entry {
+                name: String::new(),
+                // Replaced by the real reference in `write`, once every face
+                // has been collected and the object numbers are known.
+                reference: Ref::new(1),
+                font,
+                courier: None,
+                chars: BTreeMap::new(),
+                label: format!("数学字体 `{face_name}`"),
+            });
+            self.keys.insert(key, index);
+            index
+        };
+        let entry = &mut self.entries[index];
+        let gid = entry
+            .font
+            .face()
+            .and_then(|face| face.glyph_index(ch))
+            .map(|gid| gid.0)
+            .ok_or_else(|| {
+                format!(
+                    "PDF 写出端的{}里没有字符 `{ch}`（U+{:04X}）",
+                    entry.label, ch as u32
+                )
+            })?;
+        entry.chars.insert(gid, ch);
+        Ok(())
+    }
+
+    fn index_of(&self, face: Face, cut: Cut) -> Option<usize> {
+        self.keys.get(&format!("{face:?}/{cut:?}")).copied()
+    }
+
+    fn math_index(&self, face_name: &str) -> Option<usize> {
+        self.keys.get(&format!("math/{face_name}")).copied()
+    }
+
+    fn write(&mut self, pdf: &mut Pdf, refs: &mut Refs) -> Result<(), String> {
+        for index in 0..self.entries.len() {
+            self.entries[index].name = format!("F{}", index + 1);
+            self.entries[index].reference = refs.alloc();
+        }
+        for index in 0..self.entries.len() {
+            let reference = self.entries[index].reference;
+            if let Some(base) = self.entries[index].courier {
+                pdf.type1_font(reference)
+                    .base_font(Name(base.as_bytes()))
+                    .encoding_predefined(Name(b"WinAnsiEncoding"))
+                    .finish();
+                continue;
+            }
+
+            let file = refs.alloc();
+            let descriptor = refs.alloc();
+            let cid = refs.alloc();
+            let unicode = refs.alloc();
+
+            let bytes = self.entries[index].font.bytes().to_vec();
+            let length = bytes.len() as i32;
+            let mut stream = pdf.stream(file, &bytes);
+            stream.pair(Name(b"Length1"), length);
+            stream.finish();
+
+            let face = self.entries[index]
+                .font
+                .face()
+                .ok_or_else(|| "PDF 写出端：嵌入的字体读不出来".to_string())?;
+            let upm = f32::from(face.units_per_em());
+            let scale = 1000.0 / upm;
+            let bbox = face.global_bounding_box();
+            let name = Name(b"HelixFont");
+            let mut descriptor_dict = pdf.font_descriptor(descriptor);
+            descriptor_dict
+                .name(name)
+                .flags(FontFlags::NON_SYMBOLIC)
+                .bbox(Rect::new(
+                    f32::from(bbox.x_min) * scale,
+                    f32::from(bbox.y_min) * scale,
+                    f32::from(bbox.x_max) * scale,
+                    f32::from(bbox.y_max) * scale,
+                ))
+                .italic_angle(face.italic_angle())
+                .ascent(self.entries[index].font.ascent() * 1000.0)
+                .descent(-self.entries[index].font.descent() * 1000.0)
+                .font_file2(file);
+            if let Some(height) = face.capital_height() {
+                descriptor_dict.cap_height(f32::from(height) * scale);
+            }
+            descriptor_dict.finish();
+
+            let mut cid_dict = pdf.cid_font(cid);
+            cid_dict
+                .subtype(CidFontType::Type2)
+                .base_font(name)
+                .system_info(SystemInfo {
+                    registry: Str(b"Adobe"),
+                    ordering: Str(b"Identity"),
+                    supplement: 0,
+                })
+                .font_descriptor(descriptor)
+                .default_width(1000.0)
+                .cid_to_gid_map_predefined(Name(b"Identity"));
+            {
+                let mut widths = cid_dict.widths();
+                for (gid, ch) in &self.entries[index].chars {
+                    let advance =
+                        (self.entries[index].font.advance(*ch) * 1000.0).round();
+                    widths.consecutive(*gid, [advance]);
+                }
+            }
+            cid_dict.finish();
+
+            let mut cmap = UnicodeCmap::new(
+                Name(b"Helix-UTF16"),
+                SystemInfo {
+                    registry: Str(b"Adobe"),
+                    ordering: Str(b"UCS"),
+                    supplement: 0,
+                },
+            );
+            for (gid, ch) in &self.entries[index].chars {
+                cmap.pair(*gid, *ch);
+            }
+            let cmap_bytes = cmap.finish();
+            pdf.stream(unicode, &cmap_bytes).finish();
+
+            pdf.type0_font(reference)
+                .base_font(name)
+                .encoding_predefined(Name(b"Identity-H"))
+                .descendant_font(cid)
+                .to_unicode(unicode)
+                .finish();
+        }
+        Ok(())
+    }
+}
+
+fn cut_word(cut: Cut) -> &'static str {
+    match cut {
+        Cut::Plain => "正",
+        Cut::Bold => "粗",
+        Cut::Italic => "斜",
+        Cut::BoldItalic => "粗斜",
+    }
+}
+
+/// One run of text, with the fields the operator writer needs.
+struct TextRun<'a> {
+    pos: P,
+    anchor: Anchor,
+    text: &'a str,
+    size: f32,
+    colour: Rgba,
+    face: Face,
+    cut: Cut,
+    rotate: f32,
+    text_length: Option<f32>,
+}
+
+/// What one painted item needs to know while its operators are written.
+struct Ctx<'a> {
+    content: &'a mut Content,
+    pdf: &'a mut Pdf,
+    refs: &'a mut Refs,
+    fonts: &'a Fonts,
+    resources: &'a mut Resources,
+}
+
+impl Ctx<'_> {
+    fn item(&mut self, item: &Item) -> Result<(), String> {
+        match item {
+            Item::Text {
+                pos,
+                anchor,
+                text,
+                size,
+                color,
+                face,
+                cut,
+                rotate,
+                text_length,
+            } => self.text(TextRun {
+                pos: *pos,
+                anchor: *anchor,
+                text,
+                size: *size,
+                colour: *color,
+                face: *face,
+                cut: *cut,
+                rotate: *rotate,
+                text_length: *text_length,
+            }),
+            Item::Math {
+                pos,
+                anchor,
+                size,
+                parts,
+                metrics,
+                ..
+            } => self.math(*pos, *anchor, *size, *metrics, parts),
+            Item::Clip { region, items } => {
+                self.content.save_state();
+                let Some(path) = geom::resolve(region) else {
+                    return Err("PDF 写出端：裁剪区域必须是一条路径".to_string());
+                };
+                self.emit(&path)?;
+                match style_of(region).map(|style| style.fillrule) {
+                    Some(FillRule::EvenOdd) => self.content.clip_even_odd(),
+                    _ => self.content.clip_nonzero(),
+                };
+                self.content.end_path();
+                for item in items {
+                    self.item(item)?;
+                }
+                self.content.restore_state();
+                Ok(())
+            }
+            Item::Point {
+                pos,
+                dot: true,
+                style,
+                ..
+            } => {
+                let Some(ink) = style
+                    .fill
+                    .as_ref()
+                    .map(|paint| paint.at(1.0))
+                    .or(style.stroke)
+                else {
+                    return Ok(());
+                };
+                let path = geom::Path {
+                    segs: geom::arc_cubics(*pos, 2.0, 0.0, 360.0)
+                        .into_iter()
+                        .map(|(p0, c1, c2, p3)| Seg::Cubic { p0, c1, c2, p3 })
+                        .collect(),
+                    closed: true,
+                };
+                self.alpha(ink.a, 1.0)?;
+                self.fill_colour(ink)?;
+                self.emit(&path)?;
+                self.content.fill_nonzero();
+                Ok(())
+            }
+            Item::Point { .. } => Ok(()),
+            _ => {
+                let Some(path) = geom::resolve(item) else {
+                    return Ok(());
+                };
+                let Some(style) = style_of(item) else {
+                    return Ok(());
+                };
+                self.shape(&path, style)
+            }
+        }
+    }
+
+    fn shape(&mut self, path: &geom::Path, style: &Style) -> Result<(), String> {
+        if style.fading.is_some() {
+            return Err("PDF 写出端还不支持 `fading`（第二步再做）".to_string());
+        }
+        check_paint(&style.fill)?;
+        if let Some(core) = style.double {
+            let core_width = style.core.unwrap_or(style.width);
+            let border = Style {
+                width: style.width * 2.0 + core_width,
+                ..*style
+            };
+            self.paint(
+                path,
+                &border,
+                border.fill.as_ref(),
+                border.stroke,
+                border.width,
+            )?;
+            let hollow = Style {
+                width: core_width,
+                stroke: Some(core),
+                fill: None,
+                ..*style
+            };
+            self.paint(path, &hollow, None, Some(core), core_width)?;
+        } else {
+            self.paint(path, style, style.fill.as_ref(), style.stroke, style.width)?;
+        }
+        self.arrows(path, style)
+    }
+
+    fn paint(
+        &mut self,
+        path: &geom::Path,
+        style: &Style,
+        fill: Option<&Paint>,
+        stroke: Option<Rgba>,
+        width: f32,
+    ) -> Result<(), String> {
+        if !width.is_finite() || width < 0.0 {
+            return Err("PDF 写出端：线宽必须是有限的正数".to_string());
+        }
+        let fill_colour = match fill {
+            Some(Paint::Solid(colour)) => Some(*colour),
+            _ => None,
+        };
+        let shading = match fill {
+            Some(Paint::Shade { .. }) | Some(Paint::Radial { .. }) => {
+                Some(self.shading(path, fill.unwrap())?)
+            }
+            _ => None,
+        };
+        let fill_alpha = fill_colour.map(|colour| colour.a).unwrap_or(1.0);
+        let stroke_alpha = stroke.map(|colour| colour.a).unwrap_or(1.0);
+        self.alpha(fill_alpha, stroke_alpha)?;
+
+        if stroke.is_some() {
+            self.stroke_state(style, width)?;
+        }
+
+        if let Some((name, matrix)) = &shading {
+            self.content.save_state();
+            self.emit(path)?;
+            match style.fillrule {
+                FillRule::EvenOdd => self.content.clip_even_odd(),
+                FillRule::NonZero => self.content.clip_nonzero(),
+            };
+            self.content.end_path();
+            if let Some(matrix) = matrix {
+                self.content.transform(*matrix);
+            }
+            self.content.shading(Name(name.as_bytes()));
+            self.content.restore_state();
+            if let Some(colour) = stroke {
+                self.stroke_colour(colour)?;
+                self.emit(path)?;
+                self.content.stroke();
+            }
+        } else if let Some(colour) = fill_colour {
+            self.fill_colour(colour)?;
+            if let Some(stroke) = stroke {
+                self.stroke_colour(stroke)?;
+                self.emit(path)?;
+                match style.fillrule {
+                    FillRule::EvenOdd => self.content.fill_even_odd_and_stroke(),
+                    FillRule::NonZero => self.content.fill_nonzero_and_stroke(),
+                };
+            } else {
+                self.emit(path)?;
+                match style.fillrule {
+                    FillRule::EvenOdd => self.content.fill_even_odd(),
+                    FillRule::NonZero => self.content.fill_nonzero(),
+                };
+            }
+        } else if let Some(colour) = stroke {
+            self.stroke_colour(colour)?;
+            self.emit(path)?;
+            self.content.stroke();
+        }
+        Ok(())
+    }
+
+    fn stroke_state(&mut self, style: &Style, width: f32) -> Result<(), String> {
+        self.content.set_line_width(width);
+        match style.cap {
+            crate::ir::Cap::Butt => self.content.set_line_cap(LineCapStyle::ButtCap),
+            crate::ir::Cap::Round => self.content.set_line_cap(LineCapStyle::RoundCap),
+            crate::ir::Cap::Rect => {
+                self.content.set_line_cap(LineCapStyle::ProjectingSquareCap)
+            }
+        };
+        match style.join {
+            crate::ir::Join::Miter => {
+                self.content.set_line_join(LineJoinStyle::MiterJoin)
+            }
+            crate::ir::Join::Round => {
+                self.content.set_line_join(LineJoinStyle::RoundJoin)
+            }
+            crate::ir::Join::Bevel => {
+                self.content.set_line_join(LineJoinStyle::BevelJoin)
+            }
+        };
+        self.content.set_miter_limit(style.miterlimit);
+        if let Some(dash) = &style.dash {
+            let parts: Vec<f32> = dash.parts().to_vec();
+            self.content.set_dash_pattern(parts, style.dashphase);
+        } else {
+            self.content.set_dash_pattern([], 0.0);
+        }
+        Ok(())
+    }
+
+    fn emit(&mut self, path: &geom::Path) -> Result<(), String> {
+        let mut first = true;
+        for segment in &path.segs {
+            match *segment {
+                Seg::Line { a, b } => {
+                    if first {
+                        let (x, y) = self.xy(a)?;
+                        self.content.move_to(x, y);
+                        first = false;
+                    }
+                    let (x, y) = self.xy(b)?;
+                    self.content.line_to(x, y);
+                }
+                Seg::Cubic { p0, c1, c2, p3 } => {
+                    if first {
+                        let (x, y) = self.xy(p0)?;
+                        self.content.move_to(x, y);
+                        first = false;
+                    }
+                    let (x1, y1) = self.xy(c1)?;
+                    let (x2, y2) = self.xy(c2)?;
+                    let (x, y) = self.xy(p3)?;
+                    self.content.cubic_to(x1, y1, x2, y2, x, y);
+                }
+                Seg::Arc {
+                    center,
+                    r,
+                    from,
+                    sweep,
+                } => {
+                    for (p0, c1, c2, p3) in geom::arc_cubics(center, r, from, sweep) {
+                        if first {
+                            let (x, y) = self.xy(p0)?;
+                            self.content.move_to(x, y);
+                            first = false;
+                        }
+                        let (x1, y1) = self.xy(c1)?;
+                        let (x2, y2) = self.xy(c2)?;
+                        let (x, y) = self.xy(p3)?;
+                        self.content.cubic_to(x1, y1, x2, y2, x, y);
+                    }
+                }
+            }
+        }
+        if path.closed {
+            self.content.close_path();
+        }
+        Ok(())
+    }
+
+    fn xy(&self, point: P) -> Result<(f32, f32), String> {
+        if !point.x.is_finite() || !point.y.is_finite() {
+            return Err("PDF 写出端：坐标不是有限数".to_string());
+        }
+        Ok((point.x, point.y))
+    }
+
+    fn fill_colour(&mut self, colour: Rgba) -> Result<(), String> {
+        let (r, g, b) = components(colour)?;
+        self.content.set_fill_rgb(r, g, b);
+        Ok(())
+    }
+
+    fn stroke_colour(&mut self, colour: Rgba) -> Result<(), String> {
+        let (r, g, b) = components(colour)?;
+        self.content.set_stroke_rgb(r, g, b);
+        Ok(())
+    }
+
+    fn alpha(&mut self, fill: f32, stroke: f32) -> Result<(), String> {
+        if !fill.is_finite() || !stroke.is_finite() {
+            return Err("PDF 写出端：颜色透明度不是有限数".to_string());
+        }
+        if fill >= 1.0 && stroke >= 1.0 {
+            return Ok(());
+        }
+        let reference = self.refs.alloc();
+        let name = format!("GS{}", self.resources.states.len() + 1);
+        self.pdf
+            .ext_graphics(reference)
+            .non_stroking_alpha(fill.clamp(0.0, 1.0))
+            .stroking_alpha(stroke.clamp(0.0, 1.0))
+            .finish();
+        self.content.set_parameters(Name(name.as_bytes()));
+        self.resources.states.push((name, reference));
+        Ok(())
+    }
+
+    fn shading(
+        &mut self,
+        path: &geom::Path,
+        paint: &Paint,
+    ) -> Result<(String, Option<[f32; 6]>), String> {
+        let bounds = bounds_of(path)?;
+        let function = self.refs.alloc();
+        let shading = self.refs.alloc();
+        let name = format!("Sh{}", self.resources.shadings.len() + 1);
+        let mut matrix = None;
+        match *paint {
+            Paint::Shade { top, bottom, angle } => {
+                opaque("渐变", top)?;
+                opaque("渐变", bottom)?;
+                let (tr, tg, tb) = components(top)?;
+                let (br, bg, bb) = components(bottom)?;
+                self.pdf
+                    .exponential_function(function)
+                    .c0([tr, tg, tb])
+                    .c1([br, bg, bb])
+                    .n(1.0)
+                    .domain([0.0, 1.0])
+                    .finish();
+                let (sin, cos) = angle.to_radians().sin_cos();
+                let reach = 0.5 * (sin.abs() + cos.abs());
+                let (cx, cy) = (
+                    (bounds.min.x + bounds.max.x) * 0.5,
+                    (bounds.min.y + bounds.max.y) * 0.5,
+                );
+                let (width, height) =
+                    (bounds.max.x - bounds.min.x, bounds.max.y - bounds.min.y);
+                // The same axis `src/svg.rs`'s `shade_line` builds: zero runs
+                // from the top edge `top` is at to the bottom edge `bottom`
+                // is at, and a slope reaches out to two opposite corners.
+                let start = P::new(cx - reach * sin * width, cy + reach * cos * height);
+                let end = P::new(cx + reach * sin * width, cy - reach * cos * height);
+                let (x1, y1) = self.xy(start)?;
+                let (x2, y2) = self.xy(end)?;
+                let mut dict = self.pdf.function_shading(shading);
+                dict.shading_type(FunctionShadingType::Axial);
+                dict.color_space().device_rgb();
+                dict.function(function)
+                    .coords([x1, y1, x2, y2])
+                    .extend([true, true])
+                    .finish();
+            }
+            Paint::Radial { center, edge } => {
+                opaque("径向渐变", center)?;
+                opaque("径向渐变", edge)?;
+                let (cr, cg, cb) = components(center)?;
+                let (er, eg, eb) = components(edge)?;
+                self.pdf
+                    .exponential_function(function)
+                    .c0([cr, cg, cb])
+                    .c1([er, eg, eb])
+                    .n(1.0)
+                    .domain([0.0, 1.0])
+                    .finish();
+                let width = bounds.max.x - bounds.min.x;
+                let height = bounds.max.y - bounds.min.y;
+                let (left, bottom) = self.xy(P::new(bounds.min.x, bounds.min.y))?;
+                let mut dict = self.pdf.function_shading(shading);
+                dict.shading_type(FunctionShadingType::Radial);
+                dict.color_space().device_rgb();
+                dict.function(function)
+                    .coords([0.5, 0.5, 0.0, 0.5, 0.5, 0.5])
+                    .extend([true, true])
+                    .finish();
+                // `svg` draws `Radial` in the shape's box: `r=0.5` is half the
+                // box each way, an ellipse. `sh` ignores a shading `/Matrix`
+                // under the readers we checked, so the ellipse is the `cm`
+                // in front of the call instead.
+                matrix = Some([width, 0.0, 0.0, height, left, bottom]);
+            }
+            _ => return Err("PDF 写出端：这种填充要第二步才做".to_string()),
+        }
+        self.resources.shadings.push((name.clone(), shading));
+        Ok((name, matrix))
+    }
+
+    fn text(&mut self, run: TextRun<'_>) -> Result<(), String> {
+        let TextRun {
+            pos,
+            anchor,
+            text,
+            size,
+            colour,
+            face,
+            cut,
+            rotate,
+            text_length,
+        } = run;
+        if size <= 0.0 {
+            return Ok(());
+        }
+        if !size.is_finite() || !rotate.is_finite() {
+            return Err("PDF 写出端：字号或旋转角不是有限数".to_string());
+        }
+        let index = self
+            .fonts
+            .index_of(face, cut)
+            .ok_or_else(|| "PDF 写出端：文字没有对应的字体".to_string())?;
+        let entry = &self.fonts.entries[index];
+        if entry.chars.is_empty() && !text.is_empty() {
+            return Err("PDF 写出端：文字没有对应的字体".to_string());
+        }
+        let width = font_width(entry, text, size);
+        let (x0, x1) = span(pos.x, width, anchor);
+        let baseline = P::new(x0, pos.y);
+        let (bx, by) = self.xy(baseline)?;
+        let pivot = P::new(
+            (x0 + x1) * 0.5,
+            pos.y + self.fonts.figure_font.half() * size,
+        );
+        let (px, py) = self.xy(pivot)?;
+        let matrix = if rotate == 0.0 {
+            [1.0, 0.0, 0.0, 1.0, bx, by]
+        } else {
+            let (sin, cos) = rotate.to_radians().sin_cos();
+            [
+                cos,
+                sin,
+                -sin,
+                cos,
+                px - cos * px + sin * py + bx,
+                py - sin * px - cos * py + by,
+            ]
+        };
+        let glyphs = glyph_bytes(entry, text)?;
+        if glyphs.is_empty() {
+            return Ok(());
+        }
+        self.alpha(colour.a, 1.0)?;
+        self.fill_colour(colour)?;
+        self.content.begin_text();
+        self.content.set_font(Name(entry.name.as_bytes()), size);
+        self.content.set_text_matrix(matrix);
+        if let Some(target) = text_length {
+            let count = text.chars().count() as f32;
+            if count > 0.0 && target.is_finite() {
+                let spacing = (target - width) / count;
+                self.content.set_char_spacing(spacing);
+            }
+        }
+        self.content.show(Str(&glyphs));
+        if text_length.is_some() {
+            self.content.set_char_spacing(0.0);
+        }
+        self.content.end_text();
+        Ok(())
+    }
+
+    fn math(
+        &mut self,
+        pos: P,
+        anchor: Anchor,
+        size: f32,
+        metrics: crate::ir::MathBox,
+        parts: &[MathPart],
+    ) -> Result<(), String> {
+        if size <= 0.0 {
+            return Ok(());
+        }
+        let left = match anchor {
+            Anchor::West => pos.x,
+            Anchor::Center => pos.x - metrics.width * 0.5,
+            Anchor::East => pos.x - metrics.width,
+        };
+        for part in parts {
+            match part {
+                MathPart::Glyph {
+                    at,
+                    size: glyph_size,
+                    face,
+                    ch,
+                    color,
+                } => {
+                    if *glyph_size <= 0.0 {
+                        continue;
+                    }
+                    let Some(index) = self.fonts.math_index(face) else {
+                        return Err(format!("PDF 写出端：找不到数学字体 `{face}`"));
+                    };
+                    let entry = &self.fonts.entries[index];
+                    let gid = entry
+                        .font
+                        .face()
+                        .and_then(|face| face.glyph_index(*ch))
+                        .map(|gid| gid.0)
+                        .ok_or_else(|| {
+                            format!("PDF 写出端的数学字体 `{face}` 里没有字符 `{ch}`")
+                        })?;
+                    let (x, y) = self.xy(P::new(left + at.x, pos.y + at.y))?;
+                    self.alpha(color.a, 1.0)?;
+                    self.fill_colour(*color)?;
+                    self.content.begin_text();
+                    self.content
+                        .set_font(Name(entry.name.as_bytes()), *glyph_size);
+                    self.content.set_text_matrix([1.0, 0.0, 0.0, 1.0, x, y]);
+                    let gid_bytes = gid.to_be_bytes();
+                    self.content.show(Str(&gid_bytes));
+                    self.content.end_text();
+                }
+                MathPart::Rule {
+                    at,
+                    width,
+                    thickness,
+                    color,
+                } => {
+                    let min = P::new(left + at.x, pos.y + at.y - thickness * 0.5);
+                    let max = P::new(min.x + width, min.y + thickness);
+                    self.rectangle(min, max, *color)?;
+                }
+                MathPart::Rect { at, size, color } => {
+                    let min = P::new(left + at.x, pos.y + at.y);
+                    let max = P::new(min.x + size.x, min.y + size.y);
+                    self.rectangle(min, max, *color)?;
+                }
+                MathPart::Path {
+                    cmds,
+                    fill,
+                    width,
+                    color,
+                } => {
+                    let mut current = P::new(0.0, 0.0);
+                    for cmd in cmds {
+                        match *cmd {
+                            PathCmd::Move(p) => {
+                                let (x, y) = self.xy(P::new(left + p.x, pos.y + p.y))?;
+                                self.content.move_to(x, y);
+                                current = p;
+                            }
+                            PathCmd::Line(p) => {
+                                let (x, y) = self.xy(P::new(left + p.x, pos.y + p.y))?;
+                                self.content.line_to(x, y);
+                                current = p;
+                            }
+                            PathCmd::Quad(c, p) => {
+                                // A quadratic is the cubic whose two controls
+                                // split the trip at a third and two thirds.
+                                let c1 = P::new(
+                                    current.x + 2.0 / 3.0 * (c.x - current.x),
+                                    current.y + 2.0 / 3.0 * (c.y - current.y),
+                                );
+                                let c2 = P::new(
+                                    p.x + 2.0 / 3.0 * (c.x - p.x),
+                                    p.y + 2.0 / 3.0 * (c.y - p.y),
+                                );
+                                let (c1x, c1y) =
+                                    self.xy(P::new(left + c1.x, pos.y + c1.y))?;
+                                let (c2x, c2y) =
+                                    self.xy(P::new(left + c2.x, pos.y + c2.y))?;
+                                let (x, y) = self.xy(P::new(left + p.x, pos.y + p.y))?;
+                                self.content.cubic_to(c1x, c1y, c2x, c2y, x, y);
+                                current = p;
+                            }
+                            PathCmd::Cubic(c1, c2, p) => {
+                                let (c1x, c1y) =
+                                    self.xy(P::new(left + c1.x, pos.y + c1.y))?;
+                                let (c2x, c2y) =
+                                    self.xy(P::new(left + c2.x, pos.y + c2.y))?;
+                                let (x, y) = self.xy(P::new(left + p.x, pos.y + p.y))?;
+                                self.content.cubic_to(c1x, c1y, c2x, c2y, x, y);
+                                current = p;
+                            }
+                            PathCmd::Close => {}
+                        }
+                    }
+                    if *fill {
+                        self.alpha(color.a, 1.0)?;
+                        self.fill_colour(*color)?;
+                        self.content.fill_nonzero();
+                    } else {
+                        if !width.is_finite() || *width < 0.0 {
+                            return Err("PDF 写出端：线宽必须是有限的正数".to_string());
+                        }
+                        self.alpha(1.0, color.a)?;
+                        self.stroke_colour(*color)?;
+                        self.content.set_line_width(*width);
+                        self.content.stroke();
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn rectangle(&mut self, min: P, max: P, colour: Rgba) -> Result<(), String> {
+        let path = geom::Path {
+            segs: vec![
+                Seg::Line {
+                    a: min,
+                    b: P::new(max.x, min.y),
+                },
+                Seg::Line {
+                    a: P::new(max.x, min.y),
+                    b: max,
+                },
+                Seg::Line {
+                    a: max,
+                    b: P::new(min.x, max.y),
+                },
+            ],
+            closed: true,
+        };
+        self.alpha(colour.a, 1.0)?;
+        self.fill_colour(colour)?;
+        self.emit(&path)?;
+        self.content.fill_nonzero();
+        Ok(())
+    }
+
+    fn arrows(&mut self, path: &geom::Path, style: &Style) -> Result<(), String> {
+        if matches!(style.arrow, Arrow::No) {
+            return Ok(());
+        }
+        let total = geom::length(path);
+        if !style.heads_drawn(total) {
+            return Ok(());
+        }
+        let Some(ends) = geom::arrow_ends(path) else {
+            return Ok(());
+        };
+        let (start, end) = if total > 0.0 {
+            tips::shortening(&style.heads, style.arrow, style.width)
+        } else {
+            (0.0, 0.0)
+        };
+        if matches!(style.arrow, Arrow::End | Arrow::Both) {
+            for (tip, seat) in tips::seats(path, ends.end, Arrow::End, end, style) {
+                self.tip(&tip, seat, style)?;
+            }
+        }
+        if matches!(style.arrow, Arrow::Start | Arrow::Both) {
+            for (tip, seat) in tips::seats(path, ends.start, Arrow::Start, start, style)
+            {
+                self.tip(&tip, seat, style)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn tip(&mut self, tip: &Tip, seat: tips::Seat, style: &Style) -> Result<(), String> {
+        if tip.kind == crate::ir::TipKind::Space {
+            return Ok(());
+        }
+        let cmds = tips::placed(tip, seat, style);
+        if cmds.is_empty() {
+            return Ok(());
+        }
+        let ink = Some(tip.ink.or(style.stroke).unwrap_or_else(palette::text));
+        let solid = tips::solid(tip);
+        let coat = if solid {
+            match tip.fill {
+                TipFill::Colour(colour) => Some(colour),
+                TipFill::Path => match &style.fill {
+                    Some(Paint::Solid(colour)) => Some(*colour),
+                    Some(Paint::Fade(colour)) => Some(*colour),
+                    Some(Paint::Pattern { color, .. }) => Some(*color),
+                    _ => ink,
+                },
+                TipFill::Ink | TipFill::Open => ink,
+            }
+        } else {
+            None
+        };
+        let pen = tips::pen(tip, style);
+        let fill_alpha = coat.map(|colour| colour.a).unwrap_or(1.0);
+        let stroke_alpha = match (pen, ink) {
+            (Some(_), Some(colour)) => colour.a,
+            _ => 1.0,
+        };
+        self.alpha(fill_alpha, stroke_alpha)?;
+        if let Some(colour) = coat {
+            self.fill_colour(colour)?;
+        }
+        if let Some(colour) = ink
+            && pen.is_some()
+        {
+            self.stroke_colour(colour)?;
+        }
+        for cmd in &cmds {
+            match *cmd {
+                Placed::Move(p) => {
+                    let (x, y) = self.xy(p)?;
+                    self.content.move_to(x, y);
+                }
+                Placed::Line(p) => {
+                    let (x, y) = self.xy(p)?;
+                    self.content.line_to(x, y);
+                }
+                Placed::Curve(a, b, p) => {
+                    let (ax, ay) = self.xy(a)?;
+                    let (bx, by) = self.xy(b)?;
+                    let (x, y) = self.xy(p)?;
+                    self.content.cubic_to(ax, ay, bx, by, x, y);
+                }
+                Placed::Close => {
+                    self.content.close_path();
+                }
+            }
+        }
+        if let (Some(line), Some(_)) = (pen, ink) {
+            if !line.is_finite() || line < 0.0 {
+                return Err("PDF 写出端：箭头线的宽度必须是有限的正数".to_string());
+            }
+            self.content.set_line_width(line);
+            if tip.cap_round {
+                self.content.set_line_cap(LineCapStyle::RoundCap);
+            } else {
+                self.content.set_line_cap(LineCapStyle::ButtCap);
+            }
+            if tip.join_round {
+                self.content.set_line_join(LineJoinStyle::RoundJoin);
+            } else {
+                self.content.set_line_join(LineJoinStyle::MiterJoin);
+                self.content.set_miter_limit(style.miterlimit);
+            }
+            if coat.is_some() {
+                self.content.fill_nonzero_and_stroke();
+            } else {
+                self.content.stroke();
+            }
+        } else if coat.is_some() {
+            self.content.fill_nonzero();
+        }
+        Ok(())
+    }
+}
+
+fn opaque(what: &str, colour: Rgba) -> Result<(), String> {
+    if !colour.a.is_finite() || colour.a < 1.0 {
+        return Err(format!("PDF 写出端：{what}的透明度要第二步才做"));
+    }
+    Ok(())
+}
+
+fn components(colour: Rgba) -> Result<(f32, f32, f32), String> {
+    if !colour.r.is_finite() || !colour.g.is_finite() || !colour.b.is_finite() {
+        return Err("PDF 写出端：颜色不是有限数".to_string());
+    }
+    Ok((
+        colour.r.clamp(0.0, 1.0),
+        colour.g.clamp(0.0, 1.0),
+        colour.b.clamp(0.0, 1.0),
+    ))
+}
+
+fn check_paint(paint: &Option<Paint>) -> Result<(), String> {
+    match paint {
+        Some(Paint::Ball(_)) => {
+            Err("PDF 写出端还不支持 `ball` 填充（第二步再做）".to_string())
+        }
+        Some(Paint::Pattern { .. }) => {
+            Err("PDF 写出端还不支持 `pattern` 填充（第二步再做）".to_string())
+        }
+        Some(Paint::Fade(_)) => {
+            Err("PDF 写出端还不支持 `fade` 填充（第二步再做）".to_string())
+        }
+        _ => Ok(()),
+    }
+}
+
+fn style_of(item: &Item) -> Option<&Style> {
+    match item {
+        Item::Line { style, .. }
+        | Item::Curve { style, .. }
+        | Item::Arc { style, .. }
+        | Item::Wedge { style, .. }
+        | Item::Rect { style, .. }
+        | Item::Path { style, .. }
+        | Item::Circle { style, .. }
+        | Item::Ellipse { style, .. } => Some(style),
+        Item::Point { style, .. } => Some(style),
+        _ => None,
+    }
+}
+
+fn span(x: f32, width: f32, anchor: Anchor) -> (f32, f32) {
+    match anchor {
+        Anchor::West => (x, x + width),
+        Anchor::Center => (x - width * 0.5, x + width * 0.5),
+        Anchor::East => (x - width, x),
+    }
+}
+
+fn font_width(entry: &Entry, text: &str, size: f32) -> f32 {
+    if entry.courier.is_some() {
+        text.chars().count() as f32 * 0.6 * size
+    } else {
+        text.chars().map(|ch| entry.font.advance(ch)).sum::<f32>() * size
+    }
+}
+
+fn glyph_bytes(entry: &Entry, text: &str) -> Result<Vec<u8>, String> {
+    if entry.courier.is_some() {
+        let mut bytes = Vec::with_capacity(text.len());
+        for ch in text.chars() {
+            if !ch.is_ascii() {
+                return Err(format!("PDF 写出端：{}里没有字符 `{ch}`", entry.label));
+            }
+            bytes.push(ch as u8);
+        }
+        return Ok(bytes);
+    }
+    let Some(face) = entry.font.face() else {
+        return Err(format!("PDF 写出端：{}读不出字形", entry.label));
+    };
+    let mut bytes = Vec::with_capacity(text.len() * 2);
+    for ch in text.chars() {
+        let Some(gid) = face.glyph_index(ch) else {
+            return Err(format!("PDF 写出端：{}里没有字符 `{ch}`", entry.label));
+        };
+        bytes.extend_from_slice(&gid.0.to_be_bytes());
+    }
+    Ok(bytes)
+}
+
+struct Bounds {
+    min: P,
+    max: P,
+}
+
+fn bounds_of(path: &geom::Path) -> Result<Bounds, String> {
+    let mut min = P::new(f32::INFINITY, f32::INFINITY);
+    let mut max = P::new(f32::NEG_INFINITY, f32::NEG_INFINITY);
+    let mut add = |point: P| {
+        min.x = min.x.min(point.x);
+        min.y = min.y.min(point.y);
+        max.x = max.x.max(point.x);
+        max.y = max.y.max(point.y);
+    };
+    for segment in &path.segs {
+        match *segment {
+            Seg::Line { a, b } => {
+                add(a);
+                add(b);
+            }
+            Seg::Cubic { p0, c1, c2, p3 } => {
+                add(p0);
+                add(c1);
+                add(c2);
+                add(p3);
+            }
+            Seg::Arc { center, r, .. } => {
+                add(P::new(center.x - r, center.y - r));
+                add(P::new(center.x + r, center.y + r));
+            }
+        }
+    }
+    if !min.x.is_finite() || !max.x.is_finite() {
+        return Err("PDF 写出端：空的路径没有可填的范围".to_string());
+    }
+    Ok(Bounds { min, max })
+}

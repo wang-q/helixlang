@@ -16,6 +16,7 @@ pub mod math;
 pub mod newick;
 pub mod palette;
 pub mod parse;
+pub mod pdf;
 pub mod runs;
 pub mod shape;
 pub mod svg;
