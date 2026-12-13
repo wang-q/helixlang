@@ -1606,7 +1606,7 @@ circle (300, 80) r=40 text="q" labelmath=[name=la]north_west:"a,b" pin=[pinedge=
 | 一个颜色名 | 裸的调色板名或 `#rrggbb`，也可以写 `color=` | 这段字的墨（`[red]` 在这里写成 `[#ff0000]` 或 `[warm]`） |
 | `anchor=` | 十五个方位词（与 `anchor=` 同一张表） | 换掉"背对形状"那一边。手册的 `label={[below]180:…}` 是 `anchor=north`：字盒的顶贴在边框点上 |
 | `name=` | 标识 | 这段字的盒子进形状表，后面的语句能从 `(名字.方位)` 起笔 |
-| `pindistance=` | 数（仅 `pin`） | 这一支引脚自己的长度，换掉语句上的那个 |
+| `pindistance=` | 数（仅 `pin`） | 这一支引脚自己的长度，换掉语句上的那个；负数把字端移进形状 |
 | `pinedge=` | 一组键（仅 `pin`），`{stroke=… width=… arrow="…" shorten=… snake prelength=…}` | 那条细线的样子：墨、线宽、箭头；`shorten=` 从靠形状的那一头留出一段；`snake` 把线换成正弦波浪（TikZ 的 `decoration=snake`），`prelength=` 是非负的起头留直像素数 |
 | `draw` | 裸标志 | 给这段字画一圈框，TikZ 的 node `draw` |
 | `inset=` | 数 | 字与框之间留多少，默认三分之一字号（TikZ 的 `inner sep`） |
@@ -1614,7 +1614,7 @@ circle (300, 80) r=40 text="q" labelmath=[name=la]north_west:"a,b" pin=[pinedge=
 | `absolute` | 裸标志 | 位置的角度量在纸面上，不量在形状自己的框里 |
 
 - 括号里只收上面这九样。`pinedge=` 的那组键读的是线条的键（`stroke=` `width=` `arrow=`），
-  `shorten=` 是几何：从边框那一头留出多远，免得尖压在边框上。
+  `shorten=` 是几何：从边框那一头沿引脚方向移多远，正数向字端缩、负数移进形状。
 - `pinedge={snake}` 把那条细线换成一条正弦波浪：周期 10pt、振幅 2.5pt（PGF 的默认，
   按 `PT = 60×2.54/72.27` 折成像素），两端收回到直线上，箭头的尖与字的那一头都不动。
   `prelength=` 说起头多少像素仍是直线，不能为负；超过引脚长度时整条保持直线（手册第 252 页写

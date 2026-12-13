@@ -1006,7 +1006,8 @@ rect (150, 62) size=(210, 60) text="box" fill=neutral stroke=text_dim label=nort
 
 `pin=` 与 `label=` 同一个位置、同一段字，另画一条从边框到字的细线。线长由 `pindistance=`
 说，默认三个 x 高（`3ex`：字号 12 时 19.5，字号 36 时 58.6）；`labeldistance=` 是 `label=`
-那侧的对应键，默认 0，写个数就把字推出去，负数是往里挪。
+那侧的对应键，默认 0，写个数就把字推出去，负数是往里挪。`pindistance` 为负时，字端也移进
+形状。
 
 ```hxs
 rect (0, 0) (350, 165) fill=bg;
@@ -1039,8 +1040,8 @@ circle (250, 62) r=26 text="x" fill=neutral stroke=text_dim pinmath=north:"x_1" 
 （`pgfmanual-en-tikz-shapes.tex:2170`）。标注在 TikZ 里是又一个 node，所以它收的东西是一个
 node 的：一层墨（裸的调色板名或 `#rrggbb`，也可以写 `color=`）、自己的锚（`anchor=`，十五个
 方位词）、一个名字（`name=`，后面的语句能从 `(名字.方位)` 起笔）；引脚另收 `pinedistance=`
-与 `pinedge={…}`，后者是一组线的键——`stroke=`、`width=`、`arrow=`，另有 `shorten=` 从靠
-形状的那一头留出一段。
+与 `pinedge={…}`，后者是一组线的键——`stroke=`、`width=`、`arrow=`，另有 `shorten=` 控制靠
+形状那头的线起点：正数往字端缩，负数移进形状。
 
 ```hxs
 rect (0, 0) (340, 175) fill=bg;

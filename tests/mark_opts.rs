@@ -180,6 +180,25 @@ fn a_pin_distance_inside_the_bracket_is_that_pins_own() {
     assert_eq!(xs, [50.0, -70.0], "东边 20+30，西边 -20-50");
 }
 
+/// A negative pin distance places its word and line endpoint inside the shape.
+#[test]
+fn a_negative_pin_distance_moves_the_pin_inward() {
+    let fig = ok("circle (0, 0) r=20 pin=east:\"X\" pindistance=-5 stroke=none;");
+    let (pts, _) = &lines(&fig)[0];
+    assert_eq!(pts, &[P::new(20.0, 0.0), P::new(15.0, 0.0)]);
+    assert_eq!(texts(&fig)[0].0.x, 15.0);
+}
+
+/// A negative shortening amount starts the pin edge inside its shape.
+#[test]
+fn a_negative_pin_shorten_extends_the_edge_into_the_shape() {
+    let fig = ok(
+        "circle (0, 0) r=20 pin=[pinedge={shorten=-6}]east:\"X\" pindistance=40 stroke=none;",
+    );
+    let (pts, _) = &lines(&fig)[0];
+    assert_eq!(pts, &[P::new(14.0, 0.0), P::new(60.0, 0.0)]);
+}
+
 /// 标注是一段字，它自己是一个 node：形状自己转了，字仍站着。手册 251 页那张
 /// `[red]center:R` 里 `main node` 转了 90°、红 R 是正的，量过 PDF 的矢量。
 #[test]
