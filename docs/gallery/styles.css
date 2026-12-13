@@ -164,18 +164,14 @@ body::before {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
   color: var(--text);
   text-decoration: none;
   flex: 0 0 auto;
 }
 
-.brand-mark { color: var(--accent); }
-
 .brand-name {
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
+  font: 600 18px/1 var(--sans);
+  letter-spacing: -0.012em;
 }
 
 /* 主导航：下划线 tab。选中靠文字提亮 + 2px 指示条，不用胶囊填充，
@@ -1309,7 +1305,7 @@ html[data-theme="light"] .theme-btn .i-sun { display: none; }
   .tab, .chip { flex: 0 0 auto; }
 }
 
-/* 再窄的屏幕才收起品牌名，免得只剩一个叉号认不出站点 */
-@media (max-width: 640px) {
-  .brand-name { display: none; }
+/* 再窄的屏幕收起品牌，把位置让给四个导航项 */
+@media (max-width: 430px) {
+  .brand { display: none; }
 }
