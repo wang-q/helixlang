@@ -712,17 +712,43 @@ fn unparen(text: &str) -> &str {
 
 /// Where `word` stands on its own, if it does.
 fn find_word(text: &str, word: &str) -> Option<usize> {
-    let mut from = 0;
-    while let Some(at) = text[from..].find(word) {
-        let at = from + at;
+    let mut quoted = false;
+    let mut escaped = false;
+    let mut comment = false;
+    let mut chars = text.char_indices().peekable();
+    while let Some((at, ch)) = chars.next() {
+        if comment {
+            comment = ch != '\n';
+            continue;
+        }
+        if quoted {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                quoted = false;
+            }
+            continue;
+        }
+        if ch == '"' {
+            quoted = true;
+            continue;
+        }
+        if ch == '/' && chars.peek().is_some_and(|(_, next)| *next == '/') {
+            comment = true;
+            continue;
+        }
+        if !text[at..].starts_with(word) {
+            continue;
+        }
         let before = text[..at].chars().next_back();
         let after = text[at + word.len()..].chars().next();
-        let lone = before.is_none_or(char::is_whitespace)
-            && after.is_none_or(char::is_whitespace);
-        if lone {
+        if before.is_none_or(char::is_whitespace)
+            && after.is_none_or(char::is_whitespace)
+        {
             return Some(at);
         }
-        from = at + word.len();
     }
     None
 }

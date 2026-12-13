@@ -190,3 +190,18 @@ fn the_shape_of_the_statement_is_checked() {
     let message = err("each $x in (10, 20)\n  line (0, 0) (1, 1) stroke=text;");
     assert!(message.contains("{ … }"), "{message}");
 }
+
+#[test]
+fn each_in_strings_and_comments_is_not_a_loop() {
+    for src in [
+        r#"text (0, 0) "刻度是 each 展开的";"#,
+        "// each is only a comment\ntext (0, 0) \"x\";",
+    ] {
+        let fig = ok(src);
+        assert!(
+            fig.items
+                .iter()
+                .any(|item| matches!(item, Item::Text { .. }))
+        );
+    }
+}
