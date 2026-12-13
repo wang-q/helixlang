@@ -317,7 +317,7 @@ cargo run --bin hxs -- docs/tutorials/04-diagrams-as-simple-graphs.hxs -o out/04
 
 ## 10. 这一篇验证了什么
 
-- `fill=上..下` 真的画成渐变，两端各自是个颜色，转的是渐变不是形状（`tests/shade.rs` 十一条）。
+- `fill=上..下` 真的画成渐变，两端各自是个颜色，转的是渐变不是形状（`tests/shade.rs`）。
 - `face=serif` / `face=mono` 真的换字面，框的宽跟着变（`tests/cut.rs`）。
 - `mono` 与 `face=mono` 是同一份图（同上）。
 - 这张图的十三个箭头、四个圆、两个框、一个胶囊、三条环的高度（`tests/tutorials.rs`）。
