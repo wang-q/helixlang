@@ -1718,7 +1718,7 @@ text (…) $fills:label size=$( $bar_size * ( width( $fills:label, $bar_size ) +
 
 | 认 | 不认 |
 | --- | --- |
-| `\frac` `\sqrt` `^` `_`、`\sum` `\prod` 与上下限、`\left( \right)`、希腊字母、`\mathrm` `\mathit`、`\max` `\log`、`\bar` `\hat`、矩阵环境 | `\color`、字号命令、`\text{中文}`（数学字体没有汉字，认了就是方块）、`\\`、`\cr`、`aligned`、矩阵以外的环境、`\mathbb` `\mathcal`（字体子集里没有这个面就报错，不静默退成正体） |
+| `\frac` `\sqrt` `^` `_`、`\sum` `\prod` 与上下限、`\left( \right)`、希腊字母、`\mathrm` `\mathit` `\mathbb` `\mathcal`、`\max` `\log`、`\bar` `\hat`、矩阵环境 | `\color`、字号命令、`\text{中文}`（数学字体没有汉字，认了就是方块）、`\\`、`\cr`、`aligned`、矩阵以外的环境 |
 
 矩阵环境只认 `matrix`、`pmatrix`、`bmatrix`、`Bmatrix`、`vmatrix`、`Vmatrix`、`smallmatrix`，以及前六个名称的带星号变体。一条 `math` 里不换行，矩阵也只能写一行。
 
@@ -1750,7 +1750,8 @@ TeX 有两种公式：`$…$` 行内、`$$…$$` 独立。差别不在符号大�
 
 #### 失败怎么办
 
-公式排版在编译期失败时，`compile` 返回诊断，包含源码行列号与公式内的字节偏移。
+公式排版在编译期失败时，`compile` 返回包含源码行列号的诊断。引擎解析错误会带公式内的位置；
+禁用命令、环境或换行等语言校验错误说明原因，不保证包含公式内偏移。
 调用方负责展示诊断，不应把失败的公式替换为原文。库不提供窗口或 `rebuild` 接口。
 
 SVG 写出端重新生成公式片段时，目前失败会跳过该公式，没有返回诊断；这是已登记、
@@ -2826,7 +2827,7 @@ tree.hxs:3:22   未知的键 `widthq`，是不是 `width`？
 tree.hxs:7:1    不认识的语句 `node`
 tree.hxs:9:1    `line` 至少需要两个坐标，这里只有 1 个
 tree.hxs:12:11  样式 `a` 引用了自己
-tree.hxs:15:1   公式排版失败：ParseError { message: "Unexpected end of input in a macro argument", loc: Some(SourceLocation { start: 9, end: 9 }) }
+tree.hxs:15:1   公式排版失败：这个公式排不出来：ParseError at position 8: Unexpected end of input in a macro argument
 tree.hxs:16:1   公式排版失败：不许在公式里用 `\Huge`，它改的是盒子外的东西（颜色用 `color=`，字号用 `size=`）
 ```
 

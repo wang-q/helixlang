@@ -334,3 +334,24 @@ fn each_face_states_its_own_baseline() {
     // borrowing another face's.
     assert!(helixlang::math::vertical("Cjk-Regular").is_none());
 }
+
+#[test]
+fn special_alphabets_resolve_to_embedded_glyphs() {
+    for latex in [r"\mathbb{R}", r"\mathcal{F}"] {
+        let set = math::typeset(latex, 18.0, INK, MathStyle::Display).expect(latex);
+        let mut count = 0;
+        for part in &set.parts {
+            if let MathPart::Glyph { face, ch, .. } = part {
+                let bytes = math::font_bytes(face).expect("embedded math face");
+                let font = ttf_parser::Face::parse(&bytes, 0).expect("valid font");
+                assert!(font.glyph_index(*ch).is_some(), "{latex}: {face} {ch:?}");
+                count += 1;
+            }
+        }
+        assert!(count > 0, "{latex}");
+        let src = format!(r#"math (0, 0) "{latex}";"#);
+        let fig = helixlang::compile(&src).expect("formula compiles");
+        assert!(helixlang::pdf::to_pdf(&fig).is_ok(), "{latex}");
+        assert!(helixlang::svg::to_svg(&fig).contains("<path"), "{latex}");
+    }
+}
