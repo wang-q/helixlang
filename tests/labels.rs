@@ -266,6 +266,16 @@ fn center_writes_on_top_of_the_node() {
     assert!((pos.y - (40.0 + half(12.0))).abs() < 1e-3, "{}", pos.y);
 }
 
+#[test]
+fn a_center_pin_has_no_edge_to_draw() {
+    let fig = ok("circle (0, 0) r=20 pin=center:\"R\" pindistance=10 stroke=none;");
+    assert_eq!(lines(&fig), [vec![P::new(0.0, 0.0), P::new(0.0, 0.0)]]);
+    let (pos, anchor, text) = &texts(&fig)[0];
+    assert_eq!(text, "R");
+    assert_eq!(*anchor, Anchor::Center);
+    assert_eq!(*pos, P::new(0.0, half(12.0)));
+}
+
 /// 形状的字与它挂的标注同一副脸：`font=` `cut=` `color=` 一起过去。
 #[test]
 fn marks_take_the_shape_own_type() {

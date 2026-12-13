@@ -935,13 +935,15 @@ line (c.mid_east) (d.mid_west) stroke=match dash=2,2 width=1;
 手册把标注挂在 node 上（`label=`、`pin=`，`pgfmanual-en-tikz-shapes.tex:2133`），位置、距离、字
 都从 node 算。这里有两条路：形状语句上的 `label=` / `pin=`，或者另写一条 `text` 自己摆。
 键管两件事：算字的哪一边朝外，与这段字自己的样子（值前面那串方括号，见下面「标注自己的
-样子」）。位置在两种写法里是同一处，都是形状的边框。
+样子」）。角度与方位名在两种写法里指向同一处形状边界；`center` 指形状中心。
 
 ### 字自己朝外
 
 `label=<位置>:"<文字>"`，位置可以是任意有限角度（度，按 360° 周期计算），也可以是九个方位名。
 字的锚是背对形状的那一边：0° 用
 `west`、90° 用 `south`、45° 用 `south_west`。四段字于是各贴在圆外。
+`center` 把字放在形状中心；没有外向方向，所以 `labeldistance=` 与 `pindistance=` 都不产生位移，
+`pin=center` 的引线长度为零。
 
 ```hxs
 rect (0, 0) (300, 170) fill=bg;

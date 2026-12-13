@@ -732,8 +732,8 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `align` | `left` / `center` / `right` / `justify`（形状里的 `text=`）：几行字靠墨盒的哪一边；只有一行、又没写 `textwidth=` 时没有分别（三种边是同一个点）。`justify` 把除了段末行与 `\n` 断出来的行之外的每一行撑到列宽，撑开的是词间空档；一行字时它与 `left` 相同 | `center` |
 | `textwidth` | 正数（仅形状里的 `text=`，逻辑像素）：这一列排多宽，TikZ 的 `text width`。超出去就折行，框宽 = 它 + 两边各一份 `inset`；一个词比它宽时报错并给出它要多少 | 无（不写即按最宽的一行撑开） |
 | `textheight` / `textdepth` | 数（仅形状里的字，逻辑像素，不小于 0）：字盒的高与深，TikZ 的 `text height` / `text depth`。写下的数换掉量出来的那一份，框按新盒子加 `inset` 长，字坐在盒子的下沿；高换掉整块字的高度，行距不再另加；`minh=` 托的是框，两者取大的 | 无（不写即按排出来的量） |
-| `label` / `labelmath` | `[选项…]位置:"文字"`（仅 `rect` `circle` `ellipse`）：在边框外挂一段字，TikZ 的 `label=`。位置是任意有限角度（度，按 360° 周期计算）或九个方位名；不写是 `north`；字的锚自己朝外；`labelmath` 排的是公式；选项见 §2.5「标注自己的样子」 | 无 |
-| `pin` / `pinmath` | 同上（仅 `rect` `circle` `ellipse`）：另外画一条从边框到字的细线，TikZ 的 `pin=` | 无 |
+| `label` / `labelmath` | `[选项…]位置:"文字"`（仅 `rect` `circle` `ellipse`）：在边框外挂一段字，TikZ 的 `label=`；`center` 把字放在形状中心。位置是任意有限角度（度，按 360° 周期计算）或九个方位名；不写是 `north`；字的锚自己朝外；`labelmath` 排的是公式；选项见 §2.5「标注自己的样子」 | 无 |
+| `pin` / `pinmath` | 同上（仅 `rect` `circle` `ellipse`）：另外画一条从边框到字的细线，TikZ 的 `pin=`；`center` 把字放在形状中心，引线长度为零 | 无 |
 | `labeldistance` | 数：标注与边框之间再插多远，TikZ 的 `label distance`；负数往里 | `0` |
 | `pindistance` | 数：`pin` 那条细线多长，TikZ 的 `pin distance` | `3ex`（字号 12 时 19.5） |
 | `text` / `math` | 字符串（仅 `rect` `circle` `ellipse`）：形状里的字，**形状由它撑开**（§2.5「形状里的字」）；两个只能写一个 | 无 |
@@ -1584,7 +1584,8 @@ circle (300, 80) r=40 math="q_0" pin=60:"q" pinmath=east:"x_1" pindistance=30;
 - `label=north_east` 用的是框的**那个角**，`label=45` 用的是**射线从边上出去的地方**：椭圆和
   宽框上这是两处（`(b.north_east)` 与 `(b.45)` 一样的两处）。
 - `labeldistance=` 在边框与字之间再插一段（默认 `0`，字边贴着边框；负数往里挪）；
-  `pindistance=` 是那条细线的长度（默认 `3ex`，随字号走）。
+  `pindistance=` 是那条细线的长度（默认 `3ex`，随字号走）。位置为 `center` 时没有外向方向，
+  这两个距离键都不产生位移。
 - `pin` 的细线从边框量到字的那一边，颜色 `text_dim`、线宽是默认线宽。手册的 `every pin edge`
   是 `help lines`（灰、0.2pt），这里的灰是 `text_dim`，线宽不另设。
 - 标注与形状里的字同一副脸：`font=` `cut=` `face=` `color=` 一起过去。不改形状自己的尺寸。
