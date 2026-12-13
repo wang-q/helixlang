@@ -551,3 +551,16 @@ fn negative_size_floors_are_rejected() {
         );
     }
 }
+
+#[test]
+fn negative_written_box_dimensions_are_rejected_for_rect_and_ellipse() {
+    for source in [
+        "rect (0,0) size=(-1, 10);",
+        "rect (0,0) size=(10, -1);",
+        "ellipse (0,0) size=(-1, 10);",
+        "ellipse (0,0) size=(10, -1);",
+    ] {
+        let message = err(source);
+        assert!(message.contains("宽和高都要 ≥ 0"), "{message}");
+    }
+}
