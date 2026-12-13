@@ -146,6 +146,35 @@ fn arrows_on_open_paths_are_accepted() {
     ok("curve (0, 0) (0, 0) (100, 100) (0, 0) arrow=both stroke=text;");
 }
 
+#[test]
+fn an_arrow_that_cannot_fit_its_endpoint_segment_is_rejected() {
+    let src = "line (0, 0) (10, 0) arrow=\"-{Stealth[length=40, open]}\";";
+    let d = diags(src);
+    assert_eq!(d.len(), 1, "{src} → {d:?}");
+    assert!(d[0].msg.contains("终点段可裁"), "{}", d[0].msg);
+    assert_eq!(d[0].line, 1, "the diagnostic should point at the path");
+}
+
+#[test]
+fn a_polyline_arrow_can_cut_back_across_its_last_segment() {
+    let f = compile_ok(
+        "line (0, 0) (100, 0) (101, 0) arrow=\"-{Stealth[length=10, open]}\";",
+    );
+    let helixlang::Item::Line { pts, .. } = &f.items[0] else {
+        panic!("expected a polyline");
+    };
+    assert!(pts.last().unwrap().x < 100.0, "{pts:?}");
+}
+
+#[test]
+fn two_arrow_stacks_that_overlap_are_rejected() {
+    let d = diags(
+        "line (0, 0) (10, 0) arrow=\"Stealth[length=10, open]-Stealth[length=10, open]\";",
+    );
+    assert_eq!(d.len(), 1, "{d:?}");
+    assert!(d[0].msg.contains("路径长"), "{}", d[0].msg);
+}
+
 /// A cubic with `c1 == p0` and `p3 == p0` has length but no first derivative at
 /// its start. The head must point along `c2 - c1`; before that it collapsed onto
 /// its own tip, which `head_vectors` would divide by zero on.

@@ -375,6 +375,33 @@ pub fn length(path: &Path) -> f32 {
     total
 }
 
+/// How far an arrow can cut before the current shortening pass reaches an
+/// unsupported part of the path. A polyline or quick cut can cross segments;
+/// a curve-following cut stays within its endpoint curve.
+pub(crate) fn arrow_cut_limits(
+    path: &Path,
+    quick_start: bool,
+    quick_end: bool,
+    linear_path: bool,
+) -> (f32, f32) {
+    let limit = |seg: &Seg| match *seg {
+        Seg::Line { a, b } => dist(a, b),
+        Seg::Cubic { .. } | Seg::Arc { .. } => seg_length(seg),
+    };
+    let total = length(path);
+    let start = if quick_start || linear_path {
+        total
+    } else {
+        path.segs.first().map(limit).unwrap_or(0.0)
+    };
+    let end = if quick_end || linear_path {
+        total
+    } else {
+        path.segs.last().map(limit).unwrap_or(0.0)
+    };
+    (start, end)
+}
+
 /// Point and unit tangent at `t` in `0..=1` by arc length.
 ///
 /// `t` is clamped to the ends. `None` when `t` is not finite, the measured path

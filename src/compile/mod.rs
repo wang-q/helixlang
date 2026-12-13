@@ -4,9 +4,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::font::Font;
-use crate::ir::{Bounds, Figure, Item, P, Place};
+use crate::ir::{Arrow, Bounds, Figure, Item, P, Place};
 use crate::shape::{Shape, ShapeKind};
-use crate::{geom, parse, vars};
+use crate::{geom, parse, tips, vars};
 use parse::{Coord, Diag, Key, Stmt, Value};
 
 mod bounds;
@@ -1319,6 +1319,43 @@ impl Compiler {
             self.items.push(copy);
         }
         self.items.push(item);
+    }
+
+    /// Rejects arrow cuts that exceed an endpoint segment or overlap.
+    fn push_open_path(&mut self, item: Item, line: u32) {
+        if self.held.is_none()
+            && let Some(style) = item.style()
+            && style.arrow != crate::ir::Arrow::No
+            && let Some(path) = geom::resolve(&item)
+            && !path.closed
+        {
+            let length = geom::length(&path);
+            if length > 0.0 && style.heads_drawn(length) {
+                let (start, end) =
+                    tips::shortening(&style.heads, style.arrow, style.width);
+                let (start_limit, end_limit) = geom::arrow_cut_limits(
+                    &path,
+                    style.heads.cuts_quickly(Arrow::Start),
+                    style.heads.cuts_quickly(Arrow::End),
+                    matches!(&item, Item::Line { .. }),
+                );
+                if start > start_limit * 0.999
+                    || end > end_limit * 0.999
+                    || start + end > length
+                {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: format!(
+                            "箭头尖需要裁剪 {:.3} 像素；路径长 {:.3}，起点段可裁 {:.3}，终点段可裁 {:.3}，请缩短尖或加长端点段",
+                            start + end, length, start_limit, end_limit
+                        ),
+                    });
+                    return;
+                }
+            }
+        }
+        self.push(item);
     }
 
     /// Reports, unless this is the collect pass.

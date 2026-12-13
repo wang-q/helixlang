@@ -276,6 +276,7 @@ fn each_end_of_a_spline_answers_for_itself() {
     let Item::Path { subpaths, style } = &f.items[0] else {
         panic!("expected a path");
     };
+    let moved_start = subpaths[0].start;
     let segs = &subpaths[0].segs;
     assert!(style.heads.cuts_quickly(Arrow::Start));
     assert!(!style.heads.cuts_quickly(Arrow::End));
@@ -304,6 +305,17 @@ fn each_end_of_a_spline_answers_for_itself() {
     assert!(
         (c2.x - n2.x).abs() < 1e-3 && (c2.y - n2.y).abs() < 1e-3,
         "and its second one: {c2:?} vs {n2:?}"
+    );
+    let cut = style.heads.start[0].shorten(4.0);
+    let handle_len = n1.x.hypot(n1.y);
+    assert!(
+        close(
+            moved_start,
+            (n1.x / handle_len * cut, n1.y / handle_len * cut),
+            1e-2
+        ),
+        "quick follows the tangent beyond the first segment when needed: {:?}",
+        moved_start
     );
     // The last piece was reshaped by the end's curve-following cut.
     assert!(

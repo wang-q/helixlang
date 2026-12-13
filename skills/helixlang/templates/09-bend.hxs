@@ -1,4 +1,4 @@
-// 出处：docs/topics/arrows.md:541（图 tips-only）
+// 出处：docs/topics/arrows.md:545（图 tips-only）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 rect (0, 0) (300, 170) fill=bg;
 bend (40, 120) (240, 120) angle=30 stroke=accent width=2 arrow="-{Latex[open, length=24, bend]}";

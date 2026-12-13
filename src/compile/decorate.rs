@@ -273,13 +273,19 @@ pub(super) fn shortened(mut item: Item) -> Item {
     let quick_end = style.heads.cuts_quickly(Arrow::End);
     match &mut item {
         Item::Line { pts, .. } => {
-            let n = pts.len();
-            if n >= 2 {
-                if end > 0.0 {
-                    pts[n - 1] = towards(pts[n - 1], pts[n - 2], end);
+            if end > 0.0 {
+                let last = pts.len() - 1;
+                if quick_end {
+                    pts[last] = towards(pts[last], pts[last - 1], end);
+                } else {
+                    cut_polyline_end(pts, end);
                 }
-                if start > 0.0 {
+            }
+            if start > 0.0 {
+                if quick_start {
                     pts[0] = towards(pts[0], pts[1], start);
+                } else {
+                    cut_polyline_start(pts, start);
                 }
             }
         }
@@ -379,15 +385,43 @@ pub(super) fn seg_end(_from: &P, seg: &Seg) -> P {
     }
 }
 
-/// The point `d` along the way from `from` to `towards`, stopping short of it.
+/// The point `d` along the ray from `from` through `towards`.
 pub(super) fn towards(from: P, towards: P, d: f32) -> P {
     let (dx, dy) = (towards.x - from.x, towards.y - from.y);
     let len = dx.hypot(dy);
     if len < 1e-6 {
         return from;
     }
-    let d = d.min(len * 0.999);
     P::new(from.x + dx / len * d, from.y + dy / len * d)
+}
+
+/// Gives `d` pixels up from the end of a polyline, crossing whole segments as
+/// needed before moving the endpoint along its remaining segment.
+fn cut_polyline_end(pts: &mut Vec<P>, mut d: f32) {
+    while pts.len() > 2 {
+        let last = pts.len() - 1;
+        let len = (pts[last].x - pts[last - 1].x).hypot(pts[last].y - pts[last - 1].y);
+        if d < len {
+            break;
+        }
+        d -= len;
+        pts.pop();
+    }
+    let last = pts.len() - 1;
+    pts[last] = towards(pts[last], pts[last - 1], d);
+}
+
+/// The same at the start of a polyline.
+fn cut_polyline_start(pts: &mut Vec<P>, mut d: f32) {
+    while pts.len() > 2 {
+        let len = (pts[1].x - pts[0].x).hypot(pts[1].y - pts[0].y);
+        if d < len {
+            break;
+        }
+        d -= len;
+        pts.remove(0);
+    }
+    pts[0] = towards(pts[0], pts[1], d);
 }
 
 /// Pulls a path segment's end back by `d`, keeping its end tangent.

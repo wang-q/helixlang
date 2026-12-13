@@ -138,6 +138,17 @@ fn a_factor_turns_the_head_part_of_the_way() {
 }
 
 #[test]
+fn a_factor_outside_zero_to_one_extrapolates() {
+    let beyond = axis(&last_points(&svg_of(&quarter(120.0, ", flex=1.5"))));
+    let full = axis(&last_points(&svg_of(&quarter(120.0, ", flex"))));
+    assert!(
+        (beyond - full * 1.5).abs() < 0.1,
+        "flex=1.5 should extrapolate to {expected}°, it leans {beyond}°",
+        expected = full * 1.5
+    );
+}
+
+#[test]
 fn flex_prime_measures_to_the_back_of_the_tip() {
     // `flex'` puts the tip's backmost point on the curve instead of the visual
     // end, so it turns further: the whole `length` rather than `length − inset`.

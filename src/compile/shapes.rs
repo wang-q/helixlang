@@ -14,7 +14,7 @@ use super::{
     Compiler, carry_of, keyed_name, kind_word, line_gap, path_name, shape_word,
 };
 use crate::font::{Face, Font};
-use crate::ir::{Anchor, Arrow, Heads, Item, MathStyle, P, Rgba, Style};
+use crate::ir::{Anchor, Arrow, Heads, Item, MathStyle, P, Rgba, Style, TipMode};
 use crate::parse::{Coord, Diag, Leg, Stmt, Value};
 use crate::shape::{ShapeKind, poly};
 use crate::{geom, math, palette, parse, runs};
@@ -226,8 +226,31 @@ impl Compiler {
             });
             corner = Corners::All(0.0);
         }
-        let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let mut style = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
+        if wave.is_some() {
+            // The sampled snake still meets the chord tangentially at each end.
+            // Keep ordinary heads on that tangent when shortening its tiny end samples.
+            for end in [Arrow::Start, Arrow::End] {
+                let on = match end {
+                    Arrow::Start => matches!(style.arrow, Arrow::Start | Arrow::Both),
+                    Arrow::End => matches!(style.arrow, Arrow::End | Arrow::Both),
+                    _ => false,
+                };
+                let (tips, n) = style.heads.list(end, style.width);
+                if on
+                    && tips[..n]
+                        .iter()
+                        .all(|tip| matches!(tip.mode, TipMode::Quick))
+                {
+                    match end {
+                        Arrow::Start => style.heads.quick_start = true,
+                        Arrow::End => style.heads.quick_end = true,
+                        _ => unreachable!(),
+                    }
+                }
+            }
+        }
         let stepped = steps.iter().any(|step| *step != Leg::Line);
         // Both of these rebuild the path out of straight pieces they
         // count themselves, so a step that was told how to walk is not
@@ -272,7 +295,7 @@ impl Compiler {
             self.no_ends(&style, line, "闭合的 `line`");
         }
         self.carry = carry_of(&item);
-        self.push(item);
+        self.push_open_path(item, line);
     }
 
     pub(super) fn emit_curve(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -287,7 +310,7 @@ impl Compiler {
         self.report_leftovers(&keys);
         let item = self.curve_item(pts, &p, style);
         self.carry = carry_of(&item);
-        self.push(item);
+        self.push_open_path(item, line);
     }
 
     pub(super) fn emit_spline(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -310,7 +333,7 @@ impl Compiler {
             self.no_ends(&style, line, "闭合的 `spline`");
         }
         self.carry = carry_of(&item);
-        self.push(item);
+        self.push_open_path(item, line);
     }
 
     pub(super) fn emit_bend(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -371,7 +394,7 @@ impl Compiler {
             style,
         };
         self.carry = carry_of(&item);
-        self.push(item);
+        self.push_open_path(item, line);
     }
 
     pub(super) fn emit_parabola(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -409,7 +432,7 @@ impl Compiler {
         let (start, segs) = geom::parabola(a, b, apex);
         let item = Item::path(start, segs, false, style);
         self.carry = carry_of(&item);
-        self.push(item);
+        self.push_open_path(item, line);
     }
 
     pub(super) fn emit_brace(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -435,7 +458,7 @@ impl Compiler {
         let (start, segs) = geom::brace(a, b, *amp, *aspect, *mirror);
         let item = Item::path(start, segs, false, style);
         self.carry = carry_of(&item);
-        self.push(item);
+        self.push_open_path(item, line);
     }
 
     pub(super) fn emit_arc(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -502,7 +525,7 @@ impl Compiler {
             style,
         };
         self.carry = carry_of(&item);
-        self.push(item);
+        self.push_open_path(item, line);
     }
 
     pub(super) fn emit_wedge(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
