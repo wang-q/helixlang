@@ -167,6 +167,15 @@ fn words_come_in_one_kind() {
     );
 }
 
+#[test]
+fn shape_words_require_a_colour() {
+    let message = err("rect (0, 0) text=\"x\" color=none;\n");
+    assert!(message.contains("`color=none` 没有意思"), "{message}");
+
+    let message = err("circle (0, 0) split text=\"x\" lower=\"y\" lowercolor=none;\n");
+    assert!(message.contains("`lowercolor=none` 没有意思"), "{message}");
+}
+
 /// The frame's height is one run's ascent and descent, plus one line gap for
 /// every break. A `\n` written in a shape's `text=` is set the way a `text`
 /// statement sets it: the same two characters, the same 1.2 em between

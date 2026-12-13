@@ -52,7 +52,7 @@
 | `borderrotate` | 度（仅 `shape=` 是多边形的 `rect`）：边框自己转一个角，字留在原处，TikZ 的 `shape border rotate`。角在形状自己的框里量、绕中心转，与 `rotate=` 叠着走；盒子不变，转出去的边框可以越出盒子。盒子、圆与椭圆不收 | `0` | 729 |
 | `fit` | 裸标志（仅 `rect`、`ellipse` 与 `circle`）：后面的坐标是要围住的东西，不是角 | 不写即不围 | 730 |
 | `pad` | 数（仅 `fit`，逻辑像素）：框往四周推出去多少，可为负；不随 `scale=` 缩 | `0` | 731 |
-| `color` | 颜色（仅 `text` `math` `row`，以及形状里的字） | `text` | 732 |
+| `color` | 颜色（仅 `text` `math` `row` `tree`，以及形状里的字）：字要有颜色，不能写 `none` | `text` | 732 |
 | `bg` | 颜色或 `none`（仅 `text` `math`）：这一行字垫一块底色，压住它穿过的线；转过的字不收 | 不写即不垫 | 733 |
 | `inset` | 数：字到框边的距离，TikZ 的 `inner sep`。写在 `text` `math` 上要配 `bg=`，默认 `2`；写在形状上就是字到形状边框的距离，默认 `3` | 见左 | 734 |
 | `align` | `left` / `center` / `right` / `justify`（形状里的 `text=`）：几行字靠墨盒的哪一边；只有一行、又没写 `textwidth=` 时没有分别（三种边是同一个点）。`justify` 把除了段末行与 `\n` 断出来的行之外的每一行撑到列宽，撑开的是词间空档；一行字时它与 `left` 相同 | `center` | 735 |
@@ -65,7 +65,7 @@
 | `text` / `math` | 字符串（仅 `rect` `circle` `ellipse`）：形状里的字，**形状由它撑开**（§2.5「形状里的字」）；两个只能写一个 | 无 | 742 |
 | `split` | 裸标志（仅 `circle`）：把圆分成两半，上半段装 `text=` / `math=`、下半段装 `lower=` / `lowermath=`，TikZ 的 `circle split`；弦在正中，框按高的那半算（§2.5「拆开的圆」） | 不写即一个圆 | 743 |
 | `lower` / `lowermath` | 字符串（仅带 `split` 的 `circle`）：下半段的字，与 `text=` / `math=` 同一对读法 | 无（与 `split` 同写） | 744 |
-| `lowerfont` / `lowercut` / `lowerface` / `lowercolor` | 正数 / 切面 / 字面 / 颜色（仅带 `split` 的 `circle`）：下半段自己的字号、切面、字面与颜色，TikZ 的 `every lower node part`；不写就取上半段的 | 同上半段 | 745 |
+| `lowerfont` / `lowercut` / `lowerface` / `lowercolor` | 正数 / 切面 / 字面 / 颜色（仅带 `split` 的 `circle`）：下半段自己的字号、切面、字面与颜色；字要有颜色，不能写 `none`。TikZ 的 `every lower node part`；不写就取上半段的 | 同上半段 | 745 |
 | `font` | 正数（仅形状里的字）：字多大 | `12` | 746 |
 | `cut` | `plain` / `bold` / `italic` / `bold-italic`（仅形状里的 `text=`）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` | 747 |
 | `min` | 数（仅形状里的字）：框的两条轴各取的下限，必须 ≥ 0，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 | 748 |

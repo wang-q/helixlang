@@ -98,6 +98,12 @@ fn color_equals_is_the_same_ink() {
     assert_eq!(texts(&bare)[0], texts(&full)[0]);
 }
 
+#[test]
+fn a_shape_colour_for_marks_cannot_be_none() {
+    let message = err("circle (0, 0) r=20 color=none label=east:\"X\" stroke=none;");
+    assert!(message.contains("`color=none` 没有意思"), "{message}");
+}
+
 /// `anchor=` 换掉「背对形状」那一边：手册的 `label={[below]180:…}` 是 `anchor=north`。
 #[test]
 fn anchor_overrides_the_facing_side() {

@@ -179,6 +179,28 @@ impl Keys {
         let k = self.take(name)?;
         color_of(&k, diags)
     }
+    pub(super) fn ink_color(
+        &mut self,
+        name: &str,
+        default: Rgba,
+        diags: &mut Vec<Diag>,
+    ) -> Rgba {
+        let Some(k) = self.take(name) else {
+            return default;
+        };
+        match color_of(&k, diags) {
+            Some(Some(color)) => color,
+            Some(None) => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: format!("`{name}=none` 没有意思：字总要一个颜色"),
+                });
+                default
+            }
+            None => default,
+        }
+    }
     /// `face=` on the words inside a shape: which of the three faces sets them.
     ///
     /// TikZ says this in a style — `font=\itshape` for a box that quotes a book,

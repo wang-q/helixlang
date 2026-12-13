@@ -1036,7 +1036,7 @@ circle (250, 62) r=26 text="x" fill=neutral stroke=text_dim pinmath=north:"x_1" 
 </svg>
 <!-- /fig -->
 
-标注与形状里的字同一副脸：`font=` `cut=` `face=` `color=` 一起过去。
+标注与形状里的字同一副脸：`font=` `cut=` `face=` `color=` 一起过去。字要有颜色，不能写 `color=none`。
 
 ### 标注自己的样子
 

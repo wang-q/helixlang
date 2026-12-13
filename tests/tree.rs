@@ -289,6 +289,17 @@ fn tree_label_sizes_cannot_be_negative() {
 }
 
 #[test]
+fn tree_labels_require_a_colour() {
+    let message = helixlang::compile("tree (0, 0) \"(A:1,B:1);\" depth=100 color=none;")
+        .expect_err("树的标注不能用 none 当颜色")
+        .iter()
+        .map(|diag| diag.to_string())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(message.contains("`color=none` 没有意思"), "{message}");
+}
+
+#[test]
 fn tree_layout_distances_cannot_be_negative() {
     for key in ["gap", "depth"] {
         let source = if key == "gap" {

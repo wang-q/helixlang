@@ -147,6 +147,14 @@ fn the_one_end_word_a_line_of_type_answers() {
     assert!(said.contains("没有端点"), "{said}");
 }
 
+#[test]
+fn words_require_a_colour_instead_of_none() {
+    for src in lines("color=none") {
+        let said = message(&src);
+        assert!(said.contains("`color=none` 没有意思"), "{src}: {said}");
+    }
+}
+
 /// `bg=` 只有 `text` 与 `math` 有：`row` 写它是这一句不认这个键，不是"没有面"。
 #[test]
 fn bg_belongs_to_a_line_of_type_not_a_row() {

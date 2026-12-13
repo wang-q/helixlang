@@ -567,10 +567,7 @@ pub(super) fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Optio
         return None;
     }
     let size = keys.size("font", note).unwrap_or(12.0);
-    let color = keys
-        .color("color", note)
-        .flatten()
-        .unwrap_or(Rgba::rgb(0.95, 0.97, 1.0));
+    let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), note);
     let inset = keys.num("inset", note).unwrap_or(3.0);
     // TikZ's `text height` / `text depth`: the words' box written instead of
     // measured (`pgfmanual-en-tikz-shapes.tex:1143-1165`). `textwidth=` writes
@@ -650,10 +647,7 @@ pub(super) fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Optio
             size: keys.size("lowerfont", note).unwrap_or(look.size),
             cut: keys.cut_named("lowercut", note).unwrap_or(look.cut),
             face: keys.face_named("lowerface", note).unwrap_or(look.face),
-            color: keys
-                .color("lowercolor", note)
-                .flatten()
-                .unwrap_or(look.color),
+            color: keys.ink_color("lowercolor", look.color, note),
             ..look
         };
         Some(part_in(

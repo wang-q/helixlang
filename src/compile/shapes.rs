@@ -625,10 +625,13 @@ impl Compiler {
             size: keys.size("font", &mut self.diags).unwrap_or(12.0),
             face: keys.face(&mut self.diags),
             cut: keys.cut(&mut self.diags),
-            color: keys
-                .color("color", &mut self.diags)
-                .flatten()
-                .unwrap_or_else(palette::text),
+            color: if node.is_some() {
+                keys.color("color", &mut self.diags)
+                    .flatten()
+                    .unwrap_or_else(palette::text)
+            } else {
+                keys.ink_color("color", palette::text(), &mut self.diags)
+            },
             label_gap: 0.0,
             pin_gap: 0.0,
         };
@@ -863,10 +866,13 @@ impl Compiler {
             size: keys.size("font", &mut self.diags).unwrap_or(12.0),
             face: keys.face(&mut self.diags),
             cut: keys.cut(&mut self.diags),
-            color: keys
-                .color("color", &mut self.diags)
-                .flatten()
-                .unwrap_or_else(palette::text),
+            color: if node.is_some() {
+                keys.color("color", &mut self.diags)
+                    .flatten()
+                    .unwrap_or_else(palette::text)
+            } else {
+                keys.ink_color("color", palette::text(), &mut self.diags)
+            },
             label_gap: 0.0,
             pin_gap: 0.0,
         };
@@ -1026,10 +1032,13 @@ impl Compiler {
             size: keys.size("font", &mut self.diags).unwrap_or(12.0),
             face: keys.face(&mut self.diags),
             cut: keys.cut(&mut self.diags),
-            color: keys
-                .color("color", &mut self.diags)
-                .flatten()
-                .unwrap_or_else(palette::text),
+            color: if node.is_some() {
+                keys.color("color", &mut self.diags)
+                    .flatten()
+                    .unwrap_or_else(palette::text)
+            } else {
+                keys.ink_color("color", palette::text(), &mut self.diags)
+            },
             label_gap: 0.0,
             pin_gap: 0.0,
         };
@@ -1168,10 +1177,7 @@ impl Compiler {
         // `scale` moves the point the text sits on, never how big it is.
         let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
         let face = keys.face(&mut self.diags);
-        let color = keys
-            .color("color", &mut self.diags)
-            .flatten()
-            .unwrap_or(Rgba::rgb(0.95, 0.97, 1.0));
+        let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), &mut self.diags);
         let rotate = keys.num("rotate", &mut self.diags);
         let sloped = keys.flag("sloped", &mut self.diags);
         let upsidedown = keys.flag("upsidedown", &mut self.diags);
@@ -1399,10 +1405,7 @@ impl Compiler {
             valign = old;
         }
         let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
-        let color = keys
-            .color("color", &mut self.diags)
-            .flatten()
-            .unwrap_or(Rgba::rgb(0.95, 0.97, 1.0));
+        let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), &mut self.diags);
         let inline = keys.flag("inline", &mut self.diags);
         let display = keys.flag("display", &mut self.diags);
         // Same patch as `text`: a formula set over a grid needs its own
@@ -1499,10 +1502,7 @@ impl Compiler {
         // happen to stand in a line.
         let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
         let face = keys.face(&mut self.diags);
-        let color = keys
-            .color("color", &mut self.diags)
-            .flatten()
-            .unwrap_or(Rgba::rgb(0.95, 0.97, 1.0));
+        let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), &mut self.diags);
         let gap = keys.num("gap", &mut self.diags).unwrap_or(6.0);
         let style = self.resolve_words(&mut keys, "`row`");
         self.no_ends(&style, line, "`row`");
@@ -1617,10 +1617,7 @@ impl Compiler {
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
         self.no_ends(&style, line, "`tree`");
         let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
-        let color = keys
-            .color("color", &mut self.diags)
-            .flatten()
-            .unwrap_or(Rgba::rgb(0.95, 0.97, 1.0));
+        let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), &mut self.diags);
         let support = keys.nonnegative("support", &mut self.diags).unwrap_or(0.0);
         let gap = keys.nonnegative("gap", &mut self.diags).unwrap_or(40.0);
         let depth = keys.nonnegative("depth", &mut self.diags);
