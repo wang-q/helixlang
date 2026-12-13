@@ -141,6 +141,15 @@ fn a_written_radius_stays_exact_and_says_what_does_not_fit() {
 }
 
 #[test]
+fn a_circle_does_not_take_an_anchor_key() {
+    let message = err("circle (0, 0) r=40 anchor=north;\n");
+    assert!(
+        message.contains("`circle` 挂的是圆心"),
+        "圆的坐标就是圆心：{message}"
+    );
+}
+
+#[test]
 fn a_fitted_box_cannot_hold_words() {
     let message = err("rect (0, 0) (40, 40) name=a;\nrect fit (a) text=\"no\";\n");
     assert!(

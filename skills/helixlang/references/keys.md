@@ -46,7 +46,7 @@
 | `shadeangle` | 度（仅直坡：`fill=a..b` 或 `shading=axis`）：这层过渡朝哪边走，零度是上到下、`90` 是左到右，TikZ 的 `shading angle`。平涂、`radial` 与 `ball` 都没有方向可转，写了报错 | `0` | 720 |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写一列数，一个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` | 721 |
 | `opacity` | 数：小于 0 按 0、大于 1 按 1，其余保留 | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） | 722 |
-| `anchor` | 这个点指的是盒子的哪个点：`center` / `north` / `south` / `east` / `west` / 四个角，基线的三种 `base` / `base_west` / `base_east`，中线的三种 `mid` / `mid_west` / `mid_east`。`text` `math` 与 `rect` `ellipse` `circle` 都收这十五个，也读同一张表：两条线都是框里那行字的（没有字的框，这六个词就是中心与左右边） | `base_west`（形状是 `center`） | 723 |
+| `anchor` | 这个点指的是盒子的哪个点：`center` / `north` / `south` / `east` / `west` / 四个角，基线的三种 `base` / `base_west` / `base_east`，中线的三种 `mid` / `mid_west` / `mid_east`。`text`、`math` 收这十五个；`rect`、`ellipse` 在 `size=` 或字确定盒子时收这十五个，`fit` 不收。`circle` 的坐标固定指圆心，不收 `anchor=`；圆周上的点写 `(名字.方位)`（§2.4） | `base_west`（形状是 `center`） | 723 |
 | `size` | 非负数（仅 `text` `math` `row` 与 `tree`，字号；`text` / `math` / `row` 的 `0` 不输出，`tree` 的 `0` 不画叶名）；一个数或非负的 `(宽, 高)`（仅 `rect` `ellipse`，盒子的尺寸，`rect (点) size=…` 那一种写法） | `12`；`rect` `ellipse` 无 | 724 |
 | `shape` | `box` / `diamond` / `triangle` / `dart` / `trapezium`（仅 `rect`）：这个盒子的边框是哪一条。`box` 是四条边，四个多边形都按射线求方位、方位词落在边上；前三条内接在盒子里，梯形的上下边不同宽、下边伸到盒子外面（`size=` 给的是上边），它另有八个边角词；`corner=` 不收 | `box` | 725 |
 | `borderrotate` | 度（仅 `shape=` 是多边形的 `rect`）：边框自己转一个角，字留在原处，TikZ 的 `shape border rotate`。角在形状自己的框里量、绕中心转，与 `rotate=` 叠着走；盒子不变，转出去的边框可以越出盒子。盒子、圆与椭圆不收 | `0` | 726 |

@@ -720,7 +720,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `shadeangle` | 度（仅直坡：`fill=a..b` 或 `shading=axis`）：这层过渡朝哪边走，零度是上到下、`90` 是左到右，TikZ 的 `shading angle`。平涂、`radial` 与 `ball` 都没有方向可转，写了报错 | `0` |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写一列数，一个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` |
 | `opacity` | 数：小于 0 按 0、大于 1 按 1，其余保留 | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
-| `anchor` | 这个点指的是盒子的哪个点：`center` / `north` / `south` / `east` / `west` / 四个角，基线的三种 `base` / `base_west` / `base_east`，中线的三种 `mid` / `mid_west` / `mid_east`。`text` `math` 与 `rect` `ellipse` `circle` 都收这十五个，也读同一张表：两条线都是框里那行字的（没有字的框，这六个词就是中心与左右边） | `base_west`（形状是 `center`） |
+| `anchor` | 这个点指的是盒子的哪个点：`center` / `north` / `south` / `east` / `west` / 四个角，基线的三种 `base` / `base_west` / `base_east`，中线的三种 `mid` / `mid_west` / `mid_east`。`text`、`math` 收这十五个；`rect`、`ellipse` 在 `size=` 或字确定盒子时收这十五个，`fit` 不收。`circle` 的坐标固定指圆心，不收 `anchor=`；圆周上的点写 `(名字.方位)`（§2.4） | `base_west`（形状是 `center`） |
 | `size` | 非负数（仅 `text` `math` `row` 与 `tree`，字号；`text` / `math` / `row` 的 `0` 不输出，`tree` 的 `0` 不画叶名）；一个数或非负的 `(宽, 高)`（仅 `rect` `ellipse`，盒子的尺寸，`rect (点) size=…` 那一种写法） | `12`；`rect` `ellipse` 无 |
 | `shape` | `box` / `diamond` / `triangle` / `dart` / `trapezium`（仅 `rect`）：这个盒子的边框是哪一条。`box` 是四条边，四个多边形都按射线求方位、方位词落在边上；前三条内接在盒子里，梯形的上下边不同宽、下边伸到盒子外面（`size=` 给的是上边），它另有八个边角词；`corner=` 不收 | `box` |
 | `borderrotate` | 度（仅 `shape=` 是多边形的 `rect`）：边框自己转一个角，字留在原处，TikZ 的 `shape border rotate`。角在形状自己的框里量、绕中心转，与 `rotate=` 叠着走；盒子不变，转出去的边框可以越出盒子。盒子、圆与椭圆不收 | `0` |
@@ -1119,8 +1119,9 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
     射线与 `α² + β² = 1` 的解，闭式；45° 的两个分量都是 `rx·ry / √(rx² + ry²)`。
     它与 `north_east` 的分别是量哪条射线：这里按纸上的角度，角词朝外接盒的角；圆上两者
     重合，压扁的椭圆上分开。
-  - `anchor=` 与 `(名字.方位)` 取同一个点。所以 `ellipse (点) size=… anchor=north_east`
-    把曲线上的东北点放在那个坐标上，不是把外接盒的角放上去。
+  - 对 `rect` 与 `ellipse`，`anchor=` 与 `(名字.方位)` 取同一个点。所以
+    `ellipse (点) size=… anchor=north_east` 把曲线上的东北点放在那个坐标上，不是把外接盒的角
+    放上去。`circle` 的位置始终是圆心；要取圆周上的点，写 `(名字.方位)`。
   - **基线的三个落在框里那行字的基线上**：`base` 是中线上的那一点，`base_west` / `base_east`
     是压在这条基线上的左右两端。形状记着里面的字，所以量得出这条线；没有字的框没有基线，
     这三个词与 `center` / `west` / `east` 同一点（PGF 的 `coordinate` 形状也是这么答的，
@@ -1212,11 +1213,13 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
 
 #### 一个点指的是字盒的哪一边
 
-`anchor=` 收十五个词，与形状的、`(名字.north_east)` 的**同一张表**：`north` 是行盒的顶、
+`anchor=` 收十五个词；`text` 与 `math` 都收。`rect` 与 `ellipse` 在盒子由 `size=` 或字确定时
+也收，`fit` 不收。`circle` 的位置固定是圆心，不收 `anchor=`。这些词与形状坐标
+`(名字.north_east)` 使用**同一张表**：`north` 是行盒的顶、
 `south` 是底、`center` 是两维中心，四个角是两个方向的合成；`base` 是基线居中、
 `base_west` 与 `base_east` 是基线的两端；`mid` 是基线上面半个小写 `x` 那一条的中点，
 `mid_west` 与 `mid_east` 是它的两端。不写 `anchor=` 就是 `base_west`，点在基线的左端，
-与从前一样。这十五个词字与框都收，`base` 那三个与 `mid` 那三个都是框里那行字的线（§2.4），
+与从前一样。`base` 那三个与 `mid` 那三个在 `rect` 和 `ellipse` 上都是框里那行字的线（§2.4），
 所以一条链可以只写缝：`rect (a.base_east right 40) text="p" anchor=base_west` 两行字就
 落在一起。`mid` 差的是半个 `x`，比 `base` 高一点；字号一样的两行字挂在哪一条上都排得平，
 字号不同时 `base` 让底边对齐、`mid` 让 `x` 的中部对齐。

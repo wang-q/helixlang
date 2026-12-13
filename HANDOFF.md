@@ -2,6 +2,6 @@
 
 截至 2026-12-13。一致性审核仍在进行。
 
-本轮确认 `pinedge` 复用普通线条样式读取器，允许 `dash`、`cap` 等直接样式键，但内层不展开 `style=` 别名；文档和回归测试已覆盖。标注距离的负值和超长边界也已测试、说明。Rust 门槛、skill 检查与金样通过。
+本轮修正锚点说明：`circle` 的坐标是圆心，`anchor=` 不适用；形状坐标 `(名字.方位)` 仍提供十五个方位。规范已同步到 skill，新增了拒绝 `circle anchor=` 的测试。`cargo fmt`、`cargo clippy --all-targets`、`cargo test`、skill 抽取检查与 140 组 WASM 金样均通过。
 
-下一轮继续核对形状中文字键、尺寸与 anchor 的接受范围和冲突处理。
+下一轮继续核对 `rect`、`ellipse` 的尺寸、fit、字盒与锚点边界，以及节点和标签的键表。
