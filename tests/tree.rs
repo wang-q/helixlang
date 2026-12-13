@@ -271,6 +271,23 @@ fn what_a_tree_cannot_be_told_says_so() {
     assert!(mode[0].msg.contains("cladogram"), "{}", mode[0].msg);
 }
 
+#[test]
+fn tree_label_sizes_cannot_be_negative() {
+    for key in ["size", "support"] {
+        let source = format!("tree (0, 0) \"(A:1,B:1);\" depth=100 {key}=-1;");
+        let message = helixlang::compile(&source)
+            .expect_err("树的字号不能为负")
+            .iter()
+            .map(|diag| diag.to_string())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(
+            message.contains(&format!("`{key}=` 不能是负数")),
+            "{message}"
+        );
+    }
+}
+
 /// A lopsided tree, which is where "midpoint of the children" and "midpoint of
 /// the clade's extreme tips" stop agreeing.
 ///

@@ -1586,12 +1586,12 @@ impl Compiler {
         let mut keys = self.keys(keys.clone());
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
         self.no_ends(&style, line, "`tree`");
-        let size = keys.num("size", &mut self.diags).unwrap_or(12.0);
+        let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
         let color = keys
             .color("color", &mut self.diags)
             .flatten()
             .unwrap_or(Rgba::rgb(0.95, 0.97, 1.0));
-        let support = keys.num("support", &mut self.diags).unwrap_or(0.0);
+        let support = keys.nonnegative("support", &mut self.diags).unwrap_or(0.0);
         let gap = keys.num("gap", &mut self.diags).unwrap_or(40.0);
         let depth = keys.num("depth", &mut self.diags);
         let mode = keys.mode(&mut self.diags);
