@@ -505,6 +505,9 @@ impl Compiler {
                 if !(-1e-5..=1.0 + 1e-5).contains(&t) {
                     continue;
                 }
+                // Keep roundoff at a segment end, but return the point on the
+                // segment rather than the slightly out-of-range root.
+                let t = t.clamp(0.0, 1.0);
                 let p = P::new(a.x + t * ex, a.y + t * ey);
                 // A vertex joins two segments, and both find the same place.
                 if !spots
@@ -600,7 +603,19 @@ impl Compiler {
                 {
                     continue;
                 }
-                let p = P::new(a1.x + t * rx, a1.y + t * ry);
+                // Snap a tolerated endpoint overrun to that segment's end;
+                // when both roots are interior, average their roundoff.
+                let tc = t.clamp(0.0, 1.0);
+                let uc = u.clamp(0.0, 1.0);
+                let pa = P::new(a1.x + tc * rx, a1.y + tc * ry);
+                let pb = P::new(b1.x + uc * sx, b1.y + uc * sy);
+                let p = if tc != t {
+                    pa
+                } else if uc != u {
+                    pb
+                } else {
+                    P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0)
+                };
                 // A vertex joins two edges, and both find the same place.
                 if !spots
                     .iter()

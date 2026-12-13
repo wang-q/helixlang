@@ -272,6 +272,14 @@ fn a_vertex_on_the_rim_is_one_crossing() {
     assert!((g.x - 10.0).abs() < 1e-3 && g.y.abs() < 1e-3, "{g:?}");
 }
 
+#[test]
+fn a_near_endpoint_rim_crossing_snaps_to_the_segment() {
+    let fig = ok("circle (11.00005, 0) r=1 name=rim;\n\
+         line (0, 0) (10, 0) name=segment;\n\
+         meet (rim) (segment) name=cross;");
+    assert_eq!(at(&fig, "cross"), P::new(10.0, 0.0));
+}
+
 /// A closed stroke is a stroke like any other, and its closing edge is the last
 /// segment of it: a `meet` against a loop sees all three sides of this
 /// triangle, including the hypotenuse the statement never wrote out.
@@ -336,6 +344,14 @@ fn two_strokes_cross_where_their_pieces_cross() {
         (x.x - 50.0).abs() < 1e-3 && (x.y - 50.0).abs() < 1e-3,
         "{x:?}"
     );
+}
+
+#[test]
+fn a_near_endpoint_stroke_crossing_snaps_to_the_segment() {
+    let fig = ok("line (0, 0) (10, 0) name=a;\n\
+         line (10.00005, -1) (10.00005, 1) name=b;\n\
+         meet (a) (b) name=cross;");
+    assert_eq!(at(&fig, "cross"), P::new(10.0, 0.0));
 }
 
 /// The piece that was drawn is the piece that counts, the same as with a rim:
