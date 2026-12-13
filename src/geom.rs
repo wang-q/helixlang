@@ -938,6 +938,8 @@ pub enum NoWave {
     /// Every period must be positive: an amplitude or a wavelength of zero is
     /// the straight line, and saying so twice is not a decoration.
     NotAPositivePeriod,
+    /// An endpoint or parameter is not finite, or the generated points overflow.
+    NonFinite,
     /// A wavelength far short of the chord would sample millions of points.
     TooFine,
 }
@@ -953,11 +955,20 @@ pub enum NoWave {
 /// climbs from the chord to the first crest, the end state comes back down — so
 /// a head drawn here points along the chord instead of along a slope.
 pub fn wave(a: P, b: P, amplitude: f32, wavelength: f32) -> Result<Vec<P>, NoWave> {
+    if ![a.x, a.y, b.x, b.y, amplitude, wavelength]
+        .iter()
+        .all(|value| value.is_finite())
+    {
+        return Err(NoWave::NonFinite);
+    }
     if amplitude <= 0.0 || wavelength <= 0.0 {
         return Err(NoWave::NotAPositivePeriod);
     }
     let (dx, dy) = (b.x - a.x, b.y - a.y);
     let chord = (dx * dx + dy * dy).sqrt();
+    if !chord.is_finite() {
+        return Err(NoWave::NonFinite);
+    }
     if chord <= 0.0 {
         return Err(NoWave::NotAPositivePeriod);
     }
@@ -1002,6 +1013,12 @@ pub fn wave(a: P, b: P, amplitude: f32, wavelength: f32) -> Result<Vec<P>, NoWav
         };
         let off = amplitude * ramp * (std::f32::consts::TAU * s / wavelength).sin();
         out.push(P::new(a.x + ux * s + nx * off, a.y + uy * s + ny * off));
+    }
+    if out
+        .iter()
+        .any(|point| !point.x.is_finite() || !point.y.is_finite())
+    {
+        return Err(NoWave::NonFinite);
     }
     // Land exactly on the chord's two ends: the samples are floats, and the
     // last one is the point the next statement may name.

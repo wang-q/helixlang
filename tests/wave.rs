@@ -9,7 +9,7 @@
 //! 某个斜率为最大的零点；只有两点的开口线是"一段弦"，别的写法说出来而不是
 //! 画个近似。
 
-use helixlang::{Item, P, compile};
+use helixlang::{Item, P, compile, geom};
 
 fn ok(src: &str) -> helixlang::Figure {
     match compile(src) {
@@ -144,4 +144,20 @@ fn a_bend_cannot_take_one_yet() {
 fn a_wavelength_much_shorter_than_the_chord_is_refused() {
     let message = err("line (0, 0) (100, 0) wave=3,0.000001;\n");
     assert!(message.contains("太细"), "{message}");
+}
+
+#[test]
+fn the_geometry_api_rejects_non_finite_wave_inputs_and_results() {
+    for (a, b, amplitude, wavelength) in [
+        (P::new(0.0, 0.0), P::new(10.0, 0.0), f32::NAN, 2.0),
+        (P::new(0.0, 0.0), P::new(10.0, 0.0), 2.0, f32::INFINITY),
+        (P::new(f32::INFINITY, 0.0), P::new(10.0, 0.0), 2.0, 2.0),
+        (P::new(-f32::MAX, 0.0), P::new(f32::MAX, 0.0), 2.0, 2.0),
+        (P::new(0.0, f32::MAX), P::new(10.0, f32::MAX), f32::MAX, 2.0),
+    ] {
+        assert!(matches!(
+            geom::wave(a, b, amplitude, wavelength),
+            Err(geom::NoWave::NonFinite)
+        ));
+    }
 }

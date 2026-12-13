@@ -481,6 +481,15 @@ impl Compiler {
                 });
                 pts
             }
+            Err(geom::NoWave::NonFinite) => {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: "`wave=` 的端点、振幅、波长及计算结果都必须是有限数"
+                        .to_string(),
+                });
+                pts
+            }
             Err(geom::NoWave::TooFine) => {
                 self.diags.push(Diag {
                     line,
