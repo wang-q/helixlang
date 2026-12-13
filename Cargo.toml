@@ -13,8 +13,9 @@ keywords = ["svg", "graphics", "typesetting", "dsl"]
 categories = ["graphics", "text-processing"]
 # Two 5 MB wasm builds of this crate that live in the repository for other
 # readers: the agent skill (installed by copying its directory) and the
-# gallery's in-browser compiler. Neither belongs in the crate on crates.io.
-exclude = ["skills/", "docs/gallery/hxswasm.wasm"]
+# gallery's in-browser compiler. Neither belongs in the crate on crates.io,
+# and neither do the logo files (about 0.5 MB of SVG and PNG).
+exclude = ["skills/", "docs/gallery/hxswasm.wasm", "assets/logo/"]
 
 [features]
 default = ["cli"]

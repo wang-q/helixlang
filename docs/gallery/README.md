@@ -11,7 +11,8 @@
 
 纯静态：`index.html` / `styles.css` / `shell.js` / `theme.js` / `app.js` / `play.js` /
 `data.js` / `compare-data.js` / `compare.js` / `size-data.js` / `size.js` / `hxswasm.wasm` /
-`fonts/`（品牌字标一个 woff2，7 KB），没有框架、没有构建步骤、没有后端。
+`fonts/`（品牌字标一个 woff2，7 KB）/ `icons/`（浏览器标签图标，来自 `assets/logo/web/`），
+没有框架、没有构建步骤、没有后端。顶栏的标志直接内联在 `index.html` 里，来源见 `assets/logo/guidelines.md`。
 
 ## 本地看
 

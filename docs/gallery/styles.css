@@ -179,17 +179,12 @@ body::before {
   flex: 0 0 auto;
 }
 
-.brand-name {
-  font: 700 21px/1 "Chakra Petch", "Bahnschrift", var(--sans);
-  letter-spacing: -0.005em;
-  font-feature-settings: "kern" 1;
-}
-
-/* 字标分两段上色：Helix 走强调色，Lang 保持正文色。比整串单色更有标记性，
-   也不至于花——两段字重一致，只换颜色。 */
-.brand-name i {
-  font-style: normal;
-  color: var(--accent);
+/* 标志是 assets/logo/masters/helixlang-horizontal-small.svg 内联进来的：
+   helix 用 currentColor 跟着正文色走，lang 固定为 text_dim，图标方块自带颜色。 */
+.brand-logo {
+  display: block;
+  height: 26px;
+  width: auto;
 }
 
 /* 主导航：下划线 tab。选中靠文字提亮 + 2px 指示条，不用胶囊填充，

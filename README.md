@@ -1,4 +1,11 @@
 <p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/masters/helixlang-horizontal-dark.svg">
+    <img src="assets/logo/masters/helixlang-horizontal.svg" width="360" alt="HelixLang logo: an hx icon beside the word helixlang, whose x is two strands crossing, one under the other.">
+  </picture>
+</p>
+
+<p align="center">
   <img src="assets/readme/hero.svg" width="100%" alt="HelixLang: describe a figure in a few lines of text and get an SVG with typeset math, no TeX. Beside the title, five lines of .hxs source and the unit-circle figure they draw.">
 </p>
 
