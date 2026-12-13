@@ -1274,7 +1274,9 @@ impl Compiler {
         } else {
             xf.degrees()
         };
-        if let Some(bg) = bg {
+        if size > 0.0
+            && let Some(bg) = bg
+        {
             let widths = self.line_widths(&lines, face, size, font);
             self.backdrop(
                 pos,
@@ -1296,6 +1298,9 @@ impl Compiler {
                 Some(ink) => ink,
                 None => return,
             };
+            if size == 0.0 {
+                return;
+            }
             self.push(Item::Text {
                 pos,
                 anchor,
@@ -1342,7 +1347,7 @@ impl Compiler {
                     &run.text[..run.text.len() - run.text.trim_start().len()],
                     size,
                 );
-                if !words.is_empty() {
+                if !words.is_empty() && size > 0.0 {
                     // A run starts on a whole pixel. Glyph origins are
                     // rounded to the pixel grid by whoever draws the
                     // text, and a run that starts at 513.76 rounds every
@@ -1429,7 +1434,9 @@ impl Compiler {
                             half_ex(Face::Ui, font, size),
                         ),
                 );
-                if let Some(bg) = bg {
+                if size > 0.0
+                    && let Some(bg) = bg
+                {
                     self.backdrop(
                         pos,
                         Patch {
@@ -1443,6 +1450,9 @@ impl Compiler {
                         },
                         line,
                     );
+                }
+                if size == 0.0 {
+                    return;
                 }
                 self.push(Item::Math {
                     pos,

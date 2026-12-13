@@ -1575,7 +1575,7 @@ fn a_zero_size_text_is_not_written() {
     let fig = ok(
         "let wide = 0;\ntext (0, 0) \"A1 860\" size=$( 15 * $wide );\nrect (0, 0) (10, 10) fill=accent;",
     );
-    assert_eq!(fig.items.len(), 2, "IR 里两条都在，宽为零而已");
+    assert_eq!(fig.items.len(), 1, "零号字不留在 IR 里");
     let svg = helixlang::svg::to_svg(&fig);
     assert!(!svg.contains("<text"), "{svg}");
     assert!(svg.contains("<rect"), "别的照写：{svg}");
