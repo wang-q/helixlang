@@ -27,6 +27,24 @@ fn close(a: f32, b: f32) -> bool {
     (a - b).abs() < 1e-3
 }
 
+#[test]
+fn an_unrepresentable_page_extent_is_rejected() {
+    let source = "line (-300000000000000000000000000000000000000, 0) \
+                 (300000000000000000000000000000000000000, 0);";
+    let message = match compile(source) {
+        Ok(_) => panic!("包围盒宽度溢出时应该报错"),
+        Err(diags) => diags
+            .iter()
+            .map(|diag| diag.to_string())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    };
+    assert!(
+        message.contains("包围盒坐标或宽高超出有限数值范围"),
+        "{message}"
+    );
+}
+
 /// The four numbers of the figure's box, for a readable failure.
 fn box_of(fig: &helixlang::Figure) -> (f32, f32, f32, f32) {
     (

@@ -1602,6 +1602,16 @@ impl Bounds {
         (self.max.x - self.min.x, self.max.y - self.min.y)
     }
 
+    /// Whether both corners and the resulting width and height are finite.
+    pub fn is_finite(&self) -> bool {
+        let (width, height) = self.size();
+        [
+            self.min.x, self.min.y, self.max.x, self.max.y, width, height,
+        ]
+        .iter()
+        .all(|value| value.is_finite())
+    }
+
     /// Grows the bounds by `pad` on every side: how far a stroke's ink reaches
     /// outside the geometry it was drawn on.
     pub fn grow(self, pad: f32) -> Self {

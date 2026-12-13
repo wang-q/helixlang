@@ -71,6 +71,13 @@ pub fn compile_with_font(
     compiler.emit_all(&stmts, Xf::IDENTITY, font);
     compiler.close_clips();
     let bounds = compiler.frame_bounds(font);
+    if compiler.diags.is_empty() && !bounds.is_finite() {
+        compiler.diags.push(Diag {
+            line: stmts.last().map(Stmt::line).unwrap_or(1),
+            col: 1,
+            msg: "图的包围盒坐标或宽高超出有限数值范围".into(),
+        });
+    }
     if !compiler.diags.is_empty() {
         return Err(remap(compiler.diags, &map));
     }
