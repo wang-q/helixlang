@@ -67,7 +67,7 @@
 
 **当前状态**：活跃开发 | **主要语言**：Rust（无 `unsafe`）
 
-HelixLang：`.hxs` 声明式作图语言 → IR → SVG / HTML。几何、字宽、行的摆放都来自文件自己的 `let` 与调用方传入的数据；crate 不认识任何应用层，也没有窗口与 GPU。
+HelixLang：`.hxs` 声明式作图语言 → IR → SVG、HTML 或直接写出的 PDF。三个写出端都读同一份 IR。几何、字宽、行的摆放都来自文件自己的 `let` 与调用方传入的数据；crate 不认识任何应用层，也没有窗口与 GPU。
 
 - 公式经 `math` 语句交给 ratex 引擎，排成路径，不依赖 TeX / KaTeX / 网页字体。
 - 字宽从 TTF 的 `head` / `hhea` / `cmap` / `hmtx` 里量，不模拟 kerning；找不到的字按 1em 估（ascii 0.55）。
@@ -124,7 +124,8 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 - `src/vars.rs`：`$name` 变量。
 - `src/palette.rs`：颜色名。
 - `src/units.rs`：一像素有多长：厘米六十、点二点一一、毫米六（`PT` 与 `MM`）。
-- `src/svg.rs`：写出端。
+- `src/svg.rs`：SVG 与 HTML 写出端。
+- `src/pdf.rs`：直接从 IR 写出 PDF。
 - `src/bin/hxs.rs`：命令行。
 - `tests/`：每条能力一个文件；`tests/topics.rs` 与 `tests/tutorials.rs` 管文档里的图。
 - `tools/`：出图与核对脚本（`preview.py`、`svg2png.py`、`svg2pdf.py`、`manual.py`，共用模块 `figures.py`、`shot.py`、`resvg.py`、`svgpdf.py`、`paper.py`）。

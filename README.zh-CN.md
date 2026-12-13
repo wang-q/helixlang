@@ -290,7 +290,7 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 <details>
 <summary>源码、例子、测试与工具</summary>
 
-- `src/parse.rs`：DSL 解析器；`src/vars.rs`：`$( … )` 算式与句中的变量；`src/compile/`：生成 IR；`src/svg.rs`：写出端。
+- `src/parse.rs`：DSL 解析器；`src/vars.rs`：`$( … )` 算式与句中的变量；`src/compile/`：生成 IR；`src/svg.rs`：SVG 与 HTML 写出端；`src/pdf.rs`：直接从 IR 写 PDF。
 - `src/math.rs`：经 ratex 排公式；`src/newick.rs` / `src/tree.rs`：树与树的布局；`src/geom.rs`：路径与箭头；`src/table.rs`：`--data` 背后的 TSV 读取。
 - `figures/*.hxs`：示例（`coverage.hxs` 读 `coverage.tsv`）；`tests/golden/*.svg`：布局与写出端的逐字节基线。
 - `tools/svg2png.py`：经无头浏览器把图出成 PNG；`tools/svg2pdf.py`：同一张图出成 PDF；`tools/preview.py`：把一页专题的图摆在一张纸上；`tools/manual.py`：渲染 TikZ 手册的一页作对照（它读 `ref/` 下的手册，本仓库不带）；`tools/figures.py`、`tools/shot.py`、`tools/resvg.py` 与 `tools/svgpdf.py` 是它们共用的模块；`tools/make_font_subset.py`：重切内置字体；`tools/svg-pdf/`：krilla 写出端，一个单独的 crate。

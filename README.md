@@ -407,7 +407,8 @@ Chinese characters in such a run stay in the upright family. Licences:
 <summary>Source, examples, tests and tools</summary>
 
 - `src/parse.rs` — the DSL parser, `src/vars.rs` — `$( … )` arithmetic and
-  sentence holes, `src/compile/` — IR building, `src/svg.rs` — the writer.
+  sentence holes, `src/compile/` — IR building, `src/svg.rs` — SVG and HTML,
+  `src/pdf.rs` — PDF.
 - `src/math.rs` — formulas through ratex; `src/newick.rs` / `src/tree.rs` —
   trees and their layout; `src/geom.rs` — paths and arrows; `src/table.rs` —
   the TSV reader behind `--data`.
