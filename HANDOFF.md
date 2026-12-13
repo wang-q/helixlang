@@ -2,6 +2,6 @@
 
 截至 2026-12-13。一致性审核仍在进行。
 
-根目录 AGENTS 与双语 README 的输出架构现已列齐 SVG/HTML、直接 PDF 和 `src/pdf.rs`；TikZ/CeTZ 规模快照、专题 README 回归与数学环境边界也已同步实现。
+根目录 AGENTS、双语 README 与 TikZ/CeTZ 对照现已一致说明 SVG/HTML 和直接 PDF 共用 IR、由各自写出端处理；快照版本与规模也已更新。
 
 公式环境与专题 README 针对测试通过；此前全量测试、skill 自测及 140 组 wasm 金样通过。提交前重跑全量门槛。下一轮继续查规范与用户指南里的边界和示例。
