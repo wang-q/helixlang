@@ -1072,8 +1072,8 @@ circle (255, 92) r=30 text="q" fill=neutral stroke=text_dim pin=[pinedge={stroke
 那支引脚的线是 `warm`、四个像素宽，北边那支仍是默认的灰细线：`pinedge=` 只管写它的那一支。
 
 引脚那条细线还能写成波浪：`pinedge={snake prelength=…}` 把直线换成正弦，周期 10pt、振幅
-2.5pt（PGF 的 `snake` 初值），`prelength=` 是起头留直的像素数（手册第 252 页写 `pre length=4pt`，
-约 8.44）。三条引脚各写一遍，尖仍落在边框那一头：
+2.5pt（PGF 的 `snake` 初值），`prelength=` 是起头留直的非负像素数；超过引脚长度时整条保持直线
+（手册第 252 页写 `pre length=4pt`，约 8.44）。三条引脚各写一遍，尖仍落在边框那一头：
 
 ```hxs
 rect (0, 0) (210, 155) fill=bg;

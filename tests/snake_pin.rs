@@ -121,6 +121,18 @@ fn snake_without_a_lead_starts_the_wave_at_the_border() {
     assert!(pts.iter().any(|p| p.y < -0.8 * AMP));
 }
 
+/// A lead at least as long as the pin uses the whole segment, leaving no wave.
+#[test]
+fn a_snake_lead_longer_than_the_pin_keeps_the_line_straight() {
+    let fig = ok(
+        "circle (0, 0) r=20 pindistance=40 pin=[pinedge={snake prelength=60}]east:\"X\" stroke=none;",
+    );
+    let pts = &lines(&fig)[0].0;
+    assert_eq!(pts.first(), Some(&P::new(20.0, 0.0)));
+    assert_eq!(pts.last(), Some(&P::new(60.0, 0.0)));
+    assert!(pts.iter().all(|p| (p.y - 0.0).abs() < 1e-4), "{pts:?}");
+}
+
 /// 蛇形和箭头、裁边能一起写：尖在靠形状那一头，裁边仍从那头量，
 /// 波形的两端钉死在裁过的起点与字那一端。
 #[test]

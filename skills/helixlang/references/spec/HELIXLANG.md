@@ -1617,8 +1617,9 @@ circle (300, 80) r=40 text="q" labelmath=[name=la]north_west:"a,b" pin=[pinedge=
   `shorten=` 是几何：从边框那一头留出多远，免得尖压在边框上。
 - `pinedge={snake}` 把那条细线换成一条正弦波浪：周期 10pt、振幅 2.5pt（PGF 的默认，
   按 `PT = 60×2.54/72.27` 折成像素），两端收回到直线上，箭头的尖与字的那一头都不动。
-  `prelength=` 说起头多少像素仍是直线，不能为负（手册第 252 页写 `pre length=4pt`，约 8.44 像素）；
-  不写是 0，整条线都起波，单写 `prelength` 不写 `snake` 报错。`every pin edge` 那层默认样式
+  `prelength=` 说起头多少像素仍是直线，不能为负；超过引脚长度时整条保持直线（手册第 252 页写
+  `pre length=4pt`，约 8.44 像素）。不写是 0，整条线都起波，单写 `prelength` 不写 `snake` 报错。
+  `every pin edge` 那层默认样式
   不收，要把三条引脚都画成波浪，就每条各写一遍 `pinedge={snake …}`。
 - `draw` 的框与字同一个墨：`[#ff0000 draw]` 两样都红（TikZ 的 `[red,draw]`）。写了 `draw`，
   字往里让一个 `inset`，框的近边才落在边框点上——TikZ 挂的是框，不是字。`name=` 因此读到整个
