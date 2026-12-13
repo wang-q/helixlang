@@ -181,6 +181,14 @@ fn a_grid_refuses_a_phase_it_does_not_know() {
 #[test]
 fn a_grid_has_no_face_and_no_name() {
     assert!(err("grid (0,0) (10,10) step=5 fill=warm;").contains("可填的面"));
+    assert!(
+        err("grid (0,0) (10,10) step=5 fillrule=evenodd;")
+            .contains("没有可按 `fillrule=` 计数的面")
+    );
+    assert!(
+        err("style rule=fillrule=evenodd; grid (0,0) (10,10) step=5 style=rule;")
+            .contains("没有可按 `fillrule=` 计数的面")
+    );
     assert!(err("grid (0,0) (10,10) step=5 name=g;").contains("路径名"));
     assert!(err("grid (0,0) (10,10) step=5 arrow=end;").contains("箭头"));
 }

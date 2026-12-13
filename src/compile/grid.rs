@@ -44,6 +44,13 @@ impl Compiler {
                 msg: "`grid` 是一组线，没有可填的面；要底色另写一条 `rect`".into(),
             });
         }
+        while let Some(k) = keys.take("fillrule") {
+            self.diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`grid` 是一组开放线段，没有可按 `fillrule=` 计数的面".into(),
+            });
+        }
         while let Some(k) = keys.take("name") {
             self.diags.push(Diag {
                 line: k.line,
