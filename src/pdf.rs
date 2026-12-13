@@ -1528,22 +1528,29 @@ impl Ctx<'_> {
         let (x0, x1) = span(pos.x, width, anchor);
         let baseline = P::new(x0, pos.y);
         let (bx, by) = self.xy(baseline)?;
+        // The run turns about the middle of its own line box, the same pivot
+        // `src/svg.rs` rotates about; a face's box is not always the figure
+        // font's (mono is Courier's, serif its own file).
         let pivot = P::new(
             (x0 + x1) * 0.5,
-            pos.y + self.fonts.figure_font.half() * size,
+            pos.y + face.half(&self.fonts.figure_font) * size,
         );
         let (px, py) = self.xy(pivot)?;
         let matrix = if rotate == 0.0 {
             [1.0, 0.0, 0.0, 1.0, bx, by]
         } else {
             let (sin, cos) = rotate.to_radians().sin_cos();
+            // The glyph origin, turned about the pivot: `p + R(b - p)`. Rotating
+            // the text frame at the origin and then adding `b` would move the
+            // run by `(I - R)b` as well.
+            let (dx, dy) = (bx - px, by - py);
             [
                 cos,
                 sin,
                 -sin,
                 cos,
-                px - cos * px + sin * py + bx,
-                py - sin * px - cos * py + by,
+                px + cos * dx - sin * dy,
+                py + sin * dx + cos * dy,
             ]
         };
         let glyphs = glyph_bytes(entry, text)?;

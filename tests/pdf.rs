@@ -79,6 +79,71 @@ fn the_page_is_as_big_as_the_picture() {
     assert!((box_[3] - height * PT).abs() < 0.01, "高：{box_:?}");
 }
 
+/// The number in one `name="…"` attribute of an SVG line.
+fn attr(line: &str, name: &str) -> f32 {
+    let start = line
+        .find(&format!("{name}=\""))
+        .unwrap_or_else(|| panic!("这一行没有 {name}：{line}"))
+        + name.len()
+        + 2;
+    let rest = &line[start..];
+    let end = rest.find('"').expect("属性要收尾");
+    rest[..end].parse().expect("属性里是数")
+}
+
+#[test]
+fn a_turned_run_lands_where_the_svg_puts_it() {
+    // The two writers rotate about the middle of the run's own box. The PDF
+    // used to turn the frame at the baseline origin and then add that origin
+    // again, which moved a turned run by `(I - R)b`; the pivot also took the
+    // figure font's box for every face.
+    for src in [
+        r#"text (30, 30) "abc" size=10 rotate=30;"#,
+        r#"text (30, 30) "abc" size=10 rotate=30 face=mono;"#,
+        r#"text (30, 30) "abc" size=10 rotate=30 face=serif;"#,
+    ] {
+        let figure = figure(src);
+        let out = pdf::to_pdf(&figure).expect("PDF 应当能写出");
+        let text = String::from_utf8_lossy(&out);
+        let end = text.find(" Tm").expect("文字要有 Tm");
+        let bt = text[..end].rfind("BT").expect("文字要有 BT") + 2;
+        let nums: Vec<f32> = text[bt..end]
+            .split_whitespace()
+            .filter_map(|v| v.parse().ok())
+            .collect();
+        let tm = &nums[nums.len() - 6..];
+
+        let svg = helixlang::svg::to_svg(&figure);
+        let line = svg
+            .lines()
+            .find(|line| line.starts_with("<text"))
+            .expect("SVG 里要有一行字");
+        let (x, y) = (attr(line, "x"), attr(line, "y"));
+        let turn = line.find("rotate(").expect("SVG 要写 rotate") + "rotate(".len();
+        let rest = &line[turn..];
+        let close = rest.find(')').expect("rotate 要收尾");
+        let v: Vec<f32> = rest[..close]
+            .split_whitespace()
+            .map(|v| v.parse().expect("rotate 里是数"))
+            .collect();
+        let (angle, cx, cy) = (v[0], v[1], v[2]);
+        let rad = angle.to_radians();
+        let (dx, dy) = (x - cx, y - cy);
+        let (sx, sy) = (
+            cx + dx * rad.cos() - dy * rad.sin(),
+            cy + dx * rad.sin() + dy * rad.cos(),
+        );
+        assert!(
+            (tm[4] - sx).abs() < 0.05 && (tm[5] + sy).abs() < 0.05,
+            "{src}: PDF 的起点 ({}, {})，SVG 算出来 ({}, {})",
+            tm[4],
+            tm[5],
+            sx,
+            -sy
+        );
+    }
+}
+
 #[test]
 fn the_faces_a_page_used_are_inside_it() {
     let src = fs::read_to_string("figures/tree.hxs").expect("读 figures/tree.hxs");

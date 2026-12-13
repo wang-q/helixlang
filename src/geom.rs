@@ -636,7 +636,10 @@ pub fn arc_cubics(center: P, r: f32, from: f32, sweep: f32) -> Vec<(P, P, P, P)>
     }
     let steps = ((sweep.abs() / 90.0).ceil() as usize).max(1);
     let step = sweep / steps as f32;
-    let handle = (4.0 / 3.0) * (step.to_radians() / 4.0).tan() * r;
+    // A handle is a length; the way the piece turns is `sign`, applied to the
+    // tangent below. Taking the sign into the handle too would flip a
+    // clockwise piece's control points into the other quadrant.
+    let handle = (4.0 / 3.0) * (step.abs().to_radians() / 4.0).tan() * r;
     let sign = step.signum();
     let mut out = Vec::with_capacity(steps);
     for i in 0..steps {

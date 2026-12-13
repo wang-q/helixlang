@@ -176,6 +176,27 @@ fn an_arc_with_to_below_from_runs_the_other_way() {
 }
 
 #[test]
+fn a_clockwise_arc_keeps_its_cubic_handles_in_its_own_quadrant() {
+    // `180 → 90` is a quarter clockwise. Both handles lean into that quarter:
+    // the first goes up from `(-100, 0)`, the second comes in from the right.
+    // Using a signed handle as well as a signed tangent put them in the
+    // opposite quadrant, which flipped the bend without moving its ends.
+    let cubics = geom::arc_cubics(P::new(0.0, 0.0), 100.0, 180.0, -90.0);
+    assert_eq!(cubics.len(), 1);
+    let (p0, c1, c2, p3) = cubics[0];
+    assert!(close_p(p0, P::new(-100.0, 0.0), 1e-3));
+    assert!(close_p(p3, P::new(0.0, 100.0), 1e-3));
+    let k = (4.0 / 3.0) * (std::f32::consts::FRAC_PI_8).tan() * 100.0;
+    assert!(close_p(c1, P::new(-100.0, k), 1e-2), "{c1:?}");
+    assert!(close_p(c2, P::new(-k, 100.0), 1e-2), "{c2:?}");
+    let mid = P::new(
+        (p0.x + 3.0 * c1.x + 3.0 * c2.x + p3.x) / 8.0,
+        (p0.y + 3.0 * c1.y + 3.0 * c2.y + p3.y) / 8.0,
+    );
+    assert!(close_p(mid, P::new(-70.710_68, 70.710_68), 0.3), "{mid:?}");
+}
+
+#[test]
 fn a_zero_span_arc_has_no_length_and_no_points() {
     let p = path(&arc((0.0, 0.0), 100.0, 12.0, 12.0));
     assert!(geom::length(&p) <= 0.0);
