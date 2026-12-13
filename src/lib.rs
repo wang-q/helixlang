@@ -1,4 +1,4 @@
-//! A small declarative figure language: DSL → IR → SVG.
+//! A declarative figure language: DSL → IR → SVG, HTML and PDF.
 //!
 //! Standalone on purpose — it knows nothing about a renderer, this repository or
 //! its scenarios, so the same crate serves any project that wants vector figures

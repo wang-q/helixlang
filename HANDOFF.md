@@ -2,6 +2,6 @@
 
 截至 2026-12-13。一致性审核仍在进行。
 
-修正坐标距离的负值规则，补全 `core`、`bend` 非负范围和 `bendpos` / `aspect` 闭区间；README 的 PDF 与依赖说明、CLI 输出说明已对齐实现。同步重生成 skill 规范/键表/模板索引并重建两份 wasm。
+修正 README 与包级输出说明，补全 PDF 子集嵌入、CLI 失败输出和规范代码示例；相对距离与若干键的数值边界也已对齐实现。skill 规范、键表、模板索引已生成同步。
 
-`cargo fmt --check`、`cargo clippy --all-targets`、`cargo test`、skill 自测、140 组专题 wasm 金样及 `extract.py --check` 均通过。下一轮核对 README 与工具 CLI 的参数和输出约定，再继续清点文档范围遗漏。
+21/24 个规范代码块可独立编译，其余 3 个带前文的片段与上下文组合编译通过；专题 140 组 wasm 金样与 skill 自测通过。下一轮继续检查公开文档中未自动验证的代码示例和范围描述。

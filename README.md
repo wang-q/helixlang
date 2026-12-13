@@ -90,8 +90,8 @@ Coordinates are logical pixels with y pointing up. `accent`, `miss` and
 </p>
 
 `parse` reads the statements, `calc` folds `let` and `$( … )` into numbers, and
-`compile` resolves styles, names and anchors into one flat IR. The SVG and the
-HTML writer both read that IR. Text is measured from the font's own tables, and
+`compile` resolves styles, names and anchors into one flat IR. The SVG, HTML and
+PDF writers all read that IR. Text is measured from the font's own tables, and
 formulas are set by ratex while the figure compiles, so a formula's width,
 ascent and descent are known when it is placed.
 
@@ -187,7 +187,7 @@ $ node ~/.claude/skills/helixlang/tools/shot.mjs fig.hxs     # → fig.svg and f
 $ node ~/.claude/skills/helixlang/tools/lint.mjs fig.hxs     # quick checks before compiling
 ```
 
-The SVG is the one `hxs` writes. The one thing the wasm build cannot do is
+The SVG uses the same writer as `hxs`. The one thing the wasm build cannot do is
 `--data`: its entry point passes no variables, so a figure meant for the skill
 keeps its numbers in the file, as `let` or `each`.
 

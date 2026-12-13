@@ -1,6 +1,6 @@
 [package]
 name = "helixlang"
-description = "A small declarative figure language: DSL to IR to SVG, with real math typesetting."
+description = "A declarative figure language for SVG, HTML and PDF, with real math typesetting."
 version = "0.2.0"
 edition = "2024"
 rust-version = "1.97.1"

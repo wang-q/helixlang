@@ -372,6 +372,11 @@ TikZ 的 `parabola height` 就是这么定义它的（`:762`）；`bendpos=` 是
 那几条逐字节相同。
 
 ```hxs
+point (60, 100) name=e1;
+point (180, 160) name=c1;
+point (180, 40) name=w1;
+point (270, 100) name=s;
+style edge = stroke=text;
 edges (e1) style=edge { (c1) arrow=end; (w1) angle=45 arrow=start; (s) angle=-45 arrow=end; }
 
 // 与下面三条等价
@@ -410,6 +415,8 @@ circle (A) through=B name=D;   // r = |AB|
 都有闭式解，所以答案是精确的。第一对是两个圆，弦与弓高都是一次开方：
 
 ```hxs
+point (148, 118) name=A;
+point (226, 133) name=B;
 circle (A) through=B name=D;
 circle (B) through=A name=E;
 meet (D) (E) take=above name=C;   // 上面那个交点
@@ -505,6 +512,7 @@ TikZ 的开关管的是被走到那个角：`-- (1,1) [rounded corners]` 里 `(1
 ```hxs
 rect (140, 208) size=(160, 56) name=load;                        // 盒子中心在 (140, 208)
 rect (load right 40) size=(160, 56) anchor=west name=clean;      // 缝 40，宽度不用除以二
+rect (clean.east right 40) size=(160, 56) anchor=west name=write; // 从 clean 的右边再留 40
 ```
 
 第二行没有 `260` 这样的数：位置是第一个盒子的右边缘加一条缝，宽度只说一次，盒子长宽改了也
@@ -2642,7 +2650,8 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
   怎么拼是消费方的事，IR 不规定。
 - **PDF**（`src/pdf.rs`）：与 SVG 读同一份 IR，页面就是图的包围盒。一逻辑像素是 1/60 cm，
   换成点乘 `72 / 2.54 / 60`；纵坐标不取负，PDF 与 IR 都是 y 向上。弧、曲线、虚线、箭头都从
-  `geom` 与 `tips` 取，不再另写一份几何。字体整份嵌进文件，字形按 ID 命名并附 `ToUnicode`，
+  `geom` 与 `tips` 取，不再另写一份几何。字体按本页用到的字形裁成子集嵌入，字形按子集里的 ID
+  命名并附 `ToUnicode`，
   所以书里的字仍能选中、搜索；`Fade`、`Ball`、`Style.fading` 与两端 alpha 不同的渐变都写成
   Luminosity 的 SMask，`shadow` 的影子走 `Fade` 这一条；填充自带坡又带 `fading=` 时，两张
   SMask 借一张隔离的组相乘。`Pattern` 写成 Tiling Pattern：五种瓦片
@@ -2850,7 +2859,7 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   `primer` 管写出端、`bars` 管数据框与 `grid`、`callout` 管注释线与圆角、`coverage` 管数据：
   `--data` 与 `points()`），`figures/` 与 `golden/` 两个集合必须相等。
 - `--data` 只做一件事：把一张 TSV 读成 `$文件名`（§2.9 的"一张表从文件里来"）。表坏了就
-  停在表上——文件名、行号、列号都带上，图的 SVG 一个字节都不写。库不读文件，所以
+  停在表上——文件名、行号、列号都带上，图的输出文件一个字节都不写。库不读文件，所以
   `compile_with` 仍是纯函数；`--data` 是调用方那一侧的事，`hxs` 只是其中之一的调用方。
 - `--html` 的页面底色取自调色板的 `bg`，不写死十六进制——换调色板时预览跟着换。
 - `--pdf` 与 `-o *.pdf` 是同一个出口：页面就是图的包围盒，字体嵌在文件里，字能选中。
