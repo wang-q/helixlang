@@ -55,5 +55,5 @@ $ node skills/helixlang/tools/selftest.mjs
 ## 3 只想确认 wasm 与上游一致
 
 ```console
-$ node skills/helixlang/maintain/verify_golden.mjs   # docs/topics 全部，逐字节；README.md 与 tests/topics.rs 一样跳过
+$ node skills/helixlang/maintain/verify_golden.mjs   # 专题页逐字节比对；README.md 是占位图，跳过
 ```

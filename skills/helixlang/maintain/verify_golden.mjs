@@ -16,8 +16,8 @@
  *
  * `--src` defaults to `$HELIXLANG_SRC`, then the repo the skill sits in
  * (`<repo>/skills/helixlang`), then `../../helixlang-main` beside the skill.
- * `README.md` is skipped, as `tests/topics.rs` skips it: its blocks
- * are prose examples, not locked figures.
+ * `README.md` is skipped here because its SVG is placeholder markup, not a
+ * locked figure. `cargo test --test topics` compile-checks its code block.
  */
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
