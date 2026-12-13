@@ -10,8 +10,8 @@
 | 体量 | 4 个案例 × SVG / helixlang，比源码行数与字符数；案例一的两份源码直接并排铺开 |
 
 纯静态：`index.html` / `styles.css` / `shell.js` / `theme.js` / `app.js` / `play.js` /
-`data.js` / `compare-data.js` / `compare.js` / `size-data.js` / `size.js` / `hxswasm.wasm`，
-没有框架、没有构建步骤、没有后端。
+`data.js` / `compare-data.js` / `compare.js` / `size-data.js` / `size.js` / `hxswasm.wasm` /
+`fonts/`（品牌字标一个 woff2，7 KB），没有框架、没有构建步骤、没有后端。
 
 ## 本地看
 

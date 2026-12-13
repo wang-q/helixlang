@@ -1,3 +1,13 @@
+/* 品牌字标用的字体：Chakra Petch 700，只有 latin 子集，7 KB，和站点一起托管。
+   方切角的工业感，和默认无衬线拉开距离；字体文件缺失时按 Bahnschrift → 系统 sans 降级。 */
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("fonts/chakra-petch-700-latin.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg: #070a10;
   --panel: #0b1018;
@@ -170,8 +180,16 @@ body::before {
 }
 
 .brand-name {
-  font: 600 18px/1 var(--sans);
-  letter-spacing: -0.012em;
+  font: 700 21px/1 "Chakra Petch", "Bahnschrift", var(--sans);
+  letter-spacing: -0.005em;
+  font-feature-settings: "kern" 1;
+}
+
+/* 字标分两段上色：Helix 走强调色，Lang 保持正文色。比整串单色更有标记性，
+   也不至于花——两段字重一致，只换颜色。 */
+.brand-name i {
+  font-style: normal;
+  color: var(--accent);
 }
 
 /* 主导航：下划线 tab。选中靠文字提亮 + 2px 指示条，不用胶囊填充，
