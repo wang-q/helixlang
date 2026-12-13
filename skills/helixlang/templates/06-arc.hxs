@@ -1,4 +1,4 @@
-// 出处：docs/topics/arrows.md:338（图 on-curve）
+// 出处：docs/topics/arrows.md:340（图 on-curve）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 rect (0, 0) (240, 150) fill=bg;
 curve (16, 24) (16, 130) (104, 130) (104, 24) arrow="-Stealth" stroke=text width=2;

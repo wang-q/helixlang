@@ -1431,7 +1431,8 @@ impl Compiler {
     }
 
     /// Rejects `arrow` on a statement whose shape has no ends. The accepted
-    /// shapes are open strokes: `line` (not closed), `curve`, `bend`, `arc`.
+    /// shapes are open strokes: `line` and `spline` (not closed), `curve`,
+    /// `bend`, `parabola`, `brace` and `arc`.
     /// This is checked after the style is resolved, so an `arrow` inherited
     /// through `style=` is caught too; `line` is this statement's own line even
     /// when the key itself came from the style.

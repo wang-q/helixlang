@@ -136,8 +136,11 @@ fn arrows_on_open_paths_are_accepted() {
     ok("line (0, 0) (10, 0) arrow=end stroke=text;");
     ok("line (0, 0) (10, 0) (0, 0) arrow=both stroke=text;");
     ok("curve (0, 0) (3, 3) (7, 3) (10, 0) arrow=end stroke=text;");
+    ok("spline (0, 0) (5, 8) (10, 0) arrow=end stroke=text;");
     ok("arc center=(0, 0) r=10 from=0 to=90 arrow=end stroke=text;");
     ok("bend (0, 0) (10, 0) angle=30 arrow=both stroke=text;");
+    ok("parabola (0, 0) (10, 0) height=4 arrow=end stroke=text;");
+    ok("brace (0, 0) (10, 0) amp=4 arrow=end stroke=text;");
     // A loop with no chord is not the zero-length case either: only its start
     // is blind, and `at` still has a heading there.
     ok("curve (0, 0) (0, 0) (100, 100) (0, 0) arrow=both stroke=text;");
