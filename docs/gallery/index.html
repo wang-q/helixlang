@@ -27,6 +27,9 @@
       <button type="button" class="seg-btn" role="tab" data-view="gallery" aria-selected="false">
         画廊<span class="seg-n" id="gallery-n"></span>
       </button>
+      <button type="button" class="seg-btn" role="tab" data-view="compare" aria-selected="false">
+        横评<span class="seg-n" id="compare-n">5</span>
+      </button>
     </nav>
 
     <p class="topbar-note">WebAssembly · 无后端</p>
@@ -130,11 +133,27 @@
   </footer>
 </section>
 
+<!-- ============ 横评 ============ -->
+<section class="view" id="view-compare" data-view="compare" aria-label="三方横评" hidden>
+  <div class="view-head">
+    <h1>三方横评</h1>
+    <p>同一批图形，三种生成范式：<code>直接 SVG</code>（按提示词手写） ·
+       <code>TikZ/PGF</code>（TeX 声明式，预渲染） · <code>helixlang</code>（<code>.hxs</code> → SVG 编译）。
+       每类图形三方画的是同一对象，可逐图对照；图形与文字都跟随深浅主题。</p>
+  </div>
+  <div id="cmp-list"></div>
+  <footer>
+    <p>评分见文末，10 分制加权，含实测后的相对评价与主观判断。TikZ 由 TeX 引擎预渲染成 SVG，字体已内嵌，不依赖外部服务。</p>
+  </footer>
+</section>
+
 <script src="shell.js"></script>
 <script src="theme.js"></script>
 <script src="data.js"></script>
 <!-- play.js 必须在 app.js 之前：它挂了 window.HelixHL，画廊首屏渲染就要用 -->
 <script src="play.js"></script>
 <script src="app.js"></script>
+<script src="compare-data.js"></script>
+<script src="compare.js"></script>
 </body>
 </html>

@@ -80,8 +80,8 @@ wasm 只在第一次进「在线编译」时取，落在画廊页不会白白下
 > A consumer that draws the IR sees resolved sRGB values; it can map them onto its own
 > theme without consulting this table.
 
-`theme.js` 里的 `MAP` 覆盖 `data.js` 实际出现的全部 19 种颜色（含 7 种带透明度的
-`#rrggbbaa`，只换前六位、保留结尾的透明度）。**形状一个像素都不动，只换颜色**；浅色下的
+`theme.js` 里的 `MAP` 覆盖 `data.js` 与 `compare-data.js`（「横评」视图）实际出现的全部颜色
+（含带透明度的 `#rrggbbaa`，只换前六位、保留结尾的透明度）。**形状一个像素都不动，只换颜色**；浅色下的
 取值是"纸变白、墨变深、色相保住、亮度倒过来、饱和度压一点"，渐变两端也顺着翻。
 
 新增颜色时记得往 `MAP` 里补一条，否则它在浅色下会保持深色（能在白底上看见，但会很扎眼）。
