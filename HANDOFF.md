@@ -1,35 +1,36 @@
 # 交接
 
-截至 2026-12-13。0.1.1 已发出（tag `v0.1.1`）。PDF 写出端的三步早走完：页面、坐标、路径、
-字体、文字、渐变、裁剪与箭头；`Fade`（含 `shadow`）、`Ball`、两端 alpha 与 `Style.fading` 的
-SMask；`Pattern` 的五种 Tiling Pattern。本轮把 `fading=` 与填充自带透明度的叠加做出来：一个
-图形状态只认一张 `/SMask`，所以这一项画进一张 `/I true` 的隔离组，组里戴填充的坡、组外戴
-`fading=` 的坡，两张灰度相乘。`tests/pdf.rs` 的 `a_fading_mask_multiplies_with_a_gradient_alpha`
-钉住结构，PyMuPDF 渲图与 SVG 合成逐点对过（差 ≤3/255）。CFF 轮廓仍直接报错，TTC 仍只取
-index 0。细节在 `docs/design/14-pdf.md`。
+截至 2026-12-13。0.1.1 已发（tag `v0.1.1`），但那一版里没有 PDF 写出端：`src/pdf.rs` 在
+`v0.1.1` 之后才有，整批 PDF 能力都在 `CHANGELOG.md` 的 Unreleased 下。本轮收掉发布三件：
+v0.1.1 的 GitHub Release body 补了英文说明；crates.io 与 docs.rs 的 README 核过，是完整一份；
+`docs/gallery/tools/gallery.py --check` 现在逐字节比 `data.js` 与 topics 生成的结果（原来只
+数块数），并作为 `gallery` job 挂进 `.github/workflows/build.yml`。
+
+PDF 三件：`fading=` 与填充自带透明度相乘（隔离组里外两张 SMask）；`text_length` 的 `/Tc`
+改成除以 `(字数 - 1)`，与 SVG `lengthAdjust="spacing"` 同除数；CFF 轮廓走 `CIDFontType0`，
+`/FontFile3` 里是从子集容器取出的裸 `CFF ` 表。测试字体 `tests/fixtures/cff-subset.otf`
+（Source Han Sans 的四个字母，OFL），`tests/pdf.rs` 二十一条，`cargo test` 全绿，fmt 与
+clippy 干净；CFF 与字距的 PDF 用 PyMuPDF 核过，文字能选、能取。
 
 ## 还差什么
 
-- 0.1.1 的 GitHub Release body 与 crates.io / docs.rs 的 README 没核过。
-- `gallery.py --check` 还没挂进 `build.yml`（上一轮留下的）。
-- 审核里判「先不做」的三条仍在：递归下降没有深度上限；`svg::to_svg` 遇到排不出的公式静默
-  跳过；库的公开面还宽（`parse::Atom`、`parse::nearest`、`calc` 的内部类型）。
-- PDF 的边角：CFF 只报错；中文粗体与衬线要动 IR，仍延后；`text_length` 的 `Tc` 分配与
-  SVG `lengthAdjust="spacing"` 没逐字对齐。
+- 0.2.0 没发。这批 PDF 变更、CFF 与字距修正都只在 git 里。
+- 审核判「先不做」的三条仍在：递归下降没有深度上限；`svg::to_svg` 遇到排不出的公式静默
+  跳过；库的公开面还宽。
+- PDF：CFF2 仍不支持；`pdf-writer` 要不要标版本上限没定；中文粗体与衬线仍延后。
 
 ## 下一轮先做
 
-先收发布那两件：核对 0.1.1 的 GitHub Release body、crates.io 与 docs.rs 上的 README，
-再把 `gallery.py --check` 挂进 `build.yml`。这三件都不要改 PDF 的写法。
+发 0.2.0：`release.toml` 的替换、CHANGELOG 把 Unreleased 定版、tag、三平台资产与 Release
+body。这批变更（直接写 PDF、CFF、字距）撑得起一个次版本号。
 
 ## 延后
 
 - 中文的粗体、斜体、衬线都不做（内置全 ASCII，`Figure.font` 只有一份；真要做是 IR 变更）。
-  用户 2026-12-13 定：放到最后再做，下一轮不碰。正体用 `--font` 已经能出，子集后几十 KB。
-  记在 `docs/design/14-pdf.md` 的「还没定」。
-- CFF 的 `CIDFontType0` + `FontFile3`：仓库没有 CFF 测试字体，先保持报错。
+  用户 2026-12-13 定：放到最后再做。正体用 `--font` 交一份含汉字的 TrueType 或 CFF 能出。
+- CFF2（可变字体）：要开 `subsetter` 的 `variable-fonts` 特性，等于多带一份 skrifa，先不动。
 
 ## 判过的，别再开
 
-`docs/design/` 的六份记录、一篇设计与 `DESIGN.md` 是判据；上一轮的发布约定（`release.toml`、
-tag 形态、`Current release:` 一行）在 `git show 688a3db`。
+`docs/design/` 的六份记录、一篇设计与 `DESIGN.md` 是判据；发布约定（`release.toml`、tag 形态、
+`Current release:` 一行）在 `git show 688a3db`。

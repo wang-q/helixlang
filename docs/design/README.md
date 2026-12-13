@@ -11,11 +11,10 @@
 按功能与实现各排一遍；[`11-spec-review.md`](11-spec-review.md) 把 [`HELIXLANG.md`](../HELIXLANG.md)
 与 `DESIGN.md` 的每一句对过代码，逐条判正误、落在哪、怎么改；[`12-pgf-check.md`](12-pgf-check.md)
 收 PGF 3.1.12 的行号与结论；[`13-code-size.md`](13-code-size.md) 是代码量与 TikZ 的对比快照。
-设计一份：[`14-pdf.md`](14-pdf.md) 是 PDF 写出端读 IR 直接写的方案：`pdf-writer` 管对象，字体、
-着色、图案与遮罩自己写，代码还没有。规范
+设计一份：[`14-pdf.md`](14-pdf.md) 是 PDF 写出端读 IR 直接写的设计：`pdf-writer` 管对象，字体、
+着色、图案与遮罩自己写；写出的代码在 `src/pdf.rs`。规范
 以 `HELIXLANG.md` 为准，定下来的取舍与理由在 `DESIGN.md` 与这六篇里；记录都不提议改动，
-`14-pdf.md` 是待实现的方案，缺的地方等触发条件，见
-[`06-reference-and-open.md`](06-reference-and-open.md) 的「还没有的」。
+`14-pdf.md` 末尾的「还没定」列着还没做的那几条。
 
 早先的八篇笔记（箭头、交点、过点曲线、字宽与折行、组的名字、三点圆与裁剪、不跟的五处、
 两家参照的分歧）都已并入 `DESIGN.md`，源文件删了；并入时按 `ref/` 重核过
