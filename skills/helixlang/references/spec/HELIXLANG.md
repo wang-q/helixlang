@@ -998,8 +998,9 @@ bevel。上限是 `miterlimit=`，TikZ 的 `miter limit`，初始值 10，要一
 **双线。** `double=` 给描边一个芯，路径因此画两遍：先按 `2 × width + core` 描一遍 `stroke=`，
 再用 `double=` 的颜色在中间描一遍 `core` 宽，剩下边框、芯、边框，不写 `core=` 时各一个线宽。
 芯取 `bg` 是两条平行线；边框取 `bg`、芯取 `text` 是一条带背景边的线，压在别的线上时，别的线
-在它两侧断开。`core=` 单独给芯的厚度，TikZ 的 `double distance`（初始 0.6pt，`:552`）：它只
-改芯，边框仍是 `width`。没有 `double=` 的时候写它报错，因为没有芯可调。
+在它两侧断开。`core=` 单独给芯的厚度，对应 TikZ 的 `double distance`（`:552`）：它只改芯，
+边框仍是 `width`。TikZ 的初值是 0.6pt；这里不写 `core=` 时取 `width`。没有 `double=` 的时候
+写它报错，因为没有芯可调。
 
 同一个厚度还可以从两条线的中心量：`centers=`，TikZ 的 `double distance between line centers`
 （`:563`）。那个距离里装着一道边框与整个芯，所以芯厚是 `centers − width`，而第一遍照旧

@@ -78,7 +78,7 @@
 | `width'` 跟谁 | 同上 `:1144-1160` | 按**最后**的 `length` 算，选项的先后因此有影响；`scale` 乘在别的选项之后，线宽不乘 |
 | `line join` | `pgfmanual-en-tikz-actions.tex:294-320` | 三个值，初始 `miter`；`miter limit` 初始 10，尖的倍数 `1 / sin(半角)` 超过它就改画 bevel，这里叫 `miterlimit=` |
 | `even odd rule` | `pgfmanual-en-tikz-actions.tex:762`、`:804` | `nonzero rule` 与 `even odd rule` 是两个开关，前者是默认；奇偶按穿过次数，非零按方向 |
-| `double` | `pgfmanual-en-tikz-actions.tex:515-538`、`:563` | 同一条路径画两遍：先 `2 × 线宽 + 芯宽` 描边框色，再按芯宽描芯色；`double distance` 初始 0.6pt，这里叫 `core=`，不写即线宽；`between line centers` 数的是中心距，芯 = 中心距 − 线宽 |
+| `double` | `pgfmanual-en-tikz-actions.tex:515-538`、`:563` | 同一条路径画两遍：先 `2 × 线宽 + 芯宽` 描边框色，再按芯宽描芯色；PGF 的 `double distance` 初始 0.6pt，这里叫 `core=`，但这里省略时取线宽；`between line centers` 数的是中心距，芯 = 中心距 − 线宽 |
 | `path picture` | `pgfmanual-en-tikz-actions.tex:843-850`、`:875`、`:887`、`:901` | 填（`fill` / `pattern` / `shade`）做完之后开一个局部作用域，把路径临时装成裁剪路径，跑那段代码，作用域收掉以后再描边。三例：圆里一段字、圆与三角形上各一个叉（叉画的是 `path picture bounding box` 的两条对角线）、往形状里放一张外部图片 |
 | `at` + `anchor` | `pgfmanual-en-tikz-shapes.tex:1427-1481` | "新节点 south 与旧节点 north 正好差 1cm"；`node distance` 默认 `1cm and 1cm` |
 | `spacing` | `pgfmanual-en-tikz-shapes.tex:1529`、`tikzlibrarypositioning.code.tex:59-91` | `node distance` 是 `… of` 那一族用的默认距离，初始 `1cm and 1cm`，量的是**中心距**；这里默认量边，量中心写 `(名字.center …)`（TikZ 的 `on grid`，`:98-110`）。一个数与一对数在角上不同，两边都跟；一对数的次序相反（TikZ 的 `and` 之后那个给 x，`:76`），这里按先横后纵，与 `spacing` 一致 |
