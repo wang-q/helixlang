@@ -728,8 +728,8 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `text` / `math` | 字符串（仅 `rect` `circle` `ellipse`）：形状里的字，**形状由它撑开**（§2.5「形状里的字」）；两个只能写一个 | 无 |
 | `split` | 裸标志（仅 `circle`）：把圆分成两半，上半段装 `text=` / `math=`、下半段装 `lower=` / `lowermath=`，TikZ 的 `circle split`；弦在正中，框按高的那半算（§2.5「拆开的圆」） | 不写即一个圆 |
 | `lower` / `lowermath` | 字符串（仅带 `split` 的 `circle`）：下半段的字，与 `text=` / `math=` 同一对读法 | 无（与 `split` 同写） |
-| `lowerfont` / `lowercut` / `lowerface` / `lowercolor` | 数 / 切面 / 字面 / 颜色（仅带 `split` 的 `circle`）：下半段自己的字号、切面、字面与颜色，TikZ 的 `every lower node part`；不写就取上半段的 | 同上半段 |
-| `font` | 数（仅形状里的字）：字多大 | `12` |
+| `lowerfont` / `lowercut` / `lowerface` / `lowercolor` | 正数 / 切面 / 字面 / 颜色（仅带 `split` 的 `circle`）：下半段自己的字号、切面、字面与颜色，TikZ 的 `every lower node part`；不写就取上半段的 | 同上半段 |
+| `font` | 正数（仅形状里的字）：字多大 | `12` |
 | `cut` | `plain` / `bold` / `italic` / `bold-italic`（仅形状里的 `text=`）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` |
 | `min` | 数（仅形状里的字）：框的两条轴各取的下限，必须 ≥ 0，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 |
 | `minw` / `minh` | 数（仅形状里的字）：只给宽或只给高的下限，必须 ≥ 0，TikZ 的 `minimum width` / `minimum height`；与 `min=` 同写取大的，只给高时宽仍由字撑开 | 无 |
