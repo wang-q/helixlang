@@ -181,6 +181,15 @@ fn meet_wants_two_names() {
     assert!(message.contains("两个名字"), "{message}");
 }
 
+#[test]
+fn meet_rejects_a_name_shared_by_a_place_and_a_path() {
+    let message = err("circle (0, 0) r=10 name=x;\n\
+         line (-20, 0) (20, 0) name=x;\n\
+         circle (0, 10) r=10 name=y;\n\
+         meet (x) (y) take=right name=cross;");
+    assert!(message.contains("同时是位置名与路径名"), "{message}");
+}
+
 /// A name is one thing: the crossing cannot quietly take a word already spoken
 /// for.
 #[test]

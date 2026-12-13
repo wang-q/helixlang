@@ -227,6 +227,16 @@ impl Compiler {
     /// `clip (名字)` — because both name the same two tables and a difference
     /// between them would be a second answer to one question.
     pub(super) fn region_named(&mut self, name: &str, line: u32) -> Option<Item> {
+        if self.names.contains_key(name) && self.paths.contains_key(name) {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: format!(
+                    "`{name}` 同时是位置名与路径名：`clip` 要一个不冲突的形状名或路径名"
+                ),
+            });
+            return None;
+        }
         match self.place_of(name) {
             Some(Place::Shape(shape)) => match region_of_shape(&shape) {
                 Ok(region) => Some(region),
@@ -925,6 +935,15 @@ impl Compiler {
 
     /// What a name in a `meet` stands for: a rim to cross, or a stroke to walk.
     pub(super) fn crossable_of(&mut self, name: &str, at: At) -> Option<Crossable> {
+        if self.names.contains_key(name) && self.paths.contains_key(name) {
+            self.note(
+                at,
+                format!(
+                    "`{name}` 同时是位置名与路径名：`meet` 要求参与求交的名字不冲突"
+                ),
+            );
+            return None;
+        }
         if let Some(path) = self.paths.get(name) {
             return Some(Crossable::Stroke(path.clone()));
         }

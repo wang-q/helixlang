@@ -276,3 +276,11 @@ fn three_names_that_cannot_be_a_region() {
     let message = err("group clip=42 { line (0, 0) (50, 50) stroke=text; }");
     assert!(message.contains("要一个名字"), "{message}");
 }
+
+#[test]
+fn a_clip_rejects_a_name_shared_by_a_place_and_a_path() {
+    let message = err("rect (0, 0) (10, 10) name=x;\n\
+         line (20, 20) (30, 20) (30, 30) (20, 30) close name=x;\n\
+         group clip=x { rect (-10, -10) (40, 40) fill=accent; }");
+    assert!(message.contains("同时是位置名与路径名"), "{message}");
+}
