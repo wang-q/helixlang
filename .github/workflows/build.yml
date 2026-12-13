@@ -77,6 +77,22 @@ jobs:
       - name: Package the crate
         run: cargo package --locked
 
+  gallery:
+    name: gallery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # `docs/gallery/data.js` is generated from `docs/topics/*.md`. This job
+      # compares the two, so a topic that gains a figure without its data.js
+      # rebuilt fails here instead of leaving the gallery a figure behind.
+      - name: Check the gallery data
+        run: python3 docs/gallery/tools/gallery.py --check
+        env:
+          PYTHONIOENCODING: utf-8
+
   msrv:
     name: msrv (${{ matrix.rust }})
     runs-on: ubuntu-24.04

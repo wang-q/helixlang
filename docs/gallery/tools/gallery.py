@@ -96,16 +96,18 @@ def build(src):
     return pages, total, problems
 
 
-def write_js(pages, total, out):
+def data_js(pages, total):
     data = {
         "generated": "from docs/topics/*.md",
         "total": total,
         "pages": pages,
     }
     body = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    Path(out).write_text(
-        "window.HELIX_DATA = " + body + ";\n", encoding="utf-8", newline="\n"
-    )
+    return "window.HELIX_DATA = " + body + ";\n"
+
+
+def write_js(pages, total, out):
+    Path(out).write_text(data_js(pages, total), encoding="utf-8", newline="\n")
 
 
 def main():
@@ -137,6 +139,16 @@ def main():
         print(f"注意：抽到 {total} 组，预期 141 组", file=sys.stderr)
 
     if args.check:
+        target = Path(args.out)
+        if not target.is_file():
+            print(f"缺少 {target}", file=sys.stderr)
+            return 1
+        if target.read_bytes() != data_js(pages, total).encode("utf-8"):
+            print(
+                f"{target} 与 docs/topics 不同步：重跑 tools/gallery.py 写回",
+                file=sys.stderr,
+            )
+            return 1
         print("校验通过，未写文件")
         return 0
 
