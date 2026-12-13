@@ -1592,8 +1592,8 @@ impl Compiler {
             .flatten()
             .unwrap_or(Rgba::rgb(0.95, 0.97, 1.0));
         let support = keys.nonnegative("support", &mut self.diags).unwrap_or(0.0);
-        let gap = keys.num("gap", &mut self.diags).unwrap_or(40.0);
-        let depth = keys.num("depth", &mut self.diags);
+        let gap = keys.nonnegative("gap", &mut self.diags).unwrap_or(40.0);
+        let depth = keys.nonnegative("depth", &mut self.diags);
         let mode = keys.mode(&mut self.diags);
         self.report_leftovers(&keys);
         let Some(depth) = depth else {

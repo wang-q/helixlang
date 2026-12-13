@@ -288,6 +288,29 @@ fn tree_label_sizes_cannot_be_negative() {
     }
 }
 
+#[test]
+fn tree_layout_distances_cannot_be_negative() {
+    for key in ["gap", "depth"] {
+        let source = if key == "gap" {
+            "tree (0, 0) \"(A:1,B:1);\" depth=100 gap=-1;".to_string()
+        } else {
+            "tree (0, 0) \"(A:1,B:1);\" depth=-1 gap=20;".to_string()
+        };
+        let message = helixlang::compile(&source)
+            .expect_err("树的距离不能为负")
+            .iter()
+            .map(|diag| diag.to_string())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(
+            message.contains(&format!("`{key}=` 不能是负数")),
+            "{message}"
+        );
+    }
+    helixlang::compile("tree (0, 0) \"(A:1,B:1);\" depth=0 gap=0;")
+        .expect("零距离仍可用于压扁或重叠布局");
+}
+
 /// A lopsided tree, which is where "midpoint of the children" and "midpoint of
 /// the clade's extreme tips" stop agreeing.
 ///

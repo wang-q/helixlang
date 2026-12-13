@@ -743,8 +743,8 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `rotate` | 度（`text`：绕自身盒心转，与 `sloped` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` |
 | `above` / `below` | 数（仅 `text`，逻辑像素，互斥）：沿路径法向把这一句挪开，`above` 在行进方向的左侧；`sloped` 把方向转过来时法向跟着转 | 无 |
 | `style` | 命名样式的标识 | 无 |
-| `gap` | 数：相邻两叶的纵向距离（仅 `tree`），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` |
-| `depth` | 数（仅 `tree`，根到最深叶的横向距离） | 必写 |
+| `gap` | 数：相邻两叶的纵向距离（仅 `tree`，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` |
+| `depth` | 非负数（仅 `tree`，根到最深叶的横向距离） | 必写 |
 | `mode` | `phylogram` / `cladogram`（仅 `tree`） | `phylogram` |
 | `support` | 非负数（仅 `tree`，内部节点标注的字号；`0` 不画） | `0` |
 | `inline` / `display` | 裸标志，互斥（仅 `math`） | 不写即 `display` |
