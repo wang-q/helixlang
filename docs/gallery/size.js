@@ -1,4 +1,4 @@
-// 体量视图：同一张图，SVG 与 HelixLang 的源码行数与字符数。
+// 代码量视图：同一张图，SVG 与 HelixLang 的源码行数与字符数。
 // 图形取 size-data.js，颜色走 HelixTheme.colorize() 跟随深浅主题。
 // 视图切换由 shell.js 驱动，只在第一次进入时建 DOM。
 (function () {
