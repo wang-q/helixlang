@@ -67,7 +67,7 @@ Resources 只写用得上的：`/Font`（每个用到的 face 与 cut 一份）�
 
 | run | 字 |
 | --- | --- |
-| Ui，`Cut::Plain` | 调用方的 `Figure.font`（`--font`） |
+| Ui，`Cut::Plain` | 调用方的 `Figure.font`（`--font`），没给就是 `NotoSansSC-ascii.ttf` |
 | Ui，`Cut::Bold` | 同族的 `--bold-font`；没给就用 `NotoSansSC-ascii-bold.ttf` |
 | Ui，`Cut::Italic` | 同族的 `--italic-font`；没给就用 `Arimo-ascii-italic.ttf` |
 | Ui，`Cut::BoldItalic` | 先 `--italic-font`，没有就 `--bold-font`，都没有才用 `Arimo-ascii-bold-italic.ttf` |
@@ -76,11 +76,8 @@ Resources 只写用得上的：`/Font`（每个用到的 face 与 cut 一份）�
 （`Font::with_bold` / `with_italic`，命令行是 `--bold-font` / `--italic-font`）。粗斜体没有
 第四份文件，回退次序如上；把一份斜体再加粗要另画一套轮廓。
 
-衬线四种仍是 crate 内置：
-| Serif，正 | `NotoSerifSC-ascii.ttf` |
-| Serif，粗 | `NotoSerifSC-ascii-bold.ttf` |
-| Serif，斜 | `Tinos-ascii-italic.ttf` |
-| Serif，粗斜 | `Tinos-ascii-bold-italic.ttf` |
+衬线四种仍是 crate 内置：正 `NotoSerifSC-ascii.ttf`，粗 `NotoSerifSC-ascii-bold.ttf`，
+斜 `Tinos-ascii-italic.ttf`，粗斜 `Tinos-ascii-bold-italic.ttf`。
 
 Mono 四种不嵌字体，用 PDF 的 base-14 `Courier`。`Face::Mono` 的 `MONO_ADVANCE = 0.600`
 （`src/font.rs:484`）与 Courier 的 600/1000 相同，换过去宽度不变。
@@ -248,7 +245,8 @@ SMask。两张坡的灰度相乘，与 SVG 里 `<g mask>` 套一个自带 alpha 
    `tests/fixtures/cff-subset.otf` 是测试字体，`tests/pdf.rs` 钉住字体对象的写法。
    `subsetter` 对 CFF 的输入回 OpenType 容器，所以写出端要读表目录。`CFF2` 仍不支持。
 10. 每个 cut 一份调用方给的脸：`Font` 带同族的粗体与斜体文件，`Cut::face` 按 cut 取；
-   命令行 `--bold-font` / `--italic-font`，`tests/faces.rs` 钉住量宽、回退与 PDF 嵌入。
+   命令行 `--bold-font` / `--italic-font`，`tests/faces.rs` 钉住量宽、回退、PDF 嵌入与 SVG
+   预览的 family。
 
 ## 还没定
 

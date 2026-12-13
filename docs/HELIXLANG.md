@@ -1264,19 +1264,24 @@ text (400, 284) "[To construct an [equilateral triangle]{color=warm} on a given 
 - **`[字]` 后面必须有 `{…}`。** 只括不穿的衣服没有意义；真要那个方括号，写 `\[`。
 - **不跟着 `]` 的 `{` 就是字面的花括号。** 散文里的 `{` 不必转义。
 
-**两轴都换字面，来路不同，度量也就不同。** 加粗是同一族在同一条变量轴上取的 700
+**两轴都换字面，来路不同，度量也就不同。** 内置面里，加粗是同一族在同一条变量轴上取的 700
 （`assets/fonts/NotoSansSC-ascii-bold.ttf`），一排字母真的更宽——`Proposition I` 在 16 号上
 从 89.79 变成 101.57，宽了 13%。它参与排版：量错了，下一个颜色的起点就错了。
 
-斜体换的是**另一族**。Noto Sans SC 与 Noto Serif SC 都没有斜体面，硬让它们斜下来只能靠渲染端
+内置斜体换的是**另一族**。Noto Sans SC 与 Noto Serif SC 都没有斜体面，硬让它们斜下来只能靠渲染端
 合成：浏览器会合一个假的，resvg 会让这一段立正，同一份 `.hxs` 于是出两张图。所以斜体走真有
 斜体那一份——Arial 与 Times New Roman 的度量孪生（`assets/fonts/Arimo-ascii-italic.ttf`、
 `Tinos-ascii-italic.ttf`，与那两个系统字体逐字同宽），宽度按它自己量；中文落在这两族没有
 字形的位置上，留在正体里，与中文书里用楷体排强调、不歪宋体是同一个做法。
 
-写出端因此对**非正体**的段多写属性：`font-weight="700"` 与/或 `font-style="italic"`，斜体的段
-连 `font-family` 一起换（首项 Arial / Times New Roman，中文由后面的 CJK 族接住）。正体的段
-一个字节都没变，`figures/` 的金样因此没动。
+写出端对**非正体**的段多写属性：`font-weight="700"` 与/或 `font-style="italic"`，斜体的段
+连 `font-family` 一起换（内置是 Arial / Times New Roman 打头，中文由后面的 CJK 族接住）。
+不交字体时正体的段一个字节都没变，`figures/` 的金样因此没动。
+
+调用方按 cut 交自己的文件时（`--bold-font` / `--italic-font`，库端 `Font::with_bold` /
+`with_italic`），“粗”是文件自己的字重，“斜”是文件自己的斜度：量宽、PDF 嵌入与 SVG 的
+`font-family` 都跟着这份走，内置子集只在缺文件时兜底。中文的“粗”因此可以是 Medium，
+“斜”可以是楷体，不必经过内置那两族。
 
 三件事与一行一段时不同：
 
@@ -2377,7 +2382,7 @@ Figure {
     bounds: Bounds,                // 图的框：可见图元的墨，或 `bbox` 写下的那个；宽高由 Figure::size() 给出
     splits: Vec<usize>,            // `layer` 切出的层边界；空 = 只有一层
     lets: BTreeMap<String, Var>,   // 这一页自己定的数（§2.9.1），读回来用
-    font: Arc<Font>,               // 量字用的那一份：字宽与包围盒都按它算（§2.12）
+    font: Arc<Font>,               // 量字与嵌入用的那一份：粗体、斜体是它可选的同族文件（§2.12、§7.1）
 }
 
 Item =
@@ -2819,13 +2824,14 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 ```
 
 - **量字的脸默认是 crate 内置的 ASCII 子集**（Noto Sans SC，95 个可打印字符）。`--font` 换正体，
-  `--bold-font` 换 `cut=bold`，`--italic-font` 换 `cut=italic`；宽度、包围盒、行心按对应那份
-  字节算。CJK 字族一个文件一个权重，哪一份算“粗”只有调用方知道，所以由命令行点名；粗斜体
-  没有第四份文件，先落到斜体，没有斜体再落到粗体。写 SVG / HTML 时，给的这份的 family
-  （name 16，没有就用 name 1）写在固定栈前面，字重取 `OS/2`、斜度取自 `post`，浏览器装着
-  就按这份画；没有对应文件时仍写内置栈与 700 / italic。写 PDF 时每份按页用到的字子集嵌入，
-  查看端不用装——交 Source Han Sans 的 Normal 与 Medium，中文正体与粗体都进 PDF。
-  `face=serif` 仍是内置的 ASCII 衬线面。内置面只服务 `hxs` 与测试。
+  `--bold-font` 换 `cut=bold`，`--italic-font` 换 `cut=italic`（库端是 `Font::with_bold` /
+  `with_italic`）；宽度、包围盒、行心按对应那份字节算。CJK 字族一个文件一个权重，哪一份算
+  “粗”只有调用方知道，所以由命令行点名；粗斜体没有第四份文件，先落到斜体，没有斜体再落到
+  粗体。写 SVG / HTML 时，给的这份的 family（name 16，没有就用 name 1）写在固定栈前面，字重
+  取 `OS/2`、斜度取自 `post`，浏览器装着就按这份画；没有对应文件时仍写内置栈与 700 / italic。
+  写 PDF 时每份按页用到的字子集嵌入，查看端不用装——交 Source Han Sans 的 Normal 与 Medium，
+  中文正体与粗体都进 PDF。`face=serif` 仍是内置的 ASCII 衬线面。内置面也是 `compile` /
+  `compile_with` 的默认：不交字体的库调用方量到的就是它。
 
 - `-o` 的路径带 `.svg` / `.html` 扩展名就当文件，否则当目录——`hxs *.hxs -o out` 因此
   不必再要一个"这是目录"的开关。

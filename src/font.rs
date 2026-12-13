@@ -42,7 +42,8 @@ const ASCII_ADVANCE: f32 = 0.55;
 /// in a `.hxs` rendered by `hxs` alone.
 const BUILTIN: &[u8] = include_bytes!("../assets/fonts/NotoSansSC-ascii.ttf");
 
-/// The same characters, cut at weight 700 — what a `bold` run is measured in.
+/// The same characters, cut at weight 700 — what a `bold` run is measured in
+/// when the caller gave no bold face.
 ///
 /// Both cuts come out of one variable font, so this is not a second typeface:
 /// it is the same family at a different point on its weight axis, which is what
@@ -51,8 +52,8 @@ const BUILTIN: &[u8] = include_bytes!("../assets/fonts/NotoSansSC-ascii.ttf");
 /// pixels at size 16 — which is enough that a guessed width would put the next
 /// colour in the wrong place.
 ///
-/// Noto Sans SC has no leaning cut of its own; the one a `cut=italic` run is
-/// measured in is [`BUILTIN_ITALIC`].
+/// Noto Sans SC has no leaning cut of its own; the one a `cut=italic` run falls
+/// back to is [`BUILTIN_ITALIC`].
 const BUILTIN_BOLD: &[u8] = include_bytes!("../assets/fonts/NotoSansSC-ascii-bold.ttf");
 
 /// The leaning cut: a second typeface, not a slant of the first.
@@ -70,7 +71,7 @@ const BUILTIN_BOLD: &[u8] = include_bytes!("../assets/fonts/NotoSansSC-ascii-bol
 /// file has no glyph for them, and an ideograph is one em wherever it is set.
 const BUILTIN_ITALIC: &[u8] = include_bytes!("../assets/fonts/Arimo-ascii-italic.ttf");
 
-/// That face at weight 700, for `cut=bold-italic`.
+/// That face at weight 700, the last resort for `cut=bold-italic`.
 const BUILTIN_BOLD_ITALIC: &[u8] =
     include_bytes!("../assets/fonts/Arimo-ascii-bold-italic.ttf");
 
@@ -218,7 +219,7 @@ impl Font {
         FONT.get_or_init(|| embedded(BUILTIN_ITALIC))
     }
 
-    /// That face at weight 700, for `cut=bold-italic`.
+    /// That face at weight 700, the last resort for `cut=bold-italic`.
     pub fn builtin_bold_italic() -> &'static Font {
         static FONT: OnceLock<Font> = OnceLock::new();
         FONT.get_or_init(|| embedded(BUILTIN_BOLD_ITALIC))

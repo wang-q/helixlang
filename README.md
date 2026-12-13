@@ -376,6 +376,10 @@ ASCII subset of Noto Sans SC (SIL OFL 1.1, see `assets/fonts/OFL-Noto.txt`). A
 character the face has no glyph for falls back to one em (0.55 em for ASCII),
 which is what CJK ideographs measure anyway.
 
+A caller can give a face per cut: `--font` for plain, `--bold-font` and
+`--italic-font` for the other two, or `Font::with_bold` / `with_italic` on the
+library side. The built-in faces stay the fallback when a file is not given.
+
 <details>
 <summary>Bold, italic and the eight subsets</summary>
 
