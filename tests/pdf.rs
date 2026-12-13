@@ -8,7 +8,7 @@
 use std::fs;
 
 use helixlang::ir::Item;
-use helixlang::{Figure, compile, pdf};
+use helixlang::{Figure, Font, Vars, compile, compile_with_font, pdf};
 
 const PT: f32 = 72.0 / 2.54 / 60.0;
 
@@ -41,6 +41,18 @@ fn media_box(pdf: &[u8]) -> Vec<f32> {
         .split_whitespace()
         .map(|v| v.parse().expect("MediaBox 里只有数"))
         .collect()
+}
+
+/// The `/Length1` of the embedded font stream.
+fn font_stream_length(pdf: &[u8]) -> usize {
+    let text = String::from_utf8_lossy(pdf);
+    let start = text.find("/Length1").expect("字体流要有 /Length1") + "/Length1".len();
+    let digits: String = text[start..]
+        .trim_start()
+        .chars()
+        .take_while(|c| c.is_ascii_digit())
+        .collect();
+    digits.parse().expect("/Length1 后面是数")
 }
 
 #[test]
@@ -76,6 +88,34 @@ fn the_faces_a_page_used_are_inside_it() {
     assert!(text.contains("/ToUnicode"), "字要能选、能搜");
     assert!(text.contains("/Identity-H"), "字形应当按 ID 命名");
     assert!(out.len() > 4096, "一份有字的 PDF 不会只有这么点字节");
+}
+
+#[test]
+fn a_font_is_subset_to_the_glyphs_a_page_uses() {
+    let bytes = fs::read("assets/fonts/NotoSansSC-ascii.ttf").expect("读测试字体");
+    let font = Font::from_bytes(&bytes).expect("测试字体应当能读");
+    let src = r#"text (10, 10) "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" size=12;"#;
+    let figure = match compile_with_font(src, &Vars::new(), &font) {
+        Ok(figure) => figure,
+        Err(diags) => panic!(
+            "{}",
+            diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    };
+    let out = pdf::to_pdf(&figure).expect("PDF 应当能写出");
+    let length = font_stream_length(&out);
+    assert!(
+        length * 2 < bytes.len(),
+        "子集应当比原字体小一半以上：原 {} 字节，子集 {length} 字节",
+        bytes.len()
+    );
+    let text = String::from_utf8_lossy(&out);
+    assert!(text.contains("/ToUnicode"), "子集也要能取字：{text}");
+    assert!(text.contains("/Identity-H"), "CID 仍是新 GID：{text}");
 }
 
 #[test]

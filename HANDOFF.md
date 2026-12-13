@@ -1,32 +1,30 @@
 # 交接
 
-截至 2026-12-13。0.1.1 已发出（tag `v0.1.1`）。PDF 写出端三步：`ce67529` 做页面、坐标、路径、
-字体、文字、渐变、裁剪与箭头；上一轮补 `Fade`（含 `shadow`）、`Ball`、两端 alpha 与
-`Style.fading` 的 SMask；本轮补 `Pattern` 的 Tiling Pattern，五种瓦片都从 `Tile` 的几何写，
-自带底色的两种连底色一起画。`tests/pdf.rs` 十八条，金样三份：`minimal.pdf`、`shades.pdf`、
-`patterns.pdf`。瓦片 `/Matrix` 照抄页面 `cm` 这一条记在 `docs/design/14-pdf.md` 的「填充」，
-写成 identity 会大一倍。
+截至 2026-12-13。0.1.1 已发出（tag `v0.1.1`）。PDF 写出端的三步已经走完：页面、坐标、路径、
+字体、文字、渐变、裁剪与箭头；`Fade`（含 `shadow`）、`Ball`、两端 alpha 与 `Style.fading`
+的 SMask；`Pattern` 的五种 Tiling Pattern。本轮补字体子集化：`subsetter 0.2`，按页上用到的
+字裁，`minimal.pdf` 从 114 KB 降到 4.6 KB。CFF 轮廓直接报错，TTC 仍只取 index 0。细节在
+`docs/design/14-pdf.md`。
 
 ## 还差什么
 
-- 子集化：整份嵌，中文子集进 PDF 是几百 KB。
 - 0.1.1 的 GitHub Release body 与 crates.io / docs.rs 的 README 没核过。
 - `gallery.py --check` 还没挂进 `build.yml`（上一轮留下的）。
 - 审核里判「先不做」的三条仍在：递归下降没有深度上限；`svg::to_svg` 遇到排不出的公式静默
   跳过；库的公开面还宽（`parse::Atom`、`parse::nearest`、`calc` 的内部类型）。
+- PDF 的边角：CFF 只报错；中文粗体与衬线要动 IR，仍延后；`text_length` 的 `Tc` 分配与
+  SVG `lengthAdjust="spacing"` 没逐字对齐；`fading` 叠自带透明度的渐变报错，没有相乘。
 
 ## 下一轮先做
 
-先子集化：整份嵌在中文图上是几百 KB，`pdf-writer` 自带子集入口没有，得自己裁 TTF 并重写
-`loca`/`glyf`/`hmtx`/`cmap` 的那几张表；先查 `ttf-parser` 给不给表偏移，给不给再决定是
-自己写还是只做 ASCII 裁切。做完再看发布那两件。
+先收发布那两件：核对 0.1.1 的 GitHub Release body、crates.io 与 docs.rs 上的 README，
+再把 `gallery.py --check` 挂进 `build.yml`。这三件都不要改 PDF 的写法。
 
 ## 延后
 
 - 中文的粗体与衬线没有字形（内置全 ASCII，`Figure.font` 只有一份）。真要用，得给 `Figure`
   加字体表，那是 IR 变更。用户明确说往后延，不排下一轮，也不要先为它动 IR。
-- `text_length` 的 `Tc` 分配与 SVG `lengthAdjust="spacing"` 的逐字对齐；`fading` 叠自带
-  透明度的渐变仍报错，没有相乘。
+- CFF 的 `CIDFontType0` + `FontFile3`：仓库没有 CFF 测试字体，先保持报错。
 
 ## 判过的，别再开
 

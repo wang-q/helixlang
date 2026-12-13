@@ -7,13 +7,13 @@
 //! its own box's corner to the page's, so paths, widths and font sizes are
 //! written in IR units, not converted one by one.
 //!
-//! Fonts are embedded whole: a Type 0 font with `/Identity-H`, a CID font with
-//! `/CIDToGIDMap /Identity`, a descriptor and the file itself. The two ranges
-//! are the same number, so a glyph is named by its ID. A `/ToUnicode` map
-//! turns those IDs back into characters, which is what lets a reader select
-//! and search text. The monospaced face carries no file: Courier is one of the
-//! fourteen fonts every reader has, and its advance is 600/1000, the same as
-//! [`Face::Mono`].
+//! Fonts are subset to the glyphs the page uses: a Type 0 font with
+//! `/Identity-H`, a CID font with `/CIDToGIDMap /Identity`, a descriptor and the
+//! file itself. The subsetter renumbers the glyphs from one, so a CID is the
+//! new glyph ID. A `/ToUnicode` map turns those IDs back into characters, which
+//! is what lets a reader select and search text. The monospaced face carries no
+//! file: Courier is one of the fourteen fonts every reader has, and its advance
+//! is 600/1000, the same as [`Face::Mono`].
 //!
 //! A font that has no glyph for a character is an error here, not a guess.
 //! The SVG writer can let a viewer substitute a face; a PDF carries the face
@@ -26,6 +26,7 @@ use pdf_writer::types::{
     LineJoinStyle, MaskType, PaintType, SystemInfo, TilingType, UnicodeCmap,
 };
 use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str};
+use subsetter::GlyphRemapper;
 
 use crate::font::{Cut, Face, Font};
 use crate::geom::{self, Seg};
@@ -173,6 +174,8 @@ struct Entry {
     courier: Option<&'static str>,
     /// Glyph ID to the character it stands for, in ID order.
     chars: BTreeMap<u16, char>,
+    /// Character to its CID in the subset font, filled in `write`.
+    cids: BTreeMap<char, u16>,
     /// The word an error names this face by.
     label: String,
 }
@@ -260,6 +263,7 @@ impl Fonts {
                 font,
                 courier,
                 chars: BTreeMap::new(),
+                cids: BTreeMap::new(),
                 label: label.clone(),
             });
             self.keys.insert(key, index);
@@ -313,6 +317,7 @@ impl Fonts {
                 font,
                 courier: None,
                 chars: BTreeMap::new(),
+                cids: BTreeMap::new(),
                 label: format!("数学字体 `{face_name}`"),
             });
             self.keys.insert(key, index);
@@ -362,16 +367,31 @@ impl Fonts {
             let cid = refs.alloc();
             let unicode = refs.alloc();
 
-            let bytes = self.entries[index].font.bytes().to_vec();
+            let face = self.entries[index]
+                .font
+                .face()
+                .ok_or_else(|| "PDF 写出端：嵌入的字体读不出来".to_string())?;
+            if face.tables().glyf.is_none() {
+                return Err(format!(
+                    "PDF 写出端：{}是 CFF 轮廓，目前只嵌 TrueType",
+                    self.entries[index].label
+                ));
+            }
+            let glyphs: Vec<u16> = self.entries[index].chars.keys().copied().collect();
+            let remapper = GlyphRemapper::new_from_glyphs_sorted(&glyphs);
+            let bytes =
+                subsetter::subset(self.entries[index].font.bytes(), 0, &remapper)
+                    .map_err(|error| {
+                        format!(
+                            "PDF 写出端：{}裁字体失败：{error}",
+                            self.entries[index].label
+                        )
+                    })?;
             let length = bytes.len() as i32;
             let mut stream = pdf.stream(file, &bytes);
             stream.pair(Name(b"Length1"), length);
             stream.finish();
 
-            let face = self.entries[index]
-                .font
-                .face()
-                .ok_or_else(|| "PDF 写出端：嵌入的字体读不出来".to_string())?;
             let upm = f32::from(face.units_per_em());
             let scale = 1000.0 / upm;
             let bbox = face.global_bounding_box();
@@ -395,6 +415,7 @@ impl Fonts {
             }
             descriptor_dict.finish();
 
+            let mut cids = BTreeMap::new();
             let mut cid_dict = pdf.cid_font(cid);
             cid_dict
                 .subtype(CidFontType::Type2)
@@ -410,9 +431,16 @@ impl Fonts {
             {
                 let mut widths = cid_dict.widths();
                 for (gid, ch) in &self.entries[index].chars {
+                    let new = remapper.get(*gid).ok_or_else(|| {
+                        format!(
+                            "PDF 写出端：{}裁字体时丢了字形",
+                            self.entries[index].label
+                        )
+                    })?;
+                    cids.insert(*ch, new);
                     let advance =
                         (self.entries[index].font.advance(*ch) * 1000.0).round();
-                    widths.consecutive(*gid, [advance]);
+                    widths.consecutive(new, [advance]);
                 }
             }
             cid_dict.finish();
@@ -426,10 +454,15 @@ impl Fonts {
                 },
             );
             for (gid, ch) in &self.entries[index].chars {
-                cmap.pair(*gid, *ch);
+                let new = remapper.get(*gid).ok_or_else(|| {
+                    format!("PDF 写出端：{}裁字体时丢了字形", self.entries[index].label)
+                })?;
+                cmap.pair(new, *ch);
             }
             let cmap_bytes = cmap.finish();
             pdf.stream(unicode, &cmap_bytes).finish();
+
+            self.entries[index].cids = cids;
 
             pdf.type0_font(reference)
                 .base_font(name)
@@ -1442,14 +1475,9 @@ impl Ctx<'_> {
                         return Err(format!("PDF 写出端：找不到数学字体 `{face}`"));
                     };
                     let entry = &self.fonts.entries[index];
-                    let gid = entry
-                        .font
-                        .face()
-                        .and_then(|face| face.glyph_index(*ch))
-                        .map(|gid| gid.0)
-                        .ok_or_else(|| {
-                            format!("PDF 写出端的数学字体 `{face}` 里没有字符 `{ch}`")
-                        })?;
+                    let cid = entry.cids.get(ch).copied().ok_or_else(|| {
+                        format!("PDF 写出端的数学字体 `{face}` 里没有字符 `{ch}`")
+                    })?;
                     let (x, y) = self.xy(P::new(left + at.x, pos.y + at.y))?;
                     self.alpha(color.a, 1.0)?;
                     self.fill_colour(*color)?;
@@ -1457,8 +1485,8 @@ impl Ctx<'_> {
                     self.content
                         .set_font(Name(entry.name.as_bytes()), *glyph_size);
                     self.content.set_text_matrix([1.0, 0.0, 0.0, 1.0, x, y]);
-                    let gid_bytes = gid.to_be_bytes();
-                    self.content.show(Str(&gid_bytes));
+                    let cid_bytes = cid.to_be_bytes();
+                    self.content.show(Str(&cid_bytes));
                     self.content.end_text();
                 }
                 MathPart::Rule {
@@ -1964,15 +1992,12 @@ fn glyph_bytes(entry: &Entry, text: &str) -> Result<Vec<u8>, String> {
         }
         return Ok(bytes);
     }
-    let Some(face) = entry.font.face() else {
-        return Err(format!("PDF 写出端：{}读不出字形", entry.label));
-    };
     let mut bytes = Vec::with_capacity(text.len() * 2);
     for ch in text.chars() {
-        let Some(gid) = face.glyph_index(ch) else {
+        let Some(cid) = entry.cids.get(&ch) else {
             return Err(format!("PDF 写出端：{}里没有字符 `{ch}`", entry.label));
         };
-        bytes.extend_from_slice(&gid.0.to_be_bytes());
+        bytes.extend_from_slice(&cid.to_be_bytes());
     }
     Ok(bytes)
 }

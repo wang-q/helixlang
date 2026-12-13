@@ -281,7 +281,8 @@ failure, since a diagram without its labels still looks like a diagram.
 
 A PDF is the same drawing in a container that a paper, a slide deck and a print
 shop all accept, and it is where TikZ ends up. `hxs` writes one directly from the
-IR, with its fonts embedded and its text still selectable:
+IR, with its fonts subset to the glyphs the page uses and embedded, and its text
+still selectable:
 
 ```console
 $ hxs figures/tree.hxs --pdf                       # → figures/tree.pdf

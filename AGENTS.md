@@ -51,7 +51,7 @@
 
 - 交出去之前三样都干净：`cargo fmt`、`cargo clippy --all-targets`（零警告）、`cargo test`（全绿）。
 - 动过 `docs/topics/*.md` 的图，再加一条 `HXS_FILL=1 cargo test --test topics`。
-- 不引入新依赖。现在只有 `clap`、`ttf-parser`、`ratex-*`；要加，先说明 `std` 或现有的为什么做不到，同意了再动 `Cargo.toml`。
+- 不引入新依赖。现在只有 `clap`、`ttf-parser`、`pdf-writer`、`subsetter`、`ratex-*`；要加，先说明 `std` 或现有的为什么做不到，同意了再动 `Cargo.toml`。
 - 不用 `unsafe`。
 - 不写半成品：`TODO` 与占位要写明下一步做什么，或者这一处不做。
 - 不静默降级：语法不认识就报错，语义做不了就报错。

@@ -7,16 +7,22 @@
 
 ## 依赖
 
-`pdf-writer = "0.15"`，typst 写 PDF 对象、流与 xref 的那一层。
+`pdf-writer = "0.15"`，typst 写 PDF 对象、流与 xref 的那一层；
+`subsetter = { version = "0.2", default-features = false }`，typst 的字体子集器，把页面用到的
+字形裁出来。
 
-- 子树 5 个包：`bitflags`、`itoa`、`memchr`、`ryu`。`krilla` 0.8 是 81 个，多出来的
-  `skrifa`、`rustybuzz`、`subsetter`、`tiny-skia-path` 与几份图像编解码。
+- `pdf-writer` 子树 5 个包：`bitflags`、`itoa`、`memchr`、`ryu`；`subsetter` 关掉
+  `variable-fonts` 后只带 `rustc-hash` 一个。`krilla` 0.8 是 81 个，多出来的 `skrifa`、
+  `rustybuzz`、`subsetter`、`tiny-skia-path` 与几份图像编解码。
 - 字宽已由 `src/font.rs` 用 `ttf-parser` 量过，这里不 shaping、不 bidi、不做字宽回退。
+  子集器只裁嵌入的那份字节，布局仍用原字体的 advance。
 - 输出字节由我们排，金样才能逐字节比。
 
 字体、着色、图案与遮罩因此自己写。`pdf-writer` 不校验间接引用，也不检查必填字段。
 
-`Cargo.toml` 的 `[dependencies]` 加一行；不加 feature，5 个包随库编。wasm 目标的体积成了问题再门控。
+`Cargo.toml` 的 `[dependencies]` 加 `subsetter` 一行；`pdf-writer` 不加 feature，`subsetter` 明确关掉
+`variable-fonts`，免得把 `skrifa`、`write-fonts`、`kurbo` 一起拉进来。wasm 目标的体积成了
+问题再门控。
 
 ## 接口
 
@@ -86,9 +92,18 @@ Mono 四种不嵌字体，用 PDF 的 base-14 `Courier`。`Face::Mono` 的 `MONO
 - `/W` 列出用到的字的宽度，`adv = Font::advance(ch) * 1000` 四舍五入；`/DW 1000` 兜底。
 - `/ToUnicode` 给 `bfchar` 表（`UnicodeCmap`），GID 映回字符，字才能选中与搜索。
 
-`src/font.rs` 补三个 `pub(crate)` 访问器：`bytes()`、`glyph(ch) -> Option<u16>`、
-`chars() -> impl Iterator<Item = (u16, char)>`，最后一个是 `ttf-parser` 的 cmap format 4 与 12
-反查。
+写文件前，每个 face 按 `entry.chars` 的旧 GID 建 `GlyphRemapper`，调
+`subsetter::subset(font.bytes(), 0, &remapper)`。子集删掉 `cmap`，新 GID 从 1 连续编号；
+`Identity-H` 与 `/CIDToGIDMap /Identity` 正好把新 GID 当 CID，`/W` 与 `/ToUnicode` 都按新 GID
+写，内容里的 `Tj` 也从 `Entry.cids` 取新 GID。布局、`font_width` 仍用原字体的 advance，不随
+子集变。
+
+`subsetter` 能吃 TrueType 与 CFF；写出端现在只写 `CIDFontType2` + `FontFile2`，所以
+`face.tables().glyf` 为空时报中文错误，不把 CFF 当 TrueType 嵌。`Font::from_bytes` 仍只取
+TTC 的 index 0，其他 face 不选。
+
+`src/font.rs` 已有 `pub(crate) bytes()` 与 `face()`：前者给子集器，后者取 `glyf`、`FontBBox`
+与字宽。
 
 画字：
 
@@ -189,6 +204,8 @@ form 的 `BBox` 与 form 里的坐标都写 IR 的逻辑像素。`gs` 是在页�
   状态里有 `/SMask /None`。
 - 五种图案各写一条 `/PatternType 1`、`/PaintType 1` 与 `/TilingType 1`，`dots` 的 `BBox` 是
   6.326277；图案仍能戴 `fading` 的 SMask。
+- 字体子集：用 `NotoSansSC-ascii.ttf`（112 KB）出一份带字的 PDF，`/Length1` 小于原字体的一半，
+  `/ToUnicode` 与 `/Identity-H` 仍在；`minimal.pdf` 随之缩小。
 - 金样放 `tests/golden/pdf/`，逐字节比；升 `pdf-writer` 时说明字节变化。
 
 ## 与文档的同步
@@ -202,16 +219,18 @@ form 的 `BBox` 与 form 里的坐标都写 IR 的逻辑像素。`gs` 是在页�
 ## 已经落地的
 
 1. `Cargo.toml` 加 `pdf-writer = "0.15"`，`src/lib.rs` 加 `pub mod pdf;`。
-2. `src/pdf.rs` 写页面、坐标、路径、`Solid`、`Clip`；`tests/pdf.rs`（现十八条测试）。
+2. `src/pdf.rs` 写页面、坐标、路径、`Solid`、`Clip`；`tests/pdf.rs`（现十九条测试）。
 3. 字体表、`ToUnicode`、文字与 `text_length`、缺字错误。
 4. `Shade`、`Radial`、虚线、`double`。
 5. `hxs --pdf` 与 `-o *.pdf`；金样 `tests/golden/pdf/minimal.pdf`、`shades.pdf` 与 `patterns.pdf`。
 6. `Fade`（含 `shadow` 的副本）、`Ball`、渐变两端 alpha、`Style.fading`，都走 Luminosity
-   的 SMask；五种 `Pattern` 写成 Tiling Pattern。`tests/pdf.rs` 十八条。
+   的 SMask；五种 `Pattern` 写成 Tiling Pattern。
+7. 字体按页用到的字子集化：`subsetter 0.2`，`default-features = false`。`minimal.pdf` 从
+   114 KB 降到几 KB；CFF 轮廓报错，TTC 仍只取 index 0。
 
 ## 还没定
 
-- 子集化：第一步整份嵌，中文子集进 PDF 是几百 KB。
+- CFF 轮廓：现在直接报错；要做就得写 `CIDFontType0` + `FontFile3`，仓库里没有 CFF 测试字体。
 - 中文的粗体与衬线：内置只有 ASCII。
 - `text_length` 的 `Tc` 分配与 SVG `lengthAdjust="spacing"` 的细节对齐。
 - 要不要给 `pdf-writer` 标版本上限。

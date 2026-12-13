@@ -42,6 +42,9 @@ ratex-font = "0.1.16"
 # The same KaTeX faces, as bytes, for callers that draw the glyphs themselves.
 ratex-katex-fonts = "0.1.16"
 pdf-writer = "0.15"
+# Only the glyphs a page uses, written into the PDF. This is the subsetter
+# Krilla uses; with `variable-fonts` off it brings only `rustc-hash`.
+subsetter = { version = "0.2", default-features = false }
 
 [[bin]]
 name = "hxs"
