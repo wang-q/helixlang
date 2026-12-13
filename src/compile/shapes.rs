@@ -92,6 +92,26 @@ pub(super) fn poly_ink(
 }
 
 impl Compiler {
+    pub(super) fn scaled_radius(
+        &mut self,
+        radius: f32,
+        xf: Xf,
+        line: u32,
+        shape: &str,
+    ) -> Option<f32> {
+        let radius = radius * xf.s.abs();
+        if !radius.is_finite() {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: format!("`{shape}` 缩放后的半径超出有限数值范围"),
+            });
+            None
+        } else {
+            Some(radius)
+        }
+    }
+
     /// Draws one statement: the frame, then one arm per kind.
     pub(super) fn emit_shape(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
         // A `line` or a `curve` reads the end the statement before it left, so
@@ -419,7 +439,9 @@ impl Compiler {
         };
         let line = stmt.line();
         let start = from + xf.radial_degrees();
-        let radius = r * xf.s.abs();
+        let Some(radius) = self.scaled_radius(*r, xf, line, "arc") else {
+            return;
+        };
         let c = match center {
             Some(c) => self.point(c, xf, line),
             None => match self.carry {
@@ -513,10 +535,16 @@ impl Compiler {
             return;
         }
         let from = from + xf.radial_degrees();
+        let Some(inner) = self.scaled_radius(*inner, xf, line, "wedge") else {
+            return;
+        };
+        let Some(outer) = self.scaled_radius(*outer, xf, line, "wedge") else {
+            return;
+        };
         self.push(Item::Wedge {
             center: c,
-            inner: inner * xf.s.abs(),
-            outer: outer * xf.s.abs(),
+            inner,
+            outer,
             from,
             to: from + span,
             style,
@@ -1062,9 +1090,12 @@ impl Compiler {
         } else {
             self.point(&pts[0], xf, line)
         };
+        let Some(r) = self.scaled_radius(r, xf, line, "circle") else {
+            return;
+        };
         self.push(Item::Circle {
             center: c,
-            r: r * xf.s.abs(),
+            r,
             style,
         });
         if split && let Some(stroke) = style.stroke {

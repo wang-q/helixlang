@@ -242,6 +242,21 @@ fn negative_group_scale_keeps_radial_sizes_positive() {
 }
 
 #[test]
+fn a_written_bbox_does_not_hide_overflowing_radii() {
+    for source in [
+        "bbox (0, 0) (100, 100); group scale=2 { circle (0, 0) r=200000000000000000000000000000000000000; }",
+        "bbox (0, 0) (100, 100); group scale=2 { arc center=(0, 0) r=200000000000000000000000000000000000000 from=0 to=90; }",
+        "bbox (0, 0) (100, 100); group scale=2 { wedge center=(0, 0) inner=1 outer=200000000000000000000000000000000000000 from=0 to=90; }",
+    ] {
+        let message = err(source);
+        assert!(
+            message.contains("缩放后的半径超出有限数值范围"),
+            "{message}"
+        );
+    }
+}
+
+#[test]
 fn nested_group_scales_must_stay_finite() {
     let message = err("group scale=2 {\n\
          group scale=200000000000000000000000000000000000000 {\n\
