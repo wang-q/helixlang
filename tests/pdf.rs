@@ -105,12 +105,57 @@ fn a_character_the_face_does_not_have_is_an_error() {
 }
 
 #[test]
-fn a_translucent_gradient_is_an_error() {
-    let error = pdf::to_pdf(&figure(
-        r#"rect (0, 0) (10, 10) shading=axis fill=accent..track;"#,
-    ))
-    .unwrap_err();
-    assert!(error.contains("透明度"), "{error}");
+fn a_translucent_gradient_gets_a_soft_mask() {
+    let out = bytes(r#"rect (0, 0) (10, 10) shading=axis fill=accent..track;"#);
+    let text = String::from_utf8_lossy(&out);
+    assert!(text.contains("/SMask"), "端点 alpha 要落成软蒙版：{text}");
+    assert!(text.contains("/Luminosity"), "灰度图当透明度：{text}");
+    assert!(text.contains("/DeviceGray"), "蒙版是灰度的：{text}");
+}
+
+#[test]
+fn a_mask_does_not_outlive_its_item() {
+    let out = bytes(
+        r#"rect (0, 0) (20, 20) fill=accent shadow;
+rect (30, 0) (50, 20) fill=accent;"#,
+    );
+    let text = String::from_utf8_lossy(&out);
+    assert!(
+        text.contains("/SMask /None"),
+        "蒙版后的状态要把它摘掉，否则下一句还戴着：{text}"
+    );
+}
+
+#[test]
+fn a_fade_fill_gets_a_soft_mask() {
+    let out = bytes(r#"rect (0, 0) (20, 20) fill=accent shadow;"#);
+    let text = String::from_utf8_lossy(&out);
+    assert!(text.contains("/SMask"), "影子的淡出要落成软蒙版：{text}");
+    assert!(text.contains("/Luminosity"), "{text}");
+}
+
+#[test]
+fn fading_gets_a_soft_mask() {
+    let out = bytes(r#"rect (0, 0) (40, 20) fill=accent fading=south;"#);
+    let text = String::from_utf8_lossy(&out);
+    assert!(text.contains("/SMask"), "`fading=` 要落成软蒙版：{text}");
+    assert!(text.contains("/Group"), "蒙版是一张 form：{text}");
+}
+
+#[test]
+fn a_ball_is_five_stops() {
+    let out = bytes(r#"circle (10, 10) r=10 shading=ball fill=accent;"#);
+    let text = String::from_utf8_lossy(&out);
+    assert!(
+        text.contains("/FunctionType 3"),
+        "五站要拼成一条函数：{text}"
+    );
+    assert_eq!(
+        text.matches("/FunctionType 2").count(),
+        4,
+        "四段线性、一条拼接：{text}"
+    );
+    assert!(text.contains("/ShadingType 3"), "球面是径向坡：{text}");
 }
 
 #[test]

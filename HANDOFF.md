@@ -1,28 +1,27 @@
 # 交接
 
-截至 2026-12-13。0.1.1 已发出（tag `v0.1.1`）。第一阶段的 PDF 写出端已在
-`ce67529` 提交：`src/pdf.rs` 读 IR 直接写 `pdf-writer` 的对象，`hxs --pdf` 与
-`-o *.pdf` 都通，字体嵌 `/FontFile2` 与 `/ToUnicode`，路径、裁剪、虚线、`double`、箭头、
-公式的逐段路径、轴/径向渐变都在。`tests/pdf.rs` 十条，金样
-`tests/golden/pdf/minimal.pdf` 与 `shades.pdf`。渐变两处坑在设计页里：函数要显式
-`/Domain [0 1]`；径向的椭圆用 `sh` 前面一条 `cm`，不用 `/Matrix`。
+截至 2026-12-13。0.1.1 已发出（tag `v0.1.1`）。PDF 写出端分两步落在 `src/pdf.rs`：`ce67529`
+做了页面、坐标、路径、字体、文字、渐变、裁剪与箭头；本轮补齐 `Fade`（含 `shadow` 的副本）、
+`Ball`、两端 alpha 不同的渐变与 `Style.fading`，都走 Luminosity 的 SMask。`tests/pdf.rs` 十四条，
+金样 `tests/golden/pdf/minimal.pdf` 与 `shades.pdf` 未变。蒙版的口径记在设计页里，实现时踩到
+的一个坑也在那里：`gs` 不会清掉没点名的参数，从有 mask 的状态回到没有时要显式写 `/SMask /None`。
 
 ## 还差什么
 
-- 第二步：`Fade`（含 `shadow` 的副本）、`Ball`、`Pattern`、带透明度的渐变（Luminosity
-  SMask）。现在遇到都报中文错误。
-- 子集化：第一步整份嵌，中文子集进 PDF 是几百 KB。
+- `Pattern` 的 PDF 写法。tile 尺寸与 `Tile` 的对应还没定，现在遇到报中文错误。
+- 子集化：整份嵌，中文子集进 PDF 是几百 KB。
 - 0.1.1 的 GitHub Release body 与 crates.io / docs.rs 的 README 没核过；`CHANGELOG.md` 的
-  `Unreleased` 现在只有 PDF 这一条。
+  `Unreleased` 现在有 PDF 这一条。
 - `gallery.py --check` 还没挂进 `build.yml`（上一轮留下的）。
 - 审核里判「先不做」的三条仍在：递归下降没有深度上限；`svg::to_svg` 遇到排不出的公式静默
   跳过；库的公开面还宽（`parse::Atom`、`parse::nearest`、`calc` 的内部类型）。
 
 ## 下一轮先做
 
-从 `docs/design/14-pdf.md` 的第二步接：先 `Fade`，用 Luminosity 的 SMask，顺带把渐变端点
-的 alpha 一起接上；再 `Ball`。`Pattern` 排在它们之后。设计页的口径不再改；实现时发现写不通
-的，回来改这一页，不在代码里绕。
+先 `Pattern`：拿 `docs/topics/` 里用 `fill=名字` 的图对 SVG 的 `<pattern>`，定 tile 的
+`BBox`/`XStep` 与 `Tile` 的 `size`/`spacing` 对应，再写 Tiling Pattern。做完再动子集化。
+设计页 `docs/design/14-pdf.md` 的「蒙版」与「填充」两节是这轮的判据；写不通的回来改那一页，
+不在代码里绕。
 
 ## 延后
 

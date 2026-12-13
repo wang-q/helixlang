@@ -2631,8 +2631,9 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 - **PDF**（`src/pdf.rs`）：与 SVG 读同一份 IR，页面就是图的包围盒。一逻辑像素是 1/60 cm，
   换成点乘 `72 / 2.54 / 60`；纵坐标不取负，PDF 与 IR 都是 y 向上。弧、曲线、虚线、箭头都从
   `geom` 与 `tips` 取，不再另写一份几何。字体整份嵌进文件，字形按 ID 命名并附 `ToUnicode`，
-  所以书里的字仍能选中、搜索；`Fade`、`Ball`、`Pattern` 与带透明度的渐变还没有 PDF 写法，遇到就报错，不静默
-  画成实心。`tools/svg2pdf.py` 仍是把 SVG 印成页的那条路，给只有 SVG 的输入用。
+  所以书里的字仍能选中、搜索；`Fade`、`Ball`、`Style.fading` 与两端 alpha 不同的渐变都写成
+  Luminosity 的 SMask，`shadow` 的影子走 `Fade` 这一条。`Pattern` 还没有 PDF 写法，遇到就报错，
+  不静默画成实心。`tools/svg2pdf.py` 仍是把 SVG 印成页的那条路，给只有 SVG 的输入用。
 
 **golden**：`primer.svg` 变过四次，都是有意——`bend … arrow=end` 那一支从弦方向转到切线
 （40.6°，一删一增两行）、`text (hb, 0.75)` 那一句（多一行 `A`）、`bend` 换成 PGF 的
@@ -2843,7 +2844,7 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 是唯一知道排版引擎存在的地方，换引擎只改它；`newick.rs` 只认格式、`tree.rs` 只算坐标，两者都
 不画。
 
-PDF 写出端在 `src/pdf.rs`：页面、坐标、路径、字体、文字、渐变、裁剪与箭头都在这里；它不读
+PDF 写出端在 `src/pdf.rs`：页面、坐标、路径、字体、文字、渐变、蒙版、裁剪与箭头都在这里；它不读
 SVG，也不经过浏览器。`tools/svg2pdf.py` 仍在，给只有 SVG 的输入用。
 
 ## 9. 还没定的

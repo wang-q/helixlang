@@ -22,7 +22,7 @@
 use std::collections::BTreeMap;
 
 use pdf_writer::types::{
-    CidFontType, FontFlags, FunctionShadingType, LineCapStyle, LineJoinStyle,
+    CidFontType, FontFlags, FunctionShadingType, LineCapStyle, LineJoinStyle, MaskType,
     SystemInfo, UnicodeCmap,
 };
 use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str};
@@ -30,8 +30,8 @@ use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str};
 use crate::font::{Cut, Face, Font};
 use crate::geom::{self, Seg};
 use crate::ir::{
-    Anchor, Arrow, Figure, FillRule, Item, MathPart, P, Paint, PathCmd, Rgba, Style,
-    Tip, TipFill,
+    Anchor, Arrow, Bounds as ItemBounds, Fading, Figure, FillRule, Item, MathPart, P,
+    Paint, PathCmd, Rgba, Style, Tip, TipFill,
 };
 use crate::tips::{self, Placed};
 use crate::{math, palette};
@@ -88,6 +88,12 @@ pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String> {
         refs: &mut refs,
         fonts: &fonts,
         resources: &mut resources,
+        mask: None,
+        current: Some(GState {
+            fill: 1.0,
+            stroke: 1.0,
+            mask: None,
+        }),
     };
     for item in &figure.items {
         ctx.item(item)?;
@@ -448,6 +454,14 @@ struct TextRun<'a> {
     text_length: Option<f32>,
 }
 
+/// One alpha state already written into the content stream.
+#[derive(Clone, Copy, PartialEq)]
+struct GState {
+    fill: f32,
+    stroke: f32,
+    mask: Option<Ref>,
+}
+
 /// What one painted item needs to know while its operators are written.
 struct Ctx<'a> {
     content: &'a mut Content,
@@ -455,6 +469,11 @@ struct Ctx<'a> {
     refs: &'a mut Refs,
     fonts: &'a Fonts,
     resources: &'a mut Resources,
+    /// The soft mask the item being drawn wears, if any.
+    mask: Option<Ref>,
+    /// The alpha state the content stream is in; `None` after a `Q`, where the
+    /// writer has to write the state again before it can trust it.
+    current: Option<GState>,
 }
 
 impl Ctx<'_> {
@@ -504,6 +523,7 @@ impl Ctx<'_> {
                     self.item(item)?;
                 }
                 self.content.restore_state();
+                self.current = None;
                 Ok(())
             }
             Item::Point {
@@ -541,15 +561,49 @@ impl Ctx<'_> {
                 let Some(style) = style_of(item) else {
                     return Ok(());
                 };
-                self.shape(&path, style)
+                self.shape(item, &path, style)
             }
         }
     }
 
-    fn shape(&mut self, path: &geom::Path, style: &Style) -> Result<(), String> {
-        if style.fading.is_some() {
-            return Err("PDF 写出端还不支持 `fading`（第二步再做）".to_string());
+    /// Draws one shape, wearing its `fading=` mask if it has one.
+    ///
+    /// The mask is a second form XObject: the item is drawn as usual with the
+    /// mask named in the graphics state, and the form's grey ramp decides how
+    /// much of that ink survives. `item_bounds` is the same ink box `svg` uses,
+    /// tips and half-pens included, so the two writers fit the same ramp.
+    fn shape(
+        &mut self,
+        item: &Item,
+        path: &geom::Path,
+        style: &Style,
+    ) -> Result<(), String> {
+        let Some(fade) = style.fading else {
+            return self.shape_paint(path, style);
+        };
+        if has_own_alpha(style) {
+            return Err(
+                "PDF 写出端：`fading` 与渐变自带的透明度要两张掩膜，不能叠在一起"
+                    .to_string(),
+            );
         }
+        let Some(bounds) = crate::compile::item_bounds(item, &self.fonts.figure_font)
+        else {
+            return self.shape_paint(path, style);
+        };
+        let mask = self.fading_mask(fade, bounds)?;
+        let outer = self.mask;
+        self.content.save_state();
+        self.mask = Some(mask);
+        self.current = None;
+        let result = self.shape_paint(path, style);
+        self.content.restore_state();
+        self.mask = outer;
+        self.current = None;
+        result
+    }
+
+    fn shape_paint(&mut self, path: &geom::Path, style: &Style) -> Result<(), String> {
         check_paint(&style.fill)?;
         if let Some(core) = style.double {
             let core_width = style.core.unwrap_or(style.width);
@@ -588,37 +642,69 @@ impl Ctx<'_> {
         if !width.is_finite() || width < 0.0 {
             return Err("PDF 写出端：线宽必须是有限的正数".to_string());
         }
-        let fill_colour = match fill {
-            Some(Paint::Solid(colour)) => Some(*colour),
-            _ => None,
-        };
-        let shading = match fill {
-            Some(Paint::Shade { .. }) | Some(Paint::Radial { .. }) => {
-                Some(self.shading(path, fill.unwrap())?)
+        let bounds = bounds_of(path)?;
+        let mut fill_colour = None;
+        let mut shading = None;
+        let mut fill_alpha = 1.0;
+        let mut fill_mask = None;
+        match fill {
+            Some(Paint::Solid(colour)) => {
+                fill_colour = Some(*colour);
+                fill_alpha = colour.a;
             }
-            _ => None,
-        };
-        let fill_alpha = fill_colour.map(|colour| colour.a).unwrap_or(1.0);
+            // `fade` is a flat colour under a radial ramp, not a gradient with
+            // its own alpha: the colour is solid and the mask decides how much
+            // of it shows. The last stop is zero, so the mask carries the paint
+            // colour's own alpha at the middle.
+            Some(Paint::Fade(colour)) => {
+                fill_mask = Some(self.fade_mask(*colour, bounds)?);
+                fill_colour = Some(Rgba::with_alpha(colour.r, colour.g, colour.b, 1.0));
+            }
+            Some(paint @ (Paint::Shade { .. } | Paint::Radial { .. })) => {
+                let (first, last) = gradient_alpha(paint);
+                if (first - last).abs() > 1e-6 {
+                    fill_mask = Some(self.gradient_mask(bounds, paint, first, last)?);
+                } else {
+                    fill_alpha = first;
+                }
+                shading = Some(self.shading(path, paint)?);
+            }
+            Some(paint @ Paint::Ball(colour)) => {
+                fill_alpha = colour.a;
+                shading = Some(self.shading(path, paint)?);
+            }
+            Some(Paint::Pattern { .. }) | None => {}
+        }
         let stroke_alpha = stroke.map(|colour| colour.a).unwrap_or(1.0);
-        self.alpha(fill_alpha, stroke_alpha)?;
 
+        // A mask belongs to the fill. Stroking the same path under the same
+        // mask would fade the outline by the fill's ramp, so the two are
+        // painted in turn: the fill wearing the mask, then the stroke without.
+        if let Some(mask) = fill_mask {
+            let outer = self.mask;
+            self.mask = Some(mask);
+            self.current = None;
+            self.alpha(fill_alpha, 1.0)?;
+            self.paint_fill(path, style, fill_colour, shading.as_ref())?;
+            self.mask = outer;
+            self.current = None;
+            if let Some(colour) = stroke {
+                self.alpha(1.0, stroke_alpha)?;
+                self.stroke_state(style, width)?;
+                self.stroke_colour(colour)?;
+                self.emit(path)?;
+                self.content.stroke();
+            }
+            return Ok(());
+        }
+
+        self.alpha(fill_alpha, stroke_alpha)?;
         if stroke.is_some() {
             self.stroke_state(style, width)?;
         }
 
         if let Some((name, matrix)) = &shading {
-            self.content.save_state();
-            self.emit(path)?;
-            match style.fillrule {
-                FillRule::EvenOdd => self.content.clip_even_odd(),
-                FillRule::NonZero => self.content.clip_nonzero(),
-            };
-            self.content.end_path();
-            if let Some(matrix) = matrix {
-                self.content.transform(*matrix);
-            }
-            self.content.shading(Name(name.as_bytes()));
-            self.content.restore_state();
+            self.paint_shading(path, style, name, *matrix)?;
             if let Some(colour) = stroke {
                 self.stroke_colour(colour)?;
                 self.emit(path)?;
@@ -645,6 +731,49 @@ impl Ctx<'_> {
             self.emit(path)?;
             self.content.stroke();
         }
+        Ok(())
+    }
+
+    fn paint_fill(
+        &mut self,
+        path: &geom::Path,
+        style: &Style,
+        colour: Option<Rgba>,
+        shading: Option<&(String, Option<[f32; 6]>)>,
+    ) -> Result<(), String> {
+        if let Some((name, matrix)) = shading {
+            return self.paint_shading(path, style, name, *matrix);
+        }
+        if let Some(colour) = colour {
+            self.fill_colour(colour)?;
+            self.emit(path)?;
+            match style.fillrule {
+                FillRule::EvenOdd => self.content.fill_even_odd(),
+                FillRule::NonZero => self.content.fill_nonzero(),
+            };
+        }
+        Ok(())
+    }
+
+    fn paint_shading(
+        &mut self,
+        path: &geom::Path,
+        style: &Style,
+        name: &str,
+        matrix: Option<[f32; 6]>,
+    ) -> Result<(), String> {
+        self.content.save_state();
+        self.emit(path)?;
+        match style.fillrule {
+            FillRule::EvenOdd => self.content.clip_even_odd(),
+            FillRule::NonZero => self.content.clip_nonzero(),
+        };
+        self.content.end_path();
+        if let Some(matrix) = matrix {
+            self.content.transform(matrix);
+        }
+        self.content.shading(Name(name.as_bytes()));
+        self.content.restore_state();
         Ok(())
     }
 
@@ -747,22 +876,48 @@ impl Ctx<'_> {
         Ok(())
     }
 
+    /// Puts the writer's fill and stroke alpha, and its current mask, into the
+    /// content stream.
+    ///
+    /// A state that is already in force is not written twice; a `Q` forgets
+    /// what is in force, so the next paint writes the state again. Writing the
+    /// default state after a translucent one is what keeps the next item from
+    /// inheriting the old alpha.
     fn alpha(&mut self, fill: f32, stroke: f32) -> Result<(), String> {
         if !fill.is_finite() || !stroke.is_finite() {
             return Err("PDF 写出端：颜色透明度不是有限数".to_string());
         }
-        if fill >= 1.0 && stroke >= 1.0 {
+        let wanted = GState {
+            fill: fill.clamp(0.0, 1.0),
+            stroke: stroke.clamp(0.0, 1.0),
+            mask: self.mask,
+        };
+        if self.current == Some(wanted) {
             return Ok(());
         }
         let reference = self.refs.alloc();
         let name = format!("GS{}", self.resources.states.len() + 1);
-        self.pdf
-            .ext_graphics(reference)
-            .non_stroking_alpha(fill.clamp(0.0, 1.0))
-            .stroking_alpha(stroke.clamp(0.0, 1.0))
-            .finish();
+        {
+            let mut state = self.pdf.ext_graphics(reference);
+            state
+                .non_stroking_alpha(wanted.fill)
+                .stroking_alpha(wanted.stroke);
+            if let Some(form) = wanted.mask {
+                state
+                    .soft_mask()
+                    .subtype(MaskType::Luminosity)
+                    .group(form)
+                    .finish();
+            } else {
+                // `gs` leaves a parameter it does not name alone, so a state
+                // written after a masked one has to say the mask is gone or
+                // the next item would keep wearing it.
+                state.soft_mask_name(Name(b"None"));
+            }
+        }
         self.content.set_parameters(Name(name.as_bytes()));
         self.resources.states.push((name, reference));
+        self.current = Some(wanted);
         Ok(())
     }
 
@@ -772,14 +927,10 @@ impl Ctx<'_> {
         paint: &Paint,
     ) -> Result<(String, Option<[f32; 6]>), String> {
         let bounds = bounds_of(path)?;
-        let function = self.refs.alloc();
-        let shading = self.refs.alloc();
         let name = format!("Sh{}", self.resources.shadings.len() + 1);
-        let mut matrix = None;
-        match *paint {
+        let (shading, matrix) = match *paint {
             Paint::Shade { top, bottom, angle } => {
-                opaque("渐变", top)?;
-                opaque("渐变", bottom)?;
+                let function = self.refs.alloc();
                 let (tr, tg, tb) = components(top)?;
                 let (br, bg, bb) = components(bottom)?;
                 self.pdf
@@ -804,6 +955,7 @@ impl Ctx<'_> {
                 let end = P::new(cx + reach * sin * width, cy - reach * cos * height);
                 let (x1, y1) = self.xy(start)?;
                 let (x2, y2) = self.xy(end)?;
+                let shading = self.refs.alloc();
                 let mut dict = self.pdf.function_shading(shading);
                 dict.shading_type(FunctionShadingType::Axial);
                 dict.color_space().device_rgb();
@@ -811,10 +963,10 @@ impl Ctx<'_> {
                     .coords([x1, y1, x2, y2])
                     .extend([true, true])
                     .finish();
+                (shading, None)
             }
             Paint::Radial { center, edge } => {
-                opaque("径向渐变", center)?;
-                opaque("径向渐变", edge)?;
+                let function = self.refs.alloc();
                 let (cr, cg, cb) = components(center)?;
                 let (er, eg, eb) = components(edge)?;
                 self.pdf
@@ -827,6 +979,7 @@ impl Ctx<'_> {
                 let width = bounds.max.x - bounds.min.x;
                 let height = bounds.max.y - bounds.min.y;
                 let (left, bottom) = self.xy(P::new(bounds.min.x, bounds.min.y))?;
+                let shading = self.refs.alloc();
                 let mut dict = self.pdf.function_shading(shading);
                 dict.shading_type(FunctionShadingType::Radial);
                 dict.color_space().device_rgb();
@@ -838,12 +991,286 @@ impl Ctx<'_> {
                 // box each way, an ellipse. `sh` ignores a shading `/Matrix`
                 // under the readers we checked, so the ellipse is the `cm`
                 // in front of the call instead.
-                matrix = Some([width, 0.0, 0.0, height, left, bottom]);
+                (shading, Some([width, 0.0, 0.0, height, left, bottom]))
             }
-            _ => return Err("PDF 写出端：这种填充要第二步才做".to_string()),
-        }
+            // The ball is one colour with the light in it: five stops of the
+            // same hue at 0, 18, 36, 50 and 100 percent of the radius, the first
+            // two mixed towards white and the last three towards black
+            // (`tikz.code.tex:639-645`). The light sits at 30 percent from the
+            // top and the left in `svg`'s y-down box, which is 70 percent up
+            // from the bottom here.
+            Paint::Ball(colour) => {
+                let stops: Vec<(f32, Vec<f32>)> = ball_stops(colour)
+                    .iter()
+                    .map(|(at, colour)| (*at, vec![colour.r, colour.g, colour.b]))
+                    .collect();
+                let function = self.ramp_function(&stops);
+                let width = bounds.max.x - bounds.min.x;
+                let height = bounds.max.y - bounds.min.y;
+                let (left, bottom) = self.xy(P::new(bounds.min.x, bounds.min.y))?;
+                let shading = self.refs.alloc();
+                let mut dict = self.pdf.function_shading(shading);
+                dict.shading_type(FunctionShadingType::Radial);
+                dict.color_space().device_rgb();
+                dict.function(function)
+                    .coords([0.3, 0.7, 0.0, 0.5, 0.5, 1.0])
+                    .extend([true, true])
+                    .finish();
+                (shading, Some([width, 0.0, 0.0, height, left, bottom]))
+            }
+            _ => return Err("PDF 写出端：这种填充没有 PDF 写法".to_string()),
+        };
         self.resources.shadings.push((name.clone(), shading));
         Ok((name, matrix))
+    }
+
+    /// One function for a piecewise-linear ramp: a stop per colour, the
+    /// straight line between a pair as an exponential function, and a
+    /// stitching function when there is more than one segment.
+    fn ramp_function(&mut self, stops: &[(f32, Vec<f32>)]) -> Ref {
+        let mut functions = Vec::with_capacity(stops.len().saturating_sub(1));
+        for pair in stops.windows(2) {
+            let function = self.refs.alloc();
+            self.pdf
+                .exponential_function(function)
+                .c0(pair[0].1.clone())
+                .c1(pair[1].1.clone())
+                .n(1.0)
+                .domain([0.0, 1.0])
+                .finish();
+            functions.push(function);
+        }
+        if functions.len() == 1 {
+            return functions[0];
+        }
+        let stitching = self.refs.alloc();
+        let bounds: Vec<f32> = stops[1..stops.len() - 1]
+            .iter()
+            .map(|stop| stop.0)
+            .collect();
+        let encode: Vec<f32> = functions.iter().flat_map(|_| [0.0, 1.0]).collect();
+        self.pdf
+            .stitching_function(stitching)
+            .functions(functions)
+            .bounds(bounds)
+            .encode(encode)
+            .domain([0.0, 1.0])
+            .finish();
+        stitching
+    }
+
+    /// A form XObject holding one grey shading, for use as a soft mask.
+    ///
+    /// The form's box is in IR units and the shading is written there too.
+    /// `gs` is issued while the page's `cm` is in force, and PDF 32000-2
+    /// 11.6.5.1 makes that matrix part of the mask's coordinate system, so the
+    /// form needs no matrix of its own. `/CS /DeviceGray` is what makes a
+    /// `Luminosity` mask read the ramp as opacity.
+    fn mask_form(
+        &mut self,
+        box_: Rect,
+        shading: Ref,
+        matrix: Option<[f32; 6]>,
+    ) -> Result<Ref, String> {
+        let mut content = Content::new();
+        if let Some(matrix) = matrix {
+            content.transform(matrix);
+        }
+        content.shading(Name(b"Sh1"));
+        let data = content.finish();
+        let form = self.refs.alloc();
+        let mut xobject = self.pdf.form_xobject(form, &data);
+        xobject.bbox(box_);
+        {
+            let mut resources = xobject.resources();
+            resources.shadings().pair(Name(b"Sh1"), shading);
+        }
+        {
+            let mut group = xobject.group();
+            group.transparency();
+            group.color_space().device_gray();
+        }
+        xobject.finish();
+        Ok(form)
+    }
+
+    /// The radial ramp a [`Paint::Fade`] is drawn under.
+    ///
+    /// The colour's own alpha is the ramp's value in the solid middle; the
+    /// edge is zero. The gradient is written in the shape's unit box and the
+    /// `cm` in the form turns it into the box's two half-axes, the same
+    /// `r="0.5"` `svg` uses.
+    fn fade_mask(&mut self, colour: Rgba, bounds: Bounds) -> Result<Ref, String> {
+        let width = (bounds.max.x - bounds.min.x).max(0.2);
+        let height = (bounds.max.y - bounds.min.y).max(0.2);
+        let (left, bottom) = self.xy(P::new(bounds.min.x, bounds.min.y))?;
+        let alpha = colour.a.clamp(0.0, 1.0);
+        let function = self.ramp_function(&[
+            (0.0, vec![alpha]),
+            (FADE_SOLID, vec![alpha]),
+            (1.0, vec![0.0]),
+        ]);
+        let shading = self.refs.alloc();
+        {
+            let mut dict = self.pdf.function_shading(shading);
+            dict.shading_type(FunctionShadingType::Radial);
+            dict.color_space().device_gray();
+            dict.function(function)
+                .coords([0.5, 0.5, 0.0, 0.5, 0.5, 0.5])
+                .extend([true, true])
+                .finish();
+        }
+        let box_ = rect_of(bounds.min, bounds.max);
+        self.mask_form(box_, shading, Some([width, 0.0, 0.0, height, left, bottom]))
+    }
+
+    /// The ramp that carries a gradient's endpoint alpha.
+    ///
+    /// The mask follows the same axis as the colour shading: the same two
+    /// points for an axial gradient, the same unit circle and `cm` for a radial
+    /// one. Only the values differ — one grey channel from the first alpha to
+    /// the last.
+    fn gradient_mask(
+        &mut self,
+        bounds: Bounds,
+        paint: &Paint,
+        first: f32,
+        last: f32,
+    ) -> Result<Ref, String> {
+        let width = bounds.max.x - bounds.min.x;
+        let height = bounds.max.y - bounds.min.y;
+        let (left, bottom) = self.xy(P::new(bounds.min.x, bounds.min.y))?;
+        let function = self.ramp_function(&[
+            (0.0, vec![first.clamp(0.0, 1.0)]),
+            (1.0, vec![last.clamp(0.0, 1.0)]),
+        ]);
+        let shading = self.refs.alloc();
+        let matrix = match *paint {
+            Paint::Shade { angle, .. } => {
+                let (sin, cos) = angle.to_radians().sin_cos();
+                let reach = 0.5 * (sin.abs() + cos.abs());
+                let (cx, cy) = (
+                    (bounds.min.x + bounds.max.x) * 0.5,
+                    (bounds.min.y + bounds.max.y) * 0.5,
+                );
+                let start = P::new(cx - reach * sin * width, cy + reach * cos * height);
+                let end = P::new(cx + reach * sin * width, cy - reach * cos * height);
+                let (x1, y1) = self.xy(start)?;
+                let (x2, y2) = self.xy(end)?;
+                {
+                    let mut dict = self.pdf.function_shading(shading);
+                    dict.shading_type(FunctionShadingType::Axial);
+                    dict.color_space().device_gray();
+                    dict.function(function)
+                        .coords([x1, y1, x2, y2])
+                        .extend([true, true])
+                        .finish();
+                }
+                None
+            }
+            Paint::Radial { .. } => {
+                {
+                    let mut dict = self.pdf.function_shading(shading);
+                    dict.shading_type(FunctionShadingType::Radial);
+                    dict.color_space().device_gray();
+                    dict.function(function)
+                        .coords([0.5, 0.5, 0.0, 0.5, 0.5, 0.5])
+                        .extend([true, true])
+                        .finish();
+                }
+                Some([width, 0.0, 0.0, height, left, bottom])
+            }
+            _ => return Err("PDF 写出端：这种渐变没有 PDF 写法".to_string()),
+        };
+        let box_ = rect_of(bounds.min, bounds.max);
+        self.mask_form(box_, shading, matrix)
+    }
+
+    /// The grey ramp a `fading=` mask uses, fitted to the item's ink box.
+    ///
+    /// `svg::masked` is the reference: the straight ramp is opaque at the side
+    /// away from `side` and gone at `side`, turned by `angle`; the circular
+    /// ones put the fading picture's 25bp disc on the box's edge, so their
+    /// stops are fractions of the box's half-axes.
+    fn fading_mask(&mut self, fade: Fading, bounds: ItemBounds) -> Result<Ref, String> {
+        let width = (bounds.max.x - bounds.min.x).max(0.2);
+        let height = (bounds.max.y - bounds.min.y).max(0.2);
+        let (cx, cy) = (
+            (bounds.min.x + bounds.max.x) * 0.5,
+            (bounds.min.y + bounds.max.y) * 0.5,
+        );
+        let shading = self.refs.alloc();
+        let matrix = match fade {
+            Fading::Side { side, angle } => {
+                let (dx, dy) = side.toward();
+                let (sin, cos) = angle.to_radians().sin_cos();
+                let (ux, uy) = (dx * cos - dy * sin, dx * sin + dy * cos);
+                let start = P::new(cx - 0.5 * width * ux, cy - 0.5 * height * uy);
+                let end = P::new(cx + 0.5 * width * ux, cy + 0.5 * height * uy);
+                let (x1, y1) = self.xy(start)?;
+                let (x2, y2) = self.xy(end)?;
+                let function = self.ramp_function(&[(0.0, vec![1.0]), (1.0, vec![0.0])]);
+                {
+                    let mut dict = self.pdf.function_shading(shading);
+                    dict.shading_type(FunctionShadingType::Axial);
+                    dict.color_space().device_gray();
+                    dict.function(function)
+                        .coords([x1, y1, x2, y2])
+                        .extend([true, true])
+                        .finish();
+                }
+                None
+            }
+            Fading::Circle { solid } => {
+                let solid = solid.clamp(0.0, 0.999);
+                let function = self.ramp_function(&[
+                    (0.0, vec![1.0]),
+                    (solid, vec![1.0]),
+                    (1.0, vec![0.0]),
+                ]);
+                {
+                    let mut dict = self.pdf.function_shading(shading);
+                    dict.shading_type(FunctionShadingType::Radial);
+                    dict.color_space().device_gray();
+                    dict.function(function)
+                        .coords([0.5, 0.5, 0.0, 0.5, 0.5, 0.5])
+                        .extend([true, true])
+                        .finish();
+                }
+                Some([width, 0.0, 0.0, height, cx - 0.5 * width, cy - 0.5 * height])
+            }
+            Fading::Ring { solid } => {
+                let solid = solid.clamp(0.0, 0.999);
+                let mid = 0.5 * (solid + 1.0);
+                let function = self.ramp_function(&[
+                    (0.0, vec![0.0]),
+                    (solid, vec![0.0]),
+                    (mid, vec![1.0]),
+                    (1.0, vec![0.0]),
+                ]);
+                {
+                    let mut dict = self.pdf.function_shading(shading);
+                    dict.shading_type(FunctionShadingType::Radial);
+                    dict.color_space().device_gray();
+                    dict.function(function)
+                        .coords([0.5, 0.5, 0.0, 0.5, 0.5, 0.5])
+                        .extend([true, true])
+                        .finish();
+                }
+                Some([width, 0.0, 0.0, height, cx - 0.5 * width, cy - 0.5 * height])
+            }
+        };
+        // The mask is the ink box with half its larger side added all round.
+        // A stroke's half-width and a tip's barbs reach past the ink box, and
+        // this is what leaves them some mask to be drawn in.
+        let margin = (0.5 * width.max(height)).max(2.0);
+        let box_ = Rect::new(
+            bounds.min.x - margin,
+            bounds.min.y - margin,
+            bounds.min.x - margin + width + 2.0 * margin,
+            bounds.min.y - margin + height + 2.0 * margin,
+        );
+        self.mask_form(box_, shading, matrix)
     }
 
     fn text(&mut self, run: TextRun<'_>) -> Result<(), String> {
@@ -1196,11 +1623,64 @@ impl Ctx<'_> {
     }
 }
 
-fn opaque(what: &str, colour: Rgba) -> Result<(), String> {
-    if !colour.a.is_finite() || colour.a < 1.0 {
-        return Err(format!("PDF 写出端：{what}的透明度要第二步才做"));
+/// How much of a [`Paint::Fade`]'s box is solid before it starts to thin out.
+/// The same 85 percent `src/svg.rs` uses: `circle with fuzzy edge 15 percent`
+/// puts its two stops at 21.25bp and 25bp of a 25bp radius.
+const FADE_SOLID: f32 = 0.85;
+
+fn ball_stops(colour: Rgba) -> [(f32, Rgba); 5] {
+    let towards = |other: [f32; 3], share: f32| {
+        Rgba::with_alpha(
+            colour.r + (other[0] - colour.r) * share,
+            colour.g + (other[1] - colour.g) * share,
+            colour.b + (other[2] - colour.b) * share,
+            colour.a,
+        )
+    };
+    [
+        (0.0, towards([1.0, 1.0, 1.0], 0.85)),
+        (0.18, towards([1.0, 1.0, 1.0], 0.25)),
+        (0.36, towards([0.0, 0.0, 0.0], 0.30)),
+        (0.5, towards([0.0, 0.0, 0.0], 0.50)),
+        (1.0, towards([0.0, 0.0, 0.0], 1.00)),
+    ]
+}
+
+/// The two endpoint alphas of a gradient fill, in the order its stops run.
+fn gradient_alpha(paint: &Paint) -> (f32, f32) {
+    match paint {
+        Paint::Shade { top, bottom, .. } => (top.a, bottom.a),
+        Paint::Radial { center, edge } => (center.a, edge.a),
+        _ => (1.0, 1.0),
     }
-    Ok(())
+}
+
+/// Whether the fill needs a mask of its own, which would be the second one on
+/// an item that also has `fading=`.
+fn has_own_alpha(style: &Style) -> bool {
+    match &style.fill {
+        Some(Paint::Fade(_)) => true,
+        Some(paint @ (Paint::Shade { .. } | Paint::Radial { .. })) => {
+            let (first, last) = gradient_alpha(paint);
+            (first - last).abs() > 1e-6
+        }
+        _ => false,
+    }
+}
+
+/// A box for a shading's form. A flat path has no height to give a shading, so
+/// the box is given a hair of its own to stand in.
+fn rect_of(min: P, max: P) -> Rect {
+    let (mut x0, mut y0, mut x1, mut y1) = (min.x, min.y, max.x, max.y);
+    if x1 - x0 < 0.01 {
+        x0 -= 0.005;
+        x1 += 0.005;
+    }
+    if y1 - y0 < 0.01 {
+        y0 -= 0.005;
+        y1 += 0.005;
+    }
+    Rect::new(x0, y0, x1, y1)
 }
 
 fn components(colour: Rgba) -> Result<(f32, f32, f32), String> {
@@ -1216,14 +1696,8 @@ fn components(colour: Rgba) -> Result<(f32, f32, f32), String> {
 
 fn check_paint(paint: &Option<Paint>) -> Result<(), String> {
     match paint {
-        Some(Paint::Ball(_)) => {
-            Err("PDF 写出端还不支持 `ball` 填充（第二步再做）".to_string())
-        }
         Some(Paint::Pattern { .. }) => {
-            Err("PDF 写出端还不支持 `pattern` 填充（第二步再做）".to_string())
-        }
-        Some(Paint::Fade(_)) => {
-            Err("PDF 写出端还不支持 `fade` 填充（第二步再做）".to_string())
+            Err("PDF 写出端还不支持 `pattern` 填充（下一步再做）".to_string())
         }
         _ => Ok(()),
     }

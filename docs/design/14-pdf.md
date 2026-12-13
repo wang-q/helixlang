@@ -50,8 +50,8 @@ pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String>
 内容流不压缩。`pdf-writer` 的说明写着它不替调用方压缩，流按传进去的字节写；要压缩得自己引
 `flate2`。不压缩，金样才能逐字节比。
 
-Resources 只写用得上的：`/Font`（每个用到的 face 与 cut 一份）、`/ExtGState`（透明度）、
-`/Shading`（每种渐变一份）、`/Pattern`（第二步）、`/XObject`（SMask 的 Form，第二步）。
+Resources 只写用得上的：`/Font`（每个用到的 face 与 cut 一份）、`/ExtGState`（每个透明度与蒙版的组合一份）、
+`/Shading`（每种渐变一份）、`/Pattern`（下一步）、`/XObject`（SMask 的 Form）。
 
 内容算子由 `Content` 生成：`m`/`l`/`c`/`h` 建路径，`f`/`f*`/`S`/`B` 落墨，`q`/`Q` 存栈，
 `w`/`J`/`j`/`M`/`d` 写描边，`rg`/`RG` 给颜色，`gs` 取 ExtGState，`W`/`n` 裁剪，`sh` 填渐变，
@@ -115,22 +115,55 @@ BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
 
 - `Solid`：`rg` 或 `RG`；alpha 写 `ExtGState` 的 `/ca`、`/CA`。
 - `Shade`：轴向着色（Type 2），轴由 box 与 `angle` 定，函数 Type 2（`C0`、`C1`、`N=1`、`/Domain [0 1]`）。
-  缺 `/Domain` 时 MuPDF 只给 `C0`，纯色。端点带 alpha 时 `sh` 表达不了，要一张 Luminosity 的 SMask；
-  第一步报错，留到第二步与 `Fade` 一起做。落墨是 `q`、形状 `W n`、`sh`、`Q`。
+  缺 `/Domain` 时 MuPDF 只给 `C0`，纯色。两端 alpha 不同时颜色仍写 RGB，透明度另做一张灰度
+  SMask（见「蒙版」）；两端相同就只写 `/ca`。
 - `Radial`：径向着色（Type 3），内圆半径 0，外圆由 `edge` 定。`svg` 的 `r=0.5` 是 box 的一半，
   所以是椭圆：`/Matrix` 试过的几个读者不吃，改用 `sh` 前面多一条 `cm` 把椭圆缩出来。
-- `Ball`、`Pattern`、`Fade`：第二步。第一步遇到它们返回中文错误，不静默跳过。
+- `Ball`：同是 Type 3，五个停 0、0.18、0.36、0.5、1，前两站往白里调 85% 与 25%，后三站往黑里
+  调 30%、50%、100%（`tikz.code.tex:639-645`）。`svg` 的光在 y 向下的 30% 处，PDF 的 `fy` 写
+  0.7。
+- `Fade`：平色加一张径向灰 mask。颜色照 `rgba` 的 RGB 写成不透明，mask 在 0 与 0.85 两站取
+  `Rgba.a`，到 1 处归零；单位圆用 form 的 `cm` 拉成 box 的椭圆。`shadow` 的影子就是这一种。
+- `Pattern`：下一步；遇到报中文错误。
 - `Clip`：`q`、区域路径 `W n`、子项、`Q`。区域是任意 `Item`，按 `Item::Clip` 的顺序递归。
 - 其余：`d` 写虚线（数组与 `dashphase`），`J`/`j`/`M` 写端头、折角与 miter，`w` 写线宽，
   `fillrule` 决定 `f` 还是 `f*`。`double` 画两遍：先宽 `2*width + core` 的 border 色，再宽
   `core` 的 `double` 色（`src/svg.rs:617-660` 的 `put`）。
-- `Style.fading` 是整项外面的遮罩（`src/svg.rs:93-111` 的 `write_item`），第二步做；第一步
-  遇到它报错。
+- `Style.fading` 是整项外面的遮罩：先 `q`，给这一项戴上 mask，再画，最后 `Q`。刷子（描边与
+  箭头）也在里面，才与 `svg` 的 `write_item` 同口径。
 - `Item::Math` 的 `parts` 是路径，照 `PathCmd` 画。
 
 箭头不在 IR 里。`src/svg.rs:471` 的 `arrows` 用 `geom::arrow_ends`、`tips::shortening`、
 `tips::seats`、`tips::placed` 取轮廓，PDF 走同一条路：实心头填充，空心头按 `tips::pen` 的
 宽度描边。
+
+## 蒙版
+
+`Paint::Fade`、两端 alpha 不同的渐变、`Style.fading` 都落成 Luminosity 的 SMask。一张 mask
+是一个 Form XObject：Resources 里放一条 DeviceGray 的 Function shading，Group 的 `/CS` 也是
+DeviceGray，form 的内容就是 `sh`（径向的再先 `cm`）。
+
+form 的 `BBox` 与 form 里的坐标都写 IR 的逻辑像素。`gs` 是在页面开头那条 `cm` 生效之后发出
+的，[ISO 32000-2 11.6.5.1](https://ia601607.us.archive.org/2/items/iso-32000-2-2020-sponsored/ISO_32000-2-2020_sponsored.pdf#71#163#71)
+把这条 `cm` 算进蒙版的坐标，所以 form 不再加 `/Matrix`。
+
+三种来源的灰度坡：
+
+- `Paint::Fade`：Radial，`coords=[0.5 0.5 0 0.5 0.5 0.5]`，坡是 0 处 `a`、0.85 处 `a`、1 处 0；
+  `cm` 用 box 的宽高，把单位圆拉成椭圆。
+- 渐变端点 alpha：Shade 复制颜色渐变的轴（`reach = 0.5*(|sin|+|cos|)`），Radial 复制同一
+  条单位圆 `cm`。两端的 alpha 差小于 1e-6 就不做 mask，只写 `/ca`。
+- `Style.fading`：框取 `item_bounds(item, 图自身的字体)`，与 `src/svg.rs` 的 `masked` 同一
+  组坡：`side` 沿角度线性；`circle` 到 `solid` 保持 1，再落到 0；`ring` 在 `solid` 处为 0，
+  中点 `mid=(solid+1)/2` 处为 1，到 1 又回 0。mask 区域在墨迹框外放
+  `m = max(0.5*max(w,h), 2)`。
+
+`Ctx::alpha` 记着当前流里的 `(ca, CA, mask)`，与要写的一样就不重写。`gs` 只改它点名的参数，
+所以从有 mask 的状态回到没有时必须显式写 `/SMask /None`；`q`/`Q` 之后缓存清空，因为栈里的
+状态已经回退。
+
+`Style.fading` 与 `Paint::Fade`、或与两端 alpha 不同的渐变同时出现时是两张 mask，没有相乘，
+报中文错误。`Fade` 的颜色本身写成不透明，透明度只由 mask 给。
 
 ## 数值与错误
 
@@ -145,6 +178,9 @@ BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
 - `figures/tree.hxs` 出的文件里有 `/FontFile2`、`/ToUnicode`、`/Identity-H`；抽取文字用
   PyMuPDF 手工核过，字能选中。
 - Mono 里的汉字、Ui 字体里没有的字，都是中文错误。
+- `Fade`、两端 alpha 不同的渐变、`Style.fading` 的文件里有 `/SMask`、`/Luminosity` 与
+  `/DeviceGray`；`ball` 有 `/FunctionType 3` 与四条 Type 2（五站四段）；蒙版之后回到无蒙版的
+  状态里有 `/SMask /None`。
 - 金样放 `tests/golden/pdf/`，逐字节比；升 `pdf-writer` 时说明字节变化。
 
 ## 与文档的同步
@@ -158,11 +194,12 @@ BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
 ## 已经落地的
 
 1. `Cargo.toml` 加 `pdf-writer = "0.15"`，`src/lib.rs` 加 `pub mod pdf;`。
-2. `src/pdf.rs` 写页面、坐标、路径、`Solid`、`Clip`；`tests/pdf.rs` 十条测试。
+2. `src/pdf.rs` 写页面、坐标、路径、`Solid`、`Clip`；`tests/pdf.rs` 十四条测试。
 3. 字体表、`ToUnicode`、文字与 `text_length`、缺字错误。
 4. `Shade`、`Radial`、虚线、`double`。
 5. `hxs --pdf` 与 `-o *.pdf`；金样 `tests/golden/pdf/minimal.pdf` 与 `shades.pdf`。
-6. 第二步未做：`Fade`（含 `shadow` 的副本）、`Ball`、`Pattern` 仍报中文错误。
+6. `Fade`（含 `shadow` 的副本）、`Ball`、渐变两端 alpha、`Style.fading`，都走 Luminosity
+   的 SMask；`Pattern` 仍报中文错误。
 
 ## 还没定
 
