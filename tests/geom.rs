@@ -79,6 +79,17 @@ fn path(item: &Item) -> Path {
     geom::resolve(item).expect("a shape resolves")
 }
 
+#[test]
+fn zigzag_rejects_non_finite_parameters_and_overflowing_points() {
+    let ordinary = path(&line(&[(0.0, 0.0), (10.0, 0.0)], false));
+    assert!(geom::zigzag(&ordinary, f32::NAN, 2.0).is_none());
+    assert!(geom::zigzag(&ordinary, 2.0, f32::INFINITY).is_none());
+    assert!(geom::zigzag(&ordinary, f32::from_bits(1), 2.0).is_none());
+
+    let near_limit = path(&line(&[(0.0, f32::MAX), (10.0, f32::MAX)], false));
+    assert!(geom::zigzag(&near_limit, 2.0, f32::MAX).is_none());
+}
+
 fn hit(p: &Path, t: f32) -> geom::Hit {
     geom::at(p, t).expect("the path has a point")
 }

@@ -439,14 +439,23 @@ pub fn at(path: &Path, t: f32) -> Option<Hit> {
 /// and runs on to its end (`final`).
 ///
 /// `seg` and `amp` are the segment length and the amplitude in logical pixels;
-/// TikZ starts them at 10pt and 2.5pt. `None` when the path has no length: a
-/// path that goes nowhere has no direction to put a tooth on.
+/// TikZ starts them at 10pt and 2.5pt. `None` when the path has no finite
+/// positive length, either parameter is not finite, or a generated point
+/// overflows.
 pub fn zigzag(path: &Path, seg: f32, amp: f32) -> Option<Vec<P>> {
     let total = length(path);
-    if total <= 0.0 || seg <= 0.0 {
+    if !total.is_finite()
+        || total <= 0.0
+        || !seg.is_finite()
+        || seg <= 0.0
+        || !amp.is_finite()
+    {
         return None;
     }
     let half = 0.5 * seg;
+    if half <= 0.0 {
+        return None;
+    }
     let mut pts = vec![at(path, 0.0)?.p];
     let mut walked = 0.0;
     let mut teeth = 0usize;
@@ -455,10 +464,14 @@ pub fn zigzag(path: &Path, seg: f32, amp: f32) -> Option<Vec<P>> {
         // the states alternate sides.
         let side = if teeth.is_multiple_of(2) { amp } else { -amp };
         let hit = at(path, (walked + 0.25 * seg) / total)?;
-        pts.push(P::new(
+        let point = P::new(
             hit.p.x - hit.tangent.1 * side,
             hit.p.y + hit.tangent.0 * side,
-        ));
+        );
+        if !point.x.is_finite() || !point.y.is_finite() {
+            return None;
+        }
+        pts.push(point);
         walked += half;
         teeth += 1;
     }
