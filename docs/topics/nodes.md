@@ -470,7 +470,7 @@ circle fit (box) stroke=warm;
 ### 圆过那一点
 
 `through=` 给一个带名字的点，半径是圆心到它的距离，TikZ 的 `circle through`。与 `r=`、
-`fit` 同写报错，与 `text=` 也互斥：写了 `through=`，框不由字撑开。
+`fit`、`text=`、`min=`、`minw=`、`minh=` 同写报错：半径由两点距离定，不能再给它尺寸或下限。
 
 ```hxs
 rect (0, 0) (240, 120) fill=bg;

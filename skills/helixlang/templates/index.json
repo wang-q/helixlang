@@ -151,7 +151,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/HELIXLANG.md",
-   "line": 1545,
+   "line": 1546,
    "lock": "spec",
    "statements": [
     "circle"
@@ -175,7 +175,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1453,
+   "line": 1454,
    "lock": "spec",
    "statements": [
     "style",

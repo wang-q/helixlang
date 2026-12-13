@@ -297,6 +297,14 @@ impl Compiler {
                 );
                 return None;
             }
+            if k.has_floor() {
+                self.note(
+                    at,
+                    "`min=` / `minw=` / `minh=` 只给字撑开的圆设下限；`through=` 已经定出半径，不能一起写"
+                        .into(),
+                );
+                return None;
+            }
             let t = self.local_maybe(&Coord::Named(name.to_string()), at)?;
             let radius = (t.x - c.x).hypot(t.y - c.y);
             if !radius.is_finite() || radius <= 0.0 {

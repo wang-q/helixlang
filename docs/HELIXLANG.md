@@ -399,7 +399,8 @@ bend (e1) (s) angle=-45 style=edge arrow=end;
 
 **`through=`：半径是一段距离，不是一个数。** TikZ 的 `circle through=(B)`。图里常有这种圆——
 "以 A 为心、过 B 画一个"——半径是画出来的，作者并不知道它多大，也不该知道：把 `r=79.43`
-写进文件，`B` 一挪就错了。
+写进文件，`B` 一挪就错了。半径由这段距离定，不能同时写 `r=`、`fit`、形状里的字或字框下限
+`min=` / `minw=` / `minh=`。
 
 ```hxs
 point (148, 118) name=A;
@@ -705,7 +706,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `height` | 长度（仅 `parabola`）：顶点在那个落点上方多高，正数朝语句自己的 y 轴，TikZ 的 `parabola height` | `0` |
 | `amp` | 长度（仅 `brace`）：尖离弦多远，PGF 的 `amplitude`；要大于 0 | `10` |
 | `aspect` | 比例（仅 `brace`）：尖落在弦的几分之几处，范围 `0..=1`，PGF 的 `aspect` | `0.5` |
-| `through` | 名字（仅 `circle`）：半径是圆心到这个点的距离，TikZ 的 `circle through`；与 `r=`、`fit`、`text=` 互斥 | 无 |
+| `through` | 名字（仅 `circle`）：半径是圆心到这个点的距离，TikZ 的 `circle through`；与 `r=`、`fit`、`text=`、`min=`、`minw=`、`minh=` 互斥 | 无 |
 | `take` | 方向词 `above` / `below` / `left` / `right`（可连写成角，仅 `meet`）：两个交点取哪一个 | 只有一个交点时无 |
 | `wave` | 两个有限正数 `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与 `corner=` 互斥 | 不写即直线 |
 | `zigzag` | 裸标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 |

@@ -57,6 +57,16 @@ fn the_radius_is_the_distance_to_the_other_point() {
     assert!((radius(&fig) - 5.0).abs() < 1e-4, "半径是 {}", radius(&fig));
 }
 
+#[test]
+fn a_through_circle_cannot_take_a_word_size_floor() {
+    for key in ["min", "minw", "minh"] {
+        let message = err(&format!(
+            "point (0, 0) name=a; point (3, 4) name=b; circle (a) through=b {key}=40;"
+        ));
+        assert!(message.contains("`through=` 已经定出半径"), "{message}");
+    }
+}
+
 /// Moving the far point moves the circle: the radius is not frozen at what it
 /// was when the statement was read.
 #[test]
