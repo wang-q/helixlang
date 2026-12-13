@@ -221,7 +221,7 @@
    "file": "templates/19-clip.hxs",
    "covers": "clip",
    "source": "docs/topics/paths.md",
-   "line": 1565,
+   "line": 1566,
    "lock": "golden",
    "statements": [
     "rect",
@@ -262,7 +262,7 @@
    "file": "templates/22-bbox.hxs",
    "covers": "bbox",
    "source": "docs/topics/paths.md",
-   "line": 1700,
+   "line": 1701,
    "lock": "golden",
    "statements": [
     "bbox",
