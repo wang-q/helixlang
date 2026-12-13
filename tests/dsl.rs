@@ -1238,6 +1238,31 @@ fn a_width_is_a_dial_and_not_a_quantity() {
     assert!(with_form.contains("fixed"), "{with_form}");
 }
 
+// Numeric formatting keeps the existing conversion rules, checking limits first.
+#[test]
+fn numeric_format_places_have_limits_and_truncate() {
+    let fig = ok("text (0,0) 1.234 fixed=-2; text (0,20) 1.234 decimals=1.9;
+        text (0,40) 1 pad=2.9 decimals=0; text (0,60) 1 pad=-2 decimals=0;
+        text (0,80) 1.234 decimals=-1; text (0,100) 1.234 fixed=1.9;");
+    let printed: Vec<&str> = fig
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(printed, vec!["1", "1.2", "01", "1", "1", "1.2"]);
+    for (key, limit) in [("decimals", 20), ("fixed", 20), ("pad", 32)] {
+        ok(&format!("text (0,0) 1 {key}={limit};"));
+        let message = err(&format!("text (0,0) 1 {key}={limit}.1;"));
+        assert!(
+            message.contains(key) && message.contains("最多"),
+            "{message}"
+        );
+    }
+}
+
 /// 一条 p 值轴、一条期望次数轴、一条深度轴都按十进位等距：位置要 `log10` 才成比例。
 #[test]
 fn logarithms_and_exponents_are_part_of_the_arithmetic() {

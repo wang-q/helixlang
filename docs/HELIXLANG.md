@@ -699,7 +699,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `wave` | `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与 `corner=` 互斥 | 不写即直线 |
 | `zigzag` | 裸标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 |
 | `arrow` | `start` / `end` / `both` / `none`，或引号里的**箭头样式**（TikZ 那一套：`"-to"`、`"-{Stealth[length=8, open]}"`、`">-Stealth"`，见下「箭头样式」）。仅 `line`（不闭合）/ `curve` / `spline` / `bend` / `parabola` / `brace` / `arc`，其余图元与 `line … close` 都报"没有端点"。尖不挂在描边上：`stroke=none` 时线不画、尖照画，纸里只留尖 | `none` |
-| `tips` | `true` / `proper` / `never` / `false`：这条路径的尖画不画。`proper` 在零长的路径上不画（TikZ 的 `on draw` / `on proper draw` 就是 `true` / `proper`：这里的尖本来就画在描边上）；不写即 `true` | `true` |
+| `tips` | `true` / `proper` / `never` / `false`：这条路径的尖画不画。`proper` 在零长的路径上不画；`stroke=none` 不影响尖的显示；不写即 `true` | `true` |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
 | `join` | `miter` / `round` / `bevel`：拐角怎么连，见下「折角」 | `miter` |
 | `miterlimit` | 数（不小于 1，仅 `join=miter`）：尖最多伸出顶点的倍数，越过就改画 bevel，TikZ 的 `miter limit`；SVG 自己的默认是 4，所以这个数总要写出来 | `10` |
@@ -737,7 +737,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `mono` | 裸标志（仅 `text`）：用等宽脸排这一行 | 不写即正文脸 |
 | `format` | 印法：`p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（仅 `text`，与 `decimals` / `fixed` 互斥） | 无 |
 | `name` | 标识：`point` 给点取名；`line` / `curve` / `spline` / `bend` / `parabola` / `brace` / `arc` 给路径取名，坐标写 `(名字, t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `(名字.方位)`（§2.4） | 无 |
-| `clip` | 标识（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；那个形状自己的墨不画，`corner=` 的圆角也不带过来（区域是那个框） | 无 |
+| `clip` | 标识（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；区域形状自己的墨按原语句的样式照常画，`corner=` 的圆角也不带过来（区域是那个框） | 无 |
 | `sloped` | 裸标志（仅 `text`）：角度取所在路径的切线；切向朝左时先把方向转过来 180°，字从左往右读。与 `rotate=` 互斥 | 不写即不转 |
 | `upsidedown` | 裸标志（仅 `text`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 |
 | `rotate` | 度（`text`：绕自身盒心转，与 `sloped` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` |
@@ -1166,7 +1166,7 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
   指名时把里面的图元裁在一个面里。
 - **`clip=` 裁的是一组图元，不是一个状态。** `group clip=洞 { … }` 里的东西只显示在 `洞`
   围出的面里；`洞` 是一个起了名字的形状（`rect` / `circle` / `ellipse`）或路径（`line` /
-  `curve` / `spline` / `parabola` / `brace`；`arc` 还不会裁），它自己的墨照常画，不想要就把
+  `curve` / `spline` / `bend` / `parabola` / `brace`；`arc` 还不会裁），它自己的墨照常画，不想要就把
   那句写成 `stroke=none fill=none`。TikZ 的
   `\clip` 是一句写进状态的路径，作用到后面所有语句；这里没有那种状态，裁切因此说在组上——
   裁到哪里，看那对花括号。图的边界也只算看得见的部分：裁掉的不算。
@@ -1345,9 +1345,13 @@ text ($page_left, $row_y) $items:name decimals=0 pad=2 prefix="L" size=$small mo
 | --- | --- |
 | `decimals=` | 小数点后几位，默认 2 —— **最多**几位，掉尾零：`0.4` 就是 `0.4`。和句子里 `{name}` 的默认一致，标签与旁边的正文因此不打架 |
 | `fixed=` | 小数点后**就**几位，留尾零：`0.4 fixed=2` 是 `0.40`。给要对齐的表盘（金额、读数）用；与 `decimals=` 同写是错 |
-| `pad=` | 整数部分补到几位：`pad=2` 把 `1` 写成 `01`（符号与小数部分不算位数） |
+| `pad=` | 整数部分补到几位：`decimals=0 pad=2` 把 `1` 写成 `01`（符号与小数部分不算位数） |
 | `prefix=` | 数前面那一截：`"+"`、行号的 `"L"` |
 | `format=` | **这个数属于哪一类量**：`p`（p 值）、`sci`（期望次数）、`si`（计数）、`bases`（碱基数）、`plain`（一般测量值）、`num` / `signed` / `bits` / `score` / `tally`（小数 / 差额 / 整位差 / 分级分 / 点数）。它自己定小数位，所以与 `decimals=` 同写是错 |
+
+`decimals=` 与 `fixed=` 的位数不超过 20，`pad=` 不超过 32，超过时报错。
+这三个键的负数按 0 处理，非负小数去掉小数部分：`fixed=-2` 等于 `fixed=0`，
+`decimals=1.9` 等于 `decimals=1`。上限按写下的数检查，`fixed=20.1` 仍报错。
 
 `format=` 与前三者不同：它不收"几位"，收"什么量"。十种印法若各写在调用方里，就是十套各写
 一遍（p 值、期望次数、计数、碱基数、测量值、差额、整位差、分级分、点数），同一条规则在图与
