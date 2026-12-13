@@ -2181,6 +2181,7 @@ impl Parser {
                     return Ok((Coord::OnPath { name, t }, AtomKind::PathPoint));
                 }
                 if let Some(dir) = self.aside_dir() {
+                    let (line, col) = self.here();
                     let dist = match self.peek().map(|t| t.tok.clone()) {
                         Some(Tok::Num(n)) => {
                             self.at += 1;
@@ -2207,6 +2208,14 @@ impl Parser {
                         // pair and may since have been written as one number.
                         _ => self.spacing,
                     };
+                    let (x, y) = dist.pair();
+                    if x < 0.0 || y < 0.0 {
+                        return Err(Diag {
+                            line,
+                            col,
+                            msg: "相对摆放距离不能是负数".to_string(),
+                        });
+                    }
                     // `(w1.center below 42)`: a dot before the direction word
                     // says which anchor the step starts on. Without one it is
                     // the edge in that direction, which is the same table read
@@ -3085,7 +3094,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             let at = at.unwrap_or(if height.is_some() { 0.5 } else { 0.0 });
             if !(0.0..=1.0).contains(&at) {
                 return Err(bad(format!(
-                    "`parabola` 的 `bendpos=` 说顶点落在弦的几分之几处，要在 0 与 1 之间，这里 {at}"
+                    "`parabola` 的 `bendpos=` 说顶点落在弦的几分之几处，范围要在 `0..=1` 内，这里 {at}"
                 )));
             }
             Ok(Stmt::Parabola {
@@ -3143,7 +3152,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             }
             if !(0.0..=1.0).contains(&aspect) {
                 return Err(bad(format!(
-                    "`brace` 的 `aspect=` 说尖落在弦的几分之几处，要在 0 与 1 之间，这里 {}",
+                    "`brace` 的 `aspect=` 说尖落在弦的几分之几处，范围要在 `0..=1` 内，这里 {}",
                     aspect
                 )));
             }

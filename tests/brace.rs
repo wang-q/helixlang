@@ -123,6 +123,21 @@ fn aspect_moves_the_tip_along_the_chord() {
     assert!(close(right, 80.0, 10.0), "右边平走到 80：{right:?}");
 }
 
+/// Both ends of the closed interval place the tip at a chord endpoint.
+#[test]
+fn aspect_accepts_both_endpoints() {
+    for (aspect, x) in [(0, 0.0), (1, 100.0)] {
+        let fig = ok(&format!(
+            "brace (0, 0) (100, 0) amp=20 aspect={aspect} stroke=text;"
+        ));
+        let (_, segs) = path(&fig);
+        let Seg::Curve { to: tip, .. } = segs[2] else {
+            panic!("第三段是折进尖的曲线");
+        };
+        assert!(close(tip, x, 20.0), "aspect={aspect}：{tip:?}");
+    }
+}
+
 /// 弦短到放不下两个肩：两个肩各缩到所占长度的一半，括号变扁而不是对折。
 #[test]
 fn a_short_chord_flattens_the_shoulders() {
@@ -162,7 +177,7 @@ fn a_brace_refuses_numbers_it_cannot_draw() {
     let message = err("brace (0, 0) (10, 0) amp=-4 stroke=text;");
     assert!(message.contains("要大于 0"), "{message}");
     let message = err("brace (0, 0) (10, 0) aspect=1.5 stroke=text;");
-    assert!(message.contains("0 与 1 之间"), "{message}");
+    assert!(message.contains("0..=1"), "{message}");
     let message = err("brace (0, 0) amp=10 stroke=text;");
     assert!(message.contains("两个坐标"), "{message}");
     let message = err("brace (0, 0) (10, 0) amp=wide stroke=text;");

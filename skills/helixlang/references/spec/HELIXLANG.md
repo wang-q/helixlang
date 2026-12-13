@@ -1,11 +1,9 @@
 # HelixLang：图形语言、IR 与两层契约
 
-> **状态：第一版已落地（原型）。** 本仓已经有解析器、IR、SVG 写出端和
-> `math` 的第一版，并带一个命令行 `hxs`：`figures/tree.hxs` 编成一张带公式的树，浏览器
-> 直接打开就是验收。
+> 本仓提供 `.hxs` 解析、编译与 IR，以及 SVG、HTML 和 PDF 写出端。
+> 公式由 ratex 排版；命令行入口是 `hxs`。
 >
-> 这个 crate **不依赖任何应用**（只依赖排版引擎）。它要解决的问题——"把图画成矢量、把公式
-> 排出来"——是通用的。下文凡说"渲染端"，指的是任意一个吃 IR 的渲染器。
+> 这个 crate 不依赖应用层。下文的“渲染端”指任意消费 IR 的外部渲染器。
 >
 > 这份文档仍是白名单的正式文本：解析器照它实现，测试照它查，超出范围的写法必须报错。
 > 与实现不一致的地方以本文档为准，改实现而不是改规则——除非规则本身错了。
@@ -83,7 +81,9 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
   可以跨行（§2.10.2、§2.2）。
 - `//` 到行尾是注释。**不是 `#`**：`#rrggbb` 要用 `#`，两者共用一个字符迟早出人命
   （`stroke=#ff0000` 会被读成"一个颜色加一段注释"）。
-- 标识符：`[A-Za-z_][A-Za-z0-9_]*`。
+- 源码标识符以 Unicode 字母或 `_` 开头，后续可为 Unicode 字母、数字或 `_`。
+  还可用 `-` 连接以字母开头的词段，例如 `left-node`；`x-1` 不属于一个标识符。
+  变量名不收连字符；`--data` 的表名另限 ASCII 字母或 `_` 开头，后续为 ASCII 字母、数字或 `_`。
 - 数字：`-?[0-9]+(\.[0-9]+)?`。没有单位，没有表达式。一个数是一像素，一厘米是六十像素，
   其余长度从这两句算出来：
 
@@ -129,7 +129,8 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
   - `!…!` 问的是"沿这条射线走到哪儿"，同一个记号三种问法：`!0.5!` 是**比例**（跟着两端跑），
     `!1cm!` 是**长度**（从起点量，不随另一端动），`!90: b` 把射线先转 90° 再走。`cm` 只在
     这儿出现，它说的是"这是个长度"、不是单位：1cm = 60，与 `(名字 below 42)` 不写距离时
-    那个 60 是同一个数。比例可以跑到 `0..=1` 之外，长度可以超过那条线，两者都落在延长线上。
+    那个 60 是同一个数。比例可以跑到 `0..=1` 之外；长度可以超过那条线，写负数则沿反方向走，
+    两者都落在延长线上。
   - `(b ! (a) ! (c))` 是**垂足**：`a` 到直线 `bc` 的投影——量直线不量线段，落在段外也是答案。
     它问的是一条线，所以三个点都要括号；`!t!` 只问一个方向，右边就只写 `b`。
   - `(名字 below 42)` 是**相对摆放**：从那个形状在 `below` 方向上的**边**起步，再走 42。
@@ -160,26 +161,26 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `parabola` | `parabola <起点> <终点> [apex=<坐标> \| bendpos=<数>] [height=<数>] 键…;` | 一条抛物线：顶点（切线水平的那点）在起点、弦上某处正上方，或给定的点；两边各一段二次弧（§2.2 的 `parabola` 一段） |
 | `brace` | `brace <起点> <终点> [amp=<数>] [aspect=<数>] [mirror] 键…;` | 区间括号：两端各一个四分之一弯、中间平走、半路折出尖；`amp` 是尖高出弦多少（默认 10），`aspect` 是尖落在弦的几分之几处（默认 0.5），`mirror` 把它翻到另一侧 |
 | `edges` | `edges <起点> [公用键…] { (<终点>) [angle=<度>] 键…; … }` | 一条语句挂几条边：每一臂就是一条 `line`（有 `angle=` 时是一条 `bend`） |
-| `arc` | `arc [center=<坐标>] r=<数> from=<度> to=<度> 键…;` | 圆弧：`to` 比 `from` 大就逆时针，小就顺时针，差按写出来的算（`from=0 to=-90` 是顺时针的四分之一，`from=350 to=10` 是顺时针走 340°，与 TikZ 的 `arc (350:10:…)` 同一条，`pgfcorepathconstruct.code.tex:276`）；不写 `center=` 就从上一笔的末端起笔，`from` 那一角落在那里、圆心退回一个半径 |
+| `arc` | `arc [center=<坐标>] r=<数> from=<度> to=<度> 键…;` | `r` 必须为正数。圆弧：`to` 比 `from` 大就逆时针，小就顺时针，差按写出来的算（`from=0 to=-90` 是顺时针的四分之一，`from=350 to=10` 是顺时针走 340°，与 TikZ 的 `arc (350:10:…)` 同一条，`pgfcorepathconstruct.code.tex:276`）；不写 `center=` 就从上一笔的末端起笔，`from` 那一角落在那里、圆心退回一个半径 |
 | `wedge` | `wedge center=<坐标> inner=<数> outer=<数> from=<度> to=<度> 键…;` | 环形扇区（轮盘、进度环那一格）；两条半径夹一圈带子，`fill` 填带子、`stroke` 描轮廓 |
 | `rect` | `rect <角> <角> 键…;` / `rect <点> size=(宽, 高) [anchor=<方位>] 键…;` / `rect fit <坐标>… [pad=<数>] 键…;` | 三种写法，见下；`corner=` 磨圆角，`shape=` 换成菱形、三角形、飞镖或梯形（§2.2 的「`shape=`」一段），`borderrotate=` 只转边框，`name=` 给十五个锚点（§2.4；梯形另有它的八个边角词） |
 | `ellipse` | `ellipse <中心> size=(宽, 高) [anchor=<方位>] 键…;` / `ellipse fit <坐标>… [pad=<数>] 键…;` | 内接于一个盒子的椭圆；`size=`、字撑开、`fit` 三种，与 `rect` 同一个盒子；`name=` 给十五个锚点，落点在曲线上；没有两个角的写法 |
 | `grid` | `grid <角> <角> step=<数或(x,y)> [phase=<origin \| corner>] 键…;` | 网格：两角定框、一个步长（一项写 0 则那一向不画）；相位默认挂在**语句自己的原点**上（与 TikZ 一样，框角不齐就没有边线），`phase=corner` 改挂两角的最小值；一行一条 `line`，不发新 IR |
-| `circle` | `circle <圆心> r=<数> [name=<标识>] 键…;` / `circle <圆心> through=<名字> …` / `circle fit <坐标>… [pad=<数>] 键…;` | `r`、`through`，或围出来；`name` 给十五个锚点，`east` 落在圆上；`split` 把圆分成两半，下半段写 `lower=` / `lowermath=`（§2.5「拆开的圆」） |
+| `circle` | `circle <圆心> r=<数> [name=<标识>] 键…;` / `circle <圆心> through=<名字> …` / `circle fit <坐标>… [pad=<数>] 键…;` | `r` 与 `through` 都要求正半径（或正距离），也可以围出；`name` 给十五个锚点，`east` 落在圆上；`split` 把圆分成两半，下半段写 `lower=` / `lowermath=`（§2.5「拆开的圆」） |
 | `meet` | `meet (<名字>) (<名字>) …;`（`[take=<方向>] name=<标识>`） | 两条有名字的路径的交点：两个圆、一个圆与一条线、两条线；`take=` 按方向挑一个，只有一个交点时可以不写 |
 | `text` | `text <位置> "文本" 键…;` | 正文；`anchor=` 说这个点指的是字盒的哪个方位（默认 `base_west`：基线的左端）；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `above`。墨只有 `color=` 与垫底的 `bg=`，笔、面、尖那些键写了报错（§2.5「一行字收哪几个键」） |
 | `math` | `math <位置> "LaTeX" [inline] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义。与 `text` 共用字号、颜色与方位；`sloped` / `above` / `below` / `face` / `mono` / `rotate` / `format` 只给 `text`，见 §2.5「一行字收哪几个键」 |
 | `row` | `row <左端> 键… { "文本" ; math "LaTeX" ; … }` | 一行横排若干段，正文与公式混着来；整行一个字号、一个颜色、一个 `gap=`，段宽量出来接着排（§2.5「一行里排几段」）。笔、面、尖那些键同样落不到它上面 |
 | `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，默认 `fill=text`。点只有一色墨，所以只认 `fill=` / `stroke=` / `opacity=` 这三个键，`width=` / `dash=` / `pattern=` 一类报"落不到它上面"；不写 `dot` 就没有那颗点，这三个键写了不是 `none` 的也报一句（`color=` 是字的墨，点没有字，见 §2.5「一行字收哪几个键」） |
-| `tree` | `tree <位置> "Newick" depth=<数> 键…;` | 一棵树；`<位置>` 是根，y 上是叶子的中点 |
-| `group` | `group [at=<坐标>] [rotate=<度>] [scale=<数>] [clip=<名字>] [name=<标识>] { … }` | 作用域 + 变换；`clip=` 把组里的东西裁在那个名字围出的面里；`name=` 把这一组围出的盒子做成一个形状（§2.4） |
+| `tree` | `tree <位置> "Newick" depth=<数> 键…;` | 一棵树；`<位置>` 是根，y 上是叶子的中点；`size=` 控制叶名字号，`support=` 控制内部节点标注字号 |
+| `group` | `group [at=<坐标>] [rotate=<度>] [scale=<绝对值至少 0.000001 的数>] [clip=<名字>] [name=<标识>] { … }` | 作用域 + 变换；嵌套组组合后的变换及变换后的坐标都必须是有限数；`clip=` 把组里的东西裁在那个名字围出的面里；`name=` 把这一组围出的盒子做成一个形状（§2.4） |
 | `paths` | `paths 键… { <形状>; <形状>; … }` | 一条路径装几段子路径：括号里每句画一段，整条路径只填一次、描一次；里面的语句只写形状与坐标，样式写在 `paths` 上 |
 | `style` | `style <标识> = 键…;` | 命名样式 |
 | `layer` | `layer <整数>;` | 换一层：此后的图元压在别的东西上面或下面（§2.11） |
-| `spacing` | `spacing <数>[, <数>];` | `(名字 方位)` 不写距离时走多远：一个数是沿斜边走多远（角上每根轴 0.707 份），一对数按 x、y 各一个（§2.1）；只管写在它之后的语句，组里的只属于那个组 |
+| `spacing` | `spacing <非负数>[, <非负数>];` | `(名字 方位)` 不写距离时走多远：一个数是沿斜边走多远（角上每根轴 0.707 份），一对数按 x、y 各一个（§2.1）；只管写在它之后的语句，组里的只属于那个组 |
 | `bbox` | `bbox <角> <角>;` | 图的纸：这两个角与它之前画过的东西合成框，之后的语句照画、不再量；不画任何东西 |
 | `trim` | `trim left=<数> [right=<数>];` | 把纸的左右两边切到这两个 x 上；切掉的那部分照画，纸外看不见 |
-| `clip` | `clip (<名字>);` | 这一句**下面**的语句只显示在那个名字围出的面里，上面画过的不动；面外那部分不进文件 |
+| `clip` | `clip (<名字>);` | 这一句**下面**的语句只显示在那个名字围出的面里，上面画过的不动；面外那部分不显示；写出文件仍保留图元与裁切区域 |
 
 `line` 至少两个坐标，只有一个 `turn` 的那一种除外：它从上一笔的末端起笔，那一笔给出第二个点；
 多于两个就是折线；一段一个步子，`sin`、`cos`、`-|` 与 `|-` 说的是那一段怎么走。
@@ -457,7 +458,7 @@ line (30, 25) (g) stroke=text_dim dash=3,3;   // 第三条中线也过 G
 顶点扇开都会把中间那个洞填掉，而洞正是这个形状的意义。`inner=0` 不是错：洞退化成一个点，带子就是整块实心扇形（教程里那个角度扇形）。写死 `inner >= outer`、`|to − from|` 必须落在
 `0.5°–359.5°` 里（`to < from` 是往另一边转，跨同样的度数，不是空区间；两端各留半度，
 免得退化成一圈或一条线；整圈用两块拼，一条弧画不出环）
-都在编译期拦下。两个出口
+都在编译期拦下。SVG 与渲染端
 各按自己的办法填：SVG 是一条 `<path>` 里两条 `A` 加两条半径，`ink` 把内外两条弧拉成
 一串四边形——这形状本来就是一条带子，不需要通用三角化。
 
@@ -654,6 +655,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
   `pgfmanual-en-tikz-shapes.tex:1330-1334`）。一对数按轴读：`(p below left 30, 20)` 横 30、
   纵 20，不除 √2。所以 `(p below left 30)` 与 `(p below left 30, 30)` 不是同一个点。单根
   轴的方向收不下一对数：`(p below 30, 20)` 报错，另一个数没有地方走。
+- 相对摆放距离不能为负数。要朝相反方向放置，改用相反的方位词；`spacing` 的数也不能为负数。
 - 起步点在世界里，步子仍在语句自己的坐标系里量：转过 90° 的 `group` 里，
   `(p.center below 30)` 的起点是 `p` 的中心，`below` 指的仍是组的下方。
 - 不写距离时走 `spacing` 给的数，一开始是 **60**（一厘米）。TikZ 把这个设置叫 `node distance`，
@@ -679,38 +681,38 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `shadowscale` | 数（大于 0，仅 `shadow`）：副本比原形大多少倍，TikZ 的 `shadow scale`；不写 `shadow` 时报错 | `1.1` |
 | `fading` | 名字：裸词 `south` / `north` / `east` / `west`（这个方向的边上淡到全无）、引号里的 `"circle with fuzzy edge 10 percent"` / `"…15 percent"` / `"…20 percent"` / `"fuzzy ring 15 percent"`（径向：中间实、边上淡掉，或边上留一道窄环），或 `none`（不淡）：这一句自己的墨照这条坡淡掉，TikZ 的 `path fading`（见下「`fading=` 淡的是这一句自己的墨」）。`text` / `math` / `row` / `point` 写了报错 | 不写即不淡 |
 | `fadingangle` | 度（仅 `fading=` 的四个方向词）：整条坡绕框心转多少，与 `rotate=` 一样逆时针量，TikZ 的 `fading angle`；不写 `fading=`、或 `fading=` 是径向的时报错 | `0` |
-| `width` | 数（逻辑像素），或一个名字：`ultra-thin` `very-thin` `thin` `semithick` `thick` `very-thick` `ultra-thick`，依次是 0.1 到 1.6pt，TikZ 的七个命名线宽 | `1.0` |
-| `dash` | 一串长度，交替画与不画（`a,b` 或 `(a,b,c,d)`），或一个名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案 | `solid` |
+| `width` | 非负数（逻辑像素），或一个名字：`ultra-thin` `very-thin` `thin` `semithick` `thick` `very-thick` `ultra-thick`，依次是 0.1 到 1.6pt，TikZ 的七个命名线宽 | `1.0` |
+| `dash` | 非负长度，偶数个、最多四对，交替画与不画（`a,b` 或 `(a,b,c,d)`）；画段长度至少有一个大于 0。也可写名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案 | `solid` |
 | `dashphase` | 数（仅虚线）：图案从第几段开始，TikZ 的 `dash phase`；SVG 的 `stroke-dashoffset` 数的也是这个距离，数照抄 | `0` |
 | `dashexpand` | 裸标志（仅虚线，且图案是一段画、一段空）：空档伸缩，图案正好铺满整条路径，TikZ 的 `dash expand off`。短划保持写下的长度，开头与末尾各留一段空档 | 不写即图案原样重复，末段被路径的尽头切短 |
 | `angle` | 度（仅 `bend`）：两端对称的弓形，等于 `out=angle in=180−angle`，即 TikZ 的 `bend left=angle`；正数往行进方向的左侧拐 | `30` |
 | `out` / `in` | 度（仅 `bend`）：`out` 是起点那个控制点、`in` 是终点那个，都从弦量，正数朝行进方向的左侧；两端在一处时没有弦，改从横轴量。不写 `in` 时取 `180 − out`。TikZ 的 `out=` / `in=` 默认是绝对角，要写 `relative` 才是这个读法 | `30` / `180 − out` |
-| `looseness` | 数（仅 `bend`）：控制点离端点的距离乘几倍，TikZ 的 `looseness`；1 时 `out` 与 `in` 相差 90° 正好一段四分之一圆 | `1` |
-| `outloose` | 数（仅 `bend`）：只乘起点那一臂，TikZ 的 `out looseness`；写在 `looseness=` 之上 | 等于 `looseness` |
-| `inloose` | 数（仅 `bend`）：只乘终点那一臂，TikZ 的 `in looseness` | 等于 `looseness` |
-| `mindist` | 长度（仅 `bend`）：两臂都不得短于这个数，TikZ 的 `min distance`；在乘完松紧之后生效，所以松紧很小时仍有一段看得见的弯 | `0` |
+| `looseness` | 非负数（仅 `bend`）：控制点离端点的距离乘几倍，TikZ 的 `looseness`；1 时 `out` 与 `in` 相差 90° 正好一段四分之一圆 | `1` |
+| `outloose` | 非负数（仅 `bend`）：只乘起点那一臂，TikZ 的 `out looseness`；写在 `looseness=` 之上 | 等于 `looseness` |
+| `inloose` | 非负数（仅 `bend`）：只乘终点那一臂，TikZ 的 `in looseness` | 等于 `looseness` |
+| `mindist` | 非负长度（仅 `bend`）：两臂都不得短于这个数，TikZ 的 `min distance`；在乘完松紧之后生效，所以松紧很小时仍有一段看得见的弯 | `0` |
 | `apex` | 坐标（仅 `parabola`）：顶点在哪，TikZ 的 `bend=` 键；与 `bendpos=` / `height=` 只能写一种 | 无 |
-| `bendpos` | 比例（仅 `parabola`）：顶点落在弦的几分之几处，`0` 是起点、`1` 是终点，TikZ 的 `bend pos`；`0` 与 `1` 之间 | 写了 `height=` 是 `0.5`，否则 `0` |
+| `bendpos` | 比例（仅 `parabola`）：顶点落在弦的几分之几处，`0` 是起点、`1` 是终点，范围 `0..=1`，TikZ 的 `bend pos` | 写了 `height=` 是 `0.5`，否则 `0` |
 | `height` | 长度（仅 `parabola`）：顶点在那个落点上方多高，正数朝语句自己的 y 轴，TikZ 的 `parabola height` | `0` |
 | `amp` | 长度（仅 `brace`）：尖离弦多远，PGF 的 `amplitude`；要大于 0 | `10` |
-| `aspect` | 比例（仅 `brace`）：尖落在弦的几分之几处，PGF 的 `aspect`；`0` 与 `1` 之间 | `0.5` |
+| `aspect` | 比例（仅 `brace`）：尖落在弦的几分之几处，范围 `0..=1`，PGF 的 `aspect` | `0.5` |
 | `through` | 名字（仅 `circle`）：半径是圆心到这个点的距离，TikZ 的 `circle through`；与 `r=`、`fit`、`text=` 互斥 | 无 |
 | `take` | 方向词 `above` / `below` / `left` / `right`（可连写成角，仅 `meet`）：两个交点取哪一个 | 只有一个交点时无 |
-| `wave` | `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与 `corner=` 互斥 | 不写即直线 |
-| `zigzag` | 裸标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 |
+| `wave` | 两个有限正数 `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与 `corner=` 互斥 | 不写即直线 |
+| `zigzag` | 裸标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 |
 | `arrow` | `start` / `end` / `both` / `none`，或引号里的**箭头样式**（TikZ 那一套：`"-to"`、`"-{Stealth[length=8, open]}"`、`">-Stealth"`，见下「箭头样式」）。仅 `line`（不闭合）/ `curve` / `spline` / `bend` / `parabola` / `brace` / `arc`，其余图元与 `line … close` 都报"没有端点"。尖不挂在描边上：`stroke=none` 时线不画、尖照画，纸里只留尖 | `none` |
-| `tips` | `true` / `proper` / `never` / `false`：这条路径的尖画不画。`proper` 在零长的路径上不画（TikZ 的 `on draw` / `on proper draw` 就是 `true` / `proper`：这里的尖本来就画在描边上）；不写即 `true` | `true` |
+| `tips` | `true` / `proper` / `never` / `false`：这条路径的尖画不画。`proper` 在零长的路径上不画；`stroke=none` 不影响尖的显示；不写即 `true` | `true` |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
 | `join` | `miter` / `round` / `bevel`：拐角怎么连，见下「折角」 | `miter` |
 | `miterlimit` | 数（不小于 1，仅 `join=miter`）：尖最多伸出顶点的倍数，越过就改画 bevel，TikZ 的 `miter limit`；SVG 自己的默认是 4，所以这个数总要写出来 | `10` |
 | `double` | 颜色：给这条描边一个芯，`stroke=` 的颜色成边框（见下「双线」） | 无（单线） |
-| `core` | 数：双线中间那道芯的宽度，TikZ 的 `double distance`；整条 `2 × width + core` 宽，两边边框各一个 `width`。没有 `double=` 时报错 | 等于 `width` |
+| `core` | 非负数：双线中间那道芯的宽度，TikZ 的 `double distance`；整条 `2 × width + core` 宽，两边边框各一个 `width`。没有 `double=` 时报错 | 等于 `width` |
 | `centers` | 数：双线的两条线中心之间隔多远，TikZ 的 `double distance between line centers`；芯厚是它减 `width`，所以必须比线宽大。与 `core=` 同写是矛盾 | 无（芯等于 `width`） |
 | `shadeangle` | 度（仅直坡：`fill=a..b` 或 `shading=axis`）：这层过渡朝哪边走，零度是上到下、`90` 是左到右，TikZ 的 `shading angle`。平涂、`radial` 与 `ball` 都没有方向可转，写了报错 | `0` |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写一列数，一个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` |
-| `opacity` | `0..1` | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
+| `opacity` | 数：小于 0 按 0、大于 1 按 1，其余保留 | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
 | `anchor` | 这个点指的是盒子的哪个点：`center` / `north` / `south` / `east` / `west` / 四个角，基线的三种 `base` / `base_west` / `base_east`，中线的三种 `mid` / `mid_west` / `mid_east`。`text` `math` 与 `rect` `ellipse` `circle` 都收这十五个，也读同一张表：两条线都是框里那行字的（没有字的框，这六个词就是中心与左右边） | `base_west`（形状是 `center`） |
-| `size` | 数（仅 `text` `math` `row`，字号）；一个数或 `(宽, 高)`（仅 `rect` `ellipse`，盒子的尺寸，`rect (点) size=…` 那一种写法） | `12`；`rect` `ellipse` 无 |
+| `size` | 非负数（仅 `text` `math` `row` 与 `tree`，字号；`text` / `math` / `row` 的 `0` 不输出，`tree` 的 `0` 不画叶名）；一个数或非负的 `(宽, 高)`（仅 `rect` `ellipse`，盒子的尺寸，`rect (点) size=…` 那一种写法） | `12`；`rect` `ellipse` 无 |
 | `shape` | `box` / `diamond` / `triangle` / `dart` / `trapezium`（仅 `rect`）：这个盒子的边框是哪一条。`box` 是四条边，四个多边形都按射线求方位、方位词落在边上；前三条内接在盒子里，梯形的上下边不同宽、下边伸到盒子外面（`size=` 给的是上边），它另有八个边角词；`corner=` 不收 | `box` |
 | `borderrotate` | 度（仅 `shape=` 是多边形的 `rect`）：边框自己转一个角，字留在原处，TikZ 的 `shape border rotate`。角在形状自己的框里量、绕中心转，与 `rotate=` 叠着走；盒子不变，转出去的边框可以越出盒子。盒子、圆与椭圆不收 | `0` |
 | `fit` | 裸标志（仅 `rect`、`ellipse` 与 `circle`）：后面的坐标是要围住的东西，不是角 | 不写即不围 |
@@ -719,7 +721,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `bg` | 颜色或 `none`（仅 `text` `math`）：这一行字垫一块底色，压住它穿过的线；转过的字不收 | 不写即不垫 |
 | `inset` | 数：字到框边的距离，TikZ 的 `inner sep`。写在 `text` `math` 上要配 `bg=`，默认 `2`；写在形状上就是字到形状边框的距离，默认 `3` | 见左 |
 | `align` | `left` / `center` / `right` / `justify`（形状里的 `text=`）：几行字靠墨盒的哪一边；只有一行、又没写 `textwidth=` 时没有分别（三种边是同一个点）。`justify` 把除了段末行与 `\n` 断出来的行之外的每一行撑到列宽，撑开的是词间空档；一行字时它与 `left` 相同 | `center` |
-| `textwidth` | 数（仅形状里的 `text=`，逻辑像素）：这一列排多宽，TikZ 的 `text width`。超出去就折行，框宽 = 它 + 两边各一份 `inset`；一个词比它宽时报错并给出它要多少 | 无（不写即按最宽的一行撑开） |
+| `textwidth` | 正数（仅形状里的 `text=`，逻辑像素）：这一列排多宽，TikZ 的 `text width`。超出去就折行，框宽 = 它 + 两边各一份 `inset`；一个词比它宽时报错并给出它要多少 | 无（不写即按最宽的一行撑开） |
 | `textheight` / `textdepth` | 数（仅形状里的字，逻辑像素，不小于 0）：字盒的高与深，TikZ 的 `text height` / `text depth`。写下的数换掉量出来的那一份，框按新盒子加 `inset` 长，字坐在盒子的下沿；高换掉整块字的高度，行距不再另加；`minh=` 托的是框，两者取大的 | 无（不写即按排出来的量） |
 | `label` / `labelmath` | `[选项…]位置:"文字"`（仅 `rect` `circle` `ellipse`）：在边框外挂一段字，TikZ 的 `label=`。位置是 0–360 的角度或九个方位名，不写是 `north`；字的锚自己朝外；`labelmath` 排的是公式；选项见 §2.5「标注自己的样子」 | 无 |
 | `pin` / `pinmath` | 同上（仅 `rect` `circle` `ellipse`）：另外画一条从边框到字的细线，TikZ 的 `pin=` | 无 |
@@ -728,25 +730,25 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `text` / `math` | 字符串（仅 `rect` `circle` `ellipse`）：形状里的字，**形状由它撑开**（§2.5「形状里的字」）；两个只能写一个 | 无 |
 | `split` | 裸标志（仅 `circle`）：把圆分成两半，上半段装 `text=` / `math=`、下半段装 `lower=` / `lowermath=`，TikZ 的 `circle split`；弦在正中，框按高的那半算（§2.5「拆开的圆」） | 不写即一个圆 |
 | `lower` / `lowermath` | 字符串（仅带 `split` 的 `circle`）：下半段的字，与 `text=` / `math=` 同一对读法 | 无（与 `split` 同写） |
-| `lowerfont` / `lowercut` / `lowerface` / `lowercolor` | 数 / 切面 / 字面 / 颜色（仅带 `split` 的 `circle`）：下半段自己的字号、切面、字面与颜色，TikZ 的 `every lower node part`；不写就取上半段的 | 同上半段 |
-| `font` | 数（仅形状里的字）：字多大 | `12` |
+| `lowerfont` / `lowercut` / `lowerface` / `lowercolor` | 正数 / 切面 / 字面 / 颜色（仅带 `split` 的 `circle`）：下半段自己的字号、切面、字面与颜色，TikZ 的 `every lower node part`；不写就取上半段的 | 同上半段 |
+| `font` | 正数（仅形状里的字）：字多大 | `12` |
 | `cut` | `plain` / `bold` / `italic` / `bold-italic`（仅形状里的 `text=`）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` |
-| `min` | 数（仅形状里的字）：框的两条轴各取的下限，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 |
-| `minw` / `minh` | 数（仅形状里的字）：只给宽或只给高的下限，TikZ 的 `minimum width` / `minimum height`；与 `min=` 同写取大的，只给高时宽仍由字撑开 | 无 |
-| `outersep` | 数（`rect` / `ellipse` / `circle`，逻辑像素）：锚点落在边框外面多远，TikZ 的 `outer sep`。画出来的框不动，`fit` 围的盒子与停到边框上的路径跟着动；不随 `scale=` 缩；`auto` 不收 | `0` |
+| `min` | 数（仅形状里的字）：框的两条轴各取的下限，必须 ≥ 0，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 |
+| `minw` / `minh` | 数（仅形状里的字）：只给宽或只给高的下限，必须 ≥ 0，TikZ 的 `minimum width` / `minimum height`；与 `min=` 同写取大的，只给高时宽仍由字撑开 | 无 |
+| `outersep` | 非负数（`rect` / `ellipse` / `circle`，逻辑像素）：锚点落在边框外面多远，TikZ 的 `outer sep`。画出来的框不动，`fit` 围的盒子与停到边框上的路径跟着动；不随 `scale=` 缩；`auto` 不收 | `0` |
 | `mono` | 裸标志（仅 `text`）：用等宽脸排这一行 | 不写即正文脸 |
 | `format` | 印法：`p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（仅 `text`，与 `decimals` / `fixed` 互斥） | 无 |
 | `name` | 标识：`point` 给点取名；`line` / `curve` / `spline` / `bend` / `parabola` / `brace` / `arc` 给路径取名，坐标写 `(名字, t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `(名字.方位)`（§2.4） | 无 |
-| `clip` | 标识（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；那个形状自己的墨不画，`corner=` 的圆角也不带过来（区域是那个框） | 无 |
+| `clip` | 标识（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；区域形状自己的墨按原语句的样式照常画，`corner=` 的圆角也不带过来（区域是那个框） | 无 |
 | `sloped` | 裸标志（仅 `text`）：角度取所在路径的切线；切向朝左时先把方向转过来 180°，字从左往右读。与 `rotate=` 互斥 | 不写即不转 |
 | `upsidedown` | 裸标志（仅 `text`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 |
 | `rotate` | 度（`text`：绕自身盒心转，与 `sloped` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` |
 | `above` / `below` | 数（仅 `text`，逻辑像素，互斥）：沿路径法向把这一句挪开，`above` 在行进方向的左侧；`sloped` 把方向转过来时法向跟着转 | 无 |
 | `style` | 命名样式的标识 | 无 |
-| `gap` | 数：相邻两叶的纵向距离（仅 `tree`），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` |
-| `depth` | 数（仅 `tree`，根到最深叶的横向距离） | 必写 |
+| `gap` | 数：相邻两叶的纵向距离（仅 `tree`，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` |
+| `depth` | 非负数（仅 `tree`，根到最深叶的横向距离） | 必写 |
 | `mode` | `phylogram` / `cladogram`（仅 `tree`） | `phylogram` |
-| `support` | 数（仅 `tree`，内部节点标注的字号；`0` 不画） | `0` |
+| `support` | 非负数（仅 `tree`，内部节点标注的字号；`0` 不画） | `0` |
 | `inline` / `display` | 裸标志，互斥（仅 `math`） | 不写即 `display` |
 
 `width=` 与 `dash=` 也可以取名字：`width=thick` 与 `width=1.6870072` 是同一条线，
@@ -1166,11 +1168,11 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
   指名时把里面的图元裁在一个面里。
 - **`clip=` 裁的是一组图元，不是一个状态。** `group clip=洞 { … }` 里的东西只显示在 `洞`
   围出的面里；`洞` 是一个起了名字的形状（`rect` / `circle` / `ellipse`）或路径（`line` /
-  `curve` / `spline` / `parabola` / `brace`；`arc` 还不会裁），它自己的墨照常画，不想要就把
+  `curve` / `spline` / `bend` / `parabola` / `brace`；`arc` 还不会裁），它自己的墨照常画，不想要就把
   那句写成 `stroke=none fill=none`。TikZ 的
   `\clip` 是一句写进状态的路径，作用到后面所有语句；这里没有那种状态，裁切因此说在组上——
   裁到哪里，看那对花括号。图的边界也只算看得见的部分：裁掉的不算。
-- **`scale=` 乘坐标与几何长度，不乘墨。** 坐标、`circle` 的 `r`、`wedge` 的 `inner`/`outer`、
+- **`scale=` 的绝对值至少为 `0.000001`，可为负数；它乘坐标与几何长度，不乘墨。** 负数把组内位置转 180°，圆、弧与环形扇区的半径按缩放绝对值放大，角度也转 180°；缩放后的坐标和半径仍须有限。坐标、`circle` 的 `r`、`wedge` 的 `inner`/`outer`、
   `grid` 的 `step` 与形状自己的 `size=` 都跟着缩；`width=`、`dash=`、`corner=` 与字的 `size=`
   不缩。前一组是"这个形状有多大"，后一组是"这一笔画多粗、角切掉多少、这行字多大"——一张图
   缩一半，细线不该变灰，字也不该变小。
@@ -1264,19 +1266,24 @@ text (400, 284) "[To construct an [equilateral triangle]{color=warm} on a given 
 - **`[字]` 后面必须有 `{…}`。** 只括不穿的衣服没有意义；真要那个方括号，写 `\[`。
 - **不跟着 `]` 的 `{` 就是字面的花括号。** 散文里的 `{` 不必转义。
 
-**两轴都换字面，来路不同，度量也就不同。** 加粗是同一族在同一条变量轴上取的 700
+**两轴都换字面，来路不同，度量也就不同。** 内置面里，加粗是同一族在同一条变量轴上取的 700
 （`assets/fonts/NotoSansSC-ascii-bold.ttf`），一排字母真的更宽——`Proposition I` 在 16 号上
 从 89.79 变成 101.57，宽了 13%。它参与排版：量错了，下一个颜色的起点就错了。
 
-斜体换的是**另一族**。Noto Sans SC 与 Noto Serif SC 都没有斜体面，硬让它们斜下来只能靠渲染端
+内置斜体换的是**另一族**。Noto Sans SC 与 Noto Serif SC 都没有斜体面，硬让它们斜下来只能靠渲染端
 合成：浏览器会合一个假的，resvg 会让这一段立正，同一份 `.hxs` 于是出两张图。所以斜体走真有
 斜体那一份——Arial 与 Times New Roman 的度量孪生（`assets/fonts/Arimo-ascii-italic.ttf`、
 `Tinos-ascii-italic.ttf`，与那两个系统字体逐字同宽），宽度按它自己量；中文落在这两族没有
 字形的位置上，留在正体里，与中文书里用楷体排强调、不歪宋体是同一个做法。
 
-写出端因此对**非正体**的段多写属性：`font-weight="700"` 与/或 `font-style="italic"`，斜体的段
-连 `font-family` 一起换（首项 Arial / Times New Roman，中文由后面的 CJK 族接住）。正体的段
-一个字节都没变，`figures/` 的金样因此没动。
+写出端对**非正体**的段多写属性：`font-weight="700"` 与/或 `font-style="italic"`，斜体的段
+连 `font-family` 一起换（内置是 Arial / Times New Roman 打头，中文由后面的 CJK 族接住）。
+不交字体时正体的段一个字节都没变，`figures/` 的金样因此没动。
+
+调用方按 cut 交自己的文件时（`--bold-font` / `--italic-font`，库端 `Font::with_bold` /
+`with_italic`），“粗”是文件自己的字重，“斜”是文件自己的斜度：量宽、PDF 嵌入与 SVG 的
+`font-family` 都跟着这份走，内置子集只在缺文件时兜底。中文的“粗”因此可以是 Medium，
+“斜”可以是楷体，不必经过内置那两族。
 
 三件事与一行一段时不同：
 
@@ -1338,11 +1345,15 @@ text ($page_left, $row_y) $items:name decimals=0 pad=2 prefix="L" size=$small mo
 
 | 键 | 意思 |
 | --- | --- |
-| `decimals=` | 小数点后几位，默认 2 —— **最多**几位，掉尾零：`0.4` 就是 `0.4`。和句子里 `{name}` 的默认一致，标签与旁边的正文因此不打架 |
+| `decimals=` | 小数点后几位，默认 2 —— **最多**几位，掉尾零；位数大于 0 时至少留一位小数，整数 `1` 默认印成 `1.0`：`0.4` 就是 `0.4`。和句子里 `{name}` 的默认一致，标签与旁边的正文因此不打架 |
 | `fixed=` | 小数点后**就**几位，留尾零：`0.4 fixed=2` 是 `0.40`。给要对齐的表盘（金额、读数）用；与 `decimals=` 同写是错 |
-| `pad=` | 整数部分补到几位：`pad=2` 把 `1` 写成 `01`（符号与小数部分不算位数） |
+| `pad=` | 整数部分补到几位：`decimals=0 pad=2` 把 `1` 写成 `01`（符号与小数部分不算位数） |
 | `prefix=` | 数前面那一截：`"+"`、行号的 `"L"` |
 | `format=` | **这个数属于哪一类量**：`p`（p 值）、`sci`（期望次数）、`si`（计数）、`bases`（碱基数）、`plain`（一般测量值）、`num` / `signed` / `bits` / `score` / `tally`（小数 / 差额 / 整位差 / 分级分 / 点数）。它自己定小数位，所以与 `decimals=` 同写是错 |
+
+`decimals=` 与 `fixed=` 的位数不超过 20，`pad=` 不超过 32，超过时报错。
+这三个键的负数按 0 处理，非负小数去掉小数部分：`fixed=-2` 等于 `fixed=0`，
+`decimals=1.9` 等于 `decimals=1`。上限按写下的数检查，`fixed=20.1` 仍报错。
 
 `format=` 与前三者不同：它不收"几位"，收"什么量"。十种印法若各写在调用方里，就是十套各写
 一遍（p 值、期望次数、计数、碱基数、测量值、差额、整位差、分级分、点数），同一条规则在图与
@@ -1701,9 +1712,11 @@ TeX 有两种公式：`$…$` 行内、`$$…$$` 独立。差别不在符号大�
 
 #### 失败怎么办
 
-编译期失败就是**错误**（带行列号与公式内的字节偏移），测试会拦住它进主干。运行期
-（`rebuild`）失败时这张图不画、控制台报一条，不许 `panic` 把窗口带崩；也**不降级成打印
-原文**——降级会让一个排版错误以"看起来还行"的样子活到截图里。
+公式排版在编译期失败时，`compile` 返回诊断，包含源码行列号与公式内的字节偏移。
+调用方负责展示诊断，不应把失败的公式替换为原文。库不提供窗口或 `rebuild` 接口。
+
+SVG 写出端重新生成公式片段时，目前失败会跳过该公式，没有返回诊断；这是已登记、
+暂未处理的例外。PDF 写出端以 `Result` 返回写出错误。
 
 ### 2.6 树
 
@@ -1721,7 +1734,7 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
    叶序就是文件里的书写顺序——截图能跟源串逐行对读，这是排查布局问题时唯一好用的锚。
 2. **`x` 由 `mode` 决定**。`phylogram` 按枝长从根累计，最深的那条正好落在 `depth`；
    `cladogram` 不看枝长，按层级把 `depth` 均分。
-3. **没有枝长的枝按 1 算**（`newick::DEFAULT_LENGTH`）。全为 0 时退回 cladogram：
+3. **没有枝长的枝按 1 算**（`newick::DEFAULT_LENGTH`），负枝长报错。全为 0 时退回 cladogram：
    一棵一个长度都没有的树是"就这几组"，不是"它们同时分叉"，塌成一根竖线是错的。
 4. **内部节点的 `y` 是首尾两个子节点的中点**，不是子节点的均值。三叉以上时均值会把
    节点拉向子孙多的那一侧，画出来像斜的。
@@ -2049,7 +2062,7 @@ $ hxs figures/coverage.hxs --data figures/coverage.tsv
   一列里前面是数、后面出现 `n/a` 或空格，报在那一行那一列——不补 0（补 0 把"这里没有
   数据"画成"这里掉到 0"），也不悄悄把整列退成字（错误会跑到二十行之外）。
 - **列数必须齐**：一行少一个字段、多一个字段都报错，带这一行的字段数与表头。
-- **表名取文件名**：不是标识符（`2x.tsv`、`coverage-2024.tsv`）就整张表都不收——图里写不出
+- **表名取文件名**：不符合 ASCII 表名规则（`2x.tsv`、`coverage-2024.tsv`）就整张表都不收——图里写不出
   `$2x`，改了名之后图与文件就说不上同一个词。
 - `--data` 可以给多次；两张表算出一个名字报错，不覆盖。
 
@@ -2373,11 +2386,11 @@ let row_line = $( $top_y - ( $i - 1 ) * $row_gap - $mono_half * $text ) for $cou
 ```text
 Figure {
     items: Vec<Item>,              // 绘制顺序 = 叠放顺序（画家算法）
-    names: BTreeMap<String, Place>, // 命名的“地方”：点，或带九个方位的形状；路径名是编译期的表，不进这里，见 §2.4
+    names: BTreeMap<String, Place>, // 命名的“地方”：点，或带十五个通用锚点的形状；路径名是编译期的表，不进这里，见 §2.4
     bounds: Bounds,                // 图的框：可见图元的墨，或 `bbox` 写下的那个；宽高由 Figure::size() 给出
     splits: Vec<usize>,            // `layer` 切出的层边界；空 = 只有一层
     lets: BTreeMap<String, Var>,   // 这一页自己定的数（§2.9.1），读回来用
-    font: Arc<Font>,               // 量字用的那一份：字宽与包围盒都按它算（§2.12）
+    font: Arc<Font>,               // 量字与嵌入用的那一份：粗体、斜体是它可选的同族文件（§2.12、§7.1）
 }
 
 Item =
@@ -2409,7 +2422,7 @@ MathPart =
 
 Place =
   | Point(P)                                  // `point`，或形状的裸名字
-  | Shape { center: P, u, v, kind: ShapeKind, base, mid, tilt }   // 方位由它算：u/v 是半宽半高（世界向量，含 outersep）；kind 决定边框是盒、圆、椭圆还是多边形；base/mid 是基线、`mid` 各占半高的比例；tilt 是边框自己的角
+  | Shape(Shape)                             // Shape 的字段：center: P, u, v, kind: ShapeKind, base, mid, tilt   // 方位由它算：u/v 是半宽半高（世界向量，含 outersep）；kind 决定边框是盒、圆、椭圆还是多边形；base/mid 是基线、`mid` 各占半高的比例；tilt 是边框自己的角
 
 Style {
     stroke: Option<Color>,
@@ -2420,7 +2433,7 @@ Style {
     dashexpand: bool,       // 空档伸缩，图案正好铺满路径，TikZ 的 dash expand off
     arrow: Arrow,           // No / Start / End / Both
     heads: Heads,           // 尖的形状；空 = 默认的三角
-    tips: Tips,             // 尖画不画：True / Proper / Never / False（§2.3）
+    tips: Tips,             // 尖画不画：Always / Proper / Never（§2.3）
     cap: Cap,               // Butt / Rect / Round
     join: Join,             // Miter / Round / Bevel
     miterlimit: f32,        // 尖最多伸出顶点的倍数，越过改 bevel（§2.3）
@@ -2434,10 +2447,9 @@ Style {
 ```
 
 **`Path` 是"几段拼起来的一条路"，不是第二个 `Line`。** 三个简单变体各带语义——`Line` 是一列
-顶点，`Curve` 是四点贝塞尔，`Arc` 是圆心与两个角——而 `Path` 是"直线接曲线再接直线"。它因此
-只在**一句话画不出一个简单形状**时出现：带 `corner=` 的折线，和转过的 `rect`。判据干净：写了
-`corner` 且大于 0、且这条语句不是轴对齐的 `rect`，才发 `Path`；其余一律走简单变体，这样每个
-消费方（SVG、包围盒、`geom`，以及不在这个 crate 里的渲染端）不必为"一条直线"写两遍分派。
+顶点，`Curve` 是四点贝塞尔，`Arc` 是圆心与两个角——而 `Path` 是"直线接曲线再接直线"。它用于需要组合直线段与三次贝塞尔段的图元，包括圆角折线、曲线链、样条、抛物线、
+花括号、旋转后的矩形与椭圆，以及 `paths` 的复合路径。能直接用简单变体表示的图元仍保留
+其语义，例如单段三次曲线用 `Curve`，轴对齐的圆角矩形用 `Rect`。
 `Seg` 只有直线与三次两种，没有弧：圆角本来就是贝塞尔，弧在这里没有第二个使用者。
 
 `Path` 装的是 `Subpath` 的一列，`paths` 一句话就是几段。单个 `Subpath` 时 `closed` 是那条
@@ -2448,11 +2460,11 @@ Style {
 三条不变量，测试会盯：
 
 1. `bounds` 是图的框，平时就是**所有可见图元**的包围盒，量的是墨：描过的图元各往外半个线宽
-   （双线按外圈那道算），只填不描的与 `stroke=none` 的不往外走；一个墨键都不写的图元没有墨，
-   也就不占纸。尖是另外一份墨：它落在路径末端之外，轮廓加上自己那支笔的一半都算进来，所以
+   （双线按外圈那道算），只填不描的与 `stroke=none` 的不往外走；显式没有描边与填充的图元不占纸。源码语句没有写墨键时，
+   编译器按 §2.3 补默认墨，不能据此判断它不可见。尖是另外一份墨：它落在路径末端之外，轮廓加上自己那支笔的一半都算进来，所以
    一条只挂尖的路径，纸就是那枚尖。不画点的 `point` 不算，
    `point dot` 的算（半径 2 px）。`bbox` 把它换成写下的那个，`trim` 再切左右两边，两者都只
-   动这一个字段（§2.2）。`Figure::size()` 从它给出宽高。理由在 `design/04-ink.md` 的「描边算进图的
+   动这一个字段（§2.2）。图元几何、实际绘制边界（含描边与箭头）、需要用于箭头或虚线展开的路径弧长，以及包围盒的坐标、宽高都必须是有限数；显式 `bbox` 也不能遮住无效图元。超出范围时报错。`Figure::size()` 从它给出宽高。理由在 `design/04-ink.md` 的「描边算进图的
    尺寸」「纸是墨」与「尖是独一份的墨」。
 2. `items` 的顺序就是叠放顺序，没有 z 字段；要压在上面就写在后面。
 3. `Text` 与 `Math` 的 `pos` 是**换算到基线的锚点**，不是包围盒中心；`anchor` 只影响横向。
@@ -2491,7 +2503,7 @@ SVG 写出端仍走引擎自己的文档（字形转轮廓，预览文件不含�
 `geom.rs` 把“一条路径”解析成一份与后端无关的几何：`Item` 仍是唯一的数据，
 `Path` 只是从它派生的视图。SVG 写出端与不在这个 crate 里的渲染端都从这一层取点、切线与
 长度，不再各自解释弧与曲线。它**不进 IR**（改 IR 会动 golden，改 `geom` 不会），也不看样式
-与字体。PDF 读的是写出的 SVG，不读这一层。
+与字体。PDF 写出端也从这一层取点、切线，不另建几何。
 
 这层是被两处不一致逼出来的（现已修）：`svg.rs` 的 `curve` 曾按弦 `p0 → p3` 定箭头，而 `primer`
 的 `bend` 在端点与真切线差 **40.6°**；`arc` 曾在 SVG 里干脆没有箭头，渲染端却有。渲染端的 `heads`
@@ -2549,8 +2561,8 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 
 **参数化**
 
-- `at(path, t)` 以**弧长**为单位，`t ∈ [0, 1]`；越界的 `t` 先夹到端点（`at` 自己不算账，
-  报错归用它的那一句：坐标解析见下）。
+- `at(path, t)` 以**弧长**为单位，`t ∈ [0, 1]`；有限的越界值先夹到端点（`at` 自己不算账，
+  报错归用它的那一句：坐标解析见下）。非有限的 `t` 或总长度不是有限正数时返回 `None`。
 - `Line` 精确；`Arc` 精确，长度 `r * |sweep|.to_radians()`，切向是
   `(−sin θ, cos θ) * sign(sweep)`。
 - `Cubic` 没有闭式长度：每段按 **64** 等分建累计长度表，`at` 在表上反解参数，再代回三次式求点
@@ -2615,7 +2627,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 行号一律指这一句：`arrow` 被 `resolve_style` 收走之后 `first_line()` 会退回 1，所以取语句自己
 的键，不回头找 `arrow` 那一行。
 
-**两个出口**
+**三个出口**
 
 - **SVG**：`line`/`curve`/`arc` 的箭头都从 `arrow_ends` 取 tip 与方向，一串尖沿 `−dir` 往后退着摆；
   每支形的轮廓由 `tips::outline` 给（尖在原点、线沿 `−x`），`svg::tip_at` 把它放到端点上并写
@@ -2628,9 +2640,14 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
   `rect`/`circle` 的填充与描边按 §10.3；`wedge` 的两条弧走同一个 `span`，`to < from` 时不反向
   画大弧。`arc` 的负差统一按 `sweep` 采样，不与 SVG 的 `large-arc` 各算各的。采样步长、三角形
   怎么拼是消费方的事，IR 不规定。
-- **PDF**（不在这个 crate 里）：`tools/svg2pdf.py` 把写出的 SVG 交给浏览器印成一页（页面就是图
-  的大小），`--engine krilla` 换 `tools/svg-pdf` 那一个 crate，两条都读 SVG、不读 IR。所以弧
-  怎么转、虚线怎么按段走、字体内嵌都归它们；这里只保证 SVG 的 `A` 与 `stroke-dasharray` 写对。
+- **PDF**（`src/pdf.rs`）：与 SVG 读同一份 IR，页面就是图的包围盒。一逻辑像素是 1/60 cm，
+  换成点乘 `72 / 2.54 / 60`；纵坐标不取负，PDF 与 IR 都是 y 向上。弧、曲线、虚线、箭头都从
+  `geom` 与 `tips` 取，不再另写一份几何。字体整份嵌进文件，字形按 ID 命名并附 `ToUnicode`，
+  所以书里的字仍能选中、搜索；`Fade`、`Ball`、`Style.fading` 与两端 alpha 不同的渐变都写成
+  Luminosity 的 SMask，`shadow` 的影子走 `Fade` 这一条；填充自带坡又带 `fading=` 时，两张
+  SMask 借一张隔离的组相乘。`Pattern` 写成 Tiling Pattern：五种瓦片
+  直接用 `Tile` 的尺寸，自带底色的两种连底色一起画，瓦片挂在图的原点上，不随 `rotate=` 转。
+  `tools/svg2pdf.py` 仍是把 SVG 印成页的那条路，给只有 SVG 的输入用。
 
 **golden**：`primer.svg` 变过四次，都是有意——`bend … arrow=end` 那一支从弦方向转到切线
 （40.6°，一删一增两行）、`text (hb, 0.75)` 那一句（多一行 `A`）、`bend` 换成 PGF 的
@@ -2638,14 +2655,14 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 包围盒之后（`viewBox` 的左沿 20 → 19.5，宽 319.62 → 320.12，那一处是一条描边的 `rect`）。
 `tree.svg` 逐字节不变。
 
-## 4. SVG：只做写出端，第一版
+## 4. SVG：只做写出端
 
 SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给人看（浏览器打开）、给回归测试
 比对（文本 diff）。运行期不经过它。
 
 ### 4.1 白名单
 
-写出端只产出下面这些，读入端（后续才做）只接受这些：
+写出端使用下面这些元素与属性；本仓没有 SVG 读入端：
 
 ```text
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="minx -maxy w h" width height>
@@ -2679,7 +2696,7 @@ Illustrator 的某些导出路径不认，图上就少一块。片段的单位�
 
 IR 是 y 向上，SVG 是 y 向下。**翻转只在写出端发生一次**：坐标写成 `(x, -y)`，
 `viewBox` 取包围盒的 `(min.x, -max.y, w, h)`（`min.x` 不是 0 时左上角就不是 0），
-不用 `transform`。读入端取负还原（读入端还没有做，见 §10）；round-trip 测试要等它落地。包围盒量的是墨，贴边的描边
+不用 `transform`。本仓没有读入端（见 §9），目前不做读写往返测试。包围盒量的是墨，贴边的描边
 因此留在纸里：`rect (0, 0) (120, 120) width=24;` 的纸是 144 见方，从 −12 起。
 
 **两处例外，都是同一个理由：没有别的语法能说这件事。**
@@ -2804,17 +2821,26 @@ tree.hxs:16:1   公式排版失败：不许在公式里用 `\Huge`，它改的�
 ```text
 hxs figures/tree.hxs                  # 就地写 figures/tree.svg
 hxs figures/tree.hxs -o out/tree.html -H
+hxs figures/tree.hxs -o out/tree.pdf  # 直接写 PDF，字可选中
+hxs figures/tree.hxs --pdf            # 同上，文件名跟输入走
 hxs figures/*.hxs -o out              # 每个输入一个文件，目录自动建
 hxs figures/tree.hxs -s > tree.svg    # 写到标准输出，只配一个输入
 hxs figures/tree.hxs --font faces/noto.ttf   # 量字改用它，不再用内置的 ASCII 面
+hxs figures/tree.hxs --font normal.otf --bold-font medium.otf   # 粗体用同族的另一份
 hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（§2.9.4）
 ```
 
-- **量字的脸默认是 crate 内置的 ASCII 子集**（Noto Sans SC，95 个可打印字符）。`--font`
-  换成任何 TTF：宽度、包围盒、行心都按那份字节算，写出的仍是 `<text>`，浏览器要有这个字体
-  才画得对。`--font` 就是给调用方自己的字体用的；内置面只服务 `hxs` 与测试。
+- **量字的脸默认是 crate 内置的 ASCII 子集**（Noto Sans SC，95 个可打印字符）。`--font` 换正体，
+  `--bold-font` 换 `cut=bold`，`--italic-font` 换 `cut=italic`（库端是 `Font::with_bold` /
+  `with_italic`）；宽度、包围盒、行心按对应那份字节算。CJK 字族一个文件一个权重，哪一份算
+  “粗”只有调用方知道，所以由命令行点名；粗斜体没有第四份文件，先落到斜体，没有斜体再落到
+  粗体。写 SVG / HTML 时，给的这份的 family（name 16，没有就用 name 1）写在固定栈前面，字重
+  取 `OS/2`、斜度取自 `post`，浏览器装着就按这份画；没有对应文件时仍写内置栈与 700 / italic。
+  写 PDF 时每份按页用到的字子集嵌入，查看端不用装——交 Source Han Sans 的 Normal 与 Medium，
+  中文正体与粗体都进 PDF。`face=serif` 仍是内置的 ASCII 衬线面。内置面也是 `compile` /
+  `compile_with` 的默认：不交字体的库调用方量到的就是它。
 
-- `-o` 的路径带 `.svg` / `.html` 扩展名就当文件，否则当目录——`hxs *.hxs -o out` 因此
+- `-o` 的路径带 `.svg` / `.html` / `.pdf` 扩展名就当文件，否则当目录——`hxs *.hxs -o out` 因此
   不必再要一个"这是目录"的开关。
 - 批量里某个文件编译失败时，其余照常编完，退出码非零，诊断带文件名前缀。这条与 `-s` 只配
   一个输入、`-o *.html -H` 出一页，都由 `tests/cli.rs` 跑**真二进制**盯着：`src/bin/hxs.rs`
@@ -2827,18 +2853,20 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   停在表上——文件名、行号、列号都带上，图的 SVG 一个字节都不写。库不读文件，所以
   `compile_with` 仍是纯函数；`--data` 是调用方那一侧的事，`hxs` 只是其中之一的调用方。
 - `--html` 的页面底色取自调色板的 `bg`，不写死十六进制——换调色板时预览跟着换。
+- `--pdf` 与 `-o *.pdf` 是同一个出口：页面就是图的包围盒，字体嵌在文件里，字能选中。
 
 ## 8. 代码位置与分工
 
-渲染端不在这个 crate 里：本仓只交 IR 与 SVG 两个出口，任何吃 `Item` 的渲染器都按 §5 接。
+渲染端不在这个 crate 里：本仓提供 IR，以及 SVG、HTML 与 PDF 写出端，任何吃 `Item` 的渲染器都按 §5 接。
 
-代码位置：`src/{parse,calc,vars,compile,ir,geom,math,palette,font,newick,tree,svg}.rs`，命令行在
+代码位置：`src/{parse,calc,vars,compile,ir,geom,math,palette,font,newick,tree,svg,pdf}.rs`，命令行在
 `src/bin/hxs.rs`。规矩是 `parse` 只认 token、`compile` 只认 AST 与样式、`ir` 不含逻辑、
-`geom` 只解析几何（§3.1，SVG 与消费方都读它）、`svg` 是 IR 的一个出口。`math.rs` 是唯一知道
-排版引擎存在的地方，换引擎只改它；`newick.rs` 只认格式、`tree.rs` 只算坐标，两者都不画。
+`geom` 只解析几何（§3.1，SVG、PDF 与消费方都读它）、`svg` 与 `pdf` 是 IR 的两个出口。`math.rs`
+是唯一知道排版引擎存在的地方，换引擎只改它；`newick.rs` 只认格式、`tree.rs` 只算坐标，两者都
+不画。
 
-PDF 不在这个 crate 里写：`tools/svg2pdf.py` 用浏览器把 SVG 印成一页，`--engine krilla` 走
-`tools/svg-pdf`；两条都读 SVG，不另建几何。
+PDF 写出端在 `src/pdf.rs`：页面、坐标、路径、字体、文字、渐变、蒙版、裁剪与箭头都在这里；它不读
+SVG，也不经过浏览器。`tools/svg2pdf.py` 仍在，给只有 SVG 的输入用。
 
 ## 9. 还没定的
 
@@ -2855,9 +2883,9 @@ PDF 不在这个 crate 里写：`tools/svg2pdf.py` 用浏览器把 SVG 印成一
   会用到）。要，就得先定"名字空间不分种类"这条规则。
 - **`row` 的逐段键与转过的行**：整行一个字号与颜色，段宽量出来；逐段自己的键、转过的行都
   还没有。触发条件：真有一行要段与段各用一套字号或颜色。
-- **闭合形状取名**：现在报错，报法见 §2.4。触发条件：要标"矩形的某条边"那天——先得定闭合
-  路径的 `t` 从哪里起、往哪个方向走；`resolve` 的起点已经定了，缺的是"起点之后先走哪条边"
-  这条承诺。
+- **按路径参数取形状边界上的点**：`rect` / `circle` / `ellipse` 已支持 `name=` 与
+  方位锚点，但不支持 `(名字, t)`。触发条件：真有图需要按周长定位；届时要先定参数的
+  起点与行进方向，不能只沿用方位锚点的规则。
 - **SVG 读入端**：等真有"外来 SVG"要吃的场合再做，在那之前只写不读。
 - **`tree` 的两个 `mode`**：tidy-tree（不规则的叶距）与 chronogram（时间轴等距刻度）
   还没有；触发条件：真有图要画。`tree.rs` 服务写死的图，不是每拍重排的动画。

@@ -1,6 +1,6 @@
 {
  "generated_by": "maintain/extract.py",
- "source_repo": "wang-q/helixlang v0.1.1",
+ "source_repo": "wang-q/helixlang v0.2.0",
  "lock": {
   "golden": "上游 tests/topics.rs 逐字节锁定；同名 .svg 是金样",
   "spec": "规范里的例子；编得过，出图没有锁定",
@@ -151,7 +151,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/HELIXLANG.md",
-   "line": 1521,
+   "line": 1532,
    "lock": "spec",
    "statements": [
     "circle"
@@ -175,7 +175,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1430,
+   "line": 1441,
    "lock": "spec",
    "statements": [
     "style",

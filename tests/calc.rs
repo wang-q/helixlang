@@ -101,6 +101,14 @@ fn a_length_may_pass_the_far_end() {
     close(named(&fig, "p"), P::new(60.0, 0.0));
 }
 
+/// A negative length walks the same ray in the opposite direction.
+#[test]
+fn a_negative_length_walks_backwards_from_the_start() {
+    let fig =
+        ok("point (0, 0) name=a; point (200, 0) name=b; point (a ! -1cm ! b) name=p;");
+    close(named(&fig, "p"), P::new(-60.0, 0.0));
+}
+
 /// `!1cm!90:` turns the ray a quarter turn counterclockwise — y is up, so the
 /// point ends above the line, not below it.
 #[test]

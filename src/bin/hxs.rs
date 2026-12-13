@@ -1,4 +1,4 @@
-//! `hxs` — compile `.hxs` sources to SVG or PDF.
+//! `hxs` — compile `.hxs` sources to SVG, HTML or PDF.
 //!
 //! ```console
 //! $ hxs figures/tree.hxs                     # writes figures/tree.svg
@@ -20,7 +20,7 @@ use std::process::ExitCode;
 use clap::Parser;
 use helixlang::{Font, Vars, compile_with_font, pdf, svg};
 
-/// Compile `.hxs` figure sources to SVG.
+/// Compile `.hxs` figure sources to SVG, HTML or PDF.
 #[derive(Parser)]
 #[command(name = "hxs", version, about, long_about = None)]
 struct Cli {

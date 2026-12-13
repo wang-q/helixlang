@@ -329,6 +329,18 @@ fn a_negative_spacing_says_so() {
     assert!(message.contains("不能是负数"), "{message}");
 }
 
+/// A written placement distance has the same nonnegative rule as `spacing`.
+#[test]
+fn negative_written_distances_are_rejected() {
+    for source in [
+        "circle (0, 0) r=20 name=a; circle (a below -5) r=5;",
+        "circle (0, 0) r=20 name=a; circle (a below left 10, -5) r=5;",
+    ] {
+        let message = err(source);
+        assert!(message.contains("距离不能是负数"), "{message}");
+    }
+}
+
 /// A dot before the direction word names the anchor the step starts on, which
 /// is how TikZ's `on grid` reads: the two centres are the ones a distance
 /// apart, not the two borders

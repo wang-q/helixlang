@@ -101,7 +101,7 @@ Current release: 0.2.0, on crates.io. The crate needs Rust 1.97.1 or newer.
 
 ```console
 $ cargo install helixlang     # the `hxs` command
-$ cargo add helixlang         # or the library only
+$ cargo add helixlang         # add it as a dependency
 ```
 
 From a clone, to work on it:
@@ -224,7 +224,7 @@ not cover the skill.
 
 ## PNG
 
-`hxs` writes SVG and HTML, not PNG. A PNG is a rasterisation of the SVG, and the
+`hxs` writes SVG, HTML and PDF, not PNG. A PNG is a rasterisation of the SVG, and the
 thing that rasterises it is whatever will show the picture — in practice a
 browser. So the crate has no image library and this repository gains no
 dependency: `tools/svg2png.py` asks a headless Edge or Chrome to render the SVG at

@@ -129,7 +129,8 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
   - `!…!` 问的是"沿这条射线走到哪儿"，同一个记号三种问法：`!0.5!` 是**比例**（跟着两端跑），
     `!1cm!` 是**长度**（从起点量，不随另一端动），`!90: b` 把射线先转 90° 再走。`cm` 只在
     这儿出现，它说的是"这是个长度"、不是单位：1cm = 60，与 `(名字 below 42)` 不写距离时
-    那个 60 是同一个数。比例可以跑到 `0..=1` 之外，长度可以超过那条线，两者都落在延长线上。
+    那个 60 是同一个数。比例可以跑到 `0..=1` 之外；长度可以超过那条线，写负数则沿反方向走，
+    两者都落在延长线上。
   - `(b ! (a) ! (c))` 是**垂足**：`a` 到直线 `bc` 的投影——量直线不量线段，落在段外也是答案。
     它问的是一条线，所以三个点都要括号；`!t!` 只问一个方向，右边就只写 `b`。
   - `(名字 below 42)` 是**相对摆放**：从那个形状在 `below` 方向上的**边**起步，再走 42。
@@ -654,6 +655,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
   `pgfmanual-en-tikz-shapes.tex:1330-1334`）。一对数按轴读：`(p below left 30, 20)` 横 30、
   纵 20，不除 √2。所以 `(p below left 30)` 与 `(p below left 30, 30)` 不是同一个点。单根
   轴的方向收不下一对数：`(p below 30, 20)` 报错，另一个数没有地方走。
+- 相对摆放距离不能为负数。要朝相反方向放置，改用相反的方位词；`spacing` 的数也不能为负数。
 - 起步点在世界里，步子仍在语句自己的坐标系里量：转过 90° 的 `group` 里，
   `(p.center below 30)` 的起点是 `p` 的中心，`below` 指的仍是组的下方。
 - 不写距离时走 `spacing` 给的数，一开始是 **60**（一厘米）。TikZ 把这个设置叫 `node distance`，
@@ -685,15 +687,15 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `dashexpand` | 裸标志（仅虚线，且图案是一段画、一段空）：空档伸缩，图案正好铺满整条路径，TikZ 的 `dash expand off`。短划保持写下的长度，开头与末尾各留一段空档 | 不写即图案原样重复，末段被路径的尽头切短 |
 | `angle` | 度（仅 `bend`）：两端对称的弓形，等于 `out=angle in=180−angle`，即 TikZ 的 `bend left=angle`；正数往行进方向的左侧拐 | `30` |
 | `out` / `in` | 度（仅 `bend`）：`out` 是起点那个控制点、`in` 是终点那个，都从弦量，正数朝行进方向的左侧；两端在一处时没有弦，改从横轴量。不写 `in` 时取 `180 − out`。TikZ 的 `out=` / `in=` 默认是绝对角，要写 `relative` 才是这个读法 | `30` / `180 − out` |
-| `looseness` | 数（仅 `bend`）：控制点离端点的距离乘几倍，TikZ 的 `looseness`；1 时 `out` 与 `in` 相差 90° 正好一段四分之一圆 | `1` |
-| `outloose` | 数（仅 `bend`）：只乘起点那一臂，TikZ 的 `out looseness`；写在 `looseness=` 之上 | 等于 `looseness` |
-| `inloose` | 数（仅 `bend`）：只乘终点那一臂，TikZ 的 `in looseness` | 等于 `looseness` |
-| `mindist` | 长度（仅 `bend`）：两臂都不得短于这个数，TikZ 的 `min distance`；在乘完松紧之后生效，所以松紧很小时仍有一段看得见的弯 | `0` |
+| `looseness` | 非负数（仅 `bend`）：控制点离端点的距离乘几倍，TikZ 的 `looseness`；1 时 `out` 与 `in` 相差 90° 正好一段四分之一圆 | `1` |
+| `outloose` | 非负数（仅 `bend`）：只乘起点那一臂，TikZ 的 `out looseness`；写在 `looseness=` 之上 | 等于 `looseness` |
+| `inloose` | 非负数（仅 `bend`）：只乘终点那一臂，TikZ 的 `in looseness` | 等于 `looseness` |
+| `mindist` | 非负长度（仅 `bend`）：两臂都不得短于这个数，TikZ 的 `min distance`；在乘完松紧之后生效，所以松紧很小时仍有一段看得见的弯 | `0` |
 | `apex` | 坐标（仅 `parabola`）：顶点在哪，TikZ 的 `bend=` 键；与 `bendpos=` / `height=` 只能写一种 | 无 |
-| `bendpos` | 比例（仅 `parabola`）：顶点落在弦的几分之几处，`0` 是起点、`1` 是终点，TikZ 的 `bend pos`；`0` 与 `1` 之间 | 写了 `height=` 是 `0.5`，否则 `0` |
+| `bendpos` | 比例（仅 `parabola`）：顶点落在弦的几分之几处，`0` 是起点、`1` 是终点，范围 `0..=1`，TikZ 的 `bend pos` | 写了 `height=` 是 `0.5`，否则 `0` |
 | `height` | 长度（仅 `parabola`）：顶点在那个落点上方多高，正数朝语句自己的 y 轴，TikZ 的 `parabola height` | `0` |
 | `amp` | 长度（仅 `brace`）：尖离弦多远，PGF 的 `amplitude`；要大于 0 | `10` |
-| `aspect` | 比例（仅 `brace`）：尖落在弦的几分之几处，PGF 的 `aspect`；`0` 与 `1` 之间 | `0.5` |
+| `aspect` | 比例（仅 `brace`）：尖落在弦的几分之几处，范围 `0..=1`，PGF 的 `aspect` | `0.5` |
 | `through` | 名字（仅 `circle`）：半径是圆心到这个点的距离，TikZ 的 `circle through`；与 `r=`、`fit`、`text=` 互斥 | 无 |
 | `take` | 方向词 `above` / `below` / `left` / `right`（可连写成角，仅 `meet`）：两个交点取哪一个 | 只有一个交点时无 |
 | `wave` | 两个有限正数 `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与 `corner=` 互斥 | 不写即直线 |
@@ -704,7 +706,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `join` | `miter` / `round` / `bevel`：拐角怎么连，见下「折角」 | `miter` |
 | `miterlimit` | 数（不小于 1，仅 `join=miter`）：尖最多伸出顶点的倍数，越过就改画 bevel，TikZ 的 `miter limit`；SVG 自己的默认是 4，所以这个数总要写出来 | `10` |
 | `double` | 颜色：给这条描边一个芯，`stroke=` 的颜色成边框（见下「双线」） | 无（单线） |
-| `core` | 数：双线中间那道芯的宽度，TikZ 的 `double distance`；整条 `2 × width + core` 宽，两边边框各一个 `width`。没有 `double=` 时报错 | 等于 `width` |
+| `core` | 非负数：双线中间那道芯的宽度，TikZ 的 `double distance`；整条 `2 × width + core` 宽，两边边框各一个 `width`。没有 `double=` 时报错 | 等于 `width` |
 | `centers` | 数：双线的两条线中心之间隔多远，TikZ 的 `double distance between line centers`；芯厚是它减 `width`，所以必须比线宽大。与 `core=` 同写是矛盾 | 无（芯等于 `width`） |
 | `shadeangle` | 度（仅直坡：`fill=a..b` 或 `shading=axis`）：这层过渡朝哪边走，零度是上到下、`90` 是左到右，TikZ 的 `shading angle`。平涂、`radial` 与 `ball` 都没有方向可转，写了报错 | `0` |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写一列数，一个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` |

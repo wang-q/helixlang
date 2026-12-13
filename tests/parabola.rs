@@ -137,6 +137,16 @@ fn a_bend_pos_and_an_apex_say_the_same_thing() {
     assert_eq!(a, b, "两种写法该落成同一条曲线");
 }
 
+/// The closed range includes the start as an explicit bend position.
+#[test]
+fn bend_pos_accepts_zero() {
+    let explicit = ok("parabola (0, 0) (100, 0) bendpos=0 height=60 stroke=text;");
+    let explicit_point = ok("parabola (0, 0) (100, 0) apex=(0, 60) stroke=text;");
+    let (_, a) = path(&explicit);
+    let (_, b) = path(&explicit_point);
+    assert_eq!(a, b, "起点允许作为显式弯曲位置");
+}
+
 /// `height=` 的默认落点是弦中点，`bendpos=` 能把它挪到别处。
 #[test]
 fn a_height_without_a_place_lands_at_the_middle() {
@@ -202,7 +212,7 @@ fn two_ways_to_place_the_bend_are_one_too_many() {
 #[test]
 fn a_bend_pos_stays_on_the_chord() {
     let message = err("parabola (0, 0) (100, 0) bendpos=1.5;");
-    assert!(message.contains("0 与 1 之间"), "{message}");
+    assert!(message.contains("0..=1"), "{message}");
 }
 
 /// 一个坐标都不够，两个才是一条曲线。
