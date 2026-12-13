@@ -1901,3 +1901,25 @@ fn source_names_accept_unicode_and_hyphenated_segments() {
     ok("point (10,20) name=原点; circle (原点) r=4;
         point (30,20) name=left-node; circle (left-node) r=4;");
 }
+
+// Geometry keys parsed before compilation obey the same first-key rule.
+#[test]
+fn repeated_bend_keys_keep_the_first_value() {
+    for key in [
+        "angle",
+        "out",
+        "in",
+        "looseness",
+        "outloose",
+        "inloose",
+        "mindist",
+    ] {
+        let once = ok(&format!("bend (0,0) (100,0) {key}=1;"));
+        let repeated = ok(&format!("bend (0,0) (100,0) {key}=1 {key}=9;"));
+        assert_eq!(
+            helixlang::svg::to_svg(&once),
+            helixlang::svg::to_svg(&repeated),
+            "{key}"
+        );
+    }
+}

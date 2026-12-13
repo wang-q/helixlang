@@ -41,7 +41,7 @@ impl Ink {
 pub(super) struct Keys {
     pub(super) items: Vec<Key>,
     /// Whether the statement said anything about ink at all: `stroke=`,
-    /// `fill=`, a `style=` that carries either, or the words a shape holds
+    /// `fill=`, any `style=` reference, or the words a shape holds
     /// (`text=` / `math=`, which draws itself).
     ///
     /// Read once, when the list is built, because resolving the keys takes them

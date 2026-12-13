@@ -534,7 +534,7 @@ impl Compiler {
         let late = keyed_name(keys);
         let mut keys = self.keys(keys.clone());
         // The name was read in the collect pass, as a shape: it keeps
-        // its nine anchors and nothing else. Taking the key here keeps
+        // its fifteen common anchors and nothing else. Taking the key here keeps
         // it from being reported as one this statement cannot use.
         let _ = keys.take("name");
         // `split` is a circle's word: a box cut in two is TikZ's

@@ -2915,6 +2915,9 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                     "mindist" => &mut mindist,
                     _ => return true,
                 };
+                if slot.is_some() {
+                    return false;
+                }
                 match k.value {
                     Some(Value::Num(n)) => *slot = Some(n as f32),
                     _ => bad = Some((k.line, k.col, k.name.clone())),
