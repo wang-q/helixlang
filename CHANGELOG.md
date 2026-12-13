@@ -13,7 +13,11 @@
   shadings and gradients with translucent ends are written as Luminosity soft
   masks; when a fill carries a mask of its own and the item also has `fading=`,
   the two multiply through an isolated transparency group. `Pattern` paints
-  become tiling patterns in the same five tiles the SVG writer draws.
+  become tiling patterns in the same five tiles the SVG writer draws. The
+  built-in faces cover printable ASCII; text outside them needs `--font`, and
+  `--bold-font` / `--italic-font` for the cuts it falls on, and otherwise stops
+  at the first character the face lacks. `face=serif` and `face=mono` keep the
+  built-in files.
 - **A face per cut**: `Font::with_bold` / `Font::with_italic` and `hxs
   --bold-font` / `--italic-font` choose the files `cut=bold` and `cut=italic`
   are measured and embedded in, so a CJK family that publishes each weight as
@@ -25,6 +29,17 @@
   the PDF embeds; mono and serif runs keep their built-in stacks.
 
 ### Fixes
+- **Clockwise arcs**: `arc` with `from` greater than `to`, and the same arc inside
+  a `paths` block, no longer mirrors its cubic control points. `geom::arc_cubics`
+  made the handle negative for a negative sweep and also applied the sweep's sign
+  to the tangent, so the piece curved the wrong way while keeping its ends; the
+  PDF writer drew the mirrored shape and `paths` did so in the SVG too.
+- **Turned text in the PDF**: a `text … rotate=` run now lands where the SVG puts
+  it. The text matrix turned about the baseline origin and then added that origin
+  again, so the run was shifted by the origin's part of the rotation as well; the
+  pivot also used the figure font's half height for every face. The pivot now
+  follows the face, the way the SVG writer's does, so rotated `face=mono` and
+  `face=serif` runs agree too.
 - **PDF spacing**: a run with `text_length` spreads the difference over `/Tc`,
   one gap per pair of characters, `(target - natural) / (count - 1)`. That is the
   divisor the SVG writer's `lengthAdjust="spacing"` uses; a single character has
