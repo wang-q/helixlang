@@ -1274,24 +1274,31 @@ impl Compiler {
         } else {
             xf.degrees()
         };
-        if size > 0.0
-            && let Some(bg) = bg
-        {
-            let widths = self.line_widths(&lines, face, size, font);
-            self.backdrop(
-                pos,
-                Patch {
-                    w: widths.iter().copied().fold(0.0, f32::max),
-                    up: face.ascent(font) * size
-                        + (lines.len().saturating_sub(1)) as f32 * line_gap(size),
-                    down: face.descent(font) * size,
-                    anchor,
-                    inset,
-                    color: bg,
-                    turn: rotate + turn,
-                },
-                line,
-            );
+        if let Some(bg) = bg {
+            let patch_turn = rotate + turn;
+            if size == 0.0 && patch_turn != 0.0 {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: "`bg=` 只配不转的文字：底框跟不上 `rotate=` / `sloped`".into(),
+                });
+            } else if size > 0.0 {
+                let widths = self.line_widths(&lines, face, size, font);
+                self.backdrop(
+                    pos,
+                    Patch {
+                        w: widths.iter().copied().fold(0.0, f32::max),
+                        up: face.ascent(font) * size
+                            + (lines.len().saturating_sub(1)) as f32 * line_gap(size),
+                        down: face.descent(font) * size,
+                        anchor,
+                        inset,
+                        color: bg,
+                        turn: patch_turn,
+                    },
+                    line,
+                );
+            }
         }
         if simple {
             let ink = match self.ink(lines[0].first(), color, line) {
