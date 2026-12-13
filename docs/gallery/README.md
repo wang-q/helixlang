@@ -7,7 +7,7 @@
 | 在线编译 | 左边写 `.hxs`，右边出图；编译器是 wasm，代码不出本机 |
 | 画廊 | `docs/topics/` 里 141 组「代码 + 图」的对照 |
 | 横评 | 5 类图形 × 直接 SVG / TikZ / helixlang 三方对照 |
-| 体量 | 4 个案例 × SVG / helixlang，比源码行数与字符数 |
+| 体量 | 4 个案例 × SVG / helixlang，比源码行数与字符数；案例一的两份源码直接并排铺开 |
 
 纯静态：`index.html` / `styles.css` / `shell.js` / `theme.js` / `app.js` / `play.js` /
 `data.js` / `compare-data.js` / `compare.js` / `size-data.js` / `size.js` / `hxswasm.wasm`，

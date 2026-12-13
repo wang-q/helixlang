@@ -79,6 +79,59 @@
     );
   }
 
+  // 案例一：两份源码直接铺开。左栏 991 行塞满并渐隐，右栏 11 行留白。
+  function codeRows(code) {
+    return code
+      .split("\n")
+      .map(function (line, i) {
+        return (
+          '<div class="sz-row"><span class="sz-ln">' + (i + 1) + "</span>" +
+          '<span class="sz-lc">' + esc(line || " ") + "</span></div>"
+        );
+      })
+      .join("");
+  }
+
+  function codePane(label, route, key, clipped) {
+    var foot = clipped
+      ? '<div class="sz-code-foot">共 ' + num(route.lines) + " 行，其余 " + num(route.rest) + " 行结构相同</div>"
+      : '<div class="sz-code-foot">全在这里，没有省略</div>';
+    return (
+      '<div class="sz-code-pane">' +
+        '<div class="sz-code-h"><span class="cmp-dot cmp-dot-' + key + '"></span>' +
+          "<span>" + esc(label) + "</span>" +
+          '<span class="who">' + num(route.lines) + " 行 · " + num(route.chars) + " 字符</span></div>" +
+        '<div class="sz-code-body' + (clipped ? " is-clipped" : "") + '">' +
+          codeRows(route.code) + "</div>" +
+        foot +
+      "</div>"
+    );
+  }
+
+  function strongBlock() {
+    var c = D.cases[0];
+    var pct = ((c.hxs.lines / c.svg.lines) * 100).toFixed(2);
+    return (
+      '<section class="sz-strong">' +
+        "<h2>代码对照 · " + esc(c.title) + "</h2>" +
+        '<p class="cmp-note">同一张图的两份源码，直接铺开。左 ' + num(c.svg.lines) +
+        " 行，右 " + num(c.hxs.lines) + " 行。</p>" +
+        '<div class="sz-code-grid">' +
+          codePane("SVG", c.svg, "svg", true) +
+          codePane("helixlang", c.hxs, "hxs", false) +
+        "</div>" +
+        '<div class="sz-bars">' +
+          '<div class="sz-bar"><span class="lab">SVG</span>' +
+            '<span class="track"><i style="width:100%"></i></span>' +
+            '<span class="num">' + num(c.svg.lines) + " 行</span></div>" +
+          '<div class="sz-bar is-hxs"><span class="lab">helixlang</span>' +
+            '<span class="track"><i style="width:max(9px,' + pct + '%)"></i></span>' +
+            '<span class="num">' + num(c.hxs.lines) + " 行</span></div>" +
+        "</div>" +
+      "</section>"
+    );
+  }
+
   function build() {
     var out = D.cases.map(function (c) {
       var p = "s" + c.num + "-" + ++seq;
@@ -96,7 +149,7 @@
         "</section>"
       );
     });
-    listEl.innerHTML = overview() + out.join("");
+    listEl.innerHTML = overview() + strongBlock() + out.join("");
     built = true;
     audit();
   }
