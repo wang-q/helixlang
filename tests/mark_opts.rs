@@ -5,7 +5,7 @@
 //! （一个形状就是一条语句），所以标注要的那几样另起一小张表，读在 `push_marks`
 //! 那一处；表外的键照语句的规矩报「未知的键」。
 
-use helixlang::{Anchor, Item, P, Rgba, Style, compile};
+use helixlang::{Anchor, Cap, Item, P, Rgba, Style, compile};
 
 fn ok(src: &str) -> helixlang::Figure {
     match compile(src) {
@@ -146,6 +146,17 @@ fn a_pin_edge_takes_a_lines_look() {
     assert_eq!(pts.len(), 2, "一条细线");
     assert_eq!(style.stroke, Some(colour("accent")));
     assert_eq!(style.width, 4.0);
+}
+
+/// Pin edges also read ordinary line style keys outside the short examples.
+#[test]
+fn a_pin_edge_takes_dash_and_cap_style_keys() {
+    let fig = ok(
+        "circle (0, 0) r=20 pin=[pinedge={dash=2,3 cap=round}]east:\"X\" stroke=none;",
+    );
+    let (_, style) = &lines(&fig)[0];
+    assert_eq!(style.dash.unwrap().parts(), &[2.0, 3.0]);
+    assert_eq!(style.cap, Cap::Round);
 }
 
 /// 那条线也带箭头，`shorten=` 啃掉靠形状的那一头。

@@ -270,7 +270,7 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 那一支，与 `group name=` 同一份量法），所以 `(名字.north)` 与围住这段字的框是同一条边。
 名字在这一句**写完之后**才进表，与 `group name=` 一样：写在它上面的语句看不见它。
 
-`pinedge=` 收一组花括号里的键，那是**一条线**的键（`stroke=` `width=` `arrow=`），另加一个
+`pinedge=` 收一组花括号里的键，那是**线条样式键**（如 `stroke=` `width=` `dash=` `arrow=`），另加一个
 `shorten=`。后者不进样式表，因为它不是线的样子而是几何：从边框那一头留出多远。手册那两例的
 `pin edge={blue,thick}` 与 `pin edge={<-,shorten <=1pt}` 就是这两半。
 
