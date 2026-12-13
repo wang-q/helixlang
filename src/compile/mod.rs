@@ -885,14 +885,13 @@ impl Compiler {
                 let clip = self.clip_key(&mut keys, line);
                 self.report_leftovers(&keys);
                 if scale.abs() < 1e-6 {
-                    // Everything inside would collapse onto one point, and a
-                    // named point could not be pulled back through the frame:
-                    // `fit` divides by the scale. A figure that draws nothing is
-                    // a figure with a mistake in it, so say so.
+                    // The inverse frame is used to pull named places back into
+                    // the group's coordinates. Near zero, that division loses
+                    // enough precision to make the place unusable.
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: "`scale=0` 把图缩成一个点：缩放要一个非零的数".into(),
+                        msg: "`scale=` 的绝对值不能小于 0.000001：太接近零时，组内坐标无法稳定换算".into(),
                     });
                     return;
                 }

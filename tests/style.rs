@@ -207,7 +207,10 @@ fn opacity_clamps_out_of_range_values_to_the_endpoints() {
 #[test]
 fn group_scale_rejects_zero_and_accepts_negative_values() {
     let message = err("group scale=0 { line (0,0) (10,0); }");
-    assert!(message.contains("非零"), "{message}");
+    assert!(message.contains("不能小于 0.000001"), "{message}");
+    let message = err("group scale=0.0000005 { line (0,0) (10,0); }");
+    assert!(message.contains("不能小于 0.000001"), "{message}");
+    ok("group scale=0.000001 { line (0,0) (10,0); }");
     ok("group scale=-2 { line (0,0) (10,0); }");
 }
 
