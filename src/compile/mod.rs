@@ -424,6 +424,15 @@ impl Compiler {
     fn declare(&mut self, stmts: &[Stmt]) {
         for stmt in stmts {
             if let Some(name) = path_name(stmt) {
+                if name == INK {
+                    self.diags.push(Diag {
+                        line: stmt.line(),
+                        col: 1,
+                        msg: format!(
+                            "`{INK}` 是留给「到这一句为止的框」的名字（§2.4）：换一个"
+                        ),
+                    });
+                }
                 if let Some(first_line) = self.declared_paths.get(name) {
                     self.diags.push(Diag {
                         line: stmt.line(),

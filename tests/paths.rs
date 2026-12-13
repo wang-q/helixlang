@@ -138,6 +138,12 @@ fn a_path_name_cannot_be_reused() {
 }
 
 #[test]
+fn a_path_cannot_take_the_reserved_ink_name() {
+    let d = diags("line (0, 0) (10, 0) name=ink;");
+    assert!(d[0].msg.contains("`ink` 是留给"), "{}", d[0]);
+}
+
+#[test]
 fn a_point_and_a_path_can_share_a_name() {
     let fig = compile_ok(
         "point (0, 0) name=x; line (0, 0) (10, 0) name=x; \
