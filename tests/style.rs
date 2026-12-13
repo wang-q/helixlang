@@ -193,3 +193,20 @@ fn a_dash_name_writes_the_same_bytes_as_its_lengths() {
     )));
     assert_eq!(named, numeric);
 }
+
+#[test]
+fn opacity_clamps_out_of_range_values_to_the_endpoints() {
+    let low = ok("line (0,0) (10,0) opacity=-0.5;");
+    let zero = ok("line (0,0) (10,0) opacity=0;");
+    let high = ok("line (0,0) (10,0) opacity=1.5;");
+    let one = ok("line (0,0) (10,0) opacity=1;");
+    assert_eq!(helixlang::svg::to_svg(&low), helixlang::svg::to_svg(&zero));
+    assert_eq!(helixlang::svg::to_svg(&high), helixlang::svg::to_svg(&one));
+}
+
+#[test]
+fn group_scale_rejects_zero_and_accepts_negative_values() {
+    let message = err("group scale=0 { line (0,0) (10,0); }");
+    assert!(message.contains("非零"), "{message}");
+    ok("group scale=-2 { line (0,0) (10,0); }");
+}

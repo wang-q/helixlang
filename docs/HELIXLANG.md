@@ -172,7 +172,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `row` | `row <左端> 键… { "文本" ; math "LaTeX" ; … }` | 一行横排若干段，正文与公式混着来；整行一个字号、一个颜色、一个 `gap=`，段宽量出来接着排（§2.5「一行里排几段」）。笔、面、尖那些键同样落不到它上面 |
 | `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，默认 `fill=text`。点只有一色墨，所以只认 `fill=` / `stroke=` / `opacity=` 这三个键，`width=` / `dash=` / `pattern=` 一类报"落不到它上面"；不写 `dot` 就没有那颗点，这三个键写了不是 `none` 的也报一句（`color=` 是字的墨，点没有字，见 §2.5「一行字收哪几个键」） |
 | `tree` | `tree <位置> "Newick" depth=<数> 键…;` | 一棵树；`<位置>` 是根，y 上是叶子的中点 |
-| `group` | `group [at=<坐标>] [rotate=<度>] [scale=<数>] [clip=<名字>] [name=<标识>] { … }` | 作用域 + 变换；`clip=` 把组里的东西裁在那个名字围出的面里；`name=` 把这一组围出的盒子做成一个形状（§2.4） |
+| `group` | `group [at=<坐标>] [rotate=<度>] [scale=<非零数>] [clip=<名字>] [name=<标识>] { … }` | 作用域 + 变换；`clip=` 把组里的东西裁在那个名字围出的面里；`name=` 把这一组围出的盒子做成一个形状（§2.4） |
 | `paths` | `paths 键… { <形状>; <形状>; … }` | 一条路径装几段子路径：括号里每句画一段，整条路径只填一次、描一次；里面的语句只写形状与坐标，样式写在 `paths` 上 |
 | `style` | `style <标识> = 键…;` | 命名样式 |
 | `layer` | `layer <整数>;` | 换一层：此后的图元压在别的东西上面或下面（§2.11） |
@@ -708,7 +708,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `centers` | 数：双线的两条线中心之间隔多远，TikZ 的 `double distance between line centers`；芯厚是它减 `width`，所以必须比线宽大。与 `core=` 同写是矛盾 | 无（芯等于 `width`） |
 | `shadeangle` | 度（仅直坡：`fill=a..b` 或 `shading=axis`）：这层过渡朝哪边走，零度是上到下、`90` 是左到右，TikZ 的 `shading angle`。平涂、`radial` 与 `ball` 都没有方向可转，写了报错 | `0` |
 | `corner` | 数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写一列数，一个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` |
-| `opacity` | `0..1` | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
+| `opacity` | 数：小于 0 按 0、大于 1 按 1，其余保留 | `1`（`text` / `math` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） |
 | `anchor` | 这个点指的是盒子的哪个点：`center` / `north` / `south` / `east` / `west` / 四个角，基线的三种 `base` / `base_west` / `base_east`，中线的三种 `mid` / `mid_west` / `mid_east`。`text` `math` 与 `rect` `ellipse` `circle` 都收这十五个，也读同一张表：两条线都是框里那行字的（没有字的框，这六个词就是中心与左右边） | `base_west`（形状是 `center`） |
 | `size` | 数（仅 `text` `math` `row`，字号）；一个数或 `(宽, 高)`（仅 `rect` `ellipse`，盒子的尺寸，`rect (点) size=…` 那一种写法） | `12`；`rect` `ellipse` 无 |
 | `shape` | `box` / `diamond` / `triangle` / `dart` / `trapezium`（仅 `rect`）：这个盒子的边框是哪一条。`box` 是四条边，四个多边形都按射线求方位、方位词落在边上；前三条内接在盒子里，梯形的上下边不同宽、下边伸到盒子外面（`size=` 给的是上边），它另有八个边角词；`corner=` 不收 | `box` |
@@ -1170,7 +1170,7 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
   那句写成 `stroke=none fill=none`。TikZ 的
   `\clip` 是一句写进状态的路径，作用到后面所有语句；这里没有那种状态，裁切因此说在组上——
   裁到哪里，看那对花括号。图的边界也只算看得见的部分：裁掉的不算。
-- **`scale=` 乘坐标与几何长度，不乘墨。** 坐标、`circle` 的 `r`、`wedge` 的 `inner`/`outer`、
+- **`scale=` 要非零，可为负数；它乘坐标与几何长度，不乘墨。** 坐标、`circle` 的 `r`、`wedge` 的 `inner`/`outer`、
   `grid` 的 `step` 与形状自己的 `size=` 都跟着缩；`width=`、`dash=`、`corner=` 与字的 `size=`
   不缩。前一组是"这个形状有多大"，后一组是"这一笔画多粗、角切掉多少、这行字多大"——一张图
   缩一半，细线不该变灰，字也不该变小。
