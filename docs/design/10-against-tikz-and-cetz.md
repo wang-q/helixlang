@@ -5,9 +5,9 @@
 [`09-chapter-account.md`](09-chapter-account.md)。
 
 三边的版本：TikZ/PGF 3.1.12（`ref/pgf_3.1.12.tds`）、CeTZ 0.5.3（`ref/cetz-0.5.3`）、这里
-0.1.0（`Cargo.toml`）。三边要的东西不同：TikZ 是 TeX 上的一套宏，写图就是写一段被 TeX 解释的
+0.2.0（`Cargo.toml`）。三边要的东西不同：TikZ 是 TeX 上的一套宏，写图就是写一段被 TeX 解释的
 路径语言；CeTZ 是 Typst 的函数库，写图是写一串函数调用，返回值交给 `canvas`；这里是自己的
-`.hxs` 语法，解析成 IR，再由 `src/svg.rs` 写成 SVG。
+`.hxs` 语法，解析成 IR，再由 SVG、HTML 与 PDF 写出端输出。
 
 引用口径：PGF 源码省去 `ref/pgf_3.1.12.tds/tex/generic/pgf/`，手册源码省去
 `ref/pgf_3.1.12.tds/pgf/`；CeTZ 的路径写全。
@@ -147,19 +147,20 @@
 | 输出 | system 层收束到 `\pgfsys@`，驱动有 pdftex、dvips、dvipdfmx、luatex（`systemlayer/pgfsys-pdftex.def:16`） | 写出 Typst 的 `curve` 与 `content`，导出由编译器做（`ref/cetz-0.5.3/src/canvas.typ:147-204`） | `src/svg.rs` 写白名单标签（`HELIXLANG.md` §4） |
 | 重活 | graphdrawing 的 212 个 Lua 文件做自动布局；箭头尖按参数缓存凸包 | 布尔、树布局、aabb、三次极值在 Rust 编成 WASM 的 `cetz-core`（`cetz-core/src/lib.rs:157-244`） | 编译期 Rust，没有解释器要喂（`06-reference-and-open.md`` 的「3D 与重活」） |
 
-三边的代码量，口径是非空行（空行不计，注释算），只数三家的源文件，手册、测试与工具不计：
+三边的代码量，口径是非空行（空行不计，注释算），只数三家的源文件，手册、测试与工具不计。这里的数据于
+2026-12-13 重数：
 
 | | 文件 | 行 | 依赖 |
 | --- | --- | --- | --- |
 | TikZ/PGF | 417 个源码文件 | 约 12.98 万 | TeX 引擎本身 |
 | CeTZ | `src/*.typ` 与 `cetz-core/src/*.rs` | 约 1.37 万（Typst 10141、Rust 3523） | Typst 0.15（`ref/cetz-0.5.3/typst.toml:4`） |
-| 这里 | `src/**/*.rs` 29 个文件 | 约 2.67 万 | `clap`、`ttf-parser`、`ratex-*` |
+| 这里 | `src/**/*.rs` 31 个文件 | 29,972 | `clap`、`ttf-parser`、`pdf-writer`、`subsetter`、`ratex-*` |
 
 TikZ 那 12.98 万里，`graphdrawing` 占 3.34 万，库占 3.14 万，`frontendlayer` 占 2.23 万；
 TikZ 本体 `frontendlayer/tikz/tikz.code.tex` 是 5049 行。CeTZ 的 Typst 侧 10141 行里，
-`draw/` 与 `lib/` 占大半；Rust 侧只做四类计算。这里 2.67 万里，`src/compile/` 10840 行（`mod.rs` 1144 行）、
-`src/parse.rs` 3525 行、`src/ir.rs` 1672 行，测试另有 77 个文件、1116 条 `#[test]`（`src/` 里
-的 83 条不算在内）。
+`draw/` 与 `lib/` 占大半；Rust 侧只做四类计算。这里 29,972 行里，`src/compile/` 11,150 行
+（`mod.rs` 1176 行）、`src/parse.rs` 3646 行、`src/ir.rs` 1880 行；测试另有 81 个文件、1213 条
+`#[test]`（`src/` 里的测试不计在内）。
 
 ## 3. 数库的口径
 
