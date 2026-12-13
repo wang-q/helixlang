@@ -94,6 +94,24 @@ fn a_name_and_its_number_draw_the_same_line() {
 }
 
 #[test]
+fn a_later_style_definition_shadows_from_its_position_and_groups_restore_outer() {
+    let fig = ok("style edge=width=2;\n\
+         line (0,0) (10,0) style=edge;\n\
+         group { style edge=width=4; line (0,1) (10,1) style=edge; }\n\
+         line (0,2) (10,2) style=edge;\n\
+         style edge=width=6; line (0,3) (10,3) style=edge;");
+    let widths: Vec<f32> = fig
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Line { style, .. } => Some(style.width),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(widths, vec![2.0, 4.0, 2.0, 6.0]);
+}
+
+#[test]
 fn a_width_can_still_be_a_number_and_a_negative_one_is_refused() {
     assert!(near(style_of("line (0,0) (10,0) width=2.5;").width, 2.5));
     let message = err("line (0,0) (10,0) width=-1;");

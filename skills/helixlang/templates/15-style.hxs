@@ -1,4 +1,4 @@
-// 出处：docs/HELIXLANG.md:1459（规范里的例子）
+// 出处：docs/HELIXLANG.md:1461（规范里的例子）
 // 没有金样锁定：tools/selftest.mjs 只确认它编得过，不核对出图。
 style place = fill=accent;   // 库所：浅色的圆
 style trans = fill=hot;      // 变迁：深色的方块
