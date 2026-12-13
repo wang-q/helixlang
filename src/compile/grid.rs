@@ -33,23 +33,30 @@ impl Compiler {
         };
         let line = stmt.line();
         let mut keys = self.keys(keys.clone());
-        // A lattice is a set of strokes: there is no face to fill and no
-        // single path to name. `fill=` left to the style would paint
-        // nothing and say nothing, and a name would point at one line of
-        // many — both are refused where they are written.
-        while let Some(k) = keys.take("fill") {
-            self.diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`grid` 是一组线，没有可填的面；要底色另写一条 `rect`".into(),
-            });
-        }
-        while let Some(k) = keys.take("fillrule") {
-            self.diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`grid` 是一组开放线段，没有可按 `fillrule=` 计数的面".into(),
-            });
+        // A lattice is a set of open strokes, so it has no face for paint,
+        // shading, or a fill rule. These keys are expanded from `style=` too;
+        // reading them here prevents a style from carrying them into a `Line`
+        // where they would have no effect.
+        for name in [
+            "fill",
+            "pattern",
+            "patterncolor",
+            "shading",
+            "shadeangle",
+            "fillrule",
+        ] {
+            while let Some(k) = keys.take(name) {
+                let msg = if name == "fillrule" {
+                    "`grid` 是一组开放线段，没有可按 `fillrule=` 计数的面"
+                } else {
+                    "`grid` 是一组线，没有可填的面；要底色另写一条 `rect`"
+                };
+                self.diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: msg.into(),
+                });
+            }
         }
         while let Some(k) = keys.take("name") {
             self.diags.push(Diag {

@@ -176,8 +176,8 @@ fn a_grid_refuses_a_phase_it_does_not_know() {
     assert!(message.contains("要一个词"), "{message}");
 }
 
-/// 一组线没有面、也没有一个名字：`fill=` 会静默什么也不画，`name=` 会指向
-/// 一堆线里的一条。两个都在写下的地方拦下。
+/// A grid has no face or single path name, so face styles and `name=` must fail
+/// both directly and when they arrive through `style=`.
 #[test]
 fn a_grid_has_no_face_and_no_name() {
     assert!(err("grid (0,0) (10,10) step=5 fill=warm;").contains("可填的面"));
@@ -189,6 +189,23 @@ fn a_grid_has_no_face_and_no_name() {
         err("style rule=fillrule=evenodd; grid (0,0) (10,10) step=5 style=rule;")
             .contains("没有可按 `fillrule=` 计数的面")
     );
+    assert!(
+        err("style face=fill=warm; grid (0,0) (10,10) step=5 style=face;")
+            .contains("可填的面")
+    );
+    for key in ["pattern=dots", "shading=axis", "shadeangle=30"] {
+        assert!(
+            err(&format!("grid (0,0) (10,10) step=5 {key};")).contains("可填的面"),
+            "{key}"
+        );
+        assert!(
+            err(&format!(
+                "style face={key}; grid (0,0) (10,10) step=5 style=face;"
+            ))
+            .contains("可填的面"),
+            "style {key}"
+        );
+    }
     assert!(err("grid (0,0) (10,10) step=5 name=g;").contains("路径名"));
     assert!(err("grid (0,0) (10,10) step=5 arrow=end;").contains("箭头"));
 }

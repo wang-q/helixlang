@@ -2,6 +2,6 @@
 
 截至 2026-12-13。一致性审核仍在进行。
 
-最近修复了两条被静默忽略的样式路径：`circle through=` 拒绝 `min` / `minw` / `minh`；`grid` 拒绝直接写或从样式继承的 `fillrule=`。规范、相关章节和回归测试已同步。Rust、skill 与主题金样检查通过。
+本轮扩展了 `grid` 的无面键拒绝：直接写或从 `style=` 继承的 `fill`、`pattern`、`patterncolor`、`shading`、`shadeangle`、`fillrule` 都会报错。`through` 圆的尺寸下限冲突也已修复。Rust、skill 与主题图检查通过。
 
-下一轮继续核对样式展开后各语句实际消费的键，以及填充、描边、箭头等无效组合。
+下一轮继续核对样式展开后的键消费，检查其他由多图元语句生成的对象是否漏掉同类校验。

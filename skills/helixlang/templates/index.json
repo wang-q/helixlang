@@ -47,7 +47,7 @@
    "file": "templates/04-grid.hxs",
    "covers": "grid",
    "source": "docs/topics/paths.md",
-   "line": 396,
+   "line": 397,
    "lock": "golden",
    "statements": [
     "rect",
@@ -116,7 +116,7 @@
    "file": "templates/10-brace.hxs",
    "covers": "brace",
    "source": "docs/topics/paths.md",
-   "line": 759,
+   "line": 760,
    "lock": "golden",
    "statements": [
     "rect",
@@ -128,7 +128,7 @@
    "file": "templates/11-parabola.hxs",
    "covers": "parabola",
    "source": "docs/topics/paths.md",
-   "line": 581,
+   "line": 582,
    "lock": "golden",
    "statements": [
     "rect",
@@ -221,7 +221,7 @@
    "file": "templates/19-clip.hxs",
    "covers": "clip",
    "source": "docs/topics/paths.md",
-   "line": 1561,
+   "line": 1562,
    "lock": "golden",
    "statements": [
     "rect",
@@ -262,7 +262,7 @@
    "file": "templates/22-bbox.hxs",
    "covers": "bbox",
    "source": "docs/topics/paths.md",
-   "line": 1696,
+   "line": 1697,
    "lock": "golden",
    "statements": [
     "bbox",
