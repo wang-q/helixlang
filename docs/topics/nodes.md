@@ -251,7 +251,8 @@ ellipse (250, 70) text="椭圆" rotate=-20 stroke=warm;
 ### 下限
 
 `min=` 是尺寸的下限，TikZ 的 `minimum size`。字小的时候框不缩过它；字撑开一个比它大的框时
-这个键不起作用。对圆它是半径的下限，对椭圆是两条半轴的下限。
+这个键不起作用。对圆它是直径下限，半径至少为这个数的一半；对椭圆它是外接盒宽高的下限，
+两个半轴至少为这个数的一半。
 
 ```hxs
 rect (0, 0) (240, 170) fill=bg;
@@ -279,8 +280,8 @@ circle (140, 45) math="p_{10}" min=26 stroke=text_dim;
 
 ### 只托一边
 
-`minw=` 与 `minh=` 各托一边，TikZ 的 `minimum width` 与 `minimum height`。只给高的时候，
-宽仍是字撑出来的那一列；与 `min=` 一起写取大的。
+`minw=` 与 `minh=` 在矩形和椭圆上各托一边，TikZ 的 `minimum width` 与 `minimum height`。只给高的时候，
+宽仍是字撑出来的那一列；与 `min=` 一起写取大的。圆只有一个半径，这两个键都作为直径下限，取较大的值。
 
 ```hxs
 rect (0, 0) (240, 150) fill=bg;

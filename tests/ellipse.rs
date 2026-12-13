@@ -82,9 +82,9 @@ fn words_grow_the_ellipse_by_root_two() {
     assert!((u * u + v * v - 1.0).abs() < 1e-4, "四角不在曲线上");
 }
 
-/// `min=` 是两条半轴的下限：字撑出来的椭圆不小于它。
+/// The minimum size floors the ellipse's bounding box; each semi-axis is at least half that floor.
 #[test]
-fn a_floor_holds_the_ellipse_up_to_a_size() {
+fn a_floor_sets_the_ellipse_box_diameter() {
     let fig = ok("ellipse (0, 0) text=\"x\" min=80 name=e;");
     let (_, rx, ry) = ellipse_of(&fig);
     assert!((rx - 40.0).abs() < 1e-4, "rx = {rx}");

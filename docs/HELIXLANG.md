@@ -743,7 +743,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `font` | 正数（仅形状里的字）：字多大 | `12` |
 | `cut` | `plain` / `bold` / `italic` / `bold-italic`（仅形状里的 `text=`）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` |
 | `min` | 数（仅形状里的字）：框的两条轴各取的下限，必须 ≥ 0，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 |
-| `minw` / `minh` | 数（仅形状里的字）：只给宽或只给高的下限，必须 ≥ 0，TikZ 的 `minimum width` / `minimum height`；与 `min=` 同写取大的，只给高时宽仍由字撑开 | 无 |
+| `minw` / `minh` | 数（仅形状里的字）：矩形与椭圆只给宽或只给高的下限，必须 ≥ 0，TikZ 的 `minimum width` / `minimum height`；与 `min=` 同写取大的。圆只有一个半径，这两个键都给直径下限，取较大的值 | 无 |
 | `outersep` | 非负数（`rect` / `ellipse` / `circle`，逻辑像素）：锚点落在边框外面多远，TikZ 的 `outer sep`。画出来的框不动，`fit` 围的盒子与停到边框上的路径跟着动；不随 `scale=` 缩；`auto` 不收 | `0` |
 | `mono` | 裸标志（仅 `text`）：用等宽脸排这一行 | 不写即正文脸 |
 | `format` | 印法：`p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（仅 `text`，与 `decimals` / `fixed` 互斥） | 无 |
@@ -1472,9 +1472,10 @@ rect (270, 390) size=(22, 22) style=trans name=e1;
   `(宽/2)/tan30 + 高/2`、半底是它乘 `tan30` 的两倍；PGF 那边顶角是写下的键（`:1994`），
   这里由盒子定。
 - `min=` 是**下限**，TikZ 的 `minimum size`。字小的时候框不会缩过它，所以一个写着 `p` 的
-  库所和一个写着 `p_{10}` 的库所可以一样大。对椭圆它是两条半轴的下限（PGF 按
-  `minimum width` / `minimum height` 的一半夹）。`minw=` 与 `minh=` 各托一边，TikZ 的
-  `minimum width` / `minimum height`：只给高，宽仍由字撑开。与 `min=` 同写取大的。
+  库所和一个写着 `p_{10}` 的库所可以一样大。对圆它是直径下限，半径至少为这个数的一半；对
+  椭圆它是外接盒宽高的下限，两个半轴至少为这个数的一半。矩形与椭圆上的 `minw=` 与 `minh=`
+  各托一边，TikZ 的 `minimum width` / `minimum height`：只给高，宽仍由字撑开；圆只有一个半径，
+  两个键都给直径下限，取较大的值。与 `min=` 同写取大的。
 - `outersep=` 是锚点在边框外面多远，TikZ 的 `outer sep`。画出来的框不动：动的是锚点、
   `fit` 围出来的盒子，与停到边框上的路径。不写是 `0`，TikZ 的半个线宽这里不默认给；
   `outersep=auto` 不收。

@@ -405,14 +405,24 @@ fn a_floor_holds_the_box_up_to_a_size() {
     assert_eq!(long.1, 52.0);
 }
 
-/// The same floor on a circle, where it is a floor on the *radius* — half of
-/// `minimum size`, the way PGF reads a node's minimum size as a diameter.
+/// The same floor on a circle: `minimum size` is a diameter, so the radius is
+/// at least half of it, the way PGF reads a node's minimum size.
 #[test]
-fn a_floor_holds_the_circle_up_to_a_radius() {
+fn a_floor_sets_the_circle_diameter() {
     let (_, bare) = circle(&ok("circle (0, 0) text=\"a\" inset=9;\n"));
     let (_, floored) = circle(&ok("circle (0, 0) text=\"a\" inset=9 min=52;\n"));
     assert!(bare < 26.0, "{bare}");
     assert!((floored - 26.0).abs() < 1e-3, "r = {floored}");
+}
+
+#[test]
+fn circle_width_and_height_floors_both_set_its_diameter() {
+    let (_, width_floor) = circle(&ok("circle (0, 0) text=\"a\" minw=52;\n"));
+    let (_, height_floor) = circle(&ok("circle (0, 0) text=\"a\" minh=60;\n"));
+    let (_, both_floors) = circle(&ok("circle (0, 0) text=\"a\" minw=52 minh=60;\n"));
+    assert!((width_floor - 26.0).abs() < 1e-3, "r = {width_floor}");
+    assert!((height_floor - 30.0).abs() < 1e-3, "r = {height_floor}");
+    assert!((both_floors - 30.0).abs() < 1e-3, "r = {both_floors}");
 }
 
 /// A floor with nothing to hold up is a key the statement cannot use, and it
