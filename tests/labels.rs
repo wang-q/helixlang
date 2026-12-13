@@ -117,6 +117,24 @@ fn the_angle_picks_the_side_of_the_label_box() {
     }
 }
 
+/// Numeric label angles repeat every full turn, including negative angles.
+#[test]
+fn label_angles_are_periodic() {
+    for (angle, equivalent) in [(-30.0, 330.0), (400.0, 40.0)] {
+        let a = texts(&ok(&format!(
+            "circle (0, 0) r=20 label={angle}:\"x\" stroke=none;"
+        )))
+        .remove(0);
+        let b = texts(&ok(&format!(
+            "circle (0, 0) r=20 label={equivalent}:\"x\" stroke=none;"
+        )))
+        .remove(0);
+        assert_eq!(a.1, b.1, "{angle}° 与 {equivalent}° 的锚点一致");
+        assert!((a.0.x - b.0.x).abs() < 1e-3, "{angle}°：{a:?} / {b:?}");
+        assert!((a.0.y - b.0.y).abs() < 1e-3, "{angle}°：{a:?} / {b:?}");
+    }
+}
+
 /// 2° 与 3° 之间那一跳照 TikZ：正方向左右两度以内用它的锚，出了两度用角。
 #[test]
 fn two_degrees_is_still_the_major_side() {
@@ -302,6 +320,10 @@ fn the_place_words_are_the_compass_ones() {
     let msg = err("circle (0, 0) r=20 label=right:\"x\";");
     assert!(msg.contains("`right` 不是"), "{msg}");
     assert!(msg.contains("`north`"), "报错里给出该写的词：{msg}");
+    assert!(
+        msg.contains("按 360° 周期计算"),
+        "角度的规则要说清楚：{msg}"
+    );
     assert!(err("circle (0, 0) r=20 label=bogus:\"x\";").contains("`bogus` 不是"));
 }
 

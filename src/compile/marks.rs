@@ -106,7 +106,7 @@ pub(super) fn mark_value(k: &Key) -> Result<Mark, String> {
         Value::Num(deg) => Seat::Ray(*deg as f32),
         Value::Ident(word) => seat_word(word).ok_or_else(|| {
             format!(
-                "`{}` 的位置收 0–360 的角度或九个方位名（手册的 `above` 在这里是 \
+                "`{}` 的位置收一个有限角度（度，按 360° 周期计算）或九个方位名（手册的 `above` 在这里是 \
                  `north`），`{word}` 不是",
                 k.name
             )

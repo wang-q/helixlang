@@ -732,7 +732,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `align` | `left` / `center` / `right` / `justify`（形状里的 `text=`）：几行字靠墨盒的哪一边；只有一行、又没写 `textwidth=` 时没有分别（三种边是同一个点）。`justify` 把除了段末行与 `\n` 断出来的行之外的每一行撑到列宽，撑开的是词间空档；一行字时它与 `left` 相同 | `center` |
 | `textwidth` | 正数（仅形状里的 `text=`，逻辑像素）：这一列排多宽，TikZ 的 `text width`。超出去就折行，框宽 = 它 + 两边各一份 `inset`；一个词比它宽时报错并给出它要多少 | 无（不写即按最宽的一行撑开） |
 | `textheight` / `textdepth` | 数（仅形状里的字，逻辑像素，不小于 0）：字盒的高与深，TikZ 的 `text height` / `text depth`。写下的数换掉量出来的那一份，框按新盒子加 `inset` 长，字坐在盒子的下沿；高换掉整块字的高度，行距不再另加；`minh=` 托的是框，两者取大的 | 无（不写即按排出来的量） |
-| `label` / `labelmath` | `[选项…]位置:"文字"`（仅 `rect` `circle` `ellipse`）：在边框外挂一段字，TikZ 的 `label=`。位置是 0–360 的角度或九个方位名，不写是 `north`；字的锚自己朝外；`labelmath` 排的是公式；选项见 §2.5「标注自己的样子」 | 无 |
+| `label` / `labelmath` | `[选项…]位置:"文字"`（仅 `rect` `circle` `ellipse`）：在边框外挂一段字，TikZ 的 `label=`。位置是任意有限角度（度，按 360° 周期计算）或九个方位名；不写是 `north`；字的锚自己朝外；`labelmath` 排的是公式；选项见 §2.5「标注自己的样子」 | 无 |
 | `pin` / `pinmath` | 同上（仅 `rect` `circle` `ellipse`）：另外画一条从边框到字的细线，TikZ 的 `pin=` | 无 |
 | `labeldistance` | 数：标注与边框之间再插多远，TikZ 的 `label distance`；负数往里 | `0` |
 | `pindistance` | 数：`pin` 那条细线多长，TikZ 的 `pin distance` | `3ex`（字号 12 时 19.5） |
@@ -1567,7 +1567,7 @@ circle (100, 80) r=40 text="my" name=c label=60:"60" label=south:"-90";
 circle (300, 80) r=40 math="q_0" pin=60:"q" pinmath=east:"x_1" pindistance=30;
 ```
 
-- 值写成 `位置:文字`。位置收 **-360 到 360 的角度**（模 360）或**九个方位名**（`center` / `north` /
+- 值写成 `位置:文字`。位置收**任意有限角度**（度，按 360° 周期计算）或**九个方位名**（`center` / `north` /
   `south` / `east` / `west` / 四个角）。手册的 `above` `below` `left` `right` 在这里是 `north`
   `south` `west` `east`——这门语言说方位只用这一套词。
 - 位置不写就是 `north`（TikZ 的 `label position=above`，手册写成 `label=$s$`）：
