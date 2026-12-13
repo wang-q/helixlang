@@ -1,10 +1,12 @@
 //! `textwidth=` 给一段字一个列宽，字超出去就折行（TikZ 的 `text width`）。
 //!
-//! 折行的位置只有两种：一个空格之后，或者两个汉字之间——汉字连写没有空格，中文
-//! 本来就允许在字与字之间断。收尾的标点不落在行首，开头的标点不落在行尾。断点两边
-//! 的空格不排出来，与写下的 `\n` 同一条规矩。
+//! Breaks may follow a space or a hyphen, or fall between two CJK characters:
+//! Chinese has no spaces between words. Closing punctuation stays on its line;
+//! opening punctuation stays on the next. Spaces beside a break are dropped,
+//! the same rule as a written `\n`.
 //!
-//! 一个词自己就比列宽还宽时不静默溢出：图没有下一页可以让它漫出去。
+//! A word wider than the column is reported instead of overflowing: a figure
+//! has no next page for it to spill onto.
 
 use helixlang::{Item, compile};
 
@@ -82,6 +84,16 @@ fn latin_breaks_after_a_space_and_drops_it() {
     let joined: String = lines.concat();
     let squeezed: String = joined.chars().filter(|c| !c.is_whitespace()).collect();
     assert_eq!(squeezed, "Anodegrowsfromitswords.");
+}
+
+/// A hyphen is kept at the end of the line where the break happens.
+#[test]
+fn english_can_break_after_a_hyphen() {
+    let fig = ok("rect (0, 0) textwidth=52 text=\"helix-language\";");
+    let lines = words(&fig);
+    assert!(lines.len() > 1, "{lines:?}");
+    assert!(lines[0].ends_with('-'), "{lines:?}");
+    assert_eq!(lines.concat(), "helix-language");
 }
 
 /// 中文没有空格，断在字与字之间；句号跟着上一行。
