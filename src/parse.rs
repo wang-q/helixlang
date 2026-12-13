@@ -2574,7 +2574,7 @@ impl Parser {
 /// A label is often a measurement or an index — a measured number, a signed
 /// contribution, a row named `L01` — and spelling it into a string first would
 /// make the *caller* the one that knows how many places the drawing shows. So the
-/// text slot takes a bare number and the statement states its form, all four
+/// text slot takes a bare number and the statement states its form, all five
 /// keys consumed here:
 ///
 /// - `decimals=` places after the point, two by default — the same default a
@@ -2584,14 +2584,14 @@ impl Parser {
 ///   — a column of readings that drop a zero per row is a column of different
 ///   widths — so the statement says so instead of the caller printing it. It is
 ///   also a sentence's `{name:.2}`;
-/// - `pad=` digits in front, so `pad=2` writes `01`;
+/// - `pad=` digits in front, so `decimals=0 pad=2` writes `01`;
 /// - `prefix=` what goes before the number, such as `"+"` or a row's letter;
 /// - `format=` one of `p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` /
 ///   `bits` / `score` / `tally` (`vars::FORMATS`), for a number that belongs to a
 ///   quantity rather than to a width. It decides the places itself, so
 ///   `decimals=` beside it is an error rather than a tie.
 ///
-/// The four keys are consumed even when the value turns out to be a string: one
+/// The five keys are consumed even when the value turns out to be a string: one
 /// row can be blank until its number is known, and the statement that prints it
 /// is the same statement every row.
 fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, String> {
@@ -2606,7 +2606,17 @@ fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, String> {
     let mut prefix = String::new();
     let mut form: Option<String> = None;
     let mut kept = Vec::with_capacity(keys.len());
+    let mut seen = Vec::new();
     for key in keys.drain(..) {
+        if matches!(
+            key.name.as_str(),
+            "decimals" | "fixed" | "pad" | "prefix" | "format"
+        ) {
+            if seen.contains(&key.name) {
+                continue;
+            }
+            seen.push(key.name.clone());
+        }
         match (&key.name[..], &key.value) {
             ("decimals", Some(Value::Num(n))) => {
                 if *n > MOST_PLACES {
@@ -2672,8 +2682,8 @@ fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, String> {
             None => (text.clone(), String::new()),
         };
         // The zeros go inside the sign: `-1` at `pad=3` is `-001`, not `00-1`.
-        let (sign, body) = match whole.strip_prefix('-') {
-            Some(body) => ("-", body),
+        let (sign, body) = match whole.strip_prefix(['-', '+']) {
+            Some(body) => (&whole[..1], body),
             None => ("", whole.as_str()),
         };
         let zeros = pad.saturating_sub(body.chars().count());

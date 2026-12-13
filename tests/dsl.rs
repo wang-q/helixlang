@@ -1874,3 +1874,30 @@ fn a_font_size_has_to_be_positive() {
     let message = err("rect (0, 0) (10, 10) text=\"x\" font=-5;");
     assert!(message.contains("正数"), "{message}");
 }
+
+// Padding counts digits, and repeated format keys keep their first value.
+#[test]
+fn signed_padding_and_repeated_format_keys_follow_the_contract() {
+    let fig = ok(r#"text (0,0) 1 format=signed pad=3;
+        text (0,20) -1 format=signed pad=3;
+        text (0,40) 1 decimals=0 decimals=2;
+        text (0,60) 1 fixed=1 fixed=2;
+        text (0,80) 1 decimals=0 pad=2 pad=3 prefix="A" prefix="B";
+        text (0,100) 1 format=plain format=signed;"#);
+    let printed: Vec<&str> = fig
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(printed, ["+001.000", "-001.000", "1", "1.0", "A01", "1"]);
+}
+
+// Source identifiers accept Unicode letters and hyphenated word segments.
+#[test]
+fn source_names_accept_unicode_and_hyphenated_segments() {
+    ok("point (10,20) name=原点; circle (原点) r=4;
+        point (30,20) name=left-node; circle (left-node) r=4;");
+}

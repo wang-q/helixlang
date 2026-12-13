@@ -84,7 +84,7 @@ math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_wes
 
 ## 安装
 
-当前版本：0.1.0，已在 crates.io 上。需要 Rust 1.97.1 或更新。
+当前版本：0.2.0。需要 Rust 1.97.1 或更新。
 
 ```console
 $ cargo install helixlang     # `hxs` 命令
@@ -208,15 +208,38 @@ $ msedge --headless=new --force-device-scale-factor=2 \
 
 ## PDF
 
-PDF 是同一张图装进论文、幻灯片和印厂都收的容器，也是 TikZ 的输出形式。`tools/svg2pdf.py` 用同一个浏览器打印 SVG，不另装东西：
+`hxs` 从 IR 直接写出一页 PDF，按页用到的字嵌入字体子集，文字可以选中和搜索：
 
 ```console
-$ python tools/svg2pdf.py figures/tree.hxs          # → figures/tree.pdf
+$ hxs figures/tree.hxs --pdf                       # → figures/tree.pdf
+$ hxs figures/tree.hxs -o out/tree.pdf
+```
+
+页面就是图的包围盒，没有页边距。一逻辑像素是 1/60 cm，640×400 的图得到约
+302×189 pt 的页面。一张图一页，多个输入分别写成多个文件。
+
+内置字体只含可打印 ASCII。汉字、度数符号等字符需要调用方提供含有这些字的字体；
+缺字时写出端报出字符与码点。`--font` 选正体，`--bold-font` 与 `--italic-font`
+分别选粗体和斜体，按对应文件量字并嵌入：
+
+```console
+$ hxs slides.hxs --pdf --font SourceHanSansSC-Normal.otf \
+    --bold-font SourceHanSansSC-Medium.otf --italic-font LXGWWenKai-Regular.ttf
+```
+
+粗斜体使用传入的斜体文件；未传斜体时使用传入的粗体文件。`face=serif` 与
+`face=mono` 仍用内置 ASCII 字面。SVG 写出端把传入字体的 family 放在字体栈前面，
+浏览器需要装有对应字体才能按该文件显示；PDF 的字体随文件嵌入。
+
+已有 SVG 或专题卡片可以用 `tools/svg2pdf.py` 经浏览器打印：
+
+```console
 $ python tools/svg2pdf.py figures/tree.svg -o out/tree.pdf
 $ python tools/svg2pdf.py docs/topics/coordinates.md -o out/cards/
 ```
 
-页面就是图：一个单位是一个像素，即 0.75 pt，没有页边距。640×400 的图得到 480×300 pt 的页面，`\includegraphics` 不用缩放。一张图一页；多张图多个文件，与 PNG 那一步相同。
+这条路径按 CSS 像素换算，一个单位为 0.75 pt；640×400 的图得到 480×300 pt
+的页面，与直接写出 PDF 的物理尺寸不同。
 
 <details>
 <summary>krilla 引擎</summary>
@@ -239,11 +262,12 @@ $ python tools/svg2pdf.py figures/tree.hxs --engine krilla
 `hxs` 只是一个很薄的 `main`：整门语言是一次 crate 调用。
 
 ```rust
-use helixlang::{compile, svg::to_svg};
+use helixlang::{compile, pdf::to_pdf, svg::to_svg};
 
 let source = include_str!("../figures/tree.hxs");
 let figure = compile(source).expect("the figure compiles");
 let svg = to_svg(&figure);
+let page = to_pdf(&figure).expect("the figure has a PDF");
 ```
 
 有 `$变量` 要填，调 `compile_with(source, &vars)`；还要用自己的字体量字宽，调 `compile_with_font(source, &vars, &font)`。三个函数是一级套一级的：`compile` 就是 `compile_with(source, &Vars::new())`，`compile_with` 就是 `compile_with_font(…, Font::builtin())`，不用变量也不换字体的调用方不必提到它们。`compile` 返回 `Result<Figure, Vec<Diag>>`：要么是图，要么是挡住它的全部诊断。
