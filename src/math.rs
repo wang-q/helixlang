@@ -286,7 +286,8 @@ pub fn fragment(
 /// is no view box, and the caller falls back to the measured box.
 fn four(text: &str) -> Option<[f32; 4]> {
     let mut it = text.split_whitespace().map(|v| v.parse::<f32>().ok());
-    Some([it.next()??, it.next()??, it.next()??, it.next()??])
+    let values = [it.next()??, it.next()??, it.next()??, it.next()??];
+    it.next().is_none().then_some(values)
 }
 
 fn attr_str(tag: &str, name: &str) -> Option<String> {
@@ -373,4 +374,17 @@ fn i16_at(b: &[u8], at: usize) -> Option<i16> {
 
 fn u32_at(b: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_be_bytes(b.get(at..at + 4)?.try_into().ok()?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::four;
+
+    #[test]
+    fn a_view_box_has_exactly_four_numbers() {
+        assert_eq!(four("-1 2 30 40"), Some([-1.0, 2.0, 30.0, 40.0]));
+        assert_eq!(four("0 0 30"), None);
+        assert_eq!(four("0 0 30 40%"), None);
+        assert_eq!(four("0 0 30 40 50"), None);
+    }
 }

@@ -85,7 +85,7 @@ tip end、back end、line end、visual tip end（`basiclayer/pgfcorearrows.code.
 三次；mark 是形状数据，可以挂在路径两端，也可以当 draw 函数单独画
 （`ref/cetz-0.5.3/docs/basics/marks.mdx:8`）。
 
-这里的 IR 是值，一支尖也是值（`src/ir.rs:162` 的 `Tip`），每支形各有自己的参数。缺的是一张
+这里的 IR 是值，一支尖也是值（`src/ir.rs` 中的 `Tip`），每支形各有自己的参数。缺的是一张
 "任意形状挂在路径上"的表：mark 与路径解耦、多个记号、每个记号单独样式，都要那张表。
 
 ### 输出与尺寸

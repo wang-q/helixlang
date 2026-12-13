@@ -228,8 +228,9 @@ drawn"）。CeTZ 没有窄的写法：`anchor("p", (1, 1))` 只要名字与位�
 `overflow:hidden`，公式的斜体出挑是被裁掉的。现在是一条 `<g transform="translate(…)">`。
 
 尺寸从 `viewBox` 读，不从 `width` / `height` 属性读：我们自己的 `fmt` 只留两位小数，按属性算会
-凭空引入 4e-5 的缩放——旧的嵌套 `<svg>` 实际上已经把每个公式缩了这么多。`Fragment` 的
-`width` / `height` 与 `viewBox` 同源（`src/math.rs:237-240`），比例恒为 1，所以没有 `scale`，
+凭空引入 4e-5 的缩放——旧的嵌套 `<svg>` 实际上已经把每个公式缩了这么多。`fragment()` 先读
+ratex 输出的四数 `viewBox`；属性缺失或不是四个数时，才用布局量出的宽、高与深生成一个框。
+SVG 的 `width` / `height` 属性不参与几何，扁平化后也不再给片段套 viewport 或缩放；因此
 "取 `min` 再居中"那个分支跑不到，删了。
 
 公式片段里没有 `id` / `<defs>` / `<style>`（`tests/golden` 审过），所以不需要前缀；这条在测试里

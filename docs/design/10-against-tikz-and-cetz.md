@@ -145,7 +145,7 @@
 | 路径几何 | soft path 是待解释的 token 串，缓冲满就换缓冲，`\pgfusepath` 才交给驱动（`systemlayer/pgfsyssoftpath.code.tex:13-36`） | 路径是 `(origin, closed, segments)`，段只有直线与三次（`ref/cetz-0.5.3/src/path-util.typ:235-257`） | IR 是值，`geom` 把一条路径解析一次（`HELIXLANG.md` §3.1） |
 | 字体与排版 | node 是排好的 TeX 盒子，宽高取 `\wd`/`\ht`/`\dp`（`modules/pgfmoduleshapes.code.tex:851-854`） | 文字与公式走 `content`，`std.measure` 量尺寸（`ref/cetz-0.5.3/src/draw/shapes.typ:1074-1090`） | 从字体字节的 `head`/`hhea`/`cmap`/`hmtx` 量（`src/font.rs`） |
 | 输出 | system 层收束到 `\pgfsys@`，驱动有 pdftex、dvips、dvipdfmx、luatex（`systemlayer/pgfsys-pdftex.def:16`） | 写出 Typst 的 `curve` 与 `content`，导出由编译器做（`ref/cetz-0.5.3/src/canvas.typ:147-204`） | SVG / HTML 由 `src/svg.rs` 写出，PDF 由 `src/pdf.rs` 从同一份 IR 写出（`HELIXLANG.md` §4、§7） |
-| 重活 | graphdrawing 的 212 个 Lua 文件做自动布局；箭头尖按参数缓存凸包 | 布尔、树布局、aabb、三次极值在 Rust 编成 WASM 的 `cetz-core`（`cetz-core/src/lib.rs:157-244`） | 编译期 Rust，没有解释器要喂（`06-reference-and-open.md`` 的「3D 与重活」） |
+| 重活 | graphdrawing 的 212 个 Lua 文件做自动布局；箭头尖按参数缓存凸包 | 布尔、树布局、aabb、三次极值在 Rust 编成 WASM 的 `cetz-core`（`cetz-core/src/lib.rs:157-244`） | 编译期 Rust，没有解释器要喂（`06-reference-and-open.md` 的「3D 与重活」） |
 
 三边的代码量，口径是非空行（空行不计，注释算），只数三家的源文件，手册、测试与工具不计。这里的数据于
 2026-12-13 重数：
