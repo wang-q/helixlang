@@ -51,11 +51,11 @@ pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String>
 `flate2`。不压缩，金样才能逐字节比。
 
 Resources 只写用得上的：`/Font`（每个用到的 face 与 cut 一份）、`/ExtGState`（每个透明度与蒙版的组合一份）、
-`/Shading`（每种渐变一份）、`/Pattern`（下一步）、`/XObject`（SMask 的 Form）。
+`/Shading`（每种渐变一份）、`/Pattern`（每种瓦片与墨色一份）、`/XObject`（SMask 的 Form）。
 
 内容算子由 `Content` 生成：`m`/`l`/`c`/`h` 建路径，`f`/`f*`/`S`/`B` 落墨，`q`/`Q` 存栈，
 `w`/`J`/`j`/`M`/`d` 写描边，`rg`/`RG` 给颜色，`gs` 取 ExtGState，`W`/`n` 裁剪，`sh` 填渐变，
-`BT`/`ET`/`Tf`/`Tm`/`Tj`/`Tc` 写字。
+`/Pattern cs` 与 `scn` 填图案，`BT`/`ET`/`Tf`/`Tm`/`Tj`/`Tc` 写字。
 
 ## 字体
 
@@ -124,7 +124,13 @@ BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
   0.7。
 - `Fade`：平色加一张径向灰 mask。颜色照 `rgba` 的 RGB 写成不透明，mask 在 0 与 0.85 两站取
   `Rgba.a`，到 1 处归零；单位圆用 form 的 `cm` 拉成 box 的椭圆。`shadow` 的影子就是这一种。
-- `Pattern`：下一步；遇到报中文错误。
+- `Pattern`：Tiling Pattern。`/BBox` 与 `/XStep`、`/YStep` 是瓦片的 IR 尺寸，`/Matrix` 写页面那条
+  `cm`。pattern space 先经 `/Matrix` 映到默认用户空间，不再乘页面 CTM，所以这一条不能省，也不能
+  写成 identity：identity 会让 6.33 IR 的格子变成 6.33pt，正好大一倍。瓦片内容按 `Tile` 的几何
+  在 y 向上写，五种各自画：`dots` 四角各一颗 0.5pt 的点，`fivepointed-stars` 按五个角，`bricks`
+  五段 0.8pt 的线，`horizontal-lines-light-blue` 的两条带连底色，`crosshatch-dots-light-steel-blue`
+  的底色与两对点；后两种自带颜色，`patterncolor` 只给前三种。图案挂在图的原点，不随 `rotate=`
+  转，与 SVG 的 `userSpaceOnUse` 同口径。
 - `Clip`：`q`、区域路径 `W n`、子项、`Q`。区域是任意 `Item`，按 `Item::Clip` 的顺序递归。
 - 其余：`d` 写虚线（数组与 `dashphase`），`J`/`j`/`M` 写端头、折角与 miter，`w` 写线宽，
   `fillrule` 决定 `f` 还是 `f*`。`double` 画两遍：先宽 `2*width + core` 的 border 色，再宽
@@ -181,6 +187,8 @@ form 的 `BBox` 与 form 里的坐标都写 IR 的逻辑像素。`gs` 是在页�
 - `Fade`、两端 alpha 不同的渐变、`Style.fading` 的文件里有 `/SMask`、`/Luminosity` 与
   `/DeviceGray`；`ball` 有 `/FunctionType 3` 与四条 Type 2（五站四段）；蒙版之后回到无蒙版的
   状态里有 `/SMask /None`。
+- 五种图案各写一条 `/PatternType 1`、`/PaintType 1` 与 `/TilingType 1`，`dots` 的 `BBox` 是
+  6.326277；图案仍能戴 `fading` 的 SMask。
 - 金样放 `tests/golden/pdf/`，逐字节比；升 `pdf-writer` 时说明字节变化。
 
 ## 与文档的同步
@@ -194,17 +202,16 @@ form 的 `BBox` 与 form 里的坐标都写 IR 的逻辑像素。`gs` 是在页�
 ## 已经落地的
 
 1. `Cargo.toml` 加 `pdf-writer = "0.15"`，`src/lib.rs` 加 `pub mod pdf;`。
-2. `src/pdf.rs` 写页面、坐标、路径、`Solid`、`Clip`；`tests/pdf.rs` 十四条测试。
+2. `src/pdf.rs` 写页面、坐标、路径、`Solid`、`Clip`；`tests/pdf.rs`（现十八条测试）。
 3. 字体表、`ToUnicode`、文字与 `text_length`、缺字错误。
 4. `Shade`、`Radial`、虚线、`double`。
-5. `hxs --pdf` 与 `-o *.pdf`；金样 `tests/golden/pdf/minimal.pdf` 与 `shades.pdf`。
+5. `hxs --pdf` 与 `-o *.pdf`；金样 `tests/golden/pdf/minimal.pdf`、`shades.pdf` 与 `patterns.pdf`。
 6. `Fade`（含 `shadow` 的副本）、`Ball`、渐变两端 alpha、`Style.fading`，都走 Luminosity
-   的 SMask；`Pattern` 仍报中文错误。
+   的 SMask；五种 `Pattern` 写成 Tiling Pattern。`tests/pdf.rs` 十八条。
 
 ## 还没定
 
 - 子集化：第一步整份嵌，中文子集进 PDF 是几百 KB。
 - 中文的粗体与衬线：内置只有 ASCII。
-- `Pattern` 的 tile 尺寸与 `Tile` 的对应。
 - `text_length` 的 `Tc` 分配与 SVG `lengthAdjust="spacing"` 的细节对齐。
 - 要不要给 `pdf-writer` 标版本上限。

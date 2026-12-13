@@ -7,8 +7,8 @@
   directly from the IR, with its fonts embedded and `/ToUnicode` maps so the text
   stays selectable and searchable. The page is the figure's bounds at 1/60 cm per
   logical pixel. Fadings, shadows, ball shadings and gradients with translucent
-  ends are written as Luminosity soft masks; `Pattern` paints are reported as not
-  yet written instead of being drawn as something else.
+  ends are written as Luminosity soft masks; `Pattern` paints become tiling
+  patterns in the same five tiles the SVG writer draws.
 
 ## 0.1.1 - 2026-12-12
 

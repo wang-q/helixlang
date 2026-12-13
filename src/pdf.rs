@@ -22,8 +22,8 @@
 use std::collections::BTreeMap;
 
 use pdf_writer::types::{
-    CidFontType, FontFlags, FunctionShadingType, LineCapStyle, LineJoinStyle, MaskType,
-    SystemInfo, UnicodeCmap,
+    CidFontType, ColorSpaceOperand, FontFlags, FunctionShadingType, LineCapStyle,
+    LineJoinStyle, MaskType, PaintType, SystemInfo, TilingType, UnicodeCmap,
 };
 use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str};
 
@@ -31,9 +31,10 @@ use crate::font::{Cut, Face, Font};
 use crate::geom::{self, Seg};
 use crate::ir::{
     Anchor, Arrow, Bounds as ItemBounds, Fading, Figure, FillRule, Item, MathPart, P,
-    Paint, PathCmd, Rgba, Style, Tip, TipFill,
+    Paint, PathCmd, Rgba, Style, Tile, Tip, TipFill,
 };
 use crate::tips::{self, Placed};
+use crate::units::{MM, PT as TEX_PT};
 use crate::{math, palette};
 
 /// Points per logical pixel: `72 / (2.54 * 60)`.
@@ -73,15 +74,16 @@ pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String> {
         ..Resources::default()
     };
     let mut content = Content::new();
-    content.save_state();
-    content.transform([
+    let content_matrix = [
         PT,
         0.0,
         0.0,
         PT,
         -figure.bounds.min.x * PT,
         -figure.bounds.min.y * PT,
-    ]);
+    ];
+    content.save_state();
+    content.transform(content_matrix);
     let mut ctx = Ctx {
         content: &mut content,
         pdf: &mut pdf,
@@ -89,6 +91,7 @@ pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String> {
         fonts: &fonts,
         resources: &mut resources,
         mask: None,
+        matrix: content_matrix,
         current: Some(GState {
             fill: 1.0,
             stroke: 1.0,
@@ -126,6 +129,12 @@ pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String> {
                 names.pair(Name(name.as_bytes()), *reference);
             }
         }
+        if !resources.patterns.is_empty() {
+            let mut names = page_resources.patterns();
+            for (name, reference) in &resources.patterns {
+                names.pair(Name(name.as_bytes()), *reference);
+            }
+        }
     }
     page_dict.finish();
 
@@ -152,6 +161,7 @@ struct Resources {
     fonts: Vec<(String, Ref)>,
     shadings: Vec<(String, Ref)>,
     states: Vec<(String, Ref)>,
+    patterns: Vec<(String, Ref)>,
 }
 
 /// One face's entry in the font table.
@@ -471,6 +481,9 @@ struct Ctx<'a> {
     resources: &'a mut Resources,
     /// The soft mask the item being drawn wears, if any.
     mask: Option<Ref>,
+    /// The `cm` that maps IR onto the page; a tiling pattern maps its own space
+    /// the same way.
+    matrix: [f32; 6],
     /// The alpha state the content stream is in; `None` after a `Q`, where the
     /// writer has to write the state again before it can trust it.
     current: Option<GState>,
@@ -604,7 +617,6 @@ impl Ctx<'_> {
     }
 
     fn shape_paint(&mut self, path: &geom::Path, style: &Style) -> Result<(), String> {
-        check_paint(&style.fill)?;
         if let Some(core) = style.double {
             let core_width = style.core.unwrap_or(style.width);
             let border = Style {
@@ -645,6 +657,7 @@ impl Ctx<'_> {
         let bounds = bounds_of(path)?;
         let mut fill_colour = None;
         let mut shading = None;
+        let mut pattern = None;
         let mut fill_alpha = 1.0;
         let mut fill_mask = None;
         match fill {
@@ -673,7 +686,11 @@ impl Ctx<'_> {
                 fill_alpha = colour.a;
                 shading = Some(self.shading(path, paint)?);
             }
-            Some(Paint::Pattern { .. }) | None => {}
+            Some(Paint::Pattern { tile, color }) => {
+                fill_alpha = color.a;
+                pattern = Some(self.tiling(*tile, *color)?);
+            }
+            None => {}
         }
         let stroke_alpha = stroke.map(|colour| colour.a).unwrap_or(1.0);
 
@@ -710,6 +727,13 @@ impl Ctx<'_> {
                 self.emit(path)?;
                 self.content.stroke();
             }
+        } else if let Some(name) = &pattern {
+            self.pattern_fill(path, style, name)?;
+            if let Some(colour) = stroke {
+                self.stroke_colour(colour)?;
+                self.emit(path)?;
+                self.content.stroke();
+            }
         } else if let Some(colour) = fill_colour {
             self.fill_colour(colour)?;
             if let Some(stroke) = stroke {
@@ -731,6 +755,23 @@ impl Ctx<'_> {
             self.emit(path)?;
             self.content.stroke();
         }
+        Ok(())
+    }
+
+    fn pattern_fill(
+        &mut self,
+        path: &geom::Path,
+        style: &Style,
+        name: &str,
+    ) -> Result<(), String> {
+        self.content
+            .set_fill_color_space(ColorSpaceOperand::Pattern);
+        self.content.set_fill_pattern([], Name(name.as_bytes()));
+        self.emit(path)?;
+        match style.fillrule {
+            FillRule::EvenOdd => self.content.fill_even_odd(),
+            FillRule::NonZero => self.content.fill_nonzero(),
+        };
         Ok(())
     }
 
@@ -919,6 +960,30 @@ impl Ctx<'_> {
         self.resources.states.push((name, reference));
         self.current = Some(wanted);
         Ok(())
+    }
+
+    /// One tiling pattern for a fill, written into the page's resource table.
+    ///
+    /// The tile is a little stream of its own, painted in IR units; the page's
+    /// own `cm` is the pattern matrix, so a tile at (0, 0) lands on the IR
+    /// origin, where SVG's `patternUnits="userSpaceOnUse"` puts it too.
+    fn tiling(&mut self, tile: Tile, colour: Rgba) -> Result<String, String> {
+        let (box_, xstep, ystep, data) = tile_stream(tile, colour)?;
+        let reference = self.refs.alloc();
+        let name = format!("P{}", self.resources.patterns.len() + 1);
+        {
+            let mut pattern = self.pdf.tiling_pattern(reference, &data);
+            pattern
+                .paint_type(PaintType::Colored)
+                .tiling_type(TilingType::ConstantSpacing)
+                .bbox(box_)
+                .x_step(xstep)
+                .y_step(ystep)
+                .matrix(self.matrix);
+            pattern.resources();
+        }
+        self.resources.patterns.push((name.clone(), reference));
+        Ok(name)
     }
 
     fn shading(
@@ -1668,6 +1733,169 @@ fn has_own_alpha(style: &Style) -> bool {
     }
 }
 
+/// The five tiles, written in IR units and clipped to one cell.
+///
+/// The geometry is the same as `svg::pattern_def`, with the y axis no longer
+/// turned over: a PDF page has y up, so the picture inside a cell is the PGF
+/// one. A tile whose ink runs over its edge gets the same extra copies the SVG
+/// pattern carries, so the half a neighbour would supply is present after the
+/// cell is clipped.
+fn tile_stream(tile: Tile, colour: Rgba) -> Result<(Rect, f32, f32, Vec<u8>), String> {
+    let mut content = Content::new();
+    match tile {
+        Tile::Dots => {
+            let step = 3.0 * TEX_PT;
+            for (x, y) in [(0.0, 0.0), (step, 0.0), (0.0, step), (step, step)] {
+                tile_circle(&mut content, P::new(x, y), 0.5 * TEX_PT, colour)?;
+            }
+            Ok((
+                Rect::new(0.0, 0.0, step, step),
+                step,
+                step,
+                content.finish().to_vec(),
+            ))
+        }
+        Tile::Stars => {
+            let step = 3.0 * MM;
+            let (c, r) = (MM, MM);
+            let (red, green, blue) = components(colour)?;
+            content.set_fill_rgb(red, green, blue);
+            let mut first = true;
+            for deg in [18.0f32, 162.0, 306.0, 90.0, 234.0] {
+                let (sin, cos) = deg.to_radians().sin_cos();
+                let point = P::new(c + r * cos, c + r * sin);
+                if first {
+                    content.move_to(point.x, point.y);
+                    first = false;
+                } else {
+                    content.line_to(point.x, point.y);
+                }
+            }
+            content.close_path().fill_nonzero();
+            Ok((
+                Rect::new(0.0, 0.0, step, step),
+                step,
+                step,
+                content.finish().to_vec(),
+            ))
+        }
+        Tile::Bricks => {
+            let step = 4.0 * MM;
+            let pen = 0.8 * TEX_PT;
+            let (red, green, blue) = components(colour)?;
+            content
+                .set_stroke_rgb(red, green, blue)
+                .set_line_width(pen)
+                .set_line_cap(LineCapStyle::ButtCap);
+            let joints = [
+                ((0.0, MM), (4.0 * MM, MM)),
+                ((0.0, 3.0 * MM), (4.0 * MM, 3.0 * MM)),
+                ((MM, 0.0), (MM, MM)),
+                ((3.0 * MM, MM), (3.0 * MM, 3.0 * MM)),
+                ((MM, 3.0 * MM), (MM, 4.0 * MM)),
+            ];
+            for (dx, dy) in [(0.0, 0.0), (step, 0.0), (0.0, step), (step, step)] {
+                for (a, b) in joints {
+                    content.move_to(a.0 + dx, a.1 + dy);
+                    content.line_to(b.0 + dx, b.1 + dy);
+                }
+            }
+            content.stroke();
+            Ok((
+                Rect::new(0.0, 0.0, step, step),
+                step,
+                step,
+                content.finish().to_vec(),
+            ))
+        }
+        Tile::LinesLightBlue => {
+            let step = 4.0 * TEX_PT;
+            let wide = 100.0 * TEX_PT;
+            let lower = Rgba::rgb(0.90, 0.90, 1.00);
+            let upper = Rgba::rgb(0.85, 0.85, 1.00);
+            // The upper band reaches half a point past the cell. The copy one
+            // cell down is what puts that half point back at the bottom, which
+            // is the same copy `svg::pattern_def` draws.
+            for dy in [0.0, -step] {
+                tile_rect(&mut content, 0.0, dy, wide, 2.5 * TEX_PT, lower)?;
+                tile_rect(
+                    &mut content,
+                    0.0,
+                    dy + 2.0 * TEX_PT,
+                    wide,
+                    2.5 * TEX_PT,
+                    upper,
+                )?;
+            }
+            Ok((
+                Rect::new(0.0, 0.0, wide, step),
+                wide,
+                step,
+                content.finish().to_vec(),
+            ))
+        }
+        Tile::DotsLightSteelBlue => {
+            let step = 8.0 * TEX_PT;
+            let steel = Rgba::rgb(0.6875, 0.765625, 0.8671875);
+            let dark = Rgba::rgb(steel.r * 0.5, steel.g * 0.5, steel.b * 0.5);
+            let mix = |c: Rgba, k: f32| {
+                Rgba::rgb(c.r * k + 1.0 - k, c.g * k + 1.0 - k, c.b * k + 1.0 - k)
+            };
+            tile_rect(&mut content, 0.0, 0.0, step, step, steel)?;
+            for (x, y) in [(2.0, 1.75), (6.0, 5.75)] {
+                for (lift, colour) in [(0.0, mix(dark, 0.10)), (0.5, mix(dark, 0.70))] {
+                    tile_circle(
+                        &mut content,
+                        P::new(x * TEX_PT, (y + lift) * TEX_PT),
+                        TEX_PT,
+                        colour,
+                    )?;
+                }
+            }
+            Ok((
+                Rect::new(0.0, 0.0, step, step),
+                step,
+                step,
+                content.finish().to_vec(),
+            ))
+        }
+    }
+}
+
+fn tile_rect(
+    content: &mut Content,
+    x: f32,
+    y: f32,
+    width: f32,
+    height: f32,
+    colour: Rgba,
+) -> Result<(), String> {
+    let (red, green, blue) = components(colour)?;
+    content.set_fill_rgb(red, green, blue);
+    content.rect(x, y, width, height).fill_nonzero();
+    Ok(())
+}
+
+fn tile_circle(
+    content: &mut Content,
+    center: P,
+    radius: f32,
+    colour: Rgba,
+) -> Result<(), String> {
+    let (red, green, blue) = components(colour)?;
+    content.set_fill_rgb(red, green, blue);
+    let mut first = true;
+    for (p0, c1, c2, p3) in geom::arc_cubics(center, radius, 0.0, 360.0) {
+        if first {
+            content.move_to(p0.x, p0.y);
+            first = false;
+        }
+        content.cubic_to(c1.x, c1.y, c2.x, c2.y, p3.x, p3.y);
+    }
+    content.close_path().fill_nonzero();
+    Ok(())
+}
+
 /// A box for a shading's form. A flat path has no height to give a shading, so
 /// the box is given a hair of its own to stand in.
 fn rect_of(min: P, max: P) -> Rect {
@@ -1692,15 +1920,6 @@ fn components(colour: Rgba) -> Result<(f32, f32, f32), String> {
         colour.g.clamp(0.0, 1.0),
         colour.b.clamp(0.0, 1.0),
     ))
-}
-
-fn check_paint(paint: &Option<Paint>) -> Result<(), String> {
-    match paint {
-        Some(Paint::Pattern { .. }) => {
-            Err("PDF 写出端还不支持 `pattern` 填充（下一步再做）".to_string())
-        }
-        _ => Ok(()),
-    }
 }
 
 fn style_of(item: &Item) -> Option<&Style> {

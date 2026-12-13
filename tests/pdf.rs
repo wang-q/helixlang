@@ -159,6 +159,47 @@ fn a_ball_is_five_stops() {
 }
 
 #[test]
+fn a_pattern_is_a_tiling_pattern() {
+    let out = bytes(r#"rect (10, 10) (70, 70) pattern=dots patterncolor=warm;"#);
+    let text = String::from_utf8_lossy(&out);
+    assert!(text.contains("/PatternType 1"), "面要落成瓦片：{text}");
+    assert!(text.contains("/PaintType 1"), "瓦片画自己的墨：{text}");
+    assert!(text.contains("/TilingType 1"), "{text}");
+    assert!(text.contains("/BBox [0 0 6.326277 6.326277]"), "{text}");
+    assert!(text.contains("/XStep 6.326277"), "{text}");
+    assert!(
+        text.contains("/Pattern cs"),
+        "填之前要切到图案色空间：{text}"
+    );
+    assert!(text.contains("/P1 scn"), "{text}");
+}
+
+#[test]
+fn all_five_tiles_are_written() {
+    let out = bytes(
+        r#"rect (0, 0) (60, 60) pattern=dots;
+rect (70, 0) (130, 60) pattern=fivepointed-stars;
+rect (140, 0) (200, 60) pattern=bricks;
+rect (0, 70) (200, 90) pattern=horizontal-lines-light-blue;
+rect (0, 100) (60, 160) pattern=crosshatch-dots-light-steel-blue;"#,
+    );
+    let text = String::from_utf8_lossy(&out);
+    assert_eq!(
+        text.matches("/PatternType 1").count(),
+        5,
+        "五种瓦片都要写出来：{text}"
+    );
+}
+
+#[test]
+fn a_pattern_can_carry_a_fading_mask() {
+    let out = bytes(r#"rect (0, 0) (60, 60) pattern=dots fading=east;"#);
+    let text = String::from_utf8_lossy(&out);
+    assert!(text.contains("/PatternType 1"), "{text}");
+    assert!(text.contains("/SMask"), "`fading=` 仍要落成软蒙版：{text}");
+}
+
+#[test]
 fn a_minimal_page_matches_its_golden_file() {
     let src = r#"line (10, 10) (110, 10) width=2;
 rect (10, 20) (60, 40) fill=accent;
@@ -166,6 +207,22 @@ text (10, 60) "Hi" size=12;
 "#;
     let out = pdf::to_pdf(&figure(src)).expect("PDF 应当能写出");
     let golden = fs::read("tests/golden/pdf/minimal.pdf").expect("读金样");
+    assert!(
+        out == golden,
+        "PDF 与金样不一样：金样 {} 字节，这次 {} 字节",
+        golden.len(),
+        out.len()
+    );
+}
+
+#[test]
+fn patterns_match_their_golden_file() {
+    let src = r#"rect (10, 10) (110, 70) fill=bg;
+rect (20, 20) (60, 60) pattern=dots patterncolor=warm;
+rect (70, 20) (110, 60) pattern=bricks;
+"#;
+    let out = pdf::to_pdf(&figure(src)).expect("PDF 应当能写出");
+    let golden = fs::read("tests/golden/pdf/patterns.pdf").expect("读金样");
     assert!(
         out == golden,
         "PDF 与金样不一样：金样 {} 字节，这次 {} 字节",
