@@ -122,7 +122,7 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("`{name}=` 不能是负数：它是尺寸下限"),
+                    msg: format!("`{name}=` 不能是负数"),
                 });
                 None
             }

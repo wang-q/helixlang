@@ -1153,7 +1153,7 @@ impl Compiler {
         }
         // `size` is a typographic length, not a geometric one: a group's
         // `scale` moves the point the text sits on, never how big it is.
-        let size = keys.num("size", &mut self.diags).unwrap_or(12.0);
+        let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
         let face = keys.face(&mut self.diags);
         let color = keys
             .color("color", &mut self.diags)
@@ -1373,7 +1373,7 @@ impl Compiler {
         if let Some(old) = keys.valign(&mut self.diags) {
             valign = old;
         }
-        let size = keys.num("size", &mut self.diags).unwrap_or(12.0);
+        let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
         let color = keys
             .color("color", &mut self.diags)
             .flatten()
@@ -1467,7 +1467,7 @@ impl Compiler {
         // One size, one colour and one gap for the whole line: that is
         // what a row is, next to a handful of `text` and `math` that
         // happen to stand in a line.
-        let size = keys.num("size", &mut self.diags).unwrap_or(12.0);
+        let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
         let face = keys.face(&mut self.diags);
         let color = keys
             .color("color", &mut self.diags)

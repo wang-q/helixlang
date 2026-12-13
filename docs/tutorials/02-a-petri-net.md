@@ -335,7 +335,7 @@ $ hxs docs/tutorials/02-a-petri-net.hxs -o out/petri.svg
 
 ## 13. 这一篇验证了什么
 
-`tests/nodes.rs` 二十七条：字撑开盒子、`inset` 四边、圆的半对角线、字在正中、写死的
+`tests/nodes.rs` 二十八条：字撑开盒子、`inset` 四边、圆的半对角线、字在正中、写死的
 `size=`/`r=` 不缩水且报差多少、`fit` 装不下字、`text`/`math` 二选一、`min=` 的下限、`scale`
 拒收、命名形状的锚点落在画出来的地方、一条弯边在 45° 的弦上落在圆的正西，以及多行多出来的
 一个行距、`align=` 把短行放在哪一边、转过的一块整块转。
