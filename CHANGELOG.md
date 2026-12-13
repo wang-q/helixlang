@@ -2,6 +2,8 @@
 
 ## Unreleased - ReleaseDate
 
+## 0.2.0 - 2026-12-13
+
 ### New Features
 - **PDF output**: `hxs figure.hxs --pdf` writes the figure as a one-page PDF
   directly from the IR, with its fonts embedded and `/ToUnicode` maps so the text
