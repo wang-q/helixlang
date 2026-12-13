@@ -6,7 +6,7 @@
 //! cannot say is where the *line* ends: an open tip stops the path short, and
 //! that is a geometric decision made while writing.
 
-use helixlang::{Arrow, Style, TipFill, TipKind, compile};
+use helixlang::{Arrow, Style, TipFill, TipKind, TipMode, compile};
 
 fn style(src: &str) -> Style {
     style_at(1.0, src)
@@ -815,6 +815,29 @@ fn the_arrow_pen_can_be_fixed_or_follow_its_length() {
         .heads
         .end[0];
     assert!((later_following.line - later_following.length * 0.1).abs() < 1e-4);
+
+    let unscaled = style("arrow=\"-{Stealth[line width'=0 0.1]}\"").heads.end[0];
+    let scaled = style("arrow=\"-{Stealth[line width'=0 0.1, scale=2]}\"")
+        .heads
+        .end[0];
+    assert!((scaled.length - unscaled.length * 2.0).abs() < 1e-4);
+    assert_eq!(
+        scaled.line, unscaled.line,
+        "`scale=` leaves the arrow pen alone"
+    );
+}
+
+#[test]
+fn curved_modes_mix_within_one_end_but_stay_separate_between_ends() {
+    let side = style("arrow=\"-{Stealth[quick] Latex[flex=0.5]}\"")
+        .heads
+        .end;
+    assert_eq!(side[0].mode, TipMode::Flex(0.5));
+    assert!(matches!(side[1].mode, TipMode::Flex(value) if value == 1.0));
+
+    let ends = style("arrow=\"{Stealth[quick]}-{Latex[bend]}\"").heads;
+    assert_eq!(ends.start[0].mode, TipMode::Quick);
+    assert_eq!(ends.end[0].mode, TipMode::Bend);
 }
 
 #[test]

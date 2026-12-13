@@ -912,8 +912,9 @@ Rightarrow`、`Classical TikZ Rightarrow`，`_`（什么都不画，只留它那
 `quick` / `flex` / `bend` 说的是同一个问题：路径在端点那里是弯的，尖怎么摆。`quick` 沿切线，
 `flex` 把尖转一个角度让它的后沿落在曲线上，`bend` 把整支轮廓贴着曲线弯过去。不写也是沿切线摆，
 所以改箭头之前画出的图一字不差；TikZ 装了 `bending` 库之后默认是 `flex`，这里没有库，一个一个
-写。一端的几支尖里只要有一支要 `flex` 或 `bend`，同端其余的 `quick` 也跟着算 `flex`——两种裁法
-不能混在一条端上（`pgfmanual-en-tikz-arrows.tex:1453-1460`）。`opacity` 报错：整句的 `opacity=`
+写。同一端的几支尖只要一支写 `flex` 或 `bend`，该端其它 `quick` 都按 `flex=1` 处理；起点与终点
+分别判断。TikZ 不允许同一端用两种线端裁法（`pgfmanual-en-tikz-arrows.tex:1453-1460`）。
+`opacity` 报错：整句的 `opacity=`
 已经管到尖了。
 
 `quick` 还管另一件事：那一段线从哪里停。写了 `quick` 的端，端点沿切线挪回去、四个控制点不动，

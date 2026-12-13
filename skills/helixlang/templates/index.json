@@ -105,7 +105,7 @@
    "file": "templates/09-bend.hxs",
    "covers": "bend",
    "source": "docs/topics/arrows.md",
-   "line": 540,
+   "line": 541,
    "lock": "golden",
    "statements": [
     "rect",
@@ -151,7 +151,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/HELIXLANG.md",
-   "line": 1558,
+   "line": 1559,
    "lock": "spec",
    "statements": [
     "circle"
@@ -175,7 +175,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1466,
+   "line": 1467,
    "lock": "spec",
    "statements": [
     "style",
