@@ -2882,6 +2882,7 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   `compile_with` 仍是纯函数；`--data` 是调用方那一侧的事，`hxs` 只是其中之一的调用方。
 - `--html` 的页面底色取自调色板的 `bg`，不写死十六进制——换调色板时预览跟着换。
 - `--pdf` 与 `-o *.pdf` 是同一个出口：页面就是图的包围盒，字体嵌在文件里，字能选中。
+  `-H -o *.pdf` 是格式冲突，会在写出前报错；`--pdf` 指定的 `-o` 也必须以 `.pdf` 结尾。
 
 ## 8. 代码位置与分工
 

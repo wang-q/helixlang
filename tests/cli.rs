@@ -160,6 +160,22 @@ fn a_pdf_flag_with_an_svg_name_is_an_error() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// An explicit HTML request must not turn into a PDF because of the suffix.
+#[test]
+fn an_html_flag_with_a_pdf_name_is_an_error() {
+    let dir = scratch("html-pdf-name");
+    fs::write(dir.join("fig.hxs"), GOOD).unwrap();
+
+    let out = run(&dir, &["fig.hxs", "-H", "-o", "fig.pdf"]);
+    assert!(!out.status.success(), "`-H` 不该被扩展名静默覆盖：{out:?}");
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("`-H` 不能写入 `.pdf` 文件"),
+        "要指出格式冲突：{out:?}"
+    );
+    assert!(!dir.join("fig.pdf").exists());
+    let _ = fs::remove_dir_all(&dir);
+}
+
 /// `--data` 的全部作用：把一张表变成 `$名字`，图的其余部分一个字都不改。
 #[test]
 fn a_data_file_becomes_a_table_the_figure_can_read() {

@@ -147,6 +147,9 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
     }
     let path = destination(input, cli.out.as_deref(), ext);
     let pdf_out = path.extension().is_some_and(|e| e == "pdf");
+    if cli.html && pdf_out {
+        return Err(format!("`-H` 不能写入 `.pdf` 文件：{}", path.display()));
+    }
     if cli.pdf && !pdf_out {
         return Err(format!("--pdf 要写成 .pdf 文件，{} 不是", path.display()));
     }
