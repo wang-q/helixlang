@@ -332,3 +332,62 @@ fn a_pdf_export_failure_names_its_source_and_keeps_the_batch_running() {
     );
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[cfg(unix)]
+#[test]
+fn directory_aliases_cannot_hide_duplicate_outputs() {
+    let dir = scratch("symlink-directory-output");
+    fs::create_dir(dir.join("real")).unwrap();
+    fs::write(dir.join("real/fig.hxs"), GOOD).unwrap();
+    std::os::unix::fs::symlink("real", dir.join("alias")).unwrap();
+    let out = run(&dir, &["real/fig.hxs", "alias/fig.hxs"]);
+    assert!(!out.status.success(), "{out:?}");
+    assert!(String::from_utf8_lossy(&out.stderr).contains("输出路径重复"));
+    assert!(!dir.join("real/fig.svg").exists());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[cfg(unix)]
+#[test]
+fn output_file_aliases_are_checked_before_writing_even_if_dangling() {
+    for existing in [false, true] {
+        let dir = scratch(if existing {
+            "symlink-file-output"
+        } else {
+            "dangling-output"
+        });
+        fs::write(dir.join("first.hxs"), GOOD).unwrap();
+        fs::write(dir.join("second.hxs"), GOOD).unwrap();
+        if existing {
+            fs::write(dir.join("first.svg"), "existing asset").unwrap();
+        }
+        std::os::unix::fs::symlink("first.svg", dir.join("second.svg")).unwrap();
+        let out = run(&dir, &["first.hxs", "second.hxs"]);
+        assert!(!out.status.success(), "{out:?}");
+        assert!(String::from_utf8_lossy(&out.stderr).contains("输出路径重复"));
+        if existing {
+            assert_eq!(
+                fs::read_to_string(dir.join("first.svg")).unwrap(),
+                "existing asset"
+            );
+        } else {
+            assert!(!dir.join("first.svg").exists());
+        }
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn parent_components_follow_the_symlink_target_before_ascending() {
+    let dir = scratch("symlink-parent-output");
+    fs::create_dir_all(dir.join("actual/deep")).unwrap();
+    fs::write(dir.join("actual/fig.hxs"), GOOD).unwrap();
+    fs::write(dir.join("fig.hxs"), GOOD).unwrap();
+    std::os::unix::fs::symlink("actual/deep", dir.join("alias")).unwrap();
+    let out = run(&dir, &["alias/../fig.hxs", "fig.hxs"]);
+    assert!(out.status.success(), "不同输出不应误报冲突：{out:?}");
+    assert!(dir.join("actual/fig.svg").exists());
+    assert!(dir.join("fig.svg").exists());
+    let _ = fs::remove_dir_all(&dir);
+}

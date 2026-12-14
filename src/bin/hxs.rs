@@ -278,11 +278,47 @@ fn batch_destinations(cli: &Cli, ext: &str) -> Result<(), String> {
         let path = destination(input, cli.out.as_deref(), ext);
         let absolute = std::path::absolute(&path)
             .map_err(|e| format!("无法解析输出路径 {}：{e}", path.display()))?;
-        if !seen.insert(normalized(&absolute)) {
+        if !seen.insert(output_identity(&absolute, &mut BTreeSet::new())) {
             return Err(format!("多个输入的输出路径重复：{}", path.display()));
         }
     }
     Ok(())
+}
+
+/// Resolve existing path components before `..`, including symlinks whose
+/// targets have not been created. Unusable paths still reach the per-input
+/// writer, which reports their filesystem error without stopping the batch.
+fn output_identity(path: &Path, active: &mut BTreeSet<PathBuf>) -> PathBuf {
+    let mut out = PathBuf::new();
+    for component in path.components() {
+        match component {
+            std::path::Component::CurDir => continue,
+            std::path::Component::ParentDir => {
+                out = normalized(&out.join(".."));
+                continue;
+            }
+            std::path::Component::Normal(_) => out.push(component.as_os_str()),
+            other => {
+                out.push(other.as_os_str());
+                continue;
+            }
+        }
+        if let Ok(real) = fs::canonicalize(&out) {
+            out = real;
+        } else if let Ok(target) = fs::read_link(&out)
+            && active.insert(out.clone())
+        {
+            let link = out.clone();
+            let target = if target.is_absolute() {
+                target
+            } else {
+                out.parent().unwrap_or(Path::new("")).join(target)
+            };
+            out = output_identity(&target, active);
+            active.remove(&link);
+        }
+    }
+    out
 }
 
 /// Lexically collapse `.` and `..` so two spellings of one destination collide.
