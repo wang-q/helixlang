@@ -2785,11 +2785,11 @@ pub fn printed(value: f64, form: &str) -> String {
             if !value.is_finite() {
                 return number(value);
             }
-            let whole = value.round() as i64;
-            if whole < 0 {
-                format!("{whole}")
+            let whole = value.round();
+            if whole < 0.0 {
+                format!("{whole:.0}")
             } else {
-                format!("+{whole}")
+                format!("+{whole:.0}")
             }
         }
         "sci" => {

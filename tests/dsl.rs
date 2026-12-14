@@ -1242,7 +1242,9 @@ fn a_tally_keeps_its_sign_and_no_places() {
     let fig = ok("text (0, 0) 1 format=tally;\n\
          text (0, 10) -2 format=tally;\n\
          text (0, 20) 0 format=tally;\n\
-         text (0, 30) 2.4 format=tally;");
+         text (0, 30) 2.4 format=tally;\n\
+         text (0, 40) 1267650600228229401496703205376 format=tally;\n\
+         text (0, 50) -1267650600228229401496703205376 format=tally;");
     let printed: Vec<&str> = fig
         .items
         .iter()
@@ -1251,7 +1253,17 @@ fn a_tally_keeps_its_sign_and_no_places() {
             _ => None,
         })
         .collect();
-    assert_eq!(printed, vec!["+1", "-2", "+0", "+2"]);
+    assert_eq!(
+        printed,
+        vec![
+            "+1",
+            "-2",
+            "+0",
+            "+2",
+            "+1267650600228229401496703205376",
+            "-1267650600228229401496703205376"
+        ]
+    );
 }
 
 /// 表盘读数与数量读数要的是两件事：一个说"就印两位"，一个说"最多两位"。
