@@ -2,6 +2,6 @@
 
 截至 2026-12-14。文档与代码一致性审核仍在进行。
 
-本轮核对了 CLI 输出规则、教程配对契约及 PNG/PDF 导出说明。发现教程测试没有检查孤立的 `.md`；已补上每篇教程必须有同名 `.hxs` 与 `.png` 的断言。
+本轮核对专题图的代码块、SVG 回填与逐字节测试，以及 PNG/PDF 导出说明。`preview.py --page coordinates` 成功抽取 29 张图；Python 导出工具回归 11 项通过，未发现新的偏差。
 
-验证：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test` 全部通过。审核继续，下一轮检查专题页与导出工具的说明和行为。
+下一轮继续核对 README、教程和实际工具行为，重点看自检与 WASM 文档所描述的覆盖范围。
