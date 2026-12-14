@@ -1202,7 +1202,7 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
   `clip (名字);`，作用到文件末尾，见 §2.2。组裁切的图形边界只算看得见的部分：裁掉的不算。
 - **`scale=` 的绝对值至少为 `0.000001`，可为负数；它乘坐标与几何长度，不乘墨。** 负数把组内位置转 180°，圆、弧与环形扇区的半径按缩放绝对值放大，角度也转 180°；组合缩放不能下溢为零，缩放后的坐标和半径仍须有限。坐标、`circle` 的 `r`、`wedge` 的 `inner`/`outer`、
   `grid` 的 `step` 与形状自己的 `size=` 都跟着缩；`width=`、`dash=`、`corner=` 与字的 `size=`
-  不缩。前一组是"这个形状有多大"，后一组是"这一笔画多粗、角切掉多少、这行字多大"——一张图
+  不缩；箭头尖的尺寸、`wave` 的振幅与波长、`zigzag` 的段长与振幅也不缩，装饰在变换后的路径上生成。一张图
   缩一半，细线不该变灰，字也不该变小。
   TikZ 的理由更短：*Scaling text is evil, rotating slightly less so*（`pgfmanual-en-tikz-shapes
   .tex:1776`）。

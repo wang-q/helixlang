@@ -350,3 +350,20 @@ fn nested_scales_cannot_underflow_to_a_singular_transform() {
     );
     ok(&nonzero);
 }
+
+#[test]
+fn group_scale_changes_chords_but_not_decoration_lengths() {
+    for scale in [2, -2] {
+        for decoration in ["wave=3,10", "zigzag", "arrow=end"] {
+            let grouped = ok(&format!(
+                "group scale={scale} {{ line (0,0) (100,0) {decoration}; }}"
+            ));
+            let direct = ok(&format!("line (0,0) ({},0) {decoration};", 100 * scale));
+            assert_eq!(
+                svg::to_svg(&grouped),
+                svg::to_svg(&direct),
+                "{decoration}, scale={scale}"
+            );
+        }
+    }
+}
