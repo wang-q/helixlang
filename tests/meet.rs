@@ -171,6 +171,12 @@ fn a_box_is_not_a_circle() {
     assert!(message.contains("是个盒子"), "{message}");
 }
 
+#[test]
+fn meet_arity_diagnostic_names_geometric_objects_not_only_circles() {
+    let message = err("circle (0, 0) r=10 name=d; meet (d) name=c;");
+    assert!(message.contains("两个可求交对象的名字"), "{message}");
+}
+
 /// The statement wants two names, not two expressions: a crossing is of two
 /// shapes, and a shape is a word.
 #[test]

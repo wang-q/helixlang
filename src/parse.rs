@@ -617,8 +617,8 @@ pub enum Stmt {
     },
     /// `meet (D) (E) take=above name=C;`
     ///
-    /// Where two circles cross: TikZ's `intersections` library, cut down to the
-    /// one case a construction needs. `take=` names a direction — the same four
+    /// Where two named geometric objects cross: TikZ's `intersections` library,
+    /// cut down to the one case a construction needs. `take=` names a direction — the same four
     /// words `(名字 below 42)` takes — and the crossing further that way wins, so
     /// "the upper one" is written rather than counted.
     Meet {
@@ -3616,7 +3616,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
         "meet" => {
             if coords.len() != 2 {
                 return Err(bad(
-                    "`meet` 要两个圆的名字：`meet (D) (E) take=above name=C;`"
+                    "`meet` 要两个可求交对象的名字：`meet (D) (E) take=above name=C;`"
                         .to_string(),
                 ));
             }

@@ -211,6 +211,17 @@ fn a_window_and_a_layer_do_not_mix() {
     assert!(message.contains("`clip` 之后"), "{message}");
 }
 
+#[test]
+fn repeating_the_current_layer_does_not_conflict_with_clipping() {
+    let before = ok("rect (0, 0) (10, 10) name=a; line (0, 0) (10, 10);\
+         layer 0; clip (a); line (10, 0) (0, 10);");
+    assert_eq!(before.layers().len(), 1);
+
+    let after = ok("rect (0, 0) (10, 10) name=a; line (0, 0) (10, 10);\
+         clip (a); layer 0; line (10, 0) (0, 10);");
+    assert_eq!(after.layers().len(), 1);
+}
+
 /// 带键、以及带一个字符串，都是把窗当成了形状：它只收一个名字。
 #[test]
 fn a_window_takes_no_keys() {
