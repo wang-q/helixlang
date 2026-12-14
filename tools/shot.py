@@ -3,7 +3,8 @@
 
 There is no rasteriser in the crate: the SVG is the artifact, and what turns it
 into pixels is whatever is going to show it. In practice that is a browser, so
-this asks a headless Edge or Chrome to render the file and photograph the window.
+this asks a headless Edge, Chrome or Chromium to render the file and photograph
+the window.
 No extra install, and the PNG is what a reader would actually see.
 
 The window must be exactly the canvas: a browser lays an SVG out as a document,

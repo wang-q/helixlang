@@ -172,7 +172,7 @@ $ node skills/helixlang/tools/selftest.mjs
 
 ## PNG
 
-`hxs` 写 SVG、HTML 和 PDF，不写 PNG。PNG 是 SVG 的栅格化，做栅格化的是最终显示这张图的程序，实际上就是浏览器。所以 crate 里没有图像库，仓库也不为此加依赖：`tools/svg2png.py` 让无头的Edge 或 Chrome 按 2 倍渲染 SVG，把 PNG 写到你指定的位置。
+`hxs` 写 SVG、HTML 和 PDF，不写 PNG。PNG 是 SVG 的栅格化，做栅格化的是最终显示这张图的程序，实际上就是浏览器。所以 crate 里没有图像库，仓库也不为此加依赖：`tools/svg2png.py` 让无头的 Edge、Chrome 或 Chromium 按 2 倍渲染 SVG，把 PNG 写到你指定的位置。
 
 ```console
 $ python tools/svg2png.py figures/tree.hxs        # → figures/tree.png，2 倍

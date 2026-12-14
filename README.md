@@ -230,7 +230,7 @@ not cover the skill.
 `hxs` writes SVG, HTML and PDF, not PNG. A PNG is a rasterisation of the SVG, and the
 thing that rasterises it is whatever will show the picture — in practice a
 browser. So the crate has no image library and this repository gains no
-dependency: `tools/svg2png.py` asks a headless Edge or Chrome to render the SVG at
+dependency: `tools/svg2png.py` asks a headless Edge, Chrome or Chromium to render the SVG at
 2× and writes the PNG where you point it.
 
 ```console
