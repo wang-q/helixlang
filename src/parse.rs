@@ -1446,7 +1446,17 @@ impl Parser {
             let mut keys = Vec::new();
             for atom in atoms {
                 match atom {
-                    Atom::Coord(c) => at = Some(c),
+                    Atom::Coord(c) => {
+                        if at.is_some() {
+                            return Err(Diag {
+                                line: tok.line,
+                                col: tok.col,
+                                msg: "`row` 只收一个起点：这一行只有一个左端"
+                                    .to_string(),
+                            });
+                        }
+                        at = Some(c);
+                    }
                     Atom::Key(k) => keys.push(k),
                     Atom::Str(_) | Atom::Ident(_) => {
                         return Err(Diag {
@@ -1782,7 +1792,14 @@ impl Parser {
                     self.at += 1;
                     return Ok(out);
                 }
-                Tok::LBrace | Tok::RBrace => return Ok(out),
+                Tok::LBrace => return Ok(out),
+                Tok::RBrace => {
+                    return Err(Diag {
+                        line,
+                        col,
+                        msg: "语句少一个 `;`".to_string(),
+                    });
+                }
                 Tok::LBracket | Tok::RBracket => {
                     return Err(Diag {
                         line,

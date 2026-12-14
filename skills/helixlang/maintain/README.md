@@ -7,7 +7,7 @@
 
 仓库按这个次序找：`--src` → `$HELIXLANG_SRC` → skill 所在的仓库（往上两层）→ 往上两层旁边的
 `helixlang-main`。示例图（`templates/ex-*`）不在上游仓库里：给了 `--examples` / `$HELIXLANG_EXAMPLES`、
-或仓库里有 `examples/` 时从那里重抄；都没有就保留 skill 里现有的 `ex-*` 不动。
+或仓库里有含 `.hxs` 的 `examples/` 时从那里重抄；都没有（空目录也算没有）就保留 skill 里现有的 `ex-*` 不动。
 
 ## 1 上游改了文档或规范 → 重新生成
 

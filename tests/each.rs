@@ -192,6 +192,28 @@ fn the_shape_of_the_statement_is_checked() {
 }
 
 #[test]
+fn a_list_value_can_be_a_defined_variable() {
+    let fig =
+        ok("let n = 10; each $x in ($n, 2) {\n  line ($x, 0) ($x, 5) stroke=text;\n}");
+    let drawn = lines(&fig);
+    assert_eq!(drawn.len(), 2);
+    assert!((drawn[0][0].x - 10.0).abs() < 1e-3, "{drawn:?}");
+    assert!((drawn[1][0].x - 2.0).abs() < 1e-3, "{drawn:?}");
+
+    let missing =
+        err("each $x in ($missing, 2) {\n  line ($x, 0) ($x, 5) stroke=text;\n}");
+    assert!(
+        missing.contains("没有给 `$` 变量 `missing` 定值"),
+        "{missing}"
+    );
+
+    let run = err(
+        "let n = 3 for 2; each $x in ($n, 2) {\n  line ($x, 0) ($x, 5) stroke=text;\n}",
+    );
+    assert!(run.contains("不是单个值"), "{run}");
+}
+
+#[test]
 fn each_in_strings_and_comments_is_not_a_loop() {
     for src in [
         r#"text (0, 0) "刻度是 each 展开的";"#,

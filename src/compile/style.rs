@@ -879,7 +879,16 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     }
                 }
             }
-            _ => style.arrow = Arrow::No,
+            _ => {
+                diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`arrow=` 要 `start`、`end`、`both`、`none`，\
+                          或者引号里的箭头样式（`arrow=\"-Stealth\"`）"
+                        .to_string(),
+                });
+                style.arrow = Arrow::No;
+            }
         };
         // `fill=pgffillcolor` hands the tips the path's own fill, so a fill that
         // is a ramp has to be refused here: a ramp shows a different colour at

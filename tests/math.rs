@@ -176,6 +176,7 @@ fn matrix_environments_are_allowed_but_other_environments_are_not() {
         r"\begin{aligned}a&=b\end{aligned}",
         r"\begin{cases}a&b\end{cases}",
         r"\begin{array}{cc}a&b\end{array}",
+        r"\begin {aligned}a&=b\end {aligned}",
     ] {
         let error = math::typeset(bad, 18.0, INK, MathStyle::Display).unwrap_err();
         assert!(
@@ -233,7 +234,18 @@ fn a_stretchy_delimiter_picks_a_bigger_face() {
 
 #[test]
 fn the_box_outside_is_still_the_figures_business() {
-    for bad in [r"\color{red} x", r"\Huge x", r"\text{x}"] {
+    for bad in [
+        r"\color{red} x",
+        r"\textcolor{red}{x}",
+        r"\colorbox{red}{x}",
+        r"\Huge x",
+        r"\normalsize x",
+        r"\text{x}",
+        r"\hspace{1em} x",
+        r"\raisebox{1em}{x}",
+        r"\rule{1em}{1em}",
+        r"\fbox{x}",
+    ] {
         let err = math::typeset(bad, 12.0, INK, MathStyle::Display).expect_err(bad);
         assert!(err.contains("公式"), "{bad}: {err}");
     }

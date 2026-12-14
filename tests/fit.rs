@@ -163,6 +163,31 @@ fn a_fitted_frame_covers_a_turned_shape_to_its_corners() {
     assert!(max.x - min.x > 34.64, "四方位锚点的框会切掉角");
 }
 
+/// A `fit` written inside a turned group hugs the shape along the group's own
+/// axes: its corners must come back into that frame before they are boxed.
+#[test]
+fn a_fitted_frame_inside_a_turned_group_stays_on_the_shapes_corners() {
+    let fig = ok("group at=(100, 100) rotate=45 {\n\
+           rect (0, 0) (40, 20) name=r;\n\
+           rect fit (r) name=f;\n\
+           line (f.west) (f.east);\n\
+         }");
+    let Some(Item::Line { pts, .. }) = fig
+        .items
+        .iter()
+        .rev()
+        .find(|item| matches!(item, Item::Line { .. }))
+    else {
+        panic!("图里应该有一条从框西边到东边的线");
+    };
+    let dx = pts[1].x - pts[0].x;
+    let dy = pts[1].y - pts[0].y;
+    assert!(
+        close((dx * dx + dy * dy).sqrt(), 40.0),
+        "框在组自己的轴上是 40 宽，旋转后长度也应是 40：{pts:?}"
+    );
+}
+
 /// `pad` pushes the four sides out; a negative one pulls them in. Reversed is
 /// not a small frame, it is a mistake.
 #[test]

@@ -374,3 +374,9 @@ fn group_scale_changes_chords_but_not_decoration_lengths() {
         }
     }
 }
+
+#[test]
+fn arrow_with_an_unrecognised_value_is_reported() {
+    let message = err("line (0, 0) (100, 0) arrow=3;");
+    assert!(message.contains("`arrow=`"), "{message}");
+}

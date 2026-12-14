@@ -189,4 +189,6 @@ fn a_row_says_what_it_cannot_hold() {
     assert!(no_quote.contains("排什么公式"), "{no_quote}");
     let no_start = err(r#"row size=12 { "甲" ; }"#);
     assert!(no_start.contains("要一个起点"), "{no_start}");
+    let two_starts = err(r#"row (10, 50) (20, 50) { "甲" ; }"#);
+    assert!(two_starts.contains("只收一个起点"), "{two_starts}");
 }

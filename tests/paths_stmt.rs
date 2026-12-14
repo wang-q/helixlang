@@ -59,6 +59,12 @@ fn two_shapes_are_one_item_and_one_face() {
 }
 
 #[test]
+fn every_statement_in_a_block_needs_a_semicolon() {
+    let missing = err("paths {\n  line (0, 0) (1, 1)\n};");
+    assert!(missing.contains("少一个 `;`"), "{missing}");
+}
+
+#[test]
 fn the_writer_lifts_the_pen_between_subpaths() {
     let out = svg::to_svg(&ok(TWO));
     let d = out

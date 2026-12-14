@@ -77,6 +77,12 @@ fn a_group_name_is_the_box_around_its_items() {
     assert!(same(panel.anchor("west").unwrap(), 59.5, 178.0), "左边中点");
 }
 
+#[test]
+fn a_group_body_also_ends_its_statements_with_semicolons() {
+    let missing = err("group name=g {\n  line (0, 0) (1, 1)\n}");
+    assert!(missing.contains("少一个 `;`"), "{missing}");
+}
+
 /// 组自己不画：图元只有里面那两条，盒子不进 `items`，也不改图的边界。
 #[test]
 fn a_named_group_draws_nothing_of_its_own() {

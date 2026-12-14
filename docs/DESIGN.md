@@ -106,7 +106,7 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 （形状）同。`Place` 仍留 `ir`，它是一张名字表的一项，不是形状的一部分。
 
 没跟着做的四件。`Tip` 留 `ir`：它在 `Style.heads` 的 `Heads` 里，搬进 `tips.rs` 要
-`ir::Heads` 反过来取 `tips::Tip`，两边也只是换个大小（`ir` 1,970 与 `tips` 1,869，换过来只是
+`ir::Heads` 反过来取 `tips::Tip`，两边也只是换个大小（`ir` 1,977 与 `tips` 1,869，换过来只是
 把两边差拉得更开）。`parse.rs` 与 `vars.rs` 不按行数拆，两条都是单一管线，拆开增加的是交叉引用。
 `coords.rs` 不按 CeTZ 分成 `coordinate`、`vector`、`matrix`，那是几何库的分层，这里的一份是
 语言自己的坐标算子。一条路径也不照 PGF 分成构造、加工、使用三段：IR 已烘焙几何，没有第二个

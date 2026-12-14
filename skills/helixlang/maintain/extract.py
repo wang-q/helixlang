@@ -21,8 +21,8 @@ what makes it self-contained — everything the skill reads is copied in here:
 `--src` defaults to `$HELIXLANG_SRC`, then the repo the skill sits in
 (`<repo>/skills/helixlang`), then `../../helixlang-main`. `--examples`
 defaults to `$HELIXLANG_EXAMPLES`, then `<repo>/examples`, then
-`../../examples`; with none of them, the `ex-*` templates already in the
-skill are kept unchanged.
+`../../examples`; with none of them (a directory without `.hxs` counts as
+none), the `ex-*` templates already in the skill are kept unchanged.
 Only the standard library; no Rust toolchain needed (nothing is compiled).
 """
 
@@ -406,15 +406,15 @@ def find_repo(explicit):
 
 def find_examples(explicit, repo):
     """The local example figures. They are not part of the upstream repo, so
-    when there is no such directory the `ex-*` templates already in the skill
-    are kept as they are (returns None)."""
+    when there is no such directory, or it contains no `.hxs`, the `ex-*`
+    templates already in the skill are kept as they are (returns None)."""
     given = explicit or os.environ.get("HELIXLANG_EXAMPLES")
     if given:
         if not Path(given).is_dir():
             raise SystemExit("示例目录 %s 不存在" % given)
         return Path(given)
     for cand in (repo / "examples", SKILL.parent.parent / "examples"):
-        if cand.is_dir():
+        if cand.is_dir() and any(cand.rglob("*.hxs")):
             return cand
     return None
 

@@ -1021,6 +1021,11 @@ fn the_copy_number_starts_at_one() {
         })
         .collect();
     assert_eq!(bottoms, vec![101.0, 102.0, 103.0]);
+    let fig = ok("let n = $i;\ncircle ($n, 0) r=1;");
+    let Item::Circle { center, .. } = &fig.items[0] else {
+        panic!("应该是一个圆");
+    };
+    assert!((center.x - 1.0).abs() < 1e-4, "{center:?}");
 }
 
 /// `anchor=west` 指的是一行盒子西边的中点：纵向挪到行心，横向仍贴左。
@@ -2418,6 +2423,9 @@ fn item_requires_a_run_and_an_exact_nonnegative_index() {
     let figure =
         helixlang::compile_with("let picked = item($values,1+1);", &vars).unwrap();
     assert_eq!(figure.lets.get("picked"), Some(&Var::Num(30.0)));
+    let figure =
+        helixlang::compile_with("let picked = item($values, $i - 1);", &vars).unwrap();
+    assert_eq!(figure.lets.get("picked"), Some(&Var::Num(10.0)));
     let vars: Vars = [("values".into(), Var::Nums(vec![7.0; 5002]))]
         .into_iter()
         .collect();

@@ -61,6 +61,20 @@ fn a_written_bbox_does_not_hide_non_finite_ellipse_geometry() {
 }
 
 #[test]
+fn a_partial_arc_does_not_take_its_centre_into_the_box() {
+    let fig = ok("arc center=(0, 0) r=100 from=0 to=30;");
+    let (width, height) = fig.bounds.size();
+    assert!(
+        close(width, 100.0 * (1.0 - 30f32.to_radians().cos()) + 1.0),
+        "弧的宽只来自弧段：{width}"
+    );
+    assert!(
+        close(height, 100.0 * 30f32.to_radians().sin() + 1.0),
+        "弧的高只来自弧段：{height}"
+    );
+}
+
+#[test]
 fn a_written_bbox_does_not_hide_overflowing_double_strokes() {
     let source = "bbox (0, 0) (100, 100);\n\
                  line (10, 10) (90, 90) width=200000000000000000000000000000000000000 \

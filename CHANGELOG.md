@@ -41,11 +41,11 @@
   logical pixel. Each embedded face is subset to the glyphs the page uses, so a
   CJK face adds a few KB instead of the whole file. TrueType outlines are
   embedded as a CIDFontType2; CFF outlines as a CIDFontType0 carrying the bare
-  `CFF ` table. Fadings, shadows, ball
-  shadings and gradients with translucent ends are written as Luminosity soft
-  masks; when a fill carries a mask of its own and the item also has `fading=`,
-  the two multiply through an isolated transparency group. `Pattern` paints
-  become tiling patterns in the same five tiles the SVG writer draws. The
+  `CFF ` table. Fadings, shadows and gradients with translucent ends are written
+  as Luminosity soft masks; ball shadings are five-stop radial shadings with
+  alpha in `/ca`. When a fill carries a mask of its own and the item also has
+  `fading=`, the two multiply through an isolated transparency group. `Pattern`
+  paints become tiling patterns in the same five tiles the SVG writer draws. The
   built-in faces cover printable ASCII; text outside them needs `--font`, and
   `--bold-font` / `--italic-font` for the cuts it falls on, and otherwise stops
   at the first character the face lacks. `face=serif` and `face=mono` keep the

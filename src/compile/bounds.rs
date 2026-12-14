@@ -199,10 +199,15 @@ pub(super) fn geometry_bounds(item: &Item, font: &Font) -> Option<Bounds> {
             to,
             style,
         } => {
-            let mut b = Bounds::point(*center);
+            // The centre is not on the route a partial arc draws, so it must
+            // not widen the box: start at the arc's own first sample.
+            let at = |degrees: f32| {
+                let a = degrees.to_radians();
+                P::new(center.x + r * a.cos(), center.y + r * a.sin())
+            };
+            let mut b = Bounds::point(at(*from));
             for i in 0..=24 {
-                let a = (from + (to - from) * i as f32 / 24.0).to_radians();
-                b.include(P::new(center.x + r * a.cos(), center.y + r * a.sin()));
+                b.include(at(from + (to - from) * i as f32 / 24.0));
             }
             Some(b.grow(style.edge()))
         }

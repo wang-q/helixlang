@@ -59,21 +59,74 @@ fn box_of(
     Ok(ratex_layout::layout(&nodes, &opts))
 }
 
-/// Commands that would reach outside the box: colour, size and page-break
-/// control belong to the figure, not to the formula.
-const FORBIDDEN: [&str; 12] = [
+/// Commands that would reach outside the box: colour, size, box construction
+/// and page-break control belong to the figure, not to the formula.
+const FORBIDDEN: &[&str] = &[
     "\\color",
+    "\\textcolor",
+    "\\colorbox",
+    "\\fcolorbox",
+    "\\blue",
+    "\\orange",
+    "\\pink",
+    "\\red",
+    "\\green",
+    "\\gray",
+    "\\purple",
     "\\text",
     "\\textbf",
+    "\\textrm",
+    "\\textit",
+    "\\textsf",
+    "\\texttt",
+    "\\textnormal",
     "\\huge",
     "\\Huge",
     "\\LARGE",
     "\\Large",
     "\\large",
+    "\\normalsize",
     "\\small",
     "\\footnotesize",
     "\\scriptsize",
     "\\tiny",
+    "\\hspace",
+    "\\hfill",
+    "\\hskip",
+    "\\kern",
+    "\\mkern",
+    "\\mskip",
+    "\\raisebox",
+    "\\rule",
+    "\\fbox",
+    "\\hbox",
+    "\\boxed",
+    "\\newline",
+    "\\tag",
+    "\\htmlStyle",
+    "\\htmlClass",
+    "\\htmlData",
+    "\\htmlId",
+    "\\href",
+    "\\url",
+    "\\def",
+    "\\gdef",
+    "\\edef",
+    "\\xdef",
+    "\\let",
+    "\\global",
+    "\\long",
+    "\\futurelet",
+    "\\newcommand",
+    "\\renewcommand",
+    "\\providecommand",
+    "\\smash",
+    "\\mathllap",
+    "\\mathrlap",
+    "\\mathclap",
+    "\\llap",
+    "\\rlap",
+    "\\clap",
 ];
 
 const MATRIX_ENVIRONMENTS: [&str; 13] = [
@@ -93,7 +146,7 @@ const MATRIX_ENVIRONMENTS: [&str; 13] = [
 ];
 
 fn check(latex: &str) -> Result<(), String> {
-    for word in FORBIDDEN {
+    for &word in FORBIDDEN {
         for (at, _) in latex.match_indices(word) {
             let after = latex[at + word.len()..].chars().next();
             if after.is_some_and(|c| c.is_alphabetic()) {
@@ -104,12 +157,20 @@ fn check(latex: &str) -> Result<(), String> {
             ));
         }
     }
-    for environment in latex.split("\\begin{").skip(1) {
-        if let Some(end) = environment.find('}') {
-            let name = &environment[..end];
-            if !MATRIX_ENVIRONMENTS.contains(&name) {
-                return Err(format!("公式里不支持 `{name}` 环境"));
-            }
+    for (at, _) in latex.match_indices("\\begin") {
+        let after = &latex[at + "\\begin".len()..];
+        if after.chars().next().is_some_and(char::is_alphabetic) {
+            continue;
+        }
+        let Some(rest) = after.trim_start().strip_prefix('{') else {
+            continue;
+        };
+        let Some(end) = rest.find('}') else {
+            continue;
+        };
+        let name = &rest[..end];
+        if !MATRIX_ENVIRONMENTS.contains(&name) {
+            return Err(format!("公式里不支持 `{name}` 环境"));
         }
     }
     let has_cr = latex.match_indices("\\cr").any(|(at, token)| {

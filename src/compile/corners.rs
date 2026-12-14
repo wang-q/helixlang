@@ -3,7 +3,7 @@
 use super::coords::At;
 use super::text::{BoxKeys, Hang};
 use super::{Compiler, fmt_num, poly_grow, shape_word};
-use crate::ir::{Bounds, P, Place};
+use crate::ir::{P, Place};
 use crate::parse::Coord;
 use crate::shape::{ShapeKind, poly};
 
@@ -385,27 +385,22 @@ impl Compiler {
             match self.place_of(name) {
                 Some(Place::Shape(s)) => {
                     let (cx, cy) = (s.center.x, s.center.y);
-                    // The box's four corners, and whatever the border puts
-                    // outside them: a trapezium's base hangs wider than the
-                    // box it was given. `fit` covers what is on the page, so
-                    // it takes the union and stays the bigger frame.
-                    let mut b = Bounds::point(P::new(cx, cy));
+                    // Pull the four corners back one by one: taking their
+                    // world axis-aligned box first and unapplying its corners
+                    // turns a turned frame's rectangle into a larger square.
+                    // A polygon's border can also leave its own box behind
+                    // (a tilt, or a trapezium's base), so include its outline
+                    // as it is, not as a box around it.
+                    let mut corners = Vec::with_capacity(8);
                     for (sx, sy) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
                     {
-                        b.include(P::new(
+                        corners.push(at.xf.unapply(P::new(
                             cx + sx * s.u.0 + sy * s.v.0,
                             cy + sx * s.u.1 + sy * s.v.1,
-                        ));
+                        )));
                     }
-                    let e = s.extent();
-                    b.include(e.min);
-                    b.include(e.max);
-                    return Some(vec![
-                        at.xf.unapply(b.min),
-                        at.xf.unapply(P::new(b.max.x, b.min.y)),
-                        at.xf.unapply(b.max),
-                        at.xf.unapply(P::new(b.min.x, b.max.y)),
-                    ]);
+                    corners.extend(s.outline().into_iter().map(|p| at.xf.unapply(p)));
+                    return Some(corners);
                 }
                 Some(Place::Point(_)) => {}
                 None => {

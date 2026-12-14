@@ -11,7 +11,7 @@ use super::text::{
     anchor_span, box_shape, edge, half_ex, inward, inward_y, stretches, toward,
     turned_text,
 };
-use super::{Compiler, line_gap, shape_word};
+use super::{Compiler, INK, line_gap, shape_word};
 use crate::font::{Cut, Face, Font};
 use crate::ir::{Anchor, Bounds, Item, MathStyle, P, Paint, Place, Rgba, Style};
 use crate::parse::{Diag, Key, Value};
@@ -770,7 +770,39 @@ impl Compiler {
             if let Some(name) = opts.name.take()
                 && let Some(ink) = frame.or_else(|| item_bounds(&item, font))
             {
-                self.names.insert(name, Place::Shape(box_shape(ink)));
+                if name == INK {
+                    self.diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: format!(
+                            "`{INK}` 是留给「到这一句为止的框」的名字（§2.4）：换一个"
+                        ),
+                    });
+                } else if let Some((line, what)) = self.declared.get(&name) {
+                    self.diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: format!(
+                            "名字 `{name}` 已经有主：第 {line} 行的 `{what}` 用了它"
+                        ),
+                    });
+                } else {
+                    let name_for_msg = name.clone();
+                    match self.names.entry(name) {
+                        std::collections::btree_map::Entry::Occupied(_) => {
+                            self.diags.push(Diag {
+                                line: k.line,
+                                col: k.col,
+                                msg: format!(
+                                    "名字 `{name_for_msg}` 已经有主：前面的标注用过它"
+                                ),
+                            });
+                        }
+                        std::collections::btree_map::Entry::Vacant(slot) => {
+                            slot.insert(Place::Shape(box_shape(ink)));
+                        }
+                    }
+                }
             }
             self.push(item);
         }

@@ -93,12 +93,13 @@ fn the_head_points_along_the_chord() {
 }
 
 #[test]
-fn a_short_line_still_gets_one_whole_wave() {
-    // 弦比一个波长还短：画满一个波长（波长被挤短），不是画一条直线。
+fn a_short_line_has_no_whole_wave_to_draw() {
+    // 弦比一个波长还短：没有完整的波长，剩下的整条弦画直线，不能越过终点再折返。
     let fig = ok("line (0, 0) (6, 0) wave=2,10;\n");
     let pts = pts(&fig);
-    assert!(pts.len() > 2, "短也要摆");
-    assert_eq!(*pts.last().unwrap(), P::new(6.0, 0.0));
+    assert_eq!(pts.len(), 2, "短于一个波长只有弦的两个端点");
+    assert_eq!(pts[0], P::new(0.0, 0.0));
+    assert_eq!(pts[1], P::new(6.0, 0.0));
 }
 
 #[test]

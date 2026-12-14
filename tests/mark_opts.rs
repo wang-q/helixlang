@@ -48,6 +48,16 @@ fn texts(fig: &helixlang::Figure) -> Vec<(P, Anchor, String, Rgba)> {
         .collect()
 }
 
+#[test]
+fn a_mark_name_cannot_overwrite_an_existing_name() {
+    let message = err("point (0, 0) name=x;\n\
+         circle (50, 50) r=10 label=[name=x]north:\"A\";");
+    assert!(message.contains("已经有主"), "{message}");
+
+    let message = err("circle (50, 50) r=10 label=[name=ink]north:\"A\";");
+    assert!(message.contains("留给"), "{message}");
+}
+
 fn lines(fig: &helixlang::Figure) -> Vec<(Vec<P>, Style)> {
     fig.items
         .iter()

@@ -145,9 +145,9 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
         return Ok(String::new());
     }
     let path = destination(input, cli.out.as_deref(), ext);
-    let extension = path.extension();
-    let pdf_out = extension.is_some_and(|e| e == "pdf");
-    let html_out = extension.is_some_and(|e| e == "html");
+    let extension = path.extension().and_then(|e| e.to_str());
+    let pdf_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+    let html_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("html"));
     if cli.html && pdf_out {
         return Err(format!("`-H` 不能写入 `.pdf` 文件：{}", path.display()));
     }
@@ -336,6 +336,8 @@ fn output_identity(path: &Path, active: &mut BTreeSet<PathBuf>) -> PathBuf {
             active.remove(&link);
         }
     }
+    #[cfg(windows)]
+    let out = PathBuf::from(out.to_string_lossy().to_lowercase());
     out
 }
 
@@ -364,8 +366,11 @@ fn normalized(path: &Path) -> PathBuf {
 }
 
 fn is_file(p: &Path) -> bool {
-    p.extension()
-        .is_some_and(|e| e == "svg" || e == "html" || e == "pdf")
+    p.extension().and_then(|e| e.to_str()).is_some_and(|e| {
+        e.eq_ignore_ascii_case("svg")
+            || e.eq_ignore_ascii_case("html")
+            || e.eq_ignore_ascii_case("pdf")
+    })
 }
 
 #[cfg(test)]

@@ -683,7 +683,16 @@ fn each(
             .strip_prefix('(')
             .and_then(|s| s.strip_suffix(')'))
             .unwrap_or(inside);
-        let row: Vec<String> = split_top(inside).into_iter().map(value_of).collect();
+        let mut row = Vec::new();
+        for cell in split_top(inside) {
+            match each_value(cell, scope) {
+                Ok(value) => row.push(value),
+                Err(msg) => {
+                    diags.push(one(at, source_at, msg));
+                    return;
+                }
+            }
+        }
         if row.len() != vars.len() {
             let hint = if vars.len() > 1 && row.len() == 1 {
                 format!("；{} 个变量要成对写：(1, 2), (3, 4)", vars.len())
@@ -806,13 +815,31 @@ fn without_comments(text: &str) -> String {
     out
 }
 
-/// One value of a loop list: a number as written, a string without its quotes.
-fn value_of(text: &str) -> String {
+/// One value of a loop list: a number as written, a string without its quotes,
+/// or a scalar variable the file already defined.
+fn each_value(text: &str, scope: &Vars) -> Result<String, String> {
     let text = text.trim();
-    if text.len() >= 2 && text.starts_with('"') && text.ends_with('"') {
-        text[1..text.len() - 1].to_string()
-    } else {
-        text.to_string()
+    let Some(name) = text.strip_prefix('$') else {
+        return Ok(
+            if text.len() >= 2 && text.starts_with('"') && text.ends_with('"') {
+                text[1..text.len() - 1].to_string()
+            } else {
+                text.to_string()
+            },
+        );
+    };
+    if split_field(name).0 == COPY {
+        if split_field(name).1.is_some() {
+            return Err("`$i` 是第几份，不是一个记录".to_string());
+        }
+        return Ok("1".to_string());
+    }
+    match named(scope, None, name)? {
+        Var::Num(n) => Ok(number(n)),
+        Var::Text(line) | Var::Word(line) => Ok(line),
+        _ => Err(format!(
+            "`${name}` 不是单个值，`each` 的列表项要一个数或一句话"
+        )),
     }
 }
 
@@ -1142,7 +1169,7 @@ fn call_head(src: &str) -> Option<(&str, Vec<&str>)> {
         return None;
     }
     let inner = src[open + 1..].trim_end().strip_suffix(')')?;
-    let args = inner.split(',').map(str::trim).collect();
+    let args = split_top(inner).into_iter().map(str::trim).collect();
     Some((call, args))
 }
 
@@ -1451,10 +1478,7 @@ fn defined(
             if split_field(name).1.is_some() {
                 return Err("`$i` 是第几份，不是一个记录".to_string());
             }
-            return match index {
-                Some(i) => Ok((i + 1) as f32),
-                None => Err("`let` 不在任何一份里，不能用 `$i`".to_string()),
-            };
+            return Ok(index.map_or(1.0, |i| (i + 1) as f32));
         }
         match named(scope, index, name)? {
             Var::Num(n) => Ok(n as f32),
