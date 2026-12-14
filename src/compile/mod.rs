@@ -47,10 +47,11 @@ pub fn compile_with(src: &str, vars: &vars::Vars) -> Result<Figure, Vec<Diag>> {
     compile_with_font(src, vars, Font::builtin())
 }
 
-/// Compiles a figure source with `vars`, measuring every run in `font`.
+/// Compiles a figure source with `vars` and a caller-supplied UI font.
 ///
-/// This is the entry a view uses: it hands in the face it actually draws with,
-/// so the bounds the figure reports are the bounds on screen.
+/// UI widths use the requested cut of `font`; UI vertical metrics use its plain
+/// face. Serif and mono retain their built-in metrics. SVG viewers may choose
+/// different system fonts, so their displayed bounds can differ.
 pub fn compile_with_font(
     src: &str,
     vars: &vars::Vars,
@@ -163,11 +164,15 @@ fn remap(
 /// and a reader that fits the figure into a slot needs them too. Going through
 /// the same pass means a drawn figure and a parsed one are the same kind of
 /// object, which is the point of having the IR in the first place.
+///
+/// This only measures the supplied items; it does not run the source compiler's
+/// validation or transformations. The caller must supply valid, resolved IR.
 pub fn figure_of(items: Vec<Item>) -> Figure {
     figure_of_with(items, Font::builtin())
 }
 
-/// [`figure_of`] measuring every run in `font`.
+/// [`figure_of`] using `font` for UI text metrics and retaining it for writers.
+/// Serif and mono retain their built-in metrics, as in [`compile_with_font`].
 pub fn figure_of_with(items: Vec<Item>, font: &Font) -> Figure {
     let bounds = bounds_of(&items, font).unwrap_or(Bounds::point(P::new(0.0, 0.0)));
     Figure {

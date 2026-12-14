@@ -1704,7 +1704,7 @@ impl Item {
     }
 }
 
-/// Axis-aligned bounds of everything visible.
+/// Axis-aligned geometric bounds; paint alpha does not shrink them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Bounds {
     /// Lower-left corner.
@@ -1888,7 +1888,7 @@ pub struct Figure {
     /// Named places — points and the shapes that carry anchors — kept for tests
     /// and for callers that need to line things up.
     pub names: BTreeMap<String, Place>,
-    /// The picture's frame: the bounds of every visible item, or the box a
+    /// The picture's frame: the geometric bounds of painted items, or the box a
     /// `bbox` statement wrote down, cut on the sides a `trim` statement names.
     ///
     /// Usually just the ink. The two exceptions are the author's, so this is
@@ -1913,10 +1913,11 @@ pub struct Figure {
     /// caller's bag are not the page's, and a caller reading one back would be
     /// reading its own handwriting.
     pub lets: BTreeMap<String, crate::vars::Var>,
-    /// The face every run in this figure was measured in.
+    /// The UI face, including optional bold and italic siblings.
     ///
-    /// The bounds and any later width are read in it, so the drawing and its
-    /// measurements never disagree about how wide a word is.
+    /// UI text widths use the requested cut; UI vertical metrics use the plain
+    /// face. Serif, mono and math have their own metrics. SVG viewers can select
+    /// different fonts from their system stacks.
     pub font: Arc<Font>,
 }
 

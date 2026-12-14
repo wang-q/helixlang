@@ -41,6 +41,9 @@ const SERIF_STACK_ITALIC: &str = "Times New Roman, Tinos, Liberation Serif, \
                                   serif";
 
 /// Writes a figure as an SVG document.
+///
+/// Output width and height are each at least one logical pixel. The caller must
+/// supply valid IR; this writer does not return validation diagnostics.
 pub fn to_svg(fig: &Figure) -> String {
     let b = fig.bounds;
     let (w, h) = ((b.max.x - b.min.x).max(1.0), (b.max.y - b.min.y).max(1.0));

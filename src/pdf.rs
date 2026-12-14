@@ -47,6 +47,8 @@ const PT: f32 = 72.0 / 2.54 / 60.0;
 ///
 /// The page is exactly the picture's box, and every item is drawn on it in the
 /// order it appears in the IR.
+/// Returns an error for non-finite values, nonpositive page dimensions, missing
+/// glyphs or unsupported font outlines, among other PDF writing failures.
 pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String> {
     if !figure.bounds.min.is_finite()
         || !figure.bounds.max.is_finite()
