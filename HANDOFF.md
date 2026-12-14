@@ -2,6 +2,6 @@
 
 文档与代码一致性审核仍在进行。
 
-本轮删去路径主题页“没有的”列表中已过期的“钻洞写不出来”：`paths fillrule=evenodd` 已支持矩形与圆等多子路径镂空，规范和测试均有对应记录。`cargo fmt`、`cargo clippy --all-targets`、`cargo test` 均通过。
+本轮修正节点主题页的未实现列表：`circle split` 与下半段样式已有专题、规范和测试支持；未实现的是方块 `rectangle split` 与三段以上节点。`cargo fmt`、`cargo clippy --all-targets`、`cargo test` 均通过。
 
-下一轮继续核对主题页的实现状态说明与源码、测试是否一致。
+下一轮继续核对各专题页“没有的”列表与现有语法、测试。

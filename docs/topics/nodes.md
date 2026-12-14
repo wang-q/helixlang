@@ -1318,7 +1318,7 @@ text (b, 0.5) "默认" above=10 anchor=base sloped;
 - 块排版：`tabular` 要一张表，`\matrix` 要一串节点，`node halign header` 要一个表头。
   宽度与两端对齐已经能写（上面「折到多宽」与「两端对齐」），`flush left` / `flush right` /
   `flush center` 就是 `align=` 加宽度。
-- 多部分节点：`circle split`、`nodepart`，以及给每一部分各一个字体。
+- 多部分节点：圆只支持一道弦分成上下两段（`split` / `lower=`，见上文），下半段可单独设字号、切面、字面与颜色；方块的 `rectangle split` 和三段以上的节点还没有。
 - 形状库的其余几样：`shape aspect` 与 `shape border uses incircle` 改的是尺寸，写
   `size=` / `inset=` 就是同一张图；梯形的两个角度键写死 60°；飞镖自己那几个锚点（`tip`、
   两条尾）还没有。四条边框与 `borderrotate=` 本身都有了。
