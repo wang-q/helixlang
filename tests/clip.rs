@@ -384,3 +384,31 @@ fn ink_after_a_clip_group_uses_the_region_for_every_child_count() {
         close(*point, P::new(50.0, 50.0));
     }
 }
+
+#[test]
+fn ink_inside_nested_clip_groups_and_after_exit_tracks_active_regions() {
+    let fig = ok("rect (0,0) (100,100) name=outer stroke=none fill=none;
+         rect (20,20) (40,40) name=inner stroke=none fill=none;
+         group clip=outer {
+             circle (1000,0) r=10;
+             point (ink.center) name=inside;
+             group clip=inner {
+                 circle (-1000,0) r=10;
+                 point (ink.center) name=nested;
+             }
+             point (ink.center) name=restored;
+         }
+         circle (200,50) r=10 stroke=none fill=accent;
+         point (ink.center) name=after;");
+    for (name, expected) in [
+        ("inside", P::new(50.0, 50.0)),
+        ("nested", P::new(50.0, 50.0)),
+        ("restored", P::new(50.0, 50.0)),
+        ("after", P::new(105.0, 50.0)),
+    ] {
+        let Some(helixlang::Place::Point(point)) = fig.names.get(name) else {
+            panic!("没有坐标 {name}");
+        };
+        close(*point, expected);
+    }
+}

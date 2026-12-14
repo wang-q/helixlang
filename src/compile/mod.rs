@@ -273,10 +273,9 @@ struct Compiler {
     ink_wanted: bool,
     /// Where `trim left=` / `trim right=` cut that frame.
     trim: Trim,
-    /// Every `clip (名字)` still open: the item to fold everything written after
-    /// it into, and how many items had been written when it was read. Closed
-    /// once the last statement is in, because what a window holds is not known
-    /// until then.
+    /// Open top-level and group clips: their starting item index and region.
+    /// Group clips close when their body ends; top-level clips close after the
+    /// last statement. The outermost entry also determines pending ink bounds.
     clips: Vec<(usize, Item)>,
     /// Where the pieces of a `paths` block collect while the block is being
     /// built. Set exactly while a statement inside one is being read: those
@@ -1059,13 +1058,16 @@ impl Compiler {
                     return;
                 }
                 let start = self.items.len();
-                if clip.is_some() {
+                let clipped = clip.is_some();
+                if let Some(region) = clip {
+                    self.clips.push((start, region));
                     // What the region hides cannot be walked to: the end of a
                     // path inside it may be outside the hole.
                     self.carry = None;
                 }
                 self.emit_all(body, composed, font);
-                if let Some(region) = clip {
+                if clipped {
+                    let (_, region) = self.clips.pop().expect("active group clip");
                     let held = self.items.split_off(start);
                     self.items.push(Item::Clip {
                         region: Box::new(region),

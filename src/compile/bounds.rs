@@ -583,9 +583,9 @@ impl Compiler {
     /// Takes in the items written since the last statement, so `(ink.方位)` has
     /// a box to answer with.
     ///
-    /// A statement at a time rather than a scan per coordinate: every item is
-    /// measured once, and a figure that never says `ink` pays only for a walk
-    /// through the items it was already holding. What a statement draws itself
+    /// Updated once per statement rather than per coordinate. Pending clips
+    /// measure the prefix and outer region; otherwise new items extend the
+    /// cached bounds. What a statement draws itself
     /// is not part of its own answer, which is why this runs before the
     /// statement rather than after it.
     pub(super) fn grow_ink(&mut self, font: &Font) {
@@ -593,7 +593,7 @@ impl Compiler {
             return;
         }
         if let Some((at, region)) = self.clips.first() {
-            // Pending top-level clips have not yet been folded into items.
+            // Pending clips have not yet been folded into items.
             // Only the prefix and the outer region contribute to the bounds.
             self.ink = None;
             for b in self.items[..*at]

@@ -151,7 +151,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/HELIXLANG.md",
-   "line": 1566,
+   "line": 1567,
    "lock": "spec",
    "statements": [
     "circle"
@@ -175,7 +175,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1474,
+   "line": 1475,
    "lock": "spec",
    "statements": [
     "style",
@@ -221,7 +221,7 @@
    "file": "templates/19-clip.hxs",
    "covers": "clip",
    "source": "docs/topics/paths.md",
-   "line": 1566,
+   "line": 1569,
    "lock": "golden",
    "statements": [
     "rect",
@@ -262,7 +262,7 @@
    "file": "templates/22-bbox.hxs",
    "covers": "bbox",
    "source": "docs/topics/paths.md",
-   "line": 1701,
+   "line": 1704,
    "lock": "golden",
    "statements": [
     "bbox",
