@@ -56,11 +56,7 @@ const SUPPORT_LIFT_EM: f32 = 0.45;
 /// Gap between the parent's vertical and a support value, in pixels.
 const SUPPORT_INSET: f32 = 4.0;
 
-/// Lengths below this are treated as zero when deciding whether enough of the
-/// tree carries lengths to be drawn as a phylogram.
-const ZERO_LENGTH: f32 = 1e-6;
-
-/// Lays a tree out with its root at the origin, tips centred on `y = 0`.
+/// Lays a tree out with its root at `x = 0`, tips centred on `y = 0`.
 ///
 /// The caller offsets the result; nothing here knows about the window, the
 /// theme, or the figure it will end up in.
@@ -74,7 +70,7 @@ pub fn draw(root: &Node, opt: &Options) -> Vec<Item> {
     let levels = nodes.iter().map(|n| n.level).max().unwrap_or(0);
     // A tree whose lengths are all zero has nothing to scale: draw it as a
     // cladogram rather than stacking every node on the root.
-    let scaled = opt.mode == Mode::Phylogram && reach > ZERO_LENGTH;
+    let scaled = opt.mode == Mode::Phylogram && reach > 0.0;
     for node in &mut nodes {
         node.x = if scaled {
             node.cum / reach * opt.depth

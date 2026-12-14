@@ -1711,9 +1711,8 @@ impl Compiler {
             support,
             branch: style,
         };
-        // The layout works around the root at the origin; `place` puts
-        // that origin where the statement said, and carries the group's
-        // rotation and scale along with it.
+        // The layout starts at root x = 0, with tips centered on y = 0.
+        // `place` maps that origin and carries the group's transform.
         let origin = self.point(at, xf, line);
         let place = Xf {
             tx: origin.x,

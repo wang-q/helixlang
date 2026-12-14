@@ -147,7 +147,7 @@ fn a_cladogram_gives_every_level_the_same_width() {
 }
 
 #[test]
-fn a_tree_with_no_lengths_is_drawn_as_a_cladogram_rather_than_collapsed() {
+fn a_tree_with_zero_lengths_is_drawn_as_a_cladogram_rather_than_collapsed() {
     let root = newick::parse("((A:0,B:0):0,(C:0,D:0):0);").expect("parses");
     let items = tree::draw(&root, &opt(Mode::Phylogram));
     let xs: Vec<f32> = items
@@ -374,4 +374,31 @@ fn an_anchor_west_label_is_the_only_thing_a_tip_draws() {
         })
         .collect();
     assert!(anchors.iter().all(|a| *a == Anchor::West));
+}
+
+#[test]
+fn positive_branch_lengths_keep_their_ratios_at_small_scales() {
+    let normal = newick::parse("((A:1,B:2):3,C:1);").unwrap();
+    let normal = tree::draw(&normal, &opt(Mode::Phylogram));
+    for exponent in [8, 30] {
+        let small = newick::parse(&format!(
+            "((A:1e-{exponent},B:2e-{exponent}):3e-{exponent},C:1e-{exponent});"
+        ))
+        .unwrap();
+        let small = tree::draw(&small, &opt(Mode::Phylogram));
+        assert_eq!(normal.len(), small.len());
+        for (expected, actual) in normal.iter().zip(&small) {
+            let points = |item: &Item| match item {
+                Item::Line { pts, .. } => pts.clone(),
+                Item::Text { pos, .. } => vec![*pos],
+                _ => panic!("unexpected tree item"),
+            };
+            for (a, b) in points(expected).iter().zip(points(actual)) {
+                assert!(
+                    (a.x - b.x).abs() < 1e-3 && (a.y - b.y).abs() < 1e-3,
+                    "1e-{exponent}: {a:?} != {b:?}"
+                );
+            }
+        }
+    }
 }
