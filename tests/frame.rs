@@ -157,6 +157,8 @@ fn a_trim_that_leaves_nothing_is_refused() {
     assert!(msg.contains("把整张图裁没了"), "{msg}");
     let msg = err("bbox (0, 0) (100, 100);\ntrim left=80 right=20;");
     assert!(msg.contains("把整张图裁没了"), "{msg}");
+    let msg = err("bbox (0, 0) (100, 100);\ntrim left=50 right=50;");
+    assert!(msg.contains("把整张图裁没了"), "零宽的纸张也要拒绝：{msg}");
 }
 
 #[test]

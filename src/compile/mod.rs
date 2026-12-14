@@ -1299,12 +1299,13 @@ impl Compiler {
         if let Some(r) = self.trim.right {
             b.max.x = b.max.x.min(r);
         }
-        if b.min.x > b.max.x {
+        if (self.trim.left.is_some() || self.trim.right.is_some()) && b.min.x >= b.max.x
+        {
             self.diags.push(Diag {
                 line: self.trim.line,
                 col: 1,
                 msg: format!(
-                    "`trim` 把整张图裁没了：左沿停在 {}，右沿停在 {}，后者落在前者左边",
+                    "`trim` 把整张图裁没了：左沿停在 {}，右沿停在 {}，右沿落在左沿左边或与它重合",
                     b.min.x, b.max.x
                 ),
             });
