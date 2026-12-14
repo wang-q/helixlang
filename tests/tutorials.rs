@@ -43,8 +43,24 @@ fn stems(extension: &str) -> Vec<PathBuf> {
 fn every_figure_has_its_prose() {
     let prose = stems("md");
     let figures = stems("hxs");
+    let previews = stems("png");
     assert!(!figures.is_empty(), "docs/tutorials/ 里一篇都没有");
-    for stem in stems("png") {
+    for stem in &prose {
+        if stem == "README" {
+            continue;
+        }
+        assert!(
+            figures.contains(stem),
+            "{} 有教程说明，却没有同名的 .hxs",
+            stem.display()
+        );
+        assert!(
+            previews.contains(stem),
+            "{} 有教程说明，却没有同名的 .png",
+            stem.display()
+        );
+    }
+    for stem in previews {
         assert!(
             prose.contains(&stem),
             "{} 有预览图，却没有同名的 .md",
