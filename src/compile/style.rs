@@ -1223,12 +1223,13 @@ impl Compiler {
         if depth > 8 {
             return None;
         }
-        keys.iter().find_map(|k| match (k.name.as_str(), &k.value) {
-            ("style", Some(Value::Ident(style))) => self
+        let style = keys.iter().find(|key| key.name == "style")?;
+        match &style.value {
+            Some(Value::Ident(style)) => self
                 .lookup_style(style)
                 .and_then(|def| self.key_in(def, name, depth + 1)),
             _ => None,
-        })
+        }
     }
 
     /// How wide each line of a block is, in pixels.

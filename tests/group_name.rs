@@ -258,3 +258,19 @@ fn name_wants_a_word() {
     let msg = err("group name=3 { rect (0, 0) (40, 20) stroke=text; }");
     assert!(msg.contains("`name=` 后面要一个标识"), "{msg}");
 }
+
+#[test]
+fn ignored_duplicate_styles_do_not_transform_forward_names() {
+    let prefix = "style first=rotate=0; style ignored=at=(100,40) scale=2;
+        line (r.center) (50,50);";
+    let single = ok(&format!(
+        "{prefix} group style=first {{ rect (0,0) (20,10) name=r; }}"
+    ));
+    let duplicate = ok(&format!(
+        "{prefix} group style=first style=ignored {{ rect (0,0) (20,10) name=r; }}"
+    ));
+    assert_eq!(
+        helixlang::svg::to_svg(&single),
+        helixlang::svg::to_svg(&duplicate)
+    );
+}
