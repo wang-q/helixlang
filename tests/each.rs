@@ -226,3 +226,18 @@ fn let_definitions_belong_to_each_copy() {
         err("each $x in (10) { let y=15; circle ($x,$y) r=2; } circle (0,$y) r=2;");
     assert!(msg.contains("没有给 `$` 变量 `y` 定值"), "{msg}");
 }
+
+#[test]
+fn errors_in_each_copies_keep_source_lines_and_expansion_order() {
+    let source = "each $x in (1, 2) {\n\
+                     circle ($missing_a,0) r=1;\n\
+                     circle ($missing_b,0) r=1;\n\
+                   }\n\
+                   let later = $missing_tail;";
+    let diagnostics = helixlang::compile(source).expect_err("循环体与后续语句都有错");
+    let lines: Vec<_> = diagnostics.iter().map(|diag| diag.line).collect();
+    assert_eq!(lines, [2, 3, 2, 3, 5], "{diagnostics:?}");
+    assert!(diagnostics[0].msg.contains("missing_a"));
+    assert!(diagnostics[1].msg.contains("missing_b"));
+    assert!(diagnostics[4].msg.contains("missing_tail"));
+}
