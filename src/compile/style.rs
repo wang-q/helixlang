@@ -1009,7 +1009,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     let mut bad = false;
     if let Some(k) = &scale_key {
         match k.value {
-            Some(Value::Num(n)) if n > 0.0 => scale = Some(n as f32),
+            Some(Value::Num(n)) if (n as f32) > 0.0 => scale = Some(n as f32),
             Some(Value::Num(_)) => {
                 diags.push(Diag {
                     line: k.line,

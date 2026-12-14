@@ -636,7 +636,7 @@ pub(super) fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Optio
     let textwidth = match keys.take("textwidth") {
         None => None,
         Some(k) => match k.value {
-            Some(Value::Num(n)) if n > 0.0 => Some(n as f32),
+            Some(Value::Num(n)) if (n as f32) > 0.0 => Some(n as f32),
             Some(Value::Num(_)) => {
                 note.push(Diag {
                     line: k.line,

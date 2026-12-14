@@ -77,7 +77,7 @@ impl Keys {
     pub(super) fn size(&mut self, name: &str, diags: &mut Vec<Diag>) -> Option<f32> {
         let k = self.take(name)?;
         match k.value {
-            Some(Value::Num(n)) if n > 0.0 && n.is_finite() => Some(n as f32),
+            Some(Value::Num(n)) if n.is_finite() && (n as f32) > 0.0 => Some(n as f32),
             Some(Value::Num(n)) => {
                 diags.push(Diag {
                     line: k.line,

@@ -247,12 +247,17 @@ fn a_run_of_text_casts_nothing() {
 /// 影子的两个键各有各的错法。
 #[test]
 fn the_two_keys_say_what_they_want() {
+    let tiny = format!("0.{}1", "0".repeat(100));
     let msg = message("circle (0, 0) r=40 shadowscale=1.2 stroke=text;");
     assert!(msg.contains("要有 `shadow`"), "{msg}");
     let msg = message("circle (0, 0) r=40 shadow=1.05 stroke=text;");
     assert!(msg.contains("裸标志"), "{msg}");
     let msg = message("circle (0, 0) r=40 shadow shadowscale=0 stroke=text;");
     assert!(msg.contains("正数"), "{msg}");
+    let msg = message(&format!(
+        "circle (0, 0) r=40 shadow shadowscale={tiny} stroke=text;"
+    ));
+    assert!(msg.contains("正数"), "下溢成零的比例也必须拒绝：{msg}");
     let msg = message("circle (0, 0) r=40 shadow shadowscale=wide stroke=text;");
     assert!(msg.contains("要一个数"), "{msg}");
 }

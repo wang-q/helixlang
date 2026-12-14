@@ -22,6 +22,19 @@ fn negative_sizes_are_rejected_for_text_math_and_rows() {
 }
 
 #[test]
+fn a_positive_font_size_that_underflows_f32_is_rejected() {
+    let tiny = format!("0.{}1", "0".repeat(100));
+    let diags = compile(&format!("rect (0, 0) text=\"x\" font={tiny};"))
+        .expect_err("正数字号不能在写入 IR 时变成零");
+    assert!(
+        diags
+            .iter()
+            .any(|diag| diag.msg.contains("`font=` 要一个正数")),
+        "{diags:?}"
+    );
+}
+
+#[test]
 fn zero_sizes_remain_valid_for_text_math_and_rows() {
     for source in [
         "text (0, 0) \"x\" size=0;",

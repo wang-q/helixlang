@@ -167,6 +167,9 @@ fn the_width_has_to_be_positive_and_text_only() {
     assert!(msg.contains("`textwidth=` 只管 `text=`"), "{msg}");
     let msg = err("rect (0, 0) textwidth=wide text=\"x\";");
     assert!(msg.contains("`textwidth=` 要一个数"), "{msg}");
+    let tiny = format!("0.{}1", "0".repeat(100));
+    let msg = err(&format!("rect (0, 0) textwidth={tiny} text=\"x\";"));
+    assert!(msg.contains("`textwidth=` 要一个正数"), "{msg}");
 }
 
 /// 一条真实的图：同一个句子三种列宽，框跟着列宽走。
