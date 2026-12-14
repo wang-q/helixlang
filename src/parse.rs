@@ -644,7 +644,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `group [at=… rotate=… scale=… clip=… name=…] { … }`
+    /// `group [style=… at=… rotate=… scale=… clip=… name=…] { … }`
     Group {
         /// Options.
         keys: Vec<Key>,
@@ -1544,7 +1544,7 @@ impl Parser {
                         return Err(Diag {
                             line: tok.line,
                             col: tok.col,
-                            msg: "`group` 后面只接 `at=` `rotate=` `scale=` `clip=` `name=` 和 `{`"
+                            msg: "`group` 后面只接 `style=` `at=` `rotate=` `scale=` `clip=` `name=` 和 `{`"
                                 .to_string(),
                         });
                     }

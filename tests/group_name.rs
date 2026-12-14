@@ -273,6 +273,12 @@ fn name_wants_a_word() {
 }
 
 #[test]
+fn a_group_syntax_error_lists_style_as_an_option() {
+    let msg = err("group (0, 0) { }");
+    assert!(msg.contains("`style=`"), "{msg}");
+}
+
+#[test]
 fn ignored_duplicate_styles_do_not_transform_forward_names() {
     let prefix = "style first=rotate=0; style ignored=at=(100,40) scale=2;
         line (r.center) (50,50);";
