@@ -1146,9 +1146,10 @@ fn a_text_slot_prints_a_quantity_the_way_the_library_prints_it() {
          text (0, 90) 2000000000 format=bases;\n\
          text (0, 100) -1234567 format=si;\n\
          text (0, 110) -1500000000000 format=bases;\n\
-         text (0, 120) 6 format=plain;\n\
-         text (0, 130) 32.5 format=plain;\n\
-         text (0, 140) 0 format=plain;");
+         text (0, 120) 1000000000000000000000000000000 format=bases;\n\
+         text (0, 130) 6 format=plain;\n\
+         text (0, 140) 32.5 format=plain;\n\
+         text (0, 150) 0 format=plain;");
     let printed: Vec<&str> = fig
         .items
         .iter()
@@ -1161,8 +1162,22 @@ fn a_text_slot_prints_a_quantity_the_way_the_library_prints_it() {
     assert_eq!(
         printed,
         vec![
-            "0.05", "2e-5", "0.00336", "1.1e-6", "-0.00336", "-1.1e-6", "1.2M", "2k",
-            "1.5 Tb", "2 Gb", "-1.2M", "-1.5 Tb", "6", "32.5", "0"
+            "0.05",
+            "2e-5",
+            "0.00336",
+            "1.1e-6",
+            "-0.00336",
+            "-1.1e-6",
+            "1.2M",
+            "2k",
+            "1.5 Tb",
+            "2 Gb",
+            "-1.2M",
+            "-1.5 Tb",
+            "1000000000000000000 Tb",
+            "6",
+            "32.5",
+            "0"
         ]
     );
 }

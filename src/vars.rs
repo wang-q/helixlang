@@ -2845,7 +2845,7 @@ pub fn printed(value: f64, form: &str) -> String {
             };
             // A whole number keeps no decimal: `2 Gb`, not `2.0 Gb`.
             let text = if (scaled - scaled.round()).abs() < 1e-9 {
-                format!("{}", scaled.round() as i64)
+                format!("{:.0}", scaled.round())
             } else {
                 format!("{scaled:.1}")
             };
