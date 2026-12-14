@@ -8,9 +8,11 @@ SVG declares for itself. `preview.py` collects many of them onto one page;
 
 from __future__ import annotations
 
+import math
 import re
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,14 +42,26 @@ def read(path: Path) -> str:
 
 
 def canvas(svg: str) -> tuple[float, float]:
-    """The figure's width and height, from its own attributes."""
-    m = re.search(r'\bwidth="([\d.]+)"\s+height="([\d.]+)"', svg)
-    if m:
-        return float(m.group(1)), float(m.group(2))
-    m = re.search(r'viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"', svg)
-    if m:
-        return float(m.group(1)), float(m.group(2))
-    return 240.0, 180.0
+    """Read finite positive dimensions from the SVG root, never its children."""
+    try:
+        root = ET.fromstring(svg)
+    except ET.ParseError as error:
+        raise SystemExit(f"SVG 格式错误：{error}") from error
+    if root.tag not in ("svg", "{http://www.w3.org/2000/svg}svg"):
+        raise SystemExit("根元素不是 SVG")
+    try:
+        w, h = float(root.get("width", "")), float(root.get("height", ""))
+    except ValueError:
+        try:
+            box = [float(value) for value in re.split(r"[\s,]+", root.get("viewBox", "").strip())]
+        except ValueError as error:
+            raise SystemExit("SVG 根元素没有有效的 width/height 或 viewBox") from error
+        if len(box) != 4 or not all(math.isfinite(value) for value in box):
+            raise SystemExit("SVG 的 viewBox 要四个有限数")
+        w, h = box[2:]
+    if not all(math.isfinite(value) and value > 0 for value in (w, h)):
+        raise SystemExit("SVG 的宽高要有限正数")
+    return w, h
 
 
 def hxs_binary() -> Path | None:
