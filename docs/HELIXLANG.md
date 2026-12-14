@@ -2924,7 +2924,8 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   目标也参与比较。
 - 批量里某个输入读取、编译或写出失败时，其余照常处理，退出码非零。编译诊断使用 `输入名:行:列`，
   PDF 写出错误带输入名，文件读写错误给出相关路径。这条与 `-s` 只配一个输入、`-o *.html -H` 出一页，
-  都由 `tests/cli.rs` 跑真二进制验证；`src/bin/hxs.rs` 的单测检查输出路径推导与规范化。
+  都由 `tests/cli.rs` 跑真二进制验证；`src/bin/hxs.rs` 的单测检查输出路径推导与规范化。输出冲突
+  在读取输入前预检；每张图先检查所有数据文件名是否重名，再读取表内容。
 - 基准文件就是它自己的输出：`hxs figures/tree.hxs -o tests/golden/tree.svg` 出基准，
   `cargo test -p helixlang` 比对。五张样例分工写在 `tests/golden.rs` 顶上（`tree` 管布局、
   `primer` 管写出端、`bars` 管数据框与 `grid`、`callout` 管注释线与圆角、`coverage` 管数据：

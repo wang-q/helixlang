@@ -203,8 +203,8 @@ fn read_face(path: &Path) -> Result<Font, String> {
 
 /// Every `--data` table, read into the name its file gives it.
 ///
-/// Read for each input by `one`, before compiling that input. A batch loads
-/// the tables again for each figure.
+/// Read for each input by `one`, before compiling that input. All names are
+/// checked for collisions before any table content is read.
 ///
 /// This is the whole of what the command line does with data. The library keeps
 /// its one signature — source plus variables — so `compile_with` stays a
@@ -212,14 +212,21 @@ fn read_face(path: &Path) -> Result<Font, String> {
 /// not go through a file at all.
 fn tables(cli: &Cli) -> Result<Vars, String> {
     let mut vars = Vars::new();
-    for path in &cli.data {
-        let name = table_name(path)?;
-        if vars.contains_key(&name) {
+    let names = cli
+        .data
+        .iter()
+        .map(|path| table_name(path))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut seen = BTreeSet::new();
+    for (path, name) in cli.data.iter().zip(&names) {
+        if !seen.insert(name) {
             return Err(format!(
                 "{}: 表名 `{name}` 前面已经用过（一张图里一个名字只能是一张表）",
                 path.display()
             ));
         }
+    }
+    for (path, name) in cli.data.iter().zip(names) {
         let text =
             fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let table = helixlang::table::read(&text)

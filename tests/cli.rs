@@ -300,6 +300,40 @@ fn two_files_with_one_stem_are_refused() {
         String::from_utf8_lossy(&out.stderr).contains("只能是一张表"),
         "{out:?}"
     );
+    assert!(!dir.join("fig.svg").exists(), "数据预检失败时不输出图");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn table_name_collisions_are_reported_before_either_table_is_read() {
+    let dir = scratch("duplicate-table-before-read");
+    fs::write(dir.join("a.tsv"), "malformed header\n").unwrap();
+    fs::write(dir.join("a.txt"), "also malformed\n").unwrap();
+    fs::write(dir.join("fig.hxs"), GOOD).unwrap();
+    let out = run(&dir, &["fig.hxs", "--data", "a.tsv", "--data", "a.txt"]);
+    assert!(!out.status.success());
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("只能是一张表"), "{stderr}");
+    assert!(!stderr.contains("表头"), "先检查重名，再读表：{stderr}");
+    assert!(!dir.join("fig.svg").exists());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn output_collision_preflight_precedes_missing_inputs() {
+    let dir = scratch("output-preflight-order");
+    fs::create_dir_all(dir.join("one")).unwrap();
+    fs::create_dir_all(dir.join("missing")).unwrap();
+    fs::write(dir.join("one/fig.hxs"), GOOD).unwrap();
+    let out = run(&dir, &["one/fig.hxs", "missing/fig.hxs", "-o", "out"]);
+    assert!(!out.status.success());
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("输出路径重复"), "{stderr}");
+    assert!(
+        !stderr.contains("missing.hxs"),
+        "路径预检先于读取：{stderr}"
+    );
+    assert!(!dir.join("out/fig.svg").exists());
     let _ = fs::remove_dir_all(&dir);
 }
 
