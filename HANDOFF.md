@@ -2,6 +2,6 @@
 
 截至 2026-12-14。文档与代码一致性审核仍在进行。
 
-本轮继续核对教程抽取与配对、skill/WASM 覆盖说明、README 的目录和测试命令、CI 工作流及图库生成。README 所列 Python 测试 11 项通过，图库 `--check` 通过；skill 与 gallery 中的 WASM 哈希一致。未发现新增偏差。
+本轮核对了规范语法表、CLI 帮助、代码模块分工与源码行数。修正 `docs/DESIGN.md` 中 `vars.rs`、`ir.rs`、`tips.rs` 的过期行数；归档台账中的旧数字保留为历史记录。
 
-下一轮继续逐项检查用户文档中的语法、工具参数和架构说明，审核尚未完成。
+验证：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test` 通过。下一轮继续查规范键表的适用语句、取值与默认值。
