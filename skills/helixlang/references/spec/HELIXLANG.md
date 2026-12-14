@@ -2931,7 +2931,7 @@ tree.hxs:16:1   公式排版失败：不许在公式里用 `\Huge`，它改的�
 | 写出端 | IR → SVG：公式无嵌套视口或 `id`、公式定位、线帽与连接、填充规则、弧方向、空格保留 | `tests/svg.rs` |
 | 金样 | 与入库文件**逐字节**比对；`figures/` 与 `golden/` 两个集合必须相等，`.tsv` 不算样张 | `tests/golden.rs` + `tests/golden/*.svg` |
 | 题目页 | `docs/topics/*.md` 里每个 `hxs` 块与它下面那张图逐字节相等；缺图、缺代码、重名都报；`HXS_FILL=1` 重出 | `tests/topics.rs` |
-| 教程 | 每篇的 `.hxs` 编得过，`.hxs` / `.png` 旁边有同名的 `.md` | `tests/tutorials.rs` |
+| 教程 | 每篇的 `.hxs` 编得过，`.hxs` / `.png` 旁边有同名的 `.md`，PNG 尺寸与编译后的画布一致 | `tests/tutorials.rs` |
 | 表与命令行 | TSV → `Var::Records` 的类型、字段数、BOM、注释行；`-o` 是文件还是目录、批量里一个失败不影响其余、`-s` 只配一个输入 | `tests/data.rs`、`tests/cli.rs` 与 `src/bin/hxs.rs` 的 `tests` |
 | 视觉 | 画出来像不像 | `hxs` 出 HTML，浏览器里人工看 |
 
