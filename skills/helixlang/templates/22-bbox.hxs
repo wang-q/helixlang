@@ -1,4 +1,4 @@
-// 出处：docs/topics/paths.md:1707（图 page）
+// 出处：docs/topics/paths.md:1709（图 page）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 bbox (0, 0) (240, 140);
 rect (0, 0) (240, 140) fill=bg stroke=none;

@@ -2,6 +2,6 @@
 
 文档与代码一致性审核仍在进行。
 
-本轮补明 `min=`、`minw=`、`minh=` 只用于文字撑开的形状，不能与 `size=`、`r=` 或 `fit` 同写；键表、节点主题页与技能规范副本已同步。新增矩形、圆和 fit 冲突测试。`cargo fmt`、`cargo clippy --all-targets`、`cargo test`、技能提取检查与自检均通过。
+本轮发现 `double=none` 可关闭双线并保留单线，但键表与路径主题页未说明；两处已补齐。`tests/dsl.rs` 已覆盖该行为。`cargo fmt`、`cargo clippy --all-targets`、`cargo test`、技能提取检查与自检均通过。
 
-下一轮继续逐项核对键表中形状尺寸相关键的适用对象、边界和冲突条件。
+下一轮继续审核线条样式键的范围、默认值和组合条件。

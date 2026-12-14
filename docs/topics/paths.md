@@ -1166,6 +1166,8 @@ text (128, 9) "loosely-dash-dot-dot" size=8;
 是两条平行线；边框取背景色、芯取字色是一条带边的线，它压在别的线上时，别的线会在它两侧
 断开一段。
 
+写 `double=none` 会关闭双线，保留单道 `stroke=`。
+
 ```hxs
 rect (0, 0) (240, 90) fill=bg;
 circle (57, 45) r=32 width=3 double=bg stroke=text;
