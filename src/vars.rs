@@ -2793,22 +2793,27 @@ pub fn printed(value: f64, form: &str) -> String {
             }
         }
         "sci" => {
-            if !value.is_finite() || value <= 0.0 {
+            if !value.is_finite() {
                 return "0".to_owned();
             }
-            let exponent = value.log10().floor() as i32;
+            if value == 0.0 {
+                return "0".to_owned();
+            }
+            let magnitude = value.abs();
+            let sign = if value.is_sign_negative() { "-" } else { "" };
+            let exponent = magnitude.log10().floor() as i32;
             if (-3..=2).contains(&exponent) {
                 let places = (2 - exponent).max(0) as usize;
-                let mut text = format!("{value:.places$}");
+                let mut text = format!("{magnitude:.places$}");
                 while text.ends_with('0') {
                     text.pop();
                 }
                 if text.ends_with('.') {
                     text.pop();
                 }
-                text
+                format!("{sign}{text}")
             } else {
-                format!("{:.1}e{exponent}", value / 10f64.powi(exponent))
+                format!("{sign}{:.1}e{exponent}", magnitude / 10f64.powi(exponent))
             }
         }
         "si" => {
