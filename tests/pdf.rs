@@ -327,6 +327,34 @@ rect (30, 0) (50, 20) fill=accent;"#,
 }
 
 #[test]
+fn nested_clip_and_fading_restore_alpha_state_before_the_next_item() {
+    let out = bytes(
+        r#"rect (0, 0) (100, 100) name=window stroke=none fill=none;
+group clip=window {
+    rect (10, 10) (30, 30) fill=accent fading=south;
+    rect (40, 10) (60, 30) fill=warm@0.5;
+}
+rect (70, 10) (90, 30) fill=miss@0.25;"#,
+    );
+    let text = String::from_utf8_lossy(&out);
+    assert!(
+        text.contains("/SMask /None"),
+        "淡出退出与裁切组退出后都要移除遮罩：{text}"
+    );
+    let plain_alpha = text
+        .find("/ca 0.5")
+        .expect("组内普通半透明图元要恢复 fill alpha");
+    let outer_alpha = text
+        .find("/ca 0.25")
+        .expect("裁切组外普通图元要设置自己的 fill alpha");
+    assert!(
+        plain_alpha < outer_alpha,
+        "应先恢复组内状态再写组外：{text}"
+    );
+    assert!(text[plain_alpha..outer_alpha].contains("/SMask /None"));
+}
+
+#[test]
 fn a_fade_fill_gets_a_soft_mask() {
     let out = bytes(r#"rect (0, 0) (20, 20) fill=accent shadow;"#);
     let text = String::from_utf8_lossy(&out);
