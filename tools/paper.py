@@ -72,7 +72,7 @@ def print_page(html: Path, pdf: Path, exe: str | None = None) -> bool:
         capture_output=True,
         text=True,
     )
-    if pdf.exists() and pdf.stat().st_size:
+    if done.returncode == 0 and pdf.exists() and pdf.stat().st_size:
         return True
     tail = "\n".join(
         line for line in (done.stderr or "").splitlines() if "gpu" not in line.lower()

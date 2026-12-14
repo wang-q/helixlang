@@ -95,7 +95,7 @@ def render(
             "用 --engine browser，或给这台机器装字体。\n"
         )
         return False
-    if png.exists() and png.stat().st_size:
+    if done.returncode == 0 and png.exists() and png.stat().st_size:
         notes = sorted({line.strip() for line in text.splitlines() if FALLBACK in line})
         for line in notes[:4]:
             sys.stderr.write(line + "\n")

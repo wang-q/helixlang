@@ -440,6 +440,7 @@ Chinese characters in such a run stay in the upright family. Licences:
 
 ```console
 $ cargo test
+$ python -m unittest discover -s tools -p "test_*.py"
 ```
 
 `tests/golden/*.svg` and `tests/golden/pdf/*.pdf` are compared byte for byte.

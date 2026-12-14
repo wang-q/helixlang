@@ -75,7 +75,7 @@ def render(svg: str | Path, pdf: Path, exe: str | None = None) -> bool:
         said = sorted({line.strip() for line in text.splitlines() if NO_FACE in line})
         sys.stderr.write("\n".join(said[:4]) + "\n")
         return False
-    if pdf.exists() and pdf.stat().st_size:
+    if done.returncode == 0 and pdf.exists() and pdf.stat().st_size:
         for line in sorted({line.strip() for line in text.splitlines() if FALLBACK in line}):
             sys.stderr.write(line + "\n")
         return True

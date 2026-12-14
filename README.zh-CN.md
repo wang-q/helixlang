@@ -305,6 +305,7 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 
 ```console
 $ cargo test
+$ python -m unittest discover -s tools -p "test_*.py"
 ```
 
 `tests/golden/*.svg` 与 `tests/golden/pdf/*.pdf` 都逐字节比较。SVG 基线用 `hxs` 重出；PDF 基线来自 `tests/pdf.rs` 的固定图形源码。提交中说明有意改动的基线及原因。

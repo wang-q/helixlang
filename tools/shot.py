@@ -15,6 +15,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
 BROWSERS = [
@@ -58,25 +59,28 @@ def capture(
         sys.stderr.write("没找到浏览器：用 --browser 指定 chrome / msedge 的路径\n")
         return False
     png.parent.mkdir(parents=True, exist_ok=True)
-    done = subprocess.run(
-        [
-            exe,
-            "--headless=new",
-            "--disable-gpu",
-            "--hide-scrollbars",
-            f"--force-device-scale-factor={scale:g}",
-            "--virtual-time-budget=2000",
-            f"--window-size={width},{height}",
-            # Absolute: the browser writes the file from its own working
-            # directory, not from the one this script was started in.
-            f"--screenshot={png.resolve()}",
-            target.resolve().as_uri(),
-        ],
-        capture_output=True,
-        text=True,
-    )
-    if png.exists():
-        return True
+    with TemporaryDirectory(prefix="hxs-shot-", dir=png.parent) as directory:
+        rendered = Path(directory) / "image.png"
+        done = subprocess.run(
+            [
+                exe,
+                "--headless=new",
+                "--disable-gpu",
+                "--hide-scrollbars",
+                f"--force-device-scale-factor={scale:g}",
+                "--virtual-time-budget=2000",
+                f"--window-size={width},{height}",
+                # Absolute: the browser writes the file from its own working
+                # directory, not from the one this script was started in.
+                f"--screenshot={rendered.resolve()}",
+                target.resolve().as_uri(),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if done.returncode == 0 and rendered.exists() and rendered.stat().st_size:
+            rendered.replace(png)
+            return True
     # Edge sometimes refuses a profile it cannot write and says so only on
     # stderr; show that instead of a bare "failed".
     tail = "\n".join(
