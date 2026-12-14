@@ -1567,7 +1567,9 @@ impl Ctx<'_> {
             return Err("PDF 写出端：文字没有对应的字体".to_string());
         }
         let width = font_width(entry, text, size);
-        let (x0, x1) = span(pos.x, width, anchor);
+        let count = text.chars().count();
+        let target = text_length.filter(|target| count > 1 && target.is_finite());
+        let (x0, x1) = span(pos.x, target.unwrap_or(width), anchor);
         let baseline = P::new(x0, pos.y);
         let (bx, by) = self.xy(baseline)?;
         // The run turns about the middle of its own line box, the same pivot
@@ -1604,17 +1606,14 @@ impl Ctx<'_> {
         self.content.begin_text();
         self.content.set_font(Name(entry.name.as_bytes()), size);
         self.content.set_text_matrix(matrix);
-        if let Some(target) = text_length {
+        if let Some(target) = target {
             // `Tc` adds to every glyph's advance. Spreading the difference over
             // all characters would move the last glyph one gap short of the
             // target; the SVG writer's `lengthAdjust="spacing"` adjusts the
             // gaps between characters, so the divisor is one less than the
             // count. A single character has no gap to stretch.
-            let count = text.chars().count();
-            if count > 1 && target.is_finite() {
-                let spacing = (target - width) / (count - 1) as f32;
-                self.content.set_char_spacing(spacing);
-            }
+            let spacing = (target - width) / (count - 1) as f32;
+            self.content.set_char_spacing(spacing);
         }
         self.content.show(Str(&glyphs));
         if text_length.is_some() {

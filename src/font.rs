@@ -11,10 +11,10 @@
 //! Nothing is summarised up front: a lookup parses the face and asks it. Parsing
 //! is a zero-copy walk over the tables and the questions are binary searches, so
 //! a compile that measures a few thousand characters is still cheaper than a
-//! shaper. What is *not* here is kerning: widths are the sum of advances, while
-//! both renderers shape and kern, so a run comes out a hair narrower than the
-//! sum. The error is a few thousandths of an em per pair; carrying a shaper to
-//! close it would be a much larger thing to maintain than the error is worth.
+//! shaper. Widths are the sum of advances, without kerning. The native PDF
+//! writer uses those advances too; SVG text is shaped by the viewer, so its
+//! natural width can differ. Multi-run labels carry `textLength` to preserve
+//! the widths used to position subsequent runs.
 //!
 //! A character the face has no glyph for is not an error. ASCII falls back to
 //! `ASCII_ADVANCE`, everything else to one em — the rule that holds for the

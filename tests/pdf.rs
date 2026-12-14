@@ -97,50 +97,58 @@ fn a_turned_run_lands_where_the_svg_puts_it() {
     // used to turn the frame at the baseline origin and then add that origin
     // again, which moved a turned run by `(I - R)b`; the pivot also took the
     // figure font's box for every face.
-    for src in [
-        r#"text (30, 30) "abc" size=10 rotate=30;"#,
-        r#"text (30, 30) "abc" size=10 rotate=30 face=mono;"#,
-        r#"text (30, 30) "abc" size=10 rotate=30 face=serif;"#,
-    ] {
-        let figure = figure(src);
-        let out = pdf::to_pdf(&figure).expect("PDF 应当能写出");
-        let text = String::from_utf8_lossy(&out);
-        let end = text.find(" Tm").expect("文字要有 Tm");
-        let bt = text[..end].rfind("BT").expect("文字要有 BT") + 2;
-        let nums: Vec<f32> = text[bt..end]
-            .split_whitespace()
-            .filter_map(|v| v.parse().ok())
-            .collect();
-        let tm = &nums[nums.len() - 6..];
+    for target in [None, Some(120.0)] {
+        for src in [
+            r#"text (30, 30) "abc" size=10 rotate=30;"#,
+            r#"text (30, 30) "abc" size=10 rotate=30 face=mono;"#,
+            r#"text (30, 30) "abc" size=10 rotate=30 face=serif;"#,
+        ] {
+            let mut figure = figure(src);
+            if let Item::Text { text_length, .. } = &mut figure.items[0] {
+                *text_length = target;
+            }
+            let out = pdf::to_pdf(&figure).expect("PDF 应当能写出");
+            let text = String::from_utf8_lossy(&out);
+            let end = text.find(" Tm").expect("文字要有 Tm");
+            let bt = text[..end].rfind("BT").expect("文字要有 BT") + 2;
+            let nums: Vec<f32> = text[bt..end]
+                .split_whitespace()
+                .filter_map(|v| v.parse().ok())
+                .collect();
+            let tm = &nums[nums.len() - 6..];
 
-        let svg = helixlang::svg::to_svg(&figure);
-        let line = svg
-            .lines()
-            .find(|line| line.starts_with("<text"))
-            .expect("SVG 里要有一行字");
-        let (x, y) = (attr(line, "x"), attr(line, "y"));
-        let turn = line.find("rotate(").expect("SVG 要写 rotate") + "rotate(".len();
-        let rest = &line[turn..];
-        let close = rest.find(')').expect("rotate 要收尾");
-        let v: Vec<f32> = rest[..close]
-            .split_whitespace()
-            .map(|v| v.parse().expect("rotate 里是数"))
-            .collect();
-        let (angle, cx, cy) = (v[0], v[1], v[2]);
-        let rad = angle.to_radians();
-        let (dx, dy) = (x - cx, y - cy);
-        let (sx, sy) = (
-            cx + dx * rad.cos() - dy * rad.sin(),
-            cy + dx * rad.sin() + dy * rad.cos(),
-        );
-        assert!(
-            (tm[4] - sx).abs() < 0.05 && (tm[5] + sy).abs() < 0.05,
-            "{src}: PDF 的起点 ({}, {})，SVG 算出来 ({}, {})",
-            tm[4],
-            tm[5],
-            sx,
-            -sy
-        );
+            let svg = helixlang::svg::to_svg(&figure);
+            let line = svg
+                .lines()
+                .find(|line| line.starts_with("<text"))
+                .expect("SVG 里要有一行字");
+            let (x, y) = (attr(line, "x"), attr(line, "y"));
+            let turn = line.find("rotate(").expect("SVG 要写 rotate") + "rotate(".len();
+            let rest = &line[turn..];
+            let close = rest.find(')').expect("rotate 要收尾");
+            let v: Vec<f32> = rest[..close]
+                .split_whitespace()
+                .map(|v| v.parse().expect("rotate 里是数"))
+                .collect();
+            let (angle, cx, cy) = (v[0], v[1], v[2]);
+            if let Some(width) = target {
+                assert!((cx - x - width / 2.0).abs() < 1e-3, "{line}");
+            }
+            let rad = angle.to_radians();
+            let (dx, dy) = (x - cx, y - cy);
+            let (sx, sy) = (
+                cx + dx * rad.cos() - dy * rad.sin(),
+                cy + dx * rad.sin() + dy * rad.cos(),
+            );
+            assert!(
+                (tm[4] - sx).abs() < 0.05 && (tm[5] + sy).abs() < 0.05,
+                "{src}: PDF 的起点 ({}, {})，SVG 算出来 ({}, {})",
+                tm[4],
+                tm[5],
+                sx,
+                -sy
+            );
+        }
     }
 }
 
@@ -500,4 +508,27 @@ fn compound_shadows_preserve_evenodd_holes() {
             .count(),
         2
     );
+}
+
+#[test]
+fn text_length_keeps_the_written_anchor_when_spacing_changes() {
+    for (anchor, start) in [("base_west", 150.0), ("base", 90.0), ("base_east", 30.0)] {
+        let mut fig = figure(&format!(
+            "bbox (0,0) (300,200); text (150,100) \"Hello\" size=12 anchor={anchor};"
+        ));
+        let Item::Text { text_length, .. } = &mut fig.items[0] else {
+            panic!("没有文字");
+        };
+        *text_length = Some(120.0);
+        let out = pdf::to_pdf(&fig).unwrap();
+        let text = String::from_utf8_lossy(&out);
+        let end = text.find(" Tm").unwrap();
+        let begin = text[..end].rfind("BT").unwrap() + 2;
+        let nums: Vec<f32> = text[begin..end]
+            .split_whitespace()
+            .filter_map(|v| v.parse().ok())
+            .collect();
+        let x = nums[nums.len() - 2];
+        assert!((x - start).abs() < 1e-3, "{anchor}: {x} != {start}");
+    }
 }

@@ -396,7 +396,9 @@ fn write_ink(
             let turn = if *rotate == 0.0 {
                 String::new()
             } else {
-                let w = face.width(font, *cut, text, *size);
+                let w = text_length
+                    .filter(|_| text.chars().count() > 1)
+                    .unwrap_or_else(|| face.width(font, *cut, text, *size));
                 let (x0, x1) = span(pos.x, w, *anchor);
                 format!(
                     " transform=\"rotate({} {} {})\"",
