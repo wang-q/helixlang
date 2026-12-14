@@ -54,7 +54,7 @@
 | 声明新形状 | `\pgfdeclareshape`，背景/前景路径与钩子（`modules/pgfmoduleshapes.code.tex:757`） | 没有形状声明，只有 draw 函数 | 没有（`HELIXLANG.md` §2.2 的语句表里没有它） |
 | 锚点 | 三套 `savedanchor`/`anchor`/`anchorborder`（`modules/pgfmoduleshapes.code.tex:452`、`:512`） | 命名锚点、边界锚点、路径锚点（`ref/cetz-0.5.3/docs/basics/anchors.mdx:33-62`） | 方位、角度、外沿（`HELIXLANG.md` §2.2） |
 | 形状由字撑开 | 宽高取排好的盒子（`modules/pgfmoduleshapes.code.tex:851-854`） | `std.measure`（`ref/cetz-0.5.3/src/draw/shapes.typ:1082`） | `02-shapes.md` 的「形状由字撑开」 |
-| `fit` | fit 库（`frontendlayer/tikz/libraries/tikzlibraryfit.code.tex:22`） | `rect-around`（`ref/cetz-0.5.3/src/draw/shapes.typ:2168`） | `rect fit`、`circle fit`（`HELIXLANG.md` §2.2） |
+| `fit` | fit 库（`frontendlayer/tikz/libraries/tikzlibraryfit.code.tex:22`） | `rect-around`（`ref/cetz-0.5.3/src/draw/shapes.typ:2168`） | `rect fit`、`circle fit`、`ellipse fit`（`HELIXLANG.md` §2.2） |
 | 相对放置 | positioning 库（`frontendlayer/tikz/libraries/tikzlibrarypositioning.code.tex:13`） | 靠 `anchor:` 参数 | `(名字 below 60)`（`DESIGN.md`） |
 | matrix | matrix 库（`frontendlayer/tikz/libraries/tikzlibrarymatrix.code.tex:15`） | 没有节点矩阵；`ref/cetz-0.5.3/src/matrix.typ:83` 只是变换用的矩阵乘法 | 没有 |
 | chains | chains 库（`frontendlayer/tikz/libraries/tikzlibrarychains.code.tex:14`） | 没有 | 没有，换成一排坐标 |
@@ -100,7 +100,7 @@
 | --- | --- | --- | --- |
 | 装饰器 | `\pgfdeclaredecoration` 加状态机，沿路径走（`modules/pgfmoduledecorations.code.tex:34`、`:69-90`） | decorations 库四种路径装饰与 brace（`ref/cetz-0.5.3/src/lib/decorations/path.typ:11-71`） | `zigzag`、`wave`、`brace` 三条具名，通用状态机没有（`DESIGN.md`） |
 | 图案 | patterns 两类与 `patterns.meta`（`basiclayer/pgfcorepatterns.code.tex:55`） | 没有 | 五块瓦片挂在图的原点上（`04-ink.md` 的「图案」） |
-| 渐变 | shadings 三类（`basiclayer/pgfcoreshade.code.tex:416`） | 用 Typst 的 gradient | 直坡用 `fill=上..下`，另有 `shading=radial` 与 `shading=ball`（`04-ink.md` 的「三种坡」） |
+| 渐变 | TikZ 预置 `axis`、`ball`、`radial` 三种 shading（`frontendlayer/tikz/tikz.code.tex:628-649`） | 用 Typst 的 gradient | 直坡用 `fill=上..下`，另有 `shading=radial` 与 `shading=ball`（`04-ink.md` 的「三种坡」） |
 | 淡出与蒙版 | fadings，灰度图当透明度（`basiclayer/pgfcoretransparency.code.tex:108`） | 没有 | `fading=` 罩在这句的墨上（`04-ink.md` 的「淡出」） |
 | 投影 | shadows 库（`frontendlayer/tikz/libraries/tikzlibraryshadows.code.tex:43`） | 没有 | 同一条路径的第二份（`04-ink.md` 的「影子」） |
 | 文字沿路径 | `text along path`，逐字沿路径排版（`pgfmanual-en-library-decorations.tex:1362`） | 没有 | 可在 `(路径名, t)` 放一条 `text`，用 `sloped` 按该点切线转向；不逐字排满路径（`HELIXLANG.md` §2.2、§2.3） |
