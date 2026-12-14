@@ -2,6 +2,6 @@
 
 截至 2026-12-14。文档与代码一致性审核仍在进行。
 
-本轮核对 `anchor`、`size`、`inset`、`align`、`textwidth/height/depth`、`label/pin`、字体、形状下限、`gap`、`clip` 等文字与标注键的适用语句、取值和默认值，与 `text.rs`、`marks.rs`、形状编译代码及测试对照，未发现新的偏差。
+本轮继续核对文本排版、标注、`row` 与本地 Markdown 引用。发现 `row` 文档把行级默认颜色写成整行唯一颜色；实现允许正文富文本标记单独改色和切面，公式仍用整行颜色。已同步修正规范与设计笔记，并限定尚未支持的逐段能力。
 
-最近完整验证均通过：fmt、零警告 clippy、cargo test、skill 抽取检查与自检。下一轮继续核对文本排版和标注文档中的行为边界。
+验证通过：`cargo fmt`、`cargo clippy --all-targets`（零警告）、`cargo test`；本地 Markdown 链接目标均存在。下一轮继续从命令行与数据表文档核对实现、测试和专题说明。
