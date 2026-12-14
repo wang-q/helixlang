@@ -2005,7 +2005,7 @@ rect ($bar1_x, $row_y) ($( $bar1_x + $bar_w ), $row_y) fill=track;
 **只有数，没有别的。** 比较也产出数（0 与 1，§2.9.3），所以这门语言至今没有布尔类型：
 一个式子在解析前折成一个字面量，IR 里只有这个数，SVG 里也只有它。没有"画不画"，没有
 运行期。三条代价因此都不付——字体子集扫到的仍是字面量（注释与 `let` 的算式都不出现在图里），
-诊断仍是 `:行:列`，`svg(ir)` 与读入端仍一一对应。
+诊断仍是 `:行:列`，SVG 仍直接从 IR 写出。
 
 **为什么不照抄 TikZ 的 `\foreach`。** 把语言变成程序的是控制流，不是算术：`\foreach` 嵌套
 加 `\ifthenelse` 让编译器再也无法静态知道一张图画了什么、会印哪些字，所以 TikZ 用整套
@@ -2713,9 +2713,9 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给人看（浏览器打开）、给回归测试
 比对（文本 diff）。运行期不经过它。
 
-### 4.1 白名单
+### 4.1 元素与属性
 
-写出端使用下面这些元素与属性；本仓没有 SVG 读入端：
+下面列出写出端使用的主要元素与属性；方括号表示可选属性。本仓没有 SVG 读入端：
 
 ```text
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="minx -maxy w h" width height>
@@ -2723,19 +2723,26 @@ SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给
 <rect x y width height rx>
 <circle cx cy r>
 <ellipse cx cy rx ry>
-<text x y [transform="rotate(a cx cy)"] font-family font-size font-weight font-style text-anchor fill [textLength lengthAdjust]>…</text>
+<text x y [transform="rotate(a cx cy)"] font-family font-size font-weight font-style text-anchor fill [textLength lengthAdjust white-space]>…</text>
 <g transform="translate(x y)">…</g>              <!-- math 片段与图案单元 -->
 <g clip-path="url(#…)">…</g>                     <!-- group clip= -->
 <g mask="url(#…)">…</g>                          <!-- fading= -->
-<defs><linearGradient>…<radialGradient>…<pattern>…<clipPath>…<mask>…    <!-- 用一次定义一份 -->
+<defs>…</defs>                                <!-- 资源定义 -->
+<linearGradient id x1 y1 x2 y2 [gradientUnits]>…</linearGradient>
+<radialGradient id cx cy r [fx fy gradientUnits gradientTransform]>…</radialGradient>
+<stop offset stop-color [stop-opacity]/>
+<pattern id patternUnits x y width height>…</pattern>
+<clipPath id>…</clipPath>
+<mask id maskUnits x y width height>…</mask>
 ```
 
 裁切区域的偶奇规则写在 `<clipPath>` 内的图形上，用 `clip-rule="evenodd"`，即使区域不填色也保留；
 普通图元的填充仍用 `fill-rule`，两者不互相替代。裁切区域只读路径几何，不把箭头轮廓加入窗口。
+颜色按 `#rrggbb` 或带透明度的 `#rrggbbaa` 写出；`Fade` 的末端另写 `stop-opacity="0"`。
 
 `<mask>` 里只有一条 `<rect>`，填的是一条白到黑的渐变：淡出是它唯一一处用法，白留黑走（SVG
 读 mask 的亮度，除非另说）。坐标系用 `userSpaceOnUse`，因为坡要按那句的墨盒铺，而这个盒子
-在写出端量得出（`item_bounds`），不必让读入端再猜一次。直的四个方向填 `<linearGradient>`；
+在写出端量得出（`item_bounds`）。直的四个方向填 `<linearGradient>`；
 径向的那几支填 `<radialGradient>`，写在自己的单位圆里（`r="1"`），再用 `gradientTransform`
 把那个圆换成框的两条半轴——SVG 的径向渐变只有圆，椭圆只能这样给。
 
@@ -2775,10 +2782,10 @@ em 作单位、**y 向下、基线在布局空间 `y = height` 处**。那套换
 就地做完（换成逻辑像素、y 翻上来、原点挪到基线左端），和 SVG 写出端这次翻转互不相干。
 两处分别测，别为了"只翻一次"把它们合并——合并的结果是改一处、另一处悄悄错。
 
-### 4.3 未知即报错
+### 4.3 SVG 不作为编译输入
 
-读入端遇到白名单外的标签或属性，**必须报错并指出行号**，不许静默跳过。静默跳过的下一步
-就是有人塞进 `<filter>`，然后图上少一块，没人知道为什么。
+编译输入是 `.hxs` 语言，SVG 是输出格式。本仓不解析外来 SVG，也没有 SVG 标签或属性的
+读入校验；集成与逐拍更新使用 IR（§5），SVG 读入端的范围见 §9。
 
 ## 5. IR 的消费方
 
@@ -2866,7 +2873,7 @@ tree.hxs:16:1   公式排版失败：不许在公式里用 `\Huge`，它改的�
 | 语法 / 语义 | 文本 → IR：坐标、形状锚点、重名、样式优先级、作用域、键的报错 | `tests/dsl.rs`，以及各能力的 `tests/<能力>.rs` |
 | 几何 | 弧长、切线、端点、零长段（§3.1）与箭头落点 | `tests/geom.rs`、`tests/arrows.rs` |
 | 字宽与排版 | 字盒与字面、公式的量法、一串尖的尺寸、行宽与折行 | `tests/metrics.rs`、`tests/cut.rs`、`tests/math.rs`、`tests/tips.rs`、`tests/row.rs` |
-| 写出端 | IR → SVG 该有什么形状：白名单、公式的 `translate`、`id=` 只给四样、`arc` 的 `sweep-flag` | `tests/svg.rs` |
+| 写出端 | IR → SVG：公式无嵌套视口或 `id`、公式定位、线帽与连接、填充规则、弧方向、空格保留 | `tests/svg.rs` |
 | 金样 | 与入库文件**逐字节**比对；`figures/` 与 `golden/` 两个集合必须相等，`.tsv` 不算样张 | `tests/golden.rs` + `tests/golden/*.svg` |
 | 题目页 | `docs/topics/*.md` 里每个 `hxs` 块与它下面那张图逐字节相等；缺图、缺代码、重名都报；`HXS_FILL=1` 重出 | `tests/topics.rs` |
 | 教程 | 每篇的 `.hxs` 编得过，`.hxs` / `.png` 旁边有同名的 `.md` | `tests/tutorials.rs` |
