@@ -17,9 +17,9 @@
 //!   that is *mostly* numbers and then has `n/a` is an error, not a text column:
 //!   falling back to text would move the failure twenty lines away, to the first
 //!   `$( $t:depth * 2 )` that meets a string.
-//! * **No scaling, no fitting.** The numbers in the table are the numbers in the
-//!   figure (logical pixels). Mapping `0..3.0 kb` onto `80..600 px` is the
-//!   caller's business — the language still has no idea what a unit is.
+//! * **No scaling, no fitting.** Imported numbers have no unit; the place they
+//!   are used determines their meaning. Mapping `0..3.0 kb` onto `80..600 px`
+//!   is the caller's business, not part of table import.
 //!
 //! Reading happens before [`crate::compile_with`], so the compiler stays a
 //! function of its source and its variables.
@@ -186,8 +186,7 @@ pub fn read(text: &str) -> Result<Table, TableError> {
                 Some(_) => {}
             }
         }
-        // A column with every cell blank was never given a kind; it is text, and
-        // every field is the empty string.
+        // Empty cells are text, so an all-empty column keeps empty strings.
         kinds.push(kind.map(|(k, _)| k).unwrap_or(Kind::Text));
     }
 
