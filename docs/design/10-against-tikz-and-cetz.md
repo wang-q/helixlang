@@ -92,7 +92,7 @@
 | 命名 | `name=`，名字在一个 picture 里（`frontendlayer/tikz/tikz.code.tex:951`） | `ctx.nodes`，名字不能含 `.`（`ref/cetz-0.5.3/src/process.typ:48-61`） | 两张表，形状与路径各一（`HELIXLANG.md` §2.4） |
 | 层 | PGF 层的 `pgfonlayer`（`basiclayer/pgfcorelayers.code.tex:77-79`） | `on-layer` 写 `z-index`，canvas 最后排序（`ref/cetz-0.5.3/src/draw/grouping.typ:560`） | `layer N`（`HELIXLANG.md` §2.11） |
 | 背景 | backgrounds 库（`frontendlayer/tikz/libraries/tikzlibrarybackgrounds.code.tex:15`） | canvas 的 `background` 参数（`ref/cetz-0.5.3/src/canvas.typ:88`） | 图层与 `bbox`（`HELIXLANG.md` §2.11） |
-| 不参与包围盒 | 没有对等写法 | `floating` 与 `hide`（`ref/cetz-0.5.3/src/draw/grouping.typ:34-78`） | 没有；`point` 不画点时不占纸 |
+| 不参与包围盒 | 没有对等写法 | `floating` 与 `hide`（`ref/cetz-0.5.3/src/draw/grouping.typ:34-78`） | 没有通用排除边界的标志；无 `dot` 的命名 `point` 本来就不画墨、不占纸 |
 
 ### 1.7 装饰、图案、渐变与阴影
 
