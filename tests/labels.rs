@@ -406,10 +406,14 @@ fn a_circle_can_carry_eight_marks() {
 
 #[test]
 fn circle_labels_and_pins_apply_group_transforms_once() {
-    let flat = ok("circle (120,90) r=10 label=east:\"L\" pin=north:\"P\";");
-    let grouped = ok(
-        "group at=(100,50) scale=2 { circle (10,20) r=5 label=east:\"L\" pin=north:\"P\"; }",
-    );
+    let flat = ok(concat!(
+        "circle (120,90) r=10 label=east:\"L\" labeldistance=5 ",
+        "pin=north:\"P\" pindistance=40;"
+    ));
+    let grouped = ok(concat!(
+        "group at=(100,50) scale=2 { circle (10,20) r=5 label=east:\"L\" ",
+        "labeldistance=5 pin=north:\"P\" pindistance=40; }"
+    ));
     for ((actual, anchor, text), (expected, expected_anchor, expected_text)) in
         texts(&grouped).into_iter().zip(texts(&flat))
     {

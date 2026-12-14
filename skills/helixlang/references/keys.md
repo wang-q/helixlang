@@ -60,8 +60,8 @@
 | `textheight` / `textdepth` | 数（仅形状里的字，逻辑像素，不小于 0）：字盒的高与深，TikZ 的 `text height` / `text depth`。写下的数换掉量出来的那一份，框按新盒子加 `inset` 长，字坐在盒子的下沿；高换掉整块字的高度，行距不再另加；`minh=` 托的是框，两者取大的 | 无（不写即按排出来的量） | 740 |
 | `label` / `labelmath` | `[选项…]位置:"文字"`（仅 `rect` `circle` `ellipse`）：在边框外挂一段字，TikZ 的 `label=`；`center` 把字放在形状中心。位置是任意有限角度（度，按 360° 周期计算）或九个方位名；不写是 `north`；字的锚自己朝外；`labelmath` 排的是公式；选项见 §2.5「标注自己的样子」 | 无 | 741 |
 | `pin` / `pinmath` | 同上（仅 `rect` `circle` `ellipse`）：另外画一条从边框到字的细线，TikZ 的 `pin=`；`center` 把字放在形状中心，引线长度为零 | 无 | 742 |
-| `labeldistance` | 数（仅 `rect` / `circle` / `ellipse`）：标注与边框之间再插多远，TikZ 的 `label distance`；负数往里 | `0` | 743 |
-| `pindistance` | 数（仅 `rect` / `circle` / `ellipse`）：`pin` 那条细线多长，TikZ 的 `pin distance`；标注自己的 `pindistance=` 可覆盖 | `3ex`（字号 12 时 19.5） | 744 |
+| `labeldistance` | 数（仅 `rect` / `circle` / `ellipse`）：标注与边框之间再插多远，TikZ 的 `label distance`；负数往里；按页面坐标给定，不随 `group scale=` 缩放 | `0` | 743 |
+| `pindistance` | 数（仅 `rect` / `circle` / `ellipse`）：`pin` 那条细线多长，TikZ 的 `pin distance`；标注自己的 `pindistance=` 可覆盖；按页面坐标给定，不随 `group scale=` 缩放 | `3ex`（字号 12 时 19.5） | 744 |
 | `text` / `math` | 字符串（仅 `rect` `circle` `ellipse`）：形状里的字，**形状由它撑开**（§2.5「形状里的字」）；两个只能写一个 | 无 | 745 |
 | `split` | 裸标志（仅 `circle`）：把圆分成两半，上半段装 `text=` / `math=`、下半段装 `lower=` / `lowermath=`，TikZ 的 `circle split`；弦在正中，框按高的那半算（§2.5「拆开的圆」） | 不写即一个圆 | 746 |
 | `lower` / `lowermath` | 字符串（仅带 `split` 的 `circle`）：下半段的字，与 `text=` / `math=` 同一对读法 | 无（与 `split` 同写） | 747 |

@@ -2,8 +2,8 @@
 
 文档与代码一致性审核仍在进行。
 
-本轮补充 `docs/HELIXLANG.md` §2.9.1 的算术边界：`clamp(x, lo, hi)` 在下界大于上界时报错。主规范、技能参考副本已同步。
+本轮补明 `labeldistance=` 与 `pindistance=` 按页面坐标给定，不随 `group scale=` 缩放；扩展组变换测试，用非零标注和引线距离核对平组与缩放组的位置一致。
 
-`cargo fmt`、`cargo clippy --all-targets`、`cargo test`、提取器 `--check` 与技能自检通过。技能自检未找到截图浏览器，模板编译与金样检查均通过。
+`cargo fmt`、`cargo clippy --all-targets`、`cargo test`、提取器 `--check` 与技能自检通过。
 
-下一轮继续核对坐标变换、几何与尺寸章节的边界和实现。
+下一轮继续核对渲染端的渐变、图案、透明度与 PDF 边界说明。
