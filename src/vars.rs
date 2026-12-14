@@ -547,19 +547,21 @@ fn each(
     out: &mut Out,
     diags: &mut Vec<Diag>,
 ) {
+    let header_at = head(text);
     let Some((body_at, close_at)) = block_bounds(text) else {
         diags.push(one(
             at,
-            0,
+            header_at,
             "`each` 要一个 `{ … }` 包住要重复的语句".to_string(),
         ));
         return;
     };
-    let header = &text[head(text)..body_at];
+    let original_header = &text[header_at..body_at];
+    let header = without_comments(original_header);
     let Some(rest) = header.strip_prefix("each") else {
         diags.push(one(
             at,
-            0,
+            header_at,
             "`each` 写成 `each $k in (1, 2, 3) { … }`".to_string(),
         ));
         return;
@@ -568,7 +570,7 @@ fn each(
     let Some(in_at) = find_word(rest, "in") else {
         diags.push(one(
             at,
-            0,
+            header_at,
             "`each` 要写 `in`：`each $k in (1, 2) { … }`".to_string(),
         ));
         return;
@@ -578,19 +580,19 @@ fn each(
         let Some(name) = name.strip_prefix('$') else {
             diags.push(one(
                 at,
-                0,
+                header_at,
                 format!("`each` 的变量写成 `$名字`，这里写的是 `{name}`"),
             ));
             return;
         };
         if !valid_name(name) {
-            diags.push(one(at, 0, format!("`${name}` 不是一个名字")));
+            diags.push(one(at, header_at, format!("`${name}` 不是一个名字")));
             return;
         }
         vars.push(name.to_string());
     }
     if vars.is_empty() {
-        diags.push(one(at, 0, "`each` 至少要一个变量".to_string()));
+        diags.push(one(at, header_at, "`each` 至少要一个变量".to_string()));
         return;
     }
     let groups: Vec<&str> = split_top(unparen(rest[in_at + 2..].trim()))
@@ -600,13 +602,25 @@ fn each(
     if groups.is_empty() {
         diags.push(one(
             at,
-            0,
+            header_at,
             "`each` 后面要一列值：`each $k in (1, 2, 3)`".to_string(),
         ));
         return;
     }
     let mut rows: Vec<Vec<String>> = Vec::new();
+    let mut searched_to = 0;
     for group in &groups {
+        let group_start = header[searched_to..]
+            .find(group)
+            .map(|at| searched_to + at)
+            .unwrap_or(header.len());
+        let value_start = group_start + group.len() - group.trim_start().len();
+        searched_to = group_start + group.len();
+        let clean_chars = header[..value_start].chars().count();
+        let source_at = original_header
+            .char_indices()
+            .nth(clean_chars)
+            .map_or(text.len(), |(at, _)| header_at + at);
         let inside = group.trim();
         let inside = inside
             .strip_prefix('(')
@@ -621,7 +635,7 @@ fn each(
             };
             diags.push(one(
                 at,
-                0,
+                source_at,
                 format!(
                     "这一组有 {} 个值，前面写了 {} 个变量{hint}",
                     row.len(),
@@ -674,6 +688,40 @@ fn each(
             );
         }
     }
+}
+
+/// Removes line comments from an `each` header while leaving quoted values
+/// and line breaks intact for list splitting and source-line accounting.
+fn without_comments(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    let mut quoted = false;
+    let mut comment = false;
+    while let Some(ch) = chars.next() {
+        if comment {
+            if ch == '\n' {
+                out.push(ch);
+                comment = false;
+            } else {
+                out.push(' ');
+            }
+        } else if quoted {
+            out.push(ch);
+            if ch == '"' {
+                quoted = false;
+            }
+        } else if ch == '"' {
+            out.push(ch);
+            quoted = true;
+        } else if ch == '/' && chars.peek() == Some(&'/') {
+            chars.next();
+            out.push_str("  ");
+            comment = true;
+        } else {
+            out.push(ch);
+        }
+    }
+    out
 }
 
 /// One value of a loop list: a number as written, a string without its quotes.

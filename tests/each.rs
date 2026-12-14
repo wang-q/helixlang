@@ -241,3 +241,36 @@ fn errors_in_each_copies_keep_source_lines_and_expansion_order() {
     assert!(diagnostics[1].msg.contains("missing_b"));
     assert!(diagnostics[4].msg.contains("missing_tail"));
 }
+
+#[test]
+fn commas_and_braces_in_each_list_comments_do_not_change_the_values() {
+    let source = "each $x in (1, // } and , are comment text\n2) {\n  line ($x,0) ($x,5) stroke=text;\n}";
+    let figure = ok(source);
+    assert_eq!(lines(&figure).len(), 2);
+
+    let source = "each $x in (\"a, } // literal\", \"b; { literal\") {\n\
+                     text (0,0) \"$x\";\n\
+                   }";
+    let figure = ok(source);
+    let values: Vec<_> = figure
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(values, ["a, } // literal", "b; { literal"]);
+}
+
+#[test]
+fn each_header_diagnostics_point_at_the_keyword_or_bad_value_group() {
+    let header = "\n  each $x (1,2) {\n  line (0,0) (1,1) stroke=text;\n}";
+    let diagnostics = helixlang::compile(header).unwrap_err();
+    assert_eq!((diagnostics[0].line, diagnostics[0].col), (2, 3));
+
+    let groups = "  each $x,$y in (1,2), // 注释逗号 , 和括号 }\n        (3) {\n  text (0,0) \"$x $y\";\n}";
+    let diagnostics = helixlang::compile(groups).unwrap_err();
+    assert_eq!((diagnostics[0].line, diagnostics[0].col), (2, 9));
+    assert!(diagnostics[0].msg.contains("这一组有 1 个值"));
+}
