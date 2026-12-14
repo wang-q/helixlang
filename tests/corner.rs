@@ -384,3 +384,29 @@ fn a_named_rounded_path_can_still_be_walked() {
     assert!(close(pos.x, 77.85), "x 按圆角后的弧长走：{}", pos.x);
     assert!(close(pos.y, 0.0), "y 还在第一条边上：{}", pos.y);
 }
+
+#[test]
+fn zero_corner_preserves_paths_and_polygons_that_cannot_be_rounded() {
+    for source in [
+        "line (0,0) (100,0) wave=3,10",
+        "line (0,0) sin (100,50)",
+        "line (0,0) cos (100,50)",
+        "line (0,0) -| (100,50)",
+        "rect (0,0) size=(100,80) shape=diamond",
+        "rect (0,0) size=(100,80) shape=triangle",
+        "rect (0,0) size=(100,80) shape=dart",
+        "rect (0,0) size=(100,80) shape=trapezium",
+    ] {
+        let plain = helixlang::svg::to_svg(&ok(&format!("{source};")));
+        let values: &[&str] = if source.starts_with("line ") {
+            &["0", "(0,0)"]
+        } else {
+            &["0"]
+        };
+        for value in values {
+            let zero = helixlang::svg::to_svg(&ok(&format!("{source} corner={value};")));
+            assert_eq!(zero, plain, "{source} corner={value}");
+        }
+    }
+    assert!(compile("spline (0,0) (100,50) corner=0;").is_err());
+}
