@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | `stroke` | 颜色或 `none` | `none`；语句一个墨键都没写时补一条 `stroke=text`（见下，`design/04-ink.md` 的「默认墨」） | 689 |
 | `fill` | 颜色、`上..下`（两色渐变，方向由 `shadeangle=` 转）或 `none` | `none` | 690 |
-| `shading` | `axis` / `radial` / `ball`：这层坡往哪儿铺——从上沿到下沿、从框心到框边、还是拿一个颜色调出五个停点从左上照亮（见下「`shading=` 说这层坡怎么铺」）。颜色仍取 `fill=`：前两个要 `a..b`、球要一个色；不写 `fill=` 时用 PGF 的默认（灰到白、灰到白、蓝）。`text` / `math` / `row` / `point` 没有面；`tree` 的枝条也是开放线段，没有面可填 | 不写即按 `fill=` 自己的意思 | 691 |
+| `shading` | `axis` / `radial` / `ball`：这层坡往哪儿铺——从上沿到下沿、从框心到框边、还是拿一个颜色调出五个停点从左上照亮（见下「`shading=` 说这层坡怎么铺」）。颜色仍取 `fill=`：前两个要 `a..b`、球要一个色；不写 `fill=` 时用 PGF 的默认（灰到白、灰到白、蓝），显式写 `fill=none` 与它冲突。`text` / `math` / `row` / `point` 没有面；`tree` 的枝条也是开放线段，没有面可填 | 不写即按 `fill=` 自己的意思 | 691 |
 | `fillrule` | `nonzero` / `evenodd`：一条自己穿过自己的闭合路径，面怎么数圈（见下「数圈」）；TikZ 是两个不带值的开关 `nonzero rule` / `even odd rule`。树枝是开放线段，没有面可填，写了报错 | `nonzero` | 692 |
 | `pattern` | 名字：`dots` / `fivepointed-stars` / `bricks` / `horizontal-lines-light-blue` / `crosshatch-dots-light-steel-blue`：这个面是一块瓦片铺满，而不是一种颜色（见下「图案」）。后两块自带颜色，`patterncolor=` 换不掉它们。与 `fill=` 说同一件事，两个都写时前面那个算。树枝是开放线段，没有面可填，写了报错 | 无 | 693 |
 | `patterncolor` | 颜色：瓦片自己那道墨的颜色，TikZ 的 `pattern color`；写在 `pattern=` 前后都一样。`pattern=` 是自带颜色的那两块时报错 | `text`（默认墨） | 694 |

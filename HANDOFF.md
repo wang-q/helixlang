@@ -2,6 +2,6 @@
 
 文档与代码一致性审核仍在进行。
 
-本轮修正教程中线宽换算的精确说法：默认 `width=1` 不等于 `thin` 的 0.4pt，`width=3` 也是 `very thick` 1.2pt 的近似值。`cargo fmt`、`cargo clippy --all-targets`、`cargo test` 均通过。
+本轮补明显式 `fill=none` 与 `shading=` 冲突；`shading` 键表、路径主题页已同步，规范正文原有详细说明。`cargo fmt`、`cargo clippy --all-targets`、`cargo test`、技能提取检查与自检均通过。
 
-下一轮继续审核填充与描边键的组合范围和默认行为。
+下一轮继续核对填充、淡出与透明度的适用对象和组合条件。
