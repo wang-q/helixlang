@@ -2037,3 +2037,26 @@ fn folded_coordinates_reject_overflow_hidden_by_comparison_or_min() {
         assert!(err(&format!("point ($( {expression} ),0) name=p;")).contains("有限"));
     }
 }
+
+#[test]
+fn logical_operators_evaluate_both_sides() {
+    for expression in ["0 && (1 / 0)", "1 || (1 / 0)"] {
+        assert!(err(&format!("point ($( {expression} ),0) name=p;")).contains("除以 0"));
+    }
+}
+
+#[test]
+fn pick_checks_bindings_before_evaluating_only_the_selected_arm() {
+    ok("rect (0,0) (10,10) fill=pick(1, accent, mix(bg,accent,$(1/0)));");
+    ok("rect (0,0) (10,10) fill=pick(0, mix(bg,accent,$(1/0)), accent);");
+    assert!(
+        err("rect (0,0) (10,10) fill=pick(0, accent, mix(bg,accent,$(1/0)));")
+            .contains("除以 0")
+    );
+    for source in [
+        "rect (0,0) (10,10) fill=pick(1, accent, $missing);",
+        "rect (0,0) (10,10) fill=pick(0, $missing, accent);",
+    ] {
+        assert!(err(source).contains("missing"));
+    }
+}

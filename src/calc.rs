@@ -519,7 +519,7 @@ mod tests {
         assert_eq!(plain("1 + 1 == 2").unwrap(), 1.0);
         assert_eq!(plain("2 * 3 > 5").unwrap(), 1.0);
         assert_eq!(plain("-1 < 0").unwrap(), 1.0);
-        // 与、或收两个真值，和 C 一样不短路 —— 这里没有副作用可省。
+        // Both operands are evaluated, including errors on the right.
         assert_eq!(plain("1 < 2 && 2 < 3").unwrap(), 1.0);
         assert_eq!(plain("1 < 2 && 3 < 2").unwrap(), 0.0);
         assert_eq!(plain("1 < 2 || 3 < 2").unwrap(), 1.0);
