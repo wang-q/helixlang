@@ -84,14 +84,14 @@ MIN_LINES, MAX_LINES, RELAXED = 3, 24, 45
 # own), point at the whole file that does use it, plus the spec section that
 # defines it. A pointer cannot be wrong; a fabricated snippet can.
 SEE_ALSO = {
-    "wedge": ("templates/full-01-a-unit-circle.hxs", SPEC + " §2.2 的 `wedge`，行 164"),
-    "math": ("templates/full-01-a-unit-circle.hxs", SPEC + " §2.5，行 1670「两种公式形式」"),
-    "layer": ("templates/full-01-a-unit-circle.hxs", SPEC + " §2.11，行 2308"),
-    "each": ("templates/ex-stress-02-chart.hxs", SPEC + " §2.10.2，行 2267"),
-    "let": ("templates/full-01-a-unit-circle.hxs", SPEC + " §2.9.1，行 1891"),
-    "row": (None, SPEC + " §2.5，行 1301「一行里排几段」"),
-    "tree": ("templates/ex-phylogeny.hxs", SPEC + " §2.6，行 1708"),
-    "trim": (None, SPEC + " §2.2 的 `trim`，行 181"),
+    "wedge": ("templates/full-01-a-unit-circle.hxs", "2.2", "| `wedge` |"),
+    "math": ("templates/full-01-a-unit-circle.hxs", "2.5", "两种公式形式"),
+    "layer": ("templates/full-01-a-unit-circle.hxs", "2.11", "### 2.11"),
+    "each": ("templates/ex-stress-02-chart.hxs", "2.10.2", "### 2.10.2"),
+    "let": ("templates/full-01-a-unit-circle.hxs", "2.9.1", "### 2.9.1"),
+    "row": (None, "2.5", "一行里排几段"),
+    "tree": ("templates/ex-phylogeny.hxs", "2.6", "### 2.6"),
+    "trim": (None, "2.2", "| `trim` |"),
 }
 
 
@@ -270,7 +270,7 @@ def palette_md(palette_src):
     return "\n".join(out), len(rows)
 
 
-def build_templates(src, blocks):
+def build_templates(src, blocks, spec_text):
     """Pick one short block per target: golden-locked first, then shortest.
 
     Returns the picks and the `see-also` rows for statements that only exist
@@ -305,8 +305,30 @@ def build_templates(src, blocks):
                 if n <= RELAXED:
                     candidates.append((0 if b["lock"] == "golden" else 1, n, i))
         if not candidates:
-            body, where = SEE_ALSO.get(label, (None, None))
-            if body or where:
+            see_also = SEE_ALSO.get(label)
+            if see_also:
+                body, section, needle = see_also
+                location = next(
+                    (
+                        (line_no, line.strip())
+                        for line_no, line in heads_section(spec_text, section)
+                        if needle in line
+                    ),
+                    None,
+                )
+                if location is None:
+                    raise SystemExit(
+                        "SEE_ALSO[%r] 找不到 §%s 中的锚文本 %r"
+                        % (label, section, needle)
+                    )
+                line_no, line = location
+                if line.lstrip().startswith("|"):
+                    quote = line.strip().strip("|").split("|", 1)[0].strip().strip("`")
+                elif line.lstrip().startswith("#"):
+                    quote = line.lstrip("# ").strip()
+                else:
+                    quote = line.strip()
+                where = "%s §%s，行 %d「%s」" % (SPEC, section, line_no, quote)
                 print("  · %s 没有单独的小例子，指向 %s" % (label, body or where))
                 seealso.append(
                     {
@@ -416,7 +438,7 @@ def main():
     palette_text, ncols = palette_md((src / "src/palette.rs").read_text(encoding="utf-8"))
     print("键表 %d 行（KEY_NAMES %d 个），调色板 %d 个名字" % (nrows, nkeys, ncols))
 
-    picked, seealso = build_templates(src, blocks)
+    picked, seealso = build_templates(src, blocks, spec)
     index, drift = [], []
 
     for i, (label, b) in enumerate(picked, 1):
