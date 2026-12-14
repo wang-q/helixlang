@@ -246,7 +246,7 @@ paths fill=accent shadow { rect (0, 0) (60, 120); circle (60, 120) r=30; };
 里面的语句可写各形状支持的几何键，如 `size=`、`corner=`、`rotate=`、`wave=`。颜色、线宽、虚线等样式写在 `paths` 上；子路径语句写样式键报错，整张图编译失败。
 `close` 只关它自己那一句，`fillrule=` 仍按整条路径算一次绕数。纸的大小是几段的并集（§5.2）。
 
-三样收不了。`arrow=` 要一个端点，几段子路径各有各的起头与收尾；`zigzag` 沿一条路径撒齿，段与
+三样收不了。启用箭头要一个端点，几段子路径各有各的起头与收尾；`zigzag` 沿一条路径撒齿，段与
 段之间那一跳也会长出一排，要锯齿就分开写几句；`name=` 要一条走法，`(名字, t)` 得在几段上算
 弧长，还没有做。
 
@@ -287,7 +287,7 @@ text (profile, 0.5) "轮廓" sloped;   // t 按总弧长走，字顺着那一点
 **`close` 把末点接回首点，多画一段。** 圈上的控制点隔着缝取邻点：首点的"前一个"是末点，
 末点的"后一个"是首点，所以缝上只有一个切向，绕过去与别处一样是顺的。四个点围一圈是四段，
 开口的四点只有三段；回来那一段是画出来的曲线，不是收口用的直线，`closed` 后面那条零长的
-收口只告诉写出端这一笔没有端点。`arrow=` 因此不收：闭合的曲线没有端点，与闭合的 `line`、
+收口只告诉写出端这一笔没有端点。因此不能启用箭头：闭合的曲线没有端点，与闭合的 `line`、
 `circle` 同一条。首尾两点写在一处再 `close` 报错，缝上没有东西可画。圈能与开口的一样
 `fill`、起名、`(名字, t)` 走一圈，`t = 1` 回到起点。
 
@@ -712,7 +712,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `take` | 方向词 `above` / `below` / `left` / `right`（可连写成角，仅 `meet`）：两个交点取哪一个 | 只有一个交点时无 |
 | `wave` | 两个有限正数 `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与非零 `corner=` 互斥，`corner=0` 或全零列表不磨角 | 不写即直线 |
 | `zigzag` | 裸标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 |
-| `arrow` | `start` / `end` / `both` / `none`，或引号里的**箭头样式**（TikZ 那一套：`"-to"`、`"-{Stealth[length=8, open]}"`、`">-Stealth"`，见下「箭头样式」）。仅 `line`（不闭合）/ `curve` / `spline` / `bend` / `parabola` / `brace` / `arc`，其余图元与 `line … close` 都报"没有端点"。`arc` 同写 `fill=` 也报错，因为填充边界用弦收口。尖不挂在描边上：`stroke=none` 时线不画、尖照画，纸里只留尖 | `none` |
+| `arrow` | `start` / `end` / `both` / `none`，或引号里的**箭头样式**（TikZ 那一套：`"-to"`、`"-{Stealth[length=8, open]}"`、`">-Stealth"`，见下「箭头样式」）。启用箭头仅限 `line`（不闭合）/ `curve` / `spline` / `bend` / `parabola` / `brace` / `arc`，其余图元与 `line … close` 都报"没有端点"。启用箭头的 `arc` 同写 `fill=` 也报错，因为填充边界用弦收口。`arrow=none` 可取消继承的箭头，不触发这两种冲突。尖不挂在描边上：`stroke=none` 时线不画、尖照画，纸里只留尖 | `none` |
 | `tips` | `true` / `proper` / `never` / `false`：这条路径的尖画不画。`proper` 在零长的路径上不画；`stroke=none` 不影响尖的显示；不写即 `true` | `true` |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
 | `join` | `miter` / `round` / `bevel`：拐角怎么连，见下「折角」 | `miter` |
@@ -818,7 +818,7 @@ circle (180, 60) r=40 fill=warm fading="fuzzy ring 15 percent";
 画出来，朝着上方（`pgfmanual-en-tikz-arrows.tex:188-193`），这里照做：两端都落在那个点上，
 方向都是 `(0, 1)`，所以 `arrow="<->"` 画出的是一支朝上的尖——两端的尖完全重合。`tips=` 管
 这件事的去留：`true`（默认）照画，`proper` 在零长的路径上不画，`never` 哪一端都不画。`rect`
-一类本来就没有端点，写 `arrow` 照旧报"没有端点"；零长的路径不再报错。两端都写着形状名字的
+一类本来就没有端点，启用箭头照旧报"没有端点"；零长的路径不再报错。两端都写着形状名字的
 `bend` 不在这里，那是一个环（§2.2）。
 
 **箭头样式。** `arrow=` 除了那四个词，还收引号里的 TikZ 写法：`起-止` 两段，每段是一串尖，
@@ -1442,7 +1442,7 @@ math ($px - 8, 300) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg inset
 墨，`size=` 是字号，`anchor=` 说这个点落在字盒的哪个方位（只有 `text` 与 `math` 收，`row`
 没有：整行落在它写下的那个起点上）；`text` 另有 `rotate=`、`sloped=`、
 `above=` / `below=`、`face=` / `mono`，`math` 另有 `inline` / `display`，`row` 另有 `gap=`，
-`text` 与 `math` 另有垫底的 `bg=` 与配它的 `inset=`。`arrow=none` 说这一行没有端点。
+`text` 与 `math` 另有垫底的 `bg=` 与配它的 `inset=`。`arrow=none` 关闭箭头，也可取消样式继承的箭头。
 
 其余那些键没有落点，写了报错，句子说的是键想要什么：
 
@@ -2662,7 +2662,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 `no_ends`；`arrow` 可以从 `style=` 继承，只查这一句的键会漏）：
 
 - **形状没有端点**：`rect` / `circle` / `wedge` / `tree` / `point` / `text` / `math` 与
-  `line … close` 报“没有端点，画不了箭头”，按图元判，不看几何。
+  `line … close` 启用箭头时报“没有端点，画不了箭头”，按图元判，不看几何。
 - **`tips=` 说不画**：这一处不是错误，是这一句自己的选择（`never`，或 `proper` 遇上零长），
   于是描边不裁、尖不画，其余照旧。
 
@@ -3014,7 +3014,7 @@ SVG，也不经过浏览器。`tools/svg2pdf.py` 仍在，给只有 SVG 的输�
   闭合，也是 PGF 填一条弧的做法（`\draw[fill] … arc` 的填充边就是弦，没有经过圆心）。
 - **弦不进描边**：`svg.rs` 的 `d` 没有 `Z`，消费方描边时按 `Path.closed = false`；
   `arc fill=… stroke=…` 画出来是"填满的弓形 + 弧上一道线"。
-- **冲突**：`fill` 与 `arrow` 同写在编译期报错——填充把两端用弦收口，形状就没有端点了，而
+- **冲突**：`fill` 与启用箭头同写在编译期报错——填充把两端用弦收口，形状就没有端点了，而
   箭头要有端点（与 §3.1"闭合的形状不能挂箭头"同一条）。
 - **扇形不在这里**：它是 `wedge`（`inner` 给内半径，`inner = 0` 就是一块扇形）。要扇形就别
   在 `arc` 上写 `fill`，写两条语句：`arc` 描边 + `wedge` 填充。

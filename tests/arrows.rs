@@ -251,3 +251,20 @@ fn an_arc_cannot_be_filled_and_arrowed() {
     ok("arc center=(0, 0) r=10 from=0 to=90 fill=accent;");
     ok("arc center=(0, 0) r=10 from=0 to=90 arrow=end stroke=text;");
 }
+
+#[test]
+fn arrow_none_disables_inherited_heads_on_paths_without_ends() {
+    for statement in [
+        "rect (0,0) (20,10)",
+        "circle (0,0) r=10",
+        "ellipse (0,0) size=(20,10)",
+        "line (0,0) (20,0) (20,10) close",
+        "arc center=(0,0) r=10 from=0 to=90 fill=accent",
+        "text (0,0) \"label\"",
+    ] {
+        ok(&format!(
+            "style tipped=arrow=end; {statement} style=tipped arrow=none;"
+        ));
+    }
+    ok("style tipped=arrow=end; paths style=tipped arrow=none { circle (0,0) r=10; };");
+}
