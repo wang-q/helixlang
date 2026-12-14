@@ -1674,6 +1674,29 @@ impl Compiler {
         };
         let line = stmt.line();
         let mut keys = self.keys(keys.clone());
+        // A tree is laid out as independent two-point open strokes, so face
+        // paints and fill rules would be carried to zero-area branches.
+        for name in [
+            "fill",
+            "pattern",
+            "patterncolor",
+            "shading",
+            "shadeangle",
+            "fillrule",
+        ] {
+            while let Some(k) = keys.take(name) {
+                let msg = if name == "fillrule" {
+                    "`tree` 的枝条是开放线段，没有可按 `fillrule=` 计数的面"
+                } else {
+                    "`tree` 的枝条是开放线段，没有可填的面"
+                };
+                self.diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: msg.into(),
+                });
+            }
+        }
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
         self.no_ends(&style, line, "`tree`");
         let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);

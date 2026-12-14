@@ -4,7 +4,7 @@
 //! and the layout (four properties that make a drawing a tree rather than a
 //! pile of segments).
 
-use helixlang::ir::{Anchor, Item, P, Rgba, Style};
+use helixlang::ir::{Anchor, Item, P, Paint, Rgba, Style};
 use helixlang::newick::{self, Node};
 use helixlang::tree::{self, Mode, Options};
 
@@ -297,6 +297,82 @@ fn tree_labels_require_a_colour() {
         .collect::<Vec<_>>()
         .join("\n");
     assert!(message.contains("`color=none` 没有意思"), "{message}");
+}
+
+#[test]
+fn tree_branches_reject_styles_that_need_a_filled_face() {
+    for key in [
+        "fill=accent",
+        "pattern=dots",
+        "patterncolor=accent",
+        "shading=axis",
+        "shadeangle=45",
+        "fillrule=evenodd",
+    ] {
+        let source = format!("tree (0, 0) \"(A:1,B:1);\" depth=100 {key};");
+        let message = helixlang::compile(&source)
+            .expect_err("每条树枝都是没有面的开路径")
+            .iter()
+            .map(|diag| diag.to_string())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(
+            message.contains("没有") && message.contains("面"),
+            "{key}: {message}"
+        );
+    }
+
+    let message = helixlang::compile(
+        "style paint=fill=accent; tree (0, 0) \"(A:1,B:1);\" depth=100 style=paint;",
+    )
+    .expect_err("样式带来的面键也不能静默落在树枝上")
+    .iter()
+    .map(|diag| diag.to_string())
+    .collect::<Vec<_>>()
+    .join("\n");
+    assert!(
+        message.contains("没有") && message.contains("面"),
+        "{message}"
+    );
+}
+
+#[test]
+fn tree_shadows_are_drawn_per_branch_without_touching_labels() {
+    let fig = helixlang::compile("tree (0, 0) \"(A:1,B:1);\" depth=100 shadow;")
+        .expect("树枝各自投影");
+    let branch_styles: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Line { style, .. } => Some(style),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(branch_styles.len(), 6, "三条枝各有一条影子和原线");
+    assert_eq!(
+        branch_styles
+            .iter()
+            .filter(|style| style.shadow.is_some())
+            .count(),
+        3,
+        "只有原枝条携带投影样式"
+    );
+    assert_eq!(
+        branch_styles
+            .iter()
+            .filter(|style| matches!(style.fill, Some(Paint::Fade(_))))
+            .count(),
+        3,
+        "每条枝条的影子各自淡出"
+    );
+    assert_eq!(
+        fig.items
+            .iter()
+            .filter(|item| matches!(item, Item::Text { .. }))
+            .count(),
+        2,
+        "叶名照常绘制，不带影子"
+    );
 }
 
 #[test]
