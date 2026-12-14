@@ -1071,10 +1071,12 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
 盒子，也就是 TikZ 的 `\node {x}`。不写 `dot` 的 `point` 什么都不画，它是 `\coordinate`：
 记一个位置；墨键落在它上面报一句（§2.5「一行字收哪几个键」）。
 
-要这一句只给几何，写 `stroke=none`：它是唯一一处明说“不落墨”的写法。这条路径不占纸——不描
-也不填的图元是走过的一条路，不是墨（§5.2）。写了它再要 `arrow=` 不报错：尖是它自己的一份墨，
-`stroke=none` 拿走的是线（§2.3「箭头样式」）。`point … dot` 那一片墨也是这么拿走的，可点没有
-线可留：两样墨都拿掉（`stroke=none` 与 `fill=none` 一起）时报错，写了点却什么都不画。
+默认墨只在没有写 `stroke=`、`fill=`、`pattern=`、`style=`、`text=` 或 `math=` 时补上。
+因此 `fill=none` 也会阻止默认描边；普通图元写 `fill=none` 后既不填也不描。要保留几何而不落墨，
+写 `stroke=none`：不描也不填的图元只保留几何（§5.2）。写了它再要 `arrow=` 不报错：尖是它自己
+的一份墨，`stroke=none` 拿走的是线（§2.3「箭头样式」）。`point … dot` 的点墨可用 `fill=none`
+拿掉，或用 `stroke=none`；点没有线可留，两样墨都拿掉时（`stroke=none` 与 `fill=none` 一起）
+时报错，写了点却什么都不画。
 
 补墨的是语句，不是键：`stroke` 这个键自己没有默认颜色，缺省仍是 `none`，上面那条是语句在
 说话。TikZ 把这件事放在动词上（`\draw` 就是 `\path[draw]`），CeTZ 放在一张默认表里，理由在
