@@ -9,6 +9,7 @@ use super::style::{
 use super::text::{
     Align, Justified, LabelLine, Node, NodeBody, Part, Patch, VAlign, anchor_pair,
     anchor_span, box_shape, edge, half_ex, inward, inward_y, stretches, toward,
+    turned_text,
 };
 use super::{Compiler, line_gap, shape_word};
 use crate::font::{Cut, Face, Font};
@@ -16,23 +17,6 @@ use crate::ir::{Anchor, Bounds, Item, MathStyle, P, Paint, Place, Rgba, Style};
 use crate::parse::{Diag, Key, Value};
 use crate::shape::{Shape, ShapeKind};
 use crate::{geom, math, palette};
-
-/// Move a run's box center around a shared pivot; writers rotate each run
-/// around its own box center, so its baseline must retain that local offset.
-fn turned_text(pos: P, center: P, anchor: Anchor, w: f32, half: f32, turn: f32) -> P {
-    if turn == 0.0 {
-        return pos;
-    }
-    let (x0, x1) = anchor_span(pos.x, w, anchor);
-    let middle = (x0 + x1) / 2.0;
-    let dx = middle - center.x;
-    let dy = pos.y + half - center.y;
-    let (sin, cos) = turn.to_radians().sin_cos();
-    P::new(
-        center.x + dx * cos - dy * sin - (middle - pos.x),
-        center.y + dx * sin + dy * cos - half,
-    )
-}
 
 impl MarkLook {
     /// How far a `pin=` sets its words from the border when the statement says

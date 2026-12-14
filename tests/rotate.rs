@@ -270,7 +270,7 @@ fn only_one_number_turns() {
 }
 
 #[test]
-fn node_text_line_centers_rotate_with_the_shape() {
+fn text_block_centers_rotate_with_the_group() {
     for body in [
         "rect (0,0) textwidth=90 align=left text=\"short\"",
         "rect (0,0) textwidth=90 align=right text=\"short\"",
@@ -279,6 +279,9 @@ fn node_text_line_centers_rotate_with_the_shape() {
         "rect (0,0) textwidth=60 align=right text=\"A node grows from words\"",
         "rect (0,0) textwidth=60 align=justify text=\"A node grows from words\"",
         "circle (0,0) split text=\"upper\" lower=\"lower\"",
+        r#"text (0,0) "first\nsecond" anchor=center"#,
+        r#"text (0,0) "[first]{color=warm} second" anchor=center"#,
+        r#"text (0,0) "[first]{cut=bold} [second]{cut=italic}\nthird" anchor=center"#,
     ] {
         let plain = ok(&format!("{body};"));
         let rotated = ok(&format!("group rotate=90 {{ {body}; }}"));

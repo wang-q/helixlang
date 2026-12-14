@@ -8,7 +8,8 @@ use super::decorate::mapped;
 use super::marks::MarkLook;
 use super::style::{Ink, Keys};
 use super::text::{
-    BoxKeys, Patch, half_ex, node_in, outer_sep, sep, span_shape, word_lines,
+    BoxKeys, Patch, half_ex, node_in, outer_sep, sep, span_shape, turned_text,
+    word_lines,
 };
 use super::{
     Compiler, NamedPath, carry_of, keyed_name, kind_word, line_gap, path_binding,
@@ -1369,6 +1370,17 @@ impl Compiler {
         // A block: every line is one row of runs, laid from the line's
         // own left edge — the anchor is the block's, not each run's.
         let widths = self.line_widths(&lines, face, size, font);
+        let block_width = widths.iter().copied().fold(0.0, f32::max);
+        let center = P::new(
+            pos.x
+                + match anchor {
+                    Anchor::West => block_width / 2.0,
+                    Anchor::Center => 0.0,
+                    Anchor::East => -block_width / 2.0,
+                },
+            pos.y + face.half(font) * size
+                - lines.len().saturating_sub(1) as f32 * line_gap(size) / 2.0,
+        );
         for (k, line_runs) in lines.iter().enumerate() {
             let baseline = P::new(pos.x, pos.y - k as f32 * line_gap(size));
             let mut x = match anchor {
@@ -1409,7 +1421,14 @@ impl Compiler {
                     // stays under half a pixel, which is what makes a
                     // run's measured width mean anything.
                     self.push(Item::Text {
-                        pos: P::new((x + lead).round(), baseline.y),
+                        pos: turned_text(
+                            P::new((x + lead).round(), baseline.y),
+                            center,
+                            Anchor::West,
+                            face.width(font, run.cut, words, size),
+                            face.half(font) * size,
+                            rotate + turn,
+                        ),
                         anchor: Anchor::West,
                         text: words.to_string(),
                         size,

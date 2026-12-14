@@ -9,6 +9,30 @@ use crate::math;
 use crate::parse::{Diag, Key, Value, nearest};
 use crate::shape::{ANCHORS, Shape, ShapeKind};
 
+/// Move a run's box center around a shared pivot; writers rotate each run
+/// around its own box center, so its baseline must retain that local offset.
+pub(super) fn turned_text(
+    pos: P,
+    center: P,
+    anchor: Anchor,
+    w: f32,
+    half: f32,
+    turn: f32,
+) -> P {
+    if turn == 0.0 {
+        return pos;
+    }
+    let (x0, x1) = anchor_span(pos.x, w, anchor);
+    let middle = (x0 + x1) / 2.0;
+    let dx = middle - center.x;
+    let dy = pos.y + half - center.y;
+    let (sin, cos) = turn.to_radians().sin_cos();
+    P::new(
+        center.x + dx * cos - dy * sin - (middle - pos.x),
+        center.y + dx * sin + dy * cos - half,
+    )
+}
+
 /// Half a lower-case `x` at this size, in pixels: how far `mid` sits above the
 /// baseline.
 ///
