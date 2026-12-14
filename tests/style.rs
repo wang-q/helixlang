@@ -309,3 +309,28 @@ fn transformed_coordinates_must_stay_finite() {
         "{message}"
     );
 }
+
+#[test]
+fn nested_style_references_resolve_in_the_scope_of_each_use() {
+    let figure = ok("style derived=style=base;
+        style base=width=2;
+        line (0,0) (10,0) style=derived;
+        group { style base=width=4; line (0,1) (10,1) style=derived; }
+        line (0,2) (10,2) style=derived;
+        style base=width=6;
+        line (0,3) (10,3) style=derived;
+        line (0,4) (10,4) width=8 width=9 style=derived;");
+    let widths: Vec<_> = figure
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Line { style, .. } => Some(style.width),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(widths, vec![2.0, 4.0, 2.0, 6.0, 8.0]);
+    assert!(
+        err("style derived=style=missing; line (0,0) (10,0) style=derived;")
+            .contains("没有叫 `missing` 的样式")
+    );
+}
