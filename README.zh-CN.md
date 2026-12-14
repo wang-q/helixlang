@@ -122,7 +122,9 @@ $ hxs --help
 
 ## 让 AI 助手作图
 
-[`skills/helixlang/`](skills/helixlang) 是一份 Claude Code 的 skill：一个带 `SKILL.md` 的目录。请求里提到 HelixLang、`.hxs`，或者要用文字语言写一张图时，助手会加载它。它告诉助手怎样写 `.hxs`、编译、看结果、再改。
+[仓库中的 `skills/helixlang/` 目录](https://github.com/wang-q/helixlang/tree/main/skills/helixlang) 是一份 Claude Code 的 skill：一个带 `SKILL.md` 的目录。请求里提到 HelixLang、`.hxs`，或者要用文字语言写一张图时，助手会加载它。它告诉助手怎样写 `.hxs`、编译、看结果、再改。
+
+crates.io 发布包不包含 `skills/`；请从代码仓库获取这个目录。
 
 编译器以 WebAssembly 的形式随 skill 一起带着（`bin/hxswasm.wasm`），由本 crate 构建，与 [`docs/topics`](docs/topics) 里的图逐字节核对过。所以 skill 不需要本仓库，也不需要 Rust 工具链：有 Node 22 或更新就能编译，截图用机器上已有的 Chrome、Edge 或 Chromium。
 
@@ -166,7 +168,7 @@ $ node skills/helixlang/maintain/verify_golden.mjs      # wasm 对整份 docs/to
 $ node skills/helixlang/tools/selftest.mjs
 ```
 
-重建 wasm 本身是对 `skills/helixlang/maintain/wasm/` 这个 crate 跑一次 `cargo build`，步骤见 [`maintain/README.md`](skills/helixlang/maintain/README.md)。`cargo test` 不覆盖 skill。
+重建 wasm 本身是对 `skills/helixlang/maintain/wasm/` 这个 crate 跑一次 `cargo build`，步骤见[维护说明](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md)。`cargo test` 不覆盖 skill。
 
 </details>
 

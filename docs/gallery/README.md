@@ -144,8 +144,7 @@ $ cp target/wasm32-unknown-unknown/release/hxswasm.wasm docs/gallery/
 $ cp target/wasm32-unknown-unknown/release/hxswasm.wasm skills/helixlang/bin/
 ```
 
-两处使用相同产物。工具链与构建细节见
-[`维护说明`](../../skills/helixlang/maintain/README.md)。
+两处使用相同产物。工具链与构建细节见[维护说明](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md)。
 
 换文件之前先跑一次逐字节比对——wasm32 的 libm 与系统 libm 在极少数输入上差最后一位，
 虽然这次 140 张全过，但那是实测结论，不是保证。

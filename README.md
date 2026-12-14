@@ -152,11 +152,13 @@ The documentation under `docs/` is written in Chinese.
 
 ## Drawing with an agent
 
-[`skills/helixlang/`](skills/helixlang) is a skill for Claude Code: a directory
+[The `skills/helixlang/` directory](https://github.com/wang-q/helixlang/tree/main/skills/helixlang) is a skill for Claude Code: a directory
 with a `SKILL.md` that an agent loads when a request mentions HelixLang or
 `.hxs`, or asks for a figure written in a text language. It tells the agent
 how to write a `.hxs` file, compile it, look at the result and fix it. Like
 `docs/`, its text is in Chinese.
+
+The crates.io package excludes `skills/`; get this directory from the repository.
 
 The compiler ships inside the skill as WebAssembly (`bin/hxswasm.wasm`), built
 from this crate and checked byte for byte against the figures in
@@ -219,9 +221,9 @@ $ node skills/helixlang/tools/selftest.mjs
 ```
 
 Rebuilding the wasm itself is one `cargo build` against the crate in
-`skills/helixlang/maintain/wasm/`; the steps are in
-[`maintain/README.md`](skills/helixlang/maintain/README.md). `cargo test` does
-not cover the skill.
+`skills/helixlang/maintain/wasm/`; the steps are in the repository's
+[maintenance guide](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md).
+`cargo test` does not cover the skill.
 
 </details>
 
