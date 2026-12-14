@@ -79,6 +79,7 @@
 - 只有字：`text` / `math` / `row` 只收 `color=`（墨）、`size=`（字号）、`anchor=`（`text`/`math`）、
   `rotate=`（`text`）、`sloped=`/`above=`/`below=`（`text`）、`bg=`+`inset=`（`text`/`math`）、`gap=`（`row`）。
   写了 `stroke=` / `fill=` / `width=` / `tips=` 报「没有笔画」「没有面」「没有路径」（§2.5）。
+- `text`、`math`、`row`、`point`、`tree` 没有箭头端点：`arrow=none` 可取消继承的箭头，启用箭头时报错（§2.3）。
 - **淡写不写 `opacity=`**：`color=text_dim@0.4`。`text`/`math` 写 `opacity=` 直接报错（§2.5「一行字收哪几个键」）。
 - 颜色：28 个名字（`references/palette.md`）、`名字@alpha`、`#rrggbb`、`#rrggbbaa`；渐变 `fill=a..b`。
 - `width=` / `dash=` 也收名字：`width=thick`、`dash=dashed`（§2.3 键表尾部）。

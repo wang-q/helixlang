@@ -44,6 +44,7 @@
 | `` 文字没有 `opacity=`：淡写在颜色上（`color=text_dim@0.4`） `` | `src/compile/style.rs`、`src/parse.rs` | 字没有 `opacity=` 这个键 | 把 alpha 挂到颜色名上 |
 | `` 没有 `lime` 这个颜色 `` | `src/tips.rs` | 颜色名拼错（提示里会给最近的名字） | 对着 `references/palette.md` 的 28 个名字用 |
 | `没有路径`（`tips=` 一类） | §2.5 的表 | 在字上写了只属于路径的键 | 删掉，或换一条真的路径语句 |
+| `` `tree` 的枝条是开放线段，没有可填的面 `` | `src/compile/shapes.rs` | 树枝没有填充区域却指定了填色、图案或填充规则 | 从树的样式中删去 `fill=`、`pattern=`、`patterncolor=`、`shading=`、`shadeangle=`、`fillrule=` |
 
 `point … dot` 允许 `fill=` / `stroke=` / `opacity=`；不带 `dot` 时非空墨色会报错。
 其他描边、填充与文字专用键按点的规则报告“落不到它上面”（规范 §2.5「一行字收哪几个键」）。
