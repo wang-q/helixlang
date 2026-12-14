@@ -2171,3 +2171,63 @@ fn sort_rejects_fields_on_non_record_runs() {
         assert!(helixlang::compile_with("let ordered = sort($values);", &vars).is_ok());
     }
 }
+
+#[test]
+fn record_operations_validate_field_names_before_reading_rows() {
+    use helixlang::{Record, Var, Vars};
+    for field in ["bad.field", "bad-field"] {
+        let row: Record = [(field.into(), Var::Num(1.0)), ("y".into(), Var::Num(2.0))]
+            .into_iter()
+            .collect();
+        for rows in [vec![row], vec![]] {
+            let vars: Vars = [("rows".into(), Var::Records(rows))].into_iter().collect();
+            for source in [
+                format!("let ordered = sort($rows,{field});"),
+                format!("let path = points($rows,{field},y);"),
+            ] {
+                let diagnostics = helixlang::compile_with(&source, &vars).unwrap_err();
+                assert!(
+                    diagnostics.iter().any(|d| d.msg.contains("字段名")),
+                    "{source}: {diagnostics:?}"
+                );
+            }
+        }
+        let keys: Record = [(field.into(), Var::Word("open".into()))]
+            .into_iter()
+            .collect();
+        let text: Record = [
+            ("key".into(), Var::Word("open".into())),
+            ("text".into(), Var::Text("label".into())),
+        ]
+        .into_iter()
+        .collect();
+        let vars: Vars = [
+            ("keys".into(), Var::Records(vec![keys])),
+            ("table".into(), Var::Records(vec![text])),
+        ]
+        .into_iter()
+        .collect();
+        let diagnostics = helixlang::compile_with(
+            &format!("text (0,0) $table[$keys:{field}]:text;"),
+            &vars,
+        )
+        .unwrap_err();
+        assert!(diagnostics.iter().any(|d| d.msg.contains("字段名")));
+    }
+    let row: Record = [
+        ("位置".into(), Var::Num(1.0)),
+        ("y_2".into(), Var::Num(2.0)),
+    ]
+    .into_iter()
+    .collect();
+    let vars: Vars = [("rows".into(), Var::Records(vec![row]))]
+        .into_iter()
+        .collect();
+    assert!(
+        helixlang::compile_with(
+            "let ordered = sort($rows,位置); let path = points($rows,位置,y_2);",
+            &vars
+        )
+        .is_ok()
+    );
+}

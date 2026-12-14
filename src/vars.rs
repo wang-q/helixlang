@@ -1125,6 +1125,9 @@ fn sorted_run(
                     "`sort( $列 )` 要写按哪一项排：`sort( $列, 字段 )`".to_string()
                 ));
             };
+            if let Err(message) = check_field_name(field) {
+                return Some(Err(message));
+            }
             let keys: Result<Vec<f64>, String> = rows
                 .iter()
                 .map(|row| match row.get(field) {
@@ -1193,6 +1196,8 @@ fn polyline_of(
 }
 
 fn points_of_rows(name: &str, rows: &[Record], x: &str, y: &str) -> Result<Var, String> {
+    check_field_name(x)?;
+    check_field_name(y)?;
     let mut points = Vec::with_capacity(rows.len());
     for row in rows {
         let at = |field: &str| -> Result<f32, String> {
@@ -2322,12 +2327,25 @@ fn split_field(name: &str) -> (&str, Option<&str>) {
     }
 }
 
+fn check_field_name(field: &str) -> Result<(), String> {
+    if field.is_empty() || !field.chars().all(|c| c.is_alphanumeric() || c == '_') {
+        Err(format!(
+            "`{field}` 不是字段名，字段名只收字母、数字、下划线"
+        ))
+    } else {
+        Ok(())
+    }
+}
+
 /// The value one reference names: the field of a record, or the value itself.
 ///
 /// A field on something that is not a record, and a record named without a
 /// field, are both mistakes the author should hear about at the `$` — the
 /// alternative is printing a row's first column by accident.
 fn field_of(value: Var, field: Option<&str>) -> Result<Var, String> {
+    if let Some(field) = field {
+        check_field_name(field)?;
+    }
     match (value, field) {
         (Var::Record(row), Some(field)) => row.get(field).cloned().ok_or_else(|| {
             let names: Vec<&str> = row.keys().map(String::as_str).collect();
