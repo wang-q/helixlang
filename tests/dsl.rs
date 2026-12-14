@@ -2060,3 +2060,43 @@ fn pick_checks_bindings_before_evaluating_only_the_selected_arm() {
         assert!(err(source).contains("missing"));
     }
 }
+
+#[test]
+fn width_measures_interpolated_text_in_definitions_and_statements() {
+    use helixlang::{Var, Vars};
+    let vars: Vars = [
+        ("label".into(), Var::Text("n={n:0}".into())),
+        ("n".into(), Var::Num(12.0)),
+    ]
+    .into_iter()
+    .collect();
+    let figure = helixlang::compile_with(
+        "let measured = width($label,10); point ($(width($label,10)),0) name=p; text (0,0) $label size=10;",
+        &vars,
+    ).unwrap();
+    let expected = f64::from(helixlang::font::Font::builtin().width("n=12", 10.0));
+    match figure.lets.get("measured") {
+        Some(Var::Num(value)) => assert!((value - expected).abs() < 0.0001),
+        other => panic!("没有测得字宽：{other:?}"),
+    }
+    match figure.names.get("p") {
+        Some(helixlang::Place::Point(point)) => {
+            assert!((f64::from(point.x) - expected).abs() < 0.0001)
+        }
+        other => panic!("没有测得坐标：{other:?}"),
+    }
+    let missing: Vars = [("label".into(), Var::Text("n={missing}".into()))]
+        .into_iter()
+        .collect();
+    for source in [
+        "let measured = width($label,10);",
+        "point ($(width($label,10)),0) name=p;",
+    ] {
+        assert!(
+            helixlang::compile_with(source, &missing)
+                .unwrap_err()
+                .iter()
+                .any(|d| d.msg.contains("missing"))
+        );
+    }
+}

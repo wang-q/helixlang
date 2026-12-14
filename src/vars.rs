@@ -1288,7 +1288,8 @@ fn defined(
     };
     let mut words = |name: &str, _pos: usize| -> Result<String, String> {
         match named(scope, index, name)? {
-            Var::Text(line) | Var::Word(line) => Ok(line),
+            Var::Text(line) => interpolate(&line, scope),
+            Var::Word(line) => Ok(line),
             _ => Err(format!("`{name}` 不是一句话")),
         }
     };
@@ -1320,7 +1321,8 @@ fn computed(
     };
     let mut words = |name: &str, _pos: usize| -> Result<String, String> {
         match named(vars, row, name)? {
-            Var::Text(line) | Var::Word(line) => Ok(line),
+            Var::Text(line) => interpolate(&line, vars),
+            Var::Word(line) => Ok(line),
             _ => Err(format!("`{name}` 不是一句话")),
         }
     };
