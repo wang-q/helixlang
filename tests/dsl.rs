@@ -2154,3 +2154,20 @@ fn referenced_variable_names_follow_identifier_rules() {
         assert!(helixlang::compile_with("circle (0,0) r=1;", &vars).is_ok());
     }
 }
+
+#[test]
+fn sort_rejects_fields_on_non_record_runs() {
+    use helixlang::{Var, Vars};
+    for value in [
+        Var::Nums(vec![2.0, 1.0]),
+        Var::Texts(vec!["b".into(), "a".into()]),
+        Var::Words(vec!["b".into(), "a".into()]),
+    ] {
+        let vars: Vars = [("values".into(), value)].into_iter().collect();
+        let diagnostics =
+            helixlang::compile_with("let ordered = sort($values, field);", &vars)
+                .unwrap_err();
+        assert!(diagnostics.iter().any(|d| d.msg.contains("记录列")));
+        assert!(helixlang::compile_with("let ordered = sort($values);", &vars).is_ok());
+    }
+}

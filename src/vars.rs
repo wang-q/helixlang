@@ -1115,6 +1115,9 @@ fn sorted_run(
 ) -> Option<Result<Var, String>> {
     let name = list.trim().strip_prefix('$')?;
     let value = scope.get(name)?;
+    if field.is_some() && !matches!(value, Var::Records(_)) {
+        return Some(Err("`sort` 的字段参数只用于记录列".to_string()));
+    }
     Some(match value {
         Var::Records(rows) => {
             let Some(field) = field else {
