@@ -557,6 +557,12 @@ struct GState {
     mask: Option<Ref>,
 }
 
+/// Drawing boundaries alongside the flattened geometry used for metrics.
+struct PaintPath<'a> {
+    geometry: &'a geom::Path,
+    subpaths: Option<&'a [crate::ir::Subpath]>,
+}
+
 /// What one painted item needs to know while its operators are written.
 struct Ctx<'a> {
     content: &'a mut Content,
@@ -611,7 +617,16 @@ impl Ctx<'_> {
                 let Some(path) = geom::resolve(region) else {
                     return Err("PDF 写出端：裁剪区域必须是一条路径".to_string());
                 };
-                self.emit(&path)?;
+                let path = PaintPath {
+                    geometry: &path,
+                    subpaths: match region.as_ref() {
+                        Item::Path { subpaths, .. } if subpaths.len() > 1 => {
+                            Some(subpaths)
+                        }
+                        _ => None,
+                    },
+                };
+                self.emit_paint_path(&path)?;
                 match style_of(region).map(|style| style.fillrule) {
                     Some(FillRule::EvenOdd) => self.content.clip_even_odd(),
                     _ => self.content.clip_nonzero(),
@@ -681,6 +696,13 @@ impl Ctx<'_> {
         path: &geom::Path,
         style: &Style,
     ) -> Result<(), String> {
+        let path = &PaintPath {
+            geometry: path,
+            subpaths: match item {
+                Item::Path { subpaths, .. } if subpaths.len() > 1 => Some(subpaths),
+                _ => None,
+            },
+        };
         let Some(fade) = style.fading else {
             return self.shape_paint(path, style);
         };
@@ -729,7 +751,7 @@ impl Ctx<'_> {
     /// patterns) belongs to the form and is written into its resource table.
     fn shape_layer(
         &mut self,
-        path: &geom::Path,
+        path: &PaintPath<'_>,
         style: &Style,
         box_: Rect,
     ) -> Result<Ref, String> {
@@ -783,7 +805,11 @@ impl Ctx<'_> {
         Ok(form)
     }
 
-    fn shape_paint(&mut self, path: &geom::Path, style: &Style) -> Result<(), String> {
+    fn shape_paint(
+        &mut self,
+        path: &PaintPath<'_>,
+        style: &Style,
+    ) -> Result<(), String> {
         if let Some(core) = style.double {
             let core_width = style.core.unwrap_or(style.width);
             let border = Style {
@@ -807,12 +833,12 @@ impl Ctx<'_> {
         } else {
             self.paint(path, style, style.fill.as_ref(), style.stroke, style.width)?;
         }
-        self.arrows(path, style)
+        self.arrows(path.geometry, style)
     }
 
     fn paint(
         &mut self,
-        path: &geom::Path,
+        path: &PaintPath<'_>,
         style: &Style,
         fill: Option<&Paint>,
         stroke: Option<Rgba>,
@@ -821,7 +847,7 @@ impl Ctx<'_> {
         if !width.is_finite() || width < 0.0 {
             return Err("PDF 写出端：线宽必须是有限的正数".to_string());
         }
-        let bounds = bounds_of(path)?;
+        let bounds = bounds_of(path.geometry)?;
         let mut fill_colour = None;
         let mut shading = None;
         let mut pattern = None;
@@ -847,11 +873,11 @@ impl Ctx<'_> {
                 } else {
                     fill_alpha = first;
                 }
-                shading = Some(self.shading(path, paint)?);
+                shading = Some(self.shading(path.geometry, paint)?);
             }
             Some(paint @ Paint::Ball(colour)) => {
                 fill_alpha = colour.a;
-                shading = Some(self.shading(path, paint)?);
+                shading = Some(self.shading(path.geometry, paint)?);
             }
             Some(Paint::Pattern { tile, color }) => {
                 fill_alpha = color.a;
@@ -876,7 +902,7 @@ impl Ctx<'_> {
                 self.alpha(1.0, stroke_alpha)?;
                 self.stroke_state(style, width)?;
                 self.stroke_colour(colour)?;
-                self.emit(path)?;
+                self.emit_paint_path(path)?;
                 self.content.stroke();
             }
             return Ok(());
@@ -891,27 +917,27 @@ impl Ctx<'_> {
             self.paint_shading(path, style, name, *matrix)?;
             if let Some(colour) = stroke {
                 self.stroke_colour(colour)?;
-                self.emit(path)?;
+                self.emit_paint_path(path)?;
                 self.content.stroke();
             }
         } else if let Some(name) = &pattern {
             self.pattern_fill(path, style, name)?;
             if let Some(colour) = stroke {
                 self.stroke_colour(colour)?;
-                self.emit(path)?;
+                self.emit_paint_path(path)?;
                 self.content.stroke();
             }
         } else if let Some(colour) = fill_colour {
             self.fill_colour(colour)?;
             if let Some(stroke) = stroke {
                 self.stroke_colour(stroke)?;
-                self.emit(path)?;
+                self.emit_paint_path(path)?;
                 match style.fillrule {
                     FillRule::EvenOdd => self.content.fill_even_odd_and_stroke(),
                     FillRule::NonZero => self.content.fill_nonzero_and_stroke(),
                 };
             } else {
-                self.emit(path)?;
+                self.emit_paint_path(path)?;
                 match style.fillrule {
                     FillRule::EvenOdd => self.content.fill_even_odd(),
                     FillRule::NonZero => self.content.fill_nonzero(),
@@ -919,7 +945,7 @@ impl Ctx<'_> {
             }
         } else if let Some(colour) = stroke {
             self.stroke_colour(colour)?;
-            self.emit(path)?;
+            self.emit_paint_path(path)?;
             self.content.stroke();
         }
         Ok(())
@@ -927,14 +953,14 @@ impl Ctx<'_> {
 
     fn pattern_fill(
         &mut self,
-        path: &geom::Path,
+        path: &PaintPath<'_>,
         style: &Style,
         name: &str,
     ) -> Result<(), String> {
         self.content
             .set_fill_color_space(ColorSpaceOperand::Pattern);
         self.content.set_fill_pattern([], Name(name.as_bytes()));
-        self.emit(path)?;
+        self.emit_paint_path(path)?;
         match style.fillrule {
             FillRule::EvenOdd => self.content.fill_even_odd(),
             FillRule::NonZero => self.content.fill_nonzero(),
@@ -944,7 +970,7 @@ impl Ctx<'_> {
 
     fn paint_fill(
         &mut self,
-        path: &geom::Path,
+        path: &PaintPath<'_>,
         style: &Style,
         colour: Option<Rgba>,
         shading: Option<&(String, Option<[f32; 6]>)>,
@@ -954,7 +980,7 @@ impl Ctx<'_> {
         }
         if let Some(colour) = colour {
             self.fill_colour(colour)?;
-            self.emit(path)?;
+            self.emit_paint_path(path)?;
             match style.fillrule {
                 FillRule::EvenOdd => self.content.fill_even_odd(),
                 FillRule::NonZero => self.content.fill_nonzero(),
@@ -965,13 +991,13 @@ impl Ctx<'_> {
 
     fn paint_shading(
         &mut self,
-        path: &geom::Path,
+        path: &PaintPath<'_>,
         style: &Style,
         name: &str,
         matrix: Option<[f32; 6]>,
     ) -> Result<(), String> {
         self.content.save_state();
-        self.emit(path)?;
+        self.emit_paint_path(path)?;
         match style.fillrule {
             FillRule::EvenOdd => self.content.clip_even_odd(),
             FillRule::NonZero => self.content.clip_nonzero(),
@@ -1013,6 +1039,22 @@ impl Ctx<'_> {
             self.content.set_dash_pattern([], 0.0);
         }
         Ok(())
+    }
+
+    fn emit_paint_path(&mut self, path: &PaintPath<'_>) -> Result<(), String> {
+        if let Some(subpaths) = path.subpaths {
+            for subpath in subpaths {
+                let item = Item::Path {
+                    subpaths: vec![subpath.clone()],
+                    style: Style::default(),
+                };
+                let single = geom::resolve(&item).expect("IR path has geometry");
+                self.emit(&single)?;
+            }
+            Ok(())
+        } else {
+            self.emit(path.geometry)
+        }
     }
 
     fn emit(&mut self, path: &geom::Path) -> Result<(), String> {

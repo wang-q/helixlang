@@ -428,3 +428,40 @@ rect (70, 20) (110, 60) shading=radial fill=accent..bg;
         out.len()
     );
 }
+
+#[test]
+fn compound_paths_preserve_pen_lifts_and_individual_closure() {
+    let out = bytes(
+        "paths fill=accent stroke=text { line (0,0) (10,0) (0,10); line (100,100) (110,100) (100,110) close; };",
+    );
+    let text = String::from_utf8_lossy(&out);
+    assert_eq!(text.lines().filter(|line| line.ends_with(" m")).count(), 2);
+    assert_eq!(text.lines().filter(|line| *line == "h").count(), 1);
+    assert_eq!(text.lines().filter(|line| *line == "B").count(), 1);
+}
+
+#[test]
+fn compound_path_pen_lifts_survive_fill_effects_and_clipping() {
+    let body = "line (0,0) (10,0) (0,10); line (100,100) (110,100) (100,110) close;";
+    for style in [
+        "fill=accent..bg stroke=none",
+        "pattern=dots stroke=none",
+        "fill=accent fading=east stroke=none",
+        "fill=accent@0.5..bg@0.8 fading=east stroke=none",
+    ] {
+        let out = bytes(&format!("paths {style} {{ {body} }};"));
+        let text = String::from_utf8_lossy(&out);
+        assert!(text.lines().any(|line| line == "100 100 m"), "{style}");
+    }
+    let mut clipped =
+        figure(&format!("paths fill=accent fillrule=evenodd {{ {body} }};"));
+    let region = clipped.items.remove(0);
+    clipped.items = vec![Item::Clip {
+        region: Box::new(region),
+        items: figure("rect (0,0) (120,120) fill=accent;").items,
+    }];
+    let out = pdf::to_pdf(&clipped).unwrap();
+    let text = String::from_utf8_lossy(&out);
+    assert!(text.lines().any(|line| line == "100 100 m"));
+    assert!(text.lines().any(|line| line == "W*"));
+}
