@@ -82,7 +82,7 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 `stroke` 反过来依赖 `marks`。`Keys` 的 `anchor`/`valign`/`hang` 放在 `text`，它们答的是
 `VAlign` 与 `Hang`，留在 `style` 会让两处互相依赖。
 
-`Keys` 这个类型与 `KEY_NAMES` 留在 `style`，取键的十三个方法在 `keys`：固有方法不需要 import，
+`Keys` 这个类型与 `KEY_NAMES` 留在 `style`，取键的十六个方法在 `keys`：固有方法不需要 import，
 `style` 调 `keys.num()` 不必加一句 `use`，两个模块之间于是只有 `keys` 到 `style` 一条边。
 若把类型也搬进 `keys`，`keys` 要取 `style` 的 `color_of`、`style` 又要取 `keys` 的类型，
 方向就反了一边。
@@ -96,7 +96,7 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 最大的是 `parse.rs` 3,737 与 `vars.rs` 3,609，两份都是单一管线，不按行数拆，见下。除 `emit_*`
 家族与 `push_marks` 没有超过 200 行的函数；`push_marks` 225 行是写明的例外，标注、钉与框在同一趟
 `for` 里走。
-`apply_style_keys` 依次取二十三个键，这个顺序就是报错的顺序，拆成四段后仍按原序调用。
+`apply_style_keys` 把样式键分四段按固定顺序读取，这个顺序也决定报错顺序，四段仍按原序调用。
 
 固有方法的可见性随定义所在的模块走，不随类型：搬到子模块的方法都带 `pub(super)`，否则
 `mod.rs` 连 `self.run` 都调不到。

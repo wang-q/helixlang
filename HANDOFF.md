@@ -2,6 +2,6 @@
 
 截至 2026-12-14。文档与代码一致性审核仍在进行。
 
-本轮发现 bounds 文档把边界称作“可见墨”，与实现不符：bounds 按描边、填充和文字内容是否存在计量，不按 alpha 缩边界。已在规范与设计笔记说明，并加 `opacity=0`、透明描边/填充色和透明文字的回归覆盖。运行 skill 抽取时也发现规范副本与索引行号漂移，已重生成。
+本轮复核长期设计记录与源码分工，发现 `docs/DESIGN.md` 的 `Keys` 方法数已从 13 增至 16，样式解析键数也把互斥键组称成单独键数。已更正方法数，并改为描述四段固定读取顺序，避免歧义计数。`emit_*` 数量、章节账和代码量快照抽查未发现偏差。
 
-验证通过：`cargo fmt`、`cargo clippy --all-targets`（零警告）、`cargo test`、`python skills/helixlang/maintain/extract.py --check`。下一轮继续审查剩余的设计记录与运行说明。
+验证通过：`cargo fmt`、`cargo clippy --all-targets`（零警告）、`cargo test`。下一轮继续审核剩余设计记录中的能力边界和证据引用。
