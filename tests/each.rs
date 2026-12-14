@@ -298,3 +298,36 @@ fn a_tail_after_the_closing_brace_keeps_its_original_line_and_column() {
         );
     }
 }
+
+#[test]
+fn parser_columns_after_long_loop_values_map_back_to_the_reference() {
+    for value in ["a", "longer Unicode 中文"] {
+        let source =
+            format!("each $x in (\"{value}\") {{\n  text (0,0) \"$x\" size=;\n}}");
+        let diagnostics = helixlang::compile(&source).unwrap_err();
+        let diagnostic = diagnostics.first().unwrap();
+        let line = source.lines().nth(1).unwrap();
+        let expected = line.find(';').unwrap() as u32 + 1;
+        assert_eq!(
+            (diagnostic.line, diagnostic.col),
+            (2, expected),
+            "{source}: {diagnostic}"
+        );
+        assert!(diagnostic.msg.contains("`=` 后面要有一个值"));
+    }
+}
+
+#[test]
+fn expansion_diagnostics_after_long_loop_values_map_to_original_columns() {
+    let source =
+        "each $x in (\"longer Unicode 中文\") {\n  text (0,0) \"$x\" size=$missing;\n}";
+    let diagnostics = helixlang::compile(source).unwrap_err();
+    let diagnostic = diagnostics.first().unwrap();
+    let line = source.lines().nth(1).unwrap();
+    let expected = line.find("$missing").unwrap() as u32 + 1;
+    assert_eq!(
+        (diagnostic.line, diagnostic.col),
+        (2, expected),
+        "{diagnostic}"
+    );
+}

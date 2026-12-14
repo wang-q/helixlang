@@ -56,8 +56,9 @@ pub fn compile_with_font(
     vars: &vars::Vars,
     font: &Font,
 ) -> Result<Figure, Vec<Diag>> {
-    let (src, lets, map) = crate::vars::substitute_lets_mapped(src, vars, font)?;
-    let stmts = parse::parse(&src).map_err(|diags| remap(diags, &map))?;
+    let (src, lets, map, columns) =
+        crate::vars::substitute_lets_mapped_columns(src, vars, font)?;
+    let stmts = parse::parse(&src).map_err(|diags| remap(diags, &map, &columns))?;
     // A figure that never writes `ink` has no reason to pay for measuring it,
     // and the word is written nowhere else in the language. The test is on the
     // text rather than on the parse tree because a coordinate may arrive through
@@ -91,7 +92,7 @@ pub fn compile_with_font(
         });
     }
     if !compiler.diags.is_empty() {
-        return Err(remap(compiler.diags, &map));
+        return Err(remap(compiler.diags, &map, &columns));
     }
     Ok(Figure {
         items: compiler.items,
@@ -108,7 +109,7 @@ pub fn compile_with_font(
 /// `each` copies a body, so the text the parser sees is longer than the file.
 /// The expansion pass keeps a line table; this walks the diagnostics through it.
 /// An empty table means nothing was copied, and the numbers are already right.
-fn remap(diags: Vec<Diag>, map: &[u32]) -> Vec<Diag> {
+fn remap(diags: Vec<Diag>, map: &[u32], columns: &[Option<Vec<u32>>]) -> Vec<Diag> {
     if map.is_empty() {
         return diags;
     }
@@ -117,7 +118,15 @@ fn remap(diags: Vec<Diag>, map: &[u32]) -> Vec<Diag> {
         .map(|d| {
             let at = (d.line as usize).checked_sub(1);
             let line = at.and_then(|i| map.get(i)).copied().unwrap_or(d.line);
-            Diag { line, ..d }
+            let col = at
+                .and_then(|i| columns.get(i))
+                .and_then(Option::as_ref)
+                .and_then(|cols| {
+                    d.col.checked_sub(1).and_then(|col| cols.get(col as usize))
+                })
+                .copied()
+                .unwrap_or(d.col);
+            Diag { line, col, ..d }
         })
         .collect()
 }

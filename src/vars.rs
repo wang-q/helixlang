@@ -124,6 +124,8 @@ use crate::ir::Rgba;
 use crate::palette;
 use crate::parse::{Diag, nearest, parse_hex};
 
+type Expansion = (String, Vars, Vec<u32>, Vec<Option<Vec<u32>>>);
+
 /// One row of a table: a value per field name.
 ///
 /// The fields are read as `$name:field`; a record itself is never written into
@@ -234,7 +236,7 @@ pub fn substitute_with(
     vars: &Vars,
     font: &Font,
 ) -> Result<String, Vec<Diag>> {
-    expand_all(src, vars, false, font).map(|(text, _, _)| text)
+    expand_all(src, vars, false, font).map(|(text, _, _, _)| text)
 }
 
 /// Expands every `$name`, and hands back the numbers the file defined for
@@ -256,7 +258,7 @@ pub fn substitute_lets_with(
     vars: &Vars,
     font: &Font,
 ) -> Result<(String, Vars), Vec<Diag>> {
-    expand_all(src, vars, true, font).map(|(text, lets, _)| (text, lets))
+    expand_all(src, vars, true, font).map(|(text, lets, _, _)| (text, lets))
 }
 
 /// [`substitute_lets`], plus the line table: output line `n` came from source
@@ -270,6 +272,16 @@ pub fn substitute_lets_mapped(
     vars: &Vars,
     font: &Font,
 ) -> Result<(String, Vars, Vec<u32>), Vec<Diag>> {
+    expand_all(src, vars, true, font).map(|(text, lets, lines, _)| (text, lets, lines))
+}
+
+/// [`substitute_lets_mapped`] with per-output-column source positions for the
+/// compiler to remap diagnostics after `each` substitutes values of new widths.
+pub(crate) fn substitute_lets_mapped_columns(
+    src: &str,
+    vars: &Vars,
+    font: &Font,
+) -> Result<Expansion, Vec<Diag>> {
     expand_all(src, vars, true, font)
 }
 
@@ -280,7 +292,7 @@ fn expand_all(
     vars: &Vars,
     keep_lets: bool,
     font: &Font,
-) -> Result<(String, Vars, Vec<u32>), Vec<Diag>> {
+) -> Result<Expansion, Vec<Diag>> {
     let mut out = Out::default();
     let mut lets = Vars::new();
     let mut diags = Vec::new();
@@ -325,6 +337,7 @@ fn expand_all(
                         line,
                         col,
                         text: tail.trim_start().to_string(),
+                        columns: None,
                         // Its leading blanks were dropped above, so it has to
                         // open a line of its own to stay where it was written.
                         own_line: true,
@@ -342,7 +355,7 @@ fn expand_all(
         );
     }
     if diags.is_empty() {
-        Ok((out.text, lets, out.map))
+        Ok((out.text, lets, out.map, out.columns))
     } else {
         Err(diags)
     }
@@ -387,8 +400,27 @@ fn simple(
         return;
     }
     match expand(seg, scope, font) {
-        Ok(text) => out.push_seg(seg.line, &text, seg.own_line),
-        Err(mut found) => diags.append(&mut found),
+        Ok(text) => {
+            let columns = (text == seg.text)
+                .then_some(seg.columns.as_deref())
+                .flatten();
+            out.push_seg(seg.line, &text, seg.own_line, columns);
+        }
+        Err(mut found) => {
+            if let Some(columns) = &seg.columns {
+                for diag in &mut found {
+                    if diag.line == seg.line
+                        && let Some(source_col) = diag
+                            .col
+                            .checked_sub(seg.col)
+                            .and_then(|col| columns.get(col as usize))
+                    {
+                        diag.col = *source_col;
+                    }
+                }
+            }
+            diags.append(&mut found);
+        }
     }
 }
 
@@ -401,6 +433,9 @@ fn simple(
 struct Out {
     text: String,
     map: Vec<u32>,
+    /// Per-output-character source columns when a loop substitution changed
+    /// the width of text before the parser reported an error.
+    columns: Vec<Option<Vec<u32>>>,
 }
 
 impl Out {
@@ -415,7 +450,13 @@ impl Out {
     ///
     /// A multi-line run (a string with newlines in it) keeps one entry per
     /// line, all pointing at the statement it is part of.
-    fn push_seg(&mut self, line: u32, text: &str, own_line: bool) {
+    fn push_seg(
+        &mut self,
+        line: u32,
+        text: &str,
+        own_line: bool,
+        columns: Option<&[u32]>,
+    ) {
         let opens = own_line && !self.text.is_empty() && !self.text.ends_with('\n');
         if opens {
             self.text.push('\n');
@@ -425,6 +466,7 @@ impl Out {
         // when the text itself starts with a newline (`\npart` → the first part
         // is empty and sits on the previous line).
         let mut known = !opens && !self.text.is_empty() && !self.text.ends_with('\n');
+        let mut column_at = 0;
         for (k, part) in text.split('\n').enumerate() {
             if k > 0 {
                 self.text.push('\n');
@@ -435,9 +477,19 @@ impl Out {
                 // whether the segment opened at the start of a line or right
                 // after a `;` — a newline in its own text is what moves it.
                 self.map.push(line + k as u32);
+                self.columns.push(columns.map(|_| Vec::new()));
                 known = true;
             }
+            let count = part.chars().count();
+            let piece = columns.map(|columns| &columns[column_at..column_at + count]);
+            if let Some(mapped) = self.columns.last_mut() {
+                match (mapped, piece) {
+                    (Some(mapped), Some(piece)) => mapped.extend_from_slice(piece),
+                    (mapped, _) => *mapped = None,
+                }
+            }
             self.text.push_str(part);
+            column_at += count + usize::from(k + 1 < text.split('\n').count());
         }
     }
 
@@ -451,6 +503,7 @@ impl Out {
         for k in 0..n {
             self.text.push('\n');
             self.map.push(line + k as u32);
+            self.columns.push(None);
         }
     }
 }
@@ -658,26 +711,50 @@ fn each(
     let base = first
         + text[head(text)..body_at].matches('\n').count() as u32
         + body[..lead].matches('\n').count() as u32;
+    let mut source_cols = Vec::with_capacity(text.chars().count());
+    let mut source_col = at.col;
+    for ch in text.chars() {
+        source_cols.push(source_col);
+        if ch == '\n' {
+            source_col = 1;
+        } else {
+            source_col += 1;
+        }
+    }
+    let body_char_at = text[..body_at + 1].chars().count();
+    let body_cols = &source_cols[body_char_at..body_char_at + body.chars().count()];
     for row in &rows {
+        let needs_column_map = vars
+            .iter()
+            .zip(row)
+            .any(|(name, value)| value.chars().count() != name.chars().count() + 1);
         let mut local_scope = scope.clone();
         let mut local_lets = Vars::new();
         let mut copy = body.to_string();
+        let mut copy_cols = body_cols.to_vec();
         for (name, value) in vars.iter().zip(row.iter()) {
-            copy = replace_var(&copy, name, value);
+            (copy, copy_cols) = replace_var_with_columns(&copy, &copy_cols, name, value);
         }
+        let mut char_at = 0;
         for seg in split(&copy) {
             // One statement per line: a copy that spanned two lines would put
             // the next copy's line numbers out by however many it spanned. The
             // trailing newline of the body arrives as a segment of its own, and
             // that one is not a statement.
-            let text = seg.text.replace('\n', " ").trim_start().to_string();
+            let source_cols = &copy_cols[char_at..char_at + seg.text.chars().count()];
+            char_at += seg.text.chars().count();
+            let replaced = seg.text.replace('\n', " ");
+            let text = replaced.trim_start().to_string();
+            let removed = replaced.chars().count() - text.chars().count();
+            let columns = source_cols[removed..].to_vec();
             if text.trim().is_empty() {
                 continue;
             }
             let seg = Seg {
                 line: base + seg.line - 1,
-                col: seg.col,
+                col: columns.first().copied().unwrap_or(seg.col),
                 text,
+                columns: needs_column_map.then_some(columns),
                 own_line: true,
             };
             simple(
@@ -843,30 +920,35 @@ fn split_top(text: &str) -> Vec<&str> {
 
 /// `$name` → `value`, where the name ends at the first character that is not
 /// part of one. `$k` does not touch `$kk`.
-fn replace_var(text: &str, name: &str, value: &str) -> String {
+fn replace_var_with_columns(
+    text: &str,
+    columns: &[u32],
+    name: &str,
+    value: &str,
+) -> (String, Vec<u32>) {
+    let chars: Vec<char> = text.chars().collect();
+    let name: Vec<char> = name.chars().collect();
     let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(at) = rest.find('$') {
-        out.push_str(&rest[..at]);
-        let after = &rest[at + 1..];
-        let ends = |tail: &str| {
-            tail.chars()
-                .next()
-                .is_none_or(|c| !(c.is_alphanumeric() || c == '_'))
-        };
-        match after.strip_prefix(name).filter(|tail| ends(tail)) {
-            Some(tail) => {
-                out.push_str(value);
-                rest = tail;
-            }
-            None => {
-                out.push('$');
-                rest = after;
-            }
+    let mut mapped = Vec::with_capacity(columns.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let matches = chars[i] == '$'
+            && chars.get(i + 1..i + 1 + name.len()) == Some(name.as_slice())
+            && chars
+                .get(i + 1 + name.len())
+                .is_none_or(|c| !c.is_alphanumeric() && *c != '_');
+        if matches {
+            let origin = columns[i];
+            out.push_str(value);
+            mapped.extend(std::iter::repeat_n(origin, value.chars().count()));
+            i += name.len() + 1;
+        } else {
+            out.push(chars[i]);
+            mapped.push(columns[i]);
+            i += 1;
         }
     }
-    out.push_str(rest);
-    out
+    (out, mapped)
 }
 /// The name whose value is which copy of a statement this is, from one.
 ///
@@ -1457,6 +1539,8 @@ struct Seg {
     line: u32,
     col: u32,
     text: String,
+    /// Source columns for each character when this is an `each` copy.
+    columns: Option<Vec<u32>>,
     /// Whether this statement must start a line of its own.
     ///
     /// A statement from the file keeps the whitespace it was written with, so
@@ -1526,6 +1610,7 @@ fn split(src: &str) -> Vec<Seg> {
                 line: start.0,
                 col: start.1,
                 text: std::mem::take(&mut text),
+                columns: None,
                 own_line: false,
             });
             began = false;
@@ -1538,6 +1623,7 @@ fn split(src: &str) -> Vec<Seg> {
             line: start.0,
             col: start.1,
             text,
+            columns: None,
             own_line: false,
         });
     }
