@@ -2174,7 +2174,8 @@ vars.insert("curve".into(), Var::Polyline(samples));
 let row_y = $top_y - ( $i - 1 ) * $row_gap for $rows;
 ```
 
-`$i` 是保留名：调用方不能给它定值，`let i = …` 报错。
+`$i` 是保留名：调用方不能给它定值，`let i = …` 报错。它是份号，不是记录；
+`$i:字段` 在直接替换、`let` 和内联算式中都报错。
 
 #### 一行几个值：记录
 

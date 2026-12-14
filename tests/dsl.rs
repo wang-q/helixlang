@@ -2100,3 +2100,17 @@ fn width_measures_interpolated_text_in_definitions_and_statements() {
         );
     }
 }
+
+#[test]
+fn copy_index_fields_are_rejected_in_all_numeric_contexts() {
+    for source in [
+        "let values = $i:field for 2;",
+        "let value = $i:field;",
+        "point ($( $i:field ),0) name=p;",
+        "point ($i:field,0) name=p;",
+    ] {
+        assert!(err(source).contains("不是一个记录"), "{source}");
+    }
+    ok("let values = $i for 2; circle ($values,0) r=1;");
+    ok("point ($( $i ),0) name=p;");
+}

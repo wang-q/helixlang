@@ -1276,6 +1276,9 @@ fn defined(
     let mut lookup = |name: &str, _pos: usize| -> Result<f32, String> {
         // A field of a row is a number like any other: `$items:value`.
         if split_field(name).0 == COPY {
+            if split_field(name).1.is_some() {
+                return Err("`$i` 是第几份，不是一个记录".to_string());
+            }
             return match index {
                 Some(i) => Ok((i + 1) as f32),
                 None => Err("`let` 不在任何一份里，不能用 `$i`".to_string()),
@@ -1311,7 +1314,10 @@ fn computed(
     at: (u32, u32),
 ) -> Result<f32, Vec<Diag>> {
     let mut lookup = |name: &str, _pos: usize| -> Result<f32, String> {
-        if name == COPY {
+        if split_field(name).0 == COPY {
+            if split_field(name).1.is_some() {
+                return Err("`$i` 是第几份，不是一个记录".to_string());
+            }
             return Ok(row.map(|i| i as f32 + 1.0).unwrap_or(1.0));
         }
         match named(vars, row, name)? {
