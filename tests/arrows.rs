@@ -259,6 +259,7 @@ fn arrow_none_disables_inherited_heads_on_paths_without_ends() {
         "circle (0,0) r=10",
         "ellipse (0,0) size=(20,10)",
         "line (0,0) (20,0) (20,10) close",
+        "spline (0,0) (10,10) (20,0) close",
         "arc center=(0,0) r=10 from=0 to=90 fill=accent",
         "grid (0,0) (20,20) step=10",
         "text (0,0) \"label\"",
