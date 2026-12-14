@@ -1554,8 +1554,8 @@ rect (270, 390) size=(22, 22) style=trans name=e1;
   ```
 - `cut=` 说这些字用哪个切面：`plain`（默认）/ `bold` / `italic` / `bold-italic`，与行内
   标记同一套词。它是 TikZ 样式里的 `font=\itshape`——形状没有自己的字体，只有一个切面。
-  加粗换的是同一族的 700，框会跟着宽 8%；斜体换的是**另一族**（Arial 与 Times New Roman
-  的度量孪生），框按那份字的宽走，中文仍排正体。
+  内置加粗换的是同一族的 700，框按这份字体量出的字宽与尺寸下限确定，不按固定比例加宽；
+  内置斜体换的是**另一族**（Arial 与 Times New Roman 的度量孪生），框按那份字的宽走，中文仍排正体。
 - `face=` 说这些字用**哪一份字**：`sans`（默认）/ `mono` / `serif`。`cut` 与 `face` 各管
   一件事：一个说"这一份字的哪个切面"，一个说"哪一份字"。三种字面的宽各不相同，所以同一个
   `font=` 换个 `face=`，字撑开的框会跟着变——这是字的宽度，不是排版错。
@@ -1710,8 +1710,8 @@ text (…) $fills:label size=$( $bar_size * ( width( $fills:label, $bar_size ) +
 3. **位置默认是基线，`anchor=` 说这个点指的是盒子的哪一边**。一个词管两维，与形状的九个
    方位、坐标的 `(名字.north_east)` 是同一张表：`north` 是行盒的顶、`south` 是底、`center`
    是两维中心，`base` / `base_west` / `base_east` 留在基线上（`text` 与 `math` 都收）。
-   `center` 是"这一行的中心"——表格的一行、面板的一行都是这么想的，换算用的 ascent/descent
-   与正文量宽出同一份表，所以图里按行心排的字和渲染端画出来的行盒不会差半个像素。公式的
+   `center` 按正文所属 face 的 ascent/descent 换算；`cut` 换字重、斜体时不换这两个纵向度量。
+   SVG 查看器实际选中的字体可能不同，显示的行盒不保证与编译时一致。公式的
    descent 比文字深（`\frac` 的分母会往下探），它的包围盒由排版引擎量过，`math` 的 `north` /
    `south` / `center` 用那一份。宽度、ascent、descent 取字体表，不许自己估。
 4. **正文的宽度取自字体字节，不是估的**。`helixlang::Font` 在编译时读 TTF 的 `head`
@@ -2934,7 +2934,8 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   所以文字包围盒的宽与高可能来自不同文件。CJK 字族一个文件一个权重，哪一份算
   “粗”只有调用方知道，所以由命令行点名；粗斜体没有第四份文件，先落到斜体，没有斜体再落到
   粗体。写 SVG / HTML 时，给的这份的 family（name 16，没有就用 name 1）写在固定栈前面，字重
-  取 `OS/2`、斜度取自 `post`，浏览器装着就按这份画；没有对应文件时仍写内置栈与 700 / italic。
+  取 `OS/2`；`OS/2` 标为 Italic 或 `post` 的倾斜角非零时，写 `font-style="italic"`。
+  浏览器装着就按这份画；没有对应文件时仍写内置栈与 700 / italic。
   写 PDF 时每份按页用到的字子集嵌入，查看端不用装——交 Source Han Sans 的 Normal 与 Medium，
   中文正体与粗体都进 PDF。`face=serif` 仍是内置的 ASCII 衬线面。内置面也是 `compile` /
   `compile_with` 的默认：不交字体的库调用方量到的就是它。
