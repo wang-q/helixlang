@@ -6,7 +6,8 @@
 //! document is a single one. The second is that flattening did not quietly
 //! rescale the formula: the group's corner is the corner the caller asked for.
 
-use helixlang::{compile, svg};
+use helixlang::ir::{Item, MathPart, Rgba};
+use helixlang::{compile, pdf, svg};
 
 fn drawn(src: &str) -> String {
     let figure = match compile(src) {
@@ -83,6 +84,37 @@ fn nothing_carries_an_id() {
         !out.contains("id=\""),
         "文件里不该有 id：同一张图的两份公式会撞同一个名字：\n{out}"
     );
+}
+
+#[test]
+fn svg_retypesets_math_from_item_color_while_pdf_uses_part_colors() {
+    let mut figure =
+        compile(r#"math (0, 0) "x" size=16 color=warm;"#).expect("公式应当编译");
+    let Item::Math { color, parts, .. } = &mut figure.items[0] else {
+        panic!("没有公式");
+    };
+    *color = Rgba::rgb(1.0, 0.0, 0.0);
+    for part in parts {
+        match part {
+            MathPart::Glyph { color, .. }
+            | MathPart::Rule { color, .. }
+            | MathPart::Rect { color, .. }
+            | MathPart::Path { color, .. } => *color = Rgba::rgb(0.0, 1.0, 0.0),
+        }
+    }
+
+    let svg = svg::to_svg(&figure);
+    assert!(
+        svg.contains("rgba(255,0,0,1)"),
+        "SVG uses Item::Math.color: {svg}"
+    );
+    assert!(
+        !svg.contains("#00ff00"),
+        "SVG does not read parts colors: {svg}"
+    );
+    let pdf = String::from_utf8_lossy(&pdf::to_pdf(&figure).expect("PDF 应当写出"))
+        .into_owned();
+    assert!(pdf.contains("0 1 0 rg"), "PDF uses MathPart color: {pdf}");
 }
 
 /// 点写的是谁的颜色就画谁的。写出端从前给它留了一个 accent 蓝的兜底，那等于替
