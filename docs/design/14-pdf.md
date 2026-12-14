@@ -193,8 +193,8 @@ form 的 `BBox` 与 form 里的坐标都写 IR 的逻辑像素。`gs` 是在页�
   `m = max(0.5*max(w,h), 2)`。
 
 `Ctx::alpha` 记着当前流里的 `(ca, CA, mask)`，与要写的一样就不重写。`gs` 只改它点名的参数，
-所以从有 mask 的状态回到没有时必须显式写 `/SMask /None`；`q`/`Q` 之后缓存清空，因为栈里的
-状态已经回退。
+所以从有 mask 的状态回到没有时必须显式写 `/SMask /None`。裁切组或遮罩作用域结束后清空缓存，
+因为栈里的状态已经回退；只为渐变填充建立的局部裁剪栈不改透明度状态，也不清缓存。
 
 `Style.fading` 与 `Paint::Fade`、或与两端 alpha 不同的渐变同时出现时是两张 mask。一个图形
 状态只认一张 `/SMask`，所以这一项画进一张 `/Group << /S /Transparency /I true /CS /DeviceRGB >>`
