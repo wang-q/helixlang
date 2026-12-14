@@ -153,6 +153,27 @@ fn math_outline_stroke_width_scales_with_formula_size() {
     );
 }
 
+#[test]
+fn svg_and_pdf_clamp_finite_ir_colour_channels() {
+    let mut figure = compile("line (0, 0) (10, 0) stroke=text;").expect("图应当编译");
+    let Item::Line { style, .. } = &mut figure.items[0] else {
+        panic!("没有路径");
+    };
+    style.stroke = Some(Rgba::with_alpha(1.5, -0.5, 0.25, 1.0));
+
+    let svg = svg::to_svg(&figure);
+    assert!(
+        svg.contains("stroke=\"#ff0040\""),
+        "SVG 将 RGB 通道钳制到范围内：{svg}"
+    );
+    let bytes = pdf::to_pdf(&figure).expect("PDF 应当写出");
+    let pdf = String::from_utf8_lossy(&bytes);
+    assert!(
+        pdf.contains("1 0 0.25 RG"),
+        "PDF 将 RGB 通道钳制到范围内：{pdf}"
+    );
+}
+
 /// 点写的是谁的颜色就画谁的。写出端从前给它留了一个 accent 蓝的兜底，那等于替
 /// 作者决定了一个颜色；现在没墨的点在编译期就报错，它自己也不画了。
 #[test]
