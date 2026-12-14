@@ -314,3 +314,21 @@ fn relative_and_absolute_sources_cannot_share_an_output() {
     assert!(!dir.join("fig.svg").exists(), "检查必须发生在写入前");
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_pdf_export_failure_names_its_source_and_keeps_the_batch_running() {
+    let dir = scratch("pdf-export-batch");
+    fs::write(dir.join("bad.hxs"), "text (0,0) \"字\";").unwrap();
+    fs::write(dir.join("good.hxs"), GOOD).unwrap();
+    let out = run(&dir, &["bad.hxs", "good.hxs", "--pdf"]);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "{out:?}");
+    assert!(stderr.contains("bad.hxs: PDF 写出端"), "{stderr}");
+    assert!(!dir.join("bad.pdf").exists());
+    assert!(
+        fs::read(dir.join("good.pdf"))
+            .unwrap()
+            .starts_with(b"%PDF-")
+    );
+    let _ = fs::remove_dir_all(&dir);
+}

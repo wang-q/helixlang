@@ -122,9 +122,8 @@ fn main() -> ExitCode {
     }
 }
 
-/// Compiles one source. Every diagnostic is prefixed with the file it came from,
-/// in the usual `file:line:col` shape so an editor or `grep` can jump to it, and
-/// so a batch over many figures still says which one broke.
+/// Compiles one source. Compiler diagnostics use `file:line:col`; PDF export
+/// errors also name the source so a batch says which figure failed.
 fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
     let src =
         fs::read_to_string(input).map_err(|e| format!("{}: {e}", input.display()))?;
@@ -158,7 +157,8 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
             .map_err(|e| format!("建不了目录 {}：{e}", dir.display()))?;
     }
     if cli.pdf || pdf_out {
-        let bytes = pdf::to_pdf(&figure)?;
+        let bytes =
+            pdf::to_pdf(&figure).map_err(|e| format!("{}: {e}", input.display()))?;
         fs::write(&path, bytes)
             .map_err(|e| format!("写不了 {}：{e}", path.display()))?;
     } else {
