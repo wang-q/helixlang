@@ -148,18 +148,18 @@
 | 重活 | graphdrawing 的 212 个 Lua 文件做自动布局；箭头尖按参数缓存凸包 | 布尔、树布局、aabb、三次极值在 Rust 编成 WASM 的 `cetz-core`（`cetz-core/src/lib.rs:157-244`） | 编译期 Rust，没有解释器要喂（`06-reference-and-open.md` 的「3D 与重活」） |
 
 三边的代码量，口径是非空行（空行不计，注释算），只数三家的源文件，手册、测试与工具不计。这里的数据于
-2026-12-14 重数：
+2026-12-15 重数：
 
 | | 文件 | 行 | 依赖 |
 | --- | --- | --- | --- |
 | TikZ/PGF | 417 个源码文件 | 约 12.98 万 | TeX 引擎本身 |
 | CeTZ | `src/*.typ` 与 `cetz-core/src/*.rs` | 约 1.37 万（Typst 10141、Rust 3523） | Typst 0.15（`ref/cetz-0.5.3/typst.toml:4`） |
-| 这里 | `src/**/*.rs` 31 个文件 | 31,374 | `clap`、`ttf-parser`、`pdf-writer`、`subsetter`、`ratex-*` |
+| 这里 | `src/**/*.rs` 31 个文件 | 31,376 | `clap`、`ttf-parser`、`pdf-writer`、`subsetter`、`ratex-*` |
 
 TikZ 那 12.98 万里，`graphdrawing` 占 3.34 万，库占 3.14 万，`frontendlayer` 占 2.23 万；
 TikZ 本体 `frontendlayer/tikz/tikz.code.tex` 是 5049 行。CeTZ 的 Typst 侧 10141 行里，
-`draw/` 与 `lib/` 占大半；Rust 侧只做四类计算。这里 31,374 行里，`src/compile/` 11,698 行
-（`mod.rs` 1391 行）、`src/parse.rs` 3672 行、`src/ir.rs` 1879 行；测试另有 81 个文件、1365 条
+`draw/` 与 `lib/` 占大半；Rust 侧只做四类计算。这里 31,376 行里，`src/compile/` 11,700 行
+（`mod.rs` 1391 行）、`src/parse.rs` 3672 行、`src/ir.rs` 1879 行；测试另有 81 个文件、1372 条
 `#[test]`（`src/` 里的测试不计在内）。
 
 ## 3. 数库的口径
