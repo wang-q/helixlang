@@ -1996,7 +1996,8 @@ rect ($bar1_x, $row_y) ($( $bar1_x + $bar_w ), $row_y) fill=track;
 - 算式里的数也接受省略整数部分的写法（`.5`）；直接写在语句里的数字要带整数部分。算式里还能写：
   `$名字`（单个数；复制时是这个的第 i 项）、`+ - * /`、括号、负号，以及
   `min(a,b)` `max(a,b)` `clamp(x,lo,hi)` `abs` `round` `floor` `ceil`、`sin(x)` `cos(x)`
-  `tan(x)` `atan2(y,x)` `sqrt(x)`、`ln(x)` `log10(x)` `exp(x)`。`round` 取最近整数，正好居中时远离 0；
+  `tan(x)` `atan2(y,x)` `sqrt(x)`、`ln(x)` `log10(x)` `exp(x)`。`clamp(x,lo,hi)` 的下界大于上界时报错。
+  `round` 取最近整数，正好居中时远离 0；
   `floor` 向负无穷取整，`ceil` 向正无穷取整。除以 0、开负数、对 0 或负数取对数、`exp` 溢出、`atan2(0,0)`、`tan` 在极点附近与不是有限的数都报错，不返回
   `inf` 或 `nan`。`min(-0,0)` 取 `-0`，`max(-0,0)` 取 `+0`，与参数次序无关；`abs(-0)` 取 `+0`。
   中间的加减、
