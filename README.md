@@ -129,6 +129,8 @@ The examples in `figures/` are the shortest way to see each feature.
 When `-o` is set for a batch, use a directory. `hxs` refuses output paths that would overwrite another
 input's result.
 
+Use `-s` to write one result to stdout; it cannot be combined with `-o`, and accepts only one input.
+
 ## Learn the language
 
 The documentation under `docs/` is written in Chinese.

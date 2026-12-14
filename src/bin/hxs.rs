@@ -43,7 +43,7 @@ struct Cli {
     pdf: bool,
 
     /// Write the result to stdout. Only with a single input.
-    #[arg(short, long)]
+    #[arg(short, long, conflicts_with = "out")]
     stdout: bool,
 
     /// Measure text in this font file instead of the built-in ASCII face.

@@ -160,6 +160,24 @@ fn stdout_refuses_more_than_one_input() {
 }
 
 #[test]
+fn stdout_cannot_be_combined_with_an_output_path() {
+    let dir = scratch("stdout-out");
+    fs::write(dir.join("one.hxs"), GOOD).unwrap();
+
+    let out = run(&dir, &["one.hxs", "-s", "-o", "out.svg"]);
+    assert!(
+        !out.status.success(),
+        "stdout and -o are exclusive: {out:?}"
+    );
+    assert!(
+        out.stdout.is_empty(),
+        "conflicting output modes write nothing"
+    );
+    assert!(!dir.join("out.svg").exists());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn an_out_with_an_html_extension_is_one_page() {
     let dir = scratch("html");
     fs::write(dir.join("fig.hxs"), GOOD).unwrap();
