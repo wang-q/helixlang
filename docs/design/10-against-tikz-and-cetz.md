@@ -40,7 +40,7 @@
 | 闭合 | `cycle`（`basiclayer/pgfcorepathconstruct.code.tex:204`） | `close`（`ref/cetz-0.5.3/src/draw/shapes.typ:577`） | `close`（`HELIXLANG.md` §2.2） |
 | 圆角 | `rounded corners`，可只对部分角（`basiclayer/pgfcorepathconstruct.code.tex:22`） | `rect` 的 `radius` 字典（`ref/cetz-0.5.3/src/draw/shapes.typ:1527`） | `corner=` 一个数或一列数（`02-shapes.md` 的「一个角一个数」） |
 | 网格 | `grid`（`pgfmanual-en-tikz-paths.tex:599`） | `grid`，`step` 可为字典或数组（`ref/cetz-0.5.3/src/draw/shapes.typ:902`） | `grid`，相位两种，末边不硬补（`01-coordinates.md` 的「`grid`」） |
-| 函数曲线 | `plot`、`parabola`、`sin`/`cos`（`pgfmanual-en-tikz-paths.tex:788`、`:825`） | 没有 plot 库，0.3.0 移除，改为包外（`ref/cetz-0.5.3/CHANGES.md:149-150`、`:184-185`） | `parabola`、`sin`/`cos`、`wave`、`spline`（`DESIGN.md` 各节） |
+| 函数曲线 | `plot`（`pgfmanual-en-tikz-paths.tex:866`）、`parabola`（`:691`）、`sin`/`cos`（`:788`） | 没有 plot 库，0.3.0 移除，改为包外（`ref/cetz-0.5.3/CHANGES.md:149-150`、`:184-185`） | `parabola`、`sin`/`cos`、`wave`、`spline`（`DESIGN.md` 各节） |
 | SVG 路径语法 | 有库解析 SVG path 的 `d`（`frontendlayer/tikz/libraries/tikzlibrarysvg.path.code.tex:21`） | `svg-path` 命令（`ref/cetz-0.5.3/src/draw/shapes.typ:2252`） | 没有（`HELIXLANG.md` §2.2 的语句表里没有它） |
 | 两条路径的布尔 | 没有通用布尔 | `boolean` 四种运算（`ref/cetz-0.5.3/src/draw/boolean.typ:53-138`） | 没有 |
 | 裁剪 | `\clip` 与 `scope`（`frontendlayer/tikz/tikz.code.tex:1957`） | `clip`，fill 与 stroke 分开处理（`ref/cetz-0.5.3/src/draw/clip.typ:9-120`） | `group clip=` 与 `clip (名字)`（`01-coordinates.md` 的「裁切」） |
