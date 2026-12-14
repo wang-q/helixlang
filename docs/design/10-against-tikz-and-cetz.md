@@ -88,7 +88,7 @@
 
 | 能力 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
-| 组 | `scope`，取盒要另建 `local bounding box` 节点（`frontendlayer/tikz/tikz.code.tex:954`） | `group` 收成有名元素并算盒（`ref/cetz-0.5.3/src/draw/grouping.typ:266`） | `group`，同时答得出盒（`01-coordinates.md`` 的「组也是一个形状」） |
+| 组 | `scope`，取盒要另建 `local bounding box` 节点（`frontendlayer/tikz/tikz.code.tex:954`） | `group` 收成有名元素并算盒（`ref/cetz-0.5.3/src/draw/grouping.typ:266`） | `group`，同时答得出盒（`01-coordinates.md` 的「组也是一个形状」） |
 | 命名 | `name=`，名字在一个 picture 里（`frontendlayer/tikz/tikz.code.tex:951`） | `ctx.nodes`，名字不能含 `.`（`ref/cetz-0.5.3/src/process.typ:48-61`） | 两张表，形状与路径各一（`HELIXLANG.md` §2.4） |
 | 层 | PGF 层的 `pgfonlayer`（`basiclayer/pgfcorelayers.code.tex:77-79`） | `on-layer` 写 `z-index`，canvas 最后排序（`ref/cetz-0.5.3/src/draw/grouping.typ:560`） | `layer N`（`HELIXLANG.md` §2.11） |
 | 背景 | backgrounds 库（`frontendlayer/tikz/libraries/tikzlibrarybackgrounds.code.tex:15`） | canvas 的 `background` 参数（`ref/cetz-0.5.3/src/canvas.typ:88`） | 图层与 `bbox`（`HELIXLANG.md` §2.11） |
@@ -101,7 +101,7 @@
 | 装饰器 | `\pgfdeclaredecoration` 加状态机，沿路径走（`modules/pgfmoduledecorations.code.tex:34`、`:69-90`） | decorations 库四种路径装饰与 brace（`ref/cetz-0.5.3/src/lib/decorations/path.typ:11-71`） | `zigzag`、`wave`、`brace` 三条具名，通用状态机没有（`DESIGN.md`） |
 | 图案 | patterns 两类与 `patterns.meta`（`basiclayer/pgfcorepatterns.code.tex:55`） | 没有 | 五块瓦片挂在图的原点上（`04-ink.md` 的「图案」） |
 | 渐变 | shadings 三类（`basiclayer/pgfcoreshade.code.tex:416`） | 用 Typst 的 gradient | `fill=上..下` 三种坡（`04-ink.md` 的「三种坡」） |
-| 淡出与蒙版 | fadings，灰度图当透明度（`basiclayer/pgfcoretransparency.code.tex:108`） | 没有 | `fade` 罩在这句的墨上（`04-ink.md` 的「淡出」） |
+| 淡出与蒙版 | fadings，灰度图当透明度（`basiclayer/pgfcoretransparency.code.tex:108`） | 没有 | `fading=` 罩在这句的墨上（`04-ink.md` 的「淡出」） |
 | 投影 | shadows 库（`frontendlayer/tikz/libraries/tikzlibraryshadows.code.tex:43`） | 没有 | 同一条路径的第二份（`04-ink.md` 的「影子」） |
 | 文字沿路径 | `text along path`（`pgfmanual-en-library-decorations.tex:1362`） | 没有 | 顺着路径写的字（`DESIGN.md`） |
 
@@ -118,14 +118,14 @@
 
 | 能力 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
-| 3D | 3d 与 perspective 库，把平面嵌进三维（`frontendlayer/tikz/libraries/tikzlibrary3d.code.tex:39`） | 4×4 矩阵、`ortho`/`perspective`、深度排序与剔除（`ref/cetz-0.5.3/src/draw/projection.typ:254`、`:355`） | 没有（`06-reference-and-open.md`` 的「3D 与重活」） |
+| 3D | 3d 与 perspective 库，把平面嵌进三维（`frontendlayer/tikz/libraries/tikzlibrary3d.code.tex:39`） | 4×4 矩阵、`ortho`/`perspective`、深度排序与剔除（`ref/cetz-0.5.3/src/draw/projection.typ:254`、`:355`） | 没有（`06-reference-and-open.md` 的「3D 与重活」） |
 | 动画 | animations 库，system 层可出真动画或快照（`pgfmanual-en-tikz-animations.tex:245`、`systemlayer/pgfsysanimations.code.tex:11`） | 没有 | 没有 |
 
 ### 1.10 输出与扩展
 
 | 能力 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
-| 输出格式 | system 层四个驱动（`pgfmanual-en-pgfsys-overview.tex:20-30`） | 只出 Typst content，导出交编译器（`ref/cetz-0.5.3/src/canvas.typ:147-204`） | SVG 与 HTML（`HELIXLANG.md` §4） |
+| 输出格式 | system 层四个驱动（`pgfmanual-en-pgfsys-overview.tex:20-30`） | 只出 Typst content，导出交编译器（`ref/cetz-0.5.3/src/canvas.typ:147-204`） | SVG、HTML 与 PDF（`src/svg.rs`、`src/pdf.rs`；`HELIXLANG.md` §4、§7.1） |
 | 尺寸 | 包围盒或页面 | 按内容自动伸缩（`ref/cetz-0.5.3/src/canvas.typ:106-123`） | 包围盒量墨，`bbox` 与 `trim` 覆盖（`HELIXLANG.md` §3） |
 | 第三方扩展 | 62 个库（口径见 §3） | `cetz-core` 是预编译的 WASM（`ref/cetz-0.5.3/src/wasm.typ:8-11`） | 没有库机制，能力进正文（`HELIXLANG.md` §2.7） |
 | 错误报告 | `\pgfutil@packageerror`，报错不带图内行列号（`utilities/pgfutil-common.tex:334`） | Typst 的报错 | 每条带语句行列号（`HELIXLANG.md` §6） |
