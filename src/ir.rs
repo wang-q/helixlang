@@ -2,8 +2,8 @@
 //!
 //! Everything the renderer and the SVG writer see goes through this module.
 //! Nothing here knows about a renderer, about the DSL, or about LaTeX — a `Math`
-//! item carries the source string only so the writer can ask the typesetter
-//! for a second pass.
+//! item carries both the source string and its first-pass drawing parts. Writers
+//! may use those parts directly or ask the typesetter for an SVG fragment.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -1571,11 +1571,10 @@ pub enum Item {
     },
     /// Formula set by the math engine.
     ///
-    /// `latex` is kept so the writer can ask the engine for the same box a
-    /// second time; `metrics` is what the layout pass already measured, so
-    /// nothing downstream has to typeset anything to place the box; `parts`
-    /// is the same formula broken into drawable pieces, for renderers that
-    /// position each glyph themselves (and for lighting one of them up).
+    /// `latex` lets writers produce their native formula output; `metrics` and
+    /// `parts` are from the first layout pass, so consumers that use the parts
+    /// do not have to typeset the formula to place the box. The SVG writer asks
+    /// the engine for a fresh fragment instead.
     Math {
         /// Baseline point, on the anchor edge.
         pos: P,

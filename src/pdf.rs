@@ -237,7 +237,9 @@ impl Fonts {
             }
             Item::Math { parts, .. } => {
                 for part in parts {
-                    if let MathPart::Glyph { face, ch, .. } = part {
+                    if let MathPart::Glyph { face, ch, size, .. } = part
+                        && *size > 0.0
+                    {
                         self.use_math(face, *ch)?;
                     }
                 }

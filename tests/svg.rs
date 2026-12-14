@@ -59,6 +59,22 @@ fn a_formula_sits_at_the_corner_the_caller_asked_for() {
 }
 
 #[test]
+fn a_nonpositive_size_ir_formula_is_not_written() {
+    use helixlang::ir::Item;
+
+    let mut figure = compile(r#"math (40, 60) "x" size=16;"#).expect("公式应当编译");
+    let Item::Math { size, .. } = &mut figure.items[0] else {
+        panic!("没有公式");
+    };
+    *size = 0.0;
+    let out = svg::to_svg(&figure);
+    assert!(
+        !out.contains("<g transform=\"translate("),
+        "零字号公式不输出：\n{out}"
+    );
+}
+
+#[test]
 fn nothing_carries_an_id() {
     let out = drawn(
         r#"math (0, 0) "\sqrt{2}" size=14; math (0, 40) "\alpha + \beta" size=14;"#,

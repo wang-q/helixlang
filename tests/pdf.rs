@@ -7,7 +7,7 @@
 
 use std::fs;
 
-use helixlang::ir::Item;
+use helixlang::ir::{Item, MathPart};
 use helixlang::{
     Anchor, Bounds, Cut, Face, Figure, Font, P, Paint, Rgba, Style, Vars, compile,
     compile_with_font, pdf,
@@ -649,6 +649,31 @@ fn zero_size_ir_text_does_not_require_missing_glyphs() {
     };
     *size = 0.0;
     pdf::to_pdf(&fig).expect("零字号不应收集字体或检查缺字");
+}
+
+#[test]
+fn nonpositive_math_glyphs_are_not_collected() {
+    let mut fig = figure(r#"math (10, 10) "x";"#);
+    fn set_glyph_size(fig: &mut Figure, value: f32) {
+        let Item::Math { parts, .. } = &mut fig.items[0] else {
+            panic!("没有公式");
+        };
+        let glyph = parts
+            .iter_mut()
+            .find(|part| matches!(part, MathPart::Glyph { .. }))
+            .expect("公式要有字形");
+        let MathPart::Glyph { face, size, .. } = glyph else {
+            unreachable!();
+        };
+        *face = "missing-face".to_string();
+        *size = value;
+    }
+
+    set_glyph_size(&mut fig, 0.0);
+    pdf::to_pdf(&fig).expect("PDF 跳过零字号字形时也应跳过字体收集");
+
+    set_glyph_size(&mut fig, -1.0);
+    pdf::to_pdf(&fig).expect("PDF 跳过负字号字形时也应跳过字体收集");
 }
 
 /// Give A and B the same glyph using a small replacement Unicode cmap.

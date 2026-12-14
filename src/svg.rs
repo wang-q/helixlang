@@ -477,6 +477,9 @@ fn write_ink(
             metrics,
             ..
         } => {
+            if *size <= 0.0 {
+                return;
+            }
             let Ok(frag) = math::fragment(latex, *size, *color, *style) else {
                 return;
             };
