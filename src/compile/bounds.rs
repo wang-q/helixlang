@@ -592,11 +592,8 @@ impl Compiler {
         if !self.ink_wanted {
             return;
         }
-        // A `group clip=` folds what its body drew into a single item, so the
-        // list can get shorter and the ink measured so far can hold what the
-        // region now hides. Clipped ink does not count (`docs/DESIGN.md`), so
-        // that is a reason to start the measurement over rather than to patch
-        // it.
+        // Removed items invalidate bounds already measured from the list.
+        // A folded clip counts its region geometry instead of its children.
         if self.items.len() < self.ink_upto {
             self.ink = None;
             self.ink_upto = 0;

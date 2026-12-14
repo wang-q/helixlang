@@ -1071,6 +1071,8 @@ impl Compiler {
                         region: Box::new(region),
                         items: held,
                     });
+                    self.ink = None;
+                    self.ink_upto = 0;
                     self.carry = None;
                 }
                 if let Some(name) = name {

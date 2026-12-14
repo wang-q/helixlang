@@ -11,7 +11,7 @@
 //!
 //! What this file guards: the held items are held (and only once, in the mask),
 //! the region reads the shape the name stands for including a turned one, the
-//! figure is as big as the visible part, and the three names that cannot be a
+//! figure counts the region geometry, and the three names that cannot be a
 //! region say so.
 
 use helixlang::{Bounds, Item, P, compile, svg};
@@ -143,7 +143,7 @@ fn a_turned_box_region_is_the_box_that_was_drawn() {
 /// 路径当裁切时就停止计数（`pgfcorepathusage.code.tex:172`），所以这里是窗自己的
 /// 几何，不是"窗与墨的交"。
 #[test]
-fn the_figure_is_as_big_as_what_it_shows() {
+fn the_figure_uses_clip_region_geometry() {
     // 圆铺满整个区域还多出去一大圈：纸就是那个窗。窗比其他墨都大的那一头，
     // 见 `tests/page_clip.rs` 的 187 页那一例。
     let fig = ok("rect (0, 0) (100, 100) name=frame stroke=none fill=none;
@@ -368,5 +368,19 @@ fn named_clip_paths_keep_their_fill_rule_through_compilation() {
             );
             assert!(svg::to_svg(&fig).contains("clip-rule=\"evenodd\""));
         }
+    }
+}
+
+#[test]
+fn ink_after_a_clip_group_uses_the_region_for_every_child_count() {
+    for count in 1..=3 {
+        let body = "circle (1000,0) r=10 fill=accent;".repeat(count);
+        let fig = ok(&format!(
+            "rect (0,0) (100,100) name=window stroke=none fill=none; group clip=window {{ {body} }} point (ink.center) name=seen;"
+        ));
+        let Some(helixlang::Place::Point(point)) = fig.names.get("seen") else {
+            panic!("没有 ink 坐标");
+        };
+        close(*point, P::new(50.0, 50.0));
     }
 }
