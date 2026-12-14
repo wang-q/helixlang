@@ -105,8 +105,9 @@ Mono 四种不嵌字体，用 PDF 的 base-14 `Courier`。`src/font.rs` 中 `Fac
 
 `subsetter` 能吃 TrueType 与 CFF，按输入决定返回什么：TrueType 回一份子集字体，CFF 回一份
 OpenType 容器，里面是要嵌的 `CFF ` 表；写出端从表目录里取出 `CFF ` 再写 `/FontFile3`。
-既没有 `glyf` 也没有 `CFF` 才报错。`Font::from_bytes` 仍只取 TTC 的 index 0，其他 face
-不选。
+只有带 `glyf` 的 TrueType 与带 `CFF ` 表的 OpenType 能嵌入；CFF2 与其他轮廓格式在 PDF 写出时
+报错。它们仍可能通过 `Font::from_bytes` 并用于量字或 SVG。该构造函数仍只取 TTC 的 index 0，
+其他 face 不选。
 
 `src/font.rs` 已有 `pub(crate) bytes()` 与 `face()`：前者给子集器，后者取轮廓表、`FontBBox`
 与字宽。

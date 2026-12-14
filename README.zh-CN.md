@@ -238,6 +238,9 @@ $ hxs slides.hxs --pdf --font SourceHanSansSC-Normal.otf \
 `face=mono` 仍用内置 ASCII 字面。SVG 写出端把传入字体的 family 放在字体栈前面，
 浏览器需要装有对应字体才能按该文件显示；PDF 的字体随文件嵌入。
 
+直接写 PDF 目前支持 TrueType `glyf` 轮廓与 CFF 轮廓。CFF2 或没有这两种轮廓的字体仍可用于量字和
+SVG；PDF 写出时会报错。
+
 已有 SVG 或专题卡片可以用 `tools/svg2pdf.py` 经浏览器打印：
 
 ```console

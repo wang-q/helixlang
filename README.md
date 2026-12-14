@@ -324,6 +324,10 @@ when no italic was given. The SVG writer puts each file's family name ahead of
 its fallback stack, with the file's own weight and slant, so a browser that has
 the face shows the cut the PDF embeds.
 
+Direct PDF embedding currently supports TrueType `glyf` outlines and CFF
+outlines. CFF2 and fonts without either outline format can still be used for
+measurement and SVG output, but PDF export reports an error.
+
 The built-in faces are ASCII subsets. Text outside them — an ideograph, a degree
 sign — has no glyph to embed, and `--pdf` stops with the character and its code
 point instead of writing a blank. A figure with such text needs a face that has
