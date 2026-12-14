@@ -2440,3 +2440,52 @@ fn keyed_lookup_distinguishes_wrong_key_types_and_preserves_first_match() {
         helixlang::vars::substitute("text (0,0) $rows[open]:text;", &vars).unwrap();
     assert_eq!(result, "text (0,0) \"first\";");
 }
+
+#[test]
+fn record_sort_uses_full_f64_precision_and_unicode_string_order() {
+    use helixlang::{Record, Var, Vars};
+    let rows: Vec<Record> = [(1.0 + f64::EPSILON, "upper", "A"), (1.0, "lower", "a")]
+        .into_iter()
+        .map(|(value, id, label)| {
+            [
+                ("value".into(), Var::Num(value)),
+                ("id".into(), Var::Word(id.into())),
+                ("label".into(), Var::Text(label.into())),
+            ]
+            .into_iter()
+            .collect()
+        })
+        .collect();
+    let mut vars: Vars = [("rows".into(), Var::Records(rows))].into_iter().collect();
+    vars.insert(
+        "strings".into(),
+        Var::Texts(vec![
+            "é".into(),
+            "中".into(),
+            "a".into(),
+            "e\u{301}".into(),
+            "A".into(),
+        ]),
+    );
+    let figure = helixlang::compile_with(
+        "let numeric = sort($rows,value); let lexical = sort($strings);",
+        &vars,
+    )
+    .unwrap();
+    match figure.lets.get("numeric") {
+        Some(Var::Records(rows)) => assert_eq!(
+            rows.iter().map(|row| row["id"].clone()).collect::<Vec<_>>(),
+            [Var::Word("lower".into()), Var::Word("upper".into())]
+        ),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(
+        figure.lets.get("lexical"),
+        Some(&Var::Texts(
+            vec!["A", "a", "e\u{301}", "é", "中"]
+                .into_iter()
+                .map(str::to_string)
+                .collect()
+        ))
+    );
+}
