@@ -1,5 +1,6 @@
 pre-release-replacements = [
   {file="README.md", search="Current release: [a-z0-9\\.-]+", replace="Current release: {{version}}"} ,
+  {file="README.zh-CN.md", search="当前版本：[a-z0-9\\.-]+", replace="当前版本：{{version}}"},
   {file="CHANGELOG.md", search="Unreleased", replace="{{version}}"},
   {file="CHANGELOG.md", search="ReleaseDate", replace="{{date}}"},
   {file="CHANGELOG.md", search="Change Log", replace="Change Log\n\n## Unreleased - ReleaseDate"}
