@@ -2,6 +2,6 @@
 
 截至 2026-12-14。文档与代码一致性审核继续进行。
 
-本轮补充 `cargo-release` 对中文 README 版本行的自动替换规则，并核对版本提交到 tag 再由 CI 生成 GitHub Release 的流程。配置正则命中中英文当前版本行，Rust 必需门禁通过。
+本轮按 `v0.2.0..HEAD` 的实现变化补写 CHANGELOG Unreleased，覆盖数值/几何校验、路径与裁切、文本/PDF 和批量导出。Rust 门禁与 `cargo package --locked --allow-dirty` 验证通过。
 
-下一轮继续核对 changelog 与发布产物说明；全仓审核尚未完成。教程 PNG 的视觉核验需在有浏览器的环境进行。
+下一轮继续核对 changelog 条目与 tag 后实现变化；全仓审核尚未完成。教程 PNG 的视觉核验需在有浏览器的环境进行。

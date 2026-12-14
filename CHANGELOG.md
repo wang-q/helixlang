@@ -2,6 +2,36 @@
 
 ## Unreleased - ReleaseDate
 
+### Improvements
+- **Source-aware expansion diagnostics**: errors in multiline `each` blocks now map
+  back to the original source lines and columns, including values whose lengths
+  or line breaks differ after substitution. Loop-local `let` definitions stay
+  within their copy, and loop headers inside strings or comments are left alone.
+- **Safer batch exports**: `hxs` checks output collisions across normalized and
+  symlinked paths before writing, names PDF failures by input, and continues with
+  other inputs after an individual failure. The PNG and PDF tools reject output
+  collisions and preserve an existing file unless a nonempty render succeeds.
+- **More consistent text and PDF output**: adjusted text widths now govern
+  anchoring and rotation, measured spaces survive SVG writing, and PDF text keeps
+  distinct characters that share a glyph. Rotated text blocks use a shared
+  center, and zero-size text does not add page bounds or PDF font subsets.
+
+### Fixes
+- **Reject invalid numeric and geometric results**: non-finite or overflowing
+  transforms, strokes, path lengths, bounds, and table values now fail instead
+  of producing unusable geometry. Tiny nonzero TSV numbers and Newick branch
+  lengths cannot silently become zero; negative dimensions and invalid radii
+  are rejected.
+- **Correct path, clipping and tree edge cases**: compound paths retain their
+  subpath boundaries and fill rules in PDF and SVG clips; arrowheads are not
+  added to clip regions; pending clips and named group paths keep correct bounds
+  and lookup behavior. Small positive phylogram branch lengths retain their
+  proportions, and group scaling does not change tree annotation spacing.
+- **Validate output formats and options**: batch path collisions, conflicting
+  HTML/PDF destinations, unsupported style keys, invalid arrow combinations,
+  and unsupported tree or grid fills now produce diagnostics before misleading
+  output is written.
+
 ## 0.2.0 - 2026-12-13
 
 ### New Features
