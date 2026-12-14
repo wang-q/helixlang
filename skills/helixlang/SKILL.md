@@ -36,6 +36,8 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 | `node <skill>/tools/lint.mjs fig.hxs` | 启发式预检（不是编译器）：`#` 注释、单位、TikZ 命令、字上写 `fill=` 之类 |
 | `node <skill>/tools/selftest.mjs` | 环境自检，见上 |
 
+`render.mjs` 与 `shot.mjs` 会在写入前拒绝覆盖输入或重复的输出路径；截图的中间 SVG 也参与检查。
+
 用户本机若自己构建了原生 `hxs`，也可以用：`hxs fig.hxs`、`hxs fig.hxs -o out/fig.svg`、
 `hxs fig.hxs --data t.tsv`。两者出图一致。
 

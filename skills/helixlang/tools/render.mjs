@@ -138,6 +138,14 @@ function fail(msg) {
 
 async function main() {
   const { inputs, out, wasm, json } = parseArgs(process.argv.slice(2));
+  const sources = new Set(inputs.map((input) => resolve(input)));
+  const targets = new Set();
+  for (const input of inputs) {
+    const target = resolve(out || svgPathFor(input));
+    if (sources.has(target)) fail(`输出路径会覆盖输入：${target}`);
+    if (targets.has(target)) fail(`多个输入的输出路径重复：${target}`);
+    targets.add(target);
+  }
   const compiler = await loadCompiler(wasm).catch((e) => fail(e.message));
   let failed = 0;
 

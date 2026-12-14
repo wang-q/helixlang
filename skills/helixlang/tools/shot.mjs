@@ -244,6 +244,19 @@ function die(msg) {
 
 async function main() {
   const { inputs, out, scale, browser } = parseArgs(process.argv.slice(2));
+  const sources = new Set(inputs.map((input) => resolve(input)));
+  const targets = new Set();
+  for (const input of inputs) {
+    const svg = input.endsWith('.hxs') ? svgPathFor(input) : input;
+    const outputs = [out || svg.replace(/\.svg$/i, '') + '.png'];
+    if (input.endsWith('.hxs')) outputs.push(svg);
+    for (const output of outputs) {
+      const target = resolve(output);
+      if (sources.has(target)) die(`输出路径会覆盖输入：${target}`);
+      if (targets.has(target)) die(`多个输出的路径重复：${target}`);
+      targets.add(target);
+    }
+  }
   let compiler = null;
   let failed = 0;
   for (const input of inputs) {
