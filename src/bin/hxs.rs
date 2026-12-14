@@ -145,9 +145,20 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
         return Ok(String::new());
     }
     let path = destination(input, cli.out.as_deref(), ext);
-    let pdf_out = path.extension().is_some_and(|e| e == "pdf");
+    let extension = path.extension();
+    let pdf_out = extension.is_some_and(|e| e == "pdf");
+    let html_out = extension.is_some_and(|e| e == "html");
     if cli.html && pdf_out {
         return Err(format!("`-H` 不能写入 `.pdf` 文件：{}", path.display()));
+    }
+    if cli.html && !html_out {
+        return Err(format!("`-H` 要写入 `.html` 文件：{}", path.display()));
+    }
+    if !cli.html && !cli.pdf && html_out {
+        return Err(format!(
+            "SVG 不能写入 `.html` 文件：{}（要写 HTML 请加 `-H`）",
+            path.display()
+        ));
     }
     if cli.pdf && !pdf_out {
         return Err(format!("--pdf 要写成 .pdf 文件，{} 不是", path.display()));

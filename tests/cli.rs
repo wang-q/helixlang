@@ -226,6 +226,42 @@ fn an_html_flag_with_a_pdf_name_is_an_error() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+#[test]
+fn an_html_flag_with_an_svg_name_is_an_error() {
+    let dir = scratch("html-svg-name");
+    fs::write(dir.join("fig.hxs"), GOOD).unwrap();
+
+    let out = run(&dir, &["fig.hxs", "-H", "-o", "fig.svg"]);
+    assert!(
+        !out.status.success(),
+        "HTML must not be written as SVG: {out:?}"
+    );
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("`-H` 要写入 `.html` 文件"),
+        "要指出扩展名冲突：{out:?}"
+    );
+    assert!(!dir.join("fig.svg").exists());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn an_svg_output_with_an_html_name_is_an_error() {
+    let dir = scratch("svg-html-name");
+    fs::write(dir.join("fig.hxs"), GOOD).unwrap();
+
+    let out = run(&dir, &["fig.hxs", "-o", "fig.html"]);
+    assert!(
+        !out.status.success(),
+        "SVG must not be written as HTML: {out:?}"
+    );
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("SVG 不能写入 `.html` 文件"),
+        "要指出扩展名冲突：{out:?}"
+    );
+    assert!(!dir.join("fig.html").exists());
+    let _ = fs::remove_dir_all(&dir);
+}
+
 /// `--data` 的全部作用：把一张表变成 `$名字`，图的其余部分一个字都不改。
 #[test]
 fn a_data_file_becomes_a_table_the_figure_can_read() {
