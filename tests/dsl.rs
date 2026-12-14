@@ -1144,9 +1144,11 @@ fn a_text_slot_prints_a_quantity_the_way_the_library_prints_it() {
          text (0, 70) 1500 format=si;\n\
          text (0, 80) 1500000000000 format=bases;\n\
          text (0, 90) 2000000000 format=bases;\n\
-         text (0, 100) 6 format=plain;\n\
-         text (0, 110) 32.5 format=plain;\n\
-         text (0, 120) 0 format=plain;");
+         text (0, 100) -1234567 format=si;\n\
+         text (0, 110) -1500000000000 format=bases;\n\
+         text (0, 120) 6 format=plain;\n\
+         text (0, 130) 32.5 format=plain;\n\
+         text (0, 140) 0 format=plain;");
     let printed: Vec<&str> = fig
         .items
         .iter()
@@ -1155,12 +1157,12 @@ fn a_text_slot_prints_a_quantity_the_way_the_library_prints_it() {
             _ => None,
         })
         .collect();
-    // 四位去零 / 小于 1e-4 走指数 / 科学计数保留符号 / 计数写短 / 以 Mb/Gb/Tb 计 / 普通测量值。
+    // 科学计数、SI 与碱基单位格式都保留负号；其它规则见各项样例。
     assert_eq!(
         printed,
         vec![
             "0.05", "2e-5", "0.00336", "1.1e-6", "-0.00336", "-1.1e-6", "1.2M", "2k",
-            "1.5 Tb", "2 Gb", "6", "32.5", "0"
+            "1.5 Tb", "2 Gb", "-1.2M", "-1.5 Tb", "6", "32.5", "0"
         ]
     );
 }

@@ -2820,10 +2820,12 @@ pub fn printed(value: f64, form: &str) -> String {
             if !value.is_finite() {
                 return number(value);
             }
-            if value >= 1_000_000.0 {
-                format!("{:.1}M", value / 1e6)
-            } else if value >= 1_000.0 {
-                format!("{:.0}k", value / 1e3)
+            let magnitude = value.abs();
+            let sign = if value < 0.0 { "-" } else { "" };
+            if magnitude >= 1_000_000.0 {
+                format!("{sign}{:.1}M", magnitude / 1e6)
+            } else if magnitude >= 1_000.0 {
+                format!("{sign}{:.0}k", magnitude / 1e3)
             } else {
                 spell(value, 0)
             }
@@ -2832,12 +2834,14 @@ pub fn printed(value: f64, form: &str) -> String {
             if !value.is_finite() {
                 return number(value);
             }
-            let (scaled, unit) = if value >= 1e12 {
-                (value / 1e12, "Tb")
-            } else if value >= 1e9 {
-                (value / 1e9, "Gb")
+            let magnitude = value.abs();
+            let sign = if value < 0.0 { "-" } else { "" };
+            let (scaled, unit) = if magnitude >= 1e12 {
+                (magnitude / 1e12, "Tb")
+            } else if magnitude >= 1e9 {
+                (magnitude / 1e9, "Gb")
             } else {
-                (value / 1e6, "Mb")
+                (magnitude / 1e6, "Mb")
             };
             // A whole number keeps no decimal: `2 Gb`, not `2.0 Gb`.
             let text = if (scaled - scaled.round()).abs() < 1e-9 {
@@ -2845,7 +2849,7 @@ pub fn printed(value: f64, form: &str) -> String {
             } else {
                 format!("{scaled:.1}")
             };
-            format!("{text} {unit}")
+            format!("{sign}{text} {unit}")
         }
         _ => spell(value, 2),
     }
@@ -3472,7 +3476,9 @@ mod tests {
             ("flat", Var::Num(0.0025)),
             ("hits", Var::Num(0.003361)),
             ("n", Var::Num(1234567.0)),
+            ("n_neg", Var::Num(-1234567.0)),
             ("db", Var::Num(1.5e12)),
+            ("db_neg", Var::Num(-1.5e12)),
             ("weight", Var::Num(6.0)),
             ("share", Var::Num(32.5)),
         ]);
@@ -3480,6 +3486,10 @@ mod tests {
             interpolate("{p:p} · {flat:p} · {hits:sci} · {n:si} · {db:bases}", &bag)
                 .unwrap(),
             "2e-5 · 0.0025 · 0.00336 · 1.2M · 1.5 Tb"
+        );
+        assert_eq!(
+            interpolate("{n_neg:si} · {db_neg:bases}", &bag).unwrap(),
+            "-1.2M · -1.5 Tb"
         );
         // 卡片那一类：整数不带点，半格留着。
         assert_eq!(
