@@ -532,3 +532,13 @@ fn text_length_keeps_the_written_anchor_when_spacing_changes() {
         assert!((x - start).abs() < 1e-3, "{anchor}: {x} != {start}");
     }
 }
+
+#[test]
+fn zero_size_ir_text_does_not_require_missing_glyphs() {
+    let mut fig = figure("text (0,0) \"字\";");
+    let Item::Text { size, .. } = &mut fig.items[0] else {
+        panic!("没有文字");
+    };
+    *size = 0.0;
+    pdf::to_pdf(&fig).expect("零字号不应收集字体或检查缺字");
+}

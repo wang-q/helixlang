@@ -72,3 +72,28 @@ fn zero_size_text_still_rejects_a_rotated_backdrop() {
     };
     assert!(message.contains("`bg=` 只配不转的文字"), "{message}");
 }
+
+#[test]
+fn zero_size_rows_emit_no_items_and_need_no_glyphs() {
+    for source in [
+        "row (0,0) size=0 { \"字\"; }",
+        "row (0,0) size=0 { \"[字]{cut=bold color=warm}\"; math \"x^2\"; }",
+    ] {
+        let source = format!("bbox (0,0) (100,100); {source}");
+        let figure = compile(&source).unwrap_or_else(|diags| panic!("{diags:?}"));
+        assert!(figure.items.is_empty(), "{source}: {:?}", figure.items);
+        assert!(!svg::to_svg(&figure).contains("<text"));
+        helixlang::pdf::to_pdf(&figure).expect("零字号不应要求字形");
+    }
+}
+
+#[test]
+fn zero_size_rows_still_validate_their_contents() {
+    for source in [
+        r#"row (0,0) size=0 { "[x]{color=nosuch}"; }"#,
+        r#"row (0,0) size=0 { "a\nb"; }"#,
+        r#"row (0,0) size=0 { math "\color{red}x"; }"#,
+    ] {
+        assert!(compile(source).is_err(), "{source}");
+    }
+}

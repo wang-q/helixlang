@@ -1584,7 +1584,7 @@ impl Compiler {
                             &run.text[..run.text.len() - run.text.trim_start().len()],
                             size,
                         );
-                        if !words.is_empty() {
+                        if !words.is_empty() && size > 0.0 {
                             let more = !last_piece || i + 1 < runs.len();
                             self.push(Item::Text {
                                 pos: P::new((x + lead).round(), start.y),
@@ -1608,16 +1608,18 @@ impl Compiler {
                 parse::RowPiece::Math(latex) => {
                     match math::typeset(latex, size, color, MathStyle::Inline) {
                         Ok(set) => {
-                            self.push(Item::Math {
-                                pos: P::new(x.round(), start.y),
-                                anchor: Anchor::West,
-                                latex: latex.clone(),
-                                size,
-                                color,
-                                style: MathStyle::Inline,
-                                metrics: set.metrics,
-                                parts: set.parts,
-                            });
+                            if size > 0.0 {
+                                self.push(Item::Math {
+                                    pos: P::new(x.round(), start.y),
+                                    anchor: Anchor::West,
+                                    latex: latex.clone(),
+                                    size,
+                                    color,
+                                    style: MathStyle::Inline,
+                                    metrics: set.metrics,
+                                    parts: set.parts,
+                                });
+                            }
                             x += set.metrics.width;
                         }
                         Err(err) => {

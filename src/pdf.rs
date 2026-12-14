@@ -210,6 +210,10 @@ impl Fonts {
     }
 
     fn collect(&mut self, item: &Item) -> Result<(), String> {
+        if matches!(item, Item::Text { size, .. } | Item::Math { size, .. } if *size <= 0.0)
+        {
+            return Ok(());
+        }
         match item {
             Item::Text {
                 text, face, cut, ..
