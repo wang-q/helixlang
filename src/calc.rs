@@ -67,10 +67,15 @@ pub fn eval(
             format!("算式在这里就结束了，后面还有 `{rest}`"),
         ));
     }
-    if !value.is_finite() {
-        return Err(Fail::new(0, "算式没有得到一个有限的数"));
+    finite(value, 0)
+}
+
+fn finite(value: f32, at: usize) -> Result<f32, Fail> {
+    if value.is_finite() {
+        Ok(value)
+    } else {
+        Err(Fail::new(at, "算式没有得到一个有限的数"))
     }
-    Ok(value)
 }
 
 /// 全部函数名，报错时整串说出来。
@@ -162,6 +167,7 @@ impl Parser<'_> {
     }
 
     fn sum(&mut self) -> Result<f32, Fail> {
+        let at = self.pos;
         let mut out = self.term()?;
         loop {
             match self.peek() {
@@ -173,12 +179,13 @@ impl Parser<'_> {
                     self.pos += 1;
                     out -= self.term()?;
                 }
-                _ => return Ok(out),
+                _ => return finite(out, at),
             }
         }
     }
 
     fn term(&mut self) -> Result<f32, Fail> {
+        let at = self.pos;
         let mut out = self.unary()?;
         loop {
             match self.peek() {
@@ -195,7 +202,7 @@ impl Parser<'_> {
                     }
                     out /= rhs;
                 }
-                _ => return Ok(out),
+                _ => return finite(out, at),
             }
         }
     }
@@ -223,7 +230,7 @@ impl Parser<'_> {
         {
             self.pos += 1;
         }
-        match self.peek() {
+        let value = match self.peek() {
             Some('(') => {
                 self.pos += 1;
                 let value = self.value()?;
@@ -245,7 +252,8 @@ impl Parser<'_> {
             Some(c) if c.is_alphabetic() => self.call(),
             Some(c) => Err(Fail::new(at, format!("算式里没有 `{c}` 这个写法"))),
             None => Err(Fail::new(at, "算式没写完")),
-        }
+        };
+        finite(value?, at)
     }
 
     /// `width( $一句话, 字号 )`：这一行的宽，按字体表算，不是估的。
@@ -474,6 +482,28 @@ mod tests {
             Err::<String, String>(format!("没有给 `$` 变量 `{name}` 定值"))
         };
         eval(src, Font::builtin(), &mut no_number, &mut no_text)
+    }
+
+    #[test]
+    fn overflow_cannot_be_hidden_by_a_finite_outer_result() {
+        let huge = "300000000000000000000000000000000000000";
+        for expression in [
+            format!("{huge} + {huge} > 0"),
+            format!("{huge} * 2 == 0"),
+            format!("min({huge} * 2, 1)"),
+            format!("clamp({huge} * 2, 0, 1)"),
+            format!("1 || {huge} * 2"),
+            format!("0 && {huge} * 2"),
+            format!("min(({huge} * 2) * 0, 1)"),
+            format!("atan2({huge} * 2, 1)"),
+            format!("1 / (2 / {huge} / {huge})"),
+            format!("1 / {huge}0"),
+            format!("min({huge}0, 1)"),
+        ] {
+            assert!(plain(&expression).is_err(), "{expression}");
+        }
+        assert_eq!(plain(&format!("{huge} / {huge}")).unwrap(), 1.0);
+        assert_eq!(plain("min(8 * 2, 1)").unwrap(), 1.0);
     }
 
     /// 比较产出 1 与 0，逻辑收的也是同一个真值：图里没有布尔，只有一个数。

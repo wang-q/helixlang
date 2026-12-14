@@ -2029,3 +2029,11 @@ fn direct_decimal_literals_require_an_integer_part() {
         ok("point (-0.5,0) name=p; point ($( -.5 ),0) name=q; point (1.,0) name=r;");
     assert_eq!(fig.names.get("p"), fig.names.get("q"));
 }
+
+#[test]
+fn folded_coordinates_reject_overflow_hidden_by_comparison_or_min() {
+    let huge = "300000000000000000000000000000000000000";
+    for expression in [format!("{huge} * 2 > 0"), format!("min({huge} * 2, 1)")] {
+        assert!(err(&format!("point ($( {expression} ),0) name=p;")).contains("有限"));
+    }
+}

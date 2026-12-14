@@ -1968,7 +1968,7 @@ rect ($bar1_x, $row_y) ($( $bar1_x + $bar_w ), $row_y) fill=track;
   `min(a,b)` `max(a,b)` `clamp(x,lo,hi)` `abs` `round` `floor` `ceil`、`sin(x)` `cos(x)`
   `tan(x)` `atan2(y,x)` `sqrt(x)`、`ln(x)` `log10(x)` `exp(x)`。除以 0、开负数、对 0 或
   负数取对数、`exp` 溢出、`atan2(0,0)`、`tan` 在极点附近与不是有限的数都报错，不返回
-  `inf` 或 `nan`。
+  `inf` 或 `nan`。中间的加减、乘除结果也必须有限；外层的比较、逻辑或 `min`、`clamp` 不能掩盖溢出。
 - `width( $一句话, 字号 )` 是唯一**收一句话**的函数：这一行排出来多宽，按字体表算
   （§2.12）。一行字接着另一行字画时，后一句的起点就是 `$( $left + width( $copy:word,
   $small ) + 18 )`——"前一句有多宽"只有字体知道，用字数乘字号是猜。
