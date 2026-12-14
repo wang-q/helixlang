@@ -339,7 +339,9 @@ def build_templates(src, blocks, spec_text):
                     }
                 )
             else:
-                print("  ! no template for %s" % label)
+                raise SystemExit(
+                    "TARGETS[%r] 没有可用示例，也没有 SEE_ALSO 指引" % label
+                )
             continue
         best = min(candidates)
         used.add(best[2])
@@ -528,6 +530,12 @@ def main():
     write(SKILL / SPEC, spec, args.check, drift)
 
     index.extend(seealso)
+    for row in seealso:
+        if row["file"] and not (SKILL / row["file"]).is_file():
+            raise SystemExit(
+                "SEE_ALSO[%r] 指向不存在的文件：%s"
+                % (row["covers"], row["file"])
+            )
 
     index_text = json.dumps(
         {
