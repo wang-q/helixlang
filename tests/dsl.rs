@@ -864,6 +864,16 @@ fn the_number_of_copies_can_come_from_the_caller() {
     assert_eq!(fig.items.len(), 4);
 }
 
+#[test]
+fn an_empty_run_removes_only_the_statement_that_uses_it() {
+    let mut vars = Vars::new();
+    vars.insert("radii".to_string(), Var::Nums(Vec::new()));
+    let fig = compile_with("circle (0, 0) r=$radii;\ncircle (20, 0) r=5;", &vars)
+        .expect("空序列只应省略引用它的语句");
+    assert_eq!(fig.items.len(), 1);
+    assert!(matches!(fig.items[0], Item::Circle { r: 5.0, .. }));
+}
+
 /// 一列有几项，是这一列自己的事：`count( $列 )`。
 ///
 /// 调用方交了一列，就不该再交一次它的长度——两处说的同一个数，迟早有一处忘改，
