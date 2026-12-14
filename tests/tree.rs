@@ -437,3 +437,22 @@ fn group_scaling_preserves_tree_annotation_distances_and_sizes() {
         }
     }
 }
+
+#[test]
+fn branch_length_underflow_is_reported_instead_of_becoming_zero() {
+    for value in ["1e-50", "1e-9999"] {
+        let source = format!("(A:{value},B:1);");
+        let error = newick::parse(&source).expect_err("非零枝长不能静默变成零");
+        assert!(error.contains("太小"), "{error}");
+        assert!(error.contains(value), "{error}");
+        let dsl = format!("tree (0,0) \"{source}\" depth=100;");
+        let diags = helixlang::compile(&dsl).expect_err("DSL 入口也应报告下溢");
+        assert!(diags.iter().any(|diag| diag.msg.contains("太小")));
+        let source = format!("(A:-{value},B:1);");
+        let error = newick::parse(&source).expect_err("极小负枝长仍是负数");
+        assert!(error.contains("枝长不能是负数"), "{error}");
+    }
+    for value in ["0", "-0", "0.000e-9999", "-0.000e-9999", "1e-44"] {
+        newick::parse(&format!("(A:{value},B:1);")).expect("零和可表示的小枝长仍有效");
+    }
+}

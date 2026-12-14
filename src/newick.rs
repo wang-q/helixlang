@@ -245,8 +245,17 @@ impl Parser<'_> {
         if !n.is_finite() {
             return Err(self.here(format!("`{text}` 太大")));
         }
-        if n < 0.0 {
+        // Inspect the mantissa so underflow cannot disguise a nonzero length
+        // as zero, including when the exponent is too small even for f64.
+        let nonzero = text
+            .split(['e', 'E'])
+            .next()
+            .is_some_and(|mantissa| mantissa.bytes().any(|b| matches!(b, b'1'..=b'9')));
+        if n < 0.0 || (text.starts_with('-') && nonzero) {
             return Err(self.here("枝长不能是负数"));
+        }
+        if n == 0.0 && nonzero {
+            return Err(self.here(format!("枝长 `{text}` 太小，不能表示为非零数")));
         }
         Ok(n)
     }
