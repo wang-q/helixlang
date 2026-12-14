@@ -125,7 +125,7 @@
 
 | 能力 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
-| 输出格式 | system 层四个驱动（`pgfmanual-en-pgfsys-overview.tex:20-30`） | 只出 Typst content，导出交编译器（`ref/cetz-0.5.3/src/canvas.typ:147-204`） | SVG、HTML 与 PDF（`src/svg.rs`、`src/pdf.rs`；`HELIXLANG.md` §4、§7.1） |
+| 输出格式 | system 层把绘图请求交给具体驱动文件（`pgfmanual-en-pgfsys-overview.tex:18-32`） | 只出 Typst content，导出交编译器（`ref/cetz-0.5.3/src/canvas.typ:147-204`） | SVG、HTML 与 PDF（`src/svg.rs`、`src/pdf.rs`；`HELIXLANG.md` §4、§7.1） |
 | 尺寸 | 包围盒或页面 | 按内容自动伸缩（`ref/cetz-0.5.3/src/canvas.typ:106-123`） | 包围盒量墨，`bbox` 与 `trim` 覆盖（`HELIXLANG.md` §3） |
 | 第三方扩展 | 62 个库（口径见 §3） | `cetz-core` 是预编译的 WASM（`ref/cetz-0.5.3/src/wasm.typ:8-11`） | 没有库机制，能力进正文（`HELIXLANG.md` §2.7） |
 | 错误报告 | `\pgfutil@packageerror`，报错不带图内行列号（`utilities/pgfutil-common.tex:334`） | Typst 的报错 | 图源解析与编译诊断带源码行列号；文件读写和 PDF 写出错误另报（`HELIXLANG.md` §6、§7.1） |
@@ -144,7 +144,7 @@
 | 元素与组 | `\draw` 立刻写进当前 picture，收不回来；要取盒另建节点 | draw 返回闭包，canvas 统一收集、按 `z-index` 排序后写出（`ref/cetz-0.5.3/src/canvas.typ:100-206`） | 先收集成 IR 再写出（`06-reference-and-open.md` 的「元素与组」） |
 | 路径几何 | soft path 是待解释的 token 串，缓冲满就换缓冲，`\pgfusepath` 才交给驱动（`systemlayer/pgfsyssoftpath.code.tex:13-36`） | 路径是 `(origin, closed, segments)`，段只有直线与三次（`ref/cetz-0.5.3/src/path-util.typ:235-257`） | IR 是值，`geom` 统一解析路径几何（`HELIXLANG.md` §3.1） |
 | 字体与排版 | node 是排好的 TeX 盒子，宽高取 `\wd`/`\ht`/`\dp`（`modules/pgfmoduleshapes.code.tex:851-854`） | 文字与公式走 `content`，`std.measure` 量尺寸（`ref/cetz-0.5.3/src/draw/shapes.typ:1074-1090`） | 从字体字节的 `head`/`hhea`/`cmap`/`hmtx` 量（`src/font.rs`） |
-| 输出 | system 层收束到 `\pgfsys@`，驱动有 pdftex、dvips、dvipdfmx、luatex（`systemlayer/pgfsys-pdftex.def:16`） | 写出 Typst 的 `curve` 与 `content`，导出由编译器做（`ref/cetz-0.5.3/src/canvas.typ:147-204`） | SVG / HTML 由 `src/svg.rs` 写出，PDF 由 `src/pdf.rs` 从同一份 IR 写出（`HELIXLANG.md` §4、§7.1） |
+| 输出 | system 层收束到 `\pgfsys@`；驱动文件例有 pdftex、dvips、dvipdfmx、luatex、xetex、dvisvgm（`systemlayer/pgfsys-pdftex.def:16`、`pgfsys-xetex.def`、`pgfsys-dvisvgm.def`） | 写出 Typst 的 `curve` 与 `content`，导出由编译器做（`ref/cetz-0.5.3/src/canvas.typ:147-204`） | SVG / HTML 由 `src/svg.rs` 写出，PDF 由 `src/pdf.rs` 从同一份 IR 写出（`HELIXLANG.md` §4、§7.1） |
 | 重活 | graphdrawing 的 212 个 Lua 文件做自动布局；箭头尖按参数缓存凸包 | 布尔、树布局、aabb、三次极值在 Rust 编成 WASM 的 `cetz-core`（`cetz-core/src/lib.rs:157-244`） | 编译期 Rust，没有解释器要喂（`06-reference-and-open.md` 的「3D 与重活」） |
 
 三边的代码量，口径是非空行（空行不计，注释算），只数三家的源文件，手册、测试与工具不计。这里的数据于
