@@ -287,6 +287,12 @@ impl Parser<'_> {
             return Err(Fail::new(at, "`width` 只收一句话与一个字号"));
         }
         self.pos += 1;
+        if size < 0.0 {
+            return Err(Fail::new(at, "`width` 的字号要非负数"));
+        }
+        if text.contains(['\n', '\r']) {
+            return Err(Fail::new(at, "`width` 只量一行文字，不能含换行"));
+        }
         Ok(crate::font::Face::Ui.width(self.font, crate::font::Cut::Plain, &text, size))
     }
 
@@ -612,6 +618,7 @@ mod tests {
             match name {
                 "copy:label" => Ok("空位".to_string()),
                 "copy:word" => Ok("free".to_string()),
+                "copy:multiline" => Ok("first\nsecond".to_string()),
                 other => Err(format!("没有一句话 `{other}`")),
             }
         };
@@ -622,6 +629,19 @@ mod tests {
             |src: &str| eval(src, Font::builtin(), &mut no_number, &mut words);
 
         assert_eq!(width("width( $copy:label, 13.5 )").unwrap(), 27.0);
+        assert_eq!(width("width( $copy:label, 0 )").unwrap(), 0.0);
+        assert!(
+            width("width( $copy:label, -1 )")
+                .unwrap_err()
+                .msg
+                .contains("非负")
+        );
+        assert!(
+            width("width( $copy:multiline, 13.5 )")
+                .unwrap_err()
+                .msg
+                .contains("一行")
+        );
         let free = width("width( $copy:word, 13.5 )").unwrap();
         assert!((free - 22.572).abs() < 0.01, "{free}");
         // 它是个数，能和别的数一起用：后一句从前一句的右边起。
