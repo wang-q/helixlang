@@ -250,3 +250,19 @@ fn a_dash_phase_is_the_offset_into_the_pattern() {
     let out = drawn("line (0, 0) (100, 0) dashphase=10;");
     assert!(!out.contains("dashoffset"), "没有虚线就没有相位：\n{out}");
 }
+
+#[test]
+fn text_preserves_measured_edge_and_repeated_spaces() {
+    for source in [
+        r#"text (0,0) "  a b  " anchor=base_east;"#,
+        r#"text (0,0) "a  b";"#,
+        r#"text (0,0) "[a  b]{color=warm} c";"#,
+        r#"rect (0,0) text="a  b";"#,
+        r#"row (0,0) { "a  b"; }"#,
+    ] {
+        let output = drawn(source);
+        assert!(output.contains("white-space=\"pre\""), "{source}: {output}");
+    }
+    let output = drawn(r#"text (0,0) "a b";"#);
+    assert!(!output.contains("white-space="), "{output}");
+}

@@ -1335,9 +1335,9 @@ text (400, 284) "[To construct an [equilateral triangle]{color=warm} on a given 
 宽度，第二个颜色的字就压进第一个词里。所以每一段都带 `textLength=`（`lengthAdjust="spacing"`，
 只调字距，不拉字形）：**宽度由文件说，字体由渲染端挑**，两者不必是同一份。
 
-段两头的空格不算字，算**距离**：`an [equilateral]{color=warm} on` 是三段，"an " 后面那一下与
-" on" 前面那一下都落在坐标里，而不是留在字符串里。留在字符串里的话，SVG 会按渲染端的
-习惯把它吃掉（`xml:space` 各家不一），而段又要撑到量出来的宽——两头一挤，字距就乱了。
+多段排版时，段两头的空格算距离：`an [equilateral]{color=warm} on` 是三段，"an " 后面的空格与
+" on" 前面的空格都落在坐标里。段内连续空格保留；单段文字的首尾空格也按字体量宽。
+SVG 对含首尾或连续空格的文字写 `white-space="pre"`，避免默认空白折叠改变测量过的位置与宽度。
 
 #### 一行里排几段
 

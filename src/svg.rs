@@ -451,8 +451,14 @@ fn write_ink(
                     }
                 },
             };
+            let space =
+                if text.starts_with(' ') || text.ends_with(' ') || text.contains("  ") {
+                    " white-space=\"pre\""
+                } else {
+                    ""
+                };
             out.push_str(&format!(
-                "<text x=\"{}\" y=\"{}\"{turn}{fit} font-family=\"{}\" font-size=\"{}\"{heaviness} fill=\"{}\" text-anchor=\"{}\">{}</text>\n",
+                "<text x=\"{}\" y=\"{}\"{turn}{fit}{space} font-family=\"{}\" font-size=\"{}\"{heaviness} fill=\"{}\" text-anchor=\"{}\">{}</text>\n",
                 fmt(pos.x),
                 fmt(-pos.y),
                 escape(&family),
