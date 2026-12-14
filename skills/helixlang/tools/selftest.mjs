@@ -71,7 +71,7 @@ for (const f of files) {
   const g = join(TPL, f.replace(/\.hxs$/, '.svg'));
   if (!existsSync(g)) continue;
   golden++;
-  if (res.svg.replace(/\r\n/g, '\n').trim() === readFileSync(g, 'utf8').replace(/\r\n/g, '\n').trim()) goldenOk++;
+  if (res.svg === readFileSync(g, 'utf8')) goldenOk++;
   else say(false, `${f} 与金样 ${f.replace(/\.hxs$/, '.svg')} 不一致`);
 }
 say(compiled === files.length, `模板编译：${compiled}/${files.length}`);

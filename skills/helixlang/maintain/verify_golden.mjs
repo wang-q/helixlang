@@ -50,7 +50,7 @@ const limit = Number(arg('--limit', '0'));
 const cases = [];
 for (const file of readdirSync(topics).filter((f) => f.endsWith('.md') && f !== 'README.md').sort()) {
   const text = readFileSync(join(topics, file), 'utf8');
-  const codes = [...text.matchAll(FENCE)].map((m) => m[1].replace(/\r\n/g, '\n'));
+  const codes = [...text.matchAll(FENCE)].map((m) => m[1]);
   const figs = [...text.matchAll(FIG)].map((m) => ({ name: m[1], svg: m[2] }));
   if (codes.length !== figs.length) {
     console.error(`x ${file}: ${codes.length} 个代码块，${figs.length} 张图`);
@@ -79,8 +79,8 @@ for (const c of todo) {
     bad.push({ ...c, why: res.diagnostics.map((d) => `${d.line}:${d.col} ${d.msg}`).join(' | ') });
     continue;
   }
-  const got = res.svg.replace(/\r\n/g, '\n').trim();
-  const want = c.golden.replace(/\r\n/g, '\n').trim();
+  const got = res.svg;
+  const want = c.golden;
   if (got === want) ok++;
   else bad.push({ ...c, why: `字节不同（wasm ${got.length} 字符，金样 ${want.length} 字符）` });
 }
