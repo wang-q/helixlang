@@ -2323,3 +2323,42 @@ fn nonfinite_caller_values_are_not_silently_replaced_by_zero() {
         }
     }
 }
+
+#[test]
+fn item_requires_a_run_and_an_exact_nonnegative_index() {
+    use helixlang::{Var, Vars};
+    let vars: Vars = [
+        ("values".into(), Var::Nums(vec![10.0, 20.0, 30.0])),
+        ("scalar".into(), Var::Num(5.0)),
+    ]
+    .into_iter()
+    .collect();
+    for index in ["-.1", ".5", "1.5", "-1", "3", "100000000000000000000"] {
+        assert!(
+            helixlang::compile_with(
+                &format!("let picked = item($values,{index});"),
+                &vars
+            )
+            .is_err(),
+            "{index}"
+        );
+    }
+    for index in ["0", "2"] {
+        assert!(
+            helixlang::compile_with(
+                &format!("let picked = item($scalar,{index});"),
+                &vars
+            )
+            .is_err()
+        );
+    }
+    let figure =
+        helixlang::compile_with("let picked = item($values,1+1);", &vars).unwrap();
+    assert_eq!(figure.lets.get("picked"), Some(&Var::Num(30.0)));
+    let vars: Vars = [("values".into(), Var::Nums(vec![7.0; 5002]))]
+        .into_iter()
+        .collect();
+    let figure =
+        helixlang::compile_with("let picked = item($values,5000);", &vars).unwrap();
+    assert_eq!(figure.lets.get("picked"), Some(&Var::Num(7.0)));
+}

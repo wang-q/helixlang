@@ -1078,6 +1078,9 @@ fn item_of(
 ) -> Option<Result<Var, String>> {
     let name = list.trim().strip_prefix('$')?;
     let value = scope.get(name)?;
+    if value.run_len().is_none() {
+        return Some(Err("`item` 的第一个参数要一列值".to_string()));
+    }
     let nth = match defined(index.trim(), font, scope, None, (0, 0)) {
         Ok(nth) => nth,
         Err(mut found) => {
@@ -1088,18 +1091,18 @@ fn item_of(
             return Some(Err(format!("`item` 的第二个参数要一个数：{why}")));
         }
     };
-    let nth = nth.round();
-    if !(0.0..=4096.0).contains(&nth) {
+    if nth < 0.0 || nth.fract() != 0.0 {
         return Some(Err(format!(
             "`item( ${name}, {} )` 不是第几项",
             number(f64::from(nth))
         )));
     }
     let index = nth as usize;
-    Some(match value.item(index) {
-        Some(item) => Ok(item),
-        None => Err(format!("`${name}` 没有第 {} 项", index + 1)),
-    })
+    Some(
+        value.item(index).ok_or_else(|| {
+            format!("`${name}` 没有第 {} 项", number(f64::from(nth) + 1.0))
+        }),
+    )
 }
 
 /// `sort( $列, 字段 )`: the same run, ordered by one field of each entry.
