@@ -325,6 +325,28 @@ fn a_missing_data_file_is_named() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+#[test]
+fn a_failed_data_read_does_not_stop_the_batch() {
+    let dir = scratch("batch-no-table");
+    fs::write(dir.join("one.hxs"), GOOD).unwrap();
+    fs::write(dir.join("two.hxs"), GOOD).unwrap();
+
+    let out = run(
+        &dir,
+        &["one.hxs", "two.hxs", "--data", "nope.tsv", "-o", "out"],
+    );
+    assert!(!out.status.success(), "表读入失败应使批次失败：{out:?}");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+        stderr.matches("nope.tsv").count(),
+        2,
+        "两个输入都尝试读表：{stderr}"
+    );
+    assert!(!dir.join("out/one.svg").exists());
+    assert!(!dir.join("out/two.svg").exists());
+    let _ = fs::remove_dir_all(&dir);
+}
+
 /// 文件名不是标识符：图里写不出 `$2x`，所以整张表都不收。
 #[test]
 fn a_table_name_the_language_cannot_spell_is_refused() {
