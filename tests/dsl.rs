@@ -2114,3 +2114,21 @@ fn copy_index_fields_are_rejected_in_all_numeric_contexts() {
     ok("let values = $i for 2; circle ($values,0) r=1;");
     ok("point ($( $i ),0) name=p;");
 }
+
+#[test]
+fn variable_declarations_require_a_letter_or_underscore_first() {
+    for name in ["1x", "١x", "²x"] {
+        for source in [
+            format!("let {name} = 1;"),
+            format!("each ${name} in (1,2) {{ circle (0,0) r=1; }}"),
+        ] {
+            assert!(helixlang::compile(&source).is_err(), "{source}");
+        }
+    }
+    for name in ["位置", "_x", "x١", "x²"] {
+        ok(&format!("let {name} = 1; circle (${name},0) r=1;"));
+        ok(&format!(
+            "each ${name} in (1,2) {{ circle (${name},0) r=1; }}"
+        ));
+    }
+}

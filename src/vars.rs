@@ -583,7 +583,9 @@ fn each(
             ));
             return;
         };
-        if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+        if !name.starts_with(|c: char| c.is_alphabetic() || c == '_')
+            || !name.chars().all(|c| c.is_alphanumeric() || c == '_')
+        {
             diags.push(one(at, 0, format!("`${name}` 不是一个名字")));
             return;
         }
@@ -855,7 +857,7 @@ fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<D
     if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
         return fail(body_at, format!("`{name}` 不是一个名字"));
     }
-    if name.starts_with(|c: char| c.is_ascii_digit()) {
+    if name.starts_with(|c: char| !(c.is_alphabetic() || c == '_')) {
         return fail(body_at, format!("`{name}` 以数字开头，不能当名字"));
     }
     if name == COPY {
