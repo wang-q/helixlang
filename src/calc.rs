@@ -6,9 +6,9 @@
 //! 字体子集扫到的仍是字面量（不扫算式，算式里本来也只有数），诊断仍指向作者写的
 //! 那一行那一列，`svg(ir)` 与读入端仍一一对应。
 //!
-//! 加的是一条判据清楚的边界：**能算的只有数，不能有名字、条件和循环**。图要由人来
-//! 改时（版面写在 `figure.hxs` 里），总得有一个地方能写 `(1600 - 62 - 74 - 92) / 2`；
-//! 让人心算，就是把算术从一门会报错的语言搬进草稿纸。见 `docs/HELIXLANG.md` §2.9.1。
+//! Expressions produce numbers, including comparisons and logical operators.
+//! Variable lookup is supplied by the caller; expressions do not control which
+//! statements are drawn. See `docs/HELIXLANG.md` §2.9.1 and §2.9.3.
 //!
 //! 角度一律是**度**：`wedge from=` 是度，`rotate=` 是度，`sin`/`cos` 收的也是度，
 //! `atan2` 还的也是度。作者不该为了一个圆的切分去记 6.283。算式内部按 `f64` 求三角，
@@ -78,8 +78,8 @@ pub fn eval(
 /// `sin`/`cos` 收度、`atan2` 还度，与 `wedge from=`、`rotate=` 同一个单位；`sqrt` 与
 /// `abs` 是长度那一类。`ln`/`log10`/`exp` 是对数轴那一类：一条按十进位等距的轴，
 /// 位置是 `log10` 之后才成比例，图上没有第二条式子能替代它。`width` 是唯一收
-/// **一句话**的函数：一行字接着另一行字画时，起点等于前一句的宽。没有 `tan`、
-/// 没有 `asin`：图里还没有一句话需要它们，加了就是一份没人读的名单。
+/// **一句话**的函数：一行字接着另一行字画时，起点等于前一句的宽。
+/// Unsupported function names are rejected with this list of supported names.
 const FUNCTIONS: &str =
     "min/max/clamp/abs/round/floor/ceil/sin/cos/tan/atan2/sqrt/ln/log10/exp/width";
 
@@ -87,7 +87,7 @@ const FUNCTIONS: &str =
 /// `unary` 管负号，`primary` 管数与括号。
 ///
 /// 比较与逻辑是**给值位置用的**：`fill = pick( $a > $b, match, miss );` 里的条件
-/// 就是一条算式。它们只产出 0 与 1（§182），所以"真"不是一个新的类型，是一个数。
+/// 就是一条算式。它们只产出 0 与 1（§2.9.3），所以"真"不是一个新的类型，是一个数。
 struct Parser<'a> {
     chars: Vec<char>,
     pos: usize,

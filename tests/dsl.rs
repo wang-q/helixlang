@@ -2018,3 +2018,14 @@ fn explicit_circle_radii_must_be_positive() {
         "{message}"
     );
 }
+
+#[test]
+fn direct_decimal_literals_require_an_integer_part() {
+    for src in ["point (-.5,0) name=p;", "circle (0,0) r=1 rotate=-.5;"] {
+        assert!(err(src).contains("整数部分"));
+    }
+    assert!(err("point (.5,0) name=p;").contains("."));
+    let fig =
+        ok("point (-0.5,0) name=p; point ($( -.5 ),0) name=q; point (1.,0) name=r;");
+    assert_eq!(fig.names.get("p"), fig.names.get("q"));
+}

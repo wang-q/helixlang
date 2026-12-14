@@ -1048,6 +1048,14 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                     i += 1;
                     col += 1;
                 }
+                if text.starts_with("-.") {
+                    diags.push(Diag {
+                        line: start.0,
+                        col: start.1,
+                        msg: format!("`{text}` 要带整数部分，写成 `-0{}`", &text[1..]),
+                    });
+                    continue;
+                }
                 match text.parse::<f64>() {
                     // Every number ends up in a `f32` coordinate, so a literal
                     // that only fits a `f64` is one nothing can draw.
