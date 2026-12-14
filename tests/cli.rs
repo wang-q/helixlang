@@ -132,8 +132,9 @@ fn one_failed_output_does_not_stop_the_batch() {
 
     let out = run(&dir, &["one.hxs", "two.hxs", "-o", "out"]);
     assert!(!out.status.success(), "一个输出失败后退出码非零：{out:?}");
+    let expected = format!("写不了 {}", Path::new("out").join("one.svg").display());
     assert!(
-        String::from_utf8_lossy(&out.stderr).contains("写不了 out/one.svg"),
+        String::from_utf8_lossy(&out.stderr).contains(&expected),
         "要指出失败的输出路径：{out:?}"
     );
     assert!(
