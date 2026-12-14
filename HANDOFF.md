@@ -2,6 +2,6 @@
 
 文档与代码一致性审核仍在进行。
 
-本轮核对负角、比例端点与双线厚度：angle/out/in 接受有限有符号角度，负角向弦右侧弯；aspect 与 bendpos 的 0..=1 两端均有效。centers 必须严格大于 width，等于时芯为零并报错；新增等值边界测试。键表补明 angle/out/in 的符号方向与周期读法，skill 副本已同步。
+本轮复核尺寸、线宽和双线默认值：Style::default 的 stroke/fill 均为空、width 为 1；源码无墨键时编译器补默认墨，style= 也按显式样式处理。双线缺省 core 在 SVG/PDF 写出端都按 width 计算，现有测试锁定中心距、外圈与芯宽；正数与非负范围及报错条件与键表一致，未发现新偏差。
 
-验证通过：cargo fmt、cargo clippy --all-targets（零警告）、cargo test、cargo doc --no-deps、skill 提取无漂移与自检。没有改图形金样。下一轮继续核查尺寸、线宽和双线默认值的边界与报错位置。
+上一轮发现的带符号角度、比例端点、centers 严格大于 width 与 wave 采样硬上限已同步文档并通过全量检查。下一轮继续核对字号、盒尺寸、textwidth 和最小尺寸之间的范围关系。
