@@ -25,7 +25,7 @@
 | 极坐标 | `(30:2)`（`pgfmanual-en-tikz-coordinates.tex:82`） | `(angle, radius)`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:91`） | 一套，负半径报错（`01-coordinates.md` 的「极坐标：只有一套」） |
 | 直角折线 | `-\|`、`\|-`（`frontendlayer/tikz/tikz.code.tex:5419`） | `("a","\|-","b")`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:257`） | `-\|`、`\|-`（`HELIXLANG.md` §2.1） |
 | 坐标算式 | calc 库的 `($…$)` 与 `let … in`（`frontendlayer/tikz/libraries/tikzlibrarycalc.code.tex:20`、`:91`） | 没有坐标算式，用 Typst 自己算好再传 | `let` 与 `$( … )`，解析前折成数（`HELIXLANG.md` §2.9.1） |
-| 插值与投影 | `!t!` 三种问法（`pgfmanual-en-tikz-coordinates.tex:1064` 起） | `(a, 0.5, b)`、`(project: …)`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:300`、`:381`） | `!…!` 一个记号三种问法（`01-coordinates.md` 的「`!…!`」） |
+| 插值与投影 | calc 的三种 `!` 修饰符：比例、长度、垂足（`pgfmanual-en-tikz-coordinates.tex:1156-1313`） | `(a, 0.5, b)`、`(project: …)`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:300`、`:381`） | `!…!` 一个记号三种用法：比例、长度、垂足（`01-coordinates.md` 的「`!…!`」） |
 | 形状锚点作坐标 | `(node.anchor)`（`frontendlayer/tikz/tikz.code.tex:5383`） | `"name.anchor"`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:161`、`ref/cetz-0.5.3/docs/basics/anchors.mdx:9`） | `(名字.方位)`、`(名字.30)`、`(名字 below 42)`（`DESIGN.md`） |
 | 两条线的交点 | `(intersection of a--b and c--d)`（`frontendlayer/tikz/tikz.code.tex:5474`） | 只有函数 `intersections`，不在坐标里（`ref/cetz-0.5.3/src/intersection.typ:16-149`） | `meet`，闭式解且只算画出来那一段（`01-coordinates.md` 的「`meet`」） |
 | 自定义坐标系 | 可以声明新的坐标系统（`pgfmanual-en-tikz-coordinates.tex:640`） | 可注册解析器，回调 `(ctx, coordinate) => coordinate`（`ref/cetz-0.5.3/src/draw/util.typ:45-57`） | 没有，算子在 parser 里（`06-reference-and-open.md` 的「坐标：解析期成点」） |
