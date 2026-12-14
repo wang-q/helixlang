@@ -93,20 +93,22 @@ fn svg_retypesets_math_from_item_color_while_pdf_uses_part_colors() {
     let Item::Math { color, parts, .. } = &mut figure.items[0] else {
         panic!("没有公式");
     };
-    *color = Rgba::rgb(1.0, 0.0, 0.0);
+    *color = Rgba::with_alpha(1.0, 0.0, 0.0, 0.25);
     for part in parts {
         match part {
             MathPart::Glyph { color, .. }
             | MathPart::Rule { color, .. }
             | MathPart::Rect { color, .. }
-            | MathPart::Path { color, .. } => *color = Rgba::rgb(0.0, 1.0, 0.0),
+            | MathPart::Path { color, .. } => {
+                *color = Rgba::with_alpha(0.0, 1.0, 0.0, 0.5)
+            }
         }
     }
 
     let svg = svg::to_svg(&figure);
     assert!(
-        svg.contains("rgba(255,0,0,1)"),
-        "SVG uses Item::Math.color: {svg}"
+        svg.contains("rgba(255,0,0,0.25)"),
+        "SVG uses Item::Math.color including alpha: {svg}"
     );
     assert!(
         !svg.contains("#00ff00"),
@@ -114,7 +116,10 @@ fn svg_retypesets_math_from_item_color_while_pdf_uses_part_colors() {
     );
     let pdf = String::from_utf8_lossy(&pdf::to_pdf(&figure).expect("PDF 应当写出"))
         .into_owned();
-    assert!(pdf.contains("0 1 0 rg"), "PDF uses MathPart color: {pdf}");
+    assert!(
+        pdf.contains("0 1 0 rg") && pdf.contains("/ca 0.5"),
+        "PDF uses MathPart color including alpha: {pdf}"
+    );
 }
 
 #[test]
