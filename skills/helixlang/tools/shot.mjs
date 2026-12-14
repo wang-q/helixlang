@@ -163,8 +163,13 @@ export async function capture(svgFile, pngFile, { scale = 2, browser } = {}) {
     ],
     { stdio: 'ignore' }
   );
+  const started = new Promise((resolve, reject) => {
+    child.once('spawn', resolve);
+    child.once('error', (error) => reject(new Error(`启动浏览器失败：${exe}：${error.message}`)));
+  });
   let cdp;
   try {
+    await started;
     cdp = connect(await waitForPort(profile, child, 15000));
     await cdp.opened;
     const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
@@ -195,7 +200,7 @@ export async function capture(svgFile, pngFile, { scale = 2, browser } = {}) {
     return { width: Math.round(width * scale), height: Math.round(height * scale), browser: exe };
   } finally {
     if (cdp) cdp.close();
-    if (child.exitCode === null) {
+    if (child.pid && child.exitCode === null) {
       const exited = new Promise((r) => child.once('exit', r));
       await Promise.race([exited, sleep(3000)]);
       if (child.exitCode === null) child.kill();
