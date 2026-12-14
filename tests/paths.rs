@@ -41,6 +41,43 @@ fn close(a: f32, b: f32, tol: f32) -> bool {
     (a - b).abs() <= tol
 }
 
+#[test]
+fn an_edges_bend_with_negative_angle_bows_to_the_right_of_its_chord() {
+    let figure = compile_ok(
+        "rect (0, 0) (240, 170) fill=bg;\n\
+         rect (120, 85) text=\"b\" name=b stroke=text_dim;\n\
+         rect (196, 142) text=\"d\" name=d stroke=text_dim;\n\
+         edges (b) { (d) angle=-30; }",
+    );
+    let curve = figure
+        .items
+        .iter()
+        .find_map(|item| match item {
+            Item::Curve { p0, c1, c2, p3, .. } => Some((*p0, *c1, *c2, *p3)),
+            _ => None,
+        })
+        .expect("angle= 边应编译成曲线");
+    let (p0, c1, c2, p3) = curve;
+    let t: f32 = 0.5;
+    let u = 1.0 - t;
+    let middle = P::new(
+        u.powi(3) * p0.x
+            + 3.0 * u.powi(2) * t * c1.x
+            + 3.0 * u * t.powi(2) * c2.x
+            + t.powi(3) * p3.x,
+        u.powi(3) * p0.y
+            + 3.0 * u.powi(2) * t * c1.y
+            + 3.0 * u * t.powi(2) * c2.y
+            + t.powi(3) * p3.y,
+    );
+    let chord = P::new(196.0 - 120.0, 142.0 - 85.0);
+    let from_b = P::new(middle.x - 120.0, middle.y - 85.0);
+    assert!(
+        chord.x * from_b.y - chord.y * from_b.x < 0.0,
+        "负角的弧应在 b→d 弦的右侧：{middle:?}"
+    );
+}
+
 /// The middle of a symmetric `bend` is half way along and one crown up: the
 /// control points sit `0.3915 × 100` out at 45°, and a cubic reaches three
 /// quarters of their height, so `(hb, 0.5)` lands at 0.2936 × 100 ≈ 20.77.

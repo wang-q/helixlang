@@ -123,8 +123,8 @@ edges (b) width=1.6 { (a) arrow=end; (c) arrow=end; (d) angle=-30 arrow=start; }
 </svg>
 <!-- /fig -->
 
-图里三条臂共一个起点，箭头两条在 `a`、`c`，那条带 `angle=` 的箭头在 `b` 这一端，弧朝右上
-鼓出去。
+图里三条臂共一个起点，箭头两条在 `a`、`c`，那条带 `angle=` 的箭头在 `b` 这一端，弧向弦的
+右下侧鼓出去。
 
 ### 收口
 
