@@ -2,6 +2,6 @@
 
 文档与代码一致性审核仍在进行。
 
-本轮修正消费方章节的旧 Path.closed 字段名（IR 应为各 Subpath.closed）、geom 改动不会影响金样的错误承诺，以及 MathPart::Path 的根号示例注释；透明图元边界的旧“可见”说法同步清理。skill 规范副本已同步。
+本轮补齐旋转椭圆作为裁切区域的限制：规范说明轴向与数值容差，专题链接到同一判据。新增测试覆盖组裁切、顶层裁切的四个直角方向及三种斜向角度，确认半轴交换与错误信息。skill 规范、模板出处和索引行号已重新生成。
 
-验证通过：cargo fmt、cargo clippy --all-targets（零警告）、cargo test、cargo doc --no-deps、skill 提取无漂移与自检。没有改变运行行为。下一轮先核对裁切区域的旋转椭圆限制：region_of_shape 只接近轴对齐时接受，规范尚未说明，需补边界测试与文档。
+验证通过：cargo fmt、cargo clippy --all-targets（零警告）、cargo test、skill 提取无漂移与自检。没有改变运行行为或专题图。下一轮继续核对命名路径作为裁切区域时的子路径、闭合与填充规则。

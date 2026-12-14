@@ -139,6 +139,51 @@ fn a_turned_box_region_is_the_box_that_was_drawn() {
     assert!((y1 - y0 - 100.0).abs() < 1e-3, "高该是 100：{pts:?}");
 }
 
+#[test]
+fn ellipse_clip_regions_accept_quarter_turns_and_reject_oblique_axes() {
+    for (angle, expected) in [
+        (0, (40.0, 20.0)),
+        (90, (20.0, 40.0)),
+        (180, (40.0, 20.0)),
+        (270, (20.0, 40.0)),
+    ] {
+        for clipping in [
+            "group clip=e { circle (0, 0) r=100; }",
+            "clip (e); circle (0, 0) r=100;",
+        ] {
+            let fig = ok(&format!(
+                "group rotate={angle} {{ ellipse (0, 0) size=(80, 40) name=e stroke=none fill=none; }} {clipping}"
+            ));
+            let region = fig
+                .items
+                .iter()
+                .find_map(|item| match item {
+                    Item::Clip { region, .. } => Some(region.as_ref()),
+                    _ => None,
+                })
+                .expect("应该有裁切区域");
+            let Item::Ellipse { rx, ry, .. } = region else {
+                panic!("裁切区域应为椭圆：{region:?}");
+            };
+            assert!(
+                (*rx - expected.0).abs() < 1e-3 && (*ry - expected.1).abs() < 1e-3,
+                "角度 {angle}：{region:?}"
+            );
+        }
+    }
+    for angle in [30, 45, 120] {
+        for clipping in [
+            "group clip=e { circle (0, 0) r=100; }",
+            "clip (e); circle (0, 0) r=100;",
+        ] {
+            let message = err(&format!(
+                "group rotate={angle} {{ ellipse (0, 0) size=(80, 40) name=e stroke=none fill=none; }} {clipping}"
+            ));
+            assert!(message.contains("裁切的椭圆只能是不歪的"), "{message}");
+        }
+    }
+}
+
 /// 图有多大看的是那个窗：窗里铺满的墨伸不出去，窗外那圈也不进来。PGF 在用掉一条
 /// 路径当裁切时就停止计数（`pgfcorepathusage.code.tex:172`），所以这里是窗自己的
 /// 几何，不是"窗与墨的交"。
