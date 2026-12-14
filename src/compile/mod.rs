@@ -72,6 +72,23 @@ pub fn compile_with_font(
     compiler.emit_all(&stmts, Xf::IDENTITY, font);
     compiler.close_clips();
     if compiler.diags.is_empty()
+        && !compiler.splits.is_empty()
+        && compiler.items.len() == compiler.layer_start
+    {
+        let line = stmts
+            .iter()
+            .find_map(|stmt| match stmt {
+                Stmt::Layer { n, line } if *n == compiler.layer => Some(*line),
+                _ => None,
+            })
+            .expect("a split layer has a top-level declaration");
+        compiler.diags.push(Diag {
+            line,
+            col: 1,
+            msg: format!("第 {} 层没有任何图元", compiler.layer),
+        });
+    }
+    if compiler.diags.is_empty()
         && compiler
             .items
             .iter()

@@ -772,6 +772,15 @@ fn an_empty_layer_is_refused() {
     assert_eq!(d[0].line, 3, "报在空的那一层之后的那句 `layer` 上");
 }
 
+#[test]
+fn an_empty_final_layer_is_refused() {
+    for tail in ["", "\npoint (2, 2) name=p;"] {
+        let d = diags(&format!("line (0, 0) (1, 0);\nlayer 1;{tail}"));
+        assert!(d[0].msg.contains("没有任何图元"), "{}", d[0]);
+        assert_eq!(d[0].line, 2, "报在开启空层的语句上");
+    }
+}
+
 /// A name that is nowhere defined is a mistake in the statement that asks for
 /// the point, so the message points there and not at the top of the file.
 #[test]
