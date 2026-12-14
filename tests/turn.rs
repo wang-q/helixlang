@@ -357,3 +357,14 @@ fn a_named_curve_with_turns_is_walkable() {
     // 一半时它在 (113.47, 5.74)——路径表量的是画出来的那一截，不是两端的弦。
     near(place.at(), 113.47, 5.74);
 }
+
+#[test]
+fn a_turn_uses_the_path_before_teeth_arrow_cuts_and_shadows() {
+    let plain = ok("line (0,0) (100,20); line (turn 0:20) (0,0);");
+    for options in ["arrow=end", "zigzag", "shadow", "zigzag arrow=end shadow"] {
+        let decorated = ok(&format!(
+            "line (0,0) (100,20) {options}; line (turn 0:20) (0,0);"
+        ));
+        assert_eq!(last_line(&decorated), last_line(&plain), "{options}");
+    }
+}
