@@ -800,7 +800,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             diags.push(Diag {
                 line,
                 col,
-                msg: "`dash=` 要 `段长,间隔`、方括号里的偶数个长度（`[2, 1, 4, 1]`，\
+                msg: "`dash=` 要 `段长,间隔`、圆括号里的偶数个长度（`(2, 1, 4, 1)`，\
                       交替画与不画），或一个名字：`dashed` 是 `3pt` 与 `3pt`"
                     .to_string(),
             });

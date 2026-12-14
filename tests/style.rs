@@ -205,6 +205,7 @@ fn solid_is_the_name_for_having_no_pattern() {
 fn an_odd_count_is_not_a_pattern() {
     let message = err("line (0,0) (10,0) dash=(1, 2, 3);");
     assert!(message.contains("`dash=`"), "{message}");
+    assert!(message.contains("`(2, 1, 4, 1)`"), "{message}");
     let five = err("line (0,0) (10,0) dash=(1, 2, 1, 2, 1, 2, 1, 2, 1, 2);");
     assert!(five.contains("`dash=`"), "{five}");
 }

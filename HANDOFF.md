@@ -2,6 +2,6 @@
 
 截至 2026-12-14。文档与代码一致性审核仍在进行。
 
-本轮核对了规范语法表、CLI 帮助、代码模块分工与源码行数。修正 `docs/DESIGN.md` 中 `vars.rs`、`ir.rs`、`tips.rs` 的过期行数；归档台账中的旧数字保留为历史记录。
+本轮继续核对规范键表与实现，修正 `dash=` 错误提示中不可用的方括号语法，改为文档和解析器实际接受的圆括号列表，并加回归断言。
 
-验证：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test` 通过。下一轮继续查规范键表的适用语句、取值与默认值。
+验证：style 定向测试 24 项通过；`cargo fmt --check`、零警告 clippy、`cargo test` 全部通过。下一轮继续审键表的适用语句、范围与默认值。
