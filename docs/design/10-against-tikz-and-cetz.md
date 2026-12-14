@@ -112,7 +112,7 @@
 | 循环 | `\foreach`（`pgfmanual-en-pgffor.tex:23`） | Typst 的 `for` | `each`，文件里的一次循环（`HELIXLANG.md` §2.10.2） |
 | 小图复用 | `pic`（`pgfmanual-en-tikz-pics.tex:11`） | 没有 | 没有 |
 | 数据图 | datavisualization 库（`pgfmanual-en-dv-main.tex:11`） | 没有 | `--data` 读 TSV，`points()`（`HELIXLANG.md` §2.9.4） |
-| 定点算术 | fpu 与 fixedpointarithmetic 库（`libraries/pgflibraryfpu.code.tex:47`） | Typst 的数 | 解析前折成数（`HELIXLANG.md` §2.9.1） |
+| 定点算术 | fpu 与 fixedpointarithmetic 库（`libraries/pgflibraryfpu.code.tex:47`） | Typst 的数 | 没有定点数运算；表达式用 `f64` 求值并在解析前折叠（`HELIXLANG.md` §2.9.1、§2.9.3） |
 
 ### 1.9 3D 与动画
 
