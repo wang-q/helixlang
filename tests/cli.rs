@@ -202,6 +202,35 @@ fn a_pdf_flag_writes_one_page() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// A directory output keeps the input stem and adds the selected PDF suffix.
+#[test]
+fn a_pdf_flag_with_an_output_directory_adds_the_input_stem() {
+    let dir = scratch("pdf-directory");
+    fs::write(dir.join("fig.hxs"), GOOD).unwrap();
+
+    let out = run(&dir, &["fig.hxs", "--pdf", "-o", "out/"]);
+    assert!(out.status.success(), "{out:?}");
+    assert!(
+        fs::read(dir.join("out/fig.pdf"))
+            .unwrap()
+            .starts_with(b"%PDF-")
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// An HTML directory output follows the same rule as PDF and SVG.
+#[test]
+fn an_html_flag_with_an_output_directory_adds_the_input_stem() {
+    let dir = scratch("html-directory");
+    fs::write(dir.join("fig.hxs"), GOOD).unwrap();
+
+    let out = run(&dir, &["fig.hxs", "-H", "-o", "out"]);
+    assert!(out.status.success(), "{out:?}");
+    let page = fs::read_to_string(dir.join("out/fig.html")).unwrap();
+    assert!(page.contains("<!doctype html>"), "{page}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
 /// A `.pdf` destination selects the same writer as `--pdf`.
 #[test]
 fn a_pdf_extension_selects_the_pdf_writer() {

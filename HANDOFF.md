@@ -2,6 +2,6 @@
 
 截至 2026-12-15。文档与代码一致性审核仍在进行。
 
-本轮复核设计记录的未实现能力边界、手册章节账与量化快照。逐项抽查未发现已落地却仍列为未实现的能力；PGF 3.1.12 的五章 `codeexample` 总数与章节账相符，五份教程 `.hxs` 的行数/字符数/语句数与快照一致，TikZ/PGF 库文件数及 62 项口径也由 ref 源文件复算确认。
+本轮检查 CLI、README 与工具说明时发现 §7.1 把 `--pdf` 的 `-o` 一概要求为 `.pdf`，遗漏无扩展名路径按目录处理的规则。已澄清最终文件名的格式约束，并补 CLI 回归测试覆盖 PDF/HTML 输出目录。
 
-验证通过：`cargo fmt`、`cargo clippy --all-targets`（零警告）、`cargo test`。下一轮继续对照 CLI、README 和维护工具说明的命令参数与实际行为。
+验证通过：`cargo fmt`、`cargo clippy --all-targets`（零警告）、`cargo test`。下一轮继续核对 README 与导出/维护脚本参数。
