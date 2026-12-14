@@ -813,7 +813,7 @@ struct Token {
     col: u32,
 }
 
-/// Parses a whole figure. Reports every error it can, not just the first.
+/// Parses a whole figure, recovering at statement boundaries where possible.
 pub fn parse(src: &str) -> Result<Vec<Stmt>, Vec<Diag>> {
     let mut diags = Vec::new();
     let tokens = tokenize(src, &mut diags);
