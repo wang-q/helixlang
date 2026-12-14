@@ -67,6 +67,19 @@ fn a_through_circle_cannot_take_a_word_size_floor() {
     }
 }
 
+#[test]
+fn a_through_circle_cannot_hold_text_or_math() {
+    for word in ["text=\"x\"", "math=\"x\""] {
+        let message = err(&format!(
+            "point (0, 0) name=a; point (3, 4) name=b; circle (a) through=b {word};"
+        ));
+        assert!(
+            message.contains("字撑开的圆与 `through=` 只能写一个"),
+            "{message}"
+        );
+    }
+}
+
 /// Moving the far point moves the circle: the radius is not frozen at what it
 /// was when the statement was read.
 #[test]
