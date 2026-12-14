@@ -313,14 +313,17 @@ fn expand_all(
                 if !tail.trim().is_empty() {
                     // The `}` and the next statement came in one piece; the
                     // statement after it is read on the line it was written on.
-                    let first =
-                        seg.line + text[..head(&text)].matches('\n').count() as u32;
-                    let lines =
-                        text[head(&text)..=close_at].matches('\n').count() as u32;
                     let blank = tail.len() - tail.trim_start().len();
+                    let prefix = &text[..close_at + 1 + blank];
+                    let line = seg.line + prefix.matches('\n').count() as u32;
+                    let col = prefix
+                        .rfind('\n')
+                        .map_or(seg.col + prefix.chars().count() as u32, |newline| {
+                            prefix[newline + 1..].chars().count() as u32 + 1
+                        });
                     queue.push_front(Seg {
-                        line: first + lines + tail[..blank].matches('\n').count() as u32,
-                        col: 1,
+                        line,
+                        col,
                         text: tail.trim_start().to_string(),
                         // Its leading blanks were dropped above, so it has to
                         // open a line of its own to stay where it was written.

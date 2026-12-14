@@ -274,3 +274,27 @@ fn each_header_diagnostics_point_at_the_keyword_or_bad_value_group() {
     assert_eq!((diagnostics[0].line, diagnostics[0].col), (2, 9));
     assert!(diagnostics[0].msg.contains("这一组有 1 个值"));
 }
+
+#[test]
+fn a_tail_after_the_closing_brace_keeps_its_original_line_and_column() {
+    for source in [
+        "each $x in (1) { line ($x,0) ($x,1) stroke=text; } let bad = $missing;"
+            .to_string(),
+        "each $x in (1) { line ($x,0) ($x,1) stroke=text; }\n    let bad = $missing;"
+            .to_string(),
+        "each $x in (1) { line ($x,0) ($x,1) stroke=text; }\r\n    let bad = $missing;"
+            .to_string(),
+    ] {
+        let diagnostics = helixlang::compile(&source).unwrap_err();
+        let diagnostic = diagnostics.last().unwrap();
+        let before = &source[..source.find("$missing").unwrap()];
+        let expected_line = before.matches('\n').count() as u32 + 1;
+        let expected_col =
+            before.rsplit('\n').next().unwrap().chars().count() as u32 + 1;
+        assert_eq!(
+            (diagnostic.line, diagnostic.col),
+            (expected_line, expected_col),
+            "{source:?}: {diagnostic}"
+        );
+    }
+}
