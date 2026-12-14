@@ -1134,7 +1134,8 @@ fn sorted_run(
             let keys: Result<Vec<f64>, String> = rows
                 .iter()
                 .map(|row| match row.get(field) {
-                    Some(Var::Num(n)) => Ok(*n),
+                    Some(Var::Num(n)) if n.is_finite() => Ok(*n),
+                    Some(Var::Num(_)) => Err(format!("`{field}` 的排序值必须是有限数")),
                     Some(_) => Err(format!("`{field}` 不是数，排不了")),
                     None => Err(format!("有一条没有 `{field}` 这一项")),
                 })
@@ -1159,6 +1160,9 @@ fn sorted_run(
             }
         }
         Var::Nums(items) => {
+            if items.iter().any(|value| !value.is_finite()) {
+                return Some(Err("`sort` 的数列必须都是有限数".to_string()));
+            }
             let mut ordered = items.clone();
             ordered.sort_by(|a, b| {
                 if a == b {
@@ -1217,7 +1221,12 @@ fn points_of_rows(name: &str, rows: &[Record], x: &str, y: &str) -> Result<Var, 
     for row in rows {
         let at = |field: &str| -> Result<f32, String> {
             match row.get(field) {
-                Some(Var::Num(n)) => Ok(*n as f32),
+                Some(Var::Num(n)) if n.is_finite() && (*n as f32).is_finite() => {
+                    Ok(*n as f32)
+                }
+                Some(Var::Num(_)) => {
+                    Err(format!("`${name}` 的 `{field}` 不能表示为有限坐标"))
+                }
                 Some(_) => Err(format!("`${name}` 的 `{field}` 是一列字，画不成坐标")),
                 None => Err(format!(
                     "`${name}` 没有 `{field}` 这一项（有：{}）",

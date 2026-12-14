@@ -2362,3 +2362,42 @@ fn item_requires_a_run_and_an_exact_nonnegative_index() {
         helixlang::compile_with("let picked = item($values,5000);", &vars).unwrap();
     assert_eq!(figure.lets.get("picked"), Some(&Var::Num(7.0)));
 }
+
+#[test]
+fn run_operations_reject_nonfinite_numeric_inputs_before_returning_results() {
+    use helixlang::{Record, Var, Vars};
+    for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let row: Record = [("x".into(), Var::Num(value)), ("y".into(), Var::Num(1.0))]
+            .into_iter()
+            .collect();
+        let vars: Vars = [
+            ("rows".into(), Var::Records(vec![row])),
+            ("numbers".into(), Var::Nums(vec![value as f32])),
+        ]
+        .into_iter()
+        .collect();
+        for source in [
+            "let ordered = sort($rows,x);",
+            "let ordered = sort($numbers);",
+            "let path = points($rows,x,y);",
+        ] {
+            let diagnostics = helixlang::compile_with(source, &vars).unwrap_err();
+            assert!(
+                diagnostics.iter().any(|d| d.msg.contains("有限")),
+                "{source}: {diagnostics:?}"
+            );
+        }
+        assert!(helixlang::compile_with("let ordered = sort($rows,y);", &vars).is_ok());
+    }
+    let row: Record = [
+        ("x".into(), Var::Num(f64::MAX)),
+        ("y".into(), Var::Num(1.0)),
+    ]
+    .into_iter()
+    .collect();
+    let vars: Vars = [("rows".into(), Var::Records(vec![row]))]
+        .into_iter()
+        .collect();
+    assert!(helixlang::compile_with("let path = points($rows,x,y);", &vars).is_err());
+    assert!(helixlang::compile_with("let ordered = sort($rows,x);", &vars).is_ok());
+}
