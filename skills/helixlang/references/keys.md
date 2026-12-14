@@ -1,4 +1,4 @@
-# 键表：§2.3 的 79 行（源码 `KEY_NAMES` 是 102 个名字），逐字摘自行 685 起的原文
+# 键表：§2.3 的 80 行（源码 `KEY_NAMES` 是 102 个名字），逐字摘自行 685 起的原文
 
 生成物，勿手改：`python maintain/extract.py` 重跑。最后一列是该行在规范里的行号，
 拿不准就去 `references/spec/HELIXLANG.md` 读那一行，那里有边界与反例。
@@ -81,10 +81,11 @@
 | `above` / `below` | 数（仅 `text`，逻辑像素，互斥）：沿路径法向把这一句挪开，`above` 在行进方向的左侧；`sloped` 把方向转过来时法向跟着转 | 无 | 761 |
 | `style` | 命名样式的标识 | 无 | 762 |
 | `gap` | 数：相邻两叶的纵向距离（仅 `tree`，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` | 763 |
-| `depth` | 非负数（仅 `tree`，根到最深叶的横向距离） | 必写 | 764 |
-| `mode` | `phylogram` / `cladogram`（仅 `tree`） | `phylogram` | 765 |
-| `support` | 非负数（仅 `tree`，内部节点标注的字号；`0` 不画） | `0` | 766 |
-| `inline` / `display` | 裸标志，互斥（仅 `math`） | 不写即 `display` | 767 |
+| `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` | 764 |
+| `depth` | 非负数（仅 `tree`，根到最深叶的横向距离） | 必写 | 765 |
+| `mode` | `phylogram` / `cladogram`（仅 `tree`） | `phylogram` | 766 |
+| `support` | 非负数（仅 `tree`，内部节点标注的字号；`0` 不画） | `0` | 767 |
+| `inline` / `display` | 裸标志，互斥（仅 `math`） | 不写即 `display` | 768 |
 
 尖的写法是另一张表（`open`、`reversed`、`slant=`、`flex=` 那些），见 §2.3「箭头样式」，
 行 810 起——那是 `arrow="…"` 引号里的选项，不是语句的键。
