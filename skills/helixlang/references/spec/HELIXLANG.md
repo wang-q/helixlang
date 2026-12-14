@@ -700,8 +700,8 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `dash` | 非负长度，偶数个、最多四对，交替画与不画（`a,b` 或 `(a,b,c,d)`）；画段长度至少有一个大于 0。也可写名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案 | `solid` |
 | `dashphase` | 数：虚线图案从第几段开始，TikZ 的 `dash phase`；SVG 的 `stroke-dashoffset` 数的也是这个距离，数照抄。没有有效虚线时不起作用 | `0` |
 | `dashexpand` | 裸标志（仅虚线，且图案是一段画、一段空；多子路径的 `paths` 不收）：空档伸缩，图案正好铺满整条路径，TikZ 的 `dash expand off`。短划保持写下的长度，开头与末尾各留一段空档 | 不写即图案原样重复，末段被路径的尽头切短 |
-| `angle` | 度（仅 `bend`）：两端对称的弓形，等于 `out=angle in=180−angle`，即 TikZ 的 `bend left=angle`；正数往行进方向的左侧拐 | `30` |
-| `out` / `in` | 度（仅 `bend`）：`out` 是起点那个控制点、`in` 是终点那个，都从弦量，正数朝行进方向的左侧；两端在一处时没有弦，改从横轴量。不写 `in` 时取 `180 − out`。TikZ 的 `out=` / `in=` 默认是绝对角，要写 `relative` 才是这个读法 | `30` / `180 − out` |
+| `angle` | 有符号角度（仅 `bend`）：两端对称的弓形，等于 `out=angle in=180−angle`，即 TikZ 的 `bend left=angle`；正数往行进方向的左侧，负数往右侧；不限制在一周内，按角度计算 | `30` |
+| `out` / `in` | 有符号角度（仅 `bend`）：`out` 是起点那个控制点、`in` 是终点那个，都从弦量；正数朝弦的左侧，负数朝右侧。两端在一处时没有弦，改从横轴量。不写 `in` 时取 `180 − out`。TikZ 的 `out=` / `in=` 默认是绝对角，要写 `relative` 才是这个读法 | `30` / `180 − out` |
 | `looseness` | 非负数（仅 `bend`）：控制点离端点的距离乘几倍，TikZ 的 `looseness`；1 时 `out` 与 `in` 相差 90° 正好一段四分之一圆 | `1` |
 | `outloose` | 非负数（仅 `bend`）：只乘起点那一臂，TikZ 的 `out looseness`；写在 `looseness=` 之上 | 等于 `looseness` |
 | `inloose` | 非负数（仅 `bend`）：只乘终点那一臂，TikZ 的 `in looseness` | 等于 `looseness` |

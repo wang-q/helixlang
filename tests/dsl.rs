@@ -258,6 +258,11 @@ fn centres_counts_between_the_two_lines() {
     // 中心距不比线宽大就没有芯：报错，并说出减剩多少。
     let message = err("line (0,0) (10,0) stroke=text width=4 double=bg centers=3;");
     assert!(message.contains("要比线宽 4 大"), "{message}");
+    let message = err("line (0,0) (10,0) stroke=text width=4 double=bg centers=4;");
+    assert!(
+        message.contains("要比线宽 4 大"),
+        "等于线宽时芯厚为零：{message}"
+    );
     // 两个说法同时出现是矛盾，不是后写的赢。
     let message =
         err("line (0,0) (10,0) stroke=text width=2 double=bg core=6 centers=6;");
