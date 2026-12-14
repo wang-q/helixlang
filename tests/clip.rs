@@ -284,3 +284,33 @@ fn a_clip_rejects_a_name_shared_by_a_place_and_a_path() {
          group clip=x { rect (-10, -10) (40, 40) fill=accent; }");
     assert!(message.contains("同时是位置名与路径名"), "{message}");
 }
+
+#[test]
+fn svg_clipping_uses_region_fillrule_even_without_region_ink() {
+    let mut fig = ok(
+        "paths fill=accent fillrule=evenodd { circle (0,0) r=20; circle (0,0) r=10; };",
+    );
+    let mut region = fig.items.remove(0);
+    if let Item::Path { style, .. } = &mut region {
+        style.fill = None;
+    }
+    fig.items = vec![Item::Clip {
+        region: Box::new(region),
+        items: ok("rect (-30,-30) (30,30) fill=accent;").items,
+    }];
+    let output = svg::to_svg(&fig);
+    let clip = output
+        .split("<clipPath")
+        .nth(1)
+        .unwrap()
+        .split("</clipPath>")
+        .next()
+        .unwrap();
+    assert!(clip.contains("clip-rule=\"evenodd\""), "{clip}");
+    let pdf = helixlang::pdf::to_pdf(&fig).unwrap();
+    assert!(
+        String::from_utf8_lossy(&pdf)
+            .lines()
+            .any(|line| line == "W*")
+    );
+}

@@ -92,15 +92,15 @@ pub fn to_html(fig: &Figure, title: &str) -> String {
 /// fading over (`pgfcoretransparency.code.tex:176-206`).
 fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
     let Some(fade) = item.style().and_then(|style| style.fading) else {
-        return write_ink(out, item, font, defs);
+        return write_ink(out, item, font, defs, false);
     };
     // A shot at the truth: an item with no ink of its own has no box to fit a
     // ramp over, and a mask over nothing is nothing.
     let Some(b) = crate::compile::item_bounds(item, font) else {
-        return write_ink(out, item, font, defs);
+        return write_ink(out, item, font, defs, false);
     };
     let mut body = String::new();
-    write_ink(&mut body, item, font, defs);
+    write_ink(&mut body, item, font, defs, false);
     let n = defs.matches("<mask ").count();
     let (mask, gradient) = masked(fade, b, &format!("mask{n}"), &format!("mask{n}g"));
     defs.push_str(&gradient);
@@ -108,7 +108,30 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
     out.push_str(&format!("<g mask=\"url(#mask{n})\">\n{body}</g>\n"));
 }
 
-fn write_ink(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
+fn write_ink(
+    out: &mut String,
+    item: &Item,
+    font: &Font,
+    defs: &mut String,
+    clipping: bool,
+) {
+    let put_shape = |out: &mut String,
+                     tag: &str,
+                     geometry: &str,
+                     style: &Style,
+                     defs: &mut String| {
+        if clipping && style.fillrule == FillRule::EvenOdd {
+            put(
+                out,
+                tag,
+                &format!("{geometry} clip-rule=\"evenodd\""),
+                style,
+                defs,
+            );
+        } else {
+            put(out, tag, geometry, style, defs);
+        }
+    };
     match item {
         // A clip is a region and what shows through it. The region is written
         // into `<clipPath>` as the ordinary element it is: SVG reads the raw
@@ -120,7 +143,7 @@ fn write_ink(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
             // A clip reads its child's geometry and ignores its ink, so the
             // region goes out unadorned: a mask has no place inside a
             // `<clipPath>`.
-            write_ink(&mut held, region, font, &mut String::new());
+            write_ink(&mut held, region, font, &mut String::new(), true);
             defs.push_str(&format!("<clipPath id=\"clip{n}\">\n{held}</clipPath>\n"));
             out.push_str(&format!("<g clip-path=\"url(#clip{n})\">\n"));
             for inner in items {
@@ -139,7 +162,7 @@ fn write_ink(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
             if *closed {
                 d.push_str(" Z");
             }
-            put(out, "path", &format!("d=\"{d}\""), style, defs);
+            put_shape(out, "path", &format!("d=\"{d}\""), style, defs);
             arrows(out, item, style);
         }
         Item::Path { subpaths, style } => {
@@ -176,7 +199,7 @@ fn write_ink(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
                     d.push_str(" Z");
                 }
             }
-            put(out, "path", &format!("d=\"{d}\""), style, defs);
+            put_shape(out, "path", &format!("d=\"{d}\""), style, defs);
             arrows(out, item, style);
         }
         Item::Curve {
@@ -197,7 +220,7 @@ fn write_ink(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
                 fmt(p3.x),
                 fmt(-p3.y)
             );
-            put(out, "path", &format!("d=\"{d}\""), style, defs);
+            put_shape(out, "path", &format!("d=\"{d}\""), style, defs);
             arrows(out, item, style);
         }
         Item::Arc {
@@ -225,7 +248,7 @@ fn write_ink(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
                 fmt(p1.x),
                 fmt(-p1.y)
             );
-            put(out, "path", &format!("d=\"{d}\""), style, defs);
+            put_shape(out, "path", &format!("d=\"{d}\""), style, defs);
             // An arc used to get no head at all, while the screen drew one.
             arrows(out, item, style);
         }
@@ -265,7 +288,7 @@ fn write_ink(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
                 ri = fmt(*inner),
                 back = 1 - sweep
             );
-            put(out, "path", &format!("d=\"{d}\""), style, defs);
+            put_shape(out, "path", &format!("d=\"{d}\""), style, defs);
         }
         Item::Rect {
             min,
@@ -273,7 +296,7 @@ fn write_ink(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
             radius,
             style,
         } => {
-            put(
+            put_shape(
                 out,
                 "rect",
                 &format!(
@@ -289,7 +312,7 @@ fn write_ink(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
             );
         }
         Item::Circle { center, r, style } => {
-            put(
+            put_shape(
                 out,
                 "circle",
                 &format!(
@@ -308,7 +331,7 @@ fn write_ink(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
             ry,
             style,
         } => {
-            put(
+            put_shape(
                 out,
                 "ellipse",
                 &format!(

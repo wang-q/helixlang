@@ -2725,6 +2725,9 @@ SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给
 <defs><linearGradient>…<radialGradient>…<pattern>…<clipPath>…<mask>…    <!-- 用一次定义一份 -->
 ```
 
+裁切区域的偶奇规则写在 `<clipPath>` 内的图形上，用 `clip-rule="evenodd"`，即使区域不填色也保留；
+普通图元的填充仍用 `fill-rule`，两者不互相替代。
+
 `<mask>` 里只有一条 `<rect>`，填的是一条白到黑的渐变：淡出是它唯一一处用法，白留黑走（SVG
 读 mask 的亮度，除非另说）。坐标系用 `userSpaceOnUse`，因为坡要按那句的墨盒铺，而这个盒子
 在写出端量得出（`item_bounds`），不必让读入端再猜一次。直的四个方向填 `<linearGradient>`；
