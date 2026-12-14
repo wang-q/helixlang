@@ -368,3 +368,22 @@ fn a_turn_uses_the_path_before_teeth_arrow_cuts_and_shadows() {
         assert_eq!(last_line(&decorated), last_line(&plain), "{options}");
     }
 }
+
+#[test]
+fn implicit_arc_centers_match_explicit_centers_in_transformed_groups() {
+    for scale in [2, -2] {
+        let implicit = ok(&format!(
+            "group at=(100,40) rotate=90 scale={scale} {{ line (0,0) (100,0); arc r=20 from=0 to=90 name=edge; }}"
+        ));
+        let explicit = ok(&format!(
+            "group at=(100,40) rotate=90 scale={scale} {{ line (0,0) (100,0); arc center=(80,0) r=20 from=0 to=90 name=edge; }}"
+        ));
+        assert_eq!(
+            helixlang::svg::to_svg(&implicit),
+            helixlang::svg::to_svg(&explicit)
+        );
+    }
+    for previous in ["spline (0,0) (100,0);", "brace (0,0) (100,0);"] {
+        ok(&format!("{previous} arc r=20 from=0 to=90;"));
+    }
+}

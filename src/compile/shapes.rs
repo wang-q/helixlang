@@ -489,7 +489,7 @@ impl Compiler {
                         col: 1,
                         msg: "不写 `center=` 的 `arc` 从上一笔的末端起笔，这里前面没有\
                               一笔：它要么写在一条留下端点的路径之后（`line`、`curve`、\
-                              `bend`、`arc`、`parabola`），要么把 `center=` 写出来"
+                              `spline`、`bend`、`parabola`、`brace`、`arc`），要么把 `center=` 写出来"
                             .into(),
                     });
                     return;
