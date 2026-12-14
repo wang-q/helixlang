@@ -247,17 +247,24 @@ fn a_turned_shape_carries_the_gaps_round() {
         "rect (0, 0) size=(100, 80) rotate=90 textwidth=90 align=justify \
                   text=\"This is a demonstration text for showing how line breaking works.\";",
     );
-    // 转过来以后一行是一条竖线：同一行的词 x 相同、y 一个比一个大，行与行之间
-    // 差一个行距的 x。
-    let mut keys: Vec<f32> = runs(&fig).iter().map(|run| run.0).collect();
+    // Group by the rendered box centers, then measure the lower edge along
+    // the rotated axis. IR baselines retain each run's unrotated box offset.
+    let rendered: Vec<_> = runs(&fig)
+        .into_iter()
+        .map(|(x, y, w, text)| {
+            (x + w / 2.0, y + fig.font.half() * 12.0 - w / 2.0, w, text)
+        })
+        .collect();
+    let mut keys: Vec<f32> = rendered.iter().map(|run| run.0).collect();
     keys.sort_by(|a, b| a.partial_cmp(b).unwrap());
     keys.dedup_by(|a, b| (*a - *b).abs() < 1e-3);
     assert!(keys.len() >= 2, "至少要断成两行：{keys:?}");
     let mut full = 0;
     for key in &keys {
-        let mut line: Vec<(f32, f32, f32, String)> = runs(&fig)
-            .into_iter()
+        let mut line: Vec<(f32, f32, f32, String)> = rendered
+            .iter()
             .filter(|run| (run.0 - key).abs() < 1e-3)
+            .cloned()
             .collect();
         line.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
         assert!(

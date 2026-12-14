@@ -1514,6 +1514,7 @@ rect (270, 390) size=(22, 22) style=trans name=e1;
   （`center` 默认 / `left` / `right` / `justify`）；对齐的是字的墨盒，不是框，所以 `min=` 撑
   大的框里几行字仍围在框心。断行前后的空格不算（TeX 也不计），`"a\n b"` 的第二行因此不缩进。
   一行字也靠那条边：写了 `textwidth=`，`align=left` 的那一行贴着列的左沿，哪怕它比列窄。
+  形状转动时，各行字盒的中心随整块文字一起转；两端对齐拆出的词与拆分圆的两段字也遵守此规则。
 
   ```hxs
   rect (60, 60) text="第一行\n第二行" align=left inset=6;

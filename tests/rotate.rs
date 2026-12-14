@@ -268,3 +268,55 @@ fn only_one_number_turns() {
     let message = err("rect (0, 0) size=(100, 50) rotate=(10, 20);");
     assert!(message.contains("rotate"), "{message}");
 }
+
+#[test]
+fn node_text_line_centers_rotate_with_the_shape() {
+    for body in [
+        "rect (0,0) textwidth=90 align=left text=\"short\"",
+        "rect (0,0) textwidth=90 align=right text=\"short\"",
+        "rect (0,0) textwidth=60 align=center text=\"A node grows from words\"",
+        "rect (0,0) textwidth=60 align=left text=\"A node grows from words\"",
+        "rect (0,0) textwidth=60 align=right text=\"A node grows from words\"",
+        "rect (0,0) textwidth=60 align=justify text=\"A node grows from words\"",
+        "circle (0,0) split text=\"upper\" lower=\"lower\"",
+    ] {
+        let plain = ok(&format!("{body};"));
+        let rotated = ok(&format!("group rotate=90 {{ {body}; }}"));
+        let centers = |fig: &helixlang::Figure| {
+            fig.items
+                .iter()
+                .filter_map(|item| {
+                    let Item::Text {
+                        pos,
+                        anchor,
+                        text,
+                        size,
+                        face,
+                        cut,
+                        ..
+                    } = item
+                    else {
+                        return None;
+                    };
+                    let w = face.width(&fig.font, *cut, text, *size);
+                    let dx = match anchor {
+                        helixlang::Anchor::West => w / 2.0,
+                        helixlang::Anchor::Center => 0.0,
+                        helixlang::Anchor::East => -w / 2.0,
+                    };
+                    Some(P::new(pos.x + dx, pos.y + face.half(&fig.font) * size))
+                })
+                .collect::<Vec<_>>()
+        };
+        let plain = centers(&plain);
+        let rotated = centers(&rotated);
+        assert!(!plain.is_empty());
+        assert_eq!(plain.len(), rotated.len());
+        for (a, b) in plain.iter().zip(rotated) {
+            assert!(
+                (b.x + a.y).abs() < 1e-3 && (b.y - a.x).abs() < 1e-3,
+                "{body}: {a:?} -> {b:?}"
+            );
+        }
+    }
+}

@@ -17,6 +17,23 @@ use crate::parse::{Diag, Key, Value};
 use crate::shape::{Shape, ShapeKind};
 use crate::{geom, math, palette};
 
+/// Move a run's box center around a shared pivot; writers rotate each run
+/// around its own box center, so its baseline must retain that local offset.
+fn turned_text(pos: P, center: P, anchor: Anchor, w: f32, half: f32, turn: f32) -> P {
+    if turn == 0.0 {
+        return pos;
+    }
+    let (x0, x1) = anchor_span(pos.x, w, anchor);
+    let middle = (x0 + x1) / 2.0;
+    let dx = middle - center.x;
+    let dy = pos.y + half - center.y;
+    let (sin, cos) = turn.to_radians().sin_cos();
+    P::new(
+        center.x + dx * cos - dy * sin - (middle - pos.x),
+        center.y + dx * sin + dy * cos - half,
+    )
+}
+
 impl MarkLook {
     /// How far a `pin=` sets its words from the border when the statement says
     /// nothing: TikZ's `pin distance` is `3ex`
@@ -340,10 +357,16 @@ impl Compiler {
         } else {
             0.0
         };
-        let upper = P::new(center.x, center.y + quarter);
+        let (sin, cos) = turn.to_radians().sin_cos();
+        let upper = P::new(center.x - quarter * sin, center.y + quarter * cos);
         self.push_part(n.upper, upper, turn, font);
         if let Some(lower) = n.lower {
-            self.push_part(lower, P::new(center.x, center.y - quarter), turn, font);
+            self.push_part(
+                lower,
+                P::new(center.x + quarter * sin, center.y - quarter * cos),
+                turn,
+                font,
+            );
         }
     }
 
@@ -374,12 +397,14 @@ impl Compiler {
                     return;
                 };
                 let (dx, anchor) = edge(align, w);
-                // The sideways half of the offset turns with the shape; the
-                // vertical half stays where `pos` put it, because the writer
-                // turns the run about the middle of its own box, which already
-                // carries the baseline up the page.
-                let (sin, cos) = turn.to_radians().sin_cos();
-                let pos = P::new(pos.x + dx * cos, pos.y + dx * sin);
+                let pos = turned_text(
+                    P::new(pos.x + dx, pos.y),
+                    center,
+                    anchor,
+                    line.w,
+                    face.half(font) * size,
+                    turn,
+                );
                 self.push(Item::Text {
                     pos,
                     anchor,
@@ -400,7 +425,6 @@ impl Compiler {
                 if lines.is_empty() {
                     return;
                 }
-                let (sin, cos) = turn.to_radians().sin_cos();
                 // `up` is the reach above the *first* baseline, so the gaps are
                 // already counted in it: the first line sits half the block's
                 // extra height lower than a one-line label's baseline would.
@@ -409,10 +433,7 @@ impl Compiler {
                 for (k, line) in lines.iter().enumerate() {
                     let (dx, anchor) = edge(align, w);
                     let dy = base - k as f32 * line_gap(size);
-                    let pos = P::new(
-                        center.x + dx * cos - dy * sin,
-                        center.y + dx * sin + dy * cos,
-                    );
+                    let pos = P::new(center.x + dx, center.y + dy);
                     // A justified line goes out word by word, so the stretch
                     // lands in the gaps the author wrote rather than between
                     // every pair of letters.
@@ -424,11 +445,18 @@ impl Compiler {
                             cut,
                             color,
                         };
-                        self.push_words(line, pos, turn, set, font);
+                        self.push_words(line, pos, center, turn, set, font);
                         continue;
                     }
                     self.push(Item::Text {
-                        pos,
+                        pos: turned_text(
+                            pos,
+                            center,
+                            anchor,
+                            line.w,
+                            face.half(font) * size,
+                            turn,
+                        ),
                         anchor,
                         text: line.text.clone(),
                         size,
@@ -464,6 +492,7 @@ impl Compiler {
         &mut self,
         line: &LabelLine,
         start: P,
+        center: P,
         turn: f32,
         set: Justified,
         font: &Font,
@@ -491,11 +520,17 @@ impl Compiler {
         // width the line left unused. A line that already reaches the column —
         // or one the numbers say is wider — is set as it stands.
         let stretch = ((column - natural) / gaps).max(0.0);
-        let (sin, cos) = turn.to_radians().sin_cos();
         let mut at = 0.0;
         for (k, word) in words.iter().enumerate() {
             let w = face.width(font, cut, word, size);
-            let pos = P::new(start.x + at * cos, start.y + at * sin);
+            let pos = turned_text(
+                P::new(start.x + at, start.y),
+                center,
+                Anchor::West,
+                w,
+                face.half(font) * size,
+                turn,
+            );
             self.push(Item::Text {
                 pos,
                 anchor: Anchor::West,
