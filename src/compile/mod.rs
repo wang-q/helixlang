@@ -1030,6 +1030,14 @@ impl Compiler {
                     s: scale,
                 };
                 let composed = inner.then(xf);
+                if composed.s == 0.0 {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "`group` 组合后的缩放下溢为零，无法换算组内坐标".into(),
+                    });
+                    return;
+                }
                 if !composed.is_finite() {
                     self.diags.push(Diag {
                         line,

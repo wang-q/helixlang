@@ -334,3 +334,19 @@ fn nested_style_references_resolve_in_the_scope_of_each_use() {
             .contains("没有叫 `missing` 的样式")
     );
 }
+
+#[test]
+fn nested_scales_cannot_underflow_to_a_singular_transform() {
+    let source = format!(
+        "{}point (1,1) name=p;{}",
+        "group scale=0.000001 {".repeat(8),
+        "}".repeat(8)
+    );
+    assert!(err(&source).contains("缩放下溢"));
+    let nonzero = format!(
+        "{}point (1,1) name=p;{}",
+        "group scale=0.000001 {".repeat(7),
+        "}".repeat(7)
+    );
+    ok(&nonzero);
+}
