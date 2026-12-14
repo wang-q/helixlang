@@ -98,6 +98,7 @@ pub(super) fn shadow_copy(item: &Item) -> Option<Item> {
     };
     let style = Style {
         fill: Some(Paint::Fade(SHADOW_GREY)),
+        fillrule: item.style()?.fillrule,
         ..Style::default()
     };
     Some(match item {

@@ -477,3 +477,27 @@ fn compound_double_dashes_keep_boundaries_in_both_strokes() {
     assert_eq!(text.lines().filter(|line| *line == "S").count(), 2);
     assert_eq!(text.lines().filter(|line| *line == "[8 4] 3 d").count(), 2);
 }
+
+#[test]
+fn compound_shadows_preserve_evenodd_holes() {
+    let fig = figure(
+        "paths fill=accent fillrule=evenodd shadow { circle (0,0) r=20; circle (0,0) r=10; };",
+    );
+    assert_eq!(fig.items.len(), 2);
+    for item in &fig.items {
+        assert_eq!(
+            item.style().unwrap().fillrule,
+            helixlang::ir::FillRule::EvenOdd
+        );
+    }
+    let svg = helixlang::svg::to_svg(&fig);
+    assert_eq!(svg.matches("fill-rule=\"evenodd\"").count(), 2);
+    let out = pdf::to_pdf(&fig).unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&out)
+            .lines()
+            .filter(|line| *line == "f*")
+            .count(),
+        2
+    );
+}
