@@ -1669,6 +1669,13 @@ impl Parser {
                 }
                 Some(Tok::RBrace) => {
                     self.at += 1;
+                    if out.is_empty() {
+                        return Err(Diag {
+                            line,
+                            col,
+                            msg: "`edges` 至少一臂：在块里写 `(终点) 键…;`".into(),
+                        });
+                    }
                     return Ok(out);
                 }
                 Some(Tok::LParen | Tok::Plus) => {

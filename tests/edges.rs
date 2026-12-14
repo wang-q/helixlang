@@ -110,11 +110,11 @@ fn an_arm_starts_with_a_coordinate() {
     assert!(message.contains("(终点)"), "{message}");
 }
 
-/// No arms is no edges: an empty block draws nothing rather than an error.
+/// An edges statement needs at least one arm, as the syntax contract requires.
 #[test]
-fn an_empty_block_draws_nothing() {
-    let fig = ok("point (0, 0) name=a;\nedges (a) { }");
-    assert!(fig.items.is_empty(), "空块不该画出图元");
+fn an_empty_block_is_refused() {
+    let message = err("point (0, 0) name=a;\nedges (a) { }");
+    assert!(message.contains("至少一臂"), "{message}");
 }
 
 /// The `{` has to be there, and the message says what the shape is.
