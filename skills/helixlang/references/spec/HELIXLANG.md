@@ -2930,7 +2930,8 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 
 - **量字的脸默认是 crate 内置的 ASCII 子集**（Noto Sans SC，95 个可打印字符）。`--font` 换正体，
   `--bold-font` 换 `cut=bold`，`--italic-font` 换 `cut=italic`（库端是 `Font::with_bold` /
-  `with_italic`）；宽度、包围盒、行心按对应那份字节算。CJK 字族一个文件一个权重，哪一份算
+  `with_italic`）；`face=ui` 的宽度按对应字重、斜体的文件算，上高、下深、x 高与行心仍取正体文件，
+  所以文字包围盒的宽与高可能来自不同文件。CJK 字族一个文件一个权重，哪一份算
   “粗”只有调用方知道，所以由命令行点名；粗斜体没有第四份文件，先落到斜体，没有斜体再落到
   粗体。写 SVG / HTML 时，给的这份的 family（name 16，没有就用 name 1）写在固定栈前面，字重
   取 `OS/2`、斜度取自 `post`，浏览器装着就按这份画；没有对应文件时仍写内置栈与 700 / italic。
@@ -2957,8 +2958,10 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   `compile_with` 仍是纯函数；`--data` 是调用方那一侧的事，`hxs` 只是其中之一的调用方。
 - `--html` 的页面底色取自调色板的 `bg`，不写死十六进制——换调色板时预览跟着换。
 - `--pdf` 与 `-o *.pdf` 是同一个出口：页面就是图的包围盒，字体嵌在文件里，字能选中。
-  `-H` 的输出名必须以 `.html` 结尾；默认 SVG 不能写入 `.html` 文件。`-H -o *.pdf` 是格式冲突，
-  会在写出前报错；`--pdf` 指定的 `-o` 也必须以 `.pdf` 结尾。
+  最终输出文件在 `-H` 时以 `.html` 结尾，在 `--pdf` 时以 `.pdf` 结尾；`-o` 带已知扩展名时是文件，
+  否则是目录，命令会在目录下用输入文件名与所选格式拼出输出名。指定的输出文件若与所选格式不符则报错。
+  默认 SVG 不能写入 `.html` 文件，
+  `-H -o *.pdf` 是格式冲突，会在写出前报错。
 
 ## 8. 代码位置与分工
 

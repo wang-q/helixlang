@@ -1,7 +1,7 @@
 # 交接
 
-截至 2026-12-15。文档与代码一致性审核仍在进行。
+文档与代码一致性审核仍在进行。
 
-本轮审查 README 与维护工具说明，发现画廊 README 把 wasm 与本地编译器的一致性限定为“忽略尾部换行”，但 `verify_golden.mjs` 直接比较完整输出。实测通过 140/140 后，已改为“逐字节一致，零差异”。PNG/PDF 导出参数与临时文件替换行为、gallery 生成器参数均抽查相符。
+本轮核对 README 库接口与字体说明，修正了“全部诊断”的承诺、kerning 差值的固定方向与大小，以及字体构造函数的延迟解析注释。规范补明 UI 文字按字重、斜体文件量宽，但纵向度量仍取正体。skill 规范副本已同步，也补齐上一轮 CLI 输出目录规则。
 
-验证通过：wasm 专题金样 140/140、gallery `--check`、`cargo fmt`、`cargo clippy --all-targets`（零警告）、`cargo test`。下一轮继续核对 README 中安装、字体与库接口说明。
+验证通过：cargo fmt、cargo clippy --all-targets（零警告）、cargo test、skill 提取无漂移与自检。此次没有改变图形输出。下一轮继续核对字体缺字回退、SVG 字体选择与库公开接口的边界说明。

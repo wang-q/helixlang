@@ -140,8 +140,8 @@ impl fmt::Debug for Font {
 impl Font {
     /// Reads a TrueType or OpenType face from `bytes`.
     ///
-    /// The bytes are copied into a shared buffer; nothing else is parsed until
-    /// a character is measured.
+    /// Copies the bytes into a shared buffer and reads vertical metrics and
+    /// face metadata. Glyph advances are looked up when a character is measured.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, String> {
         let face = TtfFace::parse(bytes, 0).map_err(|error| error.to_string())?;
         let upm = f32::from(face.units_per_em());

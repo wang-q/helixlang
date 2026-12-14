@@ -280,11 +280,11 @@ let svg = to_svg(&figure);
 let page = to_pdf(&figure).expect("the figure has a PDF");
 ```
 
-有 `$变量` 要填，调 `compile_with(source, &vars)`；还要用自己的字体量字宽，调 `compile_with_font(source, &vars, &font)`。三个函数是一级套一级的：`compile` 就是 `compile_with(source, &Vars::new())`，`compile_with` 就是 `compile_with_font(…, Font::builtin())`，不用变量也不换字体的调用方不必提到它们。`compile` 返回 `Result<Figure, Vec<Diag>>`：要么是图，要么是挡住它的全部诊断。
+有 `$变量` 要填，调 `compile_with(source, &vars)`；还要用自己的字体量字宽，调 `compile_with_font(source, &vars, &font)`。三个函数是一级套一级的：`compile` 就是 `compile_with(source, &Vars::new())`，`compile_with` 就是 `compile_with_font(…, Font::builtin())`，不用变量也不换字体的调用方不必提到它们。`compile` 返回 `Result<Figure, Vec<Diag>>`：要么是图，要么是编译停止前收集到的诊断。解析恢复不保证列出所有错误。
 
 ## 字体
 
-字宽从字体文件的字节里量：`Font::from_bytes` 读 `head`（每 em 的单位数）、`hhea`（上高与下深）和 `cmap`/`hmtx`（步进）。没有预先生成的字宽表。不模拟 kerning：一段文字的宽度是步进之和，比做字形整形的渲染器画出来的宽千分之几 em。
+字宽从字体文件的字节里量：`Font::from_bytes` 读 `head`（每 em 的单位数）、`hhea`（上高与下深）和 `cmap`/`hmtx`（步进）。没有预先生成的字宽表。不模拟 kerning：一段文字的宽度是步进之和，与做字形整形的渲染器可能有差异，差值取决于字体与文字内容。
 
 内置字体是 `assets/fonts/NotoSansSC-ascii.ttf`，Noto Sans SC 的 95 个可打印 ASCII 字形子集（SIL OFL 1.1，见 `assets/fonts/OFL-Noto.txt`）。字体里没有的字按 1 em 估（ASCII 按 0.55 em），CJK 汉字本来就是这个宽度。
 

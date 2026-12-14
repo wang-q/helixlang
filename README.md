@@ -387,15 +387,17 @@ your own face as well, `compile_with_font(source, &vars, &font)`. Those are the
 whole ladder — `compile` is `compile_with(source, &Vars::new())` and
 `compile_with` is `compile_with_font(…, Font::builtin())` — so a caller that
 never touches variables or faces does not have to mention them. `compile`
-returns `Result<Figure, Vec<Diag>>`: a figure or every diagnostic that
-stopped it.
+returns `Result<Figure, Vec<Diag>>`: a figure or the diagnostics collected
+before compilation stopped. Parser recovery does not guarantee that every error
+is reported.
 
 ## Fonts
 
 Text is measured from font bytes: `Font::from_bytes` reads `head` (units per
 em), `hhea` (ascent and descent) and `cmap`/`hmtx` (advances). There is no
-generated metrics table. Kerning is not modelled: a run is the sum of advances,
-which is a few thousandths of an em wider than a shaping renderer draws.
+generated metrics table. Kerning is not modelled: a run is the sum of advances.
+Its width can differ from a shaping renderer's result; the difference depends
+on the font and text.
 
 The built-in face is `assets/fonts/NotoSansSC-ascii.ttf`, a 95-glyph printable
 ASCII subset of Noto Sans SC (SIL OFL 1.1, see `assets/fonts/OFL-Noto.txt`). A
