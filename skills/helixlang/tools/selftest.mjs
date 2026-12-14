@@ -9,9 +9,10 @@
  * 3. Every `templates/*.hxs` compiles; every template with a sibling `.svg`
  *    (the golden output `tests/topics.rs` locks upstream) matches it byte for
  *    byte — so this wasm is the compiler, not an approximation of it.
- * 4. A browser for `shot.mjs` is found (reported, not required).
+ * 4. Local Markdown links inside the skill resolve.
+ * 5. A browser for `shot.mjs` is found (reported, not required).
  *
- * Exit 1 if 1–3 fail. Needs nothing outside the skill directory.
+ * Exit 1 if 1–4 fail. Needs nothing outside the skill directory.
  */
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
