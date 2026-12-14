@@ -61,7 +61,7 @@
 | 树 | trees 库的 `child`（`frontendlayer/tikz/libraries/tikzlibrarytrees.code.tex:18`） | `tree` 库，布局在 WASM（`ref/cetz-0.5.3/src/lib/tree.typ:38`） | `tree` 与 Newick（`HELIXLANG.md` §2.6） |
 | mindmap | mindmap 库（`frontendlayer/tikz/libraries/tikzlibrarymindmap.code.tex:99`） | 没有 | 没有 |
 | 图与自动布局 | `\graph` 与 graphdrawing（Lua，`pgfmanual-en-gd-usage-tikz.tex:15`） | 没有 | 没有 |
-| 多部分节点 | `\nodepart`（`modules/pgfmoduleshapes.code.tex:808`） | 没有 | 没有 |
+| 多部分节点 | `\nodepart`（`modules/pgfmoduleshapes.code.tex:808`） | 没有 | 仅 `circle split` 两段，上段与下段分别写 `text=` / `lower=` 或 `math=` / `lowermath=`，下段可单独设样式；没有通用 `\nodepart`（`HELIXLANG.md` §2.5「拆开的圆」） |
 
 ### 1.4 箭头与 mark
 
