@@ -688,9 +688,9 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | --- | --- | --- |
 | `stroke` | 颜色或 `none` | `none`；语句一个墨键都没写时补一条 `stroke=text`（见下，`design/04-ink.md` 的「默认墨」） |
 | `fill` | 颜色、`上..下`（两色渐变，方向由 `shadeangle=` 转）或 `none` | `none` |
-| `shading` | `axis` / `radial` / `ball`：这层坡往哪儿铺——从上沿到下沿、从框心到框边、还是拿一个颜色调出五个停点从左上照亮（见下「`shading=` 说这层坡怎么铺」）。颜色仍取 `fill=`：前两个要 `a..b`、球要一个色；不写 `fill=` 时用 PGF 的默认（灰到白、灰到白、蓝）。`text` / `math` / `row` / `point` 没有面，写了报错 | 不写即按 `fill=` 自己的意思 |
-| `fillrule` | `nonzero` / `evenodd`：一条自己穿过自己的闭合路径，面怎么数圈（见下「数圈」）；TikZ 是两个不带值的开关 `nonzero rule` / `even odd rule` | `nonzero` |
-| `pattern` | 名字：`dots` / `fivepointed-stars` / `bricks` / `horizontal-lines-light-blue` / `crosshatch-dots-light-steel-blue`：这个面是一块瓦片铺满，而不是一种颜色（见下「图案」）。后两块自带颜色，`patterncolor=` 换不掉它们。与 `fill=` 说同一件事，两个都写时前面那个算 | 无 |
+| `shading` | `axis` / `radial` / `ball`：这层坡往哪儿铺——从上沿到下沿、从框心到框边、还是拿一个颜色调出五个停点从左上照亮（见下「`shading=` 说这层坡怎么铺」）。颜色仍取 `fill=`：前两个要 `a..b`、球要一个色；不写 `fill=` 时用 PGF 的默认（灰到白、灰到白、蓝）。`text` / `math` / `row` / `point` 没有面；`tree` 的枝条也是开放线段，没有面可填 | 不写即按 `fill=` 自己的意思 |
+| `fillrule` | `nonzero` / `evenodd`：一条自己穿过自己的闭合路径，面怎么数圈（见下「数圈」）；TikZ 是两个不带值的开关 `nonzero rule` / `even odd rule`。树枝是开放线段，没有面可填，写了报错 | `nonzero` |
+| `pattern` | 名字：`dots` / `fivepointed-stars` / `bricks` / `horizontal-lines-light-blue` / `crosshatch-dots-light-steel-blue`：这个面是一块瓦片铺满，而不是一种颜色（见下「图案」）。后两块自带颜色，`patterncolor=` 换不掉它们。与 `fill=` 说同一件事，两个都写时前面那个算。树枝是开放线段，没有面可填，写了报错 | 无 |
 | `patterncolor` | 颜色：瓦片自己那道墨的颜色，TikZ 的 `pattern color`；写在 `pattern=` 前后都一样。`pattern=` 是自带颜色的那两块时报错 | `text`（默认墨） |
 | `shadow` | 裸标志：形状底下垫一份自己的副本，TikZ 的 `circular drop shadow`。副本是**这条路径**的第二次走法，绕它包围盒的中心放大、往右下挪一点、填半灰，到盒子的边上淡掉（见下「影子」）。`text` / `math` / `row` / `point` 没有形状，写了报错 | 不写即不垫 |
 | `shadowscale` | 数（大于 0，仅 `shadow`）：副本比原形大多少倍，TikZ 的 `shadow scale`；不写 `shadow` 时报错 | `1.1` |
