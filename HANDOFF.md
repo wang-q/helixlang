@@ -2,6 +2,6 @@
 
 文档与代码一致性审核仍在进行。
 
-本轮补充测试表中教程检查的范围：`tests/tutorials.rs` 还核对每张 PNG 的像素尺寸与当前编译画布一致；规范和技能副本已同步。`cargo fmt`、`cargo clippy --all-targets`、`cargo test`、提取器检查与技能自检均通过。
+本轮补全规范测试表的金样范围：除 `tests/golden.rs` 的 SVG 基线外，`tests/pdf.rs` 还逐字节核对 `tests/golden/pdf/*.pdf`。规范与技能参考副本已同步。Rust 全量检查、11 项 Python 工具测试、提取器检查和技能自检均通过。
 
-下一轮继续检查规范测试表与实际测试文件是否还有遗漏。
+下一轮继续核对文档列出的测试覆盖与实际断言范围。
