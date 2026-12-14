@@ -2,6 +2,6 @@
 
 截至 2026-12-14。文档与代码一致性审核仍在进行。
 
-本轮核对默认值与条件约束时，发现 `through=` 与形状内文字互斥的清单漏了 `math=`。规范已补齐，测试现在同时验证 `text=` 与 `math=` 都会被拒绝。
+本轮复核 `wave`、`corner`、`fit/pad`、双线、`shading` 与 `through=` 的数值范围、默认值和互斥项，未发现新差异。`through=` 与 `math=` 的修正和回归测试已在 `78a0b2f` 提交。
 
-验证：through 定向测试 13 项通过；`cargo fmt --check`、零警告 clippy、`cargo test`、`extract.py --check` 与 skill 自检通过。下一轮继续核对键表的默认值与数值边界。
+验证：through 定向测试 13 项通过；格式、零警告 clippy、全量 cargo test、skill 抽取检查和自检通过。下一轮继续检查键表其余默认值与数值边界。
