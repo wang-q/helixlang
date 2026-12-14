@@ -246,9 +246,9 @@ paths fill=accent shadow { rect (0, 0) (60, 120); circle (60, 120) r=30; };
 里面的语句可写各形状支持的几何键，如 `size=`、`corner=`、`rotate=`、`wave=`。颜色、线宽、虚线等样式写在 `paths` 上；子路径语句写样式键报错，整张图编译失败。
 `close` 只关它自己那一句，`fillrule=` 仍按整条路径算一次绕数。纸的大小是几段的并集（§5.2）。
 
-三样收不了。启用箭头要一个端点，几段子路径各有各的起头与收尾；`zigzag` 沿一条路径撒齿，段与
+几项限制。启用箭头要一个端点，几段子路径各有各的起头与收尾；`zigzag` 沿一条路径撒齿，段与
 段之间那一跳也会长出一排，要锯齿就分开写几句；`name=` 要一条走法，`(名字, t)` 得在几段上算
-弧长，还没有做。
+弧长，还没有做。`dashexpand` 只收单支子路径；多支长度各异，一套虚线间隔不能分别铺满，须拆成独立语句。
 
 **路径上的一步可以相对前一个点写。** `++(1, 0)` 是从上一个点向右一段，并且把位置留在那儿；
 `+(1, 0)` 同样从上一个点量，但不把位置留下，所以连着几个 `+` 都从同一个点起步
@@ -696,7 +696,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `width` | 非负数（逻辑像素），或一个名字：`ultra-thin` `very-thin` `thin` `semithick` `thick` `very-thick` `ultra-thick`，依次是 0.1 到 1.6pt，TikZ 的七个命名线宽 | `1.0` |
 | `dash` | 非负长度，偶数个、最多四对，交替画与不画（`a,b` 或 `(a,b,c,d)`）；画段长度至少有一个大于 0。也可写名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案 | `solid` |
 | `dashphase` | 数：虚线图案从第几段开始，TikZ 的 `dash phase`；SVG 的 `stroke-dashoffset` 数的也是这个距离，数照抄。没有有效虚线时不起作用 | `0` |
-| `dashexpand` | 裸标志（仅虚线，且图案是一段画、一段空）：空档伸缩，图案正好铺满整条路径，TikZ 的 `dash expand off`。短划保持写下的长度，开头与末尾各留一段空档 | 不写即图案原样重复，末段被路径的尽头切短 |
+| `dashexpand` | 裸标志（仅虚线，且图案是一段画、一段空；多子路径的 `paths` 不收）：空档伸缩，图案正好铺满整条路径，TikZ 的 `dash expand off`。短划保持写下的长度，开头与末尾各留一段空档 | 不写即图案原样重复，末段被路径的尽头切短 |
 | `angle` | 度（仅 `bend`）：两端对称的弓形，等于 `out=angle in=180−angle`，即 TikZ 的 `bend left=angle`；正数往行进方向的左侧拐 | `30` |
 | `out` / `in` | 度（仅 `bend`）：`out` 是起点那个控制点、`in` 是终点那个，都从弦量，正数朝行进方向的左侧；两端在一处时没有弦，改从横轴量。不写 `in` 时取 `180 − out`。TikZ 的 `out=` / `in=` 默认是绝对角，要写 `relative` 才是这个读法 | `30` / `180 − out` |
 | `looseness` | 非负数（仅 `bend`）：控制点离端点的距离乘几倍，TikZ 的 `looseness`；1 时 `out` 与 `in` 相差 90° 正好一段四分之一圆 | `1` |

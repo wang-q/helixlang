@@ -465,3 +465,15 @@ fn compound_path_pen_lifts_survive_fill_effects_and_clipping() {
     assert!(text.lines().any(|line| line == "100 100 m"));
     assert!(text.lines().any(|line| line == "W*"));
 }
+
+#[test]
+fn compound_double_dashes_keep_boundaries_in_both_strokes() {
+    let out = bytes(
+        "paths stroke=accent double=bg core=2 dash=8,4 dashphase=3 { line (0,0) (10,0) (0,10); line (100,100) (110,100) (100,110) close; };",
+    );
+    let text = String::from_utf8_lossy(&out);
+    assert_eq!(text.lines().filter(|line| line.ends_with(" m")).count(), 4);
+    assert_eq!(text.lines().filter(|line| *line == "h").count(), 2);
+    assert_eq!(text.lines().filter(|line| *line == "S").count(), 2);
+    assert_eq!(text.lines().filter(|line| *line == "[8 4] 3 d").count(), 2);
+}

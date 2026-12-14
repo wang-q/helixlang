@@ -260,3 +260,16 @@ fn a_path_that_returns_to_its_start_is_not_closed() {
     let out = svg::to_svg(&fig);
     assert_eq!(out.matches('Z').count(), 1, "{out}");
 }
+
+#[test]
+fn dash_expansion_requires_one_continuous_subpath() {
+    let message = err(
+        "paths dash=20,10 dashexpand { line (0,0) (100,0); line (0,20) (150,20); };",
+    );
+    assert!(message.contains("dashexpand") && message.contains("子路径"));
+    let message = err(
+        "style expanded=dash=20,10 dashexpand; paths style=expanded { paths { line (0,0) (100,0); } line (0,20) (150,20); };",
+    );
+    assert!(message.contains("dashexpand"));
+    ok("paths dash=20,10 dashexpand { line (0,0) (100,0); };");
+}

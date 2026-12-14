@@ -1786,6 +1786,14 @@ impl Compiler {
             }
             return;
         }
+        if style.dashexpand && subpaths.len() > 1 {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "`dashexpand` 只适用于单支子路径：多支子路径需要各自计算虚线间隔，请分开写语句".into(),
+            });
+            return;
+        }
         let item = Item::Path { subpaths, style };
         // Several subpaths have no single end to hand on, and a closed
         // one has none either: the chain of `turn` stops here.
