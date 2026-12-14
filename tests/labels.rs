@@ -374,3 +374,42 @@ fn a_circle_can_carry_eight_marks() {
         "还有一个公式的"
     );
 }
+
+#[test]
+fn circle_labels_and_pins_apply_group_transforms_once() {
+    let flat = ok("circle (120,90) r=10 label=east:\"L\" pin=north:\"P\";");
+    let grouped = ok(
+        "group at=(100,50) scale=2 { circle (10,20) r=5 label=east:\"L\" pin=north:\"P\"; }",
+    );
+    for ((actual, anchor, text), (expected, expected_anchor, expected_text)) in
+        texts(&grouped).into_iter().zip(texts(&flat))
+    {
+        assert_eq!((anchor, text), (expected_anchor, expected_text));
+        assert!(
+            (actual.x - expected.x).abs() < 1e-3,
+            "{actual:?} != {expected:?}"
+        );
+        assert!(
+            (actual.y - expected.y).abs() < 1e-3,
+            "{actual:?} != {expected:?}"
+        );
+    }
+    assert_eq!(lines(&grouped), lines(&flat));
+}
+
+#[test]
+fn a_runtime_circle_name_uses_the_same_border_as_its_label() {
+    let fig = ok("circle (0,0) r=10 fill=accent stroke=none;
+         group at=(100,50) scale=2 {
+             circle (ink.center) r=5 name=late label=east:\"L\";
+         }");
+    let Some(helixlang::Place::Shape(shape)) = fig.names.get("late") else {
+        panic!("没有圆的名字");
+    };
+    let east = shape.anchor("east").unwrap();
+    assert!(
+        (east.x - 10.0).abs() < 1e-3 && east.y.abs() < 1e-3,
+        "{east:?}"
+    );
+    assert!((texts(&fig)[0].0.x - east.x).abs() < 1e-3);
+}

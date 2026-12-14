@@ -1611,6 +1611,7 @@ circle (300, 80) r=40 math="q_0" pin=60:"q" pinmath=east:"x_1" pindistance=30;
 - `pin` 的细线从边框量到字的那一边，颜色 `text_dim`、线宽是默认线宽。手册的 `every pin edge`
   是 `help lines`（灰、0.2pt），这里的灰是 `text_dim`，线宽不另设。
 - 标注与形状里的字同一副脸：`font=` `cut=` `face=` `color=` 一起过去。不改形状自己的尺寸。
+  组内圆的标注、引脚与命名锚点都按圆的局部几何应用一次组变换。
 - 标注立在自己的位置上，**不跟形状的角转**：形状写 `rotate=` 只转边框与框里的字，挂上去的
   标注只换位置（TikZ 的标注是另起的 node，手册 251 页那张 `[red]center:R` 的红 R 是正的）。
   跟着转的是外面的 `group rotate=`——那是整幅画的角。公式标注也不转（§2.6）。

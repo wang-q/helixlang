@@ -1130,7 +1130,7 @@ impl Compiler {
             });
             return;
         }
-        let Some((local_center, r)) =
+        let Some((local_center, local_r)) =
             self.circle_at(pts, *r, through.as_deref(), *fit, &k, At::writing(xf, line))
         else {
             return;
@@ -1144,7 +1144,7 @@ impl Compiler {
         } else {
             self.point(&pts[0], xf, line)
         };
-        let Some(r) = self.scaled_radius(r, xf, line, "circle") else {
+        let Some(r) = self.scaled_radius(local_r, xf, line, "circle") else {
             return;
         };
         self.push(Item::Circle {
@@ -1171,8 +1171,8 @@ impl Compiler {
             };
             self.push(Item::Line {
                 pts: vec![
-                    xf.apply(P::new(local_center.x - r, local_center.y)),
-                    xf.apply(P::new(local_center.x + r, local_center.y)),
+                    xf.apply(P::new(local_center.x - local_r, local_center.y)),
+                    xf.apply(P::new(local_center.x + local_r, local_center.y)),
                 ],
                 closed: false,
                 style: chord,
@@ -1184,8 +1184,15 @@ impl Compiler {
         // A circle has one radius and no corner, so its frame only
         // decides which way `label=60` points: the two half-axes are
         // the radius along the frame's own axes.
-        let shape =
-            span_shape(c, (r, r), xf, ShapeKind::Circle, k.lines, sep(xf, &k), 0.0);
+        let shape = span_shape(
+            local_center,
+            (local_r, local_r),
+            xf,
+            ShapeKind::Circle,
+            k.lines,
+            sep(xf, &k),
+            0.0,
+        );
         self.name_late(late, shape);
         self.push_marks(marks, &shape, font, look, xf.degrees());
     }
