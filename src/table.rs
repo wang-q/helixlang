@@ -161,6 +161,13 @@ pub fn read(text: &str) -> Result<Table, TableError> {
         let mut kind: Option<(Kind, u32)> = None;
         for (line, cells) in &body {
             let cell = cells[i];
+            if overflow(cell) {
+                return Err(TableError::at(
+                    *line,
+                    cell_col(cells, i),
+                    format!("`{name}` 的数值 `{cell}` 超出有限范围"),
+                ));
+            }
             if underflow(cell) {
                 return Err(TableError::at(
                     *line,
@@ -235,6 +242,13 @@ fn underflow(cell: &str) -> bool {
             .split(['e', 'E'])
             .next()
             .is_some_and(|mantissa| mantissa.bytes().any(|b| matches!(b, b'1'..=b'9')))
+}
+
+/// Whether a numeric-looking literal parsed as an infinity instead of a value.
+fn overflow(cell: &str) -> bool {
+    let cell = cell.trim();
+    cell.bytes().any(|byte| byte.is_ascii_digit())
+        && cell.parse::<f64>().is_ok_and(|value| value.is_infinite())
 }
 
 /// A column name that can be written as `$table:name`.
@@ -331,6 +345,16 @@ mod tests {
     fn a_table_with_only_a_header_says_so() {
         assert!(message("pos\tdepth\n").msg.contains("只有表头"));
         assert!(message("\n\n").msg.contains("是空的"));
+    }
+
+    #[test]
+    fn an_overflowing_number_is_not_inferred_as_a_text_column() {
+        let huge = "9".repeat(400);
+        for value in ["1e400", &huge] {
+            let error = message(&format!("value\n{value}\n"));
+            assert_eq!((error.line, error.col), (2, 1));
+            assert!(error.msg.contains("超出有限范围"), "{error}");
+        }
     }
 
     #[test]
