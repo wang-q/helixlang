@@ -192,3 +192,23 @@ fn three_columns_of_the_same_sentence() {
     assert!((widths[2] - 76.0).abs() < 1e-3, "{widths:?}");
     assert_eq!(words(&fig).len(), 6, "1 + 2 + 3 行");
 }
+
+#[test]
+fn punctuation_constraints_apply_across_spaces_and_after_hyphens() {
+    for (width, body, expected) in [
+        (24, "甲-。乙", vec!["甲", "-。", "乙"]),
+        (36, "甲 乙 。丙", vec!["甲", "乙 。", "丙"]),
+        (36, "甲  乙 。丙", vec!["甲", "乙 。", "丙"]),
+        (36, "甲（ 乙丙", vec!["甲", "（ 乙", "丙"]),
+        (24, "甲　乙丙", vec!["甲", "乙丙"]),
+    ] {
+        let fig = ok(&format!("rect (0,0) textwidth={width} text=\"{body}\";"));
+        assert_eq!(words(&fig), expected, "{body}");
+    }
+}
+
+#[test]
+fn an_unbreakable_punctuation_group_is_reported_as_a_whole() {
+    let msg = err("rect (0,0) textwidth=12 text=\"甲 。\";");
+    assert!(msg.contains("放不下 `甲 。`"), "{msg}");
+}

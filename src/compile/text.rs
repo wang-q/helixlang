@@ -896,9 +896,7 @@ pub(super) fn wrap_line(
     let mut start = 0;
     while start < line.len() {
         // The spaces a break left behind are a gap, not a line of their own.
-        while let Some(rest) = line[start..].strip_prefix(' ') {
-            start = line.len() - rest.len();
-        }
+        start = line.len() - line[start..].trim_start().len();
         if start >= line.len() {
             break;
         }
@@ -913,8 +911,7 @@ pub(super) fn wrap_line(
                 best = Some(end);
                 break;
             }
-            let next = line[end..].chars().next().unwrap_or(' ');
-            if may_break(ch, next) {
+            if may_break(&line[start..end], &line[end..]) {
                 best = Some(end);
             }
         }
@@ -923,15 +920,8 @@ pub(super) fn wrap_line(
             let mut stop = start;
             for ch in line[start..].chars() {
                 stop += ch.len_utf8();
-                if stop < line.len() {
-                    let next = line[stop..].chars().next().unwrap_or(' ');
-                    if ch.is_whitespace()
-                        || next.is_whitespace()
-                        || is_cjk(ch)
-                        || is_cjk(next)
-                    {
-                        break;
-                    }
+                if stop < line.len() && may_break(&line[start..stop], &line[stop..]) {
+                    break;
                 }
             }
             let word = line[start..stop].trim().to_string();
@@ -968,8 +958,17 @@ pub(super) fn stretches(line: &str) -> bool {
     line.split(' ').filter(|word| !word.is_empty()).count() > 1
 }
 
-/// Whether a line may end after `a` and begin again at `b`.
-pub(super) fn may_break(a: char, b: char) -> bool {
+/// Whether a line may end between these slices, dropping adjacent spaces.
+fn may_break(before: &str, after: &str) -> bool {
+    // Dropping a gap must not strand punctuation at either edge of a line.
+    if before.trim_end().ends_with(NO_BREAK_AFTER)
+        || after.trim_start().starts_with(NO_BREAK_BEFORE)
+    {
+        return false;
+    }
+    let (Some(a), Some(b)) = (before.chars().next_back(), after.chars().next()) else {
+        return false;
+    };
     if a.is_whitespace() || b.is_whitespace() {
         // One gap between words, never a line break inside it.
         return !(a.is_whitespace() && b.is_whitespace());
@@ -977,10 +976,7 @@ pub(super) fn may_break(a: char, b: char) -> bool {
     if a == '-' {
         return b != '-';
     }
-    if !(is_cjk(a) || is_cjk(b)) {
-        return false;
-    }
-    !NO_BREAK_AFTER.contains(&a) && !NO_BREAK_BEFORE.contains(&b)
+    is_cjk(a) || is_cjk(b)
 }
 
 /// A character Chinese type sets without spaces between its neighbours.
