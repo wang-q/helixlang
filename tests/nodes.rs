@@ -438,8 +438,14 @@ fn circle_width_and_height_floors_both_set_its_diameter() {
 /// says so rather than doing nothing.
 #[test]
 fn a_floor_needs_words_to_hold() {
-    let message = err("rect (0, 0) size=(20, 20) min=52;\n");
-    assert!(message.contains("`min=`"), "{message}");
+    for source in [
+        "rect (0, 0) size=(20, 20) min=52;",
+        "circle (0, 0) r=20 text=\"x\" min=52;",
+        "rect fit (0, 0) (20, 20) min=52;",
+    ] {
+        let message = err(source);
+        assert!(message.contains("`min=`"), "{source}: {message}");
+    }
 }
 
 /// `point … dot` 画的就是那一个点，所以它拿默认墨里的填充：一个点是这一句的

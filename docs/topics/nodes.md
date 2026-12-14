@@ -254,6 +254,8 @@ ellipse (250, 70) text="椭圆" rotate=-20 stroke=warm;
 这个键不起作用。对圆它是直径下限，半径至少为这个数的一半；对椭圆它是外接盒宽高的下限，
 两个半轴至少为这个数的一半。
 
+`min=`、`minw=` 与 `minh=` 只用于由文字撑开的尺寸，不能和精确尺寸 `size=`、`r=` 或 `fit` 同写。
+
 ```hxs
 rect (0, 0) (240, 170) fill=bg;
 circle (55, 120) math="p" stroke=text_dim;

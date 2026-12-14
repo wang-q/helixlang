@@ -69,8 +69,8 @@
 | `font` | 正数（仅形状里的字）：字多大 | `12` | 749 |
 | `face` | `sans` / `mono` / `serif`：正文、`row` 与形状文字用哪一份字；公式内容仍由公式引擎排版 | `sans` | 750 |
 | `cut` | `plain` / `bold` / `italic` / `bold-italic`（仅形状里的 `text=`）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` | 751 |
-| `min` | 数（仅形状里的字）：框的两条轴各取的下限，必须 ≥ 0，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 | 752 |
-| `minw` / `minh` | 数（仅形状里的字）：矩形与椭圆只给宽或只给高的下限，必须 ≥ 0，TikZ 的 `minimum width` / `minimum height`；与 `min=` 同写取大的。圆只有一个半径，这两个键都给直径下限，取较大的值 | 无 | 753 |
+| `min` | 非负数（仅由字撑开的形状）：框的两条轴各取的下限，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它。不能与精确的 `size=` / `r=` 或 `fit` 同写 | 无 | 752 |
+| `minw` / `minh` | 非负数（仅由字撑开的形状）：矩形与椭圆只给宽或只给高的下限，TikZ 的 `minimum width` / `minimum height`；与 `min=` 同写取大的。圆只有一个半径，这两个键都给直径下限，取较大的值。不能与精确的 `size=` / `r=` 或 `fit` 同写 | 无 | 753 |
 | `outersep` | 非负数（`rect` / `ellipse` / `circle`，逻辑像素）：锚点落在边框外面多远，TikZ 的 `outer sep`。画出来的框不动，`fit` 围的盒子与停到边框上的路径跟着动；不随 `scale=` 缩；`auto` 不收 | `0` | 754 |
 | `mono` | 裸标志（仅 `text`）：用等宽脸排这一行 | 不写即正文脸 | 755 |
 | `format` | 印法：`p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（仅 `text`，与 `decimals` / `fixed` 互斥） | 无 | 756 |
