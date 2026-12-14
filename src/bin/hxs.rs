@@ -276,7 +276,9 @@ fn batch_destinations(cli: &Cli, ext: &str) -> Result<(), String> {
     let mut seen = BTreeSet::new();
     for input in &cli.inputs {
         let path = destination(input, cli.out.as_deref(), ext);
-        if !seen.insert(normalized(&path)) {
+        let absolute = std::path::absolute(&path)
+            .map_err(|e| format!("无法解析输出路径 {}：{e}", path.display()))?;
+        if !seen.insert(normalized(&absolute)) {
             return Err(format!("多个输入的输出路径重复：{}", path.display()));
         }
     }

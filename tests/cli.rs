@@ -302,3 +302,15 @@ fn two_files_with_one_stem_are_refused() {
     );
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn relative_and_absolute_sources_cannot_share_an_output() {
+    let dir = scratch("relative-absolute-output");
+    fs::write(dir.join("fig.hxs"), GOOD).unwrap();
+    let absolute = dir.join("fig.hxs");
+    let out = run(&dir, &["fig.hxs", absolute.to_str().unwrap()]);
+    assert!(!out.status.success(), "同一目标的两种路径应当冲突：{out:?}");
+    assert!(String::from_utf8_lossy(&out.stderr).contains("输出路径重复"));
+    assert!(!dir.join("fig.svg").exists(), "检查必须发生在写入前");
+    let _ = fs::remove_dir_all(&dir);
+}
