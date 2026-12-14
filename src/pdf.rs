@@ -212,6 +212,10 @@ impl Fonts {
     }
 
     fn collect(&mut self, item: &Item) -> Result<(), String> {
+        if matches!(item, Item::Text { size, .. } | Item::Math { size, .. } if !size.is_finite())
+        {
+            return Err("PDF 写出端：字号必须是有限数".to_string());
+        }
         if matches!(item, Item::Text { size, .. } | Item::Math { size, .. } if *size <= 0.0)
         {
             return Ok(());

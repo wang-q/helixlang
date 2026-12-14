@@ -8,7 +8,10 @@
 use std::fs;
 
 use helixlang::ir::Item;
-use helixlang::{Figure, Font, Vars, compile, compile_with_font, pdf};
+use helixlang::{
+    Anchor, Bounds, Cut, Face, Figure, Font, P, Rgba, Vars, compile, compile_with_font,
+    pdf,
+};
 
 const PT: f32 = 72.0 / 2.54 / 60.0;
 
@@ -275,6 +278,30 @@ fn a_character_the_face_does_not_have_is_an_error() {
     let error = pdf::to_pdf(&figure(r#"text (10, 20) "字";"#)).unwrap_err();
     assert!(error.contains("没有字符"), "{error}");
     assert!(error.contains('字'), "{error}");
+}
+
+#[test]
+fn a_non_finite_font_size_is_rejected_even_when_it_is_nonpositive() {
+    let figure = Figure {
+        bounds: Bounds {
+            min: P::new(0.0, 0.0),
+            max: P::new(10.0, 10.0),
+        },
+        items: vec![Item::Text {
+            pos: P::new(1.0, 1.0),
+            anchor: Anchor::West,
+            text: "x".into(),
+            size: f32::NEG_INFINITY,
+            color: Rgba::rgb(0.0, 0.0, 0.0),
+            face: Face::Ui,
+            cut: Cut::Plain,
+            rotate: 0.0,
+            text_length: None,
+        }],
+        ..Figure::default()
+    };
+    let error = pdf::to_pdf(&figure).unwrap_err();
+    assert!(error.contains("字号必须是有限数"), "{error}");
 }
 
 #[test]

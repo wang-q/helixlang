@@ -2738,10 +2738,10 @@ SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给
 
 ```text
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="minx -maxy w h" width height>
-<path d="M … L … C … A … Z" [transform="translate(x y)"] fill stroke stroke-width stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit fill-rule>
-<rect x y width height rx>
-<circle cx cy r>
-<ellipse cx cy rx ry>
+<path d="M … L … C … A … Z" [transform="translate(x y)"] fill [stroke stroke-width [stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit]] [fill-rule]>
+<rect x y width height rx fill [stroke stroke-width [stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit]] [fill-rule]>
+<circle cx cy r fill [stroke stroke-width [stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit]] [fill-rule]>
+<ellipse cx cy rx ry fill [stroke stroke-width [stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit]] [fill-rule]>
 <text x y [transform="rotate(a cx cy)"] font-family font-size font-weight font-style text-anchor fill [textLength lengthAdjust white-space]>…</text>
 <g transform="translate(x y)">…</g>              <!-- math 片段与图案单元 -->
 <g clip-path="url(#…)">…</g>                     <!-- group clip= -->
