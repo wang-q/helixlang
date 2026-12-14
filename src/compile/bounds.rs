@@ -592,6 +592,26 @@ impl Compiler {
         if !self.ink_wanted {
             return;
         }
+        if let Some((at, region)) = self.clips.first() {
+            // Pending top-level clips have not yet been folded into items.
+            // Only the prefix and the outer region contribute to the bounds.
+            self.ink = None;
+            for b in self.items[..*at]
+                .iter()
+                .filter_map(|item| item_bounds(item, font))
+                .chain(geometry_bounds(region, font))
+            {
+                match &mut self.ink {
+                    Some(ink) => {
+                        ink.include(b.min);
+                        ink.include(b.max);
+                    }
+                    None => self.ink = Some(b),
+                }
+            }
+            self.ink_upto = self.items.len();
+            return;
+        }
         // Removed items invalidate bounds already measured from the list.
         // A folded clip counts its region geometry instead of its children.
         if self.items.len() < self.ink_upto {

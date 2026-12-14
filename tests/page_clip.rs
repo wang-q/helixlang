@@ -234,3 +234,28 @@ fn the_window_is_one_mask_and_one_wrapper() {
     let after = out.split("<g clip-path").nth(1).expect("有一层");
     assert!(after.contains("<circle"), "{out}");
 }
+
+#[test]
+fn ink_during_top_level_clipping_uses_the_outer_region() {
+    for (prefix, center) in [
+        ("", 50.0),
+        ("circle (-100,50) r=10 stroke=none fill=accent;", -5.0),
+    ] {
+        for extra in ["", "clip (inner);"] {
+            let fig = ok(&format!(
+                "{prefix}
+             rect (0,0) (100,100) name=window stroke=none fill=none;
+             rect (20,20) (40,40) name=inner stroke=none fill=none;
+             clip (window);
+             {extra}
+             group {{ circle (1000,0) r=10; }}
+             point (ink.center) name=seen;"
+            ));
+            let Some(helixlang::Place::Point(point)) = fig.names.get("seen") else {
+                panic!("missing point");
+            };
+            assert!((point.x - center).abs() < 1e-3, "{point:?}");
+            assert!((point.y - 50.0).abs() < 1e-3, "{point:?}");
+        }
+    }
+}
