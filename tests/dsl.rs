@@ -2132,3 +2132,25 @@ fn variable_declarations_require_a_letter_or_underscore_first() {
         ));
     }
 }
+
+#[test]
+fn referenced_variable_names_follow_identifier_rules() {
+    use helixlang::{Var, Vars};
+    for name in ["1x", "١x", "²x"] {
+        let vars: Vars = [
+            (name.into(), Var::Num(2.0)),
+            ("label".into(), Var::Text(format!("{{{name}}}"))),
+        ]
+        .into_iter()
+        .collect();
+        for source in [
+            format!("circle (${name},0) r=1;"),
+            format!("circle ($( ${name} ),0) r=1;"),
+            format!("let value = ${name};"),
+            "text (0,0) $label;".into(),
+        ] {
+            assert!(helixlang::compile_with(&source, &vars).is_err(), "{source}");
+        }
+        assert!(helixlang::compile_with("circle (0,0) r=1;", &vars).is_ok());
+    }
+}

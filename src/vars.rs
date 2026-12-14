@@ -583,9 +583,7 @@ fn each(
             ));
             return;
         };
-        if !name.starts_with(|c: char| c.is_alphabetic() || c == '_')
-            || !name.chars().all(|c| c.is_alphanumeric() || c == '_')
-        {
+        if !valid_name(name) {
             diags.push(one(at, 0, format!("`${name}` 不是一个名字")));
             return;
         }
@@ -825,6 +823,11 @@ fn replace_var(text: &str, name: &str, value: &str) -> String {
 /// taken for one that runs.
 const COPY: &str = "i";
 
+fn valid_name(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_alphabetic() || c == '_')
+        && name.chars().all(|c| c.is_alphanumeric() || c == '_')
+}
+
 /// Whether this segment is a definition rather than a statement.
 fn begins_with_let(text: &str) -> bool {
     text[head(text)..]
@@ -1026,7 +1029,7 @@ fn run_called(src: &str) -> Option<&'static str> {
 /// A bare `$name` as the whole argument, or `None`.
 fn run_name(src: &str, scope: &Vars) -> Option<usize> {
     let name = src.trim().strip_prefix('$')?;
-    if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+    if !valid_name(name) {
         return None;
     }
     match scope.get(name) {
@@ -1041,7 +1044,7 @@ fn run_name(src: &str, scope: &Vars) -> Option<usize> {
 /// written wrong; only one of the two is fixed by passing the table in.
 fn unbound<'a>(src: &'a str, scope: &Vars) -> Option<&'a str> {
     let name = src.trim().strip_prefix('$')?;
-    if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+    if !valid_name(name) {
         return None;
     }
     (!scope.contains_key(name)).then_some(name)
@@ -1217,7 +1220,7 @@ fn points_of_rows(name: &str, rows: &[Record], x: &str, y: &str) -> Result<Var, 
 fn counted_run(src: &str, scope: &Vars) -> Option<usize> {
     let src = src.trim();
     let name = src.strip_prefix('$')?;
-    if !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+    if !valid_name(name) {
         return None;
     }
     scope.get(name)?.run_len()
@@ -1348,6 +1351,9 @@ fn computed(
 fn named(scope: &Vars, row: Option<usize>, name: &str) -> Result<Var, String> {
     // `$items:value` names a field, not a bag entry; `items` is the entry.
     let (base, field) = split_field(name);
+    if !valid_name(base) {
+        return Err(format!("`${base}` 不是一个变量名"));
+    }
     let Some(value) = scope.get(base) else {
         return Err(format!("没有给 `$` 变量 `{base}` 定值"));
     };
@@ -1470,6 +1476,14 @@ fn expand(seg: &Seg, vars: &Vars, font: &Font) -> Result<String, Vec<Diag>> {
     let mut diags = Vec::new();
     let mut count: Option<usize> = None;
     for (line, col, name, indexed) in &refs {
+        if !valid_name(name) {
+            diags.push(Diag {
+                line: *line,
+                col: *col,
+                msg: format!("`${name}` 不是一个变量名"),
+            });
+            continue;
+        }
         // `$i` is the copy, so it exists in every copy and never sets the count.
         if name == COPY {
             continue;
@@ -2107,6 +2121,14 @@ fn render(
             });
             continue;
         }
+        if !valid_name(&name) {
+            diags.push(Diag {
+                line: start.0,
+                col: start.1,
+                msg: format!("`${name}` 不是一个变量名"),
+            });
+            continue;
+        }
         // The copy number, for a statement that is repeated.
         if name == COPY {
             if !field.is_empty() {
@@ -2675,6 +2697,9 @@ pub fn interpolate(text: &str, vars: &Vars) -> Result<String, String> {
             }
             None => (hole, None),
         };
+        if !valid_name(name) {
+            return Err(format!("里的 `{{{name}}}` 不是一个变量名"));
+        }
         match vars.get(name) {
             Some(Var::Num(n)) => out.push_str(&match spec {
                 Some(Spec::Form(form)) => printed(*n, form),
