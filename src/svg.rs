@@ -483,6 +483,9 @@ fn write_ink(
             if *size <= 0.0 {
                 return;
             }
+            // Compilation already checked this source. It can fail here only
+            // after caller mutation or a later typesetting/serialization error;
+            // this String-returning writer has no diagnostic channel.
             let Ok(frag) = math::fragment(latex, *size, *color, *style) else {
                 return;
             };

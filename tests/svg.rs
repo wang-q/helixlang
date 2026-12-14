@@ -76,6 +76,23 @@ fn a_nonpositive_size_ir_formula_is_not_written() {
 }
 
 #[test]
+fn a_formula_that_fails_svg_retypesetting_is_skipped_without_a_diagnostic() {
+    use helixlang::ir::Item;
+
+    let mut figure = compile(r#"math (40, 60) "x" size=16;"#).expect("公式应当编译");
+    let Item::Math { latex, .. } = &mut figure.items[0] else {
+        panic!("没有公式");
+    };
+    *latex = r"\text{x}".to_string();
+    let out = svg::to_svg(&figure);
+    assert_eq!(out.matches("<svg").count(), 1);
+    assert!(
+        !out.contains("<g transform=\"translate("),
+        "失败的公式被跳过：{out}"
+    );
+}
+
+#[test]
 fn nothing_carries_an_id() {
     let out = drawn(
         r#"math (0, 0) "\sqrt{2}" size=14; math (0, 40) "\alpha + \beta" size=14;"#,
