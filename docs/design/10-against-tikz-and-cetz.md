@@ -69,7 +69,7 @@
 | --- | --- | --- | --- |
 | 箭头尖 | 四个端（tip/back/line/visual），凸包由它们与线宽算（`basiclayer/pgfcorearrows.code.tex:64-84`） | 16 种 mark 与 14 个助记符（`ref/cetz-0.5.3/src/mark-shapes.typ:139-377`、`:386-401`） | 18 支形，各有自己的参数（`HELIXLANG.md` §10.2） |
 | 声明新箭头 | `\pgfdeclarearrow`（`basiclayer/pgfcorearrows.code.tex:21-85`） | `register-mark`（`ref/cetz-0.5.3/src/draw/styling.typ:65`） | 没有，表在 `src/tips.rs` |
-| 路径中间的记号 | markings，任意位置（`pgfmanual-en-library-decorations.tex:641`） | `pos`/`offset`（`ref/cetz-0.5.3/docs/basics/marks.mdx:104-114`） | 只有两端，另有 `tips=` 与 `point` |
+| 路径中间的记号 | markings，任意位置（`pgfmanual-en-library-decorations.tex:641`） | `pos`/`offset`（`ref/cetz-0.5.3/docs/basics/marks.mdx:104-114`） | 可另写 `point`、`text` 或 `math`，用 `(路径名, t)` 定位；没有沿路径自动重复标记的机制（`HELIXLANG.md` §2.4、§3.1） |
 | 尖与线的接法 | 软路径末端裁短，空心尖另算（`frontendlayer/tikz/tikz.code.tex:1198-1199`、`basiclayer/pgfcorepathusage.code.tex:288`） | 按弧长放好后把路径截到那个 mark（`ref/cetz-0.5.3/src/mark.typ:243-337`） | 空心尖裁线、实心尖盖住（`HELIXLANG.md` §10.2） |
 | 每个尖自己的尺寸 | 参数表与默认值（`basiclayer/pgfcorearrows.code.tex:149-163`） | `length`/`width`/`inset`/`scale`（`ref/cetz-0.5.3/docs/basics/marks.mdx:76-90`） | `Tip` 全是数（`src/ir.rs` 的 `Tip`） |
 
