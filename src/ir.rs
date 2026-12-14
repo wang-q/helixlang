@@ -1158,6 +1158,10 @@ impl Dash {
 }
 
 /// Style of a stroked or filled shape.
+///
+/// The default has neither stroke nor fill. The source compiler supplies its
+/// own default ink and resolves `zigzag`, `shadow` and `dashexpand`; writers do
+/// not expand those flags on caller-built IR.
 #[derive(Clone, Copy, Debug)]
 pub struct Style {
     /// Stroke colour, `None` for no outline.
@@ -1172,6 +1176,7 @@ pub struct Style {
     pub dashphase: f32,
     /// Whether the gaps of the pattern stretch so that it fills the path:
     /// TikZ's `dash expand off`.
+    /// The compiler resolves this into `dash` and `dashphase` before writing.
     pub dashexpand: bool,
     /// Arrow heads.
     pub arrow: Arrow,
@@ -1213,6 +1218,7 @@ pub struct Style {
     /// it is a copy of the *path* and not of the shape is TikZ's own reading:
     /// the shadow is a preaction, so a zigzagged path casts a zigzagged shadow
     /// (`libraries/tikzlibraryshadows.code.tex:13-24`).
+    /// The compiler emits that copy as a separate item; writers ignore this flag.
     pub shadow: Option<f32>,
     /// A ramp the shape fades out along, `None` for full ink: TikZ's `path
     /// fading`. It reaches the stroke as well as the fill, which is why the

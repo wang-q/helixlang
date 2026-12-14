@@ -2501,7 +2501,7 @@ Place =
   | Shape(Shape)                             // Shape 的字段：center: P, u, v, kind: ShapeKind, base, mid, tilt   // 方位由它算：u/v 是半宽半高（世界向量，含 outersep）；kind 决定边框是盒、圆、椭圆还是多边形；base/mid 是基线、`mid` 各占半高的比例；tilt 是边框自己的角
 
 Style {
-    stroke: Option<Color>,
+    stroke: Option<Rgba>,
     fill: Option<Paint>,    // 实色，或渐变、图案那几种 paint server（§5）
     width: f32,
     dash: Option<Dash>,     // 一串 on/off，最多四对（§2.3）
@@ -2513,7 +2513,7 @@ Style {
     cap: Cap,               // Butt / Rect / Round
     join: Join,             // Miter / Round / Bevel
     miterlimit: f32,        // 尖最多伸出顶点的倍数，越过改 bevel（§2.3）
-    double: Option<Color>,  // 双线的芯；有它就把这条路径画两遍
+    double: Option<Rgba>,   // 双线的芯；有它就把这条路径画两遍
     core: Option<f32>,      // 芯的厚度，TikZ 的 double distance；None 即 width
     fillrule: FillRule,     // NonZero / EvenOdd
     zigzag: bool,           // 这条路径换成沿它走的一圈锯齿（§2.3）
@@ -2521,6 +2521,13 @@ Style {
     fading: Option<Fading>, // 沿一条坡淡出：TikZ 的 path fading（§5）
 }                           // `opacity=` 在编译期乘进颜色的 alpha，不留在 Style 里
 ```
+
+`Style::default()` 的 `stroke` 与 `fill` 都是 `None`，线宽为 1；它不会补源码语句省略墨键时的
+`stroke=text`。那条默认墨规则在编译器里执行，手工构造 IR 时要显式给描边或填充。
+
+`zigzag`、`shadow` 与 `dashexpand` 是编译阶段使用的字段：编译器把路径改成锯齿、插入影子图元，
+并改写虚线图案与相位。SVG / PDF 写出端不再根据这些标志展开一次；只给手工 IR 设置这些字段
+不会产生相应效果。`double` 与 `fading` 则仍由写出端处理。
 
 **`Path` 是"几段拼起来的一条路"，不是第二个 `Line`。** 三个简单变体各带语义——`Line` 是一列
 顶点，`Curve` 是四点贝塞尔，`Arc` 是圆心与两个角——而 `Path` 是"直线接曲线再接直线"。它用于需要组合直线段与三次贝塞尔段的图元，包括圆角折线、曲线链、样条、抛物线、
