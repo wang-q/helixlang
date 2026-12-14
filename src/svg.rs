@@ -163,7 +163,9 @@ fn write_ink(
                 d.push_str(" Z");
             }
             put_shape(out, "path", &format!("d=\"{d}\""), style, defs);
-            arrows(out, item, style);
+            if !clipping {
+                arrows(out, item, style);
+            }
         }
         Item::Path { subpaths, style } => {
             if subpaths.iter().all(|sub| sub.segs.is_empty()) {
@@ -200,7 +202,9 @@ fn write_ink(
                 }
             }
             put_shape(out, "path", &format!("d=\"{d}\""), style, defs);
-            arrows(out, item, style);
+            if !clipping {
+                arrows(out, item, style);
+            }
         }
         Item::Curve {
             p0,
@@ -221,7 +225,9 @@ fn write_ink(
                 fmt(-p3.y)
             );
             put_shape(out, "path", &format!("d=\"{d}\""), style, defs);
-            arrows(out, item, style);
+            if !clipping {
+                arrows(out, item, style);
+            }
         }
         Item::Arc {
             center,
@@ -250,7 +256,9 @@ fn write_ink(
             );
             put_shape(out, "path", &format!("d=\"{d}\""), style, defs);
             // An arc used to get no head at all, while the screen drew one.
-            arrows(out, item, style);
+            if !clipping {
+                arrows(out, item, style);
+            }
         }
         Item::Wedge {
             center,

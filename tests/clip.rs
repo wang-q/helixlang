@@ -314,3 +314,30 @@ fn svg_clipping_uses_region_fillrule_even_without_region_ink() {
             .any(|line| line == "W*")
     );
 }
+
+#[test]
+fn clipping_region_arrowheads_do_not_change_the_svg_window() {
+    for source in [
+        "line (0,0) (100,0) (100,100) arrow=end;",
+        "curve (0,0) (50,0) (100,50) (100,100) arrow=end;",
+        "spline (0,0) (50,50) (100,100) arrow=end;",
+        "arc center=(0,0) r=100 from=0 to=90 arrow=end;",
+    ] {
+        let mut fig = ok(source);
+        let region = fig.items.remove(0);
+        fig.items = vec![Item::Clip {
+            region: Box::new(region),
+            items: ok("rect (-10,-10) (120,120) fill=accent;").items,
+        }];
+        let mut plain = fig.clone();
+        if let Item::Clip { region, .. } = &mut plain.items[0] {
+            region.style_mut().unwrap().arrow = helixlang::Arrow::No;
+        }
+        assert_eq!(svg::to_svg(&fig), svg::to_svg(&plain), "{source}");
+        assert_eq!(
+            helixlang::pdf::to_pdf(&fig).unwrap(),
+            helixlang::pdf::to_pdf(&plain).unwrap(),
+            "{source}"
+        );
+    }
+}
