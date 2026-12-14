@@ -1703,8 +1703,8 @@ impl Compiler {
             }
         };
         let options = crate::tree::Options {
-            gap,
-            depth,
+            gap: gap * xf.s.abs(),
+            depth: depth * xf.s.abs(),
             mode,
             label: size,
             label_color: color,
@@ -1712,14 +1712,15 @@ impl Compiler {
             branch: style,
         };
         // The layout starts at root x = 0, with tips centered on y = 0.
-        // `place` maps that origin and carries the group's transform.
+        // Scale the branch geometry before layout so typographic label gaps
+        // keep their pixel sizes. `place` then carries translation and rotation.
         let origin = self.point(at, xf, line);
         let place = Xf {
             tx: origin.x,
             ty: origin.y,
             cos: xf.cos,
             sin: xf.sin,
-            s: xf.s,
+            s: xf.s.signum(),
         };
         for item in crate::tree::draw(&root, &options) {
             self.push(mapped(item, place));

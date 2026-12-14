@@ -236,9 +236,9 @@ fn a_group_scales_a_tree_with_it() {
         })
         .collect();
     assert_eq!(texts.len(), 2);
-    // Origin 200, tip 200 wide, label 6 past it, all doubled.
+    // Origin 200, branch depth doubled to 200, label still 0.6 em past it.
     assert!(
-        (texts[0].0.x - (200.0 + 2.0 * 106.0)).abs() < 0.01,
+        (texts[0].0.x - (200.0 + 200.0 + 6.0)).abs() < 0.01,
         "{texts:?}"
     );
     // The label is placed by the doubled geometry but set at the size it asked
@@ -398,6 +398,41 @@ fn positive_branch_lengths_keep_their_ratios_at_small_scales() {
                     (a.x - b.x).abs() < 1e-3 && (a.y - b.y).abs() < 1e-3,
                     "1e-{exponent}: {a:?} != {b:?}"
                 );
+            }
+        }
+    }
+}
+
+#[test]
+fn group_scaling_preserves_tree_annotation_distances_and_sizes() {
+    for scale in [0.5_f32, 2.0, -2.0] {
+        let flat = helixlang::compile(&format!(
+            "tree (100,50) \"((A:1,B:2)90:3,C:1);\" depth={} gap={} size=12 support=10;",
+            100.0 * scale.abs(),
+            50.0 * scale.abs()
+        ))
+        .unwrap();
+        let grouped = helixlang::compile(&format!("group at=(100,50) scale={scale} {{ tree (0,0) \"((A:1,B:2)90:3,C:1);\" depth=100 gap=50 size=12 support=10; }}")).unwrap();
+        if scale > 0.0 {
+            assert_eq!(
+                helixlang::svg::to_svg(&flat),
+                helixlang::svg::to_svg(&grouped)
+            );
+            continue;
+        }
+        assert_eq!(flat.items.len(), grouped.items.len());
+        for (a, b) in flat.items.iter().zip(&grouped.items) {
+            let points = |item: &Item| match item {
+                Item::Line { pts, .. } => pts.clone(),
+                Item::Text { pos, .. } => vec![*pos],
+                _ => panic!("unexpected tree item"),
+            };
+            for (a, b) in points(a).iter().zip(points(b)) {
+                assert!((a.x + b.x - 200.0).abs() < 1e-3);
+                assert!((a.y + b.y - 100.0).abs() < 1e-3);
+            }
+            if let (Item::Text { size: a, .. }, Item::Text { size: b, .. }) = (a, b) {
+                assert_eq!(a, b);
             }
         }
     }
