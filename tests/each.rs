@@ -10,7 +10,7 @@
 //! points at the file: a copy makes the text longer than the source, so a
 //! diagnostic on the next statement would otherwise drift.
 
-use helixlang::{Item, compile};
+use helixlang::{Item, Var, Vars, compile, compile_with};
 
 fn ok(src: &str) -> helixlang::Figure {
     match compile(src) {
@@ -225,6 +225,19 @@ fn let_definitions_belong_to_each_copy() {
     let msg =
         err("each $x in (10) { let y=15; circle ($x,$y) r=2; } circle (0,$y) r=2;");
     assert!(msg.contains("没有给 `$` 变量 `y` 定值"), "{msg}");
+}
+
+#[test]
+fn a_local_let_cannot_shadow_a_caller_variable() {
+    let mut vars = Vars::new();
+    vars.insert("y".to_string(), Var::Num(2.0));
+    let diagnostics =
+        compile_with("each $x in (10) { let y=15; circle ($x,$y) r=2; }", &vars)
+            .unwrap_err();
+    assert!(
+        diagnostics[0].msg.contains("`y` 前面已经定过一次"),
+        "{diagnostics:?}"
+    );
 }
 
 #[test]
