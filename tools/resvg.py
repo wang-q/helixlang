@@ -61,10 +61,8 @@ def render(
     """Rasterise `svg` into `png`. Both sides are pixels, given explicitly.
 
     `--width` and `--height` are passed as whole numbers rather than a zoom
-    factor: resvg rounds a fractional canvas up, the browser truncates it, and
-    a figure of 319.6 units ends up one pixel wider through one route than the
-    other. Naming the size keeps a test comparing two engines from failing over
-    a rounding rule.
+    factor. The caller rounds the scaled canvas to the nearest integer;
+    this wrapper clamps each dimension to at least one pixel.
     """
     exe = find(exe)
     if exe is None:

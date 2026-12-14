@@ -275,10 +275,13 @@ machine the difference is a pixel of antialiasing; on two machines it is two
 typefaces. So a resvg PNG is for a pixel test, and the browser stays the way to
 show a figure.
 
-Two details of that path are not obvious. Sizes go to resvg as whole pixels rather
-than a zoom factor: it rounds a fractional canvas up, the browser truncates it, and
-a 319.6-unit figure came out 640 px wide one way against 638 the other. And resvg,
-finding no face at all, writes the picture with the labels missing, exits 0, and
+Sizes go to resvg as whole pixels: the script multiplies each canvas dimension
+by `--scale` and rounds to the nearest integer (ties to even), with a minimum of
+one pixel. A 319.6-unit width at 2× therefore requests 639 px. The browser route
+truncates the canvas dimensions to whole CSS pixels before applying the device
+scale factor; its success message reports the requested viewport and scale.
+
+When resvg finds no face at all, it writes the picture with the labels missing, exits 0, and
 says `No match for` on stderr only — `tools/resvg.py` treats that line as a
 failure, since a diagram without its labels still looks like a diagram.
 

@@ -93,7 +93,7 @@ def main() -> int:
         target = figures.place(args.output, name, source, ".png", PNG_FALLBACK)
 
         w, h = figures.canvas(svg)
-        px, py = int(round(w * args.scale)), int(round(h * args.scale))
+        px, py = max(1, round(w * args.scale)), max(1, round(h * args.scale))
         # The renderers read from a file, so the SVG has to exist somewhere.
         svg_path = figures.SCRATCH / f"{name}.svg"
         svg_path.parent.mkdir(parents=True, exist_ok=True)
@@ -104,7 +104,11 @@ def main() -> int:
         else:
             done = shot.capture(svg_path, target, int(w), int(h), args.scale, exe)
         if done:
-            print(f"{name} → {target}  ({px}×{py})")
+            dimensions = (
+                f"{px}×{py}" if args.engine == "resvg"
+                else f"视口 {int(w)}×{int(h)} @{args.scale:g}x"
+            )
+            print(f"{name} → {target}  ({dimensions})")
         else:
             sys.stderr.write(f"{name}：没出 PNG\n")
             failed += 1
