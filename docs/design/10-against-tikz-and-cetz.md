@@ -128,7 +128,7 @@
 | 输出格式 | system 层四个驱动（`pgfmanual-en-pgfsys-overview.tex:20-30`） | 只出 Typst content，导出交编译器（`ref/cetz-0.5.3/src/canvas.typ:147-204`） | SVG、HTML 与 PDF（`src/svg.rs`、`src/pdf.rs`；`HELIXLANG.md` §4、§7.1） |
 | 尺寸 | 包围盒或页面 | 按内容自动伸缩（`ref/cetz-0.5.3/src/canvas.typ:106-123`） | 包围盒量墨，`bbox` 与 `trim` 覆盖（`HELIXLANG.md` §3） |
 | 第三方扩展 | 62 个库（口径见 §3） | `cetz-core` 是预编译的 WASM（`ref/cetz-0.5.3/src/wasm.typ:8-11`） | 没有库机制，能力进正文（`HELIXLANG.md` §2.7） |
-| 错误报告 | `\pgfutil@packageerror`，报错不带图内行列号（`utilities/pgfutil-common.tex:334`） | Typst 的报错 | 每条带语句行列号（`HELIXLANG.md` §6） |
+| 错误报告 | `\pgfutil@packageerror`，报错不带图内行列号（`utilities/pgfutil-common.tex:334`） | Typst 的报错 | 图源解析与编译诊断带源码行列号；文件读写和 PDF 写出错误另报（`HELIXLANG.md` §6、§7.1） |
 
 ## 2. 实现：一条流水线上的分工
 
