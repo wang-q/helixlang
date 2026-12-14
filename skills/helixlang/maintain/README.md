@@ -17,8 +17,9 @@ $ python skills/helixlang/maintain/extract.py             # 重写 templates/、
 $ node skills/helixlang/tools/selftest.mjs                # 新模板全编得过、金样逐字节一致
 ```
 
-`references/syntax.md`、`diagnostics.md`、`pitfalls.md` 是人写的，带规范行号。`--check` 报
-`references/spec/HELIXLANG.md` 漂移时，规范的行号可能挪了，要人工核对这三份。
+`references/syntax.md`、`diagnostics.md`、`pitfalls.md` 是人写的，带规范行号。随包规范会把
+仓库内的教程链接改指到随包的语法速查；其余内容逐字复制。`--check` 报规范漂移时，行号可能挪了，
+要人工核对这三份手写参考。
 
 ## 2 上游改了编译器 → 重建 wasm
 

@@ -14,7 +14,7 @@
  * Exit 1 if 1–3 fail. Needs nothing outside the skill directory.
  */
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCompiler } from './render.mjs';
@@ -27,6 +27,22 @@ const say = (ok, msg) => {
   console.log(`${ok ? 'ok' : 'x '} ${msg}`);
   if (!ok) bad++;
 };
+
+const markdownFiles = (dir) =>
+  readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? markdownFiles(path) : path.endsWith('.md') ? [path] : [];
+  });
+const brokenLinks = [];
+for (const file of markdownFiles(SKILL)) {
+  const source = readFileSync(file, 'utf8');
+  for (const match of source.matchAll(/!??\[[^\]]*\]\(([^)]+)\)/g)) {
+    const target = match[1].trim().split(/[\s#]/, 1)[0];
+    if (!target || target.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+    if (!existsSync(resolve(dirname(file), target))) brokenLinks.push(`${file}: ${target}`);
+  }
+}
+say(brokenLinks.length === 0, `本地 Markdown 链接${brokenLinks.length ? `：\n${brokenLinks.join('\n')}` : '完整'}`);
 
 const major = Number(process.versions.node.split('.')[0]);
 say(major >= 22, `Node ${process.version}${major >= 22 ? '' : '：需要 ≥ 22'}`);

@@ -133,7 +133,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 | `references/keys.md` | 用不确定的键；79 行覆盖 102 个键名，取值/默认/规范行号都在这儿 |
 | `references/palette.md` | 选颜色；28 个名字 + hex + alpha |
 | `references/diagnostics.md` | 编译报错时；按消息查原因与改法 |
-| `references/spec/HELIXLANG.md` | 规范原文（上游 `docs/HELIXLANG.md` 逐字副本）；上面几份里的行号都指这里。很长，按行号读，别整份读 |
+| `references/spec/HELIXLANG.md` | 随包规范（与上游正文一致；教程链接改指随包的语法速查）；上面几份里的行号都指这里。很长，按行号读，别整份读 |
 | `templates/index.json` | 起图前找最接近的模板 |
 | `tools/` | 见「工具」 |
 | `bin/hxswasm.wasm` | 编译器本体，`render.mjs` 自动加载；`--wasm` 或 `$HXS_WASM` 可换 |

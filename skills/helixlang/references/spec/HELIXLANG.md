@@ -8,9 +8,9 @@
 > 这份文档仍是白名单的正式文本：解析器照它实现，测试照它查，超出范围的写法必须报错。
 > 与实现不一致的地方以本文档为准，改实现而不是改规则——除非规则本身错了。
 
-第一次读，先看 [`tutorials/01-a-unit-circle.md`](tutorials/01-a-unit-circle.md)：
+第一次读，先看 [`tutorials/01-a-unit-circle.md`](../syntax.md)：
 它从空白画布画到一张完整的图，再回来看这里的条目会容易得多。教程与 TikZ 手册的对照表在
-[`tutorials/README.md`](tutorials/README.md)。
+[`tutorials/README.md`](../syntax.md)。
 
 ## 目录
 

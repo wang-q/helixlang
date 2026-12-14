@@ -36,6 +36,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent
 SPEC = "references/spec/HELIXLANG.md"
+SPEC_REDIRECTS = {
+    "tutorials/01-a-unit-circle.md": "../syntax.md",
+    "tutorials/README.md": "../syntax.md",
+}
 
 FENCE = re.compile(r"```hxs\r?\n(.*?)```", re.S)
 FIG = re.compile(r"<!-- fig ([\w.-]+) -->\r?\n(.*?)<!-- /fig -->", re.S)
@@ -527,7 +531,12 @@ def main():
 
     write(SKILL / "references/keys.md", keys_text, args.check, drift)
     write(SKILL / "references/palette.md", palette_text, args.check, drift)
-    write(SKILL / SPEC, spec, args.check, drift)
+    bundled_spec = spec
+    for source, target in SPEC_REDIRECTS.items():
+        bundled_spec = bundled_spec.replace(
+            "(" + source + ")", "(" + target + ")"
+        )
+    write(SKILL / SPEC, bundled_spec, args.check, drift)
 
     index.extend(seealso)
     for row in seealso:

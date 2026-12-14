@@ -470,7 +470,8 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   `ellipse fit (b) (c) (e)`，摆位照 TikZ 的层距与兄弟距手写；第二例只是把两个椭圆画在框
   前面，那是 `on background layer` 的等价写法。`tests/fit.rs` 的
   `frames_wrap_a_tree_drawn_by_hand` 钉着：椭圆是它围的四个框的并集（按边界），root 到 b
-  的枝从东沿到西沿。树不把节点交出来这件事本身还没做，记在 `06-reference-and-open.md` 的「还没有的」。
+  的枝从东沿到西沿。独立的 `tree` 语句还不把节点交给名字表；相关接口问题记在
+  `06-reference-and-open.md` 的「还没有的」。
 - `Transformations` 2 / 1 / 1：第 244 页底下那张三行的 A、B 图写得出。外层的 `rotate=30` 与
   `rotate=60` 只转坐标、节点自己不动，所以第二行的两个框角度是 0、位置是转过的数（`(1,0)`
   在 30° 下是 `(52, 30)`）；`transform shape` 把外层的角加到节点自己的角上，第三行 B 是
