@@ -1216,7 +1216,7 @@ impl Compiler {
         // `size` is a typographic length, not a geometric one: a group's
         // `scale` moves the point the text sits on, never how big it is.
         let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
-        let face = keys.face(&mut self.diags);
+        let face = keys.text_face(&mut self.diags);
         let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), &mut self.diags);
         let rotate = keys.num("rotate", &mut self.diags);
         let sloped = keys.flag("sloped", &mut self.diags);

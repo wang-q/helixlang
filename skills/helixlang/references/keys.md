@@ -1,4 +1,4 @@
-# 键表：§2.3 的 80 行（源码 `KEY_NAMES` 是 102 个名字），逐字摘自行 685 起的原文
+# 键表：§2.3 的 81 行（源码 `KEY_NAMES` 是 102 个名字），逐字摘自行 685 起的原文
 
 生成物，勿手改：`python maintain/extract.py` 重跑。最后一列是该行在规范里的行号，
 拿不准就去 `references/spec/HELIXLANG.md` 读那一行，那里有边界与反例。
@@ -67,25 +67,26 @@
 | `lower` / `lowermath` | 字符串（仅带 `split` 的 `circle`）：下半段的字，与 `text=` / `math=` 同一对读法 | 无（与 `split` 同写） | 747 |
 | `lowerfont` / `lowercut` / `lowerface` / `lowercolor` | 正数 / 切面 / 字面 / 颜色（仅带 `split` 的 `circle`）：下半段自己的字号、切面、字面与颜色；字要有颜色，不能写 `none`。TikZ 的 `every lower node part`；不写就取上半段的 | 同上半段 | 748 |
 | `font` | 正数（仅形状里的字）：字多大 | `12` | 749 |
-| `cut` | `plain` / `bold` / `italic` / `bold-italic`（仅形状里的 `text=`）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` | 750 |
-| `min` | 数（仅形状里的字）：框的两条轴各取的下限，必须 ≥ 0，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 | 751 |
-| `minw` / `minh` | 数（仅形状里的字）：矩形与椭圆只给宽或只给高的下限，必须 ≥ 0，TikZ 的 `minimum width` / `minimum height`；与 `min=` 同写取大的。圆只有一个半径，这两个键都给直径下限，取较大的值 | 无 | 752 |
-| `outersep` | 非负数（`rect` / `ellipse` / `circle`，逻辑像素）：锚点落在边框外面多远，TikZ 的 `outer sep`。画出来的框不动，`fit` 围的盒子与停到边框上的路径跟着动；不随 `scale=` 缩；`auto` 不收 | `0` | 753 |
-| `mono` | 裸标志（仅 `text`）：用等宽脸排这一行 | 不写即正文脸 | 754 |
-| `format` | 印法：`p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（仅 `text`，与 `decimals` / `fixed` 互斥） | 无 | 755 |
-| `name` | 标识：`point` 给点取名；`line` / `curve` / `spline` / `bend` / `parabola` / `brace` / `arc` 给路径取名，坐标写 `(名字, t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `(名字.方位)`（§2.4）。名字属于具体语句，不能写进 `style=` | 无 | 756 |
-| `clip` | 标识（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；区域形状自己的墨按原语句的样式照常画，`corner=` 的圆角也不带过来（区域是那个框） | 无 | 757 |
-| `sloped` | 裸标志（仅 `text`）：角度取所在路径的切线；切向朝左时先把方向转过来 180°，字从左往右读。与 `rotate=` 互斥 | 不写即不转 | 758 |
-| `upsidedown` | 裸标志（仅 `text`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 | 759 |
-| `rotate` | 度（`text`：绕自身盒心转，与 `sloped` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` | 760 |
-| `above` / `below` | 数（仅 `text`，逻辑像素，互斥）：沿路径法向把这一句挪开，`above` 在行进方向的左侧；`sloped` 把方向转过来时法向跟着转 | 无 | 761 |
-| `style` | 命名样式的标识 | 无 | 762 |
-| `gap` | 数：相邻两叶的纵向距离（仅 `tree`，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` | 763 |
-| `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` | 764 |
-| `depth` | 非负数（仅 `tree`，根到最深叶的横向距离） | 必写 | 765 |
-| `mode` | `phylogram` / `cladogram`（仅 `tree`） | `phylogram` | 766 |
-| `support` | 非负数（仅 `tree`，内部节点标注的字号；`0` 不画） | `0` | 767 |
-| `inline` / `display` | 裸标志，互斥（仅 `math`） | 不写即 `display` | 768 |
+| `face` | `sans` / `mono` / `serif`：正文、`row` 与形状文字用哪一份字；公式内容仍由公式引擎排版 | `sans` | 750 |
+| `cut` | `plain` / `bold` / `italic` / `bold-italic`（仅形状里的 `text=`）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` | 751 |
+| `min` | 数（仅形状里的字）：框的两条轴各取的下限，必须 ≥ 0，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 | 752 |
+| `minw` / `minh` | 数（仅形状里的字）：矩形与椭圆只给宽或只给高的下限，必须 ≥ 0，TikZ 的 `minimum width` / `minimum height`；与 `min=` 同写取大的。圆只有一个半径，这两个键都给直径下限，取较大的值 | 无 | 753 |
+| `outersep` | 非负数（`rect` / `ellipse` / `circle`，逻辑像素）：锚点落在边框外面多远，TikZ 的 `outer sep`。画出来的框不动，`fit` 围的盒子与停到边框上的路径跟着动；不随 `scale=` 缩；`auto` 不收 | `0` | 754 |
+| `mono` | 裸标志（仅 `text`）：用等宽脸排这一行 | 不写即正文脸 | 755 |
+| `format` | 印法：`p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（仅 `text`，与 `decimals` / `fixed` 互斥） | 无 | 756 |
+| `name` | 标识：`point` 给点取名；`line` / `curve` / `spline` / `bend` / `parabola` / `brace` / `arc` 给路径取名，坐标写 `(名字, t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `(名字.方位)`（§2.4）。名字属于具体语句，不能写进 `style=` | 无 | 757 |
+| `clip` | 标识（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；区域形状自己的墨按原语句的样式照常画，`corner=` 的圆角也不带过来（区域是那个框） | 无 | 758 |
+| `sloped` | 裸标志（仅 `text`）：角度取所在路径的切线；切向朝左时先把方向转过来 180°，字从左往右读。与 `rotate=` 互斥 | 不写即不转 | 759 |
+| `upsidedown` | 裸标志（仅 `text`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 | 760 |
+| `rotate` | 度（`text`：绕自身盒心转，与 `sloped` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` | 761 |
+| `above` / `below` | 数（仅 `text`，逻辑像素，互斥）：沿路径法向把这一句挪开，`above` 在行进方向的左侧；`sloped` 把方向转过来时法向跟着转 | 无 | 762 |
+| `style` | 命名样式的标识 | 无 | 763 |
+| `gap` | 数：相邻两叶的纵向距离（仅 `tree`，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` | 764 |
+| `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` | 765 |
+| `depth` | 非负数（仅 `tree`，根到最深叶的横向距离） | 必写 | 766 |
+| `mode` | `phylogram` / `cladogram`（仅 `tree`） | `phylogram` | 767 |
+| `support` | 非负数（仅 `tree`，内部节点标注的字号；`0` 不画） | `0` | 768 |
+| `inline` / `display` | 裸标志，互斥（仅 `math`） | 不写即 `display` | 769 |
 
 尖的写法是另一张表（`open`、`reversed`、`slant=`、`flex=` 那些），见 §2.3「箭头样式」，
 行 810 起——那是 `arrow="…"` 引号里的选项，不是语句的键。

@@ -208,12 +208,15 @@ impl Keys {
     /// of its own, so the face is a key, and the words are the ones
     /// `Face::word` prints.
     pub(super) fn face(&mut self, diags: &mut Vec<Diag>) -> Face {
+        self.face_named("face", diags).unwrap_or(Face::Ui)
+    }
+
+    /// The old bare `mono` flag belongs to `text`; other readers accept only
+    /// the explicit `face=` key.
+    pub(super) fn text_face(&mut self, diags: &mut Vec<Diag>) -> Face {
         match self.face_named("face", diags) {
             Some(face) => face,
-            // `mono` is the older spelling: a bare flag, from when there were
-            // two faces and the second one only ever meant "digits that line
-            // up". It still reads as `face=mono`, because every figure and
-            // every table written before `face=` uses it.
+            // `mono` remains the older spelling on a standalone text line.
             None if self.flag("mono", diags) => Face::Mono,
             None => Face::Ui,
         }

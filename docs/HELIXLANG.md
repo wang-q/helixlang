@@ -747,6 +747,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `lower` / `lowermath` | 字符串（仅带 `split` 的 `circle`）：下半段的字，与 `text=` / `math=` 同一对读法 | 无（与 `split` 同写） |
 | `lowerfont` / `lowercut` / `lowerface` / `lowercolor` | 正数 / 切面 / 字面 / 颜色（仅带 `split` 的 `circle`）：下半段自己的字号、切面、字面与颜色；字要有颜色，不能写 `none`。TikZ 的 `every lower node part`；不写就取上半段的 | 同上半段 |
 | `font` | 正数（仅形状里的字）：字多大 | `12` |
+| `face` | `sans` / `mono` / `serif`：正文、`row` 与形状文字用哪一份字；公式内容仍由公式引擎排版 | `sans` |
 | `cut` | `plain` / `bold` / `italic` / `bold-italic`（仅形状里的 `text=`）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` |
 | `min` | 数（仅形状里的字）：框的两条轴各取的下限，必须 ≥ 0，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它 | 无 |
 | `minw` / `minh` | 数（仅形状里的字）：矩形与椭圆只给宽或只给高的下限，必须 ≥ 0，TikZ 的 `minimum width` / `minimum height`；与 `min=` 同写取大的。圆只有一个半径，这两个键都给直径下限，取较大的值 | 无 |

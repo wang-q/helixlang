@@ -307,6 +307,15 @@ fn a_label_can_change_its_face() {
     let old = drawn(r#"text (0, 0) "0123" mono;"#);
     let new = drawn(r#"text (0, 0) "0123" face=mono;"#);
     assert_eq!(old, new, "`mono` 与 `face=mono` 应当一模一样");
+
+    let shape_mono = err(r#"rect (0, 0) text="unsigned" mono;"#);
+    assert!(
+        shape_mono.contains("`mono` 不能用在这条语句上"),
+        "{shape_mono}"
+    );
+    let row_mono = err(r#"row (0, 0) mono { "unsigned"; }"#);
+    assert!(row_mono.contains("`mono` 不能用在这条语句上"), "{row_mono}");
+    ok(r#"row (0, 0) face=mono { "unsigned"; }"#);
 }
 
 /// 三个词之外的写法要说清是哪三个。
