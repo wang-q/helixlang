@@ -25,9 +25,11 @@
 | `` `!3mm!` 不认这个单位 `` | `src/parse.rs` | `!…!` 只认比例或 `…cm` | TikZ 的单位换成数：1mm = 6 |
 | `…少一个收尾`（`括号里少一个收尾` 之类；`{ … }`、`( … )`） | `src/parse.rs` | 括号/引号不配对（字符串里的 `\n` 不算换行） | 数一数括号；`each` 的块最容易漏 `}` |
 | `` `line` 至少需要两个坐标，这里只有 1 个 `` | `src/parse.rs` | 只写了一个点 | 两个点起步；或用 `turn` 那种从上一笔接着走 |
+| `` `edges` 至少一臂：在块里写 `(终点) 键…;` `` | `src/parse.rs` | 块里没有任何边 | 至少写一个终点和它的键 |
 | `` `row` 的 `{ }` 里只放 "…" 与 math "…"，用 `;` 隔开 `` | `src/parse.rs` | 在 `row` 块里写了别的语句 | 只放字符串段与 `math "…"` |
 | `` `let` 不在任何一份里，不能用 `$i` `` | `src/vars.rs`（`$i` 只在序列复制里定值） | `each` 的块里没有 `$i`：它是"一列数据复制成 N 条"才有的第几份 | 把行位标当成一个值写进那组：`each $name, $y in ("A", 250), ("B", 194) { … }` |
 | `层号要一个一个加：当前是第 0 层，不能跳到第 2 层` | `src/compile`（`layer` 连续性） | `layer 2;` 之前没有 `layer 1;` | 层号从 0 逐个加上去；把内容按"墨 / 字"重排成 0、1 两摞最省事 |
+| `第 1 层没有任何图元` | `src/compile/mod.rs` | 新层开出后没有画图元就结束文件，或后面只有命名点等不画东西的语句 | 给这一层加图元，或删掉多余的 `layer` |
 | `` 这棵树没能读进来：第 N 个字符：子树之间要 `,`，这里遇到 `x` `` | `src/newick.rs` | 叶名带空格却没加引号（空格在 Newick 里是分隔符） | 带空格的叶名用单引号括起来：`('Homo sapiens':0.05,…)` |
 | 同一条错误重复 N 次 | `each` 展开 | 块里的一条错会在每份副本上各报一次（行号指回作者写的那一行） | 只改一次；别以为是 N 个不同的问题 |
 
@@ -37,6 +39,8 @@
 | --- | --- | --- | --- |
 | `没有笔画` | `src/compile/style.rs` | 在 `text` / `math` / `row` 上写了 `stroke=`、`width=`、`dash=`、`cap=`、`join=`… | 字没有描边；要框就写 `rect (点) size=… text="…"` |
 | `没有面` | `src/compile/style.rs` | 同一批语句上写了 `fill=`、`pattern=`、`shadeangle=` | 同上；要给字垫色用 `bg=` |
+| `` `tree` 的枝条是开放线段，没有可填的面 `` | `src/compile/shapes.rs` | 树枝是开路径，不接受面填充、图案或绕数规则 | 删除 `fill=`、`pattern=`、`patterncolor=`、`shading=`、`shadeangle=`、`fillrule=` |
+| `` `trim` 把整张图裁没了 `` | `src/compile/mod.rs` | 左沿在右沿右边，或与右沿重合 | 让 `left < right`，保留正宽的纸张 |
 | `` 文字没有 `opacity=`：淡写在颜色上（`color=text_dim@0.4`） `` | `src/compile/style.rs`、`src/parse.rs` | 字没有 `opacity=` 这个键 | 把 alpha 挂到颜色名上 |
 | `` 没有 `lime` 这个颜色 `` | `src/tips.rs` | 颜色名拼错（提示里会给最近的名字） | 对着 `references/palette.md` 的 28 个名字用 |
 | `没有路径`（`tips=` 一类） | §2.5 的表 | 在字上写了只属于路径的键 | 删掉，或换一条真的路径语句 |

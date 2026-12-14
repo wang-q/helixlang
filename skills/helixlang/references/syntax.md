@@ -46,7 +46,7 @@
 | `bend` | `bend <起> <终> [angle=|out= in=] 键…;` | §2.2 |
 | `parabola` | `parabola <起> <终> [apex=|bendpos= height=] 键…;` | §2.2 |
 | `brace` | 区间括号：`amp=` 尖离弦多远（**必须 > 0**），尖朝起点到终点的左法向；从左向右时朝上，`mirror` 换到另一侧 | §2.2 |
-| `edges` | `edges <起> [公用键] { (<终>) 键…; … }`，至少一臂 | §2.2 |
+| `edges` | `edges <起> [公用键] { (<终>) 键…; … }`，至少一臂；空块报错 | §2.2 |
 | `arc` | `arc [center=] r= from= to= 键…;` | §2.2 |
 | `wedge` | `wedge center= inner= outer= from= to= 键…;` 环形扇区 | §2.2 |
 | `rect` | `rect <角> <角> 键…;` / `rect <点> size=(w,h) [anchor=]` / `rect fit <坐标>… [pad=]` | §2.2 |
