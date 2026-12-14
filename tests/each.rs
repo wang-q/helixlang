@@ -360,3 +360,15 @@ fn multiline_loop_values_keep_source_lines_even_when_their_width_matches() {
         "{diagnostic}"
     );
 }
+
+#[test]
+fn nested_each_is_not_expanded_and_reports_the_inner_variable() {
+    let source = "each $a in (1) {\n  each $b in (2) {\n    line ($a,$b) (1,1) stroke=text;\n  }\n}";
+    let diagnostics = helixlang::compile(source).unwrap_err();
+    assert!(
+        diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.msg.contains("没有给 `$` 变量 `b` 定值")),
+        "{diagnostics:?}"
+    );
+}
