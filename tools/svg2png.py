@@ -21,6 +21,7 @@ that loses every label is reported as a failure.
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from pathlib import Path
 
@@ -54,6 +55,8 @@ def main() -> int:
     parser.add_argument("--browser", help="browser executable, if it is not found")
     parser.add_argument("--resvg", help="resvg executable, if it is not found")
     args = parser.parse_args()
+    if not math.isfinite(args.scale) or args.scale <= 0:
+        parser.error("--scale 要一个有限正数")
 
     jobs: list[tuple[str, str, Path]] = []
     for raw in args.inputs:

@@ -21,6 +21,7 @@ PNG, `tools/svg2png.py` is the tool.
 from __future__ import annotations
 
 import argparse
+import math
 import html
 import sys
 from pathlib import Path
@@ -98,6 +99,8 @@ def main() -> int:
     parser.add_argument("--browser", help="browser executable, if it is not found")
     parser.add_argument("--title", default="figures")
     args = parser.parse_args()
+    if not math.isfinite(args.scale) or args.scale <= 0:
+        parser.error("--scale 要一个有限正数")
 
     cards = collect(args)
     # Three columns of one figure is a page three times as wide as it needs.
