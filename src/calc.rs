@@ -384,8 +384,20 @@ impl Parser<'_> {
             ));
         }
         Ok(match name.as_str() {
-            "min" => args[0].min(args[1]),
-            "max" => args[0].max(args[1]),
+            "min" => {
+                if args[0].total_cmp(&args[1]).is_gt() {
+                    args[1]
+                } else {
+                    args[0]
+                }
+            }
+            "max" => {
+                if args[0].total_cmp(&args[1]).is_lt() {
+                    args[1]
+                } else {
+                    args[0]
+                }
+            }
             "clamp" => {
                 let (value, low, high) = (args[0], args[1], args[2]);
                 if low > high {
@@ -565,6 +577,28 @@ mod tests {
         assert_eq!(plain("ceil(2.2)").unwrap(), 3.0);
         assert_eq!(plain("abs(-2.5)").unwrap(), 2.5);
         assert_eq!(plain("max(80, 30) + 1").unwrap(), 81.0);
+    }
+
+    #[test]
+    fn zero_signs_follow_the_builtin_function_results() {
+        for (expression, negative) in [
+            ("abs(-0)", false),
+            ("min(-0, 0)", true),
+            ("min(0, -0)", true),
+            ("max(-0, 0)", false),
+            ("max(0, -0)", false),
+            ("clamp(-0, 0, 1)", true),
+            ("round(-0.2)", true),
+            ("floor(-0)", true),
+            ("ceil(-0.2)", true),
+        ] {
+            let value = plain(expression).unwrap();
+            assert_eq!(
+                value.to_bits() == (-0.0f32).to_bits(),
+                negative,
+                "{expression}: {value:?}"
+            );
+        }
     }
 
     #[test]

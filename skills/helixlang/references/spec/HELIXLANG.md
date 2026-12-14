@@ -1982,7 +1982,8 @@ rect ($bar1_x, $row_y) ($( $bar1_x + $bar_w ), $row_y) fill=track;
   `min(a,b)` `max(a,b)` `clamp(x,lo,hi)` `abs` `round` `floor` `ceil`、`sin(x)` `cos(x)`
   `tan(x)` `atan2(y,x)` `sqrt(x)`、`ln(x)` `log10(x)` `exp(x)`。除以 0、开负数、对 0 或
   负数取对数、`exp` 溢出、`atan2(0,0)`、`tan` 在极点附近与不是有限的数都报错，不返回
-  `inf` 或 `nan`。中间的加减、乘除结果也必须有限；外层的比较、逻辑或 `min`、`clamp` 不能掩盖溢出。
+  `inf` 或 `nan`。`min(-0,0)` 取 `-0`，`max(-0,0)` 取 `+0`，与参数次序无关。中间的加减、
+  乘除结果也必须有限；外层的比较、逻辑或 `min`、`clamp` 不能掩盖溢出。
 - `width( $一句话, 字号 )` 是唯一**收一句话**的函数：按 UI 字体的正体步进逐字相加
   （§2.12），不继承语句的 `face=`、字重或斜体，也不解析富文本标记与 `\n` 转义。
   `Var::Text` 先按 §2.9.2 填好 `{…}`，再测量；`Var::Word` 原样测量。
