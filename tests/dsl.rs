@@ -2489,3 +2489,11 @@ fn record_sort_uses_full_f64_precision_and_unicode_string_order() {
         ))
     );
 }
+
+#[test]
+fn rounded_negative_zero_is_written_as_the_zero_coordinate() {
+    let figure = helixlang::compile("circle ($( round(-0.2) ),0) r=1;").unwrap();
+    let output = helixlang::svg::to_svg(&figure);
+    assert!(output.contains("cx=\"0\""), "{output}");
+    assert!(!output.contains("cx=\"-0\""), "{output}");
+}

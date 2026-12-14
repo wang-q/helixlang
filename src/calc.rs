@@ -573,6 +573,10 @@ mod tests {
         assert_eq!(plain("clamp(40, 16, 30)").unwrap(), 30.0);
         assert_eq!(plain("clamp(20, 16, 30)").unwrap(), 20.0);
         assert_eq!(plain("round(2.6)").unwrap(), 3.0);
+        assert_eq!(plain("round(1.5)").unwrap(), 2.0);
+        assert_eq!(plain("round(-1.5)").unwrap(), -2.0);
+        assert_eq!(plain("round(0.5)").unwrap(), 1.0);
+        assert_eq!(plain("round(-0.5)").unwrap(), -1.0);
         assert_eq!(plain("floor(2.6)").unwrap(), 2.0);
         assert_eq!(plain("ceil(2.2)").unwrap(), 3.0);
         assert_eq!(plain("abs(-2.5)").unwrap(), 2.5);
