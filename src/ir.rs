@@ -1338,8 +1338,8 @@ pub enum PathCmd {
     Close,
 }
 
-/// One drawing instruction of a typeset formula, relative to its baseline
-/// origin (y up, logical pixels).
+/// One drawing instruction of a typeset formula, relative to the formula box's
+/// left baseline (y up, logical pixels).
 ///
 /// This is deliberately **not** a general path type: it is the closed set of
 /// things a formula is made of. Anything else the typesetter produces is a
