@@ -64,6 +64,16 @@ def main() -> int:
     if args.output and len(jobs) > 1 and not figures.looks_like_dir(args.output):
         raise SystemExit(f"{len(jobs)} 张图不能写进一个文件：`-o` 给一个目录")
 
+    sources = {Path(raw).resolve() for raw in args.inputs}
+    targets: set[Path] = set()
+    for name, _, source in jobs:
+        target = figures.place(args.output, name, source, ".png", PNG_FALLBACK).resolve()
+        if target in sources:
+            raise SystemExit(f"输出路径会覆盖输入：{target}")
+        if target in targets:
+            raise SystemExit(f"多个图的输出路径重复：{target}")
+        targets.add(target)
+
     if args.engine == "browser":
         exe = shot.find(args.browser)
         if exe is None:

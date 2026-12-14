@@ -240,6 +240,8 @@ $ python tools/svg2png.py a.hxs b.svg -o out/ --scale 3
 $ python tools/svg2png.py figures/tree.hxs --engine resvg   # no browser
 ```
 
+Both export scripts reject duplicate output paths and paths that overwrite an input before rendering.
+
 It finds the browser itself (Edge on Windows, Chrome or Chromium elsewhere; pass
 `--browser` if yours lives somewhere unusual).
 

@@ -181,6 +181,8 @@ $ python tools/svg2png.py a.hxs b.svg -o out/ --scale 3
 $ python tools/svg2png.py figures/tree.hxs --engine resvg   # 不用浏览器
 ```
 
+PNG、PDF 两个导出脚本都会在渲染前拒绝重复输出路径，以及覆盖输入的目标。
+
 脚本自己找浏览器（Windows 上找 Edge，其他系统找 Chrome 或 Chromium；装在别处的用 `--browser` 指定）。
 
 <details>
