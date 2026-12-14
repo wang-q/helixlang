@@ -109,7 +109,11 @@ pub fn compile_with_font(
 /// `each` copies a body, so the text the parser sees is longer than the file.
 /// The expansion pass keeps a line table; this walks the diagnostics through it.
 /// An empty table means nothing was copied, and the numbers are already right.
-fn remap(diags: Vec<Diag>, map: &[u32], columns: &[Option<Vec<u32>>]) -> Vec<Diag> {
+fn remap(
+    diags: Vec<Diag>,
+    map: &[u32],
+    columns: &[Option<Vec<(u32, u32)>>],
+) -> Vec<Diag> {
     if map.is_empty() {
         return diags;
     }
@@ -118,15 +122,19 @@ fn remap(diags: Vec<Diag>, map: &[u32], columns: &[Option<Vec<u32>>]) -> Vec<Dia
         .map(|d| {
             let at = (d.line as usize).checked_sub(1);
             let line = at.and_then(|i| map.get(i)).copied().unwrap_or(d.line);
-            let col = at
+            let pos = at
                 .and_then(|i| columns.get(i))
                 .and_then(Option::as_ref)
                 .and_then(|cols| {
                     d.col.checked_sub(1).and_then(|col| cols.get(col as usize))
                 })
                 .copied()
-                .unwrap_or(d.col);
-            Diag { line, col, ..d }
+                .unwrap_or((line, d.col));
+            Diag {
+                line: pos.0,
+                col: pos.1,
+                ..d
+            }
         })
         .collect()
 }

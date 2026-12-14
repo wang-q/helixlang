@@ -124,7 +124,8 @@ use crate::ir::Rgba;
 use crate::palette;
 use crate::parse::{Diag, nearest, parse_hex};
 
-type Expansion = (String, Vars, Vec<u32>, Vec<Option<Vec<u32>>>);
+type SourcePos = (u32, u32);
+type Expansion = (String, Vars, Vec<u32>, Vec<Option<Vec<SourcePos>>>);
 
 /// One row of a table: a value per field name.
 ///
@@ -415,7 +416,7 @@ fn simple(
                             .checked_sub(seg.col)
                             .and_then(|col| columns.get(col as usize))
                     {
-                        diag.col = *source_col;
+                        (diag.line, diag.col) = *source_col;
                     }
                 }
             }
@@ -433,9 +434,9 @@ fn simple(
 struct Out {
     text: String,
     map: Vec<u32>,
-    /// Per-output-character source columns when a loop substitution changed
-    /// the width of text before the parser reported an error.
-    columns: Vec<Option<Vec<u32>>>,
+    /// Per-output-character source positions when a loop substitution changed
+    /// the width or line count before the parser reported an error.
+    columns: Vec<Option<Vec<SourcePos>>>,
 }
 
 impl Out {
@@ -455,7 +456,7 @@ impl Out {
         line: u32,
         text: &str,
         own_line: bool,
-        columns: Option<&[u32]>,
+        columns: Option<&[SourcePos]>,
     ) {
         let opens = own_line && !self.text.is_empty() && !self.text.ends_with('\n');
         if opens {
@@ -712,10 +713,12 @@ fn each(
         + text[head(text)..body_at].matches('\n').count() as u32
         + body[..lead].matches('\n').count() as u32;
     let mut source_cols = Vec::with_capacity(text.chars().count());
+    let mut source_line = first;
     let mut source_col = at.col;
     for ch in text.chars() {
-        source_cols.push(source_col);
+        source_cols.push((source_line, source_col));
         if ch == '\n' {
+            source_line += 1;
             source_col = 1;
         } else {
             source_col += 1;
@@ -724,10 +727,9 @@ fn each(
     let body_char_at = text[..body_at + 1].chars().count();
     let body_cols = &source_cols[body_char_at..body_char_at + body.chars().count()];
     for row in &rows {
-        let needs_column_map = vars
-            .iter()
-            .zip(row)
-            .any(|(name, value)| value.chars().count() != name.chars().count() + 1);
+        let needs_column_map = vars.iter().zip(row).any(|(name, value)| {
+            value.contains('\n') || value.chars().count() != name.chars().count() + 1
+        });
         let mut local_scope = scope.clone();
         let mut local_lets = Vars::new();
         let mut copy = body.to_string();
@@ -751,8 +753,8 @@ fn each(
                 continue;
             }
             let seg = Seg {
-                line: base + seg.line - 1,
-                col: columns.first().copied().unwrap_or(seg.col),
+                line: columns.first().map_or(base + seg.line - 1, |pos| pos.0),
+                col: columns.first().map_or(seg.col, |pos| pos.1),
                 text,
                 columns: needs_column_map.then_some(columns),
                 own_line: true,
@@ -922,10 +924,10 @@ fn split_top(text: &str) -> Vec<&str> {
 /// part of one. `$k` does not touch `$kk`.
 fn replace_var_with_columns(
     text: &str,
-    columns: &[u32],
+    columns: &[SourcePos],
     name: &str,
     value: &str,
-) -> (String, Vec<u32>) {
+) -> (String, Vec<SourcePos>) {
     let chars: Vec<char> = text.chars().collect();
     let name: Vec<char> = name.chars().collect();
     let mut out = String::with_capacity(text.len());
@@ -1539,8 +1541,8 @@ struct Seg {
     line: u32,
     col: u32,
     text: String,
-    /// Source columns for each character when this is an `each` copy.
-    columns: Option<Vec<u32>>,
+    /// Source line and column for each character when this is an `each` copy.
+    columns: Option<Vec<SourcePos>>,
     /// Whether this statement must start a line of its own.
     ///
     /// A statement from the file keeps the whitespace it was written with, so

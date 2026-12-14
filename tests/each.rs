@@ -331,3 +331,32 @@ fn expansion_diagnostics_after_long_loop_values_map_to_original_columns() {
         "{diagnostic}"
     );
 }
+
+#[test]
+fn lines_after_multiline_loop_values_map_to_the_original_source() {
+    let source = "each $x in (\"first\nsecond\") {\n  text (0,0) \"$x\";\n  text (0,0) \"later\" size=;\n}";
+    let diagnostics = helixlang::compile(source).unwrap_err();
+    let diagnostic = diagnostics.first().unwrap();
+    let original = source.lines().nth(3).unwrap();
+    assert_eq!(diagnostic.line, 4, "{diagnostic}");
+    assert_eq!(
+        diagnostic.col,
+        original.find(';').unwrap() as u32 + 1,
+        "{diagnostic}"
+    );
+}
+
+#[test]
+fn multiline_loop_values_keep_source_lines_even_when_their_width_matches() {
+    let source =
+        "each $x in (\"\na\") {\n  text (0,0) \"$x\";\n  text (0,0) \"later\" size=;\n}";
+    let diagnostics = helixlang::compile(source).unwrap_err();
+    let diagnostic = diagnostics.first().unwrap();
+    let original = source.lines().nth(3).unwrap();
+    assert_eq!(diagnostic.line, 4, "{diagnostic}");
+    assert_eq!(
+        diagnostic.col,
+        original.find(';').unwrap() as u32 + 1,
+        "{diagnostic}"
+    );
+}
