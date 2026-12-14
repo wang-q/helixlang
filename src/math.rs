@@ -252,7 +252,7 @@ pub fn fragment(
         // No padding: the caller positions the fragment by its baseline, and
         // padding would shift it by an amount nobody can see in the numbers.
         padding: 0.0,
-        stroke_width: 1.0,
+        stroke_width: f64::from(size * 0.04),
         embed_glyphs: true,
         font_dir: String::new(),
     };

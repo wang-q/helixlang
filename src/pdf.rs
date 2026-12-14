@@ -1745,12 +1745,14 @@ impl Ctx<'_> {
                     color,
                 } => {
                     let mut current = P::new(0.0, 0.0);
+                    let mut subpath_start = None;
                     for cmd in cmds {
                         match *cmd {
                             PathCmd::Move(p) => {
                                 let (x, y) = self.xy(P::new(left + p.x, pos.y + p.y))?;
                                 self.content.move_to(x, y);
                                 current = p;
+                                subpath_start = Some(p);
                             }
                             PathCmd::Line(p) => {
                                 let (x, y) = self.xy(P::new(left + p.x, pos.y + p.y))?;
@@ -1785,7 +1787,12 @@ impl Ctx<'_> {
                                 self.content.cubic_to(c1x, c1y, c2x, c2y, x, y);
                                 current = p;
                             }
-                            PathCmd::Close => {}
+                            PathCmd::Close => {
+                                self.content.close_path();
+                                if let Some(start) = subpath_start {
+                                    current = start;
+                                }
+                            }
                         }
                     }
                     if *fill {

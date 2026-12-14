@@ -676,6 +676,49 @@ fn nonpositive_math_glyphs_are_not_collected() {
     pdf::to_pdf(&fig).expect("PDF 跳过负字号字形时也应跳过字体收集");
 }
 
+#[test]
+fn math_outline_closes_contours_and_resets_the_current_point() {
+    let fig = helixlang::Figure {
+        bounds: Bounds {
+            min: P::new(0.0, 0.0),
+            max: P::new(20.0, 20.0),
+        },
+        items: vec![Item::Math {
+            pos: P::new(0.0, 0.0),
+            anchor: Anchor::West,
+            latex: String::new(),
+            size: 16.0,
+            color: Rgba::rgb(1.0, 1.0, 1.0),
+            style: helixlang::MathStyle::Display,
+            metrics: helixlang::MathBox {
+                width: 20.0,
+                ascent: 20.0,
+                descent: 0.0,
+            },
+            parts: vec![MathPart::Path {
+                cmds: vec![
+                    helixlang::ir::PathCmd::Move(P::new(0.0, 0.0)),
+                    helixlang::ir::PathCmd::Line(P::new(10.0, 0.0)),
+                    helixlang::ir::PathCmd::Line(P::new(10.0, 10.0)),
+                    helixlang::ir::PathCmd::Close,
+                    helixlang::ir::PathCmd::Line(P::new(1.0, 0.0)),
+                    helixlang::ir::PathCmd::Line(P::new(0.0, 0.0)),
+                ],
+                fill: false,
+                width: 1.0,
+                color: Rgba::rgb(1.0, 1.0, 1.0),
+            }],
+        }],
+        ..helixlang::Figure::default()
+    };
+    let output = pdf::to_pdf(&fig).expect("PDF 应当写出");
+    let content = String::from_utf8_lossy(&output);
+    assert!(
+        content.contains("\nh\n1 0 l\n"),
+        "闭合后从轮廓起点续画：{content}"
+    );
+}
+
 /// Give A and B the same glyph using a small replacement Unicode cmap.
 fn font_with_aliased_characters() -> Font {
     let mut bytes = fs::read("assets/fonts/NotoSansSC-ascii.ttf").unwrap();
