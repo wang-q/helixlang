@@ -1448,8 +1448,8 @@ impl Compiler {
     }
 
     /// Rejects `opacity` where the statement already carries alpha in its
-    /// colour: `text` and `math`. The key is real, so it would otherwise be
-    /// resolved into a `Style` the statement never reads and silently vanish.
+    /// colour: `text`, `math` and `row`. The key is real, so it would otherwise
+    /// be resolved into a `Style` the statement never reads and silently vanish.
     pub(super) fn no_opacity(&mut self, keys: &mut Keys, subject: &str) {
         if let Some(k) = keys.take("opacity") {
             self.diags.push(Diag {

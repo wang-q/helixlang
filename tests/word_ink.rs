@@ -115,6 +115,16 @@ fn the_tip_keys_have_no_path_to_sit_on() {
     }
 }
 
+/// Text, formulas and rows carry alpha in `color=`, so none accepts `opacity=`.
+#[test]
+fn words_use_color_alpha_instead_of_opacity() {
+    for src in lines("opacity=0.5") {
+        let said = message(&src);
+        assert!(said.contains("opacity"), "`{src}` 该点出这个键：{said}");
+        assert!(said.contains("color="), "要给出可用的写法：{said}");
+    }
+}
+
 /// 值与键两样都错时只说一句：值那一句已经说了错在哪儿。
 #[test]
 fn a_key_that_complains_about_its_value_is_not_named_twice() {
