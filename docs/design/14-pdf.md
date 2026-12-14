@@ -248,8 +248,8 @@ SMask。两张坡的灰度相乘，与 SVG 里 `<g mask>` 套一个自带 alpha 
 3. 字体表、`ToUnicode`、文字与 `text_length`、缺字错误。
 4. `Shade`、`Radial`、虚线、`double`。
 5. `hxs --pdf` 与 `-o *.pdf`；金样 `tests/golden/pdf/minimal.pdf`、`shades.pdf` 与 `patterns.pdf`。
-6. `Fade`（含 `shadow` 的副本）、`Ball`、渐变两端 alpha、`Style.fading`，都走 Luminosity
-   的 SMask；五种 `Pattern` 写成 Tiling Pattern。
+6. `Fade`（含 `shadow` 的副本）、渐变两端 alpha、`Style.fading` 走 Luminosity 的 SMask，
+   `Ball` 写成五停点的径向坡；五种 `Pattern` 写成 Tiling Pattern。
 7. 字体按页用到的字子集化：`subsetter 0.2`，`default-features = false`。`minimal.pdf` 从
    114 KB 降到几 KB；TTC 仍只取 index 0。
 8. `fading=` 与填充自带的坡同用时，用一张隔离的组把两张 SMask 相乘；

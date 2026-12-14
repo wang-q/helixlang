@@ -794,7 +794,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 **`shadeangle=` 转的是渐变，不是形状。** 零度从上沿走到下沿，`90` 从左沿走到右沿，`45` 从
 左上角走到右下角；角度是按形状自己的框算的，所以宽高不等的框上斜着的渐变会被拉伸，
 TikZ 的 `shading angle` 也把渐变铺满外接矩形，两边的变形一样（`pgfmanual-en-tikz-actions.tex:988`）。
-它只跟直坡一起写：`fill=` 是平涂、没写，或者 `shading=` 是径向的时候都报错，这几种都没有
+它只跟直坡一起写：`fill=` 是平涂、没写，或者 `shading=` 是径向或球面的时候都报错，这几种都没有
 方向可转。
 
 **`fading=` 淡的是这一句自己的墨。** 写 `fading=south` 之后，这句画的填充与描边一起往下淡：
@@ -2749,9 +2749,10 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
   换成点乘 `72 / 2.54 / 60`；纵坐标不取负，PDF 与 IR 都是 y 向上。弧、曲线、虚线、箭头都从
   `geom` 与 `tips` 取，不再另写一份几何。字体按本页用到的字形裁成子集嵌入，字形按子集里的 ID
   命名并附 `ToUnicode`；不同字符共用字形时，保留各自的字符映射，并用 `ActualText` 保存有歧义段的原文，
-  所以书里的字仍能选中、搜索；`Fade`、`Ball`、`Style.fading` 与两端 alpha 不同的渐变都写成
-  Luminosity 的 SMask，`shadow` 的影子走 `Fade` 这一条；填充自带坡又带 `fading=` 时，两张
-  SMask 借一张隔离的组相乘。`Pattern` 写成 Tiling Pattern：五种瓦片
+  所以书里的字仍能选中、搜索；`Fade`、`Style.fading` 与两端 alpha 不同的渐变都写成
+  Luminosity 的 SMask，`shadow` 的影子走 `Fade` 这一条；`Ball` 是五停点的彩色径向坡，透明度
+  走 `/ca`，不戴 SMask；填充自带坡又带 `fading=` 时，两张 SMask 借一张隔离的组相乘。
+  `Pattern` 写成 Tiling Pattern：五种瓦片
   直接用 `Tile` 的尺寸，自带底色的两种连底色一起画，瓦片挂在图的原点上，不随 `rotate=` 转。
   `tools/svg2pdf.py` 仍是把 SVG 印成页的那条路，给只有 SVG 的输入用。
 
@@ -2793,9 +2794,9 @@ SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给
 普通图元的填充仍用 `fill-rule`，两者不互相替代。裁切区域只读路径几何，不把箭头轮廓加入窗口。
 颜色按 `#rrggbb` 或带透明度的 `#rrggbbaa` 写出；`Fade` 的末端另写 `stop-opacity="0"`。
 
-`<mask>` 里只有一条 `<rect>`，填的是一条白到黑的渐变：淡出是它唯一一处用法，白留黑走（SVG
-读 mask 的亮度，除非另说）。坐标系用 `userSpaceOnUse`，因为坡要按那句的墨盒铺，而这个盒子
-在写出端量得出（`item_bounds`）。直的四个方向填 `<linearGradient>`；
+`<mask>` 里只有一条 `<rect>`，填的是一条灰度渐变（直坡与圆由白到黑，环由黑到白再到黑）：
+淡出是它唯一一处用法，白留黑走（SVG 读 mask 的亮度，除非另说）。坐标系用 `userSpaceOnUse`，
+因为坡要按那句的墨盒铺，而这个盒子在写出端量得出（`item_bounds`）。直的四个方向填 `<linearGradient>`；
 径向的那几支填 `<radialGradient>`，写在自己的单位圆里（`r="1"`），再用 `gradientTransform`
 把那个圆换成框的两条半轴——SVG 的径向渐变只有圆，椭圆只能这样给。
 
@@ -2879,8 +2880,9 @@ IR 是唯一的契约，任何渲染端都只认 `Item`。集成时只需要守�
 掩膜，要么明说画不了。它与填充分开，原因是描边与图案也在这层坡下面（§2.3「`fading=`」）。
 
 `Style` 里 `fill` / `stroke` 都是 `Option`；`Item::Path` 的各个 `Subpath.closed` 只描述各自是否收口。
-描边按各段的 `closed` 决定是否补最后一段；填充的闭合规则见 §10.3。`fill` 是 `Paint`：平涂、两色渐变，
-或一块瓦片（`Paint::Pattern`，带 `Tile` 与那道墨的颜色，§2.3「图案」）。瓦片的形是写出端
+描边按各段的 `closed` 决定是否补最后一段；填充的闭合规则见 §10.3。`fill` 是 `Paint`：平涂、
+两色渐变（直坡或径向）、五停点的 `Ball`、淡到边上的 `Fade`（影子用它），或一块瓦片
+（`Paint::Pattern`，带 `Tile` 与那道墨的颜色，§2.3「图案」）。瓦片的形是写出端
 的事，与尖的形一样，IR 只给名字（§10.2）。消费方遇到 `MathPart::Path` 要么画，要么明说
 画不了，不许留白。
 
