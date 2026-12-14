@@ -1385,7 +1385,7 @@ pub enum MathPart {
         /// Colour.
         color: Rgba,
     },
-    /// An outline: radicals and stretchy delimiters.
+    /// A filled or stroked outline, such as an overbrace.
     Path {
         /// Contours, in the formula's frame.
         cmds: Vec<PathCmd>,
