@@ -2695,7 +2695,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 - **PDF**（`src/pdf.rs`）：与 SVG 读同一份 IR，页面就是图的包围盒。一逻辑像素是 1/60 cm，
   换成点乘 `72 / 2.54 / 60`；纵坐标不取负，PDF 与 IR 都是 y 向上。弧、曲线、虚线、箭头都从
   `geom` 与 `tips` 取，不再另写一份几何。字体按本页用到的字形裁成子集嵌入，字形按子集里的 ID
-  命名并附 `ToUnicode`，
+  命名并附 `ToUnicode`；不同字符共用字形时，保留各自的字符映射，并用 `ActualText` 保存有歧义段的原文，
   所以书里的字仍能选中、搜索；`Fade`、`Ball`、`Style.fading` 与两端 alpha 不同的渐变都写成
   Luminosity 的 SMask，`shadow` 的影子走 `Fade` 这一条；填充自带坡又带 `fading=` 时，两张
   SMask 借一张隔离的组相乘。`Pattern` 写成 Tiling Pattern：五种瓦片

@@ -130,6 +130,8 @@ BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
 - `size <= 0` 的文字与公式不画，也不收集字体或检查缺字（`src/svg.rs` 与 `src/pdf.rs` 的写出分支）。
 
 缺字在写流之前查完，`Font::measured(ch)` 为假就报错。Mono 只认 ASCII。
+不同字符可以共用一个字形，字符到字形的映射全部保留；`ToUnicode` 为每个字形选一个字符，
+有歧义的文字段或数学字形另写 `ActualText`，供复制与搜索使用。
 
 ## 填充
 

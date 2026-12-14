@@ -27,7 +27,7 @@ use pdf_writer::types::{
     CidFontType, ColorSpaceOperand, FontFlags, FunctionShadingType, LineCapStyle,
     LineJoinStyle, MaskType, PaintType, SystemInfo, TilingType, UnicodeCmap,
 };
-use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str};
+use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str, TextStr};
 use subsetter::GlyphRemapper;
 
 use crate::font::{Cut, Face, Font};
@@ -183,6 +183,8 @@ struct Entry {
     courier: Option<&'static str>,
     /// Glyph ID to the character it stands for, in ID order.
     chars: BTreeMap<u16, char>,
+    /// All source characters, including aliases sharing a glyph.
+    glyphs: BTreeMap<char, u16>,
     /// Character to its CID in the subset font, filled in `write`.
     cids: BTreeMap<char, u16>,
     /// The word an error names this face by.
@@ -276,6 +278,7 @@ impl Fonts {
                 font,
                 courier,
                 chars: BTreeMap::new(),
+                glyphs: BTreeMap::new(),
                 cids: BTreeMap::new(),
                 label: label.clone(),
             });
@@ -305,6 +308,7 @@ impl Fonts {
                         )
                     })?;
                 entry.chars.insert(gid, ch);
+                entry.glyphs.insert(ch, gid);
             }
         }
         Ok(())
@@ -330,6 +334,7 @@ impl Fonts {
                 font,
                 courier: None,
                 chars: BTreeMap::new(),
+                glyphs: BTreeMap::new(),
                 cids: BTreeMap::new(),
                 label: format!("数学字体 `{face_name}`"),
             });
@@ -349,6 +354,7 @@ impl Fonts {
                 )
             })?;
         entry.chars.insert(gid, ch);
+        entry.glyphs.insert(ch, gid);
         Ok(())
     }
 
@@ -473,13 +479,18 @@ impl Fonts {
                             self.entries[index].label
                         )
                     })?;
-                    cids.insert(*ch, new);
                     let advance =
                         (self.entries[index].font.advance(*ch) * 1000.0).round();
                     widths.consecutive(new, [advance]);
                 }
             }
             cid_dict.finish();
+            for (ch, gid) in &self.entries[index].glyphs {
+                let new = remapper.get(*gid).ok_or_else(|| {
+                    format!("PDF 写出端：{}裁字体时丢了字形", self.entries[index].label)
+                })?;
+                cids.insert(*ch, new);
+            }
 
             let mut cmap = UnicodeCmap::new(
                 Name(b"Helix-UTF16"),
@@ -1605,8 +1616,16 @@ impl Ctx<'_> {
         if glyphs.is_empty() {
             return Ok(());
         }
+        let replacement = text.chars().any(|ch| needs_actual_text(entry, ch));
         self.alpha(colour.a, 1.0)?;
         self.fill_colour(colour)?;
+        if replacement {
+            let mut mark = self
+                .content
+                .begin_marked_content_with_properties(Name(b"Span"));
+            mark.properties().actual_text(TextStr(text));
+            mark.finish();
+        }
         self.content.begin_text();
         self.content.set_font(Name(entry.name.as_bytes()), size);
         self.content.set_text_matrix(matrix);
@@ -1624,6 +1643,9 @@ impl Ctx<'_> {
             self.content.set_char_spacing(0.0);
         }
         self.content.end_text();
+        if replacement {
+            self.content.end_marked_content();
+        }
         Ok(())
     }
 
@@ -1662,9 +1684,17 @@ impl Ctx<'_> {
                     let cid = entry.cids.get(ch).copied().ok_or_else(|| {
                         format!("PDF 写出端的数学字体 `{face}` 里没有字符 `{ch}`")
                     })?;
+                    let replacement = needs_actual_text(entry, *ch);
                     let (x, y) = self.xy(P::new(left + at.x, pos.y + at.y))?;
                     self.alpha(color.a, 1.0)?;
                     self.fill_colour(*color)?;
+                    if replacement {
+                        let mut mark = self
+                            .content
+                            .begin_marked_content_with_properties(Name(b"Span"));
+                        mark.properties().actual_text(TextStr(&ch.to_string()));
+                        mark.finish();
+                    }
                     self.content.begin_text();
                     self.content
                         .set_font(Name(entry.name.as_bytes()), *glyph_size);
@@ -1672,6 +1702,9 @@ impl Ctx<'_> {
                     let cid_bytes = cid.to_be_bytes();
                     self.content.show(Str(&cid_bytes));
                     self.content.end_text();
+                    if replacement {
+                        self.content.end_marked_content();
+                    }
                 }
                 MathPart::Rule {
                     at,
@@ -2178,6 +2211,13 @@ fn font_width(entry: &Entry, text: &str, size: f32) -> f32 {
     } else {
         text.chars().map(|ch| entry.font.advance(ch)).sum::<f32>() * size
     }
+}
+
+fn needs_actual_text(entry: &Entry, ch: char) -> bool {
+    entry
+        .glyphs
+        .get(&ch)
+        .is_some_and(|gid| entry.chars.get(gid) != Some(&ch))
 }
 
 fn glyph_bytes(entry: &Entry, text: &str) -> Result<Vec<u8>, String> {

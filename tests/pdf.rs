@@ -542,3 +542,53 @@ fn zero_size_ir_text_does_not_require_missing_glyphs() {
     *size = 0.0;
     pdf::to_pdf(&fig).expect("零字号不应收集字体或检查缺字");
 }
+
+/// Give A and B the same glyph using a small replacement Unicode cmap.
+fn font_with_aliased_characters() -> Font {
+    let mut bytes = fs::read("assets/fonts/NotoSansSC-ascii.ttf").unwrap();
+    let gid = ttf_parser::Face::parse(&bytes, 0)
+        .unwrap()
+        .glyph_index('A')
+        .unwrap()
+        .0;
+    let tables = u16::from_be_bytes(bytes[4..6].try_into().unwrap()) as usize;
+    let record = (0..tables)
+        .map(|i| 12 + i * 16)
+        .find(|at| &bytes[*at..*at + 4] == b"cmap")
+        .unwrap();
+    let offset = bytes.len() as u32;
+    let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 10, 0, 0, 0, 12];
+    cmap.extend_from_slice(&12u16.to_be_bytes());
+    cmap.extend_from_slice(&0u16.to_be_bytes());
+    cmap.extend_from_slice(&40u32.to_be_bytes());
+    cmap.extend_from_slice(&0u32.to_be_bytes());
+    cmap.extend_from_slice(&2u32.to_be_bytes());
+    for ch in ['A', 'B'] {
+        cmap.extend_from_slice(&(ch as u32).to_be_bytes());
+        cmap.extend_from_slice(&(ch as u32).to_be_bytes());
+        cmap.extend_from_slice(&u32::from(gid).to_be_bytes());
+    }
+    bytes[record + 8..record + 12].copy_from_slice(&offset.to_be_bytes());
+    bytes[record + 12..record + 16].copy_from_slice(&(cmap.len() as u32).to_be_bytes());
+    bytes.extend(cmap);
+    Font::from_bytes(&bytes).unwrap()
+}
+
+#[test]
+fn characters_sharing_a_glyph_remain_drawable_and_distinct_text() {
+    let font = font_with_aliased_characters();
+    assert!(font.measured('A') && font.measured('B'));
+    for (source, replacement) in [
+        (r#"text (0,0) "AB";"#, "AB"),
+        (r#"text (0,0) "A"; text (20,0) "B";"#, "A"),
+    ] {
+        let fig = compile_with_font(source, &Vars::new(), &font).unwrap();
+        let out = pdf::to_pdf(&fig).expect("共用字形的两个字符都应可写出");
+        let text = String::from_utf8_lossy(&out);
+        assert!(
+            text.contains(&format!("/ActualText ({replacement})")),
+            "原字符需要保留为替换文本"
+        );
+        assert!(text.contains("BDC") && text.contains("EMC"));
+    }
+}
