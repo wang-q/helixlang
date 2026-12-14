@@ -17,6 +17,7 @@
 //!   that is *mostly* numbers and then has `n/a` is an error, not a text column:
 //!   falling back to text would move the failure twenty lines away, to the first
 //!   `$( $t:depth * 2 )` that meets a string.
+//!   A nonzero literal too small for `f64` is also an error rather than zero.
 //! * **No scaling, no fitting.** Imported numbers have no unit; the place they
 //!   are used determines their meaning. Mapping `0..3.0 kb` onto `80..600 px`
 //!   is the caller's business, not part of table import.
@@ -160,6 +161,13 @@ pub fn read(text: &str) -> Result<Table, TableError> {
         let mut kind: Option<(Kind, u32)> = None;
         for (line, cells) in &body {
             let cell = cells[i];
+            if underflow(cell) {
+                return Err(TableError::at(
+                    *line,
+                    cell_col(cells, i),
+                    format!("`{name}` 的数值 `{cell}` 太小，不能表示为非零数"),
+                ));
+            }
             let this = if number(cell).is_some() {
                 Kind::Number
             } else {
@@ -217,6 +225,16 @@ pub fn read(text: &str) -> Result<Table, TableError> {
 fn number(cell: &str) -> Option<f64> {
     let value: f64 = cell.trim().parse().ok()?;
     value.is_finite().then_some(value)
+}
+
+/// Whether a nonzero numeric literal rounded to zero in the table's f64 type.
+fn underflow(cell: &str) -> bool {
+    let cell = cell.trim();
+    cell.parse::<f64>() == Ok(0.0)
+        && cell
+            .split(['e', 'E'])
+            .next()
+            .is_some_and(|mantissa| mantissa.bytes().any(|b| matches!(b, b'1'..=b'9')))
 }
 
 /// A column name that can be written as `$table:name`.
@@ -332,5 +350,26 @@ mod tests {
     fn a_column_of_blanks_is_a_column_of_empty_words() {
         let table = read("a\tb\n1\t\n2\t\n").expect("应该读得出来");
         assert_eq!(rows(&table)[0]["b"], Var::Text(String::new()));
+    }
+}
+
+#[cfg(test)]
+mod underflow_regression {
+    use super::*;
+    #[test]
+    fn tiny_nonzero_numbers_are_not_silently_read_as_zero() {
+        for value in ["1e-400", "-1e-9999"] {
+            let error =
+                read(&format!("value\n{value}\n")).expect_err("非零值不能变成零");
+            assert_eq!((error.line, error.col), (2, 1));
+            assert!(error.msg.contains("太小"), "{error}");
+            assert!(error.msg.contains(value), "{error}");
+        }
+        let table = read("value\n-0\n0e-9999\n").expect("字面零有效");
+        let Var::Records(rows) = table.rows else {
+            panic!("records");
+        };
+        assert_eq!(rows[0]["value"], Var::Num(-0.0));
+        assert_eq!(rows[1]["value"], Var::Num(0.0));
     }
 }
