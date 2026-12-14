@@ -213,6 +213,17 @@ fn take_is_one_of_four_words() {
     assert!(message.contains("`above`"), "{message}");
 }
 
+/// A compound direction is not a fifth spelling for `take=`.
+#[test]
+fn take_rejects_compound_directions() {
+    let message = err(&format!("{TRIANGLE}meet (d) (e) take=above left name=c;"));
+    assert!(
+        message.contains("`meet` 上的键只有 `take=` 与 `name=`"),
+        "{message}"
+    );
+    assert!(message.contains("`left`"), "{message}");
+}
+
 // ---------------------------------------------------------------------------
 // A rim and a stroke.
 //
