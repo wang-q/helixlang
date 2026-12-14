@@ -2,7 +2,7 @@
 
 截至 2026-12-14。文档与代码一致性审核继续进行。
 
-本轮统一 `hxs` 输出格式与文件扩展名的校验：HTML/SVG 错配时报错，命令行规范与 skill 内规范已同步。
-`cargo fmt`、`cargo test`、`cargo clippy --all-targets`、skill 自检及规范漂移检查均通过。
+本轮补齐 `calc.rs` 的算式函数清单，并改正几处暗示仓库内有屏幕渲染器的源码说明。
+`cargo fmt`、`cargo test`、`cargo clippy --all-targets` 与 skill 规范漂移检查均通过。
 
-下一轮继续逐项核对主规范的语法与诊断；教程 PNG 的视觉核验需在有浏览器的环境进行。全仓审核尚未完成。
+下一轮继续核对规范中的语法与诊断；全仓审核尚未完成。教程 PNG 的视觉核验需在有浏览器的环境进行。

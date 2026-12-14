@@ -1,5 +1,5 @@
 //! 算式：`let` 与 `$( … )` 里的 `+ - * / min max clamp abs round floor ceil`，
-//! 以及 `sin cos tan atan2 sqrt`。
+//! 以及 `sin cos tan atan2 sqrt ln log10 exp width`。
 //!
 //! 这门语言仍然是数据。算式**在解析前**就折成一个数：`$( 62 + 20 )` 到了语法树里
 //! 只有 `82`，到了 IR 里还是 `82`，SVG 里也是 `82`。所以三道代价都不存在——

@@ -69,7 +69,7 @@ pub fn to_svg(fig: &Figure) -> String {
 }
 
 /// Writes a figure into a page whose background is the palette's `bg`, so the
-/// preview shows the same light-on-dark contrast the renderer will.
+/// browser preview uses the figure's background colour.
 pub fn to_html(fig: &Figure, title: &str) -> String {
     let svg = to_svg(fig);
     let bg = crate::palette::get("bg")
@@ -391,8 +391,7 @@ fn write_ink(
             };
             // A turned run is turned here, where the y axis flips: a
             // counter-clockwise angle in the figure is a clockwise one in SVG,
-            // and the pivot is the middle of the run's own box — the same pivot
-            // the renderer uses, so a preview and the screen agree.
+            // around the middle of the run's own box as specified by the IR.
             let turn = if *rotate == 0.0 {
                 String::new()
             } else {

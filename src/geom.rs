@@ -1,9 +1,9 @@
 //! Backend-neutral geometry for one path.
 //!
 //! An [`Item`] is the data; a [`Path`] is a derived view of it: segments, length,
-//! and a point with a tangent at any fraction of the arc. The SVG writer, the
-//! screen renderer and the PDF writer all take their points and
-//! directions from here instead of interpreting arcs and curves themselves.
+//! and a point with a tangent at any fraction of the arc. The SVG and PDF
+//! writers, and any other IR consumer, can use these points and directions
+//! instead of interpreting arcs and curves themselves.
 //!
 //! Everything is in source coordinates — y up, like the IR. A consumer that
 //! flips the axis does so at its own output boundary (`svg.rs` for SVG);
@@ -194,8 +194,8 @@ pub fn resolve(item: &Item) -> Option<Path> {
         Item::Rect {
             min, max, radius, ..
         } => {
-            // Same clamping and same walk as the renderer's `rect_points`, so
-            // the two agree on every segment and on `t = 0`.
+            // The path uses the rounded rectangle's clamping and corner order,
+            // so every segment and `t = 0` agree with the drawn shape.
             let r = radius
                 .min((max.x - min.x).abs() * 0.5)
                 .min((max.y - min.y).abs() * 0.5);
