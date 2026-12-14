@@ -2299,7 +2299,10 @@ impl Var {
     /// after parsing, so the longer spelling costs the drawing nothing.
     fn literal(&self, vars: &Vars) -> Result<String, String> {
         match self {
-            Var::Num(n) => Ok(exact(*n)),
+            Var::Num(n) => exact(*n),
+            Var::Point(x, y) if !x.is_finite() || !y.is_finite() => {
+                Err("坐标必须是有限数".to_string())
+            }
             Var::Point(x, y) => Ok(format!(
                 "({}, {})",
                 number(f64::from(*x)),
@@ -2307,6 +2310,11 @@ impl Var {
             )),
             Var::Text(text) => quoted(&interpolate(text, vars)?),
             Var::Word(word) => bare(word),
+            Var::Polyline(points)
+                if points.iter().any(|(x, y)| !x.is_finite() || !y.is_finite()) =>
+            {
+                Err("折线坐标必须是有限数".to_string())
+            }
             Var::Polyline(points) => Ok(points
                 .iter()
                 .map(|(x, y)| {
@@ -2451,14 +2459,14 @@ fn quoted(text: &str) -> Result<String, String> {
 /// keeps six places, which is enough for a length and no use at all to a number
 /// that is about to be rounded to two: `0.045` sits on one side of that tie or
 /// the other depending on the bits past the sixth place.
-fn exact(n: f64) -> String {
+fn exact(n: f64) -> Result<String, String> {
     if !n.is_finite() {
-        return "0".to_string();
+        return Err("数值必须是有限数".to_string());
     }
     // `Display` for `f64` prints the shortest round-tripping decimal and never
     // an exponent, which is exactly what the lexer reads.
     let text = format!("{n}");
-    if text == "-0" { "0".to_string() } else { text }
+    Ok(if text == "-0" { "0".to_string() } else { text })
 }
 
 /// A length as the DSL writes it: plain decimal, no exponent, six places.
@@ -2734,12 +2742,17 @@ pub fn interpolate(text: &str, vars: &Vars) -> Result<String, String> {
             return Err(format!("里的 `{{{name}}}` 不是一个变量名"));
         }
         match vars.get(name) {
-            Some(Var::Num(n)) => out.push_str(&match spec {
-                Some(Spec::Form(form)) => printed(*n, form),
-                Some(Spec::Fixed(digits)) => placed(*n, digits),
-                Some(Spec::Digits(digits)) => spell(*n, digits),
-                None => spell(*n, 2),
-            }),
+            Some(Var::Num(n)) => {
+                if !n.is_finite() {
+                    return Err(format!("里的 `{{{name}}}` 必须是有限数"));
+                }
+                out.push_str(&match spec {
+                    Some(Spec::Form(form)) => printed(*n, form),
+                    Some(Spec::Fixed(digits)) => placed(*n, digits),
+                    Some(Spec::Digits(digits)) => spell(*n, digits),
+                    None => spell(*n, 2),
+                });
+            }
             Some(Var::Text(text)) | Some(Var::Word(text)) => out.push_str(text),
             Some(_) => {
                 return Err(format!(
@@ -2814,8 +2827,8 @@ mod tests {
 
     #[test]
     fn a_number_that_is_not_a_number_prints_nothing_useful() {
-        assert_eq!(exact(f64::INFINITY), "0");
-        assert_eq!(exact(f64::NAN), "0");
+        assert!(exact(f64::INFINITY).is_err());
+        assert!(exact(f64::NAN).is_err());
     }
 
     #[test]

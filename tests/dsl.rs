@@ -2285,3 +2285,41 @@ fn sorting_preserves_input_order_for_signed_zero_ties() {
         other => panic!("没有排序结果：{other:?}"),
     }
 }
+
+#[test]
+fn nonfinite_caller_values_are_not_silently_replaced_by_zero() {
+    use helixlang::{Var, Vars};
+    for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        for (source, bad) in [
+            ("circle ($value,0) r=1;", Var::Num(value)),
+            ("circle $value r=1;", Var::Point(value as f32, 0.0)),
+            (
+                "line $value;",
+                Var::Polyline(vec![(0.0, 0.0), (value as f32, 1.0)]),
+            ),
+            ("circle ($value,0) r=1;", Var::Nums(vec![value as f32])),
+            (
+                "circle ($value:n,0) r=1;",
+                Var::Record([("n".into(), Var::Num(value))].into_iter().collect()),
+            ),
+        ] {
+            let vars: Vars = [("value".into(), bad)].into_iter().collect();
+            let diagnostics = helixlang::compile_with(source, &vars).unwrap_err();
+            assert!(
+                diagnostics.iter().any(|d| d.msg.contains("有限")),
+                "{source}: {diagnostics:?}"
+            );
+            assert!(helixlang::compile_with("circle (0,0) r=1;", &vars).is_ok());
+        }
+        for template in ["{value}", "{value:.2}", "{value:sci}"] {
+            let vars: Vars = [
+                ("value".into(), Var::Num(value)),
+                ("label".into(), Var::Text(template.into())),
+            ]
+            .into_iter()
+            .collect();
+            assert!(helixlang::compile_with("text (0,0) $label;", &vars).is_err());
+            assert!(helixlang::vars::interpolate(template, &vars).is_err());
+        }
+    }
+}
