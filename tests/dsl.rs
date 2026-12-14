@@ -2497,3 +2497,14 @@ fn rounded_negative_zero_is_written_as_the_zero_coordinate() {
     assert!(output.contains("cx=\"0\""), "{output}");
     assert!(!output.contains("cx=\"-0\""), "{output}");
 }
+
+#[test]
+fn a_run_definition_cannot_hide_one_iteration_overflow_inside_min() {
+    let source =
+        "let values = min(100000000000000000000000000000000000000 * $i * $i, 1) for 3;";
+    let diagnostics = helixlang::compile(source).expect_err("某次迭代溢出必须拒绝整列");
+    assert!(
+        diagnostics.iter().any(|diag| diag.msg.contains("有限")),
+        "{diagnostics:?}"
+    );
+}
