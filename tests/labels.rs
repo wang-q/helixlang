@@ -167,6 +167,35 @@ fn a_corner_word_and_45_are_two_places_on_a_box() {
     assert_eq!(c.y, r.y, "两个都在顶边的高度上");
 }
 
+#[test]
+fn a_rotated_shape_keeps_its_labels_upright_and_absolute_uses_the_page() {
+    let turned =
+        ok("rect (100,100) size=(80,40) rotate=90 label=east:\"local\" stroke=none;");
+    let absolute = ok(
+        "rect (100,100) size=(80,40) rotate=90 label=[absolute]east:\"page\" stroke=none;",
+    );
+    let label = |figure: &helixlang::Figure, name: &str| {
+        figure
+            .items
+            .iter()
+            .find_map(|item| match item {
+                Item::Text {
+                    pos, text, rotate, ..
+                } if text == name => Some((*pos, *rotate)),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("缺标注 {name}"))
+    };
+    let (local_pos, local_turn) = label(&turned, "local");
+    let (page_pos, page_turn) = label(&absolute, "page");
+    assert_eq!(local_turn, 0.0, "形状自身的 rotate 不转标注文字");
+    assert_eq!(page_turn, 0.0, "absolute 也保持文字正立");
+    assert_ne!(
+        local_pos, page_pos,
+        "absolute 把 east 从形状方向换成纸面方向"
+    );
+}
+
 /// `labeldistance=` 在框与字之间再插一段；负数是往里挪。
 #[test]
 fn label_distance_is_added_between_the_two() {
