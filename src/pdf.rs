@@ -48,6 +48,12 @@ const PT: f32 = 72.0 / 2.54 / 60.0;
 /// The page is exactly the picture's box, and every item is drawn on it in the
 /// order it appears in the IR.
 pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String> {
+    if !figure.bounds.min.is_finite()
+        || !figure.bounds.max.is_finite()
+        || figure.items.iter().any(|item| !pdf_values_are_finite(item))
+    {
+        return Err("PDF 写出端：图元或包围盒包含非有限数".to_string());
+    }
     let (width, height) = figure.size();
     if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
         return Err("PDF 写出端：图的宽高必须是正数".to_string());
@@ -2199,6 +2205,71 @@ fn style_of(item: &Item) -> Option<&Style> {
         Item::Point { style, .. } => Some(style),
         _ => None,
     }
+}
+
+fn pdf_values_are_finite(item: &Item) -> bool {
+    if !item.geometry_is_finite()
+        || item
+            .style()
+            .is_some_and(|style| !style_values_are_finite(style))
+    {
+        return false;
+    }
+    match item {
+        Item::Text { color, .. } | Item::Math { color, .. }
+            if !rgba_is_finite(*color) =>
+        {
+            false
+        }
+        Item::Math { parts, .. } => parts.iter().all(|part| match part {
+            MathPart::Glyph { color, .. }
+            | MathPart::Rule { color, .. }
+            | MathPart::Rect { color, .. }
+            | MathPart::Path { color, .. } => rgba_is_finite(*color),
+        }),
+        Item::Clip { region, items } => {
+            pdf_values_are_finite(region) && items.iter().all(pdf_values_are_finite)
+        }
+        _ => true,
+    }
+}
+
+fn style_values_are_finite(style: &Style) -> bool {
+    style.stroke.is_none_or(rgba_is_finite)
+        && style.double.is_none_or(rgba_is_finite)
+        && style.fill.as_ref().is_none_or(paint_values_are_finite)
+        && style.fading.is_none_or(|fade| match fade {
+            Fading::Side { angle, .. } => angle.is_finite(),
+            Fading::Circle { solid } | Fading::Ring { solid } => solid.is_finite(),
+        })
+        && style.heads.start.iter().chain(&style.heads.end).all(|tip| {
+            tip.ink.is_none_or(rgba_is_finite)
+                && match tip.fill {
+                    TipFill::Colour(color) => rgba_is_finite(color),
+                    TipFill::Open | TipFill::Ink | TipFill::Path => true,
+                }
+        })
+}
+
+fn paint_values_are_finite(paint: &Paint) -> bool {
+    match paint {
+        Paint::Solid(color)
+        | Paint::Ball(color)
+        | Paint::Fade(color)
+        | Paint::Pattern { color, .. } => rgba_is_finite(*color),
+        Paint::Shade { top, bottom, angle } => {
+            rgba_is_finite(*top) && rgba_is_finite(*bottom) && angle.is_finite()
+        }
+        Paint::Radial { center, edge } => {
+            rgba_is_finite(*center) && rgba_is_finite(*edge)
+        }
+    }
+}
+
+fn rgba_is_finite(color: Rgba) -> bool {
+    [color.r, color.g, color.b, color.a]
+        .into_iter()
+        .all(f32::is_finite)
 }
 
 fn span(x: f32, width: f32, anchor: Anchor) -> (f32, f32) {

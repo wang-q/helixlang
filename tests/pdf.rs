@@ -9,8 +9,8 @@ use std::fs;
 
 use helixlang::ir::Item;
 use helixlang::{
-    Anchor, Bounds, Cut, Face, Figure, Font, P, Rgba, Vars, compile, compile_with_font,
-    pdf,
+    Anchor, Bounds, Cut, Face, Figure, Font, P, Paint, Rgba, Style, Vars, compile,
+    compile_with_font, pdf,
 };
 
 const PT: f32 = 72.0 / 2.54 / 60.0;
@@ -301,7 +301,33 @@ fn a_non_finite_font_size_is_rejected_even_when_it_is_nonpositive() {
         ..Figure::default()
     };
     let error = pdf::to_pdf(&figure).unwrap_err();
-    assert!(error.contains("字号必须是有限数"), "{error}");
+    assert!(error.contains("图元或包围盒包含非有限数"), "{error}");
+}
+
+#[test]
+fn a_non_finite_gradient_alpha_is_rejected() {
+    let figure = Figure {
+        bounds: Bounds {
+            min: P::new(0.0, 0.0),
+            max: P::new(10.0, 10.0),
+        },
+        items: vec![Item::Rect {
+            min: P::new(0.0, 0.0),
+            max: P::new(10.0, 10.0),
+            radius: 0.0,
+            style: Style {
+                fill: Some(Paint::Shade {
+                    top: Rgba::rgb(1.0, 0.0, 0.0),
+                    bottom: Rgba::with_alpha(0.0, 0.0, 1.0, f32::NAN),
+                    angle: 0.0,
+                }),
+                ..Style::default()
+            },
+        }],
+        ..Figure::default()
+    };
+    let error = pdf::to_pdf(&figure).unwrap_err();
+    assert!(error.contains("非有限数"), "{error}");
 }
 
 #[test]
