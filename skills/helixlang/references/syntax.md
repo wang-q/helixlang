@@ -46,7 +46,7 @@
 | `bend` | `bend <起> <终> [angle=|out= in=] 键…;` | §2.2 |
 | `parabola` | `parabola <起> <终> [apex=|bendpos= height=] 键…;` | §2.2 |
 | `brace` | 区间括号：`amp=` 尖离弦多远（**必须 > 0**），尖朝起点到终点的左法向；从左向右时朝上，`mirror` 换到另一侧 | §2.2 |
-| `edges` | `edges <起> [公用键] { (<终>) 键…; … }` | §2.2 |
+| `edges` | `edges <起> [公用键] { (<终>) 键…; … }`，至少一臂 | §2.2 |
 | `arc` | `arc [center=] r= from= to= 键…;` | §2.2 |
 | `wedge` | `wedge center= inner= outer= from= to= 键…;` 环形扇区 | §2.2 |
 | `rect` | `rect <角> <角> 键…;` / `rect <点> size=(w,h) [anchor=]` / `rect fit <坐标>… [pad=]` | §2.2 |
@@ -59,11 +59,11 @@
 | `row` | `row <左端> 键… { "文" ; math "式" ; … }` 一段一行横排 | §2.2 |
 | `point` | `point <位置> name=<名> [dot] 键…;` 不可见坐标 | §2.2 |
 | `tree` | `tree <根> "Newick" depth=<n> 键…;` | §2.2 |
-| `group` | `group [at= rotate= scale= clip= name=] { … }` 作用域 + 变换 | §2.2 |
+| `group` | `group [style= at= rotate= scale= clip= name=] { … }` 作用域 + 变换 | §2.2 |
 | `paths` | `paths 键… { <形状>; … }` 几段子路径合成**一条**路径，只填/描一次 | §2.2 |
 | `style` | `style <名> = 键…;` 命名样式 | §2.2 |
-| `layer` | `layer <整数>;` 此后画在上/下摞 | §2.2 |
-| `spacing` | `spacing <n>[, <n>];` 相对摆放的默认距离（起始 60） | §2.2 |
+| `layer` | `layer <整数>;` 层号从 0 连续增加，每层须有图元（包括最后一层） | §2.2 |
+| `spacing` | `spacing <n>[, <n>];` 相对摆放的默认距离（起始为 `60, 60`，两轴各 60；单数在斜向按斜长量） | §2.2 |
 | `bbox` | `bbox <角> <角>;` 定纸，**只能一条**，不画东西 | §2.2 |
 | `trim` | `trim left=<x> [right=<x>];` 切纸的左右 | §2.2 |
 | `clip` | `clip (<名字>);` 管它**下面**的语句，只在顶层 | §2.2 |
