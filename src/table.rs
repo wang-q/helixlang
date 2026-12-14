@@ -358,6 +358,17 @@ mod tests {
     }
 
     #[test]
+    fn words_with_digits_and_nonfinite_names_are_still_text() {
+        let table = read("label\nP53\nH2O\nNaN marker\nInfinity\n")
+            .expect("普通文案不能被当作数值溢出");
+        let rows = rows(&table);
+        assert_eq!(rows[0]["label"], Var::Text("P53".into()));
+        assert_eq!(rows[1]["label"], Var::Text("H2O".into()));
+        assert_eq!(rows[2]["label"], Var::Text("NaN marker".into()));
+        assert_eq!(rows[3]["label"], Var::Text("Infinity".into()));
+    }
+
+    #[test]
     fn a_mark_and_windows_line_ends_do_not_become_part_of_the_first_name() {
         let table = read("\u{feff}pos\tdepth\r\n0\t1\r\n").expect("应该读得出来");
         assert_eq!(table.columns, ["pos", "depth"]);
