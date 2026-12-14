@@ -376,6 +376,44 @@ fn tree_shadows_are_drawn_per_branch_without_touching_labels() {
 }
 
 #[test]
+fn tree_opacity_and_fading_apply_to_branches_not_labels() {
+    let fig = helixlang::compile(
+        "tree (0, 0) \"(A:1,B:1);\" depth=100 color=hot opacity=0.4 fading=south;",
+    )
+    .expect("枝条样式有效");
+    let branches: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Line { style, .. } => Some(style),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(branches.len(), 3);
+    assert!(branches.iter().all(|style| style.fading.is_some()));
+    assert!(
+        branches
+            .iter()
+            .all(|style| (style.stroke.unwrap().a - 0.4).abs() < 1e-6)
+    );
+
+    let labels: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Text { color, .. } => Some(color),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(labels.len(), 2);
+    assert!(
+        labels
+            .iter()
+            .all(|color| **color == helixlang::palette::get("hot").unwrap())
+    );
+}
+
+#[test]
 fn tree_layout_distances_cannot_be_negative() {
     for key in ["gap", "depth"] {
         let source = if key == "gap" {
