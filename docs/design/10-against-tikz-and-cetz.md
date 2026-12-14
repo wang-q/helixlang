@@ -100,7 +100,7 @@
 | --- | --- | --- | --- |
 | 装饰器 | `\pgfdeclaredecoration` 加状态机，沿路径走（`modules/pgfmoduledecorations.code.tex:34`、`:69-90`） | decorations 库四种路径装饰与 brace（`ref/cetz-0.5.3/src/lib/decorations/path.typ:11-71`） | `zigzag`、`wave`、`brace` 三条具名，通用状态机没有（`DESIGN.md`） |
 | 图案 | patterns 两类与 `patterns.meta`（`basiclayer/pgfcorepatterns.code.tex:55`） | 没有 | 五块瓦片挂在图的原点上（`04-ink.md` 的「图案」） |
-| 渐变 | shadings 三类（`basiclayer/pgfcoreshade.code.tex:416`） | 用 Typst 的 gradient | `fill=上..下` 三种坡（`04-ink.md` 的「三种坡」） |
+| 渐变 | shadings 三类（`basiclayer/pgfcoreshade.code.tex:416`） | 用 Typst 的 gradient | 直坡用 `fill=上..下`，另有 `shading=radial` 与 `shading=ball`（`04-ink.md` 的「三种坡」） |
 | 淡出与蒙版 | fadings，灰度图当透明度（`basiclayer/pgfcoretransparency.code.tex:108`） | 没有 | `fading=` 罩在这句的墨上（`04-ink.md` 的「淡出」） |
 | 投影 | shadows 库（`frontendlayer/tikz/libraries/tikzlibraryshadows.code.tex:43`） | 没有 | 同一条路径的第二份（`04-ink.md` 的「影子」） |
 | 文字沿路径 | `text along path`（`pgfmanual-en-library-decorations.tex:1362`） | 没有 | 顺着路径写的字（`DESIGN.md`） |
@@ -138,7 +138,7 @@
 | 环节 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
 | 输入 | TeX 字符流；catcode 让路径语法内嵌，`label` 里的 `:` 在解析时单独当 active 字符（`frontendlayer/tikz/tikz.code.tex:690-695`） | Typst 函数调用，`canvas` 收一个代码块，先求值成 element（`ref/cetz-0.5.3/manual.typ:105`） | `.hxs` 文本，`src/parse.rs` 的递归下降（`HELIXLANG.md` §2） |
-| 中间状态 | 寄存器加 `/tikz` 键表；scope 结束由 TeX group 恢复，线宽与颜色另行显式存取（`basiclayer/pgfcorescopes.code.tex:48-65`） | 一个 `ctx` 字典：`length`、`prev`、`style`、`transform`、`nodes`、`groups`、`marks`（`ref/cetz-0.5.3/src/canvas.typ:43-71`） | `Compiler` 上的 `spacing` 与 `carry`，其余进 IR（`06-reference-and-open.md` 的「状态」） |
+| 中间状态 | 寄存器加 `/tikz` 键表；scope 结束由 TeX group 恢复，线宽与颜色另行显式存取（`basiclayer/pgfcorescopes.code.tex:48-65`） | 一个 `ctx` 字典：`length`、`prev`、`style`、`transform`、`nodes`、`groups`、`marks`（`ref/cetz-0.5.3/src/canvas.typ:43-71`） | `Parser` 保存 `spacing`；`Compiler` 保存 `carry`、名字与样式表，并把图元收集进 IR（`06-reference-and-open.md` 的「状态」） |
 | 坐标求值 | 解析期算成寄存器里的点，`(a -\| b)` 与 `(a.north)` 都是语法的一部分 | 值是字典或数组，`_resolve-system` 按键名或类型分派，自定义解析器先跑（`ref/cetz-0.5.3/src/coordinate.typ:283`、`src/draw/util.typ:45`） | 算子在 parser 里，`let` 只给数（`06-reference-and-open.md` 的「坐标」） |
 | 样式 | `pgfkeys` 键表，后写覆盖先写，`.style` 起名 | 三层字典逐键合并，`auto` 取父值，`none` 直接生效（`ref/cetz-0.5.3/src/styles.typ:203-220`、`:269-345`） | 编译期展开，次序固定（`06-reference-and-open.md` 的「样式」） |
 | 元素与组 | `\draw` 立刻写进当前 picture，收不回来；要取盒另建节点 | draw 返回闭包，canvas 统一收集、按 `z-index` 排序后写出（`ref/cetz-0.5.3/src/canvas.typ:100-206`） | 先收集成 IR 再写出（`06-reference-and-open.md` 的「元素与组」） |

@@ -45,8 +45,9 @@ TikZ 的状态在寄存器与全局键表里，scope 结束由 TeX group 恢复�
 （`ref/cetz-0.5.3/src/canvas.typ:43-71`）；`scope` 在它上面开一层，退出时只把 nodes 与
 shared-state 交回外层，样式与变换留在里面（`src/draw/grouping.typ:85-100`）。
 
-这里跨语句的量挂在 `Compiler` 上：`spacing` 在 parse 期定默认距离，`carry` 记上一条语句的
-末端与切向。两类都不进 IR（「`turn` 跨语句」）。
+这里的状态分在两个阶段：`Parser.spacing` 保存相对放置的默认距离，组内修改在组结束时恢复；
+`Compiler.carry` 保存上一条笔画语句的末端与切向，供下一条 `turn` 起始的 `line` 接续。编译器还
+收集名字、路径名、样式与图层，再把图元写入 IR。`spacing` 与 `carry` 都不进 IR（「`turn` 跨语句」）。
 
 ### 坐标：解析期成点，或是值
 
