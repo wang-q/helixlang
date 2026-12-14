@@ -230,6 +230,9 @@ impl Fonts {
             Item::Text {
                 text, face, cut, ..
             } => {
+                if text.is_empty() {
+                    return Ok(());
+                }
                 self.use_text(*face, *cut, text)?;
             }
             Item::Math { parts, .. } => {
@@ -1577,7 +1580,7 @@ impl Ctx<'_> {
             rotate,
             text_length,
         } = run;
-        if size <= 0.0 {
+        if size <= 0.0 || text.is_empty() {
             return Ok(());
         }
         if !size.is_finite() || !rotate.is_finite() {

@@ -127,7 +127,8 @@ BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
   空档，所以写 `(目标宽 - 自然宽) / (字数 - 1)`，与 SVG `lengthAdjust="spacing"` 的除数相同；单字
   没有空档，忽略。写完 `Tj` 把 `Tc` 归零。图里排版给出的 `text_length` 就是自然宽，这一项通常是 0；
   它管的是外部 IR 把 `text_length` 设成别的数。多个字符调整字距后，锚点定位与旋转中心都按目标宽度计算。
-- `size <= 0` 的文字与公式不画，也不收集字体或检查缺字（`src/svg.rs` 与 `src/pdf.rs` 的写出分支）。
+- 空文字不收集字体；`size <= 0` 的文字与公式也不画、不收集字体或检查缺字（`src/svg.rs` 与
+  `src/pdf.rs` 的写出分支）。
 
 缺字在写流之前查完，`Font::measured(ch)` 为假就报错。Mono 只认 ASCII。
 不同字符可以共用一个字形，字符到字形的映射全部保留；`ToUnicode` 为每个字形选一个字符，

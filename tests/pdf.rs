@@ -167,6 +167,33 @@ fn the_faces_a_page_used_are_inside_it() {
 }
 
 #[test]
+fn empty_text_does_not_create_a_font_subset() {
+    let figure = Figure {
+        bounds: Bounds {
+            min: P::new(0.0, 0.0),
+            max: P::new(20.0, 20.0),
+        },
+        items: vec![Item::Text {
+            pos: P::new(10.0, 10.0),
+            anchor: Anchor::West,
+            text: String::new(),
+            size: 12.0,
+            color: Rgba::rgb(0.0, 0.0, 0.0),
+            face: Face::Ui,
+            cut: Cut::Plain,
+            rotate: 0.0,
+            text_length: None,
+        }],
+        ..Figure::default()
+    };
+    let out = pdf::to_pdf(&figure).expect("空字串不应需要字体或字形");
+    let text = String::from_utf8_lossy(&out);
+    assert!(!text.contains("/Type0"), "空文字不应创建字体对象");
+    assert!(!text.contains("/FontFile"), "空文字不应嵌入字体");
+    assert!(!text.contains("/ToUnicode"), "空文字没有字符映射");
+}
+
+#[test]
 fn a_font_is_subset_to_the_glyphs_a_page_uses() {
     let bytes = fs::read("assets/fonts/NotoSansSC-ascii.ttf").expect("读测试字体");
     let font = Font::from_bytes(&bytes).expect("测试字体应当能读");
