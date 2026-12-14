@@ -241,6 +241,7 @@ $ python tools/svg2png.py figures/tree.hxs --engine resvg   # no browser
 ```
 
 Both export scripts reject duplicate output paths and paths that overwrite an input before rendering.
+Each exported file replaces its previous version only after rendering succeeds and produces a nonempty result; a failed export preserves the previous file.
 
 It finds the browser itself (Edge on Windows, Chrome or Chromium elsewhere; pass
 `--browser` if yours lives somewhere unusual).

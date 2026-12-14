@@ -27,6 +27,7 @@ from __future__ import annotations
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import shot
 
@@ -55,32 +56,33 @@ def print_page(html: Path, pdf: Path, exe: str | None = None) -> bool:
         sys.stderr.write("没找到浏览器：用 --browser 指定 chrome / msedge 的路径\n")
         return False
     pdf.parent.mkdir(parents=True, exist_ok=True)
-    # A PDF left by an earlier run would otherwise pass for this run's output.
-    pdf.unlink(missing_ok=True)
-    try:
-        done = subprocess.run(
-            [
-                exe,
-                "--headless=new",
-                "--disable-gpu",
-                "--no-pdf-header-footer",
-                "--virtual-time-budget=2000",
-                # Absolute: the browser writes the file from its own working
-                # directory, not from the one this script was started in.
-                f"--print-to-pdf={pdf.resolve()}",
-                html.resolve().as_uri(),
-            ],
-            capture_output=True,
-            text=True,
+    with TemporaryDirectory(prefix="hxs-export-", dir=pdf.parent) as directory:
+        rendered = Path(directory) / "image.pdf"
+        try:
+            done = subprocess.run(
+                [
+                    exe,
+                    "--headless=new",
+                    "--disable-gpu",
+                    "--no-pdf-header-footer",
+                    "--virtual-time-budget=2000",
+                    # Absolute: the browser writes the file from its own working
+                    # directory, not from the one this script was started in.
+                    f"--print-to-pdf={rendered.resolve()}",
+                    html.resolve().as_uri(),
+                ],
+                capture_output=True,
+                text=True,
+            )
+        except OSError as error:
+            sys.stderr.write(f"无法启动渲染程序 {exe}：{error}\n")
+            return False
+        if done.returncode == 0 and rendered.exists() and rendered.stat().st_size:
+            rendered.replace(pdf)
+            return True
+        tail = "\n".join(
+            line for line in (done.stderr or "").splitlines() if "gpu" not in line.lower()
         )
-    except OSError as error:
-        sys.stderr.write(f"无法启动渲染程序 {exe}：{error}\n")
+        if tail:
+            sys.stderr.write(tail[-800:] + "\n")
         return False
-    if done.returncode == 0 and pdf.exists() and pdf.stat().st_size:
-        return True
-    tail = "\n".join(
-        line for line in (done.stderr or "").splitlines() if "gpu" not in line.lower()
-    )
-    if tail:
-        sys.stderr.write(tail[-800:] + "\n")
-    return False

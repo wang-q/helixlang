@@ -18,7 +18,7 @@ changes against the browser:
 - A page whose labels could not be set is a failure, not a blank. `usvg` names
   the family it could not find and the binary exits 3.
 
-    python tools/svgpdf.py figures/tree.svg out.pdf
+    python tools/svg2pdf.py figures/tree.svg -o out.pdf --engine krilla
 
 Needs `tools/svg-pdf` built once:
 
@@ -31,6 +31,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 NO_FACE = "No match for"
 FALLBACK = "Fallback from"
@@ -62,27 +63,28 @@ def render(svg: str | Path, pdf: Path, exe: str | None = None) -> bool:
         )
         return False
     pdf.parent.mkdir(parents=True, exist_ok=True)
-    # A file left by an earlier run would otherwise pass for this run's output.
-    pdf.unlink(missing_ok=True)
-    try:
-        done = subprocess.run(
-            [exe, str(svg), str(pdf)],
-            capture_output=True,
-            text=True,
-        )
-    except OSError as error:
-        sys.stderr.write(f"无法启动渲染程序 {exe}：{error}\n")
+    with TemporaryDirectory(prefix="hxs-export-", dir=pdf.parent) as directory:
+        rendered = Path(directory) / "image.pdf"
+        try:
+            done = subprocess.run(
+                [exe, str(svg), str(rendered)],
+                capture_output=True,
+                text=True,
+            )
+        except OSError as error:
+            sys.stderr.write(f"无法启动渲染程序 {exe}：{error}\n")
+            return False
+        text = (done.stderr or "") + (done.stdout or "")
+        if done.returncode == 3 or NO_FACE in text:
+            # One line per run of text; the same stack repeats, so say it once.
+            said = sorted({line.strip() for line in text.splitlines() if NO_FACE in line})
+            sys.stderr.write("\n".join(said[:4]) + "\n")
+            return False
+        if done.returncode == 0 and rendered.exists() and rendered.stat().st_size:
+            for line in sorted({line.strip() for line in text.splitlines() if FALLBACK in line}):
+                sys.stderr.write(line + "\n")
+            rendered.replace(pdf)
+            return True
+        if text.strip():
+            sys.stderr.write(text.strip()[-800:] + "\n")
         return False
-    text = (done.stderr or "") + (done.stdout or "")
-    if done.returncode == 3 or NO_FACE in text:
-        # One line per run of text; the same stack repeats, so say it once.
-        said = sorted({line.strip() for line in text.splitlines() if NO_FACE in line})
-        sys.stderr.write("\n".join(said[:4]) + "\n")
-        return False
-    if done.returncode == 0 and pdf.exists() and pdf.stat().st_size:
-        for line in sorted({line.strip() for line in text.splitlines() if FALLBACK in line}):
-            sys.stderr.write(line + "\n")
-        return True
-    if text.strip():
-        sys.stderr.write(text.strip()[-800:] + "\n")
-    return False

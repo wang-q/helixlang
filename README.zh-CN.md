@@ -182,6 +182,7 @@ $ python tools/svg2png.py figures/tree.hxs --engine resvg   # 不用浏览器
 ```
 
 PNG、PDF 两个导出脚本都会在渲染前拒绝重复输出路径，以及覆盖输入的目标。
+每个导出文件只在渲染成功且结果非空时替换旧文件；导出失败保留旧文件。
 
 脚本自己找浏览器（Windows 上找 Edge，其他系统找 Chrome 或 Chromium；装在别处的用 `--browser` 指定）。
 

@@ -58,25 +58,35 @@ class RendererTests(unittest.TestCase):
                 self.assertEqual(target.read_bytes(), data or b'old')
             self.assertEqual(sorted(path.name for path in root.iterdir()), ['in.svg', 'out.png'])
 
-    def test_partial_output_with_nonzero_exit_is_not_success(self):
+    def test_exports_replace_old_output_only_on_success(self):
         for module in (paper, resvg, svgpdf):
-            with self.subTest(engine=module.__name__), TemporaryDirectory() as directory:
-                root = Path(directory)
-                source, target = root / 'in.svg', root / 'out.bin'
-                source.write_text('<svg/>')
+            for mode in ('startup', 'failed', 'empty', 'missing-font', 'success'):
+                with self.subTest(engine=module.__name__, mode=mode), TemporaryDirectory() as directory:
+                    root = Path(directory)
+                    source, target = root / 'in.svg', root / 'out.bin'
+                    source.write_text('<svg/>')
+                    target.write_bytes(b'old')
 
-                def fail(*args, **kwargs):
-                    target.write_bytes(b'partial output')
-                    return subprocess.CompletedProcess([], 1, '', 'failed')
+                    def render(command, **kwargs):
+                        if mode == 'startup':
+                            raise PermissionError('not executable')
+                        output = (next(arg.split('=', 1)[1] for arg in command if arg.startswith('--print-to-pdf='))
+                                  if module is paper else command[-1])
+                        Path(output).write_bytes(b'' if mode == 'empty' else b'new')
+                        error = 'No match for font' if mode == 'missing-font' else ''
+                        code = 1 if mode == 'failed' or (module is paper and error) else 0
+                        return subprocess.CompletedProcess(command, code, '', error)
 
-                with patch.object(module.subprocess, 'run', side_effect=fail):
-                    if module is paper:
-                        result = paper.print_page(source, target, 'browser')
-                    elif module is resvg:
-                        result = resvg.render(source, target, 10, 10, 'resvg')
-                    else:
-                        result = svgpdf.render(source, target, 'svgpdf')
-                self.assertFalse(result)
+                    with patch.object(module.subprocess, 'run', side_effect=render), patch('sys.stderr'):
+                        if module is paper:
+                            result = paper.print_page(source, target, 'browser')
+                        elif module is resvg:
+                            result = resvg.render(source, target, 10, 10, 'resvg')
+                        else:
+                            result = svgpdf.render(source, target, 'svgpdf')
+                    self.assertEqual(result, mode == 'success')
+                    self.assertEqual(target.read_bytes(), b'new' if result else b'old')
+                    self.assertEqual(sorted(path.name for path in root.iterdir()), ['in.svg', 'out.bin'])
 
 
 if __name__ == '__main__':

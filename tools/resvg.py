@@ -28,6 +28,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 NO_FACE = "No match for"
 FALLBACK = "Fallback from"
@@ -70,40 +71,41 @@ def render(
         sys.stderr.write("没找到 resvg：装一个（cargo install resvg）或换 --engine browser\n")
         return False
     png.parent.mkdir(parents=True, exist_ok=True)
-    # A file left by an earlier run would otherwise pass for this run's output.
-    png.unlink(missing_ok=True)
-    try:
-        done = subprocess.run(
-            [
-                exe,
-                "--width",
-                str(max(1, width)),
-                "--height",
-                str(max(1, height)),
-                str(svg),
-                str(png),
-            ],
-            capture_output=True,
-            text=True,
-        )
-    except OSError as error:
-        sys.stderr.write(f"无法启动渲染程序 {exe}：{error}\n")
+    with TemporaryDirectory(prefix="hxs-export-", dir=png.parent) as directory:
+        rendered = Path(directory) / "image.png"
+        try:
+            done = subprocess.run(
+                [
+                    exe,
+                    "--width",
+                    str(max(1, width)),
+                    "--height",
+                    str(max(1, height)),
+                    str(svg),
+                    str(rendered),
+                ],
+                capture_output=True,
+                text=True,
+            )
+        except OSError as error:
+            sys.stderr.write(f"无法启动渲染程序 {exe}：{error}\n")
+            return False
+        text = (done.stderr or "") + (done.stdout or "")
+        if NO_FACE in text:
+            # One line per run of text; the same stack is repeated, so say it once.
+            said = sorted({line.strip() for line in text.splitlines() if NO_FACE in line})
+            sys.stderr.write("\n".join(said[:4]) + "\n")
+            sys.stderr.write(
+                "resvg 没找到这些字族，图里的字会整段消失。这一张不算出成："
+                "用 --engine browser，或给这台机器装字体。\n"
+            )
+            return False
+        if done.returncode == 0 and rendered.exists() and rendered.stat().st_size:
+            notes = sorted({line.strip() for line in text.splitlines() if FALLBACK in line})
+            for line in notes[:4]:
+                sys.stderr.write(line + "\n")
+            rendered.replace(png)
+            return True
+        if text.strip():
+            sys.stderr.write(text.strip()[-800:] + "\n")
         return False
-    text = (done.stderr or "") + (done.stdout or "")
-    if NO_FACE in text:
-        # One line per run of text; the same stack is repeated, so say it once.
-        said = sorted({line.strip() for line in text.splitlines() if NO_FACE in line})
-        sys.stderr.write("\n".join(said[:4]) + "\n")
-        sys.stderr.write(
-            "resvg 没找到这些字族，图里的字会整段消失。这一张不算出成："
-            "用 --engine browser，或给这台机器装字体。\n"
-        )
-        return False
-    if done.returncode == 0 and png.exists() and png.stat().st_size:
-        notes = sorted({line.strip() for line in text.splitlines() if FALLBACK in line})
-        for line in notes[:4]:
-            sys.stderr.write(line + "\n")
-        return True
-    if text.strip():
-        sys.stderr.write(text.strip()[-800:] + "\n")
-    return False
