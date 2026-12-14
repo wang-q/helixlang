@@ -2953,11 +2953,12 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 
 渲染端不在这个 crate 里：本仓提供 IR，以及 SVG、HTML 与 PDF 写出端，任何吃 `Item` 的渲染器都按 §5 接。
 
-代码位置：单文件模块在 `src/{parse,calc,vars,ir,geom,math,palette,font,newick,tree,svg,pdf}.rs`，
-编译器在 `src/compile/`，命令行在 `src/bin/hxs.rs`。规矩是 `parse` 只认 token，`compile` 只认 AST 与样式，
-`ir` 不含逻辑，`geom` 只解析几何（§3.1，SVG、PDF 与消费方都读它），`svg` 与 `pdf` 是 IR 的两个出口。`math.rs`
-是唯一知道排版引擎存在的地方，换引擎只改它；`newick.rs` 只解析格式，`tree.rs` 负责树布局并把枝与
-标注组装成 IR 图元，二者都不负责写出。
+代码位置：单文件模块在 `src/{parse,calc,vars,ir,geom,math,palette,font,newick,tree,svg,pdf,runs,shape,table,tips,units}.rs`，
+编译器在 `src/compile/`，命令行在 `src/bin/hxs.rs`。`parse` 只认 token，`compile` 只认 AST 与样式，
+`ir` 不含逻辑，`geom` 只解析路径几何（§3.1，SVG、PDF 与消费方都读它），`svg` 与 `pdf` 是 IR 的两个出口。
+`math` 是唯一知道排版引擎的模块；`runs` 解析富文本段，`shape` 提供形状与锚点，`table` 读 TSV，
+`tips` 解析并构造箭头尖，`units` 定义长度换算。`newick` 只解析树格式，`tree` 负责树布局并把枝与标注
+组装成 IR 图元；二者都不负责写出。
 
 PDF 写出端在 `src/pdf.rs`：页面、坐标、路径、字体、文字、渐变、蒙版、裁剪与箭头都在这里；它不读
 SVG，也不经过浏览器。`tools/svg2pdf.py` 仍在，给只有 SVG 的输入用。
