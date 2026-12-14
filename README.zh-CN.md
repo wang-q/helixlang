@@ -1,4 +1,11 @@
 <p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/masters/helixlang-horizontal-dark.svg">
+    <img src="assets/logo/masters/helixlang-horizontal.svg" width="360" alt="HelixLang 标志：hx 图标旁边是 helixlang 字样，其中的 x 是两股交叉的线，一股从另一股下面穿过。">
+  </picture>
+</p>
+
+<p align="center">
   <img src="assets/readme/hero.zh-CN.svg" width="100%" alt="HelixLang：用几行文字描述一张图，得到排好公式的 SVG，不用装 TeX。标题旁边是五行 .hxs 源码和它们画出的单位圆。">
 </p>
 
