@@ -2401,3 +2401,42 @@ fn run_operations_reject_nonfinite_numeric_inputs_before_returning_results() {
     assert!(helixlang::compile_with("let path = points($rows,x,y);", &vars).is_err());
     assert!(helixlang::compile_with("let ordered = sort($rows,x);", &vars).is_ok());
 }
+
+#[test]
+fn keyed_lookup_distinguishes_wrong_key_types_and_preserves_first_match() {
+    use helixlang::{Record, Var, Vars};
+    for key in [Var::Num(1.0), Var::Text("open".into())] {
+        let row: Record = [
+            ("key".into(), key),
+            ("text".into(), Var::Text("label".into())),
+        ]
+        .into_iter()
+        .collect();
+        let vars: Vars = [("rows".into(), Var::Records(vec![row]))]
+            .into_iter()
+            .collect();
+        let diagnostics =
+            helixlang::compile_with("text (0,0) $rows[open]:text;", &vars).unwrap_err();
+        assert!(
+            diagnostics
+                .iter()
+                .any(|d| d.msg.contains("第 1 行") && d.msg.contains("词")),
+            "{diagnostics:?}"
+        );
+    }
+    let rows: Vec<Record> = ["first", "second"]
+        .into_iter()
+        .map(|text| {
+            [
+                ("key".into(), Var::Word("open".into())),
+                ("text".into(), Var::Text(text.into())),
+            ]
+            .into_iter()
+            .collect()
+        })
+        .collect();
+    let vars: Vars = [("rows".into(), Var::Records(rows))].into_iter().collect();
+    let result =
+        helixlang::vars::substitute("text (0,0) $rows[open]:text;", &vars).unwrap();
+    assert_eq!(result, "text (0,0) \"first\";");
+}

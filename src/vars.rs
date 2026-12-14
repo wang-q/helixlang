@@ -2419,6 +2419,13 @@ fn named_row(value: &Var, key: &str) -> Result<Var, String> {
                 })
                 .collect();
             if names.is_empty() {
+                if let Some(index) = rows.iter().position(|row| row.contains_key("key"))
+                {
+                    return Err(format!(
+                        "第 {} 行的 `key` 要是词（Var::Word），按名字取不了行",
+                        index + 1
+                    ));
+                }
                 return Err("这张表没有 `key` 一栏，按名字取不了行".to_string());
             }
             let total = names.len();
