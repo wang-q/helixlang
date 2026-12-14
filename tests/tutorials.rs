@@ -78,6 +78,43 @@ fn every_tutorial_compiles() {
     }
 }
 
+/// The preview is rendered at 2× by `tools/svg2png.py`. Its pixels may differ
+/// across renderers, but its canvas must still match the current source.
+#[test]
+fn every_preview_matches_its_compiled_canvas() {
+    for stem in stems("hxs") {
+        let source_path = dir().join(&stem).with_extension("hxs");
+        let source = std::fs::read_to_string(&source_path).expect("读不了源文件");
+        let figure = compile(&source).unwrap_or_else(|diags| {
+            let message = diags
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join("\n");
+            panic!("{} 编不过：\n{message}", source_path.display());
+        });
+        let preview_path = dir().join(&stem).with_extension("png");
+        let preview = std::fs::read(&preview_path).expect("读不了教程预览图");
+        assert!(
+            preview.starts_with(b"\x89PNG\r\n\x1a\n") && preview.len() >= 24,
+            "{} 不是有效的 PNG 文件头",
+            preview_path.display()
+        );
+        let actual = (
+            u32::from_be_bytes(preview[16..20].try_into().expect("PNG IHDR width")),
+            u32::from_be_bytes(preview[20..24].try_into().expect("PNG IHDR height")),
+        );
+        let (width, height) = figure.bounds.size();
+        let expected = ((width * 2.0).round() as u32, (height * 2.0).round() as u32);
+        assert_eq!(
+            actual,
+            expected,
+            "{} 的像素尺寸与当前源码画布不一致",
+            preview_path.display()
+        );
+    }
+}
+
 /// The first one is the entry point of the documentation, so it has to keep
 /// using what the text tells a reader to look at: a grid whose step is half the
 /// radius, one circle, one solid wedge, tick labels wearing `bg=`, and formulas
