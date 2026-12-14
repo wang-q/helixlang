@@ -745,6 +745,14 @@ fn a_figure_without_a_layer_is_one_stack() {
     assert_eq!(fig.layers()[0].len(), 2);
 }
 
+#[test]
+fn an_unsplit_empty_layer_can_describe_a_blank_page() {
+    let fig = ok("layer 0;\nbbox (0, 0) (120, 80);");
+    assert!(fig.items.is_empty());
+    assert_eq!(fig.layers().len(), 1);
+    assert!(fig.layers()[0].is_empty());
+}
+
 /// Numbers go up by one: a gap would leave a slice of the stack nobody named,
 /// and the caller's list of depths would no longer line up with the file.
 #[test]
