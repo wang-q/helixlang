@@ -154,7 +154,7 @@ $ node ~/.claude/skills/helixlang/tools/lint.mjs fig.hxs     # 编译前的快�
 <summary>skill 里有什么，以及怎样与 crate 保持同步</summary>
 
 - `SKILL.md`：工作流程。挑模板、写、编译、读 SVG 里的数、看截图、如实报告。
-- `templates/`：每条语句一个短例子，带它的金样 `.svg`（来自 `docs/topics`）；教程；按门类的整图示例：柱状图、热图、流程图、状态机、甘特图、表格、通路图、树。
+- `templates/`：多数语句有短例子；没有独立短例子的语句由索引指向整图或规范段落。标为 `golden` 的例子带有来自 `docs/topics` 的同名 `.svg`，规范例子只检查能否编译。目录里还有教程，以及按门类整理的整图示例：柱状图、热图、流程图、状态机、甘特图、表格、通路图、树。
 - `references/`：语法、诊断与改法、作图时实测出的坑、键表、调色板，以及 `docs/HELIXLANG.md` 的逐字副本，引用的行号在 skill 里都查得到。
 - `tools/`：`render.mjs`、`shot.mjs`、`lint.mjs`、`selftest.mjs`。
 - `maintain/`：从本仓库重新生成 skill，以及构建 wasm 的 crate。助手作图时用不到。

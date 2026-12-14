@@ -203,9 +203,12 @@ keeps its numbers in the file, as `let` or `each`.
 
 - `SKILL.md` — the workflow: pick a template, write, compile, read the numbers
   in the SVG, look at a screenshot, report honestly.
-- `templates/` — one short example per statement with its golden `.svg` (from
-  `docs/topics`), the tutorials, and whole example figures by kind: charts,
-  heatmaps, flowcharts, state machines, Gantt charts, tables, pathways, trees.
+- `templates/` — short examples for many statements, with index pointers to a
+  larger example or specification passage when there is no standalone one.
+  Examples marked `golden` have a matching `.svg` from `docs/topics`; the
+  specification examples are compile-checked only. The directory also holds
+  the tutorials and whole example figures by kind: charts, heatmaps, flowcharts,
+  state machines, Gantt charts, tables, pathways, trees.
 - `references/` — syntax, diagnostics and their fixes, pitfalls found by
   drawing, the key table, the palette, and a verbatim copy of
   `docs/HELIXLANG.md` so every line number cited resolves inside the skill.
