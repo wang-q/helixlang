@@ -4,4 +4,4 @@
 
 本轮按 `v0.2.0..HEAD` 的实现变化补写 CHANGELOG Unreleased，覆盖数值/几何校验、路径与裁切、文本/PDF 和批量导出。Rust 门禁与 `cargo package --locked --allow-dirty` 验证通过。
 
-下一轮继续核对 changelog 条目与 tag 后实现变化；全仓审核尚未完成。教程 PNG 的视觉核验需在有浏览器的环境进行。
+`cargo release replace` dry-run 确认下次发版会把摘要归入新版本，并在顶部重建 Unreleased。全仓审核尚未完成；教程 PNG 的视觉核验需在有浏览器的环境进行。
