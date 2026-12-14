@@ -807,7 +807,7 @@ impl Compiler {
         let scale = k.num("scale", &mut sink).unwrap_or(1.0);
         let origin = at
             .as_ref()
-            .and_then(|c| self.silent_point(c, xf))
+            .and_then(|c| self.silent_local(c, xf))
             .unwrap_or(P::new(0.0, 0.0));
         let inner = Xf {
             tx: origin.x,
@@ -1020,7 +1020,8 @@ impl Compiler {
                     });
                     return;
                 }
-                let origin = at.map_or(P::new(0.0, 0.0), |c| self.point(&c, xf, line));
+                let origin =
+                    at.map_or(P::new(0.0, 0.0), |c| self.local_point(&c, xf, line));
                 let inner = Xf {
                     tx: origin.x,
                     ty: origin.y,

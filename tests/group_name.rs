@@ -274,3 +274,20 @@ fn ignored_duplicate_styles_do_not_transform_forward_names() {
         helixlang::svg::to_svg(&duplicate)
     );
 }
+
+#[test]
+fn nested_group_origins_are_transformed_once() {
+    let nested = ok(
+        "line (c.center) (0,0); group at=(100,0) { group at=(10,0) { circle (0,0) r=5 name=c; } }",
+    );
+    let flat =
+        ok("line (c.center) (0,0); group at=(110,0) { circle (0,0) r=5 name=c; }");
+    assert_eq!(
+        helixlang::svg::to_svg(&nested),
+        helixlang::svg::to_svg(&flat)
+    );
+    let named = ok(
+        "point (30,40) name=p; group at=(100,0) rotate=90 scale=2 { group at=(p) { circle (0,0) r=5 name=c; } }",
+    );
+    assert!(same(shape(&named, "c").center, 30.0, 40.0));
+}
