@@ -13,7 +13,7 @@
 //!
 //! `color=` 不在这几个键里：在这个语言里它是字的墨，点没有字。
 
-use helixlang::{Item, compile};
+use helixlang::{Arrow, Item, compile};
 
 fn ok(src: &str) -> helixlang::Figure {
     match compile(src) {
@@ -72,6 +72,23 @@ fn a_dot_keeps_the_colour_keys() {
         "opacity 淡的是这一份墨：{}",
         fill.a
     );
+}
+
+/// A point has no ends, but it can still cancel an arrow inherited from a style.
+#[test]
+fn arrow_none_only_cancels_an_inherited_arrow() {
+    for dot in ["", " dot"] {
+        let ink = if dot.is_empty() { "" } else { " fill=accent" };
+        let fig = ok(&format!(
+            "style tipped = arrow=end; point (10, 10) name=p{dot}{ink} style=tipped arrow=none;"
+        ));
+        if dot.is_empty() {
+            assert!(fig.items.is_empty(), "不写 dot 的点不画图元");
+        } else {
+            assert_eq!(dot_of(&fig).arrow, Arrow::No);
+            assert_eq!(fig.items.len(), 1, "取消箭头不额外画图元");
+        }
+    }
 }
 
 /// 写成形状或笔的那些键，一个点没有地方放它们，所以各报一句。

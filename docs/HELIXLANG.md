@@ -172,7 +172,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `text` | `text <位置> "文本" 键…;` | 正文；`anchor=` 说这个点指的是字盒的哪个方位（默认 `base_west`：基线的左端）；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `above`。墨只有 `color=` 与垫底的 `bg=`，笔、面、尖那些键写了报错（§2.5「一行字收哪几个键」） |
 | `math` | `math <位置> "LaTeX" [inline] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义。与 `text` 共用字号、颜色与方位；`sloped` / `above` / `below` / `face` / `mono` / `rotate` / `format` 只给 `text`，见 §2.5「一行字收哪几个键」 |
 | `row` | `row <左端> 键… { "文本" ; math "LaTeX" ; … }` | 一行横排若干段，正文与公式混着来；整行一个字号、一个颜色、一个 `gap=`，段宽量出来接着排（§2.5「一行里排几段」）。笔、面、尖那些键同样落不到它上面 |
-| `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，默认 `fill=text`。点只有一色墨，所以只认 `fill=` / `stroke=` / `opacity=` 这三个键，`width=` / `dash=` / `pattern=` 一类报"落不到它上面"；不写 `dot` 就没有那颗点，这三个键写了不是 `none` 的也报一句（`color=` 是字的墨，点没有字，见 §2.5「一行字收哪几个键」） |
+| `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，默认 `fill=text`。点的墨只认 `fill=` / `stroke=` / `opacity=`；`arrow=none` 可取消继承的箭头，不画尖。`width=` / `dash=` / `pattern=` 一类报"落不到它上面"；不写 `dot` 就没有那颗点，这三个墨键写了不是 `none` 的也报一句（`color=` 是字的墨，点没有字，见 §2.5「一行字收哪几个键」） |
 | `tree` | `tree <位置> "Newick" depth=<数> 键…;` | 一棵树；`<位置>` 的横坐标是根的横坐标，纵坐标是首尾叶子的中点；`size=` 控制叶名字号，`support=` 控制内部节点标注字号 |
 | `group` | `group [at=<坐标>] [rotate=<度>] [scale=<绝对值至少 0.000001 的数>] [clip=<名字>] [name=<标识>] { … }` | 作用域 + 变换；嵌套组组合后的变换及变换后的坐标都必须是有限数；`clip=` 把组里的东西裁在那个名字围出的面里；`name=` 把这一组围出的盒子做成一个形状（§2.4） |
 | `paths` | `paths 键… { <形状>; <形状>; … }` | 一条路径装几段子路径：括号里每句画一段，整条路径只填一次、描一次；里面可写形状的几何键（如 `ellipse size=`、`rect corner=`），颜色、填充、描边等样式写在 `paths` 上 |
@@ -1460,7 +1460,7 @@ math ($px - 8, 300) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg inset
 里的这些键照样报。
 
 `point` 的两半按同一把尺子量：写 `dot` 时它是那颗点的墨（`fill=` / `stroke=` / `opacity=`），
-其余键报"落不到它上面"；不写 `dot` 时这一句不落墨（§2.3 的「默认墨」，见 `design/04-ink.md`），这三个键写了不是 `none`
+其余键报"落不到它上面"；`arrow=none` 是例外，只取消继承的箭头，不画尖。不写 `dot` 时这一句不落墨（§2.3 的「默认墨」，见 `design/04-ink.md`），这三个墨键写了不是 `none`
 的值也各报一句。`fill=` 后面忘了 `dot` 是漏掉一颗点最普通的写法。`color=` 不在其中：它是字
 的墨，点没有字。
 
