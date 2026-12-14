@@ -1039,6 +1039,9 @@ pub fn wave(a: P, b: P, amplitude: f32, wavelength: f32) -> Result<Vec<P>, NoWav
     }
     along.sort_by(|p, q| p.total_cmp(q));
     along.dedup_by(|p, q| (*p - *q).abs() < 1e-6);
+    if along.len() > 100_000 {
+        return Err(NoWave::TooFine);
+    }
     let mut out = Vec::with_capacity(along.len() + 1);
     for s in along {
         // `sin²` and not `sin`: the ease has to arrive with zero slope as well

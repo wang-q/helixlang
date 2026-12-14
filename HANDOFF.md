@@ -2,6 +2,6 @@
 
 文档与代码一致性审核仍在进行。
 
-本轮复核 f64→f32 转换清单。font、textwidth、shadowscale 的正数下溢已在上一轮修复；本轮确认非负键允许落到 0，比例/角度键接受 0，而 amp 与 wave 在 f32 转换后检查正值，未发现新的同类边界偏差。
+本轮核对 angle、centers 与 wave 边界。angle/out/in 是有限度数、不做周期范围限制；centers 在 f32 精度下必须严格大于 width，键表一致。wave 原先只限制每周期 32 个基础点，easing 还会增加最多 94 个，可能突破文档的 100,000 点上限。现按去重后的实际采样点数二次检查，并将报错改为“超过 100,000”；新增边界测试。
 
-验证通过：cargo fmt、cargo clippy --all-targets（零警告）、cargo test、cargo doc --no-deps、skill 提取无漂移与自检。下一轮继续核查键表数值范围与具体错误条件，尤其是角度、中心距和装饰采样限制。
+验证通过：cargo fmt、cargo clippy --all-targets（零警告）、cargo test、cargo doc --no-deps、skill 提取无漂移与自检。未改动图形金样。下一轮继续逐项核对正负角度、比例端点和双线厚度条件。

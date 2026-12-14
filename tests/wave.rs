@@ -147,6 +147,14 @@ fn a_wavelength_much_shorter_than_the_chord_is_refused() {
 }
 
 #[test]
+fn easing_samples_count_toward_the_hard_point_limit() {
+    assert!(matches!(
+        geom::wave(P::new(0.0, 0.0), P::new(3_124.0, 0.0), 1.0, 1.0),
+        Err(geom::NoWave::TooFine)
+    ));
+}
+
+#[test]
 fn the_geometry_api_rejects_non_finite_wave_inputs_and_results() {
     for (a, b, amplitude, wavelength) in [
         (P::new(0.0, 0.0), P::new(10.0, 0.0), f32::NAN, 2.0),
