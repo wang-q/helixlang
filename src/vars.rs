@@ -1141,7 +1141,13 @@ fn sorted_run(
                 Ok(keys) => {
                     // 稳定的：并列的按调用方给的次序，不按 id 或内存。
                     let mut slots: Vec<usize> = (0..ordered.len()).collect();
-                    slots.sort_by(|a, b| keys[*a].total_cmp(&keys[*b]));
+                    slots.sort_by(|a, b| {
+                        if keys[*a] == keys[*b] {
+                            std::cmp::Ordering::Equal
+                        } else {
+                            keys[*a].total_cmp(&keys[*b])
+                        }
+                    });
                     Ok(Var::Records(
                         slots.into_iter().map(|i| ordered[i].clone()).collect(),
                     ))
@@ -1151,7 +1157,13 @@ fn sorted_run(
         }
         Var::Nums(items) => {
             let mut ordered = items.clone();
-            ordered.sort_by(f32::total_cmp);
+            ordered.sort_by(|a, b| {
+                if a == b {
+                    std::cmp::Ordering::Equal
+                } else {
+                    a.total_cmp(b)
+                }
+            });
             Ok(Var::Nums(ordered))
         }
         Var::Texts(items) => {

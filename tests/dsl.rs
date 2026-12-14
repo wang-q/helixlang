@@ -2231,3 +2231,57 @@ fn record_operations_validate_field_names_before_reading_rows() {
         .is_ok()
     );
 }
+
+#[test]
+fn sorting_preserves_input_order_for_signed_zero_ties() {
+    use helixlang::{Record, Var, Vars};
+    let rows: Vec<Record> = [(0.0, "first"), (-0.0, "second"), (0.0, "third")]
+        .into_iter()
+        .map(|(value, id)| {
+            [
+                ("value".into(), Var::Num(value)),
+                ("id".into(), Var::Word(id.into())),
+            ]
+            .into_iter()
+            .collect()
+        })
+        .collect();
+    let vars: Vars = [
+        ("rows".into(), Var::Records(rows)),
+        ("numbers".into(), Var::Nums(vec![0.0, -0.0, 0.0])),
+    ]
+    .into_iter()
+    .collect();
+    let figure = helixlang::compile_with(
+        "let ordered = sort($rows,value); let numbers_sorted = sort($numbers);",
+        &vars,
+    )
+    .unwrap();
+    match figure.lets.get("ordered") {
+        Some(Var::Records(rows)) => {
+            let ids: Vec<_> = rows
+                .iter()
+                .map(|row| row.get("id").unwrap().clone())
+                .collect();
+            assert_eq!(
+                ids,
+                [
+                    Var::Word("first".into()),
+                    Var::Word("second".into()),
+                    Var::Word("third".into())
+                ]
+            );
+        }
+        other => panic!("没有排序结果：{other:?}"),
+    }
+    match figure.lets.get("numbers_sorted") {
+        Some(Var::Nums(values)) => assert_eq!(
+            values
+                .iter()
+                .map(|value| value.to_bits())
+                .collect::<Vec<_>>(),
+            [0.0f32.to_bits(), (-0.0f32).to_bits(), 0.0f32.to_bits()]
+        ),
+        other => panic!("没有排序结果：{other:?}"),
+    }
+}
