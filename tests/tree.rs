@@ -456,3 +456,31 @@ fn branch_length_underflow_is_reported_instead_of_becoming_zero() {
         newick::parse(&format!("(A:{value},B:1);")).expect("零和可表示的小枝长仍有效");
     }
 }
+
+#[test]
+fn finite_large_branch_lengths_normalize_without_cumulative_overflow() {
+    let normal =
+        helixlang::compile("tree (0,0) \"((A:2,B:1):2,C:1);\" depth=200 gap=40;")
+            .unwrap();
+    let large = helixlang::compile(
+        "tree (0,0) \"((A:2e38,B:1e38):2e38,C:1e38);\" depth=200 gap=40;",
+    )
+    .expect("枝长本身有限，归一后的布局也应有限");
+    assert_eq!(
+        helixlang::svg::to_svg(&normal),
+        helixlang::svg::to_svg(&large)
+    );
+}
+
+#[test]
+fn comments_stay_between_tokens_and_brackets_in_quotes_are_literal() {
+    let root = newick::parse(
+        "([outer[inner]]'A[leaf]' [after]:[length]1,'O''Brien':2)[tail]:3;",
+    )
+    .unwrap();
+    assert_eq!(leaves(&root), ["A[leaf]", "O'Brien"]);
+    assert_eq!(root.length, 3.0);
+    assert_eq!(root.children[0].length, 1.0);
+    assert!(newick::parse("(A[comment]B,C);").is_err());
+    assert!(newick::parse("('',C);").is_err());
+}

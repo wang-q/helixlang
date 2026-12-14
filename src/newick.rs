@@ -14,8 +14,9 @@
 //! bare    := any run of characters outside `(),:;[]` and whitespace
 //! ```
 //!
-//! Square brackets are comments and may appear anywhere: `[&R]` at the front,
-//! `[&support=98]` after a node. They are skipped, not recorded.
+//! Square-bracket comments may appear between tokens: `[&R]` at the front,
+//! `[&support=98]` after a node. They may nest and are skipped, not recorded.
+//! Brackets inside quoted labels are literal characters.
 
 /// One node: a leaf when `children` is empty.
 #[derive(Clone, Debug, PartialEq)]
