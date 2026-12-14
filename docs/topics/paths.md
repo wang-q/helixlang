@@ -1791,8 +1791,6 @@ rect (ink.south_west) (ink.north_east) width=3 stroke=warm;
   `sin` / `cos`。
 - **`double equal sign distance`**：按等号两条横线的间距取数，TikZ 用它模仿等号；它是一套
   字号与间距的换算，不是这里的一个数。
-- **`\path[tips]` 与箭头的其他形状**：箭头只有一种，长在描边上（`:636` 是只画尖的那种
-  写法）；TikZ 的箭头形状与伸缩在 §16，不在这两章。
 - **整页的淡出**：第 15 章其余的动作。裁切这一层已经有三处：`group clip=` 裁一组图元，
   `clip` 裁这一句下面的语句，`bbox` 与 `trim` 定纸的大小。一句自己的淡出有了（「淡出」），
   管到整页的那种没有；径向的两支（`circle with fuzzy edge`、`fuzzy ring`）也没有。
