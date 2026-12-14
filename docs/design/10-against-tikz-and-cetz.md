@@ -103,7 +103,7 @@
 | 渐变 | shadings 三类（`basiclayer/pgfcoreshade.code.tex:416`） | 用 Typst 的 gradient | 直坡用 `fill=上..下`，另有 `shading=radial` 与 `shading=ball`（`04-ink.md` 的「三种坡」） |
 | 淡出与蒙版 | fadings，灰度图当透明度（`basiclayer/pgfcoretransparency.code.tex:108`） | 没有 | `fading=` 罩在这句的墨上（`04-ink.md` 的「淡出」） |
 | 投影 | shadows 库（`frontendlayer/tikz/libraries/tikzlibraryshadows.code.tex:43`） | 没有 | 同一条路径的第二份（`04-ink.md` 的「影子」） |
-| 文字沿路径 | `text along path`（`pgfmanual-en-library-decorations.tex:1362`） | 没有 | 顺着路径写的字（`DESIGN.md`） |
+| 文字沿路径 | `text along path`，逐字沿路径排版（`pgfmanual-en-library-decorations.tex:1362`） | 没有 | 可在 `(路径名, t)` 放一条 `text`，用 `sloped` 按该点切线转向；不逐字排满路径（`HELIXLANG.md` §2.2、§2.3） |
 
 ### 1.8 重复与数据
 
