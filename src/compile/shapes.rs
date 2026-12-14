@@ -11,7 +11,8 @@ use super::text::{
     BoxKeys, Patch, half_ex, node_in, outer_sep, sep, span_shape, word_lines,
 };
 use super::{
-    Compiler, carry_of, keyed_name, kind_word, line_gap, path_name, shape_word,
+    Compiler, NamedPath, carry_of, keyed_name, kind_word, line_gap, path_binding,
+    shape_word,
 };
 use crate::font::{Face, Font};
 use crate::ir::{Anchor, Arrow, Heads, Item, MathStyle, P, Rgba, Style, TipMode};
@@ -128,12 +129,19 @@ impl Compiler {
         }
         // Runtime names such as ink are available now. Register the same raw
         // geometry as collection, before push applies teeth or arrow cuts.
-        let pending_path = path_name(stmt)
-            .filter(|name| !self.paths.contains_key(*name))
-            .and_then(|name| {
+        let pending_path = path_binding(stmt)
+            .filter(|(name, _)| !self.paths.contains_key(*name))
+            .and_then(|(name, keys)| {
+                let fillrule = if self.ident_in(keys, "fillrule", 0).as_deref()
+                    == Some("evenodd")
+                {
+                    crate::ir::FillRule::EvenOdd
+                } else {
+                    crate::ir::FillRule::NonZero
+                };
                 self.stroke_item(stmt, xf, self.carry)
                     .and_then(|item| geom::resolve(&item))
-                    .map(|path| (name.to_string(), path))
+                    .map(|geometry| (name.to_string(), NamedPath { geometry, fillrule }))
             });
         match stmt {
             Stmt::Line { .. } => self.emit_line(stmt, xf, font),

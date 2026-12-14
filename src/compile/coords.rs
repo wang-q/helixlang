@@ -730,7 +730,7 @@ impl Compiler {
             Coord::OnPath { name, t } => self
                 .paths
                 .get(name)
-                .and_then(|p| geom::at(p, *t))
+                .and_then(|p| geom::at(&p.geometry, *t))
                 .map(|h| h.p),
             Coord::Derived { .. } => Some(xf.apply(self.silent_local(c, xf)?)),
             Coord::Aside { .. } => Some(xf.apply(self.silent_local(c, xf)?)),
@@ -962,7 +962,7 @@ impl Compiler {
             Coord::OnPath { name, t } => self
                 .paths
                 .get(name)
-                .and_then(|p| geom::at(p, *t))
+                .and_then(|p| geom::at(&p.geometry, *t))
                 .map(|h| xf.unapply(h.p)),
             // Off the shape's edge, then `dist` further in this frame's own
             // axes — which is what makes `(w1 below 42)` follow a turned group.
@@ -1598,7 +1598,7 @@ impl Compiler {
             });
             return None;
         }
-        let hit = geom::at(&path, t);
+        let hit = geom::at(&path.geometry, t);
         if hit.is_none() {
             self.diags.push(Diag {
                 line,

@@ -258,8 +258,12 @@ impl Compiler {
                 None
             }
             None => match self.paths.get(name) {
-                Some(path) => match region_of_path(path) {
-                    Ok(region) => Some(region),
+                Some(path) => match region_of_path(&path.geometry) {
+                    Ok(mut region) => {
+                        region.style_mut().expect("clip region has style").fillrule =
+                            path.fillrule;
+                        Some(region)
+                    }
                     Err(why) => {
                         self.diags.push(Diag {
                             line,
@@ -945,7 +949,7 @@ impl Compiler {
             return None;
         }
         if let Some(path) = self.paths.get(name) {
-            return Some(Crossable::Stroke(path.clone()));
+            return Some(Crossable::Stroke(path.geometry.clone()));
         }
         match self.place_of(name) {
             Some(Place::Shape(s)) if s.kind == ShapeKind::Circle => {

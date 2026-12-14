@@ -341,3 +341,32 @@ fn clipping_region_arrowheads_do_not_change_the_svg_window() {
         );
     }
 }
+
+#[test]
+fn named_clip_paths_keep_their_fill_rule_through_compilation() {
+    for prefix in [
+        "line (0,30) (18,-24) (-29,9) (29,9) (-18,-24) close name=hole fillrule=evenodd stroke=none;",
+        "style odd=fillrule=evenodd; line (0,30) (18,-24) (-29,9) (29,9) (-18,-24) close name=hole style=odd stroke=none;",
+        "bbox (-40,-40) (40,40); line (ink.north) (18,-24) (-29,9) (29,9) (-18,-24) close name=hole fillrule=evenodd stroke=none;",
+    ] {
+        for suffix in [
+            "group clip=hole { rect (-40,-40) (40,40) fill=accent; }",
+            "clip (hole); rect (-40,-40) (40,40) fill=accent;",
+        ] {
+            let fig = ok(&format!("{prefix} {suffix}"));
+            let region = fig
+                .items
+                .iter()
+                .find_map(|item| match item {
+                    Item::Clip { region, .. } => Some(region),
+                    _ => None,
+                })
+                .unwrap();
+            assert_eq!(
+                region.style().unwrap().fillrule,
+                helixlang::ir::FillRule::EvenOdd
+            );
+            assert!(svg::to_svg(&fig).contains("clip-rule=\"evenodd\""));
+        }
+    }
+}

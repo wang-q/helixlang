@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::font::Font;
-use crate::ir::{Arrow, Bounds, Figure, Item, P, Place};
+use crate::ir::{Arrow, Bounds, Figure, FillRule, Item, P, Place};
 use crate::shape::{Shape, ShapeKind};
 use crate::{geom, parse, tips, vars};
 use parse::{Coord, Diag, Key, Stmt, Value};
@@ -222,13 +222,18 @@ fn poly_grow(kind: ShapeKind, w: f32, h: f32) -> (f32, f32) {
 /// `ink`.
 const INK: &str = "ink";
 
+#[derive(Clone, PartialEq)]
+struct NamedPath {
+    geometry: geom::Path,
+    fillrule: FillRule,
+}
+
 #[derive(Default)]
 struct Compiler {
     names: BTreeMap<String, Place>,
-    /// Named paths, in world space, for `(name, t)` coordinates. A second table
-    /// on purpose: a path is a shape, a point is a place, and one name may not
-    /// stand for both.
-    paths: BTreeMap<String, geom::Path>,
+    /// Named world-space geometry and region rules. Path and position names
+    /// occupy separate namespaces; `(name, t)` selects the path table.
+    paths: BTreeMap<String, NamedPath>,
     /// Group boxes measured by a probe emission. Collection exposes each one
     /// only after walking that group's body, matching `name_group` in writing.
     group_names: BTreeMap<String, Place>,
@@ -354,7 +359,7 @@ fn path_count(stmts: &[Stmt]) -> usize {
         .iter()
         .map(|stmt| match stmt {
             Stmt::Group { body, .. } => path_count(body),
-            other => usize::from(path_name(other).is_some()),
+            other => usize::from(path_binding(other).is_some()),
         })
         .sum()
 }
@@ -384,9 +389,8 @@ fn group_names(stmts: &[Stmt], names: &mut Vec<String>) {
     }
 }
 
-/// The name a stroke statement gives its path. The four shapes `arrow` accepts
-/// are the four that can carry one.
-fn path_name(stmt: &Stmt) -> Option<&str> {
+/// A named stroke and the statement keys that define its region rule.
+fn path_binding(stmt: &Stmt) -> Option<(&str, &[Key])> {
     let keys = match stmt {
         Stmt::Line { keys, .. }
         | Stmt::Curve { keys, .. }
@@ -397,7 +401,7 @@ fn path_name(stmt: &Stmt) -> Option<&str> {
         | Stmt::Arc { keys, .. } => keys,
         _ => return None,
     };
-    keyed_name(keys)
+    keyed_name(keys).map(|name| (name, keys.as_slice()))
 }
 
 /// The `name=` a key list carries, if it carries one spelled as a word.
@@ -423,7 +427,7 @@ impl Compiler {
     /// only place the mistake can be seen.
     fn declare(&mut self, stmts: &[Stmt]) {
         for stmt in stmts {
-            if let Some(name) = path_name(stmt) {
+            if let Some((name, _)) = path_binding(stmt) {
                 if name == INK {
                     self.diags.push(Diag {
                         line: stmt.line(),
@@ -775,10 +779,18 @@ impl Compiler {
             }
             let item = self.stroke_item(stmt, xf, *carry);
             if let Some(item) = &item {
-                if let Some(name) = path_name(stmt)
-                    && let Some(path) = geom::resolve(item)
+                if let Some((name, keys)) = path_binding(stmt)
+                    && let Some(geometry) = geom::resolve(item)
                 {
-                    self.paths.insert(name.to_string(), path);
+                    let fillrule = if self.ident_in(keys, "fillrule", 0).as_deref()
+                        == Some("evenodd")
+                    {
+                        FillRule::EvenOdd
+                    } else {
+                        FillRule::NonZero
+                    };
+                    self.paths
+                        .insert(name.to_string(), NamedPath { geometry, fillrule });
                 }
                 *carry = carry_of(item);
             } else {
