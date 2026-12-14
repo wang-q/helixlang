@@ -92,6 +92,19 @@ fn a_named_group_draws_nothing_of_its_own() {
     assert!(close(a.max.y, b.max.y + 40.0));
 }
 
+#[test]
+fn a_named_clipped_group_uses_the_clip_region_for_its_box() {
+    let fig = ok(
+        "rect (20, 30) (80, 70) name=window stroke=none fill=none;\n\
+         group name=panel clip=window {\n\
+           rect (-100, -100) (200, 200) stroke=text;\n\
+         }",
+    );
+    let panel = shape(&fig, "panel");
+    assert!(same(panel.anchor("south_west").unwrap(), 20.0, 30.0));
+    assert!(same(panel.anchor("north_east").unwrap(), 80.0, 70.0));
+}
+
 /// 转过 30°：盒子照纸面算，所以 `north` 是纸上的上，不是组自己的上。
 /// 四个角里最右的是 `(40,0)`，最高的是 `(40,20)`，最左的是 `(0,20)`；转过的
 /// `rect` 画成一条闭合路径，墨比顶点各宽半个线宽（默认 1），盒子量的是墨。
