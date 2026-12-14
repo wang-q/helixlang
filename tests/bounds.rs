@@ -225,6 +225,28 @@ fn a_shape_without_a_stroke_keeps_its_own_size() {
     assert_eq!(box_of(&hollow), (0.0, 0.0, 0.0, 0.0));
 }
 
+/// Bounds follow whether paint is present, not its alpha: transparent geometry
+/// still sets the page frame.
+#[test]
+fn zero_alpha_paint_still_counts_toward_the_page_bounds() {
+    for source in [
+        "line (0, 0) (40, 0) width=8 opacity=0;",
+        "line (0, 0) (40, 0) width=8 stroke=accent@0;",
+    ] {
+        let fig = ok(source);
+        assert_eq!(box_of(&fig), (-4.0, -4.0, 44.0, 4.0), "{source}");
+    }
+    let filled = ok("rect (0, 0) (40, 20) stroke=none fill=accent@0;");
+    assert_eq!(box_of(&filled), (0.0, 0.0, 40.0, 20.0));
+
+    let text = ok("text (0, 0) \"transparent\" color=accent@0;");
+    let (width, height) = text.bounds.size();
+    assert!(
+        width > 0.0 && height > 0.0,
+        "透明文字仍占字盒：{width}×{height}"
+    );
+}
+
 #[test]
 fn zero_size_text_math_and_rows_do_not_grow_the_page() {
     for source in [

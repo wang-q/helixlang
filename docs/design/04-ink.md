@@ -52,17 +52,19 @@ PGF 数的是同一个数：描过的路径进图的包围盒时，`\pgf@pathmin
 
 ### 纸是墨
 
-一个墨键都不写的图元只是被走过：`rect (0, 0) (40, 40) stroke=none;` 没有描边也没有填充，纸
-里就没有它。判据是 `shape_bounds` 一处：描边、填充、影子三样都是空的，这个图元返回 `None`，
-`item_bounds` 只剩它自己那份尖的墨。
+没有描边、填充或影子的图元只是被走过：`rect (0, 0) (40, 40) stroke=none;` 没有描边也没有填充，
+纸里就没有它。判据是 `shape_bounds` 一处：描边、填充、影子三样都是空的，这个图元返回 `None`，
+`item_bounds` 只剩它自己那份尖的墨。边界按描边、填充或文字内容是否存在来量，不按 alpha 裁掉；
+`opacity=0` 或 `color=accent@0` 仍保留图元的几何范围。
 
 这一点与 PGF 不一样，理由要写清楚。PGF 在**路径构造**的时候就把点记进图框：`\pgfpathmoveto`
 走 `\pgf@protocolsizes`，后者在 `\ifpgf@relevantforpicturesize` 打开时更新
 `\pgf@picminx` 那一族（`basiclayer/pgfcorepathconstruct.code.tex:127-144`），而 `\pgfusepath`
 那一步补的只是描边的半个线宽（`basiclayer/pgfcorepathusage.code.tex:116-127`）。所以
 `\path (0,0) -- (10,0);` 在 TikZ 里照样把图撑到一厘米宽，要免掉得写 `overlay`
-（`frontendlayer/tikz/tikz.code.tex:1088`）。这里按「纸是墨」这一条走：不画的东西不占纸，
-要一块写下来的纸就写 `bbox`（「图的框由作者定」）。两边画的墨一样，差的只是纸。
+（`frontendlayer/tikz/tikz.code.tex:1088`）。这里按「纸是墨」这一条走：没有描边、填充或影子的图元不占纸，
+有这些墨键的图元按几何计入，即使 alpha 为零。要一块写下来的纸就写 `bbox`（「图的框由作者定」）。
+两边画的墨一样，差的只是纸。
 
 **窗是几何，不是墨。** `group clip=` 的区域自己常常不画（`rect … stroke=none fill=none
 name=frame`），但它要当窗用，所以那一条走 `geometry_bounds`：不看墨，只量形状。区域内看得见
