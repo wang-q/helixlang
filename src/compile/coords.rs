@@ -720,9 +720,9 @@ impl Compiler {
         match c {
             Coord::Abs(x, y) => Some(xf.apply(P::new(*x, *y))),
             Coord::Polar { angle, radius } => Some(xf.apply(polar(*angle, *radius))),
-            Coord::Named(n) => self.names.get(n).map(Place::at),
+            Coord::Named(n) => self.place_of(n).map(|place| place.at()),
             Coord::Anchor { name, anchor } => {
-                self.names.get(name).and_then(|place| match place {
+                self.place_of(name).and_then(|place| match place {
                     Place::Shape(s) => s.anchor(anchor),
                     Place::Point(_) => None,
                 })
@@ -951,10 +951,9 @@ impl Compiler {
         match c {
             Coord::Abs(x, y) => Some(P::new(*x, *y)),
             Coord::Polar { angle, radius } => Some(polar(*angle, *radius)),
-            Coord::Named(n) => self.names.get(n).map(|p| xf.unapply(p.at())),
+            Coord::Named(n) => self.place_of(n).map(|p| xf.unapply(p.at())),
             Coord::Anchor { name, anchor } => self
-                .names
-                .get(name)
+                .place_of(name)
                 .and_then(|place| match place {
                     Place::Shape(s) => s.anchor(anchor),
                     Place::Point(_) => None,

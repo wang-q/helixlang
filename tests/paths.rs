@@ -250,3 +250,22 @@ fn points_and_paths_are_two_tables() {
     let d = diags("line (0, 0) (10, 0) name=l;\ntext (l) \"x\";");
     assert!(d[0].msg.contains("没有叫 `l` 的点"), "{}", d[0]);
 }
+
+#[test]
+fn runtime_named_paths_match_collected_paths_before_postprocessing() {
+    for decoration in ["arrow=end", "zigzag", "wave=3,10 arrow=end"] {
+        for parameter in [0.25, 0.5, 0.75, 1.0] {
+            let runtime = compile_ok(&format!(
+                "bbox (0,0) (100,100); line (ink.center) (200,50) {decoration} name=edge; point (edge,{parameter}) name=mark;"
+            ));
+            let collected = compile_ok(&format!(
+                "bbox (0,0) (100,100); line (50,50) (200,50) {decoration} name=edge; point (edge,{parameter}) name=mark;"
+            ));
+            assert_eq!(
+                runtime.names.get("mark"),
+                collected.names.get("mark"),
+                "{decoration}, t={parameter}"
+            );
+        }
+    }
+}

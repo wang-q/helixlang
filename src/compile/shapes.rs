@@ -126,7 +126,15 @@ impl Compiler {
         if !reads_it && !matches!(stmt, Stmt::Meet { .. } | Stmt::Spacing { .. }) {
             self.carry = None;
         }
-        let start = self.items.len();
+        // Runtime names such as ink are available now. Register the same raw
+        // geometry as collection, before push applies teeth or arrow cuts.
+        let pending_path = path_name(stmt)
+            .filter(|name| !self.paths.contains_key(*name))
+            .and_then(|name| {
+                self.stroke_item(stmt, xf, self.carry)
+                    .and_then(|item| geom::resolve(&item))
+                    .map(|path| (name.to_string(), path))
+            });
         match stmt {
             Stmt::Line { .. } => self.emit_line(stmt, xf, font),
             Stmt::Curve { .. } => self.emit_curve(stmt, xf, font),
@@ -161,15 +169,8 @@ impl Compiler {
             | Stmt::Trim { .. }
             | Stmt::Clip { .. } => {}
         }
-        // A group name is measured only after its body is written. A path that
-        // starts from that name therefore cannot be collected in the earlier
-        // pass; register it here so later statements can walk it.
-        if let Some(name) = path_name(stmt)
-            && !self.paths.contains_key(name)
-            && let Some(item) = self.items.get(start..).and_then(|items| items.last())
-            && let Some(path) = geom::resolve(item)
-        {
-            self.paths.insert(name.to_string(), path);
+        if let Some((name, path)) = pending_path {
+            self.paths.insert(name, path);
         }
     }
 
