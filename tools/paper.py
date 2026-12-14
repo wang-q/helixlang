@@ -57,21 +57,25 @@ def print_page(html: Path, pdf: Path, exe: str | None = None) -> bool:
     pdf.parent.mkdir(parents=True, exist_ok=True)
     # A PDF left by an earlier run would otherwise pass for this run's output.
     pdf.unlink(missing_ok=True)
-    done = subprocess.run(
-        [
-            exe,
-            "--headless=new",
-            "--disable-gpu",
-            "--no-pdf-header-footer",
-            "--virtual-time-budget=2000",
-            # Absolute: the browser writes the file from its own working
-            # directory, not from the one this script was started in.
-            f"--print-to-pdf={pdf.resolve()}",
-            html.resolve().as_uri(),
-        ],
-        capture_output=True,
-        text=True,
-    )
+    try:
+        done = subprocess.run(
+            [
+                exe,
+                "--headless=new",
+                "--disable-gpu",
+                "--no-pdf-header-footer",
+                "--virtual-time-budget=2000",
+                # Absolute: the browser writes the file from its own working
+                # directory, not from the one this script was started in.
+                f"--print-to-pdf={pdf.resolve()}",
+                html.resolve().as_uri(),
+            ],
+            capture_output=True,
+            text=True,
+        )
+    except OSError as error:
+        sys.stderr.write(f"无法启动渲染程序 {exe}：{error}\n")
+        return False
     if done.returncode == 0 and pdf.exists() and pdf.stat().st_size:
         return True
     tail = "\n".join(

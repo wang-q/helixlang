@@ -61,23 +61,27 @@ def capture(
     png.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="hxs-shot-", dir=png.parent) as directory:
         rendered = Path(directory) / "image.png"
-        done = subprocess.run(
-            [
-                exe,
-                "--headless=new",
-                "--disable-gpu",
-                "--hide-scrollbars",
-                f"--force-device-scale-factor={scale:g}",
-                "--virtual-time-budget=2000",
-                f"--window-size={width},{height}",
-                # Absolute: the browser writes the file from its own working
-                # directory, not from the one this script was started in.
-                f"--screenshot={rendered.resolve()}",
-                target.resolve().as_uri(),
-            ],
-            capture_output=True,
-            text=True,
-        )
+        try:
+            done = subprocess.run(
+                [
+                    exe,
+                    "--headless=new",
+                    "--disable-gpu",
+                    "--hide-scrollbars",
+                    f"--force-device-scale-factor={scale:g}",
+                    "--virtual-time-budget=2000",
+                    f"--window-size={width},{height}",
+                    # Absolute: the browser writes the file from its own working
+                    # directory, not from the one this script was started in.
+                    f"--screenshot={rendered.resolve()}",
+                    target.resolve().as_uri(),
+                ],
+                capture_output=True,
+                text=True,
+            )
+        except OSError as error:
+            sys.stderr.write(f"无法启动渲染程序 {exe}：{error}\n")
+            return False
         if done.returncode == 0 and rendered.exists() and rendered.stat().st_size:
             rendered.replace(png)
             return True

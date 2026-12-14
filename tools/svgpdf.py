@@ -64,11 +64,15 @@ def render(svg: str | Path, pdf: Path, exe: str | None = None) -> bool:
     pdf.parent.mkdir(parents=True, exist_ok=True)
     # A file left by an earlier run would otherwise pass for this run's output.
     pdf.unlink(missing_ok=True)
-    done = subprocess.run(
-        [exe, str(svg), str(pdf)],
-        capture_output=True,
-        text=True,
-    )
+    try:
+        done = subprocess.run(
+            [exe, str(svg), str(pdf)],
+            capture_output=True,
+            text=True,
+        )
+    except OSError as error:
+        sys.stderr.write(f"无法启动渲染程序 {exe}：{error}\n")
+        return False
     text = (done.stderr or "") + (done.stdout or "")
     if done.returncode == 3 or NO_FACE in text:
         # One line per run of text; the same stack repeats, so say it once.

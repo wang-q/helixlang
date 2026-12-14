@@ -13,6 +13,25 @@ import svgpdf
 
 
 class RendererTests(unittest.TestCase):
+    def test_executable_start_failure_is_reported(self):
+        for module in (shot, paper, resvg, svgpdf):
+            with self.subTest(engine=module.__name__), TemporaryDirectory() as directory:
+                root = Path(directory)
+                source, target = root / 'in.svg', root / 'out.bin'
+                source.write_text('<svg/>')
+                with patch.object(module.subprocess, 'run', side_effect=FileNotFoundError('missing executable')), patch('sys.stderr') as stderr:
+                    if module is shot:
+                        result = shot.capture(source, target, 10, 10, exe='missing')
+                    elif module is paper:
+                        result = paper.print_page(source, target, 'missing')
+                    elif module is resvg:
+                        result = resvg.render(source, target, 10, 10, 'missing')
+                    else:
+                        result = svgpdf.render(source, target, 'missing')
+                self.assertFalse(result)
+                self.assertIn('无法启动', ''.join(call.args[0] for call in stderr.write.call_args_list))
+                self.assertEqual(list(root.iterdir()), [source])
+
     def test_old_screenshot_is_not_success_and_survives_failure(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

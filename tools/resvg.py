@@ -72,19 +72,23 @@ def render(
     png.parent.mkdir(parents=True, exist_ok=True)
     # A file left by an earlier run would otherwise pass for this run's output.
     png.unlink(missing_ok=True)
-    done = subprocess.run(
-        [
-            exe,
-            "--width",
-            str(max(1, width)),
-            "--height",
-            str(max(1, height)),
-            str(svg),
-            str(png),
-        ],
-        capture_output=True,
-        text=True,
-    )
+    try:
+        done = subprocess.run(
+            [
+                exe,
+                "--width",
+                str(max(1, width)),
+                "--height",
+                str(max(1, height)),
+                str(svg),
+                str(png),
+            ],
+            capture_output=True,
+            text=True,
+        )
+    except OSError as error:
+        sys.stderr.write(f"无法启动渲染程序 {exe}：{error}\n")
+        return False
     text = (done.stderr or "") + (done.stdout or "")
     if NO_FACE in text:
         # One line per run of text; the same stack is repeated, so say it once.
