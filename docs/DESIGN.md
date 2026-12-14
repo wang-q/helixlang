@@ -92,8 +92,8 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 `use self::<模块>::*`，其余由 `crate::` 与 `parse::` 直接列出，收拢四条 pass 要用的东西。它仍是
 约定，编译器只查名字找不找得到，不查谁不该依赖谁。
 
-单文件上限 2,400 行（`src/compile/` 这一族），现在最大的是 `shapes.rs` 1,713 行；全 `src/`
-最大的是 `parse.rs` 3,589 与 `vars.rs` 3,317，两份都是单一管线，不按行数拆，见下。除 `emit_*`
+单文件上限 2,400 行（`src/compile/` 这一族），现在最大的是 `shapes.rs` 1,862 行；全 `src/`
+最大的是 `parse.rs` 3,737 与 `vars.rs` 3,594，两份都是单一管线，不按行数拆，见下。除 `emit_*`
 家族与 `push_marks` 没有超过 200 行的函数；`push_marks` 225 行是写明的例外，标注、钉与框在同一趟
 `for` 里走。
 `apply_style_keys` 依次取二十三个键，这个顺序就是报错的顺序，拆成四段后仍按原序调用。
