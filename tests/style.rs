@@ -112,6 +112,12 @@ fn a_later_style_definition_shadows_from_its_position_and_groups_restore_outer()
 }
 
 #[test]
+fn a_style_must_be_defined_before_its_use() {
+    let message = err("line (0,0) (10,0) style=later;\nstyle later=width=2;");
+    assert!(message.contains("没有叫 `later` 的样式"), "{message}");
+}
+
+#[test]
 fn a_width_can_still_be_a_number_and_a_negative_one_is_refused() {
     assert!(near(style_of("line (0,0) (10,0) width=2.5;").width, 2.5));
     let message = err("line (0,0) (10,0) width=-1;");
