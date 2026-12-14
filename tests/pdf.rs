@@ -358,6 +358,32 @@ fn a_non_finite_gradient_alpha_is_rejected() {
 }
 
 #[test]
+fn non_finite_ir_coordinates_and_math_colours_are_rejected() {
+    let mut line_figure = figure("line (0,0) (10,10);");
+    let Item::Line { pts, .. } = &mut line_figure.items[0] else {
+        panic!("没有路径");
+    };
+    pts[1].x = f32::NAN;
+    let error = pdf::to_pdf(&line_figure).unwrap_err();
+    assert!(error.contains("非有限数"), "{error}");
+
+    let mut figure = figure(r#"math (0,0) "x";"#);
+    let Item::Math { parts, .. } = &mut figure.items[0] else {
+        panic!("没有公式");
+    };
+    let MathPart::Glyph { color, .. } = parts
+        .iter_mut()
+        .find(|part| matches!(part, MathPart::Glyph { .. }))
+        .expect("公式有字形")
+    else {
+        unreachable!();
+    };
+    color.a = f32::NAN;
+    let error = pdf::to_pdf(&figure).unwrap_err();
+    assert!(error.contains("非有限数"), "{error}");
+}
+
+#[test]
 fn a_translucent_gradient_gets_a_soft_mask() {
     let out = bytes(r#"rect (0, 0) (10, 10) shading=axis fill=accent..track;"#);
     let text = String::from_utf8_lossy(&out);
