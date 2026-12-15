@@ -3,10 +3,10 @@
 use super::coords::{Lines, Xf};
 use super::style::Keys;
 use super::{Compiler, line_gap};
+use crate::ast::{Diag, Key, Value, nearest};
 use crate::font::{Cut, Face, Font};
 use crate::ir::{Anchor, Bounds, MathStyle, P, Rgba};
 use crate::math;
-use crate::parse::{Diag, Key, Value, nearest};
 use crate::shape::{ANCHORS, Shape, ShapeKind};
 
 /// Move a run's box center around a shared pivot; writers rotate each run

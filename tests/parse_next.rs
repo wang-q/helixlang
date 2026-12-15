@@ -3,7 +3,7 @@ use std::path::Path;
 use helixlang::{Vars, compile, compile_with, svg};
 
 #[test]
-fn parse_next_matches_reference_parser_on_every_skill_template() {
+fn parses_every_skill_template() {
     let templates = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("skills")
         .join("helixlang")
@@ -24,12 +24,9 @@ fn parse_next_matches_reference_parser_on_every_skill_template() {
                 panic!("{} failed during expansion: {errors:?}", path.display())
             });
 
-        assert_eq!(
-            helixlang::parse_next::parse_subset(&expanded),
-            helixlang::parse::parse(&expanded),
-            "{} differs at the AST level",
-            path.display()
-        );
+        helixlang::parse_next::parse_subset(&expanded).unwrap_or_else(|errors| {
+            panic!("{} failed to parse: {errors:?}", path.display())
+        });
         compile(&source).unwrap_or_else(|errors| {
             panic!("{} failed to compile: {errors:?}", path.display())
         });
@@ -37,7 +34,7 @@ fn parse_next_matches_reference_parser_on_every_skill_template() {
 }
 
 #[test]
-fn parse_next_matches_reference_parser_on_every_figure_and_tutorial_source() {
+fn parses_every_figure_and_tutorial_source() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut paths = Vec::new();
     collect_hxs(&root.join("figures"), &mut paths);
@@ -57,12 +54,9 @@ fn parse_next_matches_reference_parser_on_every_figure_and_tutorial_source() {
                 panic!("{} failed during expansion: {errors:?}", path.display())
             });
 
-        assert_eq!(
-            helixlang::parse_next::parse_subset(&expanded),
-            helixlang::parse::parse(&expanded),
-            "{} differs at the AST level",
-            path.display()
-        );
+        helixlang::parse_next::parse_subset(&expanded).unwrap_or_else(|errors| {
+            panic!("{} failed to parse: {errors:?}", path.display())
+        });
         compile_with(&source, &vars).unwrap_or_else(|errors| {
             panic!("{} failed to compile: {errors:?}", path.display())
         });
@@ -70,7 +64,7 @@ fn parse_next_matches_reference_parser_on_every_figure_and_tutorial_source() {
 }
 
 #[test]
-fn parse_next_matches_public_variable_expansion_shapes() {
+fn parses_public_variable_expansion_shapes() {
     let mut point_runs = Vars::new();
     point_runs.insert(
         "at".to_owned(),
@@ -80,7 +74,7 @@ fn parse_next_matches_public_variable_expansion_shapes() {
         "name".to_owned(),
         helixlang::Var::Words(vec!["first".to_owned(), "second".to_owned()]),
     );
-    assert_parser_matches_reference("point $at name=$name dot;", &point_runs);
+    assert_parses_and_compiles("point $at name=$name dot;", &point_runs);
 
     let mut rows = Vars::new();
     rows.insert(
@@ -98,7 +92,7 @@ fn parse_next_matches_public_variable_expansion_shapes() {
             ]),
         ]),
     );
-    assert_parser_matches_reference(
+    assert_parses_and_compiles(
         "let ordered = sort($rows, x);\n\
          let curve = points($ordered, x, y);\n\
          let count = count($ordered);\n\
@@ -113,18 +107,18 @@ fn parse_next_matches_public_variable_expansion_shapes() {
         "curve".to_owned(),
         helixlang::Var::Polyline(vec![(0.0, 0.0), (20.0, 30.0), (40.0, 0.0)]),
     );
-    assert_parser_matches_reference("line $curve stroke=accent;", &polyline);
+    assert_parses_and_compiles("line $curve stroke=accent;", &polyline);
 
     let mut labels = Vars::new();
     labels.insert(
         "caption".to_owned(),
         helixlang::Var::Text("数据标签".to_owned()),
     );
-    assert_parser_matches_reference("text (0, 0) $caption size=12;", &labels);
+    assert_parses_and_compiles("text (0, 0) $caption size=12;", &labels);
 }
 
 #[test]
-fn parse_next_matches_grammar_manual_examples() {
+fn parses_grammar_manual_examples() {
     let manual = include_str!("../docs/HELIXLANG.md");
     let examples = fenced_examples(manual, "hxs");
     let mut expanded = 0;
@@ -139,23 +133,13 @@ fn parse_next_matches_grammar_manual_examples() {
         };
         expanded += 1;
 
-        let reference_ast = helixlang::parse::parse(&expanded_source);
-        let parsed_ast = helixlang::parse_next::parse_subset(&expanded_source);
-        match (reference_ast, parsed_ast) {
-            (Ok(reference), Ok(current)) => {
-                assert_eq!(
-                    current,
-                    reference,
-                    "manual example {} differs at the AST level:\n{source}",
-                    index + 1
-                );
-                parsed += 1;
-            }
-            (Err(_), Err(_)) => {}
-            (reference, parsed) => panic!(
-                "manual example {} differs in parser acceptance:\n{source}\nreference={reference:?}\nparsed={parsed:?}",
+        if helixlang::parse_next::parse_subset(&expanded_source).is_ok() {
+            parsed += 1;
+        } else if compile(source).is_ok() {
+            panic!(
+                "manual example {} compiled but did not parse:\n{source}",
                 index + 1
-            ),
+            );
         }
 
         if compile(source).is_ok() {
@@ -174,10 +158,10 @@ fn parse_next_matches_grammar_manual_examples() {
 }
 
 #[test]
-fn parse_next_matches_documented_geometry_alternatives() {
+fn parses_documented_geometry_alternatives() {
     for step in ["", "sin ", "cos ", "-| ", "|- "] {
         let source = format!("line (0, 0) {step}(10, 10);");
-        assert_parser_matches_reference(&source, &Vars::new());
+        assert_parses_and_compiles(&source, &Vars::new());
     }
 
     for first in ["", "sin ", "cos ", "-| ", "|- "] {
@@ -185,10 +169,10 @@ fn parse_next_matches_documented_geometry_alternatives() {
             let source = format!(
                 "line (0, 0) {first}(20, 10) {second}(40, 0) corner=(0,0) close stroke=accent;"
             );
-            assert_parser_matches_reference(&source, &Vars::new());
+            assert_parses_and_compiles(&source, &Vars::new());
         }
     }
-    assert_parser_matches_reference(
+    assert_parses_and_compiles(
         "line (0, 0) sin width=2 (20, 10) cos stroke=warm (40, 0);",
         &Vars::new(),
     );
@@ -199,12 +183,8 @@ fn parse_next_matches_documented_geometry_alternatives() {
         "line (0, 0);",
     ] {
         assert!(
-            helixlang::parse::parse(source).is_err(),
-            "reference parser accepted invalid path steps: {source}"
-        );
-        assert!(
             helixlang::parse_next::parse_subset(source).is_err(),
-            "current parser accepted invalid path steps: {source}"
+            "parser accepted invalid path steps: {source}"
         );
     }
 
@@ -215,7 +195,7 @@ fn parse_next_matches_documented_geometry_alternatives() {
                   circle (80, 0) r=10 name=round;\n\
                   circle (100, 0) through=round name=through;\n\
                   circle fit (box) (round) pad=1 name=circles;";
-    assert_parser_matches_reference(shapes, &Vars::new());
+    assert_parses_and_compiles(shapes, &Vars::new());
 
     for source in [
         "grid (0, 0) (100, 80) step=20;",
@@ -224,7 +204,7 @@ fn parse_next_matches_documented_geometry_alternatives() {
         "grid (0, 0) (100, 80) step=(20,0);",
         "grid (0, 0) (100, 80) step=(0,20);",
     ] {
-        assert_parser_matches_reference(source, &Vars::new());
+        assert_parses_and_compiles(source, &Vars::new());
     }
 }
 
@@ -278,8 +258,8 @@ fn parse_next_matches_key_precedence_and_annotation_options() {
 
     let edge = "edges (0,0) { (100,0) angle=20; }";
     let repeated_edge = "edges (0,0) { (100,0) angle=20 angle=40; }";
-    assert_parser_matches_reference(edge, &Vars::new());
-    assert_parser_matches_reference(repeated_edge, &Vars::new());
+    assert_parses_and_compiles(edge, &Vars::new());
+    assert_parses_and_compiles(repeated_edge, &Vars::new());
     assert_eq!(
         svg::to_svg(&compile(edge).unwrap()),
         svg::to_svg(&compile(repeated_edge).unwrap())
@@ -291,14 +271,14 @@ fn parse_next_matches_key_precedence_and_annotation_options() {
         "rect (0,0) (30,20) fill=paper pattern=dots;",
         "rect (0,0) (30,20) pattern=dots fill=paper;",
     ] {
-        assert_parser_matches_reference(source, &Vars::new());
+        assert_parses_and_compiles(source, &Vars::new());
     }
     assert_duplicate_keys_keep_first("rect (0,0) (30,20) fill=paper", "fill=accent");
 
     let style_route = "style base = fill=paper stroke=warm width=2; rect (0,0) (30,20) style=base stroke=accent;";
     let explicit_route = "rect (0,0) (30,20) fill=paper stroke=accent width=2;";
-    assert_parser_matches_reference(style_route, &Vars::new());
-    assert_parser_matches_reference(explicit_route, &Vars::new());
+    assert_parses_and_compiles(style_route, &Vars::new());
+    assert_parses_and_compiles(explicit_route, &Vars::new());
     assert_eq!(
         svg::to_svg(&compile(style_route).unwrap()),
         svg::to_svg(&compile(explicit_route).unwrap())
@@ -309,14 +289,14 @@ fn parse_next_matches_key_precedence_and_annotation_options() {
         "circle (0,0) r=30 label=[anchor=north name=a color=warm]east:\"A\";",
     ];
     for source in label_options {
-        assert_parser_matches_reference(source, &Vars::new());
+        assert_parses_and_compiles(source, &Vars::new());
     }
     assert_eq!(
         svg::to_svg(&compile(label_options[0]).unwrap()),
         svg::to_svg(&compile(label_options[1]).unwrap())
     );
     let annotations = "circle (0,0) r=30 label=west:\"W\" label=east:\"E\" pin=north:\"N\" pin=south:\"S\";";
-    assert_parser_matches_reference(annotations, &Vars::new());
+    assert_parses_and_compiles(annotations, &Vars::new());
     let one_annotation = "circle (0,0) r=30 label=west:\"W\";";
     assert_ne!(
         svg::to_svg(&compile(one_annotation).unwrap()),
@@ -338,7 +318,7 @@ fn parse_next_matches_key_precedence_and_annotation_options() {
         pin_anchor_duplicate,
         pin_anchor_first,
     ] {
-        assert_parser_matches_reference(source, &Vars::new());
+        assert_parses_and_compiles(source, &Vars::new());
     }
     for (base, repeated) in [
         (pin_first, pin_nested_duplicate),
@@ -360,7 +340,7 @@ fn parse_next_matches_key_precedence_and_annotation_options() {
         svg::to_svg(&compile(pin_anchor_first).unwrap())
     );
 
-    assert!(helixlang::parse::parse("circle (0,0) r=bad r=20;").is_err());
+    assert!(helixlang::parse_next::parse_subset("circle (0,0) r=bad r=20;").is_err());
     assert!(
         compile("circle (0,0) r=bad r=20;").is_err(),
         "a later valid key must not hide an invalid first value"
@@ -378,12 +358,8 @@ fn parse_next_matches_key_precedence_and_annotation_options() {
         "meet (a) (b) take=north take=above name=p;",
     ] {
         assert!(
-            helixlang::parse::parse(source).is_err(),
-            "reference parser accepted invalid first key: {source}"
-        );
-        assert!(
             helixlang::parse_next::parse_subset(source).is_err(),
-            "current parser accepted invalid first key: {source}"
+            "parser accepted invalid first key: {source}"
         );
     }
 
@@ -533,37 +509,26 @@ fn column_mapping_survives_neighboring_statements() {
 fn multibyte_syntax_errors_use_character_columns() {
     let source = "text (0,0) \"中文\";\n: rect (0,0) (10,10);";
     let parsed = helixlang::parse_next::parse_subset(source).unwrap_err();
-    let reference = helixlang::parse::parse(source).unwrap_err();
-    let expected = (2, 1);
-    assert_eq!((parsed[0].line, parsed[0].col), expected);
-    assert_eq!((reference[0].line, reference[0].col), expected);
+    assert_eq!((parsed[0].line, parsed[0].col), (2, 1));
 }
 
 #[test]
-fn recovery_matches_reference_after_malformed_blocks() {
+fn recovers_after_malformed_blocks() {
     for source in [
         "group { rect (0,0) (1,1); point (1,1); } } rect (2,2) (3,3);",
         "paths { line (0,0) (1,1); } } rect (2,2) (3,3);",
         "edges (0,0) { (1,1); } } rect (2,2) (3,3);",
     ] {
-        let reference = helixlang::parse::parse(source);
-        let parsed = helixlang::parse_next::parse_subset(source);
-        assert_eq!(reference.is_ok(), parsed.is_ok(), "{source}");
-        if let (Err(reference), Err(parsed)) = (reference, parsed) {
-            assert_eq!(
-                (reference[0].line, reference[0].col),
-                (parsed[0].line, parsed[0].col),
-                "{source}: {reference:?} vs {parsed:?}"
-            );
-        }
+        let parsed = helixlang::parse_next::parse_subset(source).unwrap_err();
+        assert!(!parsed.is_empty(), "{source}");
     }
 }
 
 fn assert_duplicate_keys_keep_first(source: &str, extra: &str) {
     let terminated = format!("{};", source.trim_end().trim_end_matches(';'));
     let repeated = format!("{} {extra};", source.trim_end().trim_end_matches(';'));
-    assert_parser_matches_reference(&terminated, &Vars::new());
-    assert_parser_matches_reference(&repeated, &Vars::new());
+    assert_parses_and_compiles(&terminated, &Vars::new());
+    assert_parses_and_compiles(&repeated, &Vars::new());
 
     let first = compile(&terminated).expect("first-key source should compile");
     let repeated = compile(&repeated).expect("repeated first-key source should compile");
@@ -596,7 +561,7 @@ fn fenced_examples(markdown: &str, language: &str) -> Vec<String> {
 }
 
 #[test]
-fn empty_statements_are_ignored_like_the_reference_parser() {
+fn empty_statements_are_ignored() {
     for source in [
         ";",
         ";;\n",
@@ -606,23 +571,18 @@ fn empty_statements_are_ignored_like_the_reference_parser() {
         "paths { ; rect (0, 0) (10, 10); ; }",
         "spacing 20;; point (0, 0) name=a;",
     ] {
-        assert_eq!(
-            helixlang::parse_next::parse_subset(source),
-            helixlang::parse::parse(source),
-            "{source}"
-        );
+        helixlang::parse_next::parse_subset(source)
+            .unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         compile(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     }
 }
 
-fn assert_parser_matches_reference(source: &str, vars: &Vars) {
+fn assert_parses_and_compiles(source: &str, vars: &Vars) {
     let (expanded, _) = helixlang::vars::substitute_lets(source, vars)
         .unwrap_or_else(|errors| panic!("source expansion failed: {errors:?}"));
-    assert_eq!(
-        helixlang::parse_next::parse_subset(&expanded),
-        helixlang::parse::parse(&expanded),
-        "expanded AST differs for:\n{expanded}"
-    );
+    helixlang::parse_next::parse_subset(&expanded).unwrap_or_else(|errors| {
+        panic!("expanded AST failed to parse:\n{expanded}\n{errors:?}")
+    });
     compile_with(source, vars)
         .unwrap_or_else(|errors| panic!("source failed to compile: {errors:?}"));
 }

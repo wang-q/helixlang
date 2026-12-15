@@ -15,11 +15,11 @@ use super::{
     Compiler, NamedPath, carry_of, keyed_name, kind_word, line_gap, path_binding,
     shape_word,
 };
+use crate::ast::{Coord, Diag, Leg, Stmt, Value};
 use crate::font::{Face, Font};
 use crate::ir::{Anchor, Arrow, Heads, Item, MathStyle, P, Rgba, Style, TipMode};
-use crate::parse::{Coord, Diag, Leg, Stmt, Value};
 use crate::shape::{ShapeKind, poly};
-use crate::{geom, math, palette, parse, runs};
+use crate::{ast, geom, math, palette, runs};
 
 /// `shape=`: which border a `rect` draws inside its box.
 ///
@@ -1571,7 +1571,7 @@ impl Compiler {
         for (k, piece) in pieces.iter().enumerate() {
             let last_piece = k + 1 == pieces.len();
             match piece {
-                parse::RowPiece::Text(text) => {
+                ast::RowPiece::Text(text) => {
                     let lines = match runs::parse(text) {
                         Ok(lines) => lines,
                         Err(bad) => {
@@ -1630,7 +1630,7 @@ impl Compiler {
                         x += face.width(font, run.cut, &run.text, size);
                     }
                 }
-                parse::RowPiece::Math(latex) => {
+                ast::RowPiece::Math(latex) => {
                     match math::typeset(latex, size, color, MathStyle::Inline) {
                         Ok(set) => {
                             if size > 0.0 {

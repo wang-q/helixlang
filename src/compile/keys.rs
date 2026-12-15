@@ -6,9 +6,9 @@
 //! need no import, so this module depends on `style`.
 
 use super::style::{Keys, color_of};
+use crate::ast::{Coord, Diag, Key, Value};
 use crate::font::{Cut, Face};
 use crate::ir::Rgba;
-use crate::parse::{Coord, Diag, Key, Value};
 
 impl Keys {
     pub(super) fn new(items: Vec<Key>) -> Self {

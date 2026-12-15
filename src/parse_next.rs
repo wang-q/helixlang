@@ -5,11 +5,11 @@
 
 use chumsky::prelude::*;
 
-use crate::parse::{Coord, Diag, Key, Leg, Op, RowPiece, Step, Stmt, Value, Walk};
+use crate::ast::{Coord, Diag, Key, Leg, Op, RowPiece, Step, Stmt, Value, Walk};
 
 type ParseError<'src> = extra::Err<Rich<'src, char>>;
 
-const DEFAULT_SPACING: Walk = Walk::Axes(crate::parse::ASIDE, crate::parse::ASIDE);
+const DEFAULT_SPACING: Walk = Walk::Axes(crate::ast::ASIDE, crate::ast::ASIDE);
 
 enum LinePart {
     Coord(Coord),
@@ -131,10 +131,10 @@ fn unknown_statement_at(source: &str, byte: usize) -> Option<String> {
         .chars()
         .take_while(|ch| ch.is_alphanumeric() || *ch == '_' || *ch == '-')
         .collect();
-    if word.is_empty() || crate::parse::STATEMENTS.contains(&word.as_str()) {
+    if word.is_empty() || crate::ast::STATEMENTS.contains(&word.as_str()) {
         return None;
     }
-    let hint = crate::parse::nearest(&word, &crate::parse::STATEMENTS)
+    let hint = crate::ast::nearest(&word, &crate::ast::STATEMENTS)
         .map(|candidate| format!(" Did you mean `{candidate}`?"))
         .unwrap_or_default();
     Some(format!(
@@ -143,7 +143,7 @@ fn unknown_statement_at(source: &str, byte: usize) -> Option<String> {
 }
 
 fn keep_first_keys(keys: &mut Vec<Key>, names: &[&str]) {
-    // The legacy parser consumes these keys before the compiler sees the AST.
+    // Consume the first occurrence of these keys before the compiler sees the AST.
     let mut seen: Vec<String> = Vec::new();
     keys.retain(|key| {
         if !names.contains(&key.name.as_str()) {
@@ -551,7 +551,7 @@ fn grammar<'src>(
                 .to_slice(),
         )
         .try_map_with(|digits: &str, extra| {
-            crate::parse::parse_hex(digits)
+            crate::ast::parse_hex(digits)
                 .map(Value::Color)
                 .ok_or_else(|| {
                     Rich::custom(
@@ -1999,7 +1999,7 @@ fn grammar<'src>(
                 };
                 let body = match body {
                     TextBody::String(text) => {
-                        match crate::parse::printed_number(&mut keys) {
+                        match crate::ast::printed_number(&mut keys) {
                             Ok(None) => text,
                             Ok(Some(_)) => {
                                 return Err(Rich::custom(
@@ -2029,7 +2029,7 @@ fn grammar<'src>(
                                 col: number_col,
                             },
                         );
-                        match crate::parse::printed_number(&mut keys) {
+                        match crate::ast::printed_number(&mut keys) {
                             Ok(Some(text)) => text,
                             Ok(None) => {
                                 return Err(Rich::custom(
@@ -2271,7 +2271,7 @@ fn grammar<'src>(
         ))
         .boxed();
 
-        // An empty statement is just a stray `;`, as in the legacy parser:
+        // An empty statement is just a stray `;`:
         // skip any number before the next statement. Trailing ones at the end
         // of a file or block are consumed by the callers' list ends.
         just(';')
@@ -2492,7 +2492,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn produces_the_same_ast_as_the_current_parser_for_line_and_rect() {
+    fn parses_line_and_rect_statements() {
         for source in [
             "line (0, 0) (40, 30) stroke=blue width=2;",
             "rect (-4.5, 2) (80, 60) fill=paper;",
@@ -2513,14 +2513,14 @@ mod tests {
             "line (-60, 0) (0, 0) stroke=warm width=1 dash=3,3;",
             "group at=(290, 70) {\n  line (-60, 0) (0, 0) stroke=warm width=1 dash=3,3;\n}",
         ] {
-            assert_eq!(parse_subset(source), crate::parse::parse(source));
+            parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         }
     }
 
     #[test]
     fn sized_and_fitted_shapes_accept_their_full_coordinate_lists() {
         let source = "rect (0, 0) size=(20, 10) name=seed fill=paper;\npoint (30, 30) name=a;\npoint (60, 40) name=b;\nrect fit (a) (b) pad=2 stroke=accent;\ncircle fit (seed) stroke=warm;\nellipse fit (a) (b) stroke=text;";
-        assert_eq!(parse_subset(source), crate::parse::parse(source));
+        parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         let _ = crate::compile(source).unwrap();
         let source = include_str!("../figures/coverage.hxs");
         let vars: crate::Vars = [(
@@ -2546,7 +2546,7 @@ mod tests {
     }
 
     #[test]
-    fn parses_and_compiles_the_real_grammar_primer_identically() {
+    fn parses_and_compiles_the_real_grammar_primer() {
         for source in [
             include_str!("../figures/primer.hxs"),
             include_str!("../figures/callout.hxs"),
@@ -2556,7 +2556,7 @@ mod tests {
             include_str!("../docs/tutorials/03b-euclids-second.hxs"),
             include_str!("../docs/tutorials/04-diagrams-as-simple-graphs.hxs"),
         ] {
-            assert_eq!(parse_subset(source), crate::parse::parse(source));
+            parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
             crate::compile(source).unwrap();
         }
         crate::compile(include_str!("../figures/bars.hxs")).unwrap();
@@ -2596,7 +2596,6 @@ mod tests {
     fn punctuation_between_a_key_and_fraction_does_not_create_a_second_key() {
         for source in ["line (0, 0) (1, 1) opacity.0.5;", "point (p. 0.5) name=m;"] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
         }
     }
 
@@ -2607,7 +2606,6 @@ mod tests {
             "line (0, 0) (10, 0); unknown; rect (0, 0) (10, 10);",
         ] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
         }
     }
 
@@ -2618,12 +2616,8 @@ mod tests {
             "circle (0, 0) r=10:\ncircle (80, 40) r=20;",
         ] {
             assert!(
-                crate::parse::parse(source).is_err(),
-                "reference parser should reject: {source}"
-            );
-            assert!(
                 parse_subset(source).is_err(),
-                "current parser accepted: {source}: {:?}",
+                "parser accepted: {source}: {:?}",
                 parse_subset(source)
             );
         }
@@ -2792,18 +2786,17 @@ mod tests {
             "spline (0, 0) (10, 10) (20, 0) wave=4;",
         ] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
         }
     }
 
     #[test]
-    fn path_steps_render_the_same_as_the_current_parser() {
+    fn path_steps_render_and_compile() {
         let source = "line (16, 20) sin (96, 70) cos (176, 20) stroke=accent width=2;\nline (0, 0) -| (20, 10) (40, 20) |- (60, 30) stroke=text;";
         let _ = crate::compile(source).unwrap();
     }
 
     #[test]
-    fn parses_recursive_groups_into_the_existing_ast() {
+    fn parses_recursive_groups_into_the_ast() {
         for source in [
             "group at=(20, 30) { rect (0, 0) (10, 20) fill=paper; }",
             "group rotate=30 { group scale=2 { line (0, 0) (10, 20); } }",
@@ -2812,30 +2805,30 @@ mod tests {
             "edges (a) { +(1, 0) arrow=end; ++(0, 2) angle=45; }",
             "paths fill=text@0.3 { rect (0, 0) (20, 10); line (0, 5) (20, 5); circle (10, 5) r=3; ellipse (10, 5) size=(4, 2); spline (0, 0) (5, 8) (10, 0); };",
         ] {
-            assert_eq!(parse_subset(source), crate::parse::parse(source));
+            parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         }
     }
 
     #[test]
-    fn compiles_paths_blocks_the_same_as_the_current_parser() {
+    fn compiles_paths_blocks() {
         let source = "rect (0, 0) (270, 100) fill=bg;\npaths fill=text@0.3 { rect (20, 20) (100, 80); circle (100, 50) r=30; ellipse (180, 50) size=(30, 20); spline (140, 20) (150, 80) (160, 20); };\nrect (150, 20) (230, 80) fill=text@0.3;\ncircle (230, 50) r=30 fill=text@0.3;";
         let _ = crate::compile(source).unwrap();
     }
 
     #[test]
-    fn compiles_expanded_edges_the_same_as_the_current_parser() {
+    fn compiles_expanded_edges() {
         let source = "rect (0, 0) (20, 20) name=a;\nrect (80, 0) (100, 20) name=b;\nrect (40, 60) (60, 80) name=c;\nedges (a.east) stroke=accent { (b.west) arrow=end; (c.south) angle=45 arrow=start; }";
         let _ = crate::compile(source).unwrap();
     }
 
     #[test]
-    fn compiles_relative_edges_the_same_as_the_current_parser() {
+    fn compiles_relative_edges() {
         let source = "rect (0, 0) (20, 20) name=a;\nedges (a.east) stroke=accent { +(10, 0) arrow=end; ++(0, 20) angle=45 arrow=start; }";
         let _ = crate::compile(source).unwrap();
     }
 
     #[test]
-    fn compiles_rows_with_text_and_math_the_same_as_the_current_parser() {
+    fn compiles_rows_with_text_and_math() {
         let source = "row (10, 50) gap=8 { \"半径\"; math \"r\"; \"是 5\"; }";
         let _ = crate::compile(source).unwrap();
     }
@@ -2843,14 +2836,12 @@ mod tests {
     #[test]
     fn parses_and_compiles_text_and_math_statements() {
         let source = "text (10, 20) \"A label\" size=12 color=accent anchor=center;\nmath (30, 40) \"x^2\" size=14 color=warm;\ntext (10, 50) 0.083333 decimals=2;\ntext (10, 30) 1 decimals=0 pad=2 prefix=\"L\";\nmath (10, 10) 3.14159 decimals=2;\ntext (0, 0) 1267650600228229401496703205376 format=tally;\ntext (0, 10) -1267650600228229401496703205376 format=tally;\ntext (0, 0) size=300 \"WWWWWWWWWW\";\nmath (0, 10) color=warm \"z\" size=12;";
-        assert_eq!(parse_subset(source), crate::parse::parse(source));
+        parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         let _ = crate::compile(source).unwrap();
         let large_finite_size =
             "text (0, 0) size=300000000000000000000000000000000000000 \"WWWWWWWWWW\";";
-        assert_eq!(
-            parse_subset(large_finite_size),
-            crate::parse::parse(large_finite_size)
-        );
+        parse_subset(large_finite_size)
+            .unwrap_or_else(|errors| panic!("{large_finite_size}: {errors:?}"));
     }
 
     #[test]
@@ -2862,70 +2853,64 @@ mod tests {
             "row (0, 0) { \"unclosed; }",
         ] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
         }
     }
 
     #[test]
-    fn rejects_numbers_without_an_integer_part_like_the_current_parser() {
+    fn rejects_numbers_without_an_integer_part() {
         let source = "text (0, 0) .5;";
         assert!(parse_subset(source).is_err());
-        assert!(crate::parse::parse(source).is_err());
     }
 
     #[test]
-    fn rejects_numbers_outside_the_legacy_drawable_range() {
+    fn rejects_numbers_outside_the_drawable_range() {
         for sign in ["", "-"] {
             let source = format!("text (0, 0) {sign}{} format=tally;", "9".repeat(50));
             assert!(parse_subset(&source).is_err(), "{source}");
-            assert!(crate::parse::parse(&source).is_err(), "{source}");
         }
     }
 
     #[test]
-    fn oversized_but_finite_f32_text_size_matches_the_old_parser() {
+    fn accepts_oversized_but_finite_f32_text_size() {
         let source = "bbox (0, 0) (100, 100); text (0, 0) size=300000000000000000000000000000000000000 \"WWWWWWWWWW\";";
-        assert_eq!(parse_subset(source), crate::parse::parse(source));
+        parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     }
 
     #[test]
-    fn value_colors_and_number_lists_match_the_current_parser() {
+    fn parses_value_colors_and_number_lists() {
         for source in [
             "rect (0, 0) (80, 40) fill=#ff0000 stroke=#00aabbcc;",
             "rect (0, 0) (80, 40) fill=#ff0000..#0000ff;",
             "line (0, 0) (10, 10) corner=(1, 2, 3);",
         ] {
-            assert_eq!(parse_subset(source), crate::parse::parse(source));
+            parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         }
         for source in [
             "rect (0, 0) (80, 40) fill=#12345;",
             "rect (0, 0) (80, 40) fill=#1234567;",
         ] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
         }
     }
 
     #[test]
-    fn nested_key_groups_and_mark_options_match_the_current_parser() {
+    fn parses_nested_key_groups_and_mark_options() {
         for source in [
             "line (0, 0) (30, 20) label={color=warm pin={fill=paper}};",
             "line (0, 0) (30, 20) label=[color=warm]north:\"A\";",
             "circle (0, 0) r=20 label=[#ff0000]east:\"X\" stroke=none;",
         ] {
-            assert_eq!(parse_subset(source), crate::parse::parse(source));
+            parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         }
         let source = "rect (0, 0) (80, 40) label=[color=warm]north:\"A\";";
         let _ = crate::compile(source).unwrap();
         let source = "line (0, 0) (30, 20) label={color=warm pin={fill=paper};";
         assert!(parse_subset(source).is_err());
-        assert!(crate::parse::parse(source).is_err());
         for source in [
             "circle (0, 0) r=20 label={angle}:\"x\";",
             "circle (0, 0) r=20 label={equivalent}:\"x\";",
         ] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
         }
     }
 
@@ -2936,25 +2921,23 @@ mod tests {
             "text (0, 0) \"x\" opacity=0;",
         ] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
         }
     }
 
     #[test]
-    fn parses_styles_and_layers_like_the_current_parser() {
+    fn parses_styles_and_layers() {
         let source = "style outline = stroke=warm width=2;\nrect (0, 0) (40, 40) style=outline fill=paper;\nlayer 1;\nrect (40, 0) (80, 40) style=outline fill=paper;";
-        assert_eq!(parse_subset(source), crate::parse::parse(source));
+        parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         let _ = crate::compile(source).unwrap();
         for source in ["layer -1;", "layer 1.5;"] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
         }
     }
 
     #[test]
-    fn parses_grid_and_point_statements_like_the_current_parser() {
+    fn parses_grid_and_point_statements() {
         let source = "grid (0, 0) (120, 90) step=30 stroke=border;\npoint (60, 60) name=a dot fill=warm;\npoint (90, 30) name=b;\nline (a) (b) stroke=accent;";
-        assert_eq!(parse_subset(source), crate::parse::parse(source));
+        parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         let _ = crate::compile(source).unwrap();
         for source in [
             "grid (0, 0) (120, 90) stroke=border;",
@@ -2963,28 +2946,26 @@ mod tests {
             "point (10, 10) dot;",
         ] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
         }
     }
 
     #[test]
-    fn parses_cubic_curves_like_the_current_parser() {
+    fn parses_cubic_curves() {
         let source = "curve (16, 24) (16, 130) (104, 130) (104, 24) stroke=accent width=2;\ncurve (0, 0) (20, 30) (40, 30) (60, 0) (80, -30) (100, -30) (120, 0) stroke=warm;";
-        assert_eq!(parse_subset(source), crate::parse::parse(source));
+        parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         let _ = crate::compile(source).unwrap();
         for source in [
             "curve (0, 0) (10, 0) (10, 10);",
             "curve (0, 0) (10, 0) (10, 10) (20, 0) (20, 10);",
         ] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
         }
     }
 
     #[test]
-    fn parses_bends_like_the_current_parser() {
+    fn parses_bends() {
         let source = "bend (20, 45) (220, 45) angle=45 stroke=text width=2;\nbend (20, 45) (220, 45) out=45 in=-135 stroke=accent width=2;\nbend (16, 32) (90, 32) angle=45 outloose=2.2 inloose=0.2 stroke=accent width=2;\nbend (130, 32) (224, 32) angle=45 looseness=0.12 mindist=22 stroke=warm width=2;";
-        assert_eq!(parse_subset(source), crate::parse::parse(source));
+        parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         let _ = crate::compile(source).unwrap();
         for source in [
             "bend (0, 0) (10, 0) angle=30 out=45;",
@@ -2992,14 +2973,13 @@ mod tests {
             "bend (0, 0) angle=30;",
         ] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
         }
     }
 
     #[test]
-    fn parses_parabolas_and_braces_like_the_current_parser() {
+    fn parses_parabolas_and_braces() {
         let source = "parabola (16, 20) (76, 56) stroke=text width=2;\nparabola (96, 20) (156, 20) height=42 stroke=accent;\nparabola (176, 20) (236, 56) apex=(200, 70) stroke=warm;\nbrace (20, 32) (110, 32) amp=18 stroke=accent;\nbrace (130, 32) (220, 32) amp=18 aspect=0.35 mirror stroke=warm;";
-        assert_eq!(parse_subset(source), crate::parse::parse(source));
+        parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         let _ = crate::compile(source).unwrap();
         for source in [
             "parabola (0, 0) (10, 0) apex=(5, 5) height=2;",
@@ -3008,14 +2988,13 @@ mod tests {
             "brace (0, 0) (10, 0) aspect=2;",
         ] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
         }
     }
 
     #[test]
-    fn parses_arcs_and_wedges_like_the_current_parser() {
+    fn parses_arcs_and_wedges() {
         let source = "arc center=(72, 45) r=34 from=0 to=90 width=5 stroke=accent;\narc center=(176, 45) r=34 from=0 to=-90 width=5 stroke=hot;\nwedge center=(120, 60) inner=18 outer=30 from=200 to=290 fill=hot opacity=0.85;\nwedge center=(120, 60) inner=34 outer=38 from=0 to=270 stroke=text_dim width=1;";
-        assert_eq!(parse_subset(source), crate::parse::parse(source));
+        parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         let _ = crate::compile(source).unwrap();
         for source in [
             "arc r=0 from=0 to=90;",
@@ -3024,25 +3003,23 @@ mod tests {
             "wedge center=(0, 0) inner=3 outer=3 from=0 to=90;",
         ] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
         }
     }
 
     #[test]
-    fn parses_picture_frame_statements_like_the_current_parser() {
+    fn parses_picture_frame_statements() {
         let source = "bbox (0, 0) (80, 60);\nrect (0, 0) (80, 60) name=window fill=paper;\nclip (window);\nrect (-10, -10) (90, 70) fill=accent;\ntrim left=0 right=80;";
-        assert_eq!(parse_subset(source), crate::parse::parse(source));
+        parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         let _ = crate::compile(source).unwrap();
         for source in ["bbox (0, 0);", "clip (0, 0);", "trim;", "trim middle=20;"] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
         }
     }
 
     #[test]
-    fn parses_intersections_and_trees_like_the_current_parser() {
+    fn parses_intersections_and_trees() {
         let source = "circle (0, 0) r=20 name=a;\ncircle (20, 0) r=20 name=b;\nmeet (a) (b) take=above name=c;\ntree (120, 40) \"(A:1,B:1);\" depth=80 color=accent;";
-        assert_eq!(parse_subset(source), crate::parse::parse(source));
+        parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         let _ = crate::compile(source).unwrap();
         for source in [
             "meet (a) (b) take=above;",
@@ -3050,21 +3027,20 @@ mod tests {
             "meet (a) (b) name;",
         ] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
         }
     }
 
     #[test]
-    fn aside_coordinates_use_spacing_and_group_scope_like_the_current_parser() {
+    fn aside_coordinates_use_spacing_and_group_scope() {
         let source = "circle (100, 100) r=20 name=a;\nspacing 90, 30;\ncircle (a.center below right) r=5 name=b;\ngroup { spacing 40; circle (a.center above) r=5 name=c; }\ncircle (a.center below) r=5 name=d;";
-        assert_eq!(parse_subset(source), crate::parse::parse(source));
+        parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         let _ = crate::compile(source).unwrap();
     }
 
     #[test]
     fn parses_shift_turn_interpolation_and_projection_coordinates() {
         let source = "point (0, 0) name=a;\npoint (100, 0) name=b;\npoint (50, 40) name=c;\nline (a ! 0.5 ! b) (a ! 1cm ! b) (a ! 1cm ! 90: b) stroke=accent;\nline (b ! (c) ! (a)) (c) stroke=warm;\nline (0, 0) (20, 0) (turn 45: 20) (turn 1, 1) stroke=text;\npoint ([shift=(10, 0)] 0, 0) name=s;\npoint ([xshift=10] 0, 0) name=x;\npoint ([yshift=10] 0, 0) name=y;";
-        assert_eq!(parse_subset(source), crate::parse::parse(source));
+        parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         let _ = crate::compile(source).unwrap();
         for source in [
             "point (30: -2) name=p;",
@@ -3072,12 +3048,11 @@ mod tests {
             "point ([scale=2] 0, 0) name=p;",
         ] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
         }
     }
 
     #[test]
-    fn rejects_invalid_aside_distances_like_the_current_parser() {
+    fn rejects_invalid_aside_distances() {
         for source in [
             "circle (a below 10, 20) r=2;",
             "circle (a below -10) r=2;",
@@ -3085,283 +3060,6 @@ mod tests {
             "circle (0, 0) r-20 text=\"x\";",
         ] {
             assert!(parse_subset(source).is_err(), "{source}");
-            assert!(crate::parse::parse(source).is_err(), "{source}");
-        }
-    }
-
-    #[test]
-    fn single_punctuation_edits_match_the_current_parser_acceptance() {
-        let valid = [
-            "line (0, 0) (40, 30) stroke=blue width=2;",
-            "rect fit (a) (b) pad=2 stroke=accent;",
-            "circle (30:40) r=12 fill=#ff000080;",
-            "group rotate=15 { line (0, 0) (10, 20); }",
-            "paths fill=text { rect (0, 0) (20, 10); circle (10, 5) r=3; }",
-            "edges (a.east) { (b.west) arrow=end; ++(10, 0) angle=45; }",
-            "row (10, 50) gap=8 { \"radius\"; math \"r\"; }",
-            "row (0, 0) size=0 gap=100 { \"a\" \"b\"; }",
-            "spacing 30 layer 1;",
-            "layer 1",
-            "line (a ! 0.5 ! b) (frame.west -| 20, 40) label=[color=warm]north:\"A\";",
-            "line (0, 0) (10, 0) opacity0.5 prelength8.44;",
-            "style outline = stroke=warm width=2;",
-            "grid (0, 0) (120, 90) step=30 stroke=border;",
-        ];
-        let punctuation = [
-            ';', '{', '}', '(', ')', '[', ']', ',', '=', '+', '-', '|', '#', ':',
-        ];
-        let mut mismatches = Vec::new();
-
-        for source in valid {
-            for (at, ch) in source.char_indices() {
-                if !punctuation.contains(&ch) {
-                    continue;
-                }
-                let mut edited = source.to_owned();
-                edited.remove(at);
-                compare_acceptance(source, &edited, &mut mismatches);
-
-                for replacement in punctuation {
-                    if replacement == ch {
-                        continue;
-                    }
-                    let mut edited = source.to_owned();
-                    edited
-                        .replace_range(at..at + ch.len_utf8(), &replacement.to_string());
-                    compare_acceptance(source, &edited, &mut mismatches);
-                }
-            }
-        }
-
-        assert!(
-            mismatches.is_empty(),
-            "parser acceptance mismatches:\n{}",
-            mismatches.join("\n")
-        );
-    }
-
-    #[test]
-    #[ignore = "long differential audit over Rust test source literals"]
-    fn reports_test_source_literal_punctuation_differences() {
-        const PUNCTUATION: &[char] = &[
-            ';', '{', '}', '(', ')', '[', ']', ',', '=', '+', '-', '|', '#', '.', ':',
-        ];
-        let mut sources = Vec::new();
-        collect_hxs_literals(
-            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests"),
-            &mut sources,
-        );
-        sources.sort();
-        sources.dedup();
-
-        let mut checked = 0usize;
-        let mut baseline_differences = Vec::new();
-        let mut mutation_sources = Vec::new();
-        for source in sources {
-            let old = crate::parse::parse(&source);
-            let new = parse_subset(&source);
-            match (old, new) {
-                (Ok(old), Ok(new)) => {
-                    checked += 1;
-                    if old != new {
-                        baseline_differences
-                            .push(format!("AST differs: {}", short_source(&source)));
-                    }
-                    mutation_sources.push(source);
-                }
-                (Err(_), Ok(_)) => baseline_differences.push(format!(
-                    "reference parser rejects: {}",
-                    short_source(&source)
-                )),
-                (Ok(_), Err(_)) => baseline_differences
-                    .push(format!("current parser rejects: {}", short_source(&source))),
-                (Err(_), Err(_)) => continue,
-            }
-        }
-        assert!(checked > 0, "no shared parser input literals were found");
-        assert!(
-            baseline_differences.is_empty(),
-            "raw test-source inputs differ before mutation:\n{}",
-            baseline_differences.join("\n")
-        );
-
-        let mut mismatches = Vec::new();
-        'sources: for source in mutation_sources {
-            for (at, ch) in source.char_indices() {
-                if !PUNCTUATION.contains(&ch) {
-                    continue;
-                }
-                let mut edited = source.clone();
-                edited.remove(at);
-                compare_acceptance(&source, &edited, &mut mismatches);
-                for replacement in PUNCTUATION {
-                    if *replacement == ch {
-                        continue;
-                    }
-                    let mut edited = source.clone();
-                    edited
-                        .replace_range(at..at + ch.len_utf8(), &replacement.to_string());
-                    compare_acceptance(&source, &edited, &mut mismatches);
-                }
-                if mismatches.len() >= 30 {
-                    break 'sources;
-                }
-            }
-        }
-        println!(
-            "Checked {checked} shared source literals; found {} baseline AST/acceptance differences and {} punctuation-mutant differences.",
-            baseline_differences.len(),
-            mismatches.len(),
-        );
-        let accepted = mismatches
-            .iter()
-            .filter(|difference| difference.ends_with("compile outcome: compiles"))
-            .count();
-        let rejected = mismatches
-            .iter()
-            .filter(|difference| difference.contains("compile outcome: rejects"))
-            .count();
-        println!(
-            "Complete compile outcomes for parser-different mutants: compiles={accepted}, rejects={rejected}."
-        );
-        for difference in baseline_differences.iter().take(30) {
-            println!("- {difference}");
-        }
-        for mismatch in mismatches.iter().take(30) {
-            println!("- {mismatch}");
-        }
-    }
-
-    fn short_source(source: &str) -> String {
-        let compact = source.split_whitespace().collect::<Vec<_>>().join(" ");
-        if compact.chars().count() <= 180 {
-            compact
-        } else {
-            format!("{}…", compact.chars().take(180).collect::<String>())
-        }
-    }
-
-    fn collect_hxs_literals(path: &std::path::Path, output: &mut Vec<String>) {
-        let Ok(entries) = std::fs::read_dir(path) else {
-            return;
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                collect_hxs_literals(&path, output);
-                continue;
-            }
-            if path.extension().is_none_or(|extension| extension != "rs") {
-                continue;
-            }
-            let Ok(source) = std::fs::read_to_string(path) else {
-                continue;
-            };
-            output.extend(rust_string_literals(&source));
-        }
-    }
-
-    fn rust_string_literals(source: &str) -> Vec<String> {
-        let chars: Vec<char> = source.chars().collect();
-        let mut found = Vec::new();
-        let mut at = 0;
-        while at < chars.len() {
-            let raw_start = if chars[at] == 'r' {
-                let mut quote = at + 1;
-                while chars.get(quote) == Some(&'#') {
-                    quote += 1;
-                }
-                (chars.get(quote) == Some(&'"')).then_some((quote, quote - at - 1))
-            } else {
-                None
-            };
-            if let Some((quote, hashes)) = raw_start {
-                let content_start = quote + 1;
-                let mut end = content_start;
-                while end < chars.len() {
-                    if chars[end] == '"'
-                        && (0..hashes)
-                            .all(|offset| chars.get(end + 1 + offset) == Some(&'#'))
-                    {
-                        break;
-                    }
-                    end += 1;
-                }
-                if end < chars.len() {
-                    found.push(chars[content_start..end].iter().collect());
-                    at = end + hashes + 1;
-                } else {
-                    break;
-                }
-                continue;
-            }
-            if chars[at] != '"' {
-                at += 1;
-                continue;
-            }
-            at += 1;
-            let mut value = String::new();
-            while at < chars.len() {
-                let ch = chars[at];
-                at += 1;
-                match ch {
-                    '"' => break,
-                    '\\' if at < chars.len() => {
-                        let escaped = chars[at];
-                        at += 1;
-                        value.push(match escaped {
-                            'n' => '\n',
-                            'r' => '\r',
-                            't' => '\t',
-                            '0' => '\0',
-                            other => other,
-                        });
-                    }
-                    _ => value.push(ch),
-                }
-            }
-            found.push(value);
-        }
-        found
-    }
-
-    fn compare_acceptance(seed: &str, edited: &str, mismatches: &mut Vec<String>) {
-        let reference = crate::parse::parse(edited);
-        let parsed = parse_subset(edited);
-        match (reference, parsed) {
-            (Ok(reference), Ok(parsed)) if reference != parsed => {
-                mismatches.push(format!(
-                    "AST differs for `{}` (seed `{}`); compile outcome: {}",
-                    short_source(edited),
-                    short_source(seed),
-                    compile_outcome(edited)
-                ));
-            }
-            (Err(_), Ok(_)) => mismatches.push(format!(
-                "Reference parser rejects and the current parser accepts `{}` (seed `{}`); compile outcome: {}",
-                short_source(edited),
-                short_source(seed),
-                compile_outcome(edited)
-            )),
-            (Ok(_), Err(_)) => mismatches.push(format!(
-                "Reference parser accepts and the current parser rejects `{}` (seed `{}`); compile outcome: {}",
-                short_source(edited),
-                short_source(seed),
-                compile_outcome(edited)
-            )),
-            (Err(_), Err(_)) | (Ok(_), Ok(_)) => {}
-        }
-    }
-
-    fn compile_outcome(source: &str) -> String {
-        match crate::compile_with(source, &crate::Vars::new()) {
-            Ok(_) => "compiles".to_owned(),
-            Err(errors) => format!(
-                "rejects: {}",
-                errors
-                    .first()
-                    .map_or("unknown error", |error| error.msg.as_str())
-            ),
         }
     }
 }

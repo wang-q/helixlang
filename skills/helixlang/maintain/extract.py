@@ -266,7 +266,7 @@ def palette_md(palette_src):
         "## 三条用法",
         "",
         "1. 淡写不写 `opacity=`：把 alpha 挂在颜色名上，`match@0.16`、`miss@0.09`。",
-        "   `text` / `math` / `row` 没有 `opacity=` 这个键，写了报「Text has no `opacity=`」。",
+        "   `text` / `math` / `row` 没有 `opacity=` 这个键，写了报「Text and math labels do not accept `opacity=`」。",
         "2. `bg=bg` 合法：左边是键，右边是颜色名。",
         "3. `#rrggbb` 与 `#rrggbbaa` 也收（`%s` §2.1 提醒：注释是 `//`，不是 `#`）。" % SPEC,
         "",

@@ -89,11 +89,11 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 
 方向写在各文件头部的 `use` 里：`crate::` 与 `super::` 分开列，`super::<模块>::` 说出名字属于
 哪一份，`bounds` 顶上就写着 `use crate::{geom, tips};`。`mod.rs` 对子模块只留
-`use self::<模块>::*`，其余由 `crate::` 与 `parse::` 直接列出，收拢四条 pass 要用的东西。它仍是
+`use self::<模块>::*`，其余由 `crate::` 与 `ast::` 直接列出，收拢四条 pass 要用的东西。它仍是
 约定，编译器只查名字找不找得到，不查谁不该依赖谁。
 
 单文件上限 2,400 行（`src/compile/` 这一族），现在最大的是 `shapes.rs` 1,862 行；全 `src/`
-最大的是 `parse.rs` 3,737 与 `vars.rs` 3,609，两份都是单一管线，不按行数拆，见下。除 `emit_*`
+最大的是 `parse_next.rs` 与 `vars.rs`，两套都是单一管线，不按行数拆，见下。除 `emit_*`
 家族与 `push_marks` 没有超过 200 行的函数；`push_marks` 225 行是写明的例外，标注、钉与框在同一趟
 `for` 里走。
 `apply_style_keys` 把样式键分四段按固定顺序读取，这个顺序也决定报错顺序，四段仍按原序调用。
@@ -107,7 +107,7 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 
 没跟着做的四件。`Tip` 留 `ir`：它在 `Style.heads` 的 `Heads` 里，搬进 `tips.rs` 要
 `ir::Heads` 反过来取 `tips::Tip`，两边也只是换个大小（`ir` 1,977 与 `tips` 1,869，换过来只是
-把两边差拉得更开）。`parse.rs` 与 `vars.rs` 不按行数拆，两条都是单一管线，拆开增加的是交叉引用。
+把两边差拉得更开）。`parse_next.rs` 与 `vars.rs` 不按行数拆，两者都是单一管线，拆开增加的是交叉引用。
 `coords.rs` 不按 CeTZ 分成 `coordinate`、`vector`、`matrix`，那是几何库的分层，这里的一份是
 语言自己的坐标算子。一条路径也不照 PGF 分成构造、加工、使用三段：IR 已烘焙几何，没有第二个
 消费者。

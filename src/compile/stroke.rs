@@ -7,9 +7,9 @@ use super::coords::{
 use super::style::Keys;
 use super::text::BoxKeys;
 use super::{Carry, Compiler, fmt_num};
+use crate::ast::{Coord, Diag, Leg, Stmt};
 use crate::geom;
 use crate::ir::{Item, P, Seg, Style};
-use crate::parse::{Coord, Diag, Leg, Stmt};
 
 impl Compiler {
     /// The shape a stroke statement draws, with a thrown-away style: geometry

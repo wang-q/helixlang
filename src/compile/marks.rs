@@ -12,9 +12,9 @@ use super::text::{
     turned_text,
 };
 use super::{Compiler, INK, line_gap, shape_word};
+use crate::ast::{Diag, Key, Value};
 use crate::font::{Cut, Face, Font};
 use crate::ir::{Anchor, Bounds, Item, MathStyle, P, Paint, Place, Rgba, Style};
-use crate::parse::{Diag, Key, Value};
 use crate::shape::{Shape, ShapeKind};
 use crate::{geom, math, palette};
 

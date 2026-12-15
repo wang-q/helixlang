@@ -6,8 +6,8 @@ use std::sync::Arc;
 use crate::font::Font;
 use crate::ir::{Arrow, Bounds, Figure, FillRule, Item, P, Place};
 use crate::shape::{Shape, ShapeKind};
-use crate::{geom, parse, tips, vars};
-use parse::{Coord, Diag, Key, Stmt, Value};
+use crate::{ast, geom, tips, vars};
+use ast::{Coord, Diag, Key, Stmt, Value};
 
 mod bounds;
 mod coords;

@@ -622,7 +622,7 @@ CeTZ 的 `catmull` 做同一件事（`ref/cetz-0.5.3/src/bezier.typ:457`）：�
 
 `-|` 与 `|-` 在 TikZ 里是路径操作（`pgfmanual-en-tikz-paths.tex:278-305`），在一个坐标的括号
 里则是算子，`(o -| p)` 是一个点。两者位置不同，回答的也是两件事，所以这里分成两处：
-`parse::Op::Across` / `Op::Down` 折一个点，`parse::Leg::Across` / `Leg::Down` 说一步怎么走。
+`ast::Op::Across` / `Op::Down` 折一个点，`ast::Leg::Across` / `Leg::Down` 说一步怎么走。
 `Leg` 与 `sin` / `cos` 同一个枚举、同一个槽（`Stmt::Line` 的 `steps`），因为三者都在回答
 "从这一点到下一个点，路是怎么走的"。
 

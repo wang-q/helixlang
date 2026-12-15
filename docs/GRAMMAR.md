@@ -4,7 +4,7 @@
 语法和语义的规范以 [`HELIXLANG.md`](HELIXLANG.md) 为准；这里描述当前实现，不另立一套规则。
 
 主解析器是 `src/parse_next.rs` 的 `parse_subset`，用 Chumsky 文法把展开后的源码读成
-`src/parse.rs` 里的 `Stmt`。算式语法由 `src/calc_next.rs` 检查，求值与变量查找仍在
+`src/ast.rs` 里的 `Stmt`。算式语法由 `src/calc_next.rs` 检查，求值与变量查找仍在
 `src/calc.rs`；变量替换与 `each` 展开在 `src/vars.rs`，发生在主解析器之前。
 
 ## 输入经过的阶段
@@ -13,7 +13,7 @@
 .hxs 源码
   → vars：绑定变量、展开 let 与 each、记录源行列映射
   → calc_next / calc：检查算式语法并求值
-  → parse_next：语句与块变成 parse::Stmt
+  → parse_next：语句与块变成 ast::Stmt
   → compile：按语义解释键、名字、坐标和样式
   → IR
 ```
@@ -46,7 +46,7 @@
 `edges` 接受坐标或 `+` / `++` 相对端点，合并共享键与每臂键后展开成 `line` 或 `bend`。
 `row` 块只收文字格与 `math "…"` 格，按源顺序构成 `RowPiece`。`text` / `math` 收字符串
 或数值标签，数值格式（`decimals`、`fixed`、`pad`、`prefix`、`format`）与数字词共用
-`parse::printed_number`。
+`ast::printed_number`。
 
 ## 坐标、步进与键值
 
@@ -96,8 +96,8 @@ coord-op    := across | down | advance-step | non-advance-step | interpolation
 
 ## 对照与测试
 
-`src/parse.rs` 保留旧的递归下降实现 `parse`，只作测试参照；生产入口 `compile` 走
-`parse_next`。`tests/parse_next.rs` 在 `figures/`、教程、skill 模板、主题页代码块和
-`HELIXLANG.md` 的 `hxs` 示例上比较两种解析器展开后的 AST，并检查诊断列映射、重复键首项
-规则与错误恢复位置。`src/parse_next.rs` 的单元测试覆盖各语句分支、坐标链、键值边界与恢复
-行为；`src/calc_next.rs` 与 `tests/calc.rs` 覆盖算式语法。
+生产入口 `compile` 只走 `parse_next`，没有第二套解析器。`tests/parse_next.rs` 在
+`figures/`、教程、skill 模板、主题页代码块和 `HELIXLANG.md` 的 `hxs` 示例上检查展开后的源码
+能被解析并编译，并覆盖诊断列映射、重复键首项规则与错误恢复位置。`src/parse_next.rs` 的单元
+测试覆盖各语句分支、坐标链、键值边界与恢复行为；`src/calc_next.rs` 与 `tests/calc.rs` 覆盖
+算式语法。

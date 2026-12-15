@@ -1143,7 +1143,7 @@ fn factor(value: Option<&str>) -> Result<f32, String> {
 
 fn colour(name: &str) -> Result<Rgba, String> {
     if let Some(hex) = name.strip_prefix('#')
-        && let Some(c) = crate::parse::parse_hex(hex)
+        && let Some(c) = crate::ast::parse_hex(hex)
     {
         return Ok(c);
     }

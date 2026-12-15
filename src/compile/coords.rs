@@ -1,10 +1,10 @@
 //! Frames, path coordinates, and the operators that read them.
 
 use super::{Carry, Compiler, fmt_num};
+use crate::ast::{Coord, Diag, Key, Leg, Value, nearest};
 use crate::ir::{Bounds, Item, P, Place, Seg, Style};
-use crate::parse::{Coord, Diag, Key, Leg, Value, nearest};
 use crate::shape::{ANCHORS, Shape};
-use crate::{geom, parse};
+use crate::{ast, geom};
 
 /// Translate, rotate and uniformly scale. Groups compose these; nothing else
 /// does, so a `circle` stays a circle.
@@ -397,7 +397,7 @@ pub(super) fn turn_dir(out: &[P], carry: Option<Carry>) -> Option<(f32, f32)> {
 ///
 /// The turn is applied to the ray, not to the result, and the length is read
 /// off the unturned ray: `1cm` is a distance whichever way the ray points.
-pub(super) fn along(p: P, to: P, step: parse::Step, turn: Option<f32>) -> Option<P> {
+pub(super) fn along(p: P, to: P, step: ast::Step, turn: Option<f32>) -> Option<P> {
     let (dx, dy) = (to.x - p.x, to.y - p.y);
     let len = (dx * dx + dy * dy).sqrt();
     let (dx, dy) = match turn {
@@ -408,8 +408,8 @@ pub(super) fn along(p: P, to: P, step: parse::Step, turn: Option<f32>) -> Option
         None => (dx, dy),
     };
     let k = match step {
-        parse::Step::Part(t) => t,
-        parse::Step::Length(d) => {
+        ast::Step::Part(t) => t,
+        ast::Step::Length(d) => {
             if len == 0.0 {
                 return None;
             }
@@ -998,21 +998,21 @@ impl Compiler {
         }
     }
 
-    pub(super) fn silent_op(&self, op: &parse::Op, p: P, xf: Xf) -> Option<P> {
+    pub(super) fn silent_op(&self, op: &ast::Op, p: P, xf: Xf) -> Option<P> {
         Some(match op {
-            parse::Op::Across(c) => {
+            ast::Op::Across(c) => {
                 let o = self.silent_local(c, xf)?;
                 P::new(o.x, p.y)
             }
-            parse::Op::Down(c) => {
+            ast::Op::Down(c) => {
                 let o = self.silent_local(c, xf)?;
                 P::new(p.x, o.y)
             }
-            parse::Op::Offset(dx, dy) => P::new(p.x + dx, p.y + dy),
-            parse::Op::Along { step, turn, to } => {
+            ast::Op::Offset(dx, dy) => P::new(p.x + dx, p.y + dy),
+            ast::Op::Along { step, turn, to } => {
                 along(p, self.silent_local(to, xf)?, *step, *turn)?
             }
-            parse::Op::Foot { through, onto } => {
+            ast::Op::Foot { through, onto } => {
                 let a = self.silent_local(through, xf)?;
                 let c = self.silent_local(onto, xf)?;
                 foot(p, a, c)?
@@ -1146,16 +1146,16 @@ impl Compiler {
                 let mut p = self.local_point(base, xf, line);
                 for op in ops {
                     p = match op {
-                        parse::Op::Across(c) => {
+                        ast::Op::Across(c) => {
                             let o = self.local_point(c, xf, line);
                             P::new(o.x, p.y)
                         }
-                        parse::Op::Down(c) => {
+                        ast::Op::Down(c) => {
                             let o = self.local_point(c, xf, line);
                             P::new(p.x, o.y)
                         }
-                        parse::Op::Offset(dx, dy) => P::new(p.x + dx, p.y + dy),
-                        parse::Op::Along { step, turn, to } => {
+                        ast::Op::Offset(dx, dy) => P::new(p.x + dx, p.y + dy),
+                        ast::Op::Along { step, turn, to } => {
                             let o = self.local_point(to, xf, line);
                             match along(p, o, *step, *turn) {
                                 Some(q) => q,
@@ -1170,7 +1170,7 @@ impl Compiler {
                                 }
                             }
                         }
-                        parse::Op::Foot { through, onto } => {
+                        ast::Op::Foot { through, onto } => {
                             let a = self.local_point(through, xf, line);
                             let c = self.local_point(onto, xf, line);
                             match foot(p, a, c) {

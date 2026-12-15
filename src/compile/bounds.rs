@@ -3,9 +3,9 @@
 use super::Compiler;
 use super::coords::{bezier, turned};
 use super::text::anchor_span;
+use crate::ast::Stmt;
 use crate::font::Font;
 use crate::ir::{Arrow, Bounds, Item, P, Seg, Style, Subpath, Tip};
-use crate::parse::Stmt;
 use crate::shape::{Shape, ShapeKind};
 use crate::{geom, tips};
 

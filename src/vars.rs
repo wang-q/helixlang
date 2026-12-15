@@ -119,10 +119,10 @@
 
 use std::collections::BTreeMap;
 
+use crate::ast::{Diag, nearest, parse_hex};
 use crate::font::Font;
 use crate::ir::Rgba;
 use crate::palette;
-use crate::parse::{Diag, nearest, parse_hex};
 
 type SourcePos = (u32, u32);
 pub(crate) type Expansion = (String, Vars, Vec<u32>, Vec<Option<Vec<SourcePos>>>);
