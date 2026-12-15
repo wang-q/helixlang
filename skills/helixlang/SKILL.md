@@ -106,7 +106,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 6. **后画的压住先画的**；`layer` 是显式的摞，`clip` 只管它下面的语句且只在顶层。
 7. **一条语句画一条路径**：断开就另写一句（两段各自描边，接点不是拐角），`close` 才收口。
 8. **字没有笔画也没有面**：`text`/`math`/`row` 只收 `color=`/`size=`/`anchor=`/`bg=` 那一类，
-   写 `stroke=`/`fill=` 直接报「没有笔画」「没有面」。
+   写 `stroke=`/`fill=` 直接报「has no stroke」「has no face」。
 9. **淡写不写 `opacity=`**：写成 `color=text_dim@0.4`。`math` 只收 LaTeX 子集，`\text{}`、`\color{}`、
    矩阵环境可排一行；其他环境、矩阵里的换行（`\\` 或 `\cr`）会被拒。
 10. **纸由墨量出来**：一张底色的 `rect` 会顺带把纸定成那个尺寸（模板里常这么写）；要跟墨无关的固定尺寸才写 `bbox`——`bbox` 只能写**一条**，写第二条报错。

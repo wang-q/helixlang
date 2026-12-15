@@ -88,8 +88,11 @@ fn a_polyline_cannot_stand_where_a_number_belongs() {
         .map(|d| d.to_string())
         .collect::<Vec<_>>()
         .join("\n");
-    assert!(message.contains("是一条线"), "{message}");
-    assert!(message.contains("`=` 右边要一个数"), "{message}");
+    assert!(message.contains("is a line"), "{message}");
+    assert!(
+        message.contains("the right side of `=` needs a number"),
+        "{message}"
+    );
 }
 
 /// 一个点的线画不出弧度：一条 `line` 至少两个坐标，报错落在图上那一条。
@@ -177,7 +180,7 @@ fn a_sorted_table_draws_a_sorted_line() {
 fn a_misspelt_field_lists_the_ones_the_table_has() {
     let message =
         complained("let curve = points( $t, pos, depht );\nline $curve stroke=accent;");
-    assert!(message.contains("没有 `depht`"), "{message}");
+    assert!(message.contains("has no `depht` entry"), "{message}");
     assert!(message.contains("depth"), "{message}");
 }
 
@@ -186,7 +189,7 @@ fn a_misspelt_field_lists_the_ones_the_table_has() {
 fn a_column_of_words_is_not_a_coordinate() {
     let message =
         complained("let curve = points( $t, pos, name );\nline $curve stroke=accent;");
-    assert!(message.contains("是一列字"), "{message}");
+    assert!(message.contains("is a run of text"), "{message}");
     assert!(message.contains("`name`"), "{message}");
 }
 
@@ -196,7 +199,10 @@ fn points_takes_the_whole_right_hand_side() {
     let message = complained(
         "let curve = points( $t, pos, depth ) + 1;\nline $curve stroke=accent;",
     );
-    assert!(message.contains("只能占满右端"), "{message}");
+    assert!(
+        message.contains("must occupy the whole right-hand side"),
+        "{message}"
+    );
 }
 
 /// 表没交进来时说的是"没定值"，不是"写法不对"：前者去补 `--data`，后者去改括号。
@@ -213,10 +219,10 @@ fn a_call_on_a_missing_table_says_the_name_is_unbound() {
         .collect::<Vec<_>>()
         .join("\n");
     assert!(
-        message.contains("没有给 `$` 变量 `coverage` 定值"),
+        message.contains("No value was given for `$` variable `coverage`"),
         "{message}"
     );
-    assert!(!message.contains("写法不对"), "{message}");
+    assert!(!message.contains("Invalid syntax"), "{message}");
 }
 
 /// 只带 `\r` 行尾的表（老 Mac、某些导出工具）也要按行读，不能整份当成一行。

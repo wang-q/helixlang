@@ -64,7 +64,7 @@ pub fn eval(
         let rest: String = parser.chars[parser.pos..].iter().take(12).collect();
         return Err(Fail::new(
             parser.pos,
-            format!("算式在这里就结束了，后面还有 `{rest}`"),
+            format!("The expression ends here, but more follows: `{rest}`"),
         ));
     }
     finite(value, 0)
@@ -74,7 +74,10 @@ fn finite(value: f32, at: usize) -> Result<f32, Fail> {
     if value.is_finite() {
         Ok(value)
     } else {
-        Err(Fail::new(at, "算式没有得到一个有限的数"))
+        Err(Fail::new(
+            at,
+            "The expression did not produce a finite number",
+        ))
     }
 }
 
@@ -198,7 +201,7 @@ impl Parser<'_> {
                     self.pos += 1;
                     let rhs = self.unary()?;
                     if rhs == 0.0 {
-                        return Err(Fail::new(at, "除以 0"));
+                        return Err(Fail::new(at, "Division by zero"));
                     }
                     out /= rhs;
                 }
@@ -235,7 +238,7 @@ impl Parser<'_> {
                 self.pos += 1;
                 let value = self.value()?;
                 if self.peek() != Some(')') {
-                    return Err(Fail::new(at, "括号没有关上"));
+                    return Err(Fail::new(at, "Unclosed parenthesis"));
                 }
                 self.pos += 1;
                 Ok(value)
@@ -244,14 +247,17 @@ impl Parser<'_> {
                 self.pos += 1;
                 let name = self.name();
                 if name.is_empty() {
-                    return Err(Fail::new(at, "`$` 后面要一个名字"));
+                    return Err(Fail::new(at, "`$` must be followed by a name"));
                 }
                 (self.lookup)(&name, at).map_err(|msg| Fail::new(at, msg))
             }
             Some(c) if c.is_ascii_digit() || c == '.' => self.number(),
             Some(c) if c.is_alphabetic() => self.call(),
-            Some(c) => Err(Fail::new(at, format!("算式里没有 `{c}` 这个写法"))),
-            None => Err(Fail::new(at, "算式没写完")),
+            Some(c) => Err(Fail::new(
+                at,
+                format!("`{c}` cannot appear in an expression"),
+            )),
+            None => Err(Fail::new(at, "Incomplete expression")),
         };
         finite(value?, at)
     }
@@ -267,31 +273,40 @@ impl Parser<'_> {
         if self.peek() != Some('$') {
             return Err(Fail::new(
                 opening,
-                "`width` 的第一个参数要一句话，写成 `$名字`（比如 `$copy:label`）",
+                "`width`'s first argument must be a text line, written as `$name` (for example `$copy:label`)",
             ));
         }
         self.pos += 1;
         let name_at = self.pos;
         let name = self.name();
         if name.is_empty() {
-            return Err(Fail::new(name_at, "`$` 后面要一个名字"));
+            return Err(Fail::new(name_at, "`$` must be followed by a name"));
         }
         let text =
             (self.words)(&name, name_at).map_err(|msg| Fail::new(name_at, msg))?;
         if self.peek() != Some(',') {
-            return Err(Fail::new(at, "`width` 要两个参数：一句话与它的字号"));
+            return Err(Fail::new(
+                at,
+                "`width` takes two arguments: a text line and its font size",
+            ));
         }
         self.pos += 1;
         let size = self.value()?;
         if self.peek() != Some(')') {
-            return Err(Fail::new(at, "`width` 只收一句话与一个字号"));
+            return Err(Fail::new(
+                at,
+                "`width` takes only a text line and a font size",
+            ));
         }
         self.pos += 1;
         if size < 0.0 {
-            return Err(Fail::new(at, "`width` 的字号要非负数"));
+            return Err(Fail::new(at, "`width`'s font size must be nonnegative"));
         }
         if text.contains(['\n', '\r']) {
-            return Err(Fail::new(at, "`width` 只量一行文字，不能含换行"));
+            return Err(Fail::new(
+                at,
+                "`width` measures only a single line and cannot contain line breaks",
+            ));
         }
         Ok(crate::font::Face::Ui.width(self.font, crate::font::Cut::Plain, &text, size))
     }
@@ -334,7 +349,7 @@ impl Parser<'_> {
             self.pos += 1;
         }
         text.parse()
-            .map_err(|_| Fail::new(at, format!("`{text}` 不是一个数")))
+            .map_err(|_| Fail::new(at, format!("`{text}` is not a number")))
     }
 
     fn call(&mut self) -> Result<f32, Fail> {
@@ -344,7 +359,7 @@ impl Parser<'_> {
             return Err(Fail::new(
                 at,
                 format!(
-                    "算式里没有 {name}；要取变量写 `${name}`，要函数写 {}",
+                    "`{name}` is not a variable or function in this expression; write `${name}` for a variable, or a function: {}",
                     FUNCTIONS
                 ),
             ));
@@ -362,7 +377,12 @@ impl Parser<'_> {
                     self.pos += 1;
                     break;
                 }
-                _ => return Err(Fail::new(at, format!("`{name}(` 的括号没有关上"))),
+                _ => {
+                    return Err(Fail::new(
+                        at,
+                        format!("Unclosed parenthesis in `{name}(`"),
+                    ));
+                }
             }
         }
         let wanted = match name.as_str() {
@@ -373,14 +393,18 @@ impl Parser<'_> {
             _ => {
                 return Err(Fail::new(
                     at,
-                    format!("没有叫 `{name}` 的函数，只有 {}", FUNCTIONS),
+                    format!(
+                        "No function named `{name}`; available functions are {}",
+                        FUNCTIONS
+                    ),
                 ));
             }
         };
         if args.len() != wanted {
+            let noun = if wanted == 1 { "argument" } else { "arguments" };
             return Err(Fail::new(
                 at,
-                format!("`{name}` 要 {wanted} 个参数，这里给了 {}", args.len()),
+                format!("`{name}` expects {wanted} {noun}, but got {}", args.len()),
             ));
         }
         Ok(match name.as_str() {
@@ -401,7 +425,10 @@ impl Parser<'_> {
             "clamp" => {
                 let (value, low, high) = (args[0], args[1], args[2]);
                 if low > high {
-                    return Err(Fail::new(at, "`clamp` 的下界比上界大"));
+                    return Err(Fail::new(
+                        at,
+                        "`clamp` lower bound is greater than its upper bound",
+                    ));
                 }
                 if value < low {
                     low
@@ -428,7 +455,7 @@ impl Parser<'_> {
                     return Err(Fail::new(
                         at,
                         format!(
-                            "`tan` 在 90° 的奇数倍附近没有定义：{}° 的 |cos| 小于 1e-6",
+                            "`tan` is undefined near odd multiples of 90°: |cos| at {}° is below 1e-6",
                             args[0]
                         ),
                     ));
@@ -438,21 +465,26 @@ impl Parser<'_> {
             "atan2" => {
                 let (y, x) = (f64::from(args[0]), f64::from(args[1]));
                 if y == 0.0 && x == 0.0 {
-                    return Err(Fail::new(at, "`atan2` 的原点没有方向"));
+                    return Err(Fail::new(at, "`atan2` at the origin has no direction"));
                 }
                 y.atan2(x).to_degrees() as f32
             }
             "sqrt" => {
                 let radicand = args[0];
                 if radicand < 0.0 {
-                    return Err(Fail::new(at, "`sqrt` 不能开负数"));
+                    return Err(Fail::new(at, "`sqrt` cannot take a negative number"));
                 }
                 f64::from(radicand).sqrt() as f32
             }
             "ln" | "log10" => {
                 let value = args[0];
                 if value <= 0.0 {
-                    return Err(Fail::new(at, format!("`{name}` 不能取 0 或负数")));
+                    return Err(Fail::new(
+                        at,
+                        format!(
+                            "`{name}` cannot be applied to zero or a negative number"
+                        ),
+                    ));
                 }
                 let base = f64::from(value);
                 let out = if name == "ln" {
@@ -465,7 +497,10 @@ impl Parser<'_> {
             _ => {
                 let out = f64::from(args[0]).exp() as f32;
                 if !out.is_finite() {
-                    return Err(Fail::new(at, "`exp` 溢出了，图里放不下这个数"));
+                    return Err(Fail::new(
+                        at,
+                        "`exp` overflowed: the value is too large to draw",
+                    ));
                 }
                 out
             }
@@ -494,10 +529,12 @@ mod tests {
     /// 不算变量的算式：运算符优先级、括号、负号、函数。
     fn plain(src: &str) -> Result<f32, Fail> {
         let mut no_number = |name: &str, _: usize| {
-            Err::<f32, String>(format!("没有给 `$` 变量 `{name}` 定值"))
+            Err::<f32, String>(format!("No value was given for `$` variable `{name}`"))
         };
         let mut no_text = |name: &str, _: usize| {
-            Err::<String, String>(format!("没有给 `$` 变量 `{name}` 定值"))
+            Err::<String, String>(format!(
+                "No value was given for `$` variable `{name}`"
+            ))
         };
         eval(src, Font::builtin(), &mut no_number, &mut no_text)
     }
@@ -551,7 +588,7 @@ mod tests {
     #[test]
     fn a_comparison_does_not_chain() {
         let fail = plain("1 < 2 < 3").unwrap_err();
-        assert!(fail.msg.contains("后面还有"), "{}", fail.msg);
+        assert!(fail.msg.contains("more follows"), "{}", fail.msg);
     }
 
     #[test]
@@ -610,15 +647,16 @@ mod tests {
         let mut vars = std::collections::BTreeMap::new();
         vars.insert("left", 100.0f32);
         vars.insert("width", 24.0f32);
-        let mut no_text =
-            |name: &str, _: usize| Err::<String, String>(format!("没有一句话 `{name}`"));
+        let mut no_text = |name: &str, _: usize| {
+            Err::<String, String>(format!("No text line named `{name}`"))
+        };
         let value = eval(
             "($left - 4) / $width",
             Font::builtin(),
             &mut |name, _| {
-                vars.get(name)
-                    .copied()
-                    .ok_or_else(|| format!("没有给 `$` 变量 `{name}` 定值"))
+                vars.get(name).copied().ok_or_else(|| {
+                    format!("No value was given for `$` variable `{name}`")
+                })
             },
             &mut no_text,
         )
@@ -629,23 +667,48 @@ mod tests {
     #[test]
     fn a_mistake_says_where_and_what_to_write() {
         assert_eq!(plain("1 / 0").unwrap_err().at, 2);
-        assert!(plain("1 / 0").unwrap_err().msg.contains("除以 0"));
-        assert!(plain("2 +").unwrap_err().msg.contains("没写完"));
-        assert!(plain("(2 + 3").unwrap_err().msg.contains("括号没有关上"));
-        assert!(plain("2 3").unwrap_err().msg.contains("后面还有"));
+        assert!(plain("1 / 0").unwrap_err().msg.contains("Division by zero"));
+        assert!(
+            plain("2 +")
+                .unwrap_err()
+                .msg
+                .contains("Incomplete expression")
+        );
+        assert!(
+            plain("(2 + 3")
+                .unwrap_err()
+                .msg
+                .contains("Unclosed parenthesis")
+        );
+        assert!(plain("2 3").unwrap_err().msg.contains("more follows"));
         assert!(
             plain("clamp(1, 2)")
                 .unwrap_err()
                 .msg
-                .contains("要 3 个参数")
+                .contains("expects 3 arguments")
         );
-        assert!(plain("clamp(1, 3, 2)").unwrap_err().msg.contains("下界"));
-        assert!(plain("asin(45)").unwrap_err().msg.contains("没有叫 `asin`"));
-        assert!(plain("sin(1, 2)").unwrap_err().msg.contains("要 1 个参数"));
-        assert!(plain("sqrt(-1)").unwrap_err().msg.contains("负数"));
-        assert!(plain("atan2(0, 0)").unwrap_err().msg.contains("原点"));
+        assert!(
+            plain("clamp(1, 3, 2)")
+                .unwrap_err()
+                .msg
+                .contains("lower bound")
+        );
+        assert!(
+            plain("asin(45)")
+                .unwrap_err()
+                .msg
+                .contains("No function named `asin`")
+        );
+        assert!(
+            plain("sin(1, 2)")
+                .unwrap_err()
+                .msg
+                .contains("expects 1 argument")
+        );
+        assert!(plain("sqrt(-1)").unwrap_err().msg.contains("negative"));
+        assert!(plain("atan2(0, 0)").unwrap_err().msg.contains("origin"));
         assert!(plain("width * 2").unwrap_err().msg.contains("`$width`"));
-        assert!(plain("2 # 3").unwrap_err().msg.contains("后面还有"));
+        assert!(plain("2 # 3").unwrap_err().msg.contains("more follows"));
     }
 
     /// 一句话的宽出自字体表：一个汉字一格，因此两个字在 13.5 上正好 27；
@@ -657,11 +720,11 @@ mod tests {
                 "copy:label" => Ok("空位".to_string()),
                 "copy:word" => Ok("free".to_string()),
                 "copy:multiline" => Ok("first\nsecond".to_string()),
-                other => Err(format!("没有一句话 `{other}`")),
+                other => Err(format!("No text line named `{other}`")),
             }
         };
         let mut no_number = |name: &str, _: usize| {
-            Err::<f32, String>(format!("没有给 `$` 变量 `{name}` 定值"))
+            Err::<f32, String>(format!("No value was given for `$` variable `{name}`"))
         };
         let mut width =
             |src: &str| eval(src, Font::builtin(), &mut no_number, &mut words);
@@ -672,13 +735,13 @@ mod tests {
             width("width( $copy:label, -1 )")
                 .unwrap_err()
                 .msg
-                .contains("非负")
+                .contains("nonnegative")
         );
         assert!(
             width("width( $copy:multiline, 13.5 )")
                 .unwrap_err()
                 .msg
-                .contains("一行")
+                .contains("single line")
         );
         let free = width("width( $copy:word, 13.5 )").unwrap();
         assert!((free - 22.572).abs() < 0.01, "{free}");
@@ -690,25 +753,25 @@ mod tests {
             width("width( 13.5, 13.5 )")
                 .unwrap_err()
                 .msg
-                .contains("要一句话")
+                .contains("must be a text line")
         );
         assert!(
             width("width( $copy:label )")
                 .unwrap_err()
                 .msg
-                .contains("两个参数")
+                .contains("two arguments")
         );
         assert!(
             width("width( $copy:label, 13.5, 2 )")
                 .unwrap_err()
                 .msg
-                .contains("只收一句话")
+                .contains("only a text line")
         );
         assert!(
             width("width( $copy:missing, 13.5 )")
                 .unwrap_err()
                 .msg
-                .contains("没有一句话")
+                .contains("No text line")
         );
     }
 
@@ -730,15 +793,16 @@ mod tests {
         // 一个圆的半径与角度一起用：`$radius` 乘上它就该落在圆周上。
         let mut vars = std::collections::BTreeMap::new();
         vars.insert("r", 100.0f32);
-        let mut no_text =
-            |name: &str, _: usize| Err::<String, String>(format!("没有一句话 `{name}`"));
+        let mut no_text = |name: &str, _: usize| {
+            Err::<String, String>(format!("No text line named `{name}`"))
+        };
         let x = eval(
             "$r * sin(90)",
             Font::builtin(),
             &mut |name, _| {
-                vars.get(name)
-                    .copied()
-                    .ok_or_else(|| format!("没有给 `$` 变量 `{name}` 定值"))
+                vars.get(name).copied().ok_or_else(|| {
+                    format!("No value was given for `$` variable `{name}`")
+                })
             },
             &mut no_text,
         )
@@ -761,7 +825,7 @@ mod tests {
         assert!((5728.0..5730.0).contains(&slope), "{slope}");
         for pole in ["tan(90)", "tan(270)", "tan(-90)", "tan(450)"] {
             let fail = plain(pole).unwrap_err();
-            assert!(fail.msg.contains("没有定义"), "{pole}: {}", fail.msg);
+            assert!(fail.msg.contains("undefined"), "{pole}: {}", fail.msg);
             assert!(fail.msg.contains("|cos|"), "{pole}: {}", fail.msg);
         }
     }

@@ -438,7 +438,9 @@ pub(super) fn region_of_shape(shape: &Shape) -> Result<Item, String> {
             } else if ux.abs() <= flat {
                 (vx.abs(), uy.abs())
             } else {
-                return Err("它转过一个角，而裁切的椭圆只能是不歪的".to_string());
+                return Err(
+                    "It is rotated, but a clip ellipse must be axis-aligned".to_string()
+                );
             };
             Ok(Item::Ellipse {
                 center: c,
@@ -480,12 +482,15 @@ pub(super) fn region_of_path(path: &geom::Path) -> Result<Item, String> {
                 });
             }
             geom::Seg::Arc { .. } => {
-                return Err("它里面有圆弧，裁剪的边还不会走弧线".to_string());
+                return Err(
+                    "It contains circular arcs; clip boundaries do not follow arcs yet"
+                        .to_string(),
+                );
             }
         }
     }
     let Some(first) = path.segs.first() else {
-        return Err("它是空的，围不出面".to_string());
+        return Err("It is empty and encloses no face".to_string());
     };
     if !end.is_empty() && !straight.is_empty() && straight.len() == path.segs.len() + 1 {
         return Ok(Item::Line {
@@ -497,7 +502,7 @@ pub(super) fn region_of_path(path: &geom::Path) -> Result<Item, String> {
     let start = match first {
         geom::Seg::Line { a, .. } => *a,
         geom::Seg::Cubic { p0, .. } => *p0,
-        geom::Seg::Arc { .. } => unreachable!("已拒"),
+        geom::Seg::Arc { .. } => unreachable!("already rejected"),
     };
     Ok(Item::path(start, segs, true, style))
 }

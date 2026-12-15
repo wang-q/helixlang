@@ -72,7 +72,7 @@ pub(super) fn color_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Rgba>> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("键 `{}` 要一个颜色", k.name),
+                msg: format!("Key `{}` requires a color", k.name),
             });
             None
         }
@@ -91,7 +91,7 @@ pub(super) fn shade_end(v: &Value, k: &Key, diags: &mut Vec<Diag>) -> Option<Rgb
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "渐变的两端都得是颜色，不能是 `none`".into(),
+                msg: "Both ends of a gradient must be colors, not `none`".into(),
             });
             None
         }
@@ -100,7 +100,7 @@ pub(super) fn shade_end(v: &Value, k: &Key, diags: &mut Vec<Diag>) -> Option<Rgb
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`..` 的两边要各是一个颜色".into(),
+                msg: "Both sides of `..` must be colors".into(),
             });
             None
         }
@@ -137,8 +137,7 @@ pub(super) fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`pattern=` 要一个名字：`dots`、`fivepointed-stars`、`bricks`、\
-                      `horizontal-lines-light-blue` 或 `crosshatch-dots-light-steel-blue`"
+                msg: "`pattern=` requires a name: `dots`, `fivepointed-stars`, `bricks`, `horizontal-lines-light-blue`, or `crosshatch-dots-light-steel-blue`"
                     .to_string(),
             });
             return None;
@@ -156,7 +155,7 @@ pub(super) fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`pattern=none` 不写就是了；要这块面空着，写 `fill=none`"
+                msg: "For no pattern, leave the key out; to leave this face empty, write `fill=none`"
                     .to_string(),
             });
             return None;
@@ -172,15 +171,13 @@ pub(super) fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
                 "crosshatch-dots-light-steel-blue",
             ];
             let hint = nearest(name, &names)
-                .map(|n| format!("，是不是 `{n}`？"))
+                .map(|n| format!(" (did you mean `{n}`?)"))
                 .unwrap_or_default();
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "没有叫 `{name}` 的图案{hint}：这里只收了 `dots`、`fivepointed-stars`、\
-                     `bricks`、`horizontal-lines-light-blue` 与 \
-                     `crosshatch-dots-light-steel-blue`"
+                    "No pattern named `{name}`{hint}: the supported names are `dots`, `fivepointed-stars`, `bricks`, `horizontal-lines-light-blue`, and `crosshatch-dots-light-steel-blue`"
                 ),
             });
             return None;
@@ -206,7 +203,8 @@ pub(super) fn shading_of(k: &Key, style: &mut Style, bare: bool, diags: &mut Vec
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`shading=` 要一个名字：`axis`、`radial` 或 `ball`".to_string(),
+                msg: "`shading=` requires a name: `axis`, `radial`, or `ball`"
+                    .to_string(),
             });
             return;
         }
@@ -215,12 +213,14 @@ pub(super) fn shading_of(k: &Key, style: &mut Style, bare: bool, diags: &mut Vec
         diags.push(Diag {
             line: k.line,
             col: k.col,
-            msg: "`shading=` 要一个面：同一句里的 `fill=none` 把它拿走了".to_string(),
+            msg: "`shading=` requires a face: `fill=none` in the same statement removed it".to_string(),
         });
         return;
     }
     let two_colours = |what: &str| {
-        format!("`shading={what}` 要两个颜色的 `fill=a..b`：{what} 的两个头各取一个")
+        format!(
+            "`shading={what}` requires a two-color `fill=a..b`: {what} takes one color at each end"
+        )
     };
     match name {
         "axis" => match style.fill {
@@ -265,20 +265,20 @@ pub(super) fn shading_of(k: &Key, style: &mut Style, bare: bool, diags: &mut Vec
             Some(_) => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`shading=ball` 要一个颜色的 `fill=`：五个停点都由它调出来"
+                msg: "`shading=ball` requires a single-color `fill=`: all five stops are derived from it"
                     .to_string(),
             }),
         },
         _ => {
             let names = ["axis", "radial", "ball"];
             let hint = nearest(name, &names)
-                .map(|n| format!("，是不是 `{n}`？"))
+                .map(|n| format!(" (did you mean `{n}`?)"))
                 .unwrap_or_default();
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "没有叫 `{name}` 的坡{hint}：只有 `axis`、`radial` 与 `ball`"
+                    "No shading named `{name}`{hint}: only `axis`, `radial`, and `ball` are supported"
                 ),
             });
         }
@@ -319,12 +319,12 @@ pub(super) fn ink_named(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<
     let (base, opacity) = split_alpha(name);
     let Some(c) = palette::get(base) else {
         let hint = nearest(base, &palette::NAMES)
-            .map(|n| format!("，是不是 `{n}`？"))
+            .map(|n| format!(" (did you mean `{n}`?)"))
             .unwrap_or_default();
         diags.push(Diag {
             line,
             col: 1,
-            msg: format!("没有叫 `{base}` 的颜色{hint}"),
+            msg: format!("No color named `{base}`{hint}"),
         });
         return None;
     };
@@ -337,7 +337,7 @@ pub(super) fn ink_named(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<
             diags.push(Diag {
                 line,
                 col: 1,
-                msg: format!("`@{spec}` 要是 0 到 1 之间的不透明度"),
+                msg: format!("`@{spec}` must be an opacity between 0 and 1"),
             });
             None
         }
@@ -384,7 +384,7 @@ pub(super) const SHADOW_GREY: Rgba = Rgba::rgb(0.5, 0.5, 0.5);
 /// `arrow` is the one a line of type answers.
 const WORD_WANTS: [(&str, &[&str]); 3] = [
     (
-        "没有笔画",
+        "has no stroke",
         &[
             "stroke",
             "double",
@@ -400,10 +400,10 @@ const WORD_WANTS: [(&str, &[&str]); 3] = [
         ],
     ),
     (
-        "没有面",
+        "has no face",
         &["fill", "fillrule", "pattern", "patterncolor", "shadeangle"],
     ),
-    ("没有路径", &["tips"]),
+    ("has no path", &["tips"]),
 ];
 
 /// The colours PGF's three shadings start from, before any `fill=` says
@@ -512,7 +512,7 @@ pub(super) fn width_of(k: &Key, diags: &mut Vec<Diag>) -> Option<f32> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`width=` 不能是负数".to_string(),
+                msg: "`width=` cannot be negative".to_string(),
             });
             None
         }
@@ -523,7 +523,7 @@ pub(super) fn width_of(k: &Key, diags: &mut Vec<Diag>) -> Option<f32> {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "`width={s}` 不认识：要么一个数，要么 {}",
+                        "Unknown `width={s}`: write a number or one of {}",
                         width_names()
                     ),
                 });
@@ -534,7 +534,7 @@ pub(super) fn width_of(k: &Key, diags: &mut Vec<Diag>) -> Option<f32> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`width=` 要一个数（像素），或一个名字：`thin` 是 0.4pt"
+                msg: "`width=` requires a number in pixels or a name; `thin` is 0.4pt"
                     .to_string(),
             });
             None
@@ -582,9 +582,7 @@ fn style_paint(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "这块瓦片自带颜色（库里的 `inherently colored` 那几块），\
-                              `patterncolor=` 换不掉它；要一种颜色的图案写 `dots` 或 \
-                             `bricks`"
+                        msg: "This tile has its own color (the library's `inherently colored` tiles), so `patterncolor=` cannot change it; use `dots` or `bricks` for a single-color pattern"
                             .to_string(),
                     });
                 }
@@ -592,14 +590,14 @@ fn style_paint(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 _ => diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`patterncolor=` 要给图案换颜色，这一句得先有 `pattern=`"
+                    msg: "`patterncolor=` sets a pattern color, so this statement must have `pattern=`"
                         .to_string(),
                 }),
             },
             Some(None) => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`patterncolor=` 要一个颜色；不要图案写 `fill=none`".to_string(),
+                msg: "`patterncolor=` requires a color; for no pattern, write `fill=none`".to_string(),
             }),
             // `color_of` has already said what is wrong with the value.
             None => {}
@@ -620,20 +618,20 @@ fn style_paint(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     line: k.line,
                     col: k.col,
                     msg:
-                        "`shadeangle=` 说的是直坡的方向：径向的坡四面一样，没有方向可转"
+                        "`shadeangle=` describes the direction of a linear shade: a radial shade is the same in every direction and has none to turn"
                             .to_string(),
                 }),
                 _ => diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`shadeangle=` 要有渐变的 `fill=`：它说这层渐变朝哪边走"
+                    msg: "`shadeangle=` requires a gradient `fill=`: it says which way this shade runs"
                         .to_string(),
                 }),
             },
             _ => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`shadeangle=` 要一个角度（度）：90 是从左到右".to_string(),
+                msg: "`shadeangle=` requires an angle in degrees; 90 runs from left to right".to_string(),
             }),
         }
     }
@@ -668,7 +666,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`fillrule=` 要 `nonzero` 或 `evenodd`".to_string(),
+                    msg: "`fillrule=` requires `nonzero` or `evenodd`".to_string(),
                 });
                 FillRule::NonZero
             }
@@ -697,7 +695,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
         diags.push(Diag {
             line,
             col: 1,
-            msg: "`core=` 与 `centers=` 是同一个厚度的两种数法，写一个就够了"
+            msg: "`core=` and `centers=` are two ways to write the same thickness; write only one"
                 .to_string(),
         });
     }
@@ -714,7 +712,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "`core=` 要有 `double=`：它是双线中间那道芯的宽度"
+                        msg: "`core=` requires `double=`: it is the width of the core between the two lines"
                             .to_string(),
                     });
                 }
@@ -722,7 +720,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             _ => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`core=` 要一个不小于 0 的数".to_string(),
+                msg: "`core=` requires a number not less than 0".to_string(),
             }),
         }
     }
@@ -736,14 +734,13 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             Some(Value::Num(_)) if style.double.is_none() => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`centers=` 要有 `double=`：它说的是两条线的中心隔多远".to_string(),
+                msg: "`centers=` requires `double=`: it is the distance between the centers of the two lines".to_string(),
             }),
             Some(Value::Num(n)) if (n as f32) <= style.width => diags.push(Diag {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "`centers=` 是两条线的中心距，要比线宽 {} 大：减掉线宽才是芯的厚度，\
-                     现在只剩 {}",
+                    "`centers=` is the center distance between the two lines and must exceed the line width {}: subtracting the line width leaves only {}",
                     fmt_num(style.width),
                     fmt_num(n as f32 - style.width)
                 ),
@@ -752,7 +749,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             _ => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`centers=` 要一个数：两条线的中心隔多远".to_string(),
+                msg: "`centers=` requires a number: the distance between the centers of the two lines".to_string(),
             }),
         }
     }
@@ -788,7 +785,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                         line,
                         col,
                         msg: format!(
-                            "`dash={s}` 不认识：要么一串长度，要么 {}",
+                            "Unknown `dash={s}`: write a list of lengths or one of {}",
                             dash_names()
                         ),
                     });
@@ -800,8 +797,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             diags.push(Diag {
                 line,
                 col,
-                msg: "`dash=` 要 `段长,间隔`、圆括号里的偶数个长度（`(2, 1, 4, 1)`，\
-                      交替画与不画），或一个名字：`dashed` 是 `3pt` 与 `3pt`"
+                msg: "`dash=` requires `length,gap`, an even number of lengths in parentheses (`(2, 1, 4, 1)`, alternating drawn and blank), or a name: `dashed` is `3pt` and `3pt`"
                     .to_string(),
             });
         }
@@ -818,7 +814,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`dashexpand` 是裸标志，不写值".to_string(),
+                msg: "`dashexpand` is a bare flag and takes no value".to_string(),
             });
         }
         match style.dash {
@@ -827,14 +823,13 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 line: k.line,
                 col: k.col,
                 msg:
-                    "`dashexpand` 只对一段画、一段空的图案有效：它要把图案重写成那两段，\
-                      `dash=(20, 10, 4, 10)` 的第二段画会被吞掉"
+                    "`dashexpand` only works for a pattern with one drawn and one blank segment: it rewrites the pattern as those two segments, and the second drawn segment of `dash=(20, 10, 4, 10)` would be swallowed"
                         .to_string(),
             }),
             None => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`dashexpand` 要与 `dash=` 一起写：它说的是那个图案的空档怎么分"
+                msg: "`dashexpand` requires `dash=`: it says how the gaps of that pattern are divided"
                     .to_string(),
             }),
         }
@@ -871,8 +866,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                             line: k.line,
                             col: k.col,
                             msg: format!(
-                                "`arrow={s}` 不认识，只有 `start` `end` `both` `none`，\
-                             或者引号里的箭头样式（`arrow=\"-Stealth\"`）"
+                                "Unknown `arrow={s}`: use `start`, `end`, `both`, `none`, or a quoted arrow style (`arrow=\"-Stealth\"`)"
                             ),
                         });
                         Arrow::No
@@ -883,8 +877,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`arrow=` 要 `start`、`end`、`both`、`none`，\
-                          或者引号里的箭头样式（`arrow=\"-Stealth\"`）"
+                    msg: "`arrow=` requires `start`, `end`, `both`, `none`, or a quoted arrow style (`arrow=\"-Stealth\"`)"
                         .to_string(),
                 });
                 style.arrow = Arrow::No;
@@ -907,8 +900,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 line: k.line,
                 col: k.col,
                 msg:
-                    "`fill=pgffillcolor` 要路径的 `fill=` 是平涂：渐变每一处颜色都不同，\
-                      给不了尖一种颜色"
+                    "`fill=pgffillcolor` requires a solid path `fill=`: a gradient has a different color everywhere and cannot give a tip one color"
                         .to_string(),
             });
         }
@@ -925,9 +917,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "`tips={s}` 不认识：要 `true` `proper` `never` 或 `false`。\
-                             TikZ 的 `on draw` 与 `on proper draw` 就是前两个——\
-                             这里的尖本来就画在描边上"
+                            "Unknown `tips={s}`: use `true`, `proper`, `never`, or `false`. TikZ's `on draw` and `on proper draw` are the first two; tips here are already drawn on strokes"
                         ),
                     });
                     Tips::Always
@@ -937,7 +927,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`tips=` 要一个词：`true` `proper` `never` 或 `false`"
+                    msg: "`tips=` requires one word: `true`, `proper`, `never`, or `false`"
                         .to_string(),
                 });
                 Tips::Always
@@ -953,7 +943,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`cap=` 要 `butt` `rect` 或 `round`".to_string(),
+                    msg: "`cap=` requires `butt`, `rect`, or `round`".to_string(),
                 });
                 Cap::Butt
             }
@@ -968,7 +958,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`join=` 要 `miter` `round` 或 `bevel`".to_string(),
+                    msg: "`join=` requires `miter`, `round`, or `bevel`".to_string(),
                 });
                 Join::Miter
             }
@@ -987,14 +977,14 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "`miterlimit=` 只在 `join=miter` 上有意义".to_string(),
+                        msg: "`miterlimit=` is meaningful only with `join=miter`".to_string(),
                     });
                 }
             }
             _ => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`miterlimit=` 要一个不小于 1 的数，SVG 的上限从 1 起".to_string(),
+                msg: "`miterlimit=` requires a number not less than 1; SVG's limit starts at 1".to_string(),
             }),
         }
     }
@@ -1023,7 +1013,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`shadowscale=` 要一个正数：影比原形大多少倍".to_string(),
+                    msg: "`shadowscale=` requires a positive number: how much larger the shadow is than the original".to_string(),
                 });
                 bad = true;
             }
@@ -1031,7 +1021,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`shadowscale=` 要一个数：影比原形大多少倍".to_string(),
+                    msg: "`shadowscale=` requires a number: how much larger the shadow is than the original".to_string(),
                 });
                 bad = true;
             }
@@ -1047,7 +1037,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
         diags.push(Diag {
             line: k.line,
             col: k.col,
-            msg: "`shadowscale=` 要有 `shadow`：它只说影比原形大多少".to_string(),
+            msg: "`shadowscale=` requires `shadow`: it only says how much larger the shadow is than the original".to_string(),
         });
     }
     // `fading=` is TikZ's `path fading`: the four straight names of the fadings
@@ -1067,7 +1057,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             _ => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`fadingangle=` 要一个角度（度），与 `rotate=` 一样逆时针量"
+                msg: "`fadingangle=` requires an angle in degrees, measured counterclockwise like `rotate=`"
                     .to_string(),
             }),
         }
@@ -1079,7 +1069,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "`fadingangle=` 只适用于方向性的 `fading=`：`none` 没有淡出可供旋转"
+                        msg: "`fadingangle=` only applies to a directional `fading=`: `none` has no fade to rotate"
                             .to_string(),
                     });
                 }
@@ -1092,9 +1082,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "`fading={word}` 不认识；四个方向是 `south` `north` `east` \
-                             `west`（这个方向淡掉），径向的四个要放进引号、照库里的名字\
-                             写：{}；`none` 表示不淡",
+                            "Unknown `fading={word}`; the four directions are `south`, `north`, `east`, `west` (that side fades), and the four radial names must be quoted and match the library name: {}; `none` means no fade",
                             RADIAL_NAMES.join("、")
                         ),
                     });
@@ -1112,8 +1100,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                         diags.push(Diag {
                             line: k.line,
                             col: k.col,
-                            msg: "`fadingangle=` 只转四个方向词写的那条直坡；径向的淡出\
-                                  铺在框的内接椭圆上，这里不给它转角"
+                            msg: "`fadingangle=` only turns the linear ramp written with the four direction words; a radial fading fills the box's inscribed ellipse and has no turn here"
                                 .to_string(),
                         });
                     }
@@ -1123,7 +1110,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "`fading=\"{name}\"` 不认识；径向的四个名字是 {}",
+                        "Unknown `fading=\"{name}\"`; the four radial names are {}",
                         RADIAL_NAMES.join("、")
                     ),
                 }),
@@ -1131,9 +1118,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             _ => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`fading=` 要一个名字：裸词 `south` `north` `east` `west` 或 `none`，\
-                      径向的四个用引号照库里的写法（\"circle with fuzzy edge 15 \
-                      percent\"、\"fuzzy ring 15 percent\"）"
+                msg: "`fading=` requires a name: a bare word `south`, `north`, `east`, `west`, or `none`, or one of the four radial names quoted as the library spells them (\"circle with fuzzy edge 15 percent\", \"fuzzy ring 15 percent\")"
                     .to_string(),
             }),
         },
@@ -1142,7 +1127,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`fadingangle=` 要有 `fading=`：它只说那层淡出往哪边转"
+                    msg: "`fadingangle=` requires `fading=`: it only says which way that fade turns"
                         .to_string(),
                 });
             }
@@ -1164,7 +1149,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`opacity=` 要一个 0 到 1 的数".to_string(),
+                msg: "`opacity=` requires a number between 0 and 1".to_string(),
             });
         }
     }
@@ -1316,11 +1301,11 @@ impl Compiler {
                 .iter()
                 .find(|(_, names)| names.contains(&name))
                 .map(|(why, _)| *why)
-                .unwrap_or("没有用到它的地方");
+                .unwrap_or("does not use it");
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("{subject} {why}：`{name}` 落不到它上面"),
+                msg: format!("{subject} {why}: `{name}` has nowhere to apply"),
             });
         }
     }
@@ -1358,7 +1343,7 @@ impl Compiler {
                 self.diags.push(Diag {
                     line: first.line,
                     col: first.col,
-                    msg: "`paths` 里的一句只写形状、坐标和几何键：样式写在 `paths` 上，它管整条路径"
+                    msg: "A statement inside `paths` writes only shapes, coordinates, and geometry keys: styles go on `paths`, which applies to the whole path"
                         .into(),
                 });
                 keys.items
@@ -1379,7 +1364,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`style=` 后面要一个样式的名字".to_string(),
+                msg: "`style=` requires the name of a style".to_string(),
             });
             return;
         };
@@ -1387,7 +1372,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("样式 `{name}` 引用了自己"),
+                msg: format!("Style `{name}` references itself"),
             });
             return;
         }
@@ -1399,7 +1384,7 @@ impl Compiler {
                     self.diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "`name=` 不能放在 `style=` 里：名字属于使用样式的那条语句"
+                        msg: "`name=` cannot be written inside `style=`: a name belongs to the statement that uses the style"
                             .into(),
                     });
                 }
@@ -1408,7 +1393,7 @@ impl Compiler {
             None => self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("没有叫 `{name}` 的样式"),
+                msg: format!("No style named `{name}`"),
             }),
         }
     }
@@ -1425,12 +1410,12 @@ impl Compiler {
             // `line … color=border` answered "未知的键 `color`，是不是 `color`？"
             // -- the hint pointing at the word itself.
             let msg = if KEY_NAMES.contains(&k.name.as_str()) {
-                format!("键 `{}` 不能用在这条语句上", k.name)
+                format!("Key `{}` cannot be used on this statement", k.name)
             } else {
                 let hint = nearest(&k.name, &KEY_NAMES)
-                    .map(|n| format!("，是不是 `{n}`？"))
+                    .map(|n| format!(" (did you mean `{n}`?)"))
                     .unwrap_or_default();
-                format!("未知的键 `{}`{}", k.name, hint)
+                format!("Unknown key `{}`{}", k.name, hint)
             };
             self.diags.push(Diag {
                 line: k.line,
@@ -1451,7 +1436,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: format!("{subject} 没有端点，画不了箭头"),
+                msg: format!("{subject} has no endpoints to draw an arrow"),
             });
         }
     }
@@ -1465,7 +1450,7 @@ impl Compiler {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "{subject} 没有 `opacity`：淡写用 `color=名字@0.4`，不出现就交空串"
+                    "{subject} has no `opacity`: fade with `color=name@0.4`, or pass an empty string to omit it"
                 ),
             });
         }
@@ -1479,7 +1464,9 @@ impl Compiler {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("{subject} 没有路径，`zigzag` 换的是一条路径的走法"),
+                msg: format!(
+                    "{subject} has no path, and `zigzag` changes how a path is walked"
+                ),
             });
         }
     }
@@ -1495,7 +1482,7 @@ impl Compiler {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "{subject} 没有可以投影的形状，`shadow` 是给它底下的那份副本的"
+                    "{subject} has no shape to cast a shadow, and `shadow` is for a copy beneath it"
                 ),
             });
         }
@@ -1514,7 +1501,7 @@ impl Compiler {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "{subject} 没有可以罩住的形状，`fading=` 铺在这句自己的边框上"
+                        "{subject} has no shape to cover; `fading=` fills this statement's own border"
                     ),
                 });
             }
@@ -1524,7 +1511,7 @@ impl Compiler {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "{subject} 没有可以铺坡的面，`shading=` 铺在这句自己的填充上"
+                    "{subject} has no face for a ramp; `shading=` fills this statement's own fill"
                 ),
             });
         }
@@ -1570,7 +1557,10 @@ impl Compiler {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("{subject} 只认一颗点的墨色：`{}` 落不到它上面", k.name),
+                msg: format!(
+                    "{subject} only takes the ink of a dot: `{}` has nowhere to apply",
+                    k.name
+                ),
             });
         }
         named
@@ -1604,7 +1594,9 @@ impl Compiler {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("{subject} 不写 `dot` 就没有一颗点：`{name}` 落不到它上面"),
+                msg: format!(
+                    "{subject} without `dot` has no dot: `{name}` has nowhere to apply"
+                ),
             });
         }
     }

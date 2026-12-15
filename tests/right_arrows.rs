@@ -308,7 +308,7 @@ fn a_name_that_is_not_one_is_still_an_error() {
                 .collect::<Vec<_>>()
                 .join("\n"),
         };
-        assert!(err.contains("不认识"), "{err}");
+        assert!(err.contains("Unknown"), "{err}");
     }
     // The library's own spelling, in either case.
     for good in ["computer modern rightarrow", "Classical TikZ Rightarrow"] {

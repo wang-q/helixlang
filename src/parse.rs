@@ -836,7 +836,7 @@ pub fn parse(src: &str) -> Result<Vec<Stmt>, Vec<Diag>> {
                 tok: Tok::RBrace, ..
             }) => {
                 let t = parser.bump().expect("peeked");
-                parser.error(t.line, t.col, "多出来的 `}`");
+                parser.error(t.line, t.col, "Unexpected extra `}`");
                 break;
             }
             Some(_) => match parser.more() {
@@ -964,7 +964,7 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                     diags.push(Diag {
                         line: start.0,
                         col: start.1,
-                        msg: "字符串没有收尾的 `\"`".to_string(),
+                        msg: "Unterminated string: missing closing `\"`".to_string(),
                     });
                 }
                 out.push(Token {
@@ -990,7 +990,8 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                         diags.push(Diag {
                             line: start.0,
                             col: start.1,
-                            msg: "颜色要写成 `#rrggbb` 或 `#rrggbbaa`".to_string(),
+                            msg: "A color is written `#rrggbb` or `#rrggbbaa`"
+                                .to_string(),
                         });
                         continue;
                     }
@@ -1013,7 +1014,7 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                 diags.push(Diag {
                     line: start.0,
                     col: start.1,
-                    msg: "`|` 要写成 `-|` 或 `|-`".to_string(),
+                    msg: "`|` is written `-|` or `|-`".to_string(),
                 });
                 i += 1;
                 col += 1;
@@ -1055,7 +1056,10 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                     diags.push(Diag {
                         line: start.0,
                         col: start.1,
-                        msg: format!("`{text}` 要带整数部分，写成 `-0{}`", &text[1..]),
+                        msg: format!(
+                            "`{text}` needs an integer part; write `-0{}`",
+                            &text[1..]
+                        ),
                     });
                     continue;
                 }
@@ -1067,7 +1071,7 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                         diags.push(Diag {
                             line: start.0,
                             col: start.1,
-                            msg: format!("`{text}` 太大，画不出来"),
+                            msg: format!("`{text}` is too large to draw"),
                         });
                         continue;
                     }
@@ -1075,7 +1079,7 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                         diags.push(Diag {
                             line: start.0,
                             col: start.1,
-                            msg: format!("`{text}` 不是一个数"),
+                            msg: format!("`{text}` is not a number"),
                         });
                         continue;
                     }
@@ -1157,7 +1161,7 @@ fn tokenize(src: &str, diags: &mut Vec<Diag>) -> Vec<Token> {
                 diags.push(Diag {
                     line: start.0,
                     col: start.1,
-                    msg: format!("不认识字符 `{other}`"),
+                    msg: format!("Unknown character `{other}`"),
                 });
                 i += 1;
                 col += 1;
@@ -1295,7 +1299,7 @@ impl Parser {
                 return Err(Diag {
                     line: self.last_line,
                     col: 1,
-                    msg: "`row` 的 `{` 没有收尾的 `}`".to_string(),
+                    msg: "`row` is missing a closing `}`".to_string(),
                 });
             };
             match tok.tok {
@@ -1313,14 +1317,14 @@ impl Parser {
                         return Err(Diag {
                             line: tok.line,
                             col: tok.col,
-                            msg: "`math` 后面要一个 \"…\"：这一格排什么公式".to_string(),
+                            msg: "`math` must be followed by a \"…\" string holding the cell's formula".to_string(),
                         });
                     };
                     let Tok::Str(s) = next.tok else {
                         return Err(Diag {
                             line: next.line,
                             col: next.col,
-                            msg: "`math` 后面要一个 \"…\"：这一格排什么公式".to_string(),
+                            msg: "`math` must be followed by a \"…\" string holding the cell's formula".to_string(),
                         });
                     };
                     pieces.push(RowPiece::Math(s));
@@ -1329,7 +1333,7 @@ impl Parser {
                     return Err(Diag {
                         line: tok.line,
                         col: tok.col,
-                        msg: "`row` 的 `{ }` 里只放 \"…\" 与 math \"…\"，用 `;` 隔开"
+                        msg: "`row`'s `{ }` accepts only \"…\" and math \"…\", separated by `;`"
                             .to_string(),
                     });
                 }
@@ -1343,7 +1347,7 @@ impl Parser {
             return Err(Diag {
                 line,
                 col,
-                msg: "语句没有写完".to_string(),
+                msg: "Incomplete statement".to_string(),
             });
         };
         self.last_line = tok.line;
@@ -1351,7 +1355,7 @@ impl Parser {
             return Err(Diag {
                 line: tok.line,
                 col: tok.col,
-                msg: "一条语句要以语句名开头，比如 `line` 或 `text`".to_string(),
+                msg: "A statement must begin with a statement word, such as `line` or `text`".to_string(),
             });
         };
         if word == "style" {
@@ -1359,14 +1363,14 @@ impl Parser {
                 return Err(Diag {
                     line: tok.line,
                     col: tok.col,
-                    msg: "`style` 后面要一个名字".to_string(),
+                    msg: "`style` must be followed by a name".to_string(),
                 });
             };
             let Tok::Ident(name) = t.tok else {
                 return Err(Diag {
                     line: t.line,
                     col: t.col,
-                    msg: "`style` 后面要一个名字".to_string(),
+                    msg: "`style` must be followed by a name".to_string(),
                 });
             };
             if !self.eat(&Tok::Eq) {
@@ -1374,7 +1378,7 @@ impl Parser {
                 return Err(Diag {
                     line,
                     col,
-                    msg: "`style` 写成 `style 名字 = 键…;`".to_string(),
+                    msg: "`style` is written `style name = keys…;`".to_string(),
                 });
             }
             let mut keys = Vec::new();
@@ -1385,7 +1389,7 @@ impl Parser {
                         return Err(Diag {
                             line: tok.line,
                             col: tok.col,
-                            msg: "`style` 写成 `style 名字 = 键…;`".to_string(),
+                            msg: "`style` is written `style name = keys…;`".to_string(),
                         });
                     }
                 }
@@ -1398,21 +1402,23 @@ impl Parser {
                 return Err(Diag {
                     line,
                     col,
-                    msg: "`layer` 后面要一个层号，从 0 起一个一个加".to_string(),
+                    msg: "`layer` must be followed by a layer number, starting from 0 and increasing by one".to_string(),
                 });
             };
             let Tok::Num(n) = t.tok else {
                 return Err(Diag {
                     line: t.line,
                     col: t.col,
-                    msg: "`layer` 后面要一个整数层号，比如 `layer 1;`".to_string(),
+                    msg: "`layer` must be followed by an integer layer number, for example `layer 1;`".to_string(),
                 });
             };
             if n < 0.0 || n.fract() != 0.0 {
                 return Err(Diag {
                     line: t.line,
                     col: t.col,
-                    msg: "层号是非负整数：`layer 0;`、`layer 1;`".to_string(),
+                    msg:
+                        "A layer number is a nonnegative integer: `layer 0;`, `layer 1;`"
+                            .to_string(),
                 });
             }
             return Ok(Stmt::Layer {
@@ -1433,7 +1439,7 @@ impl Parser {
                     line: tok.line,
                     col: tok.col,
                     msg: format!(
-                        "`spacing` 量的是边上出去多远，不能是负数，这里 {x},{y}"
+                        "`spacing` measures how far outside the edge to go and cannot be negative; here {x}, {y}"
                     ),
                 });
             }
@@ -1454,7 +1460,7 @@ impl Parser {
                             return Err(Diag {
                                 line: tok.line,
                                 col: tok.col,
-                                msg: "`row` 只收一个起点：这一行只有一个左端"
+                                msg: "`row` accepts only one start point: a row has only one left end"
                                     .to_string(),
                             });
                         }
@@ -1465,7 +1471,7 @@ impl Parser {
                         return Err(Diag {
                             line: tok.line,
                             col: tok.col,
-                            msg: "`row` 写成 `row <左端> 键… { \"…\"; math \"…\"; … }`"
+                            msg: "`row` is written `row <left end> keys… { \"…\"; math \"…\"; … }`"
                                 .to_string(),
                         });
                     }
@@ -1474,7 +1480,7 @@ impl Parser {
                             line: tok.line,
                             col: tok.col,
                             msg: format!(
-                                "`{}` 说的是 `line` 里两个点怎么走",
+                                "`{}` describes how to walk between two points in `line`",
                                 leg_word(leg)
                             ),
                         });
@@ -1485,7 +1491,8 @@ impl Parser {
                 return Err(Diag {
                     line: tok.line,
                     col: tok.col,
-                    msg: "`row` 要一个起点：这一行的左端落在哪".to_string(),
+                    msg: "`row` needs a start point: where the row's left end sits"
+                        .to_string(),
                 });
             };
             if !self.eat(&Tok::LBrace) {
@@ -1493,7 +1500,7 @@ impl Parser {
                 return Err(Diag {
                     line,
                     col,
-                    msg: "`row` 后面要有 `{ … }`".to_string(),
+                    msg: "`row` must be followed by `{ … }`".to_string(),
                 });
             }
             let pieces = self.row_body()?;
@@ -1501,7 +1508,8 @@ impl Parser {
                 return Err(Diag {
                     line: tok.line,
                     col: tok.col,
-                    msg: "`row` 的 `{ }` 是空的：一行至少要一段".to_string(),
+                    msg: "`row`'s `{ }` is empty: a row needs at least one piece"
+                        .to_string(),
                 });
             }
             return Ok(Stmt::Row {
@@ -1520,7 +1528,7 @@ impl Parser {
                         return Err(Diag {
                             line: tok.line,
                             col: tok.col,
-                            msg: "`paths` 后面只接键与 `{ … }`：形状写在括号里"
+                            msg: "`paths` accepts only keys and `{ … }`: shapes go inside the braces"
                                 .to_string(),
                         });
                     }
@@ -1531,7 +1539,7 @@ impl Parser {
                 return Err(Diag {
                     line,
                     col,
-                    msg: "`paths` 后面要有 `{ … }`，里面一句一个形状".to_string(),
+                    msg: "`paths` must be followed by `{ … }` with one shape per statement inside".to_string(),
                 });
             }
             let body = self.block()?;
@@ -1539,7 +1547,8 @@ impl Parser {
                 return Err(Diag {
                     line: tok.line,
                     col: tok.col,
-                    msg: "`paths` 的 `{ }` 是空的：一条路径至少一段".to_string(),
+                    msg: "`paths`'s `{ }` is empty: a path needs at least one shape"
+                        .to_string(),
                 });
             }
             return Ok(Stmt::Paths {
@@ -1557,7 +1566,7 @@ impl Parser {
                         return Err(Diag {
                             line: tok.line,
                             col: tok.col,
-                            msg: "`group` 后面只接 `style=` `at=` `rotate=` `scale=` `clip=` `name=` 和 `{`"
+                            msg: "`group` accepts only `style=` `at=` `rotate=` `scale=` `clip=` `name=`, and `{`"
                                 .to_string(),
                         });
                     }
@@ -1568,7 +1577,7 @@ impl Parser {
                 return Err(Diag {
                     line,
                     col,
-                    msg: "`group` 后面要有 `{ … }`".to_string(),
+                    msg: "`group` must be followed by `{ … }`".to_string(),
                 });
             }
             let saved = self.spacing;
@@ -1591,7 +1600,7 @@ impl Parser {
                     return Err(Diag {
                         line: self.last_line,
                         col: 1,
-                        msg: "`{` 没有收尾的 `}`".to_string(),
+                        msg: "`{` has no closing `}`".to_string(),
                     });
                 }
                 Some(Tok::RBrace) => {
@@ -1631,7 +1640,7 @@ impl Parser {
             return Err(Diag {
                 line,
                 col,
-                msg: "`edges` 后面要一个起点坐标，写成 `edges (名字) { … }`".to_string(),
+                msg: "`edges` must be followed by a start coordinate, written `edges (name) { … }`".to_string(),
             });
         }
         let from = self.coord()?;
@@ -1645,7 +1654,7 @@ impl Parser {
                     return Err(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "`edges` 块头不能给所有边共用一个 `name=`：路径名写在单独一臂上"
+                        msg: "An `edges` header cannot give all edges one shared `name=`: write the path name on each arm separately"
                             .to_string(),
                     });
                 }
@@ -1655,7 +1664,7 @@ impl Parser {
                     return Err(Diag {
                         line,
                         col,
-                        msg: "`edges` 上只写公用的键：`edges (起点) style=edge { … }`"
+                        msg: "`edges` takes only shared keys: `edges (start) style=edge { … }`"
                             .to_string(),
                     });
                 }
@@ -1666,7 +1675,7 @@ impl Parser {
             return Err(Diag {
                 line,
                 col,
-                msg: "`edges` 的每条边要装在 `{ … }` 里".to_string(),
+                msg: "`edges` arms must be placed inside `{ … }`".to_string(),
             });
         }
         let mut out = Vec::new();
@@ -1677,7 +1686,7 @@ impl Parser {
                     return Err(Diag {
                         line: self.last_line,
                         col: 1,
-                        msg: "`edges` 的 `{` 没有收尾的 `}`".to_string(),
+                        msg: "`edges`'s `{` has no closing `}`".to_string(),
                     });
                 }
                 Some(Tok::RBrace) => {
@@ -1686,7 +1695,7 @@ impl Parser {
                         return Err(Diag {
                             line,
                             col,
-                            msg: "`edges` 至少一臂：在块里写 `(终点) 键…;`".into(),
+                            msg: "`edges` needs at least one arm: write `(end) keys…;` inside the block".into(),
                         });
                     }
                     return Ok(out);
@@ -1708,7 +1717,7 @@ impl Parser {
                                 return Err(Diag {
                                     line: arm_line,
                                     col: arm_col,
-                                    msg: "一条边只写键：`(终点) angle=45 arrow=start;`"
+                                    msg: "An edge takes only keys: `(end) angle=45 arrow=start;`"
                                         .to_string(),
                                 });
                             }
@@ -1733,7 +1742,8 @@ impl Parser {
                         return Err(Diag {
                             line: arm_line,
                             col: arm_col,
-                            msg: "边上的 `angle=` 要一个数（度）".to_string(),
+                            msg: "`angle=` on an edge must be a number (in degrees)"
+                                .to_string(),
                         });
                     }
                     keys.extend(shared.iter().cloned());
@@ -1763,7 +1773,7 @@ impl Parser {
                     return Err(Diag {
                         line,
                         col,
-                        msg: "`edges` 的每一条从 `(终点)` 写起".to_string(),
+                        msg: "Each `edges` arm starts with `(end)`".to_string(),
                     });
                 }
             }
@@ -1786,7 +1796,7 @@ impl Parser {
                 return Err(Diag {
                     line: self.last_line,
                     col: 1,
-                    msg: "语句少一个 `;`".to_string(),
+                    msg: "Statement is missing a `;`".to_string(),
                 });
             };
             let (tok, line, col) = here;
@@ -1800,15 +1810,14 @@ impl Parser {
                     return Err(Diag {
                         line,
                         col,
-                        msg: "语句少一个 `;`".to_string(),
+                        msg: "Statement is missing a `;`".to_string(),
                     });
                 }
                 Tok::LBracket | Tok::RBracket => {
                     return Err(Diag {
                         line,
                         col,
-                        msg: "`[…]` 只有两处：坐标自己的选项（`([shift=(10, 0)] 1, 1)`），\
-                              和标注值前面的选项（`label=[red]north:\"X\"`）"
+                        msg: "`[…]` is used in only two places: options before a coordinate (`([shift=(10, 0)] 1, 1)`) and options before a label value (`label=[red]north:\"X\"`)"
                             .to_string(),
                     });
                 }
@@ -1840,7 +1849,7 @@ impl Parser {
                     return Err(Diag {
                         line,
                         col,
-                        msg: "这里不该有 `=`".to_string(),
+                        msg: "Unexpected `=` here".to_string(),
                     });
                 }
                 Tok::Ident(name) => {
@@ -1868,14 +1877,15 @@ impl Parser {
                     return Err(Diag {
                         line,
                         col,
-                        msg: "语句里的键不用逗号分隔，用空格".to_string(),
+                        msg: "Keys in a statement are separated by spaces, not commas"
+                            .to_string(),
                     });
                 }
                 Tok::RParen => {
                     return Err(Diag {
                         line,
                         col,
-                        msg: "多出来的 `)`".to_string(),
+                        msg: "Unexpected `)`".to_string(),
                     });
                 }
                 // Between two coordinates these say how the step is walked;
@@ -1894,21 +1904,22 @@ impl Parser {
                     return Err(Diag {
                         line,
                         col,
-                        msg: "`!` 只能写在坐标里，比如 `(a ! 0.5 ! b)`".to_string(),
+                        msg: "`!` can appear only inside a coordinate, for example `(a ! 0.5 ! b)`".to_string(),
                     });
                 }
                 Tok::Range => {
                     return Err(Diag {
                         line,
                         col,
-                        msg: "`..` 只在 `fill=` 里用：`fill=上..下`".to_string(),
+                        msg: "`..` is used only in `fill=`: `fill=upper..lower`"
+                            .to_string(),
                     });
                 }
                 Tok::Colon => {
                     return Err(Diag {
                         line,
                         col,
-                        msg: "`:` 只在极坐标里用，写成 `(30:60)`：角度在前，半径在后"
+                        msg: "`:` is used only in polar coordinates, written `(30:60)`: angle first, radius second"
                             .to_string(),
                     });
                 }
@@ -1934,9 +1945,10 @@ impl Parser {
                 line,
                 col,
                 msg: if advance {
-                    "`++` 后面要一个坐标，写成 `++(1, 0)`".to_string()
+                    "`++` must be followed by a coordinate, written `++(1, 0)`"
+                        .to_string()
                 } else {
-                    "`+` 后面要一个坐标，写成 `+(1, 0)`".to_string()
+                    "`+` must be followed by a coordinate, written `+(1, 0)`".to_string()
                 },
             });
         }
@@ -1952,14 +1964,14 @@ impl Parser {
             return Err(Diag {
                 line: self.last_line,
                 col: 1,
-                msg: "缺一个坐标".to_string(),
+                msg: "Missing a coordinate".to_string(),
             });
         };
         if open.tok != Tok::LParen {
             return Err(Diag {
                 line: open.line,
                 col: open.col,
-                msg: "这里要一个坐标 `(x, y)`".to_string(),
+                msg: "Expected a coordinate `(x, y)` here".to_string(),
             });
         }
         // `([shift=(10, 0)] 1, 1)`: options for this one coordinate. TikZ calls
@@ -2009,7 +2021,7 @@ impl Parser {
                             return Err(Diag {
                                 line,
                                 col,
-                                msg: "投影写三个点：`(b ! (a) ! (c))`，`(a)` 前后各一个 `!`"
+                                msg: "A projection takes three points: `(b ! (a) ! (c))`, with one `!` on each side of `(a)`"
                                     .to_string(),
                             });
                         }
@@ -2022,7 +2034,7 @@ impl Parser {
                         return Err(Diag {
                             line,
                             col,
-                            msg: "`!…!` 里的数要是有限的".to_string(),
+                            msg: "Numbers inside `!…!` must be finite".to_string(),
                         });
                     }
                     // `1cm`: the word says this is a length, not a share. Any
@@ -2038,8 +2050,7 @@ impl Parser {
                                 line,
                                 col,
                                 msg: format!(
-                                    "`!{n}{w}!` 不认这个单位。`!…!` 只有两种写法：\
-                                     比例 `!0.5!`，或长度 `!1cm!`（1cm = 60px）"
+                                    "`!{n}{w}!` uses an unknown unit. `!…!` has only two forms: a fraction `!0.5!`, or a length `!1cm!` (1cm = 60px)"
                                 ),
                             });
                         }
@@ -2050,7 +2061,7 @@ impl Parser {
                         return Err(Diag {
                             line,
                             col,
-                            msg: "`!t!` 要写成 `(a ! t ! b)`：`t` 前后各一个 `!`"
+                            msg: "`!t!` is written `(a ! t ! b)`: one `!` on each side of `t`"
                                 .to_string(),
                         });
                     }
@@ -2084,10 +2095,14 @@ impl Parser {
             let (line, col) = self.here();
             let msg = match kind {
                 AtomKind::Name if ops.is_empty() => {
-                    "名字坐标写成 `(名字)`，路径上的点写成 `(名字, t)`"
+                    "A named coordinate is written `(name)`; a point on a path is written `(name, t)`"
                 }
-                AtomKind::PathPoint => "路径上的点写成 `(名字, t)`，`t` 在 0 与 1 之间",
-                AtomKind::Pair | AtomKind::Name => "坐标少了收尾的 `)`",
+                AtomKind::PathPoint => {
+                    "A point on a path is written `(name, t)`, where `t` is between 0 and 1"
+                }
+                AtomKind::Pair | AtomKind::Name => {
+                    "Coordinate is missing its closing `)`"
+                }
             };
             return Err(Diag {
                 line,
@@ -2122,7 +2137,7 @@ impl Parser {
                 return Err(Diag {
                     line,
                     col,
-                    msg: "坐标前的选项写成 `[shift=(10, 0)]`，要一个键".to_string(),
+                    msg: "Options before a coordinate are written `[shift=(10, 0)]`; expected a key".to_string(),
                 });
             };
             let name = name.clone();
@@ -2131,7 +2146,9 @@ impl Parser {
                 return Err(Diag {
                     line,
                     col,
-                    msg: format!("`{name}` 是坐标的一个键，要写成 `{name}=…`"),
+                    msg: format!(
+                        "`{name}` is a coordinate option key; write `{name}=…`"
+                    ),
                 });
             }
             let value = match name.as_str() {
@@ -2149,7 +2166,7 @@ impl Parser {
                         line,
                         col,
                         msg: format!(
-                            "坐标前的选项只认 `shift=` / `xshift=` / `yshift=`，没有 `{other}=`"
+                            "Options before a coordinate accept only `shift=` / `xshift=` / `yshift=`, not `{other}=`"
                         ),
                     });
                 }
@@ -2159,7 +2176,7 @@ impl Parser {
                     line,
                     col,
                     msg:
-                        "一段位移写一次就够：`shift=` 与 `xshift=` 不能叠在同一个坐标前"
+                        "Write one shift: `shift=` and `xshift=` cannot be stacked on the same coordinate"
                             .to_string(),
                 });
             }
@@ -2173,7 +2190,8 @@ impl Parser {
             return Err(Diag {
                 line,
                 col,
-                msg: "坐标前的选项少了收尾的 `]`".to_string(),
+                msg: "Options before a coordinate are missing the closing `]`"
+                    .to_string(),
             });
         }
         Ok(moved.expect("checked"))
@@ -2199,7 +2217,7 @@ impl Parser {
             let step = self.step_pair().map_err(|d| Diag {
                 line: d.line,
                 col: d.col,
-                msg: "`turn` 后面要一个步子，与 `++` 一样：`(turn -45: 60)` 或 `(turn 1, 1)`"
+                msg: "`turn` must be followed by a step, like `++`: `(turn -45: 60)` or `(turn 1, 1)`"
                     .to_string(),
             })?;
             return Ok((
@@ -2218,7 +2236,7 @@ impl Parser {
                         return Err(Diag {
                             line,
                             col,
-                            msg: "方位没有 `t`：(名字.方位) 本身就是一个点".to_string(),
+                            msg: "A direction takes no `t`: `(name.direction)` is already a point".to_string(),
                         });
                     }
                     let t = self.number()?;
@@ -2238,7 +2256,7 @@ impl Parser {
                                     return Err(Diag {
                                         line,
                                         col,
-                                        msg: "这个方向只有一根轴，一对数里的另一个没有地方走；要一对数就写两个方位词拼成角"
+                                        msg: "This direction has only one axis, so the second number of a pair has nowhere to go; for a pair, combine two direction words"
                                             .to_string(),
                                     });
                                 }
@@ -2257,7 +2275,8 @@ impl Parser {
                         return Err(Diag {
                             line,
                             col,
-                            msg: "相对摆放距离不能是负数".to_string(),
+                            msg: "A relative placement distance cannot be negative"
+                                .to_string(),
                         });
                     }
                     // `(w1.center below 42)`: a dot before the direction word
@@ -2314,8 +2333,7 @@ impl Parser {
                     line,
                     col,
                     msg: format!(
-                        "极坐标的半径是负数：`({x}:{radius})`。往反方向走要改角度，\
-                         写成 `({}:{})`",
+                        "Polar radius cannot be negative: `({x}:{radius})`. To go the other way, change the angle: `({}:{})`",
                         x + 180.0,
                         -radius
                     ),
@@ -2328,7 +2346,7 @@ impl Parser {
             return Err(Diag {
                 line,
                 col,
-                msg: "坐标写成 `(x, y)`，两个数之间要有逗号".to_string(),
+                msg: "A coordinate is written `(x, y)`; the two numbers need a comma between them".to_string(),
             });
         }
         let y = self.number()?;
@@ -2373,7 +2391,9 @@ impl Parser {
         let hint = |d: Diag| Diag {
             line: d.line,
             col: d.col,
-            msg: format!("`{op}` 右边要一个坐标，比如 `p` 或 `10, 20`"),
+            msg: format!(
+                "`{op}` must be followed by a coordinate, such as `p` or `10, 20`"
+            ),
         };
         match self.peek().map(|t| t.tok.clone()) {
             Some(Tok::Ident(_)) => self.coord_atom().map(|(c, _)| c),
@@ -2397,7 +2417,8 @@ impl Parser {
             return Err(Diag {
                 line,
                 col,
-                msg: "`+` 右边要一对数，写成 `(0, 6)`".to_string(),
+                msg: "`+` must be followed by a pair of numbers, written `(0, 6)`"
+                    .to_string(),
             });
         }
         let dx = self.number()?;
@@ -2406,7 +2427,8 @@ impl Parser {
             return Err(Diag {
                 line,
                 col,
-                msg: "`+` 右边要一对数，写成 `(0, 6)`".to_string(),
+                msg: "`+` must be followed by a pair of numbers, written `(0, 6)`"
+                    .to_string(),
             });
         }
         let dy = self.number()?;
@@ -2415,7 +2437,8 @@ impl Parser {
             return Err(Diag {
                 line,
                 col,
-                msg: "`+` 右边要一对数，写成 `(0, 6)`".to_string(),
+                msg: "`+` must be followed by a pair of numbers, written `(0, 6)`"
+                    .to_string(),
             });
         }
         Ok(Op::Offset(dx, dy))
@@ -2434,7 +2457,7 @@ impl Parser {
                 Err(Diag {
                     line,
                     col,
-                    msg: "这里要一个数".to_string(),
+                    msg: "Expected a number here".to_string(),
                 })
             }
         }
@@ -2451,12 +2474,12 @@ impl Parser {
         // place of, a value: the first is a mark's options, the second a key's
         // own group of keys.
         if self.eat(&Tok::LBracket) {
-            let opts = self.bracket_keys(Tok::RBracket, "标注的选项表")?;
+            let opts = self.bracket_keys(Tok::RBracket, "The mark's option list")?;
             let rest = self.value()?;
             return Ok(Value::Opts(opts, Box::new(rest)));
         }
         if self.eat(&Tok::LBrace) {
-            let keys = self.bracket_keys(Tok::RBrace, "这组键")?;
+            let keys = self.bracket_keys(Tok::RBrace, "This key group")?;
             return Ok(Value::Keys(keys));
         }
         let first = self.scalar_value()?;
@@ -2485,7 +2508,7 @@ impl Parser {
                 return Err(Diag {
                     line: self.last_line,
                     col: 1,
-                    msg: format!("{what}少一个收尾"),
+                    msg: format!("{what} is missing its closing delimiter"),
                 });
             };
             match tok {
@@ -2531,8 +2554,7 @@ impl Parser {
                     return Err(Diag {
                         line,
                         col,
-                        msg: "TikZ 的 `label={[red]above:X}` 在这里去掉花括号：\
-                              `label=[red]north:\"X\"`"
+                        msg: "TikZ's `label={[red]above:X}` drops the braces here: `label=[red]north:\"X\"`"
                             .to_string(),
                     });
                 }
@@ -2540,7 +2562,9 @@ impl Parser {
                     return Err(Diag {
                         line,
                         col,
-                        msg: format!("{what}里写 `键` 或 `键=值`，用空格分开"),
+                        msg: format!(
+                            "{what}: write `key` or `key=value`, separated by spaces"
+                        ),
                     });
                 }
             }
@@ -2619,7 +2643,7 @@ impl Parser {
                 Err(Diag {
                     line,
                     col,
-                    msg: "`=` 后面要有一个值".to_string(),
+                    msg: "`=` must be followed by a value".to_string(),
                 })
             }
         }
@@ -2678,7 +2702,7 @@ pub(crate) fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, Stri
             ("decimals", Some(Value::Num(n))) => {
                 if *n > MOST_PLACES {
                     return Err(format!(
-                        "`decimals=` 最多 {MOST_PLACES} 位小数，这里写的是 `{n}`"
+                        "`decimals=` allows at most {MOST_PLACES} decimal places; here it is `{n}`"
                     ));
                 }
                 digits = n.max(0.0) as usize;
@@ -2687,7 +2711,7 @@ pub(crate) fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, Stri
             ("fixed", Some(Value::Num(n))) => {
                 if *n > MOST_PLACES {
                     return Err(format!(
-                        "`fixed=` 最多 {MOST_PLACES} 位小数，这里写的是 `{n}`"
+                        "`fixed=` allows at most {MOST_PLACES} decimal places; here it is `{n}`"
                     ));
                 }
                 fixed = Some(n.max(0.0) as usize);
@@ -2695,7 +2719,7 @@ pub(crate) fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, Stri
             ("pad", Some(Value::Num(n))) => {
                 if *n > MOST_PADDING {
                     return Err(format!(
-                        "`pad=` 最多 {MOST_PADDING} 位，这里写的是 `{n}`"
+                        "`pad=` allows at most {MOST_PADDING} digits; here it is `{n}`"
                     ));
                 }
                 pad = n.max(0.0) as usize;
@@ -2709,18 +2733,20 @@ pub(crate) fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, Stri
     if let Some(name) = &form {
         if !crate::vars::FORMATS.split('/').any(|known| known == name) {
             return Err(format!(
-                "没有叫 `{name}` 的印法，只有 {}（写在 `format=` 后面）",
+                "No format named `{name}`; available formats are {} (written after `format=`)",
                 crate::vars::FORMATS
             ));
         }
         if written || fixed.is_some() {
             return Err(
-                "`format=` 自己定小数位，不能再写 `decimals=` / `fixed=`".to_owned()
+                "`format=` sets the decimal places itself; `decimals=` / `fixed=` cannot also be given".to_owned()
             );
         }
     }
     if written && fixed.is_some() {
-        return Err("`decimals=` 与 `fixed=` 说的是同一件事，写一个".to_owned());
+        return Err(
+            "`decimals=` and `fixed=` mean the same thing; write only one".to_owned(),
+        );
     }
     let Some(at) = keys.iter().position(|k| k.name == "__num") else {
         return Ok(None);
@@ -2799,7 +2825,7 @@ fn build_line(atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
                         line,
                         col,
                         msg: format!(
-                            "`{}` 说的是两个点之间的那一段，前面还没有点",
+                            "`{}` describes the segment between two points, but there is no previous point yet",
                             leg_word(leg)
                         ),
                     });
@@ -2809,7 +2835,7 @@ fn build_line(atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
                         line,
                         col,
                         msg: format!(
-                            "一段只能一种走法：`{}` 与 `{}` 说不了同一步",
+                            "A segment takes only one way of walking: `{}` and `{}` cannot describe the same step",
                             leg_word(next),
                             leg_word(leg)
                         ),
@@ -2824,7 +2850,7 @@ fn build_line(atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
                 return Err(Diag {
                     line,
                     col,
-                    msg: "`line` 只收坐标、路径走法与键，不收独立字符串或名字".into(),
+                    msg: "`line` accepts only coordinates, path steps, and keys, not a standalone string or name".into(),
                 });
             }
         }
@@ -2833,7 +2859,10 @@ fn build_line(atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
         return Err(Diag {
             line,
             col,
-            msg: format!("`{}` 后面要跟一个点，那一段才画得出来", leg_word(next)),
+            msg: format!(
+                "`{}` must be followed by a point for that segment to be drawn",
+                leg_word(next)
+            ),
         });
     }
     // A single `turn` is a line of its own: it starts at the end of the
@@ -2843,7 +2872,10 @@ fn build_line(atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
         return Err(Diag {
             line,
             col,
-            msg: format!("`line` 至少需要两个坐标，这里只有 {} 个", pts.len()),
+            msg: format!(
+                "`line` needs at least two coordinates; here there is only {}",
+                pts.len()
+            ),
         });
     }
     let closed = keys.iter().any(|k| k.name == "close" && k.value.is_none());
@@ -2860,7 +2892,7 @@ fn build_line(atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt, Diag> {
 /// How a step is written, for the messages that name one.
 fn leg_word(leg: Leg) -> &'static str {
     match leg {
-        Leg::Line => "直线",
+        Leg::Line => "straight",
         Leg::Sin => "sin",
         Leg::Cos => "cos",
         Leg::Across => "-|",
@@ -2887,7 +2919,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                     line,
                     col,
                     msg: format!(
-                        "`{}` 说的是 `line` 里两个点怎么走；`{word}` 没有这一步",
+                        "`{}` describes how to walk between two points in `line`; `{word}` has no such step",
                         leg_word(leg)
                     ),
                 });
@@ -2933,17 +2965,19 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
         && !strings.is_empty()
     {
         return Err(bad(format!(
-            "`{word}` 不收独立字符串：文字要写在对应的键或文字语句里"
+            "`{word}` does not accept standalone strings: write text in the corresponding key or text statement"
         )));
     }
     if matches!(word, "arc" | "wedge") && !coords.is_empty() {
-        return Err(bad(format!("`{word}` 的圆心写在 `center=`，不收独立坐标")));
+        return Err(bad(format!(
+            "`{word}` takes its center in `center=`, not as a standalone coordinate"
+        )));
     }
     match word {
         "curve" => {
             if coords.len() < 4 || (coords.len() - 4) % 3 != 0 {
                 return Err(bad(format!(
-                    "`curve` 要四个坐标（起点、两个控制点、终点），后面每多一段三次再多写三个；这里给了 {} 个",
+                    "`curve` needs four coordinates (start, two control points, end), and three more for each additional cubic segment; here it got {}",
                     coords.len()
                 )));
             }
@@ -2956,7 +2990,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
         "spline" => {
             if coords.len() < 2 {
                 return Err(bad(format!(
-                    "`spline` 要至少两个坐标（相邻两点之间一段曲线），这里给了 {} 个",
+                    "`spline` needs at least two coordinates (one curve segment between adjacent points); here it got {}",
                     coords.len()
                 )));
             }
@@ -2968,14 +3002,16 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             {
                 let why = match k.name.as_str() {
                     "corner" => {
-                        "`spline` 上没有顶角：角是两条直边夹出来的，它是一串曲线"
+                        "`spline` has no corners: a corner is formed by two straight edges, and a spline is a chain of curves"
                     }
-                    _ => "`wave=` 沿两点连的直弦撒，`spline` 没有直弦",
+                    _ => {
+                        "`wave=` waves along the straight chord between two points, and `spline` has no chord"
+                    }
                 };
                 return Err(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("`{}` 与 `spline` 写不到一起：{why}", k.name),
+                    msg: format!("`{}` cannot be combined with `spline`: {why}", k.name),
                 });
             }
             // `close` is a flag rather than a key, read the way `line` reads it.
@@ -2991,7 +3027,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
         "bend" => {
             if coords.len() != 2 {
                 return Err(bad(format!(
-                    "`bend` 要两个坐标（起点、终点），这里给了 {} 个",
+                    "`bend` needs two coordinates (start and end); here it got {}",
                     coords.len()
                 )));
             }
@@ -3031,14 +3067,15 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 return Err(Diag {
                     line,
                     col,
-                    msg: format!("`bend` 的 `{name}=` 要一个数"),
+                    msg: format!("`bend`'s `{name}=` must be a number"),
                 });
             }
             if angle.is_some() && (out.is_some() || far.is_some()) {
                 return Err(Diag {
                     line,
                     col: 1,
-                    msg: "`bend` 的 `angle=` 与 `out=` / `in=` 只能写一种".to_string(),
+                    msg: "`bend` can take either `angle=` or `out=` / `in=`, not both"
+                        .to_string(),
                 });
             }
             let out = out.or(angle).unwrap_or(30.0);
@@ -3060,7 +3097,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                     return Err(Diag {
                         line,
                         col: 1,
-                        msg: format!("`bend` 的 `{name}=` 不能是负数"),
+                        msg: format!("`bend`'s `{name}=` cannot be negative"),
                     });
                 }
             }
@@ -3079,7 +3116,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
         "parabola" => {
             if coords.len() != 2 {
                 return Err(bad(format!(
-                    "`parabola` 要两个坐标（起点、终点），这里给了 {} 个",
+                    "`parabola` needs two coordinates (start and end); here it got {}",
                     coords.len()
                 )));
             }
@@ -3118,17 +3155,17 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                     line,
                     col,
                     msg: format!(
-                        "`parabola` 的 `{name}=` 要{}",
+                        "`parabola`'s `{name}=` must be {}",
                         match name.as_str() {
-                            "apex" => "一个坐标",
-                            _ => "一个数",
+                            "apex" => "a coordinate",
+                            _ => "a number",
                         }
                     ),
                 });
             }
             if apex.is_some() && (at.is_some() || height.is_some()) {
                 return Err(bad(
-                    "`parabola` 的 `apex=` 已经说了顶点在哪，不能再写 `bendpos=` / `height=`"
+                    "`parabola`'s `apex=` already places the vertex; `bendpos=` / `height=` cannot also be given"
                         .to_string(),
                 ));
             }
@@ -3139,7 +3176,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             let at = at.unwrap_or(if height.is_some() { 0.5 } else { 0.0 });
             if !(0.0..=1.0).contains(&at) {
                 return Err(bad(format!(
-                    "`parabola` 的 `bendpos=` 说顶点落在弦的几分之几处，范围要在 `0..=1` 内，这里 {at}"
+                    "`parabola`'s `bendpos=` says where the vertex lies along the chord, within `0..=1`; here {at}"
                 )));
             }
             Ok(Stmt::Parabola {
@@ -3155,7 +3192,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
         "brace" => {
             if coords.len() != 2 {
                 return Err(bad(format!(
-                    "`brace` 要两个坐标（区间的两端），这里给了 {} 个",
+                    "`brace` needs two coordinates (the two ends of the interval); here it got {}",
                     coords.len()
                 )));
             }
@@ -3184,20 +3221,20 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 return Err(Diag {
                     line,
                     col,
-                    msg: format!("`brace` 的 `{name}=` 要一个数"),
+                    msg: format!("`brace`'s `{name}=` must be a number"),
                 });
             }
             let amp = amp.unwrap_or(10.0);
             let aspect = aspect.unwrap_or(0.5);
             if amp <= 0.0 {
                 return Err(bad(format!(
-                    "`brace` 的 `amp=` 是尖离弦多远，要大于 0，这里 {}",
+                    "`brace`'s `amp=` is how far the tip rises from the chord and must be greater than 0; here {}",
                     amp
                 )));
             }
             if !(0.0..=1.0).contains(&aspect) {
                 return Err(bad(format!(
-                    "`brace` 的 `aspect=` 说尖落在弦的几分之几处，范围要在 `0..=1` 内，这里 {}",
+                    "`brace`'s `aspect=` says where the tip lies along the chord, within `0..=1`; here {}",
                     aspect
                 )));
             }
@@ -3237,15 +3274,16 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             });
             let (Some(r), Some(from), Some(to)) = (r, from, to) else {
                 return Err(bad(
-                    "`arc` 要 `r=` `from=` `to=` 三个都写（`center=` 可以不写，不写就从上一笔的\
-                     末端起笔）"
+                    "`arc` requires all three of `r=`, `from=`, and `to=` (`center=` is optional; without it the arc starts at the end of the previous stroke)"
                         .to_string(),
                 ));
             };
             // SVG reads a zero radius as a straight line and a negative one as
             // its absolute value, so neither is a drawing of an arc.
             if !(r > 0.0 && r.is_finite()) {
-                return Err(bad(format!("`arc` 的 `r=` 要一个正数，这里写的是 `{r}`")));
+                return Err(bad(format!(
+                    "`arc`'s `r=` must be positive; here it is `{r}`"
+                )));
             }
             Ok(Stmt::Arc {
                 center,
@@ -3289,18 +3327,18 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 (center, inner, outer, from, to)
             else {
                 return Err(bad(
-                    "`wedge` 要 `center=` `inner=` `outer=` `from=` `to=` 五个都写"
+                    "`wedge` requires all five of `center=`, `inner=`, `outer=`, `from=`, and `to=`"
                         .to_string(),
                 ));
             };
             if inner < 0.0 {
                 return Err(bad(format!(
-                    "`wedge` 的 `inner=` 不能是负数，这里写的是 `{inner}`"
+                    "`wedge`'s `inner=` cannot be negative; here it is `{inner}`"
                 )));
             }
             if inner >= outer {
                 return Err(bad(format!(
-                    "`wedge` 的 `inner=` 要小于 `outer=`，这里 {inner} ≥ {outer}"
+                    "`wedge`'s `inner=` must be less than `outer=`; here {inner} ≥ {outer}"
                 )));
             }
             Ok(Stmt::Wedge {
@@ -3319,12 +3357,13 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
         "bbox" => {
             if !keys.is_empty() || !strings.is_empty() {
                 return Err(bad(
-                    "`bbox` 只写两个角：`bbox (0, 0) (120, 80);`".to_string()
+                    "`bbox` takes only two corners: `bbox (0, 0) (120, 80);`"
+                        .to_string(),
                 ));
             }
             if coords.len() != 2 {
                 return Err(bad(format!(
-                    "`bbox` 要两个角坐标（图的框），这里给了 {} 个",
+                    "`bbox` needs two corner coordinates (the figure's frame); here it got {}",
                     coords.len()
                 )));
             }
@@ -3340,17 +3379,19 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
         // its outline is read off the shape the name already stands for.
         "clip" => {
             if !keys.is_empty() || !strings.is_empty() {
-                return Err(bad("`clip` 只写一个名字：`clip (hole);`".to_string()));
+                return Err(bad(
+                    "`clip` takes only one name: `clip (hole);`".to_string()
+                ));
             }
             if coords.len() != 1 {
                 return Err(bad(format!(
-                    "`clip` 要一个名字（一个起了名字的形状或路径），这里给了 {} 个坐标",
+                    "`clip` needs a name (a named shape or path); here it got {} coordinates",
                     coords.len()
                 )));
             }
             let Coord::Named(name) = coords.into_iter().next().expect("one") else {
                 return Err(bad(
-                    "`clip` 要一个名字：`clip (hole);`，`hole` 是一个起了名字的形状或路径"
+                    "`clip` needs a name: `clip (hole);`, where `hole` is a named shape or path"
                         .to_string(),
                 ));
             };
@@ -3362,7 +3403,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
         "trim" => {
             if !coords.is_empty() || !strings.is_empty() {
                 return Err(bad(
-                    "`trim` 只写 `left=` / `right=`：`trim left=0;`".to_string()
+                    "`trim` takes only `left=` / `right=`: `trim left=0;`".to_string()
                 ));
             }
             let (mut left, mut right) = (None, None);
@@ -3383,19 +3424,24 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 return Err(Diag {
                     line,
                     col,
-                    msg: format!("`trim` 的 `{name}=` 要一个 x 坐标（数，逻辑像素）"),
+                    msg: format!(
+                        "`trim`'s `{name}=` must be an x coordinate (a number, in logical pixels)"
+                    ),
                 });
             }
             if let Some(k) = keys.first() {
                 return Err(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("`trim` 只认 `left=` 与 `right=`，不认识 `{}`", k.name),
+                    msg: format!(
+                        "`trim` accepts only `left=` and `right=`, not `{}`",
+                        k.name
+                    ),
                 });
             }
             if left.is_none() && right.is_none() {
                 return Err(bad(
-                    "`trim` 要写 `left=` 或 `right=`：`trim left=0;`".to_string()
+                    "`trim` needs `left=` or `right=`: `trim left=0;`".to_string()
                 ));
             }
             Ok(Stmt::Trim { left, right, line })
@@ -3408,7 +3454,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             let fit = take_flag(&mut keys, "fit");
             if coords.is_empty() {
                 return Err(bad(
-                    "`rect` 要坐标：两个角、`size=` 加一个点，或 `fit` 加一串要围住的东西"
+                    "`rect` needs coordinates: two corners, `size=` plus one point, or `fit` around a group of things"
                         .to_string(),
                 ));
             }
@@ -3426,7 +3472,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             let fit = take_flag(&mut keys, "fit");
             if coords.is_empty() {
                 return Err(bad(
-                    "`ellipse` 要一个中心坐标，或 `fit` 加一串要围住的东西".to_string(),
+                    "`ellipse` needs a center coordinate, or `fit` around a group of things".to_string(),
                 ));
             }
             Ok(Stmt::Ellipse {
@@ -3439,7 +3485,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
         "grid" => {
             if coords.len() != 2 {
                 return Err(bad(format!(
-                    "`grid` 要两个角坐标，这里给了 {} 个",
+                    "`grid` needs two corner coordinates; here it got {}",
                     coords.len()
                 )));
             }
@@ -3467,13 +3513,13 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 return Err(Diag {
                     line,
                     col,
-                    msg: "`step=` 要一个数或一对数：`step=40`、`step=40,60` 或 `step=(40,60)`"
+                    msg: "`step=` must be a number or a pair of numbers: `step=40`, `step=40,60`, or `step=(40,60)`"
                         .to_string(),
                 });
             }
             let Some(step) = step else {
                 return Err(bad(
-                    "`grid` 要一个 `step=`：`step=40`、`step=40,60` 或 `step=(40,60)`"
+                    "`grid` needs a `step=`: `step=40`, `step=40,60`, or `step=(40,60)`"
                         .to_string(),
                 ));
             };
@@ -3490,7 +3536,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             let fit = take_flag(&mut keys, "fit");
             if coords.is_empty() {
                 return Err(bad(
-                    "`circle` 要一个圆心坐标，或 `fit` 加一串要围住的东西".to_string()
+                    "`circle` needs a center coordinate, or `fit` around a group of things".to_string()
                 ));
             }
             let mut r = None;
@@ -3519,18 +3565,18 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 return Err(Diag {
                     line,
                     col,
-                    msg: "`circle` 的 `r=` 要一个数".into(),
+                    msg: "`circle`'s `r=` must be a number".into(),
                 });
             }
             if bad_through {
                 return Err(bad(
-                    "`through=` 收一个名字：`circle (A) through=B`，半径就是这两点的距离"
+                    "`through=` takes a name: `circle (A) through=B`, and the radius is the distance between the two points"
                         .to_string(),
                 ));
             }
             if r.is_some() && through.is_some() {
                 return Err(bad(
-                    "`r=` 与 `through=` 只能写一个：半径要么写出来，要么是到另一个点的距离"
+                    "`r=` and `through=` are mutually exclusive: the radius is either written out or the distance to the other point"
                         .to_string(),
                 ));
             }
@@ -3540,7 +3586,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             let words = keys.iter().any(|k| k.name == "text" || k.name == "math");
             if !fit && r.is_none() && through.is_none() && !words {
                 return Err(bad(
-                    "`circle` 要一个 `r=` / `through=`，或者一个 `text=` / `math=` 让它自己长大"
+                    "`circle` needs an `r=` / `through=`, or a `text=` / `math=` to size it from its content"
                         .to_string(),
                 ));
             }
@@ -3564,12 +3610,14 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 (0, Ok(Some(number))) => number,
                 _ => {
                     return Err(bad(format!(
-                        "`{word}` 写成 `{word} (x, y) \"…\"` 键…;"
+                        "`{word}` is written `{word} (x, y) \"…\" keys…;`"
                     )));
                 }
             };
             if coords.len() != 1 {
-                return Err(bad(format!("`{word}` 写成 `{word} (x, y) \"…\"` 键…;")));
+                return Err(bad(format!(
+                    "`{word}` is written `{word} (x, y) \"…\" keys…;`"
+                )));
             }
             let at = coords.remove(0);
             // A run has no `opacity`. It would be accepted as a style key and
@@ -3580,7 +3628,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             // not be there at all is an empty string (zero wide).
             if keys.iter().any(|key| key.name == "opacity") {
                 return Err(bad(
-                    "文字没有 `opacity=`：淡写在颜色上（`color=text_dim@0.4`），不出现就交空串"
+                    "Text has no `opacity=`: put the fade on the color (`color=text_dim@0.4`), or supply an empty string to hide it"
                         .to_string(),
                 ));
             }
@@ -3603,7 +3651,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
         "tree" => {
             if coords.len() != 1 || strings.len() != 1 {
                 return Err(bad(
-                    "`tree` 写成 `tree (x, y) \"((A,B),C);\"` 键…;".to_string()
+                    "`tree` is written `tree (x, y) \"((A,B),C);\" keys…;`".to_string(),
                 ));
             }
             Ok(Stmt::Tree {
@@ -3615,7 +3663,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
         }
         "point" => {
             if coords.len() != 1 {
-                return Err(bad("`point` 要一个坐标".to_string()));
+                return Err(bad("`point` needs one coordinate".to_string()));
             }
             let mut name = None;
             let mut dot = false;
@@ -3631,7 +3679,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 _ => true,
             });
             let Some(name) = name else {
-                return Err(bad("`point` 要一个 `name=`".to_string()));
+                return Err(bad("`point` needs a `name=`".to_string()));
             };
             Ok(Stmt::Point {
                 at: coords.remove(0),
@@ -3644,7 +3692,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
         "meet" => {
             if coords.len() != 2 {
                 return Err(bad(
-                    "`meet` 要两个可求交对象的名字：`meet (D) (E) take=above name=C;`"
+                    "`meet` needs two names of intersectable objects: `meet (D) (E) take=above name=C;`"
                         .to_string(),
                 ));
             }
@@ -3660,7 +3708,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                                 line: k.line,
                                 col: k.col,
                                 msg: format!(
-                                    "`take=` 要一个方向词（{}），这里写的是 `{word}`",
+                                    "`take=` must be a direction word ({}); here it is `{word}`",
                                     DIR_WORDS
                                 ),
                             });
@@ -3670,14 +3718,17 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                         return Err(Diag {
                             line: k.line,
                             col: k.col,
-                            msg: format!("`take=` 要一个方向词（{}）", DIR_WORDS),
+                            msg: format!(
+                                "`take=` must be a direction word ({})",
+                                DIR_WORDS
+                            ),
                         });
                     }
                     ("name", _) => {
                         return Err(Diag {
                             line: k.line,
                             col: k.col,
-                            msg: "`name=` 收一个名字：`name=C`".to_string(),
+                            msg: "`name=` takes a name: `name=C`".to_string(),
                         });
                     }
                     _ => {
@@ -3685,7 +3736,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                             line: k.line,
                             col: k.col,
                             msg: format!(
-                                "`meet` 上的键只有 `take=` 与 `name=`，这里写的是 `{}`",
+                                "`meet` accepts only keys `take=` and `name=`, not `{}`",
                                 k.name
                             ),
                         });
@@ -3693,7 +3744,10 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
                 }
             }
             let Some(name) = name else {
-                return Err(bad("`meet` 要一个 `name=`：交点得有个名字".to_string()));
+                return Err(bad(
+                    "`meet` needs a `name=`: the intersection point must have a name"
+                        .to_string(),
+                ));
             };
             let mut it = coords.into_iter();
             Ok(Stmt::Meet {
@@ -3710,7 +3764,7 @@ fn build_stmt(word: &str, atoms: Vec<Atom>, line: u32, col: u32) -> Result<Stmt,
             line,
         }),
         other => Err(bad(format!(
-            "不认识的语句 `{other}`{}",
+            "Unknown statement `{other}`{}",
             nearest_suffix(other, &STATEMENTS)
         ))),
     }
@@ -3725,7 +3779,7 @@ pub const STATEMENTS: [&str; 27] = [
 
 fn nearest_suffix(word: &str, candidates: &[&str]) -> String {
     nearest(word, candidates)
-        .map(|c| format!("，是不是 `{c}`？"))
+        .map(|c| format!(", did you mean `{c}`?"))
         .unwrap_or_default()
 }
 

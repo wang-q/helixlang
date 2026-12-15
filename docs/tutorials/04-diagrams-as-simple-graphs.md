@@ -186,7 +186,7 @@ for name in ["text", "math", "font", "inset", "min"] { let _ = keys.take(name); 
 ```
 
 `node_in` 从不看 `min`（它只管字），`min` 是盒子的事；这一行把它提前取走，`BoxKeys.min`
-永远是 `None`。圆的路径上还有第二处：`report_leftovers` 跑在盒子之前，会先报"这个键不能用"。
+永远是 `None`。圆的路径上还有第二处：`report_leftovers` 跑在盒子之前，会先报 "cannot be used on this statement"。
 两处都改了，`tests/nodes.rs` 补了三条——此前**没有任何测试写过 `min=`**，所以两年没人发现。
 
 这一篇最后没用上 `min=`（框的宽高都是从 PDF 上量的，写死更准），但那三条测试留下来了。

@@ -109,7 +109,7 @@ fn the_keys_a_dot_cannot_use_are_named() {
         let said = message(&src);
         let name = key.split('=').next().unwrap();
         assert!(
-            said.contains("只认一颗点的墨色"),
+            said.contains("only takes the ink of a dot"),
             "`{key}` 该说这一句：{said}"
         );
         assert!(said.contains(name), "要指到是哪个键：{said}");
@@ -138,7 +138,7 @@ fn a_dot_with_no_ink_left_is_refused() {
         "point (10, 10) name=p dot fill=none;",
     ] {
         let said = message(src);
-        assert!(said.contains("一种墨也没有"), "{said}");
+        assert!(said.contains("this statement has no ink"), "{said}");
         assert_eq!(count(src), 1, "只该报这一句：{said}");
     }
 }
@@ -162,7 +162,10 @@ fn a_point_without_a_dot_names_the_ink_it_cannot_use() {
         let src = format!("point (10, 10) name=p {key};");
         let said = message(&src);
         let name = key.split('=').next().unwrap();
-        assert!(said.contains("不写 `dot`"), "`{key}` 该说这一句：{said}");
+        assert!(
+            said.contains("without `dot` has no dot"),
+            "`{key}` 该说这一句：{said}"
+        );
         assert!(said.contains(name), "要指到是哪个键：{said}");
         assert_eq!(count(&src), 1, "只该报这一句：{said}");
     }
@@ -185,7 +188,7 @@ fn a_point_may_say_it_has_no_ink() {
 fn ink_from_a_style_reaches_a_point_without_a_dot() {
     let src = "style s = fill=accent;\npoint (10, 10) name=p style=s;\n";
     let said = message(src);
-    assert!(said.contains("不写 `dot`"), "{said}");
+    assert!(said.contains("without `dot` has no dot"), "{said}");
     assert!(said.contains("`fill`"), "{said}");
 }
 
@@ -197,7 +200,10 @@ fn color_belongs_to_words_not_to_a_point() {
         "point (10, 10) name=p dot color=accent;",
     ] {
         let said = message(src);
-        assert!(said.contains("不能用在这条语句上"), "{src}: {said}");
+        assert!(
+            said.contains("cannot be used on this statement"),
+            "{src}: {said}"
+        );
         assert!(said.contains("`color`"), "{src}: {said}");
         assert_eq!(count(src), 1, "{src} 只该报一句：{said}");
     }

@@ -106,10 +106,10 @@ pub fn read(text: &str) -> Result<Table, TableError> {
                         line,
                         1,
                         format!(
-                            "这一行有 {} 个字段，表头是 {} 列（{}）",
+                            "This row has {} fields, but the header has {} columns ({})",
                             cells.len(),
                             names.len(),
-                            names.join("、")
+                            names.join(", ")
                         ),
                     ));
                 }
@@ -119,13 +119,13 @@ pub fn read(text: &str) -> Result<Table, TableError> {
     }
 
     let Some((header_line, names)) = header else {
-        return Err(TableError::at(1, 1, "这张表是空的"));
+        return Err(TableError::at(1, 1, "This table is empty"));
     };
     if body.is_empty() {
         return Err(TableError::at(
             header_line,
             1,
-            "这张表只有表头，没有一行数据",
+            "This table has only a header and no data rows",
         ));
     }
 
@@ -136,8 +136,7 @@ pub fn read(text: &str) -> Result<Table, TableError> {
                 header_line,
                 cell_col(&names, i),
                 format!(
-                    "第 {} 列的名字 `{name}` 不是标识符：字段要 `[A-Za-z_][A-Za-z0-9_]*`，\
-                     图里写 `$表:字段`",
+                    "Column {} is named `{name}`, which is not an identifier: field names must match `[A-Za-z_][A-Za-z0-9_]*`; refer to it as `$table:field` in the figure",
                     i + 1
                 ),
             ));
@@ -147,7 +146,7 @@ pub fn read(text: &str) -> Result<Table, TableError> {
                 header_line,
                 cell_col(&names, i),
                 format!(
-                    "表头里 `{name}` 出现了两次（第 {} 列与第 {} 列）",
+                    "Header name `{name}` appears twice (columns {} and {})",
                     seen + 1,
                     i + 1
                 ),
@@ -165,14 +164,18 @@ pub fn read(text: &str) -> Result<Table, TableError> {
                 return Err(TableError::at(
                     *line,
                     cell_col(cells, i),
-                    format!("`{name}` 的数值 `{cell}` 超出有限范围"),
+                    format!(
+                        "Value `{cell}` in column `{name}` exceeds the finite range"
+                    ),
                 ));
             }
             if underflow(cell) {
                 return Err(TableError::at(
                     *line,
                     cell_col(cells, i),
-                    format!("`{name}` 的数值 `{cell}` 太小，不能表示为非零数"),
+                    format!(
+                        "Value `{cell}` in column `{name}` is too small to represent as a nonzero number"
+                    ),
                 ));
             }
             let this = if number(cell).is_some() {
@@ -184,17 +187,20 @@ pub fn read(text: &str) -> Result<Table, TableError> {
                 None => kind = Some((this, *line)),
                 Some((seen, seen_line)) if seen != this => {
                     let what = if cell.is_empty() {
-                        "这一格是空的".to_string()
+                        "this cell is empty".to_string()
                     } else {
-                        format!("这一格是 `{cell}`")
+                        format!("this cell is `{cell}`")
                     };
                     return Err(TableError::at(
                         *line,
                         cell_col(cells, i),
                         format!(
-                            "`{name}` 这一列不是一种东西：第 {seen_line} 行起是{}，{what}；\
-                             一列要么都是数，要么都是字",
-                            if seen == Kind::Number { "数" } else { "字" }
+                            "Column `{name}` mixes kinds: starting at line {seen_line} it is {}, {what}; a column must be all numbers or all text",
+                            if seen == Kind::Number {
+                                "numbers"
+                            } else {
+                                "text"
+                            }
                         ),
                     ));
                 }
@@ -210,7 +216,9 @@ pub fn read(text: &str) -> Result<Table, TableError> {
         let mut record = Record::new();
         for (i, name) in columns.iter().enumerate() {
             let value = match kinds[i] {
-                Kind::Number => Var::Num(number(cells[i]).expect("整列都验过")),
+                Kind::Number => {
+                    Var::Num(number(cells[i]).expect("the whole column was validated"))
+                }
                 Kind::Text => Var::Text(cells[i].to_string()),
             };
             record.insert(name.clone(), value);
@@ -277,17 +285,18 @@ mod tests {
     fn rows(table: &Table) -> &Vec<Record> {
         match &table.rows {
             Var::Records(rows) => rows,
-            other => panic!("应该是一列记录：{other:?}"),
+            other => panic!("expected a list of records: {other:?}"),
         }
     }
 
     fn message(text: &str) -> TableError {
-        read(text).expect_err("这份表应该读不了")
+        read(text).expect_err("this table should not be readable")
     }
 
     #[test]
     fn one_row_becomes_one_record_and_one_column_one_field() {
-        let table = read("pos\tdepth\n0\t12.5\n7.5\t14\n").expect("应该读得出来");
+        let table = read("pos\tdepth\n0\t12.5\n7.5\t14\n")
+            .expect("this table should be readable");
         assert_eq!(table.columns, ["pos", "depth"]);
         let rows = rows(&table);
         assert_eq!(rows.len(), 2);
@@ -297,7 +306,8 @@ mod tests {
 
     #[test]
     fn a_column_of_words_stays_words() {
-        let table = read("name\tvalue\nL01\t3\nL02\t4\n").expect("应该读得出来");
+        let table = read("name\tvalue\nL01\t3\nL02\t4\n")
+            .expect("this table should be readable");
         let rows = rows(&table);
         assert_eq!(rows[0]["name"], Var::Text("L01".into()));
         assert_eq!(rows[1]["name"], Var::Text("L02".into()));
@@ -308,14 +318,18 @@ mod tests {
         let err = message("name\nL01\n12\n");
         assert_eq!(err.line, 3);
         assert!(err.msg.contains("`name`"), "{}", err.msg);
-        assert!(err.msg.contains("第 2 行起是字"), "{}", err.msg);
+        assert!(
+            err.msg.contains("starting at line 2 it is text"),
+            "{}",
+            err.msg
+        );
     }
 
     #[test]
     fn an_empty_cell_in_a_column_of_numbers_says_so() {
         let err = message("pos\tdepth\n0\t12\n1\t\n");
         assert_eq!(err.line, 3);
-        assert!(err.msg.contains("这一格是空的"), "{}", err.msg);
+        assert!(err.msg.contains("this cell is empty"), "{}", err.msg);
         assert!(err.msg.contains("`depth`"), "{}", err.msg);
     }
 
@@ -323,8 +337,8 @@ mod tests {
     fn a_short_row_names_both_counts() {
         let err = message("pos\tdepth\n0\t12\t9\n");
         assert_eq!(err.line, 2);
-        assert!(err.msg.contains("3 个字段"), "{}", err.msg);
-        assert!(err.msg.contains("2 列"), "{}", err.msg);
+        assert!(err.msg.contains("has 3 fields"), "{}", err.msg);
+        assert!(err.msg.contains("2 columns"), "{}", err.msg);
     }
 
     #[test]
@@ -338,13 +352,13 @@ mod tests {
     #[test]
     fn a_repeated_column_is_refused() {
         let err = message("pos\tpos\n1\t2\n");
-        assert!(err.msg.contains("出现了两次"), "{}", err.msg);
+        assert!(err.msg.contains("appears twice"), "{}", err.msg);
     }
 
     #[test]
     fn a_table_with_only_a_header_says_so() {
-        assert!(message("pos\tdepth\n").msg.contains("只有表头"));
-        assert!(message("\n\n").msg.contains("是空的"));
+        assert!(message("pos\tdepth\n").msg.contains("only a header"));
+        assert!(message("\n\n").msg.contains("is empty"));
     }
 
     #[test]
@@ -353,14 +367,14 @@ mod tests {
         for value in ["1e400", &huge] {
             let error = message(&format!("value\n{value}\n"));
             assert_eq!((error.line, error.col), (2, 1));
-            assert!(error.msg.contains("超出有限范围"), "{error}");
+            assert!(error.msg.contains("exceeds the finite range"), "{error}");
         }
     }
 
     #[test]
     fn words_with_digits_and_nonfinite_names_are_still_text() {
         let table = read("label\nP53\nH2O\nNaN marker\nInfinity\n")
-            .expect("普通文案不能被当作数值溢出");
+            .expect("plain text must not be mistaken for numeric overflow");
         let rows = rows(&table);
         assert_eq!(rows[0]["label"], Var::Text("P53".into()));
         assert_eq!(rows[1]["label"], Var::Text("H2O".into()));
@@ -370,20 +384,22 @@ mod tests {
 
     #[test]
     fn a_mark_and_windows_line_ends_do_not_become_part_of_the_first_name() {
-        let table = read("\u{feff}pos\tdepth\r\n0\t1\r\n").expect("应该读得出来");
+        let table = read("\u{feff}pos\tdepth\r\n0\t1\r\n")
+            .expect("this table should be readable");
         assert_eq!(table.columns, ["pos", "depth"]);
         assert_eq!(rows(&table)[0]["depth"], Var::Num(1.0));
     }
 
     #[test]
     fn a_comment_and_a_blank_line_are_not_rows() {
-        let table = read("# 位置与深度\npos\tdepth\n\n0\t1\n").expect("应该读得出来");
+        let table = read("# 位置与深度\npos\tdepth\n\n0\t1\n")
+            .expect("this table should be readable");
         assert_eq!(rows(&table).len(), 1);
     }
 
     #[test]
     fn a_column_of_blanks_is_a_column_of_empty_words() {
-        let table = read("a\tb\n1\t\n2\t\n").expect("应该读得出来");
+        let table = read("a\tb\n1\t\n2\t\n").expect("this table should be readable");
         assert_eq!(rows(&table)[0]["b"], Var::Text(String::new()));
     }
 }
@@ -394,13 +410,13 @@ mod underflow_regression {
     #[test]
     fn tiny_nonzero_numbers_are_not_silently_read_as_zero() {
         for value in ["1e-400", "-1e-9999"] {
-            let error =
-                read(&format!("value\n{value}\n")).expect_err("非零值不能变成零");
+            let error = read(&format!("value\n{value}\n"))
+                .expect_err("a nonzero value must not become zero");
             assert_eq!((error.line, error.col), (2, 1));
-            assert!(error.msg.contains("太小"), "{error}");
+            assert!(error.msg.contains("is too small"), "{error}");
             assert!(error.msg.contains(value), "{error}");
         }
-        let table = read("value\n-0\n0e-9999\n").expect("字面零有效");
+        let table = read("value\n-0\n0e-9999\n").expect("literal zero is valid");
         let Var::Records(rows) = table.rows else {
             panic!("records");
         };

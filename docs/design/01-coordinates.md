@@ -200,7 +200,7 @@ TikZ 靠**单位的有无**区分比例与长度（`!0.5!` 与 `!1cm!`，`tikzli
 条边"，圆落在弧上，与 `(a)` 当端点时停的地方是同一处。
 
 角度在**形状自己的坐标系**里读（`u`、`v` 是它自己的半轴），所以转过 90° 的盒子 `(.0)` 指向
-它的东——和 `north` 跟着转是同一条规矩。裸点没有边界，`(a.30)` 报"是一个点，没有方位"，
+它的东——和 `north` 跟着转是同一条规矩。裸点没有边界，`(a.30)` 报 "is a point and has no anchors"，
 和 `(a.north)` 一样。
 
 ### 相对坐标在一条路径里，`foreach` 不做
@@ -334,7 +334,7 @@ TikZ 里也是两张：点与形状本来就是一张表（`\coordinate` 建的�
 检查）——那正是"改错一个名字只能靠眼睛找"，与"不静默降级"相反。
 
 形状的名字标的是方位，不是一条可走的路：`(frame.north)` 取十五个点之一，`(frame)` 是
-`(frame.center)`；`(frame, 0.5)` 报"`frame` 是一个形状，只有方位，没有端点与参数"。
+`(frame.center)`；`(frame, 0.5)` 报 "`frame` is a shape: it has anchors but no endpoints or path parameter"。
 
 ### 闭合的 `line` 也能命名
 
@@ -388,7 +388,7 @@ name=panel` 让这成为组的第四件事：组照旧只叠一个变换、只�
    `items[start..]` 正好是组里的全部，取完边界就放名字。代价是 `(panel.north)` 不能写在
    那个组上面；TikZ 的 `local bounding box` 也是这个次序，名字在作用域里给、出了作用域才用。
 
-边界因此清楚：空组（或者只装不打点的 `point`、没画出来的 `meet`）没有墨，报"组里没有能围
+边界因此清楚：空组（或者只装不打点的 `point`、没画出来的 `meet`）没有墨，报 "Nothing in the group has an extent
 的东西"；组里的图元跟着外面那一层走，`layer` 仍只在顶层；名字与点、形状同一张表，重名报在
 第二个上。盒子不是图元，图的边界不因它而变。
 
@@ -606,7 +606,7 @@ CeTZ 的 `catmull` 做同一件事（`ref/cetz-0.5.3/src/bezier.typ:457`）：�
 把两头接起来，最后一段从末点走到首点（`libraries/pgflibraryplothandlers.code.tex:117-240`），
 账里想要闭合过点曲线的唯一一例（15 章 `plot[smooth cycle]` 的双线）因此画得出来，双线本来就有
 （`double=`）。段数比开口同点多一段：四点围一圈是四段，回来那段是画出来的曲线，不是 `Z` 补的
-直线；`closed` 与它后面那条零长的收口只用来告诉写出端这一笔没有端点，`arrow=` 因此报"没有端点"。
+直线；`closed` 与它后面那条零长的收口只用来告诉写出端这一笔没有端点，`arrow=` 因此报 "has no endpoints to draw an arrow"。
 
 六分之一与 PGF 的松紧不是同一个数：`\pgfsetplottension{0.5}` 存的是 `0.5 × 0.2775 = 0.13875`
 （`libraries/pgflibraryplothandlers.code.tex:98-105`），比六分之一紧一点。开口时就是这样，闭合

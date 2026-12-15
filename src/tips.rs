@@ -126,7 +126,7 @@ pub(crate) fn read(
     }
     let Some(dash) = dash else {
         return Err(format!(
-            "`{spec}` 不是箭头样式：要写成 `起-止`，两段各可以空（`->`、`-Stealth`、`>->`）"
+            "`{spec}` is not an arrow style: write it as `start-end`, with either half possibly empty (`->`, `-Stealth`, `>->`)"
         ));
     };
     let frame = Frame {
@@ -144,7 +144,7 @@ pub(crate) fn read(
     // end here means one order everywhere: `[0]` is the outermost tip.
     end.tips.reverse();
     if start.tips.len() > MAX_TIPS || end.tips.len() > MAX_TIPS {
-        return Err(format!("一端最多叠 {MAX_TIPS} 个箭头"));
+        return Err(format!("An end can stack at most {MAX_TIPS} arrows"));
     }
     let arrow = match (start.tips.is_empty(), end.tips.is_empty()) {
         (true, true) => Arrow::No,
@@ -310,12 +310,13 @@ fn side(cs: &[char], f: Frame, tail: bool) -> Result<Side, String> {
                         }
                         None => {
                             let help = if name.ends_with('.') {
-                                "：名字后面的 `.` 会被当成名字的一部分，要隔开\
-                                 （`Stealth[] . Stealth[]`）"
+                                ": a `.` immediately after a name is treated as part of the name; separate it (`Stealth[] . Stealth[]`)"
                             } else {
-                                "，认得的名字在 `docs/HELIXLANG.md` §2.3「箭头样式」"
+                                "; see `docs/HELIXLANG.md` §2.3 (arrow styles) for the known names"
                             };
-                            return Err(format!("箭头样式里不认识 `{name}`{help}"));
+                            return Err(format!(
+                                "Unknown arrow style name `{name}`{help}"
+                            ));
                         }
                     },
                 };
@@ -365,14 +366,16 @@ fn side(cs: &[char], f: Frame, tail: bool) -> Result<Side, String> {
 /// A side carries at most one `.`: two would name two ends for one line.
 fn one_dot(seen: Option<usize>, at: usize) -> Result<usize, String> {
     match seen {
-        Some(_) => Err("一端只写一个 `.`：线只停在一支尖上".into()),
+        Some(_) => {
+            Err("Write only one `.` per end: a line stops at only one tip".into())
+        }
         None => Ok(at),
     }
 }
 
 fn push(out: &mut Vec<Tip>, tip: Tip) -> Result<(), String> {
     if out.len() == MAX_TIPS {
-        return Err(format!("一端最多叠 {MAX_TIPS} 个箭头"));
+        return Err(format!("An end can stack at most {MAX_TIPS} arrows"));
     }
     out.push(tip);
     Ok(())
@@ -393,7 +396,7 @@ fn bracket(cs: &[char], at: usize) -> Result<(Vec<char>, usize), String> {
             _ => {}
         }
     }
-    Err("箭头样式里的 `[` 没有收尾的 `]`".into())
+    Err("A `[` in an arrow style has no closing `]`".into())
 }
 
 /// The text between `{` and its `}`, and where reading resumes.
@@ -411,7 +414,7 @@ fn brace(cs: &[char], at: usize) -> Result<(Vec<char>, usize), String> {
             _ => {}
         }
     }
-    Err("箭头样式里的 `{` 没有收尾的 `}`".into())
+    Err("A `{` in an arrow style has no closing `}`".into())
 }
 
 /// The tip a name selects, if it is a name.
@@ -983,7 +986,9 @@ fn options(cs: &[char]) -> Result<Opts, String> {
                     | "bend"
             )
         {
-            return Err(format!("箭头样式里的 `{key}` 是裸标志，不写值"));
+            return Err(format!(
+                "`{key}` in an arrow style is a bare flag and takes no value"
+            ));
         }
         let nums = |v: Option<&str>| -> Result<Vec<f32>, String> {
             let v = v.unwrap_or("");
@@ -992,7 +997,7 @@ fn options(cs: &[char]) -> Result<Opts, String> {
                 match word.parse::<f32>() {
                     Ok(n) => out.push(n),
                     Err(_) => {
-                        return Err(format!("`{key}={v}` 里的 `{word}` 不是一个数"));
+                        return Err(format!("`{word}` in `{key}={v}` is not a number"));
                     }
                 }
             }
@@ -1025,12 +1030,12 @@ fn options(cs: &[char]) -> Result<Opts, String> {
             "sep" => o.sep = Some(size(value)?),
             "angle" => {
                 let Some((deg, rest)) = value.and_then(|v| v.split_once(':')) else {
-                    return Err("`angle=` 要写成 `角度:长度`".into());
+                    return Err("`angle=` must be written `angle:length`".into());
                 };
                 let deg: f32 = deg
                     .trim()
                     .parse()
-                    .map_err(|_| format!("`angle={deg}` 里的 `{deg}` 不是一个角度"))?;
+                    .map_err(|_| format!("`{deg}` in `angle={deg}` is not an angle"))?;
                 o.angle = Some((deg, size(Some(rest))?));
             }
             "angle'" => {
@@ -1038,7 +1043,7 @@ fn options(cs: &[char]) -> Result<Opts, String> {
                     .unwrap_or("")
                     .trim()
                     .parse()
-                    .map_err(|_| "`angle'=` 要一个角度".to_string())?;
+                    .map_err(|_| "`angle'=` requires an angle".to_string())?;
                 o.angle_of = Some(deg);
             }
             "scale" => {
@@ -1067,13 +1072,13 @@ fn options(cs: &[char]) -> Result<Opts, String> {
             }
             "color" => {
                 let Some(name) = value else {
-                    return Err("箭头样式里的 `color=` 要一个颜色".into());
+                    return Err("`color=` in an arrow style requires a color".into());
                 };
                 o.ink = Some(Some(colour(name)?));
             }
             "opacity" => {
                 return Err(
-                    "箭头自己不带 `opacity`：整句的 `opacity=` 已经管到它".into()
+                    "Arrow tips do not take `opacity` themselves: the statement's `opacity=` already applies to them".into()
                 );
             }
             "open" => o.fill = Some(TipFill::Open),
@@ -1096,14 +1101,14 @@ fn options(cs: &[char]) -> Result<Opts, String> {
                 o.cap = Some(match value {
                     Some("butt") => false,
                     Some("round") => true,
-                    _ => return Err("`line cap=` 要 `butt` 或 `round`".into()),
+                    _ => return Err("`line cap=` requires `butt` or `round`".into()),
                 });
             }
             "line join" => {
                 o.join = Some(match value {
                     Some("miter") => false,
                     Some("round") => true,
-                    _ => return Err("`line join=` 要 `miter` 或 `round`".into()),
+                    _ => return Err("`line join=` requires `miter` or `round`".into()),
                 });
             }
             "quick" => o.mode = Some(TipMode::Quick),
@@ -1115,7 +1120,9 @@ fn options(cs: &[char]) -> Result<Opts, String> {
                     o.ink = Some(Some(c));
                     o.fill = Some(TipFill::Colour(c));
                 }
-                Err(_) => return Err(format!("箭头样式里不认识 `{other}`")),
+                Err(_) => {
+                    return Err(format!("Unknown name `{other}` in an arrow style"));
+                }
             },
         }
     }
@@ -1130,7 +1137,7 @@ fn factor(value: Option<&str>) -> Result<f32, String> {
         None => Ok(1.0),
         Some(v) => v
             .parse()
-            .map_err(|_| format!("`flex` 的系数 `{v}` 不是一个数")),
+            .map_err(|_| format!("The `flex` factor `{v}` is not a number")),
     }
 }
 
@@ -1140,7 +1147,7 @@ fn colour(name: &str) -> Result<Rgba, String> {
     {
         return Ok(c);
     }
-    palette::get(name).ok_or_else(|| format!("没有 `{name}` 这个颜色"))
+    palette::get(name).ok_or_else(|| format!("No color named `{name}`"))
 }
 
 fn split_commas(cs: &[char]) -> Vec<Vec<char>> {

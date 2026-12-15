@@ -207,7 +207,10 @@ fn a_tip_on_a_zero_length_path_stands_up_and_makes_its_own_paper() {
 fn a_closed_path_cannot_wear_tips_even_without_a_stroke() {
     // 收口的路径没有端点，这一条与描边无关：报的是"没有端点"。
     let message = err("circle (0, 0) r=10 stroke=none arrow=end;");
-    assert!(message.contains("端点"), "{message}");
+    assert!(
+        message.contains("has no endpoints to draw an arrow"),
+        "{message}"
+    );
 }
 
 #[test]

@@ -296,14 +296,14 @@ fn text_length_sets_character_spacing() {
 #[test]
 fn a_mono_line_with_a_chinese_character_is_an_error() {
     let error = pdf::to_pdf(&figure(r#"text (10, 20) "字" mono;"#)).unwrap_err();
-    assert!(error.contains("等宽字体"), "{error}");
+    assert!(error.contains("monospace font"), "{error}");
     assert!(error.contains('字'), "{error}");
 }
 
 #[test]
 fn a_character_the_face_does_not_have_is_an_error() {
     let error = pdf::to_pdf(&figure(r#"text (10, 20) "字";"#)).unwrap_err();
-    assert!(error.contains("没有字符"), "{error}");
+    assert!(error.contains("has no glyph for"), "{error}");
     assert!(error.contains('字'), "{error}");
 }
 
@@ -328,7 +328,7 @@ fn a_non_finite_font_size_is_rejected_even_when_it_is_nonpositive() {
         ..Figure::default()
     };
     let error = pdf::to_pdf(&figure).unwrap_err();
-    assert!(error.contains("图元或包围盒包含非有限数"), "{error}");
+    assert!(error.contains("contains a non-finite number"), "{error}");
 }
 
 #[test]
@@ -354,7 +354,7 @@ fn a_non_finite_gradient_alpha_is_rejected() {
         ..Figure::default()
     };
     let error = pdf::to_pdf(&figure).unwrap_err();
-    assert!(error.contains("非有限数"), "{error}");
+    assert!(error.contains("contains a non-finite number"), "{error}");
 }
 
 #[test]
@@ -365,7 +365,7 @@ fn non_finite_ir_coordinates_and_math_colours_are_rejected() {
     };
     pts[1].x = f32::NAN;
     let error = pdf::to_pdf(&line_figure).unwrap_err();
-    assert!(error.contains("非有限数"), "{error}");
+    assert!(error.contains("contains a non-finite number"), "{error}");
 
     let mut figure = figure(r#"math (0,0) "x";"#);
     let Item::Math { parts, .. } = &mut figure.items[0] else {
@@ -380,7 +380,7 @@ fn non_finite_ir_coordinates_and_math_colours_are_rejected() {
     };
     color.a = f32::NAN;
     let error = pdf::to_pdf(&figure).unwrap_err();
-    assert!(error.contains("非有限数"), "{error}");
+    assert!(error.contains("contains a non-finite number"), "{error}");
 }
 
 #[test]

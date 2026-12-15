@@ -66,16 +66,16 @@ fn a_branch_without_a_length_is_one_unit_long() {
 #[test]
 fn broken_trees_say_where_they_broke() {
     let cases = [
-        ("(A,B;", "遇到 `;`"),
-        ("(A B);", "要 `,`"),
-        ("();", "一个子树都没有"),
-        ("(A,B))", "之后还有"),
-        ("(A:);", "要一个枝长"),
-        ("", "空树"),
-        ("('A:1,B:1);", "没有收尾的 `'`"),
-        ("(A,B) [comment;", "没有收尾的 `]`"),
-        ("(A:-1,B:1);", "枝长不能是负数"),
-        ("(A:1e999,B:1);", "太大"),
+        ("(A,B;", "found `;`"),
+        ("(A B);", "must be separated by `,`"),
+        ("();", "`()` contains no subtrees"),
+        ("(A,B))", "after the closing `;`"),
+        ("(A:);", "branch length"),
+        ("", "empty tree"),
+        ("('A:1,B:1);", "`'` has no closing `'`"),
+        ("(A,B) [comment;", "`[` has no closing `]`"),
+        ("(A:-1,B:1);", "Branch length cannot be negative"),
+        ("(A:1e999,B:1);", "is too large"),
     ];
     for (src, want) in cases {
         let err = newick::parse(src).expect_err(src);
@@ -264,7 +264,11 @@ fn what_a_tree_cannot_be_told_says_so() {
 
     let broken =
         helixlang::compile("tree (0, 0) \"(A,B;\" depth=100;").expect_err("bad");
-    assert!(broken[0].msg.contains("第 "), "{}", broken[0].msg);
+    assert!(
+        broken[0].msg.contains("Could not read this tree"),
+        "{}",
+        broken[0].msg
+    );
 
     let mode = helixlang::compile("tree (0, 0) \"(A,B);\" depth=100 mode=radial;")
         .expect_err("bad");
@@ -282,7 +286,7 @@ fn tree_label_sizes_cannot_be_negative() {
             .collect::<Vec<_>>()
             .join("\n");
         assert!(
-            message.contains(&format!("`{key}=` 不能是负数")),
+            message.contains(&format!("`{key}=` cannot be negative")),
             "{message}"
         );
     }
@@ -296,7 +300,7 @@ fn tree_labels_require_a_colour() {
         .map(|diag| diag.to_string())
         .collect::<Vec<_>>()
         .join("\n");
-    assert!(message.contains("`color=none` 没有意思"), "{message}");
+    assert!(message.contains("`color=none` makes no sense"), "{message}");
 }
 
 #[test]
@@ -317,7 +321,7 @@ fn tree_branches_reject_styles_that_need_a_filled_face() {
             .collect::<Vec<_>>()
             .join("\n");
         assert!(
-            message.contains("没有") && message.contains("面"),
+            message.contains("no face") && message.contains("face"),
             "{key}: {message}"
         );
     }
@@ -331,7 +335,7 @@ fn tree_branches_reject_styles_that_need_a_filled_face() {
     .collect::<Vec<_>>()
     .join("\n");
     assert!(
-        message.contains("没有") && message.contains("面"),
+        message.contains("no face") && message.contains("face"),
         "{message}"
     );
 }
@@ -428,7 +432,7 @@ fn tree_layout_distances_cannot_be_negative() {
             .collect::<Vec<_>>()
             .join("\n");
         assert!(
-            message.contains(&format!("`{key}=` 不能是负数")),
+            message.contains(&format!("`{key}=` cannot be negative")),
             "{message}"
         );
     }
@@ -557,14 +561,17 @@ fn branch_length_underflow_is_reported_instead_of_becoming_zero() {
     for value in ["1e-50", "1e-9999"] {
         let source = format!("(A:{value},B:1);");
         let error = newick::parse(&source).expect_err("非零枝长不能静默变成零");
-        assert!(error.contains("太小"), "{error}");
+        assert!(error.contains("is too small"), "{error}");
         assert!(error.contains(value), "{error}");
         let dsl = format!("tree (0,0) \"{source}\" depth=100;");
         let diags = helixlang::compile(&dsl).expect_err("DSL 入口也应报告下溢");
-        assert!(diags.iter().any(|diag| diag.msg.contains("太小")));
+        assert!(diags.iter().any(|diag| diag.msg.contains("is too small")));
         let source = format!("(A:-{value},B:1);");
         let error = newick::parse(&source).expect_err("极小负枝长仍是负数");
-        assert!(error.contains("枝长不能是负数"), "{error}");
+        assert!(
+            error.contains("Branch length cannot be negative"),
+            "{error}"
+        );
     }
     for value in ["0", "-0", "0.000e-9999", "-0.000e-9999", "1e-44"] {
         newick::parse(&format!("(A:{value},B:1);")).expect("零和可表示的小枝长仍有效");

@@ -180,17 +180,23 @@ fn a_trim_does_not_move_ink() {
 #[test]
 fn ink_before_anything_is_drawn_is_refused() {
     let msg = err("text (ink.north) \"x\";");
-    assert!(msg.contains("还没有画出东西"), "{msg}");
+    assert!(
+        msg.contains("nothing has been drawn before this statement"),
+        "{msg}"
+    );
 }
 
 #[test]
 fn the_word_is_not_the_author_s() {
     let msg = err("rect (0, 0) (40, 20) name=ink;");
-    assert!(msg.contains("留给"), "{msg}");
+    assert!(msg.contains("is reserved for the box up to here"), "{msg}");
 }
 
 #[test]
 fn ink_is_not_a_path() {
     let msg = err("rect (0, 0) (40, 20);\ntext (ink, 0.5) \"x\";");
-    assert!(msg.contains("只有方位"), "{msg}");
+    assert!(
+        msg.contains("has anchors but no endpoints or path parameter"),
+        "{msg}"
+    );
 }

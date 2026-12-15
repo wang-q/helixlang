@@ -336,7 +336,7 @@ Triangle[]}`，另两例是同样两条链画在 `to [bend left]` 上。
 例（`\draw (0,0);`、它的 `proper` 变体，与「第二条子路径退化」那例）因此落地，后一例写成
 一条 `line` 加一条零长的 `line`。第 1 例的图是空白，不写语句就是同一张图；第 5 例与第 7 例
 是两条子路径，写成两条 `line`；第 8 例里 `circle` 加一条 `line` 与它一模一样。闭合路径那
-一例 TikZ 静默不画尖，这里对 `line … close` 与 `circle` 报「没有端点」（§2.7 的口径），而
+一例 TikZ 静默不画尖，这里对 `line … close` 与 `circle` 报「has no endpoints to draw an arrow」（§2.7 的口径），而
 那一例的图本来就没有尖，两条语句照样画得出。`tips` 的五个值里 `on draw` / `on proper draw`
 不收：它们与 `true` / `proper` 同义（尖本来就画在描边上）。
 

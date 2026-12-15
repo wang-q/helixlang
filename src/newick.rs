@@ -81,7 +81,7 @@ pub fn parse(src: &str) -> Result<Node, String> {
     };
     p.skip_noise()?;
     if p.peek().is_none() {
-        return Err("这是一棵空树".to_string());
+        return Err("This is an empty tree".to_string());
     }
     let root = p.subtree()?;
     p.skip_noise()?;
@@ -90,7 +90,7 @@ pub fn parse(src: &str) -> Result<Node, String> {
         p.skip_noise()?;
     }
     if let Some(c) = p.peek() {
-        return Err(p.here(format!("收尾的 `;` 之后还有 `{c}`")));
+        return Err(p.here(format!("Unexpected `{c}` after the closing `;`")));
     }
     Ok(root)
 }
@@ -106,7 +106,7 @@ impl Parser<'_> {
     }
 
     fn here(&self, msg: impl Into<String>) -> String {
-        format!("第 {} 个字符：{}", self.at + 1, msg.into())
+        format!("Character {}: {}", self.at + 1, msg.into())
     }
 
     /// Skips whitespace and `[…]` comments, which may nest.
@@ -132,7 +132,7 @@ impl Parser<'_> {
                     }
                     if depth != 0 {
                         self.at = open;
-                        return Err(self.here("`[` 没有收尾的 `]`"));
+                        return Err(self.here("`[` has no closing `]`"));
                     }
                 }
                 _ => return Ok(()),
@@ -149,7 +149,7 @@ impl Parser<'_> {
             loop {
                 self.skip_noise()?;
                 if self.peek() == Some(')') {
-                    return Err(self.here("`()` 里一个子树都没有"));
+                    return Err(self.here("`()` contains no subtrees"));
                 }
                 children.push(self.subtree()?);
                 self.skip_noise()?;
@@ -160,16 +160,18 @@ impl Parser<'_> {
                         break;
                     }
                     Some(c) => {
-                        return Err(self.here(format!("子树之间要 `,`，这里遇到 `{c}`")));
+                        return Err(self.here(format!(
+                            "Subtrees must be separated by `,`; found `{c}`"
+                        )));
                     }
-                    None => return Err(self.here("`(` 没有收尾的 `)`")),
+                    None => return Err(self.here("`(` has no closing `)`")),
                 }
             }
             name = self.label()?;
         } else {
             name = self.label()?;
             if name.is_empty() {
-                return Err(self.here("这里要一个叶名，或者一个 `(`"));
+                return Err(self.here("Expected a leaf name or `(`"));
             }
         }
         self.skip_noise()?;
@@ -210,7 +212,7 @@ impl Parser<'_> {
                     }
                     None => {
                         self.at = open;
-                        return Err(self.here("`'` 没有收尾的 `'`"));
+                        return Err(self.here("`'` has no closing `'`"));
                     }
                 }
             }
@@ -237,14 +239,14 @@ impl Parser<'_> {
             }
         }
         if start == self.at {
-            return Err(self.here("`:` 后面要一个枝长"));
+            return Err(self.here("Expected a branch length after `:`"));
         }
         let text: String = self.chars[start..self.at].iter().collect();
         let n: f32 = text
             .parse()
-            .map_err(|_| self.here(format!("`{text}` 不是一个数")))?;
+            .map_err(|_| self.here(format!("`{text}` is not a number")))?;
         if !n.is_finite() {
-            return Err(self.here(format!("`{text}` 太大")));
+            return Err(self.here(format!("`{text}` is too large")));
         }
         // Inspect the mantissa so underflow cannot disguise a nonzero length
         // as zero, including when the exponent is too small even for f64.
@@ -253,10 +255,12 @@ impl Parser<'_> {
             .next()
             .is_some_and(|mantissa| mantissa.bytes().any(|b| matches!(b, b'1'..=b'9')));
         if n < 0.0 || (text.starts_with('-') && nonzero) {
-            return Err(self.here("枝长不能是负数"));
+            return Err(self.here("Branch length cannot be negative"));
         }
         if n == 0.0 && nonzero {
-            return Err(self.here(format!("枝长 `{text}` 太小，不能表示为非零数")));
+            return Err(self.here(format!(
+                "Branch length `{text}` is too small to represent as a nonzero number"
+            )));
         }
         Ok(n)
     }

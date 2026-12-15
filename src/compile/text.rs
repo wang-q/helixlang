@@ -146,7 +146,7 @@ pub(super) fn outer_sep(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<f32> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`outersep=` 不能是负数：锚点要落在边框外面".to_string(),
+                msg: "`outersep=` cannot be negative: anchors must fall outside the border".to_string(),
             });
             None
         }
@@ -154,7 +154,7 @@ pub(super) fn outer_sep(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<f32> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`outersep=auto` 还不收：它是半个线宽再按缩放除回去，这里要把那个数写出来"
+                msg: "`outersep=auto` is not supported yet: it is half the line width divided back by the scale; write that number explicitly"
                     .to_string(),
             });
             None
@@ -163,7 +163,7 @@ pub(super) fn outer_sep(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<f32> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`outersep=` 要一个数（像素）：锚点落在边框外面多远".to_string(),
+                msg: "`outersep=` requires a number in pixels: how far outside the border anchors sit".to_string(),
             });
             None
         }
@@ -478,9 +478,9 @@ pub(super) fn box_side(
 ) -> Option<f32> {
     let k = keys.take(name)?;
     let what = if name == "textheight" {
-        "高度"
+        "height"
     } else {
-        "深度"
+        "depth"
     };
     match k.value {
         Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
@@ -488,7 +488,9 @@ pub(super) fn box_side(
             note.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("`{name}=` 不能是负数：它是字盒的{what}"),
+                msg: format!(
+                    "`{name}=` cannot be negative: it is the {what} of the text box"
+                ),
             });
             None
         }
@@ -496,7 +498,9 @@ pub(super) fn box_side(
             note.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("`{name}=` 要一个数：它是字盒的{what}"),
+                msg: format!(
+                    "`{name}=` requires a number: it is the {what} of the text box"
+                ),
             });
             None
         }
@@ -551,8 +555,7 @@ pub(super) fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Optio
         note.push(Diag {
             line: at.map_or(1, |k| k.line),
             col: at.map_or(1, |k| k.col),
-            msg: "`split` 要两段字：上半段写 `text=` / `math=`，下半段写 `lower=` / \
-                  `lowermath=`"
+            msg: "`split` requires two text parts: write the upper half with `text=` / `math=` and the lower with `lower=` / `lowermath=`"
                 .into(),
         });
         return None;
@@ -562,8 +565,7 @@ pub(super) fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Optio
         note.push(Diag {
             line: at.map_or(1, |k| k.line),
             col: at.map_or(1, |k| k.col),
-            msg: "`lower=` / `lowermath=` 是拆开形状的下半段：只有 `circle … split` 有\
-                  两段字"
+            msg: "`lower=` / `lowermath=` are the lower half of a split shape: only `circle … split` has two text parts"
                 .into(),
         });
         return None;
@@ -573,7 +575,7 @@ pub(super) fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Optio
             note.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`inset=` 是字到边框的距离：这个形状里没有字".into(),
+                msg: "`inset=` is the distance from text to border: this shape contains no text".into(),
             });
         }
         // The text box's height and depth are the words' box, so a shape
@@ -584,7 +586,7 @@ pub(super) fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Optio
                 note.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("`{name}=` 是字盒的高与深：这个形状里没有字"),
+                    msg: format!("`{name}=` gives the height and depth of the text box: this shape contains no text"),
                 });
             }
         }
@@ -622,7 +624,7 @@ pub(super) fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Optio
                     note.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "`align=` 收 `left` `center` `right` `justify`：几行字靠哪一边"
+                        msg: "`align=` accepts `left`, `center`, `right`, `justify`: which side the lines of text align to"
                             .into(),
                     });
                     return None;
@@ -641,7 +643,7 @@ pub(super) fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Optio
                 note.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`textwidth=` 要一个正数：它是这一列排多宽".into(),
+                    msg: "`textwidth=` requires a positive number: the column width for wrapping".into(),
                 });
                 return None;
             }
@@ -649,7 +651,7 @@ pub(super) fn node_in(items: &[Key], font: &Font, note: &mut Vec<Diag>) -> Optio
                 note.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`textwidth=` 要一个数".into(),
+                    msg: "`textwidth=` requires a number".into(),
                 });
                 return None;
             }
@@ -719,7 +721,7 @@ pub(super) fn part_in(
         note.push(Diag {
             line: second.line,
             col: second.col,
-            msg: format!("`{text_name}=` 与 `{math_name}=` 只能写一个：一段只装一段字"),
+            msg: format!("`{text_name}=` and `{math_name}=` cannot both be written: one part holds only one kind of content"),
         });
         return None;
     }
@@ -728,7 +730,7 @@ pub(super) fn part_in(
             note.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("`{text_name}=` 要一个引号里的字符串"),
+                msg: format!("`{text_name}=` requires a quoted string"),
             });
             return None;
         };
@@ -772,7 +774,7 @@ pub(super) fn part_in(
                                 line: k.line,
                                 col: k.col,
                                 msg: format!(
-                                    "`textwidth=` 放不下 `{word}`：它要 {w:.1}，这一列只有 {width:.1}"
+                                    "`textwidth=` cannot fit `{word}`: it needs {w:.1}, but this column is only {width:.1}"
                                 ),
                             });
                             return None;
@@ -821,14 +823,14 @@ pub(super) fn part_in(
         });
     }
     let Some(k) = math else {
-        unreachable!("两种写法都没有的话上面已经返回了")
+        unreachable!("both forms absent should have returned above")
     };
     if textwidth.is_some() {
         note.push(Diag {
             line: k.line,
             col: k.col,
             msg: format!(
-                "`textwidth=` 只管 `{text_name}=`：公式的宽度由排版引擎算，不折行"
+                "`textwidth=` applies only to `{text_name}=`: a formula's width is computed by the typesetter and does not wrap"
             ),
         });
         return None;
@@ -837,7 +839,7 @@ pub(super) fn part_in(
         note.push(Diag {
             line: k.line,
             col: k.col,
-            msg: format!("`{math_name}=` 要一个引号里的字符串"),
+            msg: format!("`{math_name}=` requires a quoted string"),
         });
         return None;
     };
@@ -847,7 +849,7 @@ pub(super) fn part_in(
         note.push(Diag {
             line: k.line,
             col: k.col,
-            msg: "`cut=` 只管 `text=`：公式里哪个字母斜，由公式自己决定".into(),
+            msg: "`cut=` applies only to `text=`: slant in a formula is decided by the formula itself".into(),
         });
         return None;
     }
@@ -855,7 +857,7 @@ pub(super) fn part_in(
         note.push(Diag {
             line: k.line,
             col: k.col,
-            msg: "`align=` 只管 `text=`：一个公式是一行，没有哪一边可对齐".into(),
+            msg: "`align=` applies only to `text=`: a formula is one line and has no side to align".into(),
         });
         return None;
     }
@@ -886,7 +888,7 @@ pub(super) fn part_in(
             note.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("`{math_name}=` 排不出来：{why}"),
+                msg: format!("Cannot typeset `{math_name}=`: {why}"),
             });
             None
         }
@@ -1150,13 +1152,13 @@ impl Keys {
                 Some(pair) => pair,
                 None => {
                     let hint = nearest(&name, &ANCHORS_TEXT)
-                        .map(|n| format!("，是不是 `{n}`？"))
+                        .map(|n| format!(" (did you mean `{n}`?)"))
                         .unwrap_or_default();
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "`anchor={name}` 不认识{hint}；方位有 {}",
+                            "Unknown `anchor={name}`{hint}; anchors are {}",
                             ANCHORS_TEXT.join(" ")
                         ),
                     });
@@ -1167,7 +1169,7 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`anchor=` 要一个方位名，比如 `base` 或 `north_east`"
+                    msg: "`anchor=` requires an anchor name, such as `base` or `north_east`"
                         .to_string(),
                 });
                 (Anchor::West, VAlign::Base)
@@ -1193,7 +1195,8 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`valign=` 收 `base` `middle` `top` `bottom`".to_string(),
+                    msg: "`valign=` accepts `base`, `middle`, `top`, `bottom`"
+                        .to_string(),
                 });
                 return None;
             }
@@ -1201,7 +1204,9 @@ impl Keys {
         diags.push(Diag {
             line: k.line,
             col: k.col,
-            msg: format!("`valign={word}` 并进了 `anchor=`：这里写 `anchor={today}`"),
+            msg: format!(
+                "`valign={word}` is merged into `anchor=`: write `anchor={today}` here"
+            ),
         });
         Some(match word {
             "middle" => VAlign::Center,
@@ -1218,7 +1223,8 @@ impl Keys {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`anchor=` 要一个方位名，比如 `west` 或 `north_east`".to_string(),
+                msg: "`anchor=` requires an anchor name, such as `west` or `north_east`"
+                    .to_string(),
             });
             return None;
         };
@@ -1226,13 +1232,13 @@ impl Keys {
             Some(hang) => Some(hang),
             None => {
                 let hint = nearest(&word, &ANCHORS)
-                    .map(|n| format!("，是不是 `{n}`？"))
+                    .map(|n| format!(" (did you mean `{n}`?)"))
                     .unwrap_or_default();
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "`anchor={word}` 不认识{hint}；方位有 {}",
+                        "Unknown `anchor={word}`{hint}; anchors are {}",
                         ANCHORS.join(" ")
                     ),
                 });

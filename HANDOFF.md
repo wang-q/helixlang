@@ -4,21 +4,21 @@
 `parse::Stmt`；变量与 `each` 展开在 `vars`，算式语法检查在 `calc_next`，求值仍在 `calc`。
 
 - 生产路径：`vars` 展开并保存源行列映射 → `parse_next` → `compile`；`parser-experiment`
-  feature 与实验入口已删，Chumsky 是普通依赖。解析阶段诊断是英文，`calc`、`vars`、
-  `compile` 里的既有中文诊断尚未统一，是已知过渡状态。
-- 本轮审核修复：`turn` 负半径按极坐标报错；`Coord::Aside` 的缺省距离用 `inherited` 标记，
-  不再拿 `-1` 当哨兵，`resolve_spacing` 会处理键值里的坐标（`group at=`、`style at=` 等）；
-  `text` / `math` 的位置接受相对写法并交给编译期报错；空语句与多余分号按旧解析器忽略，
-  `paths` 空块给出专门诊断；字段名校验与 `calc_next` 统一为首字符字母或 `_`；`-|` / `|-`
-  右操作数只收单个坐标。
+  feature 与实验入口已删，Chumsky 是普通依赖。中文诊断已统一改为英文：`src/` 中面向用户的
+  报错、诊断、提示（含 `hxs` CLI、`calc`、`vars`、`compile` 各模块与 `parse.rs` 旧解析器）
+  均为英文；测试断言、`docs/HELIXLANG.md`、`docs/GRAMMAR.md`、`docs/topics`、`docs/tutorials`、
+  `skills/helixlang/references` 与 `extract.py` 的诊断样例已同步；测试输入里的中文字符串
+  （变量名、表格数据等）保留。
+- 上轮审核修复仍在：`turn` 负半径、`Coord::Aside` 缺省距离、键值坐标 `resolve_spacing`、
+  `text` / `math` 相对坐标、空语句与多余分号、`paths` 空块、字段名规则、`-|` / `|-` 嵌套
+  右操作数。
 - `src/parse.rs` 仍保留旧的递归下降 `parse`，只供测试差分参照；它同时放着 `Stmt` 类型、
   `parse_hex`、`printed_number`、`nearest` 等共享项。下一步把 AST 与工具迁出，删除旧分词器
   与 `Parser`，再把 `tests/parse_next.rs`、`tests/topics.rs` 与 `src/parse_next.rs` 测试中
   对 `parse::parse` 的对照换成固定期望或删去。
-- 文档已同步：`docs/GRAMMAR.md`、`docs/HELIXLANG.md`、`HANDOFF.md`；`docs/design/` 的
-  历史代码量未重数。skill 的 wasm 已按新库重建并放入 `skills/helixlang/bin/` 与
-  `docs/gallery/`，随包规范已重出；`extract.py --check`、`verify_golden.mjs` 与
-  `selftest.mjs` 通过。
+- 文档与 skill：`docs/HELIXLANG.md` 的诊断示例改为新英文消息，`skills/helixlang/` 的
+  `bin/hxswasm.wasm` 与 `docs/gallery/hxswasm.wasm` 已按新库重建；`extract.py --check`、
+  `verify_golden.mjs` 与 `selftest.mjs` 通过。
 - 交出去前的 `cargo fmt`、`cargo clippy --all-targets`、`cargo test` 本轮已跑；测试需把
   `TEMP` / `TMP` 指到仓库 `out/tmp`。慢差分审计
   `reports_test_source_literal_punctuation_differences` 仍在 `src/parse_next.rs` 的单测里

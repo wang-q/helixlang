@@ -72,7 +72,8 @@ fn a_batch_refuses_one_shared_file_destination() {
     let out = run(&dir, &["one.hxs", "two.hxs", "-o", "out.svg"]);
     assert!(!out.status.success(), "不能让后一张覆盖前一张：{out:?}");
     assert!(
-        String::from_utf8_lossy(&out.stderr).contains("多个输入时 `-o` 要给目录"),
+        String::from_utf8_lossy(&out.stderr)
+            .contains("With multiple inputs, `-o` must name a directory"),
         "要说明批量输出需要目录：{out:?}"
     );
     assert!(!dir.join("out.svg").exists(), "拒绝时不能留下半批结果");
@@ -91,7 +92,8 @@ fn a_batch_refuses_duplicate_stems_in_one_output_directory() {
     let out = run(&dir, &["a/fig.hxs", "b/fig.hxs", "-o", "out"]);
     assert!(!out.status.success(), "同名输出不能静默覆盖：{out:?}");
     assert!(
-        String::from_utf8_lossy(&out.stderr).contains("输出路径重复"),
+        String::from_utf8_lossy(&out.stderr)
+            .contains("Multiple inputs share the same output path"),
         "要指出目标冲突：{out:?}"
     );
     assert!(
@@ -132,7 +134,10 @@ fn one_failed_output_does_not_stop_the_batch() {
 
     let out = run(&dir, &["one.hxs", "two.hxs", "-o", "out"]);
     assert!(!out.status.success(), "一个输出失败后退出码非零：{out:?}");
-    let expected = format!("写不了 {}", Path::new("out").join("one.svg").display());
+    let expected = format!(
+        "Cannot write {}",
+        Path::new("out").join("one.svg").display()
+    );
     assert!(
         String::from_utf8_lossy(&out.stderr).contains(&expected),
         "要指出失败的输出路径：{out:?}"
@@ -153,7 +158,7 @@ fn stdout_refuses_more_than_one_input() {
     let out = run(&dir, &["one.hxs", "two.hxs", "-s"]);
     assert!(!out.status.success(), "两个输入不能都塞进 stdout");
     assert!(
-        String::from_utf8_lossy(&out.stderr).contains("只能配一个输入"),
+        String::from_utf8_lossy(&out.stderr).contains("`--stdout` takes only one input"),
         "要说清为什么拒绝"
     );
     assert!(out.stdout.is_empty(), "被拒绝时不该写半截 SVG");
@@ -267,7 +272,7 @@ fn an_html_flag_with_a_pdf_name_is_an_error() {
     let out = run(&dir, &["fig.hxs", "-H", "-o", "fig.pdf"]);
     assert!(!out.status.success(), "`-H` 不该被扩展名静默覆盖：{out:?}");
     assert!(
-        String::from_utf8_lossy(&out.stderr).contains("`-H` 不能写入 `.pdf` 文件"),
+        String::from_utf8_lossy(&out.stderr).contains("`-H` cannot write a `.pdf` file"),
         "要指出格式冲突：{out:?}"
     );
     assert!(!dir.join("fig.pdf").exists());
@@ -285,7 +290,8 @@ fn an_html_flag_with_an_svg_name_is_an_error() {
         "HTML must not be written as SVG: {out:?}"
     );
     assert!(
-        String::from_utf8_lossy(&out.stderr).contains("`-H` 要写入 `.html` 文件"),
+        String::from_utf8_lossy(&out.stderr)
+            .contains("`-H` requires a `.html` output path"),
         "要指出扩展名冲突：{out:?}"
     );
     assert!(!dir.join("fig.svg").exists());
@@ -303,7 +309,8 @@ fn an_svg_output_with_an_html_name_is_an_error() {
         "SVG must not be written as HTML: {out:?}"
     );
     assert!(
-        String::from_utf8_lossy(&out.stderr).contains("SVG 不能写入 `.html` 文件"),
+        String::from_utf8_lossy(&out.stderr)
+            .contains("SVG cannot be written to a `.html` file"),
         "要指出扩展名冲突：{out:?}"
     );
     assert!(!dir.join("fig.html").exists());
@@ -336,7 +343,7 @@ fn a_broken_table_stops_before_the_figure() {
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(stderr.contains("t.tsv"), "要说清是哪张表：{stderr}");
     assert!(stderr.contains("3"), "要说清是第几行：{stderr}");
-    assert!(stderr.contains("表头是 2 列"), "{stderr}");
+    assert!(stderr.contains("the header has 2 columns"), "{stderr}");
     assert!(!dir.join("fig.svg").exists());
     let _ = fs::remove_dir_all(&dir);
 }
@@ -387,7 +394,7 @@ fn a_table_name_the_language_cannot_spell_is_refused() {
     let out = run(&dir, &["fig.hxs", "--data", "2x.tsv"]);
     assert!(!out.status.success());
     let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(stderr.contains("不是标识符"), "{stderr}");
+    assert!(stderr.contains("is not an identifier"), "{stderr}");
     assert!(stderr.contains("2x"), "{stderr}");
     let _ = fs::remove_dir_all(&dir);
 }
@@ -403,7 +410,7 @@ fn two_files_with_one_stem_are_refused() {
     let out = run(&dir, &["fig.hxs", "--data", "a.tsv", "--data", "a.txt"]);
     assert!(!out.status.success());
     assert!(
-        String::from_utf8_lossy(&out.stderr).contains("只能是一张表"),
+        String::from_utf8_lossy(&out.stderr).contains("is already in use"),
         "{out:?}"
     );
     assert!(!dir.join("fig.svg").exists(), "数据预检失败时不输出图");
@@ -419,8 +426,11 @@ fn table_name_collisions_are_reported_before_either_table_is_read() {
     let out = run(&dir, &["fig.hxs", "--data", "a.tsv", "--data", "a.txt"]);
     assert!(!out.status.success());
     let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(stderr.contains("只能是一张表"), "{stderr}");
-    assert!(!stderr.contains("表头"), "先检查重名，再读表：{stderr}");
+    assert!(stderr.contains("is already in use"), "{stderr}");
+    assert!(
+        !stderr.contains("not an identifier"),
+        "先检查重名，再读表：{stderr}"
+    );
     assert!(!dir.join("fig.svg").exists());
     let _ = fs::remove_dir_all(&dir);
 }
@@ -434,7 +444,10 @@ fn output_collision_preflight_precedes_missing_inputs() {
     let out = run(&dir, &["one/fig.hxs", "missing/fig.hxs", "-o", "out"]);
     assert!(!out.status.success());
     let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(stderr.contains("输出路径重复"), "{stderr}");
+    assert!(
+        stderr.contains("Multiple inputs share the same output path"),
+        "{stderr}"
+    );
     assert!(
         !stderr.contains("missing.hxs"),
         "路径预检先于读取：{stderr}"
@@ -450,7 +463,10 @@ fn relative_and_absolute_sources_cannot_share_an_output() {
     let absolute = dir.join("fig.hxs");
     let out = run(&dir, &["fig.hxs", absolute.to_str().unwrap()]);
     assert!(!out.status.success(), "同一目标的两种路径应当冲突：{out:?}");
-    assert!(String::from_utf8_lossy(&out.stderr).contains("输出路径重复"));
+    assert!(
+        String::from_utf8_lossy(&out.stderr)
+            .contains("Multiple inputs share the same output path")
+    );
     assert!(!dir.join("fig.svg").exists(), "检查必须发生在写入前");
     let _ = fs::remove_dir_all(&dir);
 }
@@ -463,7 +479,7 @@ fn a_pdf_export_failure_names_its_source_and_keeps_the_batch_running() {
     let out = run(&dir, &["bad.hxs", "good.hxs", "--pdf"]);
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(!out.status.success(), "{out:?}");
-    assert!(stderr.contains("bad.hxs: PDF 写出端"), "{stderr}");
+    assert!(stderr.contains("bad.hxs: PDF writer"), "{stderr}");
     assert!(!dir.join("bad.pdf").exists());
     assert!(
         fs::read(dir.join("good.pdf"))
@@ -482,7 +498,10 @@ fn directory_aliases_cannot_hide_duplicate_outputs() {
     std::os::unix::fs::symlink("real", dir.join("alias")).unwrap();
     let out = run(&dir, &["real/fig.hxs", "alias/fig.hxs"]);
     assert!(!out.status.success(), "{out:?}");
-    assert!(String::from_utf8_lossy(&out.stderr).contains("输出路径重复"));
+    assert!(
+        String::from_utf8_lossy(&out.stderr)
+            .contains("Multiple inputs share the same output path")
+    );
     assert!(!dir.join("real/fig.svg").exists());
     let _ = fs::remove_dir_all(&dir);
 }
@@ -504,7 +523,10 @@ fn output_file_aliases_are_checked_before_writing_even_if_dangling() {
         std::os::unix::fs::symlink("first.svg", dir.join("second.svg")).unwrap();
         let out = run(&dir, &["first.hxs", "second.hxs"]);
         assert!(!out.status.success(), "{out:?}");
-        assert!(String::from_utf8_lossy(&out.stderr).contains("输出路径重复"));
+        assert!(
+            String::from_utf8_lossy(&out.stderr)
+                .contains("Multiple inputs share the same output path")
+        );
         if existing {
             assert_eq!(
                 fs::read_to_string(dir.join("first.svg")).unwrap(),

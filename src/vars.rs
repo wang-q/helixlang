@@ -382,7 +382,7 @@ fn simple(
         diags.push(one(
             seg,
             0,
-            "`each` 要单独成句：它现在还不能写在 `group { … }` 里面".to_string(),
+            "`each` must stand on its own: it cannot yet be written inside `group { … }`".to_string(),
         ));
         return;
     }
@@ -650,7 +650,7 @@ fn each(
         diags.push(one(
             at,
             header_at,
-            "`each` 要一个 `{ … }` 包住要重复的语句".to_string(),
+            "`each` needs a `{ … }` block around the statements to repeat".to_string(),
         ));
         return;
     };
@@ -660,7 +660,7 @@ fn each(
         diags.push(one(
             at,
             header_at,
-            "`each` 写成 `each $k in (1, 2, 3) { … }`".to_string(),
+            "`each` is written `each $k in (1, 2, 3) { … }`".to_string(),
         ));
         return;
     };
@@ -669,7 +669,7 @@ fn each(
         diags.push(one(
             at,
             header_at,
-            "`each` 要写 `in`：`each $k in (1, 2) { … }`".to_string(),
+            "`each` needs `in`: `each $k in (1, 2) { … }`".to_string(),
         ));
         return;
     };
@@ -679,18 +679,22 @@ fn each(
             diags.push(one(
                 at,
                 header_at,
-                format!("`each` 的变量写成 `$名字`，这里写的是 `{name}`"),
+                format!("`each` variables are written `$name`, but here it is `{name}`"),
             ));
             return;
         };
         if !valid_name(name) {
-            diags.push(one(at, header_at, format!("`${name}` 不是一个名字")));
+            diags.push(one(at, header_at, format!("`${name}` is not a valid name")));
             return;
         }
         vars.push(name.to_string());
     }
     if vars.is_empty() {
-        diags.push(one(at, header_at, "`each` 至少要一个变量".to_string()));
+        diags.push(one(
+            at,
+            header_at,
+            "`each` needs at least one variable".to_string(),
+        ));
         return;
     }
     let groups: Vec<&str> = split_top(unparen(rest[in_at + 2..].trim()))
@@ -701,7 +705,7 @@ fn each(
         diags.push(one(
             at,
             header_at,
-            "`each` 后面要一列值：`each $k in (1, 2, 3)`".to_string(),
+            "`each` needs a list of values: `each $k in (1, 2, 3)`".to_string(),
         ));
         return;
     }
@@ -736,7 +740,10 @@ fn each(
         }
         if row.len() != vars.len() {
             let hint = if vars.len() > 1 && row.len() == 1 {
-                format!("；{} 个变量要成对写：(1, 2), (3, 4)", vars.len())
+                format!(
+                    "; with {} variables write pairs: (1, 2), (3, 4)",
+                    vars.len()
+                )
             } else {
                 String::new()
             };
@@ -744,7 +751,7 @@ fn each(
                 at,
                 source_at,
                 format!(
-                    "这一组有 {} 个值，前面写了 {} 个变量{hint}",
+                    "This group has {} values, but {} variables were listed{hint}",
                     row.len(),
                     vars.len()
                 ),
@@ -871,7 +878,7 @@ fn each_value(text: &str, scope: &Vars) -> Result<String, String> {
     };
     if split_field(name).0 == COPY {
         if split_field(name).1.is_some() {
-            return Err("`$i` 是第几份，不是一个记录".to_string());
+            return Err("`$i` is the copy number, not a record".to_string());
         }
         return Ok("1".to_string());
     }
@@ -879,7 +886,7 @@ fn each_value(text: &str, scope: &Vars) -> Result<String, String> {
         Var::Num(n) => Ok(number(n)),
         Var::Text(line) | Var::Word(line) => Ok(line),
         _ => Err(format!(
-            "`${name}` 不是单个值，`each` 的列表项要一个数或一句话"
+            "`${name}` is not a single value; an `each` list item must be a number or a text line"
         )),
     }
 }
@@ -1082,27 +1089,36 @@ fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<D
     let fail = |at: usize, msg: String| Err(vec![one(seg, at, msg)]);
 
     let Some(equal) = body.find('=') else {
-        return fail(body_at, "`let` 写成 `let 名字 = 算式;`".to_string());
+        return fail(
+            body_at,
+            "`let` is written `let name = expression;`".to_string(),
+        );
     };
     let name = body[..equal].trim();
     let rhs = body[equal + 1..].trim();
     if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
-        return fail(body_at, format!("`{name}` 不是一个名字"));
+        return fail(body_at, format!("`{name}` is not a name"));
     }
     if name.starts_with(|c: char| !(c.is_alphabetic() || c == '_')) {
-        return fail(body_at, format!("`{name}` 以数字开头，不能当名字"));
+        return fail(
+            body_at,
+            format!("`{name}` starts with a digit and cannot be a name"),
+        );
     }
     if name == COPY {
         return fail(
             body_at,
-            "`i` 是保留名：一条语句的第几份自己就是 `$i`，不用定值".to_string(),
+            "`i` is reserved: the copy number of a statement is already `$i`; no binding is needed".to_string(),
         );
     }
     if scope.contains_key(name) {
-        return fail(body_at, format!("`{name}` 前面已经定过一次，换个名字"));
+        return fail(
+            body_at,
+            format!("`{name}` was already defined earlier; choose another name"),
+        );
     }
     if rhs.is_empty() {
-        return fail(body_at, format!("`let {name} =` 后面少了算式"));
+        return fail(body_at, format!("`let {name} =` is missing an expression"));
     }
 
     // The right-hand side is an expression; ` for n` after it asks for a run.
@@ -1137,7 +1153,7 @@ fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<D
             if repeat.is_some() {
                 return fail(
                     expr_at,
-                    format!("`{call}( … )` 已经是一列，不再写 ` for`"),
+                    format!("`{call}( … )` is already a run; do not add ` for`"),
                 );
             }
             let value = match run {
@@ -1155,14 +1171,15 @@ fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<D
             if let Some(missing) = args.first().and_then(|first| unbound(first, scope)) {
                 return fail(
                     expr_at,
-                    format!("没有给 `$` 变量 `{missing}` 定值，`{call}` 取不到东西"),
+                    format!(
+                        "No value was given for `$` variable `{missing}`; `{call}` has nothing to read"
+                    ),
                 );
             }
             return fail(
                 expr_at,
                 format!(
-                    "`{call}` 的写法不对：`count( $列 )` / `item( $列, 0 )` / \
-                     `sort( $列, 字段 )` / `points( $表, x, y )`"
+                    "`{call}` is written wrongly: `count( $column )` / `item( $column, 0 )` / `sort( $column, field )` / `points( $table, x, y )`"
                 ),
             );
         }
@@ -1173,10 +1190,10 @@ fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<D
         return fail(
             expr_at,
             format!(
-                "`{call}` 只能占满右端：`{call}( $列{} )`；要加减，先定一个数再算",
+                "`{call}` must occupy the whole right-hand side: `{call}( $column{} )`; to do arithmetic, bind a number first",
                 match call {
                     "item" => ", 0",
-                    "sort" => ", 字段",
+                    "sort" => ", field",
                     "points" => ", x, y",
                     _ => "",
                 }
@@ -1204,7 +1221,10 @@ fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<D
                 }
             };
             if !(0.0..=4096.0).contains(&count) {
-                return fail(count_at, format!("`for {count}` 不是一份的个数"));
+                return fail(
+                    count_at,
+                    format!("`for {count}` is not a valid number of copies"),
+                );
             }
             let mut run = Vec::with_capacity(count as usize);
             for index in 0..count as usize {
@@ -1308,7 +1328,7 @@ fn item_of(
     let name = list.trim().strip_prefix('$')?;
     let value = scope.get(name)?;
     if value.run_len().is_none() {
-        return Some(Err("`item` 的第一个参数要一列值".to_string()));
+        return Some(Err("`item`'s first argument must be a run".to_string()));
     }
     let nth = match defined(index.trim(), font, scope, None, (0, 0)) {
         Ok(nth) => nth,
@@ -1316,22 +1336,22 @@ fn item_of(
             let why = found
                 .pop()
                 .map(|diag| diag.msg)
-                .unwrap_or_else(|| "要一个数".to_string());
-            return Some(Err(format!("`item` 的第二个参数要一个数：{why}")));
+                .unwrap_or_else(|| "a number".to_string());
+            return Some(Err(format!(
+                "`item`'s second argument must be a number: {why}"
+            )));
         }
     };
     if nth < 0.0 || nth.fract() != 0.0 {
         return Some(Err(format!(
-            "`item( ${name}, {} )` 不是第几项",
+            "`item( ${name}, {} )` needs a nonnegative whole index",
             number(f64::from(nth))
         )));
     }
     let index = nth as usize;
-    Some(
-        value.item(index).ok_or_else(|| {
-            format!("`${name}` 没有第 {} 项", number(f64::from(nth) + 1.0))
-        }),
-    )
+    Some(value.item(index).ok_or_else(|| {
+        format!("`${name}` has no item {}", number(f64::from(nth) + 1.0))
+    }))
 }
 
 /// `sort( $列, 字段 )`: the same run, ordered by one field of each entry.
@@ -1348,13 +1368,15 @@ fn sorted_run(
     let name = list.trim().strip_prefix('$')?;
     let value = scope.get(name)?;
     if field.is_some() && !matches!(value, Var::Records(_)) {
-        return Some(Err("`sort` 的字段参数只用于记录列".to_string()));
+        return Some(Err(
+            "`sort`'s field argument is only valid for a run of records".to_string(),
+        ));
     }
     Some(match value {
         Var::Records(rows) => {
             let Some(field) = field else {
                 return Some(Err(
-                    "`sort( $列 )` 要写按哪一项排：`sort( $列, 字段 )`".to_string()
+                    "`sort( $column )` must say which field to sort by: `sort( $column, field )`".to_string()
                 ));
             };
             if let Err(message) = check_field_name(field) {
@@ -1364,9 +1386,13 @@ fn sorted_run(
                 .iter()
                 .map(|row| match row.get(field) {
                     Some(Var::Num(n)) if n.is_finite() => Ok(*n),
-                    Some(Var::Num(_)) => Err(format!("`{field}` 的排序值必须是有限数")),
-                    Some(_) => Err(format!("`{field}` 不是数，排不了")),
-                    None => Err(format!("有一条没有 `{field}` 这一项")),
+                    Some(Var::Num(_)) => Err(format!(
+                        "field `{field}` must be a finite number to sort by"
+                    )),
+                    Some(_) => {
+                        Err(format!("`{field}` is not a number and cannot be sorted"))
+                    }
+                    None => Err(format!("one row has no `{field}` entry")),
                 })
                 .collect();
             let ordered = rows.clone();
@@ -1390,7 +1416,7 @@ fn sorted_run(
         }
         Var::Nums(items) => {
             if items.iter().any(|value| !value.is_finite()) {
-                return Some(Err("`sort` 的数列必须都是有限数".to_string()));
+                return Some(Err("`sort` needs a run of finite numbers".to_string()));
             }
             let mut ordered = items.clone();
             ordered.sort_by(|a, b| {
@@ -1412,7 +1438,7 @@ fn sorted_run(
             ordered.sort();
             Ok(Var::Words(ordered))
         }
-        _ => Err("`sort` 要的是一列，不是一个数".to_string()),
+        _ => Err("`sort` expects a run, not a single number".to_string()),
     })
 }
 
@@ -1436,10 +1462,13 @@ fn polyline_of(
     let value = scope.get(name)?;
     Some(match value {
         Var::Records(rows) => points_of_rows(name, rows, x.trim(), y.trim()),
-        Var::Points(_) => {
-            Err(format!("`${name}` 已经是一列点，`points` 要一张带字段的表"))
-        }
-        _ => Err("`points` 的第一个参数要一张表：`points( $表, x, y )`".to_string()),
+        Var::Points(_) => Err(format!(
+            "`${name}` is already a run of points; `points` needs a table with fields"
+        )),
+        _ => Err(
+            "`points`'s first argument must be a table: `points( $table, x, y )`"
+                .to_string(),
+        ),
     })
 }
 
@@ -1453,12 +1482,14 @@ fn points_of_rows(name: &str, rows: &[Record], x: &str, y: &str) -> Result<Var, 
                 Some(Var::Num(n)) if n.is_finite() && (*n as f32).is_finite() => {
                     Ok(*n as f32)
                 }
-                Some(Var::Num(_)) => {
-                    Err(format!("`${name}` 的 `{field}` 不能表示为有限坐标"))
-                }
-                Some(_) => Err(format!("`${name}` 的 `{field}` 是一列字，画不成坐标")),
+                Some(Var::Num(_)) => Err(format!(
+                    "field `{field}` of `${name}` cannot be represented as a finite coordinate"
+                )),
+                Some(_) => Err(format!(
+                    "field `{field}` of `${name}` is a run of text and cannot be drawn as a coordinate"
+                )),
                 None => Err(format!(
-                    "`${name}` 没有 `{field}` 这一项（有：{}）",
+                    "`${name}` has no `{field}` entry (available: {})",
                     row.keys()
                         .map(String::as_str)
                         .collect::<Vec<_>>()
@@ -1539,24 +1570,26 @@ fn defined(
     index: Option<usize>,
     at: (u32, u32),
 ) -> Result<f32, Vec<Diag>> {
-    let mut lookup = |name: &str, _pos: usize| -> Result<f32, String> {
-        // A field of a row is a number like any other: `$items:value`.
-        if split_field(name).0 == COPY {
-            if split_field(name).1.is_some() {
-                return Err("`$i` 是第几份，不是一个记录".to_string());
+    let mut lookup =
+        |name: &str, _pos: usize| -> Result<f32, String> {
+            // A field of a row is a number like any other: `$items:value`.
+            if split_field(name).0 == COPY {
+                if split_field(name).1.is_some() {
+                    return Err("`$i` is the copy number, not a record".to_string());
+                }
+                return Ok(index.map_or(1.0, |i| (i + 1) as f32));
             }
-            return Ok(index.map_or(1.0, |i| (i + 1) as f32));
-        }
-        match named(scope, index, name)? {
-            Var::Num(n) => Ok(n as f32),
-            _ => Err("是一串值，算式里只能出现一个数".to_string()),
-        }
-    };
+            match named(scope, index, name)? {
+                Var::Num(n) => Ok(n as f32),
+                _ => Err("is a run; an expression can only use one number at a time"
+                    .to_string()),
+            }
+        };
     let mut words = |name: &str, _pos: usize| -> Result<String, String> {
         match named(scope, index, name)? {
             Var::Text(line) => interpolate(&line, scope),
             Var::Word(line) => Ok(line),
-            _ => Err(format!("`{name}` 不是一句话")),
+            _ => Err(format!("`{name}` is not a text line")),
         }
     };
     eval_expression(src, font, &mut lookup, &mut words).map_err(|fail| {
@@ -1576,23 +1609,25 @@ fn computed(
     row: Option<usize>,
     at: (u32, u32),
 ) -> Result<f32, Vec<Diag>> {
-    let mut lookup = |name: &str, _pos: usize| -> Result<f32, String> {
-        if split_field(name).0 == COPY {
-            if split_field(name).1.is_some() {
-                return Err("`$i` 是第几份，不是一个记录".to_string());
+    let mut lookup =
+        |name: &str, _pos: usize| -> Result<f32, String> {
+            if split_field(name).0 == COPY {
+                if split_field(name).1.is_some() {
+                    return Err("`$i` is the copy number, not a record".to_string());
+                }
+                return Ok(row.map(|i| i as f32 + 1.0).unwrap_or(1.0));
             }
-            return Ok(row.map(|i| i as f32 + 1.0).unwrap_or(1.0));
-        }
-        match named(vars, row, name)? {
-            Var::Num(n) => Ok(n as f32),
-            _ => Err("是一串值，算式里只能出现一个数".to_string()),
-        }
-    };
+            match named(vars, row, name)? {
+                Var::Num(n) => Ok(n as f32),
+                _ => Err("is a run; an expression can only use one number at a time"
+                    .to_string()),
+            }
+        };
     let mut words = |name: &str, _pos: usize| -> Result<String, String> {
         match named(vars, row, name)? {
             Var::Text(line) => interpolate(&line, vars),
             Var::Word(line) => Ok(line),
-            _ => Err(format!("`{name}` 不是一句话")),
+            _ => Err(format!("`{name}` is not a text line")),
         }
     };
     eval_expression(src, font, &mut lookup, &mut words).map_err(|fail| {
@@ -1631,15 +1666,15 @@ fn named(scope: &Vars, row: Option<usize>, name: &str) -> Result<Var, String> {
     // `$items:value` names a field, not a bag entry; `items` is the entry.
     let (base, field) = split_field(name);
     if !valid_name(base) {
-        return Err(format!("`${base}` 不是一个变量名"));
+        return Err(format!("`${base}` is not a variable name"));
     }
     let Some(value) = scope.get(base) else {
-        return Err(format!("没有给 `$` 变量 `{base}` 定值"));
+        return Err(format!("No value was given for `$` variable `{base}`"));
     };
     let picked = match row {
         Some(i) => value
             .item(i)
-            .ok_or_else(|| format!("变量 `{base}` 没有第 {} 项", i + 1))?,
+            .ok_or_else(|| format!("Variable `{base}` has no item {}", i + 1))?,
         None => value.clone(),
     };
     field_of(picked, field)
@@ -1774,7 +1809,7 @@ fn expand(
             diags.push(Diag {
                 line: *line,
                 col: *col,
-                msg: format!("`${name}` 不是一个变量名"),
+                msg: format!("`${name}` is not a variable name"),
             });
             continue;
         }
@@ -1791,12 +1826,12 @@ fn expand(
         match vars.get(name.as_str()) {
             None => {
                 let hint = nearest(name, &names(vars))
-                    .map(|n| format!("，是不是 `${n}`？"))
+                    .map(|n| format!(", did you mean `${n}`?"))
                     .unwrap_or_default();
                 diags.push(Diag {
                     line: *line,
                     col: *col,
-                    msg: format!("没有给 `$` 变量 `{name}` 定值{hint}"),
+                    msg: format!("No value was given for `$` variable `{name}`{hint}"),
                 });
             }
             Some(value) => {
@@ -1808,7 +1843,7 @@ fn expand(
                         line: *line,
                         col: *col,
                         msg: format!(
-                            "`${name}` 有 {n} 项，上一条序列有 {seen} 项；一条语句里的序列必须一样长"
+                            "`${name}` has {n} items, but the previous run has {seen}; runs in one statement must have the same length"
                         ),
                     }),
                     (Some(_), Some(_)) => {}
@@ -2063,7 +2098,7 @@ fn choose(
             line,
             col,
             msg: format!(
-                "`pick` 要三样：一个条件、真时取的名字、假时取的名字（这里给了 {}）",
+                "`pick` takes three things: a condition, a name when true, and a name when false (got {})",
                 arms.len()
             ),
         }]);
@@ -2075,7 +2110,7 @@ fn choose(
         return Err(vec![Diag {
             line,
             col,
-            msg: "`pick` 的三样都不能空".to_string(),
+            msg: "None of the three `pick` arguments may be empty".to_string(),
         }]);
     }
     let value = computed(&cond, font, vars, row, (line, col))?;
@@ -2121,7 +2156,10 @@ fn blend(
     if arms.len() != 3 {
         return fail(
             arms.last().map_or(0, |range| range.1),
-            format!("`mix` 要三个：甲色、乙色、量（这里给了 {}）", arms.len()),
+            format!(
+                "`mix` takes three: first color, second color, and amount (got {})",
+                arms.len()
+            ),
         );
     }
     let text_of =
@@ -2136,8 +2174,12 @@ fn blend(
         match ink_of(&spelt) {
             Ok(ink) => inks.push(ink),
             Err(msg) => {
-                let name = if index == 0 { "甲色" } else { "乙色" };
-                return fail(range.0, format!("`mix` 的{name}：{msg}"));
+                let name = if index == 0 {
+                    "first color"
+                } else {
+                    "second color"
+                };
+                return fail(range.0, format!("`mix`'s {name}: {msg}"));
             }
         }
     }
@@ -2170,13 +2212,13 @@ fn ink_of(text: &str) -> Result<Rgba, String> {
     // 字面颜色（`mix` 算出来的那种，`#rrggbb` / `#rrggbbaa`）。
     let ink = if let Some(digits) = base.strip_prefix('#') {
         parse_hex(digits)
-            .ok_or_else(|| format!("`{base}` 不是 `#rrggbb` 或 `#rrggbbaa`"))?
+            .ok_or_else(|| format!("`{base}` is not `#rrggbb` or `#rrggbbaa`"))?
     } else {
         let Some(ink) = palette::get(base) else {
             let hint = nearest(base, &palette::NAMES)
-                .map(|name| format!("，是不是 `{name}`？"))
+                .map(|name| format!(", did you mean `{name}`?"))
                 .unwrap_or_default();
-            return Err(format!("没有叫 `{base}` 的颜色{hint}"));
+            return Err(format!("No color named `{base}`{hint}"));
         };
         ink
     };
@@ -2186,7 +2228,7 @@ fn ink_of(text: &str) -> Result<Rgba, String> {
             Ok(alpha) if (0.0..=1.0).contains(&alpha) => {
                 Ok(Rgba::with_alpha(ink.r, ink.g, ink.b, alpha))
             }
-            _ => Err(format!("`@{spec}` 不是一个 0..1 的不透明度")),
+            _ => Err(format!("`@{spec}` is not an opacity in 0..1")),
         },
     }
 }
@@ -2350,7 +2392,7 @@ fn render_mapped(
                 diags.push(Diag {
                     line: start.0,
                     col: start.1,
-                    msg: "`$(` 的括号没有关上".to_string(),
+                    msg: "Unclosed parenthesis after `$(`".to_string(),
                 });
                 break;
             };
@@ -2402,7 +2444,7 @@ fn render_mapped(
                 diags.push(Diag {
                     line: start.0,
                     col: bracket_at,
-                    msg: "`[` 没有关上：`$lines[$key]:value`".to_string(),
+                    msg: "`[` is not closed: `$lines[$key]:value`".to_string(),
                 });
                 break;
             }
@@ -2419,7 +2461,7 @@ fn render_mapped(
                         diags.push(Diag {
                             line: start.0,
                             col: bracket_at,
-                            msg: format!("`[` 里的 `${name}` 没有定值"),
+                            msg: format!("`${name}` inside `[` has no value"),
                         });
                         break;
                     };
@@ -2431,7 +2473,7 @@ fn render_mapped(
                                     line: start.0,
                                     col: bracket_at,
                                     msg: format!(
-                                        "`[` 里的 `${name}:{field}` 是某一行的字段，这一条语句没有按行复制"
+                                        "`${name}:{field}` inside `[` is a field of one row, but this statement is not repeated per row"
                                     ),
                                 });
                                 break;
@@ -2440,7 +2482,7 @@ fn render_mapped(
                                 diags.push(Diag {
                                     line: start.0,
                                     col: bracket_at,
-                                    msg: format!("`${name}` 没有第 {} 项", at + 1),
+                                    msg: format!("`${name}` has no item {}", at + 1),
                                 });
                                 break;
                             };
@@ -2465,7 +2507,7 @@ fn render_mapped(
                                 line: start.0,
                                 col: bracket_at,
                                 msg: format!(
-                                    "`[` 里的 `${other}` 要是一个词，不是一个数"
+                                    "`${other}` inside `[` must be a word, not a number"
                                 ),
                             });
                             break;
@@ -2478,7 +2520,7 @@ fn render_mapped(
                 diags.push(Diag {
                     line: start.0,
                     col: bracket_at,
-                    msg: "`[...]` 里是空的：要一个名字或一个词".to_string(),
+                    msg: "`[...]` is empty: expected a name or a word".to_string(),
                 });
                 break;
             }
@@ -2499,7 +2541,8 @@ fn render_mapped(
                 diags.push(Diag {
                     line: start.0,
                     col: start.1 + (colon_at - bang) as u32,
-                    msg: "`:` 后面要一个字段名：`$items:value`".to_string(),
+                    msg: "`:` must be followed by a field name: `$items:value`"
+                        .to_string(),
                 });
                 continue;
             }
@@ -2509,7 +2552,7 @@ fn render_mapped(
             diags.push(Diag {
                 line: start.0,
                 col: start.1,
-                msg: "`$` 后面要一个名字：`$left`、`$tick_line`，或者一段算式 `$( … )`"
+                msg: "`$` must be followed by a name (`$left`, `$tick_line`) or an expression `$( … )`"
                     .to_string(),
             });
             continue;
@@ -2518,7 +2561,7 @@ fn render_mapped(
             diags.push(Diag {
                 line: start.0,
                 col: start.1,
-                msg: format!("`${name}` 不是一个变量名"),
+                msg: format!("`${name}` is not a variable name"),
             });
             continue;
         }
@@ -2528,7 +2571,7 @@ fn render_mapped(
                 diags.push(Diag {
                     line: start.0,
                     col: start.1,
-                    msg: "`$i` 是第几份，不是一个记录".to_string(),
+                    msg: "`$i` is the copy number, not a record".to_string(),
                 });
                 continue;
             }
@@ -2584,7 +2627,7 @@ fn render_mapped(
                         // be read as a number by nobody.
                         if matches!(value, Var::Polyline(_)) && after_eq(&chars, bang) {
                             return Err(
-                                "是一条线，只能写在坐标的位置上；`=` 右边要一个数"
+                                "is a line and can only appear in a coordinate slot; the right side of `=` needs a number"
                                     .to_string(),
                             );
                         }
@@ -2604,14 +2647,14 @@ fn render_mapped(
                         Err(why) => diags.push(Diag {
                             line: start.0,
                             col: start.1,
-                            msg: format!("变量 `${shown}` {why}"),
+                            msg: format!("Variable `${shown}` {why}"),
                         }),
                     },
                     None => diags.push(Diag {
                         line: start.0,
                         col: start.1,
                         msg: format!(
-                            "变量 `${shown}` 没有第 {} 项",
+                            "Variable `${shown}` has no item {}",
                             row.unwrap_or(0) + 1
                         ),
                     }),
@@ -2619,12 +2662,12 @@ fn render_mapped(
             }
             None => {
                 let hint = nearest(&name, &names(vars))
-                    .map(|n| format!("，是不是 `${n}`？"))
+                    .map(|n| format!(", did you mean `${n}`?"))
                     .unwrap_or_default();
                 diags.push(Diag {
                     line: start.0,
                     col: start.1,
-                    msg: format!("没有给 `$` 变量 `{name}` 定值{hint}"),
+                    msg: format!("No value was given for `$` variable `{name}`{hint}"),
                 });
             }
         }
@@ -2721,7 +2764,7 @@ impl Var {
         match self {
             Var::Num(n) => exact(*n),
             Var::Point(x, y) if !x.is_finite() || !y.is_finite() => {
-                Err("坐标必须是有限数".to_string())
+                Err("Coordinates must be finite numbers".to_string())
             }
             Var::Point(x, y) => Ok(format!(
                 "({}, {})",
@@ -2733,7 +2776,7 @@ impl Var {
             Var::Polyline(points)
                 if points.iter().any(|(x, y)| !x.is_finite() || !y.is_finite()) =>
             {
-                Err("折线坐标必须是有限数".to_string())
+                Err("Polyline coordinates must be finite numbers".to_string())
             }
             Var::Polyline(points) => Ok(points
                 .iter()
@@ -2743,15 +2786,16 @@ impl Var {
                 .collect::<Vec<_>>()
                 .join(" ")),
             Var::Record(_) => {
-                Err("是一条记录，要写 `$名字:字段` 取其中的一项".to_string())
+                Err("is a record; write `$name:field` to select one field".to_string())
             }
             Var::Nums(_)
             | Var::Points(_)
             | Var::Texts(_)
             | Var::Words(_)
-            | Var::Records(_) => {
-                Err("是一串值，只能出现在一条会被重复的语句里".to_string())
-            }
+            | Var::Records(_) => Err(
+                "is a run of values and can only appear in a statement that is repeated"
+                    .to_string(),
+            ),
         }
     }
 }
@@ -2773,7 +2817,7 @@ fn check_field_name(field: &str) -> Result<(), String> {
         || !field.chars().all(|c| c.is_alphanumeric() || c == '_')
     {
         Err(format!(
-            "`{field}` 不是字段名，字段名要以字母或下划线开头，只收字母、数字、下划线"
+            "`{field}` is not a field name: field names must start with a letter or underscore and contain only letters, digits, and underscores"
         ))
     } else {
         Ok(())
@@ -2793,15 +2837,15 @@ fn field_of(value: Var, field: Option<&str>) -> Result<Var, String> {
         (Var::Record(row), Some(field)) => row.get(field).cloned().ok_or_else(|| {
             let names: Vec<&str> = row.keys().map(String::as_str).collect();
             format!(
-                "是一条记录，没有 `{field}` 这一项（有：{}）",
+                "is a record with no `{field}` entry (available: {})",
                 names.join(", ")
             )
         }),
         (Var::Record(_), None) => {
-            Err("是一条记录，要写 `$名字:字段` 取其中的一项".to_string())
+            Err("is a record; write `$name:field` to select one field".to_string())
         }
         (value, None) => Ok(value),
-        (_, Some(field)) => Err(format!("不是一个记录，没有 `:{field}`")),
+        (_, Some(field)) => Err(format!("is not a record and has no `:{field}`")),
     }
 }
 
@@ -2814,7 +2858,7 @@ fn field_of(value: Var, field: Option<&str>) -> Result<Var, String> {
 /// back to the first row.
 fn named_row(value: &Var, key: &str) -> Result<Var, String> {
     let Var::Records(rows) = value else {
-        return Err("不是一张表，不能用 `[...]` 取行".to_string());
+        return Err("is not a table; `[...]` cannot select rows from it".to_string());
     };
     let found = rows
         .iter()
@@ -2833,21 +2877,24 @@ fn named_row(value: &Var, key: &str) -> Result<Var, String> {
                 if let Some(index) = rows.iter().position(|row| row.contains_key("key"))
                 {
                     return Err(format!(
-                        "第 {} 行的 `key` 要是词（Var::Word），按名字取不了行",
+                        "Row {} has a `key` that is not a word (Var::Word); rows cannot be selected by name",
                         index + 1
                     ));
                 }
-                return Err("这张表没有 `key` 一栏，按名字取不了行".to_string());
+                return Err(
+                    "This table has no `key` column; rows cannot be selected by name"
+                        .to_string(),
+                );
             }
             let total = names.len();
             names.truncate(8);
             let rest = if total > 8 {
-                format!(" …（共 {total} 行）")
+                format!(" … ({total} rows total)")
             } else {
                 String::new()
             };
             Err(format!(
-                "表里没有 `{key}` 这一行（有：{}{rest}）",
+                "Table has no row `{key}` (available: {}{rest})",
                 names.join(", ")
             ))
         }
@@ -2861,10 +2908,13 @@ fn named_row(value: &Var, key: &str) -> Result<Var, String> {
 /// rather than about being an identifier.
 fn bare(word: &str) -> Result<String, String> {
     if word.is_empty() {
-        return Err("是一个空词".to_string());
+        return Err("is an empty word".to_string());
     }
     if word.chars().any(|c| " \t\n;=\"()".contains(c)) {
-        return Err("不是一个能裸写的词（颜色名、`mono` 这类）".to_string());
+        return Err(
+            "is not a word that can be written bare (like a color name or `mono`)"
+                .to_string(),
+        );
     }
     Ok(word.to_string())
 }
@@ -2874,10 +2924,12 @@ fn quoted(text: &str) -> Result<String, String> {
     // The lexer has no escapes: a quote or a newline inside the value would
     // end the string somewhere the author did not.
     if text.contains('"') {
-        return Err("里有一个引号，DSL 的字符串不能带引号".to_string());
+        return Err("contains a quote; DSL strings cannot contain quotes".to_string());
     }
     if text.contains('\n') {
-        return Err("里有换行，一行文案只能是一行".to_string());
+        return Err(
+            "contains a line break; a text line must be a single line".to_string()
+        );
     }
     Ok(format!("\"{text}\""))
 }
@@ -2891,7 +2943,7 @@ fn quoted(text: &str) -> Result<String, String> {
 /// the other depending on the bits past the sixth place.
 fn exact(n: f64) -> Result<String, String> {
     if !n.is_finite() {
-        return Err("数值必须是有限数".to_string());
+        return Err("must be a finite number".to_string());
     }
     // `Display` for `f64` prints the shortest round-tripping decimal and never
     // an exponent, which is exactly what the lexer reads.
@@ -3150,7 +3202,7 @@ pub fn interpolate(text: &str, vars: &Vars) -> Result<String, String> {
         out.push_str(&rest[..open]);
         let after = &rest[open + 1..];
         let Some(close) = after.find('}') else {
-            return Err("里有一个 `{` 没有关上".to_string());
+            return Err("has an unclosed `{`".to_string());
         };
         let hole = &after[..close];
         let (name, spec) = match hole.split_once(':') {
@@ -3159,31 +3211,39 @@ pub fn interpolate(text: &str, vars: &Vars) -> Result<String, String> {
             }
             Some((name, spec)) if spec.starts_with('.') => {
                 let digits: usize = spec[1..].parse().map_err(|_| {
-                    format!("里的 `{{{hole}}}` 要给一个位数或一种印法（{}）", FORMATS)
+                    format!("has a `{{{hole}}}` hole that must give a digit count or a format name ({})", FORMATS)
                 })?;
                 if digits > 6 {
-                    return Err(format!("里的 `{{{hole}}}` 最多六位"));
+                    return Err(format!(
+                        "has a `{{{hole}}}` hole; at most six digits are allowed"
+                    ));
                 }
                 (name, Some(Spec::Fixed(digits)))
             }
             Some((name, spec)) => {
                 let digits: usize = spec.parse().map_err(|_| {
-                    format!("里的 `{{{hole}}}` 要给一个位数或一种印法（{}）", FORMATS)
+                    format!("has a `{{{hole}}}` hole that must give a digit count or a format name ({})", FORMATS)
                 })?;
                 if digits > 6 {
-                    return Err(format!("里的 `{{{hole}}}` 最多六位"));
+                    return Err(format!(
+                        "has a `{{{hole}}}` hole; at most six digits are allowed"
+                    ));
                 }
                 (name, Some(Spec::Digits(digits)))
             }
             None => (hole, None),
         };
         if !valid_name(name) {
-            return Err(format!("里的 `{{{name}}}` 不是一个变量名"));
+            return Err(format!(
+                "has a `{{{name}}}` hole that is not a variable name"
+            ));
         }
         match vars.get(name) {
             Some(Var::Num(n)) => {
                 if !n.is_finite() {
-                    return Err(format!("里的 `{{{name}}}` 必须是有限数"));
+                    return Err(format!(
+                        "has a `{{{name}}}` hole that must be a finite number"
+                    ));
                 }
                 out.push_str(&match spec {
                     Some(Spec::Form(form)) => printed(*n, form),
@@ -3195,10 +3255,14 @@ pub fn interpolate(text: &str, vars: &Vars) -> Result<String, String> {
             Some(Var::Text(text)) | Some(Var::Word(text)) => out.push_str(text),
             Some(_) => {
                 return Err(format!(
-                    "里的 `{{{name}}}` 是一串值，句子只收一个数或一句话"
+                    "has a `{{{name}}}` hole that holds a run; a sentence accepts only one number or one text line"
                 ));
             }
-            None => return Err(format!("要 `{{{name}}}`，交上来的值里没有它")),
+            None => {
+                return Err(format!(
+                    "needs `{{{name}}}`, which the supplied values do not contain"
+                ));
+            }
         }
         rest = &after[close + 1..];
     }
@@ -3323,11 +3387,11 @@ mod tests {
             vars(&[("rows", Var::Records(vec![record(&[("k", Var::Num(1.0))])]))]);
         let found =
             substitute("let row = item( $rows, 3 );", &rows).expect_err("out of range");
-        assert!(found[0].msg.contains("第 4 项"), "{found:?}");
+        assert!(found[0].msg.contains("has no item 4"), "{found:?}");
 
         let found = substitute("let row = item( $rows, $missing );", &rows)
             .expect_err("no such name");
-        assert!(found[0].msg.contains("第二个参数"), "{found:?}");
+        assert!(found[0].msg.contains("second argument"), "{found:?}");
     }
 
     /// `$表[$词]:字段`：按名字取行。名字常常是调用方已经算出来的词（阶段名），
@@ -3493,7 +3557,7 @@ mod tests {
         let whole =
             substitute("rect $loci (1, 1);", &vars(&[("loci", Var::Records(rows))]))
                 .expect_err("a record is several values");
-        assert!(whole[0].msg.contains("是一条记录"), "{}", whole[0].msg);
+        assert!(whole[0].msg.contains("is a record"), "{}", whole[0].msg);
 
         let missing = substitute(
             "rect (0, 0) ($( $loci:p9 ), 1);",
@@ -3506,7 +3570,11 @@ mod tests {
         let scalar =
             substitute("rect (0, 0) ($x:p1, 1);", &vars(&[("x", Var::Num(1.0))]))
                 .expect_err("a number has no fields");
-        assert!(scalar[0].msg.contains("不是一个记录"), "{}", scalar[0].msg);
+        assert!(
+            scalar[0].msg.contains("is not a record"),
+            "{}",
+            scalar[0].msg
+        );
     }
 
     /// A run of words is how a chart colours its own bars: the classification
@@ -3541,7 +3609,7 @@ mod tests {
         )
         .expect_err("lengths disagree");
         assert_eq!(diags.len(), 1);
-        assert!(diags[0].msg.contains("一样长"), "{}", diags[0].msg);
+        assert!(diags[0].msg.contains("same length"), "{}", diags[0].msg);
     }
 
     /// The comment above a repeated statement stays where the author put it,
@@ -3602,7 +3670,7 @@ mod tests {
         let shadow = substitute("let mono_half = 0.335;", &Vars::new())
             .expect_err("not the file's");
         assert!(
-            shadow[0].msg.contains("前面已经定过一次"),
+            shadow[0].msg.contains("already defined earlier"),
             "{}",
             shadow[0].msg
         );
@@ -3639,7 +3707,11 @@ mod tests {
     #[test]
     fn a_bare_dollar_says_what_it_needs() {
         let diags = substitute("line ($, 0) (1, 1);", &Vars::new()).expect_err("bare");
-        assert!(diags[0].msg.contains("要一个名字"), "{}", diags[0].msg);
+        assert!(
+            diags[0].msg.contains("followed by a name"),
+            "{}",
+            diags[0].msg
+        );
     }
 
     #[test]
@@ -3649,7 +3721,7 @@ mod tests {
             &vars(&[("t", Var::Text("a \"quote\"".to_string()))]),
         )
         .expect_err("no escapes in the language");
-        assert!(diags[0].msg.contains("引号"), "{}", diags[0].msg);
+        assert!(diags[0].msg.contains("quote"), "{}", diags[0].msg);
     }
 
     #[test]
@@ -3727,17 +3799,17 @@ mod tests {
             ]),
         )
         .expect_err("a column is not one number");
-        assert!(column[0].msg.contains("一串值"), "{}", column[0].msg);
+        assert!(column[0].msg.contains("holds a run"), "{}", column[0].msg);
     }
 
     #[test]
     fn a_hole_asks_for_a_whole_number_with_a_zero() {
         let diags = interpolate("{gap:x}", &vars(&[("gap", Var::Num(0.5))]))
             .expect_err("not a count of places");
-        assert!(diags.contains("位数"), "{diags}");
+        assert!(diags.contains("digit count"), "{diags}");
         let too_fine = interpolate("{gap:7}", &vars(&[("gap", Var::Num(0.5))]))
             .expect_err("finer than a figure");
-        assert!(too_fine.contains("最多六位"), "{too_fine}");
+        assert!(too_fine.contains("six digits"), "{too_fine}");
     }
 
     /// 一句话里的数与它旁边那一行印法相同：p 值句读 `{p:p}`，计数句读 `{n:si}`。
@@ -3770,7 +3842,7 @@ mod tests {
         );
         // 印法名与位数的位置是同一个，写错一个要说清楚两种都收。
         let wrong = interpolate("{p:percent}", &bag).expect_err("no such form");
-        assert!(wrong.contains("印法"), "{wrong}");
+        assert!(wrong.contains("format name"), "{wrong}");
     }
 
     /// 一句话里的数也有两种读法：`{x:2}` 是最多两位（0.5 印 `0.5`），
@@ -3834,9 +3906,12 @@ mod tests {
         );
         // `.` 后面只能跟位数：写个别的字，两种写法都要在报错里点名。
         let diags = interpolate("{half:.x}", &bag).expect_err("not a count of places");
-        assert!(diags.contains("位数") && diags.contains("印法"), "{diags}");
+        assert!(
+            diags.contains("digit count") && diags.contains("format name"),
+            "{diags}"
+        );
         let too_fine = interpolate("{half:.7}", &bag).expect_err("finer than a figure");
-        assert!(too_fine.contains("最多六位"), "{too_fine}");
+        assert!(too_fine.contains("six digits"), "{too_fine}");
     }
 
     /// 一页自己定的数能从编译结果里读回来：`let` 是版面做的决定，读它的人

@@ -84,13 +84,17 @@ fn a_closed_shape_has_no_ends_to_hang_an_arrow_on() {
         ("tree (0, 0) \"(A,B);\" depth=100 arrow=end;", "`tree`"),
         (
             "line (0, 0) (10, 0) (10, 10) close arrow=end;",
-            "闭合的 `line`",
+            "A closed `line`",
         ),
     ] {
         let d = diags(src);
         assert_eq!(d.len(), 1, "{src} → {d:?}");
         assert!(d[0].msg.contains(shape), "{src} → {}", d[0].msg);
-        assert!(d[0].msg.contains("没有端点"), "{src} → {}", d[0].msg);
+        assert!(
+            d[0].msg.contains("has no endpoints to draw an arrow"),
+            "{src} → {}",
+            d[0].msg
+        );
         assert_eq!(d[0].line, 1, "{src} should be reported on its own line");
     }
 }
@@ -151,7 +155,11 @@ fn an_arrow_that_cannot_fit_its_endpoint_segment_is_rejected() {
     let src = "line (0, 0) (10, 0) arrow=\"-{Stealth[length=40, open]}\";";
     let d = diags(src);
     assert_eq!(d.len(), 1, "{src} → {d:?}");
-    assert!(d[0].msg.contains("终点段可裁"), "{}", d[0].msg);
+    assert!(
+        d[0].msg.contains("The arrow tip needs clipping by"),
+        "{}",
+        d[0].msg
+    );
     assert_eq!(d[0].line, 1, "the diagnostic should point at the path");
 }
 
@@ -172,7 +180,7 @@ fn two_arrow_stacks_that_overlap_are_rejected() {
         "line (0, 0) (10, 0) arrow=\"Stealth[length=10, open]-Stealth[length=10, open]\";",
     );
     assert_eq!(d.len(), 1, "{d:?}");
-    assert!(d[0].msg.contains("路径长"), "{}", d[0].msg);
+    assert!(d[0].msg.contains("path length"), "{}", d[0].msg);
 }
 
 /// A cubic with `c1 == p0` and `p3 == p0` has length but no first derivative at

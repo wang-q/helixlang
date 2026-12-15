@@ -223,15 +223,24 @@ fn an_arc_inside_paths_starts_at_the_shape_before_it() {
 #[test]
 fn an_arc_without_a_centre_needs_a_stroke_before_it() {
     let message = err("arc r=60 from=0 to=30;");
-    assert!(message.contains("不写 `center=`"), "{message}");
-    assert!(message.contains("前面没有"), "{message}");
+    assert!(
+        message.contains("without `center=` starts at the end of the previous stroke"),
+        "{message}"
+    );
+    assert!(
+        message.contains("no previous stroke is available"),
+        "{message}"
+    );
 }
 
 /// 只填不描的形状也不留下末端：圆之后接不上。
 #[test]
 fn a_circle_leaves_no_end_to_start_the_arc_from() {
     let message = err("circle (0, 0) r=20;\narc r=10 from=0 to=90;");
-    assert!(message.contains("不写 `center=`"), "{message}");
+    assert!(
+        message.contains("without `center=` starts at the end of the previous stroke"),
+        "{message}"
+    );
 }
 
 /// `r=` `from=` `to=` 三个都缺一不可，`center=` 不在这一列里。

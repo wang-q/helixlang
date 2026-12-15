@@ -123,7 +123,8 @@ fn a_written_size_stays_exact_and_says_what_does_not_fit() {
     );
     let message = err("rect (0, 0) size=(10, 10) text=\"much too wide\";\n");
     assert!(
-        message.contains("放不进 10×10 的盒子") && message.contains("`size=`"),
+        message.contains("The text does not fit in a 10×10 box")
+            && message.contains("`size=`"),
         "要说清差多少：{message}"
     );
 }
@@ -135,7 +136,8 @@ fn a_written_radius_stays_exact_and_says_what_does_not_fit() {
     assert!((r - 40.0).abs() < 1e-3, "写死的半径就是半径：{r}");
     let message = err("circle (0, 0) r=3 math=\"p_1\";\n");
     assert!(
-        message.contains("放不进 r=3 的圆") && message.contains("`r=`"),
+        message.contains("The text does not fit in a circle of r=3")
+            && message.contains("`r=`"),
         "要说清差多少：{message}"
     );
 }
@@ -144,7 +146,7 @@ fn a_written_radius_stays_exact_and_says_what_does_not_fit() {
 fn a_circle_does_not_take_an_anchor_key() {
     let message = err("circle (0, 0) r=40 anchor=north;\n");
     assert!(
-        message.contains("`circle` 挂的是圆心"),
+        message.contains("`circle` hangs by its center"),
         "圆的坐标就是圆心：{message}"
     );
 }
@@ -153,7 +155,7 @@ fn a_circle_does_not_take_an_anchor_key() {
 fn a_fitted_box_cannot_hold_words() {
     let message = err("rect (0, 0) (40, 40) name=a;\nrect fit (a) text=\"no\";\n");
     assert!(
-        message.contains("`fit` 的尺寸是围出来的"),
+        message.contains("A `fit` box derives its size"),
         "`fit` 与字只能选一个：{message}"
     );
 }
@@ -162,7 +164,7 @@ fn a_fitted_box_cannot_hold_words() {
 fn words_come_in_one_kind() {
     let message = err("rect (0, 0) text=\"a\" math=\"b\";\n");
     assert!(
-        message.contains("只能写一个"),
+        message.contains("cannot both be written"),
         "一个形状只装一段字：{message}"
     );
 }
@@ -170,10 +172,13 @@ fn words_come_in_one_kind() {
 #[test]
 fn shape_words_require_a_colour() {
     let message = err("rect (0, 0) text=\"x\" color=none;\n");
-    assert!(message.contains("`color=none` 没有意思"), "{message}");
+    assert!(message.contains("`color=none` makes no sense"), "{message}");
 
     let message = err("circle (0, 0) split text=\"x\" lower=\"y\" lowercolor=none;\n");
-    assert!(message.contains("`lowercolor=none` 没有意思"), "{message}");
+    assert!(
+        message.contains("`lowercolor=none` makes no sense"),
+        "{message}"
+    );
 }
 
 /// The frame's height is one run's ascent and descent, plus one line gap for
@@ -305,10 +310,10 @@ fn a_turned_block_turns_as_one_piece() {
 #[test]
 fn align_takes_three_words_and_says_so() {
     let message = err("rect (0, 0) text=\"a\" align=middle;\n");
-    assert!(message.contains("`align=` 收"), "{message}");
+    assert!(message.contains("`align=` accepts"), "{message}");
     let message = err("circle (0, 0) math=\"p\" align=left;\n");
     assert!(
-        message.contains("一个公式是一行"),
+        message.contains("a formula is one line"),
         "对齐是给分行的字：{message}"
     );
 }
@@ -317,7 +322,7 @@ fn align_takes_three_words_and_says_so() {
 fn inset_without_words_is_a_typo() {
     let message = err("rect (0, 0) (40, 40) inset=4;\n");
     assert!(
-        message.contains("没有字"),
+        message.contains("contains no text"),
         "`inset=` 是字到边框的距离：{message}"
     );
 }
@@ -329,7 +334,7 @@ fn inset_without_words_is_a_typo() {
 fn a_node_is_not_something_scale_may_stretch() {
     let message = err("group scale=2 {\n  rect (0, 0) text=\"hi\";\n}\n");
     assert!(
-        message.contains("不能放在 `scale=` 里"),
+        message.contains("cannot be inside `scale=`"),
         "字不缩，框也不该缩：{message}"
     );
 }
@@ -575,12 +580,12 @@ fn negative_size_floors_are_rejected() {
     for key in ["min", "minw", "minh"] {
         let message = err(&format!("rect (0,0) text=\"x\" {key}=-1;"));
         assert!(
-            message.contains(&format!("`{key}=` 不能是负数")),
+            message.contains(&format!("`{key}=` cannot be negative")),
             "{message}"
         );
         let message = err(&format!("circle (0,0) text=\"x\" {key}=-1;"));
         assert!(
-            message.contains(&format!("`{key}=` 不能是负数")),
+            message.contains(&format!("`{key}=` cannot be negative")),
             "{message}"
         );
     }
@@ -595,6 +600,9 @@ fn negative_written_box_dimensions_are_rejected_for_rect_and_ellipse() {
         "ellipse (0,0) size=(10, -1);",
     ] {
         let message = err(source);
-        assert!(message.contains("宽和高都要 ≥ 0"), "{message}");
+        assert!(
+            message.contains("width and height must both be ≥ 0"),
+            "{message}"
+        );
     }
 }

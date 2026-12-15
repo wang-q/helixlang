@@ -59,8 +59,7 @@ impl fmt::Display for Bad {
     }
 }
 
-const HINT: &str = "属性写在方括号后面：`[字]{color=墨}`、`[字]{cut=bold}`、`[字]{cut=italic}`；\
-字面的 `[` 写 `\\[`";
+const HINT: &str = "Attributes follow the bracketed words: `[words]{color=ink}`, `[words]{cut=bold}`, `[words]{cut=italic}`; write a literal `[` as `\\[`";
 
 /// The two things a span can set, and the state that inherits them.
 #[derive(Clone, PartialEq, Eq)]
@@ -183,13 +182,13 @@ fn lex(cs: &[char]) -> Result<Vec<Piece>, Bad> {
                 }
                 if depth > 0 {
                     return Err(Bad {
-                        msg: format!("有一个 `[` 没有关上：{HINT}"),
+                        msg: format!("A `[` is not closed: {HINT}"),
                     });
                 }
                 let end = j - 1;
                 if start == end {
                     return Err(Bad {
-                        msg: format!("`[]` 里没有字：{HINT}"),
+                        msg: format!("`[]` contains no words: {HINT}"),
                     });
                 }
                 // The attributes follow the `]` at once. A space between them
@@ -199,7 +198,7 @@ fn lex(cs: &[char]) -> Result<Vec<Piece>, Bad> {
                     let words: String = cs[start..end].iter().collect();
                     return Err(Bad {
                         msg: format!(
-                            "`[{words}]` 后面要跟 `{{…}}`，说清这段字穿什么：{HINT}"
+                            "`[{words}]` must be followed by `{{…}}` to say how these words are styled: {HINT}"
                         ),
                     });
                 }
@@ -214,7 +213,7 @@ fn lex(cs: &[char]) -> Result<Vec<Piece>, Bad> {
                 }
                 if cs.get(k) != Some(&'}') {
                     return Err(Bad {
-                        msg: format!("有一个 `{{` 没有关上：{HINT}"),
+                        msg: format!("A `{{` is not closed: {HINT}"),
                     });
                 }
                 let (ink, cut) = spoken(&attrs)?;
@@ -245,19 +244,23 @@ fn spoken(attrs: &str) -> Result<(Option<String>, Option<Cut>), Bad> {
     for item in attrs.split_whitespace() {
         let Some((key, value)) = item.split_once('=') else {
             return Err(Bad {
-                msg: format!("`{{{attrs}}}` 里的 `{item}` 不是 `键=值`：{HINT}"),
+                msg: format!("`{item}` in `{{{attrs}}}` is not `key=value`: {HINT}"),
             });
         };
         match key {
             "color" => {
                 if ink.is_some() {
                     return Err(Bad {
-                        msg: format!("`{{{attrs}}}` 里只能写一个 `color=`：{HINT}"),
+                        msg: format!(
+                            "Only one `color=` may be written in `{{{attrs}}}`: {HINT}"
+                        ),
                     });
                 }
                 if value.is_empty() {
                     return Err(Bad {
-                        msg: format!("`color=` 后面要写颜色名：{HINT}"),
+                        msg: format!(
+                            "`color=` must be followed by a color name: {HINT}"
+                        ),
                     });
                 }
                 ink = Some(value.to_string());
@@ -265,14 +268,15 @@ fn spoken(attrs: &str) -> Result<(Option<String>, Option<Cut>), Bad> {
             "cut" => {
                 if cut.is_some() {
                     return Err(Bad {
-                        msg: format!("`{{{attrs}}}` 里只能写一个 `cut=`：{HINT}"),
+                        msg: format!(
+                            "Only one `cut=` may be written in `{{{attrs}}}`: {HINT}"
+                        ),
                     });
                 }
                 let Some(parsed) = Cut::from_word(value) else {
                     return Err(Bad {
                         msg: format!(
-                            "`cut=` 收 `plain` `bold` `italic` `bold-italic`，\
-                             不收 `{value}`：{HINT}"
+                            "`cut=` accepts `plain`, `bold`, `italic`, `bold-italic`; not `{value}`: {HINT}"
                         ),
                     });
                 };
@@ -281,7 +285,7 @@ fn spoken(attrs: &str) -> Result<(Option<String>, Option<Cut>), Bad> {
             other => {
                 return Err(Bad {
                     msg: format!(
-                        "行内只有 `color=` 与 `cut=` 两个键，没有 `{other}=`：{HINT}"
+                        "Inline spans have only `color=` and `cut=`; there is no `{other}=`: {HINT}"
                     ),
                 });
             }
@@ -289,7 +293,7 @@ fn spoken(attrs: &str) -> Result<(Option<String>, Option<Cut>), Bad> {
     }
     if ink.is_none() && cut.is_none() {
         return Err(Bad {
-            msg: format!("`{{{attrs}}}` 里要写 `color=` 或 `cut=`：{HINT}"),
+            msg: format!("Write `color=` or `cut=` in `{{{attrs}}}`: {HINT}"),
         });
     }
     Ok((ink, cut))
@@ -444,49 +448,49 @@ mod tests {
     #[test]
     fn an_unclosed_bracket_says_so() {
         let bad = parse("the [capacity").unwrap_err();
-        assert!(bad.msg.contains("`[` 没有关上"), "{bad}");
+        assert!(bad.msg.contains("`[` is not closed"), "{bad}");
     }
 
     #[test]
     fn an_unclosed_brace_says_so() {
         let bad = parse("[capacity]{color=miss").unwrap_err();
-        assert!(bad.msg.contains("`{` 没有关上"), "{bad}");
+        assert!(bad.msg.contains("`{` is not closed"), "{bad}");
     }
 
     #[test]
     fn a_span_without_attributes_says_so() {
         let bad = parse("[capacity]").unwrap_err();
-        assert!(bad.msg.contains("后面要跟"), "{bad}");
+        assert!(bad.msg.contains("must be followed by"), "{bad}");
     }
 
     #[test]
     fn a_span_of_no_words_says_so() {
         let bad = parse("[]{color=warm}").unwrap_err();
-        assert!(bad.msg.contains("没有字"), "{bad}");
+        assert!(bad.msg.contains("no words"), "{bad}");
     }
 
     #[test]
     fn a_span_of_no_attributes_says_so() {
         let bad = parse("[x]{}").unwrap_err();
-        assert!(bad.msg.contains("`color=` 或 `cut=`"), "{bad}");
+        assert!(bad.msg.contains("`color=` or `cut=`"), "{bad}");
     }
 
     #[test]
     fn two_colours_in_one_span_say_so() {
         let bad = parse("[x]{color=warm color=miss}").unwrap_err();
-        assert!(bad.msg.contains("只能写一个 `color=`"), "{bad}");
+        assert!(bad.msg.contains("Only one `color=`"), "{bad}");
     }
 
     #[test]
     fn a_key_that_is_not_one_of_the_two_says_so() {
         let bad = parse("[x]{ink=warm}").unwrap_err();
-        assert!(bad.msg.contains("只有 `color=` 与 `cut=`"), "{bad}");
+        assert!(bad.msg.contains("only `color=` and `cut=`"), "{bad}");
     }
 
     #[test]
     fn a_cut_that_is_not_one_of_three_says_so() {
         let bad = parse("[x]{cut=heavy}").unwrap_err();
-        assert!(bad.msg.contains("`cut=` 收"), "{bad}");
+        assert!(bad.msg.contains("`cut=` accepts"), "{bad}");
     }
 
     #[test]

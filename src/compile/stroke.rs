@@ -225,7 +225,7 @@ impl Compiler {
                 self.note(
                     at,
                     format!(
-                        "`circle fit` 的半径是围出来的，不再写 `r={}`；要指定半径就围不住东西",
+                        "`circle fit` derives its radius and does not take `r={}`; to set a radius, surround nothing",
                         fmt_num(r)
                     ),
                 );
@@ -235,8 +235,7 @@ impl Compiler {
                 self.note(
                     at,
                     format!(
-                        "`circle fit` 的半径是围出来的，不再写 `through={name}`；\
-                         要穿过一个点就别写 `fit`"
+                        "`circle fit` derives its radius and does not take `through={name}`; to pass through a point, omit `fit`"
                     ),
                 );
                 return None;
@@ -244,14 +243,14 @@ impl Compiler {
             if k.size.is_some() || k.hang.is_some() {
                 self.note(
                     at,
-                    "`circle fit` 只收 `pad=`：圆心与半径都是围出来的".into(),
+                    "`circle fit` accepts only `pad=`: both center and radius are derived".into(),
                 );
                 return None;
             }
             if k.node.is_some() {
                 self.note(
                     at,
-                    "`circle fit` 的半径是围出来的，装不下字：字写成另一条 `text`"
+                    "`circle fit` derives its radius and cannot hold text: write the text as a separate `text`"
                         .into(),
                 );
                 return None;
@@ -259,7 +258,8 @@ impl Compiler {
             if k.has_floor() {
                 self.note(
                     at,
-                    "`circle fit` 的半径是围出来的，不再写 `min=` 这个下限".into(),
+                    "`circle fit` derives its radius and does not take a `min=` floor"
+                        .into(),
                 );
                 return None;
             }
@@ -268,7 +268,10 @@ impl Compiler {
             let c = P::new((lo.x + hi.x) / 2.0, (lo.y + hi.y) / 2.0);
             let radius = (w * w + h * h).sqrt() / 2.0;
             if !radius.is_finite() || radius <= 0.0 {
-                self.note(at, "`circle fit` 围出的半径必须是正数".into());
+                self.note(
+                    at,
+                    "The derived radius of `circle fit` must be positive".into(),
+                );
                 return None;
             }
             return Some((c, radius));
@@ -276,12 +279,15 @@ impl Compiler {
         if pts.len() != 1 {
             self.note(
                 at,
-                format!("`circle` 要一个圆心坐标（这里给了 {} 个）", pts.len()),
+                format!("`circle` requires one center coordinate; got {}", pts.len()),
             );
             return None;
         }
         if k.pad.is_some() {
-            self.note(at, "`pad=` 是给 `fit` 的：这个圆没有要围的东西".into());
+            self.note(
+                at,
+                "`pad=` is for `fit`: this circle has nothing to surround".into(),
+            );
             return None;
         }
         let c = self.local_maybe(&pts[0], at)?;
@@ -292,7 +298,7 @@ impl Compiler {
             if k.node.is_some() {
                 self.note(
                     at,
-                    "字撑开的圆与 `through=` 只能写一个：半径要么是字，要么是到那个点的距离"
+                    "A text-sized circle and `through=` cannot both be written: the radius is either from the text or the distance to that point"
                         .into(),
                 );
                 return None;
@@ -300,7 +306,7 @@ impl Compiler {
             if k.has_floor() {
                 self.note(
                     at,
-                    "`min=` / `minw=` / `minh=` 只给字撑开的圆设下限；`through=` 已经定出半径，不能一起写"
+                    "`min=` / `minw=` / `minh=` only set a floor for a text-sized circle; `through=` already fixes the radius, so they cannot be combined"
                         .into(),
                 );
                 return None;
@@ -308,21 +314,25 @@ impl Compiler {
             let t = self.local_maybe(&Coord::Named(name.to_string()), at)?;
             let radius = (t.x - c.x).hypot(t.y - c.y);
             if !radius.is_finite() || radius <= 0.0 {
-                self.note(at, "`circle` 的 `through=` 必须离圆心有正距离".into());
+                self.note(
+                    at,
+                    "`circle` `through=` must be at a positive distance from the center"
+                        .into(),
+                );
                 return None;
             }
             return Some((c, radius));
         }
         let Some((tw, th)) = k.node else {
             if k.has_floor() {
-                self.note(at, "`min=` 是字撑开的圆的下限：没有字，半径写 `r=`".into());
+                self.note(at, "`min=` is a floor for a text-sized circle: with no text, write the radius with `r=`".into());
                 return None;
             }
             let radius = r?;
             if !radius.is_finite() || radius <= 0.0 {
                 self.note(
                     at,
-                    format!("`circle` 的 `r=` 要一个正数，这里是 `{radius}`"),
+                    format!("`circle` `r=` requires a positive number; got `{radius}`"),
                 );
                 return None;
             }
@@ -334,7 +344,7 @@ impl Compiler {
         if k.has_floor() && r.is_some() {
             self.note(
                 at,
-                "`min=` 是字撑开时的下限，`r=` 已经是半径：两个一起写没有意义".into(),
+                "`min=` is a floor when sized by text, while `r=` already gives the radius: writing both makes no sense".into(),
             );
             return None;
         }
@@ -350,7 +360,7 @@ impl Compiler {
                 self.note(
                     at,
                     format!(
-                        "字放不进 r={} 的圆：它要 r={}（四周各留 `inset=`）；改 `r=` 或缩 `font=`",
+                        "The text does not fit in a circle of r={}: it needs r={} (with `inset=` on all sides); change `r=` or reduce `font=`",
                         fmt_num(r),
                         fmt_num(need)
                     ),
@@ -359,7 +369,10 @@ impl Compiler {
             }
             Some(r) if r.is_finite() && r > 0.0 => Some((c, r)),
             Some(r) => {
-                self.note(at, format!("`circle` 的 `r=` 要一个正数，这里是 `{r}`"));
+                self.note(
+                    at,
+                    format!("`circle` `r=` requires a positive number; got `{r}`"),
+                );
                 None
             }
             None => Some((c, need)),
@@ -389,7 +402,7 @@ impl Compiler {
             _ => {
                 self.note(
                     at,
-                    "`meet` 收两个名字：两个圆，或者一个圆与一条有 `name=` 的线".into(),
+                    "`meet` takes two names: two circles, or a circle and a line with `name=`".into(),
                 );
                 return None;
             }
@@ -405,17 +418,20 @@ impl Compiler {
                     center: c2,
                     radius: r2,
                 },
-            ) => (self.rim_rim(an, bn, (c1, r1), (c2, r2), at)?, "两个圆"),
+            ) => (
+                self.rim_rim(an, bn, (c1, r1), (c2, r2), at)?,
+                "The two circles",
+            ),
             (Crossable::Rim { center, radius }, Crossable::Stroke(path)) => (
                 self.rim_stroke(an, bn, center, radius, &path, at)?,
-                "这条线与圆",
+                "The line and the circle",
             ),
             (Crossable::Stroke(path), Crossable::Rim { center, radius }) => (
                 self.rim_stroke(bn, an, center, radius, &path, at)?,
-                "这条线与圆",
+                "The line and the circle",
             ),
             (Crossable::Stroke(pa), Crossable::Stroke(pb)) => {
-                (self.stroke_stroke(an, bn, &pa, &pb, at)?, "两条线")
+                (self.stroke_stroke(an, bn, &pa, &pb, at)?, "The two lines")
             }
         };
         self.pick(spots, take, at, what)
@@ -433,14 +449,14 @@ impl Compiler {
     ) -> Option<Vec<P>> {
         let d = (cb.x - ca.x).hypot(cb.y - ca.y);
         if d < 1e-6 {
-            self.note(at, format!("两个圆心重合（都在 `{an}` 那里），交不出一点"));
+            self.note(at, format!("Both centers coincide (both at `{an}`), so there is no intersection point"));
             return None;
         }
         if d > ra + rb + 1e-4 || d < (ra - rb).abs() - 1e-4 {
             self.note(
                 at,
                 format!(
-                    "`{an}` 与 `{bn}` 没有交点：圆心距 {}，半径 {} 与 {}",
+                    "`{an}` and `{bn}` do not intersect: center distance {}, radii {} and {}",
                     fmt_num(d),
                     fmt_num(ra),
                     fmt_num(rb)
@@ -522,7 +538,7 @@ impl Compiler {
             self.note(
                 at,
                 format!(
-                    "`{rim}` 与 `{line}` 没有交点：这一段离圆心最近 {}，半径 {}",
+                    "`{rim}` and `{line}` do not intersect: this segment comes nearest to the center at {}, radius {}",
                     fmt_num(nearest),
                     fmt_num(r)
                 ),
@@ -548,7 +564,7 @@ impl Compiler {
             match seg {
                 geom::Seg::Line { a, b } => segs.push((*a, *b)),
                 _ => {
-                    self.note(at, format!("`{name}` 里有曲线：`meet` 现在只算直线段"));
+                    self.note(at, format!("`{name}` contains curves: `meet` currently handles only straight segments"));
                     return None;
                 }
             }
@@ -628,7 +644,7 @@ impl Compiler {
         if spots.is_empty() {
             self.note(
                 at,
-                format!("`{an}` 与 `{bn}` 没有交点：写出来的那些段谁也不穿过谁"),
+                format!("`{an}` and `{bn}` do not intersect: none of the written segments crosses another"),
             );
             return None;
         }
@@ -649,13 +665,13 @@ impl Compiler {
         }
         let Some(dir) = take else {
             let count = if spots.len() == 2 {
-                "两".to_string()
+                "two".to_string()
             } else {
                 spots.len().to_string()
             };
             self.note(
                 at,
-                format!("{what}交于{count}点：`take=above`（或 below / left / right）说要哪一个"),
+                format!("{what} meet at {count} points: `take=above` (or below / left / right) says which one"),
             );
             return None;
         };
@@ -674,7 +690,7 @@ impl Compiler {
         if (scored[0].0 - scored[1].0).abs() < 1e-4 {
             self.note(
                 at,
-                "几个交点在这个方向上分不出先后：`take=` 换一个方向".into(),
+                "Some intersection points tie in this direction: choose another `take=` direction".into(),
             );
             return None;
         }
@@ -761,7 +777,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`corner=` 要一个数，或者一个角一个数的列表，比如 `corner=(10, 10, 0, 5)`"
+                msg: "`corner=` requires a number or a list with one number per corner, such as `corner=(10, 10, 0, 5)`"
                     .into(),
             });
             return Corners::All(0.0);
@@ -771,7 +787,7 @@ impl Compiler {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "`corner=` 的第 {} 个数是 {}：切掉多少不能是负数；尖角那个角写 0",
+                    "The number {} of `corner=` is {}: the cut cannot be negative; write 0 for a sharp corner",
                     i + 1,
                     fmt_num(*bad)
                 ),
@@ -798,8 +814,7 @@ impl Compiler {
                     line,
                     col: 1,
                     msg: format!(
-                        "{shape}的四角只能一样圆：`corner=` 收一个数；四角不一样，就写成闭合的\
-                         四点 `line`"
+                        "The four corners of {shape} can only be rounded equally: `corner=` takes one number; for unequal corners, write a closed four-point `line`"
                     ),
                 });
                 0.0
@@ -877,9 +892,8 @@ impl Compiler {
                     line,
                     col: 1,
                     msg: format!(
-                        "`corner=` 给了 {given} 个数，这条折线有 {corners} 个角{}；一个角一个数，\
-                         或者只写一个数给所有角",
-                        if closed { "（闭合的线每个顶点都是角）" } else { "（开口的两端不是角）" }
+                        "`corner=` got {given} numbers, but this polyline has {corners} corners{}; give one number per corner, or one number for all corners",
+                        if closed { " (every vertex of a closed line is a corner)" } else { " (the two ends of an open line are not corners)" }
                     ),
                 });
                 return Item::Line { pts, closed, style };
@@ -890,10 +904,10 @@ impl Compiler {
                 }
                 Err(too_short) => {
                     let cuts = if too_short.head == too_short.tail {
-                        format!("两端各要切 {}", fmt_num(too_short.head))
+                        format!("each end needs a cut of {}", fmt_num(too_short.head))
                     } else {
                         format!(
-                            "两端要切 {} 与 {}",
+                            "the two ends need cuts of {} and {}",
                             fmt_num(too_short.head),
                             fmt_num(too_short.tail)
                         )
@@ -902,8 +916,7 @@ impl Compiler {
                         line,
                         col: 1,
                         msg: format!(
-                            "`corner=` 放不下：顶点 ({}, {}) 到 ({}, {}) 这一段长 {}，{cuts}，\
-                             一共要 {}；把 `corner` 调小，或把这段拉长",
+                            "`corner=` does not fit: the segment from vertex ({}, {}) to ({}, {}) has length {}, {cuts}, {} required in total; reduce `corner` or lengthen this segment",
                             fmt_num(too_short.from.x),
                             fmt_num(too_short.from.y),
                             fmt_num(too_short.to.x),

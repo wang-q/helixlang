@@ -479,15 +479,15 @@ impl Compiler {
         line: u32,
     ) -> Vec<P> {
         let gripe = if closed {
-            Some("闭合的 `line` 收不了口：`wave=` 要一条有头有尾的线".to_string())
+            Some("A closed `line` has no ends for `wave=`: `wave=` needs an open line with distinct endpoints".to_string())
         } else if pts.len() != 2 {
             Some(format!(
-                "`wave=` 只画一段直线：这条 `line` 有 {} 个点，先拆成一条条两点的线",
+                "`wave=` decorates a single straight segment: this `line` has {} points; split it into two-point lines first",
                 pts.len()
             ))
         } else if corner.asked() {
             Some(
-                "`wave=` 与 `corner=` 不能同时写：蛇形线处处是弯，没有直边可磨"
+                "`wave=` and `corner=` cannot be combined: a wavy line bends everywhere, so there are no straight edges to round"
                     .to_string(),
             )
         } else {
@@ -504,7 +504,7 @@ impl Compiler {
                     line,
                     col: 1,
                     msg: format!(
-                        "`wave=` 要两个正数（振幅,波长），这里收到 `{amp},{len}`"
+                        "`wave=` requires two positive numbers (amplitude, wavelength); got `{amp},{len}`"
                     ),
                 });
                 pts
@@ -513,7 +513,7 @@ impl Compiler {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "`wave=` 的端点、振幅、波长及计算结果都必须是有限数"
+                    msg: "The endpoints, amplitude, wavelength, and result of `wave=` must all be finite"
                         .to_string(),
                 });
                 pts
@@ -523,7 +523,7 @@ impl Compiler {
                     line,
                     col: 1,
                     msg: format!(
-                        "`wave=` 的波长相对线长太细：波长 `{len}` 在这条线上会超过 100,000 个采样点"
+                        "`wave=` wavelength is too fine for the line length: wavelength `{len}` would produce more than 100,000 samples on this line"
                     ),
                 });
                 pts

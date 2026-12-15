@@ -248,7 +248,7 @@ fn a_factor_that_is_not_a_number_says_so() {
         );
         let d = diags(&doc);
         assert_eq!(d.len(), 1, "{src} → {d:?}");
-        assert!(d[0].msg.contains("不是一个数"), "{src} → {}", d[0].msg);
+        assert!(d[0].msg.contains("is not a number"), "{src} → {}", d[0].msg);
     }
 }
 

@@ -126,7 +126,10 @@ fn a_turned_group_turns_the_choice() {
 #[test]
 fn two_crossings_need_a_word() {
     let message = err(&format!("{TRIANGLE}meet (d) (e) name=c;"));
-    assert!(message.contains("两个圆交于两点"), "{message}");
+    assert!(
+        message.contains("The two circles meet at two points"),
+        "{message}"
+    );
 }
 
 /// Circles that do not reach each other have no crossing, and the message gives
@@ -138,7 +141,7 @@ fn circles_that_are_apart_do_not_meet() {
          circle (a) r=10 name=d;\n\
          circle (b) r=10 name=e;\n\
          meet (d) (e) take=above name=c;");
-    assert!(message.contains("没有交点"), "{message}");
+    assert!(message.contains("do not intersect"), "{message}");
     assert!(message.contains("100"), "圆心距要说出来：{message}");
 }
 
@@ -148,7 +151,7 @@ fn one_circle_inside_another_does_not_meet() {
     let message = err("circle (0, 0) r=40 name=d;\n\
          circle (5, 0) r=10 name=e;\n\
          meet (d) (e) take=above name=c;");
-    assert!(message.contains("没有交点"), "{message}");
+    assert!(message.contains("do not intersect"), "{message}");
 }
 
 /// A tangent pair crosses in one place, so no word is needed — and none would
@@ -168,7 +171,7 @@ fn a_box_is_not_a_circle() {
     let message = err("rect (0, 0) (20, 20) name=d;\n\
          circle (30, 10) r=20 name=e;\n\
          meet (d) (e) take=above name=c;");
-    assert!(message.contains("是个盒子"), "{message}");
+    assert!(message.contains("is a box"), "{message}");
 }
 
 #[test]
@@ -184,7 +187,7 @@ fn meet_wants_two_names() {
     let message = err("circle (0, 0) r=10 name=d;\n\
          circle (10, 0) r=10 name=e;\n\
          meet (d) (d.center) take=above name=c;");
-    assert!(message.contains("两个名字"), "{message}");
+    assert!(message.contains("takes two names"), "{message}");
 }
 
 #[test]
@@ -193,7 +196,10 @@ fn meet_rejects_a_name_shared_by_a_place_and_a_path() {
          line (-20, 0) (20, 0) name=x;\n\
          circle (0, 10) r=10 name=y;\n\
          meet (x) (y) take=right name=cross;");
-    assert!(message.contains("同时是位置名与路径名"), "{message}");
+    assert!(
+        message.contains("is both a place name and a path name"),
+        "{message}"
+    );
 }
 
 /// A name is one thing: the crossing cannot quietly take a word already spoken
@@ -203,7 +209,7 @@ fn a_crossing_cannot_take_a_taken_name() {
     let message = err(&format!(
         "{TRIANGLE}point (0, 0) name=c;\nmeet (d) (e) take=above name=c;"
     ));
-    assert!(message.contains("已经有主"), "{message}");
+    assert!(message.contains("is already taken"), "{message}");
 }
 
 /// `take=` is one of the four words, and a typo is told which four.
@@ -273,7 +279,10 @@ fn a_chord_without_a_word_says_so() {
     let message = err("circle (0, 0) r=10 name=c;\n\
          line (-20, 0) (20, 0) name=chord;\n\
          meet (c) (chord) name=east;");
-    assert!(message.contains("这条线与圆交于两点"), "{message}");
+    assert!(
+        message.contains("The line and the circle meet at two points"),
+        "{message}"
+    );
 }
 
 /// The piece that was drawn is the piece that counts: a stroke that would reach
@@ -283,7 +292,7 @@ fn a_stroke_stops_where_it_stops() {
     let message = err("circle (100, 0) r=10 name=c;\n\
          line (0, 0) (40, 0) name=short;\n\
          meet (c) (short) name=g;");
-    assert!(message.contains("没有交点"), "{message}");
+    assert!(message.contains("do not intersect"), "{message}");
     assert!(message.contains("60"), "最近距离要说出来：{message}");
 }
 
@@ -355,7 +364,10 @@ fn a_curve_is_not_walked_yet() {
     let message = err("circle (0, 0) r=10 name=c;\n\
          bend (0, -20) (0, 20) angle=40 name=swell;\n\
          meet (c) (swell) name=g;");
-    assert!(message.contains("只算直线段"), "{message}");
+    assert!(
+        message.contains("currently handles only straight segments"),
+        "{message}"
+    );
 }
 
 /// Two strokes cross where their pieces cross, and the answer is the crossing
@@ -387,7 +399,7 @@ fn two_strokes_that_stop_short_do_not_meet() {
     let message = err("line (0, 0) (20, 20) name=up;\n\
          line (60, 20) (80, 0) name=down;\n\
          meet (up) (down) name=x;");
-    assert!(message.contains("没有交点"), "{message}");
+    assert!(message.contains("do not intersect"), "{message}");
 }
 
 /// Parallel edges have no determinant to divide by, so they are skipped rather
@@ -398,7 +410,7 @@ fn parallel_strokes_do_not_meet() {
     let message = err("line (0, 0) (100, 0) name=a;\n\
          line (0, 20) (100, 20) name=b;\n\
          meet (a) (b) name=x;");
-    assert!(message.contains("没有交点"), "{message}");
+    assert!(message.contains("do not intersect"), "{message}");
 }
 
 /// A V crossed by a straight line crosses it twice, and then the word decides
@@ -455,5 +467,5 @@ fn a_point_is_not_an_edge() {
     let message = err("point (0, 0) name=p;\n\
          line (-20, 0) (20, 0) name=chord;\n\
          meet (p) (chord) name=g;");
-    assert!(message.contains("是一个点"), "{message}");
+    assert!(message.contains("is a point"), "{message}");
 }

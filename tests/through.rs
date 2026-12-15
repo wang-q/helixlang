@@ -63,7 +63,7 @@ fn a_through_circle_cannot_take_a_word_size_floor() {
         let message = err(&format!(
             "point (0, 0) name=a; point (3, 4) name=b; circle (a) through=b {key}=40;"
         ));
-        assert!(message.contains("`through=` 已经定出半径"), "{message}");
+        assert!(message.contains("`through=` already fixes"), "{message}");
     }
 }
 
@@ -74,7 +74,8 @@ fn a_through_circle_cannot_hold_text_or_math() {
             "point (0, 0) name=a; point (3, 4) name=b; circle (a) through=b {word};"
         ));
         assert!(
-            message.contains("字撑开的圆与 `through=` 只能写一个"),
+            message
+                .contains("A text-sized circle and `through=` cannot both be written"),
             "{message}"
         );
     }
@@ -166,7 +167,7 @@ fn a_radius_cannot_be_written_and_reached_at_once() {
 fn through_is_not_a_way_to_fit_a_circle() {
     let message = err("point (0, 0) name=a;\n\
          circle fit (a) through=a;");
-    assert!(message.contains("围出来的"), "{message}");
+    assert!(message.contains("derives its radius"), "{message}");
 }
 
 /// The value is a name, not a pair of numbers: a radius written as `(3, 4)`

@@ -310,11 +310,14 @@ fn a_label_can_change_its_face() {
 
     let shape_mono = err(r#"rect (0, 0) text="unsigned" mono;"#);
     assert!(
-        shape_mono.contains("`mono` 不能用在这条语句上"),
+        shape_mono.contains("Key `mono` cannot be used on this statement"),
         "{shape_mono}"
     );
     let row_mono = err(r#"row (0, 0) mono { "unsigned"; }"#);
-    assert!(row_mono.contains("`mono` 不能用在这条语句上"), "{row_mono}");
+    assert!(
+        row_mono.contains("Key `mono` cannot be used on this statement"),
+        "{row_mono}"
+    );
     ok(r#"row (0, 0) face=mono { "unsigned"; }"#);
 }
 
@@ -322,5 +325,5 @@ fn a_label_can_change_its_face() {
 #[test]
 fn an_unknown_face_names_the_three() {
     let message = err(r#"rect (0, 0) text="x" face=oblique;"#);
-    assert!(message.contains("`sans` `mono` `serif`"), "{message}");
+    assert!(message.contains("`face=` accepts"), "{message}");
 }

@@ -180,7 +180,7 @@ fn matrix_environments_are_allowed_but_other_environments_are_not() {
     ] {
         let error = math::typeset(bad, 18.0, INK, MathStyle::Display).unwrap_err();
         assert!(
-            error.contains("不支持") && error.contains("环境"),
+            error.contains("is not supported") && error.contains("environment"),
             "{bad}: {error}"
         );
     }
@@ -193,7 +193,10 @@ fn matrix_rows_cannot_use_alternate_line_breaks() {
         r"\begin{matrix}a&b\cr c&d\end{matrix}",
     ] {
         let error = math::typeset(bad, 18.0, INK, MathStyle::Display).unwrap_err();
-        assert!(error.contains("不许换行"), "{bad}: {error}");
+        assert!(
+            error.contains("cannot contain line breaks"),
+            "{bad}: {error}"
+        );
     }
 }
 
@@ -247,7 +250,7 @@ fn the_box_outside_is_still_the_figures_business() {
         r"\fbox{x}",
     ] {
         let err = math::typeset(bad, 12.0, INK, MathStyle::Display).expect_err(bad);
-        assert!(err.contains("公式"), "{bad}: {err}");
+        assert!(err.contains("not allowed in a formula"), "{bad}: {err}");
     }
 }
 
@@ -317,7 +320,9 @@ fn inline_and_display_together_are_named() {
     let diags =
         helixlang::compile(r#"math (0, 0) "x" inline display;"#).expect_err("both");
     assert!(
-        diags.iter().any(|d| d.msg.contains("只能写一个")),
+        diags
+            .iter()
+            .any(|d| d.msg.contains("cannot both be written")),
         "{diags:?}"
     );
 }
@@ -326,7 +331,10 @@ fn inline_and_display_together_are_named() {
 fn a_flag_with_a_value_is_not_a_key() {
     let diags =
         helixlang::compile(r#"math (0, 0) "x" inline=true;"#).expect_err("value");
-    assert!(diags.iter().any(|d| d.msg.contains("裸标志")), "{diags:?}");
+    assert!(
+        diags.iter().any(|d| d.msg.contains("is a bare flag")),
+        "{diags:?}"
+    );
 }
 
 #[test]
@@ -374,5 +382,8 @@ fn a_longer_command_does_not_hide_a_later_forbidden_command() {
         .expect("textstyle is a distinct command");
     let error = math::typeset(r"\textstyle \text{x}", 12.0, INK, MathStyle::Display)
         .expect_err("the later text command must be checked");
-    assert!(error.contains("不许在公式里用 `\\text`"), "{error}");
+    assert!(
+        error.contains("`\\text` is not allowed in a formula"),
+        "{error}"
+    );
 }

@@ -54,11 +54,14 @@ pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String> {
         || !figure.bounds.max.is_finite()
         || figure.items.iter().any(|item| !pdf_values_are_finite(item))
     {
-        return Err("PDF 写出端：图元或包围盒包含非有限数".to_string());
+        return Err(
+            "PDF writer: an item or the bounding box contains a non-finite number"
+                .to_string(),
+        );
     }
     let (width, height) = figure.size();
     if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
-        return Err("PDF 写出端：图的宽高必须是正数".to_string());
+        return Err("PDF writer: figure width and height must be positive".to_string());
     }
     let page_width = width * PT;
     let page_height = height * PT;
@@ -222,7 +225,7 @@ impl Fonts {
     fn collect(&mut self, item: &Item) -> Result<(), String> {
         if matches!(item, Item::Text { size, .. } | Item::Math { size, .. } if !size.is_finite())
         {
-            return Err("PDF 写出端：字号必须是有限数".to_string());
+            return Err("PDF writer: font size must be finite".to_string());
         }
         if matches!(item, Item::Text { size, .. } | Item::Math { size, .. } if *size <= 0.0)
         {
@@ -272,9 +275,9 @@ impl Fonts {
             Face::Mono => self.figure_font.clone(),
         };
         let label = match (face, cut) {
-            (Face::Ui, _) => format!("无衬线字体的 {} 体", cut_word(cut)),
-            (Face::Serif, _) => format!("衬线字体的 {} 体", cut_word(cut)),
-            (Face::Mono, _) => "等宽字体".to_string(),
+            (Face::Ui, _) => format!("sans-serif {} face", cut_word(cut)),
+            (Face::Serif, _) => format!("serif {} face", cut_word(cut)),
+            (Face::Mono, _) => "monospace font".to_string(),
         };
         let courier = match (face, cut) {
             (Face::Mono, Cut::Plain) => Some("Courier"),
@@ -307,7 +310,7 @@ impl Fonts {
             if entry.courier.is_some() {
                 if !ch.is_ascii() {
                     return Err(format!(
-                        "PDF 写出端的{}只有 ASCII，`{ch}` 不在其中",
+                        "PDF writer: the {} supports ASCII only; `{ch}` is not ASCII",
                         entry.label
                     ));
                 }
@@ -320,7 +323,7 @@ impl Fonts {
                     .map(|gid| gid.0)
                     .ok_or_else(|| {
                         format!(
-                            "PDF 写出端的{}里没有字符 `{ch}`（U+{:04X}）",
+                            "PDF writer: the {} has no glyph for `{ch}` (U+{:04X})",
                             entry.label, ch as u32
                         )
                     })?;
@@ -336,10 +339,11 @@ impl Fonts {
         let index = if let Some(index) = self.keys.get(&key) {
             *index
         } else {
-            let bytes = math::font_bytes(face_name)
-                .ok_or_else(|| format!("PDF 写出端：找不到数学字体 `{face_name}`"))?;
+            let bytes = math::font_bytes(face_name).ok_or_else(|| {
+                format!("PDF writer: math font `{face_name}` not found")
+            })?;
             let font = Font::from_bytes(&bytes).map_err(|error| {
-                format!("PDF 写出端：数学字体 `{face_name}` 读不出来：{error}")
+                format!("PDF writer: cannot read math font `{face_name}`: {error}")
             })?;
             self.math_faces.insert(face_name.to_string(), font.clone());
             let index = self.entries.len();
@@ -353,7 +357,7 @@ impl Fonts {
                 chars: BTreeMap::new(),
                 glyphs: BTreeMap::new(),
                 cids: BTreeMap::new(),
-                label: format!("数学字体 `{face_name}`"),
+                label: format!("math font `{face_name}`"),
             });
             self.keys.insert(key, index);
             index
@@ -366,7 +370,7 @@ impl Fonts {
             .map(|gid| gid.0)
             .ok_or_else(|| {
                 format!(
-                    "PDF 写出端的{}里没有字符 `{ch}`（U+{:04X}）",
+                    "PDF writer: the {} has no glyph for `{ch}` (U+{:04X})",
                     entry.label, ch as u32
                 )
             })?;
@@ -403,14 +407,13 @@ impl Fonts {
             let cid = refs.alloc();
             let unicode = refs.alloc();
 
-            let face = self.entries[index]
-                .font
-                .face()
-                .ok_or_else(|| "PDF 写出端：嵌入的字体读不出来".to_string())?;
+            let face = self.entries[index].font.face().ok_or_else(|| {
+                "PDF writer: cannot read the embedded font".to_string()
+            })?;
             let cff = face.tables().cff.is_some();
             if !cff && face.tables().glyf.is_none() {
                 return Err(format!(
-                    "PDF 写出端：{}既不是 TrueType 也不是 CFF 轮廓",
+                    "PDF writer: {} has neither TrueType nor CFF outlines",
                     self.entries[index].label
                 ));
             }
@@ -420,14 +423,14 @@ impl Fonts {
                 subsetter::subset(self.entries[index].font.bytes(), 0, &remapper)
                     .map_err(|error| {
                         format!(
-                            "PDF 写出端：{}裁字体失败：{error}",
+                            "PDF writer: failed to subset {}: {error}",
                             self.entries[index].label
                         )
                     })?;
             if cff {
                 let table = cff_table(&bytes).ok_or_else(|| {
                     format!(
-                        "PDF 写出端：{}裁字体后没有 CFF 表",
+                        "PDF writer: {} has no CFF table after subsetting",
                         self.entries[index].label
                     )
                 })?;
@@ -492,7 +495,7 @@ impl Fonts {
                 for (gid, ch) in &self.entries[index].chars {
                     let new = remapper.get(*gid).ok_or_else(|| {
                         format!(
-                            "PDF 写出端：{}裁字体时丢了字形",
+                            "PDF writer: {} lost a glyph during subsetting",
                             self.entries[index].label
                         )
                     })?;
@@ -504,7 +507,10 @@ impl Fonts {
             cid_dict.finish();
             for (ch, gid) in &self.entries[index].glyphs {
                 let new = remapper.get(*gid).ok_or_else(|| {
-                    format!("PDF 写出端：{}裁字体时丢了字形", self.entries[index].label)
+                    format!(
+                        "PDF writer: {} lost a glyph during subsetting",
+                        self.entries[index].label
+                    )
                 })?;
                 cids.insert(*ch, new);
             }
@@ -519,7 +525,10 @@ impl Fonts {
             );
             for (gid, ch) in &self.entries[index].chars {
                 let new = remapper.get(*gid).ok_or_else(|| {
-                    format!("PDF 写出端：{}裁字体时丢了字形", self.entries[index].label)
+                    format!(
+                        "PDF writer: {} lost a glyph during subsetting",
+                        self.entries[index].label
+                    )
                 })?;
                 cmap.pair(new, *ch);
             }
@@ -541,10 +550,10 @@ impl Fonts {
 
 fn cut_word(cut: Cut) -> &'static str {
     match cut {
-        Cut::Plain => "正",
-        Cut::Bold => "粗",
-        Cut::Italic => "斜",
-        Cut::BoldItalic => "粗斜",
+        Cut::Plain => "plain",
+        Cut::Bold => "bold",
+        Cut::Italic => "italic",
+        Cut::BoldItalic => "bold-italic",
     }
 }
 
@@ -647,7 +656,7 @@ impl Ctx<'_> {
             Item::Clip { region, items } => {
                 self.content.save_state();
                 let Some(path) = geom::resolve(region) else {
-                    return Err("PDF 写出端：裁剪区域必须是一条路径".to_string());
+                    return Err("PDF writer: clip region must be a path".to_string());
                 };
                 let path = PaintPath {
                     geometry: &path,
@@ -877,7 +886,9 @@ impl Ctx<'_> {
         width: f32,
     ) -> Result<(), String> {
         if !width.is_finite() || width < 0.0 {
-            return Err("PDF 写出端：线宽必须是有限的正数".to_string());
+            return Err(
+                "PDF writer: line width must be a finite positive number".to_string()
+            );
         }
         let bounds = bounds_of(path.geometry)?;
         let mut fill_colour = None;
@@ -1141,7 +1152,7 @@ impl Ctx<'_> {
 
     fn xy(&self, point: P) -> Result<(f32, f32), String> {
         if !point.x.is_finite() || !point.y.is_finite() {
-            return Err("PDF 写出端：坐标不是有限数".to_string());
+            return Err("PDF writer: coordinate is not finite".to_string());
         }
         Ok((point.x, point.y))
     }
@@ -1167,7 +1178,7 @@ impl Ctx<'_> {
     /// inheriting the old alpha.
     fn alpha(&mut self, fill: f32, stroke: f32) -> Result<(), String> {
         if !fill.is_finite() || !stroke.is_finite() {
-            return Err("PDF 写出端：颜色透明度不是有限数".to_string());
+            return Err("PDF writer: color alpha is not finite".to_string());
         }
         let wanted = GState {
             fill: fill.clamp(0.0, 1.0),
@@ -1324,7 +1335,11 @@ impl Ctx<'_> {
                     .finish();
                 (shading, Some([width, 0.0, 0.0, height, left, bottom]))
             }
-            _ => return Err("PDF 写出端：这种填充没有 PDF 写法".to_string()),
+            _ => {
+                return Err(
+                    "PDF writer: this fill has no PDF representation".to_string()
+                );
+            }
         };
         self.resources.shadings.push((name.clone(), shading));
         Ok((name, matrix))
@@ -1495,7 +1510,11 @@ impl Ctx<'_> {
                 }
                 Some([width, 0.0, 0.0, height, left, bottom])
             }
-            _ => return Err("PDF 写出端：这种渐变没有 PDF 写法".to_string()),
+            _ => {
+                return Err(
+                    "PDF writer: this gradient has no PDF representation".to_string()
+                );
+            }
         };
         let box_ = rect_of(bounds.min, bounds.max);
         self.mask_form(box_, shading, matrix)
@@ -1597,15 +1616,17 @@ impl Ctx<'_> {
             return Ok(());
         }
         if !size.is_finite() || !rotate.is_finite() {
-            return Err("PDF 写出端：字号或旋转角不是有限数".to_string());
+            return Err(
+                "PDF writer: font size or rotation angle is not finite".to_string()
+            );
         }
         let index = self
             .fonts
             .index_of(face, cut)
-            .ok_or_else(|| "PDF 写出端：文字没有对应的字体".to_string())?;
+            .ok_or_else(|| "PDF writer: no font for this text".to_string())?;
         let entry = &self.fonts.entries[index];
         if entry.chars.is_empty() && !text.is_empty() {
-            return Err("PDF 写出端：文字没有对应的字体".to_string());
+            return Err("PDF writer: no font for this text".to_string());
         }
         let width = font_width(entry, text, size);
         let count = text.chars().count();
@@ -1704,11 +1725,11 @@ impl Ctx<'_> {
                         continue;
                     }
                     let Some(index) = self.fonts.math_index(face) else {
-                        return Err(format!("PDF 写出端：找不到数学字体 `{face}`"));
+                        return Err(format!("PDF writer: math font `{face}` not found"));
                     };
                     let entry = &self.fonts.entries[index];
                     let cid = entry.cids.get(ch).copied().ok_or_else(|| {
-                        format!("PDF 写出端的数学字体 `{face}` 里没有字符 `{ch}`")
+                        format!("PDF writer: math font `{face}` has no glyph for `{ch}`")
                     })?;
                     let replacement = needs_actual_text(entry, *ch);
                     let (x, y) = self.xy(P::new(left + at.x, pos.y + at.y))?;
@@ -1810,7 +1831,7 @@ impl Ctx<'_> {
                         self.content.fill_nonzero();
                     } else {
                         if !width.is_finite() || *width < 0.0 {
-                            return Err("PDF 写出端：线宽必须是有限的正数".to_string());
+                            return Err("PDF writer: line width must be a finite positive number".to_string());
                         }
                         self.alpha(1.0, color.a)?;
                         self.stroke_colour(*color)?;
@@ -1940,7 +1961,10 @@ impl Ctx<'_> {
         }
         if let (Some(line), Some(_)) = (pen, ink) {
             if !line.is_finite() || line < 0.0 {
-                return Err("PDF 写出端：箭头线的宽度必须是有限的正数".to_string());
+                return Err(
+                    "PDF writer: arrow line width must be a finite positive number"
+                        .to_string(),
+                );
             }
             self.content.set_line_width(line);
             // A tip is not part of the path's stroke: it carries no dash
@@ -2209,7 +2233,7 @@ fn rect_of(min: P, max: P) -> Rect {
 
 fn components(colour: Rgba) -> Result<(f32, f32, f32), String> {
     if !colour.r.is_finite() || !colour.g.is_finite() || !colour.b.is_finite() {
-        return Err("PDF 写出端：颜色不是有限数".to_string());
+        return Err("PDF writer: color is not finite".to_string());
     }
     Ok((
         colour.r.clamp(0.0, 1.0),
@@ -2326,7 +2350,10 @@ fn glyph_bytes(entry: &Entry, text: &str) -> Result<Vec<u8>, String> {
         let mut bytes = Vec::with_capacity(text.len());
         for ch in text.chars() {
             if !ch.is_ascii() {
-                return Err(format!("PDF 写出端：{}里没有字符 `{ch}`", entry.label));
+                return Err(format!(
+                    "PDF writer: {} has no glyph for `{ch}`",
+                    entry.label
+                ));
             }
             bytes.push(ch as u8);
         }
@@ -2335,7 +2362,10 @@ fn glyph_bytes(entry: &Entry, text: &str) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::with_capacity(text.len() * 2);
     for ch in text.chars() {
         let Some(cid) = entry.cids.get(&ch) else {
-            return Err(format!("PDF 写出端：{}里没有字符 `{ch}`", entry.label));
+            return Err(format!(
+                "PDF writer: {} has no glyph for `{ch}`",
+                entry.label
+            ));
         };
         bytes.extend_from_slice(&cid.to_be_bytes());
     }
@@ -2398,7 +2428,7 @@ fn bounds_of(path: &geom::Path) -> Result<Bounds, String> {
         }
     }
     if !min.x.is_finite() || !max.x.is_finite() {
-        return Err("PDF 写出端：空的路径没有可填的范围".to_string());
+        return Err("PDF writer: an empty path has no area to fill".to_string());
     }
     Ok(Bounds { min, max })
 }

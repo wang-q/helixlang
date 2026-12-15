@@ -103,11 +103,14 @@ fn a_page_without_shades_has_no_defs() {
 #[test]
 fn a_shade_needs_a_colour_at_both_ends() {
     let message = err("rect (0, 0) (10, 10) fill=bg..none;");
-    assert!(message.contains("不能是 `none`"), "{message}");
+    assert!(message.contains("not `none`"), "{message}");
     let message = err("rect (0, 0) (10, 10) fill=bg..12;");
-    assert!(message.contains("各是一个颜色"), "{message}");
+    assert!(
+        message.contains("Both sides of `..` must be colors"),
+        "{message}"
+    );
     let message = err("rect (0, 0) (10, 10) fill=bg..nope;");
-    assert!(message.contains("没有叫 `nope` 的颜色"), "{message}");
+    assert!(message.contains("No color named `nope`"), "{message}");
 }
 
 /// `..` 只能出现在值里。
@@ -179,11 +182,14 @@ fn an_angle_turns_the_gradient_not_the_shape() {
 fn an_angle_needs_a_gradient_to_turn() {
     assert!(
         err("rect (0, 0) (10, 10) fill=bg shadeangle=90;")
-            .contains("要有渐变的 `fill=`")
+            .contains("requires a gradient `fill=`")
     );
-    assert!(err("rect (0, 0) (10, 10) shadeangle=90;").contains("要有渐变的 `fill=`"));
+    assert!(
+        err("rect (0, 0) (10, 10) shadeangle=90;")
+            .contains("requires a gradient `fill=`")
+    );
     assert!(
         err("rect (0, 0) (10, 10) fill=bg..accent shadeangle=down;")
-            .contains("要一个角度")
+            .contains("requires an angle")
     );
 }

@@ -194,7 +194,7 @@ scale(半宽, 半高)`。
 
 一个用 `(ink.…)` 定角的框可以 `name=`：它的尺寸要到写出这一句才量得出，名字因此在那一句末尾
 才进表——与 `group name=` 同一条规矩（`01-coordinates.md` 的「组也是一个形状」），所以它只给写在下面的语句用。
-`ink` 本身是留着的词，`rect … name=ink` 报"`ink` 是留给「到这一句为止的框」的名字"。
+`ink` 本身是留着的词，`rect … name=ink` 报 "`ink` is reserved for the box up to here"。
 
 `docs/topics/paths.md` 的「框住画过的东西」画的是同一件事：细框套住两个圆，粗框再套住细框与
 后画的圆。那张卡把后画的圆摆在对角的两处，第二道框因此在四边都露在头一道外面——手册那一例的

@@ -357,20 +357,22 @@ fn the_frame_grows_to_hold_the_labels() {
 #[test]
 fn the_place_words_are_the_compass_ones() {
     let msg = err("circle (0, 0) r=20 label=right:\"x\";");
-    assert!(msg.contains("`right` 不是"), "{msg}");
+    assert!(msg.contains("one of nine anchor names"), "{msg}");
     assert!(msg.contains("`north`"), "报错里给出该写的词：{msg}");
     assert!(
-        msg.contains("按 360° 周期计算"),
+        msg.contains("periodic modulo 360°"),
         "角度的规则要说清楚：{msg}"
     );
-    assert!(err("circle (0, 0) r=20 label=bogus:\"x\";").contains("`bogus` 不是"));
+    assert!(err("circle (0, 0) r=20 label=bogus:\"x\";").contains("`bogus` is not one"));
 }
 
 /// 冒号后面要字符串；冒号前面不能是坐标。
 #[test]
 fn a_mark_needs_a_string_after_the_colon() {
-    assert!(err("circle (0, 0) r=20 label=60:5;").contains("引号里的字符串"));
-    assert!(err("circle (0, 0) r=20 label=(0, 0):\"x\";").contains("角度或方位名"));
+    assert!(err("circle (0, 0) r=20 label=60:5;").contains("quoted string"));
+    assert!(
+        err("circle (0, 0) r=20 label=(0, 0):\"x\";").contains("angle or anchor name")
+    );
 }
 
 /// 不给值的 `label` 与给错的 `label` 各有各的说法。
@@ -385,7 +387,7 @@ fn a_bare_label_says_how_to_write_it() {
 #[test]
 fn a_mark_is_one_line() {
     let msg = err("circle (0, 0) r=20 label=\"a\\nb\";");
-    assert!(msg.contains("是一行"), "{msg}");
+    assert!(msg.contains("is a single line"), "{msg}");
 }
 
 /// 一张真图：手册里那个「一个圆挂八个标注」，写成八条 `label=`。

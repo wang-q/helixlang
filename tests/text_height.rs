@@ -131,23 +131,23 @@ fn a_zero_box_is_a_line() {
 #[test]
 fn a_negative_length_is_refused() {
     let said = err("rect (0,0) text=\"y\" textheight=-4;");
-    assert!(said.contains("`textheight=` 不能是负数"), "{said}");
+    assert!(said.contains("`textheight=` cannot be negative"), "{said}");
     let said = err("rect (0,0) text=\"y\" textdepth=-1;");
-    assert!(said.contains("`textdepth=` 不能是负数"), "{said}");
+    assert!(said.contains("`textdepth=` cannot be negative"), "{said}");
 }
 
 #[test]
 fn a_word_is_not_a_length() {
     let said = err("rect (0,0) text=\"y\" textheight=thick;");
-    assert!(said.contains("`textheight=` 要一个数"), "{said}");
+    assert!(said.contains("`textheight=` requires a number"), "{said}");
 }
 
 #[test]
 fn a_shape_with_no_words_has_no_text_box() {
     let said = err("rect (0,0) size=(20,10) textheight=21;");
-    assert!(said.contains("这个形状里没有字"), "{said}");
+    assert!(said.contains("this shape contains no text"), "{said}");
     let said = err("circle (0,0) r=10 textdepth=4;");
-    assert!(said.contains("这个形状里没有字"), "{said}");
+    assert!(said.contains("this shape contains no text"), "{said}");
 }
 
 #[test]

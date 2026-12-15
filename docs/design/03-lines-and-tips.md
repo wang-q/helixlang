@@ -407,7 +407,7 @@ TikZ 的 `on draw` 与 `on proper draw` 只在描边时画尖；这里没有这�
 `proper` 要求路径长度不为零。`Style::heads_drawn(len)` 是这一条的唯一出处，
 裁短路径与写出端都先问它，再计算裁剪量，避免 `never` 留下裁短的描边。
 
-闭合的路径仍然报"没有端点"：TikZ 在 `cycle` 与 `circle` 上静默地不画尖（`:172-175`），这里
+闭合的路径仍然报 "has no endpoints to draw an arrow"：TikZ 在 `cycle` 与 `circle` 上静默地不画尖（`:172-175`），这里
 按 §2.7 的口径报出来，写下的那一条不至于被悄悄丢掉。
 
 ### 双线是同一路径画两遍

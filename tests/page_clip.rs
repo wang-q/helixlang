@@ -189,13 +189,16 @@ fn five_windows_that_cannot_be_written() {
     assert!(message.contains("Invalid syntax here"), "{message}");
 
     let message = err("clip (nope);");
-    assert!(message.contains("没有叫 `nope`"), "{message}");
+    assert!(
+        message.contains("No shape or path named `nope`"),
+        "{message}"
+    );
 
     let message = err("point (10, 10) name=p; clip (p);");
-    assert!(message.contains("是一个点"), "{message}");
+    assert!(message.contains("is a point"), "{message}");
 
     let message = err("rect (0, 0) (10, 10) name=a; group { clip (a); }");
-    assert!(message.contains("只能在顶层"), "{message}");
+    assert!(message.contains("only allowed at top level"), "{message}");
 }
 
 /// 窗与图层画不到一起：裁的是整幅画剩下的部分，图层把它切成几摞就说不清裁谁了。
@@ -205,13 +208,16 @@ fn a_window_and_a_layer_do_not_mix() {
          line (0, 0) (10, 10);
          layer 1;
          clip (a);");
-    assert!(message.contains("`layer` 之后"), "{message}");
+    assert!(
+        message.contains("`clip` cannot be written after `layer`"),
+        "{message}"
+    );
 
     let message = err("rect (0, 0) (10, 10) name=a;
          line (0, 0) (10, 10);
          clip (a);
          layer 1;");
-    assert!(message.contains("`clip` 之后"), "{message}");
+    assert!(message.contains("after `clip`"), "{message}");
 }
 
 #[test]

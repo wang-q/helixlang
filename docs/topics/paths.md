@@ -259,7 +259,7 @@ point (144, 70) name=h dot;
 </svg>
 <!-- /fig -->
 
-闭合的曲线没有端点，启用箭头时报"没有端点"，与闭合的 `line`、`circle` 同一条；`arrow=none` 仍可取消继承值。首尾两点
+闭合的曲线没有端点，启用箭头时报 "has no endpoints to draw an arrow"，与闭合的 `line`、`circle` 同一条；`arrow=none` 仍可取消继承值。首尾两点
 写在一处再 `close` 也报错，缝上没有东西可画。名字照旧能走一圈，`t = 1` 落在起点上。
 
 ### 矩形

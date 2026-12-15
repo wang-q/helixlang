@@ -179,7 +179,10 @@ fn ellipse_clip_regions_accept_quarter_turns_and_reject_oblique_axes() {
             let message = err(&format!(
                 "group rotate={angle} {{ ellipse (0, 0) size=(80, 40) name=e stroke=none fill=none; }} {clipping}"
             ));
-            assert!(message.contains("裁切的椭圆只能是不歪的"), "{message}");
+            assert!(
+                message.contains("a clip ellipse must be axis-aligned"),
+                "{message}"
+            );
         }
     }
 }
@@ -309,17 +312,20 @@ fn a_shape_is_a_window_for_a_picture() {
 fn three_names_that_cannot_be_a_region() {
     let message = err("point (10, 10) name=p;
          group clip=p { line (0, 0) (50, 50) stroke=text; }");
-    assert!(message.contains("是一个点"), "{message}");
+    assert!(message.contains("is a point"), "{message}");
 
     let message = err("group clip=nope { line (0, 0) (50, 50) stroke=text; }");
-    assert!(message.contains("没有叫 `nope`"), "{message}");
+    assert!(
+        message.contains("No shape or path named `nope`"),
+        "{message}"
+    );
 
     let message = err("arc center=(60, 60) r=40 from=0 to=90 name=a stroke=none;
          group clip=a { line (0, 0) (120, 120) stroke=text; }");
-    assert!(message.contains("圆弧"), "{message}");
+    assert!(message.contains("circular arcs"), "{message}");
 
     let message = err("group clip=42 { line (0, 0) (50, 50) stroke=text; }");
-    assert!(message.contains("要一个名字"), "{message}");
+    assert!(message.contains("requires a name"), "{message}");
 }
 
 #[test]
@@ -327,7 +333,10 @@ fn a_clip_rejects_a_name_shared_by_a_place_and_a_path() {
     let message = err("rect (0, 0) (10, 10) name=x;\n\
          line (20, 20) (30, 20) (30, 30) (20, 30) close name=x;\n\
          group clip=x { rect (-10, -10) (40, 40) fill=accent; }");
-    assert!(message.contains("同时是位置名与路径名"), "{message}");
+    assert!(
+        message.contains("is both a place name and a path name"),
+        "{message}"
+    );
 }
 
 #[test]

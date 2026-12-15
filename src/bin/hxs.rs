@@ -85,7 +85,7 @@ fn main() -> ExitCode {
     let cli = Cli::parse();
     if cli.stdout && cli.inputs.len() > 1 {
         eprintln!(
-            "hxs：--stdout 只能配一个输入，这里给了 {}",
+            "hxs: `--stdout` takes only one input; got {}",
             cli.inputs.len()
         );
         return ExitCode::FAILURE;
@@ -149,40 +149,50 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
     let pdf_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
     let html_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("html"));
     if cli.html && pdf_out {
-        return Err(format!("`-H` 不能写入 `.pdf` 文件：{}", path.display()));
+        return Err(format!(
+            "`-H` cannot write a `.pdf` file: {}",
+            path.display()
+        ));
     }
     if cli.html && !html_out {
-        return Err(format!("`-H` 要写入 `.html` 文件：{}", path.display()));
+        return Err(format!(
+            "`-H` requires a `.html` output path: {}",
+            path.display()
+        ));
     }
     if !cli.html && !cli.pdf && html_out {
         return Err(format!(
-            "SVG 不能写入 `.html` 文件：{}（要写 HTML 请加 `-H`）",
+            "SVG cannot be written to a `.html` file: {} (add `-H` to write HTML)",
             path.display()
         ));
     }
     if cli.pdf && !pdf_out {
-        return Err(format!("--pdf 要写成 .pdf 文件，{} 不是", path.display()));
+        return Err(format!(
+            "`--pdf` requires a `.pdf` output path, but {} is not one",
+            path.display()
+        ));
     }
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)
-            .map_err(|e| format!("建不了目录 {}：{e}", dir.display()))?;
+            .map_err(|e| format!("Cannot create directory {}: {e}", dir.display()))?;
     }
     if cli.pdf || pdf_out {
         let bytes =
             pdf::to_pdf(&figure).map_err(|e| format!("{}: {e}", input.display()))?;
         fs::write(&path, bytes)
-            .map_err(|e| format!("写不了 {}：{e}", path.display()))?;
+            .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
     } else {
         let body = if cli.html {
             svg::to_html(&figure, &input.display().to_string())
         } else {
             svg::to_svg(&figure)
         };
-        fs::write(&path, body).map_err(|e| format!("写不了 {}：{e}", path.display()))?;
+        fs::write(&path, body)
+            .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
     }
     let (w, h) = figure.size();
     Ok(format!(
-        "{}  {w:.0}×{h:.0}  {} 个图元",
+        "{}  {w:.0}×{h:.0}  {} items",
         path.display(),
         figure.items.len()
     ))
@@ -232,7 +242,7 @@ fn tables(cli: &Cli) -> Result<Vars, String> {
     for (path, name) in cli.data.iter().zip(&names) {
         if !seen.insert(name) {
             return Err(format!(
-                "{}: 表名 `{name}` 前面已经用过（一张图里一个名字只能是一张表）",
+                "{}: table name `{name}` is already in use (one figure can have only one table per name)",
                 path.display()
             ));
         }
@@ -265,7 +275,7 @@ fn table_name(path: &Path) -> Result<String, String> {
         Ok(stem.to_string())
     } else {
         Err(format!(
-            "{}: 文件名 `{stem}` 不是标识符（表名要字母或 `_` 开头），图里写 `$表:字段`",
+            "{}: file name `{stem}` is not an identifier (a table name must start with an ASCII letter or `_`); refer to it as `$table:field` in the figure",
             path.display()
         ))
     }
@@ -289,15 +299,22 @@ fn batch_destinations(cli: &Cli, ext: &str) -> Result<(), String> {
         return Ok(());
     }
     if cli.out.as_deref().is_some_and(is_file) {
-        return Err("多个输入时 `-o` 要给目录，不能共用一个输出文件".to_string());
+        return Err(
+            "With multiple inputs, `-o` must name a directory, not a shared output file"
+                .to_string(),
+        );
     }
     let mut seen = BTreeSet::new();
     for input in &cli.inputs {
         let path = destination(input, cli.out.as_deref(), ext);
-        let absolute = std::path::absolute(&path)
-            .map_err(|e| format!("无法解析输出路径 {}：{e}", path.display()))?;
+        let absolute = std::path::absolute(&path).map_err(|e| {
+            format!("Cannot resolve output path {}: {e}", path.display())
+        })?;
         if !seen.insert(output_identity(&absolute, &mut BTreeSet::new())) {
-            return Err(format!("多个输入的输出路径重复：{}", path.display()));
+            return Err(format!(
+                "Multiple inputs share the same output path: {}",
+                path.display()
+            ));
         }
     }
     Ok(())

@@ -158,7 +158,7 @@ fn a_value_that_is_not_one_of_the_four_is_named() {
         .collect::<Vec<_>>()
         .join("\n");
     assert!(
-        msg.contains("tips=on") || msg.contains("不认识"),
+        msg.contains("tips=on") || msg.contains("Unknown"),
         "`on draw` 是 TikZ 的两个词，这里收不住：{msg}"
     );
 }

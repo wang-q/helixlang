@@ -66,7 +66,7 @@ fn the_pen_keys_have_no_stroke_to_land_on() {
         for src in lines(key) {
             let said = message(&src);
             let name = key.split('=').next().unwrap();
-            assert!(said.contains("没有笔画"), "`{src}` 该说这一句：{said}");
+            assert!(said.contains("has no stroke"), "`{src}` 该说这一句：{said}");
             assert!(said.contains(name), "要指到是哪个键：{said}");
         }
     }
@@ -94,7 +94,7 @@ fn the_face_keys_have_no_border_to_cover() {
     for key in ["fill=accent", "fillrule=evenodd", "pattern=dots"] {
         for src in lines(key) {
             let said = message(&src);
-            assert!(said.contains("没有面"), "`{src}` 该说这一句：{said}");
+            assert!(said.contains("has no face"), "`{src}` 该说这一句：{said}");
         }
     }
     let said = message("text (0, 0) \"x\" fill=accent..text shadeangle=30;");
@@ -110,7 +110,7 @@ fn the_face_keys_have_no_border_to_cover() {
 fn the_tip_keys_have_no_path_to_sit_on() {
     for src in lines("tips=never") {
         let said = message(&src);
-        assert!(said.contains("没有路径"), "`{src}` 该说这一句：{said}");
+        assert!(said.contains("has no path"), "`{src}` 该说这一句：{said}");
         assert!(said.contains("tips"), "{said}");
     }
 }
@@ -149,7 +149,7 @@ fn a_key_that_complains_about_its_value_is_not_named_twice() {
 fn a_pen_key_from_a_style_is_named_too() {
     let src = "style edge = width=3 dash=dashed;\ntext (0, 0) \"x\" style=edge;\n";
     let said = message(src);
-    assert!(said.contains("没有笔画"), "{said}");
+    assert!(said.contains("has no stroke"), "{said}");
     assert!(said.contains("`width`"), "{said}");
 }
 
@@ -158,14 +158,17 @@ fn a_pen_key_from_a_style_is_named_too() {
 fn the_one_end_word_a_line_of_type_answers() {
     assert_eq!(ok("text (0, 0) \"x\" arrow=none;").items.len(), 1);
     let said = message("text (0, 0) \"x\" arrow=end;");
-    assert!(said.contains("没有端点"), "{said}");
+    assert!(said.contains("has no endpoints to draw an arrow"), "{said}");
 }
 
 #[test]
 fn words_require_a_colour_instead_of_none() {
     for src in lines("color=none") {
         let said = message(&src);
-        assert!(said.contains("`color=none` 没有意思"), "{src}: {said}");
+        assert!(
+            said.contains("`color=none` makes no sense"),
+            "{src}: {said}"
+        );
     }
 }
 
@@ -176,7 +179,7 @@ fn bg_belongs_to_a_line_of_type_not_a_row() {
     assert!(matches!(fig.items[0], Item::Rect { .. }), "{:?}", fig.items);
     assert!(matches!(fig.items[1], Item::Text { .. }), "{:?}", fig.items);
     let said = message("row (0, 0) bg=bg { \"x\"; }");
-    assert!(said.contains("不能用在这条语句上"), "{said}");
+    assert!(said.contains("cannot be used on this statement"), "{said}");
 }
 
 /// 一条真实的图：三条语句各写一句，墨与底色照旧。

@@ -102,11 +102,17 @@ mod tests {
     fn every_listed_name_resolves_and_none_of_them_repeat() {
         let mut seen = std::collections::HashSet::new();
         for name in NAMES {
-            assert!(seen.insert(name), "`{name}` 在 NAMES 里出现了两次");
+            assert!(seen.insert(name), "`{name}` appears twice in NAMES");
             if name == "none" {
-                assert!(get(name).is_none(), "`none` 是\"不画\"，不该有颜色");
+                assert!(
+                    get(name).is_none(),
+                    "`none` means \"draw nothing\" and must not have a color"
+                );
             } else {
-                assert!(get(name).is_some(), "`{name}` 列在 NAMES 里，get 却不认");
+                assert!(
+                    get(name).is_some(),
+                    "`{name}` is listed in NAMES but `get` does not resolve it"
+                );
             }
         }
     }

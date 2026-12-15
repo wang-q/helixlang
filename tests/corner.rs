@@ -153,14 +153,14 @@ fn a_corner_too_big_for_its_segment_is_reported() {
         "要指出这一段的两个顶点：{message}"
     );
     assert!(message.contains("(60, 20)"), "{message}");
-    assert!(message.contains("长 20"), "{message}");
+    assert!(message.contains("has length 20"), "{message}");
     assert!(message.contains("30"), "两端各切 15，一共 30：{message}");
 }
 
 #[test]
 fn a_negative_corner_is_refused() {
     let message = err("line (0,0) (100,0) (100,60) corner=-4 stroke=text;");
-    assert!(message.contains("负数"), "{message}");
+    assert!(message.contains("cannot be negative"), "{message}");
 }
 
 /// The three drawable `rounded corners` figures on manual page 158. That
@@ -302,14 +302,14 @@ fn two_numbers_in_brackets_are_two_corners() {
 #[test]
 fn a_list_must_have_one_number_per_corner() {
     let message = err("line (0,0) (100,0) (100,60) corner=(4, 6) stroke=text;");
-    assert!(message.contains("2 个数"), "{message}");
-    assert!(message.contains("1 个角"), "开口两端不是角：{message}");
+    assert!(message.contains("got 2 numbers"), "{message}");
+    assert!(message.contains("1 corners"), "开口两端不是角：{message}");
 
     let message =
         err("line (0,0) (100,0) (100,60) (0,60) close corner=(4, 6, 8) stroke=text;");
-    assert!(message.contains("3 个数"), "{message}");
+    assert!(message.contains("got 3 numbers"), "{message}");
     assert!(
-        message.contains("4 个角"),
+        message.contains("4 corners"),
         "闭合的线每个顶点都是角：{message}"
     );
 }
@@ -319,8 +319,8 @@ fn a_negative_number_in_a_list_is_blamed_by_its_place() {
     let message = err(
         "line (0,0) (100,0) (100,60) (0,60) close corner=(4, -6, 8, 8) stroke=text;",
     );
-    assert!(message.contains("第 2 个数"), "{message}");
-    assert!(message.contains("负数"), "{message}");
+    assert!(message.contains("The number 2 of `corner=`"), "{message}");
+    assert!(message.contains("cannot be negative"), "{message}");
 }
 
 /// A box has four corners that are one number by construction, so a list is
@@ -328,7 +328,7 @@ fn a_negative_number_in_a_list_is_blamed_by_its_place() {
 #[test]
 fn a_box_takes_one_number_only() {
     let message = err("rect (0,0) (100,60) corner=(8, 8, 0, 0) stroke=text;");
-    assert!(message.contains("闭合的四点 `line`"), "{message}");
+    assert!(message.contains("The four corners of `rect`"), "{message}");
 }
 
 /// Zero is the sharp corner, and it is what an unwritten key means — the simple

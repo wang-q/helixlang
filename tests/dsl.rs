@@ -103,7 +103,7 @@ fn a_group_may_take_its_origin_from_a_chain_written_below_it() {
 #[test]
 fn a_cycle_of_points_is_reported_instead_of_looping() {
     let message = err("point (b) name=a;\npoint (a) name=b;");
-    assert!(message.contains("没有叫"), "{message}");
+    assert!(message.contains("No point named"), "{message}");
 }
 
 #[test]
@@ -257,18 +257,18 @@ fn centres_counts_between_the_two_lines() {
     assert_eq!(style.core, None);
     // 中心距不比线宽大就没有芯：报错，并说出减剩多少。
     let message = err("line (0,0) (10,0) stroke=text width=4 double=bg centers=3;");
-    assert!(message.contains("要比线宽 4 大"), "{message}");
+    assert!(message.contains("must exceed the line width"), "{message}");
     let message = err("line (0,0) (10,0) stroke=text width=4 double=bg centers=4;");
     assert!(
-        message.contains("要比线宽 4 大"),
+        message.contains("must exceed the line width"),
         "等于线宽时芯厚为零：{message}"
     );
     // 两个说法同时出现是矛盾，不是后写的赢。
     let message =
         err("line (0,0) (10,0) stroke=text width=2 double=bg core=6 centers=6;");
-    assert!(message.contains("写一个就够了"), "{message}");
+    assert!(message.contains("write only one"), "{message}");
     let message = err("line (0,0) (10,0) stroke=text width=2 centers=6;");
-    assert!(message.contains("要有 `double=`"), "{message}");
+    assert!(message.contains("requires `double=`"), "{message}");
 }
 
 #[test]
@@ -348,7 +348,10 @@ fn a_named_ink_can_carry_its_opacity() {
 #[test]
 fn an_opacity_that_is_not_a_number_is_reported() {
     let message = err("line (0,0) (10,0) stroke=gap@1.2.3;");
-    assert!(message.contains("不透明度"), "{message}");
+    assert!(
+        message.contains("must be an opacity between 0 and 1"),
+        "{message}"
+    );
 }
 
 #[test]
@@ -386,13 +389,13 @@ fn the_box_does_not_accept_colour_or_size_commands() {
     let message = err("math (0, 0) \"\\Huge x\";");
     assert!(message.contains("\\Huge"), "{message}");
     let message = err("math (0, 0) \"a \\\\ b\";");
-    assert!(message.contains("换行"), "{message}");
+    assert!(message.contains("cannot contain line breaks"), "{message}");
 }
 
 #[test]
 fn a_bad_formula_points_at_the_statement() {
     let message = err("math (0, 0) \"\\frac{1}\";");
-    assert!(message.contains("公式"), "{message}");
+    assert!(message.contains("Formula typesetting failed"), "{message}");
 }
 
 #[test]
@@ -532,13 +535,13 @@ fn a_real_key_in_the_wrong_statement_is_not_a_typo() {
     let diags =
         helixlang::compile("line (0, 0) (10, 10) color=accent;").expect_err("color");
     let msg = &diags[0].msg;
-    assert!(msg.contains("不能用在这条语句上"), "{msg}");
-    assert!(!msg.contains("是不是"), "{msg}");
+    assert!(msg.contains("cannot be used on this statement"), "{msg}");
+    assert!(!msg.contains("did you mean"), "{msg}");
 
     let diags =
         helixlang::compile("line (0, 0) (10, 10) strok=accent;").expect_err("typo");
     let msg = &diags[0].msg;
-    assert!(msg.contains("是不是 `stroke`"), "{msg}");
+    assert!(msg.contains("did you mean `stroke`"), "{msg}");
 }
 
 #[test]
@@ -569,9 +572,12 @@ fn every_accepted_key_is_a_real_key_not_a_typo() {
     ] {
         let src = format!("line (0, 0) (10, 10) {key}=1;");
         let msg = err(&src);
-        assert!(msg.contains("不能用在这条语句上"), "{src} → {msg}");
-        assert!(!msg.contains("未知的键"), "{src} → {msg}");
-        assert!(!msg.contains("是不是"), "{src} → {msg}");
+        assert!(
+            msg.contains("cannot be used on this statement"),
+            "{src} → {msg}"
+        );
+        assert!(!msg.contains("Unknown key"), "{src} → {msg}");
+        assert!(!msg.contains("did you mean"), "{src} → {msg}");
     }
 }
 
@@ -579,9 +585,9 @@ fn every_accepted_key_is_a_real_key_not_a_typo() {
 fn a_typo_of_a_late_key_still_gets_its_neighbour() {
     // The keys added to the table must also work as suggestion targets.
     let msg = err("line (0, 0) (10, 10) textwidht=1;");
-    assert!(msg.contains("是不是 `textwidth`"), "{msg}");
+    assert!(msg.contains("did you mean `textwidth`?"), "{msg}");
     let msg = err("line (0, 0) (10, 10) shap=1;");
-    assert!(msg.contains("是不是 `shape`"), "{msg}");
+    assert!(msg.contains("did you mean `shape`"), "{msg}");
 }
 
 #[test]
@@ -678,9 +684,9 @@ fn a_wedge_needs_both_radii_in_order() {
 #[test]
 fn a_wedge_that_closes_on_itself_is_refused() {
     let msg = err("wedge center=(0, 0) inner=20 outer=40 from=0 to=360;");
-    assert!(msg.contains("整圈用两块拼"), "{msg}");
+    assert!(msg.contains("Combine two pieces for a full turn"), "{msg}");
     let msg = err("wedge center=(0, 0) inner=20 outer=40 from=90 to=90;");
-    assert!(msg.contains("整圈用两块拼"), "{msg}");
+    assert!(msg.contains("Combine two pieces for a full turn"), "{msg}");
 }
 
 /// One `A` cannot draw a full turn, let alone more: an arc whose ends coincide
@@ -689,13 +695,19 @@ fn a_wedge_that_closes_on_itself_is_refused() {
 #[test]
 fn an_arc_may_not_turn_a_full_circle_or_more() {
     for (src, want) in [
-        ("arc center=(0, 0) r=10 from=0 to=360;", "整圈"),
-        ("arc center=(0, 0) r=10 from=0 to=-360;", "整圈"),
-        ("arc center=(0, 0) r=10 from=0 to=450;", "不足一圈"),
-        ("arc center=(0, 0) r=10 from=0 to=-450;", "不足一圈"),
+        ("arc center=(0, 0) r=10 from=0 to=360;", "a full turn"),
+        ("arc center=(0, 0) r=10 from=0 to=-360;", "a full turn"),
+        (
+            "arc center=(0, 0) r=10 from=0 to=450;",
+            "less than a full turn",
+        ),
+        (
+            "arc center=(0, 0) r=10 from=0 to=-450;",
+            "less than a full turn",
+        ),
         (
             "wedge center=(0, 0) inner=20 outer=40 from=0 to=450;",
-            "不足一圈",
+            "less than a full turn",
         ),
     ] {
         let message = err(src);
@@ -769,7 +781,7 @@ fn an_unsplit_empty_layer_can_describe_a_blank_page() {
 #[test]
 fn a_layer_that_skips_a_number_is_refused() {
     let d = diags("line (0, 0) (1, 0);\nlayer 2;\ncircle (0, 0) r=1;");
-    assert!(d[0].msg.contains("一个一个加"), "{}", d[0]);
+    assert!(d[0].msg.contains("must increase by one"), "{}", d[0]);
     assert_eq!(d[0].line, 2, "报在 `layer` 这一句上");
 }
 
@@ -778,7 +790,7 @@ fn a_layer_that_skips_a_number_is_refused() {
 #[test]
 fn a_layer_inside_a_group_is_refused() {
     let d = diags("group at=(0, 0) {\nlayer 1;\nline (0, 0) (1, 0);\n};");
-    assert!(d[0].msg.contains("顶层"), "{}", d[0]);
+    assert!(d[0].msg.contains("only allowed at top level"), "{}", d[0]);
     assert_eq!(d[0].line, 2, "报在 `layer` 这一句上，不是在组那一句");
 }
 
@@ -787,7 +799,7 @@ fn a_layer_inside_a_group_is_refused() {
 #[test]
 fn an_empty_layer_is_refused() {
     let d = diags("line (0, 0) (1, 0);\nlayer 1;\nlayer 2;\ncircle (0, 0) r=1;");
-    assert!(d[0].msg.contains("没有任何图元"), "{}", d[0]);
+    assert!(d[0].msg.contains("has no items"), "{}", d[0]);
     assert_eq!(d[0].line, 3, "报在空的那一层之后的那句 `layer` 上");
 }
 
@@ -795,7 +807,7 @@ fn an_empty_layer_is_refused() {
 fn an_empty_final_layer_is_refused() {
     for tail in ["", "\npoint (2, 2) name=p;"] {
         let d = diags(&format!("line (0, 0) (1, 0);\nlayer 1;{tail}"));
-        assert!(d[0].msg.contains("没有任何图元"), "{}", d[0]);
+        assert!(d[0].msg.contains("has no items"), "{}", d[0]);
         assert_eq!(d[0].line, 2, "报在开启空层的语句上");
     }
 }
@@ -806,7 +818,7 @@ fn an_empty_final_layer_is_refused() {
 fn a_missing_point_name_is_reported_on_its_own_line() {
     let d = diags("line (0, 0) (1, 0);\nline (a) (1, 1) stroke=text;");
     assert_eq!(d[0].line, 2, "{}", d[0]);
-    assert!(d[0].msg.contains("没有叫 `a` 的点"), "{}", d[0]);
+    assert!(d[0].msg.contains("No point named `a`"), "{}", d[0]);
 }
 
 /// The column counts characters, one per character, however long the token it
@@ -1204,7 +1216,7 @@ fn a_format_is_chosen_not_guessed() {
     let clash = err("text (0, 0) 0.05 format=p decimals=2;");
     assert!(clash.contains("decimals"), "{clash}");
     let unknown = err("text (0, 0) 0.05 format=percent;");
-    assert!(unknown.contains("印法"), "{unknown}");
+    assert!(unknown.contains("No format named"), "{unknown}");
 }
 
 /// 一张表按概率加权相加出来的分数：四位够（`1/16` 是 `0.0625`），整整一格
@@ -1331,7 +1343,7 @@ fn numeric_format_places_have_limits_and_truncate() {
         ok(&format!("text (0,0) 1 {key}={limit};"));
         let message = err(&format!("text (0,0) 1 {key}={limit}.1;"));
         assert!(
-            message.contains(key) && message.contains("最多"),
+            message.contains(key) && message.contains("allows at most"),
             "{message}"
         );
     }
@@ -1392,11 +1404,11 @@ fn a_definition_keeps_the_lines_under_it_where_they_were() {
 #[test]
 fn a_definition_is_checked_when_it_is_written() {
     assert!(err("let a = $nope + 1;").contains("`nope`"));
-    assert!(err("let a = 1;\nlet a = 2;").contains("已经定过"));
-    assert!(err("let i = 1;").contains("保留名"));
-    assert!(err("let = 1;").contains("不是一个名字"));
-    assert!(err("let a = 1 / 0;").contains("除以 0"));
-    assert!(err("let a = 1 for -1;").contains("个数"));
+    assert!(err("let a = 1;\nlet a = 2;").contains("already defined earlier"));
+    assert!(err("let i = 1;").contains("is reserved"));
+    assert!(err("let = 1;").contains("is not a name"));
+    assert!(err("let a = 1 / 0;").contains("Division by zero"));
+    assert!(err("let a = 1 for -1;").contains("number of copies"));
 }
 
 /// 算式里只能有一个数：一串值要靠 `$i` 一份一份拿，不能整个进算式。
@@ -1408,7 +1420,7 @@ fn an_expression_takes_one_number_and_not_a_column() {
         Ok(_) => panic!("应该报错"),
         Err(diags) => diags.iter().map(|d| d.to_string()).collect::<String>(),
     };
-    assert!(msg.contains("一串值"), "{msg}");
+    assert!(msg.contains("is a run"), "{msg}");
 }
 
 /// The flat colour a shape was filled with. A shade has two ends and no single
@@ -1504,7 +1516,7 @@ fn a_pick_can_be_an_arm_of_a_pick() {
 #[test]
 fn a_pick_says_how_many_things_it_needs() {
     let message = err("rect (0, 0) (10, 10) fill=pick( 1, accent );");
-    assert!(message.contains("三样"), "{message}");
+    assert!(message.contains("takes three things"), "{message}");
     // 字符串里那个词还是字：`"pick( … )"` 不会被当成取一。
     let fig = ok("text (0, 0) \"pick( 1, accent )\" size=12 color=text;");
     let Item::Text { text, .. } = &fig.items[0] else {
@@ -1640,10 +1652,10 @@ fn a_mix_takes_its_amount_from_the_bag() {
 #[test]
 fn a_mix_says_which_ink_it_cannot_read() {
     let message = err("rect (0, 0) (10, 10) fill=mix( bg, acent, 0.5 );");
-    assert!(message.contains("乙色"), "{message}");
+    assert!(message.contains("second color"), "{message}");
     assert!(message.contains("accent"), "{message}");
     let message = err("rect (0, 0) (10, 10) fill=mix( bg, accent );");
-    assert!(message.contains("三个"), "{message}");
+    assert!(message.contains("`mix` takes three"), "{message}");
 }
 
 /// 零号字就是不画：`net` 用 `width()` 量出名字比条宽，把字号乘成 0。
@@ -1746,7 +1758,10 @@ fn an_orthogonal_operand_is_one_coordinate_not_a_nested_chain() {
 fn a_text_or_math_position_refuses_a_relative_step() {
     for source in ["text +(10, 10) \"hi\";", "math ++(10, 10) \"x\";"] {
         let message = err(source);
-        assert!(message.contains("`++` 与 `+`"), "{source}: {message}");
+        assert!(
+            message.contains("`++` and `+` measure from the previous point"),
+            "{source}: {message}"
+        );
     }
 }
 
@@ -1800,10 +1815,13 @@ fn a_turned_shape_turns_its_anchors() {
 
 #[test]
 fn a_shape_has_anchors_but_no_length_to_walk() {
-    assert!(err("rect (0,0) (10,10) name=b; line (b, 0.5) (0,0);").contains("只有方位"));
-    assert!(err("point (0,0) name=p; line (p.west) (0,0);").contains("是一个点"));
+    assert!(
+        err("rect (0,0) (10,10) name=b; line (b, 0.5) (0,0);")
+            .contains("has anchors but no endpoints or path parameter")
+    );
+    assert!(err("point (0,0) name=p; line (p.west) (0,0);").contains("is a point"));
     let message = err("rect (0,0) (10,10) name=b; line (b.middle) (0,0);");
-    assert!(message.contains("方位有"), "{message}");
+    assert!(message.contains("available anchors are"), "{message}");
     assert!(message.contains("north"), "要给出方位表：{message}");
 }
 
@@ -1811,8 +1829,8 @@ fn a_shape_has_anchors_but_no_length_to_walk() {
 #[test]
 fn a_name_belongs_to_one_place() {
     let message = err("point (0,0) name=b; rect (0, 0) (10, 10) name=b;");
-    assert!(message.contains("已经有主"), "{message}");
-    assert!(message.contains("第 1 行"), "{message}");
+    assert!(message.contains("is already taken"), "{message}");
+    assert!(message.contains("on line 1"), "{message}");
 }
 
 fn line_points(src: &str) -> Vec<P> {
@@ -1894,13 +1912,16 @@ fn a_curve_measures_from_its_two_ends_not_from_the_last_point() {
 #[test]
 fn a_step_needs_a_point_in_front_of_it() {
     let message = err("line ++(10, 0) (20, 0);");
-    assert!(message.contains("前一个点"), "{message}");
+    assert!(message.contains("previous point"), "{message}");
 
     let message = err("circle ++(10, 0) r=5;");
-    assert!(message.contains("只写在"), "{message}");
+    assert!(
+        message.contains("allowed only at coordinate positions"),
+        "{message}"
+    );
 
     let message = err("point (0, 0) name=p;\nline (0, 0) ++(p);");
-    assert!(message.contains("一对数"), "{message}");
+    assert!(message.contains("pair of numbers"), "{message}");
 }
 
 /// `(turn -45: 60)`：转的是**刚走过那一截**的朝向，不是纸上的横轴。手册那张
@@ -1944,18 +1965,21 @@ fn a_turn_turns_with_the_group_around_it() {
 #[test]
 fn a_turn_needs_a_segment_behind_it() {
     let message = err("line (0, 0) (turn 0: 60);");
-    assert!(message.contains("两个点"), "{message}");
+    assert!(message.contains("needs two preceding points"), "{message}");
 
     let message = err("line (0, 0) (0, 0) (turn 0: 60);");
-    assert!(message.contains("同一个点"), "{message}");
+    assert!(message.contains("same point"), "{message}");
 
     let message = err("circle (turn 0: 5) r=3;");
-    assert!(message.contains("只写在"), "{message}");
+    assert!(
+        message.contains("allowed only at coordinate positions"),
+        "{message}"
+    );
 
     // `curve` 的控制点收 `turn`（`tests/turn.rs`）：这一句错在它前面没有一笔，
     // 不在它写错了位置。
     let message = err("curve (0, 0) (10, 10) (20, 20) (turn 0: 5);");
-    assert!(message.contains("上一条语句"), "{message}");
+    assert!(message.contains("previous statement"), "{message}");
 }
 
 /// 一个只装得进 `f64` 的数，坐标里没有它：`f32` 的顶点会是 `inf`，写出端照着印。
@@ -1970,7 +1994,7 @@ fn a_number_too_large_for_the_drawing_is_reported() {
 #[test]
 fn a_font_size_has_to_be_positive() {
     let message = err("rect (0, 0) (10, 10) text=\"x\" font=-5;");
-    assert!(message.contains("正数"), "{message}");
+    assert!(message.contains("positive number"), "{message}");
 }
 
 // Padding counts digits, and repeated format keys keep their first value.
@@ -2108,11 +2132,14 @@ fn unused_strings_coordinates_and_circle_radii_are_errors() {
 fn explicit_circle_radii_must_be_positive() {
     for radius in ["0", "-2"] {
         let message = err(&format!("circle (0,0) r={radius};"));
-        assert!(message.contains("`r=` 要一个正数"), "{message}");
+        assert!(
+            message.contains("`circle` `r=` requires a positive number"),
+            "{message}"
+        );
     }
     let message = err("point (0,0) name=c; circle (0,0) through=c;");
     assert!(
-        message.contains("`through=` 必须离圆心有正距离"),
+        message.contains("`through=` must be at a positive distance from the center"),
         "{message}"
     );
 }
@@ -2132,14 +2159,17 @@ fn direct_decimal_literals_require_an_integer_part() {
 fn folded_coordinates_reject_overflow_hidden_by_comparison_or_min() {
     let huge = "300000000000000000000000000000000000000";
     for expression in [format!("{huge} * 2 > 0"), format!("min({huge} * 2, 1)")] {
-        assert!(err(&format!("point ($( {expression} ),0) name=p;")).contains("有限"));
+        assert!(err(&format!("point ($( {expression} ),0) name=p;")).contains("finite"));
     }
 }
 
 #[test]
 fn logical_operators_evaluate_both_sides() {
     for expression in ["0 && (1 / 0)", "1 || (1 / 0)"] {
-        assert!(err(&format!("point ($( {expression} ),0) name=p;")).contains("除以 0"));
+        assert!(
+            err(&format!("point ($( {expression} ),0) name=p;"))
+                .contains("Division by zero")
+        );
     }
 }
 
@@ -2149,7 +2179,7 @@ fn pick_checks_bindings_before_evaluating_only_the_selected_arm() {
     ok("rect (0,0) (10,10) fill=pick(0, mix(bg,accent,$(1/0)), accent);");
     assert!(
         err("rect (0,0) (10,10) fill=pick(0, accent, mix(bg,accent,$(1/0)));")
-            .contains("除以 0")
+            .contains("Division by zero")
     );
     for source in [
         "rect (0,0) (10,10) fill=pick(1, accent, $missing);",
@@ -2207,7 +2237,7 @@ fn copy_index_fields_are_rejected_in_all_numeric_contexts() {
         "point ($( $i:field ),0) name=p;",
         "point ($i:field,0) name=p;",
     ] {
-        assert!(err(source).contains("不是一个记录"), "{source}");
+        assert!(err(source).contains("not a record"), "{source}");
     }
     ok("let values = $i for 2; circle ($values,0) r=1;");
     ok("point ($( $i ),0) name=p;");
@@ -2265,7 +2295,7 @@ fn sort_rejects_fields_on_non_record_runs() {
         let diagnostics =
             helixlang::compile_with("let ordered = sort($values, field);", &vars)
                 .unwrap_err();
-        assert!(diagnostics.iter().any(|d| d.msg.contains("记录列")));
+        assert!(diagnostics.iter().any(|d| d.msg.contains("run of records")));
         assert!(helixlang::compile_with("let ordered = sort($values);", &vars).is_ok());
     }
 }
@@ -2285,7 +2315,9 @@ fn record_operations_validate_field_names_before_reading_rows() {
             ] {
                 let diagnostics = helixlang::compile_with(&source, &vars).unwrap_err();
                 assert!(
-                    diagnostics.iter().any(|d| d.msg.contains("字段名")),
+                    diagnostics
+                        .iter()
+                        .any(|d| d.msg.contains("is not a field name")),
                     "{source}: {diagnostics:?}"
                 );
             }
@@ -2310,7 +2342,11 @@ fn record_operations_validate_field_names_before_reading_rows() {
             &vars,
         )
         .unwrap_err();
-        assert!(diagnostics.iter().any(|d| d.msg.contains("字段名")));
+        assert!(
+            diagnostics
+                .iter()
+                .any(|d| d.msg.contains("is not a field name"))
+        );
     }
     let row: Record = [
         ("位置".into(), Var::Num(1.0)),
@@ -2404,7 +2440,7 @@ fn nonfinite_caller_values_are_not_silently_replaced_by_zero() {
             let vars: Vars = [("value".into(), bad)].into_iter().collect();
             let diagnostics = helixlang::compile_with(source, &vars).unwrap_err();
             assert!(
-                diagnostics.iter().any(|d| d.msg.contains("有限")),
+                diagnostics.iter().any(|d| d.msg.contains("finite")),
                 "{source}: {diagnostics:?}"
             );
             assert!(helixlang::compile_with("circle (0,0) r=1;", &vars).is_ok());
@@ -2484,7 +2520,7 @@ fn run_operations_reject_nonfinite_numeric_inputs_before_returning_results() {
         ] {
             let diagnostics = helixlang::compile_with(source, &vars).unwrap_err();
             assert!(
-                diagnostics.iter().any(|d| d.msg.contains("有限")),
+                diagnostics.iter().any(|d| d.msg.contains("finite")),
                 "{source}: {diagnostics:?}"
             );
         }
@@ -2521,7 +2557,8 @@ fn keyed_lookup_distinguishes_wrong_key_types_and_preserves_first_match() {
         assert!(
             diagnostics
                 .iter()
-                .any(|d| d.msg.contains("第 1 行") && d.msg.contains("词")),
+                .any(|d| d.msg.contains("Row 1 has a `key`")
+                    && d.msg.contains("not a word")),
             "{diagnostics:?}"
         );
     }
@@ -2605,7 +2642,7 @@ fn a_run_definition_cannot_hide_one_iteration_overflow_inside_min() {
         "let values = min(100000000000000000000000000000000000000 * $i * $i, 1) for 3;";
     let diagnostics = helixlang::compile(source).expect_err("某次迭代溢出必须拒绝整列");
     assert!(
-        diagnostics.iter().any(|diag| diag.msg.contains("有限")),
+        diagnostics.iter().any(|diag| diag.msg.contains("finite")),
         "{diagnostics:?}"
     );
 }

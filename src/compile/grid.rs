@@ -47,9 +47,9 @@ impl Compiler {
         ] {
             while let Some(k) = keys.take(name) {
                 let msg = if name == "fillrule" {
-                    "`grid` 是一组开放线段，没有可按 `fillrule=` 计数的面"
+                    "`grid` is a set of open segments, with no face for `fillrule=` to count"
                 } else {
-                    "`grid` 是一组线，没有可填的面；要底色另写一条 `rect`"
+                    "`grid` is a set of lines and has no face to fill; draw a separate `rect` for a background"
                 };
                 self.diags.push(Diag {
                     line: k.line,
@@ -62,7 +62,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`grid` 是一组线，没有单一的路径名可用".into(),
+                msg: "`grid` is a set of lines and has no single path to name".into(),
             });
         }
         let phase = self.grid_phase(&mut keys);
@@ -91,7 +91,7 @@ impl Compiler {
                 line,
                 col: 1,
                 msg: format!(
-                    "`grid` 的 `step=` 不能是负数，这里 {}；要让一向不画就写 0",
+                    "`grid` `step=` cannot be negative; got {}; write 0 to skip a direction",
                     step.0.min(step.1)
                 ),
             });
@@ -101,7 +101,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`grid` 的 `step=` 两向都是 0，没有线可画".into(),
+                msg: "Both directions of `grid` `step=` are 0, so there are no lines to draw".into(),
             });
             return;
         }
@@ -109,7 +109,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`grid` 的两个角点在 x 和 y 上都要有跨度，否则没有网格可画".into(),
+                msg: "The two corners of `grid` must span both x and y, or there is no grid to draw".into(),
             });
             return;
         }
@@ -170,8 +170,7 @@ impl Compiler {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "`phase={word}` 不认识；有两个：`origin`（连上原点，与 TikZ 一样）\
-                             与 `corner`（贴着两个角的最小值）"
+                            "Unknown `phase={word}`; there are two: `origin` (tied to the origin, as in TikZ) and `corner` (tied to the minimum corner)"
                         ),
                     });
                     Phase::Origin
@@ -181,7 +180,7 @@ impl Compiler {
                 self.diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`phase=` 要一个词：`origin` 或 `corner`".to_string(),
+                    msg: "`phase=` requires one word: `origin` or `corner`".to_string(),
                 });
                 Phase::Origin
             }
@@ -221,8 +220,7 @@ impl Compiler {
                 line,
                 col: 1,
                 msg: format!(
-                    "`grid` 的 `step=` 太大：{axis} 向从 {lo} 到 {hi} 只落得下 {} 条线，\
-                     不成网格；把 `step=` 调小，或者让框多跨一格",
+                    "`grid` `step=` is too large: the {axis} direction from {lo} to {hi} fits only {} lines, which is not a grid; reduce `step=` or widen the box by one step",
                     count.max(0.0)
                 ),
             });
@@ -233,7 +231,7 @@ impl Compiler {
                 line,
                 col: 1,
                 msg: format!(
-                    "`grid` 太密：{axis} 向会有 {count} 条线，上限是 {GRID_MAX}；把 `step=` 调大"
+                    "`grid` is too dense: the {axis} direction would have {count} lines, above the limit of {GRID_MAX}; increase `step=`"
                 ),
             });
             return None;

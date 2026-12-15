@@ -204,7 +204,7 @@ fn pad_grows_the_frame_and_a_negative_pad_shrinks_it() {
 
     let message =
         err("rect (0, 0) (100, 50) name=a;\nrect fit (a) pad=-30 stroke=text;");
-    assert!(message.contains("收反了"), "{message}");
+    assert!(message.contains("shrinks the box inside out"), "{message}");
 }
 
 /// A `fit` item that is a coordinate is just a point, so a frame can hold a
@@ -251,13 +251,13 @@ fn a_scaled_group_does_not_double_the_pad() {
 fn a_box_cannot_be_sized_and_fitted_at_the_same_time() {
     let message =
         err("rect (0, 0) size=(10, 10) fit (w) stroke=text;\npoint (0, 0) name=w;");
-    assert!(message.contains("只能写一个"), "{message}");
+    assert!(message.contains("cannot both be written"), "{message}");
 
     let message = err("rect fit (w) anchor=west stroke=text;\npoint (0, 0) name=w;");
-    assert!(message.contains("自己摆"), "{message}");
+    assert!(message.contains("places itself"), "{message}");
 
     let message = err("rect (0, 0) (10, 10) size=(4, 4) stroke=text;");
-    assert!(message.contains("只给一个点"), "{message}");
+    assert!(message.contains("takes exactly one point"), "{message}");
 }
 
 /// A name is not a frame: a path has no outline to wrap, and saying so beats
@@ -266,7 +266,7 @@ fn a_box_cannot_be_sized_and_fitted_at_the_same_time() {
 fn a_line_is_not_something_a_frame_can_wrap() {
     let message =
         err("line (0, 0) (40, 40) name=l stroke=text;\nrect fit (l) stroke=text;");
-    assert!(message.contains("是一条线"), "{message}");
+    assert!(message.contains("is a path with no outer box"), "{message}");
 }
 
 /// A size may come from a style, and the name has to be measured with it: the

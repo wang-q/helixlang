@@ -149,7 +149,7 @@ fn the_four_lines_of_the_manual() {
 fn a_pattern_of_three_parts_is_refused() {
     let d = diags("line (0, 0) (100, 0) dash=(20, 10, 4, 10) dashexpand;");
     assert!(
-        d[0].msg.contains("一段画、一段空"),
+        d[0].msg.contains("one drawn and one blank segment"),
         "说的是图案的段数：{}",
         d[0].msg
     );
@@ -160,7 +160,7 @@ fn a_pattern_of_three_parts_is_refused() {
 fn the_key_without_a_pattern_is_refused() {
     let d = diags("line (0, 0) (100, 0) dashexpand;");
     assert!(
-        d[0].msg.contains("与 `dash=` 一起写"),
+        d[0].msg.contains("requires `dash=`"),
         "说的是缺 dash=：{}",
         d[0].msg
     );
@@ -170,5 +170,9 @@ fn the_key_without_a_pattern_is_refused() {
 #[test]
 fn a_value_on_the_flag_is_refused() {
     let d = diags("line (0, 0) (100, 0) dash=20,10 dashexpand=on;");
-    assert!(d[0].msg.contains("裸标志"), "说的是裸标志：{}", d[0].msg);
+    assert!(
+        d[0].msg.contains("is a bare flag"),
+        "说的是裸标志：{}",
+        d[0].msg
+    );
 }

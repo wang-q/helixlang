@@ -98,7 +98,7 @@ fn compile_stmts(
         compiler.diags.push(Diag {
             line,
             col: 1,
-            msg: format!("第 {} 层没有任何图元", compiler.layer),
+            msg: format!("Layer {} has no items", compiler.layer),
         });
     }
     if compiler.diags.is_empty()
@@ -110,7 +110,7 @@ fn compile_stmts(
         compiler.diags.push(Diag {
             line: stmts.last().map(Stmt::line).unwrap_or(1),
             col: 1,
-            msg: "图元几何、绘制边界或弧长计算超出有限数值范围".into(),
+            msg: "Item geometry, drawing bounds, or arc length exceeds the finite numeric range".into(),
         });
     }
     let bounds = compiler.frame_bounds(font);
@@ -118,7 +118,7 @@ fn compile_stmts(
         compiler.diags.push(Diag {
             line: stmts.last().map(Stmt::line).unwrap_or(1),
             col: 1,
-            msg: "图的包围盒坐标或宽高超出有限数值范围".into(),
+            msg: "The figure bounding box coordinates, width, or height exceed the finite numeric range".into(),
         });
     }
     if !compiler.diags.is_empty() {
@@ -214,13 +214,13 @@ fn kind_word(word: &str) -> Option<ShapeKind> {
 /// The words a diagnostic calls a border by.
 fn shape_word(kind: ShapeKind) -> &'static str {
     match kind {
-        ShapeKind::Box => "盒子",
-        ShapeKind::Circle => "圆",
-        ShapeKind::Ellipse => "椭圆",
-        ShapeKind::Diamond => "菱形",
-        ShapeKind::Triangle => "三角形",
-        ShapeKind::Dart => "飞镖",
-        ShapeKind::Trapezium => "梯形",
+        ShapeKind::Box => "box",
+        ShapeKind::Circle => "circle",
+        ShapeKind::Ellipse => "ellipse",
+        ShapeKind::Diamond => "diamond",
+        ShapeKind::Triangle => "triangle",
+        ShapeKind::Dart => "dart",
+        ShapeKind::Trapezium => "trapezium",
     }
 }
 
@@ -483,7 +483,7 @@ impl Compiler {
                         line: stmt.line(),
                         col: 1,
                         msg: format!(
-                            "`{INK}` 是留给「到这一句为止的框」的名字（§2.4）：换一个"
+                            "`{INK}` is reserved for the box up to here (§2.4): choose another name"
                         ),
                     });
                 }
@@ -492,7 +492,7 @@ impl Compiler {
                         line: stmt.line(),
                         col: 1,
                         msg: format!(
-                            "路径名 `{name}` 已经有主：第 {first_line} 行的路径用过它"
+                            "Path name `{name}` is already taken by a path on line {first_line}"
                         ),
                     });
                 } else {
@@ -514,7 +514,7 @@ impl Compiler {
                         line: stmt.line(),
                         col: 1,
                         msg: format!(
-                            "`{INK}` 是留给「到这一句为止的框」的名字（§2.4）：换一个"
+                            "`{INK}` is reserved for the box up to here (§2.4): choose another name"
                         ),
                     });
                 }
@@ -523,7 +523,7 @@ impl Compiler {
                         line: stmt.line(),
                         col: 1,
                         msg: format!(
-                            "名字 `{name}` 已经有主：第 {line} 行的 `{first}` 用了它"
+                            "Name `{name}` is already taken by `{first}` on line {line}"
                         ),
                     }),
                     None => {
@@ -923,8 +923,7 @@ impl Compiler {
                 self.diags.push(Diag {
                     line: key.line,
                     col: key.col,
-                    msg: "`clip=` 要一个名字：`group clip=洞 { … }`，`洞` 是一个起了名字的\
-                          形状或路径"
+                    msg: "`clip=` requires a name: `group clip=hole { … }`, where `hole` is a named shape or path"
                         .to_string(),
                 });
                 return None;
@@ -950,8 +949,7 @@ impl Compiler {
                 line,
                 col: 1,
                 msg: format!(
-                    "组里没有能围的东西：`{name}` 的包围盒是空的（不 `dot` 的 `point` 与\
-                     没画出来的 `meet` 都不占地方）"
+                    "Nothing in the group has an extent: the bounding box of `{name}` is empty (a `point` without `dot` and a `meet` that draws nothing take no space)"
                 ),
             });
             return;
@@ -994,7 +992,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`clip` 只能在顶层用：组里要裁，写 `group clip=名字 { … }`"
+                msg: "`clip` is only allowed at top level: to clip inside a group, write `group clip=name { … }`"
                     .to_string(),
             });
             return;
@@ -1004,8 +1002,7 @@ impl Compiler {
                 line,
                 col: 1,
                 msg:
-                    "`layer` 之后不能再写 `clip`：裁切罩的是整幅画剩下的部分，图层会把它\
-                      切成几摞"
+                    "`clip` cannot be written after `layer`: a clip masks the rest of the whole picture, and layers would cut it into stacks"
                         .to_string(),
             });
             return;
@@ -1063,7 +1060,7 @@ impl Compiler {
                             line: at_line,
                             col,
                             msg:
-                                "`name=` 后面要一个标识：组的名字只用来写 `(名字.方位)`"
+                                "`name=` requires an identifier: the group name is only used to write `(name.anchor)`"
                                     .into(),
                         });
                         None
@@ -1078,7 +1075,7 @@ impl Compiler {
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: "`scale=` 的绝对值不能小于 0.000001：太接近零时，组内坐标无法稳定换算".into(),
+                        msg: "The absolute value of `scale=` cannot be less than 0.000001: too close to zero makes coordinates in the group unstable to map".into(),
                     });
                     return;
                 }
@@ -1096,7 +1093,7 @@ impl Compiler {
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: "`group` 组合后的缩放下溢为零，无法换算组内坐标".into(),
+                        msg: "The combined scale of `group` underflows to zero, so coordinates in the group cannot be mapped".into(),
                     });
                     return;
                 }
@@ -1104,7 +1101,7 @@ impl Compiler {
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: "`group` 组合后的变换超出有限数值范围".into(),
+                        msg: "The combined transform of `group` exceeds the finite numeric range".into(),
                     });
                     return;
                 }
@@ -1168,8 +1165,7 @@ impl Compiler {
                         line,
                         col: 1,
                         msg:
-                            "`point` 写了 `dot`，这一句却一种墨也没有：`stroke=none` / \
-                              `fill=none` 拿掉的就是那颗点"
+                            "`point` asked for `dot` but this statement has no ink: `stroke=none` / `fill=none` remove that dot"
                                 .into(),
                     });
                 }
@@ -1200,7 +1196,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`layer` 只能在顶层用：group 里的图元跟着外面那一层走".to_string(),
+                msg: "`layer` is only allowed at top level: items inside a group belong to the surrounding layer".to_string(),
             });
             return;
         }
@@ -1212,8 +1208,7 @@ impl Compiler {
                 line,
                 col: 1,
                 msg:
-                    "`clip` 之后不能再写 `layer`：裁切罩的是整幅画剩下的部分，图层会把它\
-                      切成几摞"
+                    "`layer` cannot be written after `clip`: a clip masks the rest of the whole picture, and layers would cut it into stacks"
                         .to_string(),
             });
             return;
@@ -1227,7 +1222,7 @@ impl Compiler {
                     line,
                     col: 1,
                     msg: format!(
-                        "第 {} 层没有任何图元，`layer` 要从 0 起一层一层写",
+                        "Layer {} has no items; number `layer` from 0 upward one layer at a time",
                         self.layer
                     ),
                 });
@@ -1242,7 +1237,7 @@ impl Compiler {
             line,
             col: 1,
             msg: format!(
-                "层号要一个一个加：当前是第 {} 层，不能跳到第 {n} 层",
+                "Layer numbers must increase by one: currently on layer {}, cannot jump to layer {n}",
                 self.layer
             ),
         });
@@ -1262,7 +1257,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`bbox` 只能在顶层用：PGF 里它只管到本组的末尾，这里不裁这一层"
+                msg: "`bbox` is only allowed at top level: in PGF it only applies to the end of its group, and does not crop this layer here"
                     .to_string(),
             });
             return;
@@ -1271,8 +1266,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "图的框已经由上面那条 `bbox` 定了：PGF 在第一句之后就停止计数，\
-                      第二句改不动它"
+                msg: "The figure box is already set by the earlier `bbox`: PGF stops counting after the first statement, so a second one cannot change it"
                     .to_string(),
             });
             return;
@@ -1301,7 +1295,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`trim` 只能在顶层用：它说的是整张图的纸".to_string(),
+                msg: "`trim` is only allowed at top level: it describes the paper of the whole figure".to_string(),
             });
             return;
         }
@@ -1339,7 +1333,7 @@ impl Compiler {
                 line: self.trim.line,
                 col: 1,
                 msg: format!(
-                    "`trim` 把整张图裁没了：左沿停在 {}，右沿停在 {}，右沿落在左沿左边或与它重合",
+                    "`trim` removes the whole figure: the left edge stops at {} and the right edge at {}, so the right edge is at or left of the left edge",
                     b.min.x, b.max.x
                 ),
             });
@@ -1369,9 +1363,11 @@ impl Compiler {
     /// when it is the first thing in the file.
     fn no_place(&self, name: &str) -> String {
         if name == INK {
-            format!("`{INK}` 是到这一句为止的框：这一句上面还没有画出东西")
+            format!(
+                "`{INK}` is the box up to here: nothing has been drawn before this statement"
+            )
         } else {
-            format!("没有叫 `{name}` 的点")
+            format!("No point named `{name}`")
         }
     }
 
@@ -1433,7 +1429,7 @@ impl Compiler {
                         line,
                         col: 1,
                         msg: format!(
-                            "箭头尖需要裁剪 {:.3} 像素；路径长 {:.3}，起点段可裁 {:.3}，终点段可裁 {:.3}，请缩短尖或加长端点段",
+                            "The arrow tip needs clipping by {:.3} pixels; path length {:.3}, start segment allows {:.3}, end segment allows {:.3}; shorten the tip or lengthen an end segment",
                             start + end, length, start_limit, end_limit
                         ),
                     });

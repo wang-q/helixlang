@@ -109,13 +109,13 @@ fn a_second_bbox_is_refused() {
     // PGF clears the flag at the end of the path that says it, so nothing after
     // that point is counted — a second `bbox` has nothing left to measure.
     let msg = err("bbox (0, 0) (60, 60);\nbbox (0, 0) (90, 90);");
-    assert!(msg.contains("已经由上面那条 `bbox` 定了"), "{msg}");
+    assert!(msg.contains("already set by the earlier `bbox`"), "{msg}");
 }
 
 #[test]
 fn bbox_inside_a_group_is_refused() {
     let msg = err("group {\n  bbox (0, 0) (60, 60);\n}");
-    assert!(msg.contains("`bbox` 只能在顶层用"), "{msg}");
+    assert!(msg.contains("`bbox` is only allowed at top level"), "{msg}");
 }
 
 #[test]
@@ -154,11 +154,14 @@ fn a_later_trim_wins_on_the_side_it_writes() {
 #[test]
 fn a_trim_that_leaves_nothing_is_refused() {
     let msg = err("circle (0, 0) r=20;\ntrim left=100;");
-    assert!(msg.contains("把整张图裁没了"), "{msg}");
+    assert!(msg.contains("removes the whole figure"), "{msg}");
     let msg = err("bbox (0, 0) (100, 100);\ntrim left=80 right=20;");
-    assert!(msg.contains("把整张图裁没了"), "{msg}");
+    assert!(msg.contains("removes the whole figure"), "{msg}");
     let msg = err("bbox (0, 0) (100, 100);\ntrim left=50 right=50;");
-    assert!(msg.contains("把整张图裁没了"), "零宽的纸张也要拒绝：{msg}");
+    assert!(
+        msg.contains("removes the whole figure"),
+        "零宽的纸张也要拒绝：{msg}"
+    );
 }
 
 #[test]
@@ -177,7 +180,7 @@ fn trim_wants_a_number_on_one_of_its_two_sides() {
 #[test]
 fn trim_inside_a_group_is_refused() {
     let msg = err("circle (0, 0) r=20;\ngroup {\n  trim left=0;\n}");
-    assert!(msg.contains("`trim` 只能在顶层用"), "{msg}");
+    assert!(msg.contains("`trim` is only allowed at top level"), "{msg}");
 }
 
 #[test]

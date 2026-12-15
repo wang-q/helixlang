@@ -105,38 +105,50 @@ fn a_short_line_has_no_whole_wave_to_draw() {
 #[test]
 fn a_wave_with_no_height_is_refused() {
     let message = err("line (0, 0) (100, 0) wave=0,10;\n");
-    assert!(message.contains("两个正数"), "{message}");
+    assert!(
+        message.contains("requires two positive numbers"),
+        "{message}"
+    );
 }
 
 #[test]
 fn a_wave_with_no_wavelength_is_refused() {
     let message = err("line (0, 0) (100, 0) wave=3,0;\n");
-    assert!(message.contains("两个正数"), "{message}");
+    assert!(
+        message.contains("requires two positive numbers"),
+        "{message}"
+    );
 }
 
 #[test]
 fn a_polyline_is_refused_instead_of_approximated() {
     let message = err("line (0, 0) (50, 0) (100, 0) wave=3,10;\n");
-    assert!(message.contains("只画一段直线"), "{message}");
+    assert!(
+        message.contains("decorates a single straight segment"),
+        "{message}"
+    );
 }
 
 #[test]
 fn a_closed_line_has_no_ends_to_wave_between() {
     let message = err("line (0, 0) (100, 0) (100, 100) close wave=3,10;\n");
-    assert!(message.contains("收不了口"), "{message}");
+    assert!(message.contains("has no ends for `wave=`"), "{message}");
 }
 
 #[test]
 fn a_corner_and_a_wave_are_two_answers_to_one_question() {
     let message = err("line (0, 0) (100, 0) wave=3,10 corner=6;\n");
-    assert!(message.contains("没有直边可磨"), "{message}");
+    assert!(
+        message.contains("a wavy line bends everywhere"),
+        "{message}"
+    );
 }
 
 #[test]
 fn a_bend_cannot_take_one_yet() {
     let message = err("bend (0, 0) (100, 0) angle=45 wave=3,10;\n");
     assert!(
-        message.contains("键 `wave` 不能用在这条语句上"),
+        message.contains("Key `wave` cannot be used on this statement"),
         "曲线上的蛇形还没做，键要说出来：{message}"
     );
 }
@@ -144,7 +156,7 @@ fn a_bend_cannot_take_one_yet() {
 #[test]
 fn a_wavelength_much_shorter_than_the_chord_is_refused() {
     let message = err("line (0, 0) (100, 0) wave=3,0.000001;\n");
-    assert!(message.contains("太细"), "{message}");
+    assert!(message.contains("wavelength is too fine"), "{message}");
 }
 
 #[test]

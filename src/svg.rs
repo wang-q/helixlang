@@ -1138,7 +1138,7 @@ fn pattern_def(id: &str, tile: Tile, color: Rgba) -> String {
             // needs to know. `color` is the pattern's alpha and nothing more —
             // a tile with its own colours has none to be given.
             let tint = |c: Rgba| Rgba::with_alpha(c.r, c.g, c.b, color.a);
-            let lower = tint(tile.backdrop().expect("一块自带颜色的瓦片"));
+            let lower = tint(tile.backdrop().expect("a tile with its own colors"));
             let upper = tint(Rgba::rgb(0.85, 0.85, 1.0));
             let band = |from: f32, to: f32, c: Rgba| {
                 format!(

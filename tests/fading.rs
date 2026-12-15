@@ -188,7 +188,7 @@ fn the_mask_reaches_past_the_ink_box() {
 #[test]
 fn an_unknown_side_is_refused() {
     let m = message("rect (0, 0) (40, 40) fill=text fading=down;");
-    assert!(m.contains("`fading=down` 不认识"), "{m}");
+    assert!(m.contains("Unknown `fading=down`"), "{m}");
     assert!(m.contains("`south`") && m.contains("`none`"), "{m}");
 }
 
@@ -196,7 +196,7 @@ fn an_unknown_side_is_refused() {
 #[test]
 fn the_angle_needs_a_ramp() {
     let m = message("rect (0, 0) (40, 40) fill=text fadingangle=45;");
-    assert!(m.contains("`fadingangle=` 要有 `fading=`"), "{m}");
+    assert!(m.contains("`fadingangle=` requires `fading=`"), "{m}");
 }
 
 /// `none` names the absence of a ramp, so there is nothing for its angle to turn.
@@ -204,14 +204,14 @@ fn the_angle_needs_a_ramp() {
 fn a_fading_angle_cannot_rotate_no_fading() {
     let m = message("rect (0, 0) (40, 40) fill=text fading=none fadingangle=45;");
     assert!(m.contains("`fadingangle=`"), "{m}");
-    assert!(m.contains("没有淡出可供旋转"), "{m}");
+    assert!(m.contains("has no fade to rotate"), "{m}");
 }
 
 /// 角度要一个数。
 #[test]
 fn the_angle_takes_a_number() {
     let m = message("rect (0, 0) (40, 40) fill=text fading=south fadingangle=sideways;");
-    assert!(m.contains("`fadingangle=` 要一个角度"), "{m}");
+    assert!(m.contains("`fadingangle=` requires an angle"), "{m}");
 }
 
 /// 没有形状的语句不收：一句字、一个公式、一排字、一个点都没有可罩的边框。
@@ -219,11 +219,11 @@ fn the_angle_takes_a_number() {
 fn a_run_of_text_has_no_shape_to_fade() {
     let m = message("text (0, 0) \"a\" fading=south;");
     assert!(
-        m.contains("``text`` 没有可以罩住的形状")
-            || m.contains("`text` 没有可以罩住的形状")
+        m.contains("has no shape to cover")
+            || m.contains("`text` has no shape to cover")
     );
     let m = message("point (0, 0) name=p dot fading=south;");
-    assert!(m.contains("`point` 没有可以罩住的形状"), "{m}");
+    assert!(m.contains("`point` has no shape to cover"), "{m}");
 }
 
 /// 手册第 189 页那一个：一条路径、两层淡出，一层直着往下、一层转 45°。
@@ -409,14 +409,17 @@ fn a_circular_ramp_takes_no_angle() {
     let m = message(
         "rect (0, 0) (40, 40) fill=text fading=\"fuzzy ring 15 percent\" fadingangle=45;",
     );
-    assert!(m.contains("`fadingangle=` 只转四个方向词"), "{m}");
+    assert!(
+        m.contains("`fadingangle=` only turns the linear ramp"),
+        "{m}"
+    );
 }
 
 /// 不认识的名字要报错，并把径向的四个名字一起说出来。
 #[test]
 fn a_name_the_fadings_library_does_not_have_is_refused() {
     let m = message("rect (0, 0) (40, 40) fill=text fading=circle;");
-    assert!(m.contains("`fading=circle` 不认识"), "{m}");
+    assert!(m.contains("Unknown `fading=circle`"), "{m}");
     assert!(
         m.contains("circle with fuzzy edge 15 percent")
             && m.contains("fuzzy ring 15 percent"),

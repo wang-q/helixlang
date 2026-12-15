@@ -203,7 +203,7 @@ fn the_header_cannot_give_every_arm_the_same_path_name() {
     let message =
         err("style named=name=e; edges (0, 0) style=named { (10, 0); (0, 10); }");
     assert!(
-        message.contains("`name=` 不能放在 `style=` 里"),
+        message.contains("`name=` cannot be written inside `style=`"),
         "{message}"
     );
 }

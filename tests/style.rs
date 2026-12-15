@@ -114,14 +114,14 @@ fn a_later_style_definition_shadows_from_its_position_and_groups_restore_outer()
 #[test]
 fn a_style_must_be_defined_before_its_use() {
     let message = err("line (0,0) (10,0) style=later;\nstyle later=width=2;");
-    assert!(message.contains("没有叫 `later` 的样式"), "{message}");
+    assert!(message.contains("No style named `later`"), "{message}");
 }
 
 #[test]
 fn a_width_can_still_be_a_number_and_a_negative_one_is_refused() {
     assert!(near(style_of("line (0,0) (10,0) width=2.5;").width, 2.5));
     let message = err("line (0,0) (10,0) width=-1;");
-    assert!(message.contains("负数"), "{message}");
+    assert!(message.contains("cannot be negative"), "{message}");
 }
 
 #[test]
@@ -138,7 +138,7 @@ fn a_width_name_that_is_not_one_lists_the_ones_that_are() {
 fn a_style_cannot_assign_an_object_name() {
     let message = err("style named=name=edge; line (0,0) (10,0) style=named;");
     assert!(
-        message.contains("`name=` 不能放在 `style=` 里"),
+        message.contains("`name=` cannot be written inside `style=`"),
         "{message}"
     );
 }
@@ -241,9 +241,15 @@ fn opacity_clamps_out_of_range_values_to_the_endpoints() {
 #[test]
 fn group_scale_rejects_zero_and_accepts_negative_values() {
     let message = err("group scale=0 { line (0,0) (10,0); }");
-    assert!(message.contains("不能小于 0.000001"), "{message}");
+    assert!(
+        message.contains("cannot be less than 0.000001"),
+        "{message}"
+    );
     let message = err("group scale=0.0000005 { line (0,0) (10,0); }");
-    assert!(message.contains("不能小于 0.000001"), "{message}");
+    assert!(
+        message.contains("cannot be less than 0.000001"),
+        "{message}"
+    );
     ok("group scale=0.000001 { line (0,0) (10,0); }");
     ok("group scale=-2 { line (0,0) (10,0); }");
 }
@@ -286,10 +292,7 @@ fn a_written_bbox_does_not_hide_overflowing_radii() {
         "bbox (0, 0) (100, 100); group scale=2 { wedge center=(0, 0) inner=1 outer=200000000000000000000000000000000000000 from=0 to=90; }",
     ] {
         let message = err(source);
-        assert!(
-            message.contains("缩放后的半径超出有限数值范围"),
-            "{message}"
-        );
+        assert!(message.contains("The scaled radius of"), "{message}");
     }
 }
 
@@ -301,7 +304,9 @@ fn nested_group_scales_must_stay_finite() {
          }\n\
          }");
     assert!(
-        message.contains("组合后的变换超出有限数值范围"),
+        message.contains(
+            "The combined transform of `group` exceeds the finite numeric range"
+        ),
         "{message}"
     );
 }
@@ -312,7 +317,9 @@ fn transformed_coordinates_must_stay_finite() {
          line (200000000000000000000000000000000000000, 0) (0, 0);\n\
          }");
     assert!(
-        message.contains("坐标变换后的点超出有限数值范围"),
+        message.contains(
+            "A point exceeds the finite numeric range after the coordinate transform"
+        ),
         "{message}"
     );
 }
@@ -338,7 +345,7 @@ fn nested_style_references_resolve_in_the_scope_of_each_use() {
     assert_eq!(widths, vec![2.0, 4.0, 2.0, 6.0, 8.0]);
     assert!(
         err("style derived=style=missing; line (0,0) (10,0) style=derived;")
-            .contains("没有叫 `missing` 的样式")
+            .contains("No style named `missing`")
     );
 }
 
@@ -349,7 +356,7 @@ fn nested_scales_cannot_underflow_to_a_singular_transform() {
         "group scale=0.000001 {".repeat(8),
         "}".repeat(8)
     );
-    assert!(err(&source).contains("缩放下溢"));
+    assert!(err(&source).contains("underflow"));
     let nonzero = format!(
         "{}point (1,1) name=p;{}",
         "group scale=0.000001 {".repeat(7),

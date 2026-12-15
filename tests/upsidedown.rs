@@ -132,7 +132,11 @@ fn a_curve_is_readable_all_the_way_along() {
 #[test]
 fn upsidedown_without_sloped_is_refused() {
     let d = diags("text (10, 20) \"x\" upsidedown;");
-    assert!(d[0].msg.contains("只与 `sloped` 一起写"), "{}", d[0]);
+    assert!(
+        d[0].msg.contains("is only written with `sloped`"),
+        "{}",
+        d[0]
+    );
 }
 
 /// The manual's pair (`pgfmanual-en-tikz-shapes.tex:2016-2021`): `$x$` above a

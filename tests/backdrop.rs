@@ -105,7 +105,7 @@ fn a_formula_wears_one_too() {
 fn a_turned_run_cannot_wear_one() {
     let message = err("text (0, 0) \"Hi\" bg=bg rotate=30;\n");
     assert!(
-        message.contains("`bg=` 只配不转的文字"),
+        message.contains("`bg=` only works on unturned text"),
         "实际报的是：{message}"
     );
 }
@@ -113,14 +113,17 @@ fn a_turned_run_cannot_wear_one() {
 #[test]
 fn a_group_turn_counts_as_a_turn() {
     let message = err("group rotate=15 {\n  text (0, 0) \"Hi\" bg=bg;\n}\n");
-    assert!(message.contains("`bg=` 只配不转的文字"), "{message}");
+    assert!(
+        message.contains("`bg=` only works on unturned text"),
+        "{message}"
+    );
 }
 
 #[test]
 fn a_patch_without_a_run_is_refused() {
     let message = err("line (0, 0) (10, 10) bg=bg;\n");
     assert!(
-        message.contains("键 `bg` 不能用在这条语句上"),
+        message.contains("Key `bg` cannot be used on this statement"),
         "`line` 收不了底色，键要说出来：{message}"
     );
 }

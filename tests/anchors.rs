@@ -151,7 +151,7 @@ fn a_label_sits_on_the_edge_its_word_names() {
 fn the_three_way_spelling_is_gone() {
     for word in ["w", "c", "e"] {
         let msg = err(&format!("text (0, 0) \"x\" anchor={word};"));
-        assert!(msg.contains(&format!("`anchor={word}` 不认识")), "{msg}");
+        assert!(msg.contains(&format!("Unknown `anchor={word}`")), "{msg}");
     }
     assert!(err("text (0, 0) \"x\" anchor=middle;").contains("`anchor=middle`"));
 }

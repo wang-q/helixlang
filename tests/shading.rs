@@ -163,34 +163,48 @@ fn a_ball_takes_the_statement_s_opacity_on_every_stop() {
 #[test]
 fn a_shading_says_what_it_cannot_be() {
     assert!(
-        err("rect (0, 0) (10, 10) shading=redial;").contains("是不是 `radial`"),
+        err("rect (0, 0) (10, 10) shading=redial;").contains("did you mean `radial`?"),
         "近处的名字应当被认出来"
     );
-    assert!(err("rect (0, 0) (10, 10) shading=1;").contains("要一个名字"));
+    assert!(
+        err("rect (0, 0) (10, 10) shading=1;").contains("`shading=` requires a name")
+    );
 
     let one_colour = err("rect (0, 0) (10, 10) fill=accent shading=radial;");
     assert!(
-        one_colour.contains("要两个颜色的 `fill=a..b`"),
+        one_colour.contains("requires a two-color `fill=a..b`"),
         "{one_colour}"
     );
     let two_colours = err("rect (0, 0) (10, 10) fill=bg..accent shading=ball;");
     assert!(
-        two_colours.contains("要一个颜色的 `fill=`"),
+        two_colours.contains("requires a single-color `fill=`"),
         "{two_colours}"
     );
     let tiled = err("rect (0, 0) (10, 10) pattern=dots shading=axis;");
-    assert!(tiled.contains("要两个颜色的 `fill=a..b`"), "{tiled}");
+    assert!(
+        tiled.contains("requires a two-color `fill=a..b`"),
+        "{tiled}"
+    );
 }
 
 /// 两处矛盾各有一句话，不静默盖掉写下的东西。
 #[test]
 fn a_shading_refuses_to_undo_what_was_written() {
     let bare = err("rect (0, 0) (10, 10) fill=none shading=radial;");
-    assert!(bare.contains("`fill=none` 把它拿走了"), "{bare}");
+    assert!(
+        bare.contains("`fill=none` in the same statement removed it"),
+        "{bare}"
+    );
     let turned = err("rect (0, 0) (10, 10) shading=radial shadeangle=90;");
-    assert!(turned.contains("径向的坡四面一样"), "{turned}");
+    assert!(
+        turned.contains("radial shade is the same in every direction"),
+        "{turned}"
+    );
     let ball = err("circle (0, 0) r=10 shading=ball shadeangle=90;");
-    assert!(ball.contains("径向的坡四面一样"), "{ball}");
+    assert!(
+        ball.contains("radial shade is the same in every direction"),
+        "{ball}"
+    );
 }
 
 /// 尖要一个颜色，所以坡不能当 `pgffillcolor` 的来源。
@@ -202,16 +216,16 @@ fn a_tip_cannot_take_a_ramp() {
         "circle (0, 0) r=10 fill=bg..accent arrow=\"-{Stealth[fill=pgffillcolor]}\" \
          shading=radial;",
     );
-    assert!(tip.contains("要路径的 `fill=` 是平涂"), "{tip}");
+    assert!(tip.contains("requires a solid path `fill=`"), "{tip}");
 }
 
 /// 没有形状的语句不收这个键。
 #[test]
 fn only_a_shape_is_shaded() {
     let text = err("text (0, 0) \"a\" shading=radial;");
-    assert!(text.contains("没有可以铺坡的面"), "{text}");
+    assert!(text.contains("has no face for a ramp"), "{text}");
     let point = err("point (0, 0) name=p shading=ball;");
-    assert!(point.contains("没有可以铺坡的面"), "{point}");
+    assert!(point.contains("has no face for a ramp"), "{point}");
 }
 
 /// 手册第 183 页那三张连在一起就是这一张图。

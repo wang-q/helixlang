@@ -448,14 +448,14 @@ fn a_word_that_is_not_an_anchor_says_so() {
     let message =
         err("circle (100, 100) r=20 name=a;\ncircle (a.middle below 42) r=5 name=b;");
     assert!(message.contains("middle"), "{message}");
-    assert!(message.contains("方位"), "{message}");
+    assert!(message.contains("has no anchor"), "{message}");
 }
 
 /// A bare point has no anchors, so there is nothing for the dot to name.
 #[test]
 fn a_point_has_no_anchor_to_start_from() {
     let message = err("point (100, 100) name=p;\ncircle (p.center below 30) r=5;");
-    assert!(message.contains("是一个点"), "{message}");
+    assert!(message.contains("is a point"), "{message}");
 }
 
 /// A chain of boxes hung on their centres stays one spacing apart however wide

@@ -191,8 +191,8 @@ fn words_must_fit_a_written_size() {
     let msg = err(
         "rect (0, 0) shape=diamond size=(40, 40) text=\"a very long line of words\";",
     );
-    assert!(msg.contains("字放不进"), "{msg}");
-    assert!(msg.contains("菱形"), "{msg}");
+    assert!(msg.contains("The text does not fit"), "{msg}");
+    assert!(msg.contains("four corners"), "{msg}");
 }
 
 /// `anchor=` 也按边算：`anchor=west` 把横射线落在斜边上的那个点放在坐标上，
@@ -247,7 +247,7 @@ fn a_turned_group_turns_the_polygon() {
 fn corner_is_refused_on_a_polygon() {
     let msg = err("rect (0, 0) shape=diamond size=(100, 100) corner=8;");
     assert!(msg.contains("corner"), "{msg}");
-    assert!(msg.contains("菱形"), "{msg}");
+    assert!(msg.contains("a diamond has 4 corners"), "{msg}");
 }
 
 /// 别的词报错，并列出收的那五个。
@@ -367,8 +367,8 @@ fn border_rotate_is_refused_off_the_polygons() {
         assert!(msg.contains("borderrotate"), "{msg}");
         assert!(msg.contains("rotate="), "{msg}");
     }
-    assert!(err("ellipse (0, 0) size=(40, 20) borderrotate=30;").contains("边框角"));
-    assert!(err("circle (0, 0) r=10 borderrotate=30;").contains("边框角"));
+    assert!(err("ellipse (0, 0) size=(40, 20) borderrotate=30;").contains("border"));
+    assert!(err("circle (0, 0) r=10 borderrotate=30;").contains("border"));
 }
 
 /// `corner=` 报的是飞镖，不是盒子。
@@ -376,7 +376,7 @@ fn border_rotate_is_refused_off_the_polygons() {
 fn corner_is_refused_on_a_dart() {
     let msg = err("rect (0, 0) shape=dart size=(100, 100) corner=8;");
     assert!(msg.contains("corner"), "{msg}");
-    assert!(msg.contains("飞镖"), "{msg}");
+    assert!(msg.contains("a dart has 4 corners"), "{msg}");
 }
 
 /// `shape=box` 写出来是同一个盒子。
@@ -520,8 +520,8 @@ fn words_must_fit_a_written_trapezium() {
     let msg = err(
         "rect (0, 0) shape=trapezium size=(40, 20) text=\"a very long line of words\";",
     );
-    assert!(msg.contains("字放不进"), "{msg}");
-    assert!(msg.contains("梯形"), "{msg}");
+    assert!(msg.contains("The text does not fit"), "{msg}");
+    assert!(msg.contains("trapezium"), "{msg}");
 }
 
 /// `borderrotate=` 转边框、字留在原处：上边转到 30° 上，两个上角一起走。

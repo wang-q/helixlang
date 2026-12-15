@@ -35,23 +35,30 @@ impl Compiler {
             if k.size.is_some() {
                 self.note(
                     at,
-                    "`size=` 与 `fit` 只能写一个：`fit` 的尺寸是围出来的".into(),
+                    "`size=` and `fit` cannot both be written: `fit` derives its size from what it surrounds".into(),
                 );
                 return None;
             }
             if k.hang.is_some() {
-                self.note(at, "`fit` 的框自己摆，不再写 `anchor=`".into());
+                self.note(
+                    at,
+                    "A `fit` box places itself and does not take `anchor=`".into(),
+                );
                 return None;
             }
             if k.node.is_some() {
                 self.note(
                     at,
-                    "`fit` 的尺寸是围出来的，装不下字：字写成另一条 `text`，或改用 `size=`".into(),
+                    "A `fit` box derives its size and cannot hold text: write the text as a separate `text` statement, or use `size=`".into(),
                 );
                 return None;
             }
             if k.has_floor() {
-                self.note(at, "`fit` 的尺寸是围出来的，不再写 `min=` 这个下限".into());
+                self.note(
+                    at,
+                    "A `fit` box derives its size and does not take a `min=` floor"
+                        .into(),
+                );
                 return None;
             }
             return self.fit_corners(pts, k.pad.unwrap_or(0.0), at);
@@ -61,7 +68,7 @@ impl Compiler {
                 if k.has_floor() {
                     self.note(
                         at,
-                        "`min=` 是字撑开的框的下限，`size=` 已经是尺寸：两个一起写没有意义".into(),
+                        "`min=` is a floor for a text-sized box, while `size=` already gives the size: writing both makes no sense".into(),
                     );
                     return None;
                 }
@@ -69,8 +76,7 @@ impl Compiler {
                     self.note(
                         at,
                         format!(
-                            "`size=` 之后只给一个点（`anchor=` 说盒子的哪一边落在它上面），\
-                             这里给了 {} 个坐标",
+                            "`size=` takes exactly one point (`anchor=` says which side of the box sits on it); got {} coordinates",
                             pts.len()
                         ),
                     );
@@ -80,7 +86,7 @@ impl Compiler {
                     self.note(
                         at,
                         format!(
-                            "`size=({}, {})` 里的负数不是尺寸：宽和高都要 ≥ 0",
+                            "Negative values in `size=({}, {})` are not dimensions: width and height must both be ≥ 0",
                             fmt_num(w),
                             fmt_num(h)
                         ),
@@ -93,7 +99,7 @@ impl Compiler {
                     self.note(
                         at,
                         format!(
-                            "字放不进 {}×{} 的盒子：它要 {}×{}（四边各留 `inset=`）；改 `size=` 或缩 `font=`",
+                            "The text does not fit in a {}×{} box: it needs {}×{} (with `inset=` on every side); change `size=` or reduce `font=`",
                             fmt_num(w),
                             fmt_num(h),
                             fmt_num(tw),
@@ -113,13 +119,16 @@ impl Compiler {
             }
             None => {
                 if k.pad.is_some() {
-                    self.note(at, "`pad=` 是给 `fit` 的：这个盒子没有要围的东西".into());
+                    self.note(
+                        at,
+                        "`pad=` is for `fit`: this box has nothing to surround".into(),
+                    );
                     return None;
                 }
                 if k.has_floor() && k.node.is_none() {
                     self.note(
                         at,
-                        "`min=` 是字撑开的框的下限：没有字，尺寸写 `size=`（或两个角）"
+                        "`min=` is a floor for a text-sized box: with no text, give the size with `size=` (or two corners)"
                             .into(),
                     );
                     return None;
@@ -132,8 +141,7 @@ impl Compiler {
                         self.note(
                             at,
                             format!(
-                                "装字的盒子要一个点（`anchor=` 说盒子的哪一边落在它上面）：\
-                                 这里给了 {} 个坐标",
+                                "A text-sized box takes one point (`anchor=` says which side of the box sits on it); got {} coordinates",
                                 pts.len()
                             ),
                         );
@@ -153,8 +161,7 @@ impl Compiler {
                     self.note(
                         at,
                         format!(
-                            "`rect` 要么两个角，要么 `size=` 加一个点，要么 `fit` 加一串\
-                             要围住的东西（这里给了 {} 个坐标）",
+                            "`rect` takes two corners, `size=` with one point, or `fit` with things to surround; got {} coordinates",
                             pts.len()
                         ),
                     );
@@ -222,8 +229,7 @@ impl Compiler {
                     self.note(
                         at,
                         format!(
-                            "字放不进 {}×{} 的椭圆：四角要落在曲线上，它要 {}×{}（四边各留 \
-                             `inset=`）；改 `size=` 或缩 `font=`",
+                            "The text does not fit in a {}×{} ellipse: its four corners must fall on the curve, and it needs {}×{} (with `inset=` on every side); change `size=` or reduce `font=`",
                             fmt_num(b.x - a.x),
                             fmt_num(b.y - a.y),
                             fmt_num(tw * OVAL_GROW),
@@ -311,8 +317,7 @@ impl Compiler {
                     self.note(
                         at,
                         format!(
-                            "字放不进 {}×{} 的{}：它要 {}×{}（四角都在里的最小框）；改 `size=` \
-                             或缩 `font=`",
+                            "The text does not fit in a {}×{} {}: it needs {}×{} (the smallest box with all four corners inside); change `size=` or reduce `font=`",
                             fmt_num(b.x - a.x),
                             fmt_num(b.y - a.y),
                             shape_word(kind),
@@ -364,7 +369,7 @@ impl Compiler {
             self.note(
                 at,
                 format!(
-                    "`pad={}` 把框收反了：围出来的东西只有 {}×{}",
+                    "`pad={}` shrinks the box inside out: what it surrounds is only {}×{}",
                     fmt_num(pad),
                     fmt_num(w),
                     fmt_num(h)
@@ -407,7 +412,7 @@ impl Compiler {
                     if self.paths.contains_key(name) {
                         self.note(
                             at,
-                            format!("`{name}` 是一条线，没有外框；`fit` 围的是点与形状"),
+                            format!("`{name}` is a path with no outer box; `fit` surrounds points and shapes"),
                         );
                         return None;
                     }

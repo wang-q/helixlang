@@ -43,8 +43,8 @@ fn box_of(
     style: MathStyle,
 ) -> Result<ratex_layout::LayoutBox, String> {
     check(latex)?;
-    let nodes =
-        ratex_parser::parse(latex).map_err(|e| format!("这个公式排不出来：{e}"))?;
+    let nodes = ratex_parser::parse(latex)
+        .map_err(|e| format!("Cannot typeset this formula: {e}"))?;
     // The engine's `Text` is TeX's text style, which is the one an inline
     // formula gets. Spelling the mapping here rather than re-exporting the
     // engine's enum keeps the rest of the crate from learning eight style names
@@ -153,7 +153,7 @@ fn check(latex: &str) -> Result<(), String> {
                 continue;
             }
             return Err(format!(
-                "不许在公式里用 `{word}`，它改的是盒子外的东西（颜色用 `color=`，字号用 `size=`）"
+                "`{word}` is not allowed in a formula; it changes the surrounding box (use `color=` for color and `size=` for size)"
             ));
         }
     }
@@ -170,7 +170,7 @@ fn check(latex: &str) -> Result<(), String> {
         };
         let name = &rest[..end];
         if !MATRIX_ENVIRONMENTS.contains(&name) {
-            return Err(format!("公式里不支持 `{name}` 环境"));
+            return Err(format!("`{name}` environment is not supported in formulas"));
         }
     }
     let has_cr = latex.match_indices("\\cr").any(|(at, token)| {
@@ -180,7 +180,7 @@ fn check(latex: &str) -> Result<(), String> {
             .is_some_and(char::is_alphabetic)
     });
     if latex.contains("\\\\") || has_cr {
-        return Err("公式里不许换行；要两行就写两条 `math`".to_string());
+        return Err("Formulas cannot contain line breaks; write two `math` statements for two lines".to_string());
     }
     Ok(())
 }
@@ -319,14 +319,14 @@ pub fn fragment(
     };
     let doc = ratex_svg::render_to_svg(&list, &opts);
     let Some(open_at) = doc.find("<svg") else {
-        return Err("公式排版没有产出 SVG".to_string());
+        return Err("Formula typesetting produced no SVG".to_string());
     };
     let Some(close_at) = doc[open_at..].find('>').map(|i| open_at + i) else {
-        return Err("公式 SVG 的开标签没有收尾".to_string());
+        return Err("The opening tag of the formula SVG is not closed".to_string());
     };
     let open = &doc[open_at..=close_at];
     let Some(body_at) = doc.rfind("</svg>") else {
-        return Err("公式 SVG 没有收尾".to_string());
+        return Err("The formula SVG is not closed".to_string());
     };
     let view_box = attr_str(open, "viewBox")
         .and_then(|text| four(&text))

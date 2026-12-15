@@ -81,7 +81,7 @@ pub(super) struct Mark {
 pub(super) fn mark_value(k: &Key) -> Result<Mark, String> {
     let Some(value) = &k.value else {
         return Err(format!(
-            "`{}` 要一个位置和一段字：写成 `north:\"A\"` 或 `60:\"A\"`",
+            "`{}` requires a position and some text: write `north:\"A\"` or `60:\"A\"`",
             k.name
         ));
     };
@@ -99,7 +99,7 @@ pub(super) fn mark_value(k: &Key) -> Result<Mark, String> {
     }
     let Value::Beside(at, text) = value else {
         return Err(format!(
-            "`{}` 要一个位置和一段字：写成 `north:\"A\"` 或 `60:\"A\"`",
+            "`{}` requires a position and some text: write `north:\"A\"` or `60:\"A\"`",
             k.name
         ));
     };
@@ -107,17 +107,19 @@ pub(super) fn mark_value(k: &Key) -> Result<Mark, String> {
         Value::Num(deg) => Seat::Ray(*deg as f32),
         Value::Ident(word) => seat_word(word).ok_or_else(|| {
             format!(
-                "`{}` 的位置收一个有限角度（度，按 360° 周期计算）或九个方位名（手册的 `above` 在这里是 \
-                 `north`），`{word}` 不是",
+                "The position of `{}` takes a finite angle in degrees (periodic modulo 360°) or one of nine anchor names (the manual's `above` is `north` here); `{word}` is not one",
                 k.name
             )
         })?,
         _ => {
-            return Err(format!("`{}` 的冒号前面要一个角度或方位名", k.name));
+            return Err(format!("`{}` requires an angle or anchor name before the colon", k.name));
         }
     };
     let Value::Str(words) = &**text else {
-        return Err(format!("`{}` 的冒号后面要一个引号里的字符串", k.name));
+        return Err(format!(
+            "`{}` requires a quoted string after the colon",
+            k.name
+        ));
     };
     Ok(Mark {
         seat,
@@ -233,7 +235,7 @@ impl Compiler {
                 line,
                 col: 1,
                 msg: format!(
-                    "`{name}` 同时是位置名与路径名：`clip` 要一个不冲突的形状名或路径名"
+                    "`{name}` is both a place name and a path name: `clip` requires a non-conflicting shape or path name"
                 ),
             });
             return None;
@@ -245,7 +247,7 @@ impl Compiler {
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: format!("`{name}` 当不了裁切区域：{why}"),
+                        msg: format!("`{name}` cannot be a clip region: {why}"),
                     });
                     None
                 }
@@ -254,7 +256,7 @@ impl Compiler {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: format!("`{name}` 是一个点，裁不出一块面"),
+                    msg: format!("`{name}` is a point and encloses no face to clip to"),
                 });
                 None
             }
@@ -269,7 +271,7 @@ impl Compiler {
                         self.diags.push(Diag {
                             line,
                             col: 1,
-                            msg: format!("`{name}` 当不了裁切区域：{why}"),
+                            msg: format!("`{name}` cannot be a clip region: {why}"),
                         });
                         None
                     }
@@ -278,7 +280,7 @@ impl Compiler {
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: format!("没有叫 `{name}` 的形状或路径，`clip=` 裁不出来"),
+                        msg: format!("No shape or path named `{name}`, so `clip=` cannot clip to it"),
                     });
                     None
                 }
@@ -307,7 +309,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`bg=` 只配不转的文字：底框跟不上 `rotate=` / `sloped`".into(),
+                msg: "`bg=` only works on unturned text: its background box cannot follow `rotate=` / `sloped`".into(),
             });
             return;
         }
@@ -581,7 +583,7 @@ impl Compiler {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "`{}` 是一行：要两行就另写一条 `text`，锚用这个方位词",
+                        "`{}` is a single line: write a separate `text` for two lines, or use that anchor name",
                         k.name
                     ),
                 });
@@ -686,7 +688,10 @@ impl Compiler {
                         self.diags.push(Diag {
                             line: k.line,
                             col: k.col,
-                            msg: format!("`{}` 的公式排不出来：{why}", k.name),
+                            msg: format!(
+                                "Cannot typeset the formula in `{}`: {why}",
+                                k.name
+                            ),
                         });
                         continue;
                     }
@@ -775,7 +780,7 @@ impl Compiler {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "`{INK}` 是留给「到这一句为止的框」的名字（§2.4）：换一个"
+                            "`{INK}` is reserved for the box up to here (§2.4): choose another name"
                         ),
                     });
                 } else if let Some((line, what)) = self.declared.get(&name) {
@@ -783,7 +788,7 @@ impl Compiler {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "名字 `{name}` 已经有主：第 {line} 行的 `{what}` 用了它"
+                            "Name `{name}` is already taken by `{what}` on line {line}"
                         ),
                     });
                 } else {
@@ -794,7 +799,7 @@ impl Compiler {
                                 line: k.line,
                                 col: k.col,
                                 msg: format!(
-                                    "名字 `{name_for_msg}` 已经有主：前面的标注用过它"
+                                    "Name `{name_for_msg}` is already taken by an earlier label"
                                 ),
                             });
                         }
@@ -844,7 +849,10 @@ impl Compiler {
                 Some(None) => self.diags.push(Diag {
                     line: key.line,
                     col: key.col,
-                    msg: format!("`{}` 的字总要一个颜色：`color=none` 没有意思", k.name),
+                    msg: format!(
+                        "Text in `{}` always needs a color: `color=none` makes no sense",
+                        k.name
+                    ),
                 }),
                 // `color_of` has already said what is wrong with the value.
                 None => {}
@@ -859,7 +867,7 @@ impl Compiler {
                 _ => self.diags.push(Diag {
                     line: key.line,
                     col: key.col,
-                    msg: "`name=` 后面要一个标识：这个盒子只用来写 `(名字.方位)`"
+                    msg: "`name=` requires an identifier: the box exists only to be referenced as `(name.anchor)`"
                         .to_string(),
                 }),
             }
@@ -869,7 +877,7 @@ impl Compiler {
                 self.diags.push(Diag {
                     line: key.line,
                     col: key.col,
-                    msg: "`pindistance=` 只给 `pin=`：`label=` 的距离写在语句上（`labeldistance=`）"
+                    msg: "`pindistance=` is only for `pin=`: the distance for `label=` goes on the statement (`labeldistance=`)"
                         .to_string(),
                 });
             } else {
@@ -878,7 +886,7 @@ impl Compiler {
                     _ => self.diags.push(Diag {
                         line: key.line,
                         col: key.col,
-                        msg: "`pindistance=` 要一个数：这条细线多长".to_string(),
+                        msg: "`pindistance=` requires a number: the length of the hairline".to_string(),
                     }),
                 }
             }
@@ -888,7 +896,8 @@ impl Compiler {
                 self.diags.push(Diag {
                     line: key.line,
                     col: key.col,
-                    msg: "`pinedge=` 只给 `pin=`：`label=` 没有那条细线".to_string(),
+                    msg: "`pinedge=` is only for `pin=`: `label=` has no hairline"
+                        .to_string(),
                 });
             } else {
                 match key.value {
@@ -915,7 +924,7 @@ impl Compiler {
                                 self.diags.push(Diag {
                                     line: key.line,
                                     col: key.col,
-                                    msg: "`prelength=` 不能是负数：它是蛇形前留直的长度".into(),
+                                    msg: "`prelength=` cannot be negative: it is the straight lead before the snake".into(),
                                 });
                                 None
                             }
@@ -923,7 +932,7 @@ impl Compiler {
                                 self.diags.push(Diag {
                                     line: key.line,
                                     col: key.col,
-                                    msg: "键 `prelength` 要一个数".into(),
+                                    msg: "Key `prelength` requires a number".into(),
                                 });
                                 None
                             }
@@ -934,7 +943,7 @@ impl Compiler {
                             self.diags.push(Diag {
                                 line: key.line,
                                 col: key.col,
-                                msg: "`prelength=` 给 `snake` 留直的起头：要先写 `pinedge={snake}`"
+                                msg: "`prelength=` sets the straight lead for `snake`: first write `pinedge={snake}`"
                                     .to_string(),
                             });
                         }
@@ -944,7 +953,7 @@ impl Compiler {
                     _ => self.diags.push(Diag {
                         line: key.line,
                         col: key.col,
-                        msg: "`pinedge=` 要一组键：`pinedge={stroke=blue width=thick}`"
+                        msg: "`pinedge=` requires a key group: `pinedge={stroke=blue width=thick}`"
                             .to_string(),
                     }),
                 }
@@ -965,11 +974,11 @@ impl Compiler {
             for (name, why) in [
                 (
                     "width",
-                    "`width=` 是那圈框的线宽：标注没有 `draw`，画的框不存",
+                    "`width=` is the stroke width of the frame: the label has no `draw`, so no frame exists to stroke",
                 ),
                 (
                     "inset",
-                    "`inset=` 是字到框的距离：标注没有 `draw`，字外边没有那道线",
+                    "`inset=` is the distance from text to frame: the label has no `draw`, so there is no frame around the text",
                 ),
             ] {
                 if let Some(key) = keys.take(name) {
@@ -994,7 +1003,7 @@ impl Compiler {
             self.note(
                 at,
                 format!(
-                    "`{name}` 同时是位置名与路径名：`meet` 要求参与求交的名字不冲突"
+                    "`{name}` is both a place name and a path name: `meet` requires names that do not conflict"
                 ),
             );
             return None;
@@ -1013,8 +1022,7 @@ impl Compiler {
                 self.note(
                     at,
                     format!(
-                        "`{name}` 是个椭圆：`meet` 收两个圆，或者一个圆一条线——椭圆没有\
-                         单一的半径"
+                        "`{name}` is an ellipse: `meet` takes two circles, or a circle and a line; an ellipse has no single radius"
                     ),
                 );
                 None
@@ -1023,7 +1031,7 @@ impl Compiler {
                 self.note(
                     at,
                     format!(
-                        "`{name}` 是个{}：`meet` 收两个圆，或者一个圆一条线",
+                        "`{name}` is a {}: `meet` takes two circles, or a circle and a line",
                         shape_word(s.kind)
                     ),
                 );
@@ -1033,13 +1041,13 @@ impl Compiler {
                 self.note(
                     at,
                     format!(
-                        "`{name}` 是一个点：`meet` 要一个圆的边，或者一条有 `name=` 的线"
+                        "`{name}` is a point: `meet` needs a circle rim or a line with `name=`"
                     ),
                 );
                 None
             }
             None => {
-                self.note(at, format!("没有叫 `{name}` 的圆，也没有叫 `{name}` 的线"));
+                self.note(at, format!("No circle or line named `{name}`"));
                 None
             }
         }

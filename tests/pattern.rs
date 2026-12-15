@@ -246,7 +246,7 @@ fn any_path_with_a_face_can_be_paved() {
 #[test]
 fn an_unknown_tile_is_refused_by_name() {
     let msg = message("rect (0, 0) (10, 10) pattern=grid;");
-    assert!(msg.contains("没有叫 `grid` 的图案"), "{msg}");
+    assert!(msg.contains("No pattern named `grid`"), "{msg}");
     assert!(msg.contains("`dots`"), "{msg}");
     assert!(msg.contains("`fivepointed-stars`"), "{msg}");
     assert!(msg.contains("`bricks`"), "{msg}");
@@ -258,14 +258,14 @@ fn an_unknown_tile_is_refused_by_name() {
 #[test]
 fn a_near_miss_gets_a_candidate() {
     let msg = message("rect (0, 0) (10, 10) pattern=brick;");
-    assert!(msg.contains("是不是 `bricks`"), "{msg}");
+    assert!(msg.contains("did you mean `bricks`?"), "{msg}");
 }
 
 /// `pattern=none` 不是"不铺"，是没写：要空着写 `fill=none`。
 #[test]
 fn pattern_none_points_at_fill_none() {
     let msg = message("rect (0, 0) (10, 10) pattern=none;");
-    assert!(msg.contains("`pattern=none` 不写就是了"), "{msg}");
+    assert!(msg.contains("For no pattern, leave the key out"), "{msg}");
     assert!(msg.contains("`fill=none`"), "{msg}");
 }
 
@@ -310,7 +310,7 @@ fn a_tile_with_its_own_colours_refuses_pattern_colour() {
     let msg = message(
         "rect (0, 0) (10, 10) pattern=crosshatch-dots-light-steel-blue patterncolor=accent;",
     );
-    assert!(msg.contains("这块瓦片自带颜色"), "{msg}");
+    assert!(msg.contains("This tile has its own color"), "{msg}");
 }
 
 /// `opacity=` 淡的是瓦片里所有的墨，自带的底色也一样。
@@ -326,14 +326,14 @@ fn opacity_fades_a_tile_that_paints_its_own_backdrop() {
 #[test]
 fn a_bare_pattern_asks_for_a_name() {
     let msg = message("rect (0, 0) (10, 10) pattern;");
-    assert!(msg.contains("`pattern=` 要一个名字"), "{msg}");
+    assert!(msg.contains("`pattern=` requires a name"), "{msg}");
 }
 
 /// `patterncolor=` 只在有图案时有意义；图案的颜色也不能是 `none`。
 #[test]
 fn pattern_color_needs_a_pattern_and_a_colour() {
     let msg = message("rect (0, 0) (10, 10) fill=accent patterncolor=accent;");
-    assert!(msg.contains("这一句得先有 `pattern=`"), "{msg}");
+    assert!(msg.contains("this statement must have `pattern=`"), "{msg}");
     let msg = message("rect (0, 0) (10, 10) pattern=dots patterncolor=none;");
-    assert!(msg.contains("`patterncolor=` 要一个颜色"), "{msg}");
+    assert!(msg.contains("`patterncolor=` requires a color"), "{msg}");
 }

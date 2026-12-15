@@ -121,8 +121,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
     `(a -| b -| c)` 是链、是 `((a -| b) -| c)`，而 `(a -| (b -| c))` 里的括号是多余的。
     要留住中间值就写一条 `point`，名字是这门语言已有的中间值。唯一的例外是垂足，它问的是一条
     线，所以收三个点（见下）。
-  - `(名字, t)` 的 `t` 是这条路径上的**弧长**比例，要在 `0..=1` 之间；越界报「路径参数要在
-    0 与 1 之间」，不夹到端点。
+  - `(名字, t)` 的 `t` 是这条路径上的**弧长**比例，要在 `0..=1` 之间；越界报「Path parameter must be between 0 and 1」，不夹到端点。
   - 算子在**语句自己的坐标系**里做：`group` 里就是局部坐标，整条坐标再跟着 `group` 转。
     所以转过 90° 的组里，`(o -| p)` 仍然是"过 `o` 的横线、过 `p` 的竖线"，只是那两条线跟着
     转了——它不是"转完再按世界坐标取一次"。
@@ -172,7 +171,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `text` | `text <位置> "文本" 键…;` | 正文；`anchor=` 说这个点指的是字盒的哪个方位（默认 `base_west`：基线的左端）；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `above`。墨只有 `color=` 与垫底的 `bg=`，笔、面、尖那些键写了报错（§2.5「一行字收哪几个键」） |
 | `math` | `math <位置> "LaTeX" [inline] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义。与 `text` 共用字号、颜色与方位；`sloped` / `above` / `below` / `face` / `mono` / `rotate` / `format` 只给 `text`，见 §2.5「一行字收哪几个键」 |
 | `row` | `row <左端> 键… { "文本" ; math "LaTeX" ; … }` | 一行横排若干段，正文与公式混着来；整行一个字号、默认颜色和 `gap=`，正文可用行内标记换色，段宽量出来接着排（§2.5「一行里排几段」）。笔、面、尖那些键同样落不到它上面 |
-| `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，默认 `fill=text`。点的墨只认 `fill=` / `stroke=` / `opacity=`；`arrow=none` 可取消继承的箭头，不画尖。`width=` / `dash=` / `pattern=` 一类报"落不到它上面"；不写 `dot` 就没有那颗点，这三个墨键写了不是 `none` 的也报一句（`color=` 是字的墨，点没有字，见 §2.5「一行字收哪几个键」） |
+| `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，默认 `fill=text`。点的墨只认 `fill=` / `stroke=` / `opacity=`；`arrow=none` 可取消继承的箭头，不画尖。`width=` / `dash=` / `pattern=` 一类报"has nowhere to apply"；不写 `dot` 就没有那颗点，这三个墨键写了不是 `none` 的也报一句（`color=` 是字的墨，点没有字，见 §2.5「一行字收哪几个键」） |
 | `tree` | `tree <位置> "Newick" depth=<数> 键…;` | 一棵树；`<位置>` 的横坐标是根的横坐标，纵坐标是首尾叶子的中点；`size=` 控制叶名字号，`support=` 控制内部节点标注字号 |
 | `group` | `group [style=<标识>] [at=<坐标>] [rotate=<度>] [scale=<绝对值至少 0.000001 的数>] [clip=<名字>] [name=<标识>] { … }` | 作用域 + 变换；嵌套组组合后的变换及变换后的坐标都必须是有限数；`clip=` 把组里的东西裁在那个名字围出的面里；`name=` 把这一组围出的盒子做成一个形状（§2.4） |
 | `paths` | `paths 键… { <形状>; <形状>; … }` | 一条路径装几段子路径：括号里每句画一段，整条路径只填一次、描一次；里面可写形状的几何键（如 `ellipse size=`、`rect corner=`），颜色、填充、描边等样式写在 `paths` 上 |
@@ -715,7 +714,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `take` | 单个方向词 `above` / `below` / `left` / `right`（仅 `meet`）：多个交点按这个方向选一个 | 只有一个交点时无 |
 | `wave` | 两个有限正数 `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与非零 `corner=` 互斥，`corner=0` 或全零列表不磨角。相对线长太细、需要超过 100,000 个采样点时，增大波长 | 不写即直线 |
 | `zigzag` | 裸标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 |
-| `arrow` | `start` / `end` / `both` / `none`，或引号里的**箭头样式**（TikZ 那一套：`"-to"`、`"-{Stealth[length=8, open]}"`、`">-Stealth"`，见下「箭头样式」）。启用箭头仅限 `line`（不闭合）/ `curve` / `spline` / `bend` / `parabola` / `brace` / `arc`，其余图元与 `line … close` 都报"没有端点"。启用箭头的 `arc` 同写 `fill=` 也报错，因为填充边界用弦收口。`arrow=none` 可取消继承的箭头，不触发这两种冲突。尖不挂在描边上：`stroke=none` 时线不画、尖照画，纸里只留尖 | `none` |
+| `arrow` | `start` / `end` / `both` / `none`，或引号里的**箭头样式**（TikZ 那一套：`"-to"`、`"-{Stealth[length=8, open]}"`、`">-Stealth"`，见下「箭头样式」）。启用箭头仅限 `line`（不闭合）/ `curve` / `spline` / `bend` / `parabola` / `brace` / `arc`，其余图元与 `line … close` 都报 "has no endpoints to draw an arrow"。启用箭头的 `arc` 同写 `fill=` 也报错，因为填充边界用弦收口。`arrow=none` 可取消继承的箭头，不触发这两种冲突。尖不挂在描边上：`stroke=none` 时线不画、尖照画，纸里只留尖 | `none` |
 | `tips` | `true` / `proper` / `never` / `false`：这条路径的尖画不画。`proper` 在零长的路径上不画；`stroke=none` 不影响尖的显示；不写即 `true` | `true` |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
 | `join` | `miter` / `round` / `bevel`：拐角怎么连，见下「折角」 | `miter` |
@@ -776,7 +775,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 
 **`fill=上..下` 是一个面，不是两个颜色。** `..` 的两边是渐变的两端：上沿一个、下沿一个，
 中间由渲染器插值（TikZ 的 `top color` / `bottom color` 是同一件事，只是写成两个键）。它只
-出现在值里，别处写 `..` 会报"`..` 只在 `fill=` 里用"。两端都得是颜色，写 `none` 报错——
+出现在值里，别处写 `..` 会报 "`..` is used only in `fill=`"。两端都得是颜色，写 `none` 报错——
 "一头没有"不是更淡的渐变，是这句没答完。`opacity=` 仍是一个数，两端一起淡。
 
 **`shading=` 说这层坡怎么铺。** `fill=a..b` 给的是两个颜色，`shading=` 说的是它们从哪儿走到
@@ -788,7 +787,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 是蓝，所以 `circle (0, 0) r=30 shading=ball;` 就够了。
 
 `shading=` 与 `fill=` 说的是同一个面，两句矛盾时各报一句，不静默盖掉写下的东西：`fill=none`
-之后再写 `shading=` 报"`fill=none` 把它拿走了"，`fill=` 是一个色却要 `axis` / `radial`、或者
+之后再写 `shading=` 报 "`fill=none` in the same statement removed it"，`fill=` 是一个色却要 `axis` / `radial`、或者
 是两个色却要 `ball`，也各有一句话。坡没有"内外两层色"那一套键：要别的颜色就换 `fill=` 的两端。
 
 **`shadeangle=` 转的是渐变，不是形状。** 零度从上沿走到下沿，`90` 从左沿走到右沿，`45` 从
@@ -824,7 +823,7 @@ circle (180, 60) r=40 fill=warm fading="fuzzy ring 15 percent";
 画出来，朝着上方（`pgfmanual-en-tikz-arrows.tex:188-193`），这里照做：两端都落在那个点上，
 方向都是 `(0, 1)`，所以 `arrow="<->"` 画出的是一支朝上的尖——两端的尖完全重合。`tips=` 管
 这件事的去留：`true`（默认）照画，`proper` 在零长的路径上不画，`never` 哪一端都不画。`rect`
-一类本来就没有端点，启用箭头照旧报"没有端点"；零长的路径不再报错。两端都写着形状名字的
+一类本来就没有端点，启用箭头照旧报 "has no endpoints to draw an arrow"；零长的路径不再报错。两端都写着形状名字的
 `bend` 不在这里，那是一个环（§2.2）。
 
 **箭头样式。** `arrow=` 除了那四个词，还收引号里的 TikZ 写法：`起-止` 两段，每段是一串尖，
@@ -845,7 +844,7 @@ line (0, 0) (100, 0) arrow="-{Stealth[length=8, open]}";
 `Kite`、`Bar`（`|`）、`Circle`（`o`）、`Bracket`、`Hooks`、`Implies`、`Computer Modern
 Rightarrow`、`Classical TikZ Rightarrow`，`_`（什么都不画，只留它那一份间隔），与五支链尾
 `Butt Cap`、`Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`。
-`Straight Barb` 库里另有自己的一支，这里没有画：写它会报"不认识"，不会拿另一支顶这个名字。
+`Straight Barb` 库里另有自己的一支，这里没有画：写它会报 "`Straight Barb` is not an arrow style"，不会拿另一支顶这个名字。
 大小写是名字的一部分：`to` 是基础层那支老倒钩，`>` 就是它；`To` 在装了 `arrows.meta` 的 TikZ
 里是 `Computer Modern Rightarrow` 的简写（手册 217 页），这里照办。`latex` 与 `stealth` 这两个
 小写名字也收，画的是同一支 `Latex` / `Stealth`。名字里的空格照写。`<` 也是 `to`：尖的坐标系
@@ -1155,8 +1154,7 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
     仍是盒子的东沿，圆仍是圆的最东点——两边都照抄，不统一。
   - 转过、缩过的 `group` 里，方位先在局部算、再过变换，所以 `north` 永远是**形状自己的**
     北：盒子转了 90°，`b.north` 跟着转到左边。
-  - 形状没有端点也没有参数：`(frame, 0.5)` 报“`frame` 是一个形状，只有方位，没有端点与
-    参数”，而不是“没有叫 `frame` 的路径”。
+  - 形状没有端点也没有参数：`(frame, 0.5)` 报 “`frame` is a shape: it has anchors but no endpoints or path parameter”，而不是“没有叫 `frame` 的路径”。
   - `wedge` 仍不收名字：扇形是“一块地”而不是“一条路”，方位说不清它包住哪块。
 - **组也可以有名字。** `group name=panel { … }` 把组里画出来的东西围成一个盒子，之后
   `(panel.方位)` 与 `(panel)` 取的就是这个盒子的十五个锚点，与 `rect` 的框同一张表、同一套
@@ -1167,11 +1165,10 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
   - 量的是墨：线宽算进去，字按字盒的上下量。转过、缩过的 `rect` 画成一条闭合路径，盒子
     也比它的四个角各宽半个线宽。
   - 组带 `clip=` 时，组名的盒子取裁切区域的几何范围，不取裁切后可见图元的交集；区域本身计入尺寸（§2.2）。
-  - 名字在组**写完以后**才有。`(panel.north)` 写在那个组上面报“没有叫 `panel` 的点”。
+  - 名字在组**写完以后**才有。`(panel.north)` 写在那个组上面报 “No point named `panel`”。
     TikZ 的 `local bounding box` 也是同一个次序：名字在作用域里给，出了作用域才用。
     组后画的命名路径可以从这个盒子起笔；再往下的 `(路径名, t)` 读的是这条路径写出的几何。
-  - 组里没有能围的东西时（空组，或者只装不打点的 `point`、没画出来的 `meet`）报“组里
-    没有能围的东西”，因为一个名字要求一个形状。
+  - 组里没有能围的东西时（空组，或者只装不打点的 `point`、没画出来的 `meet`）报 “Nothing in the group has an extent”，因为一个名字要求一个形状。
   - 组里再写组：内层的图元一起算进外层的盒子。两个组各自有名字时各是一个盒子，名字不带
     层级，`panel.row.north` 这种分段名字还不收。
   - 名字与点、形状同一张表，重名报在第二个上（§2.4 开头）。图的边界不因组而变：组没有
@@ -1186,18 +1183,17 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
     `curve` 的两端朝着相邻的控制点。所以一条 45° 的弧是横着贴上圆的，不是斜着扎进圆心——
     TikZ 在 `tikzlibrarytopaths.code.tex:252-345` 里就是这么放两端的。
 - **重名报错。** 点、形状同在一张表里，一个词只能是一个东西：`point (0,0) name=frame` 与
-  `rect … name=frame` 同图时，在第二个上报“名字 `frame` 已经有主：第 N 行的 `point` 用了
-  它”。TikZ 在这里直接覆盖，前一个名字悄悄消失——那正是“改错一个名字只能靠眼睛找”。
+  `rect … name=frame` 同图时，在第二个上报 “Name `frame` is already taken by `point` on line N”。TikZ 在这里直接覆盖，前一个名字悄悄消失——那正是“改错一个名字只能靠眼睛找”。
 - **`ink` 是唯一不由作者起的名字。** `(ink.方位)` 是"到这一句为止"的图框：它上面画过的每一条
   图元合成的矩形，十五个锚点与一个起了名的 `rect` 同一张表，`(ink)` 是框心。它不进名字表
   （那张表收的是写下来的名字），答它的是编译器自己的一个盒子，因为每一句都在动。这一句自己
   画的东西不在里面；写过 `bbox` 之后答的是那个框，不再长；`trim` 切的是纸，不动它。一条图元
-  都没画时用它是错的，报“`ink` 是到这一句为止的框：这一句上面还没有画出东西”。
+  都没画时用它是错的，报 “`ink` is the box up to here: nothing has been drawn before this statement”。
   - 用 `(ink.…)` 定角的形状可以 `name=`，名字在那一句写完以后才进表（与 `group name=` 同
     一条），所以只给写在它下面的语句用。
   - `ink` 是留着的：位置名或路径名都不能写 `ink`；`rect … name=ink` 与
-    `line … name=ink` 都报“`ink` 是留给「到这一句为止的框」的名字”。
-  - 它不能当路径：`(ink, 0.5)` 报"是一个形状，只有方位"；`fit (ink)` 认它，四个角就是框的
+    `line … name=ink` 都报“`ink` is reserved for the box up to here”。
+  - 它不能当路径：`(ink, 0.5)` 报 "No path named `ink`"；`fit (ink)` 认它，四个角就是框的
     四个角。
 - `group` 给内部语句叠加变换，限定内部 `style` 与 `spacing` 的作用域；`clip=` 把内部图元
   裁在指定面里，`name=` 把它们的包围盒注册为形状（见上面的组名说明）。
@@ -1463,16 +1459,16 @@ math ($px - 8, 300) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg inset
 
 | 键 | 报的句子 |
 | --- | --- |
-| `stroke=` `width=` `dash=` `dashphase=` `dashexpand` `double=` `core=` `centers=` `cap=` `join=` `miterlimit=` | 没有笔画 |
-| `fill=` `fillrule=` `pattern=` `patterncolor=` `shadeangle=` | 没有面 |
-| `tips=` | 没有路径 |
+| `stroke=` `width=` `dash=` `dashphase=` `dashexpand` `double=` `core=` `centers=` `cap=` `join=` `miterlimit=` | `has no stroke` |
+| `fill=` `fillrule=` `pattern=` `patterncolor=` `shadeangle=` | `has no face` |
+| `tips=` | `has no path` |
 
 `opacity=`、`zigzag`、`shadow=`、`fading=`、`shading=` 在这三句上各有各的句子（§2.3 的键表）。
-值本身写错时只报值那一句：`width=x` 说的是线宽要一个数，不再补一句没有笔画。写在 `style=`
+值本身写错时只报值那一句：`width=x` 说的是线宽要一个数，不再补一句 `has no stroke`。写在 `style=`
 里的这些键照样报。
 
 `point` 的两半按同一把尺子量：写 `dot` 时它是那颗点的墨（`fill=` / `stroke=` / `opacity=`），
-其余键报"落不到它上面"；`arrow=none` 是例外，只取消继承的箭头，不画尖。不写 `dot` 时这一句不落墨（§2.3 的「默认墨」，见 `design/04-ink.md`），这三个墨键写了不是 `none`
+其余键报"has nowhere to apply"；`arrow=none` 是例外，只取消继承的箭头，不画尖。不写 `dot` 时这一句不落墨（§2.3 的「默认墨」，见 `design/04-ink.md`），这三个墨键写了不是 `none`
 的值也各报一句。`fill=` 后面忘了 `dot` 是漏掉一颗点最普通的写法。`color=` 不在其中：它是字
 的墨，点没有字。
 
@@ -2079,7 +2075,7 @@ p 值句里的数与旁边那一列印出来的字必须一样，否则"0.0002"�
 把数字留在句子里当洞，句子就还能整句替换、整句翻译。洞在**解析之前**填掉，所以解析器
 看到的仍是一个字符串，IR、SVG、字体子集都不用知道有这回事——只有诊断的列号会往后挪。
 
-**洞只收一个数或一句话**：拿一列值（§2.10）去填 `{gap}` 会报"是一串值"，缺值会报哪一句
+**洞只收一个数或一句话**：拿一列值（§2.10）去填 `{gap}` 会报 "holds a run"，缺值会报哪一句
 要它，都指在 `$名字` 上。这条不引入任何运行期：`text` 语句里最后还是那一句字面量。
 
 **代价。** 数字走 `f64` 进语言，两位小数的写法只有一处（`vars::spell`）。
@@ -2099,7 +2095,7 @@ rect ($l, $b) ($r, $t) fill=pick( $cells:filled > 0,
 
 - **比较**：`> >= < <= == !=`，以及 `&&` `||`（两边都当真假用，非零为真）。结果是 `0` 或
   `1` 的 `f32`——所以它既是条件，也是一个数：`opacity=$( 0.07 * ( $kept > 0 ) )` 就是
-  "一个都没有时这一笔不画"。比较**不连写**（`1 < 2 < 3` 报"算式在这里就结束了"），因为
+  "一个都没有时这一笔不画"。比较**不连写**（`1 < 2 < 3` 报 "The expression ends here"），因为
   第二条比较却拿 0/1 当数用，只会是写错。`&&`、`||` 都计算两侧，不短路；
   `0 && (1 / 0)`、`1 || (1 / 0)` 都报除以零。
 - **`pick( 条件, 甲, 乙 )`** 在**值位置**上取一个名字：条件为真取甲。两臂是**名字**——
@@ -2197,8 +2193,7 @@ vars.insert("curve".into(), Var::Polyline(samples));
 
 - 与 `Var::Points` 的区别只有一条：`Points` 复制语句，`Polyline` 填满一个坐标槽。
   所以 `point $p name=$w dot` 画 N 个点，`line $curve` 画一条线。
-- 它只能写在**坐标**的位置上。`circle r=$curve` 报"`$curve` 是一条线，只能写在坐标的位置
-  上；`=` 右边要一个数"——展开成一串坐标之后没有人会把它读成半径。
+- 它只能写在**坐标**的位置上。`circle r=$curve` 报 "Variable `$curve` is a line and can only appear in a coordinate slot; the right side of `=` needs a number"——展开成一串坐标之后没有人会把它读成半径。
 - 这是 `plot coordinates` 的对应物，不是 `plot (\x, {sin(\x)})`：**曲线由数据来，采样在
   调用方**。要在算式里放一个自由变量，那就是 λ，"每个数在编译期折出来"这句话就不成立了
   （§2.7）。一张表的两个字段要变成它，用 `points( $表, x, y )`（§2.10.1）；`hxs --data`
@@ -2238,7 +2233,7 @@ vars.insert("items".to_string(), Var::Records(rows));
 
 - `$items:value` 是第 i 份语句取第 i 条记录的 `value`，与一列数时的 `$value` 同位。冒号属于
   引用，不属于变量名：调用方只绑 `items` 一次。
-- 记录**不能整个写进槽**：`$items` 单独出现报「是一条记录，要写 `$名字:字段`」。
+- 记录**不能整个写进槽**：`$items` 单独出现报「is a record; write `$name:field` to select one field」。
 - 字段拼错报在 `$` 上，并列出这一行有哪些字段。十二列的时候，这类错误只会表现为
   "印了邻列的值"，而图仍然画得出来。
 - 字段同样能进算式：`$( $bar_w * $items:value )`，与标量一样折成数。
@@ -2400,7 +2395,7 @@ each $x, $t in ($x1, "-1"), ($xm, "-\frac{1}{2}"), ($x2, "1") {
 来自数据"的图用的——它的列表就是这张图的一部分。
 
 两条边界：`each` 要**单独成句**，写在 `group { … }` 里会报错（块里展开要重算组的起止位置，
-还没做）；**不能嵌套**：里头的变量没人定值，报「没有给 `$` 变量 `b` 定值」。
+还没做）；**不能嵌套**：里头的变量没人定值，报「No value was given for `$` variable `b`」。
 
 ### 2.11 图层：一份文件，几摞东西
 
@@ -2686,11 +2681,11 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
   时先把方向转过来（`tx < 0` 就两点都取反，TikZ 的 rightening，`pgfcoretransformations.code.tex:481-487`），
   所以路径回头的那一段，字仍从左往右读；`tx = 0` 的竖线不转。`upsidedown` 关掉这一下，
   字顺着路径自己的方向倒过去（TikZ 的 `allow upside down`），不写 `sloped` 时它报错。
-- 与 `rotate=` 两个都写就报“只能写一个”——一句话只有一个角度。
+- 与 `rotate=` 两个都写就报“cannot both be written”——一句话只有一个角度。
 - `above=` / `below=`：沿法向挪 `above − below` 像素。法向取**用掉的那个方向**的左侧
   `(−ty, tx)`：一条从左到右的线，左侧就是上方，所以 `above` 读起来和直觉一致。方向被转过来
   时法向跟着转：偏水平的回头路，`above` 因此仍落在纸面上方，与不回头时一样。
-- 这四个键都要配 `(名字, t)`：写在 `(x, y)` 上会报“要配 `(路径名, t)` 坐标”，因为一个绝对值
+- 这四个键都要配 `(名字, t)`：写在 `(x, y)` 上会报“require a `(path, t)` coordinate”，因为一个绝对值
   没有切线也没有法向。
 
 `(名字, t)` 是**世界坐标**（`group` 的变换在收集时已经算进去，同命名点），所以这一句不再叠加
@@ -2720,7 +2715,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 `no_ends`；`arrow` 可以从 `style=` 继承，只查这一句的键会漏）：
 
 - **形状没有端点**：`rect` / `circle` / `wedge` / `tree` / `point` / `text` / `math` 与
-  `line … close` 启用箭头时报“没有端点，画不了箭头”，按图元判，不看几何。
+  `line … close` 启用箭头时报“has no endpoints to draw an arrow”，按图元判，不看几何。
 - **`tips=` 说不画**：这一处不是错误，是这一句自己的选择（`never`，或 `proper` 遇上零长），
   于是描边不裁、尖不画，其余照旧。
 
@@ -2905,12 +2900,12 @@ baseline = ascent + (line_height − ascent − descent) / 2
 ## 6. 错误与诊断
 
 ```text
-tree.hxs:3:22   未知的键 `widthq`，是不是 `width`？
+tree.hxs:3:22   Unknown key `widthq` (did you mean `width`?)
 tree.hxs:7:1    Unknown statement `node`; expected a supported statement name such as `line`, `rect`, `point`, `text`, or `group`.
 tree.hxs:9:1    `line` requires at least two coordinates; found 1.
-tree.hxs:12:11  样式 `a` 引用了自己
-tree.hxs:15:1   公式排版失败：这个公式排不出来：ParseError at position 8: Unexpected end of input in a macro argument
-tree.hxs:16:1   公式排版失败：不许在公式里用 `\Huge`，它改的是盒子外的东西（颜色用 `color=`，字号用 `size=`）
+tree.hxs:12:11  Style `a` references itself
+tree.hxs:15:1   Formula typesetting failed: Cannot typeset this formula: ParseError at position 8: Unexpected end of input in a macro argument
+tree.hxs:16:1   Formula typesetting failed: `\Huge` is not allowed in a formula; it changes the surrounding box (use `color=` for color and `size=` for size)
 ```
 
 规则：
@@ -3044,9 +3039,8 @@ SVG，也不经过浏览器。`tools/svg2pdf.py` 仍在，给只有 SVG 的输�
 - **检查**：`compile/coords.rs` 的 `arc_span`（`arc`）与 `compile/shapes.rs` 的 `emit_wedge`
   （`wedge`）对 `to − from` 要求 `−360 < to − from < 360`。
   两种越界分开报，不合成一句（`0→450` 用不上"整圈"那句）：正好一圈（`|to − from| == 360`）
-  报"整圈用 `circle`，或拆成两条 180° 的 `arc`"；超出一圈（`|to − from| > 360`）报"一条
-  `arc` 只画不足一圈，拆成多条"。`wedge` 的超出一圈报"一条 `wedge` 只画不足一圈，拆成多条"；
-  恰好一圈的 `wedge` 落在下面那条 span 校验上，报"整圈用两块拼"（一条 `A` 画不了环）。
+  报 "Use `circle` for a full turn, or split it into two 180° `arc` statements"；超出一圈（`|to − from| > 360`）报 "A single `arc` draws less than a full turn; split it into several"。`wedge` 的超出一圈报 "A single `wedge` draws less than a full turn; split it into several"；
+  恰好一圈的 `wedge` 落在下面那条 span 校验上，报 "Combine two pieces for a full turn"（一条 `A` 画不了环）。
 - **方向**：`to − from` 的符号就是方向，正着逆时针、负着顺时针，差按写出来的算，不走模。
   这是 PGF 的读法——"if #2 > #1, the arc is drawn counter-clockwise, otherwise it is
   clockwise"（`pgfcorepathconstruct.code.tex:276`）。所以 `0 → −90` 是顺时针的四分之一，

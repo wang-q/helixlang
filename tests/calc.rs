@@ -193,7 +193,7 @@ fn a_unit_that_is_not_cm_is_refused() {
 fn a_length_on_an_empty_ray_is_refused() {
     let message = err("point (0, 0) name=a; line (a) (a ! 1cm ! a);");
     assert!(
-        message.contains("要一个方向"),
+        message.contains("`!…!` requires a direction"),
         "报错要说明这条射线没有方向，实际是：{message}"
     );
 }
@@ -213,7 +213,7 @@ fn a_projection_needs_a_line() {
     let message =
         err("point (0, 0) name=b; point (40, 40) name=a; line (b) (b ! (a) ! (b));");
     assert!(
-        message.contains("投影片要一条线"),
+        message.contains("A projection needs a line"),
         "报错要说明这条线不存在，实际是：{message}"
     );
 }
@@ -268,7 +268,7 @@ fn a_turned_shape_turns_its_angle_anchors() {
 fn an_angle_anchor_on_a_bare_point_is_refused() {
     let message = err("point (0, 0) name=a; line (a.30) (a.30);");
     assert!(
-        message.contains("是一个点，没有方位"),
+        message.contains("is a point and has no anchors"),
         "报错要说明点没有方位，实际是：{message}"
     );
 }
@@ -279,7 +279,7 @@ fn an_angle_anchor_on_a_bare_point_is_refused() {
 fn an_angle_anchor_on_a_path_names_the_path() {
     let message = err("line (0, 0) (60, 60) name=l; circle (l.30) r=3;");
     assert!(
-        message.contains("是一条路径") && message.contains("(l, t)"),
+        message.contains("is a path, which only supports") && message.contains("(l, t)"),
         "报错要说明这个名字是一条路径，实际是：{message}"
     );
 }

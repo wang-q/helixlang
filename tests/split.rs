@@ -267,30 +267,36 @@ fn a_split_circle_is_a_named_shape_like_any_other() {
 #[test]
 fn split_wants_two_parts() {
     let said = err("circle (0, 0) split text=\"a\";");
-    assert!(said.contains("`split` 要两段字"), "{said}");
+    assert!(said.contains("`split` requires two text parts"), "{said}");
 }
 
 #[test]
 fn a_lower_half_needs_a_split() {
     let said = err("circle (0, 0) text=\"a\" lower=\"b\" r=40;");
-    assert!(said.contains("只有 `circle … split` 有两段字"), "{said}");
+    assert!(
+        said.contains("only `circle … split` has two text parts"),
+        "{said}"
+    );
 }
 
 #[test]
 fn one_half_holds_one_thing() {
     let said = err("circle (0, 0) split text=\"a\" lower=\"b\" lowermath=\"c\";");
     assert!(
-        said.contains("`lower=` 与 `lowermath=` 只能写一个"),
+        said.contains("`lower=` and `lowermath=` cannot both be written"),
         "{said}"
     );
     let said = err("circle (0, 0) split text=\"a\" math=\"b\" lower=\"c\";");
-    assert!(said.contains("`text=` 与 `math=` 只能写一个"), "{said}");
+    assert!(
+        said.contains("`text=` and `math=` cannot both be written"),
+        "{said}"
+    );
 }
 
 #[test]
 fn a_box_is_not_split() {
     let said = err("rect (0, 0) size=(40, 20) text=\"a\" lower=\"b\" split;");
-    assert!(said.contains("`split` 只给 `circle`"), "{said}");
+    assert!(said.contains("`split` is only for `circle`"), "{said}");
     let said = err("ellipse (0, 0) size=(40, 20) text=\"a\" lower=\"b\" split;");
-    assert!(said.contains("`split` 只给 `circle`"), "{said}");
+    assert!(said.contains("`split` is only for `circle`"), "{said}");
 }

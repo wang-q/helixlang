@@ -186,41 +186,47 @@ fn a_closed_line_inside_closes_its_own_run() {
 #[test]
 fn keys_inside_are_refused() {
     let msg = err("paths fill=#ff0000 { rect (0, 0) (60, 120) fill=#00ff00; };");
-    assert!(msg.contains("样式写在 `paths` 上"), "{msg}");
+    assert!(msg.contains("styles go on"), "{msg}");
     let msg = err(
         "style red=fill=#00ff00; paths fill=#ff0000 { rect (0, 0) (60, 120) style=red; };",
     );
-    assert!(msg.contains("样式写在 `paths` 上"), "{msg}");
+    assert!(msg.contains("styles go on"), "{msg}");
 }
 
 #[test]
 fn a_shape_it_cannot_take_apart_is_refused() {
     let msg = err("paths { text (0, 0) \"hi\"; };");
-    assert!(msg.contains("只放画一条路径的形状"), "{msg}");
     assert!(
-        !msg.contains("没有一条画得出来的路径"),
+        msg.contains("accepts only shapes that draw one path"),
+        "{msg}"
+    );
+    assert!(
+        !msg.contains("contains no drawable path"),
         "一句话说一个错：{msg}"
     );
     let msg = err("paths { grid (0, 0) (60, 60) step=10; };");
-    assert!(msg.contains("只放画一条路径的形状"), "{msg}");
+    assert!(
+        msg.contains("accepts only shapes that draw one path"),
+        "{msg}"
+    );
 }
 
 #[test]
 fn the_end_of_a_compound_is_not_one_point() {
     let msg = err("paths arrow=end { rect (0, 0) (60, 120); };");
-    assert!(msg.contains("没有 `arrow=`"), "{msg}");
+    assert!(msg.contains("`paths` does not support `arrow=`"), "{msg}");
 }
 
 #[test]
 fn teeth_would_run_along_the_jump() {
     let msg = err("paths zigzag { rect (0, 0) (60, 120); };");
-    assert!(msg.contains("没有 `zigzag`"), "{msg}");
+    assert!(msg.contains("`paths` does not support `zigzag`"), "{msg}");
 }
 
 #[test]
 fn a_name_would_have_to_walk_two_runs() {
     let msg = err("paths name=p { rect (0, 0) (60, 120); };");
-    assert!(msg.contains("还没有 `name=`"), "{msg}");
+    assert!(msg.contains("`paths` does not support `name=`"), "{msg}");
 }
 
 #[test]
@@ -277,7 +283,7 @@ fn dash_expansion_requires_one_continuous_subpath() {
     let message = err(
         "paths dash=20,10 dashexpand { line (0,0) (100,0); line (0,20) (150,20); };",
     );
-    assert!(message.contains("dashexpand") && message.contains("子路径"));
+    assert!(message.contains("dashexpand") && message.contains("subpaths"));
     let message = err(
         "style expanded=dash=20,10 dashexpand; paths style=expanded { paths { line (0,0) (100,0); } line (0,20) (150,20); };",
     );

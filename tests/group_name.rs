@@ -243,8 +243,8 @@ fn the_box_is_a_shape_other_statements_can_use() {
 fn a_name_taken_twice_is_reported_on_the_second() {
     let msg = err("rect (0, 0) (40, 20) name=panel stroke=text;\n\
          group name=panel { rect (0, 0) (40, 20) stroke=text; }");
-    assert!(msg.contains("名字 `panel` 已经有主"), "{msg}");
-    assert!(msg.contains("第 1 行"), "{msg}");
+    assert!(msg.contains("Name `panel` is already taken"), "{msg}");
+    assert!(msg.contains("on line 1"), "{msg}");
 }
 
 /// A later group name must not leak backward from the probe into collection.
@@ -252,14 +252,14 @@ fn a_name_taken_twice_is_reported_on_the_second() {
 fn a_group_name_is_not_available_above_its_group() {
     let msg = err("text (panel.north) \"x\";\n\
          group name=panel { rect (0, 0) (40, 20) stroke=text; }");
-    assert!(msg.contains("没有叫 `panel` 的点"), "{msg}");
+    assert!(msg.contains("No point named `panel`"), "{msg}");
 }
 
 /// 空组：没有图元就没有盒子，名字要求一个形状。
 #[test]
 fn an_empty_group_has_no_box() {
     let msg = err("group name=panel { }");
-    assert!(msg.contains("组里没有能围的东西"), "{msg}");
+    assert!(msg.contains("Nothing in the group has an extent"), "{msg}");
 }
 
 /// 只有不占地方的东西：不打点的 `point` 与 `meet` 都是零墨。
@@ -268,14 +268,14 @@ fn a_group_of_marks_that_draw_nothing_has_no_box() {
     let msg = err("point (0, 0) name=a;\n\
          point (10, 10) name=b;\n\
          group name=panel { point (5, 5) name=c; }");
-    assert!(msg.contains("组里没有能围的东西"), "{msg}");
+    assert!(msg.contains("Nothing in the group has an extent"), "{msg}");
 }
 
 /// `name=` 要一个标识，不是数。
 #[test]
 fn name_wants_a_word() {
     let msg = err("group name=3 { rect (0, 0) (40, 20) stroke=text; }");
-    assert!(msg.contains("`name=` 后面要一个标识"), "{msg}");
+    assert!(msg.contains("`name=` requires an identifier"), "{msg}");
 }
 
 #[test]

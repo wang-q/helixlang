@@ -156,7 +156,7 @@ fn a_t_outside_the_path_is_refused() {
     for bad in ["1.5", "-0.2"] {
         let src = format!("line (0, 0) (10, 0) name=l;\ntext (l, {bad}) \"x\";");
         let d = diags(&src);
-        assert!(d[0].msg.contains("0 与 1"), "{}", d[0]);
+        assert!(d[0].msg.contains("between 0 and 1"), "{}", d[0]);
         assert_eq!(d[0].line, 2, "报在用到 `t` 的那一句");
     }
 }
@@ -164,20 +164,29 @@ fn a_t_outside_the_path_is_refused() {
 #[test]
 fn a_path_that_is_not_there_is_refused() {
     let d = diags("text (nope, 0.5) \"x\";");
-    assert!(d[0].msg.contains("没有叫 `nope` 的路径"), "{}", d[0]);
+    assert!(d[0].msg.contains("No path named `nope`"), "{}", d[0]);
 }
 
 #[test]
 fn a_path_name_cannot_be_reused() {
     let d = diags("line (0, 0) (10, 0) name=l;\nline (0, 0) (0, 10) name=l;");
-    assert!(d[0].msg.contains("路径名 `l` 已经有主"), "{}", d[0]);
+    assert!(
+        d[0].msg.contains("Path name `l` is already taken"),
+        "{}",
+        d[0]
+    );
     assert_eq!(d[0].line, 2);
 }
 
 #[test]
 fn a_path_cannot_take_the_reserved_ink_name() {
     let d = diags("line (0, 0) (10, 0) name=ink;");
-    assert!(d[0].msg.contains("`ink` 是留给"), "{}", d[0]);
+    assert!(
+        d[0].msg
+            .contains("`ink` is reserved for the box up to here"),
+        "{}",
+        d[0]
+    );
 }
 
 #[test]
@@ -209,19 +218,23 @@ fn a_shape_and_a_path_can_share_a_name() {
 #[test]
 fn sloped_off_a_path_is_refused() {
     let d = diags("text (10, 20) \"x\" sloped;");
-    assert!(d[0].msg.contains("要配 `(路径名, t)` 坐标"), "{}", d[0]);
+    assert!(
+        d[0].msg.contains("require a `(path, t)` coordinate"),
+        "{}",
+        d[0]
+    );
 }
 
 #[test]
 fn sloped_and_rotate_are_one_angle_and_not_two() {
     let d = diags("line (0, 0) (10, 0) name=l;\ntext (l, 0.5) \"x\" sloped rotate=30;");
-    assert!(d[0].msg.contains("只能写一个"), "{}", d[0]);
+    assert!(d[0].msg.contains("cannot both be written"), "{}", d[0]);
 }
 
 #[test]
 fn above_and_below_are_one_side_and_not_two() {
     let d = diags("line (0, 0) (10, 0) name=l;\ntext (l, 0.5) \"x\" above=4 below=4;");
-    assert!(d[0].msg.contains("只能写一个"), "{}", d[0]);
+    assert!(d[0].msg.contains("cannot both be written"), "{}", d[0]);
 }
 
 /// A name on a `rect` is an anchor; a name on a closed `line` is a walk. Same
@@ -259,7 +272,7 @@ fn a_closed_line_walks_its_perimeter() {
 #[test]
 fn a_zero_length_path_has_no_t() {
     let d = diags("line (5, 5) (5, 5) name=z;\ntext (z, 0.5) \"x\";");
-    assert!(d[0].msg.contains("没有长度"), "{}", d[0]);
+    assert!(d[0].msg.contains("has no length"), "{}", d[0]);
 }
 
 /// The two tables are separate: a `point` name does not name a path, and a path
@@ -282,10 +295,10 @@ fn a_point_may_sit_on_a_path_written_below_it() {
 #[test]
 fn points_and_paths_are_two_tables() {
     let d = diags("point (1, 1) name=p;\ntext (p, 0.5) \"x\";");
-    assert!(d[0].msg.contains("没有叫 `p` 的路径"), "{}", d[0]);
+    assert!(d[0].msg.contains("No path named `p`"), "{}", d[0]);
 
     let d = diags("line (0, 0) (10, 0) name=l;\ntext (l) \"x\";");
-    assert!(d[0].msg.contains("没有叫 `l` 的点"), "{}", d[0]);
+    assert!(d[0].msg.contains("No point named `l`"), "{}", d[0]);
 }
 
 #[test]

@@ -17,7 +17,7 @@ fn negative_sizes_are_rejected_for_text_math_and_rows() {
                 .collect::<Vec<_>>()
                 .join("\n"),
         };
-        assert!(message.contains("`size=` 不能是负数"), "{message}");
+        assert!(message.contains("`size=` cannot be negative"), "{message}");
     }
 }
 
@@ -29,7 +29,7 @@ fn a_positive_font_size_that_underflows_f32_is_rejected() {
     assert!(
         diags
             .iter()
-            .any(|diag| diag.msg.contains("`font=` 要一个正数")),
+            .any(|diag| diag.msg.contains("`font=` requires a positive number")),
         "{diags:?}"
     );
 }
@@ -83,7 +83,10 @@ fn zero_size_text_still_rejects_a_rotated_backdrop() {
             .collect::<Vec<_>>()
             .join("\n"),
     };
-    assert!(message.contains("`bg=` 只配不转的文字"), "{message}");
+    assert!(
+        message.contains("`bg=` only works on unturned text"),
+        "{message}"
+    );
 }
 
 #[test]

@@ -186,21 +186,27 @@ fn three_snake_pins_around_a_circle() {
 fn bad_snake_keys_are_reported() {
     let orphan =
         err("circle (0, 0) r=20 pin=[pinedge={prelength=8}]east:\"X\" stroke=none;");
-    assert!(orphan.contains("`prelength=` 给 `snake`"), "{orphan}");
+    assert!(
+        orphan.contains("`prelength=` sets the straight lead for `snake`"),
+        "{orphan}"
+    );
 
     let valued =
         err("circle (0, 0) r=20 pin=[pinedge={snake=2}]east:\"X\" stroke=none;");
-    assert!(valued.contains("裸标志"), "{valued}");
+    assert!(valued.contains("is a bare flag"), "{valued}");
 
     let negative = err(
         "circle (0, 0) r=20 pin=[pinedge={snake prelength=-8}]east:\"X\" stroke=none;",
     );
-    assert!(negative.contains("`prelength=` 不能是负数"), "{negative}");
+    assert!(
+        negative.contains("`prelength=` cannot be negative"),
+        "{negative}"
+    );
 }
 
 /// `label` 没有那条线，`snake` 与 `pinedge` 一样只给 `pin`。
 #[test]
 fn snake_is_only_for_pins() {
     let msg = err("circle (0, 0) r=20 label=[pinedge={snake}]east:\"X\" stroke=none;");
-    assert!(msg.contains("`pinedge=` 只给 `pin=`"), "{msg}");
+    assert!(msg.contains("`pinedge=` is only for `pin=`"), "{msg}");
 }

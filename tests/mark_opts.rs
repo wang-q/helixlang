@@ -52,10 +52,13 @@ fn texts(fig: &helixlang::Figure) -> Vec<(P, Anchor, String, Rgba)> {
 fn a_mark_name_cannot_overwrite_an_existing_name() {
     let message = err("point (0, 0) name=x;\n\
          circle (50, 50) r=10 label=[name=x]north:\"A\";");
-    assert!(message.contains("已经有主"), "{message}");
+    assert!(message.contains("is already taken"), "{message}");
 
     let message = err("circle (50, 50) r=10 label=[name=ink]north:\"A\";");
-    assert!(message.contains("留给"), "{message}");
+    assert!(
+        message.contains("is reserved for the box up to here"),
+        "{message}"
+    );
 }
 
 fn lines(fig: &helixlang::Figure) -> Vec<(Vec<P>, Style)> {
@@ -111,7 +114,7 @@ fn color_equals_is_the_same_ink() {
 #[test]
 fn a_shape_colour_for_marks_cannot_be_none() {
     let message = err("circle (0, 0) r=20 color=none label=east:\"X\" stroke=none;");
-    assert!(message.contains("`color=none` 没有意思"), "{message}");
+    assert!(message.contains("`color=none` makes no sense"), "{message}");
 }
 
 /// `anchor=` 换掉「背对形状」那一边：手册的 `label={[below]180:…}` 是 `anchor=north`。
@@ -181,7 +184,7 @@ fn a_pin_edge_does_not_expand_named_styles() {
     let message =
         err("circle (0, 0) r=20 pin=[pinedge={style=edge}]east:\"X\" stroke=none;");
     assert!(
-        message.contains("键 `style` 不能用在这条语句上"),
+        message.contains("Key `style` cannot be used on this statement"),
         "{message}"
     );
 }
@@ -307,17 +310,17 @@ fn the_seven_labels_of_the_manual_fit_one_shape() {
 #[test]
 fn a_key_outside_the_table_is_reported() {
     let unknown = err("circle (0, 0) r=20 label=[east]\"X\" stroke=none;");
-    assert!(unknown.contains("未知的键 `east`"), "{unknown}");
+    assert!(unknown.contains("Unknown key `east`"), "{unknown}");
     let edge_on_a_label =
         err("circle (0, 0) r=20 label=[pinedge={width=2}]east:\"X\" stroke=none;");
     assert!(
-        edge_on_a_label.contains("`pinedge=` 只给 `pin=`"),
+        edge_on_a_label.contains("`pinedge=` is only for `pin=`"),
         "{edge_on_a_label}"
     );
     let distance_on_a_label =
         err("circle (0, 0) r=20 label=[pindistance=9]east:\"X\" stroke=none;");
     assert!(
-        distance_on_a_label.contains("`pindistance=` 只给 `pin=`"),
+        distance_on_a_label.contains("`pindistance=` is only for `pin=`"),
         "{distance_on_a_label}"
     );
 }
@@ -326,9 +329,9 @@ fn a_key_outside_the_table_is_reported() {
 #[test]
 fn a_value_of_the_wrong_shape_is_reported() {
     let name = err("circle (0, 0) r=20 label=[name]east:\"X\" stroke=none;");
-    assert!(name.contains("`name=` 后面要一个标识"), "{name}");
+    assert!(name.contains("`name=` requires an identifier"), "{name}");
     let edge = err("circle (0, 0) r=20 pin=[pinedge=3]east:\"X\" stroke=none;");
-    assert!(edge.contains("`pinedge=` 要一组键"), "{edge}");
+    assert!(edge.contains("`pinedge=` requires a key group"), "{edge}");
     let inner =
         err("circle (0, 0) r=20 pin=[pinedge={colour=accent}]east:\"X\" stroke=none;");
     assert!(inner.contains("colour"), "{inner}");
@@ -532,9 +535,9 @@ fn a_frame_turns_with_the_picture() {
 #[test]
 fn a_frame_key_without_a_frame_is_reported() {
     let inset = err("circle (0, 0) r=20 label=[inset=3]east:\"X\" stroke=none;");
-    assert!(inset.contains("没有 `draw`"), "{inset}");
+    assert!(inset.contains("has no `draw`"), "{inset}");
     let width = err("circle (0, 0) r=20 label=[width=2]east:\"X\" stroke=none;");
-    assert!(width.contains("没有 `draw`"), "{width}");
+    assert!(width.contains("has no `draw`"), "{width}");
     let valued = err("circle (0, 0) r=20 label=[draw=red]east:\"X\" stroke=none;");
-    assert!(valued.contains("裸标志"), "{valued}");
+    assert!(valued.contains("is a bare flag"), "{valued}");
 }

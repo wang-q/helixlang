@@ -576,7 +576,7 @@ fn a_gradient_has_no_single_colour_to_give_a_tip() {
         .collect::<Vec<_>>()
         .join("\n");
     assert!(msg.contains("pgffillcolor"), "{msg}");
-    assert!(msg.contains("平涂"), "{msg}");
+    assert!(msg.contains("requires a solid path `fill=`"), "{msg}");
 }
 
 #[test]
@@ -769,24 +769,24 @@ fn a_dot_between_filled_tips_moves_the_line_inside_one_of_them() {
 #[test]
 fn a_spec_that_cannot_be_drawn_says_so() {
     for (src, want) in [
-        ("arrow=\"-Stelth\"", "不认识"),
+        ("arrow=\"-Stelth\"", "Unknown"),
         // A cap's name has a space in it; TikZ splits it the same way.
-        ("arrow=\"-ButtCap\"", "不认识"),
+        ("arrow=\"-ButtCap\"", "Unknown"),
         (
             "arrow=\"-{Stealth[] Stealth[] Stealth[] Stealth[] Stealth[]}\"",
-            "最多",
+            "at most",
         ),
-        ("arrow=\"-{Stealth[length=5}\"", "收尾"),
+        ("arrow=\"-{Stealth[length=5}\"", "no closing"),
         // Two dots would name two ends for one line.
-        ("arrow=\"-{>.>.}\"", "一个"),
+        ("arrow=\"-{>.>.}\"", "only one"),
         // A name and a dot run into each other: TikZ needs the brackets.
-        ("arrow=\"-Stealth.\"", "隔开"),
+        ("arrow=\"-Stealth.\"", "separate it"),
         ("arrow=\"-{Stealth[line cap=flat]}\"", "line cap"),
         ("arrow=\"-{Stealth[line join=bevel]}\"", "line join"),
         ("arrow=\"-{Stealth[line cap]}\"", "line cap"),
-        ("arrow=\"-{Stealth[open=true]}\"", "裸标志"),
-        ("arrow=\"-{Stealth[round=false]}\"", "裸标志"),
-        ("arrow=\"-{Stealth[color]}\"", "要一个颜色"),
+        ("arrow=\"-{Stealth[open=true]}\"", "is a bare flag"),
+        ("arrow=\"-{Stealth[round=false]}\"", "is a bare flag"),
+        ("arrow=\"-{Stealth[color]}\"", "requires a color"),
     ] {
         let d = diags(&format!("line (0, 0) (100, 0) stroke=text {src};"));
         assert_eq!(d.len(), 1, "{src} → {d:?}");
@@ -1050,7 +1050,7 @@ fn a_hex_colour_that_is_not_hex_is_reported() {
         .map(|d| d.to_string())
         .collect::<Vec<_>>()
         .join("\n");
-    assert!(text.contains("不认识"), "{text}");
+    assert!(text.contains("Unknown"), "{text}");
 }
 
 /// The cut a path gives up to its tips is part of the crate's surface. A

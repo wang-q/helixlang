@@ -56,8 +56,7 @@ TikZ 的 `fit` 取 `east`/`west`/`north`/`south` 四个锚点（`pgfmanual-en-li
 这里取 `center ± u ± v` 的四个角，框永远盖住，代价是转过的形状外面多出一点空隙。
 宁可多，不可少：框压住形状是错，框宽两像素只是松。
 
-`fit` 围的是点与形状，不收路径：一条 `line … name=elbow` 是路径不是形状，报"是一条线，
-没有外框"。路径的包围盒等第一张真要它的图。
+`fit` 围的是点与形状，不收路径：一条 `line … name=elbow` 是路径不是形状，报 "is a path with no outer box; `fit` surrounds points and shapes"。路径的包围盒等第一张真要它的图。
 
 ### 长度有三个家族
 
@@ -311,7 +310,7 @@ TikZ 的 `ellipse` 有两层：`ellipse (2cm and 1cm)` 是路径算子，写两�
 三条后果：
 
 - **没有两个角的写法。** `rect (a) (b)` 的两个点是盒子的对角；椭圆没有角可以指，所以
-  `ellipse (a) (b)` 报"椭圆没有两个角"，要尺寸就写 `size=` 或让它围住东西。
+  `ellipse (a) (b)` 报 "An ellipse has no two-corner form"，要尺寸就写 `size=` 或让它围住东西。
 - **字撑开时半轴乘 `√2`。** PGF 的椭圆不是"字框"，是"四角落在曲线上的椭圆"：两条半轴各取
   `√2 ×(字宽/2 + inner sep)`（`pgflibraryshapes.geometric.code.tex:39-40`），字框的四个角
   正好在曲线上。圆只有一条半径，要同时够到四个角，所以取半对角线
@@ -444,7 +443,7 @@ TikZ 的 node 能带变换：`\node[rotate=20] {…}` 把边、方位词与字�
 `(名字.角度)` 与"连线停在边界上"全都跟着转，不需要第二套算法。
 
 **`circle` 不收它。** 圆转过去还是同一个圆，锚点也不该跟着走——`(c.east)` 说的是页面上的
-东边。要转的是字，字另写一条 `text … rotate=`。这与 `corner=` 写在椭圆上报"椭圆没有角"
+东边。要转的是字，字另写一条 `text … rotate=`。这与 `corner=` 写在椭圆上报 "An ellipse has no corners"
 是同一类：这个键在那条语句上没有意思，就说没有意思，不静默收下。
 
 ### 锚点在边框外面：`outersep=`，默认 0

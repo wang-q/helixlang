@@ -186,7 +186,11 @@ fn one_point_is_not_a_spline() {
 #[test]
 fn the_same_point_twice_is_refused() {
     let d = err("spline (0, 0) (30, 30) (30, 30) (60, 0);");
-    assert!(d[0].msg.contains("相邻两个点都在 (30, 30)"), "{}", d[0]);
+    assert!(
+        d[0].msg.contains("has two adjacent points at (30, 30)"),
+        "{}",
+        d[0]
+    );
 }
 
 /// 折角与蛇形都是两条直边之间的事，`spline` 没有直边。
@@ -246,7 +250,11 @@ fn the_seam_takes_its_neighbours_across_the_ring() {
 #[test]
 fn a_closed_spline_has_no_ends_to_hang_an_arrow_on() {
     let d = err("spline (0, 0) (60, 40) (140, 20) close arrow=\"-to\";");
-    assert!(d[0].msg.contains("闭合的 `spline` 没有端点"), "{}", d[0]);
+    assert!(
+        d[0].msg.contains("A closed `spline` has no endpoints"),
+        "{}",
+        d[0]
+    );
 }
 
 /// 一张真图：手册第 178 页那条双线的闭合平滑曲线（`plot[smooth cycle]` 加
@@ -295,14 +303,23 @@ fn a_closed_spline_can_be_walked_by_its_name() {
 #[test]
 fn the_seam_written_twice_is_refused() {
     let d = err("spline (0, 0) (60, 40) (0, 0) close;");
-    assert!(d[0].msg.contains("首尾两点都在 (0, 0)"), "{}", d[0]);
+    assert!(
+        d[0].msg
+            .contains("has both first and last points at (0, 0)"),
+        "{}",
+        d[0]
+    );
 }
 
 /// 第一个点是 `++`：这一句里它前面还没有点可量。
 #[test]
 fn a_step_cannot_open_a_spline() {
     let d = err("spline ++(30, 30) (60, 0);");
-    assert!(d[0].msg.contains("第一个点是一个地方"), "{}", d[0]);
+    assert!(
+        d[0].msg.contains("The first point of `spline` is a place"),
+        "{}",
+        d[0]
+    );
 }
 
 /// 一张真图：一条五点的轮廓，点落在曲线上，标注挂在曲线上。

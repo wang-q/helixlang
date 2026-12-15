@@ -79,7 +79,7 @@ coord-op    := across | down | advance-step | non-advance-step | interpolation
 
 ## 错误与恢复
 
-解析阶段的诊断是英文。语句边界上的未知词报告 `Unknown statement`，给出几个可用语句名，
+解析与编译阶段的诊断都是英文。语句边界上的未知词报告 `Unknown statement`，给出几个可用语句名，
 编辑距离不超过 2 时另给最近的一个；其他语法错误报告
 `Invalid syntax here: expected … but found …`；输入在语句或块中间结束时提示检查未完成语句或
 未闭合块。Chumsky 恢复时记录的错误同样作为解析失败返回，不返回部分语法树。

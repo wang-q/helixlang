@@ -124,25 +124,28 @@ fn an_escaped_bracket_is_a_bracket() {
 #[test]
 fn a_bracket_that_never_closes_says_so() {
     let message = err("text (0, 0) \"the [capacity\";\n");
-    assert!(message.contains("`[` 没有关上"), "{message}");
+    assert!(message.contains("A `[` is not closed"), "{message}");
 }
 
 #[test]
 fn a_span_without_attributes_says_so() {
     let message = err("text (0, 0) \"[capacity]\";\n");
-    assert!(message.contains("后面要跟"), "{message}");
+    assert!(message.contains("must be followed by"), "{message}");
 }
 
 #[test]
 fn an_ink_that_does_not_exist_is_named() {
     let message = err("text (0, 0) \"[x]{color=nope}\";\n");
-    assert!(message.contains("没有叫 `nope` 的颜色"), "{message}");
+    assert!(message.contains("No color named `nope`"), "{message}");
 }
 
 #[test]
 fn a_turned_block_is_refused_rather_than_scattered() {
     let message = err("text (0, 0) \"a\\nb\" rotate=20;\n");
-    assert!(message.contains("多行或多色的字还不能转"), "{message}");
+    assert!(
+        message.contains("Multiline or multi-ink text cannot be rotated"),
+        "{message}"
+    );
 }
 
 #[test]

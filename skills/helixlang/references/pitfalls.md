@@ -9,16 +9,16 @@
 
 | # | 现象（诊断原文片段） | 原因 | 改法 |
 | --- | --- | --- | --- |
-| 1 | ``坐标写成 `(x, y)`，两个数之间要有逗号``（常和 ``不认识字符 `*` `` 一起出现） | 坐标分量写了算式：`($cx + 46, $cy)`、`(2*$n, 0)` | 每个分量单独包：`($( $cx + 46 ), $( $cy + 14 ))`。这条最容易反复踩 |
-| 2 | `` `size=` 之后只给一个点…这里给了 2 个坐标 `` | `rect (角) (角) size=(w,h)` 两种写法混用 | 二选一：`rect (角) (角) 键…` 或 `rect (点) size=(w,h) [anchor=]` |
-| 3 | `` `size=` 是给 `rect` 的：圆的尺寸就是一个 `r=` `` | 在 `circle` 上写 `size=12` 想改字号 | 形状里的字号是 **`font=`**；`size=` 只管 `rect`/`ellipse` 的盒子 |
-| 4 | `` `shading=radial` 要两个颜色的 `fill=a..b` `` | 只写了一个颜色 | `fill=warm..bg shading=radial`（球面 `shading=ball` 才收单色） |
-| 5 | `公式排版失败：公式里不许换行；要两行就写两条 math` 或 `公式里不支持 … 环境` | 矩阵只能写一行；用了矩阵行分隔，或用了 `aligned`、`cases`、`array` 等其他环境 | 矩阵环境可以排单行；要多行就拆成多条 `math`，或改成一行内的写法（`\left( … \right)`、`\binom`） |
+| 1 | ``A coordinate is written `(x, y)`; the two numbers need a comma between them``（常和 ``Unknown character `*` `` 一起出现） | 坐标分量写了算式：`($cx + 46, $cy)`、`(2*$n, 0)` | 每个分量单独包：`($( $cx + 46 ), $( $cy + 14 ))`。这条最容易反复踩 |
+| 2 | `` `size=` takes exactly one point…got 2 coordinates `` | `rect (角) (角) size=(w,h)` 两种写法混用 | 二选一：`rect (角) (角) 键…` 或 `rect (点) size=(w,h) [anchor=]` |
+| 3 | `` `size=` is for `rect`: a circle's size is just `r=` `` | 在 `circle` 上写 `size=12` 想改字号 | 形状里的字号是 **`font=`**；`size=` 只管 `rect`/`ellipse` 的盒子 |
+| 4 | `` `shading=radial` requires a two-color `fill=a..b` `` | 只写了一个颜色 | `fill=warm..bg shading=radial`（球面 `shading=ball` 才收单色） |
+| 5 | `Formula typesetting failed: Formulas cannot contain line breaks; write two math statements for two lines` 或 `… environment is not supported in formulas` | 矩阵只能写一行；用了矩阵行分隔，或用了 `aligned`、`cases`、`array` 等其他环境 | 矩阵环境可以排单行；要多行就拆成多条 `math`，或改成一行内的写法（`\left( … \right)`、`\binom`） |
 | 6 | 字符串里的 `each` 被误认为循环 | 旧版文本层没有跳过字符串 | 当前版本已修复；文字里可以直接写 `each`，无需改文案 |
-| 7 | `层号要一个一个加：当前是第 0 层，不能跳到第 2 层` | 跳层 | 层号从 0 连续加；按"墨 / 字"分两摞最省事 |
-| 8 | `` `let` 不在任何一份里，不能用 `$i` `` | 在 `each` 块里用 `$i` 当行号 | `each` 没有 `$i`；把行位标当成一个值写进那组（`("外显子", 0.94, "accent", 250)`） |
+| 7 | `Layer numbers must increase by one: currently on layer 0, cannot jump to layer 2` | 跳层 | 层号从 0 连续加；按"墨 / 字"分两摞最省事 |
+| 8 | `` `$i` is the copy number, not a record `` | 在 `each` 块里用 `$i` 当行号 | `each` 没有 `$i`；把行位标当成一个值写进那组（`("外显子", 0.94, "accent", 250)`） |
 | 9 | `同一条错误重复 N 次` | `each` 展开成 N 份，每份各报一次 | 只改一次，别当 N 个问题 |
-| 10 | `` `[0, 1]` 后面要跟 `{…}`，说清这段字穿什么 `` | `text` 里字面的 `[` 被当成行内样式的起点（合法写法是 `[字]{color=墨}`） | 字面方括号写 `\[`：`"裁到 \[-1, 2]"`。`math` 不用转义（`\left[ … \right]` 正常）。`tools/lint.mjs` 能抓这一条 |
+| 10 | `` `[0, 1]` must be followed by `{…}` to say how these words are styled `` | `text` 里字面的 `[` 被当成行内样式的起点（合法写法是 `[字]{color=墨}`） | 字面方括号写 `\[`：`"裁到 \[-1, 2]"`。`math` 不用转义（`\left[ … \right]` 正常）。`tools/lint.mjs` 能抓这一条 |
 
 ## 二、编译得过、但要人看的（最贵的一类）
 

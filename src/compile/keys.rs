@@ -35,7 +35,7 @@ impl Keys {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("`{name}` 是裸标志，不写值"),
+                msg: format!("`{name}` is a bare flag and takes no value"),
             });
         }
         true
@@ -82,7 +82,9 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("`{name}=` 要一个正数：它是字有多大，这里写的是 `{n}`"),
+                    msg: format!(
+                        "`{name}=` requires a positive number (the text size); got `{n}`"
+                    ),
                 });
                 None
             }
@@ -90,7 +92,7 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("`{name}=` 要一个数"),
+                    msg: format!("`{name}=` requires a number"),
                 });
                 None
             }
@@ -104,7 +106,7 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("键 `{name}` 要一个数"),
+                    msg: format!("Key `{name}` requires a number"),
                 });
                 None
             }
@@ -122,7 +124,7 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("`{name}=` 不能是负数"),
+                    msg: format!("`{name}=` cannot be negative"),
                 });
                 None
             }
@@ -130,7 +132,7 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("键 `{name}` 要一个数"),
+                    msg: format!("Key `{name}` requires a number"),
                 });
                 None
             }
@@ -144,7 +146,7 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("键 `{name}` 要一个坐标"),
+                    msg: format!("Key `{name}` requires a coordinate"),
                 });
                 None
             }
@@ -165,7 +167,9 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("键 `{name}` 要一个数，或一对 `(宽, 高)`"),
+                    msg: format!(
+                        "Key `{name}` requires a number or a pair `(width, height)`"
+                    ),
                 });
                 None
             }
@@ -194,7 +198,9 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("`{name}=none` 没有意思：字总要一个颜色"),
+                    msg: format!(
+                        "`{name}=none` makes no sense: text always needs a color"
+                    ),
                 });
                 default
             }
@@ -236,7 +242,7 @@ impl Keys {
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: format!("`{name}=` 收 `sans` `mono` `serif`"),
+                        msg: format!("`{name}=` accepts `sans`, `mono`, or `serif`"),
                     });
                     Face::Ui
                 }
@@ -245,7 +251,9 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("`{name}=` 要一个词：`sans` `mono` `serif`"),
+                    msg: format!(
+                        "`{name}=` requires one word: `sans`, `mono`, or `serif`"
+                    ),
                 });
                 Some(Face::Ui)
             }
@@ -275,7 +283,9 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("`{name}=` 收 `plain` `bold` `italic` `bold-italic`"),
+                    msg: format!(
+                        "`{name}=` accepts `plain`, `bold`, `italic`, or `bold-italic`"
+                    ),
                 });
                 Some(Cut::Plain)
             }
@@ -296,7 +306,7 @@ impl Keys {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "`mode={name}` 不认识，只有 `phylogram` `cladogram`"
+                            "Unknown `mode={name}`; only `phylogram` and `cladogram` are supported"
                         ),
                     });
                     Mode::Phylogram
@@ -306,7 +316,7 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`mode=` 要 `phylogram` 或 `cladogram`".to_string(),
+                    msg: "`mode=` requires `phylogram` or `cladogram`".to_string(),
                 });
                 Mode::Phylogram
             }

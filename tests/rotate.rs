@@ -231,7 +231,10 @@ fn a_turned_ellipse_is_four_curves() {
 #[test]
 fn a_circle_has_nothing_to_turn() {
     let message = err("circle (0, 0) r=20 rotate=30;");
-    assert!(message.contains("圆"), "{message}");
+    assert!(
+        message.contains("A rotated circle is the same circle"),
+        "{message}"
+    );
     assert!(message.contains("text"), "{message}");
 }
 

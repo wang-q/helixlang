@@ -112,7 +112,7 @@ fn the_pdf_writer_embeds_the_bold_file() {
         ),
     };
     let error = helixlang::pdf::to_pdf(&figure).expect_err("粗体文件里没有 x");
-    assert!(error.contains("粗 体"), "{error}");
+    assert!(error.contains("bold face"), "{error}");
 }
 
 #[test]

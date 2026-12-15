@@ -190,7 +190,7 @@ fn a_row_says_what_it_cannot_hold() {
         "{stray}"
     );
     let two_lines = err(r#"row (10, 50) { "甲\n乙" ; }"#);
-    assert!(two_lines.contains("只有一行"), "{two_lines}");
+    assert!(two_lines.contains("is a single line"), "{two_lines}");
     let no_quote = err(r#"row (10, 50) { math ; }"#);
     assert!(
         no_quote.contains("requires at least one text or math piece"),

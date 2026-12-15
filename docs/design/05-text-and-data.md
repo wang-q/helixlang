@@ -166,7 +166,7 @@ TikZ 的 `anchor=` 只有一套词，九个方位加 `base`（`pgfmanual-en-tikz
 - **这句自己没读到的键不算。** `bg=` 写在 `row` 上、`inset=` 没配 `bg=`，都由
   `report_leftovers` 说"不能用在这条语句上"，这一遍跳过它们。
 - **`arrow` 留给 `no_ends`。** 除 `none` 以外的值它都说"没有端点"，`none` 说的是实话，收下。
-- **`style=` 里带过来的也算。** `style box = fill=accent;` 用在 `text` 上，`fill=` 报"没有面"，
+- **`style=` 里带过来的也算。** `style box = fill=accent;` 用在 `text` 上，`fill=` 报 "has no face"，
   因为这一句确实不会画出那块面。
 
 `opacity=`、`zigzag`、`shadow=`、`fading=`、`shading=` 不在这三族里：它们有各自的句子，写在这

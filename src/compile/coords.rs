@@ -304,18 +304,16 @@ impl TurnMiss {
     pub(super) fn text(self) -> String {
         match self {
             TurnMiss::Short => {
-                "`turn` 顺着刚走过那一截的朝向转，所以它前面要有两个点：现在只有这么些"
+                "`turn` turns along the heading of the previous segment, so it needs two preceding points; only these are present"
                     .to_string()
             }
             TurnMiss::NoEnd => {
-                "`turn` 读上一条语句末端的朝向，这里没有：它写在 `line` 的第一个点或\
-                 `curve` 的第一段控制点上时，前面得是一条留下端点的路径（`rect`、\
-                 `circle`、`grid`、文本与 `clip` 组之后都没有）"
+                "`turn` reads the heading from the end of the previous statement, but there is none: on the first point of a `line` or the first control point of a `curve`, it must follow a path that leaves an endpoint (not after `rect`, `circle`, `grid`, text, or a `clip` group)"
                     .to_string()
             }
-            TurnMiss::Flat => "`turn` 要转的那一截两端是同一个点，没有朝向".to_string(),
+            TurnMiss::Flat => "The segment `turn` would turn from has the same point at both ends, so it has no heading".to_string(),
             TurnMiss::Step => {
-                "`turn` 的步子写一对数或一个角度，如 `(turn 0: 60)`、`(turn 1, 1)`"
+                "A `turn` step is a pair of numbers or an angle, such as `(turn 0: 60)` or `(turn 1, 1)`"
                     .to_string()
             }
         }
@@ -1165,7 +1163,7 @@ impl Compiler {
                                     self.diags.push(Diag {
                                         line,
                                         col: 1,
-                                        msg: "`!…!` 要一个方向，可是链的起点与那个点是同一个点"
+                                        msg: "`!…!` requires a direction, but the start of the chain and that point are the same"
                                             .to_string(),
                                     });
                                     p
@@ -1181,8 +1179,7 @@ impl Compiler {
                                     self.diags.push(Diag {
                                         line,
                                         col: 1,
-                                        msg: "投影片要一条线，可是它的两端是同一个点——\
-                                              没有方向可投"
+                                        msg: "A projection needs a line, but its two ends are the same point, so there is no direction to project onto"
                                             .to_string(),
                                     });
                                     p
@@ -1202,7 +1199,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "坐标变换后的点超出有限数值范围".into(),
+                msg: "A point exceeds the finite numeric range after the coordinate transform".into(),
             });
             P::new(0.0, 0.0)
         } else {
@@ -1229,8 +1226,7 @@ impl Compiler {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "`spline` 的第一个点是一个地方：`++` 与 `+` 量的是前一个点，\
-                          这一句里它前面还没有点"
+                    msg: "The first point of `spline` is a place: `++` and `+` measure from the previous point, and none precedes it in this statement"
                         .to_string(),
                 });
                 return None;
@@ -1246,8 +1242,7 @@ impl Compiler {
                     line,
                     col: 1,
                     msg: format!(
-                        "`spline` 相邻两个点都在 ({}, {})：穿过同一个点两次，中间没有一段\
-                         可画",
+                        "`spline` has two adjacent points at ({}, {}): it would pass through the same point twice, leaving no segment to draw",
                         fmt_num(p.x),
                         fmt_num(p.y)
                     ),
@@ -1268,8 +1263,7 @@ impl Compiler {
                 line,
                 col: 1,
                 msg: format!(
-                    "`spline` 的首尾两点都在 ({}, {})：`close` 那一段没有东西可画，\
-                     去掉一个点或去掉 `close`",
+                    "`spline` has both first and last points at ({}, {}): the `close` segment has nothing to draw; remove a point or remove `close`",
                     fmt_num(first.x),
                     fmt_num(first.y)
                 ),
@@ -1286,8 +1280,7 @@ impl Compiler {
         self.diags.push(Diag {
             line,
             col: 1,
-            msg: "`++` 与 `+` 量的是前一个点，这里没有：它们只写在 `line`、`curve`、\
-                  `bend` 的坐标位置"
+            msg: "`++` and `+` measure from the previous point, and none is available here: they are allowed only at coordinate positions in `line`, `curve`, and `bend`"
                 .to_string(),
         });
         P::new(0.0, 0.0)
@@ -1300,9 +1293,7 @@ impl Compiler {
         self.diags.push(Diag {
             line,
             col: 1,
-            msg: "`turn` 顺着刚走过那一截的朝向转，这里没有那一截：它只写在 `line` 的\
-                  坐标位置与 `curve` 的控制点上——写在 `line` 的第一个点时接上一条语句，\
-                  之后要前面至少有两个点"
+            msg: "`turn` turns along the heading of the previous segment, but there is none: it is allowed only at coordinate positions in `line` and at control points of `curve` (on the first point of a `line` it follows the previous statement; otherwise at least two points must precede it)"
                 .to_string(),
         });
         P::new(0.0, 0.0)
@@ -1317,7 +1308,7 @@ impl Compiler {
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: "相对坐标的步子写一对数或一个角度，如 `++(1, 0)`、`+(30: 60)`"
+                        msg: "A relative step is a pair of numbers or an angle, such as `++(1, 0)` or `+(30: 60)`"
                             .to_string(),
                     });
                     base
@@ -1392,8 +1383,7 @@ impl Compiler {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "`curve` 的第一个点是一个地方：`turn` 只写在控制点上，\
-                          它读的是接上来的那一截"
+                    msg: "The first point of `curve` is a place: `turn` is allowed only at control points, where it reads the incoming segment"
                         .to_string(),
                 });
                 P::new(0.0, 0.0)
@@ -1458,7 +1448,7 @@ impl Compiler {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "`shift=` 要一对数或极坐标：位移不从名字那里量".to_string(),
+                    msg: "`shift=` requires a pair of numbers or a polar coordinate; a shift is not measured from a name".to_string(),
                 });
                 P::new(0.0, 0.0)
             }
@@ -1520,7 +1510,7 @@ impl Compiler {
                             line,
                             col: 1,
                             msg: format!(
-                                "没有叫 `{base}` 的东西，`({base} …)` 不知道从哪儿起步"
+                                "No such thing `{base}`; `({base} …)` has no starting point"
                             ),
                         });
                         P::new(0.0, 0.0)
@@ -1540,7 +1530,7 @@ impl Compiler {
             // from `(nope.30)` and says which one it is.
             None if self.paths.contains_key(name) => {
                 self.diags.push(failed(format!(
-                    "`{name}` 是一条路径，只有 `({name}, t)`；方位是形状的事"
+                    "`{name}` is a path, which only supports `({name}, t)`; anchors belong to shapes"
                 )));
                 P::new(0.0, 0.0)
             }
@@ -1551,17 +1541,17 @@ impl Compiler {
             }
             Some(Place::Point(_)) => {
                 self.diags
-                    .push(failed(format!("`{name}` 是一个点，没有方位")));
+                    .push(failed(format!("`{name}` is a point and has no anchors")));
                 P::new(0.0, 0.0)
             }
             Some(Place::Shape(s)) => match s.anchor(anchor) {
                 Some(p) => p,
                 None => {
                     let hint = nearest(anchor, &ANCHORS)
-                        .map(|n| format!("，是不是 `{n}`"))
+                        .map(|n| format!(" (did you mean `{n}`?)"))
                         .unwrap_or_default();
                     self.diags.push(failed(format!(
-                        "`{name}` 没有叫 `{anchor}` 的方位{hint}；方位有 {}",
+                        "`{name}` has no anchor `{anchor}`{hint}; available anchors are {}",
                         ANCHORS.join(" ")
                     )));
                     P::new(0.0, 0.0)
@@ -1585,9 +1575,11 @@ impl Compiler {
             // name that was never written.
             let msg = match self.place_of(name) {
                 Some(Place::Shape(_)) => {
-                    format!("`{name}` 是一个形状，只有方位，没有端点与参数")
+                    format!(
+                        "`{name}` is a shape: it has anchors but no endpoints or path parameter"
+                    )
                 }
-                _ => format!("没有叫 `{name}` 的路径"),
+                _ => format!("No path named `{name}`"),
             };
             self.diags.push(Diag { line, col: 1, msg });
             return None;
@@ -1596,7 +1588,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: format!("路径参数要在 0 与 1 之间：`({name}, {t})`"),
+                msg: format!("Path parameter must be between 0 and 1: `({name}, {t})`"),
             });
             return None;
         }
@@ -1605,7 +1597,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: format!("路径 `{name}` 没有长度，量不到 `t`"),
+                msg: format!("Path `{name}` has no length, so `t` cannot be measured"),
             });
         }
         hit
@@ -1628,9 +1620,9 @@ impl Compiler {
     pub(super) fn arc_span(&mut self, from: f32, to: f32, line: u32) -> Option<f32> {
         let delta = to - from;
         let msg = if delta.abs() == 360.0 {
-            "整圈用 `circle`，或拆成两条 180° 的 `arc`"
+            "Use `circle` for a full turn, or split it into two 180° `arc` statements"
         } else if delta.abs() > 360.0 {
-            "一条 `arc` 只画不足一圈，拆成多条"
+            "A single `arc` draws less than a full turn; split it into several"
         } else {
             return Some(delta);
         };

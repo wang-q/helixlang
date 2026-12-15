@@ -250,5 +250,8 @@ fn a_wave_and_a_turn_are_one_too_many() {
 fn a_corner_and_a_turn_are_one_too_many() {
     let message = err("line (0, 0) -| (100, 60) corner=12;");
     assert!(message.contains("corner"), "{message}");
-    assert!(message.contains("拐点不在坐标里"), "{message}");
+    assert!(
+        message.contains("cannot be in the same `line`"),
+        "{message}"
+    );
 }

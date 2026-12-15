@@ -171,21 +171,21 @@ fn a_grid_can_leave_one_direction_out() {
 
 #[test]
 fn a_grid_refuses_a_step_that_draws_nothing() {
-    assert!(err("grid (0,0) (100,100) step=0;").contains("两向都是 0"));
-    assert!(err("grid (0,0) (100,100) step=-5;").contains("不能是负数"));
-    assert!(err("grid (0,0) (100,100) step=(0,-5);").contains("不能是负数"));
+    assert!(err("grid (0,0) (100,100) step=0;").contains("`step="));
+    assert!(err("grid (0,0) (100,100) step=-5;").contains("cannot be negative"));
+    assert!(err("grid (0,0) (100,100) step=(0,-5);").contains("cannot be negative"));
     assert!(
-        err("grid (0,0) (100,100) step=200;").contains("只落得下 1 条线"),
+        err("grid (0,0) (100,100) step=200;").contains("fits only 1 lines"),
         "step 比跨度还大"
     );
     // 相位在原点时，框里一条线都落不下也要报：120 到 160 之间没有 200 的倍数。
     assert!(
-        err("grid (120, 0) (160, 100) step=200;").contains("只落得下 0 条线"),
+        err("grid (120, 0) (160, 100) step=200;").contains("fits only 0 lines"),
         "原点相位下一个格子都没跨过"
     );
-    assert!(err("grid (0,0) (100,100) step=0.01;").contains("太密"));
+    assert!(err("grid (0,0) (100,100) step=0.01;").contains("too dense"));
     assert!(
-        err("grid (0,0) (10,0) step=5;").contains("跨度"),
+        err("grid (0,0) (10,0) step=5;").contains("span both x and y"),
         "重合的角点没有网格可画"
     );
 }
@@ -193,44 +193,48 @@ fn a_grid_refuses_a_step_that_draws_nothing() {
 #[test]
 fn a_grid_refuses_a_phase_it_does_not_know() {
     let message = err("grid (0,0) (40,40) step=10 phase=half;");
-    assert!(message.contains("`phase=half` 不认识"), "{message}");
+    assert!(message.contains("Unknown `phase=half`"), "{message}");
     assert!(message.contains("origin"), "{message}");
     let message = err("grid (0,0) (40,40) step=10 phase=20;");
-    assert!(message.contains("要一个词"), "{message}");
+    assert!(message.contains("requires one word"), "{message}");
 }
 
 /// A grid has no face or single path name, so face styles and `name=` must fail
 /// both directly and when they arrive through `style=`.
 #[test]
 fn a_grid_has_no_face_and_no_name() {
-    assert!(err("grid (0,0) (10,10) step=5 fill=warm;").contains("可填的面"));
+    assert!(err("grid (0,0) (10,10) step=5 fill=warm;").contains("has no face to fill"));
     assert!(
         err("grid (0,0) (10,10) step=5 fillrule=evenodd;")
-            .contains("没有可按 `fillrule=` 计数的面")
+            .contains("no face for `fillrule=` to count")
     );
     assert!(
         err("style rule=fillrule=evenodd; grid (0,0) (10,10) step=5 style=rule;")
-            .contains("没有可按 `fillrule=` 计数的面")
+            .contains("no face for `fillrule=` to count")
     );
     assert!(
         err("style face=fill=warm; grid (0,0) (10,10) step=5 style=face;")
-            .contains("可填的面")
+            .contains("has no face to fill")
     );
     for key in ["pattern=dots", "shading=axis", "shadeangle=30"] {
         assert!(
-            err(&format!("grid (0,0) (10,10) step=5 {key};")).contains("可填的面"),
+            err(&format!("grid (0,0) (10,10) step=5 {key};"))
+                .contains("has no face to fill"),
             "{key}"
         );
         assert!(
             err(&format!(
                 "style face={key}; grid (0,0) (10,10) step=5 style=face;"
             ))
-            .contains("可填的面"),
+            .contains("has no face to fill"),
             "style {key}"
         );
     }
-    assert!(err("grid (0,0) (10,10) step=5 name=g;").contains("路径名"));
-    assert!(err("grid (0,0) (10,10) step=5 arrow=end;").contains("箭头"));
+    assert!(err("grid (0,0) (10,10) step=5 name=g;").contains("single path"));
+    assert!(
+        err("grid (0,0) (10,10) step=5 arrow=end;")
+            .contains("endpoints to draw an arrow")
+    );
 }
 
 /// 转过的 group 里网格跟着转：先在局部算线再逐点过 `xf`，转出来仍是正网格。

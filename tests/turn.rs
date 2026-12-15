@@ -167,7 +167,7 @@ fn a_statement_without_an_end_cuts_the_chain() {
         "line (0, 0) (100, 0);\npoint (40, 40) name=d dot;\nline (turn 0: 20) (0, 0);",
     ] {
         let message = err(src);
-        assert!(message.contains("没有"), "{src}\n{message}");
+        assert!(message.contains("reads the heading from the end of the previous statement, but there is none"), "{src}\n{message}");
     }
 }
 
@@ -188,12 +188,22 @@ fn a_clip_group_cuts_the_chain_on_both_sides() {
     let message = err(
         "rect (0, 0) (100, 100) name=hole;\nline (0, 0) (50, 50);\ngroup clip=hole { line (turn 0: 20) (0, 0); }",
     );
-    assert!(message.contains("没有"), "{message}");
+    assert!(
+        message.contains(
+            "reads the heading from the end of the previous statement, but there is none"
+        ),
+        "{message}"
+    );
 
     let message = err(
         "rect (0, 0) (100, 100) name=hole;\nline (0, 0) (50, 50);\ngroup clip=hole { line (0, 0) (10, 10); }\nline (turn 0: 20) (0, 0);",
     );
-    assert!(message.contains("没有"), "{message}");
+    assert!(
+        message.contains(
+            "reads the heading from the end of the previous statement, but there is none"
+        ),
+        "{message}"
+    );
 }
 
 /// `style=` can supply the group clip too; the prepass must cut the same chain
@@ -203,40 +213,58 @@ fn a_style_clipped_group_cuts_the_chain_on_both_sides() {
     let message = err(
         "rect (0, 0) (100, 100) name=hole;\nstyle window=clip=hole;\nline (0, 0) (50, 50);\ngroup style=window { line (turn 0: 20) (0, 0); }",
     );
-    assert!(message.contains("没有"), "{message}");
+    assert!(
+        message.contains(
+            "reads the heading from the end of the previous statement, but there is none"
+        ),
+        "{message}"
+    );
 
     let message = err(
         "rect (0, 0) (100, 100) name=hole;\nstyle window=clip=hole;\nline (0, 0) (50, 50);\ngroup style=window { line (0, 0) (10, 10); }\nline (turn 0: 20) (0, 0);",
     );
-    assert!(message.contains("没有"), "{message}");
+    assert!(
+        message.contains(
+            "reads the heading from the end of the previous statement, but there is none"
+        ),
+        "{message}"
+    );
 }
 
 /// 图一开始就 `turn`：没有上一条语句，说出来。
 #[test]
 fn a_turn_with_nothing_before_it_says_so() {
     let message = err("line (turn 0: 20) (0, 0);");
-    assert!(message.contains("没有"), "{message}");
+    assert!(
+        message.contains(
+            "reads the heading from the end of the previous statement, but there is none"
+        ),
+        "{message}"
+    );
 }
 
 /// 同一条 `line` 里的老规矩不变：`turn` 前面只有一个点，仍然没有那一截。
 #[test]
 fn one_point_inside_the_line_is_not_a_segment() {
     let message = err("line (0, 0) (turn 0: 20);");
-    assert!(message.contains("两个点"), "{message}");
+    assert!(message.contains("needs two preceding points"), "{message}");
 }
 
 /// 接上的那一段没有写下的顶点，`corner=` 的编号会落在错的角上，所以不收。
 #[test]
 fn a_corner_cannot_count_the_joined_segment() {
     let message = err("line (0, 0) (100, 0);\nline (turn 0: 20) (0, 0) corner=6;");
-    assert!(message.contains("数不进去"), "{message}");
+    assert!(
+        message.contains("assigns one number to each written vertex"),
+        "{message}"
+    );
 }
 
 /// 别的语句的位置上没有 `turn`。
 #[test]
 fn only_a_line_can_open_with_a_turn() {
     let message = err("circle (turn 0: 5) r=3;");
-    assert!(message.contains("只写在"), "{message}");
+    assert!(message.contains("it is allowed only"), "{message}");
 }
 
 /// 接上的那一段本身也画：`line` 的起点是上一笔的末端，`turn` 给出的是第二点。
@@ -334,14 +362,17 @@ fn a_curve_turn_in_a_turned_group_is_not_doubled() {
 #[test]
 fn a_curve_cannot_open_with_a_turn() {
     let message = err("line (0, 0) (100, 0);\ncurve (turn 0: 20) (0, 0) (0, 0) (0, 0);");
-    assert!(message.contains("第一个点"), "{message}");
+    assert!(
+        message.contains("The first point of `curve` is a place"),
+        "{message}"
+    );
 }
 
 /// `bend` 仍不收：它的两端就是一条曲线的两个头，没有第三个位置可挂 `turn`。
 #[test]
 fn a_bend_takes_no_turn() {
     let message = err("line (0, 0) (100, 0);\nbend (turn 0: 20) (100, 0);");
-    assert!(message.contains("只写在"), "{message}");
+    assert!(message.contains("it is allowed only"), "{message}");
 }
 
 /// 写了名字的 `curve` 也能以 `turn` 收尾，路径表量得到它。

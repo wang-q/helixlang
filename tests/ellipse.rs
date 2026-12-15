@@ -109,8 +109,8 @@ fn a_size_that_puts_the_corners_outside_is_refused() {
         h = h + 2.0
     );
     let message = err(&src);
-    assert!(message.contains("椭圆"), "{message}");
-    assert!(message.contains("四角"), "{message}");
+    assert!(message.contains("ellipse"), "{message}");
+    assert!(message.contains("four corners"), "{message}");
 }
 
 /// 方位落在椭圆自己身上：`east` 是 `center + rx`，`north` 是 `center + ry`。
@@ -263,8 +263,8 @@ fn a_named_ellipse_is_an_ellipse() {
     let fig = ok("ellipse (0, 0) size=(40, 20) name=e;");
     assert_eq!(shape(&fig, "e").kind, ShapeKind::Ellipse);
     let message = err("ellipse (0, 0) size=(40, 20) name=e;\nmeet (e) (e) name=m;");
-    assert!(message.contains("椭圆"), "{message}");
-    assert!(message.contains("半径"), "{message}");
+    assert!(message.contains("ellipse"), "{message}");
+    assert!(message.contains("single radius"), "{message}");
 }
 
 #[test]
@@ -287,7 +287,10 @@ fn a_forward_chain_counts_named_ellipses() {
 #[test]
 fn an_ellipse_has_no_two_corners() {
     let message = err("ellipse (0, 0) (80, 40);");
-    assert!(message.contains("椭圆没有两个角"), "{message}");
+    assert!(
+        message.contains("An ellipse has no two-corner form"),
+        "{message}"
+    );
 }
 
 /// 没有尺寸也没有字，就没有椭圆可画。
@@ -302,14 +305,14 @@ fn an_ellipse_needs_a_size() {
 #[test]
 fn words_that_do_not_fit_are_named() {
     let message = err("ellipse (0, 0) size=(20, 10) text=\"一个很长的标签\";");
-    assert!(message.contains("放不进"), "{message}");
+    assert!(message.contains("The text does not fit"), "{message}");
 }
 
 /// 椭圆没有角可切。
 #[test]
 fn a_corner_is_a_rects_word() {
     let message = err("ellipse (0, 0) size=(40, 20) corner=4;");
-    assert!(message.contains("椭圆没有角"), "{message}");
+    assert!(message.contains("An ellipse has no corners"), "{message}");
 }
 
 /// 默认墨照旧：不写颜色就描一条正文色，不铺面。
@@ -339,7 +342,7 @@ fn negative_size_floors_are_rejected_for_ellipses() {
     for key in ["min", "minw", "minh"] {
         let message = err(&format!("ellipse (0,0) text=\"x\" {key}=-1;"));
         assert!(
-            message.contains(&format!("`{key}=` 不能是负数")),
+            message.contains(&format!("`{key}=` cannot be negative")),
             "{message}"
         );
     }

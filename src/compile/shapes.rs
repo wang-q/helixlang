@@ -44,8 +44,7 @@ pub(super) fn shape_of(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<ShapeKi
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`shape=` 后面要一个词：`box` / `diamond` / `triangle` / `dart` / \
-                      `trapezium`"
+                msg: "`shape=` requires one word: `box`, `diamond`, `triangle`, `dart`, or `trapezium`"
                     .to_string(),
             });
             return None;
@@ -58,8 +57,7 @@ pub(super) fn shape_of(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<ShapeKi
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "`shape=` 收 `box` / `diamond` / `triangle` / `dart` / `trapezium`：`{word}` \
-                     不在里面"
+                    "`shape=` accepts `box`, `diamond`, `triangle`, `dart`, or `trapezium`; `{word}` is not one of them"
                 ),
             });
             None
@@ -108,7 +106,9 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: format!("`{shape}` 缩放后的半径超出有限数值范围"),
+                msg: format!(
+                    "The scaled radius of `{shape}` exceeds the finite numeric range"
+                ),
             });
             None
         } else {
@@ -230,8 +230,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`corner=` 一个数对一个写下的顶点：这一句以 `turn` 开头，\
-                      接上的那一段没有写下的顶点，数不进去"
+                msg: "`corner=` assigns one number to each written vertex: this statement begins with `turn`, and the incoming segment has no written vertex to count"
                     .to_string(),
             });
             corner = Corners::All(0.0);
@@ -272,21 +271,22 @@ impl Compiler {
                     line,
                     col: 1,
                     msg: format!(
-                        "`wave=` 与 {legs} 不能写在同一句 `line` 里：蛇形沿两个点连的\
-                         直弦撒，这一段已经拐了弯"
+                        "`wave=` and {legs} cannot be in the same `line`: `wave=` follows the straight chord between two points, and this segment already bends"
                     ),
                 });
             }
             if corner.asked() {
                 let why = if steps.iter().any(|s| matches!(s, Leg::Sin | Leg::Cos)) {
-                    "圆角磨的是两条直边的夹角，`sin` / `cos` 的段没有夹角"
+                    "Rounded corners round the angle between two straight edges; a `sin` / `cos` segment has no such angle"
                 } else {
-                    "`corner=` 一个数对一个写下的顶点，`-|` / `|-` 的拐点不在坐标里"
+                    "`corner=` assigns one number to each written vertex; the bend of `-|` / `|-` is not one of the coordinates"
                 };
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: format!("`corner=` 与 {legs} 不能写在同一句 `line` 里：{why}"),
+                    msg: format!(
+                        "`corner=` and {legs} cannot be in the same `line`: {why}"
+                    ),
                 });
             }
         }
@@ -302,7 +302,7 @@ impl Compiler {
             self.stroked(pts, *closed, corner, style, line)
         };
         if *closed {
-            self.no_ends(&style, line, "闭合的 `line`");
+            self.no_ends(&style, line, "A closed `line`");
         }
         self.carry = carry_of(&item);
         self.push_open_path(item, line);
@@ -340,7 +340,7 @@ impl Compiler {
         self.report_leftovers(&keys);
         let item = self.spline_item(pts, &points, *closed, style);
         if *closed {
-            self.no_ends(&style, line, "闭合的 `spline`");
+            self.no_ends(&style, line, "A closed `spline`");
         }
         self.carry = carry_of(&item);
         self.push_open_path(item, line);
@@ -374,7 +374,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`bend` 的两端在一处时 `out=` 与 `in=` 要写两个不同的角：一端出去、一端回来"
+                msg: "`bend` with both ends at the same point requires `out=` and `in=` to be two different angles: one leaves, one returns"
                     .to_string(),
             });
             return;
@@ -496,9 +496,7 @@ impl Compiler {
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: "不写 `center=` 的 `arc` 从上一笔的末端起笔，这里前面没有\
-                              一笔：它要么写在一条留下端点的路径之后（`line`、`curve`、\
-                              `spline`、`bend`、`parabola`、`brace`、`arc`），要么把 `center=` 写出来"
+                        msg: "An `arc` without `center=` starts at the end of the previous stroke, but no previous stroke is available: write it after a path that leaves an endpoint (`line`, `curve`, `spline`, `bend`, `parabola`, `brace`, `arc`), or write `center=`"
                             .into(),
                     });
                     return;
@@ -520,8 +518,7 @@ impl Compiler {
                 line,
                 col: 1,
                 msg:
-                    "`arc` 不能同时写 `fill` 与 `arrow`：填充用弦收口，收口后没有端点；\
-                      要箭头就只描边，要扇形就另写一条 `wedge`"
+                    "`arc` cannot write both `fill` and `arrow`: a fill closes with the chord and leaves no endpoints; keep the stroke only for an arrow, or write a separate `wedge` for a sector"
                         .into(),
             });
             return;
@@ -561,7 +558,9 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "一条 `wedge` 只画不足一圈，拆成多条".into(),
+                msg:
+                    "A single `wedge` draws less than a full turn; split it into several"
+                        .into(),
             });
             return;
         }
@@ -575,7 +574,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`wedge` 要跨开一点：0.5° ≤ |to − from| ≤ 359.5°。整圈用两块拼"
+                msg: "`wedge` needs a positive span: 0.5° ≤ |to − from| ≤ 359.5°. Combine two pieces for a full turn"
                     .into(),
             });
             return;
@@ -618,8 +617,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`split` 只给 `circle`：方块拆两半是 TikZ 的 `rectangle split`，\
-                      这里不收"
+                msg: "`split` is only for `circle`: splitting a box in two is TikZ's `rectangle split`, which is not supported here"
                     .into(),
             });
             return;
@@ -630,7 +628,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`fit` 不能放在 `style=` 里：一条语句围什么，得在这条语句上写"
+                msg: "`fit` cannot be used inside `style=`: what a statement surrounds must be written on that statement"
                     .into(),
             });
         }
@@ -638,8 +636,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "字撑开的形状不能放在 `scale=` 里：框会跟着坐标缩，字不会；\
-                      要么写死 `size=`，要么把字写成另一条 `text`"
+                msg: "A text-sized shape cannot be inside `scale=`: the box scales with coordinates while the text does not; either write an explicit `size=` or make the text a separate `text`"
                     .into(),
             });
             return;
@@ -720,8 +717,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`borderrotate=` 只转多边形（`shape=diamond` / `triangle` / \
-                      `dart` / `trapezium`）：盒子要转就写 `rotate=`"
+                msg: "`borderrotate=` only turns polygons (`shape=diamond` / `triangle` / `dart` / `trapezium`): use `rotate=` to turn a box"
                     .into(),
             });
             return;
@@ -732,7 +728,7 @@ impl Compiler {
                 line,
                 col: 1,
                 msg: format!(
-                    "`corner=` 是给盒子的四个直角的：{}的角是 {} 个尖，磨不了",
+                    "`corner=` is for the four right angles of a box: a {} has {} corners and cannot be rounded",
                     shape_word(kind),
                     poly(kind, (1.0, 1.0), 0.0).1
                 ),
@@ -752,7 +748,7 @@ impl Compiler {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "`pad=` 是给 `fit` 的：这个盒子没有要围的东西".into(),
+                    msg: "`pad=` is for `fit`: this box has nothing to surround".into(),
                 });
                 return;
             }
@@ -761,7 +757,7 @@ impl Compiler {
                     line,
                     col: 1,
                     msg:
-                        "`anchor=` 要配 `size=`：盒子得有尺寸，才知道哪一边落在这个点上"
+                        "`anchor=` requires `size=`: the box needs dimensions to know which side sits on this point"
                             .into(),
                 });
                 return;
@@ -771,8 +767,7 @@ impl Compiler {
                     line,
                     col: 1,
                     msg: format!(
-                        "`rect` 要么两个角，要么 `size=` 加一个点，要么 `fit` 加一串要\
-                         围住的东西（这里给了 {} 个坐标）",
+                        "`rect` takes two corners, `size=` with one point, or `fit` with things to surround; got {} coordinates",
                         pts.len()
                     ),
                 });
@@ -876,7 +871,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`split` 只给 `circle`：椭圆没有拆开的写法".into(),
+                msg: "`split` is only for `circle`: an ellipse has no split form".into(),
             });
             return;
         }
@@ -884,14 +879,14 @@ impl Compiler {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "椭圆没有角：`corner=` 是给 `rect` 的".into(),
+                msg: "An ellipse has no corners: `corner=` is for `rect`".into(),
             });
         }
         if let Some(k) = keys.take("borderrotate") {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "椭圆没有边框角：`borderrotate=` 只转多边形，要转写 `rotate=`"
+                msg: "An ellipse has no border corners: `borderrotate=` only turns polygons; use `rotate=` to turn it"
                     .into(),
             });
         }
@@ -955,8 +950,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "字撑开的椭圆不能放在 `scale=` 里：轴会跟着坐标缩，字不会；\
-                      要么写死 `size=`，要么把字写成另一条 `text`"
+                msg: "A text-sized ellipse cannot be inside `scale=`: its axes scale with coordinates while the text does not; either write an explicit `size=` or make the text a separate `text`"
                     .into(),
             });
             return;
@@ -969,10 +963,10 @@ impl Compiler {
                 line,
                 col: 1,
                 msg: if pts.len() == 2 {
-                    "椭圆没有两个角：写 `size=` 加一个中心，或 `fit` 加一串要围住的东西"
+                    "An ellipse has no two-corner form: write `size=` with a center, or `fit` with things to surround"
                         .into()
                 } else {
-                    "`ellipse` 要一个尺寸：`size=`、`text=` 撑开，或 `fit` 围住东西"
+                    "`ellipse` requires a size: `size=`, text expansion, or `fit` around things"
                         .into()
                 },
             });
@@ -982,7 +976,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`min=` 是字撑开的椭圆的下限：没有字，尺寸写 `size=`".into(),
+                msg: "`min=` is a floor for a text-sized ellipse: with no text, give the size with `size=`".into(),
             });
             return;
         }
@@ -1041,16 +1035,21 @@ impl Compiler {
         let split = keys.flag("split", &mut self.diags);
         let pad = keys.num("pad", &mut self.diags);
         for (name, why) in [
-            ("size", "`size=` 是给 `rect` 的：圆的尺寸就是一个 `r=`"),
-            ("anchor", "`circle` 挂的是圆心；要贴边就把 `r` 算进坐标"),
+            (
+                "size",
+                "`size=` is for `rect`: a circle's size is just `r=`",
+            ),
+            (
+                "anchor",
+                "`circle` hangs by its center; to sit on an edge, include `r` in the coordinate",
+            ),
             (
                 "rotate",
-                "圆转过去还是同一个圆：要转字就另写一条 `text … rotate=`，\
-                 方位词也仍是东南西北",
+                "A rotated circle is the same circle: for rotated text write a separate `text … rotate=`, and anchor names remain north/south/east/west",
             ),
             (
                 "borderrotate",
-                "圆没有边框角：`borderrotate=` 只转多边形，圆转过去还是同一个圆",
+                "A circle has no border corners: `borderrotate=` only turns polygons, and a rotated circle is the same circle",
             ),
         ] {
             if let Some(k) = keys.take(name) {
@@ -1125,8 +1124,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "字撑开的圆不能放在 `scale=` 里：半径会跟着坐标缩，字不会；\
-                      要么写死 `r=`，要么把字写成另一条 `text`"
+                msg: "A text-sized circle cannot be inside `scale=`: its radius scales with coordinates while the text does not; either write an explicit `r=` or make the text a separate `text`"
                     .into(),
             });
             return;
@@ -1239,7 +1237,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`sloped` 与 `rotate=` 只能写一个".into(),
+                msg: "`sloped` and `rotate=` cannot both be written".into(),
             });
         }
         // `upsidedown` says what a run that climbs leftwards should read
@@ -1248,7 +1246,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`upsidedown` 只与 `sloped` 一起写：它说的是顺着路径写的那一行字要不要翻正"
+                msg: "`upsidedown` is only written with `sloped`: it says whether text along a path should be turned upright"
                     .into(),
             });
         }
@@ -1256,14 +1254,15 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`above=` 与 `below=` 只能写一个".into(),
+                msg: "`above=` and `below=` cannot both be written".into(),
             });
         }
         if tangent.is_none() && (sloped || above.is_some() || below.is_some()) {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`sloped` / `above=` / `below=` 要配 `(路径名, t)` 坐标".into(),
+                msg: "`sloped` / `above=` / `below=` require a `(path, t)` coordinate"
+                    .into(),
             });
         }
         let style = self.resolve_words(&mut keys, "`text`");
@@ -1288,7 +1287,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "多行或多色的字还不能转：转过去要逐段算位置，先用 `group rotate=`"
+                msg: "Multiline or multi-ink text cannot be rotated yet: rotating would require per-segment layout; use `group rotate=` first"
                     .into(),
             });
         }
@@ -1326,7 +1325,7 @@ impl Compiler {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "`bg=` 只配不转的文字：底框跟不上 `rotate=` / `sloped`".into(),
+                    msg: "`bg=` only works on unturned text: its background box cannot follow `rotate=` / `sloped`".into(),
                 });
             } else if size > 0.0 {
                 let widths = self.line_widths(&lines, face, size, font);
@@ -1478,7 +1477,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`inline` 与 `display` 只能写一个".into(),
+                msg: "`inline` and `display` cannot both be written".into(),
             });
             MathStyle::Inline
         } else if inline {
@@ -1536,7 +1535,7 @@ impl Compiler {
             Err(err) => self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: format!("公式排版失败：{err}"),
+                msg: format!("Formula typesetting failed: {err}"),
             }),
         }
     }
@@ -1588,7 +1587,7 @@ impl Compiler {
                         self.diags.push(Diag {
                             line,
                             col: 1,
-                            msg: "`row` 的一段只有一行：要换行就写两条 `row`"
+                            msg: "A `row` piece is a single line: write two `row` statements for a line break"
                                 .to_string(),
                         });
                         return;
@@ -1652,7 +1651,7 @@ impl Compiler {
                             self.diags.push(Diag {
                                 line,
                                 col: 1,
-                                msg: format!("公式排版失败：{err}"),
+                                msg: format!("Formula typesetting failed: {err}"),
                             });
                             return;
                         }
@@ -1686,9 +1685,9 @@ impl Compiler {
         ] {
             while let Some(k) = keys.take(name) {
                 let msg = if name == "fillrule" {
-                    "`tree` 的枝条是开放线段，没有可按 `fillrule=` 计数的面"
+                    "`tree` branches are open segments, with no face for `fillrule=` to count"
                 } else {
-                    "`tree` 的枝条是开放线段，没有可填的面"
+                    "`tree` branches are open segments and have no face to fill"
                 };
                 self.diags.push(Diag {
                     line: k.line,
@@ -1710,7 +1709,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`tree` 要一个 `depth=`：根到最深那片叶的横向距离".to_string(),
+                msg: "`tree` requires `depth=`: the horizontal distance from the root to the deepest leaf".to_string(),
             });
             return;
         };
@@ -1720,7 +1719,7 @@ impl Compiler {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: format!("这棵树没能读进来：{msg}"),
+                    msg: format!("Could not read this tree: {msg}"),
                 });
                 return;
             }
@@ -1770,8 +1769,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`paths` 还没有 `name=`：一条名字是一条走法，`(名字, t)` 要在几条\
-                      子路径上算弧长，这一轮没做"
+                msg: "`paths` does not support `name=` yet: a name is one walk, and `(name, t)` would need arc length across several subpaths; not implemented in this round"
                     .into(),
             });
         }
@@ -1786,8 +1784,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`paths` 没有 `zigzag`：锯齿沿一条路径撒，子路径之间那一跳也会\
-                      长出一排齿。要锯齿就分开写几句"
+                msg: "`paths` does not support `zigzag`: zigzag runs along one path, and the jump between subpaths would grow a row of teeth too; write separate statements for zigzag"
                     .into(),
             });
         }
@@ -1797,8 +1794,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`paths` 没有 `arrow=`：一条路径的端点只有一个，几段子路径各有各的\
-                      起头与收尾"
+                msg: "`paths` does not support `arrow=`: one path has only one endpoint, while each subpath has its own start and end"
                     .into(),
             });
         }
@@ -1811,9 +1807,7 @@ impl Compiler {
                 self.diags.push(Diag {
                     line: inner.line(),
                     col: 1,
-                    msg: "`paths` 里只放画一条路径的形状：`line`、`curve`、`spline`、\
-                          `bend`、`parabola`、`brace`、`arc`、`rect`、`circle`、\
-                          `ellipse`；文字、点、网格、树、组都不行"
+                    msg: "`paths` accepts only shapes that draw one path: `line`, `curve`, `spline`, `bend`, `parabola`, `brace`, `arc`, `rect`, `circle`, `ellipse`; text, points, grids, trees, and groups are not allowed"
                         .into(),
                 });
                 continue;
@@ -1838,8 +1832,7 @@ impl Compiler {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "`paths` 里没有一条画得出来的路径：写下的坐标全落在一处，\
-                          或者没有一句形状"
+                    msg: "`paths` contains no drawable path: all written coordinates fall on one point, or there is no shape statement"
                         .into(),
                 });
             }
@@ -1849,7 +1842,7 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`dashexpand` 只适用于单支子路径：多支子路径需要各自计算虚线间隔，请分开写语句".into(),
+                msg: "`dashexpand` only applies to a single subpath: multiple subpaths need their own dash spacing; write separate statements".into(),
             });
             return;
         }

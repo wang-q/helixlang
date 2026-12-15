@@ -39,7 +39,10 @@ fn an_unrepresentable_page_extent_is_rejected() {
             .collect::<Vec<_>>()
             .join("\n"),
     };
-    assert!(message.contains("超出有限数值范围"), "{message}");
+    assert!(
+        message.contains("exceeds the finite numeric range"),
+        "{message}"
+    );
 }
 
 #[test]
@@ -57,7 +60,10 @@ fn a_written_bbox_does_not_hide_non_finite_ellipse_geometry() {
             .collect::<Vec<_>>()
             .join("\n"),
     };
-    assert!(message.contains("超出有限数值范围"), "{message}");
+    assert!(
+        message.contains("exceeds the finite numeric range"),
+        "{message}"
+    );
 }
 
 #[test]
@@ -87,7 +93,10 @@ fn a_written_bbox_does_not_hide_overflowing_double_strokes() {
             .collect::<Vec<_>>()
             .join("\n"),
     };
-    assert!(message.contains("超出有限数值范围"), "{message}");
+    assert!(
+        message.contains("exceeds the finite numeric range"),
+        "{message}"
+    );
 }
 
 #[test]
@@ -104,7 +113,10 @@ fn a_written_bbox_does_not_hide_overflowing_arrow_tips() {
             .collect::<Vec<_>>()
             .join("\n"),
     };
-    assert!(message.contains("超出有限数值范围"), "{message}");
+    assert!(
+        message.contains("exceeds the finite numeric range"),
+        "{message}"
+    );
 }
 
 #[test]
@@ -123,7 +135,10 @@ fn a_written_bbox_does_not_hide_overflowing_shadow_or_text_bounds() {
                 .collect::<Vec<_>>()
                 .join("\n"),
         };
-        assert!(message.contains("超出有限数值范围"), "{message}");
+        assert!(
+            message.contains("exceeds the finite numeric range"),
+            "{message}"
+        );
     }
 }
 
@@ -145,7 +160,10 @@ fn a_written_bbox_does_not_hide_non_finite_path_lengths_used_by_decorations() {
                 .collect::<Vec<_>>()
                 .join("\n"),
         };
-        assert!(message.contains("超出有限数值范围"), "{message}");
+        assert!(
+            message.contains("exceeds the finite numeric range"),
+            "{message}"
+        );
     }
 }
 

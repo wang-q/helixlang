@@ -122,7 +122,8 @@ fn relative_points_measure_from_each_cubic_own_ends() {
 fn a_step_at_the_start_is_refused() {
     let d = err("curve ++(1, 1) (2, 2) (3, 3) (4, 4) stroke=text;");
     assert!(
-        d.iter().any(|x| x.to_string().contains("量的是前一个点")),
+        d.iter()
+            .any(|x| x.to_string().contains("measure from the previous point")),
         "{:?}",
         d.iter().map(|x| x.to_string()).collect::<Vec<_>>()
     );

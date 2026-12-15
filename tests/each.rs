@@ -146,7 +146,7 @@ fn a_longer_name_is_another_name() {
 #[test]
 fn a_shorter_hole_is_not_the_loop_variable() {
     let message = err("each $label in (1, 2) {\n  text (0, 0) $l;\n}");
-    assert!(message.contains("变量 `l`"), "{message}");
+    assert!(message.contains("variable `l`"), "{message}");
 }
 
 /// A row that does not carry one value per variable says so, with both numbers.
@@ -154,9 +154,9 @@ fn a_shorter_hole_is_not_the_loop_variable() {
 fn a_row_of_the_wrong_length_says_so() {
     let message =
         err("each $x, $y in (1, 2, 3) {\n  line ($x, 0) ($y, 5) stroke=text;\n}");
-    assert!(message.contains("2 个变量"), "{message}");
+    assert!(message.contains("2 variables were listed"), "{message}");
     assert!(
-        message.contains("成对写"),
+        message.contains("write pairs"),
         "两个变量的列表要成对：{message}"
     );
 }
@@ -179,7 +179,7 @@ fn a_loop_inside_a_group_says_it_is_not_yet_supported() {
     let message = err(
         "group rotate=90 {\n  each $x in (10, 20) {\n    line ($x, 0) ($x, 5) stroke=text;\n  }\n}",
     );
-    assert!(message.contains("单独成句"), "{message}");
+    assert!(message.contains("must stand on its own"), "{message}");
 }
 
 /// A loop with no `in` says what it wants, and so does one with no braces.
@@ -203,14 +203,14 @@ fn a_list_value_can_be_a_defined_variable() {
     let missing =
         err("each $x in ($missing, 2) {\n  line ($x, 0) ($x, 5) stroke=text;\n}");
     assert!(
-        missing.contains("没有给 `$` 变量 `missing` 定值"),
+        missing.contains("No value was given for `$` variable `missing`"),
         "{missing}"
     );
 
     let run = err(
         "let n = 3 for 2; each $x in ($n, 2) {\n  line ($x, 0) ($x, 5) stroke=text;\n}",
     );
-    assert!(run.contains("不是单个值"), "{run}");
+    assert!(run.contains("is not a single value"), "{run}");
 }
 
 #[test]
@@ -246,7 +246,10 @@ fn let_definitions_belong_to_each_copy() {
     );
     let msg =
         err("each $x in (10) { let y=15; circle ($x,$y) r=2; } circle (0,$y) r=2;");
-    assert!(msg.contains("没有给 `$` 变量 `y` 定值"), "{msg}");
+    assert!(
+        msg.contains("No value was given for `$` variable `y`"),
+        "{msg}"
+    );
 }
 
 #[test]
@@ -257,7 +260,9 @@ fn a_local_let_cannot_shadow_a_caller_variable() {
         compile_with("each $x in (10) { let y=15; circle ($x,$y) r=2; }", &vars)
             .unwrap_err();
     assert!(
-        diagnostics[0].msg.contains("`y` 前面已经定过一次"),
+        diagnostics[0]
+            .msg
+            .contains("`y` was already defined earlier"),
         "{diagnostics:?}"
     );
 }
@@ -307,7 +312,7 @@ fn each_header_diagnostics_point_at_the_keyword_or_bad_value_group() {
     let groups = "  each $x,$y in (1,2), // 注释逗号 , 和括号 }\n        (3) {\n  text (0,0) \"$x $y\";\n}";
     let diagnostics = helixlang::compile(groups).unwrap_err();
     assert_eq!((diagnostics[0].line, diagnostics[0].col), (2, 9));
-    assert!(diagnostics[0].msg.contains("这一组有 1 个值"));
+    assert!(diagnostics[0].msg.contains("This group has 1 values"));
 }
 
 #[test]
@@ -404,9 +409,9 @@ fn nested_each_is_not_expanded_and_reports_the_inner_variable() {
     let source = "each $a in (1) {\n  each $b in (2) {\n    line ($a,$b) (1,1) stroke=text;\n  }\n}";
     let diagnostics = helixlang::compile(source).unwrap_err();
     assert!(
-        diagnostics
-            .iter()
-            .any(|diagnostic| diagnostic.msg.contains("没有给 `$` 变量 `b` 定值")),
+        diagnostics.iter().any(|diagnostic| diagnostic
+            .msg
+            .contains("No value was given for `$` variable `b`")),
         "{diagnostics:?}"
     );
 }

@@ -240,7 +240,10 @@ fn a_run_of_text_casts_nothing() {
         "point (0, 0) name=p dot shadow;",
     ] {
         let msg = message(src);
-        assert!(msg.contains("没有可以投影的形状"), "{src} → {msg}");
+        assert!(
+            msg.contains("has no shape to cast a shadow"),
+            "{src} → {msg}"
+        );
     }
 }
 
@@ -249,15 +252,18 @@ fn a_run_of_text_casts_nothing() {
 fn the_two_keys_say_what_they_want() {
     let tiny = format!("0.{}1", "0".repeat(100));
     let msg = message("circle (0, 0) r=40 shadowscale=1.2 stroke=text;");
-    assert!(msg.contains("要有 `shadow`"), "{msg}");
+    assert!(msg.contains("`shadowscale=` requires `shadow`"), "{msg}");
     let msg = message("circle (0, 0) r=40 shadow=1.05 stroke=text;");
-    assert!(msg.contains("裸标志"), "{msg}");
+    assert!(msg.contains("is a bare flag"), "{msg}");
     let msg = message("circle (0, 0) r=40 shadow shadowscale=0 stroke=text;");
-    assert!(msg.contains("正数"), "{msg}");
+    assert!(msg.contains("positive number"), "{msg}");
     let msg = message(&format!(
         "circle (0, 0) r=40 shadow shadowscale={tiny} stroke=text;"
     ));
-    assert!(msg.contains("正数"), "下溢成零的比例也必须拒绝：{msg}");
+    assert!(
+        msg.contains("positive number"),
+        "下溢成零的比例也必须拒绝：{msg}"
+    );
     let msg = message("circle (0, 0) r=40 shadow shadowscale=wide stroke=text;");
-    assert!(msg.contains("要一个数"), "{msg}");
+    assert!(msg.contains("requires a number"), "{msg}");
 }

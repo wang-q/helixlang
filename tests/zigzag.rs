@@ -157,15 +157,15 @@ fn a_path_with_no_length_keeps_its_points() {
 /// 三个错法各一句。
 #[test]
 fn zigzag_is_a_flag_and_wants_a_path() {
-    assert!(message("line (0, 0) (60, 0) zigzag=2;").contains("裸标志"));
-    assert!(message("text (0, 0) \"x\" zigzag;").contains("`text` 没有路径"));
-    assert!(message("math (0, 0) \"x\" zigzag;").contains("`math` 没有路径"));
+    assert!(message("line (0, 0) (60, 0) zigzag=2;").contains("is a bare flag"));
+    assert!(message("text (0, 0) \"x\" zigzag;").contains("`text` has no path"));
+    assert!(message("math (0, 0) \"x\" zigzag;").contains("`math` has no path"));
     // `row` 的语法不收裸标志，这条路只剩样式这一条。
     assert!(
         message(
             "style zz = zigzag;
 row (0, 0) style=zz { \"x\"; \"y\" }"
         )
-        .contains("`row` 没有路径")
+        .contains("`row` has no path")
     );
 }

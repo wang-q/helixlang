@@ -165,7 +165,7 @@ fn the_separation_does_not_scale_with_the_group() {
 #[test]
 fn a_negative_separation_is_refused() {
     let msg = err("rect (60, 60) size=(80, 40) outersep=-2;");
-    assert!(msg.contains("负数"), "{msg}");
+    assert!(msg.contains("cannot be negative"), "{msg}");
 }
 
 /// `auto` 要按缩放除回去，这里不猜：说清它是什么，让作者把数写出来。

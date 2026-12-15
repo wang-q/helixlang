@@ -70,7 +70,7 @@
 
 两条不在 parser 里、在文本层先展开的写法：`let`（§2.9.1）与 `each`（§2.10.2）。
 `let` 定义以 `;` 结尾，`each` 块的右花括号后不要求分号。两者不能出现在 `group { }` 里：
-`each` 写进组里报「要单独成句」（§2.10.2）；`let` 写进组里报的是「没有给 `$` 变量 … 定值」，
+`each` 写进组里报「must stand on its own」（§2.10.2）；`let` 写进组里报的是「No value was given for `$` variable …」，
 不直说原因（实测）。`let` 写在顶层、组的前面，或写在 `each` 的副本内部；后者只在该副本中有效。
 
 ## 4 键：先问「这一句有没有笔画、有没有面」
@@ -78,7 +78,7 @@
 - 有笔画/有面：`stroke= fill= width= dash= opacity= pattern= shadow= fading= …`（全表 `references/keys.md`）。
 - 只有字：`text` / `math` / `row` 只收 `color=`（墨）、`size=`（字号）、`anchor=`（`text`/`math`）、
   `rotate=`（`text`）、`sloped=`/`above=`/`below=`（`text`）、`bg=`+`inset=`（`text`/`math`）、`gap=`（`row`）。
-  写了 `stroke=` / `fill=` / `width=` / `tips=` 报「没有笔画」「没有面」「没有路径」（§2.5）。
+  写了 `stroke=` / `fill=` / `width=` / `tips=` 报「has no stroke」「has no face」「has no path」（§2.5）。
 - `text`、`math`、`row`、`point`、`tree` 没有箭头端点：`arrow=none` 可取消继承的箭头，启用箭头时报错（§2.3）。
 - **淡写不写 `opacity=`**：`color=text_dim@0.4`。`text`/`math`/`row` 写 `opacity=` 直接报错（§2.5「一行字收哪几个键」）。
 - 颜色：28 个名字（`references/palette.md`）、`名字@alpha`、`#rrggbb`、`#rrggbbaa`；渐变 `fill=a..b`。
@@ -93,7 +93,7 @@
 - `anchor=` 说这个点落在字盒的哪个方位：15 个词，`base_west` 是 `text` 的默认、`center` 是形状的默认。
 - `text` 支持**行内样式**：`[字]{color=warm}`、`[字]{cut=bold}`，一段话里能给关键词单独上色或加粗
   （实测会拆成多个 `<text>` 元素，按 `textLength` 累加排下去）。代价是字面的 `[` 必须写 `\[`，
-  否则报「`[` 后面要跟 `{…}`」——这条 lint 现在能抓。`math` 不受影响，`\left[ … \right]` 正常。
+  否则报「must be followed by `{…}` to say how these words are styled」——这条 lint 现在能抓。`math` 不受影响，`\left[ … \right]` 正常。
 - `bg=bg` 合法：左边键、右边颜色名，垫一块压住穿过它的线；**`rotate=`/`sloped=` 与 `bg=` 同写报错**（§2.5）。
 - 形状里的字用 `rect (点) size=… text="…"`（写下 `size=` 是精确尺寸；省略它才由字撑开，`minw=`/`minh=` 托底），§2.5。
 
