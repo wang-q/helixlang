@@ -238,7 +238,7 @@ fn a_circle_leaves_no_end_to_start_the_arc_from() {
 #[test]
 fn the_three_numbers_are_still_required() {
     let message = err("line (0, 0) (60, 0);\narc r=10 from=0;");
-    assert!(message.contains("`r=` `from=` `to=`"), "{message}");
+    assert!(message.contains("`r=`, `from=`, and `to=`"), "{message}");
 }
 
 /// 零长的弧照旧：`from == to` 是一条没有长度的弧（`tests/dsl.rs` 管着尖那一半），
@@ -256,7 +256,7 @@ fn a_zero_span_arc_is_still_one_point() {
 #[test]
 fn a_radius_has_to_be_positive() {
     let message = err("line (0, 0) (60, 0);\narc r=0 from=0 to=30;");
-    assert!(message.contains("正数"), "{message}");
+    assert!(message.contains("must be positive"), "{message}");
     let message = err("line (0, 0) (60, 0);\narc r=-10 from=0 to=30;");
-    assert!(message.contains("正数"), "{message}");
+    assert!(message.contains("must be positive"), "{message}");
 }

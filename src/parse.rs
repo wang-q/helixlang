@@ -1,9 +1,8 @@
-//! Tokenizer and recursive-descent parser for the figure DSL.
+//! Statement AST and shared helpers for the figure DSL.
 //!
-//! The expanded source is a drawing description: variables, `each` loops, and
-//! arithmetic expressions have already been resolved. Simple statements end
-//! with `;`, block statements end with `}`, keys may be values or bare flags,
-//! and coordinates have several forms. See `docs/HELIXLANG.md` §2.
+//! The compiler parses with `parse_next.rs`; this module holds the `Stmt` and
+//! coordinate types, shared value printing, and the earlier recursive-descent
+//! parser kept as a test reference. See `docs/HELIXLANG.md` §2.
 
 use crate::ir::Rgba;
 
@@ -813,7 +812,7 @@ struct Token {
     col: u32,
 }
 
-/// Parses a whole figure, recovering at statement boundaries where possible.
+/// Legacy recursive-descent parser, kept as a test reference for `parse_next`.
 pub fn parse(src: &str) -> Result<Vec<Stmt>, Vec<Diag>> {
     let mut diags = Vec::new();
     let tokens = tokenize(src, &mut diags);

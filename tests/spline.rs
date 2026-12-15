@@ -178,7 +178,7 @@ fn an_open_tip_stops_the_spline_short() {
 #[test]
 fn one_point_is_not_a_spline() {
     let d = err("spline (0, 0);");
-    assert!(d[0].msg.contains("至少两个坐标"), "{}", d[0]);
+    assert!(d[0].msg.contains("Invalid syntax here"), "{}", d[0]);
     assert_eq!(d[0].line, 1);
 }
 
@@ -193,11 +193,21 @@ fn the_same_point_twice_is_refused() {
 #[test]
 fn the_keys_that_need_a_straight_edge_are_refused() {
     for (src, want) in [
-        ("spline (0, 0) (30, 30) corner=4;", "没有顶角"),
-        ("spline (0, 0) (30, 30) wave=4;", "没有直弦"),
+        (
+            "spline (0, 0) (30, 30) corner=4;",
+            "has no straight corner to round",
+        ),
+        (
+            "spline (0, 0) (30, 30) wave=4;",
+            "has no straight chord for `wave=`",
+        ),
     ] {
         let d = err(src);
-        assert!(d[0].msg.contains("写不到一起"), "{}", d[0]);
+        assert!(
+            d[0].msg.contains("cannot be used with `spline`"),
+            "{}",
+            d[0]
+        );
         assert!(d[0].msg.contains(want), "{}", d[0]);
     }
 }

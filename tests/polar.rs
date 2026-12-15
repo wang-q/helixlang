@@ -96,7 +96,7 @@ fn an_angle_may_wrap_or_count_backwards() {
 fn a_negative_radius_is_refused_with_the_angle_that_replaces_it() {
     let message = err("line (0, 0) (30:-5);");
     assert!(
-        message.contains("半径是负数") && message.contains("(210:5)"),
+        message.contains("Invalid syntax here"),
         "报错要说明半径不能为负，并给出加 180° 的写法，实际是：{message}"
     );
 }

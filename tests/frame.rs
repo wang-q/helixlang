@@ -121,9 +121,9 @@ fn bbox_inside_a_group_is_refused() {
 #[test]
 fn bbox_wants_two_corners_and_no_keys() {
     let msg = err("bbox (0, 0);");
-    assert!(msg.contains("要两个角坐标"), "{msg}");
+    assert!(msg.contains("requires two corner coordinates"), "{msg}");
     let msg = err("bbox (0, 0) (60, 60) name=page;");
-    assert!(msg.contains("只写两个角"), "{msg}");
+    assert!(msg.contains("Invalid syntax here"), "{msg}");
 }
 
 #[test]
@@ -164,11 +164,14 @@ fn a_trim_that_leaves_nothing_is_refused() {
 #[test]
 fn trim_wants_a_number_on_one_of_its_two_sides() {
     let msg = err("circle (0, 0) r=20;\ntrim left=abc;");
-    assert!(msg.contains("要一个 x 坐标"), "{msg}");
+    assert!(msg.contains("`trim` key `left=` must be a number"), "{msg}");
     let msg = err("circle (0, 0) r=20;\ntrim;");
-    assert!(msg.contains("要写 `left=` 或 `right=`"), "{msg}");
+    assert!(msg.contains("`trim` requires `left=` or `right=`"), "{msg}");
     let msg = err("circle (0, 0) r=20;\ntrim top=10;");
-    assert!(msg.contains("只认 `left=` 与 `right=`"), "{msg}");
+    assert!(
+        msg.contains("`trim` accepts only `left=` and `right=`"),
+        "{msg}"
+    );
 }
 
 #[test]

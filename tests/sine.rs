@@ -203,19 +203,28 @@ fn a_corner_and_a_sine_step_are_one_too_many() {
 #[test]
 fn a_sine_step_needs_a_point_before_it() {
     let message = err("line sin (100, 60) (200, 0);");
-    assert!(message.contains("前面还没有点"), "{message}");
+    assert!(
+        message.contains("`sin` has no preceding coordinate"),
+        "{message}"
+    );
 }
 
 /// `sin` 后面要跟一个点，否则那一段没有终点。
 #[test]
 fn a_sine_step_needs_a_point_after_it() {
     let message = err("line (0, 0) sin;");
-    assert!(message.contains("后面要跟一个点"), "{message}");
+    assert!(
+        message.contains("`sin` must be followed by a coordinate"),
+        "{message}"
+    );
 }
 
 /// 一步只能一种走法。
 #[test]
 fn one_step_is_one_curve() {
     let message = err("line (0, 0) sin cos (100, 60);");
-    assert!(message.contains("一段只能一种走法"), "{message}");
+    assert!(
+        message.contains("A path segment cannot use both `sin` and `cos`"),
+        "{message}"
+    );
 }

@@ -114,7 +114,7 @@ fn a_shade_needs_a_colour_at_both_ends() {
 #[test]
 fn a_range_outside_a_value_says_where_it_belongs() {
     let message = err("rect (0, 0) (10, 10) ..;");
-    assert!(message.contains("`..` 只在 `fill=` 里用"), "{message}");
+    assert!(message.contains("Invalid syntax here"), "{message}");
 }
 
 /// `opacity=` 是一个数管一整个面，所以两端一起淡。

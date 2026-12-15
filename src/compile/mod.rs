@@ -59,31 +59,6 @@ pub fn compile_with_font(
 ) -> Result<Figure, Vec<Diag>> {
     let (src, lets, map, columns) =
         crate::vars::substitute_lets_mapped_columns(src, vars, font)?;
-    let stmts = parse::parse(&src).map_err(|diags| remap(diags, &map, &columns))?;
-    compile_stmts(&src, lets, map, columns, stmts, font)
-}
-
-/// Compiles only the statement subset supported by the experimental parser.
-///
-/// This entry point exists to compare the new AST against the established
-/// compiler path. It reports unsupported statements instead of falling back.
-#[cfg(feature = "parser-experiment")]
-pub fn compile_with_parser_experiment(
-    src: &str,
-    vars: &vars::Vars,
-) -> Result<Figure, Vec<Diag>> {
-    compile_with_font_parser_experiment(src, vars, Font::builtin())
-}
-
-/// Compiles the experimental statement slice with a caller-supplied font.
-#[cfg(feature = "parser-experiment")]
-pub fn compile_with_font_parser_experiment(
-    src: &str,
-    vars: &vars::Vars,
-    font: &Font,
-) -> Result<Figure, Vec<Diag>> {
-    let (src, lets, map, columns) =
-        crate::vars::substitute_lets_mapped_columns_parser_experiment(src, vars, font)?;
     let stmts = crate::parse_next::parse_subset(&src)
         .map_err(|diags| remap(diags, &map, &columns))?;
     compile_stmts(&src, lets, map, columns, stmts, font)

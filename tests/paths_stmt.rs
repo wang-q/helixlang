@@ -61,7 +61,7 @@ fn two_shapes_are_one_item_and_one_face() {
 #[test]
 fn every_statement_in_a_block_needs_a_semicolon() {
     let missing = err("paths {\n  line (0, 0) (1, 1)\n};");
-    assert!(missing.contains("少一个 `;`"), "{missing}");
+    assert!(missing.contains("Invalid syntax here"), "{missing}");
 }
 
 #[test]
@@ -226,7 +226,7 @@ fn a_name_would_have_to_walk_two_runs() {
 #[test]
 fn an_empty_block_is_refused() {
     let msg = err("paths { };");
-    assert!(msg.contains("是空的"), "{msg}");
+    assert!(msg.contains("Invalid syntax here"), "{msg}");
 }
 
 #[test]

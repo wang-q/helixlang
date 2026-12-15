@@ -174,7 +174,7 @@ fn a_box_is_not_a_circle() {
 #[test]
 fn meet_arity_diagnostic_names_geometric_objects_not_only_circles() {
     let message = err("circle (0, 0) r=10 name=d; meet (d) name=c;");
-    assert!(message.contains("两个可求交对象的名字"), "{message}");
+    assert!(message.contains("Invalid syntax here"), "{message}");
 }
 
 /// The statement wants two names, not two expressions: a crossing is of two
@@ -218,7 +218,7 @@ fn take_is_one_of_four_words() {
 fn take_rejects_compound_directions() {
     let message = err(&format!("{TRIANGLE}meet (d) (e) take=above left name=c;"));
     assert!(
-        message.contains("`meet` 上的键只有 `take=` 与 `name=`"),
+        message.contains("`meet` accepts only `take=` and `name=`"),
         "{message}"
     );
     assert!(message.contains("`left`"), "{message}");

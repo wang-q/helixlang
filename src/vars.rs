@@ -127,13 +127,6 @@ use crate::parse::{Diag, nearest, parse_hex};
 type SourcePos = (u32, u32);
 pub(crate) type Expansion = (String, Vars, Vec<u32>, Vec<Option<Vec<SourcePos>>>);
 
-#[derive(Clone, Copy)]
-enum ArithmeticParser {
-    RecursiveDescent,
-    #[cfg(feature = "parser-experiment")]
-    Chumsky,
-}
-
 /// One row of a table: a value per field name.
 ///
 /// The fields are read as `$name:field`; a record itself is never written into
@@ -244,8 +237,7 @@ pub fn substitute_with(
     vars: &Vars,
     font: &Font,
 ) -> Result<String, Vec<Diag>> {
-    expand_all(src, vars, false, font, ArithmeticParser::RecursiveDescent)
-        .map(|(text, _, _, _)| text)
+    expand_all(src, vars, false, font).map(|(text, _, _, _)| text)
 }
 
 /// Expands every `$name`, and hands back the numbers the file defined for
@@ -267,8 +259,7 @@ pub fn substitute_lets_with(
     vars: &Vars,
     font: &Font,
 ) -> Result<(String, Vars), Vec<Diag>> {
-    expand_all(src, vars, true, font, ArithmeticParser::RecursiveDescent)
-        .map(|(text, lets, _, _)| (text, lets))
+    expand_all(src, vars, true, font).map(|(text, lets, _, _)| (text, lets))
 }
 
 /// [`substitute_lets`], plus the line table: output line `n` came from source
@@ -282,8 +273,7 @@ pub fn substitute_lets_mapped(
     vars: &Vars,
     font: &Font,
 ) -> Result<(String, Vars, Vec<u32>), Vec<Diag>> {
-    expand_all(src, vars, true, font, ArithmeticParser::RecursiveDescent)
-        .map(|(text, lets, lines, _)| (text, lets, lines))
+    expand_all(src, vars, true, font).map(|(text, lets, lines, _)| (text, lets, lines))
 }
 
 /// [`substitute_lets_mapped`] with per-output-column source positions for the
@@ -293,16 +283,7 @@ pub(crate) fn substitute_lets_mapped_columns(
     vars: &Vars,
     font: &Font,
 ) -> Result<Expansion, Vec<Diag>> {
-    expand_all(src, vars, true, font, ArithmeticParser::RecursiveDescent)
-}
-
-#[cfg(feature = "parser-experiment")]
-pub(crate) fn substitute_lets_mapped_columns_parser_experiment(
-    src: &str,
-    vars: &Vars,
-    font: &Font,
-) -> Result<Expansion, Vec<Diag>> {
-    expand_all(src, vars, true, font, ArithmeticParser::Chumsky)
+    expand_all(src, vars, true, font)
 }
 
 /// The one expansion pass; `substitute` and `substitute_lets` differ only in
@@ -312,7 +293,6 @@ fn expand_all(
     vars: &Vars,
     keep_lets: bool,
     font: &Font,
-    arithmetic_parser: ArithmeticParser,
 ) -> Result<Expansion, Vec<Diag>> {
     let mut out = Out::default();
     let mut lets = Vars::new();
@@ -367,26 +347,12 @@ fn expand_all(
                 text.truncate(close_at + 1);
             }
             each(
-                &text,
-                &seg,
-                &mut scope,
-                font,
-                keep_lets,
-                arithmetic_parser,
-                &mut out,
-                &mut diags,
+                &text, &seg, &mut scope, font, keep_lets, &mut out, &mut diags,
             );
             continue;
         }
         simple(
-            &seg,
-            &mut scope,
-            font,
-            keep_lets,
-            arithmetic_parser,
-            &mut lets,
-            &mut out,
-            &mut diags,
+            &seg, &mut scope, font, keep_lets, &mut lets, &mut out, &mut diags,
         );
     }
     if diags.is_empty() {
@@ -406,7 +372,6 @@ fn simple(
     scope: &mut Vars,
     font: &Font,
     keep_lets: bool,
-    arithmetic_parser: ArithmeticParser,
     lets: &mut Vars,
     out: &mut Out,
     diags: &mut Vec<Diag>,
@@ -422,7 +387,7 @@ fn simple(
         return;
     }
     if begins_with_let(&seg.text) {
-        match bind(seg, scope, font, arithmetic_parser) {
+        match bind(seg, scope, font) {
             Ok((name, value)) => {
                 if keep_lets {
                     lets.insert(name, value);
@@ -436,7 +401,7 @@ fn simple(
         out.blank(seg.line + 1, seg.text.matches('\n').count(), seg.own_line);
         return;
     }
-    match expand(seg, scope, font, arithmetic_parser) {
+    match expand(seg, scope, font) {
         Ok((text, columns)) => {
             let columns = columns.as_deref().or(seg.columns.as_deref());
             out.push_seg((seg.line, seg.col), &text, seg.own_line, columns);
@@ -677,7 +642,6 @@ fn each(
     scope: &mut Vars,
     font: &Font,
     keep_lets: bool,
-    arithmetic_parser: ArithmeticParser,
     out: &mut Out,
     diags: &mut Vec<Diag>,
 ) {
@@ -850,7 +814,6 @@ fn each(
                 &mut local_scope,
                 font,
                 keep_lets,
-                arithmetic_parser,
                 &mut local_lets,
                 out,
                 diags,
@@ -1109,12 +1072,7 @@ fn begins_with_let(text: &str) -> bool {
 ///
 /// Hands back what it bound, so the caller can keep the page's own table
 /// ([`substitute_lets`]).
-fn bind(
-    seg: &Seg,
-    scope: &mut Vars,
-    font: &Font,
-    arithmetic_parser: ArithmeticParser,
-) -> Result<(String, Var), Vec<Diag>> {
+fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<Diag>> {
     let text = &seg.text;
     let after_let = head(text) + "let".len();
     let trimmed = text[after_let..].trim_start();
@@ -1169,9 +1127,7 @@ fn bind(
     if let Some((call, args)) = call_head(expr) {
         let run = match (call, args.as_slice()) {
             ("count", [one]) => counted(one, scope).map(|len| Ok(Var::Num(len as f64))),
-            ("item", [list, index]) => {
-                item_of(list, index, scope, font, arithmetic_parser)
-            }
+            ("item", [list, index]) => item_of(list, index, scope, font),
             ("sort", [list]) => sorted_run(list, None, scope),
             ("sort", [list, field]) => sorted_run(list, Some(field), scope),
             ("points", [list, x, y]) => polyline_of(list, x, y, scope),
@@ -1235,7 +1191,6 @@ fn bind(
             scope,
             None,
             place(seg, expr_at),
-            arithmetic_parser,
         )?)),
         Some((count_src, count_at)) => {
             // The count is a number, or a run — and then it is "one copy per
@@ -1244,15 +1199,9 @@ fn bind(
             // length as a second name.
             let count = match counted_run(count_src, scope) {
                 Some(len) => len as f32,
-                None => defined(
-                    count_src,
-                    font,
-                    scope,
-                    None,
-                    place(seg, count_at),
-                    arithmetic_parser,
-                )?
-                .round(),
+                None => {
+                    defined(count_src, font, scope, None, place(seg, count_at))?.round()
+                }
             };
             if !(0.0..=4096.0).contains(&count) {
                 return fail(count_at, format!("`for {count}` 不是一份的个数"));
@@ -1265,7 +1214,6 @@ fn bind(
                     scope,
                     Some(index),
                     place(seg, expr_at),
-                    arithmetic_parser,
                 )?);
             }
             Var::Nums(run)
@@ -1356,14 +1304,13 @@ fn item_of(
     index: &str,
     scope: &Vars,
     font: &Font,
-    arithmetic_parser: ArithmeticParser,
 ) -> Option<Result<Var, String>> {
     let name = list.trim().strip_prefix('$')?;
     let value = scope.get(name)?;
     if value.run_len().is_none() {
         return Some(Err("`item` 的第一个参数要一列值".to_string()));
     }
-    let nth = match defined(index.trim(), font, scope, None, (0, 0), arithmetic_parser) {
+    let nth = match defined(index.trim(), font, scope, None, (0, 0)) {
         Ok(nth) => nth,
         Err(mut found) => {
             let why = found
@@ -1591,7 +1538,6 @@ fn defined(
     scope: &Vars,
     index: Option<usize>,
     at: (u32, u32),
-    arithmetic_parser: ArithmeticParser,
 ) -> Result<f32, Vec<Diag>> {
     let mut lookup = |name: &str, _pos: usize| -> Result<f32, String> {
         // A field of a row is a number like any other: `$items:value`.
@@ -1613,15 +1559,13 @@ fn defined(
             _ => Err(format!("`{name}` 不是一句话")),
         }
     };
-    eval_expression(src, font, &mut lookup, &mut words, arithmetic_parser).map_err(
-        |fail| {
-            vec![Diag {
-                line: at.0,
-                col: at.1 + fail.at as u32,
-                msg: fail.msg,
-            }]
-        },
-    )
+    eval_expression(src, font, &mut lookup, &mut words).map_err(|fail| {
+        vec![Diag {
+            line: at.0,
+            col: at.1 + fail.at as u32,
+            msg: fail.msg,
+        }]
+    })
 }
 
 /// A number a statement needs: a run is the copy's element, a scalar is itself.
@@ -1631,7 +1575,6 @@ fn computed(
     vars: &Vars,
     row: Option<usize>,
     at: (u32, u32),
-    arithmetic_parser: ArithmeticParser,
 ) -> Result<f32, Vec<Diag>> {
     let mut lookup = |name: &str, _pos: usize| -> Result<f32, String> {
         if split_field(name).0 == COPY {
@@ -1652,15 +1595,13 @@ fn computed(
             _ => Err(format!("`{name}` 不是一句话")),
         }
     };
-    eval_expression(src, font, &mut lookup, &mut words, arithmetic_parser).map_err(
-        |fail| {
-            vec![Diag {
-                line: at.0,
-                col: at.1 + fail.at as u32,
-                msg: fail.msg,
-            }]
-        },
-    )
+    eval_expression(src, font, &mut lookup, &mut words).map_err(|fail| {
+        vec![Diag {
+            line: at.0,
+            col: at.1 + fail.at as u32,
+            msg: fail.msg,
+        }]
+    })
 }
 
 fn eval_expression(
@@ -1668,29 +1609,20 @@ fn eval_expression(
     font: &Font,
     lookup: &mut dyn FnMut(&str, usize) -> Result<f32, String>,
     words: &mut dyn FnMut(&str, usize) -> Result<String, String>,
-    arithmetic_parser: ArithmeticParser,
 ) -> Result<f32, crate::calc::Fail> {
-    match arithmetic_parser {
-        ArithmeticParser::RecursiveDescent => {
-            crate::calc::eval(src, font, lookup, words)
+    crate::calc_next::parse(src).map_err(|diagnostics| {
+        let diagnostic = diagnostics.into_iter().next().unwrap_or_else(|| {
+            crate::calc_next::Diagnostic {
+                at: 0,
+                message: "Invalid arithmetic expression.".to_owned(),
+            }
+        });
+        crate::calc::Fail {
+            at: diagnostic.at,
+            msg: diagnostic.message,
         }
-        #[cfg(feature = "parser-experiment")]
-        ArithmeticParser::Chumsky => {
-            crate::calc_next::parse(src).map_err(|diagnostics| {
-                let diagnostic = diagnostics.into_iter().next().unwrap_or_else(|| {
-                    crate::calc_next::Diagnostic {
-                        at: 0,
-                        message: "Invalid arithmetic expression.".to_owned(),
-                    }
-                });
-                crate::calc::Fail {
-                    at: diagnostic.at,
-                    msg: diagnostic.message,
-                }
-            })?;
-            crate::calc::eval(src, font, lookup, words)
-        }
-    }
+    })?;
+    crate::calc::eval(src, font, lookup, words)
 }
 
 /// The value one `$名字` names, already picked out of the copy being built and
@@ -1818,7 +1750,6 @@ fn expand(
     seg: &Seg,
     vars: &Vars,
     font: &Font,
-    arithmetic_parser: ArithmeticParser,
 ) -> Result<(String, Option<Vec<SourcePos>>), Vec<Diag>> {
     let refs = scan(&seg.text, seg.line, seg.col);
     if refs.is_empty() {
@@ -1832,7 +1763,6 @@ fn expand(
             vars,
             None,
             font,
-            arithmetic_parser,
             seg.columns.as_deref(),
         );
     }
@@ -1899,7 +1829,6 @@ fn expand(
             vars,
             None,
             font,
-            arithmetic_parser,
             seg.columns.as_deref(),
         ),
         Some(n) => {
@@ -1943,7 +1872,6 @@ fn expand(
                     vars,
                     Some(i),
                     font,
-                    arithmetic_parser,
                     Some(body_columns),
                 ) {
                     Ok((text, columns)) => {
@@ -2129,7 +2057,6 @@ fn choose(
     vars: &Vars,
     row: Option<usize>,
     font: &Font,
-    arithmetic_parser: ArithmeticParser,
 ) -> Result<String, Vec<Diag>> {
     if arms.len() != 3 {
         return Err(vec![Diag {
@@ -2151,7 +2078,7 @@ fn choose(
             msg: "`pick` 的三样都不能空".to_string(),
         }]);
     }
-    let value = computed(&cond, font, vars, row, (line, col), arithmetic_parser)?;
+    let value = computed(&cond, font, vars, row, (line, col))?;
     let chosen = if value != 0.0 { &arms[1] } else { &arms[2] };
     // The arm arrives with the blanks around it — `pick( 0, warm, accent )@0.45`
     // hands over `accent ` — and a name with a trailing space is not a name: the
@@ -2165,7 +2092,6 @@ fn choose(
         vars,
         row,
         font,
-        arithmetic_parser,
     )
 }
 
@@ -2184,7 +2110,6 @@ fn blend(
     vars: &Vars,
     row: Option<usize>,
     font: &Font,
-    arithmetic_parser: ArithmeticParser,
 ) -> Result<String, Vec<Diag>> {
     let fail = |at: usize, msg: String| {
         Err(vec![Diag {
@@ -2204,15 +2129,7 @@ fn blend(
     let mut inks = Vec::new();
     for (index, range) in arms[..2].iter().enumerate() {
         let text = text_of(range);
-        let spelt = match render(
-            &text,
-            line,
-            col + range.0 as u32,
-            vars,
-            row,
-            font,
-            arithmetic_parser,
-        ) {
+        let spelt = match render(&text, line, col + range.0 as u32, vars, row, font) {
             Ok(text) => text,
             Err(mut found) => return Err(std::mem::take(&mut found)),
         };
@@ -2224,14 +2141,7 @@ fn blend(
             }
         }
     }
-    let amount = match computed(
-        &text_of(&arms[2]),
-        font,
-        vars,
-        row,
-        (line, col),
-        arithmetic_parser,
-    ) {
+    let amount = match computed(&text_of(&arms[2]), font, vars, row, (line, col)) {
         Ok(value) => value.clamp(0.0, 1.0),
         Err(mut found) => return Err(std::mem::take(&mut found)),
     };
@@ -2290,10 +2200,8 @@ fn render(
     vars: &Vars,
     row: Option<usize>,
     font: &Font,
-    arithmetic_parser: ArithmeticParser,
 ) -> Result<String, Vec<Diag>> {
-    render_mapped(text, (line, col), vars, row, font, arithmetic_parser, None)
-        .map(|(rendered, _)| rendered)
+    render_mapped(text, (line, col), vars, row, font, None).map(|(rendered, _)| rendered)
 }
 
 fn render_mapped(
@@ -2302,7 +2210,6 @@ fn render_mapped(
     vars: &Vars,
     row: Option<usize>,
     font: &Font,
-    arithmetic_parser: ArithmeticParser,
     source_cols: Option<&[SourcePos]>,
 ) -> Result<(String, Option<Vec<SourcePos>>), Vec<Diag>> {
     let chars: Vec<char> = text.chars().collect();
@@ -2370,7 +2277,7 @@ fn render_mapped(
         // `mix( 甲, 乙, 量 )` 把两个颜色按量调成一个。它们都是这条语句自己的
         // 写法，不是算式里的函数——`$( … )` 里只有数，而这里的参数是名字。
         if let Some((close, arms)) = call_at(&chars, i, "pick") {
-            match choose(&chars, &arms, line, col, vars, row, font, arithmetic_parser) {
+            match choose(&chars, &arms, line, col, vars, row, font) {
                 Ok(text) => append_substitution(
                     &mut out,
                     &mut out_columns,
@@ -2389,7 +2296,7 @@ fn render_mapped(
             continue;
         }
         if let Some((close, arms)) = call_at(&chars, i, "mix") {
-            match blend(&chars, &arms, line, col, vars, row, font, arithmetic_parser) {
+            match blend(&chars, &arms, line, col, vars, row, font) {
                 Ok(text) => append_substitution(
                     &mut out,
                     &mut out_columns,
@@ -2449,7 +2356,7 @@ fn render_mapped(
             };
             let expr: String = chars[i + 1..close].iter().collect();
             let at = (start.0, start.1 + 2);
-            match computed(&expr, font, vars, row, at, arithmetic_parser) {
+            match computed(&expr, font, vars, row, at) {
                 Ok(value) => append_substitution(
                     &mut out,
                     &mut out_columns,

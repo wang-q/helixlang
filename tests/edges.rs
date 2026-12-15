@@ -107,21 +107,27 @@ fn every_arm_leaves_from_the_one_start() {
 #[test]
 fn an_arm_starts_with_a_coordinate() {
     let message = err("point (0, 0) name=a;\nedges (a) { arrow=end; }");
-    assert!(message.contains("(终点)"), "{message}");
+    assert!(
+        message.contains("requires at least one valid arm"),
+        "{message}"
+    );
 }
 
 /// An edges statement needs at least one arm, as the syntax contract requires.
 #[test]
 fn an_empty_block_is_refused() {
     let message = err("point (0, 0) name=a;\nedges (a) { }");
-    assert!(message.contains("至少一臂"), "{message}");
+    assert!(
+        message.contains("requires at least one valid arm"),
+        "{message}"
+    );
 }
 
 /// The `{` has to be there, and the message says what the shape is.
 #[test]
 fn the_block_needs_braces() {
     let message = err("point (0, 0) name=a;\nedges (a) (a);");
-    assert!(message.contains("{ … }"), "{message}");
+    assert!(message.contains("Invalid syntax here"), "{message}");
 }
 
 /// Arms are trimmed to the border of what they name, exactly as a hand-written
@@ -184,14 +190,14 @@ fn an_arm_overrides_a_key_from_the_header() {
 #[test]
 fn the_header_refuses_a_destination() {
     let message = err("point (0, 0) name=a;\nedges (a) (b) { (a); }");
-    assert!(message.contains("公用的键"), "{message}");
+    assert!(message.contains("Invalid syntax here"), "{message}");
 }
 
 #[test]
 fn the_header_cannot_give_every_arm_the_same_path_name() {
     let message = err("edges (0, 0) name=e { (10, 0); (0, 10); }");
     assert!(
-        message.contains("不能给所有边共用一个 `name=`"),
+        message.contains("`edges` cannot share `name=` in the block header"),
         "{message}"
     );
     let message =

@@ -200,32 +200,41 @@ fn the_bounds_take_the_corner_in() {
 #[test]
 fn a_turn_needs_a_point_before_it() {
     let message = err("line -| (100, 60);");
-    assert!(message.contains("前面还没有点"), "{message}");
+    assert!(message.contains("has no preceding coordinate"), "{message}");
 }
 
 /// 一段只有一种走法。
 #[test]
 fn one_step_is_one_way_of_walking() {
     let message = err("line (0, 0) -| |- (100, 60);");
-    assert!(message.contains("一段只能一种走法"), "{message}");
+    assert!(
+        message.contains("A path segment cannot use both"),
+        "{message}"
+    );
     let message = err("line (0, 0) sin -| (100, 60);");
-    assert!(message.contains("一段只能一种走法"), "{message}");
+    assert!(
+        message.contains("A path segment cannot use both"),
+        "{message}"
+    );
 }
 
 /// 拐了弯要跟一个点，否则那一段没有终点。
 #[test]
 fn a_turn_needs_a_point_after_it() {
     let message = err("line (0, 0) -|;");
-    assert!(message.contains("后面要跟一个点"), "{message}");
+    assert!(
+        message.contains("must be followed by a coordinate"),
+        "{message}"
+    );
 }
 
 /// 别的语句没有"这一步"。
 #[test]
 fn only_a_line_has_turns() {
     let message = err("curve (0, 0) -| (100, 0) (200, 0);");
-    assert!(message.contains("`curve` 没有这一步"), "{message}");
+    assert!(message.contains("Invalid syntax here"), "{message}");
     let message = err("rect (0, 0) (100, 100) -|;");
-    assert!(message.contains("`rect` 没有这一步"), "{message}");
+    assert!(message.contains("Invalid syntax here"), "{message}");
 }
 
 /// `wave=` 沿两点连的直弦撒，拐过弯的那一段不是直的。

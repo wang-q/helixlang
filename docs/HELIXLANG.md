@@ -2906,8 +2906,8 @@ baseline = ascent + (line_height − ascent − descent) / 2
 
 ```text
 tree.hxs:3:22   未知的键 `widthq`，是不是 `width`？
-tree.hxs:7:1    不认识的语句 `node`
-tree.hxs:9:1    `line` 至少需要两个坐标，这里只有 1 个
+tree.hxs:7:1    Unknown statement `node`; expected a supported statement name such as `line`, `rect`, `point`, `text`, or `group`.
+tree.hxs:9:1    `line` requires at least two coordinates; found 1.
 tree.hxs:12:11  样式 `a` 引用了自己
 tree.hxs:15:1   公式排版失败：这个公式排不出来：ParseError at position 8: Unexpected end of input in a macro argument
 tree.hxs:16:1   公式排版失败：不许在公式里用 `\Huge`，它改的是盒子外的东西（颜色用 `color=`，字号用 `size=`）
@@ -3005,7 +3005,7 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 `tips` 解析并构造箭头尖，`units` 定义长度换算。`newick` 只解析树格式，`tree` 负责树布局并把枝与标注
 组装成 IR 图元；二者都不负责写出。
 
-当前解析流程与语法上下文的维护地图见 [`GRAMMAR.md`](GRAMMAR.md)；语法和语义仍以本文为准。
+解析流程与语法上下文的实现说明在仓库的 `docs/GRAMMAR.md`；语法和语义仍以本文为准。
 
 PDF 写出端在 `src/pdf.rs`：页面、坐标、路径、字体、文字、渐变、蒙版、裁剪与箭头都在这里；它不读
 SVG，也不经过浏览器。`tools/svg2pdf.py` 仍在，给只有 SVG 的输入用。

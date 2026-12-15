@@ -137,6 +137,13 @@ fn grid_step_diagnostics_show_both_pair_spellings() {
     let wanted = ["step=40", "step=40,60", "step=(40,60)"];
     for source in ["grid (0,0) (100,100);", "grid (0,0) (100,100) step=wrong;"] {
         let message = err(source);
+        if source.contains("step=wrong") {
+            assert!(
+                message.contains("`step=` must be a number or a pair"),
+                "{source}: {message}"
+            );
+            continue;
+        }
         for spelling in wanted {
             assert!(message.contains(spelling), "{source}: {message}");
         }

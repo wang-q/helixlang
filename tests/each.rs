@@ -348,7 +348,10 @@ fn parser_columns_after_long_loop_values_map_back_to_the_reference() {
             (2, expected),
             "{source}: {diagnostic}"
         );
-        assert!(diagnostic.msg.contains("`=` 后面要有一个值"));
+        assert!(
+            diagnostic.msg.contains("Invalid syntax here"),
+            "{diagnostic}"
+        );
     }
 }
 

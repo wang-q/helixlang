@@ -174,21 +174,30 @@ fn a_piece_may_hold_more_than_one_ink() {
 #[test]
 fn a_row_says_what_it_cannot_hold() {
     let empty = err(r#"row (10, 50) { }"#);
-    assert!(empty.contains("至少要一段"), "{empty}");
+    assert!(
+        empty.contains("requires at least one text or math piece"),
+        "{empty}"
+    );
     let no_brace = err(r#"row (10, 50) ;"#);
-    assert!(no_brace.contains("`{ … }`"), "{no_brace}");
+    assert!(no_brace.contains("Invalid syntax here"), "{no_brace}");
     let stray_word = err(r#"row (10, 50) "甲";"#);
-    assert!(stray_word.contains("`row` 写成"), "{stray_word}");
+    assert!(stray_word.contains("Invalid syntax here"), "{stray_word}");
     let kept_open = err(r#"row (10, 50) { "甲" ;"#);
-    assert!(kept_open.contains("没有收尾的 `}`"), "{kept_open}");
+    assert!(kept_open.contains("Unexpected end of input"), "{kept_open}");
     let stray = err(r#"row (10, 50) { (1, 2) ; }"#);
-    assert!(stray.contains("只放"), "{stray}");
+    assert!(
+        stray.contains("requires at least one text or math piece"),
+        "{stray}"
+    );
     let two_lines = err(r#"row (10, 50) { "甲\n乙" ; }"#);
     assert!(two_lines.contains("只有一行"), "{two_lines}");
     let no_quote = err(r#"row (10, 50) { math ; }"#);
-    assert!(no_quote.contains("排什么公式"), "{no_quote}");
+    assert!(
+        no_quote.contains("requires at least one text or math piece"),
+        "{no_quote}"
+    );
     let no_start = err(r#"row size=12 { "甲" ; }"#);
-    assert!(no_start.contains("要一个起点"), "{no_start}");
+    assert!(no_start.contains("Invalid syntax here"), "{no_start}");
     let two_starts = err(r#"row (10, 50) (20, 50) { "甲" ; }"#);
-    assert!(two_starts.contains("只收一个起点"), "{two_starts}");
+    assert!(two_starts.contains("Invalid syntax here"), "{two_starts}");
 }

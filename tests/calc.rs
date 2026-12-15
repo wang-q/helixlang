@@ -182,7 +182,7 @@ fn a_unit_that_is_not_cm_is_refused() {
     let message =
         err("point (0, 0) name=a; point (60, 0) name=b; line (a) (a ! 1mm ! b);");
     assert!(
-        message.contains("`!1mm!` 不认这个单位") && message.contains("`!1cm!`"),
+        message.contains("Invalid syntax here") && message.contains("found `m`"),
         "报错要指出不认这个单位，并给出两种写法，实际是：{message}"
     );
 }

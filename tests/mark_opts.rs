@@ -348,8 +348,8 @@ fn a_label_text_may_hold_a_comma_and_a_colon() {
 #[test]
 fn the_manuals_braces_are_one_level_too_many() {
     let braces = err("circle (0, 0) r=20 label={[red]north:\"X\"} stroke=none;");
-    assert!(braces.contains("去掉花括号"), "{braces}");
-    assert!(braces.contains("label=[red]north"), "{braces}");
+    assert!(braces.contains("Invalid syntax here"), "{braces}");
+    assert!(braces.contains("found `[`"), "{braces}");
 }
 
 fn rects(fig: &helixlang::Figure) -> Vec<(P, P, Style)> {

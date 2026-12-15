@@ -1,7 +1,7 @@
-//! Experimental Chumsky grammar for arithmetic expressions.
+//! Chumsky grammar for arithmetic expressions.
 //!
 //! This module checks syntax and builds an expression AST. Evaluation and
-//! variable lookup remain in `calc` and `vars` while parser behavior is compared.
+//! variable lookup stay in `calc` and `vars`.
 
 use chumsky::prelude::*;
 

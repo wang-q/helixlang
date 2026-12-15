@@ -98,7 +98,13 @@ fn a_polyline_of_one_point_is_still_a_broken_line() {
     let mut vars = Vars::new();
     vars.insert("lonely".to_string(), Var::Polyline(vec![(1.0, 2.0)]));
     let diags = compile_with("line $lonely stroke=text;", &vars).expect_err("要报错");
-    assert!(diags[0].msg.contains("两个坐标"), "{}", diags[0]);
+    assert!(
+        diags[0]
+            .msg
+            .contains("`line` requires at least two coordinates"),
+        "{}",
+        diags[0]
+    );
 }
 
 /// 一张表：两行，`depth` 故意是倒序的，好看出 `sort` 有没有被 `points` 跟住。

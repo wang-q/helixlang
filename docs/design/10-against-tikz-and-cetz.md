@@ -137,7 +137,7 @@
 
 | 环节 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
-| 输入 | TeX 字符流；catcode 让路径语法内嵌，`label` 里的 `:` 在解析时单独当 active 字符（`frontendlayer/tikz/tikz.code.tex:690-695`） | Typst 函数调用，`canvas` 收一个代码块，先求值成 element（`ref/cetz-0.5.3/manual.typ:105`） | `.hxs` 文本，`src/parse.rs` 的递归下降（`HELIXLANG.md` §2） |
+| 输入 | TeX 字符流；catcode 让路径语法内嵌，`label` 里的 `:` 在解析时单独当 active 字符（`frontendlayer/tikz/tikz.code.tex:690-695`） | Typst 函数调用，`canvas` 收一个代码块，先求值成 element（`ref/cetz-0.5.3/manual.typ:105`） | `.hxs` 文本，`src/parse_next.rs` 的 Chumsky 文法，旧递归下降留在 `src/parse.rs` 作测试参照（`HELIXLANG.md` §2） |
 | 中间状态 | 寄存器加 `/tikz` 键表；scope 结束由 TeX group 恢复，线宽与颜色另行显式存取（`basiclayer/pgfcorescopes.code.tex:48-65`） | 一个 `ctx` 字典：`length`、`prev`、`style`、`transform`、`nodes`、`groups`、`marks`（`ref/cetz-0.5.3/src/canvas.typ:43-71`） | `Parser` 保存 `spacing`；`Compiler` 保存 `carry`、名字与样式表，并把图元收集进 IR（`06-reference-and-open.md` 的「状态」） |
 | 坐标求值 | 解析期算成寄存器里的点，`(a -\| b)` 与 `(a.north)` 都是语法的一部分 | 值是字典或数组，`_resolve-system` 按键名或类型分派，自定义解析器先跑（`ref/cetz-0.5.3/src/coordinate.typ:283`、`src/draw/util.typ:45`） | 算子在 parser 里，`let` 只给数（`06-reference-and-open.md` 的「坐标」） |
 | 样式 | `pgfkeys` 键表，后写覆盖先写，`.style` 起名 | 三层字典逐键合并，`auto` 取父值，`none` 直接生效（`ref/cetz-0.5.3/src/styles.typ:203-220`、`:269-345`） | 编译期展开，次序固定（`06-reference-and-open.md` 的「样式」） |

@@ -1,14 +1,19 @@
 # 交接
 
-Chumsky 解析器与现有编译流程并行运行，默认入口仍走旧解析器。
+默认解析器已切到 `src/parse_next.rs` 的 Chumsky 文法。`compile` 经 `parse_subset` 构造
+`parse::Stmt`，不再走旧递归下降；`parser-experiment` feature 与实验编译入口已删，Chumsky
+成为普通依赖。
 
-- `calc_next` 用 Chumsky 检查算式语法，现有求值器负责绑定与计算；65 个源码样例和 160 个图例算式没有接受范围差异。
-- `parse_next` 已构造现有全部 `Stmt` 变体；主题页、44 个 skill 模板、图例、教程和带数据展开覆盖图均与旧解析器比较 AST 和 SVG；直接 Vars 测试覆盖运行列、折线、记录排序与取行、点列生成；`HELIXLANG.md` 的 27 个 `hxs` 示例也比较展开 AST、编译接受结果与可编译示例的 SVG；另覆盖 25 种相邻 path-step 组合、shape 的 size/fit/through、grid 的三种 step 写法，以及普通键优先级、标注累加与标注选项 / `pinedge` 嵌套键的首项规则。
-- 错误恢复按分号进行；`edges` 每臂和 `row` 每格会在块内坏项后继续报告后续错误。结构错误定位到块边界或输入结尾；结尾诊断提示检查未完成语句或未闭合块，语句边界上的未知词会显示具体词与有效语句示例。多字节前缀后的字符列，以及顶层多余 `}` 和嵌套 `group` / `paths` / `edges` 的首个恢复位置已与旧解析器核对。
-- 旧解析器在部分语义错误后会吞掉紧邻的下一条语句，因此新旧错误列表不要求相等。未闭合结构的意图无法总从后续文本推断，诊断只指出解析停止位置。
-- 错误列映射覆盖调用方 `Vars` 的标量文本、运行列和记录字段替换、折叠算式、`pick` / `mix` 生成值，以及中文前置行；`each` 另覆盖多份不同长度/多字节/多行值和循环后的原始语句。同一行混合列宽变化的展开语句与普通语句时，映射也会保留；仅在需要时分配逐字符位置。
-- 重复键差分发现并修正了 Chumsky 在 bend、parabola、brace、arc、wedge、trim、grid、circle、point、meet 的解析期键上取最后一项的问题；现在和旧解析器一样先保留首项。回归测试覆盖首值胜出及首个无效值不能被后项遮蔽；标注选项和 `pinedge` 的嵌套重复键也已与旧解析器逐一比较。
-- 慢审计完整扫描 1,371 条双方共同接受的测试源码输入，AST 零差异；前 30 个标点扰动差异全部在完整编译阶段被双方拒绝，真实语法兼容范围仍待核对。
-- Chumsky 仍由可选 `parser-experiment` feature 引入；默认 `cargo tree` 中没有 Chumsky，启用 feature 才会加入依赖。默认解析器尚未切换。
-
-下一步继续核对语法接受范围和错误诊断，再评估默认入口切换。
+- 生产路径：`vars` 展开并保存源行列映射 → `parse_next` → `compile`；算式由 `calc_next`
+  检查语法，再交给 `calc::eval` 求值。解析阶段诊断改为英文，测试按新文案与行列位置断言。
+- `src/parse.rs` 仍保留旧的递归下降 `parse`，只供测试差分参照；它同时放着 `Stmt` 类型、
+  `parse_hex`、`printed_number`、`nearest` 等共享项。下一步把 AST 与工具迁出，删除旧分词器
+  与 `Parser`，再把 `tests/parse_next.rs`、`tests/topics.rs` 与 `src/parse_next.rs` 测试中
+  对 `parse::parse` 的对照换成固定期望或删去。
+- 文档已同步：`docs/GRAMMAR.md` 按新入口重写，`docs/HELIXLANG.md`、`README.md`、
+  `README.zh-CN.md`、`AGENTS.md`、`CHANGELOG.md` 与 `docs/design/10-against-tikz-and-cetz.md`
+  的入口说明已改；`docs/design/` 的历史代码量未重数。
+- skill 的 wasm 已按新库重建并放入 `skills/helixlang/bin/` 与 `docs/gallery/`，随包规范已重出；
+  `extract.py --check`、`verify_golden.mjs` 与 `selftest.mjs` 通过。
+- 交出去前的 `cargo fmt`、`cargo clippy --all-targets`、`cargo test` 本轮已跑；测试需把
+  `TEMP` / `TMP` 指到仓库 `out/tmp`。`tests/parse_next.rs` 的慢差分审计仍标 `#[ignore]`。

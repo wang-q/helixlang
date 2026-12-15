@@ -139,7 +139,7 @@ fn a_wrong_number_of_points_is_refused() {
         let d = err(src);
         assert!(
             d.iter()
-                .any(|x| x.to_string().contains("后面每多一段三次再多写三个")),
+                .any(|x| x.to_string().contains("then three more per segment")),
             "{src} → {:?}",
             d.iter().map(|x| x.to_string()).collect::<Vec<_>>()
         );

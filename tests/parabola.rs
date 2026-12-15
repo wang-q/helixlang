@@ -205,7 +205,11 @@ fn a_named_parabola_can_be_walked() {
 #[test]
 fn two_ways_to_place_the_bend_are_one_too_many() {
     let message = err("parabola (0, 0) (100, 0) apex=(50, 60) height=60;");
-    assert!(message.contains("不能再写"), "{message}");
+    assert!(
+        message
+            .contains("`parabola` cannot combine `apex=` with `bendpos=` or `height=`"),
+        "{message}"
+    );
 }
 
 /// 落在弦外就不是“弦的几分之几”了。
@@ -219,12 +223,15 @@ fn a_bend_pos_stays_on_the_chord() {
 #[test]
 fn a_parabola_needs_two_points() {
     let message = err("parabola (0, 0);");
-    assert!(message.contains("两个坐标"), "{message}");
+    assert!(message.contains("requires two coordinates"), "{message}");
 }
 
 /// `apex=` 后面要一个点，不是一个数。
 #[test]
 fn an_apex_takes_a_point() {
     let message = err("parabola (0, 0) (100, 0) apex=60;");
-    assert!(message.contains("一个坐标"), "{message}");
+    assert!(
+        message.contains("`apex=` has an invalid value"),
+        "{message}"
+    );
 }

@@ -23,8 +23,7 @@
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
-#[cfg(feature = "parser-experiment")]
-use helixlang::{Vars, compile_with_parser_experiment};
+use helixlang::Vars;
 use helixlang::{compile, svg};
 
 /// The two markers, as HTML comments: invisible in a rendered page, plain in the
@@ -264,9 +263,8 @@ fn every_figure_is_the_one_its_code_draws() {
     }
 }
 
-#[cfg(feature = "parser-experiment")]
 #[test]
-fn experimental_parser_matches_every_topic_figure() {
+fn parse_next_matches_the_reference_parser_on_every_topic_figure() {
     for path in pages() {
         let page = read(&path);
         let figs = scan(&page).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
@@ -285,31 +283,6 @@ fn experimental_parser_matches_every_topic_figure() {
                 helixlang::parse_next::parse_subset(&expanded),
                 helixlang::parse::parse(&expanded),
                 "{}:{} ({}) differs at the AST level",
-                path.display(),
-                fig.line,
-                fig.slug
-            );
-            let current = compile(&fig.code).unwrap_or_else(|diags| {
-                panic!(
-                    "{}:{} ({}) failed in the current parser: {diags:?}",
-                    path.display(),
-                    fig.line,
-                    fig.slug
-                )
-            });
-            let experimental = compile_with_parser_experiment(&fig.code, &Vars::new())
-                .unwrap_or_else(|diags| {
-                    panic!(
-                        "{}:{} ({}) failed in the experimental parser: {diags:?}",
-                        path.display(),
-                        fig.line,
-                        fig.slug
-                    )
-                });
-            assert_eq!(
-                svg::to_svg(&experimental),
-                svg::to_svg(&current),
-                "{}:{} ({}) differs between parser routes",
                 path.display(),
                 fig.line,
                 fig.slug

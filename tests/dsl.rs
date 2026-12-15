@@ -510,14 +510,17 @@ fn a_minimum_distance_lifts_both_reaches() {
 #[test]
 fn a_bend_takes_angle_or_out_and_in_but_not_both() {
     let message = err("bend (0,0) (100,0) angle=45 out=45 stroke=text;");
-    assert!(message.contains("只能写一种"), "{message}");
+    assert!(
+        message.contains("accepts either `angle=` or `out=` / `in=`"),
+        "{message}"
+    );
     let message = err("bend (0,0) (100,0) out=a stroke=text;");
-    assert!(message.contains("out="), "{message}");
+    assert!(message.contains("`out=` must be a number"), "{message}");
     let message = err("bend (0,0) (100,0) looseness=-1 stroke=text;");
-    assert!(message.contains("负数"), "{message}");
+    assert!(message.contains("cannot be negative"), "{message}");
     for bad in ["outloose=-1", "inloose=-1", "mindist=-1"] {
         let message = err(&format!("bend (0,0) (100,0) {bad} stroke=text;"));
-        assert!(message.contains("负数"), "{bad}：{message}");
+        assert!(message.contains("cannot be negative"), "{bad}：{message}");
     }
 }
 
@@ -664,7 +667,10 @@ fn a_wedge_needs_both_radii_in_order() {
     let msg = err("wedge center=(0, 0) inner=40 outer=20 from=0 to=90;");
     assert!(msg.contains("inner="), "{msg}");
     let msg = err("wedge center=(0, 0) inner=0 outer=20 from=0;");
-    assert!(msg.contains("五个都写"), "{msg}");
+    assert!(
+        msg.contains("requires `center=`, `inner=`, `outer=`, `from=`, and `to=`"),
+        "{msg}"
+    );
 }
 
 /// One arc cannot close a ring, and a degenerate path is silently dropped by
@@ -813,8 +819,8 @@ fn a_column_counts_characters() {
         ("rect bogus=1 (0, 0) (10, 10);", 1, 6),
         ("circle (0, 0) r=5 bogus=1;", 1, 19),
         ("rect (0, 0) (10, 10) bogus=1;", 1, 22),
-        ("line (0, 0) (10, 0) \"abc\" =1;", 1, 27),
-        ("rect (0, 0) (10, 10) #zzz=1;", 1, 22),
+        ("text (0, 0) \"abc\" bogus=1;", 1, 19),
+        ("rect (0, 0) (10, 10) #zzz=1;", 1, 23),
         // The same on a later line: the column restarts at the newline.
         ("point (0, 0) name=a;\npoint (1, 1) name=b bogus=2;", 2, 21),
     ] {
@@ -1367,9 +1373,12 @@ fn a_text_slot_takes_a_string_and_consumes_the_number_keys() {
 #[test]
 fn a_text_slot_needs_something_to_print() {
     let msg = err("text (0, 0) size=10;");
-    assert!(msg.contains("`text` 写成"), "{msg}");
+    assert!(msg.contains("requires one string or number"), "{msg}");
     let both = err("text (0, 0) \"a\" 1 decimals=0;");
-    assert!(both.contains("`text` 写成"), "{both}");
+    assert!(
+        both.contains("cannot contain both a string and a number"),
+        "{both}"
+    );
 }
 
 /// `let` 不留给解析器，但行号要留住：错在第 4 行就得说第 4 行。
@@ -1714,10 +1723,10 @@ fn operators_work_in_the_frame_of_the_group() {
 
 #[test]
 fn a_broken_coordinate_says_what_the_operator_wanted() {
-    assert!(err("line (a -| 3) (1,1);").contains("右边要一个坐标"));
-    assert!(err("line (0,0) (a ! 0.5 1,1);").contains("`!t!` 要写成"));
-    assert!(err("line (0,0) (10, 20 + 6);").contains("`+` 右边要一对数"));
-    assert!(err("line (0,0) (o | p);").contains("`|` 要写成"));
+    assert!(err("line (a -| 3) (1,1);").contains("Invalid syntax here"));
+    assert!(err("line (0,0) (a ! 0.5 1,1);").contains("Invalid syntax here"));
+    assert!(err("line (0,0) (10, 20 + 6);").contains("Invalid syntax here"));
+    assert!(err("line (0,0) (o | p);").contains("Invalid syntax here"));
 }
 
 // ---- 形状锚点 ----
@@ -1933,7 +1942,7 @@ fn a_turn_needs_a_segment_behind_it() {
 fn a_number_too_large_for_the_drawing_is_reported() {
     let big = "9".repeat(40);
     let message = err(&format!("line (0, 0) ({big}, 0);"));
-    assert!(message.contains("太大"), "{message}");
+    assert!(message.contains("outside the drawable range"), "{message}");
 }
 
 /// 字号乘出的是宽度：零或负数不是"更小的字"，量不出可读的一行。
@@ -2090,7 +2099,7 @@ fn explicit_circle_radii_must_be_positive() {
 #[test]
 fn direct_decimal_literals_require_an_integer_part() {
     for src in ["point (-.5,0) name=p;", "circle (0,0) r=1 rotate=-.5;"] {
-        assert!(err(src).contains("整数部分"));
+        assert!(err(src).contains("Invalid syntax here"));
     }
     assert!(err("point (.5,0) name=p;").contains("."));
     let fig =

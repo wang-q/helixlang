@@ -1,11 +1,9 @@
-#![cfg(feature = "parser-experiment")]
-
 use std::path::Path;
 
-use helixlang::{Vars, compile, compile_with_parser_experiment, svg};
+use helixlang::{Vars, compile, compile_with, svg};
 
 #[test]
-fn experimental_parser_matches_every_skill_template() {
+fn parse_next_matches_reference_parser_on_every_skill_template() {
     let templates = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("skills")
         .join("helixlang")
@@ -32,31 +30,14 @@ fn experimental_parser_matches_every_skill_template() {
             "{} differs at the AST level",
             path.display()
         );
-
-        let current = compile(&source).unwrap_or_else(|errors| {
-            panic!(
-                "{} failed in the current parser: {errors:?}",
-                path.display()
-            )
+        compile(&source).unwrap_or_else(|errors| {
+            panic!("{} failed to compile: {errors:?}", path.display())
         });
-        let experimental = compile_with_parser_experiment(&source, &Vars::new())
-            .unwrap_or_else(|errors| {
-                panic!(
-                    "{} failed in the experimental parser: {errors:?}",
-                    path.display()
-                )
-            });
-        assert_eq!(
-            svg::to_svg(&experimental),
-            svg::to_svg(&current),
-            "{} differs between parser routes",
-            path.display()
-        );
     }
 }
 
 #[test]
-fn experimental_parser_matches_every_figure_and_tutorial_source() {
+fn parse_next_matches_reference_parser_on_every_figure_and_tutorial_source() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut paths = Vec::new();
     collect_hxs(&root.join("figures"), &mut paths);
@@ -82,31 +63,14 @@ fn experimental_parser_matches_every_figure_and_tutorial_source() {
             "{} differs at the AST level",
             path.display()
         );
-
-        let current = helixlang::compile_with(&source, &vars).unwrap_or_else(|errors| {
-            panic!(
-                "{} failed in the current parser: {errors:?}",
-                path.display()
-            )
+        compile_with(&source, &vars).unwrap_or_else(|errors| {
+            panic!("{} failed to compile: {errors:?}", path.display())
         });
-        let experimental = compile_with_parser_experiment(&source, &vars)
-            .unwrap_or_else(|errors| {
-                panic!(
-                    "{} failed in the experimental parser: {errors:?}",
-                    path.display()
-                )
-            });
-        assert_eq!(
-            svg::to_svg(&experimental),
-            svg::to_svg(&current),
-            "{} differs between parser routes",
-            path.display()
-        );
     }
 }
 
 #[test]
-fn experimental_parser_matches_public_variable_expansion_shapes() {
+fn parse_next_matches_public_variable_expansion_shapes() {
     let mut point_runs = Vars::new();
     point_runs.insert(
         "at".to_owned(),
@@ -116,7 +80,7 @@ fn experimental_parser_matches_public_variable_expansion_shapes() {
         "name".to_owned(),
         helixlang::Var::Words(vec!["first".to_owned(), "second".to_owned()]),
     );
-    assert_parser_routes_match("point $at name=$name dot;", &point_runs);
+    assert_parser_matches_reference("point $at name=$name dot;", &point_runs);
 
     let mut rows = Vars::new();
     rows.insert(
@@ -134,7 +98,7 @@ fn experimental_parser_matches_public_variable_expansion_shapes() {
             ]),
         ]),
     );
-    assert_parser_routes_match(
+    assert_parser_matches_reference(
         "let ordered = sort($rows, x);\n\
          let curve = points($ordered, x, y);\n\
          let count = count($ordered);\n\
@@ -149,18 +113,18 @@ fn experimental_parser_matches_public_variable_expansion_shapes() {
         "curve".to_owned(),
         helixlang::Var::Polyline(vec![(0.0, 0.0), (20.0, 30.0), (40.0, 0.0)]),
     );
-    assert_parser_routes_match("line $curve stroke=accent;", &polyline);
+    assert_parser_matches_reference("line $curve stroke=accent;", &polyline);
 
     let mut labels = Vars::new();
     labels.insert(
         "caption".to_owned(),
         helixlang::Var::Text("数据标签".to_owned()),
     );
-    assert_parser_routes_match("text (0, 0) $caption size=12;", &labels);
+    assert_parser_matches_reference("text (0, 0) $caption size=12;", &labels);
 }
 
 #[test]
-fn experimental_parser_matches_grammar_manual_examples() {
+fn parse_next_matches_grammar_manual_examples() {
     let manual = include_str!("../docs/HELIXLANG.md");
     let examples = fenced_examples(manual, "hxs");
     let mut expanded = 0;
@@ -175,42 +139,27 @@ fn experimental_parser_matches_grammar_manual_examples() {
         };
         expanded += 1;
 
-        let current_ast = helixlang::parse::parse(&expanded_source);
-        let experimental_ast = helixlang::parse_next::parse_subset(&expanded_source);
-        match (current_ast, experimental_ast) {
-            (Ok(current), Ok(experimental)) => {
+        let reference_ast = helixlang::parse::parse(&expanded_source);
+        let parsed_ast = helixlang::parse_next::parse_subset(&expanded_source);
+        match (reference_ast, parsed_ast) {
+            (Ok(reference), Ok(current)) => {
                 assert_eq!(
-                    experimental,
                     current,
+                    reference,
                     "manual example {} differs at the AST level:\n{source}",
                     index + 1
                 );
                 parsed += 1;
             }
             (Err(_), Err(_)) => {}
-            (current, experimental) => panic!(
-                "manual example {} differs in parser acceptance:\n{source}\ncurrent={current:?}\nexperimental={experimental:?}",
+            (reference, parsed) => panic!(
+                "manual example {} differs in parser acceptance:\n{source}\nreference={reference:?}\nparsed={parsed:?}",
                 index + 1
             ),
         }
 
-        let current = compile(source);
-        let experimental = compile_with_parser_experiment(source, &Vars::new());
-        match (current, experimental) {
-            (Ok(current), Ok(experimental)) => {
-                assert_eq!(
-                    svg::to_svg(&experimental),
-                    svg::to_svg(&current),
-                    "manual example {} differs after compilation:\n{source}",
-                    index + 1
-                );
-                compiled += 1;
-            }
-            (Err(_), Err(_)) => {}
-            (current, experimental) => panic!(
-                "manual example {} differs in compile acceptance:\n{source}\ncurrent={current:?}\nexperimental={experimental:?}",
-                index + 1
-            ),
+        if compile(source).is_ok() {
+            compiled += 1;
         }
     }
 
@@ -225,10 +174,10 @@ fn experimental_parser_matches_grammar_manual_examples() {
 }
 
 #[test]
-fn experimental_parser_matches_documented_geometry_alternatives() {
+fn parse_next_matches_documented_geometry_alternatives() {
     for step in ["", "sin ", "cos ", "-| ", "|- "] {
         let source = format!("line (0, 0) {step}(10, 10);");
-        assert_parser_routes_match(&source, &Vars::new());
+        assert_parser_matches_reference(&source, &Vars::new());
     }
 
     for first in ["", "sin ", "cos ", "-| ", "|- "] {
@@ -236,10 +185,10 @@ fn experimental_parser_matches_documented_geometry_alternatives() {
             let source = format!(
                 "line (0, 0) {first}(20, 10) {second}(40, 0) corner=(0,0) close stroke=accent;"
             );
-            assert_parser_routes_match(&source, &Vars::new());
+            assert_parser_matches_reference(&source, &Vars::new());
         }
     }
-    assert_parser_routes_match(
+    assert_parser_matches_reference(
         "line (0, 0) sin width=2 (20, 10) cos stroke=warm (40, 0);",
         &Vars::new(),
     );
@@ -251,11 +200,11 @@ fn experimental_parser_matches_documented_geometry_alternatives() {
     ] {
         assert!(
             helixlang::parse::parse(source).is_err(),
-            "legacy accepted invalid path steps: {source}"
+            "reference parser accepted invalid path steps: {source}"
         );
         assert!(
             helixlang::parse_next::parse_subset(source).is_err(),
-            "Chumsky accepted invalid path steps: {source}"
+            "current parser accepted invalid path steps: {source}"
         );
     }
 
@@ -266,7 +215,7 @@ fn experimental_parser_matches_documented_geometry_alternatives() {
                   circle (80, 0) r=10 name=round;\n\
                   circle (100, 0) through=round name=through;\n\
                   circle fit (box) (round) pad=1 name=circles;";
-    assert_parser_routes_match(shapes, &Vars::new());
+    assert_parser_matches_reference(shapes, &Vars::new());
 
     for source in [
         "grid (0, 0) (100, 80) step=20;",
@@ -275,12 +224,12 @@ fn experimental_parser_matches_documented_geometry_alternatives() {
         "grid (0, 0) (100, 80) step=(20,0);",
         "grid (0, 0) (100, 80) step=(0,20);",
     ] {
-        assert_parser_routes_match(source, &Vars::new());
+        assert_parser_matches_reference(source, &Vars::new());
     }
 }
 
 #[test]
-fn experimental_parser_matches_key_precedence_and_annotation_options() {
+fn parse_next_matches_key_precedence_and_annotation_options() {
     for key in [
         "angle",
         "out",
@@ -329,17 +278,11 @@ fn experimental_parser_matches_key_precedence_and_annotation_options() {
 
     let edge = "edges (0,0) { (100,0) angle=20; }";
     let repeated_edge = "edges (0,0) { (100,0) angle=20 angle=40; }";
-    assert_parser_routes_match(edge, &Vars::new());
-    assert_parser_routes_match(repeated_edge, &Vars::new());
+    assert_parser_matches_reference(edge, &Vars::new());
+    assert_parser_matches_reference(repeated_edge, &Vars::new());
     assert_eq!(
         svg::to_svg(&compile(edge).unwrap()),
         svg::to_svg(&compile(repeated_edge).unwrap())
-    );
-    assert_eq!(
-        svg::to_svg(&compile_with_parser_experiment(edge, &Vars::new()).unwrap()),
-        svg::to_svg(
-            &compile_with_parser_experiment(repeated_edge, &Vars::new()).unwrap()
-        )
     );
 
     for source in [
@@ -348,23 +291,17 @@ fn experimental_parser_matches_key_precedence_and_annotation_options() {
         "rect (0,0) (30,20) fill=paper pattern=dots;",
         "rect (0,0) (30,20) pattern=dots fill=paper;",
     ] {
-        assert_parser_routes_match(source, &Vars::new());
+        assert_parser_matches_reference(source, &Vars::new());
     }
     assert_duplicate_keys_keep_first("rect (0,0) (30,20) fill=paper", "fill=accent");
 
     let style_route = "style base = fill=paper stroke=warm width=2; rect (0,0) (30,20) style=base stroke=accent;";
     let explicit_route = "rect (0,0) (30,20) fill=paper stroke=accent width=2;";
-    assert_parser_routes_match(style_route, &Vars::new());
-    assert_parser_routes_match(explicit_route, &Vars::new());
+    assert_parser_matches_reference(style_route, &Vars::new());
+    assert_parser_matches_reference(explicit_route, &Vars::new());
     assert_eq!(
         svg::to_svg(&compile(style_route).unwrap()),
         svg::to_svg(&compile(explicit_route).unwrap())
-    );
-    assert_eq!(
-        svg::to_svg(&compile_with_parser_experiment(style_route, &Vars::new()).unwrap()),
-        svg::to_svg(
-            &compile_with_parser_experiment(explicit_route, &Vars::new()).unwrap()
-        )
     );
 
     let label_options = [
@@ -372,32 +309,18 @@ fn experimental_parser_matches_key_precedence_and_annotation_options() {
         "circle (0,0) r=30 label=[anchor=north name=a color=warm]east:\"A\";",
     ];
     for source in label_options {
-        assert_parser_routes_match(source, &Vars::new());
+        assert_parser_matches_reference(source, &Vars::new());
     }
     assert_eq!(
         svg::to_svg(&compile(label_options[0]).unwrap()),
         svg::to_svg(&compile(label_options[1]).unwrap())
     );
-    assert_eq!(
-        svg::to_svg(
-            &compile_with_parser_experiment(label_options[0], &Vars::new()).unwrap()
-        ),
-        svg::to_svg(
-            &compile_with_parser_experiment(label_options[1], &Vars::new()).unwrap()
-        )
-    );
     let annotations = "circle (0,0) r=30 label=west:\"W\" label=east:\"E\" pin=north:\"N\" pin=south:\"S\";";
-    assert_parser_routes_match(annotations, &Vars::new());
+    assert_parser_matches_reference(annotations, &Vars::new());
     let one_annotation = "circle (0,0) r=30 label=west:\"W\";";
     assert_ne!(
         svg::to_svg(&compile(one_annotation).unwrap()),
         svg::to_svg(&compile(annotations).unwrap())
-    );
-    assert_ne!(
-        svg::to_svg(
-            &compile_with_parser_experiment(one_annotation, &Vars::new()).unwrap()
-        ),
-        svg::to_svg(&compile_with_parser_experiment(annotations, &Vars::new()).unwrap())
     );
 
     let pin_first = "circle (0,0) r=30 pin=[pinedge={shorten=4 arrow=\"<-\"} pindistance=30]east:\"X\";";
@@ -415,7 +338,7 @@ fn experimental_parser_matches_key_precedence_and_annotation_options() {
         pin_anchor_duplicate,
         pin_anchor_first,
     ] {
-        assert_parser_routes_match(source, &Vars::new());
+        assert_parser_matches_reference(source, &Vars::new());
     }
     for (base, repeated) in [
         (pin_first, pin_nested_duplicate),
@@ -431,31 +354,15 @@ fn experimental_parser_matches_key_precedence_and_annotation_options() {
             expected,
             "{repeated}"
         );
-        assert_eq!(
-            svg::to_svg(
-                &compile_with_parser_experiment(repeated, &Vars::new()).unwrap()
-            ),
-            expected,
-            "{repeated}"
-        );
     }
     assert_eq!(
         svg::to_svg(&compile(pin_anchor_duplicate).unwrap()),
         svg::to_svg(&compile(pin_anchor_first).unwrap())
     );
-    assert_eq!(
-        svg::to_svg(
-            &compile_with_parser_experiment(pin_anchor_duplicate, &Vars::new()).unwrap()
-        ),
-        svg::to_svg(
-            &compile_with_parser_experiment(pin_anchor_first, &Vars::new()).unwrap()
-        )
-    );
 
     assert!(helixlang::parse::parse("circle (0,0) r=bad r=20;").is_err());
     assert!(
-        compile_with_parser_experiment("circle (0,0) r=bad r=20;", &Vars::new())
-            .is_err(),
+        compile("circle (0,0) r=bad r=20;").is_err(),
         "a later valid key must not hide an invalid first value"
     );
 
@@ -472,11 +379,11 @@ fn experimental_parser_matches_key_precedence_and_annotation_options() {
     ] {
         assert!(
             helixlang::parse::parse(source).is_err(),
-            "legacy accepted invalid first key: {source}"
+            "reference parser accepted invalid first key: {source}"
         );
         assert!(
             helixlang::parse_next::parse_subset(source).is_err(),
-            "Chumsky accepted invalid first key: {source}"
+            "current parser accepted invalid first key: {source}"
         );
     }
 
@@ -487,17 +394,13 @@ fn experimental_parser_matches_key_precedence_and_annotation_options() {
     ] {
         assert!(
             compile(source).is_err(),
-            "legacy accepted invalid first nested option: {source}"
-        );
-        assert!(
-            compile_with_parser_experiment(source, &Vars::new()).is_err(),
-            "Chumsky accepted invalid first nested option: {source}"
+            "a later valid nested option must not hide an invalid first value: {source}"
         );
     }
 }
 
 #[test]
-fn experimental_parser_diagnostics_map_back_through_caller_variables() {
+fn diagnostics_map_back_through_caller_variables() {
     let mut vars = Vars::new();
     vars.insert(
         "at".to_owned(),
@@ -510,7 +413,7 @@ fn experimental_parser_diagnostics_map_back_through_caller_variables() {
 
     let source = "point $at name=;";
     let expected_col = source.find(';').unwrap() as u32 + 1;
-    let errors = compile_with_parser_experiment(source, &vars).unwrap_err();
+    let errors = compile_with(source, &vars).unwrap_err();
     assert_eq!(errors.len(), 2, "{errors:?}");
     assert!(
         errors
@@ -518,18 +421,10 @@ fn experimental_parser_diagnostics_map_back_through_caller_variables() {
             .all(|error| { (error.line, error.col) == (1, expected_col) }),
         "{errors:?}"
     );
-    let legacy_errors = helixlang::compile_with(source, &vars).unwrap_err();
-    assert_eq!(
-        legacy_errors
-            .iter()
-            .map(|error| (error.line, error.col))
-            .collect::<Vec<_>>(),
-        vec![(1, expected_col); 2]
-    );
 
     let source = "text (0,0) \"中文\";\npoint $at name=;";
     let expected_col = source.lines().nth(1).unwrap().find(';').unwrap() as u32 + 1;
-    let errors = compile_with_parser_experiment(source, &vars).unwrap_err();
+    let errors = compile_with(source, &vars).unwrap_err();
     assert!(
         errors
             .iter()
@@ -539,16 +434,11 @@ fn experimental_parser_diagnostics_map_back_through_caller_variables() {
 
     let source = "text (0,0) $caption size=;";
     let expected_col = source.find(';').unwrap() as u32 + 1;
-    let errors = compile_with_parser_experiment(source, &vars).unwrap_err();
+    let errors = compile_with(source, &vars).unwrap_err();
     assert_eq!(
         (errors[0].line, errors[0].col),
         (1, expected_col),
         "{errors:?}"
-    );
-    let legacy_errors = helixlang::compile_with(source, &vars).unwrap_err();
-    assert_eq!(
-        (legacy_errors[0].line, legacy_errors[0].col),
-        (1, expected_col)
     );
 
     for source in [
@@ -556,16 +446,11 @@ fn experimental_parser_diagnostics_map_back_through_caller_variables() {
         "point ($(123456 + 2), 0) name=;",
     ] {
         let expected_col = source.find(';').unwrap() as u32 + 1;
-        let errors = compile_with_parser_experiment(source, &Vars::new()).unwrap_err();
+        let errors = compile(source).unwrap_err();
         assert_eq!(
             (errors[0].line, errors[0].col),
             (1, expected_col),
             "{errors:?}"
-        );
-        let legacy_errors = helixlang::compile_with(source, &Vars::new()).unwrap_err();
-        assert_eq!(
-            (legacy_errors[0].line, legacy_errors[0].col),
-            (1, expected_col)
         );
     }
 
@@ -574,16 +459,11 @@ fn experimental_parser_diagnostics_map_back_through_caller_variables() {
         "rect (0,0) (10,10) fill=mix(bg, accent, 0.5) opacity=;",
     ] {
         let expected_col = source.find(';').unwrap() as u32 + 1;
-        let errors = compile_with_parser_experiment(source, &Vars::new()).unwrap_err();
+        let errors = compile(source).unwrap_err();
         assert_eq!(
             (errors[0].line, errors[0].col),
             (1, expected_col),
             "{errors:?}"
-        );
-        let legacy_errors = helixlang::compile_with(source, &Vars::new()).unwrap_err();
-        assert_eq!(
-            (legacy_errors[0].line, legacy_errors[0].col),
-            (1, expected_col)
         );
     }
 
@@ -599,7 +479,7 @@ fn experimental_parser_diagnostics_map_back_through_caller_variables() {
     )]);
     let source = "text (0,0) $rows:label size=;";
     let expected_col = source.find(';').unwrap() as u32 + 1;
-    let errors = compile_with_parser_experiment(source, &rows).unwrap_err();
+    let errors = compile_with(source, &rows).unwrap_err();
     assert_eq!(errors.len(), 2, "{errors:?}");
     assert!(
         errors
@@ -620,7 +500,7 @@ fn experimental_parser_diagnostics_map_back_through_caller_variables() {
     )]);
     let source = "text (0,0) $captions[target]:label size=;";
     let expected_col = source.find(';').unwrap() as u32 + 1;
-    let errors = compile_with_parser_experiment(source, &indexed_rows).unwrap_err();
+    let errors = compile_with(source, &indexed_rows).unwrap_err();
     assert_eq!(
         (errors[0].line, errors[0].col),
         (1, expected_col),
@@ -629,7 +509,7 @@ fn experimental_parser_diagnostics_map_back_through_caller_variables() {
 }
 
 #[test]
-fn experimental_parser_column_mapping_survives_neighboring_statements() {
+fn column_mapping_survives_neighboring_statements() {
     let vars = Vars::from([(
         "at".to_owned(),
         helixlang::Var::Points(vec![(1.0, 2.0), (123.456, 2.0)]),
@@ -640,46 +520,40 @@ fn experimental_parser_column_mapping_survives_neighboring_statements() {
         "point (0,0) name=; point $at name=p$i;",
     ] {
         let expected_col = source.find("name=;").unwrap() as u32 + 6;
-        let experimental = compile_with_parser_experiment(source, &vars).unwrap_err();
+        let errors = compile_with(source, &vars).unwrap_err();
         assert_eq!(
-            (experimental[0].line, experimental[0].col),
+            (errors[0].line, errors[0].col),
             (1, expected_col),
-            "{source}: {experimental:?}"
-        );
-        let legacy = helixlang::compile_with(source, &vars).unwrap_err();
-        assert_eq!(
-            (legacy[0].line, legacy[0].col),
-            (1, expected_col),
-            "{source}: {legacy:?}"
+            "{source}: {errors:?}"
         );
     }
 }
 
 #[test]
-fn experimental_parser_multibyte_syntax_errors_use_character_columns() {
+fn multibyte_syntax_errors_use_character_columns() {
     let source = "text (0,0) \"中文\";\n: rect (0,0) (10,10);";
-    let experimental = helixlang::parse_next::parse_subset(source).unwrap_err();
-    let legacy = helixlang::parse::parse(source).unwrap_err();
+    let parsed = helixlang::parse_next::parse_subset(source).unwrap_err();
+    let reference = helixlang::parse::parse(source).unwrap_err();
     let expected = (2, 1);
-    assert_eq!((experimental[0].line, experimental[0].col), expected);
-    assert_eq!((legacy[0].line, legacy[0].col), expected);
+    assert_eq!((parsed[0].line, parsed[0].col), expected);
+    assert_eq!((reference[0].line, reference[0].col), expected);
 }
 
 #[test]
-fn experimental_parser_recovery_matches_legacy_after_malformed_blocks() {
+fn recovery_matches_reference_after_malformed_blocks() {
     for source in [
         "group { rect (0,0) (1,1); point (1,1); } } rect (2,2) (3,3);",
         "paths { line (0,0) (1,1); } } rect (2,2) (3,3);",
         "edges (0,0) { (1,1); } } rect (2,2) (3,3);",
     ] {
-        let legacy = helixlang::parse::parse(source);
-        let experimental = helixlang::parse_next::parse_subset(source);
-        assert_eq!(legacy.is_ok(), experimental.is_ok(), "{source}");
-        if let (Err(legacy), Err(experimental)) = (legacy, experimental) {
+        let reference = helixlang::parse::parse(source);
+        let parsed = helixlang::parse_next::parse_subset(source);
+        assert_eq!(reference.is_ok(), parsed.is_ok(), "{source}");
+        if let (Err(reference), Err(parsed)) = (reference, parsed) {
             assert_eq!(
-                (legacy[0].line, legacy[0].col),
-                (experimental[0].line, experimental[0].col),
-                "{source}: {legacy:?} vs {experimental:?}"
+                (reference[0].line, reference[0].col),
+                (parsed[0].line, parsed[0].col),
+                "{source}: {reference:?} vs {parsed:?}"
             );
         }
     }
@@ -688,26 +562,15 @@ fn experimental_parser_recovery_matches_legacy_after_malformed_blocks() {
 fn assert_duplicate_keys_keep_first(source: &str, extra: &str) {
     let terminated = format!("{};", source.trim_end().trim_end_matches(';'));
     let repeated = format!("{} {extra};", source.trim_end().trim_end_matches(';'));
-    assert_parser_routes_match(&terminated, &Vars::new());
-    assert_parser_routes_match(&repeated, &Vars::new());
+    assert_parser_matches_reference(&terminated, &Vars::new());
+    assert_parser_matches_reference(&repeated, &Vars::new());
 
-    let old_first = compile(&terminated).expect("first-key source should compile");
-    let old_repeated =
-        compile(&repeated).expect("repeated first-key source should compile");
+    let first = compile(&terminated).expect("first-key source should compile");
+    let repeated = compile(&repeated).expect("repeated first-key source should compile");
     assert_eq!(
-        svg::to_svg(&old_first),
-        svg::to_svg(&old_repeated),
-        "{repeated}"
-    );
-
-    let new_first = compile_with_parser_experiment(&terminated, &Vars::new())
-        .expect("first-key source should compile with Chumsky");
-    let new_repeated = compile_with_parser_experiment(&repeated, &Vars::new())
-        .expect("repeated first-key source should compile with Chumsky");
-    assert_eq!(
-        svg::to_svg(&new_first),
-        svg::to_svg(&new_repeated),
-        "{repeated}"
+        svg::to_svg(&first),
+        svg::to_svg(&repeated),
+        "repeated key changed the output"
     );
 }
 
@@ -732,7 +595,7 @@ fn fenced_examples(markdown: &str, language: &str) -> Vec<String> {
     examples
 }
 
-fn assert_parser_routes_match(source: &str, vars: &Vars) {
+fn assert_parser_matches_reference(source: &str, vars: &Vars) {
     let (expanded, _) = helixlang::vars::substitute_lets(source, vars)
         .unwrap_or_else(|errors| panic!("source expansion failed: {errors:?}"));
     assert_eq!(
@@ -740,16 +603,8 @@ fn assert_parser_routes_match(source: &str, vars: &Vars) {
         helixlang::parse::parse(&expanded),
         "expanded AST differs for:\n{expanded}"
     );
-
-    let current = helixlang::compile_with(source, vars)
-        .unwrap_or_else(|errors| panic!("current parser route failed: {errors:?}"));
-    let experimental = compile_with_parser_experiment(source, vars)
-        .unwrap_or_else(|errors| panic!("experimental parser route failed: {errors:?}"));
-    assert_eq!(
-        svg::to_svg(&experimental),
-        svg::to_svg(&current),
-        "compiled output differs for:\n{source}"
-    );
+    compile_with(source, vars)
+        .unwrap_or_else(|errors| panic!("source failed to compile: {errors:?}"));
 }
 
 fn collect_hxs(directory: &Path, output: &mut Vec<std::path::PathBuf>) {

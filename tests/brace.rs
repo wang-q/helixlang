@@ -173,13 +173,13 @@ fn a_brace_can_be_named() {
 #[test]
 fn a_brace_refuses_numbers_it_cannot_draw() {
     let message = err("brace (0, 0) (10, 0) amp=0 stroke=text;");
-    assert!(message.contains("要大于 0"), "{message}");
+    assert!(message.contains("greater than zero"), "{message}");
     let message = err("brace (0, 0) (10, 0) amp=-4 stroke=text;");
-    assert!(message.contains("要大于 0"), "{message}");
+    assert!(message.contains("greater than zero"), "{message}");
     let message = err("brace (0, 0) (10, 0) aspect=1.5 stroke=text;");
     assert!(message.contains("0..=1"), "{message}");
     let message = err("brace (0, 0) amp=10 stroke=text;");
-    assert!(message.contains("两个坐标"), "{message}");
+    assert!(message.contains("two coordinates"), "{message}");
     let message = err("brace (0, 0) (10, 0) amp=wide stroke=text;");
-    assert!(message.contains("要一个数"), "{message}");
+    assert!(message.contains("must be a number"), "{message}");
 }

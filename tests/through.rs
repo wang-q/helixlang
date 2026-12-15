@@ -155,7 +155,10 @@ fn two_points_of_the_same_group_carry_their_own_distance() {
 #[test]
 fn a_radius_cannot_be_written_and_reached_at_once() {
     let message = err("point (10, 0) name=b;\ncircle (0, 0) r=10 through=b;");
-    assert!(message.contains("只能写一个"), "{message}");
+    assert!(
+        message.contains("`circle` cannot use both `r=` and `through=`"),
+        "{message}"
+    );
 }
 
 /// `fit` measures what it wraps; `through` measures between two points.
@@ -171,7 +174,10 @@ fn through_is_not_a_way_to_fit_a_circle() {
 #[test]
 fn through_takes_a_name() {
     let message = err("point (0, 0) name=a;\ncircle (a) through=5;");
-    assert!(message.contains("`through=` 收一个名字"), "{message}");
+    assert!(
+        message.contains("`circle` key `through=` requires a name"),
+        "{message}"
+    );
 }
 
 /// Without a radius there is no circle to draw, and the message says which two
@@ -179,7 +185,12 @@ fn through_takes_a_name() {
 #[test]
 fn a_circle_still_needs_a_radius() {
     let message = err("circle (0, 0) style=plain;");
-    assert!(message.contains("`r=` / `through=`"), "{message}");
+    assert!(
+        message.contains(
+            "`circle` requires `r=`, `through=`, `fit`, or a `text=` / `math=` key"
+        ),
+        "{message}"
+    );
 }
 
 /// The centre is where it was asked for, and the anchor table is the circle's

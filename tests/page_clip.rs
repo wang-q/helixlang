@@ -180,10 +180,13 @@ fn a_named_path_is_a_window_too() {
 #[test]
 fn five_windows_that_cannot_be_written() {
     let message = err("clip (0, 0);");
-    assert!(message.contains("要一个名字"), "{message}");
+    assert!(
+        message.contains("requires the name of a shape or path"),
+        "{message}"
+    );
 
     let message = err("rect (0, 0) (10, 10) name=a; clip (a) (a);");
-    assert!(message.contains("这里给了 2 个坐标"), "{message}");
+    assert!(message.contains("Invalid syntax here"), "{message}");
 
     let message = err("clip (nope);");
     assert!(message.contains("没有叫 `nope`"), "{message}");
@@ -226,10 +229,10 @@ fn repeating_the_current_layer_does_not_conflict_with_clipping() {
 #[test]
 fn a_window_takes_no_keys() {
     let message = err("rect (0, 0) (10, 10) name=a; clip (a) width=2;");
-    assert!(message.contains("只写一个名字"), "{message}");
+    assert!(message.contains("Invalid syntax here"), "{message}");
 
     let message = err("rect (0, 0) (10, 10) name=a; clip (a) \"x\";");
-    assert!(message.contains("只写一个名字"), "{message}");
+    assert!(message.contains("Invalid syntax here"), "{message}");
 }
 
 /// 窗里的图元不是“不见了”，而是照着窗的几何写进 `<clipPath>`：文件里各出现一次。

@@ -1,7 +1,7 @@
-//! A Chumsky parser slice that constructs the existing statement AST.
+//! The Chumsky parser for the figure DSL.
 //!
-//! This parser accepts a growing statement slice and constructs the existing
-//! AST so its grammar can be compared with the recursive-descent parser.
+//! It reads expanded source text (after variable substitution and `each`
+//! expansion) and constructs the statement AST consumed by the compiler.
 
 use chumsky::prelude::*;
 
@@ -129,19 +129,14 @@ fn unknown_statement_at(source: &str, byte: usize) -> Option<String> {
         .chars()
         .take_while(|ch| ch.is_alphanumeric() || *ch == '_' || *ch == '-')
         .collect();
-    if word.is_empty()
-        || [
-            "line", "rect", "circle", "ellipse", "spline", "curve", "bend", "parabola",
-            "brace", "arc", "wedge", "bbox", "clip", "trim", "meet", "tree", "row",
-            "spacing", "style", "layer", "point", "grid", "text", "math", "group",
-            "paths", "edges",
-        ]
-        .contains(&word.as_str())
-    {
+    if word.is_empty() || crate::parse::STATEMENTS.contains(&word.as_str()) {
         return None;
     }
+    let hint = crate::parse::nearest(&word, &crate::parse::STATEMENTS)
+        .map(|candidate| format!(" Did you mean `{candidate}`?"))
+        .unwrap_or_default();
     Some(format!(
-        "Unknown statement `{word}`; expected a supported statement name such as `line`, `rect`, `point`, `text`, or `group`."
+        "Unknown statement `{word}`; expected a supported statement name such as `line`, `rect`, `point`, `text`, or `group`.{hint}"
     ))
 }
 
@@ -2427,13 +2422,7 @@ mod tests {
     fn sized_and_fitted_shapes_accept_their_full_coordinate_lists() {
         let source = "rect (0, 0) size=(20, 10) name=seed fill=paper;\npoint (30, 30) name=a;\npoint (60, 40) name=b;\nrect fit (a) (b) pad=2 stroke=accent;\ncircle fit (seed) stroke=warm;\nellipse fit (a) (b) stroke=text;";
         assert_eq!(parse_subset(source), crate::parse::parse(source));
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
         let source = include_str!("../figures/coverage.hxs");
         let vars: crate::Vars = [(
             "coverage".to_owned(),
@@ -2454,12 +2443,7 @@ mod tests {
         )]
         .into_iter()
         .collect();
-        let current = crate::compile_with(source, &vars).unwrap();
-        let experimental = crate::compile_with_parser_experiment(source, &vars).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile_with(source, &vars).unwrap();
     }
 
     #[test]
@@ -2474,43 +2458,16 @@ mod tests {
             include_str!("../docs/tutorials/04-diagrams-as-simple-graphs.hxs"),
         ] {
             assert_eq!(parse_subset(source), crate::parse::parse(source));
-            let current = crate::compile(source).unwrap();
-            let experimental =
-                crate::compile_with_parser_experiment(source, &crate::Vars::new())
-                    .unwrap();
-            assert_eq!(
-                crate::svg::to_svg(&experimental),
-                crate::svg::to_svg(&current)
-            );
+            crate::compile(source).unwrap();
         }
-        let source = include_str!("../figures/bars.hxs");
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
-        let source = include_str!("../docs/tutorials/01-a-unit-circle.hxs");
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        crate::compile(include_str!("../figures/bars.hxs")).unwrap();
+        crate::compile(include_str!("../docs/tutorials/01-a-unit-circle.hxs")).unwrap();
     }
 
     #[test]
-    fn experimental_route_reaches_the_existing_compiler() {
+    fn compiles_a_figure_with_a_let_and_nested_groups() {
         let source = "let right = 40; // bound before parsing\nrect (2, 3) ($( 20 + 20 ), 60) fill=paper name=frame label=60:\"Box\";\ngroup at=(10, 20) rotate=15 {\n  line (0, 0) ($right, 30) stroke=accent width=2;\n  group scale=0.5 { line (0, 0) (30:50) (frame.west -| 100, 100); }\n}";
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
     }
 
     #[test]
@@ -2523,6 +2480,17 @@ mod tests {
             errors[0].msg
         );
         assert!(errors[0].msg.contains("`line`"), "{}", errors[0].msg);
+        assert!(!errors[0].msg.contains("Did you mean"), "{}", errors[0].msg);
+    }
+
+    #[test]
+    fn unknown_statement_suggests_the_nearest_name() {
+        let errors = parse_subset("lnie (0, 0) (10, 10);").unwrap_err();
+        assert!(
+            errors[0].msg.contains("Did you mean `line`?"),
+            "{}",
+            errors[0].msg
+        );
     }
 
     #[test]
@@ -2552,21 +2520,20 @@ mod tests {
         ] {
             assert!(
                 crate::parse::parse(source).is_err(),
-                "legacy should reject: {source}"
+                "reference parser should reject: {source}"
             );
             assert!(
                 parse_subset(source).is_err(),
-                "Chumsky accepted: {source}: {:?}",
+                "current parser accepted: {source}: {:?}",
                 parse_subset(source)
             );
         }
     }
 
     #[test]
-    fn experimental_diagnostics_map_back_through_each_expansion() {
+    fn diagnostics_map_back_through_each_expansion() {
         let source = "each $x in (\"a\", \"longer Unicode 中文\") {\n  text (0,0) \"$x\" size=;\n}";
-        let errors = crate::compile_with_parser_experiment(source, &crate::Vars::new())
-            .unwrap_err();
+        let errors = crate::compile(source).unwrap_err();
         let original_line = source.lines().nth(1).unwrap();
         let expected_col = original_line.find(';').unwrap() as u32 + 1;
         assert_eq!(errors.len(), 2, "{errors:?}");
@@ -2577,8 +2544,7 @@ mod tests {
 
         let source =
             "each $x in (\"a\nb\", \"longer 中文\") {\n  text (0,0) \"$x\" size=;\n}";
-        let errors = crate::compile_with_parser_experiment(source, &crate::Vars::new())
-            .unwrap_err();
+        let errors = crate::compile(source).unwrap_err();
         let original_line = source.lines().nth(2).unwrap();
         let expected_col = original_line.find(';').unwrap() as u32 + 1;
         assert_eq!(errors.len(), 2, "{errors:?}");
@@ -2588,22 +2554,19 @@ mod tests {
         }));
 
         let source = "each $x in (\"a\", \"longer 中文\") {\n  text (0,0) \"$x\";\n}\ntext (0,0) \"bad\" size=;";
-        let errors = crate::compile_with_parser_experiment(source, &crate::Vars::new())
-            .unwrap_err();
+        let errors = crate::compile(source).unwrap_err();
         let original_line = source.lines().nth(3).unwrap();
         let expected_col = original_line.find(';').unwrap() as u32 + 1;
         assert_eq!((errors[0].line, errors[0].col), (4, expected_col));
     }
 
     #[test]
-    fn experimental_compilation_uses_chumsky_for_expression_diagnostics() {
+    fn expression_diagnostics_use_the_new_parser() {
         for (source, marker) in [
             ("let value = 2 +;", ';'),
             ("point ($(2 +), 0) name=p;", ')'),
         ] {
-            let errors =
-                crate::compile_with_parser_experiment(source, &crate::Vars::new())
-                    .unwrap_err();
+            let errors = crate::compile(source).unwrap_err();
             let expected_col = source.find(marker).unwrap() as u32 + 1;
             assert_eq!((errors[0].line, errors[0].col), (1, expected_col));
             assert!(errors[0].msg.starts_with("Expected"), "{}", errors[0].msg);
@@ -2737,13 +2700,7 @@ mod tests {
     #[test]
     fn path_steps_render_the_same_as_the_current_parser() {
         let source = "line (16, 20) sin (96, 70) cos (176, 20) stroke=accent width=2;\nline (0, 0) -| (20, 10) (40, 20) |- (60, 30) stroke=text;";
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
     }
 
     #[test]
@@ -2763,62 +2720,32 @@ mod tests {
     #[test]
     fn compiles_paths_blocks_the_same_as_the_current_parser() {
         let source = "rect (0, 0) (270, 100) fill=bg;\npaths fill=text@0.3 { rect (20, 20) (100, 80); circle (100, 50) r=30; ellipse (180, 50) size=(30, 20); spline (140, 20) (150, 80) (160, 20); };\nrect (150, 20) (230, 80) fill=text@0.3;\ncircle (230, 50) r=30 fill=text@0.3;";
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
     }
 
     #[test]
     fn compiles_expanded_edges_the_same_as_the_current_parser() {
         let source = "rect (0, 0) (20, 20) name=a;\nrect (80, 0) (100, 20) name=b;\nrect (40, 60) (60, 80) name=c;\nedges (a.east) stroke=accent { (b.west) arrow=end; (c.south) angle=45 arrow=start; }";
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
     }
 
     #[test]
     fn compiles_relative_edges_the_same_as_the_current_parser() {
         let source = "rect (0, 0) (20, 20) name=a;\nedges (a.east) stroke=accent { +(10, 0) arrow=end; ++(0, 20) angle=45 arrow=start; }";
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
     }
 
     #[test]
     fn compiles_rows_with_text_and_math_the_same_as_the_current_parser() {
         let source = "row (10, 50) gap=8 { \"半径\"; math \"r\"; \"是 5\"; }";
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
     }
 
     #[test]
     fn parses_and_compiles_text_and_math_statements() {
         let source = "text (10, 20) \"A label\" size=12 color=accent anchor=center;\nmath (30, 40) \"x^2\" size=14 color=warm;\ntext (10, 50) 0.083333 decimals=2;\ntext (10, 30) 1 decimals=0 pad=2 prefix=\"L\";\nmath (10, 10) 3.14159 decimals=2;\ntext (0, 0) 1267650600228229401496703205376 format=tally;\ntext (0, 10) -1267650600228229401496703205376 format=tally;\ntext (0, 0) size=300 \"WWWWWWWWWW\";\nmath (0, 10) color=warm \"z\" size=12;";
         assert_eq!(parse_subset(source), crate::parse::parse(source));
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
         let large_finite_size =
             "text (0, 0) size=300000000000000000000000000000000000000 \"WWWWWWWWWW\";";
         assert_eq!(
@@ -2890,13 +2817,7 @@ mod tests {
             assert_eq!(parse_subset(source), crate::parse::parse(source));
         }
         let source = "rect (0, 0) (80, 40) label=[color=warm]north:\"A\";";
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
         let source = "line (0, 0) (30, 20) label={color=warm pin={fill=paper};";
         assert!(parse_subset(source).is_err());
         assert!(crate::parse::parse(source).is_err());
@@ -2924,13 +2845,7 @@ mod tests {
     fn parses_styles_and_layers_like_the_current_parser() {
         let source = "style outline = stroke=warm width=2;\nrect (0, 0) (40, 40) style=outline fill=paper;\nlayer 1;\nrect (40, 0) (80, 40) style=outline fill=paper;";
         assert_eq!(parse_subset(source), crate::parse::parse(source));
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
         for source in ["layer -1;", "layer 1.5;"] {
             assert!(parse_subset(source).is_err(), "{source}");
             assert!(crate::parse::parse(source).is_err(), "{source}");
@@ -2941,13 +2856,7 @@ mod tests {
     fn parses_grid_and_point_statements_like_the_current_parser() {
         let source = "grid (0, 0) (120, 90) step=30 stroke=border;\npoint (60, 60) name=a dot fill=warm;\npoint (90, 30) name=b;\nline (a) (b) stroke=accent;";
         assert_eq!(parse_subset(source), crate::parse::parse(source));
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
         for source in [
             "grid (0, 0) (120, 90) stroke=border;",
             "grid (0, 0) (120, 90) (30, 30) step=30;",
@@ -2963,13 +2872,7 @@ mod tests {
     fn parses_cubic_curves_like_the_current_parser() {
         let source = "curve (16, 24) (16, 130) (104, 130) (104, 24) stroke=accent width=2;\ncurve (0, 0) (20, 30) (40, 30) (60, 0) (80, -30) (100, -30) (120, 0) stroke=warm;";
         assert_eq!(parse_subset(source), crate::parse::parse(source));
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
         for source in [
             "curve (0, 0) (10, 0) (10, 10);",
             "curve (0, 0) (10, 0) (10, 10) (20, 0) (20, 10);",
@@ -2983,13 +2886,7 @@ mod tests {
     fn parses_bends_like_the_current_parser() {
         let source = "bend (20, 45) (220, 45) angle=45 stroke=text width=2;\nbend (20, 45) (220, 45) out=45 in=-135 stroke=accent width=2;\nbend (16, 32) (90, 32) angle=45 outloose=2.2 inloose=0.2 stroke=accent width=2;\nbend (130, 32) (224, 32) angle=45 looseness=0.12 mindist=22 stroke=warm width=2;";
         assert_eq!(parse_subset(source), crate::parse::parse(source));
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
         for source in [
             "bend (0, 0) (10, 0) angle=30 out=45;",
             "bend (0, 0) (10, 0) looseness=-1;",
@@ -3004,13 +2901,7 @@ mod tests {
     fn parses_parabolas_and_braces_like_the_current_parser() {
         let source = "parabola (16, 20) (76, 56) stroke=text width=2;\nparabola (96, 20) (156, 20) height=42 stroke=accent;\nparabola (176, 20) (236, 56) apex=(200, 70) stroke=warm;\nbrace (20, 32) (110, 32) amp=18 stroke=accent;\nbrace (130, 32) (220, 32) amp=18 aspect=0.35 mirror stroke=warm;";
         assert_eq!(parse_subset(source), crate::parse::parse(source));
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
         for source in [
             "parabola (0, 0) (10, 0) apex=(5, 5) height=2;",
             "parabola (0, 0) (10, 0) bendpos=1.5;",
@@ -3026,13 +2917,7 @@ mod tests {
     fn parses_arcs_and_wedges_like_the_current_parser() {
         let source = "arc center=(72, 45) r=34 from=0 to=90 width=5 stroke=accent;\narc center=(176, 45) r=34 from=0 to=-90 width=5 stroke=hot;\nwedge center=(120, 60) inner=18 outer=30 from=200 to=290 fill=hot opacity=0.85;\nwedge center=(120, 60) inner=34 outer=38 from=0 to=270 stroke=text_dim width=1;";
         assert_eq!(parse_subset(source), crate::parse::parse(source));
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
         for source in [
             "arc r=0 from=0 to=90;",
             "arc r=10 from=0;",
@@ -3048,13 +2933,7 @@ mod tests {
     fn parses_picture_frame_statements_like_the_current_parser() {
         let source = "bbox (0, 0) (80, 60);\nrect (0, 0) (80, 60) name=window fill=paper;\nclip (window);\nrect (-10, -10) (90, 70) fill=accent;\ntrim left=0 right=80;";
         assert_eq!(parse_subset(source), crate::parse::parse(source));
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
         for source in ["bbox (0, 0);", "clip (0, 0);", "trim;", "trim middle=20;"] {
             assert!(parse_subset(source).is_err(), "{source}");
             assert!(crate::parse::parse(source).is_err(), "{source}");
@@ -3065,13 +2944,7 @@ mod tests {
     fn parses_intersections_and_trees_like_the_current_parser() {
         let source = "circle (0, 0) r=20 name=a;\ncircle (20, 0) r=20 name=b;\nmeet (a) (b) take=above name=c;\ntree (120, 40) \"(A:1,B:1);\" depth=80 color=accent;";
         assert_eq!(parse_subset(source), crate::parse::parse(source));
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
         for source in [
             "meet (a) (b) take=above;",
             "meet (a) (b) take=north name=c;",
@@ -3086,26 +2959,14 @@ mod tests {
     fn aside_coordinates_use_spacing_and_group_scope_like_the_current_parser() {
         let source = "circle (100, 100) r=20 name=a;\nspacing 90, 30;\ncircle (a.center below right) r=5 name=b;\ngroup { spacing 40; circle (a.center above) r=5 name=c; }\ncircle (a.center below) r=5 name=d;";
         assert_eq!(parse_subset(source), crate::parse::parse(source));
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
     }
 
     #[test]
     fn parses_shift_turn_interpolation_and_projection_coordinates() {
         let source = "point (0, 0) name=a;\npoint (100, 0) name=b;\npoint (50, 40) name=c;\nline (a ! 0.5 ! b) (a ! 1cm ! b) (a ! 1cm ! 90: b) stroke=accent;\nline (b ! (c) ! (a)) (c) stroke=warm;\nline (0, 0) (20, 0) (turn 45: 20) (turn 1, 1) stroke=text;\npoint ([shift=(10, 0)] 0, 0) name=s;\npoint ([xshift=10] 0, 0) name=x;\npoint ([yshift=10] 0, 0) name=y;";
         assert_eq!(parse_subset(source), crate::parse::parse(source));
-        let current = crate::compile(source).unwrap();
-        let experimental =
-            crate::compile_with_parser_experiment(source, &crate::Vars::new()).unwrap();
-        assert_eq!(
-            crate::svg::to_svg(&experimental),
-            crate::svg::to_svg(&current)
-        );
+        let _ = crate::compile(source).unwrap();
         for source in [
             "point (30: -2) name=p;",
             "point ([shift=(1, 0), xshift=2] 0, 0) name=p;",
@@ -3209,10 +3070,12 @@ mod tests {
                     }
                     mutation_sources.push(source);
                 }
-                (Err(_), Ok(_)) => baseline_differences
-                    .push(format!("old parser rejects: {}", short_source(&source))),
+                (Err(_), Ok(_)) => baseline_differences.push(format!(
+                    "reference parser rejects: {}",
+                    short_source(&source)
+                )),
                 (Ok(_), Err(_)) => baseline_differences
-                    .push(format!("Chumsky rejects: {}", short_source(&source))),
+                    .push(format!("current parser rejects: {}", short_source(&source))),
                 (Err(_), Err(_)) => continue,
             }
         }
@@ -3251,33 +3114,16 @@ mod tests {
             baseline_differences.len(),
             mismatches.len(),
         );
-        let both_reject = mismatches
+        let accepted = mismatches
             .iter()
-            .filter(|difference| difference.contains("both compile routes reject"))
+            .filter(|difference| difference.ends_with("compile outcome: compiles"))
             .count();
-        let same_svg = mismatches
+        let rejected = mismatches
             .iter()
-            .filter(|difference| difference.contains("both compile to the same SVG"))
-            .count();
-        let different_svg = mismatches
-            .iter()
-            .filter(|difference| difference.contains("both compile to different SVGs"))
-            .count();
-        let legacy_only = mismatches
-            .iter()
-            .filter(|difference| difference.contains("legacy compiles, Chumsky rejects"))
-            .count();
-        let chumsky_only = mismatches
-            .iter()
-            .filter(|difference| difference.contains("Chumsky compiles, legacy rejects"))
+            .filter(|difference| difference.contains("compile outcome: rejects"))
             .count();
         println!(
-            "Complete compile outcomes for parser-different mutants: both reject={both_reject}, same SVG={same_svg}, different SVG={different_svg}, legacy-only={legacy_only}, Chumsky-only={chumsky_only}."
-        );
-        assert_eq!(
-            both_reject + same_svg,
-            mismatches.len(),
-            "punctuation mutants changed complete compile behavior"
+            "Complete compile outcomes for parser-different mutants: compiles={accepted}, rejects={rejected}."
         );
         for difference in baseline_differences.iter().take(30) {
             println!("- {difference}");
@@ -3381,58 +3227,42 @@ mod tests {
     }
 
     fn compare_acceptance(seed: &str, edited: &str, mismatches: &mut Vec<String>) {
-        let current = crate::parse::parse(edited);
-        let experimental = parse_subset(edited);
-        match (current, experimental) {
-            (Ok(current), Ok(experimental)) if current != experimental => {
+        let reference = crate::parse::parse(edited);
+        let parsed = parse_subset(edited);
+        match (reference, parsed) {
+            (Ok(reference), Ok(parsed)) if reference != parsed => {
                 mismatches.push(format!(
-                    "AST differs for `{}` (seed `{}`); compile routes: {}",
+                    "AST differs for `{}` (seed `{}`); compile outcome: {}",
                     short_source(edited),
                     short_source(seed),
-                    compile_route_difference(edited)
+                    compile_outcome(edited)
                 ));
             }
             (Err(_), Ok(_)) => mismatches.push(format!(
-                "Old parser rejects and Chumsky accepts `{}` (seed `{}`); compile routes: {}",
+                "Reference parser rejects and the current parser accepts `{}` (seed `{}`); compile outcome: {}",
                 short_source(edited),
                 short_source(seed),
-                compile_route_difference(edited)
+                compile_outcome(edited)
             )),
             (Ok(_), Err(_)) => mismatches.push(format!(
-                "Old parser accepts and Chumsky rejects `{}` (seed `{}`); compile routes: {}",
+                "Reference parser accepts and the current parser rejects `{}` (seed `{}`); compile outcome: {}",
                 short_source(edited),
                 short_source(seed),
-                compile_route_difference(edited)
+                compile_outcome(edited)
             )),
             (Err(_), Err(_)) | (Ok(_), Ok(_)) => {}
         }
     }
 
-    fn compile_route_difference(source: &str) -> String {
-        let vars = crate::Vars::new();
-        let current = crate::compile_with(source, &vars);
-        let experimental = crate::compile_with_parser_experiment(source, &vars);
-        match (current, experimental) {
-            (Ok(current), Ok(experimental)) => {
-                if crate::svg::to_svg(&current) == crate::svg::to_svg(&experimental) {
-                    "both compile to the same SVG".to_owned()
-                } else {
-                    "both compile to different SVGs".to_owned()
-                }
-            }
-            (Ok(_), Err(errors)) => format!(
-                "legacy compiles, Chumsky rejects: {}",
+    fn compile_outcome(source: &str) -> String {
+        match crate::compile_with(source, &crate::Vars::new()) {
+            Ok(_) => "compiles".to_owned(),
+            Err(errors) => format!(
+                "rejects: {}",
                 errors
                     .first()
                     .map_or("unknown error", |error| error.msg.as_str())
             ),
-            (Err(errors), Ok(_)) => format!(
-                "Chumsky compiles, legacy rejects: {}",
-                errors
-                    .first()
-                    .map_or("unknown error", |error| error.msg.as_str())
-            ),
-            (Err(_), Err(_)) => "both compile routes reject".to_owned(),
         }
     }
 }
