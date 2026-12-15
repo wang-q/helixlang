@@ -9,6 +9,8 @@
 //! Command line: `hxs`. Spec: `docs/HELIXLANG.md`.
 
 pub mod calc;
+#[cfg(feature = "parser-experiment")]
+pub mod calc_next;
 pub mod font;
 pub mod geom;
 pub mod ir;
@@ -16,6 +18,8 @@ pub mod math;
 pub mod newick;
 pub mod palette;
 pub mod parse;
+#[cfg(feature = "parser-experiment")]
+pub mod parse_next;
 pub mod pdf;
 pub mod runs;
 pub mod shape;
@@ -31,6 +35,8 @@ mod compile;
 pub use compile::{
     KEY_NAMES, compile, compile_with, compile_with_font, figure_of, figure_of_with,
 };
+#[cfg(feature = "parser-experiment")]
+pub use compile::{compile_with_font_parser_experiment, compile_with_parser_experiment};
 pub use font::{Cut, Face, Font, text_width};
 pub use ir::{
     Anchor, Arrow, Bounds, Cap, Fading, Figure, Heads, Item, MathBox, MathStyle, P,

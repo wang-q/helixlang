@@ -125,7 +125,14 @@ use crate::palette;
 use crate::parse::{Diag, nearest, parse_hex};
 
 type SourcePos = (u32, u32);
-type Expansion = (String, Vars, Vec<u32>, Vec<Option<Vec<SourcePos>>>);
+pub(crate) type Expansion = (String, Vars, Vec<u32>, Vec<Option<Vec<SourcePos>>>);
+
+#[derive(Clone, Copy)]
+enum ArithmeticParser {
+    RecursiveDescent,
+    #[cfg(feature = "parser-experiment")]
+    Chumsky,
+}
 
 /// One row of a table: a value per field name.
 ///
@@ -237,7 +244,8 @@ pub fn substitute_with(
     vars: &Vars,
     font: &Font,
 ) -> Result<String, Vec<Diag>> {
-    expand_all(src, vars, false, font).map(|(text, _, _, _)| text)
+    expand_all(src, vars, false, font, ArithmeticParser::RecursiveDescent)
+        .map(|(text, _, _, _)| text)
 }
 
 /// Expands every `$name`, and hands back the numbers the file defined for
@@ -259,7 +267,8 @@ pub fn substitute_lets_with(
     vars: &Vars,
     font: &Font,
 ) -> Result<(String, Vars), Vec<Diag>> {
-    expand_all(src, vars, true, font).map(|(text, lets, _, _)| (text, lets))
+    expand_all(src, vars, true, font, ArithmeticParser::RecursiveDescent)
+        .map(|(text, lets, _, _)| (text, lets))
 }
 
 /// [`substitute_lets`], plus the line table: output line `n` came from source
@@ -273,7 +282,8 @@ pub fn substitute_lets_mapped(
     vars: &Vars,
     font: &Font,
 ) -> Result<(String, Vars, Vec<u32>), Vec<Diag>> {
-    expand_all(src, vars, true, font).map(|(text, lets, lines, _)| (text, lets, lines))
+    expand_all(src, vars, true, font, ArithmeticParser::RecursiveDescent)
+        .map(|(text, lets, lines, _)| (text, lets, lines))
 }
 
 /// [`substitute_lets_mapped`] with per-output-column source positions for the
@@ -283,7 +293,16 @@ pub(crate) fn substitute_lets_mapped_columns(
     vars: &Vars,
     font: &Font,
 ) -> Result<Expansion, Vec<Diag>> {
-    expand_all(src, vars, true, font)
+    expand_all(src, vars, true, font, ArithmeticParser::RecursiveDescent)
+}
+
+#[cfg(feature = "parser-experiment")]
+pub(crate) fn substitute_lets_mapped_columns_parser_experiment(
+    src: &str,
+    vars: &Vars,
+    font: &Font,
+) -> Result<Expansion, Vec<Diag>> {
+    expand_all(src, vars, true, font, ArithmeticParser::Chumsky)
 }
 
 /// The one expansion pass; `substitute` and `substitute_lets` differ only in
@@ -293,6 +312,7 @@ fn expand_all(
     vars: &Vars,
     keep_lets: bool,
     font: &Font,
+    arithmetic_parser: ArithmeticParser,
 ) -> Result<Expansion, Vec<Diag>> {
     let mut out = Out::default();
     let mut lets = Vars::new();
@@ -347,12 +367,26 @@ fn expand_all(
                 text.truncate(close_at + 1);
             }
             each(
-                &text, &seg, &mut scope, font, keep_lets, &mut out, &mut diags,
+                &text,
+                &seg,
+                &mut scope,
+                font,
+                keep_lets,
+                arithmetic_parser,
+                &mut out,
+                &mut diags,
             );
             continue;
         }
         simple(
-            &seg, &mut scope, font, keep_lets, &mut lets, &mut out, &mut diags,
+            &seg,
+            &mut scope,
+            font,
+            keep_lets,
+            arithmetic_parser,
+            &mut lets,
+            &mut out,
+            &mut diags,
         );
     }
     if diags.is_empty() {
@@ -366,11 +400,13 @@ fn expand_all(
 ///
 /// Shared by the file walk and by a loop's copies, so a `let` inside a loop and
 /// a `let` in the file behave the same way — including where its blank lines go.
+#[allow(clippy::too_many_arguments)]
 fn simple(
     seg: &Seg,
     scope: &mut Vars,
     font: &Font,
     keep_lets: bool,
+    arithmetic_parser: ArithmeticParser,
     lets: &mut Vars,
     out: &mut Out,
     diags: &mut Vec<Diag>,
@@ -386,7 +422,7 @@ fn simple(
         return;
     }
     if begins_with_let(&seg.text) {
-        match bind(seg, scope, font) {
+        match bind(seg, scope, font, arithmetic_parser) {
             Ok((name, value)) => {
                 if keep_lets {
                     lets.insert(name, value);
@@ -400,12 +436,10 @@ fn simple(
         out.blank(seg.line + 1, seg.text.matches('\n').count(), seg.own_line);
         return;
     }
-    match expand(seg, scope, font) {
-        Ok(text) => {
-            let columns = (text == seg.text)
-                .then_some(seg.columns.as_deref())
-                .flatten();
-            out.push_seg(seg.line, &text, seg.own_line, columns);
+    match expand(seg, scope, font, arithmetic_parser) {
+        Ok((text, columns)) => {
+            let columns = columns.as_deref().or(seg.columns.as_deref());
+            out.push_seg((seg.line, seg.col), &text, seg.own_line, columns);
         }
         Err(mut found) => {
             if let Some(columns) = &seg.columns {
@@ -434,6 +468,7 @@ fn simple(
 struct Out {
     text: String,
     map: Vec<u32>,
+    column_starts: Vec<SourcePos>,
     /// Per-output-character source positions when a loop substitution changed
     /// the width or line count before the parser reported an error.
     columns: Vec<Option<Vec<SourcePos>>>,
@@ -453,7 +488,7 @@ impl Out {
     /// line, all pointing at the statement it is part of.
     fn push_seg(
         &mut self,
-        line: u32,
+        start: SourcePos,
         text: &str,
         own_line: bool,
         columns: Option<&[SourcePos]>,
@@ -477,16 +512,56 @@ impl Out {
                 // Line `k` of the segment sits `k` lines below where it began,
                 // whether the segment opened at the start of a line or right
                 // after a `;` — a newline in its own text is what moves it.
-                self.map.push(line + k as u32);
+                let source_line = start.0 + k as u32;
+                let source_col = if k == 0 { start.1 } else { 1 };
+                self.map.push(source_line);
+                self.column_starts.push((source_line, source_col));
                 self.columns.push(columns.map(|_| Vec::new()));
                 known = true;
             }
             let count = part.chars().count();
             let piece = columns.map(|columns| &columns[column_at..column_at + count]);
-            if let Some(mapped) = self.columns.last_mut() {
-                match (mapped, piece) {
-                    (Some(mapped), Some(piece)) => mapped.extend_from_slice(piece),
-                    (mapped, _) => *mapped = None,
+            if !self.columns.is_empty() {
+                let index = self.columns.len() - 1;
+                // Unmapped text is identity-mapped until a width-changing
+                // substitution activates source positions for this line.
+                match (self.columns[index].is_some(), piece) {
+                    (true, Some(piece)) => self.columns[index]
+                        .as_mut()
+                        .expect("mapped line has column positions")
+                        .extend_from_slice(piece),
+                    (true, None) => {
+                        let mut source_line = start.0 + k as u32;
+                        let mut source_col = if k == 0 { start.1 } else { 1 };
+                        let appended = part
+                            .chars()
+                            .map(|ch| {
+                                let here = (source_line, source_col);
+                                if ch == '\n' {
+                                    source_line += 1;
+                                    source_col = 1;
+                                } else {
+                                    source_col += 1;
+                                }
+                                here
+                            })
+                            .collect::<Vec<_>>();
+                        self.columns[index]
+                            .as_mut()
+                            .expect("mapped line has column positions")
+                            .extend(appended);
+                    }
+                    (false, Some(piece)) => {
+                        let (source_line, source_col) = self.column_starts[index];
+                        let existing = self.text.rsplit('\n').next().unwrap_or_default();
+                        self.columns[index] = Some(
+                            (0..existing.chars().count())
+                                .map(|offset| (source_line, source_col + offset as u32))
+                                .chain(piece.iter().copied())
+                                .collect(),
+                        );
+                    }
+                    (false, None) => {}
                 }
             }
             self.text.push_str(part);
@@ -504,6 +579,7 @@ impl Out {
         for k in 0..n {
             self.text.push('\n');
             self.map.push(line + k as u32);
+            self.column_starts.push((line + k as u32, 1));
             self.columns.push(None);
         }
     }
@@ -601,6 +677,7 @@ fn each(
     scope: &mut Vars,
     font: &Font,
     keep_lets: bool,
+    arithmetic_parser: ArithmeticParser,
     out: &mut Out,
     diags: &mut Vec<Diag>,
 ) {
@@ -773,6 +850,7 @@ fn each(
                 &mut local_scope,
                 font,
                 keep_lets,
+                arithmetic_parser,
                 &mut local_lets,
                 out,
                 diags,
@@ -979,6 +1057,32 @@ fn replace_var_with_columns(
     }
     (out, mapped)
 }
+
+fn source_columns(
+    text: &str,
+    line: u32,
+    col: u32,
+    known: Option<&[SourcePos]>,
+) -> Vec<SourcePos> {
+    if let Some(columns) = known {
+        debug_assert_eq!(columns.len(), text.chars().count());
+        return columns.to_vec();
+    }
+    let mut line = line;
+    let mut col = col;
+    text.chars()
+        .map(|ch| {
+            let here = (line, col);
+            if ch == '\n' {
+                line += 1;
+                col = 1;
+            } else {
+                col += 1;
+            }
+            here
+        })
+        .collect()
+}
 /// The name whose value is which copy of a statement this is, from one.
 ///
 /// Reserved: a caller cannot bind it, and a statement that mentions it is never
@@ -1005,7 +1109,12 @@ fn begins_with_let(text: &str) -> bool {
 ///
 /// Hands back what it bound, so the caller can keep the page's own table
 /// ([`substitute_lets`]).
-fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<Diag>> {
+fn bind(
+    seg: &Seg,
+    scope: &mut Vars,
+    font: &Font,
+    arithmetic_parser: ArithmeticParser,
+) -> Result<(String, Var), Vec<Diag>> {
     let text = &seg.text;
     let after_let = head(text) + "let".len();
     let trimmed = text[after_let..].trim_start();
@@ -1060,7 +1169,9 @@ fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<D
     if let Some((call, args)) = call_head(expr) {
         let run = match (call, args.as_slice()) {
             ("count", [one]) => counted(one, scope).map(|len| Ok(Var::Num(len as f64))),
-            ("item", [list, index]) => item_of(list, index, scope, font),
+            ("item", [list, index]) => {
+                item_of(list, index, scope, font, arithmetic_parser)
+            }
             ("sort", [list]) => sorted_run(list, None, scope),
             ("sort", [list, field]) => sorted_run(list, Some(field), scope),
             ("points", [list, x, y]) => polyline_of(list, x, y, scope),
@@ -1124,6 +1235,7 @@ fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<D
             scope,
             None,
             place(seg, expr_at),
+            arithmetic_parser,
         )?)),
         Some((count_src, count_at)) => {
             // The count is a number, or a run — and then it is "one copy per
@@ -1132,9 +1244,15 @@ fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<D
             // length as a second name.
             let count = match counted_run(count_src, scope) {
                 Some(len) => len as f32,
-                None => {
-                    defined(count_src, font, scope, None, place(seg, count_at))?.round()
-                }
+                None => defined(
+                    count_src,
+                    font,
+                    scope,
+                    None,
+                    place(seg, count_at),
+                    arithmetic_parser,
+                )?
+                .round(),
             };
             if !(0.0..=4096.0).contains(&count) {
                 return fail(count_at, format!("`for {count}` 不是一份的个数"));
@@ -1147,6 +1265,7 @@ fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<D
                     scope,
                     Some(index),
                     place(seg, expr_at),
+                    arithmetic_parser,
                 )?);
             }
             Var::Nums(run)
@@ -1237,13 +1356,14 @@ fn item_of(
     index: &str,
     scope: &Vars,
     font: &Font,
+    arithmetic_parser: ArithmeticParser,
 ) -> Option<Result<Var, String>> {
     let name = list.trim().strip_prefix('$')?;
     let value = scope.get(name)?;
     if value.run_len().is_none() {
         return Some(Err("`item` 的第一个参数要一列值".to_string()));
     }
-    let nth = match defined(index.trim(), font, scope, None, (0, 0)) {
+    let nth = match defined(index.trim(), font, scope, None, (0, 0), arithmetic_parser) {
         Ok(nth) => nth,
         Err(mut found) => {
             let why = found
@@ -1471,6 +1591,7 @@ fn defined(
     scope: &Vars,
     index: Option<usize>,
     at: (u32, u32),
+    arithmetic_parser: ArithmeticParser,
 ) -> Result<f32, Vec<Diag>> {
     let mut lookup = |name: &str, _pos: usize| -> Result<f32, String> {
         // A field of a row is a number like any other: `$items:value`.
@@ -1492,13 +1613,15 @@ fn defined(
             _ => Err(format!("`{name}` 不是一句话")),
         }
     };
-    crate::calc::eval(src, font, &mut lookup, &mut words).map_err(|fail| {
-        vec![Diag {
-            line: at.0,
-            col: at.1 + fail.at as u32,
-            msg: fail.msg,
-        }]
-    })
+    eval_expression(src, font, &mut lookup, &mut words, arithmetic_parser).map_err(
+        |fail| {
+            vec![Diag {
+                line: at.0,
+                col: at.1 + fail.at as u32,
+                msg: fail.msg,
+            }]
+        },
+    )
 }
 
 /// A number a statement needs: a run is the copy's element, a scalar is itself.
@@ -1508,6 +1631,7 @@ fn computed(
     vars: &Vars,
     row: Option<usize>,
     at: (u32, u32),
+    arithmetic_parser: ArithmeticParser,
 ) -> Result<f32, Vec<Diag>> {
     let mut lookup = |name: &str, _pos: usize| -> Result<f32, String> {
         if split_field(name).0 == COPY {
@@ -1528,13 +1652,45 @@ fn computed(
             _ => Err(format!("`{name}` 不是一句话")),
         }
     };
-    crate::calc::eval(src, font, &mut lookup, &mut words).map_err(|fail| {
-        vec![Diag {
-            line: at.0,
-            col: at.1 + fail.at as u32,
-            msg: fail.msg,
-        }]
-    })
+    eval_expression(src, font, &mut lookup, &mut words, arithmetic_parser).map_err(
+        |fail| {
+            vec![Diag {
+                line: at.0,
+                col: at.1 + fail.at as u32,
+                msg: fail.msg,
+            }]
+        },
+    )
+}
+
+fn eval_expression(
+    src: &str,
+    font: &Font,
+    lookup: &mut dyn FnMut(&str, usize) -> Result<f32, String>,
+    words: &mut dyn FnMut(&str, usize) -> Result<String, String>,
+    arithmetic_parser: ArithmeticParser,
+) -> Result<f32, crate::calc::Fail> {
+    match arithmetic_parser {
+        ArithmeticParser::RecursiveDescent => {
+            crate::calc::eval(src, font, lookup, words)
+        }
+        #[cfg(feature = "parser-experiment")]
+        ArithmeticParser::Chumsky => {
+            crate::calc_next::parse(src).map_err(|diagnostics| {
+                let diagnostic = diagnostics.into_iter().next().unwrap_or_else(|| {
+                    crate::calc_next::Diagnostic {
+                        at: 0,
+                        message: "Invalid arithmetic expression.".to_owned(),
+                    }
+                });
+                crate::calc::Fail {
+                    at: diagnostic.at,
+                    msg: diagnostic.message,
+                }
+            })?;
+            crate::calc::eval(src, font, lookup, words)
+        }
+    }
 }
 
 /// The value one `$名字` names, already picked out of the copy being built and
@@ -1658,14 +1814,27 @@ fn split(src: &str) -> Vec<Seg> {
 
 /// Expands one statement: once when it only mentions scalars, once per element
 /// when it mentions a run.
-fn expand(seg: &Seg, vars: &Vars, font: &Font) -> Result<String, Vec<Diag>> {
+fn expand(
+    seg: &Seg,
+    vars: &Vars,
+    font: &Font,
+    arithmetic_parser: ArithmeticParser,
+) -> Result<(String, Option<Vec<SourcePos>>), Vec<Diag>> {
     let refs = scan(&seg.text, seg.line, seg.col);
     if refs.is_empty() {
         // No name to bind, but the text may still need this pass: a `$` with no
         // name after it (the reporting side has to see it), or a `pick` whose
         // condition names nothing. Both are cheap to look for, and a statement
         // that has neither comes back as it went in.
-        return render(&seg.text, seg.line, seg.col, vars, None, font);
+        return render_mapped(
+            &seg.text,
+            (seg.line, seg.col),
+            vars,
+            None,
+            font,
+            arithmetic_parser,
+            seg.columns.as_deref(),
+        );
     }
 
     let mut diags = Vec::new();
@@ -1724,31 +1893,70 @@ fn expand(seg: &Seg, vars: &Vars, font: &Font) -> Result<String, Vec<Diag>> {
 
     match count {
         // Every name is a scalar: one copy, spelled as the author wrote it.
-        None => render(&seg.text, seg.line, seg.col, vars, None, font),
+        None => render_mapped(
+            &seg.text,
+            (seg.line, seg.col),
+            vars,
+            None,
+            font,
+            arithmetic_parser,
+            seg.columns.as_deref(),
+        ),
         Some(n) => {
+            let source_cols =
+                source_columns(&seg.text, seg.line, seg.col, seg.columns.as_deref());
             let head_len = head(&seg.text);
-            let (head, body) = seg.text.split_at(head_len);
+            let head_chars = seg.text[..head_len].chars().count();
+            let (head, original_body) = seg.text.split_at(head_len);
             // A body with newlines would put the copies on different lines and
             // break the line a diagnostic points at. One statement, one line.
-            let body = body.replace('\n', " ");
-            let body = body.trim_end();
+            let mut body_chars = original_body
+                .chars()
+                .map(|ch| if ch == '\n' { ' ' } else { ch })
+                .collect::<Vec<_>>();
+            while body_chars.last().is_some_and(|ch| ch.is_whitespace()) {
+                body_chars.pop();
+            }
+            let body = body_chars.iter().collect::<String>();
+            let body_columns = &source_cols[head_chars..head_chars + body_chars.len()];
             let terminated = body.ends_with(';');
             let mut out = String::from(head);
+            let mut out_columns = source_cols[..head_chars].to_vec();
+            let separator_origin = body_columns
+                .last()
+                .copied()
+                .or_else(|| source_cols.last().copied())
+                .unwrap_or((seg.line, seg.col));
             let mut diags = Vec::new();
             for i in 0..n {
                 if i > 0 {
                     // Statements that were terminated keep their terminator; the
                     // last one in a file may have none, and then the copies need
                     // one between them to stay separate statements.
-                    out.push(if terminated { ' ' } else { ';' });
+                    let separator = if terminated { ' ' } else { ';' };
+                    out.push(separator);
+                    out_columns.push(separator_origin);
                 }
-                match render(body, seg.line, seg.col, vars, Some(i), font) {
-                    Ok(text) => out.push_str(text.trim_end()),
+                match render_mapped(
+                    &body,
+                    (seg.line, seg.col),
+                    vars,
+                    Some(i),
+                    font,
+                    arithmetic_parser,
+                    Some(body_columns),
+                ) {
+                    Ok((text, columns)) => {
+                        out.push_str(&text);
+                        out_columns.extend(
+                            columns.expect("run expansion tracks source columns"),
+                        );
+                    }
                     Err(mut found) => diags.append(&mut found),
                 }
             }
             if diags.is_empty() {
-                Ok(out)
+                Ok((out, Some(out_columns)))
             } else {
                 Err(diags)
             }
@@ -1912,6 +2120,7 @@ fn call_at(
 ///
 /// 条件走的是 `$( … )` 同一条求值路，所以比较与函数在里面都能写；真假的判据
 /// 只有一个：非零就是真。
+#[allow(clippy::too_many_arguments)]
 fn choose(
     chars: &[char],
     arms: &[(usize, usize)],
@@ -1920,6 +2129,7 @@ fn choose(
     vars: &Vars,
     row: Option<usize>,
     font: &Font,
+    arithmetic_parser: ArithmeticParser,
 ) -> Result<String, Vec<Diag>> {
     if arms.len() != 3 {
         return Err(vec![Diag {
@@ -1941,7 +2151,7 @@ fn choose(
             msg: "`pick` 的三样都不能空".to_string(),
         }]);
     }
-    let value = computed(&cond, font, vars, row, (line, col))?;
+    let value = computed(&cond, font, vars, row, (line, col), arithmetic_parser)?;
     let chosen = if value != 0.0 { &arms[1] } else { &arms[2] };
     // The arm arrives with the blanks around it — `pick( 0, warm, accent )@0.45`
     // hands over `accent ` — and a name with a trailing space is not a name: the
@@ -1955,6 +2165,7 @@ fn choose(
         vars,
         row,
         font,
+        arithmetic_parser,
     )
 }
 
@@ -1964,6 +2175,7 @@ fn choose(
 /// 这是"一个颜色再弱一点"的唯一写法。出来是一个字面颜色，图里其余部分照旧只认
 /// 名字——所以混的**档位**归图（`mix( $own, bg, 0.70 )`），被混的**色相**若来自
 /// 数据映射，仍由调用方交。
+#[allow(clippy::too_many_arguments)]
 fn blend(
     chars: &[char],
     arms: &[(usize, usize)],
@@ -1972,6 +2184,7 @@ fn blend(
     vars: &Vars,
     row: Option<usize>,
     font: &Font,
+    arithmetic_parser: ArithmeticParser,
 ) -> Result<String, Vec<Diag>> {
     let fail = |at: usize, msg: String| {
         Err(vec![Diag {
@@ -1991,7 +2204,15 @@ fn blend(
     let mut inks = Vec::new();
     for (index, range) in arms[..2].iter().enumerate() {
         let text = text_of(range);
-        let spelt = match render(&text, line, col + range.0 as u32, vars, row, font) {
+        let spelt = match render(
+            &text,
+            line,
+            col + range.0 as u32,
+            vars,
+            row,
+            font,
+            arithmetic_parser,
+        ) {
             Ok(text) => text,
             Err(mut found) => return Err(std::mem::take(&mut found)),
         };
@@ -2003,7 +2224,14 @@ fn blend(
             }
         }
     }
-    let amount = match computed(&text_of(&arms[2]), font, vars, row, (line, col)) {
+    let amount = match computed(
+        &text_of(&arms[2]),
+        font,
+        vars,
+        row,
+        (line, col),
+        arithmetic_parser,
+    ) {
         Ok(value) => value.clamp(0.0, 1.0),
         Err(mut found) => return Err(std::mem::take(&mut found)),
     };
@@ -2062,17 +2290,38 @@ fn render(
     vars: &Vars,
     row: Option<usize>,
     font: &Font,
+    arithmetic_parser: ArithmeticParser,
 ) -> Result<String, Vec<Diag>> {
+    render_mapped(text, (line, col), vars, row, font, arithmetic_parser, None)
+        .map(|(rendered, _)| rendered)
+}
+
+fn render_mapped(
+    text: &str,
+    start: SourcePos,
+    vars: &Vars,
+    row: Option<usize>,
+    font: &Font,
+    arithmetic_parser: ArithmeticParser,
+    source_cols: Option<&[SourcePos]>,
+) -> Result<(String, Option<Vec<SourcePos>>), Vec<Diag>> {
     let chars: Vec<char> = text.chars().collect();
     let mut out = String::with_capacity(text.len() + 32);
+    if let Some(columns) = source_cols {
+        debug_assert_eq!(columns.len(), chars.len());
+    }
+    let mut out_columns = source_cols.map(|_| Vec::with_capacity(chars.len()));
     let mut diags = Vec::new();
-    let mut line = line;
-    let mut col = col;
+    let (mut line, mut col) = start;
     let mut i = 0;
     while i < chars.len() {
         let c = chars[i];
+        let origin = source_cols.map_or((line, col), |columns| columns[i]);
         if c == '\n' {
             out.push(c);
+            if let Some(columns) = &mut out_columns {
+                columns.push(origin);
+            }
             i += 1;
             line += 1;
             col = 1;
@@ -2082,6 +2331,9 @@ fn render(
         if c == '/' && chars.get(i + 1) == Some(&'/') {
             while i < chars.len() && chars[i] != '\n' {
                 out.push(chars[i]);
+                if let Some(columns) = &mut out_columns {
+                    columns.push(source_cols.map_or((line, col), |columns| columns[i]));
+                }
                 i += 1;
                 col += 1;
             }
@@ -2090,11 +2342,17 @@ fn render(
         // A string is copied whole, so `"$10"` stays what the author typed.
         if c == '"' {
             out.push(c);
+            if let Some(columns) = &mut out_columns {
+                columns.push(origin);
+            }
             i += 1;
             col += 1;
             while i < chars.len() {
                 let ch = chars[i];
                 out.push(ch);
+                if let Some(columns) = &mut out_columns {
+                    columns.push(source_cols.map_or((line, col), |columns| columns[i]));
+                }
                 i += 1;
                 if ch == '\n' {
                     line += 1;
@@ -2112,8 +2370,18 @@ fn render(
         // `mix( 甲, 乙, 量 )` 把两个颜色按量调成一个。它们都是这条语句自己的
         // 写法，不是算式里的函数——`$( … )` 里只有数，而这里的参数是名字。
         if let Some((close, arms)) = call_at(&chars, i, "pick") {
-            match choose(&chars, &arms, line, col, vars, row, font) {
-                Ok(text) => out.push_str(&text),
+            match choose(&chars, &arms, line, col, vars, row, font, arithmetic_parser) {
+                Ok(text) => append_substitution(
+                    &mut out,
+                    &mut out_columns,
+                    &text,
+                    source_cols,
+                    &chars,
+                    i,
+                    close - i + 1,
+                    origin,
+                    start,
+                ),
                 Err(mut found) => diags.append(&mut found),
             }
             col += (close - i + 1) as u32;
@@ -2121,8 +2389,18 @@ fn render(
             continue;
         }
         if let Some((close, arms)) = call_at(&chars, i, "mix") {
-            match blend(&chars, &arms, line, col, vars, row, font) {
-                Ok(text) => out.push_str(&text),
+            match blend(&chars, &arms, line, col, vars, row, font, arithmetic_parser) {
+                Ok(text) => append_substitution(
+                    &mut out,
+                    &mut out_columns,
+                    &text,
+                    source_cols,
+                    &chars,
+                    i,
+                    close - i + 1,
+                    origin,
+                    start,
+                ),
                 Err(mut found) => diags.append(&mut found),
             }
             col += (close - i + 1) as u32;
@@ -2131,6 +2409,9 @@ fn render(
         }
         if c != '$' {
             out.push(c);
+            if let Some(columns) = &mut out_columns {
+                columns.push(origin);
+            }
             i += 1;
             col += 1;
             continue;
@@ -2168,8 +2449,18 @@ fn render(
             };
             let expr: String = chars[i + 1..close].iter().collect();
             let at = (start.0, start.1 + 2);
-            match computed(&expr, font, vars, row, at) {
-                Ok(value) => out.push_str(&number(f64::from(value))),
+            match computed(&expr, font, vars, row, at, arithmetic_parser) {
+                Ok(value) => append_substitution(
+                    &mut out,
+                    &mut out_columns,
+                    &number(f64::from(value)),
+                    source_cols,
+                    &chars,
+                    bang,
+                    close - bang + 1,
+                    source_cols.map_or(start, |columns| columns[bang]),
+                    start,
+                ),
                 Err(mut found) => diags.append(&mut found),
             }
             col += (close - bang + 1) as u32;
@@ -2334,7 +2625,17 @@ fn render(
                 });
                 continue;
             }
-            out.push_str(&number(row.map(|i| i as f64 + 1.0).unwrap_or(1.0)));
+            append_substitution(
+                &mut out,
+                &mut out_columns,
+                &number(row.map(|i| i as f64 + 1.0).unwrap_or(1.0)),
+                source_cols,
+                &chars,
+                bang,
+                i - bang,
+                source_cols.map_or(start, |columns| columns[bang]),
+                start,
+            );
             continue;
         }
         let field = if field.is_empty() {
@@ -2382,7 +2683,17 @@ fn render(
                         }
                         value.literal(vars)
                     }) {
-                        Ok(text) => out.push_str(&text),
+                        Ok(text) => append_substitution(
+                            &mut out,
+                            &mut out_columns,
+                            &text,
+                            source_cols,
+                            &chars,
+                            bang,
+                            i - bang,
+                            source_cols.map_or(start, |columns| columns[bang]),
+                            start,
+                        ),
                         Err(why) => diags.push(Diag {
                             line: start.0,
                             col: start.1,
@@ -2412,9 +2723,36 @@ fn render(
         }
     }
     if diags.is_empty() {
-        Ok(out)
+        Ok((out, out_columns))
     } else {
         Err(diags)
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn append_substitution(
+    out: &mut String,
+    columns: &mut Option<Vec<SourcePos>>,
+    replacement: &str,
+    source_cols: Option<&[SourcePos]>,
+    source_chars: &[char],
+    prefix_end: usize,
+    consumed: usize,
+    origin: SourcePos,
+    source_start: SourcePos,
+) {
+    if columns.is_none() && replacement.chars().count() != consumed {
+        let prefix: String = source_chars[..prefix_end].iter().collect();
+        *columns = Some(source_columns(
+            &prefix,
+            source_start.0,
+            source_start.1,
+            source_cols,
+        ));
+    }
+    out.push_str(replacement);
+    if let Some(columns) = columns {
+        columns.extend(std::iter::repeat_n(origin, replacement.chars().count()));
     }
 }
 

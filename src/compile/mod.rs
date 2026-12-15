@@ -60,6 +60,43 @@ pub fn compile_with_font(
     let (src, lets, map, columns) =
         crate::vars::substitute_lets_mapped_columns(src, vars, font)?;
     let stmts = parse::parse(&src).map_err(|diags| remap(diags, &map, &columns))?;
+    compile_stmts(&src, lets, map, columns, stmts, font)
+}
+
+/// Compiles only the statement subset supported by the experimental parser.
+///
+/// This entry point exists to compare the new AST against the established
+/// compiler path. It reports unsupported statements instead of falling back.
+#[cfg(feature = "parser-experiment")]
+pub fn compile_with_parser_experiment(
+    src: &str,
+    vars: &vars::Vars,
+) -> Result<Figure, Vec<Diag>> {
+    compile_with_font_parser_experiment(src, vars, Font::builtin())
+}
+
+/// Compiles the experimental statement slice with a caller-supplied font.
+#[cfg(feature = "parser-experiment")]
+pub fn compile_with_font_parser_experiment(
+    src: &str,
+    vars: &vars::Vars,
+    font: &Font,
+) -> Result<Figure, Vec<Diag>> {
+    let (src, lets, map, columns) =
+        crate::vars::substitute_lets_mapped_columns_parser_experiment(src, vars, font)?;
+    let stmts = crate::parse_next::parse_subset(&src)
+        .map_err(|diags| remap(diags, &map, &columns))?;
+    compile_stmts(&src, lets, map, columns, stmts, font)
+}
+
+fn compile_stmts(
+    src: &str,
+    lets: BTreeMap<String, vars::Var>,
+    map: Vec<u32>,
+    columns: Vec<Option<Vec<(u32, u32)>>>,
+    stmts: Vec<Stmt>,
+    font: &Font,
+) -> Result<Figure, Vec<Diag>> {
     // A figure that never writes `ink` has no reason to pay for measuring it,
     // and the word is written nowhere else in the language. The test is on the
     // text rather than on the parse tree because a coordinate may arrive through

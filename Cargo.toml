@@ -22,9 +22,14 @@ default = ["cli"]
 # The `hxs` binary. Switched off only for library consumers that do not want a
 # command-line parser linked in; the repository always builds with it.
 cli = ["dep:clap"]
+# Side-by-side Chumsky grammar experiments; the recursive-descent parser stays
+# the default until the new grammar covers the language and matches its behavior.
+parser-experiment = ["dep:chumsky"]
 
 [dependencies]
 clap = { version = "4.6", features = ["derive"], optional = true }
+# Optional while the PEG-style parser is developed alongside the current parser.
+chumsky = { version = "0.14.2", optional = true }
 # A face's own tables (`head`, `hhea`, `cmap`, `hmtx`) so text can be measured
 # from the font bytes a caller hands in, instead of a generated table per face.
 ttf-parser = "0.25"

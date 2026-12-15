@@ -3005,6 +3005,8 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 `tips` 解析并构造箭头尖，`units` 定义长度换算。`newick` 只解析树格式，`tree` 负责树布局并把枝与标注
 组装成 IR 图元；二者都不负责写出。
 
+当前解析流程与语法上下文的维护地图见 [`GRAMMAR.md`](GRAMMAR.md)；语法和语义仍以本文为准。
+
 PDF 写出端在 `src/pdf.rs`：页面、坐标、路径、字体、文字、渐变、蒙版、裁剪与箭头都在这里；它不读
 SVG，也不经过浏览器。`tools/svg2pdf.py` 仍在，给只有 SVG 的输入用。
 

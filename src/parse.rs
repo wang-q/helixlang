@@ -2647,7 +2647,7 @@ impl Parser {
 /// The five keys are consumed even when the value turns out to be a string: one
 /// row can be blank until its number is known, and the statement that prints it
 /// is the same statement every row.
-fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, String> {
+pub(crate) fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, String> {
     // A label with a billion zeros to its left is a typo, not a drawing, and
     // `format!` would allocate the zeros anyway.
     const MOST_PLACES: f64 = 20.0;
