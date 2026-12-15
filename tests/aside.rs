@@ -340,11 +340,30 @@ fn a_negative_spacing_says_so() {
 fn negative_written_distances_are_rejected() {
     for source in [
         "circle (0, 0) r=20 name=a; circle (a below -5) r=5;",
+        "circle (0, 0) r=20 name=a; circle (a below -1) r=5;",
         "circle (0, 0) r=20 name=a; circle (a below left 10, -5) r=5;",
     ] {
         let message = err(source);
         assert!(message.contains("Invalid syntax here"), "{message}");
     }
+}
+
+/// A placement written inside a key (`group at=`, `style at=`) still walks the
+/// active `spacing` when it leaves the distance out.
+#[test]
+fn a_placement_in_a_key_uses_the_active_spacing() {
+    let group = ok("spacing 20;\npoint (50, 50) name=a;\n\
+         group at=(a below) {\n  circle (0, 0) r=5 name=b;\n}");
+    let b = centre(&group, "b");
+    assert!((b.x - 50.0).abs() < 1e-3, "同一列：{b:?}");
+    assert!((b.y - 30.0).abs() < 1e-3, "50 − 20 = 30：{b:?}");
+
+    let styled = ok("spacing 20;\npoint (50, 50) name=a;\n\
+         style s=at=(a below);\n\
+         group style=s {\n  circle (0, 0) r=5 name=b;\n}");
+    let b = centre(&styled, "b");
+    assert!((b.x - 50.0).abs() < 1e-3, "同一列：{b:?}");
+    assert!((b.y - 30.0).abs() < 1e-3, "50 − 20 = 30：{b:?}");
 }
 
 /// A dot before the direction word names the anchor the step starts on, which

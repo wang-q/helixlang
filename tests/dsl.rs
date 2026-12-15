@@ -1729,6 +1729,27 @@ fn a_broken_coordinate_says_what_the_operator_wanted() {
     assert!(err("line (0,0) (o | p);").contains("Invalid syntax here"));
 }
 
+/// `-|` and `|-` take one coordinate on the right, not a nested chain.
+#[test]
+fn an_orthogonal_operand_is_one_coordinate_not_a_nested_chain() {
+    for source in [
+        "line (0, 0) (a -| (b -| c));",
+        "line (0, 0) (a |- (b |- c));",
+    ] {
+        assert!(err(source).contains("Invalid syntax here"), "{source}");
+    }
+}
+
+/// `text` and `math` take a single place, not a step from a previous point;
+/// the relative form is refused with the same diagnostic as other shapes.
+#[test]
+fn a_text_or_math_position_refuses_a_relative_step() {
+    for source in ["text +(10, 10) \"hi\";", "math ++(10, 10) \"x\";"] {
+        let message = err(source);
+        assert!(message.contains("`++` 与 `+`"), "{source}: {message}");
+    }
+}
+
 // ---- 形状锚点 ----
 
 /// 一个盒子的九个方位：四边中点是边的中点，不是包住它的盒子的角。
@@ -2252,7 +2273,7 @@ fn sort_rejects_fields_on_non_record_runs() {
 #[test]
 fn record_operations_validate_field_names_before_reading_rows() {
     use helixlang::{Record, Var, Vars};
-    for field in ["bad.field", "bad-field"] {
+    for field in ["bad.field", "bad-field", "1bad"] {
         let row: Record = [(field.into(), Var::Num(1.0)), ("y".into(), Var::Num(2.0))]
             .into_iter()
             .collect();

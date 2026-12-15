@@ -2768,9 +2768,12 @@ fn split_field(name: &str) -> (&str, Option<&str>) {
 }
 
 fn check_field_name(field: &str) -> Result<(), String> {
-    if field.is_empty() || !field.chars().all(|c| c.is_alphanumeric() || c == '_') {
+    if field.is_empty()
+        || !field.starts_with(|c: char| c.is_alphabetic() || c == '_')
+        || !field.chars().all(|c| c.is_alphanumeric() || c == '_')
+    {
         Err(format!(
-            "`{field}` 不是字段名，字段名只收字母、数字、下划线"
+            "`{field}` 不是字段名，字段名要以字母或下划线开头，只收字母、数字、下划线"
         ))
     } else {
         Ok(())

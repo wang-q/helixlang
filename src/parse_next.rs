@@ -87,6 +87,8 @@ pub fn parse_subset(source: &str) -> Result<Vec<Stmt>, Vec<Diag>> {
                                     chumsky::error::RichPattern::EndOfInput => {
                                         "end of input".to_owned()
                                     }
+                                    // `RichPattern` is `#[non_exhaustive]`, so a
+                                    // future variant needs this fallback phrase.
                                     _ => "valid syntax".to_owned(),
                                 };
                                 if !expected.contains(&item) {
@@ -262,9 +264,10 @@ fn grammar<'src>(
             .to_slice();
         just('-').or_not().then(magnitude).to_slice().try_map_with(
             |text: &str, extra| {
-                let value = text.parse::<f64>().map_err(|_| {
-                    Rich::custom(extra.span(), "Number is outside the supported range.")
-                })?;
+                // The grammar only spells digits and an optional decimal point,
+                // so a parse failure here is out of range rather than malformed;
+                // the finiteness check below reports it as such.
+                let value = text.parse::<f64>().unwrap_or(f64::INFINITY);
                 if !value.is_finite() || !(value as f32).is_finite() {
                     return Err(Rich::custom(
                         extra.span(),
@@ -348,10 +351,10 @@ fn grammar<'src>(
                         ));
                     }
                 };
-                let dist = match written {
-                    Some((distance, None)) => Walk::Along(distance as f32),
+                let (dist, inherited) = match written {
+                    Some((distance, None)) => (Walk::Along(distance as f32), false),
                     Some((distance, Some(other))) if dir.0 != 0 && dir.1 != 0 => {
-                        Walk::Axes(distance as f32, other as f32)
+                        (Walk::Axes(distance as f32, other as f32), false)
                     }
                     Some(_) => {
                         return Err(Rich::custom(
@@ -359,16 +362,15 @@ fn grammar<'src>(
                             "A single direction uses one axis and cannot take a pair of distances.",
                         ));
                     }
-                    None => Walk::Along(-1.0),
+                    // Filled from the active `spacing` by `resolve_spacing`.
+                    None => (Walk::Along(0.0), true),
                 };
-                let default_distance =
-                    matches!(dist, Walk::Along(distance) if distance == -1.0);
                 let (base, anchor) = match name.split_once('.') {
                     Some((base, anchor)) => (base.to_owned(), Some(anchor.to_owned())),
                     None => (name, None),
                 };
                 let (x, y) = dist.pair();
-                if !default_distance && (x < 0.0 || y < 0.0) {
+                if !inherited && (x < 0.0 || y < 0.0) {
                     return Err(Rich::custom(extra.span(), "Relative placement distance cannot be negative."));
                 }
                 Ok(Coord::Aside {
@@ -376,6 +378,7 @@ fn grammar<'src>(
                     anchor,
                     dir,
                     dist,
+                    inherited,
                 })
             })
             .boxed();
@@ -396,15 +399,18 @@ fn grammar<'src>(
                         .ignore_then(number.clone())
                         .map(|y| (false, y))),
             )
-            .map(|(x, (polar, y))| {
-                if polar {
+            .try_map_with(|(x, (polar, y)), extra| {
+                if polar && y < 0.0 {
+                    return Err(Rich::custom(extra.span(), "Polar radius cannot be negative."));
+                }
+                Ok(if polar {
                     Coord::Polar {
                         angle: x as f32,
                         radius: y as f32,
                     }
                 } else {
                     Coord::Abs(x as f32, y as f32)
-                }
+                })
             });
         let turn = just("turn")
             .padded_by(space)
@@ -475,11 +481,11 @@ fn grammar<'src>(
                 });
         let across = just("-|")
             .padded_by(space)
-            .ignore_then(choice((atom.clone(), nested.clone())))
+            .ignore_then(atom.clone())
             .map(Op::Across);
         let down = just("|-")
             .padded_by(space)
-            .ignore_then(choice((atom.clone(), nested.clone())))
+            .ignore_then(atom.clone())
             .map(Op::Down);
         let foot = just('!')
             .padded_by(space)
@@ -1959,7 +1965,7 @@ fn grammar<'src>(
             statement_guard("text").ignore_then(statement_word("text").to(true)),
             statement_guard("math").ignore_then(statement_word("math").to(false)),
         ))
-            .then(coord.clone())
+            .then(coord_or_relative.clone())
             .then(text_parts)
             .then_ignore(just(';').padded_by(space))
             .try_map_with(|((is_text, at), parts), extra| {
@@ -2065,6 +2071,7 @@ fn grammar<'src>(
             .ignore_then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just('{').padded_by(space))
             .then(statement.clone().repeated().collect::<Vec<_>>())
+            .then_ignore(just(';').padded_by(space).repeated())
             .then_ignore(just('}').padded_by(space))
             .then_ignore(just(';').padded_by(space).repeated())
             .map_with(|(keys, nested), extra| {
@@ -2083,10 +2090,18 @@ fn grammar<'src>(
         let paths_stmt = statement_word("paths")
             .ignore_then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just('{').padded_by(space))
-            .then(statement.clone().repeated().at_least(1).collect::<Vec<_>>())
+            .then(statement.clone().repeated().collect::<Vec<_>>())
+            .then_ignore(just(';').padded_by(space).repeated())
             .then_ignore(just('}').padded_by(space))
             .then_ignore(just(';').padded_by(space).repeated())
-            .map_with(|(keys, nested), extra| {
+            .try_map_with(|(keys, nested), extra| {
+                let body: Vec<Stmt> = nested.into_iter().flatten().collect();
+                if body.is_empty() {
+                    return Err(Rich::custom(
+                        extra.span(),
+                        "`paths` requires at least one path inside its braces.",
+                    ));
+                }
                 let byte = extra.span().start;
                 let line = source
                     .get(..byte)
@@ -2095,8 +2110,7 @@ fn grammar<'src>(
                     .filter(|ch| *ch == '\n')
                     .count() as u32
                     + 1;
-                let body = nested.into_iter().flatten().collect();
-                vec![Stmt::Paths { body, keys, line }]
+                Ok(vec![Stmt::Paths { body, keys, line }])
             })
             .boxed();
         let edges_stmt = statement_word("edges")
@@ -2215,7 +2229,7 @@ fn grammar<'src>(
                 Ok(expanded)
             })
             .boxed();
-        choice((
+        let one_statement = choice((
             statement_guard("line").ignore_then(line_stmt),
             statement_guard("rect").ignore_then(rect_stmt),
             statement_guard("circle").ignore_then(circle_stmt),
@@ -2255,7 +2269,16 @@ fn grammar<'src>(
             just(';').ignored(),
             Vec::<Stmt>::new,
         ))
-        .boxed()
+        .boxed();
+
+        // An empty statement is just a stray `;`, as in the legacy parser:
+        // skip any number before the next statement. Trailing ones at the end
+        // of a file or block are consumed by the callers' list ends.
+        just(';')
+            .padded_by(space)
+            .repeated()
+            .ignore_then(one_statement)
+            .boxed()
     });
 
     space
@@ -2265,6 +2288,7 @@ fn grammar<'src>(
                 .collect::<Vec<_>>()
                 .map(|nested| nested.into_iter().flatten().collect::<Vec<_>>()),
         )
+        .then_ignore(just(';').padded_by(space).repeated())
         .then_ignore(space)
         .then_ignore(end())
         .map(|mut statements| {
@@ -2298,10 +2322,12 @@ fn resolve_spacing(statements: &mut [Stmt], spacing: Walk) -> Walk {
     for statement in statements {
         match statement {
             Stmt::Spacing { walk, .. } => spacing = *walk,
-            Stmt::Group { body, .. } => {
+            Stmt::Group { keys, body, .. } => {
+                resolve_keys(keys, spacing);
                 resolve_spacing(body, spacing);
             }
-            Stmt::Paths { body, .. } => {
+            Stmt::Paths { keys, body, .. } => {
+                resolve_keys(keys, spacing);
                 spacing = resolve_spacing(body, spacing);
             }
             statement => resolve_stmt_coords(statement, spacing),
@@ -2352,16 +2378,89 @@ fn resolve_stmt_coords(statement: &mut Stmt, spacing: Walk) {
             resolve_coord(a, spacing);
             resolve_coord(b, spacing);
         }
-        Stmt::Group { .. } | Stmt::Paths { .. } | Stmt::Spacing { .. } => {}
-        _ => {}
+        Stmt::Arc { center: None, .. }
+        | Stmt::Group { .. }
+        | Stmt::Paths { .. }
+        | Stmt::Spacing { .. }
+        | Stmt::Style { .. }
+        | Stmt::Layer { .. }
+        | Stmt::Trim { .. }
+        | Stmt::Clip { .. } => {}
+    }
+    if let Some(keys) = stmt_keys_mut(statement) {
+        resolve_keys(keys, spacing);
+    }
+}
+
+/// The key list every statement with options carries, for the spacing pass.
+fn stmt_keys_mut(statement: &mut Stmt) -> Option<&mut Vec<Key>> {
+    match statement {
+        Stmt::Line { keys, .. }
+        | Stmt::Curve { keys, .. }
+        | Stmt::Spline { keys, .. }
+        | Stmt::Bend { keys, .. }
+        | Stmt::Parabola { keys, .. }
+        | Stmt::Row { keys, .. }
+        | Stmt::Brace { keys, .. }
+        | Stmt::Arc { keys, .. }
+        | Stmt::Wedge { keys, .. }
+        | Stmt::Rect { keys, .. }
+        | Stmt::Ellipse { keys, .. }
+        | Stmt::Grid { keys, .. }
+        | Stmt::Circle { keys, .. }
+        | Stmt::Text { keys, .. }
+        | Stmt::Math { keys, .. }
+        | Stmt::Point { keys, .. }
+        | Stmt::Tree { keys, .. }
+        | Stmt::Group { keys, .. }
+        | Stmt::Style { keys, .. }
+        | Stmt::Paths { keys, .. } => Some(keys),
+        Stmt::Meet { .. }
+        | Stmt::Layer { .. }
+        | Stmt::Spacing { .. }
+        | Stmt::Bbox { .. }
+        | Stmt::Trim { .. }
+        | Stmt::Clip { .. } => None,
+    }
+}
+
+fn resolve_keys(keys: &mut [Key], spacing: Walk) {
+    for key in keys {
+        if let Some(value) = &mut key.value {
+            resolve_value(value, spacing);
+        }
+    }
+}
+
+fn resolve_value(value: &mut Value, spacing: Walk) {
+    match value {
+        Value::Coord(coord) => resolve_coord(coord, spacing),
+        Value::Range(a, b) | Value::Beside(a, b) => {
+            resolve_value(a, spacing);
+            resolve_value(b, spacing);
+        }
+        Value::Opts(keys, value) => {
+            resolve_keys(keys, spacing);
+            resolve_value(value, spacing);
+        }
+        Value::Keys(keys) => resolve_keys(keys, spacing),
+        Value::Num(_)
+        | Value::Ident(_)
+        | Value::Str(_)
+        | Value::Pair(_, _)
+        | Value::List(_)
+        | Value::Color(_) => {}
     }
 }
 
 fn resolve_coord(coord: &mut Coord, spacing: Walk) {
     match coord {
-        Coord::Aside { dist, .. } => {
-            if matches!(*dist, Walk::Along(distance) if distance == -1.0) {
+        Coord::Aside {
+            dist, inherited, ..
+        } => {
+            if *inherited {
                 *dist = spacing;
+                *inherited = false;
             }
         }
         Coord::Derived { base, ops } => {

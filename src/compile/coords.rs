@@ -973,6 +973,7 @@ impl Compiler {
                 anchor,
                 dir,
                 dist,
+                ..
             } => {
                 let edge =
                     xf.unapply(self.aside_edge(base, anchor.as_deref(), *dir, xf)?);
@@ -1500,6 +1501,7 @@ impl Compiler {
                 anchor,
                 dir,
                 dist,
+                ..
             } => {
                 let start = match anchor {
                     // `anchor_at` says what is wrong with a written anchor — no

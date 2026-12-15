@@ -595,6 +595,26 @@ fn fenced_examples(markdown: &str, language: &str) -> Vec<String> {
     examples
 }
 
+#[test]
+fn empty_statements_are_ignored_like_the_reference_parser() {
+    for source in [
+        ";",
+        ";;\n",
+        "line (0, 0) (10, 10);;",
+        ";\nline (0, 0) (10, 10);\n;",
+        "group { ; rect (0, 0) (10, 10); ; }",
+        "paths { ; rect (0, 0) (10, 10); ; }",
+        "spacing 20;; point (0, 0) name=a;",
+    ] {
+        assert_eq!(
+            helixlang::parse_next::parse_subset(source),
+            helixlang::parse::parse(source),
+            "{source}"
+        );
+        compile(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
+    }
+}
+
 fn assert_parser_matches_reference(source: &str, vars: &Vars) {
     let (expanded, _) = helixlang::vars::substitute_lets(source, vars)
         .unwrap_or_else(|errors| panic!("source expansion failed: {errors:?}"));

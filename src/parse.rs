@@ -136,8 +136,12 @@ pub enum Coord {
         anchor: Option<String>,
         /// Which way, as `(±1, ±1)`.
         dir: (i8, i8),
-        /// How far past that start point.
+        /// How far past that start point. Before `resolve_spacing` fills an
+        /// unwritten distance from the active `spacing`, `inherited` marks it.
         dist: Walk,
+        /// True while `dist` still stands for an unwritten distance waiting
+        /// for the `spacing` in force; the parser clears it after filling.
+        inherited: bool,
     },
     /// `(o -| p)`, `(o + (0, 6))`, `(a ! 0.5 ! b)`: a coordinate computed from
     /// others. The operators read left to right, and each one sees the result so
@@ -2272,6 +2276,7 @@ impl Parser {
                             anchor,
                             dir,
                             dist,
+                            inherited: false,
                         },
                         AtomKind::Name,
                     ));

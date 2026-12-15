@@ -370,6 +370,15 @@ fn a_turn_uses_the_path_before_teeth_arrow_cuts_and_shadows() {
 }
 
 #[test]
+fn a_turn_refuses_a_negative_radius_like_any_polar() {
+    let message = err("line (0, 0) (100, 0);\nline (turn 0: -20) (0, 100);");
+    assert!(
+        message.contains("Polar radius cannot be negative"),
+        "{message}"
+    );
+}
+
+#[test]
 fn implicit_arc_centers_match_explicit_centers_in_transformed_groups() {
     for scale in [2, -2] {
         let implicit = ok(&format!(

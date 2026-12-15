@@ -225,8 +225,13 @@ fn a_name_would_have_to_walk_two_runs() {
 
 #[test]
 fn an_empty_block_is_refused() {
-    let msg = err("paths { };");
-    assert!(msg.contains("Invalid syntax here"), "{msg}");
+    for source in ["paths { };", "paths { ; }"] {
+        let msg = err(source);
+        assert!(
+            msg.contains("`paths` requires at least one path inside its braces"),
+            "{source}: {msg}"
+        );
+    }
 }
 
 #[test]
