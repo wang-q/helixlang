@@ -858,6 +858,7 @@ kbd {
 }
 
 .card:hover { border-color: var(--line-2); }
+.card.source-linked:hover { border-color: var(--line); }
 
 .card.target {
   border-color: var(--accent-line);
