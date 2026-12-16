@@ -11,22 +11,22 @@
 
 | 消息（片段） | 出处 | 为什么 | 怎么改 |
 | --- | --- | --- | --- |
-| `` Statement is missing a `;` `` | `src/parse_next.rs` | 语句没收尾 | 普通语句和块内各条语句以 `;` 结尾；`group` / `row` / `each` 的右花括号后不要求分号 |
-| `` Unknown statement `node` `` | `src/parse_next.rs` | 拼错，或写了 TikZ 的命令（`\draw`、`\node`、`\foreach`）这里没有 | 对着 `references/syntax.md` §3 的 27 条查；TikZ 的名字一个都不通用 |
+| `` Statement is missing a `;` `` | `src/parse.rs` | 语句没收尾 | 普通语句和块内各条语句以 `;` 结尾；`group` / `row` / `each` 的右花括号后不要求分号 |
+| `` Unknown statement `node` `` | `src/parse.rs` | 拼错，或写了 TikZ 的命令（`\draw`、`\node`、`\foreach`）这里没有 | 对着 `references/syntax.md` §3 的 27 条查；TikZ 的名字一个都不通用 |
 | `` Unknown key `widthq` (did you mean `width`?) `` | §6 的例子 | 键名拼错（编辑距离 ≤2 才给提示） | 查 `references/keys.md` |
-| `` Unknown character `%` `` + `` Statement is missing a `;` `` | `src/parse_next.rs` | 注释写成了 `%` | 注释统一 `//` |
+| `` Unknown character `%` `` + `` Statement is missing a `;` `` | `src/parse.rs` | 注释写成了 `%` | 注释统一 `//` |
 | `` A color is written `#rrggbb` or `#rrggbbaa` `` + `` Statement is missing a `;` `` | 实测 | 注释写成了 `#`（`#` 只给颜色） | 注释统一 `//` |
-| `` `r` is a coordinate option key; write `r=…` `` | `src/parse_next.rs` | 把样式键塞进了坐标括号里 | 键写在坐标**后面**，不在 `( … )` 里 |
+| `` `r` is a coordinate option key; write `r=…` `` | `src/parse.rs` | 把样式键塞进了坐标括号里 | 键写在坐标**后面**，不在 `( … )` 里 |
 | ``Unknown character `*` `` + ``A coordinate is written `(x, y)`; the two numbers need a comma between them`` | 实测 `(2*$n, 0)` | 在坐标里写了算式 | 每个分量单独包：`($( 2 * $n ), 0)` |
-| `` `+` must be followed by a pair of numbers, written `(0, 6)` `` | `src/parse_next.rs` | 平移 `+` 右边不是一对括起来的字面数（`a + 10`） | `(a + (10, 0))`；变量可写 `(a + ($dx, 0))`，算式先用 `$( … )` 折成数 |
-| `` `-\|` must be followed by a coordinate, such as `p` or `10, 20` ``（`\|-`、`!t!` 同形） | `src/parse_next.rs` | 算子右边不是一个坐标原子 | 写名字或一对数，不带自己的括号：`(o -\| p)`、`(a -\| 10, 20)` |
-| `` Options before a coordinate accept only `shift=` / `xshift=` / `yshift=`, not `x=` `` | `src/parse_next.rs` | 方括号里写了别的东西 | `([shift=(10, 0)] 1, 1)` |
-| `` A direction takes no `t`: `(name.direction)` is already a point `` | `src/parse_next.rs` | 把锚点当路径用 `(c.north, 0.5)` | 路径参数只给**路径**名；锚点直接就是点 |
-| `` `!3mm!` uses an unknown unit. `!…!` has only two forms: a fraction `!0.5!`, or a length `!1cm!` (1cm = 60px) `` | `src/parse_next.rs` | `!…!` 只认比例或 `…cm` | TikZ 的单位换成数：1mm = 6 |
-| `… is missing its closing delimiter`（如 `{what} is missing its closing delimiter`；`{ … }`、`( … )`） | `src/parse_next.rs` | 括号/引号不配对（字符串里的 `\n` 不算换行） | 数一数括号；`each` 的块最容易漏 `}` |
-| `` `line` needs at least two coordinates; here there is only 1 `` | `src/parse_next.rs` | 只写了一个点 | 两个点起步；或用 `turn` 那种从上一笔接着走 |
-| `` `edges` needs at least one arm: write `(end) keys…;` inside the block `` | `src/parse_next.rs` | 块里没有任何边 | 至少写一个终点和它的键 |
-| `` `row`'s `{ }` accepts only "…" and math "…", separated by `;` `` | `src/parse_next.rs` | 在 `row` 块里写了别的语句 | 只放字符串段与 `math "…"` |
+| `` `+` must be followed by a pair of numbers, written `(0, 6)` `` | `src/parse.rs` | 平移 `+` 右边不是一对括起来的字面数（`a + 10`） | `(a + (10, 0))`；变量可写 `(a + ($dx, 0))`，算式先用 `$( … )` 折成数 |
+| `` `-\|` must be followed by a coordinate, such as `p` or `10, 20` ``（`\|-`、`!t!` 同形） | `src/parse.rs` | 算子右边不是一个坐标原子 | 写名字或一对数，不带自己的括号：`(o -\| p)`、`(a -\| 10, 20)` |
+| `` Options before a coordinate accept only `shift=` / `xshift=` / `yshift=`, not `x=` `` | `src/parse.rs` | 方括号里写了别的东西 | `([shift=(10, 0)] 1, 1)` |
+| `` A direction takes no `t`: `(name.direction)` is already a point `` | `src/parse.rs` | 把锚点当路径用 `(c.north, 0.5)` | 路径参数只给**路径**名；锚点直接就是点 |
+| `` `!3mm!` uses an unknown unit. `!…!` has only two forms: a fraction `!0.5!`, or a length `!1cm!` (1cm = 60px) `` | `src/parse.rs` | `!…!` 只认比例或 `…cm` | TikZ 的单位换成数：1mm = 6 |
+| `… is missing its closing delimiter`（如 `{what} is missing its closing delimiter`；`{ … }`、`( … )`） | `src/parse.rs` | 括号/引号不配对（字符串里的 `\n` 不算换行） | 数一数括号；`each` 的块最容易漏 `}` |
+| `` `line` needs at least two coordinates; here there is only 1 `` | `src/parse.rs` | 只写了一个点 | 两个点起步；或用 `turn` 那种从上一笔接着走 |
+| `` `edges` needs at least one arm: write `(end) keys…;` inside the block `` | `src/parse.rs` | 块里没有任何边 | 至少写一个终点和它的键 |
+| `` `row`'s `{ }` accepts only "…" and math "…", separated by `;` `` | `src/parse.rs` | 在 `row` 块里写了别的语句 | 只放字符串段与 `math "…"` |
 | `` `$i` is the copy number, not a record `` | `src/vars.rs` | `$i` 是复制编号，是一个数而不是一条记录 | 要取行里的字段写 `$行变量:字段`；`each` 里的行位标当成一个值写进那组：`each $name, $y in ("A", 250), ("B", 194) { … }` |
 | `Layer numbers must increase by one: currently on layer 0, cannot jump to layer 2` | `src/compile`（`layer` 连续性） | `layer 2;` 之前没有 `layer 1;` | 层号从 0 逐个加上去；把内容按"墨 / 字"重排成 0、1 两摞最省事 |
 | `Layer 1 has no items` | `src/compile/mod.rs` | 新层开出后没有画图元就结束文件，或后面只有命名点等不画东西的语句 | 给这一层加图元，或删掉多余的 `layer` |
@@ -41,7 +41,7 @@
 | `has no face` | `src/compile/style.rs` | 同一批语句上写了 `fill=`、`pattern=`、`shadeangle=` | 同上；要给字垫色用 `bg=` |
 | `` `tree` branches are open segments and have no face to fill `` | `src/compile/shapes.rs` | 树枝是开路径，不接受面填充、图案或绕数规则 | 删除 `fill=`、`pattern=`、`patterncolor=`、`shading=`、`shadeangle=`、`fillrule=` |
 | `` `trim` removes the whole figure `` | `src/compile/mod.rs` | 左沿在右沿右边，或与右沿重合 | 让 `left < right`，保留正宽的纸张 |
-| `` Text and math labels do not accept `opacity=`; put transparency on the color value. `` | `src/parse_next.rs` | 字没有 `opacity=` 这个键 | 把 alpha 挂到颜色名上 |
+| `` Text and math labels do not accept `opacity=`; put transparency on the color value. `` | `src/parse.rs` | 字没有 `opacity=` 这个键 | 把 alpha 挂到颜色名上 |
 | `` No color named `lime` `` | `src/tips.rs` | 颜色名拼错（提示里会给最近的名字） | 对着 `references/palette.md` 的 28 个名字用 |
 | `has no path`（`tips=` 一类） | §2.5 的表 | 在字上写了只属于路径的键 | 删掉，或换一条真的路径语句 |
 

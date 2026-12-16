@@ -24,7 +24,7 @@ fn parses_every_skill_template() {
                 panic!("{} failed during expansion: {errors:?}", path.display())
             });
 
-        helixlang::parse_next::parse_subset(&expanded).unwrap_or_else(|errors| {
+        helixlang::parse::parse_subset(&expanded).unwrap_or_else(|errors| {
             panic!("{} failed to parse: {errors:?}", path.display())
         });
         compile(&source).unwrap_or_else(|errors| {
@@ -54,7 +54,7 @@ fn parses_every_figure_and_tutorial_source() {
                 panic!("{} failed during expansion: {errors:?}", path.display())
             });
 
-        helixlang::parse_next::parse_subset(&expanded).unwrap_or_else(|errors| {
+        helixlang::parse::parse_subset(&expanded).unwrap_or_else(|errors| {
             panic!("{} failed to parse: {errors:?}", path.display())
         });
         compile_with(&source, &vars).unwrap_or_else(|errors| {
@@ -133,7 +133,7 @@ fn parses_grammar_manual_examples() {
         };
         expanded += 1;
 
-        if helixlang::parse_next::parse_subset(&expanded_source).is_ok() {
+        if helixlang::parse::parse_subset(&expanded_source).is_ok() {
             parsed += 1;
         } else if compile(source).is_ok() {
             panic!(
@@ -183,7 +183,7 @@ fn parses_documented_geometry_alternatives() {
         "line (0, 0);",
     ] {
         assert!(
-            helixlang::parse_next::parse_subset(source).is_err(),
+            helixlang::parse::parse_subset(source).is_err(),
             "parser accepted invalid path steps: {source}"
         );
     }
@@ -209,7 +209,7 @@ fn parses_documented_geometry_alternatives() {
 }
 
 #[test]
-fn parse_next_matches_key_precedence_and_annotation_options() {
+fn parse_matches_key_precedence_and_annotation_options() {
     for key in [
         "angle",
         "out",
@@ -340,7 +340,7 @@ fn parse_next_matches_key_precedence_and_annotation_options() {
         svg::to_svg(&compile(pin_anchor_first).unwrap())
     );
 
-    assert!(helixlang::parse_next::parse_subset("circle (0,0) r=bad r=20;").is_err());
+    assert!(helixlang::parse::parse_subset("circle (0,0) r=bad r=20;").is_err());
     assert!(
         compile("circle (0,0) r=bad r=20;").is_err(),
         "a later valid key must not hide an invalid first value"
@@ -358,7 +358,7 @@ fn parse_next_matches_key_precedence_and_annotation_options() {
         "meet (a) (b) take=north take=above name=p;",
     ] {
         assert!(
-            helixlang::parse_next::parse_subset(source).is_err(),
+            helixlang::parse::parse_subset(source).is_err(),
             "parser accepted invalid first key: {source}"
         );
     }
@@ -508,7 +508,7 @@ fn column_mapping_survives_neighboring_statements() {
 #[test]
 fn multibyte_syntax_errors_use_character_columns() {
     let source = "text (0,0) \"中文\";\n: rect (0,0) (10,10);";
-    let parsed = helixlang::parse_next::parse_subset(source).unwrap_err();
+    let parsed = helixlang::parse::parse_subset(source).unwrap_err();
     assert_eq!((parsed[0].line, parsed[0].col), (2, 1));
 }
 
@@ -519,7 +519,7 @@ fn recovers_after_malformed_blocks() {
         "paths { line (0,0) (1,1); } } rect (2,2) (3,3);",
         "edges (0,0) { (1,1); } } rect (2,2) (3,3);",
     ] {
-        let parsed = helixlang::parse_next::parse_subset(source).unwrap_err();
+        let parsed = helixlang::parse::parse_subset(source).unwrap_err();
         assert!(!parsed.is_empty(), "{source}");
     }
 }
@@ -571,7 +571,7 @@ fn empty_statements_are_ignored() {
         "paths { ; rect (0, 0) (10, 10); ; }",
         "spacing 20;; point (0, 0) name=a;",
     ] {
-        helixlang::parse_next::parse_subset(source)
+        helixlang::parse::parse_subset(source)
             .unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
         compile(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     }
@@ -580,7 +580,7 @@ fn empty_statements_are_ignored() {
 fn assert_parses_and_compiles(source: &str, vars: &Vars) {
     let (expanded, _) = helixlang::vars::substitute_lets(source, vars)
         .unwrap_or_else(|errors| panic!("source expansion failed: {errors:?}"));
-    helixlang::parse_next::parse_subset(&expanded).unwrap_or_else(|errors| {
+    helixlang::parse::parse_subset(&expanded).unwrap_or_else(|errors| {
         panic!("expanded AST failed to parse:\n{expanded}\n{errors:?}")
     });
     compile_with(source, vars)

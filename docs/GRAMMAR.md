@@ -3,9 +3,9 @@
 本文说明 `.hxs` 输入如何经过变量展开、语句解析与算式求值，供维护解析器时查阅。
 语法和语义的规范以 [`HELIXLANG.md`](HELIXLANG.md) 为准；这里描述当前实现，不另立一套规则。
 
-主解析器是 `src/parse_next.rs` 的 `parse_subset`，用 Chumsky 文法把展开后的源码读成
+解析器是 `src/parse.rs` 的 `parse_subset`，用 Chumsky 文法把展开后的源码读成
 `src/ast.rs` 里的 `Stmt`。算式语法由 `src/calc_next.rs` 检查，求值与变量查找仍在
-`src/calc.rs`；变量替换与 `each` 展开在 `src/vars.rs`，发生在主解析器之前。
+`src/calc.rs`；变量替换与 `each` 展开在 `src/vars.rs`，发生在解析器之前。
 
 ## 输入经过的阶段
 
@@ -13,13 +13,13 @@
 .hxs 源码
   → vars：绑定变量、展开 let 与 each、记录源行列映射
   → calc_next / calc：检查算式语法并求值
-  → parse_next：语句与块变成 ast::Stmt
+  → parse：语句与块变成 ast::Stmt
   → compile：按语义解释键、名字、坐标和样式
   → IR
 ```
 
-`let`、变量和算式先在 `vars` 中处理，所以主解析器收到的通常已是具体数值与已展开的语句。
-`math "…"` 与 `tree "…"` 的字符串内容分别交给公式排版器和 Newick 解析器，不由主解析器拆开。
+`let`、变量和算式先在 `vars` 中处理，所以解析器收到的通常已是具体数值与已展开的语句。
+`math "…"` 与 `tree "…"` 的字符串内容分别交给公式排版器和 Newick 解析器，不由解析器拆开。
 
 ## 词法与语句
 
@@ -94,10 +94,10 @@ coord-op    := across | down | advance-step | non-advance-step | interpolation
 多字节字符、多行替换值和循环后的语句；同一行里列宽变化的展开语句与普通语句前后相接时
 也映回原文。
 
-## 对照与测试
+## 测试
 
-生产入口 `compile` 只走 `parse_next`，没有第二套解析器。`tests/parse_next.rs` 在
+生产入口 `compile` 只走 `parse`，没有第二套解析器。`tests/parse.rs` 在
 `figures/`、教程、skill 模板、主题页代码块和 `HELIXLANG.md` 的 `hxs` 示例上检查展开后的源码
-能被解析并编译，并覆盖诊断列映射、重复键首项规则与错误恢复位置。`src/parse_next.rs` 的单元
+能被解析并编译，并覆盖诊断列映射、重复键首项规则与错误恢复位置。`src/parse.rs` 的单元
 测试覆盖各语句分支、坐标链、键值边界与恢复行为；`src/calc_next.rs` 与 `tests/calc.rs` 覆盖
 算式语法。

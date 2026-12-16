@@ -17,7 +17,7 @@ pub mod ir;
 pub mod math;
 pub mod newick;
 pub mod palette;
-pub mod parse_next;
+pub mod parse;
 pub mod pdf;
 pub mod runs;
 pub mod shape;

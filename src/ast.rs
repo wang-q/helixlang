@@ -1,6 +1,6 @@
 //! Statement AST and shared helpers for the figure DSL.
 //!
-//! The Chumsky grammar in `parse_next.rs` builds these types and the compiler
+//! The Chumsky grammar in `parse.rs` builds these types and the compiler
 //! consumes them. Shared value printing and spelling suggestions live here too.
 //! See `docs/HELIXLANG.md` §2.
 

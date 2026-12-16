@@ -4,7 +4,7 @@
 
 ### Improvements
 - **Chumsky-based statement parser**: the default compiler path now parses
-  expanded source with the grammar in `parse_next`, building the same statement
+  expanded source with the grammar in `parse`, building the same statement
   AST as before. Parse diagnostics are in English and keep source line and
   column positions through variable and `each` expansion; arithmetic syntax is
   checked by `calc_next` before evaluation.

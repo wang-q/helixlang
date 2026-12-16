@@ -59,7 +59,7 @@ pub fn compile_with_font(
 ) -> Result<Figure, Vec<Diag>> {
     let (src, lets, map, columns) =
         crate::vars::substitute_lets_mapped_columns(src, vars, font)?;
-    let stmts = crate::parse_next::parse_subset(&src)
+    let stmts = crate::parse::parse_subset(&src)
         .map_err(|diags| remap(diags, &map, &columns))?;
     compile_stmts(&src, lets, map, columns, stmts, font)
 }
