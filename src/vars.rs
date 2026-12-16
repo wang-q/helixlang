@@ -2605,11 +2605,9 @@ fn render_mapped(
         };
         match vars.get(&name) {
             Some(value) => {
-                // A bracket picks the row first; `:field` then reads it like
-                // any other record.
-                let value = match select.as_deref() {
+                let picked = match select.as_deref() {
                     Some(key) => match named_row(value, key) {
-                        Ok(row) => row,
+                        Ok(row) => Some(row),
                         Err(why) => {
                             diags.push(Diag {
                                 line: start.0,
@@ -2619,11 +2617,10 @@ fn render_mapped(
                             continue;
                         }
                     },
-                    None => value.clone(),
-                };
-                let picked = match row {
-                    Some(i) => value.item(i),
-                    None => Some(value),
+                    None => match row {
+                        Some(i) => value.item(i),
+                        None => Some(value.clone()),
+                    },
                 };
                 match picked {
                     Some(value) => match field_of(value, field).and_then(|value| {

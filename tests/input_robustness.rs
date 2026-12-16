@@ -1,7 +1,7 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::{fs, path::Path};
 
-use helixlang::{Vars, compile_with, table};
+use helixlang::{Var, Vars, compile_with, record, table};
 
 const SEEDS: &[&str] = &[
     "rect (0,0) (80,40) fill=paper; line (0,0) (80,40) stroke=accent;",
@@ -169,6 +169,17 @@ fn large_polyline_compiles_every_vertex() {
         panic!("straight polyline should remain a line");
     };
     assert_eq!(pts.len(), 4096);
+}
+
+#[test]
+fn large_record_run_compiles_every_row() {
+    let rows = (0..4096)
+        .map(|x| record([("x", Var::Num(f64::from(x)))]))
+        .collect();
+    let vars = Vars::from([(String::from("items"), Var::Records(rows))]);
+    let figure = compile_with("circle ($items:x,0) r=1;", &vars)
+        .expect("large record run should compile");
+    assert_eq!(figure.items.len(), 4096);
 }
 
 fn check_table_and_compile(text: &str) {
