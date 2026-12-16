@@ -1,5 +1,5 @@
 # 交接
 
-路线图中的在线资源调查、接口兼容审计和基础生态配方已完成。Firefox 161 的 worker/DOM 测量见 `docs/ROADMAP.md`；兼容边界见 `docs/COMPATIBILITY.md`；Pandoc、Quarto 与 GitHub Actions 配方见 `docs/INTEGRATIONS.md`。已用本地 CLI 和 Pandoc 验证批量 SVG、TSV 数据与 HTML 链接。
+发布流程审计已完成。`release.toml` 会在 `cargo release` 时更新 README 与 changelog 版本，并生成下一轮 Unreleased 标题；发布 workflow 现会在构建前核对 tag、`Cargo.toml`、两份 README 和 `CHANGELOG.md` 的版本一致。
 
-当前没有待处理的路线图实现项。Quarto 示例尚未在本机运行（环境未安装 Quarto）；后续工作从明确的调用方需求、低性能设备实测或发布反馈中选取。
+在线资源调查、接口兼容审计和基础生态配方也已完成，细节分别见 `docs/ROADMAP.md`、`docs/COMPATIBILITY.md` 与 `docs/INTEGRATIONS.md`。发布动作由维护者执行；后续研发从具体调用需求、设备实测或发布反馈中选取。
