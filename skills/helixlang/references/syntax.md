@@ -108,8 +108,9 @@
 - `each $x, $t in (…), (…), … { … }`：文件里写死的一列值，**一轮展开**，可嵌任意语句，
   变量只在块里有效；要单独成句、不能嵌套、不能放进 `group`（§2.10.2）。
 - `hxs fig.hxs --data t.tsv` 把表读进 `$t`（表名 = 文件 stem），字段 `$t:col`（§2.9.4）。
-  **只有原生 `hxs` 能这么做**：skill 自带的 wasm 编译入口不传变量，`render.mjs --data` 直接拒绝。
-  用 wasm 出图时，数据写进文件里：`each $name, $v in ("A", 3), ("B", 5) { … }` 或 `let`。
+  skill 的 `render.mjs --data t.tsv` 做同一件事，出图逐字节一致；点、折线、词这类变量桶用
+  导入接口 `loadCompiler().compile(src, data)`，`data` 是 `{"tables":…,"vars":…}`，
+  形状见 `docs/gallery/README.md`。命令行传不了时，把数据写进文件（`each` 或 `let`）。
 
 ## 7 次序与纸
 

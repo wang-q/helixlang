@@ -1782,6 +1782,36 @@ rect (ink.south_west) (ink.north_east) width=3 stroke=warm;
 叠加的内层窗口也不改这个框。窗口几何进入 `ink`，即使窗口本身不画出来。组内的读取规则见上面的
 「裁掉溢出的部分」。
 
+## 路径上的记号
+
+一条路径的中间可以挂形状，`mark=` 写一次挂一个，按写下的次序叠在路径上。位置是 `0..=1` 的
+弧长比例、带 `%` 的百分数，或带 `px` 的绝对距离；形状名后面的方括号里写它自己的选项。这张卡
+在一条直线上放一个圆、一道短杠与一支 `Stealth`，`Stealth` 在末端用 `shorten=end` 把路径裁到
+它的底边；下面那条 `bend` 的中点挂一个反向的三角，尖朝着来处。
+
+```hxs
+line (0, 0) (90, 0) stroke=text_secondary width=2
+  mark="0.25:Circle[fill=accent,stroke=text,line=1.5]"
+  mark="0.5:Bar[width=14]"
+  mark="1:Stealth[length=14,width=10,anchor=tip,shorten=end]";
+bend (0, 40) (90, 40) angle=35 stroke=text width=2
+  mark="0.5:Triangle[length=12,width=9,anchor=tip,reversed]";
+```
+
+<!-- fig marks -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -59.66 92 67.66" width="92" height="67.65747">
+<path d="M 0 -0 L 76 -0" fill="none" stroke="#b8c4db" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 26.5 -0 C 26.5 -2.21, 24.71 -4, 22.5 -4 C 20.29 -4, 18.5 -2.21, 18.5 -0 C 18.5 2.21, 20.29 4, 22.5 4 C 24.71 4, 26.5 2.21, 26.5 -0 Z" fill="#73d9ff" stroke="#f2f7ff" stroke-width="1.5" stroke-miterlimit="10"/>
+<path d="M 45 7 L 45 -7" fill="none" stroke="#b8c4db" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 90 -0 L 76 -5 L 80.55 -0 L 76 5 Z" fill="#b8c4db"/>
+<path d="M 0 -40 C 28.86 -60.21, 61.14 -60.21, 90 -40" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 45 -55.16 L 57 -50.66 L 57 -59.66 Z" fill="#f2f7ff"/>
+</svg>
+<!-- /fig -->
+
+记号展开成普通图元，画在宿主路径之上，边界跟着它们的轮廓走。`arrow=` 与 `tips=` 仍是两端的
+尖，走自己的那条路；`mark=` 只管路径中间与任意位置的记号。完整键表见 §2.3「路径上的记号」。
+
 ## 没有的
 
 手册这两章还有几项，这里不实现：

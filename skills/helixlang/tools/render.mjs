@@ -7,14 +7,13 @@
  *   $ node <skill>/tools/render.mjs fig.hxs                 # writes fig.svg
  *   $ node <skill>/tools/render.mjs fig.hxs -o out/fig.svg
  *   $ node <skill>/tools/render.mjs a.hxs b.hxs             # a.svg, b.svg
+ *   $ node <skill>/tools/render.mjs fig.hxs --data t.tsv     # reads t.tsv as $t
  *   $ node <skill>/tools/render.mjs fig.hxs --json          # {file, ok, svg, w, h, diagnostics}
  *
- * Also importable: `loadCompiler()` returns `{ path, compile(src) → {ok, svg,
- * w, h, diagnostics} }`; `selftest.mjs`, `shot.mjs` and
- * `maintain/verify_golden.mjs` drive the same module.
- *
- * The wasm entry point passes no variables to the compiler, so `hxs --data`
- * (a TSV read as `$t`) has no equivalent here; that needs the native `hxs`.
+ * Also importable: `loadCompiler()` returns `{ path, compile(src, data) → {ok,
+ * svg, w, h, diagnostics} }`; `data` is a JSON string or object
+ * (`{"tables":{"name":"tsv…"},"vars":{…}}`) and is optional. `selftest.mjs`,
+ * `shot.mjs` and `maintain/verify_golden.mjs` drive the same module.
  */
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -80,7 +79,7 @@ export async function loadCompiler(wasmPath) {
 
   return {
     path,
-    compile(src) {
+    compile(src, data) {
       const bytes = enc.encode(src);
       // `hxs_alloc(0)` is a null pointer by contract, so an empty file still
       // gets a one-byte buffer and is compiled with length 0.
@@ -88,7 +87,26 @@ export async function loadCompiler(wasmPath) {
       const inPtr = ex.hxs_alloc(cap);
       if (inPtr === 0) throw new Error('wasm 分配失败');
       new Uint8Array(ex.memory.buffer, inPtr, bytes.length).set(bytes);
-      const outPtr = ex.hxs_compile(inPtr, bytes.length);
+
+      let dataBytes = null;
+      let dataPtr = 0;
+      if (data) {
+        const text = typeof data === 'string' ? data : JSON.stringify(data);
+        dataBytes = enc.encode(text);
+        if (dataBytes.length) {
+          dataPtr = ex.hxs_alloc(dataBytes.length);
+          if (dataPtr === 0) {
+            ex.hxs_free(inPtr, cap);
+            throw new Error('wasm 分配失败');
+          }
+          new Uint8Array(ex.memory.buffer, dataPtr, dataBytes.length).set(dataBytes);
+        }
+      }
+
+      const outPtr = dataBytes && dataBytes.length
+        ? ex.hxs_compile_with_data(inPtr, bytes.length, dataPtr, dataBytes.length)
+        : ex.hxs_compile(inPtr, bytes.length);
+      if (dataBytes && dataBytes.length) ex.hxs_free(dataPtr, dataBytes.length);
       ex.hxs_free(inPtr, cap);
       if (outPtr === 0) throw new Error('wasm 编译入口返回空指针');
       const len = new DataView(ex.memory.buffer).getUint32(outPtr, true);
@@ -105,30 +123,42 @@ export function svgPathFor(input) {
 }
 
 const USAGE =
-  '用法：node tools/render.mjs <a.hxs> [b.hxs…] [-o out.svg] [--wasm 路径] [--json]';
+  '用法：node tools/render.mjs <a.hxs> [b.hxs…] [-o out.svg] [--data t.tsv] [--wasm 路径] [--json]';
 
 function parseArgs(argv) {
   const inputs = [];
+  const dataPaths = [];
   let out = null;
   let wasm = null;
   let json = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (['-o', '--out', '--wasm'].includes(a) &&
+    if (['-o', '--out', '--wasm', '--data'].includes(a) &&
         (argv[i + 1] === undefined || argv[i + 1].startsWith('--') || argv[i + 1] === '-o')) {
       fail(`选项 ${a} 缺少参数值`);
     }
     if (a === '-o' || a === '--out') out = argv[++i];
     else if (a === '--wasm') wasm = argv[++i];
+    else if (a === '--data') dataPaths.push(argv[++i]);
     else if (a === '--json') json = true;
-    else if (a === '--data') {
-      fail('wasm 版不支持 --data：编译入口不传变量。要读 TSV 得用原生 `hxs fig.hxs --data t.tsv`。');
-    } else if (a.startsWith('-')) fail(`不认识的选项 ${a}\n${USAGE}`);
+    else if (a.startsWith('-')) fail(`不认识的选项 ${a}\n${USAGE}`);
     else inputs.push(a);
   }
   if (!inputs.length) fail(USAGE);
   if (out && inputs.length > 1) fail('-o 只能配一个输入；多个输入时各自写到同名 .svg 旁边。');
-  return { inputs, out, wasm, json };
+  return { inputs, out, wasm, json, dataPaths };
+}
+
+function dataFromFiles(paths) {
+  if (!paths.length) return null;
+  const tables = {};
+  for (const path of paths) {
+    const name = basename(path).replace(/\.[^.]+$/, '');
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) fail(`数据文件名不能作表名：${path}`);
+    if (Object.prototype.hasOwnProperty.call(tables, name)) fail(`表名重复：${name}`);
+    tables[name] = readFileSync(path, 'utf8');
+  }
+  return { tables };
 }
 
 function fail(msg) {
@@ -137,7 +167,8 @@ function fail(msg) {
 }
 
 async function main() {
-  const { inputs, out, wasm, json } = parseArgs(process.argv.slice(2));
+  const { inputs, out, wasm, json, dataPaths } = parseArgs(process.argv.slice(2));
+  const data = dataFromFiles(dataPaths);
   const sources = new Set(inputs.map((input) => resolve(input)));
   const targets = new Set();
   for (const input of inputs) {
@@ -152,7 +183,7 @@ async function main() {
   for (const input of inputs) {
     let res;
     try {
-      res = compiler.compile(readFileSync(input, 'utf8'));
+      res = compiler.compile(readFileSync(input, 'utf8'), data);
     } catch (e) {
       console.error(`${input}: ${e.code === 'ENOENT' ? '文件不存在' : 'wasm 执行失败：' + e.message}`);
       failed++;

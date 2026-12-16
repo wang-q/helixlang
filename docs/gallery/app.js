@@ -18,7 +18,6 @@
   var rendered = false;
   var traceCache = Object.create(null);
   var traceEnabled = Object.create(null);
-  var TRACE_PILOT_ID = "coordinates-01";
 
   /* ---------- helpers ---------- */
 
@@ -181,7 +180,7 @@
         traceToggle.title = "在线编译器不可用";
         return;
       }
-      window.HelixPlay.compileTraced(card._figure.code).then(function (out) {
+      window.HelixPlay.compileTraced(card._figure.code, card._figure.data || null).then(function (out) {
         if (!out.ok) {
           var messages = out.diagnostics.map(function (diagnostic) {
             return "第 " + diagnostic.line + " 行：" + diagnostic.msg;
@@ -250,15 +249,12 @@
       return '<span class="ln" data-l="' + (i + 1) + '">' + body + "</span>";
     });
     var stmts = fig.stmts.slice(0, 6).join(" · ");
-    var traceControl = fig.id === TRACE_PILOT_ID
-      ? '<button type="button" class="trace-toggle" aria-pressed="false">源码联动</button>'
-      : "";
     return (
       '<article class="card" id="' + esc(fig.id) + '" data-prefix="' + prefix + '">' +
         '<div class="card-h">' +
           '<span class="name">' + esc(fig.label) + "</span>" +
           '<span class="stmts">' + esc(stmts) + "</span>" +
-          traceControl +
+          '<button type="button" class="trace-toggle" aria-pressed="false">源码联动</button>' +
           '<a class="open" href="#play/' + esc(fig.id) + '">编辑器</a>' +
         "</div>" +
         '<div class="split">' +

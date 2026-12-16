@@ -29,6 +29,7 @@ pub mod units;
 pub mod vars;
 
 mod compile;
+mod mark;
 
 pub use ast::{Diag, STATEMENTS};
 pub use compile::{

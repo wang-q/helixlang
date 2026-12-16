@@ -210,7 +210,7 @@ SMask。两张坡的灰度相乘，与 SVG 里 `<g mask>` 套一个自带 alpha 
 
 - 写出前检查页面边界、图元几何、样式参数、颜色通道与公式部件里的数值，都必须通过
   `is_finite`；页面宽高为 0 或负也报错。库调用方直接构造的 IR 同样执行这项检查。
-- 错误是 `String`，中文，与 `compile` 的 `Diag` 分开；CLI 印到 stderr 后退出。
+- 错误是 `String`，英文，与 `compile` 的 `Diag` 分开；CLI 印到 stderr 后退出。
 
 ## 测试
 
@@ -219,7 +219,7 @@ SMask。两张坡的灰度相乘，与 SVG 里 `<g mask>` 套一个自带 alpha 
 - 一条线、一个矩形、一段文字，出 PDF 后以 `%PDF-` 开头；同一 `Figure` 连出两次，字节相同。
 - `figures/tree.hxs` 出的文件里有 `/FontFile2`、`/ToUnicode`、`/Identity-H`；抽取文字用
   PyMuPDF 手工核过，字能选中。
-- Mono 里的汉字、Ui 字体里没有的字，都是中文错误。
+- Mono 里的汉字、Ui 字体里没有的字，都是英文错误。
 - `Fade`、两端 alpha 不同的渐变、`Style.fading` 的文件里有 `/SMask`、`/Luminosity` 与
   `/DeviceGray`；`ball` 有 `/FunctionType 3` 与四条 Type 2（五站四段）；蒙版之后回到无蒙版的
   状态里有 `/SMask /None`。

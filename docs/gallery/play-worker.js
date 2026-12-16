@@ -38,11 +38,35 @@ function compile(job) {
   if (!ptr) throw new Error("Memory allocation failed");
   new Uint8Array(wasm.memory.buffer, ptr, input.length).set(input);
 
+  var dataText = typeof job.data === "string" ? job.data : "";
+  var dataBytes = new TextEncoder().encode(dataText);
+  var dataLength = dataBytes.length;
+  var dataCap = Math.max(dataLength, 1);
+  var dataPtr = 0;
+  if (dataLength > 0) {
+    dataPtr = wasm.hxs_alloc(dataCap);
+    if (!dataPtr) {
+      wasm.hxs_free(ptr, allocationLength);
+      throw new Error("Memory allocation failed");
+    }
+    new Uint8Array(wasm.memory.buffer, dataPtr, dataLength).set(dataBytes);
+  }
+
   var started = performance.now();
-  var result = job.traced
-    ? wasm.hxs_compile_traced(ptr, input.length)
-    : wasm.hxs_compile(ptr, input.length);
+  var result;
+  if (dataLength > 0) {
+    if (job.traced) {
+      result = wasm.hxs_compile_traced_with_data(ptr, input.length, dataPtr, dataLength);
+    } else {
+      result = wasm.hxs_compile_with_data(ptr, input.length, dataPtr, dataLength);
+    }
+  } else {
+    result = job.traced
+      ? wasm.hxs_compile_traced(ptr, input.length)
+      : wasm.hxs_compile(ptr, input.length);
+  }
   var elapsed = performance.now() - started;
+  if (dataLength > 0) wasm.hxs_free(dataPtr, dataCap);
   wasm.hxs_free(ptr, allocationLength);
   if (!result) throw new Error("The compiler returned a null pointer");
 

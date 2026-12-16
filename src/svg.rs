@@ -48,10 +48,11 @@ pub fn to_svg(fig: &Figure) -> String {
     write_svg(fig, None)
 }
 
-/// Writes an SVG with source-line attributes on each top-level IR item.
+/// Writes an SVG with source-line attributes on each IR item.
 ///
-/// `origins` must have one entry per item in `fig`. The ordinary [`to_svg`]
-/// output remains unchanged and carries no source attributes.
+/// `origins` must have one entry per top-level item in `fig`, and each clip
+/// origin must have one child per item inside that clip. The ordinary
+/// [`to_svg`] output remains unchanged and carries no source attributes.
 pub fn to_svg_with_source_map(
     fig: &Figure,
     origins: &[crate::SourceOrigin],
@@ -59,7 +60,26 @@ pub fn to_svg_with_source_map(
     if origins.len() != fig.items.len() {
         return Err("source map length must match the figure item count");
     }
+    if !source_map_matches(&fig.items, origins) {
+        return Err("source map must match the items inside each clip");
+    }
     Ok(write_svg(fig, Some(origins)))
+}
+
+fn source_map_matches(items: &[Item], origins: &[crate::SourceOrigin]) -> bool {
+    items.len() == origins.len()
+        && items.iter().zip(origins).all(|(item, origin)| match item {
+            Item::Clip { items, .. } => source_map_matches(items, &origin.children),
+            _ => origin.children.is_empty(),
+        })
+}
+
+fn write_origin_group(out: &mut String, origin: &crate::SourceOrigin) {
+    out.push_str(&format!("<g data-hxs-line=\"{}\"", origin.line));
+    if let Some(copy) = origin.each_copy {
+        out.push_str(&format!(" data-hxs-each-copy=\"{copy}\""));
+    }
+    out.push_str(">\n");
 }
 
 fn write_svg(fig: &Figure, origins: Option<&[crate::SourceOrigin]>) -> String {
@@ -76,16 +96,12 @@ fn write_svg(fig: &Figure, origins: Option<&[crate::SourceOrigin]>) -> String {
     ));
     for (index, item) in fig.items.iter().enumerate() {
         if let Some(origins) = origins {
-            let origin = origins[index];
-            out.push_str(&format!("<g data-hxs-line=\"{}\"", origin.line));
-            if let Some(copy) = origin.each_copy {
-                out.push_str(&format!(" data-hxs-each-copy=\"{copy}\""));
-            }
-            out.push_str(">\n");
-            write_item(&mut out, item, &fig.font, &mut defs);
+            let origin = &origins[index];
+            write_origin_group(&mut out, origin);
+            write_item(&mut out, item, Some(&origin.children), &fig.font, &mut defs);
             out.push_str("</g>\n");
         } else {
-            write_item(&mut out, item, &fig.font, &mut defs);
+            write_item(&mut out, item, None, &fig.font, &mut defs);
         }
     }
     // Shadings are named where they are used and defined once, above the
@@ -122,17 +138,23 @@ pub fn to_html(fig: &Figure, title: &str) -> String {
 /// fitted to the item's own box — the ink box, which is the path's box grown by
 /// half a line width when something is stroked, exactly the box PGF fits a
 /// fading over (`pgfcoretransparency.code.tex:176-206`).
-fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
+fn write_item(
+    out: &mut String,
+    item: &Item,
+    children: Option<&[crate::SourceOrigin]>,
+    font: &Font,
+    defs: &mut String,
+) {
     let Some(fade) = item.style().and_then(|style| style.fading) else {
-        return write_ink(out, item, font, defs, false);
+        return write_ink(out, item, children, font, defs, false);
     };
     // A shot at the truth: an item with no ink of its own has no box to fit a
     // ramp over, and a mask over nothing is nothing.
     let Some(b) = crate::compile::item_bounds(item, font) else {
-        return write_ink(out, item, font, defs, false);
+        return write_ink(out, item, children, font, defs, false);
     };
     let mut body = String::new();
-    write_ink(&mut body, item, font, defs, false);
+    write_ink(&mut body, item, children, font, defs, false);
     let n = defs.matches("<mask ").count();
     let (mask, gradient) = masked(fade, b, &format!("mask{n}"), &format!("mask{n}g"));
     defs.push_str(&gradient);
@@ -143,6 +165,7 @@ fn write_item(out: &mut String, item: &Item, font: &Font, defs: &mut String) {
 fn write_ink(
     out: &mut String,
     item: &Item,
+    children: Option<&[crate::SourceOrigin]>,
     font: &Font,
     defs: &mut String,
     clipping: bool,
@@ -175,11 +198,18 @@ fn write_ink(
             // A clip reads its child's geometry and ignores its ink, so the
             // region goes out unadorned: a mask has no place inside a
             // `<clipPath>`.
-            write_ink(&mut held, region, font, &mut String::new(), true);
+            write_ink(&mut held, region, None, font, &mut String::new(), true);
             defs.push_str(&format!("<clipPath id=\"clip{n}\">\n{held}</clipPath>\n"));
             out.push_str(&format!("<g clip-path=\"url(#clip{n})\">\n"));
-            for inner in items {
-                write_item(out, inner, font, defs);
+            for (index, inner) in items.iter().enumerate() {
+                match children.and_then(|list| list.get(index)) {
+                    Some(origin) => {
+                        write_origin_group(out, origin);
+                        write_item(out, inner, Some(&origin.children), font, defs);
+                        out.push_str("</g>\n");
+                    }
+                    None => write_item(out, inner, None, font, defs),
+                }
             }
             out.push_str("</g>\n");
         }

@@ -717,6 +717,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `zigzag` | 裸标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 |
 | `arrow` | `start` / `end` / `both` / `none`，或引号里的**箭头样式**（TikZ 那一套：`"-to"`、`"-{Stealth[length=8, open]}"`、`">-Stealth"`，见下「箭头样式」）。启用箭头仅限 `line`（不闭合）/ `curve` / `spline` / `bend` / `parabola` / `brace` / `arc`，其余图元与 `line … close` 都报 "has no endpoints to draw an arrow"。启用箭头的 `arc` 同写 `fill=` 也报错，因为填充边界用弦收口。`arrow=none` 可取消继承的箭头，不触发这两种冲突。尖不挂在描边上：`stroke=none` 时线不画、尖照画，纸里只留尖 | `none` |
 | `tips` | `true` / `proper` / `never` / `false`：这条路径的尖画不画。`proper` 在零长的路径上不画；`stroke=none` 不影响尖的显示；不写即 `true` | `true` |
+| `mark` | 引号里的 `位置:形状[选项…]`（仅 `line` / `curve` / `spline` / `bend` / `parabola` / `arc` / `paths`，可重复写，按次序叠在路径上），见下「路径上的记号」 | 无 |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
 | `join` | `miter` / `round` / `bevel`：拐角怎么连，见下「折角」 | `miter` |
 | `miterlimit` | 数（不小于 1，仅 `join=miter`）：尖最多伸出顶点的倍数，越过就改画 bevel，TikZ 的 `miter limit`；SVG 自己的默认是 4，所以这个数总要写出来 | `10` |
@@ -997,6 +998,19 @@ line (0, 0) (100, 0) arrow="<<<->.";
 
 **不认的**：`foo /.tip` 简写与 `>=`。缺的是另一层名字，不是这一段写法；第 16 章 111 例因此是
 110 / 1（`design/09-chapter-account.md`）。
+
+**路径上的记号。** `mark=` 在路径中间挂一个形状，可以写多次，按写下的次序叠在路径上。值是一段
+引号里的 `位置:形状[选项…]`：位置是 `0..=1` 的弧长比例、带 `%` 的百分数（`50%`）或带 `px` 的
+绝对弧长（`80px`）。首批形状为 `circle`、`square`（`box`）、`diamond`、`bar`（`|`）、
+`triangle`、`stealth`、`kite`、`latex`、`to`（`>`）。默认尺寸以逻辑像素计：`length=` 是沿路径
+方向的长度，`width=` 是横跨路径的宽度，`scale=` 整体缩放，`inset=` 改凹口深度。选项：
+`anchor=tip|base|center`（默认 `center`）说哪个点落在路径上；`reversed` 把形状转向路径的来处，
+`flip` 沿路径轴镜像，`slant=数` 做 `x += slant·y` 的倾斜；`fill=` 与 `stroke=` 收调色板名字
+（可带 `@不透明度`）或 `none`，实心形状默认以宿主路径的描边色填充且不描边，`to` 默认只描边；
+`line=` 是记号自己的线宽；`shorten=start|end`（裸 `shorten` 等于 `end`）把宿主路径裁到记号靠里
+的那一头，同一端只允许一个记号裁短，闭合路径与启用 `arrow=` 的路径不能同时裁短。记号展开成普通
+`Item::Path`，画在宿主路径之上，边界自动把它们的轮廓算进去。`paths` 上的 `mark=` 对多个子路径
+按比例位置各放一份，绝对位置与裁短在多个子路径上会报错。位置量的是写下的路径，裁短不改记号的位置。
 
 **折角。** 一条语句里的拐角按 `join=` 画：`miter` 把两条边的外沿延长到相交，`round` 在顶点放
 一个半径半个线宽的圆，`bevel` 在两个外角之间切一刀。TikZ 的 `line join` 是同一个键，初始值
@@ -2897,6 +2911,15 @@ baseline = ascent + (line_height − ascent − descent) / 2
 正是为了让消费方查到自己那张表。
 
 不设 `anchor=baseline|box` 的过渡开关：留着就一定会有人用，然后同一张图里两种锚混着摆。
+
+### 5.5 源码位置
+
+`compile_with_source_map(src, &vars, &font)` 返回 `SourceMappedFigure`，其 `origins()` 与顶层
+`items` 同长，每项是一个 `SourceOrigin { line, each_copy, children }`：`line` 是原始源码的一基
+行号，`each_copy` 是 `each` 展开的第几个副本，裁切图元的 `children` 按裁切内图元顺序给出子项
+来源。`svg::to_svg_with_source_map(&figure, origins)` 在每个顶层图元与裁切内图元外写
+`<g data-hxs-line="…">`，由 `each` 展开的图元另带 `data-hxs-each-copy="…"`。追踪编译是可选项，
+`compile`、`compile_with_font` 与 `to_svg` 不带来源属性，输出字节不变。
 
 ## 6. 错误与诊断
 

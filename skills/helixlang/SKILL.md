@@ -16,7 +16,7 @@ HelixLang 用几行声明式文字描述一张图，编译成 SVG：坐标是算
 | | |
 | --- | --- |
 | 能 | 写出 `.hxs`；**真的编译出 SVG**（编译器是随 skill 带的 wasm，与上游逐字节一致）；按诊断改错；截图看效果；查键、颜色、锚点、规范原文 |
-| 不能 | 判断「好不好看」只能靠截图 + 人眼；读 TSV 的 `--data`（只有原生 `hxs` 有，见「已知边界」） |
+| 不能 | 判断「好不好看」只能靠截图 + 人眼；`--data` 只收一张 TSV，变量桶要走 `render.mjs` 的导入接口 |
 | 因此 | 循环是：写 → 编译 → 读诊断 → 截图 → 改。**编过 ≠ 画对 ≠ 好看**，三件事分开说 |
 
 **需要**：Node ≥ 22。截图另要本机有 Chrome / Edge / Chromium（没有就只能交 SVG）。
@@ -141,8 +141,10 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 
 ## 已知边界
 
-- **`--data` 只有原生 `hxs` 支持**：wasm 编译入口不传变量，`render.mjs --data` 直接拒绝。
-  用 wasm 出图时，把数据写进文件（`each $name, $v in ("A", 3), ("B", 5) { … }` 或 `let`）。
+- **`--data` 只收 TSV 文件**：`render.mjs fig.hxs --data t.tsv` 把表读进 `$t`（表名 = 文件 stem），
+  与原生 `hxs --data` 出图一致；点、折线、词这类**变量桶**不走命令行，由导入接口
+  `loadCompiler().compile(src, {tables:{…}, vars:{…}})` 传入，JSON 形状见
+  `docs/gallery/README.md`。命令行传不了时，把数据写进文件（`each` 或 `let`）。
 - **中文按 1 em 估宽**：中文标签的 `bg=` 底框可能差一两个字，只有截图看得出来。
 - **`spec` / `tutorial` / `example` 模板只保证编得过**，出图没有逐字节锁定；照抄数值前先看一眼它的截图。
 - 截图依赖本机浏览器；`shot.mjs` 找不到时用 `--browser` 或 `$HXS_BROWSER` 指路。

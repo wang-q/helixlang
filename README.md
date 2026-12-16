@@ -400,6 +400,17 @@ returns `Result<Figure, Vec<Diag>>`: a figure or the diagnostics collected
 before compilation stopped. Parser recovery does not guarantee that every error
 is reported.
 
+For source-linked viewers, `compile_with_source_map(source, &vars, &font)`
+returns a `SourceMappedFigure`: `origins()` has one `SourceOrigin` per top-level
+IR item, carrying the one-based source line and the `each` copy when a loop
+produced it, and a clip origin has one child origin per item inside the clip.
+Pass the origins to `svg::to_svg_with_source_map(&figure, origins)` to wrap each
+item in `<g data-hxs-line="…">` (plus `data-hxs-each-copy` when a loop made it),
+including items inside clips. Tracking is opt-in and allocates a parallel origin
+table; `compile` and `compile_with_font` keep their lower overhead, and
+`svg::to_svg` output carries no source attributes and is unchanged byte for
+byte.
+
 ## Fonts
 
 Text is measured from font bytes: `Font::from_bytes` reads `head` (units per

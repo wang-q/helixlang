@@ -566,6 +566,146 @@ pub fn at(path: &Path, t: f32) -> Option<Hit> {
     Some(Hit { p, tangent })
 }
 
+/// Point and unit tangent at an absolute distance along the path, in pixels.
+///
+/// The distance is clamped to the ends. `None` for the same reasons as [`at`].
+pub fn at_distance(path: &Path, distance: f32) -> Option<Hit> {
+    if !distance.is_finite() {
+        return None;
+    }
+    let total = length(path);
+    if !total.is_finite() || total <= 0.0 {
+        return None;
+    }
+    at(path, (distance / total).clamp(0.0, 1.0))
+}
+
+/// The unit normal to a hit, to the left of its direction of travel.
+pub fn normal(hit: &Hit) -> (f32, f32) {
+    (-hit.tangent.1, hit.tangent.0)
+}
+
+/// The part of a path between two arc-length distances, in pixels.
+///
+/// The result is open unless the whole of a closed path is asked for; a closed
+/// path's closing edge is treated as an ordinary straight segment when only
+/// part of it is kept. `None` when the path has no positive length, `stop` is
+/// not after `start`, or every kept piece is degenerate.
+pub fn slice(path: &Path, start: f32, stop: f32) -> Option<Path> {
+    let total = length(path);
+    if !total.is_finite() || total <= 0.0 || !start.is_finite() || !stop.is_finite() {
+        return None;
+    }
+    let start = start.clamp(0.0, total);
+    let stop = stop.clamp(0.0, total);
+    if stop - start <= 1e-6 {
+        return None;
+    }
+    let full = start <= 1e-4 && stop >= total - 1e-4;
+    if full && path.closed {
+        return Some(path.clone());
+    }
+    let mut all = path.segs.clone();
+    if path.closed
+        && let (Some(last), Some(first)) = (path.segs.last(), path.segs.first())
+    {
+        let a = eval(last, 1.0).0;
+        let b = eval(first, 0.0).0;
+        if dist(a, b) > 0.0 {
+            all.push(Seg::Line { a, b });
+        }
+    }
+    let mut out = Vec::new();
+    let mut walked = 0.0f32;
+    for seg in &all {
+        let len = seg_length(seg);
+        if len <= 0.0 {
+            continue;
+        }
+        let lo = start.max(walked);
+        let hi = stop.min(walked + len);
+        let seg_start = walked;
+        walked += len;
+        if hi <= lo {
+            continue;
+        }
+        let u0 = (lo - seg_start) / len;
+        let u1 = (hi - seg_start) / len;
+        if u0 <= 0.0 && u1 >= 1.0 {
+            out.push(*seg);
+        } else if let Some(piece) = slice_seg(seg, u0, u1) {
+            out.push(piece);
+        }
+    }
+    if out.is_empty() {
+        return None;
+    }
+    Some(Path {
+        segs: out,
+        closed: false,
+    })
+}
+
+fn slice_seg(seg: &Seg, u0: f32, u1: f32) -> Option<Seg> {
+    let u0 = u0.clamp(0.0, 1.0);
+    let u1 = u1.clamp(0.0, 1.0);
+    if u1 <= u0 {
+        return None;
+    }
+    match *seg {
+        Seg::Line { a, b } => {
+            let at = |u: f32| P::new(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u);
+            Some(Seg::Line {
+                a: at(u0),
+                b: at(u1),
+            })
+        }
+        Seg::Arc {
+            center,
+            r,
+            from,
+            sweep,
+        } => Some(Seg::Arc {
+            center,
+            r,
+            from: from + sweep * u0,
+            sweep: sweep * (u1 - u0),
+        }),
+        Seg::Cubic { p0, c1, c2, p3 } => {
+            let t0 = param_at(seg, u0);
+            let t1 = param_at(seg, u1);
+            cubic_part(p0, c1, c2, p3, t0, t1)
+        }
+    }
+}
+
+/// The cubic between two parameter values, by two de Casteljau splits.
+fn cubic_part(p0: P, c1: P, c2: P, p3: P, t0: f32, t1: f32) -> Option<Seg> {
+    if t1 <= t0 || t0 < 0.0 || t1 > 1.0 {
+        return None;
+    }
+    let split = |p0: P, c1: P, c2: P, p3: P, t: f32| {
+        let lerp = |a: P, b: P| P::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+        let (a, b, c) = (lerp(p0, c1), lerp(c1, c2), lerp(c2, p3));
+        let (d, e) = (lerp(a, b), lerp(b, c));
+        let mid = lerp(d, e);
+        ((p0, a, d, mid), (mid, e, c, p3))
+    };
+    let right = split(p0, c1, c2, p3, t0).1;
+    let v = if t0 >= 1.0 {
+        0.0
+    } else {
+        (t1 - t0) / (1.0 - t0)
+    };
+    let (a, b, c, d) = split(right.0, right.1, right.2, right.3, v).0;
+    Some(Seg::Cubic {
+        p0: a,
+        c1: b,
+        c2: c,
+        p3: d,
+    })
+}
+
 /// The line a zigzag decoration puts in a path's place.
 ///
 /// PGF's `zigzag` is a state machine of three states, half a segment each

@@ -573,3 +573,65 @@ fn at_rejects_nonfinite_parameters_and_nonfinite_path_lengths() {
     assert!(!geom::length(&huge).is_finite());
     assert!(geom::at(&huge, 0.5).is_none());
 }
+
+#[test]
+fn at_distance_measures_from_the_start_and_normal_is_left() {
+    let p = path(&line(&[(0.0, 0.0), (10.0, 0.0)], false));
+    let h = geom::at_distance(&p, 4.0).expect("a point four pixels along");
+    assert!(close_p(h.p, P::new(4.0, 0.0), 1e-4));
+    assert!(close(h.tangent.0, 1.0, 1e-4));
+    assert!(close(geom::normal(&h).0, 0.0, 1e-4));
+    assert!(close(geom::normal(&h).1, 1.0, 1e-4));
+    assert!(geom::at_distance(&p, f32::NAN).is_none());
+}
+
+#[test]
+fn slice_keeps_the_part_between_two_distances() {
+    let p = path(&line(&[(0.0, 0.0), (100.0, 0.0)], false));
+    let mid = geom::slice(&p, 20.0, 70.0).expect("a middle piece");
+    assert!(close(geom::length(&mid), 50.0, 1e-4));
+    let start = geom::at(&mid, 0.0).unwrap().p;
+    let end = geom::at(&mid, 1.0).unwrap().p;
+    assert!(close_p(start, P::new(20.0, 0.0), 1e-4));
+    assert!(close_p(end, P::new(70.0, 0.0), 1e-4));
+    assert!(geom::slice(&p, 50.0, 50.0).is_none());
+}
+
+#[test]
+fn slice_follows_a_cubic_and_an_arc() {
+    let p = path(&curve((0.0, 0.0), (25.0, 50.0), (75.0, 50.0), (100.0, 0.0)));
+    let total = geom::length(&p);
+    let mid = geom::slice(&p, total * 0.25, total * 0.75).expect("a middle piece");
+    assert!(close(geom::length(&mid), total * 0.5, 0.1));
+    let s = geom::at(&mid, 0.0).unwrap().p;
+    let e = geom::at(&mid, 1.0).unwrap().p;
+    let want_s = geom::at(&p, 0.25).unwrap().p;
+    let want_e = geom::at(&p, 0.75).unwrap().p;
+    assert!(close_p(s, want_s, 0.05));
+    assert!(close_p(e, want_e, 0.05));
+
+    let a = path(&arc((0.0, 0.0), 100.0, 0.0, 90.0));
+    let piece = geom::slice(&a, 10.0, 30.0).expect("a piece of arc");
+    assert!(close(geom::length(&piece), 20.0, 0.05));
+    let h = geom::at(&piece, 0.0).unwrap();
+    assert!(close_p(
+        h.p,
+        P::new(100.0 * 0.1f32.cos(), 100.0 * 0.1f32.sin()),
+        0.05
+    ));
+}
+
+#[test]
+fn slice_of_a_closed_path_keeps_its_closing_edge_when_needed() {
+    let p = path(&line(
+        &[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)],
+        true,
+    ));
+    let part = geom::slice(&p, 15.0, 25.0).expect("across the closing edge");
+    assert!(!part.closed);
+    assert!(close(geom::length(&part), 10.0, 0.05));
+    let end = geom::at(&part, 1.0).unwrap().p;
+    assert!(close_p(end, P::new(5.0, 10.0), 0.05));
+    let whole = geom::slice(&p, 0.0, geom::length(&p)).expect("the whole path");
+    assert!(whole.closed);
+}

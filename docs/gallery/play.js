@@ -60,6 +60,7 @@
   var timer = 0;
   var caretLine = 1;
   var hoverLine = 0;
+  var currentData = null;
 
   /* ---------- small helpers ---------- */
 
@@ -196,6 +197,11 @@
 
   /* ---------- the wasm boundary ---------- */
 
+  function dataText(data) {
+    if (!data) return "";
+    return typeof data === "string" ? data : JSON.stringify(data);
+  }
+
   function loadWasmModule() {
     if (wasmModule) return Promise.resolve(wasmModule);
     if (wasmModulePromise) return wasmModulePromise;
@@ -206,7 +212,7 @@
       return Promise.reject(new Error("Open the gallery over HTTP to load hxswasm.wasm"));
     }
 
-    wasmModulePromise = fetch("hxswasm.wasm?v=20261217-1")
+    wasmModulePromise = fetch("hxswasm.wasm?v=20261217-2")
       .then(function (response) {
         if (!response.ok) throw new Error("hxswasm.wasm returned " + response.status);
         return response.arrayBuffer();
@@ -223,7 +229,7 @@
     return wasmModulePromise;
   }
 
-  function compileTraced(text) {
+  function compileTraced(text, data) {
     return loadWasmModule().then(function (module) {
       return new Promise(function (resolve, reject) {
         var traceWorker = new Worker("play-worker.js");
@@ -238,7 +244,13 @@
         traceWorker.onmessage = function (event) {
           var message = event.data;
           if (message.type === "ready") {
-            traceWorker.postMessage({ type: "compile", id: 1, text: text, traced: true });
+            traceWorker.postMessage({
+              type: "compile",
+              id: 1,
+              text: text,
+              traced: true,
+              data: dataText(data)
+            });
           } else if (message.type === "result" && message.id === 1) {
             finish(null, message.out);
           } else if (message.type === "error") {
@@ -344,7 +356,8 @@
       type: "compile",
       id: ++requestSeq,
       text: srcEl.value,
-      traced: traceEl.checked
+      traced: traceEl.checked,
+      data: dataText(currentData)
     };
     if (workerBusy) startWorker();
     dispatchJob();
@@ -498,6 +511,7 @@
     var found = figureById(id);
     if (!found) return false;
     srcEl.value = found.fig.code;
+    currentData = found.fig.data || null;
     syncGutter();
     syncCaret();
     showFrom(found);
@@ -600,6 +614,7 @@
     var id = presetEl.value;
     if (!id) {
       srcEl.value = DEFAULT_SRC;
+      currentData = null;
       syncGutter();
       syncCaret();
       showFrom(null);

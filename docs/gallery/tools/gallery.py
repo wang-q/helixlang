@@ -72,20 +72,25 @@ def build(src):
                 f"{md.name}: {len(codes)} hxs blocks vs {len(figs)} figures"
             )
             continue
+        page_data = None
+        sidecar = md.with_suffix(".tsv")
+        if sidecar.is_file():
+            page_data = {"tables": {md.stem: sidecar.read_text(encoding="utf-8")}}
         items = []
         for i, ((name, svg), code) in enumerate(zip(figs, codes), 1):
             svg = SCRIPT.sub("", svg).strip()
             body = code.rstrip("\n")
-            items.append(
-                {
-                    "id": f"{md.stem}-{i:02d}",
-                    "label": name,
-                    "code": body,
-                    "svg": svg,
-                    "stmts": statements_of(body),
-                    "lines": len(body.splitlines()),
-                }
-            )
+            item = {
+                "id": f"{md.stem}-{i:02d}",
+                "label": name,
+                "code": body,
+                "svg": svg,
+                "stmts": statements_of(body),
+                "lines": len(body.splitlines()),
+            }
+            if page_data is not None:
+                item["data"] = page_data
+            items.append(item)
         pages.append(
             {
                 "slug": md.stem.lower(),
@@ -136,8 +141,8 @@ def main():
             print(f"错：{p}", file=sys.stderr)
         return 1
 
-    if total != 141:
-        print(f"注意：抽到 {total} 组，预期 141 组", file=sys.stderr)
+    if total != 142:
+        print(f"注意：抽到 {total} 组，预期 142 组", file=sys.stderr)
 
     if args.check:
         target = Path(args.out)

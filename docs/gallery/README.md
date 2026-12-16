@@ -5,7 +5,7 @@
 | 视图 | 内容 |
 | --- | --- |
 | 在线编译 | 左边写 `.hxs`，右边出图；编译器是 wasm，代码不出本机 |
-| 画廊 | `docs/topics/` 里 141 组「代码 + 图」的对照 |
+| 画廊 | `docs/topics/` 里 142 组「代码 + 图」的对照 |
 | 横评 | 5 类图形 × 直接 SVG / TikZ / helixlang 三方对照 |
 | 代码量 | 4 个案例 × SVG / helixlang，比源码行数与字符数；案例一的两份源码直接并排铺开 |
 
@@ -124,25 +124,32 @@ wasm（6.1 MiB）只在第一次进「在线编译」时取，落在画廊页不
 编辑器把 `.hxs` 编成 SVG：`play.js` 异步编译 wasm 模块，再把它交给 `play-worker.js` 实例化和运行。
 wasm 编译在 Web Worker 里执行，页面线程可以继续编辑和导航；发起新编译时会终止尚未完成的旧任务，
 用同一份已编译 wasm 模块启动新 worker。返回后的 SVG 仍在页面线程处理和显示。没有后端，代码不出本机。ABI 提供
-`hxs_alloc` / `hxs_compile` / `hxs_compile_traced` / `hxs_free`，
-返回值是 `[u32 长度][UTF-8 JSON]`，约定写在 `skills/helixlang/maintain/wasm/src/lib.rs` 里。
+`hxs_alloc` / `hxs_compile` / `hxs_compile_traced` / `hxs_compile_with_data` /
+`hxs_compile_traced_with_data` / `hxs_free`，返回值是 `[u32 长度][UTF-8 JSON]`，
+约定写在 `skills/helixlang/maintain/wasm/src/lib.rs` 里。
 
 - wasm 文件只取一次，后续编译都在本地运行。同步编译调用不占页面线程；若输入变化后旧编译仍在运行，
   下一个编译请求会终止旧 worker，避免排队处理过期源码。
 - 模块带着 wasm-bindgen 的导入（`__wbindgen_placeholder__` 等，由依赖树里的 js-sys / web-sys
   带进来），而 ABI 本身是纯 C。`play-worker.js` 用两个存根命名空间满足导入；编译路径不会调用
   JS 互操作函数。实例化或编译出错时会在页面上报出来。
-- `$变量` 不会被替换（传的是 `Vars::new()`），会按字面量画出来——所以文字、公式里
-  **不能**放"会被替换的数字"。默认示例因此刻意写成：`r` 和 `deg` 各只有一个来源
-  （两行 `let`），文字里不出现任何数字，公式用 `\theta` 而不是写死 `42^\circ`。
-  早先那版把 35 同时写在 `let deg`、公式和提示语里，只有一处驱动几何，改错地方就成了"只变文字"。
+- 数据包是一段受限 JSON：`{"tables":{"名字":"TSV 文本"},"vars":{…}}`。`tables` 用
+  `helixlang::table::read` 读成 `$名字:字段`；`vars` 里数字是 `Var::Num`、字符串是 `Var::Text`，
+  数组按元素推断为数列、文字列、`[x,y]` 点列或记录列，`{"word":"accent"}`、`{"point":[x,y]}`、
+  `{"polyline":[[x,y],…]}` 单独标出这几类。`docs/topics/` 里某页旁边放同名 `.tsv`
+  （如 `paths.tsv`），`gallery.py` 会把这张表挂在该页每张卡片的 `data` 上；画廊与在线编译器
+  据此调用 `hxs_compile_with_data`，不传数据时仍走原来的入口。没有提供数据的图里，
+  `$变量` 会按字面量画出来——所以文字、公式里 **不能** 放"会被替换的数字"。默认示例因此刻意
+  写成：`r` 和 `deg` 各只有一个来源（两行 `let`），文字里不出现任何数字，公式用 `\theta`
+  而不是写死 `42^\circ`。早先那版把 35 同时写在 `let deg`、公式和提示语里，只有一处驱动几何，
+  改错地方就成了"只变文字"。
 - 工具条上的「实时」开关：开着时每敲一次键重编译（防抖 200 ms）；关掉后只在点「编译」或
   按 `Ctrl+Enter` 时编译，改动未编译期间底部状态条会亮一个 `未编译的改动`，编译按钮转为实心。
   偏好存在 `localStorage`，关一次就记住。
 - 卡片上的「编辑器」把那张图的代码带进在线编译：`#play/<fig id>`。反过来，编辑器里的
   「来自 …」是一个链接，跳回 `#gallery/<slug>/<fig id>`。
 
-输出与本地编译器一致：140 张专题图逐字节比过，**零差异**。规则页
+输出与本地编译器一致：141 张专题图逐字节比过，**零差异**。规则页
 `docs/topics/README.md` 另有一段结构示例，SVG 是占位、不参与比对；`tests/topics.rs` 单独检查它能编译。
 
 重新生成 wasm 使用本仓库的 `skills/helixlang/maintain/wasm/`，从仓库根目录运行：
@@ -157,7 +164,7 @@ $ cp target/wasm32-unknown-unknown/release/hxswasm.wasm skills/helixlang/bin/
 两处使用相同产物。工具链与构建细节见[维护说明](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md)。
 
 换文件之前先跑一次逐字节比对——wasm32 的 libm 与系统 libm 在极少数输入上差最后一位，
-虽然这次 140 张全过，但那是实测结论，不是保证。
+虽然这次 141 张全过，但那是实测结论，不是保证。
 
 ## 交互做到哪一步
 
@@ -165,12 +172,14 @@ $ cp target/wasm32-unknown-unknown/release/hxswasm.wasm skills/helixlang/bin/
 | --- | --- | --- |
 | L0 | 鼠标进代码块 → 整图发亮；反之亦然；点击可锁定 | 已生效 |
 | L1 | 一行代码 ↔ 一组图形元素 | 在线编译器可选开启，点击图元跳到源码行 |
-| L2 | 单张卡片的行级联动 | 坐标页第一张卡片试点；点击「源码联动」后按行定位代码与图元 |
+| L2 | 单张卡片的行级联动 | 任意卡片的「源码联动」按钮；点击后按行定位代码与图元 |
 
 在线编译器的「源码追踪」开关调用 `hxs_compile_traced`，为每个顶层 IR 图元写入
-`data-hxs-line`；由 `each` 展开的图元另有 `data-hxs-each-copy`。编辑器光标所在行会淡化其他图元；
-悬停图元会暂时切换高亮行，点击图元会把光标移到其源码行。普通 `hxs_compile` 和下载的 SVG
-不带这些属性。映射精度是行级，
-裁切容器内部尚未分别映射子图元；多个图元由同一语句生成时会一起高亮。
+`data-hxs-line`；由 `each` 展开的图元另有 `data-hxs-each-copy`。裁切容器内部也按图元分别写入
+来源行（子项指向各自的语句，裁切语句本身是外层容器），嵌套裁切逐层对应。编辑器光标所在行会
+淡化其他图元；悬停图元会暂时切换高亮行，点击图元会把光标移到其源码行。普通 `hxs_compile`
+和下载的 SVG 不带这些属性。映射精度是行级，多个图元由同一语句生成时会一起高亮。
 
-试点只为 `coordinates-01` 请求一次追踪编译，并在当前页面会话内缓存结果。代码行与对应图元可用鼠标悬停或键盘聚焦互相定位；点击图元会将焦点移到对应源码行。关闭联动会恢复数据文件中的普通 SVG。观察该试点的交互、可访问性和页面响应后，再决定是否扩展到其他卡片。
+画廊每张卡片都可以按需请求追踪编译，结果按卡片缓存到当前页面会话；首次点击按钮时编译，
+之后切换联动复用缓存。追踪编译含裁切、阴影与 `each` 的卡片都按层输出对应属性；关闭联动恢复
+数据文件中的普通 SVG。带数据的卡片同时把 `data` 传给 `hxs_compile_traced_with_data`。

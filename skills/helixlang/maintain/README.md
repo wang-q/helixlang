@@ -24,7 +24,9 @@ $ node skills/helixlang/tools/selftest.mjs                # 新模板全编得�
 ## 2 上游改了编译器 → 重建 wasm
 
 `maintain/wasm/` 是一个独立 crate：把 helixlang 库（`default-features = false`，关掉 `cli`）包成
-C ABI，导出 `hxs_alloc` / `hxs_compile` / `hxs_compile_traced` / `hxs_free`。这组入口供画廊和 skill
+C ABI，导出 `hxs_alloc` / `hxs_compile` / `hxs_compile_traced` / `hxs_compile_with_data` /
+`hxs_compile_traced_with_data` / `hxs_free`。`_with_data` 收第二个缓冲区，内容是
+`{"tables":{…},"vars":{…}}` 的受限 JSON，约定见 `wasm/src/lib.rs`。这组入口供画廊和 skill
 内部使用，不承诺第三方 ABI 兼容。它的 `Cargo.toml` 用 `path = "../../../.."`
 依赖仓库根目录的库，所以 skill 在 `skills/helixlang/` 时可以原地构建；放在别处就改那一行。
 

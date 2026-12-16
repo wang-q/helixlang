@@ -797,7 +797,7 @@ fn each(
         + text[head(text)..body_at].matches('\n').count() as u32
         + body[..lead].matches('\n').count() as u32;
     let mut source_cols = Vec::with_capacity(text.chars().count());
-    let mut source_line = first;
+    let mut source_line = at.line;
     let mut source_col = at.col;
     for ch in text.chars() {
         source_cols.push((source_line, source_col));

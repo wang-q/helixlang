@@ -77,6 +77,33 @@ for (const f of files) {
 say(compiled === files.length, `模板编译：${compiled}/${files.length}`);
 say(goldenOk === golden && golden > 0, `金样逐字节：${goldenOk}/${golden}`);
 
+// A table read through the data envelope must match the native compiler's
+// `hxs figures/coverage.hxs --data figures/coverage.tsv` output, which
+// tests/golden.rs locks byte for byte in tests/golden/coverage.svg.
+const repo = resolve(SKILL, '../..');
+const covSrc = join(repo, 'figures/coverage.hxs');
+const covTsv = join(repo, 'figures/coverage.tsv');
+const covGold = join(repo, 'tests/golden/coverage.svg');
+if ([covSrc, covTsv, covGold].every(existsSync)) {
+  const res = compiler.compile(readFileSync(covSrc, 'utf8'), {
+    tables: { coverage: readFileSync(covTsv, 'utf8') },
+  });
+  if (!res.ok) {
+    say(false, `带 $coverage 的图编不过：${res.diagnostics.map((d) => `${d.line}:${d.col} ${d.msg}`).join(' | ')}`);
+  } else {
+    say(res.svg === readFileSync(covGold, 'utf8'), '数据表逐字节：figures/coverage');
+  }
+} else {
+  const res = compiler.compile('circle ($t:x, $t:y) r=2;', {
+    tables: { t: 'x\ty\n3\t4\n' },
+  });
+  const plain = compiler.compile('circle (3, 4) r=2;');
+  say(
+    res.ok && plain.ok && res.svg === plain.svg,
+    '数据表逐字节：内联小样（独立安装的 skill）'
+  );
+}
+
 const browser = findBrowser();
 console.log(`${browser ? 'ok' : '- '} 截图浏览器：${browser || '没找到（shot.mjs 不能用；编译不受影响）'}`);
 

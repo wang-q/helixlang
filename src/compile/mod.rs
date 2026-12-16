@@ -83,12 +83,28 @@ impl SourceMappedFigure {
 }
 
 /// The source statement and optional `each` copy that produced an IR item.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+///
+/// A clip owns a nested origin for each item inside it; every other item has
+/// `children` empty.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SourceOrigin {
     /// One-based line number in the original source.
     pub line: u32,
     /// One-based `each` body copy, if the item came from an `each` statement.
     pub each_copy: Option<usize>,
+    /// Origins of the items inside a clip, in item order.
+    pub children: Vec<SourceOrigin>,
+}
+
+impl SourceOrigin {
+    /// Builds a leaf origin for an item that contains no other items.
+    pub fn leaf(line: u32, each_copy: Option<usize>) -> Self {
+        SourceOrigin {
+            line,
+            each_copy,
+            children: Vec::new(),
+        }
+    }
 }
 
 /// Compiles a figure and records the source line for each top-level IR item.
@@ -335,10 +351,10 @@ struct SourceTables {
 impl SourceTables {
     fn at_line(&self, expanded_line: u32) -> SourceOrigin {
         let index = expanded_line.saturating_sub(1) as usize;
-        SourceOrigin {
-            line: self.lines.get(index).copied().unwrap_or(expanded_line),
-            each_copy: self.each_copies.get(index).copied().flatten(),
-        }
+        SourceOrigin::leaf(
+            self.lines.get(index).copied().unwrap_or(expanded_line),
+            self.each_copies.get(index).copied().flatten(),
+        )
     }
 }
 
@@ -1107,7 +1123,7 @@ impl Compiler {
             return;
         };
         self.clips
-            .push((self.items.len(), region, self.active_source));
+            .push((self.items.len(), region, self.active_source.clone()));
         // What the region hides cannot be walked to: the end of a stroke inside
         // it may be outside the window.
         self.carry = None;
@@ -1120,22 +1136,33 @@ impl Compiler {
     /// (`pgfmanual-en-tikz-actions.tex:1202-1206`).
     fn close_clips(&mut self) {
         while let Some((at, region, source)) = self.clips.pop() {
-            let held = self.items.split_off(at);
-            if let Some(sources) = self.item_sources.as_mut() {
-                sources.truncate(at);
-            }
-            self.push_item_with_source(
-                Item::Clip {
-                    region: Box::new(region),
-                    items: held,
-                },
-                source,
-            );
+            self.fold_clip(at, region, source);
         }
     }
 
+    /// Wraps the items and origins from `at` into a clip, keeping each child's
+    /// own origin under the clip statement's origin.
+    fn fold_clip(&mut self, at: usize, region: Item, source: Option<SourceOrigin>) {
+        let held = self.items.split_off(at);
+        let mut origin = source;
+        if let Some(sources) = self.item_sources.as_mut() {
+            let children = sources.split_off(at);
+            origin
+                .as_mut()
+                .expect("tracked items have a source statement")
+                .children = children;
+        }
+        self.push_item_with_source(
+            Item::Clip {
+                region: Box::new(region),
+                items: held,
+            },
+            origin,
+        );
+    }
+
     fn emit(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
-        let previous = self.active_source;
+        let previous = self.active_source.clone();
         if let Some(tables) = &self.source_tables {
             self.active_source = Some(tables.at_line(stmt.line()));
         }
@@ -1220,7 +1247,7 @@ impl Compiler {
                 let start = self.items.len();
                 let clipped = clip.is_some();
                 if let Some(region) = clip {
-                    self.clips.push((start, region, self.active_source));
+                    self.clips.push((start, region, self.active_source.clone()));
                     // What the region hides cannot be walked to: the end of a
                     // path inside it may be outside the hole.
                     self.carry = None;
@@ -1229,17 +1256,7 @@ impl Compiler {
                 if clipped {
                     let (_, region, source) =
                         self.clips.pop().expect("active group clip");
-                    let held = self.items.split_off(start);
-                    if let Some(sources) = self.item_sources.as_mut() {
-                        sources.truncate(start);
-                    }
-                    self.push_item_with_source(
-                        Item::Clip {
-                            region: Box::new(region),
-                            items: held,
-                        },
-                        source,
-                    );
+                    self.fold_clip(start, region, source);
                     self.ink = None;
                     self.ink_upto = 0;
                     self.carry = None;
@@ -1511,31 +1528,171 @@ impl Compiler {
             return;
         }
         let item = shortened(zigzagged(item));
-        let source = self.active_source;
-        // A shadow is a second copy of the same path, under it, so it goes in
-        // first: later items sit on top. Building it here rather than at the
-        // statement is what makes it follow the path the statement ended up
-        // with — a zigzagged path wears a zigzagged shadow, as it does in TikZ,
-        // where the shadow is a preaction on the very same path.
+        let source = self.active_source.clone();
+        self.push_final(item, source);
+    }
+
+    /// Pushes an item after shortening, teeth and marks have been applied.
+    ///
+    /// A shadow is a second copy of the same path, under it, so it goes in
+    /// first: later items sit on top. Building it here rather than at the
+    /// statement is what makes it follow the path the statement ended up with —
+    /// a zigzagged path wears a zigzagged shadow, as it does in TikZ, where the
+    /// shadow is a preaction on the very same path.
+    fn push_final(&mut self, item: Item, source: Option<SourceOrigin>) {
         if let Some(copy) = shadow_copy(&item) {
-            self.push_item_with_source(copy, source);
+            self.push_item_with_source(copy, source.clone());
         }
         self.push_item_with_source(item, source);
     }
 
-    fn push_item_with_source(&mut self, item: Item, source: Option<SourceOrigin>) {
-        self.items.push(item);
-        if let Some(sources) = self.item_sources.as_mut() {
-            sources.push(source.expect("tracked items have a source statement"));
+    /// Reads the repeated `mark=` keys of a path statement.
+    fn read_marks(&mut self, keys: &mut Keys) -> Vec<crate::mark::Spec> {
+        let raw = keys.marks(&["mark"]);
+        if raw.is_empty() {
+            return Vec::new();
+        }
+        let mut specs = Vec::new();
+        for key in raw {
+            match key.value {
+                Some(Value::Str(ref text)) => match crate::mark::parse(text) {
+                    Ok(spec) => specs.push(spec),
+                    Err(msg) => self.diags.push(Diag {
+                        line: key.line,
+                        col: key.col,
+                        msg,
+                    }),
+                },
+                _ => self.diags.push(Diag {
+                    line: key.line,
+                    col: key.col,
+                    msg: "`mark=` requires a quoted string, like `mark=\"0.5:Circle\"`"
+                        .into(),
+                }),
+            }
+        }
+        specs
+    }
+
+    /// Pushes a path statement together with its marks.
+    fn push_marked(&mut self, item: Item, line: u32, marks: Vec<crate::mark::Spec>) {
+        if marks.is_empty() {
+            return self.push(item);
+        }
+        if let Some(held) = self.held.as_mut() {
+            held.push(item);
+            return;
+        }
+        let item = shortened(zigzagged(item));
+        let source = self.active_source.clone();
+        let Some(style) = item.style().copied() else {
+            self.push_final(item, source);
+            return;
+        };
+        if let Item::Path { subpaths, .. } = &item
+            && subpaths.len() > 1
+        {
+            if marks
+                .iter()
+                .any(|m| matches!(m.position, crate::mark::Position::Length(_)))
+            {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: "`mark=` with a pixel position needs a single subpath: a `paths` block with several subpaths has no shared arc length"
+                        .into(),
+                });
+                self.push_final(item, source);
+                return;
+            }
+            if marks.iter().any(|m| m.shorten.is_some()) {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: "`shorten=` in a mark needs a single subpath: a `paths` block with several subpaths has no one end to cut"
+                        .into(),
+                });
+                self.push_final(item, source);
+                return;
+            }
+            let mut placed_items = Vec::new();
+            let Item::Path {
+                subpaths,
+                style: path_style,
+            } = &item
+            else {
+                unreachable!()
+            };
+            for sub in subpaths {
+                let single = Item::Path {
+                    subpaths: vec![sub.clone()],
+                    style: *path_style,
+                };
+                let Some(path) = geom::resolve(&single) else {
+                    continue;
+                };
+                if geom::length(&path) <= 0.0 {
+                    continue;
+                }
+                match crate::mark::place(&path, path_style, &marks) {
+                    Ok(placed) => placed_items.extend(placed.items),
+                    Err(msg) => {
+                        self.diags.push(Diag { line, col: 1, msg });
+                        placed_items.clear();
+                        break;
+                    }
+                }
+            }
+            self.push_final(item, source.clone());
+            for mark_item in placed_items {
+                self.push_final(mark_item, source.clone());
+            }
+            return;
+        }
+        let Some(path) = geom::resolve(&item) else {
+            self.push_final(item, source);
+            return;
+        };
+        if marks.iter().any(|m| m.shorten.is_some())
+            && style.arrow != crate::ir::Arrow::No
+        {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "A mark's `shorten=` cannot be combined with `arrow=` on the same path: the path has only one end"
+                    .into(),
+            });
+            self.push_final(item, source);
+            return;
+        }
+        match crate::mark::place(&path, &style, &marks) {
+            Ok(placed) => {
+                let host = if placed.trim_start > 0.0 || placed.trim_end > 0.0 {
+                    let total = geom::length(&path);
+                    geom::slice(&path, placed.trim_start, total - placed.trim_end)
+                        .and_then(|cut| item_from_geom(&cut, style))
+                        .unwrap_or(item)
+                } else {
+                    item
+                };
+                self.push_final(host, source.clone());
+                for mark_item in placed.items {
+                    self.push_final(mark_item, source.clone());
+                }
+            }
+            Err(msg) => {
+                self.diags.push(Diag { line, col: 1, msg });
+                self.push_final(item, source);
+            }
         }
     }
 
-    /// Rejects arrow cuts that exceed an endpoint segment or overlap.
-    fn push_open_path(&mut self, item: Item, line: u32) {
+    /// Whether a path's arrow cuts fit, reporting a diagnostic when they do not.
+    fn arrows_fit(&mut self, item: &Item, line: u32) -> bool {
         if self.held.is_none()
             && let Some(style) = item.style()
             && style.arrow != crate::ir::Arrow::No
-            && let Some(path) = geom::resolve(&item)
+            && let Some(path) = geom::resolve(item)
             && !path.closed
         {
             let length = geom::length(&path);
@@ -1546,7 +1703,7 @@ impl Compiler {
                     &path,
                     style.heads.cuts_quickly(Arrow::Start),
                     style.heads.cuts_quickly(Arrow::End),
-                    matches!(&item, Item::Line { .. }),
+                    matches!(item, Item::Line { .. }),
                 );
                 if start > start_limit * 0.999
                     || end > end_limit * 0.999
@@ -1560,11 +1717,37 @@ impl Compiler {
                             start + end, length, start_limit, end_limit
                         ),
                     });
-                    return;
+                    return false;
                 }
             }
         }
-        self.push(item);
+        true
+    }
+
+    fn push_item_with_source(&mut self, item: Item, source: Option<SourceOrigin>) {
+        self.items.push(item);
+        if let Some(sources) = self.item_sources.as_mut() {
+            sources.push(source.expect("tracked items have a source statement"));
+        }
+    }
+
+    /// Rejects arrow cuts that exceed an endpoint segment or overlap.
+    fn push_open_path(&mut self, item: Item, line: u32) {
+        if self.arrows_fit(&item, line) {
+            self.push(item);
+        }
+    }
+
+    /// [`push_open_path`] with the statement's marks placed after the path.
+    fn push_open_path_marked(
+        &mut self,
+        item: Item,
+        line: u32,
+        marks: Vec<crate::mark::Spec>,
+    ) {
+        if self.arrows_fit(&item, line) {
+            self.push_marked(item, line, marks);
+        }
     }
 
     /// Reports, unless this is the collect pass.
@@ -1581,6 +1764,52 @@ impl Compiler {
             });
         }
     }
+}
+
+/// Turns a geometry path back into one IR path item with the given style.
+fn item_from_geom(path: &geom::Path, style: crate::ir::Style) -> Option<Item> {
+    let mut start: Option<P> = None;
+    let mut segs = Vec::new();
+    for seg in &path.segs {
+        match *seg {
+            geom::Seg::Line { a, b } => {
+                if start.is_none() {
+                    start = Some(a);
+                }
+                segs.push(crate::ir::Seg::Line(b));
+            }
+            geom::Seg::Cubic { p0, c1, c2, p3 } => {
+                if start.is_none() {
+                    start = Some(p0);
+                }
+                segs.push(crate::ir::Seg::Curve { c1, c2, to: p3 });
+            }
+            geom::Seg::Arc {
+                center,
+                r,
+                from,
+                sweep,
+            } => {
+                let pieces = geom::arc_cubics(center, r, from, sweep);
+                if let Some((p0, _, _, _)) = pieces.first()
+                    && start.is_none()
+                {
+                    start = Some(*p0);
+                }
+                for (_, c1, c2, p3) in pieces {
+                    segs.push(crate::ir::Seg::Curve { c1, c2, to: p3 });
+                }
+            }
+        }
+    }
+    let start = start?;
+    if segs.is_empty() {
+        return None;
+    }
+    Some(Item::Path {
+        subpaths: vec![crate::ir::Subpath::new(start, segs, path.closed)],
+        style,
+    })
 }
 
 #[cfg(test)]
@@ -1608,22 +1837,10 @@ mod source_trace_tests {
         assert_eq!(
             sources,
             [
-                SourceOrigin {
-                    line: 2,
-                    each_copy: Some(1),
-                },
-                SourceOrigin {
-                    line: 2,
-                    each_copy: Some(1),
-                },
-                SourceOrigin {
-                    line: 2,
-                    each_copy: Some(2),
-                },
-                SourceOrigin {
-                    line: 2,
-                    each_copy: Some(2),
-                },
+                SourceOrigin::leaf(2, Some(1)),
+                SourceOrigin::leaf(2, Some(1)),
+                SourceOrigin::leaf(2, Some(2)),
+                SourceOrigin::leaf(2, Some(2)),
             ]
         );
     }
@@ -1634,11 +1851,11 @@ mod source_trace_tests {
             traced("let radius = 10;\ncircle (0, 0) r=$radius shadow;");
         assert_eq!(figure.items.len(), 2);
         assert_eq!(sources.len(), figure.items.len());
-        assert!(sources.iter().all(|source| *source
-            == SourceOrigin {
-                line: 2,
-                each_copy: None,
-            }));
+        assert!(
+            sources
+                .iter()
+                .all(|source| *source == SourceOrigin::leaf(2, None))
+        );
     }
 
     #[test]
