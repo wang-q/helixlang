@@ -19,6 +19,7 @@ COMMANDS = [
     ["cargo", "test", "--test", "pdf"],
     ["cargo", "test", "--test", "topics"],
     ["cargo", "test", "--test", "input_robustness"],
+    ["cargo", "test", "--test", "data_reuse"],
     ["cargo", "test"],
     [sys.executable, "skills/helixlang/maintain/extract.py", "--check"],
     ["node", "skills/helixlang/maintain/verify_golden.mjs"],

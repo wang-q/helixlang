@@ -1,6 +1,7 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::{fs, path::Path};
 
-use helixlang::{Vars, compile_with};
+use helixlang::{Vars, compile_with, table};
 
 const SEEDS: &[&str] = &[
     "rect (0,0) (80,40) fill=paper; line (0,0) (80,40) stroke=accent;",
@@ -90,6 +91,53 @@ fn fixed_seed_combinations_of_source_edits_return_results_without_panicking() {
     }
 
     assert_eq!(checked, SEEDS.len() * 48);
+}
+
+#[test]
+fn bounded_table_mutations_return_results_without_panicking() {
+    let text = fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("figures/coverage.tsv"),
+    )
+    .expect("coverage table should exist");
+    let chars: Vec<char> = text.chars().collect();
+    let stride = (chars.len() / 64).max(1);
+    let mut checked = 0usize;
+
+    for at in (0..=chars.len()).step_by(stride) {
+        let truncated: String = chars[..at].iter().collect();
+        check_table_and_compile(&truncated);
+        checked += 1;
+
+        if at < chars.len() {
+            let mut deleted = chars.clone();
+            deleted.remove(at);
+            check_table_and_compile(&deleted.iter().collect::<String>());
+            checked += 1;
+
+            for replacement in ['\t', '\n', '#', '-', '.', 'x'] {
+                let mut changed = chars.clone();
+                changed[at] = replacement;
+                check_table_and_compile(&changed.iter().collect::<String>());
+                checked += 1;
+            }
+        }
+    }
+
+    assert_eq!(checked, 544, "the TSV mutation corpus changed");
+}
+
+fn check_table_and_compile(text: &str) {
+    let parsed = catch_unwind(AssertUnwindSafe(|| table::read(text)));
+    assert!(parsed.is_ok(), "table reader panicked for {text:?}");
+    if let Ok(Ok(table)) = parsed {
+        let vars = Vars::from([(String::from("coverage"), table.rows)]);
+        let source = include_str!("../figures/coverage.hxs");
+        let compiled = catch_unwind(AssertUnwindSafe(|| compile_with(source, &vars)));
+        assert!(
+            compiled.is_ok(),
+            "compiler panicked for mutated table {text:?}"
+        );
+    }
 }
 
 fn next(state: &mut u64) -> u64 {
