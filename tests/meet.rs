@@ -469,3 +469,25 @@ fn a_point_is_not_an_edge() {
          meet (p) (chord) name=g;");
     assert!(message.contains("is a point"), "{message}");
 }
+
+#[test]
+fn two_long_strokes_are_rejected_before_the_pair_search_exceeds_its_budget() {
+    let points_a = (0..4_002)
+        .map(|x| format!("({x},0)"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let points_b = (0..4_002)
+        .map(|x| format!("({x},100)"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let source = format!(
+        "line {points_a} name=a;\nline {points_b} name=b;\nmeet (a) (b) name=c;"
+    );
+    let diagnostics =
+        helixlang::compile(&source).expect_err("pair budget should be enforced");
+    assert_eq!(diagnostics[0].line, 3);
+    assert!(
+        diagnostics[0].msg.contains("limited to 16000000 pairs"),
+        "{diagnostics:?}"
+    );
+}

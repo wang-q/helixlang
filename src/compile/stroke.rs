@@ -11,6 +11,8 @@ use crate::ast::{Coord, Diag, Leg, Stmt};
 use crate::geom;
 use crate::ir::{Item, P, Seg, Style};
 
+const MAX_MEET_SEGMENT_PAIRS: usize = 16_000_000;
+
 impl Compiler {
     /// The shape a stroke statement draws, with a thrown-away style: geometry
     /// only, for the path table.
@@ -598,6 +600,19 @@ impl Compiler {
     ) -> Option<Vec<P>> {
         let ea = self.edges_of(an, pa, at)?;
         let eb = self.edges_of(bn, pb, at)?;
+        if ea
+            .len()
+            .checked_mul(eb.len())
+            .is_none_or(|pairs| pairs > MAX_MEET_SEGMENT_PAIRS)
+        {
+            self.note(
+                at,
+                format!(
+                    "`meet` compares segment pairs and is limited to {MAX_MEET_SEGMENT_PAIRS} pairs; simplify one or both paths"
+                ),
+            );
+            return None;
+        }
         let mut spots: Vec<P> = Vec::new();
         for (a1, a2) in &ea {
             for (b1, b2) in &eb {
