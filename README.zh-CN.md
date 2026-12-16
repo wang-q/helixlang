@@ -126,7 +126,6 @@ $ hxs --help
 - **[专题](docs/topics)** 对应手册里属于参考而非叙述的几章：坐标、路径、箭头、节点。一个主题一页；每个例子是几行代码和它画出的图，图背后有网格，用来核对位置。图由上面的代码写进页面，两者对不上时 `tests/topics.rs` 报错。`tools/preview.py` 把一页的图并排摆出来。
 - **[`docs/HELIXLANG.md`](docs/HELIXLANG.md)** 是语法与规则。
 - **[`docs/DESIGN.md`](docs/DESIGN.md)** 记录规则背后的决定：一条规则为什么这样定，TikZ 是怎么做的。
-- **[`docs/ROADMAP.md`](docs/ROADMAP.md)** 记录后续调查方向与近期不计划加入的语言能力。
 
 教程以 TikZ 手册为对照写成。没学过 TikZ 的读者可以只看 `.hxs` 与 `.png`，跳过各篇末尾「和 TikZ 的关系」一节。
 

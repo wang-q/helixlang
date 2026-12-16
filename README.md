@@ -160,8 +160,6 @@ The documentation under `docs/` is written in Chinese.
 - **[`docs/HELIXLANG.md`](docs/HELIXLANG.md)** is the grammar and the rules.
 - **[`docs/DESIGN.md`](docs/DESIGN.md)** holds the decisions behind them: why a
   rule is what it is, and what TikZ does instead.
-- **[`docs/ROADMAP.md`](docs/ROADMAP.md)** records areas to investigate and
-  language features that are not near-term goals.
 
 ## Drawing with an agent
 
