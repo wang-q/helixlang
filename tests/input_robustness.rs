@@ -182,6 +182,20 @@ fn large_record_run_compiles_every_row() {
     assert_eq!(figure.items.len(), 4096);
 }
 
+#[test]
+fn large_zigzag_path_compiles_all_teeth() {
+    let points = (0..8192)
+        .map(|x| format!("({x},0)"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let figure = compile_with(&format!("line {points} zigzag;"), &Vars::new())
+        .expect("large zigzag path should compile");
+    let helixlang::Item::Line { pts, .. } = &figure.items[0] else {
+        panic!("zigzag should compile to a line");
+    };
+    assert_eq!(pts.len(), 779);
+}
+
 fn check_table_and_compile(text: &str) {
     let parsed = catch_unwind(AssertUnwindSafe(|| table::read(text)));
     assert!(parsed.is_ok(), "table reader panicked for {text:?}");

@@ -94,6 +94,55 @@ fn hit(p: &Path, t: f32) -> geom::Hit {
     geom::at(p, t).expect("the path has a point")
 }
 
+fn zigzag_by_repeated_lookup(path: &Path, seg: f32, amp: f32) -> Vec<P> {
+    let total = geom::length(path);
+    let half = 0.5 * seg;
+    let mut pts = vec![hit(path, 0.0).p];
+    let mut walked = 0.0;
+    let mut teeth = 0usize;
+    while total - walked >= half {
+        let side = if teeth.is_multiple_of(2) { amp } else { -amp };
+        let sampled = hit(path, (walked + 0.25 * seg) / total);
+        pts.push(P::new(
+            sampled.p.x - sampled.tangent.1 * side,
+            sampled.p.y + sampled.tangent.0 * side,
+        ));
+        walked += half;
+        teeth += 1;
+    }
+    for t in [walked / total, 1.0] {
+        let p = hit(path, t).p;
+        if pts.last().is_none_or(|last| {
+            ((last.x - p.x).powi(2) + (last.y - p.y).powi(2)).sqrt() > 1e-4
+        }) {
+            pts.push(p);
+        }
+    }
+    pts
+}
+
+#[test]
+fn forward_zigzag_sampling_matches_repeated_path_lookup() {
+    let items = [
+        line(&[(0.0, 0.0), (30.0, 0.0), (30.0, 20.0)], false),
+        line(&[(0.0, 0.0), (0.0, 0.0), (40.0, 0.0), (40.0, 0.0)], false),
+        rect((0.0, 0.0), (45.0, 35.0), 7.0),
+        circle((0.0, 0.0), 20.0),
+        arc((0.0, 0.0), 30.0, 25.0, 245.0),
+        curve((0.0, 0.0), (12.0, 28.0), (38.0, -14.0), (50.0, 10.0)),
+    ];
+
+    for item in items {
+        let path = path(&item);
+        let want = zigzag_by_repeated_lookup(&path, 7.3, 2.5);
+        let got = geom::zigzag(&path, 7.3, 2.5).expect("valid path can be zigzagged");
+        assert_eq!(got.len(), want.len());
+        for (got, want) in got.into_iter().zip(want) {
+            assert!(close_p(got, want, 1e-2), "got {got:?}, wanted {want:?}");
+        }
+    }
+}
+
 /// The point and tangent halfway along a cubic, by a 256-step walk. This is the
 /// baseline `at` is measured against.
 fn walk_curve(p0: P, c1: P, c2: P, p3: P) -> (P, (f32, f32)) {

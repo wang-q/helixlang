@@ -119,6 +119,116 @@ pub struct Ends {
     pub end: End,
 }
 
+struct ForwardPathSampler<'a> {
+    path: &'a Path,
+    lengths: Vec<f32>,
+    total: f32,
+    segment: usize,
+    within: f32,
+    distance: f32,
+    first: Option<Hit>,
+    last: Option<Hit>,
+    closing: f32,
+}
+
+impl<'a> ForwardPathSampler<'a> {
+    fn new(path: &'a Path) -> Self {
+        let lengths: Vec<_> = path.segs.iter().map(seg_length).collect();
+        let segment_total: f32 = lengths.iter().sum();
+        let first = path
+            .segs
+            .iter()
+            .zip(&lengths)
+            .find(|(_, len)| **len > 0.0)
+            .map(|(seg, _)| {
+                let (p, tangent) = eval(seg, 0.0);
+                Hit { p, tangent }
+            });
+        let last = path
+            .segs
+            .iter()
+            .zip(&lengths)
+            .rev()
+            .find(|(_, len)| **len > 0.0)
+            .map(|(seg, _)| {
+                let (p, tangent) = eval(seg, 1.0);
+                Hit { p, tangent }
+            });
+        let closing = if path.closed {
+            match (first, last) {
+                (Some(first), Some(last)) => dist(last.p, first.p),
+                _ => 0.0,
+            }
+        } else {
+            0.0
+        };
+        Self {
+            path,
+            lengths,
+            total: segment_total + closing,
+            segment: 0,
+            within: 0.0,
+            distance: 0.0,
+            first,
+            last,
+            closing,
+        }
+    }
+
+    fn at_fraction(&mut self, t: f32) -> Option<Hit> {
+        if !t.is_finite() || !self.total.is_finite() || self.total <= 0.0 {
+            return None;
+        }
+        let t = t.clamp(0.0, 1.0);
+        if self.path.closed && t >= 1.0 {
+            return self.first;
+        }
+        let target = t * self.total;
+        if target < self.distance {
+            return None;
+        }
+        let mut remaining = target - self.distance;
+        while self.segment < self.path.segs.len() {
+            let len = self.lengths[self.segment];
+            if len <= 0.0 {
+                self.segment += 1;
+                self.within = 0.0;
+                continue;
+            }
+            let available = len - self.within;
+            if remaining <= available {
+                self.within += remaining;
+                self.distance = target;
+                let seg = &self.path.segs[self.segment];
+                let (p, tangent) = eval(seg, param_at(seg, self.within / len));
+                return Some(Hit { p, tangent });
+            }
+            remaining -= available;
+            self.distance += available;
+            self.segment += 1;
+            self.within = 0.0;
+        }
+        self.distance = target;
+        if self.path.closed {
+            let first = self.first?;
+            let last = self.last?;
+            if self.closing <= 0.0 {
+                return Some(first);
+            }
+            let segment_total = self.total - self.closing;
+            let u = ((target - segment_total) / self.closing).clamp(0.0, 1.0);
+            return Some(Hit {
+                p: P::new(
+                    last.p.x + (first.p.x - last.p.x) * u,
+                    last.p.y + (first.p.y - last.p.y) * u,
+                ),
+                tangent: unit(first.p.x - last.p.x, first.p.y - last.p.y),
+            });
+        }
+        self.last
+    }
+}
+
 /// Resolves an item into segments, or `None` for the items with no stroke
 /// geometry (`point`, `text`, `math`).
 ///
@@ -470,7 +580,8 @@ pub fn at(path: &Path, t: f32) -> Option<Hit> {
 /// positive length, either parameter is not finite, or a generated point
 /// overflows.
 pub fn zigzag(path: &Path, seg: f32, amp: f32) -> Option<Vec<P>> {
-    let total = length(path);
+    let mut sampler = ForwardPathSampler::new(path);
+    let total = sampler.total;
     if !total.is_finite()
         || total <= 0.0
         || !seg.is_finite()
@@ -483,14 +594,14 @@ pub fn zigzag(path: &Path, seg: f32, amp: f32) -> Option<Vec<P>> {
     if half <= 0.0 {
         return None;
     }
-    let mut pts = vec![at(path, 0.0)?.p];
+    let mut pts = vec![sampler.at_fraction(0.0)?.p];
     let mut walked = 0.0;
     let mut teeth = 0usize;
     while total - walked >= half {
         // The vertex sits a quarter of a segment into the state's width, and
         // the states alternate sides.
         let side = if teeth.is_multiple_of(2) { amp } else { -amp };
-        let hit = at(path, (walked + 0.25 * seg) / total)?;
+        let hit = sampler.at_fraction((walked + 0.25 * seg) / total)?;
         let point = P::new(
             hit.p.x - hit.tangent.1 * side,
             hit.p.y + hit.tangent.0 * side,
@@ -505,7 +616,7 @@ pub fn zigzag(path: &Path, seg: f32, amp: f32) -> Option<Vec<P>> {
     // The tooth that does not fit comes back to the path, and then the path's
     // own end closes the drawing.
     for t in [walked / total, 1.0] {
-        let p = at(path, t)?.p;
+        let p = sampler.at_fraction(t)?.p;
         if pts.last().is_none_or(|last| dist(*last, p) > 1e-4) {
             pts.push(p);
         }
