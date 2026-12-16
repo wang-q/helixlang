@@ -1,5 +1,5 @@
 # 交接
 
-资源边界调查、Firefox 161 的 worker/DOM 测量和接口兼容审计均已完成，记录在 `docs/ROADMAP.md` 与 `docs/COMPATIBILITY.md`。0.x 破坏性变化提高次版本并写迁移说明；1.0 起 Rust API、文档化 CLI 选项和 `.hxs` 规范按语义化版本维护。wasm ABI 与序列化 IR 不承诺稳定。
+路线图中的在线资源调查、接口兼容审计和基础生态配方已完成。Firefox 161 的 worker/DOM 测量见 `docs/ROADMAP.md`；兼容边界见 `docs/COMPATIBILITY.md`；Pandoc、Quarto 与 GitHub Actions 配方见 `docs/INTEGRATIONS.md`。已用本地 CLI 和 Pandoc 验证批量 SVG、TSV 数据与 HTML 链接。
 
-当前没有足以决定编译器硬限额的调用方规模，也没有 IR 序列化或 wasm 第三方集成案例。后续生态配方等出现具体调用需求时再开展；发布时按兼容文档和 `CHANGELOG.md` 执行版本说明。
+当前没有待处理的路线图实现项。Quarto 示例尚未在本机运行（环境未安装 Quarto）；后续工作从明确的调用方需求、低性能设备实测或发布反馈中选取。

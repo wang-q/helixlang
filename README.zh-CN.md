@@ -21,7 +21,8 @@
   <a href="docs/topics">专题</a> ·
   <a href="docs/HELIXLANG.md">规范</a> ·
   <a href="docs/DESIGN.md">设计说明</a> ·
-  <a href="docs/COMPATIBILITY.md">接口兼容</a>
+  <a href="docs/COMPATIBILITY.md">接口兼容</a> ·
+  <a href="docs/INTEGRATIONS.md">集成配方</a>
 </p>
 
 HelixLang 是一门小的声明式作图语言。一份 `.hxs` 文件列出坐标、形状、文字和公式，`hxs` 把它编译成 SVG、HTML 或 PDF。公式经 [ratex](https://crates.io/crates/ratex-layout) 排版后写成路径，所以输出不依赖 TeX、KaTeX 或网页字体。
