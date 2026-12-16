@@ -1,10 +1,7 @@
 # 交接
 
-解析器迁移已完成，默认且唯一的语句解析器是 `src/parse.rs` 中的 Chumsky 文法；AST 与共用类型在 `src/ast.rs`，算式语法检查在 `src/calc_syntax.rs`，求值在 `src/calc.rs`。
+本轮调整发展规划并已复审，代码与语言规范未改。
 
-- 生产路径为 `vars` 展开并记录源位置 → `parse` → `compile`。解析、编译与 CLI 用户提示使用英文；变量展开后的诊断映射回原文行列。
-- 解析语法覆盖全部 `ast::Stmt` 变体。`tests/parse.rs`、`tests/topics.rs` 与 skill tests 对照 AST、编译结果、SVG 和金样；语法说明见 `docs/GRAMMAR.md`，正式规范见 `docs/HELIXLANG.md`。
-- skill 的规范抽取、wasm 金样和模板编译检查已通过。发布前版本号与日期由维护者确定并更新 `CHANGELOG.md`。
-- 验证：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`、`cargo test --test topics`、`python skills/helixlang/maintain/extract.py --check`、`node skills/helixlang/maintain/verify_golden.mjs`、`node skills/helixlang/tools/selftest.mjs` 均通过。
-
-后续改语法只改 `src/parse.rs` / `src/ast.rs`，算式语法改 `src/calc_syntax.rs`；改完同步 `HELIXLANG.md` 与 skill 随包规范。
+- `docs/ROADMAP.md` 写明下一阶段以可复用、数据驱动、稳定输出的技术图稿为主要用途，近期并行质量与使用两条主线，并给出基线与一轮验证的完成条件。
+- 保留数据接口、路径记号、源码映射、在线资源限制和输出生态等调查项；源码映射先用一个调试场景验证来源关系。
+- 规划改动未提交。下一轮先从实际调用方选定第一份图稿并记录来源，按使用主线准备多组数据并记录复用缺口。
