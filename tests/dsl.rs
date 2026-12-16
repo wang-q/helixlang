@@ -91,6 +91,20 @@ fn a_chain_of_points_may_run_backwards() {
 }
 
 #[test]
+fn a_long_forward_point_chain_resolves_to_its_last_point() {
+    let count = 1024;
+    let mut source = (0..count)
+        .map(|i| format!("point (p{:05}) name=p{:05};", i + 1, i))
+        .collect::<Vec<_>>();
+    source.push(format!("point (7, 8) name=p{count:05};"));
+    let fig = ok(&source.join("\n"));
+
+    for name in ["p00000", "p00512", "p01024"] {
+        assert_eq!(fig.names[name].at(), P::new(7.0, 8.0));
+    }
+}
+
+#[test]
 fn a_group_may_take_its_origin_from_a_chain_written_below_it() {
     let fig = ok("group at=(o) { rect (0,0) (10,10) stroke=text; }\n\
          point (p) name=o;\npoint (100, 50) name=p;");

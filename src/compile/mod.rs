@@ -559,6 +559,7 @@ impl Compiler {
             let mut carry = None;
             self.collect_paths(stmts, xf, &mut carry);
             self.forget_group_names();
+            self.collect_points_reverse(stmts, xf);
             self.group_names = if group_count(stmts) == 0 {
                 BTreeMap::new()
             } else {
@@ -571,6 +572,35 @@ impl Compiler {
                 return;
             }
         }
+    }
+
+    /// Resolve point-to-point chains in reverse source order after the regular
+    /// collection pass has made later shapes and paths available.
+    fn collect_points_reverse(&mut self, stmts: &[Stmt], xf: Xf) {
+        self.styles.push(BTreeMap::new());
+        for stmt in stmts {
+            if let Stmt::Style { name, keys, .. } = stmt {
+                self.styles
+                    .last_mut()
+                    .expect("scope")
+                    .insert(name.clone(), keys.clone());
+            }
+        }
+        for stmt in stmts.iter().rev() {
+            match stmt {
+                Stmt::Point { at, name, .. } => {
+                    if let Some(point) = self.silent_point(at, xf) {
+                        self.names.insert(name.clone(), Place::Point(point));
+                    }
+                }
+                Stmt::Group { keys, body, .. } => {
+                    let inner = self.group_xf(keys, xf);
+                    self.collect_points_reverse(body, inner);
+                }
+                _ => {}
+            }
+        }
+        self.styles.pop();
     }
 
     fn forget_group_names(&mut self) {
