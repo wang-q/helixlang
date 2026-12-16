@@ -7,10 +7,50 @@ use chumsky::prelude::*;
 
 use crate::ast::{Coord, Diag, Key, Leg, Op, RowPiece, Step, Stmt, Value, Walk};
 
-type ParseError<'src> = extra::Err<Rich<'src, char>>;
+type ParseError<'src> =
+    extra::Full<Rich<'src, char>, extra::SimpleState<SourceIndex>, ()>;
 
 const DEFAULT_SPACING: Walk = Walk::Axes(crate::ast::ASIDE, crate::ast::ASIDE);
 const MAX_NESTING_DEPTH: usize = 16;
+
+#[derive(Clone, Debug)]
+struct SourceIndex {
+    lines: Vec<(usize, usize)>,
+    wide_chars: Vec<(usize, usize)>,
+}
+
+impl SourceIndex {
+    fn new(source: &str) -> Self {
+        let mut lines = vec![(0, 0)];
+        let mut wide_chars = Vec::new();
+        let mut byte_correction = 0usize;
+        for (char_count, (byte, ch)) in source.char_indices().enumerate() {
+            if ch == '\n' {
+                lines.push((byte + 1, char_count + 1));
+            }
+            if ch.len_utf8() > 1 {
+                byte_correction += ch.len_utf8() - 1;
+                wide_chars.push((byte + ch.len_utf8(), byte_correction));
+            }
+        }
+        Self { lines, wide_chars }
+    }
+
+    fn position(&self, byte: usize) -> (u32, u32) {
+        let line_at = self.lines.partition_point(|(start, _)| *start <= byte) - 1;
+        let correction_at = self.wide_chars.partition_point(|(end, _)| *end <= byte);
+        let corrected_bytes = correction_at
+            .checked_sub(1)
+            .and_then(|index| self.wide_chars.get(index))
+            .map_or(0, |entry| entry.1);
+        let chars = byte.saturating_sub(corrected_bytes);
+        let line_chars = self.lines[line_at].1;
+        (
+            line_at as u32 + 1,
+            chars.saturating_sub(line_chars) as u32 + 1,
+        )
+    }
+}
 
 enum LinePart {
     Coord(Coord),
@@ -45,16 +85,15 @@ pub fn parse_subset(source: &str) -> Result<Vec<Stmt>, Vec<Diag>> {
             ),
         }]);
     }
-    let (output, errors) = grammar(source).parse(source).into_output_errors();
+    let mut source_index = extra::SimpleState(SourceIndex::new(source));
+    let (output, errors) = grammar(source)
+        .parse_with_state(source, &mut source_index)
+        .into_output_errors();
     if errors.is_empty() {
         return output.ok_or_else(|| {
-            let prefix = source;
             vec![Diag {
-                line: prefix.chars().filter(|ch| *ch == '\n').count() as u32 + 1,
-                col: prefix
-                    .rsplit('\n')
-                    .next()
-                    .map_or(1, |tail| tail.chars().count() as u32 + 1),
+                line: source_index.position(source.len()).0,
+                col: source_index.position(source.len()).1,
                 msg: "The parser produced no syntax tree.".to_owned(),
             }]
         });
@@ -63,12 +102,7 @@ pub fn parse_subset(source: &str) -> Result<Vec<Stmt>, Vec<Diag>> {
         .into_iter()
         .map(|error| {
                     let byte = error.span().start;
-                    let prefix = source.get(..byte).unwrap_or(source);
-                    let line = prefix.chars().filter(|ch| *ch == '\n').count() as u32 + 1;
-                    let col = prefix
-                        .rsplit('\n')
-                        .next()
-                        .map_or(1, |tail| tail.chars().count() as u32 + 1);
+                    let (line, col) = source_index.position(byte);
                     let found = error
                         .found()
                         .map_or_else(|| "end of input".to_owned(), |ch| format!("`{ch}`"));
@@ -239,7 +273,7 @@ fn keep_first_keys(keys: &mut Vec<Key>, names: &[&str]) {
 }
 
 fn grammar<'src>(
-    source: &'src str,
+    _source: &'src str,
 ) -> impl Parser<'src, &'src str, Vec<Stmt>, ParseError<'src>> {
     let space = choice((
         one_of(" \t\r\n").ignored(),
@@ -683,13 +717,8 @@ fn grammar<'src>(
                     .ignore_then(value.clone())
                     .or_not(),
             )
-            .map_with(|((name, start), value), _| {
-                let prefix = source.get(..start).unwrap_or(source);
-                let line = prefix.chars().filter(|ch| *ch == '\n').count() as u32 + 1;
-                let col = prefix
-                    .rsplit('\n')
-                    .next()
-                    .map_or(1, |tail| tail.chars().count() as u32 + 1);
+            .map_with(|((name, start), value), extra| {
+                let (line, col) = extra.state().position(start);
                 Key {
                     name,
                     value,
@@ -707,12 +736,8 @@ fn grammar<'src>(
                 &'src str,
                 ParseError<'src>,
             >| {
-                let prefix = source.get(..extra.span().start).unwrap_or(source);
-                let line = prefix.chars().filter(|ch| *ch == '\n').count() as u32 + 1;
-                let col = prefix
-                    .rsplit('\n')
-                    .next()
-                    .map_or(1, |tail| tail.chars().count() as u32 + 1);
+                let byte = extra.span().start;
+                let (line, col) = extra.state().position(byte);
                 Key {
                     name: "color".to_owned(),
                     value: Some(value),
@@ -785,13 +810,8 @@ fn grammar<'src>(
             >| { (name, extra.span().start) },
         )
         .then(just('=').padded_by(space).ignore_then(value).or_not())
-        .map_with(|((name, start), value), _| {
-            let prefix = source.get(..start).unwrap_or(source);
-            let line = prefix.chars().filter(|ch| *ch == '\n').count() as u32 + 1;
-            let col = prefix
-                .rsplit('\n')
-                .next()
-                .map_or(1, |tail| tail.chars().count() as u32 + 1);
+        .map_with(|((name, start), value), extra| {
+            let (line, col) = extra.state().position(start);
             Key {
                 name,
                 value,
@@ -800,12 +820,8 @@ fn grammar<'src>(
             }
         });
     let color_key = color.map_with(|value, extra| {
-        let prefix = source.get(..extra.span().start).unwrap_or(source);
-        let line = prefix.chars().filter(|ch| *ch == '\n').count() as u32 + 1;
-        let col = prefix
-            .rsplit('\n')
-            .next()
-            .map_or(1, |tail| tail.chars().count() as u32 + 1);
+        let byte = extra.span().start;
+        let (line, col) = extra.state().position(byte);
         Key {
             name: "__color".to_owned(),
             value: Some(value),
@@ -814,12 +830,8 @@ fn grammar<'src>(
         }
     });
     let number_key = number.clone().map_with(|value, extra| {
-        let prefix = source.get(..extra.span().start).unwrap_or(source);
-        let line = prefix.chars().filter(|ch| *ch == '\n').count() as u32 + 1;
-        let col = prefix
-            .rsplit('\n')
-            .next()
-            .map_or(1, |tail| tail.chars().count() as u32 + 1);
+        let byte = extra.span().start;
+        let (line, col) = extra.state().position(byte);
         Key {
             name: "__num".to_owned(),
             value: Some(Value::Num(value)),
@@ -859,13 +871,7 @@ fn grammar<'src>(
             .then_ignore(just(';').padded_by(space))
             .try_map_with(|parts, extra| {
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 let mut pts = Vec::new();
                 let mut steps = Vec::new();
                 let mut keys = Vec::new();
@@ -963,13 +969,7 @@ fn grammar<'src>(
                     .any(|key| key.name == "fit" && key.value.is_none());
                 keys.retain(|key| !(key.name == "fit" && key.value.is_none()));
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Rect {
                     pts,
                     fit,
@@ -999,13 +999,7 @@ fn grammar<'src>(
                     ));
                 }
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 keep_first_keys(&mut keys, &["r", "through"]);
                 let fit = keys
                     .iter()
@@ -1104,13 +1098,7 @@ fn grammar<'src>(
                     ));
                 }
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 let fit = keys
                     .iter()
                     .any(|key| key.name == "fit" && key.value.is_none());
@@ -1135,13 +1123,7 @@ fn grammar<'src>(
             .then_ignore(just(';').padded_by(space))
             .try_map_with(|(pts, mut keys), extra| {
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 if let Some(key) = keys
                     .iter()
                     .find(|key| key.name == "corner" || key.name == "wave")
@@ -1183,13 +1165,7 @@ fn grammar<'src>(
                     ));
                 }
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Curve { pts, keys, line }])
             })
             .boxed();
@@ -1289,13 +1265,7 @@ fn grammar<'src>(
                     }
                 }
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Bend {
                     from,
                     to,
@@ -1372,13 +1342,7 @@ fn grammar<'src>(
                     ));
                 }
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Parabola {
                     from,
                     to,
@@ -1455,13 +1419,7 @@ fn grammar<'src>(
                     ));
                 }
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Brace {
                     from,
                     to,
@@ -1522,13 +1480,7 @@ fn grammar<'src>(
                     return Err(Rich::custom(extra.span(), "`arc` `r=` must be positive."));
                 }
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Arc {
                     center,
                     r,
@@ -1604,13 +1556,7 @@ fn grammar<'src>(
                     ));
                 }
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Wedge {
                     center,
                     inner,
@@ -1636,13 +1582,7 @@ fn grammar<'src>(
                     ));
                 }
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Bbox {
                     a: coords[0].clone(),
                     b: coords[1].clone(),
@@ -1661,13 +1601,7 @@ fn grammar<'src>(
                     ));
                 };
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Clip { name, line }])
             })
             .boxed();
@@ -1714,13 +1648,7 @@ fn grammar<'src>(
                     ));
                 }
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Trim { left, right, line }])
             })
             .boxed();
@@ -1768,13 +1696,7 @@ fn grammar<'src>(
                     return Err(Rich::custom(extra.span(), "`meet` requires `name=`."));
                 };
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Meet {
                     a,
                     b,
@@ -1791,13 +1713,7 @@ fn grammar<'src>(
             .then_ignore(just(';').padded_by(space))
             .map_with(|((at, newick), keys), extra| {
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 vec![Stmt::Tree {
                     at,
                     newick,
@@ -1852,13 +1768,7 @@ fn grammar<'src>(
             .then_ignore(just(';').padded_by(space).repeated())
             .map_with(|((at, keys), pieces), extra| {
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 vec![Stmt::Row {
                     at,
                     pieces,
@@ -1886,13 +1796,7 @@ fn grammar<'src>(
                 let walk =
                     y.map_or(Walk::Along(x as f32), |y| Walk::Axes(x as f32, y as f32));
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Spacing { walk, line }])
             })
             .boxed();
@@ -1903,13 +1807,7 @@ fn grammar<'src>(
             .then_ignore(just(';').padded_by(space))
             .map_with(|(name, keys), extra| {
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 vec![Stmt::Style { name, keys, line }]
             })
             .boxed();
@@ -1924,13 +1822,7 @@ fn grammar<'src>(
                     ));
                 }
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Layer { n: n as u32, line }])
             })
             .boxed();
@@ -1960,13 +1852,7 @@ fn grammar<'src>(
                     !(key.name == "dot" && key.value.is_none()) && key.name != "name"
                 });
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Point {
                     at,
                     name: name.expect("checked above"),
@@ -2019,13 +1905,7 @@ fn grammar<'src>(
                     ));
                 };
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Grid {
                     a: coords[0].clone(),
                     b: coords[1].clone(),
@@ -2051,13 +1931,7 @@ fn grammar<'src>(
             .then_ignore(just(';').padded_by(space))
             .try_map_with(|((is_text, at), parts), extra| {
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 let mut body = None;
                 let mut keys = Vec::new();
                 for part in parts {
@@ -2094,13 +1968,7 @@ fn grammar<'src>(
                         }
                     }
                     TextBody::Number { value, byte } => {
-                        let prefix = source.get(..byte).unwrap_or(source);
-                        let number_line =
-                            prefix.chars().filter(|ch| *ch == '\n').count() as u32 + 1;
-                        let number_col = prefix
-                            .rsplit('\n')
-                            .next()
-                            .map_or(1, |tail| tail.chars().count() as u32 + 1);
+                        let (number_line, number_col) = extra.state().position(byte);
                         keys.insert(
                             0,
                             Key {
@@ -2157,13 +2025,7 @@ fn grammar<'src>(
             .then_ignore(just(';').padded_by(space).repeated())
             .map_with(|(keys, nested), extra| {
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 let body = nested.into_iter().flatten().collect();
                 vec![Stmt::Group { keys, body, line }]
             })
@@ -2184,13 +2046,7 @@ fn grammar<'src>(
                     ));
                 }
                 let byte = extra.span().start;
-                let line = source
-                    .get(..byte)
-                    .unwrap_or(source)
-                    .chars()
-                    .filter(|ch| *ch == '\n')
-                    .count() as u32
-                    + 1;
+                let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Paths { body, keys, line }])
             })
             .boxed();
@@ -2217,13 +2073,7 @@ fn grammar<'src>(
                 .then_ignore(just(';').padded_by(space))
                 .map_with(|(to, keys), extra| {
                     let byte = extra.span().start;
-                    let line = source
-                        .get(..byte)
-                        .unwrap_or(source)
-                        .chars()
-                        .filter(|ch| *ch == '\n')
-                        .count() as u32
-                        + 1;
+                    let line = extra.state().position(byte).0;
                     Some(EdgeArm { to, keys, line })
                 })
                 .recover_with(skip_until(
@@ -2571,6 +2421,22 @@ fn resolve_coord(coord: &mut Coord, spacing: Walk) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn source_index_maps_multibyte_text_to_character_columns() {
+        let index = SourceIndex::new("a\n中 文x\n");
+        for (byte, expected) in [
+            (0, (1, 1)),
+            (1, (1, 2)),
+            (2, (2, 1)),
+            (5, (2, 2)),
+            (9, (2, 4)),
+            (10, (2, 5)),
+            (11, (3, 1)),
+        ] {
+            assert_eq!(index.position(byte), expected, "byte {byte}");
+        }
+    }
 
     #[test]
     fn parses_line_and_rect_statements() {

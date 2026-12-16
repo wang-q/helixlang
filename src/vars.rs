@@ -711,6 +711,8 @@ fn each(
     }
     let mut rows: Vec<Vec<String>> = Vec::new();
     let mut searched_to = 0;
+    let mut header_cursor = 0;
+    let mut original_chars = original_header.char_indices().peekable();
     for group in &groups {
         let group_start = header[searched_to..]
             .find(group)
@@ -718,10 +720,13 @@ fn each(
             .unwrap_or(header.len());
         let value_start = group_start + group.len() - group.trim_start().len();
         searched_to = group_start + group.len();
-        let clean_chars = header[..value_start].chars().count();
-        let source_at = original_header
-            .char_indices()
-            .nth(clean_chars)
+        let advance = header[header_cursor..value_start].chars().count();
+        for _ in 0..advance {
+            original_chars.next();
+        }
+        header_cursor = value_start;
+        let source_at = original_chars
+            .peek()
             .map_or(text.len(), |(at, _)| header_at + at);
         let inside = group.trim();
         let inside = inside

@@ -145,6 +145,32 @@ fn deeply_nested_blocks_are_rejected_before_the_parser_stack_overflows() {
     assert!(errors[0].line > 0 && errors[0].col > 0);
 }
 
+#[test]
+fn large_each_expansion_compiles_every_statement() {
+    let values = (0..4096)
+        .map(|value| value.to_string())
+        .collect::<Vec<_>>()
+        .join(",");
+    let source = format!("each $x in ({values}) {{ circle ($x,0) r=1; }}");
+    let figure =
+        compile_with(&source, &Vars::new()).expect("large expansion should compile");
+    assert_eq!(figure.items.len(), 4096);
+}
+
+#[test]
+fn large_polyline_compiles_every_vertex() {
+    let points = (0..4096)
+        .map(|x| format!("({x},0)"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let figure = compile_with(&format!("line {points};"), &Vars::new())
+        .expect("large polyline should compile");
+    let helixlang::Item::Line { pts, .. } = &figure.items[0] else {
+        panic!("straight polyline should remain a line");
+    };
+    assert_eq!(pts.len(), 4096);
+}
+
 fn check_table_and_compile(text: &str) {
     let parsed = catch_unwind(AssertUnwindSafe(|| table::read(text)));
     assert!(parsed.is_ok(), "table reader panicked for {text:?}");
