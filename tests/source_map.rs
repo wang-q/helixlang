@@ -58,6 +58,39 @@ fn source_map_keeps_original_lines_after_consecutive_let_bindings() {
 }
 
 #[test]
+fn source_map_tracks_default_playground_lines() {
+    let source = concat!(
+        "// Controls\n",
+        "layer 0;\n",
+        "\n",
+        "style axis = stroke=text_secondary width=1 arrow=end;\n",
+        "style slice = fill=accent@0.18 stroke=accent width=1.4;\n",
+        "\n",
+        "line (-132, 0) (132, 0) style=axis;\n",
+        "line (0, -118) (0, 118) style=axis;\n",
+        "\n",
+        "let r = 84;\n",
+        "let deg = 42;\n",
+        "\n",
+        "wedge center=(0,0) inner=0 outer=$r from=0 to=$deg style=slice;\n",
+        "circle (0, 0) r=$r stroke=accent width=1.6;\n",
+        "\n",
+        "math (-64, 46) \"\\sin\\theta\" size=16 color=accent;",
+    );
+    let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
+        .expect("source should compile");
+
+    assert_eq!(
+        mapped
+            .origins()
+            .iter()
+            .map(|origin| origin.line)
+            .collect::<Vec<_>>(),
+        [7, 8, 13, 14, 16]
+    );
+}
+
+#[test]
 fn traced_svg_adds_item_origins_without_changing_plain_svg() {
     let source = "circle (0, 0) r=2;\nline (0, 0) (4, 0);";
     let plain = compile(source).expect("source should compile");
