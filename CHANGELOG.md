@@ -2,6 +2,12 @@
 
 ## Unreleased - ReleaseDate
 
+### Improvements
+- **Source links in the topic gallery**: the coordinates example supports
+  line-level links between the figure and its source. Selecting a shape moves
+  to its source line, and selecting a source line highlights the shapes drawn
+  there.
+
 ### Documentation
 - Define the pre-1.0 compatibility expectations for the Rust API, CLI and language, and document the internal wasm boundary and 1.0+ versioning policy.
 
