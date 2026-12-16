@@ -1,5 +1,5 @@
 # 交接
 
-发布流程已加版本一致性门禁；干净树上的 `cargo release --no-confirm patch` dry run 已通过 crate 打包与验证，确认 changelog 和双语 README 会更新为 `0.3.1`。锁定的 yanked `owned_ttf_parser 0.25.1` 已升级到 `0.25.3`，并配套更新 `ab_glyph 0.2.33`；根 crate 和 wasm crate 的锁文件、两份 wasm bundle 已同步。Rust 全量测试、严格 clippy、140 张 wasm 专题金样及 skill 自检通过。
+质量主线、在线编译资源调查、源码追踪性能验证、接口兼容、集成配方和发布检查均已完成，状态与测量见 `docs/ROADMAP.md`。Rust/wasm 锁文件已离开 yanked 字体解析器版本；干净树的 release dry run、Rust 全量测试、wasm 140 张专题金样和 skill 自检通过。
 
-在线资源、浏览器响应、兼容政策、集成配方与发布校验这轮路线图工作均已完成。低性能移动设备和 Quarto 的实测仍未覆盖；后续有设备或调用案例时再验证。
+目前没有由已确认调用案例触发的新实现任务。仍未覆盖低性能移动设备的内存和响应，以及 Quarto 的本机实跑；等有目标设备、Quarto 环境或真实调用需求时再推进。不要仅为填满路线图而增加语言能力。
