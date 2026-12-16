@@ -9,7 +9,7 @@
 | 横评 | 5 类图形 × 直接 SVG / TikZ / helixlang 三方对照 |
 | 代码量 | 4 个案例 × SVG / helixlang，比源码行数与字符数；案例一的两份源码直接并排铺开 |
 
-纯静态：`index.html` / `styles.css` / `shell.js` / `theme.js` / `app.js` / `play.js` /
+纯静态：`index.html` / `styles.css` / `shell.js` / `theme.js` / `app.js` / `play.js` / `play-worker.js` /
 `data.js` / `compare-data.js` / `compare.js` / `size-data.js` / `size.js` / `hxswasm.wasm` /
 `fonts/`（品牌字标一个 woff2，7 KB）/ `icons/`（浏览器标签图标，来自 `assets/logo/web/`），
 没有框架、没有构建步骤、没有后端。顶栏的标志直接内联在 `index.html` 里，来源见 `assets/logo/guidelines.md`。
@@ -121,15 +121,17 @@ wasm 只在第一次进「在线编译」时取，落在画廊页不会白白下
 
 ## 在线编译
 
-编辑器把 `.hxs` 编成 SVG：`hxswasm.wasm` 用 `WebAssembly.instantiate` 加载，
-没有后端，代码不出本机。ABI 是三个 C 函数——`hxs_alloc` / `hxs_compile` / `hxs_free`，
+编辑器把 `.hxs` 编成 SVG：`play.js` 异步编译 wasm 模块，再把它交给 `play-worker.js` 实例化和运行。
+wasm 编译在 Web Worker 里执行，页面线程可以继续编辑和导航；发起新编译时会终止尚未完成的旧任务，
+用同一份已编译 wasm 模块启动新 worker。返回后的 SVG 仍在页面线程处理和显示。没有后端，代码不出本机。ABI 提供
+`hxs_alloc` / `hxs_compile` / `hxs_compile_traced` / `hxs_free`，
 返回值是 `[u32 长度][UTF-8 JSON]`，约定写在 `skills/helixlang/maintain/wasm/src/lib.rs` 里。
 
-- 体积 4.7 MiB（gzip 后 1.7 MiB），只取一次，之后全在本地跑。实测：一行的小图 0.12 ms，
-  `docs/tutorials/01` 那张大图 5.2 ms，所以每敲一个字都能重画，不必按按钮。
+- wasm 文件只取一次，后续编译都在本地运行。同步编译调用不占页面线程；若输入变化后旧编译仍在运行，
+  下一个编译请求会终止旧 worker，避免排队处理过期源码。
 - 模块带着 wasm-bindgen 的导入（`__wbindgen_placeholder__` 等，由依赖树里的 js-sys / web-sys
-  带进来），而 ABI 本身是纯 C。`play.js` 用两个存根命名空间糊过去——那些导入只服务于 JS
-  互操作路径，这个 ABI 不走。真走到会抛异常并在页面上报出来，不会静默出错。
+  带进来），而 ABI 本身是纯 C。`play-worker.js` 用两个存根命名空间满足导入；编译路径不会调用
+  JS 互操作函数。实例化或编译出错时会在页面上报出来。
 - `$变量` 不会被替换（传的是 `Vars::new()`），会按字面量画出来——所以文字、公式里
   **不能**放"会被替换的数字"。默认示例因此刻意写成：`r` 和 `deg` 各只有一个来源
   （两行 `let`），文字里不出现任何数字，公式用 `\theta` 而不是写死 `42^\circ`。

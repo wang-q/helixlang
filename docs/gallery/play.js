@@ -1,6 +1,6 @@
 // 在线编译：把 hxswasm.wasm 加载进来，每敲一次键就重编译一次，显示诊断。
 //
-// 模块的 ABI 是纯 C —— hxs_alloc / hxs_compile / hxs_free 配一个
+// 模块的 ABI 是纯 C —— hxs_alloc / hxs_compile / hxs_compile_traced / hxs_free 配一个
 // [u32 小端长度][UTF-8 JSON] 的缓冲区 —— 所以这里不需要 wasm-bindgen 胶水。
 // 契约见生成它的 wasm/src/lib.rs。
 (function () {
@@ -45,11 +45,17 @@
     'math (-64, 46) "\\sin\\theta" size=16 color=accent;'
   ].join("\n");
 
-  var wasm = null;
+  var wasmModule = null;
+  var worker = null;
+  var workerGeneration = 0;
+  var workerReady = false;
+  var workerBusy = false;
+  var pendingJob = null;
   var ready = false;
   var loading = false;
   var lastGood = "";
   var seq = 0;
+  var requestSeq = 0;
   var timer = 0;
   var caretLine = 1;
   var hoverLine = 0;
@@ -143,6 +149,12 @@
   function fail(text) {
     ready = false;
     loading = false;
+    if (worker) worker.terminate();
+    worker = null;
+    workerGeneration++;
+    workerReady = false;
+    workerBusy = false;
+    pendingJob = null;
     setStatus("编译器不可用", "warn");
     fatalEl.hidden = false;
     fatalEl.innerHTML = text;
@@ -213,26 +225,13 @@
         return r.arrayBuffer();
       })
       .then(function (bytes) {
-        // The module imports seven wasm-bindgen symbols, pulled in by a
-        // transitive dependency (js-sys / web-sys). The ABI above never takes
-        // those JS-interop paths, so stubs are enough. If that ever stops being
-        // true the compile call throws and `fail` says so -- it does not fail
-        // silently.
-        var stub = function () { return 0; };
-        var ns = function () {
-          return new Proxy({}, { get: function () { return stub; } });
-        };
-        return WebAssembly.instantiate(bytes, {
-          __wbindgen_placeholder__: ns(),
-          __wbindgen_externref_xform__: ns()
-        });
+        return WebAssembly.compile(bytes);
       })
-      .then(function (res) {
-        wasm = res.instance.exports;
+      .then(function (module) {
+        wasmModule = module;
         ready = true;
         loading = false;
-        setStatus("就绪", "ok");
-        compile();
+        startWorker();
       })
       .catch(function (e) {
         fail(
@@ -243,23 +242,43 @@
       });
   }
 
-  function callWasm(text) {
-    var bytes = new TextEncoder().encode(text);
-    var ptr = wasm.hxs_alloc(bytes.length);
-    if (!ptr) return { ok: false, diagnostics: [{ line: 1, col: 1, msg: "内存分配失败" }] };
-    new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
+  function startWorker() {
+    if (worker) worker.terminate();
+    workerGeneration++;
+    var generation = workerGeneration;
+    workerReady = false;
+    workerBusy = false;
+    worker = new Worker("play-worker.js");
+    worker.onmessage = function (event) {
+      if (generation !== workerGeneration) return;
+      var message = event.data;
+      if (message.type === "ready") {
+        workerReady = true;
+        setStatus("就绪", "ok");
+        if (!requestSeq) compile();
+        dispatchJob();
+      } else if (message.type === "result") {
+        workerBusy = false;
+        if (message.id === requestSeq) showResult(message.out, message.ms);
+        dispatchJob();
+      } else if (message.type === "error") {
+        workerBusy = false;
+        fail("编译时抛出异常：<code>" + esc(message.message) + "</code>");
+      }
+    };
+    worker.onerror = function (event) {
+      if (generation !== workerGeneration) return;
+      fail("编译工作线程出错：<code>" + esc(event.message || "未知错误") + "</code>");
+    };
+    worker.postMessage({ type: "init", module: wasmModule });
+  }
 
-    var res = traceEl.checked
-      ? wasm.hxs_compile_traced(ptr, bytes.length)
-      : wasm.hxs_compile(ptr, bytes.length);
-    wasm.hxs_free(ptr, bytes.length);
-    if (!res) return { ok: false, diagnostics: [{ line: 1, col: 1, msg: "编译器返回空指针" }] };
-
-    // memory.buffer may have grown during the call: read everything fresh.
-    var len = new DataView(wasm.memory.buffer).getUint32(res, true);
-    var json = new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, res + 4, len));
-    wasm.hxs_free(res, 4 + len);
-    return JSON.parse(json);
+  function dispatchJob() {
+    if (!workerReady || workerBusy || !pendingJob) return;
+    workerBusy = true;
+    setStatus("正在编译…", "busy");
+    worker.postMessage(pendingJob);
+    pendingJob = null;
   }
 
   /* ---------- compile ---------- */
@@ -269,17 +288,17 @@
     window.clearTimeout(timer);
     setDirty(false);
 
-    var text = srcEl.value;
-    var out;
-    var t0 = performance.now();
-    try {
-      out = callWasm(text);
-    } catch (e) {
-      fail("编译时抛出异常：<code>" + esc(e.message) + "</code>");
-      return;
-    }
-    var ms = performance.now() - t0;
+    pendingJob = {
+      type: "compile",
+      id: ++requestSeq,
+      text: srcEl.value,
+      traced: traceEl.checked
+    };
+    if (workerBusy) startWorker();
+    dispatchJob();
+  }
 
+  function showResult(out, ms) {
     renderDiags(out);
 
     if (out.ok) {
