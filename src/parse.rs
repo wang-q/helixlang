@@ -10,6 +10,7 @@ use crate::ast::{Coord, Diag, Key, Leg, Op, RowPiece, Step, Stmt, Value, Walk};
 type ParseError<'src> = extra::Err<Rich<'src, char>>;
 
 const DEFAULT_SPACING: Walk = Walk::Axes(crate::ast::ASIDE, crate::ast::ASIDE);
+const MAX_NESTING_DEPTH: usize = 16;
 
 enum LinePart {
     Coord(Coord),
@@ -35,6 +36,15 @@ enum TextPart {
 
 /// Parse the currently supported statement slice and return existing `Stmt`s.
 pub fn parse_subset(source: &str) -> Result<Vec<Stmt>, Vec<Diag>> {
+    if let Some((line, col)) = nesting_limit_exceeded(source) {
+        return Err(vec![Diag {
+            line,
+            col,
+            msg: format!(
+                "Source nesting exceeds the maximum depth of {MAX_NESTING_DEPTH}."
+            ),
+        }]);
+    }
     let (output, errors) = grammar(source).parse(source).into_output_errors();
     if errors.is_empty() {
         return output.ok_or_else(|| {
@@ -115,6 +125,77 @@ pub fn parse_subset(source: &str) -> Result<Vec<Stmt>, Vec<Diag>> {
                     }
         })
         .collect())
+}
+
+fn nesting_limit_exceeded(source: &str) -> Option<(u32, u32)> {
+    let mut open = Vec::new();
+    let mut line = 1u32;
+    let mut col = 1u32;
+    let mut quoted = false;
+    let mut comment = false;
+    let mut chars = source.chars().peekable();
+
+    while let Some(ch) = chars.next() {
+        if comment {
+            if ch == '\n' {
+                comment = false;
+                line += 1;
+                col = 1;
+            } else {
+                col += 1;
+            }
+            continue;
+        }
+        if quoted {
+            if ch == '"' {
+                quoted = false;
+            }
+            if ch == '\n' {
+                line += 1;
+                col = 1;
+            } else {
+                col += 1;
+            }
+            continue;
+        }
+        if ch == '/' && chars.peek() == Some(&'/') {
+            chars.next();
+            col += 2;
+            comment = true;
+            continue;
+        }
+        if ch == '"' {
+            quoted = true;
+            col += 1;
+            continue;
+        }
+        match ch {
+            '(' | '[' | '{' => {
+                open.push(ch);
+                if open.len() > MAX_NESTING_DEPTH {
+                    return Some((line, col));
+                }
+            }
+            ')' | ']' | '}' => {
+                let expected = match ch {
+                    ')' => '(',
+                    ']' => '[',
+                    '}' => '{',
+                    _ => unreachable!(),
+                };
+                if open.last() == Some(&expected) {
+                    open.pop();
+                }
+            }
+            '\n' => {
+                line += 1;
+                col = 0;
+            }
+            _ => {}
+        }
+        col += 1;
+    }
+    None
 }
 
 fn unknown_statement_at(source: &str, byte: usize) -> Option<String> {

@@ -126,6 +126,25 @@ fn bounded_table_mutations_return_results_without_panicking() {
     assert_eq!(checked, 544, "the TSV mutation corpus changed");
 }
 
+#[test]
+fn deeply_nested_blocks_are_rejected_before_the_parser_stack_overflows() {
+    let nested = |depth: usize| {
+        format!(
+            "{}circle (0,0) r=1;{}",
+            "group { ".repeat(depth),
+            "} ".repeat(depth)
+        )
+    };
+
+    let supported = nested(8);
+    assert!(compile_with(&supported, &Vars::new()).is_ok());
+
+    let excessive = nested(17);
+    let errors = compile_with(&excessive, &Vars::new()).unwrap_err();
+    assert!(errors[0].msg.contains("maximum depth of 16"), "{errors:?}");
+    assert!(errors[0].line > 0 && errors[0].col > 0);
+}
+
 fn check_table_and_compile(text: &str) {
     let parsed = catch_unwind(AssertUnwindSafe(|| table::read(text)));
     assert!(parsed.is_ok(), "table reader panicked for {text:?}");
