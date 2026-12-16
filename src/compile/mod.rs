@@ -57,27 +57,30 @@ pub fn compile_with_font(
     vars: &vars::Vars,
     font: &Font,
 ) -> Result<Figure, Vec<Diag>> {
-    let (src, lets, map, columns) =
-        crate::vars::substitute_lets_mapped_columns(src, vars, font)?;
-    let stmts = crate::parse::parse_subset(&src)
-        .map_err(|diags| remap(diags, &map, &columns))?;
-    compile_stmts(&src, lets, map, columns, stmts, font)
+    let expanded = crate::vars::substitute_lets_mapped_columns(src, vars, font)?;
+    let stmts = crate::parse::parse_subset(&expanded.0)
+        .map_err(|diags| remap(diags, &expanded.2, &expanded.3))?;
+    compile_stmts(expanded, stmts, font, false).map(|(figure, _)| figure)
 }
 
 fn compile_stmts(
-    src: &str,
-    lets: BTreeMap<String, vars::Var>,
-    map: Vec<u32>,
-    columns: Vec<Option<Vec<(u32, u32)>>>,
+    expanded: vars::Expansion,
     stmts: Vec<Stmt>,
     font: &Font,
-) -> Result<Figure, Vec<Diag>> {
+    trace_sources: bool,
+) -> Result<(Figure, Vec<SourceOrigin>), Vec<Diag>> {
+    let (src, lets, map, columns, each_copies) = expanded;
     // A figure that never writes `ink` has no reason to pay for measuring it,
     // and the word is written nowhere else in the language. The test is on the
     // text rather than on the parse tree because a coordinate may arrive through
     // a `let` or a style, and both are in the text by then.
     let mut compiler = Compiler {
         ink_wanted: src.contains(INK),
+        source_tables: trace_sources.then(|| SourceTables {
+            lines: map.clone(),
+            each_copies: each_copies.clone(),
+        }),
+        item_sources: trace_sources.then(Vec::new),
         ..Compiler::default()
     };
     compiler.declare(&stmts);
@@ -124,14 +127,15 @@ fn compile_stmts(
     if !compiler.diags.is_empty() {
         return Err(remap(compiler.diags, &map, &columns));
     }
-    Ok(Figure {
+    let figure = Figure {
         items: compiler.items,
         names: compiler.names,
         bounds,
         splits: compiler.splits,
         lets,
         font: Arc::new(font.clone()),
-    })
+    };
+    Ok((figure, compiler.item_sources.unwrap_or_default()))
 }
 
 /// Puts diagnostics back on the lines the author wrote.
@@ -279,6 +283,27 @@ struct NamedPath {
     fillrule: FillRule,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct SourceOrigin {
+    line: u32,
+    each_copy: Option<usize>,
+}
+
+struct SourceTables {
+    lines: Vec<u32>,
+    each_copies: Vec<Option<usize>>,
+}
+
+impl SourceTables {
+    fn at_line(&self, expanded_line: u32) -> SourceOrigin {
+        let index = expanded_line.saturating_sub(1) as usize;
+        SourceOrigin {
+            line: self.lines.get(index).copied().unwrap_or(expanded_line),
+            each_copy: self.each_copies.get(index).copied().flatten(),
+        }
+    }
+}
+
 #[derive(Default)]
 struct Compiler {
     names: BTreeMap<String, Place>,
@@ -290,6 +315,9 @@ struct Compiler {
     group_names: BTreeMap<String, Place>,
     styles: Vec<BTreeMap<String, Vec<Key>>>,
     items: Vec<Item>,
+    source_tables: Option<SourceTables>,
+    item_sources: Option<Vec<SourceOrigin>>,
+    active_source: Option<SourceOrigin>,
     diags: Vec<Diag>,
     /// The layer being filled, where it started, and where the ones before it
     /// ended.
@@ -327,7 +355,7 @@ struct Compiler {
     /// Open top-level and group clips: their starting item index and region.
     /// Group clips close when their body ends; top-level clips close after the
     /// last statement. The outermost entry also determines pending ink bounds.
-    clips: Vec<(usize, Item)>,
+    clips: Vec<(usize, Item, Option<SourceOrigin>)>,
     /// Where the pieces of a `paths` block collect while the block is being
     /// built. Set exactly while a statement inside one is being read: those
     /// statements draw into here instead of onto the page, and their own keys
@@ -1040,7 +1068,8 @@ impl Compiler {
         let Some(region) = self.region_named(name, line) else {
             return;
         };
-        self.clips.push((self.items.len(), region));
+        self.clips
+            .push((self.items.len(), region, self.active_source));
         // What the region hides cannot be walked to: the end of a stroke inside
         // it may be outside the window.
         self.carry = None;
@@ -1052,16 +1081,31 @@ impl Compiler {
     /// windows intersect, which is what PGF's accumulated clipping does
     /// (`pgfmanual-en-tikz-actions.tex:1202-1206`).
     fn close_clips(&mut self) {
-        while let Some((at, region)) = self.clips.pop() {
+        while let Some((at, region, source)) = self.clips.pop() {
             let held = self.items.split_off(at);
-            self.items.push(Item::Clip {
-                region: Box::new(region),
-                items: held,
-            });
+            if let Some(sources) = self.item_sources.as_mut() {
+                sources.truncate(at);
+            }
+            self.push_item_with_source(
+                Item::Clip {
+                    region: Box::new(region),
+                    items: held,
+                },
+                source,
+            );
         }
     }
 
     fn emit(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
+        let previous = self.active_source;
+        if let Some(tables) = &self.source_tables {
+            self.active_source = Some(tables.at_line(stmt.line()));
+        }
+        self.emit_stmt(stmt, xf, font);
+        self.active_source = previous;
+    }
+
+    fn emit_stmt(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
         // `(ink.…)` answers with what was drawn *above* this statement, so the
         // box is brought up to date before the statement adds anything.
         self.grow_ink(font);
@@ -1138,19 +1182,26 @@ impl Compiler {
                 let start = self.items.len();
                 let clipped = clip.is_some();
                 if let Some(region) = clip {
-                    self.clips.push((start, region));
+                    self.clips.push((start, region, self.active_source));
                     // What the region hides cannot be walked to: the end of a
                     // path inside it may be outside the hole.
                     self.carry = None;
                 }
                 self.emit_all(body, composed, font);
                 if clipped {
-                    let (_, region) = self.clips.pop().expect("active group clip");
+                    let (_, region, source) =
+                        self.clips.pop().expect("active group clip");
                     let held = self.items.split_off(start);
-                    self.items.push(Item::Clip {
-                        region: Box::new(region),
-                        items: held,
-                    });
+                    if let Some(sources) = self.item_sources.as_mut() {
+                        sources.truncate(start);
+                    }
+                    self.push_item_with_source(
+                        Item::Clip {
+                            region: Box::new(region),
+                            items: held,
+                        },
+                        source,
+                    );
                     self.ink = None;
                     self.ink_upto = 0;
                     self.carry = None;
@@ -1422,15 +1473,23 @@ impl Compiler {
             return;
         }
         let item = shortened(zigzagged(item));
+        let source = self.active_source;
         // A shadow is a second copy of the same path, under it, so it goes in
         // first: later items sit on top. Building it here rather than at the
         // statement is what makes it follow the path the statement ended up
         // with — a zigzagged path wears a zigzagged shadow, as it does in TikZ,
         // where the shadow is a preaction on the very same path.
         if let Some(copy) = shadow_copy(&item) {
-            self.items.push(copy);
+            self.push_item_with_source(copy, source);
         }
+        self.push_item_with_source(item, source);
+    }
+
+    fn push_item_with_source(&mut self, item: Item, source: Option<SourceOrigin>) {
         self.items.push(item);
+        if let Some(sources) = self.item_sources.as_mut() {
+            sources.push(source.expect("tracked items have a source statement"));
+        }
     }
 
     /// Rejects arrow cuts that exceed an endpoint segment or overlap.
@@ -1483,5 +1542,76 @@ impl Compiler {
                 msg,
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod source_trace_tests {
+    use super::*;
+
+    fn traced(source: &str) -> (Figure, Vec<SourceOrigin>) {
+        let font = Font::builtin();
+        let expanded = crate::vars::substitute_lets_mapped_columns(
+            source,
+            &vars::Vars::new(),
+            font,
+        )
+        .expect("source expansion should succeed");
+        let stmts =
+            crate::parse::parse_subset(&expanded.0).expect("source should parse");
+        compile_stmts(expanded, stmts, font, true).expect("source should compile")
+    }
+
+    #[test]
+    fn each_copy_and_shadow_items_keep_their_source_origin() {
+        let (figure, sources) =
+            traced("each $x in (10, 20) {\n  circle ($x, 0) r=2 shadow;\n}");
+        assert_eq!(figure.items.len(), 4);
+        assert_eq!(
+            sources,
+            [
+                SourceOrigin {
+                    line: 2,
+                    each_copy: Some(1),
+                },
+                SourceOrigin {
+                    line: 2,
+                    each_copy: Some(1),
+                },
+                SourceOrigin {
+                    line: 2,
+                    each_copy: Some(2),
+                },
+                SourceOrigin {
+                    line: 2,
+                    each_copy: Some(2),
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn scalar_substitution_keeps_the_original_statement_line() {
+        let (figure, sources) =
+            traced("let radius = 10;\ncircle (0, 0) r=$radius shadow;");
+        assert_eq!(figure.items.len(), 2);
+        assert_eq!(sources.len(), figure.items.len());
+        assert!(sources.iter().all(|source| *source
+            == SourceOrigin {
+                line: 2,
+                each_copy: None,
+            }));
+    }
+
+    #[test]
+    fn clip_wrappers_keep_their_own_source_line() {
+        let (figure, sources) = traced(
+            "rect (0,0) (20,20) name=window fill=paper;\n\
+             group clip=window { circle (10,10) r=2; }",
+        );
+        assert_eq!(figure.items.len(), 2);
+        assert_eq!(sources.len(), figure.items.len());
+        assert_eq!(sources[0].line, 1);
+        assert_eq!(sources[1].line, 2);
     }
 }

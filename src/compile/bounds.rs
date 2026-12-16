@@ -602,7 +602,7 @@ impl Compiler {
         if !self.ink_wanted {
             return;
         }
-        if let Some((at, region)) = self.clips.first() {
+        if let Some((at, region, _)) = self.clips.first() {
             // Pending clips have not yet been folded into items.
             // Only the prefix and the outer region contribute to the bounds.
             self.ink = None;

@@ -125,7 +125,13 @@ use crate::ir::Rgba;
 use crate::palette;
 
 type SourcePos = (u32, u32);
-pub(crate) type Expansion = (String, Vars, Vec<u32>, Vec<Option<Vec<SourcePos>>>);
+pub(crate) type Expansion = (
+    String,
+    Vars,
+    Vec<u32>,
+    Vec<Option<Vec<SourcePos>>>,
+    Vec<Option<usize>>,
+);
 
 /// One row of a table: a value per field name.
 ///
@@ -237,7 +243,7 @@ pub fn substitute_with(
     vars: &Vars,
     font: &Font,
 ) -> Result<String, Vec<Diag>> {
-    expand_all(src, vars, false, font).map(|(text, _, _, _)| text)
+    expand_all(src, vars, false, font).map(|(text, _, _, _, _)| text)
 }
 
 /// Expands every `$name`, and hands back the numbers the file defined for
@@ -259,7 +265,7 @@ pub fn substitute_lets_with(
     vars: &Vars,
     font: &Font,
 ) -> Result<(String, Vars), Vec<Diag>> {
-    expand_all(src, vars, true, font).map(|(text, lets, _, _)| (text, lets))
+    expand_all(src, vars, true, font).map(|(text, lets, _, _, _)| (text, lets))
 }
 
 /// [`substitute_lets`], plus the line table: output line `n` came from source
@@ -273,7 +279,8 @@ pub fn substitute_lets_mapped(
     vars: &Vars,
     font: &Font,
 ) -> Result<(String, Vars, Vec<u32>), Vec<Diag>> {
-    expand_all(src, vars, true, font).map(|(text, lets, lines, _)| (text, lets, lines))
+    expand_all(src, vars, true, font)
+        .map(|(text, lets, lines, _, _)| (text, lets, lines))
 }
 
 /// [`substitute_lets_mapped`] with per-output-column source positions for the
@@ -339,6 +346,7 @@ fn expand_all(
                         col,
                         text: tail.trim_start().to_string(),
                         columns: None,
+                        each_copy: None,
                         // Its leading blanks were dropped above, so it has to
                         // open a line of its own to stay where it was written.
                         own_line: true,
@@ -356,7 +364,7 @@ fn expand_all(
         );
     }
     if diags.is_empty() {
-        Ok((out.text, lets, out.map, out.columns))
+        Ok((out.text, lets, out.map, out.columns, out.each_copies))
     } else {
         Err(diags)
     }
@@ -398,13 +406,24 @@ fn simple(
         // A definition is not a statement, so the parser never sees it — but
         // the lines it occupied stay, or every diagnostic below it would point
         // one line too high.
-        out.blank(seg.line + 1, seg.text.matches('\n').count(), seg.own_line);
+        out.blank(
+            seg.line + 1,
+            seg.text.matches('\n').count(),
+            seg.own_line,
+            seg.each_copy,
+        );
         return;
     }
     match expand(seg, scope, font) {
         Ok((text, columns)) => {
             let columns = columns.as_deref().or(seg.columns.as_deref());
-            out.push_seg((seg.line, seg.col), &text, seg.own_line, columns);
+            out.push_seg(
+                (seg.line, seg.col),
+                &text,
+                seg.own_line,
+                columns,
+                seg.each_copy,
+            );
         }
         Err(mut found) => {
             if let Some(columns) = &seg.columns {
@@ -437,6 +456,7 @@ struct Out {
     /// Per-output-character source positions when a loop substitution changed
     /// the width or line count before the parser reported an error.
     columns: Vec<Option<Vec<SourcePos>>>,
+    each_copies: Vec<Option<usize>>,
 }
 
 impl Out {
@@ -457,6 +477,7 @@ impl Out {
         text: &str,
         own_line: bool,
         columns: Option<&[SourcePos]>,
+        each_copy: Option<usize>,
     ) {
         let opens = own_line && !self.text.is_empty() && !self.text.ends_with('\n');
         if opens {
@@ -482,6 +503,7 @@ impl Out {
                 self.map.push(source_line);
                 self.column_starts.push((source_line, source_col));
                 self.columns.push(columns.map(|_| Vec::new()));
+                self.each_copies.push(each_copy);
                 known = true;
             }
             let count = part.chars().count();
@@ -536,7 +558,7 @@ impl Out {
 
     /// `n` lines standing in for something the parser never sees, the first of
     /// them from `line`.
-    fn blank(&mut self, line: u32, n: usize, own_line: bool) {
+    fn blank(&mut self, line: u32, n: usize, own_line: bool, each_copy: Option<usize>) {
         let opens = own_line && !self.text.is_empty() && !self.text.ends_with('\n');
         if opens {
             self.text.push('\n');
@@ -546,6 +568,7 @@ impl Out {
             self.map.push(line + k as u32);
             self.column_starts.push((line + k as u32, 1));
             self.columns.push(None);
+            self.each_copies.push(each_copy);
         }
     }
 }
@@ -788,7 +811,7 @@ fn each(
     }
     let body_char_at = text[..body_at + 1].chars().count();
     let body_cols = &source_cols[body_char_at..body_char_at + body.chars().count()];
-    for row in &rows {
+    for (copy_index, row) in rows.iter().enumerate() {
         let needs_column_map = vars.iter().zip(row).any(|(name, value)| {
             value.contains('\n') || value.chars().count() != name.chars().count() + 1
         });
@@ -819,6 +842,7 @@ fn each(
                 col: columns.first().map_or(seg.col, |pos| pos.1),
                 text,
                 columns: needs_column_map.then_some(columns),
+                each_copy: Some(copy_index + 1),
                 own_line: true,
             };
             simple(
@@ -1695,6 +1719,8 @@ struct Seg {
     text: String,
     /// Source line and column for each character when this is an `each` copy.
     columns: Option<Vec<SourcePos>>,
+    /// One-based iteration number when this statement came from `each`.
+    each_copy: Option<usize>,
     /// Whether this statement must start a line of its own.
     ///
     /// A statement from the file keeps the whitespace it was written with, so
@@ -1765,6 +1791,7 @@ fn split(src: &str) -> Vec<Seg> {
                 col: start.1,
                 text: std::mem::take(&mut text),
                 columns: None,
+                each_copy: None,
                 own_line: false,
             });
             began = false;
@@ -1778,6 +1805,7 @@ fn split(src: &str) -> Vec<Seg> {
             col: start.1,
             text,
             columns: None,
+            each_copy: None,
             own_line: false,
         });
     }
