@@ -2,6 +2,8 @@
 
 ## Unreleased - ReleaseDate
 
+## 0.3.1 - 2026-12-16
+
 ### Improvements
 - **Source links in the topic gallery**: the coordinates example supports
   line-level links between the figure and its source. Selecting a shape moves
