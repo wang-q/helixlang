@@ -7,7 +7,7 @@
   expanded source with the grammar in `parse`, building the same statement
   AST as before. Parse diagnostics are in English and keep source line and
   column positions through variable and `each` expansion; arithmetic syntax is
-  checked by `calc_next` before evaluation.
+  checked by `calc_syntax` before evaluation.
 - **Source-aware expansion diagnostics**: errors in multiline `each` blocks now map
   back to the original source lines and columns, including values whose lengths
   or line breaks differ after substitution. Loop-local `let` definitions stay

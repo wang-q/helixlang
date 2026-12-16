@@ -436,7 +436,7 @@ Chinese characters in such a run stay in the upright family. Licences:
 <summary>Source, examples, tests and tools</summary>
 
 - `src/parse.rs` — the DSL parser, `src/ast.rs` — its AST and shared
-  helpers, `src/calc_next.rs` — `$( … )` grammar and `src/calc.rs` — its
+  helpers, `src/calc_syntax.rs` — `$( … )` grammar and `src/calc.rs` — its
   evaluation, `src/vars.rs` — variables and sentence holes,
   `src/compile/` — IR building, `src/svg.rs` — SVG and HTML,
   `src/pdf.rs` — PDF.

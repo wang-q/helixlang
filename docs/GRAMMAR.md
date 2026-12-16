@@ -4,7 +4,7 @@
 语法和语义的规范以 [`HELIXLANG.md`](HELIXLANG.md) 为准；这里描述当前实现，不另立一套规则。
 
 解析器是 `src/parse.rs` 的 `parse_subset`，用 Chumsky 文法把展开后的源码读成
-`src/ast.rs` 里的 `Stmt`。算式语法由 `src/calc_next.rs` 检查，求值与变量查找仍在
+`src/ast.rs` 里的 `Stmt`。算式语法由 `src/calc_syntax.rs` 检查，求值与变量查找仍在
 `src/calc.rs`；变量替换与 `each` 展开在 `src/vars.rs`，发生在解析器之前。
 
 ## 输入经过的阶段
@@ -12,7 +12,7 @@
 ```text
 .hxs 源码
   → vars：绑定变量、展开 let 与 each、记录源行列映射
-  → calc_next / calc：检查算式语法并求值
+  → calc_syntax / calc：检查算式语法并求值
   → parse：语句与块变成 ast::Stmt
   → compile：按语义解释键、名字、坐标和样式
   → IR
@@ -70,7 +70,7 @@ coord-op    := across | down | advance-step | non-advance-step | interpolation
 
 ## 算式与外部文本
 
-`$(…)` 是 `vars` 阶段识别的算式边界。`calc_next` 把它解析成 `Expr`，检查数、变量、括号、
+`$(…)` 是 `vars` 阶段识别的算式边界。`calc_syntax` 把它解析成 `Expr`，检查数、变量、括号、
 函数调用、`width`、比较与逻辑运算的语法；通过后交给 `calc::eval` 求值并折成一个有限数。
 `let` 的等号右侧也走同一检查与求值，在解析前按顺序完成。算式错误带源码字符位置。
 
@@ -99,5 +99,5 @@ coord-op    := across | down | advance-step | non-advance-step | interpolation
 生产入口 `compile` 只走 `parse`，没有第二套解析器。`tests/parse.rs` 在
 `figures/`、教程、skill 模板、主题页代码块和 `HELIXLANG.md` 的 `hxs` 示例上检查展开后的源码
 能被解析并编译，并覆盖诊断列映射、重复键首项规则与错误恢复位置。`src/parse.rs` 的单元
-测试覆盖各语句分支、坐标链、键值边界与恢复行为；`src/calc_next.rs` 与 `tests/calc.rs` 覆盖
+测试覆盖各语句分支、坐标链、键值边界与恢复行为；`src/calc_syntax.rs` 与 `tests/calc.rs` 覆盖
 算式语法。

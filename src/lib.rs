@@ -10,7 +10,7 @@
 
 pub mod ast;
 pub mod calc;
-pub mod calc_next;
+pub mod calc_syntax;
 pub mod font;
 pub mod geom;
 pub mod ir;

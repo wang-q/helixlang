@@ -1645,9 +1645,9 @@ fn eval_expression(
     lookup: &mut dyn FnMut(&str, usize) -> Result<f32, String>,
     words: &mut dyn FnMut(&str, usize) -> Result<String, String>,
 ) -> Result<f32, crate::calc::Fail> {
-    crate::calc_next::parse(src).map_err(|diagnostics| {
+    crate::calc_syntax::parse(src).map_err(|diagnostics| {
         let diagnostic = diagnostics.into_iter().next().unwrap_or_else(|| {
-            crate::calc_next::Diagnostic {
+            crate::calc_syntax::Diagnostic {
                 at: 0,
                 message: "Invalid arithmetic expression.".to_owned(),
             }

@@ -112,7 +112,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 - `src/parse.rs`：Chumsky 解析器，输出 `ast::Stmt`。
 - `src/ast.rs`：`Stmt` 等 AST、诊断与共用小工具。
 - `src/calc.rs`：`let` 与 `$( … )` 的求值，解析前折成数。
-- `src/calc_next.rs`：算式的 Chumsky 语法检查，交给 `calc.rs` 求值。
+- `src/calc_syntax.rs`：算式的 Chumsky 语法检查，交给 `calc.rs` 求值。
 - `src/compile/`：AST → IR：样式、组变换、名字表、坐标算子（十二份，分界见 `docs/DESIGN.md`「源码的分工」）。
 - `src/shape.rs`：`Shape` 与 `ShapeKind`，一个框的边框与十五个锚点。
 - `src/ir.rs`：IR，扁平、y 向上、逻辑像素。

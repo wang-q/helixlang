@@ -2993,7 +2993,7 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 
 渲染端不在这个 crate 里：本仓提供 IR，以及 SVG、HTML 与 PDF 写出端，任何吃 `Item` 的渲染器都按 §5 接。
 
-代码位置：单文件模块在 `src/{ast,calc,calc_next,vars,ir,geom,math,palette,font,newick,tree,svg,pdf,runs,shape,table,tips,units}.rs`，
+代码位置：单文件模块在 `src/{ast,calc,calc_syntax,vars,ir,geom,math,palette,font,newick,tree,svg,pdf,runs,shape,table,tips,units}.rs`，
 编译器在 `src/compile/`，命令行在 `src/bin/hxs.rs`。`parse` 只认词法与语法并把源码读成 AST，`compile` 只认 AST 与样式，
 `ir` 不含逻辑，`geom` 只解析路径几何（§3.1，SVG、PDF 与消费方都读它），`svg` 与 `pdf` 是 IR 的两个出口。
 `math` 是唯一知道排版引擎的模块；`runs` 解析富文本段，`shape` 提供形状与锚点，`table` 读 TSV，
