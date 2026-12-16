@@ -526,6 +526,7 @@ impl Compiler {
     ) -> Option<Vec<P>> {
         let segs = self.edges_of(line, path, at)?;
         let mut spots: Vec<P> = Vec::new();
+        let mut spot_cells = HashMap::<(SpotAxis, SpotAxis), P>::new();
         let mut nearest = f32::INFINITY;
         for (a, b) in &segs {
             let (ex, ey) = (b.x - a.x, b.y - a.y);
@@ -556,11 +557,23 @@ impl Compiler {
                 let t = t.clamp(0.0, 1.0);
                 let p = P::new(a.x + t * ex, a.y + t * ey);
                 // A vertex joins two segments, and both find the same place.
-                if !spots
-                    .iter()
-                    .any(|q| (q.x - p.x).abs() < 1e-3 && (q.y - p.y).abs() < 1e-3)
-                {
+                if !p.x.is_finite() || !p.y.is_finite() {
                     spots.push(p);
+                    continue;
+                }
+                let cell = (SpotAxis::of(p.x), SpotAxis::of(p.y));
+                let x_cells = cell.0.neighbors();
+                let y_cells = cell.1.neighbors();
+                let duplicate = x_cells.iter().any(|x| {
+                    y_cells.iter().any(|y| {
+                        spot_cells.get(&(*x, *y)).is_some_and(|q| {
+                            (q.x - p.x).abs() < 1e-3 && (q.y - p.y).abs() < 1e-3
+                        })
+                    })
+                });
+                if !duplicate {
+                    spots.push(p);
+                    spot_cells.insert(cell, p);
                 }
             }
         }

@@ -461,6 +461,23 @@ fn a_loop_crosses_through_its_closing_edge() {
     );
 }
 
+#[test]
+fn a_rim_keeps_all_distinct_crossings_of_a_dense_polyline() {
+    let count = 512;
+    let points = (0..count)
+        .map(|i| {
+            let angle = std::f32::consts::TAU * i as f32 / count as f32;
+            let radius = if i % 2 == 0 { 9.0 } else { 11.0 };
+            format!("({:.7},{:.7})", radius * angle.cos(), radius * angle.sin())
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    let message = err(&format!(
+        "circle (0,0) r=10 name=rim;\nline {points} name=stroke;\nmeet (rim) (stroke) name=cross;"
+    ));
+    assert!(message.contains("meet at 511 points"), "{message}");
+}
+
 /// A point is a place, not an edge: there is nothing there to cross.
 #[test]
 fn a_point_is_not_an_edge() {
