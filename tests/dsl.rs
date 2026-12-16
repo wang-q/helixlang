@@ -105,6 +105,18 @@ fn a_long_forward_point_chain_resolves_to_its_last_point() {
 }
 
 #[test]
+fn reverse_point_collection_uses_group_styles_and_later_paths() {
+    let fig = ok("style shifted=at=(100,40) rotate=90 scale=2;\n\
+         group style=shifted {\n\
+           point (p1) name=p0;\n\
+           point (edge,0.5) name=p1;\n\
+           line (0,0) (20,0) name=edge;\n\
+         }");
+    assert_eq!(fig.names["p0"].at(), P::new(100.0, 60.0));
+    assert_eq!(fig.names["p1"].at(), P::new(100.0, 60.0));
+}
+
+#[test]
 fn a_group_may_take_its_origin_from_a_chain_written_below_it() {
     let fig = ok("group at=(o) { rect (0,0) (10,10) stroke=text; }\n\
          point (p) name=o;\npoint (100, 50) name=p;");
