@@ -587,6 +587,11 @@ kbd {
 
 .gutter span { display: block; }
 
+.gutter span[data-hxs-active] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 /* 代码高亮用两层叠：<pre> 在下画颜色，textarea 在上只留光标与选区。
    两层必须逐像素对齐——字体、行高、内边距、制表位、换行规则任何一项不同都会错位。 */
 .code-wrap {
@@ -679,6 +684,17 @@ kbd {
 .fig-box.stale { opacity: 0.35; }
 
 .fig-box svg { display: block; width: 100%; height: 100%; max-width: 100%; }
+
+.fig-box.source-linked [data-hxs-line] {
+  opacity: 0.16;
+  transition: opacity 0.12s;
+  cursor: pointer;
+}
+
+.fig-box.source-linked [data-hxs-line][data-hxs-active] {
+  opacity: 1;
+  filter: drop-shadow(0 0 2px var(--accent));
+}
 
 .fig-box:empty::before {
   content: "还没有图";

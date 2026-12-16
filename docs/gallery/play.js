@@ -19,6 +19,7 @@
   var metricsEl = $("metrics");
   var presetEl = $("preset");
   var liveEl = $("live");
+  var traceEl = $("trace");
   var runEl = $("run");
   var dirtyEl = $("dirty");
 
@@ -50,6 +51,8 @@
   var lastGood = "";
   var seq = 0;
   var timer = 0;
+  var caretLine = 1;
+  var hoverLine = 0;
 
   /* ---------- small helpers ---------- */
 
@@ -246,7 +249,9 @@
     if (!ptr) return { ok: false, diagnostics: [{ line: 1, col: 1, msg: "内存分配失败" }] };
     new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
 
-    var res = wasm.hxs_compile(ptr, bytes.length);
+    var res = traceEl.checked
+      ? wasm.hxs_compile_traced(ptr, bytes.length)
+      : wasm.hxs_compile(ptr, bytes.length);
     wasm.hxs_free(ptr, bytes.length);
     if (!res) return { ok: false, diagnostics: [{ line: 1, col: 1, msg: "编译器返回空指针" }] };
 
@@ -278,8 +283,9 @@
     renderDiags(out);
 
     if (out.ok) {
-      lastGood = out.svg;
+      lastGood = out.plain_svg || out.svg;
       figEl.innerHTML = prepare(out.svg, "p" + ++seq);
+      updateTraceHighlight();
       figEl.classList.remove("stale");
       setStatus("就绪", "ok");
       metricsEl.textContent =
@@ -354,7 +360,27 @@
     var before = srcEl.value.slice(0, at);
     var line = before.split("\n").length;
     var col = at - before.lastIndexOf("\n");
+    caretLine = line;
     caretEl.textContent = "第 " + line + " 行 · 第 " + col + " 列";
+    updateTraceHighlight();
+  }
+
+  function updateTraceHighlight(line) {
+    if (!traceEl || !traceEl.checked) {
+      figEl.classList.remove("source-linked");
+      return;
+    }
+    var active = line || hoverLine || caretLine;
+    figEl.classList.toggle("source-linked", !!active);
+    var gutterLines = gutterEl.children;
+    for (var i = 0; i < gutterLines.length; i++) {
+      if (i + 1 === active) gutterLines[i].setAttribute("data-hxs-active", "");
+      else gutterLines[i].removeAttribute("data-hxs-active");
+    }
+    figEl.querySelectorAll("[data-hxs-line]").forEach(function (item) {
+      if (+item.getAttribute("data-hxs-line") === active) item.setAttribute("data-hxs-active", "");
+      else item.removeAttribute("data-hxs-active");
+    });
   }
 
   function jumpTo(line, col) {
@@ -418,6 +444,31 @@
   });
 
   runEl.addEventListener("click", compile);
+
+  traceEl.addEventListener("change", function () {
+    hoverLine = 0;
+    compile();
+  });
+
+  figEl.addEventListener("pointerover", function (e) {
+    var item = e.target.closest("[data-hxs-line]");
+    if (!item || !figEl.contains(item)) return;
+    hoverLine = +item.getAttribute("data-hxs-line");
+    updateTraceHighlight(hoverLine);
+  });
+
+  figEl.addEventListener("pointerout", function (e) {
+    if (!e.relatedTarget || !figEl.contains(e.relatedTarget)) {
+      hoverLine = 0;
+      updateTraceHighlight();
+    }
+  });
+
+  figEl.addEventListener("click", function (e) {
+    var item = e.target.closest("[data-hxs-line]");
+    if (!item || !figEl.contains(item)) return;
+    jumpTo(+item.getAttribute("data-hxs-line"), 1);
+  });
 
   liveEl.addEventListener("change", function () {
     try {

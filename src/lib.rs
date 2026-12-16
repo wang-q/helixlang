@@ -32,7 +32,8 @@ mod compile;
 
 pub use ast::{Diag, STATEMENTS};
 pub use compile::{
-    KEY_NAMES, compile, compile_with, compile_with_font, figure_of, figure_of_with,
+    KEY_NAMES, SourceMappedFigure, SourceOrigin, compile, compile_with,
+    compile_with_font, compile_with_source_map, figure_of, figure_of_with,
 };
 pub use font::{Cut, Face, Font, text_width};
 pub use ir::{

@@ -63,6 +63,50 @@ pub fn compile_with_font(
     compile_stmts(expanded, stmts, font, false).map(|(figure, _)| figure)
 }
 
+/// A compiled figure with an origin for each top-level IR item.
+#[derive(Clone, Debug)]
+pub struct SourceMappedFigure {
+    figure: Figure,
+    origins: Vec<SourceOrigin>,
+}
+
+impl SourceMappedFigure {
+    /// Returns the compiled figure.
+    pub fn figure(&self) -> &Figure {
+        &self.figure
+    }
+
+    /// Returns the source location of each top-level IR item, in item order.
+    pub fn origins(&self) -> &[SourceOrigin] {
+        &self.origins
+    }
+}
+
+/// The source statement and optional `each` copy that produced an IR item.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SourceOrigin {
+    /// One-based line number in the original source.
+    pub line: u32,
+    /// One-based `each` body copy, if the item came from an `each` statement.
+    pub each_copy: Option<usize>,
+}
+
+/// Compiles a figure and records the source line for each top-level IR item.
+///
+/// This opt-in path adds source tracking during compilation; [`compile_with_font`]
+/// remains the lower-overhead API when the mapping is not needed.
+pub fn compile_with_source_map(
+    src: &str,
+    vars: &vars::Vars,
+    font: &Font,
+) -> Result<SourceMappedFigure, Vec<Diag>> {
+    let expanded = crate::vars::substitute_lets_mapped_columns(src, vars, font)?;
+    let stmts = crate::parse::parse_subset(&expanded.0)
+        .map_err(|diags| remap(diags, &expanded.2, &expanded.3))?;
+    let (figure, origins) = compile_stmts(expanded, stmts, font, true)?;
+    Ok(SourceMappedFigure { figure, origins })
+}
+
 fn compile_stmts(
     expanded: vars::Expansion,
     stmts: Vec<Stmt>,
@@ -281,12 +325,6 @@ const INK: &str = "ink";
 struct NamedPath {
     geometry: geom::Path,
     fillrule: FillRule,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct SourceOrigin {
-    line: u32,
-    each_copy: Option<usize>,
 }
 
 struct SourceTables {

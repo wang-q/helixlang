@@ -45,6 +45,24 @@ const SERIF_STACK_ITALIC: &str = "Times New Roman, Tinos, Liberation Serif, \
 /// Output width and height are each at least one logical pixel. The caller must
 /// supply valid IR; this writer does not return validation diagnostics.
 pub fn to_svg(fig: &Figure) -> String {
+    write_svg(fig, None)
+}
+
+/// Writes an SVG with source-line attributes on each top-level IR item.
+///
+/// `origins` must have one entry per item in `fig`. The ordinary [`to_svg`]
+/// output remains unchanged and carries no source attributes.
+pub fn to_svg_with_source_map(
+    fig: &Figure,
+    origins: &[crate::SourceOrigin],
+) -> Result<String, &'static str> {
+    if origins.len() != fig.items.len() {
+        return Err("source map length must match the figure item count");
+    }
+    Ok(write_svg(fig, Some(origins)))
+}
+
+fn write_svg(fig: &Figure, origins: Option<&[crate::SourceOrigin]>) -> String {
     let b = fig.bounds;
     let (w, h) = ((b.max.x - b.min.x).max(1.0), (b.max.y - b.min.y).max(1.0));
     let mut out = String::new();
@@ -56,8 +74,19 @@ pub fn to_svg(fig: &Figure) -> String {
         fmt(w),
         fmt(h)
     ));
-    for item in &fig.items {
-        write_item(&mut out, item, &fig.font, &mut defs);
+    for (index, item) in fig.items.iter().enumerate() {
+        if let Some(origins) = origins {
+            let origin = origins[index];
+            out.push_str(&format!("<g data-hxs-line=\"{}\"", origin.line));
+            if let Some(copy) = origin.each_copy {
+                out.push_str(&format!(" data-hxs-each-copy=\"{copy}\""));
+            }
+            out.push_str(">\n");
+            write_item(&mut out, item, &fig.font, &mut defs);
+            out.push_str("</g>\n");
+        } else {
+            write_item(&mut out, item, &fig.font, &mut defs);
+        }
     }
     // Shadings are named where they are used and defined once, above the
     // drawing: a `<linearGradient>` is written as it is met, and a document

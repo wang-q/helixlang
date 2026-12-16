@@ -15,7 +15,7 @@
 
 use std::alloc::{alloc, dealloc, Layout};
 
-use helixlang::{Font, Vars, compile_with_font, svg};
+use helixlang::{Font, Vars, compile_with_font, compile_with_source_map, svg};
 
 const HEADER: usize = 4;
 const ALIGN: usize = 8;
@@ -45,6 +45,17 @@ pub extern "C" fn hxs_free(ptr: *mut u8, len: usize) {
 /// `{"ok":false,"diagnostics":[{"line":…,"col":…,"msg":"…"}]}`.
 #[no_mangle]
 pub extern "C" fn hxs_compile(ptr: *const u8, len: usize) -> *mut u8 {
+    compile_entry(ptr, len, false)
+}
+
+/// Compiles one source and tags SVG items with their source line and `each` copy.
+/// Returns `[len][json]`, or null if allocation failed.
+#[no_mangle]
+pub extern "C" fn hxs_compile_traced(ptr: *const u8, len: usize) -> *mut u8 {
+    compile_entry(ptr, len, true)
+}
+
+fn compile_entry(ptr: *const u8, len: usize, traced: bool) -> *mut u8 {
     if ptr.is_null() {
         return std::ptr::null_mut();
     }
@@ -60,30 +71,49 @@ pub extern "C" fn hxs_compile(ptr: *const u8, len: usize) -> *mut u8 {
         }
     };
 
-    let body = match compile_with_font(src, &Vars::new(), Font::builtin()) {
-        Ok(fig) => {
+    let body = if traced {
+        match compile_with_source_map(src, &Vars::new(), &Font::builtin()) {
+            Ok(mapped) => {
+                let fig = mapped.figure();
+                let (w, h) = fig.size();
+                let svg = svg::to_svg_with_source_map(fig, mapped.origins())
+                    .expect("compiler source map matches figure items");
+                let plain_svg = svg::to_svg(fig);
+                format!(
+                    "{{\"ok\":true,\"w\":{w:.2},\"h\":{h:.2},\"svg\":\"{}\",\"plain_svg\":\"{}\",\"diagnostics\":[]}}",
+                    esc(&svg), esc(&plain_svg)
+                )
+            }
+            Err(diags) => diagnostics_json(&diags),
+        }
+    } else {
+        match compile_with_font(src, &Vars::new(), Font::builtin()) {
+            Ok(fig) => {
             let (w, h) = fig.size();
             format!(
                 "{{\"ok\":true,\"w\":{w:.2},\"h\":{h:.2},\"svg\":\"{}\",\"diagnostics\":[]}}",
                 esc(&svg::to_svg(&fig))
             )
         }
-        Err(diags) => {
-            let items: Vec<String> = diags
-                .iter()
-                .map(|d| {
-                    format!(
-                        "{{\"line\":{},\"col\":{},\"msg\":\"{}\"}}",
-                        d.line,
-                        d.col,
-                        esc(&d.msg)
-                    )
-                })
-                .collect();
-            format!("{{\"ok\":false,\"diagnostics\":[{}]}}", items.join(","))
+            Err(diags) => diagnostics_json(&diags),
         }
     };
     out(&body)
+}
+
+fn diagnostics_json(diags: &[helixlang::Diag]) -> String {
+    let items: Vec<String> = diags
+        .iter()
+        .map(|d| {
+            format!(
+                "{{\"line\":{},\"col\":{},\"msg\":\"{}\"}}",
+                d.line,
+                d.col,
+                esc(&d.msg)
+            )
+        })
+        .collect();
+    format!("{{\"ok\":false,\"diagnostics\":[{}]}}", items.join(","))
 }
 
 fn out(body: &str) -> *mut u8 {
