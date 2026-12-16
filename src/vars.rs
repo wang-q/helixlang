@@ -483,11 +483,10 @@ impl Out {
         if opens {
             self.text.push('\n');
         }
-        // Whether the first line of `text` is a line the table does not have
-        // yet: it is when nothing came before, when we just opened a line, or
-        // when the text itself starts with a newline (`\npart` → the first part
-        // is empty and sits on the previous line).
-        let mut known = !opens && !self.text.is_empty() && !self.text.ends_with('\n');
+        // A trailing newline already has a line-table entry. The only first
+        // line that is not in the table yet is an empty output or a line this
+        // segment opened itself.
+        let mut known = !opens && !self.text.is_empty();
         let mut column_at = 0;
         for (k, part) in text.split('\n').enumerate() {
             if k > 0 {

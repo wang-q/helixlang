@@ -32,6 +32,32 @@ fn source_map_tracks_each_copies_and_shadow_items() {
 }
 
 #[test]
+fn source_map_keeps_original_lines_after_consecutive_let_bindings() {
+    let source = concat!(
+        "// Controls\n",
+        "line (0, 0) (4, 0);\n",
+        "line (0, 0) (0, 4);\n",
+        "\n",
+        "let radius = 4;\n",
+        "let offset = 2;\n",
+        "\n",
+        "circle (0, 0) r=$radius;\n",
+        "line (0, 0) ($offset, 0);",
+    );
+    let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
+        .expect("source should compile");
+
+    assert_eq!(
+        mapped
+            .origins()
+            .iter()
+            .map(|origin| origin.line)
+            .collect::<Vec<_>>(),
+        [2, 3, 8, 9]
+    );
+}
+
+#[test]
 fn traced_svg_adds_item_origins_without_changing_plain_svg() {
     let source = "circle (0, 0) r=2;\nline (0, 0) (4, 0);";
     let plain = compile(source).expect("source should compile");
