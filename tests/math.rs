@@ -22,6 +22,26 @@ fn glyphs(parts: &[MathPart]) -> Vec<(char, f32, f32, f32)> {
 }
 
 #[test]
+fn deeply_nested_formulas_return_a_diagnostic_at_the_math_statement() {
+    let nested =
+        |depth: usize| format!("{}x{}", r"\sqrt{".repeat(depth), "}".repeat(depth));
+    let supported = format!("math (0,0) \"{}\";", nested(32));
+    assert!(
+        helixlang::compile(&supported).is_ok(),
+        "32 nested roots should typeset"
+    );
+
+    let excessive = format!("math (0,0) \"{}\";", nested(64));
+    let diagnostics =
+        helixlang::compile(&excessive).expect_err("engine recursion is bounded");
+    assert_eq!(diagnostics[0].line, 1);
+    assert!(
+        diagnostics[0].msg.contains("Formula typesetting failed"),
+        "{diagnostics:?}"
+    );
+}
+
+#[test]
 fn subscripts_shrink_and_stay_on_the_baseline() {
     let set = math::typeset("F_{ST}", 20.0, INK, MathStyle::Display).expect("typeset");
     let g = glyphs(&set.parts);
