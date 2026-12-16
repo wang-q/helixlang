@@ -95,7 +95,7 @@ Firefox 161 的 WebDriver 实测覆盖了在线页面、worker wasm 编译和 SV
 
 - SVG 的普通文字仍以 `<text>` 输出，显示依赖查看端字体；若出版或归档要求跨机器完全一致，可以评估可选的自包含字体子集或文字转轮廓输出，默认仍保持轻量。
 - PDF 已经直接由 IR 写出并嵌入字体子集；若出现无障碍或归档需求，再考虑标题、描述等文档元数据和标签化结构，不改变现有几何。
-- 对外接口方面，明确 Rust 库、CLI 与 wasm 的兼容边界和语义化版本承诺；接口稳定承诺随 `CHANGELOG.md` 与发布说明写清。IR 是否需要稳定序列化格式，等出现外部自定义写出端或跨语言调用需求后再定。
+- Rust 库、CLI、语言规范与 wasm 的兼容范围已审计，约定见 [`COMPATIBILITY.md`](COMPATIBILITY.md)。Rust 公共 API、文档化 CLI 选项和 `.hxs` 语法进入 1.0 后按语义化版本维护；0.x 破坏性变化提高次版本并记录迁移说明。wasm C ABI 与 IR 序列化不作稳定承诺，后者等外部自定义写出端或跨语言调用需求出现后再定。
 - 生态集成以配方和脚本为主：补充 Markdown / Pandoc / Quarto、GitHub Actions 批量渲染等调用示例，现有发布流程已提供预编译二进制，后续按使用需求完善分发说明与可复用的 CI 配置，不新增框架或后端。
 - `skills/helixlang` 随仓库发布，其中 `references/spec/HELIXLANG.md` 等副本由 `maintain/extract.py` 同步；改规范、键表或调色板时一并检查漂移。
 

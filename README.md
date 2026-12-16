@@ -20,6 +20,7 @@
   <a href="docs/topics">Topics</a> ·
   <a href="docs/HELIXLANG.md">Specification</a> ·
   <a href="docs/DESIGN.md">Design notes</a> ·
+  <a href="docs/COMPATIBILITY.md">Compatibility</a> ·
   <a href="README.zh-CN.md">中文</a>
 </p>
 

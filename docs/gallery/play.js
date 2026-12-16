@@ -216,7 +216,7 @@
     }
 
     loading = true;
-    setStatus("正在加载编译器… 4.7 MB", "busy");
+    setStatus("正在加载编译器… 6.1 MiB", "busy");
     metricsEl.textContent = "只取一次，之后全在本地跑";
 
     fetch("hxswasm.wasm")
@@ -585,7 +585,7 @@
   syncGutter();
   syncCaret();
 
-  /* ---------- 视图状态：只有进到「在线编译」才去取那 4.7 MB ---------- */
+  /* ---------- 视图状态：只有进到「在线编译」才去取 wasm ---------- */
 
   if (window.HelixTheme) {
     window.HelixTheme.onChange(function () {

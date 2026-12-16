@@ -2,6 +2,9 @@
 
 ## Unreleased - ReleaseDate
 
+### Documentation
+- Define the pre-1.0 compatibility expectations for the Rust API, CLI and language, and document the internal wasm boundary and 1.0+ versioning policy.
+
 ## 0.3.0 - 2026-12-16
 
 ### Improvements

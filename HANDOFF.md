@@ -1,5 +1,5 @@
 # 交接
 
-在线编译已移入可取消的 Web Worker。Node wasm 压力探测与 Firefox 161 的真实页面测量已记入 `docs/ROADMAP.md`；65,536 个图元未造成长时间页面线程阻塞，新编译能及时替换旧任务。仓库演示规模不足以推导通用编译器硬限制，暂不新增全局源码或图元上限。
+资源边界调查、Firefox 161 的 worker/DOM 测量和接口兼容审计均已完成，记录在 `docs/ROADMAP.md` 与 `docs/COMPATIBILITY.md`。0.x 破坏性变化提高次版本并写迁移说明；1.0 起 Rust API、文档化 CLI 选项和 `.hxs` 规范按语义化版本维护。wasm ABI 与序列化 IR 不承诺稳定。
 
-下一步审计 Rust 库、CLI 和 wasm 的现有兼容边界及版本承诺，核对 `Cargo.toml`、发布流程和 `CHANGELOG.md`，再把可由仓库现状支持的约定写清楚。
+当前没有足以决定编译器硬限额的调用方规模，也没有 IR 序列化或 wasm 第三方集成案例。后续生态配方等出现具体调用需求时再开展；发布时按兼容文档和 `CHANGELOG.md` 执行版本说明。

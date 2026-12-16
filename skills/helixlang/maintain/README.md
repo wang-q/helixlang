@@ -24,7 +24,8 @@ $ node skills/helixlang/tools/selftest.mjs                # 新模板全编得�
 ## 2 上游改了编译器 → 重建 wasm
 
 `maintain/wasm/` 是一个独立 crate：把 helixlang 库（`default-features = false`，关掉 `cli`）包成
-C ABI，导出 `hxs_alloc` / `hxs_compile` / `hxs_free`。它的 `Cargo.toml` 用 `path = "../../../.."`
+C ABI，导出 `hxs_alloc` / `hxs_compile` / `hxs_compile_traced` / `hxs_free`。这组入口供画廊和 skill
+内部使用，不承诺第三方 ABI 兼容。它的 `Cargo.toml` 用 `path = "../../../.."`
 依赖仓库根目录的库，所以 skill 在 `skills/helixlang/` 时可以原地构建；放在别处就改那一行。
 
 ```console
@@ -39,7 +40,7 @@ $ cargo build --release --target wasm32-unknown-unknown --ignore-rust-version \
 - `--ignore-rust-version`：仓库写的是 `rust-version = "1.97.1"`，实测 1.96.0 也编得出。
 - 国内拉 crates.io 慢：在 `maintain/wasm/` 里放 `.cargo/config.toml`，把 `crates-io` 换成
   `sparse+https://rsproxy.cn/index/`（这个文件是本机偏好，别提交）。
-- 产物约 4.7 MiB，原样放进 `bin/`，**不 strip**：它与画廊的 `docs/gallery/hxswasm.wasm` 是同一个文件，
+- 产物约 6.1 MiB，原样放进 `bin/`，**不 strip**：它与画廊的 `docs/gallery/hxswasm.wasm` 是同一个文件，
   字节相同 git 只存一份。换 wasm 时两处一起换、保持相同，否则仓库里就多存一份。
 - 模块会导入 7 个 wasm-bindgen shim（`ratex-svg → fontdb → web-sys` 带进来的）。编译路径一次也不碰，
   `tools/render.mjs` 用桩子接住，真被调到就抛错。新版本的导入名变了，实例化会报 `LinkError`，

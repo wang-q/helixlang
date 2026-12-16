@@ -1,7 +1,7 @@
 //! The HelixLang compiler behind a C ABI, for `wasm32-unknown-unknown`.
 //!
-//! No `wasm-bindgen`: the library's whole surface is `&str → String`, so two
-//! exported functions and a length-prefixed buffer are enough, and the caller
+//! No `wasm-bindgen`: the library's whole surface is `&str → String`, so four
+//! C ABI functions and a length-prefixed buffer are enough, and the caller
 //! stays a plain `WebAssembly.instantiate` in JS.
 //!
 //! `helixlang` is linked with `default-features = false`, which drops the `cli`
