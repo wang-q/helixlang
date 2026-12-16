@@ -472,11 +472,11 @@ fn a_point_is_not_an_edge() {
 
 #[test]
 fn two_long_strokes_are_rejected_before_the_pair_search_exceeds_its_budget() {
-    let points_a = (0..4_002)
+    let points_a = (0..1_002)
         .map(|x| format!("({x},0)"))
         .collect::<Vec<_>>()
         .join(" ");
-    let points_b = (0..4_002)
+    let points_b = (0..1_002)
         .map(|x| format!("({x},100)"))
         .collect::<Vec<_>>()
         .join(" ");
@@ -487,7 +487,30 @@ fn two_long_strokes_are_rejected_before_the_pair_search_exceeds_its_budget() {
         helixlang::compile(&source).expect_err("pair budget should be enforced");
     assert_eq!(diagnostics[0].line, 3);
     assert!(
-        diagnostics[0].msg.contains("limited to 16000000 pairs"),
+        diagnostics[0].msg.contains("limited to 1000000 pairs"),
         "{diagnostics:?}"
     );
+}
+
+#[test]
+fn many_distinct_stroke_crossings_keep_the_multiple_intersection_diagnostic() {
+    let n = 64;
+    let mut a = Vec::new();
+    let mut b = Vec::new();
+    for i in 0..n {
+        a.push(format!("({i},0)"));
+        a.push(format!("({i},{n})"));
+        let left = if i % 2 == 0 { 0 } else { n - 1 };
+        let right = if i % 2 == 0 { n - 1 } else { 0 };
+        b.push(format!("({left},{i})"));
+        b.push(format!("({right},{i})"));
+    }
+    let source = format!(
+        "line {} name=a;\nline {} name=b;\nmeet (a) (b) name=c;",
+        a.join(" "),
+        b.join(" ")
+    );
+    let diagnostics =
+        helixlang::compile(&source).expect_err("the paths cross many times");
+    assert!(diagnostics[0].msg.contains("meet at"), "{diagnostics:?}");
 }

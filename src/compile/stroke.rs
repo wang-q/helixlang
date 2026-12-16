@@ -10,8 +10,36 @@ use super::{Carry, Compiler, fmt_num};
 use crate::ast::{Coord, Diag, Leg, Stmt};
 use crate::geom;
 use crate::ir::{Item, P, Seg, Style};
+use std::collections::HashMap;
 
-const MAX_MEET_SEGMENT_PAIRS: usize = 16_000_000;
+const MAX_MEET_SEGMENT_PAIRS: usize = 1_000_000;
+const SPOT_CELL_SIZE: f64 = 1e-3;
+const SPOT_GRID_LIMIT: f32 = 9_000_000_000_000.0;
+
+#[derive(Clone, Copy, Eq, Hash, PartialEq)]
+enum SpotAxis {
+    Grid(i64),
+    Exact(u32),
+}
+
+impl SpotAxis {
+    fn of(value: f32) -> Self {
+        if value.abs() <= SPOT_GRID_LIMIT {
+            Self::Grid((f64::from(value) / SPOT_CELL_SIZE).floor() as i64)
+        } else {
+            Self::Exact(value.to_bits())
+        }
+    }
+
+    fn neighbors(self) -> [Self; 3] {
+        match self {
+            Self::Grid(cell) => {
+                [Self::Grid(cell - 1), Self::Grid(cell), Self::Grid(cell + 1)]
+            }
+            exact => [exact; 3],
+        }
+    }
+}
 
 impl Compiler {
     /// The shape a stroke statement draws, with a thrown-away style: geometry
@@ -614,6 +642,7 @@ impl Compiler {
             return None;
         }
         let mut spots: Vec<P> = Vec::new();
+        let mut spot_cells = HashMap::<(SpotAxis, SpotAxis), P>::new();
         for (a1, a2) in &ea {
             for (b1, b2) in &eb {
                 let (rx, ry) = (a2.x - a1.x, a2.y - a1.y);
@@ -648,11 +677,23 @@ impl Compiler {
                     P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0)
                 };
                 // A vertex joins two edges, and both find the same place.
-                if !spots
-                    .iter()
-                    .any(|q| (q.x - p.x).abs() < 1e-3 && (q.y - p.y).abs() < 1e-3)
-                {
+                if !p.x.is_finite() || !p.y.is_finite() {
                     spots.push(p);
+                    continue;
+                }
+                let cell = (SpotAxis::of(p.x), SpotAxis::of(p.y));
+                let x_cells = cell.0.neighbors();
+                let y_cells = cell.1.neighbors();
+                let duplicate = x_cells.iter().any(|x| {
+                    y_cells.iter().any(|y| {
+                        spot_cells.get(&(*x, *y)).is_some_and(|q| {
+                            (q.x - p.x).abs() < 1e-3 && (q.y - p.y).abs() < 1e-3
+                        })
+                    })
+                });
+                if !duplicate {
+                    spots.push(p);
+                    spot_cells.insert(cell, p);
                 }
             }
         }
