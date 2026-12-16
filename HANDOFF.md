@@ -1,5 +1,5 @@
 # 交接
 
-发布流程审计已完成。`release.toml` 会在 `cargo release` 时更新 README 与 changelog 版本，并生成下一轮 Unreleased 标题；发布 workflow 现会在构建前核对 tag、`Cargo.toml`、两份 README 和 `CHANGELOG.md` 的版本一致。
+发布流程已加版本一致性门禁；干净树上的 `cargo release --no-confirm patch` dry run 已通过 crate 打包与验证，确认 changelog 和双语 README 会更新为 `0.3.1`。锁定的 yanked `owned_ttf_parser 0.25.1` 已升级到 `0.25.3`，并配套更新 `ab_glyph 0.2.33`；根 crate 和 wasm crate 的锁文件、两份 wasm bundle 已同步。Rust 全量测试、严格 clippy、140 张 wasm 专题金样及 skill 自检通过。
 
-在线资源调查、接口兼容审计和基础生态配方也已完成，细节分别见 `docs/ROADMAP.md`、`docs/COMPATIBILITY.md` 与 `docs/INTEGRATIONS.md`。发布动作由维护者执行；后续研发从具体调用需求、设备实测或发布反馈中选取。
+在线资源、浏览器响应、兼容政策、集成配方与发布校验这轮路线图工作均已完成。低性能移动设备和 Quarto 的实测仍未覆盖；后续有设备或调用案例时再验证。
