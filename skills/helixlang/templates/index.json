@@ -1,6 +1,6 @@
 {
  "generated_by": "maintain/extract.py",
- "source_repo": "wang-q/helixlang v0.2.0",
+ "source_repo": "wang-q/helixlang v0.3.0",
  "lock": {
   "golden": "上游 tests/topics.rs 逐字节锁定；同名 .svg 是金样",
   "spec": "规范里的例子；编得过，出图没有锁定",
