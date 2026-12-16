@@ -982,8 +982,14 @@ kbd {
 .card.source-linked .code .ln { opacity: 0.48; }
 .card.source-linked .code .ln[data-hxs-active] {
   opacity: 1;
+  color: var(--text);
   background: var(--accent-soft);
   box-shadow: inset 3px 0 0 var(--accent);
+}
+.card.source-linked .code .ln[data-hxs-active]::before {
+  color: var(--accent);
+  border-right-color: var(--accent);
+  font-weight: 700;
 }
 .card.source-linked .code .ln:focus-visible,
 .card.source-linked .fig [data-hxs-line]:focus-visible {

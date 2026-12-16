@@ -90,13 +90,22 @@
     var code = card.querySelector(".code");
     var fig = card.querySelector(".fig");
     var traceToggle = card.querySelector(".trace-toggle");
-    code.addEventListener("mouseenter", function () { fig.classList.add("lit"); });
-    code.addEventListener("mouseleave", function () { fig.classList.remove("lit"); });
-    fig.addEventListener("mouseenter", function () { code.classList.add("lit"); });
-    fig.addEventListener("mouseleave", function () { code.classList.remove("lit"); });
+    code.addEventListener("mouseenter", function () {
+      if (!card.classList.contains("source-linked")) fig.classList.add("lit");
+    });
+    code.addEventListener("mouseleave", function () {
+      if (!card.classList.contains("source-linked")) fig.classList.remove("lit");
+    });
+    fig.addEventListener("mouseenter", function () {
+      if (!card.classList.contains("source-linked")) code.classList.add("lit");
+    });
+    fig.addEventListener("mouseleave", function () {
+      if (!card.classList.contains("source-linked")) code.classList.remove("lit");
+    });
     // Touch and keyboard: tap either half to pin the highlight.
     card.addEventListener("click", function (e) {
       if (e.target.closest(".card-h")) return;
+      if (card.classList.contains("source-linked")) return;
       var on = e.target.closest(".code") ? fig : e.target.closest(".fig") ? code : null;
       if (!on) return;
       on.classList.toggle("lit");
@@ -121,6 +130,8 @@
       if (enabled) {
         fig.innerHTML = prepare(traceCache[source.id], card.dataset.prefix);
         card.classList.add("source-linked");
+        code.classList.remove("lit");
+        fig.classList.remove("lit");
         traceEnabled[source.id] = true;
         traceToggle.textContent = "退出联动";
         traceToggle.setAttribute("aria-pressed", "true");
@@ -135,6 +146,8 @@
       } else {
         fig.innerHTML = prepare(source.svg, card.dataset.prefix);
         card.classList.remove("source-linked");
+        code.classList.remove("lit");
+        fig.classList.remove("lit");
         traceEnabled[source.id] = false;
         traceToggle.textContent = "源码联动";
         traceToggle.setAttribute("aria-pressed", "false");
