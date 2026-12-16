@@ -1,10 +1,10 @@
 # 交接
 
-本轮开始路线图的质量主线，并新增固定语料变异回归测试。
+本轮提交了固定语料变异回归测试，并开始路线图中的质量基线工作。
 
-- `tests/input_robustness.rs` 用 4 条简短语法种子生成 1,650 条单字符删改、替换和截断输入；每条都分别调用解析器与 `compile_with`，确认返回结果而不 panic。用例只依赖标准库，运行约 1.3 秒。
-- 现有基线通过：SVG 金样 7 项、PDF 测试 36 项、topics 4 项、wasm topics 140/140、skill 模板 44/44 与金样 20/20。
-- `cargo test -q`、`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`git diff --check` 均通过。
-- 变异测试只覆盖固定种子附近的单字符改动与截断，不代表任意输入的 fuzz 覆盖；也没有记录跨平台性能基线。下一步可补更多语料类别，并评估有资源预算的随机测试运行方式。
+- `tests/input_robustness.rs` 现有 7 条种子，生成 2,724 条系统性截断、单字符增删改输入和 336 条固定种子的组合变异；每条都分别经过 `parse_subset` 与 `compile_with`，共 6,120 次调用。两组测试均通过，约 2.2 秒。
+- `tools/quality_baseline.py` 依次运行 fmt、Clippy、SVG/PDF/topics 金样、健壮性测试、全量测试、skill 规范抽取、wasm 专题比对和 skill 模板自检；每项命令有 600 秒超时，无内存限制。
+- 本机质量基线摘要在忽略目录 `out/quality-baseline.json`，记录平台、Rust/Cargo/Node 版本、提交号和各命令耗时，不提交该文件。当前完整基线通过：topics wasm 140/140，模板 44/44，skill 金样 20/20。
+- 这轮固定种子变异检查不是任意字节 fuzz，也没有内存上限。下一步先审核测试边界与基线脚本，再考虑覆盖更多语法子语言或接入平台专用内存限制。
 
-本轮代码与交接改动尚未提交。
+本轮后续改动尚未提交。

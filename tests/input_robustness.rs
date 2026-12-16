@@ -7,6 +7,9 @@ const SEEDS: &[&str] = &[
     "group rotate=15 { point (0,0) name=a dot; edges (a.east) { (20,0); ++(10,0) angle=35; } }",
     "each $x in (10,20,30) { circle ($x,0) r=4; }",
     "paths fill=paper { rect (0,0) (40,20); circle (20,10) r=5; }",
+    "point ($(1+2),0) name=p; text (0,10) \"label\" size=12;",
+    "math (0,0) \"x^2\" size=12; row (0,20) { \"a\"; math \"b\"; }",
+    "line (0,0) (10,20) label=\"caption\"north; grid (0,0) (20,20) step=10;",
 ];
 
 const INSERTIONS: &[char] = &[
@@ -49,7 +52,51 @@ fn bounded_source_mutations_return_results_without_panicking() {
         }
     }
 
-    assert!(checked >= 500, "only {checked} mutation cases were checked");
+    assert_eq!(checked, 2724, "the systematic mutation corpus changed");
+}
+
+#[test]
+fn fixed_seed_combinations_of_source_edits_return_results_without_panicking() {
+    let mut state = 0x6a09_e667_f3bc_c909_u64;
+    let mut checked = 0usize;
+
+    for seed in SEEDS {
+        let original: Vec<char> = seed.chars().collect();
+        for _ in 0..48 {
+            let mut chars = original.clone();
+            let edits = (next(&mut state) % 3 + 1) as usize;
+            for _ in 0..edits {
+                let at = (next(&mut state) as usize) % (chars.len() + 1);
+                match next(&mut state) % 3 {
+                    0 if !chars.is_empty() => {
+                        chars.remove(at.min(chars.len() - 1));
+                    }
+                    1 if chars.len() < 256 => {
+                        let token =
+                            INSERTIONS[next(&mut state) as usize % INSERTIONS.len()];
+                        chars.insert(at, token);
+                    }
+                    _ if at < chars.len() => {
+                        let token =
+                            INSERTIONS[next(&mut state) as usize % INSERTIONS.len()];
+                        chars[at] = token;
+                    }
+                    _ => {}
+                }
+            }
+            check(&chars.iter().collect::<String>());
+            checked += 1;
+        }
+    }
+
+    assert_eq!(checked, SEEDS.len() * 48);
+}
+
+fn next(state: &mut u64) -> u64 {
+    *state ^= *state << 13;
+    *state ^= *state >> 7;
+    *state ^= *state << 17;
+    *state
 }
 
 fn check(source: &str) {
