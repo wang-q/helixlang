@@ -2,6 +2,8 @@
 
 ## Unreleased - ReleaseDate
 
+## 0.3.0 - 2026-12-16
+
 ### Improvements
 - **Chumsky-based statement parser**: the default compiler path now parses
   expanded source with the grammar in `parse`, building the same statement
