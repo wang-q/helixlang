@@ -24,7 +24,7 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use helixlang::Vars;
-use helixlang::{compile, svg};
+use helixlang::{compile, compile_with, svg};
 
 /// The two markers, as HTML comments: invisible in a rendered page, plain in the
 /// file, and impossible to mistake for prose.
@@ -163,6 +163,23 @@ fn read(path: &Path) -> String {
     std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
+/// A page's optional same-stem `.tsv`, read as the `$<stem>` table.
+fn page_vars(path: &Path) -> Vars {
+    let mut vars = Vars::new();
+    let sidecar = path.with_extension("tsv");
+    if sidecar.is_file() {
+        let name = path
+            .file_stem()
+            .expect("a page has a name")
+            .to_string_lossy()
+            .into_owned();
+        let table = helixlang::table::read(&read(&sidecar))
+            .unwrap_or_else(|e| panic!("{}: {e}", sidecar.display()));
+        vars.insert(name, table.rows);
+    }
+    vars
+}
+
 /// A page of examples with no examples is a title. Every `hxs` block must be
 /// followed by a named figure, and every figure must be the one its code draws.
 #[test]
@@ -213,12 +230,13 @@ fn every_figure_is_the_one_its_code_draws() {
     let fill = std::env::var_os("HXS_FILL").is_some();
     for path in pages() {
         let page = read(&path);
+        let vars = page_vars(&path);
         let figs = scan(&page).unwrap_or_else(|e| panic!("{}：{e}", path.display()));
         // Collected, then applied from the end: a rewrite changes the length of
         // the page, and every offset after it would be off by that much.
         let mut rewrites: Vec<(Range<usize>, String)> = Vec::new();
         for fig in &figs {
-            let figure = match compile(&fig.code) {
+            let figure = match compile_with(&fig.code, &vars) {
                 Ok(figure) => figure,
                 Err(diags) => panic!(
                     "{} 第 {} 行（图 `{}`）编不过：\n{}",
@@ -267,18 +285,18 @@ fn every_figure_is_the_one_its_code_draws() {
 fn parses_every_topic_figure() {
     for path in pages() {
         let page = read(&path);
+        let vars = page_vars(&path);
         let figs = scan(&page).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         for fig in figs {
-            let (expanded, _) =
-                helixlang::vars::substitute_lets(&fig.code, &Vars::new())
-                    .unwrap_or_else(|diags| {
-                        panic!(
-                            "{}:{} ({}) failed during expansion: {diags:?}",
-                            path.display(),
-                            fig.line,
-                            fig.slug
-                        )
-                    });
+            let (expanded, _) = helixlang::vars::substitute_lets(&fig.code, &vars)
+                .unwrap_or_else(|diags| {
+                    panic!(
+                        "{}:{} ({}) failed during expansion: {diags:?}",
+                        path.display(),
+                        fig.line,
+                        fig.slug
+                    )
+                });
             helixlang::parse::parse_subset(&expanded).unwrap_or_else(|errors| {
                 panic!(
                     "{}:{} ({}) failed to parse: {errors:?}",

@@ -101,6 +101,9 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 固有方法的可见性随定义所在的模块走，不随类型：搬到子模块的方法都带 `pub(super)`，否则
 `mod.rs` 连 `self.run` 都调不到。
 
+`src/mark.rs` 也在 crate 根，不在 `compile/`：`mark=` 的解析、形状表与锚点变换是几何数据，
+编译期在 `compile/mod.rs` 里按宿主路径展开成普通 `Item::Path`（见 `design/03-lines-and-tips.md`）。
+
 `src/shape.rs` 在 crate 根，不在 `compile/`：`Shape` 与 `ShapeKind` 的边框与锚点是几何，
 `ir.rs` 的其余部分是数据与图元，分法与 PGF 的 `pgfcoreobjects`（对象）与 `pgfmoduleshapes`
 （形状）同。`Place` 仍留 `ir`，它是一张名字表的一项，不是形状的一部分。

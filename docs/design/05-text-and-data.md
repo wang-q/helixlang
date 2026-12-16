@@ -318,3 +318,16 @@ SVG 的 `width` / `height` 属性不参与几何，扁平化后也不再给片�
 不做 `plot (\x, {sin(\x)})`：坐标槽里放一个含自由变量的算式，那就是 λ，是"图是程序"的第一步。
 TikZ 的 `plot file` 与 `plot function` 更远——后者要调外部 gnuplot，还要 `--shell-escape`。
 采样与映射都在调用方，这门语言只负责把采样点接起来。
+
+### 在线编译的数据包
+
+wasm 入口只收缓冲区，读文件仍留在调用方。`hxs_compile_with_data` 与
+`hxs_compile_traced_with_data` 在第二个缓冲区里收一段受限 JSON：`{"tables":{"名字":"TSV"},
+"vars":{…}}`。表仍走 `helixlang::table::read`，变量按 JSON 形状映射到 `Var`：数组按元素推断为
+数列、文字列、`[x,y]` 点列或记录列，`{"word":…}`、`{"point":[x,y]}`、`{"polyline":…}` 标出
+不能由数组形状区分的几种。解析器只是这一层的最小实现，不引新依赖，也不收任意表达式。
+
+在线画廊与 skill 的 `render.mjs` 共用这套入口：画廊卡片的数据由
+`docs/gallery/tools/gallery.py` 从同 stem 的 `.tsv` 取来，`render.mjs --data t.tsv` 把单张表包
+成同一个数据包，输出与原生 `hxs --data` 逐字节相同。数据不是图的一部分，`compile` / `compile_with`
+仍不读文件；换一份 TSV 只换 `Vars`，IR 与写出端不变。

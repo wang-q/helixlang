@@ -86,8 +86,10 @@ tip end、back end、line end、visual tip end（`basiclayer/pgfcorearrows.code.
 三次；mark 是形状数据，可以挂在路径两端，也可以当 draw 函数单独画
 （`ref/cetz-0.5.3/docs/basics/marks.mdx:8`）。
 
-这里的 IR 是值，一支尖也是值（`src/ir.rs` 中的 `Tip`），每支形各有自己的参数。缺的是一张
-"任意形状挂在路径上"的表：mark 与路径解耦、多个记号、每个记号单独样式，都要那张表。
+这里的 IR 是值，一支尖也是值（`src/ir.rs` 中的 `Tip`），每支形各有自己的参数。"任意形状挂在
+路径上"的表已落在 `src/mark.rs`（`mark=`，见 `03-lines-and-tips.md` 末节与 `HELIXLANG.md` §2.3）：
+记号与路径解耦、任意位置、多个记号与各自的样式；仍缺的是沿路径按参数重复的装饰，那需要另一张
+状态机式的表，见「还没有的」。
 
 ### 输出与尺寸
 
@@ -279,9 +281,10 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 
 手册第 252 页 `every pin edge` 那一例画三条波形引脚（上、右上、右各一支 `<-` 尖），源码写
 `decorate, decoration={snake,pre length=4pt}`（`pgfmanual-en-tikz-shapes.tex:2347-2354`）。
-这里不收 `decorations` 那套通用机制：通用装饰器要沿任意路径撒标记，是"路径上的程序"那一层，
-这门语言没有；snake 只有引脚这一处要，所以收成 `pinedge={snake prelength=…}`——`snake`
-是那条线自己的裸标志，`prelength=` 是起头留直的像素数（手册的 `4pt` 按 `PT` 折成 8.44）。
+这里不收 `decorations` 那套通用机制：按参数沿任意路径重复撒图案，是"路径上的程序"那一层，
+这门语言没有；固定的单个记号已经由 `mark=` 收到 `src/mark.rs`。snake 只有引脚这一处要，所以收成
+`pinedge={snake prelength=…}`——`snake` 是那条线自己的裸标志，`prelength=` 是起头留直的像素数
+（手册的 `4pt` 按 `PT` 折成 8.44）。
 
 波形取自 PGF 的 `snake` 装饰（`pgflibrarydecorations.pathmorphing.code.tex:162-207`）：它把一条
 直线走成一个正弦，起头四分之一段爬上振幅、交替 down / up 两个余弦-正弦半波、收尾四分之一段
@@ -331,7 +334,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | --- | --- | --- |
 | 坐标计算 | `calc`、`through`、`intersections`、`fixedpointarithmetic` | `calc` 的 `!t!` / `!1cm!` / `!角度:` / 投影都收了（§坐标与代数），坐标前的 `[shift=]` 也收了；`through` 是 `circle … through=`；`intersections` 的通用版不做（圆/线/线三对已由 `meet` 闭式覆盖） |
 | 布局 | `positioning`、`fit`、`matrix`、`chains`、`trees`、`mindmap`、`graphs`、`automata`、`petri`、`er`、`circuits`、`folding`、`rdf` | 全是程序式布局。对应物是 `let` + 序列 + `tree`（布局在 Rust 里算，图只收结果）；`fit` 与 `(名字 below 42)` 是其中两个不需要迭代的特例，已经做了；`matrix` 的一行是 `row` |
-| 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`；蛇形只做了两点开口线的 `wave=`，括号是 `brace` 一条语句 |
+| 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`，任意位置的记号有 `mark=`（`src/mark.rs`，形状表与锚点）；按参数重复的 `decorations` 状态机仍不收；蛇形只做了两点开口线的 `wave=`，括号是 `brace` 一条语句 |
 | 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 三样：线性两色（`fill=a..b`）、径向两色与球面（`shading=radial` / `ball`，见「三种坡」）；`patterns` 里的五块瓦片收了（`pattern=`，见「图案」），其余十五种与带参数的 `patterns.meta` 没有收；`shadows` 只收了 `circular drop shadow` 一支（`shadow=`，见「影子」），`drop shadow` / `copy shadow` / `circular glow` 没有图要；`color wheel`、bilinear 那几支与污点渐变也没有（`shadings` 库的其余声明） |
 | 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`，接起来是折线，穿过这列点是 `spline`（`plot[smooth]` 与 `smooth cycle` 两半，闭合的写 `close`；按公式采样的没有）；散点标记等第一张要它的图 |
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那四条（`diamond`、`isosceles triangle`、`dart`、`trapezium`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在 `02-shapes.md` 的「盒子里的多边形」与「边框自己的角」；`trapezium` 的两个角度键还没有，写死 60° |

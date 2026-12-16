@@ -2,49 +2,17 @@
 
 > 本文记录 0.3.1 之后的方向与顺序，不承诺版本号或排期。语法与语义以 `HELIXLANG.md` 为准，能力的取舍按 `DESIGN.md` 的判据。参考项目固定在 `ref/`：TikZ/PGF 3.1.12、CeTZ 0.5.3、forest 2.1.5、manim 0.22.1。除收尾项以外，每项能力都要由真实图稿或调用案例触发，一次只做一项。
 >
-> 实施状态（本轮）：近期收尾第 1 项（嵌套裁切来源映射、画廊全卡联动、文档与 skill 同步）、第 2 项（文档与元数据漂移）、第 3 项（wasm 数据接口与 JSON 数据包）与中长期第 1 节的通用记号（步骤 1–5，不含重复装饰与文字沿路径）已落地；其余方向仍待真实图稿触发。
+> 本轮已落地并从下文删去：P0（嵌套裁切来源映射、画廊全卡联动、文档与 skill 漂移）与 P1（wasm 在线数据接口、路径通用记号）；下表保留仍待触发的 P2/P3。
 
 ## 现状
 
-当前版本 0.3.1，工作区干净。`cargo fmt --check` 与 `cargo clippy --all-targets` 通过，`cargo test` 的 88 个 suite、1564 条测试全部通过，Python 工具测试 11 条通过，`docs/gallery/tools/gallery.py --check` 通过。`skills/helixlang/maintain/extract.py --check` 报告一个文件漂移。
+当前版本 0.3.1，工作区干净。`cargo fmt --check` 与 `cargo clippy --all-targets` 通过，`cargo test` 全量通过，Python 工具测试 11 条通过，`docs/gallery/tools/gallery.py --check` 与 `skills/helixlang/maintain/extract.py --check` 都通过。
 
 主链路保持不变：`.hxs` 经 `vars` 展开、`parse` 成 `Stmt`、`compile` 成扁平 IR，再由 `svg` 与 `pdf` 两个写出端输出；HTML 是 SVG 的页面外壳。公开 API 在 0.3.1 多了一组源码位置接口：`compile_with_source_map`、`SourceMappedFigure`、`SourceOrigin` 与 `svg::to_svg_with_source_map`，供在线画廊的源码联动使用。
 
-0.3.1 的源码联动仍是试点。编译器与 wasm 接口已经支持任意源文件的来源追踪，画廊只在 `coordinates-01` 一张卡上显示“源码联动”按钮；裁切容器内部仍只有一个来源行。其余语言能力处在维护状态，`HELIXLANG.md` §9 与 `design/06-reference-and-open.md` 的“还没有的”都写着触发条件，没有已确认的待办。
+源码联动已推广到画廊全部卡片，裁切容器内逐图元保留语句行；wasm 入口提供带受限 JSON 数据包（TSV 表与变量）的编译函数，在线画廊与 `render.mjs --data` 都能编译带数据与变量的图；路径中间与任意位置的记号由 `mark=` 落地（`src/mark.rs`），`HELIXLANG.md` §2.3 与 `docs/design/03-lines-and-tips.md` 记了键表与取舍。其余语言能力处在维护状态，`HELIXLANG.md` §9 与 `design/06-reference-and-open.md` 的“还没有的”都写着触发条件，没有已确认的待办。
 
-## 近期收尾
-
-### 1. 源码联动
-
-现状与代码对应如下。
-
-- 编译器在 `src/compile/mod.rs:98-108` 的 `compile_with_source_map` 里为顶层 IR 图元记录 `(line, each_copy)`。`SourceOrigin` 与 `Figure.items` 同长度，`src/svg.rs:55-63` 的 `to_svg_with_source_map` 只在顶层图元外多写一层 `<g data-hxs-line …>`。
-- 顶层 `clip` 在 `src/compile/mod.rs:1121-1134` 收束时先把 `item_sources` 截到 `at`，再把整个 `Item::Clip` 记成 `clip` 语句的行；`group clip=` 在 `src/compile/mod.rs:1219-1245` 做同一件事。裁切内的所有图元因此指向同一行。
-- 画廊在 `docs/gallery/app.js:21` 写死 `TRACE_PILOT_ID = "coordinates-01"`，并在 `docs/gallery/app.js:253-255` 只为这张卡生成按钮。
-- 这套 API 还没写进 `README.md` 的库接口一节。`README.md:394-401` 仍称 `compile`、`compile_with`、`compile_with_font` 是完整的梯子；`HELIXLANG.md` 也没有出现这组名字。
-
-下一步按三件做完：
-
-1. 让来源映射能表达裁切内部的图元。可选做法是把 `SourceOrigin` 改成带子项列表的结构，或在 `Item::Clip` 上另存子项来源；同时修改 `close_clips` 与 `group clip=` 的 `item_sources` 处理，让子项各自保留语句行，SVG 写出端把属性写到对应层。金样与普通 `to_svg` 的输出字节不变，只有 traced 输出变化。
-2. 在 `tests/source_map.rs` 增加顶层 `clip`、`group clip=`、嵌套 `clip` 与阴影的用例，确认每层的来源行与 `each` 副本都能对上。
-3. 移除画廊的试点限制，让任意卡片可以按需编译并缓存追踪 SVG；含裁切、阴影、`each` 的卡片逐个核对。之后在同一提交重建 `docs/gallery/hxswasm.wasm` 与 `skills/helixlang/bin/hxswasm.wasm`，跑 `node skills/helixlang/maintain/verify_golden.mjs` 与 `node skills/helixlang/tools/selftest.mjs`。
-
-同时补齐文档：`README.md` 的库接口一节写清源码追踪的入口与额外开销，`docs/gallery/README.md` 更新试点的结果，`HELIXLANG.md` §3 或 §5 引用这组公开接口。
-
-验收角度看三处：`tests/source_map.rs` 的全量通过；画廊里任意含裁切卡片点击图元与源码行可以互相定位；普通编译的 SVG 与现有金样逐字节相同。
-
-### 2. 发布留下的文档与元数据漂移
-
-这些是一批独立的小修，可以合成一个 `chore:` 提交。
-
-| 位置 | 现状 | 修改 |
-| --- | --- | --- |
-| `skills/helixlang/templates/index.json:3` | `source_repo` 仍是 `v0.3.0`，`extract.py --check` 报漂移 | 从仓库根目录重跑 `python skills/helixlang/maintain/extract.py` |
-| `docs/COMPATIBILITY.md:7` | 写“当前 crate 版本是 `0.3.0`” | 改成 `0.3.1`，以后发版同批改 |
-| `docs/DESIGN.md:95` | 写 `shapes.rs` 1,862 行 | 实测 1,855 行，按当前文件重数 |
-| `docs/design/14-pdf.md:213`、`:222` | 说 PDF 写出错误与缺字错误是中文 | `src/pdf.rs` 的用户可见错误已是英文，与 `AGENTS.md` 一致，改这份设计记录 |
-
-### 3. 已有窄缺口
+## 现有窄缺口
 
 下面几条在代码里有明确的限制分支，文档也承认，等真实图稿触发，不单独开工：
 
@@ -68,33 +36,26 @@
 
 每个方向下的子项可以分属不同档位。
 
-### 1. 路径上的记号与装饰
+### 1. 路径上的重复装饰与文字沿路径
 
-现状：一条路径只有两端的箭头尖，形状表在 `src/tips.rs`，尖记在 `src/ir.rs` 的 `Tip` 里；单条路径另有 `wave=`、`zigzag`、`brace` 与 `pinedge={snake}` 几种具名写法。路径中间的记号只能手写 `point`、`text` 或 `math`，用 `(路径名, t)` 定位；通用装饰状态机没有，`design/06-reference-and-open.md` 的“还没有的”也记着目前缺一张“任意形状挂在路径上的表”。
+现状：通用记号已由 `mark=` 落地（`src/mark.rs`，见 `HELIXLANG.md` §2.3 与 `docs/design/03-lines-and-tips.md`）；单条路径另有 `wave=`、`zigzag`、`brace` 与 `pinedge={snake}` 几种具名写法。沿路径按参数重复图案的通用装饰状态机还没有，文字沿路径也还没有。
 
 参考做法：
 
-- CeTZ 把 mark 做成可注册的形状，可以挂在路径两端，也可以给任意位置与多个记号；`ref/cetz-0.5.3/src/mark.typ` 处理位置、偏移、缩短路径与变换，`ref/cetz-0.5.3/docs/basics/marks.mdx:104-147` 列出了 `pos`、`offset`、`shorten-to` 等参数。
 - CeTZ 的 decorations 库把路径上的重复图案做成参数表：`ref/cetz-0.5.3/src/lib/decorations/path.typ` 有 zigzag、wave、coil、square，支持段数或段长、振幅函数或数组、起止比例、剩余段画线或留空。
 - TikZ 有 `decorations.markings` 与 `text along path`，`ref/pgf_3.1.12.tds/pgf/pgfmanual-en-library-decorations.tex:641` 与 `:1362` 是这两处；实现是沿路径走的状态机，`ref/pgf_3.1.12.tds/tex/generic/pgf/modules/pgfmoduledecorations.code.tex:34`。
 
 实现步骤：
 
-1. 先写规范。在 `HELIXLANG.md` 定下通用记号的键与 IR 边界：位置用弧长或弧长比例，锚点用 `tip`、`base`、`center`，支持反向、翻转、倾斜、自身线宽与填充，以及路径按记号裁短。`arrow=` 与 `tips=` 继续走现有 `Style.heads` 路径，新记号另起键，避免一次重构 18 种尖与两端堆叠。
-2. 抽出形状表。新建 `src/mark.rs`，或从 `src/tips.rs` 抽出共用的轮廓与锚点结构；每种记号保存局部坐标系里的轮廓命令与三个锚点，首批收入现有尖形状的等价轮廓以及圆、方块、短杠。`src/tips.rs` 的 `outline`、`placed`、`seats` 可作为坐标系与变换的对照，锚点变换参考 `ref/cetz-0.5.3/src/mark.typ:112-170`。
-3. 补几何。`src/geom.rs` 已有 `length`、`at`、`sub_cubic`、`param_at`；新增按弧长截取 `[start, stop]` 的路径裁剪与沿路径取点、切向、法向的接口，处理闭合路径接缝、零长度和路径过短。路径缩短沿用编译期的箭头缩短入口，在把宿主路径送入 IR 前完成。
-4. 接入编译。路径类语句（`line`、`curve`、`spline`、`bend`、`parabola`、`arc`）增加记号键，在 `src/compile/shapes.rs` 或新模块中计算位置并生成普通 `Item::Path`、`Item::Line` 或点标记，样式写在图元自己的 `Style` 上。这样 SVG 与 PDF 写出端不用加分支，`bounds` 自动把记号轮廓算进去，源码行沿用宿主语句。`paths` 多子路径先按子路径分别定位，不能统一时给明确诊断。
-5. 测试与文档。新增 `tests/marks.rs`，覆盖直线、三次曲线、圆弧、闭合路径、极短路径、锚点、反向、多个记号与缩短；既有 `tests/tips.rs`、`tests/arrow.rs` 与金样保持不变；更新 `HELIXLANG.md` 键表与 `docs/topics` 的一页。
-6. 第二步做重复装饰。`src/geom.rs` 增加按段沿路径取样与法向偏移；编译期接 `decorate=` 一类键，参数只收数与数组，不收函数（语言没有运行期）；支持 `segments`、`segment-length`、`start`、`stop` 与 `rest`，段数与起止换算参考 `ref/cetz-0.5.3/src/lib/decorations/path.typ:73-121`，逐段取样参考 `:178-200`。先实现真实图需要的 zigzag 与 wave，coil 与 square 随后按需补。
-7. 文字沿路径放到第 2 节的内容模型之后。
+1. 重复装饰。`src/geom.rs` 增加按段沿路径取样与法向偏移；编译期接 `decorate=` 一类键，参数只收数与数组，不收函数（语言没有运行期）；支持 `segments`、`segment-length`、`start`、`stop` 与 `rest`，段数与起止换算参考 `ref/cetz-0.5.3/src/lib/decorations/path.typ:73-121`，逐段取样参考 `:178-200`。先实现真实图需要的 zigzag 与 wave，coil 与 square 随后按需补。复用 `src/geom.rs` 的 `slice`、取样与 `src/mark.rs` 的形状表，`arrow=` 与 `tips=` 仍走现有路径。
+2. 文字沿路径放到第 2 节的内容模型之后。
 
 优先级评估：
 
-- 通用记号属于 P1。改动只涉及新模块、`geom` 与编译期展开，IR 与两个写出端不动，没有新依赖；参考 CeTZ 的锚点与变换实现可以直接对照，旧箭头回归面被隔开。
-- 重复装饰属于 P2。它复用第一步的路径裁剪与取样，成本中等，触发频率低于带中间记号的路径，与通用记号分两次提交。
+- 重复装饰属于 P2。它复用记号的路径裁剪与取样，成本中等，触发频率低于带中间记号的路径，与通用记号分两次提交。
 - 文字沿路径属于 P3，前置条件尚未满足。
 
-触发条件：真实图里出现沿同一条路径重复的标记、多条带中间符号的曲线，或需要把一条曲线截到某个符号处。验收包括记号在直线、曲线、折线与闭合路径上的位置和朝向，SVG 与 PDF 的一致性，以及 `arrow=` 既有金样不变。
+触发条件：真实图里出现沿同一条路径按参数重复的图案，或需要把一条曲线截到某个符号处。验收包括重复装饰在直线、曲线、折线与闭合路径上的位置和朝向，SVG 与 PDF 的一致性，以及 `arrow=` 既有金样不变。
 
 ### 2. 内容与节点模型
 
@@ -260,7 +221,7 @@
 
 ### 8. 输入、复用与扩展接口
 
-现状：语言不读 SVG、不嵌外部图片，也没有 `pic` 或宏式的复用语法；`HELIXLANG.md` §9 把 SVG 读入端列成等真实外来 SVG 的待定项。wasm 入口固定传 `Vars::new()`，见 `skills/helixlang/maintain/wasm/src/lib.rs`，因此 `--data` 与调用方变量的图不能在在线画廊编译，`docs/gallery/README.md:135-137` 已说明这一点。箭头、形状、记号与坐标算子都在固定表里，`KEY_NAMES` 与 `src/tips.rs` 等不允许用户扩展。
+现状：语言不读 SVG、不嵌外部图片，也没有 `pic` 或宏式的复用语法；`HELIXLANG.md` §9 把 SVG 读入端列成等真实外来 SVG 的待定项。wasm 已提供带受限 JSON 数据包的 `hxs_compile_with_data` 与 `hxs_compile_traced_with_data`，在线画廊与 `render.mjs --data` 都能编译带 TSV 表与变量的图（格式见 `docs/gallery/README.md`）。箭头、形状、记号与坐标算子都在固定表里，`KEY_NAMES` 与 `src/tips.rs` 等不允许用户扩展。
 
 参考做法：
 
@@ -268,13 +229,7 @@
 - CeTZ 有 `svg-path` 命令（`ref/cetz-0.5.3/src/draw/shapes.typ:2252`）、`register-mark`（`ref/cetz-0.5.3/src/draw/styling.typ:65`）与 `register-coordinate-resolver`（`ref/cetz-0.5.3/src/draw/util.typ:45-57`），在 Typst 里直接注册函数。
 - manim 有 `ref/manim-0.22.1/manim/mobject/svg/svg_mobject.py` 读 SVG。
 
-这条分三个层次，彼此不依赖。
-
-在线与嵌入数据的实现步骤：
-
-1. 定 ABI 与数据形状。保留现有 `hxs_compile` 与 `hxs_compile_traced` 不变，在 `skills/helixlang/maintain/wasm/src/lib.rs` 增加带数据入口（可另出 `hxs_compile_with_data` 与对应 traced 版本）。数据编码成受限 JSON 或 TSV 包；为了不再引入依赖，可在 wasm 入口写一个最小的 JSON 解析器，或定义简单的文本表格式。解析结果填成 `Vars` 已有的 `Var::Num`、`Var::Texts`、`Var::Points`、`Var::Records` 等变体。
-2. 接入 JS 与画廊。`docs/gallery/app.js` 的编译调用把卡片自带的数据一并传入；`docs/gallery/tools/gallery.py` 从同 stem 的 `.tsv` 或卡片元数据取出数据；`docs/gallery/README.md:135-137` 去掉“不能放会被替换的数字”的限制，并写清数据格式。
-3. 验证与同步。`node skills/helixlang/tools/selftest.mjs` 增加带 `$表` 的卡片；用同一份图与 TSV 比较 wasm 输出与本地 `hxs --data` 输出，要求 SVG 逐字节相同；重建两处 wasm 并跑 `verify_golden.mjs`。
+这条分三个层次，彼此不依赖；在线数据入口已落地，下面剩下两个。
 
 SVG 路径子集的实现步骤：
 
@@ -289,11 +244,10 @@ SVG 路径子集的实现步骤：
 
 优先级评估：
 
-- 在线与嵌入数据属于 P1。改动局限在 wasm 入口、画廊脚本与测试，不需要改核心编译，直接补上当前已记录的在线限制，可以与近期收尾同批做。
 - SVG 路径子集属于 P2。独立解析器加现有路径 IR，无新依赖，回归面在新增语句与诊断；触发条件是外部路径导入案例。
 - 复用与扩展属于 P3，其中 `pic` 与开放注册表都与语言定位冲突，除非有明确嵌入方需求，不启动。
 
-触发条件：在线画廊需要编译带 `$变量` 或 `--data` 的图；或真实案例要求把已有 SVG 路径、小图块或自定义记号带进来。验收面分别对应 wasm ABI 与画廊回归、SVG 路径解析测试、扩展表与诊断。
+触发条件：真实案例要求把已有 SVG 路径、小图块或自定义记号带进来。验收面分别对应 SVG 路径解析测试、扩展表与诊断。
 
 ## 不纳入近期计划
 
@@ -308,9 +262,6 @@ SVG 路径子集的实现步骤：
 
 | 优先级 | 方向与子项 | 进入条件 | 第一批交付 |
 | --- | --- | --- | --- |
-| P0 | 源码联动的裁切来源、画廊推广、文档与 skill 漂移 | 无，直接收尾 | `tests/source_map.rs` 新用例、画廊按钮全量、`extract.py` 重跑、README 与兼容文档 |
-| P1 | 第 8 节：在线与嵌入数据接口 | 画廊或嵌入方需要编译带 `$表` 与变量的图，可与 P0 同批 | 新 wasm 导出、最小数据解析、画廊数据传递、wasm 与本地输出逐字节对照 |
-| P1 | 第 1 节：路径通用记号 | 真实图出现路径中间记号、多个记号或按记号裁短 | `src/mark.rs` 形状与锚点、`geom` 裁剪与取样、编译期展开为现有图元、`tests/marks.rs` |
 | P2 | 第 1 节：路径重复装饰 | 真实图需要沿路径重复图案 | 路径取样与装饰键、先做 zigzag 与 wave |
 | P2 | 第 2 节：内容模型统一测量与混排 | 真实图需要行内混排、逐片键或旋转多行 | 统一测量模块、逐片键、旋转公式的两端支持，现有图逐字节不变 |
 | P2 | 第 3 节：树节点与可变尺寸布局 | 真实树图需要节点坐标、标注或不等宽节点 | 节点进名字表、移植 `layout.rs` 的 `mode=tidy`，旧模式金样不变 |

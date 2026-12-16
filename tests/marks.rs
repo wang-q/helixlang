@@ -284,6 +284,18 @@ fn multiple_marks_keep_their_written_order() {
 }
 
 #[test]
+fn marks_write_through_the_pdf_writer() {
+    let fig = ok(
+        "line (0, 0) (100, 0) mark=\"0.5:Circle[fill=accent]\" mark=\"1:Stealth[anchor=tip,shorten=end]\";",
+    );
+    let pdf = helixlang::pdf::to_pdf(&fig).expect("a mark figure should write a PDF");
+    assert!(pdf.starts_with(b"%PDF-"));
+    let svg = helixlang::svg::to_svg(&fig);
+    assert!(svg.contains("<path"));
+    assert!(close(fig.bounds.max.x, 100.0));
+}
+
+#[test]
 fn marks_on_a_multi_subpath_path_follow_each_subpath() {
     let fig = ok(
         "paths mark=\"0.5:Circle[length=4,width=4]\" {\n  line (0, 0) (100, 0);\n  line (0, 50) (100, 50);\n}",
