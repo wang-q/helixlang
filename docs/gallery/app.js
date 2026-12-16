@@ -16,6 +16,9 @@
   var state = { slug: DATA.pages[0].slug, stmt: null };
   var seq = 0;
   var rendered = false;
+  var traceCache = Object.create(null);
+  var traceEnabled = Object.create(null);
+  var TRACE_PILOT_ID = "coordinates-01";
 
   /* ---------- helpers ---------- */
 
@@ -86,6 +89,7 @@
   function bindHover(card) {
     var code = card.querySelector(".code");
     var fig = card.querySelector(".fig");
+    var traceToggle = card.querySelector(".trace-toggle");
     code.addEventListener("mouseenter", function () { fig.classList.add("lit"); });
     code.addEventListener("mouseleave", function () { fig.classList.remove("lit"); });
     fig.addEventListener("mouseenter", function () { code.classList.add("lit"); });
@@ -97,6 +101,129 @@
       if (!on) return;
       on.classList.toggle("lit");
     });
+
+    if (!traceToggle) return;
+
+    function setActiveLine(line) {
+      if (!card.classList.contains("source-linked")) return;
+      Array.prototype.forEach.call(card.querySelectorAll(".ln[data-l]"), function (row) {
+        if (+row.getAttribute("data-l") === line) row.setAttribute("data-hxs-active", "");
+        else row.removeAttribute("data-hxs-active");
+      });
+      Array.prototype.forEach.call(fig.querySelectorAll("[data-hxs-line]"), function (item) {
+        if (+item.getAttribute("data-hxs-line") === line) item.setAttribute("data-hxs-active", "");
+        else item.removeAttribute("data-hxs-active");
+      });
+    }
+
+    function setTraceEnabled(enabled) {
+      var source = card._figure;
+      if (enabled) {
+        fig.innerHTML = prepare(traceCache[source.id], card.dataset.prefix);
+        card.classList.add("source-linked");
+        traceEnabled[source.id] = true;
+        traceToggle.textContent = "退出联动";
+        traceToggle.setAttribute("aria-pressed", "true");
+        card.querySelectorAll(".ln[data-l]").forEach(function (row) {
+          row.setAttribute("tabindex", "0");
+        });
+        fig.querySelectorAll("[data-hxs-line]").forEach(function (item) {
+          item.setAttribute("tabindex", "0");
+          item.setAttribute("role", "button");
+          item.setAttribute("aria-label", "定位到源码第 " + item.getAttribute("data-hxs-line") + " 行");
+        });
+      } else {
+        fig.innerHTML = prepare(source.svg, card.dataset.prefix);
+        card.classList.remove("source-linked");
+        traceEnabled[source.id] = false;
+        traceToggle.textContent = "源码联动";
+        traceToggle.setAttribute("aria-pressed", "false");
+        card.querySelectorAll(".ln[data-l]").forEach(function (row) {
+          row.removeAttribute("tabindex");
+          row.removeAttribute("data-hxs-active");
+        });
+      }
+    }
+
+    function traceLineFrom(target) {
+      if (!card.classList.contains("source-linked")) return 0;
+      var item = target.closest("[data-hxs-line]");
+      return item && fig.contains(item) ? +item.getAttribute("data-hxs-line") : 0;
+    }
+
+    traceToggle.addEventListener("click", function () {
+      if (card.classList.contains("source-linked")) {
+        setTraceEnabled(false);
+        return;
+      }
+      if (traceCache[card._figure.id]) {
+        setTraceEnabled(true);
+        return;
+      }
+      traceToggle.disabled = true;
+      traceToggle.textContent = "正在准备…";
+      if (!window.HelixPlay || !window.HelixPlay.compileTraced) {
+        traceToggle.disabled = false;
+        traceToggle.textContent = "源码联动";
+        traceToggle.title = "在线编译器不可用";
+        return;
+      }
+      window.HelixPlay.compileTraced(card._figure.code).then(function (out) {
+        if (!out.ok) {
+          var messages = out.diagnostics.map(function (diagnostic) {
+            return "第 " + diagnostic.line + " 行：" + diagnostic.msg;
+          });
+          throw new Error(messages.join("\n") || "源码追踪编译失败");
+        }
+        traceCache[card._figure.id] = out.svg;
+        setTraceEnabled(true);
+      }).catch(function (error) {
+        traceToggle.textContent = "重试联动";
+        traceToggle.title = error.message;
+      }).then(function () {
+        traceToggle.disabled = false;
+      });
+    });
+
+    code.addEventListener("pointermove", function (event) {
+      var row = event.target.closest(".ln[data-l]");
+      setActiveLine(row ? +row.getAttribute("data-l") : 0);
+    });
+    code.addEventListener("focusin", function (event) {
+      var row = event.target.closest(".ln[data-l]");
+      if (row) setActiveLine(+row.getAttribute("data-l"));
+    });
+    fig.addEventListener("pointermove", function (event) {
+      setActiveLine(traceLineFrom(event.target));
+    });
+    fig.addEventListener("focusin", function (event) {
+      setActiveLine(traceLineFrom(event.target));
+    });
+    fig.addEventListener("click", function (event) {
+      var line = traceLineFrom(event.target);
+      if (!line) return;
+      var row = code.querySelector('.ln[data-l="' + line + '"]');
+      if (row) {
+        row.focus();
+        row.scrollIntoView({ block: "nearest" });
+      }
+    });
+    fig.addEventListener("keydown", function (event) {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      var line = traceLineFrom(event.target);
+      if (!line) return;
+      event.preventDefault();
+      var row = code.querySelector('.ln[data-l="' + line + '"]');
+      if (row) {
+        row.focus();
+        row.scrollIntoView({ block: "nearest" });
+      }
+    });
+    card.querySelector(".split").addEventListener("pointerleave", function () {
+      setActiveLine(0);
+    });
+
+    if (traceEnabled[card._figure.id] && traceCache[card._figure.id]) setTraceEnabled(true);
   }
 
   /* ---------- render ---------- */
@@ -110,11 +237,15 @@
       return '<span class="ln" data-l="' + (i + 1) + '">' + body + "</span>";
     });
     var stmts = fig.stmts.slice(0, 6).join(" · ");
+    var traceControl = fig.id === TRACE_PILOT_ID
+      ? '<button type="button" class="trace-toggle" aria-pressed="false">源码联动</button>'
+      : "";
     return (
-      '<article class="card" id="' + esc(fig.id) + '">' +
+      '<article class="card" id="' + esc(fig.id) + '" data-prefix="' + prefix + '">' +
         '<div class="card-h">' +
           '<span class="name">' + esc(fig.label) + "</span>" +
           '<span class="stmts">' + esc(stmts) + "</span>" +
+          traceControl +
           '<a class="open" href="#play/' + esc(fig.id) + '">编辑器</a>' +
         "</div>" +
         '<div class="split">' +
@@ -195,7 +326,10 @@
       listEl.innerHTML = '<p class="empty">这一组没有匹配的图。</p>';
     } else {
       listEl.innerHTML = figs.map(cardHTML).join("");
-      Array.prototype.forEach.call(listEl.querySelectorAll(".card"), bindHover);
+      Array.prototype.forEach.call(listEl.querySelectorAll(".card"), function (card, i) {
+        card._figure = figs[i];
+        bindHover(card);
+      });
     }
     var page = state.slug === "all" ? "全部主题" : titleOf(state.slug);
     counterEl.textContent =

@@ -46,6 +46,7 @@
   ].join("\n");
 
   var wasmModule = null;
+  var wasmModulePromise = null;
   var worker = null;
   var workerGeneration = 0;
   var workerReady = false;
@@ -195,6 +196,65 @@
 
   /* ---------- the wasm boundary ---------- */
 
+  function loadWasmModule() {
+    if (wasmModule) return Promise.resolve(wasmModule);
+    if (wasmModulePromise) return wasmModulePromise;
+    if (typeof WebAssembly === "undefined") {
+      return Promise.reject(new Error("WebAssembly is unavailable"));
+    }
+    if (location.protocol === "file:") {
+      return Promise.reject(new Error("Open the gallery over HTTP to load hxswasm.wasm"));
+    }
+
+    wasmModulePromise = fetch("hxswasm.wasm")
+      .then(function (response) {
+        if (!response.ok) throw new Error("hxswasm.wasm returned " + response.status);
+        return response.arrayBuffer();
+      })
+      .then(function (bytes) { return WebAssembly.compile(bytes); })
+      .then(function (module) {
+        wasmModule = module;
+        return module;
+      })
+      .catch(function (error) {
+        wasmModulePromise = null;
+        throw error;
+      });
+    return wasmModulePromise;
+  }
+
+  function compileTraced(text) {
+    return loadWasmModule().then(function (module) {
+      return new Promise(function (resolve, reject) {
+        var traceWorker = new Worker("play-worker.js");
+        var finished = false;
+        function finish(error, out) {
+          if (finished) return;
+          finished = true;
+          traceWorker.terminate();
+          if (error) reject(error);
+          else resolve(out);
+        }
+        traceWorker.onmessage = function (event) {
+          var message = event.data;
+          if (message.type === "ready") {
+            traceWorker.postMessage({ type: "compile", id: 1, text: text, traced: true });
+          } else if (message.type === "result" && message.id === 1) {
+            finish(null, message.out);
+          } else if (message.type === "error") {
+            finish(new Error(message.message));
+          }
+        };
+        traceWorker.onerror = function (event) {
+          finish(new Error(event.message || "Trace worker failed"));
+        };
+        traceWorker.postMessage({ type: "init", module: module });
+      });
+    });
+  }
+
+  window.HelixPlay = { compileTraced: compileTraced };
+
   function load() {
     if (ready || loading) return;
 
@@ -219,16 +279,8 @@
     setStatus("正在加载编译器… 6.1 MiB", "busy");
     metricsEl.textContent = "只取一次，之后全在本地跑";
 
-    fetch("hxswasm.wasm")
-      .then(function (r) {
-        if (!r.ok) throw new Error("hxswasm.wasm 返回 " + r.status);
-        return r.arrayBuffer();
-      })
-      .then(function (bytes) {
-        return WebAssembly.compile(bytes);
-      })
-      .then(function (module) {
-        wasmModule = module;
+    loadWasmModule()
+      .then(function () {
         ready = true;
         loading = false;
         startWorker();

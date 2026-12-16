@@ -907,6 +907,26 @@ kbd {
 
 .card-h .open:hover { color: var(--accent); border-color: var(--accent-line); }
 
+.card-h .trace-toggle {
+  color: var(--dim);
+  background: transparent;
+  font: inherit;
+  font-size: 11.5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 3px 7px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.card-h .trace-toggle:hover,
+.card-h .trace-toggle[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent-line);
+}
+
+.card-h .trace-toggle:disabled { opacity: 0.55; cursor: wait; }
+
 .split {
   display: grid;
   grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
@@ -959,6 +979,18 @@ kbd {
   user-select: none;
 }
 
+.card.source-linked .code .ln { opacity: 0.48; }
+.card.source-linked .code .ln[data-hxs-active] {
+  opacity: 1;
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.card.source-linked .code .ln:focus-visible,
+.card.source-linked .fig [data-hxs-line]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 .fig {
   margin: 0;
   padding: 16px 20px;
@@ -973,6 +1005,17 @@ kbd {
 }
 
 .fig.lit { box-shadow: inset 0 0 0 1px var(--accent-line); }
+
+.card.source-linked .fig [data-hxs-line] {
+  opacity: 0.16;
+  transition: opacity 0.12s;
+  cursor: pointer;
+}
+
+.card.source-linked .fig [data-hxs-line][data-hxs-active] {
+  opacity: 1;
+  filter: drop-shadow(0 0 2px var(--accent));
+}
 
 .fig svg {
   display: block;
