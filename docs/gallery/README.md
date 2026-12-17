@@ -62,7 +62,7 @@ $ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验
 | `#size` | 代码量 |
 | `#<slug>` / `#<slug>/<id>` | 旧链接的兼容写法，等同上面两条 |
 
-wasm（6.1 MiB）只在第一次进「在线编译」时取，落在画廊页不会白白下载。
+首次在线编译或开启卡片的源码联动时加载 wasm。浏览静态卡片无需加载编译器。
 
 视图的滚动行为不同：**在线编译锁在视口里**（`html.is-locked` + `body[data-view=play]`），
 页面本身不滚，只有编辑器、预览、诊断各自内部滚；画廊照常整页滚动。
@@ -134,22 +134,19 @@ wasm 编译在 Web Worker 里执行，页面线程可以继续编辑和导航；
   `helixlang::table::read` 读成 `$名字:字段`；`vars` 里数字是 `Var::Num`、字符串是 `Var::Text`，
   数组按元素推断为数列、文字列、`[x,y]` 点列或记录列，`{"word":"accent"}`、`{"point":[x,y]}`、
   `{"polyline":[[x,y],…]}` 单独标出这几类。`docs/topics/` 里某页旁边放同名 `.tsv`
-  （如 `paths.tsv`），`gallery.py` 会把这张表挂在该页每张卡片的 `data` 上；画廊与在线编译器
-  据此调用 `hxs_compile_with_data`，不传数据时仍走原来的入口。没有提供数据的图里，
-  `$变量` 会按字面量画出来——所以文字、公式里 **不能** 放"会被替换的数字"。默认示例因此刻意
-  写成：`r` 和 `deg` 各只有一个来源（两行 `let`），文字里不出现任何数字，公式用 `\theta`
-  而不是写死 `42^\circ`。早先那版把 35 同时写在 `let deg`、公式和提示语里，只有一处驱动几何，
-  改错地方就成了"只变文字"。
+  （如 `chart.tsv`），`gallery.py` 会把这张表挂在该页每张卡片的 `data` 上；画廊与在线编译器
+  按是否追踪源码选择 `hxs_compile_with_data` 或 `hxs_compile_traced_with_data`。没有数据包时
+  使用 `hxs_compile` 或 `hxs_compile_traced`。
 - 工具条上的「实时」开关：开着时每敲一次键重编译（防抖 200 ms）；关掉后只在点「编译」或
   按 `Ctrl+Enter` 时编译，改动未编译期间底部状态条会亮一个 `未编译的改动`，编译按钮转为实心。
   偏好存在 `localStorage`，关一次就记住。
 - 卡片上的「编辑器」把那张图的代码带进在线编译：`#play/<fig id>`。反过来，编辑器里的
   「来自 …」是一个链接，跳回 `#gallery/<slug>/<fig id>`。
 
-输出与本地编译器一致：152 张专题图逐字节比过，**零差异**。规则页
-`docs/topics/README.md` 另有一段结构示例，SVG 是占位、不参与比对；`tests/topics.rs` 单独检查它能编译。
+画廊的 174 组中，173 组由 `tests/topics.rs` 和 `verify_golden.mjs` 分别用原生编译器和 wasm
+逐字节核对 SVG。另一组是 `docs/topics/README.md` 里的结构示例，只检查能否编译。
 
-打包时先用 wasm 逐字节核对专题图。构建与分发步骤见[维护说明](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md)。
+构建与分发步骤见[维护说明](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md)。
 
 ## 交互做到哪一步
 

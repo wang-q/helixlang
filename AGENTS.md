@@ -51,7 +51,7 @@
 
 - 交出去之前三样都干净：`cargo fmt`、`cargo clippy --all-targets`（零警告）、`cargo test`（全绿）。
 - 动过 `docs/topics/*.md` 的图，再加一条 `HXS_FILL=1 cargo test --test topics`。
-- 不引入新依赖。现在只有 `clap`、`ttf-parser`、`pdf-writer`、`subsetter`、`ratex-*`；要加，先说明 `std` 或现有的为什么做不到，同意了再动 `Cargo.toml`。
+- 不引入新依赖。现有直接依赖见 `Cargo.toml` 的 `[dependencies]`；要加，先说明 `std` 或现有的为什么做不到，同意了再动 `Cargo.toml`。
 - 不用 `unsafe`。
 - 不写半成品：`TODO` 与占位要写明下一步做什么，或者这一处不做。
 - 不静默降级：语法不认识就报错，语义做不了就报错。
@@ -99,15 +99,16 @@ krilla 要先 `cargo build --manifest-path tools/svg-pdf/Cargo.toml`。
 
 CI 在 `.github/workflows/`：`build.yml` 每次 push / PR 在 Linux、macOS、Windows 跑 `cargo test`；
 Ubuntu job 另跑 `cargo package`、gallery 数据一致性检查与 MSRV 检查；`publish.yml` 在推 `v*` tag 时
-先跑测试，再上传 Linux x86_64、macOS arm64、Windows x86_64 三平台二进制到 Release；
-`codecov.yml` 在 push 到 `main` 时跑 tarpaulin 传覆盖率；`dependabot.yml` 每周把依赖与
+先跑测试，再上传 Linux x86_64、macOS arm64、Windows x86_64 三平台二进制、WASM 与技能包到 Release；
+`pages.yml` 验证画廊和技能包，主分支更新时部署站点；
+`codecov.yml` 在 push 到 `main` 时跑 tarpaulin 传覆盖率；`.github/dependabot.yml` 每周把依赖与
 action 的更新各并成一条 PR。
 fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开发用的工具链新，报的是本地
 不存在的 lint，这三样按「必须遵守」在提交前手工跑。
 
 ## 架构
 
-数据流：`.hxs` → `parse` → `calc` → `compile` → `ir` → `svg` / `pdf`（HTML 是 SVG 的页面外壳）。
+数据流：`.hxs` → `vars`（含 `calc` 求值）→ `parse` → `compile` → `ir` → `svg` / `pdf`（HTML 是 SVG 的页面外壳）。
 
 - `src/lib.rs`：公开模块与类型的导出，目录分组不改变公开路径。
 - `src/syntax/`：AST、算式、变量展开与 Chumsky 解析器。
@@ -135,7 +136,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 ### 字体
 
-- `assets/fonts/` 的八份子集由 `tools/make_font_subset.py` 重切，不要手改。
+- `assets/fonts/` 的十二份子集由 `tools/make_font_subset.py` 重切，不要手改。
 - 斜体那一对（Arimo / Tinos）是真斜体，且与 Arial / Times New Roman 逐字同宽：换掉它们等于换掉所有斜体字的宽度。
 - 中文在斜体段里留在正体，这是有意的。
 

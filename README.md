@@ -75,8 +75,8 @@ by `tools/svg2png.py`; `tests/tutorials.rs` keeps every one of them compiling.
 
 ## A first look
 
-The unit circle starts from two numbers; every coordinate after them is a
-`$( … )` expression over the file's own `let`s. An excerpt of
+The unit circle uses the center, radius and angle to calculate the point
+on its circumference. This example is adapted from
 [`01-a-unit-circle.hxs`](docs/tutorials/01-a-unit-circle.hxs):
 
 ```text
@@ -103,13 +103,14 @@ Coordinates are logical pixels with y pointing up. `accent`, `miss` and
 
 ## How it works
 
-<p align="center">
-  <img src="assets/readme/pipeline.svg" width="100%" alt="A .hxs file goes through parse, calc and compile into one flat IR, written out as SVG, HTML or PDF. Compile measures text from font tables and sets formulas with ratex. tools/svg2png.py and tools/svg2pdf.py turn the SVG into PNG or PDF.">
-</p>
+| Source | Expand and evaluate | Parse | Compile | Write |
+| --- | --- | --- | --- | --- |
+| `.hxs` + optional data | `vars` and `calc` | `parse` → statements | `compile` → flat IR | SVG, HTML or PDF |
 
-`parse` reads the statements, `calc` folds `let` and `$( … )` into numbers, and
-`compile` resolves styles, names and anchors into one flat IR. The SVG, HTML and
-PDF writers all read that IR. Text is measured from the font's own tables, and
+`vars` expands variables and `each` blocks, calling `calc` to evaluate `let`
+expressions and `$( … )`. The parser reads the expanded statements. The
+compiler resolves styles, names and anchors before the writers read the IR.
+Text is measured from the font's own tables, and
 formulas are set by ratex while the figure compiles, so a formula's width,
 ascent and descent are known when it is placed.
 

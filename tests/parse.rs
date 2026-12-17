@@ -121,47 +121,23 @@ fn parses_public_variable_expansion_shapes() {
 fn parses_grammar_manual_examples() {
     let manual = include_str!("../docs/HELIXLANG.md");
     let examples = fenced_examples(manual, "hxs");
-    let mut expanded = 0;
-    let mut parsed = 0;
-    let mut compiled = 0;
-
-    for (index, source) in examples.iter().enumerate() {
-        let Ok((expanded_source, _)) =
-            helixlang::vars::substitute_lets(source, &Vars::new())
-        else {
-            continue;
-        };
-        expanded += 1;
-
-        if helixlang::parse::parse_subset(&expanded_source).is_ok() {
-            parsed += 1;
-        } else if compile(source).is_ok() {
-            panic!(
-                "manual example {} compiled but did not parse:\n{source}",
-                index + 1
-            );
-        }
-
-        if compile(source).is_ok() {
-            compiled += 1;
-        }
-    }
-
     assert_eq!(
         examples.len(),
         28,
         "the grammar manual's hxs block count changed"
     );
-    let chart = examples
-        .iter()
-        .find(|s| s.trim_start().starts_with("chart "))
-        .unwrap();
     let table =
         helixlang::table::read(include_str!("../docs/topics/chart.tsv")).unwrap();
-    assert_parses_and_compiles(chart, &Vars::from([("chart".into(), table.rows)]));
-    assert!(expanded >= 15, "only {expanded} manual examples expanded");
-    assert!(parsed >= 10, "only {parsed} manual examples parsed");
-    assert!(compiled >= 5, "only {compiled} manual examples compiled");
+    let chart = Vars::from([("chart".into(), table.rows)]);
+    let empty = Vars::new();
+    for source in &examples {
+        let vars = if source.trim_start().starts_with("chart ") {
+            &chart
+        } else {
+            &empty
+        };
+        assert_parses_and_compiles(source, vars);
+    }
 }
 
 #[test]
@@ -585,13 +561,16 @@ fn empty_statements_are_ignored() {
 }
 
 fn assert_parses_and_compiles(source: &str, vars: &Vars) {
-    let (expanded, _) = helixlang::vars::substitute_lets(source, vars)
-        .unwrap_or_else(|errors| panic!("source expansion failed: {errors:?}"));
+    let (expanded, _) =
+        helixlang::vars::substitute_lets(source, vars).unwrap_or_else(|errors| {
+            panic!("source expansion failed:\n{source}\n{errors:?}")
+        });
     helixlang::parse::parse_subset(&expanded).unwrap_or_else(|errors| {
         panic!("expanded AST failed to parse:\n{expanded}\n{errors:?}")
     });
-    compile_with(source, vars)
-        .unwrap_or_else(|errors| panic!("source failed to compile: {errors:?}"));
+    compile_with(source, vars).unwrap_or_else(|errors| {
+        panic!("source failed to compile:\n{source}\n{errors:?}")
+    });
 }
 
 fn collect_hxs(directory: &Path, output: &mut Vec<std::path::PathBuf>) {

@@ -482,7 +482,7 @@ TikZ 给每支尖记的 `tip end` 是挂在写下的端点上的位置。这一�
 
 `mark=` 是路径中间与任意位置的记号，`arrow=` 与 `tips=` 仍是两端的尖，走 `Style.heads`。两者
 不合并：现有的十八支尖、链尾的偏移与两端叠放已经各自定死，把任意位置的记号塞进 `Heads` 会把
-尺寸、叠放与 `tips=` 的零长特例一起牵动；分开之后旧箭头的金样与 `tests/tips.rs`、`tests/arrow.rs`
+尺寸、叠放与 `tips=` 的零长特例一起牵动；分开之后旧箭头的金样与 `tests/tips.rs`、`tests/arrows.rs`
 都不动。参考是 CeTZ 的 mark：形状是数据，锚点 `tip`、`base`、`center` 决定哪个点落在路径上
 （`ref/cetz-0.5.3/src/mark.typ:112-170`）。
 

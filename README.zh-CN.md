@@ -60,7 +60,7 @@ HelixLang 是一门小的声明式作图语言。一份 `.hxs` 文件列出坐�
 
 ## 先看一段
 
-单位圆从两个数开始，后面的坐标都是用文件自己的 `let` 写成的 `$( … )` 算式。下面摘自[`01-a-unit-circle.hxs`](docs/tutorials/01-a-unit-circle.hxs)：
+下例用圆心、半径和角度算出圆周上的点，改写自[`01-a-unit-circle.hxs`](docs/tutorials/01-a-unit-circle.hxs)：
 
 ```text
 let cx = 250;
@@ -85,11 +85,13 @@ math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_wes
 
 ## 工作方式
 
-<p align="center">
-  <img src="assets/readme/pipeline.zh-CN.svg" width="100%" alt=".hxs 文件经过 parse、calc、compile 变成一份扁平的 IR，再写成 SVG、HTML 或 PDF。compile 从字体的表里量字宽，公式交给 ratex 排版。tools/svg2png.py 与 tools/svg2pdf.py 把 SVG 转成 PNG 或 PDF。">
-</p>
+| 输入 | 展开与求值 | 解析 | 编译 | 写出 |
+| --- | --- | --- | --- | --- |
+| `.hxs` 与可选数据 | `vars` 与 `calc` | `parse` → 语句 | `compile` → 扁平 IR | SVG、HTML 或 PDF |
 
-`parse` 读出语句，`calc` 把 `let` 与 `$( … )` 折成数，`compile` 解析样式、名字和锚点，得到一份扁平的 IR。SVG、HTML 与 PDF 写出端都只读这份 IR。字宽从字体自己的表里量；公式在编译时由ratex 排好，放置一个公式时它的宽度、上高与下深已经确定。
+`vars` 展开变量和 `each` 块，调用 `calc` 对 `let` 右侧的算式和 `$( … )` 求值。
+`parse` 读取展开后的语句，`compile` 解析样式、名字和锚点。三个输出格式共用同一份 IR。
+编译器从字体文件量取字宽，调用 ratex 排版公式。放置公式时，宽度、上高与下深已经确定。
 
 ## 安装
 
@@ -323,7 +325,7 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 - `src/text/math.rs`：经 ratex 排公式；`src/data/newick.rs` / `src/tree/mod.rs`：树与树的布局；`src/geometry/geom/mod.rs`：路径与箭头；`src/data/table.rs`：`--data` 背后的 TSV 读取。
 - `figures/*.hxs`：示例（`coverage.hxs` 读 `coverage.tsv`）；`tests/golden/*.svg` 与 `tests/golden/pdf/*.pdf`：SVG 与 PDF 的逐字节基线，PDF 场景在 `tests/pdf.rs`。
 - `tools/svg2png.py`：经无头浏览器把图出成 PNG；`tools/svg2pdf.py`：同一张图出成 PDF；`tools/preview.py`：把一页专题的图摆在一张纸上；`tools/manual.py`：渲染 TikZ 手册的一页作对照（它读 `ref/` 下的手册，本仓库不带）；`tools/figures.py`、`tools/shot.py`、`tools/resvg.py`、`tools/svgpdf.py` 与 `tools/paper.py` 是它们共用的模块；`tools/make_font_subset.py`：重切内置字体；`tools/svg-pdf/`：krilla 写出端，一个单独的 crate。
-- `assets/readme/`：本页的横幅与流程图，以及英文版 [`README.md`](README.md) 用的同名图。
+- `assets/readme/`：本页的横幅，以及英文版 [`README.md`](README.md) 用的同名图。
 - `skills/helixlang/`：给 AI 助手用的 skill 与 wasm 编译器源码；见[让 AI 助手作图](#让-ai-助手作图)。
 
 </details>

@@ -20,7 +20,7 @@
   - 2.1 总体形状；2.2 语句；2.3 键；2.4 作用域与命名；2.5 文本与数学；2.6 树；2.7 明确不做；
     2.8 例子；2.9 变量；2.10 序列；2.11 图层；2.12 字体的数；2.13 数据图表
 - 3 IR
-- 4 SVG：只做写出端
+- 4 SVG 写出与路径数据读入
 - 5 IR 的消费方
 - 6 错误与诊断
 - 7 测试
@@ -77,10 +77,9 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 
 - 文件后缀 **`.hxs`**，与工具同名：`tree.hxs → tree.svg` 读作"这份被 `hxs` 吃掉了"。改后缀时，
   要同步检查示例、工具与配对测试里按扩展名筛选输入的地方。
-- 一行一条语句；**语句以 `;` 结尾**，可以一行写多条。多余的分号（空语句）忽略。`each … { … }` 与 `edges … { … }` 的块
-  可以跨行（§2.10.2、§2.2）。
-- `//` 到行尾是注释。**不是 `#`**：`#rrggbb` 要用 `#`，两者共用一个字符迟早出人命
-  （`stroke=#ff0000` 会被读成"一个颜色加一段注释"）。
+- 普通语句以 `;` 结尾，块语句以 `}` 结束。语句可以跨行，也可以在同一行连写。多余的分号忽略。
+  `each` 在解析前展开，`group`、`row`、`paths`、`edges`、`pic` 的块体写法见 §2.2。
+- 引号外的 `//` 到行尾是注释。`#` 用在颜色字面量中，如 `stroke=#ff0000`。
 - 括号、方括号和花括号的语法嵌套最多 16 层；超过时在超限的起始分隔符处报错。
 - 源码标识符以 Unicode 字母或 `_` 开头，后续可为 Unicode 字母、数字或 `_`。
   还可用 `-` 连接以字母开头的词段，例如 `left-node`；`x-1` 不属于一个标识符。
@@ -170,8 +169,8 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `grid` | `grid <角> <角> step=<数或 x,y 或 (x,y)> [phase=<origin \| corner>] 键…;` | 网格：两角定框、一个步长（一项写 0 则那一向不画）；两个方向可用裸数对 `step=40,60` 或括号数对 `step=(40,60)` 分别给值；相位默认挂在**语句自己的原点**上（与 TikZ 一样，框角不齐就没有边线），`phase=corner` 改挂两角的最小值；一行一条 `line`，不发新 IR |
 | `circle` | `circle <圆心> r=<数> [name=<标识>] 键…;` / `circle <圆心> through=<名字> …` / `circle fit <坐标>… [pad=<数>] 键…;` | `r` 与 `through` 都要求正半径（或正距离），也可以围出；`name` 给十五个锚点，`east` 落在圆上；`split` 把圆分成两半，下半段写 `lower=` / `lowermath=`（§2.5「拆开的圆」） |
 | `meet` | `meet (<名字>) (<名字>) …;`（`[take=<方向>] name=<标识>`） | 两个有名字的可求交对象的交点：两个圆、圆与直段组成的路径、两条由直段或三次段组成的路径；`take=` 按方向挑一个，只有一个交点时可以不写 |
-| `text` | `text <位置> "文本" 键…;` | 正文；`anchor=` 说这个点指的是字盒的哪个方位（默认 `base_west`：基线的左端）；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `along` / `above`。墨只有 `color=` 与垫底的 `bg=`，笔、面、尖那些键写了报错（§2.5「一行字收哪几个键」） |
-| `math` | `math <位置> "LaTeX" [inline] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义。与 `text` 共用字号、颜色、方位与旋转；`sloped` / `along` / `above` / `below` / `face` / `mono` / `format` 只给 `text`，见 §2.5「一行字收哪几个键」 |
+| `text` | `text <位置> <字符串或数> 键…;` | 正文；`anchor=` 说这个点指的是字盒的哪个方位（默认 `base_west`：基线的左端）；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `along` / `above`。墨只有 `color=` 与垫底的 `bg=`，笔、面、尖那些键写了报错（§2.5「一行字收哪几个键」） |
+| `math` | `math <位置> <公式字符串或数> [inline \| display] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义。与 `text` 共用字号、颜色、方位与旋转；`sloped` / `along` / `above` / `below` / `face` / `mono` 只给 `text`，见 §2.5「一行字收哪几个键」 |
 | `pic` | `pic 名字 { … }` | 在文件开头定义图块 |
 | `usepic` | `usepic 名字 键…;` | 按组的变换放置图块 |
 | `project` | `project [mode=ortho] [view=(0,0,0)] 键…;` | 点、折线、面与标签的三维投影 |
@@ -464,6 +463,9 @@ meet (D) (E) take=above name=C;   // 上面那个交点
 `meet` 收的两个名字里，一个可以是圆、另一个可以是线：
 
 ```hxs
+point (20, 50) name=D;
+point (50, 50) name=B;
+point (50, 90) name=C;
 line (D) (D ! 3.75 ! B) name=ray;   // 从 D 朝 B 走 3.75 倍
 circle (B) through=C name=H;        // 心 B，过 C
 meet (H) (ray) name=G;              // 只有一个交点，不必写 take=
@@ -483,19 +485,25 @@ line (30, 25) (210, 25) (140, 155) close name=tri;
 line (140, 155) (120, 25) name=cm;
 line (210, 25) (85, 90) name=bn;
 meet (cm) (bn) name=g;              // 两条中线交于重心
+line (30, 25) (g) stroke=text_dim dash=3,3;   // 从第三个顶点连到重心
 ```
 
 两条路径都可以含三次贝塞尔段，如 `curve` 与 `bend`。直段与三次段、两个三次段都只取
 两段上共有的点。相切点算一次，邻段共用的端点也算一次。横、纵坐标之差都小于 0.001 像素
 的交点合并。方向上并列时换一个方向，见 `docs/topics/coordinates.md` 的「两条曲线之间的区间」。
 
+下面两条曲线交于两点，`take=left` 选出横坐标较小的交点。
+
+```hxs
+curve (30,30) (110,150) (190,150) (270,30) name=a stroke=accent;
+curve (30,120) (110,0) (190,0) (270,120) name=b stroke=warm;
+meet (a) (b) take=left name=l;
+circle (l) r=4 fill=text;
+```
+
 三次段与另一段重合时无法取出孤立的交点，报错。两条三次段求交时，每对最多检查
 65,536 对子段，细分深度最多 128 层，用尽仍不能判定就报错。圆与三次段、含圆弧段的路径、
 点与盒子不支持求交。
-
-```hxs
-line (30, 25) (g) stroke=text_dim dash=3,3;   // 第三条中线也过 G
-```
 
 **`wedge` 为什么是一条语句，而不是 `line … close fill=`。** 环形扇区**不是凸的**：从任一
 顶点扇开都会把中间那个洞填掉，而洞正是这个形状的意义。`inner=0` 不是错：洞退化成一个点，带子就是整块实心扇形（教程里那个角度扇形）。写死 `inner >= outer`、`|to − from|` 必须落在
@@ -562,6 +570,9 @@ rect (clean.east right 40) size=(160, 56) anchor=west name=write; // 从 clean �
 （默认 0，可以为负；收到宽高变成负就报错）：
 
 ```hxs
+rect (0,0) (50,30) name=load;
+rect (80,0) (130,30) name=clean;
+rect (160,0) (210,30) name=write;
 rect fit (load) (clean) (write) pad=24 corner=12 stroke=text_dim dash=6,4;
 circle fit (load) (write) pad=8;
 ```
@@ -786,7 +797,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `minw` / `minh` | 非负数（仅由字撑开的形状）：矩形与椭圆只给宽或只给高的下限，TikZ 的 `minimum width` / `minimum height`；与 `min=` 同写取大的。圆只有一个半径，这两个键都给直径下限，取较大的值。不能与精确的 `size=` / `r=` 或 `fit` 同写 | 无 |
 | `outersep` | 非负数或 `auto`（`rect` / `ellipse` / `circle`，逻辑像素）：锚点落在边框外面多远，TikZ 的 `outer sep`。画出来的框不动，`fit` 围的盒子与停到边框上的路径跟着动；不随 `scale=` 缩；`auto` 取描边线宽的一半，无描边时为零 | `0` |
 | `mono` | 裸标志（仅 `text`）：用等宽脸排这一行 | 不写即正文脸 |
-| `format` | 印法：`p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（仅 `text`，与 `decimals` / `fixed` 互斥） | 无 |
+| `format` | 印法：`p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（`text` 与 `math` 的数值标签，与 `decimals` / `fixed` 互斥。图表刻度另见 §2.13） | 无 |
 | `name` | 标识：`point` 给点取名；`tree` 给节点名加前缀（§2.6）；`paths` 给裁切区域取名；`line` / `curve` / `spline` / `bend` / `parabola` / `brace` / `arc` 给路径取名，坐标写 `(名字, t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `(名字.方位)`（§2.4）。名字属于具体语句，不能写进 `style=` | 无 |
 | `clip` | 标识（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；区域形状自己的墨按原语句的样式照常画，`corner=` 的圆角也不带过来（区域是那个框） | 无 |
 | `sloped` | 裸标志（`text`、`group`、`usepic`）：角度取所在路径的切线；切向朝左时先把方向转过来 180°，字从左往右读。与 `rotate=` 互斥 | 不写即不转 |
@@ -1454,9 +1465,8 @@ row (60, 240) size=15 gap=5 { "半径 " ; math "r" ; " 的圆面积是 " ; math 
 
 #### 值：一句话，或一个数
 
-`text` 的第二项是**这句话**，也可以是**这个数**。图上大半的标签是量出来的，不是写出来
-的——一行的频率、一项占了多少、`L01` 这样的行号——所以数不必先进 Rust 变成一个
-字符串：
+`text` 与 `math` 的内容可以是字符串或数。给出数时，解析器先按下面五个键把数写成字符串。
+`text` 把结果当正文排，`math` 把结果交给公式排版器。例如 `math (0,0) 3.12 fixed=1;` 排出 `3.1`。
 
 ```text
 text ($gap_x, $row_y) $items:gap decimals=2 size=$small mono anchor=base_east;
@@ -1924,7 +1934,7 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 
 下面这些**遇到就报错**，不做静默忽略（理由与 TikZ 的对照在 `design/06-reference-and-open.md` 的「刻意不跟 TikZ 的地方」）：
 
-- 控制流：`if`、宏、条件、递归。文件里唯一的循环是 `each`（§2.10.2）：它把一列**字面量**
+- 控制流：`if`、宏、条件、递归。文件里唯一的循环是 `each`（§2.10.2）：它把一列数、字符串或已绑定的值
   展开成一组语句，没有条件、没有累积、不能嵌套，展开完仍是一份印好的 `.hxs`。
 - 单位：`cm` `pt` `em` `%`。
 - 表达式：`(2*$n, 0)`、`($(a)!0.5!(b)$)`。源文件里只有数的写法，坐标要么是字面量或
@@ -1935,7 +1945,7 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 - 整页的淡出（罩住整张图的那一层 `fading`）：`fading=` 只罩一句（§2.3），页面这一层没有图要。
   渐变的其余形状
   （`color wheel`、bilinear 那几支、`inner color=` / `outer color=` 那一套内外两层色的键）、
-  透明度组、滤镜、`<use>`、图案库其余十五种瓦片也都没有（`pattern=` 只收五块，§2.3「图案」；
+  透明度组、滤镜、直接写入的 SVG `<use>` 标签、图案库其余十五种瓦片也都没有（`pattern=` 只收五块，§2.3「图案」；
   影子里那条淡出是径向的，但它是影子自己的填法，与 `shading=radial` 是两条路）。
 - 一条路径画两遍：`preaction` / `postaction` 不收，同一条路径要第二种样式时写两条语句，角与
   尺寸相同，谁写在前面谁在下面。TikZ 那条"一个矩形加一个圆"的路径是 `paths`（§2.2），回头
@@ -1951,12 +1961,12 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
   （`pgfmanual-en-tikz-shapes.tex:2407`），这里收的是后一种写法 `label=[red]north:"文字"`
   （§2.5）：引号里就是那段字，逗号与冒号照写，选项写在值前面。边上的那几段没有引号，
   写一条 `text (路径, t)` 加 `above=` / `below=`（§2.3）。
-- 图形库：calc、fit、matrix、shapes、3D。calc 按核心算子的样子收进来了（§2.1）：`!t!`、`!1cm!`、
+- 图形库按写法区分。calc 按核心算子的样子收进来了（§2.1）：`!t!`、`!1cm!`、
   `!t!角度:` 与投影；`($ … $)` 那种写法不收，坐标直接写，不用包一层 `$`。positioning 的
   `below=of` 以坐标 `(名字 below 42)` 落地（§2.2），所以它不是"没做"，是换了个位置说；
   `left=40 of load` 那样的**方向键**仍不收。through 的 `circle through=(B)` 是
   `circle … through=`（§2.2）；intersections 的范围见 §2.2 的 `meet`。shapes 库里拆开的方块 `rectangle split` 没收：它把几段各按自己的
-  高摞起来、段数可以多于两段，语言里只有 `circle split` 那一种一道弦分两半（§2.5）。3D 的
+  高摞起来、段数可以多于两段，语言里只有 `circle split` 那一种一道弦分两半（§2.5）。`row … matrix` 按列对齐文字和公式，`project` 把三维点、线、面和标签投影到二维（§2.2）。TikZ 的
   `x=` / `y=` / `z=` 三根基向量与 `xyz`、`xyz polar` 两套坐标系也没收：这里的数就是像素，
   `(a, b)` 已经是 `a·(1, 0) + b·(0, 1)`，在二维语句里改基、写第三个分量、写单位算术，都是把数乘过去的
   同一张图，照算出来的数写就行（`design/06-reference-and-open.md` 的「基向量是单位阵」，`topics/coordinates.md`
@@ -2576,6 +2586,7 @@ let row_line = $( $top_y - ( $i - 1 ) * $row_gap - $mono_half * $text ) for $cou
 ### 2.13 数据图表
 
 `chart` 的两个对角点定出绘图区。横轴在下，纵轴在左，所有系列共用这两根轴。
+将下例保存为 `chart.hxs`，在仓库根目录运行 `hxs chart.hxs --data docs/topics/chart.tsv`。
 
 ```hxs
 chart (40,30) (340,190)
@@ -2916,7 +2927,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
   走 `/ca`，不戴 SMask；填充自带坡又带 `fading=` 时，两张 SMask 借一张隔离的组相乘。
   `Pattern` 写成 Tiling Pattern：五种瓦片
   直接用 `Tile` 的尺寸，自带底色的两种连底色一起画，瓦片挂在图的原点上，不随 `rotate=` 转。
-  `tools/svg2pdf.py` 仍是把 SVG 印成页的那条路，给只有 SVG 的输入用。
+  `tools/svg2pdf.py` 仍是把 SVG 印成页的那条路，也可直接传入已有的 SVG 文件。
 
 **golden**：`primer.svg` 变过四次，都是有意——`bend … arrow=end` 那一支从弦方向转到切线
 （40.6°，一删一增两行）、`text (hb, 0.75)` 那一句（多一行 `A`）、`bend` 换成 PGF 的
@@ -2924,7 +2935,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 包围盒之后（`viewBox` 的左沿 20 → 19.5，宽 319.62 → 320.12，那一处是一条描边的 `rect`）。
 `tree.svg` 逐字节不变。
 
-## 4. SVG：只做写出端
+## 4. SVG 写出与路径数据读入
 
 SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给人看（浏览器打开）、给回归测试
 比对（文本 diff）。运行期不经过它。
@@ -2938,6 +2949,10 @@ SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给
 `svg::to_svg_with_fonts(&figure)` 与 `svg::to_html_with_fonts(&figure, title)` 保留 `<text>`，在 `<defs>` 的 `<style>` 中用 `@font-face` 声明字体。每份用到的字体文件按首次出现的顺序分配字族名，内容相同的文件只写一次。字体数据以 Base64 写入 `data:font/ttf` 或 `data:font/otf` URL。等宽字使用 Hxs Mono，公式仍为路径。
 
 这两个入口返回 `Result<String, String>`。缺字或使用 TTC、OTC 字体集合时返回错误。自定义字体会整份写入，分发前需确认字体授权。查看器需支持内嵌 Web 字体。
+
+`svg::to_svg_with_subsets(&figure)` 与 `svg::to_html_with_subsets(&figure, title)` 对应 `--svg-subset`。
+它们按实际字重裁剪 TrueType 字体，重建字符到字形的映射，保留可选中的文字。字体缺少 TrueType 轮廓或禁止裁剪时返回错误。
+子集只包含图中用到的字形，修改文字后需重新导出。
 
 定稿后可用 `python tools/subset_svg.py out/tree.svg -o out/tree-small.svg` 裁剪字体。输入为 `--svg-embed` 生成的单张 SVG 或 HTML，输出另存。工具用 fontTools 按字族名收集各文字片段的字符，默认保留 TTF 或 OTF 格式。加 `--woff2` 时需安装支持 Brotli 的 fontTools（`python -m pip install "fonttools[woff]"`），每个字面以 `data:font/woff2;base64,` 嵌入。文字仍可选中。缺字、字体禁止裁剪或文字与字体声明不匹配时停止。修改文字后应从源图重新导出。
 
@@ -3126,7 +3141,7 @@ tree.hxs:16:1   Formula typesetting failed: `\Huge` is not allowed in a formula;
 | 表与命令行 | TSV → `Var::Records` 的类型、字段数、BOM、注释行；`-o` 是文件还是目录、批量里一个失败不影响其余、`-s` 只配一个输入 | `tests/data.rs`、`tests/cli.rs` 与 `src/bin/hxs.rs` 的 `tests` |
 | 视觉 | 画出来像不像 | `hxs` 出 HTML，浏览器里人工看 |
 
-读入端的往返（`svg(ir)` → 读入 → `ir'`，浮点容差 1e-3）还没有地方可放，等读入端落地（§9）再进这张表。
+`svg` 语句只读路径数据（§4.3）。完整 SVG 文件的往返测试等文件读入端落地后再定（§9）。
 
 **全部不需要 GPU。** 语言层不碰渲染，这是最大的回报：改一条语法，`cargo test` 就能判断对不对。
 
@@ -3202,8 +3217,8 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 
 解析流程与语法上下文的实现说明在仓库的 `docs/GRAMMAR.md`；语法和语义仍以本文为准。
 
-PDF 写出端在 `src/render/pdf/mod.rs`：页面、坐标、路径、字体、文字、渐变、蒙版、裁剪与箭头都在这里；它不读
-SVG，也不经过浏览器。`tools/svg2pdf.py` 仍在，给只有 SVG 的输入用。
+PDF 写出端在 `src/render/pdf/`，直接读取 IR。另一条导出途径是 `tools/svg2pdf.py`，
+它接受 SVG、`.hxs` 或专题页，先取得 SVG，再交给浏览器或 krilla。
 
 ## 9. 还没定的
 
@@ -3219,7 +3234,6 @@ SVG，也不经过浏览器。`tools/svg2pdf.py` 仍在，给只有 SVG 的输�
   方位锚点，但不支持 `(名字, t)`。触发条件：真有图需要按周长定位；届时要先定参数的
   起点与行进方向，不能只沿用方位锚点的规则。
 - **SVG 读入端**：§4.3 只读路径数据。完整文件的标签、样式和外部资源由调用方处理。
-- `tree` 的 `chronogram` 需要时间轴与等距刻度，等有时间标定的树图再定。
 
 ## 10. 弧与箭头：规则与结构
 

@@ -14,7 +14,9 @@
 
 `--svg-embed` 在 SVG 与 HTML 中保留文字，嵌入实际用到的完整字体文件。查看器需支持 CSS `@font-face` 和 `data:` 字体资源。若查看器忽略内嵌字体，显示字形可能不同。缺字和字体集合在导出时报错。
 
-`skills/helixlang/maintain/wasm/` 是画廊和随包 skill 使用的内部适配器。C 函数、缓冲区协议及 JSON 字段没有独立版本或第三方兼容承诺；CI 从同一份源码构建 wasm，核对金样并自检解压后的 skill。外部调用方应使用 Rust 库或 `hxs` CLI。追踪入口 `hxs_compile_traced` 只供画廊调试使用。
+`--svg-subset` 保留文字，只嵌入当前图用到的 TrueType 字形。它不保留复杂整形表，修改文字后需重新导出。三种显式字体模式互斥，均可用于 SVG 和 HTML。
+
+`skills/helixlang/maintain/wasm/` 是画廊和随包 skill 使用的内部适配器。C 函数、缓冲区协议及 JSON 字段没有独立版本或第三方兼容承诺；CI 从同一份源码构建 wasm，核对金样并自检解压后的 skill。外部调用方应使用 Rust 库或 `hxs` CLI。画廊使用 `hxs_compile_traced` 和 `hxs_compile_traced_with_data` 追踪图元来源。
 
 ## 1.0 起的版本规则
 

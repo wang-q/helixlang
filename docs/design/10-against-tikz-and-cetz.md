@@ -1,11 +1,11 @@
 # 与 TikZ、CeTZ 的逐项对照
 
-状态：记录。这份不改规范，也不提改动；取舍的理由在 `06-reference-and-open.md` 的「与两家参照
-的分歧」与 `06-reference-and-open.md` 的「刻意不跟 TikZ 的地方」，还缺什么在 `06-reference-and-open.md` 的「还没有的」与
-[`09-chapter-account.md`](09-chapter-account.md)。
+这份对照记录 HelixLang 0.2.0 时的能力与代码量，文件路径和行号供回查。
+当前语法见 [语言规范](../HELIXLANG.md)。后续增加的矩阵排版、沿路径逐字排版与图表分别见
+§2.5、§2.3 与 §2.13。三维投影、图块复用与区域布尔见[设计笔记](15-projection.md)。
 
 三边的版本：TikZ/PGF 3.1.12（`ref/pgf_3.1.12.tds`）、CeTZ 0.5.3（`ref/cetz-0.5.3`）、这里
-0.2.0（`Cargo.toml`）。三边要的东西不同：TikZ 是 TeX 上的一套宏，写图就是写一段被 TeX 解释的
+0.2.0（当时的 `Cargo.toml`）。三边要的东西不同：TikZ 是 TeX 上的一套宏，写图就是写一段被 TeX 解释的
 路径语言；CeTZ 是 Typst 的函数库，写图是写一串函数调用，返回值交给 `canvas`；这里是自己的
 `.hxs` 语法，解析成 IR，再由 SVG、HTML 与 PDF 写出端输出。
 

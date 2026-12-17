@@ -97,8 +97,8 @@ TikZ 的 system layer 把 dvips、dvipdfm、pdftex 的差别包起来
 `curve` 与 `content`（`ref/cetz-0.5.3/src/canvas.typ:191`），导出交给 Typst；canvas 没有宽高
 参数，按内容伸缩（`manual.typ:159`）。
 
-这里写 SVG，标签白名单、坐标契约与字号自己守（`HELIXLANG.md` §4）。页面尺寸由调用方给，
-图不反过来定页面。
+SVG、HTML 与 PDF 从同一份 IR 写出。`Figure.bounds` 决定 SVG 的视框与直接写出的 PDF 页面大小，
+`bbox` 和 `trim` 可以改变图的边界。HTML 把 SVG 放入页面。
 
 ### 3D 与重活
 
@@ -107,7 +107,7 @@ TikZ 的 3d 库把立体图投成二维的 soft path，画出来仍是同一种�
 （`ref/cetz-0.5.3/src/draw/projection.typ:166`）；路径布尔与树布局在 Rust 编成 WASM 的
 `cetz-core` 里。
 
-`project` 在编译期将点、路径与文字投成二维，矩阵与裁剪见[投影设计](15-projection.md)。区域运算沿用 CeTZ 的两个几何库，各操作数独立计算绕数。
+`project` 在解析期将点、路径与文字投成二维，矩阵与裁剪见[投影设计](15-projection.md)。区域运算沿用 CeTZ 的两个几何库，各操作数独立计算绕数。
 
 ### 两边的目标
 

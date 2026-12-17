@@ -31,7 +31,7 @@
 | [`05-text-and-data.md`](05-text-and-data.md) | 字与排版、数据与重复 | 正文 |
 | [`06-reference-and-open.md`](06-reference-and-open.md) | 与两家参照的分歧、刻意不跟 TikZ 的地方、还没有的 | 正文 |
 | [`09-chapter-account.md`](09-chapter-account.md) | 手册 13–17 章逐例的账，记现在能画多少 | 记录 |
-| [`10-against-tikz-and-cetz.md`](10-against-tikz-and-cetz.md) | 三列功能表与按流水线的实现对照，每格带行号 | 记录 |
+| [`10-against-tikz-and-cetz.md`](10-against-tikz-and-cetz.md) | 0.2.0 时的功能与实现对照 | 快照 |
 | [`11-spec-review.md`](11-spec-review.md) | 已完成的规范对代码审查与验收记录 | 归档 |
 | [`12-pgf-check.md`](12-pgf-check.md) | PGF 3.1.12 的行号与结论；正文只写结论，出处来这一篇查 | 记录 |
 | [`13-code-size.md`](13-code-size.md) | 行、语句、字符与 TikZ 的对比，改了图要重数 | 快照 |

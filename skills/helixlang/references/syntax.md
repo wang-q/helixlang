@@ -55,8 +55,8 @@
 | `grid` | `grid <角> <角> step=<n或(w,h)> [phase=origin\|corner] 键…;` | §2.2 |
 | `circle` | `circle <心> r=<n>` / `circle <心> through=<名>` / `circle fit <坐标>… [pad=]` | §2.2 |
 | `meet` | `meet (<名>) (<名>) [take=above\|below\|left\|right] name=…;` | §2.2 |
-| `text` | `text <位置> "文本" 键…;` | §2.2 |
-| `math` | `math <位置> "LaTeX" [inline\|display] 键…;` | §2.2 |
+| `text` | `text <位置> <字符串或数> 键…;` | §2.2 |
+| `math` | `math <位置> <公式字符串或数> [inline\|display] 键…;` | §2.2 |
 | `boolean` | `boolean difference a b fill=accent;` 另有 union、intersection、xor | §2.2 |
 | `project` | `project view=(20,30,0) line={p=(0,0,0) p=(1,2,3)};` | §2.2 |
 | `pic` | `pic dot { circle (0,0) r=2; }` 在开头定义 | §2.2 |
