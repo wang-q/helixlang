@@ -90,7 +90,7 @@ fn rect(b: Bounds) -> Result<sk::Rect, String> {
         .ok_or_else(|| "PNG writer: invalid layer bounds".into())
 }
 impl Layer<'_> {
-    fn draw(
+    pub(crate) fn draw(
         &self,
         pixels: &mut sk::Pixmap,
         t: Transform,

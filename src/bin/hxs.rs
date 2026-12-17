@@ -46,6 +46,19 @@ struct Cli {
     #[arg(long, conflicts_with_all = ["html","pdf","stdout","svg_outline","svg_embed","svg_subset"])]
     png: bool,
 
+    /// Preview on stdout using terminal cells.
+    #[arg(long,conflicts_with_all=["out","html","pdf","png","stdout"])]
+    terminal: bool,
+    /// Use ASCII geometry in terminal output.
+    #[arg(long)]
+    ascii: bool,
+    /// Terminal columns (default 80).
+    #[arg(long)]
+    cols: Option<u16>,
+    /// Terminal rows (default 24).
+    #[arg(long)]
+    rows: Option<u16>,
+
     /// Pixels per logical unit for PNG output (default 2).
     #[arg(long,value_parser=clap::value_parser!(u32).range(1..))]
     scale: Option<u32>,
@@ -118,6 +131,9 @@ struct Cli {
 
 fn main() -> ExitCode {
     let mut cli = Cli::parse();
+    if cli.terminal {
+        cli.stdout = true;
+    }
     if !cli.pdf
         && !cli.png
         && !cli.stdout
@@ -230,6 +246,32 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
     {
         return Err("PDF metadata requires PDF output (--pdf or -o FILE.pdf)".into());
     }
+    let ansi = extension.is_some_and(|e| e.eq_ignore_ascii_case("ansi"));
+    let term =
+        cli.terminal || ansi || extension.is_some_and(|e| e.eq_ignore_ascii_case("txt"));
+    if !term && (cli.ascii || cli.cols.is_some() || cli.rows.is_some()) {
+        return Err("Terminal options require --terminal, .txt or .ansi".into());
+    }
+    if term
+        && (cli.svg_embed || cli.svg_outline || cli.svg_subset || cli.pdf || cli.html)
+    {
+        return Err("Terminal output conflicts with vector options".into());
+    }
+    let text = || {
+        helixlang::terminal::render(
+            &figure,
+            &helixlang::terminal::Options {
+                cols: cli.cols.unwrap_or(80),
+                rows: cli.rows.unwrap_or(24),
+                ascii: cli.ascii,
+                color: ansi,
+            },
+        )
+    };
+    if cli.terminal {
+        print!("{}", text()?);
+        return Ok(String::new());
+    }
     if cli.stdout {
         let body = render()?;
         print!("{body}");
@@ -271,7 +313,10 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
         fs::create_dir_all(dir)
             .map_err(|e| format!("Cannot create directory {}: {e}", dir.display()))?;
     }
-    if png_out {
+    if term {
+        fs::write(&path, text()?)
+            .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
+    } else if png_out {
         let bytes = helixlang::png::to_png(&figure, cli.scale.unwrap_or(2))
             .map_err(|e| format!("{}: {e}", input.display()))?;
         fs::write(&path, bytes)
@@ -483,7 +528,9 @@ fn normalized(path: &Path) -> PathBuf {
 
 fn is_file(p: &Path) -> bool {
     p.extension().and_then(|e| e.to_str()).is_some_and(|e| {
-        e.eq_ignore_ascii_case("svg")
+        e.eq_ignore_ascii_case("txt")
+            || e.eq_ignore_ascii_case("ansi")
+            || e.eq_ignore_ascii_case("svg")
             || e.eq_ignore_ascii_case("html")
             || e.eq_ignore_ascii_case("png")
             || e.eq_ignore_ascii_case("pdf")

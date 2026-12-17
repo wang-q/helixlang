@@ -40,7 +40,7 @@ pub use ir::{
     Tips,
 };
 #[cfg(feature = "png")]
-pub use render::png;
+pub use render::{png, terminal};
 #[doc(no_inline)]
 pub use shape::{ANCHORS, Shape, ShapeKind};
 #[doc(no_inline)]
