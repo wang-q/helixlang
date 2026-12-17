@@ -169,14 +169,58 @@ pub(crate) fn annotated(
 }
 
 pub(crate) fn layout(root: &Node, opt: &Options, font: &Font) -> Vec<Placed> {
+    let mut nodes = Vec::new();
+    let mut stack = vec![(root, None)];
+    while let Some((node, parent)) = stack.pop() {
+        let index = nodes.len();
+        append_node(
+            &mut nodes,
+            parent,
+            &node.name,
+            f64::from(node.length),
+            node.children.len(),
+        );
+        stack.extend(node.children.iter().rev().map(|child| (child, Some(index))));
+    }
+    finish_layout(nodes, opt, font)
+}
+
+/// Draw an external tree without serializing it or constructing Newick nodes.
+/// Lookup returns the label, incoming length and ordered children. The root
+/// length is ignored. Missing IDs, repeated IDs and invalid distances fail.
+pub fn draw_indexed<'a, I: Copy + Eq + std::hash::Hash + 'a>(
+    root: I,
+    mut lookup: impl FnMut(I) -> Option<(&'a str, f64, &'a [I])>,
+    opt: &Options,
+) -> Result<Vec<Item>, String> {
+    let mut nodes = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut stack = vec![(root, None)];
+    while let Some((id, parent)) = stack.pop() {
+        if !seen.insert(id) {
+            return Err("Repeated tree node ID".into());
+        }
+        let (name, length, children) = lookup(id).ok_or("Missing tree node ID")?;
+        if parent.is_some() && (!length.is_finite() || length < 0.) {
+            return Err("Expected a finite nonnegative branch length".into());
+        }
+        let index = nodes.len();
+        append_node(&mut nodes, parent, name, length, children.len());
+        if !nodes[index].cum.is_finite() {
+            return Err("Tree distance overflow".into());
+        }
+        stack.extend(children.iter().map(|&child| (child, Some(index))).rev());
+    }
+    drop(seen);
+    let nodes = finish_layout(nodes, opt, Font::builtin());
+    Ok(render(&nodes, opt))
+}
+
+fn finish_layout(mut nodes: Vec<Placed>, opt: &Options, font: &Font) -> Vec<Placed> {
     let Options {
         gap, depth, mode, ..
     } = *opt;
-    let mut nodes = Vec::new();
-    let tips = root.leaf_count().max(1);
-    let cursor = (tips - 1) as f32 * gap * 0.5;
-    place(root, cursor, gap, &mut nodes);
-
+    place(&mut nodes, gap);
     if mode == Mode::Tidy {
         tidy::pack(&mut nodes, opt, font);
         return nodes;
@@ -213,6 +257,33 @@ pub(crate) struct Placed {
     children: Vec<usize>,
 }
 
+fn append_node(
+    nodes: &mut Vec<Placed>,
+    parent: Option<usize>,
+    name: &str,
+    length: f64,
+    count: usize,
+) {
+    let index = nodes.len();
+    let (cum, level) = if let Some(id) = parent {
+        let p = &mut nodes[id];
+        p.children.push(index);
+        (p.cum + length, p.level + 1)
+    } else {
+        (0., 0)
+    };
+    nodes.push(Placed {
+        x: 0.,
+        y: 0.,
+        cum,
+        level,
+        name: name.to_owned(),
+        frame: None,
+        parent,
+        children: Vec::with_capacity(count),
+    });
+}
+
 /// Walks the tree, giving every leaf the next `y` and every internal node the
 /// midpoint of its first and last child.
 ///
@@ -221,31 +292,12 @@ pub(crate) struct Placed {
 /// vertical bar it meets. Building a `.hxs` from a lopsided tree is how the
 /// difference shows: `(((A,B),C),D)` drifts off-centre, and a mean would drift
 /// further still.
-fn place(root: &Node, mut cursor: f32, gap: f32, nodes: &mut Vec<Placed>) {
-    let mut stack = vec![(root, None::<usize>)];
-    while let Some((node, parent)) = stack.pop() {
-        let index = nodes.len();
-        let (cum, level) = if let Some(id) = parent {
-            let p = &mut nodes[id];
-            p.children.push(index);
-            (p.cum + f64::from(node.length), p.level + 1)
-        } else {
-            (0., 0)
-        };
-        nodes.push(Placed {
-            x: 0.,
-            y: cursor,
-            cum,
-            level,
-            name: node.name.clone(),
-            frame: None,
-            parent,
-            children: Vec::with_capacity(node.children.len()),
-        });
-        if node.is_leaf() {
-            cursor -= gap;
-        }
-        stack.extend(node.children.iter().rev().map(|child| (child, Some(index))));
+fn place(nodes: &mut [Placed], gap: f32) {
+    let tips = nodes.iter().filter(|n| n.children.is_empty()).count();
+    let mut cursor = (tips - 1) as f32 * gap * 0.5;
+    for node in nodes.iter_mut().filter(|n| n.children.is_empty()) {
+        node.y = cursor;
+        cursor -= gap;
     }
     // Reverse preorder resolves both outer children before their parent.
     for i in (0..nodes.len()).rev() {

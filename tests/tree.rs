@@ -807,3 +807,37 @@ fn deep_comb_and_wide_star() {
     let star = format!("({}Z);", "A,".repeat(n));
     assert_eq!(newick::parse(&star).unwrap().leaf_count(), n + 1);
 }
+
+#[test]
+fn indexed_tree_matches_newick() {
+    let rows: [(&str, f64, &[usize]); 5] = [
+        ("A", 1., &[]),
+        ("root", 0., &[3, 2]),
+        ("C", 4., &[]),
+        ("X", 3., &[0, 4]),
+        ("B", 2., &[]),
+    ];
+    let root = newick::parse("((A:1,B:2)X:3,C:4)root;").unwrap();
+    for mode in [Mode::Phylogram, Mode::Cladogram, Mode::Tidy] {
+        let items = tree::draw_indexed(1, |i| rows.get(i).copied(), &opt(mode)).unwrap();
+        assert_eq!(
+            format!("{items:?}"),
+            format!("{:?}", tree::draw(&root, &opt(mode)))
+        );
+    }
+    let draw = |children: &[usize], length: f64| {
+        tree::draw_indexed(
+            0,
+            |i| match i {
+                0 => Some(("root", 0., children)),
+                1 => Some(("A", length, &[][..])),
+                _ => None,
+            },
+            &opt(Mode::Phylogram),
+        )
+    };
+    for children in [&[0][..], &[1, 1], &[2]] {
+        assert!(draw(children, 1.).is_err());
+    }
+    assert!(draw(&[1], f64::NAN).is_err());
+}

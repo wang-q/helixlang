@@ -63,3 +63,30 @@ let bytes = to_pdf_document(&pages, metadata)?;
 `images` 字段需要默认启用的 `png` 特性。下标等于本页图元数时，位图放在最后，超过图元数时报错。
 设置了 `alt` 的页面在文档结构树中各占一个 Figure，按页序排列。省略 `alt` 时该页仍会输出，空字符串或纯空白会报错。
 可运行 `cargo test --test pdf_pages` 核对跨页字体、位图和替代文字。
+
+## 直接绘制外部树
+
+`tree::draw_indexed` 从根 ID 开始，按调用方给出的子节点顺序遍历。回调借出标签和子节点切片，入枝长度用 `f64`。以 necom 的 `Tree` 为例，已有根节点 `root` 和绘图选项 `options` 时可这样调用。
+
+```rust
+let items = helixlang::tree::draw_indexed(root, |id| {
+    let n = tree.node(id)?;
+    Some((n.name().unwrap_or(""), n.length().unwrap_or(1.0), n.children()))
+}, &options)?;
+```
+
+示例将缺失枝长按 1 处理。根枝长不参与计算。找不到节点、重复访问同一 ID、非根枝长为负或非有限、累计距离溢出时返回错误。标签允许重复。布局会复制标签、记录子节点下标并用集合检查 ID，无需序列化或构造第二棵 Newick 树。常数时间查询时，遍历的预期时间和额外空间随节点数和标签总长度线性增长。
+
+### 两个解析器的边界
+
+necom（`af229fe`）的 `phylo/parser.rs` 先构造递归中间树，再写入按 NodeId 索引的节点表，使用 64 MiB 线程栈，嵌套上限为 4096。HelixLang 的 `src/data/newick.rs` 用显式栈读取单棵树，跳过方括号注释。保留这个独立入口供 .hxs 和 WASM 使用。NHX 的解释留给调用方，暂缓抽取公共 crate。若要共享解析代码，先对齐注释保留、缺失枝长和多树输入语义。
+
+本机 release 构建下，每种树各一万叶，不写枝长。各进程读入字符串后单次计时，峰值为整个进程的 RSS，单位 KiB。两者保存的字段不同，数值只供定位瓶颈。
+
+| 树形 | necom 解析 / 峰值 | HelixLang 解析 / 峰值 |
+| --- | --- | --- |
+| 平衡 | 7.01 ms / 9272 | 1.60 ms / 5552 |
+| 星状 | 2.61 ms / 5040 | 0.70 ms / 3760 |
+| 梳状 | 超出嵌套限制 | 1.37 ms / 5556 |
+
+以 necom 的 NodeId 直接绘制前两组，分别有 39997 和 20001 个图元，逐项对照 HelixLang 从同一字符串生成的图元，调试输出一致。仓库内用 `cargo test --test tree indexed_tree_matches_newick` 核对三种布局与错误输入，无需安装 necom。
