@@ -138,6 +138,7 @@ $ hxs figures/tree.hxs                 # writes figures/tree.svg
 $ hxs figures/coverage.hxs --data figures/coverage.tsv   # its points are a table
 $ hxs figures/tree.hxs -o out/tree.html -H
 $ hxs figures/*.hxs -o out/           # one file per input in this directory
+$ hxs figures/tree.hxs --svg-embed           # keep selectable text and embed fonts
 $ hxs figures/tree.hxs --svg-outline         # portable SVG with text drawn as paths
 $ hxs figures/tree.hxs --font face.ttf       # measure text with another face
 $ hxs figures/tree.hxs --font normal.otf --bold-font medium.otf   # a file per cut
@@ -352,6 +353,22 @@ point instead of writing a blank. A figure with such text needs a face that has
 it: `--font` for the plain cut, `--bold-font` and `--italic-font` for the other
 two. Default SVG keeps selectable text and allows browser fallback.
 
+Use `--svg-embed` for SVG or HTML (`-H`) with selectable text in browsers
+that support embedded web fonts. The Rust equivalents are
+`svg::to_svg_with_fonts(&figure)` and `svg::to_html_with_fonts(&figure, title)`.
+Each used TTF or OTF file is copied in full, including custom fonts.
+Check redistribution rights and file size before sharing. Missing glyphs and
+font collections are errors. Some SVG renderers ignore embedded fonts.
+
+To keep just the glyphs used in a finished figure, run the optional
+fontTools helper on the embedded SVG or HTML. Keep the original for edits
+that introduce new characters.
+
+```console
+$ hxs figures/tree.hxs --svg-embed -o out/tree.svg
+$ python tools/subset_svg.py out/tree.svg -o out/tree-small.svg
+```
+
 Use `--svg-outline` with SVG or `-H` for a file that needs no installed fonts.
 In Rust, pass `svg::SvgOptions { outline_text: true }` to
 `svg::to_svg_with_options` or `svg::to_html_with_options`. Missing glyphs
@@ -455,7 +472,7 @@ run measured from these files is drawn at that width wherever those faces exist;
 Chinese characters in such a run stay in the upright family. Licences:
 `OFL-Arimo.txt`, `OFL-Tinos.txt`.
 
-Outlined SVG uses Hxs Mono, an ASCII subset of Liberation Mono 2.1.5
+Embedded and outlined SVG use Hxs Mono, an ASCII subset of Liberation Mono 2.1.5
 (`OFL-Liberation.txt`). It shares PDF Courier’s 0.6 em advance. The glyph
 shapes differ.
 

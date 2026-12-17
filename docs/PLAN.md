@@ -6,7 +6,7 @@
 
 ## 现状
 
-最近一次发布为 0.3.1。`cargo fmt --check` 与 `cargo clippy --all-targets` 通过，`cargo test` 全量通过，Python 工具测试 11 条通过，`docs/gallery/tools/gallery.py --check` 与 `skills/helixlang/maintain/extract.py --check` 都通过。
+最近一次发布为 0.3.1。`cargo fmt --check` 与 `cargo clippy --all-targets` 通过，`cargo test` 全量通过，Python 工具测试 15 条通过，`docs/gallery/tools/gallery.py --check` 与 `skills/helixlang/maintain/extract.py --check` 都通过。
 
 主链路保持不变：`.hxs` 经 `vars` 展开、`parse` 成 `Stmt`、`compile` 成扁平 IR，再由 `svg` 与 `pdf` 两个写出端输出；HTML 是 SVG 的页面外壳。公开 API 在 0.3.1 多了一组源码位置接口：`compile_with_source_map`、`SourceMappedFigure`、`SourceOrigin` 与 `svg::to_svg_with_source_map`，供在线画廊的源码联动使用。
 
@@ -38,6 +38,8 @@
 `tva` 与 `anchr` 的集成，先验证文件交换，再决定是否需要库依赖。
 
 ## 本轮验收
+
+- [x] [SVG 字体嵌入](HELIXLANG.md#41-元素与属性)与离线裁剪已完成。`tools/subset_svg.py` 用 fontTools 按字面收集字符，`tools/test_subset_svg.py` 核对映射、步进、禁止裁剪标志与输入保护。`tests/embed.rs` 与 `tests/cli.rs` 核对字面复用、裁切、缺字与命令行互斥。Firefox 在独立 SVG 与 HTML 中加载了全部十二个字面，能按字符选中文字。Base64 解码后与原文件逐字节一致。本机 librsvg 删除内嵌样式前后的像素相同，使用这类查看器时优先导出轮廓。
 
 - [x] [SVG 文字轮廓](HELIXLANG.md#41-元素与属性)的[字面选择](design/05-text-and-data.md)与 PDF 共用。`tests/outline.rs` 核对十二种字面、PDF 字距、旋转、裁切、缺字与金样。本机用普通和空字体配置导出 `figures/tree.hxs`，轮廓 SVG 同为 47,914 字节，逐字节一致，默认 SVG 为 33,490 字节。尚未在第二台机器上复核。
 
@@ -142,6 +144,15 @@
 
 ### 6. 输出自包含与归档
 
+[离线裁剪](../tools/subset_svg.py)保留字体格式与名称表。WOFF2 的 Brotli 压缩由本机 Node.js 完成。下表为整个 SVG 的字节数，后两列仅为实验，Firefox 均能加载并选中文字。
+
+| 图稿 | 当前整份嵌入 | 裁剪后 TTF | 裁剪后 WOFF | 裁剪后 WOFF2 |
+| --- | ---: | ---: | ---: | ---: |
+| `figures/tree.hxs`，普通文字共 28 个不同字符 | 182,611 | 49,155 | 43,556 | 41,457 |
+| `text (0,0) "树";`，DroidSansFallbackFull.ttf | 5,378,234 | 3,342 | 2,447 | 1,584 |
+
+树图裁剪后减少 133,456 字节，再换 WOFF2 减少 7,698 字节。先保留离线工具。只有调用方需要在 Rust 中一步完成时，再评估保留 `cmap` 的裁剪库、WOFF2 编码器与构建成本。PDF 使用的 `subsetter` 删除 `cmap`，不能直接复用。
+
 PDF 已按页嵌入字体子集并带 `/ToUnicode`，见 `src/pdf.rs` 与 `docs/design/14-pdf.md`。
 
 1. PDF 文档信息。`pdf-writer` 可以写 Info 字典，标题、作者、主题这类元数据成本低；带标签的无障碍 PDF 需要结构树与标记内容，成本大，另立一项，不与本方向捆绑。
@@ -224,6 +235,6 @@ SVG 路径子集的实现步骤：
 | P2 | 第 8 节：SVG 路径子集读入 | 真实案例要带入外部 SVG 路径 | `src/svg_path.rs` 解析器与语句、错误诊断 |
 | P3 | 第 5 节：区域布尔 | 真实图需要挖空、并集区域且同意引入依赖 | 先写依赖说明，再接入 `kurbo`/`linesweeper` 或明确不做 |
 | P3 | 第 7 节：3D 投影层 | 出现必须由 `.hxs` 直接表达的三维图 | 先写规范、`src/project.rs` 正交/透视投影、`tests/projection.rs` |
-| P3 | 第 2、3、6、8 节的其余子项 | 各自触发并满足前置条件 | 表格与通用节点、`chronogram`/折叠、PDF 标签、`pic` 与扩展注册、文字沿路径 |
+| P3 | 第 2、3、6、8 节的其余子项 | 各自触发并满足前置条件 | 表格与通用节点、`chronogram`/折叠、Rust 端字体裁剪、PDF 标签、`pic` 与扩展注册、文字沿路径 |
 
 这份文件里的候选能力不构成实施承诺。触发条件满足时，从对应条目开始写一条实现计划，先补规范、测试与真实图，再改代码；落地后把结果写进 `HELIXLANG.md`、`DESIGN.md` 与专题页，并从本文删掉对应条目。

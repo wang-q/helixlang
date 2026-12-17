@@ -5,7 +5,9 @@
 //! system font stack, which the future SVG reader will not accept — that reader
 //! only needs the path geometry of things we generate.
 
-use crate::font::{Face, Font};
+mod embed;
+
+use crate::font::{Cut, Face, Font};
 use crate::geom;
 use crate::ir::{
     Anchor, Arrow, Bounds, Cap, Fading, Figure, FillRule, Item, Join, P, Paint, Rgba,
@@ -49,7 +51,37 @@ pub struct SvgOptions {
 
 /// Writes an SVG, returning an error if a requested outline is unavailable.
 pub fn to_svg_with_options(fig: &Figure, options: SvgOptions) -> Result<String, String> {
-    write_svg(fig, None, options)
+    let mode = if options.outline_text {
+        TextMode::Outline(Default::default())
+    } else {
+        TextMode::System
+    };
+    write_svg(fig, None, mode)
+}
+
+/// Writes selectable SVG text with each used TTF or OTF file embedded in full.
+pub fn to_svg_with_fonts(fig: &Figure) -> Result<String, String> {
+    write_svg(fig, None, TextMode::Embed(Default::default()))
+}
+
+enum TextMode {
+    System,
+    Outline(crate::outline::Outlines),
+    Embed(embed::Fonts),
+}
+
+pub(crate) fn glyph(
+    file: &ttf_parser::Face<'_>,
+    face: Face,
+    cut: Cut,
+    ch: char,
+) -> Result<ttf_parser::GlyphId, String> {
+    file.glyph_index(ch).filter(|id| id.0 != 0).ok_or_else(|| {
+        format!(
+            "SVG writer: the {face:?} {cut:?} face has no glyph for `{ch}` (U+{:04X})",
+            ch as u32
+        )
+    })
 }
 
 /// Writes a figure as an SVG document.
@@ -57,7 +89,7 @@ pub fn to_svg_with_options(fig: &Figure, options: SvgOptions) -> Result<String, 
 /// Output width and height are each at least one logical pixel. The caller must
 /// supply valid IR; this writer does not return validation diagnostics.
 pub fn to_svg(fig: &Figure) -> String {
-    write_svg(fig, None, SvgOptions::default()).expect("text output needs no outlines")
+    write_svg(fig, None, TextMode::System).expect("text output needs no outlines")
 }
 
 /// Writes an SVG with source-line attributes on each IR item.
@@ -75,7 +107,7 @@ pub fn to_svg_with_source_map(
     if !source_map_matches(&fig.items, origins) {
         return Err("source map must match the items inside each clip");
     }
-    Ok(write_svg(fig, Some(origins), SvgOptions::default())
+    Ok(write_svg(fig, Some(origins), TextMode::System)
         .expect("text output needs no outlines"))
 }
 
@@ -98,10 +130,9 @@ fn write_origin_group(out: &mut String, origin: &crate::SourceOrigin) {
 fn write_svg(
     fig: &Figure,
     origins: Option<&[crate::SourceOrigin]>,
-    options: SvgOptions,
+    mut mode: TextMode,
 ) -> Result<String, String> {
-    let mut outlines = options.outline_text.then(crate::outline::Outlines::default);
-    let xlink = if options.outline_text {
+    let xlink = if matches!(mode, TextMode::Outline(_)) {
         r#" xmlns:xlink="http://www.w3.org/1999/xlink""#
     } else {
         ""
@@ -127,19 +158,21 @@ fn write_svg(
                 Some(&origin.children),
                 &fig.font,
                 &mut defs,
-                &mut outlines,
+                &mut mode,
             )?;
             out.push_str("</g>\n");
         } else {
-            write_item(&mut out, item, None, &fig.font, &mut defs, &mut outlines)?;
+            write_item(&mut out, item, None, &fig.font, &mut defs, &mut mode)?;
         }
     }
     // Shadings are named where they are used and defined once, above the
     // drawing: a `<linearGradient>` is written as it is met, and a document
     // that defined none gets no `<defs>` at all, so every figure drawn before
     // shades existed keeps its bytes.
-    if let Some(cache) = outlines {
-        defs.push_str(&cache.defs);
+    match mode {
+        TextMode::Outline(cache) => defs.push_str(&cache.defs),
+        TextMode::Embed(fonts) => fonts.write(&fig.font, &mut defs),
+        TextMode::System => {}
     }
     if !defs.is_empty() {
         let at = out.find(">\n").map(|i| i + 2).unwrap_or(0);
@@ -162,16 +195,24 @@ pub fn to_html_with_options(
     title: &str,
     options: SvgOptions,
 ) -> Result<String, String> {
-    let svg = to_svg_with_options(fig, options)?;
+    Ok(html(title, to_svg_with_options(fig, options)?))
+}
+
+/// Writes an HTML page with the same full font files as [`to_svg_with_fonts`].
+pub fn to_html_with_fonts(fig: &Figure, title: &str) -> Result<String, String> {
+    Ok(html(title, to_svg_with_fonts(fig)?))
+}
+
+fn html(title: &str, svg: String) -> String {
     let bg = crate::palette::get("bg")
         .unwrap_or(Rgba::rgb(0.0, 0.0, 0.0))
         .hex();
-    Ok(format!(
+    format!(
         "<!doctype html>\n<meta charset=\"utf-8\">\n<title>{}</title>\n\
          <style>\n  body {{ margin: 0; background: {bg}; display: grid; place-items: center; min-height: 100vh; }}\n  \
          svg {{ max-width: 96vw; max-height: 96vh; }}\n</style>\n{svg}",
         escape(title)
-    ))
+    )
 }
 
 /// Writes one item, behind a mask when its style asked for a fading.
@@ -187,18 +228,18 @@ fn write_item(
     children: Option<&[crate::SourceOrigin]>,
     font: &Font,
     defs: &mut String,
-    outlines: &mut Option<crate::outline::Outlines>,
+    mode: &mut TextMode,
 ) -> Result<(), String> {
     let Some(fade) = item.style().and_then(|style| style.fading) else {
-        return write_ink(out, item, children, font, defs, false, outlines);
+        return write_ink(out, item, children, font, defs, false, mode);
     };
     // A shot at the truth: an item with no ink of its own has no box to fit a
     // ramp over, and a mask over nothing is nothing.
     let Some(b) = crate::compile::item_bounds(item, font) else {
-        return write_ink(out, item, children, font, defs, false, outlines);
+        return write_ink(out, item, children, font, defs, false, mode);
     };
     let mut body = String::new();
-    write_ink(&mut body, item, children, font, defs, false, outlines)?;
+    write_ink(&mut body, item, children, font, defs, false, mode)?;
     let n = defs.matches("<mask ").count();
     let (mask, gradient) = masked(fade, b, &format!("mask{n}"), &format!("mask{n}g"));
     defs.push_str(&gradient);
@@ -214,7 +255,7 @@ fn write_ink(
     font: &Font,
     defs: &mut String,
     clipping: bool,
-    outlines: &mut Option<crate::outline::Outlines>,
+    mode: &mut TextMode,
 ) -> Result<(), String> {
     let put_shape = |out: &mut String,
                      tag: &str,
@@ -251,7 +292,7 @@ fn write_ink(
                 font,
                 &mut String::new(),
                 true,
-                outlines,
+                mode,
             )?;
             defs.push_str(&format!("<clipPath id=\"clip{n}\">\n{held}</clipPath>\n"));
             out.push_str(&format!("<g clip-path=\"url(#clip{n})\">\n"));
@@ -265,11 +306,11 @@ fn write_ink(
                             Some(&origin.children),
                             font,
                             defs,
-                            outlines,
+                            mode,
                         )?;
                         out.push_str("</g>\n");
                     }
-                    None => write_item(out, inner, None, font, defs, outlines)?,
+                    None => write_item(out, inner, None, font, defs, mode)?,
                 }
             }
             out.push_str("</g>\n");
@@ -493,13 +534,6 @@ fn write_ink(
             if *size <= 0.0 {
                 return Ok(());
             }
-            let stack = match (face, cut.italic()) {
-                (Face::Ui, false) => FONT_STACK,
-                (Face::Ui, true) => FONT_STACK_ITALIC,
-                (Face::Mono, _) => MONO_STACK,
-                (Face::Serif, false) => SERIF_STACK,
-                (Face::Serif, true) => SERIF_STACK_ITALIC,
-            };
             // A face the caller handed in is named ahead of the stack, so a
             // browser that has it draws the cut the layout measured; without
             // one the stack, the cut's weight and the italic stack are all
@@ -507,10 +541,6 @@ fn write_ink(
             let drawn = match face {
                 Face::Ui => Some(cut.face(font)).filter(|drawn| !drawn.is_builtin()),
                 Face::Mono | Face::Serif => None,
-            };
-            let family = match drawn.and_then(|drawn| drawn.family()) {
-                Some(name) => format!("{name}, {stack}"),
-                None => stack.to_string(),
             };
             // A turned run is turned here, where the y axis flips: a
             // counter-clockwise angle in the figure is a clockwise one in SVG,
@@ -529,9 +559,23 @@ fn write_ink(
                     fmt(-(pos.y + face.half(font) * size))
                 )
             };
-            if let Some(cache) = outlines {
-                return cache.write(out, item, font, &turn);
-            }
+            let family = match mode {
+                TextMode::Outline(cache) => return cache.write(out, item, font, &turn),
+                TextMode::Embed(fonts) => fonts.register(font, *face, *cut, text)?,
+                TextMode::System => {
+                    let stack = match (face, cut.italic()) {
+                        (Face::Ui, false) => FONT_STACK,
+                        (Face::Ui, true) => FONT_STACK_ITALIC,
+                        (Face::Mono, _) => MONO_STACK,
+                        (Face::Serif, false) => SERIF_STACK,
+                        (Face::Serif, true) => SERIF_STACK_ITALIC,
+                    };
+                    match drawn.and_then(|drawn| drawn.family()) {
+                        Some(name) => format!("{name}, {stack}"),
+                        None => stack.to_string(),
+                    }
+                }
+            };
             // A run that another colour follows carries the width it was laid
             // out at. The layout added up advances from a font the viewer may
             // not have, and a viewer without it draws the next colour inside

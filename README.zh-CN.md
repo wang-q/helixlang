@@ -114,6 +114,7 @@ $ cargo install --path .      # `hxs` 命令
 $ hxs figures/tree.hxs                 # 写出 figures/tree.svg
 $ hxs figures/coverage.hxs --data figures/coverage.tsv   # 点来自一张表
 $ hxs figures/tree.hxs -o out/tree.html -H
+$ hxs figures/tree.hxs --svg-embed   # 嵌入字体并保留可选中的文字
 $ hxs figures/tree.hxs --svg-outline # SVG 或 -H 的文字转路径，缺字时报错
 $ hxs figures/tree.hxs --font face.ttf # 用另一种字体量字宽
 $ hxs --help
@@ -302,7 +303,11 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 
 一共十二份子集，三个字族各四种字面；`tools/make_font_subset.py` 负责重切。粗体是同一字族的 700 字重。斜体是另一个字族，`Arimo-ascii-italic.ttf` 与 `Tinos-ascii-italic.ttf`，因为两个 CJK 字族都没有斜体，交给渲染器去合成，各家结果不同：浏览器把字倾斜，resvg 保持正体。Arimo 与 Tinos 跟 Arial Italic、Times New Roman Italic 逐字同宽，所以用这两份量出的斜体段，在装有那两种字体的地方画出来也是这个宽度；斜体段里的中文留在正体字族。许可证：`OFL-Arimo.txt`、`OFL-Tinos.txt`。
 
-默认 SVG 保留可选中的文字。`--svg-outline` 把文字转为路径，查看时无需安装字体，文字也无法再搜索或选中。等宽字用 Liberation Mono 2.1.5 的 ASCII 子集 Hxs Mono（`OFL-Liberation.txt`），与 PDF 的 Courier 同为每字 0.6 em，字形有别。
+默认 SVG 保留可选中的文字。`--svg-embed` 在 SVG 或 HTML 中嵌入用到的每份 TTF 或 OTF，浏览器仍能搜索和选中文字。自定义字体也会整份写入，分发前需检查文件大小与字体授权。缺字或使用字体集合时报错。部分查看器会忽略内嵌字体。
+
+定稿后可用 `python tools/subset_svg.py out/tree.svg -o out/tree-small.svg` 按字面裁剪内嵌字体。工具使用 fontTools，输入为 `--svg-embed` 生成的 SVG 或 HTML。以后若要增加字符，从原稿重新导出。
+
+`--svg-outline` 把文字转为路径，查看时无需安装字体，文字也无法再搜索或选中。等宽字用 Liberation Mono 2.1.5 的 ASCII 子集 Hxs Mono（`OFL-Liberation.txt`），与 PDF 的 Courier 同为每字 0.6 em，字形有别。
 
 </details>
 

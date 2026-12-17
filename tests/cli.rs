@@ -585,3 +585,27 @@ fn svg_outline_applies_to_html_and_stdout_but_never_pdf() {
     assert_eq!(fs::read_to_string(dir.join("a.svg")).unwrap(), saved);
     let _ = fs::remove_dir_all(dir);
 }
+
+#[test]
+fn svg_embed_keeps_text_and_rejects_conflicts() {
+    let dir = scratch("svg-embed");
+    fs::write(dir.join("a.hxs"), r#"text (0,0) "Test";"#).unwrap();
+    for arg in ["--svg-outline", "--pdf"] {
+        assert!(!run(&dir, &["a.hxs", "--svg-embed", arg]).status.success());
+    }
+    assert!(
+        !run(&dir, &["a.hxs", "--svg-embed", "-o", "a.pdf"])
+            .status
+            .success()
+    );
+    assert!(!dir.join("a.pdf").exists());
+    let out = run(&dir, &["a.hxs", "--svg-embed", "--stdout", "-H"]);
+    assert!(out.status.success());
+    let html = String::from_utf8(out.stdout).unwrap();
+    assert!(
+        html.contains("<!doctype html>")
+            && html.contains("@font-face")
+            && html.contains(">Test</text>")
+    );
+    let _ = fs::remove_dir_all(dir);
+}

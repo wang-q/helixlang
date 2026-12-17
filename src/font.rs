@@ -591,6 +591,26 @@ impl Face {
         }
     }
 
+    pub(crate) fn svg_bytes(self, font: &Font, cut: Cut) -> &[u8] {
+        if let Some(file) = self.file(font, cut) {
+            return file.bytes();
+        }
+        // SVG uses a bundled outline on the same grid as PDF Courier.
+        match cut {
+            Cut::Plain => include_bytes!("../assets/fonts/HxsMono-ascii.ttf"),
+            Cut::Bold => include_bytes!("../assets/fonts/HxsMono-ascii-bold.ttf"),
+            Cut::Italic => include_bytes!("../assets/fonts/HxsMono-ascii-italic.ttf"),
+            Cut::BoldItalic => {
+                include_bytes!("../assets/fonts/HxsMono-ascii-bold-italic.ttf")
+            }
+        }
+    }
+
+    pub(crate) fn svg_font(self, font: &Font, cut: Cut) -> Result<TtfFace<'_>, String> {
+        TtfFace::parse(self.svg_bytes(font, cut), 0)
+            .map_err(|_| format!("SVG writer: cannot read {self:?} {cut:?} font"))
+    }
+
     /// How wide `text` is at `size` in this cut, in logical pixels.
     pub fn width(self, font: &Font, cut: Cut, text: &str, size: f32) -> f32 {
         match self.file(font, cut) {

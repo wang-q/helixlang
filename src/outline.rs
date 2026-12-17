@@ -27,17 +27,6 @@ impl OutlineBuilder for Path {
     }
 }
 
-fn mono(cut: Cut) -> &'static [u8] {
-    match cut {
-        Cut::Plain => include_bytes!("../assets/fonts/HxsMono-ascii.ttf"),
-        Cut::Bold => include_bytes!("../assets/fonts/HxsMono-ascii-bold.ttf"),
-        Cut::Italic => include_bytes!("../assets/fonts/HxsMono-ascii-italic.ttf"),
-        Cut::BoldItalic => {
-            include_bytes!("../assets/fonts/HxsMono-ascii-bold-italic.ttf")
-        }
-    }
-}
-
 #[derive(Default)]
 pub(crate) struct Outlines {
     ids: HashMap<(Face, Cut, u16), usize>,
@@ -66,11 +55,7 @@ impl Outlines {
         else {
             unreachable!()
         };
-        let file = match face.file(font, *cut) {
-            Some(f) => f.face(),
-            None => ttf_parser::Face::parse(mono(*cut), 0).ok(),
-        }
-        .ok_or_else(|| format!("SVG writer: cannot read {face:?} {cut:?} font"))?;
+        let file = face.svg_font(font, *cut)?;
         let upm = f32::from(file.units_per_em());
         let scale = size / upm;
         let count = text.chars().count();
@@ -81,12 +66,7 @@ impl Outlines {
         let mut em = 0.;
         writeln!(out, r#"<g fill="{}"{turn}>"#, color.hex()).unwrap();
         for (i, ch) in text.chars().enumerate() {
-            let glyph = file.glyph_index(ch).filter(|id| id.0 != 0).ok_or_else(|| {
-                format!(
-                    "SVG writer: the {face:?} {cut:?} face has no glyph for `{ch}` (U+{:04X})",
-                    ch as u32
-                )
-            })?;
+            let glyph = crate::svg::glyph(&file, *face, *cut, ch)?;
             if !ch.is_whitespace() {
                 let key = (*face, *cut, glyph.0);
                 let id = if let Some(&id) = self.ids.get(&key) {

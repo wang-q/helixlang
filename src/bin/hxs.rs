@@ -46,6 +46,10 @@ struct Cli {
     #[arg(long, conflicts_with = "pdf")]
     svg_outline: bool,
 
+    /// Embed complete TTF or OTF files in SVG or HTML. Use redistributable fonts.
+    #[arg(long, conflicts_with_all=["pdf","svg_outline"])]
+    svg_embed: bool,
+
     /// Write the result to stdout. Only with a single input.
     #[arg(short, long, conflicts_with = "out")]
     stdout: bool,
@@ -142,10 +146,15 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
         let options = svg::SvgOptions {
             outline_text: cli.svg_outline,
         };
-        if cli.html {
-            svg::to_html_with_options(&figure, &input.display().to_string(), options)
-        } else {
-            svg::to_svg_with_options(&figure, options)
+        match (cli.svg_embed, cli.html) {
+            (true, true) => {
+                svg::to_html_with_fonts(&figure, &input.display().to_string())
+            }
+            (true, false) => svg::to_svg_with_fonts(&figure),
+            (false, true) => {
+                svg::to_html_with_options(&figure, &input.display().to_string(), options)
+            }
+            (false, false) => svg::to_svg_with_options(&figure, options),
         }
         .map_err(|e| format!("{}: {e}", input.display()))
     };
@@ -158,9 +167,14 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
     let extension = path.extension().and_then(|e| e.to_str());
     let pdf_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
     let html_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("html"));
-    if cli.svg_outline && pdf_out {
+    if (cli.svg_outline || cli.svg_embed) && pdf_out {
+        let flag = if cli.svg_embed {
+            "--svg-embed"
+        } else {
+            "--svg-outline"
+        };
         return Err(format!(
-            "`--svg-outline` cannot write a `.pdf` file: {}",
+            "`{flag}` cannot write a `.pdf` file: {}",
             path.display()
         ));
     }

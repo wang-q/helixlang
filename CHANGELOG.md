@@ -3,6 +3,9 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Keep SVG and HTML labels selectable with `--svg-embed`, `svg::to_svg_with_fonts`
+  and `svg::to_html_with_fonts`. Each used TTF or OTF is embedded in full.
+  Use `tools/subset_svg.py` with fontTools to shrink a finished SVG or HTML file.
 - Export SVG and HTML text as reusable glyph paths with `--svg-outline` or
   `svg::SvgOptions`. Missing glyphs produce an error in this mode.
 - Intersect cubic Bézier paths with straight segments or other cubics using

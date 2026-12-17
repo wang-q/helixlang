@@ -2862,6 +2862,12 @@ SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给
 
 两个函数都返回 `Result<String, String>`。缺字或无法取得轮廓时返回错误。内置字体仅覆盖可打印 ASCII，等宽字使用 Hxs Mono，与 PDF 的 Courier 同为每字 0.6 em，字形不同。
 
+`svg::to_svg_with_fonts(&figure)` 与 `svg::to_html_with_fonts(&figure, title)` 保留 `<text>`，在 `<defs>` 的 `<style>` 中用 `@font-face` 声明字体。每份用到的字体文件按首次出现的顺序分配字族名，内容相同的文件只写一次。字体数据以 Base64 写入 `data:font/ttf` 或 `data:font/otf` URL。等宽字使用 Hxs Mono，公式仍为路径。
+
+这两个入口返回 `Result<String, String>`。缺字或使用 TTC、OTC 字体集合时返回错误。自定义字体会整份写入，分发前需确认字体授权。查看器需支持内嵌 Web 字体。
+
+定稿后可用 `python tools/subset_svg.py out/tree.svg -o out/tree-small.svg` 裁剪字体。输入为 `--svg-embed` 生成的单张 SVG 或 HTML，输出另存。工具用 fontTools 按字族名收集各文字片段的字符，只替换内嵌字体数据，保留原来的 TTF 或 OTF 格式。缺字、字体禁止裁剪或文字与字体声明不匹配时停止。修改文字后应从源图重新导出。
+
 下面列出写出端使用的主要元素与属性；方括号表示可选属性。本仓没有 SVG 读入端：
 
 ```text
@@ -3052,8 +3058,9 @@ tree.hxs:16:1   Formula typesetting failed: `\Huge` is not allowed in a formula;
 hxs figures/tree.hxs                  # 就地写 figures/tree.svg
 hxs figures/tree.hxs -o out/tree.html -H
 hxs figures/tree.hxs -o out/tree.pdf  # 直接写 PDF，字可选中
+hxs figures/tree.hxs --svg-embed      # 嵌入字体，保留可选中的文字
 hxs figures/tree.hxs --svg-outline    # 文字转路径，查看时无需安装字体
-hxs figures/tree.hxs --pdf            # 同上，文件名跟输入走
+hxs figures/tree.hxs --pdf            # 直接写 PDF，文件名跟输入走
 hxs figures/*.hxs -o out              # 每个输入一个文件，目录自动建
 hxs figures/tree.hxs -s > tree.svg    # 写到标准输出，只配一个输入
 hxs figures/tree.hxs --font faces/noto.ttf   # 量字改用它，不再用内置的 ASCII 面
@@ -3091,7 +3098,7 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   停在表上——文件名、行号、列号都带上，图的输出文件一个字节都不写。库不读文件，所以
   `compile_with` 仍是纯函数；`--data` 是调用方那一侧的事，`hxs` 只是其中之一的调用方。
 - `--html` 的页面底色取自调色板的 `bg`，不写死十六进制——换调色板时预览跟着换。
-- `--svg-outline` 适用于 SVG 与 `-H`，也可配合 `--stdout`。不能与 `--pdf` 或 PDF 输出路径合用。
+- `--svg-embed` 与 `--svg-outline` 互斥。两者都适用于 SVG 与 `-H`，也可配合 `--stdout`。不能与 `--pdf` 或 PDF 输出路径合用。
 - `--pdf` 与 `-o *.pdf` 是同一个出口：页面就是图的包围盒，字体嵌在文件里，字能选中。
   最终输出文件在 `-H` 时以 `.html` 结尾，在 `--pdf` 时以 `.pdf` 结尾；`-o` 带已知扩展名时是文件，
   否则是目录，命令会在目录下用输入文件名与所选格式拼出输出名。指定的输出文件若与所选格式不符则报错。
