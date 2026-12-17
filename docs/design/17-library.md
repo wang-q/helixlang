@@ -35,3 +35,13 @@
 | 组透明度 | `png::Layer::Group` 在独立透明画布上绘制子层，再统一应用 0 到 1 的不透明度。每层嵌套增加一幅画布。可经 `png::rasterize` 嵌入 SVG 与 PDF，组内内容随之栅格化 |
 
 图稿中的 `spline hobby`、`spline` 的 `via=` 和 `paths merge` 复用这些构造函数。保留矢量内容时使用 `group opacity=` 或 `Item::Opacity`。图稿中的 `layer` 仍按原顺序切层。
+
+## 位图与分页
+
+`png::Raster::from_rgba(bounds, width, height, rgba)` 接收从上到下排列的 RGBA8 行，保留原始行列数。分类热图默认用最近邻。连续色带可调用 `.interpolate(true)`，PNG 使用双线性采样，SVG 从 pixelated 改为 auto，PDF 为图像和透明蒙版设置 Interpolate。查看器可自行决定最终显示方式。
+
+`.place(degrees, flip_x, flip_y, clip)` 替换上一次放置参数。先沿指定方向翻转，再绕图像中心逆时针旋转，最后按页面坐标的矩形裁切。图像不会扩大画框。PNG 使用 `png::Layer::Image(&image)`，印刷 SVG 和 PDF 沿用顶层图元下标插入位图。把轴和标签放在图像之后，裁切不影响它们。可运行 `cargo test --test raster_output` 验证。
+
+`svg::to_print_svg_with_subsets` 同时嵌入 PNG 和文字所需字形。Firefox 实测两种采样下的 Heatmap 标签均可选中，宽度与完整嵌入字体相差不到 0.00001 像素。Poppler 检查两份 PDF，原图均保留 2 列 1 行，插值标志分别为 yes 和 no。
+
+`pdf::to_pdf_pages(&[&first, &second])` 按输入顺序写普通 Figure，每页独立计算纸张尺寸并嵌入本页字体子集，空列表报错。同一字体在不同页上会重复嵌入。该入口不接收额外位图和逐页替代文字。单页带位图和替代文字时用 `pdf::to_pdf_with_rasters_and_metadata`。CLI 批处理仍按输入文件分别输出。

@@ -11,6 +11,9 @@ pub fn render(fig: &Figure, scale: u32, layers: &[Layer]) -> Result<Vec<u8>, Str
 pub struct Raster {
     pub(crate) bounds: Bounds,
     pub(crate) pixels: sk::Pixmap,
+    pub(crate) smooth: bool,
+    pub(crate) matrix: [f32; 6],
+    pub(crate) clip: Option<Bounds>,
 }
 
 /// Render a region for reuse in vector documents. The figure supplies the font.
@@ -53,10 +56,12 @@ fn paint(
     for layer in layers {
         layer.draw(&mut pixels, transform, fig)?;
     }
-    Ok(Raster { bounds, pixels })
+    Ok(Raster::new(bounds, pixels))
 }
 /// Borrowed data in figure coordinates. Layers are painted from back to front.
 pub enum Layer<'a> {
+    /// A positioned image with its own sampling and clip.
+    Image(&'a Raster),
     /// Composite into transparent pixels first, then apply opacity once.
     Group {
         opacity: f32,
@@ -130,27 +135,45 @@ impl Layer<'_> {
                 height,
                 rgba,
             } => {
-                let r = rect(bounds)?;
-                let len = u64::from(width) * u64::from(height);
-                if len == 0 || len > 64 * 1024 * 1024 || rgba.len() != len as usize * 4 {
-                    return Err("PNG writer: invalid raster size or RGBA length".into());
+                Layer::Image(&Raster::from_rgba(bounds, width, height, rgba)?)
+                    .draw(pixels, t, fig)?;
+            }
+            Self::Image(r) => {
+                let [a, b, c, d, e, f] = r.matrix;
+                let transform = t
+                    .pre_concat(Transform::from_row(a, b, c, d, e, f))
+                    .pre_translate(r.bounds.min.x, r.bounds.max.y)
+                    .pre_scale(
+                        r.bounds.size().0 / r.pixels.width() as f32,
+                        -r.bounds.size().1 / r.pixels.height() as f32,
+                    );
+                let mut mask = None;
+                if let Some(bounds) = r.clip {
+                    let mut m = sk::Mask::new(pixels.width(), pixels.height())
+                        .ok_or("Invalid clip dimensions")?;
+                    m.fill_path(
+                        &PathBuilder::from_rect(rect(bounds)?),
+                        sk::FillRule::Winding,
+                        true,
+                        t,
+                    );
+                    mask = Some(m);
                 }
-                let mut image = sk::Pixmap::new(width, height)
-                    .ok_or("PNG writer: invalid raster")?;
-                for (p, c) in image.pixels_mut().iter_mut().zip(rgba.as_chunks::<4>().0)
-                {
-                    *p = sk::ColorU8::from_rgba(c[0], c[1], c[2], c[3]).premultiply();
-                }
-                let map = t
-                    .pre_translate(bounds.min.x, bounds.max.y)
-                    .pre_scale(r.width() / width as f32, -r.height() / height as f32);
+                let paint = sk::PixmapPaint {
+                    quality: if r.smooth {
+                        sk::FilterQuality::Bilinear
+                    } else {
+                        sk::FilterQuality::Nearest
+                    },
+                    ..Default::default()
+                };
                 pixels.draw_pixmap(
                     0,
                     0,
-                    image.as_ref(),
-                    &sk::PixmapPaint::default(),
-                    map,
-                    None,
+                    r.pixels.as_ref(),
+                    &paint,
+                    transform,
+                    mask.as_ref(),
                 );
             }
             Self::Points {
@@ -196,5 +219,66 @@ impl Layer<'_> {
             }
         }
         Ok(())
+    }
+}
+
+impl Raster {
+    fn new(bounds: Bounds, pixels: sk::Pixmap) -> Self {
+        Self {
+            bounds,
+            pixels,
+            smooth: false,
+            matrix: [1., 0., 0., 1., 0., 0.],
+            clip: None,
+        }
+    }
+    /// Keep the original RGBA8 resolution. Rows start at the top.
+    pub fn from_rgba(
+        bounds: Bounds,
+        width: u32,
+        height: u32,
+        rgba: &[u8],
+    ) -> Result<Self, String> {
+        rect(bounds)?;
+        let len = u64::from(width) * u64::from(height);
+        if len == 0 || len > 64 * 1024 * 1024 || rgba.len() != len as usize * 4 {
+            return Err("PNG writer: invalid raster size or RGBA length".into());
+        }
+        let mut image =
+            sk::Pixmap::new(width, height).ok_or("PNG writer: invalid raster")?;
+        for (p, c) in image.pixels_mut().iter_mut().zip(rgba.as_chunks::<4>().0) {
+            *p = sk::ColorU8::from_rgba(c[0], c[1], c[2], c[3]).premultiply();
+        }
+
+        Ok(Self::new(bounds, image))
+    }
+    /// Select bilinear PNG sampling and request viewer interpolation for SVG/PDF.
+    pub fn interpolate(mut self, smooth: bool) -> Self {
+        self.smooth = smooth;
+        self
+    }
+    /// Replace placement. Reflect first, then rotate counterclockwise about the
+    /// image center. The optional clip stays in page coordinates.
+    pub fn place(
+        mut self,
+        degrees: f32,
+        flip_x: bool,
+        flip_y: bool,
+        clip: Option<Bounds>,
+    ) -> Result<Self, String> {
+        if let Some(b) = clip {
+            rect(b)?;
+        }
+        let (w, h) = self.bounds.size();
+        let (x, y) = (self.bounds.min.x + w / 2., self.bounds.min.y + h / 2.);
+        let (s, c) = degrees.to_radians().sin_cos();
+        let (a, b) = if flip_x { (-c, -s) } else { (c, s) };
+        let (u, v) = if flip_y { (s, -c) } else { (-s, c) };
+        self.matrix = [a, b, u, v, x - a * x - u * y, y - b * x - v * y];
+        if !self.matrix.iter().all(|v| v.is_finite()) {
+            return Err("Invalid image placement".into());
+        }
+        self.clip = clip;
+        Ok(self)
     }
 }

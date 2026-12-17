@@ -84,108 +84,134 @@ fn write_pdf(
     figure: &Figure,
     metadata: PdfMetadata<'_>,
     alt: Option<&str>,
+    insert: impl FnMut(usize, &mut Ctx) -> Result<(), String>,
+) -> Result<Vec<u8>, String> {
+    document(&[figure], metadata, alt, insert)
+}
+
+/// Write pages in input order. Each page retains its frame and font subset.
+pub fn to_pdf_pages(figures: &[&Figure]) -> Result<Vec<u8>, String> {
+    document(figures, Default::default(), None, |_, _| Ok(()))
+}
+fn document(
+    figures: &[&Figure],
+    metadata: PdfMetadata<'_>,
+    alt: Option<&str>,
     mut insert: impl FnMut(usize, &mut Ctx) -> Result<(), String>,
 ) -> Result<Vec<u8>, String> {
+    if figures.is_empty() {
+        return Err("Expected at least one PDF page".into());
+    }
     check_alt(alt)?;
-    if !figure.bounds.min.is_finite()
-        || !figure.bounds.max.is_finite()
-        || figure.items.iter().any(|item| !pdf_values_are_finite(item))
-    {
-        return Err(
-            "PDF writer: an item or the bounding box contains a non-finite number"
-                .to_string(),
-        );
-    }
-    let (width, height) = figure.size();
-    if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
-        return Err("PDF writer: figure width and height must be positive".to_string());
-    }
-    let page_width = width * PT;
-    let page_height = height * PT;
-
     let mut pdf = Pdf::new();
     let mut refs = Refs::default();
     let catalog = refs.alloc();
     let pages = refs.alloc();
-    let page = refs.alloc();
-    let contents = refs.alloc();
 
-    let mut fonts = Fonts::new(&figure.font);
-    for item in &figure.items {
-        fonts.collect(item)?;
-    }
-    fonts.write(&mut pdf, &mut refs)?;
+    let mut ids = Vec::new();
+    for &figure in figures {
+        if !figure.bounds.min.is_finite()
+            || !figure.bounds.max.is_finite()
+            || figure.items.iter().any(|item| !pdf_values_are_finite(item))
+        {
+            return Err(
+                "PDF writer: an item or the bounding box contains a non-finite number"
+                    .to_string(),
+            );
+        }
+        let (width, height) = figure.size();
+        if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
+            return Err(
+                "PDF writer: figure width and height must be positive".to_string()
+            );
+        }
+        let page_width = width * PT;
+        let page_height = height * PT;
 
-    let mut resources = Resources {
-        fonts: fonts
-            .entries
-            .iter()
-            .map(|entry| (entry.name.clone(), entry.reference))
-            .collect(),
-        ..Resources::default()
-    };
-    let mut content = Content::new();
-    if alt.is_some() {
-        content
-            .begin_marked_content_with_properties(Name(b"Figure"))
-            .properties()
-            .pair(Name(b"MCID"), 0);
-    }
-    let content_matrix = [
-        PT,
-        0.0,
-        0.0,
-        PT,
-        -figure.bounds.min.x * PT,
-        -figure.bounds.min.y * PT,
-    ];
-    content.save_state();
-    content.transform(content_matrix);
-    let mut ctx = Ctx {
-        content: &mut content,
-        page: Rect::new(
-            figure.bounds.min.x,
-            figure.bounds.min.y,
-            figure.bounds.max.x,
-            figure.bounds.max.y,
-        ),
-        pdf: &mut pdf,
-        refs: &mut refs,
-        fonts: &fonts,
-        resources: &mut resources,
-        mask: None,
-        matrix: content_matrix,
-        current: Some(GState {
-            fill: 1.0,
-            stroke: 1.0,
+        let page = refs.alloc();
+        let contents = refs.alloc();
+
+        let mut fonts = Fonts::new(&figure.font);
+        for item in &figure.items {
+            fonts.collect(item)?;
+        }
+        fonts.write(&mut pdf, &mut refs)?;
+
+        let mut resources = Resources {
+            fonts: fonts
+                .entries
+                .iter()
+                .map(|entry| (entry.name.clone(), entry.reference))
+                .collect(),
+            ..Resources::default()
+        };
+        let mut content = Content::new();
+        if alt.is_some() {
+            content
+                .begin_marked_content_with_properties(Name(b"Figure"))
+                .properties()
+                .pair(Name(b"MCID"), 0);
+        }
+        let content_matrix = [
+            PT,
+            0.0,
+            0.0,
+            PT,
+            -figure.bounds.min.x * PT,
+            -figure.bounds.min.y * PT,
+        ];
+        content.save_state();
+        content.transform(content_matrix);
+        let mut ctx = Ctx {
+            content: &mut content,
+            page: Rect::new(
+                figure.bounds.min.x,
+                figure.bounds.min.y,
+                figure.bounds.max.x,
+                figure.bounds.max.y,
+            ),
+            pdf: &mut pdf,
+            refs: &mut refs,
+            fonts: &fonts,
+            resources: &mut resources,
             mask: None,
-        }),
-    };
-    for (index, item) in figure.items.iter().enumerate() {
-        insert(index, &mut ctx)?;
-        ctx.item(item)?;
-    }
-    insert(figure.items.len(), &mut ctx)?;
-    content.restore_state();
-    if alt.is_some() {
-        content.end_marked_content();
-    }
-    let stream = content.finish();
-    pdf.stream(contents, &stream).finish();
+            matrix: content_matrix,
+            current: Some(GState {
+                fill: 1.0,
+                stroke: 1.0,
+                mask: None,
+            }),
+        };
+        for (index, item) in figure.items.iter().enumerate() {
+            insert(index, &mut ctx)?;
+            ctx.item(item)?;
+        }
+        insert(figure.items.len(), &mut ctx)?;
+        content.restore_state();
+        if alt.is_some() {
+            content.end_marked_content();
+        }
+        let stream = content.finish();
+        pdf.stream(contents, &stream).finish();
 
-    let mut page_dict = pdf.page(page);
-    page_dict.media_box(Rect::new(0.0, 0.0, page_width, page_height));
-    page_dict.parent(pages);
-    page_dict.contents(contents);
-    {
-        write_resources(page_dict.resources(), &resources);
-    }
-    if alt.is_some() {
-        page_dict.struct_parents(0);
-    }
-    page_dict.finish();
+        let mut page_dict = pdf.page(page);
+        page_dict.media_box(Rect::new(0.0, 0.0, page_width, page_height));
+        page_dict.parent(pages);
+        page_dict.contents(contents);
+        {
+            write_resources(page_dict.resources(), &resources);
+        }
+        if alt.is_some() {
+            page_dict.struct_parents(0);
+        }
+        page_dict.finish();
 
-    pdf.pages(pages).kids([page]).count(1);
+        ids.push(page);
+    }
+    let page = ids[0];
+    pdf.pages(pages)
+        .kids(ids.iter().copied())
+        .count(ids.len() as i32);
     let mut catalog_dict = pdf.catalog(catalog);
     catalog_dict.pages(pages);
     if let Some(alt) = alt {
@@ -552,7 +578,11 @@ pub fn to_pdf_with_rasters_and_metadata(
                 if encoded.is_some() {
                     image.filter(pdf_writer::Filter::FlateDecode);
                 }
-                image.width(w).height(h).bits_per_component(8);
+                image
+                    .width(w)
+                    .height(h)
+                    .bits_per_component(8)
+                    .interpolate(r.smooth);
                 image.color_space().device_gray();
             }
             let encoded = compressed_image(&rgb)?;
@@ -562,7 +592,11 @@ pub fn to_pdf_with_rasters_and_metadata(
             if encoded.is_some() {
                 image.filter(pdf_writer::Filter::FlateDecode);
             }
-            image.width(w).height(h).bits_per_component(8);
+            image
+                .width(w)
+                .height(h)
+                .bits_per_component(8)
+                .interpolate(r.smooth);
             image.color_space().device_rgb();
             if let Some(m) = mask {
                 image.s_mask(m);
@@ -572,6 +606,14 @@ pub fn to_pdf_with_rasters_and_metadata(
             let (w, h) = b.size();
             ctx.content.save_state();
             ctx.alpha(1., 1.)?;
+            if let Some(clip) = r.clip {
+                let (cw, ch) = clip.size();
+                ctx.content
+                    .rect(clip.min.x, clip.min.y, cw, ch)
+                    .clip_nonzero()
+                    .end_path();
+            }
+            ctx.content.transform(r.matrix);
             ctx.content.transform([w, 0., 0., h, b.min.x, b.min.y]);
             ctx.content.x_object(Name(name.as_bytes()));
             ctx.content.restore_state();

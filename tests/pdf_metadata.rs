@@ -45,3 +45,18 @@ fn tagged_figure_has_a_parent_and_alternative_text() {
     }
     assert!(helixlang::pdf::to_pdf_with_alt(&f, Default::default(), " ").is_err());
 }
+
+#[test]
+fn ordered_pages() {
+    let a = helixlang::compile("bbox (0,0) (120,60); text (10,20) \"First\";").unwrap();
+    let b = helixlang::compile("bbox (0,0) (60,120); text (10,20) \"Second\";").unwrap();
+    let bytes = helixlang::pdf::to_pdf_pages(&[&a, &b]).unwrap();
+    let t = String::from_utf8_lossy(&bytes);
+    assert_eq!(t.matches("/MediaBox").count(), 2);
+    assert!(t.contains("/Count 2"));
+    assert!(helixlang::pdf::to_pdf_pages(&[]).is_err());
+    assert_eq!(
+        helixlang::pdf::to_pdf_pages(&[&a]).unwrap(),
+        helixlang::pdf::to_pdf(&a).unwrap()
+    );
+}

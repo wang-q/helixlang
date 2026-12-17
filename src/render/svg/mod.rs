@@ -149,19 +149,48 @@ pub fn to_print_svg(
     fig: &Figure,
     images: &[(usize, &crate::png::Raster)],
 ) -> Result<String, String> {
+    print_svg(fig, images, TextMode::System)
+}
+
+/// Print physical dimensions and embed the glyphs used by selectable labels.
+#[cfg(feature = "png")]
+pub fn to_print_svg_with_subsets(
+    fig: &Figure,
+    images: &[(usize, &crate::png::Raster)],
+) -> Result<String, String> {
+    let mut fonts = embed::Fonts::default();
+    fonts.subsets = Some(Vec::new());
+    print_svg(fig, images, TextMode::Embed(fonts))
+}
+#[cfg(feature = "png")]
+fn print_svg(
+    fig: &Figure,
+    images: &[(usize, &crate::png::Raster)],
+    mode: TextMode,
+) -> Result<String, String> {
     if !fig.bounds.is_finite() || fig.size().0 <= 0. || fig.size().1 <= 0. {
         return Err("Invalid print bounds".into());
     }
     if images.iter().any(|(i, _)| *i > fig.items.len()) {
         return Err("Invalid raster index".into());
     }
-    write_document(fig, None, TextMode::System, true, |index, out| {
-        for (_, r) in images.iter().filter(|(i, _)| *i == index) {
-            let b = r.bounds;
-            let (w, h) = b.size();
-            out.push_str(&format!(r#"<image preserveAspectRatio="none" x="{}" y="{}" width="{w}" height="{h}" href="data:image/png;base64,"#,b.min.x,-b.max.y));
+    write_document(fig, None, mode, true, |index, out| {
+        for (id, (_, r)) in images.iter().enumerate().filter(|(_, (i, _))| *i == index) {
+            if let Some(clip) = r.clip {
+                let (w, h) = clip.size();
+                out.push_str(&format!(r#"<clipPath id="raster{id}"><rect x="{}" y="{}" width="{w}" height="{h}"/></clipPath><g clip-path="url(#raster{id})">"#,clip.min.x,-clip.max.y));
+            }
+            let [a, b, c, d, e, f] = r.matrix;
+            let (b, c, f) = (-b, -c, -f);
+            let sampling = if r.smooth { "auto" } else { "pixelated" };
+            let bounds = r.bounds;
+            let (w, h) = bounds.size();
+            out.push_str(&format!(r#"<image transform="matrix({a} {b} {c} {d} {e} {f})" image-rendering="{sampling}" preserveAspectRatio="none" x="{}" y="{}" width="{w}" height="{h}" href="data:image/png;base64,"#,bounds.min.x,-bounds.max.y));
             embed::base64(&r.pixels.encode_png().map_err(|e| e.to_string())?, out);
             out.push_str("\"/>\n");
+            if r.clip.is_some() {
+                out.push_str("</g>");
+            }
         }
         Ok(())
     })
