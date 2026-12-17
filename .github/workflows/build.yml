@@ -58,8 +58,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Run tests
         run: cargo test --locked
-      - name: Check PNG rendering and grouped panels
-        run: cargo test --locked --features png --test png --example grouped
+      - name: Check grouped panel parity
+        run: cargo test --locked --example grouped
       - name: Check selectable SVG fonts in a headless browser
         run: python3 tools/check_svg_fonts.py
 

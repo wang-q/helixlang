@@ -1,4 +1,4 @@
-//! `hxs` — compile `.hxs` sources to SVG, HTML or PDF.
+//! `hxs` — compile `.hxs` sources to SVG, HTML, PDF or PNG.
 //!
 //! ```console
 //! $ hxs figures/tree.hxs                     # writes figures/tree.svg
@@ -21,7 +21,7 @@ use std::process::ExitCode;
 use clap::Parser;
 use helixlang::{Font, Vars, compile_with_font, pdf, svg};
 
-/// Compile `.hxs` figure sources to SVG, HTML or PDF.
+/// Compile `.hxs` figure sources to SVG, HTML, PDF or PNG.
 #[derive(Parser)]
 #[command(name = "hxs", version, about, long_about = None)]
 struct Cli {
@@ -29,7 +29,7 @@ struct Cli {
     #[arg(value_name = "INPUT", required = true)]
     inputs: Vec<PathBuf>,
 
-    /// Output file (`tree.svg`, `tree.html`, `tree.pdf`) or directory.
+    /// Output file (`tree.svg`, `tree.html`, `tree.pdf`, `tree.png`) or directory.
     /// Defaults to the input's own directory.
     #[arg(short, long, value_name = "PATH")]
     out: Option<PathBuf>,
@@ -41,6 +41,14 @@ struct Cli {
     /// Write a PDF instead of bare SVG.
     #[arg(long, conflicts_with_all = ["html", "stdout"])]
     pdf: bool,
+
+    /// Write transparent PNG files, including for directory output.
+    #[arg(long, conflicts_with_all = ["html","pdf","stdout","svg_outline","svg_embed","svg_subset"])]
+    png: bool,
+
+    /// Pixels per logical unit for PNG output (default 2).
+    #[arg(long,value_parser=clap::value_parser!(u32).range(1..))]
+    scale: Option<u32>,
 
     /// Set the PDF document title.
     #[arg(long)]
@@ -109,7 +117,18 @@ struct Cli {
 }
 
 fn main() -> ExitCode {
-    let cli = Cli::parse();
+    let mut cli = Cli::parse();
+    if !cli.pdf
+        && !cli.png
+        && !cli.stdout
+        && cli
+            .out
+            .as_ref()
+            .and_then(|p| p.extension())
+            .is_some_and(|e| e.eq_ignore_ascii_case("html"))
+    {
+        cli.html = true;
+    }
     if cli.stdout && cli.inputs.len() > 1 {
         eprintln!(
             "hxs: `--stdout` takes only one input; got {}",
@@ -117,7 +136,9 @@ fn main() -> ExitCode {
         );
         return ExitCode::FAILURE;
     }
-    let ext = if cli.html {
+    let ext = if cli.png {
+        "png"
+    } else if cli.html {
         "html"
     } else if cli.pdf {
         "pdf"
@@ -185,6 +206,20 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
     let path = destination(input, cli.out.as_deref(), ext);
     let extension = path.extension().and_then(|e| e.to_str());
     let pdf_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+    let png_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("png"));
+    if (cli.png || cli.scale.is_some()) && !png_out {
+        return Err("PNG options require PNG output (--png or -o FILE.png)".into());
+    }
+    if png_out
+        && (cli.stdout
+            || cli.html
+            || cli.pdf
+            || cli.svg_outline
+            || cli.svg_embed
+            || cli.svg_subset)
+    {
+        return Err("PNG output conflicts with SVG, HTML, PDF or stdout options".into());
+    }
     let metadata = pdf::PdfMetadata {
         title: cli.pdf_title.as_deref(),
         author: cli.pdf_author.as_deref(),
@@ -226,12 +261,6 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
             path.display()
         ));
     }
-    if !cli.html && !cli.pdf && html_out {
-        return Err(format!(
-            "SVG cannot be written to a `.html` file: {} (add `-H` to write HTML)",
-            path.display()
-        ));
-    }
     if cli.pdf && !pdf_out {
         return Err(format!(
             "`--pdf` requires a `.pdf` output path, but {} is not one",
@@ -242,7 +271,12 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
         fs::create_dir_all(dir)
             .map_err(|e| format!("Cannot create directory {}: {e}", dir.display()))?;
     }
-    if cli.pdf || pdf_out {
+    if png_out {
+        let bytes = helixlang::png::to_png(&figure, cli.scale.unwrap_or(2))
+            .map_err(|e| format!("{}: {e}", input.display()))?;
+        fs::write(&path, bytes)
+            .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
+    } else if cli.pdf || pdf_out {
         let bytes = match cli.pdf_alt {
             Some(ref alt) => pdf::to_pdf_with_alt(&figure, metadata, alt),
             None => pdf::to_pdf_with_metadata(&figure, metadata),
@@ -346,7 +380,7 @@ fn table_name(path: &Path) -> Result<String, String> {
     }
 }
 
-/// Where a source writes to. A `-o` with an `.svg` / `.html` / `.pdf` extension names the
+/// Where a source writes to. A `-o` with an `.svg` / `.html` / `.pdf` / `.png` extension names the
 /// file; anything else is a directory, which is what makes `hxs *.hxs -o out/`
 /// do the obvious thing.
 fn destination(input: &Path, out: Option<&Path>, ext: &str) -> PathBuf {
@@ -451,6 +485,7 @@ fn is_file(p: &Path) -> bool {
     p.extension().and_then(|e| e.to_str()).is_some_and(|e| {
         e.eq_ignore_ascii_case("svg")
             || e.eq_ignore_ascii_case("html")
+            || e.eq_ignore_ascii_case("png")
             || e.eq_ignore_ascii_case("pdf")
     })
 }

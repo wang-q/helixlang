@@ -8,11 +8,11 @@
 
 HelixLang 负责图元、文字度量、裁切和文件输出。未来的 `helixplot` 可作为独立项目，
 负责数据列到颜色、形状和位置的映射，以及分组、统计变换、图层组合、分面、图例和主题。
-本轮只评估 HelixLang 的公共接口。暂不开发 `helixplot`，不实现 R 图形设备，不要求用户安装 R、TeX 或 Cairo。
+暂不开发 `helixplot`，不实现 R 图形设备，不要求用户安装 R、TeX 或 Cairo。
 
 [tikzDevice](https://github.com/daqana/tikzDevice) 的 `src/tikzDevice.c` 将绘制路径、裁切、文字度量、
 位图和换页分成独立操作。以这些操作核对覆盖范围。HelixLang 已有路径、填充规则、裁切组、文字、公式与
-SVG、HTML、PDF 和可选的 PNG 输出。保留现有 `chart` 语义，先通过 Rust 公共接口验证组合能力。
+SVG、HTML、PDF 和 PNG 输出。保留现有 `chart` 语义，先通过 Rust 公共接口验证组合能力。
 
 ### 输出与安装
 

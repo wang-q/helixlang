@@ -3154,8 +3154,9 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   中文正体与粗体都进 PDF。`face=serif` 仍是内置的 ASCII 衬线面。内置面也是 `compile` /
   `compile_with` 的默认：不交字体的库调用方量到的就是它。
 
-- `-o` 的路径带 `.svg` / `.html` / `.pdf` 扩展名就当文件，否则当目录——`hxs *.hxs -o out` 因此
+- `-o` 的路径带 `.svg` / `.html` / `.pdf` / `.png` 扩展名时按扩展名选择文件格式，否则当目录——`hxs *.hxs -o out` 因此
   不必再要一个"这是目录"的开关。
+- 目录输出默认生成 SVG，可用 `-H`、`--pdf` 或 `--png` 指定格式。PNG 的 `--scale` 取正整数，默认 2。单文件可直接写 `-o tree.png` 或 `-o tree.html`。
 - 批量输入时若指定 `-o`，它要给目录；若多个输入会落到同一输出路径，命令在写出前报错，避免
   后一张覆盖前一张。冲突检查会跟随已有目录或文件符号链接，并解析符号链接后的 `..`；失效链接的
   目标也参与比较。

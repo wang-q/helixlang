@@ -183,8 +183,9 @@ $ python tools/package_wasm.py                         # 构建、核对并打�
 
 ## PNG
 
-下次发布时，Linux x86_64、macOS arm64 和 Windows x86_64 各自提供单独的 `hxs-png` 压缩包。
-从源码运行 `cargo run --release --features png --bin hxs-png -- figures/tree.hxs -o tree.png` 可直接绘制两倍透明 PNG。
+当前源码默认构建的 `hxs` 可直接绘制透明 PNG。
+运行 `hxs figures/tree.hxs -o tree.png` 默认输出两倍图，`--scale 3` 输出三倍图。
+批量输出可用 `hxs figures/tree.hxs figures/cube.hxs --png -o out`。
 已有 SVG 或需要浏览器预览时，沿用 `tools/svg2png.py`。
 
 ```console

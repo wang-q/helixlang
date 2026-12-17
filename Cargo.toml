@@ -1,6 +1,6 @@
 [package]
 name = "helixlang"
-description = "A declarative figure language for SVG, HTML and PDF, with real math typesetting."
+description = "A declarative figure language for SVG, HTML, PDF and PNG, with real math typesetting."
 version = "0.3.1"
 edition = "2024"
 rust-version = "1.97.1"
@@ -18,7 +18,7 @@ exclude = ["skills/", "docs/gallery/hxswasm.wasm", "assets/logo/"]
 default = ["cli"]
 # The `hxs` binary. Switched off only for library consumers that do not want a
 # command-line parser linked in; the repository always builds with it.
-cli = ["dep:clap"]
+cli = ["dep:clap", "png"]
 png = ["dep:tiny-skia"]
 
 [dependencies]
@@ -53,8 +53,3 @@ linesweeper = "0.3"
 name = "hxs"
 path = "src/bin/hxs.rs"
 required-features = ["cli"]
-
-[[bin]]
-name = "hxs-png"
-path = "src/bin/hxs-png.rs"
-required-features = ["cli", "png"]

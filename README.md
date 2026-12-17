@@ -243,14 +243,11 @@ The archive is written to `target/wasm-dist/helixlang-skill.zip`.
 
 ## PNG
 
-The next release will offer a separate `hxs-png` archive for Linux x86_64, macOS arm64 and Windows x86_64.
-
-For a transparent PNG from a single source file, build the optional CPU renderer
-from this checkout. It draws directly from the compiled figure with tiny-skia.
-The default build keeps its existing dependencies.
+The default CLI in this checkout draws transparent PNG files directly from the compiled figure with tiny-skia.
 
 ```console
-$ cargo run --release --features png --bin hxs-png -- figures/tree.hxs -o tree.png --scale 2
+$ hxs figures/tree.hxs -o tree.png --scale 2
+$ hxs figures/tree.hxs figures/cube.hxs --png -o out
 ```
 
 The scale defaults to 2. Use `--font` for a font that covers your labels.

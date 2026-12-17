@@ -1,10 +1,10 @@
 # 从 Figure 导出 PNG
 
-启用 `png` 后，`hxs-png` 从一份图稿直接绘制透明 PNG。默认构建不编译 tiny-skia。
+默认构建的 `hxs` 直接绘制透明 PNG。库调用方可以用 `default-features = false` 关闭命令行与 PNG，单独启用 `png` 可只引入光栅后端。
 在仓库根目录运行以下命令，生成两倍大小的分类树。
 
 ```console
-$ cargo run --release --features png --bin hxs-png -- figures/tree.hxs -o tree.png
+$ cargo run --release --bin hxs -- figures/tree.hxs -o tree.png
 ```
 
 `--scale` 取正整数，默认值为 2。画框宽高乘以倍率后分别向上取整，像素总数上限为 67,108,864。
@@ -170,11 +170,9 @@ Linux release 构建，每组单独启动进程三次，取中位数。下表每
 
 SVG 和 PDF 可评估只嵌入密集数据层，保留矢量标签和坐标轴。本次没有测量混合输出。
 
-## 独立分发
+## 合并命令前的性能基线
 
-Linux x86_64 本地 release 构建的 `hxs-png` 为 13,062,944 字节，压缩后为 4,674,552 字节。
-发布流程将两个程序分别打包，已有 `hxs` 的用户可以单独下载 PNG 程序。
-Linux 和 macOS 使用 tar.gz，Windows 使用 zip。
+以下数据来自 Linux x86_64 上的独立程序原型。现在每个平台只分发一个 `hxs`，四种格式共用字体、数据表和批量输出逻辑。
 
 | 两倍输出 | 新进程耗时 | 复用 Figure 每张耗时 | 新进程峰值内存 | PNG 字节 |
 | --- | ---: | ---: | ---: | ---: |

@@ -299,25 +299,18 @@ fn an_html_flag_with_an_svg_name_is_an_error() {
 }
 
 #[test]
-fn an_svg_output_with_an_html_name_is_an_error() {
+fn html_extension_selects_a_page() {
     let dir = scratch("svg-html-name");
     fs::write(dir.join("fig.hxs"), GOOD).unwrap();
-
-    let out = run(&dir, &["fig.hxs", "-o", "fig.html"]);
+    assert!(run(&dir, &["fig.hxs", "-o", "fig.html"]).status.success());
     assert!(
-        !out.status.success(),
-        "SVG must not be written as HTML: {out:?}"
+        fs::read_to_string(dir.join("fig.html"))
+            .unwrap()
+            .contains("<!doctype html>")
     );
-    assert!(
-        String::from_utf8_lossy(&out.stderr)
-            .contains("SVG cannot be written to a `.html` file"),
-        "要指出扩展名冲突：{out:?}"
-    );
-    assert!(!dir.join("fig.html").exists());
-    let _ = fs::remove_dir_all(&dir);
+    fs::remove_dir_all(dir).unwrap();
 }
 
-/// `--data` 的全部作用：把一张表变成 `$名字`，图的其余部分一个字都不改。
 #[test]
 fn a_data_file_becomes_a_table_the_figure_can_read() {
     let dir = scratch("data");
@@ -669,5 +662,43 @@ fn subset_is_exclusive_and_works_in_html() {
             .unwrap()
             .contains("data:font/ttf;base64,")
     );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn png_extension_and_batch_scale() {
+    let dir = scratch("png");
+    for name in ["a.hxs", "b.hxs"] {
+        fs::write(
+            dir.join(name),
+            "bbox (0,0) (10,20); circle (5,5) r=2 fill=accent;",
+        )
+        .unwrap();
+    }
+    assert!(run(&dir, &["a.hxs", "-o", "a.PNG"]).status.success());
+    assert!(
+        run(
+            &dir,
+            &["a.hxs", "b.hxs", "--png", "--scale", "3", "-o", "batch"]
+        )
+        .status
+        .success()
+    );
+    for (name, w) in [("a.PNG", 20), ("batch/a.png", 30), ("batch/b.png", 30)] {
+        let p = tiny_skia::Pixmap::load_png(dir.join(name)).unwrap();
+        assert_eq!((p.width(), p.height()), (w, w * 2));
+    }
+    for args in [
+        ["--scale", "0", "-o", "bad.png"],
+        ["--scale", "2", "-o", "bad.svg"],
+        ["--svg-outline", "--scale=2", "-o", "bad.png"],
+        ["--png", "--scale=2", "-o", "bad.pdf"],
+    ] {
+        assert!(
+            !run(&dir, &[&["a.hxs"][..], &args].concat())
+                .status
+                .success()
+        );
+    }
     fs::remove_dir_all(dir).unwrap();
 }
