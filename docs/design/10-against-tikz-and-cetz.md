@@ -68,10 +68,10 @@
 | 能力 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
 | 箭头尖 | 四个端（tip/back/line/visual），凸包由它们与线宽算（`basiclayer/pgfcorearrows.code.tex:64-84`） | 16 种 mark 与 14 个助记符（`ref/cetz-0.5.3/src/mark-shapes.typ:139-377`、`:386-401`） | 18 支形，各有自己的参数（`HELIXLANG.md` §10.2） |
-| 声明新箭头 | `\pgfdeclarearrow`（`basiclayer/pgfcorearrows.code.tex:21-85`） | `register-mark`（`ref/cetz-0.5.3/src/draw/styling.typ:65`） | 没有，表在 `src/tips.rs` |
+| 声明新箭头 | `\pgfdeclarearrow`（`basiclayer/pgfcorearrows.code.tex:21-85`） | `register-mark`（`ref/cetz-0.5.3/src/draw/styling.typ:65`） | 没有，表在 `src/path/tips.rs` |
 | 路径中间的记号 | markings，任意位置（`pgfmanual-en-library-decorations.tex:641`） | `pos`/`offset`（`ref/cetz-0.5.3/docs/basics/marks.mdx:104-114`） | 可另写 `point`、`text` 或 `math`，用 `(路径名, t)` 定位；没有沿路径自动重复标记的机制（`HELIXLANG.md` §2.4、§3.1） |
 | 尖与线的接法 | 软路径末端裁短，空心尖另算（`frontendlayer/tikz/tikz.code.tex:1198-1199`、`basiclayer/pgfcorepathusage.code.tex:288`） | 按弧长放好后把路径截到那个 mark（`ref/cetz-0.5.3/src/mark.typ:243-337`） | 空心尖裁线、实心尖盖住（`HELIXLANG.md` §10.2） |
-| 每个尖自己的尺寸 | 参数表与默认值（`basiclayer/pgfcorearrows.code.tex:149-163`） | `length`/`width`/`inset`/`scale`（`ref/cetz-0.5.3/docs/basics/marks.mdx:76-90`） | `Tip` 全是数（`src/ir.rs` 的 `Tip`） |
+| 每个尖自己的尺寸 | 参数表与默认值（`basiclayer/pgfcorearrows.code.tex:149-163`） | `length`/`width`/`inset`/`scale`（`ref/cetz-0.5.3/docs/basics/marks.mdx:76-90`） | `Tip` 全是数（`src/ir/tips.rs` 的 `Tip`） |
 
 ### 1.5 样式与作用域
 
@@ -82,7 +82,7 @@
 | 作用域 | TeX group 与 `\pgfscope`，组内改色结束就恢复（`basiclayer/pgfcorescopes.code.tex:48-65`） | `scope` 开一层字典，退出时只交回 nodes 与 shared-state（`ref/cetz-0.5.3/src/draw/grouping.typ:85-100`） | 编译期作用域链（`HELIXLANG.md` §2.4） |
 | 分层覆盖 | `every …` 钩子与 `\tikzset` | 三层字典，`function > element type > global`（`ref/cetz-0.5.3/docs/basics/styling.mdx:68`） | 语句、`style=`、默认三层，次序固定（`06-reference-and-open.md` 的「样式」） |
 | 颜色名 | `colorlet` / xcolor | palette 库（`ref/cetz-0.5.3/src/lib/palette.typ:24`） | `src/palette.rs`，单一来源 |
-| 不透明度 | `fill opacity` 与 `stroke opacity` 分开（`basiclayer/pgfcoretransparency.code.tex:22`、`:36`） | `fill`/`stroke` 各自带 alpha | `opacity=` 乘进颜色的 alpha（`src/ir.rs`） |
+| 不透明度 | `fill opacity` 与 `stroke opacity` 分开（`basiclayer/pgfcoretransparency.code.tex:22`、`:36`） | `fill`/`stroke` 各自带 alpha | `opacity=` 乘进颜色的 alpha（`src/ir/style.rs`） |
 
 ### 1.6 组、层与命名
 
@@ -125,7 +125,7 @@
 
 | 能力 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
-| 输出格式 | system 层把绘图请求交给具体驱动文件（`pgfmanual-en-pgfsys-overview.tex:18-32`） | 只出 Typst content，导出交编译器（`ref/cetz-0.5.3/src/canvas.typ:147-204`） | SVG、HTML 与 PDF（`src/svg.rs`、`src/pdf.rs`；`HELIXLANG.md` §4、§7.1） |
+| 输出格式 | system 层把绘图请求交给具体驱动文件（`pgfmanual-en-pgfsys-overview.tex:18-32`） | 只出 Typst content，导出交编译器（`ref/cetz-0.5.3/src/canvas.typ:147-204`） | SVG、HTML 与 PDF（`src/render/svg/mod.rs`、`src/render/pdf/mod.rs`；`HELIXLANG.md` §4、§7.1） |
 | 尺寸 | 包围盒或页面 | 按内容自动伸缩（`ref/cetz-0.5.3/src/canvas.typ:106-123`） | 包围盒量墨，`bbox` 与 `trim` 覆盖（`HELIXLANG.md` §3） |
 | 第三方扩展 | 62 个库（口径见 §3） | `cetz-core` 是预编译的 WASM（`ref/cetz-0.5.3/src/wasm.typ:8-11`） | 没有库机制，能力进正文（`HELIXLANG.md` §2.7） |
 | 错误报告 | `\pgfutil@packageerror`，报错不带图内行列号（`utilities/pgfutil-common.tex:334`） | Typst 的报错 | 图源解析与编译诊断带源码行列号；文件读写和 PDF 写出错误另报（`HELIXLANG.md` §6、§7.1） |
@@ -137,14 +137,14 @@
 
 | 环节 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
-| 输入 | TeX 字符流；catcode 让路径语法内嵌，`label` 里的 `:` 在解析时单独当 active 字符（`frontendlayer/tikz/tikz.code.tex:690-695`） | Typst 函数调用，`canvas` 收一个代码块，先求值成 element（`ref/cetz-0.5.3/manual.typ:105`） | `.hxs` 文本，`src/parse.rs` 的 Chumsky 文法把源码读成 `src/ast.rs` 的 `Stmt`（`HELIXLANG.md` §2） |
+| 输入 | TeX 字符流；catcode 让路径语法内嵌，`label` 里的 `:` 在解析时单独当 active 字符（`frontendlayer/tikz/tikz.code.tex:690-695`） | Typst 函数调用，`canvas` 收一个代码块，先求值成 element（`ref/cetz-0.5.3/manual.typ:105`） | `.hxs` 文本，`src/syntax/parse/grammar.rs` 的 Chumsky 文法把源码读成 `src/syntax/ast.rs` 的 `Stmt`（`HELIXLANG.md` §2） |
 | 中间状态 | 寄存器加 `/tikz` 键表；scope 结束由 TeX group 恢复，线宽与颜色另行显式存取（`basiclayer/pgfcorescopes.code.tex:48-65`） | 一个 `ctx` 字典：`length`、`prev`、`style`、`transform`、`nodes`、`groups`、`marks`（`ref/cetz-0.5.3/src/canvas.typ:43-71`） | `Parser` 保存 `spacing`；`Compiler` 保存 `carry`、名字与样式表，并把图元收集进 IR（`06-reference-and-open.md` 的「状态」） |
 | 坐标求值 | 解析期算成寄存器里的点，`(a -\| b)` 与 `(a.north)` 都是语法的一部分 | 值是字典或数组，`_resolve-system` 按键名或类型分派，自定义解析器先跑（`ref/cetz-0.5.3/src/coordinate.typ:283`、`src/draw/util.typ:45`） | 算子在 parser 里，`let` 只给数（`06-reference-and-open.md` 的「坐标」） |
 | 样式 | `pgfkeys` 键表，后写覆盖先写，`.style` 起名 | 三层字典逐键合并，`auto` 取父值，`none` 直接生效（`ref/cetz-0.5.3/src/styles.typ:203-220`、`:269-345`） | 编译期展开，次序固定（`06-reference-and-open.md` 的「样式」） |
 | 元素与组 | `\draw` 立刻写进当前 picture，收不回来；要取盒另建节点 | draw 返回闭包，canvas 统一收集、按 `z-index` 排序后写出（`ref/cetz-0.5.3/src/canvas.typ:100-206`） | 先收集成 IR 再写出（`06-reference-and-open.md` 的「元素与组」） |
 | 路径几何 | soft path 是待解释的 token 串，缓冲满就换缓冲，`\pgfusepath` 才交给驱动（`systemlayer/pgfsyssoftpath.code.tex:13-36`） | 路径是 `(origin, closed, segments)`，段只有直线与三次（`ref/cetz-0.5.3/src/path-util.typ:235-257`） | IR 是值，`geom` 统一解析路径几何（`HELIXLANG.md` §3.1） |
-| 字体与排版 | node 是排好的 TeX 盒子，宽高取 `\wd`/`\ht`/`\dp`（`modules/pgfmoduleshapes.code.tex:851-854`） | 文字与公式走 `content`，`std.measure` 量尺寸（`ref/cetz-0.5.3/src/draw/shapes.typ:1074-1090`） | 从字体字节的 `head`/`hhea`/`cmap`/`hmtx` 量（`src/font.rs`） |
-| 输出 | system 层收束到 `\pgfsys@`；驱动文件例有 pdftex、dvips、dvipdfmx、luatex、xetex、dvisvgm（`systemlayer/pgfsys-pdftex.def:16`、`pgfsys-xetex.def`、`pgfsys-dvisvgm.def`） | 写出 Typst 的 `curve` 与 `content`，导出由编译器做（`ref/cetz-0.5.3/src/canvas.typ:147-204`） | SVG / HTML 由 `src/svg.rs` 写出，PDF 由 `src/pdf.rs` 从同一份 IR 写出（`HELIXLANG.md` §4、§7.1） |
+| 字体与排版 | node 是排好的 TeX 盒子，宽高取 `\wd`/`\ht`/`\dp`（`modules/pgfmoduleshapes.code.tex:851-854`） | 文字与公式走 `content`，`std.measure` 量尺寸（`ref/cetz-0.5.3/src/draw/shapes.typ:1074-1090`） | 从字体字节的 `head`/`hhea`/`cmap`/`hmtx` 量（`src/text/font.rs`） |
+| 输出 | system 层收束到 `\pgfsys@`；驱动文件例有 pdftex、dvips、dvipdfmx、luatex、xetex、dvisvgm（`systemlayer/pgfsys-pdftex.def:16`、`pgfsys-xetex.def`、`pgfsys-dvisvgm.def`） | 写出 Typst 的 `curve` 与 `content`，导出由编译器做（`ref/cetz-0.5.3/src/canvas.typ:147-204`） | SVG / HTML 由 `src/render/svg/mod.rs` 写出，PDF 由 `src/render/pdf/mod.rs` 从同一份 IR 写出（`HELIXLANG.md` §4、§7.1） |
 | 重活 | graphdrawing 的 212 个 Lua 文件做自动布局；箭头尖按参数缓存凸包 | 布尔、树布局、aabb、三次极值在 Rust 编成 WASM 的 `cetz-core`（`cetz-core/src/lib.rs:157-244`） | 编译期 Rust，没有解释器要喂（`06-reference-and-open.md` 的「3D 与重活」） |
 
 三边的代码量，口径是非空行（空行不计，注释算），只数三家的源文件，手册、测试与工具不计。这里的数据于
@@ -158,7 +158,7 @@
 
 TikZ 那 12.98 万里，`graphdrawing` 占 3.34 万，库占 3.14 万，`frontendlayer` 占 2.23 万；
 TikZ 本体 `frontendlayer/tikz/tikz.code.tex` 是 5049 行。CeTZ 的 Typst 侧 10141 行里，
-`draw/` 与 `lib/` 占大半；Rust 侧只做四类计算。这里 31,621 行里，`src/compile/` 11,746 行
+`draw/` 与 `lib/` 占大半；Rust 侧只做四类计算。当时统计的 31,621 行里，`src/compile/` 11,746 行
 （`mod.rs` 1396 行）、`src/parse.rs` 约 3000 行、`src/ir.rs` 1886 行；测试另有 81 个文件、1390 条
 `#[test]`（`src/` 里的测试不计在内）。
 

@@ -3,9 +3,9 @@
 本文说明 `.hxs` 输入如何经过变量展开、语句解析与算式求值，供维护解析器时查阅。
 语法和语义的规范以 [`HELIXLANG.md`](HELIXLANG.md) 为准；这里描述当前实现，不另立一套规则。
 
-解析器是 `src/parse.rs` 的 `parse_subset`，用 Chumsky 文法把展开后的源码读成
-`src/ast.rs` 里的 `Stmt`。算式语法由 `src/calc_syntax.rs` 检查，求值与变量查找仍在
-`src/calc.rs`；变量替换与 `each` 展开在 `src/vars.rs`，发生在解析器之前。
+解析器是 `src/syntax/parse/mod.rs` 的 `parse_subset`，用 Chumsky 文法把展开后的源码读成
+`src/syntax/ast.rs` 里的 `Stmt`。算式语法由 `src/syntax/calc_syntax.rs` 检查，求值与变量查找仍在
+`src/syntax/calc.rs`；变量替换与 `each` 展开在 `src/syntax/vars/mod.rs`，发生在解析器之前。
 
 ## 输入经过的阶段
 
@@ -98,6 +98,6 @@ coord-op    := across | down | advance-step | non-advance-step | interpolation
 
 生产入口 `compile` 只走 `parse`，没有第二套解析器。`tests/parse.rs` 在
 `figures/`、教程、skill 模板、主题页代码块和 `HELIXLANG.md` 的 `hxs` 示例上检查展开后的源码
-能被解析并编译，并覆盖诊断列映射、重复键首项规则与错误恢复位置。`src/parse.rs` 的单元
-测试覆盖各语句分支、坐标链、键值边界与恢复行为；`src/calc_syntax.rs` 与 `tests/calc.rs` 覆盖
+能被解析并编译，并覆盖诊断列映射、重复键首项规则与错误恢复位置。`src/syntax/parse/tests.rs` 的单元
+测试覆盖各语句分支、坐标链、键值边界与恢复行为；`src/syntax/calc_syntax.rs` 与 `tests/calc.rs` 覆盖
 算式语法。

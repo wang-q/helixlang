@@ -3,7 +3,7 @@
 `tools/svg2pdf.py` 把 `hxs` 写出的 SVG 交给浏览器印成一页，`--engine krilla` 换 `tools/svg-pdf`；
 两条都读 SVG，分别由浏览器与 krilla 排版写出。`helixplay` 的
 `docs/SPLIT.md` 要的是另一条：`hxs` 直接读 IR 写 PDF，字仍是字，书里能选中、能搜索（S4）。
-这页记录这条路的设计与当前实现，代码在 `src/pdf.rs`。语法与语义以
+这页记录这条路的设计与当前实现，代码在 `src/render/pdf/`。语法与语义以
 [`HELIXLANG.md`](../HELIXLANG.md) 为准；本页只解释 PDF 写出端的实现选择。
 
 ## 依赖
@@ -15,7 +15,7 @@
 - `pdf-writer` 的依赖树只有少量基础包；`subsetter` 关掉 `variable-fonts` 后只增加
   `rustc-hash`。`krilla` 还会带入 `skrifa`、`rustybuzz`、`subsetter`、`tiny-skia-path` 与图像
   编解码库，因此只给 SVG 转 PDF 的工具放在独立 crate。
-- 字宽已由 `src/font.rs` 用 `ttf-parser` 量过，这里不 shaping、不 bidi、不做字宽回退。
+- 字宽已由 `src/text/font.rs` 用 `ttf-parser` 量过，这里不 shaping、不 bidi、不做字宽回退。
   子集器只裁嵌入的那份字节，布局仍用原字体的 advance。
 - 输出字节由我们排，金样才能逐字节比。
 
@@ -27,11 +27,12 @@
 
 ## 接口
 
-`src/pdf.rs` 提供两个写出函数。
+`src/render/pdf/mod.rs` 提供三个写出函数。
 
 ```rust
 pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String>
 pub fn to_pdf_with_metadata(figure: &Figure, metadata: PdfMetadata<'_>) -> Result<Vec<u8>, String>
+pub fn to_pdf_with_alt(figure: &Figure, metadata: PdfMetadata<'_>, alt: &str) -> Result<Vec<u8>, String>
 ```
 
 标题、作者、主题属于输出文件。同一张图可以在写出时指定不同的文档信息，IR 保持不变。
@@ -90,7 +91,7 @@ Resources 只写用得上的：`/Font`（每个用到的 face 与 cut 一份）�
 衬线四种仍是 crate 内置：正 `NotoSerifSC-ascii.ttf`，粗 `NotoSerifSC-ascii-bold.ttf`，
 斜 `Tinos-ascii-italic.ttf`，粗斜 `Tinos-ascii-bold-italic.ttf`。
 
-Mono 四种不嵌字体，用 PDF 的 base-14 `Courier`。`src/font.rs` 中 `Face::MONO_ADVANCE = 0.600`
+Mono 四种不嵌字体，用 PDF 的 base-14 `Courier`。`src/text/font.rs` 中 `Face::MONO_ADVANCE = 0.600`
 与 Courier 的 600/1000 相同，换过去宽度不变。
 
 嵌入的三件事：
@@ -115,7 +116,7 @@ OpenType 容器，里面是要嵌的 `CFF ` 表；写出端从表目录里取出
 报错。它们仍可能通过 `Font::from_bytes` 并用于量字或 SVG。该构造函数仍只取 TTC 的 index 0，
 其他 face 不选。
 
-`src/font.rs` 已有 `pub(crate) bytes()` 与 `face()`：前者给子集器，后者取轮廓表、`FontBBox`
+`src/text/font.rs` 已有 `pub(crate) bytes()` 与 `face()`：前者给子集器，后者取轮廓表、`FontBBox`
 与字宽。
 
 画字：
@@ -125,17 +126,17 @@ BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
 ```
 
 - 锚点：`Anchor::West` 的 `x` 就是 `pos.x`，`Center` 减半个宽，`East` 减整个宽
-  （`src/svg.rs` 的 `span()`）。
+  （`src/render/svg/mod.rs` 的 `span()`）。
 - 颜色用 `rg` 加 `ExtGState` 的 `/ca`；`Text.color` 与 `Rgba.a` 都走这条。
-- 旋转绕文字盒子中心，与 `src/svg.rs` 的文字 `rotate=` 分支同一个轴。`Tm` 写成
+- 旋转绕文字盒子中心，与 `src/render/svg/mod.rs` 的文字 `rotate=` 分支同一个轴。`Tm` 写成
   `T(轴) R(θ) T(-轴) T(x, y)`，
   θ 用 IR 的 `rotate`，PDF 与 IR 同向，不取负。
 - `text_length`：PDF 没有 `textLength`，用 `Tc` 补差。`Tc` 对每个字都加一次，摊的是字与字之间的
   空档，所以写 `(目标宽 - 自然宽) / (字数 - 1)`，与 SVG `lengthAdjust="spacing"` 的除数相同；单字
   没有空档，忽略。写完 `Tj` 把 `Tc` 归零。图里排版给出的 `text_length` 就是自然宽，这一项通常是 0；
   它管的是外部 IR 把 `text_length` 设成别的数。多个字符调整字距后，锚点定位与旋转中心都按目标宽度计算。
-- 空文字不收集字体；`size <= 0` 的文字与公式也不画、不收集字体或检查缺字（`src/svg.rs` 与
-  `src/pdf.rs` 的写出分支）。
+- 空文字不收集字体；`size <= 0` 的文字与公式也不画、不收集字体或检查缺字（`src/render/svg/mod.rs` 与
+  `src/render/pdf/text.rs` 的写出分支）。
 - 公式字形的 `size <= 0` 时，PDF 绘制与字体收集都会跳过该字形；收集条件与 `Ctx::math` 的绘制
   条件相同。公式其余部件仍照常写出。
 
@@ -147,7 +148,7 @@ BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
 
 每条路径先过 `geom::resolve(item)`：`Seg::Line` 写 `l`，`Seg::Cubic` 写 `c`，`Seg::Arc` 用
 `geom::arc_cubics(center, r, from, sweep)` 折成 `c`，`closed` 写 `h`。圆、椭圆、圆角矩形与扇形
-都在这条路上，`pdf.rs` 不另写几何。
+都在这条路上，`src/render/pdf/path.rs` 不另写几何。
 
 - `Solid`：`rg` 或 `RG`；alpha 写 `ExtGState` 的 `/ca`、`/CA`。
 - `Shade`：轴向着色（Type 2），轴由 box 与 `angle` 定，函数 Type 2（`C0`、`C1`、`N=1`、`/Domain [0 1]`）。
@@ -170,14 +171,14 @@ BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
 - `Clip`：`q`、区域路径 `W n`、子项、`Q`。区域是任意 `Item`，按 `Item::Clip` 的顺序递归。
 - 其余：`d` 写虚线（数组与 `dashphase`），`J`/`j`/`M` 写端头、折角与 miter，`w` 写线宽，
   `fillrule` 决定 `f` 还是 `f*`。`double` 画两遍：先宽 `2*width + core` 的 border 色，再宽
-  `core` 的 `double` 色（`src/svg.rs` 的 `put()`）。
+  `core` 的 `double` 色（`src/render/svg/mod.rs` 的 `put()`）。
 - `Style.fading` 是整项外面的遮罩：先 `q`，给这一项戴上 mask，再画，最后 `Q`。刷子（描边与
   箭头）也在里面，才与 `svg` 的 `write_item` 同口径。填充自己带坡（`Fade`、或两端 alpha 不同
   的渐变）时，这一项先画进一张隔离的组：组里戴填充的坡，页面上给组戴 `fading=`，两层透明度
   相乘，见「蒙版」。
 - `Item::Math` 的 `parts` 是路径，照 `PathCmd` 画。
 
-箭头不在 IR 里。`src/svg.rs` 的 `arrows()` 用 `geom::arrow_ends`、`tips::shortening`、
+箭头不在 IR 里。`src/render/svg/mod.rs` 的 `arrows()` 用 `geom::arrow_ends`、`tips::shortening`、
 `tips::seats`、`tips::placed` 取轮廓，PDF 走同一条路：实心头填充，空心头按 `tips::pen` 的
 宽度描边。
 
@@ -197,7 +198,7 @@ form 的 `BBox` 与 form 里的坐标都写 IR 的逻辑像素。`gs` 是在页�
   `cm` 用 box 的宽高，把单位圆拉成椭圆。
 - 渐变端点 alpha：Shade 复制颜色渐变的轴（`reach = 0.5*(|sin|+|cos|)`），Radial 复制同一
   条单位圆 `cm`。两端的 alpha 差小于 1e-6 就不做 mask，只写 `/ca`。
-- `Style.fading`：框取 `item_bounds(item, 图自身的字体)`，与 `src/svg.rs` 的 `masked` 同一
+- `Style.fading`：框取 `item_bounds(item, 图自身的字体)`，与 `src/render/svg/mod.rs` 的 `masked` 同一
   组坡：`side` 沿角度线性；`circle` 到 `solid` 保持 1，再落到 0；`ring` 在 `solid` 处为 0，
   中点 `mid=(solid+1)/2` 处为 1，到 1 又回 0。mask 区域在墨迹框外放
   `m = max(0.5*max(w,h), 2)`。
@@ -249,8 +250,8 @@ SMask。两张坡的灰度相乘，与 SVG 里 `<g mask>` 套一个自带 alpha 
 
 ## 已经落地的
 
-1. `Cargo.toml` 加 `pdf-writer = "0.15"`，`src/lib.rs` 加 `pub mod pdf;`。
-2. `src/pdf.rs` 写页面、坐标、路径、`Solid`、`Clip`；`tests/pdf.rs` 覆盖写出结构、字体、遮罩、图案与金样。
+1. `Cargo.toml` 加 `pdf-writer = "0.15"`，`src/lib.rs` 导出 `pdf` 模块。
+2. `src/render/pdf/` 写页面、坐标、路径、`Solid`、`Clip`；`tests/pdf.rs` 覆盖写出结构、字体、遮罩、图案与金样。
 3. 字体表、`ToUnicode`、文字与 `text_length`、缺字错误。
 4. `Shade`、`Radial`、虚线、`double`。
 5. `hxs --pdf` 与 `-o *.pdf`；金样 `tests/golden/pdf/minimal.pdf`、`shades.pdf` 与 `patterns.pdf`。

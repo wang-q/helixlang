@@ -881,7 +881,7 @@ line (0, 0) (100, 0) arrow="-{Stealth[length=8, open]}";
 
 引号是必须的：`[` `]` `>` `<` 在这门语言里不是记号（`[` 只给 `([shift=…] 1, 1)` 与 `corner=`
 的列表用），而一段样式写的正是这些字符。左边的引号一开，那一整段就交给另一个读者
-（`src/tips.rs`），键的语法在那里不再管用。样式里的数一律是像素，与别处同一个数；TikZ 的
+（`src/path/tips.rs`），键的语法在那里不再管用。样式里的数一律是像素，与别处同一个数；TikZ 的
 `5mm` / `10pt` 要先换成像素（1pt = 2.11，1mm = 6，见 §2.1），换算是调用方的事。
 
 十八种尖：`to`（`>`，两支弧线合成的一支倒钩，TikZ 的默认箭头）、`Stealth`、`Latex`、`Triangle`、
@@ -2762,12 +2762,12 @@ PDF 写出端消费首次排版的 `parts`，使用每个部件自己的颜色�
 
 ### 3.1 路径层：统一解释路径几何
 
-`geom.rs` 把“一条路径”解析成一份与后端无关的几何：`Item` 仍是唯一的数据，
+`src/geometry/geom/mod.rs` 把“一条路径”解析成一份与后端无关的几何：`Item` 仍是唯一的数据，
 `Path` 只是从它派生的视图。SVG、PDF 写出端与不在这个 crate 里的渲染端都从这一层取点、切线与
 长度，不再各自解释弧与曲线。各写出步骤按需从 `Item` 派生几何；这份视图不另存进 IR，
 也不看样式与字体。修改 `geom` 仍可能改变曲线、箭头等输出，需要核对相应金样。
 
-这层是被两处不一致逼出来的（现已修）：`svg.rs` 的 `curve` 曾按弦 `p0 → p3` 定箭头，而 `primer`
+这层是被两处不一致逼出来的（现已修）：`src/render/svg/mod.rs` 的 `curve` 曾按弦 `p0 → p3` 定箭头，而 `primer`
 的 `bend` 在端点与真切线差 **40.6°**；`arc` 曾在 SVG 里干脆没有箭头，渲染端却有。渲染端的 `heads`
 曾按采样折线的最后一段推方向，与切线的实测差 **2.44°（曲线）/ ≤ 2°（弧）**。把弧提前转成
 Bézier 只写在某一个消费方里，就有了第三种几何，所以 `Seg` 留着弧，怎么画是消费方的事。
@@ -2809,7 +2809,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 | `circle` | 一个 `Arc`，起于 `(cx + r, cy)`，`from = 0, sweep = 360`，`closed = true`——这里的 `closed` 是“没有端点、不给箭头”，不是“还要补一条边”（末点已在起点上；写成 `false` 会让一支圆拿到两支叠在一起的箭头） |
 | `point` / `text` / `math` | `None`——位置归字体表与排版引擎，`Path` 只管笔画 |
 
-`tree` 在 `compile/shapes.rs` 里已经展开成 `line`，`geom` 不知道它。
+`tree` 在 `src/compile/emit/tree.rs` 里已经展开成 `line`，`geom` 不知道它。
 
 **起点就是 `t = 0`**，矩形与圆的起点因此是 `resolve` 的一部分，不是实现细节：改一个起点
 等于改掉所有把标签挂在半途的图。矩形的起点依 `r` 而变
@@ -2865,7 +2865,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 合成一支。画不画由 `Style::tips` 说（`heads_drawn(len)`）：`proper` 要长度不为零，`never` 一律
 不画，压缩与写出端都先问它，问过之后再谈裁多长。
 头形不归这一层：`Ends` 只给 tip 与切向，画哪支形、多长多宽是 `Style::heads` 的事，由
-`tips.rs` 读样式、`svg.rs` 照 `tips::outline` 摆（§10.2）。`geom::head_len(width) = 6 + 2·width`
+`src/path/tips.rs` 读样式、`src/render/svg/mod.rs` 照 `tips::outline` 摆（§10.2）。`geom::head_len(width) = 6 + 2·width`
 与 `geom::ARROW_HEAD_HALF = 0.42` 还在，但现在是**默认那一支**（`Tip::head`：轮廓走
 `TipKind::Triangle` 那一段，比例是它自己的）的两个数，不再是"箭头的尺寸"。
 **尖与描边各是一份墨**：没有 `stroke` 的路径照样画尖，只是没有线；尖的颜色取描边色，
@@ -2878,7 +2878,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 避开浮点下溢。长度非零的曲线最多只有一端落到这里——两端都失效要求 `c1 == p0 == c2 == p3`，
 那就是零长。
 
-箭头的端点与显示条件都在 `compile/` 中、**解出样式之后**检查（判在 `compile/style.rs` 的
+箭头的端点与显示条件都在 `compile/` 中、**解出样式之后**检查（判在 `src/compile/style/mod.rs` 的
 `no_ends`；`arrow` 可以从 `style=` 继承，只查这一句的键会漏）：
 
 - **形状没有端点**：`rect` / `circle` / `wedge` / `tree` / `point` / `text` / `math` 与
@@ -2907,7 +2907,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
   `rect`/`circle` 的填充与描边按 §10.3；`wedge` 的两条弧走同一个 `span`，`to < from` 时不反向
   画大弧。`arc` 的负差统一按 `sweep` 采样，不与 SVG 的 `large-arc` 各算各的。采样步长、三角形
   怎么拼是消费方的事，IR 不规定。
-- **PDF**（`src/pdf.rs`）：与 SVG 读同一份 IR，页面就是图的包围盒。一逻辑像素是 1/60 cm，
+- **PDF**（`src/render/pdf/mod.rs`）：与 SVG 读同一份 IR，页面就是图的包围盒。一逻辑像素是 1/60 cm，
   换成点乘 `72 / 2.54 / 60`；纵坐标不取负，PDF 与 IR 都是 y 向上。弧、曲线、虚线、箭头都从
   `geom` 与 `tips` 取，不再另写一份几何。字体按本页用到的字形裁成子集嵌入，字形按子集里的 ID
   命名并附 `ToUnicode`；不同字符共用字形时，保留各自的字符映射，并用 `ActualText` 保存有歧义段的原文，
@@ -3193,7 +3193,7 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 
 渲染端不在这个 crate 里：本仓提供 IR，以及 SVG、HTML 与 PDF 写出端，任何吃 `Item` 的渲染器都按 §5 接。
 
-代码位置：单文件模块在 `src/{ast,calc,calc_syntax,vars,ir,geom,math,palette,font,newick,tree,svg,pdf,runs,shape,table,tips,units}.rs`，
+源码目录与公开模块的对应关系见 `docs/DESIGN.md`「源码的分工」。
 编译器在 `src/compile/`，命令行在 `src/bin/hxs.rs`。`parse` 只认词法与语法并把源码读成 AST，`compile` 只认 AST 与样式，
 `ir` 不含逻辑，`geom` 只解析路径几何（§3.1，SVG、PDF 与消费方都读它），`svg` 与 `pdf` 是 IR 的两个出口。
 `math` 是唯一知道排版引擎的模块；`runs` 解析富文本段，`shape` 提供形状与锚点，`table` 读 TSV，
@@ -3202,7 +3202,7 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 
 解析流程与语法上下文的实现说明在仓库的 `docs/GRAMMAR.md`；语法和语义仍以本文为准。
 
-PDF 写出端在 `src/pdf.rs`：页面、坐标、路径、字体、文字、渐变、蒙版、裁剪与箭头都在这里；它不读
+PDF 写出端在 `src/render/pdf/mod.rs`：页面、坐标、路径、字体、文字、渐变、蒙版、裁剪与箭头都在这里；它不读
 SVG，也不经过浏览器。`tools/svg2pdf.py` 仍在，给只有 SVG 的输入用。
 
 ## 9. 还没定的
@@ -3223,14 +3223,14 @@ SVG，也不经过浏览器。`tools/svg2pdf.py` 仍在，给只有 SVG 的输�
 
 ## 10. 弧与箭头：规则与结构
 
-这一节放已经定下的几条。10.1、10.3 是规则，都已在代码里（`compile/coords.rs` 的 `arc_span` 与
+这一节放已经定下的几条。10.1、10.3 是规则，都已在代码里（`src/compile/resolve/coords.rs` 的 `arc_span` 与
 `fill`+`arrow` 那一对、SVG 写出端对 `arc` 的弦闭），留着防反复——改口径之前先读这里为什么这么
 定。10.2 不是规则而是**结构**：箭头那一摞数放在哪、形画在哪，改它之前先看清三处怎么分工。
 当初的核对记录在 `docs/design/12-pgf-check.md`（PGF 3.1.12 的行号与结论）。
 
 ### 10.1 跨度：不足一圈（`arc` / `wedge`）
 
-- **检查**：`compile/coords.rs` 的 `arc_span`（`arc`）与 `compile/shapes.rs` 的 `emit_wedge`
+- **检查**：`src/compile/resolve/coords.rs` 的 `arc_span`（`arc`）与 `src/compile/emit/lines.rs` 的 `emit_wedge`
   （`wedge`）对 `to − from` 要求 `−360 < to − from < 360`。
   两种越界分开报，不合成一句（`0→450` 用不上"整圈"那句）：正好一圈（`|to − from| == 360`）
   报 "Use `circle` for a full turn, or split it into two 180° `arc` statements"；超出一圈（`|to − from| > 360`）报 "A single `arc` draws less than a full turn; split it into several"。`wedge` 的超出一圈报 "A single `wedge` draws less than a full turn; split it into several"；
@@ -3258,9 +3258,9 @@ SVG，也不经过浏览器。`tools/svg2pdf.py` 仍在，给只有 SVG 的输�
 - 一个尖（`ir::Tip`）记的是**一支形与它的尺寸**：哪一种（`TipKind`）、沿轴多长、横向多宽、
   后沿收进多少、自己那一笔多粗、填什么、倒不倒、只画半边还是要整个、歪多少。全是数，所以
   `Style` 仍是 `Copy`，一条路径的样式不带着一摞字符串走。
-- 十八支形在 `src/tips.rs` 里各有自己的一段，画在尖自己的坐标系里：尖在原点，线沿 `−x` 退。
+- 十八支形在 `src/path/tips.rs` 里各有自己的一段，画在尖自己的坐标系里：尖在原点，线沿 `−x` 退。
   另外十六支是一段轮廓，两支画出来的箭头是两段三次加一笔（§2.3「两支画出来的箭头」）。
-  `svg.rs` 只把这套坐标放到端点上去（`x` 沿 `dir`、`y` 沿它的左手），两个出口因此共用一份
+  `src/render/svg/mod.rs` 只把这套坐标放到端点上去（`x` 沿 `dir`、`y` 沿它的左手），两个出口因此共用一份
   几何，`y` 的翻转仍只有一处。五支链尾的尺寸取自线宽，身后那一截尾另算（`tips::footprint`），
   因为摆放要按整支、`length=` 只指主体。`Implies` 的尺寸取自两次描边的宽度，`Tip::tipend`
   记着 TikZ 的尖端离写下的端点多远；轮廓仍按这一点摆放，交点落在端点之前 `.5b`。
@@ -3268,7 +3268,7 @@ SVG，也不经过浏览器。`tools/svg2pdf.py` 仍在，给只有 SVG 的输�
   `TipKind::Triangle` 那一段，比例是这门语言自己的（`6 + 2w` 长、`0.84` 倍宽，顶角 45.6°），
   与命名的 `Triangle` 不是一回事。它们留在 `geom` 的理由没变：那是"默认的箭头长什么样"，不是
   某个出口的事。
-- 每支画得出墨的尖都把路径裁短（`compile/decorate.rs` 的 `shortened`）：按自己那一段退
+- 每支画得出墨的尖都把路径裁短（`src/compile/path/decorate.rs` 的 `shortened`）：按自己那一段退
   （`Tip::shorten`），点的位置也按它自己的墨另算（`Tip::lead`）。实心的尖退到轮廓刚好包住线宽
   的那一处，链尾退得更深，见 §2.3「箭头样式」。
 - 裁法不在 `Tip` 里，在 `ir::Heads` 的两个 `bool` 上：那是**这一端**的一个事实（写没写
@@ -3276,18 +3276,18 @@ SVG，也不经过浏览器。`tools/svg2pdf.py` 仍在，给只有 SVG 的输�
   `quick` 读成 `flex` 时一并清掉它。
 - 填什么也在 `Tip` 里（`ir::TipFill`）：不写 `fill=` 用笔色，`open` 不填，`fill=pgffillcolor`
   用这条路径自己的填充色。第三种要到写出那一遍才知道，所以 IR 只记"跟路径走"。
-- `arrow=` 的引用样式由 `src/tips.rs` 读，TikZ 的语法原样；一个端最多四个尖。
+- `arrow=` 的引用样式由 `src/path/tips.rs` 读，TikZ 的语法原样；一个端最多四个尖。
 
 **为什么**：尺寸有三个来源（一个数、线宽的几倍、长度的几分之几），乘出来的顺序还有讲究
 （`width'` 看**最后**的 `length`），再加缩放、翻转、半支、歪斜——这些都不是"画一条线"的事，
-是一支形自己的参数。放在 `geom` 里会让那份"后端无关的几何"变成箭头的参数表；放在 `svg.rs`
-里则第二个出口要重写一遍。于是拆开：形在 `tips.rs`，数在 `ir::Tip`，落笔在出口。
+是一支形自己的参数。放在 `geom` 里会让那份"后端无关的几何"变成箭头的参数表；放在 `src/render/svg/mod.rs`
+里则第二个出口要重写一遍。于是拆开：形在 `src/path/tips.rs`，数在 `ir::Tip`，落笔在出口。
 
 ### 10.3 填充：`arc` 弦闭，扇形归 `wedge`
 
 - **收口**：`arc` 带 `fill` 时，边界是弧加两端点之间那条直线——SVG 对没有 `Z` 的 `d` 的隐式
   闭合，也是 PGF 填一条弧的做法（`\draw[fill] … arc` 的填充边就是弦，没有经过圆心）。
-- **弦不进描边**：`svg.rs` 的 `d` 没有 `Z`，消费方描边时按 `Path.closed = false`；
+- **弦不进描边**：`src/render/svg/mod.rs` 的 `d` 没有 `Z`，消费方描边时按 `Path.closed = false`；
   `arc fill=… stroke=…` 画出来是"填满的弓形 + 弧上一道线"。
 - **冲突**：`fill` 与启用箭头同写在编译期报错——填充把两端用弦收口，形状就没有端点了，而
   箭头要有端点（与 §3.1"闭合的形状不能挂箭头"同一条）。

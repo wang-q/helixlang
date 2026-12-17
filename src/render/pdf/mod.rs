@@ -1,0 +1,469 @@
+//! Writing a [`Figure`] as a PDF file.
+//!
+//! The IR is in logical pixels with y up; PDF is in points with y up. One
+//! point is a seventy-second of an inch and an inch is 2.54 cm, so a pixel —
+//! one sixtieth of a centimetre — is `72 / (2.54 * 60)` points. The content
+//! stream starts with one `cm` that scales the whole IR onto the page and moves
+//! its own box's corner to the page's, so paths, widths and font sizes are
+//! written in IR units, not converted one by one.
+//!
+//! Fonts are subset to the glyphs the page uses: a Type 0 font with
+//! `/Identity-H`, a CID font, a descriptor and the file itself. TrueType
+//! outlines go in a CIDFontType2 with `/CIDToGIDMap /Identity`; CFF outlines go
+//! in a CIDFontType0 whose `/FontFile3` is the bare `CFF ` table. The subsetter
+//! renumbers the glyphs from one, so a CID is the new glyph ID either way. A
+//! `/ToUnicode` map turns those IDs back into characters, which is what lets a
+//! reader select and search text. The monospaced face carries no file: Courier
+//! is one of the fourteen fonts every reader has, and its advance is 600/1000,
+//! the same as [`Face::Mono`].
+//!
+//! A font that has no glyph for a character is an error here, not a guess.
+//! The SVG writer can let a viewer substitute a face; a PDF carries the face
+//! with it, so a missing glyph would be drawn as nothing.
+
+mod font;
+mod paint;
+mod path;
+mod text;
+mod validate;
+use crate::font::{Cut, Face};
+use crate::geom;
+use crate::geom::Seg;
+use crate::ir::{Anchor, Figure, FillRule, Item, P, Rgba, Style};
+use font::Fonts;
+use pdf_writer::Finish;
+use pdf_writer::{Content, Name, Pdf, Rect, Ref, TextStr};
+use validate::pdf_values_are_finite;
+
+/// Points per logical pixel: `72 / (2.54 * 60)`.
+const PT: f32 = 72.0 / 2.54 / 60.0;
+
+/// Optional fields of the PDF document information dictionary.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PdfMetadata<'a> {
+    pub title: Option<&'a str>,
+    pub author: Option<&'a str>,
+    pub subject: Option<&'a str>,
+}
+
+/// Writes one picture as a PDF.
+///
+/// The page is exactly the picture's box, and every item is drawn on it in the
+/// order it appears in the IR.
+/// Returns an error for non-finite values, nonpositive page dimensions, missing
+/// glyphs or unsupported font outlines, among other PDF writing failures.
+pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String> {
+    to_pdf_with_metadata(figure, PdfMetadata::default())
+}
+
+/// Like [`to_pdf`], with only the supplied document information fields.
+pub fn to_pdf_with_metadata(
+    figure: &Figure,
+    metadata: PdfMetadata<'_>,
+) -> Result<Vec<u8>, String> {
+    write_pdf(figure, metadata, None)
+}
+
+/// Tag the entire page as one figure with its alternative description.
+pub fn to_pdf_with_alt(
+    figure: &Figure,
+    metadata: PdfMetadata<'_>,
+    alt: &str,
+) -> Result<Vec<u8>, String> {
+    if alt.trim().is_empty() {
+        return Err("PDF alternative text must not be empty".into());
+    }
+    write_pdf(figure, metadata, Some(alt))
+}
+
+fn write_pdf(
+    figure: &Figure,
+    metadata: PdfMetadata<'_>,
+    alt: Option<&str>,
+) -> Result<Vec<u8>, String> {
+    if !figure.bounds.min.is_finite()
+        || !figure.bounds.max.is_finite()
+        || figure.items.iter().any(|item| !pdf_values_are_finite(item))
+    {
+        return Err(
+            "PDF writer: an item or the bounding box contains a non-finite number"
+                .to_string(),
+        );
+    }
+    let (width, height) = figure.size();
+    if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
+        return Err("PDF writer: figure width and height must be positive".to_string());
+    }
+    let page_width = width * PT;
+    let page_height = height * PT;
+
+    let mut pdf = Pdf::new();
+    let mut refs = Refs::default();
+    let catalog = refs.alloc();
+    let pages = refs.alloc();
+    let page = refs.alloc();
+    let contents = refs.alloc();
+
+    let mut fonts = Fonts::new(&figure.font);
+    for item in &figure.items {
+        fonts.collect(item)?;
+    }
+    fonts.write(&mut pdf, &mut refs)?;
+
+    let mut resources = Resources {
+        fonts: fonts
+            .entries
+            .iter()
+            .map(|entry| (entry.name.clone(), entry.reference))
+            .collect(),
+        ..Resources::default()
+    };
+    let mut content = Content::new();
+    if alt.is_some() {
+        content
+            .begin_marked_content_with_properties(Name(b"Figure"))
+            .properties()
+            .pair(Name(b"MCID"), 0);
+    }
+    let content_matrix = [
+        PT,
+        0.0,
+        0.0,
+        PT,
+        -figure.bounds.min.x * PT,
+        -figure.bounds.min.y * PT,
+    ];
+    content.save_state();
+    content.transform(content_matrix);
+    let mut ctx = Ctx {
+        content: &mut content,
+        pdf: &mut pdf,
+        refs: &mut refs,
+        fonts: &fonts,
+        resources: &mut resources,
+        mask: None,
+        matrix: content_matrix,
+        current: Some(GState {
+            fill: 1.0,
+            stroke: 1.0,
+            mask: None,
+        }),
+    };
+    for item in &figure.items {
+        ctx.item(item)?;
+    }
+    content.restore_state();
+    if alt.is_some() {
+        content.end_marked_content();
+    }
+    let stream = content.finish();
+    pdf.stream(contents, &stream).finish();
+
+    let mut page_dict = pdf.page(page);
+    page_dict.media_box(Rect::new(0.0, 0.0, page_width, page_height));
+    page_dict.parent(pages);
+    page_dict.contents(contents);
+    {
+        let mut page_resources = page_dict.resources();
+        {
+            let mut names = page_resources.fonts();
+            for (name, reference) in &resources.fonts {
+                names.pair(Name(name.as_bytes()), *reference);
+            }
+        }
+        if !resources.shadings.is_empty() {
+            let mut names = page_resources.shadings();
+            for (name, reference) in &resources.shadings {
+                names.pair(Name(name.as_bytes()), *reference);
+            }
+        }
+        if !resources.states.is_empty() {
+            let mut names = page_resources.ext_g_states();
+            for (name, reference) in &resources.states {
+                names.pair(Name(name.as_bytes()), *reference);
+            }
+        }
+        if !resources.patterns.is_empty() {
+            let mut names = page_resources.patterns();
+            for (name, reference) in &resources.patterns {
+                names.pair(Name(name.as_bytes()), *reference);
+            }
+        }
+        if !resources.xobjects.is_empty() {
+            let mut names = page_resources.x_objects();
+            for (name, reference) in &resources.xobjects {
+                names.pair(Name(name.as_bytes()), *reference);
+            }
+        }
+    }
+    if alt.is_some() {
+        page_dict.struct_parents(0);
+    }
+    page_dict.finish();
+
+    pdf.pages(pages).kids([page]).count(1);
+    let mut catalog_dict = pdf.catalog(catalog);
+    catalog_dict.pages(pages);
+    if let Some(alt) = alt {
+        let root = refs.alloc();
+        let element = refs.alloc();
+        catalog_dict.mark_info().marked(true);
+        catalog_dict.pair(Name(b"StructTreeRoot"), root);
+        catalog_dict.finish();
+        let mut tree = pdf.indirect(root).dict();
+        tree.pair(Name(b"Type"), Name(b"StructTreeRoot"))
+            .pair(Name(b"K"), element);
+        {
+            let mut parent = tree.insert(Name(b"ParentTree")).dict();
+            let mut nums = parent.insert(Name(b"Nums")).array();
+            nums.item(0);
+            nums.push().array().item(element);
+        }
+        tree.finish();
+        pdf.indirect(element)
+            .dict()
+            .pair(Name(b"Type"), Name(b"StructElem"))
+            .pair(Name(b"S"), Name(b"Figure"))
+            .pair(Name(b"P"), root)
+            .pair(Name(b"Pg"), page)
+            .pair(Name(b"K"), 0)
+            .pair(Name(b"Alt"), TextStr(alt));
+    } else {
+        catalog_dict.finish();
+    }
+    if metadata != PdfMetadata::default() {
+        let mut info = pdf.document_info(refs.alloc());
+        if let Some(title) = metadata.title {
+            info.title(TextStr(title));
+        }
+        if let Some(author) = metadata.author {
+            info.author(TextStr(author));
+        }
+        if let Some(subject) = metadata.subject {
+            info.subject(TextStr(subject));
+        }
+    }
+    Ok(pdf.finish())
+}
+
+#[derive(Default)]
+struct Refs {
+    next: i32,
+}
+
+impl Refs {
+    fn alloc(&mut self) -> Ref {
+        let reference = Ref::new(self.next + 1);
+        self.next += 1;
+        reference
+    }
+}
+
+#[derive(Default)]
+struct Resources {
+    fonts: Vec<(String, Ref)>,
+    shadings: Vec<(String, Ref)>,
+    states: Vec<(String, Ref)>,
+    patterns: Vec<(String, Ref)>,
+    xobjects: Vec<(String, Ref)>,
+}
+
+/// One run of text, with the fields the operator writer needs.
+struct TextRun<'a> {
+    pos: P,
+    anchor: Anchor,
+    text: &'a str,
+    size: f32,
+    colour: Rgba,
+    face: Face,
+    cut: Cut,
+    rotate: f32,
+    text_length: Option<f32>,
+}
+
+/// One alpha state already written into the content stream.
+#[derive(Clone, Copy, PartialEq)]
+struct GState {
+    fill: f32,
+    stroke: f32,
+    mask: Option<Ref>,
+}
+
+/// Drawing boundaries alongside the flattened geometry used for metrics.
+struct PaintPath<'a> {
+    geometry: &'a geom::Path,
+    subpaths: Option<&'a [crate::ir::Subpath]>,
+}
+
+/// What one painted item needs to know while its operators are written.
+struct Ctx<'a> {
+    content: &'a mut Content,
+    pdf: &'a mut Pdf,
+    refs: &'a mut Refs,
+    fonts: &'a Fonts,
+    resources: &'a mut Resources,
+    /// The soft mask the item being drawn wears, if any.
+    mask: Option<Ref>,
+    /// The `cm` that maps IR onto the page; a tiling pattern maps its own space
+    /// the same way.
+    matrix: [f32; 6],
+    /// The alpha state the content stream is in; `None` after a `Q`, where the
+    /// writer has to write the state again before it can trust it.
+    current: Option<GState>,
+}
+
+impl Ctx<'_> {
+    fn item(&mut self, item: &Item) -> Result<(), String> {
+        match item {
+            Item::Text {
+                pos,
+                anchor,
+                text,
+                size,
+                color,
+                face,
+                cut,
+                rotate,
+                text_length,
+            } => self.text(TextRun {
+                pos: *pos,
+                anchor: *anchor,
+                text,
+                size: *size,
+                colour: *color,
+                face: *face,
+                cut: *cut,
+                rotate: *rotate,
+                text_length: *text_length,
+            }),
+            Item::Math {
+                pos,
+                anchor,
+                size,
+                parts,
+                metrics,
+                rotate,
+                ..
+            } => {
+                if *rotate == 0.0 {
+                    return self.math(*pos, *anchor, *size, *metrics, parts);
+                }
+                let c = metrics.center(*pos, *anchor);
+                let (sin, cos) = rotate.to_radians().sin_cos();
+                let (tx, ty) = self.xy(P::new(
+                    c.x - cos * c.x + sin * c.y,
+                    c.y - sin * c.x - cos * c.y,
+                ))?;
+                self.content.save_state();
+                self.content.transform([cos, sin, -sin, cos, tx, ty]);
+                self.math(*pos, *anchor, *size, *metrics, parts)?;
+                self.content.restore_state();
+                Ok(())
+            }
+            Item::Clip { region, items } => {
+                self.content.save_state();
+                let Some(path) = geom::resolve(region) else {
+                    return Err("PDF writer: clip region must be a path".to_string());
+                };
+                let path = PaintPath {
+                    geometry: &path,
+                    subpaths: match region.as_ref() {
+                        Item::Path { subpaths, .. } if subpaths.len() > 1 => {
+                            Some(subpaths)
+                        }
+                        _ => None,
+                    },
+                };
+                self.emit_paint_path(&path)?;
+                match style_of(region).map(|style| style.fillrule) {
+                    Some(FillRule::EvenOdd) => self.content.clip_even_odd(),
+                    _ => self.content.clip_nonzero(),
+                };
+                self.content.end_path();
+                for item in items {
+                    self.item(item)?;
+                }
+                self.content.restore_state();
+                self.current = None;
+                Ok(())
+            }
+            Item::Point {
+                pos,
+                dot: true,
+                style,
+                ..
+            } => {
+                let Some(ink) = style
+                    .fill
+                    .as_ref()
+                    .map(|paint| paint.at(1.0))
+                    .or(style.stroke)
+                else {
+                    return Ok(());
+                };
+                let path = geom::Path {
+                    segs: geom::arc_cubics(*pos, 2.0, 0.0, 360.0)
+                        .into_iter()
+                        .map(|(p0, c1, c2, p3)| Seg::Cubic { p0, c1, c2, p3 })
+                        .collect(),
+                    closed: true,
+                };
+                self.alpha(ink.a, 1.0)?;
+                self.fill_colour(ink)?;
+                self.emit(&path)?;
+                self.content.fill_nonzero();
+                Ok(())
+            }
+            Item::Point { .. } => Ok(()),
+            _ => {
+                let Some(path) = geom::resolve(item) else {
+                    return Ok(());
+                };
+                let Some(style) = style_of(item) else {
+                    return Ok(());
+                };
+                self.shape(item, &path, style)
+            }
+        }
+    }
+}
+/// A box for a shading's form. A flat path has no height to give a shading, so
+/// the box is given a hair of its own to stand in.
+fn rect_of(min: P, max: P) -> Rect {
+    let (mut x0, mut y0, mut x1, mut y1) = (min.x, min.y, max.x, max.y);
+    if x1 - x0 < 0.01 {
+        x0 -= 0.005;
+        x1 += 0.005;
+    }
+    if y1 - y0 < 0.01 {
+        y0 -= 0.005;
+        y1 += 0.005;
+    }
+    Rect::new(x0, y0, x1, y1)
+}
+
+fn components(colour: Rgba) -> Result<(f32, f32, f32), String> {
+    if !colour.r.is_finite() || !colour.g.is_finite() || !colour.b.is_finite() {
+        return Err("PDF writer: color is not finite".to_string());
+    }
+    Ok((
+        colour.r.clamp(0.0, 1.0),
+        colour.g.clamp(0.0, 1.0),
+        colour.b.clamp(0.0, 1.0),
+    ))
+}
+
+fn style_of(item: &Item) -> Option<&Style> {
+    match item {
+        Item::Line { style, .. }
+        | Item::Curve { style, .. }
+        | Item::Arc { style, .. }
+        | Item::Wedge { style, .. }
+        | Item::Rect { style, .. }
+        | Item::Path { style, .. }
+        | Item::Circle { style, .. }
+        | Item::Ellipse { style, .. } => Some(style),
+        Item::Point { style, .. } => Some(style),
+        _ => None,
+    }
+}

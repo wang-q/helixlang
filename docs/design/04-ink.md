@@ -87,8 +87,8 @@ PGF 为此专门留了一个分支：既不描也不填、但 `tips` 要尖时�
 包围盒读的是同一对函数，画出来与量出来因此不会分家。轮廓按控制点取框——一条三次留在它
 控制点的凸包里面，框只大不小。半支笔也加进去：空心的尖是拿笔描出来的，墨在轮廓外半个线宽。
 
-那段摆放原来是 `svg::stack` 里的一段，搬进 `tips.rs` 是为了让两个读者都能调它（`compile/bounds.rs`
-的 `arrow_bounds` 与 `svg.rs` 的 `stack`）。搬动本身不改一个字节，金样逐字节比过。
+那段摆放原来是 `svg::stack` 里的一段，搬进 `src/path/tips.rs` 是为了让两个读者都能调它（`src/compile/layout/bounds.rs`
+的 `arrow_bounds` 与 `src/render/svg/mod.rs` 的 `stack`）。搬动本身不改一个字节，金样逐字节比过。
 
 ### 淡出：一条坡罩在这句的墨上
 
@@ -377,7 +377,7 @@ PGF 的算法四步（`tikz.code.tex:154-186`）：相位换成 `max(on − phas
 （`libraries/tikzlibraryshadows.code.tex:13-24`、`:69-81`）。四个数：放大 1.1、两个位移各
 `.3ex`、灰是黑的一半。
 
-这里照这四件事做，落点在 `compile/mod.rs` 的 `push`：路径定稿之后（`zigzag` 换过、尖裁过）
+这里照这四件事做，落点在 `src/compile/scene/mod.rs` 的 `push`：路径定稿之后（`zigzag` 换过、尖裁过）
 造一份副本，塞在它前面。副本因此跟着**路径**走：锯齿的圆投出锯齿的影子，开口的 `line`
 投出它围出来的那块面，转过的形状投出转过的轮廓。
 

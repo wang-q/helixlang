@@ -11,7 +11,7 @@
 按功能与实现各排一遍；[`11-spec-review.md`](11-spec-review.md) 是已完成的规范对代码审查台账；[`12-pgf-check.md`](12-pgf-check.md)
 收 PGF 3.1.12 的行号与结论；[`13-code-size.md`](13-code-size.md) 是代码量与 TikZ 的对比快照。
 设计两份。[`14-pdf.md`](14-pdf.md) 是 PDF 写出端读 IR 直接写的设计：`pdf-writer` 管对象，字体、
-着色、图案与遮罩自己写；写出的代码在 `src/pdf.rs`。[投影与图块](15-projection.md)记录相机参数、定义作用域与区域布尔的依赖选择。规范
+着色、图案与遮罩自己写；写出的代码在 `src/render/pdf/`。[投影与图块](15-projection.md)记录相机参数、定义作用域与区域布尔的依赖选择。规范
 以 `HELIXLANG.md` 为准，定下来的取舍与理由在 `DESIGN.md` 与这六篇里；记录都不提议改动，
 `14-pdf.md` 的「还没定」列着还没做的那几条。
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from xml.etree import ElementTree
 
-# Match only the CSS emitted by src/svg/embed.rs. Keep the original XML bytes
+# Match only the CSS emitted by src/render/svg/embed.rs. Keep the original XML bytes
 # around each payload, including escaped text and any nested math SVGs.
 RULE = re.compile(
     r"@font-face\{font-family:(HxsFont[0-9]+);font-weight:[0-9]+;"

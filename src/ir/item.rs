@@ -1,0 +1,338 @@
+//! Drawing instructions and their geometry checks.
+
+use super::{Anchor, MathBox, MathPart, MathStyle, P, Rgba, Seg, Style, Subpath};
+use crate::font::{Cut, Face};
+
+/// One drawing instruction.
+#[derive(Clone, Debug)]
+pub enum Item {
+    /// Open or closed polyline.
+    Line {
+        /// Vertices in order.
+        pts: Vec<P>,
+        /// Whether the last point joins the first.
+        closed: bool,
+        /// Stroke and fill.
+        style: Style,
+    },
+    /// Cubic Bézier from `p0` to `p3`.
+    Curve {
+        /// Start point.
+        p0: P,
+        /// First control point.
+        c1: P,
+        /// Second control point.
+        c2: P,
+        /// End point.
+        p3: P,
+        /// Stroke and fill.
+        style: Style,
+    },
+    /// Circular arc, from `from` to `to`, turning the way the sign of
+    /// `to - from` says: counter-clockwise when it is positive.
+    Arc {
+        /// Centre.
+        center: P,
+        /// Radius.
+        r: f32,
+        /// Start angle in degrees.
+        from: f32,
+        /// End angle in degrees, folded to `from + span` with `span` signed in
+        /// `-360..360` — an arc never turns a full circle (see the compiler's
+        /// `arc_span`), so one span describes it for every backend.
+        to: f32,
+        /// Stroke and fill.
+        style: Style,
+    },
+    /// Annular sector: the ring between two radii, one arc to the other.
+    ///
+    /// Its own item rather than a closed `Line`, because the shape is **not**
+    /// convex: a fan from one vertex fills the space between the two arcs,
+    /// which is exactly the part that must stay empty. A wheel, a donut chart
+    /// and a progress ring are all this shape.
+    Wedge {
+        /// Centre of both arcs.
+        center: P,
+        /// Inner radius.
+        inner: f32,
+        /// Outer radius.
+        outer: f32,
+        /// Start angle in degrees.
+        from: f32,
+        /// End angle in degrees, turning the way the sign of `to - from` says
+        /// (the same reading `arc` has), folded to `from + span` with `span`
+        /// signed in `-360..360`.
+        to: f32,
+        /// Stroke and fill. `fill` paints the ring, `stroke` its outline.
+        style: Style,
+    },
+    /// Axis-aligned rectangle with an optional corner radius.
+    Rect {
+        /// Lower-left corner.
+        min: P,
+        /// Upper-right corner.
+        max: P,
+        /// Corner radius, `0.0` for square corners.
+        radius: f32,
+        /// Stroke and fill.
+        style: Style,
+    },
+    /// A path built out of segments: what a rounded corner needs.
+    ///
+    /// The three simple variants stay for the shapes that are one thing —
+    /// a polyline, one cubic, one arc. This one is "several of those joined",
+    /// which is the only form a corner can be drawn in: four sides and four
+    /// arcs is not four statements, it is one stroke with eight pieces.
+    ///
+    /// More than one subpath is what `paths` asks for: TikZ's one path with a
+    /// move-to in the middle. It is the only way to fill a union of pieces
+    /// once — two fills of two touching shapes leave a second layer of ink
+    /// where they overlap.
+    Path {
+        /// The subpaths, in the order they are travelled.
+        subpaths: Vec<Subpath>,
+        /// Stroke and fill.
+        style: Style,
+    },
+    /// Circle.
+    Circle {
+        /// Centre.
+        center: P,
+        /// Radius.
+        r: f32,
+        /// Stroke and fill.
+        style: Style,
+    },
+    /// Ellipse, with its own two half axes.
+    ///
+    /// Its own variant rather than a `Circle` with two radii: a circle has one
+    /// number, and every consumer that asks for it (`meet`, the radius in a
+    /// diagnostic) would have to decide which of the two it meant.
+    Ellipse {
+        /// Centre.
+        center: P,
+        /// Half the width.
+        rx: f32,
+        /// Half the height.
+        ry: f32,
+        /// Stroke and fill.
+        style: Style,
+    },
+    /// Run of text, set on its baseline.
+    Text {
+        /// Baseline point, on the anchor edge.
+        pos: P,
+        /// Which horizontal edge `pos` refers to.
+        anchor: Anchor,
+        /// The string.
+        text: String,
+        /// Font size in logical pixels.
+        size: f32,
+        /// Colour.
+        color: Rgba,
+        /// Which face the run is set in: prose, or the monospaced one for
+        /// numbers and residues.
+        face: Face,
+        /// Which cut of that face: upright, bold, leaning, or both.
+        ///
+        /// This is what the words were *measured* in, not only what they look
+        /// like: a bold run is wider, and a viewer that draws it in a face of
+        /// its own still gets the positions the layout gave it.
+        cut: Cut,
+        /// How far the run is turned, in degrees counter-clockwise, about the
+        /// middle of its own box. `0.0` for an upright run, which is almost
+        /// every run: this is for labels that read along a radius.
+        rotate: f32,
+        /// The width this run was measured at, when another colour follows it
+        /// on the same line.
+        ///
+        /// A line of several inks is laid out by adding up measured widths, so
+        /// the position of the second colour is a claim about how wide the
+        /// first one is. A viewer whose font is not the one those numbers came
+        /// from draws the second word inside the first; SVG can be told the
+        /// width instead (`textLength`), so the number travels with the run.
+        /// `None` for a run that stands alone: its own width is nobody's move.
+        text_length: Option<f32>,
+    },
+    /// Formula set by the math engine.
+    ///
+    /// `latex` lets writers produce their native formula output; `metrics` and
+    /// `parts` are from the first layout pass, so consumers that use the parts
+    /// do not have to typeset the formula to place the box. The SVG writer asks
+    /// the engine for a fresh fragment instead.
+    Math {
+        /// Baseline point, on the anchor edge.
+        pos: P,
+        /// Which horizontal edge `pos` refers to.
+        anchor: Anchor,
+        /// Degrees counter-clockwise about the measured box center.
+        rotate: f32,
+        /// LaTeX source, handed over verbatim.
+        latex: String,
+        /// Font size in logical pixels.
+        size: f32,
+        /// Colour.
+        color: Rgba,
+        /// Display or inline.
+        style: MathStyle,
+        /// Measured box.
+        metrics: MathBox,
+        /// Drawable pieces, in the formula's own frame.
+        parts: Vec<MathPart>,
+    },
+    /// Named position. Draws nothing unless `dot` is set.
+    Point {
+        /// Location.
+        pos: P,
+        /// Name, for later references.
+        name: String,
+        /// Draw a small disc at the point.
+        dot: bool,
+        /// Stroke and fill, used only when `dot` is set.
+        style: Style,
+    },
+    /// Items shown only inside a region: a `group clip=<名字>` or a top-level
+    /// `clip (名字);`.
+    ///
+    /// Both are the same thing at two boundaries: a group's body is the rest of
+    /// that scope, and at the top of a picture the rest of the file is what the
+    /// statements below the window wrote. The region is geometry, in an item of
+    /// its own, because the five kinds a region may take — a box, a circle, an
+    /// ellipse, a polyline, a path — are already five items, and a second set of
+    /// shapes to say the same thing would be a second thing to keep in step. Its
+    /// ink is not drawn: only the outline is read, as the mask.
+    Clip {
+        /// The region. Only its geometry is used.
+        region: Box<Item>,
+        /// What is shown through it.
+        items: Vec<Item>,
+    },
+}
+
+impl Item {
+    /// Whether every geometric number in this item is finite.
+    pub(crate) fn geometry_is_finite(&self) -> bool {
+        let finite = match self {
+            Item::Line { pts, .. } => pts.iter().all(|p| p.is_finite()),
+            Item::Curve { p0, c1, c2, p3, .. } => {
+                p0.is_finite() && c1.is_finite() && c2.is_finite() && p3.is_finite()
+            }
+            Item::Arc {
+                center,
+                r,
+                from,
+                to,
+                ..
+            } => {
+                center.is_finite() && r.is_finite() && from.is_finite() && to.is_finite()
+            }
+            Item::Wedge {
+                center,
+                inner,
+                outer,
+                from,
+                to,
+                ..
+            } => {
+                center.is_finite()
+                    && inner.is_finite()
+                    && outer.is_finite()
+                    && from.is_finite()
+                    && to.is_finite()
+            }
+            Item::Rect {
+                min, max, radius, ..
+            } => min.is_finite() && max.is_finite() && radius.is_finite(),
+            Item::Path { subpaths, .. } => subpaths.iter().all(|subpath| {
+                subpath.start.is_finite()
+                    && subpath.segs.iter().all(|seg| match seg {
+                        Seg::Line(to) => to.is_finite(),
+                        Seg::Curve { c1, c2, to } => {
+                            c1.is_finite() && c2.is_finite() && to.is_finite()
+                        }
+                    })
+            }),
+            Item::Circle { center, r, .. } => center.is_finite() && r.is_finite(),
+            Item::Ellipse { center, rx, ry, .. } => {
+                center.is_finite() && rx.is_finite() && ry.is_finite()
+            }
+            Item::Text {
+                pos,
+                size,
+                rotate,
+                text_length,
+                ..
+            } => {
+                pos.is_finite()
+                    && size.is_finite()
+                    && rotate.is_finite()
+                    && text_length.is_none_or(f32::is_finite)
+            }
+            Item::Math {
+                pos,
+                rotate,
+                size,
+                metrics,
+                parts,
+                ..
+            } => {
+                pos.is_finite()
+                    && size.is_finite()
+                    && rotate.is_finite()
+                    && metrics.width.is_finite()
+                    && metrics.ascent.is_finite()
+                    && metrics.descent.is_finite()
+                    && parts.iter().all(MathPart::geometry_is_finite)
+            }
+            Item::Point { pos, .. } => pos.is_finite(),
+            Item::Clip { region, items } => {
+                region.geometry_is_finite() && items.iter().all(Item::geometry_is_finite)
+            }
+        };
+        finite && self.style().is_none_or(Style::geometry_is_finite)
+    }
+}
+
+impl Item {
+    /// A path of one subpath, which is what every statement but `paths` draws.
+    pub fn path(start: P, segs: Vec<Seg>, closed: bool, style: Style) -> Self {
+        Item::Path {
+            subpaths: vec![Subpath::new(start, segs, closed)],
+            style,
+        }
+    }
+
+    /// The style this item is drawn with, for the items that have one.
+    ///
+    /// One table, two readers: the compiler asks it which paths an arrow or a
+    /// shadow belongs to, and the writer asks it whether the item hides behind
+    /// a fading's mask.
+    pub fn style(&self) -> Option<&Style> {
+        match self {
+            Item::Line { style, .. }
+            | Item::Curve { style, .. }
+            | Item::Arc { style, .. }
+            | Item::Wedge { style, .. }
+            | Item::Rect { style, .. }
+            | Item::Path { style, .. }
+            | Item::Circle { style, .. }
+            | Item::Ellipse { style, .. } => Some(style),
+            _ => None,
+        }
+    }
+
+    /// [`Item::style`], to write through.
+    pub fn style_mut(&mut self) -> Option<&mut Style> {
+        match self {
+            Item::Line { style, .. }
+            | Item::Curve { style, .. }
+            | Item::Arc { style, .. }
+            | Item::Wedge { style, .. }
+            | Item::Rect { style, .. }
+            | Item::Path { style, .. }
+            | Item::Circle { style, .. }
+            | Item::Ellipse { style, .. } => Some(style),
+            _ => None,
+        }
+    }
+}

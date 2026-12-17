@@ -82,7 +82,7 @@
    * 会把画错的行显示成对的，比不着色更糟。
    */
 
-  // 取自 src/ast.rs 的 STATEMENTS，外加赋值关键字 let。
+  // 取自 src/syntax/ast.rs 的 STATEMENTS，外加赋值关键字 let。
   var HL_WORDS = (
     "line curve spline bend parabola brace row arc wedge rect circle ellipse grid " +
     "text math point meet tree chart group style layer spacing edges bbox trim clip paths svg let"

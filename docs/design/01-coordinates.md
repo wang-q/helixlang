@@ -292,7 +292,7 @@ PGF 的 `\pgfpatharc` 接在**当前点**上：当前点落在起角上，终点
 三个圆心写出来，而这三个数在源码里一个也没有。
 
 收的方式是让 `center=` 变成可省的一个键：不写就从上一笔的末端起笔，`from=` 那一角落在那里，
-圆心是起点沿这一角退回一个半径（`compile/coords.rs` 的 `arc_center`）。`from=` 与 `to=` 仍按语句自己
+圆心是起点沿这一角退回一个半径（`src/compile/resolve/coords.rs` 的 `arc_center`）。`from=` 与 `to=` 仍按语句自己
 那一层框的角度读，半径照 `xf.s` 缩放，所以同一句在转过 90° 的组里，倒推出来的圆心也跟着转。
 
 读上一笔的末端要动一处次序：`emit_shape` 一进来就把这一对清掉（除非语句自己读它），`arc`
@@ -538,7 +538,7 @@ TikZ 的 `decorate, decoration=zigzag` 不属于那句路径：装饰后的路�
 （`center finish`）再走到端点（`final`）。顶点落在弧长上、法向取那一点的切向——正是
 `geom::at` 回答的两件事，锯齿是它的第一个消费者。
 
-段长 10pt、振幅 2.5pt 写死成 `compile/style.rs` 的 `ZIGZAG_SEG` 与 `ZIGZAG_AMP`：这是 PGF 给一切
+段长 10pt、振幅 2.5pt 写死成 `src/compile/style/mod.rs` 的 `ZIGZAG_SEG` 与 `ZIGZAG_AMP`：这是 PGF 给一切
 装饰的初值（`pgfmoduledecorations.code.tex:41-42`），第 189 页那张 3×2 的矩形用的就是它们：
 一条边上每 10pt 一个齿，齿尖离边缘上下各 2.5pt，与印出来那张的齿数、齿高都对得上。`amplitude` 与 `segment length` 两个键不收：没有一张图画过它们，
 收进来等于给同一圈齿添第二种说法，而"写下来就是这一张"只认图。两端各先留一段直线的

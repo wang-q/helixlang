@@ -459,7 +459,7 @@ TikZ 的默认值来自节点继承的那条线宽，`\draw[line width=5pt]` 里
 线宽是 2.5。这里的 `width=` 是每条语句自己的事，`rect … fill=` 上写一个 `width=` 并不画出
 线来，"锚点在 2.5 外"这件事只有写出来才说得清。
 
-实现上它不加字段：`span_shape` 把 `u` / `v` 各乘 `1 + outersep/半轴`（`compile/text.rs` 的
+实现上它不加字段：`span_shape` 把 `u` / `v` 各乘 `1 + outersep/半轴`（`src/compile/layout/text.rs` 的
 `span_shape`），`u` / `v` 是形状唯一的尺寸，`Shape::anchor`、`Shape::border_dir`、
 `place` 的边框裁切、`fit` 的四个角都从它量，所以一处改动全都跟着动。基线那两条线按新的
 半高折算成比例，字不动。`outersep=` 是墨的长度，`group scale=` 不放大它，与 `pad`、

@@ -97,55 +97,40 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 
 ## 源码的分工
 
-[`svg` 语句](topics/paths.md#从-svg-取一条路径)沿用 TikZ 的引号写法。解析器在 `src/svg_path.rs` 中把相对位置和反射控制点换成绝对坐标。二次段按 CeTZ `src/bezier.typ:180` 升为三次。椭圆弧按 PGF `pgfcorepathconstruct.code.tex:460` 的端点算法求圆心，在单位圆上调用 `geom::arc_cubics`，再缩放、旋转到椭圆。编译器翻转纵坐标后交给 `paths` 的样式与区域处理。两个写出端共用原来的 `Item::Path`。
+[`svg` 语句](topics/paths.md#从-svg-取一条路径)沿用 TikZ 的引号写法。解析器在 `src/syntax/parse/svg_path.rs` 中把相对位置和反射控制点换成绝对坐标。二次段按 CeTZ `src/bezier.typ:180` 升为三次。椭圆弧按 PGF `pgfcorepathconstruct.code.tex:460` 的端点算法求圆心，在单位圆上调用 `geom::arc_cubics`，再缩放、旋转到椭圆。编译器翻转纵坐标后交给 `paths` 的样式与区域处理。两个写出端共用原来的 `Item::Path`。
 
-`src/compile/` 分十七份，按一条语句从读到画的位置分：`mod.rs` 是入口与四条 pass
-（`declare`/`collect`/`emit`/`frame`），`coords.rs` 放坐标与一条路径的几何，`style.rs` 放样式、
-`Keys` 的类型与 `KEY_NAMES`，`keys.rs` 从语句上取键，`content.rs` 量字盒、排混合行，`text.rs` 排字与框，`bounds.rs` 量墨与
-区域，`marks.rs` 摆标注与钉，`decorate.rs` 在一条路径上再画一层，`stroke.rs` 画描边、圆周与角，
-`corners.rs` 求一个框的两个角，`grid.rs` 算 lattice 的相位、线数与线，`chart.rs` 映射数据列与刻度，
-`trees.rs` 选择子树与枝条，`boolean.rs` 求区域边界，`library.rs` 登记图块与坐标，`shapes.rs` 装 `emit_shape`
-的其余 `emit_*`。
+源码按职责分目录。公开模块由 `src/lib.rs` 导出，调用方仍用 `helixlang::parse`、
+`helixlang::geom`、`helixlang::svg` 等路径。目录名只在 crate 内使用。
 
-分界按依赖方向定。`coords` 与 `style` 只用 `ir`/`geom`/`parse`，`keys` 只用 `style`，
-`content` 取坐标与样式，`text` 与 `bounds` 共用 `content` 的测量结果，`marks`/`decorate`/`stroke` 在那之上，`corners` 用
-`coords`/`style`/`text`（`BoxKeys` 与 `Hang` 在 `text`），`grid` 用 `coords`/`style`，
-`shapes` 在最后。`At` 与 `Crossable` 因此放在 `coords`：角的算法与描边都要用，放在 `marks` 会让
-`stroke` 反过来依赖 `marks`。`Keys` 的 `anchor`/`valign`/`hang` 放在 `text`，它们答的是
-`VAlign` 与 `Hang`，留在 `style` 会让两处互相依赖。
+`src/syntax/vars/` 在解析前展开变量。`scan` 找语句边界，`bind` 处理绑定，`each` 和
+`expand` 展开循环和语句，`columns` 记录替换前的列。`src/syntax/parse/` 的入口是
+`parse_subset`。各语句共用坐标、键和值的 Chumsky 组合子，构造顺序集中在
+`grammar.rs`。间距处理和诊断分别在 `spacing.rs` 与 `diagnostic.rs`。
 
-`Keys` 这个类型与 `KEY_NAMES` 留在 `style`，取键的十六个方法在 `keys`：固有方法不需要 import，
-`style` 调 `keys.num()` 不必加一句 `use`，两个模块之间于是只有 `keys` 到 `style` 一条边。
-若把类型也搬进 `keys`，`keys` 要取 `style` 的 `color_of`、`style` 又要取 `keys` 的类型，
-方向就反了一边。
+`src/compile/mod.rs` 按顺序调用 `declare`、`collect`、`emit_all`，收齐裁切范围后求画框。
+各阶段在同一个 `Compiler` 上工作。前向引用需要先收集名字，生成图元又要读同一张名字表。
+`source.rs` 把诊断和图元位置映回原文，`library.rs` 管图块与坐标的登记。
 
-方向写在各文件头部的 `use` 里：`crate::` 与 `super::` 分开列，`super::<模块>::` 说出名字属于
-哪一份，`bounds` 顶上就写着 `use crate::{geom, tips};`。`mod.rs` 对子模块只留
-`use self::<模块>::*`，其余由 `crate::` 与 `ast::` 直接列出，收拢四条 pass 要用的东西。它仍是
-约定，编译器只查名字找不找得到，不查谁不该依赖谁。
+| 编译器目录 | 分工 |
+| --- | --- |
+| `resolve/` | 声明和收集名字，解析坐标、组变换、树选项与子树 |
+| `emit/` | 按语句分派，生成组、线、形状、区域、文字、公式、网格、图表与树 |
+| `layout/` | 量字盒、排混合行、求框角与边界、放置标注和钉 |
+| `path/` | 构造描边与区域边界，沿路径放置装饰和记号 |
+| `scene/` | 处理图层、裁切与画框 |
+| `style/` | 保存键名表，读取键，按固定顺序应用填色、线型、箭头和效果 |
 
-单文件上限 2,400 行（`src/compile/` 这一族），现在最大的是 `shapes.rs` 1,966 行；全 `src/`
-最大的是 `parse.rs` 与 `vars.rs`，两套都是单一管线，不按行数拆，见下。除 `emit_*`
-家族与 `push_marks` 没有超过 200 行的函数；`push_marks` 225 行是写明的例外，标注、钉与框在同一趟
-`for` 里走。
-`apply_style_keys` 把样式键分四段按固定顺序读取，这个顺序也决定报错顺序，四段仍按原序调用。
+收集有名字的路径与生成图元都调用 `path/stroke.rs` 的 `stroke_item`。前一轮供其他语句
+按路径取点，后一轮按绘制顺序输出。两轮的相对坐标起点和诊断处理各由调用处管理。
+组的斜放同样由两处共用 `resolve::sloped_group`。
 
-固有方法的可见性随定义所在的模块走，不随类型：搬到子模块的方法都带 `pub(super)`，否则
-`mod.rs` 连 `self.run` 都调不到。
+`src/geometry/` 放路径几何与形状锚点。`src/path/` 读箭头和记号的写法，`Tip` 与
+`Place` 等供调用方读取的数据留在 `src/ir/`。`src/text/` 负责字体、富文本与公式，
+`src/data/` 读 TSV 和 Newick，树布局在 `src/tree/`。
 
-`src/mark.rs` 也在 crate 根，不在 `compile/`：`mark=` 的解析、形状表与锚点变换是几何数据，
-编译期在 `compile/mod.rs` 里按宿主路径展开成普通 `Item::Path`（见 `design/03-lines-and-tips.md`）。
-
-`src/shape.rs` 在 crate 根，不在 `compile/`：`Shape` 与 `ShapeKind` 的边框与锚点是几何，
-`ir.rs` 的其余部分是数据与图元，分法与 PGF 的 `pgfcoreobjects`（对象）与 `pgfmoduleshapes`
-（形状）同。`Place` 仍留 `ir`，它是一张名字表的一项，不是形状的一部分。
-
-没跟着做的四件。`Tip` 留 `ir`：它在 `Style.heads` 的 `Heads` 里，搬进 `tips.rs` 要
-`ir::Heads` 反过来取 `tips::Tip`，两边也只是换个大小（`ir` 1,977 与 `tips` 1,869，换过来只是
-把两边差拉得更开）。`parse.rs` 与 `vars.rs` 不按行数拆，两者都是单一管线，拆开增加的是交叉引用。
-`coords.rs` 不按 CeTZ 分成 `coordinate`、`vector`、`matrix`，那是几何库的分层，这里的一份是
-语言自己的坐标算子。一条路径也不照 PGF 分成构造、加工、使用三段：IR 已烘焙几何，没有第二个
-消费者。
+两个写出端共用 IR。`src/render/svg/` 处理 SVG、HTML、字形轮廓与嵌入字体。
+`src/render/pdf/` 的入口管理页面资源和图元分派，`font` 收集并嵌入字体，`text` 写文字
+和公式，`path` 写路径与箭头，`paint` 写图案、渐变和蒙版，`validate` 检查数值。
 
 ### 线性图表的刻度与系列
 
@@ -166,7 +151,7 @@ PGF 的 `modules/pgfmoduleplot.code.tex` 用 `pgfplotstreamnewdataset` 结束一
 每段单独围出误差带，整个系列只登记一个图例。
 `ref/cetz-0.5.3/CHANGES.md` 第 149–150、184–185 行记载绘图库已移到包外，
 第 253 行记载标记尺寸与画布缩放分开。组缩放改变数据框的宽高，散点与图例共用
-`mark.rs` 的轮廓，按输出像素画。
+`src/path/mark.rs` 的轮廓，按输出像素画。
 
 ## 核对记录
 

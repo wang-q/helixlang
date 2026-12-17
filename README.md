@@ -488,13 +488,13 @@ shapes differ.
 <details>
 <summary>Source, examples, tests and tools</summary>
 
-- `src/parse.rs` — the DSL parser, `src/ast.rs` — its AST and shared
-  helpers, `src/calc_syntax.rs` — `$( … )` grammar and `src/calc.rs` — its
-  evaluation, `src/vars.rs` — variables and sentence holes,
-  `src/compile/` — IR building, `src/svg.rs` — SVG and HTML,
-  `src/pdf.rs` — PDF.
-- `src/math.rs` — formulas through ratex; `src/newick.rs` / `src/tree.rs` —
-  trees and their layout; `src/geom.rs` — paths and arrows; `src/table.rs` —
+- `src/syntax/parse/mod.rs` — the DSL parser, `src/syntax/ast.rs` — its AST and shared
+  helpers, `src/syntax/calc_syntax.rs` — `$( … )` grammar and `src/syntax/calc.rs` — its
+  evaluation, `src/syntax/vars/mod.rs` — variables and sentence holes,
+  `src/compile/` — IR building, `src/render/svg/mod.rs` — SVG and HTML,
+  `src/render/pdf/mod.rs` — PDF.
+- `src/text/math.rs` — formulas through ratex; `src/data/newick.rs` / `src/tree/mod.rs` —
+  trees and their layout; `src/geometry/geom/mod.rs` — paths and arrows; `src/data/table.rs` —
   the TSV reader behind `--data`.
 - `figures/*.hxs` — worked examples (`coverage.hxs` reads `coverage.tsv`);
   `tests/golden/*.svg` — byte-for-byte SVG baselines; `tests/golden/pdf/*.pdf`

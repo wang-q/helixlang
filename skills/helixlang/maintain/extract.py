@@ -450,7 +450,7 @@ def main():
           % (golden, len(blocks) - golden))
 
     spec = (src / "docs/HELIXLANG.md").read_text(encoding="utf-8")
-    nkeys = count_key_names((src / "src/compile/style.rs").read_text(encoding="utf-8"))
+    nkeys = count_key_names((src / "src/compile/style/names.rs").read_text(encoding="utf-8"))
     keys_text, nrows = keys_md(spec, nkeys)
     palette_text, ncols = palette_md((src / "src/palette.rs").read_text(encoding="utf-8"))
     print("键表 %d 行（KEY_NAMES %d 个），调色板 %d 个名字" % (nrows, nkeys, ncols))

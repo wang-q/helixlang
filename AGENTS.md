@@ -109,26 +109,15 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 数据流：`.hxs` → `parse` → `calc` → `compile` → `ir` → `svg` / `pdf`（HTML 是 SVG 的页面外壳）。
 
-- `src/parse.rs`：Chumsky 解析器，输出 `ast::Stmt`。
-- `src/ast.rs`：`Stmt` 等 AST、诊断与共用小工具。
-- `src/calc.rs`：`let` 与 `$( … )` 的求值，解析前折成数。
-- `src/calc_syntax.rs`：算式的 Chumsky 语法检查，交给 `calc.rs` 求值。
-- `src/compile/`：AST → IR：样式、组变换、名字表、坐标算子（十二份，分界见 `docs/DESIGN.md`「源码的分工」）。
-- `src/shape.rs`：`Shape` 与 `ShapeKind`，一个框的边框与十五个锚点。
-- `src/ir.rs`：IR，扁平、y 向上、逻辑像素。
-- `src/geom.rs`：一条路径的几何：段、弧长、任意比例的点与切线。
-- `src/font.rs`：字体的字宽与上下高度。
-- `src/runs.rs`：多行、多色、多字重的字符串。
-- `src/tips.rs`：TikZ 的箭头尖写法（`arrow=`、`tips=`）读成端点装饰。
-- `src/math.rs`：与 LaTeX 引擎的唯一接口。
-- `src/newick.rs`：Newick 解析。
-- `src/tree.rs`：树布局。
-- `src/table.rs`：TSV → 记录。
-- `src/vars.rs`：`$name` 变量。
-- `src/palette.rs`：颜色名。
-- `src/units.rs`：一像素有多长：厘米六十、点二点一一、毫米六（`PT` 与 `MM`）。
-- `src/svg.rs`：SVG 与 HTML 写出端。
-- `src/pdf.rs`：直接从 IR 写出 PDF。
+- `src/lib.rs`：公开模块与类型的导出，目录分组不改变公开路径。
+- `src/syntax/`：AST、算式、变量展开与 Chumsky 解析器。
+- `src/compile/`：AST → IR。入口与共享状态在 `mod.rs`，分工见 `docs/DESIGN.md`「源码的分工」。
+- `src/geometry/`：路径几何、形状与锚点。`src/path/`：箭头尖与路径记号。
+- `src/ir/`：扁平图元、样式与几何数据，纵坐标向上，单位为逻辑像素。
+- `src/text/`：字体、富文本与公式排版。
+- `src/data/`：Newick 与 TSV 解析。`src/tree/`：树布局。
+- `src/palette.rs` 与 `src/units.rs`：颜色名与长度换算。
+- `src/render/`：SVG、HTML 与 PDF 写出端。
 - `src/bin/hxs.rs`：命令行。
 - `tests/`：每条能力一个文件；`tests/topics.rs` 与 `tests/tutorials.rs` 管文档里的图。
 - `tools/`：出图与核对脚本（`preview.py`、`svg2png.py`、`svg2pdf.py`、`manual.py`，共用模块 `figures.py`、`shot.py`、`resvg.py`、`svgpdf.py`、`paper.py`）。
@@ -167,7 +156,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 ### 加一种能力
 
-1. 语法进 `src/parse.rs`（AST 形状在 `src/ast.rs`），语义进 `src/compile/`，新的图元进 `src/ir.rs` 与 `src/svg.rs`，几何进 `src/geom.rs`。
+1. 语法进 `src/syntax/parse/grammar.rs`（AST 形状在 `src/syntax/ast.rs`），语义进 `src/compile/`，新的图元进 `src/ir/` 与 `src/render/`，几何进 `src/geometry/geom/mod.rs`。
 2. 新建 `tests/<name>.rs`：正例、错例、一条真实图。
 3. `cargo test` 全绿后同步文档：`docs/HELIXLANG.md` 的语法与键表、`docs/topics/` 里对得上的那一页。
 4. 改动动了画面才重出 PNG / PDF 核对。

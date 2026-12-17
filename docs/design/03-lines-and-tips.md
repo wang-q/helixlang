@@ -459,7 +459,7 @@ TikZ 的 `on draw` 与 `on proper draw` 只在描边时画尖；这里没有这�
 
 TikZ 给每支尖记的 `tip end` 是挂在写下的端点上的位置。这一支记在 `2.06a + .5b`
 （`b = .5·outer − .5·inner`，`:766-769`），比轮廓的交点还往前 `.5b`。这里把这段距离存进
-`ir::Tip::tipend`：`svg::stack` 把轮廓的原点退到端点后面那么远，线也在 `compile/decorate.rs` 的
+`ir::Tip::tipend`：`svg::stack` 把轮廓的原点退到端点后面那么远，线也在 `src/compile/path/decorate.rs` 的
 `shortened` 里让出同样一段。交点因此落在端点之前 `.5b`、线端之前 `2.06a`，后端落在线端之前
 `1.34a`。手册第 178 页 `\normalsize` 那一行量得外线宽 2.33075pt、内线宽 1.53375pt，线与交点
 分别在 x=177.795 与 x=179.785，相差 `2.06a = 1.9902pt`。
@@ -486,7 +486,7 @@ TikZ 给每支尖记的 `tip end` 是挂在写下的端点上的位置。这一�
 都不动。参考是 CeTZ 的 mark：形状是数据，锚点 `tip`、`base`、`center` 决定哪个点落在路径上
 （`ref/cetz-0.5.3/src/mark.typ:112-170`）。
 
-形状表放在 crate 根的 `src/mark.rs`：每种记号给出局部坐标系里的轮廓命令与三个锚点，局部 `+x`
+形状表放在 `src/path/mark.rs`：每种记号给出局部坐标系里的轮廓命令与三个锚点，局部 `+x`
 指向行进方向，默认在横截面居中的 `center`，`reversed` 翻转方向，`flip` 沿路径轴镜像，
 `slant=` 做剪切。首批收入圆、方块、菱形、短杠、三角、`stealth`、`kite`、`latex`、`to`。位置是
 弧长比例、百分数或绝对像素；`geom::at_distance`、`normal` 与 `slice` 把“沿路径取点/切向/法向”

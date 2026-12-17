@@ -124,7 +124,7 @@
 | 弧切成几步 | `basiclayer/pgfcorepathconstruct.code.tex:302-330` | 一步 90°；剩下的跨度落在 90° 到 115° 之间时改切 60°，免得最后一段太短（箭头裁边要它）。这里在 `paths` 里按等分切（`ceil(|sweep|/90)` 份），因为 `paths` 不收 `arrow=` |
 | 一片弧一条 `curveto` | 同上 `:861-880` | `\pgfpatharcofellipse@` 用两端点处的切向造一条三次，把手 `4/3·tan(θ/4)·r`，四分之一即 κ |
 | 第 188 页那两三段子路径的图 | `pgfmanual-en-tikz-actions.tex:186`、`:1306-1315`、`:1329-1339` | 一条 `\path`/`\draw` 里先给形状再给 `circle`：`(0,0) -- (1,1) circle[…]`、`[fill=red] (0,0) rectangle (1,2) (1,2) circle […]`、`[pattern=fivepointed stars] … (0,0) rectangle (1,2) (1,2) circle […]`；一次填充算整条路径，影子与渐变各是它的另一遍 |
-| 公式扁平化 | `src/math.rs` 的 `fragment()` / `four()` | 优先读 ratex 输出中恰好四数的 `viewBox`；无效时从布局量出的宽、高、深回退，不读会舍入的 SVG `width` / `height` 属性 |
+| 公式扁平化 | `src/text/math.rs` 的 `fragment()` / `four()` | 优先读 ratex 输出中恰好四数的 `viewBox`；无效时从布局量出的宽、高、深回退，不读会舍入的 SVG `width` / `height` 属性 |
 | 公式片段 | `tests/golden/*.svg` | 标签只有 `path`、`rect`，无 `id` / `<defs>` / `<style>` |
 | TikZ 的三层与路径语法 | `pgfmanual-en-introduction.tex:61`、`:88-96` | system layer 包住 dvips / dvipdfm / pdftex 的差别；basic layer 画一个三角形要五条命令，frontend 一条 |
 | CeTZ 的 `canvas` | `ref/cetz-0.5.3/manual.typ:105`、`:155`、`:159` | draw 函数在 canvas 内导入（`line` 会盖住 Typst 的函数）；Typst 求值代码块，结果交给 canvas；canvas 无宽高，按内容伸缩 |
