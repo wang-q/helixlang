@@ -101,6 +101,7 @@
 
 - `let 名字 = 算式;` 定一个数；坐标里写 `$名字` 才取到值（`$c` 是值，`$( … )` 是算式）。
 - `let 名字 = 算式 for 个数;` 定**一列**数，配 `$i`（从 1 起，保留名，`let i` 报错）。
+- `let xs = 30 + $t:pos * 50 for $t;` 逐行换算横坐标。用 `let curve = points($xs, $ys);` 把两列等长的有限数配成一条折线，`line $curve;` 按行序绘制。表中已是坐标时用 `points($t, x, y)`（§2.10.1）。
 - 算式里能写：数、`$名字`、`+ - * /`、括号、负号，以及
   `min max clamp abs round floor ceil sin cos tan atan2 sqrt ln log10 exp`、`width( $一句, 字号 )`。
   **三角函数收度、`atan2` 还度**（§2.9.1）。

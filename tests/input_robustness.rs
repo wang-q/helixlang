@@ -100,26 +100,27 @@ fn bounded_table_mutations_return_results_without_panicking() {
     )
     .expect("coverage table should exist");
     let chars: Vec<char> = text.chars().collect();
-    let stride = (chars.len() / 64).max(1);
+    // Keep 68 distinct mutation sites as the data file changes precision.
+    const SITES: usize = 68;
+    assert!(chars.len() >= SITES);
     let mut checked = 0usize;
 
-    for at in (0..=chars.len()).step_by(stride) {
+    for site in 0..SITES {
+        let at = site * (chars.len() - 1) / (SITES - 1);
         let truncated: String = chars[..at].iter().collect();
         check_table_and_compile(&truncated);
         checked += 1;
 
-        if at < chars.len() {
-            let mut deleted = chars.clone();
-            deleted.remove(at);
-            check_table_and_compile(&deleted.iter().collect::<String>());
-            checked += 1;
+        let mut deleted = chars.clone();
+        deleted.remove(at);
+        check_table_and_compile(&deleted.iter().collect::<String>());
+        checked += 1;
 
-            for replacement in ['\t', '\n', '#', '-', '.', 'x'] {
-                let mut changed = chars.clone();
-                changed[at] = replacement;
-                check_table_and_compile(&changed.iter().collect::<String>());
-                checked += 1;
-            }
+        for replacement in ['\t', '\n', '#', '-', '.', 'x'] {
+            let mut changed = chars.clone();
+            changed[at] = replacement;
+            check_table_and_compile(&changed.iter().collect::<String>());
+            checked += 1;
         }
     }
 

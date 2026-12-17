@@ -6,8 +6,8 @@ use helixlang::{Vars, compile_with, svg, table};
 fn one_figure_can_be_reused_with_two_data_sets() {
     let source = fs::read_to_string("figures/coverage.hxs")
         .expect("coverage figure should exist");
-    let first = vars("pos\tdepth\n80\t80\n240\t180\n600\t120\n");
-    let second = vars("pos\tdepth\n80\t120\n320\t260\n600\t100\n");
+    let first = vars("pos\tdepth\n0\t80\n1.5\t180\n6\t120\n");
+    let second = vars("pos\tdepth\n0\t120\n3\t260\n6\t100\n");
 
     let first_svg = svg::to_svg(
         &compile_with(&source, &first).expect("first data set should compile"),
@@ -21,11 +21,11 @@ fn one_figure_can_be_reused_with_two_data_sets() {
         "changing the table must change the figure"
     );
     assert!(
-        first_svg.contains("240"),
+        first_svg.contains("cx=\"210\" cy=\"-204\"") && first_svg.contains(">180.0<"),
         "first peak position should be present"
     );
     assert!(
-        second_svg.contains("320"),
+        second_svg.contains("cx=\"340\" cy=\"-268\"") && second_svg.contains(">260.0<"),
         "second peak position should be present"
     );
 }
@@ -34,7 +34,7 @@ fn one_figure_can_be_reused_with_two_data_sets() {
 fn missing_data_fields_are_reported_at_the_field_reference() {
     let source = fs::read_to_string("figures/coverage.hxs")
         .expect("coverage figure should exist");
-    let vars = vars("pos\theight\n80\t80\n240\t180\n600\t120\n");
+    let vars = vars("pos\theight\n0\t80\n1.5\t180\n6\t120\n");
     let errors =
         compile_with(&source, &vars).expect_err("missing depth must be rejected");
     assert!(

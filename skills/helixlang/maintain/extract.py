@@ -37,6 +37,7 @@ HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent
 SPEC = "references/spec/HELIXLANG.md"
 SPEC_REDIRECTS = {
+    "topics/data.md": "../syntax.md",
     "tutorials/01-a-unit-circle.md": "../syntax.md",
     "tutorials/README.md": "../syntax.md",
 }
@@ -444,7 +445,10 @@ def main():
     palette_text, ncols = palette_md((src / "src/palette.rs").read_text(encoding="utf-8"))
     print("键表 %d 行（KEY_NAMES %d 个），调色板 %d 个名字" % (nrows, nkeys, ncols))
 
-    picked, seealso = build_templates(src, blocks, spec)
+    # Standalone templates have no companion table. The wasm golden check
+    # still compiles every table-backed topic with its TSV.
+    standalone = [b for b in blocks if not (src / b["source"]).with_suffix(".tsv").is_file()]
+    picked, seealso = build_templates(src, standalone, spec)
     index, drift = [], []
 
     for i, (label, b) in enumerate(picked, 1):

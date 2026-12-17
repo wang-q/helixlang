@@ -211,9 +211,10 @@ $ node ~/.claude/skills/helixlang/tools/shot.mjs fig.hxs     # → fig.svg and f
 $ node ~/.claude/skills/helixlang/tools/lint.mjs fig.hxs     # quick checks before compiling
 ```
 
-The SVG uses the same writer as `hxs`. The one thing the wasm build cannot do is
-`--data`: its entry point passes no variables, so a figure meant for the skill
-keeps its numbers in the file, as `let` or `each`.
+The skill uses the same SVG writer as `hxs`. Pass a TSV file with
+`node ~/.claude/skills/helixlang/tools/render.mjs fig.hxs --data samples.tsv`.
+The figure can read the table as `$samples`. See the [coverage example](docs/topics/data.md)
+and the [Newick tutorial](docs/tutorials/nwr-common.md).
 
 <details>
 <summary>What the skill contains, and keeping it in step with the crate</summary>

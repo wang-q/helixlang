@@ -2,15 +2,15 @@
 
 > 本文记录 0.3.1 之后的方向与顺序，不承诺版本号或排期。语法与语义以 `HELIXLANG.md` 为准，能力的取舍按 `DESIGN.md` 的判据。参考项目固定在 `ref/`：TikZ/PGF 3.1.12、CeTZ 0.5.3、forest 2.1.5、manim 0.22.1。除收尾项以外，每项能力都要由真实图稿或调用案例触发，一次只做一项。
 >
-> 本轮已落地并从下文删去：P0（嵌套裁切来源映射、画廊全卡联动、文档与 skill 漂移）与 P1（wasm 在线数据接口、路径通用记号）；下表保留仍待触发的 P2/P3。
+> 本轮已落地并从下文删去：P0（嵌套裁切来源映射、画廊全卡联动、文档与 skill 漂移）与 P1（wasm 在线数据接口、路径通用记号）；新的近期任务列在下文。
 
 ## 现状
 
-当前版本 0.3.1，工作区干净。`cargo fmt --check` 与 `cargo clippy --all-targets` 通过，`cargo test` 全量通过，Python 工具测试 11 条通过，`docs/gallery/tools/gallery.py --check` 与 `skills/helixlang/maintain/extract.py --check` 都通过。
+最近一次发布为 0.3.1。`cargo fmt --check` 与 `cargo clippy --all-targets` 通过，`cargo test` 全量通过，Python 工具测试 11 条通过，`docs/gallery/tools/gallery.py --check` 与 `skills/helixlang/maintain/extract.py --check` 都通过。
 
 主链路保持不变：`.hxs` 经 `vars` 展开、`parse` 成 `Stmt`、`compile` 成扁平 IR，再由 `svg` 与 `pdf` 两个写出端输出；HTML 是 SVG 的页面外壳。公开 API 在 0.3.1 多了一组源码位置接口：`compile_with_source_map`、`SourceMappedFigure`、`SourceOrigin` 与 `svg::to_svg_with_source_map`，供在线画廊的源码联动使用。
 
-源码联动已推广到画廊全部卡片，裁切容器内逐图元保留语句行；wasm 入口提供带受限 JSON 数据包（TSV 表与变量）的编译函数，在线画廊与 `render.mjs --data` 都能编译带数据与变量的图；路径中间与任意位置的记号由 `mark=` 落地（`src/mark.rs`），`HELIXLANG.md` §2.3 与 `docs/design/03-lines-and-tips.md` 记了键表与取舍。其余语言能力处在维护状态，`HELIXLANG.md` §9 与 `design/06-reference-and-open.md` 的“还没有的”都写着触发条件，没有已确认的待办。
+源码联动已推广到画廊全部卡片，裁切容器内逐图元保留语句行；wasm 入口提供带受限 JSON 数据包（TSV 表与变量）的编译函数，在线画廊与 `render.mjs --data` 都能编译带数据与变量的图；路径中间与任意位置的记号由 `mark=` 落地（`src/mark.rs`），`HELIXLANG.md` §2.3 与 `docs/design/03-lines-and-tips.md` 记了键表与取舍。其余语言能力处在维护状态，`HELIXLANG.md` §9 与 `design/06-reference-and-open.md` 的“还没有的”都写着触发条件。
 
 ## 0.3.1 之后的审核与验收
 
@@ -20,6 +20,23 @@
 - [x] `shorten=start` 曾让路径穿过空心圆。圆心横坐标为 25、直径为 10 时，裁起点应保留从 30 开始的部分，裁终点应保留到 20 为止的部分。两个方向都检查 `reversed`。
 - [x] WASM 数据接口曾把 `012` 读成 12。检查前导零、缺位的小数和指数均报错，合法的负数、小数与指数仍可用。
 - [x] `SourceOrigin` 新增 `children` 并移除了 `Copy`。在 `CHANGELOG.md` 记录构造和取值的迁移写法，按 `COMPATIBILITY.md` 归入下个次版本，尚未发布。
+
+## 0.4.0 发布准备与后续工作
+
+`SourceOrigin` 的变动影响 Rust 调用方，按兼容约定在次版本发布。0.4.0 已在临时检出中演练，尚未发布。
+下载计数可能包含自动化获取，也没有覆盖画廊和离线 skill 的使用。后续工作按实际图稿与调用需求排序。
+
+| 优先级 | 已验收的工作 | 验收依据 |
+| --- | --- | --- |
+| P0 | 发布时同步 wasm 锁文件与 skill 模板索引，修正两份 README 的 `--data` 说明 | 临时升版后核对两个锁文件和版本声明，打包 crate、站点与 skill，解压自检 |
+| P0 | [覆盖度图](../figures/coverage.hxs)显示深度 235，旧图误显示纵坐标 248 | 换表核对峰值，图高减半后纵坐标为 154，读数不变 |
+| P1 | [数据与折线](topics/data.md)用 `let … for` 换算 kb 和覆盖倍数，`points($xs, $ys)` 配对坐标 | 三参数写法保留，核对 SVG、PDF 与 wasm，画廊带表编译 |
+| P1 | [分类树教程](tutorials/nwr-common.md)从 `nwr common` 的输出生成图稿 | 四个属和三个非根内部节点的名字都出现在 SVG 中，PDF 可写出 |
+
+下一张候选图是分类树旁按叶名对齐的 TSV 注释列。先用一份真实数据核对叶名、顺序与重复项，
+再按第 3 节决定节点定位和重名诊断。自动刻度与图例仍按第 4 节的条件进入。
+基因组区间、多系列统计和论文组合图等有图稿再写教程。按调用需要评估 `hnsm`、`intspan`、
+`tva` 与 `anchr` 的集成，先验证文件交换，再决定是否需要库依赖。
 
 ## 现有窄缺口
 
@@ -134,7 +151,7 @@
 
 实现步骤：
 
-1. 先定语法与数据映射。现有数据入口是 `hxs --data` 把 TSV 读成 `$表名` 的 `Var::Records`，`points($表, x, y)` 产出单条折线，但调用方没有把数值列映射到画面坐标的函数；图表语句要直接收数据列与轴名，不能只画空轴让 `.hxs` 自己算。先写 `HELIXLANG.md` 草案，范围限定线性轴、折线、散点、误差线与图例，不含表达式求值。
+1. 先定语法与数据映射。现有数据入口是 `hxs --data` 把 TSV 读成 `$表名` 的 `Var::Records`，`points($表, x, y)` 产出单条折线，图稿也可以用 `let … for` 和 `points($xs, $ys)` 换算坐标；图表语句要直接收数据列与轴名，不能只画空轴让 `.hxs` 自己算。先写 `HELIXLANG.md` 草案，范围限定线性轴、折线、散点、误差线与图例，不含表达式求值。
 2. 刻度算法。新建 `src/compile/chart.rs` 或 `axes.rs`，实现 nice-number 刻度（1、2、5 乘 10 的幂）、步长或期望刻度数、主次刻度、标签格式（小数位、科学计数法、前后缀），处理负值、零跨度、单点、非有限值与空表，并先写固定边界的单元测试。TikZ datavisualization 的 `pgfmanual-en-dv-axes.tex` 与 manim 的 `ref/manim-0.22.1/manim/mobject/graphing/number_line.py` 可作语义对照。
 3. 映射与图元。给定画面里的矩形框，复用 `src/compile/grid.rs` 的局部坐标与 `Xf` 思路做局部到世界的变换；数据列在编译期映射成点列，输出 `Line`、`Rect`、`Path`、`Text`、`Math` 现有图元。轴、刻度、网格线与标签都走现有样式与字体测量，`bounds` 自动计算，不新增 IR 变体。
 4. 系列与图例。系列保存值列、轴引用与样式，散点标记复用第 1 节的记号形状表，误差线由线与端帽组成；图例用第 2 节的内容盒子测量排布。数据缺失、列不存在、列长不一致给带行列的诊断。

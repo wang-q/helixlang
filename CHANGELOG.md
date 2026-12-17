@@ -2,6 +2,13 @@
 
 ## Unreleased - ReleaseDate
 
+### Improvements
+- Pair two computed numeric columns with `points($xs, $ys)`. The original
+  three-argument form still reads two fields directly from a table.
+- Add a TSV-backed gallery example and a tutorial using Newick from `nwr common`.
+- Add path marks and nested clip source tracking. The gallery and skill now
+  accept TSV data through the WebAssembly compiler.
+
 ### Distribution
 - Releases now include `hxswasm.wasm` and a standalone `helixlang-skill.zip`.
   Source checkouts can build both and the Pages site with
@@ -16,6 +23,10 @@
   when an owned value is required.
 
 ### Fixes
+- Keep the WebAssembly lockfile in sync when bumping the crate version.
+- Store positions in kb and depths in fold coverage in the coverage example.
+  Label the peak with its depth (235.0) instead of its pixel coordinate (248).
+  Use ASCII labels so the built-in PDF fonts can render the figure.
 - Measure path marks before arrowheads shorten the path. When a mark shortens
   either end, stop at the edge facing the retained part of the path.
 - Reject malformed JSON numbers in the WebAssembly data interface.

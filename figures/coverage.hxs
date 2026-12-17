@@ -1,40 +1,38 @@
-// 一张覆盖度剖面：一条折线、一个峰、一条阈值线。
-//
-// 这张图是 `--data` 与 `points()` 的第一位真实用户。它的 53 个采样点不在文件里，
-// 在 `figures/coverage.tsv` 里：
-//
-//     hxs figures/coverage.hxs --data figures/coverage.tsv
-//
-// 它同时是 `count` / `sort` / `item` 第一次出现在 `figures/`：峰值点不是挑出来的，
-// 是"按深度排过之后最后那一行"。数据是合成的示例（两个高斯峰叠一条起伏的基线），
-// 两列存的都是**画布像素**——0..6.0 kb 到 80..600 px 的映射在生成 tsv 时做完。
+// Keep the measurements in kb and fold coverage.
+let width = 520;
+let height = 240;
+let sx = $width / 6;
+let sy = $height / 300;
+let right = 80 + $width;
+let top = 60 + $height;
 
 layer 0;
-rect (0, 0) (640, 360) fill=bg;
-
+rect (0, 0) ($( $right + 40 ), $( $top + 60 )) fill=bg;
 style lattice = stroke=border width=1 dash=2,4;
-grid (80, 60) (600, 300) step=(40, 40) phase=corner style=lattice;
+grid (80, 60) ($right, $top) step=($( $width / 13 ), $( $height / 6 )) phase=corner style=lattice;
 
 layer 1;
-// 一条折线：整张表按行序接起来，一行一个点。
-let curve = points( $coverage, pos, depth );
+let xs = 80 + $coverage:pos * $sx for $coverage;
+let ys = 60 + $coverage:depth * $sy for $coverage;
+let curve = points($xs, $ys);
 line $curve stroke=accent width=2 cap=round;
 
 layer 2;
-// 最高的那一行：排序之后取最后一行，位置与读数都从它来。
+// Map the peak to the same frame, but print its original depth.
 let n = count( $coverage );
 let by_depth = sort( $coverage, depth );
 let peak = item( $by_depth, $n - 1 );
-point ($peak:pos, $peak:depth) name=peak dot fill=warm;
-text ($peak:pos, $( $peak:depth + 14 )) $peak:depth decimals=1 anchor=base size=11 color=warm;
+let px = 80 + $peak:pos * $sx;
+let py = 60 + $peak:depth * $sy;
+point ($px, $py) name=peak dot fill=warm;
+text ($px, $( $py + 14 )) $peak:depth decimals=1 anchor=base size=11 color=warm;
 
-// 阈值：100 倍，就是 60 + 0.8 × 100 = 140 那一行。
-line (80, 140) (600, 140) stroke=warm width=1 dash=4,4;
-text (600, 148) "目标 100×" anchor=base_east size=11 color=warm;
+let threshold = 60 + 100 * $sy;
+line (80, $threshold) ($right, $threshold) stroke=warm width=1 dash=4,4;
+text ($right, $( $threshold + 8 )) "Target 100x" anchor=base_east size=11 color=warm;
 
-// 轴：刻度只在两端，中间交给网格。
 text (80, 44) "0" anchor=base size=11 color=text_dim;
-text (600, 44) "6.0 kb" anchor=base size=11 color=text_dim;
+text ($right, 44) "6.0 kb" anchor=base size=11 color=text_dim;
 text (72, 60) "0" anchor=base_east size=11 color=text_dim;
-text (72, 300) "300×" anchor=base_east size=11 color=text_dim;
-text (80, 330) "覆盖度" size=18 color=text;
+text (72, $top) "300x" anchor=base_east size=11 color=text_dim;
+text (80, $( $top + 30 )) "Coverage" size=18 color=text;

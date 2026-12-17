@@ -156,7 +156,7 @@ $ node ~/.claude/skills/helixlang/tools/shot.mjs fig.hxs     # → fig.svg 与 2
 $ node ~/.claude/skills/helixlang/tools/lint.mjs fig.hxs     # 编译前的快速检查
 ```
 
-出的 SVG 与 `hxs` 写出的相同。wasm 版唯一做不到的是 `--data`：它的入口不传变量，所以给 skill 用的图把数写在文件里，用 `let` 或 `each`。
+skill 与 `hxs` 共用 SVG 写出端。运行 `node ~/.claude/skills/helixlang/tools/render.mjs fig.hxs --data samples.tsv` 时，图稿用 `$samples` 引用表。见[覆盖度图](docs/topics/data.md)和[分类树教程](docs/tutorials/nwr-common.md)。
 
 <details>
 <summary>skill 里有什么，以及怎样与 crate 保持同步</summary>

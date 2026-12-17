@@ -2160,8 +2160,8 @@ $ hxs figures/coverage.hxs --data figures/coverage.tsv
 - `--data` 可以给多次；两张表算出一个名字报错，不覆盖。
 
 表里的数读成不带单位的 `Var::Num`，含义由使用位置决定：坐标与几何长度按逻辑像素解释，
-用作字号、比例或文字时按各自的规则解释。`0..3.0 kb` 到 `80..600 px` 的映射、对数轴与单位换算
-仍由调用方给出（§2.9.1）。`--data` 不引入单位或尺度。
+用作字号、比例或文字时按各自的规则解释。`0..6 kb` 到 `80..600 px` 的映射可在图中
+用 `let … for $表` 计算（§2.10.1），也可由调用方换算。`--data` 不引入单位或尺度。
 
 ### 2.10 序列：一条语句，一列数据
 
@@ -2359,9 +2359,21 @@ text ($mark_x1, $label_row) $mark_1:label size=12.5 color=$mark_1:ink;
   不指值。两列都必须是数，且转成 `f32` 坐标后仍有限；无效时立即报错并说清是哪一列。
 
   ```text
-  let curve = points( $coverage, pos, depth );
+  let curve = points( $table, x, y );
   line $curve stroke=accent width=2;
   ```
+- `points( $xs, $ys )` 把两列数按原顺序配成一条折线。两个参数都要是数列名，
+  两列等长，坐标有限。长度不同时报出两列的项数。它可以接收 `let … for` 的计算结果，
+  这种写法每列最多 4096 项。三参数写法直接读表字段，不经过这一步。
+
+  ```text
+  let xs = 80 + $coverage:pos * 520 / 6 for $coverage;
+  let ys = 60 + $coverage:depth * 240 / 300 for $coverage;
+  let curve = points($xs, $ys);
+  line $curve stroke=accent width=2;
+  ```
+
+  [覆盖度图](../syntax.md)里的 `depth` 保留覆盖倍数。标注读原字段，折线读换算后的坐标。
 - 四者都**占满右端**：`count( $card ) + 1` 报错（那不是"一列的说法"，是算式里混了个名字），
   外面要加就自己再 `let` 一个数。
 - 它们**已经是一列/一个值/一条线**，所以不带 `for`：`count( $card ) for $rows` 报错。

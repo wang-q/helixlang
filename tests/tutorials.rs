@@ -829,3 +829,21 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
         west - cut
     );
 }
+
+#[test]
+fn nwr_tree_shows_taxa_and_internal_names() {
+    let fig = compile(include_str!("../docs/tutorials/nwr-common.hxs")).unwrap();
+    let svg = svg::to_svg(&fig);
+    for name in [
+        "Homo",
+        "Pan",
+        "Mus",
+        "Danio",
+        "Homininae",
+        "Euarchontoglires",
+        "Euteleostomi",
+    ] {
+        assert!(svg.contains(&format!(">{name}</text>")), "{name}");
+    }
+    helixlang::pdf::to_pdf(&fig).unwrap();
+}

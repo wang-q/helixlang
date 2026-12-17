@@ -50,13 +50,16 @@ const limit = Number(arg('--limit', '0'));
 const cases = [];
 for (const file of readdirSync(topics).filter((f) => f.endsWith('.md') && f !== 'README.md').sort()) {
   const text = readFileSync(join(topics, file), 'utf8');
+  const stem = file.slice(0, -3);
+  const table = join(topics, stem + '.tsv');
+  const data = existsSync(table) ? { tables: { [stem]: readFileSync(table, 'utf8') } } : undefined;
   const codes = [...text.matchAll(FENCE)].map((m) => m[1]);
   const figs = [...text.matchAll(FIG)].map((m) => ({ name: m[1], svg: m[2] }));
   if (codes.length !== figs.length) {
     console.error(`x ${file}: ${codes.length} 个代码块，${figs.length} 张图`);
     process.exit(2);
   }
-  codes.forEach((code, i) => cases.push({ file, name: figs[i].name, code, golden: figs[i].svg }));
+  codes.forEach((code, i) => cases.push({ file, data, name: figs[i].name, code, golden: figs[i].svg }));
 }
 
 const todo = limit ? cases.slice(0, limit) : cases;
@@ -70,7 +73,7 @@ const bad = [];
 for (const c of todo) {
   let res;
   try {
-    res = compiler.compile(c.code);
+    res = compiler.compile(c.code, c.data);
   } catch (e) {
     bad.push({ ...c, why: `wasm 执行失败：${e.message}` });
     continue;

@@ -1174,6 +1174,7 @@ fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<D
             ("item", [list, index]) => item_of(list, index, scope, font),
             ("sort", [list]) => sorted_run(list, None, scope),
             ("sort", [list, field]) => sorted_run(list, Some(field), scope),
+            ("points", [x, y]) => Some(pair_columns(x, y, scope)),
             ("points", [list, x, y]) => polyline_of(list, x, y, scope),
             _ => None,
         };
@@ -1207,7 +1208,7 @@ fn bind(seg: &Seg, scope: &mut Vars, font: &Font) -> Result<(String, Var), Vec<D
             return fail(
                 expr_at,
                 format!(
-                    "`{call}` is written wrongly: `count( $column )` / `item( $column, 0 )` / `sort( $column, field )` / `points( $table, x, y )`"
+                    "`{call}` is written wrongly: `count( $column )` / `item( $column, 0 )` / `sort( $column, field )` / `points( $table, x, y )` / `points( $xs, $ys )`"
                 ),
             );
         }
@@ -1468,6 +1469,38 @@ fn sorted_run(
         }
         _ => Err("`sort` expects a run, not a single number".to_string()),
     })
+}
+
+/// Pair two already computed columns in row order.
+fn pair_columns(x: &str, y: &str, scope: &Vars) -> Result<Var, String> {
+    let column = |arg: &str| {
+        let name = arg
+            .strip_prefix('$')
+            .filter(|name| valid_name(name))
+            .ok_or_else(|| {
+                "`points($xs, $ys)` expects two numeric column names".to_string()
+            })?;
+        match scope.get(name) {
+            Some(Var::Nums(values)) => Ok(values),
+            Some(_) => Err(format!("`{arg}` must be a numeric column for `points`")),
+            None => Err(format!("No value was given for `$` variable `{name}`")),
+        }
+    };
+    let xs = column(x)?;
+    let ys = column(y)?;
+    if xs.len() != ys.len() {
+        return Err(format!(
+            "`points` requires columns of equal length: {x} has {}, {y} has {}",
+            xs.len(),
+            ys.len()
+        ));
+    }
+    if xs.iter().chain(ys).any(|n| !n.is_finite()) {
+        return Err("`points` requires finite coordinates".into());
+    }
+    Ok(Var::Polyline(
+        xs.iter().copied().zip(ys.iter().copied()).collect(),
+    ))
 }
 
 /// `points( $表, x, y )`: two columns of a table read as one stroke.

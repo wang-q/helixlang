@@ -40,7 +40,7 @@
 - [`design/02-shapes.md`](design/02-shapes.md)：形状与盒子
 - [`design/03-lines-and-tips.md`](design/03-lines-and-tips.md)：线与尖
 - [`design/04-ink.md`](design/04-ink.md)：墨
-- [`design/05-text-and-data.md`](design/05-text-and-data.md)：字与数据
+- [`design/05-text-and-data.md`](design/05-text-and-data.md)：字与数据，包括表字段与两列计算结果如何组成折线
 - [`design/06-reference-and-open.md`](design/06-reference-and-open.md)：参照与判过
 - 核对记录与代码量：[`design/12-pgf-check.md`](design/12-pgf-check.md)、
   [`design/13-code-size.md`](design/13-code-size.md)
