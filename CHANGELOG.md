@@ -2,6 +2,19 @@
 
 ## Unreleased - ReleaseDate
 
+### Breaking changes
+- `SourceOrigin` now stores the origins of items inside a clip in
+  `children: Vec<SourceOrigin>` and no longer implements `Copy`. Replace
+  `SourceOrigin { line, each_copy }` with `SourceOrigin::leaf(line, each_copy)`
+  for ordinary items. For clips, supply one child per item in drawing order,
+  including nested clips. Borrow `&origins[i]` or use `origins[i].clone()`
+  when an owned value is required.
+
+### Fixes
+- Measure path marks before arrowheads shorten the path. When a mark shortens
+  either end, stop at the edge facing the retained part of the path.
+- Reject malformed JSON numbers in the WebAssembly data interface.
+
 ## 0.3.1 - 2026-12-16
 
 ### Improvements

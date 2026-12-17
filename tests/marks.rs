@@ -345,3 +345,31 @@ fn invalid_mark_specs_report_clear_diagnostics() {
         "{msg}"
     );
 }
+
+#[test]
+fn arrows_leave_mark_positions_on_the_written_path() {
+    for arrow in ["start", "end", "both"] {
+        let fig = ok(&format!(
+            r#"line (0,0) (100,0) arrow={arrow} mark="0.25:Circle" mark="100px:Circle";"#
+        ));
+        let (host, marks) = host_and_marks(&fig);
+        assert!(geom::length(&geom::resolve(host).unwrap()) < 100.0);
+        for (mark, x) in [(marks[0], 25.0), (marks[1], 100.0)] {
+            let (left, _, right, _) = bounds(mark);
+            assert!(close((left + right) / 2.0, x), "{arrow} at {x}");
+        }
+    }
+}
+
+#[test]
+fn shortening_stops_at_the_inward_edge_of_a_hollow_mark() {
+    for reversed in ["", ",reversed"] {
+        for (end, t, x) in [("start", 0.0, 30.0), ("end", 1.0, 20.0)] {
+            let fig = ok(&format!(
+                r#"line (0,0) (100,0) mark="0.25:Circle[length=10,fill=none,stroke=accent,shorten={end}{reversed}]";"#
+            ));
+            let path = geom::resolve(&fig.items[0]).unwrap();
+            assert!(close(geom::at(&path, t).unwrap().p.x, x), "{end}{reversed}");
+        }
+    }
+}

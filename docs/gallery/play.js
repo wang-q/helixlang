@@ -212,7 +212,7 @@
       return Promise.reject(new Error("Open the gallery over HTTP to load hxswasm.wasm"));
     }
 
-    wasmModulePromise = fetch("hxswasm.wasm?v=20261217-2")
+    wasmModulePromise = fetch("hxswasm.wasm?v=20261217-3")
       .then(function (response) {
         if (!response.ok) throw new Error("hxswasm.wasm returned " + response.status);
         return response.arrayBuffer();

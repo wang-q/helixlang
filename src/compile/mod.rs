@@ -1583,7 +1583,10 @@ impl Compiler {
             held.push(item);
             return;
         }
-        let item = shortened(zigzagged(item));
+        let item = zigzagged(item);
+        // Measure marks before arrow tips take their share of the path.
+        let written_path = geom::resolve(&item);
+        let item = shortened(item);
         let source = self.active_source.clone();
         let Some(style) = item.style().copied() else {
             self.push_final(item, source);
@@ -1649,7 +1652,7 @@ impl Compiler {
             }
             return;
         }
-        let Some(path) = geom::resolve(&item) else {
+        let Some(path) = written_path else {
             self.push_final(item, source);
             return;
         };

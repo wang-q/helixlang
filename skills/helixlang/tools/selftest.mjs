@@ -77,6 +77,18 @@ for (const f of files) {
 say(compiled === files.length, `模板编译：${compiled}/${files.length}`);
 say(goldenOk === golden && golden > 0, `金样逐字节：${goldenOk}/${golden}`);
 
+// Pass raw JSON so the host cannot normalize malformed numbers.
+const numberFigure = (token) =>
+  compiler.compile('line (0,0) ($x,1);', `{"vars":{"x":${token}}}`);
+for (const token of ['012', '-01', '-.5', '1.', '1.e2', '1e', '1e+']) {
+  const result = numberFigure(token);
+  say(!result.ok && result.diagnostics.some((d) => d.msg.includes('invalid number')),
+    `Reject invalid JSON number ${token}`);
+}
+for (const token of ['0', '-12', '0.25', '-1.2E+2', '3e-1']) {
+  say(numberFigure(token).ok, `Accept JSON number ${token}`);
+}
+
 // A table read through the data envelope must match the native compiler's
 // `hxs figures/coverage.hxs --data figures/coverage.tsv` output, which
 // tests/golden.rs locks byte for byte in tests/golden/coverage.svg.

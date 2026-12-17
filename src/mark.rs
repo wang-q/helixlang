@@ -603,8 +603,7 @@ pub fn place(path: &Path, style: &Style, specs: &[Spec]) -> Result<Placed, Strin
         });
         if let Some(which) = spec.shorten {
             let direction = if spec.reversed { -1.0 } else { 1.0 };
-            let base_shift = (-lx - ax) * direction;
-            let base_distance = distance + base_shift;
+            let center = distance - ax * direction;
             match which {
                 Shorten::Start => {
                     if trim_start.is_some() {
@@ -612,19 +611,20 @@ pub fn place(path: &Path, style: &Style, specs: &[Spec]) -> Result<Placed, Strin
                             "Only one mark may shorten the start of a path".into()
                         );
                     }
-                    if base_distance < -1e-4 {
+                    let cut = center + lx;
+                    if cut < -1e-4 {
                         return Err(format!(
                             "A mark at {distance:.3}px cannot shorten the path's start by {:.3}px",
-                            -base_distance
+                            -cut
                         ));
                     }
-                    trim_start = Some(base_distance.max(0.0));
+                    trim_start = Some(cut.max(0.0));
                 }
                 Shorten::End => {
                     if trim_end.is_some() {
                         return Err("Only one mark may shorten the end of a path".into());
                     }
-                    let cut = total - base_distance;
+                    let cut = total - (center - lx);
                     if cut < -1e-4 {
                         return Err(format!(
                             "A mark at {distance:.3}px cannot shorten the path's end by {:.3}px",

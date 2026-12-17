@@ -521,28 +521,37 @@ impl<'a> JsonParser<'a> {
         }
     }
 
+    fn digits(&mut self) -> Result<(), String> {
+        let start = self.at;
+        while matches!(self.peek(), Some(b'0'..=b'9')) {
+            self.at += 1;
+        }
+        if self.at == start {
+            return Err(format!("invalid number: expected a digit at byte {start}"));
+        }
+        Ok(())
+    }
+
     fn number(&mut self) -> Result<Json, String> {
         let start = self.at;
         if self.peek() == Some(b'-') {
             self.at += 1;
         }
-        while matches!(self.peek(), Some(b'0'..=b'9')) {
-            self.at += 1;
+        let integer = self.at;
+        self.digits()?;
+        if self.bytes[integer] == b'0' && self.at > integer + 1 {
+            return Err(format!("invalid number: leading zero at byte {integer}"));
         }
         if self.peek() == Some(b'.') {
             self.at += 1;
-            while matches!(self.peek(), Some(b'0'..=b'9')) {
-                self.at += 1;
-            }
+            self.digits()?;
         }
         if matches!(self.peek(), Some(b'e' | b'E')) {
             self.at += 1;
             if matches!(self.peek(), Some(b'+' | b'-')) {
                 self.at += 1;
             }
-            while matches!(self.peek(), Some(b'0'..=b'9')) {
-                self.at += 1;
-            }
+            self.digits()?;
         }
         let text = std::str::from_utf8(&self.bytes[start..self.at])
             .map_err(|_| "invalid number".to_string())?;
