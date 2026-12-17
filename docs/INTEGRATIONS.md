@@ -20,6 +20,19 @@ $ cargo test --no-default-features --example grouped
 `figure_of_with`，排版时也要使用同一份字体。样例中的背景矩形将两幅图的总范围定为
 542 × 358 个逻辑像素。测试比较两种方式的画框尺寸和完整 SVG 字节，并检查直接生成的图元能否写出 PDF。
 
+### 绘制前测量标签与面板
+
+`bounds_of(&items, &font)` 接受已排版的图元切片，返回逻辑像素坐标下的轴对齐包围盒。
+例如先用 `compile_with_font` 排好一个两行图例，再把 `&legend.items` 和 `&legend.font` 传给
+`bounds_of`，即可在组合整张图前确定留白。只量其中一行时，传入该行各段对应的切片。
+`Item::Text` 与 `Item::Math` 的 `pos` 保存各段的基线锚点。旋转时还需结合 `rotate` 和字盒中心定位。
+
+没有图元贡献范围时返回 `None`。行间的空行影响后续基线位置。缺字时预量沿用字体的估宽规则，
+需要嵌入字体的写出端仍会检查字符覆盖。包围盒计入描边和箭头，忽略整幅图的 `bbox` 与 `trim`。
+
+并排绘制两个面板时，每个 `Item::Clip` 只放本面板的数据图元，轴标题和共用图例放在两个容器之外。
+裁切容器按裁切区域的几何范围计算，即使数据只覆盖其中一部分也保留整个面板。
+
 ## Pandoc HTML
 
 让 Markdown 和生成的 SVG 放在同一目录。`report/index.md`：

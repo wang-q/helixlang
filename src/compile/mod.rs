@@ -16,12 +16,13 @@ use source::{SourceTables, remap};
 pub use style::KEY_NAMES;
 
 use crate::ast::{Diag, Key, Stmt, Value};
-use crate::compile::layout::bounds::{bounds_of, item_drawing_is_finite};
+use crate::compile::layout::bounds::item_drawing_is_finite;
 use crate::compile::resolve::coords::Xf;
 use crate::font::Font;
 use crate::ir::{Bounds, Figure, FillRule, Item, P, Place};
 use crate::shape::ShapeKind;
 use crate::{geom, vars};
+pub use layout::bounds::bounds_of;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 

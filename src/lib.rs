@@ -31,8 +31,8 @@ pub use text::{font, math, runs};
 #[doc(no_inline)]
 pub use ast::{Diag, STATEMENTS};
 pub use compile::{
-    KEY_NAMES, Library, SourceMappedFigure, SourceOrigin, compile, compile_with,
-    compile_with_font, compile_with_source_map, figure_of, figure_of_with,
+    KEY_NAMES, Library, SourceMappedFigure, SourceOrigin, bounds_of, compile,
+    compile_with, compile_with_font, compile_with_source_map, figure_of, figure_of_with,
 };
 #[doc(no_inline)]
 pub use font::{Cut, Face, Font, text_width};

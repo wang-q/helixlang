@@ -10,8 +10,21 @@ use crate::ir::{Arrow, Bounds, Item, P, Seg, Style, Subpath, Tip};
 use crate::shape::{Shape, ShapeKind};
 use crate::{geom, tips};
 
-/// The union of every item's bounds, measured in `font`.
-pub(in crate::compile) fn bounds_of(items: &[Item], font: &Font) -> Option<Bounds> {
+/// Measure a slice of laid-out items without cloning them or building a figure.
+///
+/// Uses the same logical pixels and font metrics as [`crate::figure_of_with`].
+/// Includes stroke widths, arrowheads and rotated text boxes. A clip contributes
+/// its region's bounds, even if its children cover only part of that region.
+/// Explicit figure framing and trimming do not apply. Returns `None` if no
+/// item contributes bounds. This does not validate font coverage for export.
+///
+/// ```
+/// use helixlang::{bounds_of, compile};
+/// let fig = compile(r#"text (0,0) "Mean GC";"#).unwrap();
+/// let label = bounds_of(&fig.items, &fig.font).unwrap();
+/// assert_eq!(label.size(), fig.size());
+/// ```
+pub fn bounds_of(items: &[Item], font: &Font) -> Option<Bounds> {
     let mut bounds: Option<Bounds> = None;
     for item in items {
         if let Some(b) = item_bounds(item, font) {
