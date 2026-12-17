@@ -22,6 +22,8 @@
 | [`14-pdf.md`](14-pdf.md) | PDF 的坐标、字体、Paint 映射与写出顺序，依赖 `pdf-writer` | 设计 |
 | [`15-projection.md`](15-projection.md) | 三维投影、图块与区域布尔 | 设计 |
 | [16-png.md](16-png.md) | PNG 导出路径、分阶段计时与验收条件 | 设计 |
+| [17-library.md](17-library.md) | Rust 绘图库的调用入口与限制 | 核对 |
+| [18-feature-audit.md](18-feature-audit.md) | TikZ、CeTZ 功能对照与专题图写出结果 | 审计 |
 
 本仓库的源码行号对应各篇写作时的提交。代码变动后可按函数名定位。
 参考实现的路径相对于 `ref/`，省略目录时可按文件名查找。

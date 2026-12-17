@@ -18,6 +18,13 @@ HelixLang 负责图元、文字度量、裁切和文件输出。未来的 `helix
 位图和换页分成独立操作。以这些操作核对覆盖范围。HelixLang 已有路径、填充规则、裁切组、文字、公式与
 SVG、HTML、PDF 和 PNG 输出。保留现有 `chart` 语义，Rust 调用示例见 `examples/grouped.rs` 和 `examples/hybrid.rs`。
 
+### 功能审计后的建议
+
+依据[功能审计](design/18-feature-audit.md)，以下两项建议优先评估，尚未确定接口。
+
+- 混合 PDF 同时写入元数据和整图替代文字。用一幅带位图、矢量轴和文字的图核对图层顺序、标题与替代文字。
+- 允许可见标注独立排除在自动边界外。先对照 CeTZ 的 floating，核对嵌套组、裁切和全图均排除时的边界。
+
 ### 有实际图稿需求后再评估
 
 - 多页 PDF。现有 `pdf::to_pdf` 一次接收一幅 `Figure`。同页多面板继续用组合图。
