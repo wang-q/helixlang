@@ -163,7 +163,7 @@ impl Compiler<'_> {
             Stmt::Row { .. } => self.emit_row(stmt, xf, font),
             Stmt::Tree { .. } => self.emit_tree(stmt, xf, font),
             Stmt::Meet { .. } => self.emit_meet(stmt, xf, font),
-            Stmt::SvgPath { .. } | Stmt::Paths { .. } => self.emit_paths(stmt, xf, font),
+            Stmt::Boolean{..}|Stmt::SvgPath { .. } | Stmt::Paths { .. } => self.emit_paths(stmt, xf, font),
             Stmt::Group { .. }
             | Stmt::Point { .. }
             | Stmt::Style { .. }
@@ -1645,7 +1645,8 @@ impl Compiler<'_> {
         keys: &[crate::ast::Key],
         xf: Xf,
         line: u32,
-    ) -> Option<crate::tree::Options> {
+    ) -> Option<super::trees::TreeView> {
+        let collapse_count = keys.iter().filter(|k| k.name == "collapse").count();
         let mut keys = self.keys(keys.to_vec());
         if let Some(k) = keys.take("name")
             && !matches!(k.value, Some(Value::Ident(_)))
@@ -1685,7 +1686,36 @@ impl Compiler<'_> {
         let support = keys.nonnegative("support", &mut self.diags);
         let gap = keys.nonnegative("gap", &mut self.diags).unwrap_or(40.0);
         let depth = keys.nonnegative("depth", &mut self.diags);
+        let timed = matches!(keys.items.iter().find(|k|k.name=="mode").and_then(|k|k.value.as_ref()),Some(Value::Ident(s)) if s=="chronogram");
+        if timed {
+            keys.take("mode");
+        }
         let mode = keys.mode(&mut self.diags);
+        let support_pos = keys.num("supportpos", &mut self.diags);
+        if support_pos.is_some_and(|t| !(0.0..=1.0).contains(&t)) {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "`supportpos=` must be between 0 and 1".into(),
+            });
+        }
+        if keys.marks(&["collapse"]).len() != collapse_count {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "Write `collapse=` directly on the tree".into(),
+            });
+        }
+        let branches = self.branch_styles(&mut keys, style);
+        if mode == crate::tree::Mode::Tidy
+            && (support_pos.is_some() || !branches.is_empty())
+        {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "`supportpos=` and `branch=` require a rectangular tree".into(),
+            });
+        }
         self.report_leftovers(&keys);
         let Some(depth) = depth else {
             self.diags.push(Diag {
@@ -1695,18 +1725,23 @@ impl Compiler<'_> {
             });
             return None;
         };
-        Some(crate::tree::Options {
-            gap: gap * xf.s.abs(),
-            depth: depth * xf.s.abs(),
-            mode,
-            label: size,
-            label_color: color,
-            support: support.unwrap_or(if mode == crate::tree::Mode::Tidy {
-                size
-            } else {
-                0.
-            }),
-            branch: style,
+        Some(super::trees::TreeView {
+            timed,
+            support_pos,
+            branches,
+            options: crate::tree::Options {
+                gap: gap * xf.s.abs(),
+                depth: depth * xf.s.abs(),
+                mode,
+                label: size,
+                label_color: color,
+                support: support.unwrap_or(if mode == crate::tree::Mode::Tidy {
+                    size
+                } else {
+                    0.
+                }),
+                branch: style,
+            },
         })
     }
 
@@ -1719,10 +1754,11 @@ impl Compiler<'_> {
         };
         let line = stmt.line();
         let prefix = keyed_name(keys);
-        let Some(options) = self.tree_options(keys, xf, line) else {
+        let Some(view) = self.tree_options(keys, xf, line) else {
             return;
         };
-        let root = match crate::newick::parse(newick) {
+        let options = view.options;
+        let root = match super::trees::root(newick, keys, view.timed) {
             Ok(root) => root,
             Err(msg) => {
                 self.diags.push(Diag {
@@ -1745,7 +1781,23 @@ impl Compiler<'_> {
         } else {
             place.degrees()
         };
-        for item in crate::tree::render(&nodes, &options) {
+        for name in view.branches.keys() {
+            if nodes.iter().skip(1).filter(|n| &n.name == name).count() != 1 {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: format!(
+                        "Branch `{name}` must identify exactly one visible non-root node"
+                    ),
+                });
+            }
+        }
+        if view.timed {
+            self.time_axis(&nodes, &options, place, font, line);
+        }
+        for item in
+            crate::tree::annotated(&nodes, &options, view.support_pos, &view.branches)
+        {
             self.push(mapped(item, place, text_angle));
         }
     }
@@ -1764,6 +1816,31 @@ impl Compiler<'_> {
         let (word, body, keys, mut subpaths) = match stmt {
             Stmt::Paths { body, keys, .. } => {
                 ("paths", body.as_slice(), keys, Vec::new())
+            }
+            Stmt::Boolean {
+                op,
+                a,
+                b,
+                keys,
+                line,
+            } => {
+                let Some(left) = self.boolean_input(a, *line) else {
+                    return;
+                };
+                let Some(right) = self.boolean_input(b, *line) else {
+                    return;
+                };
+                match super::boolean::combine(op, &left, &right) {
+                    Ok(parts) => ("boolean", &[][..], keys, parts),
+                    Err(msg) => {
+                        self.diags.push(Diag {
+                            line: *line,
+                            col: 1,
+                            msg,
+                        });
+                        return;
+                    }
+                }
             }
             Stmt::SvgPath { subpaths, keys, .. } => {
                 let mut paths = subpaths.clone();
@@ -1870,16 +1947,12 @@ impl Compiler<'_> {
             return;
         }
         if let Some(name) = name {
-            let mut closed = subpaths.clone();
-            for sub in &mut closed {
-                sub.closed = true;
-            }
             let mut mask = super::bounds::mask_style();
             mask.fillrule = style.fillrule;
             self.regions.insert(
                 name,
                 Item::Path {
-                    subpaths: closed,
+                    subpaths: subpaths.clone(),
                     style: mask,
                 },
             );

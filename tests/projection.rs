@@ -1,0 +1,77 @@
+use helixlang::{Item, compile, pdf, svg};
+#[test]
+fn rotated_axes_and_cube() {
+    let f = compile("project view=(0,0,90) line={p=(0,0,0) p=(30,0,0)};").unwrap();
+    assert!(
+        matches!(&f.items[0],Item::Line{pts,..} if pts[1].x.abs()<0.001 && pts[1].y==30.)
+    );
+    let f = compile(include_str!("../figures/cube.hxs")).unwrap();
+    assert_eq!(f.items.len(), 4);
+    assert!(pdf::to_pdf(&f).is_ok());
+    assert!(svg::to_svg(&f).contains("A"));
+}
+#[test]
+fn perspective_clips_and_sorts() {
+    let f = compile(
+        r#"project mode=perspective distance=100 near=10
+ point={p=(5,0,50) r=2}
+ point={p=(1,0,99) r=2}
+ line={p=(1,0,0) p=(1,0,100)}
+ text={p=(2,0,-100) text="far"};"#,
+    )
+    .unwrap();
+    assert_eq!(f.items.len(), 3);
+    assert!(matches!(&f.items[0],Item::Text{pos,..} if pos.x==1.));
+    assert!(matches!(&f.items[1],Item::Line{pts,..} if pts[1].x==10.));
+    assert!(matches!(&f.items[2],Item::Circle{center,..} if center.x==10.));
+}
+#[test]
+fn malformed_scenes_fail() {
+    for s in [
+        "distance=2",
+        "view=(1,2)",
+        "mode=unknown",
+        "point={p=(1,2)}",
+        "line={p=(1,2,3)}",
+        "face={p=(1,2,3)}",
+        "mode=perspective near=10 distance=1",
+        "cull=bad",
+        "point={p=(1,2,3) r=1 bogus}",
+    ] {
+        assert!(compile(&format!("project {s};")).is_err(), "{s}");
+    }
+}
+
+#[test]
+fn clipped_faces_and_split_polylines_keep_their_sources() {
+    let src = "project mode=perspective distance=10 near=2
+    face={p=(-1,0,0) p=(1,0,0) p=(0,1,10) fill=accent}
+    line={p=(-2,0,0) p=(0,0,10) p=(2,0,0)};";
+    let f = helixlang::compile_with_source_map(
+        src,
+        &Default::default(),
+        helixlang::Font::builtin(),
+    )
+    .unwrap();
+    assert_eq!(
+        f.origins().iter().map(|s| s.line).collect::<Vec<_>>(),
+        [2, 3, 3]
+    );
+    assert!(
+        matches!(&f.figure().items[0],Item::Line{pts,closed:true,..} if pts.len()==4)
+    );
+    assert!(
+        compile("project cull face={p=(0,0,0) p=(0,1,0) p=(1,0,0) unknown};").is_err()
+    );
+}
+
+#[test]
+fn ortho_cube_and_perspective_vanishing_point() {
+    let cube = include_str!("../figures/cube.hxs").replace("perspective", "ortho");
+    assert_eq!(compile(&cube).unwrap().items.len(), 4);
+    let f = compile(
+        "project mode=perspective distance=100 line={p=(50,0,0) p=(50,0,-9900)};",
+    )
+    .unwrap();
+    assert!(matches!(&f.items[0],Item::Line{pts,..} if pts[1].x==0.5));
+}

@@ -82,6 +82,9 @@ TARGETS = [
     ("each", "each", None),
     ("math", "math", None),
     ("svg", "svg", None),
+    ("boolean", "boolean", None),
+    ("project", "project", None),
+    ("pic", "pic", "usepic"),
 ]
 
 MIN_LINES, MAX_LINES, RELAXED = 3, 24, 45
@@ -357,7 +360,7 @@ def build_templates(src, blocks, spec_text):
         used.add(best[2])
         picked.append((label, blocks[best[2]]))
     # Pick the mixed example before math, but preserve the published template numbers.
-    picked.sort(key=lambda pick: {"row": 1, "svg": 2}.get(pick[0], 0))
+    picked.sort(key=lambda pick: {"row": 1, "svg": 2, "boolean": 3, "project": 4, "pic": 5}.get(pick[0], 0))
     return picked, seealso
 
 

@@ -3,6 +3,13 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Align multiline rows with `matrix` and `rowsep`. Exhaustive matches need
+  `RowPiece::Break` and `Stmt::Boolean`.
+- Add elapsed-time trees, clade collapse, label placement and branch styling.
+- Combine named regions with `boolean`, project 3D geometry with `project`,
+  and reuse local drawings with `pic`, `usepic` or a Rust `Library`.
+- Embed selectable TrueType subsets with `--svg-subset` and tag a single
+  PDF figure with `--pdf-alt`.
 - Draw springs with `decorate={coil segments=8 amplitude=12}`. Adjacent turns
   share a return curve, and both SVG and PDF preserve the cubic segments.
 - Draw square waves along paths with `decorate={square segments=8 amplitude=12}`.
@@ -26,7 +33,7 @@
   border anchors and `fit`. Exhaustive Rust matches on `tree::Mode` need a `Tidy` arm.
 - Style individual row pieces and rotate rows and formulas in SVG and PDF.
   Rust callers constructing `Item::Math` must supply `rotate` (use `0.0` for upright formulas).
-  Both `RowPiece` variants now take a second argument, a vector of local keys.
+  The `Text` and `Math` variants of `RowPiece` now take a second argument, a vector of local keys.
 - Repeat waves and zigzags along paths with `decorate=`, using a cycle count or length.
 - Align TSV annotations with named Newick nodes using `tree name=` and text keys.
 - Clip with arcs, rotated ellipses and named compound paths. Allow `each` inside groups.

@@ -71,6 +71,15 @@ pub fn draw(root: &Node, opt: &Options) -> Vec<Item> {
 }
 
 pub(crate) fn render(nodes: &[Placed], opt: &Options) -> Vec<Item> {
+    annotated(nodes, opt, None, &Default::default())
+}
+
+pub(crate) fn annotated(
+    nodes: &[Placed],
+    opt: &Options,
+    support_pos: Option<f32>,
+    branches: &std::collections::BTreeMap<String, Style>,
+) -> Vec<Item> {
     if opt.mode == Mode::Tidy {
         return tidy::render(nodes, opt);
     }
@@ -98,7 +107,10 @@ pub(crate) fn render(nodes: &[Placed], opt: &Options) -> Vec<Item> {
                     P::new(nodes[child].x, nodes[child].y),
                 ],
                 closed: false,
-                style: opt.branch,
+                style: branches
+                    .get(&nodes[child].name)
+                    .copied()
+                    .unwrap_or(opt.branch),
             });
         }
     }
@@ -132,10 +144,16 @@ pub(crate) fn render(nodes: &[Placed], opt: &Options) -> Vec<Item> {
             }
             items.push(Item::Text {
                 pos: P::new(
-                    nodes[parent].x + SUPPORT_INSET,
+                    nodes[parent].x
+                        + support_pos
+                            .map_or(SUPPORT_INSET, |t| (node.x - nodes[parent].x) * t),
                     node.y + opt.support * SUPPORT_LIFT_EM,
                 ),
-                anchor: Anchor::West,
+                anchor: if support_pos.is_some() {
+                    Anchor::Center
+                } else {
+                    Anchor::West
+                },
                 text: node.name.clone(),
                 size: opt.support,
                 color: opt.label_color,
@@ -187,7 +205,7 @@ pub(crate) struct Placed {
     pub(crate) y: f32,
     // Branch lengths are f32, but their sum may exceed that range before
     // normalization brings the coordinates back into the requested depth.
-    cum: f64,
+    pub(crate) cum: f64,
     level: usize,
     pub(crate) name: String,
     pub(crate) frame: Option<crate::shape::Shape>,

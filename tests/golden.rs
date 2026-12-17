@@ -4,7 +4,7 @@
 //! change in what a browser shows. Either the language grew, or the writer
 //! drifted — both deserve a diff in the review rather than a quiet new output.
 //!
-//! Six samples, six jobs: `tree.hxs` is the layout (Newick → coordinates),
+//! Seven samples, seven jobs: `tree.hxs` is the layout (Newick → coordinates),
 //! `primer.hxs` is the writer (every statement once, both `math` forms, a turned
 //! `group`), `bars.hxs` is a data box — `grid`, bars on top of it, ticks
 //! outside — and `callout.hxs` is the annotation: boxes sized with `size=`, a
@@ -12,7 +12,8 @@
 //! labelled at `!0.5!`, no elbow of it written as a number. `coverage.hxs` is
 //! the fifth and the first one with data: its points are `figures/coverage.tsv`,
 //! read here the same way `hxs --data` reads them. `splicing.hxs` covers repeated
-//! decorations on straight and curved paths. Regenerate after a
+//! decorations on straight and curved paths. `cube.hxs` checks perspective,
+//! face order and culling. Regenerate after a
 //! *deliberate* change and read the diff:
 //!
 //! ```text
@@ -176,5 +177,14 @@ fn splicing() {
         "splicing",
         include_str!("../figures/splicing.hxs"),
         include_str!("golden/splicing.svg"),
+    );
+}
+
+#[test]
+fn cube() {
+    check(
+        "cube",
+        include_str!("../figures/cube.hxs"),
+        include_str!("golden/cube.svg"),
     );
 }

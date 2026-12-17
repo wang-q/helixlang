@@ -110,6 +110,8 @@ pub(super) fn measure_run<'a>(
 #[derive(Default)]
 struct Row {
     items: Vec<(Item, Measure)>,
+    // First item and original horizontal origin of each matrix cell.
+    cells: Vec<(usize, f32)>,
     up: f32,
     down: f32,
 }
@@ -170,124 +172,203 @@ impl Compiler<'_> {
         self.no_shadow(&mut keys, "`row`");
         self.no_fading(&mut keys, "`row`");
         let rotate = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
-        let mut row = Row::default();
+        let matrix = keys.flag("matrix", &mut self.diags);
+        let rowsep = keys.nonnegative("rowsep", &mut self.diags);
         let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
         let face = keys.face(&mut self.diags);
         let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), &mut self.diags);
         let gap = keys.num("gap", &mut self.diags).unwrap_or(6.0);
         let style = self.resolve_words(&mut keys, "`row`");
         self.no_ends(&style, line, "`row`");
-        // Every piece is laid from the left edge of the one before it,
-        // on one baseline: the row is a line of prose, and a formula in
-        // the middle of it sits on that prose's baseline, not on its
-        // own centre.
-        let mut x = start.x;
-        for (k, piece) in pieces.iter().enumerate() {
-            let last_piece = k + 1 == pieces.len();
-            let (RowPiece::Text(_, local) | RowPiece::Math(_, local)) = piece;
-            let mut local = Keys::new(local.clone());
-            let size = local.nonnegative("size", &mut self.diags).unwrap_or(size);
-            let color = local.ink_color("color", color, &mut self.diags);
-            match piece {
-                RowPiece::Text(text, _) => {
-                    let face = local.face_named("face", &mut self.diags).unwrap_or(face);
-                    let cut = local.cut(&mut self.diags);
-                    self.report_leftovers(&local);
-                    let lines = match runs::parse_with_cut(text, cut) {
-                        Ok(lines) => lines,
-                        Err(bad) => {
+        let mut rows = Vec::new();
+        let mut columns: Vec<f32> = Vec::new();
+        let mut right = f32::NEG_INFINITY;
+        for pieces in pieces.split(|p| matches!(p, RowPiece::Break)) {
+            if pieces.is_empty()
+                || (matrix && !columns.is_empty() && pieces.len() != columns.len())
+            {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: if pieces.is_empty() {
+                        "A line in `row` must contain a text or math piece".into()
+                    } else {
+                        "Every line of a `matrix` must have the same number of cells"
+                            .into()
+                    },
+                });
+                return;
+            }
+            let mut row = Row::default();
+            let mut x = start.x;
+            for (k, piece) in pieces.iter().enumerate() {
+                let last_piece = k + 1 == pieces.len();
+                let (RowPiece::Text(_, local) | RowPiece::Math(_, local)) = piece else {
+                    unreachable!()
+                };
+                let origin = x;
+                if matrix {
+                    row.cells.push((row.items.len(), origin));
+                }
+                let mut local = Keys::new(local.clone());
+                let size = local.nonnegative("size", &mut self.diags).unwrap_or(size);
+                let color = local.ink_color("color", color, &mut self.diags);
+                match piece {
+                    RowPiece::Break => unreachable!(),
+                    RowPiece::Text(text, _) => {
+                        let face =
+                            local.face_named("face", &mut self.diags).unwrap_or(face);
+                        let cut = local.cut(&mut self.diags);
+                        self.report_leftovers(&local);
+                        let lines = match runs::parse_with_cut(text, cut) {
+                            Ok(lines) => lines,
+                            Err(bad) => {
+                                self.diags.push(Diag {
+                                    line,
+                                    col: 1,
+                                    msg: bad.msg,
+                                });
+                                return;
+                            }
+                        };
+                        if lines.len() != 1 {
                             self.diags.push(Diag {
-                                line,
-                                col: 1,
-                                msg: bad.msg,
-                            });
-                            return;
-                        }
-                    };
-                    if lines.len() != 1 {
-                        self.diags.push(Diag {
                             line,
                             col: 1,
-                            msg: "A `row` piece is a single line: write two `row` statements for a line break"
+                            msg: "A `row` piece is a single line: put a line break between pieces"
                                 .to_string(),
                         });
-                        return;
-                    }
-                    let runs = &lines[0];
-                    for (i, run) in runs.iter().enumerate() {
-                        let ink = match self.ink(Some(run), color, line) {
-                            Some(ink) => ink,
-                            None => continue,
-                        };
-                        // The same two rules as a `text`: the run is its
-                        // ink without its edge spaces, and it starts on a
-                        // whole pixel so the width it was measured at is
-                        // the width the next piece starts from.
-                        let MeasuredRun {
-                            words,
-                            lead,
-                            width,
-                            advance,
-                        } = measure_run(run, face, size, font);
-                        if !words.is_empty() && size > 0.0 {
-                            let more = !last_piece || i + 1 < runs.len();
-                            row.push(
-                                Item::Text {
-                                    pos: P::new((x + lead).round(), start.y),
-                                    anchor: Anchor::West,
-                                    text: words.to_string(),
-                                    size,
-                                    color: ink,
-                                    face,
-                                    cut: run.cut,
-                                    rotate,
-                                    text_length: if more { Some(width) } else { None },
-                                },
-                                Measure::text(width, face, font, size),
-                            );
-                        }
-                        x += advance;
-                    }
-                }
-                RowPiece::Math(latex, _) => {
-                    self.report_leftovers(&local);
-                    match math::typeset(latex, size, color, MathStyle::Inline) {
-                        Ok(set) => {
-                            if size > 0.0 {
-                                row.push(
-                                    Item::Math {
-                                        rotate,
-                                        pos: P::new(x.round(), start.y),
-                                        anchor: Anchor::West,
-                                        latex: latex.clone(),
-                                        size,
-                                        color,
-                                        style: MathStyle::Inline,
-                                        metrics: set.metrics,
-                                        parts: set.parts,
-                                    },
-                                    Measure::formula(set.metrics),
-                                );
-                            }
-                            x += set.metrics.width;
-                        }
-                        Err(err) => {
-                            self.diags.push(Diag {
-                                line,
-                                col: 1,
-                                msg: format!("Formula typesetting failed: {err}"),
-                            });
                             return;
                         }
+                        let runs = &lines[0];
+                        for (i, run) in runs.iter().enumerate() {
+                            let ink = match self.ink(Some(run), color, line) {
+                                Some(ink) => ink,
+                                None => continue,
+                            };
+                            // The same two rules as a `text`: the run is its
+                            // ink without its edge spaces, and it starts on a
+                            // whole pixel so the width it was measured at is
+                            // the width the next piece starts from.
+                            let MeasuredRun {
+                                words,
+                                lead,
+                                width,
+                                advance,
+                            } = measure_run(run, face, size, font);
+                            if !words.is_empty() && size > 0.0 {
+                                let more = !last_piece || i + 1 < runs.len();
+                                row.push(
+                                    Item::Text {
+                                        pos: P::new(x + lead, start.y),
+                                        anchor: Anchor::West,
+                                        text: words.to_string(),
+                                        size,
+                                        color: ink,
+                                        face,
+                                        cut: run.cut,
+                                        rotate,
+                                        text_length: if more {
+                                            Some(width)
+                                        } else {
+                                            None
+                                        },
+                                    },
+                                    Measure::text(width, face, font, size),
+                                );
+                            }
+                            x += advance;
+                        }
+                    }
+                    RowPiece::Math(latex, _) => {
+                        self.report_leftovers(&local);
+                        match math::typeset(latex, size, color, MathStyle::Inline) {
+                            Ok(set) => {
+                                if size > 0.0 {
+                                    row.push(
+                                        Item::Math {
+                                            rotate,
+                                            pos: P::new(x, start.y),
+                                            anchor: Anchor::West,
+                                            latex: latex.clone(),
+                                            size,
+                                            color,
+                                            style: MathStyle::Inline,
+                                            metrics: set.metrics,
+                                            parts: set.parts,
+                                        },
+                                        Measure::formula(set.metrics),
+                                    );
+                                }
+                                x += set.metrics.width;
+                            }
+                            Err(err) => {
+                                self.diags.push(Diag {
+                                    line,
+                                    col: 1,
+                                    msg: format!("Formula typesetting failed: {err}"),
+                                });
+                                return;
+                            }
+                        }
                     }
                 }
+                if matrix {
+                    if k == columns.len() {
+                        columns.push(0.0);
+                    }
+                    columns[k] = columns[k].max(x - origin);
+                }
+                if !last_piece {
+                    x += gap;
+                }
             }
-            if !last_piece {
-                x += gap;
-            }
+            right = right.max(x);
+            rows.push(row);
         }
-        row.turn(start, x, rotate);
-        for (item, _) in row.items {
+        // PGF matrices measure all cells before assigning shared column origins.
+        if matrix {
+            right = start.x;
+            for width in &mut columns {
+                let advance = *width;
+                *width = right;
+                right += advance + gap;
+            }
+            right -= gap;
+        }
+        let mut block = Row::default();
+        let mut depth = 0.0;
+        let mut previous_down = 0.0;
+        for (i, mut row) in rows.into_iter().enumerate() {
+            if i == 0 {
+                block.up = row.up;
+            } else {
+                let extent = previous_down + row.up;
+                depth += rowsep.map_or_else(
+                    || super::line_gap(size).max(extent),
+                    |sep| extent + sep,
+                );
+            }
+            previous_down = row.down;
+            block.down = depth + row.down;
+            let mut shift = 0.0;
+            let mut cells = row.cells.into_iter().enumerate().peekable();
+            for (j, (item, _)) in row.items.iter_mut().enumerate() {
+                while let Some((k, (_, origin))) =
+                    cells.next_if(|(_, (idx, _))| *idx == j)
+                {
+                    shift = columns[k] - origin;
+                }
+                let (Item::Text { pos, .. } | Item::Math { pos, .. }) = item else {
+                    unreachable!()
+                };
+                pos.x = (pos.x + shift).round();
+                pos.y -= depth;
+            }
+            block.items.append(&mut row.items);
+        }
+        block.turn(start, right, rotate);
+        for (item, _) in block.items {
             self.push(item);
         }
     }

@@ -614,7 +614,7 @@ fn svg_embed_keeps_text_and_rejects_conflicts() {
 fn pdf_metadata_requires_pdf_output() {
     let dir = scratch("pdf-metadata");
     fs::write(dir.join("one.hxs"), GOOD).unwrap();
-    for flag in ["--pdf-title", "--pdf-author", "--pdf-subject"] {
+    for flag in ["--pdf-title", "--pdf-author", "--pdf-subject", "--pdf-alt"] {
         for mode in [vec![], vec!["--stdout"], vec!["-H"]] {
             let mut args = vec!["one.hxs", flag, "Tree"];
             args.extend(mode);
@@ -638,12 +638,36 @@ fn pdf_metadata_requires_pdf_output() {
             "Ada",
             "--pdf-subject",
             "Trees",
+            "--pdf-alt",
+            "Four leaves",
         ],
     );
     assert!(out.status.success(), "{out:?}");
     let bytes = fs::read(dir.join("one.pdf")).unwrap();
     let text = String::from_utf8_lossy(&bytes);
     assert!(text.contains("/Title <FEFF6811>"));
+    assert!(text.contains("/Alt (Four leaves)"));
     assert!(text.contains("/Author (Ada)") && text.contains("/Subject (Trees)"));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn subset_is_exclusive_and_works_in_html() {
+    let dir = scratch("svg-subset");
+    fs::write(dir.join("one.hxs"), "text (0,0) \"Test\";").unwrap();
+    for arg in ["--svg-embed", "--svg-outline", "--pdf"] {
+        assert!(
+            !run(&dir, &["one.hxs", "--svg-subset", arg])
+                .status
+                .success()
+        );
+    }
+    let out = run(&dir, &["one.hxs", "--svg-subset", "-H", "--stdout"]);
+    assert!(out.status.success());
+    assert!(
+        String::from_utf8(out.stdout)
+            .unwrap()
+            .contains("data:font/ttf;base64,")
+    );
     fs::remove_dir_all(dir).unwrap();
 }

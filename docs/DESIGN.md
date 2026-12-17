@@ -99,11 +99,12 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 
 [`svg` 语句](topics/paths.md#从-svg-取一条路径)沿用 TikZ 的引号写法。解析器在 `src/svg_path.rs` 中把相对位置和反射控制点换成绝对坐标。二次段按 CeTZ `src/bezier.typ:180` 升为三次。椭圆弧按 PGF `pgfcorepathconstruct.code.tex:460` 的端点算法求圆心，在单位圆上调用 `geom::arc_cubics`，再缩放、旋转到椭圆。编译器翻转纵坐标后交给 `paths` 的样式与区域处理。两个写出端共用原来的 `Item::Path`。
 
-`src/compile/` 分十四份，按一条语句从读到画的位置分：`mod.rs` 是入口与四条 pass
+`src/compile/` 分十七份，按一条语句从读到画的位置分：`mod.rs` 是入口与四条 pass
 （`declare`/`collect`/`emit`/`frame`），`coords.rs` 放坐标与一条路径的几何，`style.rs` 放样式、
 `Keys` 的类型与 `KEY_NAMES`，`keys.rs` 从语句上取键，`content.rs` 量字盒、排混合行，`text.rs` 排字与框，`bounds.rs` 量墨与
 区域，`marks.rs` 摆标注与钉，`decorate.rs` 在一条路径上再画一层，`stroke.rs` 画描边、圆周与角，
-`corners.rs` 求一个框的两个角，`grid.rs` 算 lattice 的相位、线数与线，`chart.rs` 映射数据列与刻度，`shapes.rs` 装 `emit_shape`
+`corners.rs` 求一个框的两个角，`grid.rs` 算 lattice 的相位、线数与线，`chart.rs` 映射数据列与刻度，
+`trees.rs` 选择子树与枝条，`boolean.rs` 求区域边界，`library.rs` 登记图块与坐标，`shapes.rs` 装 `emit_shape`
 的其余 `emit_*`。
 
 分界按依赖方向定。`coords` 与 `style` 只用 `ir`/`geom`/`parse`，`keys` 只用 `style`，
@@ -123,7 +124,7 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 `use self::<模块>::*`，其余由 `crate::` 与 `ast::` 直接列出，收拢四条 pass 要用的东西。它仍是
 约定，编译器只查名字找不找得到，不查谁不该依赖谁。
 
-单文件上限 2,400 行（`src/compile/` 这一族），现在最大的是 `shapes.rs` 1,862 行；全 `src/`
+单文件上限 2,400 行（`src/compile/` 这一族），现在最大的是 `shapes.rs` 1,966 行；全 `src/`
 最大的是 `parse.rs` 与 `vars.rs`，两套都是单一管线，不按行数拆，见下。除 `emit_*`
 家族与 `push_marks` 没有超过 200 行的函数；`push_marks` 225 行是写明的例外，标注、钉与框在同一趟
 `for` 里走。
@@ -170,3 +171,12 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 ## 代码量与口径
 
 行、语句、字符与 TikZ 的对比是一张快照，在 [`design/13-code-size.md`](design/13-code-size.md)。
+
+## 图块、投影与区域
+
+图块按 TikZ pics 的局部变换展开。Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接收 `ast::Coord`。
+调用 `Library::compile` 时坐标与图内的点一起解析。记号在路径上取点，用 `usepic` 放置。库的定义只供该次编译使用，重名报错。
+投影沿用 CeTZ 的相机次序，区域运算沿用它的双绕数判定，见[设计记录](design/15-projection.md)。
+
+多行按各行的上高与下深排版。矩阵参考 PGF 的 `pgfmodulematrix.code.tex`，先量每格再定列宽。
+树的时间轴沿用图表的线性刻度，折叠在登记名字与排版前进行。

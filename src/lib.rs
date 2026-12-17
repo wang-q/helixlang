@@ -20,6 +20,7 @@ mod outline;
 pub mod palette;
 pub mod parse;
 pub mod pdf;
+mod project;
 pub mod runs;
 pub mod shape;
 pub mod svg;
@@ -35,7 +36,7 @@ mod mark;
 
 pub use ast::{Diag, STATEMENTS};
 pub use compile::{
-    KEY_NAMES, SourceMappedFigure, SourceOrigin, compile, compile_with,
+    KEY_NAMES, Library, SourceMappedFigure, SourceOrigin, compile, compile_with,
     compile_with_font, compile_with_source_map, figure_of, figure_of_with,
 };
 pub use font::{Cut, Face, Font, text_width};

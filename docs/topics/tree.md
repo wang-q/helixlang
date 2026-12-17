@@ -97,3 +97,43 @@ rect fit (t_Object) (t_the) (t_Atlantic) pad=6 stroke=warm;
 <rect x="169.38" y="-99.6" width="156.44" height="82.4" rx="0" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
+
+## 从根开始计时
+
+横轴从根的零时刻起算。X 的入枝用暖色，标签在枝的中点。Y 以下的两个叶子折叠成一个标签，保留 Y 的时间。
+
+```hxs
+rect (0,32) (274,222) fill=bg;
+tree (20,140) "((A:2,B:2)X:2,(C:1,D:1)Y:3,E:4);"
+  mode=chronogram depth=220 gap=34 size=14 support=12
+  supportpos=0.5 collapse=Y branch={name=X stroke=warm width=3};
+```
+
+<!-- fig tree-time -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -222 274 190" width="274" height="190">
+<rect x="0" y="-222" width="274" height="190" rx="0" fill="#04060a"/>
+<path d="M 20 -69.8 L 20 -64.8" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="20" y="-48.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">0</text>
+<path d="M 75 -69.8 L 75 -64.8" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="75" y="-48.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">1</text>
+<path d="M 130 -69.8 L 130 -64.8" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="130" y="-48.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">2</text>
+<path d="M 185 -69.8 L 185 -64.8" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="185" y="-48.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">3</text>
+<path d="M 240 -69.8 L 240 -64.8" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="240" y="-48.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">4</text>
+<path d="M 20 -69.8 L 240 -69.8" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 20 -89 L 20 -174" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 20 -174 L 130 -174" fill="none" stroke="#ffb861" stroke-width="3" stroke-miterlimit="10"/>
+<path d="M 20 -123 L 185 -123" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 20 -89 L 240 -89" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 130 -157 L 130 -191" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 130 -191 L 240 -191" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 130 -157 L 240 -157" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="248.4" y="-191" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">A</text>
+<text x="248.4" y="-157" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">B</text>
+<text x="193.4" y="-123" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Y</text>
+<text x="248.4" y="-89" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">E</text>
+<text x="75" y="-179.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">X</text>
+</svg>
+<!-- /fig -->

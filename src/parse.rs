@@ -15,6 +15,7 @@ const MAX_NESTING_DEPTH: usize = 16;
 
 #[derive(Clone, Debug)]
 struct SourceIndex {
+    pics: std::collections::BTreeMap<String, Vec<Stmt>>,
     lines: Vec<(usize, usize)>,
     wide_chars: Vec<(usize, usize)>,
 }
@@ -33,7 +34,11 @@ impl SourceIndex {
                 wide_chars.push((byte + ch.len_utf8(), byte_correction));
             }
         }
-        Self { lines, wide_chars }
+        Self {
+            lines,
+            wide_chars,
+            pics: Default::default(),
+        }
     }
 
     fn position(&self, byte: usize) -> (u32, u32) {
@@ -76,6 +81,13 @@ enum TextPart {
 
 /// Parse the currently supported statement slice and return existing `Stmt`s.
 pub fn parse_subset(source: &str) -> Result<Vec<Stmt>, Vec<Diag>> {
+    with_pics(source, Default::default())
+}
+
+pub(crate) fn with_pics(
+    source: &str,
+    pics: std::collections::BTreeMap<String, Vec<Stmt>>,
+) -> Result<Vec<Stmt>, Vec<Diag>> {
     if let Some((line, col)) = nesting_limit_exceeded(source) {
         return Err(vec![Diag {
             line,
@@ -86,6 +98,7 @@ pub fn parse_subset(source: &str) -> Result<Vec<Stmt>, Vec<Diag>> {
         }]);
     }
     let mut source_index = extra::SimpleState(SourceIndex::new(source));
+    source_index.pics = pics;
     let (output, errors) = grammar(source)
         .parse_with_state(source, &mut source_index)
         .into_output_errors();
@@ -1732,6 +1745,7 @@ fn grammar<'src>(
             .map(Option::unwrap_or_default)
             .boxed();
         let row_piece = choice((
+            just(r"\\").to(RowPiece::Break),
             just("math")
                 .padded_by(space)
                 .ignore_then(quoted.padded_by(space))
@@ -2040,6 +2054,49 @@ fn grammar<'src>(
                 Ok(vec![statement])
             })
             .boxed();
+        let word = ident_base.padded_by(space);
+        let boolean_stmt = statement_word("boolean")
+            .ignore_then(word)
+            .then(word)
+            .then(word)
+            .then(key.clone().repeated().collect::<Vec<_>>())
+            .then_ignore(just(';').padded_by(space))
+            .map_with(|(((op, a), b), keys), extra| {
+                let byte = extra.span().start;
+                let line = extra.state().position(byte).0;
+                vec![Stmt::Boolean {
+                    op,
+                    a,
+                    b,
+                    keys,
+                    line,
+                }]
+            })
+            .boxed();
+        let project_stmt = statement_word("project")
+            .ignore_then(key.clone().repeated().collect::<Vec<_>>())
+            .then_ignore(just(';').padded_by(space))
+            .try_map_with(|keys, extra| {
+                crate::project::expand(keys)
+                    .map_err(|msg| Rich::custom(extra.span(), msg))
+            })
+            .boxed();
+        let usepic_stmt = statement_word("usepic")
+            .ignore_then(ident_base.padded_by(space))
+            .then(key.clone().repeated().collect::<Vec<_>>())
+            .then_ignore(just(';').padded_by(space))
+            .try_map_with(|(name, keys), extra| {
+                let span = extra.span();
+                let line = extra.state().position(span.start).0;
+                let body = extra
+                    .state()
+                    .pics
+                    .get(&name)
+                    .ok_or_else(|| Rich::custom(span, format!("Unknown pic `{name}`")))?
+                    .clone();
+                Ok(vec![Stmt::Group { body, keys, line }])
+            })
+            .boxed();
         let group_stmt = statement_word("group")
             .ignore_then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just('{').padded_by(space))
@@ -2234,10 +2291,14 @@ fn grammar<'src>(
                 .ignore_then(grid_stmt)
                 .or(statement_guard("chart").ignore_then(chart_stmt)),
             text_or_math,
-            statement_guard("group").ignore_then(group_stmt),
+            statement_guard("group")
+                .ignore_then(group_stmt)
+                .or(statement_guard("usepic").ignore_then(usepic_stmt))
+                .or(statement_guard("project").ignore_then(project_stmt)),
             statement_guard("paths")
                 .ignore_then(paths_stmt)
-                .or(statement_guard("svg").ignore_then(svg_stmt)),
+                .or(statement_guard("svg").ignore_then(svg_stmt))
+                .or(statement_guard("boolean").ignore_then(boolean_stmt)),
             statement_guard("edges").ignore_then(edges_stmt),
         ))
         .recover_with(skip_until(
@@ -2264,7 +2325,32 @@ fn grammar<'src>(
             .boxed()
     });
 
+    let definitions = statement_guard("pic")
+        .ignore_then(statement_word("pic"))
+        .ignore_then(ident_base.padded_by(space))
+        .then_ignore(just('{').padded_by(space))
+        .then(statement.clone().repeated().collect::<Vec<_>>())
+        .then_ignore(just('}').padded_by(space))
+        .repeated()
+        .collect::<Vec<_>>()
+        .try_map_with(|defs, extra| {
+            for (name, body) in defs {
+                if extra
+                    .state()
+                    .pics
+                    .insert(name.clone(), body.into_iter().flatten().collect())
+                    .is_some()
+                {
+                    return Err(Rich::custom(
+                        extra.span(),
+                        format!("Repeated pic `{name}`"),
+                    ));
+                }
+            }
+            Ok(())
+        });
     space
+        .ignore_then(definitions)
         .ignore_then(
             statement
                 .repeated()
@@ -2363,6 +2449,7 @@ fn resolve_stmt_coords(statement: &mut Stmt, spacing: Walk) {
         }
         Stmt::Arc { center: None, .. }
         | Stmt::Group { .. }
+        | Stmt::Boolean { .. }
         | Stmt::SvgPath { .. }
         | Stmt::Paths { .. }
         | Stmt::Spacing { .. }
@@ -2373,8 +2460,9 @@ fn resolve_stmt_coords(statement: &mut Stmt, spacing: Walk) {
     }
     if let Stmt::Row { pieces, .. } = statement {
         for piece in pieces {
-            let (RowPiece::Text(_, keys) | RowPiece::Math(_, keys)) = piece;
-            resolve_keys(keys, spacing);
+            if let RowPiece::Text(_, keys) | RowPiece::Math(_, keys) = piece {
+                resolve_keys(keys, spacing);
+            }
         }
     }
     if let Some(keys) = stmt_keys_mut(statement) {
@@ -2405,6 +2493,7 @@ fn stmt_keys_mut(statement: &mut Stmt) -> Option<&mut Vec<Key>> {
         | Stmt::Tree { keys, .. }
         | Stmt::Group { keys, .. }
         | Stmt::Style { keys, .. }
+        | Stmt::Boolean { keys, .. }
         | Stmt::SvgPath { keys, .. }
         | Stmt::Paths { keys, .. } => Some(keys),
         Stmt::Meet { .. }

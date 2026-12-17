@@ -74,6 +74,10 @@ impl Node {
 /// The error names the character offset it gave up at, because a tree on one
 /// line has no useful line number: `(` at column 47 is what a reader needs.
 pub fn parse(src: &str) -> Result<Node, String> {
+    parse_lengths(src, false)
+}
+
+pub(crate) fn parse_lengths(src: &str, timed: bool) -> Result<Node, String> {
     let chars: Vec<char> = src.chars().collect();
     let mut p = Parser {
         chars: &chars,
@@ -83,7 +87,7 @@ pub fn parse(src: &str) -> Result<Node, String> {
     if p.peek().is_none() {
         return Err("This is an empty tree".to_string());
     }
-    let root = p.subtree()?;
+    let root = p.subtree(timed, true)?;
     p.skip_noise()?;
     if p.peek() == Some(';') {
         p.at += 1;
@@ -140,7 +144,7 @@ impl Parser<'_> {
         }
     }
 
-    fn subtree(&mut self) -> Result<Node, String> {
+    fn subtree(&mut self, timed: bool, root: bool) -> Result<Node, String> {
         self.skip_noise()?;
         let mut children = Vec::new();
         let name;
@@ -151,7 +155,7 @@ impl Parser<'_> {
                 if self.peek() == Some(')') {
                     return Err(self.here("`()` contains no subtrees"));
                 }
-                children.push(self.subtree()?);
+                children.push(self.subtree(timed, false)?);
                 self.skip_noise()?;
                 match self.peek() {
                     Some(',') => self.at += 1,
@@ -179,6 +183,10 @@ impl Parser<'_> {
         if self.peek() == Some(':') {
             self.at += 1;
             length = self.number()?;
+        } else if timed && !root {
+            return Err(
+                self.here("Every non-root branch in a chronogram needs a duration")
+            );
         }
         Ok(Node {
             name,

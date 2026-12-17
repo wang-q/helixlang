@@ -306,6 +306,8 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 
 默认 SVG 保留可选中的文字。`--svg-embed` 在 SVG 或 HTML 中嵌入用到的每份 TTF 或 OTF，浏览器仍能搜索和选中文字。自定义字体也会整份写入，分发前需检查文件大小与字体授权。缺字或使用字体集合时报错。部分查看器会忽略内嵌字体。
 
+`--svg-subset` 在写出 SVG 或 HTML 时按字重裁剪 TrueType 字体。它保留可选中的文字，不保留复杂整形表。带标签的 PDF 可写 `--pdf --pdf-alt "图的内容"`。
+
 定稿后可用 `python tools/subset_svg.py out/tree.svg -o out/tree-small.svg` 按字面裁剪内嵌字体。工具使用 fontTools，输入为 `--svg-embed` 生成的 SVG 或 HTML。以后若要增加字符，从原稿重新导出。
 
 `--svg-outline` 把文字转为路径，查看时无需安装字体，文字也无法再搜索或选中。等宽字用 Liberation Mono 2.1.5 的 ASCII 子集 Hxs Mono（`OFL-Liberation.txt`），与 PDF 的 Courier 同为每字 0.6 em，字形有别。

@@ -36,7 +36,7 @@
 - 变量与算式先替换成字面数，因此 `let dx=10;` 后可写 `(a + ($dx, 0))`（§2.9.1）。
 - **这不是表达式**：`(2*$n, 0)` 是错的，要写 `($( 2 * $n ), 0)`（§2.1）。
 
-## 3 语句（29 条，全表在 §2.2）
+## 3 语句（33 条，全表在 §2.2）
 
 | 语句 | 最短写法 | 规范 |
 | --- | --- | --- |
@@ -57,9 +57,13 @@
 | `meet` | `meet (<名>) (<名>) [take=above\|below\|left\|right] name=…;` | §2.2 |
 | `text` | `text <位置> "文本" 键…;` | §2.2 |
 | `math` | `math <位置> "LaTeX" [inline\|display] 键…;` | §2.2 |
-| `row` | `row <左端> 键… { "文" ; math "式" ; … }` 同一基线横排。引号后的 `{size=18 color=warm}` 只改这一段，正文段还收 `face=` 和 `cut=` | §2.2 |
+| `boolean` | `boolean difference a b fill=accent;` 另有 union、intersection、xor | §2.2 |
+| `project` | `project view=(20,30,0) line={p=(0,0,0) p=(1,2,3)};` | §2.2 |
+| `pic` | `pic dot { circle (0,0) r=2; }` 在开头定义 | §2.2 |
+| `usepic` | `usepic dot at=(20,30);` 按组变换放置 | §2.2 |
+| `row` | `row <左端> 键… { "文" ; math "式" ; … }` 每行共用基线，`\\` 换行，`matrix` 对齐各列。引号后的 `{size=18 color=warm}` 只改这一段，正文段还收 `face=` 和 `cut=` | §2.2 |
 | `point` | `point <位置> name=<名> [dot] 键…;` 不可见坐标 | §2.2 |
-| `tree` | `tree <位置> "Newick" depth=<n> [name=<节点前缀>] 键…;`。带框树用 `mode=tidy`，`depth=` 为父子框横向间隔，`gap=` 为子树纵向间隔 | §2.6 |
+| `tree` | `tree <位置> "Newick" depth=<n> [name=<节点前缀>] 键…;`。计时树用 `mode=chronogram`，带框树用 `mode=tidy`，`depth=` 为父子框横向间隔，`gap=` 为子树纵向间隔 | §2.6 |
 | `group` | `group [style= at= rotate= scale= clip= name=] { … }` 作用域 + 变换 | §2.2 |
 | `svg` | `svg "M0 0 H40 V20 Z" fill=accent;` 纵坐标向下，路径数据可跨行 | §4.3 |
 | `paths` | `paths 键… { <形状>; … }` 几段子路径合成**一条**路径，只填/描一次，`name=` 供后续裁切 | §2.2 |

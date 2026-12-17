@@ -361,7 +361,11 @@ Each used TTF or OTF file is copied in full, including custom fonts.
 Check redistribution rights and file size before sharing. Missing glyphs and
 font collections are errors. Some SVG renderers ignore embedded fonts.
 
-To keep just the glyphs used in a finished figure, run the optional
+Use `--svg-subset` to embed only used TrueType glyphs at the requested weight.
+This keeps text selectable but drops advanced shaping tables. For a tagged
+PDF, pass `--pdf-alt "Description of the figure"` alongside `--pdf`.
+
+For full font layout support or CFF outlines, run the optional
 fontTools helper on the embedded SVG or HTML. Keep the original for edits
 that introduce new characters.
 

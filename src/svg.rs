@@ -6,6 +6,19 @@
 //! only needs the path geometry of things we generate.
 
 mod embed;
+mod subset;
+
+/// Embed only the TrueType glyphs used by selectable text.
+pub fn to_svg_with_subsets(fig: &Figure) -> Result<String, String> {
+    let mut fonts = embed::Fonts::default();
+    fonts.subsets = Some(Vec::new());
+    write_svg(fig, None, TextMode::Embed(fonts))
+}
+
+/// Wrap an SVG with embedded TrueType subsets in an HTML page.
+pub fn to_html_with_subsets(fig: &Figure, title: &str) -> Result<String, String> {
+    Ok(html(title, to_svg_with_subsets(fig)?))
+}
 
 use crate::font::{Cut, Face, Font};
 use crate::geom;
@@ -171,7 +184,7 @@ fn write_svg(
     // shades existed keeps its bytes.
     match mode {
         TextMode::Outline(cache) => defs.push_str(&cache.defs),
-        TextMode::Embed(fonts) => fonts.write(&fig.font, &mut defs),
+        TextMode::Embed(fonts) => fonts.write(&fig.font, &mut defs)?,
         TextMode::System => {}
     }
     if !defs.is_empty() {

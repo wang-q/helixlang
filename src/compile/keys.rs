@@ -307,7 +307,7 @@ impl Keys {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "Unknown `mode={name}`; only `phylogram`, `cladogram` and `tidy` are supported"
+                            "Unknown `mode={name}`; only `phylogram`, `chronogram`, `cladogram` and `tidy` are supported"
                         ),
                     });
                     Mode::Phylogram
@@ -317,7 +317,7 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`mode=` requires `phylogram`, `cladogram` or `tidy`"
+                    msg: "`mode=` requires `phylogram`, `chronogram`, `cladogram` or `tidy`"
                         .to_string(),
                 });
                 Mode::Phylogram

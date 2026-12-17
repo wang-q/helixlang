@@ -3,7 +3,10 @@ use crate::{Cut, Face, Font};
 use std::fmt::Write;
 
 #[derive(Default)]
-pub(super) struct Fonts(Vec<(Face, Cut)>);
+pub(super) struct Fonts {
+    files: Vec<(Face, Cut)>,
+    pub(super) subsets: Option<Vec<std::collections::BTreeMap<char, u16>>>,
+}
 
 impl Fonts {
     pub(super) fn register(
@@ -14,9 +17,7 @@ impl Fonts {
         text: &str,
     ) -> Result<String, String> {
         let file = face.svg_font(font, cut)?;
-        for ch in text.chars() {
-            super::glyph(&file, face, cut, ch)?;
-        }
+
         let bytes = face.svg_bytes(font, cut);
         if !bytes.starts_with(&[0, 1, 0, 0]) && !bytes.starts_with(b"OTTO") {
             return Err(
@@ -24,23 +25,32 @@ impl Fonts {
             );
         }
         let id =
-            if let Some(i) = self.0.iter().position(|&(f, c)| {
+            if let Some(i) = self.files.iter().position(|&(f, c)| {
                 (f, c) == (face, cut) || f.svg_bytes(font, c) == bytes
             }) {
                 i
             } else {
-                self.0.push((face, cut));
-                self.0.len() - 1
+                self.files.push((face, cut));
+                self.files.len() - 1
             };
+        if let Some(ref mut maps) = self.subsets {
+            maps.resize_with(self.files.len(), Default::default);
+        }
+        for ch in text.chars() {
+            let gid = super::glyph(&file, face, cut, ch)?;
+            if let Some(ref mut maps) = self.subsets {
+                maps[id].insert(ch, gid.0);
+            }
+        }
         Ok(format!("HxsFont{id}"))
     }
 
-    pub(super) fn write(self, font: &Font, defs: &mut String) {
-        if self.0.is_empty() {
-            return;
+    pub(super) fn write(self, font: &Font, defs: &mut String) -> Result<(), String> {
+        if self.files.is_empty() {
+            return Ok(());
         }
         defs.push_str("<style>\n");
-        for (id, (face, cut)) in self.0.into_iter().enumerate() {
+        for (id, (face, cut)) in self.files.into_iter().enumerate() {
             let bytes = face.svg_bytes(font, cut);
             let mime = if bytes.starts_with(b"OTTO") {
                 "otf"
@@ -58,10 +68,15 @@ impl Fonts {
                  font-style:{style};src:url(data:font/{mime};base64,"
             )
             .unwrap();
-            base64(bytes, defs);
+            if let Some(ref maps) = self.subsets {
+                base64(&super::subset::subset(bytes, &maps[id], weight)?, defs);
+            } else {
+                base64(bytes, defs);
+            }
             defs.push_str(")}\n");
         }
         defs.push_str("</style>\n");
+        Ok(())
     }
 }
 

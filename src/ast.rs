@@ -328,11 +328,13 @@ pub enum Atom {
     Leg(Leg),
 }
 
-/// One thing on a `row`: prose, or a formula.
+/// One piece of a mixed text block.
 ///
 /// Local keys override the row defaults for this piece only.
 #[derive(Clone, Debug, PartialEq)]
 pub enum RowPiece {
+    /// Explicit baseline break between pieces.
+    Break,
     /// Prose, as written between the quotes.
     Text(String, Vec<Key>),
     /// An inline formula.
@@ -743,6 +745,19 @@ pub enum Stmt {
         /// Source line.
         line: u32,
     },
+    /// Boolean combination of two named regions.
+    Boolean {
+        /// Set operation.
+        op: String,
+        /// First operand.
+        a: String,
+        /// Second operand.
+        b: String,
+        /// Result style and optional region name.
+        keys: Vec<Key>,
+        /// Source line.
+        line: u32,
+    },
     /// `paths 键… { 形状; 形状; … }` — one path built out of several.
     ///
     /// TikZ's one `\draw` with a move-to in the middle. The pieces are shapes
@@ -790,6 +805,7 @@ impl Stmt {
             | Stmt::Bbox { line, .. }
             | Stmt::Clip { line, .. }
             | Stmt::SvgPath { line, .. }
+            | Stmt::Boolean { line, .. }
             | Stmt::Paths { line, .. }
             | Stmt::Trim { line, .. } => *line,
         }
@@ -945,11 +961,11 @@ pub(crate) fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, Stri
 }
 
 /// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 29] = [
+pub const STATEMENTS: [&str; 33] = [
     "line", "curve", "spline", "bend", "parabola", "brace", "row", "arc", "wedge",
     "rect", "circle", "ellipse", "chart", "grid", "text", "math", "point", "meet",
     "tree", "group", "style", "layer", "spacing", "edges", "bbox", "trim", "clip",
-    "paths", "svg",
+    "paths", "svg", "pic", "usepic", "project", "boolean",
 ];
 
 /// Closest candidate within edit distance 2.

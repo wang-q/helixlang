@@ -59,3 +59,15 @@ fn identical_custom_font_files_share_a_rule() {
     assert_eq!(out.matches("@font-face").count(), 1);
     assert_eq!(out.matches("font-family=\"HxsFont0\"").count(), 2);
 }
+
+#[test]
+fn selectable_subset_is_smaller_and_deterministic() {
+    let f = compile(include_str!("../figures/tree.hxs")).unwrap();
+    let s = svg::to_svg_with_subsets(&f).unwrap();
+    assert!(s.len() < svg::to_svg_with_fonts(&f).unwrap().len());
+    assert!(s.contains("Homo sapiens") && s.contains("data:font/ttf;base64,"));
+    assert_eq!(svg::to_svg_with_subsets(&f).unwrap(), s);
+    assert!(svg::to_html_with_subsets(&f, "Tree").unwrap().contains(&s));
+    let f = compile("text (0,0) \"🫠\";").unwrap();
+    assert!(svg::to_svg_with_subsets(&f).is_err());
+}

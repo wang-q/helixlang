@@ -66,6 +66,26 @@ pub fn to_pdf_with_metadata(
     figure: &Figure,
     metadata: PdfMetadata<'_>,
 ) -> Result<Vec<u8>, String> {
+    write_pdf(figure, metadata, None)
+}
+
+/// Tag the entire page as one figure with its alternative description.
+pub fn to_pdf_with_alt(
+    figure: &Figure,
+    metadata: PdfMetadata<'_>,
+    alt: &str,
+) -> Result<Vec<u8>, String> {
+    if alt.trim().is_empty() {
+        return Err("PDF alternative text must not be empty".into());
+    }
+    write_pdf(figure, metadata, Some(alt))
+}
+
+fn write_pdf(
+    figure: &Figure,
+    metadata: PdfMetadata<'_>,
+    alt: Option<&str>,
+) -> Result<Vec<u8>, String> {
     if !figure.bounds.min.is_finite()
         || !figure.bounds.max.is_finite()
         || figure.items.iter().any(|item| !pdf_values_are_finite(item))
@@ -104,6 +124,12 @@ pub fn to_pdf_with_metadata(
         ..Resources::default()
     };
     let mut content = Content::new();
+    if alt.is_some() {
+        content
+            .begin_marked_content_with_properties(Name(b"Figure"))
+            .properties()
+            .pair(Name(b"MCID"), 0);
+    }
     let content_matrix = [
         PT,
         0.0,
@@ -132,6 +158,9 @@ pub fn to_pdf_with_metadata(
         ctx.item(item)?;
     }
     content.restore_state();
+    if alt.is_some() {
+        content.end_marked_content();
+    }
     let stream = content.finish();
     pdf.stream(contents, &stream).finish();
 
@@ -172,10 +201,41 @@ pub fn to_pdf_with_metadata(
             }
         }
     }
+    if alt.is_some() {
+        page_dict.struct_parents(0);
+    }
     page_dict.finish();
 
     pdf.pages(pages).kids([page]).count(1);
-    pdf.catalog(catalog).pages(pages);
+    let mut catalog_dict = pdf.catalog(catalog);
+    catalog_dict.pages(pages);
+    if let Some(alt) = alt {
+        let root = refs.alloc();
+        let element = refs.alloc();
+        catalog_dict.mark_info().marked(true);
+        catalog_dict.pair(Name(b"StructTreeRoot"), root);
+        catalog_dict.finish();
+        let mut tree = pdf.indirect(root).dict();
+        tree.pair(Name(b"Type"), Name(b"StructTreeRoot"))
+            .pair(Name(b"K"), element);
+        {
+            let mut parent = tree.insert(Name(b"ParentTree")).dict();
+            let mut nums = parent.insert(Name(b"Nums")).array();
+            nums.item(0);
+            nums.push().array().item(element);
+        }
+        tree.finish();
+        pdf.indirect(element)
+            .dict()
+            .pair(Name(b"Type"), Name(b"StructElem"))
+            .pair(Name(b"S"), Name(b"Figure"))
+            .pair(Name(b"P"), root)
+            .pair(Name(b"Pg"), page)
+            .pair(Name(b"K"), 0)
+            .pair(Name(b"Alt"), TextStr(alt));
+    } else {
+        catalog_dict.finish();
+    }
     if metadata != PdfMetadata::default() {
         let mut info = pdf.document_info(refs.alloc());
         if let Some(title) = metadata.title {

@@ -24,3 +24,24 @@ fn tree_metadata_is_optional() {
     assert!(text.contains("/Info ") && text.contains("/Title (Tree)"));
     assert!(!text.contains("/Author") && !text.contains("/Subject"));
 }
+
+#[test]
+fn tagged_figure_has_a_parent_and_alternative_text() {
+    let f = compile(include_str!("../figures/tree.hxs")).unwrap();
+    let tagged =
+        helixlang::pdf::to_pdf_with_alt(&f, Default::default(), "Tree").unwrap();
+    let pdf = String::from_utf8_lossy(&tagged);
+    for token in [
+        "/StructTreeRoot",
+        "/StructParents 0",
+        "/Marked true",
+        "/ParentTree",
+        "/MCID 0",
+        "/S /Figure",
+        "/Alt (Tree)",
+        "/K 0",
+    ] {
+        assert!(pdf.contains(token), "{token}");
+    }
+    assert!(helixlang::pdf::to_pdf_with_alt(&f, Default::default(), " ").is_err());
+}

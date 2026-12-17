@@ -273,3 +273,8 @@ SMask。两张坡的灰度相乘，与 SVG 里 `<g mask>` 套一个自带 alpha 
 - 中文的衬线：正体、粗体、斜体已能由调用方指定，`face=serif` 仍是内置的 ASCII 衬线；
   要换得给 `face=serif` 也开一条“调用方给文件”的路。
 - 要不要给 `pdf-writer` 标版本上限。
+
+## 整图替代文字
+
+`pdf::to_pdf_with_alt` 将页面内容包在 MCID 为 0 的 Figure 中，结构树中的 Figure 指向该页与内容编号。
+页面的 `StructParents` 为 0，父树的第零项指回该结构元素。替代文字写入 `Alt`。不传替代文字时仍按原样写出。

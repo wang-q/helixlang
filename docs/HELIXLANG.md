@@ -172,7 +172,11 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `meet` | `meet (<名字>) (<名字>) …;`（`[take=<方向>] name=<标识>`） | 两个有名字的可求交对象的交点：两个圆、圆与直段组成的路径、两条由直段或三次段组成的路径；`take=` 按方向挑一个，只有一个交点时可以不写 |
 | `text` | `text <位置> "文本" 键…;` | 正文；`anchor=` 说这个点指的是字盒的哪个方位（默认 `base_west`：基线的左端）；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `along` / `above`。墨只有 `color=` 与垫底的 `bg=`，笔、面、尖那些键写了报错（§2.5「一行字收哪几个键」） |
 | `math` | `math <位置> "LaTeX" [inline] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义。与 `text` 共用字号、颜色、方位与旋转；`sloped` / `along` / `above` / `below` / `face` / `mono` / `format` 只给 `text`，见 §2.5「一行字收哪几个键」 |
-| `row` | `row <左端> 键… { "文本" ; math "LaTeX" ; … }` | 一行横排若干段，正文与公式混着来；各段继承整行的字号与颜色，`gap=` 定段间距，段宽量出来接着排（§2.5「一行里排几段」）。笔、面、尖那些键同样落不到它上面 |
+| `pic` | `pic 名字 { … }` | 在文件开头定义图块 |
+| `usepic` | `usepic 名字 键…;` | 按组的变换放置图块 |
+| `project` | `project [mode=ortho] [view=(0,0,0)] 键…;` | 点、折线、面与标签的三维投影 |
+| `boolean` | `boolean 运算 名字甲 名字乙 键…;` | 两个闭合区域生成一条复合路径 |
+| `row` | `row <左端> 键… { "文本" ; math "LaTeX" ; … }` | 每行横排若干段，正文与公式混着来；各段继承整行的字号与颜色，`gap=` 定段间距，段宽量出来接着排（§2.5「一行里排几段」）。笔、面、尖那些键同样落不到它上面 |
 | `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，默认 `fill=text`。点的墨只认 `fill=` / `stroke=` / `opacity=`；`arrow=none` 可取消继承的箭头，不画尖。`width=` / `dash=` / `pattern=` 一类报"has nowhere to apply"；不写 `dot` 就没有那颗点，这三个墨键写了不是 `none` 的也报一句（`color=` 是字的墨，点没有字，见 §2.5「一行字收哪几个键」） |
 | `tree` | `tree <位置> "Newick" depth=<数> 键…;` | 一棵树；`tidy` 以根中心定位，其他模式下 `<位置>` 的横坐标是根的横坐标，纵坐标是首尾叶子的中点；`size=` 控制叶名字号，`support=` 控制内部节点标注字号 |
 | `group` | `group [style=<标识>] [at=<坐标>] [rotate=<度>] [scale=<绝对值至少 0.000001 的数>] [clip=<名字>] [name=<标识>] { … }` | 作用域 + 变换；嵌套组组合后的变换及变换后的坐标都必须是有限数；`clip=` 把组里的东西裁在那个名字围出的面里；`name=` 把这一组围出的盒子做成一个形状（§2.4） |
@@ -189,6 +193,26 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 多于两个就是折线；一段一个步子，`sin`、`cos`、`-|` 与 `|-` 说的是那一段怎么走。
 `curve` 至少四个坐标，头四个之后每三个一段。`spline` 至少两个。`bend` 与 `parabola` 恰好两个。
 `edges` 至少一臂，每臂一个终点。`brace` 恰好两个坐标。`row` 至少一段。
+
+#### 区域布尔
+
+`boolean difference outer inner name=ring fill=accent;` 从 outer 中扣除 inner。还可写
+`union`（并集）、`intersection`（交集）与 `xor`（只属于一边的部分）。
+操作数沿用裁切的名字表，先画出命名形状、闭合路径或复合路径。隐藏输入可写 `stroke=none fill=none`。
+输入各按自己的 `fillrule=` 计数，坐标已含所在组变换。结果沿用 `paths` 的样式和命名，可继续裁切或参加运算。
+开放子路径、自交轮廓、零面积与空结果报错。相切处没有交集面积，求交时报空结果。
+
+#### 三维投影与图块
+
+`project mode=ortho view=(20,30,0) line={p=(0,0,0) p=(80,0,0) stroke=warm};`
+将三元组投到当前组的二维坐标。默认正交，`view=` 给出绕横轴、纵轴、纵深轴的角度，按纵深、纵、横的次序旋转。
+`mode=perspective` 可指定正的相机距离 `distance=` 与小于距离的正数 `near=`。原点所在的零纵深平面保持原尺寸。
+`point={p=(...) r=3}`、`text={p=(...) text="A"}` 各取一个点，`line` 至少两个，凸多边形 `face` 至少三个，按顺序重复写 `p=`。
+其余键按圆、正文、折线或闭合路径解释。文字与点半径保持二维尺寸。相机近平面外的部分裁去，`cull` 只保留逆时针的面。
+按平均纵深从远到近画，相交的面需先拆开。多面体逐面写，位移用外层 `group at=`。
+
+在文件开头写 `pic dot { circle (0,0) r=3 fill=warm; }`，用 `usepic dot at=(20,30) name=a;` 放置。
+实例键与 `group` 相同。定义名在文件内唯一，定义体不能引用图块。体内名字仍在全图生效，重复实例宜在调用处命名。
 
 **纸比墨小的时候写 `bbox`。** 图的尺寸平时是墨量出来的（§5.2）：一条线画到哪里，图就到哪里。
 `bbox (0, 0) (120, 80);` 把纸写下来——这两个角与它之前画过的东西合成框，之后的语句照画、
@@ -773,7 +797,16 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `gap` | 数：树的相邻叶纵向距离（`tidy` 为相邻子树的最小纵向间隔，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` |
 | `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` |
 | `depth` | 非负数（仅 `tree`，根到最深叶的横向距离，`tidy` 为父子框的横向间隔） | 必写 |
-| `mode` | `phylogram` / `cladogram` / `tidy`（仅 `tree`） | `phylogram` |
+| `mode` | 树用 `phylogram` / `cladogram` / `tidy` / `chronogram`，投影用 `ortho` / `perspective` | 树用 `phylogram`，投影用 `ortho` |
+| `view` | `project` 的三轴转角 | `(0,0,0)` |
+| `distance` / `near` | 透视的相机距离与近平面距离 | 按场景纵深算 |
+| `cull` | 只保留投影后逆时针的面 | 关 |
+| `point` / `line` / `face` / `text` | 投影图元的键组，每个顶点写一个 `p=(x,y,z)` | 无 |
+| `matrix` | 同一列的段靠左对齐（仅 `row`） | 关 |
+| `rowsep` | 行盒之间的非负间距（仅 `row`） | 按基线与内容算 |
+| `collapse` | 折叠具名内部节点（仅 `tree`） | 无 |
+| `branch` | 按节点名指定入枝样式（仅矩形树） | 沿用树的笔 |
+| `supportpos` | 内部节点的标签沿入枝摆放的比例，0 到 1（仅矩形树） | 从父节点起向右留空 |
 | `support` | 非负数（仅 `tree`，内部节点标注的字号；`0` 不画） | `tidy` 沿用 `size`，其余为 `0` |
 | `inline` / `display` | 裸标志，互斥（仅 `math`） | 不写即 `display` |
 
@@ -1408,7 +1441,10 @@ row (60, 240) size=15 gap=5 { "半径 " ; math "r" ; " 的圆面积是 " ; math 
 
 整行的 `rotate=` 绕行盒中心逆时针转，行宽包含段间距，上高与下深各取所有段里的最大值。
 独立的 `math` 绕公式盒中心转，旋转时不能加 `bg=`。外层 `group rotate=` 只移动这两种语句的坐标。
-正文段里的 `\n` 报错，换行写两条 `row`。`size=0` 不生成图元，仍检查语法、颜色与公式。
+在两段之间单独写 `\\` 换行，例如 `row (0,60) matrix { "R"; math "U/I"; \\ "P"; math "UI"; }`。
+第一行从给定坐标开始，后续行向下排。默认基线间距取行距与上下两行所需高度中的较大值。
+写 `rowsep=8` 时两行盒之间留 8 像素。写 `matrix` 时每段占一格，各行格数相同，列宽取该列最宽的一格。
+多行一起绕整个盒心旋转。空行或正文段里的 `\n` 报错。`size=0` 不生成图元，仍检查语法、颜色与公式。
 
 #### 值：一句话，或一个数
 
@@ -1489,7 +1525,7 @@ math ($px - 8, 300) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg inset
 `text`、`math`、`row` 画的是字，没有一条描边，也没有一块可以上色的面。`color=` 是这一行的
 墨，`size=` 是字号，`anchor=` 说这个点落在字盒的哪个方位（只有 `text` 与 `math` 收，`row`
 没有：整行落在它写下的那个起点上）。三种都可写 `rotate=`。`text` 另有 `sloped`、`along`、
-`above=` / `below=`、`face=` / `mono`，`math` 另有 `inline` / `display`，`row` 另有 `gap=` 和 `face=`，
+`above=` / `below=`、`face=` / `mono`，`math` 另有 `inline` / `display`，`row` 另有 `gap=`、`face=`、`matrix` 和 `rowsep=`，
 `text` 与 `math` 另有垫底的 `bg=` 与配它的 `inset=`。`arrow=none` 关闭箭头，也可取消样式继承的箭头。
 
 其余那些键没有落点，写了报错，句子说的是键想要什么：
@@ -1827,6 +1863,16 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 `(t_root)` 是标签为 root 的根。名字随组变换。树的位置可预先求出时，名字可前向引用；位置取自 `ink` 时只能在树后引用。标签限字母、数字与下划线，
 空标签跳过。生成的名字与已有名字冲突或重复时报错。不写 `name=` 时仍可画同名叶与带空格的标签。
 
+#### 计时、折叠与入枝
+
+`mode=chronogram` 从根的零时刻起沿枝长累加，所有非根枝都要写出时长。最大可见累计时长与 `depth=` 必须大于零。
+横轴按可见叶子的最大累计时长定标。不同时间采样的叶子可落在不同的横坐标。
+
+`collapse=X` 把唯一的非根内部节点 X 作为叶子，保留它的入枝，后代不再登记名字。多处折叠按书写顺序执行。
+矩形树用 `support=12 supportpos=0.5` 将内部标签中心放在入枝中点上方。
+`branch={name=X stroke=warm width=3}` 只改通往 X 的水平枝，还可改 `dash`、`opacity`。
+每条可见入枝最多指定一次，纯数字标签加引号。两键都不用于 `tidy`。
+
 #### 按节点框排树
 
 `tree (40,90) "((Birds)NP,(fly)VP)S;" mode=tidy depth=30 gap=12 size=16 support=12 name=t;`
@@ -1848,7 +1894,7 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
    叶序就是文件里的书写顺序——截图能跟源串逐行对读，这是排查布局问题时唯一好用的锚。
 2. **`x` 由 `mode` 决定**。`phylogram` 按枝长从根累计，最深的那条正好落在 `depth`；
    `cladogram` 不看枝长，按层级把 `depth` 均分。
-3. **没有枝长的枝按 1 算**（`newick::DEFAULT_LENGTH`），负枝长报错。根到叶的累计枝长全为 0 时退回 cladogram。
+3. 除 `chronogram` 外，**没有枝长的枝按 1 算**（`newick::DEFAULT_LENGTH`），负枝长报错。根到叶的累计枝长全为 0 时退回 cladogram。
    只要最长累计枝长大于 0 就按比例排，枝长很小时也不退回 cladogram。枝长按 `f32` 保存；
    超出有限范围或非零枝长小到只能存成零时报错，真正的零（含 `-0`）仍有效。累计距离用 `f64`，
    先归一到比例再转为 `f32` 坐标，因此有效枝长的和可以超过单条枝长的存储范围。
@@ -1906,7 +1952,7 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
   `circle … through=`（§2.2）；intersections 的范围见 §2.2 的 `meet`。shapes 库里拆开的方块 `rectangle split` 没收：它把几段各按自己的
   高摞起来、段数可以多于两段，语言里只有 `circle split` 那一种一道弦分两半（§2.5）。3D 的
   `x=` / `y=` / `z=` 三根基向量与 `xyz`、`xyz polar` 两套坐标系也没收：这里的数就是像素，
-  `(a, b)` 已经是 `a·(1, 0) + b·(0, 1)`，改基、写第三个分量、写单位算术，都是把数乘过去的
+  `(a, b)` 已经是 `a·(1, 0) + b·(0, 1)`，在二维语句里改基、写第三个分量、写单位算术，都是把数乘过去的
   同一张图，照算出来的数写就行（`design/06-reference-and-open.md` 的「基向量是单位阵」，`topics/coordinates.md`
   的「第三条轴」）。
 
@@ -3114,7 +3160,9 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   停在表上——文件名、行号、列号都带上，图的输出文件一个字节都不写。库不读文件，所以
   `compile_with` 仍是纯函数；`--data` 是调用方那一侧的事，`hxs` 只是其中之一的调用方。
 - `--html` 的页面底色取自调色板的 `bg`，不写死十六进制——换调色板时预览跟着换。
-- `--svg-embed` 与 `--svg-outline` 互斥。两者都适用于 SVG 与 `-H`，也可配合 `--stdout`。不能与 `--pdf` 或 PDF 输出路径合用。
+- `--pdf-alt` 接受非空替代文字，把整页标为一个 Figure。Rust 用 `pdf::to_pdf_with_alt`。此选项不保证 PDF/UA 合规。
+- `--svg-subset` 按实际字重嵌入用到的 TrueType 字形并保留字符映射。Rust 用 `svg::to_svg_with_subsets` 或 `svg::to_html_with_subsets`。缺字、禁止裁剪或非 TrueType 轮廓时报错。复杂文字整形与可变轴不保留。
+- `--svg-embed`、`--svg-subset` 与 `--svg-outline` 互斥。三者都适用于 SVG 与 `-H`，也可配合 `--stdout`。不能与 `--pdf` 或 PDF 输出路径合用。
 - `--pdf` 与 `-o *.pdf` 是同一个出口：页面就是图的包围盒，字体嵌在文件里，字能选中。
   最终输出文件在 `-H` 时以 `.html` 结尾，在 `--pdf` 时以 `.pdf` 结尾；`-o` 带已知扩展名时是文件，
   否则是目录，命令会在目录下用输入文件名与所选格式拼出输出名。指定的输出文件若与所选格式不符则报错。

@@ -176,6 +176,53 @@ fn samples(
 }
 
 impl Compiler<'_> {
+    pub(super) fn time_axis(
+        &mut self,
+        nodes: &[crate::tree::Placed],
+        options: &crate::tree::Options,
+        place: Xf,
+        font: &Font,
+        line: u32,
+    ) {
+        let duration = nodes.iter().map(|n| n.cum).fold(0.0, f64::max);
+        let size = if options.label > 0. {
+            options.label.min(12.)
+        } else {
+            11.
+        };
+        if duration <= 0. || options.depth <= 0. {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "A chronogram requires positive duration and depth".into(),
+            });
+            return;
+        }
+        let key = Key {
+            name: "x-axis".into(),
+            line,
+            col: 1,
+            value: Some(Value::Keys(vec![])),
+        };
+        let axis = match self.chart_axis(&key, 0., duration, options.depth) {
+            Ok(axis) => axis,
+            Err(err) => {
+                self.diags.push(err);
+                return;
+            }
+        };
+        let y = nodes.iter().map(|n| n.y).fold(0., f32::min) - size * 1.6;
+        let frame = Xf::group(P::new(0., y), 0., 1.).then(place);
+        let mut plot = Plot {
+            compiler: self,
+            frame,
+            size,
+            color: options.label_color,
+            font,
+        };
+        plot.axis(&axis, 0., true);
+    }
+
     fn chart_axis(
         &mut self,
         key: &Key,

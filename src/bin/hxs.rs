@@ -54,6 +54,10 @@ struct Cli {
     #[arg(long)]
     pdf_subject: Option<String>,
 
+    /// Tag the PDF figure with alternative text.
+    #[arg(long)]
+    pdf_alt: Option<String>,
+
     /// Convert SVG or HTML text to paths. Missing glyphs are errors.
     #[arg(long, conflicts_with = "pdf")]
     svg_outline: bool,
@@ -61,6 +65,10 @@ struct Cli {
     /// Embed complete TTF or OTF files in SVG or HTML. Use redistributable fonts.
     #[arg(long, conflicts_with_all=["pdf","svg_outline"])]
     svg_embed: bool,
+
+    /// Embed only used TrueType glyphs in SVG or HTML.
+    #[arg(long, conflicts_with_all=["pdf","svg_outline","svg_embed"])]
+    svg_subset: bool,
 
     /// Write the result to stdout. Only with a single input.
     #[arg(short, long, conflicts_with = "out")]
@@ -159,6 +167,10 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
             outline_text: cli.svg_outline,
         };
         match (cli.svg_embed, cli.html) {
+            (_, true) if cli.svg_subset => {
+                svg::to_html_with_subsets(&figure, &input.display().to_string())
+            }
+            (_, false) if cli.svg_subset => svg::to_svg_with_subsets(&figure),
             (true, true) => {
                 svg::to_html_with_fonts(&figure, &input.display().to_string())
             }
@@ -178,7 +190,9 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
         author: cli.pdf_author.as_deref(),
         subject: cli.pdf_subject.as_deref(),
     };
-    if metadata != pdf::PdfMetadata::default() && (cli.stdout || !pdf_out) {
+    if (cli.pdf_alt.is_some() || metadata != pdf::PdfMetadata::default())
+        && (cli.stdout || !pdf_out)
+    {
         return Err("PDF metadata requires PDF output (--pdf or -o FILE.pdf)".into());
     }
     if cli.stdout {
@@ -187,8 +201,10 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
         return Ok(String::new());
     }
     let html_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("html"));
-    if (cli.svg_outline || cli.svg_embed) && pdf_out {
-        let flag = if cli.svg_embed {
+    if (cli.svg_outline || cli.svg_embed || cli.svg_subset) && pdf_out {
+        let flag = if cli.svg_subset {
+            "--svg-subset"
+        } else if cli.svg_embed {
             "--svg-embed"
         } else {
             "--svg-outline"
@@ -227,8 +243,11 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
             .map_err(|e| format!("Cannot create directory {}: {e}", dir.display()))?;
     }
     if cli.pdf || pdf_out {
-        let bytes = pdf::to_pdf_with_metadata(&figure, metadata)
-            .map_err(|e| format!("{}: {e}", input.display()))?;
+        let bytes = match cli.pdf_alt {
+            Some(ref alt) => pdf::to_pdf_with_alt(&figure, metadata, alt),
+            None => pdf::to_pdf_with_metadata(&figure, metadata),
+        }
+        .map_err(|e| format!("{}: {e}", input.display()))?;
         fs::write(&path, bytes)
             .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
     } else {

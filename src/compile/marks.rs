@@ -243,7 +243,13 @@ impl Compiler<'_> {
             return None;
         }
         if let Some(region) = self.regions.get(name) {
-            return Some(region.clone());
+            let mut mask = region.clone();
+            if let Item::Path { subpaths, .. } = &mut mask {
+                for sub in subpaths {
+                    sub.closed = true;
+                }
+            }
+            return Some(mask);
         }
         match self.place_of(name) {
             Some(Place::Shape(shape)) => Some(region_of_shape(&shape)),

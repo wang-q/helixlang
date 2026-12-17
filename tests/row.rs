@@ -300,3 +300,78 @@ fn turned_row_shares_one_pivot() {
     assert!((a.x - b.x).abs() < 0.001);
     assert!((b.y - a.y - (metrics.width + 6.).round()).abs() < 0.001);
 }
+
+#[test]
+fn stacked_mixed_rows_share_baselines_and_reserve_tall_formulas() {
+    let fig = ok(
+        r#"row (10,100) size=12 rowsep=5 { "Slope"; math "m"; \\ "Ratio"; math "\frac{a}{b}" {size=36}; }"#,
+    );
+    let [
+        Item::Text { pos: a, .. },
+        Item::Math {
+            pos: b,
+            metrics: first,
+            ..
+        },
+        Item::Text { pos: c, .. },
+        Item::Math {
+            pos: d,
+            metrics: last,
+            ..
+        },
+    ] = fig.items[..]
+    else {
+        panic!()
+    };
+    assert_eq!(a.y, b.y);
+    assert_eq!(c.y, d.y);
+    assert_eq!(a.x, c.x);
+    assert!(a.y - c.y >= first.descent + last.ascent + 4.999);
+    assert!(helixlang::pdf::to_pdf(&fig).is_ok());
+}
+
+#[test]
+fn a_matrix_shares_column_origins_and_one_rotation() {
+    for angle in [0, 90] {
+        let fig = ok(&format!(
+            r#"row (12,100) matrix rotate={angle} {{ "V"; math "V"; \\ "Resistance"; math "V"; }}"#
+        ));
+        let [
+            Item::Text { .. },
+            Item::Math { pos: a, .. },
+            Item::Text { .. },
+            Item::Math { pos: b, .. },
+        ] = fig.items[..]
+        else {
+            panic!()
+        };
+        if angle == 0 {
+            assert_eq!(a.x, b.x);
+            assert!(a.y > b.y);
+        } else {
+            assert!((a.y - b.y).abs() < 0.001);
+            assert!(a.x < b.x);
+        }
+    }
+}
+
+#[test]
+fn broken_rows_are_diagnosed() {
+    for src in [
+        r#"row (0,0) { \\ "x"; }"#,
+        r#"row (0,0) { "x"; \\ }"#,
+        r#"row (0,0) { "x"; \\ \\ "y" }"#,
+        r#"row (0,0) matrix { "a"; "b"; \\ "x" }"#,
+        r#"row (0,0) rowsep=-1 { "x"; \\ "y" }"#,
+    ] {
+        err(src);
+    }
+}
+
+#[test]
+fn named_matrix_fits_a_frame() {
+    let f = ok(
+        r#"group name=panel { row (0,50) matrix { "R"; math "U/I"; \\ "Power"; math "UI"; } } rect fit (panel) pad=6;"#,
+    );
+    assert_eq!(f.items.len(), 5);
+}

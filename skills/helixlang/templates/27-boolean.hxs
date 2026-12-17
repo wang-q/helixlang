@@ -1,0 +1,5 @@
+// 出处：docs/topics/paths.md:2058（图 boolean-crescent）
+// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
+circle (60,60) r=48 name=a stroke=text_dim;
+circle (94,70) r=42 name=b stroke=text_dim;
+boolean difference a b fill=accent stroke=none;

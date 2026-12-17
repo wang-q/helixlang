@@ -9,6 +9,7 @@ use crate::shape::{Shape, ShapeKind};
 use crate::{ast, geom, tips, vars};
 use ast::{Coord, Diag, Key, Stmt, Value};
 
+mod boolean;
 mod bounds;
 mod chart;
 mod content;
@@ -17,11 +18,14 @@ mod corners;
 mod decorate;
 mod grid;
 mod keys;
+mod library;
+pub use library::Library;
 mod marks;
 mod shapes;
 mod stroke;
 mod style;
 mod text;
+mod trees;
 
 pub(crate) use self::bounds::item_bounds;
 use self::bounds::*;
@@ -568,9 +572,9 @@ impl Compiler<'_> {
     fn declare(&mut self, stmts: &[Stmt]) {
         for stmt in stmts {
             let path_name = match stmt {
-                Stmt::SvgPath { keys, .. } | Stmt::Paths { keys, .. } => {
-                    keyed_name(keys)
-                }
+                Stmt::Boolean { keys, .. }
+                | Stmt::SvgPath { keys, .. }
+                | Stmt::Paths { keys, .. } => keyed_name(keys),
                 _ => path_binding(stmt).map(|(name, _)| name),
             };
             if let Some(name) = path_name {
@@ -609,7 +613,7 @@ impl Compiler<'_> {
             }
             if let Stmt::Tree { keys, newick, .. } = stmt
                 && let Some(prefix) = keyed_name(keys)
-                && let Ok(root) = crate::newick::parse(newick)
+                && let Ok(root) = trees::root(newick, keys, false)
             {
                 root.walk(&mut |node| {
                     if node.name.is_empty() {
@@ -812,17 +816,17 @@ impl Compiler<'_> {
                     let Some(origin) = self.silent_point(at, xf) else {
                         continue;
                     };
-                    let Ok(root) = crate::newick::parse(newick) else {
+                    let Ok(root) = trees::root(newick, keys, false) else {
                         continue;
                     };
                     // Emission reports diagnostics once, after forward references settle.
                     let prior = self.diags.len();
-                    let options = self.tree_options(keys, xf, stmt.line());
+                    let view = self.tree_options(keys, xf, stmt.line());
                     self.diags.truncate(prior);
-                    let Some(options) = options else {
+                    let Some(view) = view else {
                         continue;
                     };
-                    let nodes = crate::tree::layout(&root, &options, font);
+                    let nodes = crate::tree::layout(&root, &view.options, font);
                     self.tree_points(prefix, &nodes, xf.tree_at(origin));
                 }
                 Stmt::Rect { pts, fit, keys, .. } => {

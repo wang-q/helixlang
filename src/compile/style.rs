@@ -1590,7 +1590,13 @@ impl Compiler<'_> {
 /// that is accepted somewhere but absent here gets the wrong message and can
 /// even pick a bogus neighbour, so the list has to cover every reader, including
 /// the ones in `node_in` and the loops that drop shape keys after reading them.
-pub const KEY_NAMES: [&str; 123] = [
+pub const KEY_NAMES: [&str; 134] = [
+    "view",
+    "distance",
+    "near",
+    "cull",
+    "p",
+    "point",
     "x-axis",
     "y-axis",
     "line",
@@ -1646,8 +1652,13 @@ pub const KEY_NAMES: [&str; 123] = [
     "depth",
     "mode",
     "support",
+    "supportpos",
+    "collapse",
+    "branch",
     "inline",
     "display",
+    "matrix",
+    "rowsep",
     "sloped",
     "along",
     "upsidedown",
