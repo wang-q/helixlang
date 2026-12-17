@@ -60,3 +60,8 @@ required-features = ["cli"]
 [[example]]
 name = "hybrid"
 required-features = ["png"]
+
+[workspace]
+members = ["crates/helix-expr"]
+default-members = [".", "crates/helix-expr"]
+exclude = ["skills/helixlang/maintain/wasm", "tools/svg-pdf", "out", "ref"]

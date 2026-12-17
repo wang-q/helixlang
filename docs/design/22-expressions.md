@@ -9,10 +9,10 @@
 | 已确定 | 两个项目统一常用表达式写法。表达式语言沿用 tva，受 Perl 影响很大，运算符优先级与 Perl 基本一致。保留 HXS 的绘图语法和 tva 的表格操作。优先复用两边的实现与测试，无须保留 Pest 语法文件 |
 | 优先试验 | 在 HelixLang 仓库内建立独立 crate，沿用 Chumsky。先验证共享表达式树和求值器，再决定替换范围 |
 | 已完成 | 对照两边源码、文档和本机求值结果，复现 tva 同名遮蔽、跨文件列序、分支和管道的差异，并核对 tva 运算符优先级表与 `grammar.pest` 的出入。已有 Rust 图表入口可以直接接收点列 |
-| 尚未实施 | 根目录还没有 workspace，公共 crate、对照测试集、宿主接入和性能基线均未建立。两边生产求值路径保持原状 |
-| 下一步 | 从[实施清单](#实施清单)的 P0 开始。先用现有实现固定行为，再试解析器。第一轮无需改动 tva 仓库 |
+| P0 已实现 | 独立成员、数值原型、HXS 与 tva 行为基线。两个宿主的生产求值路径保持原状 |
+| 下一步 | 从[实施清单](#实施清单)的 P1 开始，先验证比较、分支和绑定，再测宿主接入成本 |
 
-本次核对的 HelixLang 源码基线为 `ef7ce6c`（本文的用例补充在 `3c4459c`，只改本文），tva 为 `d4486eb`。下文 tva 路径相对于本地 `~/Scripts/tva`。继续工作前检查两个仓库的提交和工作区，区分基线差异与新改动。现有脚本的说明见[语言手册](../HELIXLANG.md)和 tva 的 `docs/expr.md`、`docs/expr/`；文档与实际实现不一致处按文中记录的目标处理。本文中的新接口、语法示例和验收用例均为提案。
+本次核对的 HelixLang 源码基线为 `ef7ce6c`（本文的用例补充在 `3c4459c`，只改本文），tva 为 `d4486eb`。下文 tva 路径相对于本地 `~/Scripts/tva`。继续工作前检查两个仓库的提交和工作区，区分基线差异与新改动。现有脚本的说明见[语言手册](../HELIXLANG.md)和 tva 的 `docs/expr.md`、`docs/expr/`；文档与实际实现不一致处按文中记录的目标处理。除 P0 已实现的数值子集外，本文的新接口、语法示例和验收用例均为提案。
 
 ## 为什么单独建库
 
@@ -34,7 +34,7 @@ necom      →  helixlang     （按需调用树图接口）
 | 现在新建 GitHub 仓库 | 需要独立的发布、持续集成和版本协调。等两个实际调用方稳定后再评估 |
 | 在 HelixLang 的 Cargo workspace 内试做 | 保留根包和现有源码目录，两个包可独立构建。可在同一轮修改中核对语言和绘图行为 |
 
-根包继续叫 `helixlang`，候选成员位于 `crates/helix-expr/`，Rust 导入名为 `helix_expr`。第一步只用标准库和仓库已有的 Chumsky。检查其实际传递依赖和 WASM 构建。暂不为日期、正则、字体、CLI 或渲染引入依赖。新增依赖按仓库规则单独确认。
+根包继续叫 `helixlang`，原型成员位于 `crates/helix-expr/`，Rust 导入名为 `helix_expr`。第一步只用标准库和仓库已有的 Chumsky。检查其实际传递依赖和 WASM 构建。暂不为日期、正则、字体、CLI 或渲染引入依赖。新增依赖按仓库规则单独确认。
 
 原型可以使用本地路径依赖。成为发布依赖前，要核对包名可用性、版本要求、打包内容、发布顺序和下游安装。若独立发布，先验证可从注册表解析公共库，再发布依赖它的根包。暂未确定版本号，也未安排发布。
 
@@ -345,11 +345,11 @@ P1 对同一程序依次传入真、假、真，再把条件分别写成常量�
 
 ### P0　固定基线，完成最小原型
 
-- [ ] 按[求值一致性](#求值一致性)建立对照表，先验数值边界和错误类别。每例记录原始表达式、输入类型、两边现有结果、目标结果和差异原因。将本文的相对坐标、短路、角度、编号和同名列例子转成可重复运行的正例与错例。首轮以现有语法分别运行。缺少 tva 的机器仍能运行公共库自身的测试。
-- [ ] 保存同名遮蔽和跨文件列序的输入、实测输出和目标值，P1 再接入绑定测试。首轮不改 tva。
-- [ ] 记录根包、tva 表达式模块及 WASM 的依赖和构建基线。当前是单包布局：CI `.github/workflows/build.yml` 直接跑 `cargo test --locked`、`cargo package --locked` 和 `tools/check_features.py`；后者用 `cargo tree` 检查普通依赖并构建 `skills/helixlang/maintain/wasm`，`tools/package_wasm.py` 取 `target/wasm32-unknown-unknown/release/hxswasm.wasm`，`release.toml` 和 `publish.yml` 读根 `Cargo.toml` 版本。加入 workspace 后逐个核对默认成员、锁文件、打包排除项、发布版本检查和 wasm 子包路径。
-- [ ] 在独立成员中先写数值运算和错误位置测试。用 Chumsky 解析整数、浮点数、括号、四则运算和参数引用。先验证单个 `position - start`，随后复用同一棵树处理三个位置，结果应为 0、3、10。此时不要求实现列表和 Lambda。
-- [ ] 跟踪 HXS 从输入标量、列表、算式到图形坐标的每一次精度转换。先用双精度完成范围归一化，再转成绘图用的单精度。核对数字格式化、坐标和既有 SVG 金样，单独记录每个预期变化。
+- [x] `crates/helix-expr/tests/numeric.rs` 覆盖整数、浮点数、前缀正负号、括号、四则运算、位置和绑定。Chumsky 读取带字节范围的词法单元，显式运算符栈生成后序节点。对同一份 `parse` 结果调用 `bind` 可改变参数顺序。每次 `eval` 按绑定顺序传值，实测相对位置为 0、3、10。整数加减乘检查溢出，除法一律返回双精度。作用域和折叠留到 P1。
+- [x] `tests/expr_baseline.rs` 核对 HXS。源码字面量、外部标量和旧数列在原算式中相减都得到 0、0、16。宿主先用双精度相减，传入图稿后圆心横坐标为 0、3、10。另验编号、模板数字、角度和除零。未改 SVG 金样。
+- [x] 在 tva 仓库运行 `cargo build --locked` 后回本仓库运行 `python3 tools/check_tva_expr.py`。脚本固定 d4486eb 的现状，包括同名遮蔽、交换表头和整数除法的已知差异。目标值见上文。对照 tva 的 `tests/cli_expr_docs.rs` 中的 `test_variable_binding_shadowing`、`runtime/mod.rs` 中的短路测试和 `docs/expr/operators.md`。公共库测试无需安装 tva。
+- [x] 构建基线取自 Linux x86_64、rustc 1.100.1。按 `cargo tree -e normal --prefix none` 去除重复标记后按行去重，含包自身，原生根包 112 项，公共库 12 项，tva 整包 265 项。tva expr 是内部模块，无法单独计包。WASM 子包指定 `--target wasm32-unknown-unknown` 后 93 项，release 的 `target/wasm32-unknown-unknown/release/hxswasm.wasm` 为 7,876,919 字节。以上是依赖与产物基线，冷构建和求值耗时留到 P1。
+- [x] 根包与公共库共用根锁文件，均为默认成员。WASM 与 PDF 工具保留独立清单和锁文件。CI 打包指定 `-p helixlang`，原型设为 `publish = false`。发布工作流仍读取根包版本，WASM 打包路径保持不变。
 
 ### P1　接通两个最小调用场景
 
@@ -372,7 +372,7 @@ P1 对同一程序依次传入真、假、真，再把条件分别写成常量�
 
 ### 验证命令与交接记录
 
-现有根包按仓库要求运行 `cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 和 `cargo test`。建立 workspace 后增加以下检查。命令中的包名以最终清单为准。
+现有根包按仓库要求运行 `cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 和 `cargo test`。工作区另做以下检查。
 
 ```console
 cargo test -p helix-expr
@@ -383,6 +383,5 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-建立 workspace 后核对根目录 `cargo test --locked`（CI 当前命令）默认选中哪些成员；按需要设置 `default-members` 或把 CI 改为 `--workspace`。
 
 每完成一项，在本页勾选并补充对应测试、测量结果、仍需保留的兼容差异和下一项工作。若修改已发布的语言规则，同时更新对应语言手册。路线图和近期计划只保留入口。
