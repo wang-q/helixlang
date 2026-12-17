@@ -3,6 +3,7 @@
 .workbuddy
 .zed
 .idea
+.trae-html-share-packages
 
 #----------------------------#
 # Rust / Cargo
