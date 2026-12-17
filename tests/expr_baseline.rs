@@ -49,3 +49,33 @@ fn formatted_inputs_keep_digits() {
     let expected = helixlang::font::Font::builtin().width("001 180000003", 10.);
     assert_eq!(figure.number("measured"), Some(f64::from(expected)));
 }
+
+// Same two rows and offsets as helix-expr/tests/hosts.rs.
+#[test]
+fn hxs_expression_inputs() {
+    let vars: Vars = [("label".into(), Var::Text("abc".into()))]
+        .into_iter()
+        .collect();
+    let fig=compile_with("point (0,0) name=a; point (100,0) name=b; point (a ! 1cm ! b) name=unit;\nlet 宽=width($label,10);\neach $x in (2), (5) { let 偏移=$( $x + 3 ); circle ($( $偏移 * 2 ),60) r=1; }",&vars).unwrap();
+    assert!(
+        matches!(fig.names.get("unit"),Some(helixlang::Place::Point(p)) if (p.x - 60.).abs() < 0.00001)
+    );
+    assert_eq!(
+        fig.number("宽"),
+        Some(f64::from(
+            helixlang::font::Font::builtin().width("abc", 10.)
+        ))
+    );
+    let centers: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|i| {
+            if let Item::Circle { center, .. } = i {
+                Some((center.x, center.y))
+            } else {
+                None
+            }
+        })
+        .collect();
+    assert_eq!(centers, [(10., 60.), (16., 60.)]);
+}

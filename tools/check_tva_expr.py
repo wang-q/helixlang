@@ -31,3 +31,8 @@ with tempfile.TemporaryDirectory() as folder:
     a.write_text("price\tid\n100\t7\n", encoding="utf-8")
     b.write_text("id\tprice\n8\t110\n", encoding="utf-8")
     check("@price", ["price", "100", "8"], "-H", a, b)
+    a.write_text("10\n20\n", encoding="utf-8")
+    b.write_text("30\n", encoding="utf-8")
+    for _ in range(2):
+        check("[@__index, @__file, default(@__sum,0)+@1 as @__sum]",
+              [f"1\t{a}\t10", f"2\t{a}\t30", f"3\t{b}\t60"], a, b)

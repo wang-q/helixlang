@@ -4,7 +4,7 @@
 
 ## 公共表达式库
 
-按 [helix-expr 实施清单](design/22-expressions.md#实施清单)推进。先固定两边的行为基线，再建立可独立测试的数值原型。
+按 [helix-expr 实施清单](design/22-expressions.md#实施清单)推进。继续核对宿主接入和集合、闭包的迁移用例。
 
 ## 终端字符绘图原型
 
