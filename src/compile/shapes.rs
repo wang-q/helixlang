@@ -1,7 +1,9 @@
 //! The drawing arms of `emit_shape`, one per statement kind.
 
 use super::bounds::{draws_one_path, subpaths_of};
-use super::content::{Measure, MeasuredRun, half_ex, measure_run, turned_text};
+use super::content::{
+    Measure, MeasuredRun, anchor_span, half_ex, measure_run, turned_text,
+};
 use super::coords::{
     At, Corners, Reach, Xf, arc_center, bend_curve, bend_on, half_way, legs_said, spun,
 };
@@ -1236,6 +1238,7 @@ impl Compiler<'_> {
         let face = keys.text_face(&mut self.diags);
         let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), &mut self.diags);
         let rotate = keys.num("rotate", &mut self.diags);
+        let along = keys.flag("along", &mut self.diags);
         let sloped = keys.flag("sloped", &mut self.diags);
         let upsidedown = keys.flag("upsidedown", &mut self.diags);
         let above = keys.num("above", &mut self.diags);
@@ -1301,6 +1304,85 @@ impl Compiler<'_> {
                 return;
             }
         };
+        if along {
+            let Coord::OnPath { name, t } = at else {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: "`along` requires a `(path, t)` coordinate".into(),
+                });
+                return;
+            };
+            if tangent.is_none() {
+                return; // The path lookup already diagnosed the coordinate.
+            }
+            if lines.len() != 1 || sloped || rotate.is_some() || bg.is_some() {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg:
+                        "`along` requires one line without `sloped`, `rotate=` or `bg=`"
+                            .into(),
+                });
+                return;
+            }
+            let length = geom::length(&self.paths[name].geometry);
+            let width = self.line_widths(&lines, face, size, font)[0];
+            let (mut distance, end) = anchor_span(t * length, width, anchor);
+            if distance < 0.0 || end > length || !width.is_finite() {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: format!("`along` text does not fit on path `{name}` at t={t}"),
+                });
+                return;
+            }
+            let half = face.half(font) * size;
+            let offset = above.unwrap_or(0.0) - below.unwrap_or(0.0)
+                + valign.shift(face, size, font, 1);
+            for run in &lines[0] {
+                let Some(ink) = self.ink(Some(run), color, line) else {
+                    return;
+                };
+                for ch in run.text.chars() {
+                    // PGF decorations.text walks half a box on either side of its centre.
+                    let w = face.width(font, run.cut, ch.encode_utf8(&mut [0; 4]), size);
+                    let middle = distance + w / 2.0;
+                    distance += w;
+                    if ch.is_whitespace() || size == 0.0 {
+                        continue;
+                    }
+                    let Some(hit) =
+                        geom::at(&self.paths[name].geometry, middle / length)
+                    else {
+                        self.diags.push(Diag {
+                            line,
+                            col: 1,
+                            msg: format!("Cannot place `along` text on path `{name}`"),
+                        });
+                        return;
+                    };
+                    let (tx, ty) = hit.tangent;
+                    // The writers rotate around the ink box centre, not the baseline.
+                    let pos = P::new(
+                        hit.p.x - ty * (offset + half),
+                        hit.p.y + tx * (offset + half) - half,
+                    );
+                    self.push(Item::Text {
+                        pos,
+                        anchor: Anchor::Center,
+                        text: ch.to_string(),
+                        text_length: Some(w),
+                        size,
+                        color: ink,
+                        face,
+                        cut: run.cut,
+                        rotate: ty.atan2(tx).to_degrees(),
+                    });
+                }
+            }
+            return;
+        }
         let simple = lines.len() == 1 && lines[0].len() <= 1;
         // The point a run is placed on is its baseline; a figure that
         // is laid out in rows thinks in the middle of a line, and the

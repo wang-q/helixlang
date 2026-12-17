@@ -1,4 +1,4 @@
-# 键表：§2.3 的 83 行（源码 `KEY_NAMES` 是 122 个名字），逐字摘自行 691 起的原文
+# 键表：§2.3 的 84 行（源码 `KEY_NAMES` 是 123 个名字），逐字摘自行 691 起的原文
 
 生成物，勿手改：`python maintain/extract.py` 重跑。最后一列是该行在规范里的行号，
 拿不准就去 `references/spec/HELIXLANG.md` 读那一行，那里有边界与反例。
@@ -79,16 +79,17 @@
 | `name` | 标识：`point` 给点取名；`tree` 给节点名加前缀（§2.6）；`paths` 给裁切区域取名；`line` / `curve` / `spline` / `bend` / `parabola` / `brace` / `arc` 给路径取名，坐标写 `(名字, t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `(名字.方位)`（§2.4）。名字属于具体语句，不能写进 `style=` | 无 | 765 |
 | `clip` | 标识（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；区域形状自己的墨按原语句的样式照常画，`corner=` 的圆角也不带过来（区域是那个框） | 无 | 766 |
 | `sloped` | 裸标志（仅 `text`）：角度取所在路径的切线；切向朝左时先把方向转过来 180°，字从左往右读。与 `rotate=` 互斥 | 不写即不转 | 767 |
-| `upsidedown` | 裸标志（仅 `text`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 | 768 |
-| `rotate` | 度（`math`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` | 769 |
-| `above` / `below` | 数（仅 `text`，逻辑像素，互斥）：沿路径法向把这一句挪开，`above` 在行进方向的左侧；`sloped` 把方向转过来时法向跟着转 | 无 | 770 |
-| `style` | 命名样式的标识 | 无 | 771 |
-| `gap` | 数：树的相邻叶纵向距离（`tidy` 为相邻子树的最小纵向间隔，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` | 772 |
-| `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` | 773 |
-| `depth` | 非负数（仅 `tree`，根到最深叶的横向距离，`tidy` 为父子框的横向间隔） | 必写 | 774 |
-| `mode` | `phylogram` / `cladogram` / `tidy`（仅 `tree`） | `phylogram` | 775 |
-| `support` | 非负数（仅 `tree`，内部节点标注的字号；`0` 不画） | `tidy` 沿用 `size`，其余为 `0` | 776 |
-| `inline` / `display` | 裸标志，互斥（仅 `math`） | 不写即 `display` | 777 |
+| `along` | 裸标志（仅 `text`）：在 `(路径名, t)` 处按字宽逐字取切向，只收单行。与 `sloped`、`upsidedown`、`rotate=`、`bg=` 互斥 | 不写即整行排 | 768 |
+| `upsidedown` | 裸标志（仅 `text`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 | 769 |
+| `rotate` | 度（`math`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped`、`along` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` | 770 |
+| `above` / `below` | 数（仅 `text`，逻辑像素，互斥）：沿路径法向把这一句挪开，`above` 在行进方向的左侧；`sloped` 把方向转过来时法向跟着转 | 无 | 771 |
+| `style` | 命名样式的标识 | 无 | 772 |
+| `gap` | 数：树的相邻叶纵向距离（`tidy` 为相邻子树的最小纵向间隔，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` | 773 |
+| `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` | 774 |
+| `depth` | 非负数（仅 `tree`，根到最深叶的横向距离，`tidy` 为父子框的横向间隔） | 必写 | 775 |
+| `mode` | `phylogram` / `cladogram` / `tidy`（仅 `tree`） | `phylogram` | 776 |
+| `support` | 非负数（仅 `tree`，内部节点标注的字号；`0` 不画） | `tidy` 沿用 `size`，其余为 `0` | 777 |
+| `inline` / `display` | 裸标志，互斥（仅 `math`） | 不写即 `display` | 778 |
 
 尖的写法是另一张表（`open`、`reversed`、`slant=`、`flex=` 那些），见 §2.3「箭头样式」，
 行 810 起——那是 `arrow="…"` 引号里的选项，不是语句的键。

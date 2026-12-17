@@ -78,7 +78,7 @@
 
 - 有笔画/有面：`stroke= fill= width= dash= opacity= pattern= shadow= fading= …`（全表 `references/keys.md`）。
 - 只有字：`text` / `math` / `row` 共用 `color=`（墨）、`size=`（字号）、`anchor=`（`text`/`math`）、
-  `rotate=`（绕盒心）、`sloped=`/`above=`/`below=`（`text`）、`bg=`+`inset=`（`text`/`math`）、`gap=`（`row`）。
+  `rotate=`（绕盒心）、`sloped`/`along`/`above=`/`below=`（`text`）、`bg=`+`inset=`（`text`/`math`）、`gap=`（`row`）。
   写了 `stroke=` / `fill=` / `width=` / `tips=` 报「has no stroke」「has no face」「has no path」（§2.5）。
 - `text`、`math`、`row`、`point`、`tree` 没有箭头端点：`arrow=none` 可取消继承的箭头，启用箭头时报错（§2.3）。
 - **淡写不写 `opacity=`**：`color=text_dim@0.4`。`text`/`math`/`row` 写 `opacity=` 直接报错（§2.5「一行字收哪几个键」）。
@@ -95,7 +95,7 @@
 - `text` 支持**行内样式**：`[字]{color=warm}`、`[字]{cut=bold}`，一段话里能给关键词单独上色或加粗
   （实测会拆成多个 `<text>` 元素，按 `textLength` 累加排下去）。代价是字面的 `[` 必须写 `\[`，
   否则报「must be followed by `{…}` to say how these words are styled」——这条 lint 现在能抓。`math` 不受影响，`\left[ … \right]` 正常。
-- `bg=bg` 合法：左边键、右边颜色名，垫一块压住穿过它的线；**`rotate=`/`sloped=` 与 `bg=` 同写报错**（§2.5）。
+- `bg=bg` 合法：左边键、右边颜色名，垫一块压住穿过它的线；**`rotate=`/`sloped`/`along` 与 `bg=` 同写报错**（§2.5）。
 - 形状里的字用 `rect (点) size=… text="…"`（写下 `size=` 是精确尺寸；省略它才由字撑开，`minw=`/`minh=` 托底），§2.5。
 
 ## 6 数与算式

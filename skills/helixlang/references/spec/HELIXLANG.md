@@ -170,8 +170,8 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `grid` | `grid <角> <角> step=<数或 x,y 或 (x,y)> [phase=<origin \| corner>] 键…;` | 网格：两角定框、一个步长（一项写 0 则那一向不画）；两个方向可用裸数对 `step=40,60` 或括号数对 `step=(40,60)` 分别给值；相位默认挂在**语句自己的原点**上（与 TikZ 一样，框角不齐就没有边线），`phase=corner` 改挂两角的最小值；一行一条 `line`，不发新 IR |
 | `circle` | `circle <圆心> r=<数> [name=<标识>] 键…;` / `circle <圆心> through=<名字> …` / `circle fit <坐标>… [pad=<数>] 键…;` | `r` 与 `through` 都要求正半径（或正距离），也可以围出；`name` 给十五个锚点，`east` 落在圆上；`split` 把圆分成两半，下半段写 `lower=` / `lowermath=`（§2.5「拆开的圆」） |
 | `meet` | `meet (<名字>) (<名字>) …;`（`[take=<方向>] name=<标识>`） | 两个有名字的可求交对象的交点：两个圆、圆与直段组成的路径、两条由直段或三次段组成的路径；`take=` 按方向挑一个，只有一个交点时可以不写 |
-| `text` | `text <位置> "文本" 键…;` | 正文；`anchor=` 说这个点指的是字盒的哪个方位（默认 `base_west`：基线的左端）；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `above`。墨只有 `color=` 与垫底的 `bg=`，笔、面、尖那些键写了报错（§2.5「一行字收哪几个键」） |
-| `math` | `math <位置> "LaTeX" [inline] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义。与 `text` 共用字号、颜色、方位与旋转；`sloped` / `above` / `below` / `face` / `mono` / `format` 只给 `text`，见 §2.5「一行字收哪几个键」 |
+| `text` | `text <位置> "文本" 键…;` | 正文；`anchor=` 说这个点指的是字盒的哪个方位（默认 `base_west`：基线的左端）；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `along` / `above`。墨只有 `color=` 与垫底的 `bg=`，笔、面、尖那些键写了报错（§2.5「一行字收哪几个键」） |
+| `math` | `math <位置> "LaTeX" [inline] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义。与 `text` 共用字号、颜色、方位与旋转；`sloped` / `along` / `above` / `below` / `face` / `mono` / `format` 只给 `text`，见 §2.5「一行字收哪几个键」 |
 | `row` | `row <左端> 键… { "文本" ; math "LaTeX" ; … }` | 一行横排若干段，正文与公式混着来；各段继承整行的字号与颜色，`gap=` 定段间距，段宽量出来接着排（§2.5「一行里排几段」）。笔、面、尖那些键同样落不到它上面 |
 | `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，默认 `fill=text`。点的墨只认 `fill=` / `stroke=` / `opacity=`；`arrow=none` 可取消继承的箭头，不画尖。`width=` / `dash=` / `pattern=` 一类报"has nowhere to apply"；不写 `dot` 就没有那颗点，这三个墨键写了不是 `none` 的也报一句（`color=` 是字的墨，点没有字，见 §2.5「一行字收哪几个键」） |
 | `tree` | `tree <位置> "Newick" depth=<数> 键…;` | 一棵树；`tidy` 以根中心定位，其他模式下 `<位置>` 的横坐标是根的横坐标，纵坐标是首尾叶子的中点；`size=` 控制叶名字号，`support=` 控制内部节点标注字号 |
@@ -765,8 +765,9 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `name` | 标识：`point` 给点取名；`tree` 给节点名加前缀（§2.6）；`paths` 给裁切区域取名；`line` / `curve` / `spline` / `bend` / `parabola` / `brace` / `arc` 给路径取名，坐标写 `(名字, t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `(名字.方位)`（§2.4）。名字属于具体语句，不能写进 `style=` | 无 |
 | `clip` | 标识（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；区域形状自己的墨按原语句的样式照常画，`corner=` 的圆角也不带过来（区域是那个框） | 无 |
 | `sloped` | 裸标志（仅 `text`）：角度取所在路径的切线；切向朝左时先把方向转过来 180°，字从左往右读。与 `rotate=` 互斥 | 不写即不转 |
+| `along` | 裸标志（仅 `text`）：在 `(路径名, t)` 处按字宽逐字取切向，只收单行。与 `sloped`、`upsidedown`、`rotate=`、`bg=` 互斥 | 不写即整行排 |
 | `upsidedown` | 裸标志（仅 `text`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 |
-| `rotate` | 度（`math`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` |
+| `rotate` | 度（`math`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped`、`along` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` |
 | `above` / `below` | 数（仅 `text`，逻辑像素，互斥）：沿路径法向把这一句挪开，`above` 在行进方向的左侧；`sloped` 把方向转过来时法向跟着转 | 无 |
 | `style` | 命名样式的标识 | 无 |
 | `gap` | 数：树的相邻叶纵向距离（`tidy` 为相邻子树的最小纵向间隔，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` |
@@ -1472,7 +1473,7 @@ math ($px - 8, 300) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg inset
 
 三条边界，都来自"这块框是几何，不是排版"：
 
-- **框是轴对齐的，所以转过的字不能要它。** `rotate=` 或 `sloped=` 与 `bg=` 同写报错
+- **框是轴对齐的，所以转过的字不能要它。** `rotate=`、`sloped` 或 `along` 与 `bg=` 同写报错
   （正文还要计入 `group` 的 `rotate=`）：字转出去、框留在原地，比没有框更糟。
 - **`inset` 不跟着 `scale` 缩。** 它与 `width=`、`corner=` 同一边：这是"这一笔画到哪儿"，
   不是"这个东西有多大"。图缩一半，字不缩，框边到字的距离也不该缩。
@@ -1484,7 +1485,7 @@ math ($px - 8, 300) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg inset
 
 `text`、`math`、`row` 画的是字，没有一条描边，也没有一块可以上色的面。`color=` 是这一行的
 墨，`size=` 是字号，`anchor=` 说这个点落在字盒的哪个方位（只有 `text` 与 `math` 收，`row`
-没有：整行落在它写下的那个起点上）。三种都可写 `rotate=`。`text` 另有 `sloped=`、
+没有：整行落在它写下的那个起点上）。三种都可写 `rotate=`。`text` 另有 `sloped`、`along`、
 `above=` / `below=`、`face=` / `mono`，`math` 另有 `inline` / `display`，`row` 另有 `gap=` 和 `face=`，
 `text` 与 `math` 另有垫底的 `bg=` 与配它的 `inset=`。`arrow=none` 关闭箭头，也可取消样式继承的箭头。
 
@@ -2770,7 +2771,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
   重合的 `line` 都是这种）；只有整条路径长度为 0 才 `None`，`length` 才 `0`。
 
 **路径上的字**：坐标 `(名字, t)` 求一个 `Hit`，要用那一句的行号报三种错——名字不在表里、
-`t` 跑出 `[0, 1]`、路径没有长度（`at` 给 `None`）。`text` 的四个键都从这里取数：
+`t` 跑出 `[0, 1]`、路径没有长度（`at` 给 `None`）。`text` 的路径键都从这里取数。
 
 - `sloped`：角度是切向的 `atan2(ty, tx)`，单位与 `rotate=` 相同（度，逆时针）。切向朝左
   时先把方向转过来（`tx < 0` 就两点都取反，TikZ 的 rightening，`pgfcoretransformations.code.tex:481-487`），
@@ -2780,8 +2781,14 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 - `above=` / `below=`：沿法向挪 `above − below` 像素。法向取**用掉的那个方向**的左侧
   `(−ty, tx)`：一条从左到右的线，左侧就是上方，所以 `above` 读起来和直觉一致。方向被转过来
   时法向跟着转：偏水平的回头路，`above` 因此仍落在纸面上方，与不回头时一样。
-- 这四个键都要配 `(名字, t)`：写在 `(x, y)` 上会报“require a `(path, t)` coordinate”，因为一个绝对值
+- 这些键都要配 `(名字, t)`：写在 `(x, y)` 上会报“require a `(path, t)` coordinate”，因为一个绝对值
   没有切线也没有法向。
+
+`text (c, 0.5) "Blue River" along anchor=base above=5;` 把整行基线的中点放在路径弧长的一半处。
+默认 `base_west` 从该处开始排，`base_east` 在该处排完。每个字符在自己的半字宽处取切向，
+竖向锚点和 `above=` / `below=` 沿该处法向计算。空白占宽，分段颜色与字形保留。
+阅读方向始终沿路径前进，切向向左时也不翻转。文字越过任一端时报错，闭合路径也不绕回。
+只收单行，按 Unicode 标量值拆字，不做连字或组合字符排版。
 
 `(名字, t)` 是**世界坐标**（`group` 的变换在收集时已经算进去，同命名点），所以这一句不再叠加
 组的旋转；`above=` 的数也不随——它量的是世界里的像素。

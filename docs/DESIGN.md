@@ -6,6 +6,11 @@
 > 参照：`ref/pgf_3.1.12.tds/`（TikZ 3.1.12 源码与手册），文中行号都指它。核过的事实记在
 > [`design/12-pgf-check.md`](design/12-pgf-check.md)。
 
+[逐字沿路径排版](topics/nodes.md#逐字沿路径排版)沿用 PGF 的 `text along path`。
+`pgflibrarydecorations.text.code.tex:114–122` 在放置字盒之前和之后各走半个字宽。
+`along` 按这个顺序用 `geom::at` 取点与切向，逐字写成 `Item::Text`。路径回头时保留行进方向，
+逐字翻正会让相邻的字朝向相反。`sloped` 仍取一处切向旋转整行。
+
 [PDF 文档信息](design/14-pdf.md)由写出端接收。同一份 IR 可以用不同的标题、作者和主题导出。
 
 [分类树的注释列](topics/tree.md)用枝端坐标对齐。按枝长或层级排布时，

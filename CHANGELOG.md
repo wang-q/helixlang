@@ -3,6 +3,8 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Place single-line text along a named path with `text (p, 0.5) "Blue River" along anchor=base;`.
+  Each character follows its own tangent. Labels extending past either end are rejected.
 - Set PDF document information with `--pdf-title`, `--pdf-author` and
   `--pdf-subject` or Rust's `pdf::to_pdf_with_metadata`.
 - Import SVG path data with `svg "M0 0 H40 V20 Z" fill=accent;`. Exhaustive

@@ -1286,6 +1286,41 @@ text (c, 0.7) "0.7" above=10 anchor=base sloped size=11;
 
 曲线两侧的切向陡、中间平，三个字的倾角跟着走。
 
+### 逐字沿路径排版
+
+`along` 按字宽沿路径逐字取点。两边都把整行基线的中点放在路径一半处，再沿法向移开 5 像素。
+
+```hxs
+rect (0, 0) (440, 130) fill=bg;
+curve (20, 20) (70, 120) (150, 120) (200, 20) name=a stroke=text_dim;
+curve (240, 20) (290, 120) (370, 120) (420, 20) name=b stroke=text_dim;
+text (a, 0.5) "Blue [River]{color=accent}" sloped anchor=base above=5 size=18;
+text (b, 0.5) "Blue [River]{color=accent}" along anchor=base above=5 size=18;
+```
+
+<!-- fig along -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -130 440 130" width="440" height="130">
+<rect x="0" y="-130" width="440" height="130" rx="0" fill="#04060a"/>
+<path d="M 20 -20 C 70 -120, 150 -120, 200 -20" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -20 C 290 -120, 370 -120, 420 -20" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="71" y="-100" transform="rotate(-0 88.91 -107.2)" textLength="35.82" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#f2f7ff" text-anchor="start">Blue</text>
+<text x="110" y="-100" transform="rotate(-0 129.49 -107.2)" textLength="38.99" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="start">River</text>
+<text x="292.02" y="-90.22" transform="rotate(-27.81 292.02 -97.42)" textLength="11.38" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#f2f7ff" text-anchor="middle">B</text>
+<text x="300.37" y="-94.1" transform="rotate(-21.99 300.37 -101.3)" textLength="4.57" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#f2f7ff" text-anchor="middle">l</text>
+<text x="308.63" y="-96.96" transform="rotate(-16.02 308.63 -104.16)" textLength="10.39" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#f2f7ff" text-anchor="middle">u</text>
+<text x="320.13" y="-99.35" transform="rotate(-7.46 320.13 -106.55)" textLength="9.49" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#f2f7ff" text-anchor="middle">e</text>
+<text x="336.78" y="-99.7" transform="rotate(5.14 336.78 -106.9)" textLength="10.6" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="middle">R</text>
+<text x="345.59" y="-98.38" transform="rotate(11.75 345.59 -105.58)" textLength="4.41" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="middle">i</text>
+<text x="352.9" y="-96.5" transform="rotate(17.13 352.9 -103.7)" textLength="8.39" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="middle">v</text>
+<text x="362.64" y="-92.82" transform="rotate(24.11 362.64 -100.02)" textLength="9.49" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="middle">e</text>
+<text x="370.63" y="-88.77" transform="rotate(29.61 370.63 -95.97)" textLength="6.1" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="middle">r</text>
+</svg>
+<!-- /fig -->
+
+左图的 `sloped` 取中点的切向，整行水平。右图的 `along` 在每个字的中点取切向，
+开头的 B 向右上方倾斜，末尾的 r 向右下方倾斜。空格占一个空格的宽度。
+路径方向决定阅读方向。文字只能写一行，起点前和终点后都不能排字。
+
 ### 两个人写同一段回头路
 
 两条都从右往左：上一条写 `upsidedown`，字顺着路径自己倒过去；下一条不写，字翻正了仍从左往
