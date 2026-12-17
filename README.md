@@ -243,6 +243,8 @@ The archive is written to `target/wasm-dist/helixlang-skill.zip`.
 
 ## PNG
 
+The next release will offer a separate `hxs-png` archive for Linux x86_64, macOS arm64 and Windows x86_64.
+
 For a transparent PNG from a single source file, build the optional CPU renderer
 from this checkout. It draws directly from the compiled figure with tiny-skia.
 The default build keeps its existing dependencies.

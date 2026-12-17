@@ -21,6 +21,11 @@ fn same_panels() {
     let b = svg::to_svg(&chart);
     assert_eq!(a, b);
     assert!(pdf::to_pdf(&direct).is_ok());
+    #[cfg(feature = "png")]
+    assert_eq!(
+        helixlang::png::to_png(&direct, 2).unwrap(),
+        helixlang::png::to_png(&chart, 2).unwrap()
+    );
 }
 
 fn main() {

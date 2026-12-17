@@ -183,7 +183,9 @@ $ python tools/package_wasm.py                         # 构建、核对并打�
 
 ## PNG
 
-`hxs` 写 SVG、HTML 和 PDF，不写 PNG。PNG 是 SVG 的栅格化，做栅格化的是最终显示这张图的程序，实际上就是浏览器。所以 crate 里没有图像库，仓库也不为此加依赖：`tools/svg2png.py` 让无头的 Edge、Chrome 或 Chromium 按 2 倍渲染 SVG，把 PNG 写到你指定的位置。
+下次发布时，Linux x86_64、macOS arm64 和 Windows x86_64 各自提供单独的 `hxs-png` 压缩包。
+从源码运行 `cargo run --release --features png --bin hxs-png -- figures/tree.hxs -o tree.png` 可直接绘制两倍透明 PNG。
+已有 SVG 或需要浏览器预览时，沿用 `tools/svg2png.py`。
 
 ```console
 $ python tools/svg2png.py figures/tree.hxs        # → figures/tree.png，2 倍

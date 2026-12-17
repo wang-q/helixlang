@@ -1,7 +1,7 @@
 name: Publish
 
-# `cargo release` creates the tag; this turns it into a GitHub Release with one
-# binary per platform. The tests run again here so a tag is never uploaded
+# `cargo release` creates the tag; this turns it into a GitHub Release with separate
+# hxs and hxs-png archives per platform. The tests run again here so a tag is never uploaded
 # without them, even though build.yml also covers tags.
 on:
   push:
@@ -46,6 +46,8 @@ jobs:
           grep -Fq "## ${crate_version} - " CHANGELOG.md
       - name: Run tests
         run: cargo test --locked
+      - name: Check PNG rendering and grouped panels
+        run: cargo test --locked --features png --test png --example grouped
 
   linux:
     name: Linux (glibc 2.17)
@@ -66,17 +68,19 @@ jobs:
       - name: Install cargo-zigbuild
         run: cargo install cargo-zigbuild --locked
       - name: Build
-        run: cargo zigbuild --locked --release --target x86_64-unknown-linux-gnu.2.17
+        run: cargo zigbuild --locked --release --features png --bins --target x86_64-unknown-linux-gnu.2.17
       - name: Package
         run: |
           tar -C target/x86_64-unknown-linux-gnu/release \
             -czf hxs-x86_64-unknown-linux-gnu.tar.gz hxs
-      - name: Upload binary to release
+          tar -C target/x86_64-unknown-linux-gnu/release \
+            -czf hxs-png-x86_64-unknown-linux-gnu.tar.gz hxs-png
+      - name: Upload both archives to release
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: hxs-x86_64-unknown-linux-gnu.tar.gz
-          asset_name: hxs-x86_64-unknown-linux-gnu.tar.gz
+          file: hxs*-x86_64-unknown-linux-gnu.tar.gz
+          file_glob: true
           tag: ${{ github.ref }}
           overwrite: true
 
@@ -100,17 +104,19 @@ jobs:
         env:
           # 11.0 is the floor for arm64; the old 10.12 only applied to Intel.
           MACOSX_DEPLOYMENT_TARGET: "11.0"
-        run: cargo build --locked --release --target aarch64-apple-darwin
+        run: cargo build --locked --release --features png --bins --target aarch64-apple-darwin
       - name: Package
         run: |
           tar -C target/aarch64-apple-darwin/release \
             -czf hxs-aarch64-apple-darwin.tar.gz hxs
-      - name: Upload binary to release
+          tar -C target/aarch64-apple-darwin/release \
+            -czf hxs-png-aarch64-apple-darwin.tar.gz hxs-png
+      - name: Upload both archives to release
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: hxs-aarch64-apple-darwin.tar.gz
-          asset_name: hxs-aarch64-apple-darwin.tar.gz
+          file: hxs*-aarch64-apple-darwin.tar.gz
+          file_glob: true
           tag: ${{ github.ref }}
           overwrite: true
 
@@ -131,18 +137,20 @@ jobs:
       - name: Build
         env:
           RUSTFLAGS: -C target-feature=+crt-static
-        run: cargo build --locked --release
+        run: cargo build --locked --release --features png --bins
       - name: Package
         shell: pwsh
         run: |
           Compress-Archive -Path ./target/release/hxs.exe `
             -DestinationPath ./hxs-x86_64-pc-windows-msvc.zip
-      - name: Upload binary to release
+          Compress-Archive -Path ./target/release/hxs-png.exe `
+            -DestinationPath ./hxs-png-x86_64-pc-windows-msvc.zip
+      - name: Upload both archives to release
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: hxs-x86_64-pc-windows-msvc.zip
-          asset_name: hxs-x86_64-pc-windows-msvc.zip
+          file: hxs*-x86_64-pc-windows-msvc.zip
+          file_glob: true
           tag: ${{ github.ref }}
           overwrite: true
 
