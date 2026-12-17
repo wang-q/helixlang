@@ -52,12 +52,12 @@ struct Cli {
     /// Use ASCII geometry in terminal output.
     #[arg(long)]
     ascii: bool,
-    /// Terminal columns (preview uses COLUMNS, fallback 80).
+    /// Terminal columns or fraction (preview uses COLUMNS, fallback 80).
     #[arg(long)]
-    cols: Option<u16>,
-    /// Terminal rows (preview uses LINES, fallback 24).
+    cols: Option<String>,
+    /// Terminal rows or fraction (preview uses LINES, fallback 24).
     #[arg(long)]
-    rows: Option<u16>,
+    rows: Option<String>,
 
     /// Pixels per logical unit for PNG output (default 2).
     #[arg(long,value_parser=clap::value_parser!(u32).range(1..))]
@@ -132,15 +132,6 @@ struct Cli {
 fn main() -> ExitCode {
     let mut cli = Cli::parse();
     if cli.terminal {
-        let dimension = |key| {
-            std::env::var(key)
-                .ok()?
-                .parse::<u16>()
-                .ok()
-                .filter(|n| *n > 0)
-        };
-        cli.cols = cli.cols.or_else(|| dimension("COLUMNS"));
-        cli.rows = cli.rows.or_else(|| dimension("LINES"));
         cli.stdout = true;
     }
     if !cli.pdf
@@ -266,12 +257,47 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
     {
         return Err("Terminal output conflicts with vector options".into());
     }
+    let mut base = (80, 24);
+    if cli.terminal {
+        use std::io::IsTerminal;
+        if std::io::stdout().is_terminal()
+            && let Some((w, h)) = terminal_size::terminal_size()
+        {
+            base = (w.0, h.0);
+        }
+        let env = |name| {
+            std::env::var(name)
+                .ok()?
+                .parse::<u16>()
+                .ok()
+                .filter(|v| *v > 0)
+        };
+        base = (
+            env("COLUMNS").unwrap_or(base.0),
+            env("LINES").unwrap_or(base.1),
+        );
+    }
+    let dimension = |arg: Option<&str>, size: u16| -> Result<u16, String> {
+        let Some(v) = arg else { return Ok(size) };
+        if v.contains('.')
+            && let Ok(f) = v.parse::<f64>()
+            && f > 0.
+            && f <= 1.
+        {
+            return Ok(((f * f64::from(size)).round() as u16).max(1));
+        }
+        v.parse::<u16>().ok().filter(|v| *v > 0).ok_or_else(|| {
+            format!("Expected a positive dimension or fraction up to 1.0, got {v}")
+        })
+    };
+    let cols = dimension(cli.cols.as_deref(), base.0)?;
+    let rows = dimension(cli.rows.as_deref(), base.1)?;
     let text = || {
         helixlang::terminal::render(
             &figure,
             &helixlang::terminal::Options {
-                cols: cli.cols.unwrap_or(80),
-                rows: cli.rows.unwrap_or(24),
+                cols,
+                rows,
                 ascii: cli.ascii,
                 color: ansi,
             },

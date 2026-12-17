@@ -18,13 +18,14 @@ exclude = ["skills/", "docs/gallery/hxswasm.wasm", "assets/logo/"]
 default = ["cli"]
 # The `hxs` binary. Switched off only for library consumers that do not want a
 # command-line parser linked in; the repository always builds with it.
-cli = ["dep:clap", "png"]
+cli = ["dep:terminal_size", "dep:clap", "png"]
 png = ["dep:unicode-width", "dep:tiny-skia", "dep:flate2"]
 
 [dependencies]
 flate2 = { version = "1", optional = true }
 tiny-skia = { version = "0.12", optional = true }
 unicode-width = { version = "0.2", optional = true }
+terminal_size = { version = "0.4", optional = true }
 clap = { version = "4.6", features = ["derive"], optional = true }
 # PEG-style parser for the statement language and arithmetic grammar.
 chumsky = "0.14.2"

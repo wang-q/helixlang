@@ -216,3 +216,48 @@ fn signed_bars() {
     );
     assert!(p.lines().nth(6).unwrap().contains('█'));
 }
+
+#[test]
+fn tva_layers() {
+    use helixlang::terminal::*;
+    let o = Options {
+        cols: 48,
+        rows: 14,
+        ..Default::default()
+    };
+    let r = [0., 6.];
+    let fit = [(0., 1.), (6., 4.)];
+    let obs = [(1., 3.), (2., 2.), (4., 6.)];
+    let plot = series_chart(
+        &[
+            Series {
+                label: "samples",
+                points: &obs,
+                marker: 'o',
+                connect: false,
+            },
+            Series {
+                label: "y=0.5x+1",
+                points: &fit,
+                marker: '+',
+                connect: true,
+            },
+        ],
+        r,
+        r,
+        ["time", "value"],
+        &o,
+    )
+    .unwrap();
+    assert!(
+        plot.contains("samples") && plot.contains("y=0.5x+1") && plot.contains("time")
+    );
+    let heat = binned_chart(&[0, 1, 2, 5], 2, r, r, &o).unwrap();
+    assert!(heat.contains("Max:5"));
+    assert!(binned_chart(&[1], 0, r, r, &o).is_err());
+    let s = grouped_bars(&[("a", &[2., -1.]), ("b", &[1., 2.])], [-2., 4.], true, &o)
+        .unwrap();
+    assert!(s.contains('█') && s.contains('▓'));
+    let b = grouped_boxes(&[("A", &[([1., 2., 3., 4., 5.], &[6.])])], r, &o).unwrap();
+    assert!(b.contains('○'));
+}

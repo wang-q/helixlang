@@ -41,6 +41,9 @@ fn check(items: &[Item], nested: bool) -> Result<(), String> {
     Ok(())
 }
 
+mod charts;
+pub use charts::*;
+
 type Ink = [u8; 3];
 fn symbol(canvas: &Pixmap, x: u32, y: u32, ascii: bool) -> (char, Ink) {
     let mut mask = 0u8;
@@ -313,6 +316,10 @@ fn density_grid(
         counts[idx] += 1;
         peak = peak.max(counts[idx]);
     }
+    Ok((paint_counts(&counts, cols, peak, opt), peak))
+}
+
+fn paint_counts(counts: &[u64], cols: usize, peak: u64, opt: &Options) -> String {
     // Match tva's bin2d thresholds relative to the most populated cell.
     let chars = if opt.ascii {
         [' ', '.', ':', '+', '*', '#']
@@ -337,7 +344,7 @@ fn density_grid(
         }
         out.push('\n');
     }
-    Ok((out, peak))
+    out
 }
 
 // Retain the requested endpoints. Choose internal breaks from tva's
@@ -489,6 +496,46 @@ struct Grid {
     ascii: bool,
 }
 impl Grid {
+    fn draw_box(&mut self, a: f64, values: [f64; 5]) -> Result<(), String> {
+        if !values.is_sorted() {
+            return Err("Expected ordered box statistics".into());
+        }
+        let (col, bottom) = self.position(a, values[0])?;
+        let row = |i: usize| self.position(a, values[i]).map(|p| p.1);
+        let (lower, mid, upper, top) = (row(1)?, row(2)?, row(3)?, row(4)?);
+        if col == 0 || col + 1 == self.width {
+            return Err("Leave one column on each side of a box".into());
+        }
+        for r in top..=bottom {
+            let glyph = if r == mid {
+                ("├─┤", "+-+")
+            } else if r == upper {
+                ("┌┴┐", "+-+")
+            } else if r == lower {
+                ("└┬┘", "+-+")
+            } else if r == top {
+                ("─┬─", "-+-")
+            } else if r == bottom {
+                ("─┴─", "-+-")
+            } else if (upper..lower).contains(&r) {
+                ("│ │", "| |")
+            } else {
+                (" │ ", " | ")
+            };
+            let start = r * self.width + col - 1;
+            let cells = &mut self.cells[start..start + 3];
+            if cells.iter().any(|c| *c != ' ') {
+                return Err("Overlapping terminal boxes".into());
+            }
+            for (cell, c) in cells
+                .iter_mut()
+                .zip(if self.ascii { glyph.1 } else { glyph.0 }.chars())
+            {
+                *cell = c;
+            }
+        }
+        Ok(())
+    }
     fn new(opt: &Options, x: [f64; 2], y: [f64; 2]) -> Self {
         let width = usize::from(opt.cols);
         let height = usize::from(opt.rows);
@@ -601,43 +648,7 @@ pub fn box_chart(
     chart(x, y, opt, false, |inner| {
         let mut g = Grid::new(inner, x, y);
         for (a, values) in boxes {
-            if !values.is_sorted() {
-                return Err("Expected ordered box statistics".into());
-            }
-            let (col, bottom) = g.position(a, values[0])?;
-            let row = |i: usize| g.position(a, values[i]).map(|p| p.1);
-            let (lower, mid, upper, top) = (row(1)?, row(2)?, row(3)?, row(4)?);
-            if col == 0 || col + 1 == g.width {
-                return Err("Leave one column on each side of a box".into());
-            }
-            for r in top..=bottom {
-                let glyph = if r == mid {
-                    ("├─┤", "+-+")
-                } else if r == upper {
-                    ("┌┴┐", "+-+")
-                } else if r == lower {
-                    ("└┬┘", "+-+")
-                } else if r == top {
-                    ("─┬─", "-+-")
-                } else if r == bottom {
-                    ("─┴─", "-+-")
-                } else if (upper..lower).contains(&r) {
-                    ("│ │", "| |")
-                } else {
-                    (" │ ", " | ")
-                };
-                let start = r * g.width + col - 1;
-                let cells = &mut g.cells[start..start + 3];
-                if cells.iter().any(|c| *c != ' ') {
-                    return Err("Overlapping terminal boxes".into());
-                }
-                for (cell, c) in cells
-                    .iter_mut()
-                    .zip(if g.ascii { glyph.1 } else { glyph.0 }.chars())
-                {
-                    *cell = c;
-                }
-            }
+            g.draw_box(a, values)?;
         }
         Ok(g.finish(opt.color))
     })
