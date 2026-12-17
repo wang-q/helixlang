@@ -14,7 +14,7 @@ use crate::{geom, tips};
 /// `tree` only emits lines and text; anything else would mean a sub-layout grew
 /// a new kind of output without this function being told, so it is passed
 /// through untouched rather than silently mangled.
-pub(super) fn mapped(item: Item, xf: Xf) -> Item {
+pub(super) fn mapped(item: Item, xf: Xf, text_angle: f32) -> Item {
     match item {
         Item::Line { pts, closed, style } => Item::Line {
             pts: pts.into_iter().map(|p| xf.apply(p)).collect(),
@@ -39,7 +39,7 @@ pub(super) fn mapped(item: Item, xf: Xf) -> Item {
             color,
             face,
             cut,
-            rotate: rotate + xf.degrees(),
+            rotate: rotate + text_angle,
             text_length,
         },
         other => other,

@@ -42,3 +42,58 @@ each $genus in "Homo", "Pan", "Mus", "Danio" {
 <text x="310" y="-30" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Vertebrates</text>
 </svg>
 <!-- /fig -->
+
+## 句法树的节点框
+
+句子 “The swallows cross the Atlantic” 的主语是 NP，谓语是 VP。
+`mode=tidy` 把根 Sentence 的中心放在 (45,140)。内部节点用 12 像素的字，叶子用 16 像素的字。
+从 VP 框的东边到 cross 框的西边相距 40，The 和 swallows 两框之间留 16。
+橙框用 `fit` 包住 Object 和它下面两个词的框，宽度随 Atlantic 的字宽变化。
+
+```hxs
+rect (0,0) (352,262) fill=bg;
+tree (45,140) "((The,swallows)NP,(cross,(the,Atlantic)Object)VP)Sentence;"
+    mode=tidy depth=40 gap=16 size=16 support=12 name=t stroke=accent color=text;
+rect fit (t_Object) (t_the) (t_Atlantic) pad=6 stroke=warm;
+```
+
+<!-- fig tidy-syntax -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -262 352 262" width="352" height="262">
+<rect x="0" y="-262" width="352" height="262" rx="0" fill="#04060a"/>
+<path d="M 73.82 -140 L 93.82 -140" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 93.82 -188 L 93.82 -92" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 93.82 -188 L 113.82 -188" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 93.82 -92 L 113.82 -92" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 137.34 -188 L 157.34 -188" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 157.34 -209.6 L 157.34 -166.4" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 157.34 -209.6 L 177.34 -209.6" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 157.34 -166.4 L 177.34 -166.4" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 135.38 -92 L 155.38 -92" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 155.38 -123.2 L 155.38 -58.4" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 155.38 -123.2 L 175.38 -123.2" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 155.38 -58.4 L 175.38 -58.4" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 218.24 -58.4 L 238.24 -58.4" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 238.24 -80 L 238.24 -36.8" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 238.24 -80 L 258.24 -80" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 238.24 -36.8 L 258.24 -36.8" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 16.18 -128.8 L 73.82 -128.8 L 73.82 -151.2 L 16.18 -151.2 Z" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 113.82 -176.8 L 137.34 -176.8 L 137.34 -199.2 L 113.82 -199.2 Z" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 177.34 -196 L 212.14 -196 L 212.14 -223.2 L 177.34 -223.2 Z" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 177.34 -152.8 L 249.28 -152.8 L 249.28 -180 L 177.34 -180 Z" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 113.82 -80.8 L 135.38 -80.8 L 135.38 -103.2 L 113.82 -103.2 Z" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 175.38 -109.6 L 220.16 -109.6 L 220.16 -136.8 L 175.38 -136.8 Z" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 175.38 -47.2 L 218.24 -47.2 L 218.24 -69.6 L 175.38 -69.6 Z" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 258.24 -66.4 L 289.21 -66.4 L 289.21 -93.6 L 258.24 -93.6 Z" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 258.24 -23.2 L 319.82 -23.2 L 319.82 -50.4 L 258.24 -50.4 Z" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="45" y="-135.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Sentence</text>
+<text x="125.58" y="-183.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">NP</text>
+<text x="194.74" y="-203.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">The</text>
+<text x="213.31" y="-160" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">swallows</text>
+<text x="124.6" y="-87.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">VP</text>
+<text x="197.77" y="-116.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">cross</text>
+<text x="196.81" y="-53.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Object</text>
+<text x="273.72" y="-73.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">the</text>
+<text x="289.03" y="-30.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">Atlantic</text>
+<rect x="169.38" y="-99.6" width="156.44" height="82.4" rx="0" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->

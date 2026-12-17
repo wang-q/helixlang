@@ -3,6 +3,8 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Pack measured Newick labels with `tree ... mode=tidy`. Named frames support
+  border anchors and `fit`. Exhaustive Rust matches on `tree::Mode` need a `Tidy` arm.
 - Style individual row pieces and rotate rows and formulas in SVG and PDF.
   Rust callers constructing `Item::Math` must supply `rotate` (use `0.0` for upright formulas).
   Both `RowPiece` variants now take a second argument, a vector of local keys.

@@ -660,3 +660,134 @@ fn tree_at_runtime_ink_registers_points_for_later_statements() {
     assert_eq!(pts[0].x, 90.);
     assert_eq!(pts[0].y, 60.);
 }
+
+fn tidy_points(src: &str) -> Vec<P> {
+    let fig = helixlang::compile(src).unwrap();
+    let Item::Line { pts, .. } = &fig.items[0] else {
+        panic!()
+    };
+    pts.clone()
+}
+
+#[test]
+fn tidy_packs_measured_frames_and_preserves_forward_anchors() {
+    let p = tidy_points(
+        r#"
+        line (t_R.center) (t_R.east) (t_I.west) (t_I.east) (t_LongWord.west)
+             (t_LongWord.east) (t_I.south) (t_B.north) (t_B.west) (t_B.east)
+             (t_I.north) (t_B.south);
+        style hierarchy=mode=tidy depth=24 gap=9 size=12 support=20;
+        tree (30,40) "((LongWord:400)I:1,B:0)R;" name=t style=hierarchy;
+    "#,
+    );
+    assert_eq!(p[0], P::new(30., 40.));
+    for (a, b) in [(1, 2), (3, 4)] {
+        assert!((p[b].x - p[a].x - 24.).abs() < 0.001, "{p:?}");
+    }
+    assert!(p[5].x - p[4].x > p[9].x - p[8].x);
+    assert!((p[6].y - p[7].y - 9.).abs() < 0.001, "{p:?}");
+    assert!(p[10].y - p[6].y > p[7].y - p[11].y);
+}
+
+#[test]
+fn tidy_turns_anchors_with_frames_and_scales_only_spacing() {
+    let p = tidy_points(
+        r#"
+        line (t_R.west) (t_R.east) (t_A.west) (t_A.east);
+        group at=(50,60) rotate=90 scale=2 {
+            tree (0,0) "(A)R;" mode=tidy depth=18 size=14 name=t;
+        }
+    "#,
+    );
+    assert!(p.iter().all(|v| (v.x - 50.).abs() < 0.001));
+    assert!((p[2].y - p[1].y - 36.).abs() < 0.001);
+    assert!((p[1].y - p[0].y - helixlang::text_width("R", 14.) - 8.).abs() < 0.001);
+}
+
+#[test]
+fn tidy_syntax_tree_has_root_labels_and_works_in_both_writers() {
+    let fig = helixlang::compile(r#"tree (30,100) "((Birds)NP,(fly)VP)S;" mode=tidy depth=28 gap=12 size=16 support=12;"#).unwrap();
+    assert_eq!(
+        fig.items
+            .iter()
+            .filter(|i| matches!(i, Item::Line { closed: true, .. }))
+            .count(),
+        5
+    );
+    assert!(helixlang::svg::to_svg(&fig).contains(">S</text>"));
+    assert!(helixlang::pdf::to_pdf(&fig).unwrap().starts_with(b"%PDF"));
+    for src in [
+        r#"tree (0,0) "(A,A)R;" mode=tidy depth=20 name=t;"#,
+        r#"tree (0,0) "(A,B)R;" mode=tidy depth=-1;"#,
+        r#"tree (0,0) "(A,B)R;" mode=tidy;"#,
+        r#"point (0,0) name=t_R; tree (0,0) "(A,B)R;" mode=tidy name=t depth=10;"#,
+    ] {
+        assert!(helixlang::compile(src).is_err(), "{src}");
+    }
+}
+
+#[test]
+fn tidy_preserves_clearance_past_short_siblings() {
+    for source in [
+        "((A,B,C,D,E)F,G,(H,I,J,K,L)M,N)R;",
+        "((A,B)Left,Cat,Dog,((D,E)P,F)Right,(G,H)Last)R;",
+        "(((A,B)CCCCCCCCCC,D)E,F,((G,H)I,J)K,L,(M,N)O)P;",
+    ] {
+        let mut options = opt(Mode::Tidy);
+        options.gap = 7.;
+        options.depth = 18.;
+        options.support = 10.;
+        let items = tree::draw(&newick::parse(source).unwrap(), &options);
+        let frames: Vec<_> = items
+            .iter()
+            .filter_map(|item| match item {
+                Item::Line {
+                    pts, closed: true, ..
+                } => Some((pts[0], pts[2])),
+                _ => None,
+            })
+            .collect();
+        for (i, &(lo, hi)) in frames.iter().enumerate() {
+            for &(a, b) in &frames[i + 1..] {
+                if hi.x > a.x && b.x > lo.x {
+                    assert!(
+                        lo.y - b.y >= 6.999 || a.y - hi.y >= 6.999,
+                        "{source}: {lo:?}..{hi:?} vs {a:?}..{b:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn tidy_hidden_labels_remain_points_and_lengths_do_not_affect_layout() {
+    let points = |tree: &str| {
+        tidy_points(&format!(
+            r#"line (t_R) (t_A) (t_B); tree (0,0) "{tree}" name=t depth=20 gap=10 size=0 mode=tidy;"#
+        ))
+    };
+    let p = points("(A:0,B:100)R;");
+    assert_eq!(p, points("(A,B)R;"));
+    assert_eq!(p, [P::new(0., 0.), P::new(20., 5.), P::new(20., -5.)]);
+}
+
+#[test]
+fn tidy_negative_scale_turns_the_baseline_with_the_frame() {
+    let fig = helixlang::compile(
+        r#"
+        line (t_R.base) (t_R.east);
+        group scale=-1 {tree (0,0) "R;" mode=tidy depth=20 name=t;}
+    "#,
+    )
+    .unwrap();
+    let Item::Line { pts, .. } = &fig.items[0] else {
+        panic!()
+    };
+    let Item::Text { pos, rotate, .. } = fig.items.last().unwrap() else {
+        panic!()
+    };
+    assert_eq!(*pos, pts[0]);
+    assert!(pts[1].x < 0.);
+    assert_eq!(rotate.abs(), 180.);
+}

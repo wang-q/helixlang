@@ -635,8 +635,17 @@ impl Compiler {
         for node in nodes {
             if !node.name.is_empty() {
                 let p = place.apply(P::new(node.x, node.y));
-                self.names
-                    .insert(format!("{prefix}_{}", node.name), Place::Point(p));
+                let value = if let Some(mut frame) = node.frame {
+                    let u = place.vector(P::new(frame.u.0, 0.));
+                    let v = place.vector(P::new(0., frame.v.1));
+                    frame.center = p;
+                    frame.u = (u.x, u.y);
+                    frame.v = (v.x, v.y);
+                    Place::Shape(frame)
+                } else {
+                    Place::Point(p)
+                };
+                self.names.insert(format!("{prefix}_{}", node.name), value);
             }
         }
     }
@@ -796,26 +805,17 @@ impl Compiler {
                     let Some(origin) = self.silent_point(at, xf) else {
                         continue;
                     };
-                    let Some(depth) = self.num_in(keys, "depth", 0) else {
-                        continue;
-                    };
                     let Ok(root) = crate::newick::parse(newick) else {
                         continue;
                     };
-                    let gap = self.num_in(keys, "gap", 0).unwrap_or(40.);
-                    let mode = if self.ident_in(keys, "mode", 0).as_deref()
-                        == Some("cladogram")
-                    {
-                        crate::tree::Mode::Cladogram
-                    } else {
-                        crate::tree::Mode::Phylogram
+                    // Emission reports diagnostics once, after forward references settle.
+                    let prior = self.diags.len();
+                    let options = self.tree_options(keys, xf, stmt.line());
+                    self.diags.truncate(prior);
+                    let Some(options) = options else {
+                        continue;
                     };
-                    let nodes = crate::tree::layout(
-                        &root,
-                        gap * xf.s.abs(),
-                        depth * xf.s.abs(),
-                        mode,
-                    );
+                    let nodes = crate::tree::layout(&root, &options, font);
                     self.tree_points(prefix, &nodes, xf.tree_at(origin));
                 }
                 Stmt::Rect { pts, fit, keys, .. } => {

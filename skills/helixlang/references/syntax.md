@@ -58,7 +58,7 @@
 | `math` | `math <位置> "LaTeX" [inline\|display] 键…;` | §2.2 |
 | `row` | `row <左端> 键… { "文" ; math "式" ; … }` 同一基线横排。引号后的 `{size=18 color=warm}` 只改这一段，正文段还收 `face=` 和 `cut=` | §2.2 |
 | `point` | `point <位置> name=<名> [dot] 键…;` 不可见坐标 | §2.2 |
-| `tree` | `tree <位置> "Newick" depth=<n> [name=<节点前缀>] 键…;` | §2.2 |
+| `tree` | `tree <位置> "Newick" depth=<n> [name=<节点前缀>] 键…;`。带框树用 `mode=tidy`，`depth=` 为父子框横向间隔，`gap=` 为子树纵向间隔 | §2.6 |
 | `group` | `group [style= at= rotate= scale= clip= name=] { … }` 作用域 + 变换 | §2.2 |
 | `paths` | `paths 键… { <形状>; … }` 几段子路径合成**一条**路径，只填/描一次，`name=` 供后续裁切 | §2.2 |
 | `style` | `style <名> = 键…;` 命名样式 | §2.2 |

@@ -5,7 +5,7 @@
 | 视图 | 内容 |
 | --- | --- |
 | 在线编译 | 左边写 `.hxs`，右边出图；编译器是 wasm，代码不出本机 |
-| 画廊 | `docs/topics/` 里 149 组「代码 + 图」的对照 |
+| 画廊 | `docs/topics/` 里 150 组「代码 + 图」的对照 |
 | 横评 | 5 类图形 × 直接 SVG / TikZ / helixlang 三方对照 |
 | 代码量 | 4 个案例 × SVG / helixlang，比源码行数与字符数；案例一的两份源码直接并排铺开 |
 
@@ -146,7 +146,7 @@ wasm 编译在 Web Worker 里执行，页面线程可以继续编辑和导航；
 - 卡片上的「编辑器」把那张图的代码带进在线编译：`#play/<fig id>`。反过来，编辑器里的
   「来自 …」是一个链接，跳回 `#gallery/<slug>/<fig id>`。
 
-输出与本地编译器一致：148 张专题图逐字节比过，**零差异**。规则页
+输出与本地编译器一致：149 张专题图逐字节比过，**零差异**。规则页
 `docs/topics/README.md` 另有一段结构示例，SVG 是占位、不参与比对；`tests/topics.rs` 单独检查它能编译。
 
 打包时先用 wasm 逐字节核对专题图。构建与分发步骤见[维护说明](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md)。

@@ -301,12 +301,13 @@ impl Keys {
             Some(Value::Ident(name)) => match name.as_str() {
                 "phylogram" => Mode::Phylogram,
                 "cladogram" => Mode::Cladogram,
+                "tidy" => Mode::Tidy,
                 _ => {
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "Unknown `mode={name}`; only `phylogram` and `cladogram` are supported"
+                            "Unknown `mode={name}`; only `phylogram`, `cladogram` and `tidy` are supported"
                         ),
                     });
                     Mode::Phylogram
@@ -316,7 +317,8 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`mode=` requires `phylogram` or `cladogram`".to_string(),
+                    msg: "`mode=` requires `phylogram`, `cladogram` or `tidy`"
+                        .to_string(),
                 });
                 Mode::Phylogram
             }

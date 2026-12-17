@@ -1,7 +1,7 @@
 //! Tree layout: Newick in, branches and labels out.
 //!
-//! One layout, rectangular, with the two things a rectangular drawing can vary:
-//! where each node's `x` comes from, and how far apart the tips sit.
+//! Rectangular trees use branch lengths or level counts. [`Mode::Tidy`]
+//! packs measured label frames instead.
 //!
 //! - [`Mode::Phylogram`] reads the branch lengths: `x` is the distance from the
 //!   root, scaled so the deepest tip lands exactly `depth` to the right.
@@ -10,30 +10,34 @@
 //!   it is also the fallback when every length is zero — a tree with no lengths
 //!   means "these are the groups", not "everything happened at once".
 //!
-//! Tips are numbered top to bottom in the order the file writes them, so a
+//! In the rectangular modes, tips are numbered top to bottom in the order the file writes them, so a
 //! rendered figure can be read against the source. Internal nodes sit at the midpoint
 //! of their first and last child, which is what makes a rectangular tree look
 //! like a tree and not like a bar chart.
 
-use crate::font::{Cut, Face};
+mod tidy;
+
+use crate::font::{Cut, Face, Font};
 use crate::ir::{Anchor, Item, P, Rgba, Style};
 use crate::newick::Node;
 
-/// Where a node's horizontal position comes from.
+/// How to position the nodes of a tree.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Mode {
     /// Branch lengths are drawn to scale.
     Phylogram,
     /// Every level gets the same width.
     Cladogram,
+    /// Pack framed labels with clearances between neighbouring subtrees.
+    Tidy,
 }
 
 /// Everything the layout needs that is not the tree itself.
 #[derive(Clone, Debug)]
 pub struct Options {
-    /// Vertical distance between neighbouring tips, in logical pixels.
+    /// Vertical tip spacing, or minimum subtree clearance in tidy mode.
     pub gap: f32,
-    /// Root to deepest tip, horizontally.
+    /// Horizontal reach, or parent-to-child clearance in tidy mode.
     pub depth: f32,
     /// How `x` is computed.
     pub mode: Mode,
@@ -41,7 +45,7 @@ pub struct Options {
     pub label: f32,
     /// Tip and support label colour.
     pub label_color: Rgba,
-    /// Support label size; `0.0` draws none.
+    /// Internal label size (including the root in tidy mode); `0.0` draws none.
     pub support: f32,
     /// Branch style.
     pub branch: Style,
@@ -56,16 +60,20 @@ const SUPPORT_LIFT_EM: f32 = 0.45;
 /// Gap between the parent's vertical and a support value, in pixels.
 const SUPPORT_INSET: f32 = 4.0;
 
-/// Lays a tree out with its root at `x = 0`, tips centred on `y = 0`.
+/// Lays a tree out with its root at `x = 0`, tips centred on `y = 0`
+/// (in tidy mode the root itself is at the origin).
 ///
 /// The caller offsets the result; nothing here knows about the window, the
 /// theme, or the figure it will end up in.
 pub fn draw(root: &Node, opt: &Options) -> Vec<Item> {
-    let nodes = layout(root, opt.gap, opt.depth, opt.mode);
+    let nodes = layout(root, opt, Font::builtin());
     render(&nodes, opt)
 }
 
 pub(crate) fn render(nodes: &[Placed], opt: &Options) -> Vec<Item> {
+    if opt.mode == Mode::Tidy {
+        return tidy::render(nodes, opt);
+    }
     let mut items = Vec::new();
     for node in nodes {
         if node.children.len() > 1 {
@@ -142,12 +150,19 @@ pub(crate) fn render(nodes: &[Placed], opt: &Options) -> Vec<Item> {
     items
 }
 
-pub(crate) fn layout(root: &Node, gap: f32, depth: f32, mode: Mode) -> Vec<Placed> {
+pub(crate) fn layout(root: &Node, opt: &Options, font: &Font) -> Vec<Placed> {
+    let Options {
+        gap, depth, mode, ..
+    } = *opt;
     let mut nodes = Vec::new();
     let tips = root.leaf_count().max(1);
     let mut cursor = (tips - 1) as f32 * gap * 0.5;
     place(root, 0.0, 0, None, &mut cursor, gap, &mut nodes);
 
+    if mode == Mode::Tidy {
+        tidy::pack(&mut nodes, opt, font);
+        return nodes;
+    }
     let reach = nodes.iter().map(|n| n.cum).fold(0.0f64, f64::max);
     let levels = nodes.iter().map(|n| n.level).max().unwrap_or(0);
     // A tree whose lengths are all zero has nothing to scale: draw it as a
@@ -175,6 +190,7 @@ pub(crate) struct Placed {
     cum: f64,
     level: usize,
     pub(crate) name: String,
+    pub(crate) frame: Option<crate::shape::Shape>,
     parent: Option<usize>,
     children: Vec<usize>,
 }
@@ -205,6 +221,7 @@ fn place(
         cum,
         level,
         name: node.name.clone(),
+        frame: None,
         parent,
         children: Vec::new(),
     });

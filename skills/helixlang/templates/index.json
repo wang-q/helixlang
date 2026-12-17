@@ -722,7 +722,7 @@
    "covers": "layer",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.11，行 2442「2.11 图层：一份文件，几摞东西」"
+   "spec": "references/spec/HELIXLANG.md §2.11，行 2457「2.11 图层：一份文件，几摞东西」"
   },
   {
    "covers": "tree",
@@ -734,7 +734,7 @@
    "covers": "let",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.9.1，行 2000「2.9.1 算术：解析前折成数」"
+   "spec": "references/spec/HELIXLANG.md §2.9.1，行 2015「2.9.1 算术：解析前折成数」"
   },
   {
    "covers": "trim",

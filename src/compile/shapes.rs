@@ -1557,16 +1557,13 @@ impl Compiler {
         }
     }
 
-    pub(super) fn emit_tree(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
-        let Stmt::Tree {
-            at, newick, keys, ..
-        } = stmt
-        else {
-            unreachable!()
-        };
-        let line = stmt.line();
-        let prefix = keyed_name(keys);
-        let mut keys = self.keys(keys.clone());
+    pub(super) fn tree_options(
+        &mut self,
+        keys: &[crate::ast::Key],
+        xf: Xf,
+        line: u32,
+    ) -> Option<crate::tree::Options> {
+        let mut keys = self.keys(keys.to_vec());
         if let Some(k) = keys.take("name")
             && !matches!(k.value, Some(Value::Ident(_)))
         {
@@ -1576,8 +1573,7 @@ impl Compiler {
                 msg: "Tree `name=` requires a prefix".into(),
             });
         }
-        // A tree is laid out as independent two-point open strokes, so face
-        // paints and fill rules would be carried to zero-area branches.
+        // Branches are open strokes, including those between tidy frames.
         for name in [
             "fill",
             "pattern",
@@ -1603,7 +1599,7 @@ impl Compiler {
         self.no_ends(&style, line, "`tree`");
         let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
         let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), &mut self.diags);
-        let support = keys.nonnegative("support", &mut self.diags).unwrap_or(0.0);
+        let support = keys.nonnegative("support", &mut self.diags);
         let gap = keys.nonnegative("gap", &mut self.diags).unwrap_or(40.0);
         let depth = keys.nonnegative("depth", &mut self.diags);
         let mode = keys.mode(&mut self.diags);
@@ -1612,8 +1608,35 @@ impl Compiler {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`tree` requires `depth=`: the horizontal distance from the root to the deepest leaf".to_string(),
+                msg: "`tree` requires `depth=`: a horizontal distance".to_string(),
             });
+            return None;
+        };
+        Some(crate::tree::Options {
+            gap: gap * xf.s.abs(),
+            depth: depth * xf.s.abs(),
+            mode,
+            label: size,
+            label_color: color,
+            support: support.unwrap_or(if mode == crate::tree::Mode::Tidy {
+                size
+            } else {
+                0.
+            }),
+            branch: style,
+        })
+    }
+
+    pub(super) fn emit_tree(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
+        let Stmt::Tree {
+            at, newick, keys, ..
+        } = stmt
+        else {
+            unreachable!()
+        };
+        let line = stmt.line();
+        let prefix = keyed_name(keys);
+        let Some(options) = self.tree_options(keys, xf, line) else {
             return;
         };
         let root = match crate::newick::parse(newick) {
@@ -1627,26 +1650,20 @@ impl Compiler {
                 return;
             }
         };
-        let options = crate::tree::Options {
-            gap: gap * xf.s.abs(),
-            depth: depth * xf.s.abs(),
-            mode,
-            label: size,
-            label_color: color,
-            support,
-            branch: style,
-        };
-        // The layout starts at root x = 0, with tips centered on y = 0.
-        // Scale the branch geometry before layout so typographic label gaps
-        // keep their pixel sizes. `place` then carries translation and rotation.
         let origin = self.point(at, xf, line);
         let place = xf.tree_at(origin);
-        let nodes = crate::tree::layout(&root, options.gap, options.depth, options.mode);
+        let nodes = crate::tree::layout(&root, &options, font);
         if let Some(prefix) = prefix {
             self.tree_points(prefix, &nodes, place);
         }
+        // Framed text follows the local axes, including a reflected baseline.
+        let text_angle = if options.mode == crate::tree::Mode::Tidy {
+            place.radial_degrees()
+        } else {
+            place.degrees()
+        };
         for item in crate::tree::render(&nodes, &options) {
-            self.push(mapped(item, place));
+            self.push(mapped(item, place, text_angle));
         }
     }
 
