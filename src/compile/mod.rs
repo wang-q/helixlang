@@ -279,6 +279,7 @@ struct Compiler<'a> {
     group_names: BTreeMap<String, Place>,
     styles: Vec<BTreeMap<String, Vec<Key>>>,
     items: Vec<Item>,
+    has_path_anchors: bool,
     depths: BTreeMap<usize, f32>,
     floating: std::collections::BTreeSet<usize>,
     source_tables: Option<SourceTables>,

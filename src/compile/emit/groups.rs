@@ -178,6 +178,16 @@ impl Compiler<'_> {
             });
             return;
         }
+        // Anchors become visible during emission, after the initial name pass.
+        if self.has_path_anchors
+            && !self.repeating
+            && step.is_none()
+            && place_count(body) + path_count(body) > 0
+        {
+            self.collect_pass(body, composed, font);
+            self.collect_paths(body, composed, &mut self.carry.clone());
+            self.collect_pass(body, composed, font);
+        }
         let start = self.items.len();
         let clipped = clip.is_some();
         if let Some(region) = clip {
@@ -237,7 +247,7 @@ impl Compiler<'_> {
         }
         if let Some(d) = depth {
             for i in start..self.items.len() {
-                self.depths.insert(i, d);
+                self.depths.insert(i, if d == 0. { 0. } else { d });
             }
         }
         if floating {

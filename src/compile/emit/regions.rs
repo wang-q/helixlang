@@ -174,14 +174,43 @@ impl Compiler<'_> {
                 continue;
             }
             self.held = Some(Vec::new());
-            self.emit(inner, xf, font);
+            // Keep literal vertices local until the complete map is known.
+            // Named coordinates and relative steps still require the page frame.
+            let local = (mapping.is_some() || plane.is_some())
+                && match inner {
+                    Stmt::Line { pts, .. }
+                    | Stmt::Curve { pts, .. }
+                    | Stmt::Spline { pts, .. }
+                    | Stmt::Rect { pts, .. }
+                    | Stmt::Ellipse { pts, .. }
+                    | Stmt::Circle { pts, .. } => {
+                        !pts.is_empty()
+                            && pts.iter().all(|c| {
+                                matches!(
+                                    c,
+                                    crate::ast::Coord::Abs(..)
+                                        | crate::ast::Coord::Polar { .. }
+                                )
+                            })
+                    }
+                    Stmt::SvgPath { .. } => true,
+                    _ => false,
+                };
+            self.emit(inner, if local { Xf::IDENTITY } else { xf }, font);
             let got = self.held.take().unwrap_or_default();
             for item in &got {
                 // A statement that resolves to no geometry — a line with
                 // one point — is simply not there, like it is when it is
                 // written on its own.
                 if let Some(more) = subpaths_of(item) {
-                    subpaths.extend(more);
+                    for mut path in more {
+                        if mapping.is_some() || plane.is_some() {
+                            map_vertices(&mut path, |q| {
+                                if local { q } else { xf.unapply(q) }
+                            });
+                        }
+                        subpaths.push(path);
+                    }
                 }
             }
         }
@@ -208,14 +237,17 @@ impl Compiler<'_> {
                 }
             }
         }
-        let apply = |mut v: P| {
-            for m in [mapping, plane].into_iter().flatten() {
-                v = P::new(
-                    m[0] * v.x + m[2] * v.y + m[4],
-                    m[1] * v.x + m[3] * v.y + m[5],
-                );
+        let apply = |v: P| {
+            let (mut x, mut y) = (v.x as f64, v.y as f64);
+            for matrix in [mapping, plane].into_iter().flatten() {
+                let [a, b, c, d, e, f] = matrix.map(f64::from);
+                (x, y) = (a * x + c * y + e, b * x + d * y + f);
             }
-            xf.apply(v)
+            let (s, c, t) = (xf.sin as f64, xf.cos as f64, xf.s as f64);
+            P::new(
+                (xf.tx as f64 + t * (c * x - s * y)) as f32,
+                (xf.ty as f64 + t * (s * x + c * y)) as f32,
+            )
         };
         if let Some(k) = anchors {
             let Some(Value::Keys(entries)) = k.value else {
@@ -253,25 +285,13 @@ impl Compiler<'_> {
                     )));
                     continue;
                 }
+                self.has_path_anchors = true;
                 self.names.insert(entry.name, crate::Place::Point(q));
             }
         }
         if mapping.is_some() || plane.is_some() {
             for p in &mut subpaths {
-                let map = |q: &mut P| {
-                    *q = apply(if body.is_empty() { *q } else { xf.unapply(*q) })
-                };
-                map(&mut p.start);
-                for seg in &mut p.segs {
-                    match seg {
-                        crate::Seg::Line(q) => map(q),
-                        crate::Seg::Curve { c1, c2, to } => {
-                            map(c1);
-                            map(c2);
-                            map(to);
-                        }
-                    }
-                }
+                map_vertices(p, apply);
             }
         }
         if style.dashexpand && subpaths.len() > 1 {
@@ -345,4 +365,18 @@ fn plane_matrix(
     };
     let (u, v, o) = (rotate(u), rotate(v), rotate(n.map(|a| a * offset as f64)));
     Ok([u[0], u[1], v[0], v[1], o[0], o[1]].map(|a| a as f32))
+}
+
+fn map_vertices(path: &mut crate::Subpath, map: impl Fn(P) -> P) {
+    path.start = map(path.start);
+    for seg in &mut path.segs {
+        match seg {
+            crate::Seg::Line(q) => *q = map(*q),
+            crate::Seg::Curve { c1, c2, to } => {
+                *c1 = map(*c1);
+                *c2 = map(*c2);
+                *to = map(*to);
+            }
+        }
+    }
 }
