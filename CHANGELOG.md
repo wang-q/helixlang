@@ -3,6 +3,7 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Orient groups and reusable marks along paths with `sloped` and `upsidedown`.
 - Align multiline rows with `matrix` and `rowsep`. Exhaustive matches need
   `RowPiece::Break` and `Stmt::Boolean`.
 - Add elapsed-time trees, clade collapse, label placement and branch styling.

@@ -1056,7 +1056,7 @@ impl Compiler<'_> {
         // The writer expands a group's `style=` before taking these keys. The
         // prepasses must place forward names in that same frame.
         let mut expanded = Vec::new();
-        for name in ["at", "rotate", "scale"] {
+        for name in ["at", "rotate", "scale", "sloped", "upsidedown"] {
             if let Some(key) = self.key_in(keys, name, 0) {
                 expanded.push(key);
             }
@@ -1065,6 +1065,13 @@ impl Compiler<'_> {
         let at = k.coord("at", &mut sink);
         let rotate = k.num("rotate", &mut sink).unwrap_or(0.0);
         let scale = k.num("scale", &mut sink).unwrap_or(1.0);
+        if k.flag("sloped", &mut sink)
+            && let Some(Coord::OnPath { name, t }) = &at
+            && let Some(path) = self.paths.get(name)
+            && let Some(hit) = geom::at(&path.geometry, *t)
+        {
+            return sloped_group(hit, xf, scale, k.flag("upsidedown", &mut sink));
+        }
         let origin = at
             .as_ref()
             .and_then(|c| self.silent_local(c, xf))
@@ -1269,7 +1276,23 @@ impl Compiler<'_> {
                 let line = stmt.line();
                 let mut keys = self.keys(keys.clone());
                 let at = keys.coord("at", &mut self.diags);
-                let rotate = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
+                let rotate = keys.num("rotate", &mut self.diags);
+                let sloped = keys.flag("sloped", &mut self.diags);
+                let keep = keys.flag("upsidedown", &mut self.diags);
+                if keep && !sloped {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "`upsidedown` requires `sloped`".into(),
+                    });
+                }
+                if sloped && rotate.is_some() {
+                    self.diags.push(Diag {
+                        line,
+                        col: 1,
+                        msg: "`sloped` and `rotate=` cannot both be written".into(),
+                    });
+                }
                 let scale = keys.num("scale", &mut self.diags).unwrap_or(1.0);
                 let name = match keys.take("name").map(|k| (k.value, k.line, k.col)) {
                     None => None,
@@ -1298,10 +1321,24 @@ impl Compiler<'_> {
                     });
                     return;
                 }
-                let origin =
-                    at.map_or(P::new(0.0, 0.0), |c| self.local_point(&c, xf, line));
-                let inner = Xf::group(origin, rotate, scale);
-                let composed = inner.then(xf);
+                let composed = if sloped {
+                    let Some(Coord::OnPath { name, t }) = at else {
+                        self.diags.push(Diag {
+                            line,
+                            col: 1,
+                            msg: "`sloped` requires `at=(path, t)`".into(),
+                        });
+                        return;
+                    };
+                    let Some(hit) = self.on_path(&name, t, line) else {
+                        return;
+                    };
+                    sloped_group(hit, xf, scale, keep)
+                } else {
+                    let origin =
+                        at.map_or(P::new(0.0, 0.0), |c| self.local_point(&c, xf, line));
+                    Xf::group(origin, rotate.unwrap_or(0.), scale).then(xf)
+                };
                 if composed.s == 0.0 {
                     self.diags.push(Diag {
                         line,
@@ -1870,6 +1907,17 @@ fn item_from_geom(path: &geom::Path, style: crate::ir::Style) -> Option<Item> {
         subpaths: vec![bounds::path_subpath(path)?],
         style,
     })
+}
+
+// Both the hit and its tangent already include the parent rotation.
+fn sloped_group(hit: geom::Hit, xf: Xf, scale: f32, keep: bool) -> Xf {
+    let (x, y) = hit.tangent;
+    let angle = if !keep && x < 0. {
+        (-y).atan2(-x)
+    } else {
+        y.atan2(x)
+    };
+    Xf::group(hit.p, angle.to_degrees(), xf.s.abs() * scale)
 }
 
 #[cfg(test)]

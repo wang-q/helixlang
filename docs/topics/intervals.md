@@ -1,0 +1,99 @@
+# 基因区间与长度
+
+[示例表](intervals.tsv)取自 intspan 仓库的 `tests/spanr/NC_007942.gff`，包含大豆叶绿体中起止位置都在 300 到 9500 bp 之间的六条 gene 记录。
+左图按基因组位置排箭头，右图按同一行的区间长度画条形。两图共用纵坐标。
+
+## 从 GFF3 取四列
+
+在 HelixLang 仓库根目录运行下面的命令，假定 intspan 与它在同一目录下。输出文件名决定表名 `$intervals`。
+这份样本每条 gene 记录都有一个 Name 属性，正链记作 1，负链记作 −1。
+
+```sh
+mkdir -p out
+awk '
+BEGIN { FS=OFS="\t"; print "gene","start","end","strand" }
+$1=="NC_007942" && $3=="gene" && $4>=300 && $5<=9500 && ($7=="+" || $7=="-") {
+  split($9,a,";")
+  for (i in a) if (a[i] ~ /^Name=/) print substr(a[i],6),$4,$5,($7=="+" ? 1 : -1)
+}
+' ../intspan/tests/spanr/NC_007942.gff > out/intervals.tsv
+diff docs/topics/intervals.tsv out/intervals.tsv
+```
+
+## 让两图共用行号
+
+GFF3 的首尾碱基都计入长度。起点减一得到左边界，终点就是右边界。左图每 kb 占 34 像素，
+所以区间中点与半长都按每 bp 0.017 像素换算。半长乘链方向，负链的箭头从右边界指向左边界。
+右图每 bp 占 0.04 像素，数字给出原始长度。
+
+```hxs
+rect (0,0) (620,225) fill=bg;
+text (82,204) "NC_007942   /   kb" anchor=west size=13;
+text (452,204) "Gene span   /   bp" anchor=west size=13;
+each $k in (0,2,4,6,8,10) {
+  line ($(82 + 34 * $k),22) ($(82 + 34 * $k),184) stroke=border;
+  text ($(82 + 34 * $k),12) $k size=11;
+}
+let y = 197 - 27 * $i for $intervals;
+let span = $intervals:end - $intervals:start + 1 for $intervals;
+let mid = 82 + ($intervals:start - 1 + $intervals:end) * 0.017 for $intervals;
+let half = $intervals:strand * $span * 0.017 for $intervals;
+text (12,$y) $intervals:gene anchor=west size=12;
+line ($( $mid - $half ),$y) ($( $mid + $half ),$y) stroke=accent width=2 arrow=end;
+rect (452,$( $y - 4 )) ($(452 + $span * 0.04),$( $y + 4 )) fill=warm stroke=none;
+text (605,$y) $span decimals=0 anchor=east size=12;
+```
+
+<!-- fig gene-spans -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -225 620 225" width="620" height="225">
+<rect x="0" y="-225" width="620" height="225" rx="0" fill="#04060a"/>
+<text x="82" y="-198.8" white-space="pre" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="start">NC_007942   /   kb</text>
+<text x="452" y="-198.8" white-space="pre" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="start">Gene span   /   bp</text>
+<path d="M 82 -22 L 82 -184" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<text x="82" y="-12" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">0.0</text>
+<path d="M 150 -22 L 150 -184" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<text x="150" y="-12" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">2.0</text>
+<path d="M 218 -22 L 218 -184" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<text x="218" y="-12" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">4.0</text>
+<path d="M 286 -22 L 286 -184" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<text x="286" y="-12" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">6.0</text>
+<path d="M 354 -22 L 354 -184" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<text x="354" y="-12" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">8.0</text>
+<path d="M 422 -22 L 422 -184" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<text x="422" y="-12" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">10.0</text>
+<text x="12" y="-165.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">psbA</text>
+<text x="12" y="-138.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">trnK-UUU</text>
+<text x="12" y="-111.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">matK</text>
+<text x="12" y="-84.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">rbcL</text>
+<text x="12" y="-57.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">atpB</text>
+<text x="12" y="-30.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">atpE</text>
+<path d="M 128.78 -170 L 95.06 -170" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 92.68 -170 L 102.68 -165.8 L 102.68 -174.2 Z" fill="#73d9ff"/>
+<path d="M 227.72 -143 L 140.04 -143" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 137.66 -143 L 147.66 -138.8 L 147.66 -147.2 Z" fill="#73d9ff"/>
+<path d="M 201.95 -116 L 152.72 -116" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 150.34 -116 L 160.34 -111.8 L 160.34 -120.2 Z" fill="#73d9ff"/>
+<path d="M 311.13 -89 L 264.95 -89" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 262.57 -89 L 272.57 -84.8 L 272.57 -93.2 Z" fill="#73d9ff"/>
+<path d="M 337.71 -62 L 386.23 -62" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 388.61 -62 L 378.61 -66.2 L 378.61 -57.8 Z" fill="#73d9ff"/>
+<path d="M 388.48 -35 L 399.87 -35" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 402.25 -35 L 392.25 -39.2 L 392.25 -30.8 Z" fill="#73d9ff"/>
+<rect x="452" y="-174" width="42.48" height="8" rx="0" fill="#ffb861"/>
+<rect x="452" y="-147" width="105.96" height="8" rx="0" fill="#ffb861"/>
+<rect x="452" y="-120" width="60.72" height="8" rx="0" fill="#ffb861"/>
+<rect x="452" y="-93" width="57.12" height="8" rx="0" fill="#ffb861"/>
+<rect x="452" y="-66" width="59.88" height="8" rx="0" fill="#ffb861"/>
+<rect x="452" y="-39" width="16.2" height="8" rx="0" fill="#ffb861"/>
+<text x="605" y="-165.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">1062</text>
+<text x="605" y="-138.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">2649</text>
+<text x="605" y="-111.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">1518</text>
+<text x="605" y="-84.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">1428</text>
+<text x="605" y="-57.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">1497</text>
+<text x="605" y="-30.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">405</text>
+</svg>
+<!-- /fig -->
+
+`matK` 的 2011 到 3528 bp 落在 `trnK-UUU` 的区间内。两行分开后可以看出两支箭头都指向左边。
+右侧的 1518 和 2649 包括两端之间的全部碱基，不能当作剪接后的长度。
+图稿按六行、0 到 10 kb 排版。换表时要核对行数、坐标范围和链方向。

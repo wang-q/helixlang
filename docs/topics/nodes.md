@@ -1467,6 +1467,31 @@ usepic sample at=(trace,0.75) scale=2;
 </svg>
 <!-- /fig -->
 
+## 让记号沿切向排列
+
+图块的尖端在原点，朝向横坐标增加的方向。`let … for 5` 把路径按弧长分成五段，每段中点放一个记号。五个尖端从右往左依次落在路径弧长的 10%、30%、50%、70% 和 90% 处。
+`sloped` 让横轴沿切向旋转。路径向左走时，`upsidedown` 保留原方向，省略它会把尖端转向右边。
+
+```hxs
+pic chevron {
+  line (-5,-5) (0,0) (-5,5) stroke=warm width=2;
+}
+curve (180,15) (130,120) (60,-30) (10,75) name=trace stroke=accent;
+let t = ($i - 0.5) / 5 for 5;
+usepic chevron at=(trace,$t) sloped upsidedown;
+```
+
+<!-- fig pic-sloped -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="9.5 -75.5 171 61" width="171" height="61">
+<path d="M 180 -15 C 130 -120, 60 30, 10 -75" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 176.51 -31.93 L 169.53 -33.05 L 168.41 -26.07" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 140.66 -59.03 L 135.35 -54.36 L 140.02 -49.05" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 97.93 -51.44 L 95 -45 L 101.44 -42.07" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 59.96 -40.31 L 54.65 -35.64 L 59.32 -30.33" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 27.45 -55.82 L 20.47 -56.95 L 19.35 -49.97" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
 ## 没有的
 
 - 标注的两层样式：`every label` / `every pin edge` 这两层默认样式、`label position=` 与

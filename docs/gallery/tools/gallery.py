@@ -23,7 +23,7 @@ H1 = re.compile(r"^#\s+(.+?)\s*$", re.M)
 SCRIPT = re.compile(r"<script\b.*?</script>", re.S)
 
 # Learning order first; the rest alphabetical. A page not listed goes last.
-ORDER = ["coordinates", "paths", "nodes", "arrows", "data", "chart", "tree", "projection", "readme"]
+ORDER = ["coordinates", "paths", "nodes", "arrows", "data", "intervals", "chart", "tree", "projection", "readme"]
 
 STATEMENTS = set(
     """line curve spline bend parabola brace row arc wedge rect circle ellipse grid
@@ -141,8 +141,8 @@ def main():
             print(f"错：{p}", file=sys.stderr)
         return 1
 
-    if total != 161:
-        print(f"注意：抽到 {total} 组，预期 161 组", file=sys.stderr)
+    if total != 163:
+        print(f"注意：抽到 {total} 组，预期 163 组", file=sys.stderr)
 
     if args.check:
         target = Path(args.out)

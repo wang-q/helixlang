@@ -47,3 +47,69 @@ fn library_marks_resolve_coordinates_without_global_state() {
             .is_err()
     );
 }
+
+#[test]
+fn sloped_marks_follow_the_world_tangent_once() {
+    let f = compile(
+        "pic tip { circle (4,0) r=1; }
+line (80,0) (0,0) name=track;
+usepic tip at=(track,0.5) sloped;
+group rotate=90 scale=-2 {
+  usepic tip at=(track,0.5) sloped upsidedown;
+}
+group at=(track,0.5) sloped upsidedown { circle (4,0) r=1; }",
+    )
+    .unwrap();
+    assert_eq!(f.items.len(), 4);
+    for (item, x) in f.items[1..].iter().zip([44., 32., 36.]) {
+        assert!(matches!(item,Item::Circle{center,..} if center.x==x && center.y==0.));
+    }
+}
+
+#[test]
+fn repeated_marks_turn_on_a_curve() {
+    let f = compile(
+        "pic tip { circle (4,0) r=1; }
+curve (0,0) (0,80) (80,80) (80,0) name=track;
+each $t in (0,0.5,1) {
+  usepic tip at=(track,$t) sloped upsidedown;
+}",
+    )
+    .unwrap();
+    assert_eq!(f.items.len(), 4);
+    for (item, (x, y)) in f.items[1..].iter().zip([(0., 4.), (44., 60.), (80., -4.)]) {
+        assert!(
+            matches!(item,Item::Circle{center,..} if (center.x-x).abs()<0.01 && (center.y-y).abs()<0.01),
+            "{item:?}"
+        );
+    }
+}
+
+#[test]
+fn sloped_marks_require_a_path_and_one_rotation() {
+    for keys in [
+        "sloped",
+        "at=(1,2) sloped",
+        "upsidedown",
+        "at=(track,0.5) sloped rotate=20",
+    ] {
+        let src = format!(
+            "pic tip {{ circle (4,0) r=1; }} line (0,0) (10,0) name=track; usepic tip {keys};"
+        );
+        assert!(compile(&src).is_err(), "{keys}");
+    }
+}
+
+#[test]
+fn forward_reference_uses_the_styled_tangent() {
+    let f = compile(
+        "style follow=at=(track,0.5) sloped upsidedown;
+circle (tip) r=1;
+group style=follow { point (4,0) name=tip; }
+line (0,0) (0,80) name=track;",
+    )
+    .unwrap();
+    assert!(
+        matches!(f.items[0],Item::Circle{center,..} if center.x==0. && center.y==44.)
+    );
+}

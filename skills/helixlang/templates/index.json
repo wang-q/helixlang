@@ -151,7 +151,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/HELIXLANG.md",
-   "line": 1650,
+   "line": 1652,
    "lock": "spec",
    "statements": [
     "circle"
@@ -175,7 +175,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1557,
+   "line": 1559,
    "lock": "spec",
    "statements": [
     "style",
@@ -259,7 +259,21 @@
    ]
   },
   {
-   "file": "templates/22-bbox.hxs",
+   "file": "templates/22-let.hxs",
+   "covers": "let",
+   "source": "docs/topics/nodes.md",
+   "line": 1476,
+   "lock": "golden",
+   "statements": [
+    "pic",
+    "line",
+    "curve",
+    "let",
+    "usepic"
+   ]
+  },
+  {
+   "file": "templates/23-bbox.hxs",
    "covers": "bbox",
    "source": "docs/topics/paths.md",
    "line": 1708,
@@ -274,7 +288,7 @@
    ]
   },
   {
-   "file": "templates/23-each.hxs",
+   "file": "templates/24-each.hxs",
    "covers": "each",
    "source": "docs/topics/paths.md",
    "line": 1820,
@@ -291,7 +305,7 @@
    ]
   },
   {
-   "file": "templates/24-math.hxs",
+   "file": "templates/25-math.hxs",
    "covers": "math",
    "source": "docs/topics/nodes.md",
    "line": 1381,
@@ -302,7 +316,7 @@
    ]
   },
   {
-   "file": "templates/25-row.hxs",
+   "file": "templates/26-row.hxs",
    "covers": "row",
    "source": "docs/topics/nodes.md",
    "line": 1399,
@@ -315,7 +329,7 @@
    ]
   },
   {
-   "file": "templates/26-svg.hxs",
+   "file": "templates/27-svg.hxs",
    "covers": "svg",
    "source": "docs/topics/paths.md",
    "line": 1998,
@@ -326,7 +340,7 @@
    ]
   },
   {
-   "file": "templates/27-boolean.hxs",
+   "file": "templates/28-boolean.hxs",
    "covers": "boolean",
    "source": "docs/topics/paths.md",
    "line": 2058,
@@ -337,7 +351,7 @@
    ]
   },
   {
-   "file": "templates/28-project.hxs",
+   "file": "templates/29-project.hxs",
    "covers": "project",
    "source": "docs/topics/projection.md",
    "line": 8,
@@ -350,7 +364,7 @@
    ]
   },
   {
-   "file": "templates/29-pic.hxs",
+   "file": "templates/30-pic.hxs",
    "covers": "pic",
    "source": "docs/topics/nodes.md",
    "line": 1456,
@@ -769,25 +783,19 @@
    "covers": "layer",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.11，行 2510「2.11 图层：一份文件，几摞东西」"
+   "spec": "references/spec/HELIXLANG.md §2.11，行 2512「2.11 图层：一份文件，几摞东西」"
   },
   {
    "covers": "tree",
    "kind": "see-also",
    "file": "templates/ex-phylogeny.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.6，行 1848「2.6 树」"
+   "spec": "references/spec/HELIXLANG.md §2.6，行 1850「2.6 树」"
   },
   {
    "covers": "chart",
    "kind": "see-also",
    "file": null,
-   "spec": "references/spec/HELIXLANG.md §2.13，行 2570「2.13 数据图表」"
-  },
-  {
-   "covers": "let",
-   "kind": "see-also",
-   "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.9.1，行 2068「2.9.1 算术：解析前折成数」"
+   "spec": "references/spec/HELIXLANG.md §2.13，行 2572「2.13 数据图表」"
   },
   {
    "covers": "trim",

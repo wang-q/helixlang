@@ -11,6 +11,8 @@
 
 TikZ 的 pics 在局部变换下展开。这里用文件开头的一组定义与普通 group 实例实现。
 定义解析完才可引用，因此定义体不能调用图块。各实例沿用现有名字表，内部命名也遵守全图唯一约束。
+切向取自已有的路径弧长采样。朝左时翻转的规则沿用 PGF 的 `pgfcoretransformations.code.tex` 中的 `pgfslopedattime` 和 `pgfallowupsidedownattime`。
+采样点和方向都在全图坐标系里，嵌套时只乘外层缩放的绝对值。
 
 # 区域布尔的依赖选择
 
