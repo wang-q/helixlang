@@ -133,13 +133,19 @@ impl Compiler<'_> {
                 let (start, segs) = geom::brace(a, b, *amp, *aspect, *mirror);
                 Some(Item::path(start, segs, false, style))
             }
-            Stmt::Curve { pts, .. } => {
+            Stmt::Curve { pts, keys, .. } => {
                 let p = self.silent_curve(pts, xf, carry)?;
-                Some(self.curve_item(pts, &p, style))
+                let borders =
+                    ["startborder", "endborder"].map(|n| self.key_in(keys, n, 0));
+                self.curve_item(pts, &p, style, borders).ok()
             }
-            Stmt::Spline { pts, closed, .. } => {
+            Stmt::Spline {
+                pts, closed, keys, ..
+            } => {
                 let points = self.silent_spline(pts, xf)?;
-                Some(self.spline_item(pts, &points, *closed, style))
+                let borders =
+                    ["startborder", "endborder"].map(|n| self.key_in(keys, n, 0));
+                self.spline_item(pts, &points, *closed, style, borders).ok()
             }
             Stmt::Bend {
                 from,

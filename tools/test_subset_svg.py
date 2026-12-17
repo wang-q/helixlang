@@ -66,3 +66,16 @@ class SubsetTests(unittest.TestCase):
                 with contextlib.redirect_stderr(StringIO()), self.assertRaises(SystemExit):
                     subset_svg.main()
             self.assertEqual(src.read_bytes(), self.source.encode())
+
+    @unittest.skipUnless(importlib.util.find_spec("brotli"), "requires Brotli")
+    def test_woff2_preserves_mapping_and_widths(self):
+        from fontTools.ttLib import TTFont
+
+        out = subset_svg.rewrite(self.source, woff2=True)
+        payload = re.search(r"font/woff2;base64,([^)]+)", out)[1]
+        font = TTFont(BytesIO(base64.b64decode(payload)))
+        self.assertEqual(font.flavor, "woff2")
+        self.assertEqual(set(font.getBestCmap()), set(map(ord, "ABC &")))
+        for code, glyph in font.getBestCmap().items():
+            old = self.original.getBestCmap()[code]
+            self.assertEqual(font["hmtx"][glyph], self.original["hmtx"][old])

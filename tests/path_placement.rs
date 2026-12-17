@@ -133,3 +133,36 @@ fn repeat_on_a_curve_preserves_clip_and_source_mapping() {
     assert_eq!(marks.len(), 4);
     assert!(marks.iter().all(|m| m.line == 4));
 }
+
+#[test]
+fn custom_borders_follow_controls_knots_and_corners() {
+    for path in [
+        "curve (0,0) (5,0) (10,5) (10,10)",
+        "spline (0,0) (5,0) (10,5) (10,10)",
+        "line (0,0) -| (10,10)",
+    ] {
+        let f = compile(&format!(
+            "line (-2,-2) (2,-2) (2,2) (-2,2) close name=a;
+        line (8,8) (12,8) (12,12) (8,12) close name=b;
+        {path} startborder=a endborder=b name=link;
+        circle (link,0) r=1; circle (link,1) r=1;"
+        ))
+        .unwrap();
+        for (item, expected) in
+            f.items[3..].iter().zip([P::new(2., 0.), P::new(10., 8.)])
+        {
+            assert!(matches!(item,Item::Circle{center,..} if *center==expected));
+        }
+    }
+    for path in [
+        "curve (0,0) (1,0) (10,5) (10,10)",
+        "spline (0,0) (5,0) (10,5) close",
+    ] {
+        assert!(
+            compile(&format!(
+                "line (-2,-2) (2,-2) (2,2) (-2,2) close name=a; {path} startborder=a;"
+            ))
+            .is_err()
+        );
+    }
+}

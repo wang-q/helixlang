@@ -4,7 +4,10 @@
 
 ### Improvements
 - Plot positive data on logarithmic axes and use a filled line series for error bands.
-- Trim polyline endpoints to named closed paths with `startborder` and `endborder`.
+- Trim straight and right-angle polylines, cubic curves and open splines to
+  named closed paths with `startborder` and `endborder`.
+- Split two intersecting convex faces with explicit `stroke=none` during projection.
+- Compress embedded fonts offline with `tools/subset_svg.py --woff2`.
 - Space sloped groups and pictures by arc length with `step`, `stop` and normal offsets.
 - Orient groups and reusable marks along paths with `sloped` and `upsidedown`.
 - Align multiline rows with `matrix` and `rowsep`. Exhaustive matches need

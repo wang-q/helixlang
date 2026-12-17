@@ -80,6 +80,8 @@
 
 ## 4 键：先问「这一句有没有笔画、有没有面」
 
+开口直线或直角折线、`curve`、开口 `spline` 可写 `startborder=a endborder=b`，用命名闭合路径裁短两端（§2.3）。曲线沿相邻控制点或插值点的方向求交。
+
 - 有笔画/有面：`stroke= fill= width= dash= opacity= pattern= shadow= fading= …`（全表 `references/keys.md`）。
 - 只有字：`text` / `math` / `row` 共用 `color=`（墨）、`size=`（字号）、`anchor=`（`text`/`math`）、
   `rotate=`（绕盒心）、`sloped`/`along`/`above=`/`below=`（`text`）、`bg=`+`inset=`（`text`/`math`）、`gap=`（`row`）。

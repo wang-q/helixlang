@@ -22,8 +22,98 @@ fn rotation(view: Point) -> impl Fn(Point) -> Point {
     }
 }
 
-fn clip(points: Vec<Point>, limit: f64, face: bool) -> Vec<Vec<Point>> {
-    if points.iter().all(|p| p[2] <= limit) {
+fn delta(a: Point, b: Point) -> Point {
+    std::array::from_fn(|i| a[i] - b[i])
+}
+
+fn dot(a: Point, b: Point) -> f64 {
+    a.into_iter().zip(b).map(|(x, y)| x * y).sum()
+}
+
+fn cross([x, y, z]: Point, [a, b, c]: Point) -> Point {
+    [y * c - z * b, z * a - x * c, x * b - y * a]
+}
+
+// A convex face cuts the other plane in a single interval. Project both
+// intervals onto their common direction before deciding to split.
+fn split_pair(a: &[Point], b: &[Point], camera: Option<f64>) -> Option<[Vec<Point>; 2]> {
+    let normal = |face: &[Point]| {
+        let edge = delta(face[1], face[0]);
+        face[2..]
+            .iter()
+            .map(|&p| cross(edge, delta(p, face[0])))
+            .max_by(|x, y| dot(*x, *x).total_cmp(&dot(*y, *y)))
+            .unwrap()
+    };
+    let na = normal(a);
+    let nb = normal(b);
+    let axis = cross(na, nb);
+    // Points on the same plane can drift slightly after rotation.
+    let scale = a
+        .iter()
+        .chain(b)
+        .flatten()
+        .fold(0_f64, |m, v| m.max(v.abs()));
+    let eps = 64. * f64::EPSILON * scale;
+    let side = camera.map_or(nb[2], |d| dot(nb, delta([0., 0., d], b[0])));
+    if side == 0. {
+        return None;
+    }
+    let side = side.signum();
+    let distance = |n, v| {
+        let height = dot(n, v);
+        if height.abs() <= eps * dot(n, n).sqrt() {
+            0.
+        } else {
+            height
+        }
+    };
+    let da = |p| side * distance(nb, delta(p, b[0]));
+    let db = |p| distance(na, delta(p, a[0]));
+    fn interval(
+        face: &[Point],
+        dist: impl Fn(Point) -> f64,
+        axis: Point,
+    ) -> Option<(f64, f64)> {
+        let mut lo = f64::INFINITY;
+        let mut hi = f64::NEG_INFINITY;
+        if !face.iter().any(|&p| dist(p) < 0.) || !face.iter().any(|&p| dist(p) > 0.) {
+            return None;
+        }
+        for (&p, &q) in face.iter().zip(face.iter().cycle().skip(1)) {
+            let (x, y) = (dist(p), dist(q));
+            if (x <= 0.) != (y <= 0.) {
+                let t = dot(intersection(p, q, x, y), axis);
+                lo = lo.min(t);
+                hi = hi.max(t);
+            }
+        }
+        Some((lo, hi))
+    }
+    let (l, r) = interval(a, da, axis)?;
+    let (u, v) = interval(b, db, axis)?;
+    if r.min(v) - l.max(u) <= eps * dot(axis, axis).sqrt() {
+        return None;
+    }
+    Some([
+        clip(a.to_vec(), da, true).pop()?,
+        clip(a.to_vec(), |p| -da(p), true).pop()?,
+    ])
+}
+
+fn intersection(a: Point, b: Point, x: f64, y: f64) -> Point {
+    if x == 0. {
+        return a;
+    }
+    if y == 0. {
+        return b;
+    }
+    let t = x / (x - y);
+    std::array::from_fn(|i| a[i] + t * (b[i] - a[i]))
+}
+
+fn clip(points: Vec<Point>, dist: impl Fn(Point) -> f64, face: bool) -> Vec<Vec<Point>> {
+    if points.iter().all(|&p| dist(p) <= 0.) {
         return vec![points];
     }
     let mut parts = vec![];
@@ -34,17 +124,13 @@ fn clip(points: Vec<Point>, limit: f64, face: bool) -> Vec<Vec<Point>> {
         points[0]
     };
     for p in points {
-        if (p[2] <= limit) != (prev[2] <= limit) {
-            let t = (limit - prev[2]) / (p[2] - prev[2]);
-            let hit = [
-                prev[0] + t * (p[0] - prev[0]),
-                prev[1] + t * (p[1] - prev[1]),
-                limit,
-            ];
+        let (x, y) = (dist(prev), dist(p));
+        if (y <= 0.) != (x <= 0.) {
+            let hit = intersection(prev, p, x, y);
             if hit != prev && hit != p {
                 part.push(hit)
             }
-            if !face && p[2] > limit {
+            if !face && y > 0. {
                 if part.len() >= 2 {
                     parts.push(std::mem::take(&mut part))
                 } else {
@@ -52,7 +138,7 @@ fn clip(points: Vec<Point>, limit: f64, face: bool) -> Vec<Vec<Point>> {
                 }
             }
         }
-        if p[2] <= limit {
+        if y <= 0. {
             part.push(p)
         }
         prev = p;
@@ -151,67 +237,89 @@ pub(crate) fn expand(keys: Vec<Key>) -> Result<Vec<Stmt>, String> {
         return Err("Near plane must be closer than camera distance".into());
     }
     let limit = if perspective { d - near } else { f64::INFINITY };
-    let mut out = vec![];
+    let mut parts = vec![];
     for (line, points, keys, r, label, closed) in objects {
-        for part in clip(points, limit, closed) {
-            let depth = part.iter().map(|p| p[2]).sum::<f64>() / part.len() as f64;
-            let mut xy = vec![];
-            for [x, y, z] in part {
-                let scale = if perspective {
-                    d / (d - z).max(near)
-                } else {
-                    1.
-                };
-                let pair = [x * scale, y * scale];
-                if !pair.iter().all(|n| (*n as f32).is_finite()) {
-                    return Err("Projection overflow".into());
-                }
-                xy.push(pair)
-            }
-            if closed
-                && cull
-                && xy
-                    .iter()
-                    .zip(xy.iter().cycle().skip(1))
-                    .map(|(a, b)| a[0] * b[1] - a[1] * b[0])
-                    .sum::<f64>()
-                    <= 0.
-            {
-                continue;
-            }
-            let pts: Vec<_> = xy
-                .into_iter()
-                .map(|[x, y]| Coord::Abs(x as f32, y as f32))
-                .collect();
-            let keys = keys.clone();
-            let stmt = if let Some(text) = label.clone() {
-                Stmt::Text {
-                    at: pts[0].clone(),
-                    text,
-                    keys,
-                    line,
-                }
-            } else if r.is_some() {
-                Stmt::Circle {
-                    pts,
-                    r,
-                    keys,
-                    line,
-                    fit: false,
-                    through: None,
-                }
-            } else {
-                Stmt::Line {
-                    steps: vec![Leg::Line; pts.len() - 1],
-                    pts,
-                    keys,
-                    line,
-                    closed,
-                }
-            };
-            out.push((depth, stmt));
+        for part in clip(points, |p| p[2] - limit, closed) {
+            parts.push((line, part, keys.clone(), r, label.clone(), closed));
         }
     }
-    out.sort_by(|a, b| a.0.total_cmp(&b.0));
+    // Keep outlines intact. A new closing edge would otherwise be stroked.
+    let mut ordered = false;
+    if let [a, b] = parts.as_mut_slice()
+        && [&*a, &*b].into_iter().all(|(_, _, keys, _, _, face)| {
+            *face
+                && keys.iter().rev().find(|k| k.name == "stroke").is_some_and(
+                    |k| matches!(&k.value, Some(Value::Ident(v)) if v == "none"),
+                )
+        })
+        && let Some([far, near_part]) = split_pair(&a.1, &b.1, perspective.then_some(d))
+    {
+        a.1 = far;
+        let mut front = a.clone();
+        front.1 = near_part;
+        parts.push(front);
+        ordered = true;
+    }
+    let mut out = vec![];
+    for (line, part, keys, r, label, closed) in parts {
+        let depth = part.iter().map(|p| p[2]).sum::<f64>() / part.len() as f64;
+        let mut xy = vec![];
+        for [x, y, z] in part {
+            let scale = if perspective {
+                d / (d - z).max(near)
+            } else {
+                1.
+            };
+            let pair = [x * scale, y * scale];
+            if !pair.iter().all(|n| (*n as f32).is_finite()) {
+                return Err("Projection overflow".into());
+            }
+            xy.push(pair)
+        }
+        if closed
+            && cull
+            && xy
+                .iter()
+                .zip(xy.iter().cycle().skip(1))
+                .map(|(a, b)| a[0] * b[1] - a[1] * b[0])
+                .sum::<f64>()
+                <= 0.
+        {
+            continue;
+        }
+        let pts: Vec<_> = xy
+            .into_iter()
+            .map(|[x, y]| Coord::Abs(x as f32, y as f32))
+            .collect();
+        let stmt = if let Some(text) = label {
+            Stmt::Text {
+                at: pts[0].clone(),
+                text,
+                keys,
+                line,
+            }
+        } else if r.is_some() {
+            Stmt::Circle {
+                pts,
+                r,
+                keys,
+                line,
+                fit: false,
+                through: None,
+            }
+        } else {
+            Stmt::Line {
+                steps: vec![Leg::Line; pts.len() - 1],
+                pts,
+                keys,
+                line,
+                closed,
+            }
+        };
+        out.push((depth, stmt));
+    }
+    if !ordered {
+        out.sort_by(|a, b| a.0.total_cmp(&b.0));
+    }
     Ok(out.into_iter().map(|(_, stmt)| stmt).collect())
 }

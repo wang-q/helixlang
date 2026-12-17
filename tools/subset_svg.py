@@ -17,7 +17,7 @@ RULE = re.compile(
 )
 
 
-def subset_file(payload, chars):
+def subset_file(payload, chars, woff2):
     from fontTools import subset
     from fontTools.ttLib import TTFont
 
@@ -35,11 +35,17 @@ def subset_file(payload, chars):
     cutter.populate(text="".join(chars))
     cutter.subset(font)
     output = BytesIO()
+    if woff2:
+        from fontTools.ttLib import woff2 as codec
+
+        if not codec.haveBrotli:
+            raise ValueError("--woff2 requires fontTools with Brotli support")
+        font.flavor = "woff2"
     font.save(output)
     return base64.b64encode(output.getvalue()).decode("ascii")
 
 
-def rewrite(source):
+def rewrite(source, *, woff2=False):
     start = source.index("<svg")
     fragment = source[start:source.rindex("</svg>") + 6]
     root = ElementTree.fromstring(fragment)
@@ -53,8 +59,11 @@ def rewrite(source):
     parts = []
     cursor = 0
     for match in rules:
-        parts.append(source[cursor:start + match.start(2)])
-        parts.append(subset_file(match[2], sorted(used[match[1]])))
+        header = source[cursor:start + match.start(2)]
+        if woff2:
+            header = header[:header.rindex("data:font/")] + "data:font/woff2;base64,"
+        parts.append(header)
+        parts.append(subset_file(match[2], sorted(used[match[1]]), woff2))
         cursor = start + match.end(2)
     parts.append(source[cursor:])
     return "".join(parts)
@@ -64,13 +73,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("-o", "--out", type=Path, required=True)
+    parser.add_argument("--woff2", action="store_true", help="Compress subsets with Brotli")
     args = parser.parse_args()
     try:
         if args.out.resolve() == args.source.resolve() or (
             args.out.exists() and args.out.samefile(args.source)
         ):
             parser.error("Output would overwrite the input")
-        result = rewrite(args.source.read_bytes().decode("utf-8"))
+        result = rewrite(args.source.read_bytes().decode("utf-8"), woff2=args.woff2)
         args.out.write_bytes(result.encode("utf-8"))
     except (OSError, ValueError, ImportError, ElementTree.ParseError) as exc:
         parser.error(str(exc))

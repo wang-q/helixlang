@@ -222,7 +222,7 @@ impl Compiler<'_> {
         };
         let mut keys = self.keys(keys.clone());
         let borders = ["startborder", "endborder"].map(|n| keys.take(n));
-        if (*closed || steps.iter().any(|s| *s != Leg::Line))
+        if (*closed || steps.iter().any(|s| matches!(s, Leg::Sin | Leg::Cos)))
             && borders.iter().any(Option::is_some)
         {
             self.diags.push(Diag {
@@ -347,8 +347,15 @@ impl Compiler<'_> {
         let decoration = keys.take("decorate");
         let marks = self.read_marks(&mut keys);
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let borders = ["startborder", "endborder"].map(|n| keys.take(n));
         self.report_leftovers(&keys);
-        let item = self.curve_item(pts, &p, style);
+        let item = match self.curve_item(pts, &p, style, borders) {
+            Ok(item) => item,
+            Err(diag) => {
+                self.diags.push(diag);
+                return;
+            }
+        };
         self.carry = carry_of(&item);
         self.push_open_path_marked(item, line, marks, decoration);
     }
@@ -369,8 +376,15 @@ impl Compiler<'_> {
         let decoration = keys.take("decorate");
         let marks = self.read_marks(&mut keys);
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let borders = ["startborder", "endborder"].map(|n| keys.take(n));
         self.report_leftovers(&keys);
-        let item = self.spline_item(pts, &points, *closed, style);
+        let item = match self.spline_item(pts, &points, *closed, style, borders) {
+            Ok(item) => item,
+            Err(diag) => {
+                self.diags.push(diag);
+                return;
+            }
+        };
         if *closed {
             self.no_ends(&style, line, "A closed `spline`");
         }

@@ -90,3 +90,52 @@ fn crossing_faces_split_at_the_depth_change_sort_around_the_plane() {
         assert!(matches!(item,Item::Line{pts,closed:true,..} if pts[0].x==x));
     }
 }
+
+#[test]
+fn crossing_unstroked_faces_split_only_where_their_intervals_overlap() {
+    for camera in ["", "mode=perspective distance=100"] {
+        let src = format!("project {camera}
+        face={{p=(-10,-5,-10) p=(10,-5,10) p=(10,5,10) p=(-10,5,-10) fill=warm stroke=none}}
+        face={{p=(-8,-8,0) p=(8,-8,0) p=(8,8,0) p=(-8,8,0) fill=accent stroke=none}};");
+        let f = compile(&src).unwrap();
+        assert_eq!(f.items.len(), 3);
+        for (item, sign) in [(&f.items[0], -1.), (&f.items[2], 1.)] {
+            assert!(
+                matches!(item,Item::Line{pts,..} if pts.len()==4 && pts.iter().all(|p| p.x*sign>=0.) && pts.iter().filter(|p|p.x==0.).count()==2)
+            );
+        }
+        assert_eq!(
+            compile(&src.replace(",-8,0", ",6,0")).unwrap().items.len(),
+            2
+        );
+        assert_eq!(
+            compile(&src.replace("stroke=none", "stroke=text"))
+                .unwrap()
+                .items
+                .len(),
+            2
+        );
+    }
+}
+
+#[test]
+fn near_clipped_faces_keep_sources_with_reversed_plane_winding() {
+    let src = "project mode=perspective distance=10 near=5
+        face={p=(-8,-4,-8) p=(8,-4,8) p=(8,4,8) p=(-8,4,-8) fill=warm stroke=none}
+        face={p=(-6,6,0) p=(6,6,0) p=(6,-6,0) p=(-6,-6,0) fill=accent stroke=none};";
+    let f = helixlang::compile_with_source_map(
+        src,
+        &Default::default(),
+        helixlang::Font::builtin(),
+    )
+    .unwrap();
+    assert_eq!(
+        f.origins().iter().map(|s| s.line).collect::<Vec<_>>(),
+        [2, 3, 2]
+    );
+    let Item::Line { pts, .. } = &f.figure().items[2] else {
+        panic!("Expected the near half of the first face");
+    };
+    assert_eq!(pts.iter().filter(|p| p.x == 10.).count(), 2);
+    assert_eq!(pts.iter().filter(|p| p.x == 0.).count(), 2);
+}

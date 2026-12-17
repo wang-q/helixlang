@@ -58,6 +58,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Run tests
         run: cargo test --locked
+      - name: Check selectable SVG fonts in a headless browser
+        run: python3 tools/check_svg_fonts.py
 
   package:
     name: package

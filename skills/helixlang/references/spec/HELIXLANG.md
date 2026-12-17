@@ -209,7 +209,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 `mode=perspective` 可指定正的相机距离 `distance=` 与小于距离的正数 `near=`。原点所在的零纵深平面保持原尺寸。
 `point={p=(...) r=3}`、`text={p=(...) text="A"}` 各取一个点，`line` 至少两个，凸多边形 `face` 至少三个，按顺序重复写 `p=`。
 其余键按圆、正文、折线或闭合路径解释。文字与点半径保持二维尺寸。相机近平面外的部分裁去，`cull` 只保留逆时针的面。
-按平均纵深从远到近画，相交的面需先拆开。多面体逐面写，位移用外层 `group at=`。
+近平面裁剪后只剩两个凸面，且双方都显式写了 `stroke=none` 时，若两个面沿一段交线相互穿过，投影器把第一个面拆成远近两片，第二个面画在中间。其他情况按平均纵深从远到近画，交错面需自行拆分。多面体逐面写，位移用外层 `group at=`。
 
 在文件开头写 `pic dot { circle (0,0) r=3 fill=warm; }`，用 `usepic dot at=(20,30) name=a;` 放置。
 实例键与 `group` 相同。沿路径排列记号时，可用 `let … for` 计算一列弧长比例，也可以用 `each` 逐个指定。定义名在文件内唯一，定义体不能引用图块。体内名字仍在全图生效，重复实例宜在调用处命名。
@@ -742,7 +742,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `amp` | 长度（仅 `brace`）：尖离弦多远，PGF 的 `amplitude`；要大于 0 | `10` |
 | `aspect` | 比例（仅 `brace`）：尖落在弦的几分之几处，范围 `0..=1`，PGF 的 `aspect` | `0.5` |
 | `through` | 名字（仅 `circle`）：半径是圆心到这个点的距离，TikZ 的 `circle through`；与 `r=`、`fit`、`text=` / `math=`、`min=`、`minw=`、`minh=` 互斥 | 无 |
-| `startborder` / `endborder` | 闭合路径名。开口 `line` 的各段须为直线。首段或末段与边界有多个交点时取最靠近该段另一端的一个。没有交点或两点连接线裁短后反向、缩成一点时报错，裁短后的路径可用 `(名字, t)` 取点 | 无 |
+| `startborder` / `endborder` | 闭合路径名。开口 `line` 支持直线和直角折线，沿首段或末段求交。`curve` 取端点到相邻控制点的线段，开口 `spline` 取端点到相邻插值点的线段，先移动端点再生成曲线。多个交点取最靠近线段另一端的一个。没有交点或两点连接线裁短后反向、缩成一点时报错，裁短后的路径可用 `(名字, t)` 取点 | 无 |
 | `take` | 单个方向词 `above` / `below` / `left` / `right`（仅 `meet`）：多个交点按这个方向选一个 | 只有一个交点时无 |
 | `wave` | 两个有限正数 `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与非零 `corner=` 互斥，`corner=0` 或全零列表不磨角。相对线长太细、需要超过 100,000 个采样点时，增大波长 | 不写即直线 |
 | `decorate` | 沿单条路径按弧长重复图案，可选 `zigzag`、`wave`、`square`、`coil`（见下文） | 不装饰 |
@@ -2936,7 +2936,7 @@ SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给
 
 这两个入口返回 `Result<String, String>`。缺字或使用 TTC、OTC 字体集合时返回错误。自定义字体会整份写入，分发前需确认字体授权。查看器需支持内嵌 Web 字体。
 
-定稿后可用 `python tools/subset_svg.py out/tree.svg -o out/tree-small.svg` 裁剪字体。输入为 `--svg-embed` 生成的单张 SVG 或 HTML，输出另存。工具用 fontTools 按字族名收集各文字片段的字符，只替换内嵌字体数据，保留原来的 TTF 或 OTF 格式。缺字、字体禁止裁剪或文字与字体声明不匹配时停止。修改文字后应从源图重新导出。
+定稿后可用 `python tools/subset_svg.py out/tree.svg -o out/tree-small.svg` 裁剪字体。输入为 `--svg-embed` 生成的单张 SVG 或 HTML，输出另存。工具用 fontTools 按字族名收集各文字片段的字符，默认保留 TTF 或 OTF 格式。加 `--woff2` 时需安装支持 Brotli 的 fontTools（`python -m pip install "fonttools[woff]"`），每个字面以 `data:font/woff2;base64,` 嵌入。文字仍可选中。缺字、字体禁止裁剪或文字与字体声明不匹配时停止。修改文字后应从源图重新导出。
 
 下面列出写出端使用的主要元素与属性；方括号表示可选属性。完整 SVG 文件不作为输入。
 

@@ -1053,21 +1053,22 @@ impl Compiler<'_> {
     /// are pulled to a named shape's border; the joins stay where they were
     /// written. A chain is one `Item::Path`, so the writer joins the segments
     /// with the stroke's `join` instead of capping each one separately.
-    pub(super) fn curve_item(&self, written: &[Coord], pts: &[P], style: Style) -> Item {
-        let mut pts = pts.to_vec();
-        let last = pts.len() - 1;
-        pts[0] = self.border_of(&written[0], pts[0], pts[1]);
-        // The last point is index 3 of the last cubic: `n` cubics lay out as
-        // start, then three points each, so the end sits at 3n.
-        pts[last] = self.border_of(&written[last], pts[last], pts[last - 1]);
+    pub(super) fn curve_item(
+        &self,
+        written: &[Coord],
+        pts: &[P],
+        style: Style,
+        borders: [Option<Key>; 2],
+    ) -> Result<Item, Diag> {
+        let pts = self.trim_ends(pts, written, &[], borders)?;
         if pts.len() == 4 {
-            return Item::Curve {
+            return Ok(Item::Curve {
                 p0: pts[0],
                 c1: pts[1],
                 c2: pts[2],
                 p3: pts[3],
                 style,
-            };
+            });
         }
         let segs = pts[1..]
             .as_chunks::<3>()
@@ -1079,7 +1080,7 @@ impl Compiler<'_> {
                 to: s[2],
             })
             .collect();
-        Item::path(pts[0], segs, false, style)
+        Ok(Item::path(pts[0], segs, false, style))
     }
 
     /// The one path a `spline` draws: a cubic between each pair of points, its
@@ -1103,14 +1104,20 @@ impl Compiler<'_> {
         pts: &[P],
         closed: bool,
         style: Style,
-    ) -> Item {
-        let mut pts = pts.to_vec();
-        if !closed {
-            let last = pts.len() - 1;
-            pts[0] = self.border_of(&written[0], pts[0], pts[1]);
-            pts[last] = self.border_of(&written[last], pts[last], pts[last - 1]);
+        borders: [Option<Key>; 2],
+    ) -> Result<Item, Diag> {
+        if closed {
+            if let Some(key) = borders.iter().flatten().next() {
+                return Err(Diag {
+                    line: key.line,
+                    col: key.col,
+                    msg: "A closed spline has no ends for custom borders".into(),
+                });
+            }
+            return Ok(Item::path(pts[0], spline_segs(pts, true), true, style));
         }
-        Item::path(pts[0], spline_segs(&pts, closed), closed, style)
+        let pts = self.trim_ends(pts, written, &[], borders)?;
+        Ok(Item::path(pts[0], spline_segs(&pts, false), false, style))
     }
 
     /// Pulls each end of a path that names a shape to that shape's border.
