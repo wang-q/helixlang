@@ -16,6 +16,14 @@
 </p>
 
 <p align="center">
+  <a href="https://crates.io/crates/helixlang"><img src="https://img.shields.io/crates/v/helixlang.svg" alt="Latest version on crates.io"></a>
+  <a href="https://crates.io/crates/helixlang"><img src="https://img.shields.io/crates/d/helixlang.svg" alt="Downloads on crates.io"></a>
+  <a href="https://docs.rs/helixlang"><img src="https://docs.rs/helixlang/badge.svg" alt="Rust API documentation"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/wang-q/helixlang" alt="MIT license"></a>
+  <a href="https://wang-q.github.io/helixlang/gallery/#gallery"><img src="https://img.shields.io/badge/gallery-online-blue" alt="Online gallery"></a>
+</p>
+
+<p align="center">
   <a href="docs/tutorials">Tutorials</a> ·
   <a href="docs/topics">Topics</a> ·
   <a href="docs/HELIXLANG.md">Specification</a> ·
