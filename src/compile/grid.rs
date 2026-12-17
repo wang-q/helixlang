@@ -23,7 +23,7 @@ pub(super) enum Phase {
     Corner,
 }
 
-impl Compiler {
+impl Compiler<'_> {
     pub(super) fn emit_grid(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
         let Stmt::Grid {
             a, b, step, keys, ..

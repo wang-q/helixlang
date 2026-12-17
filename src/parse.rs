@@ -1875,6 +1875,17 @@ fn grammar<'src>(
                 }])
             })
             .boxed();
+        let chart_stmt = statement_word("chart")
+            .ignore_then(coord_or_relative.clone())
+            .then(coord_or_relative.clone())
+            .then(key.clone().repeated().collect::<Vec<_>>())
+            .then_ignore(just(';').padded_by(space))
+            .map_with(|((a, b), keys), extra| {
+                let byte = extra.span().start;
+                let line = extra.state().position(byte).0;
+                vec![Stmt::Chart { a, b, keys, line }]
+            })
+            .boxed();
         let grid_stmt = statement_word("grid")
             .ignore_then(coord_or_relative.clone().repeated().at_least(1).collect::<Vec<_>>())
             .then(key.clone().repeated().collect::<Vec<_>>())
@@ -2195,7 +2206,9 @@ fn grammar<'src>(
             statement_guard("style").ignore_then(style_stmt),
             statement_guard("layer").ignore_then(layer_stmt),
             statement_guard("point").ignore_then(point_stmt),
-            statement_guard("grid").ignore_then(grid_stmt),
+            statement_guard("grid")
+                .ignore_then(grid_stmt)
+                .or(statement_guard("chart").ignore_then(chart_stmt)),
             text_or_math,
             statement_guard("group").ignore_then(group_stmt),
             statement_guard("paths").ignore_then(paths_stmt),
@@ -2309,7 +2322,7 @@ fn resolve_stmt_coords(statement: &mut Stmt, spacing: Walk) {
         | Stmt::Math { at, .. }
         | Stmt::Point { at, .. }
         | Stmt::Tree { at, .. } => resolve_coord(at, spacing),
-        Stmt::Grid { a, b, .. } | Stmt::Bbox { a, b, .. } => {
+        Stmt::Chart { a, b, .. } | Stmt::Grid { a, b, .. } | Stmt::Bbox { a, b, .. } => {
             resolve_coord(a, spacing);
             resolve_coord(b, spacing);
         }
@@ -2356,6 +2369,7 @@ fn stmt_keys_mut(statement: &mut Stmt) -> Option<&mut Vec<Key>> {
         | Stmt::Wedge { keys, .. }
         | Stmt::Rect { keys, .. }
         | Stmt::Ellipse { keys, .. }
+        | Stmt::Chart { keys, .. }
         | Stmt::Grid { keys, .. }
         | Stmt::Circle { keys, .. }
         | Stmt::Text { keys, .. }

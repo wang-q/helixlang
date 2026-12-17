@@ -1,0 +1,133 @@
+use helixlang::{Item, P, Var, Vars, compile_with, pdf, svg, table};
+
+fn rows(s: &str) -> Vars {
+    Vars::from([("t".into(), table::read(s).unwrap().rows)])
+}
+const PLOT: &str = "chart (10,20) (210,120) x-axis={ticks={step=1 minor=1} grid} y-axis={ticks={step=2 decimals=1 suffix=\"%\"}} line={data=t x=a y=b stroke=accent legend=\"Series\"};";
+#[test]
+fn maps_in_row_order_and_reacts_to_new_data() {
+    let fig = compile_with(PLOT, &rows("a\tb\n-1\t-2\n0\t2\n3\t0")).unwrap();
+    assert!(fig.items.iter().any(|i|matches!(i,Item::Line{pts,..} if pts==&[P::new(10.,20.),P::new(60.,120.),P::new(210.,70.)])));
+    let out = svg::to_svg(&fig);
+    for label in ["-2.0%", "0.0%", "Series"] {
+        assert!(out.contains(label));
+    }
+    assert_ne!(
+        out,
+        svg::to_svg(&compile_with(PLOT, &rows("a\tb\n-1\t-2\n1\t2\n3\t0")).unwrap())
+    );
+    assert!(pdf::to_pdf(&fig).unwrap().starts_with(b"%PDF"));
+}
+#[test]
+fn one_sample_and_symmetric_errors() {
+    let fig = compile_with(
+        "chart (0,0) (100,80) scatter={data=t x=a y=b error=d mark=Diamond};",
+        &rows("a\tb\td\n7\t0\t2"),
+    )
+    .unwrap();
+    assert!(fig.items.iter().any(|i| matches!(i, Item::Path { .. })));
+    assert!(fig.items.iter().any(
+        |i| matches!(i,Item::Line{pts,..} if pts==&[P::new(50.,0.),P::new(50.,80.)])
+    ));
+}
+#[test]
+fn invalid_inputs_have_locations() {
+    for (vars, msg) in [
+        (rows("a\tb\n1\toops"), "b"),
+        (rows("a\tc\n1\t2"), "b"),
+        (Vars::from([("t".into(), Var::Records(vec![]))]), "empty"),
+    ] {
+        let e = compile_with(PLOT, &vars).unwrap_err();
+        assert!(e.iter().any(|d| d.col > 1 && d.msg.contains(msg)), "{e:?}");
+    }
+    for y in [vec![1.], vec![0., f32::NAN]] {
+        let vars = Vars::from([
+            ("a".into(), Var::Nums(vec![1., 2.])),
+            ("b".into(), Var::Nums(y)),
+        ]);
+        assert!(compile_with(&PLOT.replace("data=t ", ""), &vars).is_err());
+    }
+    for bad in [
+        "step=0",
+        "step=0.00001",
+        "minor=-1",
+        "about=0",
+        "step=1 about=3",
+    ] {
+        assert!(
+            compile_with(
+                &PLOT.replace("step=1 minor=1", bad),
+                &rows("a\tb\n0\t1\n2\t0")
+            )
+            .is_err()
+        );
+    }
+}
+
+#[test]
+fn zero_aligned_ticks_skip_crowded_labels_but_keep_minor_ticks() {
+    let src = r#"chart (0,0) (60,100)
+ x-axis={ticks={step=1 minor=1 prefix="Very long label "}}
+ y-axis={ticks={step=1000 format=sci decimals=1}}
+ line={x=a y=b};"#;
+    let data = Vars::from([
+        ("a".into(), Var::Nums(vec![-1., 2.])),
+        ("b".into(), Var::Nums(vec![0., 2000.])),
+    ]);
+    let fig = compile_with(src, &data).unwrap();
+    assert_eq!(
+        fig.items
+            .iter()
+            .filter(|i| matches!(i,Item::Text{text,..} if text.starts_with("Very long")))
+            .count(),
+        1
+    );
+    assert!(
+        fig.items
+            .iter()
+            .any(|i| matches!(i,Item::Text{text,..} if text=="1.0e3"))
+    );
+    assert!(fig.items.iter().any(
+        |i| matches!(i,Item::Line{pts,..} if pts==&[P::new(10.,0.),P::new(10.,-2.5)])
+    ));
+}
+
+#[test]
+fn rotated_frame_scales_the_data_but_keeps_tick_length() {
+    let src = "group at=(100,50) rotate=90 scale=2 {chart (0,0) (20,10) line={data=t x=a y=b};}";
+    let fig = compile_with(src, &rows("a\tb\n0\t0\n1\t1")).unwrap();
+    for end in [P::new(80., 90.), P::new(105., 50.)] {
+        assert!(fig.items.iter().any(|i|matches!(i,Item::Line{pts,..} if pts[0]==P::new(100.,50.)&&(pts[1].x-end.x).abs()<0.001&&(pts[1].y-end.y).abs()<0.001)));
+    }
+}
+
+#[test]
+fn rejects_bad_ranges_errors_and_series_keys() {
+    for bad in [
+        "x-axis={min=1 max=1}",
+        "y-axis={max=1}",
+        "scatter={data=t x=a y=b error=d}",
+        "scatter={data=t x=a y=b mark=Oops}",
+        "line={data=t x=a y=b arrow=Stealth}",
+    ] {
+        let src = format!("chart (0,0) (100,100) {bad} line={{data=t x=a y=b}};");
+        assert!(
+            compile_with(&src, &rows("a\tb\td\n1\t2\t-1")).is_err(),
+            "{src}"
+        );
+    }
+}
+
+#[test]
+fn fractional_steps_have_clean_zero_and_endpoints() {
+    let fig=compile_with("chart (0,0) (400,100) x-axis={ticks={about=5 suffix=\"s\"}} line={data=t x=a y=b};",&rows("a\tb\n-0.2\t0\n0.3\t1")).unwrap();
+    let labels: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Text { text, .. } if text.ends_with('s') => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(labels, ["-0.2s", "-0.1s", "0.0s", "0.1s", "0.2s", "0.3s"]);
+}

@@ -136,7 +136,7 @@ impl Row {
     }
 }
 
-impl Compiler {
+impl Compiler<'_> {
     /// How wide each line of a block is, in pixels.
     pub(super) fn line_widths(
         &self,

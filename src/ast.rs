@@ -542,6 +542,17 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
+    /// Linear axes and sampled series in a local rectangle.
+    Chart {
+        /// First corner.
+        a: Coord,
+        /// Opposite corner.
+        b: Coord,
+        /// Axis and series descriptions.
+        keys: Vec<Key>,
+        /// Source line.
+        line: u32,
+    },
     /// `grid a b step=… keys;`
     ///
     /// Two corners and a step: every line of the lattice they span, phased on
@@ -755,6 +766,7 @@ impl Stmt {
             | Stmt::Wedge { line, .. }
             | Stmt::Rect { line, .. }
             | Stmt::Ellipse { line, .. }
+            | Stmt::Chart { line, .. }
             | Stmt::Grid { line, .. }
             | Stmt::Circle { line, .. }
             | Stmt::Text { line, .. }
@@ -923,10 +935,11 @@ pub(crate) fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, Stri
 }
 
 /// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 27] = [
+pub const STATEMENTS: [&str; 28] = [
     "line", "curve", "spline", "bend", "parabola", "brace", "row", "arc", "wedge",
-    "rect", "circle", "ellipse", "grid", "text", "math", "point", "meet", "tree",
-    "group", "style", "layer", "spacing", "edges", "bbox", "trim", "clip", "paths",
+    "rect", "circle", "ellipse", "chart", "grid", "text", "math", "point", "meet",
+    "tree", "group", "style", "layer", "spacing", "edges", "bbox", "trim", "clip",
+    "paths",
 ];
 
 /// Closest candidate within edit distance 2.

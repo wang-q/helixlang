@@ -3,6 +3,8 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Plot sampled columns with linear axes, ticks, grid lines, scatter marks,
+  error bars and legends. Exhaustive Rust matches on `Stmt` need a `Chart` arm.
 - Pack measured Newick labels with `tree ... mode=tidy`. Named frames support
   border anchors and `fit`. Exhaustive Rust matches on `tree::Mode` need a `Tidy` arm.
 - Style individual row pieces and rotate rows and formulas in SVG and PDF.

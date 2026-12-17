@@ -454,7 +454,7 @@ pub(super) fn cut_start(p: P, seg: &mut Seg, to: P, d: f32, quick: bool) -> P {
     }
 }
 
-impl Compiler {
+impl Compiler<'_> {
     /// Resolves one coordinate. `line` is the statement it came from: a missing
     /// name is reported there, not at a made-up position.
     /// TikZ trims every path that names a node to that node's border, so

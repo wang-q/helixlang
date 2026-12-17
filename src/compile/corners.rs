@@ -17,7 +17,7 @@ pub(super) const OVAL_GROW: f32 = std::f32::consts::SQRT_2;
 /// PGF uses for its diagonal anchors (`pgfmoduleshapes.code.tex:1286`).
 pub(super) const CORNER_RAY: f32 = std::f32::consts::FRAC_1_SQRT_2;
 
-impl Compiler {
+impl Compiler<'_> {
     /// The two corners a `rect` occupies, in its own space.
     ///
     /// Three ways to know a box, one answer (`docs/DESIGN.md`): two corners

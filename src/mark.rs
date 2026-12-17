@@ -96,8 +96,22 @@ pub fn parse(spec: &str) -> Result<Spec, String> {
     };
     let position = parse_position(position.trim())?;
     let (name, options) = split_options(rest.trim())?;
+    let mut mark = shape(name, position)?;
+    for token in options {
+        parse_option(&mut mark, &token)?;
+    }
+    if !mark.scale.is_finite() || mark.scale <= 0.0 {
+        return Err(format!(
+            "`scale=` in a mark must be a positive number, got `{}`",
+            mark.scale
+        ));
+    }
+    Ok(mark)
+}
+
+pub(crate) fn shape(name: &str, position: Position) -> Result<Spec, String> {
     let kind = parse_kind(name.trim())?;
-    let mut mark = Spec {
+    Ok(Spec {
         position,
         kind,
         anchor: Anchor::Center,
@@ -112,17 +126,7 @@ pub fn parse(spec: &str) -> Result<Spec, String> {
         fill: None,
         stroke: None,
         shorten: None,
-    };
-    for token in options {
-        parse_option(&mut mark, &token)?;
-    }
-    if !mark.scale.is_finite() || mark.scale <= 0.0 {
-        return Err(format!(
-            "`scale=` in a mark must be a positive number, got `{}`",
-            mark.scale
-        ));
-    }
-    Ok(mark)
+    })
 }
 
 fn parse_position(text: &str) -> Result<Position, String> {
@@ -478,6 +482,103 @@ fn is_solid(kind: ShapeKind) -> bool {
     !matches!(kind, ShapeKind::Bar | ShapeKind::To)
 }
 
+/// Returns the outline, half length and anchor offset for path trimming.
+pub(crate) fn at_point(spec: &Spec, style: &Style, hit: geom::Hit) -> (Item, f32, f32) {
+    let ink = style.stroke.unwrap_or_else(palette::text);
+    let (length, width, inset) = shape_size(spec);
+    let lx = length * 0.5;
+    let ax = match spec.anchor {
+        Anchor::Center => 0.0,
+        Anchor::Tip => lx,
+        Anchor::Base => -lx,
+    };
+    let ex = if spec.reversed {
+        (-hit.tangent.0, -hit.tangent.1)
+    } else {
+        hit.tangent
+    };
+    let left = (-ex.1, ex.0);
+    let ey = if spec.flip { (-left.0, -left.1) } else { left };
+    let map = |p: P| {
+        let (mut x, y) = (p.x, p.y);
+        x += spec.slant * y;
+        P::new(
+            hit.p.x + (x - ax) * ex.0 + y * ey.0,
+            hit.p.y + (x - ax) * ex.1 + y * ey.1,
+        )
+    };
+    let cmds = outline(spec.kind, length, width, inset);
+    let mut subpaths: Vec<Subpath> = Vec::new();
+    let mut cur: Option<Subpath> = None;
+    for cmd in cmds {
+        match cmd {
+            Cmd::Move(p) => {
+                if let Some(done) = cur.take() {
+                    subpaths.push(done);
+                }
+                cur = Some(Subpath::new(map(p), Vec::new(), false));
+            }
+            Cmd::Line(p) => {
+                if let Some(path) = cur.as_mut() {
+                    path.segs.push(Seg::Line(map(p)));
+                }
+            }
+            Cmd::Curve(a, b, p) => {
+                if let Some(path) = cur.as_mut() {
+                    path.segs.push(Seg::Curve {
+                        c1: map(a),
+                        c2: map(b),
+                        to: map(p),
+                    });
+                }
+            }
+            Cmd::Close => {
+                if let Some(path) = cur.as_mut() {
+                    path.closed = true;
+                }
+            }
+        }
+    }
+    if let Some(done) = cur {
+        subpaths.push(done);
+    }
+
+    let solid = is_solid(spec.kind);
+    let fill = match spec.fill {
+        Some(None) => None,
+        Some(Some(c)) => Some(Paint::Solid(c)),
+        None if solid => Some(Paint::Solid(ink)),
+        None => None,
+    };
+    let stroke = match spec.stroke {
+        Some(None) => None,
+        Some(Some(c)) => Some(c),
+        None if solid => {
+            if spec.line.is_some() {
+                Some(ink)
+            } else {
+                None
+            }
+        }
+        None => Some(ink),
+    };
+    let width = spec.line.unwrap_or(style.width);
+    let mark_style = Style {
+        stroke,
+        fill,
+        width,
+        ..Style::default()
+    };
+    (
+        Item::Path {
+            subpaths,
+            style: mark_style,
+        },
+        lx,
+        ax,
+    )
+}
+
 /// Places `specs` on `path`, returning the drawn items and any path trim.
 ///
 /// Positions are measured on the path as written, before any trim this call
@@ -492,7 +593,7 @@ pub fn place(path: &Path, style: &Style, specs: &[Spec]) -> Result<Placed, Strin
             "`shorten=` in a mark cannot shorten a closed path: it has no ends".into(),
         );
     }
-    let ink = style.stroke.unwrap_or_else(palette::text);
+
     let mut items = Vec::new();
     let mut trim_start: Option<f32> = None;
     let mut trim_end: Option<f32> = None;
@@ -511,96 +612,8 @@ pub fn place(path: &Path, style: &Style, specs: &[Spec]) -> Result<Placed, Strin
         let hit = geom::at(path, distance / total).ok_or_else(|| {
             "A mark cannot be placed on a path with no direction".to_string()
         })?;
-        let (length, width, inset) = shape_size(spec);
-        let lx = length * 0.5;
-        let ax = match spec.anchor {
-            Anchor::Center => 0.0,
-            Anchor::Tip => lx,
-            Anchor::Base => -lx,
-        };
-        let ex = if spec.reversed {
-            (-hit.tangent.0, -hit.tangent.1)
-        } else {
-            hit.tangent
-        };
-        let left = (-ex.1, ex.0);
-        let ey = if spec.flip { (-left.0, -left.1) } else { left };
-        let map = |p: P| {
-            let (mut x, y) = (p.x, p.y);
-            x += spec.slant * y;
-            P::new(
-                hit.p.x + (x - ax) * ex.0 + y * ey.0,
-                hit.p.y + (x - ax) * ex.1 + y * ey.1,
-            )
-        };
-        let cmds = outline(spec.kind, length, width, inset);
-        let mut subpaths: Vec<Subpath> = Vec::new();
-        let mut cur: Option<Subpath> = None;
-        for cmd in cmds {
-            match cmd {
-                Cmd::Move(p) => {
-                    if let Some(done) = cur.take() {
-                        subpaths.push(done);
-                    }
-                    cur = Some(Subpath::new(map(p), Vec::new(), false));
-                }
-                Cmd::Line(p) => {
-                    if let Some(path) = cur.as_mut() {
-                        path.segs.push(Seg::Line(map(p)));
-                    }
-                }
-                Cmd::Curve(a, b, p) => {
-                    if let Some(path) = cur.as_mut() {
-                        path.segs.push(Seg::Curve {
-                            c1: map(a),
-                            c2: map(b),
-                            to: map(p),
-                        });
-                    }
-                }
-                Cmd::Close => {
-                    if let Some(path) = cur.as_mut() {
-                        path.closed = true;
-                    }
-                }
-            }
-        }
-        if let Some(done) = cur {
-            subpaths.push(done);
-        }
-        if subpaths.is_empty() {
-            continue;
-        }
-        let solid = is_solid(spec.kind);
-        let fill = match spec.fill {
-            Some(None) => None,
-            Some(Some(c)) => Some(Paint::Solid(c)),
-            None if solid => Some(Paint::Solid(ink)),
-            None => None,
-        };
-        let stroke = match spec.stroke {
-            Some(None) => None,
-            Some(Some(c)) => Some(c),
-            None if solid => {
-                if spec.line.is_some() {
-                    Some(ink)
-                } else {
-                    None
-                }
-            }
-            None => Some(ink),
-        };
-        let width = spec.line.unwrap_or(style.width);
-        let mark_style = Style {
-            stroke,
-            fill,
-            width,
-            ..Style::default()
-        };
-        items.push(Item::Path {
-            subpaths,
-            style: mark_style,
-        });
+        let (item, lx, ax) = at_point(spec, style, hit);
+        items.push(item);
         if let Some(which) = spec.shorten {
             let direction = if spec.reversed { -1.0 } else { 1.0 };
             let center = distance - ax * direction;

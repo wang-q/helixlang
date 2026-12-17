@@ -10,6 +10,7 @@ use crate::{ast, geom, tips, vars};
 use ast::{Coord, Diag, Key, Stmt, Value};
 
 mod bounds;
+mod chart;
 mod content;
 mod coords;
 mod corners;
@@ -61,7 +62,7 @@ pub fn compile_with_font(
     let expanded = crate::vars::substitute_lets_mapped_columns(src, vars, font)?;
     let stmts = crate::parse::parse_subset(&expanded.0)
         .map_err(|diags| remap(diags, &expanded.2, &expanded.3))?;
-    compile_stmts(expanded, stmts, font, false).map(|(figure, _)| figure)
+    compile_stmts(expanded, stmts, font, vars, false).map(|(figure, _)| figure)
 }
 
 /// A compiled figure with an origin for each top-level IR item.
@@ -120,7 +121,7 @@ pub fn compile_with_source_map(
     let expanded = crate::vars::substitute_lets_mapped_columns(src, vars, font)?;
     let stmts = crate::parse::parse_subset(&expanded.0)
         .map_err(|diags| remap(diags, &expanded.2, &expanded.3))?;
-    let (figure, origins) = compile_stmts(expanded, stmts, font, true)?;
+    let (figure, origins) = compile_stmts(expanded, stmts, font, vars, true)?;
     Ok(SourceMappedFigure { figure, origins })
 }
 
@@ -128,6 +129,7 @@ fn compile_stmts(
     expanded: vars::Expansion,
     stmts: Vec<Stmt>,
     font: &Font,
+    data: &vars::Vars,
     trace_sources: bool,
 ) -> Result<(Figure, Vec<SourceOrigin>), Vec<Diag>> {
     let (src, lets, map, columns, each_copies) = expanded;
@@ -136,6 +138,7 @@ fn compile_stmts(
     // text rather than on the parse tree because a coordinate may arrive through
     // a `let` or a style, and both are in the text by then.
     let mut compiler = Compiler {
+        data: Some(data),
         ink_wanted: src.contains(INK),
         source_tables: trace_sources.then(|| SourceTables {
             lines: map.clone(),
@@ -360,7 +363,8 @@ impl SourceTables {
 }
 
 #[derive(Default)]
-struct Compiler {
+struct Compiler<'a> {
+    data: Option<&'a vars::Vars>,
     names: BTreeMap<String, Place>,
     /// Named world-space geometry and region rules. Path and position names
     /// occupy separate namespaces; `(name, t)` selects the path table.
@@ -554,7 +558,7 @@ fn line_gap(size: f32) -> f32 {
     size * 1.2
 }
 
-impl Compiler {
+impl Compiler<'_> {
     /// Pass zero: who claimed which word.
     ///
     /// TikZ lets a later `\xdef` overwrite an earlier name, and the figure goes
@@ -758,6 +762,7 @@ impl Compiler {
             names.remove(name);
         }
         let mut probe = Compiler {
+            data: self.data,
             names,
             paths: self.paths.clone(),
             ink_wanted: self.ink_wanted,
@@ -1887,7 +1892,8 @@ mod source_trace_tests {
         .expect("source expansion should succeed");
         let stmts =
             crate::parse::parse_subset(&expanded.0).expect("source should parse");
-        compile_stmts(expanded, stmts, font, true).expect("source should compile")
+        compile_stmts(expanded, stmts, font, &vars::Vars::new(), true)
+            .expect("source should compile")
     }
 
     #[test]

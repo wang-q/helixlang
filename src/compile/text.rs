@@ -1203,7 +1203,7 @@ impl Keys {
     }
 }
 
-impl Compiler {
+impl Compiler<'_> {
     /// `size=`, `anchor=` and `pad=`, read through `style=` chains and without a
     /// word about anything wrong on the way.
     pub(super) fn box_keys(&self, keys: &[Key], font: &Font) -> BoxKeys {

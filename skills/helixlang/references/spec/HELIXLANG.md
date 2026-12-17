@@ -18,7 +18,7 @@
 - 1 不叫 TikZ，也不兼容 TikZ
 - 2 语法
   - 2.1 总体形状；2.2 语句；2.3 键；2.4 作用域与命名；2.5 文本与数学；2.6 树；2.7 明确不做；
-    2.8 例子；2.9 变量；2.10 序列；2.11 图层；2.12 字体的数
+    2.8 例子；2.9 变量；2.10 序列；2.11 图层；2.12 字体的数；2.13 数据图表
 - 3 IR
 - 4 SVG：只做写出端
 - 5 IR 的消费方
@@ -166,6 +166,7 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `wedge` | `wedge center=<坐标> inner=<数> outer=<数> from=<度> to=<度> 键…;` | 环形扇区（轮盘、进度环那一格）；两条半径夹一圈带子，`fill` 填带子、`stroke` 描轮廓 |
 | `rect` | `rect <角> <角> 键…;` / `rect <点> size=(宽, 高) [anchor=<方位>] 键…;` / `rect fit <坐标>… [pad=<数>] 键…;` | 三种写法，见下；`corner=` 磨圆角，`shape=` 换成菱形、三角形、飞镖或梯形（§2.2 的「`shape=`」一段），`borderrotate=` 只转边框，`name=` 给十五个锚点（§2.4；梯形另有它的八个边角词） |
 | `ellipse` | `ellipse <中心> size=(宽, 高) [anchor=<方位>] 键…;` / `ellipse fit <坐标>… [pad=<数>] 键…;` | 内接于一个盒子的椭圆；`size=`、字撑开、`fit` 三种，与 `rect` 同一个盒子；`name=` 给十五个锚点，落点在曲线上；没有两个角的写法 |
+| `chart` | `chart <角> <角> 键…;` | 两角定线性坐标框，系列与刻度见 §2.13。 |
 | `grid` | `grid <角> <角> step=<数或 x,y 或 (x,y)> [phase=<origin \| corner>] 键…;` | 网格：两角定框、一个步长（一项写 0 则那一向不画）；两个方向可用裸数对 `step=40,60` 或括号数对 `step=(40,60)` 分别给值；相位默认挂在**语句自己的原点**上（与 TikZ 一样，框角不齐就没有边线），`phase=corner` 改挂两角的最小值；一行一条 `line`，不发新 IR |
 | `circle` | `circle <圆心> r=<数> [name=<标识>] 键…;` / `circle <圆心> through=<名字> …` / `circle fit <坐标>… [pad=<数>] 键…;` | `r` 与 `through` 都要求正半径（或正距离），也可以围出；`name` 给十五个锚点，`east` 落在圆上；`split` 把圆分成两半，下半段写 `lower=` / `lowermath=`（§2.5「拆开的圆」） |
 | `meet` | `meet (<名字>) (<名字>) …;`（`[take=<方向>] name=<标识>`） | 两个有名字的可求交对象的交点：两个圆、圆与直线段、两条直线段；`take=` 按方向挑一个，只有一个交点时可以不写 |
@@ -2513,6 +2514,41 @@ let row_line = $( $top_y - ( $i - 1 ) * $row_gap - $mono_half * $text ) for $cou
 
 `face` 与 `size=` 在同一句上时，`anchor=center` 已经是这个位移，不必自己乘；要让两个
 **不同字号**共用一条基线时，才把 `$mono_half * $size` 显式减出来。
+
+### 2.13 数据图表
+
+`chart` 的两个对角点定出绘图区。横轴在下，纵轴在左，所有系列共用这两根轴。
+
+```hxs
+chart (40,30) (340,190)
+  x-axis={ticks={about=5 minor=1} grid}
+  y-axis={min=0 max=100 ticks={step=20 decimals=0 suffix="%"}}
+  line={data=chart x=time y=model stroke=accent legend="Model"}
+  scatter={data=chart x=time y=value error=sd mark=Diamond stroke=warm legend="Observed"};
+```
+
+`data=chart` 取调用方传入的表（命令行用 `--data chart.tsv`）。`x`、`y` 与可选的
+`error` 指定数值列，误差沿纵轴向上、向下各取这一列的值。省略 `data` 时，列名直接指向
+调用方传入的等长数列。折线按原顺序连点，函数与参数曲线由调用方先采样。
+`legend` 在框右侧按系列顺序列出图例。
+
+列名按调用方的绑定查找，文件内的 `let` 不会新增可选列。列不能为空，值必须是有限数，
+误差不能为负。系列沿用 `style`、`stroke` 与 `width`，折线还可写 `dash`。
+散点用 `mark` 选形状（见 §2.3），默认 `Circle`。只有一个样本的折线也用记号画出这个点。
+
+轴的 `min`、`max` 默认取所有系列的极值，纵轴计入误差。只有一个值时，
+上下限各向外扩展该值绝对值的十分之一，至少扩展 1。手写的范围要递增，且容得下所有数据和误差线。
+`grid` 在这根轴的主刻度处画网格线。
+
+`ticks` 里用 `step` 定步长，或用 `about` 给出期望的间隔数（默认 5，范围 1 到 2048）。
+自动步长取 1、2、5 乘十的整数次幂，主刻度在步长的整数倍上。
+`minor` 指定每两个主刻度之间的小刻度数，默认 0。每根轴合计最多 2048 个刻度。
+`decimals` 指定小数位数（0 到 15），`format=sci` 用 §2.5 的科学计数格式，
+与 `decimals` 合写时固定尾数的小数位并显示指数。`prefix` 与 `suffix` 在数字前后加字。
+
+图表上的 `size`（默认 11）与 `color` 控制刻度字和图例，轴与刻度也用这个颜色。
+同一根轴上的字放不下时保留刻度，略去与前一个标签相碰的字。
+[采样图](topics/chart.md)横轴的小刻度每秒一个，每两秒写一次读数。
 
 ## 3. IR
 

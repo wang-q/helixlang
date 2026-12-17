@@ -91,7 +91,7 @@ pub(super) fn poly_ink(
     }
 }
 
-impl Compiler {
+impl Compiler<'_> {
     pub(super) fn scaled_radius(
         &mut self,
         radius: f32,
@@ -153,6 +153,7 @@ impl Compiler {
             Stmt::Wedge { .. } => self.emit_wedge(stmt, xf, font),
             Stmt::Rect { .. } => self.emit_rect(stmt, xf, font),
             Stmt::Ellipse { .. } => self.emit_ellipse(stmt, xf, font),
+            Stmt::Chart { .. } => self.emit_chart(stmt, xf, font),
             Stmt::Grid { .. } => self.emit_grid(stmt, xf, font),
             Stmt::Circle { .. } => self.emit_circle(stmt, xf, font),
             Stmt::Text { .. } => self.emit_text(stmt, xf, font),

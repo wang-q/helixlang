@@ -702,7 +702,7 @@ pub(super) fn legs_said(steps: &[Leg]) -> String {
     out.join(" / ")
 }
 
-impl Compiler {
+impl Compiler<'_> {
     /// The `corner=` a stroke statement will be drawn with, read without
     /// reporting anything: the collect pass runs before diagnostics are worth
     /// raising, and the emit pass repeats the reading with a voice.

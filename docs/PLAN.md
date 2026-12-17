@@ -34,11 +34,12 @@
 | P1 | [分类树教程](tutorials/nwr-common.md)从 `nwr common` 的输出生成图稿 | 四个属和三个非根内部节点的名字都出现在 SVG 中，PDF 可写出 |
 | P1 | [分类树与注释列](topics/tree.md)用 `tree name=t` 登记节点，按属名查 TSV | 注释表的首行 Danio 对应树的末叶，重复标签和已有点重名报错，表键重复仍取第一行 |
 
-自动刻度与图例按第 4 节的条件进入。
 基因组区间、多系列统计和论文组合图等有图稿再写教程。按调用需要评估 `hnsm`、`intspan`、
 `tva` 与 `anchr` 的集成，先验证文件交换，再决定是否需要库依赖。
 
 ## 本轮验收
+
+- [x] [折线、散点与误差线](topics/chart.md)共用线性轴与图例。`tests/chart.rs` 核对换表、单点、负数、非均匀采样、标签避让、分组变换、错误定位和 SVG、PDF 输出。
 
 - [x] [句法树的节点框](topics/tree.md#句法树的节点框)核对 `mode=tidy` 的框间距与 `fit`。`tests/tree.rs` 覆盖长短子树交错、字号、隐去标签、前向引用、组变换与名字冲突。原有树金样保持不变。
 - [x] [斜率与行内分式](topics/nodes.md#斜率与行内分式)核对 `row` 的逐段字号、颜色、字面和整行旋转。独立 `math` 支持旋转，SVG 与 PDF 使用同一盒心。测量、基线与旋转见 `tests/row.rs`。
@@ -108,30 +109,9 @@
 
 ### 4. 数据图表与坐标系统
 
-现状：数据入口是 `hxs --data` 把 TSV 读成 `$表名`，`points()` 取点列，`grid` 画网格，`tree` 画树；`src/table.rs` 与 `vars` 负责读表与折值。没有坐标轴、刻度、图例、误差线或函数曲线对象，`plot` 按 `HELIXLANG.md` §2.7 明确不做。
-
-参考做法：
-
-- TikZ 的 datavisualization 把数据、坐标轴、刻度与样式分开描述，`ref/pgf_3.1.12.tds/pgf/pgfmanual-en-dv-main.tex:11` 是总入口，`pgfmanual-en-dv-axes.tex`、`pgfmanual-en-dv-visualizers.tex` 等是各部分；`plot` 与 `plotmarks` 负责函数与散点标记，`pgfmanual-en-tikz-plots.tex` 与 `tikzlibraryplotmarks.code.tex` 是源码入口。
-- manim 的坐标系统是 `ref/manim-0.22.1/manim/mobject/graphing/coordinate_systems.py` 里的 `Axes`、`NumberPlane`、`PolarPlane`、`ComplexPlane`，函数曲线在 `functions.py` 的 `ParametricFunction`、`ImplicitFunction`，数轴在 `number_line.py`。
-- CeTZ 在 0.3.0 把 plot 库移出核心，改由包外提供，`ref/cetz-0.5.3/CHANGES.md:149-150`、`:184-185` 有记录。这个取舍与 HelixLang 的“数据在调用方”一致。
-
-实现步骤：
-
-1. 先定语法与数据映射。现有数据入口是 `hxs --data` 把 TSV 读成 `$表名` 的 `Var::Records`，`points($表, x, y)` 产出单条折线，图稿也可以用 `let … for` 和 `points($xs, $ys)` 换算坐标；图表语句要直接收数据列与轴名，不能只画空轴让 `.hxs` 自己算。先写 `HELIXLANG.md` 草案，范围限定线性轴、折线、散点、误差线与图例，不含表达式求值。
-2. 刻度算法。新建 `src/compile/chart.rs` 或 `axes.rs`，实现 nice-number 刻度（1、2、5 乘 10 的幂）、步长或期望刻度数、主次刻度、标签格式（小数位、科学计数法、前后缀），处理负值、零跨度、单点、非有限值与空表，并先写固定边界的单元测试。TikZ datavisualization 的 `pgfmanual-en-dv-axes.tex` 与 manim 的 `ref/manim-0.22.1/manim/mobject/graphing/number_line.py` 可作语义对照。
-3. 映射与图元。给定画面里的矩形框，复用 `src/compile/grid.rs` 的局部坐标与 `Xf` 思路做局部到世界的变换；数据列在编译期映射成点列，输出 `Line`、`Rect`、`Path`、`Text`、`Math` 现有图元。轴、刻度、网格线与标签都走现有样式与字体测量，`bounds` 自动计算，不新增 IR 变体。
-4. 系列与图例。系列保存值列、轴引用与样式，散点标记复用第 1 节的记号形状表，误差线由线与端帽组成；图例用第 2 节的内容盒子测量排布。数据缺失、列不存在、列长不一致给带行列的诊断。
-5. 函数与参数曲线。只收调用方给出的采样列或点列；表达式的运行期求值仍不做，是否提供离线采样工具单独决定。
-6. 测试与文档。新增 `tests/chart.rs` 覆盖刻度、映射、负值、非均匀间隔、单点、空表与行列错误；`docs/topics` 加一页随 TSV 变化的图，需要新教程时按三件套同批加。
-
-优先级评估：
-
-- P2。新语句独立于现有语法，回归面小；没有新依赖；刻度与映射需要自己实现，参考项目只有语义与 API 可借，没有可直接移植的 Rust 代码。
-- 语法与值映射是主要设计成本，宜先在规范中定清 `chart`、`axes`、`series` 的形状，再拆成“轴刻度”与“系列图例”两步。
-- 对技术图用户价值直接，触发后可以排在第 1、2 节之后。
-
-触发条件：真实的技术图需要统一的坐标轴、刻度或图例，而且现在每次手写 `line` 与 `text` 的重复已经影响阅读。验收包括刻度定位、标签避让、SVG 与 PDF 输出，以及换一份 TSV 后图随数据变化。
+线性轴与系列已完成。语法见 [§2.13](HELIXLANG.md#213-数据图表)，刻度分档与参考源码见
+[设计记录](DESIGN.md#线性图表的刻度与系列)。函数与参数曲线由调用方提供采样列，
+有独立采样工具的使用场景时再评估。
 
 ### 5. 区域运算与曲线求交
 
@@ -253,12 +233,11 @@ SVG 路径子集的实现步骤：
 
 | 优先级 | 方向与子项 | 进入条件 | 第一批交付 |
 | --- | --- | --- | --- |
-| P2 | 第 4 节：数据图表与坐标轴 | 真实技术图需要统一坐标轴、刻度、图例或散点 | `chart`/`axes` 规范、刻度算法、系列映射、图例与误差线 |
 | P2 | 第 5 节：曲线求交 | 真实图需要精确曲线交点 | 三次求交与退化诊断 |
 | P2 | 第 6 节：SVG 文字轮廓模式 | 出版或归档要求 SVG 不依赖系统字体 | `src/outline.rs`、可选 SVG 轮廓开关、跨字体与跨端测试 |
 | P2 | 第 8 节：SVG 路径子集读入 | 真实案例要带入外部 SVG 路径 | `src/svg_path.rs` 解析器与语句、错误诊断 |
 | P3 | 第 5 节：区域布尔 | 真实图需要挖空、并集区域且同意引入依赖 | 先写依赖说明，再接入 `kurbo`/`linesweeper` 或明确不做 |
 | P3 | 第 7 节：3D 投影层 | 出现必须由 `.hxs` 直接表达的三维图 | 先写规范、`src/project.rs` 正交/透视投影、`tests/projection.rs` |
-| P3 | 第 2、3、4、6、8 节的其余子项 | 各自触发并满足前置条件 | 表格与通用节点、`chronogram`/折叠、PDF 标签、`pic` 与扩展注册、文字沿路径 |
+| P3 | 第 2、3、6、8 节的其余子项 | 各自触发并满足前置条件 | 表格与通用节点、`chronogram`/折叠、PDF 标签、`pic` 与扩展注册、文字沿路径 |
 
 这份文件里的候选能力不构成实施承诺。触发条件满足时，从对应条目开始写一条实现计划，先补规范、测试与真实图，再改代码；落地后把结果写进 `HELIXLANG.md`、`DESIGN.md` 与专题页，并从本文删掉对应条目。

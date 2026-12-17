@@ -1169,7 +1169,7 @@ const PATH_GEOMETRY_KEYS: [&str; 9] = [
     "wave",
 ];
 
-impl Compiler {
+impl Compiler<'_> {
     /// One key, read through `style=` chains, without a word about a bad value.
     pub(super) fn num_in(&self, keys: &[Key], name: &str, depth: usize) -> Option<f32> {
         self.key_in(keys, name, depth).and_then(|k| match k.value {
@@ -1590,7 +1590,25 @@ impl Compiler {
 /// that is accepted somewhere but absent here gets the wrong message and can
 /// even pick a bogus neighbour, so the list has to cover every reader, including
 /// the ones in `node_in` and the loops that drop shape keys after reading them.
-pub const KEY_NAMES: [&str; 104] = [
+pub const KEY_NAMES: [&str; 122] = [
+    "x-axis",
+    "y-axis",
+    "line",
+    "scatter",
+    "data",
+    "x",
+    "y",
+    "error",
+    "legend",
+    "ticks",
+    "max",
+    "grid",
+    "step",
+    "minor",
+    "about",
+    "decimals",
+    "prefix",
+    "suffix",
     "stroke",
     "fill",
     "pattern",

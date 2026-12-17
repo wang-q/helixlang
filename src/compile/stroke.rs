@@ -41,7 +41,7 @@ impl SpotAxis {
     }
 }
 
-impl Compiler {
+impl Compiler<'_> {
     /// The shape a stroke statement draws, with a thrown-away style: geometry
     /// only, for the path table.
     pub(super) fn stroke_item(

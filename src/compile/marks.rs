@@ -223,7 +223,7 @@ pub(super) fn text_dim() -> Rgba {
     palette::get("text_dim").unwrap_or_else(palette::text)
 }
 
-impl Compiler {
+impl Compiler<'_> {
     /// A name as a face: the shape or the path it stands for.
     ///
     /// One lookup for the two ways a window is written — `group clip=名字` and

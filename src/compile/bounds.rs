@@ -556,7 +556,7 @@ pub(super) fn mask_style() -> Style {
     }
 }
 
-impl Compiler {
+impl Compiler<'_> {
     /// Takes in the items written since the last statement, so `(ink.方位)` has
     /// a box to answer with.
     ///

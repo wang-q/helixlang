@@ -74,6 +74,7 @@ TARGETS = [
     ("layer", "layer", None),
     ("meet", "meet", None),
     ("tree", "tree", None),
+    ("chart", "chart", None),
     ("ellipse", "ellipse", None),
     ("let", "let", None),
     ("bbox", "bbox", None),
@@ -96,6 +97,7 @@ SEE_ALSO = {
     "let": ("templates/full-01-a-unit-circle.hxs", "2.9.1", "### 2.9.1"),
     "row": (None, "2.5", "一行里排几段"),
     "tree": ("templates/ex-phylogeny.hxs", "2.6", "### 2.6"),
+    "chart": (None, "2.13", "### 2.13"),
     "trim": (None, "2.2", "| `trim` |"),
 }
 
@@ -449,7 +451,11 @@ def main():
 
     # Standalone templates have no companion table. The wasm golden check
     # still compiles every table-backed topic with its TSV.
-    standalone = [b for b in blocks if not (src / b["source"]).with_suffix(".tsv").is_file()]
+    standalone = [
+        b for b in blocks
+        if not (src / b["source"]).with_suffix(".tsv").is_file()
+        and not has_statement(b["code"], "chart")
+    ]
     picked, seealso = build_templates(src, standalone, spec)
     index, drift = [], []
 
@@ -543,6 +549,11 @@ def main():
             "(" + source + ")", "(" + target + ")"
         )
     write(SKILL / SPEC, bundled_spec, args.check, drift)
+    # Keep the worked example and its measurements together for offline use.
+    for name in ("chart.md", "chart.tsv"):
+        path = Path("topics") / name
+        write((SKILL / SPEC).parent / path,
+              (src / "docs" / path).read_text(encoding="utf-8"), args.check, drift)
 
     index.extend(seealso)
     for row in seealso:

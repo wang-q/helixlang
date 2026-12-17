@@ -149,9 +149,16 @@ fn parses_grammar_manual_examples() {
 
     assert_eq!(
         examples.len(),
-        27,
+        28,
         "the grammar manual's hxs block count changed"
     );
+    let chart = examples
+        .iter()
+        .find(|s| s.trim_start().starts_with("chart "))
+        .unwrap();
+    let table =
+        helixlang::table::read(include_str!("../docs/topics/chart.tsv")).unwrap();
+    assert_parses_and_compiles(chart, &Vars::from([("chart".into(), table.rows)]));
     assert!(expanded >= 15, "only {expanded} manual examples expanded");
     assert!(parsed >= 10, "only {parsed} manual examples parsed");
     assert!(compiled >= 5, "only {compiled} manual examples compiled");

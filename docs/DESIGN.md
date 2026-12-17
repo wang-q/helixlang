@@ -78,11 +78,11 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 
 ## 源码的分工
 
-`src/compile/` 分十三份，按一条语句从读到画的位置分：`mod.rs` 是入口与四条 pass
+`src/compile/` 分十四份，按一条语句从读到画的位置分：`mod.rs` 是入口与四条 pass
 （`declare`/`collect`/`emit`/`frame`），`coords.rs` 放坐标与一条路径的几何，`style.rs` 放样式、
 `Keys` 的类型与 `KEY_NAMES`，`keys.rs` 从语句上取键，`content.rs` 量字盒、排混合行，`text.rs` 排字与框，`bounds.rs` 量墨与
 区域，`marks.rs` 摆标注与钉，`decorate.rs` 在一条路径上再画一层，`stroke.rs` 画描边、圆周与角，
-`corners.rs` 求一个框的两个角，`grid.rs` 算 lattice 的相位、线数与线，`shapes.rs` 装 `emit_shape`
+`corners.rs` 求一个框的两个角，`grid.rs` 算 lattice 的相位、线数与线，`chart.rs` 映射数据列与刻度，`shapes.rs` 装 `emit_shape`
 的其余 `emit_*`。
 
 分界按依赖方向定。`coords` 与 `style` 只用 `ir`/`geom`/`parse`，`keys` 只用 `style`，
@@ -124,6 +124,22 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 `coords.rs` 不按 CeTZ 分成 `coordinate`、`vector`、`matrix`，那是几何库的分层，这里的一份是
 语言自己的坐标算子。一条路径也不照 PGF 分成构造、加工、使用三段：IR 已烘焙几何，没有第二个
 消费者。
+
+### 线性图表的刻度与系列
+
+`chart` 按 TikZ datavisualization 的两根轴组织系列。
+`ref/pgf_3.1.12.tds/tex/generic/pgf/frontendlayer/tikz/libraries/datavisualization/tikzlibrarydatavisualization.code.tex`
+第 1159–1202 行按相位和步长排刻度，第 1254–1302 行给出自动步长的分档。
+这里固定相位为零，按 `euro about strategy` 把跨度除以期望间隔数，化到首位在 1 到 10 之间，
+在 1.5、3、7 处分档，取 1、2、5、10，再乘回原来的十次幂。
+每个位置单独乘序号，避免反复加步长积累偏差。次刻度默认关闭，`minor` 对应
+`minor steps between steps`。
+
+`pgfmanual-en-dv-visualizers.tex` 第 70–117 行分折线与散点。这里系列直接引用表名与列名，
+共用一对线性轴，图例按声明顺序排在右边。
+`ref/cetz-0.5.3/CHANGES.md` 第 149–150、184–185 行记载绘图库已移到包外，
+第 253 行记载标记尺寸与画布缩放分开。组缩放改变数据框的宽高，散点与图例共用
+`mark.rs` 的轮廓，按输出像素画。
 
 ## 核对记录
 

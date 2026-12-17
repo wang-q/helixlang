@@ -1,0 +1,539 @@
+//! Linear data visualization in a local plot rectangle.
+use super::{
+    Compiler,
+    content::Measure,
+    coords::Xf,
+    grid::GRID_MAX,
+    style::{Ink, Keys},
+};
+use crate::{
+    ast::{Diag, Key, Stmt, Value},
+    font::{Cut, Face, Font},
+    geom,
+    ir::{Anchor, Item, P, Rgba, Style},
+    mark, palette,
+    vars::{self, Var, Vars},
+};
+
+#[test]
+fn euro_thresholds() {
+    for (raw, want) in [(0.14, 0.1), (1.5, 2.), (3., 5.), (7., 10.), (20., 20.)] {
+        assert_eq!(nice(raw), want);
+    }
+}
+
+// TikZ datavisualization's "euro about strategy".
+fn nice(raw: f64) -> f64 {
+    let power = 10f64.powf(raw.log10().floor());
+    let m = raw / power;
+    power
+        * if m < 1.5 {
+            1.
+        } else if m < 3. {
+            2.
+        } else if m < 7. {
+            5.
+        } else {
+            10.
+        }
+}
+
+fn err(k: &Key, msg: impl Into<String>) -> Diag {
+    Diag {
+        line: k.line,
+        col: k.col,
+        msg: msg.into(),
+    }
+}
+
+fn block(k: &Key) -> Result<Vec<Key>, Diag> {
+    if let Some(Value::Keys(v)) = &k.value {
+        Ok(v.clone())
+    } else {
+        Err(err(k, format!("Expected a key group for `{}`", k.name)))
+    }
+}
+
+fn word(k: &Key) -> Result<&str, Diag> {
+    match &k.value {
+        Some(Value::Ident(s) | Value::Str(s)) => Ok(s),
+        _ => Err(err(
+            k,
+            format!("Expected a name or string for `{}`", k.name),
+        )),
+    }
+}
+
+fn string(keys: &mut Keys, name: &str) -> Result<Option<String>, Diag> {
+    keys.take(name)
+        .map(|k| word(&k).map(str::to_owned))
+        .transpose()
+}
+
+fn number(keys: &mut Keys, name: &str) -> Result<Option<f64>, Diag> {
+    keys.take(name)
+        .map(|k| match k.value {
+            Some(Value::Num(v)) if v.is_finite() => Ok(v),
+            _ => Err(err(&k, format!("Expected a finite number for `{name}`"))),
+        })
+        .transpose()
+}
+
+struct Axis {
+    min: f64,
+    max: f64,
+    length: f32,
+    grid: bool,
+    ticks: Vec<(f32, Option<String>)>,
+}
+
+impl Axis {
+    fn map(&self, v: f64) -> f32 {
+        ((v - self.min) / (self.max - self.min)) as f32 * self.length
+    }
+}
+
+struct Series {
+    points: Vec<(f64, f64, f64)>,
+    style: Style,
+    mark: Option<mark::Spec>,
+    legend: Option<String>,
+}
+
+fn samples(
+    data: &Vars,
+    keys: &mut Keys,
+    key: &Key,
+) -> Result<Vec<(f64, f64, f64)>, Diag> {
+    let table = if let Some(k) = keys.take("data") {
+        let name = word(&k)?;
+        match data.get(name) {
+            Some(Var::Records(rows)) => Some(rows),
+            _ => return Err(err(&k, format!("Expected a table named `{name}`"))),
+        }
+    } else {
+        None
+    };
+    let column = |k: &Key| -> Result<Vec<f64>, Diag> {
+        let name = word(k)?;
+        let values: Vec<f64> =
+            if let Some(rows) = table {
+                rows.iter().enumerate().map(|(i,r)|match r.get(name){
+ Some(Var::Num(v)) if v.is_finite()=>Ok(*v),
+ _=>Err(err(k,format!("Missing or invalid numeric column `{name}` at data row {}",i+1)))
+ }).collect::<Result<_,_>>()?
+            } else {
+                let Some(Var::Nums(ns)) = data.get(name) else {
+                    return Err(err(
+                        k,
+                        format!("Expected a numeric column named `{name}`"),
+                    ));
+                };
+                ns.iter().map(|v| f64::from(*v)).collect()
+            };
+        if values.is_empty() {
+            return Err(err(k, "Chart data is empty"));
+        }
+        for (i, v) in values.iter().enumerate() {
+            if !v.is_finite() || (k.name == "error" && *v < 0.) {
+                return Err(err(
+                    k,
+                    format!(
+                        "Expected a finite value and nonnegative error in `{name}` at data row {}",
+                        i + 1
+                    ),
+                ));
+            }
+        }
+        Ok(values)
+    };
+    let x = keys
+        .take("x")
+        .ok_or_else(|| err(key, "Missing chart column `x`"))?;
+    let y = keys
+        .take("y")
+        .ok_or_else(|| err(key, "Missing chart column `y`"))?;
+    let xs = column(&x)?;
+    let ys = column(&y)?;
+    if xs.len() != ys.len() {
+        return Err(err(&y, "Chart columns must have equal length"));
+    }
+    let errors = if let Some(k) = keys.take("error") {
+        let e = column(&k)?;
+        if e.len() != xs.len() {
+            return Err(err(&k, "Chart columns must have equal length"));
+        }
+        e
+    } else {
+        vec![0.; xs.len()]
+    };
+    Ok(xs
+        .into_iter()
+        .zip(ys)
+        .zip(errors)
+        .map(|((x, y), e)| (x, y, e))
+        .collect())
+}
+
+impl Compiler<'_> {
+    fn chart_axis(
+        &mut self,
+        key: &Key,
+        lo: f64,
+        hi: f64,
+        length: f32,
+    ) -> Result<Axis, Diag> {
+        let mut keys = Keys::new(block(key)?);
+        let pad = if lo == hi {
+            (lo.abs() * 0.1).max(1.)
+        } else {
+            0.
+        };
+        let min = number(&mut keys, "min")?.unwrap_or(lo - pad);
+        let max = number(&mut keys, "max")?.unwrap_or(hi + pad);
+        if min > lo || max < hi || min >= max || !(max - min).is_finite() {
+            return Err(err(
+                key,
+                "Axis limits must increase and include all data and error bars",
+            ));
+        }
+        let grid = keys.flag("grid", &mut self.diags);
+        let t = keys.take("ticks");
+        self.report_leftovers(&keys);
+        let mut ticks =
+            Keys::new(t.as_ref().map(block).transpose()?.unwrap_or_default());
+        let at = t.as_ref().unwrap_or(key);
+        let about = number(&mut ticks, "about")?;
+        let step = number(&mut ticks, "step")?;
+        if step.is_some() && about.is_some() {
+            return Err(err(at, "Choose either `step` or `about`"));
+        }
+        let about = about.unwrap_or(5.);
+        let minor = number(&mut ticks, "minor")?.unwrap_or(0.);
+        let decimals = number(&mut ticks, "decimals")?;
+        if !(1.0..=GRID_MAX as f64).contains(&about)
+            || about.fract() != 0.
+            || !(0.0..GRID_MAX as f64).contains(&minor)
+            || minor.fract() != 0.
+            || decimals.is_some_and(|v| !(0.0..=15.).contains(&v) || v.fract() != 0.)
+        {
+            return Err(err(
+                at,
+                "Expected positive integer about, nonnegative integer minor and 0 to 15 decimals",
+            ));
+        }
+        let automatic = step.is_none();
+        let step = step.unwrap_or_else(|| nice((max - min) / about));
+        let stride = minor as i64 + 1;
+        let unit = step / stride as f64;
+        let first = (min / unit - 1e-9).ceil();
+        let last = (max / unit + 1e-9).floor();
+        if unit <= 0.
+            || !unit.is_finite()
+            || first.abs().max(last.abs()) > 4.5e15
+            || last - first >= GRID_MAX as f64
+        {
+            return Err(err(
+                at,
+                format!(
+                    "Use a positive tick step with at most {GRID_MAX} ticks per axis"
+                ),
+            ));
+        }
+        let prefix = string(&mut ticks, "prefix")?.unwrap_or_default();
+        let suffix = string(&mut ticks, "suffix")?.unwrap_or_default();
+        let sci = match string(&mut ticks, "format")?.as_deref() {
+            None => false,
+            Some("sci") => true,
+            _ => return Err(err(at, "Expected `format=sci`")),
+        };
+        self.report_leftovers(&ticks);
+        let mut axis = Axis {
+            min,
+            max,
+            length,
+            grid,
+            ticks: vec![],
+        };
+        let digits = if automatic {
+            (-step.log10() - 1e-10).ceil().max(0.) as usize
+        } else {
+            step.to_string().split_once('.').map_or(0, |(_, s)| s.len())
+        };
+        for i in first as i64..=last as i64 {
+            let v = i as f64 * unit;
+            let label = (i % stride == 0).then(|| {
+                let text = match (sci, decimals) {
+                    (true, Some(d)) => format!("{:.*e}", d as usize, v),
+                    (true, None) => vars::printed(v, "sci"),
+                    (false, Some(d)) => vars::placed(v, d as usize),
+                    (false, None) => vars::placed(v, digits),
+                };
+                format!("{prefix}{text}{suffix}")
+            });
+            axis.ticks.push((axis.map(v).clamp(0., length), label));
+        }
+        Ok(axis)
+    }
+
+    fn chart_series(&mut self, k: &Key) -> Result<Series, Diag> {
+        let mut keys = self.keys(block(k)?);
+        let points = samples(self.data.expect("chart data"), &mut keys, k)?;
+        let legend = string(&mut keys, "legend")?;
+        let mark = if k.name == "scatter" || points.len() == 1 {
+            let shape = string(&mut keys, "mark")?.unwrap_or_else(|| "Circle".into());
+            Some(
+                mark::shape(&shape, mark::Position::Fraction(0.))
+                    .map_err(|m| err(k, m))?,
+            )
+        } else {
+            None
+        };
+        if let Some(bad) = keys.items.iter().find(|key| {
+            !(matches!(key.name.as_str(), "stroke" | "width")
+                || (k.name == "line" && key.name == "dash"))
+        }) {
+            return Err(err(
+                bad,
+                format!("Unsupported chart series key `{}`", bad.name),
+            ));
+        }
+        let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        self.report_leftovers(&keys);
+        if style.stroke.is_none() {
+            return Err(err(k, "A chart series needs a visible stroke"));
+        }
+        Ok(Series {
+            points,
+            style,
+            mark,
+            legend,
+        })
+    }
+
+    pub(super) fn emit_chart(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
+        if let Err(d) = self.chart(stmt, xf, font) {
+            self.diags.push(d)
+        }
+    }
+
+    fn chart(&mut self, stmt: &Stmt, xf: Xf, font: &Font) -> Result<(), Diag> {
+        let Stmt::Chart { a, b, keys, line } = stmt else {
+            unreachable!()
+        };
+        let mut keys = self.keys(keys.clone());
+        let mut series = vec![];
+        for k in keys.marks(&["line", "scatter"]) {
+            series.push(self.chart_series(&k)?)
+        }
+        let a = self.local_point(a, xf, *line);
+        let b = self.local_point(b, xf, *line);
+        let w = (a.x - b.x).abs() * xf.s.abs();
+        let h = (a.y - b.y).abs() * xf.s.abs();
+        if series.is_empty() || w <= 0. || h <= 0. || !w.is_finite() || !h.is_finite() {
+            return Err(Diag {
+                line: *line,
+                col: 1,
+                msg: "A chart needs a nonempty rectangle and at least one series".into(),
+            });
+        }
+        let (mut left, mut right, mut bottom, mut top) = (
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+        );
+        for &(x, y, e) in series.iter().flat_map(|s| &s.points) {
+            left = left.min(x);
+            right = right.max(x);
+            bottom = bottom.min(y - e);
+            top = top.max(y + e);
+        }
+        let mut axis = |name: &str, lo, hi, len| {
+            self.chart_axis(
+                &keys.take(name).unwrap_or_else(|| Key {
+                    name: name.into(),
+                    line: *line,
+                    col: 1,
+                    value: Some(Value::Keys(vec![])),
+                }),
+                lo,
+                hi,
+                len,
+            )
+        };
+        let x = axis("x-axis", left, right, w)?;
+        let y = axis("y-axis", bottom, top, h)?;
+        let size = keys.size("size", &mut self.diags).unwrap_or(11.);
+        let color = keys.ink_color("color", palette::text(), &mut self.diags);
+        self.report_leftovers(&keys);
+        let frame = xf.tree_at(xf.apply(P::new(a.x.min(b.x), a.y.min(b.y))));
+        let mut plot = Plot {
+            compiler: self,
+            frame,
+            size,
+            color,
+            font,
+        };
+        plot.axis(&x, h, true);
+        plot.axis(&y, w, false);
+        plot.draw(series, &x, &y);
+        Ok(())
+    }
+}
+
+// The frame already includes the group's rotation. Its dimensions are in
+// output pixels so ticks, marker outlines and label gaps stay the same size.
+struct Plot<'a, 'b> {
+    compiler: &'a mut Compiler<'b>,
+    frame: Xf,
+    size: f32,
+    color: Rgba,
+    font: &'a Font,
+}
+
+impl Plot<'_, '_> {
+    fn line(&mut self, pts: Vec<P>, style: &Style) {
+        self.compiler.push(Item::Line {
+            pts: pts.into_iter().map(|p| self.frame.apply(p)).collect(),
+            closed: false,
+            style: *style,
+        });
+    }
+
+    fn measure(&self, text: &str) -> Measure {
+        Measure::text(
+            Face::Ui.width(self.font, Cut::Plain, text, self.size),
+            Face::Ui,
+            self.font,
+            self.size,
+        )
+    }
+
+    fn label(&mut self, p: P, text: &str, anchor: Anchor) {
+        let m = self.measure(text);
+        let angle = self.frame.radial_degrees();
+        let pivot = self.frame.apply(p);
+        let pos = super::content::turned_text(
+            P::new(pivot.x, pivot.y - m.half),
+            pivot,
+            anchor,
+            m.width,
+            m.half,
+            angle,
+        );
+        self.compiler.push(Item::Text {
+            pos,
+            anchor,
+            text: text.into(),
+            size: self.size,
+            color: self.color,
+            face: Face::Ui,
+            cut: Cut::Plain,
+            rotate: angle,
+            text_length: None,
+        });
+    }
+
+    fn axis(&mut self, axis: &Axis, cross: f32, horizontal: bool) {
+        let point = |a, b| {
+            if horizontal {
+                P::new(a, b)
+            } else {
+                P::new(b, a)
+            }
+        };
+        let ink = Style {
+            stroke: Some(self.color),
+            width: 1.,
+            ..Style::default()
+        };
+        let grid = Style {
+            stroke: palette::get("border"),
+            width: 0.7,
+            ..Style::default()
+        };
+        let mut end = f32::NEG_INFINITY;
+        for (at, text) in &axis.ticks {
+            let at = *at;
+            if axis.grid && text.is_some() && at > 0. {
+                self.line(vec![point(at, 0.), point(at, cross)], &grid)
+            }
+            self.line(
+                vec![
+                    point(at, 0.),
+                    point(at, if text.is_some() { -5. } else { -2.5 }),
+                ],
+                &ink,
+            );
+            if let Some(text) = text {
+                let m = self.measure(text);
+                let height = m.up + m.down;
+                let half = if horizontal { m.width } else { height } * 0.5;
+                if at - half >= end {
+                    if horizontal {
+                        self.label(point(at, -9. - height * 0.5), text, Anchor::Center)
+                    } else {
+                        self.label(point(at, -9.), text, Anchor::East)
+                    }
+                    end = at + half + 4.;
+                }
+            }
+        }
+        self.line(vec![point(0., 0.), point(axis.length, 0.)], &ink);
+    }
+
+    fn marker(&mut self, p: P, spec: &mark::Spec, style: &Style) {
+        let hit = geom::Hit {
+            p: self.frame.apply(p),
+            tangent: (self.frame.cos * self.frame.s, self.frame.sin * self.frame.s),
+        };
+        self.compiler.push(mark::at_point(spec, style, hit).0)
+    }
+
+    fn draw(&mut self, series: Vec<Series>, x: &Axis, y: &Axis) {
+        let mut legend_y = y.length;
+        for s in series {
+            let solid = Style {
+                dash: None,
+                ..s.style
+            };
+            let mut pts = Vec::new();
+            for (a, b, e) in s.points {
+                let p = P::new(x.map(a), y.map(b));
+                if e > 0. {
+                    let lo = y.map(b - e);
+                    let hi = y.map(b + e);
+                    self.line(vec![P::new(p.x, lo), P::new(p.x, hi)], &solid);
+                    for h in [lo, hi] {
+                        self.line(vec![P::new(p.x - 3., h), P::new(p.x + 3., h)], &solid)
+                    }
+                }
+                if let Some(spec) = &s.mark {
+                    self.marker(p, spec, &solid)
+                } else {
+                    pts.push(p)
+                }
+            }
+            if !pts.is_empty() {
+                self.line(pts, &s.style)
+            }
+            if let Some(label) = s.legend {
+                let m = self.measure(&label);
+                let row = (m.up + m.down).max(10.) + 6.;
+                let center = legend_y - row * 0.5;
+                let left = x.length + 16.;
+                if let Some(spec) = &s.mark {
+                    self.marker(P::new(left + 10., center), spec, &solid)
+                } else {
+                    self.line(
+                        vec![P::new(left, center), P::new(left + 20., center)],
+                        &s.style,
+                    )
+                }
+                self.label(P::new(left + 26., center), &label, Anchor::West);
+                legend_y -= row;
+            }
+        }
+    }
+}
