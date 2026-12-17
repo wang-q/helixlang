@@ -553,15 +553,17 @@ fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
             _ => Err(format!("`{name}` requires a finite number")),
         };
         match name {
-            "wave" | "zigzag" | "square" => {
+            "wave" | "zigzag" | "square" | "coil" => {
                 if kind.is_some() || value.is_some() {
                     return Err(
-                        "choose one bare flag: `wave`, `zigzag` or `square`".into()
+                        "choose one bare flag: `wave`, `zigzag`, `square` or `coil`"
+                            .into(),
                     );
                 }
                 kind = Some(match name {
                     "wave" => geom::PatternKind::Wave,
                     "square" => geom::PatternKind::Square,
+                    "coil" => geom::PatternKind::Coil,
                     _ => geom::PatternKind::Zigzag,
                 });
             }
@@ -606,7 +608,7 @@ fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
         return Err("expected 0 <= start < stop <= 1".into());
     }
     Ok(geom::Pattern {
-        kind: kind.ok_or("choose `wave`, `zigzag` or `square`")?,
+        kind: kind.ok_or("choose `wave`, `zigzag`, `square` or `coil`")?,
         amplitudes: amplitudes.ok_or("missing `amplitude`")?,
         pitch: pitch.ok_or("missing `segments` or `segment-length`")?,
         start,
@@ -618,7 +620,6 @@ fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
 pub(super) fn decorated(item: &Item, key: &Key) -> Result<Item, String> {
     let pattern = pattern(key.value.as_ref())?;
     let path = geom::resolve(item).ok_or("expected a nonempty path")?;
-    let (pts, closed) = pattern.sample(&path)?;
     let style = *item.style().expect("stroke has a style");
-    Ok(Item::Line { pts, closed, style })
+    Ok(pattern.sample(&path, style)?)
 }

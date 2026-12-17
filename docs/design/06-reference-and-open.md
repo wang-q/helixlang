@@ -88,7 +88,7 @@ tip end、back end、line end、visual tip end（`basiclayer/pgfcorearrows.code.
 
 这里的 IR 是值，一支尖也是值（`src/ir.rs` 中的 `Tip`），每支形各有自己的参数。"任意形状挂在
 路径上"的表已落在 `src/mark.rs`（`mark=`，见 `03-lines-and-tips.md` 末节与 `HELIXLANG.md` §2.3）：
-记号与路径解耦、任意位置、多个记号与各自的样式。沿路径重复的锯齿、正弦波和方波由 `decorate=` 生成。
+记号与路径解耦、任意位置、多个记号与各自的样式。沿路径重复的锯齿、正弦波、方波和弹簧由 `decorate=` 生成。
 
 ### 输出与尺寸
 

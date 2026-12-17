@@ -599,6 +599,7 @@ pub(crate) enum PatternKind {
     Zigzag,
     Wave,
     Square,
+    Coil,
 }
 
 pub(crate) struct Pattern {
@@ -612,7 +613,11 @@ pub(crate) struct Pattern {
 
 impl Pattern {
     /// Walk the original path once, including its implicit closing edge.
-    pub(crate) fn sample(&self, path: &Path) -> Result<(Vec<P>, bool), &'static str> {
+    pub(crate) fn sample(
+        &self,
+        path: &Path,
+        style: crate::ir::Style,
+    ) -> Result<Item, &'static str> {
         let mut sampler = ForwardPathSampler::new(path);
         let total = sampler.total;
         if !total.is_finite() || total <= 0.0 {
@@ -630,13 +635,21 @@ impl Pattern {
                 (n as usize, (self.start + n * len / total).min(self.stop))
             }
         };
-        let steps = if self.kind == PatternKind::Wave {
-            16
-        } else {
-            4
+        let steps = match self.kind {
+            PatternKind::Wave => 16,
+            PatternKind::Coil => 6,
+            PatternKind::Square | PatternKind::Zigzag => 4,
         };
         if cycles > 100_000 / steps {
             return Err("more than 100,000 samples would be required");
+        }
+        let closed = path.closed && (self.connect || (self.start == 0.0 && stop == 1.0));
+        if self.kind == PatternKind::Coil {
+            let sub = self.coil(sampler, cycles, stop, closed)?;
+            return Ok(Item::Path {
+                subpaths: vec![sub],
+                style,
+            });
         }
         let count = cycles * steps;
         let mut pts = Vec::with_capacity(count + 4);
@@ -705,9 +718,86 @@ impl Pattern {
         if self.connect && stop < 1.0 {
             push(1.0, 0.0)?;
         }
-        let closed = path.closed && (self.connect || (self.start == 0.0 && stop == 1.0));
-        Ok((pts, closed))
+        Ok(Item::Line { pts, closed, style })
     }
+
+    /// CeTZ path.typ:290–365 alternates a forward arch with a shorter return.
+    /// Centre the return on the shared tangent so adjacent turns meet on bends.
+    fn coil(
+        &self,
+        mut sampler: ForwardPathSampler<'_>,
+        cycles: usize,
+        stop: f32,
+        closed: bool,
+    ) -> Result<crate::ir::Subpath, &'static str> {
+        let seam = closed && self.start == 0.0 && stop == 1.0;
+        if seam && cycles == 1 {
+            return Err("a closed coil needs at least two turns");
+        }
+        let quarter = (stop - self.start) * sampler.total / cycles as f32 / 4.0;
+        let mut hit = |t| sampler.at_fraction(t).ok_or("cannot sample the path");
+        let mut segs = Vec::with_capacity(cycles * 2 + 2);
+        let lead = if self.connect && self.start > 0.0 {
+            Some(hit(0.0)?.p)
+        } else {
+            None
+        };
+        let first = hit(self.start)?;
+        let start = if seam {
+            first
+                .p
+                .shifted(-quarter * first.tangent.0, -quarter * first.tangent.1)
+        } else {
+            first.p
+        };
+        if lead.is_some() {
+            segs.push(IrSeg::Line(start));
+        }
+        let mut from = start;
+        for i in 0..cycles {
+            let last = i + 1 == cycles;
+            let t = if last {
+                stop
+            } else {
+                (self.start + (stop - self.start) * ((i + 1) as f32 / cycles as f32))
+                    .min(stop)
+            };
+            let end = hit(t)?;
+            let amp = |k: usize| self.amplitudes[(2 * i + k) % self.amplitudes.len()];
+            if last && !seam {
+                segs.push(coil_arch(from, end.p, amp(0))?);
+            } else {
+                let (dx, dy) = (quarter * end.tangent.0, quarter * end.tangent.1);
+                let far = end.p.shifted(dx, dy);
+                let near = end.p.shifted(-dx, -dy);
+                segs.push(coil_arch(from, far, amp(0))?);
+                segs.push(coil_arch(far, near, amp(1))?);
+                from = near;
+            }
+        }
+        if self.connect && stop < 1.0 {
+            segs.push(IrSeg::Line(hit(1.0)?.p));
+        }
+        Ok(crate::ir::Subpath::new(lead.unwrap_or(start), segs, closed))
+    }
+}
+
+/// For a symmetric cubic with parallel handles the midpoint rises by 3/4
+/// of the handle length. Reversing the chord puts the return on the other side.
+fn coil_arch(from: P, to: P, amplitude: f32) -> Result<IrSeg, &'static str> {
+    let len = dist(from, to);
+    if len == 0.0 || !len.is_finite() {
+        return Err("coil endpoints must be distinct and finite");
+    }
+    let h = amplitude * (4.0 / 3.0);
+    let dx = (from.y - to.y) / len * h;
+    let dy = (to.x - from.x) / len * h;
+    let c1 = from.shifted(dx, dy);
+    let c2 = to.shifted(dx, dy);
+    if !c1.is_finite() || !c2.is_finite() {
+        return Err("coil control points must be finite");
+    }
+    Ok(IrSeg::Curve { c1, c2, to })
 }
 
 /// The part of a path between two arc-length distances, in pixels.

@@ -1952,6 +1952,44 @@ line (68,35) (388,35) decorate={square segments=4 amplitude=12} stroke=warm widt
 两条路径都长 320。上排每 40 像素重复一次，下排每 80 像素重复一次。
 从横坐标 68 开始，下排每个上升沿都和上排的一个上升沿对齐。
 
+### 弹簧的伸长量
+
+`decorate={coil segments=8 amplitude=12 start=0.1 stop=0.9}` 在路径中间的八成排八个上弧。
+相邻的上弧用向下的回弯相连。两端各留一成直线，左端接固定支座，右端接滑块。
+
+```hxs
+rect (0,0) (360,155) fill=bg;
+line (24,20) (24,135) stroke=text_dim width=4;
+line (24,110) (224,110) decorate={coil segments=8 amplitude=12 start=0.1 stop=0.9} stroke=accent width=2;
+line (24,48) (324,48) decorate={coil segments=8 amplitude=12 start=0.1 stop=0.9} stroke=warm width=2;
+rect (236,110) size=(24,32) fill=accent;
+rect (336,48) size=(24,32) fill=warm;
+line (236,89) (236,72) stroke=text_dim;
+line (336,89) (336,72) stroke=text_dim;
+line (236,80) (336,80) stroke=text_dim arrow=both;
+text (286,86) "100 px" anchor=base;
+```
+
+<!-- fig spring-extension -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -155 360 155" width="360" height="155">
+<rect x="0" y="-155" width="360" height="155" rx="0" fill="#04060a"/>
+<path d="M 24 -20 L 24 -135" fill="none" stroke="#808ca6" stroke-width="4" stroke-miterlimit="10"/>
+<path d="M 24 -110 L 44 -110 C 44 -126, 69 -126, 69 -110 C 69 -94, 59 -94, 59 -110 C 59 -126, 89 -126, 89 -110 C 89 -94, 79 -94, 79 -110 C 79 -126, 109 -126, 109 -110 C 109 -94, 99 -94, 99 -110 C 99 -126, 129 -126, 129 -110 C 129 -94, 119 -94, 119 -110 C 119 -126, 149 -126, 149 -110 C 149 -94, 139 -94, 139 -110 C 139 -126, 169 -126, 169 -110 C 169 -94, 159 -94, 159 -110 C 159 -126, 189 -126, 189 -110 C 189 -94, 179 -94, 179 -110 C 179 -126, 204 -126, 204 -110 L 224 -110" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 24 -48 L 54 -48 C 54 -64, 91.5 -64, 91.5 -48 C 91.5 -32, 76.5 -32, 76.5 -48 C 76.5 -64, 121.5 -64, 121.5 -48 C 121.5 -32, 106.5 -32, 106.5 -48 C 106.5 -64, 151.5 -64, 151.5 -48 C 151.5 -32, 136.5 -32, 136.5 -48 C 136.5 -64, 181.5 -64, 181.5 -48 C 181.5 -32, 166.5 -32, 166.5 -48 C 166.5 -64, 211.5 -64, 211.5 -48 C 211.5 -32, 196.5 -32, 196.5 -48 C 196.5 -64, 241.5 -64, 241.5 -48 C 241.5 -32, 226.5 -32, 226.5 -48 C 226.5 -64, 271.5 -64, 271.5 -48 C 271.5 -32, 256.5 -32, 256.5 -48 C 256.5 -64, 294 -64, 294 -48 L 324 -48" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<rect x="224" y="-126" width="24" height="32" rx="0" fill="#73d9ff"/>
+<rect x="324" y="-64" width="24" height="32" rx="0" fill="#ffb861"/>
+<path d="M 236 -89 L 236 -72" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 336 -89 L 336 -72" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 237.19 -80 L 334.81 -80" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 336 -80 L 328 -83.36 L 328 -76.64 Z" fill="#808ca6"/>
+<path d="M 236 -80 L 244 -76.64 L 244 -83.36 Z" fill="#808ca6"/>
+<text x="286" y="-86" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">100 px</text>
+</svg>
+<!-- /fig -->
+
+上排路径长 200，装饰区间长 160，每圈占 20。下排路径长 300，每圈占 30。
+两排的上弧和回弯离横轴都是 12。双向箭头标出滑块中心从横坐标 236 到 336 的位移。
+
 ## 从 SVG 取一条路径
 
 `svg` 读一条路径的 `d` 数据。图中三层取自项目的 `assets/logo/web/favicon.svg`，依次画底色、左边的字母和右边的曲线。纵坐标从上往下量，组的原点放在左上角 `(0,256)`。底色的第一段弧从 `(200,256)` 转到 `(256,200)`，画出右上角。

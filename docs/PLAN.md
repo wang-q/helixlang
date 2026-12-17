@@ -2,14 +2,14 @@
 
 > 本文记录 0.3.1 之后的方向与顺序，不承诺版本号或排期。语法与语义以 `HELIXLANG.md` 为准，能力的取舍按 `DESIGN.md` 的判据。参考项目固定在 `ref/`：TikZ/PGF 3.1.12、CeTZ 0.5.3、forest 2.1.5、manim 0.22.1。除收尾项以外，每项能力都要由真实图稿或调用案例触发，一次只做一项。
 >
-> 近期先复核 [0.4.0 发布准备](#040-发布准备与后续工作)。已完成的功能见[本轮验收](#本轮验收)，有新图稿时按[建议顺序](#建议顺序)选一项。
+> [0.4.0 发布演练](#040-发布准备与后续工作)已完成，尚未发布。已完成的功能见[本轮验收](#本轮验收)，有新图稿时按[建议顺序](#建议顺序)选一项。
 
 ## 现状
 
-最近的版本标签是 `v0.3.1`。截至 `e652c3a`，PDF 文档信息、逐字沿路径排版与方波装饰均已完成。
-`cargo fmt --check` 和 `cargo clippy --all-targets` 通过，Rust 测试 1671 项、Python 工具测试 15 项通过。
-画廊 155 组图文校验通过，skill 提取结果与规范一致，WASM 打包和独立安装自检通过。
-本机未找到截图浏览器，方波示例用 librsvg 和 PDF 渲染结果核对。
+最近的版本标签是 `v0.3.1`。本轮已完成 PDF 文档信息、逐字沿路径排版、方波与弹簧装饰。
+`cargo fmt --check` 和 `cargo clippy --all-targets` 通过，Rust 测试 1677 项、Python 工具测试 15 项通过。
+画廊 156 组图文校验通过，skill 提取结果与规范一致，WASM 打包和独立安装自检通过。
+本机未找到截图浏览器，方波和弹簧示例用 librsvg 和 PDF 渲染结果核对。
 
 主链路保持不变：`.hxs` 经 `vars` 展开、`parse` 成 `Stmt`、`compile` 成扁平 IR，再由 `svg` 与 `pdf` 两个写出端输出；HTML 是 SVG 的页面外壳。公开 API 在 0.3.1 多了一组源码位置接口：`compile_with_source_map`、`SourceMappedFigure`、`SourceOrigin` 与 `svg::to_svg_with_source_map`，供在线画廊的源码联动使用。
 
@@ -26,10 +26,8 @@
 
 ## 0.4.0 发布准备与后续工作
 
-0.4.0 已在临时检出中演练，尚未发布。以下两项按最终候选提交复核。
-
-- [ ] 核对 [Rust 调用方迁移说明](../CHANGELOG.md)。用最小调用示例检查 `SourceOrigin` 的构造与借用、`Item::Math` 的 `rotate`、`RowPiece` 的局部键，以及 `Stmt` 新增的 `Chart`、`SvgPath` 和 `tree::Mode` 新增的 `Tidy` 分支。迁移后的示例应能编译。
-- [ ] 在临时检出中重跑升版和打包演练。核对主 crate、WASM 锁文件与 skill 模板索引的版本，检查 crate、站点和独立 skill。用下方方波与沿路径文字示例比对原生和 WASM 的 SVG，用 `pdfinfo` 读回标题、作者和主题。
+- [x] 按 [Rust 调用方迁移说明](../CHANGELOG.md)编译运行独立示例，核对 `SourceOrigin` 的构造与借用、`Item::Math` 的 `rotate`、`RowPiece` 的局部键，以及 `Stmt` 和 `tree::Mode` 的穷举匹配。
+- [x] 临时检出升到 0.4.0，核对主 crate、两个锁文件与 skill 模板索引的版本。crate 打包验证、站点打包和独立 skill 自检通过。方波、沿路径文字和弹簧三张示例图的原生与 WASM 输出逐字节相同，`pdfinfo` 能读回中文标题、作者和主题。
 
 下载计数可能包含自动化获取，也没有覆盖画廊和离线 skill 的使用。后续工作按实际图稿与调用需求排序。
 
@@ -59,6 +57,7 @@
 - [x] [句法树的节点框](topics/tree.md#句法树的节点框)核对 `mode=tidy` 的框间距与 `fit`。`tests/tree.rs` 覆盖长短子树交错、字号、隐去标签、前向引用、组变换与名字冲突。原有树金样保持不变。
 - [x] [斜率与行内分式](topics/nodes.md#斜率与行内分式)核对 `row` 的逐段字号、颜色、字面和整行旋转。独立 `math` 支持旋转，SVG 与 PDF 使用同一盒心。测量、基线与旋转见 `tests/row.rs`。
 
+- [x] [弹簧的伸长量](topics/paths.md#弹簧的伸长量)用 `decorate={coil segments=8 amplitude=12}` 保持圈数不变。`tests/decoration.rs` 核对单圈、回弯、余段、弧线、闭合接缝、箭头和采样上限。
 - [x] [时钟二分频](topics/paths.md#时钟二分频)用 `decorate={square segments=8 amplitude=12}` 画方波。`tests/decoration.rs` 核对半周期换边、法向、余段、封口和两种输出。
 - [x] [沿弧长重复图案](topics/paths.md#沿弧长重复图案)与[外显子跳跃图](../figures/splicing.hxs)用 `decorate=` 画锯齿与波形。`tests/decoration.rs` 核对法向、余段、闭合边、原路径取点、记号与采样上限，SVG 金样覆盖弯箭头。
 - [x] [三种裁切区域](topics/paths.md#三种裁切区域)分别用圆弧、斜椭圆与带孔的复合路径裁切组内 `each` 画出的斜线。顶层与组内均检查各子路径的封口和填充规则。
@@ -82,18 +81,12 @@
 
 ### 1. 路径上的重复装饰与文字沿路径
 
-现状：通用记号已由 `mark=` 落地（`src/mark.rs`，见 `HELIXLANG.md` §2.3 与 `docs/design/03-lines-and-tips.md`）；单条路径另有 `wave=`、`zigzag`、`brace` 与 `pinedge={snake}` 几种具名写法。按弧长重复的锯齿、正弦波与方波见 §2.3 的 `decorate=`。
+现状：通用记号已由 `mark=` 落地（`src/mark.rs`，见 `HELIXLANG.md` §2.3 与 `docs/design/03-lines-and-tips.md`）；单条路径另有 `wave=`、`zigzag`、`brace` 与 `pinedge={snake}` 几种具名写法。按弧长重复的锯齿、正弦波、方波与弹簧见 §2.3 的 `decorate=`。
 
 参考做法：
 
 - CeTZ 的 decorations 库把路径上的重复图案做成参数表：`ref/cetz-0.5.3/src/lib/decorations/path.typ` 有 zigzag、wave、coil、square，支持段数或段长、振幅函数或数组、起止比例、剩余段画线或留空。
 - TikZ 有 `decorations.markings` 与 `text along path`，`ref/pgf_3.1.12.tds/pgf/pgfmanual-en-library-decorations.tex:641` 与 `:1362` 是这两处；实现是沿路径走的状态机，`ref/pgf_3.1.12.tds/tex/generic/pgf/modules/pgfmoduledecorations.code.tex:34`。
-
-实现步骤：
-
-真实图需要弹簧时，先对照 CeTZ 的 `path.typ:290` 和 PGF 的 `pgflibrarydecorations.pathmorphing.code.tex:214`。
-比较单圈与多圈的控制点、回弯距离和两端接法，再决定 `decorate={coil …}` 的写法。
-复用现有弧长取样和余段规则，用 `tests/decoration.rs` 核对单圈、弯曲路径、闭合接缝和采样上限。
 
 ### 2. 内容与节点模型
 
@@ -231,7 +224,6 @@ PDF 已按页嵌入字体子集并带 `/ToUnicode`，见 `src/pdf.rs` 与 `docs/
 
 | 优先级 | 方向与子项 | 进入条件 | 第一批交付 |
 | --- | --- | --- | --- |
-| P1 | 第 1 节的弹簧装饰 | 图稿需要带回弯的弹簧 | 对照 CeTZ 与 PGF，验证单圈和多圈几何 |
 | P2 | 第 2 节的多行混排 | 一张图需要把多行文字与公式放在同一盒内 | 复用 `row` 测量，核对基线、行距与旋转中心 |
 | P3 | 第 2、3 节的节点与树 | 图稿需要表格、时间标定、折叠或逐枝样式 | 选一张图，先核对现有节点盒与树布局能表达的部分 |
 | P3 | 第 5 节的区域布尔 | 图稿需要生成新的并集、交集或差集边界 | 比较外部预处理与 CeTZ 的依赖方案，获准后再引入依赖 |

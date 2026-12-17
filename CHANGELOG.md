@@ -3,6 +3,8 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Draw springs with `decorate={coil segments=8 amplitude=12}`. Adjacent turns
+  share a return curve, and both SVG and PDF preserve the cubic segments.
 - Draw square waves along paths with `decorate={square segments=8 amplitude=12}`.
   Each level spans half a cycle, and amplitude measures the offset from the path.
 - Place single-line text along a named path with `text (p, 0.5) "Blue River" along anchor=base;`.
