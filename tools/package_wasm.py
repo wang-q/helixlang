@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -45,6 +46,10 @@ def main():
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(path, dest)
         bundle.write(wasm, "helixlang/bin/hxswasm.wasm")
+    subprocess.run([
+        sys.executable, "docs/gallery/tools/gallery.py",
+        "--src", pages / "topics", "--out", pages / "gallery/data.js",
+    ], check=True)
     shutil.copyfile(wasm, pages / "gallery" / wasm.name)
 
     # Invalidate both browser caches when the bundled compiler changes.

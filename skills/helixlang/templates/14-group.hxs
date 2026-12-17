@@ -1,10 +1,8 @@
-// 出处：docs/topics/coordinates.md:449（图 polygon）
+// 出处：docs/topics/paths.md:2093（图 isolated-curves）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-group at=(120, 90) {
-  line (0:70) (60:70) (120:70) (180:70) (240:70) (300:70) close stroke=accent width=1.6;
-  line (0, 0) (0:70) stroke=text_dim dash=3,3;
-  circle (0, 0) r=3 fill=warm;
-  circle (0:70) r=3 fill=warm;
+group opacity=0.5 {
+  circle (50,50) r=32 fill=accent stroke=none;
+  circle (90,50) r=32 fill=accent stroke=none;
 }
+spline (10,60) (70,95) (130,60) via=arc stroke=text;
+spline (10,15) (50,30) (90,5) (130,15) hobby stroke=warm;

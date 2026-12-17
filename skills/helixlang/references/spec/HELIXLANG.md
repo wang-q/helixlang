@@ -1,7 +1,7 @@
 # HelixLang 语言规范
 
 HelixLang 用 `.hxs` 文件描述图形。命令行工具 `hxs` 和 Rust 库共用解析器与编译器，
-可输出 SVG、HTML 或 PDF。公式由 ratex 排版。
+可输出 SVG、HTML、PDF 或 PNG。公式由 ratex 排版。
 
 本文规定允许的写法及其语义。遇到未定义的写法时，实现应当报错。实现与规范有出入时以规范为准，
 规则变更另行说明。
@@ -27,7 +27,7 @@ HelixLang 用 `.hxs` 文件描述图形。命令行工具 `hxs` 和 Rust 库共�
 1. `vars` 替换变量，计算 `let` 与 `$( … )` 中的算式，按序列和 `each` 展开语句。
 2. `parse` 解析展开后的文本，生成由 `ast::Stmt` 组成的语法树。
 3. `compile` 解析名字和坐标，计算路径、文字位置与画框，生成扁平的中间表示（IR）。
-4. SVG 和 PDF 写出端读取同一份 IR。HTML 将 SVG 嵌入网页。下文的渲染端指读取 IR 的外部渲染器。
+4. SVG、PDF 和 PNG 写出端读取同一份 IR。HTML 将 SVG 嵌入网页。下文的渲染端指读取 IR 的外部渲染器。
 
 例如，标注放在路径中点时，图稿只需写明路径名和比例。修改路径后，编译器重新计算标注位置。
 测试可以直接核对 IR 中的坐标，无需打开窗口或使用 GPU。
@@ -129,7 +129,7 @@ HelixLang 沿用 TikZ 对坐标、路径、样式和作用域的划分。`hxs` �
 | --- | --- | --- |
 | `line` | `line <坐标> [sin \| cos \| -\| \| \|-] <坐标> [[sin \| cos \| -\| \| \|-] <坐标>…] [close] [corner=<数或列表>] 键…;` | 折线；两个坐标之间写 `sin` / `cos`，这一步就是四分之一正弦 / 余弦；写 `-\|` / `\|-`，这一步先横后竖 / 先竖后横，中间的拐点由两端算出来；`close` 收口；`corner=` 把顶角磨圆，一个数管全部，列表一个角一个数；两点的开口线可以写 `wave=`（§2.2 的键表） |
 | `curve` | `curve <p0> <c1> <c2> <p1> [<c1> <c2> <p1>…] 键…;` | 三次贝塞尔；第一段四个点，之后每多一段三次再多写两个控制点与一个终点，整条是一条路径 |
-| `spline` | `spline <坐标> <坐标>… [close] 键…;` | 过点曲线：每个坐标都落在曲线上，相邻两点之间一段三次，控制点不写、按邻点算；至少两个坐标；`close` 收口，多画一段走回第一个点 |
+| `spline` | `spline <坐标> <坐标>… [hobby 或 via=<类型>] [close] 键…;` | 过点曲线：每个坐标都落在曲线上，相邻两点之间一段三次，控制点不写、按邻点算；至少两个坐标；`close` 收口，多画一段走回第一个点 |
 | `bend` | `bend <起点> <终点> [angle=<度> \| out=<度> in=<度>] [looseness=<数>] [outloose=<数>] [inloose=<数>] [mindist=<数>] 键…;` | 三次弧：`angle=` 是两端对称的弓形（默认 30，即 TikZ 的 `bend angle`），`out=` / `in=` 各说一端的控制点往哪边；控制点在各端 `0.3915 × 弦长 × 那端的松紧` 处，都不短于 `mindist=`。两端写同一个形状时是一个环（§2.2） |
 | `parabola` | `parabola <起点> <终点> [apex=<坐标> \| bendpos=<数>] [height=<数>] 键…;` | 一条抛物线：顶点（切线水平的那点）在起点、弦上某处正上方，或给定的点；两边各一段二次弧（§2.2 的 `parabola` 一段） |
 | `brace` | `brace <起点> <终点> [amp=<数>] [aspect=<数>] [mirror] 键…;` | 区间括号：两端各一个四分之一弯、中间平走、半路折出尖；`amp` 是尖高出弦多少（默认 10），`aspect` 是尖落在弦的几分之几处（默认 0.5），`mirror` 把它翻到另一侧 |
@@ -151,9 +151,9 @@ HelixLang 沿用 TikZ 对坐标、路径、样式和作用域的划分。`hxs` �
 | `row` | `row <左端> 键… { "文本" ; math "LaTeX" ; … }` | 每行横排若干段，正文与公式混着来；各段继承整行的字号与颜色，`gap=` 定段间距，段宽量出来接着排（§2.5「一行里排几段」）。笔、面、尖那些键同样落不到它上面 |
 | `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，默认 `fill=text`。点的墨只认 `fill=` / `stroke=` / `opacity=`；`arrow=none` 可取消继承的箭头，不画尖。`width=` / `dash=` / `pattern=` 一类报"has nowhere to apply"；不写 `dot` 就没有那颗点，这三个墨键写了不是 `none` 的也报一句（`color=` 是字的墨，点没有字，见 §2.5「一行字收哪几个键」） |
 | `tree` | `tree <位置> "Newick" depth=<数> 键…;` | 一棵树；`tidy` 以根中心定位，其他模式下 `<位置>` 的横坐标是根的横坐标，纵坐标是首尾叶子的中点；`size=` 控制叶名字号，`support=` 控制内部节点标注字号 |
-| `group` | `group [style=<标识>] [at=<坐标>] [rotate=<度> 或 sloped [upsidedown] [above=<数> 或 below=<数>] [step=<长度> [stop=<比例>]]] [scale=<绝对值至少 0.000001 的数>] [clip=<名字>] [name=<标识>] { … }` | 作用域 + 变换；嵌套组组合后的变换及变换后的坐标都必须是有限数；`clip=` 把组里的东西裁在那个名字围出的面里；`name=` 把这一组围出的盒子做成一个形状（§2.4） |
+| `group` | `group [depth=<数>] [opacity=<数>] [floating] [style=<标识>] [at=<坐标>] [rotate=<度> 或 sloped [upsidedown] [above=<数> 或 below=<数>] [step=<长度> [stop=<比例>]]] [scale=<绝对值至少 0.000001 的数>] [clip=<名字>] [name=<标识>] { … }` | 作用域 + 变换；嵌套组组合后的变换及变换后的坐标都必须是有限数；`clip=` 把组里的东西裁在那个名字围出的面里；`name=` 把这一组围出的盒子做成一个形状（§2.4） |
 | `svg` | `svg "M0 0 L20 10 Z" 键…;` | 一条 SVG 路径的 `d` 数据，纵坐标向下，样式与命名同 `paths`（§4.3） |
-| `paths` | `paths 键… { <形状>; <形状>; … }` | 一条路径装几段子路径：括号里每句画一段，整条路径只填一次、描一次；里面可写形状的几何键（如 `ellipse size=`、`rect corner=`），颜色、填充、描边等样式写在 `paths` 上 |
+| `paths` | `paths [merge] 键… { <形状>; <形状>; … }` | 一条路径装几段子路径：括号里每句画一段，整条路径只填一次、描一次；里面可写形状的几何键（如 `ellipse size=`、`rect corner=`），颜色、填充、描边等样式写在 `paths` 上 |
 | `style` | `style <标识> = 键…;` | 命名样式 |
 | `layer` | `layer <整数>;` | 换一层：此后的图元压在别的东西上面或下面（§2.11） |
 | `spacing` | `spacing <非负数>[, <非负数>];` | `(名字 方位)` 不写距离时走多远：一个数是沿斜边走多远（角上每根轴 0.707 份），一对数按 x、y 各一个（§2.1）；只管写在它之后的语句，组里的只属于那个组 |
@@ -1156,7 +1156,48 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
 - `rest=line`（默认）把图案两端分别用直线连回原路径两端，`rest=none` 只画图案。闭合路径留空后只要缺了一段就不再封口。
 - 新键与原来的裸 `zigzag`、`wave=` 互斥。名字取点和接续方向仍读原路径，箭头与 `mark=` 读装饰后的路径。零长路径报错，每条语句最多取 100000 个周期内样点，锯齿与方波每周期各 4 点，正弦波每周期 16 点，弹簧按每圈 6 点计入上限。
 
+#### 插值和路径拼接
+
+`spline` 默认按邻点计算控制点。加 `hobby` 时按整列点求切线，张力和端点卷曲度均为 1，闭合时写 `close`。
+恰有三个点时可改用 `via=arc`、`via=circle` 或 `via=bezier`。前两种要求三点不共线，分别画经过中间点的圆弧和完整的外接圆。
+第三种画一段三次 Bézier 曲线，中间点的参数等于第一段弦长占两段弦长之和的比例。
+`via=` 不与 `close` 合用。以上构造按坐标本身定位，不接受 `startborder=` 或 `endborder=`。
+
+`paths merge { … }` 按书写顺序拼接开放子路径，端点间有空隙时补一段直线。已有闭合子路径时报错。
+省略 `merge` 时各子路径仍单独起笔。
+
+#### 正多边形与路径变换
+
+`paths sides=6 r=12 at=(20,20) {}` 在指定中心画正六边形。中心默认为原点，边数取 3 到 1000000 的整数，半径为正。
+加 `inner=` 后，外顶点之间插入内顶点，内半径须大于零且小于外半径。`angle=` 指定第一个外顶点的角度，默认从横轴正向开始，逆时针排点。写了 `sides=` 时花括号留空，不能加 `merge`。
+
+`paths affine=(a,b,c,d,e,f)` 将局部坐标 (x,y) 映射到 (ax+cy+e,bx+dy+f)。端点和控制点一起变换，描边宽度保持原值。
+也可改用 `viewport=(x0,y0,x1,y1,u0,v0,u1,v1)`，将前四个数指定的数据矩形映射到后四个数指定的目标矩形。
+每个矩形按左下角、右上角给出，宽高均须为正。映射本身不裁切，外层组变换在映射后生效。要引用变换后的区域，把 `name=` 写在 `paths` 上。
+
+#### 坐标平面与路径锚点
+
+`paths plane=xy view=(30,40,50) offset=5 { … }` 把局部路径放到三维平面上，再按 `project` 的角度约定正交投影。
+设局部坐标为 (u,v)，偏移量为 h。三个平面 `xy`、`xz`、`zy` 分别对应 (u,v,h)、(u,h,v)、(h,v,−u)。
+最后一种沿用 CeTZ 绕纵轴旋转 90 度的方向。`view` 默认三个角均为零，`offset` 默认为零，两者都要求写出 `plane`。
+先应用 `viewport` 或 `affine`，再投影，最后应用外层组变换。侧对观察者的面可投影为一条直线。
+各路径按绘制顺序叠放。透视和面遮挡处理见 `project`。
+
+`paths anchors={A=(0,0) B=(1,1)} { … }` 将两个局部点按路径的变换映射到页面，可独立于 `plane` 使用。
+在该语句之后用 `(A)` 或 `(B)` 放置文字或连线。锚点共用图中的点名，不能重名或使用 `ink`，本身不占画框。
+见[坐标平面示例](https://github.com/wang-q/helixlang/blob/main/docs/topics/projection.md#在坐标平面上画路径)。
+
 ### 2.4 作用域与命名
+
+`group opacity=0.5 { … }` 先合成组内图元，再对整体应用一次不透明度。取值为 0 到 1，允许嵌套。
+SVG 和 PDF 保留矢量图元，PNG 每层透明组额外使用一幅透明画布。测量范围与不透明度无关。
+
+
+`group floating { … }` 保留绘制顺序和组内名称。组结束后，后续的 `ink`、外层组和整图计算自动边界时跳过这一组。
+组自身的 `name=` 仍按组内内容定位。带 `clip=` 的组按整个裁切窗口计量，要排除窗口应把 `floating` 写在裁切组上。
+全图都排除时默认画框退化为原点，导出前用 `bbox` 指定纸张。超出纸张的部分可能被查看器裁掉。
+该键只影响编译期测量。Rust 调用方重新对全部图元调用 `bounds_of` 时会量到浮动组的内容。
+
 
 - `point` 定义的名字**全局可见**，写在哪里都一样；坐标在收集阶段解析，所以
   `group` 的变换已经算进去了。层层引用也可以向后写（`point (b) name=a;` 写在 `point (c) name=b;`
@@ -1213,7 +1254,7 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
   - `wedge` 仍不收名字：扇形是“一块地”而不是“一条路”，方位说不清它包住哪块。
 - **组也可以有名字。** `group name=panel { … }` 把组里画出来的东西围成一个盒子，之后
   `(panel.方位)` 与 `(panel)` 取的就是这个盒子的十五个锚点，与 `rect` 的框同一张表、同一套
-  读法。组自己不出图元：组不占图层，画出来的图里找不到它，多出来的只有名字表里的那一行。
+  读法。普通命名组只在名字表中登记包围框。带 `opacity=` 的组在 IR 中保留为 `Item::Opacity`。
   - 盒子是**纸面上的**矩形：横、纵两条边各贴住组里所有墨的极值。转过 `rotate=` 的组不带着
     盒子转，所以 `panel.north` 是纸上的上边。TikZ 的 `local bounding box` 取的是画布坐标
     （`pgfmoduleshapes.code.tex:1147`），做出来的节点也带单位变换。
@@ -1915,7 +1956,7 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 - 整页的淡出（罩住整张图的那一层 `fading`）：`fading=` 只罩一句（§2.3），页面这一层没有图要。
   渐变的其余形状
   （`color wheel`、bilinear 那几支、`inner color=` / `outer color=` 那一套内外两层色的键）、
-  透明度组、滤镜、直接写入的 SVG `<use>` 标签、图案库其余十五种瓦片也都没有（`pattern=` 只收五块，§2.3「图案」；
+  滤镜、直接写入的 SVG `<use>` 标签、图案库其余十五种瓦片也都没有（`pattern=` 只收五块，§2.3「图案」；
   影子里那条淡出是径向的，但它是影子自己的填法，与 `shading=radial` 是两条路）。
 - 一条路径画两遍：`preaction` / `postaction` 不收，同一条路径要第二种样式时写两条语句，角与
   尺寸相同，谁写在前面谁在下面。TikZ 那条"一个矩形加一个圆"的路径是 `paths`（§2.2），回头
@@ -2488,6 +2529,10 @@ each $x, $t in ($x1, "-1"), ($xm, "-\frac{1}{2}"), ($x2, "1") {
 `each` 可以写在 `group { … }` 里，每份副本都随组变换。循环不能嵌套。
 
 ### 2.11 图层
+
+顶层 `group depth=-1 { … }` 控制同一层内的绘制顺序。深度小的先画，默认深度为零，相同深度按原顺序绘制。
+坐标引用、`ink` 与画框按源码顺序计算。嵌套组和整页裁切开始后的组不能写 `depth=`。
+
 
 `layer n;` 把此后的图元归到第 n 层，n 从 0 起、一个一个加：
 
@@ -3130,7 +3175,8 @@ tree.hxs:16:1   Formula typesetting failed: `\Huge` is not allowed in a formula;
 
 ```text
 hxs figures/tree.hxs                  # 就地写 figures/tree.svg
-hxs figures/tree.hxs -o out/tree.html -H
+hxs figures/tree.hxs -o out/tree.html
+hxs figures/tree.hxs -o out/tree.png --scale 2
 hxs figures/tree.hxs -o out/tree.pdf  # 直接写 PDF，字可选中
 hxs figures/tree.hxs --svg-embed      # 嵌入字体，保留可选中的文字
 hxs figures/tree.hxs --svg-outline    # 文字转路径，查看时无需安装字体
@@ -3154,8 +3200,9 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   中文正体与粗体都进 PDF。`face=serif` 仍是内置的 ASCII 衬线面。内置面也是 `compile` /
   `compile_with` 的默认：不交字体的库调用方量到的就是它。
 
-- `-o` 的路径带 `.svg` / `.html` / `.pdf` 扩展名就当文件，否则当目录——`hxs *.hxs -o out` 因此
+- `-o` 的路径带 `.svg` / `.html` / `.pdf` / `.png` 扩展名时按扩展名选择文件格式，否则当目录——`hxs *.hxs -o out` 因此
   不必再要一个"这是目录"的开关。
+- 目录输出默认生成 SVG，可用 `-H`、`--pdf` 或 `--png` 指定格式。PNG 的 `--scale` 取正整数，默认 2。单文件可直接写 `-o tree.png` 或 `-o tree.html`。
 - 批量输入时若指定 `-o`，它要给目录；若多个输入会落到同一输出路径，命令在写出前报错，避免
   后一张覆盖前一张。冲突检查会跟随已有目录或文件符号链接，并解析符号链接后的 `..`；失效链接的
   目标也参与比较。
@@ -3174,11 +3221,11 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 - `--html` 的页面底色取自调色板的 `bg`，不写死十六进制——换调色板时预览跟着换。
 - `--pdf-alt` 接受非空替代文字，把整页标为一个 Figure。Rust 用 `pdf::to_pdf_with_alt`。此选项不保证 PDF/UA 合规。
 - `--svg-subset` 按实际字重嵌入用到的 TrueType 字形并保留字符映射。Rust 用 `svg::to_svg_with_subsets` 或 `svg::to_html_with_subsets`。缺字、禁止裁剪或非 TrueType 轮廓时报错。复杂文字整形与可变轴不保留。
-- `--svg-embed`、`--svg-subset` 与 `--svg-outline` 互斥。三者都适用于 SVG 与 `-H`，也可配合 `--stdout`。不能与 `--pdf` 或 PDF 输出路径合用。
+- `--svg-embed`、`--svg-subset` 与 `--svg-outline` 互斥。三者都适用于 SVG 与 `-H`，也可配合 `--stdout`。不能与 PDF 或 PNG 输出合用。
 - `--pdf` 与 `-o *.pdf` 是同一个出口：页面就是图的包围盒，字体嵌在文件里，字能选中。
   最终输出文件在 `-H` 时以 `.html` 结尾，在 `--pdf` 时以 `.pdf` 结尾；`-o` 带已知扩展名时是文件，
   否则是目录，命令会在目录下用输入文件名与所选格式拼出输出名。指定的输出文件若与所选格式不符则报错。
-  默认 SVG 不能写入 `.html` 文件，
+  例如 `sample.v1.hxs` 配合 `--png -o out` 得到 `out/sample.v1.png`。
   `-H -o *.pdf` 是格式冲突，会在写出前报错。
 - PDF 输出可用 `--pdf-title`、`--pdf-author`、`--pdf-subject` 分别指定标题、作者和主题。
   例如 `hxs figures/tree.hxs --pdf --pdf-title "四叶树" --pdf-author "李明"` 只写标题和作者。

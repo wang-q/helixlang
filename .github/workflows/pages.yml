@@ -28,7 +28,6 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: python3 docs/gallery/tools/gallery.py --check
       - run: python3 skills/helixlang/maintain/extract.py --check
       - run: python3 tools/package_wasm.py
       - uses: actions/upload-pages-artifact@v3

@@ -5,7 +5,7 @@
 | 视图 | 内容 |
 | --- | --- |
 | 在线编译 | 左边写 `.hxs`，右边出图；编译器是 wasm，代码不出本机 |
-| 画廊 | `docs/topics/` 里 174 组「代码 + 图」的对照 |
+| 画廊 | `docs/topics/` 里的「代码 + 图」的对照 |
 | 横评 | 5 类图形 × 直接 SVG / TikZ / helixlang 三方对照 |
 | 代码量 | 4 个案例 × SVG / helixlang，比源码行数与字符数；案例一的两份源码直接并排铺开 |
 
@@ -29,21 +29,21 @@ $ python -m http.server 8000 --directory target/wasm-dist/pages
 
 ## 重新生成数据（从仓库根目录运行）
 
-图不是重新画的，是从 Markdown 里抽出来的——`docs/topics/*.md` 仍是唯一真相：
+打包时自动从站点副本的 `topics/` 提取代码与图。本地直接打开源码目录的 `index.html` 前，可单独生成画廊数据。
 
 ```console
 $ python docs/gallery/tools/gallery.py --src docs/topics
 $ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验，不写文件
 ```
 
-`--check` 在代码块数与图数不相等时返回非零退出码，可以挂 CI。改了 `docs/topics/` 之后要重跑，
-否则画廊里的图和文档会对不上。
+`--check` 逐字节核对本地生成文件与专题内容。生成和核对都会检查图标记及代码块数量。
+`docs/gallery/data.js` 只供本地预览，无需提交。
 
 ## 站点怎么来的
 
 在仓库 Settings → Pages → Build and deployment 中将 Source 设为 GitHub Actions。
 `.github/workflows/pages.yml` 在 `main` 更新时打包并部署 `target/wasm-dist/pages/`。
-目录保留 `docs/` 的结构，另有构建出的 `gallery/hxswasm.wasm`。拉取请求只验证打包。
+目录保留 `docs/` 的结构，另有构建出的 `gallery/data.js` 和 `gallery/hxswasm.wasm`。拉取请求只验证打包。
 切换发布源后可在 Actions 手动运行主分支的 Gallery and skill 工作流。
 
 站点地址：`https://<owner>.github.io/helixlang/gallery/`。
@@ -143,8 +143,8 @@ wasm 编译在 Web Worker 里执行，页面线程可以继续编辑和导航；
 - 卡片上的「编辑器」把那张图的代码带进在线编译：`#play/<fig id>`。反过来，编辑器里的
   「来自 …」是一个链接，跳回 `#gallery/<slug>/<fig id>`。
 
-画廊的 174 组中，173 组由 `tests/topics.rs` 和 `verify_golden.mjs` 分别用原生编译器和 wasm
-逐字节核对 SVG。另一组是 `docs/topics/README.md` 里的结构示例，只检查能否编译。
+专题图由 `tests/topics.rs` 和 `verify_golden.mjs` 分别用原生编译器和 wasm
+逐字节核对 SVG。其中 `docs/topics/README.md` 里的结构示例只检查能否编译。
 
 构建与分发步骤见[维护说明](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md)。
 

@@ -54,9 +54,7 @@ point (60, 60) name=p dot;
 ```console
 $ HXS_FILL=1 cargo test --test topics -- --nocapture
 $ cargo test --test topics
-$ python3 docs/gallery/tools/gallery.py
-$ python3 docs/gallery/tools/gallery.py --check
 ```
 
 第一条命令只写回发生变化的 SVG。第二条命令重新编译每个示例，逐字节核对页面里的 SVG。
-最后两条命令生成并检查画廊数据。只改说明文字时可跳过第一条命令。
+画廊数据在打包时自动生成。只改说明文字时可跳过第一条命令。

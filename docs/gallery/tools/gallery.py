@@ -67,9 +67,11 @@ def build(src):
         text = md.read_text(encoding="utf-8")
         codes = FENCE.findall(text)
         figs = FIG.findall(text)
-        if len(codes) != len(figs):
+        if len(codes) != len(figs) or not (
+            text.count("<!-- fig ") == len(figs) == text.count("<!-- /fig -->")
+        ):
             problems.append(
-                f"{md.name}: {len(codes)} hxs blocks vs {len(figs)} figures"
+                f"{md.name}: check figure markers, {len(codes)} hxs blocks vs {len(figs)} figures"
             )
             continue
         page_data = None
@@ -113,7 +115,7 @@ def data_js(pages, total):
 
 
 def write_js(pages, total, out):
-    Path(out).write_text(data_js(pages, total), encoding="utf-8", newline="\n")
+    Path(out).write_bytes(data_js(pages, total).encode("utf-8"))
 
 
 def main():
@@ -141,8 +143,9 @@ def main():
             print(f"错：{p}", file=sys.stderr)
         return 1
 
-    if total != 177:
-        print(f"注意：抽到 {total} 组，预期 177 组", file=sys.stderr)
+    if not total:
+        print("No gallery examples found", file=sys.stderr)
+        return 1
 
     if args.check:
         target = Path(args.out)

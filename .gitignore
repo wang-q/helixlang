@@ -69,3 +69,4 @@ __pycache__/
 # Local copies of release binaries
 /docs/gallery/hxswasm.wasm
 /skills/helixlang/bin/hxswasm.wasm
+/docs/gallery/data.js

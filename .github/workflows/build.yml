@@ -108,11 +108,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # `docs/gallery/data.js` is generated from `docs/topics/*.md`. This job
-      # compares the two, so a topic that gains a figure without its data.js
-      # rebuilt fails here instead of leaving the gallery a figure behind.
-      - name: Check the gallery data
-        run: python3 docs/gallery/tools/gallery.py --check
+      - name: Build gallery data from topic examples
+        run: python3 docs/gallery/tools/gallery.py --out "${{ runner.temp }}/data.js"
         env:
           PYTHONIOENCODING: utf-8
 
