@@ -154,24 +154,13 @@ Use `-s` to write one result to stdout; it cannot be combined with `-o`, and acc
 
 ## Learn the language
 
-The documentation under `docs/` is written in Chinese.
+The guides and reference pages are in Chinese.
 
-- **[Tutorials](docs/tutorials)** walk four of the TikZ manual's five tutorials
-  in the manual's order; chapter 3 gets two entries, one per proposition. Each
-  entry is three files with one stem: a `.md` that explains, the `.hxs` it talks
-  about, and a `.png` preview. The fifth, a mind map with a calendar and a
-  gradient background, is judged not worth drawing.
-  [`docs/tutorials/README.md`](docs/tutorials/README.md) is the index: the status
-  of each, the abilities it asked for, and the reason the fifth is not drawn.
-- **[Topics](docs/topics)** cover the chapters of the manual that are reference
-  rather than narrative: coordinates, paths, arrows, nodes. One page per subject;
-  each example is a few lines of code and the picture they draw, with a grid
-  behind it to be counted. The picture is written into the page from the code
-  above it, and `tests/topics.rs` fails when the two drift apart.
-  `tools/preview.py` lays a page's figures out side by side.
-- **[`docs/HELIXLANG.md`](docs/HELIXLANG.md)** is the grammar and the rules.
-- **[`docs/DESIGN.md`](docs/DESIGN.md)** holds the decisions behind them: why a
-  rule is what it is, and what TikZ does instead.
+- Start with the [unit circle](docs/tutorials/01-a-unit-circle.md). Each [tutorial](docs/tutorials/README.md) pairs a complete `.hxs` file with a PNG preview.
+- Browse [short examples](docs/topics/README.md) to see how a coordinate, style, or data column changes the drawing.
+- Look up [statements](docs/HELIXLANG.md#22-语句) and [keys](docs/HELIXLANG.md#23-键) in the language reference.
+- For use in other projects, see [integration examples](docs/INTEGRATIONS.md) and [compatibility notes](docs/COMPATIBILITY.md).
+- Read the [design notes](docs/DESIGN.md) for implementation details and comparisons with TikZ and CeTZ.
 
 ## Drawing with an agent
 

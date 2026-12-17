@@ -122,16 +122,13 @@ $ hxs figures/tree.hxs --font face.ttf # 用另一种字体量字宽
 $ hxs --help
 ```
 
-`figures/` 里的例子是看每种能力最短的路。
-
 ## 学这门语言
 
-- **[教程](docs/tutorials)** 按 TikZ 手册的顺序画了五篇 tutorial 里的四篇；第 3 章有两个命题，各占一项。每一项是同名的三个文件：讲解的 `.md`、它讲的 `.hxs`、一张 `.png` 预览。第五篇是带日历和渐变背景的思维导图，判过不画。[`docs/tutorials/README.md`](docs/tutorials/README.md) 是索引：每篇的状态、它要求的能力，以及第五篇不画的理由。
-- **[专题](docs/topics)** 对应手册里属于参考而非叙述的几章：坐标、路径、箭头、节点。一个主题一页；每个例子是几行代码和它画出的图，图背后有网格，用来核对位置。图由上面的代码写进页面，两者对不上时 `tests/topics.rs` 报错。`tools/preview.py` 把一页的图并排摆出来。
-- **[`docs/HELIXLANG.md`](docs/HELIXLANG.md)** 是语法与规则。
-- **[`docs/DESIGN.md`](docs/DESIGN.md)** 记录规则背后的决定：一条规则为什么这样定，TikZ 是怎么做的。
-
-教程以 TikZ 手册为对照写成。没学过 TikZ 的读者可以只看 `.hxs` 与 `.png`，跳过各篇末尾「和 TikZ 的关系」一节。
+- 从[单位圆](docs/tutorials/01-a-unit-circle.md)开始画一张完整的图。每篇[教程](docs/tutorials/README.md)都附有 `.hxs` 源文件和 PNG 预览。
+- 在[专题示例](docs/topics/README.md)中对照代码和图形，查看坐标、样式或数据列如何影响画面。
+- 查写法和默认值，见语言规范的[语句](docs/HELIXLANG.md#22-语句)和[键表](docs/HELIXLANG.md#23-键)。
+- 在其他项目中使用 HelixLang，见[接入示例](docs/INTEGRATIONS.md)和[兼容性说明](docs/COMPATIBILITY.md)。
+- 查实现位置以及与 TikZ、CeTZ 的差异，见[设计依据](docs/DESIGN.md)。
 
 ## 让 AI 助手作图
 
