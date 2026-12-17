@@ -5,7 +5,7 @@
 
 mod diagnostic;
 mod grammar;
-mod project;
+pub(crate) mod project;
 mod spacing;
 mod svg_path;
 #[cfg(test)]

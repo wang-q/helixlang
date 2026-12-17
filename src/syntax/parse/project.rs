@@ -2,7 +2,7 @@
 use crate::ast::{Coord, Key, Leg, Stmt, Value};
 type Point = [f64; 3];
 
-fn triple(k: &Key) -> Result<Point, String> {
+pub(crate) fn triple(k: &Key) -> Result<Point, String> {
     if let Some(Value::List(v)) = &k.value
         && v.len() == 3
         && v.iter().all(|x| x.is_finite())
@@ -13,7 +13,7 @@ fn triple(k: &Key) -> Result<Point, String> {
 }
 
 // Rx Ry Rz, as in CeTZ's ortho-matrix. The homogeneous row is constant.
-fn rotation(view: Point) -> impl Fn(Point) -> Point {
+pub(crate) fn rotation(view: Point) -> impl Fn(Point) -> Point {
     let [(a, b), (c, d), (e, f)] = view.map(|v| v.to_radians().sin_cos());
     move |[x, y, z]| {
         let (x, y) = (f * x - e * y, e * x + f * y);

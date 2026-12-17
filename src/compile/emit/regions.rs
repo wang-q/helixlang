@@ -73,8 +73,21 @@ impl Compiler<'_> {
         let mut keys = self.keys(keys.clone());
         let merge = word == "paths" && keys.flag("merge", &mut self.diags);
         let mut mapping = None;
+        let mut plane = None;
+        let mut anchors = None;
         if word == "paths" {
             let fail = |msg: String| Diag { line, col: 1, msg };
+            anchors = keys.take("anchors");
+            if let Some(k) = keys.take("plane") {
+                let offset = keys.num("offset", &mut self.diags).unwrap_or(0.);
+                match plane_matrix(k, keys.take("view"), offset) {
+                    Ok(m) => plane = Some(m),
+                    Err(msg) => {
+                        self.diags.push(fail(msg));
+                        return;
+                    }
+                }
+            }
             if let Some(n) = keys.num("sides", &mut self.diags) {
                 let center = keys
                     .coord("at", &mut self.diags)
@@ -195,14 +208,58 @@ impl Compiler<'_> {
                 }
             }
         }
-        if let Some(m) = mapping {
+        let apply = |mut v: P| {
+            for m in [mapping, plane].into_iter().flatten() {
+                v = P::new(
+                    m[0] * v.x + m[2] * v.y + m[4],
+                    m[1] * v.x + m[3] * v.y + m[5],
+                );
+            }
+            xf.apply(v)
+        };
+        if let Some(k) = anchors {
+            let Some(Value::Keys(entries)) = k.value else {
+                self.diags.push(Diag {
+                    line,
+                    col: k.col,
+                    msg: "Expected anchors={name=(x,y) ...}".into(),
+                });
+                return;
+            };
+            for entry in entries {
+                let fail = |msg: String| Diag {
+                    line: entry.line,
+                    col: entry.col,
+                    msg,
+                };
+                let point = match entry.value {
+                    Some(Value::Coord(c)) => self.local_point(&c, xf, line),
+                    Some(Value::Pair(x, y)) => P::new(x, y),
+                    _ => {
+                        self.diags
+                            .push(fail("Expected an anchor coordinate".into()));
+                        continue;
+                    }
+                };
+                let q = apply(point);
+                if !q.is_finite()
+                    || entry.name == "ink"
+                    || self.names.contains_key(&entry.name)
+                    || self.declared.contains_key(&entry.name)
+                {
+                    self.diags.push(fail(format!(
+                        "Invalid or duplicate anchor `{}`",
+                        entry.name
+                    )));
+                    continue;
+                }
+                self.names.insert(entry.name, crate::Place::Point(q));
+            }
+        }
+        if mapping.is_some() || plane.is_some() {
             for p in &mut subpaths {
                 let map = |q: &mut P| {
-                    let v = if body.is_empty() { *q } else { xf.unapply(*q) };
-                    *q = xf.apply(P::new(
-                        m[0] * v.x + m[2] * v.y + m[4],
-                        m[1] * v.x + m[3] * v.y + m[5],
-                    ));
+                    *q = apply(if body.is_empty() { *q } else { xf.unapply(*q) })
                 };
                 map(&mut p.start);
                 for seg in &mut p.segs {
@@ -264,4 +321,28 @@ fn path_matrix(k: crate::ast::Key) -> Result<[f32; 6], String> {
             Err("Expected six affine coefficients or eight viewport coordinates".into())
         }
     }
+}
+
+/// Project the local basis using the same rotation as project.
+/// CeTZ on-zy rotates around Y by +90 degrees, so local X points towards -Z.
+fn plane_matrix(
+    key: crate::ast::Key,
+    view: Option<crate::ast::Key>,
+    offset: f32,
+) -> Result<[f32; 6], String> {
+    use crate::parse::project::{rotation, triple};
+    let rotate = rotation(view.as_ref().map(triple).transpose()?.unwrap_or([0.; 3]));
+    let axis = match key.value {
+        Some(Value::Ident(s)) => s,
+        _ => String::new(),
+    };
+    let (x, y, z) = ([1., 0., 0.], [0., 1., 0.], [0., 0., 1.]);
+    let (u, v, n) = match axis.as_str() {
+        "xy" => (x, y, z),
+        "xz" => (x, z, y),
+        "zy" => ([0., 0., -1.], y, x),
+        _ => return Err("Expected plane=xy, xz or zy".into()),
+    };
+    let (u, v, o) = (rotate(u), rotate(v), rotate(n.map(|a| a * offset as f64)));
+    Ok([u[0], u[1], v[0], v[1], o[0], o[1]].map(|a| a as f32))
 }
