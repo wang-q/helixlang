@@ -55,7 +55,8 @@ impl Outlines {
         else {
             unreachable!()
         };
-        let file = face.svg_font(font, *cut)?;
+        let file = face.outline_font(font, *cut)?;
+        let metrics = face.svg_font(font, *cut)?;
         let upm = f32::from(file.units_per_em());
         let scale = size / upm;
         let count = text.chars().count();
@@ -96,7 +97,7 @@ impl Outlines {
                 if *face == Face::Mono {
                     face.advance(font, ch)
                 } else {
-                    f32::from(file.glyph_hor_advance(glyph).ok_or_else(|| {
+                    f32::from(metrics.glyph_hor_advance(glyph).ok_or_else(|| {
                         format!("SVG writer: missing advance for `{ch}`")
                     })?) / upm
                 };

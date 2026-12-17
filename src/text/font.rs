@@ -613,6 +613,23 @@ impl Face {
             .map_err(|_| format!("SVG writer: cannot read {self:?} {cut:?} font"))
     }
 
+    pub(crate) fn outline_font(
+        self,
+        font: &Font,
+        cut: Cut,
+    ) -> Result<TtfFace<'_>, String> {
+        let mut face = self.svg_font(font, cut)?;
+        // The bundled Noto faces start at 100 and 200. Match CSS normal.
+        if cut == Cut::Plain
+            && self.file(font, cut).is_some_and(Font::is_builtin)
+            && face.is_variable()
+        {
+            face.set_variation(ttf_parser::Tag::from_bytes(b"wght"), 400.)
+                .ok_or("SVG writer: cannot select regular font weight")?;
+        }
+        Ok(face)
+    }
+
     /// How wide `text` is at `size` in this cut, in logical pixels.
     pub fn width(self, font: &Font, cut: Cut, text: &str, size: f32) -> f32 {
         match self.file(font, cut) {
@@ -669,5 +686,21 @@ impl Face {
             Face::Mono => Self::MONO_DESCENT,
             Face::Serif => Font::builtin_serif().descent(),
         }
+    }
+}
+
+#[test]
+fn regular_outline_uses_the_css_normal_weight() {
+    for face in [Face::Ui, Face::Serif] {
+        let font = Font::builtin();
+        let mut expected = TtfFace::parse(face.svg_bytes(font, Cut::Plain), 0).unwrap();
+        expected
+            .set_variation(ttf_parser::Tag::from_bytes(b"wght"), 400.)
+            .unwrap();
+        let actual = face.outline_font(font, Cut::Plain).unwrap();
+        assert_eq!(
+            actual.variation_coordinates(),
+            expected.variation_coordinates()
+        );
     }
 }

@@ -159,8 +159,11 @@ impl Canvas<'_> {
                     rotate,
                     text_length,
                 } => {
-                    let file = face
+                    let metrics = face
                         .svg_font(font, *cut)
+                        .map_err(|e| e.replace("SVG writer", "PNG writer"))?;
+                    let file = face
+                        .outline_font(font, *cut)
                         .map_err(|e| e.replace("SVG writer", "PNG writer"))?;
                     let natural = face.width(font, *cut, text, *size);
                     let n = text.chars().count();
@@ -186,7 +189,8 @@ impl Canvas<'_> {
                             face.advance(font, ch)
                         } else {
                             f32::from(
-                                file.glyph_hor_advance(id)
+                                metrics
+                                    .glyph_hor_advance(id)
                                     .ok_or("PNG writer: missing advance")?,
                             ) / f32::from(file.units_per_em())
                         };

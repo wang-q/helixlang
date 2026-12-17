@@ -149,15 +149,19 @@ fn outline_golden() {
 #[test]
 fn single_glyph_uses_the_supplied_face_and_ignores_spacing() {
     let font = helixlang::Font::from_bytes(include_bytes!(
-        "../assets/fonts/NotoSerifSC-ascii.ttf"
+        "../assets/fonts/NotoSerifSC-ascii-bold.ttf"
     ))
     .unwrap();
     let source = r#"bbox (0,0) (100,100); text (50,50) "W" anchor=base;"#;
     let mut fig =
         helixlang::compile_with_font(source, &helixlang::Vars::new(), &font).unwrap();
     let custom = svg::to_svg_with_options(&fig, OUTLINE).unwrap();
-    let serif =
-        compile(&source.replace("anchor=base", "anchor=base face=serif")).unwrap();
+    let serif = compile(
+        &source
+            .replace("W", "[W]{cut=bold}")
+            .replace("anchor=base", "anchor=base face=serif"),
+    )
+    .unwrap();
     assert_eq!(custom, svg::to_svg_with_options(&serif, OUTLINE).unwrap());
     let Item::Text { text_length, .. } = &mut fig.items[0] else {
         panic!()
