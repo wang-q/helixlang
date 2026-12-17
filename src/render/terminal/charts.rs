@@ -33,14 +33,7 @@ pub fn binned_chart(
     })
 }
 
-/// A named set of observations or samples of a caller-computed fit.
-pub struct Series<'a> {
-    pub label: &'a str,
-    pub points: &'a [(f64, f64)],
-    pub marker: char,
-    pub connect: bool,
-}
-
+pub use crate::chart::Series;
 /// Render layers in order with a separate legend and horizontal / vertical titles.
 pub fn series_chart(
     series: &[Series<'_>],
@@ -49,19 +42,21 @@ pub fn series_chart(
     titles: [&str; 2],
     opt: &Options,
 ) -> Result<String, String> {
+    let spec = crate::chart::Chart {
+        series,
+        x,
+        y,
+        titles,
+    };
+    spec.validate()?;
     let (cols, _) = dimensions(opt)?;
-    if series.is_empty() {
-        return Err("Expected at least one series".into());
-    }
     let valid =
         |s: &str| !s.chars().any(char::is_control) && (!opt.ascii || s.is_ascii());
     let mut legend = String::new();
     let mut width = 0;
-    for (i, s) in series.iter().enumerate() {
+    for (i, (slot, s)) in spec.layers().enumerate() {
         if !valid(s.label)
-            || s.label.trim().is_empty()
             || s.marker.width() != Some(1)
-            || s.marker.is_whitespace()
             || (opt.ascii && !s.marker.is_ascii())
         {
             return Err("Invalid series marker or label".into());
@@ -72,9 +67,9 @@ pub fn series_chart(
         }
         width += 2 + s.label.width();
         if opt.color {
-            write!(legend, "\x1b[{}m", 31 + i % 6).unwrap();
+            write!(legend, "\x1b[{}m", 31 + slot).unwrap();
         }
-        write!(legend, "{} {}", s.marker, s.label).unwrap();
+        legend.push_str(&s.legend());
         if opt.color {
             legend.push_str("\x1b[0m");
         }
@@ -89,12 +84,12 @@ pub fn series_chart(
     let body = chart(x, y, &inner, false, None, |grid| {
         let (w, h) = dimensions(grid)?;
         let mut cells = vec![(' ', 0); w * h];
-        for (i, s) in series.iter().enumerate() {
+        for (slot, s) in spec.layers() {
             let mut g = Grid::new(grid, x, y);
             g.trace(s.points.iter().copied(), s.connect, Some(s.marker))?;
             for (dst, c) in cells.iter_mut().zip(g.cells) {
                 if c != ' ' {
-                    *dst = (c, 31 + i % 6);
+                    *dst = (c, 31 + slot);
                 }
             }
         }

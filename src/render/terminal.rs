@@ -288,7 +288,7 @@ pub fn density(
 }
 
 fn bin(v: f64, limits: [f64; 2], n: usize) -> usize {
-    ((crate::data::fraction(v, limits) * n as f64) as usize).min(n - 1)
+    ((crate::chart::fraction(v, limits) * n as f64) as usize).min(n - 1)
 }
 
 fn density_grid(
@@ -347,41 +347,19 @@ fn paint_counts(counts: &[u64], cols: usize, peak: u64, opt: &Options) -> String
     out
 }
 
-// Retain the requested endpoints. Choose internal breaks from tva's
-// 1/2/5 sequence without expanding the viewport.
-fn ticks([lo, hi]: [f64; 2], n: usize) -> Vec<(usize, String)> {
-    let span = hi - lo;
-    let format = |v: f64| {
-        let plain = v.to_string();
-        let exp = format!("{v:e}");
-        if plain.len() > 8 && exp.len() < plain.len() {
-            exp
-        } else {
-            plain
-        }
-    };
-    let mut result = vec![(0, format(lo))];
-    let raw = span / 4.;
-    let unit = 10f64.powf(raw.log10().floor());
-    let step = [1., 2., 5., 10.]
-        .into_iter()
-        .map(|k| k * unit)
-        .find(|&v| v >= raw && v > 0.);
-    if let Some(step) = step {
-        for i in 0..5 {
-            let v = ((lo / step).ceil() + f64::from(i)) * step;
-            if v > lo && v < hi {
-                let pos = bin(v, [lo, hi], n);
-                if pos > result.last().unwrap().0 && pos < n - 1 {
-                    let label = format(v);
-                    if label.len() <= 10 {
-                        result.push((pos, label));
-                    }
-                }
-            }
+fn ticks(range: [f64; 2], n: usize) -> Vec<(usize, String)> {
+    let mut result = Vec::new();
+    for (v, label) in crate::chart::ticks(range) {
+        let pos = bin(v, range, n);
+        if v == range[0]
+            || v == range[1]
+            || (pos < n - 1
+                && label.len() <= 10
+                && result.last().is_some_and(|(last, _)| pos > *last))
+        {
+            result.push((pos, label));
         }
     }
-    result.push((n - 1, format(hi)));
     result
 }
 

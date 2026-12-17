@@ -1,6 +1,6 @@
 # Rust 绘图库接口核对
 
-独立绘图库负责数据映射、分组、统计和图例。HelixLang 接收已经定位的图元。
+调用方负责选列、分组和统计。HelixLang 可接收已经定位的图元，也可按数值范围绘制多系列点线图。
 下表是当前调用建议，未承诺跨版本兼容。升级时用两个例子核对输出。
 
 | 调用场景 | 建议入口 | 边界 |
@@ -90,3 +90,26 @@ necom（`af229fe`）的 `phylo/parser.rs` 先构造递归中间树，再写入�
 | 梳状 | 超出嵌套限制 | 1.37 ms / 5556 |
 
 以 necom 的 NodeId 直接绘制前两组，分别有 39997 和 20001 个图元，逐项对照 HelixLang 从同一字符串生成的图元，调试输出一致。仓库内用 `cargo test --test tree indexed_tree_matches_newick` 核对三种布局与错误输入，无需安装 necom。
+
+## 多系列点线图
+
+`chart::Chart` 借用数据和标签。横纵坐标范围须有限且递增，点须在范围内。图例按系列输入顺序排列，每项由标记和名称组成，六种颜色循环使用。连线依次经过输入点。
+
+```rust
+use helixlang::chart::{Chart, Series};
+
+let data = [(0., 1.), (1., 3.), (2., 2.)];
+let chart = Chart {
+    series: &[Series { label: "samples", points: &data, marker: 'o', connect: true }],
+    x: [0., 2.],
+    y: [0., 4.],
+    titles: ["time", "value"],
+};
+let figure = chart.figure(320., 180.).unwrap();
+let svg = helixlang::svg::to_svg(&figure);
+let preview = chart.terminal(&Default::default()).unwrap();
+```
+
+宽和高以逻辑像素计，只包含绘图区。刻度标签、标题和图例会扩大成图边界。同一份 Figure 可交给 PDF 和 PNG 写出端。终端直接读取点列，标记须占一列。终端和 PNG 入口需要默认启用的 `png` 特性。
+
+两种布局都保留范围端点，内部刻度沿用 HXS 的 1、2、5 步长选择规则。标签按字体宽度或终端列宽分别避让。HXS 仍可单独指定步长和次刻度。跨后端核对见 `tests/chart_api.rs`。

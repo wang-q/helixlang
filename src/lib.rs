@@ -6,6 +6,7 @@
 //!
 //! Command line: `hxs`. Spec: `docs/HELIXLANG.md`.
 
+pub mod chart;
 mod compile;
 mod data;
 mod geometry;
