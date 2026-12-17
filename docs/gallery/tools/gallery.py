@@ -141,8 +141,8 @@ def main():
             print(f"错：{p}", file=sys.stderr)
         return 1
 
-    if total != 147:
-        print(f"注意：抽到 {total} 组，预期 147 组", file=sys.stderr)
+    if total != 148:
+        print(f"注意：抽到 {total} 组，预期 148 组", file=sys.stderr)
 
     if args.check:
         target = Path(args.out)

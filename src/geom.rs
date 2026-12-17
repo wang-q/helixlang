@@ -585,6 +585,91 @@ pub fn normal(hit: &Hit) -> (f32, f32) {
     (-hit.tangent.1, hit.tangent.0)
 }
 
+/// One cycle is a positive and a negative half-wave. A length fixes its
+/// pitch, while a count fits the specified number of cycles to the interval.
+pub(crate) enum Pitch {
+    Count(usize),
+    Length(f32),
+}
+
+pub(crate) struct Pattern {
+    pub wave: bool,
+    pub amplitudes: Vec<f32>,
+    pub pitch: Pitch,
+    pub start: f32,
+    pub stop: f32,
+    pub connect: bool,
+}
+
+impl Pattern {
+    /// Walk the original path once, including its implicit closing edge.
+    pub(crate) fn sample(&self, path: &Path) -> Result<(Vec<P>, bool), &'static str> {
+        let mut sampler = ForwardPathSampler::new(path);
+        let total = sampler.total;
+        if !total.is_finite() || total <= 0.0 {
+            return Err("the path must have a positive finite length");
+        }
+        let (cycles, stop) = match self.pitch {
+            Pitch::Count(n) => (n, self.stop),
+            Pitch::Length(len) => {
+                // Allow for rounding when decimal endpoints fit an exact cycle count.
+                let ratio = (self.stop - self.start) * total / len;
+                let n = (ratio + 2.0 * f32::EPSILON * ratio).floor();
+                if n < 1.0 {
+                    return Err("no complete cycle fits the selected interval");
+                }
+                (n as usize, (self.start + n * len / total).min(self.stop))
+            }
+        };
+        let steps = if self.wave { 16 } else { 4 };
+        if cycles > 100_000 / steps {
+            return Err("more than 100,000 samples would be required");
+        }
+        let count = cycles * steps;
+        let mut pts = Vec::with_capacity(count + 3);
+        let mut push = |t, offset| {
+            let hit = sampler.at_fraction(t).ok_or("cannot sample the path")?;
+            let (nx, ny) = normal(&hit);
+            let p = P::new(hit.p.x + nx * offset, hit.p.y + ny * offset);
+            if !p.x.is_finite() || !p.y.is_finite() {
+                return Err("sample coordinates must be finite");
+            }
+            pts.push(p);
+            Ok(())
+        };
+        if self.connect && self.start > 0.0 {
+            push(0.0, 0.0)?;
+        }
+        let half = steps / 2;
+        for i in 0..count {
+            let t = self.start + (stop - self.start) * (i as f32 / count as f32);
+            let phase = i % half;
+            let height = if phase == 0 {
+                0.0
+            } else if self.wave {
+                (std::f32::consts::PI * phase as f32 / half as f32).sin()
+            } else {
+                1.0
+            };
+            let amp = self.amplitudes[(i / half) % self.amplitudes.len()];
+            push(
+                t.min(stop),
+                if i % steps < half {
+                    height * amp
+                } else {
+                    -height * amp
+                },
+            )?;
+        }
+        push(stop, 0.0)?;
+        if self.connect && stop < 1.0 {
+            push(1.0, 0.0)?;
+        }
+        let closed = path.closed && (self.connect || (self.start == 0.0 && stop == 1.0));
+        Ok((pts, closed))
+    }
+}
+
 /// The part of a path between two arc-length distances, in pixels.
 ///
 /// The result is open unless the whole of a closed path is asked for; a closed

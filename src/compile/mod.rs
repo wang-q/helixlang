@@ -1821,7 +1821,28 @@ impl Compiler {
         item: Item,
         line: u32,
         marks: Vec<crate::mark::Spec>,
+        decoration: Option<Key>,
     ) {
+        let item = if let Some(key) = decoration {
+            let result = if item.style().is_some_and(|s| s.zigzag) {
+                Err("cannot be combined with the `zigzag` flag".into())
+            } else {
+                decorated(&item, &key)
+            };
+            match result {
+                Ok(item) => item,
+                Err(msg) => {
+                    self.diags.push(Diag {
+                        line: key.line,
+                        col: key.col,
+                        msg: format!("`decorate=`: {msg}"),
+                    });
+                    return;
+                }
+            }
+        } else {
+            item
+        };
         if self.arrows_fit(&item, line) {
             self.push_marked(item, line, marks);
         }

@@ -4,7 +4,7 @@ use super::Compiler;
 use super::bounds::item_bounds;
 use super::coords::{Corners, Xf};
 use super::style::{SHADOW_GREY, ZIGZAG_AMP, ZIGZAG_SEG};
-use crate::ast::Diag;
+use crate::ast::{Diag, Key, Value};
 use crate::font::Font;
 use crate::ir::{Arrow, Item, P, Paint, Seg, Style, Subpath};
 use crate::{geom, tips};
@@ -530,4 +530,89 @@ impl Compiler {
             }
         }
     }
+}
+
+/// Read the decoration as a single style value, so a local pattern replaces
+/// the whole inherited pattern, including the choice of pitch.
+fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
+    let Some(Value::Keys(options)) = value else {
+        return Err("expected a group such as `{wave amplitude=3 segments=6}`".into());
+    };
+    let mut wave = None;
+    let mut amplitudes = None;
+    let mut pitch = None;
+    let (mut start, mut stop, mut connect) = (0.0, 1.0, true);
+    for (i, key) in options.iter().enumerate() {
+        let name = key.name.as_str();
+        if options[..i].iter().any(|prev| prev.name == name) {
+            return Err(format!("duplicate option `{name}`"));
+        }
+        let value = key.value.as_ref();
+        let number = || match value {
+            Some(Value::Num(n)) if (*n as f32).is_finite() => Ok(*n as f32),
+            _ => Err(format!("`{name}` requires a finite number")),
+        };
+        match name {
+            "wave" | "zigzag" if wave.is_none() && value.is_none() => {
+                wave = Some(name == "wave")
+            }
+            "wave" | "zigzag" => {
+                return Err("choose one bare flag: `wave` or `zigzag`".into());
+            }
+            "amplitude" => {
+                amplitudes = value.and_then(super::coords::numbers_of);
+                if amplitudes.as_ref().is_none_or(|a| {
+                    a.is_empty() || a.iter().any(|v| !v.is_finite() || *v <= 0.0)
+                }) {
+                    return Err("`amplitude` requires positive finite numbers".into());
+                }
+            }
+            "segments" | "segment-length" if pitch.is_some() => {
+                return Err("choose either `segments` or `segment-length`".into());
+            }
+            "segments" => {
+                let Some(Value::Num(n)) = value else {
+                    return Err("`segments` requires a positive integer".into());
+                };
+                if *n < 1.0 || n.fract() != 0.0 {
+                    return Err("`segments` requires a positive integer".into());
+                }
+                pitch = Some(geom::Pitch::Count(*n as usize));
+            }
+            "segment-length" => {
+                let len = number()?;
+                if len <= 0.0 {
+                    return Err("`segment-length` must be positive".into());
+                }
+                pitch = Some(geom::Pitch::Length(len));
+            }
+            "start" => start = number()?,
+            "stop" => stop = number()?,
+            "rest" => match value {
+                Some(Value::Ident(word)) if word == "line" => connect = true,
+                Some(Value::Ident(word)) if word == "none" => connect = false,
+                _ => return Err("`rest` requires `line` or `none`".into()),
+            },
+            _ => return Err(format!("unknown option `{name}`")),
+        }
+    }
+    if start < 0.0 || stop > 1.0 || start >= stop {
+        return Err("expected 0 <= start < stop <= 1".into());
+    }
+    Ok(geom::Pattern {
+        wave: wave.ok_or("choose `wave` or `zigzag`")?,
+        amplitudes: amplitudes.ok_or("missing `amplitude`")?,
+        pitch: pitch.ok_or("missing `segments` or `segment-length`")?,
+        start,
+        stop,
+        connect,
+    })
+}
+
+pub(super) fn decorated(item: &Item, key: &Key) -> Result<Item, String> {
+    let pattern = pattern(key.value.as_ref())?;
+    let path = geom::resolve(item).ok_or("expected a nonempty path")?;
+    let (pts, closed) = pattern.sample(&path)?;
+    let style = *item.style().expect("stroke has a style");
+    Ok(Item::Line { pts, closed, style })
 }

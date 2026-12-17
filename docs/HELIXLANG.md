@@ -715,6 +715,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `through` | 名字（仅 `circle`）：半径是圆心到这个点的距离，TikZ 的 `circle through`；与 `r=`、`fit`、`text=` / `math=`、`min=`、`minw=`、`minh=` 互斥 | 无 |
 | `take` | 单个方向词 `above` / `below` / `left` / `right`（仅 `meet`）：多个交点按这个方向选一个 | 只有一个交点时无 |
 | `wave` | 两个有限正数 `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与非零 `corner=` 互斥，`corner=0` 或全零列表不磨角。相对线长太细、需要超过 100,000 个采样点时，增大波长 | 不写即直线 |
+| `decorate` | 沿单条路径按弧长重复图案，如 `decorate={wave amplitude=3 segments=8}`（见下文） | 不装饰 |
 | `zigzag` | 裸标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 |
 | `arrow` | `start` / `end` / `both` / `none`，或引号里的**箭头样式**（TikZ 那一套：`"-to"`、`"-{Stealth[length=8, open]}"`、`">-Stealth"`，见下「箭头样式」）。启用箭头仅限 `line`（不闭合）/ `curve` / `spline` / `bend` / `parabola` / `brace` / `arc`，其余图元与 `line … close` 都报 "has no endpoints to draw an arrow"。启用箭头的 `arc` 同写 `fill=` 也报错，因为填充边界用弦收口。`arrow=none` 可取消继承的箭头，不触发这两种冲突。尖不挂在描边上：`stroke=none` 时线不画、尖照画，纸里只留尖 | `none` |
 | `tips` | `true` / `proper` / `never` / `false`：这条路径的尖画不画。`proper` 在零长的路径上不画；`stroke=none` 不影响尖的显示；不写即 `true` | `true` |
@@ -1117,6 +1118,18 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
 颜色名要动三处**：`palette.rs` 的 `get`、`palette.rs` 的 `NAMES`、这里这张名单。`palette.rs`
 有一条测试查"名单与查表是否一致"：改一边不改另一边就红。
 
+#### 按弧长重复图案
+
+`line`、`curve`、`spline`、`bend`、`parabola` 和 `arc` 可写
+`decorate={zigzag amplitude=4 segments=6 start=0.1 stop=0.9 rest=line}`。
+`zigzag` 画锯齿，`wave` 画正弦波。一个周期先向行进方向左侧偏，再向右侧偏。
+
+- `amplitude` 是峰到原路径的距离，单位为逻辑像素，必须为正。列表如 `(2,4,6)` 每半个周期取一个数，循环使用。
+- `start` 与 `stop` 是原路径的弧长比例，默认 0 和 1，要求 `0 ≤ start < stop ≤ 1`。
+- `segments` 与 `segment-length` 必须且只能写一个。前者是铺满区间的正整数周期数，后者是每周期的逻辑像素数，从起点排完整周期，不足一个周期时报错。
+- `rest=line`（默认）把图案两端分别用直线连回原路径两端，`rest=none` 只画图案。闭合路径留空后只要缺了一段就不再封口。
+- 新键与原来的裸 `zigzag`、`wave=` 互斥。名字取点和接续方向仍读原路径，箭头与 `mark=` 读装饰后的路径。零长路径报错，每条语句最多取 100000 个周期内样点，锯齿每周期 4 点，波形每周期 16 点。
+
 ### 2.4 作用域与命名
 
 - `point` 定义的名字**全局可见**，写在哪里都一样；坐标在收集阶段解析，所以
@@ -1127,7 +1140,7 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
   `point`、`meet`、`rect`、`circle`、`ellipse`、`group` 的名字都在位置表里，因此形状与路径也可以同名：
   `rect … name=x` 与 `line … name=x` 可并存，`(x.north)` 取形状、`(x, 0.5)` 取路径。两张表一起收，
   同样可以向后写：路径的端点可以是写在下面的命名点，`(名字, t)` 也可以出现在路径上面。
-  路径表内重名报错，不能让第二条路径覆盖第一条。命名几何包含端点裁切、`corner=` 与 `wave=`，在 `zigzag`、箭头缩短和影子处理前登记；绘制阶段补登记也遵守此规则。
+  路径表内重名报错，不能让第二条路径覆盖第一条。命名几何包含端点裁切、`corner=` 与 `wave=`，在 `decorate=`、`zigzag`、箭头缩短和影子处理前登记；绘制阶段补登记也遵守此规则。
 - `meet` 与 `clip` 用裸名字从两张表里找对象：一个名字若同时在位置表与路径表中，两句都报歧义；
   给形状或点、路径分别起不同的名字。
 - **闭合的 `line` 也是路径，名字走的是一圈。** `t` 从写下的第一个点起、沿书写方向按周长量，
@@ -1226,7 +1239,7 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
   圆弧按三次曲线裁切，末点与起点之间用直线封口。斜椭圆用四段三次曲线围成，轴与坐标轴平行时仍用椭圆图元。
 - **`scale=` 的绝对值至少为 `0.000001`，可为负数；它乘坐标与几何长度，不乘墨。** 负数把组内位置转 180°，圆、弧与环形扇区的半径按缩放绝对值放大，角度也转 180°；组合缩放不能下溢为零，缩放后的坐标和半径仍须有限。坐标、`circle` 的 `r`、`wedge` 的 `inner`/`outer`、
   `grid` 的 `step` 与形状自己的 `size=` 都跟着缩；`width=`、`dash=`、`corner=` 与字的 `size=`
-  不缩；箭头尖的尺寸、`wave` 的振幅与波长、`zigzag` 的段长与振幅也不缩，装饰在变换后的路径上生成。一张图
+  不缩；箭头尖的尺寸、`wave` 的振幅与波长、`zigzag` 与 `decorate=` 的段长与振幅也不缩，装饰在变换后的路径上生成。一张图
   缩一半，细线不该变灰，字也不该变小。
   TikZ 的理由更短：*Scaling text is evil, rotating slightly less so*（`pgfmanual-en-tikz-shapes
   .tex:1776`）。
@@ -1851,9 +1864,8 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
   尺寸相同，谁写在前面谁在下面。TikZ 那条"一个矩形加一个圆"的路径是 `paths`（§2.2），回头
   再描一遍仍是两条语句。`path fading` 的八支都收了（`fading=`，§2.3）：四支直坡与四个径向
   的名字；径向的淡出没有 `fadingangle=`。
-- 装饰：`decorations` 的通用机制（沿路径撒标记）与 snake 的其余形态；锯齿是例外，一个裸
-  `zigzag` 把它换成折线（§2.3）。snake 只有手册 252 页那三条引脚要，`pinedge={snake}` 会把
-  那条细线换成正弦波（§2.5），不收通用的 `decorate` / `decoration=` 键，其余装饰也没有图要。箭头库的
+- 装饰：`mark=` 放置记号，`decorate=` 重复锯齿或波形（§2.3）。引脚上的蛇形用
+  `pinedge={snake}`（§2.5）。不支持 TikZ 的通用装饰状态机与自定义图案。箭头库的
   `/.tip`（给一支尖起名字）不收——十八支现成的形收了，自定义的没收，见 §2.3「箭头样式」。
   `\path[tips]` 那种"不画路径只放尖"不必另立一个键：写 `stroke=none` 再写 `arrow=` 就是它
   （§2.3「箭头样式」）；`tips=` 这个键管的是尖的去留，不是路径的去留。`brace` 是一条语句，不是
@@ -3014,9 +3026,9 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   都由 `tests/cli.rs` 跑真二进制验证；`src/bin/hxs.rs` 的单测检查输出路径推导与规范化。输出冲突
   在读取输入前预检；每张图先检查所有数据文件名是否重名，再读取表内容。
 - 基准文件就是它自己的输出：`hxs figures/tree.hxs -o tests/golden/tree.svg` 出基准，
-  `cargo test -p helixlang` 比对。五张样例分工写在 `tests/golden.rs` 顶上（`tree` 管布局、
+  `cargo test -p helixlang` 比对。六张样例分工写在 `tests/golden.rs` 顶上（`tree` 管布局、
   `primer` 管写出端、`bars` 管数据框与 `grid`、`callout` 管注释线与圆角、`coverage` 管数据：
-  `--data` 与 `points()`），`figures/` 与 `golden/` 两个集合必须相等。
+  `--data` 与 `points()`、`splicing` 管路径上的重复图案），`figures/` 与 `golden/` 两个集合必须相等。
 - `--data` 只做一件事：把一张 TSV 读成 `$文件名`（§2.9 的"一张表从文件里来"）。表坏了就
   停在表上——文件名、行号、列号都带上，图的输出文件一个字节都不写。库不读文件，所以
   `compile_with` 仍是纯函数；`--data` 是调用方那一侧的事，`hxs` 只是其中之一的调用方。

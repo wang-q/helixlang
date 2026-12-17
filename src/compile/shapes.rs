@@ -224,8 +224,17 @@ impl Compiler {
         // The name was read in the collect pass; take it so it is not
         // reported as a key this statement cannot use.
         let _ = keys.take("name");
+        let decoration = keys.take("decorate");
         let marks = self.read_marks(&mut keys);
         let wave = keys.pair("wave", &mut self.diags);
+        if wave.is_some() && decoration.is_some() {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "`decorate=` cannot be combined with `wave=`".into(),
+            });
+            return;
+        }
         let mut corner = self.corner(&mut keys);
         if opened && corner.asked() {
             self.diags.push(Diag {
@@ -306,7 +315,7 @@ impl Compiler {
             self.no_ends(&style, line, "A closed `line`");
         }
         self.carry = carry_of(&item);
-        self.push_open_path_marked(item, line, marks);
+        self.push_open_path_marked(item, line, marks, decoration);
     }
 
     pub(super) fn emit_curve(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -317,12 +326,13 @@ impl Compiler {
         let p = self.curve_points(pts, xf, line);
         let mut keys = self.keys(keys.clone());
         let _ = keys.take("name");
+        let decoration = keys.take("decorate");
         let marks = self.read_marks(&mut keys);
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
         let item = self.curve_item(pts, &p, style);
         self.carry = carry_of(&item);
-        self.push_open_path_marked(item, line, marks);
+        self.push_open_path_marked(item, line, marks, decoration);
     }
 
     pub(super) fn emit_spline(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -338,6 +348,7 @@ impl Compiler {
         };
         let mut keys = self.keys(keys.clone());
         let _ = keys.take("name");
+        let decoration = keys.take("decorate");
         let marks = self.read_marks(&mut keys);
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
@@ -346,7 +357,7 @@ impl Compiler {
             self.no_ends(&style, line, "A closed `spline`");
         }
         self.carry = carry_of(&item);
-        self.push_open_path_marked(item, line, marks);
+        self.push_open_path_marked(item, line, marks, decoration);
     }
 
     pub(super) fn emit_bend(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -397,6 +408,7 @@ impl Compiler {
         );
         let mut keys = self.keys(keys.clone());
         let _ = keys.take("name");
+        let decoration = keys.take("decorate");
         let marks = self.read_marks(&mut keys);
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
@@ -408,7 +420,7 @@ impl Compiler {
             style,
         };
         self.carry = carry_of(&item);
-        self.push_open_path_marked(item, line, marks);
+        self.push_open_path_marked(item, line, marks, decoration);
     }
 
     pub(super) fn emit_parabola(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -436,6 +448,7 @@ impl Compiler {
         };
         let mut keys = self.keys(keys.clone());
         let _ = keys.take("name");
+        let decoration = keys.take("decorate");
         let marks = self.read_marks(&mut keys);
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
@@ -447,7 +460,7 @@ impl Compiler {
         let (start, segs) = geom::parabola(a, b, apex);
         let item = Item::path(start, segs, false, style);
         self.carry = carry_of(&item);
-        self.push_open_path_marked(item, line, marks);
+        self.push_open_path_marked(item, line, marks, decoration);
     }
 
     pub(super) fn emit_brace(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -510,6 +523,7 @@ impl Compiler {
         };
         let mut keys = self.keys(keys.clone());
         let _ = keys.take("name");
+        let decoration = keys.take("decorate");
         let marks = self.read_marks(&mut keys);
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
@@ -538,7 +552,7 @@ impl Compiler {
             style,
         };
         self.carry = carry_of(&item);
-        self.push_open_path_marked(item, line, marks);
+        self.push_open_path_marked(item, line, marks, decoration);
     }
 
     pub(super) fn emit_wedge(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {

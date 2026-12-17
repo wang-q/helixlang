@@ -3,6 +3,7 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Repeat waves and zigzags along paths with `decorate=`, using a cycle count or length.
 - Align TSV annotations with named Newick nodes using `tree name=` and text keys.
 - Clip with arcs, rotated ellipses and named compound paths. Allow `each` inside groups.
 - Rotate multiline and styled text, and use `outersep=auto` for half the stroke width.

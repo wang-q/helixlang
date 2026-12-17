@@ -1609,7 +1609,7 @@ impl Compiler {
 /// that is accepted somewhere but absent here gets the wrong message and can
 /// even pick a bogus neighbour, so the list has to cover every reader, including
 /// the ones in `node_in` and the loops that drop shape keys after reading them.
-pub const KEY_NAMES: [&str; 103] = [
+pub const KEY_NAMES: [&str; 104] = [
     "stroke",
     "fill",
     "pattern",
@@ -1679,6 +1679,7 @@ pub const KEY_NAMES: [&str; 103] = [
     "outersep",
     "split",
     "wave",
+    "decorate",
     "zigzag",
     "angle",
     "out",

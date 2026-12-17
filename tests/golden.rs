@@ -4,14 +4,15 @@
 //! change in what a browser shows. Either the language grew, or the writer
 //! drifted — both deserve a diff in the review rather than a quiet new output.
 //!
-//! Five samples, five jobs: `tree.hxs` is the layout (Newick → coordinates),
+//! Six samples, six jobs: `tree.hxs` is the layout (Newick → coordinates),
 //! `primer.hxs` is the writer (every statement once, both `math` forms, a turned
 //! `group`), `bars.hxs` is a data box — `grid`, bars on top of it, ticks
 //! outside — and `callout.hxs` is the annotation: boxes sized with `size=`, a
 //! frame fitted around them, leaders routed with `-|`, rounded with `corner=`,
 //! labelled at `!0.5!`, no elbow of it written as a number. `coverage.hxs` is
 //! the fifth and the first one with data: its points are `figures/coverage.tsv`,
-//! read here the same way `hxs --data` reads them. Regenerate after a
+//! read here the same way `hxs --data` reads them. `splicing.hxs` covers repeated
+//! decorations on straight and curved paths. Regenerate after a
 //! *deliberate* change and read the diff:
 //!
 //! ```text
@@ -167,4 +168,13 @@ fn stems(dir: &Path, extension: &str) -> Vec<PathBuf> {
         .collect();
     names.sort();
     names
+}
+
+#[test]
+fn splicing() {
+    check(
+        "splicing",
+        include_str!("../figures/splicing.hxs"),
+        include_str!("golden/splicing.svg"),
+    );
 }
