@@ -140,6 +140,20 @@ impl fmt::Debug for Font {
 }
 
 impl Font {
+    pub(crate) fn same_faces(&self, other: &Self) -> bool {
+        fn same(a: &Option<Arc<Font>>, b: &Option<Arc<Font>>) -> bool {
+            match (a, b) {
+                (Some(x), Some(y)) => Arc::ptr_eq(x, y) || x.same_faces(y),
+                (None, None) => true,
+                _ => false,
+            }
+        }
+        (Arc::ptr_eq(&self.bytes, &other.bytes) || self.bytes == other.bytes)
+            && self.builtin == other.builtin
+            && same(&self.bold, &other.bold)
+            && same(&self.italic, &other.italic)
+    }
+
     /// Reads a TrueType or OpenType face from `bytes`.
     ///
     /// Copies the bytes into a shared buffer and reads vertical metrics and

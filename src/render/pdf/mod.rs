@@ -61,7 +61,7 @@ pub fn to_pdf_with_metadata(
     figure: &Figure,
     metadata: PdfMetadata<'_>,
 ) -> Result<Vec<u8>, String> {
-    write_pdf(figure, metadata, None, |_, _| Ok(()))
+    to_pdf_document(&[PdfPage::new(figure)], metadata)
 }
 
 /// Tag the entire page as one figure with its alternative description.
@@ -70,7 +70,9 @@ pub fn to_pdf_with_alt(
     metadata: PdfMetadata<'_>,
     alt: &str,
 ) -> Result<Vec<u8>, String> {
-    write_pdf(figure, metadata, Some(alt), |_, _| Ok(()))
+    let mut page = PdfPage::new(figure);
+    page.alt = Some(alt);
+    to_pdf_document(&[page], metadata)
 }
 
 fn check_alt(alt: Option<&str>) -> Result<(), String> {
@@ -80,36 +82,52 @@ fn check_alt(alt: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
-fn write_pdf(
-    figure: &Figure,
-    metadata: PdfMetadata<'_>,
-    alt: Option<&str>,
-    insert: impl FnMut(usize, &mut Ctx) -> Result<(), String>,
-) -> Result<Vec<u8>, String> {
-    document(&[figure], metadata, alt, insert)
+/// A borrowed page with an optional whole-figure description.
+pub struct PdfPage<'a> {
+    pub figure: &'a Figure,
+    pub alt: Option<&'a str>,
+    #[cfg(feature = "png")]
+    pub images: &'a [(usize, &'a crate::png::Raster)],
+}
+impl<'a> PdfPage<'a> {
+    /// Start with an untagged vector page.
+    pub fn new(figure: &'a Figure) -> Self {
+        Self {
+            figure,
+            alt: None,
+            #[cfg(feature = "png")]
+            images: &[],
+        }
+    }
 }
 
-/// Write pages in input order. Each page retains its frame and font subset.
+/// Write figures in order with shared font subsets.
 pub fn to_pdf_pages(figures: &[&Figure]) -> Result<Vec<u8>, String> {
-    document(figures, Default::default(), None, |_, _| Ok(()))
+    let pages: Vec<_> = figures.iter().copied().map(PdfPage::new).collect();
+    to_pdf_document(&pages, Default::default())
 }
-fn document(
-    figures: &[&Figure],
+/// Write a document with independent frames, raster layers and descriptions.
+pub fn to_pdf_document(
+    input: &[PdfPage<'_>],
     metadata: PdfMetadata<'_>,
-    alt: Option<&str>,
-    mut insert: impl FnMut(usize, &mut Ctx) -> Result<(), String>,
 ) -> Result<Vec<u8>, String> {
-    if figures.is_empty() {
+    if input.is_empty() {
         return Err("Expected at least one PDF page".into());
     }
-    check_alt(alt)?;
     let mut pdf = Pdf::new();
     let mut refs = Refs::default();
     let catalog = refs.alloc();
     let pages = refs.alloc();
 
-    let mut ids = Vec::new();
-    for &figure in figures {
+    let mut tables: Vec<Fonts> = Vec::new();
+    let mut indices = Vec::new();
+    for spec in input {
+        check_alt(spec.alt)?;
+        let figure = spec.figure;
+        #[cfg(feature = "png")]
+        if spec.images.iter().any(|(i, _)| *i > figure.items.len()) {
+            return Err("Invalid raster index".into());
+        }
         if !figure.bounds.min.is_finite()
             || !figure.bounds.max.is_finite()
             || figure.items.iter().any(|item| !pdf_values_are_finite(item))
@@ -125,18 +143,31 @@ fn document(
                 "PDF writer: figure width and height must be positive".to_string()
             );
         }
-        let page_width = width * PT;
-        let page_height = height * PT;
-
         let page = refs.alloc();
         let contents = refs.alloc();
-
-        let mut fonts = Fonts::new(&figure.font);
+        let index = tables
+            .iter()
+            .position(|t| t.figure_font.same_faces(&figure.font))
+            .unwrap_or_else(|| {
+                tables.push(Fonts::new(&figure.font));
+                tables.len() - 1
+            });
+        indices.push((index, page, contents, width * PT, height * PT));
         for item in &figure.items {
-            fonts.collect(item)?;
+            tables[index].collect(item)?;
         }
+    }
+    let mut ids = Vec::new();
+    for fonts in &mut tables {
         fonts.write(&mut pdf, &mut refs)?;
-
+    }
+    let mut tagged = Vec::new();
+    for (number, (spec, (index, page, contents, page_width, page_height))) in
+        input.iter().zip(indices).enumerate()
+    {
+        let figure = spec.figure;
+        let alt = spec.alt;
+        let fonts = &tables[index];
         let mut resources = Resources {
             fonts: fonts
                 .entries
@@ -172,7 +203,7 @@ fn document(
             ),
             pdf: &mut pdf,
             refs: &mut refs,
-            fonts: &fonts,
+            fonts,
             resources: &mut resources,
             mask: None,
             matrix: content_matrix,
@@ -182,11 +213,13 @@ fn document(
                 mask: None,
             }),
         };
-        for (index, item) in figure.items.iter().enumerate() {
-            insert(index, &mut ctx)?;
+        for (_index, item) in figure.items.iter().enumerate() {
+            #[cfg(feature = "png")]
+            insert_images(spec.images, _index, &mut ctx)?;
             ctx.item(item)?;
         }
-        insert(figure.items.len(), &mut ctx)?;
+        #[cfg(feature = "png")]
+        insert_images(spec.images, figure.items.len(), &mut ctx)?;
         content.restore_state();
         if alt.is_some() {
             content.end_marked_content();
@@ -201,43 +234,60 @@ fn document(
         {
             write_resources(page_dict.resources(), &resources);
         }
-        if alt.is_some() {
-            page_dict.struct_parents(0);
+        if let Some(description) = alt {
+            page_dict.struct_parents(number as i32);
+            tagged.push((number as i32, page, refs.alloc(), description));
         }
         page_dict.finish();
 
         ids.push(page);
     }
-    let page = ids[0];
+
     pdf.pages(pages)
         .kids(ids.iter().copied())
         .count(ids.len() as i32);
     let mut catalog_dict = pdf.catalog(catalog);
     catalog_dict.pages(pages);
-    if let Some(alt) = alt {
+    if !tagged.is_empty() {
         let root = refs.alloc();
-        let element = refs.alloc();
+
         catalog_dict.mark_info().marked(true);
         catalog_dict.pair(Name(b"StructTreeRoot"), root);
         catalog_dict.finish();
         let mut tree = pdf.indirect(root).dict();
-        tree.pair(Name(b"Type"), Name(b"StructTreeRoot"))
-            .pair(Name(b"K"), element);
+        tree.pair(Name(b"Type"), Name(b"StructTreeRoot"));
+        let document = refs.alloc();
+        tree.pair(Name(b"K"), document);
         {
             let mut parent = tree.insert(Name(b"ParentTree")).dict();
             let mut nums = parent.insert(Name(b"Nums")).array();
-            nums.item(0);
-            nums.push().array().item(element);
+            for &(number, _, element, _) in &tagged {
+                nums.item(number);
+                nums.push().array().item(element);
+            }
         }
         tree.finish();
-        pdf.indirect(element)
-            .dict()
-            .pair(Name(b"Type"), Name(b"StructElem"))
-            .pair(Name(b"S"), Name(b"Figure"))
-            .pair(Name(b"P"), root)
-            .pair(Name(b"Pg"), page)
-            .pair(Name(b"K"), 0)
-            .pair(Name(b"Alt"), TextStr(alt));
+        let mut doc = pdf.indirect(document).dict();
+        doc.pair(Name(b"Type"), Name(b"StructElem"))
+            .pair(Name(b"S"), Name(b"Document"))
+            .pair(Name(b"P"), root);
+        {
+            let mut kids = doc.insert(Name(b"K")).array();
+            for &(_, _, element, _) in &tagged {
+                kids.item(element);
+            }
+        }
+        doc.finish();
+        for (_, page, element, alt) in tagged {
+            pdf.indirect(element)
+                .dict()
+                .pair(Name(b"Type"), Name(b"StructElem"))
+                .pair(Name(b"S"), Name(b"Figure"))
+                .pair(Name(b"P"), document)
+                .pair(Name(b"Pg"), page)
+                .pair(Name(b"K"), 0)
+                .pair(Name(b"Alt"), TextStr(alt));
+        }
     } else {
         catalog_dict.finish();
     }
@@ -553,42 +603,39 @@ pub fn to_pdf_with_rasters_and_metadata(
     metadata: PdfMetadata<'_>,
     alt: Option<&str>,
 ) -> Result<Vec<u8>, String> {
-    if images.iter().any(|(i, _)| *i > fig.items.len()) {
-        return Err("Invalid raster index".into());
-    }
-    write_pdf(fig, metadata, alt, |index, ctx| {
-        for (_, r) in images.iter().filter(|(i, _)| *i == index) {
-            let mut rgb = Vec::with_capacity(r.pixels.pixels().len() * 3);
-            let mut alpha = Vec::with_capacity(r.pixels.pixels().len());
-            for p in r.pixels.pixels() {
-                let c = p.demultiply();
-                rgb.extend([c.red(), c.green(), c.blue()]);
-                alpha.push(c.alpha());
-            }
-            let id = ctx.refs.alloc();
-            let name = format!("Im{}", ctx.resources.xobjects.len());
-            let mask = alpha.iter().any(|&a| a != 255).then(|| ctx.refs.alloc());
-            let w = r.pixels.width() as i32;
-            let h = r.pixels.height() as i32;
-            if let Some(m) = mask {
-                let encoded = compressed_image(&alpha)?;
-                let mut image = ctx
-                    .pdf
-                    .image_xobject(m, encoded.as_deref().unwrap_or(&alpha));
-                if encoded.is_some() {
-                    image.filter(pdf_writer::Filter::FlateDecode);
-                }
-                image
-                    .width(w)
-                    .height(h)
-                    .bits_per_component(8)
-                    .interpolate(r.smooth);
-                image.color_space().device_gray();
-            }
-            let encoded = compressed_image(&rgb)?;
+    to_pdf_document(
+        &[PdfPage {
+            figure: fig,
+            alt,
+            images,
+        }],
+        metadata,
+    )
+}
+#[cfg(feature = "png")]
+fn insert_images(
+    images: &[(usize, &crate::png::Raster)],
+    index: usize,
+    ctx: &mut Ctx,
+) -> Result<(), String> {
+    for (_, r) in images.iter().filter(|(i, _)| *i == index) {
+        let mut rgb = Vec::with_capacity(r.pixels.pixels().len() * 3);
+        let mut alpha = Vec::with_capacity(r.pixels.pixels().len());
+        for p in r.pixels.pixels() {
+            let c = p.demultiply();
+            rgb.extend([c.red(), c.green(), c.blue()]);
+            alpha.push(c.alpha());
+        }
+        let id = ctx.refs.alloc();
+        let name = format!("Im{}", ctx.resources.xobjects.len());
+        let mask = alpha.iter().any(|&a| a != 255).then(|| ctx.refs.alloc());
+        let w = r.pixels.width() as i32;
+        let h = r.pixels.height() as i32;
+        if let Some(m) = mask {
+            let encoded = compressed_image(&alpha)?;
             let mut image = ctx
                 .pdf
-                .image_xobject(id, encoded.as_deref().unwrap_or(&rgb));
+                .image_xobject(m, encoded.as_deref().unwrap_or(&alpha));
             if encoded.is_some() {
                 image.filter(pdf_writer::Filter::FlateDecode);
             }
@@ -597,31 +644,44 @@ pub fn to_pdf_with_rasters_and_metadata(
                 .height(h)
                 .bits_per_component(8)
                 .interpolate(r.smooth);
-            image.color_space().device_rgb();
-            if let Some(m) = mask {
-                image.s_mask(m);
-            }
-            image.finish();
-            let b = r.bounds;
-            let (w, h) = b.size();
-            ctx.content.save_state();
-            ctx.alpha(1., 1.)?;
-            if let Some(clip) = r.clip {
-                let (cw, ch) = clip.size();
-                ctx.content
-                    .rect(clip.min.x, clip.min.y, cw, ch)
-                    .clip_nonzero()
-                    .end_path();
-            }
-            ctx.content.transform(r.matrix);
-            ctx.content.transform([w, 0., 0., h, b.min.x, b.min.y]);
-            ctx.content.x_object(Name(name.as_bytes()));
-            ctx.content.restore_state();
-            ctx.current = None;
-            ctx.resources.xobjects.push((name, id));
+            image.color_space().device_gray();
         }
-        Ok(())
-    })
+        let encoded = compressed_image(&rgb)?;
+        let mut image = ctx
+            .pdf
+            .image_xobject(id, encoded.as_deref().unwrap_or(&rgb));
+        if encoded.is_some() {
+            image.filter(pdf_writer::Filter::FlateDecode);
+        }
+        image
+            .width(w)
+            .height(h)
+            .bits_per_component(8)
+            .interpolate(r.smooth);
+        image.color_space().device_rgb();
+        if let Some(m) = mask {
+            image.s_mask(m);
+        }
+        image.finish();
+        let b = r.bounds;
+        let (w, h) = b.size();
+        ctx.content.save_state();
+        ctx.alpha(1., 1.)?;
+        if let Some(clip) = r.clip {
+            let (cw, ch) = clip.size();
+            ctx.content
+                .rect(clip.min.x, clip.min.y, cw, ch)
+                .clip_nonzero()
+                .end_path();
+        }
+        ctx.content.transform(r.matrix);
+        ctx.content.transform([w, 0., 0., h, b.min.x, b.min.y]);
+        ctx.content.x_object(Name(name.as_bytes()));
+        ctx.content.restore_state();
+        ctx.current = None;
+        ctx.resources.xobjects.push((name, id));
+    }
+    Ok(())
 }
 
 fn write_resources(

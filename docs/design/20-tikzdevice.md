@@ -63,6 +63,6 @@ dev.off()
 
 ## 对独立绘图库的影响
 
-`src/render/png/layers.rs` 对原始位图采用最近邻采样。`svg::to_print_svg` 使用系统字体模式并写入内嵌 PNG，未指定 image-rendering。`pdf::to_pdf_with_rasters_and_metadata` 可同时写标题与替代文字。三者的查看器缩放效果不能由原始像素一致推断。
-
-优先核对分类热图的锐利边界、混合 SVG 字体可移植性和位图裁切。旋转与翻转按实际图稿需求安排。多页输出沿用[现有计划](../PLAN.md)，不引入运行时 R 或 TeX 依赖。
+分类热图可保留原始行列数，连续色带可开启插值。查看器缩放时的显示效果仍需单独核对。
+位图旋转、翻转与裁切、混合 SVG 字体子集和多页 PDF 的用法及验证见[位图与分页](17-library.md#位图与分页)。
+HelixLang 运行时无需 R 或 TeX。

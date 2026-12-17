@@ -44,4 +44,22 @@
 
 `svg::to_print_svg_with_subsets` 同时嵌入 PNG 和文字所需字形。Firefox 实测两种采样下的 Heatmap 标签均可选中，宽度与完整嵌入字体相差不到 0.00001 像素。Poppler 检查两份 PDF，原图均保留 2 列 1 行，插值标志分别为 yes 和 no。
 
-`pdf::to_pdf_pages(&[&first, &second])` 按输入顺序写普通 Figure，每页独立计算纸张尺寸并嵌入本页字体子集，空列表报错。同一字体在不同页上会重复嵌入。该入口不接收额外位图和逐页替代文字。单页带位图和替代文字时用 `pdf::to_pdf_with_rasters_and_metadata`。CLI 批处理仍按输入文件分别输出。
+用 `pdf::to_pdf_pages(&[&first, &second])` 按输入顺序合并图稿。每页的纸张尺寸取自该页画框，空列表报错。字体文件及粗体、斜体配置相同的页面共用字体子集，子集包含这些页面用到的全部字形。CLI 批处理仍按输入文件分别输出。
+
+逐页插入位图或设置替代文字时，用 `pdf::to_pdf_document`。下面的例子在第二页的第一个图元之前插入位图，标题用于整份文档。
+
+```rust
+use helixlang::pdf::{PdfMetadata, PdfPage, to_pdf_document};
+
+let images = [(0, &heatmap)];
+let mut pages = [PdfPage::new(&first), PdfPage::new(&second)];
+pages[0].alt = Some("Cover");
+pages[1].alt = Some("Heatmap");
+pages[1].images = &images;
+let metadata = PdfMetadata { title: Some("Data"), ..Default::default() };
+let bytes = to_pdf_document(&pages, metadata)?;
+```
+
+`images` 字段需要默认启用的 `png` 特性。下标等于本页图元数时，位图放在最后，超过图元数时报错。
+设置了 `alt` 的页面在文档结构树中各占一个 Figure，按页序排列。省略 `alt` 时该页仍会输出，空字符串或纯空白会报错。
+可运行 `cargo test --test pdf_pages` 核对跨页字体、位图和替代文字。
