@@ -2,6 +2,24 @@
 
 `hxs` 可以单独放在文档构建或 CI 的生成步骤里。`.hxs` 文件和 TSV 仍由项目维护，构建时再生成 SVG 或 PDF。
 
+## Rust 调用方直接生成图元
+
+[分组图样例](../examples/grouped.rs)只使用公开接口。它读取[同一张表](topics/groups.tsv)，
+在两个绘图区分别绘制平均 GC 含量和窗口数。运行以下命令可以生成 SVG 并与[专题图稿](topics/groups.md)比较。
+
+```console
+$ cargo run --quiet --no-default-features --example grouped > grouped.svg
+$ cargo test --no-default-features --example grouped
+```
+
+使用 `compile_with` 时，`chart` 计算数据到坐标的映射，排列刻度和图例。直接生成 `Item` 时，
+调用方决定这些位置，并显式指定描边颜色和线宽。`Style::default()` 的描边和填充都为空。
+样例把标签中心的纵坐标减去 `字号 × Font::half()` 得到基线，横轴标题则直接给出基线。
+
+按绘制顺序将图元传给 `figure_of`，即可沿用编译器的画框计算。使用自定义字体时改用
+`figure_of_with`，排版时也要使用同一份字体。样例中的背景矩形将两幅图的总范围定为
+542 × 358 个逻辑像素。测试比较两种方式的画框尺寸和完整 SVG 字节，并检查直接生成的图元能否写出 PDF。
+
 ## Pandoc HTML
 
 让 Markdown 和生成的 SVG 放在同一目录。`report/index.md`：
