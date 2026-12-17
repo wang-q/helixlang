@@ -52,10 +52,10 @@ struct Cli {
     /// Use ASCII geometry in terminal output.
     #[arg(long)]
     ascii: bool,
-    /// Terminal columns (default 80).
+    /// Terminal columns (preview uses COLUMNS, fallback 80).
     #[arg(long)]
     cols: Option<u16>,
-    /// Terminal rows (default 24).
+    /// Terminal rows (preview uses LINES, fallback 24).
     #[arg(long)]
     rows: Option<u16>,
 
@@ -132,6 +132,15 @@ struct Cli {
 fn main() -> ExitCode {
     let mut cli = Cli::parse();
     if cli.terminal {
+        let dimension = |key| {
+            std::env::var(key)
+                .ok()?
+                .parse::<u16>()
+                .ok()
+                .filter(|n| *n > 0)
+        };
+        cli.cols = cli.cols.or_else(|| dimension("COLUMNS"));
+        cli.rows = cli.rows.or_else(|| dimension("LINES"));
         cli.stdout = true;
     }
     if !cli.pdf

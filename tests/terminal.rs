@@ -62,3 +62,63 @@ fn label_width_and_errors() {
     }
     assert!(render(&f, &opt).is_err());
 }
+
+#[test]
+fn density_grid() {
+    use helixlang::terminal::density;
+    let mut opt = Options {
+        cols: 5,
+        rows: 2,
+        ..Default::default()
+    };
+    let points = [1, 4, 8, 12, 20]
+        .into_iter()
+        .enumerate()
+        .flat_map(|(x, n)| std::iter::repeat_n((x as f64, 1.), n));
+    assert_eq!(
+        density(points, [0., 4.], [0., 1.], &opt).unwrap(),
+        "·░▒▓█\n     \n"
+    );
+    opt.ascii = true;
+    assert_eq!(
+        density([(4., 0.), (5., 1.)], [0., 4.], [0., 1.], &opt).unwrap(),
+        "     \n    #\n"
+    );
+    assert!(density([(f64::NAN, 0.)], [0., 1.], [0., 1.], &opt).is_err());
+    assert!(density([], [0., 0.], [0., 1.], &opt).is_err());
+}
+
+#[test]
+#[ignore = "manual throughput check"]
+fn density_throughput() {
+    for n in [100_000, 1_000_000] {
+        let now = std::time::Instant::now();
+        let data = (0..n).map(|i| ((i % 1000) as f64, (i / 1000) as f64));
+        let out = helixlang::terminal::density(
+            data,
+            [0., 1000.],
+            [0., 1000.],
+            &Options::default(),
+        )
+        .unwrap();
+        println!("{n} points: {:?}", now.elapsed());
+        assert_eq!(out.lines().count(), 24);
+        assert!(out.contains('█'));
+    }
+}
+
+#[test]
+fn tva_sample_bins() {
+    let points = [1., 4., 2., 6., 3., 5.]
+        .into_iter()
+        .enumerate()
+        .map(|(i, y)| ((i + 1) as f64, y));
+    let opts = Options {
+        cols: 6,
+        rows: 6,
+        ..Default::default()
+    };
+    let plot =
+        helixlang::terminal::density(points, [0.5, 6.5], [0.5, 6.5], &opts).unwrap();
+    assert_eq!(plot, "   █  \n     █\n █    \n    █ \n  █   \n█     \n");
+}

@@ -162,12 +162,17 @@ fn junction(bits: u8, ascii: bool) -> char {
     ][bits as usize]
 }
 
-/// Fit the figure into a fixed grid of 2 by 4 dot cells.
-pub fn render(fig: &Figure, opt: &Options) -> Result<String, String> {
+fn dimensions(opt: &Options) -> Result<(usize, usize), String> {
     let (cols, rows) = (usize::from(opt.cols), usize::from(opt.rows));
     if cols == 0 || rows == 0 || cols * rows > 1024 * 1024 {
         return Err("Expected 1 to 1048576 terminal cells".into());
     }
+    Ok((cols, rows))
+}
+
+/// Fit the figure into a fixed grid of 2 by 4 dot cells.
+pub fn render(fig: &Figure, opt: &Options) -> Result<String, String> {
+    let (cols, rows) = dimensions(opt)?;
     let (w, h) = fig.size();
     if !fig.bounds.is_finite() || w <= 0. || h <= 0. {
         return Err("Invalid terminal bounds".into());
@@ -262,6 +267,63 @@ pub fn render(fig: &Figure, opt: &Options) -> Result<String, String> {
             out.push_str(ch);
         }
         if active.is_some() {
+            out.push_str("\x1b[0m");
+        }
+        out.push('\n');
+    }
+    Ok(out)
+}
+
+/// Bin a stream of points directly into terminal cells, with y increasing
+/// upwards. Both limits are inclusive. Ignore points outside the viewport.
+pub fn density(
+    points: impl IntoIterator<Item = (f64, f64)>,
+    x: [f64; 2],
+    y: [f64; 2],
+    opt: &Options,
+) -> Result<String, String> {
+    let (cols, rows) = dimensions(opt)?;
+    for [lo, hi] in [x, y] {
+        if hi <= lo || !(hi - lo).is_finite() {
+            return Err("Expected finite increasing density limits".into());
+        }
+    }
+    let bin = |v: f64, [lo, hi]: [f64; 2], n: usize| {
+        (((v - lo) / (hi - lo) * n as f64) as usize).min(n - 1)
+    };
+    let mut counts = vec![0u64; rows * cols];
+    let mut peak = 1;
+    for (a, b) in points {
+        if !a.is_finite() || !b.is_finite() {
+            return Err("Non-finite density point".into());
+        }
+        if a < x[0] || a > x[1] || b < y[0] || b > y[1] {
+            continue;
+        }
+        let idx = (rows - 1 - bin(b, y, rows)) * cols + bin(a, x, cols);
+        counts[idx] += 1;
+        peak = peak.max(counts[idx]);
+    }
+    // Match tva's bin2d thresholds relative to the most populated cell.
+    let chars = if opt.ascii {
+        [' ', '.', ':', '+', '*', '#']
+    } else {
+        [' ', '·', '░', '▒', '▓', '█']
+    };
+    let mut out = String::new();
+    for row in counts.chunks_exact(cols) {
+        let mut active = 0;
+        for &count in row {
+            let ratio = count as f64 / peak as f64;
+            let level =
+                [0.05, 0.2, 0.4, 0.6, 0.8].partition_point(|&limit| ratio >= limit);
+            if opt.color && level > 0 && active != level {
+                write!(out, "\x1b[{}m", [0, 90, 37, 97, 33, 31][level]).unwrap();
+                active = level;
+            }
+            out.push(chars[level]);
+        }
+        if active > 0 {
             out.push_str("\x1b[0m");
         }
         out.push('\n');
