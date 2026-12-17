@@ -27,6 +27,16 @@ fn preview() {
 fn tree() {
     let f = compile(r#"tree (0,0) "((A,B),(C,D));" depth=160 gap=40;"#).unwrap();
     let s = render(&f, &Options::default()).unwrap();
+    assert!(s.contains("┤") && s.contains("┌"), "{s}");
+    let ascii = render(
+        &f,
+        &Options {
+            ascii: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!(ascii.contains("+---") && ascii.contains("|"));
     for c in "ABCD".chars() {
         assert!(s.contains(c), "{s}");
     }

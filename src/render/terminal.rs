@@ -77,6 +77,91 @@ fn symbol(canvas: &Pixmap, x: u32, y: u32, ascii: bool) -> (char, Ink) {
     (ch, ink)
 }
 
+// Direction bits: left, right, up, down. Keep mixed figures on the
+// raster path so decoration and paint order are preserved.
+fn wires(fig: &Figure, opt: &Options, t: Transform) -> Option<Vec<(u8, Ink)>> {
+    let cols = usize::from(opt.cols);
+    let rows = usize::from(opt.rows);
+    let mut grid = None;
+    for item in &fig.items {
+        if matches!(item, Item::Text { .. }) {
+            continue;
+        }
+        let Item::Line {
+            pts,
+            closed: false,
+            style,
+        } = item
+        else {
+            return None;
+        };
+        let color = style.stroke?;
+        if color.a != 1.
+            || style.fill.is_some()
+            || style.dash.is_some()
+            || style.double.is_some()
+            || !matches!(style.arrow, crate::ir::Arrow::No)
+            || style.width <= 0.
+            || pts.len() < 2
+        {
+            return None;
+        }
+        let ink = [color.r, color.g, color.b].map(|v| (v * 255.).round() as u8);
+        let cell = |p: crate::ir::P| {
+            let x = (p.x * t.sx + t.tx) / 2.;
+            let y = (p.y * t.sy + t.ty) / 4.;
+            ((x as usize).min(cols - 1), (y as usize).min(rows - 1))
+        };
+        let cells = grid.get_or_insert_with(|| vec![(0u8, [0u8; 3]); cols * rows]);
+        for pair in pts.windows(2) {
+            let (a, b) = (pair[0], pair[1]);
+            if [a, b].iter().any(|p| {
+                p.x < fig.bounds.min.x
+                    || p.x > fig.bounds.max.x
+                    || p.y < fig.bounds.min.y
+                    || p.y > fig.bounds.max.y
+            }) || !a.is_finite()
+                || !b.is_finite()
+                || (a.x != b.x && a.y != b.y)
+            {
+                return None;
+            }
+            let (x, y) = cell(a);
+            let (u, v) = cell(b);
+            let (lo, hi, step, back, next) = if a.y == b.y {
+                (y * cols + x.min(u), y * cols + x.max(u), 1, 1, 2)
+            } else {
+                (y.min(v) * cols + x, y.max(v) * cols + x, cols, 4, 8)
+            };
+            for i in (lo..=hi).step_by(step) {
+                let (bits, rgb) = &mut cells[i];
+                if i > lo || lo == hi {
+                    *bits |= back;
+                }
+                if i < hi || lo == hi {
+                    *bits |= next;
+                }
+                *rgb = ink;
+            }
+        }
+    }
+    grid
+}
+
+fn junction(bits: u8, ascii: bool) -> char {
+    if ascii {
+        return match bits {
+            0 => ' ',
+            1..=3 => '-',
+            4 | 8 | 12 => '|',
+            _ => '+',
+        };
+    }
+    [
+        ' ', '─', '─', '─', '│', '┘', '└', '┴', '│', '┐', '┌', '┬', '│', '┤', '├', '┼',
+    ][bits as usize]
+}
+
 /// Fit the figure into a fixed grid of 2 by 4 dot cells.
 pub fn render(fig: &Figure, opt: &Options) -> Result<String, String> {
     let (cols, rows) = (usize::from(opt.cols), usize::from(opt.rows));
@@ -95,6 +180,7 @@ pub fn render(fig: &Figure, opt: &Options) -> Result<String, String> {
     let mut canvas = Pixmap::new(width, height).ok_or("Invalid terminal canvas")?;
     let mut labels = vec![None; cols * rows];
     check(&fig.items, false)?;
+    let wires = wires(fig, opt, t);
     let mut start = 0;
     for (index, item) in fig.items.iter().enumerate() {
         let Item::Text {
@@ -109,7 +195,9 @@ pub fn render(fig: &Figure, opt: &Options) -> Result<String, String> {
         else {
             continue;
         };
-        Layer::Items(&fig.items[start..index]).draw(&mut canvas, t, fig)?;
+        if wires.is_none() {
+            Layer::Items(&fig.items[start..index]).draw(&mut canvas, t, fig)?;
+        }
         start = index + 1;
         if *rotate != 0.
             || !pos.is_finite()
@@ -147,7 +235,9 @@ pub fn render(fig: &Figure, opt: &Options) -> Result<String, String> {
             }
         }
     }
-    Layer::Items(&fig.items[start..]).draw(&mut canvas, t, fig)?;
+    if wires.is_none() {
+        Layer::Items(&fig.items[start..]).draw(&mut canvas, t, fig)?;
+    }
     let mut out = String::new();
     for row in 0..rows {
         let mut active = None;
@@ -156,7 +246,12 @@ pub fn render(fig: &Figure, opt: &Options) -> Result<String, String> {
             let (ch, ink) = if let Some(label) = labels[row * cols + col] {
                 label
             } else {
-                let (c, ink) = symbol(&canvas, col as u32, row as u32, opt.ascii);
+                let (c, ink) = if let Some(grid) = &wires {
+                    let (bits, ink) = grid[row * cols + col];
+                    (junction(bits, opt.ascii), ink)
+                } else {
+                    symbol(&canvas, col as u32, row as u32, opt.ascii)
+                };
                 (&*c.encode_utf8(&mut buf), ink)
             };
             if opt.color && !ch.is_empty() && ch != " " && active != Some(ink) {
