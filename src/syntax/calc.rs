@@ -51,6 +51,21 @@ pub fn eval(
     lookup: &mut dyn FnMut(&str, usize) -> Result<f32, String>,
     words: &mut dyn FnMut(&str, usize) -> Result<String, String>,
 ) -> Result<f32, Fail> {
+    evaluate(
+        src,
+        font,
+        &mut |name, pos| lookup(name, pos).map(f64::from),
+        words,
+    )
+    .map(|value| value as f32)
+}
+
+pub(crate) fn evaluate(
+    src: &str,
+    font: &Font,
+    lookup: &mut dyn FnMut(&str, usize) -> Result<f64, String>,
+    words: &mut dyn FnMut(&str, usize) -> Result<String, String>,
+) -> Result<f64, Fail> {
     let mut parser = Parser {
         chars: src.chars().collect(),
         pos: 0,
@@ -70,8 +85,8 @@ pub fn eval(
     finite(value, 0)
 }
 
-fn finite(value: f32, at: usize) -> Result<f32, Fail> {
-    if value.is_finite() {
+fn finite(value: f64, at: usize) -> Result<f64, Fail> {
+    if (value as f32).is_finite() {
         Ok(value)
     } else {
         Err(Fail::new(
@@ -100,7 +115,7 @@ struct Parser<'a> {
     chars: Vec<char>,
     pos: usize,
     font: &'a Font,
-    lookup: &'a mut dyn FnMut(&str, usize) -> Result<f32, String>,
+    lookup: &'a mut dyn FnMut(&str, usize) -> Result<f64, String>,
     words: &'a mut dyn FnMut(&str, usize) -> Result<String, String>,
 }
 
@@ -117,7 +132,7 @@ impl Parser<'_> {
     }
 
     /// `||`：两臂都已被求值（没有副作用，所以不必短路），真为 1。
-    fn value(&mut self) -> Result<f32, Fail> {
+    fn value(&mut self) -> Result<f64, Fail> {
         let mut out = self.and()?;
         while self.peek() == Some('|') && self.chars.get(self.pos + 1) == Some(&'|') {
             self.pos += 2;
@@ -128,7 +143,7 @@ impl Parser<'_> {
     }
 
     /// `&&`：真为 1。
-    fn and(&mut self) -> Result<f32, Fail> {
+    fn and(&mut self) -> Result<f64, Fail> {
         let mut out = self.cmp()?;
         while self.peek() == Some('&') && self.chars.get(self.pos + 1) == Some(&'&') {
             self.pos += 2;
@@ -140,7 +155,7 @@ impl Parser<'_> {
 
     /// 一次比较，`< <= > >= == !=`。只认一次：`a < b < c` 后面剩下 `< c`，会
     /// 报"算式在这里就结束了"，而不是悄悄拿 0/1 再比一次。
-    fn cmp(&mut self) -> Result<f32, Fail> {
+    fn cmp(&mut self) -> Result<f64, Fail> {
         let out = self.sum()?;
         let next = self.chars.get(self.pos + 1).copied();
         let (mut op, mut width) = match self.peek() {
@@ -169,7 +184,7 @@ impl Parser<'_> {
         }))
     }
 
-    fn sum(&mut self) -> Result<f32, Fail> {
+    fn sum(&mut self) -> Result<f64, Fail> {
         let at = self.pos;
         let mut out = self.term()?;
         loop {
@@ -187,7 +202,7 @@ impl Parser<'_> {
         }
     }
 
-    fn term(&mut self) -> Result<f32, Fail> {
+    fn term(&mut self) -> Result<f64, Fail> {
         let at = self.pos;
         let mut out = self.unary()?;
         loop {
@@ -210,7 +225,7 @@ impl Parser<'_> {
         }
     }
 
-    fn unary(&mut self) -> Result<f32, Fail> {
+    fn unary(&mut self) -> Result<f64, Fail> {
         match self.peek() {
             Some('-') => {
                 self.pos += 1;
@@ -224,7 +239,7 @@ impl Parser<'_> {
         }
     }
 
-    fn primary(&mut self) -> Result<f32, Fail> {
+    fn primary(&mut self) -> Result<f64, Fail> {
         let at = self.pos;
         // `$( … )` is a group: it may wrap a whole expression, here or in a
         // `let`, and it costs nothing extra to read it as one.
@@ -268,7 +283,7 @@ impl Parser<'_> {
     /// （`$copy:label` 这种带冒号的也是一个名字），由 `words` 取出那句话。
     /// 一句话接着另一句话画时，后一句的起点就是前一句的宽加上一个缝——
     /// 那是版面里唯一一个"只有字体知道"的数。
-    fn width_of_a_line(&mut self, at: usize) -> Result<f32, Fail> {
+    fn width_of_a_line(&mut self, at: usize) -> Result<f64, Fail> {
         let opening = self.pos;
         if self.peek() != Some('$') {
             return Err(Fail::new(
@@ -308,7 +323,12 @@ impl Parser<'_> {
                 "`width` measures only a single line and cannot contain line breaks",
             ));
         }
-        Ok(crate::font::Face::Ui.width(self.font, crate::font::Cut::Plain, &text, size))
+        Ok(f64::from(crate::font::Face::Ui.width(
+            self.font,
+            crate::font::Cut::Plain,
+            &text,
+            size as f32,
+        )))
     }
 
     fn name(&mut self) -> String {
@@ -339,7 +359,7 @@ impl Parser<'_> {
         name
     }
 
-    fn number(&mut self) -> Result<f32, Fail> {
+    fn number(&mut self) -> Result<f64, Fail> {
         let at = self.pos;
         let mut text = String::new();
         while self.pos < self.chars.len()
@@ -352,7 +372,7 @@ impl Parser<'_> {
             .map_err(|_| Fail::new(at, format!("`{text}` is not a number")))
     }
 
-    fn call(&mut self) -> Result<f32, Fail> {
+    fn call(&mut self) -> Result<f64, Fail> {
         let at = self.pos;
         let name = self.name();
         if self.peek() != Some('(') {
@@ -442,8 +462,8 @@ impl Parser<'_> {
             "round" => args[0].round(),
             "floor" => args[0].floor(),
             "ceil" => args[0].ceil(),
-            "sin" => degrees(args[0]).sin() as f32,
-            "cos" => degrees(args[0]).cos() as f32,
+            "sin" => degrees(args[0]).sin(),
+            "cos" => degrees(args[0]).cos(),
             // 正切只在 `|cos|` 还量得出来时有定义。`degrees(90).cos()` 是 6e-17，
             // 那不是"没有定义"的信号，直接除会得到一个 1.6e16 的数是更坏的结果：
             // 它一路写进 SVG，`viewBox` 跟着炸，图缩成一个点，编译器一声不响。
@@ -460,21 +480,21 @@ impl Parser<'_> {
                         ),
                     ));
                 }
-                (sin / cos) as f32
+                sin / cos
             }
             "atan2" => {
-                let (y, x) = (f64::from(args[0]), f64::from(args[1]));
+                let (y, x) = (args[0], args[1]);
                 if y == 0.0 && x == 0.0 {
                     return Err(Fail::new(at, "`atan2` at the origin has no direction"));
                 }
-                y.atan2(x).to_degrees() as f32
+                y.atan2(x).to_degrees()
             }
             "sqrt" => {
                 let radicand = args[0];
                 if radicand < 0.0 {
                     return Err(Fail::new(at, "`sqrt` cannot take a negative number"));
                 }
-                f64::from(radicand).sqrt() as f32
+                radicand.sqrt()
             }
             "ln" | "log10" => {
                 let value = args[0];
@@ -486,17 +506,16 @@ impl Parser<'_> {
                         ),
                     ));
                 }
-                let base = f64::from(value);
-                let out = if name == "ln" {
-                    base.ln()
+
+                if name == "ln" {
+                    value.ln()
                 } else {
-                    base.log10()
-                };
-                out as f32
+                    value.log10()
+                }
             }
             _ => {
-                let out = f64::from(args[0]).exp() as f32;
-                if !out.is_finite() {
+                let out = args[0].exp();
+                if !(out as f32).is_finite() {
                     return Err(Fail::new(
                         at,
                         "`exp` overflowed: the value is too large to draw",
@@ -513,13 +532,12 @@ impl Parser<'_> {
 /// 这门语言没有布尔类型，也不需要一个：真值只用在两个地方——乘上一个数
 /// （`0.07 * ( $kept > 0 )` 是"有保留才有底色"），或者交给 `pick` 选一个值。
 /// 两种用法都只认"是不是零"，所以 1 与 0 就够了。
-fn truth(holds: bool) -> f32 {
+fn truth(holds: bool) -> f64 {
     if holds { 1.0 } else { 0.0 }
 }
 
-/// 度换弧度，按 `f64` 算：`sin(30)` 折回 `f32` 正好是 0.5，而不是 0.49999997。
-fn degrees(value: f32) -> f64 {
-    f64::from(value).to_radians()
+fn degrees(value: f64) -> f64 {
+    value.to_radians()
 }
 
 #[cfg(test)]

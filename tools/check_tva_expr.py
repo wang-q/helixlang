@@ -1,4 +1,4 @@
-"""Reproduce the observed tva d4486eb behavior, including known differences."""
+"""Check tva file and inline expression semantics after migration."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -22,15 +22,15 @@ check("@1", ["1"], "-r", "001")
 check('"001"', ["001"], "-r", "100")
 check("10 / 3 * 3", ["10"], "-r", "100")
 check("10 / 3 * 3", ["10"], "stdin", data="100\n")
-check("10 / 3 * 3", ["10 / 3 * 3", "9"], "-H", "stdin", data="price\n100\n")
+check("10 / 3 * 3", ["10 / 3 * 3", "10"], "-H", "stdin", data="price\n100\n")
 shadow = "@price * 2 as @price; @price"
 check(shadow, ["200"], "-n", "price", "-r", "100")
-check(shadow, ["price", "100"], "-H", "stdin", data="price\n100\n")
+check(shadow, ["price", "200"], "-H", "stdin", data="price\n100\n")
 with tempfile.TemporaryDirectory() as folder:
     a, b = Path(folder) / "a", Path(folder) / "b"
     a.write_text("price\tid\n100\t7\n", encoding="utf-8")
     b.write_text("id\tprice\n8\t110\n", encoding="utf-8")
-    check("@price", ["price", "100", "8"], "-H", a, b)
+    check("@price", ["price", "100", "110"], "-H", a, b)
     a.write_text("10\n20\n", encoding="utf-8")
     b.write_text("30\n", encoding="utf-8")
     for _ in range(2):

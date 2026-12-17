@@ -147,20 +147,14 @@ pub(super) fn bind(
     }
 
     let value = match repeat {
-        None => Var::Num(f64::from(defined(
-            expr,
-            font,
-            scope,
-            None,
-            place(seg, expr_at),
-        )?)),
+        None => Var::Num(defined(expr, font, scope, None, place(seg, expr_at))?),
         Some((count_src, count_at)) => {
             // The count is a number, or a run — and then it is "one copy per
             // datum", which is the same sentence the statement form says. A
             // file that already has the column should not have to be handed its
             // length as a second name.
             let count = match counted_run(count_src, scope) {
-                Some(len) => len as f32,
+                Some(len) => len as f64,
                 None => {
                     defined(count_src, font, scope, None, place(seg, count_at))?.round()
                 }
@@ -173,13 +167,9 @@ pub(super) fn bind(
             }
             let mut run = Vec::with_capacity(count as usize);
             for index in 0..count as usize {
-                run.push(defined(
-                    expr,
-                    font,
-                    scope,
-                    Some(index),
-                    place(seg, expr_at),
-                )?);
+                run.push(
+                    defined(expr, font, scope, Some(index), place(seg, expr_at))? as f32,
+                );
             }
             Var::Nums(run)
         }
@@ -218,18 +208,18 @@ pub(super) fn defined(
     scope: &Vars,
     index: Option<usize>,
     at: (u32, u32),
-) -> Result<f32, Vec<Diag>> {
+) -> Result<f64, Vec<Diag>> {
     let mut lookup =
-        |name: &str, _pos: usize| -> Result<f32, String> {
+        |name: &str, _pos: usize| -> Result<f64, String> {
             // A field of a row is a number like any other: `$items:value`.
             if split_field(name).0 == COPY {
                 if split_field(name).1.is_some() {
                     return Err("`$i` is the copy number, not a record".to_string());
                 }
-                return Ok(index.map_or(1.0, |i| (i + 1) as f32));
+                return Ok(index.map_or(1.0, |i| (i + 1) as f64));
             }
             match named(scope, index, name)? {
-                Var::Num(n) => Ok(n as f32),
+                Var::Num(n) => Ok(n),
                 _ => Err("is a run; an expression can only use one number at a time"
                     .to_string()),
             }
@@ -258,42 +248,15 @@ pub(super) fn computed(
     row: Option<usize>,
     at: (u32, u32),
 ) -> Result<f32, Vec<Diag>> {
-    let mut lookup =
-        |name: &str, _pos: usize| -> Result<f32, String> {
-            if split_field(name).0 == COPY {
-                if split_field(name).1.is_some() {
-                    return Err("`$i` is the copy number, not a record".to_string());
-                }
-                return Ok(row.map(|i| i as f32 + 1.0).unwrap_or(1.0));
-            }
-            match named(vars, row, name)? {
-                Var::Num(n) => Ok(n as f32),
-                _ => Err("is a run; an expression can only use one number at a time"
-                    .to_string()),
-            }
-        };
-    let mut words = |name: &str, _pos: usize| -> Result<String, String> {
-        match named(vars, row, name)? {
-            Var::Text(line) => interpolate(&line, vars),
-            Var::Word(line) => Ok(line),
-            _ => Err(format!("`{name}` is not a text line")),
-        }
-    };
-    eval_expression(src, font, &mut lookup, &mut words).map_err(|fail| {
-        vec![Diag {
-            line: at.0,
-            col: at.1 + fail.at as u32,
-            msg: fail.msg,
-        }]
-    })
+    defined(src, font, vars, row, at).map(|value| value as f32)
 }
 
 fn eval_expression(
     src: &str,
     font: &Font,
-    lookup: &mut dyn FnMut(&str, usize) -> Result<f32, String>,
+    lookup: &mut dyn FnMut(&str, usize) -> Result<f64, String>,
     words: &mut dyn FnMut(&str, usize) -> Result<String, String>,
-) -> Result<f32, crate::calc::Fail> {
+) -> Result<f64, crate::calc::Fail> {
     crate::calc_syntax::parse(src).map_err(|diagnostics| {
         let diagnostic = diagnostics.into_iter().next().unwrap_or_else(|| {
             crate::calc_syntax::Diagnostic {
@@ -306,7 +269,7 @@ fn eval_expression(
             msg: diagnostic.message,
         }
     })?;
-    crate::calc::eval(src, font, lookup, words)
+    crate::calc::evaluate(src, font, lookup, words)
 }
 
 /// The value one `$名字` names, already picked out of the copy being built and

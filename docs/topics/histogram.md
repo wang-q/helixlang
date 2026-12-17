@@ -69,16 +69,16 @@ text (287,11) "GC (%)" size=11;
 <path d="M 62 -48 L 92 -48" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 92 -48 L 122 -48 L 122 -48.48" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 122 -48.48 L 152 -48.48 L 152 -53.65" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 152 -53.66 L 182 -53.66 L 182 -57.89" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 182 -57.89 L 212 -57.89 L 212 -68.07" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 152 -53.65 L 182 -53.65 L 182 -57.88" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 182 -57.88 L 212 -57.88 L 212 -68.07" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 212 -68.07 L 242 -68.07 L 242 -80.71" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 242 -80.71 L 272 -80.71 L 272 -91.74" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 272 -91.74 L 302 -91.74 L 302 -96.49" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 272 -91.74 L 302 -91.74 L 302 -96.5" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 302 -96.49 L 332 -96.49 L 332 -100.57" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 332 -100.57 L 362 -100.57 L 362 -112.69" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 362 -112.69 L 392 -112.69 L 392 -129.4" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 392 -129.4 L 422 -129.4 L 422 -140.24" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 422 -140.23 L 452 -140.23 L 452 -146.58" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 422 -140.24 L 452 -140.24 L 452 -146.58" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 452 -146.58 L 482 -146.58 L 482 -147.93" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 482 -147.93 L 512 -147.93 L 512 -148.12" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <text x="62" y="-30" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">0</text>

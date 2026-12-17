@@ -1,4 +1,4 @@
-//! HXS behavior before migrating numeric evaluation.
+//! HXS behavior at the scalar and drawing precision boundaries.
 use helixlang::{Item, Var, Vars, compile, compile_with};
 
 #[test]
@@ -14,8 +14,9 @@ fn coordinates_before_and_after_normalization() {
             "let v=item($values,0); let a={position} - 180000000; let b=$position - $start; let c=$v - $start; circle ($local,0) r=1;"
         );
         let fig = compile_with(&src, &vars).unwrap();
-        for name in ["a", "b", "c"] {
-            assert_eq!(fig.number(name), Some(rounded));
+        assert_eq!(fig.number("c"), Some(rounded));
+        for name in ["a", "b"] {
+            assert_eq!(fig.number(name), Some(offset));
         }
         let Item::Circle { center, .. } = &fig.items[0] else {
             panic!("expected a circle")
@@ -28,7 +29,7 @@ fn coordinates_before_and_after_normalization() {
 fn host_semantics() {
     let fig = compile("let angle=sin(90); let ratio=10/3;").unwrap();
     assert_eq!(fig.number("angle"), Some(1.));
-    assert_eq!(fig.number("ratio"), Some(f64::from(10f32 / 3.)));
+    assert_eq!(fig.number("ratio"), Some(10.0 / 3.));
     assert!(
         compile("let flag=0 && (1 / 0);")
             .unwrap_err()

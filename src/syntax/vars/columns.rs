@@ -109,13 +109,15 @@ pub(super) fn item_of(
     if nth < 0.0 || nth.fract() != 0.0 {
         return Some(Err(format!(
             "`item( ${name}, {} )` needs a nonnegative whole index",
-            number(f64::from(nth))
+            number(nth)
         )));
     }
     let index = nth as usize;
-    Some(value.item(index).ok_or_else(|| {
-        format!("`${name}` has no item {}", number(f64::from(nth) + 1.0))
-    }))
+    Some(
+        value
+            .item(index)
+            .ok_or_else(|| format!("`${name}` has no item {}", number(nth + 1.0))),
+    )
 }
 
 /// `sort( $列, 字段 )`: the same run, ordered by one field of each entry.
