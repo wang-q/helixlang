@@ -169,19 +169,19 @@ with a `SKILL.md` that an agent loads when a request mentions HelixLang or
 how to write a `.hxs` file, compile it, look at the result and fix it. Like
 `docs/`, its text is in Chinese.
 
-The crates.io package excludes `skills/`; get this directory from the repository.
+The crates.io package excludes `skills/`.
 
-The compiler ships inside the skill as WebAssembly (`bin/hxswasm.wasm`), built
-from this crate and checked byte for byte against the figures in
-[`docs/topics`](docs/topics). The skill therefore needs neither this repository
-nor a Rust toolchain: Node 22 or newer compiles, and a Chrome, Edge or Chromium
-already on the machine takes the screenshot.
+Download `helixlang-skill.zip` from a [release](https://github.com/wang-q/helixlang/releases)
+that includes it. The archive bundles the compiler as `bin/hxswasm.wasm`.
+It runs offline with Node 22 or newer. Screenshots also require Chrome, Edge
+or Chromium. The source tree omits the binary. To build the archive locally,
+see the [maintenance guide](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md).
 
-Copy the directory to where Claude Code looks for skills, then check it once:
+Extract the archive into `~/.claude/skills/` or a project's `.claude/skills/`
+and run the self-test. For a user-wide installation, run
 
 ```console
-$ cp -r skills/helixlang ~/.claude/skills/            # for every project
-$ cp -r skills/helixlang <project>/.claude/skills/    # or for one project
+$ unzip helixlang-skill.zip -d ~/.claude/skills/
 $ node ~/.claude/skills/helixlang/tools/selftest.mjs
 ```
 
@@ -230,13 +230,11 @@ After a change to `docs/`, the grammar or the compiler, from the repository root
 ```console
 $ python skills/helixlang/maintain/extract.py --check   # what drifted
 $ python skills/helixlang/maintain/extract.py           # regenerate templates and references
-$ node skills/helixlang/maintain/verify_golden.mjs      # wasm against all of docs/topics
-$ node skills/helixlang/tools/selftest.mjs
+$ rustup target add wasm32-unknown-unknown
+$ python tools/package_wasm.py                         # build, verify and package
 ```
 
-Rebuilding the wasm itself is one `cargo build` against the crate in
-`skills/helixlang/maintain/wasm/`; the steps are in the repository's
-[maintenance guide](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md).
+The archive is written to `target/wasm-dist/helixlang-skill.zip`.
 `cargo test` does not cover the skill.
 
 </details>
@@ -469,7 +467,7 @@ Chinese characters in such a run stay in the upright family. Licences:
   the built-in faces; `tools/svg-pdf/` — the krilla writer, a crate of its own.
 - `assets/readme/` — the pictures on this page, and their Chinese versions
   for [`README.zh-CN.md`](README.zh-CN.md).
-- `skills/helixlang/` — the agent skill, with the compiler as wasm; see
+- `skills/helixlang/` — source for the agent skill and its wasm compiler; see
   [Drawing with an agent](#drawing-with-an-agent).
 
 </details>

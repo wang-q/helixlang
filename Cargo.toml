@@ -11,10 +11,7 @@ repository = "https://github.com/wang-q/helixlang"
 readme = "README.md"
 keywords = ["svg", "graphics", "typesetting", "dsl"]
 categories = ["graphics", "text-processing"]
-# Two 5 MB wasm builds of this crate that live in the repository for other
-# readers: the agent skill (installed by copying its directory) and the
-# gallery's in-browser compiler. Neither belongs in the crate on crates.io,
-# and neither do the logo files (about 0.5 MB of SVG and PNG).
+# Keep skill sources, local gallery builds and logo assets out of the crate.
 exclude = ["skills/", "docs/gallery/hxswasm.wasm", "assets/logo/"]
 
 [features]

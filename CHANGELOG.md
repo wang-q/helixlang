@@ -2,6 +2,11 @@
 
 ## Unreleased - ReleaseDate
 
+### Distribution
+- Releases now include `hxswasm.wasm` and a standalone `helixlang-skill.zip`.
+  Source checkouts can build both and the Pages site with
+  `python tools/package_wasm.py` after installing the `wasm32-unknown-unknown` target.
+
 ### Breaking changes
 - `SourceOrigin` now stores the origins of items inside a clip in
   `children: Vec<SourceOrigin>` and no longer implements `Copy`. Replace

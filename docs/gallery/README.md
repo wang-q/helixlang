@@ -12,18 +12,20 @@
 纯静态：`index.html` / `styles.css` / `shell.js` / `theme.js` / `app.js` / `play.js` / `play-worker.js` /
 `data.js` / `compare-data.js` / `compare.js` / `size-data.js` / `size.js` / `hxswasm.wasm` /
 `fonts/`（品牌字标一个 woff2，7 KB）/ `icons/`（浏览器标签图标，来自 `assets/logo/web/`），
-没有框架、没有构建步骤、没有后端。顶栏的标志直接内联在 `index.html` 里，来源见 `assets/logo/guidelines.md`。
+没有框架、没有后端。顶栏的标志直接内联在 `index.html` 里，来源见 `assets/logo/guidelines.md`。
 
 ## 本地看
 
-`file://` 下没有编译器——`fetch` 取不到 `hxswasm.wasm`。起个本地服务：
+从仓库根目录构建站点，需 Python 3.9 以上、Node 22 以上和 Rust 工具链。
 
 ```console
-$ cd docs/gallery
-$ python -m http.server 8000
+$ rustup target add wasm32-unknown-unknown
+$ python tools/package_wasm.py
+$ python -m http.server 8000 --directory target/wasm-dist/pages
 ```
 
-然后打开 `http://localhost:8000/`。`file://` 下图库照样能看，编辑器会直接说明为什么编不了。
+打开 `http://localhost:8000/gallery/`。每次打包都会重建站点副本。直接打开源码目录的
+`index.html` 只能看静态内容。在线编译需要通过 HTTP 加载同目录的 `hxswasm.wasm`。
 
 ## 重新生成数据（从仓库根目录运行）
 
@@ -39,15 +41,10 @@ $ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验
 
 ## 站点怎么来的
 
-这个目录就是 GitHub Pages 的发布源，不需要单独开仓库：
-
-```text
-仓库 Settings → Pages → Source: Deploy from a branch
-Branch: main    Folder: /docs
-```
-
-`docs/.nojekyll` 必须留在 `docs/` 根目录（不是本目录）——它让 Pages 跳过 Jekyll，
-直接发布静态文件。少了它，构建会卡在 `Build with Jekyll` 那一步，deploy 永远不执行。
+在仓库 Settings → Pages → Build and deployment 中将 Source 设为 GitHub Actions。
+`.github/workflows/pages.yml` 在 `main` 更新时打包并部署 `target/wasm-dist/pages/`。
+目录保留 `docs/` 的结构，另有构建出的 `gallery/hxswasm.wasm`。拉取请求只验证打包。
+切换发布源后可在 Actions 手动运行主分支的 Gallery and skill 工作流。
 
 站点地址：`https://<owner>.github.io/helixlang/gallery/`。
 
@@ -152,19 +149,7 @@ wasm 编译在 Web Worker 里执行，页面线程可以继续编辑和导航；
 输出与本地编译器一致：141 张专题图逐字节比过，**零差异**。规则页
 `docs/topics/README.md` 另有一段结构示例，SVG 是占位、不参与比对；`tests/topics.rs` 单独检查它能编译。
 
-重新生成 wasm 使用本仓库的 `skills/helixlang/maintain/wasm/`，从仓库根目录运行：
-
-```console
-$ cargo build --release --target wasm32-unknown-unknown --manifest-path skills/helixlang/maintain/wasm/Cargo.toml
-$ node skills/helixlang/maintain/verify_golden.mjs --wasm target/wasm32-unknown-unknown/release/hxswasm.wasm
-$ cp target/wasm32-unknown-unknown/release/hxswasm.wasm docs/gallery/
-$ cp target/wasm32-unknown-unknown/release/hxswasm.wasm skills/helixlang/bin/
-```
-
-两处使用相同产物。工具链与构建细节见[维护说明](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md)。
-
-换文件之前先跑一次逐字节比对——wasm32 的 libm 与系统 libm 在极少数输入上差最后一位，
-虽然这次 141 张全过，但那是实测结论，不是保证。
+打包时先用 wasm 逐字节核对专题图。构建与分发步骤见[维护说明](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md)。
 
 ## 交互做到哪一步
 

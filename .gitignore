@@ -65,3 +65,7 @@ helixplay-screenshot.png
 #----------------------------#
 __pycache__/
 *.pyc
+
+# Local copies of release binaries
+/docs/gallery/hxswasm.wasm
+/skills/helixlang/bin/hxswasm.wasm

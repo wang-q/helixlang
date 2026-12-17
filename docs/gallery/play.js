@@ -212,7 +212,7 @@
       return Promise.reject(new Error("Open the gallery over HTTP to load hxswasm.wasm"));
     }
 
-    wasmModulePromise = fetch("hxswasm.wasm?v=20261217-3")
+    wasmModulePromise = fetch("hxswasm.wasm?v=__WASM_VERSION__")
       .then(function (response) {
         if (!response.ok) throw new Error("hxswasm.wasm returned " + response.status);
         return response.arrayBuffer();
@@ -279,10 +279,10 @@
     // 一句 "Failed to fetch"。
     if (location.protocol === "file:") {
       fail(
-        "<b>这个页面是双击打开的吧？</b>浏览器不允许 <code>file://</code> 页面读取同目录的 " +
-        "<code>hxswasm.wasm</code>，所以这里没法编译。<br>" +
-        "在 <code>docs/gallery/</code> 目录下执行 <code>python -m http.server 8000</code>，" +
-        "然后打开 <code>http://localhost:8000</code>。"
+        "Online compilation requires HTTP. From the repository root, run " +
+        "<code>python tools/package_wasm.py</code>, then " +
+        "<code>python -m http.server 8000 --directory target/wasm-dist/pages</code>. " +
+        "Open <code>http://localhost:8000/gallery/</code>."
       );
       return;
     }

@@ -10,7 +10,7 @@
 
 `hxs` 的文档选项是命令行接口。帮助文字、诊断措辞和 SVG / PDF 的确切字节不是机器接口；脚本应依赖退出状态、明确文档化的选项和生成文件，而不要解析人类可读的诊断句子或依赖未承诺的 XML 排版。
 
-`skills/helixlang/maintain/wasm/` 是画廊和随包 skill 使用的内部适配器。C 函数、缓冲区协议及 JSON 字段没有独立版本或第三方兼容承诺；改动时在同一提交更新两个 wasm 文件，并由金样和 skill 自检验证。外部调用方应使用 Rust 库或 `hxs` CLI。追踪入口 `hxs_compile_traced` 只供画廊调试使用。
+`skills/helixlang/maintain/wasm/` 是画廊和随包 skill 使用的内部适配器。C 函数、缓冲区协议及 JSON 字段没有独立版本或第三方兼容承诺；CI 从同一份源码构建 wasm，核对金样并自检解压后的 skill。外部调用方应使用 Rust 库或 `hxs` CLI。追踪入口 `hxs_compile_traced` 只供画廊调试使用。
 
 ## 1.0 起的版本规则
 

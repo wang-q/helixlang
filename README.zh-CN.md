@@ -133,15 +133,14 @@ $ hxs --help
 
 [仓库中的 `skills/helixlang/` 目录](https://github.com/wang-q/helixlang/tree/main/skills/helixlang) 是一份 Claude Code 的 skill：一个带 `SKILL.md` 的目录。请求里提到 HelixLang、`.hxs`，或者要用文字语言写一张图时，助手会加载它。它告诉助手怎样写 `.hxs`、编译、看结果、再改。
 
-crates.io 发布包不包含 `skills/`；请从代码仓库获取这个目录。
+crates.io 发布包不包含 `skills/`。
 
-编译器以 WebAssembly 的形式随 skill 一起带着（`bin/hxswasm.wasm`），由本 crate 构建，与 [`docs/topics`](docs/topics) 里的图逐字节核对过。所以 skill 不需要本仓库，也不需要 Rust 工具链：有 Node 22 或更新就能编译，截图用机器上已有的 Chrome、Edge 或 Chromium。
+从 [Releases](https://github.com/wang-q/helixlang/releases) 中选择带 `helixlang-skill.zip` 的版本下载。压缩包内含 `bin/hxswasm.wasm`，有 Node 22 或更新版本就能离线编译。截图另需 Chrome、Edge 或 Chromium。源码目录不含编译器，自己构建见[维护说明](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md)。
 
-把目录复制到 Claude Code 找 skill 的地方，再自检一次：
+解压到用户的 `~/.claude/skills/` 或项目的 `.claude/skills/`。安装到用户目录时运行
 
 ```console
-$ cp -r skills/helixlang ~/.claude/skills/            # 所有项目都能用
-$ cp -r skills/helixlang <项目>/.claude/skills/       # 或者只给一个项目
+$ unzip helixlang-skill.zip -d ~/.claude/skills/
 $ node ~/.claude/skills/helixlang/tools/selftest.mjs
 ```
 
@@ -173,11 +172,11 @@ $ node ~/.claude/skills/helixlang/tools/lint.mjs fig.hxs     # 编译前的快�
 ```console
 $ python skills/helixlang/maintain/extract.py --check   # 看哪些漂移了
 $ python skills/helixlang/maintain/extract.py           # 重新生成模板与参考表
-$ node skills/helixlang/maintain/verify_golden.mjs      # wasm 对整份 docs/topics 逐字节比
-$ node skills/helixlang/tools/selftest.mjs
+$ rustup target add wasm32-unknown-unknown
+$ python tools/package_wasm.py                         # 构建、核对并打包
 ```
 
-重建 wasm 本身是对 `skills/helixlang/maintain/wasm/` 这个 crate 跑一次 `cargo build`，步骤见[维护说明](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md)。`cargo test` 不覆盖 skill。
+压缩包写入 `target/wasm-dist/helixlang-skill.zip`。`cargo test` 不覆盖 skill。
 
 </details>
 
@@ -314,7 +313,7 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 - `figures/*.hxs`：示例（`coverage.hxs` 读 `coverage.tsv`）；`tests/golden/*.svg` 与 `tests/golden/pdf/*.pdf`：SVG 与 PDF 的逐字节基线，PDF 场景在 `tests/pdf.rs`。
 - `tools/svg2png.py`：经无头浏览器把图出成 PNG；`tools/svg2pdf.py`：同一张图出成 PDF；`tools/preview.py`：把一页专题的图摆在一张纸上；`tools/manual.py`：渲染 TikZ 手册的一页作对照（它读 `ref/` 下的手册，本仓库不带）；`tools/figures.py`、`tools/shot.py`、`tools/resvg.py`、`tools/svgpdf.py` 与 `tools/paper.py` 是它们共用的模块；`tools/make_font_subset.py`：重切内置字体；`tools/svg-pdf/`：krilla 写出端，一个单独的 crate。
 - `assets/readme/`：本页的横幅与流程图，以及英文版 [`README.md`](README.md) 用的同名图。
-- `skills/helixlang/`：给 AI 助手用的 skill，编译器以 wasm 形式带在里面；见[让 AI 助手作图](#让-ai-助手作图)。
+- `skills/helixlang/`：给 AI 助手用的 skill 与 wasm 编译器源码；见[让 AI 助手作图](#让-ai-助手作图)。
 
 </details>
 

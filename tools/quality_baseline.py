@@ -22,8 +22,7 @@ COMMANDS = [
     ["cargo", "test", "--test", "data_reuse"],
     ["cargo", "test"],
     [sys.executable, "skills/helixlang/maintain/extract.py", "--check"],
-    ["node", "skills/helixlang/maintain/verify_golden.mjs"],
-    ["node", "skills/helixlang/tools/selftest.mjs"],
+    [sys.executable, "tools/package_wasm.py"],
 ]
 
 
