@@ -141,10 +141,42 @@ fn write_origin_group(out: &mut String, origin: &crate::SourceOrigin) {
     out.push_str(">\n");
 }
 
+/// Keep the viewBox in logical units and express the viewport in millimetres.
+#[cfg(feature = "png")]
+pub fn to_print_svg(
+    fig: &Figure,
+    images: &[(usize, &crate::png::Raster)],
+) -> Result<String, String> {
+    if !fig.bounds.is_finite() || fig.size().0 <= 0. || fig.size().1 <= 0. {
+        return Err("Invalid print bounds".into());
+    }
+    if images.iter().any(|(i, _)| *i > fig.items.len()) {
+        return Err("Invalid raster index".into());
+    }
+    write_document(fig, None, TextMode::System, true, |index, out| {
+        for (_, r) in images.iter().filter(|(i, _)| *i == index) {
+            let b = r.bounds;
+            let (w, h) = b.size();
+            out.push_str(&format!(r#"<image preserveAspectRatio="none" x="{}" y="{}" width="{w}" height="{h}" href="data:image/png;base64,"#,b.min.x,-b.max.y));
+            embed::base64(&r.pixels.encode_png().map_err(|e| e.to_string())?, out);
+            out.push_str("\"/>\n");
+        }
+        Ok(())
+    })
+}
 fn write_svg(
     fig: &Figure,
     origins: Option<&[crate::SourceOrigin]>,
+    mode: TextMode,
+) -> Result<String, String> {
+    write_document(fig, origins, mode, false, |_, _| Ok(()))
+}
+fn write_document(
+    fig: &Figure,
+    origins: Option<&[crate::SourceOrigin]>,
     mut mode: TextMode,
+    print: bool,
+    mut insert: impl FnMut(usize, &mut String) -> Result<(), String>,
 ) -> Result<String, String> {
     let xlink = if matches!(mode, TextMode::Outline(_)) {
         r#" xmlns:xlink="http://www.w3.org/1999/xlink""#
@@ -153,16 +185,25 @@ fn write_svg(
     };
     let b = fig.bounds;
     let (w, h) = ((b.max.x - b.min.x).max(1.0), (b.max.y - b.min.y).max(1.0));
+    let (width, height) = if print {
+        (
+            format!("{}mm", fig.size().0 / MM),
+            format!("{}mm", fig.size().1 / MM),
+        )
+    } else {
+        (w.to_string(), h.to_string())
+    };
     let mut out = String::new();
     let mut defs = String::new();
     out.push_str(&format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\"{xlink} viewBox=\"{} {} {} {}\" width=\"{w}\" height=\"{h}\">\n",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\"{xlink} viewBox=\"{} {} {} {}\" width=\"{width}\" height=\"{height}\">\n",
         fmt(b.min.x),
         fmt(-b.max.y),
         fmt(w),
         fmt(h)
     ));
     for (index, item) in fig.items.iter().enumerate() {
+        insert(index, &mut out)?;
         if let Some(origins) = origins {
             let origin = &origins[index];
             write_origin_group(&mut out, origin);
@@ -179,6 +220,7 @@ fn write_svg(
             write_item(&mut out, item, None, &fig.font, &mut defs, &mut mode)?;
         }
     }
+    insert(fig.items.len(), &mut out)?;
     // Shadings are named where they are used and defined once, above the
     // drawing: a `<linearGradient>` is written as it is met, and a document
     // that defined none gets no `<defs>` at all, so every figure drawn before

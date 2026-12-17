@@ -53,3 +53,7 @@ linesweeper = "0.3"
 name = "hxs"
 path = "src/bin/hxs.rs"
 required-features = ["cli"]
+
+[[example]]
+name = "hybrid"
+required-features = ["png"]

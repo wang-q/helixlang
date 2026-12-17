@@ -61,7 +61,7 @@ pub fn to_pdf_with_metadata(
     figure: &Figure,
     metadata: PdfMetadata<'_>,
 ) -> Result<Vec<u8>, String> {
-    write_pdf(figure, metadata, None)
+    write_pdf(figure, metadata, None, |_, _| Ok(()))
 }
 
 /// Tag the entire page as one figure with its alternative description.
@@ -73,13 +73,14 @@ pub fn to_pdf_with_alt(
     if alt.trim().is_empty() {
         return Err("PDF alternative text must not be empty".into());
     }
-    write_pdf(figure, metadata, Some(alt))
+    write_pdf(figure, metadata, Some(alt), |_, _| Ok(()))
 }
 
 fn write_pdf(
     figure: &Figure,
     metadata: PdfMetadata<'_>,
     alt: Option<&str>,
+    mut insert: impl FnMut(usize, &mut Ctx) -> Result<(), String>,
 ) -> Result<Vec<u8>, String> {
     if !figure.bounds.min.is_finite()
         || !figure.bounds.max.is_finite()
@@ -149,9 +150,11 @@ fn write_pdf(
             mask: None,
         }),
     };
-    for item in &figure.items {
+    for (index, item) in figure.items.iter().enumerate() {
+        insert(index, &mut ctx)?;
         ctx.item(item)?;
     }
+    insert(figure.items.len(), &mut ctx)?;
     content.restore_state();
     if alt.is_some() {
         content.end_marked_content();
@@ -466,4 +469,53 @@ fn style_of(item: &Item) -> Option<&Style> {
         Item::Point { style, .. } => Some(style),
         _ => None,
     }
+}
+
+/// Insert images before the given item indices, or at the end of the page.
+#[cfg(feature = "png")]
+pub fn to_pdf_with_rasters(
+    fig: &Figure,
+    images: &[(usize, &crate::png::Raster)],
+) -> Result<Vec<u8>, String> {
+    if images.iter().any(|(i, _)| *i > fig.items.len()) {
+        return Err("Invalid raster index".into());
+    }
+    write_pdf(fig, PdfMetadata::default(), None, |index, ctx| {
+        for (_, r) in images.iter().filter(|(i, _)| *i == index) {
+            let mut rgb = Vec::with_capacity(r.pixels.pixels().len() * 3);
+            let mut alpha = Vec::with_capacity(r.pixels.pixels().len());
+            for p in r.pixels.pixels() {
+                let c = p.demultiply();
+                rgb.extend([c.red(), c.green(), c.blue()]);
+                alpha.push(c.alpha());
+            }
+            let id = ctx.refs.alloc();
+            let name = format!("Im{}", ctx.resources.xobjects.len());
+            let mask = alpha.iter().any(|&a| a != 255).then(|| ctx.refs.alloc());
+            let w = r.pixels.width() as i32;
+            let h = r.pixels.height() as i32;
+            if let Some(m) = mask {
+                let mut image = ctx.pdf.image_xobject(m, &alpha);
+                image.width(w).height(h).bits_per_component(8);
+                image.color_space().device_gray();
+            }
+            let mut image = ctx.pdf.image_xobject(id, &rgb);
+            image.width(w).height(h).bits_per_component(8);
+            image.color_space().device_rgb();
+            if let Some(m) = mask {
+                image.s_mask(m);
+            }
+            image.finish();
+            let b = r.bounds;
+            let (w, h) = b.size();
+            ctx.content.save_state();
+            ctx.alpha(1., 1.)?;
+            ctx.content.transform([w, 0., 0., h, b.min.x, b.min.y]);
+            ctx.content.x_object(Name(name.as_bytes()));
+            ctx.content.restore_state();
+            ctx.current = None;
+            ctx.resources.xobjects.push((name, id));
+        }
+        Ok(())
+    })
 }

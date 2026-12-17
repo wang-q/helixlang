@@ -1,10 +1,38 @@
 use super::*;
 /// Draw layers in order using the figure bounds and font.
 pub fn render(fig: &Figure, scale: u32, layers: &[Layer]) -> Result<Vec<u8>, String> {
-    let (w, h) = fig.size();
+    paint(fig, fig.bounds, scale, layers, false)?
+        .pixels
+        .encode_png()
+        .map_err(|e| e.to_string())
+}
+
+/// A transparent image positioned in logical figure coordinates.
+pub struct Raster {
+    pub(crate) bounds: Bounds,
+    pub(crate) pixels: sk::Pixmap,
+}
+
+/// Render a region for reuse in vector documents. The figure supplies the font.
+pub fn rasterize(
+    fig: &Figure,
+    bounds: Bounds,
+    scale: u32,
+    layers: &[Layer],
+) -> Result<Raster, String> {
+    paint(fig, bounds, scale, layers, true)
+}
+fn paint(
+    fig: &Figure,
+    bounds: Bounds,
+    scale: u32,
+    layers: &[Layer],
+    fit: bool,
+) -> Result<Raster, String> {
+    let (w, h) = bounds.size();
     let s = scale as f32;
     let (width, height) = ((w * s).ceil() as u32, (h * s).ceil() as u32);
-    if !fig.bounds.is_finite()
+    if !bounds.is_finite()
         || width == 0
         || height == 0
         || u64::from(width) * u64::from(height) > 64 * 1024 * 1024
@@ -15,12 +43,17 @@ pub fn render(fig: &Figure, scale: u32, layers: &[Layer]) -> Result<Vec<u8>, Str
     }
     let mut pixels =
         sk::Pixmap::new(width, height).ok_or("PNG writer: invalid canvas")?;
+    let (sx, sy) = if fit {
+        (width as f32 / w, height as f32 / h)
+    } else {
+        (s, s)
+    };
     let transform =
-        Transform::from_row(s, 0., 0., -s, -s * fig.bounds.min.x, s * fig.bounds.max.y);
+        Transform::from_row(sx, 0., 0., -sy, -sx * bounds.min.x, sy * bounds.max.y);
     for layer in layers {
         layer.draw(&mut pixels, transform, fig)?;
     }
-    pixels.encode_png().map_err(|e| e.to_string())
+    Ok(Raster { bounds, pixels })
 }
 /// Borrowed data in figure coordinates. Layers are painted from back to front.
 pub enum Layer<'a> {

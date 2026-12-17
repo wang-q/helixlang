@@ -4,7 +4,7 @@ use tiny_skia::{self as sk, PathBuilder, Transform};
 
 mod effects;
 mod layers;
-pub use layers::{Layer, render};
+pub use layers::{Layer, Raster, rasterize, render};
 
 /// Render at a positive integer number of pixels per logical unit.
 /// Returns an error for invalid geometry, missing glyphs or oversized images.
