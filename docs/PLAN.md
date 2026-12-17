@@ -1,5 +1,7 @@
 # 下一步计划
 
+[长期规划](ROADMAP.md)记录 HXS 绘图库、Rust 接口和项目分工的候选方案与验证方法。
+
 ## 大规模系统发育树
 
 用 necom 的 Forest 和 SVG 输出核对叶序、枝长与注释。通过[外部树接口](design/17-library.md#直接绘制外部树)读取已有节点。NHX 由 necom 解释，保留其 TeX 出口。
