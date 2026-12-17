@@ -1407,7 +1407,7 @@ fn pattern_def(id: &str, tile: Tile, color: Rgba) -> String {
 /// full half-box as its radius (`r="1"`), so each fraction is the stop's radius
 /// over 50bp: the third one lands on the box's edge and the last is twice as far
 /// out, which is where the corners of a non-square box take their darkening.
-fn ball_stops(color: Rgba) -> [(f32, Rgba); 5] {
+pub(crate) fn ball_stops(color: Rgba) -> [(f32, Rgba); 5] {
     let towards = |other: [f32; 3], share: f32| {
         Rgba::with_alpha(
             color.r + (other[0] - color.r) * share,
@@ -1432,7 +1432,7 @@ fn ball_stops(color: Rgba) -> [(f32, Rgba); 5] {
 /// (`libraries/pgflibraryfadings.code.tex:44-47`). The printed page agrees to
 /// within a point: the manual's one shadow, on page 189, is solid to about
 /// 0.86 of the box's half-width and gone by 0.96 (`DESIGN.md`, 「影子」).
-const FADE_SOLID: f32 = 0.85;
+pub(crate) const FADE_SOLID: f32 = 0.85;
 
 fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());

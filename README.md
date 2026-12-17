@@ -252,8 +252,8 @@ $ cargo run --release --features png --bin hxs-png -- figures/tree.hxs -o tree.p
 ```
 
 The scale defaults to 2. Use `--font` for a font that covers your labels.
-The renderer reports missing glyphs and unsupported effects such as patterns
-and shadows. See [PNG export](docs/design/16-png.md) for limits and benchmarks.
+The renderer supports patterns, shading, fades and shadows. Missing glyphs produce an error.
+Rust callers can combine RGBA grids, point batches and ordinary items with `png::render`. See [PNG export](docs/design/16-png.md) for limits and benchmarks.
 
 For an existing SVG or a browser preview, `tools/svg2png.py` runs headless Edge,
 Chrome or Chromium at 2× by default.

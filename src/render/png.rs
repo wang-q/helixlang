@@ -2,37 +2,14 @@
 use crate::{Font, geom, ir::*, math, palette, svg, tips, tips::Placed};
 use tiny_skia::{self as sk, PathBuilder, Transform};
 
+mod effects;
+mod layers;
+pub use layers::{Layer, render};
+
 /// Render at a positive integer number of pixels per logical unit.
-/// Returns an error for unsupported effects, missing glyphs or oversized images.
+/// Returns an error for invalid geometry, missing glyphs or oversized images.
 pub fn to_png(fig: &Figure, scale: u32) -> Result<Vec<u8>, String> {
-    let (w, h) = fig.size();
-    let s = scale as f32;
-    let (width, height) = ((w * s).ceil() as u32, (h * s).ceil() as u32);
-    if !fig.bounds.is_finite()
-        || width == 0
-        || height == 0
-        || u64::from(width) * u64::from(height) > 64 * 1024 * 1024
-    {
-        return Err(
-            "PNG writer: invalid dimensions or image exceeds 64 megapixels".into(),
-        );
-    }
-    let mut pixels =
-        sk::Pixmap::new(width, height).ok_or("PNG writer: invalid canvas")?;
-    let transform =
-        Transform::from_row(s, 0., 0., -s, -s * fig.bounds.min.x, s * fig.bounds.max.y);
-    for item in &fig.items {
-        if !item.geometry_is_finite() {
-            return Err("PNG writer: non-finite geometry".into());
-        }
-    }
-    Canvas {
-        pixels: &mut pixels,
-        transform,
-        mask: None,
-    }
-    .draw(&fig.items, &fig.font)?;
-    pixels.encode_png().map_err(|e| e.to_string())
+    render(fig, scale, &[Layer::Items(&fig.items)])
 }
 
 fn ink(c: Rgba) -> sk::Paint<'static> {
@@ -215,16 +192,25 @@ impl Canvas<'_> {
                 }
                 _ => {
                     let style = item.style().ok_or("PNG writer: unknown item")?;
-                    self.shape(&path(item)?, style)?;
-                    if style.arrow != Arrow::No {
-                        self.arrows(
-                            &geom::resolve(item)
-                                .ok_or("PNG writer: invalid arrow path")?,
-                            style,
-                        )?;
+                    if let Some(fade) = style.fading
+                        && let Some(bounds) = crate::compile::item_bounds(item, font)
+                    {
+                        self.faded(item, style, fade, bounds)?;
+                    } else {
+                        self.paint_item(item, style)?;
                     }
                 }
             }
+        }
+        Ok(())
+    }
+    fn paint_item(&mut self, item: &Item, style: &Style) -> Result<(), String> {
+        self.shape(&path(item)?, style)?;
+        if style.arrow != Arrow::No {
+            self.arrows(
+                &geom::resolve(item).ok_or("PNG writer: invalid arrow path")?,
+                style,
+            )?;
         }
         Ok(())
     }
@@ -312,16 +298,17 @@ impl Canvas<'_> {
         )
     }
     fn shape(&mut self, p: &sk::Path, s: &Style) -> Result<(), String> {
-        if s.fading.is_some() || s.shadow.is_some() || s.zigzag || s.dashexpand {
-            return Err(
-                "PNG writer: unsupported fading, shadow, zigzag, or expanded dash"
-                    .into(),
+        // Shadows, zigzags and expanded dashes are already resolved by compilation.
+        if let Some(Paint::Pattern { tile, color }) = s.fill {
+            self.pattern(p, rule(s), tile, color)?;
+        } else if let Some(fill) = s.fill {
+            self.pixels.fill_path(
+                p,
+                &fill_paint(fill, p)?,
+                rule(s),
+                self.transform,
+                self.mask,
             );
-        }
-        if let Some(fill) = s.fill {
-            let paint = fill_paint(fill, p)?;
-            self.pixels
-                .fill_path(p, &paint, rule(s), self.transform, self.mask);
         }
         if let Some(c) = s.stroke {
             let mut pen = sk::Stroke {
@@ -533,7 +520,28 @@ fn fill_paint(fill: Paint, path: &sk::Path) -> Result<sk::Paint<'static>, String
                 t,
             )
         }
-        _ => return Err("PNG writer: unsupported fill".into()),
+        Paint::Ball(c) | Paint::Fade(c) => {
+            let mid = Point::from_xy(0.5, 0.5);
+            let (focus, radius, colors) = if matches!(fill, Paint::Ball(_)) {
+                (Point::from_xy(0.3, 0.7), 1., svg::ball_stops(c).to_vec())
+            } else {
+                (
+                    mid,
+                    0.5,
+                    vec![(0., c), (svg::FADE_SOLID, c), (1., Rgba { a: 0., ..c })],
+                )
+            };
+            let stops = colors
+                .into_iter()
+                .map(|(at, c)| {
+                    sk::Color::from_rgba(c.r, c.g, c.b, c.a)
+                        .map(|v| GradientStop::new(at, v))
+                        .ok_or("PNG writer: invalid gradient")
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            sk::RadialGradient::new(focus, 0., mid, radius, stops, SpreadMode::Pad, t)
+        }
+        Paint::Pattern { .. } => unreachable!(),
     }
     .ok_or("PNG writer: invalid gradient")?;
     Ok(sk::Paint {
