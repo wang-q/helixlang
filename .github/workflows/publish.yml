@@ -73,6 +73,8 @@ jobs:
         run: |
           tar -C target/x86_64-unknown-linux-gnu/release \
             -czf hxs-x86_64-unknown-linux-gnu.tar.gz hxs
+      - name: Verify the packaged CLI
+        run: python3 tools/check_release.py hxs-x86_64-unknown-linux-gnu.tar.gz
       - name: Upload binary to release
         uses: svenstaro/upload-release-action@v2
         with:
@@ -107,6 +109,8 @@ jobs:
         run: |
           tar -C target/aarch64-apple-darwin/release \
             -czf hxs-aarch64-apple-darwin.tar.gz hxs
+      - name: Verify the packaged CLI
+        run: python3 tools/check_release.py hxs-aarch64-apple-darwin.tar.gz
       - name: Upload binary to release
         uses: svenstaro/upload-release-action@v2
         with:
@@ -139,6 +143,8 @@ jobs:
         run: |
           Compress-Archive -Path ./target/release/hxs.exe `
             -DestinationPath ./hxs-x86_64-pc-windows-msvc.zip
+      - name: Verify the packaged CLI
+        run: python tools/check_release.py hxs-x86_64-pc-windows-msvc.zip
       - name: Upload binary to release
         uses: svenstaro/upload-release-action@v2
         with:

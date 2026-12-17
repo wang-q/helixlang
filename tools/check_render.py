@@ -1,5 +1,6 @@
 """Check the same figure in native PNG, Firefox SVG and Poppler PDF."""
 from pathlib import Path
+import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
@@ -42,21 +43,33 @@ def check(path):
 def main():
     with TemporaryDirectory(dir=Path.home()) as tmp:
         root = Path(tmp)
-        src = root / "probe.hxs"
-        src.write_text(SOURCE, encoding="utf-8")
-        for ext, options in [("png", ["--scale", "1"]), ("svg", ["--svg-outline"]), ("pdf", [])]:
-            subprocess.run(["target/debug/hxs", src, "-o", src.with_suffix("." + ext), *options], check=True)
-        subprocess.run(["pdftoppm", "-scale-to", "240", "-singlefile", "-png",
-                        src.with_suffix(".pdf"), root / "pdf"], check=True)
-        profile = root / "profile"
-        profile.mkdir()
-        subprocess.run(["firefox", "--no-remote", "--profile", profile, "--headless",
-                        "--window-size", "240,160", "--screenshot", root / "svg.png",
-                        src.with_suffix(".svg").as_uri()], check=True, timeout=60)
-        boxes = [check(root / name) for name in ("probe.png", "svg.png", "pdf.png")]
-        print("Text bounds (PNG, SVG, PDF)", boxes)
-        if any(max(axis) - min(axis) > 2 for axis in zip(*boxes)):
-            raise SystemExit("Text bounds differ by more than two pixels")
+        try:
+            render(root)
+        except (Exception, SystemExit):
+            dest = Path("out/render-failure")
+            dest.mkdir(parents=True, exist_ok=True)
+            for path in root.iterdir():
+                if path.is_file() and path.suffix in {".png", ".pdf", ".svg", ".hxs"}:
+                    shutil.copyfile(path, dest / path.name)
+            raise
+
+
+def render(root):
+    src = root / "probe.hxs"
+    src.write_text(SOURCE, encoding="utf-8")
+    for ext, options in [("png", ["--scale", "1"]), ("svg", ["--svg-outline"]), ("pdf", [])]:
+        subprocess.run(["target/debug/hxs", src, "-o", src.with_suffix("." + ext), *options], check=True)
+    subprocess.run(["pdftoppm", "-scale-to", "240", "-singlefile", "-png",
+                    src.with_suffix(".pdf"), root / "pdf"], check=True)
+    profile = root / "profile"
+    profile.mkdir()
+    subprocess.run(["firefox", "--no-remote", "--profile", profile, "--headless",
+                    "--window-size", "240,160", "--screenshot", root / "svg.png",
+                    src.with_suffix(".svg").as_uri()], check=True, timeout=60)
+    boxes = [check(root / name) for name in ("probe.png", "svg.png", "pdf.png")]
+    print("Text bounds (PNG, SVG, PDF)", boxes)
+    if any(max(axis) - min(axis) > 2 for axis in zip(*boxes)):
+        raise SystemExit("Text bounds differ by more than two pixels")
 
 
 if __name__ == "__main__":

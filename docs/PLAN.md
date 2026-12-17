@@ -1,23 +1,18 @@
 # 下一步计划
 
-## 下一步
-
-- [ ] 把 `tools/check_render.py` 接到 Linux CI。先确认 Firefox、Poppler 和 Pillow 可用，
-  再核对渐变、裁切、透明度和文字位置。失败时保留三份输出供检查。
-- [ ] 核对库的功能组合。分别验证关闭默认功能、仅启用 `png`、默认 CLI 和 WASM 构建，
-  确认精简构建不引入光栅依赖。
-
 ## 推送与发布后验证
+
+- [ ] 核对 Linux CI 的四种构建和像素检查。失败时查看 `render-failure` 附件。
 
 - [ ] 下次推送后查看 Ubuntu 的浏览器报告，确认 Firefox 成功加载并选中两份字体，字宽差不超过 0.1 像素。
 
-- [ ] 下次发布后解压 Linux、macOS 和 Windows 的程序包，逐个平台用 `hxs` 导出分类树 PNG。
+- [ ] 下次发布核对 Linux、macOS 和 Windows 的解包出图日志。
 
 ## 供独立绘图库调用的底层能力
 
 HelixLang 负责图元、文字度量、裁切和文件输出。未来的 `helixplot` 可作为独立项目，
 负责数据列到颜色、形状和位置的映射，以及分组、统计变换、图层组合、分面、图例和主题。
-暂不开发 `helixplot`，不实现 R 图形设备，不要求用户安装 R、TeX 或 Cairo。
+[Rust 接口核对](design/17-library.md)列出调用入口和边界。暂不开发 `helixplot`，不实现 R 图形设备，不要求用户安装 R、TeX 或 Cairo。
 
 [tikzDevice](https://github.com/daqana/tikzDevice) 的 `src/tikzDevice.c` 将绘制路径、裁切、文字度量、
 位图和换页分成独立操作。以这些操作核对覆盖范围。HelixLang 已有路径、填充规则、裁切组、文字、公式与

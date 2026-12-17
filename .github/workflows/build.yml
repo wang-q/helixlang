@@ -63,6 +63,21 @@ jobs:
       - name: Check selectable SVG fonts in a headless browser
         run: python3 tools/check_svg_fonts.py
 
+      - name: Check native PNG against Firefox and Poppler
+        if: runner.os == 'Linux'
+        run: |
+          firefox --version
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils python3-pil
+          /usr/bin/python3 tools/check_render.py
+      - name: Save failed render probes
+        if: failure() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-failure
+          path: out/render-failure/
+          if-no-files-found: ignore
+
   package:
     name: package
     runs-on: ubuntu-24.04
@@ -78,6 +93,10 @@ jobs:
       # `cargo package` repacks the crate and compiles that copy, so a missing
       # README or LICENSE, or a file the manifest leaves out, fails before the
       # tag instead of at `cargo publish`.
+      - name: Check CLI, library, PNG and WASM builds
+        run: |
+          rustup target add wasm32-unknown-unknown
+          python3 tools/check_features.py
       - name: Package the crate
         run: cargo package --locked
 
