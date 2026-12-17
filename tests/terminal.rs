@@ -147,3 +147,29 @@ fn density_axes() {
     opt.cols = 8;
     assert!(density_chart([], [-1., 1.], [0., 1.], &opt).is_err());
 }
+
+#[test]
+fn tva_series() {
+    use helixlang::terminal::{box_chart, line_chart, scatter_chart};
+    let opt = Options {
+        cols: 40,
+        rows: 10,
+        ..Default::default()
+    };
+    let pts = [(1., 1.), (2., 4.), (3., 2.), (4., 6.), (5., 3.), (6., 5.)];
+    let range = [1., 6.];
+    let dots = scatter_chart(pts, range, range, &opt).unwrap();
+    assert_eq!(dots.matches('●').count(), 6);
+    let line = line_chart(pts, range, range, &opt).unwrap();
+    assert_eq!(line.matches('●').count(), 6);
+    assert!(line.contains('╱'));
+    let boxes = box_chart([(3., [1., 2., 3.5, 5., 6.])], range, range, &opt).unwrap();
+    assert!(boxes.lines().nth(3).unwrap().contains("├─┤"));
+    for plot in [dots, line, boxes] {
+        println!("{plot}");
+        assert_eq!(plot.lines().count(), 10);
+        assert!(plot.lines().all(|l| l.chars().count() == 40));
+    }
+    assert!(box_chart([(2., [1., 4., 3., 5., 6.])], range, range, &opt).is_err());
+    assert!(line_chart([(1., 7.)], range, range, &opt).is_err());
+}

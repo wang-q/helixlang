@@ -386,12 +386,31 @@ pub fn density_chart(
     y: [f64; 2],
     opt: &Options,
 ) -> Result<String, String> {
+    chart(x, y, opt, true, |grid| {
+        let (body, peak) = density_grid(points, x, y, grid)?;
+        let scale = if opt.ascii { ".:+*#" } else { "·░▒▓█" };
+        Ok((body, format!("{scale} Max:{peak}")))
+    })
+}
+
+fn chart(
+    x: [f64; 2],
+    y: [f64; 2],
+    opt: &Options,
+    legend: bool,
+    draw: impl FnOnce(&Options) -> Result<(String, String), String>,
+) -> Result<String, String> {
+    for [lo, hi] in [x, y] {
+        if hi <= lo || !(hi - lo).is_finite() {
+            return Err("Expected finite increasing axis limits".into());
+        }
+    }
     let (cols, rows) = dimensions(opt)?;
-    let small = "Terminal too small for density axes or legend";
+    let small = "Terminal too small for chart axes or legend";
     if rows < 5 || cols < 11 {
         return Err(small.into());
     }
-    let height = rows - 3;
+    let height = rows - 2 - usize::from(legend);
     let yt = ticks(y, height);
     let margin = yt.iter().map(|(_, s)| s.len()).max().unwrap() + 1;
     if cols < margin + 3 {
@@ -427,13 +446,14 @@ pub fn density_chart(
         rows: height as u16,
         ..*opt
     };
-    let (body, peak) = density_grid(points, x, y, &grid)?;
-    let scale = if opt.ascii { ".:+*#" } else { "·░▒▓█" };
-    let legend = format!("{scale} Max:{peak}");
-    if legend.chars().count() > cols {
-        return Err(small.into());
+    let (body, title) = draw(&grid)?;
+    let mut out = String::new();
+    if legend {
+        if title.chars().count() > cols {
+            return Err(small.into());
+        }
+        writeln!(out, "{title:>cols$}").unwrap();
     }
-    let mut out = format!("{legend:>cols$}\n");
     let left = margin - 1;
     for (i, line) in body.lines().enumerate() {
         let label = yt
@@ -458,4 +478,167 @@ pub fn density_chart(
     .unwrap();
     writeln!(out, "{:margin$}{}", "", labels.iter().collect::<String>()).unwrap();
     Ok(out)
+}
+
+struct Grid {
+    cells: Vec<char>,
+    width: usize,
+    height: usize,
+    x: [f64; 2],
+    y: [f64; 2],
+    ascii: bool,
+}
+impl Grid {
+    fn new(opt: &Options, x: [f64; 2], y: [f64; 2]) -> Self {
+        let width = usize::from(opt.cols);
+        let height = usize::from(opt.rows);
+        Self {
+            cells: vec![' '; width * height],
+            width,
+            height,
+            x,
+            y,
+            ascii: opt.ascii,
+        }
+    }
+    fn position(&self, x: f64, y: f64) -> Result<(usize, usize), String> {
+        let index = |v: f64, [lo, hi]: [f64; 2], n: usize| {
+            if !(lo..=hi).contains(&v) {
+                return Err("Chart value outside axis limits".to_string());
+            }
+            Ok((((v - lo) / (hi - lo) * n as f64) as usize).min(n - 1))
+        };
+        Ok((
+            index(x, self.x, self.width)?,
+            self.height - 1 - index(y, self.y, self.height)?,
+        ))
+    }
+    fn finish(&self, color: bool) -> (String, String) {
+        let mut out = String::new();
+        for row in self.cells.chunks_exact(self.width) {
+            if color {
+                out.push_str("\x1b[36m");
+            }
+            out.extend(row);
+            if color {
+                out.push_str("\x1b[0m");
+            }
+            out.push('\n');
+        }
+        (out, String::new())
+    }
+    fn connect(&mut self, (x, y): (usize, usize), (u, v): (usize, usize)) {
+        let steps = x.abs_diff(u).max(y.abs_diff(v));
+        let c = match (x == u, y == v, (x < u) == (y < v), self.ascii) {
+            (true, _, _, true) => '|',
+            (true, _, _, false) => '│',
+            (_, true, _, true) => '-',
+            (_, true, _, false) => '─',
+            (_, _, true, true) => '\\',
+            (_, _, false, true) => '/',
+            (_, _, true, false) => '╲',
+            (_, _, false, false) => '╱',
+        };
+        for i in 1..steps {
+            let at = |a: usize, b: usize| (a * (steps - i) + b * i + steps / 2) / steps;
+            let cell = &mut self.cells[at(y, v) * self.width + at(x, u)];
+            if *cell == ' ' {
+                *cell = c;
+            }
+        }
+    }
+}
+
+fn series(
+    points: impl IntoIterator<Item = (f64, f64)>,
+    x: [f64; 2],
+    y: [f64; 2],
+    opt: &Options,
+    connect: bool,
+) -> Result<String, String> {
+    chart(x, y, opt, false, |inner| {
+        let mut g = Grid::new(inner, x, y);
+        let mut prev = None;
+        for (a, b) in points {
+            let p = g.position(a, b)?;
+            if connect && let Some(last) = prev {
+                g.connect(last, p);
+            }
+            g.cells[p.1 * g.width + p.0] = if g.ascii { '*' } else { '●' };
+            prev = Some(p);
+        }
+        Ok(g.finish(opt.color))
+    })
+}
+
+/// Draw one marker per occupied cell.
+pub fn scatter_chart(
+    points: impl IntoIterator<Item = (f64, f64)>,
+    x: [f64; 2],
+    y: [f64; 2],
+    opt: &Options,
+) -> Result<String, String> {
+    series(points, x, y, opt, false)
+}
+
+/// Join successive points in input order without sorting.
+pub fn line_chart(
+    points: impl IntoIterator<Item = (f64, f64)>,
+    x: [f64; 2],
+    y: [f64; 2],
+    opt: &Options,
+) -> Result<String, String> {
+    series(points, x, y, opt, true)
+}
+
+/// Supply the x coordinate and ordered lower whisker, Q1, median, Q3, upper whisker.
+pub fn box_chart(
+    boxes: impl IntoIterator<Item = (f64, [f64; 5])>,
+    x: [f64; 2],
+    y: [f64; 2],
+    opt: &Options,
+) -> Result<String, String> {
+    chart(x, y, opt, false, |inner| {
+        let mut g = Grid::new(inner, x, y);
+        for (a, values) in boxes {
+            if !values.is_sorted() {
+                return Err("Expected ordered box statistics".into());
+            }
+            let (col, bottom) = g.position(a, values[0])?;
+            let row = |i: usize| g.position(a, values[i]).map(|p| p.1);
+            let (lower, mid, upper, top) = (row(1)?, row(2)?, row(3)?, row(4)?);
+            if col == 0 || col + 1 == g.width {
+                return Err("Leave one column on each side of a box".into());
+            }
+            for r in top..=bottom {
+                let glyph = if r == mid {
+                    ("├─┤", "+-+")
+                } else if r == upper {
+                    ("┌┴┐", "+-+")
+                } else if r == lower {
+                    ("└┬┘", "+-+")
+                } else if r == top {
+                    ("─┬─", "-+-")
+                } else if r == bottom {
+                    ("─┴─", "-+-")
+                } else if (upper..lower).contains(&r) {
+                    ("│ │", "| |")
+                } else {
+                    (" │ ", " | ")
+                };
+                let start = r * g.width + col - 1;
+                let cells = &mut g.cells[start..start + 3];
+                if cells.iter().any(|c| *c != ' ') {
+                    return Err("Overlapping terminal boxes".into());
+                }
+                for (cell, c) in cells
+                    .iter_mut()
+                    .zip(if g.ascii { glyph.1 } else { glyph.0 }.chars())
+                {
+                    *cell = c;
+                }
+            }
+        }
+        Ok(g.finish(opt.color))
+    })
 }
