@@ -609,3 +609,41 @@ fn svg_embed_keeps_text_and_rejects_conflicts() {
     );
     let _ = fs::remove_dir_all(dir);
 }
+
+#[test]
+fn pdf_metadata_requires_pdf_output() {
+    let dir = scratch("pdf-metadata");
+    fs::write(dir.join("one.hxs"), GOOD).unwrap();
+    for flag in ["--pdf-title", "--pdf-author", "--pdf-subject"] {
+        for mode in [vec![], vec!["--stdout"], vec!["-H"]] {
+            let mut args = vec!["one.hxs", flag, "Tree"];
+            args.extend(mode);
+            let out = run(&dir, &args);
+            assert!(!out.status.success() && out.stdout.is_empty());
+            assert!(
+                String::from_utf8_lossy(&out.stderr).contains("requires PDF output")
+            );
+        }
+    }
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+    let out = run(
+        &dir,
+        &[
+            "one.hxs",
+            "-o",
+            "one.pdf",
+            "--pdf-title",
+            "树",
+            "--pdf-author",
+            "Ada",
+            "--pdf-subject",
+            "Trees",
+        ],
+    );
+    assert!(out.status.success(), "{out:?}");
+    let bytes = fs::read(dir.join("one.pdf")).unwrap();
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(text.contains("/Title <FEFF6811>"));
+    assert!(text.contains("/Author (Ada)") && text.contains("/Subject (Trees)"));
+    fs::remove_dir_all(dir).unwrap();
+}

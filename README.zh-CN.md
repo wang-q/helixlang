@@ -228,6 +228,7 @@ resvg 一个字体都找不到时，照样写出图，只是缺了标签，退�
 `hxs` 从 IR 直接写出一页 PDF，按页用到的字嵌入字体子集，文字可以选中和搜索：
 
 ```console
+$ hxs figures/tree.hxs --pdf --pdf-title "Species tree" --pdf-author "Ada" --pdf-subject "Phylogeny"
 $ hxs figures/tree.hxs --pdf                       # → figures/tree.pdf
 $ hxs figures/tree.hxs -o out/tree.pdf
 ```

@@ -3,6 +3,8 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Set PDF document information with `--pdf-title`, `--pdf-author` and
+  `--pdf-subject` or Rust's `pdf::to_pdf_with_metadata`.
 - Import SVG path data with `svg "M0 0 H40 V20 Z" fill=accent;`. Exhaustive
   Rust matches on `Stmt` need a `SvgPath` arm. The IR still uses `Item::Path`.
 - Keep SVG and HTML labels selectable with `--svg-embed`, `svg::to_svg_with_fonts`

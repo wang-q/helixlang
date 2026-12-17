@@ -321,6 +321,7 @@ IR, with its fonts subset to the glyphs the page uses and embedded, and its text
 still selectable:
 
 ```console
+$ hxs figures/tree.hxs --pdf --pdf-title "Species tree" --pdf-author "Ada" --pdf-subject "Phylogeny"
 $ hxs figures/tree.hxs --pdf                       # → figures/tree.pdf
 $ hxs figures/tree.hxs -o out/tree.pdf
 ```

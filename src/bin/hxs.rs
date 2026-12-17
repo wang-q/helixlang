@@ -42,6 +42,18 @@ struct Cli {
     #[arg(long, conflicts_with_all = ["html", "stdout"])]
     pdf: bool,
 
+    /// Set the PDF document title.
+    #[arg(long)]
+    pdf_title: Option<String>,
+
+    /// Set the PDF document author.
+    #[arg(long)]
+    pdf_author: Option<String>,
+
+    /// Set the PDF document subject.
+    #[arg(long)]
+    pdf_subject: Option<String>,
+
     /// Convert SVG or HTML text to paths. Missing glyphs are errors.
     #[arg(long, conflicts_with = "pdf")]
     svg_outline: bool,
@@ -158,14 +170,22 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
         }
         .map_err(|e| format!("{}: {e}", input.display()))
     };
+    let path = destination(input, cli.out.as_deref(), ext);
+    let extension = path.extension().and_then(|e| e.to_str());
+    let pdf_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+    let metadata = pdf::PdfMetadata {
+        title: cli.pdf_title.as_deref(),
+        author: cli.pdf_author.as_deref(),
+        subject: cli.pdf_subject.as_deref(),
+    };
+    if metadata != pdf::PdfMetadata::default() && (cli.stdout || !pdf_out) {
+        return Err("PDF metadata requires PDF output (--pdf or -o FILE.pdf)".into());
+    }
     if cli.stdout {
         let body = render()?;
         print!("{body}");
         return Ok(String::new());
     }
-    let path = destination(input, cli.out.as_deref(), ext);
-    let extension = path.extension().and_then(|e| e.to_str());
-    let pdf_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
     let html_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("html"));
     if (cli.svg_outline || cli.svg_embed) && pdf_out {
         let flag = if cli.svg_embed {
@@ -207,8 +227,8 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
             .map_err(|e| format!("Cannot create directory {}: {e}", dir.display()))?;
     }
     if cli.pdf || pdf_out {
-        let bytes =
-            pdf::to_pdf(&figure).map_err(|e| format!("{}: {e}", input.display()))?;
+        let bytes = pdf::to_pdf_with_metadata(&figure, metadata)
+            .map_err(|e| format!("{}: {e}", input.display()))?;
         fs::write(&path, bytes)
             .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
     } else {

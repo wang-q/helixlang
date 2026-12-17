@@ -3110,6 +3110,10 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   否则是目录，命令会在目录下用输入文件名与所选格式拼出输出名。指定的输出文件若与所选格式不符则报错。
   默认 SVG 不能写入 `.html` 文件，
   `-H -o *.pdf` 是格式冲突，会在写出前报错。
+- PDF 输出可用 `--pdf-title`、`--pdf-author`、`--pdf-subject` 分别指定标题、作者和主题。
+  例如 `hxs figures/tree.hxs --pdf --pdf-title "四叶树" --pdf-author "李明"` 只写标题和作者。
+  批量输出的每份 PDF 使用同一组字段。省略全部字段时不写文档信息字典。
+  输出 SVG、HTML 或使用 `--stdout` 时指定这些字段会报错。
 
 ## 8. 代码位置与分工
 

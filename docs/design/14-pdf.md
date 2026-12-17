@@ -27,11 +27,17 @@
 
 ## 接口
 
-`src/pdf.rs` 对外一个函数：
+`src/pdf.rs` 提供两个写出函数。
 
 ```rust
 pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String>
+pub fn to_pdf_with_metadata(figure: &Figure, metadata: PdfMetadata<'_>) -> Result<Vec<u8>, String>
 ```
+
+标题、作者、主题属于输出文件。同一张图可以在写出时指定不同的文档信息，IR 保持不变。
+`PdfMetadata` 的 `title`、`author`、`subject` 均为 `Option<&str>`。
+写出端用 `pdf-writer` 的 `TextStr` 编码提供的字段。三项都为 `None` 时省略 `/Info`，
+输出与 `to_pdf` 逐字节相同。
 
 `src/bin/hxs.rs` 的 `--pdf` 与 `-o` 的 `.pdf` 后缀都调用同一个 PDF 写出端；`destination()` 将
 `.svg`、`.html`、`.pdf` 视为文件名，其他 `-o` 路径视为目录。

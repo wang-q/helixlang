@@ -43,6 +43,14 @@ use crate::{math, palette};
 /// Points per logical pixel: `72 / (2.54 * 60)`.
 const PT: f32 = 72.0 / 2.54 / 60.0;
 
+/// Optional fields of the PDF document information dictionary.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PdfMetadata<'a> {
+    pub title: Option<&'a str>,
+    pub author: Option<&'a str>,
+    pub subject: Option<&'a str>,
+}
+
 /// Writes one picture as a PDF.
 ///
 /// The page is exactly the picture's box, and every item is drawn on it in the
@@ -50,6 +58,14 @@ const PT: f32 = 72.0 / 2.54 / 60.0;
 /// Returns an error for non-finite values, nonpositive page dimensions, missing
 /// glyphs or unsupported font outlines, among other PDF writing failures.
 pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String> {
+    to_pdf_with_metadata(figure, PdfMetadata::default())
+}
+
+/// Like [`to_pdf`], with only the supplied document information fields.
+pub fn to_pdf_with_metadata(
+    figure: &Figure,
+    metadata: PdfMetadata<'_>,
+) -> Result<Vec<u8>, String> {
     if !figure.bounds.min.is_finite()
         || !figure.bounds.max.is_finite()
         || figure.items.iter().any(|item| !pdf_values_are_finite(item))
@@ -160,6 +176,18 @@ pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String> {
 
     pdf.pages(pages).kids([page]).count(1);
     pdf.catalog(catalog).pages(pages);
+    if metadata != PdfMetadata::default() {
+        let mut info = pdf.document_info(refs.alloc());
+        if let Some(title) = metadata.title {
+            info.title(TextStr(title));
+        }
+        if let Some(author) = metadata.author {
+            info.author(TextStr(author));
+        }
+        if let Some(subject) = metadata.subject {
+            info.subject(TextStr(subject));
+        }
+    }
     Ok(pdf.finish())
 }
 
