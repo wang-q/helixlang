@@ -23,6 +23,15 @@ impl Compiler<'_> {
         let rotate = keys.num("rotate", &mut self.diags);
         let sloped = keys.flag("sloped", &mut self.diags);
         let keep = keys.flag("upsidedown", &mut self.diags);
+        let depth = keys.num("depth", &mut self.diags);
+        if depth.is_some() && (self.depth != 1 || !self.clips.is_empty()) {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "Group depth requires a top-level group outside page clips".into(),
+            });
+            return;
+        }
         let opacity = keys.num("opacity", &mut self.diags);
         if opacity.is_some_and(|o| !(0.0..=1.0).contains(&o)) {
             self.diags.push(Diag {
@@ -225,6 +234,11 @@ impl Compiler<'_> {
             );
             self.ink = None;
             self.ink_upto = 0;
+        }
+        if let Some(d) = depth {
+            for i in start..self.items.len() {
+                self.depths.insert(i, d);
+            }
         }
         if floating {
             self.floating.extend(start..self.items.len());

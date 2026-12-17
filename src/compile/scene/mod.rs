@@ -108,3 +108,33 @@ impl Compiler<'_> {
         }
     }
 }
+
+impl Compiler<'_> {
+    /// Reorder after measurement so references and floating indices stay in source order.
+    pub(super) fn sort_depths(&mut self) {
+        if self.depths.is_empty() {
+            return;
+        }
+        let key = |i: &usize| self.depths.get(i).copied().unwrap_or(0.);
+        let mut order: Vec<_> = (0..self.items.len()).collect();
+        let mut start = 0;
+        for end in self.splits.iter().copied().chain([self.items.len()]) {
+            order[start..end].sort_by(|a, b| key(a).total_cmp(&key(b)));
+            start = end;
+        }
+        let mut dest = vec![0; order.len()];
+        for (i, j) in order.into_iter().enumerate() {
+            dest[j] = i;
+        }
+        for i in 0..dest.len() {
+            while dest[i] != i {
+                let j = dest[i];
+                self.items.swap(i, j);
+                if let Some(s) = &mut self.item_sources {
+                    s.swap(i, j);
+                }
+                dest.swap(i, j);
+            }
+        }
+    }
+}

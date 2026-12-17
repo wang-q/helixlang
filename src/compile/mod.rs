@@ -142,6 +142,7 @@ fn compile_stmts(
     if !compiler.diags.is_empty() {
         return Err(remap(compiler.diags, &map, &columns));
     }
+    compiler.sort_depths();
     let figure = Figure {
         items: compiler.items,
         names: compiler.names,
@@ -278,6 +279,7 @@ struct Compiler<'a> {
     group_names: BTreeMap<String, Place>,
     styles: Vec<BTreeMap<String, Vec<Key>>>,
     items: Vec<Item>,
+    depths: BTreeMap<usize, f32>,
     floating: std::collections::BTreeSet<usize>,
     source_tables: Option<SourceTables>,
     item_sources: Option<Vec<SourceOrigin>>,

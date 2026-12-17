@@ -72,6 +72,46 @@ impl Compiler<'_> {
         let line = stmt.line();
         let mut keys = self.keys(keys.clone());
         let merge = word == "paths" && keys.flag("merge", &mut self.diags);
+        let mut mapping = None;
+        if word == "paths" {
+            let fail = |msg: String| Diag { line, col: 1, msg };
+            if let Some(n) = keys.num("sides", &mut self.diags) {
+                let center = keys
+                    .coord("at", &mut self.diags)
+                    .map_or(P::new(0., 0.), |p| self.local_point(&p, xf, line));
+                let r = keys.num("r", &mut self.diags).unwrap_or(0.);
+                let angle = keys.num("angle", &mut self.diags).unwrap_or(0.);
+                if !body.is_empty() || n.fract() != 0. || merge {
+                    self.diags.push(fail(
+                        "Expected integer sides with an empty body and no merge".into(),
+                    ));
+                    return;
+                }
+                let shape = match keys.num("inner", &mut self.diags) {
+                    Some(inner) => {
+                        crate::geom::star(center, n as usize, r, inner, angle)
+                    }
+                    None => crate::geom::polygon(center, n as usize, r, angle),
+                };
+                match shape {
+                    Ok(shape) => subpaths.push(shape),
+                    Err(msg) => {
+                        self.diags.push(fail(msg));
+                        return;
+                    }
+                }
+                mapping = Some([1., 0., 0., 1., 0., 0.]);
+            }
+            if let Some(k) = keys.take("affine").or_else(|| keys.take("viewport")) {
+                match path_matrix(k) {
+                    Ok(m) => mapping = Some(m),
+                    Err(msg) => {
+                        self.diags.push(fail(msg));
+                        return;
+                    }
+                }
+            }
+        }
         let name = keys.take("name").and_then(|k| match k.value {
             Some(Value::Ident(name)) => Some(name),
             _ => {
@@ -155,6 +195,28 @@ impl Compiler<'_> {
                 }
             }
         }
+        if let Some(m) = mapping {
+            for p in &mut subpaths {
+                let map = |q: &mut P| {
+                    let v = if body.is_empty() { *q } else { xf.unapply(*q) };
+                    *q = xf.apply(P::new(
+                        m[0] * v.x + m[2] * v.y + m[4],
+                        m[1] * v.x + m[3] * v.y + m[5],
+                    ));
+                };
+                map(&mut p.start);
+                for seg in &mut p.segs {
+                    match seg {
+                        crate::Seg::Line(q) => map(q),
+                        crate::Seg::Curve { c1, c2, to } => {
+                            map(c1);
+                            map(c2);
+                            map(to);
+                        }
+                    }
+                }
+            }
+        }
         if style.dashexpand && subpaths.len() > 1 {
             self.diags.push(Diag {
                 line,
@@ -179,5 +241,27 @@ impl Compiler<'_> {
         // one has none either: the chain of `turn` stops here.
         self.carry = None;
         self.push_marked(item, line, marks);
+    }
+}
+
+fn path_matrix(k: crate::ast::Key) -> Result<[f32; 6], String> {
+    let Some(Value::List(v)) = k.value else {
+        return Err("Expected a numeric tuple for path mapping".into());
+    };
+    match (k.name.as_str(), v.as_slice()) {
+        ("affine", [a, b, c, d, e, f]) => Ok([*a, *b, *c, *d, *e, *f]),
+        ("viewport", [x, y, u, v, a, b, c, d]) => crate::geom::viewport(
+            crate::Bounds {
+                min: P::new(*x, *y),
+                max: P::new(*u, *v),
+            },
+            crate::Bounds {
+                min: P::new(*a, *b),
+                max: P::new(*c, *d),
+            },
+        ),
+        _ => {
+            Err("Expected six affine coefficients or eight viewport coordinates".into())
+        }
     }
 }

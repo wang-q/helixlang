@@ -1898,7 +1898,7 @@ pub(super) fn grammar<'src>(
             .then_ignore(just(';').padded_by(space).repeated())
             .try_map_with(|(keys, nested), extra| {
                 let body: Vec<Stmt> = nested.into_iter().flatten().collect();
-                if body.is_empty() {
+                if body.is_empty() && !keys.iter().any(|k| k.name == "sides") {
                     return Err(Rich::custom(
                         extra.span(),
                         "`paths` requires at least one path inside its braces.",
