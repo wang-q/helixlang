@@ -359,3 +359,47 @@ fn category_centres() {
     #[cfg(feature = "png")]
     assert!(helixlang::png::to_png(&f, 1).is_ok());
 }
+
+#[test]
+fn bars_and_bins() {
+    let data = rows("a\tb\tc\nA\t-2\t1\nB\t2\t-1");
+    let src = "chart (0,0) (200,100) x-axis={categorical} bar={data=t x=a y=b fill=warm} bar={data=t x=a y=c fill=accent};";
+    let f = compile_with(src, &data).unwrap();
+    let bars: Vec<_> = f
+        .items
+        .iter()
+        .filter_map(|i| {
+            if let Item::Line {
+                pts, closed: true, ..
+            } = i
+            {
+                Some(pts)
+            } else {
+                None
+            }
+        })
+        .collect();
+    assert_eq!(bars.len(), 4);
+    assert_eq!(bars[0][0], P::new(10., 50.));
+    assert_eq!(bars[0][2], P::new(50., 0.));
+    assert_eq!(bars[2][0], P::new(50., 50.));
+    assert!(compile_with(&src.replace("categorical", ""), &data).is_err());
+    let hist = "chart (0,0) (300,100) histogram={data=t x=a upper=c y=b fill=accent};";
+    let f = compile_with(hist, &rows("a\tb\tc\n0\t1\t1\n1\t2\t3")).unwrap();
+    assert!(f.items.iter().any(
+        |i| matches!(i,Item::Line{pts,closed:true,..} if pts[0].x==100.&&pts[2].x==300.)
+    ));
+    assert!(compile_with(hist, &rows("a\tb\tc\n0\t1\t2\n1\t2\t3")).is_err());
+    assert!(pdf::to_pdf(&f).is_ok());
+    #[cfg(feature = "png")]
+    assert!(helixlang::png::to_png(&f, 1).is_ok());
+}
+
+#[test]
+fn crowded_categories_are_reported() {
+    let bad = compile_with(
+        "chart (0,0) (30,100) x-axis={categorical} scatter={data=t x=a y=b};",
+        &rows("a\tb\nLongLabelA\t1\nLongLabelB\t3"),
+    );
+    assert!(bad.is_err());
+}

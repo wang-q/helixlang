@@ -109,6 +109,7 @@ fn runs(points: &[Sample], gap: f64) -> impl Iterator<Item = &[Sample]> {
 }
 
 struct Series {
+    bars: Option<Vec<f64>>,
     gap: f64,
     scatter: bool,
     band: Option<Rgba>,
@@ -413,7 +414,67 @@ impl Compiler<'_> {
     ) -> Result<Series, Diag> {
         let mut keys = self.keys(block(k)?);
         let has_error = keys.items.iter().any(|k| k.name == "error");
+        let categorical = categories.is_some();
         let points = samples(categories, self.data.expect("chart data"), &mut keys, k)?;
+        if matches!(k.name.as_str(), "bar" | "histogram") {
+            if has_error {
+                return Err(err(k, "Bars do not accept error columns"));
+            }
+            let mut upper = Vec::new();
+            if k.name == "bar" {
+                if !categorical {
+                    return Err(err(k, "Bars require a categorical x-axis"));
+                }
+                let mut seen = std::collections::BTreeSet::new();
+                if points.iter().any(|p| !seen.insert(p.0 as usize)) {
+                    return Err(err(k, "Duplicate category in bar series"));
+                }
+            } else {
+                if categorical {
+                    return Err(err(k, "Histograms require a numeric x-axis"));
+                }
+                let mut inputs = self.keys(block(k)?);
+                let mut end = keys
+                    .take("upper")
+                    .ok_or_else(|| err(k, "Missing upper bin column"))?;
+                end.name = "x".into();
+                inputs.take("x");
+                inputs.items.push(end);
+                let ends =
+                    samples(None, self.data.expect("chart data"), &mut inputs, k)?;
+                for ((left, height, _), (right, _, _)) in points.iter().zip(ends) {
+                    if *left >= right
+                        || *height < 0.
+                        || upper.last().is_some_and(|prev| prev > left)
+                    {
+                        return Err(err(
+                            k,
+                            "Expected ordered non-overlapping bins with positive widths and nonnegative heights",
+                        ));
+                    }
+                    upper.push(right);
+                }
+            }
+            let legend = string(&mut keys, "legend")?;
+            let fill = keys
+                .color("fill", &mut self.diags)
+                .unwrap_or(Some(palette::text()))
+                .ok_or_else(|| err(k, "Bars require a fill"))?;
+            self.report_leftovers(&keys);
+            return Ok(Series {
+                bars: Some(upper),
+                gap: f64::INFINITY,
+                scatter: false,
+                band: None,
+                points,
+                mark: None,
+                legend,
+                style: Style {
+                    fill: Some(Paint::Solid(fill)),
+                    ..Style::default()
+                },
+            });
+        }
         let mut gap = f64::INFINITY;
         let band = if k.name == "line" {
             if let Some(key) = keys.take("gap") {
@@ -467,6 +528,7 @@ impl Compiler<'_> {
             return Err(err(k, "A chart series needs a visible stroke"));
         }
         Ok(Series {
+            bars: None,
             gap,
             scatter: k.name == "scatter",
             band,
@@ -498,7 +560,7 @@ impl Compiler<'_> {
             }
         }
         let mut series = vec![];
-        for k in keys.marks(&["line", "scatter"]) {
+        for k in keys.marks(&["line", "scatter", "bar", "histogram"]) {
             series.push(self.chart_series(&k, categories.as_mut())?)
         }
         let a = self.local_point(a, xf, *line);
@@ -524,6 +586,13 @@ impl Compiler<'_> {
             bottom = bottom.min(y - e);
             top = top.max(y + e);
         }
+        for edges in series.iter().filter_map(|s| s.bars.as_ref()) {
+            bottom = bottom.min(0.);
+            top = top.max(0.);
+            if let Some(last) = edges.last() {
+                right = right.max(*last);
+            }
+        }
         let default_axis = |name: &str| Key {
             name: name.into(),
             line: *line,
@@ -531,6 +600,7 @@ impl Compiler<'_> {
             value: Some(Value::Keys(vec![])),
         };
         let xkey = xkey.unwrap_or_else(|| default_axis("x-axis"));
+        let categorical = categories.is_some();
         let x = if let Some(labels) = categories {
             let mut opts = Keys::new(block(&xkey)?);
             let grid = opts.flag("grid", &mut self.diags);
@@ -570,6 +640,21 @@ impl Compiler<'_> {
             color,
             font,
         };
+        if categorical {
+            let mut end = f32::NEG_INFINITY;
+            for (at, label) in &x.ticks {
+                if let Some(name) = label {
+                    let half = plot.measure(name).width * 0.5;
+                    if at - half < end {
+                        return Err(err(
+                            &xkey,
+                            "Category labels overlap; increase chart width or reduce label size",
+                        ));
+                    }
+                    end = at + half + 4.;
+                }
+            }
+        }
         plot.axis(&x, h, true);
         plot.axis(&y, w, false);
         plot.draw(series, &x, &y);
@@ -686,8 +771,30 @@ impl Plot<'_, '_> {
         self.compiler.push(mark::at_point(spec, style, hit).0)
     }
 
+    fn block(&mut self, x0: f32, x1: f32, y0: f32, y1: f32, style: Style) {
+        let pts = [
+            P::new(x0, y0),
+            P::new(x1, y0),
+            P::new(x1, y1),
+            P::new(x0, y1),
+        ]
+        .into_iter()
+        .map(|p| self.frame.apply(p))
+        .collect();
+        self.compiler.push(Item::Line {
+            pts,
+            closed: true,
+            style,
+        });
+    }
+
     fn draw(&mut self, series: Vec<Series>, x: &Axis, y: &Axis) {
         let mut legend_y = y.length;
+        let groups = series
+            .iter()
+            .filter(|s| s.bars.as_ref().is_some_and(Vec::is_empty))
+            .count();
+        let mut group = 0;
         for s in series {
             let solid = Style {
                 dash: None,
@@ -695,51 +802,74 @@ impl Plot<'_, '_> {
             };
             // Like PGF plot stream jumps, a break starts a fresh path, not a new legend.
             let mut has_line = false;
-            for run in runs(&s.points, s.gap) {
-                has_line |= !s.scatter && run.len() > 1;
-                if let Some(color) = s.band {
-                    let edge = |&(a, b, e): &Sample, sign: f64| {
-                        self.frame.apply(P::new(x.map(a), y.map(b + sign * e)))
+            if let Some(edges) = &s.bars {
+                for (i, &(a, b, _)) in s.points.iter().enumerate() {
+                    if b == 0. {
+                        continue;
+                    }
+                    let (l, r) = if edges.is_empty() {
+                        let width = x.length / (x.max - x.min) as f32 * 0.8;
+                        let start = x.map(a) - width / 2.;
+                        let step = width / groups as f32;
+                        (
+                            start + step * group as f32,
+                            start + step * (group + 1) as f32,
+                        )
+                    } else {
+                        (x.map(a), x.map(edges[i]))
                     };
-                    let pts = run
-                        .iter()
-                        .map(|p| edge(p, 1.))
-                        .chain(run.iter().rev().map(|p| edge(p, -1.)))
-                        .collect();
-                    self.compiler.push(Item::Line {
-                        pts,
-                        closed: true,
-                        style: Style {
-                            stroke: None,
-                            fill: Some(Paint::Solid(color)),
-                            ..Style::default()
-                        },
-                    });
+                    self.block(l, r, y.map(0.), y.map(b), s.style);
                 }
-                let mut pts = Vec::new();
-                for &(a, b, e) in run {
-                    let p = P::new(x.map(a), y.map(b));
-                    if e > 0. && s.band.is_none() {
-                        let lo = y.map(b - e);
-                        let hi = y.map(b + e);
-                        self.line(vec![P::new(p.x, lo), P::new(p.x, hi)], &solid);
-                        for h in [lo, hi] {
-                            self.line(
-                                vec![P::new(p.x - 3., h), P::new(p.x + 3., h)],
-                                &solid,
-                            )
+                if edges.is_empty() {
+                    group += 1;
+                }
+            } else {
+                for run in runs(&s.points, s.gap) {
+                    has_line |= !s.scatter && run.len() > 1;
+                    if let Some(color) = s.band {
+                        let edge = |&(a, b, e): &Sample, sign: f64| {
+                            self.frame.apply(P::new(x.map(a), y.map(b + sign * e)))
+                        };
+                        let pts = run
+                            .iter()
+                            .map(|p| edge(p, 1.))
+                            .chain(run.iter().rev().map(|p| edge(p, -1.)))
+                            .collect();
+                        self.compiler.push(Item::Line {
+                            pts,
+                            closed: true,
+                            style: Style {
+                                stroke: None,
+                                fill: Some(Paint::Solid(color)),
+                                ..Style::default()
+                            },
+                        });
+                    }
+                    let mut pts = Vec::new();
+                    for &(a, b, e) in run {
+                        let p = P::new(x.map(a), y.map(b));
+                        if e > 0. && s.band.is_none() {
+                            let lo = y.map(b - e);
+                            let hi = y.map(b + e);
+                            self.line(vec![P::new(p.x, lo), P::new(p.x, hi)], &solid);
+                            for h in [lo, hi] {
+                                self.line(
+                                    vec![P::new(p.x - 3., h), P::new(p.x + 3., h)],
+                                    &solid,
+                                )
+                            }
+                        }
+                        if let Some(spec) = &s.mark
+                            && (s.scatter || run.len() == 1)
+                        {
+                            self.marker(p, spec, &solid)
+                        } else {
+                            pts.push(p)
                         }
                     }
-                    if let Some(spec) = &s.mark
-                        && (s.scatter || run.len() == 1)
-                    {
-                        self.marker(p, spec, &solid)
-                    } else {
-                        pts.push(p)
+                    if !pts.is_empty() {
+                        self.line(pts, &s.style)
                     }
-                }
-                if !pts.is_empty() {
-                    self.line(pts, &s.style)
                 }
             }
             if let Some(label) = s.legend {
@@ -747,7 +877,9 @@ impl Plot<'_, '_> {
                 let row = (m.up + m.down).max(10.) + 6.;
                 let center = legend_y - row * 0.5;
                 let left = x.length + 16.;
-                if let Some(spec) = &s.mark
+                if s.bars.is_some() {
+                    self.block(left, left + 20., center - 4., center + 4., s.style)
+                } else if let Some(spec) = &s.mark
                     && !has_line
                 {
                     self.marker(P::new(left + 10., center), spec, &solid)
