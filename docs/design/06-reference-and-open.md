@@ -158,7 +158,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `node also` / `late options` | 事后往一个已经建好的 node 上挂标注的两条路（第 261 页两例画的是同一张图：一个 "Hello" 圆顶上挂 "world"）。这里标注是形状自己的键，写一条 `circle … text="Hello" label=north:"world"` 就是那张图；没有"改一个已存在的形状"这回事，与 `execute at begin node` 同类 |
 | `node halign header` | 给 `align` 在不折行时用 `\halign` 排多行；手册第 236 页那例是 `code only`，没有图，折行与多行对齐由 `textwidth=` 与 `align=` 做 |
 | `plot`（按公式采样） | 坐标槽里放自由变量 = λ；曲线走数据 |
-| `svg` 操作 | `svg.path` 是输入格式，不是一门作图的语法；真要从 SVG 来，读它的是调用方 |
+| `svg` 操作 | 只收独立的 [`svg` 语句](../HELIXLANG.md#43-svg-路径数据)，从 `M` 或 `m` 起笔。TikZ 还能接在已有路径后面，沿用前一点（`pgfmanual-en-tikz-paths.tex:832-846`） |
 | 外部图片（`\includegraphics`） | 一张图只能由这里的语句画出来；读图是另一端的事。15 章那 1 例是在 `path picture` 里放图，`group clip=` 已经有窗，缺的只是图本身 |
 | `intersections` 的通用版 | `meet` 支持直段与三次段组成的路径，圆只与圆或直段求交 |
 | `foreach` | 展开期的边界；重复交给序列与 `each` |
@@ -336,7 +336,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 三样：线性两色（`fill=a..b`）、径向两色与球面（`shading=radial` / `ball`，见「三种坡」）；`patterns` 里的五块瓦片收了（`pattern=`，见「图案」），其余十五种与带参数的 `patterns.meta` 没有收；`shadows` 只收了 `circular drop shadow` 一支（`shadow=`，见「影子」），`drop shadow` / `copy shadow` / `circular glow` 没有图要；`color wheel`、bilinear 那几支与污点渐变也没有（`shadings` 库的其余声明） |
 | 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`，接起来是折线，穿过这列点是 `spline`（`plot[smooth]` 与 `smooth cycle` 两半，闭合的写 `close`；按公式采样的没有）；散点标记等第一张要它的图 |
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那四条（`diamond`、`isosceles triangle`、`dart`、`trapezium`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在 `02-shapes.md` 的「盒子里的多边形」与「边框自己的角」；`trapezium` 的两个角度键还没有，写死 60° |
-| 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` 的引号是 `label=` 与路径上 `text` 的另一种拼法，不收（见「标注自己的选项」）；`angles` 要它时按锚点写；`svg.path` 是输入格式 |
+| 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` 的引号是 `label=` 与路径上 `text` 的另一种拼法，不收（见「标注自己的选项」）；`angles` 要它时按锚点写；`svg.path` 的路径数据写在 `svg` 语句里 |
 | 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 不在输出模型内 |
 | 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十八种尖（十三支箭头与五支链尾）与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），`tips=` 的四个写法也收了；老式 `arrows` 的 `>=` 与 `/.tip` 仍不收 |
 

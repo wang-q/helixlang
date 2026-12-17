@@ -734,6 +734,15 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
+    /// SVG path data, resolved in the local SVG coordinate system.
+    SvgPath {
+        /// Absolute segments before the vertical flip and group transform.
+        subpaths: Vec<crate::ir::Subpath>,
+        /// Compound path style and region name.
+        keys: Vec<Key>,
+        /// Source line.
+        line: u32,
+    },
     /// `paths 键… { 形状; 形状; … }` — one path built out of several.
     ///
     /// TikZ's one `\draw` with a move-to in the middle. The pieces are shapes
@@ -780,6 +789,7 @@ impl Stmt {
             | Stmt::Spacing { line, .. }
             | Stmt::Bbox { line, .. }
             | Stmt::Clip { line, .. }
+            | Stmt::SvgPath { line, .. }
             | Stmt::Paths { line, .. }
             | Stmt::Trim { line, .. } => *line,
         }
@@ -935,11 +945,11 @@ pub(crate) fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, Stri
 }
 
 /// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 28] = [
+pub const STATEMENTS: [&str; 29] = [
     "line", "curve", "spline", "bend", "parabola", "brace", "row", "arc", "wedge",
     "rect", "circle", "ellipse", "chart", "grid", "text", "math", "point", "meet",
     "tree", "group", "style", "layer", "spacing", "edges", "bbox", "trim", "clip",
-    "paths",
+    "paths", "svg",
 ];
 
 /// Closest candidate within edit distance 2.

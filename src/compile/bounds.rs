@@ -489,6 +489,7 @@ pub(super) fn draws_one_path(stmt: &Stmt) -> bool {
             | Stmt::Rect { .. }
             | Stmt::Circle { .. }
             | Stmt::Ellipse { .. }
+            | Stmt::SvgPath { .. }
             | Stmt::Paths { .. }
     )
 }

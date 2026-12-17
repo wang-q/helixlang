@@ -129,7 +129,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 | 文件 | 什么时候读 |
 | --- | --- |
 | `references/pitfalls.md` | **先读这个**：十七张图跑出来的实测坑（编译期 10 条 + 只能靠看的 7 条 + 工具坑 + 各门类最吃力的一步） |
-| `references/syntax.md` | 写任何语句之前；§3 是 27 条语句的签名表 |
+| `references/syntax.md` | 写任何语句之前；§3 是 29 条语句的签名表 |
 | `references/keys.md` | 用不确定的键；81 行覆盖 102 个键名，取值/默认/规范行号都在这儿 |
 | `references/palette.md` | 选颜色；28 个名字 + hex + alpha |
 | `references/diagnostics.md` | 编译报错时；按消息查原因与改法 |

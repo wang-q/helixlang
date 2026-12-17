@@ -12,7 +12,7 @@
 | 消息（片段） | 出处 | 为什么 | 怎么改 |
 | --- | --- | --- | --- |
 | `` Statement is missing a `;` `` | `src/parse.rs` | 语句没收尾 | 普通语句和块内各条语句以 `;` 结尾；`group` / `row` / `each` 的右花括号后不要求分号 |
-| `` Unknown statement `node` `` | `src/parse.rs` | 拼错，或写了 TikZ 的命令（`\draw`、`\node`、`\foreach`）这里没有 | 对着 `references/syntax.md` §3 的 27 条查；TikZ 的名字一个都不通用 |
+| `` Unknown statement `node` `` | `src/parse.rs` | 拼错，或写了 TikZ 的命令（`\draw`、`\node`、`\foreach`）这里没有 | 对着 `references/syntax.md` §3 的 29 条查；TikZ 的名字一个都不通用 |
 | `` Unknown key `widthq` (did you mean `width`?) `` | §6 的例子 | 键名拼错（编辑距离 ≤2 才给提示） | 查 `references/keys.md` |
 | `` Unknown character `%` `` + `` Statement is missing a `;` `` | `src/parse.rs` | 注释写成了 `%` | 注释统一 `//` |
 | `` A color is written `#rrggbb` or `#rrggbbaa` `` + `` Statement is missing a `;` `` | 实测 | 注释写成了 `#`（`#` 只给颜色） | 注释统一 `//` |

@@ -81,6 +81,7 @@ TARGETS = [
     ("trim", "trim", None),
     ("each", "each", None),
     ("math", "math", None),
+    ("svg", "svg", None),
 ]
 
 MIN_LINES, MAX_LINES, RELAXED = 3, 24, 45
@@ -108,6 +109,8 @@ def strip_code(code):
 
 
 def statements_of(code):
+    # A wrapped SVG path can start a line with a command letter.
+    code = re.sub(r'(\bsvg\s+)"[^"]*"', r'\1""', code)
     out = []
     for raw in code.splitlines():
         line = raw.split("//")[0].strip()
@@ -354,7 +357,7 @@ def build_templates(src, blocks, spec_text):
         used.add(best[2])
         picked.append((label, blocks[best[2]]))
     # Pick the mixed example before math, but preserve the published template numbers.
-    picked.sort(key=lambda pick: pick[0] == "row")
+    picked.sort(key=lambda pick: {"row": 1, "svg": 2}.get(pick[0], 0))
     return picked, seealso
 
 

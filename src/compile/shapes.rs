@@ -161,7 +161,7 @@ impl Compiler<'_> {
             Stmt::Row { .. } => self.emit_row(stmt, xf, font),
             Stmt::Tree { .. } => self.emit_tree(stmt, xf, font),
             Stmt::Meet { .. } => self.emit_meet(stmt, xf, font),
-            Stmt::Paths { .. } => self.emit_paths(stmt, xf, font),
+            Stmt::SvgPath { .. } | Stmt::Paths { .. } => self.emit_paths(stmt, xf, font),
             Stmt::Group { .. }
             | Stmt::Point { .. }
             | Stmt::Style { .. }
@@ -1679,8 +1679,29 @@ impl Compiler<'_> {
     }
 
     pub(super) fn emit_paths(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
-        let Stmt::Paths { body, keys, .. } = stmt else {
-            unreachable!()
+        let (word, body, keys, mut subpaths) = match stmt {
+            Stmt::Paths { body, keys, .. } => {
+                ("paths", body.as_slice(), keys, Vec::new())
+            }
+            Stmt::SvgPath { subpaths, keys, .. } => {
+                let mut paths = subpaths.clone();
+                for path in &mut paths {
+                    let map = |p: &mut P| *p = xf.apply(P::new(p.x, -p.y));
+                    map(&mut path.start);
+                    for seg in &mut path.segs {
+                        match seg {
+                            crate::Seg::Line(p) => map(p),
+                            crate::Seg::Curve { c1, c2, to } => {
+                                map(c1);
+                                map(c2);
+                                map(to);
+                            }
+                        }
+                    }
+                }
+                ("svg", &[][..], keys, paths)
+            }
+            _ => unreachable!(),
         };
         let line = stmt.line();
         let mut keys = self.keys(keys.clone());
@@ -1690,7 +1711,7 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`paths name=` requires a region name".into(),
+                    msg: format!("`{word} name=` requires a region name"),
                 });
                 None
             }
@@ -1707,8 +1728,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`paths` does not support `zigzag`: zigzag runs along one path, and the jump between subpaths would grow a row of teeth too; write separate statements for zigzag"
-                    .into(),
+                msg: format!("`{word}` does not support `zigzag`: zigzag runs along one path, and the jump between subpaths would grow a row of teeth too; write separate statements for zigzag"),
             });
         }
         if !matches!(style.arrow, Arrow::No) {
@@ -1717,11 +1737,9 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`paths` does not support `arrow=`: one path has only one endpoint, while each subpath has its own start and end"
-                    .into(),
+                msg: format!("`{word}` does not support `arrow=`: one path has only one endpoint, while each subpath has its own start and end"),
             });
         }
-        let mut subpaths = Vec::new();
         let mut refused = false;
         let saved = self.held.take();
         for inner in body {
@@ -1730,7 +1748,7 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line: inner.line(),
                     col: 1,
-                    msg: "`paths` accepts only shapes that draw one path: `line`, `curve`, `spline`, `bend`, `parabola`, `brace`, `arc`, `rect`, `circle`, `ellipse`; text, points, grids, trees, and groups are not allowed"
+                    msg: "`paths` accepts only shapes that draw one path: `line`, `curve`, `spline`, `bend`, `parabola`, `brace`, `arc`, `rect`, `circle`, `ellipse`, `svg`; text, points, grids, trees, and groups are not allowed"
                         .into(),
                 });
                 continue;

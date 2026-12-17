@@ -178,7 +178,7 @@ corners=10pt` / `sharp corners` / `rounded corners=5pt`，写成 `corner=(10.54,
 
 ### 不在语言里的
 
-`insert path` 与 `append after command`（2）、`svg`（1）、`every to` / `to path=`（4）、
+`insert path` 与 `append after command`（2）、`svg` 接在已有路径后省略起笔（1，`:843`）、`every to` / `to path=`（4）、
 `foreach`（1）、`let` 的路径语法（4）、属性动画（1）、`\pgfextra`（2）、soft path（1），
 共 16，已判过不做。一条语句里的 move-to 与路径中途改选项两处都已清零（前者由 `paths` 补上，后者四例全
 画得出）；其余各节没有缺口。

@@ -27,7 +27,7 @@ ORDER = ["coordinates", "paths", "nodes", "arrows", "data", "chart", "tree", "re
 
 STATEMENTS = set(
     """line curve spline bend parabola brace row arc wedge rect circle ellipse grid
-       text math point meet tree chart group style layer spacing edges bbox trim clip paths
+       text math point meet tree chart group style layer spacing edges bbox trim clip paths svg
        let""".split()
 )
 
@@ -141,8 +141,8 @@ def main():
             print(f"错：{p}", file=sys.stderr)
         return 1
 
-    if total != 152:
-        print(f"注意：抽到 {total} 组，预期 152 组", file=sys.stderr)
+    if total != 153:
+        print(f"注意：抽到 {total} 组，预期 153 组", file=sys.stderr)
 
     if args.check:
         target = Path(args.out)

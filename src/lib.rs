@@ -23,6 +23,7 @@ pub mod pdf;
 pub mod runs;
 pub mod shape;
 pub mod svg;
+mod svg_path;
 pub mod table;
 pub mod tips;
 pub mod tree;

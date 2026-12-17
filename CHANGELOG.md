@@ -3,6 +3,8 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Import SVG path data with `svg "M0 0 H40 V20 Z" fill=accent;`. Exhaustive
+  Rust matches on `Stmt` need a `SvgPath` arm. The IR still uses `Item::Path`.
 - Keep SVG and HTML labels selectable with `--svg-embed`, `svg::to_svg_with_fonts`
   and `svg::to_html_with_fonts`. Each used TTF or OTF is embedded in full.
   Use `tools/subset_svg.py` with fontTools to shrink a finished SVG or HTML file.

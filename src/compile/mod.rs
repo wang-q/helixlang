@@ -568,7 +568,9 @@ impl Compiler<'_> {
     fn declare(&mut self, stmts: &[Stmt]) {
         for stmt in stmts {
             let path_name = match stmt {
-                Stmt::Paths { keys, .. } => keyed_name(keys),
+                Stmt::SvgPath { keys, .. } | Stmt::Paths { keys, .. } => {
+                    keyed_name(keys)
+                }
                 _ => path_binding(stmt).map(|(name, _)| name),
             };
             if let Some(name) = path_name {

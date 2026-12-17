@@ -151,7 +151,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/HELIXLANG.md",
-   "line": 1609,
+   "line": 1610,
    "lock": "spec",
    "statements": [
     "circle"
@@ -175,7 +175,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1516,
+   "line": 1517,
    "lock": "spec",
    "statements": [
     "style",
@@ -312,6 +312,17 @@
     "line",
     "row",
     "math"
+   ]
+  },
+  {
+   "file": "templates/26-svg.hxs",
+   "covers": "svg",
+   "source": "docs/topics/paths.md",
+   "line": 1934,
+   "lock": "golden",
+   "statements": [
+    "group",
+    "svg"
    ]
   },
   {
@@ -722,31 +733,31 @@
    "covers": "layer",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.11，行 2459「2.11 图层：一份文件，几摞东西」"
+   "spec": "references/spec/HELIXLANG.md §2.11，行 2460「2.11 图层：一份文件，几摞东西」"
   },
   {
    "covers": "tree",
    "kind": "see-also",
    "file": "templates/ex-phylogeny.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.6，行 1807「2.6 树」"
+   "spec": "references/spec/HELIXLANG.md §2.6，行 1808「2.6 树」"
   },
   {
    "covers": "chart",
    "kind": "see-also",
    "file": null,
-   "spec": "references/spec/HELIXLANG.md §2.13，行 2519「2.13 数据图表」"
+   "spec": "references/spec/HELIXLANG.md §2.13，行 2520「2.13 数据图表」"
   },
   {
    "covers": "let",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.9.1，行 2017「2.9.1 算术：解析前折成数」"
+   "spec": "references/spec/HELIXLANG.md §2.9.1，行 2018「2.9.1 算术：解析前折成数」"
   },
   {
    "covers": "trim",
    "kind": "see-also",
    "file": null,
-   "spec": "references/spec/HELIXLANG.md §2.2，行 184「trim」"
+   "spec": "references/spec/HELIXLANG.md §2.2，行 185「trim」"
   }
  ]
 }

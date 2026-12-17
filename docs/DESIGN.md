@@ -78,6 +78,8 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 
 ## 源码的分工
 
+[`svg` 语句](topics/paths.md#从-svg-取一条路径)沿用 TikZ 的引号写法。解析器在 `src/svg_path.rs` 中把相对位置和反射控制点换成绝对坐标。二次段按 CeTZ `src/bezier.typ:180` 升为三次。椭圆弧按 PGF `pgfcorepathconstruct.code.tex:460` 的端点算法求圆心，在单位圆上调用 `geom::arc_cubics`，再缩放、旋转到椭圆。编译器翻转纵坐标后交给 `paths` 的样式与区域处理。两个写出端共用原来的 `Item::Path`。
+
 `src/compile/` 分十四份，按一条语句从读到画的位置分：`mod.rs` 是入口与四条 pass
 （`declare`/`collect`/`emit`/`frame`），`coords.rs` 放坐标与一条路径的几何，`style.rs` 放样式、
 `Keys` 的类型与 `KEY_NAMES`，`keys.rs` 从语句上取键，`content.rs` 量字盒、排混合行，`text.rs` 排字与框，`bounds.rs` 量墨与

@@ -39,6 +39,8 @@
 
 ## 本轮验收
 
+- [x] [从 SVG 取一条路径](topics/paths.md#从-svg-取一条路径)用项目图标的三条 `d` 数据分层叠画。`tests/svg_path.rs` 核对绝对与相对命令、隐式重复、闭合、反射控制点、椭圆弧、组变换、裁剪与行列诊断。输入范围见 [§4.3](HELIXLANG.md#43-svg-路径数据)。
+
 - [x] [SVG 字体嵌入](HELIXLANG.md#41-元素与属性)与离线裁剪已完成。`tools/subset_svg.py` 用 fontTools 按字面收集字符，`tools/test_subset_svg.py` 核对映射、步进、禁止裁剪标志与输入保护。`tests/embed.rs` 与 `tests/cli.rs` 核对字面复用、裁切、缺字与命令行互斥。Firefox 在独立 SVG 与 HTML 中加载了全部十二个字面，能按字符选中文字。Base64 解码后与原文件逐字节一致。本机 librsvg 删除内嵌样式前后的像素相同，使用这类查看器时优先导出轮廓。
 
 - [x] [SVG 文字轮廓](HELIXLANG.md#41-元素与属性)的[字面选择](design/05-text-and-data.md)与 PDF 共用。`tests/outline.rs` 核对十二种字面、PDF 字距、旋转、裁切、缺字与金样。本机用普通和空字体配置导出 `figures/tree.hxs`，轮廓 SVG 同为 47,914 字节，逐字节一致，默认 SVG 为 33,490 字节。尚未在第二台机器上复核。
@@ -191,21 +193,13 @@ PDF 已按页嵌入字体子集并带 `/ToUnicode`，见 `src/pdf.rs` 与 `docs/
 
 ### 8. 输入、复用与扩展接口
 
-现状：语言不读 SVG、不嵌外部图片，也没有 `pic` 或宏式的复用语法；`HELIXLANG.md` §9 把 SVG 读入端列成等真实外来 SVG 的待定项。wasm 已提供带受限 JSON 数据包的 `hxs_compile_with_data` 与 `hxs_compile_traced_with_data`，在线画廊与 `render.mjs --data` 都能编译带 TSV 表与变量的图（格式见 `docs/gallery/README.md`）。箭头、形状、记号与坐标算子都在固定表里，`KEY_NAMES` 与 `src/tips.rs` 等不允许用户扩展。
+现状：语言只读 SVG 路径数据，不嵌外部图片，也没有 `pic` 或宏式的复用语法。wasm 已提供带受限 JSON 数据包的 `hxs_compile_with_data` 与 `hxs_compile_traced_with_data`，在线画廊与 `render.mjs --data` 都能编译带 TSV 表与变量的图（格式见 `docs/gallery/README.md`）。箭头、形状、记号与坐标算子都在固定表里，`KEY_NAMES` 与 `src/tips.rs` 等不允许用户扩展。
 
 参考做法：
 
 - TikZ 有 `svg.path` 读路径 `d`、`pics` 复用一段图、`\pgfdeclarearrow` 与 `\pgfdeclareshape` 声明新箭头与形状，见 `ref/pgf_3.1.12.tds/pgf/pgfmanual-en-library-svg-path.tex`、`pgfmanual-en-tikz-pics.tex`。
 - CeTZ 有 `svg-path` 命令（`ref/cetz-0.5.3/src/draw/shapes.typ:2252`）、`register-mark`（`ref/cetz-0.5.3/src/draw/styling.typ:65`）与 `register-coordinate-resolver`（`ref/cetz-0.5.3/src/draw/util.typ:45-57`），在 Typst 里直接注册函数。
 - manim 有 `ref/manim-0.22.1/manim/mobject/svg/svg_mobject.py` 读 SVG。
-
-这条分三个层次，彼此不依赖；在线数据入口已落地，下面剩下两个。
-
-SVG 路径子集的实现步骤：
-
-1. 解析器。新建 `src/svg_path.rs`，用既有的 Chumsky 或手写词法、语法解析路径 `d` 的命令串；支持绝对与相对、隐式重复、`M` 后隐式 `L`、`Z` 闭合。CeTZ 的 `ref/cetz-0.5.3/src/draw/shapes.typ:2275` 只收 `M/L/H/V/C/Q/Z`，HelixLang 先对齐这组，再按真实输入补 `S/T` 的反射控制点与 `A` 的端点参数化，`A` 转成 `geom::arc_cubics` 的输出，`Q` 按 CeTZ `bezier.quadratic-to-cubic` 的公式转三次。
-2. 语句与编译。先写规范决定表面语法（例如独立语句还是路径键）与 `name=`、变换、样式的套用规则；编译期把解析结果映射成 `Subpath`、`Seg`，输出现有 `Item::Path`，不读 SVG 的样式、文字、渐变与 `<use>`。语法不认识的命令、参数个数不对、非有限数字都按行列报错。
-3. 测试与文档。新增 `tests/svg_path.rs`，覆盖全部命令、相对坐标、多子路径、平滑反射、弧的扫向与半径缩放、错误诊断；加一张真实路径叠加图；更新 `HELIXLANG.md` 与 `06-reference-and-open.md`。
 
 复用与扩展的实现步骤：
 
@@ -214,10 +208,9 @@ SVG 路径子集的实现步骤：
 
 优先级评估：
 
-- SVG 路径子集属于 P2。独立解析器加现有路径 IR，无新依赖，回归面在新增语句与诊断；触发条件是外部路径导入案例。
 - 复用与扩展属于 P3，其中 `pic` 与开放注册表都与语言定位冲突，除非有明确嵌入方需求，不启动。
 
-触发条件：真实案例要求把已有 SVG 路径、小图块或自定义记号带进来。验收面分别对应 SVG 路径解析测试、扩展表与诊断。
+触发条件：真实案例要求复用小图块或自定义记号。验收时核对作用域、扩展表与诊断。
 
 ## 不纳入近期计划
 
@@ -232,7 +225,6 @@ SVG 路径子集的实现步骤：
 
 | 优先级 | 方向与子项 | 进入条件 | 第一批交付 |
 | --- | --- | --- | --- |
-| P2 | 第 8 节：SVG 路径子集读入 | 真实案例要带入外部 SVG 路径 | `src/svg_path.rs` 解析器与语句、错误诊断 |
 | P3 | 第 5 节：区域布尔 | 真实图需要挖空、并集区域且同意引入依赖 | 先写依赖说明，再接入 `kurbo`/`linesweeper` 或明确不做 |
 | P3 | 第 7 节：3D 投影层 | 出现必须由 `.hxs` 直接表达的三维图 | 先写规范、`src/project.rs` 正交/透视投影、`tests/projection.rs` |
 | P3 | 第 2、3、6、8 节的其余子项 | 各自触发并满足前置条件 | 表格与通用节点、`chronogram`/折叠、Rust 端字体裁剪、PDF 标签、`pic` 与扩展注册、文字沿路径 |

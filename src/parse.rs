@@ -2054,6 +2054,30 @@ fn grammar<'src>(
                 vec![Stmt::Group { keys, body, line }]
             })
             .boxed();
+        let svg_stmt = statement_word("svg")
+            .ignore_then(quoted.validate(|data, extra, emitter| {
+                let start = extra.span().start + 1;
+                crate::svg_path::parse(&data).unwrap_or_else(|(offset, message)| {
+                    let at = start + offset;
+                    emitter.emit(Rich::custom(
+                        (at..at).into(),
+                        format!("SVG path: {message}"),
+                    ));
+                    Vec::new()
+                })
+            }))
+            .then(key.clone().repeated().collect::<Vec<_>>())
+            .then_ignore(just(';').padded_by(space))
+            .map_with(|(subpaths, keys), extra| {
+                let byte = extra.span().start;
+                let line = extra.state().position(byte).0;
+                vec![Stmt::SvgPath {
+                    subpaths,
+                    keys,
+                    line,
+                }]
+            })
+            .boxed();
         let paths_stmt = statement_word("paths")
             .ignore_then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just('{').padded_by(space))
@@ -2211,7 +2235,9 @@ fn grammar<'src>(
                 .or(statement_guard("chart").ignore_then(chart_stmt)),
             text_or_math,
             statement_guard("group").ignore_then(group_stmt),
-            statement_guard("paths").ignore_then(paths_stmt),
+            statement_guard("paths")
+                .ignore_then(paths_stmt)
+                .or(statement_guard("svg").ignore_then(svg_stmt)),
             statement_guard("edges").ignore_then(edges_stmt),
         ))
         .recover_with(skip_until(
@@ -2337,6 +2363,7 @@ fn resolve_stmt_coords(statement: &mut Stmt, spacing: Walk) {
         }
         Stmt::Arc { center: None, .. }
         | Stmt::Group { .. }
+        | Stmt::SvgPath { .. }
         | Stmt::Paths { .. }
         | Stmt::Spacing { .. }
         | Stmt::Style { .. }
@@ -2378,6 +2405,7 @@ fn stmt_keys_mut(statement: &mut Stmt) -> Option<&mut Vec<Key>> {
         | Stmt::Tree { keys, .. }
         | Stmt::Group { keys, .. }
         | Stmt::Style { keys, .. }
+        | Stmt::SvgPath { keys, .. }
         | Stmt::Paths { keys, .. } => Some(keys),
         Stmt::Meet { .. }
         | Stmt::Layer { .. }

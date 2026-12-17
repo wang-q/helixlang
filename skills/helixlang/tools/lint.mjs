@@ -26,14 +26,13 @@ const NO_INK =
 const MATH_NOT_ALLOWED = /\\(text|textbf|color|huge|Huge|LARGE|Large|large|small|footnotesize|scriptsize|tiny)(?!\p{L})/u;
 const STATEMENTS = new Set(
   `line curve spline bend parabola brace row arc wedge rect circle ellipse grid
-   text math point meet tree group style layer spacing edges bbox trim clip paths
+   text math point meet tree chart group style layer spacing edges bbox trim clip paths svg
    let each`.split(/\s+/)
 );
 
 /** The line with string contents blanked and the `//` comment removed. */
-function stripLine(line) {
+function stripLine(line, inStr) {
   let out = '';
-  let inStr = false;
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
     if (inStr) {
@@ -53,7 +52,7 @@ function stripLine(line) {
       out += ch;
     }
   }
-  return out;
+  return { code: out, inStr };
 }
 
 const stringsOf = (line) => [...line.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);
@@ -63,19 +62,26 @@ export function lintText(text) {
   const findings = [];
   const add = (no, col, kind, msg) => findings.push([no, col, kind, msg]);
   const lines = text.split('\n').map((l) => l.replace(/\r$/, ''));
+  // SVG path strings can span lines. Reuse the same scan for every check.
+  let quoted = false;
+  const scanned = lines.map((line) => {
+    const result = stripLine(line, quoted);
+    quoted = result.inStr;
+    return result;
+  });
   const defined = new Set();
 
   let depth = 0;
   lines.forEach((raw, idx) => {
     const no = idx + 1;
-    const code = stripLine(raw);
+    const { code } = scanned[idx];
     const line = raw.trim();
     if (!line) return;
     // A top-level statement must end in `;` (or open a `{ … }` block).
     const stripped = code.trim();
     const lead = stripped.length - stripped.replace(/^\}+/, '').length;
     const here = Math.max(0, depth - lead);
-    if (here === 0 && STATEMENTS.has(keywordOf(code))) {
+    if (!scanned[idx].inStr && here === 0 && STATEMENTS.has(keywordOf(code))) {
       if (!/[;{}]$/.test(stripped)) {
         add(no, raw.trimEnd().length + 1, 'E', '语句少一个 `;`（或 `{`）——一行一条，块可以跨行，语句不行');
       }
@@ -97,7 +103,7 @@ export function lintText(text) {
       add(no, m.index + 1, 'E', `\`${m[0]}\` 是 TikZ 的写法，这门语言不兼容（见 references/syntax.md §3）`);
     }
 
-    const kw = keywordOf(code);
+    const kw = scanned[idx - 1]?.inStr ? null : keywordOf(code);
     if (TEXTY.has(kw)) {
       // Limit statement-specific checks to the first statement on this line.
       const end = code.indexOf(';');
@@ -139,7 +145,7 @@ export function lintText(text) {
     const em = code.match(/^\s*each\s+(.+?)\s+in\b/);
     if (em) for (const v of em[1].matchAll(/\$([A-Za-z_][A-Za-z0-9_]*)/g)) defined.add(v[1]);
     if (kw !== null && !STATEMENTS.has(kw) && !/^\s*[})\]]/.test(code)) {
-      add(no, 1, 'W', `\`${kw}\` 不是语句名（27 条见 references/syntax.md §3）`);
+      add(no, 1, 'W', `\`${kw}\` 不是语句名（见 references/syntax.md §3）`);
     }
   });
 
@@ -147,7 +153,7 @@ export function lintText(text) {
   const stack = [];
   const pairs = { ')': '(', '}': '{', ']': '[' };
   lines.forEach((raw, idx) => {
-    const code = stripLine(raw);
+    const { code } = scanned[idx];
     [...code].forEach((ch, i) => {
       const col = i + 1;
       if ('({['.includes(ch)) stack.push([ch, idx + 1, col]);
@@ -165,7 +171,7 @@ export function lintText(text) {
   // `$name` used but never defined by let / each / $i. A name that came from
   // `hxs --data` cannot be known here, so this is a warning, not an error.
   lines.forEach((raw, idx) => {
-    for (const m of stripLine(raw).matchAll(/\$([A-Za-z_][A-Za-z0-9_]*)/g)) {
+    for (const m of scanned[idx].code.matchAll(/\$([A-Za-z_][A-Za-z0-9_]*)/g)) {
       const nm = m[1];
       if (nm === 'i' || defined.has(nm)) continue;
       add(idx + 1, raw.indexOf('$' + nm) + 1, 'W', `\`$${nm}\` 没有 \`let\` / \`each\` 定过；若它来自 \`hxs --data\` 的表就忽略这条`);
@@ -176,6 +182,7 @@ export function lintText(text) {
 }
 
 const CASES = [
+  ['SVG path', 'svg "M0 0\nH15 V5 Z" fill=accent;\n', null],
   ['# 注释', 'circle (0,0) r=10;\n# 注释\n', 'E'],
   ['单位', 'line (0,0) (5mm,0);\n', 'E'],
   ['TikZ', '\\draw (0,0) -- (1,0);\n', 'E'],
