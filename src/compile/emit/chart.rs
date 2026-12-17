@@ -94,7 +94,7 @@ impl Axis {
     }
 
     fn position(&self, v: f64) -> f32 {
-        ((v - self.min) / (self.max - self.min)) as f32 * self.length
+        crate::data::fraction(v, [self.min, self.max]) as f32 * self.length
     }
 }
 

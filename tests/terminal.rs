@@ -159,10 +159,15 @@ fn tva_series() {
     let pts = [(1., 1.), (2., 4.), (3., 2.), (4., 6.), (5., 3.), (6., 5.)];
     let range = [1., 6.];
     let dots = scatter_chart(pts, range, range, &opt).unwrap();
-    assert_eq!(dots.matches('●').count(), 6);
+    let bits = |s: &str| {
+        s.chars()
+            .filter(|c| ('⠁'..='⣿').contains(c))
+            .map(|c| (c as u8).count_ones())
+            .sum::<u32>()
+    };
+    assert_eq!(bits(&dots), 6);
     let line = line_chart(pts, range, range, &opt).unwrap();
-    assert_eq!(line.matches('●').count(), 6);
-    assert!(line.contains('╱'));
+    assert!(bits(&line) > bits(&dots));
     let boxes = box_chart([(3., [1., 2., 3.5, 5., 6.])], range, range, &opt).unwrap();
     assert!(boxes.lines().nth(3).unwrap().contains("├─┤"));
     for plot in [dots, line, boxes] {
@@ -252,6 +257,11 @@ fn tva_layers() {
     assert!(
         plot.contains("samples") && plot.contains("y=0.5x+1") && plot.contains("time")
     );
+    assert!(
+        plot.contains('o')
+            && plot.contains('+')
+            && plot.chars().any(|c| ('⠁'..='⣿').contains(&c))
+    );
     let heat = binned_chart(&[0, 1, 2, 5], 2, r, r, &o).unwrap();
     assert!(heat.contains("Max:5"));
     assert!(binned_chart(&[1], 0, r, r, &o).is_err());
@@ -260,4 +270,54 @@ fn tva_layers() {
     assert!(s.contains('█') && s.contains('▓'));
     let b = grouped_boxes(&[("A", &[([1., 2., 3., 4., 5.], &[6.])])], r, &o).unwrap();
     assert!(b.contains('○'));
+}
+
+#[test]
+fn subcell_series() {
+    use helixlang::terminal::{line_chart, scatter_chart};
+    let opt = Options {
+        cols: 12,
+        rows: 7,
+        ..Default::default()
+    };
+    let r = [0., 1.];
+    let dots = scatter_chart([(0., 1.), (0.075, 1.), (1., 0.)], r, r, &opt).unwrap();
+    assert!(dots.lines().next().unwrap().contains('⠉'));
+    assert!(dots.lines().nth(4).unwrap().ends_with('⢀'));
+    let line = line_chart([(0., 0.), (0., 1.), (1., 1.)], r, r, &opt).unwrap();
+    assert!(
+        line.lines()
+            .take(5)
+            .all(|s| s.contains('⡇') || s.contains('⡏'))
+    );
+    let ascii =
+        line_chart([(0., 0.), (0., 1.)], r, r, &Options { ascii: true, ..opt }).unwrap();
+    assert!(ascii.is_ascii() && ascii.matches('*').count() == 2);
+    assert!(scatter_chart([(f64::NAN, 0.)], r, r, &opt).is_err());
+}
+
+#[test]
+fn category_ticks_follow_bars() {
+    for cols in 16..32 {
+        let opt = Options {
+            cols,
+            rows: 8,
+            ..Default::default()
+        };
+        let result = helixlang::terminal::category_bars(
+            &[("a", 1.), ("b", 1.), ("c", 1.)],
+            [-1., 1.],
+            &opt,
+        )
+        .unwrap();
+        let lines: Vec<_> = result.lines().collect();
+        for (i, c) in lines[7]
+            .chars()
+            .enumerate()
+            .filter(|(_, c)| !c.is_whitespace())
+        {
+            assert_eq!(lines[6].chars().nth(i), Some('┬'), "{c}");
+            assert_eq!(lines[0].chars().nth(i), Some('█'));
+        }
+    }
 }

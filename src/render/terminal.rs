@@ -45,14 +45,13 @@ mod charts;
 pub use charts::*;
 
 type Ink = [u8; 3];
+const DOTS: [[u8; 2]; 4] = [[1, 8], [2, 16], [4, 32], [64, 128]];
+
 fn symbol(canvas: &Pixmap, x: u32, y: u32, ascii: bool) -> (char, Ink) {
     let mut mask = 0u8;
     let mut peak = 0;
     let mut ink = [0; 3];
-    for (dy, bits) in [[1, 8], [2, 16], [4, 32], [64, 128]]
-        .into_iter()
-        .enumerate()
-    {
+    for (dy, bits) in DOTS.into_iter().enumerate() {
         for (dx, bit) in bits.into_iter().enumerate() {
             let pixel = canvas.pixel(x * 2 + dx as u32, y * 4 + dy as u32).unwrap();
             if pixel.alpha() > 0 {
@@ -288,6 +287,10 @@ pub fn density(
     Ok(density_grid(points, x, y, opt)?.0)
 }
 
+fn bin(v: f64, limits: [f64; 2], n: usize) -> usize {
+    ((crate::data::fraction(v, limits) * n as f64) as usize).min(n - 1)
+}
+
 fn density_grid(
     points: impl IntoIterator<Item = (f64, f64)>,
     x: [f64; 2],
@@ -300,9 +303,6 @@ fn density_grid(
             return Err("Expected finite increasing density limits".into());
         }
     }
-    let bin = |v: f64, [lo, hi]: [f64; 2], n: usize| {
-        (((v - lo) / (hi - lo) * n as f64) as usize).min(n - 1)
-    };
     let mut counts = vec![0u64; rows * cols];
     let mut peak = 0;
     for (a, b) in points {
@@ -371,7 +371,7 @@ fn ticks([lo, hi]: [f64; 2], n: usize) -> Vec<(usize, String)> {
         for i in 0..5 {
             let v = ((lo / step).ceil() + f64::from(i)) * step;
             if v > lo && v < hi {
-                let pos = (((v - lo) / span) * n as f64) as usize;
+                let pos = bin(v, [lo, hi], n);
                 if pos > result.last().unwrap().0 && pos < n - 1 {
                     let label = format(v);
                     if label.len() <= 10 {
@@ -393,7 +393,7 @@ pub fn density_chart(
     y: [f64; 2],
     opt: &Options,
 ) -> Result<String, String> {
-    chart(x, y, opt, true, |grid| {
+    chart(x, y, opt, true, None, |grid| {
         let (body, peak) = density_grid(points, x, y, grid)?;
         let scale = if opt.ascii { ".:+*#" } else { "·░▒▓█" };
         Ok((body, format!("{scale} Max:{peak}")))
@@ -405,6 +405,7 @@ fn chart(
     y: [f64; 2],
     opt: &Options,
     legend: bool,
+    categories: Option<Vec<&str>>,
     draw: impl FnOnce(&Options) -> Result<(String, String), String>,
 ) -> Result<String, String> {
     for [lo, hi] in [x, y] {
@@ -424,30 +425,10 @@ fn chart(
         return Err(small.into());
     }
     let width = cols - margin;
-    let xt = ticks(x, width);
-    let mut labels = vec![' '; width];
-    let mut rule = vec![if opt.ascii { '-' } else { '─' }; width];
-    let right = xt.last().unwrap().1.len();
-    if xt[0].1.len() + right + 1 > width {
-        return Err(small.into());
-    }
-    let mut free = 0;
-    for (pos, s) in xt {
-        let last = pos == width - 1;
-        let start = if last {
-            width - right
-        } else {
-            pos.saturating_sub(s.len() / 2)
-        };
-        if !last && (start < free || start + s.len() >= width - right) {
-            continue;
-        }
-        for (i, c) in s.chars().enumerate() {
-            labels[start + i] = c;
-        }
-        rule[pos] = if opt.ascii { '+' } else { '┬' };
-        free = start + s.len() + 1;
-    }
+    let (rule, labels) = match categories {
+        Some(names) => category_labels(&names, opt, width)?,
+        None => numeric_labels(x, opt, width)?,
+    };
     let grid = Options {
         cols: width as u16,
         rows: height as u16,
@@ -483,7 +464,7 @@ fn chart(
         rule.iter().collect::<String>()
     )
     .unwrap();
-    writeln!(out, "{:margin$}{}", "", labels.iter().collect::<String>()).unwrap();
+    writeln!(out, "{:margin$}{}", "", labels).unwrap();
     Ok(out)
 }
 
@@ -549,15 +530,24 @@ impl Grid {
         }
     }
     fn position(&self, x: f64, y: f64) -> Result<(usize, usize), String> {
+        self.scaled_position(x, y, 1, 1)
+    }
+    fn scaled_position(
+        &self,
+        x: f64,
+        y: f64,
+        sx: usize,
+        sy: usize,
+    ) -> Result<(usize, usize), String> {
         let index = |v: f64, [lo, hi]: [f64; 2], n: usize| {
             if !(lo..=hi).contains(&v) {
                 return Err("Chart value outside axis limits".to_string());
             }
-            Ok((((v - lo) / (hi - lo) * n as f64) as usize).min(n - 1))
+            Ok(bin(v, [lo, hi], n))
         };
         Ok((
-            index(x, self.x, self.width)?,
-            self.height - 1 - index(y, self.y, self.height)?,
+            index(x, self.x, self.width * sx)?,
+            self.height * sy - 1 - index(y, self.y, self.height * sy)?,
         ))
     }
     fn finish(&self, color: bool) -> (String, String) {
@@ -574,23 +564,62 @@ impl Grid {
         }
         (out, String::new())
     }
+    fn dot(&mut self, x: usize, y: usize) {
+        let c = &mut self.cells[y / 4 * self.width + x / 2];
+        if *c == ' ' || ('⠁'..='⣿').contains(c) {
+            let prev = if *c == ' ' { 0 } else { *c as u32 };
+            *c = char::from_u32(0x2800 | prev | u32::from(DOTS[y % 4][x % 2])).unwrap();
+        }
+    }
+
+    fn trace(
+        &mut self,
+        points: impl IntoIterator<Item = (f64, f64)>,
+        connect: bool,
+        marker: Option<char>,
+    ) -> Result<(), String> {
+        let (sx, sy) = if self.ascii { (1, 1) } else { (2, 4) };
+        let mut prev = None;
+        for (a, b) in points {
+            let p = self.scaled_position(a, b, sx, sy)?;
+            if connect && let Some(last) = prev {
+                self.connect(last, p);
+            }
+            if let Some(c) = marker {
+                self.cells[p.1 / sy * self.width + p.0 / sx] = c;
+            } else {
+                self.dot(p.0, p.1);
+            }
+            prev = Some(p);
+        }
+        Ok(())
+    }
+
     fn connect(&mut self, (x, y): (usize, usize), (u, v): (usize, usize)) {
         let steps = x.abs_diff(u).max(y.abs_diff(v));
-        let c = match (x == u, y == v, (x < u) == (y < v), self.ascii) {
-            (true, _, _, true) => '|',
-            (true, _, _, false) => '│',
-            (_, true, _, true) => '-',
-            (_, true, _, false) => '─',
-            (_, _, true, true) => '\\',
-            (_, _, false, true) => '/',
-            (_, _, true, false) => '╲',
-            (_, _, false, false) => '╱',
-        };
         for i in 1..steps {
-            let at = |a: usize, b: usize| (a * (steps - i) + b * i + steps / 2) / steps;
-            let cell = &mut self.cells[at(y, v) * self.width + at(x, u)];
+            let at = |a: usize, b: usize| {
+                ((a as u64 * (steps - i) as u64
+                    + b as u64 * i as u64
+                    + steps as u64 / 2)
+                    / steps as u64) as usize
+            };
+            let (col, row) = (at(x, u), at(y, v));
+            if !self.ascii {
+                self.dot(col, row);
+                continue;
+            }
+            let cell = &mut self.cells[row * self.width + col];
             if *cell == ' ' {
-                *cell = c;
+                *cell = if x == u {
+                    '|'
+                } else if y == v {
+                    '-'
+                } else if (x < u) == (y < v) {
+                    '\\'
+                } else {
+                    '/'
+                };
             }
         }
     }
@@ -603,22 +632,14 @@ fn series(
     opt: &Options,
     connect: bool,
 ) -> Result<String, String> {
-    chart(x, y, opt, false, |inner| {
+    chart(x, y, opt, false, None, |inner| {
         let mut g = Grid::new(inner, x, y);
-        let mut prev = None;
-        for (a, b) in points {
-            let p = g.position(a, b)?;
-            if connect && let Some(last) = prev {
-                g.connect(last, p);
-            }
-            g.cells[p.1 * g.width + p.0] = if g.ascii { '*' } else { '●' };
-            prev = Some(p);
-        }
+        g.trace(points, connect, opt.ascii.then_some('*'))?;
         Ok(g.finish(opt.color))
     })
 }
 
-/// Draw one marker per occupied cell.
+/// Draw a 2 by 4 dot pattern per cell or a single ASCII star.
 pub fn scatter_chart(
     points: impl IntoIterator<Item = (f64, f64)>,
     x: [f64; 2],
@@ -645,7 +666,7 @@ pub fn box_chart(
     y: [f64; 2],
     opt: &Options,
 ) -> Result<String, String> {
-    chart(x, y, opt, false, |inner| {
+    chart(x, y, opt, false, None, |inner| {
         let mut g = Grid::new(inner, x, y);
         for (a, values) in boxes {
             g.draw_box(a, values)?;
@@ -665,16 +686,23 @@ pub fn category_boxes(
         return Err("Expected at least three columns per category".into());
     }
     let n = boxes.len() as f64;
-    let plot = box_chart(
-        boxes
-            .iter()
-            .enumerate()
-            .map(|(i, (_, stats))| (i as f64 + 0.5, *stats)),
+    chart(
         [0., n],
         y,
         opt,
-    )?;
-    category_labels(boxes, opt, plot)
+        false,
+        Some(boxes.iter().map(|b| b.0).collect()),
+        |inner| {
+            let mut g = Grid::new(inner, [0., n], y);
+            if g.width / boxes.len() < 3 {
+                return Err("Expected at least three columns per category".into());
+            }
+            for (i, (_, stats)) in boxes.iter().enumerate() {
+                g.draw_box(i as f64 + 0.5, *stats)?;
+            }
+            Ok(g.finish(opt.color))
+        },
+    )
 }
 
 /// Draw one bar per named category with an explicit zero baseline.
@@ -688,54 +716,89 @@ pub fn category_bars(
         return Err("Expected categories and a range including zero".into());
     }
     let x = [0., bars.len() as f64];
-    let plot = chart(x, y, opt, false, |inner| {
-        let mut g = Grid::new(inner, x, y);
-        let step = g.width / bars.len();
-        if step < 3 {
-            return Err("Too many categories".into());
-        }
-        let half = (step - 1) / 3;
-        let zero = g.position(0., 0.)?.1;
-        g.cells[zero * g.width..(zero + 1) * g.width].fill(if opt.ascii {
-            '-'
-        } else {
-            '─'
-        });
-        for (i, (_, v)) in bars.iter().enumerate() {
-            let (col, row) = g.position(i as f64 + 0.5, *v)?;
-            if *v == 0. {
-                continue;
+    chart(
+        x,
+        y,
+        opt,
+        false,
+        Some(bars.iter().map(|b| b.0).collect()),
+        |inner| {
+            let mut g = Grid::new(inner, x, y);
+            let step = g.width / bars.len();
+            if step < 3 {
+                return Err("Too many categories".into());
             }
-            for r in zero.min(row)..=zero.max(row) {
-                if r != zero || row == zero {
-                    g.cells[r * g.width + col - half..=r * g.width + col + half]
-                        .fill(if opt.ascii { '#' } else { '█' });
+            let half = (step - 1) / 3;
+            let zero = g.position(0., 0.)?.1;
+            g.cells[zero * g.width..(zero + 1) * g.width].fill(if opt.ascii {
+                '-'
+            } else {
+                '─'
+            });
+            for (i, (_, v)) in bars.iter().enumerate() {
+                let (col, row) = g.position(i as f64 + 0.5, *v)?;
+                if *v == 0. {
+                    continue;
+                }
+                for r in zero.min(row)..=zero.max(row) {
+                    if r != zero || row == zero {
+                        g.cells[r * g.width + col - half..=r * g.width + col + half]
+                            .fill(if opt.ascii { '#' } else { '█' });
+                    }
                 }
             }
-        }
-        Ok(g.finish(opt.color))
-    })?;
-    category_labels(bars, opt, plot)
+            Ok(g.finish(opt.color))
+        },
+    )
 }
 
-fn category_labels<T>(
-    boxes: &[(&str, T)],
+fn numeric_labels(
+    x: [f64; 2],
     opt: &Options,
-    mut plot: String,
-) -> Result<String, String> {
+    width: usize,
+) -> Result<(Vec<char>, String), String> {
+    let small = "Terminal too small for chart axes or legend";
+    let xt = ticks(x, width);
+    let mut labels = vec![' '; width];
+    let mut rule = vec![if opt.ascii { '-' } else { '─' }; width];
+    let right = xt.last().unwrap().1.len();
+    if xt[0].1.len() + right + 1 > width {
+        return Err(small.into());
+    }
+    let mut free = 0;
+    for (pos, s) in xt {
+        let last = pos == width - 1;
+        let start = if last {
+            width - right
+        } else {
+            pos.saturating_sub(s.len() / 2)
+        };
+        if !last && (start < free || start + s.len() >= width - right) {
+            continue;
+        }
+        for (i, c) in s.chars().enumerate() {
+            labels[start + i] = c;
+        }
+        rule[pos] = if opt.ascii { '+' } else { '┬' };
+        free = start + s.len() + 1;
+    }
+    Ok((rule, labels.into_iter().collect()))
+}
+
+fn category_labels(
+    names: &[&str],
+    opt: &Options,
+    width: usize,
+) -> Result<(Vec<char>, String), String> {
     use unicode_width::UnicodeWidthStr;
-    let cols = usize::from(opt.cols);
-    let n = boxes.len() as f64;
-    let rule = plot.lines().nth(usize::from(opt.rows) - 2).unwrap();
-    let margin = rule.find(if opt.ascii { '+' } else { '└' }).unwrap() + 1;
-    let width = cols - margin;
+    let n = names.len() as f64;
     let mut axis = vec![if opt.ascii { '-' } else { '─' }; width];
-    let mut labels = " ".repeat(margin);
+    let mut labels = String::new();
     let mut used = 0;
     let mut seen = std::collections::HashSet::new();
-    for (i, (name, _)) in boxes.iter().enumerate() {
+    for (i, name) in names.iter().enumerate() {
         let len = name.width();
-        let col = ((i as f64 + 0.5) / n * width as f64) as usize;
+        let col = bin(i as f64 + 0.5, [0., n], width);
         let start = col.saturating_sub(len / 2);
         if name.trim().is_empty()
             || len == 0
@@ -751,16 +814,10 @@ fn category_labels<T>(
             ));
         }
         axis[col] = if opt.ascii { '+' } else { '┬' };
-        labels.push_str(&" ".repeat(start + margin - labels.width()));
+        labels.push_str(&" ".repeat(start - labels.width()));
         labels.push_str(name);
         used = start + len + 1;
     }
-    labels.push_str(&" ".repeat(cols - labels.width()));
-    let cut = plot.len() - rule.len() - plot.lines().last().unwrap().len() - 2;
-    plot.truncate(cut);
-    plot.push_str(&" ".repeat(margin - 1));
-    plot.push(if opt.ascii { '+' } else { '└' });
-    plot.extend(axis);
-    writeln!(plot, "\n{labels}").unwrap();
-    Ok(plot)
+    labels.push_str(&" ".repeat(width - labels.width()));
+    Ok((axis, labels))
 }

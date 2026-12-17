@@ -13,7 +13,7 @@ pub fn binned_chart(
         return Err("Expected rectangular bins".into());
     }
     let ny = counts.len() / nx;
-    chart(x, y, opt, true, |inner| {
+    chart(x, y, opt, true, None, |inner| {
         let (w, h) = dimensions(inner)?;
         if nx > w || ny > h {
             return Err("More bins than terminal cells".into());
@@ -86,22 +86,12 @@ pub fn series_chart(
         rows: opt.rows.saturating_sub(3),
         ..*opt
     };
-    let body = chart(x, y, &inner, false, |grid| {
+    let body = chart(x, y, &inner, false, None, |grid| {
         let (w, h) = dimensions(grid)?;
         let mut cells = vec![(' ', 0); w * h];
         for (i, s) in series.iter().enumerate() {
             let mut g = Grid::new(grid, x, y);
-            let mut last = None;
-            for &(a, b) in s.points {
-                let p = g.position(a, b)?;
-                if s.connect
-                    && let Some(prev) = last
-                {
-                    g.connect(prev, p);
-                }
-                g.cells[p.1 * w + p.0] = s.marker;
-                last = Some(p);
-            }
+            g.trace(s.points.iter().copied(), s.connect, Some(s.marker))?;
             for (dst, c) in cells.iter_mut().zip(g.cells) {
                 if c != ' ' {
                     *dst = (c, 31 + i % 6);
@@ -142,27 +132,33 @@ pub fn grouped_boxes(
     opt: &Options,
 ) -> Result<String, String> {
     let n = groups.len() as f64;
-    let plot = chart([0., n], y, opt, false, |inner| {
-        let mut g = Grid::new(inner, [0., n], y);
-        for (i, (_, samples)) in groups.iter().enumerate() {
-            if samples.is_empty() || samples.len() > g.width / groups.len() / 4 {
-                return Err("Expected four columns per box".into());
-            }
-            for (j, (stats, outliers)) in samples.iter().enumerate() {
-                let a = i as f64 + (j as f64 + 0.5) / samples.len() as f64;
-                g.draw_box(a, *stats)?;
-                for &v in *outliers {
-                    let (col, row) = g.position(a, v)?;
-                    let cell = &mut g.cells[row * g.width + col];
-                    if *cell == ' ' {
-                        *cell = if opt.ascii { 'o' } else { '○' };
+    chart(
+        [0., n],
+        y,
+        opt,
+        false,
+        Some(groups.iter().map(|g| g.0).collect()),
+        |inner| {
+            let mut g = Grid::new(inner, [0., n], y);
+            for (i, (_, samples)) in groups.iter().enumerate() {
+                if samples.is_empty() || samples.len() > g.width / groups.len() / 4 {
+                    return Err("Expected four columns per box".into());
+                }
+                for (j, (stats, outliers)) in samples.iter().enumerate() {
+                    let a = i as f64 + (j as f64 + 0.5) / samples.len() as f64;
+                    g.draw_box(a, *stats)?;
+                    for &v in *outliers {
+                        let (col, row) = g.position(a, v)?;
+                        let cell = &mut g.cells[row * g.width + col];
+                        if *cell == ' ' {
+                            *cell = if opt.ascii { 'o' } else { '○' };
+                        }
                     }
                 }
             }
-        }
-        Ok(g.finish(opt.color))
-    })?;
-    category_labels(groups, opt, plot)
+            Ok(g.finish(opt.color))
+        },
+    )
 }
 
 pub fn grouped_bars(
@@ -172,54 +168,61 @@ pub fn grouped_bars(
     opt: &Options,
 ) -> Result<String, String> {
     let n = groups.len() as f64;
-    let plot = chart([0., n], y, opt, false, |inner| {
-        let mut g = Grid::new(inner, [0., n], y);
-        let zero = g.position(0., 0.)?.1;
-        g.cells[zero * g.width..(zero + 1) * g.width].fill(if opt.ascii {
-            '-'
-        } else {
-            '─'
-        });
-        let symbols = if opt.ascii {
-            ['#', '*', '+', '.']
-        } else {
-            ['█', '▓', '▒', '░']
-        };
-        for (i, (_, values)) in groups.iter().enumerate() {
-            let size = g.width / groups.len();
-            if values.is_empty()
-                || values.len() > 4
-                || values.len() != groups[0].1.len()
-                || size <= if stacked { 1 } else { values.len() }
-            {
-                return Err(
-                    "Expected equal groups of 1 to 4 bars with room for a gap".into()
-                );
-            }
-            let mut totals = [0., 0.];
-            for (j, &v) in values.iter().enumerate() {
-                let base = &mut totals[usize::from(v < 0.)];
-                let lo = g.position(0., *base)?.1;
-                let hi = g.position(0., *base + v)?.1;
-                if stacked {
-                    *base += v;
+    chart(
+        [0., n],
+        y,
+        opt,
+        false,
+        Some(groups.iter().map(|g| g.0).collect()),
+        |inner| {
+            let mut g = Grid::new(inner, [0., n], y);
+            let zero = g.position(0., 0.)?.1;
+            g.cells[zero * g.width..(zero + 1) * g.width].fill(if opt.ascii {
+                '-'
+            } else {
+                '─'
+            });
+            let symbols = if opt.ascii {
+                ['#', '*', '+', '.']
+            } else {
+                ['█', '▓', '▒', '░']
+            };
+            for (i, (_, values)) in groups.iter().enumerate() {
+                let size = g.width / groups.len();
+                if values.is_empty()
+                    || values.len() > 4
+                    || values.len() != groups[0].1.len()
+                    || size <= if stacked { 1 } else { values.len() }
+                {
+                    return Err(
+                        "Expected equal groups of 1 to 4 bars with room for a gap"
+                            .into(),
+                    );
                 }
-                let start = i * g.width / groups.len();
-                let width = (i + 1) * g.width / groups.len() - start - 1;
-                let range = if stacked {
-                    0..width
-                } else {
-                    j * width / values.len()..(j + 1) * width / values.len()
-                };
-                for row in lo.min(hi)..=lo.max(hi) {
-                    if row != lo {
-                        let p = row * g.width + start;
-                        g.cells[p + range.start..p + range.end].fill(symbols[j]);
+                let mut totals = [0., 0.];
+                for (j, &v) in values.iter().enumerate() {
+                    let base = &mut totals[usize::from(v < 0.)];
+                    let lo = g.position(0., *base)?.1;
+                    let hi = g.position(0., *base + v)?.1;
+                    if stacked {
+                        *base += v;
+                    }
+                    let start = i * g.width / groups.len();
+                    let width = (i + 1) * g.width / groups.len() - start - 1;
+                    let range = if stacked {
+                        0..width
+                    } else {
+                        j * width / values.len()..(j + 1) * width / values.len()
+                    };
+                    for row in lo.min(hi)..=lo.max(hi) {
+                        if row != lo {
+                            let p = row * g.width + start;
+                            g.cells[p + range.start..p + range.end].fill(symbols[j]);
+                        }
                     }
                 }
             }
-        }
-        Ok(g.finish(opt.color))
-    })?;
-    category_labels(groups, opt, plot)
+            Ok(g.finish(opt.color))
+        },
+    )
 }
