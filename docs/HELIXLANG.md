@@ -170,8 +170,8 @@ TikZ 的表达力毋庸置疑，但它的语法是 TeX 的副产品，不是为"
 | `circle` | `circle <圆心> r=<数> [name=<标识>] 键…;` / `circle <圆心> through=<名字> …` / `circle fit <坐标>… [pad=<数>] 键…;` | `r` 与 `through` 都要求正半径（或正距离），也可以围出；`name` 给十五个锚点，`east` 落在圆上；`split` 把圆分成两半，下半段写 `lower=` / `lowermath=`（§2.5「拆开的圆」） |
 | `meet` | `meet (<名字>) (<名字>) …;`（`[take=<方向>] name=<标识>`） | 两个有名字的可求交对象的交点：两个圆、圆与直线段、两条直线段；`take=` 按方向挑一个，只有一个交点时可以不写 |
 | `text` | `text <位置> "文本" 键…;` | 正文；`anchor=` 说这个点指的是字盒的哪个方位（默认 `base_west`：基线的左端）；`rotate=` 把它在原地转过来。位置可以写 `(路径名, t)`，见 `sloped` / `above`。墨只有 `color=` 与垫底的 `bg=`，笔、面、尖那些键写了报错（§2.5「一行字收哪几个键」） |
-| `math` | `math <位置> "LaTeX" [inline] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义。与 `text` 共用字号、颜色与方位；`sloped` / `above` / `below` / `face` / `mono` / `rotate` / `format` 只给 `text`，见 §2.5「一行字收哪几个键」 |
-| `row` | `row <左端> 键… { "文本" ; math "LaTeX" ; … }` | 一行横排若干段，正文与公式混着来；整行一个字号、默认颜色和 `gap=`，正文可用行内标记换色，段宽量出来接着排（§2.5「一行里排几段」）。笔、面、尖那些键同样落不到它上面 |
+| `math` | `math <位置> "LaTeX" [inline] 键…;` | 公式；引号内原样交给 LaTeX 排版，不做转义。与 `text` 共用字号、颜色、方位与旋转；`sloped` / `above` / `below` / `face` / `mono` / `format` 只给 `text`，见 §2.5「一行字收哪几个键」 |
+| `row` | `row <左端> 键… { "文本" ; math "LaTeX" ; … }` | 一行横排若干段，正文与公式混着来；各段继承整行的字号与颜色，`gap=` 定段间距，段宽量出来接着排（§2.5「一行里排几段」）。笔、面、尖那些键同样落不到它上面 |
 | `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，默认 `fill=text`。点的墨只认 `fill=` / `stroke=` / `opacity=`；`arrow=none` 可取消继承的箭头，不画尖。`width=` / `dash=` / `pattern=` 一类报"has nowhere to apply"；不写 `dot` 就没有那颗点，这三个墨键写了不是 `none` 的也报一句（`color=` 是字的墨，点没有字，见 §2.5「一行字收哪几个键」） |
 | `tree` | `tree <位置> "Newick" depth=<数> 键…;` | 一棵树；`<位置>` 的横坐标是根的横坐标，纵坐标是首尾叶子的中点；`size=` 控制叶名字号，`support=` 控制内部节点标注字号 |
 | `group` | `group [style=<标识>] [at=<坐标>] [rotate=<度>] [scale=<绝对值至少 0.000001 的数>] [clip=<名字>] [name=<标识>] { … }` | 作用域 + 变换；嵌套组组合后的变换及变换后的坐标都必须是有限数；`clip=` 把组里的东西裁在那个名字围出的面里；`name=` 把这一组围出的盒子做成一个形状（§2.4） |
@@ -751,7 +751,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `lowerfont` / `lowercut` / `lowerface` / `lowercolor` | 正数 / 切面 / 字面 / 颜色（仅带 `split` 的 `circle`）：下半段自己的字号、切面、字面与颜色；字要有颜色，不能写 `none`。TikZ 的 `every lower node part`；不写就取上半段的 | 同上半段 |
 | `font` | 正数（仅形状里的字）：字多大 | `12` |
 | `face` | `sans` / `mono` / `serif`：正文、`row` 与形状文字用哪一份字；公式内容仍由公式引擎排版 | `sans` |
-| `cut` | `plain` / `bold` / `italic` / `bold-italic`（仅形状里的 `text=`）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` |
+| `cut` | `plain` / `bold` / `italic` / `bold-italic`（形状里的 `text=` 与 `row` 的正文段）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` |
 | `min` | 非负数（仅由字撑开的形状）：框的两条轴各取的下限，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它。不能与精确的 `size=` / `r=` 或 `fit` 同写 | 无 |
 | `minw` / `minh` | 非负数（仅由字撑开的形状）：矩形与椭圆只给宽或只给高的下限，TikZ 的 `minimum width` / `minimum height`；与 `min=` 同写取大的。圆只有一个半径，这两个键都给直径下限，取较大的值。不能与精确的 `size=` / `r=` 或 `fit` 同写 | 无 |
 | `outersep` | 非负数或 `auto`（`rect` / `ellipse` / `circle`，逻辑像素）：锚点落在边框外面多远，TikZ 的 `outer sep`。画出来的框不动，`fit` 围的盒子与停到边框上的路径跟着动；不随 `scale=` 缩；`auto` 取描边线宽的一半，无描边时为零 | `0` |
@@ -761,7 +761,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `clip` | 标识（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；区域形状自己的墨按原语句的样式照常画，`corner=` 的圆角也不带过来（区域是那个框） | 无 |
 | `sloped` | 裸标志（仅 `text`）：角度取所在路径的切线；切向朝左时先把方向转过来 180°，字从左往右读。与 `rotate=` 互斥 | 不写即不转 |
 | `upsidedown` | 裸标志（仅 `text`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 |
-| `rotate` | 度（`text`：绕自身盒心转，与 `sloped` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` |
+| `rotate` | 度（`math`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` |
 | `above` / `below` | 数（仅 `text`，逻辑像素，互斥）：沿路径法向把这一句挪开，`above` 在行进方向的左侧；`sloped` 把方向转过来时法向跟着转 | 无 |
 | `style` | 命名样式的标识 | 无 |
 | `gap` | 数：相邻两叶的纵向距离（仅 `tree`，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` |
@@ -1261,8 +1261,8 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
 
 - `text <位置> "…"` 是正文，允许中文。渲染端的文本管线画，**不转轮廓**；`rotate=` 是把它
   整个连盒子一起转过来（不用轮廓的旋转，字形仍由文本管线出）。
-- `math <位置> "…"` 是公式，引号里是 LaTeX。**数学只能出现在这条语句里**，`text` 里没有
-  `$…$`。
+- `math <位置> "…"` 是公式，引号里是 LaTeX。行内公式用 `row` 的公式段，形状内用 `math=`，
+  `text` 里没有 `$…$`。
 
 **一条 `text` 可以不只一行，也不只一个颜色、不只一套字面**，但换行、换色、加粗、倾斜都是作者
 写出来的：`\n` 断行，`[字]{color=墨}` 让这几个字换个颜色，`[字]{cut=bold}` / `[字]{cut=italic}` 换字面（下一节）。
@@ -1386,8 +1386,9 @@ row (60, 240) size=15 gap=5 { "半径 " ; math "r" ; " 的圆面积是 " ; math 
 `row` 后面是一个坐标与整行的键：坐标是这一行的左端，段从左端往右排。花括号里是若干段，用 `;`
 隔开；裸的字符串是正文，`math "…"` 是公式，没有第三种。
 
-`size=`、`color=`、`gap=` 都写在整行上：字号、默认颜色与间距作用于整行，不是每一段各有一套。
-正文仍可用行内标记换色或改字面；公式段沿用整行颜色。要另一种字号，另写一条 `row`，起点接着给。
+在引号后写一组键，如 `"速度" {face=serif cut=bold}; math "v" {size=20 color=warm};`。
+各段的 `size=` 和 `color=` 覆盖整行的默认值，只管这一段。正文还可用 `face=` 覆盖整行字体，
+用 `cut=` 指定字面，行内标记优先。公式段不收字体与字面。段内写 `gap=`、`rotate=` 或未知键报错。
 
 每一段的宽是量出来的：正文按图里那份字体量，公式交给排版引擎量；下一段从上一段的右边缘再加
 `gap` 起。左边的段多一个字，右边的跟着右移，坐标不必重算。整行落在一条基线上，公式与正文对齐在
@@ -1396,9 +1397,9 @@ row (60, 240) size=15 gap=5 { "半径 " ; math "r" ; " 的圆面积是 " ; math 
 一个公式在 `row` 里按行内排（TeX 的 `$…$`）：`\frac` 降一级、占到的地方小一些。要它按独立公式
 排、占满一行，另写一条 `math`。
 
-两件事不收：**一段只有一行**（`\n` 报错，换行就写两条 `row`）；**行不跟着 `group rotate=` 转**
-（转只挪这一行的起点，字与公式照旧正立；同样写在组里，一条 `text` 是跟着转的）。段里可以换色
-（`[字]{color=墨}`），按上面那节的规则量宽。`size=0` 不生成文字或公式图元，但仍检查段内语法、颜色与公式。
+整行的 `rotate=` 绕行盒中心逆时针转，行宽包含段间距，上高与下深各取所有段里的最大值。
+独立的 `math` 绕公式盒中心转，旋转时不能加 `bg=`。外层 `group rotate=` 只移动这两种语句的坐标。
+正文段里的 `\n` 报错，换行写两条 `row`。`size=0` 不生成图元，仍检查语法、颜色与公式。
 
 #### 值：一句话，或一个数
 
@@ -1467,7 +1468,7 @@ math ($px - 8, 300) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg inset
 三条边界，都来自"这块框是几何，不是排版"：
 
 - **框是轴对齐的，所以转过的字不能要它。** `rotate=` 或 `sloped=` 与 `bg=` 同写报错
-  （`group` 的 `rotate=` 也算）：字转出去、框留在原地，比没有框更糟。
+  （正文还要计入 `group` 的 `rotate=`）：字转出去、框留在原地，比没有框更糟。
 - **`inset` 不跟着 `scale` 缩。** 它与 `width=`、`corner=` 同一边：这是"这一笔画到哪儿"，
   不是"这个东西有多大"。图缩一半，字不缩，框边到字的距离也不该缩。
 - **一块底只盖住这一个图元底下的东西。** 它按语句顺序压在前一个图元上，`layer` 不变；
@@ -1478,8 +1479,8 @@ math ($px - 8, 300) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg inset
 
 `text`、`math`、`row` 画的是字，没有一条描边，也没有一块可以上色的面。`color=` 是这一行的
 墨，`size=` 是字号，`anchor=` 说这个点落在字盒的哪个方位（只有 `text` 与 `math` 收，`row`
-没有：整行落在它写下的那个起点上）；`text` 另有 `rotate=`、`sloped=`、
-`above=` / `below=`、`face=` / `mono`，`math` 另有 `inline` / `display`，`row` 另有 `gap=`，
+没有：整行落在它写下的那个起点上）。三种都可写 `rotate=`。`text` 另有 `sloped=`、
+`above=` / `below=`、`face=` / `mono`，`math` 另有 `inline` / `display`，`row` 另有 `gap=` 和 `face=`，
 `text` 与 `math` 另有垫底的 `bg=` 与配它的 `inset=`。`arrow=none` 关闭箭头，也可取消样式继承的箭头。
 
 其余那些键没有落点，写了报错，句子说的是键想要什么：
@@ -2524,7 +2525,7 @@ Item =
   | Circle { center, r, style }
   | Ellipse { center, rx, ry, style }          // 两个半轴；圆只有一个半径，所以不是一个变体
   | Text   { pos, anchor, text, size, color, face, rotate, cut, text_length }
-  | Math   { pos, anchor, latex, size, color, style: MathStyle, metrics, parts }
+  | Math   { pos, anchor, rotate, latex, size, color, style: MathStyle, metrics, parts }
   | Point  { pos, name, dot, style }
   | Clip   { region: Box<Item>, items: Vec<Item> }   // 只在 `region` 里显示 `items`；框本身不画
 
@@ -3065,9 +3066,6 @@ SVG，也不经过浏览器。`tools/svg2pdf.py` 仍在，给只有 SVG 的输�
 
 - **`math` 能不能被引用**：`math eq1 "…";` 之后别的语句能不能取它的锚点（树与公式联动
   会用到）。要，就得先定"名字空间不分种类"这条规则。
-- **`row` 的逐段键与转过的行**：整行一个字号与默认颜色，正文可用行内标记换色，段宽量出来；
-  逐段字号、公式段自己的颜色与整行旋转还没有。触发条件：真有一行要不同段用不同字号、公式
-  段单独着色，或需要整行旋转。
 - **按路径参数取形状边界上的点**：`rect` / `circle` / `ellipse` 已支持 `name=` 与
   方位锚点，但不支持 `(名字, t)`。触发条件：真有图需要按周长定位；届时要先定参数的
   起点与行进方向，不能只沿用方位锚点的规则。

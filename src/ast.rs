@@ -330,17 +330,13 @@ pub enum Atom {
 
 /// One thing on a `row`: prose, or a formula.
 ///
-/// A row is a line of boxes laid side by side, so a piece carries only what it
-/// says; the row's keys give all of them their size, colour and gap. A formula
-/// takes no keys of its own for the same reason: two formulas on one line are
-/// set the same way, and a display formula in the middle of a sentence is not
-/// what the statement is for.
+/// Local keys override the row defaults for this piece only.
 #[derive(Clone, Debug, PartialEq)]
 pub enum RowPiece {
     /// Prose, as written between the quotes.
-    Text(String),
-    /// A formula, handed to the math engine verbatim.
-    Math(String),
+    Text(String, Vec<Key>),
+    /// An inline formula.
+    Math(String, Vec<Key>),
 }
 
 /// How one step of a `line` reaches the next point.

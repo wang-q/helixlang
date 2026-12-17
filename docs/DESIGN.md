@@ -72,15 +72,15 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 
 ## 源码的分工
 
-`src/compile/` 分十二份，按一条语句从读到画的位置分：`mod.rs` 是入口与四条 pass
+`src/compile/` 分十三份，按一条语句从读到画的位置分：`mod.rs` 是入口与四条 pass
 （`declare`/`collect`/`emit`/`frame`），`coords.rs` 放坐标与一条路径的几何，`style.rs` 放样式、
-`Keys` 的类型与 `KEY_NAMES`，`keys.rs` 从语句上取键，`text.rs` 排字与框，`bounds.rs` 量墨与
+`Keys` 的类型与 `KEY_NAMES`，`keys.rs` 从语句上取键，`content.rs` 量字盒、排混合行，`text.rs` 排字与框，`bounds.rs` 量墨与
 区域，`marks.rs` 摆标注与钉，`decorate.rs` 在一条路径上再画一层，`stroke.rs` 画描边、圆周与角，
 `corners.rs` 求一个框的两个角，`grid.rs` 算 lattice 的相位、线数与线，`shapes.rs` 装 `emit_shape`
-的十七个 `emit_*`。
+的其余 `emit_*`。
 
 分界按依赖方向定。`coords` 与 `style` 只用 `ir`/`geom`/`parse`，`keys` 只用 `style`，
-`text` 用前两者，`bounds` 再用 `text`，`marks`/`decorate`/`stroke` 在那之上，`corners` 用
+`content` 取坐标与样式，`text` 与 `bounds` 共用 `content` 的测量结果，`marks`/`decorate`/`stroke` 在那之上，`corners` 用
 `coords`/`style`/`text`（`BoxKeys` 与 `Hang` 在 `text`），`grid` 用 `coords`/`style`，
 `shapes` 在最后。`At` 与 `Crossable` 因此放在 `coords`：角的算法与描边都要用，放在 `marks` 会让
 `stroke` 反过来依赖 `marks`。`Keys` 的 `anchor`/`valign`/`hang` 放在 `text`，它们答的是

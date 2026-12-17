@@ -70,7 +70,7 @@
 | `lowerfont` / `lowercut` / `lowerface` / `lowercolor` | 正数 / 切面 / 字面 / 颜色（仅带 `split` 的 `circle`）：下半段自己的字号、切面、字面与颜色；字要有颜色，不能写 `none`。TikZ 的 `every lower node part`；不写就取上半段的 | 同上半段 | 751 |
 | `font` | 正数（仅形状里的字）：字多大 | `12` | 752 |
 | `face` | `sans` / `mono` / `serif`：正文、`row` 与形状文字用哪一份字；公式内容仍由公式引擎排版 | `sans` | 753 |
-| `cut` | `plain` / `bold` / `italic` / `bold-italic`（仅形状里的 `text=`）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` | 754 |
+| `cut` | `plain` / `bold` / `italic` / `bold-italic`（形状里的 `text=` 与 `row` 的正文段）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` | 754 |
 | `min` | 非负数（仅由字撑开的形状）：框的两条轴各取的下限，TikZ 的 `minimum size`；它是下限不是尺寸，字变小了框也不缩过它。不能与精确的 `size=` / `r=` 或 `fit` 同写 | 无 | 755 |
 | `minw` / `minh` | 非负数（仅由字撑开的形状）：矩形与椭圆只给宽或只给高的下限，TikZ 的 `minimum width` / `minimum height`；与 `min=` 同写取大的。圆只有一个半径，这两个键都给直径下限，取较大的值。不能与精确的 `size=` / `r=` 或 `fit` 同写 | 无 | 756 |
 | `outersep` | 非负数或 `auto`（`rect` / `ellipse` / `circle`，逻辑像素）：锚点落在边框外面多远，TikZ 的 `outer sep`。画出来的框不动，`fit` 围的盒子与停到边框上的路径跟着动；不随 `scale=` 缩；`auto` 取描边线宽的一半，无描边时为零 | `0` | 757 |
@@ -80,7 +80,7 @@
 | `clip` | 标识（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；区域形状自己的墨按原语句的样式照常画，`corner=` 的圆角也不带过来（区域是那个框） | 无 | 761 |
 | `sloped` | 裸标志（仅 `text`）：角度取所在路径的切线；切向朝左时先把方向转过来 180°，字从左往右读。与 `rotate=` 互斥 | 不写即不转 | 762 |
 | `upsidedown` | 裸标志（仅 `text`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 | 763 |
-| `rotate` | 度（`text`：绕自身盒心转，与 `sloped` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` | 764 |
+| `rotate` | 度（`math`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` | 764 |
 | `above` / `below` | 数（仅 `text`，逻辑像素，互斥）：沿路径法向把这一句挪开，`above` 在行进方向的左侧；`sloped` 把方向转过来时法向跟着转 | 无 | 765 |
 | `style` | 命名样式的标识 | 无 | 766 |
 | `gap` | 数：相邻两叶的纵向距离（仅 `tree`，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` | 767 |

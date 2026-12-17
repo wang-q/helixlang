@@ -10,6 +10,7 @@ use crate::{ast, geom, tips, vars};
 use ast::{Coord, Diag, Key, Stmt, Value};
 
 mod bounds;
+mod content;
 mod coords;
 mod corners;
 mod decorate;

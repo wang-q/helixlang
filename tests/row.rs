@@ -1,10 +1,4 @@
-//! `row`：一行里横排若干段，正文与公式混着来。
-//!
-//! 一段的量宽在前、下一段才落位，所以一行的宽度是量出来的，不是猜出来的。整行一个
-//! 字号、一个颜色、一个间距——这是一行，不是碰巧站成一排的几条 `text`。
-//!
-//! 守在这道门上的几条：每一段从上一段的右边缘起（再加 `gap`）、都在同一条基线上、
-//! 字号与颜色是整行的、`{ }` 里只收 `"…"` 与 `math "…"`、一段只能一行。
+//! Rows share a baseline and gap. Local keys override only one piece.
 
 use helixlang::{Anchor, Item, compile};
 
@@ -200,4 +194,109 @@ fn a_row_says_what_it_cannot_hold() {
     assert!(no_start.contains("Invalid syntax here"), "{no_start}");
     let two_starts = err(r#"row (10, 50) (20, 50) { "甲" ; }"#);
     assert!(two_starts.contains("Invalid syntax here"), "{two_starts}");
+}
+
+#[test]
+fn local_keys_measure_pieces_and_restore_defaults() {
+    let fig = ok(
+        r#"row (0,0) size=12 gap=3 { "A" {size=24 face=serif cut=bold}; math "x" {size=18 color=warm}; "B" }"#,
+    );
+    let Item::Text {
+        size,
+        face,
+        cut,
+        color,
+        ..
+    } = fig.items[0]
+    else {
+        panic!()
+    };
+    assert_eq!(size, 24.);
+    assert_eq!(face, helixlang::Face::Serif);
+    assert_eq!(cut, helixlang::Cut::Bold);
+    let Item::Math {
+        size,
+        pos,
+        color: ink,
+        metrics,
+        ..
+    } = fig.items[1]
+    else {
+        panic!()
+    };
+    assert_eq!(size, 18.);
+    assert_ne!(color, ink);
+    let x = face.width(helixlang::Font::builtin(), cut, "A", 24.) + 3.;
+    assert_eq!(pos.x, x.round());
+    let Item::Text {
+        size,
+        pos,
+        color: last,
+        ..
+    } = fig.items[2]
+    else {
+        panic!()
+    };
+    assert_eq!(pos.x, (x + metrics.width + 3.).round());
+    assert_eq!((size, last), (12., color));
+}
+
+#[test]
+fn reject_invalid_piece_options() {
+    for body in [
+        r#""a" {size=-1}"#,
+        r#"math "x" {face=mono}"#,
+        r#""a" {gap=2}"#,
+        r#"math "x" {color=none}"#,
+        r#""a" {rotate=1}"#,
+    ] {
+        err(&format!("row (0,0) {{ {body} }}"));
+    }
+    err(r#"math (0,0) "x" rotate=20 bg=warm;"#);
+}
+
+#[test]
+fn rotated_formula_swaps_bounds_and_uses_both_writers() {
+    let a = ok(r#"math (30,40) "x+y" size=20 anchor=center;"#);
+    let b = ok(r#"math (30,40) "x+y" size=20 anchor=center rotate=90;"#);
+    assert!(
+        (a.bounds.max.x - a.bounds.min.x - b.bounds.max.y + b.bounds.min.y).abs()
+            < 0.001
+    );
+    assert!(helixlang::svg::to_svg(&b).contains("rotate(-90 30 -40)"));
+    let pdf = helixlang::pdf::to_pdf(&b).unwrap();
+    let pdf = String::from_utf8_lossy(&pdf);
+    let matrix = pdf
+        .lines()
+        .filter_map(|s| s.strip_suffix(" cm"))
+        .nth(1)
+        .unwrap();
+    let actual: Vec<f32> = matrix
+        .split_whitespace()
+        .map(|n| n.parse().unwrap())
+        .collect();
+    assert_eq!(actual.len(), 6);
+    for (n, want) in actual.iter().zip([0., 1., -1., 0., 70., 10.]) {
+        assert!((n - want).abs() < 0.001, "{matrix}");
+    }
+}
+
+#[test]
+fn turned_row_shares_one_pivot() {
+    let fig = ok(r#"row (10,30) rotate=90 {math "x" {size=24}; math "x" {size=24}}"#);
+    let Item::Math {
+        pos: a,
+        rotate,
+        metrics,
+        ..
+    } = fig.items[0]
+    else {
+        panic!()
+    };
+    let Item::Math { pos: b, .. } = fig.items[1] else {
+        panic!()
+    };
+    assert_eq!(rotate, 90.);
+    assert!((a.x - b.x).abs() < 0.001);
+    assert!((b.y - a.y - (metrics.width + 6.).round()).abs() < 0.001);
 }

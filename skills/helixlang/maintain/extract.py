@@ -351,6 +351,8 @@ def build_templates(src, blocks, spec_text):
         best = min(candidates)
         used.add(best[2])
         picked.append((label, blocks[best[2]]))
+    # Pick the mixed example before math, but preserve the published template numbers.
+    picked.sort(key=lambda pick: pick[0] == "row")
     return picked, seealso
 
 

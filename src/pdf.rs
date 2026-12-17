@@ -651,8 +651,24 @@ impl Ctx<'_> {
                 size,
                 parts,
                 metrics,
+                rotate,
                 ..
-            } => self.math(*pos, *anchor, *size, *metrics, parts),
+            } => {
+                if *rotate == 0.0 {
+                    return self.math(*pos, *anchor, *size, *metrics, parts);
+                }
+                let c = metrics.center(*pos, *anchor);
+                let (sin, cos) = rotate.to_radians().sin_cos();
+                let (tx, ty) = self.xy(P::new(
+                    c.x - cos * c.x + sin * c.y,
+                    c.y - sin * c.x - cos * c.y,
+                ))?;
+                self.content.save_state();
+                self.content.transform([cos, sin, -sin, cos, tx, ty]);
+                self.math(*pos, *anchor, *size, *metrics, parts)?;
+                self.content.restore_state();
+                Ok(())
+            }
             Item::Clip { region, items } => {
                 self.content.save_state();
                 let Some(path) = geom::resolve(region) else {

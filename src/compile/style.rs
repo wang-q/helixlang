@@ -2,7 +2,6 @@
 
 use super::{Compiler, fmt_num};
 use crate::ast::{Coord, Diag, Key, Value, nearest};
-use crate::font::{Face, Font};
 use crate::ir::{
     Arrow, Cap, Dash, Fading, FillRule, Join, Paint, Rgba, Side, Style, Tile, TipFill,
     Tips,
@@ -1224,24 +1223,6 @@ impl Compiler {
                 .and_then(|def| self.key_in(def, name, depth + 1)),
             _ => None,
         }
-    }
-
-    /// How wide each line of a block is, in pixels.
-    pub(super) fn line_widths(
-        &self,
-        lines: &[Vec<runs::Run>],
-        face: Face,
-        size: f32,
-        font: &Font,
-    ) -> Vec<f32> {
-        lines
-            .iter()
-            .map(|line| {
-                line.iter()
-                    .map(|run| face.width(font, run.cut, &run.text, size))
-                    .sum()
-            })
-            .collect()
     }
 
     /// The ink one run wears: its own `[…]{color=ink}`, or the statement's `color=`.

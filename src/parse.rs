@@ -1722,12 +1722,25 @@ fn grammar<'src>(
                 }]
             })
             .boxed();
+        let piece_keys = key
+            .clone()
+            .repeated()
+            .at_least(1)
+            .collect::<Vec<_>>()
+            .delimited_by(just('{').padded_by(space), just('}').padded_by(space))
+            .or_not()
+            .map(Option::unwrap_or_default)
+            .boxed();
         let row_piece = choice((
             just("math")
                 .padded_by(space)
                 .ignore_then(quoted.padded_by(space))
-                .map(RowPiece::Math),
-            quoted.padded_by(space).map(RowPiece::Text),
+                .then(piece_keys.clone())
+                .map(|(s, k)| RowPiece::Math(s, k)),
+            quoted
+                .padded_by(space)
+                .then(piece_keys)
+                .map(|(s, k)| RowPiece::Text(s, k)),
         ))
         .padded_by(space)
         .then_ignore(just(';').padded_by(space).repeated())
@@ -2317,6 +2330,12 @@ fn resolve_stmt_coords(statement: &mut Stmt, spacing: Walk) {
         | Stmt::Layer { .. }
         | Stmt::Trim { .. }
         | Stmt::Clip { .. } => {}
+    }
+    if let Stmt::Row { pieces, .. } = statement {
+        for piece in pieces {
+            let (RowPiece::Text(_, keys) | RowPiece::Math(_, keys)) = piece;
+            resolve_keys(keys, spacing);
+        }
     }
     if let Some(keys) = stmt_keys_mut(statement) {
         resolve_keys(keys, spacing);

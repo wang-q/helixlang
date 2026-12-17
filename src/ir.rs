@@ -1329,6 +1329,17 @@ pub struct MathBox {
     pub descent: f32,
 }
 
+impl MathBox {
+    pub(crate) fn center(self, pos: P, anchor: Anchor) -> P {
+        let shift = match anchor {
+            Anchor::West => self.width * 0.5,
+            Anchor::Center => 0.0,
+            Anchor::East => -self.width * 0.5,
+        };
+        P::new(pos.x + shift, pos.y + (self.ascent - self.descent) * 0.5)
+    }
+}
+
 /// One segment of an outline, in the formula's own frame.
 #[derive(Clone, Copy, Debug)]
 pub enum PathCmd {
@@ -1586,6 +1597,8 @@ pub enum Item {
         pos: P,
         /// Which horizontal edge `pos` refers to.
         anchor: Anchor,
+        /// Degrees counter-clockwise about the measured box center.
+        rotate: f32,
         /// LaTeX source, handed over verbatim.
         latex: String,
         /// Font size in logical pixels.
@@ -1689,6 +1702,7 @@ impl Item {
             }
             Item::Math {
                 pos,
+                rotate,
                 size,
                 metrics,
                 parts,
@@ -1696,6 +1710,7 @@ impl Item {
             } => {
                 pos.is_finite()
                     && size.is_finite()
+                    && rotate.is_finite()
                     && metrics.width.is_finite()
                     && metrics.ascent.is_finite()
                     && metrics.descent.is_finite()

@@ -1,6 +1,7 @@
 //! Labels, pins, and the words they hang on a shape.
 
 use super::bounds::{framed, item_bounds, region_of_path, region_of_shape, words_box};
+use super::content::{Measure, anchor_span, half_ex, turned_text};
 use super::coords::{At, Crossable, turned};
 use super::style::{
     Keys, SNAKE_AMP, SNAKE_SEG, apply_style_keys, color_of, ink_named, split_alpha,
@@ -8,8 +9,7 @@ use super::style::{
 };
 use super::text::{
     Align, Justified, LabelLine, Node, NodeBody, Part, Patch, VAlign, anchor_pair,
-    anchor_span, box_shape, edge, half_ex, inward, inward_y, stretches, toward,
-    turned_text,
+    box_shape, edge, inward, inward_y, stretches, toward,
 };
 use super::{Compiler, INK, line_gap, shape_word};
 use crate::ast::{Diag, Key, Value};
@@ -450,6 +450,7 @@ impl Compiler {
                 }
             }
             NodeBody::Math { latex, style, set } => self.push(Item::Math {
+                rotate: 0.0,
                 pos,
                 anchor: Anchor::Center,
                 latex,
@@ -663,11 +664,11 @@ impl Compiler {
             let mut item = if is_math {
                 match math::typeset(&words, look.size, look.color, MathStyle::Inline) {
                     Ok(set) => Item::Math {
+                        rotate: 0.0,
                         pos: P::new(
                             at.x,
-                            at.y + valign.shift_math(
-                                set.metrics.ascent,
-                                set.metrics.descent,
+                            at.y + valign.shift_box(
+                                Measure::formula(set.metrics),
                                 half_ex(look.face, font, look.size),
                             ),
                         ),

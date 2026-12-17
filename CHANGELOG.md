@@ -3,6 +3,9 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Style individual row pieces and rotate rows and formulas in SVG and PDF.
+  Rust callers constructing `Item::Math` must supply `rotate` (use `0.0` for upright formulas).
+  Both `RowPiece` variants now take a second argument, a vector of local keys.
 - Repeat waves and zigzags along paths with `decorate=`, using a cycle count or length.
 - Align TSV annotations with named Newick nodes using `tree name=` and text keys.
 - Clip with arcs, rotated ellipses and named compound paths. Allow `each` inside groups.

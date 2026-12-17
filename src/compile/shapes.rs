@@ -1,16 +1,14 @@
 //! The drawing arms of `emit_shape`, one per statement kind.
 
 use super::bounds::{draws_one_path, subpaths_of};
+use super::content::{Measure, MeasuredRun, half_ex, measure_run, turned_text};
 use super::coords::{
     At, Corners, Reach, Xf, arc_center, bend_curve, bend_on, half_way, legs_said, spun,
 };
 use super::decorate::mapped;
 use super::marks::MarkLook;
 use super::style::{Ink, Keys};
-use super::text::{
-    BoxKeys, Patch, half_ex, node_in, outer_sep, sep, span_shape, turned_text,
-    word_lines,
-};
+use super::text::{BoxKeys, Patch, node_in, outer_sep, sep, span_shape, word_lines};
 use super::{
     Compiler, NamedPath, carry_of, keyed_name, kind_word, line_gap, path_binding,
     shape_word,
@@ -19,7 +17,7 @@ use crate::ast::{Coord, Diag, Leg, Stmt, Value};
 use crate::font::{Face, Font};
 use crate::ir::{Anchor, Arrow, Heads, Item, MathStyle, P, Rgba, Style, TipMode};
 use crate::shape::{ShapeKind, poly};
-use crate::{ast, geom, math, palette, runs};
+use crate::{geom, math, palette, runs};
 
 /// `shape=`: which border a `rect` draws inside its box.
 ///
@@ -1415,13 +1413,12 @@ impl Compiler {
                 // the next colour inside the last letter. So the run is
                 // its ink, the space is a gap, and the width the layout
                 // added up is the one the two of them occupy.
-                let words = run.text.trim();
-                let lead = face.width(
-                    font,
-                    run.cut,
-                    &run.text[..run.text.len() - run.text.trim_start().len()],
-                    size,
-                );
+                let MeasuredRun {
+                    words,
+                    lead,
+                    width,
+                    advance,
+                } = measure_run(run, face, size, font);
                 if !words.is_empty() && size > 0.0 {
                     // A run starts on a whole pixel. Glyph origins are
                     // rounded to the pixel grid by whoever draws the
@@ -1436,7 +1433,7 @@ impl Compiler {
                             P::new((x + lead).round(), baseline.y),
                             center,
                             Anchor::West,
-                            face.width(font, run.cut, words, size),
+                            width,
                             face.half(font) * size,
                             rotate + turn,
                         ),
@@ -1447,10 +1444,10 @@ impl Compiler {
                         face,
                         cut: run.cut,
                         rotate: rotate + turn,
-                        text_length: Some(face.width(font, run.cut, words, size)),
+                        text_length: Some(width),
                     });
                 }
-                x += face.width(font, run.cut, &run.text, size);
+                x += advance;
             }
         }
     }
@@ -1475,6 +1472,7 @@ impl Compiler {
         }
         let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
         let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), &mut self.diags);
+        let rotate = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
         let inline = keys.flag("inline", &mut self.diags);
         let display = keys.flag("display", &mut self.diags);
         // Same patch as `text`: a formula set over a grid needs its own
@@ -1485,6 +1483,13 @@ impl Compiler {
         } else {
             2.0
         };
+        if bg.is_some() && rotate != 0.0 {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "`bg=` cannot be combined with a rotated formula".into(),
+            });
+        }
         let style = if inline && display {
             self.diags.push(Diag {
                 line,
@@ -1507,9 +1512,8 @@ impl Compiler {
                 let pos = P::new(
                     pos.x,
                     pos.y
-                        + valign.shift_math(
-                            set.metrics.ascent,
-                            set.metrics.descent,
+                        + valign.shift_box(
+                            Measure::formula(set.metrics),
                             half_ex(Face::Ui, font, size),
                         ),
                 );
@@ -1534,6 +1538,7 @@ impl Compiler {
                     return;
                 }
                 self.push(Item::Math {
+                    rotate,
                     pos,
                     anchor,
                     latex: latex.clone(),
@@ -1549,130 +1554,6 @@ impl Compiler {
                 col: 1,
                 msg: format!("Formula typesetting failed: {err}"),
             }),
-        }
-    }
-
-    pub(super) fn emit_row(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
-        let Stmt::Row {
-            at, pieces, keys, ..
-        } = stmt
-        else {
-            unreachable!()
-        };
-        let line = stmt.line();
-        let start = self.point(at, xf, line);
-        let mut keys = self.keys(keys.clone());
-        self.no_opacity(&mut keys, "`row`");
-        self.no_zigzag(&mut keys, "`row`");
-        self.no_shadow(&mut keys, "`row`");
-        self.no_fading(&mut keys, "`row`");
-        // One size, one colour and one gap for the whole line: that is
-        // what a row is, next to a handful of `text` and `math` that
-        // happen to stand in a line.
-        let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
-        let face = keys.face(&mut self.diags);
-        let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), &mut self.diags);
-        let gap = keys.num("gap", &mut self.diags).unwrap_or(6.0);
-        let style = self.resolve_words(&mut keys, "`row`");
-        self.no_ends(&style, line, "`row`");
-        // Every piece is laid from the left edge of the one before it,
-        // on one baseline: the row is a line of prose, and a formula in
-        // the middle of it sits on that prose's baseline, not on its
-        // own centre.
-        let mut x = start.x;
-        for (k, piece) in pieces.iter().enumerate() {
-            let last_piece = k + 1 == pieces.len();
-            match piece {
-                ast::RowPiece::Text(text) => {
-                    let lines = match runs::parse(text) {
-                        Ok(lines) => lines,
-                        Err(bad) => {
-                            self.diags.push(Diag {
-                                line,
-                                col: 1,
-                                msg: bad.msg,
-                            });
-                            return;
-                        }
-                    };
-                    if lines.len() != 1 {
-                        self.diags.push(Diag {
-                            line,
-                            col: 1,
-                            msg: "A `row` piece is a single line: write two `row` statements for a line break"
-                                .to_string(),
-                        });
-                        return;
-                    }
-                    let runs = &lines[0];
-                    for (i, run) in runs.iter().enumerate() {
-                        let ink = match self.ink(Some(run), color, line) {
-                            Some(ink) => ink,
-                            None => continue,
-                        };
-                        // The same two rules as a `text`: the run is its
-                        // ink without its edge spaces, and it starts on a
-                        // whole pixel so the width it was measured at is
-                        // the width the next piece starts from.
-                        let words = run.text.trim();
-                        let lead = face.width(
-                            font,
-                            run.cut,
-                            &run.text[..run.text.len() - run.text.trim_start().len()],
-                            size,
-                        );
-                        if !words.is_empty() && size > 0.0 {
-                            let more = !last_piece || i + 1 < runs.len();
-                            self.push(Item::Text {
-                                pos: P::new((x + lead).round(), start.y),
-                                anchor: Anchor::West,
-                                text: words.to_string(),
-                                size,
-                                color: ink,
-                                face,
-                                cut: run.cut,
-                                rotate: 0.0,
-                                text_length: if more {
-                                    Some(face.width(font, run.cut, words, size))
-                                } else {
-                                    None
-                                },
-                            });
-                        }
-                        x += face.width(font, run.cut, &run.text, size);
-                    }
-                }
-                ast::RowPiece::Math(latex) => {
-                    match math::typeset(latex, size, color, MathStyle::Inline) {
-                        Ok(set) => {
-                            if size > 0.0 {
-                                self.push(Item::Math {
-                                    pos: P::new(x.round(), start.y),
-                                    anchor: Anchor::West,
-                                    latex: latex.clone(),
-                                    size,
-                                    color,
-                                    style: MathStyle::Inline,
-                                    metrics: set.metrics,
-                                    parts: set.parts,
-                                });
-                            }
-                            x += set.metrics.width;
-                        }
-                        Err(err) => {
-                            self.diags.push(Diag {
-                                line,
-                                col: 1,
-                                msg: format!("Formula typesetting failed: {err}"),
-                            });
-                            return;
-                        }
-                    }
-                }
-            }
-            if !last_piece {
-                x += gap;
-            }
         }
     }
 

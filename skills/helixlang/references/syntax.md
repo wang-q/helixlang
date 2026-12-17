@@ -56,7 +56,7 @@
 | `meet` | `meet (<名>) (<名>) [take=above\|below\|left\|right] name=…;` | §2.2 |
 | `text` | `text <位置> "文本" 键…;` | §2.2 |
 | `math` | `math <位置> "LaTeX" [inline\|display] 键…;` | §2.2 |
-| `row` | `row <左端> 键… { "文" ; math "式" ; … }` 一段一行横排 | §2.2 |
+| `row` | `row <左端> 键… { "文" ; math "式" ; … }` 同一基线横排。引号后的 `{size=18 color=warm}` 只改这一段，正文段还收 `face=` 和 `cut=` | §2.2 |
 | `point` | `point <位置> name=<名> [dot] 键…;` 不可见坐标 | §2.2 |
 | `tree` | `tree <位置> "Newick" depth=<n> [name=<节点前缀>] 键…;` | §2.2 |
 | `group` | `group [style= at= rotate= scale= clip= name=] { … }` 作用域 + 变换 | §2.2 |
@@ -75,8 +75,8 @@
 ## 4 键：先问「这一句有没有笔画、有没有面」
 
 - 有笔画/有面：`stroke= fill= width= dash= opacity= pattern= shadow= fading= …`（全表 `references/keys.md`）。
-- 只有字：`text` / `math` / `row` 只收 `color=`（墨）、`size=`（字号）、`anchor=`（`text`/`math`）、
-  `rotate=`（`text`）、`sloped=`/`above=`/`below=`（`text`）、`bg=`+`inset=`（`text`/`math`）、`gap=`（`row`）。
+- 只有字：`text` / `math` / `row` 共用 `color=`（墨）、`size=`（字号）、`anchor=`（`text`/`math`）、
+  `rotate=`（绕盒心）、`sloped=`/`above=`/`below=`（`text`）、`bg=`+`inset=`（`text`/`math`）、`gap=`（`row`）。
   写了 `stroke=` / `fill=` / `width=` / `tips=` 报「has no stroke」「has no face」「has no path」（§2.5）。
 - `text`、`math`、`row`、`point`、`tree` 没有箭头端点：`arrow=none` 可取消继承的箭头，启用箭头时报错（§2.3）。
 - **淡写不写 `opacity=`**：`color=text_dim@0.4`。`text`/`math`/`row` 写 `opacity=` 直接报错（§2.5「一行字收哪几个键」）。

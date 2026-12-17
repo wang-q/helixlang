@@ -1,5 +1,6 @@
 //! Words: boxes, line breaking, anchors, and the runs they are set in.
 
+use super::content::{Measure, half_ex};
 use super::coords::{Lines, Xf};
 use super::style::Keys;
 use super::{Compiler, line_gap};
@@ -8,39 +9,6 @@ use crate::font::{Cut, Face, Font};
 use crate::ir::{Anchor, Bounds, MathStyle, P, Rgba};
 use crate::math;
 use crate::shape::{ANCHORS, Shape, ShapeKind};
-
-/// Move a run's box center around a shared pivot; writers rotate each run
-/// around its own box center, so its baseline must retain that local offset.
-pub(super) fn turned_text(
-    pos: P,
-    center: P,
-    anchor: Anchor,
-    w: f32,
-    half: f32,
-    turn: f32,
-) -> P {
-    if turn == 0.0 {
-        return pos;
-    }
-    let (x0, x1) = anchor_span(pos.x, w, anchor);
-    let middle = (x0 + x1) / 2.0;
-    let dx = middle - center.x;
-    let dy = pos.y + half - center.y;
-    let (sin, cos) = turn.to_radians().sin_cos();
-    P::new(
-        center.x + dx * cos - dy * sin - (middle - pos.x),
-        center.y + dx * sin + dy * cos - half,
-    )
-}
-
-/// Half a lower-case `x` at this size, in pixels: how far `mid` sits above the
-/// baseline.
-///
-/// One expression for both readers — a line of type and a shape's box — so the
-/// two cannot disagree about what `mid` means.
-pub(super) fn half_ex(face: Face, font: &Font, size: f32) -> f32 {
-    0.5 * face.x_height(font) * size
-}
 
 /// Where a shape's words put their two lines.
 ///
@@ -808,10 +776,10 @@ pub(super) fn part_in(
         // author asked the frame to be.
         let w = textwidth
             .unwrap_or_else(|| lines.iter().fold(0.0f32, |wide, line| wide.max(line.w)));
-        let up = textheight.unwrap_or_else(|| {
-            face.ascent(font) * size + (lines.len() - 1) as f32 * line_gap(size)
-        });
-        let down = textdepth.unwrap_or_else(|| face.descent(font) * size);
+        let measured = Measure::text(w, face, font, size);
+        let up = textheight
+            .unwrap_or(measured.up + (lines.len() - 1) as f32 * line_gap(size));
+        let down = textdepth.unwrap_or(measured.down);
         return Some(Part {
             body: NodeBody::Text { lines },
             cut,
@@ -865,11 +833,10 @@ pub(super) fn part_in(
     }
     match math::typeset(&latex, size, color, MathStyle::Inline) {
         Ok(set) => {
-            let (w, up, down) = (
-                set.metrics.width,
-                textheight.unwrap_or(set.metrics.ascent),
-                textdepth.unwrap_or(set.metrics.descent),
-            );
+            let measured = Measure::formula(set.metrics);
+            let w = measured.width;
+            let up = textheight.unwrap_or(measured.up);
+            let down = textdepth.unwrap_or(measured.down);
             Some(Part {
                 body: NodeBody::Math {
                     latex,
@@ -1041,14 +1008,6 @@ pub(super) struct Patch {
     pub(super) turn: f32,
 }
 
-pub(super) fn anchor_span(x: f32, w: f32, anchor: Anchor) -> (f32, f32) {
-    match anchor {
-        Anchor::West => (x, x + w),
-        Anchor::Center => (x - w * 0.5, x + w * 0.5),
-        Anchor::East => (x - w, x),
-    }
-}
-
 /// The unit vector from `from` to `to`, and `(0, 0)` when they are one point.
 pub(super) fn toward(from: P, to: P) -> (f32, f32) {
     let (dx, dy) = (to.x - from.x, to.y - from.y);
@@ -1112,26 +1071,20 @@ impl VAlign {
     /// whole block, and every line after the first sits lower. `north` and `base`
     /// are therefore the same whatever the count is.
     pub(super) fn shift(self, face: Face, size: f32, font: &Font, lines: usize) -> f32 {
-        let below = (lines.saturating_sub(1)) as f32 * line_gap(size);
-        match self {
-            VAlign::Base => 0.0,
-            VAlign::Mid => -half_ex(face, font, size),
-            VAlign::Center => -face.half(font) * size + below / 2.0,
-            VAlign::North => -face.ascent(font) * size,
-            VAlign::South => face.descent(font) * size + below,
-        }
+        let below = lines.saturating_sub(1) as f32 * line_gap(size);
+        let mut m = Measure::text(0.0, face, font, size);
+        m.down += below;
+        m.half -= below / 2.0;
+        self.shift_box(m, half_ex(face, font, size))
     }
 
-    /// The same, for a formula: the engine measured its box, and those numbers
-    /// are the ones to place it by — a formula's descent is deeper than a line
-    /// of text's, so `north` / `south` / `center` come from `metrics`.
-    pub(super) fn shift_math(self, up: f32, down: f32, ex: f32) -> f32 {
+    pub(super) fn shift_box(self, m: Measure, ex: f32) -> f32 {
         match self {
             VAlign::Base => 0.0,
             VAlign::Mid => -ex,
-            VAlign::Center => -(up - down) * 0.5,
-            VAlign::North => -up,
-            VAlign::South => down,
+            VAlign::Center => -m.half,
+            VAlign::North => -m.up,
+            VAlign::South => m.down,
         }
     }
 }

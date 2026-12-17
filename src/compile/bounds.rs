@@ -1,8 +1,9 @@
 //! Ink bounds, regions, and the frames that clip them.
 
 use super::Compiler;
+use super::content::{Measure, anchor_span};
 use super::coords::{bezier, turned};
-use super::text::anchor_span;
+
 use crate::ast::Stmt;
 use crate::font::Font;
 use crate::ir::{Arrow, Bounds, Item, P, Seg, Style, Subpath, Tip};
@@ -298,8 +299,9 @@ pub(super) fn geometry_bounds(item: &Item, font: &Font) -> Option<Bounds> {
             }
             .grow(style.edge()),
         ),
-        Item::Text { rotate, .. } => words_box(item, font).map(|b| turned(b, *rotate)),
-        Item::Math { .. } => words_box(item, font),
+        Item::Text { rotate, .. } | Item::Math { rotate, .. } => {
+            words_box(item, font).map(|b| turned(b, *rotate))
+        }
         Item::Point { pos, dot: true, .. } => Some(Bounds {
             min: P::new(pos.x - 2.0, pos.y - 2.0),
             max: P::new(pos.x + 2.0, pos.y + 2.0),
@@ -313,7 +315,7 @@ pub(super) fn geometry_bounds(item: &Item, font: &Font) -> Option<Bounds> {
 /// A mark's `draw` strokes this box grown by `inset`, and `name=` hands the same
 /// box out, so the two readers measure the words in one place.
 pub(super) fn words_box(item: &Item, font: &Font) -> Option<Bounds> {
-    match item {
+    let (pos, anchor, m) = match item {
         Item::Text {
             pos,
             anchor,
@@ -323,30 +325,22 @@ pub(super) fn words_box(item: &Item, font: &Font) -> Option<Bounds> {
             cut,
             ..
         } => {
-            let w = face.width(font, *cut, text, *size);
-            let (x0, x1) = anchor_span(pos.x, w, *anchor);
-            // The em box, not the ink: a figure reserves room for the font,
-            // which leaves a little air above a Latin capital and none above
-            // an ideograph.
-            Some(Bounds {
-                min: P::new(x0, pos.y - face.descent(font) * size),
-                max: P::new(x1, pos.y + face.ascent(font) * size),
-            })
+            let width = face.width(font, *cut, text, *size);
+            (pos, anchor, Measure::text(width, *face, font, *size))
         }
         Item::Math {
             pos,
             anchor,
             metrics,
             ..
-        } => {
-            let (x0, x1) = anchor_span(pos.x, metrics.width, *anchor);
-            Some(Bounds {
-                min: P::new(x0, pos.y - metrics.descent),
-                max: P::new(x1, pos.y + metrics.ascent),
-            })
-        }
-        _ => None,
-    }
+        } => (pos, anchor, Measure::formula(*metrics)),
+        _ => return None,
+    };
+    let (x0, x1) = anchor_span(pos.x, m.width, *anchor);
+    Some(Bounds {
+        min: P::new(x0, pos.y - m.down),
+        max: P::new(x1, pos.y + m.up),
+    })
 }
 
 /// A mark's frame, turned with the picture the way its words are.

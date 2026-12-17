@@ -85,15 +85,16 @@ enum Piece {
 /// `[[Run]]` with no ink and a plain cut — the caller draws that one the way it
 /// always did.
 pub fn parse(text: &str) -> Result<Vec<Vec<Run>>, Bad> {
+    parse_with_cut(text, Cut::Plain)
+}
+
+pub(crate) fn parse_with_cut(text: &str, cut: Cut) -> Result<Vec<Vec<Run>>, Bad> {
     let chars: Vec<char> = text.chars().collect();
     let pieces = lex(&chars)?;
 
     let mut lines: Vec<Vec<Run>> = vec![Vec::new()];
     let mut buf = String::new();
-    let mut worn = Worn {
-        ink: None,
-        cut: Cut::Plain,
-    };
+    let mut worn = Worn { ink: None, cut };
     let mut open: Vec<Worn> = Vec::new();
     for piece in pieces {
         match piece {

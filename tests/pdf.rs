@@ -710,6 +710,7 @@ fn math_outline_closes_contours_and_resets_the_current_point() {
             max: P::new(20.0, 20.0),
         },
         items: vec![Item::Math {
+            rotate: 0.0,
             pos: P::new(0.0, 0.0),
             anchor: Anchor::West,
             latex: String::new(),

@@ -531,6 +531,7 @@ fn write_ink(
         }
         Item::Math {
             pos,
+            rotate,
             anchor,
             latex,
             size,
@@ -559,8 +560,14 @@ fn write_ink(
             // already pixels, so a group at the right corner draws the same
             // thing, and nothing that reads the file needs a second document.
             let [left, top, ..] = frag.view_box;
+            let turn = if *rotate == 0.0 {
+                String::new()
+            } else {
+                let c = metrics.center(*pos, *anchor);
+                format!("rotate({} {} {}) ", fmt(-*rotate), fmt(c.x), fmt(-c.y))
+            };
             out.push_str(&format!(
-                "<g transform=\"translate({} {})\">{}</g>\n",
+                "<g transform=\"{turn}translate({} {})\">{}</g>\n",
                 fmt(x - left),
                 fmt(-pos.y - frag.ascent - top),
                 frag.body
