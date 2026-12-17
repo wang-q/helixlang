@@ -1,29 +1,6 @@
-# 参照与判过
+# 参考实现与语言边界
 
-> 本文是 [`DESIGN.md`](../DESIGN.md) 的一篇：与 TikZ、CeTZ 的分歧与实现对照，刻意不跟的地方，以及还没有的。
-
-## 目录
-
-- 与两家参照的分歧
-  - 入口：一门语法，一串函数
-  - 状态：寄存器、一个字典、`Compiler`
-  - 坐标：解析期成点，或是值
-  - 样式：键表、三层字典、编译期展开
-  - 元素与组：写下去就收不回，与先收集后写出
-  - 几何：待解释的 token 与值
-  - 输出与尺寸
-  - 3D 与重活
-  - 两边的目标
-- 刻意不跟 TikZ 的地方
-  - 基向量是单位阵：`xyz` 的三套写法
-  - 一条路径用几遍：`preaction` 与 `postaction`
-  - `transform shape`：外层的角写进 `rotate=`
-  - `edge` 是一个语句，`label` 与 `pin` 是两个键
-  - 标注自己的选项：一张小表，读在 `push_marks`
-  - 引脚上的蛇形：一处装饰，收在 `pinedge` 里
-  - 标注站得直，可以有自己的框
-  - TikZ 的 62 个库去向
-- 还没有的
+本文比较 TikZ、CeTZ 和 HelixLang 的实现。现行语法见[语言规范](../HELIXLANG.md)，待办事项见[计划](../PLAN.md#剩余工作)。
 
 ## 与两家参照的分歧
 
@@ -330,18 +307,18 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | 类 | 库 | 去向 |
 | --- | --- | --- |
 | 坐标计算 | `calc`、`through`、`intersections`、`fixedpointarithmetic` | `calc` 的 `!t!` / `!1cm!` / `!角度:` / 投影都收了（§坐标与代数），坐标前的 `[shift=]` 也收了；`through` 是 `circle … through=`；`intersections` 的通用版不做（可求交的组合见 `meet`） |
-| 布局 | `positioning`、`fit`、`matrix`、`chains`、`trees`、`mindmap`、`graphs`、`automata`、`petri`、`er`、`circuits`、`folding`、`rdf` | 全是程序式布局。对应物是 `let` + 序列 + `tree`（布局在 Rust 里算，图只收结果）；`fit` 与 `(名字 below 42)` 是其中两个不需要迭代的特例，已经做了；`matrix` 的一行是 `row` |
-| 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`，任意位置的记号有 `mark=`（`src/path/mark.rs`，形状表与锚点）；按参数重复的 `decorations` 状态机仍不收；蛇形只做了两点开口线的 `wave=`，括号是 `brace` 一条语句 |
+| 布局 | `positioning`、`fit`、`matrix`、`chains`、`trees`、`mindmap`、`graphs`、`automata`、`petri`、`er`、`circuits`、`folding`、`rdf` | 用 `fit` 围住已有形状，用相对坐标安排相邻节点。[矩阵与节点](../topics/nodes.md)和[树布局](../topics/tree.md)由编译器计算位置。 |
+| 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | `(名字,t)` 按弧长取点，`mark=` 放置记号，`decorate=` 重复锯齿、正弦波、方波或[弹簧](../topics/paths.md#弹簧的伸长量)。`wave=` 单独处理两点间的开口线段。 |
 | 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 三样：线性两色（`fill=a..b`）、径向两色与球面（`shading=radial` / `ball`，见「三种坡」）；`patterns` 里的五块瓦片收了（`pattern=`，见「图案」），其余十五种与带参数的 `patterns.meta` 没有收；`shadows` 只收了 `circular drop shadow` 一支（`shadow=`，见「影子」），`drop shadow` / `copy shadow` / `circular glow` 没有图要；`color wheel`、bilinear 那几支与污点渐变也没有（`shadings` 库的其余声明） |
-| 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 数据在调用方；曲线走 `points()`，接起来是折线，穿过这列点是 `spline`（`plot[smooth]` 与 `smooth cycle` 两半，闭合的写 `close`；按公式采样的没有）；散点标记等第一张要它的图 |
+| 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 调用方提供采样列。`points()` 将两列组成点列，`spline` 生成插值曲线。[数据图表](../topics/chart.md)支持折线、散点与误差带。 |
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那四条（`diamond`、`isosceles triangle`、`dart`、`trapezium`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在 `02-shapes.md` 的「盒子里的多边形」与「边框自己的角」；`trapezium` 的两个角度键还没有，写死 60° |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` 的引号是 `label=` 与路径上 `text` 的另一种拼法，不收（见「标注自己的选项」）；`angles` 要它时按锚点写；`svg.path` 的路径数据写在 `svg` 语句里 |
-| 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 不在输出模型内 |
+| 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 编译器把[三维坐标](../topics/projection.md)投影到二维，写出端仍读取二维 IR。相机参数和遮挡处理见[投影设计](15-projection.md)。 |
 | 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十八种尖（十三支箭头与五支链尾）与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），`tips=` 的四个写法也收了；老式 `arrows` 的 `>=` 与 `/.tip` 仍不收 |
 
 ## 还没有的
 
-**等一个触发**：
+以下设计尚需具体图稿确定使用场景和边界。
 
 - 标注的两层样式：`every label` / `every pin edge`，以及只有两行才有分别的 `centered`。
   某一处的墨、锚、名字、边框与位置量在哪一帧都已收（`[red]` `[name=…]` `[anchor=…]` `[draw]`
@@ -359,14 +336,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 - 过三个已有点的圆：`circle through (A) (B) (C) name=o`。圆心是三个点的外心，由两条中垂线闭式
   解出，三个点共线时报错并给出这三个点。CeTZ 有 `circle-through(a, b, c)`
   （`ref/cetz-0.5.3/src/draw/shapes.typ:150`）；TikZ 的核心没有，`through` 库只收一个点，现在
-  要自己解外心，或者用两条 `meet` 拼。第一张要用它的图。
-- 线圈 `coil=`：第一张要它的图。锯齿已经落了地（`zigzag`，见「锯齿」），线圈与它不同，不必
-  走那台状态机：照段长采样，法向从切向转 90°，两端各用半个波长把振幅从零拉到满，一条路径
-  一次算完。`wave=` 仍是沿整条弦一次算完的 `sin²` 包络，两端振幅为零，只收两点开口的
-  `line`，与 `corner=` 互斥。两家都把装饰当路径加工：TikZ 沿路径走一串带 `width` 的状态，
-  两端各先留一段直线（`tikzlibrarydecorations.code.tex:48-49`、`:60-65`），CeTZ 按段换成装
-  饰后的折线，`rest` 默认 `"LINE"`，剩下那段照画、闭合路径不画
-  （`ref/cetz-0.5.3/src/lib/decorations/path.typ:30`、`:143`）。
+  要自己解外心，或者用两条 `meet` 拼。
 - `cap angle=角度`：按线宽与张角算链尾的 `length`（`length = 线宽 / (2 tan(角度/2))`，
   `pgflibraryarrows.meta.code.tex:1361-1373`）。`Triangle Cap[length=…]` 现在能给同一个数；
   有人按角度写时收它，省掉自己算正切。

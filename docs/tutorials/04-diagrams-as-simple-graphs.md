@@ -1,9 +1,8 @@
 # 04 · 一张语法图：链、两个环，和一层渐变
 
-> 第 5 章的第二张图。索引与进度在 [`README.md`](README.md)，三件套：这篇 `.md`、同名 `.hxs`、
-> 同名 `.png`。判据是 `ref/pgf_3.1.12.tds/pgf/pgfmanual-en-tutorial-chains.tex` 的 **第二张
-> `tikzpicture`**（105–153 行），加上它上面那三个只给这两张图用的样式（16–52 行）。
-> 坐标不是照着图估的，是从 `pgfmanual.pdf` 第 70 页的矢量命令上量的——下一节有量法。
+本篇按 TikZ 手册第 70 页的第二张语法图绘制。坐标取自 PDF 的矢量绘图命令，量法见下一节。
+对应源码在 `ref/pgf_3.1.12.tds/pgf/pgfmanual-en-tutorial-chains.tex` 第 105–153 行，
+共用的三种样式定义在第 16–52 行。[教程索引](README.md)列出了其他章节的对应图稿。
 
 这一章讲的是"把图写成简单的 graph"：怎么用 `\matrix` 排一列节点、怎么用 `chain` 把它们串起来、
 最后怎么把这些都换成 `\graph` 的箭头语法。这一节有**两张**图，画的都是 Pascal 的
