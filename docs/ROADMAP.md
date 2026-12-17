@@ -88,6 +88,8 @@ TikZ 的库可以调用 TeX 宏，CeTZ 的组件可以调用 Typst 函数。CeTZ
 
 ## tva 从终端探索到出版制图
 
+[终端后端设计](design/21-terminal.md)讨论如何让 tva、necom 和独立图稿共用字符画布。首轮保留 tva 的 Ratatui 实现作为对照。
+
 目前 `tva plot point`、`plot box` 和 `plot bin2d` 都在终端显示结果。已有的[分组统计示例](topics/groups.md)通过 TSV 把 tva 算出的均值传给 HXS。直接从 tva 输出 SVG、PDF、PNG 和可编辑的 HXS 仍是设想。
 
 先用一张样本表验证两种输出。列选择、过滤、分组和统计由 tva 完成。终端继续按字符行列布局，文件输出按画框和字体度量重新计算位置。改变终端窗口大小后，固定尺寸的文件应保持一致。对照散点图的回归系数、箱线图的分位数和二维分箱的边界与计数，检查两个出口是否采用相同的统计口径。
