@@ -53,18 +53,27 @@ impl Node {
 
     /// How many leaves hang off this node.
     pub fn leaf_count(&self) -> usize {
-        if self.is_leaf() {
-            1
-        } else {
-            self.children.iter().map(Node::leaf_count).sum()
-        }
+        let mut count = 0;
+        self.walk(&mut |n| count += usize::from(n.is_leaf()));
+        count
     }
 
     /// Visits every node, parents before children.
     pub fn walk(&self, f: &mut impl FnMut(&Node)) {
-        f(self);
-        for child in &self.children {
-            child.walk(f);
+        let mut stack = vec![self];
+        while let Some(node) = stack.pop() {
+            f(node);
+            stack.extend(node.children.iter().rev());
+        }
+    }
+}
+
+impl Drop for Node {
+    fn drop(&mut self) {
+        // Detach descendants before their parents are dropped.
+        let mut stack = std::mem::take(&mut self.children);
+        while let Some(mut node) = stack.pop() {
+            stack.append(&mut node.children);
         }
     }
 }
@@ -87,7 +96,7 @@ pub(crate) fn parse_lengths(src: &str, timed: bool) -> Result<Node, String> {
     if p.peek().is_none() {
         return Err("This is an empty tree".to_string());
     }
-    let root = p.subtree(timed, true)?;
+    let root = p.subtree(timed)?;
     p.skip_noise()?;
     if p.peek() == Some(';') {
         p.at += 1;
@@ -144,46 +153,59 @@ impl Parser<'_> {
         }
     }
 
-    fn subtree(&mut self, timed: bool, root: bool) -> Result<Node, String> {
-        self.skip_noise()?;
+    fn subtree(&mut self, timed: bool) -> Result<Node, String> {
+        let mut parents: Vec<Vec<Node>> = Vec::new();
         let mut children = Vec::new();
-        let name;
-        if self.peek() == Some('(') {
-            self.at += 1;
-            loop {
-                self.skip_noise()?;
-                if self.peek() == Some(')') {
-                    return Err(self.here("`()` contains no subtrees"));
-                }
-                children.push(self.subtree(timed, false)?);
-                self.skip_noise()?;
+        loop {
+            self.skip_noise()?;
+            if children.is_empty() {
                 match self.peek() {
-                    Some(',') => self.at += 1,
-                    Some(')') => {
+                    Some('(') => {
                         self.at += 1;
-                        break;
+                        parents.push(Vec::new());
+                        continue;
                     }
-                    Some(c) => {
-                        return Err(self.here(format!(
-                            "Subtrees must be separated by `,`; found `{c}`"
-                        )));
+                    Some(')') if !parents.is_empty() => {
+                        return Err(self.here("`()` contains no subtrees"));
                     }
-                    None => return Err(self.here("`(` has no closing `)`")),
+                    _ => {}
                 }
             }
-            name = self.label()?;
-        } else {
-            name = self.label()?;
-            if name.is_empty() {
-                return Err(self.here("Expected a leaf name or `(`"));
-            }
+            let node = self.finish_node(children, timed && !parents.is_empty())?;
+            let Some(parent) = parents.last_mut() else {
+                return Ok(node);
+            };
+            parent.push(node);
+            self.skip_noise()?;
+            children = match self.peek() {
+                Some(',') => Vec::new(),
+                Some(')') => parents.pop().unwrap(),
+                Some(c) => {
+                    return Err(self.here(format!(
+                        "Subtrees must be separated by `,`; found `{c}`"
+                    )));
+                }
+                None => return Err(self.here("`(` has no closing `)`")),
+            };
+            self.at += 1;
+        }
+    }
+
+    fn finish_node(
+        &mut self,
+        children: Vec<Node>,
+        require_length: bool,
+    ) -> Result<Node, String> {
+        let name = self.label()?;
+        if children.is_empty() && name.is_empty() {
+            return Err(self.here("Expected a leaf name or `(`"));
         }
         self.skip_noise()?;
         let mut length = DEFAULT_LENGTH;
         if self.peek() == Some(':') {
             self.at += 1;
             length = self.number()?;
-        } else if timed && !root {
+        } else if require_length {
             return Err(
                 self.here("Every non-root branch in a chronogram needs a duration")
             );

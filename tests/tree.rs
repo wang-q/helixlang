@@ -791,3 +791,19 @@ fn tidy_negative_scale_turns_the_baseline_with_the_frame() {
     assert!(pts[1].x < 0.);
     assert_eq!(rotate.abs(), 180.);
 }
+
+#[test]
+fn deep_comb_and_wide_star() {
+    let n = 10000;
+    let comb = format!("{}(A,B)X{};", "(".repeat(n), ",C)".repeat(n));
+    let root = newick::parse(&comb).unwrap();
+    assert_eq!(root.leaf_count(), n + 2);
+    assert!(!tree::draw(&root, &opt(Mode::Phylogram)).is_empty());
+    assert!(newick::parse(&comb[..comb.len() - 2]).is_err());
+    helixlang::compile(&format!(
+        r#"tree (0,0) "{comb}" depth=800 gap=15 collapse=X;"#
+    ))
+    .unwrap();
+    let star = format!("({}Z);", "A,".repeat(n));
+    assert_eq!(newick::parse(&star).unwrap().leaf_count(), n + 1);
+}

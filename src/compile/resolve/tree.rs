@@ -43,11 +43,15 @@ pub(in crate::compile) fn root(
             ));
         }
         fn prune(node: &mut Node, name: &str) -> bool {
-            if node.name == name && !node.is_leaf() {
-                node.children.clear();
-                return true;
+            let mut stack = vec![node];
+            while let Some(node) = stack.pop() {
+                if node.name == name && !node.is_leaf() {
+                    node.children.clear();
+                    return true;
+                }
+                stack.extend(&mut node.children);
             }
-            node.children.iter_mut().any(|n| prune(n, name))
+            false
         }
         if !prune(&mut root, name) {
             return Err(format!("Cannot collapse leaf `{name}`"));

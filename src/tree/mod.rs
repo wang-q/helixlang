@@ -174,8 +174,8 @@ pub(crate) fn layout(root: &Node, opt: &Options, font: &Font) -> Vec<Placed> {
     } = *opt;
     let mut nodes = Vec::new();
     let tips = root.leaf_count().max(1);
-    let mut cursor = (tips - 1) as f32 * gap * 0.5;
-    place(root, 0.0, 0, None, &mut cursor, gap, &mut nodes);
+    let cursor = (tips - 1) as f32 * gap * 0.5;
+    place(root, cursor, gap, &mut nodes);
 
     if mode == Mode::Tidy {
         tidy::pack(&mut nodes, opt, font);
@@ -221,51 +221,37 @@ pub(crate) struct Placed {
 /// vertical bar it meets. Building a `.hxs` from a lopsided tree is how the
 /// difference shows: `(((A,B),C),D)` drifts off-centre, and a mean would drift
 /// further still.
-fn place(
-    node: &Node,
-    cum: f64,
-    level: usize,
-    parent: Option<usize>,
-    cursor: &mut f32,
-    gap: f32,
-    nodes: &mut Vec<Placed>,
-) -> usize {
-    let index = nodes.len();
-    // Reserve the slot first: a child's index must not shift when a sibling is
-    // added later.
-    nodes.push(Placed {
-        x: 0.0,
-        y: 0.0,
-        cum,
-        level,
-        name: node.name.clone(),
-        frame: None,
-        parent,
-        children: Vec::new(),
-    });
-
-    if node.is_leaf() {
-        nodes[index].y = *cursor;
-        *cursor -= gap;
-        return index;
+fn place(root: &Node, mut cursor: f32, gap: f32, nodes: &mut Vec<Placed>) {
+    let mut stack = vec![(root, None::<usize>)];
+    while let Some((node, parent)) = stack.pop() {
+        let index = nodes.len();
+        let (cum, level) = if let Some(id) = parent {
+            let p = &mut nodes[id];
+            p.children.push(index);
+            (p.cum + f64::from(node.length), p.level + 1)
+        } else {
+            (0., 0)
+        };
+        nodes.push(Placed {
+            x: 0.,
+            y: cursor,
+            cum,
+            level,
+            name: node.name.clone(),
+            frame: None,
+            parent,
+            children: Vec::with_capacity(node.children.len()),
+        });
+        if node.is_leaf() {
+            cursor -= gap;
+        }
+        stack.extend(node.children.iter().rev().map(|child| (child, Some(index))));
     }
-
-    let mut children = Vec::with_capacity(node.children.len());
-    for child in &node.children {
-        children.push(place(
-            child,
-            cum + f64::from(child.length),
-            level + 1,
-            Some(index),
-            cursor,
-            gap,
-            nodes,
-        ));
+    // Reverse preorder resolves both outer children before their parent.
+    for i in (0..nodes.len()).rev() {
+        let children = &nodes[i].children;
+        if let (Some(&first), Some(&last)) = (children.first(), children.last()) {
+            nodes[i].y = (nodes[first].y + nodes[last].y) * 0.5;
+        }
     }
-    // A node always has at least one child here, so both ends exist.
-    let first = children[0];
-    let last = children[children.len() - 1];
-    nodes[index].y = (nodes[first].y + nodes[last].y) * 0.5;
-    nodes[index].children = children;
-    index
 }
