@@ -116,7 +116,7 @@ ascent and descent are known when it is placed.
 
 ## Installation
 
-Current release: 0.3.1, on crates.io. The crate needs Rust 1.97.1 or newer.
+Current release: 0.3.2, on crates.io. The crate needs Rust 1.97.1 or newer.
 
 ```console
 $ cargo install helixlang     # the `hxs` command

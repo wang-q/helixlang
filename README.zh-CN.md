@@ -95,7 +95,7 @@ math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_wes
 
 ## 安装
 
-当前版本：0.3.1。需要 Rust 1.97.1 或更新。
+当前版本：0.3.2。需要 Rust 1.97.1 或更新。
 
 ```console
 $ cargo install helixlang     # `hxs` 命令

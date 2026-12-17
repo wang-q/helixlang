@@ -2,6 +2,8 @@
 
 ## Unreleased - ReleaseDate
 
+## 0.3.2 - 2026-12-17
+
 ### Output formats
 - Write PNG directly from the default `hxs` executable with
   `hxs figure.hxs -o figure.png --scale 2`. Batch exports accept `--png`.
