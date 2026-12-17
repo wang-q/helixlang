@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
 """Turn a figure into PNG — the thing a slide, a chat window, or a paper wants.
 
-`hxs` writes SVG, and SVG is the artifact. A PNG is a rasterisation of it, which
-is a different job: there is no rasteriser in the crate, and adding one would
-mean a new dependency for a file that is always a copy of something else. A
-headless browser is already on the machine and is what the SVG was written for,
-so it does the job — at 2× by default, because a figure in a document is usually
-read on something with more pixels than a 96-dpi screen.
+Render existing SVG files and tutorial previews with a browser at 2×.
+For direct PNG output from source, use `hxs input.hxs -o output.png`.
 
     python tools/svg2png.py figures/tree.hxs             # → figures/tree.png
     python tools/svg2png.py figures/tree.svg -o out.png

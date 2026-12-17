@@ -702,3 +702,24 @@ fn png_extension_and_batch_scale() {
     }
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn batch_keeps_dots_in_source_stems() {
+    let dir = scratch("versioned-stems");
+    for name in ["sample.v1.hxs", "sample.v2.hxs"] {
+        fs::write(dir.join(name), GOOD).unwrap();
+    }
+    let out = run(
+        &dir,
+        &["sample.v1.hxs", "sample.v2.hxs", "--png", "-o", "out"],
+    );
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    for name in ["sample.v1.png", "sample.v2.png"] {
+        assert!(dir.join("out").join(name).is_file());
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

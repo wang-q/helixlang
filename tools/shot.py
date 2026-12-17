@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
 """One screenshot, by the browser that is already on the machine.
 
-There is no rasteriser in the crate: the SVG is the artifact, and what turns it
-into pixels is whatever is going to show it. In practice that is a browser, so
-this asks a headless Edge, Chrome or Chromium to render the file and photograph
-the window.
-No extra install, and the PNG is what a reader would actually see.
+Use this for browser previews of SVG files. The hxs CLI can also render
+PNG directly from source without a browser.
 
 The window must be exactly the canvas: a browser lays an SVG out as a document,
 so a wider window leaves a margin and a narrower one crops.

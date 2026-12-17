@@ -25,7 +25,7 @@
   <a href="docs/INTEGRATIONS.md">集成配方</a>
 </p>
 
-HelixLang 是一门小的声明式作图语言。一份 `.hxs` 文件列出坐标、形状、文字和公式，`hxs` 把它编译成 SVG、HTML 或 PDF。公式经 [ratex](https://crates.io/crates/ratex-layout) 排版后写成路径，所以输出不依赖 TeX、KaTeX 或网页字体。
+HelixLang 是一门小的声明式作图语言。一份 `.hxs` 文件列出坐标、形状、文字和公式，`hxs` 把它编译成 SVG、HTML、PDF 或 PNG。公式经 [ratex](https://crates.io/crates/ratex-layout) 排版后写成路径，所以输出不依赖 TeX、KaTeX 或网页字体。
 
 这个 crate 不认识任何应用。它没有窗口、没有 GPU，也没有应用层：几何、字宽和行的摆放都来自文件自己的 `let`，以及调用方传入的数据。
 
@@ -87,7 +87,7 @@ math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_wes
 
 | 输入 | 展开与求值 | 解析 | 编译 | 写出 |
 | --- | --- | --- | --- | --- |
-| `.hxs` 与可选数据 | `vars` 与 `calc` | `parse` → 语句 | `compile` → 扁平 IR | SVG、HTML 或 PDF |
+| `.hxs` 与可选数据 | `vars` 与 `calc` | `parse` → 语句 | `compile` → 扁平 IR | SVG、HTML、PDF 或 PNG |
 
 `vars` 展开变量和 `each` 块，调用 `calc` 对 `let` 右侧的算式和 `$( … )` 求值。
 `parse` 读取展开后的语句，`compile` 解析样式、名字和锚点。三个输出格式共用同一份 IR。
@@ -115,7 +115,8 @@ $ cargo install --path .      # `hxs` 命令
 ```console
 $ hxs figures/tree.hxs                 # 写出 figures/tree.svg
 $ hxs figures/coverage.hxs --data figures/coverage.tsv   # 点来自一张表
-$ hxs figures/tree.hxs -o out/tree.html -H
+$ hxs figures/tree.hxs -o out/tree.html
+$ hxs figures/tree.hxs -o out/tree.png --scale 2
 $ hxs figures/tree.hxs --svg-embed   # 嵌入字体并保留可选中的文字
 $ hxs figures/tree.hxs --svg-outline # SVG 或 -H 的文字转路径，缺字时报错
 $ hxs figures/tree.hxs --font face.ttf # 用另一种字体量字宽

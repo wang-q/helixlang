@@ -1,10 +1,8 @@
-//! A declarative figure language: DSL → IR → SVG, HTML and PDF.
+//! Compile declarative figures to SVG, HTML, PDF and PNG.
 //!
-//! Standalone on purpose — it knows nothing about a renderer, this repository or
-//! its scenarios, so the same crate serves any project that wants vector figures
-//! with real math typesetting. Coordinates are logical pixels with **y pointing
-//! up**, so a figure reads the same way it is laid out in world space; the one
-//! flip to SVG's y-down lives in [`svg`].
+//! The writers share a flat figure IR. Coordinates are logical pixels with
+//! **y pointing up**. The default CLI includes PNG rendering. Library users
+//! can disable default features and enable `png` separately for raster layers.
 //!
 //! Command line: `hxs`. Spec: `docs/HELIXLANG.md`.
 

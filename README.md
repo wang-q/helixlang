@@ -34,7 +34,7 @@
 </p>
 
 HelixLang is a small declarative figure language. A `.hxs` file lists
-coordinates, shapes, text and formulas; `hxs` compiles it to SVG, HTML or PDF.
+coordinates, shapes, text and formulas; `hxs` compiles it to SVG, HTML, PDF or PNG.
 Formulas go through [ratex](https://crates.io/crates/ratex-layout) and become
 paths, so the output has no TeX, KaTeX or web-font dependency.
 Matrices, `cases` and `aligned` support multiple rows separated by `\\`.
@@ -105,7 +105,7 @@ Coordinates are logical pixels with y pointing up. `accent`, `miss` and
 
 | Source | Expand and evaluate | Parse | Compile | Write |
 | --- | --- | --- | --- | --- |
-| `.hxs` + optional data | `vars` and `calc` | `parse` → statements | `compile` → flat IR | SVG, HTML or PDF |
+| `.hxs` + optional data | `vars` and `calc` | `parse` → statements | `compile` → flat IR | SVG, HTML, PDF or PNG |
 
 `vars` expands variables and `each` blocks, calling `calc` to evaluate `let`
 expressions and `$( … )`. The parser reads the expanded statements. The
@@ -137,7 +137,8 @@ turns it off with `default-features = false`, and then does not link `clap`.
 ```console
 $ hxs figures/tree.hxs                 # writes figures/tree.svg
 $ hxs figures/coverage.hxs --data figures/coverage.tsv   # its points are a table
-$ hxs figures/tree.hxs -o out/tree.html -H
+$ hxs figures/tree.hxs -o out/tree.html
+$ hxs figures/tree.hxs -o out/tree.png --scale 2
 $ hxs figures/*.hxs -o out/           # one file per input in this directory
 $ hxs figures/tree.hxs --svg-embed           # keep selectable text and embed fonts
 $ hxs figures/tree.hxs --svg-outline         # portable SVG with text drawn as paths
@@ -490,7 +491,7 @@ shapes differ.
   helpers, `src/syntax/calc_syntax.rs` — `$( … )` grammar and `src/syntax/calc.rs` — its
   evaluation, `src/syntax/vars/mod.rs` — variables and sentence holes,
   `src/compile/` — IR building, `src/render/svg/mod.rs` — SVG and HTML,
-  `src/render/pdf/mod.rs` — PDF.
+  `src/render/pdf/mod.rs` — PDF and `src/render/png.rs` — PNG.
 - `src/text/math.rs` — formulas through ratex; `src/data/newick.rs` / `src/tree/mod.rs` —
   trees and their layout; `src/geometry/geom/mod.rs` — paths and arrows; `src/data/table.rs` —
   the TSV reader behind `--data`.

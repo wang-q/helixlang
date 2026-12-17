@@ -384,11 +384,11 @@ fn table_name(path: &Path) -> Result<String, String> {
 /// file; anything else is a directory, which is what makes `hxs *.hxs -o out/`
 /// do the obvious thing.
 fn destination(input: &Path, out: Option<&Path>, ext: &str) -> PathBuf {
-    let stem = input.file_stem().unwrap_or_default();
+    let filename = input.file_name().unwrap_or_default();
     match out {
         None => input.with_extension(ext),
         Some(p) if is_file(p) => p.to_path_buf(),
-        Some(dir) => dir.join(stem).with_extension(ext),
+        Some(dir) => dir.join(filename).with_extension(ext),
     }
 }
 

@@ -1,8 +1,17 @@
 # 下一步计划
 
-## 剩余工作
+## 下一步
+
+- [ ] 把 `tools/check_render.py` 接到 Linux CI。先确认 Firefox、Poppler 和 Pillow 可用，
+  再核对渐变、裁切、透明度和文字位置。失败时保留三份输出供检查。
+- [ ] 核对库的功能组合。分别验证关闭默认功能、仅启用 `png`、默认 CLI 和 WASM 构建，
+  确认精简构建不引入光栅依赖。
+
+## 推送与发布后验证
 
 - [ ] 下次推送后查看 Ubuntu 的浏览器报告，确认 Firefox 成功加载并选中两份字体，字宽差不超过 0.1 像素。
+
+- [ ] 下次发布后解压 Linux、macOS 和 Windows 的程序包，逐个平台用 `hxs` 导出分类树 PNG。
 
 ## 供独立绘图库调用的底层能力
 
@@ -12,11 +21,7 @@ HelixLang 负责图元、文字度量、裁切和文件输出。未来的 `helix
 
 [tikzDevice](https://github.com/daqana/tikzDevice) 的 `src/tikzDevice.c` 将绘制路径、裁切、文字度量、
 位图和换页分成独立操作。以这些操作核对覆盖范围。HelixLang 已有路径、填充规则、裁切组、文字、公式与
-SVG、HTML、PDF 和 PNG 输出。保留现有 `chart` 语义，先通过 Rust 公共接口验证组合能力。
-
-### 输出验证
-
-- [ ] 下次发布在三个平台验证统一的 `hxs` 可执行文件和 PNG 输出。本地已核对发布包名。
+SVG、HTML、PDF 和 PNG 输出。保留现有 `chart` 语义，Rust 调用示例见 `examples/grouped.rs` 和 `examples/hybrid.rs`。
 
 ### 有实际图稿需求后再评估
 

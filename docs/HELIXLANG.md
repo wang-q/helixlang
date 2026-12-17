@@ -1,7 +1,7 @@
 # HelixLang 语言规范
 
 HelixLang 用 `.hxs` 文件描述图形。命令行工具 `hxs` 和 Rust 库共用解析器与编译器，
-可输出 SVG、HTML 或 PDF。公式由 ratex 排版。
+可输出 SVG、HTML、PDF 或 PNG。公式由 ratex 排版。
 
 本文规定允许的写法及其语义。遇到未定义的写法时，实现应当报错。实现与规范有出入时以规范为准，
 规则变更另行说明。
@@ -27,7 +27,7 @@ HelixLang 用 `.hxs` 文件描述图形。命令行工具 `hxs` 和 Rust 库共�
 1. `vars` 替换变量，计算 `let` 与 `$( … )` 中的算式，按序列和 `each` 展开语句。
 2. `parse` 解析展开后的文本，生成由 `ast::Stmt` 组成的语法树。
 3. `compile` 解析名字和坐标，计算路径、文字位置与画框，生成扁平的中间表示（IR）。
-4. SVG 和 PDF 写出端读取同一份 IR。HTML 将 SVG 嵌入网页。下文的渲染端指读取 IR 的外部渲染器。
+4. SVG、PDF 和 PNG 写出端读取同一份 IR。HTML 将 SVG 嵌入网页。下文的渲染端指读取 IR 的外部渲染器。
 
 例如，标注放在路径中点时，图稿只需写明路径名和比例。修改路径后，编译器重新计算标注位置。
 测试可以直接核对 IR 中的坐标，无需打开窗口或使用 GPU。
@@ -3130,7 +3130,8 @@ tree.hxs:16:1   Formula typesetting failed: `\Huge` is not allowed in a formula;
 
 ```text
 hxs figures/tree.hxs                  # 就地写 figures/tree.svg
-hxs figures/tree.hxs -o out/tree.html -H
+hxs figures/tree.hxs -o out/tree.html
+hxs figures/tree.hxs -o out/tree.png --scale 2
 hxs figures/tree.hxs -o out/tree.pdf  # 直接写 PDF，字可选中
 hxs figures/tree.hxs --svg-embed      # 嵌入字体，保留可选中的文字
 hxs figures/tree.hxs --svg-outline    # 文字转路径，查看时无需安装字体
@@ -3175,11 +3176,11 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 - `--html` 的页面底色取自调色板的 `bg`，不写死十六进制——换调色板时预览跟着换。
 - `--pdf-alt` 接受非空替代文字，把整页标为一个 Figure。Rust 用 `pdf::to_pdf_with_alt`。此选项不保证 PDF/UA 合规。
 - `--svg-subset` 按实际字重嵌入用到的 TrueType 字形并保留字符映射。Rust 用 `svg::to_svg_with_subsets` 或 `svg::to_html_with_subsets`。缺字、禁止裁剪或非 TrueType 轮廓时报错。复杂文字整形与可变轴不保留。
-- `--svg-embed`、`--svg-subset` 与 `--svg-outline` 互斥。三者都适用于 SVG 与 `-H`，也可配合 `--stdout`。不能与 `--pdf` 或 PDF 输出路径合用。
+- `--svg-embed`、`--svg-subset` 与 `--svg-outline` 互斥。三者都适用于 SVG 与 `-H`，也可配合 `--stdout`。不能与 PDF 或 PNG 输出合用。
 - `--pdf` 与 `-o *.pdf` 是同一个出口：页面就是图的包围盒，字体嵌在文件里，字能选中。
   最终输出文件在 `-H` 时以 `.html` 结尾，在 `--pdf` 时以 `.pdf` 结尾；`-o` 带已知扩展名时是文件，
   否则是目录，命令会在目录下用输入文件名与所选格式拼出输出名。指定的输出文件若与所选格式不符则报错。
-  默认 SVG 不能写入 `.html` 文件，
+  例如 `sample.v1.hxs` 配合 `--png -o out` 得到 `out/sample.v1.png`。
   `-H -o *.pdf` 是格式冲突，会在写出前报错。
 - PDF 输出可用 `--pdf-title`、`--pdf-author`、`--pdf-subject` 分别指定标题、作者和主题。
   例如 `hxs figures/tree.hxs --pdf --pdf-title "四叶树" --pdf-author "李明"` 只写标题和作者。
