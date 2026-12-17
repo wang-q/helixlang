@@ -243,11 +243,20 @@ The archive is written to `target/wasm-dist/helixlang-skill.zip`.
 
 ## PNG
 
-`hxs` writes SVG, HTML and PDF, not PNG. A PNG is a rasterisation of the SVG, and the
-thing that rasterises it is whatever will show the picture — in practice a
-browser. So the crate has no image library and this repository gains no
-dependency: `tools/svg2png.py` asks a headless Edge, Chrome or Chromium to render the SVG at
-2× and writes the PNG where you point it.
+For a transparent PNG from a single source file, build the optional CPU renderer
+from this checkout. It draws directly from the compiled figure with tiny-skia.
+The default build keeps its existing dependencies.
+
+```console
+$ cargo run --release --features png --bin hxs-png -- figures/tree.hxs -o tree.png --scale 2
+```
+
+The scale defaults to 2. Use `--font` for a font that covers your labels.
+The renderer reports missing glyphs and unsupported effects such as patterns
+and shadows. See [PNG export](docs/design/16-png.md) for limits and benchmarks.
+
+For an existing SVG or a browser preview, `tools/svg2png.py` runs headless Edge,
+Chrome or Chromium at 2× by default.
 
 ```console
 $ python tools/svg2png.py figures/tree.hxs        # → figures/tree.png, 2×

@@ -19,8 +19,10 @@ default = ["cli"]
 # The `hxs` binary. Switched off only for library consumers that do not want a
 # command-line parser linked in; the repository always builds with it.
 cli = ["dep:clap"]
+png = ["dep:tiny-skia"]
 
 [dependencies]
+tiny-skia = { version = "0.12", optional = true }
 clap = { version = "4.6", features = ["derive"], optional = true }
 # PEG-style parser for the statement language and arithmetic grammar.
 chumsky = "0.14.2"
@@ -51,3 +53,8 @@ linesweeper = "0.3"
 name = "hxs"
 path = "src/bin/hxs.rs"
 required-features = ["cli"]
+
+[[bin]]
+name = "hxs-png"
+path = "src/bin/hxs-png.rs"
+required-features = ["cli", "png"]

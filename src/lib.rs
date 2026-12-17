@@ -41,6 +41,8 @@ pub use ir::{
     Paint, Place, Rgba, Seg, Side, Style, Subpath, Tile, Tip, TipFill, TipKind, TipMode,
     Tips,
 };
+#[cfg(feature = "png")]
+pub use render::png;
 #[doc(no_inline)]
 pub use shape::{ANCHORS, Shape, ShapeKind};
 #[doc(no_inline)]
