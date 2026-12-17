@@ -1426,6 +1426,8 @@ math (264,110) "\Delta y=60" size=15 anchor=center color=warm rotate=90;
 
 两个公式的左边缘对齐。第一列按较宽的 Resistance 留宽，第二行从第一行盒底往下留 8 像素。外框包住整组。
 
+若要让标注随组绘制，同时保持外层自动画框不变，可用 `group floating { … }` 包住标注。标注超出画框时，需用 `bbox` 留出纸面。
+
 ```hxs
 rect (0,28) (194,117) fill=bg;
 group name=panel {

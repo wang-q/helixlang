@@ -204,3 +204,23 @@ fn clipped_points_match_individual_circles() {
         );
     }
 }
+
+#[test]
+fn isolated_opacity() {
+    use helixlang::png::{Layer, render};
+    let f=compile("bbox (0,0) (30,10); rect (0,0) (20,10) fill=accent stroke=none; rect (10,0) (30,10) fill=accent stroke=none;").unwrap();
+    let export = |opacity| {
+        render(
+            &f,
+            1,
+            &[Layer::Group {
+                opacity,
+                layers: &[Layer::Items(&f.items)],
+            }],
+        )
+    };
+    let img = tiny_skia::Pixmap::decode_png(&export(0.5).unwrap()).unwrap();
+    assert_eq!(img.pixel(5, 5), img.pixel(15, 5));
+    assert!(matches!(img.pixel(15, 5).unwrap().alpha(), 127 | 128));
+    assert!(export(f32::NAN).is_err());
+}

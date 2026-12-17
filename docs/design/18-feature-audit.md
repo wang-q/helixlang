@@ -1,5 +1,7 @@
 # TikZ 与 CeTZ 功能审计
 
+下表保留审计时的判定。后续实现见[Rust 绘图库接口](17-library.md#构造路径和安排图层)和[浮动组](../HELIXLANG.md#24-作用域与命名)。
+
 基线为 `2dc97a2`。以[语言规范](../HELIXLANG.md)、`src/syntax/ast.rs` 的 33 个语句名和集成测试核对静态绘图能力。语句数不含预处理和 Rust 专用接口。下表的测试名省略 `tests/` 和 `.rs`。
 
 ## TikZ 的核心语义

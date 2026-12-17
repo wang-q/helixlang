@@ -70,10 +70,14 @@ pub fn to_pdf_with_alt(
     metadata: PdfMetadata<'_>,
     alt: &str,
 ) -> Result<Vec<u8>, String> {
-    if alt.trim().is_empty() {
+    write_pdf(figure, metadata, Some(alt), |_, _| Ok(()))
+}
+
+fn check_alt(alt: Option<&str>) -> Result<(), String> {
+    if alt.is_some_and(|s| s.trim().is_empty()) {
         return Err("PDF alternative text must not be empty".into());
     }
-    write_pdf(figure, metadata, Some(alt), |_, _| Ok(()))
+    Ok(())
 }
 
 fn write_pdf(
@@ -82,6 +86,7 @@ fn write_pdf(
     alt: Option<&str>,
     mut insert: impl FnMut(usize, &mut Ctx) -> Result<(), String>,
 ) -> Result<Vec<u8>, String> {
+    check_alt(alt)?;
     if !figure.bounds.min.is_finite()
         || !figure.bounds.max.is_finite()
         || figure.items.iter().any(|item| !pdf_values_are_finite(item))
@@ -494,10 +499,21 @@ pub fn to_pdf_with_rasters(
     fig: &Figure,
     images: &[(usize, &crate::png::Raster)],
 ) -> Result<Vec<u8>, String> {
+    to_pdf_with_rasters_and_metadata(fig, images, Default::default(), None)
+}
+
+/// Insert raster layers and optionally tag the whole figure with alternative text.
+#[cfg(feature = "png")]
+pub fn to_pdf_with_rasters_and_metadata(
+    fig: &Figure,
+    images: &[(usize, &crate::png::Raster)],
+    metadata: PdfMetadata<'_>,
+    alt: Option<&str>,
+) -> Result<Vec<u8>, String> {
     if images.iter().any(|(i, _)| *i > fig.items.len()) {
         return Err("Invalid raster index".into());
     }
-    write_pdf(fig, PdfMetadata::default(), None, |index, ctx| {
+    write_pdf(fig, metadata, alt, |index, ctx| {
         for (_, r) in images.iter().filter(|(i, _)| *i == index) {
             let mut rgb = Vec::with_capacity(r.pixels.pixels().len() * 3);
             let mut alpha = Vec::with_capacity(r.pixels.pixels().len());

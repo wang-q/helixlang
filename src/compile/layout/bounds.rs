@@ -25,6 +25,28 @@ use crate::{geom, tips};
 /// assert_eq!(label.size(), fig.size());
 /// ```
 pub fn bounds_of(items: &[Item], font: &Font) -> Option<Bounds> {
+    measure(items.iter(), font)
+}
+
+impl Compiler<'_> {
+    pub(in crate::compile) fn measured_from(
+        &self,
+        start: usize,
+        font: &Font,
+    ) -> Option<Bounds> {
+        measure(
+            self.items
+                .iter()
+                .enumerate()
+                .skip(start)
+                .filter(|(i, _)| !self.floating.contains(i))
+                .map(|(_, item)| item),
+            font,
+        )
+    }
+}
+
+fn measure<'a>(items: impl Iterator<Item = &'a Item>, font: &Font) -> Option<Bounds> {
     let mut bounds: Option<Bounds> = None;
     for item in items {
         if let Some(b) = item_bounds(item, font) {
@@ -593,7 +615,9 @@ impl Compiler<'_> {
             self.ink = None;
             for b in self.items[..*at]
                 .iter()
-                .filter_map(|item| item_bounds(item, font))
+                .enumerate()
+                .filter(|(i, _)| !self.floating.contains(i))
+                .filter_map(|(_, item)| item_bounds(item, font))
                 .chain(geometry_bounds(region, font))
             {
                 match &mut self.ink {
@@ -616,7 +640,10 @@ impl Compiler<'_> {
         if self.ink_upto == self.items.len() {
             return;
         }
-        for item in &self.items[self.ink_upto..] {
+        for (i, item) in self.items.iter().enumerate().skip(self.ink_upto) {
+            if self.floating.contains(&i) {
+                continue;
+            }
             let Some(b) = item_bounds(item, font) else {
                 continue;
             };

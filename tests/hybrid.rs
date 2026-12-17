@@ -66,3 +66,40 @@ fn noisy_opaque_image_keeps_raw_rgb() {
     assert!(!doc.contains("/SMask"));
     assert!(doc.contains("/Length 12288"));
 }
+
+#[test]
+fn accessible_heatmap() {
+    let f = compile("bbox (0,0) (40,40); text (5,10) \"GC\";").unwrap();
+    let img = png::rasterize(
+        &f,
+        f.bounds,
+        1,
+        &[png::Layer::Raster {
+            bounds: f.bounds,
+            width: 1,
+            height: 1,
+            rgba: &[120, 80, 40, 255],
+        }],
+    )
+    .unwrap();
+    let meta = pdf::PdfMetadata {
+        title: Some("Heatmap"),
+        ..Default::default()
+    };
+    let export =
+        |alt| pdf::to_pdf_with_rasters_and_metadata(&f, &[(0, &img)], meta, alt);
+    let data = export(Some("GC fraction")).unwrap();
+    let pdf = String::from_utf8_lossy(&data);
+    for tag in [
+        "/Alt (GC fraction)",
+        "/Title (Heatmap)",
+        "/Subtype /Image",
+        "/ToUnicode",
+    ] {
+        assert!(pdf.contains(tag));
+    }
+    assert!(export(Some(" ")).is_err());
+    assert!(
+        !String::from_utf8_lossy(&export(None).unwrap()).contains("/StructTreeRoot")
+    );
+}

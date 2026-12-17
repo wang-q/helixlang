@@ -8,7 +8,6 @@ pub(super) use collect::{group_count, named_region, path_count, place_count};
 mod declare;
 
 use crate::ast::{Coord, Diag, Key};
-use crate::compile::layout::bounds::bounds_of;
 use crate::compile::layout::text::box_shape;
 use crate::compile::resolve::coords::{At, Xf};
 use crate::compile::style::Keys;
@@ -103,7 +102,7 @@ impl Compiler<'_> {
         line: u32,
         font: &Font,
     ) {
-        let Some(ink) = bounds_of(&self.items[start..], font) else {
+        let Some(ink) = self.measured_from(start, font) else {
             self.diags.push(Diag {
                 line,
                 col: 1,

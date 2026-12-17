@@ -2,7 +2,6 @@
 
 use crate::ast::{Coord, Diag};
 use crate::compile::Compiler;
-use crate::compile::layout::bounds::bounds_of;
 use crate::compile::resolve::coords::Xf;
 use crate::font::Font;
 use crate::ir::{Bounds, P};
@@ -49,7 +48,7 @@ impl Compiler<'_> {
         frame.include(q);
         // What was drawn before this statement is already in the picture, and
         // PGF does not shrink a box that earlier paths made bigger.
-        if let Some(ink) = bounds_of(&self.items, font) {
+        if let Some(ink) = self.measured_from(0, font) {
             frame.include(ink.min);
             frame.include(ink.max);
         }
@@ -94,9 +93,9 @@ impl Compiler<'_> {
     pub(in crate::compile) fn frame_bounds(&mut self, font: &Font) -> Bounds {
         let mut b = match self.frame {
             Some(frame) => frame,
-            None => {
-                bounds_of(&self.items, font).unwrap_or(Bounds::point(P::new(0.0, 0.0)))
-            }
+            None => self
+                .measured_from(0, font)
+                .unwrap_or(Bounds::point(P::new(0.0, 0.0))),
         };
         if let Some(l) = self.trim.left {
             b.min.x = b.min.x.max(l);

@@ -23,6 +23,7 @@ impl Compiler<'_> {
         let rotate = keys.num("rotate", &mut self.diags);
         let sloped = keys.flag("sloped", &mut self.diags);
         let keep = keys.flag("upsidedown", &mut self.diags);
+        let floating = keys.flag("floating", &mut self.diags);
         let above = keys.num("above", &mut self.diags);
         let below = keys.num("below", &mut self.diags);
         let step = keys.num("step", &mut self.diags);
@@ -191,6 +192,11 @@ impl Compiler<'_> {
         }
         if let Some(name) = name {
             self.name_group(&name, start, line, font);
+        }
+        if floating {
+            self.floating.extend(start..self.items.len());
+            self.ink = None;
+            self.ink_upto = 0;
         }
     }
 }

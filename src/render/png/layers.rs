@@ -57,6 +57,11 @@ fn paint(
 }
 /// Borrowed data in figure coordinates. Layers are painted from back to front.
 pub enum Layer<'a> {
+    /// Composite into transparent pixels first, then apply opacity once.
+    Group {
+        opacity: f32,
+        layers: &'a [Layer<'a>],
+    },
     /// Ordinary IR, including nested clips.
     Items(&'a [Item]),
     /// Unpremultiplied RGBA8 rows, top first, sampled by nearest neighbour.
@@ -87,6 +92,27 @@ impl Layer<'_> {
         fig: &Figure,
     ) -> Result<(), String> {
         match *self {
+            Self::Group { opacity, layers } => {
+                if !(0.0..=1.0).contains(&opacity) {
+                    return Err("Group opacity must be in [0, 1]".into());
+                }
+                let mut isolated = sk::Pixmap::new(pixels.width(), pixels.height())
+                    .ok_or("Invalid group dimensions")?;
+                for layer in layers {
+                    layer.draw(&mut isolated, t, fig)?;
+                }
+                pixels.draw_pixmap(
+                    0,
+                    0,
+                    isolated.as_ref(),
+                    &sk::PixmapPaint {
+                        opacity,
+                        ..Default::default()
+                    },
+                    Transform::identity(),
+                    None,
+                );
+            }
             Self::Items(items) => {
                 if !items.iter().all(Item::geometry_is_finite) {
                     return Err("PNG writer: non-finite geometry".into());

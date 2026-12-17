@@ -278,6 +278,7 @@ struct Compiler<'a> {
     group_names: BTreeMap<String, Place>,
     styles: Vec<BTreeMap<String, Vec<Key>>>,
     items: Vec<Item>,
+    floating: std::collections::BTreeSet<usize>,
     source_tables: Option<SourceTables>,
     item_sources: Option<Vec<SourceOrigin>>,
     active_source: Option<SourceOrigin>,

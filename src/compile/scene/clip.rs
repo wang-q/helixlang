@@ -94,6 +94,7 @@ impl Compiler<'_> {
         region: Item,
         source: Option<SourceOrigin>,
     ) {
+        self.floating.retain(|i| *i < at);
         let held = self.items.split_off(at);
         let mut origin = source;
         if let Some(sources) = self.item_sources.as_mut() {
