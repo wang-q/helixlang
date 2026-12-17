@@ -1289,14 +1289,6 @@ impl Compiler {
             }
         };
         let simple = lines.len() == 1 && lines[0].len() <= 1;
-        if !simple && (sloped || rotate.is_some()) {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: "Multiline or multi-ink text cannot be rotated yet: rotating would require per-segment layout; use `group rotate=` first"
-                    .into(),
-            });
-        }
         // The point a run is placed on is its baseline; a figure that
         // is laid out in rows thinks in the middle of a line, and the
         // distance between the two is the face's own numbers.
@@ -1678,7 +1670,17 @@ impl Compiler {
             unreachable!()
         };
         let line = stmt.line();
+        let prefix = keyed_name(keys);
         let mut keys = self.keys(keys.clone());
+        if let Some(k) = keys.take("name")
+            && !matches!(k.value, Some(Value::Ident(_)))
+        {
+            self.diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "Tree `name=` requires a prefix".into(),
+            });
+        }
         // A tree is laid out as independent two-point open strokes, so face
         // paints and fill rules would be carried to zero-area branches.
         for name in [
@@ -1743,14 +1745,12 @@ impl Compiler {
         // Scale the branch geometry before layout so typographic label gaps
         // keep their pixel sizes. `place` then carries translation and rotation.
         let origin = self.point(at, xf, line);
-        let place = Xf {
-            tx: origin.x,
-            ty: origin.y,
-            cos: xf.cos,
-            sin: xf.sin,
-            s: xf.s.signum(),
-        };
-        for item in crate::tree::draw(&root, &options) {
+        let place = xf.tree_at(origin);
+        let nodes = crate::tree::layout(&root, options.gap, options.depth, options.mode);
+        if let Some(prefix) = prefix {
+            self.tree_points(prefix, &nodes, place);
+        }
+        for item in crate::tree::render(&nodes, &options) {
             self.push(mapped(item, place));
         }
     }
@@ -1771,14 +1771,17 @@ impl Compiler {
         };
         let line = stmt.line();
         let mut keys = self.keys(keys.clone());
-        if keys.take("name").is_some() {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: "`paths` does not support `name=` yet: a name is one walk, and `(name, t)` would need arc length across several subpaths; not implemented in this round"
-                    .into(),
-            });
-        }
+        let name = keys.take("name").and_then(|k| match k.value {
+            Some(Value::Ident(name)) => Some(name),
+            _ => {
+                self.diags.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`paths name=` requires a region name".into(),
+                });
+                None
+            }
+        });
         let marks = self.read_marks(&mut keys);
         let mut style = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
@@ -1852,6 +1855,21 @@ impl Compiler {
                 msg: "`dashexpand` only applies to a single subpath: multiple subpaths need their own dash spacing; write separate statements".into(),
             });
             return;
+        }
+        if let Some(name) = name {
+            let mut closed = subpaths.clone();
+            for sub in &mut closed {
+                sub.closed = true;
+            }
+            let mut mask = super::bounds::mask_style();
+            mask.fillrule = style.fillrule;
+            self.regions.insert(
+                name,
+                Item::Path {
+                    subpaths: closed,
+                    style: mask,
+                },
+            );
         }
         let item = Item::Path { subpaths, style };
         // Several subpaths have no single end to hand on, and a closed

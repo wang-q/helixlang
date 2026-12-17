@@ -133,11 +133,7 @@ pub(super) fn sep(xf: Xf, k: &BoxKeys) -> f32 {
 
 /// `outersep=`, read where the shape is written.
 ///
-/// A negative one would pull the border inside the shape, and then the anchors
-/// would answer with points the path does not have: refused. `auto` is TikZ's
-/// way of compensating for a node that was scaled — half the line width, divided
-/// back by the scale — and this language writes the separation it wants, so the
-/// word says so instead of standing in for a number nobody can see.
+/// Automatic separation is measured in world pixels, just like a numeric value.
 pub(super) fn outer_sep(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<f32> {
     let k = keys.take("outersep")?;
     match k.value {
@@ -151,19 +147,25 @@ pub(super) fn outer_sep(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<f32> {
             None
         }
         Some(Value::Ident(ref s)) if s == "auto" => {
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`outersep=auto` is not supported yet: it is half the line width divided back by the scale; write that number explicitly"
-                    .to_string(),
+            // Invalid style keys are diagnosed once, when the shape is drawn.
+            let mut sink = Vec::new();
+            let stroke = keys.items.iter().find(|k| k.name == "stroke");
+            let drawn = stroke.map_or(!keys.wrote_ink, |key| {
+                super::style::color_of(key, &mut sink).flatten().is_some()
             });
-            None
+            let width = keys
+                .items
+                .iter()
+                .find(|k| k.name == "width")
+                .and_then(|key| super::style::width_of(key, &mut sink))
+                .unwrap_or_else(|| crate::ir::Style::default().width);
+            Some(if drawn { width * 0.5 } else { 0.0 })
         }
         _ => {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`outersep=` requires a number in pixels: how far outside the border anchors sit".to_string(),
+                msg: "`outersep=` requires a number in pixels or `auto`: how far outside the border anchors sit".to_string(),
             });
             None
         }
@@ -1264,7 +1266,16 @@ impl Compiler {
                 .ident_in(keys, "anchor", 0)
                 .and_then(|word| hang_word(&word)),
             pad: self.num_in(keys, "pad", 0),
-            outer: self.num_in(keys, "outersep", 0),
+            outer: if self.ident_in(keys, "outersep", 0).as_deref() == Some("auto") {
+                let mut expanded = Keys::new(keys.to_vec());
+                expanded.items = ["outersep", "stroke", "width"]
+                    .iter()
+                    .filter_map(|name| self.key_in(keys, name, 0))
+                    .collect();
+                outer_sep(&mut expanded, &mut sink)
+            } else {
+                self.num_in(keys, "outersep", 0)
+            },
             node: node.as_ref().map(|n| self.node_box(n)),
             min: self.num_in(keys, "min", 0),
             minw: self.num_in(keys, "minw", 0),

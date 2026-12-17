@@ -171,15 +171,21 @@ fn the_statement_after_the_brace_is_still_read() {
     assert_eq!(lines(&fig).len(), 2, "循环一条，后面还有一条");
 }
 
-/// A loop can only start a statement: the expansion pass cuts the source on
-/// `;`, so a `group … {` and the loop inside it arrive as one piece. Rather than
-/// copy half a group, it says so — the one gap this round leaves open.
 #[test]
-fn a_loop_inside_a_group_says_it_is_not_yet_supported() {
-    let message = err(
-        "group rotate=90 {\n  each $x in (10, 20) {\n    line ($x, 0) ($x, 5) stroke=text;\n  }\n}",
+fn grouped_loops_preserve_transform_scope_and_source_lines() {
+    let fig = ok(
+        "group rotate=90 { // first\n each $x in (10,20) { line ($x,0) ($x,5); } group {each $x in (30,40) {line ($x,0) ($x,5);} } } line (0,0) (5,0);",
     );
-    assert!(message.contains("must stand on its own"), "{message}");
+    assert_eq!(fig.items.len(), 5);
+    for (i, item) in fig.items.iter().take(4).enumerate() {
+        let Item::Line { pts, .. } = item else {
+            panic!()
+        };
+        assert!((pts[0].y - (i + 1) as f32 * 10.).abs() < 0.001);
+        assert!((pts[1].x + 5.).abs() < 0.001);
+    }
+    let errors=compile("group { each $x in (1,2) {\n line ($x,0) (0,1) badkey=2;\n } }\nline (0,0) (1,1) badkey=2;").unwrap_err();
+    assert_eq!(errors.iter().map(|e| e.line).collect::<Vec<_>>(), [2, 2, 4]);
 }
 
 /// A loop with no `in` says what it wants, and so does one with no braces.

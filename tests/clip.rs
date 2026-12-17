@@ -140,7 +140,7 @@ fn a_turned_box_region_is_the_box_that_was_drawn() {
 }
 
 #[test]
-fn ellipse_clip_regions_accept_quarter_turns_and_reject_oblique_axes() {
+fn ellipse_clip_regions_accept_quarter_turns_and_oblique_axes() {
     for (angle, expected) in [
         (0, (40.0, 20.0)),
         (90, (20.0, 40.0)),
@@ -176,13 +176,10 @@ fn ellipse_clip_regions_accept_quarter_turns_and_reject_oblique_axes() {
             "group clip=e { circle (0, 0) r=100; }",
             "clip (e); circle (0, 0) r=100;",
         ] {
-            let message = err(&format!(
+            let fig = ok(&format!(
                 "group rotate={angle} {{ ellipse (0, 0) size=(80, 40) name=e stroke=none fill=none; }} {clipping}"
             ));
-            assert!(
-                message.contains("a clip ellipse must be axis-aligned"),
-                "{message}"
-            );
+            assert_curve_clip(&fig, 4);
         }
     }
 }
@@ -319,10 +316,6 @@ fn three_names_that_cannot_be_a_region() {
         message.contains("No shape or path named `nope`"),
         "{message}"
     );
-
-    let message = err("arc center=(60, 60) r=40 from=0 to=90 name=a stroke=none;
-         group clip=a { line (0, 0) (120, 120) stroke=text; }");
-    assert!(message.contains("circular arcs"), "{message}");
 
     let message = err("group clip=42 { line (0, 0) (50, 50) stroke=text; }");
     assert!(message.contains("requires a name"), "{message}");
@@ -464,5 +457,36 @@ fn ink_inside_nested_clip_groups_and_after_exit_tracks_active_regions() {
             panic!("没有坐标 {name}");
         };
         close(*point, expected);
+    }
+}
+
+fn assert_curve_clip(fig: &helixlang::Figure, count: usize) {
+    let Some(Item::Clip { region, .. }) = fig.items.last() else {
+        panic!("missing clip")
+    };
+    let Item::Path { subpaths, .. } = region.as_ref() else {
+        panic!("missing path")
+    };
+    assert_eq!(subpaths.len(), 1);
+    assert!(subpaths[0].closed);
+    assert_eq!(subpaths[0].segs.len(), count);
+    assert!(
+        subpaths[0]
+            .segs
+            .iter()
+            .all(|seg| matches!(seg, helixlang::Seg::Curve { .. }))
+    );
+}
+
+#[test]
+fn arc_windows_close_with_a_chord() {
+    for clip in [
+        "group clip=a { line (0,0) (120,120); }",
+        "clip (a); line (0,0) (120,120);",
+    ] {
+        let fig = ok(&format!(
+            "arc center=(60,60) r=40 from=0 to=90 name=a stroke=none; {clip}"
+        ));
+        assert_curve_clip(&fig, 1);
     }
 }

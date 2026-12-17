@@ -129,7 +129,9 @@ const FORBIDDEN: &[&str] = &[
     "\\clap",
 ];
 
-const MATRIX_ENVIRONMENTS: [&str; 13] = [
+const ENVIRONMENTS: &[&str] = &[
+    "cases",
+    "aligned",
     "matrix",
     "matrix*",
     "pmatrix",
@@ -157,30 +159,59 @@ fn check(latex: &str) -> Result<(), String> {
             ));
         }
     }
-    for (at, _) in latex.match_indices("\\begin") {
-        let after = &latex[at + "\\begin".len()..];
-        if after.chars().next().is_some_and(char::is_alphabetic) {
+    // The engine checks environment syntax. Track scope here so a row
+    // separator cannot introduce an extra line outside the formula box.
+    let mut rest = latex;
+    let mut envs = Vec::new();
+    while let Some(at) = rest.find(['\\', '%']) {
+        if rest.as_bytes()[at] == b'%' {
+            rest = rest[at..].split_once('\n').map_or("", |(_, tail)| tail);
             continue;
         }
-        let Some(rest) = after.trim_start().strip_prefix('{') else {
-            continue;
-        };
-        let Some(end) = rest.find('}') else {
-            continue;
-        };
-        let name = &rest[..end];
-        if !MATRIX_ENVIRONMENTS.contains(&name) {
-            return Err(format!("`{name}` environment is not supported in formulas"));
+        rest = &rest[at + 1..];
+        let end = rest
+            .find(|c: char| !c.is_alphabetic())
+            .unwrap_or(rest.len());
+        let command = &rest[..end];
+        rest = &rest[end..];
+        match command {
+            "begin" | "end" => {
+                let Some((name, tail)) = rest
+                    .trim_start()
+                    .strip_prefix('{')
+                    .and_then(|s| s.split_once('}'))
+                else {
+                    return Err(format!(
+                        "Expected an environment name after `\\{command}`"
+                    ));
+                };
+                if !ENVIRONMENTS.contains(&name) {
+                    return Err(format!(
+                        "`{name}` environment is not supported in formulas"
+                    ));
+                }
+                if command == "begin" {
+                    envs.push(name);
+                } else if envs.pop() != Some(name) {
+                    return Err(format!("Mismatched formula environment `{name}`"));
+                }
+                rest = tail;
+            }
+            "cr" | ""
+                if command == "cr" || (rest.starts_with('\\') && envs.is_empty()) =>
+            {
+                return Err("Formulas cannot contain line breaks here; use `\\\\` inside a matrix, `cases` or `aligned`".into());
+            }
+            "" => {
+                if let Some(c) = rest.chars().next() {
+                    rest = &rest[c.len_utf8()..];
+                }
+            }
+            _ => {}
         }
     }
-    let has_cr = latex.match_indices("\\cr").any(|(at, token)| {
-        !latex[at + token.len()..]
-            .chars()
-            .next()
-            .is_some_and(char::is_alphabetic)
-    });
-    if latex.contains("\\\\") || has_cr {
-        return Err("Formulas cannot contain line breaks; write two `math` statements for two lines".to_string());
+    if let Some(name) = envs.last() {
+        return Err(format!("Unclosed formula environment `{name}`"));
     }
     Ok(())
 }

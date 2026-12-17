@@ -224,9 +224,28 @@ fn teeth_would_run_along_the_jump() {
 }
 
 #[test]
-fn a_name_would_have_to_walk_two_runs() {
-    let msg = err("paths name=p { rect (0, 0) (60, 120); };");
-    assert!(msg.contains("`paths` does not support `name=`"), "{msg}");
+fn compound_regions_close_each_subpath_and_keep_holes() {
+    let region = "paths name=p stroke=none fillrule=evenodd { rect (0,0) (60,120); line (10,10) (20,40) (30,10); };";
+    for clip in [
+        "clip (p); circle (0,0) r=80;",
+        "group clip=p {circle (0,0) r=80;}",
+    ] {
+        let fig = ok(&format!("{region} {clip}"));
+        let Some(Item::Clip { region, .. }) = fig.items.last() else {
+            panic!()
+        };
+        let Item::Path { subpaths, style } = region.as_ref() else {
+            panic!()
+        };
+        assert_eq!(subpaths.len(), 2);
+        assert!(subpaths.iter().all(|p| p.closed));
+        assert_eq!(style.fillrule, helixlang::ir::FillRule::EvenOdd);
+    }
+    assert!(
+        err(&format!("{region} line (0,0) (1,1) name=p;")).contains("already taken")
+    );
+    assert!(err(&format!("{region} circle (p,0.5) r=1;")).contains("compound"));
+    assert!(err(&format!("{region} point (1,1) name=p; clip (p);")).contains("both"));
 }
 
 #[test]

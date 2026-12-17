@@ -2568,7 +2568,8 @@ fn run_operations_reject_nonfinite_numeric_inputs_before_returning_results() {
 #[test]
 fn keyed_lookup_distinguishes_wrong_key_types_and_preserves_first_match() {
     use helixlang::{Record, Var, Vars};
-    for key in [Var::Num(1.0), Var::Text("open".into())] {
+    {
+        let key = Var::Num(1.0);
         let row: Record = [
             ("key".into(), key),
             ("text".into(), Var::Text("label".into())),
@@ -2592,7 +2593,14 @@ fn keyed_lookup_distinguishes_wrong_key_types_and_preserves_first_match() {
         .into_iter()
         .map(|text| {
             [
-                ("key".into(), Var::Word("open".into())),
+                (
+                    "key".into(),
+                    if text == "first" {
+                        Var::Text("open".into())
+                    } else {
+                        Var::Word("open".into())
+                    },
+                ),
                 ("text".into(), Var::Text(text.into())),
             ]
             .into_iter()

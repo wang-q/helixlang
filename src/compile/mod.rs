@@ -364,6 +364,8 @@ struct Compiler {
     /// Named world-space geometry and region rules. Path and position names
     /// occupy separate namespaces; `(name, t)` selects the path table.
     paths: BTreeMap<String, NamedPath>,
+    /// Compound regions retain their move-to boundaries and have no path parameter.
+    regions: BTreeMap<String, Item>,
     /// Group boxes measured by a probe emission. Collection exposes each one
     /// only after walking that group's body, matching `name_group` in writing.
     group_names: BTreeMap<String, Place>,
@@ -475,7 +477,8 @@ fn place_count(stmts: &[Stmt]) -> usize {
         .iter()
         .map(|stmt| match stmt {
             Stmt::Point { .. } | Stmt::Meet { .. } => 1,
-            Stmt::Rect { keys, .. }
+            Stmt::Tree { keys, .. }
+            | Stmt::Rect { keys, .. }
             | Stmt::Ellipse { keys, .. }
             | Stmt::Circle { keys, .. } => usize::from(keyed_name(keys).is_some()),
             Stmt::Group { body, .. } => place_count(body),
@@ -559,7 +562,11 @@ impl Compiler {
     /// only place the mistake can be seen.
     fn declare(&mut self, stmts: &[Stmt]) {
         for stmt in stmts {
-            if let Some((name, _)) = path_binding(stmt) {
+            let path_name = match stmt {
+                Stmt::Paths { keys, .. } => keyed_name(keys),
+                _ => path_binding(stmt).map(|(name, _)| name),
+            };
+            if let Some(name) = path_name {
                 if name == INK {
                     self.diags.push(Diag {
                         line: stmt.line(),
@@ -591,32 +598,68 @@ impl Compiler {
                 _ => (None, ""),
             };
             if let Some(name) = name {
-                if name == INK {
-                    self.diags.push(Diag {
-                        line: stmt.line(),
-                        col: 1,
-                        msg: format!(
-                            "`{INK}` is reserved for the box up to here (§2.4): choose another name"
-                        ),
-                    });
-                }
-                match self.declared.get(name) {
-                    Some((line, first)) => self.diags.push(Diag {
-                        line: stmt.line(),
-                        col: 1,
-                        msg: format!(
-                            "Name `{name}` is already taken by `{first}` on line {line}"
-                        ),
-                    }),
-                    None => {
-                        self.declared.insert(name.to_string(), (stmt.line(), what));
+                self.declare_place(name, what, stmt.line());
+            }
+            if let Stmt::Tree { keys, newick, .. } = stmt
+                && let Some(prefix) = keyed_name(keys)
+                && let Ok(root) = crate::newick::parse(newick)
+            {
+                root.walk(&mut |node| {
+                    if node.name.is_empty() {
+                        return;
                     }
-                }
+                    let name = format!("{prefix}_{}", node.name);
+                    if node.name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+                        self.declare_place(&name, "tree", stmt.line());
+                    } else {
+                        self.diags.push(Diag {
+                            line: stmt.line(),
+                            col: 1,
+                            msg: format!(
+                                "Tree point `{name}` needs a label containing only letters, digits and underscores"
+                            ),
+                        });
+                    }
+                });
             }
             // A group's own name is claimed before its body, so an outer group
             // and an inner one that want the same word report the outer first.
             if let Stmt::Group { body, .. } = stmt {
                 self.declare(body);
+            }
+        }
+    }
+
+    fn tree_points(&mut self, prefix: &str, nodes: &[crate::tree::Placed], place: Xf) {
+        for node in nodes {
+            if !node.name.is_empty() {
+                let p = place.apply(P::new(node.x, node.y));
+                self.names
+                    .insert(format!("{prefix}_{}", node.name), Place::Point(p));
+            }
+        }
+    }
+
+    fn declare_place(&mut self, name: &str, what: &'static str, line_no: u32) {
+        if name == INK {
+            self.diags.push(Diag {
+                line: line_no,
+                col: 1,
+                msg: format!(
+                    "`{INK}` is reserved for the box up to here (§2.4): choose another name"
+                ),
+            });
+        }
+        match self.declared.get(name) {
+            Some((line, first)) => self.diags.push(Diag {
+                line: line_no,
+                col: 1,
+                msg: format!(
+                    "Name `{name}` is already taken by `{first}` on line {line}"
+                ),
+            }),
+            None => {
+                self.declared.insert(name.to_string(), (line_no, what));
             }
         }
     }
@@ -742,6 +785,37 @@ impl Compiler {
                         continue;
                     };
                     self.names.insert(name.clone(), Place::Point(p));
+                }
+                Stmt::Tree {
+                    keys, newick, at, ..
+                } => {
+                    let Some(prefix) = keyed_name(keys) else {
+                        continue;
+                    };
+                    let Some(origin) = self.silent_point(at, xf) else {
+                        continue;
+                    };
+                    let Some(depth) = self.num_in(keys, "depth", 0) else {
+                        continue;
+                    };
+                    let Ok(root) = crate::newick::parse(newick) else {
+                        continue;
+                    };
+                    let gap = self.num_in(keys, "gap", 0).unwrap_or(40.);
+                    let mode = if self.ident_in(keys, "mode", 0).as_deref()
+                        == Some("cladogram")
+                    {
+                        crate::tree::Mode::Cladogram
+                    } else {
+                        crate::tree::Mode::Phylogram
+                    };
+                    let nodes = crate::tree::layout(
+                        &root,
+                        gap * xf.s.abs(),
+                        depth * xf.s.abs(),
+                        mode,
+                    );
+                    self.tree_points(prefix, &nodes, xf.tree_at(origin));
                 }
                 Stmt::Rect { pts, fit, keys, .. } => {
                     let Some(name) = keyed_name(keys) else {
@@ -1771,46 +1845,8 @@ impl Compiler {
 
 /// Turns a geometry path back into one IR path item with the given style.
 fn item_from_geom(path: &geom::Path, style: crate::ir::Style) -> Option<Item> {
-    let mut start: Option<P> = None;
-    let mut segs = Vec::new();
-    for seg in &path.segs {
-        match *seg {
-            geom::Seg::Line { a, b } => {
-                if start.is_none() {
-                    start = Some(a);
-                }
-                segs.push(crate::ir::Seg::Line(b));
-            }
-            geom::Seg::Cubic { p0, c1, c2, p3 } => {
-                if start.is_none() {
-                    start = Some(p0);
-                }
-                segs.push(crate::ir::Seg::Curve { c1, c2, to: p3 });
-            }
-            geom::Seg::Arc {
-                center,
-                r,
-                from,
-                sweep,
-            } => {
-                let pieces = geom::arc_cubics(center, r, from, sweep);
-                if let Some((p0, _, _, _)) = pieces.first()
-                    && start.is_none()
-                {
-                    start = Some(*p0);
-                }
-                for (_, c1, c2, p3) in pieces {
-                    segs.push(crate::ir::Seg::Curve { c1, c2, to: p3 });
-                }
-            }
-        }
-    }
-    let start = start?;
-    if segs.is_empty() {
-        return None;
-    }
     Some(Item::Path {
-        subpaths: vec![crate::ir::Subpath::new(start, segs, path.closed)],
+        subpaths: vec![bounds::path_subpath(path)?],
         style,
     })
 }

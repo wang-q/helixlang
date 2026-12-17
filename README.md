@@ -37,6 +37,7 @@ HelixLang is a small declarative figure language. A `.hxs` file lists
 coordinates, shapes, text and formulas; `hxs` compiles it to SVG, HTML or PDF.
 Formulas go through [ratex](https://crates.io/crates/ratex-layout) and become
 paths, so the output has no TeX, KaTeX or web-font dependency.
+Matrices, `cases` and `aligned` support multiple rows separated by `\\`.
 
 The crate knows nothing about any application. It has no window, no GPU and no
 application layer: geometry, text widths and line placement all come from the

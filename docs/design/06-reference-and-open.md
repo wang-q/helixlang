@@ -169,7 +169,6 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `line` 收 `controls`（接续角当路径语法） | TikZ 的一条 `\draw` 里 `(2,0) .. controls …` 把 `line-to` 接成 `curve-to`，`rounded corners` 连这个接续点也磨圆（手册第 157 页那张折线转曲线的谷底是一段弧）。这里不让 `line` 收 `controls`：整条路径写成一条 `curve` 链，直线段是退化三次、接续角是 κ 三次，就是同一张图（见 `02-shapes.md` 的「`corner=` 是内缩量」）。为圆角单开"一条语句里直线段接曲线段"的语法，与 `let` 的路径语法、`insert path` 同一族，不做 |
 | 未知键只报存在性 | TikZ 的 `pgfkeys` 只报 "I do not know the key"（`pgfkeys.code.tex:1150`），键在这条语句上有没有意义另由作用域管；这里分两种报：键存在但不属于这条语句，与键根本不存在（后者给出最近的键名）。作者写错的通常是键站错了语句，只说键不存在，会把人引到别处找。`KEY_NAMES` 因此要收齐语言接受的每个键——包括只在 `node_in` 与形状键的读取循环里消费的那些（`shape=` / `borderrotate=` / `split=` / `textwidth=` / `textheight=` / `textdepth=` / `align=` / `cut=` / `face=` / `lower*` / `phase=`）。漏一个，它落在别的语句上就被当成拼错，还会指到不相干的近邻（`shape`→`scale`、`align`→`valign`、`cut`→`out`、`face`→`name`）；`tests/dsl.rs` 的两个测试钉着这张表 |
 | `outer sep` 的默认值 | TikZ 默认半个线宽，锚点落在描边的外沿；这里默认 `0`，要就写 `outersep=`（见「锚点在边框外面」） |
-| `outer sep=auto` | 它按节点被缩放的倍数把半个线宽除回去；这里的 `scale=` 只在 `group` 上，节点没有这个数 |
 | `edge` 算子 | `edges` 是"一个起点挂几条"的那条语句；`edge` 是同一张图的另一种组织，见下 |
 | 标注的选项表 | `label=` `pin=` 是键（见下）；标注自己那层方括号已经收成一张小表（`[red]` `[name=…]` `[anchor=…]` `[draw]` `[pin edge=…]`，见「标注自己的选项」），只有 `[centered]` 与 `every label` / `every pin edge` 两套样式不收：它们改的是整幅图或整条语句的默认值 |
 | `preaction` / `postaction` | 同一条路径按另一套样式再用一遍；这里写成同坐标的两条语句，见「一条路径用几遍」 |
@@ -374,12 +373,6 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 - `cap angle=角度`：按线宽与张角算链尾的 `length`（`length = 线宽 / (2 tan(角度/2))`，
   `pgflibraryarrows.meta.code.tex:1361-1373`）。`Triangle Cap[length=…]` 现在能给同一个数；
   有人按角度写时收它，省掉自己算正切。
-- 树把自己的节点交出来：`tree` 一条语句画完枝与叶名，节点不进形状表，`(树上的某个节点)`
-  与挂在它上面的 `fit` 都没有名字可指。手册 244 页那张六节点的树是手写的（六个
-  `rect … text= … name=` 加五条 `line`），这里要的是 Newick 那种画法里围住一整个分支的图。
-  节点名字和内部节点支持度已有 Newick 字段可承载；若要补这项能力，还需确定它们怎样进入名字表、
-  如何与现有形状和路径名冲突，以及 `fit` 如何围住一组树节点。第一张需要树节点作为端点或 `fit`
-  成员的图再决定接口。
 - 梯形的两个角度键：`trapezium left/right angle` 现在都写死 60°。收它们要先答"角度与盒子谁
   说话"：梯形是上边定宽、角度定斜、下边由两者算出，三角形是盒子定宽高、顶角跟着走，两种口径
   相反。第一张要直角梯形（90°/45°）的图。

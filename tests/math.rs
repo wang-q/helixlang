@@ -183,20 +183,18 @@ fn a_part_can_be_an_outline() {
 }
 
 #[test]
-fn matrix_environments_are_allowed_but_other_environments_are_not() {
-    math::typeset(
-        r"\begin{pmatrix}a&b\end{pmatrix}",
-        18.0,
-        INK,
-        MathStyle::Display,
-    )
-    .expect("矩阵环境可用");
-
+fn formula_rows_are_laid_out_inside_supported_environments() {
+    for name in ["pmatrix", "cases", "aligned"] {
+        let input = format!(r"\begin{{{name}}}1&=2\\3&=4\end{{{name}}}");
+        let layout = math::typeset(&input, 18., INK, MathStyle::Display).unwrap();
+        let parts = glyphs(&layout.parts);
+        let pos = |ch| parts.iter().find(|g| g.0 == ch).unwrap().2;
+        assert!(pos('1') > pos('3'), "{name}: {parts:?}");
+        assert_eq!(pos('1'), pos('2'));
+    }
     for bad in [
-        r"\begin{aligned}a&=b\end{aligned}",
-        r"\begin{cases}a&b\end{cases}",
         r"\begin{array}{cc}a&b\end{array}",
-        r"\begin {aligned}a&=b\end {aligned}",
+        r"\begin {align}a&=b\end {align}",
     ] {
         let error = math::typeset(bad, 18.0, INK, MathStyle::Display).unwrap_err();
         assert!(
@@ -207,9 +205,10 @@ fn matrix_environments_are_allowed_but_other_environments_are_not() {
 }
 
 #[test]
-fn matrix_rows_cannot_use_alternate_line_breaks() {
+fn row_breaks_cannot_escape_the_environment() {
     for bad in [
-        r"\begin{matrix}a&b\\c&d\end{matrix}",
+        r"\begin{cases}a&b\end{cases}\\c",
+        r"x\\\begin{aligned}a&b\end{aligned}",
         r"\begin{matrix}a&b\cr c&d\end{matrix}",
     ] {
         let error = math::typeset(bad, 18.0, INK, MathStyle::Display).unwrap_err();
@@ -406,4 +405,17 @@ fn a_longer_command_does_not_hide_a_later_forbidden_command() {
         error.contains("`\\text` is not allowed in a formula"),
         "{error}"
     );
+}
+
+#[test]
+fn environment_names_must_match_and_nesting_keeps_row_scope() {
+    let good = r"\begin{aligned}x&=\begin{pmatrix}1\\2\end{pmatrix}\\y&=3\end{aligned}";
+    math::typeset(good, 18., INK, MathStyle::Display).unwrap();
+    for bad in [
+        r"\begin{cases}1\end{aligned}",
+        r"\begin{cases}1",
+        r"\end{cases}",
+    ] {
+        assert!(math::typeset(bad, 18., INK, MathStyle::Display).is_err());
+    }
 }

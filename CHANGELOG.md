@@ -3,6 +3,10 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Align TSV annotations with named Newick nodes using `tree name=` and text keys.
+- Clip with arcs, rotated ellipses and named compound paths. Allow `each` inside groups.
+- Rotate multiline and styled text, and use `outersep=auto` for half the stroke width.
+- Typeset multiple rows in matrices, `cases` and `aligned`.
 - Pair two computed numeric columns with `points($xs, $ys)`. The original
   three-argument form still reads two fields directly from a table.
 - Add a TSV-backed gallery example and a tutorial using Newick from `nwr common`.

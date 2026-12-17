@@ -18,6 +18,16 @@ pub(super) struct Xf {
 }
 
 impl Xf {
+    // Tree layout has already scaled the branches, but label gaps stay in pixels.
+    pub(super) fn tree_at(self, origin: P) -> Self {
+        Self {
+            tx: origin.x,
+            ty: origin.y,
+            s: self.s.signum(),
+            ..self
+        }
+    }
+
     pub(super) const IDENTITY: Xf = Xf {
         tx: 0.0,
         ty: 0.0,
@@ -1579,6 +1589,9 @@ impl Compiler {
                         "`{name}` is a shape: it has anchors but no endpoints or path parameter"
                     )
                 }
+                _ if self.regions.contains_key(name) => format!(
+                    "A compound region `{name}` has no continuous path parameter"
+                ),
                 _ => format!("No path named `{name}`"),
             };
             self.diags.push(Diag { line, col: 1, msg });

@@ -465,8 +465,8 @@ TikZ 的默认值来自节点继承的那条线宽，`\draw[line width=5pt]` 里
 半高折算成比例，字不动。`outersep=` 是墨的长度，`group scale=` 不放大它，与 `pad`、
 `corner` 同一条。
 
-`outersep=auto` 不收：它要把半个线宽按节点被缩放的倍数除回去（`pgfcoretransformations.code.tex:654-676`），
-而这里的节点没有"自己被缩放的倍数"这件事——`scale=` 只在 `group` 上。
+`outersep=auto` 取半个描边线宽，无描边时取零。计算本地锚点时先除以组缩放的绝对值，
+再随形状变换，锚点到边框的距离保持不变（`pgfcoretransformations.code.tex:654-676`）。
 
 ### `corner=` 是内缩量
 

@@ -13,7 +13,7 @@
 | 2 | `` `size=` takes exactly one point…got 2 coordinates `` | `rect (角) (角) size=(w,h)` 两种写法混用 | 二选一：`rect (角) (角) 键…` 或 `rect (点) size=(w,h) [anchor=]` |
 | 3 | `` `size=` is for `rect`: a circle's size is just `r=` `` | 在 `circle` 上写 `size=12` 想改字号 | 形状里的字号是 **`font=`**；`size=` 只管 `rect`/`ellipse` 的盒子 |
 | 4 | `` `shading=radial` requires a two-color `fill=a..b` `` | 只写了一个颜色 | `fill=warm..bg shading=radial`（球面 `shading=ball` 才收单色） |
-| 5 | `Formula typesetting failed: Formulas cannot contain line breaks; write two math statements for two lines` 或 `… environment is not supported in formulas` | 矩阵只能写一行；用了矩阵行分隔，或用了 `aligned`、`cases`、`array` 等其他环境 | 矩阵环境可以排单行；要多行就拆成多条 `math`，或改成一行内的写法（`\left( … \right)`、`\binom`） |
+| 5 | `Formulas cannot contain line breaks here` 或 `… environment is not supported in formulas` | 在环境外分行，使用 `\cr` 或未支持的环境 | 在矩阵、`cases` 或 `aligned` 中用 `\\` 分行，独立公式各写一条 `math` |
 | 6 | 字符串里的 `each` 被误认为循环 | 旧版文本层没有跳过字符串 | 当前版本已修复；文字里可以直接写 `each`，无需改文案 |
 | 7 | `Layer numbers must increase by one: currently on layer 0, cannot jump to layer 2` | 跳层 | 层号从 0 连续加；按"墨 / 字"分两摞最省事 |
 | 8 | `` `$i` is the copy number, not a record `` | 在 `each` 块里用 `$i` 当行号 | `each` 没有 `$i`；把行位标当成一个值写进那组（`("外显子", 0.94, "accent", 250)`） |
@@ -51,7 +51,7 @@
 | 流程图 | 菱形里的字 | `rect (点) size=(w,h) shape=diamond text="…" font=12` |
 | 状态机 | 自环与标签 | 自环使用同一形状名与两个方向（#12）；转移写到形状名上（#13），标签用路径取点（#14） |
 | 甘特 | 刻度间距 | 间距直接算成数（66.7 = (520−120)/6），别指望自动均分 |
-| 公式 | 多行矩阵、cases 等非矩阵环境 | 矩阵可排单行；多行拆成多条 `math`（#5） |
+| 公式 | 分行与对齐 | 矩阵、`cases` 与 `aligned` 用 `&` 分列、`\\` 分行（#5） |
 | 装饰 | `fading` 的方向 | `fading=south` 等方向词跟着框走，不看内容 |
 | 网络 | 跨层连线避开节点 | `bend` 的 `angle` 只能靠试；试完看 SVG 的 `d` 确认弧往哪边弯 |
 | 表格 | 列对齐 | 竖线用一组 `line` 画在同一个 x 列表上，数字列 `anchor=base_east` |

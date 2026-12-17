@@ -261,3 +261,20 @@ fn traced_svg_rejects_a_map_with_missing_clip_children() {
         Err("source map must match the items inside each clip")
     );
 }
+
+#[test]
+fn grouped_copies_keep_their_origins_inside_compound_clips() {
+    let source = concat!(
+        "paths name=p { circle (0,0) r=20; circle (0,0) r=5; };\n",
+        "group clip=p { each $y in (5,10) {\n",
+        "    line (0,$y) (20,$y);\n",
+        "} }\n",
+        "circle (10,20) r=2;",
+    );
+    let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin()).unwrap();
+    assert_eq!(
+        mapped.origins()[1].children,
+        [leaf(3, Some(1)), leaf(3, Some(2))]
+    );
+    assert_eq!(mapped.origins()[2], leaf(5, None));
+}

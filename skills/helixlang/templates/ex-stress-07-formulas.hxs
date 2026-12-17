@@ -23,10 +23,10 @@ text (48, 128) "求和：下标上标 + 关系符" size=9 color=text_dim;
 math (330, 264) "\binom{n}{k} = \frac{n!}{k!(n-k)!}" size=16 color=match anchor=base_west;
 text (330, 240) "组合数：括号 + 阶乘" size=9 color=text_dim;
 
-math (330, 208) "\left( \frac{a+b}{2} \right)^2" size=16 color=text anchor=base_west;
-text (330, 184) "定界符：\left( … \right)；矩阵环境会被拒" size=9 color=text_dim;
+math (330, 208) "\begin{pmatrix}a&b\\c&d\end{pmatrix}" size=13 color=text anchor=base_west;
+text (330, 184) "矩阵：两行两列，圆括号随行高伸展" size=9 color=text_dim;
 
 math (330, 144) "f(x) = \sqrt{1 + x^2}" size=16 color=text_secondary anchor=base_west;
 text (330, 120) "根式 + 行内函数" size=9 color=text_dim;
 
-text (48, 92) "边界：多行环境（矩阵、cases、array）一律报「公式里不许换行」；一行之内的分式、根式、积分、求和、组合数都正常。" size=9 color=text_dim;
+text (48, 92) "矩阵、cases 和 aligned 支持多行，array 不支持。独立公式各写一条 math。" size=9 color=text_dim;

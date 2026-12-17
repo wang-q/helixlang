@@ -605,3 +605,58 @@ fn comments_stay_between_tokens_and_brackets_in_quotes_are_literal() {
     assert!(newick::parse("(A[comment]B,C);").is_err());
     assert!(newick::parse("('',C);").is_err());
 }
+
+#[test]
+fn named_tree_nodes_are_forward_references_in_world_space() {
+    let fig = helixlang::compile(
+        r#"
+        line (t_A) (t_R) (t_B);
+        group at=(100,50) rotate=90 scale=2 {
+            tree (0,0) "(A:1,B:2)R;" name=t depth=40 gap=10 size=0;
+        }
+    "#,
+    )
+    .unwrap();
+    let Item::Line { pts, .. } = &fig.items[0] else {
+        panic!()
+    };
+    for (p, (x, y)) in pts.iter().zip([(90., 90.), (100., 50.), (110., 130.)]) {
+        assert!((p.x - x).abs() < 0.001 && (p.y - y).abs() < 0.001, "{p:?}");
+    }
+}
+
+#[test]
+fn node_names_are_opt_in_and_must_be_unambiguous() {
+    helixlang::compile(r#"tree (0,0) "(A,A);" depth=40;"#).unwrap();
+    for src in [
+        r#"tree (0,0) "(A,A);" depth=40 name=t;"#,
+        r#"point (1,2) name=t_A; tree (0,0) "(A,B);" depth=40 name=t;"#,
+        r#"tree (0,0) "('A B',C);" depth=40 name=t;"#,
+        r#"tree (0,0) "(A,B);" depth=40 name=42;"#,
+    ] {
+        let errors = helixlang::compile(src).unwrap_err();
+        assert!(
+            errors
+                .iter()
+                .any(|d| d.msg.contains("t_A") || d.msg.contains("name=")),
+            "{errors:?}"
+        );
+    }
+}
+
+#[test]
+fn tree_at_runtime_ink_registers_points_for_later_statements() {
+    let fig = helixlang::compile(
+        r#"
+        rect (0,0) (100,100) fill=accent;
+        tree (ink.center) "(A,B);" name=t depth=40 gap=20;
+        line (t_A) (t_B);
+    "#,
+    )
+    .unwrap();
+    let Some(Item::Line { pts, .. }) = fig.items.last() else {
+        panic!()
+    };
+    assert_eq!(pts[0].x, 90.);
+    assert_eq!(pts[0].y, 60.);
+}

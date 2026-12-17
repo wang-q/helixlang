@@ -321,11 +321,11 @@ fn expand_all(
     while let Some(seg) = queue.pop_front() {
         if begins_with_each(&seg.text) {
             let mut text = seg.text.clone();
-            let mut depth = brace_delta(&text);
+            let mut depth = loop_depth(&text, 0);
             while depth > 0 {
                 let Some(next) = queue.pop_front() else { break };
                 text.push_str(&next.text);
-                depth += brace_delta(&next.text);
+                depth = loop_depth(&next.text, depth);
             }
             let close_at = block_bounds(&text).map(|(_, close)| close);
             if let Some(close_at) = close_at {
@@ -384,16 +384,6 @@ fn simple(
     out: &mut Out,
     diags: &mut Vec<Diag>,
 ) {
-    if !begins_with_each(&seg.text)
-        && find_word(&seg.text[head(&seg.text)..], "each").is_some()
-    {
-        diags.push(one(
-            seg,
-            0,
-            "`each` must stand on its own: it cannot yet be written inside `group { … }`".to_string(),
-        ));
-        return;
-    }
     if begins_with_let(&seg.text) {
         match bind(seg, scope, font) {
             Ok((name, value)) => {
@@ -579,11 +569,9 @@ fn begins_with_each(text: &str) -> bool {
         .is_some_and(|rest| rest.starts_with(|c: char| c.is_whitespace()))
 }
 
-/// How many braces the segment opens (positive) or closes (negative), read
-/// outside strings and comments.
-fn brace_delta(text: &str) -> i32 {
+/// Stop at the loop's closing brace even if another block starts in this segment.
+fn loop_depth(text: &str, mut depth: i32) -> i32 {
     let b = text.as_bytes();
-    let mut depth = 0;
     let mut i = 0;
     while i < b.len() {
         match b[i] {
@@ -600,7 +588,12 @@ fn brace_delta(text: &str) -> i32 {
                 continue;
             }
             b'{' => depth += 1,
-            b'}' => depth -= 1,
+            b'}' => {
+                depth -= 1;
+                if depth == 0 {
+                    break;
+                }
+            }
             _ => {}
         }
         i += 1;
@@ -1772,6 +1765,7 @@ fn split(src: &str) -> Vec<Seg> {
     let mut col = 1u32;
     let mut start = (1u32, 1u32);
     let mut i = 0;
+    let mut byte_start = 0;
     let mut began = false;
     while i < chars.len() {
         let c = chars[i];
@@ -1817,7 +1811,13 @@ fn split(src: &str) -> Vec<Seg> {
         text.push(c);
         i += 1;
         col += 1;
-        if c == ';' {
+        // Leave the enclosing group in the output. Only the loop and its
+        // closing brace belong to the expander.
+        if c == ';'
+            || (matches!(c, '{' | '}')
+                && begins_with_each(&src[byte_start + text.len()..]))
+        {
+            byte_start += text.len();
             out.push(Seg {
                 line: start.0,
                 col: start.1,
@@ -2924,14 +2924,14 @@ fn named_row(value: &Var, key: &str) -> Result<Var, String> {
     };
     let found = rows
         .iter()
-        .find(|row| matches!(row.get("key"), Some(Var::Word(word)) if word == key));
+        .find(|row| matches!(row.get("key"), Some(Var::Word(word) | Var::Text(word)) if word == key));
     match found {
         Some(row) => Ok(Var::Record(row.clone())),
         None => {
             let mut names: Vec<&str> = rows
                 .iter()
                 .filter_map(|row| match row.get("key") {
-                    Some(Var::Word(word)) => Some(word.as_str()),
+                    Some(Var::Word(word) | Var::Text(word)) => Some(word.as_str()),
                     _ => None,
                 })
                 .collect();
@@ -2939,7 +2939,7 @@ fn named_row(value: &Var, key: &str) -> Result<Var, String> {
                 if let Some(index) = rows.iter().position(|row| row.contains_key("key"))
                 {
                     return Err(format!(
-                        "Row {} has a `key` that is not a word (Var::Word); rows cannot be selected by name",
+                        "Row {} has a `key` that is not a word or text; rows cannot be selected by name",
                         index + 1
                     ));
                 }

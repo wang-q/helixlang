@@ -391,10 +391,8 @@ pub(super) fn framed(b: Bounds, turn: f32, style: Style) -> Item {
 ///
 /// A box is written as four corners rather than as a `rect`, because a `rect` is
 /// axis-aligned and a box inside a turned group is not. A circle stays a circle:
-/// the group's scale is uniform, so one radius still describes it. An ellipse
-/// whose axes have been turned is the one case the items cannot say — an
-/// `ellipse` item is upright — so it is refused instead of drawn flat.
-pub(super) fn region_of_shape(shape: &Shape) -> Result<Item, String> {
+/// the group's scale is uniform, so one radius still describes it. Oblique ellipses use four cubic quarters.
+pub(super) fn region_of_shape(shape: &Shape) -> Item {
     let c = shape.center;
     let (ux, uy) = shape.u;
     let (vx, vy) = shape.v;
@@ -405,7 +403,7 @@ pub(super) fn region_of_shape(shape: &Shape) -> Result<Item, String> {
             let corner = |su: f32, sv: f32| {
                 P::new(c.x + su * ux + sv * vx, c.y + su * uy + sv * vy)
             };
-            Ok(Item::Line {
+            Item::Line {
                 pts: vec![
                     corner(-1.0, -1.0),
                     corner(1.0, -1.0),
@@ -414,21 +412,21 @@ pub(super) fn region_of_shape(shape: &Shape) -> Result<Item, String> {
                 ],
                 closed: true,
                 style,
-            })
+            }
         }
         ShapeKind::Diamond
         | ShapeKind::Triangle
         | ShapeKind::Dart
-        | ShapeKind::Trapezium => Ok(Item::Line {
+        | ShapeKind::Trapezium => Item::Line {
             pts: shape.outline(),
             closed: true,
             style,
-        }),
-        ShapeKind::Circle => Ok(Item::Circle {
+        },
+        ShapeKind::Circle => Item::Circle {
             center: c,
             r: ux.hypot(uy),
             style,
-        }),
+        },
         ShapeKind::Ellipse => {
             // `u` is the half axis drawn along the shape's own x. Upright means
             // it is horizontal; a quarter turn swaps the two, which is still an
@@ -438,16 +436,14 @@ pub(super) fn region_of_shape(shape: &Shape) -> Result<Item, String> {
             } else if ux.abs() <= flat {
                 (vx.abs(), uy.abs())
             } else {
-                return Err(
-                    "It is rotated, but a clip ellipse must be axis-aligned".to_string()
-                );
+                return Compiler::oval_axes(c, shape.u, shape.v, style);
             };
-            Ok(Item::Ellipse {
+            Item::Ellipse {
                 center: c,
                 rx,
                 ry,
                 style,
-            })
+            }
         }
     }
 }
@@ -459,52 +455,26 @@ pub(super) fn region_of_shape(shape: &Shape) -> Result<Item, String> {
 /// shape the path has, at the precision the path has.
 pub(super) fn region_of_path(path: &geom::Path) -> Result<Item, String> {
     let style = mask_style();
-    let mut end = Vec::with_capacity(path.segs.len());
-    let mut straight = Vec::with_capacity(path.segs.len() + 1);
-    let mut segs = Vec::with_capacity(path.segs.len());
-    for seg in &path.segs {
-        match seg {
-            geom::Seg::Line { a, b } => {
-                if straight.is_empty() {
-                    straight.push(*a);
-                }
-                straight.push(*b);
-                end.push(*b);
-                segs.push(Seg::Line(*b));
-            }
-            geom::Seg::Cubic { c1, c2, p3, .. } => {
-                straight.clear();
-                end.push(*p3);
-                segs.push(Seg::Curve {
-                    c1: *c1,
-                    c2: *c2,
-                    to: *p3,
-                });
-            }
-            geom::Seg::Arc { .. } => {
-                return Err(
-                    "It contains circular arcs; clip boundaries do not follow arcs yet"
-                        .to_string(),
-                );
+    let mut sub = path_subpath(path)
+        .ok_or_else(|| "It is empty and encloses no face".to_string())?;
+    if sub.segs.iter().all(|seg| matches!(seg, Seg::Line(_))) {
+        let mut pts = vec![sub.start];
+        for seg in sub.segs {
+            if let Seg::Line(to) = seg {
+                pts.push(to);
             }
         }
-    }
-    let Some(first) = path.segs.first() else {
-        return Err("It is empty and encloses no face".to_string());
-    };
-    if !end.is_empty() && !straight.is_empty() && straight.len() == path.segs.len() + 1 {
         return Ok(Item::Line {
-            pts: straight,
+            pts,
             closed: true,
             style,
         });
     }
-    let start = match first {
-        geom::Seg::Line { a, .. } => *a,
-        geom::Seg::Cubic { p0, .. } => *p0,
-        geom::Seg::Arc { .. } => unreachable!("already rejected"),
-    };
-    Ok(Item::path(start, segs, true, style))
+    sub.closed = true;
+    Ok(Item::Path {
+        subpaths: vec![sub],
+        style,
+    })
 }
 
 /// Whether a statement draws exactly one path, so `paths` can take it apart.
@@ -541,7 +511,10 @@ pub(super) fn subpaths_of(item: &Item) -> Option<Vec<Subpath>> {
     if let Item::Path { subpaths, .. } = item {
         return Some(subpaths.clone());
     }
-    let path = geom::resolve(item)?;
+    Some(vec![path_subpath(&geom::resolve(item)?)?])
+}
+
+pub(super) fn path_subpath(path: &geom::Path) -> Option<Subpath> {
     let mut segs = Vec::new();
     let mut start = None;
     for seg in &path.segs {
@@ -572,7 +545,7 @@ pub(super) fn subpaths_of(item: &Item) -> Option<Vec<Subpath>> {
         }
     }
     let start = start?;
-    Some(vec![Subpath::new(start, segs, path.closed)])
+    Some(Subpath::new(start, segs, path.closed))
 }
 
 /// The style of a region: no ink, and no width to pad a bound with.

@@ -801,6 +801,10 @@ impl Compiler {
             let p = xf.apply(P::new(center.x, center.y + ry));
             (p.x - c.x, p.y - c.y)
         };
+        Self::oval_axes(c, u, v, style)
+    }
+
+    pub(super) fn oval_axes(c: P, u: (f32, f32), v: (f32, f32), style: Style) -> Item {
         let at = |su: f32, sv: f32| {
             P::new(c.x + su * u.0 + sv * v.0, c.y + su * u.1 + sv * v.1)
         };

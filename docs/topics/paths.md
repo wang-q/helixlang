@@ -1501,8 +1501,7 @@ circle (200, 45) r=30 fill=warm fading="fuzzy ring 15 percent";
 形状名与路径名可以同名，但 `clip=` 用裸名字选择窗口；名字同时在两张表里时会报歧义，给其中一个
 对象换名。
 
-椭圆形状用作窗口时有轴向限制，见[规范 §2.4 的组裁切说明](../HELIXLANG.md#24-作用域与命名)；
-旋转椭圆可以绘制，但不一定能作为裁切区域。
+椭圆转过任意角度都可以用作窗口。圆弧的两端以直线相接，窗口只包含弧与弦之间的部分。
 
 组内读取 `ink` 时，尺寸包含组前的墨与当前最外层裁切区域的几何，组内溢出的图元不扩大它。
 退出裁切组后，组外新增的墨继续计入 `ink`。
@@ -1811,6 +1810,99 @@ bend (0, 40) (90, 40) angle=35 stroke=text width=2
 
 记号展开成普通图元，画在宿主路径之上，边界跟着它们的轮廓走。`arrow=` 与 `tips=` 仍是两端的
 尖，走自己的那条路；`mark=` 只管路径中间与任意位置的记号。完整键表见 §2.3「路径上的记号」。
+
+## 三种裁切区域
+
+左边的半圆用弦封口，中间的椭圆转过 30°。右边的两个圆放在同一个 `paths` 里，
+`fillrule=evenodd` 让圆心附近空出来。每组里的 `each` 画同一组斜线。
+
+```hxs
+rect (0,0) (360,130) fill=bg;
+arc center=(60,44) r=50 from=0 to=180 name=a stroke=none;
+ellipse (180,65) size=(110,58) rotate=30 name=b stroke=none;
+paths name=c fillrule=evenodd stroke=none {
+    circle (300,65) r=48;
+    circle (300,65) r=22;
+};
+group clip=a {
+    each $x in (0,12,24,36,48,60,72,84,96,108,120) {
+        line ($x,0) ++(60,130) stroke=accent width=5;
+    }
+}
+group clip=b {
+    each $x in (84,96,108,120,132,144,156,168,180,192,204,216,228) {
+        line ($x,0) ++(60,130) stroke=warm width=5;
+    }
+}
+group clip=c {
+    each $x in (204,216,228,240,252,264,276,288,300,312,324,336,348) {
+        line ($x,0) ++(60,130) stroke=accent width=5;
+    }
+}
+```
+
+<!-- fig clip-curved-regions -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -130 360 130" width="360" height="130">
+<defs>
+<clipPath id="clip1">
+<path d="M 110 -44 C 110 -71.61, 87.61 -94, 60 -94 C 32.39 -94, 10 -71.61, 10 -44 Z" fill="none"/>
+</clipPath>
+<clipPath id="clip2">
+<path d="M 227.63 -92.5 C 219.62 -106.37, 191.81 -105.3, 165.5 -90.11 C 139.19 -74.93, 124.36 -51.37, 132.37 -37.5 C 140.38 -23.63, 168.19 -24.7, 194.5 -39.89 C 220.81 -55.07, 235.64 -78.63, 227.63 -92.5 Z" fill="none"/>
+</clipPath>
+<clipPath id="clip3">
+<path d="M 348 -65 C 348 -91.51, 326.51 -113, 300 -113 C 273.49 -113, 252 -91.51, 252 -65 C 252 -38.49, 273.49 -17, 300 -17 C 326.51 -17, 348 -38.49, 348 -65 ZM 322 -65 C 322 -77.15, 312.15 -87, 300 -87 C 287.85 -87, 278 -77.15, 278 -65 C 278 -52.85, 287.85 -43, 300 -43 C 312.15 -43, 322 -52.85, 322 -65 Z" clip-rule="evenodd" fill="none"/>
+</clipPath>
+</defs>
+<rect x="0" y="-130" width="360" height="130" rx="0" fill="#04060a"/>
+<path d="M 110 -44 A 50 50 0 0 0 10 -44" fill="none"/>
+<path d="M 227.63 -92.5 C 219.62 -106.37, 191.81 -105.3, 165.5 -90.11 C 139.19 -74.93, 124.36 -51.37, 132.37 -37.5 C 140.38 -23.63, 168.19 -24.7, 194.5 -39.89 C 220.81 -55.07, 235.64 -78.63, 227.63 -92.5 Z" fill="none"/>
+<path d="M 348 -65 C 348 -91.51, 326.51 -113, 300 -113 C 273.49 -113, 252 -91.51, 252 -65 C 252 -38.49, 273.49 -17, 300 -17 C 326.51 -17, 348 -38.49, 348 -65 ZM 322 -65 C 322 -77.15, 312.15 -87, 300 -87 C 287.85 -87, 278 -77.15, 278 -65 C 278 -52.85, 287.85 -43, 300 -43 C 312.15 -43, 322 -52.85, 322 -65 Z" fill="none"/>
+<g clip-path="url(#clip1)">
+<path d="M 0 -0 L 60 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 12 -0 L 72 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 24 -0 L 84 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 36 -0 L 96 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 48 -0 L 108 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 60 -0 L 120 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 72 -0 L 132 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 84 -0 L 144 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 96 -0 L 156 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 108 -0 L 168 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 180 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+</g>
+<g clip-path="url(#clip2)">
+<path d="M 84 -0 L 144 -130" fill="none" stroke="#ffb861" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 96 -0 L 156 -130" fill="none" stroke="#ffb861" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 108 -0 L 168 -130" fill="none" stroke="#ffb861" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 180 -130" fill="none" stroke="#ffb861" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 132 -0 L 192 -130" fill="none" stroke="#ffb861" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 144 -0 L 204 -130" fill="none" stroke="#ffb861" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 156 -0 L 216 -130" fill="none" stroke="#ffb861" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 168 -0 L 228 -130" fill="none" stroke="#ffb861" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 240 -130" fill="none" stroke="#ffb861" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 192 -0 L 252 -130" fill="none" stroke="#ffb861" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 204 -0 L 264 -130" fill="none" stroke="#ffb861" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 216 -0 L 276 -130" fill="none" stroke="#ffb861" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 228 -0 L 288 -130" fill="none" stroke="#ffb861" stroke-width="5" stroke-miterlimit="10"/>
+</g>
+<g clip-path="url(#clip3)">
+<path d="M 204 -0 L 264 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 216 -0 L 276 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 228 -0 L 288 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 300 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 252 -0 L 312 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 264 -0 L 324 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 276 -0 L 336 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 288 -0 L 348 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 300 -0 L 360 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 312 -0 L 372 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 324 -0 L 384 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 336 -0 L 396 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+<path d="M 348 -0 L 408 -130" fill="none" stroke="#73d9ff" stroke-width="5" stroke-miterlimit="10"/>
+</g>
+</svg>
+<!-- /fig -->
 
 ## 没有的
 

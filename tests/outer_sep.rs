@@ -168,11 +168,18 @@ fn a_negative_separation_is_refused() {
     assert!(msg.contains("cannot be negative"), "{msg}");
 }
 
-/// `auto` 要按缩放除回去，这里不猜：说清它是什么，让作者把数写出来。
 #[test]
-fn auto_says_what_it_would_have_to_be() {
-    let msg = err("rect (60, 60) size=(80, 40) outersep=auto;");
-    assert!(msg.contains("auto"), "{msg}");
+fn auto_uses_half_the_final_stroke_width_in_world_space() {
+    for (ink, expected) in [
+        ("stroke=text width=8", 204.),
+        ("fill=text width=8", 200.),
+        ("stroke=none", 200.),
+    ] {
+        let fig = ok(&format!(
+            "group scale=2 {{ rect (60,60) size=(80,40) {ink} outersep=auto name=a; }}"
+        ));
+        assert!((at(&fig, "a", "east").x - expected).abs() < 0.001);
+    }
 }
 
 /// 一个词不是数也不是 `auto`：报错，不静默当零。
@@ -258,4 +265,17 @@ fn the_manual_picture_of_the_outer_separation() {
     assert!((at(&fig, "f", "east").x - (fmax.x + 2.5)).abs() < 1e-4);
     // 放大那一个的两半轴各 70/31，加了 5。
     assert!((at(&fig, "s", "north").y - (45.0 + 31.0 + 5.0)).abs() < 1e-4);
+}
+
+#[test]
+fn auto_reads_styles_and_local_overrides_before_drawing() {
+    let fig = ok("style edge=stroke=text width=8 outersep=auto;
+        line (a.east) (b.west);
+        circle (0,0) r=10 name=a style=edge;
+        ellipse (100,0) size=(40,30) name=b style=edge width=6;");
+    let Item::Line { pts, .. } = &fig.items[0] else {
+        panic!()
+    };
+    assert_eq!(pts[0].x, 14.);
+    assert_eq!(pts[1].x, 77.);
 }

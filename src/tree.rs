@@ -61,28 +61,13 @@ const SUPPORT_INSET: f32 = 4.0;
 /// The caller offsets the result; nothing here knows about the window, the
 /// theme, or the figure it will end up in.
 pub fn draw(root: &Node, opt: &Options) -> Vec<Item> {
-    let mut nodes = Vec::new();
-    let tips = root.leaf_count().max(1);
-    let mut cursor = (tips - 1) as f32 * opt.gap * 0.5;
-    place(root, 0.0, 0, None, &mut cursor, opt.gap, &mut nodes);
+    let nodes = layout(root, opt.gap, opt.depth, opt.mode);
+    render(&nodes, opt)
+}
 
-    let reach = nodes.iter().map(|n| n.cum).fold(0.0f64, f64::max);
-    let levels = nodes.iter().map(|n| n.level).max().unwrap_or(0);
-    // A tree whose lengths are all zero has nothing to scale: draw it as a
-    // cladogram rather than stacking every node on the root.
-    let scaled = opt.mode == Mode::Phylogram && reach > 0.0;
-    for node in &mut nodes {
-        node.x = if scaled {
-            (node.cum / reach) as f32 * opt.depth
-        } else if levels == 0 {
-            0.0
-        } else {
-            node.level as f32 / levels as f32 * opt.depth
-        };
-    }
-
+pub(crate) fn render(nodes: &[Placed], opt: &Options) -> Vec<Item> {
     let mut items = Vec::new();
-    for node in &nodes {
+    for node in nodes {
         if node.children.len() > 1 {
             let top = node
                 .children
@@ -111,7 +96,7 @@ pub fn draw(root: &Node, opt: &Options) -> Vec<Item> {
     }
 
     if opt.label > 0.0 {
-        for node in &nodes {
+        for node in nodes {
             if !node.children.is_empty() || node.name.is_empty() {
                 continue;
             }
@@ -130,7 +115,7 @@ pub fn draw(root: &Node, opt: &Options) -> Vec<Item> {
     }
 
     if opt.support > 0.0 {
-        for node in &nodes {
+        for node in nodes {
             let Some(parent) = node.parent else {
                 continue;
             };
@@ -157,15 +142,39 @@ pub fn draw(root: &Node, opt: &Options) -> Vec<Item> {
     items
 }
 
+pub(crate) fn layout(root: &Node, gap: f32, depth: f32, mode: Mode) -> Vec<Placed> {
+    let mut nodes = Vec::new();
+    let tips = root.leaf_count().max(1);
+    let mut cursor = (tips - 1) as f32 * gap * 0.5;
+    place(root, 0.0, 0, None, &mut cursor, gap, &mut nodes);
+
+    let reach = nodes.iter().map(|n| n.cum).fold(0.0f64, f64::max);
+    let levels = nodes.iter().map(|n| n.level).max().unwrap_or(0);
+    // A tree whose lengths are all zero has nothing to scale: draw it as a
+    // cladogram rather than stacking every node on the root.
+    let scaled = mode == Mode::Phylogram && reach > 0.0;
+    for node in &mut nodes {
+        node.x = if scaled {
+            (node.cum / reach) as f32 * depth
+        } else if levels == 0 {
+            0.0
+        } else {
+            node.level as f32 / levels as f32 * depth
+        };
+    }
+
+    nodes
+}
+
 /// One node once it has a place.
-struct Placed {
-    x: f32,
-    y: f32,
+pub(crate) struct Placed {
+    pub(crate) x: f32,
+    pub(crate) y: f32,
     // Branch lengths are f32, but their sum may exceed that range before
     // normalization brings the coordinates back into the requested depth.
     cum: f64,
     level: usize,
-    name: String,
+    pub(crate) name: String,
     parent: Option<usize>,
     children: Vec<usize>,
 }

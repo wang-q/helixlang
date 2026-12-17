@@ -151,7 +151,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/HELIXLANG.md",
-   "line": 1592,
+   "line": 1591,
    "lock": "spec",
    "statements": [
     "circle"
@@ -175,7 +175,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1499,
+   "line": 1498,
    "lock": "spec",
    "statements": [
     "style",
@@ -221,7 +221,7 @@
    "file": "templates/19-clip.hxs",
    "covers": "clip",
    "source": "docs/topics/paths.md",
-   "line": 1574,
+   "line": 1573,
    "lock": "golden",
    "statements": [
     "rect",
@@ -262,7 +262,7 @@
    "file": "templates/22-bbox.hxs",
    "covers": "bbox",
    "source": "docs/topics/paths.md",
-   "line": 1709,
+   "line": 1708,
    "lock": "golden",
    "statements": [
     "bbox",
@@ -271,6 +271,34 @@
     "line",
     "circle",
     "text"
+   ]
+  },
+  {
+   "file": "templates/23-each.hxs",
+   "covers": "each",
+   "source": "docs/topics/paths.md",
+   "line": 1820,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "arc",
+    "ellipse",
+    "paths",
+    "circle",
+    "group",
+    "each",
+    "line"
+   ]
+  },
+  {
+   "file": "templates/24-math.hxs",
+   "covers": "math",
+   "source": "docs/topics/nodes.md",
+   "line": 1344,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "math"
    ]
   },
   {
@@ -678,40 +706,28 @@
    "spec": "references/spec/HELIXLANG.md §2.2，行 166「wedge」"
   },
   {
-   "covers": "math",
-   "kind": "see-also",
-   "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.5，行 1765「两种公式形式」"
-  },
-  {
    "covers": "row",
    "kind": "see-also",
    "file": null,
-   "spec": "references/spec/HELIXLANG.md §2.5，行 1366「一行里排几段」"
+   "spec": "references/spec/HELIXLANG.md §2.5，行 1365「一行里排几段」"
   },
   {
    "covers": "layer",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.11，行 2427「2.11 图层：一份文件，几摞东西」"
+   "spec": "references/spec/HELIXLANG.md §2.11，行 2429「2.11 图层：一份文件，几摞东西」"
   },
   {
    "covers": "tree",
    "kind": "see-also",
    "file": "templates/ex-phylogeny.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.6，行 1790「2.6 树」"
-  },
-  {
-   "covers": "each",
-   "kind": "see-also",
-   "file": "templates/ex-stress-02-chart.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.10.2，行 2386「2.10.2 文件里的一次循环：`each`」"
+   "spec": "references/spec/HELIXLANG.md §2.6，行 1789「2.6 树」"
   },
   {
    "covers": "let",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.9.1，行 1984「2.9.1 算术：解析前折成数」"
+   "spec": "references/spec/HELIXLANG.md §2.9.1，行 1987「2.9.1 算术：解析前折成数」"
   },
   {
    "covers": "trim",

@@ -437,8 +437,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   `an_execute_at_begin_node_is_one_run_of_text` 钉着）；两个键本身要 LaTeX 的展开期，不收。
 - `Common Options` 10 / 10：`outer sep` 的两张图（默认那三个框、`outer sep=auto` 那三个框）
   都画得出：这里的 `outersep=` 默认是 0，图里的三个值写出来就是 TikZ 的默认值（2.5 / 2.5 /
-  5，第三个框的尺寸与字号也写大一倍）；`auto` 这个值本身不收（写出来报错并说明它要按缩放
-  除回去）。`minimum height` 那一例要的是「只托高」，`minh=` 落地后宽仍由字撑；
+  5，第三个框的尺寸与字号也写大一倍）；也可写 `outersep=auto`。`minimum height` 那一例要的是「只托高」，`minh=` 落地后宽仍由字撑；
   `minimum width` 的 3×2 框与 `minimum size` 的方与圆是 `size=` 与 `min=` 的另一种写法。
   四个形状见上面的缺口分法。
 - `Multi-Part Nodes` 2 / 2：两例（第 231、232 页）都是「一道弦把圆分成上下两半」，区别只在

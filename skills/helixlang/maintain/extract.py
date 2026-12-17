@@ -63,7 +63,6 @@ TARGETS = [
     ("brace", "brace", None),
     ("parabola", "parabola", None),
     ("text", "text", None),
-    ("math", "math", None),
     ("row", "row", None),
     ("split", "circle", "split "),
     ("group", "group", None),
@@ -76,10 +75,11 @@ TARGETS = [
     ("meet", "meet", None),
     ("tree", "tree", None),
     ("ellipse", "ellipse", None),
-    ("each", "each", None),
     ("let", "let", None),
     ("bbox", "bbox", None),
     ("trim", "trim", None),
+    ("each", "each", None),
+    ("math", "math", None),
 ]
 
 MIN_LINES, MAX_LINES, RELAXED = 3, 24, 45

@@ -140,12 +140,30 @@ fn an_ink_that_does_not_exist_is_named() {
 }
 
 #[test]
-fn a_turned_block_is_refused_rather_than_scattered() {
-    let message = err("text (0, 0) \"a\\nb\" rotate=20;\n");
-    assert!(
-        message.contains("Multiline or multi-ink text cannot be rotated"),
-        "{message}"
-    );
+fn turned_runs_share_a_pivot() {
+    for at in [
+        "(0,0) \"A[B]{color=warm}\\nA\" rotate=90",
+        "(p,0.5) \"A[B]{color=warm}\\nA\" sloped",
+    ] {
+        let fig = ok(&format!(
+            "line (0,-60) (0,60) name=p; text {at} size=20 anchor=west;"
+        ));
+        let positions: Vec<_> = fig
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                Item::Text { pos, rotate, .. } => {
+                    assert!((*rotate - 90.).abs() < 0.001);
+                    Some(*pos)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(positions.len(), 3);
+        assert!((positions[2].x - positions[0].x - 24.).abs() < 0.001);
+        assert!((positions[2].y - positions[0].y).abs() < 0.001);
+        assert!(positions[1].y > positions[0].y);
+    }
 }
 
 #[test]

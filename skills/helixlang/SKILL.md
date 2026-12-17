@@ -107,8 +107,8 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 7. **一条语句画一条路径**：断开就另写一句（两段各自描边，接点不是拐角），`close` 才收口。
 8. **字没有笔画也没有面**：`text`/`math`/`row` 只收 `color=`/`size=`/`anchor=`/`bg=` 那一类，
    写 `stroke=`/`fill=` 直接报「has no stroke」「has no face」。
-9. **淡写不写 `opacity=`**：写成 `color=text_dim@0.4`。`math` 只收 LaTeX 子集，`\text{}`、`\color{}`、
-   矩阵环境可排一行；其他环境、矩阵里的换行（`\\` 或 `\cr`）会被拒。
+9. **淡写不写 `opacity=`**：写成 `color=text_dim@0.4`。`math` 只收 LaTeX 子集，拒绝 `\text{}`、`\color{}` 和字号命令。
+   矩阵、`cases` 与 `aligned` 里用 `&` 分列、`\\` 分行，不收 `\cr`。
 10. **纸由墨量出来**：一张底色的 `rect` 会顺带把纸定成那个尺寸（模板里常这么写）；要跟墨无关的固定尺寸才写 `bbox`——`bbox` 只能写**一条**，写第二条报错。
 
 ## 常用写法对照（TikZ 迁移者最容易错的地方）
@@ -118,7 +118,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 | `\draw (0,0) -- (1,0);` | `line (0,0) (60,0);` —— 坐标是像素，y 向上 |
 | `\node at (0,0) {字};` | `text (0,0) "字" anchor=base_west;`（默认锚就是 `base_west`） |
 | `\node[draw,fill=white]` | `rect (点) size=(w,h) fill=paper stroke=border text="字";` |
-| `\foreach \x in {1,2}` | `each $x in 1, 2 { … }`（一轮展开，不嵌套，不进 `group`，没有 `$i`） |
+| `\foreach \x in {1,2}` | `each $x in 1, 2 { … }`（一轮展开，不嵌套，可放入 `group`，没有 `$i`） |
 | `\clip` 当状态用 | `clip (名字);` 管**它下面**的语句 |
 | `[thick]` | `width=thick`（七个命名线宽）或 `width=1.6` |
 | `fill=red!20` | `fill=miss@0.2`（颜色名 + alpha） |
