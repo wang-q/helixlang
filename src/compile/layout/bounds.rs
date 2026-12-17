@@ -94,7 +94,9 @@ pub(in crate::compile) fn item_drawing_is_finite(item: &Item, font: &Font) -> bo
     {
         return false;
     }
-    if let Item::Clip { region, items } = item {
+    if let Item::Opacity { items, .. } = item {
+        items.iter().all(|i| item_drawing_is_finite(i, font))
+    } else if let Item::Clip { region, items } = item {
         item_drawing_is_finite(region, font)
             && items.iter().all(|item| item_drawing_is_finite(item, font))
     } else {
@@ -209,6 +211,16 @@ pub(in crate::compile) fn geometry_bounds(item: &Item, font: &Font) -> Option<Bo
         // measures it: that example's clipping circle is 2cm across, is never
         // drawn, and the picture is still 2cm square — while the visible lens is
         // 1cm wide.
+        Item::Opacity {
+            items, excluded, ..
+        } => measure(
+            items
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| !excluded.contains(i))
+                .map(|(_, item)| item),
+            font,
+        ),
         Item::Clip { region, .. } => geometry_bounds(region, font),
         Item::Line { pts, style, .. } => {
             let mut b = Bounds::point(pts.first().copied().unwrap_or(P::new(0.0, 0.0)));

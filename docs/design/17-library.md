@@ -34,4 +34,4 @@
 | 排序 | `geom::layered_figure` 按有符号整数深度从小到大排序，同深度保留输入次序并合并为一层。使用内置字体 |
 | 组透明度 | `png::Layer::Group` 在独立透明画布上绘制子层，再统一应用 0 到 1 的不透明度。每层嵌套增加一幅画布。可经 `png::rasterize` 嵌入 SVG 与 PDF，组内内容随之栅格化 |
 
-这些构造函数供 Rust 调用，图稿语言中的 `layer` 和 `paths` 仍分别按原顺序切层、按子路径独立起笔。
+图稿中的 `spline hobby`、`spline` 的 `via=` 和 `paths merge` 复用这些构造函数。保留矢量内容时使用 `group opacity=` 或 `Item::Opacity`。图稿中的 `layer` 仍按原顺序切层。

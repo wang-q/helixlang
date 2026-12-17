@@ -143,6 +143,12 @@ fn write_pdf(
     content.transform(content_matrix);
     let mut ctx = Ctx {
         content: &mut content,
+        page: Rect::new(
+            figure.bounds.min.x,
+            figure.bounds.min.y,
+            figure.bounds.max.x,
+            figure.bounds.max.y,
+        ),
         pdf: &mut pdf,
         refs: &mut refs,
         fonts: &fonts,
@@ -172,37 +178,7 @@ fn write_pdf(
     page_dict.parent(pages);
     page_dict.contents(contents);
     {
-        let mut page_resources = page_dict.resources();
-        {
-            let mut names = page_resources.fonts();
-            for (name, reference) in &resources.fonts {
-                names.pair(Name(name.as_bytes()), *reference);
-            }
-        }
-        if !resources.shadings.is_empty() {
-            let mut names = page_resources.shadings();
-            for (name, reference) in &resources.shadings {
-                names.pair(Name(name.as_bytes()), *reference);
-            }
-        }
-        if !resources.states.is_empty() {
-            let mut names = page_resources.ext_g_states();
-            for (name, reference) in &resources.states {
-                names.pair(Name(name.as_bytes()), *reference);
-            }
-        }
-        if !resources.patterns.is_empty() {
-            let mut names = page_resources.patterns();
-            for (name, reference) in &resources.patterns {
-                names.pair(Name(name.as_bytes()), *reference);
-            }
-        }
-        if !resources.xobjects.is_empty() {
-            let mut names = page_resources.x_objects();
-            for (name, reference) in &resources.xobjects {
-                names.pair(Name(name.as_bytes()), *reference);
-            }
-        }
+        write_resources(page_dict.resources(), &resources);
     }
     if alt.is_some() {
         page_dict.struct_parents(0);
@@ -306,6 +282,7 @@ struct PaintPath<'a> {
 /// What one painted item needs to know while its operators are written.
 struct Ctx<'a> {
     content: &'a mut Content,
+    page: Rect,
     pdf: &'a mut Pdf,
     refs: &'a mut Refs,
     fonts: &'a Fonts,
@@ -366,6 +343,46 @@ impl Ctx<'_> {
                 self.content.transform([cos, sin, -sin, cos, tx, ty]);
                 self.math(*pos, *anchor, *size, *metrics, parts)?;
                 self.content.restore_state();
+                Ok(())
+            }
+            Item::Opacity { opacity, items, .. } => {
+                let mut content = Content::new();
+                let mut resources = Resources {
+                    fonts: self.resources.fonts.clone(),
+                    ..Default::default()
+                };
+                let mut child = Ctx {
+                    content: &mut content,
+                    page: self.page,
+                    pdf: self.pdf,
+                    refs: self.refs,
+                    fonts: self.fonts,
+                    resources: &mut resources,
+                    mask: None,
+                    matrix: [1., 0., 0., 1., 0., 0.],
+                    current: None,
+                };
+                for i in items {
+                    child.item(i)?;
+                }
+                let id = self.refs.alloc();
+                let data = content.finish();
+                let mut form = self.pdf.form_xobject(id, &data);
+                form.bbox(self.page);
+                write_resources(form.resources(), &resources);
+                {
+                    let mut group = form.group();
+                    group.transparency().isolated(true);
+                    group.color_space().device_rgb();
+                }
+                form.finish();
+                let name = format!("Group{}", self.resources.xobjects.len());
+                self.content.save_state();
+                self.alpha(*opacity, *opacity)?;
+                self.content.x_object(Name(name.as_bytes()));
+                self.content.restore_state();
+                self.current = None;
+                self.resources.xobjects.push((name, id));
                 Ok(())
             }
             Item::Clip { region, items } => {
@@ -563,4 +580,40 @@ pub fn to_pdf_with_rasters_and_metadata(
         }
         Ok(())
     })
+}
+
+fn write_resources(
+    mut page_resources: pdf_writer::writers::Resources<'_>,
+    resources: &Resources,
+) {
+    {
+        let mut names = page_resources.fonts();
+        for (name, reference) in &resources.fonts {
+            names.pair(Name(name.as_bytes()), *reference);
+        }
+    }
+    if !resources.shadings.is_empty() {
+        let mut names = page_resources.shadings();
+        for (name, reference) in &resources.shadings {
+            names.pair(Name(name.as_bytes()), *reference);
+        }
+    }
+    if !resources.states.is_empty() {
+        let mut names = page_resources.ext_g_states();
+        for (name, reference) in &resources.states {
+            names.pair(Name(name.as_bytes()), *reference);
+        }
+    }
+    if !resources.patterns.is_empty() {
+        let mut names = page_resources.patterns();
+        for (name, reference) in &resources.patterns {
+            names.pair(Name(name.as_bytes()), *reference);
+        }
+    }
+    if !resources.xobjects.is_empty() {
+        let mut names = page_resources.x_objects();
+        for (name, reference) in &resources.xobjects {
+            names.pair(Name(name.as_bytes()), *reference);
+        }
+    }
 }

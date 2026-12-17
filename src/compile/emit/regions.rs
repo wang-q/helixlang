@@ -71,6 +71,7 @@ impl Compiler<'_> {
         };
         let line = stmt.line();
         let mut keys = self.keys(keys.clone());
+        let merge = word == "paths" && keys.flag("merge", &mut self.diags);
         let name = keys.take("name").and_then(|k| match k.value {
             Some(Value::Ident(name)) => Some(name),
             _ => {
@@ -144,6 +145,15 @@ impl Compiler<'_> {
                 });
             }
             return;
+        }
+        if merge {
+            match crate::geom::merge_path(&subpaths, false) {
+                Ok(path) => subpaths = vec![path],
+                Err(msg) => {
+                    self.diags.push(Diag { line, col: 1, msg });
+                    return;
+                }
+            }
         }
         if style.dashexpand && subpaths.len() > 1 {
             self.diags.push(Diag {

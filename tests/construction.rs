@@ -72,3 +72,17 @@ fn projected_symbols() {
     helixlang::pdf::to_pdf(&fig).unwrap();
     assert!(polygon(A, 2, 1., 0.).is_err());
 }
+#[test]
+fn language_paths() {
+    for code in [
+        "paths merge {line (0,0) (10,0); line (10,0) (10,10);}",
+        "spline (0,0) (10,20) (30,0) hobby;",
+        "spline (0,0) (10,20) (30,0) via=arc;",
+        "spline (0,0) (10,20) (30,0) via=bezier;",
+        "spline (0,0) (10,20) (30,0) via=circle;",
+    ] {
+        let f = helixlang::compile(code).unwrap();
+        assert!(matches!(&f.items[0],Item::Path{subpaths,..} if subpaths.len()==1));
+    }
+    assert!(helixlang::compile("spline (0,0) (10,20) via=arc;").is_err());
+}

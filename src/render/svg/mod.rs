@@ -128,7 +128,9 @@ pub fn to_svg_with_source_map(
 fn source_map_matches(items: &[Item], origins: &[crate::SourceOrigin]) -> bool {
     items.len() == origins.len()
         && items.iter().zip(origins).all(|(item, origin)| match item {
-            Item::Clip { items, .. } => source_map_matches(items, &origin.children),
+            Item::Opacity { items, .. } | Item::Clip { items, .. } => {
+                source_map_matches(items, &origin.children)
+            }
             _ => origin.children.is_empty(),
         })
 }
@@ -335,23 +337,29 @@ fn write_ink(
         // into `<clipPath>` as the ordinary element it is: SVG reads the raw
         // geometry of a clip's children and ignores their ink, so the same
         // writer serves both and a region cannot drift from the shape it names.
-        Item::Clip { region, items } => {
-            let n = defs.matches("<clipPath").count() + 1;
-            let mut held = String::new();
-            // A clip reads its child's geometry and ignores its ink, so the
-            // region goes out unadorned: a mask has no place inside a
-            // `<clipPath>`.
-            write_ink(
-                &mut held,
-                region,
-                None,
-                font,
-                &mut String::new(),
-                true,
-                mode,
-            )?;
-            defs.push_str(&format!("<clipPath id=\"clip{n}\">\n{held}</clipPath>\n"));
-            out.push_str(&format!("<g clip-path=\"url(#clip{n})\">\n"));
+        Item::Opacity { items, .. } | Item::Clip { items, .. } => {
+            if let Item::Opacity { opacity, .. } = item {
+                out.push_str(&format!("<g opacity=\"{opacity}\">\n"));
+            } else if let Item::Clip { region, .. } = item {
+                let n = defs.matches("<clipPath").count() + 1;
+                let mut held = String::new();
+                // A clip reads its child's geometry and ignores its ink, so the
+                // region goes out unadorned: a mask has no place inside a
+                // `<clipPath>`.
+                write_ink(
+                    &mut held,
+                    region,
+                    None,
+                    font,
+                    &mut String::new(),
+                    true,
+                    mode,
+                )?;
+                defs.push_str(&format!(
+                    "<clipPath id=\"clip{n}\">\n{held}</clipPath>\n"
+                ));
+                out.push_str(&format!("<g clip-path=\"url(#clip{n})\">\n"));
+            }
             for (index, inner) in items.iter().enumerate() {
                 match children.and_then(|list| list.get(index)) {
                     Some(origin) => {

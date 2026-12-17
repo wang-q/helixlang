@@ -204,15 +204,18 @@ impl Compiler<'_> {
         let marks = self.read_marks(&mut keys);
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
         let borders = ["startborder", "endborder"].map(|n| keys.take(n));
+        let method = keys.take("via").or_else(|| keys.take("hobby"));
+        let circle = matches!(method.as_ref().and_then(|k|k.value.as_ref()),Some(crate::ast::Value::Ident(m)) if m=="circle");
         self.report_leftovers(&keys);
-        let item = match self.spline_item(pts, &points, *closed, style, borders) {
+        let item = match self.spline_item(pts, &points, *closed, style, borders, method)
+        {
             Ok(item) => item,
             Err(diag) => {
                 self.diags.push(diag);
                 return;
             }
         };
-        if *closed {
+        if *closed || circle {
             self.no_ends(&style, line, "A closed `spline`");
         }
         self.carry = carry_of(&item);

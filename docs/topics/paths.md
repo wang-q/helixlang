@@ -2084,3 +2084,27 @@ boolean difference a b fill=accent stroke=none;
   的铺法（`color wheel`、bilinear 那一族）与内外两层色的键（`inner color=` 一类）没有。
 - **`let` 操作**：手册的 `let \p1=(a) in` 是路径里的临时寄存器，只在那一句里有效；这里的
   `let` 是一条语句（§2.9.1），管到它所在的块结束。
+
+## 透明组中的过点曲线
+
+两个圆先画在同一组里，交叠处与两侧一样淡。上方圆弧经过中间点，下方的 Hobby 曲线经过四个点。
+
+```hxs
+group opacity=0.5 {
+  circle (50,50) r=32 fill=accent stroke=none;
+  circle (90,50) r=32 fill=accent stroke=none;
+}
+spline (10,60) (70,95) (130,60) via=arc stroke=text;
+spline (10,15) (50,30) (90,5) (130,15) hobby stroke=warm;
+```
+
+<!-- fig isolated-curves -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="9.5 -95.5 121 93.21" width="121" height="93.20524">
+<g opacity="0.5">
+<circle cx="50" cy="-50" r="32" fill="#73d9ff"/>
+<circle cx="90" cy="-50" r="32" fill="#73d9ff"/>
+</g>
+<path d="M 10 -60 C 22.23 -81.63, 45.15 -95, 70 -95 C 94.85 -95, 117.77 -81.63, 130 -60" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 10 -15 C 18.36 -28.53, 34.81 -34.7, 50 -30 C 65.25 -25.28, 75.03 -10.44, 90 -5 C 104.13 0.13, 119.95 -3.83, 130 -15" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->

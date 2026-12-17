@@ -20,6 +20,9 @@ pub(super) fn pdf_values_are_finite(item: &Item) -> bool {
             | MathPart::Rect { color, .. }
             | MathPart::Path { color, .. } => rgba_is_finite(*color),
         }),
+        Item::Opacity { items, opacity, .. } => {
+            (0.0..=1.0).contains(opacity) && items.iter().all(pdf_values_are_finite)
+        }
         Item::Clip { region, items } => {
             pdf_values_are_finite(region) && items.iter().all(pdf_values_are_finite)
         }

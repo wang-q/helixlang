@@ -6,6 +6,12 @@ use crate::font::{Cut, Face};
 /// One drawing instruction.
 #[derive(Clone, Debug)]
 pub enum Item {
+    /// Isolated transparency group. Excluded child indices affect only measurement.
+    Opacity {
+        opacity: f32,
+        items: Vec<Item>,
+        excluded: Vec<usize>,
+    },
     /// Open or closed polyline.
     Line {
         /// Vertices in order.
@@ -285,6 +291,10 @@ impl Item {
                     && parts.iter().all(MathPart::geometry_is_finite)
             }
             Item::Point { pos, .. } => pos.is_finite(),
+            Item::Opacity { opacity, items, .. } => {
+                (0.0..=1.0).contains(opacity)
+                    && items.iter().all(Item::geometry_is_finite)
+            }
             Item::Clip { region, items } => {
                 region.geometry_is_finite() && items.iter().all(Item::geometry_is_finite)
             }

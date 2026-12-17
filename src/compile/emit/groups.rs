@@ -23,6 +23,15 @@ impl Compiler<'_> {
         let rotate = keys.num("rotate", &mut self.diags);
         let sloped = keys.flag("sloped", &mut self.diags);
         let keep = keys.flag("upsidedown", &mut self.diags);
+        let opacity = keys.num("opacity", &mut self.diags);
+        if opacity.is_some_and(|o| !(0.0..=1.0).contains(&o)) {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "Group opacity must be in [0, 1]".into(),
+            });
+            return;
+        }
         let floating = keys.flag("floating", &mut self.diags);
         let above = keys.num("above", &mut self.diags);
         let below = keys.num("below", &mut self.diags);
@@ -192,6 +201,30 @@ impl Compiler<'_> {
         }
         if let Some(name) = name {
             self.name_group(&name, start, line, font);
+        }
+        if let Some(opacity) = opacity {
+            let items = self.items.split_off(start);
+            let excluded = self
+                .floating
+                .split_off(&start)
+                .into_iter()
+                .map(|i| i - start)
+                .collect();
+            let mut origin = self.active_source.clone();
+            if let Some(sources) = self.item_sources.as_mut() {
+                origin.as_mut().expect("tracked group").children =
+                    sources.split_off(start);
+            }
+            self.push_item_with_source(
+                crate::Item::Opacity {
+                    opacity,
+                    items,
+                    excluded,
+                },
+                origin,
+            );
+            self.ink = None;
+            self.ink_upto = 0;
         }
         if floating {
             self.floating.extend(start..self.items.len());

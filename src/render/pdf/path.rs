@@ -89,6 +89,7 @@ impl Ctx<'_> {
         let mut resources = Resources::default();
         {
             let mut inner = Ctx {
+                page: self.page,
                 content: &mut content,
                 pdf: &mut *self.pdf,
                 refs: &mut *self.refs,

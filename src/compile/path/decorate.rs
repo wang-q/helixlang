@@ -190,6 +190,7 @@ pub(in crate::compile) fn shadow_copy(item: &Item) -> Option<Item> {
         Item::Text { .. }
         | Item::Math { .. }
         | Item::Point { .. }
+        | Item::Opacity { .. }
         | Item::Clip { .. } => {
             return None;
         }

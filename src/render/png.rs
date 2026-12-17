@@ -93,6 +93,28 @@ impl Canvas<'_> {
         let t = self.transform;
         for item in items {
             match item {
+                Item::Opacity { items, opacity, .. } => {
+                    let mut buffer =
+                        sk::Pixmap::new(self.pixels.width(), self.pixels.height())
+                            .ok_or("Invalid group dimensions")?;
+                    Canvas {
+                        pixels: &mut buffer,
+                        transform: t,
+                        mask: None,
+                    }
+                    .draw(items, font)?;
+                    self.pixels.draw_pixmap(
+                        0,
+                        0,
+                        buffer.as_ref(),
+                        &sk::PixmapPaint {
+                            opacity: *opacity,
+                            ..Default::default()
+                        },
+                        Transform::identity(),
+                        self.mask,
+                    );
+                }
                 Item::Clip { region, items } => {
                     let p = path(region)?;
                     let r = rule(region.style().ok_or("PNG writer: invalid clip")?);

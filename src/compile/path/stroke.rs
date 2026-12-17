@@ -145,7 +145,16 @@ impl Compiler<'_> {
                 let points = self.silent_spline(pts, xf)?;
                 let borders =
                     ["startborder", "endborder"].map(|n| self.key_in(keys, n, 0));
-                self.spline_item(pts, &points, *closed, style, borders).ok()
+                self.spline_item(
+                    pts,
+                    &points,
+                    *closed,
+                    style,
+                    borders,
+                    self.key_in(keys, "via", 0)
+                        .or_else(|| self.key_in(keys, "hobby", 0)),
+                )
+                .ok()
             }
             Stmt::Bend {
                 from,

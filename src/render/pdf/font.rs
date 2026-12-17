@@ -72,6 +72,11 @@ impl Fonts {
                     }
                 }
             }
+            Item::Opacity { items, .. } => {
+                for i in items {
+                    self.collect(i)?;
+                }
+            }
             Item::Clip { region, items } => {
                 self.collect(region)?;
                 for item in items {
