@@ -2,7 +2,41 @@
 
 ## Unreleased - ReleaseDate
 
-### Improvements
+### Output formats
+- Write PNG directly from the default `hxs` executable with
+  `hxs figure.hxs -o figure.png --scale 2`. Batch exports accept `--png`.
+  Rust callers can combine RGBA grids, point batches and vector items with
+  `png::render`. Enable the `png` feature when disabling default features.
+- Preview a figure with `--terminal` or `--ascii`. Set `--cols` and `--rows`
+  to fixed dimensions or fractions of the terminal size. Unicode previews
+  use Braille dots, connected box lines and display-width-aware labels.
+- Embed positioned raster layers in print SVG and PDF while keeping vector
+  labels and axes. Print SVG can embed subset fonts. PDF compresses image
+  data and alpha masks separately.
+- Write ordered PDF pages with `pdf::to_pdf_pages` or use `pdf::to_pdf_document`
+  for per-page images and descriptions. Pages share font subsets.
+
+### Charts and trees
+- Draw grouped bars, stack positive and negative values on opposite sides
+  of zero, and rotate crowded category labels. Histograms preserve the
+  widths of explicit bin intervals.
+- Pass borrowed point and line series to `chart::Chart`. Use `figure()` for
+  SVG, PDF and PNG or `terminal()` for a character grid. Both paths share
+  numeric scales, tick candidates, series order and legend labels.
+- Stream point densities into a fixed terminal grid or display precomputed
+  bins. Terminal charts also support grouped boxes with outliers, signed
+  bars, fitted curves and axis titles.
+- Draw trees from borrowed node IDs, child lists, labels and branch lengths
+  with `tree::draw_indexed`. Deep Newick trees use iterative parsing,
+  traversal, layout and cleanup.
+
+### Drawing and layout
+- Compose groups with isolated opacity and control their drawing order.
+  Project paths and named anchors onto coordinate planes, interpolate
+  samples, merge paths and draw regular symbols.
+- Measure borrowed items with `bounds_of` before composing labels and panels.
+  See `examples/grouped.rs` and `examples/hybrid.rs` for direct Rust drawing.
+
 - Break chart lines and error bands at gaps in sampled data with `gap=`.
 - Preserve the default center stroke of error bands and report overflowing error endpoints by row.
 - Plot positive data on logarithmic axes and use a filled line series for error bands.
@@ -55,11 +89,15 @@
   accept TSV data through the WebAssembly compiler.
 
 ### Distribution
+- Generate gallery data from the topic examples during Pages packaging.
+  CI checks feature combinations, rendered output and packaged executables.
 - Releases now include `hxswasm.wasm` and a standalone `helixlang-skill.zip`.
   Source checkouts can build both and the Pages site with
   `python tools/package_wasm.py` after installing the `wasm32-unknown-unknown` target.
 
 ### Breaking changes
+- Add an `Item::Opacity` arm to exhaustive IR matches. Handle the group's
+  contents together so overlapping items receive opacity once.
 - `SourceOrigin` now stores the origins of items inside a clip in
   `children: Vec<SourceOrigin>` and no longer implements `Copy`. Replace
   `SourceOrigin { line, each_copy }` with `SourceOrigin::leaf(line, each_copy)`
@@ -68,6 +106,10 @@
   when an owned value is required.
 
 ### Fixes
+- Preserve dotted input names in batch exports.
+- Correct anchor-dependent group placement, local coordinate precision
+  and drawing order at zero depth.
+- Use regular-weight bundled glyphs for regular text in PNG and outlined SVG.
 - Keep the WebAssembly lockfile in sync when bumping the crate version.
 - Store positions in kb and depths in fold coverage in the coverage example.
   Label the peak with its depth (235.0) instead of its pixel coordinate (248).
