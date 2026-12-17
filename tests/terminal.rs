@@ -122,3 +122,28 @@ fn tva_sample_bins() {
         helixlang::terminal::density(points, [0.5, 6.5], [0.5, 6.5], &opts).unwrap();
     assert_eq!(plot, "   █  \n     █\n █    \n    █ \n  █   \n█     \n");
 }
+
+#[test]
+fn density_axes() {
+    use helixlang::terminal::density_chart;
+    let mut opt = Options {
+        cols: 40,
+        rows: 10,
+        ..Default::default()
+    };
+    let pts = [1., 4., 2., 6., 3., 5.]
+        .into_iter()
+        .enumerate()
+        .map(|(i, y)| ((i + 1) as f64, y));
+    let s = density_chart(pts, [1., 6.], [1., 6.], &opt).unwrap();
+    println!("{s}");
+    assert_eq!(s.lines().count(), 10);
+    assert!(s.lines().all(|l| l.chars().count() == 40));
+    assert!(s.contains("Max:1"));
+    assert_eq!(s.matches('█').count(), 7);
+    opt.ascii = true;
+    let empty = density_chart([], [-1., 1.], [-0.5, 0.5], &opt).unwrap();
+    assert!(empty.is_ascii() && empty.contains("Max:0") && empty.contains("-0.5"));
+    opt.cols = 8;
+    assert!(density_chart([], [-1., 1.], [0., 1.], &opt).is_err());
+}

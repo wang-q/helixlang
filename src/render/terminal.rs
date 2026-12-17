@@ -282,6 +282,15 @@ pub fn density(
     y: [f64; 2],
     opt: &Options,
 ) -> Result<String, String> {
+    Ok(density_grid(points, x, y, opt)?.0)
+}
+
+fn density_grid(
+    points: impl IntoIterator<Item = (f64, f64)>,
+    x: [f64; 2],
+    y: [f64; 2],
+    opt: &Options,
+) -> Result<(String, u64), String> {
     let (cols, rows) = dimensions(opt)?;
     for [lo, hi] in [x, y] {
         if hi <= lo || !(hi - lo).is_finite() {
@@ -292,7 +301,7 @@ pub fn density(
         (((v - lo) / (hi - lo) * n as f64) as usize).min(n - 1)
     };
     let mut counts = vec![0u64; rows * cols];
-    let mut peak = 1;
+    let mut peak = 0;
     for (a, b) in points {
         if !a.is_finite() || !b.is_finite() {
             return Err("Non-finite density point".into());
@@ -314,7 +323,7 @@ pub fn density(
     for row in counts.chunks_exact(cols) {
         let mut active = 0;
         for &count in row {
-            let ratio = count as f64 / peak as f64;
+            let ratio = count as f64 / peak.max(1) as f64;
             let level =
                 [0.05, 0.2, 0.4, 0.6, 0.8].partition_point(|&limit| ratio >= limit);
             if opt.color && level > 0 && active != level {
@@ -328,5 +337,125 @@ pub fn density(
         }
         out.push('\n');
     }
+    Ok((out, peak))
+}
+
+// Retain the requested endpoints. Choose internal breaks from tva's
+// 1/2/5 sequence without expanding the viewport.
+fn ticks([lo, hi]: [f64; 2], n: usize) -> Vec<(usize, String)> {
+    let span = hi - lo;
+    let format = |v: f64| {
+        let plain = v.to_string();
+        let exp = format!("{v:e}");
+        if plain.len() > 8 && exp.len() < plain.len() {
+            exp
+        } else {
+            plain
+        }
+    };
+    let mut result = vec![(0, format(lo))];
+    let raw = span / 4.;
+    let unit = 10f64.powf(raw.log10().floor());
+    let step = [1., 2., 5., 10.]
+        .into_iter()
+        .map(|k| k * unit)
+        .find(|&v| v >= raw && v > 0.);
+    if let Some(step) = step {
+        for i in 0..5 {
+            let v = ((lo / step).ceil() + f64::from(i)) * step;
+            if v > lo && v < hi {
+                let pos = (((v - lo) / span) * n as f64) as usize;
+                if pos > result.last().unwrap().0 && pos < n - 1 {
+                    let label = format(v);
+                    if label.len() <= 10 {
+                        result.push((pos, label));
+                    }
+                }
+            }
+        }
+    }
+    result.push((n - 1, format(hi)));
+    result
+}
+
+/// Draw a streaming density plot with numeric axes and a peak-count legend.
+/// Dimensions include the legend and axes. The viewport is never expanded.
+pub fn density_chart(
+    points: impl IntoIterator<Item = (f64, f64)>,
+    x: [f64; 2],
+    y: [f64; 2],
+    opt: &Options,
+) -> Result<String, String> {
+    let (cols, rows) = dimensions(opt)?;
+    let small = "Terminal too small for density axes or legend";
+    if rows < 5 || cols < 11 {
+        return Err(small.into());
+    }
+    let height = rows - 3;
+    let yt = ticks(y, height);
+    let margin = yt.iter().map(|(_, s)| s.len()).max().unwrap() + 1;
+    if cols < margin + 3 {
+        return Err(small.into());
+    }
+    let width = cols - margin;
+    let xt = ticks(x, width);
+    let mut labels = vec![' '; width];
+    let mut rule = vec![if opt.ascii { '-' } else { '─' }; width];
+    let right = xt.last().unwrap().1.len();
+    if xt[0].1.len() + right + 1 > width {
+        return Err(small.into());
+    }
+    let mut free = 0;
+    for (pos, s) in xt {
+        let last = pos == width - 1;
+        let start = if last {
+            width - right
+        } else {
+            pos.saturating_sub(s.len() / 2)
+        };
+        if !last && (start < free || start + s.len() >= width - right) {
+            continue;
+        }
+        for (i, c) in s.chars().enumerate() {
+            labels[start + i] = c;
+        }
+        rule[pos] = if opt.ascii { '+' } else { '┬' };
+        free = start + s.len() + 1;
+    }
+    let grid = Options {
+        cols: width as u16,
+        rows: height as u16,
+        ..*opt
+    };
+    let (body, peak) = density_grid(points, x, y, &grid)?;
+    let scale = if opt.ascii { ".:+*#" } else { "·░▒▓█" };
+    let legend = format!("{scale} Max:{peak}");
+    if legend.chars().count() > cols {
+        return Err(small.into());
+    }
+    let mut out = format!("{legend:>cols$}\n");
+    let left = margin - 1;
+    for (i, line) in body.lines().enumerate() {
+        let label = yt
+            .iter()
+            .find(|(pos, _)| *pos == height - 1 - i)
+            .map_or("", |(_, s)| s.as_str());
+        let mark = match (opt.ascii, label.is_empty()) {
+            (true, true) => '|',
+            (true, false) => '+',
+            (false, true) => '│',
+            (false, false) => '┤',
+        };
+        writeln!(out, "{label:>left$}{mark}{line}").unwrap();
+    }
+    let corner = if opt.ascii { '+' } else { '└' };
+    writeln!(
+        out,
+        "{:left$}{corner}{}",
+        "",
+        rule.iter().collect::<String>()
+    )
+    .unwrap();
+    writeln!(out, "{:margin$}{}", "", labels.iter().collect::<String>()).unwrap();
     Ok(out)
 }

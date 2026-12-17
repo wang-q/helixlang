@@ -22,6 +22,8 @@ Rust 入口 `terminal::density(points, [xmin, xmax], [ymin, ymax], &options)` �
 
 此入口不构造 Figure。80 列、24 行的计数数组占 15360 字节，另需字符串和调用方输入的空间。运行 `cargo test --test terminal density_throughput -- --ignored --nocapture` 可测量生成点、分箱和生成字符串的总耗时。
 
+若要显示坐标轴，改用 `terminal::density_chart(points, x, y, &options)`。上方一行显示字符等级和最密格的计数，下方两行显示横轴和刻度。左侧按纵轴标签宽度留位。剩余区域每格一个分箱，因此相同画布下的分箱数可能少于 `density`。刻度间距按 1、2、5 的十进制倍数选取，保留输入范围两端，跳过放不下的中间标签。画布无法容纳两端标签或图例时返回错误。
+
 ## 从 tva 的三种图出发
 
 在 tva 0.3.3 中，命令入口位于 `src/cmd_tva/plot/`。命令用 crossterm 获取窗口尺寸，绘图代码在 `src/libs/plot/` 中。三个入口都通过 Ratatui 的 TestBackend 在内存中绘制一帧。
