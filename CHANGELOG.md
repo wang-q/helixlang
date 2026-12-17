@@ -3,6 +3,8 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Export SVG and HTML text as reusable glyph paths with `--svg-outline` or
+  `svg::SvgOptions`. Missing glyphs produce an error in this mode.
 - Intersect cubic Bézier paths with straight segments or other cubics using
   `meet`. Exact quarter turns preserve tangencies in rotated groups.
 - Plot sampled columns with linear axes, ticks, grid lines, scatter marks,

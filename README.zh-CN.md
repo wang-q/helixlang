@@ -114,6 +114,7 @@ $ cargo install --path .      # `hxs` 命令
 $ hxs figures/tree.hxs                 # 写出 figures/tree.svg
 $ hxs figures/coverage.hxs --data figures/coverage.tsv   # 点来自一张表
 $ hxs figures/tree.hxs -o out/tree.html -H
+$ hxs figures/tree.hxs --svg-outline # SVG 或 -H 的文字转路径，缺字时报错
 $ hxs figures/tree.hxs --font face.ttf # 用另一种字体量字宽
 $ hxs --help
 ```
@@ -297,9 +298,11 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 内置字体是 `assets/fonts/NotoSansSC-ascii.ttf`，Noto Sans SC 的 95 个可打印 ASCII 字形子集（SIL OFL 1.1，见 `assets/fonts/OFL-Noto.txt`）。字体里没有的字按 1 em 估（ASCII 按 0.55 em），CJK 汉字本来就是这个宽度。
 
 <details>
-<summary>粗体、斜体与八份子集</summary>
+<summary>粗体、斜体与十二份子集</summary>
 
-一共八份子集，两个字族各四种字面；`tools/make_font_subset.py` 负责重切。粗体是同一字族的 700 字重。斜体是另一个字族，`Arimo-ascii-italic.ttf` 与 `Tinos-ascii-italic.ttf`，因为两个 CJK 字族都没有斜体，交给渲染器去合成，各家结果不同：浏览器把字倾斜，resvg 保持正体。Arimo 与 Tinos 跟 Arial Italic、Times New Roman Italic 逐字同宽，所以用这两份量出的斜体段，在装有那两种字体的地方画出来也是这个宽度；斜体段里的中文留在正体字族。许可证：`OFL-Arimo.txt`、`OFL-Tinos.txt`。
+一共十二份子集，三个字族各四种字面；`tools/make_font_subset.py` 负责重切。粗体是同一字族的 700 字重。斜体是另一个字族，`Arimo-ascii-italic.ttf` 与 `Tinos-ascii-italic.ttf`，因为两个 CJK 字族都没有斜体，交给渲染器去合成，各家结果不同：浏览器把字倾斜，resvg 保持正体。Arimo 与 Tinos 跟 Arial Italic、Times New Roman Italic 逐字同宽，所以用这两份量出的斜体段，在装有那两种字体的地方画出来也是这个宽度；斜体段里的中文留在正体字族。许可证：`OFL-Arimo.txt`、`OFL-Tinos.txt`。
+
+默认 SVG 保留可选中的文字。`--svg-outline` 把文字转为路径，查看时无需安装字体，文字也无法再搜索或选中。等宽字用 Liberation Mono 2.1.5 的 ASCII 子集 Hxs Mono（`OFL-Liberation.txt`），与 PDF 的 Courier 同为每字 0.6 em，字形有别。
 
 </details>
 

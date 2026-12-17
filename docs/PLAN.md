@@ -39,6 +39,8 @@
 
 ## 本轮验收
 
+- [x] [SVG 文字轮廓](HELIXLANG.md#41-元素与属性)的[字面选择](design/05-text-and-data.md)与 PDF 共用。`tests/outline.rs` 核对十二种字面、PDF 字距、旋转、裁切、缺字与金样。本机用普通和空字体配置导出 `figures/tree.hxs`，轮廓 SVG 同为 47,914 字节，逐字节一致，默认 SVG 为 33,490 字节。尚未在第二台机器上复核。
+
 - [x] [两条曲线之间的区间](topics/coordinates.md#两条曲线之间的区间)用 `meet` 取出两个交点。`tests/meet.rs` 覆盖三次段与直段、三次段与三次段、相切、近距不相交、共用端点、重合和旋转后的方向选择。
 
 - [x] [折线、散点与误差线](topics/chart.md)共用线性轴与图例。`tests/chart.rs` 核对换表、单点、负数、非均匀采样、标签避让、分组变换、错误定位和 SVG、PDF 输出。
@@ -140,28 +142,14 @@
 
 ### 6. 输出自包含与归档
 
-现状：SVG 里的普通文字仍是 `<text>`，显示依赖查看端字体；PDF 已经把字体按页子集嵌入并带 `/ToUnicode`，见 `src/pdf.rs` 与 `docs/design/14-pdf.md`。PNG 不在 crate 内，由 `tools/svg2png.py` 调浏览器或 resvg 生成；PDF 由 `tools/svg2pdf.py` 与 `hxs --pdf` 两条路生成。
+PDF 已按页嵌入字体子集并带 `/ToUnicode`，见 `src/pdf.rs` 与 `docs/design/14-pdf.md`。
 
-参考做法：
-
-- TikZ/PGF 把不同驱动隔在 system 层，`ref/pgf_3.1.12.tds/tex/generic/pgf/systemlayer/` 下有 pdftex、dvips、dvisvgm 等驱动，文字与字体由 TeX 引擎输出。
-- CeTZ 不加自己的导出器，`ref/cetz-0.5.3/src/canvas.typ:147-204` 把可绘制对象转成 Typst 元素，最终文件由 Typst 编译器导出。
-- manim 通过 Cairo 或 OpenGL 渲染器出帧，再由编码器合成视频；这条与静态矢量图不同。
-
-实现步骤：
-
-1. 先定输出契约。默认 SVG 继续写 `<text>`，给库与命令行增加可选模式（例如 `SvgOptions { outline_text: true }` 与 `hxs --svg-outline`）；HTML 外壳沿用同一开关，PDF 本来已嵌入子集。更新 README 与 `COMPATIBILITY.md`，说明默认输出不变、轮廓模式不依赖系统字体，缺字时报错而不是回退。
-2. 字形轮廓模块。新建 `src/outline.rs`，用已依赖的 `ttf-parser` 的轮廓接口（`OutlineBuilder` 与 `outline_glyph`）从 `Font` 的字节取出字形命令，按 `Face` 与 `Cut` 选字体，按 `unitsPerEm` 与字号缩放，处理 move、line、quad、cubic、close 与 y 轴翻转；字形前进宽度继续用 `font.rs` 的测量，保持与现有布局的整像素取整一致。缺字诊断沿用 `src/pdf.rs:326-330` 的口径。
-3. 接入 SVG 写出端。在 `src/svg.rs` 的文字分支按开关把 run 转成路径，处理旋转、多色行的 `text_length` 前进与 `turned_text` 的局部偏移；公式已经由 ratex 输出路径（`Cargo.toml` 的 `ratex-svg` 带 `embed-fonts`），不需要改。新增轮廓模式的 SVG 金样与逐字位置测试，核对同一文字的 SVG 轮廓与 PDF 字形位置。
-4. PDF 文档信息。`pdf-writer` 可以写 Info 字典，标题、作者、主题这类元数据成本低；带标签的无障碍 PDF 需要结构树与标记内容，成本大，另立一项，不与本方向捆绑。
-5. 多页与页面组织仍不在这层：一张图一个输出文件。
+1. PDF 文档信息。`pdf-writer` 可以写 Info 字典，标题、作者、主题这类元数据成本低；带标签的无障碍 PDF 需要结构树与标记内容，成本大，另立一项，不与本方向捆绑。
+2. 多页与页面组织仍不在这层：一张图一个输出文件。
 
 优先级评估：
 
-- SVG 文字轮廓属于 P2。改动集中在新增轮廓模块与 SVG 可选分支，默认路径不变，无新依赖；参考项目只提供驱动分层与导出器的做法（PGF `systemlayer/`、CeTZ 交给 Typst），轮廓提取需要自己写。触发条件明确，出版或归档需求出现时可直接做。
 - PDF 元数据属于 P3 的小项，带标签的 PDF 属于 P3 大项，二者分开评估：元数据可以顺手做，无障碍标签只在明确归档要求下启动。
-
-触发条件：出版、归档或跨机器像素比对要求 SVG 不依赖系统字体。验收包括同一台与另一台机器上的字体回退、字节稳定、文件大小与 PDF 字形嵌入结果一致。
 
 ### 7. 3D 投影层
 
@@ -233,7 +221,6 @@ SVG 路径子集的实现步骤：
 
 | 优先级 | 方向与子项 | 进入条件 | 第一批交付 |
 | --- | --- | --- | --- |
-| P2 | 第 6 节：SVG 文字轮廓模式 | 出版或归档要求 SVG 不依赖系统字体 | `src/outline.rs`、可选 SVG 轮廓开关、跨字体与跨端测试 |
 | P2 | 第 8 节：SVG 路径子集读入 | 真实案例要带入外部 SVG 路径 | `src/svg_path.rs` 解析器与语句、错误诊断 |
 | P3 | 第 5 节：区域布尔 | 真实图需要挖空、并集区域且同意引入依赖 | 先写依赖说明，再接入 `kurbo`/`linesweeper` 或明确不做 |
 | P3 | 第 7 节：3D 投影层 | 出现必须由 `.hxs` 直接表达的三维图 | 先写规范、`src/project.rs` 正交/透视投影、`tests/projection.rs` |

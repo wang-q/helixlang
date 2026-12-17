@@ -435,7 +435,7 @@ pub fn x_height() -> f32 {
 /// therefore has its own advances, and is measured in the face it will be drawn
 /// in — see `BUILTIN_ITALIC` for why it is a different typeface and why that
 /// is the same answer a book gives.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
 pub enum Cut {
     /// Upright, regular weight: everything a figure said before this existed.
     #[default]
@@ -534,7 +534,7 @@ impl Cut {
 /// descent stay the upright face's: the spacing of a line belongs to the
 /// paragraph the run sits in, so a leaning word does not make its neighbours
 /// stand further apart.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
 pub enum Face {
     /// The UI face: prose, labels, names.
     #[default]
@@ -577,25 +577,25 @@ impl Face {
     /// Descent of that face, from its `hhea`: 265/1000.
     const MONO_DESCENT: f32 = 0.265;
 
+    // Mono uses a fixed grid. Its drawing depends on the output format.
+    pub(crate) fn file(self, font: &Font, cut: Cut) -> Option<&Font> {
+        match self {
+            Face::Ui => Some(cut.face(font)),
+            Face::Mono => None,
+            Face::Serif => Some(match (cut.bold(), cut.italic()) {
+                (false, false) => Font::builtin_serif(),
+                (true, false) => Font::builtin_serif_bold(),
+                (false, true) => Font::builtin_serif_italic(),
+                (true, true) => Font::builtin_serif_bold_italic(),
+            }),
+        }
+    }
+
     /// How wide `text` is at `size` in this cut, in logical pixels.
     pub fn width(self, font: &Font, cut: Cut, text: &str, size: f32) -> f32 {
-        match self {
-            Face::Ui => cut.face(font).width(text, size),
-            // A monospaced bold is the same grid at a heavier stroke, so the
-            // advance is the same number: the cut changes the drawing, never
-            // the layout.
-            Face::Mono => text.chars().count() as f32 * Self::MONO_ADVANCE * size,
-            // The serif has real advances, so it is measured from its file; the
-            // bold cut of it is a second file, not a heavier pen on the first.
-            Face::Serif => {
-                let face = match (cut.bold(), cut.italic()) {
-                    (false, false) => Font::builtin_serif(),
-                    (true, false) => Font::builtin_serif_bold(),
-                    (false, true) => Font::builtin_serif_italic(),
-                    (true, true) => Font::builtin_serif_bold_italic(),
-                };
-                face.width(text, size)
-            }
+        match self.file(font, cut) {
+            Some(file) => file.width(text, size),
+            None => text.chars().count() as f32 * Self::MONO_ADVANCE * size,
         }
     }
 

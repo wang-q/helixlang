@@ -42,15 +42,18 @@ struct Cli {
     #[arg(long, conflicts_with_all = ["html", "stdout"])]
     pdf: bool,
 
+    /// Convert SVG or HTML text to paths. Missing glyphs are errors.
+    #[arg(long, conflicts_with = "pdf")]
+    svg_outline: bool,
+
     /// Write the result to stdout. Only with a single input.
     #[arg(short, long, conflicts_with = "out")]
     stdout: bool,
 
     /// Measure text in this font file instead of the built-in ASCII face.
     ///
-    /// The picture goes out as `<text>`, so this changes the widths and the
-    /// bounds in SVG; writing a PDF also embeds this face, so a font with the
-    /// characters makes them selectable without the reader installing it.
+    /// Default SVG names the font for the browser. With --svg-outline the
+    /// writer draws its glyphs. Direct PDF embeds a subset for selectable text.
     #[arg(long, value_name = "PATH")]
     font: Option<PathBuf>,
 
@@ -135,12 +138,19 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
             .collect::<Vec<_>>()
             .join("\n")
     })?;
-    if cli.stdout {
-        let body = if cli.html {
-            svg::to_html(&figure, &input.display().to_string())
-        } else {
-            svg::to_svg(&figure)
+    let render = || {
+        let options = svg::SvgOptions {
+            outline_text: cli.svg_outline,
         };
+        if cli.html {
+            svg::to_html_with_options(&figure, &input.display().to_string(), options)
+        } else {
+            svg::to_svg_with_options(&figure, options)
+        }
+        .map_err(|e| format!("{}: {e}", input.display()))
+    };
+    if cli.stdout {
+        let body = render()?;
         print!("{body}");
         return Ok(String::new());
     }
@@ -148,6 +158,12 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
     let extension = path.extension().and_then(|e| e.to_str());
     let pdf_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
     let html_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("html"));
+    if cli.svg_outline && pdf_out {
+        return Err(format!(
+            "`--svg-outline` cannot write a `.pdf` file: {}",
+            path.display()
+        ));
+    }
     if cli.html && pdf_out {
         return Err(format!(
             "`-H` cannot write a `.pdf` file: {}",
@@ -182,11 +198,7 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
         fs::write(&path, bytes)
             .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
     } else {
-        let body = if cli.html {
-            svg::to_html(&figure, &input.display().to_string())
-        } else {
-            svg::to_svg(&figure)
-        };
+        let body = render()?;
         fs::write(&path, body)
             .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
     }

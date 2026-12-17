@@ -140,7 +140,7 @@
    "file": "templates/12-text.hxs",
    "covers": "text",
    "source": "docs/topics/nodes.md",
-   "line": 1148,
+   "line": 1150,
    "lock": "golden",
    "statements": [
     "rect",
@@ -294,7 +294,7 @@
    "file": "templates/24-math.hxs",
    "covers": "math",
    "source": "docs/topics/nodes.md",
-   "line": 1344,
+   "line": 1346,
    "lock": "golden",
    "statements": [
     "rect",
@@ -305,7 +305,7 @@
    "file": "templates/25-row.hxs",
    "covers": "row",
    "source": "docs/topics/nodes.md",
-   "line": 1362,
+   "line": 1364,
    "lock": "golden",
    "statements": [
     "rect",

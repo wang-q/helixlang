@@ -553,3 +553,35 @@ fn parent_components_follow_the_symlink_target_before_ascending() {
     assert!(dir.join("fig.svg").exists());
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn svg_outline_applies_to_html_and_stdout_but_never_pdf() {
+    let dir = scratch("svg-outline");
+    fs::write(dir.join("a.hxs"), r#"text (0,0) "test";"#).unwrap();
+    for args in [
+        vec!["a.hxs", "--svg-outline", "--stdout"],
+        vec!["a.hxs", "--svg-outline", "--stdout", "-H"],
+    ] {
+        let out = run(&dir, &args);
+        assert!(out.status.success(), "{:?}", out.stderr);
+        let s = String::from_utf8(out.stdout).unwrap();
+        assert!(s.contains("<use ") && !s.contains("<text"));
+        assert_eq!(s.contains("<!doctype html>"), args.contains(&"-H"));
+    }
+    for args in [
+        vec!["a.hxs", "--svg-outline", "--pdf"],
+        vec!["a.hxs", "--svg-outline", "-o", "a.pdf"],
+    ] {
+        assert!(!run(&dir, &args).status.success());
+        assert!(!dir.join("a.pdf").exists());
+    }
+    assert!(run(&dir, &["a.hxs", "--svg-outline"]).status.success());
+    let saved = fs::read_to_string(dir.join("a.svg")).unwrap();
+    assert!(saved.contains("<use "));
+    fs::write(dir.join("a.hxs"), r#"text (0,0) "树";"#).unwrap();
+    let missing = run(&dir, &["a.hxs", "--svg-outline"]);
+    assert!(!missing.status.success());
+    assert!(String::from_utf8_lossy(&missing.stderr).contains("U+6811"));
+    assert_eq!(fs::read_to_string(dir.join("a.svg")).unwrap(), saved);
+    let _ = fs::remove_dir_all(dir);
+}

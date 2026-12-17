@@ -1,7 +1,7 @@
 //! SVG writer. One consumer of the IR; a renderer is another.
 //!
 //! This is a *preview* channel: a figure written here is meant to be opened in a
-//! browser or diffed in a test, not read back. Text goes out as `<text>` with a
+//! browser or diffed in a test, not read back. By default text goes out as `<text>` with a
 //! system font stack, which the future SVG reader will not accept — that reader
 //! only needs the path geometry of things we generate.
 
@@ -40,12 +40,24 @@ const SERIF_STACK_ITALIC: &str = "Times New Roman, Tinos, Liberation Serif, \
                                   Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, \
                                   serif";
 
+/// Options shared by standalone SVG and inline HTML output.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SvgOptions {
+    /// Replace text with paths and report missing glyphs.
+    pub outline_text: bool,
+}
+
+/// Writes an SVG, returning an error if a requested outline is unavailable.
+pub fn to_svg_with_options(fig: &Figure, options: SvgOptions) -> Result<String, String> {
+    write_svg(fig, None, options)
+}
+
 /// Writes a figure as an SVG document.
 ///
 /// Output width and height are each at least one logical pixel. The caller must
 /// supply valid IR; this writer does not return validation diagnostics.
 pub fn to_svg(fig: &Figure) -> String {
-    write_svg(fig, None)
+    write_svg(fig, None, SvgOptions::default()).expect("text output needs no outlines")
 }
 
 /// Writes an SVG with source-line attributes on each IR item.
@@ -63,7 +75,8 @@ pub fn to_svg_with_source_map(
     if !source_map_matches(&fig.items, origins) {
         return Err("source map must match the items inside each clip");
     }
-    Ok(write_svg(fig, Some(origins)))
+    Ok(write_svg(fig, Some(origins), SvgOptions::default())
+        .expect("text output needs no outlines"))
 }
 
 fn source_map_matches(items: &[Item], origins: &[crate::SourceOrigin]) -> bool {
@@ -82,13 +95,23 @@ fn write_origin_group(out: &mut String, origin: &crate::SourceOrigin) {
     out.push_str(">\n");
 }
 
-fn write_svg(fig: &Figure, origins: Option<&[crate::SourceOrigin]>) -> String {
+fn write_svg(
+    fig: &Figure,
+    origins: Option<&[crate::SourceOrigin]>,
+    options: SvgOptions,
+) -> Result<String, String> {
+    let mut outlines = options.outline_text.then(crate::outline::Outlines::default);
+    let xlink = if options.outline_text {
+        r#" xmlns:xlink="http://www.w3.org/1999/xlink""#
+    } else {
+        ""
+    };
     let b = fig.bounds;
     let (w, h) = ((b.max.x - b.min.x).max(1.0), (b.max.y - b.min.y).max(1.0));
     let mut out = String::new();
     let mut defs = String::new();
     out.push_str(&format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"{} {} {} {}\" width=\"{w}\" height=\"{h}\">\n",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\"{xlink} viewBox=\"{} {} {} {}\" width=\"{w}\" height=\"{h}\">\n",
         fmt(b.min.x),
         fmt(-b.max.y),
         fmt(w),
@@ -98,37 +121,57 @@ fn write_svg(fig: &Figure, origins: Option<&[crate::SourceOrigin]>) -> String {
         if let Some(origins) = origins {
             let origin = &origins[index];
             write_origin_group(&mut out, origin);
-            write_item(&mut out, item, Some(&origin.children), &fig.font, &mut defs);
+            write_item(
+                &mut out,
+                item,
+                Some(&origin.children),
+                &fig.font,
+                &mut defs,
+                &mut outlines,
+            )?;
             out.push_str("</g>\n");
         } else {
-            write_item(&mut out, item, None, &fig.font, &mut defs);
+            write_item(&mut out, item, None, &fig.font, &mut defs, &mut outlines)?;
         }
     }
     // Shadings are named where they are used and defined once, above the
     // drawing: a `<linearGradient>` is written as it is met, and a document
     // that defined none gets no `<defs>` at all, so every figure drawn before
     // shades existed keeps its bytes.
+    if let Some(cache) = outlines {
+        defs.push_str(&cache.defs);
+    }
     if !defs.is_empty() {
         let at = out.find(">\n").map(|i| i + 2).unwrap_or(0);
         out.insert_str(at, &format!("<defs>\n{defs}</defs>\n"));
     }
     out.push_str("</svg>\n");
-    out
+    Ok(out)
 }
 
 /// Writes a figure into a page whose background is the palette's `bg`, so the
 /// browser preview uses the figure's background colour.
 pub fn to_html(fig: &Figure, title: &str) -> String {
-    let svg = to_svg(fig);
+    to_html_with_options(fig, title, SvgOptions::default())
+        .expect("text output needs no outlines")
+}
+
+/// Writes an HTML page using the given SVG options.
+pub fn to_html_with_options(
+    fig: &Figure,
+    title: &str,
+    options: SvgOptions,
+) -> Result<String, String> {
+    let svg = to_svg_with_options(fig, options)?;
     let bg = crate::palette::get("bg")
         .unwrap_or(Rgba::rgb(0.0, 0.0, 0.0))
         .hex();
-    format!(
+    Ok(format!(
         "<!doctype html>\n<meta charset=\"utf-8\">\n<title>{}</title>\n\
          <style>\n  body {{ margin: 0; background: {bg}; display: grid; place-items: center; min-height: 100vh; }}\n  \
          svg {{ max-width: 96vw; max-height: 96vh; }}\n</style>\n{svg}",
         escape(title)
-    )
+    ))
 }
 
 /// Writes one item, behind a mask when its style asked for a fading.
@@ -144,22 +187,24 @@ fn write_item(
     children: Option<&[crate::SourceOrigin]>,
     font: &Font,
     defs: &mut String,
-) {
+    outlines: &mut Option<crate::outline::Outlines>,
+) -> Result<(), String> {
     let Some(fade) = item.style().and_then(|style| style.fading) else {
-        return write_ink(out, item, children, font, defs, false);
+        return write_ink(out, item, children, font, defs, false, outlines);
     };
     // A shot at the truth: an item with no ink of its own has no box to fit a
     // ramp over, and a mask over nothing is nothing.
     let Some(b) = crate::compile::item_bounds(item, font) else {
-        return write_ink(out, item, children, font, defs, false);
+        return write_ink(out, item, children, font, defs, false, outlines);
     };
     let mut body = String::new();
-    write_ink(&mut body, item, children, font, defs, false);
+    write_ink(&mut body, item, children, font, defs, false, outlines)?;
     let n = defs.matches("<mask ").count();
     let (mask, gradient) = masked(fade, b, &format!("mask{n}"), &format!("mask{n}g"));
     defs.push_str(&gradient);
     defs.push_str(&mask);
     out.push_str(&format!("<g mask=\"url(#mask{n})\">\n{body}</g>\n"));
+    Ok(())
 }
 
 fn write_ink(
@@ -169,7 +214,8 @@ fn write_ink(
     font: &Font,
     defs: &mut String,
     clipping: bool,
-) {
+    outlines: &mut Option<crate::outline::Outlines>,
+) -> Result<(), String> {
     let put_shape = |out: &mut String,
                      tag: &str,
                      geometry: &str,
@@ -198,24 +244,39 @@ fn write_ink(
             // A clip reads its child's geometry and ignores its ink, so the
             // region goes out unadorned: a mask has no place inside a
             // `<clipPath>`.
-            write_ink(&mut held, region, None, font, &mut String::new(), true);
+            write_ink(
+                &mut held,
+                region,
+                None,
+                font,
+                &mut String::new(),
+                true,
+                outlines,
+            )?;
             defs.push_str(&format!("<clipPath id=\"clip{n}\">\n{held}</clipPath>\n"));
             out.push_str(&format!("<g clip-path=\"url(#clip{n})\">\n"));
             for (index, inner) in items.iter().enumerate() {
                 match children.and_then(|list| list.get(index)) {
                     Some(origin) => {
                         write_origin_group(out, origin);
-                        write_item(out, inner, Some(&origin.children), font, defs);
+                        write_item(
+                            out,
+                            inner,
+                            Some(&origin.children),
+                            font,
+                            defs,
+                            outlines,
+                        )?;
                         out.push_str("</g>\n");
                     }
-                    None => write_item(out, inner, None, font, defs),
+                    None => write_item(out, inner, None, font, defs, outlines)?,
                 }
             }
             out.push_str("</g>\n");
         }
         Item::Line { pts, closed, style } => {
             if pts.len() < 2 {
-                return;
+                return Ok(());
             }
             let mut d = format!("M {} {}", fmt(pts[0].x), fmt(-pts[0].y));
             for p in &pts[1..] {
@@ -231,7 +292,7 @@ fn write_ink(
         }
         Item::Path { subpaths, style } => {
             if subpaths.iter().all(|sub| sub.segs.is_empty()) {
-                return;
+                return Ok(());
             }
             // One `M` per subpath: the pen lifts between them, and a `Z` closes
             // the subpath it ends rather than the whole `d`.
@@ -430,7 +491,7 @@ fn write_ink(
             // 宽要问字体才量得出来）。写一条看不见的元素没有意义——`size=0`
             // 因此是"这一句没有"，不是"这一句零号"。
             if *size <= 0.0 {
-                return;
+                return Ok(());
             }
             let stack = match (face, cut.italic()) {
                 (Face::Ui, false) => FONT_STACK,
@@ -468,6 +529,9 @@ fn write_ink(
                     fmt(-(pos.y + face.half(font) * size))
                 )
             };
+            if let Some(cache) = outlines {
+                return cache.write(out, item, font, &turn);
+            }
             // A run that another colour follows carries the width it was laid
             // out at. The layout added up advances from a font the viewer may
             // not have, and a viewer without it draws the next colour inside
@@ -541,13 +605,13 @@ fn write_ink(
             ..
         } => {
             if *size <= 0.0 {
-                return;
+                return Ok(());
             }
             // Compilation already checked this source. It can fail here only
             // after caller mutation or a later typesetting/serialization error;
             // this String-returning writer has no diagnostic channel.
             let Ok(frag) = math::fragment(latex, *size, *color, *style) else {
-                return;
+                return Ok(());
             };
             let x = match anchor {
                 Anchor::West => pos.x,
@@ -584,7 +648,7 @@ fn write_ink(
             // then the dot is not drawn rather than drawn in a colour nobody
             // asked for.
             let Some(ink) = style.fill.map(|p| p.at(1.0)).or(style.stroke) else {
-                return;
+                return Ok(());
             };
             out.push_str(&format!(
                 "<circle cx=\"{}\" cy=\"{}\" r=\"2\" fill=\"{}\"/>\n",
@@ -595,6 +659,7 @@ fn write_ink(
         }
         Item::Point { .. } => {}
     }
+    Ok(())
 }
 
 /// Arrow heads.
@@ -1058,7 +1123,7 @@ fn anchor_name(anchor: Anchor) -> &'static str {
 }
 
 /// The run's left and right edge, given the point `x` its anchor edge sits on.
-fn span(x: f32, w: f32, anchor: Anchor) -> (f32, f32) {
+pub(crate) fn span(x: f32, w: f32, anchor: Anchor) -> (f32, f32) {
     match anchor {
         Anchor::West => (x, x + w),
         Anchor::Center => (x - w * 0.5, x + w * 0.5),
@@ -1066,7 +1131,7 @@ fn span(x: f32, w: f32, anchor: Anchor) -> (f32, f32) {
     }
 }
 
-fn fmt(v: f32) -> String {
+pub(crate) fn fmt(v: f32) -> String {
     let s = format!("{v:.2}");
     s.trim_end_matches('0').trim_end_matches('.').to_string()
 }

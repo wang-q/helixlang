@@ -10,6 +10,8 @@
 
 `hxs` 的文档选项是命令行接口。帮助文字、诊断措辞和 SVG / PDF 的确切字节不是机器接口；脚本应依赖退出状态、明确文档化的选项和生成文件，而不要解析人类可读的诊断句子或依赖未承诺的 XML 排版。
 
+默认 SVG 与 HTML 保留 `<text>`，查看端可用系统字体补字。显式选择 `--svg-outline` 或 `SvgOptions { outline_text: true }` 后，普通文字转成路径，查看端无需安装字体。缺字或无法提取轮廓时写出失败。文字无法再按字符选中、复制或搜索。
+
 `skills/helixlang/maintain/wasm/` 是画廊和随包 skill 使用的内部适配器。C 函数、缓冲区协议及 JSON 字段没有独立版本或第三方兼容承诺；CI 从同一份源码构建 wasm，核对金样并自检解压后的 skill。外部调用方应使用 Rust 库或 `hxs` CLI。追踪入口 `hxs_compile_traced` 只供画廊调试使用。
 
 ## 1.0 起的版本规则

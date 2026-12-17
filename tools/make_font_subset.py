@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Rebuild the faces the crate measures text with: printable ASCII, eight cuts.
+"""Rebuild the bundled faces: printable ASCII, twelve cuts.
 
 A figure with no font of its own is measured in these faces, and the golden
 tests run without one. Printable ASCII is what `figures/*.hxs` print today;
 anything else falls back to one em (0.55 em for ASCII without a glyph), which
 is the width a CJK face gives it anyway.
 
-Two families, four cuts each:
+Three families, four cuts each:
 
 - **upright**: Noto Sans SC and Noto Serif SC. The regular cut is what a figure
   is measured in; the bold cut is the same variable font with the weight axis
@@ -20,7 +20,10 @@ Two families, four cuts each:
   is every Windows and macOS machine. Chinese characters in a leaning run stay
   in the upright CJK face.
 
-    python tools/make_font_subset.py            # all eight
+- **mono**: Liberation Mono 2.1.5, renamed Hxs Mono for the ASCII subsets.
+  Only SVG outlines use these files. Layout uses a fixed advance of 0.6 em.
+
+    python tools/make_font_subset.py            # all twelve
     python tools/make_font_subset.py --list
     python tools/make_font_subset.py Tinos-ascii-italic
 
@@ -49,7 +52,13 @@ GOOGLE_FONTS = "https://api.github.com/repos/google/fonts/contents/ofl"
 ARIMO_ITALIC = f"{GOOGLE_FONTS}/arimo/Arimo-Italic%5Bwght%5D.ttf"
 
 # output name, source (a path, or a URL fetched into the cache), weight to pin
+# Liberation Mono 2.1.5 supplies SVG outlines on the Courier grid.
+MONO_DIR = Path("/usr/share/fonts/truetype/liberation")
 FACES = (
+    ("HxsMono-ascii.ttf", MONO_DIR / "LiberationMono-Regular.ttf", None),
+    ("HxsMono-ascii-bold.ttf", MONO_DIR / "LiberationMono-Bold.ttf", None),
+    ("HxsMono-ascii-italic.ttf", MONO_DIR / "LiberationMono-Italic.ttf", None),
+    ("HxsMono-ascii-bold-italic.ttf", MONO_DIR / "LiberationMono-BoldItalic.ttf", None),
     ("NotoSansSC-ascii.ttf", WINDOWS_FONTS / "NotoSansSC-VF.ttf", None),
     ("NotoSansSC-ascii-bold.ttf", WINDOWS_FONTS / "NotoSansSC-VF.ttf", 700),
     ("NotoSerifSC-ascii.ttf", WINDOWS_FONTS / "NotoSerifSC-VF.ttf", None),
@@ -110,7 +119,15 @@ def cut(name: str, source: Path | str, weight: int | None) -> int:
         instantiateVariableFont(font, {"wght": weight}, inplace=True)
     subsetter = subset.Subsetter(options=options)
     subsetter.populate(text=ASCII)
+    if name.startswith("HxsMono-"):
+        options.drop_tables.append("FFTM")
     subsetter.subset(font)
+    if name.startswith("HxsMono-"):
+        # Rename derivatives while retaining the original legal notices.
+        for record in font["name"].names:
+            if record.nameID in (1, 3, 4, 6, 16, 18, 21):
+                renamed = record.toUnicode().replace("Liberation", "Hxs")
+                record.string = renamed.encode(record.getEncoding())
 
     output.parent.mkdir(parents=True, exist_ok=True)
     subset.save_font(font, str(output), options)

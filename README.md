@@ -138,6 +138,7 @@ $ hxs figures/tree.hxs                 # writes figures/tree.svg
 $ hxs figures/coverage.hxs --data figures/coverage.tsv   # its points are a table
 $ hxs figures/tree.hxs -o out/tree.html -H
 $ hxs figures/*.hxs -o out/           # one file per input in this directory
+$ hxs figures/tree.hxs --svg-outline         # portable SVG with text drawn as paths
 $ hxs figures/tree.hxs --font face.ttf       # measure text with another face
 $ hxs figures/tree.hxs --font normal.otf --bold-font medium.otf   # a file per cut
 $ hxs --help
@@ -349,7 +350,12 @@ The built-in faces are ASCII subsets. Text outside them — an ideograph, a degr
 sign — has no glyph to embed, and `--pdf` stops with the character and its code
 point instead of writing a blank. A figure with such text needs a face that has
 it: `--font` for the plain cut, `--bold-font` and `--italic-font` for the other
-two. Without one, write the SVG; the browser picks the face there.
+two. Default SVG keeps selectable text and allows browser fallback.
+
+Use `--svg-outline` with SVG or `-H` for a file that needs no installed fonts.
+In Rust, pass `svg::SvgOptions { outline_text: true }` to
+`svg::to_svg_with_options` or `svg::to_html_with_options`. Missing glyphs
+are errors. Outlined labels cannot be searched or selected as text.
 
 `tools/svg2pdf.py` still prints an existing SVG with a browser, which is the way
 to turn a card or any other SVG-only input into a page; that route measures a
@@ -437,9 +443,9 @@ A caller can give a face per cut: `--font` for plain, `--bold-font` and
 library side. The built-in faces stay the fallback when a file is not given.
 
 <details>
-<summary>Bold, italic and the eight subsets</summary>
+<summary>Bold, italic and the twelve subsets</summary>
 
-Eight subsets in all, four cuts of two families; `tools/make_font_subset.py`
+Twelve subsets in all, four cuts of three families; `tools/make_font_subset.py`
 rebuilds them. Bold is the same family at weight 700. Italic is a different
 family — `Arimo-ascii-italic.ttf` and `Tinos-ascii-italic.ttf` — because neither
 CJK family has an italic face, and a renderer left to invent one differs from
@@ -448,6 +454,10 @@ are Arial Italic and Times New Roman Italic advance for advance, so a leaning
 run measured from these files is drawn at that width wherever those faces exist;
 Chinese characters in such a run stay in the upright family. Licences:
 `OFL-Arimo.txt`, `OFL-Tinos.txt`.
+
+Outlined SVG uses Hxs Mono, an ASCII subset of Liberation Mono 2.1.5
+(`OFL-Liberation.txt`). It shares PDF Courier’s 0.6 em advance. The glyph
+shapes differ.
 
 </details>
 

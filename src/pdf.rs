@@ -262,18 +262,10 @@ impl Fonts {
 
     fn use_text(&mut self, face: Face, cut: Cut, text: &str) -> Result<(), String> {
         let key = format!("{face:?}/{cut:?}");
-        let font = match face {
-            Face::Ui => cut.face(&self.figure_font).clone(),
-            Face::Serif => match (cut.bold(), cut.italic()) {
-                (false, false) => Font::builtin_serif().clone(),
-                (true, false) => Font::builtin_serif_bold().clone(),
-                (false, true) => Font::builtin_serif_italic().clone(),
-                (true, true) => Font::builtin_serif_bold_italic().clone(),
-            },
-            // Courier carries no file; the entry still needs a face for its
-            // advances, and the caller's is the one the layout used.
-            Face::Mono => self.figure_font.clone(),
-        };
+        let font = face
+            .file(&self.figure_font, cut)
+            .unwrap_or(&self.figure_font)
+            .clone();
         let label = match (face, cut) {
             (Face::Ui, _) => format!("sans-serif {} face", cut_word(cut)),
             (Face::Serif, _) => format!("serif {} face", cut_word(cut)),

@@ -16,6 +16,7 @@ pub mod geom;
 pub mod ir;
 pub mod math;
 pub mod newick;
+mod outline;
 pub mod palette;
 pub mod parse;
 pub mod pdf;
