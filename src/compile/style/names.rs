@@ -5,7 +5,7 @@
 /// that is accepted somewhere but absent here gets the wrong message and can
 /// even pick a bogus neighbour, so the list has to cover every reader, including
 /// the ones in `node_in` and the loops that drop shape keys after reading them.
-pub const KEY_NAMES: [&str; 149] = [
+pub const KEY_NAMES: [&str; 150] = [
     "plane",
     "offset",
     "anchors",
@@ -30,6 +30,7 @@ pub const KEY_NAMES: [&str; 149] = [
     "legend",
     "ticks",
     "logarithmic",
+    "categorical",
     "max",
     "grid",
     "step",

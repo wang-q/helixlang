@@ -118,7 +118,13 @@ struct Series {
     legend: Option<String>,
 }
 
-fn samples(data: &Vars, keys: &mut Keys, key: &Key) -> Result<Vec<Sample>, Diag> {
+type Categories = std::collections::BTreeMap<String, usize>;
+fn samples(
+    categories: Option<&mut Categories>,
+    data: &Vars,
+    keys: &mut Keys,
+    key: &Key,
+) -> Result<Vec<Sample>, Diag> {
     let table = if let Some(k) = keys.take("data") {
         let name = word(&k)?;
         match data.get(name) {
@@ -167,7 +173,23 @@ fn samples(data: &Vars, keys: &mut Keys, key: &Key) -> Result<Vec<Sample>, Diag>
     let y = keys
         .take("y")
         .ok_or_else(|| err(key, "Missing chart column `y`"))?;
-    let xs = column(&x)?;
+    let xs = if let Some(labels) = categories {
+        let rows = table.ok_or_else(|| err(&x, "Categorical x requires a table"))?;
+        let name = word(&x)?;
+        let mut xs = Vec::with_capacity(rows.len());
+        for (i, row) in rows.iter().enumerate() {
+            let label = match row.get(name) {
+                Some(Var::Text(v) | Var::Word(v)) if !v.trim().is_empty() => v.clone(),
+                Some(Var::Num(v)) if v.is_finite() => v.to_string(),
+                _ => return Err(err(&x, format!("Invalid category at row {}", i + 1))),
+            };
+            let next = labels.len();
+            xs.push(*labels.entry(label).or_insert(next) as f64);
+        }
+        xs
+    } else {
+        column(&x)?
+    };
     let ys = column(&y)?;
     if xs.len() != ys.len() {
         return Err(err(&y, "Chart columns must have equal length"));
@@ -384,10 +406,14 @@ impl Compiler<'_> {
         Ok(axis)
     }
 
-    fn chart_series(&mut self, k: &Key) -> Result<Series, Diag> {
+    fn chart_series(
+        &mut self,
+        k: &Key,
+        categories: Option<&mut Categories>,
+    ) -> Result<Series, Diag> {
         let mut keys = self.keys(block(k)?);
         let has_error = keys.items.iter().any(|k| k.name == "error");
-        let points = samples(self.data.expect("chart data"), &mut keys, k)?;
+        let points = samples(categories, self.data.expect("chart data"), &mut keys, k)?;
         let mut gap = f64::INFINITY;
         let band = if k.name == "line" {
             if let Some(key) = keys.take("gap") {
@@ -462,9 +488,18 @@ impl Compiler<'_> {
             unreachable!()
         };
         let mut keys = self.keys(keys.clone());
+        let mut xkey = keys.take("x-axis");
+        let mut categories = None;
+        if let Some(key) = &mut xkey {
+            let mut opts = Keys::new(block(key)?);
+            if opts.flag("categorical", &mut self.diags) {
+                categories = Some(Categories::new());
+                key.value = Some(Value::Keys(opts.items));
+            }
+        }
         let mut series = vec![];
         for k in keys.marks(&["line", "scatter"]) {
-            series.push(self.chart_series(&k)?)
+            series.push(self.chart_series(&k, categories.as_mut())?)
         }
         let a = self.local_point(a, xf, *line);
         let b = self.local_point(b, xf, *line);
@@ -489,21 +524,41 @@ impl Compiler<'_> {
             bottom = bottom.min(y - e);
             top = top.max(y + e);
         }
-        let mut axis = |name: &str, lo, hi, len| {
-            self.chart_axis(
-                &keys.take(name).unwrap_or_else(|| Key {
-                    name: name.into(),
-                    line: *line,
-                    col: 1,
-                    value: Some(Value::Keys(vec![])),
-                }),
-                lo,
-                hi,
-                len,
-            )
+        let default_axis = |name: &str| Key {
+            name: name.into(),
+            line: *line,
+            col: 1,
+            value: Some(Value::Keys(vec![])),
         };
-        let x = axis("x-axis", left, right, w)?;
-        let y = axis("y-axis", bottom, top, h)?;
+        let xkey = xkey.unwrap_or_else(|| default_axis("x-axis"));
+        let x = if let Some(labels) = categories {
+            let mut opts = Keys::new(block(&xkey)?);
+            let grid = opts.flag("grid", &mut self.diags);
+            self.report_leftovers(&opts);
+            let mut axis = Axis {
+                min: -0.5,
+                max: labels.len() as f64 - 0.5,
+                logarithmic: false,
+                length: w,
+                grid,
+                ticks: vec![],
+            };
+            for (text, i) in labels {
+                axis.ticks.push((axis.map(i as f64), Some(text)));
+            }
+            axis.ticks.sort_by(|a, b| a.0.total_cmp(&b.0));
+            axis
+        } else {
+            self.chart_axis(&xkey, left, right, w)?
+        };
+        let y = self.chart_axis(
+            &keys
+                .take("y-axis")
+                .unwrap_or_else(|| default_axis("y-axis")),
+            bottom,
+            top,
+            h,
+        )?;
         let size = keys.size("size", &mut self.diags).unwrap_or(11.);
         let color = keys.ink_color("color", palette::text(), &mut self.diags);
         self.report_leftovers(&keys);

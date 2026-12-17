@@ -642,3 +642,63 @@ pub fn box_chart(
         Ok(g.finish(opt.color))
     })
 }
+
+/// Place named boxes in equal bands, preserving the caller's order.
+pub fn category_boxes(
+    boxes: &[(&str, [f64; 5])],
+    y: [f64; 2],
+    opt: &Options,
+) -> Result<String, String> {
+    use unicode_width::UnicodeWidthStr;
+    let (cols, _) = dimensions(opt)?;
+    if boxes.is_empty() || boxes.len() > cols / 3 {
+        return Err("Expected at least three columns per category".into());
+    }
+    let n = boxes.len() as f64;
+    let mut plot = box_chart(
+        boxes
+            .iter()
+            .enumerate()
+            .map(|(i, (_, stats))| (i as f64 + 0.5, *stats)),
+        [0., n],
+        y,
+        opt,
+    )?;
+    let rule = plot.lines().nth(usize::from(opt.rows) - 2).unwrap();
+    let margin = rule.find(if opt.ascii { '+' } else { '└' }).unwrap() + 1;
+    let width = cols - margin;
+    let mut axis = vec![if opt.ascii { '-' } else { '─' }; width];
+    let mut labels = " ".repeat(margin);
+    let mut used = 0;
+    let mut seen = std::collections::HashSet::new();
+    for (i, (name, _)) in boxes.iter().enumerate() {
+        let len = name.width();
+        let col = ((i as f64 + 0.5) / n * width as f64) as usize;
+        let start = col.saturating_sub(len / 2);
+        if name.trim().is_empty()
+            || len == 0
+            || name.chars().any(char::is_control)
+            || (opt.ascii && !name.is_ascii())
+            || !seen.insert(name)
+            || start < used
+            || start + len > width
+            || len / 2 > col
+        {
+            return Err(format!(
+                "Invalid or overlapping category label at index {i}"
+            ));
+        }
+        axis[col] = if opt.ascii { '+' } else { '┬' };
+        labels.push_str(&" ".repeat(start + margin - labels.width()));
+        labels.push_str(name);
+        used = start + len + 1;
+    }
+    labels.push_str(&" ".repeat(cols - labels.width()));
+    let cut = plot.len() - rule.len() - plot.lines().last().unwrap().len() - 2;
+    plot.truncate(cut);
+    plot.push_str(&" ".repeat(margin - 1));
+    plot.push(if opt.ascii { '+' } else { '└' });
+    plot.extend(axis);
+    writeln!(plot, "\n{labels}").unwrap();
+    Ok(plot)
+}

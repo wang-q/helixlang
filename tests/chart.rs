@@ -336,3 +336,26 @@ fn grouped_panels_share_plot_edges_with_different_label_widths() {
         assert_eq!(out.matches(&format!(">{label}</text>")).count(), 1);
     }
 }
+
+#[test]
+fn category_centres() {
+    let src = "chart (0,0) (300,100) x-axis={categorical grid} line={data=t x=a y=b};";
+    let f = compile_with(src, &rows("a\tb\nZ\t1\nA\t2\nQ\t3\nZ\t4")).unwrap();
+    for (name, x) in [("Z", 50.), ("A", 150.), ("Q", 250.)] {
+        assert!(
+            f.items
+                .iter()
+                .any(|i| matches!(i,Item::Text{text,pos,..} if text==name&&pos.x==x))
+        );
+    }
+    assert!(f.items.iter().any(
+        |i| matches!(i,Item::Line{pts,..} if pts.len()==4&&pts[0].x==50.&&pts[3].x==50.)
+    ));
+    assert!(
+        compile_with(&src.replace("grid", "min=0"), &rows("a\tb\nZ\t1\nA\t2")).is_err()
+    );
+    assert!(pdf::to_pdf(&f).is_ok());
+    assert!(svg::to_svg(&f).contains(">Z<"));
+    #[cfg(feature = "png")]
+    assert!(helixlang::png::to_png(&f, 1).is_ok());
+}

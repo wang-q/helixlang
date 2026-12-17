@@ -173,3 +173,24 @@ fn tva_series() {
     assert!(box_chart([(2., [1., 4., 3., 5., 6.])], range, range, &opt).is_err());
     assert!(line_chart([(1., 7.)], range, range, &opt).is_err());
 }
+
+#[test]
+fn categorical_boxes() {
+    use helixlang::terminal::category_boxes;
+    let opt = Options {
+        cols: 41,
+        rows: 10,
+        ..Default::default()
+    };
+    let stats = [1., 2., 3., 4., 5.];
+    let plot = category_boxes(&[("样本", stats)], [0., 6.], &opt).unwrap();
+    let lines: Vec<_> = plot.lines().collect();
+    assert!(lines[9].contains("样本"));
+    assert_eq!(lines[8].chars().position(|c| c == '┬'), Some(21));
+    assert!(
+        lines
+            .iter()
+            .all(|l| unicode_width::UnicodeWidthStr::width(*l) == 41)
+    );
+    assert!(category_boxes(&[("A", stats), ("A", stats)], [0., 6.], &opt).is_err());
+}
