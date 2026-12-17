@@ -48,9 +48,65 @@ fn compare(a: &Value, b: &Value) -> Result<Ordering, Kind> {
     })
 }
 
+fn text(v: &Value) -> Result<String, Kind> {
+    Ok(match v {
+        Text(s) => s.clone(),
+        Int(n) => n.to_string(),
+        Float(n) => n.to_string(),
+        Bool(b) => b.to_string(),
+        _ => return Err(Kind::Type),
+    })
+}
+
+fn power(a: &Value, b: &Value) -> Result<Value, Kind> {
+    if let (Int(x), Int(y)) = (a, b)
+        && *y >= 0
+    {
+        if *y > u32::MAX as i64 {
+            return match x {
+                0 => Ok(Int(0)),
+                1 => Ok(Int(1)),
+                -1 => Ok(Int(if y % 2 == 0 { 1 } else { -1 })),
+                _ => Err(Kind::Overflow),
+            };
+        }
+        return x.checked_pow(*y as u32).map(Int).ok_or(Kind::Overflow);
+    }
+    let (x, y) = (number(a)?, number(b)?);
+    if x == 0.0 && y < 0.0 {
+        return Err(Kind::DivisionByZero);
+    }
+    if x < 0.0 && y.fract() != 0.0 {
+        return Err(Kind::Domain);
+    }
+    let magnitude = x.abs().powf(y);
+    let odd = match b {
+        Int(n) => n % 2 != 0,
+        _ => y % 2.0 != 0.0,
+    };
+    finite(if x < 0.0 && odd {
+        -magnitude
+    } else {
+        magnitude
+    })
+}
+
 pub(super) fn apply(name: &str, mut values: Vec<Value>) -> Result<Value, Kind> {
     let args = values.as_slice();
     match (name, args) {
+        ("**", [a, b]) => return power(a, b),
+        ("++", [a, b]) => return Ok(Text(text(a)? + &text(b)?)),
+        ("eq" | "ne" | "lt" | "le" | "gt" | "ge", [a, b]) => {
+            let order = text(a)?.cmp(&text(b)?);
+            return Ok(Bool(match name {
+                "eq" => order.is_eq(),
+                "ne" => order.is_ne(),
+                "lt" => order.is_lt(),
+                "le" => order.is_le(),
+                "gt" => order.is_gt(),
+                _ => order.is_ge(),
+            }));
+        }
         ("list", _) => return Ok(List(values)),
         ("not", [Bool(b)]) => return Ok(Bool(!b)),
         ("+", [v @ (Int(_) | Float(_))]) => return Ok(v.clone()),
@@ -123,6 +179,8 @@ pub(super) fn apply(name: &str, mut values: Vec<Value>) -> Result<Value, Kind> {
             "+" => x.checked_add(*y),
             "-" => x.checked_sub(*y),
             "*" => x.checked_mul(*y),
+            "%" if *y == 0 => return Err(Kind::DivisionByZero),
+            "%" => x.checked_rem(*y),
             _ => unreachable!(),
         }
         .map(Int)
@@ -133,6 +191,13 @@ pub(super) fn apply(name: &str, mut values: Vec<Value>) -> Result<Value, Kind> {
         "+" => x + y,
         "-" => x - y,
         "*" => x * y,
+        "%" => {
+            if y == 0.0 {
+                return Err(Kind::DivisionByZero);
+            } else {
+                x % y
+            }
+        }
         "/" if y == 0.0 => return Err(Kind::DivisionByZero),
         "/" => x / y,
         _ => unreachable!(),

@@ -23,13 +23,31 @@ pub fn parse(source: &str) -> Result<Expression<'_>, Error> {
         .to_slice();
     let token = choice((
         decimal,
+        just("q(")
+            .then(none_of("()").repeated())
+            .then(just(')'))
+            .to_slice(),
+        just("'")
+            .then(none_of("'").repeated())
+            .then(just("'"))
+            .to_slice(),
+        just("//").then(none_of("\n").repeated()).to_slice(),
         name,
         just('"')
             .then(none_of("\"").repeated())
             .then(just('"'))
             .to_slice(),
-        choice((just("=="), just("!="), just("<="), just(">="), just("=>"))).to_slice(),
-        one_of("()+-*/<>=;,[]|").to_slice(),
+        choice((
+            just("++"),
+            just("**"),
+            just("=="),
+            just("!="),
+            just("<="),
+            just(">="),
+            just("=>"),
+        ))
+        .to_slice(),
+        one_of("().%+-*/<>=;,[]|").to_slice(),
     ))
     .map_with(
         |s, e: &mut chumsky::input::MapExtra<'_, '_, &str, extra::Err<Simple<char>>>| {
@@ -38,7 +56,7 @@ pub fn parse(source: &str) -> Result<Expression<'_>, Error> {
         },
     )
     .padded();
-    let tokens = token
+    let mut tokens = token
         .repeated()
         .collect::<Vec<_>>()
         .then_ignore(end())
@@ -51,6 +69,7 @@ pub fn parse(source: &str) -> Result<Expression<'_>, Error> {
                 span: span.start..span.end,
             }
         })?;
+    tokens.retain(|(word, _)| !word.starts_with("//"));
     let mut pairs = vec![0; tokens.len()];
     let mut opens = Vec::new();
     for (i, (word, _)) in tokens.iter().enumerate() {
@@ -155,7 +174,12 @@ impl<'s> Reader<'s> {
             });
         }
         let id = self.expr.terms.len();
-        self.expr.terms.push(Term { node, span, depth });
+        self.expr.terms.push(Term {
+            node,
+            span,
+            depth,
+            folded: None,
+        });
         Ok(id)
     }
     fn call(
@@ -181,6 +205,15 @@ impl<'s> Reader<'s> {
             }
         }
         self.expect(close)?;
+        if let Some(id) = self.lambda(name) {
+            if args.len() != 1 {
+                return Err(Error {
+                    kind: Kind::Arity,
+                    span,
+                });
+            }
+            return self.push(Node::Call("apply", vec![id, args[0]]), span);
+        }
         let arity = match name {
             "[" => return self.push(Node::Call("list", args), span),
             "if" => 3,
@@ -203,6 +236,11 @@ impl<'s> Reader<'s> {
         self.push(Node::Call(name, args), span)
     }
 
+    fn lambda(&self, name: &str) -> Option<Id> {
+        let &(_, slot) = self.scope.iter().rev().find(|&&(n, _)| n == name)?;
+        let &(_, root) = self.expr.bindings.iter().find(|&&(i, _)| i == slot)?;
+        matches!(self.expr.terms[root].node, Node::Lambda(..)).then_some(root)
+    }
     fn read(&mut self, min: u8, depth: usize) -> Result<Id, Error> {
         if depth > 96 {
             return Err(self.err(Kind::Limit));
@@ -236,15 +274,19 @@ impl<'s> Reader<'s> {
                 self.push(Node::Literal(Value::Int(i64::MIN)), span.start..end)?
             }
             "-" | "+" | "not" => {
-                let x = self.read(if word == "not" { 4 } else { 7 }, depth + 1)?;
+                let x = self.read(if word == "not" { 4 } else { 8 }, depth + 1)?;
                 self.push(Node::Call(word, vec![x]), span)?
             }
             "true" | "false" => {
                 self.push(Node::Literal(Value::Bool(word == "true")), span)?
             }
             "null" => self.push(Node::Literal(Value::Null), span)?,
-            _ if word.starts_with('"') => self.push(
+            _ if word.starts_with('"') || word.starts_with("'") => self.push(
                 Node::Literal(Value::Text(word[1..word.len() - 1].into())),
+                span,
+            )?,
+            _ if word.starts_with("q(") => self.push(
+                Node::Literal(Value::Text(word[2..word.len() - 1].into())),
                 span,
             )?,
             _ if word.as_bytes()[0].is_ascii_digit() => {
@@ -276,6 +318,7 @@ impl<'s> Reader<'s> {
                     self.scope.pop();
                     self.push(Node::Lambda(slot, body), span)?
                 }
+                _ if self.lambda(word).is_some() => self.lambda(word).unwrap(),
                 _ => {
                     let node = self
                         .scope
@@ -300,9 +343,13 @@ impl<'s> Reader<'s> {
                 "|" => 1,
                 "or" => 2,
                 "and" => 3,
-                "==" | "!=" | "<" | ">" | "<=" | ">=" => 4,
-                "+" | "-" => 5,
-                "*" | "/" => 6,
+                "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "==" | "!=" | "<" | ">"
+                | "<=" | ">=" => 4,
+                "++" => 5,
+                "+" | "-" => 6,
+                "*" | "/" | "%" => 7,
+                "**" => 9,
+                "." => 10,
                 _ => break,
             };
             if prec < min {
@@ -314,7 +361,7 @@ impl<'s> Reader<'s> {
             compared = prec == 4;
             let at = self.span();
             self.i += 1;
-            if op == "|" {
+            if matches!(op, "|" | ".") {
                 let name = self.word();
                 let loc = self.span();
                 if !ident(name) {
@@ -323,7 +370,8 @@ impl<'s> Reader<'s> {
                 self.i += 1;
                 left = self.call(name, loc, vec![left], depth)?;
             } else {
-                let rhs = self.read(prec + 1, depth + 1)?;
+                let rhs =
+                    self.read(if op == "**" { prec } else { prec + 1 }, depth + 1)?;
                 left = self.push(Node::Call(op, vec![left, rhs]), at)?;
             }
         }

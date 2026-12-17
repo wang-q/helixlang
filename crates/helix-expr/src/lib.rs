@@ -42,6 +42,7 @@ struct Term<'s> {
     node: Node<'s>,
     span: Range<usize>,
     depth: usize,
+    folded: Option<(Value, usize)>,
 }
 impl Term<'_> {
     fn error(&self, kind: Kind) -> Error {
@@ -106,26 +107,65 @@ fn charge(v: &Value, depth: usize, budget: &mut usize) -> Result<(), Kind> {
     Ok(())
 }
 
+const LIMIT: usize = 1_000_000;
+
+/// A stored one-argument lambda with an immutable snapshot of the defining row.
+pub struct Closure<'a> {
+    terms: &'a [Term<'a>],
+    slot: usize,
+    body: Id,
+    slots: Vec<Value>,
+}
+impl Closure<'_> {
+    pub fn call(&self, arg: Value) -> Result<Value, Error> {
+        let mut slots = self.slots.clone();
+        slots[self.slot] = arg;
+        let mut budget = LIMIT;
+        evaluate(self.terms, self.body, &mut slots, &mut budget)
+    }
+}
+
 impl Program<'_> {
     /// Fold only successful constant scalar calls. Keep failing operations lazy.
     pub fn optimized(&self) -> Self {
         let mut copy = self.clone();
         let terms = &mut copy.expr.terms;
         for i in 0..terms.len() {
+            let mut budget = LIMIT;
             if let Node::Call(name, args) = &terms[i].node
                 && !matches!(*name, "list" | "map" | "filter")
-                && args
-                    .iter()
-                    .all(|&a| matches!(terms[a].node, Node::Literal(_)))
-                && let Ok(v) = evaluate(terms, i, &mut [], &mut 1000000)
+                && args.iter().all(|&a| {
+                    matches!(terms[a].node, Node::Literal(_))
+                        || terms[a].folded.is_some()
+                })
+                && let Ok(v) = evaluate(terms, i, &mut [], &mut budget)
             {
-                terms[i].node = Node::Literal(v);
+                terms[i].folded = Some((v, LIMIT - budget));
             }
         }
         copy
     }
 
     pub fn eval(&self, inputs: &[Value]) -> Result<Value, Error> {
+        let (mut slots, mut budget) = self.prepare(inputs)?;
+        evaluate(&self.expr.terms, self.expr.result, &mut slots, &mut budget)
+    }
+
+    pub fn capture(&self, inputs: &[Value]) -> Result<Closure<'_>, Error> {
+        let (slots, _) = self.prepare(inputs)?;
+        let t = &self.expr.terms[self.expr.result];
+        let Node::Lambda(slot, body) = t.node else {
+            return Err(t.error(Kind::Type));
+        };
+        Ok(Closure {
+            terms: &self.expr.terms,
+            slot,
+            body,
+            slots,
+        })
+    }
+
+    fn prepare(&self, inputs: &[Value]) -> Result<(Vec<Value>, usize), Error> {
         let e = &self.expr;
         if inputs.len() != self.arity {
             return Err(Error {
@@ -134,13 +174,20 @@ impl Program<'_> {
             });
         }
         let mut slots = vec![Value::Null; e.locals];
-        slots.extend_from_slice(inputs);
-        let mut budget = 1_000_000;
+        let mut budget = LIMIT;
+        for input in inputs {
+            charge(input, 0, &mut budget)
+                .map_err(|kind| self.expr.terms[e.result].error(kind))?;
+            slots.push(input.clone());
+        }
 
         for &(slot, root) in &e.bindings {
+            if matches!(e.terms[root].node, Node::Lambda(..)) {
+                continue;
+            }
             slots[slot] = evaluate(&e.terms, root, &mut slots, &mut budget)?;
         }
-        evaluate(&e.terms, e.result, &mut slots, &mut budget)
+        Ok((slots, budget))
     }
 }
 
@@ -152,6 +199,13 @@ fn evaluate(
 ) -> Result<Value, Error> {
     use Value::*;
     let t = &terms[id];
+    // Replay the original subtree near exhaustion to preserve the failing span.
+    if let Some((v, cost)) = &t.folded
+        && *budget >= *cost
+    {
+        *budget -= *cost;
+        return Ok(v.clone());
+    }
     *budget = budget.checked_sub(1).ok_or_else(|| t.error(Kind::Limit))?;
     let (name, args) = match &t.node {
         Node::Literal(v) => return Ok(v.clone()),
@@ -180,6 +234,13 @@ fn evaluate(
                 return Err(t.error(Kind::Type));
             };
             Ok(Bool(rhs))
+        }
+        "apply" => {
+            let Node::Lambda(slot, body) = terms[args[0]].node else {
+                return Err(t.error(Kind::Type));
+            };
+            slots[slot] = arg(1)?;
+            evaluate(terms, body, slots, budget)
         }
         "map" | "filter" => {
             let List(items) = arg(0)? else {

@@ -74,7 +74,8 @@ fn diagnostics() {
         assert_eq!(error, Error { kind, span }, "{src}");
     }
     for src in [
-        "", "()", "1e", "1.", "1..2", "1**2", "(2", "2)", "$x", "2x", "1 + * 2", "1e--2",
+        "", "()", "1e", "1.", "1..2", "1***2", "(2", "2)", "$x", "2x", "1 + * 2",
+        "1e--2",
     ] {
         assert_eq!(run(src).unwrap_err().kind, Syntax, "{src}");
     }
