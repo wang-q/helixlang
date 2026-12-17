@@ -291,3 +291,48 @@ fn fractional_gaps_use_input_units_even_on_a_reversed_log_series() {
     );
     assert!(compile_with(&src.replace("line=", "scatter="), &data).is_err());
 }
+
+#[test]
+fn grouped_panels_share_plot_edges_with_different_label_widths() {
+    let source = include_str!("../docs/topics/groups.md")
+        .split("```hxs\n")
+        .nth(1)
+        .unwrap()
+        .split("```")
+        .next()
+        .unwrap();
+    let data = Vars::from([(
+        "groups".into(),
+        table::read(include_str!("../docs/topics/groups.tsv"))
+            .unwrap()
+            .rows,
+    )]);
+    let source = format!(
+        "let left = 62; let right = 420;\n{}",
+        source
+            .replace("chart (62,", "chart ($left,")
+            .replace(" (420,", " ($right,")
+    );
+    let source = source.replace("step=100}}", "step=100 suffix=\" bp\"}}");
+    let fig = compile_with(&source, &data).unwrap();
+    let series: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Line { pts, .. } if pts.len() == 5 => Some(pts),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(series.len(), 4);
+    for pts in series {
+        for (i, p) in pts.iter().enumerate() {
+            assert!((p.x - (97.8 + 71.6 * i as f32)).abs() < 0.001);
+        }
+    }
+    assert_eq!(fig.bounds.min.x, 0.);
+    assert_eq!(fig.bounds.max.x, 542.);
+    let out = svg::to_svg(&fig);
+    for label in ["Signal -1", "Signal +1", "10%", "400 bp"] {
+        assert_eq!(out.matches(&format!(">{label}</text>")).count(), 1);
+    }
+}

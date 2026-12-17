@@ -139,3 +139,26 @@ fn near_clipped_faces_keep_sources_with_reversed_plane_winding() {
     assert_eq!(pts.iter().filter(|p| p.x == 10.).count(), 2);
     assert_eq!(pts.iter().filter(|p| p.x == 0.).count(), 2);
 }
+
+#[test]
+fn clipped_container_preserves_split_face_order_in_svg() {
+    let source = "rect (-20,-20) (20,20) name=window stroke=none fill=none;
+group clip=window {
+project mode=perspective distance=10 near=5
+ face={p=(-8,-4,-8) p=(8,-4,8) p=(8,4,8) p=(-8,4,-8) fill=warm stroke=none}
+ face={p=(-6,6,0) p=(6,6,0) p=(6,-6,0) p=(-6,-6,0) fill=accent stroke=none};
+}";
+    let mapped = helixlang::compile_with_source_map(
+        source,
+        &Default::default(),
+        helixlang::Font::builtin(),
+    )
+    .unwrap();
+    let out = svg::to_svg_with_source_map(mapped.figure(), mapped.origins()).unwrap();
+    let lines: Vec<_> = out
+        .split("data-hxs-line=\"")
+        .skip(1)
+        .map(|s| s.split('"').next().unwrap())
+        .collect();
+    assert_eq!(lines, ["1", "2", "4", "5", "4"]);
+}

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import time
 
@@ -27,6 +28,18 @@ window.addEventListener("load", async () => {
     await fetch(location.pathname, {method:"POST", body:JSON.stringify(result)});
 });
 </script>"""
+
+
+def browser_command(profile):
+    # Ubuntu runners can block Chromium's user namespace sandbox.
+    firefox = shutil.which("firefox")
+    if not (sys.platform == "linux" and firefox):
+        browser = shot.find()
+        if browser:
+            return [browser, "--headless=new", "--no-first-run", f"--user-data-dir={profile}"]
+    if firefox:
+        return [firefox, "--headless", "--no-remote", "--profile", str(profile)]
+    raise SystemExit("Expected Chrome, Edge, Chromium or Firefox")
 
 
 def check(files, profile):
@@ -60,13 +73,7 @@ def check(files, profile):
             self.send_response(204)
             self.end_headers()
 
-    browser = shot.find()
-    if browser:
-        cmd = [browser, "--headless=new", "--no-first-run", f"--user-data-dir={profile}"]
-    elif shutil.which("firefox"):
-        cmd = ["firefox", "--headless", "--no-remote", "--profile", str(profile)]
-    else:
-        raise SystemExit("Expected Chrome, Edge, Chromium or Firefox")
+    cmd = browser_command(profile)
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         server.timeout = 0.5
         cmd.append(f"http://127.0.0.1:{server.server_port}/")

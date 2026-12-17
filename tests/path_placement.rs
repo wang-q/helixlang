@@ -166,3 +166,24 @@ fn custom_borders_follow_controls_knots_and_corners() {
         );
     }
 }
+
+#[test]
+fn transformed_connector_samples_agree_with_emitted_endpoints() {
+    let fig = compile(
+        "group rotate=90 scale=2 {
+        circle (link,0) r=1;
+        circle (link,1) r=1;
+        line (0,0) (10,0) startborder=a endborder=b name=link;
+        line (-2,-2) (2,-2) (2,2) (-2,2) close name=a;
+        line (8,-2) (12,-2) (12,2) (8,2) close name=b;
+    }",
+    )
+    .unwrap();
+    let Item::Line { pts, .. } = &fig.items[2] else {
+        panic!("Expected connector")
+    };
+    for (i, expected) in [P::new(0., 4.), P::new(0., 16.)].iter().enumerate() {
+        assert_eq!(pts[i], *expected);
+        assert!(matches!(&fig.items[i],Item::Circle{center,..} if center==expected));
+    }
+}
