@@ -6,6 +6,11 @@
 > 参照：`ref/pgf_3.1.12.tds/`（TikZ 3.1.12 源码与手册），文中行号都指它。核过的事实记在
 > [`design/12-pgf-check.md`](design/12-pgf-check.md)。
 
+[时钟二分频](topics/paths.md#时钟二分频)的方波采用 CeTZ 的 `square` 默认分点，
+见 `ref/cetz-0.5.3/src/lib/decorations/path.typ:455–499`。每个周期在中点换边。
+CeTZ 把振幅除以二作为偏移量。这里的 `amplitude` 和锯齿、正弦波一样，直接给出到原路径的距离。
+曲线上的折点按弧长取样，各自沿当地法向偏移。
+
 [逐字沿路径排版](topics/nodes.md#逐字沿路径排版)沿用 PGF 的 `text along path`。
 `pgflibrarydecorations.text.code.tex:114–122` 在放置字盒之前和之后各走半个字宽。
 `along` 按这个顺序用 `geom::at` 取点与切向，逐字写成 `Item::Text`。路径回头时保留行进方向，

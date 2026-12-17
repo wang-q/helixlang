@@ -1926,6 +1926,32 @@ line (20,38) (340,38) decorate={zigzag amplitude=7 segment-length=30 start=0.1 s
 </svg>
 <!-- /fig -->
 
+### 时钟二分频
+
+`decorate={square segments=8 amplitude=12}` 在路径上排八个周期的方波。
+每个周期的前半段向左侧偏 12 像素，后半段向右侧偏 12 像素，两段相差 24 像素。
+
+```hxs
+rect (0,0) (400,120) fill=bg;
+text (58,85) "CLK" anchor=east;
+text (58,35) "CLK / 2" anchor=east;
+line (68,85) (388,85) decorate={square segments=8 amplitude=12} stroke=accent width=2;
+line (68,35) (388,35) decorate={square segments=4 amplitude=12} stroke=warm width=2;
+```
+
+<!-- fig clock-divider -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 400 120" width="400" height="120">
+<rect x="0" y="-120" width="400" height="120" rx="0" fill="#04060a"/>
+<text x="58" y="-80.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">CLK</text>
+<text x="58" y="-30.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">CLK / 2</text>
+<path d="M 68 -85 L 68 -97 L 88 -97 L 88 -73 L 108 -73 L 108 -97 L 128 -97 L 128 -73 L 148 -73 L 148 -97 L 168 -97 L 168 -73 L 188 -73 L 188 -97 L 208 -97 L 208 -73 L 228 -73 L 228 -97 L 248 -97 L 248 -73 L 268 -73 L 268 -97 L 288 -97 L 288 -73 L 308 -73 L 308 -97 L 328 -97 L 328 -73 L 348 -73 L 348 -97 L 368 -97 L 368 -73 L 388 -73 L 388 -85" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 68 -35 L 68 -47 L 108 -47 L 108 -23 L 148 -23 L 148 -47 L 188 -47 L 188 -23 L 228 -23 L 228 -47 L 268 -47 L 268 -23 L 308 -23 L 308 -47 L 348 -47 L 348 -23 L 388 -23 L 388 -35" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+两条路径都长 320。上排每 40 像素重复一次，下排每 80 像素重复一次。
+从横坐标 68 开始，下排每个上升沿都和上排的一个上升沿对齐。
+
 ## 从 SVG 取一条路径
 
 `svg` 读一条路径的 `d` 数据。图中三层取自项目的 `assets/logo/web/favicon.svg`，依次画底色、左边的字母和右边的曲线。纵坐标从上往下量，组的原点放在左上角 `(0,256)`。底色的第一段弧从 `(200,256)` 转到 `(256,200)`，画出右上角。

@@ -538,7 +538,7 @@ fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
     let Some(Value::Keys(options)) = value else {
         return Err("expected a group such as `{wave amplitude=3 segments=6}`".into());
     };
-    let mut wave = None;
+    let mut kind = None;
     let mut amplitudes = None;
     let mut pitch = None;
     let (mut start, mut stop, mut connect) = (0.0, 1.0, true);
@@ -553,11 +553,17 @@ fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
             _ => Err(format!("`{name}` requires a finite number")),
         };
         match name {
-            "wave" | "zigzag" if wave.is_none() && value.is_none() => {
-                wave = Some(name == "wave")
-            }
-            "wave" | "zigzag" => {
-                return Err("choose one bare flag: `wave` or `zigzag`".into());
+            "wave" | "zigzag" | "square" => {
+                if kind.is_some() || value.is_some() {
+                    return Err(
+                        "choose one bare flag: `wave`, `zigzag` or `square`".into()
+                    );
+                }
+                kind = Some(match name {
+                    "wave" => geom::PatternKind::Wave,
+                    "square" => geom::PatternKind::Square,
+                    _ => geom::PatternKind::Zigzag,
+                });
             }
             "amplitude" => {
                 amplitudes = value.and_then(super::coords::numbers_of);
@@ -600,7 +606,7 @@ fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
         return Err("expected 0 <= start < stop <= 1".into());
     }
     Ok(geom::Pattern {
-        wave: wave.ok_or("choose `wave` or `zigzag`")?,
+        kind: kind.ok_or("choose `wave`, `zigzag` or `square`")?,
         amplitudes: amplitudes.ok_or("missing `amplitude`")?,
         pitch: pitch.ok_or("missing `segments` or `segment-length`")?,
         start,

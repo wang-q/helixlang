@@ -3,6 +3,8 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Draw square waves along paths with `decorate={square segments=8 amplitude=12}`.
+  Each level spans half a cycle, and amplitude measures the offset from the path.
 - Place single-line text along a named path with `text (p, 0.5) "Blue River" along anchor=base;`.
   Each character follows its own tangent. Labels extending past either end are rejected.
 - Set PDF document information with `--pdf-title`, `--pdf-author` and

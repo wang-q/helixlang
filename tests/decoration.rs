@@ -88,6 +88,9 @@ fn reject_ambiguous_patterns_and_excessive_sampling() {
         "wave segments=1 amplitude=2 rest=bad",
         "wave segments=1 amplitude=2 extra",
         "wave zigzag amplitude=2 segments=4",
+        "square wave amplitude=2 segments=4",
+        "square amplitude=1 segments=25001",
+        "square=1 amplitude=2 segments=4",
     ] {
         let err =
             compile(&format!("line (0,0) (100,0) decorate={{{bad}}};")).unwrap_err();
@@ -122,4 +125,69 @@ fn decimal_interval_fits_three_full_cycles() {
     );
     assert_eq!(p.len(), 13);
     assert_eq!(p[12].x, 70.);
+}
+
+#[test]
+fn square_switches_at_midpoint_and_returns_to_baseline() {
+    let (pts, closed) =
+        points("line (0,0) (40,0) decorate={square segments=1 amplitude=(3,5)};");
+    assert!(!closed);
+    assert_eq!(
+        pts,
+        vec![
+            P::new(0., 0.),
+            P::new(0., 3.),
+            P::new(20., 3.),
+            P::new(20., -5.),
+            P::new(40., -5.),
+            P::new(40., 0.)
+        ]
+    );
+}
+
+#[test]
+fn square_follows_the_left_normal_and_leaves_the_remainder() {
+    let (pts, _) = points(
+        "line (0,0) (0,100) decorate={square segment-length=40 amplitude=4 start=0.1 rest=none};",
+    );
+    assert_eq!(pts.len(), 10);
+    for (p, (x, y)) in pts.iter().zip([
+        (0., 10.),
+        (-4., 10.),
+        (-4., 30.),
+        (4., 30.),
+        (4., 50.),
+        (-4., 50.),
+        (-4., 70.),
+        (4., 70.),
+        (4., 90.),
+        (0., 90.),
+    ]) {
+        assert!(
+            (p.x - x).abs() < 0.001 && (p.y - y).abs() < 0.001,
+            "{pts:?}"
+        );
+    }
+}
+
+#[test]
+fn closed_square_wave_joins_the_last_plateau_to_the_first() {
+    let (pts, closed) = points(
+        "line (0,0) (40,0) (40,40) (0,40) close decorate={square segments=4 amplitude=3};",
+    );
+    assert!(closed);
+    assert_eq!(pts.len(), 16);
+    assert_eq!(pts[0], P::new(0., 3.));
+    assert_eq!(pts[15], P::new(0., -3.));
+}
+
+#[test]
+fn clock_divider_exports_both_traces() {
+    let fig = compile(
+        r#"line (20,80) (340,80) decorate={square segments=8 amplitude=12} stroke=accent;
+line (20,30) (340,30) decorate={square segments=4 amplitude=12} stroke=warm;"#,
+    )
+    .unwrap();
+    assert_eq!(svg::to_svg(&fig).matches("<path ").count(), 2);
+    assert!(pdf::to_pdf(&fig).unwrap().starts_with(b"%PDF"));
 }

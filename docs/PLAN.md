@@ -52,6 +52,7 @@
 - [x] [句法树的节点框](topics/tree.md#句法树的节点框)核对 `mode=tidy` 的框间距与 `fit`。`tests/tree.rs` 覆盖长短子树交错、字号、隐去标签、前向引用、组变换与名字冲突。原有树金样保持不变。
 - [x] [斜率与行内分式](topics/nodes.md#斜率与行内分式)核对 `row` 的逐段字号、颜色、字面和整行旋转。独立 `math` 支持旋转，SVG 与 PDF 使用同一盒心。测量、基线与旋转见 `tests/row.rs`。
 
+- [x] [时钟二分频](topics/paths.md#时钟二分频)用 `decorate={square segments=8 amplitude=12}` 画方波。`tests/decoration.rs` 核对半周期换边、法向、余段、封口和两种输出。
 - [x] [沿弧长重复图案](topics/paths.md#沿弧长重复图案)与[外显子跳跃图](../figures/splicing.hxs)用 `decorate=` 画锯齿与波形。`tests/decoration.rs` 核对法向、余段、闭合边、原路径取点、记号与采样上限，SVG 金样覆盖弯箭头。
 - [x] [三种裁切区域](topics/paths.md#三种裁切区域)分别用圆弧、斜椭圆与带孔的复合路径裁切组内 `each` 画出的斜线。顶层与组内均检查各子路径的封口和填充规则。
 - [x] [斜线上的两行字](topics/nodes.md#斜线上的两行字)核对多行多色文字的旋转、行距和描边外沿。另测 `outersep=auto` 在缩放和无描边时的锚点。
@@ -74,7 +75,7 @@
 
 ### 1. 路径上的重复装饰与文字沿路径
 
-现状：通用记号已由 `mark=` 落地（`src/mark.rs`，见 `HELIXLANG.md` §2.3 与 `docs/design/03-lines-and-tips.md`）；单条路径另有 `wave=`、`zigzag`、`brace` 与 `pinedge={snake}` 几种具名写法。按弧长重复的锯齿与波形见 §2.3 的 `decorate=`。
+现状：通用记号已由 `mark=` 落地（`src/mark.rs`，见 `HELIXLANG.md` §2.3 与 `docs/design/03-lines-and-tips.md`）；单条路径另有 `wave=`、`zigzag`、`brace` 与 `pinedge={snake}` 几种具名写法。按弧长重复的锯齿、正弦波与方波见 §2.3 的 `decorate=`。
 
 参考做法：
 
@@ -83,7 +84,7 @@
 
 实现步骤：
 
-真实图需要弹簧或方波时，再为 `decorate=` 补 coil 或 square，沿用现有取样与首尾规则。
+真实图需要弹簧时，再为 `decorate=` 补 `coil`，沿用现有取样与首尾规则。
 
 ### 2. 内容与节点模型
 

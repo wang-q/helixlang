@@ -594,8 +594,15 @@ pub(crate) enum Pitch {
     Length(f32),
 }
 
+#[derive(PartialEq, Eq)]
+pub(crate) enum PatternKind {
+    Zigzag,
+    Wave,
+    Square,
+}
+
 pub(crate) struct Pattern {
-    pub wave: bool,
+    pub kind: PatternKind,
     pub amplitudes: Vec<f32>,
     pub pitch: Pitch,
     pub start: f32,
@@ -623,12 +630,16 @@ impl Pattern {
                 (n as usize, (self.start + n * len / total).min(self.stop))
             }
         };
-        let steps = if self.wave { 16 } else { 4 };
+        let steps = if self.kind == PatternKind::Wave {
+            16
+        } else {
+            4
+        };
         if cycles > 100_000 / steps {
             return Err("more than 100,000 samples would be required");
         }
         let count = cycles * steps;
-        let mut pts = Vec::with_capacity(count + 3);
+        let mut pts = Vec::with_capacity(count + 4);
         let mut push = |t, offset| {
             let hit = sampler.at_fraction(t).ok_or("cannot sample the path")?;
             let (nx, ny) = normal(&hit);
@@ -642,28 +653,55 @@ impl Pattern {
         if self.connect && self.start > 0.0 {
             push(0.0, 0.0)?;
         }
-        let half = steps / 2;
-        for i in 0..count {
-            let t = self.start + (stop - self.start) * (i as f32 / count as f32);
-            let phase = i % half;
-            let height = if phase == 0 {
-                0.0
-            } else if self.wave {
-                (std::f32::consts::PI * phase as f32 / half as f32).sin()
-            } else {
-                1.0
-            };
-            let amp = self.amplitudes[(i / half) % self.amplitudes.len()];
-            push(
-                t.min(stop),
-                if i % steps < half {
-                    height * amp
+        if self.kind == PatternKind::Square {
+            // CeTZ path.typ:455: each plateau has two corners. Shared fractions
+            // put both ends of a transition on the same normal.
+            let seam = path.closed && self.start == 0.0 && stop == 1.0;
+            if !seam {
+                push(self.start, 0.0)?;
+            }
+            let mut start = self.start;
+            for i in 0..cycles * 2 {
+                let amp = self.amplitudes[i % self.amplitudes.len()];
+                let offset = if i % 2 == 0 { amp } else { -amp };
+                let end = if i + 1 == cycles * 2 {
+                    stop
                 } else {
-                    -height * amp
-                },
-            )?;
+                    (self.start
+                        + (stop - self.start) * ((i + 1) as f32 / (cycles * 2) as f32))
+                        .min(stop)
+                };
+                push(start, offset)?;
+                push(end, offset)?;
+                start = end;
+            }
+            if !seam {
+                push(stop, 0.0)?;
+            }
+        } else {
+            let half = steps / 2;
+            for i in 0..count {
+                let t = self.start + (stop - self.start) * (i as f32 / count as f32);
+                let phase = i % half;
+                let height = if phase == 0 {
+                    0.0
+                } else if self.kind == PatternKind::Wave {
+                    (std::f32::consts::PI * phase as f32 / half as f32).sin()
+                } else {
+                    1.0
+                };
+                let amp = self.amplitudes[(i / half) % self.amplitudes.len()];
+                push(
+                    t.min(stop),
+                    if i % steps < half {
+                        height * amp
+                    } else {
+                        -height * amp
+                    },
+                )?;
+            }
+            push(stop, 0.0)?;
         }
-        push(stop, 0.0)?;
         if self.connect && stop < 1.0 {
             push(1.0, 0.0)?;
         }

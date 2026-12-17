@@ -720,7 +720,7 @@ circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少�
 | `through` | 名字（仅 `circle`）：半径是圆心到这个点的距离，TikZ 的 `circle through`；与 `r=`、`fit`、`text=` / `math=`、`min=`、`minw=`、`minh=` 互斥 | 无 |
 | `take` | 单个方向词 `above` / `below` / `left` / `right`（仅 `meet`）：多个交点按这个方向选一个 | 只有一个交点时无 |
 | `wave` | 两个有限正数 `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与非零 `corner=` 互斥，`corner=0` 或全零列表不磨角。相对线长太细、需要超过 100,000 个采样点时，增大波长 | 不写即直线 |
-| `decorate` | 沿单条路径按弧长重复图案，如 `decorate={wave amplitude=3 segments=8}`（见下文） | 不装饰 |
+| `decorate` | 沿单条路径按弧长重复图案，可选 `zigzag`、`wave`、`square`（见下文） | 不装饰 |
 | `zigzag` | 裸标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 |
 | `arrow` | `start` / `end` / `both` / `none`，或引号里的**箭头样式**（TikZ 那一套：`"-to"`、`"-{Stealth[length=8, open]}"`、`">-Stealth"`，见下「箭头样式」）。启用箭头仅限 `line`（不闭合）/ `curve` / `spline` / `bend` / `parabola` / `brace` / `arc`，其余图元与 `line … close` 都报 "has no endpoints to draw an arrow"。启用箭头的 `arc` 同写 `fill=` 也报错，因为填充边界用弦收口。`arrow=none` 可取消继承的箭头，不触发这两种冲突。尖不挂在描边上：`stroke=none` 时线不画、尖照画，纸里只留尖 | `none` |
 | `tips` | `true` / `proper` / `never` / `false`：这条路径的尖画不画。`proper` 在零长的路径上不画；`stroke=none` 不影响尖的显示；不写即 `true` | `true` |
@@ -1128,13 +1128,14 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
 
 `line`、`curve`、`spline`、`bend`、`parabola` 和 `arc` 可写
 `decorate={zigzag amplitude=4 segments=6 start=0.1 stop=0.9 rest=line}`。
-`zigzag` 画锯齿，`wave` 画正弦波。一个周期先向行进方向左侧偏，再向右侧偏。
+`zigzag` 画锯齿，`wave` 画正弦波，`square` 画方波。三者必须且只能写一个。一个周期先向行进方向左侧偏，再向右侧偏。
 
 - `amplitude` 是峰到原路径的距离，单位为逻辑像素，必须为正。列表如 `(2,4,6)` 每半个周期取一个数，循环使用。
+- 方波每半周期用直线连接两端沿各自法向偏移后的点，在半周期交界处沿法向连接两段。开头与末尾接回原路径。铺满闭合路径时直接连接最后一段与第一段。
 - `start` 与 `stop` 是原路径的弧长比例，默认 0 和 1，要求 `0 ≤ start < stop ≤ 1`。
 - `segments` 与 `segment-length` 必须且只能写一个。前者是铺满区间的正整数周期数，后者是每周期的逻辑像素数，从起点排完整周期，不足一个周期时报错。
 - `rest=line`（默认）把图案两端分别用直线连回原路径两端，`rest=none` 只画图案。闭合路径留空后只要缺了一段就不再封口。
-- 新键与原来的裸 `zigzag`、`wave=` 互斥。名字取点和接续方向仍读原路径，箭头与 `mark=` 读装饰后的路径。零长路径报错，每条语句最多取 100000 个周期内样点，锯齿每周期 4 点，波形每周期 16 点。
+- 新键与原来的裸 `zigzag`、`wave=` 互斥。名字取点和接续方向仍读原路径，箭头与 `mark=` 读装饰后的路径。零长路径报错，每条语句最多取 100000 个周期内样点，锯齿与方波每周期各 4 点，正弦波每周期 16 点。
 
 ### 2.4 作用域与命名
 
@@ -1886,7 +1887,7 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
   尺寸相同，谁写在前面谁在下面。TikZ 那条"一个矩形加一个圆"的路径是 `paths`（§2.2），回头
   再描一遍仍是两条语句。`path fading` 的八支都收了（`fading=`，§2.3）：四支直坡与四个径向
   的名字；径向的淡出没有 `fadingangle=`。
-- 装饰：`mark=` 放置记号，`decorate=` 重复锯齿或波形（§2.3）。引脚上的蛇形用
+- 装饰：`mark=` 放置记号，`decorate=` 重复锯齿、正弦波或方波（§2.3）。引脚上的蛇形用
   `pinedge={snake}`（§2.5）。不支持 TikZ 的通用装饰状态机与自定义图案。箭头库的
   `/.tip`（给一支尖起名字）不收——十八支现成的形收了，自定义的没收，见 §2.3「箭头样式」。
   `\path[tips]` 那种"不画路径只放尖"不必另立一个键：写 `stroke=none` 再写 `arrow=` 就是它
