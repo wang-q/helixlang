@@ -51,7 +51,7 @@
 | `wedge` | `wedge center= inner= outer= from= to= 键…;` 环形扇区 | §2.2 |
 | `rect` | `rect <角> <角> 键…;` / `rect <点> size=(w,h) [anchor=]` / `rect fit <坐标>… [pad=]` | §2.2 |
 | `ellipse` | `ellipse <中心> size=(w,h) [anchor=]` / `ellipse fit …` | §2.2 |
-| `chart` | `chart <角> <角> 键…;` 线性或 `logarithmic` 轴，折线的 `error=` 加 `fill=` 画误差带 | §2.13 |
+| `chart` | `chart <角> <角> 键…;` 线性或 `logarithmic` 轴，折线的 `error=` 加 `fill=` 画误差带，`gap=` 限定相邻点的最大横坐标间距 | §2.13 |
 | `grid` | `grid <角> <角> step=<n或(w,h)> [phase=origin\|corner] 键…;` | §2.2 |
 | `circle` | `circle <心> r=<n>` / `circle <心> through=<名>` / `circle fit <坐标>… [pad=]` | §2.2 |
 | `meet` | `meet (<名>) (<名>) [take=above\|below\|left\|right] name=…;` | §2.2 |

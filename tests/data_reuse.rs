@@ -48,3 +48,43 @@ fn vars(text: &str) -> Vars {
     let table = table::read(text).expect("test table should parse");
     Vars::from([(String::from("coverage"), table.rows)])
 }
+
+#[test]
+fn window_summaries_cover_the_same_records() {
+    let mut total = 0;
+    let groups = include_str!("../docs/topics/groups.tsv").lines().skip(1);
+    let boxes = include_str!("../docs/topics/boxes.tsv").lines().skip(1);
+    assert_eq!(boxes.clone().count(), groups.clone().count());
+    for (summary, counts) in boxes.zip(groups) {
+        let fields: Vec<_> = summary.split('\t').collect();
+        let group: Vec<_> = counts.split('\t').collect();
+        assert_eq!(fields[0], group[0]);
+        let stats: Vec<_> = fields[1..6]
+            .iter()
+            .map(|v| v.parse::<f64>().unwrap())
+            .collect();
+        assert!(stats.is_sorted());
+        let n = fields[6].parse::<usize>().unwrap();
+        assert_eq!(
+            n,
+            group[3].parse::<usize>().unwrap() + group[4].parse::<usize>().unwrap()
+        );
+        total += n;
+    }
+    let mut cumulative = 0;
+    for (i, row) in include_str!("../docs/topics/histogram.tsv")
+        .lines()
+        .skip(1)
+        .enumerate()
+    {
+        let fields: Vec<_> = row
+            .split('\t')
+            .map(|v| v.parse::<usize>().unwrap())
+            .collect();
+        assert_eq!(fields[0], i * 5);
+        cumulative += fields[1];
+        assert_eq!(fields[2], cumulative);
+    }
+    assert_eq!(cumulative, total);
+    assert_eq!(total, 6675);
+}

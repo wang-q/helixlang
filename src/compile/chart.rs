@@ -98,19 +98,27 @@ impl Axis {
     }
 }
 
+type Sample = (f64, f64, f64);
+
+fn runs(points: &[Sample], gap: f64) -> impl Iterator<Item = &[Sample]> {
+    // Decimal samples such as 0.8 and 0.7 can differ by just over 0.1.
+    points.chunk_by(move |a, b| {
+        let distance = (a.0 - b.0).abs();
+        distance <= gap || distance - gap <= gap * 1e-12
+    })
+}
+
 struct Series {
+    gap: f64,
+    scatter: bool,
     band: Option<Rgba>,
-    points: Vec<(f64, f64, f64)>,
+    points: Vec<Sample>,
     style: Style,
     mark: Option<mark::Spec>,
     legend: Option<String>,
 }
 
-fn samples(
-    data: &Vars,
-    keys: &mut Keys,
-    key: &Key,
-) -> Result<Vec<(f64, f64, f64)>, Diag> {
+fn samples(data: &Vars, keys: &mut Keys, key: &Key) -> Result<Vec<Sample>, Diag> {
     let table = if let Some(k) = keys.take("data") {
         let name = word(&k)?;
         match data.get(name) {
@@ -168,6 +176,14 @@ fn samples(
         let e = column(&k)?;
         if e.len() != xs.len() {
             return Err(err(&k, "Chart columns must have equal length"));
+        }
+        for (i, (&y, &delta)) in ys.iter().zip(&e).enumerate() {
+            if !(y.abs() + delta).is_finite() {
+                return Err(err(
+                    &k,
+                    format!("Non-finite error endpoint at data row {}", i + 1),
+                ));
+            }
         }
         e
     } else {
@@ -372,7 +388,14 @@ impl Compiler<'_> {
         let mut keys = self.keys(block(k)?);
         let has_error = keys.items.iter().any(|k| k.name == "error");
         let points = samples(self.data.expect("chart data"), &mut keys, k)?;
+        let mut gap = f64::INFINITY;
         let band = if k.name == "line" {
+            if let Some(key) = keys.take("gap") {
+                match key.value {
+                    Some(Value::Num(v)) if v.is_finite() && v > 0. => gap = v,
+                    _ => return Err(err(&key, "Expected a positive finite gap")),
+                }
+            }
             keys.color("fill", &mut self.diags).flatten()
         } else {
             None
@@ -387,8 +410,12 @@ impl Compiler<'_> {
                 "An error band needs an error column and at least two strictly increasing x values",
             ));
         }
+        let isolated = runs(&points, gap).any(|run| run.len() == 1);
+        if band.is_some() && isolated {
+            return Err(err(k, "Each error band segment needs at least two samples"));
+        }
         let legend = string(&mut keys, "legend")?;
-        let mark = if k.name == "scatter" || points.len() == 1 {
+        let mark = if k.name == "scatter" || isolated {
             let shape = string(&mut keys, "mark")?.unwrap_or_else(|| "Circle".into());
             Some(
                 mark::shape(&shape, mark::Position::Fraction(0.))
@@ -406,12 +433,16 @@ impl Compiler<'_> {
                 format!("Unsupported chart series key `{}`", bad.name),
             ));
         }
+        // The fill belongs to the band. Only the remaining keys style the center line.
+        let mut keys = Keys::new(keys.items);
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
         if style.stroke.is_none() {
             return Err(err(k, "A chart series needs a visible stroke"));
         }
         Ok(Series {
+            gap,
+            scatter: k.name == "scatter",
             band,
             points,
             style,
@@ -607,52 +638,63 @@ impl Plot<'_, '_> {
                 dash: None,
                 ..s.style
             };
-            if let Some(color) = s.band {
-                let edge = |&(a, b, e): &(f64, f64, f64), sign: f64| {
-                    self.frame.apply(P::new(x.map(a), y.map(b + sign * e)))
-                };
-                let pts = s
-                    .points
-                    .iter()
-                    .map(|p| edge(p, 1.))
-                    .chain(s.points.iter().rev().map(|p| edge(p, -1.)))
-                    .collect();
-                self.compiler.push(Item::Line {
-                    pts,
-                    closed: true,
-                    style: Style {
-                        stroke: None,
-                        fill: Some(Paint::Solid(color)),
-                        ..Style::default()
-                    },
-                });
-            }
-            let mut pts = Vec::new();
-            for (a, b, e) in s.points {
-                let p = P::new(x.map(a), y.map(b));
-                if e > 0. && s.band.is_none() {
-                    let lo = y.map(b - e);
-                    let hi = y.map(b + e);
-                    self.line(vec![P::new(p.x, lo), P::new(p.x, hi)], &solid);
-                    for h in [lo, hi] {
-                        self.line(vec![P::new(p.x - 3., h), P::new(p.x + 3., h)], &solid)
+            // Like PGF plot stream jumps, a break starts a fresh path, not a new legend.
+            let mut has_line = false;
+            for run in runs(&s.points, s.gap) {
+                has_line |= !s.scatter && run.len() > 1;
+                if let Some(color) = s.band {
+                    let edge = |&(a, b, e): &Sample, sign: f64| {
+                        self.frame.apply(P::new(x.map(a), y.map(b + sign * e)))
+                    };
+                    let pts = run
+                        .iter()
+                        .map(|p| edge(p, 1.))
+                        .chain(run.iter().rev().map(|p| edge(p, -1.)))
+                        .collect();
+                    self.compiler.push(Item::Line {
+                        pts,
+                        closed: true,
+                        style: Style {
+                            stroke: None,
+                            fill: Some(Paint::Solid(color)),
+                            ..Style::default()
+                        },
+                    });
+                }
+                let mut pts = Vec::new();
+                for &(a, b, e) in run {
+                    let p = P::new(x.map(a), y.map(b));
+                    if e > 0. && s.band.is_none() {
+                        let lo = y.map(b - e);
+                        let hi = y.map(b + e);
+                        self.line(vec![P::new(p.x, lo), P::new(p.x, hi)], &solid);
+                        for h in [lo, hi] {
+                            self.line(
+                                vec![P::new(p.x - 3., h), P::new(p.x + 3., h)],
+                                &solid,
+                            )
+                        }
+                    }
+                    if let Some(spec) = &s.mark
+                        && (s.scatter || run.len() == 1)
+                    {
+                        self.marker(p, spec, &solid)
+                    } else {
+                        pts.push(p)
                     }
                 }
-                if let Some(spec) = &s.mark {
-                    self.marker(p, spec, &solid)
-                } else {
-                    pts.push(p)
+                if !pts.is_empty() {
+                    self.line(pts, &s.style)
                 }
-            }
-            if !pts.is_empty() {
-                self.line(pts, &s.style)
             }
             if let Some(label) = s.legend {
                 let m = self.measure(&label);
                 let row = (m.up + m.down).max(10.) + 6.;
                 let center = legend_y - row * 0.5;
                 let left = x.length + 16.;
-                if let Some(spec) = &s.mark {
+                if let Some(spec) = &s.mark
+                    && !has_line
+                {
                     self.marker(P::new(left + 10., center), spec, &solid)
                 } else {
                     self.line(

@@ -3,6 +3,8 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Break chart lines and error bands at gaps in sampled data with `gap=`.
+- Preserve the default center stroke of error bands and report overflowing error endpoints by row.
 - Plot positive data on logarithmic axes and use a filled line series for error bands.
 - Trim straight and right-angle polylines, cubic curves and open splines to
   named closed paths with `startborder` and `endborder`.

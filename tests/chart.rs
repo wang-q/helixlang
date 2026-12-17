@@ -198,3 +198,96 @@ fn bands_require_ordered_samples() {
         );
     }
 }
+
+#[test]
+fn window_gaps_split_the_line_and_keep_one_legend() {
+    let data = rows(include_str!("../docs/topics/gaps.tsv"));
+    let src = "chart (0,0) (340,100) line={data=t x=pos y=gc gap=1 legend=\"GC\"};";
+    let f = compile_with(src, &data).unwrap();
+    let spans: Vec<_> = f
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Line { pts, .. } if pts.len() == 4 => Some((pts[0].x, pts[3].x)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(spans, [(0., 30.), (310., 340.)]);
+    assert_eq!(svg::to_svg(&f).matches(">GC<").count(), 1);
+    assert!(pdf::to_pdf(&f).is_ok());
+    let continuous = compile_with(&src.replace("gap=1", ""), &data).unwrap();
+    assert!(
+        continuous
+            .items
+            .iter()
+            .any(|i| matches!(i,Item::Line{pts,..} if pts.len()==8))
+    );
+}
+
+#[test]
+fn gap_splits_bands_and_keeps_isolated_points() {
+    let data = rows("a\tb\td\n0\t2\t1\n1\t3\t1\n4\t2\t1\n5\t3\t1");
+    let src = "chart (0,0) (100,80) line={data=t x=a y=b error=d stroke=warm fill=accent gap=1};";
+    let f = compile_with(src, &data).unwrap();
+    assert_eq!(
+        f.items
+            .iter()
+            .filter(|i| matches!(i,Item::Line{closed:true,pts,..} if pts.len()==4))
+            .count(),
+        2
+    );
+    let isolated = rows("a\tb\td\n0\t2\t1\n1\t3\t1\n4\t2\t1");
+    assert!(compile_with(src, &isolated).is_err());
+    let f = compile_with(&src.replace("fill=accent", ""), &isolated).unwrap();
+    assert!(f.items.iter().any(|i| matches!(i, Item::Path { .. })));
+    for bad in ["gap=0", "gap=-1", "gap=bad"] {
+        assert!(compile_with(&src.replace("gap=1", bad), &data).is_err());
+    }
+}
+
+#[test]
+fn error_overflow_names_the_data_row() {
+    let data = rows("a\tb\td\n0\t1\t1\n1\t1e308\t1e308");
+    let errors = compile_with(
+        "chart (0,0) (100,80) scatter={data=t x=a y=b error=d};",
+        &data,
+    )
+    .unwrap_err();
+    assert!(
+        errors
+            .iter()
+            .any(|e| e.msg.contains("row 2") && e.msg.contains("error")),
+        "{errors:?}"
+    );
+}
+
+#[test]
+fn band_fill_does_not_replace_the_center_stroke() {
+    let data = rows("a\tb\td\n0\t2\t1\n1\t3\t1");
+    let src = "chart (0,0) (100,90) line={data=t x=a y=b error=d fill=accent};";
+    for fill in ["accent", "none"] {
+        let f = compile_with(&src.replace("accent", fill), &data).unwrap();
+        assert!(f.items.iter().any(|i|matches!(i,Item::Line{pts,style,..} if style.stroke.is_some() && pts==&[P::new(0.,30.),P::new(100.,60.)])));
+    }
+    assert!(
+        compile_with(
+            &src.replace("fill=accent", "fill=accent stroke=none"),
+            &data
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn fractional_gaps_use_input_units_even_on_a_reversed_log_series() {
+    let src =
+        "chart (0,0) (200,100) x-axis={logarithmic} line={data=t x=a y=b gap=0.1};";
+    let data = rows("a\tb\n0.8\t1\n0.7\t2\n0.6\t3\n0.2\t1\n0.1\t2");
+    let f = compile_with(src, &data).unwrap();
+    assert!(
+        f.items.iter().any(
+            |i| matches!(i,Item::Line{pts,..} if pts.len()==3 && pts[0].x>pts[2].x)
+        )
+    );
+    assert!(compile_with(&src.replace("line=", "scatter="), &data).is_err());
+}
