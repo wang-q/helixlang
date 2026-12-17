@@ -403,3 +403,33 @@ fn crowded_categories_are_reported() {
     );
     assert!(bad.is_err());
 }
+
+#[test]
+fn signed_stacks_and_vertical_labels() {
+    let src = "chart (0,0) (100,100) stacked x-axis={categorical autorotate} bar={data=t x=a y=b fill=warm} bar={data=t x=a y=c fill=accent};";
+    let data = rows("a\tb\tc\nVeryLongNameA\t2\t3\nVeryLongNameB\t-3\t-2");
+    let f = compile_with(src, &data).unwrap();
+    let bars: Vec<_> = f
+        .items
+        .iter()
+        .filter_map(|i| {
+            if let Item::Line {
+                pts, closed: true, ..
+            } = i
+            {
+                Some(pts)
+            } else {
+                None
+            }
+        })
+        .collect();
+    assert_eq!(bars[2][0], P::new(5., 70.));
+    assert_eq!(bars[2][2], P::new(45., 100.));
+    assert_eq!(bars[3][2].y, 0.);
+    assert!(
+        f.items
+            .iter()
+            .any(|i| matches!(i,Item::Text{rotate,..} if rotate.abs()==90.))
+    );
+    assert!(compile_with(&src.replace("bar=", "scatter="), &data).is_err());
+}

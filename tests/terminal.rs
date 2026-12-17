@@ -194,3 +194,25 @@ fn categorical_boxes() {
     );
     assert!(category_boxes(&[("A", stats), ("A", stats)], [0., 6.], &opt).is_err());
 }
+
+#[test]
+fn signed_bars() {
+    use helixlang::terminal::category_bars;
+    let p = category_bars(
+        &[("Left", -2.), ("Right", 2.)],
+        [-2., 2.],
+        &Options {
+            cols: 32,
+            rows: 9,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    println!("{p}");
+    assert!(p.contains("Left") && p.contains("Right"));
+    assert!(
+        p.lines().next().unwrap().ends_with("███     ")
+            || p.lines().next().unwrap().contains('█')
+    );
+    assert!(p.lines().nth(6).unwrap().contains('█'));
+}

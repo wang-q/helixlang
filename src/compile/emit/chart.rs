@@ -265,7 +265,7 @@ impl Compiler<'_> {
             color: options.label_color,
             font,
         };
-        plot.axis(&axis, 0., true);
+        plot.axis(&axis, 0., true, false);
     }
 
     fn chart_axis(
@@ -551,10 +551,13 @@ impl Compiler<'_> {
         };
         let mut keys = self.keys(keys.clone());
         let mut xkey = keys.take("x-axis");
+        let stacked = keys.flag("stacked", &mut self.diags);
+        let mut auto = false;
         let mut categories = None;
         if let Some(key) = &mut xkey {
             let mut opts = Keys::new(block(key)?);
             if opts.flag("categorical", &mut self.diags) {
+                auto = opts.flag("autorotate", &mut self.diags);
                 categories = Some(Categories::new());
                 key.value = Some(Value::Keys(opts.items));
             }
@@ -591,6 +594,32 @@ impl Compiler<'_> {
             top = top.max(0.);
             if let Some(last) = edges.last() {
                 right = right.max(*last);
+            }
+        }
+        if stacked {
+            let mut sums =
+                vec![[0f64; 2]; categories.as_ref().map_or(0, Categories::len)];
+            let mut found = false;
+            for s in &mut series {
+                if !s.bars.as_ref().is_some_and(Vec::is_empty) {
+                    continue;
+                }
+                found = true;
+                for (a, b, base) in &mut s.points {
+                    let total = &mut sums[*a as usize][usize::from(*b < 0.)];
+                    *base = *total;
+                    *total += *b;
+                    *b = *total;
+                    bottom = bottom.min(*total);
+                    top = top.max(*total);
+                }
+            }
+            if !found {
+                return Err(Diag {
+                    line: *line,
+                    col: 1,
+                    msg: "stacked requires categorical bars".into(),
+                });
             }
         }
         let default_axis = |name: &str| Key {
@@ -640,12 +669,20 @@ impl Compiler<'_> {
             color,
             font,
         };
+        let mut vertical = false;
         if categorical {
             let mut end = f32::NEG_INFINITY;
             for (at, label) in &x.ticks {
                 if let Some(name) = label {
                     let half = plot.measure(name).width * 0.5;
                     if at - half < end {
+                        if auto
+                            && w / x.ticks.len() as f32
+                                >= plot.measure(name).up + plot.measure(name).down + 4.
+                        {
+                            vertical = true;
+                            break;
+                        }
                         return Err(err(
                             &xkey,
                             "Category labels overlap; increase chart width or reduce label size",
@@ -655,9 +692,9 @@ impl Compiler<'_> {
                 }
             }
         }
-        plot.axis(&x, h, true);
-        plot.axis(&y, w, false);
-        plot.draw(series, &x, &y);
+        plot.axis(&x, h, true, vertical);
+        plot.axis(&y, w, false, false);
+        plot.draw(series, &x, &y, stacked);
         Ok(())
     }
 }
@@ -715,7 +752,7 @@ impl Plot<'_, '_> {
         });
     }
 
-    fn axis(&mut self, axis: &Axis, cross: f32, horizontal: bool) {
+    fn axis(&mut self, axis: &Axis, cross: f32, horizontal: bool, vertical: bool) {
         let point = |a, b| {
             if horizontal {
                 P::new(a, b)
@@ -749,6 +786,14 @@ impl Plot<'_, '_> {
             if let Some(text) = text {
                 let m = self.measure(text);
                 let height = m.up + m.down;
+                if vertical {
+                    let old = self.frame;
+                    self.frame =
+                        Xf::group(point(at, -9. - m.width * 0.5), 90., 1.).then(old);
+                    self.label(P::new(0., 0.), text, Anchor::Center);
+                    self.frame = old;
+                    continue;
+                }
                 let half = if horizontal { m.width } else { height } * 0.5;
                 if at - half >= end {
                     if horizontal {
@@ -788,7 +833,7 @@ impl Plot<'_, '_> {
         });
     }
 
-    fn draw(&mut self, series: Vec<Series>, x: &Axis, y: &Axis) {
+    fn draw(&mut self, series: Vec<Series>, x: &Axis, y: &Axis, stacked: bool) {
         let mut legend_y = y.length;
         let groups = series
             .iter()
@@ -803,14 +848,18 @@ impl Plot<'_, '_> {
             // Like PGF plot stream jumps, a break starts a fresh path, not a new legend.
             let mut has_line = false;
             if let Some(edges) = &s.bars {
-                for (i, &(a, b, _)) in s.points.iter().enumerate() {
-                    if b == 0. {
+                for (i, &(a, b, base)) in s.points.iter().enumerate() {
+                    if b == base {
                         continue;
                     }
                     let (l, r) = if edges.is_empty() {
                         let width = x.length / (x.max - x.min) as f32 * 0.8;
                         let start = x.map(a) - width / 2.;
-                        let step = width / groups as f32;
+                        let step = if stacked {
+                            width
+                        } else {
+                            width / groups as f32
+                        };
                         (
                             start + step * group as f32,
                             start + step * (group + 1) as f32,
@@ -818,9 +867,9 @@ impl Plot<'_, '_> {
                     } else {
                         (x.map(a), x.map(edges[i]))
                     };
-                    self.block(l, r, y.map(0.), y.map(b), s.style);
+                    self.block(l, r, y.map(base), y.map(b), s.style);
                 }
-                if edges.is_empty() {
+                if edges.is_empty() && !stacked {
                     group += 1;
                 }
             } else {

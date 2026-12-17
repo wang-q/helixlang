@@ -1,4 +1,4 @@
-# 键表：§2.3 的 94 行（源码 `KEY_NAMES` 是 153 个名字），逐字摘自行 695 起的原文
+# 键表：§2.3 的 94 行（源码 `KEY_NAMES` 是 155 个名字），逐字摘自行 695 起的原文
 
 生成物，勿手改：`python maintain/extract.py` 重跑。最后一列是该行在规范里的行号，
 拿不准就去 `references/spec/HELIXLANG.md` 读那一行，那里有边界与反例。

@@ -649,13 +649,12 @@ pub fn category_boxes(
     y: [f64; 2],
     opt: &Options,
 ) -> Result<String, String> {
-    use unicode_width::UnicodeWidthStr;
     let (cols, _) = dimensions(opt)?;
     if boxes.is_empty() || boxes.len() > cols / 3 {
         return Err("Expected at least three columns per category".into());
     }
     let n = boxes.len() as f64;
-    let mut plot = box_chart(
+    let plot = box_chart(
         boxes
             .iter()
             .enumerate()
@@ -664,6 +663,58 @@ pub fn category_boxes(
         y,
         opt,
     )?;
+    category_labels(boxes, opt, plot)
+}
+
+/// Draw one bar per named category with an explicit zero baseline.
+pub fn category_bars(
+    bars: &[(&str, f64)],
+    y: [f64; 2],
+    opt: &Options,
+) -> Result<String, String> {
+    let (cols, _) = dimensions(opt)?;
+    if bars.is_empty() || bars.len() > cols / 3 || y[0] > 0. || y[1] < 0. {
+        return Err("Expected categories and a range including zero".into());
+    }
+    let x = [0., bars.len() as f64];
+    let plot = chart(x, y, opt, false, |inner| {
+        let mut g = Grid::new(inner, x, y);
+        let step = g.width / bars.len();
+        if step < 3 {
+            return Err("Too many categories".into());
+        }
+        let half = (step - 1) / 3;
+        let zero = g.position(0., 0.)?.1;
+        g.cells[zero * g.width..(zero + 1) * g.width].fill(if opt.ascii {
+            '-'
+        } else {
+            '─'
+        });
+        for (i, (_, v)) in bars.iter().enumerate() {
+            let (col, row) = g.position(i as f64 + 0.5, *v)?;
+            if *v == 0. {
+                continue;
+            }
+            for r in zero.min(row)..=zero.max(row) {
+                if r != zero || row == zero {
+                    g.cells[r * g.width + col - half..=r * g.width + col + half]
+                        .fill(if opt.ascii { '#' } else { '█' });
+                }
+            }
+        }
+        Ok(g.finish(opt.color))
+    })?;
+    category_labels(bars, opt, plot)
+}
+
+fn category_labels<T>(
+    boxes: &[(&str, T)],
+    opt: &Options,
+    mut plot: String,
+) -> Result<String, String> {
+    use unicode_width::UnicodeWidthStr;
+    let cols = usize::from(opt.cols);
+    let n = boxes.len() as f64;
     let rule = plot.lines().nth(usize::from(opt.rows) - 2).unwrap();
     let margin = rule.find(if opt.ascii { '+' } else { '└' }).unwrap() + 1;
     let width = cols - margin;
