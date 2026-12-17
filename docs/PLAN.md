@@ -19,11 +19,11 @@
 
 - [ ] 下次发布核对 Linux、macOS 和 Windows 的解包出图日志。
 
-## 供独立绘图库调用的底层能力
+## 供 tva 和 necom 调用的绘图能力
 
-HelixLang 负责图元、文字度量、裁切和文件输出。未来的 `helixplot` 可作为独立项目，
-负责数据列到颜色、形状和位置的映射，以及分组、统计变换、图层组合、分面、图例和主题。
-[Rust 接口核对](design/17-library.md)列出调用入口和边界。暂不开发 `helixplot`，不实现 R 图形设备，不要求用户安装 R、TeX 或 Cairo。
+[三个项目的分工](ROADMAP.md#三个项目的分工)列出各自已有的能力和拟验证的方向。
+HelixLang 负责通用绘图与文件输出，调用入口见 [Rust 接口核对](design/17-library.md)。
+保留 tva 的终端绘图和 necom 的现有输出。暂不实现 R 图形设备，出图无需安装 R、TeX 或 Cairo。
 
 [tikzDevice](https://github.com/daqana/tikzDevice) 的 `src/tikzDevice.c` 将绘制路径、裁切、文字度量、
 位图和换页分成独立操作。以这些操作核对覆盖范围。HelixLang 已有路径、填充规则、裁切组、文字、公式与
