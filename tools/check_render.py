@@ -1,0 +1,63 @@
+"""Check the same figure in native PNG, Firefox SVG and Poppler PDF."""
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+from PIL import Image, ImageChops
+
+SOURCE = """bbox (0,0) (240,160);
+rect (0,0) (240,160) stroke=none fill=#ffffff;
+rect (10,10) (90,90) stroke=none fill=#ff0000..#0000ff;
+rect (110,10) (190,90) stroke=none name=window;
+group clip=window {
+    rect (100,0) (220,100) fill=#ff0000 stroke=none;
+    rect (150,0) (220,100) fill=#0000ff opacity=0.5 stroke=none;
+}
+text (20,120) "Helix" size=24 color=#000000;
+"""
+
+
+def check(path):
+    with Image.open(path) as image:
+        rgb = image.convert("RGB")
+    if rgb.size != (240, 160):
+        raise SystemExit(f"{path.name}: unexpected canvas {rgb.size}")
+    for point, expected in [
+        ((50, 80), (222, 0, 33)),
+        ((50, 140), (30, 0, 225)),
+        ((120, 100), (255, 0, 0)),
+        ((170, 100), (128, 0, 128)),
+        ((205, 100), (255, 255, 255)),
+    ]:
+        actual = rgb.getpixel(point)
+        if max(abs(x - y) for x, y in zip(actual, expected)) > 6:
+            raise SystemExit(f"{path.name}: {point} got {actual}, expected {expected}")
+    crop = rgb.crop((0, 0, 110, 60))
+    box = ImageChops.invert(crop).getbbox()
+    if not box:
+        raise SystemExit(f"{path.name}: missing text")
+    return box
+
+
+def main():
+    with TemporaryDirectory(dir=Path.home()) as tmp:
+        root = Path(tmp)
+        src = root / "probe.hxs"
+        src.write_text(SOURCE, encoding="utf-8")
+        for ext, options in [("png", ["--scale", "1"]), ("svg", ["--svg-outline"]), ("pdf", [])]:
+            subprocess.run(["target/debug/hxs", src, "-o", src.with_suffix("." + ext), *options], check=True)
+        subprocess.run(["pdftoppm", "-scale-to", "240", "-singlefile", "-png",
+                        src.with_suffix(".pdf"), root / "pdf"], check=True)
+        profile = root / "profile"
+        profile.mkdir()
+        subprocess.run(["firefox", "--no-remote", "--profile", profile, "--headless",
+                        "--window-size", "240,160", "--screenshot", root / "svg.png",
+                        src.with_suffix(".svg").as_uri()], check=True, timeout=60)
+        boxes = [check(root / name) for name in ("probe.png", "svg.png", "pdf.png")]
+        print("Text bounds (PNG, SVG, PDF)", boxes)
+        if any(max(axis) - min(axis) > 2 for axis in zip(*boxes)):
+            raise SystemExit("Text bounds differ by more than two pixels")
+
+
+if __name__ == "__main__":
+    main()
