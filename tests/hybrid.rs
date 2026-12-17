@@ -25,6 +25,7 @@ fn print_and_overlay() {
     assert!(svg::to_svg(&f).contains("width=\"360\""));
     let bytes = pdf::to_pdf_with_rasters(&f, &[(1, &r)]).unwrap();
     let s = String::from_utf8_lossy(&bytes);
+    assert_eq!(s.matches("/Filter /FlateDecode").count(), 2);
     for key in [
         "/SMask",
         "/Subtype /Image",
@@ -39,4 +40,29 @@ fn print_and_overlay() {
         pdf::to_pdf(&f).unwrap(),
         pdf::to_pdf_with_rasters(&f, &[]).unwrap()
     );
+}
+
+#[test]
+fn noisy_opaque_image_keeps_raw_rgb() {
+    let f = compile("bbox (0,0) (64,64);").unwrap();
+    let mut seed = 42u32;
+    let mut rgba = Vec::new();
+    for _ in 0..4096 {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        rgba.extend([seed as u8, (seed >> 8) as u8, (seed >> 16) as u8, 255]);
+    }
+    let layer = png::Layer::Raster {
+        bounds: f.bounds,
+        width: 64,
+        height: 64,
+        rgba: &rgba,
+    };
+    let r = png::rasterize(&f, f.bounds, 1, &[layer]).unwrap();
+    let bytes = pdf::to_pdf_with_rasters(&f, &[(0, &r)]).unwrap();
+    let doc = String::from_utf8_lossy(&bytes);
+    assert!(!doc.contains("/FlateDecode"));
+    assert!(!doc.contains("/SMask"));
+    assert!(doc.contains("/Length 12288"));
 }

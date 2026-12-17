@@ -471,6 +471,23 @@ fn style_of(item: &Item) -> Option<&Style> {
     }
 }
 
+/// Keep the original stream unless compression also pays for its filter entry.
+#[cfg(feature = "png")]
+fn compressed_image(data: &[u8]) -> Result<Option<Vec<u8>>, String> {
+    use flate2::{Compression, write::ZlibEncoder};
+    use std::io::Write;
+    const FILTER: usize = b"  /Filter /FlateDecode\n".len();
+    if data.len() <= FILTER {
+        return Ok(None);
+    }
+    let mut encoder = ZlibEncoder::new(Vec::new(), Compression::fast());
+    let bytes = encoder
+        .write_all(data)
+        .and_then(|_| encoder.finish())
+        .map_err(|e| format!("PDF writer: image compression failed: {e}"))?;
+    Ok((bytes.len() + FILTER < data.len()).then_some(bytes))
+}
+
 /// Insert images before the given item indices, or at the end of the page.
 #[cfg(feature = "png")]
 pub fn to_pdf_with_rasters(
@@ -495,11 +512,23 @@ pub fn to_pdf_with_rasters(
             let w = r.pixels.width() as i32;
             let h = r.pixels.height() as i32;
             if let Some(m) = mask {
-                let mut image = ctx.pdf.image_xobject(m, &alpha);
+                let encoded = compressed_image(&alpha)?;
+                let mut image = ctx
+                    .pdf
+                    .image_xobject(m, encoded.as_deref().unwrap_or(&alpha));
+                if encoded.is_some() {
+                    image.filter(pdf_writer::Filter::FlateDecode);
+                }
                 image.width(w).height(h).bits_per_component(8);
                 image.color_space().device_gray();
             }
-            let mut image = ctx.pdf.image_xobject(id, &rgb);
+            let encoded = compressed_image(&rgb)?;
+            let mut image = ctx
+                .pdf
+                .image_xobject(id, encoded.as_deref().unwrap_or(&rgb));
+            if encoded.is_some() {
+                image.filter(pdf_writer::Filter::FlateDecode);
+            }
             image.width(w).height(h).bits_per_component(8);
             image.color_space().device_rgb();
             if let Some(m) = mask {
