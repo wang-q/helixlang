@@ -2,6 +2,14 @@ use super::*;
 use chumsky::prelude::*;
 
 pub fn parse(source: &str) -> Result<Expression<'_>, Error> {
+    parse_with_functions(source, &[])
+}
+
+/// Register host call signatures. Implementations are supplied at evaluation time.
+pub fn parse_with_functions<'s>(
+    source: &'s str,
+    functions: &[(&str, usize)],
+) -> Result<Expression<'s>, Error> {
     let digits = one_of('0'..='9').repeated().at_least(1);
     let decimal = digits
         .clone()
@@ -84,6 +92,7 @@ pub fn parse(source: &str) -> Result<Expression<'_>, Error> {
         }
     }
     let mut p = Reader {
+        functions,
         tokens,
         pairs,
         i: 0,
@@ -126,14 +135,15 @@ fn ident(s: &str) -> bool {
         && s.starts_with(|c: char| c.is_alphabetic() || c == '_')
 }
 
-struct Reader<'s> {
+struct Reader<'s, 'f> {
+    functions: &'f [(&'f str, usize)],
     tokens: Vec<(&'s str, Range<usize>)>,
     pairs: Vec<usize>,
     i: usize,
     scope: Vec<(&'s str, usize)>,
     expr: Expression<'s>,
 }
-impl<'s> Reader<'s> {
+impl<'s> Reader<'s, '_> {
     fn word(&self) -> &'s str {
         self.tokens.get(self.i).map_or("", |x| x.0)
     }
@@ -157,7 +167,7 @@ impl<'s> Reader<'s> {
     }
     fn push(&mut self, node: Node<'s>, span: Range<usize>) -> Result<Id, Error> {
         let depth = match &node {
-            Node::Call(_, args) => {
+            Node::Call(_, args) | Node::Host(_, args) => {
                 args.iter()
                     .map(|&i| self.expr.terms[i].depth)
                     .max()
@@ -217,14 +227,24 @@ impl<'s> Reader<'s> {
         let arity = match name {
             "[" => return self.push(Node::Call("list", args), span),
             "if" => 3,
-            "map" | "filter" | "item" | "min" | "max" => 2,
+            "sort_by" | "map" | "filter" | "item" | "min" | "max" => 2,
             "abs" | "sqrt" | "count" | "len" | "sort" | "first" | "last" | "sin_deg"
             | "sin_rad" => 1,
             _ => {
-                return Err(Error {
-                    kind: Kind::UnknownName,
-                    span,
-                });
+                let Some((_, arity)) = self.functions.iter().find(|(n, _)| *n == name)
+                else {
+                    return Err(Error {
+                        kind: Kind::UnknownName,
+                        span,
+                    });
+                };
+                if args.len() != *arity {
+                    return Err(Error {
+                        kind: Kind::Arity,
+                        span,
+                    });
+                }
+                return self.push(Node::Host(name, args), span);
             }
         };
         if args.len() != arity {

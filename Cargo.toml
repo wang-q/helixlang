@@ -62,6 +62,6 @@ name = "hybrid"
 required-features = ["png"]
 
 [workspace]
-members = ["crates/helix-expr"]
-default-members = [".", "crates/helix-expr"]
+members = ["crates/helix-expr", "crates/expr-check"]
+default-members = [".", "crates/helix-expr", "crates/expr-check"]
 exclude = ["skills/helixlang/maintain/wasm", "tools/svg-pdf", "out", "ref"]

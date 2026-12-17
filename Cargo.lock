@@ -292,6 +292,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "expr-check"
+version = "0.0.0"
+dependencies = [
+ "helix-expr",
+ "helixlang",
+]
+
+[[package]]
 name = "fancy-regex"
 version = "0.20.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

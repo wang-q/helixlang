@@ -37,7 +37,7 @@ fn mixed(i: i64, f: f64) -> Ordering {
         .then_with(|| 0.0f64.partial_cmp(&f.fract()).unwrap_or(Ordering::Equal))
 }
 
-fn compare(a: &Value, b: &Value) -> Result<Ordering, Kind> {
+pub(super) fn compare(a: &Value, b: &Value) -> Result<Ordering, Kind> {
     Ok(match (a, b) {
         (Int(x), Int(y)) => x.cmp(y),
         (Int(i), Float(f)) => mixed(*i, *f),
@@ -91,6 +91,12 @@ fn power(a: &Value, b: &Value) -> Result<Value, Kind> {
     })
 }
 
+pub(super) fn item(values: &[Value], index: i64) -> Result<&Value, Kind> {
+    values
+        .get(usize::try_from(index).map_err(|_| Kind::Bounds)?)
+        .ok_or(Kind::Bounds)
+}
+
 pub(super) fn apply(name: &str, mut values: Vec<Value>) -> Result<Value, Kind> {
     let args = values.as_slice();
     match (name, args) {
@@ -128,12 +134,7 @@ pub(super) fn apply(name: &str, mut values: Vec<Value>) -> Result<Value, Kind> {
         ("len", [Text(v)]) => return Ok(Int(v.chars().count() as i64)),
         ("first", [List(v)]) => return Ok(v.first().cloned().unwrap_or(Null)),
         ("last", [List(v)]) => return Ok(v.last().cloned().unwrap_or(Null)),
-        ("item", [List(v), Int(i)]) => {
-            return v
-                .get(usize::try_from(*i).map_err(|_| Kind::Bounds)?)
-                .cloned()
-                .ok_or(Kind::Bounds);
-        }
+        ("item", [List(v), Int(i)]) => return item(v, *i).cloned(),
         ("sort", [List(_)]) => {
             let List(mut list) = values.pop().unwrap() else {
                 unreachable!()

@@ -4,7 +4,7 @@
 
 ## 公共表达式库
 
-按 [helix-expr 实施清单](design/22-expressions.md#实施清单)推进。继续核对宿主接入和集合、闭包的迁移用例。
+按 [helix-expr 实施清单](design/22-expressions.md#实施清单)推进。按两端的切换判据核对真实图稿和表格脚本。
 
 ## 终端字符绘图原型
 

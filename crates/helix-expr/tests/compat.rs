@@ -94,3 +94,64 @@ fn budget_matches() {
     assert_eq!(err.kind, Limit);
     assert_eq!(p.optimized().eval(&args), Err(err));
 }
+
+#[test]
+fn unused_columns_are_not_captured() {
+    let p = parse("let base=price+1; x=>x+base")
+        .unwrap()
+        .bind(&["price", "unused"])
+        .unwrap();
+    let c = p.capture(&[Int(4), Text("x".repeat(1_000_001))]).unwrap();
+    assert_eq!(c.call(Int(1)), Ok(Int(6)));
+}
+
+#[test]
+fn sort_once_per_row_and_borrow_columns() {
+    let n = 4096;
+    let p = helix_expr::parse_with_functions(
+        "sort_by(rows,i=>key(item(keys,i)))",
+        &[("key", 1)],
+    )
+    .unwrap()
+    .bind(&["rows", "keys"])
+    .unwrap();
+    let args = [
+        List((0..n).map(Int).collect()),
+        List((0..n).rev().map(Int).collect()),
+    ];
+    for program in [&p, &p.optimized()] {
+        let mut calls = 0;
+        let sorted = program
+            .eval_with(&args, &mut |_, v| {
+                calls += 1;
+                Ok(v[0].clone())
+            })
+            .unwrap();
+        assert_eq!(calls, n);
+        assert_eq!(sorted, args[1]);
+    }
+}
+
+#[test]
+fn host_failure_points_to_call() {
+    let p = helix_expr::parse_with_functions("local(1) + 2", &[("local", 1)])
+        .unwrap()
+        .bind(&[])
+        .unwrap();
+    for program in [&p, &p.optimized()] {
+        assert_eq!(
+            program.eval_with(&[], &mut |_, _| Err(Domain)),
+            Err(Error {
+                kind: Domain,
+                span: 0..5
+            })
+        );
+        assert_eq!(
+            program.eval_with(&[], &mut |_, _| Ok(Float(f64::NAN))),
+            Err(Error {
+                kind: NonFinite,
+                span: 0..5
+            })
+        );
+    }
+}
