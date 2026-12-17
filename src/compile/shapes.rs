@@ -220,8 +220,25 @@ impl Compiler<'_> {
         } else {
             steps
         };
-        let pts = self.trim_ends(&pts, written, steps);
         let mut keys = self.keys(keys.clone());
+        let borders = ["startborder", "endborder"].map(|n| keys.take(n));
+        if (*closed || steps.iter().any(|s| *s != Leg::Line))
+            && borders.iter().any(Option::is_some)
+        {
+            self.diags.push(Diag {
+                line,
+                col: 1,
+                msg: "Custom borders require an open polyline with straight legs".into(),
+            });
+            return;
+        }
+        let pts = match self.trim_ends(&pts, written, steps, borders) {
+            Ok(pts) => pts,
+            Err(d) => {
+                self.diags.push(d);
+                return;
+            }
+        };
         // The name was read in the collect pass; take it so it is not
         // reported as a key this statement cannot use.
         let _ = keys.take("name");

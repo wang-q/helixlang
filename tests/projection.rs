@@ -75,3 +75,18 @@ fn ortho_cube_and_perspective_vanishing_point() {
     .unwrap();
     assert!(matches!(&f.items[0],Item::Line{pts,..} if pts[1].x==0.5));
 }
+
+#[test]
+fn crossing_faces_split_at_the_depth_change_sort_around_the_plane() {
+    let f = compile(
+        "project
+    face={p=(0,-5,0) p=(10,-5,10) p=(10,5,10) p=(0,5,0) fill=warm}
+    face={p=(-10,-5,-10) p=(0,-5,0) p=(0,5,0) p=(-10,5,-10) fill=warm}
+    face={p=(-8,-8,0) p=(8,-8,0) p=(8,8,0) p=(-8,8,0) fill=accent};",
+    )
+    .unwrap();
+    assert_eq!(f.items.len(), 3);
+    for (item, x) in f.items.iter().zip([-10., -8., 0.]) {
+        assert!(matches!(item,Item::Line{pts,closed:true,..} if pts[0].x==x));
+    }
+}

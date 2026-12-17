@@ -121,10 +121,10 @@ pub struct Ends {
     pub end: End,
 }
 
-struct ForwardPathSampler<'a> {
+pub(crate) struct ForwardPathSampler<'a> {
     path: &'a Path,
     lengths: Vec<f32>,
-    total: f32,
+    pub(crate) total: f32,
     segment: usize,
     within: f32,
     distance: f32,
@@ -134,7 +134,7 @@ struct ForwardPathSampler<'a> {
 }
 
 impl<'a> ForwardPathSampler<'a> {
-    fn new(path: &'a Path) -> Self {
+    pub(crate) fn new(path: &'a Path) -> Self {
         let lengths: Vec<_> = path.segs.iter().map(seg_length).collect();
         let segment_total: f32 = lengths.iter().sum();
         let first = path
@@ -177,7 +177,7 @@ impl<'a> ForwardPathSampler<'a> {
         }
     }
 
-    fn at_fraction(&mut self, t: f32) -> Option<Hit> {
+    pub(crate) fn at_fraction(&mut self, t: f32) -> Option<Hit> {
         if !t.is_finite() || !self.total.is_finite() || self.total <= 0.0 {
             return None;
         }

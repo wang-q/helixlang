@@ -88,3 +88,52 @@ chart (40,30) (360,210)
 <text x="402" y="-176.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Observed</text>
 </svg>
 <!-- /fig -->
+
+## 对数轴与误差带
+
+纵轴上 1%、10%、100% 等距。第三秒的实测值是 58%，误差带两端先在原单位下算成 50% 和 66%，再映射到纵轴。
+上下两段在图中长度不同。误差带按横坐标递增排列，先画上沿，再按相反顺序画下沿。
+
+```hxs
+rect (0,0) (470,220) fill=bg;
+chart (50,32) (365,196)
+ x-axis={ticks={step=2 suffix=" s"}}
+ y-axis={logarithmic min=1 max=100 grid ticks={step=1 suffix="%"}}
+ line={data=chart x=time y=value error=sd fill=accent@0.25 stroke=accent width=2 legend="Observed"}
+ line={data=chart x=time y=model stroke=warm dash=5,3 legend="Model"};
+```
+
+<!-- fig log-error-band -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -220 470 220" width="470" height="220">
+<rect x="0" y="-220" width="470" height="220" rx="0" fill="#04060a"/>
+<path d="M 50 -32 L 50 -27" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="50" y="-12" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0 s</text>
+<path d="M 113 -32 L 113 -27" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="113" y="-12" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">2 s</text>
+<path d="M 176 -32 L 176 -27" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="176" y="-12" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">4 s</text>
+<path d="M 239 -32 L 239 -27" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="239" y="-12" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">6 s</text>
+<path d="M 302 -32 L 302 -27" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="302" y="-12" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">8 s</text>
+<path d="M 365 -32 L 365 -27" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="365" y="-12" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">10 s</text>
+<path d="M 50 -32 L 365 -32" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 50 -32 L 45 -32" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="41" y="-27.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1%</text>
+<path d="M 50 -114 L 365 -114" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 50 -114 L 45 -114" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="41" y="-109.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">10%</text>
+<path d="M 50 -196 L 365 -196" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 50 -196 L 45 -196" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="41" y="-191.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">100%</text>
+<path d="M 50 -32 L 50 -196" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 50 -134.93 L 81.5 -154.29 L 144.5 -181.2 L 239 -185.76 L 365 -193.03 L 365 -187.15 L 239 -180.66 L 144.5 -171.32 L 81.5 -136.86 L 50 -114 Z" fill="#73d9ff40"/>
+<path d="M 50 -125.98 L 81.5 -146.63 L 144.5 -176.6 L 239 -183.3 L 365 -190.21" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 381 -186.4 L 401 -186.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<text x="407" y="-182" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Observed</text>
+<path d="M 50 -120.49 L 81.5 -150.67 L 144.5 -172.71 L 239 -184.3 L 365 -188.05" fill="none" stroke="#ffb861" stroke-width="1" stroke-dasharray="5 3" stroke-miterlimit="10"/>
+<path d="M 381 -167.2 L 401 -167.2" fill="none" stroke="#ffb861" stroke-width="1" stroke-dasharray="5 3" stroke-miterlimit="10"/>
+<text x="407" y="-162.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Model</text>
+</svg>
+<!-- /fig -->

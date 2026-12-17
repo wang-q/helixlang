@@ -80,7 +80,9 @@ impl Compiler<'_> {
                 } else {
                     steps
                 };
-                let pts = self.trim_ends(&pts, written, steps);
+                let borders =
+                    ["startborder", "endborder"].map(|n| self.key_in(keys, n, 0));
+                let pts = self.trim_ends(&pts, written, steps, borders).ok()?;
                 // A step that says how it is walked — `sin`, `cos`, `-|`, `|-` —
                 // is the geometry, so the path table reports it as it is; the
                 // corner and the wave below both make the path out of points

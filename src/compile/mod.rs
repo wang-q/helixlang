@@ -368,6 +368,7 @@ impl SourceTables {
 
 #[derive(Default)]
 struct Compiler<'a> {
+    repeating: bool,
     data: Option<&'a vars::Vars>,
     names: BTreeMap<String, Place>,
     /// Named world-space geometry and region rules. Path and position names
@@ -989,7 +990,8 @@ impl Compiler<'_> {
                 // `emit` expands `style=` before reading `clip=`. Keep the
                 // path walk in the same scope when a group gets its clip key
                 // from a style.
-                let clipped = self.key_in(keys, "clip", 0).is_some();
+                let clipped = self.key_in(keys, "clip", 0).is_some()
+                    || self.key_in(keys, "step", 0).is_some();
                 if clipped {
                     *carry = None;
                 }
@@ -1056,7 +1058,15 @@ impl Compiler<'_> {
         // The writer expands a group's `style=` before taking these keys. The
         // prepasses must place forward names in that same frame.
         let mut expanded = Vec::new();
-        for name in ["at", "rotate", "scale", "sloped", "upsidedown"] {
+        for name in [
+            "at",
+            "rotate",
+            "scale",
+            "sloped",
+            "upsidedown",
+            "above",
+            "below",
+        ] {
             if let Some(key) = self.key_in(keys, name, 0) {
                 expanded.push(key);
             }
@@ -1070,7 +1080,15 @@ impl Compiler<'_> {
             && let Some(path) = self.paths.get(name)
             && let Some(hit) = geom::at(&path.geometry, *t)
         {
-            return sloped_group(hit, xf, scale, k.flag("upsidedown", &mut sink));
+            let offset = k.num("above", &mut sink).unwrap_or(0.)
+                - k.num("below", &mut sink).unwrap_or(0.);
+            return sloped_group(
+                hit,
+                xf,
+                scale,
+                k.flag("upsidedown", &mut sink),
+                offset,
+            );
         }
         let origin = at
             .as_ref()
@@ -1279,6 +1297,27 @@ impl Compiler<'_> {
                 let rotate = keys.num("rotate", &mut self.diags);
                 let sloped = keys.flag("sloped", &mut self.diags);
                 let keep = keys.flag("upsidedown", &mut self.diags);
+                let above = keys.num("above", &mut self.diags);
+                let below = keys.num("below", &mut self.diags);
+                let step = keys.num("step", &mut self.diags);
+                let stop = keys.num("stop", &mut self.diags);
+                let fail = |msg: &str| Diag {
+                    line,
+                    col: 1,
+                    msg: msg.into(),
+                };
+                if (above.is_some() && below.is_some())
+                    || (!sloped
+                        && (above.is_some() || below.is_some() || step.is_some()))
+                {
+                    self.diags.push(fail("Group offsets and spacing require `sloped` and at most one of `above=`, `below=`"));
+                    return;
+                }
+                if stop.is_some() && step.is_none() {
+                    self.diags.push(fail("Group `stop=` requires `step=`"));
+                    return;
+                }
+                let offset = above.unwrap_or(0.) - below.unwrap_or(0.);
                 if keep && !sloped {
                     self.diags.push(Diag {
                         line,
@@ -1321,6 +1360,8 @@ impl Compiler<'_> {
                     });
                     return;
                 }
+                let mut extra = Vec::new();
+                let named = name.is_some();
                 let composed = if sloped {
                     let Some(Coord::OnPath { name, t }) = at else {
                         self.diags.push(Diag {
@@ -1333,7 +1374,46 @@ impl Compiler<'_> {
                     let Some(hit) = self.on_path(&name, t, line) else {
                         return;
                     };
-                    sloped_group(hit, xf, scale, keep)
+                    if let Some(step) = step {
+                        if self.repeating
+                            || named
+                            || place_count(body) + path_count(body) + group_count(body)
+                                > 0
+                            || named_region(body)
+                        {
+                            self.diags.push(fail("Repeated groups cannot nest repetitions or declare names"));
+                            return;
+                        }
+                        let stop = stop.unwrap_or(1.);
+                        if step <= 0.
+                            || !(0.0..=1.).contains(&t)
+                            || !(t..=1.).contains(&stop)
+                        {
+                            self.diags.push(fail(
+                                "Expected positive `step=` and 0 <= start <= stop <= 1",
+                            ));
+                            return;
+                        }
+                        let path = &self.paths[&name].geometry;
+                        let mut sampler = geom::ForwardPathSampler::new(path);
+                        let count = (stop - t) * sampler.total / step;
+                        // Allow for roundoff in decimal start and stop fractions.
+                        let count = (count + 4. * f32::EPSILON * count).floor();
+                        if !count.is_finite() || count >= grid::GRID_MAX as f32 {
+                            self.diags
+                                .push(fail("Group spacing exceeds 2048 placements"));
+                            return;
+                        }
+                        for i in 1..=count as usize {
+                            let pos = (t + i as f32 * (step / sampler.total)).min(stop);
+                            let Some(sample) = sampler.at_fraction(pos) else {
+                                self.diags.push(fail("Cannot sample the group path"));
+                                return;
+                            };
+                            extra.push(sloped_group(sample, xf, scale, keep, offset));
+                        }
+                    }
+                    sloped_group(hit, xf, scale, keep, offset)
                 } else {
                     let origin =
                         at.map_or(P::new(0.0, 0.0), |c| self.local_point(&c, xf, line));
@@ -1347,7 +1427,8 @@ impl Compiler<'_> {
                     });
                     return;
                 }
-                if !composed.is_finite() {
+                if !composed.is_finite() || extra.iter().any(|frame| !frame.is_finite())
+                {
                     self.diags.push(Diag {
                         line,
                         col: 1,
@@ -1363,7 +1444,21 @@ impl Compiler<'_> {
                     // path inside it may be outside the hole.
                     self.carry = None;
                 }
-                self.emit_all(body, composed, font);
+                if step.is_some() {
+                    self.repeating = true;
+                    for frame in std::iter::once(composed).chain(extra) {
+                        self.carry = None;
+                        let before = self.diags.len();
+                        self.emit_all(body, frame, font);
+                        if self.diags.len() != before {
+                            break;
+                        }
+                    }
+                    self.carry = None;
+                    self.repeating = false;
+                } else {
+                    self.emit_all(body, composed, font);
+                }
                 if clipped {
                     let (_, region, source) =
                         self.clips.pop().expect("active group clip");
@@ -1909,15 +2004,22 @@ fn item_from_geom(path: &geom::Path, style: crate::ir::Style) -> Option<Item> {
     })
 }
 
+fn named_region(stmts: &[Stmt]) -> bool {
+    stmts.iter().any(|stmt| match stmt {
+        Stmt::Paths { keys, .. } | Stmt::Boolean { keys, .. } => {
+            keyed_name(keys).is_some()
+        }
+        Stmt::Group { body, .. } => named_region(body),
+        _ => false,
+    })
+}
+
 // Both the hit and its tangent already include the parent rotation.
-fn sloped_group(hit: geom::Hit, xf: Xf, scale: f32, keep: bool) -> Xf {
+fn sloped_group(hit: geom::Hit, xf: Xf, scale: f32, keep: bool, offset: f32) -> Xf {
     let (x, y) = hit.tangent;
-    let angle = if !keep && x < 0. {
-        (-y).atan2(-x)
-    } else {
-        y.atan2(x)
-    };
-    Xf::group(hit.p, angle.to_degrees(), xf.s.abs() * scale)
+    let (x, y) = if !keep && x < 0. { (-x, -y) } else { (x, y) };
+    let origin = P::new(hit.p.x - y * offset, hit.p.y + x * offset);
+    Xf::group(origin, y.atan2(x).to_degrees(), xf.s.abs() * scale)
 }
 
 #[cfg(test)]

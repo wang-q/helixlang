@@ -1,4 +1,4 @@
-//! Linear data visualization in a local plot rectangle.
+//! Data visualization in a local plot rectangle.
 use super::{
     Compiler,
     content::Measure,
@@ -10,7 +10,7 @@ use crate::{
     ast::{Diag, Key, Stmt, Value},
     font::{Cut, Face, Font},
     geom,
-    ir::{Anchor, Item, P, Rgba, Style},
+    ir::{Anchor, Item, P, Paint, Rgba, Style},
     mark, palette,
     vars::{self, Var, Vars},
 };
@@ -80,6 +80,7 @@ fn number(keys: &mut Keys, name: &str) -> Result<Option<f64>, Diag> {
 }
 
 struct Axis {
+    logarithmic: bool,
     min: f64,
     max: f64,
     length: f32,
@@ -89,11 +90,16 @@ struct Axis {
 
 impl Axis {
     fn map(&self, v: f64) -> f32 {
+        self.position(if self.logarithmic { v.log10() } else { v })
+    }
+
+    fn position(&self, v: f64) -> f32 {
         ((v - self.min) / (self.max - self.min)) as f32 * self.length
     }
 }
 
 struct Series {
+    band: Option<Rgba>,
     points: Vec<(f64, f64, f64)>,
     style: Style,
     mark: Option<mark::Spec>,
@@ -236,12 +242,38 @@ impl Compiler<'_> {
         } else {
             0.
         };
-        let min = number(&mut keys, "min")?.unwrap_or(lo - pad);
-        let max = number(&mut keys, "max")?.unwrap_or(hi + pad);
+        let logarithmic = keys.flag("logarithmic", &mut self.diags);
+        let min = number(&mut keys, "min")?;
+        let max = number(&mut keys, "max")?;
+        // TikZ logarithmic axes put 1 at zero and 10 at one.
+        let (lo, hi, min, max) = if logarithmic {
+            if lo <= 0. || min.is_some_and(|n| n <= 0.) || max.is_some_and(|n| n <= 0.) {
+                return Err(err(
+                    key,
+                    "Logarithmic axes require positive limits, samples and error endpoints",
+                ));
+            }
+            let (a, b) = (lo.log10(), hi.log10());
+            let margin = if a == b { 1. } else { 0. };
+            (
+                a,
+                b,
+                min.map_or(a.floor() - margin, f64::log10),
+                max.map_or(b.ceil() + margin, f64::log10),
+            )
+        } else {
+            (lo, hi, min.unwrap_or(lo - pad), max.unwrap_or(hi + pad))
+        };
         if min > lo || max < hi || min >= max || !(max - min).is_finite() {
             return Err(err(
                 key,
                 "Axis limits must increase and include all data and error bars",
+            ));
+        }
+        if logarithmic && (min < -323. || max > 308.) {
+            return Err(err(
+                key,
+                "Logarithmic axis limits must fit powers from 1e-323 to 1e308",
             ));
         }
         let grid = keys.flag("grid", &mut self.diags);
@@ -270,7 +302,13 @@ impl Compiler<'_> {
             ));
         }
         let automatic = step.is_none();
-        let step = step.unwrap_or_else(|| nice((max - min) / about));
+        let step = step.unwrap_or_else(|| {
+            let step = nice((max - min) / about);
+            if logarithmic { step.max(1.) } else { step }
+        });
+        if logarithmic && step.fract() != 0. {
+            return Err(err(at, "Logarithmic tick steps must be whole decades"));
+        }
         let stride = minor as i64 + 1;
         let unit = step / stride as f64;
         let first = (min / unit - 1e-9).ceil();
@@ -296,6 +334,7 @@ impl Compiler<'_> {
         };
         self.report_leftovers(&ticks);
         let mut axis = Axis {
+            logarithmic,
             min,
             max,
             length,
@@ -310,22 +349,44 @@ impl Compiler<'_> {
         for i in first as i64..=last as i64 {
             let v = i as f64 * unit;
             let label = (i % stride == 0).then(|| {
+                let v = if logarithmic {
+                    10f64.powf(v.round())
+                } else {
+                    v
+                };
                 let text = match (sci, decimals) {
                     (true, Some(d)) => format!("{:.*e}", d as usize, v),
                     (true, None) => vars::printed(v, "sci"),
                     (false, Some(d)) => vars::placed(v, d as usize),
+                    (false, None) if logarithmic => v.to_string(),
                     (false, None) => vars::placed(v, digits),
                 };
                 format!("{prefix}{text}{suffix}")
             });
-            axis.ticks.push((axis.map(v).clamp(0., length), label));
+            axis.ticks.push((axis.position(v).clamp(0., length), label));
         }
         Ok(axis)
     }
 
     fn chart_series(&mut self, k: &Key) -> Result<Series, Diag> {
         let mut keys = self.keys(block(k)?);
+        let has_error = keys.items.iter().any(|k| k.name == "error");
         let points = samples(self.data.expect("chart data"), &mut keys, k)?;
+        let band = if k.name == "line" {
+            keys.color("fill", &mut self.diags).flatten()
+        } else {
+            None
+        };
+        if band.is_some()
+            && (!has_error
+                || points.len() < 2
+                || points.windows(2).any(|p| p[0].0 >= p[1].0))
+        {
+            return Err(err(
+                k,
+                "An error band needs an error column and at least two strictly increasing x values",
+            ));
+        }
         let legend = string(&mut keys, "legend")?;
         let mark = if k.name == "scatter" || points.len() == 1 {
             let shape = string(&mut keys, "mark")?.unwrap_or_else(|| "Circle".into());
@@ -351,6 +412,7 @@ impl Compiler<'_> {
             return Err(err(k, "A chart series needs a visible stroke"));
         }
         Ok(Series {
+            band,
             points,
             style,
             mark,
@@ -545,10 +607,30 @@ impl Plot<'_, '_> {
                 dash: None,
                 ..s.style
             };
+            if let Some(color) = s.band {
+                let edge = |&(a, b, e): &(f64, f64, f64), sign: f64| {
+                    self.frame.apply(P::new(x.map(a), y.map(b + sign * e)))
+                };
+                let pts = s
+                    .points
+                    .iter()
+                    .map(|p| edge(p, 1.))
+                    .chain(s.points.iter().rev().map(|p| edge(p, -1.)))
+                    .collect();
+                self.compiler.push(Item::Line {
+                    pts,
+                    closed: true,
+                    style: Style {
+                        stroke: None,
+                        fill: Some(Paint::Solid(color)),
+                        ..Style::default()
+                    },
+                });
+            }
             let mut pts = Vec::new();
             for (a, b, e) in s.points {
                 let p = P::new(x.map(a), y.map(b));
-                if e > 0. {
+                if e > 0. && s.band.is_none() {
                     let lo = y.map(b - e);
                     let hi = y.map(b + e);
                     self.line(vec![P::new(p.x, lo), P::new(p.x, hi)], &solid);

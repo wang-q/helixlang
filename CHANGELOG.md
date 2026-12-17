@@ -3,6 +3,9 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Plot positive data on logarithmic axes and use a filled line series for error bands.
+- Trim polyline endpoints to named closed paths with `startborder` and `endborder`.
+- Space sloped groups and pictures by arc length with `step`, `stop` and normal offsets.
 - Orient groups and reusable marks along paths with `sloped` and `upsidedown`.
 - Align multiline rows with `matrix` and `rowsep`. Exhaustive matches need
   `RowPiece::Break` and `Stmt::Boolean`.

@@ -131,3 +131,70 @@ fn fractional_steps_have_clean_zero_and_endpoints() {
         .collect();
     assert_eq!(labels, ["-0.2s", "-0.1s", "0.0s", "0.1s", "0.2s", "0.3s"]);
 }
+
+#[test]
+fn logarithmic_axes_space_decades_and_label_original_values() {
+    let src = "chart (0,0) (240,120) x-axis={logarithmic} y-axis={logarithmic} line={data=t x=a y=b};";
+    let fig = compile_with(src, &rows("a\tb\n1\t100\n10\t10\n100\t1")).unwrap();
+    assert!(fig.items.iter().any(|i|matches!(i,Item::Line{pts,..} if pts==&[P::new(0.,120.),P::new(120.,60.),P::new(240.,0.)])));
+    let svg = svg::to_svg(&fig);
+    for v in [">1<", ">10<", ">100<"] {
+        assert!(svg.contains(v));
+    }
+    assert!(compile_with(src, &rows("a\tb\n0.01\t0.5")).is_ok());
+}
+
+#[test]
+fn filled_errors_form_a_closed_band() {
+    let src =
+        "chart (0,0) (100,100) line={data=t x=a y=b error=d fill=border stroke=accent};";
+    let fig = compile_with(src, &rows("a\tb\td\n0\t2\t2\n1\t7\t3")).unwrap();
+    assert!(fig.items.iter().any(|i|matches!(i,Item::Line{closed:true,pts,style} if style.fill.is_some() && pts==&[P::new(0.,40.),P::new(100.,100.),P::new(100.,40.),P::new(0.,0.)])));
+    assert!(pdf::to_pdf(&fig).is_ok());
+}
+
+#[test]
+fn reject_invalid_log_ranges_and_band_inputs() {
+    for keys in [
+        "x-axis={logarithmic} line={data=t x=a y=b}",
+        "y-axis={logarithmic} line={data=t x=a y=b error=d}",
+        "y-axis={logarithmic min=0} line={data=t x=a y=b}",
+        "line={data=t x=a y=b fill=warm}",
+        "line={data=t x=a y=b error=d fill=warm}",
+    ] {
+        assert!(
+            compile_with(
+                &format!("chart (0,0) (100,100) {keys};"),
+                &rows("a\tb\td\n0\t1\t1")
+            )
+            .is_err(),
+            "{keys}"
+        );
+    }
+}
+
+#[test]
+fn log_ticks_keep_decimal_powers_and_reject_unrepresentable_bounds() {
+    let src = "chart (0,0) (300,100) x-axis={logarithmic ticks={step=1}} line={data=t x=a y=b};";
+    let fig = compile_with(src, &rows("a\tb\n0.001\t1\n0.1\t2")).unwrap();
+    assert!(svg::to_svg(&fig).contains(">0.001<"));
+    assert!(compile_with(src, &rows("a\tb\n1e308\t1")).is_err());
+    assert!(
+        compile_with(
+            &src.replace("step=1", "step=0.5"),
+            &rows("a\tb\n1\t1\n10\t2")
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn bands_require_ordered_samples() {
+    let src = "chart (0,0) (100,80) line={data=t x=a y=b error=e fill=accent};";
+    for last in [1, 2] {
+        assert!(
+            compile_with(src, &rows(&format!("a\tb\te\n2\t3\t1\n{last}\t4\t2")))
+                .is_err()
+        );
+    }
+}

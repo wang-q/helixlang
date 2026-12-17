@@ -97,3 +97,47 @@ text (605,$y) $span decimals=0 anchor=east size=12;
 `matK` 的 2011 到 3528 bp 落在 `trnK-UUU` 的区间内。两行分开后可以看出两支箭头都指向左边。
 右侧的 1518 和 2649 包括两端之间的全部碱基，不能当作剪接后的长度。
 图稿按六行、0 到 10 kb 排版。换表时要核对行数、坐标范围和链方向。
+
+## 区间内部的两段注释
+
+表中第二行是 trnK-UUU，第三行是 matK。同一份 GFF3 中，ID 为 `GlmaCt002.r01` 的两条 tRNA 记录分别覆盖
+1638 到 1672 和 4250 到 4286。上方两个蓝框的宽度按这两段的 35 和 37 个碱基计算。
+下方的橙色箭头画出负链上的 matK。它落在两段之间，整段都在 trnK-UUU 的基因范围内。
+图稿按原表的行序取记录，两个内部边界直接取自这份 GFF3，换样本时要一起替换。
+
+```hxs
+rect (0,0) (530,156) fill=bg;
+text (16,110) "trnK-UUU" anchor=west size=12;
+text (16,62) "matK" anchor=west size=12;
+let trna = item($intervals,1);
+let mat = item($intervals,2);
+let start = 83 + ($trna:start-1601)*0.15;
+let end = 83 + ($trna:end-1600)*0.15;
+line ($end,110) ($start,110) name=gene stroke=accent;
+rect ($start,102) ($(83 + (1672-1600)*0.15),118) fill=accent stroke=none;
+rect ($(83 + (4250-1601)*0.15),102) ($end,118) fill=accent stroke=none;
+line ($(83 + ($mat:end-1600)*0.15),62) ($(83 + ($mat:start-1601)*0.15),62) width=6 stroke=warm arrow=end;
+each $p in (1600,2200,2800,3400,4000) {
+ text ($(83 + ($p-1600)*0.15),28) $p decimals=0 size=11;
+}
+text (485,28) "bp" size=11;
+```
+
+<!-- fig gene-structure -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -156 530 156" width="530" height="156">
+<rect x="0" y="-156" width="530" height="156" rx="0" fill="#04060a"/>
+<text x="16" y="-105.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">trnK-UUU</text>
+<text x="16" y="-57.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">matK</text>
+<path d="M 485.9 -110 L 88.55 -110" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<rect x="88.55" y="-118" width="5.25" height="16" rx="0" fill="#73d9ff"/>
+<rect x="480.35" y="-118" width="5.55" height="16" rx="0" fill="#73d9ff"/>
+<path d="M 372.2 -62 L 151.64 -62" fill="none" stroke="#ffb861" stroke-width="6" stroke-miterlimit="10"/>
+<path d="M 144.5 -62 L 162.5 -54.44 L 162.5 -69.56 Z" fill="#ffb861"/>
+<text x="83" y="-28" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">1600</text>
+<text x="173" y="-28" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">2200</text>
+<text x="263" y="-28" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">2800</text>
+<text x="353" y="-28" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">3400</text>
+<text x="443" y="-28" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">4000</text>
+<text x="485" y="-28" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">bp</text>
+</svg>
+<!-- /fig -->

@@ -1492,6 +1492,42 @@ usepic chevron at=(trace,$t) sloped upsidedown;
 </svg>
 <!-- /fig -->
 
+## 闭合路径之间的连接线
+
+左侧凹形与连接线有三个交点，取最靠右的一个。右侧菱形取最靠左的交点。
+裁短后路径从横坐标 88 到 268，橙点标出 `(link,0)`。第一个记号距起点 18 像素，
+后面的记号间隔 24 像素，最后一个落在弧长的 90% 处。每个尖端都沿法向抬高 10 像素。
+
+```hxs
+pic tick { line (-4,-3) (0,0) (-4,3) width=1.6 stroke=warm; }
+rect (0,0) (360,118) fill=bg;
+line (16,20) (88,20) (88,92) (70,92) (70,40) (40,40) (40,92) (16,92) close name=leftwall fill=border stroke=accent;
+line (268,56) (308,16) (348,56) (308,96) close name=rightwall fill=border stroke=accent;
+line (28,56) (308,56) startborder=leftwall endborder=rightwall arrow=end name=link stroke=text;
+usepic tick at=(link,0.1) sloped step=24 stop=0.9 above=10;
+circle (link,0) r=3 fill=warm stroke=none;
+text (178,35) "180 px" size=12;
+```
+
+<!-- fig border-marks -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -118 360 118" width="360" height="118">
+<rect x="0" y="-118" width="360" height="118" rx="0" fill="#04060a"/>
+<path d="M 16 -20 L 88 -20 L 88 -92 L 70 -92 L 70 -40 L 40 -40 L 40 -92 L 16 -92 Z" fill="#b3d9ff29" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 268 -56 L 308 -16 L 348 -56 L 308 -96 Z" fill="#b3d9ff29" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 88 -56 L 266.81 -56" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 268 -56 L 260 -59.36 L 260 -52.64 Z" fill="#f2f7ff"/>
+<path d="M 102 -63 L 106 -66 L 102 -69" fill="none" stroke="#ffb861" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 126 -63 L 130 -66 L 126 -69" fill="none" stroke="#ffb861" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 150 -63 L 154 -66 L 150 -69" fill="none" stroke="#ffb861" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 174 -63 L 178 -66 L 174 -69" fill="none" stroke="#ffb861" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 198 -63 L 202 -66 L 198 -69" fill="none" stroke="#ffb861" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 222 -63 L 226 -66 L 222 -69" fill="none" stroke="#ffb861" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 246 -63 L 250 -66 L 246 -69" fill="none" stroke="#ffb861" stroke-width="1.6" stroke-miterlimit="10"/>
+<circle cx="88" cy="-56" r="3" fill="#ffb861"/>
+<text x="178" y="-35" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">180 px</text>
+</svg>
+<!-- /fig -->
+
 ## 没有的
 
 - 标注的两层样式：`every label` / `every pin edge` 这两层默认样式、`label position=` 与

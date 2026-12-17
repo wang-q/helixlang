@@ -151,7 +151,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/HELIXLANG.md",
-   "line": 1652,
+   "line": 1656,
    "lock": "spec",
    "statements": [
     "circle"
@@ -175,7 +175,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1559,
+   "line": 1563,
    "lock": "spec",
    "statements": [
     "style",
@@ -783,19 +783,19 @@
    "covers": "layer",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.11，行 2512「2.11 图层：一份文件，几摞东西」"
+   "spec": "references/spec/HELIXLANG.md §2.11，行 2516「2.11 图层：一份文件，几摞东西」"
   },
   {
    "covers": "tree",
    "kind": "see-also",
    "file": "templates/ex-phylogeny.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.6，行 1850「2.6 树」"
+   "spec": "references/spec/HELIXLANG.md §2.6，行 1854「2.6 树」"
   },
   {
    "covers": "chart",
    "kind": "see-also",
    "file": null,
-   "spec": "references/spec/HELIXLANG.md §2.13，行 2572「2.13 数据图表」"
+   "spec": "references/spec/HELIXLANG.md §2.13，行 2576「2.13 数据图表」"
   },
   {
    "covers": "trim",

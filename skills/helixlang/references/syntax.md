@@ -51,7 +51,7 @@
 | `wedge` | `wedge center= inner= outer= from= to= 键…;` 环形扇区 | §2.2 |
 | `rect` | `rect <角> <角> 键…;` / `rect <点> size=(w,h) [anchor=]` / `rect fit <坐标>… [pad=]` | §2.2 |
 | `ellipse` | `ellipse <中心> size=(w,h) [anchor=]` / `ellipse fit …` | §2.2 |
-| `chart` | `chart <角> <角> 键…;` 数据系列与线性坐标轴 | §2.13 |
+| `chart` | `chart <角> <角> 键…;` 线性或 `logarithmic` 轴，折线的 `error=` 加 `fill=` 画误差带 | §2.13 |
 | `grid` | `grid <角> <角> step=<n或(w,h)> [phase=origin\|corner] 键…;` | §2.2 |
 | `circle` | `circle <心> r=<n>` / `circle <心> through=<名>` / `circle fit <坐标>… [pad=]` | §2.2 |
 | `meet` | `meet (<名>) (<名>) [take=above\|below\|left\|right] name=…;` | §2.2 |
@@ -60,7 +60,7 @@
 | `boolean` | `boolean difference a b fill=accent;` 另有 union、intersection、xor | §2.2 |
 | `project` | `project view=(20,30,0) line={p=(0,0,0) p=(1,2,3)};` | §2.2 |
 | `pic` | `pic dot { circle (0,0) r=2; }` 在开头定义 | §2.2 |
-| `usepic` | `usepic dot at=(20,30);` 按组变换放置，`at=(p,0.5) sloped upsidedown` 保留路径方向 | §2.2 |
+| `usepic` | `usepic dot at=(20,30);` 按组变换放置，`at=(p,0.1) sloped upsidedown step=24 stop=0.9 above=10` 沿路径等距重复 | §2.2 |
 | `row` | `row <左端> 键… { "文" ; math "式" ; … }` 每行共用基线，`\\` 换行，`matrix` 对齐各列。引号后的 `{size=18 color=warm}` 只改这一段，正文段还收 `face=` 和 `cut=` | §2.2 |
 | `point` | `point <位置> name=<名> [dot] 键…;` 不可见坐标 | §2.2 |
 | `tree` | `tree <位置> "Newick" depth=<n> [name=<节点前缀>] 键…;`。计时树用 `mode=chronogram`，带框树用 `mode=tidy`，`depth=` 为父子框横向间隔，`gap=` 为子树纵向间隔 | §2.6 |

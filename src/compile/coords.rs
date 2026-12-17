@@ -1124,10 +1124,11 @@ impl Compiler<'_> {
         pts: &[P],
         written: &[Coord],
         steps: &[Leg],
-    ) -> Vec<P> {
+        borders: [Option<Key>; 2],
+    ) -> Result<Vec<P>, Diag> {
         let mut out = pts.to_vec();
         if pts.len() < 2 {
-            return out;
+            return Ok(out);
         }
         let last = pts.len() - 1;
         let head =
@@ -1142,9 +1143,59 @@ impl Compiler<'_> {
             }
             _ => pts[last - 1],
         };
-        out[0] = self.border_of(&written[0], pts[0], head);
-        out[last] = self.border_of(&written[last], pts[last], tail);
-        out
+        let border = borders.iter().flatten().next().map(|k| (k.line, k.col));
+        for ((i, toward), key) in [(0, head), (last, tail)].into_iter().zip(borders) {
+            let Some(key) = key else {
+                out[i] = self.border_of(&written[i], pts[i], toward);
+                continue;
+            };
+            let fail = |msg: &str| Diag {
+                line: key.line,
+                col: key.col,
+                msg: format!("`{}`: {msg}", key.name),
+            };
+            let Some(Value::Ident(name)) = &key.value else {
+                return Err(fail("expected a closed path name"));
+            };
+            let path = self
+                .paths
+                .get(name)
+                .ok_or_else(|| fail(&format!("unknown path `{name}`")))?;
+            if !path.geometry.closed {
+                return Err(fail("the border path must be closed"));
+            }
+            // CeTZ element-line-intersection chooses the crossing nearest the other end.
+            let ray = geom::Seg::Line {
+                a: pts[i],
+                b: toward,
+            };
+            let mut best = None;
+            for edge in geom::meet::segments(&path.geometry) {
+                geom::meet::crossings(ray, edge, |t, _, p| {
+                    if best.is_none_or(|(u, _)| t > u) {
+                        best = Some((t, p));
+                    }
+                })
+                .map_err(fail)?;
+            }
+            out[i] = best
+                .ok_or_else(|| fail("the end segment does not cross the border"))?
+                .1;
+        }
+        if last == 1
+            && let Some((line, col)) = border
+        {
+            let dot = (out[1].x - out[0].x) as f64 * (pts[1].x - pts[0].x) as f64
+                + (out[1].y - out[0].y) as f64 * (pts[1].y - pts[0].y) as f64;
+            if dot <= 0. {
+                return Err(Diag {
+                    line,
+                    col,
+                    msg: "The borders overlap or leave no connector".into(),
+                });
+            }
+        }
+        Ok(out)
     }
 
     pub(super) fn point(&mut self, c: &Coord, xf: Xf, line: u32) -> P {

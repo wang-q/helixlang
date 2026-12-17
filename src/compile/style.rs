@@ -1157,7 +1157,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
 /// Keys that change a path body's geometry rather than the shared path style.
 /// A `paths` statement keeps every body's geometry but draws all of it with one
 /// paint and one set of line effects.
-const PATH_GEOMETRY_KEYS: [&str; 9] = [
+const PATH_GEOMETRY_KEYS: [&str; 11] = [
     "size",
     "anchor",
     "fit",
@@ -1165,6 +1165,8 @@ const PATH_GEOMETRY_KEYS: [&str; 9] = [
     "shape",
     "corner",
     "borderrotate",
+    "startborder",
+    "endborder",
     "rotate",
     "wave",
 ];
@@ -1590,7 +1592,7 @@ impl Compiler<'_> {
 /// that is accepted somewhere but absent here gets the wrong message and can
 /// even pick a bogus neighbour, so the list has to cover every reader, including
 /// the ones in `node_in` and the loops that drop shape keys after reading them.
-pub const KEY_NAMES: [&str; 134] = [
+pub const KEY_NAMES: [&str; 138] = [
     "view",
     "distance",
     "near",
@@ -1607,6 +1609,7 @@ pub const KEY_NAMES: [&str; 134] = [
     "error",
     "legend",
     "ticks",
+    "logarithmic",
     "max",
     "grid",
     "step",
@@ -1643,6 +1646,9 @@ pub const KEY_NAMES: [&str; 134] = [
     "at",
     "rotate",
     "borderrotate",
+    "startborder",
+    "endborder",
+    "stop",
     "scale",
     "shape",
     "corner",
