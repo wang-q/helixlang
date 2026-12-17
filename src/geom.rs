@@ -9,6 +9,8 @@
 //! flips the axis does so at its own output boundary (`svg.rs` for SVG);
 //! nothing here knows about the flip.
 
+pub(crate) mod meet;
+
 use crate::ir::{Item, P, Seg as IrSeg};
 
 /// Samples used to measure a cubic Bézier and to invert its arc length.

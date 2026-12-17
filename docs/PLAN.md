@@ -39,6 +39,8 @@
 
 ## 本轮验收
 
+- [x] [两条曲线之间的区间](topics/coordinates.md#两条曲线之间的区间)用 `meet` 取出两个交点。`tests/meet.rs` 覆盖三次段与直段、三次段与三次段、相切、近距不相交、共用端点、重合和旋转后的方向选择。
+
 - [x] [折线、散点与误差线](topics/chart.md)共用线性轴与图例。`tests/chart.rs` 核对换表、单点、负数、非均匀采样、标签避让、分组变换、错误定位和 SVG、PDF 输出。
 
 - [x] [句法树的节点框](topics/tree.md#句法树的节点框)核对 `mode=tidy` 的框间距与 `fit`。`tests/tree.rs` 覆盖长短子树交错、字号、隐去标签、前向引用、组变换与名字冲突。原有树金样保持不变。
@@ -115,28 +117,26 @@
 
 ### 5. 区域运算与曲线求交
 
-现状：`meet` 只做圆与圆、圆与线、线与线，直线只按画出的那一段算，`src/compile/stroke.rs` 里有条目；三次曲线之间的交点按 `design/06-reference-and-open.md` 的说法还只能采样。
+曲线求交已完成。直段与三次段按 CeTZ 的直线方程求根，两条三次段按 PGF 的包围盒细分。
+算法与容差见[坐标、名字与几何](design/01-coordinates.md#meet直段与三次段)。余下工作是区域布尔运算。
 
 参考做法：
 
 - CeTZ 提供四种区域布尔运算，`ref/cetz-0.5.3/src/draw/boolean.typ:10-16` 列出 `union`、`intersection`、`difference`、`xor`；实现放在 Rust 的 `cetz-core/src/path/boolean/` 与 `path/clip/`，依赖 `kurbo` 0.13 与 `linesweeper` 0.3，见 `ref/cetz-0.5.3/cetz-core/Cargo.toml`。每个操作数有自己的填充规则，输入子路径必须闭合。
 - manim 用 Python 的 `pathops` 把 Skia 路径转进来做四种布尔，`ref/manim-0.22.1/manim/mobject/geometry/boolean_ops.py:1-20`。
-- 曲线求交方面，CeTZ 的 `ref/cetz-0.5.3/src/intersection.typ` 有直线与三次贝塞尔，内部转到 `src/bezier.typ` 做数值求根。
 
 实现步骤：
 
-1. 曲线求交。`src/compile/stroke.rs` 的 `meet_at` 目前在 `:597-610` 明确拒绝含曲线的路径，先改 `src/geom.rs` 增加三次与直线、三次与三次的求交函数，再让 `meet` 接受曲线。算法用 f64 做三次贝塞尔细分或裁剪求根，返回参数与点，固定容差并用导数极值分段隔离；共线重叠、相切、端点重合与自交给明确诊断或去重。保留现有 `MAX_MEET_SEGMENT_PAIRS` 上限，参考 `ref/cetz-0.5.3/src/intersection.typ` 与 `src/bezier.typ` 的接口形态。
-2. 区域布尔先做依赖决策。`cetz-core` 的路径模块约 2,700 行，其中 `path/clip/line.rs` 1,695 行，依赖 `kurbo` 0.13 与 `linesweeper` 0.3；把整段移植进来不现实，且违反不新增依赖的默认规则。先写一份依赖说明，比较引入这两个 crate 与只做外部预处理，得到同意才动 `Cargo.toml`。
-3. 接入布尔运算。依赖获准后新增几何模块，把命名的闭合路径与填充规则转换成布尔引擎的输入，执行 `union`、`intersection`、`difference`、`xor`，再转回 `Item::Path` 与填充规则。开放路径、自交、空结果、退化边都要有诊断；多操作数的填充规则按 CeTZ `boolean.typ:10-16` 的口径逐操作数保存。
-4. 语法与输出。先定操作数来源（现有命名形状还是 `paths` 路径）与语句形状；结果继续是普通路径图元，SVG 与 PDF 用同一填充规则写出。
-5. 测试与文档。新增 `tests/boolean.rs` 或扩展 `tests/meet.rs`、`tests/clip.rs`，覆盖共线、重合、相切、零面积、洞与填充规则；`HELIXLANG.md` 与 `06-reference-and-open.md` 的待定项同批改。
+1. 区域布尔先做依赖决策。`cetz-core` 的路径模块约 2,700 行，其中 `path/clip/line.rs` 1,695 行，依赖 `kurbo` 0.13 与 `linesweeper` 0.3；把整段移植进来不现实，且违反不新增依赖的默认规则。先写一份依赖说明，比较引入这两个 crate 与只做外部预处理，得到同意才动 `Cargo.toml`。
+2. 接入布尔运算。依赖获准后新增几何模块，把命名的闭合路径与填充规则转换成布尔引擎的输入，执行 `union`、`intersection`、`difference`、`xor`，再转回 `Item::Path` 与填充规则。开放路径、自交、空结果、退化边都要有诊断；多操作数的填充规则按 CeTZ `boolean.typ:10-16` 的口径逐操作数保存。
+3. 语法与输出。先定操作数来源（现有命名形状还是 `paths` 路径）与语句形状；结果继续是普通路径图元，SVG 与 PDF 用同一填充规则写出。
+4. 测试与文档。新增 `tests/boolean.rs` 或扩展 `tests/meet.rs`、`tests/clip.rs`，覆盖共线、重合、相切、零面积、洞与填充规则；`HELIXLANG.md` 与 `06-reference-and-open.md` 的待定项同批改。
 
 优先级评估：
 
-- 曲线求交属于 P2，几何算法独立，无新依赖，参考实现可以说明求根与容差；触发频率低于记号与内容。
 - 区域布尔属于 P3，需要新依赖或重写几何内核，成本与风险都高，只在真实图需要挖空、并集且同意依赖时启动。
 
-触发条件：真实图需要挖空、并集、交集区域，或需要精确的曲线交点；单项触发时可以先做曲线求交，不必等布尔。验收包括退化情形（共线、重合、相切、零面积）、容差下的点数与顺序、两个写出端。
+触发条件：真实图需要挖空、并集或交集区域，且依赖方案已确定。验收包括退化情形（共线、重合、相切、零面积）、容差下的点数与顺序、两个写出端。
 
 ### 6. 输出自包含与归档
 
@@ -233,7 +233,6 @@ SVG 路径子集的实现步骤：
 
 | 优先级 | 方向与子项 | 进入条件 | 第一批交付 |
 | --- | --- | --- | --- |
-| P2 | 第 5 节：曲线求交 | 真实图需要精确曲线交点 | 三次求交与退化诊断 |
 | P2 | 第 6 节：SVG 文字轮廓模式 | 出版或归档要求 SVG 不依赖系统字体 | `src/outline.rs`、可选 SVG 轮廓开关、跨字体与跨端测试 |
 | P2 | 第 8 节：SVG 路径子集读入 | 真实案例要带入外部 SVG 路径 | `src/svg_path.rs` 解析器与语句、错误诊断 |
 | P3 | 第 5 节：区域布尔 | 真实图需要挖空、并集区域且同意引入依赖 | 先写依赖说明，再接入 `kurbo`/`linesweeper` 或明确不做 |

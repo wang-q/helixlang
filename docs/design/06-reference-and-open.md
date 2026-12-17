@@ -160,7 +160,7 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | `plot`（按公式采样） | 坐标槽里放自由变量 = λ；曲线走数据 |
 | `svg` 操作 | `svg.path` 是输入格式，不是一门作图的语法；真要从 SVG 来，读它的是调用方 |
 | 外部图片（`\includegraphics`） | 一张图只能由这里的语句画出来；读图是另一端的事。15 章那 1 例是在 `path picture` 里放图，`group clip=` 已经有窗，缺的只是图本身 |
-| `intersections` 的通用版 | 采样加二分，好坏取决于步长；圆与直线、直线与直线都有闭式 |
+| `intersections` 的通用版 | `meet` 支持直段与三次段组成的路径，圆只与圆或直段求交 |
 | `foreach` | 展开期的边界；重复交给序列与 `each` |
 | 箭头键的作用域（`arrows={[bend]}`） | 16 章那 1 例源码里只有 `...`，没有图；收它要一层作用域，没有第二张图要它 |
 | 重名时静默覆盖 | "改错一个名字只能靠眼睛找" |
@@ -330,7 +330,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 
 | 类 | 库 | 去向 |
 | --- | --- | --- |
-| 坐标计算 | `calc`、`through`、`intersections`、`fixedpointarithmetic` | `calc` 的 `!t!` / `!1cm!` / `!角度:` / 投影都收了（§坐标与代数），坐标前的 `[shift=]` 也收了；`through` 是 `circle … through=`；`intersections` 的通用版不做（圆/线/线三对已由 `meet` 闭式覆盖） |
+| 坐标计算 | `calc`、`through`、`intersections`、`fixedpointarithmetic` | `calc` 的 `!t!` / `!1cm!` / `!角度:` / 投影都收了（§坐标与代数），坐标前的 `[shift=]` 也收了；`through` 是 `circle … through=`；`intersections` 的通用版不做（可求交的组合见 `meet`） |
 | 布局 | `positioning`、`fit`、`matrix`、`chains`、`trees`、`mindmap`、`graphs`、`automata`、`petri`、`er`、`circuits`、`folding`、`rdf` | 全是程序式布局。对应物是 `let` + 序列 + `tree`（布局在 Rust 里算，图只收结果）；`fit` 与 `(名字 below 42)` 是其中两个不需要迭代的特例，已经做了；`matrix` 的一行是 `row` |
 | 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | 沿路径撒东西要么要弧长参数化、要么要一条"任意路径"的语句。取点有 `(名字,t)`，任意位置的记号有 `mark=`（`src/mark.rs`，形状表与锚点）；按参数重复的 `decorations` 状态机仍不收；蛇形只做了两点开口线的 `wave=`，括号是 `brace` 一条语句 |
 | 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 三样：线性两色（`fill=a..b`）、径向两色与球面（`shading=radial` / `ball`，见「三种坡」）；`patterns` 里的五块瓦片收了（`pattern=`，见「图案」），其余十五种与带参数的 `patterns.meta` 没有收；`shadows` 只收了 `circular drop shadow` 一支（`shadow=`，见「影子」），`drop shadow` / `copy shadow` / `circular glow` 没有图要；`color wheel`、bilinear 那几支与污点渐变也没有（`shadings` 库的其余声明） |
@@ -356,7 +356,6 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 - `text` 这个锚点：它是形状坐标系的原点，而这个语言里的形状没有原点——只有中心与两根半轴。
 - `tokens` 与字共处：node 还没有"内容"这个概念。
 - 弧上的字 `auto` / `swap` / `pos=`、`shorten >=`：现在仍手写偏移。
-- 曲线与曲线的交点（三次无闭式，只能采样）。
 - 句内字号、`rand`（要先把随机种子写进文件）。
 - 过三个已有点的圆：`circle through (A) (B) (C) name=o`。圆心是三个点的外心，由两条中垂线闭式
   解出，三个点共线时报错并给出这三个点。CeTZ 有 `circle-through(a, b, c)`

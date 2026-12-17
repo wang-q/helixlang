@@ -3,6 +3,8 @@
 ## Unreleased - ReleaseDate
 
 ### Improvements
+- Intersect cubic Bézier paths with straight segments or other cubics using
+  `meet`. Exact quarter turns preserve tangencies in rotated groups.
 - Plot sampled columns with linear axes, ticks, grid lines, scatter marks,
   error bars and legends. Exhaustive Rust matches on `Stmt` need a `Chart` arm.
 - Pack measured Newick labels with `tree ... mode=tidy`. Named frames support

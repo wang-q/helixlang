@@ -1,10 +1,7 @@
 //! Where two things cross (`docs/DESIGN.md`).
 //!
-//! TikZ's `intersections` library finds every crossing of two arbitrary paths by
-//! walking them. A construction needs three cases: two rims, which have a closed
-//! form; a rim with a straight edge, which is a quadratic; and two straight
-//! edges, which are one 2×2. All three are algebra here instead of a search, so
-//! the answer is exact rather than as good as the sampling step.
+//! Circular rims and straight segments have closed forms. Cubic segments
+//! use polynomial roots or subdivision.
 //!
 //! A line counts as the piece that was drawn, not the whole line through it —
 //! which is TikZ's reading of `(B) -- (F)` as well, and the reason a circle
@@ -357,10 +354,8 @@ fn a_group_shifts_the_rim_and_the_chord_together() {
     assert!((g.x - 110.0).abs() < 1e-3 && g.y.abs() < 1e-3, "{g:?}");
 }
 
-/// A curve is a cubic's worth of roots, which this does not solve yet. The
-/// message says which line to straighten instead of answering approximately.
 #[test]
-fn a_curve_is_not_walked_yet() {
+fn circle_against_a_curve_is_still_unsupported() {
     let message = err("circle (0, 0) r=10 name=c;\n\
          bend (0, -20) (0, 20) angle=40 name=swell;\n\
          meet (c) (swell) name=g;");
@@ -530,4 +525,118 @@ fn many_distinct_stroke_crossings_keep_the_multiple_intersection_diagnostic() {
     let diagnostics =
         helixlang::compile(&source).expect_err("the paths cross many times");
     assert!(diagnostics[0].msg.contains("meet at"), "{diagnostics:?}");
+}
+
+#[test]
+fn cubic_line_keeps_three_roots_and_clips_the_segment() {
+    let paths = "curve (0,-9) (40,13) (80,-13) (120,9) name=s;
+                 line (0,0) (120,0) name=axis;";
+    let message = err(&format!("{paths} meet (s) (axis) name=m;"));
+    assert!(message.contains("3 points"), "{message}");
+    let fig = ok(&format!(
+        "{paths}
+        meet (s) (axis) take=left name=l;
+        meet (axis) (s) take=right name=r;
+        line (50,0) (70,0) name=piece;
+        meet (s) (piece) name=m;"
+    ));
+    for (name, x) in [("l", 30.), ("m", 60.), ("r", 90.)] {
+        assert!((at(&fig, name).x - x).abs() < 1e-3);
+    }
+}
+
+#[test]
+fn cubic_tangencies_are_single_hits_even_off_the_midpoint() {
+    let fig = ok("curve (0,10) (30,-10) (60,0) (90,40) name=a;
+                curve (0,-10) (30,10) (60,0) (90,-40) name=b;
+                line (0,0) (90,0) name=c;
+                meet (a) (b) name=p;
+                meet (c) (a) name=q;");
+    for name in ["p", "q"] {
+        let p = at(&fig, name);
+        assert!((p.x - 30.).abs() < 1e-3 && p.y.abs() < 1e-3, "{p:?}");
+    }
+}
+
+#[test]
+fn two_cubics_choose_by_direction_in_either_order() {
+    let fig = ok("curve (0,0) (40,80) (80,80) (120,0) name=a;
+                curve (0,90) (40,10) (80,10) (120,90) name=b;
+                meet (a) (b) take=left name=l;
+                meet (b) (a) take=right name=r;");
+    for (name, x) in [("l", 30.), ("r", 90.)] {
+        let p = at(&fig, name);
+        assert!((p.x - x).abs() < 1e-3 && (p.y - 45.).abs() < 1e-3, "{p:?}");
+    }
+}
+
+#[test]
+fn shared_cubic_vertices_are_counted_once_and_overlaps_are_diagnosed() {
+    let fig = ok(
+        "curve (0,0) (10,20) (20,20) (30,0) (40,-20) (50,-20) (60,0) name=a;
+                line (10,0) (50,0) name=b; meet (a) (b) name=m;",
+    );
+    assert_eq!(at(&fig, "m"), P::new(30., 0.));
+    for other in ["line (20,0) (50,0)", "curve (30,0) (20,0) (10,0) (0,0)"] {
+        let msg = err(&format!(
+            "curve (0,0) (10,0) (20,0) (30,0) name=a;
+                         {other} name=b; meet (a) (b) name=m;"
+        ));
+        assert!(msg.contains("overlap"), "{msg}");
+    }
+}
+
+#[test]
+fn close_curves_with_overlapping_control_boxes_stay_disjoint() {
+    let msg = err("curve (0,10) (30,-10) (60,0) (90,40) name=a;
+             curve (0,-10.0001) (30,9.9999) (60,-0.0001) (90,-40.0001) name=b;
+             meet (a) (b) name=p;");
+    assert!(msg.contains("do not intersect"), "{msg}");
+}
+
+#[test]
+fn equal_paths_are_not_a_finite_set_of_crossings() {
+    let msg = err("curve (0,0) (20,40) (40,-20) (60,0) name=a;
+              meet (a) (a) name=p;");
+    assert!(msg.contains("overlap"), "{msg}");
+}
+
+#[test]
+fn oblique_tangent_and_rotated_direction() {
+    let fig = ok("group rotate=90 {
+    curve (0,10) (30,20) (60,60) (90,130) name=a;
+    curve (0,-10) (30,40) (60,60) (90,50) name=b;
+    meet (a) (b) name=p;
+    line (0,10) (90,100) name=axis;
+    meet (axis) (a) take=right name=q;
+ }");
+    let p = at(&fig, "p");
+    assert!(
+        (p.x + 30.).abs() < 1e-3 && (p.y - 30.).abs() < 1e-3,
+        "{p:?}"
+    );
+    let q = at(&fig, "q");
+    assert!(
+        (q.x + 70.).abs() < 1e-3 && (q.y - 60.).abs() < 1e-3,
+        "{q:?}"
+    );
+}
+
+#[test]
+fn a_self_crossing_has_one_position_for_two_parameters() {
+    let fig = ok("curve (0,-9) (80,13) (80,-13) (0,9) name=loop;
+                line (45,-10) (45,10) name=axis;
+                meet (loop) (axis) name=m;");
+    let p = at(&fig, "m");
+    assert!((p.x - 45.).abs() < 1e-3 && p.y.abs() < 1e-3, "{p:?}");
+}
+
+#[test]
+fn a_closed_cubic_includes_the_straight_return_edge() {
+    let fig = ok("line (0,0) sin (60,60) cos (120,0) close name=arch;
+                line (60,-10) (60,70) name=axis;
+                meet (arch) (axis) take=below name=base;
+                meet (arch) (axis) take=above name=peak;");
+    assert_eq!(at(&fig, "base"), P::new(60., 0.));
+    assert_eq!(at(&fig, "peak"), P::new(60., 60.));
 }

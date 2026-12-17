@@ -36,6 +36,24 @@ impl Xf {
         s: 1.0,
     };
 
+    /// Keep quarter turns exact so a transformed tangent stays tangent.
+    pub(super) fn group(origin: P, degrees: f32, scale: f32) -> Self {
+        let (sin, cos) = match degrees % 360. {
+            0. => (0., 1.),
+            90. | -270. => (1., 0.),
+            180. | -180. => (0., -1.),
+            270. | -90. => (-1., 0.),
+            _ => degrees.to_radians().sin_cos(),
+        };
+        Self {
+            tx: origin.x,
+            ty: origin.y,
+            sin,
+            cos,
+            s: scale,
+        }
+    }
+
     pub(super) fn is_finite(self) -> bool {
         [self.tx, self.ty, self.cos, self.sin, self.s]
             .iter()

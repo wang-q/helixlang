@@ -1063,13 +1063,7 @@ impl Compiler<'_> {
             .as_ref()
             .and_then(|c| self.silent_local(c, xf))
             .unwrap_or(P::new(0.0, 0.0));
-        let inner = Xf {
-            tx: origin.x,
-            ty: origin.y,
-            cos: rotate.to_radians().cos(),
-            sin: rotate.to_radians().sin(),
-            s: scale,
-        };
+        let inner = Xf::group(origin, rotate, scale);
         inner.then(xf)
     }
 
@@ -1300,13 +1294,7 @@ impl Compiler<'_> {
                 }
                 let origin =
                     at.map_or(P::new(0.0, 0.0), |c| self.local_point(&c, xf, line));
-                let inner = Xf {
-                    tx: origin.x,
-                    ty: origin.y,
-                    cos: rotate.to_radians().cos(),
-                    sin: rotate.to_radians().sin(),
-                    s: scale,
-                };
+                let inner = Xf::group(origin, rotate, scale);
                 let composed = inner.then(xf);
                 if composed.s == 0.0 {
                     self.diags.push(Diag {

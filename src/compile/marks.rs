@@ -1020,7 +1020,7 @@ impl Compiler<'_> {
                 self.note(
                     at,
                     format!(
-                        "`{name}` is an ellipse: `meet` takes two circles, or a circle and a line; an ellipse has no single radius"
+                        "`{name}` is an ellipse: `meet` takes two paths, two circles, or a circle and a straight path; an ellipse has no single radius"
                     ),
                 );
                 None
@@ -1029,7 +1029,7 @@ impl Compiler<'_> {
                 self.note(
                     at,
                     format!(
-                        "`{name}` is a {}: `meet` takes two circles, or a circle and a line",
+                        "`{name}` is a {}: `meet` takes two paths, two circles, or a circle and a straight path",
                         shape_word(s.kind)
                     ),
                 );
@@ -1039,13 +1039,13 @@ impl Compiler<'_> {
                 self.note(
                     at,
                     format!(
-                        "`{name}` is a point: `meet` needs a circle rim or a line with `name=`"
+                        "`{name}` is a point: `meet` needs a circle rim or a path with `name=`"
                     ),
                 );
                 None
             }
             None => {
-                self.note(at, format!("No circle or line named `{name}`"));
+                self.note(at, format!("No circle or path named `{name}`"));
                 None
             }
         }

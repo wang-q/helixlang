@@ -411,11 +411,8 @@ impl Compiler<'_> {
 
     /// Where two named things cross, the one further along `take`.
     ///
-    /// TikZ asks its `intersections` library, which walks both paths and finds
-    /// every crossing by numbers. These meet in closed form — two rims by the
-    /// chord they share, a rim and a straight segment by a quadratic — so the
-    /// answer is algebra instead of a search, and exact rather than as good as
-    /// the sampling step.
+    /// Circle pairs and circle-line pairs have closed forms. Stroke pairs
+    /// use the written segments, including any closing edge.
     ///
     /// `take=` is the four direction words `(名字 below 42)` reads, not a count:
     /// which crossing to keep is what the *picture* wants ("the upper one"), not
@@ -432,7 +429,7 @@ impl Compiler<'_> {
             _ => {
                 self.note(
                     at,
-                    "`meet` takes two names: two circles, or a circle and a line with `name=`".into(),
+                    "`meet` takes two names: two paths, two circles, or a circle and a straight path with `name=`".into(),
                 );
                 return None;
             }
@@ -461,7 +458,7 @@ impl Compiler<'_> {
                 "The line and the circle",
             ),
             (Crossable::Stroke(pa), Crossable::Stroke(pb)) => {
-                (self.stroke_stroke(an, bn, &pa, &pb, at)?, "The two lines")
+                (self.stroke_stroke(an, bn, &pa, &pb, at)?, "The two paths")
             }
         };
         self.pick(spots, take, at, what)
@@ -524,11 +521,18 @@ impl Compiler<'_> {
         path: &geom::Path,
         at: At,
     ) -> Option<Vec<P>> {
-        let segs = self.edges_of(line, path, at)?;
+        let segs = geom::meet::segments(path);
+        if segs.iter().any(|s| !matches!(s, geom::Seg::Line { .. })) {
+            self.note(at, format!("`{line}` contains curves: circle-path `meet` currently handles only straight segments"));
+            return None;
+        }
         let mut spots: Vec<P> = Vec::new();
         let mut spot_cells = HashMap::<(SpotAxis, SpotAxis), P>::new();
         let mut nearest = f32::INFINITY;
-        for (a, b) in &segs {
+        for segment in &segs {
+            let geom::Seg::Line { a, b } = segment else {
+                unreachable!()
+            };
             let (ex, ey) = (b.x - a.x, b.y - a.y);
             let ee = ex * ex + ey * ey;
             let (dx, dy) = (a.x - c.x, a.y - c.y);
@@ -591,46 +595,9 @@ impl Compiler<'_> {
         Some(spots)
     }
 
-    /// The straight edges a named stroke offers, its closing edge included.
-    ///
-    /// A curve is refused by name: a cubic has no closed form to solve, and
-    /// sampling it would make the answer as good as the step, so `meet` says
-    /// which stroke it could not read instead.
-    pub(super) fn edges_of(
-        &mut self,
-        name: &str,
-        path: &geom::Path,
-        at: At,
-    ) -> Option<Vec<(P, P)>> {
-        let mut segs: Vec<(P, P)> = Vec::new();
-        for seg in &path.segs {
-            match seg {
-                geom::Seg::Line { a, b } => segs.push((*a, *b)),
-                _ => {
-                    self.note(at, format!("`{name}` contains curves: `meet` currently handles only straight segments"));
-                    return None;
-                }
-            }
-        }
-        // The closing edge is not in `segs`: a closed path stores it as a flag,
-        // not a segment. A loop is a loop at every point, so a `meet` against
-        // one has to see the last edge as well.
-        if path.closed
-            && let (Some(&(_, last)), Some(&(first, _))) = (segs.last(), segs.first())
-            && (last.x - first.x).hypot(last.y - first.y) > 1e-9
-        {
-            segs.push((last, first));
-        }
-        Some(segs)
-    }
-
     /// Where two named strokes cross.
     ///
-    /// Every pair of straight edges meets at most once — two lines solve each
-    /// other with one 2×2 — and only a meeting that lands on both pieces counts,
-    /// so a crossing of the two lines *through* the pieces but outside them is
-    /// not one. Parallel edges are skipped by the same test that finds the
-    /// others: the determinant is zero and there is nothing to divide.
+    /// Count pairs before isolating any roots.
     pub(super) fn stroke_stroke(
         &mut self,
         an: &str,
@@ -639,8 +606,8 @@ impl Compiler<'_> {
         pb: &geom::Path,
         at: At,
     ) -> Option<Vec<P>> {
-        let ea = self.edges_of(an, pa, at)?;
-        let eb = self.edges_of(bn, pb, at)?;
+        let ea = geom::meet::segments(pa);
+        let eb = geom::meet::segments(pb);
         if ea
             .len()
             .checked_mul(eb.len())
@@ -656,57 +623,31 @@ impl Compiler<'_> {
         }
         let mut spots: Vec<P> = Vec::new();
         let mut spot_cells = HashMap::<(SpotAxis, SpotAxis), P>::new();
-        for (a1, a2) in &ea {
-            for (b1, b2) in &eb {
-                let (rx, ry) = (a2.x - a1.x, a2.y - a1.y);
-                let (sx, sy) = (b2.x - b1.x, b2.y - b1.y);
-                let den = rx * sy - ry * sx;
-                // Zero means parallel, or the same edge twice, which is not a
-                // crossing either. The bound is relative to the two lengths,
-                // so a long edge and a short one are judged by the angle
-                // between them rather than by the numbers they happen to have.
-                if den.abs() <= 1e-9 * (rx.hypot(ry) * sx.hypot(sy)).max(1e-9) {
-                    continue;
-                }
-                let (qx, qy) = (b1.x - a1.x, b1.y - a1.y);
-                let t = (qx * sy - qy * sx) / den;
-                let u = (qx * ry - qy * rx) / den;
-                if !(-1e-5..=1.0 + 1e-5).contains(&t)
-                    || !(-1e-5..=1.0 + 1e-5).contains(&u)
-                {
-                    continue;
-                }
-                // Snap a tolerated endpoint overrun to that segment's end;
-                // when both roots are interior, average their roundoff.
-                let tc = t.clamp(0.0, 1.0);
-                let uc = u.clamp(0.0, 1.0);
-                let pa = P::new(a1.x + tc * rx, a1.y + tc * ry);
-                let pb = P::new(b1.x + uc * sx, b1.y + uc * sy);
-                let p = if tc != t {
-                    pa
-                } else if uc != u {
-                    pb
-                } else {
-                    P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0)
-                };
-                // A vertex joins two edges, and both find the same place.
-                if !p.x.is_finite() || !p.y.is_finite() {
-                    spots.push(p);
-                    continue;
-                }
-                let cell = (SpotAxis::of(p.x), SpotAxis::of(p.y));
-                let x_cells = cell.0.neighbors();
-                let y_cells = cell.1.neighbors();
-                let duplicate = x_cells.iter().any(|x| {
-                    y_cells.iter().any(|y| {
-                        spot_cells.get(&(*x, *y)).is_some_and(|q| {
-                            (q.x - p.x).abs() < 1e-3 && (q.y - p.y).abs() < 1e-3
+        for &a in &ea {
+            for &b in &eb {
+                if let Err(msg) = geom::meet::crossings(a, b, |_, _, p| {
+                    // A vertex joins two edges, and both find the same place.
+                    if !p.x.is_finite() || !p.y.is_finite() {
+                        spots.push(p);
+                        return;
+                    }
+                    let cell = (SpotAxis::of(p.x), SpotAxis::of(p.y));
+                    let x_cells = cell.0.neighbors();
+                    let y_cells = cell.1.neighbors();
+                    let duplicate = x_cells.iter().any(|x| {
+                        y_cells.iter().any(|y| {
+                            spot_cells.get(&(*x, *y)).is_some_and(|q| {
+                                (q.x - p.x).abs() < 1e-3 && (q.y - p.y).abs() < 1e-3
+                            })
                         })
-                    })
-                });
-                if !duplicate {
-                    spots.push(p);
-                    spot_cells.insert(cell, p);
+                    });
+                    if !duplicate {
+                        spots.push(p);
+                        spot_cells.insert(cell, p);
+                    }
+                }) {
+                    self.note(at, format!("`{an}` and `{bn}`: {msg}"));
+                    return None;
                 }
             }
         }

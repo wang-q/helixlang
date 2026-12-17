@@ -1354,7 +1354,7 @@ circle (a ! (b) ! (c)) r=4 fill=warm;
 
 ### 两条线交在哪
 
-`meet` 的两边都可以是线，只要各有 `name=`。一条线是一串直段，两条线就两两联立：平行的两段
+`meet` 的两边都可以是线，只要各有 `name=`。两条折线的直段两两联立：平行的两段
 跳过，解要落在两段之内才算——与圆和线那一条相同，算的是画出来的那一段，延长之后才相交的
 地方不算。
 
@@ -1408,10 +1408,47 @@ circle (g) r=4 fill=text;
 两条中线各自的端点都是边的中点，交点在每条中线的三分之二处，所以虚线那一条也穿过它。`meet`
 不新起图元：交点只是一个地方，进名字表，和 `point` 一样。
 
-两条折线求交时，候选线段配对最多比较 1,000,000 对；超过时报错。可以减少其中一条或两条路径的顶点数，再求交。
+两条路径求交时，候选段配对最多比较 1,000,000 对；超过时报错。可以减少其中一条或两条路径的顶点数，再求交。
 
 位置名与路径名分表，`(x.north)` 可以指形状、`(x, t)` 可以同时指路径。`meet` 用裸名字从两张表找对象；
 若同一词同时存在于两张表，编译会报歧义，给其中一项换个名字。
+
+### 两条曲线之间的区间
+
+两条三次贝塞尔曲线相交两次。`take=left` 取横坐标较小的交点，`take=right` 取另一个。
+从这两点向下画虚线，就能标出蓝色曲线高于橙色曲线的区间。
+
+```hxs
+rect (0,0) (300,160) fill=bg;
+curve (30,30) (110,150) (190,150) (270,30) name=a stroke=accent width=2;
+curve (30,120) (110,0) (190,0) (270,120) name=b stroke=warm width=2;
+meet (a) (b) take=left name=l;
+meet (a) (b) take=right name=r;
+point (30,20) name=base;
+line (base) (270,20) stroke=text_dim;
+line (l) (l |- base) stroke=text_dim dash=3,3;
+line (r) (r |- base) stroke=text_dim dash=3,3;
+line (l |- base) (r |- base) stroke=accent width=3;
+circle (l) r=4 fill=text;
+circle (r) r=4 fill=text;
+```
+
+<!-- fig cubic-meet -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -160 300 160" width="300" height="160">
+<rect x="0" y="-160" width="300" height="160" rx="0" fill="#04060a"/>
+<path d="M 30 -30 C 110 -150, 190 -150, 270 -30" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 30 -120 C 110 -0, 190 -0, 270 -120" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 30 -20 L 270 -20" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 65.15 -75 L 65.15 -20" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<path d="M 234.85 -75 L 234.85 -20" fill="none" stroke="#808ca6" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<path d="M 65.15 -20 L 234.85 -20" fill="none" stroke="#73d9ff" stroke-width="3" stroke-miterlimit="10"/>
+<circle cx="65.15" cy="-75" r="4" fill="#f2f7ff"/>
+<circle cx="234.85" cy="-75" r="4" fill="#f2f7ff"/>
+</svg>
+<!-- /fig -->
+
+两个白点的纵坐标都是 75，不能用 `take=above` 区分。把其中一条曲线换成一条直段时，
+仍按同样的方向选交点。两条路径只相切一次时省略 `take`。
 
 ## 整个坐标系
 
@@ -1485,7 +1522,7 @@ group at=(60, 60) rotate=20 {
   `\tikzdeclarecoordinatesystem` 是一路的，都给一段代码留了入口：自定义坐标系收到参数后，
   要自己写出 `\pgf@x`、`\pgf@y`。这门语言的坐标在编译期折成数，没有一段代码可以在那里
   执行。数据里的值要落成坐标，写进 `let` 先算。
-- `name intersections`：这里拆成两条语句，`name=` 给路径取名，`meet` 算交点。两个圆、圆与
-  直线、两条直线都有闭式解，不必采样二分；带曲线的路径仍要采样，所以那种求交没有
+- `name intersections`：这里拆成两条语句，`name=` 给路径取名，`meet` 算交点。两条路径可含直段与三次段，
+  圆可以与另一个圆或直段求交
   （[`HELIXLANG.md`](../HELIXLANG.md) §2.2 的 `meet`）。
 
