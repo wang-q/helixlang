@@ -167,28 +167,16 @@ fn shared_functions_match_tva_on_common_inputs() {
 mod cases;
 
 // The public evaluator can differ from tva's internal value and folding tests.
-#[allow(clippy::approx_constant)] // Preserve the decimal input of abs("-3.14").
 fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
     Some(match source {
-        "abs(null)" | "min(null)" | "min(null, null)" | "max(null)"
-        | "max(null, null)" | "sqrt(null)" | "pow(null, 2)" | "pow(2, null)"
-        | "sin(null)" | "cos(null)" | "tan(null)" | "ln(null)" | "log10(null)"
-        | "exp(null)" | "trim(null)" | "upper(null)" | "lower(null)" | "first(null)"
-        | "last(null)" | "sort(null)" | "unique(null)" | "slice(null,0)"
-        | "reverse(null)" | "join(null,\",\")" => Ok(Null),
-        "abs(true)" | "max(true, false)" => Ok(Int(1)),
-        "abs(false)" | "min(true, false)" | "abs(\"0\")" => Ok(Int(0)),
-        "min(\"10\", \"5\")" => Ok(Int(5)),
-        "min(3, 1.5, \"2\")" => Ok(Float(1.5)),
-        "max(\"10\", \"5\")" => Ok(Int(10)),
-        "sqrt(true)" => Ok(Float(1.0)),
-        "sqrt(false)" | "ln(true)" | "log10(true)" => Ok(Float(0.0)),
+        "pow(null, 2)" | "pow(2, null)" | "sin(null)" | "cos(null)" | "tan(null)"
+        | "ln(null)" | "log10(null)" | "exp(null)" | "trim(null)" | "upper(null)"
+        | "lower(null)" | "first(null)" | "last(null)" | "sort(null)"
+        | "unique(null)" | "slice(null,0)" | "reverse(null)" | "join(null,\",\")" => {
+            Ok(Null)
+        }
+        "ln(true)" | "log10(true)" => Ok(Float(0.0)),
         "exp(true)" => Ok(Float(std::f64::consts::E)),
-        "abs(\"-42\")" => Ok(Int(42)),
-        "abs(\"-3.14\")" => Ok(Float(3.14)),
-        "ceil(\"3.2\")" | "round(\"3.7\")" => Ok(Int(4)),
-        "floor(\"3.7\")" | "round(\"3.2\")" => Ok(Int(3)),
-        "sqrt(\"16\")" => Ok(Float(4.0)),
         "trim(123)" | "upper(123)" | "lower(123)" => Ok(Text("123".into())),
         "trim(true)" => Ok(Text("true".into())),
         "is_empty(null)"
@@ -245,7 +233,7 @@ fn compare_regressions() {
             assert_eq!(current, old, "{source}");
         }
     });
-    assert_eq!((differences, rejected), (81, 58));
+    assert_eq!((differences, rejected), (58, 58));
 }
 
 #[test]
