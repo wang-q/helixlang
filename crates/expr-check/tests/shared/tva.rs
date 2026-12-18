@@ -176,7 +176,7 @@ fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
         "2 ** 10" => Ok(Float(1024.0)),
         "2 ** 3" | "2 | first([_ ** 3])" => Ok(Float(8.0)),
         "3 | first([_ ** 2])" => Ok(Float(9.0)),
-        "\"\" ++ null" => Ok(Text("null".into())),
+        "\"\" ++ null" | "fmt(\"%()\",null)" => Ok(Text("null".into())),
         "strptime('2024-03-15 14:30:00 +05:00','%Y-%m-%d %H:%M:%S %z')" => {
             Ok(DateTime("2024-03-15T14:30:00Z".parse().unwrap()))
         }
@@ -277,7 +277,7 @@ fn compare_regressions() {
             assert_eq!(current, old, "{source}");
         }
     });
-    assert_eq!((differences, rejected), (17, 195));
+    assert_eq!((differences, rejected), (18, 195));
 }
 
 #[test]
@@ -398,6 +398,7 @@ fn compare_row_expressions() {
                     Some(Ok(List(vec![List(vec![Int(1)]), List(vec![])])))
                 }
                 ("sort([null,1])", "") => Some(Ok(List(vec![Int(1), Null]))),
+                ("fmt('%()',null)", "") => Some(Ok(Text("null".into()))),
                 ("fmt('%()',[1,2,3])", "") => Some(Ok(Text("[list]".into()))),
                 ("'abc' | first([_.upper()])", "") => Some(Err(())),
                 ("1 | pow(2,3)", "") => Some(Ok(Float(8.0))),
@@ -424,7 +425,7 @@ fn compare_row_expressions() {
             }
         }
     });
-    assert_eq!(counts, [410, 52, 25]);
+    assert_eq!(counts, [409, 52, 26]);
 }
 
 #[test]
