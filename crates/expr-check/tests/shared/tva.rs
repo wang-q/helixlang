@@ -60,11 +60,12 @@ fn rebind_columns_and_carry_the_total_across_files() {
 }
 
 #[test]
-fn sequence_functions_match_tva_on_shared_inputs() {
+fn shared_functions_match_tva_on_common_inputs() {
     fn convert(value: T) -> helix_expr::Value {
         match value {
             T::Int(i) => Int(i),
             T::Bool(b) => Bool(b),
+            T::String(s) => Text(s),
             T::Null => Null,
             T::List(items) => List(items.into_iter().map(convert).collect()),
             other => panic!("unexpected sequence value {other:?}"),
@@ -72,6 +73,24 @@ fn sequence_functions_match_tva_on_shared_inputs() {
     }
 
     for source in [
+        "type(1)",
+        "is_null(null)",
+        "is_bool(true)",
+        "is_int(1)",
+        "is_float(1.5)",
+        "is_string('001')",
+        "is_list([])",
+        "is_numeric('001')",
+        "unique([2,1,2,3])",
+        "contains([1,2],2)",
+        "contains('abc','b')",
+        "starts_with('abc','ab')",
+        "ends_with('abc','bc')",
+        "wordcount('one two')",
+        "char_len('中文')",
+        "substr('abc',1,2)",
+        "truncate('hello world',5)",
+        "replace('abc','b','B')",
         "take([1,2,3],2)",
         "drop([1,2,3],1)",
         "nth([1],2)",
