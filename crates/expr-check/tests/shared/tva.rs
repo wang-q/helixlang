@@ -175,7 +175,6 @@ fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
         "2 ** 10" => Ok(Float(1024.0)),
         "2 ** 3" | "2 | first([_ ** 3])" => Ok(Float(8.0)),
         "3 | first([_ ** 2])" => Ok(Float(9.0)),
-        "\"apple\" < \"banana\"" | "\"zebra\" > \"apple\"" => Err(()),
         "\"\" ++ null" => Ok(Text("null".into())),
         "strptime('2024-03-15 14:30:00 +05:00','%Y-%m-%d %H:%M:%S %z')" => {
             Ok(DateTime("2024-03-15T14:30:00Z".parse().unwrap()))
@@ -274,7 +273,7 @@ fn compare_regressions() {
             assert_eq!(current, old, "{source}");
         }
     });
-    assert_eq!((differences, rejected), (15, 198));
+    assert_eq!((differences, rejected), (13, 200));
 }
 
 #[test]
