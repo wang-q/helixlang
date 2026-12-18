@@ -66,10 +66,11 @@ fn original_expression_spans() {
                     matches!(fig.items[0],Item::Circle{center,..} if center.x==x as f32)
                 );
             }
-            (Err(diags), Err(e)) => {
-                assert_eq!(e.kind, Kind::DivisionByZero);
+            (Err(diags), Ok(Float(x))) => {
+                assert_eq!(x, f64::INFINITY);
+                assert_eq!(diags[0].msg, "Division by zero");
                 let col = "let 结果 = ".chars().count()
-                    + expr[..e.span.start].chars().count()
+                    + expr[..expr.find('/').unwrap()].chars().count()
                     + 1;
                 assert_eq!((diags[0].line, diags[0].col), (2, col as u32));
             }
@@ -308,10 +309,9 @@ fn second_copy_reports_the_original_operator() {
     assert_eq!(diags[0].msg, "Division by zero");
     let row = |n| [("宽".into(), Var::Num(n))].into_iter().collect();
     assert_eq!(hxs_eval(expr, &row(2.)), Ok(Float(7.)));
-    let error = hxs_eval(expr, &row(0.)).unwrap_err();
-    assert_eq!(error.kind, Kind::DivisionByZero);
-    assert_eq!(&expr[error.span.clone()], "/");
-    let col = prefix.chars().count() + expr[..error.span.start].chars().count() + 1;
+    assert_eq!(hxs_eval(expr, &row(0.)), Ok(Float(f64::INFINITY)));
+    let col =
+        prefix.chars().count() + expr[..expr.find('/').unwrap()].chars().count() + 1;
     assert_eq!((diags[0].line, diags[0].col), (2, col as u32));
 }
 
