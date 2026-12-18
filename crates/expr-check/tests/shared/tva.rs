@@ -169,7 +169,7 @@ mod cases;
 // The public evaluator can differ from tva's internal value and folding tests.
 fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
     Some(match source {
-"sqrt(-4.0)"|"10 / 0"|"ln(0.0)"|"log10(-1.0)"=>Err(()),
+        "10 % 0" | "sqrt(-4.0)" | "10 / 0" | "ln(0.0)" | "log10(-1.0)" => Err(()),
         "5 == 5.0" => Ok(Bool(false)),
         "2 ** 10" => Ok(Float(1024.0)),
         "2 ** 3" | "2 | first([_ ** 3])" => Ok(Float(8.0)),
@@ -267,12 +267,15 @@ fn compare_regressions() {
             assert_ne!(current, old, "{source}");
             differences += 1;
         } else if let (Ok(Float(a)), Ok(Float(b))) = (&current, &old) {
-            assert!(a==b || a.is_nan()&&b.is_nan() || (a - b).abs() < 1e-10, "{source}");
+            assert!(
+                a == b || a.is_nan() && b.is_nan() || (a - b).abs() < 1e-10,
+                "{source}"
+            );
         } else {
             assert_eq!(current, old, "{source}");
         }
     });
-    assert_eq!((differences, rejected), (14, 196));
+    assert_eq!((differences, rejected), (15, 195));
 }
 
 #[test]
@@ -369,10 +372,15 @@ fn compare_row_expressions() {
                 })
                 .and_then(|p| p.eval(inputs))
                 .map_err(|e| (e.kind, e.span));
-if !matches!((&actual, expected),(Ok(Float(a)),Ok(Float(b))) if a.is_nan()&&b.is_nan()){assert_eq!(&actual, expected, "{source} on {line}");}
+            if !matches!((&actual, expected),(Ok(Float(a)),Ok(Float(b))) if a.is_nan()&&b.is_nan())
+            {
+                assert_eq!(&actual, expected, "{source} on {line}");
+            }
             let current = actual.map_err(|_| ());
             let different = match (source, line.as_str()) {
-("5.5%0.0"|"1/0"|"1.0/0.0","")|("@1 / @2","10\t0")=>Some(Err(())),
+                ("5%0" | "5.5%0.0" | "1/0" | "1.0/0.0", "") | ("@1 / @2", "10\t0") => {
+                    Some(Err(()))
+                }
                 ("2 ** 3 ** 2", "") => Some(Ok(Float(512.0))),
                 ("2 ** (3 ** 2)", "") => Some(Ok(Float(512.0))),
                 ("2 * 3 ** 2", "") => Some(Ok(Float(18.0))),
@@ -414,7 +422,7 @@ if !matches!((&actual, expected),(Ok(Float(a)),Ok(Float(b))) if a.is_nan()&&b.is
             }
         }
     });
-    assert_eq!(counts, [410, 53, 24]);
+    assert_eq!(counts, [410, 52, 25]);
 }
 
 #[test]
