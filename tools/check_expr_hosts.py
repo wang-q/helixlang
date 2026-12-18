@@ -1,5 +1,6 @@
 """Check the HelixLang snapshot and test both hosts with the sibling helixexpr."""
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
@@ -26,6 +27,23 @@ path = "{source.as_posix()}"
 for name in ("Cargo.toml", "src", "tests"):
     subprocess.run(["git", "diff", "--no-index", "--exit-code",
                     root / "crates/helix-expr" / name, expr / name], check=True)
+
+# Keep the migration table and the cross-evaluator fixtures in step with tva.
+registry = subprocess.check_output(
+    ["git", "show", "HEAD:src/libs/expr/functions/mod.rs"], cwd=tva, text=True
+).split("#[cfg(test)]")[0]
+registered = set(re.findall(r'self\.register\(\s*"([^"]+)"', registry))
+migration = (expr / "docs/MIGRATION.md").read_text(encoding="utf-8")
+rows = re.findall(r"^\| `(\w+)` \| (.+?) \|$", migration, re.MULTILINE)
+if len(rows) != len(registered) or set(dict(rows)) != registered:
+    raise SystemExit("Migration table differs from the tva registry")
+shared = {name for name, status in rows if status != "宿主"}
+fixtures = (tests / "shared/tva.rs").read_text(encoding="utf-8")
+cases = fixtures.split("for source in [", 1)[1].split("] {", 1)[0]
+covered = set(re.findall(r'"(\w+)\(', cases))
+if shared != covered:
+    raise SystemExit(f"Check shared function examples: {sorted(shared ^ covered)}")
+print(f"Checking {len(shared)} shared functions from {len(registered)} tva registrations")
 
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)

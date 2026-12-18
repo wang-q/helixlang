@@ -7,7 +7,7 @@ fn main() {
     let input = [List((0..100_000).map(Int).collect())];
     for src in [
         "x=>@x+1",
-        "let n=count(@data); x=>@n+@x",
+        "count(@data) as @n; x=>@n+@x",
         "x=>item(@data,@x)",
     ] {
         let program = parse(src).unwrap().bind(&["data"]).unwrap();
