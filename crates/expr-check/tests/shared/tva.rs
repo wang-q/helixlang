@@ -268,9 +268,10 @@ fn check_legacy_cli(source: &str, line: &str, expected: Option<&T>) {
 fn compare_regressions() {
     let mut differences = 0;
     let mut rejected = 0;
+    let mut diagnostics = String::new();
     cases::run(|source, _| {
         let program = helix_expr::parse(source).and_then(|p| p.bind(&[]));
-        let current = program.and_then(|p| p.eval(&[])).map_err(|e| e.kind);
+        let current = program.and_then(|p| p.eval(&[]));
         let legacy = if source.contains("(a,x)=>") {
             source.replace("@a", "a").replace("@x", "x")
         } else if source.contains("x=>") {
@@ -282,6 +283,9 @@ fn compare_regressions() {
         let previous = legacy_result(source);
         if previous.is_some() {
             check_legacy_cli(&legacy, "", result.as_ref().ok());
+        }
+        if let (Err(old), Err(e)) = (&result, &current) {
+            record(&mut diagnostics, source, "", old, e.kind, &e.span);
         }
         let old = result.map(convert).map_err(|_| ());
         if current.is_err() && old.is_err() {
@@ -301,6 +305,7 @@ fn compare_regressions() {
             assert_eq!(current, old, "{source}");
         }
     });
+    assert_eq!(diagnostics, include_str!("errors-cases.tsv"));
     assert_eq!((differences, rejected), (38, 195));
 }
 
@@ -360,6 +365,7 @@ mod row_cases;
 
 #[test]
 fn compare_row_expressions() {
+    let mut diagnostics = String::new();
     let mut counts = [0; 3];
     row_cases::run(|headers, inputs, cases| {
         let Text(line) = &inputs[0] else {
@@ -401,6 +407,9 @@ fn compare_row_expressions() {
             if !matches!((&actual, expected),(Ok(Float(a)),Ok(Float(b))) if a.is_nan()&&b.is_nan())
             {
                 assert_eq!(&actual, expected, "{source} on {line}");
+            }
+            if let (Err(old), Err((kind, span))) = (&result, &actual) {
+                record(&mut diagnostics, source, line, old, *kind, span);
             }
             let current = actual.map_err(|_| ());
             let different = match (source, line.as_str()) {
@@ -444,6 +453,7 @@ fn compare_row_expressions() {
             }
         }
     });
+    assert_eq!(diagnostics, include_str!("errors-rows.tsv"));
     assert_eq!(counts, [411, 52, 24]);
 }
 
@@ -641,4 +651,33 @@ fn rejected_rows_still_contribute_across_files() {
         Ok(Bool(true))
     );
     assert_eq!(session.get("__sum"), Some(&Int(60)));
+}
+
+fn record(
+    out: &mut String,
+    source: &str,
+    line: &str,
+    old: &tva::libs::expr::ExprError,
+    kind: helix_expr::Kind,
+    span: &std::ops::Range<usize>,
+) {
+    use std::fmt::Write;
+    let debug = format!("{old:?}");
+    let category = debug
+        .split(['(', ')', ' ', '{'])
+        .take(2)
+        .collect::<Vec<_>>()
+        .join("/");
+    let location = match old {
+        tva::libs::expr::ExprError::Parse(
+            tva::libs::expr::parser::ParseError::Pest(e),
+        ) => format!("{:?}", e.location),
+        _ => String::from("-"),
+    };
+    writeln!(
+        out,
+        "{source:?}\t{line:?}\t{category}\t{location}\t{kind:?}\t{span:?}\t{:?}",
+        &source[span.clone()]
+    )
+    .unwrap();
 }
