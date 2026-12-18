@@ -58,3 +58,38 @@ fn rebind_columns_and_carry_the_total_across_files() {
     }
     assert_eq!(total, 420);
 }
+
+#[test]
+fn sequence_functions_match_tva_on_shared_inputs() {
+    fn convert(value: T) -> helix_expr::Value {
+        match value {
+            T::Int(i) => Int(i),
+            T::Bool(b) => Bool(b),
+            T::Null => Null,
+            T::List(items) => List(items.into_iter().map(convert).collect()),
+            other => panic!("unexpected sequence value {other:?}"),
+        }
+    }
+
+    for source in [
+        "take([1,2,3],2)",
+        "drop([1,2,3],1)",
+        "nth([1],2)",
+        "replace_nth([1],0,4)",
+        "is_empty([])",
+        "concat([1],[2])",
+        "flatten([[1],2])",
+        "zip([1,2],[3])",
+        "grouped([1,2,3],2)",
+        "partition([1,2,3],x=>@x>1)",
+        "flat_map([1,2],x=>[@x,@x])",
+        "take_while([1,2,1],x=>@x<2)",
+        "filter_index([1,2,3],x=>@x>1)",
+    ] {
+        let expected = convert(eval_expr(source.replace("@x", "x"), &[], None).unwrap());
+        let p = helix_expr::parse(source).unwrap().bind(&[]).unwrap();
+        for program in [&p, &p.optimized()] {
+            assert_eq!(program.eval(&[]).unwrap(), expected, "{source}");
+        }
+    }
+}
