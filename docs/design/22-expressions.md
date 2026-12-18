@@ -519,7 +519,9 @@ HXS 联测只替换坐标算式，带 `gap@0.55` 和 `math` 的图稿与旧版 S
 
 本地独立仓库 `../helixexpr` 的首个提交为 `7a57f68`。独立离线测试通过 29 项。用该仓库复跑 HelixLang 的 11 项和 tva 的 2 项联测均通过。换序后两行价格翻倍再累计得 420。两个宿主仍使用原求值器。
 
-公共库在独立仓库维护。为使单独检出 HelixLang 时仍能运行工作区测试，`crates/helix-expr/` 保留该提交的 `Cargo.toml`、`src/` 和 `tests/`。更新时从独立仓库同步这三项，记录对应提交并复跑联测。
+公共库在独立仓库维护。为使单独检出 HelixLang 时仍能运行工作区测试，`crates/helix-expr/` 保留独立仓库提交 `19cd112` 的 `Cargo.toml`、`src/` 和 `tests/`。更新时从独立仓库同步这三项，记录对应提交并复跑联测。
+
+`19cd112` 收入了 tva 的表达式文档，并用公共库运行[移植示例](https://wang-q.github.io/helixexpr/library.html)。新增 `range`、`reverse`、`split`、`join`、`trim`、`upper`、`lower`。这些函数的参数和边界见独立仓库的 `docs/LANGUAGE.md`。HXS 生产入口仍按现行手册求值。
 
 ### P5　分别切换两个宿主的生产入口
 
