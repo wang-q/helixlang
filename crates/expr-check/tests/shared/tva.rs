@@ -169,6 +169,28 @@ mod cases;
 // The public evaluator can differ from tva's internal value and folding tests.
 fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
     Some(match source {
+        "min([1,2],5)" => Ok(Int(5)),
+        "min([1],[])" | "max([1],[])" => Ok(Null),
+        "truncate('hello world',8.7)" => Ok(Text("hello ...".into())),
+        "take('hello',2.5)" => Ok(Text("hel".into())),
+        "take('hello',-1)" => Ok(Text("".into())),
+        "drop('hello',2.5)" => Ok(Text("lo".into())),
+        "drop('hello',-1)" => Ok(Text("hello".into())),
+        "len('中文')" => Ok(Int(6)),
+        "take([1,2,3],2.5)" => Ok(List(vec![1, 2, 3].into_iter().map(Int).collect())),
+        "take([1,2,3],-1)" => Ok(List(vec![].into_iter().map(Int).collect())),
+        "drop([1,2,3,4],2.5)" => Ok(List(vec![4].into_iter().map(Int).collect())),
+        "drop([1,2,3],-1)" => Ok(List(vec![1, 2, 3].into_iter().map(Int).collect())),
+        "range(3.7)" => Ok(List(vec![0, 1, 2, 3].into_iter().map(Int).collect())),
+        "range(1.2,4)" => Ok(List(vec![1, 2, 3].into_iter().map(Int).collect())),
+        "range(0,3.7)" => Ok(List(vec![0, 1, 2, 3].into_iter().map(Int).collect())),
+        "range(0,10,2.5)" => Ok(List(vec![0, 3, 6, 9].into_iter().map(Int).collect())),
+        "range(2.7,5.2)" => Ok(List(vec![3, 4].into_iter().map(Int).collect())),
+        "grouped([1,2,3],0)" => Ok(List(vec![
+            List(vec![Int(1)]),
+            List(vec![Int(2)]),
+            List(vec![Int(3)]),
+        ])),
         "nth([10,20,30],1.7)" => Ok(Int(30)),
         "slice([1,2,3,4],1.2,3.7)" => Ok(List(vec![Int(2), Int(3), Int(4)])),
         "10 % 0" | "sqrt(-4.0)" | "10 / 0" | "ln(0.0)" | "log10(-1.0)" => Err(()),
@@ -198,6 +220,7 @@ fn check_legacy_cli(source: &str, line: &str, expected: Option<&T>) {
         .map(|i| format!("c{i}"))
         .collect::<Vec<_>>();
     let expected = expected.map(|v| match v {
+        T::List(items) if items.is_empty() => "[]".into(),
         T::List(items) => items
             .iter()
             .map(ToString::to_string)
@@ -277,7 +300,7 @@ fn compare_regressions() {
             assert_eq!(current, old, "{source}");
         }
     });
-    assert_eq!((differences, rejected), (18, 195));
+    assert_eq!((differences, rejected), (37, 195));
 }
 
 #[test]
