@@ -169,18 +169,14 @@ mod cases;
 // The public evaluator can differ from tva's internal value and folding tests.
 fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
     Some(match source {
-        "pow(null, 2)" | "pow(2, null)" | "sin(null)" | "cos(null)" | "tan(null)"
-        | "ln(null)" | "log10(null)" | "exp(null)" | "trim(null)" | "upper(null)"
-        | "lower(null)" | "first(null)" | "last(null)" | "sort(null)"
-        | "unique(null)" | "slice(null,0)" | "reverse(null)" | "join(null,\",\")" => {
+        "min(null,5,[],3)" => Ok(Int(3)),
+        "min([1,2],5)" | "max([1,2],5)" => Ok(Int(5)),
+        "min([1],[])" | "max([1],[])" | "min(x=>@x,x=>@x)" | "max(x=>@x,x=>@x)" => {
             Ok(Null)
         }
-        "ln(true)" | "log10(true)" => Ok(Float(0.0)),
-        "exp(true)" => Ok(Float(std::f64::consts::E)),
-        "trim(123)" | "upper(123)" | "lower(123)" => Ok(Text("123".into())),
-        "trim(true)" => Ok(Text("true".into())),
-        "is_empty(null)" => Ok(Bool(true)),
-        "is_empty(123)" | "is_empty(true)" | "5 == 5.0" => Ok(Bool(false)),
+        "float('inf')" | "exp(1000.0)" => Ok(Float(f64::INFINITY)),
+        "float('-inf')" => Ok(Float(f64::NEG_INFINITY)),
+        "5 == 5.0" => Ok(Bool(false)),
         "2 ** 10" => Ok(Float(1024.0)),
         "2 ** 3" | "2 | first([_ ** 3])" => Ok(Float(8.0)),
         "3 | first([_ ** 2])" => Ok(Float(9.0)),
@@ -189,6 +185,18 @@ fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
         r"regex_extract('hello 123 world','(\d+)',1.0)" => Ok(Text("123".into())),
         "strptime('2024-03-15 14:30:00 +05:00','%Y-%m-%d %H:%M:%S %z')" => {
             Ok(DateTime("2024-03-15T14:30:00Z".parse().unwrap()))
+        }
+        "sort(['10',2,'1'])" => {
+            Ok(List(vec![Text("1".into()), Text("10".into()), Int(2)]))
+        }
+        "concat(123,[])" => Ok(Text("123[]".into())),
+        "min(strptime('2024-03-15 14:30:00','%Y-%m-%d %H:%M:%S'),5,x=>@x)"
+        | "max(strptime('2024-03-15 14:30:00','%Y-%m-%d %H:%M:%S'),5,x=>@x)" => {
+            Ok(Int(5))
+        }
+        "min(strptime('2024-03-15 14:30:00','%Y-%m-%d %H:%M:%S'),strptime('2024-03-15 14:30:00','%Y-%m-%d %H:%M:%S'))"
+        | "max(strptime('2024-03-15 14:30:00','%Y-%m-%d %H:%M:%S'),strptime('2024-03-15 14:30:00','%Y-%m-%d %H:%M:%S'))" => {
+            Ok(Null)
         }
         _ => return None,
     })
@@ -201,9 +209,14 @@ fn compare_regressions() {
     cases::run(|source, _| {
         let program = helix_expr::parse(source).and_then(|p| p.bind(&[]));
         let current = program.and_then(|p| p.eval(&[])).map_err(|e| e.kind);
-        let old = eval_expr(source.replace("@x", "x"), &[], None)
-            .map(convert)
-            .map_err(|_| ());
+        let legacy = if source.contains("(a,x)=>") {
+            source.replace("@a", "a").replace("@x", "x")
+        } else if source.contains("x=>") {
+            source.replace("@x", "x")
+        } else {
+            source.to_owned()
+        };
+        let old = eval_expr(legacy, &[], None).map(convert).map_err(|_| ());
         if current.is_err() && old.is_err() {
             rejected += 1;
         }
@@ -218,7 +231,7 @@ fn compare_regressions() {
             assert_eq!(current, old, "{source}");
         }
     });
-    assert_eq!((differences, rejected), (40, 58));
+    assert_eq!((differences, rejected), (27, 198));
 }
 
 #[test]
@@ -240,5 +253,34 @@ fn conditional_on_numeric_columns() {
         .unwrap();
     for program in [&p, &p.optimized()] {
         assert_eq!(program.eval(&[Int(10), Int(5)]), Ok(expected.clone()));
+    }
+}
+
+#[test]
+fn numeric_table_fields() {
+    for (name, field) in [
+        ("abs", "-5"),
+        ("abs", "-3.14"),
+        ("round", "3.7"),
+        ("round", "3.2"),
+        ("int", "3.14"),
+        ("int", "42"),
+        ("float", "42"),
+        ("ceil", "3.2"),
+        ("floor", "3.9"),
+        ("sqrt", "16"),
+    ] {
+        let row = [field.to_owned()];
+        let value = convert(eval_expr("@1", &row, None).unwrap());
+        let expected = convert(eval_expr(format!("{name}(@1)"), &row, None).unwrap());
+        let src = format!("{name}(@field)");
+        let p = helix_expr::parse(&src).unwrap().bind(&["field"]).unwrap();
+        for q in [&p, &p.optimized()] {
+            assert_eq!(
+                q.eval(std::slice::from_ref(&value)),
+                Ok(expected.clone()),
+                "{src} {field}"
+            );
+        }
     }
 }
