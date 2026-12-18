@@ -67,3 +67,6 @@ default-features = false
                     "HEAD"], cwd=tva, check=True)
     subprocess.run(["tar", "xf", folder / "src.tar"], cwd=table, check=True)
     run(table, tests / "shared/tva.rs")
+    # Keep private AST, registry, cache and evaluator tests in their original crate.
+    subprocess.run(["cargo", "test", "--lib", "--target-dir", root / "target/expr-hosts",
+                    "--", "libs::expr::", "--quiet"], cwd=table, check=True)
