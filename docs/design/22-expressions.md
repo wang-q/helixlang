@@ -530,7 +530,7 @@ HXS 联测只替换坐标算式，带 `gap@0.55` 和 `math` 的图稿与旧版 S
 
 本地独立仓库 `../helixexpr` 的首个提交为 `7a57f68`。独立离线测试通过 29 项。用该仓库复跑 HelixLang 的 11 项和 tva 的 2 项联测均通过。换序后两行价格翻倍再累计得 420。两个宿主仍使用原求值器。
 
-公共库在独立仓库维护。为使单独检出 HelixLang 时仍能运行工作区测试，`crates/helix-expr/` 保留独立仓库提交 `07df20b` 的 `Cargo.toml`、`src/` 和 `tests/`。更新时从独立仓库同步这三项，记录对应提交并复跑联测。
+公共库在独立仓库维护。为使单独检出 HelixLang 时仍能运行工作区测试，`crates/helix-expr/` 保留独立仓库提交 `1d2c61b` 的 `Cargo.toml`、`src/` 和 `tests/`。更新时从独立仓库同步这三项，记录对应提交并复跑联测。
 
 `19cd112` 收入了 tva 的表达式文档，并用公共库运行[移植示例](https://wang-q.github.io/helixexpr/library.html)。新增 `range`、`reverse`、`split`、`join`、`trim`、`upper`、`lower`。这些函数的参数和边界见独立仓库的 `docs/LANGUAGE.md`。HXS 生产入口仍按现行手册求值。
 
@@ -608,7 +608,7 @@ P5 优先核对 HelixLang 旧图稿的角度、诊断和金样。tva 先核对�
 - [x] `eval_row` 从原始字段推断当前表达式引用的列。空字段得 `Null`，整数字段超出 `i64` 时拒绝转换。需要保留前导零的编号由宿主按文本传给 `eval`。
 - [x] 公共库用 `bind_row` 接收原始行、按表头排列的列和附加输入。`@0` 保留原始文本，`@1` 始终读取第一列。`@price*2 as @price; @price+@1` 对第一列 `010` 得 30。`input_indices()` 给出需读取的位置。换表头后重新绑定，闭包按定义时的位置读取列。七个标准环境函数通过 `parse_with_registry` 注册，联测核对 tva 的参数范围和返回值。逐行求值时由 `eval_row_with` 接收回调。
 - [x] 空值与其他类型作相等比较时得假。数组和记录逐层比较，整数与浮点数按数值比较。`type(x=>@x)` 得 `"lambda"`。正则捕获组号接受浮点数，取整后为负时报错。
-- [x] 两张表中的 62 条差异各自通过 tva 的内联行与带表头文件入口复测，合计 124 次命令调用。检查退出状态、成功时的数据行与文件表头、失败时的诊断输出。旧脚本在生产入口仍按 tva 的结果运行。整数乘方越界后转浮点，混合数值保留大整数精度。混合键排序、数组格式化、管道传参、日期时区和无效参数的处理见 [helixexpr 迁移表](https://github.com/wang-q/helixexpr/blob/07df20b4bdcf2e95d099a217cfc61d08bc95ad04/docs/MIGRATION.md)。
+- [x] 两张表中的 62 条差异各自通过 tva 的内联行与带表头文件入口复测，合计 124 次命令调用。检查退出状态、成功时的数据行与文件表头、失败时的诊断输出。旧脚本在生产入口仍按 tva 的结果运行。整数乘方越界后转浮点，混合数值保留大整数精度。混合键排序、数组格式化、管道传参、日期时区和无效参数的处理见 [helixexpr 迁移表](https://github.com/wang-q/helixexpr/blob/1d2c61b2996048e664d7a98f727cf9d91cd20c31/docs/MIGRATION.md)。
 
 ### P5　分别切换两个宿主的生产入口
 
