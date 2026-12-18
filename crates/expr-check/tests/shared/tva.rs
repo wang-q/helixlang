@@ -35,7 +35,7 @@ fn table_inference_precedes_expression_binding() {
 
 #[test]
 fn rebind_columns_and_carry_the_total_across_files() {
-    let expr = helix_expr::parse("let price=@price*2; [@price,@total+@price]").unwrap();
+    let expr = helix_expr::parse("@price*2 as @price; [@price,@total+@price]").unwrap();
     let mut total = 0;
     for (headers, fields) in [
         (["price", "id"], ["100", "007"]),

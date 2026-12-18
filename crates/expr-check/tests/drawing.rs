@@ -80,7 +80,7 @@ fn original_expression_spans() {
 
 #[test]
 fn separate_marker_instances() {
-    let scale = helix_expr::parse("let scale=2; size=>@size*@scale")
+    let scale = helix_expr::parse("2 as @scale; size=>@size*@scale")
         .unwrap()
         .bind(&[])
         .unwrap();
@@ -140,7 +140,7 @@ fn ordered_records() {
         })
         .collect::<Vec<_>>();
     let program = helix_expr::parse(
-        "let sorted = @rows | sort_by(r=>@r:位置) | map(r=>@r:id);
+        "@rows | sort_by(r=>@r:位置) | map(r=>@r:id) as @sorted;
          [count(@sorted),first(@sorted),@sorted]",
     )
     .unwrap()

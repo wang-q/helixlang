@@ -7,7 +7,7 @@ use helix_expr::{
 pub fn check(rows: Value, first: [Value; 3], second_id: Value) {
     let [id, label, n] = first;
     let args = [rows];
-    let src = "let r=first(@rows); [map(@rows,r=>[@r:id,@r:label,@r:n]),@r:id]";
+    let src = "first(@rows) as @r; [map(@rows,r=>[@r:id,@r:label,@r:n]),@r:id]";
     let p = parse(src).unwrap().bind(&["rows"]).unwrap();
     let expected = List(vec![
         List(vec![
@@ -22,7 +22,7 @@ pub fn check(rows: Value, first: [Value; 3], second_id: Value) {
     let List(records) = &args[0] else {
         panic!("expected rows")
     };
-    let p = parse("let n=@row:n; row=>[@n,@row]")
+    let p = parse("@row:n as @n; row=>[@n,@row]")
         .unwrap()
         .bind(&["row"])
         .unwrap();
