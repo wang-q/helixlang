@@ -68,13 +68,16 @@ migration = (expr / "docs/MIGRATION.md").read_text(encoding="utf-8")
 rows = re.findall(r"^\| `(\w+)` \| (.+?) \|$", migration, re.MULTILINE)
 if len(rows) != len(registered) or set(dict(rows)) != registered:
     raise SystemExit("Migration table differs from the tva registry")
-shared = {name for name, status in rows if status != "宿主"}
+shared = {name for name, status in rows if status != "标准环境"}
 fixtures = (tests / "shared/tva.rs").read_text(encoding="utf-8")
 cases = fixtures.split("for source in [", 1)[1].split("] {", 1)[0]
 covered = set(re.findall(r'"(\w+)\(', cases))
 if shared != covered:
     raise SystemExit(f"Check shared function examples: {sorted(shared ^ covered)}")
-print(f"Checking {len(shared)} shared functions from {len(registered)} tva registrations")
+environment = fixtures.split("fn tva_host_registry()", 1)[1].split("for name in [", 1)[1].split("]", 1)[0]
+if set(re.findall(r'"(\w+)"', environment)) != registered - shared:
+    raise SystemExit("Check standard environment function coverage")
+print(f"Checking {len(shared)} pure and {len(registered)-len(shared)} environment functions")
 
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)

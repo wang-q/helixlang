@@ -426,32 +426,17 @@ fn compare_row_expressions() {
 
 #[test]
 fn tva_host_registry() {
-    use helix_expr::{Kind, Value, parse_with_registry};
-    use tva::libs::expr::functions::global_registry;
-    fn argument(v: &Value) -> Result<T, Kind> {
-        Ok(match v {
-            Null => T::Null,
-            Int(n) => T::Int(*n),
-            Float(n) => T::Float(*n),
-            Bool(b) => T::Bool(*b),
-            Text(s) => T::String(s.clone()),
-            DateTime(d) => T::DateTime(*d),
-            List(items) => {
-                T::List(items.iter().map(argument).collect::<Result<_, _>>()?)
-            }
-            Record(_) => return Err(Kind::Type),
-        })
-    }
-    let registry = global_registry();
-    let lookup = |name: &str| {
-        if !matches!(
-            name,
-            "now" | "cwd" | "env" | "version" | "platform" | "print" | "eprint"
-        ) {
-            return None;
-        }
-        registry.get(name).map(|f| f.min_arity..=f.max_arity)
+    use helix_expr::{
+        Kind, parse_with_registry,
+        standard::{Environment, arity},
     };
+    let registry = tva::libs::expr::functions::global_registry();
+    for name in [
+        "now", "cwd", "env", "version", "platform", "print", "eprint",
+    ] {
+        let f = registry.get(name).unwrap();
+        assert_eq!(arity(name), Some(f.min_arity..=f.max_arity), "{name}");
+    }
     for source in [
         "print()",
         "eprint()",
@@ -463,7 +448,7 @@ fn tva_host_registry() {
         "now(1)",
     ] {
         assert_eq!(
-            parse_with_registry(source, lookup).unwrap_err().kind,
+            parse_with_registry(source, arity).unwrap_err().kind,
             Kind::Arity
         );
     }
@@ -504,20 +489,15 @@ fn tva_host_registry() {
         let expected = eval_expr(source, &[], None)
             .map(convert)
             .map_err(|_| Kind::Type);
-        let p = parse_with_registry(source, lookup)
+        let p = parse_with_registry(source, arity)
             .unwrap()
             .bind(&[])
             .unwrap();
         for q in [&p, &p.optimized()] {
+            let mut environment =
+                Environment::new(env!("CARGO_PKG_VERSION"), |_, _| Ok(()));
             let actual = q
-                .eval_with(&[], &mut |name, args| {
-                    let values =
-                        args.iter().map(argument).collect::<Result<Vec<_>, _>>()?;
-                    registry
-                        .call(name, &values)
-                        .map(convert)
-                        .map_err(|_| Kind::Type)
-                })
+                .eval_with(&[], &mut |name, args| environment.call(name, args))
                 .map_err(|e| e.kind);
             assert_eq!(actual, expected, "{source}");
         }

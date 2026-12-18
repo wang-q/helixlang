@@ -374,3 +374,33 @@ math ($x,10) "y=2x" size=12;"#;
     let new = compile_with(&resolved, &vars).unwrap();
     assert_eq!(helixlang::svg::to_svg(&old), helixlang::svg::to_svg(&new));
 }
+
+#[test]
+fn drawing_host_can_combine_standard_and_geometry_functions() {
+    use helix_expr::{parse_with_registry, standard};
+    let source = "print(version(),width('abc',10))";
+    let p = parse_with_registry(source, |name| match name {
+        "width" => Some(2..=2),
+        _ => standard::arity(name),
+    })
+    .unwrap()
+    .bind(&[])
+    .unwrap();
+    let width = f64::from(Font::builtin().width("abc", 10.));
+    for q in [&p, &p.optimized()] {
+        let mut output = String::new();
+        let mut env = standard::Environment::new("drawing-test", |_, line| {
+            output.push_str(line);
+            Ok(())
+        });
+        let result = q.eval_with(&[], &mut |name, args| match (name, args) {
+            ("width", [Text(s), Int(size)]) => {
+                Ok(Float(f64::from(Font::builtin().width(s, *size as f32))))
+            }
+            _ => env.call(name, args),
+        });
+        drop(env);
+        assert_eq!(result, Ok(Float(width)));
+        assert_eq!(output, format!("drawing-test {width}\n"));
+    }
+}
