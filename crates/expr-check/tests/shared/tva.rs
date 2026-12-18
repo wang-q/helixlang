@@ -191,6 +191,7 @@ fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
             List(vec![Int(2)]),
             List(vec![Int(3)]),
         ])),
+        "1++2" => Ok(Text("12".into())),
         "nth([10,20,30],1.7)" => Ok(Int(30)),
         "slice([1,2,3,4],1.2,3.7)" => Ok(List(vec![Int(2), Int(3), Int(4)])),
         "10 % 0" | "sqrt(-4.0)" | "10 / 0" | "ln(0.0)" | "log10(-1.0)" => Err(()),
@@ -198,7 +199,7 @@ fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
         "2 ** 10" => Ok(Float(1024.0)),
         "2 ** 3" | "2 | first([_ ** 3])" => Ok(Float(8.0)),
         "3 | first([_ ** 2])" => Ok(Float(9.0)),
-        "\"\" ++ null" | "fmt(\"%()\",null)" => Ok(Text("null".into())),
+        "concat(\"\",null)" | "fmt(\"%()\",null)" => Ok(Text("null".into())),
         "strptime('2024-03-15 14:30:00 +05:00','%Y-%m-%d %H:%M:%S %z')" => {
             Ok(DateTime("2024-03-15T14:30:00Z".parse().unwrap()))
         }
@@ -300,7 +301,7 @@ fn compare_regressions() {
             assert_eq!(current, old, "{source}");
         }
     });
-    assert_eq!((differences, rejected), (37, 195));
+    assert_eq!((differences, rejected), (38, 195));
 }
 
 #[test]

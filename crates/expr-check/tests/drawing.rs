@@ -404,3 +404,24 @@ fn drawing_host_can_combine_standard_and_geometry_functions() {
         assert_eq!(output, format!("drawing-test {width}\n"));
     }
 }
+
+#[test]
+fn consecutive_pluses_in_arithmetic_and_paths() {
+    for (src, want) in [
+        ("1++2", 3),
+        ("1 ++ 2", 3),
+        ("1 + +2", 3),
+        ("1+++2", 3),
+        ("++2", 2),
+    ] {
+        let vars = Vars::new();
+        assert_eq!(hxs_eval(src, &vars), Ok(Int(want)), "{src}");
+        let drawing =
+            format!("let x = {src}; circle ($x,0) r=1; line (0,0) ++($x,0) ++(0,1);");
+        let fig = compile_with(&drawing, &vars).unwrap();
+        let Item::Circle { center, .. } = fig.items[0] else {
+            panic!("expected circle")
+        };
+        assert_eq!(center.x, want as f32, "{src}");
+    }
+}
