@@ -403,7 +403,6 @@ fn compare_row_expressions() {
                 ("@1 > 9007199254740992.0", "9007199254740993") => Some(Ok(Bool(false))),
                 ("map([1], x => @x+@1)", "10\t3") => Some(Err(())),
                 ("@1abc", "10\t3") => Some(Ok(Int(10))),
-                ("2 ** 64", "") => Some(Ok(Float(1.8446744073709552e19))),
                 ("1+2 | pow(2+1)", "") => Some(Err(())),
                 _ => None,
             };
@@ -421,7 +420,7 @@ fn compare_row_expressions() {
             }
         }
     });
-    assert_eq!(counts, [410, 52, 25]);
+    assert_eq!(counts, [411, 52, 24]);
 }
 
 #[test]
