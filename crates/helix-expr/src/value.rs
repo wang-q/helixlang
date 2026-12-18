@@ -9,6 +9,7 @@ pub enum Value {
     Bool(bool),
     Text(String),
     List(Vec<Value>),
+    Record(std::collections::BTreeMap<String, Value>),
     Null,
 }
 
@@ -97,6 +98,99 @@ pub(super) fn item(values: &[Value], index: i64) -> Result<&Value, Kind> {
         .ok_or(Kind::Bounds)
 }
 
+// Positional placeholders use tva's one-based numbering. Looking up a
+// column or a local name inside a template requires the host context.
+pub(super) fn format_args(args: &[Value], budget: &mut usize) -> Result<Value, Kind> {
+    let [Text(template), values @ ..] = args else {
+        return Err(Kind::Type);
+    };
+    let mut rest = template.as_str();
+    let mut next = 0;
+    let mut out = String::new();
+    while let Some((prefix, tail)) = rest.split_once('%') {
+        out.push_str(prefix);
+        let close = match tail.as_bytes().first() {
+            Some(b'%') => {
+                out.push('%');
+                rest = &tail[1..];
+                continue;
+            }
+            Some(b'(') => ')',
+            Some(b'[') => ']',
+            Some(b'{') => '}',
+            _ => return Err(Kind::Syntax),
+        };
+        let (key, after) = tail[1..].split_once(close).ok_or(Kind::Syntax)?;
+        rest = after;
+        let index = if key.is_empty() {
+            next += 1;
+            next - 1
+        } else {
+            if !key.bytes().all(|b| b.is_ascii_digit()) {
+                return Err(Kind::Syntax);
+            }
+            key.parse::<usize>()
+                .map_err(|_| Kind::Bounds)?
+                .checked_sub(1)
+                .ok_or(Kind::Bounds)?
+        };
+        let arg = values.get(index).ok_or(Kind::Arity)?;
+        let rendered = match arg {
+            Null => "null".to_owned(),
+            _ => text(arg)?,
+        };
+        *budget = budget.checked_sub(rendered.len()).ok_or(Kind::Limit)?;
+        out.push_str(&rendered);
+    }
+    out.push_str(rest);
+    Ok(Text(out))
+}
+
+fn aggregate(name: &str, items: &[Value]) -> Result<Value, Kind> {
+    if items.is_empty() {
+        return Ok(if name == "sum" { Int(0) } else { Null });
+    }
+    if matches!(name, "min" | "max") {
+        let mut best = &items[0];
+        for item in items {
+            number(item)?;
+            let ord = compare(item, best)?;
+            if (name == "min" && ord.is_lt()) || (name == "max" && ord.is_gt()) {
+                best = item;
+            }
+        }
+        return Ok(best.clone());
+    }
+    if items.iter().all(|x| matches!(x, Int(_))) {
+        if name == "mean" {
+            // Sum before rounding so large opposite integers can cancel exactly.
+            let sum: i128 = items
+                .iter()
+                .map(|x| match x {
+                    Int(n) => i128::from(*n),
+                    _ => unreachable!(),
+                })
+                .sum();
+            return finite(sum as f64 / items.len() as f64);
+        }
+        let mut sum = 0i64;
+        for x in items {
+            let Int(i) = x else { unreachable!() };
+            sum = sum.checked_add(*i).ok_or(Kind::Overflow)?;
+        }
+        return Ok(Int(sum));
+    }
+    let mut sum = 0.;
+    for x in items {
+        sum += number(x)?;
+    }
+    finite(if name == "mean" {
+        sum / items.len() as f64
+    } else {
+        sum
+    })
+}
+
 pub(super) fn apply(name: &str, mut values: Vec<Value>) -> Result<Value, Kind> {
     let args = values.as_slice();
     match (name, args) {
@@ -135,6 +229,26 @@ pub(super) fn apply(name: &str, mut values: Vec<Value>) -> Result<Value, Kind> {
         ("first", [List(v)]) => return Ok(v.first().cloned().unwrap_or(Null)),
         ("last", [List(v)]) => return Ok(v.last().cloned().unwrap_or(Null)),
         ("item", [List(v), Int(i)]) => return item(v, *i).cloned(),
+        ("slice", [List(items), Int(start), rest @ ..]) => {
+            let index = |i: i64| {
+                if i < 0 {
+                    Err(Kind::Bounds)
+                } else {
+                    Ok(usize::try_from(i).unwrap_or(usize::MAX).min(items.len()))
+                }
+            };
+            let start = index(*start)?;
+            let end = match rest {
+                [] => items.len(),
+                [Int(i)] => index(*i)?,
+                _ => return Err(Kind::Type),
+            };
+            return Ok(List(items[start..end.max(start)].to_vec()));
+        }
+        ("slice" | "item", _) => return Err(Kind::Type),
+        ("sum" | "mean" | "min" | "max", [List(items)]) => {
+            return aggregate(name, items);
+        }
         ("sort", [List(_)]) => {
             let List(mut list) = values.pop().unwrap() else {
                 unreachable!()

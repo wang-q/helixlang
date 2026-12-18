@@ -1,4 +1,14 @@
 //! Expressions with UTF-8 byte ranges and reusable positional bindings.
+//!
+//! Declare a name without a prefix and read it with `@`. Pass input names
+//! without the prefix to [Expression::bind] in the order used by [Program::eval].
+//!
+//! ```
+//! use helix_expr::{parse, Value::Int};
+//! let tree = parse("let row={x:@start}; reduce([2,3],@row:x,(s,x)=>@s+@x)").unwrap();
+//! let program = tree.bind(&["start"]).unwrap();
+//! assert_eq!(program.eval(&[Int(10)]), Ok(Int(15)));
+//! ```
 #![forbid(unsafe_code)]
 use std::borrow::Cow;
 use std::ops::Range;
@@ -34,9 +44,11 @@ enum Node<'s> {
     Literal(Value),
     Name(&'s str),
     Slot(usize),
+    Record(Vec<(&'s str, Id)>),
+    Field(Id, &'s str),
     Call(&'s str, Vec<Id>),
     Host(&'s str, Vec<Id>),
-    Lambda(usize, Id),
+    Lambda(usize, usize, Id),
 }
 
 #[derive(Clone, Debug)]
@@ -106,6 +118,13 @@ fn charge(v: &Value, depth: usize, budget: &mut usize) -> Result<(), Kind> {
         Value::List(items) => {
             for item in items {
                 charge(item, depth + 1, budget)?;
+            }
+            1
+        }
+        Value::Record(fields) => {
+            for (key, value) in fields {
+                *budget = budget.checked_sub(key.len()).ok_or(Kind::Limit)?;
+                charge(value, depth + 1, budget)?;
             }
             1
         }
@@ -188,7 +207,7 @@ impl Program<'_> {
     pub fn capture(&self, inputs: &[Value]) -> Result<Closure<'_>, Error> {
         let (slots, _) = self.prepare(inputs, &mut no_host)?;
         let t = &self.expr.terms[self.expr.result];
-        let Node::Lambda(slot, body) = t.node else {
+        let Node::Lambda(slot, 1, body) = t.node else {
             return Err(t.error(Kind::Type));
         };
         // Walk only the result lambda, excluding inputs used by completed lets.
@@ -202,7 +221,8 @@ impl Program<'_> {
             match &self.expr.terms[i].node {
                 Node::Slot(i) => keep[*i] = true,
                 Node::Call(_, args) | Node::Host(_, args) => todo.extend(args),
-                Node::Lambda(_, body) => todo.push(*body),
+                Node::Lambda(_, _, body) | Node::Field(body, _) => todo.push(*body),
+                Node::Record(fields) => todo.extend(fields.iter().map(|(_, id)| *id)),
                 _ => {}
             }
         }
@@ -275,6 +295,34 @@ fn evaluate(
             charge(v, 0, budget).map_err(|kind| t.error(kind))?;
             return Ok(v.clone());
         }
+        Node::Record(fields) => {
+            let mut row = std::collections::BTreeMap::new();
+            for &(key, child) in fields {
+                *budget = budget
+                    .checked_sub(key.len())
+                    .ok_or_else(|| t.error(Kind::Limit))?;
+                row.insert(key.to_owned(), evaluate(terms, child, slots, budget, host)?);
+            }
+            return Ok(Record(row));
+        }
+        Node::Field(base, key) => {
+            // Read bound rows in place, including the parameter of sort_by.
+            if let Node::Slot(slot) = terms[*base].node {
+                *budget = budget
+                    .checked_sub(1)
+                    .ok_or_else(|| terms[*base].error(Kind::Limit))?;
+                let Record(row) = slots[slot].as_ref() else {
+                    return Err(t.error(Kind::Type));
+                };
+                let v = row.get(*key).ok_or_else(|| t.error(Kind::UnknownName))?;
+                charge(v, 0, budget).map_err(|k| t.error(k))?;
+                return Ok(v.clone());
+            }
+            let Record(mut row) = evaluate(terms, *base, slots, budget, host)? else {
+                return Err(t.error(Kind::Type));
+            };
+            return row.remove(*key).ok_or_else(|| t.error(Kind::UnknownName));
+        }
         Node::Lambda(..) => return Err(t.error(Kind::Type)),
         Node::Host(name, args) => {
             let values = args
@@ -321,19 +369,45 @@ fn evaluate(
             Ok(Bool(rhs))
         }
         "apply" => {
-            let Node::Lambda(slot, body) = terms[args[0]].node else {
+            let Node::Lambda(slot, _, body) = terms[args[0]].node else {
                 return Err(t.error(Kind::Type));
             };
-            slots[slot] = Cow::Owned(arg(1)?);
+            let values = (1..args.len())
+                .map(&mut arg)
+                .collect::<Result<Vec<_>, _>>()?;
+            for (i, v) in values.into_iter().enumerate() {
+                slots[slot + i] = Cow::Owned(v);
+            }
             evaluate(terms, body, slots, budget, host)
+        }
+        "reduce" => {
+            let List(items) = arg(0)? else {
+                return Err(t.error(Kind::Type));
+            };
+            let mut acc = arg(1)?;
+            let Node::Lambda(slot, n, body) = terms[args[2]].node else {
+                return Err(t.error(Kind::Type));
+            };
+            if n != 2 {
+                return Err(t.error(Kind::Arity));
+            }
+            for item in items {
+                slots[slot] = Cow::Owned(acc);
+                slots[slot + 1] = Cow::Owned(item);
+                acc = evaluate(terms, body, slots, budget, host)?;
+            }
+            Ok(acc)
         }
         "map" | "filter" | "sort_by" => {
             let List(items) = arg(0)? else {
                 return Err(t.error(Kind::Type));
             };
-            let Node::Lambda(slot, body) = terms[args[1]].node else {
+            let Node::Lambda(slot, n, body) = terms[args[1]].node else {
                 return Err(t.error(Kind::Type));
             };
+            if n != 1 {
+                return Err(t.error(Kind::Arity));
+            }
             let mut out = Vec::new();
             let mut keyed: Vec<(Value, Value)> = Vec::new();
             for v in items {
@@ -371,6 +445,9 @@ fn evaluate(
             let values = (0..args.len())
                 .map(&mut arg)
                 .collect::<Result<Vec<_>, _>>()?;
+            if name == "fmt" {
+                return value::format_args(&values, budget).map_err(|k| t.error(k));
+            }
             value::apply(name, values).map_err(|k| t.error(k))
         }
     }

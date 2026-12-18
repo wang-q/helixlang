@@ -30,7 +30,7 @@ fn arithmetic() {
 
 #[test]
 fn positions() {
-    let tree = parse("position - start").unwrap();
+    let tree = parse("@position - @start").unwrap();
     let program = tree.bind(&["position", "start"]).unwrap();
     for offset in [0, 3, 10] {
         assert_eq!(
@@ -57,14 +57,14 @@ fn diagnostics() {
         ("1 + )", Syntax, 4..5),
         ("1 +", Syntax, 3..3),
         ("1 2", Syntax, 2..3),
-        ("x + missing", UnknownName, 4..11),
+        ("@x + @missing", UnknownName, 5..13),
         ("9223372036854775807 + 1", Overflow, 20..21),
         ("-(-9223372036854775808)", Overflow, 0..1),
         ("9223372036854775808", Overflow, 0..19),
         ("1e309", NonFinite, 0..5),
         ("1e308 * 1e308", NonFinite, 6..7),
-        ("x / 0", DivisionByZero, 2..3),
-        ("半径 / -0.0", DivisionByZero, 7..8),
+        ("@x / 0", DivisionByZero, 3..4),
+        ("@半径 / -0.0", DivisionByZero, 8..9),
         ("1/0 + 2/0", DivisionByZero, 1..2),
     ] {
         let error = parse(src)
@@ -79,7 +79,7 @@ fn diagnostics() {
     ] {
         assert_eq!(run(src).unwrap_err().kind, Syntax, "{src}");
     }
-    let p = parse("note").unwrap().bind(&["note"]).unwrap();
+    let p = parse("@note").unwrap().bind(&["note"]).unwrap();
     assert_eq!(p.eval(&[Float(f64::NAN)]).unwrap_err().kind, NonFinite);
 }
 

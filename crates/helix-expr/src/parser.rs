@@ -31,6 +31,7 @@ pub fn parse_with_functions<'s>(
         .to_slice();
     let token = choice((
         decimal,
+        just('@').then(name).to_slice(),
         just("q(")
             .then(none_of("()").repeated())
             .then(just(')'))
@@ -55,7 +56,7 @@ pub fn parse_with_functions<'s>(
             just("=>"),
         ))
         .to_slice(),
-        one_of("().%+-*/<>=;,[]|").to_slice(),
+        one_of("().%+-*/<>=;,[]|{}:").to_slice(),
     ))
     .map_with(
         |s, e: &mut chumsky::input::MapExtra<'_, '_, &str, extra::Err<Simple<char>>>| {
@@ -147,6 +148,16 @@ impl<'s> Reader<'s, '_> {
     fn word(&self) -> &'s str {
         self.tokens.get(self.i).map_or("", |x| x.0)
     }
+    fn field_name(&self) -> Result<&'s str, Error> {
+        let key = self.word();
+        if key.starts_with(['\'', '"']) {
+            Ok(&key[1..key.len() - 1])
+        } else if ident(key) {
+            Ok(key)
+        } else {
+            Err(self.err(Kind::Syntax))
+        }
+    }
     fn span(&self) -> Range<usize> {
         self.tokens
             .get(self.i)
@@ -174,7 +185,15 @@ impl<'s> Reader<'s, '_> {
                     .unwrap_or(0)
                     + 1
             }
-            Node::Lambda(_, i) => self.expr.terms[*i].depth + 1,
+            Node::Lambda(_, _, i) | Node::Field(i, _) => self.expr.terms[*i].depth + 1,
+            Node::Record(fields) => {
+                fields
+                    .iter()
+                    .map(|(_, i)| self.expr.terms[*i].depth)
+                    .max()
+                    .unwrap_or(0)
+                    + 1
+            }
             _ => 0,
         };
         if depth > 96 {
@@ -216,17 +235,24 @@ impl<'s> Reader<'s, '_> {
         }
         self.expect(close)?;
         if let Some(id) = self.lambda(name) {
-            if args.len() != 1 {
+            if !matches!(self.expr.terms[id].node, Node::Lambda(_, n, _) if n == args.len())
+            {
                 return Err(Error {
                     kind: Kind::Arity,
                     span,
                 });
             }
-            return self.push(Node::Call("apply", vec![id, args[0]]), span);
+            args.insert(0, id);
+            return self.push(Node::Call("apply", args), span);
         }
         let arity = match name {
             "[" => return self.push(Node::Call("list", args), span),
-            "if" => 3,
+            "fmt" => args.len().max(1),
+            "if" | "reduce" => 3,
+            "slice" if args.len() == 2 => 2,
+            "slice" => 3,
+            "sum" | "mean" => 1,
+            "min" | "max" if args.len() == 1 => 1,
             "sort_by" | "map" | "filter" | "item" | "min" | "max" => 2,
             "abs" | "sqrt" | "count" | "len" | "sort" | "first" | "last" | "sin_deg"
             | "sin_rad" => 1,
@@ -272,6 +298,35 @@ impl<'s> Reader<'s, '_> {
         }
         self.i += 1;
         let mut left = match word {
+            "(" if self.pairs[self.i - 1] != 0
+                && self
+                    .tokens
+                    .get(self.pairs[self.i - 1] + 1)
+                    .is_some_and(|t| t.0 == "=>") =>
+            {
+                let a = self.word();
+                if !ident(a) {
+                    return Err(self.err(Kind::Syntax));
+                }
+                self.i += 1;
+                self.expect(",")?;
+                let b = self.word();
+                if !ident(b) {
+                    return Err(self.err(Kind::Syntax));
+                }
+                if a == b {
+                    return Err(self.err(Kind::Duplicate));
+                }
+                self.i += 1;
+                self.expect(")")?;
+                self.expect("=>")?;
+                let slot = self.expr.locals;
+                self.expr.locals += 2;
+                self.scope.extend([(a, slot), (b, slot + 1)]);
+                let body = self.read(0, depth + 1)?;
+                self.scope.truncate(self.scope.len() - 2);
+                self.push(Node::Lambda(slot, 2, body), span)?
+            }
             "(" => {
                 // Collapse redundant parentheses without recursing once per pair.
                 let mut n = 1;
@@ -327,6 +382,41 @@ impl<'s> Reader<'s, '_> {
                 };
                 self.push(Node::Literal(v), span)?
             }
+            "{" => {
+                let mut fields = Vec::new();
+                let mut seen = std::collections::BTreeSet::new();
+                if self.word() != "}" {
+                    loop {
+                        let key = self.field_name()?;
+                        if !seen.insert(key) {
+                            return Err(self.err(Kind::Duplicate));
+                        }
+                        self.i += 1;
+                        self.expect(":")?;
+                        fields.push((key, self.read(0, depth + 1)?));
+                        if self.word() != "," {
+                            break;
+                        }
+                        self.i += 1;
+                    }
+                }
+                self.expect("}")?;
+                self.push(Node::Record(fields), span)?
+            }
+            _ if word.starts_with('@') => {
+                let name = &word[1..];
+                if let Some(id) = self.lambda(name) {
+                    id
+                } else {
+                    let node = self
+                        .scope
+                        .iter()
+                        .rev()
+                        .find(|&&(n, _)| n == name)
+                        .map_or(Node::Name(name), |&(_, i)| Node::Slot(i));
+                    self.push(node, span)?
+                }
+            }
             _ if ident(word) => match self.word() {
                 "(" => self.call(word, span, vec![], depth)?,
                 "=>" => {
@@ -336,17 +426,13 @@ impl<'s> Reader<'s, '_> {
                     self.scope.push((word, slot));
                     let body = self.read(0, depth + 1)?;
                     self.scope.pop();
-                    self.push(Node::Lambda(slot, body), span)?
+                    self.push(Node::Lambda(slot, 1, body), span)?
                 }
-                _ if self.lambda(word).is_some() => self.lambda(word).unwrap(),
                 _ => {
-                    let node = self
-                        .scope
-                        .iter()
-                        .rev()
-                        .find(|&&(n, _)| n == word)
-                        .map_or(Node::Name(word), |&(_, i)| Node::Slot(i));
-                    self.push(node, span)?
+                    return Err(Error {
+                        kind: Kind::Syntax,
+                        span,
+                    });
                 }
             },
             _ => {
@@ -369,7 +455,7 @@ impl<'s> Reader<'s, '_> {
                 "+" | "-" => 6,
                 "*" | "/" | "%" => 7,
                 "**" => 9,
-                "." => 10,
+                "." | ":" => 10,
                 _ => break,
             };
             if prec < min {
@@ -381,7 +467,11 @@ impl<'s> Reader<'s, '_> {
             compared = prec == 4;
             let at = self.span();
             self.i += 1;
-            if matches!(op, "|" | ".") {
+            if op == ":" {
+                let key = self.field_name()?;
+                left = self.push(Node::Field(left, key), self.span())?;
+                self.i += 1;
+            } else if matches!(op, "|" | ".") {
                 let name = self.word();
                 let loc = self.span();
                 if !ident(name) {

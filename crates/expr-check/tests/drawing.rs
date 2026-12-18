@@ -18,7 +18,7 @@ fn width_is_lazy_and_called_once() {
         Ok(Float(f64::from(Font::builtin().width(label, *size as f32))))
     };
     let tree =
-        parse_with_functions("if(flag,width(label,10) | abs(),0)", &[("width", 2)])
+        parse_with_functions("if(@flag,width(@label,10) | abs(),0)", &[("width", 2)])
             .unwrap();
     let p = tree.bind(&["flag", "label"]).unwrap();
     for q in [&p, &p.optimized()] {
@@ -80,7 +80,7 @@ fn original_expression_spans() {
 
 #[test]
 fn separate_marker_instances() {
-    let scale = helix_expr::parse("let scale=2; size=>size*scale")
+    let scale = helix_expr::parse("let scale=2; size=>@size*@scale")
         .unwrap()
         .bind(&[])
         .unwrap();
@@ -127,9 +127,7 @@ fn ordered_records() {
     let row =
         |x, id: &str| record([("位置", Var::Num(x)), ("id", Var::Text(id.into()))]);
     let rows = vec![row(2., "003"), row(1., "002"), row(1., "001")];
-    let vars: Vars = [("rows".into(), Var::Records(rows.clone()))]
-        .into_iter()
-        .collect();
+    let vars: Vars = [("rows".into(), Var::Records(rows))].into_iter().collect();
     let fig=compile_with("let ordered=sort($rows,位置); let n=count($ordered); let first=item($ordered,0); text (0,0) $first:id;",&vars).unwrap();
     let Var::Records(sorted) = &fig.lets["ordered"] else {
         panic!("expected records")
@@ -141,22 +139,14 @@ fn ordered_records() {
             _ => panic!("expected identifier"),
         })
         .collect::<Vec<_>>();
-    let keys = rows
-        .iter()
-        .map(|r| match r["位置"] {
-            Var::Num(x) => Float(x),
-            _ => panic!("expected key"),
-        })
-        .collect();
-    let names = rows
-        .iter()
-        .map(|r| match &r["id"] {
-            Var::Text(s) => Text(s.clone()),
-            _ => panic!("expected identifier"),
-        })
-        .collect();
-    let program=helix_expr::parse("let order = sort_by([0,1,2], i=>item(keys,i)); let sorted = map(order,i=>item(names,i)); [count(sorted),first(sorted),sorted]").unwrap().bind(&["keys","names"]).unwrap();
-    let args = [List(keys), List(names)];
+    let program = helix_expr::parse(
+        "let sorted = @rows | sort_by(r=>@r:位置) | map(r=>@r:id);
+         [count(@sorted),first(@sorted),@sorted]",
+    )
+    .unwrap()
+    .bind(&["rows"])
+    .unwrap();
+    let args = [input(&vars["rows"], &vars)];
     assert_eq!(fig.number("n"), Some(3.));
     assert_eq!(
         ids,
@@ -168,51 +158,33 @@ fn ordered_records() {
     );
 }
 
-// Restrict this adapter to numeric and text references in already validated HXS.
-// Map both ends of each emitted token back to the original UTF-8 byte offsets.
+fn input(v: &Var, vars: &Vars) -> Value {
+    let row =
+        |r: &Vars| Record(r.iter().map(|(k, v)| (k.clone(), input(v, vars))).collect());
+    match v {
+        Var::Num(n) => Float(*n),
+        Var::Text(s) => Text(helixlang::interpolate(s, vars).unwrap()),
+        Var::Record(r) => row(r),
+        Var::Records(rows) => List(rows.iter().map(row).collect()),
+        _ => panic!("unsupported input"),
+    }
+}
+
+// Only the dollar before a group changes the byte offsets of later tokens.
 fn hxs_eval(source: &str, vars: &Vars) -> Result<Value, helix_expr::Error> {
     helixlang::calc_syntax::parse(source).unwrap();
     let mut mapped = String::new();
     let mut offsets = vec![0];
-    let mut values = Vec::new();
-    let mut names = Vec::new();
-    let mut chars = source.char_indices().peekable();
-    while let Some((start, ch)) = chars.next() {
-        if ch == '$' && chars.peek().is_some_and(|(_, c)| *c == '(') {
+    let values: Vec<_> = vars.values().map(|v| input(v, vars)).collect();
+    let names: Vec<_> = vars.keys().map(String::as_str).collect();
+    for (start, ch) in source.char_indices() {
+        if ch == '$' && source[start..].starts_with("$(") {
             *offsets.last_mut().unwrap() = start + 1;
             continue;
         }
-        if ch != '$' {
-            mapped.push(ch);
-            offsets.extend(start + 1..=start + ch.len_utf8());
-            continue;
-        }
-        while chars
-            .next_if(|(_, c)| c.is_alphanumeric() || matches!(c, '_' | ':'))
-            .is_some()
-        {}
-        let end = chars.peek().map_or(source.len(), |x| x.0);
-        let name = &source[start + 1..end];
-        let v = if let Some((row, field)) = name.split_once(':') {
-            let Var::Record(r) = &vars[row] else {
-                panic!("expected a row")
-            };
-            &r[field]
-        } else {
-            &vars[name]
-        };
-        values.push(match v {
-            Var::Num(n) => Float(*n),
-            Var::Text(s) => Text(helixlang::interpolate(s, vars).unwrap()),
-            _ => panic!("unsupported input"),
-        });
-        let key = format!("_{}", values.len());
-        offsets.extend(std::iter::repeat_n(start, key.len() - 1));
-        offsets.push(end);
-        mapped.push_str(&key);
-        names.push(key);
+        mapped.push(if ch == '$' { '@' } else { ch });
+        offsets.extend(start + 1..=start + ch.len_utf8());
     }
-    let names = names.iter().map(String::as_str).collect::<Vec<_>>();
     parse_with_functions(&mapped, &[("width", 2), ("sin", 1), ("cos", 1), ("tan", 1)])
         .and_then(|tree| tree.bind(&names))
         .and_then(|p| {
@@ -344,4 +316,64 @@ fn second_copy_reports_the_original_operator() {
     assert_eq!(&expr[error.span.clone()], "/");
     let col = prefix.chars().count() + expr[..error.span.start].chars().count() + 1;
     assert_eq!((diags[0].line, diags[0].col), (2, col as u32));
+}
+
+#[test]
+fn genomic_offsets_before_coordinate_conversion() {
+    let rows = helixlang::table::read("position\n180000000\n180000003\n180000010\n")
+        .unwrap()
+        .rows;
+    let vars: Vars = [
+        ("rows".into(), rows),
+        ("start".into(), Var::Num(180000000.)),
+    ]
+    .into();
+    let fig =
+        compile_with("circle ($( $rows:position - $start ),0) r=1;", &vars).unwrap();
+    let positions = helix_expr::parse("map(@rows,r=>@r:position)")
+        .unwrap()
+        .bind(&["rows"])
+        .unwrap()
+        .eval(&[input(&vars["rows"], &vars)])
+        .unwrap();
+    let p = helix_expr::parse("@positions | map(p => @p - @start)")
+        .unwrap()
+        .bind(&["positions", "start"])
+        .unwrap();
+    let xs = p.eval(&[positions, input(&vars["start"], &vars)]).unwrap();
+    assert_eq!(xs, List(vec![Float(0.), Float(3.), Float(10.)]));
+    assert_eq!(fig.items.len(), 3);
+    for (item, x) in fig.items.iter().zip([0., 3., 10.]) {
+        assert!(matches!(item,Item::Circle{center,..} if center.x==x));
+    }
+}
+
+// tools/check_tva_expr.py reads the same file with tva's per-cell inference.
+#[test]
+fn table_inference_precedes_expression_binding() {
+    let rows = helixlang::table::read(include_str!("inputs.tsv"))
+        .unwrap()
+        .rows;
+    let args = [input(&rows, &Vars::new())];
+    let src = "map(@rows,r=>[@r:id,@r:label,@r:n])";
+    let p = helix_expr::parse(src).unwrap().bind(&["rows"]).unwrap();
+    let result = List(vec![
+        List(vec![
+            Float(1.),
+            Text(String::new()),
+            Float(9007199254740992.),
+        ]),
+        List(vec![Float(2.), Text("xy".into()), Float(2.5)]),
+    ]);
+    assert_eq!(p.eval(&args), Ok(result.clone()));
+    assert_eq!(p.optimized().eval(&args), Ok(result));
+    let src = "map(@rows,r=>@r:missing)";
+    let e = helix_expr::parse(src)
+        .unwrap()
+        .bind(&["rows"])
+        .unwrap()
+        .eval(&args)
+        .unwrap_err();
+    assert_eq!(e.kind, Kind::UnknownName);
+    assert_eq!(&src[e.span], "missing");
 }

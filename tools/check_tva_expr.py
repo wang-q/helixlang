@@ -16,6 +16,9 @@ def check(expr, expected, *args, data=None):
 
 check("180000000 as @start; map([180000000,180000003,180000010], p => p - @start)",
       ["0\t3\t10"], "-r", "100")
+check("slice([1,2,3],1,3)", ["2\t3"], "-r", "100")
+check("reduce([1,2,3],0,(acc,x)=>acc+x)", ["6"], "-r", "100")
+check('fmt("%[2] %{1} %()", "001", "中文")', ["中文 001 001"], "-r", "100")
 check("sin(90)", ["0.8939966636005579"], "-r", "100")
 check("0 and (1 / 0)", ["false"], "-r", "100")
 check("@1", ["1"], "-r", "001")
@@ -36,3 +39,13 @@ with tempfile.TemporaryDirectory() as folder:
     for _ in range(2):
         check("[@__index, @__file, default(@__sum,0)+@1 as @__sum]",
               [f"1\t{a}\t10", f"2\t{a}\t30", f"3\t{b}\t60"], a, b)
+
+# Compare with table_inference_precedes_expression_binding in expr-check.
+inputs = Path(__file__).resolve().parents[1] / "crates/expr-check/tests/inputs.tsv"
+check("@id", ["id", "1", "2"], "-H", inputs)
+check("@label", ["label", "null", "xy"], "-H", inputs)
+check("@n", ["n", "9007199254740993", "2.5"], "-H", inputs)
+missing = subprocess.run([tva, "expr", "-H", "-E", "@missing", inputs],
+                         capture_output=True, text=True)
+if missing.returncode == 0 or "missing" not in missing.stderr:
+    raise SystemExit("Expected an error for the missing column")

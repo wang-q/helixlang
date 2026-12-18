@@ -5,7 +5,11 @@ use std::time::Instant;
 
 fn main() {
     let input = [List((0..100_000).map(Int).collect())];
-    for src in ["x=>x+1", "let n=count(data); x=>n+x", "x=>item(data,x)"] {
+    for src in [
+        "x=>@x+1",
+        "let n=count(@data); x=>@n+@x",
+        "x=>item(@data,@x)",
+    ] {
         let program = parse(src).unwrap().bind(&["data"]).unwrap();
         let start = Instant::now();
         let c = program.capture(&input).unwrap();

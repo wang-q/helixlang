@@ -39,7 +39,7 @@ fn arithmetic() {
     ] {
         assert_eq!(both(s).unwrap_err().kind, k, "{s}");
     }
-    assert_eq!(both("半径").unwrap_err().span, 0..6);
+    assert_eq!(both("@半径").unwrap_err().span, 0..7);
     assert_eq!(both("false and 2**63 > 1"), Ok(Bool(false)));
     assert_eq!(both("2 ** 63").unwrap_err().span, 2..4);
 }
@@ -54,7 +54,7 @@ fn strings() {
         ("2 ge 2", Bool(true)),
         ("q(abc) eq 'abc'", Bool(true)),
         ("q(a // b) // hi\n ++ q(c)", Text("a // bc".into())),
-        ("let equal=3; equal", Int(3)),
+        ("let equal=3; @equal", Int(3)),
         ("[3,2,1].sort().first()", Int(1)),
     ] {
         assert_eq!(both(s), Ok(v), "{s}");
@@ -65,7 +65,7 @@ fn strings() {
 // Perl t/op/closure.t and tva LambdaValue.captured_vars.
 #[test]
 fn captured_rows() {
-    let p = parse("let base=price*2; x => map([1,2], y => x+y+base+price)")
+    let p = parse("let base=@price*2; x => map([1,2], y => @x+@y+@base+@price)")
         .unwrap()
         .bind(&["price"])
         .unwrap();
@@ -77,15 +77,15 @@ fn captured_rows() {
         assert_eq!(first.call(Int(2)), Ok(List(vec![Int(33), Int(34)])));
     }
     assert_eq!(
-        both("let square=x=>x*x; [2,3] | map(square)"),
+        both("let square=x=>@x*@x; [2,3] | map(@square)"),
         Ok(List(vec![Int(4), Int(9)]))
     );
-    assert_eq!(both("let square=x=>x*x; square(5)"), Ok(Int(25)));
+    assert_eq!(both("let square=x=>@x*@x; square(5)"), Ok(Int(25)));
 }
 
 #[test]
 fn budget_matches() {
-    let p = parse("map(data,x=>x+(1+2))")
+    let p = parse("map(@data,x=>@x+(1+2))")
         .unwrap()
         .bind(&["data"])
         .unwrap();
@@ -97,7 +97,7 @@ fn budget_matches() {
 
 #[test]
 fn unused_columns_are_not_captured() {
-    let p = parse("let base=price+1; x=>x+base")
+    let p = parse("let base=@price+1; x=>@x+@base")
         .unwrap()
         .bind(&["price", "unused"])
         .unwrap();
@@ -109,7 +109,7 @@ fn unused_columns_are_not_captured() {
 fn sort_once_per_row_and_borrow_columns() {
     let n = 4096;
     let p = helix_expr::parse_with_functions(
-        "sort_by(rows,i=>key(item(keys,i)))",
+        "sort_by(@rows,i=>key(item(@keys,@i)))",
         &[("key", 1)],
     )
     .unwrap()

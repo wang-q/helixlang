@@ -31,7 +31,7 @@ fn branches() {
     }
     assert_eq!(both("false and (9223372036854775807 + 1)"), Ok(Bool(false)));
     assert_eq!(both("if(true, 7, 1 / 0)"), Ok(Int(7)));
-    let p = parse("if(flag, 7, 1 / 0)")
+    let p = parse("if(@flag, 7, 1 / 0)")
         .unwrap()
         .bind(&["flag"])
         .unwrap();
@@ -44,17 +44,17 @@ fn branches() {
                 } else {
                     Err(Error {
                         kind: DivisionByZero,
-                        span: 14..15,
+                        span: 15..16,
                     })
                 }
             );
         }
     }
     assert_eq!(
-        both("if(true, 7, missing)"),
+        both("if(true, 7, @missing)"),
         Err(Error {
             kind: UnknownName,
-            span: 12..19
+            span: 12..20
         })
     );
 }
@@ -62,7 +62,7 @@ fn branches() {
 #[test]
 fn names_and_errors() {
     assert_eq!(
-        both("let notice=2; let truex=notice+1; max(abs(-3),min(5,truex))"),
+        both("let notice=2; let truex=@notice+1; max(abs(-3),min(5,@truex))"),
         Ok(Int(3))
     );
     for (src, k) in [
@@ -74,8 +74,8 @@ fn names_and_errors() {
         ("not 0", Type),
         ("abs()", Arity),
         ("if(true,1)", Arity),
-        ("let x=x; x", UnknownName),
-        ("let x=1; let x=2; x", Duplicate),
+        ("let x=@x; @x", UnknownName),
+        ("let x=1; let x=2; @x", Duplicate),
         ("sqrt(-1)", Domain),
     ] {
         assert_eq!(both(src).unwrap_err().kind, k, "{src}");
@@ -86,19 +86,19 @@ fn names_and_errors() {
 fn collections() {
     assert_eq!(
         both(
-            "let start=180000000; let positions=[180000000,180000003,180000010]; positions | map(p => p - start)"
+            "let start=180000000; let positions=[180000000,180000003,180000010]; @positions | map(p => @p - @start)"
         ),
         Ok(List(vec![Int(0), Int(3), Int(10)]))
     );
     assert_eq!(
-        both("[1,2,3] | map(x => x*x) | filter(x => x>1)"),
+        both("[1,2,3] | map(x => @x*@x) | filter(x => @x>1)"),
         Ok(List(vec![Int(4), Int(9)]))
     );
     assert_eq!(
-        both("map([1,2], x => map([3], y => x+y))"),
+        both("map([1,2], x => map([3], y => @x+@y))"),
         Ok(List(vec![List(vec![Int(4)]), List(vec![Int(5)])]))
     );
-    assert_eq!(both("let x=7; item(map([2], x => x),0)+x"), Ok(Int(9)));
+    assert_eq!(both("let x=7; item(map([2], x => @x),0)+@x"), Ok(Int(9)));
     assert_eq!(both("map([],x=>1/0)"), Ok(List(vec![])));
     assert_eq!(both("item(sort([3,1,2]),0)"), Ok(Int(1)));
     assert_eq!(both("count([1,2])"), Ok(Int(2)));
@@ -119,14 +119,14 @@ fn limits_and_boundaries() {
         Ok(List(vec![Float(1.), Int(1), Int(2)]))
     );
     assert_eq!(
-        both("let y=map([2], x=>x+1); let v=4; map(y,z=>z+v)"),
+        both("let y=map([2], x=>@x+1); let v=4; map(@y,z=>@z+@v)"),
         Ok(List(vec![Int(7)]))
     );
     assert_eq!(
         both(&format!("{}1", "-".repeat(150))).unwrap_err().kind,
         Limit
     );
-    let p = parse("item(values,0)").unwrap().bind(&["values"]).unwrap();
+    let p = parse("item(@values,0)").unwrap().bind(&["values"]).unwrap();
     assert_eq!(
         p.eval(&[List(vec![Float(f64::INFINITY)])])
             .unwrap_err()
