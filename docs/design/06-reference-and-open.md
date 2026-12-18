@@ -13,7 +13,7 @@ TikZ 的 `--`、`..` 是宏。它跑在 TeX 上，能用 catcode 把字符流重
 代码块，Typst 先求值出一组 element 再交给它（`ref/cetz-0.5.3/manual.typ:105`、`:155`）。
 draw 函数在 canvas 内导入，因为 `line` 这类名字会盖住 Typst 自带的函数。
 
-这里有 parser，语法不必迁就宿主；文件里也没有宿主语言那样的循环、条件与函数值（判据第 3 条）。
+HXS 自行解析绘图语句。`each` 在编译时展开。接入 HelixExpr 后，条件选择和 Lambda 遵循[表达式规则](../DESIGN.md#hxs-与-helixexpr-的关系)。
 
 ### 状态：寄存器、一个字典、`Compiler`
 

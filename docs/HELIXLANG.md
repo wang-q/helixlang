@@ -1943,6 +1943,8 @@ tree (40, 150) "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 
 ### 2.7 明确不做
 
+本节规定当前版本的限制。接入 HelixExpr 后，变量引用和坐标内的算式将按[超集设计](DESIGN.md#hxs-与-helixexpr-的关系)扩充。
+
 下面这些**遇到就报错**，不做静默忽略（理由与 TikZ 的对照在 `design/06-reference-and-open.md` 的「刻意不跟 TikZ 的地方」）：
 
 - 控制流：`if`、宏、条件、递归。文件里唯一的循环是 `each`（§2.10.2）：它把一列数、字符串或已绑定的值
