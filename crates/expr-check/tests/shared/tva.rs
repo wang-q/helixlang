@@ -390,10 +390,6 @@ fn compare_row_expressions() {
                 ("1 + + 2", "") => Some(Err(())),
                 ("0 ** 3", "") => Some(Ok(Float(0.0))),
                 ("[1]==[1.0]", "") => Some(Ok(Bool(false))),
-                ("sort([[1,3],[1,2]])", "") => Some(Ok(List(vec![
-                    List(vec![Int(1), Int(2)]),
-                    List(vec![Int(1), Int(3)]),
-                ]))),
                 ("sort([[],[1]])", "") => {
                     Some(Ok(List(vec![List(vec![Int(1)]), List(vec![])])))
                 }
@@ -425,7 +421,7 @@ fn compare_row_expressions() {
             }
         }
     });
-    assert_eq!(counts, [409, 52, 26]);
+    assert_eq!(counts, [410, 52, 25]);
 }
 
 #[test]
