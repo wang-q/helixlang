@@ -10,6 +10,37 @@ tva = root.parent / "tva"
 tests = root / "crates/expr-check/tests"
 
 
+def check_ports(source):
+    """Match old unit tests to runnable tests. This checks names, not equivalence."""
+    import csv
+
+    with (expr / "tests/fixtures/tva_test_map.tsv").open(encoding="utf-8") as entries:
+        rows = list(csv.DictReader(entries, delimiter="\t"))
+    redirects = {(r["source"], r["test"]): r["target"] for r in rows}
+    if len(rows) != len(redirects):
+        raise SystemExit("Duplicate tva test mapping")
+    available = set()
+    for suite in ("syntax", "ported"):
+        listing = subprocess.check_output(
+            ["cargo", "test", "--locked", "--test", suite, "--", "--list"],
+            cwd=expr, text=True)
+        available.update(re.findall(r"^(.+): test$", listing, re.MULTILINE))
+    total = 0
+    for path in sorted(source.rglob("*.rs")):
+        key = path.relative_to(source).as_posix()
+        module = {"mod.rs": "program", "runtime/mod.rs": "runtime",
+                  "functions/mod.rs": "registry", "functions/io.rs": "host"}.get(
+                      key, path.parent.name if path.stem == "mod" else path.stem)
+        for name in re.findall(r"#\[test\]\s*fn (\w+)", path.read_text(encoding="utf-8")):
+            target = redirects.pop((key, name), f"{module}::{name}")
+            if target not in available:
+                raise SystemExit(f"No port for {key}::{name} ({target})")
+            total += 1
+    if redirects or total != 935:
+        raise SystemExit(f"Check test inventory ({total} tests, stale entries: {redirects})")
+    print(f"Found {total - len(rows)} same-name and {len(rows)} mapped tva tests")
+
+
 def run(folder, source):
     with (folder / "Cargo.toml").open("a", encoding="utf-8") as out:
         out.write(f"""
@@ -66,7 +97,8 @@ default-features = false
     subprocess.run(["git", "archive", "--format=tar", "-o", folder / "src.tar",
                     "HEAD"], cwd=tva, check=True)
     subprocess.run(["tar", "xf", folder / "src.tar"], cwd=table, check=True)
+    check_ports(table / "src/libs/expr")
     run(table, tests / "shared/tva.rs")
-    # Keep private AST, registry, cache and evaluator tests in their original crate.
+    # Also run the original tests against the archived tva implementation.
     subprocess.run(["cargo", "test", "--lib", "--target-dir", root / "target/expr-hosts",
                     "--", "libs::expr::", "--quiet"], cwd=table, check=True)

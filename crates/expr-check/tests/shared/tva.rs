@@ -169,11 +169,6 @@ mod cases;
 // The public evaluator can differ from tva's internal value and folding tests.
 fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
     Some(match source {
-        "min(null,5,[],3)" => Ok(Int(3)),
-        "min([1,2],5)" | "max([1,2],5)" => Ok(Int(5)),
-        "min([1],[])" | "max([1],[])" | "min(x=>@x,x=>@x)" | "max(x=>@x,x=>@x)" => {
-            Ok(Null)
-        }
         "float('inf')" | "exp(1000.0)" => Ok(Float(f64::INFINITY)),
         "float('-inf')" => Ok(Float(f64::NEG_INFINITY)),
         "5 == 5.0" => Ok(Bool(false)),
@@ -189,14 +184,6 @@ fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
             Ok(List(vec![Text("1".into()), Text("10".into()), Int(2)]))
         }
         "concat(123,[])" => Ok(Text("123[]".into())),
-        "min(strptime('2024-03-15 14:30:00','%Y-%m-%d %H:%M:%S'),5,x=>@x)"
-        | "max(strptime('2024-03-15 14:30:00','%Y-%m-%d %H:%M:%S'),5,x=>@x)" => {
-            Ok(Int(5))
-        }
-        "min(strptime('2024-03-15 14:30:00','%Y-%m-%d %H:%M:%S'),strptime('2024-03-15 14:30:00','%Y-%m-%d %H:%M:%S'))"
-        | "max(strptime('2024-03-15 14:30:00','%Y-%m-%d %H:%M:%S'),strptime('2024-03-15 14:30:00','%Y-%m-%d %H:%M:%S'))" => {
-            Ok(Null)
-        }
         _ => return None,
     })
 }
@@ -287,7 +274,7 @@ fn compare_regressions() {
             assert_eq!(current, old, "{source}");
         }
     });
-    assert_eq!((differences, rejected), (26, 198));
+    assert_eq!((differences, rejected), (15, 198));
 }
 
 #[test]
