@@ -209,6 +209,14 @@ fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
         "3 | first([_ ** 2])" => Ok(Float(9.0)),
         "\"apple\" < \"banana\"" | "\"zebra\" > \"apple\"" => Err(()),
         "\"\" ++ null" => Ok(Text("null".into())),
+        r"regex_extract('hello 123 world','(\d+)',1.0)" => Ok(Text("123".into())),
+        "strptime('2024-03-15 14:30:00 +05:00','%Y-%m-%d %H:%M:%S %z')" => {
+            Ok(DateTime("2024-03-15T14:30:00Z".parse().unwrap()))
+        }
+        "if(1,'true','false')" | "if([1,2],'true','false')" => Ok(Text("true".into())),
+        "if(0,'true','false')" | "if([],'true','false')" => Ok(Text("false".into())),
+        "if('hello',1,0)" | "if(0.1,1,0)" | "if(-1.5,1,0)" => Ok(Int(1)),
+        "if('',1,0)" | "if(0.0,1,0)" => Ok(Int(0)),
         _ => return None,
     })
 }
@@ -237,5 +245,27 @@ fn compare_regressions() {
             assert_eq!(current, old, "{source}");
         }
     });
-    assert_eq!((differences, rejected), (70, 41));
+    assert_eq!((differences, rejected), (81, 58));
+}
+
+#[test]
+fn clock_belongs_to_tva() {
+    assert!(matches!(eval_expr("now()", &[], None), Ok(T::DateTime(_))));
+    assert!(helix_expr::parse("now()").is_err());
+}
+
+#[test]
+fn conditional_on_numeric_columns() {
+    let row = ["10".to_owned(), "5".to_owned()];
+    let legacy =
+        eval_expr("if(@1 > @2, 'greater', 'less or equal')", &row, None).unwrap();
+    let expected = Text("greater".into());
+    assert_eq!(convert(legacy), expected);
+    let p = helix_expr::parse("if(@a > @b, 'greater', 'less or equal')")
+        .unwrap()
+        .bind(&["a", "b"])
+        .unwrap();
+    for program in [&p, &p.optimized()] {
+        assert_eq!(program.eval(&[Int(10), Int(5)]), Ok(expected.clone()));
+    }
 }
