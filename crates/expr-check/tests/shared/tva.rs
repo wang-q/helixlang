@@ -169,6 +169,8 @@ mod cases;
 // The public evaluator can differ from tva's internal value and folding tests.
 fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
     Some(match source {
+        "nth([10,20,30],1.7)" => Ok(Int(30)),
+        "slice([1,2,3,4],1.2,3.7)" => Ok(List(vec![Int(2), Int(3), Int(4)])),
         "10 % 0" | "sqrt(-4.0)" | "10 / 0" | "ln(0.0)" | "log10(-1.0)" => Err(()),
         "5 == 5.0" => Ok(Bool(false)),
         "2 ** 10" => Ok(Float(1024.0)),
@@ -275,7 +277,7 @@ fn compare_regressions() {
             assert_eq!(current, old, "{source}");
         }
     });
-    assert_eq!((differences, rejected), (15, 195));
+    assert_eq!((differences, rejected), (17, 195));
 }
 
 #[test]
