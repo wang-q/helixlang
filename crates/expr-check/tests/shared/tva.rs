@@ -59,21 +59,21 @@ fn rebind_columns_and_carry_the_total_across_files() {
     assert_eq!(total, 420);
 }
 
+fn convert(value: T) -> helix_expr::Value {
+    match value {
+        T::Int(i) => Int(i),
+        T::Float(f) => Float(f),
+        T::DateTime(dt) => DateTime(dt),
+        T::Bool(b) => Bool(b),
+        T::String(s) => Text(s),
+        T::Null => Null,
+        T::List(items) => List(items.into_iter().map(convert).collect()),
+        other => panic!("unexpected value {other:?}"),
+    }
+}
+
 #[test]
 fn shared_functions_match_tva_on_common_inputs() {
-    fn convert(value: T) -> helix_expr::Value {
-        match value {
-            T::Int(i) => Int(i),
-            T::Float(f) => Float(f),
-            T::DateTime(dt) => DateTime(dt),
-            T::Bool(b) => Bool(b),
-            T::String(s) => Text(s),
-            T::Null => Null,
-            T::List(items) => List(items.into_iter().map(convert).collect()),
-            other => panic!("unexpected value {other:?}"),
-        }
-    }
-
     for source in [
         "abs(-1)",
         "filter([1,2],x=>@x>1)",
@@ -161,4 +161,81 @@ fn shared_functions_match_tva_on_common_inputs() {
             assert_eq!(program.eval(&[]).unwrap(), expected, "{source}");
         }
     }
+}
+
+#[path = "../../../helix-expr/tests/fixtures/tva_cases.rs"]
+mod cases;
+
+// The public evaluator can differ from tva's internal value and folding tests.
+#[allow(clippy::approx_constant)] // Preserve the decimal input of abs("-3.14").
+fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
+    Some(match source {
+        "abs(null)" | "min(null)" | "min(null, null)" | "max(null)"
+        | "max(null, null)" | "sqrt(null)" | "pow(null, 2)" | "pow(2, null)"
+        | "sin(null)" | "cos(null)" | "tan(null)" | "ln(null)" | "log10(null)"
+        | "exp(null)" | "trim(null)" | "upper(null)" | "lower(null)" | "first(null)"
+        | "last(null)" | "sort(null)" | "unique(null)" | "slice(null,0)"
+        | "reverse(null)" | "join(null,\",\")" => Ok(Null),
+        "abs(true)" | "max(true, false)" => Ok(Int(1)),
+        "abs(false)" | "min(true, false)" | "abs(\"0\")" => Ok(Int(0)),
+        "min(\"10\", \"5\")" => Ok(Int(5)),
+        "min(3, 1.5, \"2\")" => Ok(Float(1.5)),
+        "max(\"10\", \"5\")" => Ok(Int(10)),
+        "sqrt(true)" => Ok(Float(1.0)),
+        "sqrt(false)" | "ln(true)" | "log10(true)" => Ok(Float(0.0)),
+        "exp(true)" => Ok(Float(std::f64::consts::E)),
+        "abs(\"-42\")" => Ok(Int(42)),
+        "abs(\"-3.14\")" => Ok(Float(3.14)),
+        "ceil(\"3.2\")" | "round(\"3.7\")" => Ok(Int(4)),
+        "floor(\"3.7\")" | "round(\"3.2\")" => Ok(Int(3)),
+        "sqrt(\"16\")" => Ok(Float(4.0)),
+        "trim(123)" | "upper(123)" | "lower(123)" => Ok(Text("123".into())),
+        "trim(true)" => Ok(Text("true".into())),
+        "is_empty(null)"
+        | "if(5,true,false)"
+        | "if(1.5,true,false)"
+        | "if(\"hello\",true,false)"
+        | "if([1],true,false)" => Ok(Bool(true)),
+        "is_empty(123)"
+        | "is_empty(true)"
+        | "if(null,true,false)"
+        | "if(0,true,false)"
+        | "if(0.0,true,false)"
+        | "if(\"\",true,false)"
+        | "5 == 5.0"
+        | "if([],true,false)" => Ok(Bool(false)),
+        "2 ** 10" => Ok(Float(1024.0)),
+        "2 ** 3" | "2 | first([_ ** 3])" => Ok(Float(8.0)),
+        "3 | first([_ ** 2])" => Ok(Float(9.0)),
+        "\"apple\" < \"banana\"" | "\"zebra\" > \"apple\"" => Err(()),
+        "\"\" ++ null" => Ok(Text("null".into())),
+        _ => return None,
+    })
+}
+
+#[test]
+fn compare_regressions() {
+    let mut differences = 0;
+    let mut rejected = 0;
+    cases::run(|source, _| {
+        let program = helix_expr::parse(source).and_then(|p| p.bind(&[]));
+        let current = program.and_then(|p| p.eval(&[])).map_err(|e| e.kind);
+        let old = eval_expr(source.replace("@x", "x"), &[], None)
+            .map(convert)
+            .map_err(|_| ());
+        if current.is_err() && old.is_err() {
+            rejected += 1;
+        }
+        let current = current.map_err(|_| ());
+        if let Some(legacy) = legacy_result(source) {
+            assert_eq!(old, legacy, "{source}");
+            assert_ne!(current, old, "{source}");
+            differences += 1;
+        } else if let (Ok(Float(a)), Ok(Float(b))) = (&current, &old) {
+            assert!((a - b).abs() < 1e-10, "{source}");
+        } else {
+            assert_eq!(current, old, "{source}");
+        }
+    });
+    assert_eq!((differences, rejected), (70, 41));
 }
