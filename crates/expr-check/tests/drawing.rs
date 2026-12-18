@@ -273,18 +273,15 @@ fn numeric_truth_and_eager_operands_are_host_rules() {
     let fig = compile_with("let n=(2 < 3) * 4; let f=2 && -1;", &vars).unwrap();
     assert_eq!(fig.number("n"), Some(4.));
     assert_eq!(fig.number("f"), Some(1.));
-    for expr in ["(2 < 3) * 4", "2 && -1"] {
-        assert_eq!(
-            helix_expr::parse(&expr.replace("&&", "and"))
-                .unwrap()
-                .bind(&[])
-                .unwrap()
-                .eval(&[])
-                .unwrap_err()
-                .kind,
-            Kind::Type
-        );
-    }
+    let eval = |expr: &str| {
+        helix_expr::parse(expr)
+            .unwrap()
+            .bind(&[])
+            .unwrap()
+            .eval(&[])
+    };
+    assert_eq!(eval("(2 < 3) * 4").unwrap_err().kind, Kind::Type);
+    assert_eq!(eval("2 and -1"), Ok(Bool(true)));
     let expr = "(1 > 2) && (1 / 0 > 0)";
     assert!(
         compile_with(&format!("let x={expr};"), &vars).unwrap_err()[0]

@@ -179,19 +179,8 @@ fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
         "exp(true)" => Ok(Float(std::f64::consts::E)),
         "trim(123)" | "upper(123)" | "lower(123)" => Ok(Text("123".into())),
         "trim(true)" => Ok(Text("true".into())),
-        "is_empty(null)"
-        | "if(5,true,false)"
-        | "if(1.5,true,false)"
-        | "if(\"hello\",true,false)"
-        | "if([1],true,false)" => Ok(Bool(true)),
-        "is_empty(123)"
-        | "is_empty(true)"
-        | "if(null,true,false)"
-        | "if(0,true,false)"
-        | "if(0.0,true,false)"
-        | "if(\"\",true,false)"
-        | "5 == 5.0"
-        | "if([],true,false)" => Ok(Bool(false)),
+        "is_empty(null)" => Ok(Bool(true)),
+        "is_empty(123)" | "is_empty(true)" | "5 == 5.0" => Ok(Bool(false)),
         "2 ** 10" => Ok(Float(1024.0)),
         "2 ** 3" | "2 | first([_ ** 3])" => Ok(Float(8.0)),
         "3 | first([_ ** 2])" => Ok(Float(9.0)),
@@ -201,10 +190,6 @@ fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
         "strptime('2024-03-15 14:30:00 +05:00','%Y-%m-%d %H:%M:%S %z')" => {
             Ok(DateTime("2024-03-15T14:30:00Z".parse().unwrap()))
         }
-        "if(1,'true','false')" | "if([1,2],'true','false')" => Ok(Text("true".into())),
-        "if(0,'true','false')" | "if([],'true','false')" => Ok(Text("false".into())),
-        "if('hello',1,0)" | "if(0.1,1,0)" | "if(-1.5,1,0)" => Ok(Int(1)),
-        "if('',1,0)" | "if(0.0,1,0)" => Ok(Int(0)),
         _ => return None,
     })
 }
@@ -233,7 +218,7 @@ fn compare_regressions() {
             assert_eq!(current, old, "{source}");
         }
     });
-    assert_eq!((differences, rejected), (58, 58));
+    assert_eq!((differences, rejected), (40, 58));
 }
 
 #[test]
