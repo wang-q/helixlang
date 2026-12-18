@@ -354,26 +354,26 @@ fn table_inference_precedes_expression_binding() {
     let rows = helixlang::table::read(include_str!("inputs.tsv"))
         .unwrap()
         .rows;
-    let args = [input(&rows, &Vars::new())];
-    let src = "map(@rows,r=>[@r:id,@r:label,@r:n])";
-    let p = helix_expr::parse(src).unwrap().bind(&["rows"]).unwrap();
-    let result = List(vec![
-        List(vec![
-            Float(1.),
-            Text(String::new()),
-            Float(9007199254740992.),
-        ]),
-        List(vec![Float(2.), Text("xy".into()), Float(2.5)]),
-    ]);
-    assert_eq!(p.eval(&args), Ok(result.clone()));
-    assert_eq!(p.optimized().eval(&args), Ok(result));
-    let src = "map(@rows,r=>@r:missing)";
-    let e = helix_expr::parse(src)
-        .unwrap()
-        .bind(&["rows"])
-        .unwrap()
-        .eval(&args)
-        .unwrap_err();
-    assert_eq!(e.kind, Kind::UnknownName);
-    assert_eq!(&src[e.span], "missing");
+    shared::check(
+        input(&rows, &Vars::new()),
+        [Float(1.), Text(String::new()), Float(9007199254740992.)],
+        Float(2.),
+    );
+}
+
+mod shared;
+
+#[test]
+fn expression_boundary_preserves_opacity_and_math() {
+    let vars: Vars = [("x".into(), Var::Num(3.))].into();
+    let source = r#"line (0,0) ($( $x * 2 ),0) stroke=gap@0.55;
+math ($x,10) "y=2x" size=12;"#;
+    let old = compile_with(source, &vars).unwrap();
+    let p = helix_expr::parse("@x * 2").unwrap().bind(&["x"]).unwrap();
+    let Float(end) = p.eval(&[input(&vars["x"], &vars)]).unwrap() else {
+        panic!("expected a coordinate")
+    };
+    let resolved = source.replace("$( $x * 2 )", &end.to_string());
+    let new = compile_with(&resolved, &vars).unwrap();
+    assert_eq!(helixlang::svg::to_svg(&old), helixlang::svg::to_svg(&new));
 }

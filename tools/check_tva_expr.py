@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-tva = Path.home() / "Scripts/tva/target/debug/tva"
+tva = Path(__file__).resolve().parents[2] / "tva/target/debug/tva"
 
 
 def check(expr, expected, *args, data=None):
@@ -16,6 +16,7 @@ def check(expr, expected, *args, data=None):
 
 check("180000000 as @start; map([180000000,180000003,180000010], p => p - @start)",
       ["0\t3\t10"], "-r", "100")
+check("map([1,2],x=>x+1)", ["2\t3"], "-r", "100")
 check("slice([1,2,3],1,3)", ["2\t3"], "-r", "100")
 check("reduce([1,2,3],0,(acc,x)=>acc+x)", ["6"], "-r", "100")
 check('fmt("%[2] %{1} %()", "001", "中文")', ["中文 001 001"], "-r", "100")
