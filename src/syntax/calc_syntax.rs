@@ -30,6 +30,45 @@ pub enum Expr {
     },
 }
 
+// Keep byte offsets internal so the public AST stays independent of the source.
+pub(crate) enum Located<'a> {
+    Number(usize, &'a str),
+    Variable(usize, &'a str),
+    Unary(char, Box<Self>),
+    Chain(usize, Box<Self>, Vec<((usize, &'static str), Self)>),
+    Call(usize, &'a str, Vec<Self>),
+    Width(usize, usize, &'a str, Box<Self>),
+}
+
+impl Located<'_> {
+    fn into_expr(self) -> Expr {
+        match self {
+            Self::Number(_, n) => Expr::Number(n.to_owned()),
+            Self::Variable(_, v) => Expr::Variable(v.to_owned()),
+            Self::Unary(op, v) => Expr::Unary {
+                op,
+                value: Box::new(v.into_expr()),
+            },
+            Self::Chain(_, first, rest) => {
+                rest.into_iter()
+                    .fold(first.into_expr(), |left, ((_, op), r)| Expr::Binary {
+                        op: op.to_owned(),
+                        left: Box::new(left),
+                        right: Box::new(r.into_expr()),
+                    })
+            }
+            Self::Call(_, name, args) => Expr::Call {
+                name: name.to_owned(),
+                args: args.into_iter().map(Self::into_expr).collect(),
+            },
+            Self::Width(_, _, variable, size) => Expr::Width {
+                variable: variable.to_owned(),
+                size: Box::new(size.into_expr()),
+            },
+        }
+    }
+}
+
 /// A parser error with a zero-based character position and an English message.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diagnostic {
@@ -39,6 +78,10 @@ pub struct Diagnostic {
 
 /// Parse one expression and require the input to end after it.
 pub fn parse(source: &str) -> Result<Expr, Vec<Diagnostic>> {
+    located(source).map(Located::into_expr)
+}
+
+pub(crate) fn located(source: &str) -> Result<Located<'_>, Vec<Diagnostic>> {
     grammar().parse(source).into_result().map_err(|errors| {
         errors
             .into_iter()
@@ -66,7 +109,42 @@ pub fn parse(source: &str) -> Result<Expr, Vec<Diagnostic>> {
     })
 }
 
-fn grammar<'src>() -> impl Parser<'src, &'src str, Expr, ParseError<'src>> {
+type Level<'a> = Boxed<'a, 'a, &'a str, Located<'a>, ParseError<'a>>;
+
+// A chain is left-associative. Keep the whole level together so that the
+// evaluator checks the drawing range after the last product or sum.
+fn level<'a>(
+    operand: Level<'a>,
+    operator: impl Parser<'a, &'a str, &'static str, ParseError<'a>> + 'a,
+    limit: usize,
+) -> Level<'a> {
+    let space = one_of(" \t\r\n").repeated().ignored();
+    operand
+        .clone()
+        .then(
+            operator
+                .map_with(|op, e| (e.span().start, op))
+                .padded_by(space)
+                .then(operand)
+                .repeated()
+                .at_most(limit)
+                .collect::<Vec<_>>(),
+        )
+        .map_with(|(first, rest), e| {
+            if rest.is_empty() {
+                first
+            } else {
+                Located::Chain(e.span().start, Box::new(first), rest)
+            }
+        })
+        .boxed()
+}
+
+fn start(span: SimpleSpan) -> usize {
+    span.start
+}
+
+fn grammar<'src>() -> impl Parser<'src, &'src str, Located<'src>, ParseError<'src>> {
     let space = one_of(" \t\r\n").repeated().ignored();
     let name = any()
         .filter(|ch: &char| ch.is_alphabetic() || *ch == '_')
@@ -75,14 +153,8 @@ fn grammar<'src>() -> impl Parser<'src, &'src str, Expr, ParseError<'src>> {
                 .filter(|ch: &char| ch.is_alphanumeric() || *ch == '_')
                 .repeated(),
         )
-        .to_slice()
-        .map(str::to_owned);
-    let variable_name = name.then(just(':').ignore_then(name).or_not()).map(
-        |(base, field)| match field {
-            Some(field) => format!("{base}:{field}"),
-            None => base,
-        },
-    );
+        .to_slice();
+    let variable_name = name.then(just(':').ignore_then(name).or_not()).to_slice();
 
     space
         .ignore_then(recursive(|expr| {
@@ -98,11 +170,11 @@ fn grammar<'src>() -> impl Parser<'src, &'src str, Expr, ParseError<'src>> {
                     .then(one_of('0'..='9').repeated().at_least(1))
                     .to_slice(),
             ))
-            .map(|text: &str| Expr::Number(text.to_owned()));
+            .map_with(|text, e| Located::Number(start(e.span()), text));
 
             let variable = just('$')
                 .ignore_then(variable_name)
-                .map(Expr::Variable)
+                .map_with(|name, e| Located::Variable(start(e.span()), name))
                 .padded_by(space);
             let group = expr
                 .clone()
@@ -111,16 +183,18 @@ fn grammar<'src>() -> impl Parser<'src, &'src str, Expr, ParseError<'src>> {
                     .ignore_then(expr.clone())
                     .then_ignore(just(')').padded_by(space)));
 
-            let width = just("width")
-                .ignore_then(just('(').padded_by(space))
-                .ignore_then(just('$').padded_by(space).ignore_then(variable_name))
-                .then_ignore(just(',').padded_by(space))
-                .then(expr.clone())
-                .then_ignore(just(')').padded_by(space))
-                .map(|(variable, size)| Expr::Width {
-                    variable,
-                    size: Box::new(size),
-                });
+            let width =
+                just("width")
+                    .ignore_then(just('(').padded_by(space))
+                    .ignore_then(just('$').padded_by(space).ignore_then(
+                        variable_name.map_with(|v, e| (start(e.span()), v)),
+                    ))
+                    .then_ignore(just(',').padded_by(space))
+                    .then(expr.clone())
+                    .then_ignore(just(')').padded_by(space))
+                    .map_with(|((pos, variable), size), e| {
+                        Located::Width(start(e.span()), pos, variable, Box::new(size))
+                    });
 
             let call = name
                 .then(
@@ -133,8 +207,8 @@ fn grammar<'src>() -> impl Parser<'src, &'src str, Expr, ParseError<'src>> {
                             just(')').padded_by(space),
                         ),
                 )
-                .filter(|(name, _)| name != "width")
-                .map(|(name, args)| Expr::Call { name, args });
+                .filter(|(name, _)| *name != "width")
+                .map_with(|(name, args), e| Located::Call(start(e.span()), name, args));
 
             let atom = choice((number, width, variable, call, group)).boxed();
             let unary = choice((
@@ -142,85 +216,33 @@ fn grammar<'src>() -> impl Parser<'src, &'src str, Expr, ParseError<'src>> {
                 just('+').padded_by(space).to('+'),
             ))
             .repeated()
-            .foldr(atom, |op, value| Expr::Unary {
-                op,
-                value: Box::new(value),
-            })
+            .foldr(atom, |op, value| Located::Unary(op, Box::new(value)))
             .boxed();
 
-            let product = unary
-                .clone()
-                .foldl(
-                    choice((
-                        just('*').padded_by(space).to("*"),
-                        just('/').padded_by(space).to("/"),
-                    ))
-                    .then(unary)
-                    .repeated(),
-                    |left, (op, right)| Expr::Binary {
-                        op: op.to_owned(),
-                        left: Box::new(left),
-                        right: Box::new(right),
-                    },
-                )
-                .boxed();
-            let sum = product
-                .clone()
-                .foldl(
-                    choice((
-                        just('+').padded_by(space).to("+"),
-                        just('-').padded_by(space).to("-"),
-                    ))
-                    .then(product)
-                    .repeated(),
-                    |left, (op, right)| Expr::Binary {
-                        op: op.to_owned(),
-                        left: Box::new(left),
-                        right: Box::new(right),
-                    },
-                )
-                .boxed();
-            let compare_op = choice((
-                just("<=").to("<="),
-                just(">=").to(">="),
-                just("==").to("=="),
-                just("!=").to("!="),
-                just('<').to("<"),
-                just('>').to(">"),
-            ));
-            let compare = sum
-                .clone()
-                .then(compare_op.padded_by(space).then(sum).or_not())
-                .map(|(left, rest)| match rest {
-                    Some((op, right)) => Expr::Binary {
-                        op: op.to_owned(),
-                        left: Box::new(left),
-                        right: Box::new(right),
-                    },
-                    None => left,
-                })
-                .boxed();
-            let and = compare
-                .clone()
-                .foldl(
-                    just("&&").padded_by(space).ignore_then(compare).repeated(),
-                    |left, right| Expr::Binary {
-                        op: "&&".to_owned(),
-                        left: Box::new(left),
-                        right: Box::new(right),
-                    },
-                )
-                .boxed();
-            and.clone()
-                .foldl(
-                    just("||").padded_by(space).ignore_then(and).repeated(),
-                    |left, right| Expr::Binary {
-                        op: "||".to_owned(),
-                        left: Box::new(left),
-                        right: Box::new(right),
-                    },
-                )
-                .boxed()
+            let product = level(
+                unary,
+                choice((just('*').to("*"), just('/').to("/"))),
+                usize::MAX,
+            );
+            let sum = level(
+                product,
+                choice((just('+').to("+"), just('-').to("-"))),
+                usize::MAX,
+            );
+            let compare = level(
+                sum,
+                choice((
+                    just("<=").to("<="),
+                    just(">=").to(">="),
+                    just("==").to("=="),
+                    just("!=").to("!="),
+                    just('<').to("<"),
+                    just('>').to(">"),
+                )),
+                1,
+            );
+            let and = level(compare, just("&&").to("&&"), usize::MAX);
+            level(and, just("||").to("||"), usize::MAX)
         }))
         .then_ignore(space)
         .then_ignore(end())

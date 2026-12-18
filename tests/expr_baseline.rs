@@ -80,3 +80,73 @@ fn hxs_expression_inputs() {
         .collect();
     assert_eq!(centers, [(10., 60.), (16., 60.)]);
 }
+
+#[test]
+fn unit_circle_matches_direct_evaluation() {
+    let source = include_str!("../docs/tutorials/01-a-unit-circle.hxs");
+    let fig = compile(source).unwrap();
+    for line in source.lines().filter_map(|line| line.strip_prefix("let ")) {
+        let (name, rhs) = line.split_once(" = ").unwrap();
+        let expr = rhs.split_once(';').unwrap().0;
+        let value = helixlang::calc::eval(
+            expr,
+            helixlang::Font::builtin(),
+            &mut |key, _| Ok(fig.number(key).unwrap() as f32),
+            &mut |_, _| unreachable!(),
+        )
+        .unwrap();
+        assert!(
+            (fig.number(name).unwrap() as f32 - value).abs() < 0.0001,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn expression_character_positions() {
+    for (expr, token, message) in [
+        ("$宽 + $( 1 / 0 )", "/", "Division by zero"),
+        ("$宽 + sqrt(-1)", "sqrt", "negative"),
+        ("$宽 + $未知", "$未知", "未知"),
+        ("$宽 + width($标题,-1)", "width", "nonnegative"),
+        ("$宽 + width($未知,10)", "未知", "未知"),
+        ("1 || ($宽 / 0)", "/", "Division by zero"),
+    ] {
+        let prefix = "let 结果 = ";
+        let src = format!("let 宽=2;\n{prefix}{expr};");
+        let diag = &compile_with(
+            &src,
+            &[("标题".into(), Var::Text("abc".into()))]
+                .into_iter()
+                .collect(),
+        )
+        .unwrap_err()[0];
+        let col = prefix.chars().count()
+            + expr.split_once(token).unwrap().0.chars().count()
+            + 1;
+        assert_eq!((diag.line, diag.col), (2, col as u32), "{expr}: {diag}");
+        assert!(diag.msg.contains(message), "{diag}");
+    }
+}
+
+#[test]
+fn arithmetic_range_is_checked_per_level() {
+    let huge = "300000000000000000000000000000000000000";
+    for expr in [
+        format!("{huge} * 2 * 0"),
+        format!("{huge} + {huge} - {huge}"),
+    ] {
+        assert!(compile(&format!("let x={expr};")).is_ok(), "{expr}");
+    }
+    for expr in [
+        format!("({huge} * 2) * 0"),
+        format!("({huge} + {huge}) - {huge}"),
+    ] {
+        assert!(
+            compile(&format!("let x={expr};")).unwrap_err()[0]
+                .msg
+                .contains("finite"),
+            "{expr}"
+        );
+    }
+}

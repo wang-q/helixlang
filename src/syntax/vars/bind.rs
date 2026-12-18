@@ -209,8 +209,8 @@ pub(super) fn defined(
     index: Option<usize>,
     at: (u32, u32),
 ) -> Result<f64, Vec<Diag>> {
-    let mut lookup =
-        |name: &str, _pos: usize| -> Result<f64, String> {
+    let lookup =
+        |name: &str| -> Result<f64, String> {
             // A field of a row is a number like any other: `$items:value`.
             if split_field(name).0 == COPY {
                 if split_field(name).1.is_some() {
@@ -224,14 +224,14 @@ pub(super) fn defined(
                     .to_string()),
             }
         };
-    let mut words = |name: &str, _pos: usize| -> Result<String, String> {
+    let words = |name: &str| -> Result<String, String> {
         match named(scope, index, name)? {
             Var::Text(line) => interpolate(&line, scope),
             Var::Word(line) => Ok(line),
             _ => Err(format!("`{name}` is not a text line")),
         }
     };
-    eval_expression(src, font, &mut lookup, &mut words).map_err(|fail| {
+    eval_expression(src, font, &lookup, &words).map_err(|fail| {
         vec![Diag {
             line: at.0,
             col: at.1 + fail.at as u32,
@@ -254,10 +254,10 @@ pub(super) fn computed(
 fn eval_expression(
     src: &str,
     font: &Font,
-    lookup: &mut dyn FnMut(&str, usize) -> Result<f64, String>,
-    words: &mut dyn FnMut(&str, usize) -> Result<String, String>,
+    lookup: &dyn Fn(&str) -> Result<f64, String>,
+    words: &dyn Fn(&str) -> Result<String, String>,
 ) -> Result<f64, crate::calc::Fail> {
-    crate::calc_syntax::parse(src).map_err(|diagnostics| {
+    let tree = crate::calc_syntax::located(src).map_err(|diagnostics| {
         let diagnostic = diagnostics.into_iter().next().unwrap_or_else(|| {
             crate::calc_syntax::Diagnostic {
                 at: 0,
@@ -269,7 +269,10 @@ fn eval_expression(
             msg: diagnostic.message,
         }
     })?;
-    crate::calc::evaluate(src, font, lookup, words)
+    crate::calc::evaluate_tree(src, &tree, font, lookup, words).map_err(|mut fail| {
+        fail.at = src[..fail.at].chars().count();
+        fail
+    })
 }
 
 /// The value one `$名字` names, already picked out of the copy being built and

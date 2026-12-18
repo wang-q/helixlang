@@ -60,7 +60,7 @@ pub fn eval(
     .map(|value| value as f32)
 }
 
-pub(crate) fn evaluate(
+fn evaluate(
     src: &str,
     font: &Font,
     lookup: &mut dyn FnMut(&str, usize) -> Result<f64, String>,
@@ -83,6 +83,73 @@ pub(crate) fn evaluate(
         ));
     }
     finite(value, 0)
+}
+
+// Keep byte offsets throughout evaluation. The caller converts a failure
+// to a character column once, at the boundary with the expansion pass.
+pub(crate) fn evaluate_tree(
+    src: &str,
+    tree: &crate::calc_syntax::Located<'_>,
+    font: &Font,
+    lookup: &dyn Fn(&str) -> Result<f64, String>,
+    words: &dyn Fn(&str) -> Result<String, String>,
+) -> Result<f64, Fail> {
+    use crate::calc_syntax::Located::*;
+    let eval = |node| evaluate_tree(src, node, font, lookup, words);
+    let (at, value) = match tree {
+        Number(at, text) => (
+            *at,
+            text.parse()
+                .map_err(|_| Fail::new(*at, format!("`{text}` is not a number")))?,
+        ),
+        Variable(at, name) => (*at, lookup(name).map_err(|msg| Fail::new(*at, msg))?),
+        Unary(op, inner) => {
+            let x = eval(inner)?;
+            return Ok(if *op == '-' { -x } else { x });
+        }
+        Chain(at, first, rest) => {
+            let mut x = eval(first)?;
+            for ((offset, op), rhs) in rest {
+                let y = eval(rhs)?;
+                x = match *op {
+                    "+" => x + y,
+                    "-" => x - y,
+                    "*" => x * y,
+                    "/" if y == 0. => {
+                        return Err(Fail::new(*offset, "Division by zero"));
+                    }
+                    "/" => x / y,
+                    "<" => truth(x < y),
+                    "<=" => truth(x <= y),
+                    ">" => truth(x > y),
+                    ">=" => truth(x >= y),
+                    "==" => truth(x == y),
+                    "!=" => truth(x != y),
+                    "&&" => truth(x != 0. && y != 0.),
+                    "||" => truth(x != 0. || y != 0.),
+                    _ => unreachable!(),
+                };
+            }
+            (*at, x)
+        }
+        Call(at, name, args) => {
+            if name.starts_with('_') {
+                return Err(Fail::new(*at, "`_` cannot appear in an expression"));
+            }
+            let args = args.iter().map(eval).collect::<Result<Vec<_>, _>>()?;
+            (*at, function(name, &args, *at)?)
+        }
+        Width(at, start, name, size) => {
+            if !src[..*start].ends_with('$') {
+                let dollar = src[..*start].rfind('$').unwrap();
+                return Err(Fail::new(dollar + 1, "`$` must be followed by a name"));
+            }
+            let text = words(name).map_err(|msg| Fail::new(*start, msg))?;
+            let size = eval(size)?;
+            (*at, measure(font, &text, size, *at)?)
+        }
+    };
+    finite(value, at)
 }
 
 fn finite(value: f64, at: usize) -> Result<f64, Fail> {
@@ -314,21 +381,7 @@ impl Parser<'_> {
             ));
         }
         self.pos += 1;
-        if size < 0.0 {
-            return Err(Fail::new(at, "`width`'s font size must be nonnegative"));
-        }
-        if text.contains(['\n', '\r']) {
-            return Err(Fail::new(
-                at,
-                "`width` measures only a single line and cannot contain line breaks",
-            ));
-        }
-        Ok(f64::from(crate::font::Face::Ui.width(
-            self.font,
-            crate::font::Cut::Plain,
-            &text,
-            size as f32,
-        )))
+        measure(self.font, &text, size, at)
     }
 
     fn name(&mut self) -> String {
@@ -405,128 +458,147 @@ impl Parser<'_> {
                 }
             }
         }
-        let wanted = match name.as_str() {
-            "min" | "max" | "atan2" => 2,
-            "clamp" => 3,
-            "abs" | "round" | "floor" | "ceil" | "sin" | "cos" | "tan" | "sqrt" => 1,
-            "ln" | "log10" | "exp" => 1,
-            _ => {
-                return Err(Fail::new(
-                    at,
-                    format!(
-                        "No function named `{name}`; available functions are {}",
-                        FUNCTIONS
-                    ),
-                ));
-            }
-        };
-        if args.len() != wanted {
-            let noun = if wanted == 1 { "argument" } else { "arguments" };
-            return Err(Fail::new(
-                at,
-                format!("`{name}` expects {wanted} {noun}, but got {}", args.len()),
-            ));
-        }
-        Ok(match name.as_str() {
-            "min" => {
-                if args[0].total_cmp(&args[1]).is_gt() {
-                    args[1]
-                } else {
-                    args[0]
-                }
-            }
-            "max" => {
-                if args[0].total_cmp(&args[1]).is_lt() {
-                    args[1]
-                } else {
-                    args[0]
-                }
-            }
-            "clamp" => {
-                let (value, low, high) = (args[0], args[1], args[2]);
-                if low > high {
-                    return Err(Fail::new(
-                        at,
-                        "`clamp` lower bound is greater than its upper bound",
-                    ));
-                }
-                if value < low {
-                    low
-                } else if value > high {
-                    high
-                } else {
-                    value
-                }
-            }
-            "abs" => args[0].abs(),
-            "round" => args[0].round(),
-            "floor" => args[0].floor(),
-            "ceil" => args[0].ceil(),
-            "sin" => degrees(args[0]).sin(),
-            "cos" => degrees(args[0]).cos(),
-            // 正切只在 `|cos|` 还量得出来时有定义。`degrees(90).cos()` 是 6e-17，
-            // 那不是"没有定义"的信号，直接除会得到一个 1.6e16 的数是更坏的结果：
-            // 它一路写进 SVG，`viewBox` 跟着炸，图缩成一个点，编译器一声不响。
-            // 1e-6 是**输出精度**的界，不是数学的界——过了它，切线已经有一百万
-            // 像素长，比任何画布大三个数量级。
-            "tan" => {
-                let (sin, cos) = (degrees(args[0]).sin(), degrees(args[0]).cos());
-                if cos.abs() < 1e-6 {
-                    return Err(Fail::new(
-                        at,
-                        format!(
-                            "`tan` is undefined near odd multiples of 90°: |cos| at {}° is below 1e-6",
-                            args[0]
-                        ),
-                    ));
-                }
-                sin / cos
-            }
-            "atan2" => {
-                let (y, x) = (args[0], args[1]);
-                if y == 0.0 && x == 0.0 {
-                    return Err(Fail::new(at, "`atan2` at the origin has no direction"));
-                }
-                y.atan2(x).to_degrees()
-            }
-            "sqrt" => {
-                let radicand = args[0];
-                if radicand < 0.0 {
-                    return Err(Fail::new(at, "`sqrt` cannot take a negative number"));
-                }
-                radicand.sqrt()
-            }
-            "ln" | "log10" => {
-                let value = args[0];
-                if value <= 0.0 {
-                    return Err(Fail::new(
-                        at,
-                        format!(
-                            "`{name}` cannot be applied to zero or a negative number"
-                        ),
-                    ));
-                }
-
-                if name == "ln" {
-                    value.ln()
-                } else {
-                    value.log10()
-                }
-            }
-            _ => {
-                let out = args[0].exp();
-                if !(out as f32).is_finite() {
-                    return Err(Fail::new(
-                        at,
-                        "`exp` overflowed: the value is too large to draw",
-                    ));
-                }
-                out
-            }
-        })
+        function(&name, &args, at)
     }
 }
 
+fn measure(font: &Font, text: &str, size: f64, at: usize) -> Result<f64, Fail> {
+    if size < 0.0 {
+        return Err(Fail::new(at, "`width`'s font size must be nonnegative"));
+    }
+    if text.contains(['\n', '\r']) {
+        return Err(Fail::new(
+            at,
+            "`width` measures only a single line and cannot contain line breaks",
+        ));
+    }
+    Ok(f64::from(crate::font::Face::Ui.width(
+        font,
+        crate::font::Cut::Plain,
+        text,
+        size as f32,
+    )))
+}
+
+fn function(name: &str, args: &[f64], at: usize) -> Result<f64, Fail> {
+    let wanted = match name {
+        "min" | "max" | "atan2" => 2,
+        "clamp" => 3,
+        "abs" | "round" | "floor" | "ceil" | "sin" | "cos" | "tan" | "sqrt" => 1,
+        "ln" | "log10" | "exp" => 1,
+        _ => {
+            return Err(Fail::new(
+                at,
+                format!(
+                    "No function named `{name}`; available functions are {}",
+                    FUNCTIONS
+                ),
+            ));
+        }
+    };
+    if args.len() != wanted {
+        let noun = if wanted == 1 { "argument" } else { "arguments" };
+        return Err(Fail::new(
+            at,
+            format!("`{name}` expects {wanted} {noun}, but got {}", args.len()),
+        ));
+    }
+    Ok(match name {
+        "min" => {
+            if args[0].total_cmp(&args[1]).is_gt() {
+                args[1]
+            } else {
+                args[0]
+            }
+        }
+        "max" => {
+            if args[0].total_cmp(&args[1]).is_lt() {
+                args[1]
+            } else {
+                args[0]
+            }
+        }
+        "clamp" => {
+            let (value, low, high) = (args[0], args[1], args[2]);
+            if low > high {
+                return Err(Fail::new(
+                    at,
+                    "`clamp` lower bound is greater than its upper bound",
+                ));
+            }
+            if value < low {
+                low
+            } else if value > high {
+                high
+            } else {
+                value
+            }
+        }
+        "abs" => args[0].abs(),
+        "round" => args[0].round(),
+        "floor" => args[0].floor(),
+        "ceil" => args[0].ceil(),
+        "sin" => degrees(args[0]).sin(),
+        "cos" => degrees(args[0]).cos(),
+        // 正切只在 `|cos|` 还量得出来时有定义。`degrees(90).cos()` 是 6e-17，
+        // 那不是"没有定义"的信号，直接除会得到一个 1.6e16 的数是更坏的结果：
+        // 它一路写进 SVG，`viewBox` 跟着炸，图缩成一个点，编译器一声不响。
+        // 1e-6 是**输出精度**的界，不是数学的界——过了它，切线已经有一百万
+        // 像素长，比任何画布大三个数量级。
+        "tan" => {
+            let (sin, cos) = (degrees(args[0]).sin(), degrees(args[0]).cos());
+            if cos.abs() < 1e-6 {
+                return Err(Fail::new(
+                    at,
+                    format!(
+                        "`tan` is undefined near odd multiples of 90°: |cos| at {}° is below 1e-6",
+                        args[0]
+                    ),
+                ));
+            }
+            sin / cos
+        }
+        "atan2" => {
+            let (y, x) = (args[0], args[1]);
+            if y == 0.0 && x == 0.0 {
+                return Err(Fail::new(at, "`atan2` at the origin has no direction"));
+            }
+            y.atan2(x).to_degrees()
+        }
+        "sqrt" => {
+            let radicand = args[0];
+            if radicand < 0.0 {
+                return Err(Fail::new(at, "`sqrt` cannot take a negative number"));
+            }
+            radicand.sqrt()
+        }
+        "ln" | "log10" => {
+            let value = args[0];
+            if value <= 0.0 {
+                return Err(Fail::new(
+                    at,
+                    format!("`{name}` cannot be applied to zero or a negative number"),
+                ));
+            }
+
+            if name == "ln" {
+                value.ln()
+            } else {
+                value.log10()
+            }
+        }
+        _ => {
+            let out = args[0].exp();
+            if !(out as f32).is_finite() {
+                return Err(Fail::new(
+                    at,
+                    "`exp` overflowed: the value is too large to draw",
+                ));
+            }
+            out
+        }
+    })
+}
 /// 一个判断的结果：真是 1，假是 0。
 ///
 /// 这门语言没有布尔类型，也不需要一个：真值只用在两个地方——乘上一个数

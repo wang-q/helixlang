@@ -178,6 +178,10 @@ fn hxs_eval(source: &str, vars: &Vars) -> Result<Value, helix_expr::Error> {
     let mut names = Vec::new();
     let mut chars = source.char_indices().peekable();
     while let Some((start, ch)) = chars.next() {
+        if ch == '$' && chars.peek().is_some_and(|(_, c)| *c == '(') {
+            *offsets.last_mut().unwrap() = start + 1;
+            continue;
+        }
         if ch != '$' {
             mapped.push(ch);
             offsets.extend(start + 1..=start + ch.len_utf8());
@@ -209,15 +213,32 @@ fn hxs_eval(source: &str, vars: &Vars) -> Result<Value, helix_expr::Error> {
         names.push(key);
     }
     let names = names.iter().map(String::as_str).collect::<Vec<_>>();
-    parse_with_functions(&mapped, &[("width", 2)])
+    parse_with_functions(&mapped, &[("width", 2), ("sin", 1), ("cos", 1), ("tan", 1)])
         .and_then(|tree| tree.bind(&names))
         .and_then(|p| {
-            p.eval_with(&values, &mut |_, args| {
-                let [Text(s), Int(size)] = args else {
-                    return Err(Kind::Type);
-                };
-                Ok(Float(f64::from(Font::builtin().width(s, *size as f32))))
-            })
+            let mut host = |name: &str, args: &[Value]| match (name, args) {
+                ("width", [Text(s), Int(size)]) => {
+                    Ok(Float(f64::from(Font::builtin().width(s, *size as f32))))
+                }
+                ("sin", [Float(x)]) => Ok(Float(x.to_radians().sin())),
+                ("cos", [Float(x)]) => Ok(Float(x.to_radians().cos())),
+                ("tan", [Float(x)]) => {
+                    let (s, c) = x.to_radians().sin_cos();
+                    if c.abs() < 1e-6 {
+                        Err(Kind::Domain)
+                    } else {
+                        Ok(Float(s / c))
+                    }
+                }
+                _ => Err(Kind::Type),
+            };
+            let result = p.eval_with(&values, &mut host);
+            assert_eq!(
+                result,
+                p.optimized().eval_with(&values, &mut host),
+                "{source}"
+            );
+            result
         })
         .map_err(|mut e| {
             e.span = offsets[e.span.start]..offsets[e.span.end];
@@ -253,4 +274,74 @@ fn each_interpolation_and_units() {
         assert_eq!(center.x, x as f32);
         assert!((center.y - unit.x).abs() < 0.00001);
     }
+}
+
+#[test]
+fn unit_circle_bindings() {
+    let source = include_str!("../../../docs/tutorials/01-a-unit-circle.hxs");
+    let mut vars = Vars::new();
+    let fig = compile_with(source, &vars).unwrap();
+    for line in source.lines().filter_map(|line| line.strip_prefix("let ")) {
+        let (name, rhs) = line.split_once(" = ").unwrap();
+        let expr = rhs.split_once(';').unwrap().0;
+        let value = match hxs_eval(expr, &vars).unwrap() {
+            Int(i) => i as f64,
+            Float(x) => x,
+            other => panic!("{name}: {other:?}"),
+        };
+        assert_eq!(fig.number(name), Some(value), "{line}");
+        vars.insert(name.into(), Var::Num(value));
+    }
+    assert_eq!(vars.len(), 28);
+}
+
+#[test]
+fn numeric_truth_and_eager_operands_are_host_rules() {
+    let vars = Vars::new();
+    let fig = compile_with("let n=(2 < 3) * 4; let f=2 && -1;", &vars).unwrap();
+    assert_eq!(fig.number("n"), Some(4.));
+    assert_eq!(fig.number("f"), Some(1.));
+    for expr in ["(2 < 3) * 4", "2 && -1"] {
+        assert_eq!(
+            helix_expr::parse(&expr.replace("&&", "and"))
+                .unwrap()
+                .bind(&[])
+                .unwrap()
+                .eval(&[])
+                .unwrap_err()
+                .kind,
+            Kind::Type
+        );
+    }
+    let expr = "(1 > 2) && (1 / 0 > 0)";
+    assert!(
+        compile_with(&format!("let x={expr};"), &vars).unwrap_err()[0]
+            .msg
+            .contains("Division by zero")
+    );
+    assert_eq!(
+        helix_expr::parse(&expr.replace("&&", "and"))
+            .unwrap()
+            .bind(&[])
+            .unwrap()
+            .eval(&[]),
+        Ok(Bool(false))
+    );
+}
+
+#[test]
+fn second_copy_reports_the_original_operator() {
+    let expr = "$宽 + 10 / $宽";
+    let prefix = "  circle ($( ";
+    let src = format!("each $宽 in (2), (0) {{\n{prefix}{expr} ),0) r=1;\n}}");
+    let diags = compile_with(&src, &Vars::new()).unwrap_err();
+    assert_eq!(diags.len(), 1);
+    assert_eq!(diags[0].msg, "Division by zero");
+    let row = |n| [("宽".into(), Var::Num(n))].into_iter().collect();
+    assert_eq!(hxs_eval(expr, &row(2.)), Ok(Float(7.)));
+    let error = hxs_eval(expr, &row(0.)).unwrap_err();
+    assert_eq!(error.kind, Kind::DivisionByZero);
+    assert_eq!(&expr[error.span.clone()], "/");
+    let col = prefix.chars().count() + expr[..error.span.start].chars().count() + 1;
+    assert_eq!((diags[0].line, diags[0].col), (2, col as u32));
 }

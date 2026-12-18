@@ -134,3 +134,13 @@ fn limits_and_boundaries() {
         NonFinite
     );
 }
+
+// Compare with the two-row tva file cases in design/22-expressions.md.
+#[test]
+fn null_is_distinct_from_zero_and_empty_text() {
+    assert_eq!(both("null == null"), Ok(Bool(true)));
+    assert_eq!(both("first([]) == null"), Ok(Bool(true)));
+    for expr in ["null == 0", "null == ''", "null + 1", "len(null)"] {
+        assert_eq!(both(expr).unwrap_err().kind, Type, "{expr}");
+    }
+}

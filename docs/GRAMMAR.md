@@ -4,8 +4,8 @@
 语法和语义的规范以 [`HELIXLANG.md`](HELIXLANG.md) 为准；这里描述当前实现，不另立一套规则。
 
 解析器是 `src/syntax/parse/mod.rs` 的 `parse_subset`，用 Chumsky 文法把展开后的源码读成
-`src/syntax/ast.rs` 里的 `Stmt`。算式语法由 `src/syntax/calc_syntax.rs` 检查，求值与变量查找仍在
-`src/syntax/calc.rs`；变量替换与 `each` 展开在 `src/syntax/vars/mod.rs`，发生在解析器之前。
+`src/syntax/ast.rs` 里的 `Stmt`。算式语法由 `src/syntax/calc_syntax.rs` 检查，`src/syntax/calc.rs` 负责求值。
+`src/syntax/vars/` 在语句解析前查找和替换变量、展开 `each`。
 
 ## 输入经过的阶段
 
@@ -71,9 +71,9 @@ coord-op    := across | down | advance-step | non-advance-step | interpolation
 
 ## 算式与外部文本
 
-`$(…)` 是 `vars` 阶段识别的算式边界。`calc_syntax` 把它解析成 `Expr`，检查数、变量、括号、
-函数调用、`width`、比较与逻辑运算的语法；通过后交给 `calc::eval` 求值并折成一个有限数。
-`let` 的等号右侧也走同一检查与求值，在解析前按顺序完成。算式错误带源码字符位置。
+`$(…)` 是 `vars` 阶段识别的算式边界。`calc_syntax::located` 解析算式，保留各项在源码中的字节位置。
+`calc::evaluate_tree` 直接在这棵树上求值。遇到求值错误，`vars` 把字节位置换成字符列。
+`let` 的数值算式也走这条路径。公开的 `calc_syntax::parse` 从同一棵树生成不带位置的 `Expr`。
 
 引号字符串在外层是一个整体。公式字符串交给 ratex；树字符串交给 Newick 解析器；普通文字
 保持字符串，之后由编译阶段的文本与标注处理解释其内部标记。这些子语言各有自己的边界与错误来源。
