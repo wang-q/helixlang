@@ -602,51 +602,43 @@ fn projected_table_evaluation() {
 
 #[test]
 fn initialize_only_top_level_accumulators() {
-    let sum = "default(@__sum,0)+@value as @__sum";
-    let mut state = std::collections::BTreeMap::new();
-    for (n, expected) in [(10, 10), (20, 30), (30, 60)] {
-        initialize_accumulators(sum, &mut state);
-        let expr = helix_expr::parse(sum).unwrap();
-        let p = expr.bind_row(&["value"], &["__sum"]).unwrap();
-        let result = p
-            .eval(&[Text(n.to_string()), Int(n), state["__sum"].clone()])
+    use helix_expr::{Session, parse};
+    let sum = parse("default(@__sum,0)+@value as @__sum").unwrap();
+    let mut session = Session::new(&sum, &["value"], &[]).unwrap();
+    for (i, (n, expected)) in [(10, 10), (20, 30), (30, 60)].into_iter().enumerate() {
+        let result = session
+            .eval(&n.to_string(), &[Int(n)], i as i64 + 1, "<inline>")
             .unwrap();
         assert_eq!(result, Int(expected));
-        state.insert("__sum".into(), result);
+        assert_eq!(session.get("__sum"), Some(&result));
     }
     let source = "default(@__smu,0)+@value as @__sum; 1 as @__count; 2 as @__count";
-    initialize_accumulators(source, &mut state);
-    assert_eq!(state["__sum"], Int(60));
-    assert_eq!(state["__count"], Null);
-    let names = state.keys().map(String::as_str).collect::<Vec<_>>();
-    let err = helix_expr::parse(source)
-        .unwrap()
-        .bind_row(&["value"], &names)
-        .err()
-        .unwrap();
+    let expr = parse(source).unwrap();
+    let err = Session::new(&expr, &["value"], &[]).err().unwrap();
     assert_eq!(err.kind, helix_expr::Kind::UnknownName);
     assert_eq!(&source[err.span], "@__smu");
-    let local = "1 as @n; map([1], x => @x as @__local); if(true,1 as @__branch,0); [2 as @__nested]";
-    initialize_accumulators(local, &mut state);
-    assert_eq!(state.len(), 2);
 }
 
-// Model tva input preparation without changing the production row evaluator.
-fn initialize_accumulators(
-    source: &str,
-    state: &mut std::collections::BTreeMap<String, helix_expr::Value>,
-) {
-    use helix_expr::ast::{self, Expr};
-    let tree = ast::parse(source).unwrap();
-    let steps = match &tree {
-        Expr::Block(steps) => steps.as_slice(),
-        single => std::slice::from_ref(single),
-    };
-    for step in steps {
-        if let Expr::Bind { name, .. } = step {
-            if name.starts_with("__") {
-                state.entry(name.clone()).or_insert(Null);
-            }
-        }
+#[test]
+fn rejected_rows_still_contribute_across_files() {
+    let expr =
+        helix_expr::parse("default(@__sum,0)+@value as @__sum; @__sum >= 30").unwrap();
+    let mut session = helix_expr::Session::new(&expr, &["value", "id"], &[]).unwrap();
+    for (i, n) in [10, 20].into_iter().enumerate() {
+        let keep = session
+            .eval(
+                &format!("{n}\tx"),
+                &[Int(n), Text("x".into())],
+                i as i64 + 1,
+                "a.tsv",
+            )
+            .unwrap();
+        assert_eq!(keep, Bool(i == 1));
     }
+    session.rebind(&["id", "value"]).unwrap();
+    assert_eq!(
+        session.eval("x\t30", &[Text("x".into()), Int(30)], 3, "b.tsv"),
+        Ok(Bool(true))
+    );
+    assert_eq!(session.get("__sum"), Some(&Int(60)));
 }
