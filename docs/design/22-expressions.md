@@ -54,7 +54,7 @@ necom      →  helixlang     （按需调用树图接口）
 
 ### 对照 Perl 的源码和回归测试
 
-本地参考版本为 `ref/perl-5.42.0/`。从 CPAN 的 `https://www.cpan.org/src/5.0/perl-5.42.0.tar.xz` 下载，按同目录下的 `perl-5.42.0.tar.xz.sha256.txt` 核对压缩包。此次 SHA-256 为 `73cf6cc1ea2b2b1c110a18c14bbbc73a362073003893ffcedc26d22ebdbdd0c3`。解压到 `ref/` 即可查阅，源码不提交。前文和下文的本机 Perl 实测使用系统安装的 5.34.3。
+HelixLang 和 HelixExpr 放在同级目录时，Perl 参考源码位于 `../helixexpr/ref/perl-5.42.0/`。下载和校验方法见 HelixExpr 的 `docs/MIGRATION.md`「Perl 边界用例」。本文的 Perl 实测使用系统安装的 5.34.3。
 
 每次增加运算符或求值规则，先读 `pod/perlop.pod` 的说明和 `perly.y` 的优先级声明，再从下表挑选边界用例。对照 tva 的文档、测试和实际输出，在 `crates/helix-expr/tests/` 中用公共语法写出输入、预期类型、值或错误位置。测试注明参考文件和有意保留的差异，运行时无需安装 Perl 或取得参考源码。
 
