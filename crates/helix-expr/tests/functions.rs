@@ -76,6 +76,50 @@ fn numeric_and_defaults() {
 }
 
 #[test]
+fn square_root_requires_explicit_rounding_for_oversized_integer_text() {
+    fails("sqrt('9223372036854775808')", Overflow, "sqrt");
+    let expected = Float(9.223372036854776e18_f64.sqrt());
+    check("sqrt(float('9223372036854775808'))", expected.clone());
+    check("sqrt('9.223372036854776e18')", expected);
+}
+
+#[test_case::test_case("min([x=>1])", Null; "only functions")]
+#[test_case::test_case("min([x=>1,2])", Int(2); "minimum after function")]
+#[test_case::test_case("max([x=>1,2])", Int(2); "maximum after function")]
+#[test_case::test_case("max(null,[null,x=>1],3)", Int(3); "null and function")]
+#[test_case::test_case("min(x=>1,[4,2])", Int(2); "scalar function")]
+fn extrema_skip_functions(source: &str, expected: Value) {
+    check(source, expected);
+}
+
+#[test_case::test_case("min([true,2])", "min"; "boolean in list")]
+#[test_case::test_case("max([x=>1,'2'])", "max"; "text after function")]
+#[test_case::test_case("sum([x=>1,2])", "sum"; "sum rejects function")]
+#[test_case::test_case("mean([x=>1,2])", "mean"; "mean rejects function")]
+fn aggregate_element_errors(source: &str, token: &str) {
+    fails(source, Type, token);
+}
+
+#[test_case::test_case("split(12,'2')"; "split input")]
+#[test_case::test_case("split('12',2)"; "split separator")]
+#[test_case::test_case("join([1,2],3)"; "join separator")]
+#[test_case::test_case("starts_with('123',1)"; "prefix")]
+#[test_case::test_case("starts_with(123,'1')"; "prefix input")]
+#[test_case::test_case("ends_with('123',3)"; "suffix")]
+#[test_case::test_case("ends_with(123,'3')"; "suffix input")]
+#[test_case::test_case("replace(123,'2','x')"; "replace input")]
+#[test_case::test_case("replace('123',2,'x')"; "replace pattern")]
+#[test_case::test_case("replace('123','2',3)"; "replacement")]
+#[test_case::test_case("substr(123,1,1)"; "substring input")]
+#[test_case::test_case("truncate(123,2)"; "truncate input")]
+#[test_case::test_case("truncate('abcd',2,3)"; "truncate suffix")]
+#[test_case::test_case("char_len(123)"; "character count")]
+#[test_case::test_case("wordcount(null)"; "word count")]
+fn requires_text(source: &str) {
+    fails(source, Type, source.split_once('(').unwrap().0);
+}
+
+#[test]
 fn text_codecs_and_patterns() {
     for (source, expected) in [
         ("md5('abc')", "900150983cd24fb0d6963f7d28e17f72"),
@@ -279,10 +323,10 @@ fn explicit_text_conversion() {
         ("str(9007199254740993)", "9007199254740993"),
         ("str(-Inf)", "-Inf"),
         ("str([])", "[]"),
-        ("str({})", "{}"),
+        ("str(zip([],[]))", "[]"),
         (
-            "str({z:null,a:[1,1.0,'1',true,-0.0,Inf,-Inf,NaN]})",
-            r#"{"a":[1,1.0,"1",true,-0.0,Inf,-Inf,NaN],"z":null}"#,
+            "str([['z',null],['a',[1,1.0,'1',true,-0.0,Inf,-Inf,NaN]]])",
+            r#"[["z",null],["a",[1,1.0,"1",true,-0.0,Inf,-Inf,NaN]]]"#,
         ),
         ("str([null,'null',''])", r#"[null,"null",""]"#),
         ("concat('x=',str([1,2]))", "x=[1,2]"),
@@ -298,8 +342,8 @@ fn explicit_text_conversion() {
         ("str(1,2)", Arity, "str"),
         ("concat('x=',[1])", Type, "concat"),
         ("join([[1]],',')", Type, "join"),
-        ("concat('x=',{a:1})", Type, "concat"),
-        ("fmt('%()',{x:1})", Type, "fmt"),
+        ("concat('x=',[['a',1]])", Type, "concat"),
+        ("fmt('%()',[['x',1]])", Type, "fmt"),
     ] {
         fails(src, k, token);
     }
@@ -309,20 +353,18 @@ fn explicit_text_conversion() {
 fn structured_text_escapes_and_limits() {
     let p = parse("str(@v)").unwrap().bind(&["v"]).unwrap();
     for q in [&p, &p.optimized()] {
-        let v = Record(
-            [(
-                "a\"".into(),
-                List(vec![
-                    Text("中😀\n\r\t\\\"\0".into()),
-                    DateTime("2024-01-01T00:00:00Z".parse().unwrap()),
-                ]),
-            )]
-            .into(),
-        );
+        let v = List(vec![List(vec![
+            Text("a\"".into()),
+            List(vec![
+                Text("中😀\n\r\t\\\"\0".into()),
+                DateTime("2024-01-01T00:00:00Z".parse().unwrap()),
+            ]),
+        ])]);
         assert_eq!(
             q.eval(&[v]),
             Ok(Text(
-                r#"{"a\"":["中😀\n\r\t\\\"\u0000","2024-01-01T00:00:00+00:00"]}"#.into()
+                r#"[["a\"",["中😀\n\r\t\\\"\u0000","2024-01-01T00:00:00+00:00"]]]"#
+                    .into()
             ))
         );
         let e = q
@@ -335,6 +377,7 @@ fn structured_text_escapes_and_limits() {
 #[test]
 fn template_scope_and_alignment() {
     for (source, result) in [
+        ("2 as @x; fmt('%(@x) %()',3 as @x)", "2 3"),
         ("12.345 as @price; fmt('%(@price:.2)')", "12.35"),
         (
             "1 as @x; 2 as @x; fmt('%[@x] %() %{@x} %(1) %()',10,20)",
@@ -357,6 +400,7 @@ fn template_scope_and_alignment() {
         check(source, Text(result.into()));
     }
     fails("fmt('中文%(@未定义)')", UnknownName, "@未定义");
+    fails("fmt('%(@x)',3 as @x)", UnknownName, "@x");
     let source = r#"fmt("%%(@x)\n%(@x)")"#;
     let at = source.rfind("@x").unwrap();
     assert_eq!(

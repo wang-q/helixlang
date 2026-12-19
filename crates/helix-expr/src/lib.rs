@@ -5,7 +5,7 @@
 //!
 //! ```
 //! use helix_expr::{parse, Value::Int};
-//! let tree = parse("{x:@start} as @row; reduce([2,3],@row:x,(s,x)=>@s+@x)").unwrap();
+//! let tree = parse("[['x',@start]] as @row; reduce([2,3],@row:x,(s,x)=>@s+@x)").unwrap();
 //! let program = tree.bind(&["start"]).unwrap();
 //! assert_eq!(program.eval(&[Int(10)]), Ok(Int(15)));
 //! ```
@@ -55,10 +55,10 @@ type Id = usize;
 enum Node {
     Literal(Value),
     Name(String),
+    QuotedColumn(String),
     Column(usize),
     Slot(usize),
     Bind(usize, Id),
-    Record(Vec<(String, Id)>),
     Field(Id, String),
     Call(String, Vec<Id>),
     Host(String, Vec<Id>),
@@ -80,6 +80,17 @@ impl Term {
             kind,
             span: self.span.clone(),
         }
+    }
+
+    // Borrowing a slot skips the value copy, but still evaluates the reference.
+    fn enter(&self, depth: usize, budget: &mut usize) -> Result<(), Error> {
+        if depth > MAX_DEPTH {
+            return Err(self.error(Kind::Limit));
+        }
+        *budget = budget
+            .checked_sub(1)
+            .ok_or_else(|| self.error(Kind::Limit))?;
+        Ok(())
     }
 }
 
@@ -104,7 +115,7 @@ pub struct Program<'s> {
 impl<'s> Expression<'s> {
     /// Resolve all input names, including references in unselected branches.
     pub fn bind(&self, names: &[&str]) -> Result<Program<'s>, Error> {
-        self.resolve(None, names)
+        self.resolve(None, 0, names, false)
     }
 
     /// Evaluate with the original row at slot zero, followed by the columns
@@ -114,30 +125,57 @@ impl<'s> Expression<'s> {
         headers: &[&str],
         extra: &[&str],
     ) -> Result<Program<'s>, Error> {
-        self.resolve(Some(headers), extra)
+        self.resolve(Some(headers), headers.len(), extra, false)
     }
 
     fn resolve(
         &self,
         headers: Option<&[&str]>,
+        width: usize,
         extra: &[&str],
+        session: bool,
     ) -> Result<Program<'s>, Error> {
         let offset = usize::from(headers.is_some());
         let columns = headers.unwrap_or_default();
-        let arity = offset + columns.len() + extra.len();
+        let columns = &columns[..columns.len().min(width)];
+        let limit = || Error {
+            kind: Kind::Limit,
+            span: 0..self.len,
+        };
+        let arity = width.checked_add(offset + extra.len()).ok_or_else(limit)?;
         let mut expr = self.clone();
-        let mut used = vec![false; arity];
+        let mut used = Vec::new();
+        used.try_reserve_exact(arity).map_err(|_| limit())?;
+        used.resize(arity, false);
         for term in Arc::make_mut(&mut expr.terms) {
             let slot = match term.node {
+                Node::QuotedColumn(ref name) => {
+                    offset
+                        + headers
+                            .map_or(extra, |_| columns)
+                            .iter()
+                            .position(|&n| n == name)
+                            .ok_or_else(|| term.error(Kind::UnknownName))?
+                }
+                Node::Name(ref name) if session && name.starts_with("__") => {
+                    offset
+                        + width
+                        + extra
+                            .iter()
+                            .position(|&n| n == name)
+                            .ok_or_else(|| term.error(Kind::UnknownName))?
+                }
                 Node::Name(ref name) => {
                     offset
                         + columns
                             .iter()
-                            .chain(extra)
                             .position(|&n| n == name)
+                            .or_else(|| {
+                                extra.iter().position(|&n| n == name).map(|i| width + i)
+                            })
                             .ok_or_else(|| term.error(Kind::UnknownName))?
                 }
-                Node::Column(i) if headers.is_some() && i <= columns.len() => i,
+                Node::Column(i) if headers.is_some() && i <= width => i,
                 Node::Column(_) => return Err(term.error(Kind::Bounds)),
                 _ => continue,
             };
@@ -147,7 +185,7 @@ impl<'s> Expression<'s> {
         Ok(Program {
             expr,
             arity,
-            row_width: headers.filter(|_| extra.is_empty()).map(<[_]>::len),
+            row_width: headers.filter(|_| extra.is_empty()).map(|_| width),
             used: used
                 .iter()
                 .enumerate()
@@ -167,7 +205,7 @@ fn charge_value(
     budget: &mut usize,
     retained: bool,
 ) -> Result<(), Kind> {
-    if depth > 96 {
+    if depth > MAX_DEPTH {
         return Err(Kind::Limit);
     }
     let cost = match v {
@@ -177,20 +215,13 @@ fn charge_value(
             }
             1
         }
-        Value::Record(fields) => {
-            for (key, value) in fields {
-                *budget = budget.checked_sub(key.len()).ok_or(Kind::Limit)?;
-                charge_value(value, depth + 1, budget, retained)?;
-            }
-            1
-        }
         Value::Lambda(f) => {
             if retained {
                 for v in f.captured_values() {
                     charge_value(v, depth + 1, budget, true)?;
                 }
             }
-            if depth + f.capture_depth() > 96 {
+            if depth + f.capture_depth() > MAX_DEPTH {
                 return Err(Kind::Limit);
             }
             1
@@ -209,6 +240,7 @@ fn no_host(_: &str, _: &[Value]) -> Result<Value, Kind> {
 }
 
 const LIMIT: usize = 1_000_000;
+const MAX_DEPTH: usize = 96;
 
 /// A stored one-argument lambda with an immutable snapshot of the defining row.
 pub struct Closure<'a> {
@@ -371,17 +403,15 @@ fn run(
 ) -> Result<Value, Error> {
     use Value::*;
     let t = &terms[id];
-    if depth > 96 {
-        return Err(t.error(Kind::Limit));
-    }
-    // Replay the original subtree near exhaustion to preserve the failing span.
+    // Replay the subtree when either limit could fail inside a folded call.
     if let Some((v, cost)) = &t.folded
         && *budget >= *cost
+        && depth + t.depth <= MAX_DEPTH
     {
         *budget -= *cost;
         return Ok(v.clone());
     }
-    *budget = budget.checked_sub(1).ok_or_else(|| t.error(Kind::Limit))?;
+    t.enter(depth, budget)?;
     let (name, args) = match &t.node {
         Node::Literal(v) => return Ok(v.clone()),
         Node::Bind(slot, child) => {
@@ -395,37 +425,16 @@ fn run(
             charge(v, 0, budget).map_err(|kind| t.error(kind))?;
             return Ok(v.clone());
         }
-        Node::Record(fields) => {
-            let mut row = std::collections::BTreeMap::new();
-            for (key, child) in fields {
-                *budget = budget
-                    .checked_sub(key.len())
-                    .ok_or_else(|| t.error(Kind::Limit))?;
-                row.insert(
-                    key.to_owned(),
-                    run(terms, *child, slots, budget, host, depth + 1)?,
-                );
-            }
-            return Ok(Record(row));
-        }
         Node::Field(base, key) => {
-            // Read bound rows in place, including the parameter of sort_by.
-            if let Node::Slot(slot) = terms[*base].node {
-                *budget = budget
-                    .checked_sub(1)
-                    .ok_or_else(|| terms[*base].error(Kind::Limit))?;
-                let Record(row) = slots[slot].as_ref() else {
-                    return Err(t.error(Kind::Type));
-                };
-                let v = row.get(key).ok_or_else(|| t.error(Kind::UnknownName))?;
-                charge(v, 0, budget).map_err(|k| t.error(k))?;
-                return Ok(v.clone());
-            }
-            let Record(mut row) = run(terms, *base, slots, budget, host, depth + 1)?
-            else {
-                return Err(t.error(Kind::Type));
+            let temporary;
+            let row = if let Node::Slot(slot) = terms[*base].node {
+                terms[*base].enter(depth + 1, budget)?;
+                slots[slot].as_ref()
+            } else {
+                temporary = run(terms, *base, slots, budget, host, depth + 1)?;
+                &temporary
             };
-            return row.remove(key).ok_or_else(|| t.error(Kind::UnknownName));
+            return value::lookup(row, key, false, budget).map_err(|k| t.error(k));
         }
         Node::Lambda(slot, n, body) => {
             return Function::capture(terms, (*slot, *n, *body), slots, budget)
@@ -448,7 +457,7 @@ fn run(
             charge(&result, 0, budget).map_err(|kind| t.error(kind))?;
             return Ok(result);
         }
-        Node::Name(_) | Node::Column(_) => unreachable!(),
+        Node::Name(_) | Node::QuotedColumn(_) | Node::Column(_) => unreachable!(),
         Node::Call(name, args) => (name.as_str(), args),
     };
     if let [arg] = args.as_slice()
@@ -463,15 +472,21 @@ fn run(
             _ => {}
         }
     }
-    // A row lookup should copy one value, not the entire column per row.
-    if matches!(name, "item" | "nth")
+    // Borrow a bound array and copy just the requested item or pair.
+    if matches!(name, "item" | "nth" | "assoc" | "lookup")
         && let Node::Slot(slot) = terms[args[0]].node
     {
-        *budget = budget
-            .checked_sub(1)
-            .ok_or_else(|| terms[args[0]].error(Kind::Limit))?;
+        terms[args[0]].enter(depth + 1, budget)?;
         let i = run(terms, args[1], slots, budget, host, depth + 1)?;
-        let list = match slots[slot].as_ref() {
+        let row = slots[slot].as_ref();
+        if matches!(name, "assoc" | "lookup") {
+            let Text(key) = i else {
+                return Err(t.error(Kind::Type));
+            };
+            return value::lookup(row, &key, name == "assoc", budget)
+                .map_err(|k| t.error(k));
+        }
+        let list = match row {
             List(xs) => xs,
             Null if name == "nth" => return Ok(Null),
             _ => return Err(t.error(Kind::Type)),
@@ -515,12 +530,18 @@ fn run(
             }
             Ok(Bool(value::truthy(&arg(1)?)))
         }
-        "apply" => {
+        "apply" | "pipe_apply" => {
             let Node::Lambda(slot, _, body) = terms[args[0]].node else {
+                // In a pipe the first argument precedes even the callee.
+                // Explicit placeholders already use a separate left binding.
+                let mut values = Vec::with_capacity(args.len() - 1);
+                if name == "pipe_apply" {
+                    values.push(arg(1)?);
+                }
                 let f = callback(args.len() - 1, arg(0)?)?;
-                let values = (1..args.len())
-                    .map(&mut arg)
-                    .collect::<Result<Vec<_>, _>>()?;
+                for i in 1 + values.len()..args.len() {
+                    values.push(arg(i)?);
+                }
                 return f.invoke(values, budget, host, depth);
             };
             let values = (1..args.len())
@@ -531,34 +552,37 @@ fn run(
             }
             run(terms, body, slots, budget, host, depth + 1)
         }
-        "reduce" => {
-            let items = match arg(0)? {
-                List(items) => items,
-                Null => return arg(1),
-                _ => return Err(t.error(Kind::Type)),
+        "map" | "filter" | "sort_by" | "partition" | "take_while" | "filter_index"
+        | "flat_map" | "reduce" => {
+            let input = arg(0)?;
+            let mut acc = if name == "reduce" { arg(1)? } else { Null };
+            let List(items) = input else {
+                // Only arrays need a callable value. A direct lambda has
+                // no work here, but other arguments can bind, print or fail.
+                let last = args.len() - 1;
+                if !matches!(terms[args[last]].node, Node::Lambda(..)) {
+                    arg(last)?;
+                }
+                return match input {
+                    Null => Ok(acc),
+                    _ => Err(t.error(Kind::Type)),
+                };
             };
-            let mut acc = arg(1)?;
-            let Node::Lambda(slot, _, body) = terms[args[2]].node else {
-                let f = callback(2, arg(2)?)?;
+            if name == "reduce" {
+                let Node::Lambda(slot, _, body) = terms[args[2]].node else {
+                    let f = callback(2, arg(2)?)?;
+                    for item in items {
+                        acc = f.invoke(vec![acc, item], budget, host, depth)?;
+                    }
+                    return Ok(acc);
+                };
                 for item in items {
-                    acc = f.invoke(vec![acc, item], budget, host, depth)?;
+                    slots[slot] = Cow::Owned(acc);
+                    slots[slot + 1] = Cow::Owned(item);
+                    acc = run(terms, body, slots, budget, host, depth + 1)?;
                 }
                 return Ok(acc);
-            };
-            for item in items {
-                slots[slot] = Cow::Owned(acc);
-                slots[slot + 1] = Cow::Owned(item);
-                acc = run(terms, body, slots, budget, host, depth + 1)?;
             }
-            Ok(acc)
-        }
-        "map" | "filter" | "sort_by" | "partition" | "take_while" | "filter_index"
-        | "flat_map" => {
-            let items = match arg(0)? {
-                List(items) => items,
-                Null => return Ok(Null),
-                _ => return Err(t.error(Kind::Type)),
-            };
             let dynamic = if matches!(terms[args[1]].node, Node::Lambda(..)) {
                 None
             } else {
@@ -646,14 +670,12 @@ pub fn eval_row(
     fields: &[&str],
     headers: Option<&[&str]>,
 ) -> Result<Value, Error> {
-    let blank;
-    let names = if let Some(headers) = headers {
-        headers
-    } else {
-        blank = vec![""; fields.len()];
-        &blank
+    let expr = parse(source)?;
+    let program = match headers {
+        Some(names) => expr.bind_row(names, &[])?,
+        None => expr.resolve(Some(&[]), fields.len(), &[], false)?,
     };
-    parse(source)?.bind_row(names, &[])?.eval_row(fields)
+    program.eval_row(fields)
 }
 
 impl Program<'_> {

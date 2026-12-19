@@ -78,7 +78,8 @@ pub(super) fn read_program<'s>(
             .to_slice(),
         quoted,
         just("//").then(none_of("\n").repeated()).to_slice(),
-        name,
+        // A malformed q literal cannot turn into a host call.
+        just("q(").not().ignore_then(name),
         choice((
             just("**"),
             just("=="),
@@ -88,7 +89,7 @@ pub(super) fn read_program<'s>(
             just("=>"),
         ))
         .to_slice(),
-        one_of("!().%+-*/<>=;,[]|{}:").to_slice(),
+        one_of("!().%+-*/<>=;,[]|:").to_slice(),
     ))
     .map_with(
         |s, e: &mut chumsky::input::MapExtra<'_, '_, &str, extra::Err<Simple<char>>>| {
@@ -157,11 +158,13 @@ pub(super) fn read_program<'s>(
     Ok(p.expr)
 }
 
-fn ident(s: &str) -> bool {
-    !matches!(
-        s,
-        "Inf" | "NaN" | "true" | "false" | "null" | "and" | "or" | "not" | "as"
-    ) && s.starts_with(|c: char| c.is_alphabetic() || c == '_')
+pub(super) fn ident(s: &str) -> bool {
+    !s.starts_with("q(")
+        && !matches!(
+            s,
+            "Inf" | "NaN" | "true" | "false" | "null" | "and" | "or" | "not" | "as"
+        )
+        && s.starts_with(|c: char| c.is_alphabetic() || c == '_')
 }
 
 #[derive(Clone, Copy)]
@@ -232,17 +235,9 @@ impl<'s> Reader<'s, '_> {
             Node::Bind(_, i) | Node::Lambda(_, _, i) | Node::Field(i, _) => {
                 self.expr.terms[*i].depth + 1
             }
-            Node::Record(fields) => {
-                fields
-                    .iter()
-                    .map(|(_, i)| self.expr.terms[*i].depth)
-                    .max()
-                    .unwrap_or(0)
-                    + 1
-            }
             _ => 0,
         };
-        if depth > 96 {
+        if depth > MAX_DEPTH {
             return Err(Error {
                 kind: Kind::Limit,
                 span,
@@ -311,8 +306,8 @@ impl<'s> Reader<'s, '_> {
             for &(token, _) in &self.tokens[self.i..] {
                 match token {
                     ")" if nesting == 0 => break,
-                    "(" | "[" | "{" => nesting += 1,
-                    ")" | "]" | "}" => nesting -= 1,
+                    "(" | "[" => nesting += 1,
+                    ")" | "]" => nesting -= 1,
                     "," if nesting == 0 => commas += 1,
                     _ => {}
                 }
@@ -343,10 +338,11 @@ impl<'s> Reader<'s, '_> {
         {
             let left = args.remove(0);
             let binding = self.push(Node::Bind(slot, left), span.clone())?;
-            let call = self.finish_call(name, span.clone(), args, callee, scope)?;
+            let call =
+                self.finish_call(name, span.clone(), args, callee, scope, false)?;
             return self.push(Node::Call("pipe".into(), vec![binding, call]), span);
         }
-        self.finish_call(name, span, args, callee, scope)
+        self.finish_call(name, span, args, callee, scope, pipeline)
     }
 
     fn arguments(
@@ -380,9 +376,11 @@ impl<'s> Reader<'s, '_> {
         mut args: Vec<Id>,
         callee: Option<Id>,
         scope: usize,
+        implicit_pipe: bool,
     ) -> Result<Id, Error> {
         if let Some(id) = callee {
-            if let Node::Lambda(_, n, _) = self.expr.terms[id].node
+            if self.tree.is_none()
+                && let Node::Lambda(_, n, _) = self.expr.terms[id].node
                 && n != args.len()
             {
                 return Err(Error {
@@ -391,7 +389,8 @@ impl<'s> Reader<'s, '_> {
                 });
             }
             args.insert(0, id);
-            return self.push(Node::Call("apply".into(), args), span);
+            let op = if implicit_pipe { "pipe_apply" } else { "apply" };
+            return self.push(Node::Call(op.into(), args), span);
         }
         if name != "["
             && let Some(arity) = (self.host_arity)(name)
@@ -513,6 +512,10 @@ impl<'s> Reader<'s, '_> {
         } else {
             &word[1..]
         };
+        // Quoted stream-like names refer to physical columns, even after a binding.
+        if name.starts_with("__") && !word.starts_with("@__") {
+            return self.push(Node::QuotedColumn(name.into()), span);
+        }
         match self.lookup(name, scope) {
             Some(Binding::Lambda(id)) => Ok(id),
             Some(Binding::Slot(slot)) => self.push(Node::Slot(slot), span),
@@ -552,7 +555,7 @@ impl<'s> Reader<'s, '_> {
     }
 
     fn read(&mut self, min: u8, depth: usize) -> Result<Id, Error> {
-        if depth > 96 {
+        if depth > MAX_DEPTH {
             return Err(self.err(Kind::Limit));
         }
         let word = self.word();
@@ -608,7 +611,14 @@ impl<'s> Reader<'s, '_> {
                 inner
             }
             "[" => self.call(word, span, vec![], false, depth)?,
-            "-" if self.word().trim_start_matches('0') == "9223372036854775808" => {
+            // Only a direct operand of unary minus can spell i64::MIN.
+            // Power and postfix operations need the positive operand first.
+            "-" if self.word().trim_start_matches('0') == "9223372036854775808"
+                && !self
+                    .tokens
+                    .get(self.i + 1)
+                    .is_some_and(|next| matches!(next.0, "**" | "." | ":" | "(")) =>
+            {
                 let end = self.span().end;
                 self.i += 1;
                 self.push(Node::Literal(Value::Int(i64::MIN)), span.start..end)?
@@ -674,27 +684,6 @@ impl<'s> Reader<'s, '_> {
                 };
                 self.push(Node::Literal(v), span)?
             }
-            "{" => {
-                let mut fields = Vec::new();
-                let mut seen = std::collections::BTreeSet::new();
-                if self.word() != "}" {
-                    loop {
-                        let key = self.field_name()?;
-                        if !seen.insert(key) {
-                            return Err(self.err(Kind::Duplicate));
-                        }
-                        self.i += 1;
-                        self.expect(":")?;
-                        fields.push((key.into(), self.read(0, depth + 1)?));
-                        if self.word() != "," {
-                            break;
-                        }
-                        self.i += 1;
-                    }
-                }
-                self.expect("}")?;
-                self.push(Node::Record(fields), span)?
-            }
             _ if word.starts_with('@') && self.word() == "(" => {
                 self.call(word, span, vec![], false, depth)?
             }
@@ -724,6 +713,8 @@ impl<'s> Reader<'s, '_> {
                 });
             }
         };
+        let mut pipeline = false;
+        let mut bound = false;
         let mut compared = false;
         loop {
             let op = self.word();
@@ -742,17 +733,21 @@ impl<'s> Reader<'s, '_> {
             if prec < min {
                 break;
             }
-            if prec == 4 && compared {
+            if (pipeline && prec > 1) || (prec == 4 && compared) || (op == "as" && bound)
+            {
                 return Err(self.err(Kind::Syntax));
             }
+            pipeline = prec == 1;
             compared = prec == 4;
             let at = self.span();
             self.i += 1;
             if op == "(" {
                 let mut args = vec![];
                 self.arguments(&mut args, ")", depth, None)?;
-                left = self.finish_call("", at, args, Some(left), self.scope.len())?;
+                left =
+                    self.finish_call("", at, args, Some(left), self.scope.len(), false)?;
             } else if op == "as" {
+                bound = true;
                 let name = self
                     .word()
                     .strip_prefix('@')
@@ -809,6 +804,7 @@ pub fn builtin_arity(name: &str) -> Option<std::ops::RangeInclusive<usize>> {
         "regex_extract" => 2..=3,
         "regex_replace" => 3..=3,
         "range" => 1..=3,
+        "assoc" | "lookup" => 2..=2,
         "split" | "join" | "contains" | "starts_with" | "ends_with" => 2..=2,
         "truncate" | "substr" => 2..=3,
         "replace" => 3..=3,

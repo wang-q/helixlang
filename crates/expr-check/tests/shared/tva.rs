@@ -3,32 +3,53 @@ mod shared;
 use helix_expr::Value::*;
 use tva::libs::expr::{eval_expr, runtime::value::Value as T};
 
+fn association_row(names: &[String], fields: &[String]) -> helix_expr::Value {
+    assert_eq!(names.len(), fields.len());
+    List(
+        names
+            .iter()
+            .enumerate()
+            .map(|(i, name)| {
+                // A name alone would always select the first duplicate.
+                let value = eval_expr(format!("@{}", i + 1), fields, None).unwrap();
+                List(vec![Text(name.clone()), convert(value)])
+            })
+            .collect(),
+    )
+}
+
+#[test]
+fn duplicate_columns_keep_their_own_values_and_source_order() {
+    let names = ["z", "x", "z"].map(String::from);
+    let fields = ["", "2", "3"].map(String::from);
+    let inputs = [association_row(&names, &fields)];
+    let program = helix_expr::parse("[@r:z,lookup(@r,'z'),assoc(@r,'z'),@r]")
+        .unwrap()
+        .bind(&["r"])
+        .unwrap();
+    let first = List(vec![Text("z".into()), Null]);
+    let expected = List(vec![
+        Null,
+        Null,
+        first.clone(),
+        List(vec![
+            first,
+            List(vec![Text("x".into()), Int(2)]),
+            List(vec![Text("z".into()), Int(3)]),
+        ]),
+    ]);
+    for q in [&program, &program.optimized()] {
+        assert_eq!(q.eval(&inputs), Ok(expected.clone()));
+    }
+}
+
 #[test]
 fn table_inference_precedes_expression_binding() {
     let fields = |s: &str| s.split('\t').map(String::from).collect::<Vec<_>>();
     let mut lines = include_str!("../inputs.tsv").lines();
     let names = fields(lines.next().unwrap());
     let rows = lines
-        .map(|line| {
-            let row = fields(line);
-            Record(
-                names
-                    .iter()
-                    .map(|name| {
-                        let v = match eval_expr(format!("@{name}"), &row, Some(&names))
-                            .unwrap()
-                        {
-                            T::Int(i) => Int(i),
-                            T::Float(x) => Float(x),
-                            T::String(s) => Text(s),
-                            T::Null => Null,
-                            other => panic!("unexpected input {other:?}"),
-                        };
-                        (name.clone(), v)
-                    })
-                    .collect(),
-            )
-        })
+        .map(|line| association_row(&names, &fields(line)))
         .collect();
     shared::check(List(rows), [Int(1), Null, Int(9007199254740993)], Int(2));
 }

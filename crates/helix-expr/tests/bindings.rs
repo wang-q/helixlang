@@ -6,7 +6,7 @@ fn binding_is_an_expression() {
         ("10 as @x; @x * 2 as @x; @x + 3 as @x; @x", Int(23)),
         ("1+2*3 as @x", Int(7)),
         (
-            "[1,2,3] as @xs | sum() as @total; [count(@xs),@total]",
+            "[1,2,3] as @xs; @xs | sum() as @total; [count(@xs),@total]",
             List(vec![Int(3), Int(6)]),
         ),
         (
@@ -14,7 +14,7 @@ fn binding_is_an_expression() {
             List(vec![Int(1), Int(2), Int(2)]),
         ),
         ("('hi' as @s).upper(); @s", Text("hi".into())),
-        ("3 as @a as @b; @a+@b", Int(6)),
+        ("3 as @a; @a as @b; @a+@b", Int(6)),
         ("10 as @x; (n=>@n+@x) as @f; 'text' as @x; @f(1)", Int(11)),
         ("10 as @x; map([1,2],x=>@x+1 as @x); @x", Int(10)),
         ("1 as @x; if(true,2 as @x,1/0 as @x); @x", Int(1)),
@@ -68,10 +68,11 @@ fn scope_and_errors() {
 
 #[test]
 fn intermediate_value_runs_once() {
-    let p = parse_with_functions("tick() as @x | abs() as @y; @x+@y", &[("tick", 0)])
-        .unwrap()
-        .bind(&[])
-        .unwrap();
+    let p =
+        parse_with_functions("tick() as @x; @x | abs() as @y; @x+@y", &[("tick", 0)])
+            .unwrap()
+            .bind(&[])
+            .unwrap();
     for q in [&p, &p.optimized()] {
         let mut calls = 0;
         assert_eq!(
@@ -159,5 +160,52 @@ fn nested_capture_preserves_outer_lambda_and_row_inputs() {
                 ])]))
             );
         }
+    }
+}
+
+#[test]
+fn single_binding_per_pipe_expression() {
+    for source in [
+        "3 as @a as @b",
+        "3 as @a | abs() as @b",
+        "[1 as @a as @b]",
+        "x=>@x as @a as @b",
+    ] {
+        let error = parse(source).unwrap_err();
+        assert_eq!(error.kind, Syntax);
+        assert_eq!(error.span.start, source.rfind("as").unwrap());
+        assert_eq!(helix_expr::ast::parse(source).unwrap_err(), error);
+    }
+    for source in ["(3 as @a) as @b", "3 as @a | abs()", "3 as @a; @a as @b"] {
+        assert_eq!(
+            parse(source).unwrap().bind(&[]).unwrap().eval(&[]),
+            Ok(Int(3))
+        );
+    }
+}
+
+#[test_case::test_case("1 as @x + 1", 8)]
+#[test_case::test_case("1 as @x > 0", 8)]
+#[test_case::test_case("1 as @x.upper()", 7)]
+#[test_case::test_case("1 | abs() + 1", 10)]
+#[test_case::test_case("1 | abs().abs()", 9)]
+#[test_case::test_case("1 as @名 | abs() and true", 18)]
+fn pipe_and_binding_need_grouping(source: &str, start: usize) {
+    let err = parse(source).unwrap_err();
+    assert_eq!(err.kind, Syntax);
+    assert_eq!(err.span.start, start);
+    assert_eq!(helix_expr::ast::parse(source).unwrap_err(), err);
+}
+
+#[test]
+fn grouped_pipeline_operands() {
+    for source in [
+        "(1 as @x) + 1",
+        "(1 | abs()) + 1",
+        "1 | abs() as @x | abs(); @x + 1",
+    ] {
+        let p = parse(source).unwrap().bind(&[]).unwrap();
+        assert_eq!(p.eval(&[]), Ok(Int(2)));
+        assert_eq!(p.optimized().eval(&[]), Ok(Int(2)));
     }
 }

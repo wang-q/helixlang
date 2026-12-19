@@ -1,4 +1,5 @@
 use helix_expr::{Kind::*, Value::*, parse};
+use test_case::test_case;
 
 #[test]
 fn pass_return_select_and_store_functions() {
@@ -11,7 +12,7 @@ fn pass_return_select_and_store_functions() {
         ("((f,x)=>@f(@x)) as @apply; @apply((n=>@n+1),3)", Int(4)),
         ("(a=>(x=>@a+@x)) as @make; @make(10) as @f; @f(5)", Int(15)),
         (
-            "map([10,20],a=>(x=>@x+@a)) as @fs; {add:first(@fs)} as @ops; @ops:add as @f; [@f(1),map([1,2],last(@fs))]",
+            "map([10,20],a=>(x=>@x+@a)) as @fs; [['add',first(@fs)]] as @ops; @ops:add as @f; [@f(1),map([1,2],last(@fs))]",
             List(vec![Int(11), List(vec![Int(21), Int(22)])]),
         ),
         (
@@ -75,7 +76,10 @@ fn postfix_calls() {
         ("(x=>@x*2)(5)", 10),
         ("(a=>(x=>@a+@x)) as @make; @make(10)(5)", 15),
         ("first([x=>@x+1])(5)**2", 36),
-        ("{forward:x=>@x*2+100} as @scale; @scale:forward(10)", 120),
+        (
+            "[['forward',x=>@x*2+100]] as @scale; @scale:forward(10)",
+            120,
+        ),
         ("if(true,x=>@x+1,x=>@x-1)(5)", 6),
         ("[()=>3].first()()", 3),
     ] {
@@ -125,7 +129,10 @@ fn function_data_operations() {
         ("type(default(@f,0))", Text("lambda".into())),
         ("filter([1],x=>@f)", List(vec![Int(1)])),
         ("str(@f)", Text("<lambda>".into())),
-        ("first(sort_by([{k:2,f:@f},{k:1,f:@f}],r=>@r:k)):k", Int(1)),
+        (
+            "first(sort_by([[['k',2],['f',@f]],[['k',1],['f',@f]]],r=>@r:k)):k",
+            Int(1),
+        ),
         ("min([@f,2])", Int(2)),
         ("max([@f,2])", Int(2)),
     ] {
@@ -133,6 +140,24 @@ fn function_data_operations() {
         let p = parse(&src).unwrap().bind(&[]).unwrap();
         for q in [&p, &p.optimized()] {
             assert_eq!(q.eval(&[]), Ok(want.clone()), "{expr}");
+        }
+    }
+}
+
+#[test_case("@f", "<lambda>"; "function")]
+#[test_case("[@f]", "[<lambda>]"; "list")]
+#[test_case("[['f',@f]]", r#"[["f",<lambda>]]"#; "association list")]
+#[test_case("[[['g',@f]],'<lambda>',null]", r#"[[["g",<lambda>]],"<lambda>",null]"#; "nested and literal text")]
+fn explicit_function_text(expr: &str, expected: &str) {
+    // Rendering the closure must neither execute its body nor expose its capture.
+    let src = format!("'坏' as @s; (x=>int(@s)) as @f; {expr}");
+    let p = parse(&src).unwrap().bind(&[]).unwrap();
+    let convert = parse("str(@v)").unwrap().bind(&["v"]).unwrap();
+    for program in [&p, &p.optimized()] {
+        let v = program.eval(&[]).unwrap();
+        assert_eq!(v.expression_text().as_deref(), Ok(expected));
+        for q in [&convert, &convert.optimized()] {
+            assert_eq!(q.eval(std::slice::from_ref(&v)), Ok(Text(expected.into())));
         }
     }
 }
@@ -146,8 +171,13 @@ fn function_conversion_and_comparison_errors() {
         "@f lt @f",
         "int(@f)",
         "upper(@f)",
+        "concat('x=',@f)",
+        "join([@f],',')",
+        "fmt('%()',@f)",
+        "fmt('%(@f)')",
+        "fmt('%(:?)',@f)",
         "contains([@f],1)",
-        "unique([{f:@f}])",
+        "unique([[['f',@f]]])",
         "sort_by([1],x=>@f)",
     ] {
         let src = format!("{prefix}{expr}");
@@ -166,7 +196,7 @@ fn function_conversion_and_comparison_errors() {
 
 #[test]
 fn session_keeps_definition_row() {
-    let e=parse("if(@__index==1,[{f:x=>[@x-@a,@__index,@__file]}],@__fs) as @__fs; first(@__fs):f(@a)").unwrap();
+    let e=parse("if(@__index==1,[[['f',x=>[@x-@a,@__index,@__file]]]],@__fs) as @__fs; first(@__fs):f(@a)").unwrap();
     let new = || helix_expr::Session::new(&e, &["a"], &[]).unwrap();
     for mut s in [new(), new().optimized()] {
         s.eval("", &[Int(100)], 1, "a").unwrap();

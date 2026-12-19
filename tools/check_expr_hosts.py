@@ -3,6 +3,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import tomllib
 
 root = Path(__file__).resolve().parents[1]
 expr = root.parent / "helixexpr"
@@ -55,9 +56,33 @@ path = "{source.as_posix()}"
                     root / "target/expr-hosts"], cwd=folder, check=True)
 
 
-for name in ("Cargo.toml", "src", "tests"):
+def check_snapshot():
+    snapshot = root / "crates/helix-expr"
+    # Each project owns its workspace. Only the standalone one includes hxe.
+    manifest = tomllib.loads((expr / "Cargo.toml").read_text(encoding="utf-8"))
+    manifest.pop("workspace")
+    if tomllib.loads((snapshot / "Cargo.toml").read_text(encoding="utf-8")) != manifest:
+        raise SystemExit("Library manifest differs from helixexpr")
     subprocess.run(["git", "diff", "--no-index", "--exit-code",
-                    root / "crates/helix-expr" / name, expr / name], check=True)
+                    snapshot / "src", expr / "src"], check=True)
+
+    # The conformance suite reads the standalone specification at compile time.
+    def files(folder):
+        return {p.relative_to(folder) for p in (folder / "tests").rglob("*") if p.is_file()}
+
+    standalone = {Path("tests/conformance.rs"), Path("tests/fixtures/conformance_entries.rs")}
+    expected = {p for p in files(expr) - standalone if Path("tests/conformance") not in p.parents}
+    different = expected ^ files(snapshot)
+    if different:
+        raise SystemExit(f"Check snapshot test files: {sorted(map(str, different))}")
+    for path in sorted(expected):
+        if (snapshot / path).read_bytes() != (expr / path).read_bytes():
+            raise SystemExit(f"Snapshot differs from helixexpr: {path}")
+    subprocess.run(["cargo", "test", "--locked", "-p", "helix-expr",
+                    "--test", "conformance", "--", "--quiet"], cwd=expr, check=True)
+
+
+check_snapshot()
 
 # Keep the migration table and the cross-evaluator fixtures in step with tva.
 registry = subprocess.check_output(

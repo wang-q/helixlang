@@ -124,6 +124,27 @@ fn separate_marker_instances() {
 }
 
 #[test]
+fn nested_records_follow_hxs_key_order() {
+    let child = Var::Record(record([("id", Var::Text("001".into()))]));
+    let row = Var::Record(record([("子", child), ("a", Var::Num(2.))]));
+    let inputs = [input(&row, &Vars::new())];
+    let program = helix_expr::parse("[first(@r),@r:子:id,lookup(@r,'子'):id]")
+        .unwrap()
+        .bind(&["r"])
+        .unwrap();
+    for q in [&program, &program.optimized()] {
+        assert_eq!(
+            q.eval(&inputs),
+            Ok(List(vec![
+                List(vec![Text("a".into()), Float(2.)]),
+                Text("001".into()),
+                Text("001".into()),
+            ]))
+        );
+    }
+}
+
+#[test]
 fn ordered_records() {
     let row =
         |x, id: &str| record([("位置", Var::Num(x)), ("id", Var::Text(id.into()))]);
@@ -160,8 +181,13 @@ fn ordered_records() {
 }
 
 fn input(v: &Var, vars: &Vars) -> Value {
-    let row =
-        |r: &Vars| Record(r.iter().map(|(k, v)| (k.clone(), input(v, vars))).collect());
+    let row = |r: &Vars| {
+        List(
+            r.iter()
+                .map(|(k, v)| List(vec![Text(k.clone()), input(v, vars)]))
+                .collect(),
+        )
+    };
     match v {
         Var::Num(n) => Float(*n),
         Var::Text(s) => Text(helixlang::interpolate(s, vars).unwrap()),

@@ -11,10 +11,25 @@ pub fn check(rows: Value, first: [Value; 3], second_id: Value) {
     let p = parse(src).unwrap().bind(&["rows"]).unwrap();
     let expected = List(vec![
         List(vec![
-            List(vec![id.clone(), label, n.clone()]),
+            List(vec![id.clone(), label.clone(), n.clone()]),
             List(vec![second_id, Text("xy".into()), Float(2.5)]),
         ]),
         id,
+    ]);
+    for q in [&p, &p.optimized()] {
+        assert_eq!(q.eval(&args), Ok(expected.clone()));
+    }
+    let src = "first(@rows) as @r; 'label' as @key;
+               [type(@r),lookup(@r,@key),assoc(@r,@key),
+                @r:missing,lookup(@r,'missing'),assoc(@r,'missing')]";
+    let p = parse(src).unwrap().bind(&["rows"]).unwrap();
+    let expected = List(vec![
+        Text("list".into()),
+        label.clone(),
+        List(vec![Text("label".into()), label]),
+        Null,
+        Null,
+        Null,
     ]);
     for q in [&p, &p.optimized()] {
         assert_eq!(q.eval(&args), Ok(expected.clone()));
@@ -33,7 +48,8 @@ pub fn check(rows: Value, first: [Value; 3], second_id: Value) {
         assert_eq!(a.call(Int(7)), Ok(List(vec![n.clone(), Int(7)])));
     }
     for (src, token, kind) in [
-        ("map(@rows,r=>@r:missing)", "missing", Kind::UnknownName),
+        ("map(@rows,r=>@missing)", "@missing", Kind::UnknownName),
+        ("map(@rows,r=>@r:missing:值)", "值", Kind::Type),
         ("[map(@rows,r=>@r:id),@r]", "@r", Kind::UnknownName),
         ("x=>@absent", "@absent", Kind::UnknownName),
         ("map(@rows,r=>@r:id:bad)", "bad", Kind::Type),

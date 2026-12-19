@@ -11,8 +11,8 @@ pub enum Value {
     Bool(bool),
     DateTime(chrono::DateTime<chrono::Utc>),
     Text(String),
+    /// An ordered array. Association lists contain two-element arrays with text keys.
     List(Vec<Value>),
-    Record(std::collections::BTreeMap<String, Value>),
     Null,
 }
 
@@ -71,7 +71,6 @@ enum Key<'a> {
     DateTime(chrono::DateTime<chrono::Utc>),
     String(&'a str),
     Array(Vec<Key<'a>>),
-    Fields(Vec<(&'a str, Key<'a>)>),
     Null,
 }
 
@@ -86,9 +85,6 @@ fn key(v: &Value) -> Key<'_> {
         Bool(b) => Key::Boolean(*b),
         Text(s) => Key::String(s),
         List(xs) => Key::Array(xs.iter().map(key).collect()),
-        Record(row) => {
-            Key::Fields(row.iter().map(|(k, v)| (k.as_str(), key(v))).collect())
-        }
         Null => Key::Null,
         Lambda(_) => unreachable!("function keys rejected before comparison"),
     }
@@ -100,13 +96,6 @@ fn equal(a: &Value, b: &Value) -> bool {
         (Int(i), Float(f)) | (Float(f), Int(i)) => mixed(*i, *f).is_eq(),
         (List(xs), List(ys)) => {
             xs.len() == ys.len() && xs.iter().zip(ys).all(|(x, y)| equal(x, y))
-        }
-        (Record(xs), Record(ys)) => {
-            xs.len() == ys.len()
-                && xs
-                    .iter()
-                    .zip(ys)
-                    .all(|((k, x), (l, y))| k == l && equal(x, y))
         }
         _ => a == b,
     }
@@ -131,7 +120,8 @@ fn output_text(v: &Value) -> Result<std::borrow::Cow<'_, str>, Kind> {
 }
 
 pub(super) fn stringify(v: &Value, budget: &mut usize) -> Result<String, Kind> {
-    if matches!(v, List(_) | Record(_)) {
+    // Explicit display uses the same function marker at every nesting depth.
+    if matches!(v, List(_) | Lambda(_)) {
         return super::format::structured(v, budget);
     }
     let s = output_text(v)?;
@@ -150,25 +140,34 @@ fn text(v: &Value) -> Result<String, Kind> {
     })
 }
 
-// Scalar table functions accept numeric fields. Keep integer tokens exact.
+// An integer parse can overflow before reaching a non-numeric suffix.
+// Only a complete integer token should preclude a float or text result.
+fn numeric_text(s: &str) -> Result<Option<Value>, Kind> {
+    use std::num::IntErrorKind;
+    match s.parse::<i64>() {
+        Ok(n) => Ok(Some(Int(n))),
+        Err(e)
+            if matches!(
+                e.kind(),
+                IntErrorKind::PosOverflow | IntErrorKind::NegOverflow
+            ) && s
+                .strip_prefix(['+', '-'])
+                .unwrap_or(s)
+                .bytes()
+                .all(|b| b.is_ascii_digit()) =>
+        {
+            Err(Kind::Overflow)
+        }
+        _ => Ok(s.parse().ok().map(Float)),
+    }
+}
+
 fn scalar(v: &Value) -> Result<Value, Kind> {
     match v {
         Null | Int(_) => Ok(v.clone()),
         Bool(b) => Ok(Int(i64::from(*b))),
         Float(x) => Ok(Float(*x)),
-        Text(s) => match s.parse::<i64>() {
-            Ok(n) => Ok(Int(n)),
-            Err(e)
-                if matches!(
-                    e.kind(),
-                    std::num::IntErrorKind::PosOverflow
-                        | std::num::IntErrorKind::NegOverflow
-                ) && !s.contains(['.', 'e', 'E']) =>
-            {
-                Err(Kind::Overflow)
-            }
-            _ => Ok(Float(s.parse().map_err(|_| Kind::Type)?)),
-        },
+        Text(s) => numeric_text(s)?.ok_or(Kind::Type),
         _ => Err(Kind::Type),
     }
 }
@@ -238,6 +237,35 @@ fn element_index(index: &Value, size: usize) -> Result<usize, Kind> {
 
 pub(super) fn item<'a>(values: &'a [Value], index: &Value) -> Result<&'a Value, Kind> {
     Ok(&values[element_index(index, values.len())?])
+}
+
+// The first match wins, but every entry must be a text-keyed pair.
+// A row can be borrowed from an input or a lambda parameter.
+pub(super) fn lookup(
+    row: &Value,
+    key: &str,
+    whole_pair: bool,
+    budget: &mut usize,
+) -> Result<Value, Kind> {
+    let List(entries) = row else {
+        return Err(Kind::Type);
+    };
+    let mut found = None;
+    for entry in entries {
+        *budget = budget.checked_sub(1).ok_or(Kind::Limit)?;
+        let List(pair) = entry else {
+            return Err(Kind::Type);
+        };
+        let [Text(k), value] = pair.as_slice() else {
+            return Err(Kind::Type);
+        };
+        if found.is_none() && k == key {
+            found = Some(if whole_pair { entry } else { value });
+        }
+    }
+    let Some(value) = found else { return Ok(Null) };
+    super::charge(value, 0, budget)?;
+    Ok(value.clone())
 }
 
 // Consume a placeholder after its leading percent. None denotes a literal percent.
@@ -464,12 +492,7 @@ pub(super) fn apply(
     mut values: Vec<Value>,
     budget: &mut usize,
 ) -> Result<Value, Kind> {
-    if let ("str", [v @ Lambda(_)]) = (name, values.as_slice()) {
-        let s = v.to_string();
-        *budget = budget.checked_sub(s.len()).ok_or(Kind::Limit)?;
-        return Ok(Text(s));
-    }
-    if matches!(name, "unique" | "contains" | "str" | "fmt")
+    if matches!(name, "unique" | "contains" | "fmt")
         && values.iter().any(Value::has_function)
     {
         return Err(Kind::Type);
@@ -480,6 +503,10 @@ pub(super) fn apply(
             return super::transform::apply(name, args, budget);
         }
         ("range", _) => return range(args, budget),
+        ("lookup" | "assoc", [row, Text(key)]) => {
+            return lookup(row, key, name == "assoc", budget);
+        }
+        ("lookup" | "assoc", _) => return Err(Kind::Type),
         ("str", [v]) => return stringify(v, budget).map(Text),
         (
             "upper" | "lower" | "trim" | "first" | "last" | "sort" | "reverse"
@@ -905,17 +932,21 @@ impl fmt::Display for Value {
             Value::Text(s) => write!(f, "{s}"),
             Value::List(list) => write!(f, "{list:?}"),
             Value::DateTime(dt) => write!(f, "{}", dt.to_rfc3339()),
-            Record(fields) => write!(f, "{fields:?}"),
         }
     }
 }
 
 impl Value {
+    /// Format a value with the same representation and size limit as str().
+    pub fn expression_text(&self) -> Result<String, Kind> {
+        let mut budget = crate::LIMIT;
+        stringify(self, &mut budget)
+    }
+
     pub(crate) fn has_function(&self) -> bool {
         match self {
             Lambda(_) => true,
             List(xs) => xs.iter().any(Self::has_function),
-            Record(xs) => xs.values().any(Self::has_function),
             _ => false,
         }
     }
@@ -923,29 +954,10 @@ impl Value {
     /// Infer a table field without converting out-of-range integers to floats.
     /// Pass identifiers as Text directly to keep leading zeroes.
     pub fn parse_field(s: &str) -> Result<Self, Kind> {
-        use std::num::IntErrorKind;
         if s.is_empty() {
             return Ok(Null);
         }
-        match s.parse::<i64>() {
-            Ok(i) => return Ok(Int(i)),
-            Err(e)
-                if matches!(
-                    e.kind(),
-                    IntErrorKind::PosOverflow | IntErrorKind::NegOverflow
-                ) && s
-                    .trim_start_matches(['+', '-'])
-                    .bytes()
-                    .all(|b| b.is_ascii_digit()) =>
-            {
-                return Err(Kind::Overflow);
-            }
-            _ => {}
-        }
-        match s.parse() {
-            Ok(f) => Ok(Float(f)),
-            Err(_) => Ok(Text(s.into())),
-        }
+        Ok(numeric_text(s)?.unwrap_or_else(|| Text(s.into())))
     }
     /// Return only a stored float, without coercion.
     pub fn as_float(&self) -> Option<f64> {
@@ -984,12 +996,11 @@ impl Value {
             Float(_) => "float",
             Text(_) => "string",
             List(_) => "list",
-            Record(_) => "record",
         }
     }
 
     /// Ordering for sort_by keys. Lists compare lexicographically.
-    /// Records have no sort order, even inside a list.
+    /// Functions have no sort order, even inside a list.
     pub fn compare(&self, other: &Self) -> Option<Ordering> {
         self.check_key().ok()?;
         other.check_key().ok()?;
@@ -997,7 +1008,7 @@ impl Value {
     }
     pub(super) fn check_key(&self) -> Result<(), Kind> {
         match self {
-            Record(_) | Lambda(_) => Err(Kind::Type),
+            Lambda(_) => Err(Kind::Type),
             List(xs) => xs.iter().try_for_each(Self::check_key),
             _ => Ok(()),
         }
@@ -1010,7 +1021,7 @@ impl Value {
             Text(_) => 3,
             List(_) => 4,
             DateTime(_) => 5,
-            Record(_) | Lambda(_) => unreachable!(),
+            Lambda(_) => unreachable!(),
         };
         rank(self)
             .cmp(&rank(other))

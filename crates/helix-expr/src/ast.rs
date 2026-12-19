@@ -39,7 +39,7 @@ pub enum Expr {
     Null,
     /// List literal: [1, 2, 3]
     List(Vec<Expr>),
-    Record(Vec<(String, Expr)>),
+    /// Fixed text key in an association list: @row:name
     Field(Box<Expr>, String),
     /// Unary operation: -x, not x
     Unary {
@@ -145,7 +145,7 @@ pub enum BinaryOp {
 impl Expr {
     /// Build a left-associated operator chain from alternating operands and operators.
     pub fn fold_left(exprs: Vec<Self>, ops: Vec<BinaryOp>) -> Option<Self> {
-        if exprs.len() != ops.len() + 1 || ops.len() > 96 {
+        if exprs.len() != ops.len() + 1 || ops.len() > crate::MAX_DEPTH {
             return None;
         }
         let mut items = exprs.into_iter();
@@ -238,9 +238,10 @@ impl Expr {
     pub fn header_name(&self, headers: &[String]) -> String {
         match self.last_expr() {
             Expr::Bind { name, .. } => name.clone(),
-            Expr::ColumnRef(ColumnRef::Name(name))
-            | Expr::Variable(name)
-            | Expr::GlobalVar(name) => name.clone(),
+            Expr::Variable(name) if name.starts_with("__") => format!("@{name}"),
+            Expr::ColumnRef(ColumnRef::Name(name)) | Expr::Variable(name) => {
+                name.clone()
+            }
             Expr::ColumnRef(ColumnRef::Index(idx)) if *idx > 0 => headers
                 .get(idx - 1)
                 .cloned()
@@ -280,7 +281,8 @@ impl Expr {
         match self {
             Expr::ColumnRef(ColumnRef::Index(idx)) => format!("@{}", idx),
             Expr::ColumnRef(ColumnRef::Name(name))
-                if name.starts_with(|c: char| c.is_alphabetic() || c == '_')
+                if !name.starts_with("__")
+                    && name.starts_with(|c: char| c.is_alphabetic() || c == '_')
                     && name.chars().all(|c| c.is_alphanumeric() || c == '_') =>
             {
                 format!("@{name}")
@@ -300,15 +302,18 @@ impl Expr {
                 let items_str: Vec<String> = items.iter().map(|e| e.format()).collect();
                 format!("[{}]", items_str.join(", "))
             }
-            Expr::Record(fields) => format!(
-                "{{{}}}",
-                fields
-                    .iter()
-                    .map(|(k, v)| format!("{k}: {}", v.format()))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ),
-            Expr::Field(obj, key) => format!("{}:{key}", obj.format()),
+            Expr::Field(obj, key) => {
+                let base = obj.format();
+                if crate::parser::ident(key)
+                    && key.chars().all(|c| c.is_alphanumeric() || c == '_')
+                    && key != "q"
+                {
+                    format!("{base}:{key}")
+                } else {
+                    let quote = if key.contains('"') { '\'' } else { '"' };
+                    format!("{base}:{quote}{key}{quote}")
+                }
+            }
             Expr::Unary { op, expr } => {
                 let op_str = match op {
                     UnaryOp::Pos => "+",
@@ -455,7 +460,7 @@ impl Builder {
             Node::Name(name) if token.starts_with("@__") => {
                 Expr::GlobalVar(name.clone())
             }
-            Node::Name(name) => Expr::col_name(name),
+            Node::Name(name) | Node::QuotedColumn(name) => Expr::col_name(name),
             Node::Column(n) => Expr::col_idx(*n),
             Node::Slot(_) if token == "_" => Expr::Underscore,
             Node::Slot(i) => {
@@ -474,12 +479,6 @@ impl Builder {
                 params: std::mem::take(&mut self.params),
                 body: Box::new(self.take(*body)),
             },
-            Node::Record(fields) => Expr::Record(
-                fields
-                    .iter()
-                    .map(|(name, id)| (name.clone(), self.take(*id)))
-                    .collect(),
-            ),
             Node::Field(id, key) => Expr::Field(Box::new(self.take(*id)), key.clone()),
             Node::Call(op, ids) if op == "apply" => Expr::Apply {
                 callee: Box::new(self.take(ids[0])),

@@ -29,7 +29,7 @@ fn rebind_headers_atomically_and_keep_stream_state() {
     let mut s = Session::new(&e, &["v", "id"], &[]).unwrap();
     s.eval("1\tx", &[Int(1), Null], 1, "a").unwrap();
     assert_eq!(s.rebind(&["id"]).unwrap_err().kind, Kind::UnknownName);
-    assert_eq!(s.rebind(&["v", "__sum"]).unwrap_err().kind, Kind::Duplicate);
+    s.rebind(&["v", "__sum"]).unwrap();
     s.eval("2\tx", &[Int(2), Null], 2, "a").unwrap();
     s.rebind(&["id", "v"]).unwrap();
     assert_eq!(
@@ -131,4 +131,94 @@ fn closures_read_the_binding_visible_at_definition() {
             assert_eq!(s.get("__sum"), Some(&Int(old + 20)));
         }
     }
+}
+
+#[test]
+fn once_has_no_row_metadata_and_no_state_leak() {
+    let source =
+        parse("default(@__sum,0)+1 as @__sum; [@__sum,@0,@__file,@__index]").unwrap();
+    for _ in 0..2 {
+        assert_eq!(
+            Session::eval_once_with(&source, &mut |_, _| unreachable!()).unwrap(),
+            List(vec![Int(1), Text("".into()), Null, Null])
+        );
+    }
+    let missing = parse("1 + @__missing").unwrap();
+    let err = Session::eval_once_with(&missing, &mut |_, _| unreachable!()).unwrap_err();
+    assert_eq!(err.kind, Kind::UnknownName);
+    assert_eq!(err.span, 4..14);
+}
+
+#[test]
+fn quoted_columns_rebind_without_capturing_stream_state() {
+    let source =
+        r#"default(@__sum,0)+1 as @__sum; [@"__sum",@__sum,@"__index",@__index]"#;
+    let e = parse(source).unwrap();
+    for optimized in [false, true] {
+        let mut s = Session::new(&e, &["__index", "__sum"], &[]).unwrap();
+        if optimized {
+            s = s.optimized();
+        }
+        assert_eq!(
+            s.eval_fields(&[b"41", b"42"], 1, "a"),
+            Ok(List(vec![Int(42), Int(1), Int(41), Int(1)]))
+        );
+        let error = s.rebind(&["__index"]).unwrap_err();
+        assert_eq!(error.kind, Kind::UnknownName);
+        assert_eq!(&source[error.span], r#"@"__sum""#);
+        s.rebind(&["__sum", "__index"]).unwrap();
+        assert_eq!(
+            s.eval_fields(&[b"43", b"44"], 2, "b"),
+            Ok(List(vec![Int(43), Int(2), Int(44), Int(2)]))
+        );
+    }
+}
+
+#[test]
+fn empty_name_requires_a_label() {
+    let e = helix_expr::eval_row("@''", &["42"], None).unwrap_err();
+    assert_eq!(e.kind, Kind::UnknownName);
+    assert_eq!(e.span, 0..3);
+    assert_eq!(
+        helix_expr::eval_row("@''", &["42"], Some(&[""])),
+        Ok(Int(42))
+    );
+}
+
+#[test]
+fn rebind_anonymous_fields_and_keep_state() {
+    let source = "default(@__sum,0)+@2 as @__sum; [@'',@__sum,@__index,@__file]";
+    let e = parse(source).unwrap();
+    for optimized in [false, true] {
+        let mut s = Session::new_with_width(&e, &[""], 2, &[]).unwrap();
+        if optimized {
+            s = s.optimized();
+        }
+        assert_eq!(
+            s.eval_fields(&[b"3", b"5"], 1, "a"),
+            Ok(List(vec![Int(3), Int(5), Int(1), Text("a".into())]))
+        );
+        let err = s.rebind_with_width(&["x", "y", ""], 2).unwrap_err();
+        assert_eq!(err.kind, Kind::UnknownName);
+        assert_eq!(&source[err.span], "@''");
+        assert_eq!(
+            s.eval_fields(&[b"4", b"1"], 2, "b"),
+            Ok(List(vec![Int(4), Int(6), Int(2), Text("b".into())]))
+        );
+        s.rebind_with_width(&["x", ""], 3).unwrap();
+        assert_eq!(
+            s.eval_fields(&[b"4", b"7", b"8"], 3, "c"),
+            Ok(List(vec![Int(7), Int(13), Int(3), Text("c".into())]))
+        );
+    }
+}
+
+#[test]
+fn unrepresentable_width_is_an_error() {
+    let e = parse("1").unwrap();
+    let mut s = Session::new(&e, &[], &[]).unwrap();
+    assert_eq!(
+        s.rebind_with_width(&[], usize::MAX).unwrap_err().kind,
+        Kind::Limit
+    );
 }
