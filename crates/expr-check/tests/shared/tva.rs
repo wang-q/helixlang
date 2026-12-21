@@ -1,9 +1,9 @@
 #[path = "mod.rs"]
 mod shared;
-use helix_expr::Value::*;
+use helixexpr::Value::*;
 use tva::libs::expr::{eval_expr, runtime::value::Value as T};
 
-fn association_row(names: &[String], fields: &[String]) -> helix_expr::Value {
+fn association_row(names: &[String], fields: &[String]) -> helixexpr::Value {
     assert_eq!(names.len(), fields.len());
     List(
         names
@@ -12,7 +12,7 @@ fn association_row(names: &[String], fields: &[String]) -> helix_expr::Value {
             .map(|(i, name)| {
                 // A name alone would always select the first duplicate.
                 let value = eval_expr(format!("@{}", i + 1), fields, None).unwrap();
-                List(vec![Text(name.clone()), convert(value)])
+                List([Text(name.clone().into()), convert(value)].into())
             })
             .collect(),
     )
@@ -23,23 +23,29 @@ fn duplicate_columns_keep_their_own_values_and_source_order() {
     let names = ["z", "x", "z"].map(String::from);
     let fields = ["", "2", "3"].map(String::from);
     let inputs = [association_row(&names, &fields)];
-    let program = helix_expr::parse("[@r:z,lookup(@r,'z'),assoc(@r,'z'),@r]")
+    let program = helixexpr::parse("[@r:z,lookup(@r,'z'),assoc(@r,'z'),@r]")
         .unwrap()
         .bind(&["r"])
         .unwrap();
-    let first = List(vec![Text("z".into()), Null]);
-    let expected = List(vec![
-        Null,
-        Null,
-        first.clone(),
-        List(vec![
-            first,
-            List(vec![Text("x".into()), Int(2)]),
-            List(vec![Text("z".into()), Int(3)]),
-        ]),
-    ]);
+    let first = List([Text("z".into()), Null].into());
+    let expected = List(
+        [
+            Null,
+            Null,
+            first.clone(),
+            List(
+                [
+                    first,
+                    List([Text("x".into()), Int(2)].into()),
+                    List([Text("z".into()), Int(3)].into()),
+                ]
+                .into(),
+            ),
+        ]
+        .into(),
+    );
     for q in [&program, &program.optimized()] {
-        assert_eq!(q.eval(&inputs), Ok(expected.clone()));
+        assert_eq!(q.eval(&inputs), Ok(Some(expected.clone())));
     }
 }
 
@@ -56,7 +62,7 @@ fn table_inference_precedes_expression_binding() {
 
 #[test]
 fn rebind_columns_and_carry_the_total_across_files() {
-    let expr = helix_expr::parse("@price*2 as @price; [@price,@total+@price]").unwrap();
+    let expr = helixexpr::parse("@price*2 as @price; [@price,@total+@price]").unwrap();
     let mut total = 0;
     for (headers, fields) in [
         (["price", "id"], ["100", "007"]),
@@ -70,9 +76,9 @@ fn rebind_columns_and_carry_the_total_across_files() {
         let program = expr.bind(&[headers[0], headers[1], "total"]).unwrap();
         let [a, b] = fields.map(|s| Int(s.parse().unwrap()));
         let args = [a, b, Int(total)];
-        let result = program.eval(&args).unwrap();
-        assert_eq!(program.optimized().eval(&args), Ok(result.clone()));
-        assert_eq!(result, List(vec![Int(price), Int(total + price)]));
+        let result = program.eval(&args).unwrap().expect("price and total");
+        assert_eq!(program.optimized().eval(&args), Ok(Some(result.clone())));
+        assert_eq!(result, List([Int(price), Int(total + price)].into()));
         let List(values) = result else { unreachable!() };
         let Int(next) = values[1] else { unreachable!() };
         total = next;
@@ -80,13 +86,13 @@ fn rebind_columns_and_carry_the_total_across_files() {
     assert_eq!(total, 420);
 }
 
-fn convert(value: T) -> helix_expr::Value {
+fn convert(value: T) -> helixexpr::Value {
     match value {
         T::Int(i) => Int(i),
         T::Float(f) => Float(f),
         T::DateTime(dt) => DateTime(dt),
         T::Bool(b) => Bool(b),
-        T::String(s) => Text(s),
+        T::String(s) => Text(s.into()),
         T::Null => Null,
         T::List(items) => List(items.into_iter().map(convert).collect()),
         other => panic!("unexpected value {other:?}"),
@@ -177,9 +183,13 @@ fn shared_functions_match_tva_on_common_inputs() {
         let expected = convert(
             eval_expr(source.replace("@x", "x").replace("@s", "s"), &[], None).unwrap(),
         );
-        let p = helix_expr::parse(source).unwrap().bind(&[]).unwrap();
+        let p = helixexpr::parse(source).unwrap().bind(&[]).unwrap();
         for program in [&p, &p.optimized()] {
-            assert_eq!(program.eval(&[]).unwrap(), expected, "{source}");
+            assert_eq!(
+                program.eval(&[]).unwrap().expect(source),
+                expected,
+                "{source}"
+            );
         }
     }
 }
@@ -188,8 +198,23 @@ fn shared_functions_match_tva_on_common_inputs() {
 mod cases;
 
 // The public evaluator can differ from tva's internal value and folding tests.
-fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
+fn legacy_result(source: &str) -> Option<Result<helixexpr::Value, ()>> {
+    if let Some(("min" | "max", args)) = source.split_once('(') {
+        let date = "strptime('2024-03-15 14:30:00','%Y-%m-%d %H:%M:%S')";
+        if args == format!("{date},{date})") || args == "x=>@x,x=>@x)" {
+            return Some(Ok(Null));
+        }
+        if args == format!("{date},5,x=>@x)") {
+            return Some(Ok(Int(5)));
+        }
+    }
     Some(match source {
+        "regex_extract('abc','(a)(b)',1.49)" => Ok(Text("a".into())),
+        "regex_extract('abc','(a)(b)',1.5)" => Ok(Text("b".into())),
+        "nth([10,20,30],1.4)" => Ok(Int(20)),
+        "contains(null,1)" => Ok(Bool(false)),
+        "take(null,2)" => Ok(Text("nu".into())),
+        "drop(null,2)" => Ok(Text("ll".into())),
         "min([1,2],5)" => Ok(Int(5)),
         "min([1],[])" | "max([1],[])" => Ok(Null),
         "truncate('hello world',8.7)" => Ok(Text("hello ...".into())),
@@ -207,14 +232,17 @@ fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
         "range(0,3.7)" => Ok(List(vec![0, 1, 2, 3].into_iter().map(Int).collect())),
         "range(0,10,2.5)" => Ok(List(vec![0, 3, 6, 9].into_iter().map(Int).collect())),
         "range(2.7,5.2)" => Ok(List(vec![3, 4].into_iter().map(Int).collect())),
-        "grouped([1,2,3],0)" => Ok(List(vec![
-            List(vec![Int(1)]),
-            List(vec![Int(2)]),
-            List(vec![Int(3)]),
-        ])),
+        "grouped([1,2,3],0)" => Ok(List(
+            [
+                List([Int(1)].into()),
+                List([Int(2)].into()),
+                List([Int(3)].into()),
+            ]
+            .into(),
+        )),
         "1++2" => Ok(Text("12".into())),
         "nth([10,20,30],1.7)" => Ok(Int(30)),
-        "slice([1,2,3,4],1.2,3.7)" => Ok(List(vec![Int(2), Int(3), Int(4)])),
+        "slice([1,2,3,4],1.2,3.7)" => Ok(List([Int(2), Int(3), Int(4)].into())),
         "10 % 0" | "sqrt(-4.0)" | "10 / 0" | "ln(0.0)" | "log10(-1.0)" => Err(()),
         "5 == 5.0" => Ok(Bool(false)),
         "2 ** 10" => Ok(Float(1024.0)),
@@ -225,7 +253,7 @@ fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
             Ok(DateTime("2024-03-15T14:30:00Z".parse().unwrap()))
         }
         "sort(['10',2,'1'])" => {
-            Ok(List(vec![Text("1".into()), Text("10".into()), Int(2)]))
+            Ok(List([Text("1".into()), Text("10".into()), Int(2)].into()))
         }
         "concat(123,[])" => Ok(Text("123[]".into())),
         _ => return None,
@@ -234,13 +262,17 @@ fn legacy_result(source: &str) -> Option<Result<helix_expr::Value, ()>> {
 
 // Check both command paths before relying on a legacy evaluator result as
 // a migration baseline. A constant expression still needs a physical row.
-fn check_legacy_cli(source: &str, line: &str, expected: Option<&T>) {
+fn check_legacy_cli(source: &str, line: &str, names: &[String], expected: Option<&T>) {
     use std::io::Write;
     use std::process::Command;
     let line = if line.is_empty() { "10" } else { line };
-    let headers = (1..=line.split('\t').count())
-        .map(|i| format!("c{i}"))
-        .collect::<Vec<_>>();
+    let headers = if names.is_empty() {
+        (1..=line.split('\t').count())
+            .map(|i| format!("c{i}"))
+            .collect::<Vec<_>>()
+    } else {
+        names.to_vec()
+    };
     let expected = expected.map(|v| match v {
         T::List(items) if items.is_empty() => "[]".into(),
         T::List(items) => items
@@ -252,22 +284,26 @@ fn check_legacy_cli(source: &str, line: &str, expected: Option<&T>) {
     });
     for file in [false, true] {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_tva"));
-        cmd.args(["expr", "-E", source]);
+        cmd.arg("expr").arg(format!("-E={source}"));
         let output = if file {
             let mut input = tempfile::NamedTempFile::new().unwrap();
             writeln!(input, "{}\n{line}", headers.join("\t")).unwrap();
             cmd.arg("-H").arg(input.path()).output().unwrap()
         } else {
+            if !names.is_empty() {
+                cmd.arg("-n").arg(names.join(","));
+            }
             cmd.args(["-r", &line.replace('\t', ",")]).output().unwrap()
         };
         let stdout = String::from_utf8(output.stdout).unwrap();
         let stderr = String::from_utf8(output.stderr).unwrap();
         assert_eq!(
-            output.status.success(),
-            expected.is_some(),
+            output.status.code(),
+            Some(i32::from(expected.is_none())),
             "{source} file={file}: {stdout} {stderr}"
         );
         if let Some(want) = &expected {
+            assert!(stderr.is_empty(), "{source} file={file}: {stderr}");
             let mut lines = stdout.lines();
             if file {
                 let expr = tva::libs::expr::parser::parse(source).unwrap();
@@ -277,10 +313,20 @@ fn check_legacy_cli(source: &str, line: &str, expected: Option<&T>) {
                     "{source}"
                 );
             }
+            // Inline rows trim each field before evaluation. Files retain spaces.
+            let want = match (file, line, source) {
+                (false, "  Alice  ", "@name.upper()") => "ALICE",
+                (false, "  Alice  ", r#""hello".concat(@name)"#) => "helloAlice",
+                (false, "  Alice  ", "@name.substr(0, 5)") => "Alice",
+                _ => want,
+            };
             let data = lines.collect::<Vec<_>>();
             assert_eq!(data, [want], "{source} file={file}");
         } else {
-            assert!(!stderr.is_empty(), "{source} file={file}");
+            assert!(
+                stderr.starts_with("Error:"),
+                "{source} file={file}: {stderr}"
+            );
         }
     }
 }
@@ -290,9 +336,9 @@ fn compare_regressions() {
     let mut differences = 0;
     let mut rejected = 0;
     let mut diagnostics = String::new();
-    cases::run(|source, _| {
-        let program = helix_expr::parse(source).and_then(|p| p.bind(&[]));
-        let current = program.and_then(|p| p.eval(&[]));
+    cases::run(|source, expected| {
+        let program = helixexpr::parse(source).and_then(|p| p.bind(&[]));
+        let current = program.and_then(|p| p.eval(&[])).map(|v| v.expect(source));
         let legacy = if source.contains("(a,x)=>") {
             source.replace("@a", "a").replace("@x", "x")
         } else if source.contains("x=>") {
@@ -303,7 +349,12 @@ fn compare_regressions() {
         let result = eval_expr(&legacy, &[], None);
         let previous = legacy_result(source);
         if previous.is_some() {
-            check_legacy_cli(&legacy, "", result.as_ref().ok());
+            check_legacy_cli(&legacy, "", &[], result.as_ref().ok());
+            let actual = current.as_ref().map_err(|e| e.kind);
+            if !matches!((&actual, &expected), (Ok(Float(a)), Ok(Float(b))) if a.is_nan() && b.is_nan())
+            {
+                assert_eq!(actual, expected.as_ref().map_err(|&kind| kind), "{source}");
+            }
         }
         if let (Err(old), Err(e)) = (&result, &current) {
             record(&mut diagnostics, source, "", old, e.kind, &e.span);
@@ -327,13 +378,13 @@ fn compare_regressions() {
         }
     });
     assert_eq!(diagnostics, include_str!("errors-cases.tsv"));
-    assert_eq!((differences, rejected), (38, 195));
+    assert_eq!((differences, rejected), (50, 195));
 }
 
 #[test]
 fn clock_belongs_to_tva() {
     assert!(matches!(eval_expr("now()", &[], None), Ok(T::DateTime(_))));
-    assert!(helix_expr::parse("now()").is_err());
+    assert!(helixexpr::parse("now()").is_err());
 }
 
 #[test]
@@ -343,12 +394,12 @@ fn conditional_on_numeric_columns() {
         eval_expr("if(@1 > @2, 'greater', 'less or equal')", &row, None).unwrap();
     let expected = Text("greater".into());
     assert_eq!(convert(legacy), expected);
-    let p = helix_expr::parse("if(@a > @b, 'greater', 'less or equal')")
+    let p = helixexpr::parse("if(@a > @b, 'greater', 'less or equal')")
         .unwrap()
         .bind(&["a", "b"])
         .unwrap();
     for program in [&p, &p.optimized()] {
-        assert_eq!(program.eval(&[Int(10), Int(5)]), Ok(expected.clone()));
+        assert_eq!(program.eval(&[Int(10), Int(5)]), Ok(Some(expected.clone())));
     }
 }
 
@@ -370,11 +421,11 @@ fn numeric_table_fields() {
         let value = convert(eval_expr("@1", &row, None).unwrap());
         let expected = convert(eval_expr(format!("{name}(@1)"), &row, None).unwrap());
         let src = format!("{name}(@field)");
-        let p = helix_expr::parse(&src).unwrap().bind(&["field"]).unwrap();
+        let p = helixexpr::parse(&src).unwrap().bind(&["field"]).unwrap();
         for q in [&p, &p.optimized()] {
             assert_eq!(
                 q.eval(std::slice::from_ref(&value)),
-                Ok(expected.clone()),
+                Ok(Some(expected.clone())),
                 "{src} {field}"
             );
         }
@@ -419,11 +470,12 @@ fn compare_row_expressions() {
             };
             let result =
                 eval_expr(&legacy, &fields, (!names.is_empty()).then_some(&names));
-            let actual = helix_expr::parse(source)
+            let actual = helixexpr::parse(source)
                 .and_then(|e| {
                     e.bind_row(if names.is_empty() { &blank } else { headers }, &[])
                 })
                 .and_then(|p| p.eval(inputs))
+                .map(|v| v.expect(source))
                 .map_err(|e| (e.kind, e.span));
             if !matches!((&actual, expected),(Ok(Float(a)),Ok(Float(b))) if a.is_nan()&&b.is_nan())
             {
@@ -445,12 +497,32 @@ fn compare_row_expressions() {
                 ("0 ** 3", "") => Some(Ok(Float(0.0))),
                 ("[1]==[1.0]", "") => Some(Ok(Bool(false))),
                 ("sort([[],[1]])", "") => {
-                    Some(Ok(List(vec![List(vec![Int(1)]), List(vec![])])))
+                    Some(Ok(List([List([Int(1)].into()), List([].into())].into())))
                 }
-                ("sort([null,1])", "") => Some(Ok(List(vec![Int(1), Null]))),
+                ("sort([null,1])", "") => Some(Ok(List([Int(1), Null].into()))),
                 ("fmt('%()',null)", "") => Some(Ok(Text("null".into()))),
                 ("fmt('%()',[1,2,3])", "") => Some(Ok(Text("[list]".into()))),
-                ("'abc' | first([_.upper()])", "") => Some(Err(())),
+                ("--5", "") => Some(Ok(Int(5))),
+                (r#""hello".upper()"#, "") => Some(Ok(Text("HELLO".into()))),
+                (r#""hello".replace("l", "x")"#, "") => Some(Ok(Text("hexxo".into()))),
+                (r#""hello".upper().len()"# | r#""hello".upper().trim().len()"#, "") => {
+                    Some(Ok(Int(5)))
+                }
+                ("[1, 2, 3].len()" | "(1+2).abs()", "") => Some(Ok(Int(3))),
+                ("'abc' | first([_.replace('b',_)])", "") => {
+                    Some(Ok(Text("aabcc".into())))
+                }
+                ("(1+2).pow(2+1)", "") => Some(Ok(Float(27.0))),
+                ("@name.upper()", "  Alice  ") => Some(Ok(Text("  ALICE  ".into()))),
+                (r#""hello".concat(@name)"#, "  Alice  ") => {
+                    Some(Ok(Text("hello  Alice  ".into())))
+                }
+                ("@name.trim().upper()", "  Alice  ") => Some(Ok(Text("ALICE".into()))),
+                ("@name.trim()", "  Alice  ") => Some(Ok(Text("Alice".into()))),
+                ("@name.substr(0, 5)", "  Alice  ") => Some(Ok(Text("  Ali".into()))),
+                ("@name | substr(0, 5)", "  Alice  ") => Some(Err(())),
+                ("@price.abs()", "10\t3") => Some(Ok(Int(10))),
+                ("@price.abs() + @qty", "10\t3") => Some(Ok(Int(13))),
                 ("1 | pow(2,3)", "") => Some(Ok(Float(8.0))),
                 ("[1,2] | join(',')", "") => Some(Err(())),
                 ("@1 == 1.0", "1") => Some(Ok(Bool(false))),
@@ -461,7 +533,7 @@ fn compare_row_expressions() {
                 _ => None,
             };
             if different.is_some() {
-                check_legacy_cli(&legacy, line, result.as_ref().ok());
+                check_legacy_cli(&legacy, line, &names, result.as_ref().ok());
             }
             let old = result.map(convert).map_err(|_| ());
             if let Some(previous) = different {
@@ -475,12 +547,12 @@ fn compare_row_expressions() {
         }
     });
     assert_eq!(diagnostics, include_str!("errors-rows.tsv"));
-    assert_eq!(counts, [411, 52, 24]);
+    assert_eq!(counts, [410, 55, 40]);
 }
 
 #[test]
 fn tva_host_registry() {
-    use helix_expr::{
+    use helixexpr::{
         Kind, parse_with_registry,
         standard::{Environment, arity},
     };
@@ -552,6 +624,7 @@ fn tva_host_registry() {
                 Environment::new(env!("CARGO_PKG_VERSION"), |_, _| Ok(()));
             let actual = q
                 .eval_with(&[], &mut |name, args| environment.call(name, args))
+                .map(|v| v.expect(source))
                 .map_err(|e| e.kind);
             assert_eq!(actual, expected, "{source}");
         }
@@ -583,7 +656,7 @@ fn projected_table_evaluation() {
     assert_eq!(rows.len(), 2168);
     let source = "@rocauc * 100 + 1";
     let tree = parser::parse(source).unwrap();
-    let p = helix_expr::parse(source)
+    let p = helixexpr::parse(source)
         .unwrap()
         .bind_row(&headers, &[])
         .unwrap()
@@ -603,13 +676,13 @@ fn projected_table_evaluation() {
                 Float(s.parse().unwrap())
             };
         }
-        p.eval(&inputs).unwrap()
+        p.eval(&inputs).unwrap().expect(source)
     };
     for row in &rows {
         assert_eq!(current(row), legacy(row), "{row:?}");
     }
     if !cfg!(debug_assertions) {
-        let measure = |run: &mut dyn FnMut(&[String]) -> helix_expr::Value| {
+        let measure = |run: &mut dyn FnMut(&[String]) -> helixexpr::Value| {
             let mut times = [std::time::Duration::ZERO; 9];
             for t in &mut times {
                 let start = Instant::now();
@@ -633,28 +706,29 @@ fn projected_table_evaluation() {
 
 #[test]
 fn initialize_only_top_level_accumulators() {
-    use helix_expr::{Session, parse};
+    use helixexpr::{Session, parse};
     let sum = parse("default(@__sum,0)+@value as @__sum").unwrap();
     let mut session = Session::new(&sum, &["value"], &[]).unwrap();
     for (i, (n, expected)) in [(10, 10), (20, 30), (30, 60)].into_iter().enumerate() {
         let result = session
             .eval(&n.to_string(), &[Int(n)], i as i64 + 1, "<inline>")
-            .unwrap();
+            .unwrap()
+            .expect("sum");
         assert_eq!(result, Int(expected));
         assert_eq!(session.get("__sum"), Some(&result));
     }
     let source = "default(@__smu,0)+@value as @__sum; 1 as @__count; 2 as @__count";
     let expr = parse(source).unwrap();
     let err = Session::new(&expr, &["value"], &[]).err().unwrap();
-    assert_eq!(err.kind, helix_expr::Kind::UnknownName);
+    assert_eq!(err.kind, helixexpr::Kind::UnknownName);
     assert_eq!(&source[err.span], "@__smu");
 }
 
 #[test]
 fn rejected_rows_still_contribute_across_files() {
     let expr =
-        helix_expr::parse("default(@__sum,0)+@value as @__sum; @__sum >= 30").unwrap();
-    let mut session = helix_expr::Session::new(&expr, &["value", "id"], &[]).unwrap();
+        helixexpr::parse("default(@__sum,0)+@value as @__sum; @__sum >= 30").unwrap();
+    let mut session = helixexpr::Session::new(&expr, &["value", "id"], &[]).unwrap();
     for (i, n) in [10, 20].into_iter().enumerate() {
         let keep = session
             .eval(
@@ -664,12 +738,12 @@ fn rejected_rows_still_contribute_across_files() {
                 "a.tsv",
             )
             .unwrap();
-        assert_eq!(keep, Bool(i == 1));
+        assert_eq!(keep, Some(Bool(i == 1)));
     }
     session.rebind(&["id", "value"]).unwrap();
     assert_eq!(
         session.eval("x\t30", &[Text("x".into()), Int(30)], 3, "b.tsv"),
-        Ok(Bool(true))
+        Ok(Some(Bool(true)))
     );
     assert_eq!(session.get("__sum"), Some(&Int(60)));
 }
@@ -679,7 +753,7 @@ fn record(
     source: &str,
     line: &str,
     old: &tva::libs::expr::ExprError,
-    kind: helix_expr::Kind,
+    kind: helixexpr::Kind,
     span: &std::ops::Range<usize>,
 ) {
     use std::fmt::Write;

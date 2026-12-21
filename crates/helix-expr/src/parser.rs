@@ -1,6 +1,16 @@
-use super::*;
+use crate::{
+    Error, Expression, Kind, Value,
+    ast::{self, BinaryOp, Precedence, UnaryOp},
+    builtin::{Resolved, Special},
+    diagnostic::MAX_DEPTH,
+    format,
+    program::{Call, Id, Node},
+};
 use chumsky::prelude::*;
+use std::ops::{Range, RangeInclusive};
 
+/// Parse and check static calls using only built-ins. To enable the standard
+/// environment, use [parse_with_registry] with [crate::standard::arity].
 pub fn parse(source: &str) -> Result<Expression<'_>, Error> {
     parse_with_functions(source, &[])
 }
@@ -20,16 +30,18 @@ pub fn parse_with_functions<'s>(
 
 /// Resolve host functions at parse time. The range includes both endpoints.
 /// Return None for names that should use the built-in implementation.
+/// Each named call site is resolved once. For `if` the lookup precedes its
+/// arguments, since only the built-in conditional gives each branch its own scope.
 pub fn parse_with_registry(
     source: &str,
-    lookup: impl Fn(&str) -> Option<std::ops::RangeInclusive<usize>>,
+    lookup: impl Fn(&str) -> Option<RangeInclusive<usize>>,
 ) -> Result<Expression<'_>, Error> {
     read_program(source, &lookup, None)
 }
 
 pub(super) fn read_program<'s>(
     source: &'s str,
-    lookup: &dyn Fn(&str) -> Option<std::ops::RangeInclusive<usize>>,
+    lookup: &dyn Fn(&str) -> Option<RangeInclusive<usize>>,
     tree: Option<&mut ast::Builder>,
 ) -> Result<Expression<'s>, Error> {
     let digits = one_of('0'..='9').repeated().at_least(1);
@@ -81,6 +93,9 @@ pub(super) fn read_program<'s>(
         // A malformed q literal cannot turn into a host call.
         just("q(").not().ignore_then(name),
         choice((
+            // Reserved for HXS path syntax.
+            just("++"),
+            just("--"),
             just("**"),
             just("=="),
             just("!="),
@@ -114,8 +129,16 @@ pub(super) fn read_program<'s>(
     tokens.retain(|(word, _)| !word.starts_with("//"));
     let mut pairs = vec![0; tokens.len()];
     let mut opens = Vec::new();
-    for (i, (word, _)) in tokens.iter().enumerate() {
+    for (i, (word, span)) in tokens.iter().enumerate() {
         match *word {
+            // Recognize a stray dot as a whole token so a failed fractional
+            // part points to the dot, not the character after it.
+            "." => {
+                return Err(Error {
+                    kind: Kind::Syntax,
+                    span: span.clone(),
+                });
+            }
             "(" => opens.push(i),
             ")" => {
                 if let Some(start) = opens.pop() {
@@ -125,37 +148,17 @@ pub(super) fn read_program<'s>(
             _ => {}
         }
     }
-    let mut p = Reader {
+    Reader {
         host_arity: lookup,
-        source,
         tree,
         tokens,
         pairs,
         i: 0,
         pipe: Pipe::Outside,
         scope: Vec::new(),
-        expr: Expression {
-            terms: Arc::default(),
-            steps: vec![],
-            persistent: vec![],
-            result: 0,
-            locals: 0,
-            len: source.len(),
-        },
-    };
-    loop {
-        let root = p.read(0, 0)?;
-        if p.word() != ";" {
-            p.expr.result = root;
-            break;
-        }
-        p.expr.steps.push(root);
-        p.i += 1;
+        expr: Expression::new(source),
     }
-    if !p.word().is_empty() {
-        return Err(p.err(Kind::Syntax));
-    }
-    Ok(p.expr)
+    .program()
 }
 
 pub(super) fn ident(s: &str) -> bool {
@@ -180,10 +183,46 @@ enum Pipe {
     Explicit(usize),
 }
 
+enum Callee<'s> {
+    Value(Id),
+    List,
+    // Resolve before parsing the arguments, but check arity after them.
+    If(Option<RangeInclusive<usize>>),
+    Named(&'s str),
+}
+
+// The infix and postfix operators that can follow a complete operand.
+enum Operator {
+    Binary(BinaryOp),
+    Apply,
+    Field,
+    Pipe,
+    Bind,
+}
+
+impl Operator {
+    fn from_symbol(symbol: &str) -> Option<Self> {
+        Some(match symbol {
+            "(" => Self::Apply,
+            ":" => Self::Field,
+            "|" => Self::Pipe,
+            "as" => Self::Bind,
+            _ => Self::Binary(BinaryOp::from_symbol(symbol)?),
+        })
+    }
+
+    fn precedence(&self) -> Precedence {
+        match self {
+            Self::Apply | Self::Field => Precedence::Postfix,
+            Self::Pipe | Self::Bind => Precedence::Pipeline,
+            Self::Binary(op) => op.binding_power().0,
+        }
+    }
+}
+
 struct Reader<'s, 'f> {
-    source: &'s str,
     tree: Option<&'f mut ast::Builder>,
-    host_arity: &'f dyn Fn(&str) -> Option<std::ops::RangeInclusive<usize>>,
+    host_arity: &'f dyn Fn(&str) -> Option<RangeInclusive<usize>>,
     tokens: Vec<(&'s str, Range<usize>)>,
     pairs: Vec<usize>,
     i: usize,
@@ -192,6 +231,24 @@ struct Reader<'s, 'f> {
     expr: Expression<'s>,
 }
 impl<'s> Reader<'s, '_> {
+    fn program(mut self) -> Result<Expression<'s>, Error> {
+        if self.tokens.is_empty() {
+            return Err(self.err(Kind::Syntax));
+        }
+        while self.i < self.tokens.len() {
+            let root = self.read(Precedence::End, 0)?;
+            match self.word() {
+                ";" => {
+                    self.expr.statements.push(root);
+                    self.i += 1;
+                }
+                "" => self.expr.result = Some(root),
+                _ => return Err(self.err(Kind::Syntax)),
+            }
+        }
+        Ok(self.expr)
+    }
+
     fn word(&self) -> &'s str {
         self.tokens.get(self.i).map_or("", |x| x.0)
     }
@@ -206,9 +263,8 @@ impl<'s> Reader<'s, '_> {
         }
     }
     fn span(&self) -> Range<usize> {
-        self.tokens
-            .get(self.i)
-            .map_or(self.expr.len..self.expr.len, |x| x.1.clone())
+        let end = self.expr.source.len();
+        self.tokens.get(self.i).map_or(end..end, |x| x.1.clone())
     }
     fn err(&self, kind: Kind) -> Error {
         Error {
@@ -224,83 +280,54 @@ impl<'s> Reader<'s, '_> {
         Ok(())
     }
     fn push(&mut self, node: Node, span: Range<usize>) -> Result<Id, Error> {
-        let depth = match &node {
-            Node::Call(_, args) | Node::Host(_, args) | Node::Format(args, _) => {
-                args.iter()
-                    .map(|&i| self.expr.terms[i].depth)
-                    .max()
-                    .unwrap_or(0)
-                    + 1
-            }
-            Node::Bind(_, i) | Node::Lambda(_, _, i) | Node::Field(i, _) => {
-                self.expr.terms[*i].depth + 1
-            }
-            _ => 0,
-        };
-        if depth > MAX_DEPTH {
-            return Err(Error {
-                kind: Kind::Limit,
-                span,
-            });
-        }
+        let id = self.expr.push(node, span)?;
         if let Some(tree) = &mut self.tree {
-            tree.add(&node, &self.source[span.clone()], self.tokens[self.i - 1].0);
+            let term = &self.expr.terms[id];
+            tree.add(
+                &term.node,
+                &self.expr.source[term.span.clone()],
+                self.tokens[self.i - 1].0,
+            );
         }
-        let id = self.expr.terms.len();
-        // Cache a literal pattern at its call site. Dead branches never compile it.
-        let pattern = match &node {
-            Node::Call(name, args)
-                if matches!(
-                    name.as_str(),
-                    "regex_match" | "regex_extract" | "regex_replace"
-                ) && matches!(
-                    self.expr.terms[args[1]].node,
-                    Node::Literal(Value::Text(_))
-                ) =>
-            {
-                Some(Box::default())
-            }
-            _ => None,
-        };
-        Arc::make_mut(&mut self.expr.terms).push(Term {
-            pattern,
-            node,
-            span,
-            depth,
-            folded: None,
-        });
         Ok(id)
     }
     fn call(
         &mut self,
         name: &'s str,
         span: Range<usize>,
-        mut args: Vec<Id>,
-        pipeline: bool,
+        pipe_input: Option<Id>,
         depth: usize,
     ) -> Result<Id, Error> {
         // Arguments may shadow the callee for subsequent expressions.
-        let method = !args.is_empty() && !pipeline;
         let scope = self.scope.len();
-        let callee = if name.starts_with('@') {
+        let value = if name.starts_with('@') {
             Some(self.reference(name, span.clone(), scope)?)
         } else {
             None
         };
-        let outer = self.pipe;
-        if pipeline {
-            self.pipe = Pipe::Implicit
-        }
-        let close = if name == "[" {
-            "]"
+        let (callee, close) = if name == "[" {
+            (Callee::List, "]")
         } else {
             self.expect("(")?;
-            ")"
+            let callee = match value {
+                Some(id) => Callee::Value(id),
+                None if name == Special::If.name() => {
+                    Callee::If((self.host_arity)(name))
+                }
+                None => Callee::Named(name),
+            };
+            (callee, ")")
         };
-        let conditional = name == "if" && (self.host_arity)("if").is_none();
+        let outer = self.pipe;
+        let mut args = Vec::new();
+        if let Some(left) = pipe_input {
+            args.push(left);
+            self.pipe = Pipe::Implicit;
+        }
+        let conditional = matches!(callee, Callee::If(None));
         // In a piped if, two written arguments are branches. With three, the
         // first is the condition even when the placeholder occurs later.
-        let written_condition = conditional && pipeline && {
+        let written_condition = conditional && pipe_input.is_some() && {
             let mut nesting = 0i32;
             let mut commas = 0;
             for &(token, _) in &self.tokens[self.i..] {
@@ -320,29 +347,22 @@ impl<'s> Reader<'s, '_> {
             depth,
             conditional.then_some(1 + usize::from(written_condition)),
         )?;
+        let pipe = pipe_input.map(|_| std::mem::replace(&mut self.pipe, outer));
         if let Some(tree) = &mut self.tree {
             // Retain the written arguments and call style before lowering.
-            tree.call = if pipeline {
-                let explicit = matches!(self.pipe, Pipe::Explicit(_));
-                self.pipe = outer;
-                ast::CallStyle::Pipe(explicit)
-            } else if method {
-                ast::CallStyle::Method
-            } else {
-                ast::CallStyle::Ordinary
+            tree.call = match pipe {
+                Some(pipe) => ast::CallStyle::Pipe(matches!(pipe, Pipe::Explicit(_))),
+                None => ast::CallStyle::Ordinary,
             };
             return self.push(Node::Host(name.into(), args), span);
         }
-        if pipeline
-            && let Pipe::Explicit(slot) = std::mem::replace(&mut self.pipe, outer)
-        {
+        if let Some(Pipe::Explicit(slot)) = pipe {
             let left = args.remove(0);
             let binding = self.push(Node::Bind(slot, left), span.clone())?;
-            let call =
-                self.finish_call(name, span.clone(), args, callee, scope, false)?;
-            return self.push(Node::Call("pipe".into(), vec![binding, call]), span);
+            let call = self.finish_call(callee, span.clone(), args, scope, false)?;
+            return self.push(Node::Call(Call::Pipe, vec![binding, call]), span);
         }
-        self.finish_call(name, span, args, callee, scope, pipeline)
+        self.finish_call(callee, span, args, scope, pipe_input.is_some())
     }
 
     fn arguments(
@@ -355,7 +375,7 @@ impl<'s> Reader<'s, '_> {
         if self.word() != close {
             loop {
                 let before = self.scope.len();
-                args.push(self.read(0, depth + 1)?);
+                args.push(self.read(Precedence::End, depth + 1)?);
                 if branches.is_some_and(|n| args.len() > n) {
                     self.scope.truncate(before);
                 }
@@ -369,32 +389,46 @@ impl<'s> Reader<'s, '_> {
         Ok(())
     }
 
-    fn finish_call(
+    fn apply(
         &mut self,
-        name: &'s str,
+        id: Id,
         span: Range<usize>,
         mut args: Vec<Id>,
-        callee: Option<Id>,
+        implicit_pipe: bool,
+    ) -> Result<Id, Error> {
+        if self.tree.is_none()
+            && let Node::Lambda(_, n, _) = self.expr.terms[id].node
+            && n != args.len()
+        {
+            return Err(Error {
+                kind: Kind::Arity,
+                span,
+            });
+        }
+        args.insert(0, id);
+        let op = if implicit_pipe {
+            Call::PipeApply
+        } else {
+            Call::Apply
+        };
+        self.push(Node::Call(op, args), span)
+    }
+
+    fn finish_call(
+        &mut self,
+        callee: Callee<'s>,
+        span: Range<usize>,
+        args: Vec<Id>,
         scope: usize,
         implicit_pipe: bool,
     ) -> Result<Id, Error> {
-        if let Some(id) = callee {
-            if self.tree.is_none()
-                && let Node::Lambda(_, n, _) = self.expr.terms[id].node
-                && n != args.len()
-            {
-                return Err(Error {
-                    kind: Kind::Arity,
-                    span,
-                });
-            }
-            args.insert(0, id);
-            let op = if implicit_pipe { "pipe_apply" } else { "apply" };
-            return self.push(Node::Call(op.into(), args), span);
-        }
-        if name != "["
-            && let Some(arity) = (self.host_arity)(name)
-        {
+        let (name, host_arity) = match callee {
+            Callee::Value(id) => return self.apply(id, span, args, implicit_pipe),
+            Callee::List => return self.push(Node::Call(Call::List, args), span),
+            Callee::If(arity) => (Special::If.name(), arity),
+            Callee::Named(name) => (name, (self.host_arity)(name)),
+        };
+        if let Some(arity) = host_arity {
             if !arity.contains(&args.len()) {
                 return Err(Error {
                     kind: Kind::Arity,
@@ -403,58 +437,55 @@ impl<'s> Reader<'s, '_> {
             }
             return self.push(Node::Host(name.into(), args), span);
         }
-        if name == "[" {
-            return self.push(Node::Call("list".into(), args), span);
-        }
-        let arity = builtin_arity(name).ok_or_else(|| Error {
+        let call = Resolved::lookup(name).ok_or_else(|| Error {
             kind: Kind::UnknownName,
             span: span.clone(),
         })?;
-        if !arity.contains(&args.len()) {
+        if !call.arity().contains(&args.len()) {
             return Err(Error {
                 kind: Kind::Arity,
                 span,
             });
         }
-        // Check known callbacks before short-circuiting or null propagation.
-        let callback = match name {
-            "reduce" => Some((args[2], 2)),
-            "map" | "filter" | "sort_by" | "partition" | "take_while"
-            | "filter_index" | "flat_map" => Some((args[1], 1)),
-            _ => None,
+        let node = match call {
+            Resolved::Ordinary(op) => Node::Call(Call::Builtin(op), args),
+            Resolved::Special(Special::If) => Node::Call(Call::If, args),
+            Resolved::Special(Special::Fmt) => self.format_call(args, &span, scope)?,
+            Resolved::Array(operation) => {
+                let signature = operation.signature();
+                // Check known callbacks before short-circuiting or null propagation.
+                if let Node::Lambda(_, actual, _) =
+                    self.expr.terms[args[signature.callback_index]].node
+                    && actual != signature.callback_arity
+                {
+                    return Err(Error {
+                        kind: Kind::Arity,
+                        span,
+                    });
+                }
+                Node::ArrayCall(operation, args)
+            }
         };
-        if let Some((id, expected)) = callback
-            && let Node::Lambda(_, actual, _) = self.expr.terms[id].node
-            && actual != expected
-        {
-            return Err(Error {
-                kind: Kind::Arity,
-                span,
-            });
-        }
-        if name == "fmt"
-            && let Node::Literal(Value::Text(template)) = &self.expr.terms[args[0]].node
+        self.push(node, span)
+    }
+
+    fn format_call(
+        &mut self,
+        mut args: Vec<Id>,
+        span: &Range<usize>,
+        scope: usize,
+    ) -> Result<Node, Error> {
+        let explicit = args.len();
+        if let Node::Literal(Value::Text(template)) = &self.expr.terms[args[0]].node
             && template.contains('@')
         {
             let literal = self.expr.terms[args[0]].span.clone();
             let template = template.clone();
-            let mut rest = template.as_str();
-            let explicit = args.len();
             // Escapes can change byte offsets but never insert or remove an @.
-            let mut markers = self.source[literal.clone()].match_indices('@');
+            let mut markers = self.expr.source[literal.clone()].match_indices('@');
             let mut scanned = 0;
-            while let Some((_, tail)) = rest.split_once('%') {
-                rest = tail;
-                let Ok(field) = value::placeholder(&mut rest) else {
-                    break;
-                };
-                let Some(field) = field else {
-                    continue;
-                };
-                let key = field.split(':').next().unwrap();
-                let Some(name) = key.strip_prefix('@') else {
-                    continue;
-                };
+            for (pos, key) in format::captures(&template) {
+                let name = &key[1..];
                 let numeric =
                     !name.is_empty() && name.bytes().all(|c| c.is_ascii_digit());
                 if !numeric
@@ -463,21 +494,17 @@ impl<'s> Reader<'s, '_> {
                 {
                     return Err(Error {
                         kind: Kind::Syntax,
-                        span,
+                        span: span.clone(),
                     });
                 }
-                let pos = template.len() - rest.len() - field.len() - 1;
                 let skipped = template[scanned..pos].matches('@').count();
                 let start = literal.start + markers.nth(skipped).unwrap().0;
                 scanned = pos + 1;
                 let at = start..start + key.len();
-                args.push(self.reference(&self.source[at.clone()], at, scope)?);
-            }
-            if args.len() > explicit {
-                return self.push(Node::Format(args, explicit), span);
+                args.push(self.reference(&self.expr.source[at.clone()], at, scope)?);
             }
         }
-        self.push(Node::Call(name.into(), args), span)
+        Ok(Node::Format { args, explicit })
     }
 
     fn reference(
@@ -543,7 +570,7 @@ impl<'s> Reader<'s, '_> {
         if let Some(tree) = &mut self.tree {
             tree.parameters.extend(slot..self.expr.locals);
         }
-        let body = self.read(0, depth + 1)?;
+        let body = self.read(Precedence::End, depth + 1)?;
         if let Some(tree) = &mut self.tree {
             tree.params = self.scope[before..end]
                 .iter()
@@ -554,7 +581,7 @@ impl<'s> Reader<'s, '_> {
         self.push(Node::Lambda(slot, arity, body), span)
     }
 
-    fn read(&mut self, min: u8, depth: usize) -> Result<Id, Error> {
+    fn read(&mut self, min: Precedence, depth: usize) -> Result<Id, Error> {
         if depth > MAX_DEPTH {
             return Err(self.err(Kind::Limit));
         }
@@ -604,28 +631,30 @@ impl<'s> Reader<'s, '_> {
                     n += 1;
                     self.i += 1
                 }
-                let inner = self.read(0, depth + 1)?;
+                let inner = self.read(Precedence::End, depth + 1)?;
                 for _ in 0..n {
                     self.expect(")")?
                 }
                 inner
             }
-            "[" => self.call(word, span, vec![], false, depth)?,
+            "[" => self.call(word, span, None, depth)?,
             // Only a direct operand of unary minus can spell i64::MIN.
             // Power and postfix operations need the positive operand first.
             "-" if self.word().trim_start_matches('0') == "9223372036854775808"
                 && !self
                     .tokens
                     .get(self.i + 1)
-                    .is_some_and(|next| matches!(next.0, "**" | "." | ":" | "(")) =>
+                    .and_then(|next| Operator::from_symbol(next.0))
+                    .is_some_and(|op| op.precedence() >= UnaryOp::Neg.operand_min()) =>
             {
                 let end = self.span().end;
                 self.i += 1;
                 self.push(Node::Literal(Value::Int(i64::MIN)), span.start..end)?
             }
             "-" | "+" | "not" => {
-                let x = self.read(if word == "not" { 4 } else { 8 }, depth + 1)?;
-                self.push(Node::Call(word.into(), vec![x]), span)?
+                let op = UnaryOp::from_symbol(word);
+                let x = self.read(op.operand_min(), depth + 1)?;
+                self.push(Node::Call(Call::Unary(op), vec![x]), span)?
             }
             "Inf" => self.push(Node::Literal(Value::Float(f64::INFINITY)), span)?,
             "NaN" => self.push(Node::Literal(Value::Float(f64::NAN)), span)?,
@@ -656,7 +685,7 @@ impl<'s> Reader<'s, '_> {
                         None => s.push('\\'),
                     }
                 }
-                self.push(Node::Literal(Value::Text(s)), span)?
+                self.push(Node::Literal(Value::Text(s.into())), span)?
             }
             "_" if !matches!(self.pipe, Pipe::Outside) => {
                 let slot = if let Pipe::Explicit(slot) = self.pipe {
@@ -685,13 +714,13 @@ impl<'s> Reader<'s, '_> {
                 self.push(Node::Literal(v), span)?
             }
             _ if word.starts_with('@') && self.word() == "(" => {
-                self.call(word, span, vec![], false, depth)?
+                self.call(word, span, None, depth)?
             }
             _ if word.starts_with('@') => {
                 self.reference(word, span, self.scope.len())?
             }
             _ if ident(word) => match self.word() {
-                "(" => self.call(word, span, vec![], false, depth)?,
+                "(" => self.call(word, span, None, depth)?,
                 "=>" => {
                     self.i += 1;
                     let before = self.scope.len();
@@ -713,122 +742,85 @@ impl<'s> Reader<'s, '_> {
                 });
             }
         };
-        let mut pipeline = false;
+        let mut previous = Precedence::End;
         let mut bound = false;
-        let mut compared = false;
-        loop {
-            let op = self.word();
-            let prec = match op {
-                "|" | "as" => 1,
-                "or" => 2,
-                "and" => 3,
-                "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "==" | "!=" | "<" | ">"
-                | "<=" | ">=" => 4,
-                "+" | "-" => 6,
-                "*" | "/" | "%" => 7,
-                "**" => 9,
-                "." | ":" | "(" => 10,
-                _ => break,
-            };
-            if prec < min {
+        while let Some(op) = Operator::from_symbol(self.word()) {
+            let level = op.precedence();
+            if level < min {
                 break;
             }
-            if (pipeline && prec > 1) || (prec == 4 && compared) || (op == "as" && bound)
+            if previous.requires_group_before(level)
+                || (bound && matches!(op, Operator::Bind))
             {
                 return Err(self.err(Kind::Syntax));
             }
-            pipeline = prec == 1;
-            compared = prec == 4;
+            previous = level;
             let at = self.span();
             self.i += 1;
-            if op == "(" {
-                let mut args = vec![];
-                self.arguments(&mut args, ")", depth, None)?;
-                left =
-                    self.finish_call("", at, args, Some(left), self.scope.len(), false)?;
-            } else if op == "as" {
-                bound = true;
-                let name = self
-                    .word()
-                    .strip_prefix('@')
-                    .filter(|s| s.starts_with(|c: char| c.is_alphabetic() || c == '_'))
-                    .ok_or_else(|| self.err(Kind::Syntax))?;
-                let target = self.span();
-                self.i += 1;
-                let binding = if self.tree.is_none()
-                    && !name.starts_with("__")
-                    && matches!(self.expr.terms[left].node, Node::Lambda(..))
-                {
-                    Binding::Lambda(left)
-                } else {
-                    let slot = self.expr.locals;
-                    self.expr.locals += 1;
-                    left = self.push(Node::Bind(slot, left), at)?;
-                    Binding::Slot(slot)
-                };
-                if name.starts_with("__") {
-                    self.expr.persistent.push((left, name, target));
+            left = match op {
+                Operator::Binary(binary) => {
+                    let before = self.scope.len();
+                    let (_, right_min) = binary.binding_power();
+                    let rhs = self.read(right_min, depth + 1)?;
+                    if matches!(binary, BinaryOp::And | BinaryOp::Or) {
+                        self.scope.truncate(before);
+                    }
+                    self.push(Node::Call(Call::Binary(binary), vec![left, rhs]), at)?
                 }
-                self.scope.push((name, binding));
-            } else if op == ":" {
-                let key = self.field_name()?;
-                left = self.push(Node::Field(left, key.into()), self.span())?;
-                self.i += 1;
-            } else if matches!(op, "|" | ".") {
-                let name = self.word();
-                let loc = self.span();
-                if !(ident(name) || op == "|" && name.starts_with('@')) {
-                    return Err(self.err(Kind::Syntax));
+                Operator::Apply => {
+                    let mut args = vec![];
+                    self.arguments(&mut args, ")", depth, None)?;
+                    self.apply(left, at, args, false)?
                 }
-                self.i += 1;
-                left = self.call(name, loc, vec![left], op == "|", depth)?;
-            } else {
-                let before = self.scope.len();
-                let rhs =
-                    self.read(if op == "**" { prec } else { prec + 1 }, depth + 1)?;
-                if matches!(op, "and" | "or") {
-                    self.scope.truncate(before);
+                Operator::Field => {
+                    let key = self.field_name()?;
+                    let id = self.push(Node::Field(left, key.into()), self.span())?;
+                    self.i += 1;
+                    id
                 }
-                left = self.push(Node::Call(op.into(), vec![left, rhs]), at)?;
-            }
+                Operator::Pipe => {
+                    let name = self.word();
+                    let loc = self.span();
+                    if !(ident(name) || name.starts_with('@')) {
+                        return Err(self.err(Kind::Syntax));
+                    }
+                    self.i += 1;
+                    self.call(name, loc, Some(left), depth)?
+                }
+                Operator::Bind => {
+                    bound = true;
+                    self.bind(left, at)?
+                }
+            };
         }
         Ok(left)
     }
-}
 
-/// Accepted argument counts for a built-in, before host overrides.
-pub fn builtin_arity(name: &str) -> Option<std::ops::RangeInclusive<usize>> {
-    Some(match name {
-        "md5" | "sha256" | "base64" | "unbase64" => 1..=1,
-        "regex_match" | "strptime" | "strftime" => 2..=2,
-        "regex_extract" => 2..=3,
-        "regex_replace" => 3..=3,
-        "range" => 1..=3,
-        "assoc" | "lookup" => 2..=2,
-        "split" | "join" | "contains" | "starts_with" | "ends_with" => 2..=2,
-        "truncate" | "substr" => 2..=3,
-        "replace" => 3..=3,
-        "type" | "is_inf" | "is_nan" | "is_finite" | "is_null" | "is_int"
-        | "is_float" | "is_numeric" | "is_bool" | "is_string" | "is_list" => 1..=1,
-        "str" | "unique" | "char_len" | "wordcount" => 1..=1,
-        "trim" | "lower" | "upper" | "reverse" => 1..=1,
-        "fmt" | "concat" => 1..=usize::MAX,
-        "zip" => 2..=usize::MAX,
-        "replace_nth" => 3..=3,
-        "is_empty" | "flatten" => 1..=1,
-        "partition" | "take_while" | "filter_index" | "flat_map" | "nth" | "take"
-        | "drop" | "grouped" => 2..=2,
-        "if" | "reduce" => 3..=3,
-        "slice" => 2..=3,
-        "sum" | "mean" => 1..=1,
-        "min" | "max" => 1..=usize::MAX,
-        "int" | "float" | "ceil" | "floor" | "round" | "sin" | "cos" | "tan" | "ln"
-        | "log10" | "exp" => 1..=1,
-        "sort_by" | "map" | "filter" | "item" | "pow" | "default" => 2..=2,
-        "abs" | "sqrt" | "count" | "len" | "sort" | "first" | "last" | "sin_deg"
-        | "sin_rad" => 1..=1,
-        _ => return None,
-    })
+    fn bind(&mut self, mut left: Id, at: Range<usize>) -> Result<Id, Error> {
+        let name = self
+            .word()
+            .strip_prefix('@')
+            .filter(|s| s.starts_with(|c: char| c.is_alphabetic() || c == '_'))
+            .ok_or_else(|| self.err(Kind::Syntax))?;
+        let target = self.span();
+        self.i += 1;
+        let binding = if self.tree.is_none()
+            && !name.starts_with("__")
+            && matches!(self.expr.terms[left].node, Node::Lambda(..))
+        {
+            Binding::Lambda(left)
+        } else {
+            let slot = self.expr.locals;
+            self.expr.locals += 1;
+            left = self.push(Node::Bind(slot, left), at)?;
+            Binding::Slot(slot)
+        };
+        if name.starts_with("__") {
+            self.expr.persistent.push((left, name, target));
+        }
+        self.scope.push((name, binding));
+        Ok(left)
+    }
 }
 
 /// Caller-owned cache of successful parses, independent of row bindings.

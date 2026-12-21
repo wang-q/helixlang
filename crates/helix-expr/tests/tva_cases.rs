@@ -1,9 +1,10 @@
 #[path = "fixtures/tva_cases.rs"]
 mod cases;
-mod support;
-use helix_expr::{Value::Float, parse};
+#[path = "support/values.rs"]
+mod values;
+use helixexpr::{Value::Float, parse};
 
-use helix_expr::{Kind, Value};
+use helixexpr::{Kind, Value};
 use std::sync::LazyLock;
 use test_case::test_case;
 #[path = "support/entries.rs"]
@@ -18,17 +19,18 @@ fn check(index: usize) {
     let source = source.as_str();
     let actual = parse(source).and_then(|p| p.bind(&[])).and_then(|p| {
         let result = p.eval(&[]);
-        support::same(&result, &p.optimized().eval(&[]), source);
-        result
+        values::same(&result, &p.optimized().eval(&[]), source);
+        result.map(|value| value.expect(source))
     });
     if let Err(e) = &actual {
-        let span = match (e.kind, source.split_once('(')) {
+        let span = match (source, source.split_once('(')) {
+            ("1++2", _) => 1..3,
             (_, Some((function, _))) => 0..function.len(),
             _ => {
                 let op = source
                     .split_whitespace()
                     .find(|s| matches!(*s, "/" | "%" | "<" | ">"))
-                    .unwrap();
+                    .unwrap_or_else(|| panic!("{source}: unexpected error {e:?}"));
                 let start = source.find(op).unwrap();
                 start..start + op.len()
             }
@@ -49,7 +51,7 @@ fn check(index: usize) {
 fn entry_list_matches_fixtures() {
     entries::verify(
         "tva_cases",
-        CASES.iter().map(|case| &case.0),
+        CASES.iter().map(|(source, _)| (source, source)),
         include_str!("fixtures/tva_cases_entries.rs"),
     );
     assert_eq!(CASES.len(), 896);

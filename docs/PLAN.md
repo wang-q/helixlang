@@ -4,7 +4,7 @@
 
 ## 公共表达式库
 
-按[超集设计](DESIGN.md#hxs-与-helixexpr-的关系)和 [helix-expr 实施清单](design/22-expressions.md#实施清单)推进。按两端的切换判据核对真实图稿和表格脚本。
+按[超集设计](DESIGN.md#hxs-与-helixexpr-的关系)和 [HelixExpr 实施清单](design/22-expressions.md#实施清单)推进。图稿联测已恢复，生产入口仍用 HXS 自己的求值器。下一步按[切换判据](design/22-expressions.md#何时可以切换)核对嵌入语法和旧图稿。
 
 ## 终端字符绘图原型
 

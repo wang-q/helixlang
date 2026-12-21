@@ -1,0 +1,314 @@
+//! Signatures and evaluation of array functions that take callbacks.
+use crate::{
+    Error, Function, Host, Kind, SharedList, SharedText, Value,
+    Value::*,
+    diagnostic::EvalState,
+    eval::run,
+    program::{Code, Id, Node, Term},
+    value,
+};
+use std::{ops::RangeInclusive, sync::Arc};
+
+#[derive(Clone, Copy)]
+pub(super) struct Signature {
+    pub callback_index: usize,
+    pub callback_arity: usize,
+    pub seed_index: Option<usize>,
+}
+
+impl Signature {
+    pub fn arity(self) -> RangeInclusive<usize> {
+        let count = self.callback_index + 1;
+        count..=count
+    }
+}
+
+const UNARY: Signature = Signature {
+    callback_index: 1,
+    callback_arity: 1,
+    seed_index: None,
+};
+const ACCUMULATE: Signature = Signature {
+    callback_index: 2,
+    callback_arity: 2,
+    seed_index: Some(1),
+};
+
+macro_rules! array_functions {
+    ($($op:ident => $name:literal, $signature:ident;)+) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub(super) enum Operation {
+            $($op,)+
+        }
+
+        impl Operation {
+            pub fn lookup(name: &str) -> Option<Self> {
+                match name {
+                    $($name => Some(Self::$op),)+
+                    _ => None,
+                }
+            }
+
+            fn name(self) -> &'static str {
+                match self {
+                    $(Self::$op => $name,)+
+                }
+            }
+
+            pub fn signature(self) -> Signature {
+                match self {
+                    $(Self::$op => $signature,)+
+                }
+            }
+
+            #[cfg(test)]
+            pub const NAMES: &[&str] = &[$($name,)+];
+        }
+    };
+}
+
+array_functions! {
+    All => "all", UNARY;
+    Any => "any", UNARY;
+    Filter => "filter", UNARY;
+    FilterIndex => "filter_index", UNARY;
+    FlatMap => "flat_map", UNARY;
+    GroupBy => "group_by", UNARY;
+    Map => "map", UNARY;
+    Partition => "partition", UNARY;
+    Reduce => "reduce", ACCUMULATE;
+    Scan => "scan", ACCUMULATE;
+    SortBy => "sort_by", UNARY;
+    TakeWhile => "take_while", UNARY;
+}
+
+impl Operation {
+    pub fn can_fold(self) -> bool {
+        !matches!(self, Self::Filter | Self::Map | Self::SortBy)
+    }
+}
+
+enum Callable<T> {
+    Local { slot: usize, body: Id },
+    Stored(T),
+}
+
+pub(super) struct Call<'a> {
+    pub terms: &'a Arc<Code>,
+    pub site: &'a Term,
+    pub operation: Operation,
+    pub depth: usize,
+}
+
+impl Call<'_> {
+    pub fn eval(
+        self,
+        args: &[Id],
+        slots: &mut [Value],
+        budget: &mut EvalState,
+        host: &mut Host<'_>,
+    ) -> Result<Value, Error> {
+        let signature = self.operation.signature();
+        let mut arg =
+            |i: usize| run(self.terms, args[i], slots, budget, host, self.depth + 1);
+        let input = arg(0)?;
+        let acc = signature.seed_index.map_or(Ok(Null), &mut arg)?;
+        // Only arrays need a callable value. A direct lambda has
+        // no work here, but other arguments can bind, print or fail.
+        let callback = args[signature.callback_index];
+        let candidate = match self.terms[callback].node {
+            Node::Lambda(slot, _, body) => Callable::Local { slot, body },
+            _ => Callable::Stored(arg(signature.callback_index)?),
+        };
+        let List(items) = input else {
+            return match input {
+                Null if self.operation == Operation::Reduce => Ok(acc),
+                Null => Ok(Null),
+                _ => Err(self.site.error(Kind::Type)),
+            };
+        };
+        let function = match candidate {
+            Callable::Local { slot, body } => Callable::Local { slot, body },
+            Callable::Stored(value) => Callable::Stored(
+                Function::from_argument(value, signature.callback_arity, budget)
+                    .map_err(|kind| self.site.error(kind))?,
+            ),
+        };
+        self.apply(function, items, acc, slots, budget, host)
+    }
+
+    fn apply(
+        self,
+        function: Callable<Function>,
+        items: SharedList,
+        mut acc: Value,
+        slots: &mut [Value],
+        budget: &mut EvalState,
+        host: &mut Host<'_>,
+    ) -> Result<Value, Error> {
+        let Self {
+            terms,
+            site: t,
+            operation,
+            depth,
+        } = self;
+        use Operation::*;
+        let name = operation.name();
+        // The operation owns failures outside the callback body, even
+        // when the callback itself came from another source.
+        let item_error = |state: &mut EvalState, index, kind| {
+            state.frame(terms, t, terms, Some((name, index)));
+            t.error(kind)
+        };
+        let mut out = Vec::new();
+        if matches!(operation, Reduce | Scan) {
+            for (index, item) in items.iter().enumerate() {
+                budget.spend(1).map_err(|k| item_error(budget, index, k))?;
+                let step = Some((name, index));
+                acc = match function {
+                    Callable::Stored(ref f) => f
+                        .invoke(vec![acc, item.clone()], budget, host, depth)
+                        .inspect_err(|_| budget.frame(terms, t, f.code(), step))?,
+                    Callable::Local { slot, body } => {
+                        slots[slot] = acc;
+                        slots[slot + 1] = item.clone();
+                        run(terms, body, slots, budget, host, depth + 1)
+                            .inspect_err(|_| budget.frame(terms, t, terms, step))?
+                    }
+                };
+                if operation == Scan {
+                    budget.spend(1).map_err(|k| item_error(budget, index, k))?;
+                    out.push(acc.clone());
+                }
+            }
+            return Ok(if operation == Scan {
+                List(out.into())
+            } else {
+                acc
+            });
+        }
+        let short_circuit = matches!(operation, Any | All);
+        let mut keyed: Vec<(Value, Value)> = Vec::new();
+        let mut rejected = Vec::new();
+        let mut groups = Groups::default();
+        // Borrow the input so short-circuiting never copies the unused tail.
+        for (index, v) in items.iter().enumerate() {
+            let step = Some((name, index));
+            let charge = |state: &mut EvalState, n| {
+                state.spend(n).map_err(|k| item_error(state, index, k))
+            };
+            charge(budget, 1)?;
+            let result = match function {
+                Callable::Stored(ref f) => f
+                    .invoke(vec![v.clone()], budget, host, depth)
+                    .inspect_err(|_| budget.frame(terms, t, f.code(), step))?,
+                Callable::Local { slot, body } => {
+                    slots[slot] = v.clone();
+                    run(terms, body, slots, budget, host, depth + 1)
+                        .inspect_err(|_| budget.frame(terms, t, terms, step))?
+                }
+            };
+            let item = match operation {
+                SortBy => {
+                    budget
+                        .charge(&result)
+                        .and_then(|_| result.check_key())
+                        .map_err(|k| item_error(budget, index, k))?;
+                    charge(budget, 1)?;
+                    keyed.push((result, v.clone()));
+                    continue;
+                }
+                Map => result,
+                Any | All => {
+                    let matched = value::truthy(&result);
+                    if matched == (operation == Any) {
+                        return Ok(Bool(matched));
+                    }
+                    continue;
+                }
+                GroupBy => {
+                    groups
+                        .push(result, v.clone(), budget)
+                        .map_err(|k| item_error(budget, index, k))?;
+                    continue;
+                }
+                FlatMap => match result {
+                    List(items) => {
+                        charge(budget, items.len())?;
+                        out.extend_from_slice(&items);
+                        continue;
+                    }
+                    other => other,
+                },
+                // tva partition accepts only literal true in the first group.
+                Partition if result != Bool(true) => {
+                    charge(budget, 1)?;
+                    rejected.push(v.clone());
+                    continue;
+                }
+                Partition => v.clone(),
+                FilterIndex if value::truthy(&result) => Int(index as i64),
+                Filter | TakeWhile if value::truthy(&result) => v.clone(),
+                TakeWhile => break,
+                FilterIndex | Filter => continue,
+                Reduce | Scan => unreachable!(),
+            };
+            charge(budget, 1)?;
+            out.push(item);
+        }
+        if short_circuit {
+            return Ok(Bool(operation == All));
+        }
+        if operation == GroupBy {
+            return Ok(groups.finish());
+        }
+        if operation == Partition {
+            budget.spend(2).map_err(|k| t.error(k))?;
+            return Ok(List(vec![List(out.into()), List(rejected.into())].into()));
+        }
+        if operation == SortBy {
+            // Each key was validated once before sorting.
+            keyed.sort_by(|a, b| a.0.key_order(&b.0));
+            out.extend(keyed.into_iter().map(|(_, v)| v));
+        }
+        Ok(List(out.into()))
+    }
+}
+
+/// Keep one copy of each key and restore first-seen order when emitting pairs.
+#[derive(Default)]
+struct Groups(std::collections::BTreeMap<SharedText, (usize, Vec<Value>)>);
+
+impl Groups {
+    fn push(
+        &mut self,
+        key: Value,
+        item: Value,
+        budget: &mut EvalState,
+    ) -> Result<(), Kind> {
+        let Text(key) = key else {
+            return Err(Kind::Type);
+        };
+        // Charge the text inspected on each lookup. A new key also creates
+        // a text value, a key/value pair and a list of original records.
+        budget.spend(key.len() + 1)?;
+        let next = self.0.len();
+        let (_, items) = match self.0.entry(key) {
+            std::collections::btree_map::Entry::Occupied(entry) => entry.into_mut(),
+            std::collections::btree_map::Entry::Vacant(entry) => {
+                budget.spend(3)?;
+                entry.insert((next, Vec::new()))
+            }
+        };
+        items.push(item);
+        Ok(())
+    }
+
+    fn finish(self) -> Value {
+        let mut out = vec![Null; self.0.len()];
+        for (key, (index, items)) in self.0 {
+            out[index] = List(vec![Text(key), List(items.into())].into());
+        }
+        List(out.into())
+    }
+}

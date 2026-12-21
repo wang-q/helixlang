@@ -1,0 +1,19 @@
+#[path = "../support/discovery.rs"]
+mod discovery;
+#[path = "../support/errors.rs"]
+mod errors;
+#[path = "../support/mod.rs"]
+mod support;
+
+mod bindings;
+mod branches;
+mod comparisons;
+mod diagnostics;
+mod integer_math;
+mod limits;
+mod nonfinite;
+mod numeric;
+mod operators;
+mod optimization;
+mod properties;
+mod work;

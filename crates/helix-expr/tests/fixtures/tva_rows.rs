@@ -1,7 +1,7 @@
 // Public equivalents of parser, runtime, registry and metadata cases in tva 5cd509f.
 // Each row starts with the raw line followed by the inferred field values.
 #![allow(clippy::approx_constant)]
-use helix_expr::{
+use helixexpr::{
     Kind::{self, *},
     Value::{self, *},
 };
@@ -45,17 +45,17 @@ pub fn run(mut group: impl FnMut(&[&str], &[Value], &[(&str, Expected)])) {
                 "concat(\"hello\",\" world\")",
                 Ok(Text("hello world".into())),
             ),
-            ("[1, 2, 3]", Ok(List(vec![Int(1), Int(2), Int(3)]))),
+            ("[1, 2, 3]", Ok(List([Int(1), Int(2), Int(3)].into()))),
             ("len([1, 2, 3])", Ok(Int(3))),
             ("first([1, 2, 3])", Ok(Int(1))),
             ("last([1, 2, 3])", Ok(Int(3))),
             (
                 "map([1, 2, 3], x => @x * 2)",
-                Ok(List(vec![Int(2), Int(4), Int(6)])),
+                Ok(List([Int(2), Int(4), Int(6)].into())),
             ),
             (
                 "filter([1, 2, 3, 4], x => @x > 2)",
-                Ok(List(vec![Int(3), Int(4)])),
+                Ok(List([Int(3), Int(4)].into())),
             ),
             ("10 as @x; @x * 2", Ok(Int(20))),
             ("5 as @a; 3 as @b; @a + @b", Ok(Int(8))),
@@ -76,11 +76,9 @@ pub fn run(mut group: impl FnMut(&[&str], &[Value], &[(&str, Expected)])) {
             ("[1, 2, 3] | join(_, \",\")", Ok(Text("1,2,3".into()))),
             (
                 "\"a,b,c\" | split(_, \",\") | reverse()",
-                Ok(List(vec![
-                    Text("c".into()),
-                    Text("b".into()),
-                    Text("a".into()),
-                ])),
+                Ok(List(
+                    [Text("c".into()), Text("b".into()), Text("a".into())].into(),
+                )),
             ),
             (
                 "reduce([1, 2, 3, 4, 5], 0, (acc, x) => @acc + @x)",
@@ -88,40 +86,43 @@ pub fn run(mut group: impl FnMut(&[&str], &[Value], &[(&str, Expected)])) {
             ),
             (
                 "sort_by([\"cherry\", \"apple\", \"pear\"], s => len(@s))",
-                Ok(List(vec![
-                    Text("pear".into()),
-                    Text("apple".into()),
-                    Text("cherry".into()),
-                ])),
+                Ok(List(
+                    [
+                        Text("pear".into()),
+                        Text("apple".into()),
+                        Text("cherry".into()),
+                    ]
+                    .into(),
+                )),
             ),
             (
                 "take_while([1, 2, 3, 4, 5], x => @x < 4)",
-                Ok(List(vec![Int(1), Int(2), Int(3)])),
+                Ok(List([Int(1), Int(2), Int(3)].into())),
             ),
             (
                 "range(5)",
-                Ok(List(vec![Int(0), Int(1), Int(2), Int(3), Int(4)])),
+                Ok(List([Int(0), Int(1), Int(2), Int(3), Int(4)].into())),
             ),
-            ("range(2, 5)", Ok(List(vec![Int(2), Int(3), Int(4)]))),
+            ("range(2, 5)", Ok(List([Int(2), Int(3), Int(4)].into()))),
             (
                 "range(0, 10, 3)",
-                Ok(List(vec![Int(0), Int(3), Int(6), Int(9)])),
+                Ok(List([Int(0), Int(3), Int(6), Int(9)].into())),
             ),
             (
                 "unique([1, 2, 2, 3, 3, 3])",
-                Ok(List(vec![Int(1), Int(2), Int(3)])),
+                Ok(List([Int(1), Int(2), Int(3)].into())),
             ),
             (
                 "sort([3, 1, 4, 1, 5])",
-                Ok(List(vec![Int(1), Int(1), Int(3), Int(4), Int(5)])),
+                Ok(List([Int(1), Int(1), Int(3), Int(4), Int(5)].into())),
             ),
             (
                 "replace_nth([1, 2, 3], 1, 99)",
-                Ok(List(vec![Int(1), Int(99), Int(3)])),
+                Ok(List([Int(1), Int(99), Int(3)].into())),
             ),
             (
                 "slice([1, 2, 3, 4, 5], 1, 4)",
-                Ok(List(vec![Int(2), Int(3), Int(4)])),
+                Ok(List([Int(2), Int(3), Int(4)].into())),
             ),
             ("contains(\"hello world\", \"world\")", Ok(Bool(true))),
             ("starts_with(\"hello world\", \"hello\")", Ok(Bool(true))),
@@ -177,7 +178,7 @@ pub fn run(mut group: impl FnMut(&[&str], &[Value], &[(&str, Expected)])) {
             ("[1,2,3] | len()", Ok(Int(3))),
             (
                 "[1,2,3] | map(_, x => @x * 2)",
-                Ok(List(vec![Int(2), Int(4), Int(6)])),
+                Ok(List([Int(2), Int(4), Int(6)].into())),
             ),
             ("'hello'", Ok(Text("hello".into()))),
             ("'hello world'", Ok(Text("hello world".into()))),
@@ -200,13 +201,13 @@ pub fn run(mut group: impl FnMut(&[&str], &[Value], &[(&str, Expected)])) {
             ("q(\\(\\))", Ok(Text("()".into()))),
             ("q(\\\\\\\\)", Ok(Text("\\\\".into()))),
             ("\"\"", Ok(Text("".into()))),
-            ("[]", Ok(List(vec![]))),
+            ("[]", Ok(List([].into()))),
             (
                 "[[1, 2], [3, 4]]",
-                Ok(List(vec![
-                    List(vec![Int(1), Int(2)]),
-                    List(vec![Int(3), Int(4)]),
-                ])),
+                Ok(List(
+                    [List([Int(1), Int(2)].into()), List([Int(3), Int(4)].into())]
+                        .into(),
+                )),
             ),
             ("123", Ok(Int(123))),
             ("-0.5", Ok(Float(-0.5))),
@@ -217,21 +218,21 @@ pub fn run(mut group: impl FnMut(&[&str], &[Value], &[(&str, Expected)])) {
             ("-3.14", Ok(Float(-3.14))),
             ("!true", Err((Syntax, 0..1))),
             ("", Err((Syntax, 0..0))),
-            ("\"hello\".upper()", Ok(Text("HELLO".into()))),
-            ("\"hello\".replace(\"l\", \"x\")", Ok(Text("hexxo".into()))),
-            ("\"hello\".upper().len()", Ok(Int(5))),
+            ("\"hello\".upper()", Err((Syntax, 7..8))),
+            ("\"hello\".replace(\"l\", \"x\")", Err((Syntax, 7..8))),
+            ("\"hello\".upper().len()", Err((Syntax, 7..8))),
             ("abs(min(1, 2))", Ok(Int(1))),
             ("abs(1 + 2)", Ok(Int(3))),
-            ("\"hello\".upper().trim().len()", Ok(Int(5))),
-            ("[1, 2, 3].len()", Ok(Int(3))),
-            ("(1 + 2).to_string()", Err((UnknownName, 8..17))),
+            ("\"hello\".upper().trim().len()", Err((Syntax, 7..8))),
+            ("[1, 2, 3].len()", Err((Syntax, 9..10))),
+            ("(1 + 2).to_string()", Err((Syntax, 7..8))),
             ("@-1", Err((Syntax, 1..2))),
-            ("--5", Ok(Int(5))),
+            ("--5", Err((Syntax, 0..2))), // tva: Ok(Int(5))
             ("not not true", Ok(Bool(true))),
             ("not -5", Ok(Bool(false))),
             (
                 "map([1,2,3], x => @x * 2)",
-                Ok(List(vec![Int(2), Int(4), Int(6)])),
+                Ok(List([Int(2), Int(4), Int(6)].into())),
             ),
             ("\"hello\\tworld\"", Ok(Text("hello\tworld".into()))),
             ("\"hello\" | upper()", Ok(Text("HELLO".into()))),
@@ -245,7 +246,9 @@ pub fn run(mut group: impl FnMut(&[&str], &[Value], &[(&str, Expected)])) {
             ("((1 + 2) * 3)", Ok(Int(9))),
             (
                 "[1, \"hello\", true, null]",
-                Ok(List(vec![Int(1), Text("hello".into()), Bool(true), Null])),
+                Ok(List(
+                    [Int(1), Text("hello".into()), Bool(true), Null].into(),
+                )),
             ),
             ("upper(trim(\" hello \"))", Ok(Text("HELLO".into()))),
             ("1 + 2 // this is a comment", Ok(Int(3))),
@@ -399,16 +402,16 @@ pub fn run(mut group: impl FnMut(&[&str], &[Value], &[(&str, Expected)])) {
             ("'1' eq '1'", Ok(Bool(true))),
             (
                 "sort([[1,3],[1,2]])",
-                Ok(List(vec![
-                    List(vec![Int(1), Int(2)]),
-                    List(vec![Int(1), Int(3)]),
-                ])),
+                Ok(List(
+                    [List([Int(1), Int(2)].into()), List([Int(1), Int(3)].into())]
+                        .into(),
+                )),
             ),
             (
                 "sort([[],[1]])",
-                Ok(List(vec![List(vec![]), List(vec![Int(1)])])),
+                Ok(List([List([].into()), List([Int(1)].into())].into())),
             ),
-            ("sort([null,1])", Ok(List(vec![Null, Int(1)]))),
+            ("sort([null,1])", Ok(List([Null, Int(1)].into()))),
             ("fmt('%()',null)", Ok(Text("".into()))),
             ("fmt('%()',[1,2,3])", Err((Type, 0..3))),
             ("fmt('%()',true)", Ok(Text("true".into()))),
@@ -422,12 +425,9 @@ pub fn run(mut group: impl FnMut(&[&str], &[Value], &[(&str, Expected)])) {
             ("1 | first([_ | first([_+2])])", Ok(Int(3))),
             ("3 | first([-_])", Ok(Int(-3))),
             ("2 | first([_ * _])", Ok(Int(4))),
-            ("'abc' | first([_.upper()])", Ok(Text("ABC".into()))),
-            (
-                "'abc' | first([_.replace('b',_)])",
-                Ok(Text("aabcc".into())),
-            ),
-            ("2 | first([[_+1,_+2]])", Ok(List(vec![Int(3), Int(4)]))),
+            ("'abc' | first([_.upper()])", Err((Syntax, 16..17))),
+            ("'abc' | first([_.replace('b',_)])", Err((Syntax, 16..17))),
+            ("2 | first([[_+1,_+2]])", Ok(List([Int(3), Int(4)].into()))),
             ("'abc' | first([concat(_,_)])", Ok(Text("abcabc".into()))),
             ("'abc' | first([_ eq 'abc'])", Ok(Bool(true))),
             ("_", Err((Syntax, 0..1))),
@@ -439,10 +439,10 @@ pub fn run(mut group: impl FnMut(&[&str], &[Value], &[(&str, Expected)])) {
             ("1 | fmt('%()',_)", Ok(Text("1".into()))),
             ("2 | first([fmt('%()',_)])", Ok(Text("2".into()))),
             ("2 | first([_+1]) | first([_*2])", Ok(Int(6))),
-            ("map([1,2],x=>@x+1)", Ok(List(vec![Int(2), Int(3)]))),
+            ("map([1,2],x=>@x+1)", Ok(List([Int(2), Int(3)].into()))),
             (
                 "3 as @v; map([1,2],x=>@x+@v)",
-                Ok(List(vec![Int(4), Int(5)])),
+                Ok(List([Int(4), Int(5)].into())),
             ),
             ("-(2+3)", Ok(Int(-5))),
             ("-3.5", Ok(Float(-3.5))),
@@ -454,27 +454,36 @@ pub fn run(mut group: impl FnMut(&[&str], &[Value], &[(&str, Expected)])) {
             ("1+2.5", Ok(Float(3.5))),
             ("2*3.5", Ok(Float(7.0))),
             ("3.0/1.5", Ok(Float(2.0))),
-            ("[1+2,3*4]", Ok(List(vec![Int(3), Int(12)]))),
+            ("[1+2,3*4]", Ok(List([Int(3), Int(12)].into()))),
             ("abs(1-3)", Ok(Int(2))),
-            ("(1+2).abs()", Ok(Int(3))),
-            ("(1+2).pow(2+1)", Ok(Float(27.0))),
+            ("(1+2).abs()", Err((Syntax, 5..6))),
+            ("(1+2).pow(2+1)", Err((Syntax, 5..6))),
             ("1+2 | abs()", Ok(Int(3))),
             ("1+2 | pow(_,2+1)", Ok(Float(27.0))),
             ("1+2 | pow(2+1)", Ok(Float(27.0))),
-            ("map([1,2], x => @x + 2*3)", Ok(List(vec![Int(7), Int(8)]))),
+            (
+                "map([1,2], x => @x + 2*3)",
+                Ok(List([Int(7), Int(8)].into())),
+            ),
             ("2 as @v; @v+3", Ok(Int(5))),
-            ("map([1], x => abs(@x))", Ok(List(vec![Int(1)]))),
-            ("map([1], x => @x | abs())", Ok(List(vec![Int(1)]))),
-            ("map([1], x => @x | pow(_, 2))", Ok(List(vec![Float(1.0)]))),
+            ("map([1], x => abs(@x))", Ok(List([Int(1)].into()))),
+            ("map([1], x => @x | abs())", Ok(List([Int(1)].into()))),
+            (
+                "map([1], x => @x | pow(_, 2))",
+                Ok(List([Float(1.0)].into())),
+            ),
             ("reduce([1,2], 0, (acc, x) => @acc + @x)", Ok(Int(3))),
-            ("[1,2] | map(_, x => @x+1)", Ok(List(vec![Int(2), Int(3)]))),
+            (
+                "[1,2] | map(_, x => @x+1)",
+                Ok(List([Int(2), Int(3)].into())),
+            ),
             (
                 "[1,2] | map(_, x => @x | abs())",
-                Ok(List(vec![Int(1), Int(2)])),
+                Ok(List([Int(1), Int(2)].into())),
             ),
-            ("map([1], x => @x + 1)", Ok(List(vec![Int(2)]))),
-            ("map([1], x => @x * 2)", Ok(List(vec![Int(2)]))),
-            ("map([1], x => @x + @x)", Ok(List(vec![Int(2)]))),
+            ("map([1], x => @x + 1)", Ok(List([Int(2)].into()))),
+            ("map([1], x => @x * 2)", Ok(List([Int(2)].into()))),
+            ("map([1], x => @x + @x)", Ok(List([Int(2)].into()))),
             ("-1.5", Ok(Float(-1.5))),
             ("-1e10", Ok(Float(-10000000000.0))),
             ("9223372036854775807", Ok(Int(9223372036854775807))),
@@ -484,11 +493,14 @@ pub fn run(mut group: impl FnMut(&[&str], &[Value], &[(&str, Expected)])) {
             ("''", Ok(Text("".into()))),
             (
                 "[[],[1,[2]],3]",
-                Ok(List(vec![
-                    List(vec![]),
-                    List(vec![Int(1), List(vec![Int(2)])]),
-                    Int(3),
-                ])),
+                Ok(List(
+                    [
+                        List([].into()),
+                        List([Int(1), List([Int(2)].into())].into()),
+                        Int(3),
+                    ]
+                    .into(),
+                )),
             ),
             ("null == 0", Ok(Bool(false))),
             ("null == ''", Ok(Bool(false))),
@@ -669,19 +681,19 @@ pub fn run(mut group: impl FnMut(&[&str], &[Value], &[(&str, Expected)])) {
         &[
             ("trim(@name)", Ok(Text("Alice".into()))),
             ("substr(@name, 0, 5)", Ok(Text("  Ali".into()))),
-            ("@name.upper()", Ok(Text("  ALICE  ".into()))),
-            ("\"hello\".concat(@name)", Ok(Text("hello  Alice  ".into()))),
+            ("@name.upper()", Err((Syntax, 5..6))),
+            ("\"hello\".concat(@name)", Err((Syntax, 7..8))),
             ("substr(@name, 1 + 2, 3 * 4)", Ok(Text("lice  ".into()))),
-            ("@name.trim().upper()", Ok(Text("ALICE".into()))),
-            ("@name.trim()", Ok(Text("Alice".into()))),
-            ("@name.substr(0, 5)", Ok(Text("  Ali".into()))),
+            ("@name.trim().upper()", Err((Syntax, 5..6))),
+            ("@name.trim()", Err((Syntax, 5..6))),
+            ("@name.substr(0, 5)", Err((Syntax, 5..6))),
             ("@name", Ok(Text("  Alice  ".into()))),
         ],
     );
     group(
         &["x"],
         &[Text("3".into()), Int(3)],
-        &[("abs(@x).to_string()", Err((UnknownName, 8..17)))],
+        &[("abs(@x).to_string()", Err((Syntax, 7..8)))],
     );
     group(
         &["total"],
@@ -774,8 +786,8 @@ pub fn run(mut group: impl FnMut(&[&str], &[Value], &[(&str, Expected)])) {
         &["price", "qty"],
         &[Text("10\t3".into()), Int(10), Int(3)],
         &[
-            ("@1 as @v; map([1], x => @x+@v)", Ok(List(vec![Int(11)]))),
-            ("map([1], x => @x+@1)", Ok(List(vec![Int(11)]))),
+            ("@1 as @v; map([1], x => @x+@v)", Ok(List([Int(11)].into()))),
+            ("map([1], x => @x+@1)", Ok(List([Int(11)].into()))),
             ("@price*2 as @price; @price + @1", Ok(Int(30))),
             ("@price*2 as @price; @price", Ok(Int(20))),
             ("@price as @p; @p+@1", Ok(Int(20))),
@@ -783,11 +795,11 @@ pub fn run(mut group: impl FnMut(&[&str], &[Value], &[(&str, Expected)])) {
             ("@price | pow(2,_)", Ok(Float(1024.0))),
             ("@price | first([_+@qty])", Ok(Int(13))),
             ("-@price", Ok(Int(-10))),
-            ("[@price,@qty]", Ok(List(vec![Int(10), Int(3)]))),
+            ("[@price,@qty]", Ok(List([Int(10), Int(3)].into()))),
             ("@price+@qty", Ok(Int(13))),
             ("abs(@price)", Ok(Int(10))),
-            ("@price.abs()", Ok(Int(10))),
-            ("@price.abs() + @qty", Ok(Int(13))),
+            ("@price.abs()", Err((Syntax, 6..7))),
+            ("@price.abs() + @qty", Err((Syntax, 6..7))),
             ("@price | abs()", Ok(Int(10))),
             ("@price | max(_, @qty)", Ok(Int(10))),
             ("@price | first([_+@qty*2])", Ok(Int(16))),
@@ -812,6 +824,53 @@ pub fn run(mut group: impl FnMut(&[&str], &[Value], &[(&str, Expected)])) {
             ("@price + 1", Ok(Int(11))),
             ("@price | abs()", Ok(Int(10))),
             ("@price as @v; @v + 1", Ok(Int(11))),
+        ],
+    );
+
+    // Keep each original dot call at its TVA index with a Syntax expectation.
+    // The same inputs below check the corresponding calls and pipes, including
+    // both references to the unregistered function to_string.
+    group(
+        &[],
+        &[Text("".into())],
+        &[
+            ("upper(\"hello\")", Ok(Text("HELLO".into()))),
+            ("replace(\"hello\", \"l\", \"x\")", Ok(Text("hexxo".into()))),
+            ("\"hello\" | upper() | len()", Ok(Int(5))),
+            ("\"hello\" | upper() | trim() | len()", Ok(Int(5))),
+            ("[1, 2, 3] | len()", Ok(Int(3))),
+            ("to_string(1 + 2)", Err((UnknownName, 0..9))),
+            ("'abc' | first([upper(_)])", Ok(Text("ABC".into()))),
+            (
+                "'abc' | first([replace(_,'b',_)])",
+                Ok(Text("aabcc".into())),
+            ),
+            ("abs(1+2)", Ok(Int(3))),
+            ("pow(1+2,2+1)", Ok(Float(27.0))),
+        ],
+    );
+    group(
+        &["name"],
+        &[Text("  Alice  ".into()), Text("  Alice  ".into())],
+        &[
+            ("upper(@name)", Ok(Text("  ALICE  ".into()))),
+            ("concat(\"hello\",@name)", Ok(Text("hello  Alice  ".into()))),
+            ("@name | trim() | upper()", Ok(Text("ALICE".into()))),
+            ("@name | trim()", Ok(Text("Alice".into()))),
+            ("@name | substr(0, 5)", Ok(Text("  Ali".into()))),
+        ],
+    );
+    group(
+        &["x"],
+        &[Text("3".into()), Int(3)],
+        &[("to_string(abs(@x))", Err((UnknownName, 0..9)))],
+    );
+    group(
+        &["price", "qty"],
+        &[Text("10\t3".into()), Int(10), Int(3)],
+        &[
+            ("@price | abs(_)", Ok(Int(10))),
+            ("abs(@price) + @qty", Ok(Int(13))),
         ],
     );
 }

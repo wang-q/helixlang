@@ -1,15 +1,32 @@
-//! Opt-in environment functions for trusted expressions. Plain parse stays pure.
-use crate::{Kind, Value, Value::*, value};
+//! Opt-in environment functions for trusted expressions. Plain parse does not register them.
+use crate::{
+    Kind, Value,
+    Value::*,
+    diagnostic::{EvalState, LIMIT},
+    value,
+};
 use std::io::{self, Write};
-use std::ops::RangeInclusive;
 
-pub fn arity(name: &str) -> Option<RangeInclusive<usize>> {
-    Some(match name {
-        "print" | "eprint" => 1..=usize::MAX,
-        "env" => 1..=1,
-        "now" | "version" | "cwd" | "platform" => 0..=0,
-        _ => return None,
-    })
+// Keep the lookup and handbook test names in one place.
+macro_rules! environment_arities {
+    ($($($name:literal)|+ => $range:expr,)+) => {
+        /// Accepted argument counts for the optional standard environment.
+        pub fn arity(name: &str) -> Option<std::ops::RangeInclusive<usize>> {
+            match name {
+                $($($name)|+ => Some($range),)+
+                _ => None,
+            }
+        }
+
+        #[cfg(test)]
+        pub(super) const FUNCTION_NAMES: &[&str] = &[$($($name,)+)+];
+    };
+}
+
+environment_arities! {
+    "print" | "eprint" => 1..=usize::MAX,
+    "env" => 1..=1,
+    "now" | "version" | "cwd" | "platform" => 0..=0,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,7 +37,9 @@ pub enum Channel {
 
 type Sink<'a> = dyn FnMut(Channel, &str) -> io::Result<()> + 'a;
 
-/// Create one per run. The output budget is shared by both channels.
+/// Optional standard functions. Each instance gives `print` and `eprint`
+/// a shared 1,000,000-byte budget, including separators and trailing newlines.
+/// Reuse it across rows for a cumulative limit or create one per row.
 pub struct Environment<'a> {
     version: &'a str,
     write: Box<Sink<'a>>,
@@ -36,7 +55,7 @@ impl<'a> Environment<'a> {
         Self {
             version,
             write: Box::new(write),
-            remaining: crate::LIMIT,
+            remaining: LIMIT,
         }
     }
 
@@ -74,7 +93,9 @@ impl<'a> Environment<'a> {
                 }
                 #[cfg(not(target_family = "wasm"))]
                 {
-                    Ok(std::env::var(key).map(Text).unwrap_or(Null))
+                    Ok(std::env::var(key.as_str())
+                        .map(|s| Text(s.into()))
+                        .unwrap_or(Null))
                 }
             }
             "cwd" => {
@@ -85,7 +106,7 @@ impl<'a> Environment<'a> {
                 #[cfg(not(target_family = "wasm"))]
                 {
                     Ok(std::env::current_dir()
-                        .map(|p| Text(p.to_string_lossy().into_owned()))
+                        .map(|p| Text(p.to_string_lossy().into_owned().into()))
                         .unwrap_or(Null))
                 }
             }
@@ -96,18 +117,18 @@ impl<'a> Environment<'a> {
                     Channel::Stderr
                 };
                 // Count one separator per argument, including the final newline.
-                let mut remaining =
-                    self.remaining.checked_sub(args.len()).ok_or(Kind::Limit)?;
+                let mut budget = EvalState::new(self.remaining);
+                budget.spend(args.len())?;
                 let mut line = String::new();
                 for (i, v) in args.iter().enumerate() {
                     if i > 0 {
                         line.push(' ');
                     }
-                    line.push_str(&value::stringify(v, &mut remaining)?);
+                    line.push_str(&value::stringify(v, &mut budget)?);
                 }
                 line.push('\n');
                 (self.write)(channel, &line).map_err(|_| Kind::Io)?;
-                self.remaining = remaining;
+                self.remaining = budget.remaining;
                 Ok(args.last().unwrap().clone())
             }
             _ => Err(Kind::UnknownName),

@@ -1,9 +1,16 @@
 //! Optional ordered evaluation with transactional top-level bindings.
-use crate::{Error, Expression, Host, Kind, Node, Program, Value, evaluate, no_host};
-use std::borrow::Cow;
+use crate::{
+    DetailedError, Error, EvaluationError, EvaluationReason, Expression, Host, Kind,
+    Program, Value,
+    diagnostic::{EvalState, LIMIT, retain},
+    eval::no_host,
+    program::Node,
+};
 use std::collections::BTreeMap;
 
-/// One input stream. Each successful evaluation commits all persistent bindings.
+/// One input stream. Each successful evaluation commits all persistent bindings,
+/// even when the program contains only statements and returns `Ok(None)`.
+/// See [Program::eval] for the distinction between no result and `null`.
 pub struct Session<'s> {
     source: Expression<'s>,
     program: Program<'s>,
@@ -17,17 +24,37 @@ pub struct Session<'s> {
 impl<'s> Session<'s> {
     /// Evaluate once without a record. The row is empty, both stream
     /// identifiers and all top-level persistent targets start at null.
+    /// Return the result without committing state for another record.
     pub fn eval_once_with(
         source: &Expression<'s>,
         host: &mut Host<'_>,
-    ) -> Result<Value, Error> {
+    ) -> Result<Option<Value>, Error> {
+        Self::eval_once_in(source, host, &mut EvalState::new(LIMIT))
+    }
+
+    /// Evaluate once and report an identified cause with the first error.
+    /// The expression and its host calls run only once.
+    pub fn eval_once_with_reason(
+        source: &Expression<'s>,
+        host: &mut Host<'_>,
+    ) -> Result<Option<Value>, EvaluationError> {
+        EvalState::with_reason(|state| Self::eval_once_in(source, host, state))
+    }
+
+    fn eval_once_in(
+        source: &Expression<'s>,
+        host: &mut Host<'_>,
+        state: &mut EvalState,
+    ) -> Result<Option<Value>, Error> {
         let session = Self::new(source, &[], &[])?;
         let mut inputs = vec![Value::Null; session.program.arity];
         inputs[0] = Value::Text("".into());
-        session.program.eval_with(&inputs, host)
+        session.program.eval_in(&inputs, host, state)
     }
 
-    /// Seed named inputs without the @ prefix. Missing top-level targets start at null.
+    /// Bind one field per header. Seed persistent names such as `__sum`
+    /// without the `@` prefix. Unseeded top-level targets start at null.
+    /// The caller supplies `__index` and `__file` on each row.
     pub fn new(
         source: &Expression<'s>,
         headers: &[&str],
@@ -45,16 +72,16 @@ impl<'s> Session<'s> {
         initial: &[(&str, Value)],
     ) -> Result<Self, Error> {
         let mut values = BTreeMap::new();
-        let mut budget = crate::LIMIT;
+        let mut budget = LIMIT;
         for &(name, ref value) in initial {
-            crate::charge_value(value, 0, &mut budget, true).map_err(|kind| Error {
-                kind,
-                span: 0..source.len,
+            retain(value, &mut budget).map_err(|_| Error {
+                kind: Kind::Limit,
+                span: source.source_span(),
             })?;
             if !name.starts_with("__") {
                 return Err(Error {
                     kind: Kind::UnknownName,
-                    span: 0..source.len,
+                    span: source.source_span(),
                 });
             }
             if matches!(name, "__index" | "__file")
@@ -62,16 +89,12 @@ impl<'s> Session<'s> {
             {
                 return Err(Error {
                     kind: Kind::Duplicate,
-                    span: 0..source.len,
+                    span: source.source_span(),
                 });
             }
         }
         let mut targets = BTreeMap::new();
-        let mut roots = vec![false; source.terms.len()];
-        for &id in &source.steps {
-            roots[id] = true;
-        }
-        roots[source.result] = true;
+        let roots = source.root_mask();
         for (id, name, span) in &source.persistent {
             if matches!(*name, "__index" | "__file") {
                 return Err(Error {
@@ -147,6 +170,7 @@ impl<'s> Session<'s> {
     }
 
     /// Change names and physical row width together, preserving committed state.
+    /// A failed rebind leaves the previous layout in effect.
     pub fn rebind_with_width(
         &mut self,
         headers: &[&str],
@@ -157,6 +181,7 @@ impl<'s> Session<'s> {
         Ok(())
     }
 
+    /// Restore the initial values and keep the current input layout.
     pub fn reset(&mut self) {
         self.state.clone_from(&self.initial);
     }
@@ -175,66 +200,133 @@ impl<'s> Session<'s> {
         fields: &[&[u8]],
         index: i64,
         file: &str,
-    ) -> Result<Value, Error> {
+    ) -> Result<Option<Value>, Error> {
         self.eval_fields_with(fields, index, file, &mut no_host)
     }
 
-    /// Like eval_fields, with a host callback. Invalid UTF-8 reports Type.
+    /// Like [Self::eval_fields], with a host callback. Invalid UTF-8 in
+    /// a referenced field reports [Kind::Type]. Reading `@0` decodes every
+    /// field and joins them with tabs.
     pub fn eval_fields_with(
         &mut self,
         fields: &[&[u8]],
         index: i64,
         file: &str,
         host: &mut Host<'_>,
-    ) -> Result<Value, Error> {
+    ) -> Result<Option<Value>, Error> {
+        self.eval_fields_with_parser(
+            fields,
+            index,
+            file,
+            |_, text| Value::parse_field(text),
+            host,
+        )
+    }
+
+    /// Like [Self::eval_fields_with], choosing how to parse each referenced
+    /// field. The parser receives a one-based physical column and UTF-8 text
+    /// (including empty fields), once per column in ascending order. Use
+    /// [Value::parse_field] for the default conversion. Reading `@0` alone
+    /// never calls the parser. A field error precedes any script effects.
+    pub fn eval_fields_with_parser(
+        &mut self,
+        fields: &[&[u8]],
+        index: i64,
+        file: &str,
+        parse_field: impl FnMut(usize, &str) -> Result<Value, Kind>,
+        host: &mut Host<'_>,
+    ) -> Result<Option<Value>, Error> {
+        self.eval_fields_in(
+            fields,
+            index,
+            file,
+            parse_field,
+            host,
+            &mut EvalState::new(LIMIT),
+        )
+    }
+
+    /// Like [Self::eval_fields_with_parser], reporting an identified cause
+    /// with the first error. The report retains no field values or call stack.
+    pub fn eval_fields_with_reason(
+        &mut self,
+        fields: &[&[u8]],
+        index: i64,
+        file: &str,
+        parse_field: impl FnMut(usize, &str) -> Result<Value, Kind>,
+        host: &mut Host<'_>,
+    ) -> Result<Option<Value>, EvaluationError> {
+        EvalState::with_reason(|state| {
+            self.eval_fields_in(fields, index, file, parse_field, host, state)
+        })
+    }
+
+    fn eval_fields_in(
+        &mut self,
+        fields: &[&[u8]],
+        index: i64,
+        file: &str,
+        mut parse_field: impl FnMut(usize, &str) -> Result<Value, Kind>,
+        host: &mut Host<'_>,
+        state: &mut EvalState,
+    ) -> Result<Option<Value>, Error> {
         let p = &self.program;
         if fields.len() + 1 + self.names.len() != p.arity {
             return Err(Error {
                 kind: Kind::Arity,
-                span: 0..p.expr.len,
+                span: p.expr.source_span(),
             });
         }
         let mut values = vec![Value::Null; fields.len()];
         let mut row = String::new();
-        for &i in &p.used {
+        for &i in p.input_indices() {
             if i > fields.len() {
                 continue;
             }
-            let error = |kind| {
-                p.expr
-                    .terms
-                    .iter()
-                    .find(|t| matches!(t.node,Node::Slot(slot) if slot==p.expr.locals+i))
-                    .expect("referenced input")
-                    .error(kind)
-            };
-            let decode =
-                |field| std::str::from_utf8(field).map_err(|_| error(Kind::Type));
+            let error = |kind| p.input_error(i, kind);
+            let mut decode =
+                |field, column| {
+                    std::str::from_utf8(field).map_err(|_| {
+                        error(state.failure(
+                            Kind::Type,
+                            EvaluationReason::FieldEncoding { column },
+                        ))
+                    })
+                };
             if i == 0 {
                 for (n, field) in fields.iter().enumerate() {
                     if n > 0 {
                         row.push('\t')
                     }
-                    row.push_str(decode(field)?);
+                    row.push_str(decode(field, n + 1)?);
                 }
             } else {
                 values[i - 1] =
-                    Value::parse_field(decode(fields[i - 1])?).map_err(error)?;
+                    parse_field(i, decode(fields[i - 1], i)?).map_err(|kind| {
+                        error(state.failure(
+                            kind,
+                            EvaluationReason::FieldConversion { column: i },
+                        ))
+                    })?;
             }
         }
-        self.eval_with(&row, &values, index, file, host)
+        self.eval_in(&row, &values, index, file, host, state)
     }
 
+    /// Evaluate typed fields in physical order. Supply `@0`, `@__index`
+    /// and `@__file` separately as `row`, `index` and `file`.
     pub fn eval(
         &mut self,
         row: &str,
         fields: &[Value],
         index: i64,
         file: &str,
-    ) -> Result<Value, Error> {
+    ) -> Result<Option<Value>, Error> {
         self.eval_with(row, fields, index, file, &mut no_host)
     }
 
+    /// Like [Self::eval], with a host callback. Failure leaves the previous
+    /// state intact. Effects of completed callbacks are outside the session.
     pub fn eval_with(
         &mut self,
         row: &str,
@@ -242,18 +334,57 @@ impl<'s> Session<'s> {
         index: i64,
         file: &str,
         host: &mut Host<'_>,
-    ) -> Result<Value, Error> {
+    ) -> Result<Option<Value>, Error> {
+        self.eval_in(row, fields, index, file, host, &mut EvalState::new(LIMIT))
+    }
+
+    /// Evaluate one typed row with error details, committing on success only.
+    pub fn eval_detailed(
+        &mut self,
+        row: &str,
+        fields: &[Value],
+        index: i64,
+        file: &str,
+    ) -> Result<Option<Value>, DetailedError> {
+        self.eval_detailed_with(row, fields, index, file, &mut no_host)
+    }
+
+    /// Like [Self::eval_detailed], with a host callback. An error never replays
+    /// the row or rolls back completed host effects.
+    pub fn eval_detailed_with(
+        &mut self,
+        row: &str,
+        fields: &[Value],
+        index: i64,
+        file: &str,
+        host: &mut Host<'_>,
+    ) -> Result<Option<Value>, DetailedError> {
+        let terms = self.program.expr.terms.clone();
+        EvalState::detailed(&terms, |state| {
+            self.eval_in(row, fields, index, file, host, state)
+        })
+    }
+
+    fn eval_in(
+        &mut self,
+        row: &str,
+        fields: &[Value],
+        index: i64,
+        file: &str,
+        host: &mut Host<'_>,
+        budget: &mut EvalState,
+    ) -> Result<Option<Value>, Error> {
         let p = &self.program;
         let e = &p.expr;
         let base = fields.len() + 1;
         if base + self.names.len() != p.arity {
             return Err(Error {
                 kind: Kind::Arity,
-                span: 0..e.len,
+                span: e.source_span(),
             });
         }
         let text = |i, s: &str| {
-            if p.used.binary_search(&i).is_ok() {
+            if p.input_indices().binary_search(&i).is_ok() {
                 Value::Text(s.into())
             } else {
                 Value::Null
@@ -262,39 +393,33 @@ impl<'s> Session<'s> {
         let raw = text(0, row);
         let index = Value::Int(index);
         let file = text(base + 1, file);
-        let (mut slots, mut budget) = p.prepare_with(
+        let external_slots = base + 2;
+        let mut slots = p.eval_statements_from(
+            external_slots,
             |i| match i {
                 0 => &raw,
                 i if i < base => &fields[i - 1],
                 i if i == base => &index,
                 i if i == base + 1 => &file,
-                _ => &self.state[i - base - 2],
+                _ => &self.state[i - external_slots],
             },
             host,
+            budget,
         )?;
-        let result = evaluate(&e.terms, e.result, &mut slots, &mut budget, host)?;
+        let result = p.eval_result(&mut slots, budget, host)?;
         // Exports follow state order. Include unchanged seeds in the same budget.
-        let mut retained = crate::LIMIT;
+        let mut retained = LIMIT;
         let mut pending = self.exports.iter().copied().peekable();
         for (i, old) in self.state.iter().enumerate() {
             let value = match pending.next_if(|&(_, index)| index == i) {
-                Some((slot, _)) => slots[slot].as_ref(),
+                Some((slot, _)) => &slots[slot],
                 None => old,
             };
-            crate::charge_value(value, 0, &mut retained, true)
-                .map_err(|kind| e.terms[e.result].error(kind))?;
+            retain(value, &mut retained)
+                .map_err(|reason| e.last_term().error(budget.limit(reason)))?;
         }
-        // Move completed locals out before releasing the borrowed input state.
-        let updates = self
-            .exports
-            .iter()
-            .map(|&(slot, _)| {
-                std::mem::replace(&mut slots[slot], Cow::Owned(Value::Null)).into_owned()
-            })
-            .collect::<Vec<_>>();
-        drop(slots);
-        for (&(_, i), value) in self.exports.iter().zip(updates) {
-            self.state[i] = value;
+        for &(slot, i) in &self.exports {
+            self.state[i] = std::mem::replace(&mut slots[slot], Value::Null);
         }
         Ok(result)
     }

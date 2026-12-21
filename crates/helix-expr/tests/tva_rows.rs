@@ -1,8 +1,9 @@
 #[path = "fixtures/tva_rows.rs"]
 mod cases;
-mod support;
+#[path = "support/values.rs"]
+mod values;
 
-use helix_expr::{Kind, Value};
+use helixexpr::{Kind, Value};
 use std::sync::LazyLock;
 use test_case::test_case;
 #[path = "support/entries.rs"]
@@ -11,7 +12,7 @@ struct RowCase {
     headers: Vec<String>,
     inputs: Vec<Value>,
     source: String,
-    expected: Result<Value, (Kind, std::ops::Range<usize>)>,
+    expected: Result<Option<Value>, (Kind, std::ops::Range<usize>)>,
 }
 static CASES: LazyLock<Vec<RowCase>> = LazyLock::new(|| {
     let mut cases = Vec::new();
@@ -21,7 +22,7 @@ static CASES: LazyLock<Vec<RowCase>> = LazyLock::new(|| {
                 headers: headers.iter().map(|s| s.to_string()).collect(),
                 inputs: inputs.to_vec(),
                 source: source.to_string(),
-                expected: expected.clone(),
+                expected: expected.clone().map(Some),
             });
         }
     });
@@ -38,23 +39,25 @@ fn check(index: usize) {
     let blank = vec![""; inputs.len() - 1];
     let names = if headers.is_empty() { &blank } else { &headers };
     assert_eq!(names.len() + 1, inputs.len());
-    let actual = helix_expr::parse(source)
+    let actual = helixexpr::parse(source)
         .and_then(|e| e.bind_row(names, &[]))
         .and_then(|p| {
             let result = p.eval(inputs);
-            support::same(&result, &p.optimized().eval(inputs), source);
+            values::same(&result, &p.optimized().eval(inputs), source);
             result
         })
         .map_err(|e| (e.kind, e.span));
-    support::same(&actual, expected, source);
+    values::same(&actual, expected, source);
 }
 #[test]
 fn entry_list_matches_fixtures() {
     entries::verify(
         "tva_rows",
-        CASES.iter().map(|case| &case.source),
+        CASES
+            .iter()
+            .map(|case| (&case.source, (&case.headers, &case.inputs, &case.source))),
         include_str!("fixtures/tva_rows_entries.rs"),
     );
-    assert_eq!(CASES.len(), 487);
+    assert_eq!(CASES.len(), 505);
 }
 include!("fixtures/tva_rows_entries.rs");

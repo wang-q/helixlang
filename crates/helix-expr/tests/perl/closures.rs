@@ -29,12 +29,12 @@ fn independent_calls(src: &str, expected: Vec<i64>) {
 fn failed_call_preserves_capture() {
     let p = parse("x=>@base+int(@x)").unwrap().bind(&["base"]).unwrap();
     for q in [&p, &p.optimized()] {
-        let Lambda(f) = q.eval(&[Int(10)]).unwrap() else {
+        let Some(Lambda(f)) = q.eval(&[Int(10)]).unwrap() else {
             panic!()
         };
         assert_eq!(f.call(vec![Int(2)]), Ok(Int(12)));
         let err = f.call(vec![Text("bad".into())]).unwrap_err();
-        assert_eq!((err.kind, err.span), (helix_expr::Kind::Type, 9..12));
+        assert_eq!((err.kind, err.span), (helixexpr::Kind::Type, 9..12));
         assert_eq!(f.call(vec![Int(3)]), Ok(Int(13)));
     }
 }

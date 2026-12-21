@@ -1,18 +1,29 @@
 //! Owned syntax trees for expression inspection and display, adapted from tva 5cd509f.
 //! Function lookup and arity checking are deferred to the executable parser.
-use crate::{Error, Node, Value};
+mod display;
 
-/// Inspect the source before lowering bindings, methods and pipes to slots and calls.
+use crate::{
+    Error, Value,
+    diagnostic::MAX_DEPTH,
+    program::{Call, Node},
+};
+
+/// Inspect the source before lowering bindings and pipes to slots and calls.
+/// This uses the built-in `if` branch scopes. To find external inputs when a
+/// host overrides `if`, use [crate::Expression::references] on the expression
+/// parsed with that registry.
 pub fn parse(source: &str) -> Result<Expr, Error> {
     let mut tree = Builder::default();
     let expr = crate::parser::read_program(source, &|_| None, Some(&mut tree))?;
-    let result = tree.take(expr.result);
-    if expr.steps.is_empty() {
-        return Ok(result);
+    let mut items: Vec<_> = expr.statements.into_iter().map(|i| tree.take(i)).collect();
+    match expr.result {
+        None => Ok(Expr::Statements(items)),
+        Some(id) if items.is_empty() => Ok(tree.take(id)),
+        Some(id) => {
+            items.push(tree.take(id));
+            Ok(Expr::Block(items))
+        }
     }
-    let mut steps: Vec<_> = expr.steps.into_iter().map(|i| tree.take(i)).collect();
-    steps.push(result);
-    Ok(Expr::Block(steps))
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -61,14 +72,8 @@ pub enum Expr {
         callee: Box<Expr>,
         args: Vec<Expr>,
     },
-    /// Method call: expr.method(arg1, arg2) - syntactic sugar for method(expr, arg1, arg2)
-    MethodCall {
-        object: Box<Expr>,
-        name: String,
-        args: Vec<Expr>,
-    },
-    /// Pipe expression: expr | func() or expr | func(_, arg)
-    /// The first argument is implicitly the left side of the pipe
+    /// A pipe passes the left value as the first argument when there is
+    /// no `_`. Explicit placeholders can use that value in any position.
     Pipe {
         left: Box<Expr>,
         right: Box<PipeRight>,
@@ -83,8 +88,10 @@ pub enum Expr {
         params: Vec<String>,
         body: Box<Expr>,
     },
-    /// Multiple expressions separated by semicolons
+    /// Statements followed by a result expression.
     Block(Vec<Expr>),
+    /// One or more semicolon-terminated expressions with no program result.
+    Statements(Vec<Expr>),
 }
 
 /// Right-hand side of a pipe expression
@@ -112,6 +119,33 @@ pub enum UnaryOp {
     Pos,
     Neg, // -
     Not, // not
+}
+
+impl UnaryOp {
+    // A prefix can start any operand, even the exponent of a power.
+    pub(super) fn operand_min(self) -> Precedence {
+        match self {
+            Self::Pos | Self::Neg => Precedence::Power,
+            Self::Not => Precedence::Comparison,
+        }
+    }
+
+    pub(super) fn symbol(self) -> &'static str {
+        match self {
+            Self::Pos => "+",
+            Self::Neg => "-",
+            Self::Not => "not",
+        }
+    }
+
+    pub(super) fn from_symbol(symbol: &str) -> Self {
+        match symbol {
+            "+" => Self::Pos,
+            "-" => Self::Neg,
+            "not" => Self::Not,
+            _ => unreachable!(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -142,10 +176,32 @@ pub enum BinaryOp {
     Or,  // or
 }
 
+/// From a delimiter through the tightest operation following an operand.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Precedence {
+    End,
+    Pipeline,
+    Or,
+    And,
+    Comparison,
+    Sum,
+    Product,
+    Power,
+    Postfix,
+}
+
+impl Precedence {
+    // Restrictions beyond ordinary associativity, within one expression.
+    pub(super) fn requires_group_before(self, next: Self) -> bool {
+        (self == Self::Comparison && next == Self::Comparison)
+            || (self == Self::Pipeline && next > Self::Pipeline)
+    }
+}
+
 impl Expr {
     /// Build a left-associated operator chain from alternating operands and operators.
     pub fn fold_left(exprs: Vec<Self>, ops: Vec<BinaryOp>) -> Option<Self> {
-        if exprs.len() != ops.len() + 1 || ops.len() > crate::MAX_DEPTH {
+        if exprs.len() != ops.len() + 1 || ops.len() > MAX_DEPTH {
             return None;
         }
         let mut items = exprs.into_iter();
@@ -221,22 +277,51 @@ impl Expr {
         }
     }
 
-    /// Get the last expression from a Block, or return self if not a Block
-    pub fn last_expr(&self) -> &Expr {
+    fn program_parts(&self) -> (&[Expr], Option<&Expr>) {
         match self {
-            Expr::Block(exprs) => exprs.last().unwrap_or(self),
-            _ => self,
+            Expr::Statements(items) => (items, None),
+            Expr::Block(items) => items
+                .split_last()
+                .map_or((&[], None), |(result, statements)| {
+                    (statements, Some(result))
+                }),
+            _ => (&[], Some(self)),
         }
     }
 
-    /// Generate a header name for the expression.
-    /// Priority:
-    /// 1. as @name -> use name
-    /// 2. @column_name -> use column_name
-    /// 3. @1 with headers -> use `headers[0]`
-    /// 4. others -> use format()
+    /// The expressions terminated by semicolons, in source order.
+    /// Appending a [result expression](Self::result_expr) leaves this slice unchanged.
+    pub fn statements(&self) -> &[Expr] {
+        self.program_parts().0
+    }
+
+    /// The expression that supplies the program result, if any.
+    pub fn result_expr(&self) -> Option<&Expr> {
+        self.program_parts().1
+    }
+
+    /// The last expression in source order, including a terminated statement.
+    pub fn last_expr(&self) -> &Expr {
+        let (statements, result) = self.program_parts();
+        result.or_else(|| statements.last()).unwrap_or(self)
+    }
+
+    /// Derive a label from the result expression, or an empty string if absent.
+    /// A binding uses its target name. A direct `@__file` keeps the `@`,
+    /// while `@"__file"` uses the physical column name `__file`.
+    /// Positive column numbers use the corresponding header when available.
+    /// `@0`, unnamed positions and other expressions use [Self::format] with
+    /// backslashes doubled in quoted names. Computed labels escape controls.
+    /// Projecting a column preserves its name wherever TSV permits it.
     pub fn header_name(&self, headers: &[String]) -> String {
-        match self.last_expr() {
+        self.result_label(headers, true)
+    }
+
+    fn result_label(&self, headers: &[String], last: bool) -> String {
+        let Some(result) = self.result_expr() else {
+            return String::new();
+        };
+        let label = match result {
             Expr::Bind { name, .. } => name.clone(),
             Expr::Variable(name) if name.starts_with("__") => format!("@{name}"),
             Expr::ColumnRef(ColumnRef::Name(name)) | Expr::Variable(name) => {
@@ -245,134 +330,84 @@ impl Expr {
             Expr::ColumnRef(ColumnRef::Index(idx)) if *idx > 0 => headers
                 .get(idx - 1)
                 .cloned()
-                .unwrap_or_else(|| self.format()),
-            _ => self.format(),
+                .unwrap_or_else(|| result.format()),
+            _ => result.format_header(),
+        };
+        if !label.contains(char::is_control) {
+            return label;
         }
+        let inherited = match result {
+            Expr::ColumnRef(ColumnRef::Name(name)) => headers.contains(name),
+            Expr::ColumnRef(ColumnRef::Index(_)) => true,
+            _ => false,
+        };
+        // An embedded CR is data. At the end of the last field it would
+        // instead become the first byte of a CRLF line ending.
+        let mut escaped = String::with_capacity(label.len());
+        for (i, ch) in label.char_indices() {
+            let separates = matches!(ch, '\t' | '\n')
+                || (last && ch == '\r' && i + 1 == label.len());
+            if separates || (!inherited && ch.is_control()) {
+                escaped.extend(ch.escape_debug());
+            } else {
+                escaped.push(ch);
+            }
+        }
+        escaped
     }
 
-    /// Generate header names for the expression, supporting list expansion.
-    /// Returns a vector of header names. For list expressions like `[@a, @b]`,
-    /// returns `["a", "b"]`. For other expressions, returns a single-element vector.
+    /// Return one [Self::header_name] per item of a final list literal
+    /// (none for `[]` or no result), or one label for any other result.
+    /// A computed list can therefore have more elements than labels.
     pub fn header_names(&self, headers: &[String]) -> Vec<String> {
-        match self.last_expr() {
-            Expr::List(items) => {
-                // For list expressions, generate header for each item
-                items.iter().map(|item| item.header_name(headers)).collect()
-            }
-            _ => {
-                // For non-list expressions, use the original header_name logic
-                vec![self.header_name(headers)]
-            }
+        match self.result_expr() {
+            None => Vec::new(),
+            Some(Expr::List(items)) => items
+                .iter()
+                .enumerate()
+                .map(|(i, item)| item.result_label(headers, i + 1 == items.len()))
+                .collect(),
+            Some(result) => vec![result.header_name(headers)],
         }
     }
 
     /// Get the target column name for mutate mode.
-    /// Returns the binding name if the last expression is a binding,
-    /// Returns None otherwise.
+    /// Only a returned binding supplies a mutation target.
     pub fn get_mutate_target(&self) -> Option<String> {
-        match self.last_expr() {
+        match self.result_expr()? {
             Expr::Bind { name, .. } => Some(name.clone()),
             _ => None,
-        }
-    }
-
-    /// Format a display label. This does not preserve grouping or literal spelling.
-    pub fn format(&self) -> String {
-        match self {
-            Expr::ColumnRef(ColumnRef::Index(idx)) => format!("@{}", idx),
-            Expr::ColumnRef(ColumnRef::Name(name))
-                if !name.starts_with("__")
-                    && name.starts_with(|c: char| c.is_alphabetic() || c == '_')
-                    && name.chars().all(|c| c.is_alphanumeric() || c == '_') =>
-            {
-                format!("@{name}")
-            }
-            Expr::ColumnRef(ColumnRef::Name(name)) => format!("@\"{name}\""),
-            Expr::ColumnRef(ColumnRef::WholeRow) => "@0".to_string(),
-            Expr::Variable(name) => format!("@{}", name),
-            Expr::GlobalVar(name) => format!("@{}", name),
-            Expr::Underscore => "_".to_string(),
-            Expr::LambdaParam(name) => format!("@{name}"),
-            Expr::Int(n) => n.to_string(),
-            Expr::Float(n) => Value::Float(*n).to_string(),
-            Expr::String(s) => format!("\"{}\"", s),
-            Expr::Bool(b) => b.to_string(),
-            Expr::Null => "null".to_string(),
-            Expr::List(items) => {
-                let items_str: Vec<String> = items.iter().map(|e| e.format()).collect();
-                format!("[{}]", items_str.join(", "))
-            }
-            Expr::Field(obj, key) => {
-                let base = obj.format();
-                if crate::parser::ident(key)
-                    && key.chars().all(|c| c.is_alphanumeric() || c == '_')
-                    && key != "q"
-                {
-                    format!("{base}:{key}")
-                } else {
-                    let quote = if key.contains('"') { '\'' } else { '"' };
-                    format!("{base}:{quote}{key}{quote}")
-                }
-            }
-            Expr::Unary { op, expr } => {
-                let op_str = match op {
-                    UnaryOp::Pos => "+",
-                    UnaryOp::Neg => "-",
-                    UnaryOp::Not => "not ",
-                };
-                format!("{}{}", op_str, expr.format())
-            }
-            Expr::Binary { op, left, right } => {
-                format!("{} {} {}", left.format(), op.symbol(), right.format())
-            }
-            Expr::Apply { callee, args } => {
-                let target = match callee.as_ref() {
-                    Expr::Call { .. }
-                    | Expr::Apply { .. }
-                    | Expr::MethodCall { .. }
-                    | Expr::Field(..) => callee.format(),
-                    _ => format!("({})", callee.format()),
-                };
-                format!(
-                    "{target}({})",
-                    args.iter().map(Expr::format).collect::<Vec<_>>().join(", ")
-                )
-            }
-            Expr::Call { name, args } => {
-                let args_str: Vec<String> = args.iter().map(|e| e.format()).collect();
-                format!("{}({})", name, args_str.join(", "))
-            }
-            Expr::MethodCall { object, name, args } => {
-                let args_str: Vec<String> = args.iter().map(|e| e.format()).collect();
-                if args_str.is_empty() {
-                    format!("{}.{}()", object.format(), name)
-                } else {
-                    format!("{}.{}({})", object.format(), name, args_str.join(", "))
-                }
-            }
-            Expr::Pipe { left, right } => {
-                let (PipeRight::Call { name, args }
-                | PipeRight::CallWithPlaceholder { name, args }) = right.as_ref();
-                let args = args.iter().map(Expr::format).collect::<Vec<_>>().join(", ");
-                format!("{} | {name}({args})", left.format())
-            }
-            Expr::Bind { expr, name } => {
-                format!("{} as @{}", expr.format(), name)
-            }
-            Expr::Lambda { params, body } => {
-                if params.len() == 1 {
-                    format!("{} => {}", params[0], body.format())
-                } else {
-                    format!("({}) => {}", params.join(", "), body.format())
-                }
-            }
-            Expr::Block(items) => items.last().map(Expr::format).unwrap_or_default(),
         }
     }
 }
 
 impl BinaryOp {
-    fn symbol(self) -> &'static str {
+    // The operator's level and the minimum level consumed on its right.
+    // Only power accepts its own level on the right. Comparisons cannot chain.
+    pub(super) fn binding_power(self) -> (Precedence, Precedence) {
+        use Precedence::*;
+        match self {
+            Self::Or => (Or, And),
+            Self::And => (And, Comparison),
+            Self::Eq
+            | Self::Ne
+            | Self::Le
+            | Self::Lt
+            | Self::Ge
+            | Self::Gt
+            | Self::StrEq
+            | Self::StrNe
+            | Self::StrLe
+            | Self::StrLt
+            | Self::StrGe
+            | Self::StrGt => (Comparison, Sum),
+            Self::Add | Self::Sub => (Sum, Product),
+            Self::Mul | Self::Div | Self::Mod => (Product, Power),
+            Self::Pow => (Power, Power),
+        }
+    }
+
+    pub(super) fn symbol(self) -> &'static str {
         match self {
             Self::Add => "+",
             Self::Sub => "-",
@@ -397,8 +432,8 @@ impl BinaryOp {
         }
     }
 
-    fn from_symbol(symbol: &str) -> Self {
-        match symbol {
+    pub(super) fn from_symbol(symbol: &str) -> Option<Self> {
+        Some(match symbol {
             "+" => Self::Add,
             "-" => Self::Sub,
             "*" => Self::Mul,
@@ -419,8 +454,8 @@ impl BinaryOp {
             "ge" => Self::StrGe,
             "and" => Self::And,
             "or" => Self::Or,
-            _ => unreachable!(),
-        }
+            _ => return None,
+        })
     }
 }
 
@@ -438,7 +473,6 @@ pub(super) struct Builder {
 pub(super) enum CallStyle {
     #[default]
     Ordinary,
-    Method,
     Pipe(bool),
 }
 
@@ -453,7 +487,7 @@ impl Builder {
                 Value::Int(x) => Expr::Int(*x),
                 Value::Float(x) => Expr::Float(*x),
                 Value::Bool(x) => Expr::Bool(*x),
-                Value::Text(x) => Expr::String(x.clone()),
+                Value::Text(x) => Expr::String(x.to_string()),
                 Value::Null => Expr::Null,
                 _ => unreachable!(),
             },
@@ -480,26 +514,17 @@ impl Builder {
                 body: Box::new(self.take(*body)),
             },
             Node::Field(id, key) => Expr::Field(Box::new(self.take(*id)), key.clone()),
-            Node::Call(op, ids) if op == "apply" => Expr::Apply {
+            Node::Call(Call::Apply, ids) => Expr::Apply {
                 callee: Box::new(self.take(ids[0])),
                 args: ids[1..].iter().map(|&id| self.take(id)).collect(),
             },
-            Node::Call(op, ids) => match ids.as_slice() {
-                [id] => Expr::unary(
-                    match op.as_str() {
-                        "+" => UnaryOp::Pos,
-                        "-" => UnaryOp::Neg,
-                        "not" => UnaryOp::Not,
-                        _ => unreachable!(),
-                    },
-                    self.take(*id),
-                ),
-                [a, b] => {
-                    Expr::binary(BinaryOp::from_symbol(op), self.take(*a), self.take(*b))
-                }
-                _ => unreachable!(),
-            },
-            Node::Format(..) => unreachable!("templates are lowered after AST parsing"),
+            Node::Call(Call::Unary(op), ids) => Expr::unary(*op, self.take(ids[0])),
+            Node::Call(Call::Binary(op), ids) => {
+                Expr::binary(*op, self.take(ids[0]), self.take(ids[1]))
+            }
+            Node::Call(..) | Node::ArrayCall(..) | Node::Format { .. } => {
+                unreachable!("named calls and pipes are lowered after AST parsing")
+            }
             Node::Host(name, ids) => {
                 let style = std::mem::take(&mut self.call);
                 let mut items = ids.iter().map(|&id| self.take(id));
@@ -507,11 +532,6 @@ impl Builder {
                 match style {
                     CallStyle::Ordinary if name == "[" => Expr::List(items.collect()),
                     CallStyle::Ordinary => Expr::Call {
-                        name,
-                        args: items.collect(),
-                    },
-                    CallStyle::Method => Expr::MethodCall {
-                        object: Box::new(items.next().unwrap()),
                         name,
                         args: items.collect(),
                     },

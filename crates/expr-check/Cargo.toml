@@ -5,5 +5,5 @@ edition = "2024"
 publish = false
 
 [dev-dependencies]
-helix-expr = { path = "../helix-expr" }
+helixexpr = { path = "../helix-expr" }
 helixlang = { path = "../..", default-features = false }

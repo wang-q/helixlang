@@ -1,0 +1,319 @@
+# 在 Rust 中接入和复用 HelixExpr
+
+[文档目录](../README.md) · [第一个程序](#一次绑定多次求值) · [错误处理](#定位输入错误) · [共享值](#构造和共享文本与数组) · [读取结果](#读取和比较值) · [复用与缓存](#语法树和解析缓存) · [表格与会话](rows.md) · [宿主函数](functions.md)
+
+[入门教程](../examples/tutorial.md#第一条表达式)把起点写在表达式里。这里由 Rust 传入起点和位置。先对两组输入复用同一条规则，再试试改变输入顺序、处理错误和预览表头。
+本指南的每个 Rust 代码块都可以单独作为 `src/main.rs` 运行。成功时断言通过，程序没有输出。
+
+## 从本地源码引入
+
+HelixExpr 的 Cargo 包名和 Rust 引用名都是 `helixexpr`。库尚未发布，下面通过本地路径引入。
+假设应用和 `helixexpr` 目录同级。还没有应用时，在这两个目录的父目录中运行 `cargo new --bin offsets`，然后进入 `offsets`。
+在应用的 `Cargo.toml` 中加入下列依赖。已有 `[dependencies]` 时只添加第二行。
+
+```toml
+[dependencies]
+helixexpr = { path = "../helixexpr" }
+```
+
+## 一次绑定，多次求值
+
+把下面的代码放入应用的 `src/main.rs`，运行 `cargo run`。表达式从位置中减去起点，两个断言分别核对两次输入。
+
+```rust
+use helixexpr::{parse, Value::Int};
+
+fn main() {
+    let source = "@position - @start";
+    let tree = parse(source).unwrap();
+    let program = tree.bind(&["position", "start"]).unwrap();
+    for (position, offset) in [(180000003, 3), (180000010, 10)] {
+        let inputs = [Int(position), Int(180000000)];
+        assert_eq!(program.eval(&inputs), Ok(Some(Int(offset))));
+    }
+}
+```
+
+`parse` 检查源码、函数名和静态调用的参数数量。`bind` 把表达式里的名字对应到输入位置，绑定时去掉 `@`。
+`eval` 按绑定时的顺序读取值。试着把 `inputs` 里的两项调换，两列都是整数，运算仍成功，断言却会因偏移量变成负数而失败。
+
+如果输入已经是字段，见[传入表格或整行数据](rows.md#选择输入方式)。如果规则要读取时钟、打印或调用应用的代码，解析时还要[注册函数](functions.md)。
+
+## 判断程序有没有返回值
+
+`Program` 和 `Session` 的求值入口以及独立的 `eval_row` 都把成功的结果放在 `Option<Value>` 中。
+`Ok(Some(Value::Null))` 是返回空值，`Ok(None)` 是程序执行成功、没有返回值。失败仍由 `Err` 报告。
+
+```rust
+use helixexpr::{parse, Value};
+
+fn main() {
+    let value = parse("null").unwrap().bind(&[]).unwrap();
+    assert_eq!(value.eval(&[]), Ok(Some(Value::Null)));
+
+    let steps = parse("1 as @x; @x + 2;").unwrap();
+    assert!(!steps.returns_value());
+    assert_eq!(steps.bind(&[]).unwrap().eval(&[]), Ok(None));
+}
+```
+
+需要值的宿主可以在调用前检查 `Expression::returns_value()` 或 `Program::returns_value()`，避免先执行脚本再发现缺少结果。
+这项检查依据解析后有没有[结果表达式](../spec/syntax.md#多步计算和注释)。文本和注释中的分号不影响判断，执行时仍可能出错。
+
+## 在绑定前查看引用
+
+`Expression::references()` 按源码位置列出每次外部读取、顶层会话写入目标和已注册的直接调用。局部名字和函数参数已经排除，未选分支和字面量模板中的引用仍会列出。外部传入的函数值还可能调用其他宿主函数。
+
+```rust
+use helixexpr::{parse, ReferenceKind};
+
+fn main() {
+    let expr = parse(r#"@price as @p; [@p, @__s, @"__s"]"#).unwrap();
+    let refs = expr.references();
+    assert_eq!(refs.len(), 3);
+    assert_eq!(refs[0].span, 0..6);
+    assert_eq!(refs[1].kind, ReferenceKind::Name("__s"));
+    assert_eq!(refs[2].kind, ReferenceKind::QuotedColumn("__s"));
+    assert_eq!(refs[2].spelling, r#"@"__s""#);
+}
+```
+
+`Name` 保留名字，由绑定方式决定来源。上例中 `bind` 可将两种写法绑定到同一个输入，`Session` 将前者解释为会话变量，后者解释为物理列。
+要定位首次错误，请实际绑定。绑定顺序可能与展示顺序不同。绑定后可用 [input_indices](rows.md#保留字段类型和附加输入) 查看去重后的位置。
+
+判断要提供哪些输入时，须使用执行时的[同一份注册表](functions.md#宿主调用)。`ast::parse` 按内置 `if` 划分分支。
+在 `if(true,2 as @x,@x); @x` 中，语法树把后两处 `@x` 都归为列引用。宿主注册三参 `if` 后，
+两个引用都能读到第二个实参引入的 `2`，`references()` 只列出宿主调用，`bind(&[])` 即可成功。
+
+`Expression::regex_warnings()` 尝试编译内置正则调用的字面量模式。`Expression::format_warnings()` 检查内置 `fmt` 的字面量模板，每个调用最多返回一个 `FormatWarning`。其中 `error.span` 是带定界符的字面量在源码中的字节范围，`template_offset` 是解码后的模板中出问题的 `%` 的字节位置，`problem` 提供具体原因。两种查询各自按源码顺序返回提示，跳过动态值和同名宿主函数，无需求值。参见 [hxe 检查报告](../cli/options.md#查看引用和检查列名)。
+
+## 定位输入错误
+
+处理用户提供的规则时，把 `parse`、`bind`、`eval` 返回的 `Error` 交还给调用方。下面的函数用 `?` 传递首次错误。
+先漏掉一个输入名，再传入类型不对的值，看看两次报错指向哪里。
+
+```rust
+use helixexpr::{parse, Error, Kind, Value, Value::{Int, Text}};
+
+fn compute(source: &str, names: &[&str], values: &[Value]) -> Result<Option<Value>, Error> {
+    parse(source)?.bind(names)?.eval(values)
+}
+
+fn main() {
+    let source = "@位置 - @起点";
+    let missing = compute(source, &["位置"], &[Int(13)]).unwrap_err();
+    assert_eq!(missing.kind, Kind::UnknownName);
+    assert_eq!(&source[missing.span], "@起点");
+
+    let inputs = [Int(13), Text("10".into())];
+    let wrong = compute(source, &["位置", "起点"], &inputs).unwrap_err();
+    assert_eq!(wrong.kind, Kind::Type);
+    assert_eq!(&source[wrong.span], "-");
+}
+```
+
+`Error.kind` 适合程序判断，`Error.span` 用于标出原文。这里两次错误都来自同一段源码，可以直接按 [UTF-8 字节范围](../spec/diagnostics.md#位置)截取。
+若实参中含有从另一段程序取得的[函数值](functions.md#把函数传给另一段程序)，函数体内的错误指向定义它的源码。应用要保留相应原文。用 [`with_source_id` 和 `eval_detailed`](functions.md#定位回调和定义源码) 可以定位定义源码和出错的回调下标。
+错误所在的[阶段](../spec/diagnostics.md#失败阶段)由调用的操作确定，需要区分解析、绑定和求值时，在各步分别处理 `Result`。
+
+## 构造和共享文本与数组
+
+`Value::Text` 持有 `SharedText`，`Value::List` 持有 `SharedList`。两种类型都从 `helixexpr` 导出。
+原来把 `String` 或 `Vec<Value>` 直接传给变体的代码，改为 `Value::Text(s.into())` 或 `Value::List(items.into())`。
+字符串切片、定长数组也能用 `.into()`，把迭代器收集为数组可直接用 `.collect()`。
+
+```rust
+use helixexpr::{SharedList, SharedText, Value::{Int, Text}};
+
+fn main() {
+    let label = SharedText::from("中😀");
+    assert_eq!(label.as_str().len(), 7);  // UTF-8 bytes
+    assert_eq!(label.char_len(), 2);      // Unicode scalar values
+    let items: SharedList = [Text(label), Int(2)].into();
+    let mut edited = items.clone().into_vec();
+    edited[1] = Int(3);
+    assert_eq!(items.as_slice()[1], Int(2));
+}
+```
+
+求值结果、闭包和宿主回调都能保留同一份内容。克隆值只复制标量或共享引用，读取用 `as_str()` 或 `as_slice()`。
+要编辑文本，用 `to_string()` 取得独立的 `String`。要编辑数组，用 `to_vec()` 复制外层，或用 `into_vec()` 消费原数组。
+后者在独占时复用已有存储。两种方法都保留元素内部的共享关系。
+
+Rust 的 `.into()` 负责包装数据，可以创建超过求值深度的数组。求值器接收宿主值、构造数组或闭包时，以及 Rust 的 `Value::concat` 产生新数组时，
+都检查 [`helixexpr::MAX_DEPTH` 的 96 层上限](../spec/diagnostics.md#深度)。普通标量占 0 层，每层数组和闭包各加 1，超过上限返回 `Kind::Limit`。
+
+## 读取和比较值
+
+要确认返回的类型，用 `match` 匹配 `Value` 的变体，或用 `type_name()` 取得和 [`type`](../spec/values.md#类型判断) 相同的名字。
+要把结果交给下游计算，先分清各方法会做哪些转换。
+
+| Rust 方法 | 读取规则 |
+| --- | --- |
+| `as_float()` | 只读取 `Float`。对 `Int(3)` 返回 `None` |
+| `as_f64()` | 接受 `Float` 和 `Int`。整数转成浮点数时可能损失精度 |
+| `as_int()` | 按 [`int`](../functions/numbers.md#int-和-float) 转换，也接受布尔值和数字文本。空值、转换失败或越界都返回 `None` |
+| `as_bool()` | 按[条件的真假](../spec/operators.md#真假)判断。例如文本 `"0"` 为真 |
+| `pow(&exponent)` | 使用 [`**` 运算符](../spec/operators.md#算术)的规则，可能得到整数。表达式中的 [`pow` 函数](../functions/numbers.md#幂和对数)有数值结果时总是返回浮点数 |
+
+Rust 的 `==` 区分 `Value` 变体，`compare` 使用[排序键的顺序](../functions/higher-order.md#排序键的顺序)。
+需要表达式的[相等规则](../spec/operators.md#比较)时，直接对两个输入求值。
+
+```rust
+use helixexpr::{parse, Value::{Bool, Float, Int, Text}};
+use std::cmp::Ordering;
+
+fn main() {
+    let id = Text("010".into());
+    assert_eq!(id.as_int(), Some(10));
+    assert_eq!(id.as_f64(), None);
+    assert_eq!(Int(2).pow(&Int(3)), Ok(Int(8)));
+
+    assert_ne!(Int(1), Float(1.0));
+    assert_eq!(Int(1).compare(&Float(1.0)), Some(Ordering::Equal));
+    let equal = parse("@a == @b").unwrap().bind(&["a", "b"]).unwrap();
+    assert_eq!(equal.eval(&[Int(1), Float(1.0)]), Ok(Some(Bool(true))));
+    assert_eq!(equal.eval(&[Float(f64::NAN), Float(f64::NAN)]), Ok(Some(Bool(false))));
+}
+```
+
+## 显示求值结果
+
+应用可以对 `Value` 直接做模式匹配。需要显示结果时，用 `expression_text()` 取得表达式 [`str` 的紧凑文本](../spec/values.md#文本表示)。
+例如返回数组的场合，下例保留了文本的引号，也保留了数值的类型。
+
+```rust
+use helixexpr::parse;
+
+fn main() {
+    let program = parse(r#"["001", 1, 1.0, null]"#).unwrap().bind(&[]).unwrap();
+    let value = program.eval(&[]).unwrap().expect("array result");
+    assert_eq!(value.expression_text().unwrap(), r#"["001",1,1.0,null]"#);
+}
+```
+
+Rust 的 `Display` 把空值写成 `null`，对数组使用调试格式。`expression_text()` 把单独的空值写成空文本，遇到函数写成 `<lambda>`，不执行函数体。
+每次调用 `expression_text()` 都有独立的 1,000,000 字节额度（`Value::EXPRESSION_TEXT_LIMIT`），超限返回 `Kind::Limit`。表达式里的 `str` 使用[本次求值的剩余额度](../spec/diagnostics.md#工作量和容量)。
+多个位置可以引用同一个子数组，完整展开后的文本可能很大。Rust 的 `Display` 和 `Debug` 没有这项输出上限。处理用户脚本返回的数组时，优先用 `expression_text()`。
+如果要模拟 hxe 逐列写出，还要遵循[顶层数组和空值的输出规则](../cli/output.md#输出文本和各模式)。
+
+## 语法树和解析缓存
+
+前面的 `compute` 每次都从头开始，适合只求值一次的规则。循环处理数据时，先判断哪些东西会变。
+`Expression`、`Program` 和 `ParseCache` 都借用源码，应用要让源字符串保持有效。
+
+| 发生了什么变化 | 可以复用什么 | 要做的操作 |
+| --- | --- | --- |
+| 只改输入值 | 已绑定的 `Program` | 在循环里直接 `eval`，必要时提前[折叠常量](#预先计算常量) |
+| 改了输入名或排列顺序 | `parse` 返回的 `Expression` | [重新绑定](#换输入顺序时重新绑定)。已有会话可用 [`rebind`](rows.md#连续求值环境) |
+| 多条源码轮流出现 | 应用持有的 `ParseCache` | 按源码查找，只缓存解析成功的核心表达式 |
+| 改了函数名或可接受的参数数量 | 原始源码 | 用新的[注册表](functions.md#宿主调用)重新解析，随后绑定输入 |
+| 编辑器里改了源码 | 更新后的源字符串 | 只需[预览列名](#不执行脚本也能取得列名)时用 `ast::parse`。要执行则重新解析和绑定 |
+
+## 换输入顺序时重新绑定
+
+两批数据都含有 `position` 和 `start`，只是顺序不同。缓存只保存同一段源码的解析结果，每种输入布局各自绑定。
+下面故意对两个程序传入同一组值，以便看出输入顺序的影响。
+
+```rust
+use helixexpr::{Kind, ParseCache, Value::Int};
+
+fn main() {
+    let source = "@position - @start";
+    let mut cache = ParseCache::default();
+    let first = cache.parse(source).unwrap().bind(&["position", "start"]).unwrap();
+    let second = cache.parse(source).unwrap().bind(&["start", "position"]).unwrap();
+    assert_eq!(cache.len(), 1);
+    assert_eq!(first.eval(&[Int(13), Int(10)]), Ok(Some(Int(3))));
+    assert_eq!(second.eval(&[Int(13), Int(10)]), Ok(Some(Int(-3))));
+
+    assert_eq!(cache.parse("1+").unwrap_err().kind, Kind::Syntax);
+    assert_eq!(cache.len(), 1);
+    cache.clear();
+    assert!(cache.is_empty());
+    assert_eq!(second.eval(&[Int(10), Int(13)]), Ok(Some(Int(3))));
+}
+```
+
+`ParseCache::default()` 创建空缓存。`len` 给出缓存的表达式数，`clear` 清空缓存，已经绑定的程序仍可继续使用。
+`cache.parse` 使用普通 `parse` 的函数环境。
+应用注册过自己的函数时，用 [parse_with_registry](functions.md#让宿主函数接受不同数量的参数) 或 [parse_with_functions](functions.md#宿主调用) 解析，按实际使用的函数环境保存结果。
+
+## 预先计算常量
+
+`Program::optimized()` 返回新程序。预计算时，所有分支的常量共用一份独立的工作量额度。
+额度不足的表达式留到执行时计算。每次 `eval` 仍有完整额度，使用缓存也要扣除原表达式的开销。
+可以把新程序和原程序放在相同的输入下运行，核对结果和错误。
+例如关闭换算时，未选分支中的错误不应提前出现。打开换算后，两种程序都应在 `int` 报错。
+
+```rust
+use helixexpr::{parse, Kind, Value::{Bool, Int}};
+
+fn main() {
+    let source = r#"if(@convert, int("bad"), 2 * 3)"#;
+    let program = parse(source).unwrap().bind(&["convert"]).unwrap();
+    for p in [&program, &program.optimized()] {
+        assert_eq!(p.eval(&[Bool(false)]), Ok(Some(Int(6))));
+        let error = p.eval(&[Bool(true)]).unwrap_err();
+        assert_eq!(error.kind, Kind::Type);
+        assert_eq!(&source[error.span], "int");
+    }
+}
+```
+
+[优化约束](../spec/evaluation.md#优化约束)还要求保持宿主调用次数和顺序。需要读取哪些列可以查 [input_indices](rows.md#保留字段类型和附加输入)。
+
+## 不执行脚本也能取得列名
+
+`ast::parse` 返回独立的语法树，区分普通调用和管道，保留占位符和绑定名。它只检查语法，允许宿主稍后解析函数名。
+例如下面的应用能先预览输出的两列，再指出 `shift` 还没有注册。
+
+```rust
+use helixexpr::{ast, parse, Kind};
+
+fn main() {
+    let source = "[@1, shift(@position) as @offset]";
+    let tree = ast::parse(source).unwrap();
+    let headers = ["id".to_owned(), "position".to_owned()];
+    assert_eq!(tree.header_names(&headers), ["id", "offset"]);
+    assert_eq!(tree.get_mutate_target(), None);
+    assert_eq!(parse(source).unwrap_err().kind, Kind::UnknownName);
+
+    let grouped = ast::parse("(-@x)**2").unwrap();
+    assert_eq!(grouped.format(), "(-@x) ** 2");
+    assert_eq!(ast::parse(&grouped.format()).unwrap(), grouped);
+    let sizes = ast::parse(r#"[1e0, len("\n"), len("\\n")]"#).unwrap();
+    assert_eq!(sizes.format(), r#"[1.0, len("\n"), len("\\n")]"#);
+    assert_eq!(sizes.header_names(&[]), ["1.0", r#"len("\n")"#, r#"len("\\n")"#]);
+
+    let update = ast::parse("@position + 1 as @position").unwrap();
+    assert_eq!(update.get_mutate_target().as_deref(), Some("position"));
+
+    let statement = ast::parse("@position + 1 as @position;").unwrap();
+    assert_eq!(statement.last_expr(), &update);
+    assert_eq!(statement.statements(), &[update]);
+    assert_eq!(statement.result_expr(), None);
+    assert!(statement.header_names(&headers).is_empty());
+    assert_eq!(statement.get_mutate_target(), None);
+
+    let program = ast::parse("@position + 1 as @position; null").unwrap();
+    assert_eq!(program.statements(), statement.statements());
+    assert_eq!(program.result_expr(), Some(&ast::Expr::Null));
+}
+```
+
+`statements()` 按源码顺序列出每条语句中的表达式，`result_expr()` 单独给出可选的结果表达式。`last_expr()` 则取源码中最后一个顶层表达式，它可能属于一条语句。
+只有语句时，语法树是 `Expr::Statements`。语句后还有结果表达式时是 `Expr::Block`。只有结果表达式时，直接返回它的语法树。
+`header_names` 和 hxe 一样[按结果表达式生成列名](../cli/output.md#表头怎样生成)，[实际结果的列数](../cli/output.md#让结果列数和表头一致)仍取决于值。
+`get_mutate_target` 要求返回的表达式本身是绑定，所以数组中的 `as @offset` 只提供列名。
+
+`format()` 显示最后一个表达式，保留影响分组的括号。例如 `1+(2*3)` 显示为 `1 + 2 * 3`，`(1+2)*3` 则显示为 `(1 + 2) * 3`。
+若最后一项是语句，显示时保留末尾分号。字面量保留类型和值，写法可能改变。例如 `1e0` 显示为 `1.0`，`q(a"b)` 显示为 `'a"b'`。
+
+`header_name()` 和 `header_names()` 还会转义表达式列名里的控制字符。比如同时含有两种引号和换行的文本，`format()` 在 `q(...)` 中保留实际换行，列名则用可见的 `\n` 替代它。
+直接投影表头中已有的名字时，只转义制表符、换行和整行末尾的回车。单独调用 `header_name()` 时按最后一列处理。
+表达式里的引号名字按原文解析，`format()` 保留其中的反斜杠，生成表头时才把一个写成两个。直接沿用的输入列名保留原有反斜杠。
+显示文本省略此前的语句和注释。要重新执行或标出错误位置，请保留原始源码。
+
+要让刚才的 `shift` 真正参与计算，继续[注册自己的函数](functions.md#宿主调用)。需要按表头读取位置时，见[表格输入](rows.md#表格输入)。
+要查完整的类型和方法签名，在 HelixExpr 仓库根目录运行 `cargo doc --locked -p helixexpr --no-deps --open`。

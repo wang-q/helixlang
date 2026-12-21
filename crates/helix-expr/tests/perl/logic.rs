@@ -1,6 +1,6 @@
 // Perl op/cond.t and op/bool.t: compare constant conditions with bound inputs.
 use super::*;
-use helix_expr::Kind;
+use helixexpr::Kind;
 use test_case::test_case;
 
 #[test_case("false and int('bad')",false; "and skips conversion")]
@@ -44,9 +44,9 @@ fn switch_branches(src: &str, skip: bool, want: Value) {
     let p = parse(src).unwrap().bind(&["flag"]).unwrap();
     let start = src.find("int").unwrap();
     for q in [&p, &p.optimized()] {
-        assert_eq!(q.eval(&[Bool(skip)]), Ok(want.clone()));
+        assert_eq!(q.eval(&[Bool(skip)]), Ok(Some(want.clone())));
         let e = q.eval(&[Bool(!skip)]).unwrap_err();
         assert_eq!((e.kind, e.span), (Kind::Type, start..start + 3));
-        assert_eq!(q.eval(&[Bool(skip)]), Ok(want.clone()));
+        assert_eq!(q.eval(&[Bool(skip)]), Ok(Some(want.clone())));
     }
 }

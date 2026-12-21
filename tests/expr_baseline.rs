@@ -51,7 +51,7 @@ fn formatted_inputs_keep_digits() {
     assert_eq!(figure.number("measured"), Some(f64::from(expected)));
 }
 
-// Same two rows and offsets as helix-expr/tests/hosts.rs.
+// Same two rows and offsets as helix-expr/tests/hosts/inputs.rs.
 #[test]
 fn hxs_expression_inputs() {
     let vars: Vars = [("label".into(), Var::Text("abc".into()))]

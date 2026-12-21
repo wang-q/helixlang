@@ -125,20 +125,21 @@ fn test_format_call() {
 }
 
 #[test]
-fn test_format_method_call() {
-    let method = Expr::MethodCall {
-        object: Box::new(Expr::col_name("name")),
-        name: "upper".to_string(),
-        args: vec![],
-    };
-    assert_eq!(method.format(), "@name.upper()");
-
-    let method_with_args = Expr::MethodCall {
-        object: Box::new(Expr::col_name("name")),
-        name: "substr".to_string(),
-        args: vec![Expr::int(0), Expr::int(5)],
-    };
-    assert_eq!(method_with_args.format(), "@name.substr(0, 5)");
+fn call_and_pipe_headers() {
+    for (source, header) in [
+        ("@name | trim()", "@name | trim()"),
+        ("@name | substr(0)", "@name | substr(0)"),
+        ("@name | substr(0,5)", "@name | substr(0, 5)"),
+        ("@name | trim() | upper()", "@name | trim() | upper()"),
+        ("upper(trim(@name))", "upper(trim(@name))"),
+    ] {
+        let tree = parse(source).unwrap();
+        assert_eq!(tree.format(), header);
+        assert_eq!(tree.header_name(&[]), header);
+        assert_eq!(parse(header).unwrap(), tree);
+        let named = parse(&format!("{source} as @clean")).unwrap();
+        assert_eq!(named.header_name(&[]), "clean");
+    }
 }
 
 #[test]
@@ -314,8 +315,6 @@ fn test_logical_operators() {
 
 #[test]
 fn test_complex_nested_expr() {
-    // Test deeply nested expression
-    // Note: format() doesn't add parentheses for precedence, it just formats linearly
     let expr = Expr::binary(
         BinaryOp::Add,
         Expr::binary(
@@ -325,8 +324,9 @@ fn test_complex_nested_expr() {
         ),
         Expr::binary(BinaryOp::Div, Expr::col_idx(2), Expr::int(5)),
     );
-    // format() produces linear output without parentheses for precedence
-    assert_eq!(expr.format(), "@1 * 10 + 20 + @2 / 5");
+    // TVA omitted the group and changed the right operand of multiplication.
+    assert_eq!(expr.format(), "@1 * (10 + 20) + @2 / 5");
+    display::round_trip(&expr);
 }
 
 #[test]
@@ -614,21 +614,8 @@ fn test_lambda_with_complex_body() {
             ),
         )),
     };
-    assert_eq!(lambda.format(), "x => @x * @x + 1");
-}
-
-#[test]
-fn test_method_call_chain_format() {
-    let chain = Expr::MethodCall {
-        object: Box::new(Expr::MethodCall {
-            object: Box::new(Expr::col_name("name")),
-            name: "trim".to_string(),
-            args: vec![],
-        }),
-        name: "upper".to_string(),
-        args: vec![],
-    };
-    assert_eq!(chain.format(), "@name.trim().upper()");
+    assert_eq!(lambda.format(), "x => @x * (@x + 1)");
+    display::round_trip(&lambda);
 }
 
 #[test]
@@ -730,7 +717,8 @@ fn test_float_edge_cases_format() {
     assert_eq!(negative.format(), "-123.456");
 
     let zero = Expr::float(0.0);
-    assert_eq!(zero.format(), "0");
+    assert_eq!(zero.format(), "0.0");
+    assert_eq!(Expr::float(-0.0).format(), "-0.0");
 }
 
 #[test]
@@ -745,10 +733,10 @@ fn test_large_int_format() {
 #[test]
 fn test_string_with_special_chars_format() {
     let string_with_quotes = Expr::string("hello \"world\"");
-    assert_eq!(string_with_quotes.format(), "\"hello \"world\"\"");
+    assert_eq!(string_with_quotes.format(), r#"'hello "world"'"#);
 
     let string_with_newline = Expr::string("hello\nworld");
-    assert_eq!(string_with_newline.format(), "\"hello\nworld\"");
+    assert_eq!(string_with_newline.format(), r#""hello\nworld""#);
 }
 
 #[test]
@@ -764,32 +752,12 @@ fn test_call_with_single_arg() {
 }
 
 #[test]
-fn test_method_call_with_single_arg() {
-    let method = Expr::MethodCall {
-        object: Box::new(Expr::col_name("name")),
-        name: "substr".to_string(),
-        args: vec![Expr::int(0)],
-    };
-    assert_eq!(method.format(), "@name.substr(0)");
-}
-
-#[test]
 fn test_lambda_no_params() {
     let lambda = Expr::Lambda {
         params: vec![],
         body: Box::new(Expr::int(42)),
     };
     assert_eq!(lambda.format(), "() => 42");
-}
-
-#[test]
-fn test_method_call_no_args() {
-    let method = Expr::MethodCall {
-        object: Box::new(Expr::col_name("name")),
-        name: "trim".to_string(),
-        args: vec![],
-    };
-    assert_eq!(method.format(), "@name.trim()");
 }
 
 #[test]
@@ -831,15 +799,14 @@ fn test_float_formatting() {
     assert_eq!(negative_float.format(), "-2.5");
 
     let zero_float = Expr::float(0.0);
-    assert_eq!(zero_float.format(), "0");
+    assert_eq!(zero_float.format(), "0.0");
 }
 
 #[test]
 fn test_string_escaping_in_format() {
-    // Note: format() doesn't actually escape quotes in strings,
-    // it just wraps them in double quotes
     let string = Expr::string("hello \"world\"");
-    assert_eq!(string.format(), "\"hello \"world\"\"");
+    assert_eq!(string.format(), r#"'hello "world"'"#);
+    assert_eq!(parse(&string.format()).unwrap(), string);
 }
 
 #[test]

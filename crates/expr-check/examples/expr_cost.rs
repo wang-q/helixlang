@@ -1,5 +1,5 @@
 //! Measure borrowed chart input and the cost of retaining a column in a closure.
-use helix_expr::{Value::*, parse};
+use helixexpr::{Value::*, parse};
 use helixlang::chart::{Chart, Series};
 use std::time::Instant;
 
