@@ -33,7 +33,7 @@ HelixLang 还在 0.x。已有语法、公开类型和模块边界都可以调整
 
 ## HelixExpr 和 HXS 要共享到哪一层
 
-HXS 计划按[超集设计](DESIGN.md#hxs-与-helixexpr-的关系)完整继承 HelixExpr 的表达式语法，与 hxe 共用求值器。目前只有联测调用公共库，图稿编译仍使用 HXS 自己的求值器。原型与联测见[实验记录](design/22-expressions.md)，图稿绑定、兼容性和发行选择见[生产接入方案](design/23-hxs-expressions.md)。
+HXS 计划按[超集设计](DESIGN.md#hxs-与-helixexpr-的关系)完整继承 HelixExpr 的表达式语法，与 hxe 共用求值器。目前只有联测调用公共库，图稿编译仍使用 HXS 自己的求值器。原型与联测见[实验记录](design/22-expressions.md)，图稿绑定、兼容性和发行选择见[生产接入方案](design/23-hxs-expressions.md)。数组与绘图重复的分工见[旧图稿迁移](design/24-hxs-migration.md)。
 
 ## 希望用户能做什么
 

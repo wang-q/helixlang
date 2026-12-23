@@ -4,7 +4,7 @@
 
 ## 公共表达式库
 
-按[生产接入方案](design/23-hxs-expressions.md)推进。图稿变量将统一用 HelixExpr 的 `as` 绑定，取消 `let`。当前生产入口仍用 HXS 自己的求值器。先固定 v0.1.1 联测基线，验证跨绘图语句的绑定和诊断，再按[切换判据](design/22-expressions.md#何时可以切换)核对旧图稿。
+按[生产接入方案](design/23-hxs-expressions.md)推进。图稿变量将统一用 HelixExpr 的 `as` 绑定，取消 `let`。当前生产入口仍用 HXS 自己的求值器。先固定 v0.1.1 联测基线，验证跨绘图语句的绑定和诊断，再按[迁移对照表](design/24-hxs-migration.md)核对数组、显式遍历和旧图稿输出。
 
 ## 终端字符绘图原型
 
