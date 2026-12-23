@@ -66,6 +66,21 @@ const tooDeep = compile('3 as @宽;\n  circle (' + '('.repeat(200) + ',0) r=1;')
 assert.equal(tooDeep.ok, false);
 assert.equal(tooDeep.diagnostics[0].line, 2);
 assert.equal(tooDeep.diagnostics[0].col, 122);
+const lastGood = draw('len(fmt("%(:999974)中中",0)) as @n; circle (@n - 999976,0) r=1;');
+assert.equal(lastGood.svg, draw('circle (0,0) r=1;').svg);
+const deepInput = Array.from({length: 96}).reduce((v) => [v], 1);
+assert.equal(draw('circle (0,0) r=len(@xs);', {vars: {xs: deepInput}}).svg, lastGood.svg);
+for (const [source, input, cause] of [
+  ['circle (0,0) r=1;', {vars: {xs: [deepInput]}}, /JSON nesting limit/],
+  ['len(fmt("%(:999975)中中",0)) as @n;', undefined, /Limit/],
+  ['reduce(range(97),null,(a,x)=>[@a]) as @xs;', undefined, /Limit/],
+  ['each range(4097) as @i { circle (@i,0) r=1; }', undefined, /4096/],
+]) {
+  const result = compile(source, input, true);
+  assert.equal(result.ok, false, source);
+  assert.match(result.diagnostics[0].msg, cause);
+  assert.equal(draw('circle (0,0) r=1;', undefined, true).plain_svg, lastGood.svg);
+}
 const loop = draw('each [1,2] as @xs | map(n => @n+1) as @r { circle (0,0) r=@r; }');
 assert.equal(loop.svg.match(/<circle /g)?.length, 2);
 

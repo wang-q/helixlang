@@ -220,6 +220,39 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 大小取 `target/release/hxs` 和 `target/wasm32-unknown-unknown/release/hxswasm.wasm`，
 没有压缩或另做优化。时间只用于同机对照。
 
+### 浏览器内存
+
+先运行 `python3 tools/package_wasm.py`，再运行 `python3 tools/check_worker_memory.py`。
+[测量脚本](../../tools/check_worker_memory.py)用本机浏览器加载站点包中的编译器和工作线程。
+每种输入新建一个工作线程，连续编译 12 次。每次只改末尾注释，打开来源追踪，
+核对普通 SVG 和圆的数量。脚本在实例就绪、首次编译和第 12 次编译后列出线性内存大小。
+
+在 Linux x86_64 的 Firefox 161.0.1 比较 `dae0aec` 与 `8362135`。
+实例就绪后分别为 3 和 3.0625 MiB。下表记录各组编译后的 `wasm.memory.buffer.byteLength`，
+按 1 MiB 等于 1,048,576 字节换算。线性内存按 64 KiB 的页增长，释放临时对象后页面可复用。
+这个值反映实例申请过的容量上限，不能据此推算仍被图稿引用的对象大小。
+
+| 输入 | 旧版峰值（MiB） | 新版峰值（MiB） |
+| --- | ---: | ---: |
+| 覆盖度图和 53 行 TSV | 5.3125 | 5.4375 |
+| 1,000 个圆 | 6.3750 | 5.8750 |
+| 4,096 个圆 | 14.8750 | 14.6875 |
+| JSON 传入 100,000 个整数，取末项画一个圆 | 7.8125 | 7.8750 |
+| 闭包捕获图稿生成的 100,000 个整数，取末项画一个圆 | 无对应语法 | 6.9375 |
+| `reduce` 生成 96 层数组，取最外层长度为半径 | 无对应语法 | 4.3125 |
+
+旧版用 `let xs = $i for 4096; circle ($xs,0) r=1;`，新版用
+`each range(1,4097) as @x { circle (@x,0) r=1; }`。两组圆的普通 SVG 分别与旧版逐字节相同。
+前四项交错复测三轮，每轮峰值相同。六组输入从首次编译到第 12 次均未继续申请页面。
+
+另在运行前四项时采样 Firefox 及子进程的 `/proc/<pid>/smaps_rollup`，对 PSS 求和。
+旧版三次采样峰值为 854.7、838.4、908.7 MiB，新版为 809.1、804.4、820.5 MiB。
+这项数值含浏览器、脚本、编译器和其他进程共享的内存分摊。每次扫描后间隔约 30 毫秒，
+会漏掉短时峰值。只把这组观测留作运行环境记录。
+
+[工作线程测试](../../tools/test_gallery.mjs)另检查 JSON 嵌套、公共工作量、数组深度和 `each` 次数超限。
+每次报错后立即用同一个工作线程重画一个圆，核对结果与报错前相同。
+
 ### 解析、求值和出图
 
 在 `4c25bab` 运行 `cargo run --offline --locked --release -p expr-check --example hxs_cost`。

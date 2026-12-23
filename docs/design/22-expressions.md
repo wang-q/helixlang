@@ -432,7 +432,7 @@ P1 对同一程序依次传入真、假、真，再把条件分别写成常量�
 - `crates/helix-expr/tests/semantics.rs` 对照了 Perl 的 `cond.t` 与 `cmpchain.t`。比较只接受一对操作数，P1 当时要求逻辑条件为布尔值，P4.5 已改用 tva 的真假判据。当时用顶层 `let x = 表达式;` 依次绑定，现用 `表达式 as @x;`，最后一个没有分号的表达式给出结果。未选分支仍绑定名字。`Program::optimized()` 只替换求值成功的常量标量调用，失败保留原节点。混合比较先比较整数部分，再比较小数部分。
 - `tests/expr_baseline.rs` 用真实 HXS 检查 `each`、字宽、中文绑定和 `a ! 1cm ! b`。`crates/helix-expr/tests/hosts.rs` 用宿主给定的长度和宽度测试输入，两个测试的横坐标都是 10 和 16。后续联测见下文。
 - `hosts.rs` 每份表头重新绑定，价格列依次在第 1、2、1 列，分别翻倍得到 200、220、240。`tools/check_tva_expr.py` 在 d4486eb 上另用两个文件核对行号 1、2、3，文件名随输入改变，累计为 10、30、60，重启命令后重置。tva 的 `expr.rs` 在 eval 模式按表达式生成结果表头，extend 追加结果列，mutate 按目标列名替换输出行的字段并保留表头。两个别名都调用 `execute_with_mode`，本轮没有修改 tva。
-- 基于 `d98754a` 后本轮源码，rustc 1.100.1，分别用空目标目录运行 `cargo build --offline --locked --release -p helix-expr --target TARGET` 两次。默认特性下，`x86_64-unknown-linux-gnu` 首次 3.68 秒、无改动重建 0.02 秒，`wasm32-unknown-unknown` 分别为 3.44 和 0.02 秒。两个 rlib 分别为 243954、175564 字节。宿主尚未链接原型，最终 WASM 增量待测。原生 release 用 `Instant` 单次测得 `position-start` 解析和绑定共 1.813 微秒，复用程序用两个整数求值一百万次、结果交给 `black_box` 共 92.42 毫秒，不含文件读取和绘图。
+- 基于 `d98754a` 后本轮源码，rustc 1.100.1，分别用空目标目录运行 `cargo build --offline --locked --release -p helix-expr --target TARGET` 两次。默认特性下，`x86_64-unknown-linux-gnu` 首次 3.68 秒、无改动重建 0.02 秒，`wasm32-unknown-unknown` 分别为 3.44 和 0.02 秒。两个 rlib 分别为 243954、175564 字节。当时宿主尚未链接原型，最终的[构建对照](23-hxs-expressions.md#原生与-wasm-构建)使用实际站点包的编译器。原生 release 用 `Instant` 单次测得 `position-start` 解析和绑定共 1.813 微秒，复用程序用两个整数求值一百万次、结果交给 `black_box` 共 92.42 毫秒，不含文件读取和绘图。
 
 ### P2　扩展集合与函数
 
@@ -446,7 +446,7 @@ P1 对同一程序依次传入真、假、真，再把条件分别写成常量�
 
 原型接受双引号文本、列表、`null` 和布尔值。`len` 计 Unicode 标量或列表元素，`count` 计列表元素。`item` 从零计，越界报错。`first`、`last` 对空列表返回 `null`。同类文本或数字可稳定升序排列，文本编号保留前导零。HXS 记录和 tva 表头仍由宿主解释。
 
-原型对解析递归和节点深度试用 96 层上限，连续包围同一表达式的冗余括号会合并。每次求值暂按一百万次节点访问及值复制计数。折叠节点保存原始访问成本，剩余预算不足时按原树求值以保留报错位置。`budget_matches` 用 13 万个元素核对两条路径的限制和位置。浏览器内存峰值仍待测。切换前需核对输入列表复制、深层嵌套和限制诊断。
+原型对解析递归和节点深度试用 96 层上限，连续包围同一表达式的冗余括号会合并。每次求值暂按一百万次节点访问及值复制计数。折叠节点保存原始访问成本，剩余预算不足时按原树求值以保留报错位置。`budget_matches` 用 13 万个元素核对两条路径的限制和位置。切换时对输入列表、深层嵌套和限制诊断的核对见[浏览器内存](23-hxs-expressions.md#浏览器内存)。
 
 #### P2 兼容写法与闭包
 
@@ -490,7 +490,7 @@ P4.5 已按 tva 的公开入口核对文本长度和空值。`len("中文")` 得
 
 - HXS 保留现有求值器。测试用 `include_str!` 从独立的 `marker.hxs` 加载标记，闭包按局部比例计算半径，宿主展开参数后用 `Library::register_pic` 注册。交换顺序、重复调用和脱离库时的未知名字均已检查。跨文件复用目前通过 Rust 宿主完成，HXS 没有新增导入语句。图稿对照与算式解析的改动见下节。
 - tva 保留 Pest 和现有执行入口。逐表头绑定的进展见下节。P3 只验证了模拟宿主，P4 的试装结果见下文。
-- P3 原型留在 HelixLang 工作区。浏览器内存峰值和实际链接后 WASM 增量仍待测。
+- P3 原型当时留在 HelixLang 工作区。P5 记录了[浏览器内存](23-hxs-expressions.md#浏览器内存)和[实际链接后 WASM 的大小](23-hxs-expressions.md#原生与-wasm-构建)。
 
 #### 宿主生产入口的迁移进度
 
@@ -596,7 +596,7 @@ HXS 联测只替换坐标算式，带 `gap@0.55` 和 `math` 的图稿与旧版 S
 Linux x86_64、rustc 1.100.1。用两个独立检出各自的锁文件运行
 `cargo build --locked --release --target wasm32-wasip1 --example playground`。
 网页求值器未压缩时由 `c460145` 的 358,514 字节增至 `1f17de5` 的 1,777,299 字节。
-这是独立演示的大小，HelixLang 生产版尚未链接公共库。
+这是独立演示的大小，当时 HelixLang 生产版尚未链接公共库。
 
 - `cargo run --release -p expr-check --example expr_cost` 复测十万项整数列。
   `x=>item(@data,@x)` 创建闭包约 1.01 毫秒，调用 100 次约 3.46 微秒。
