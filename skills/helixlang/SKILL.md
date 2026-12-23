@@ -16,7 +16,7 @@ HelixLang 用几行声明式文字描述一张图，编译成 SVG：坐标是算
 | | |
 | --- | --- |
 | 能 | 写出 `.hxs`；**真的编译出 SVG**（编译器是随 skill 带的 wasm，与上游逐字节一致）；按诊断改错；截图看效果；查键、颜色、锚点、规范原文 |
-| 不能 | 判断「好不好看」只能靠截图 + 人眼；`--data` 只收一张 TSV，变量桶要走 `render.mjs` 的导入接口 |
+| 不能 | 判断「好不好看」只能靠截图 + 人眼；`--data` 可传多张 TSV，其他输入走 `render.mjs` 导入接口 |
 | 因此 | 循环是：写 → 编译 → 读诊断 → 截图 → 改。**编过 ≠ 画对 ≠ 好看**，三件事分开说 |
 
 **需要**：Node ≥ 22。截图另要本机有 Chrome / Edge / Chromium（没有就只能交 SVG）。
@@ -73,7 +73,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 - 一条语句只做一件事；坐标能算就别手算成一堆常数。
 - 先骨架（`bbox` / 底色 `rect` / 坐标系），再主体，最后标注与信息卡。
 - 层次用 `layer`，不要靠语句先后硬压（后者能用，但读者猜不到意图）。层号从 0 连续加。
-- 变量取名字：`let cx = 250;` 而不是到处写 `250`，改一个数整张图跟着走。`let` 只写在顶层。
+- 用 `250 as @cx;` 绑定圆心的横坐标，后续写 `(@cx,0)` 或 `(@cx + 5,0)`。组内的绑定只在组内生效。
 - 注释讲**为什么**（这条次序为了压住谁），不要复述语句。
 
 ### 4 验收（由硬到软，前一层不过不进下一层）
@@ -98,10 +98,10 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 
 每条都在 `references/syntax.md` 里有规范行号，违反其中一条基本都会编译不过或图不对。
 
-1. **语句以 `;` 结尾**，注释是 `//`，不是 `#`（`#` 留给颜色，`#` 注释会被读成颜色 + 注释）。
-2. **没有单位**：1cm = 60、1mm = 6、1pt = 2.11。TikZ 的 `5mm` 写成 `30`。
+1. 普通语句以 `;` 结尾，块语句以 `}` 收尾。注释用 `//`，`#` 留给颜色。
+2. 表达式里的长度写成逻辑像素，1cm = 60、1mm = 6、1pt ≈ 2.11。直线取点另收 `!1cm!`。
 3. **y 向上**。图的上方 y 更大；写出 SVG 时才翻一次。
-4. **坐标不是表达式**：`(2*$n, 0)` 错，要写 `($( 2 * $n ), 0)`。`$c` 是取值，`$( … )` 是算式。
+4. 坐标分量直接写 HelixExpr 表达式，如 `(2 * @n,0)`。数组用 `each` 逐项绘图，点数组可写 `line @curve;`。
 5. **一个坐标右边只能接一个坐标**：算子左结合，`-|` 与 `|-` 别想着一次算完；要留中间值写 `point … name=x;`。
 6. **后画的压住先画的**；`layer` 是显式的摞，`clip` 只管它下面的语句且只在顶层。
 7. **一条语句画一条路径**：断开就另写一句（两段各自描边，接点不是拐角），`close` 才收口。
@@ -118,7 +118,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 | `\draw (0,0) -- (1,0);` | `line (0,0) (60,0);` —— 坐标是像素，y 向上 |
 | `\node at (0,0) {字};` | `text (0,0) "字" anchor=base_west;`（默认锚就是 `base_west`） |
 | `\node[draw,fill=white]` | `rect (点) size=(w,h) fill=paper stroke=border text="字";` |
-| `\foreach \x in {1,2}` | `each $x in 1, 2 { … }`（一轮展开，不嵌套，可放入 `group`，没有 `$i`） |
+| `\foreach \x in {1,2}` | `each [1,2] as @x { … }`，可嵌套，每轮独立绑定 |
 | `\clip` 当状态用 | `clip (名字);` 管**它下面**的语句 |
 | `[thick]` | `width=thick`（七个命名线宽）或 `width=1.6` |
 | `fill=red!20` | `fill=miss@0.2`（颜色名 + alpha） |
@@ -141,10 +141,10 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 
 ## 已知边界
 
-- **`--data` 只收 TSV 文件**：`render.mjs fig.hxs --data t.tsv` 把表读进 `$t`（表名 = 文件 stem），
-  与原生 `hxs --data` 出图一致；点、折线、词这类**变量桶**不走命令行，由导入接口
-  `loadCompiler().compile(src, {tables:{…}, vars:{…}})` 传入，JSON 形状见
-  `docs/gallery/README.md`。命令行传不了时，把数据写进文件（`each` 或 `let`）。
+- `render.mjs fig.hxs --data t.tsv --data u.tsv` 把两张表读进 `@t` 和 `@u`，表名取文件主名。
+  `each @t as @row { text (@row:x,0) @row:label; }` 用每行的 `x` 和 `label` 画一个标签。
+  传入其他值时，先 `const compiler = await loadCompiler()`，再调用
+  `compiler.compile(src, {vars: {x: 10, labels: ["A", "B"]}})`。图稿中用 `@x`、`@labels` 读取。
 - **中文按 1 em 估宽**：中文标签的 `bg=` 底框可能差一两个字，只有截图看得出来。
 - **`spec` / `tutorial` / `example` 模板只保证编得过**，出图没有逐字节锁定；照抄数值前先看一眼它的截图。
 - 截图依赖本机浏览器；`shot.mjs` 找不到时用 `--browser` 或 `$HXS_BROWSER` 指路。

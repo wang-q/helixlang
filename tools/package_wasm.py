@@ -17,6 +17,7 @@ DIST = ROOT / "target/wasm-dist"
 
 def main():
     os.chdir(ROOT)
+    subprocess.run(["node", SKILL / "tools/lint.mjs", "--self-test"], check=True)
     subprocess.run([
         "cargo", "build", "--locked", "--release", "--target", "wasm32-unknown-unknown",
         "--target-dir", "target", "--manifest-path", SKILL / "maintain/wasm/Cargo.toml",

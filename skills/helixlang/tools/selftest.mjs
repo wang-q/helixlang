@@ -19,6 +19,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCompiler } from './render.mjs';
+import { lintText } from './lint.mjs';
 import { findBrowser } from './shot.mjs';
 
 const SKILL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -57,12 +58,21 @@ try {
   process.exit(1);
 }
 
+const guide = readFileSync(join(SKILL, 'references/syntax.md'), 'utf8');
+for (const [, source] of guide.matchAll(/^```hxs\n([\s\S]*?)^```/gm)) {
+  const res = compiler.compile(source);
+  say(res.ok && !lintText(source).length, 'Compile the drawing in references/syntax.md');
+}
+
 const files = readdirSync(TPL).filter((f) => f.endsWith('.hxs')).sort();
 let compiled = 0;
 let golden = 0;
 let goldenOk = 0;
 for (const f of files) {
-  const res = compiler.compile(readFileSync(join(TPL, f), 'utf8'));
+  const source = readFileSync(join(TPL, f), 'utf8');
+  const findings = lintText(source);
+  if (findings.length) say(false, `Unexpected lint diagnostic in ${f}: ${JSON.stringify(findings)}`);
+  const res = compiler.compile(source);
   if (!res.ok) {
     say(false, `${f} 编不过：${res.diagnostics.map((d) => `${d.line}:${d.col} ${d.msg}`).join(' | ')}`);
     continue;

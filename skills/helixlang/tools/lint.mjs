@@ -8,7 +8,7 @@
  *   $ node <skill>/tools/lint.mjs fig.hxs other.hxs
  *   $ node <skill>/tools/lint.mjs --self-test          # prove it still catches things
  *
- * Exit code 1 when any `E` (error) is found; `W` (warning) alone exits 0.
+ * Exit code 1 when an error is found.
  * Silence here means "no known mistake", never "it compiles".
  */
 
@@ -22,163 +22,122 @@ const TIKZ =
 // Statements whose ink is a line of type, not a path: no pen, no face.
 const TEXTY = new Set(['text', 'math', 'row']);
 const NO_INK =
-  /\b(?:stroke|fill|width|dash|dashphase|dashexpand|pattern|patterncolor|cap|join|miterlimit|tips|shading|shadeangle|shadow|shadowscale|fading|fadingangle|double|core|centers)=|\barrow\s*=(?!\s*none\b)/g;
+  /\b(?:stroke|fill|width|dash|dashphase|dashexpand|pattern|patterncolor|cap|join|miterlimit|tips|shading|shadeangle|shadow|shadowscale|fading|fadingangle|double|core|centers)\s*=(?![=>])|\barrow\s*=(?![=>]|\s*none\b)/g;
 const MATH_NOT_ALLOWED = /\\(text|textbf|color|huge|Huge|LARGE|Large|large|small|footnotesize|scriptsize|tiny)(?!\p{L})/u;
-const STATEMENTS = new Set(
-  `line curve spline bend parabola brace row arc wedge rect circle ellipse grid
-   text math point meet tree chart group style layer spacing edges bbox trim clip paths svg
-   let each`.split(/\s+/)
-);
-
-/** The line with string contents blanked and the `//` comment removed. */
-function stripLine(line, inStr) {
-  let out = '';
+// Keep UTF-16 offsets for matching against the original line. Only q(...)
+// escapes its delimiter. Ordinary single and double quotes are literal.
+function stripLine(line, close) {
+  const strings = [];
+  let code = '';
+  let start = null;
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
-    if (inStr) {
-      if (ch === '\\' && i + 1 < line.length) {
-        out += '  ';
+    if (close) {
+      if (close === ')' && ch === '\\' && i + 1 < line.length) {
+        code += '  ';
         i++;
         continue;
       }
-      if (ch === '"') inStr = false;
-      out += ' ';
-    } else if (ch === '"') {
-      inStr = true;
-      out += '"';
+      if (ch === close) {
+        if (start !== null) strings.push({ start, value: line.slice(start, i) });
+        close = null;
+        code += '"';
+      } else code += ' ';
     } else if (line.startsWith('//', i)) {
       break;
-    } else {
-      out += ch;
-    }
+    } else if (ch === '"' || ch === "'") {
+      close = ch;
+      start = i + 1;
+      code += '"';
+    } else if (line.startsWith('q(', i) && !/[\p{L}\p{N}_@]$/u.test(line.slice(0, i))) {
+      close = ')';
+      start = i + 2;
+      code += '" ';
+      i++;
+    } else code += ch;
   }
-  return { code: out, inStr };
+  return { code, close, strings };
 }
-
-const stringsOf = (line) => [...line.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);
-const keywordOf = (code) => (code.match(/^\s*([A-Za-z_]+)/) || [])[1] || null;
 
 export function lintText(text) {
   const findings = [];
-  const add = (no, col, kind, msg) => findings.push([no, col, kind, msg]);
-  const lines = text.split('\n').map((l) => l.replace(/\r$/, ''));
-  // SVG path strings can span lines. Reuse the same scan for every check.
-  let quoted = false;
+  const lines = text.split(/\r?\n/);
+  const add = (idx, offset, msg) =>
+    findings.push([idx + 1, [...lines[idx].slice(0, offset)].length + 1, 'E', msg]);
+  let quoted = null;
   const scanned = lines.map((line) => {
     const result = stripLine(line, quoted);
-    quoted = result.inStr;
+    quoted = result.close;
     return result;
   });
-  const defined = new Set();
+  const last = scanned.findLastIndex(({ code }) => code.trim());
+  if (quoted) add(lines.length - 1, lines.at(-1).length, 'Unclosed string');
+  else if (last >= 0 && !/[;{}]$/.test(scanned[last].code.trim())) {
+    add(last, scanned[last].code.trimEnd().length, 'Expected `;` at the end of the statement');
+  }
 
-  let depth = 0;
-  lines.forEach((raw, idx) => {
-    const no = idx + 1;
-    const { code } = scanned[idx];
-    const line = raw.trim();
-    if (!line) return;
-    // A top-level statement must end in `;` (or open a `{ … }` block).
-    const stripped = code.trim();
-    const lead = stripped.length - stripped.replace(/^\}+/, '').length;
-    const here = Math.max(0, depth - lead);
-    if (!scanned[idx].inStr && here === 0 && STATEMENTS.has(keywordOf(code))) {
-      if (!/[;{}]$/.test(stripped)) {
-        add(no, raw.trimEnd().length + 1, 'E', '语句少一个 `;`（或 `{`）——一行一条，块可以跨行，语句不行');
-      }
+  let boundary = true;
+  const stack = [];
+  const pairs = { ')': '(', '}': '{', ']': '[' };
+  scanned.forEach(({ code, strings }, idx) => {
+    if (!code.trim()) return;
+    const begins = boundary;
+    boundary = /[;{}]$/.test(code.trim());
+    if (begins && /^\s*[#%]/.test(code)) {
+      add(idx, code.search(/\S/), 'Use `//` for comments');
     }
-
-    if (line.startsWith('#')) {
-      add(no, 1, 'E', '注释是 `//`，`#` 只给颜色（`#rrggbb`）；这一行会被读成颜色 + 注释');
-      return;
+    for (const m of code.matchAll(/(?:^|[;{}])\s*let\s+[\p{L}_][\p{L}\p{N}_]*\s*=/gu)) {
+      add(idx, m.index + m[0].indexOf('let'), 'Bind a value with `expression as @name;`');
     }
-    if (line.startsWith('%')) {
-      add(no, 1, 'E', '注释是 `//`，`%` 不是注释符');
-      return;
+    for (const m of code.matchAll(/\$/g)) {
+      add(idx, m.index, 'Use `@name` or a direct expression in this position');
     }
-
     for (const m of code.matchAll(UNIT)) {
-      add(no, m.index + 1, 'E', `没有单位：\`${m[0]}\` 要写成数（1cm=60、1mm=6、1pt=2.11）`);
+      if (m[0].endsWith('cm') && /!\s*$/.test(code.slice(0, m.index))) continue;
+      add(idx, m.index, `Use pixels instead of \`${m[0]}\` in an expression (1 cm = 60)`);
     }
     for (const m of code.matchAll(TIKZ)) {
-      add(no, m.index + 1, 'E', `\`${m[0]}\` 是 TikZ 的写法，这门语言不兼容（见 references/syntax.md §3）`);
+      add(idx, m.index, `\`${m[0]}\` is a TikZ command (see references/syntax.md §3)`);
     }
 
-    const kw = scanned[idx - 1]?.inStr ? null : keywordOf(code);
+    // Check the first statement only. Function arguments can contain literal
+    // brackets and math commands without becoming drawing text themselves.
+    const kw = begins && code.match(/^\s*([A-Za-z_]+)/)?.[1];
     if (TEXTY.has(kw)) {
-      // Limit statement-specific checks to the first statement on this line.
-      const end = code.indexOf(';');
-      const statement = end < 0 ? code : code.slice(0, end);
-      const source = end < 0 ? raw : raw.slice(0, end);
+      const statement = code.split(';', 1)[0];
       for (const m of statement.matchAll(NO_INK)) {
-        add(no, m.index + 1, 'E', `\`${m[0]}\` 在 \`${kw}\` 上没有落点：字没有笔画也没有面`);
+        add(idx, m.index, `\`${m[0]}\` has no effect on \`${kw}\``);
       }
-      for (const m of statement.matchAll(/\bopacity\s*=/g)) {
-        add(no, m.index + 1, 'E', '文字没有 `opacity=`：淡写把 alpha 挂到颜色上，`color=text_dim@0.4`');
+      for (const m of statement.matchAll(/\bopacity\s*=(?![=>])/g)) {
+        add(idx, m.index, 'Set text opacity with `color=text_dim@0.4`');
       }
-      for (const s of stringsOf(source)) {
-        const base = raw.indexOf('"' + s);
-        const m = kw === 'math' ? s.match(MATH_NOT_ALLOWED) : null;
-        if (m) {
-          const where = kw === 'math' || code.includes('math') ? 'math' : '公式';
-          add(no, base + 1, 'E', `\`${m[0]}\` 不在 LaTeX 子集里（${where} 会排版失败）：颜色用 \`color=\`、字号用 \`size=\``);
-        }
+      for (const { start, value } of strings) {
+        if (start > statement.length || !/\)\s*"\s*$/.test(code.slice(0, start))) continue;
+        const m = kw === 'math' && value.match(MATH_NOT_ALLOWED);
+        if (m) add(idx, start + m.index, `Unsupported formula command \`${m[0]}\``);
         if (kw === 'text') {
-          // A bare `[` in `text` starts an inline style run (`[字]{color=墨}`),
-          // so a literal bracket must be escaped. `math` is exempt: LaTeX
-          // itself uses `\left[ … \right]`.
-          for (const br of s.matchAll(/(?<!\\)\[[^\]]*\](?!\{)/g)) {
-            add(no, base + 1 + br.index + 1, 'E',
-              '`[` 要写成 `\\[`：方括号在 `text` 里是行内样式的起点（`[字]{color=墨}`），字面的方括号必须转义');
+          for (const br of value.matchAll(/(?<!\\)\[[^\]]*\](?!\{)/g)) {
+            add(idx, start + br.index, 'Escape literal brackets as `\\[` or add an inline style such as `[word]{color=warm}`');
           }
         }
       }
     }
 
-    depth += (code.match(/\{/g) || []).length - (code.match(/\}/g) || []).length;
-
-    // Defined names: let / each / $i.
-    const lm = code.match(/^\s*let\s+([A-Za-z_][A-Za-z0-9_]*)\s*=/);
-    if (lm) {
-      if (lm[1] === 'i') add(no, code.indexOf(lm[1], code.indexOf('let') + 3) + 1, 'E', '`$i` 是保留名（第几份），`let i = …` 报错');
-      defined.add(lm[1]);
-    }
-    const em = code.match(/^\s*each\s+(.+?)\s+in\b/);
-    if (em) for (const v of em[1].matchAll(/\$([A-Za-z_][A-Za-z0-9_]*)/g)) defined.add(v[1]);
-    if (kw !== null && !STATEMENTS.has(kw) && !/^\s*[})\]]/.test(code)) {
-      add(no, 1, 'W', `\`${kw}\` 不是语句名（见 references/syntax.md §3）`);
-    }
-  });
-
-  // Bracket balance, with a position for the first mismatch.
-  const stack = [];
-  const pairs = { ')': '(', '}': '{', ']': '[' };
-  lines.forEach((raw, idx) => {
-    const { code } = scanned[idx];
-    [...code].forEach((ch, i) => {
-      const col = i + 1;
-      if ('({['.includes(ch)) stack.push([ch, idx + 1, col]);
+    for (let i = 0; i < code.length; i++) {
+      const ch = code[i];
+      if ('({['.includes(ch)) stack.push([ch, idx, i]);
       else if (')}]'.includes(ch)) {
-        if (!stack.length) add(idx + 1, col, 'E', `多一个 \`${ch}\``);
-        else if (stack.at(-1)[0] !== pairs[ch]) {
-          const o = stack.pop();
-          add(idx + 1, col, 'E', `\`${ch}\` 与第 ${o[1]} 行的 \`${o[0]}\` 对不上`);
-        } else stack.pop();
+        if (!stack.length) add(idx, i, `Unexpected \`${ch}\``);
+        else {
+          const [open, line] = stack.pop();
+          if (open !== pairs[ch]) add(idx, i, `\`${ch}\` does not match \`${open}\` on line ${line + 1}`);
+        }
       }
-    });
-  });
-  for (const [ch, no, col] of stack) add(no, col, 'E', `\`${ch}\` 没有收尾`);
-
-  // `$name` used but never defined by let / each / $i. A name that came from
-  // `hxs --data` cannot be known here, so this is a warning, not an error.
-  lines.forEach((raw, idx) => {
-    for (const m of scanned[idx].code.matchAll(/\$([A-Za-z_][A-Za-z0-9_]*)/g)) {
-      const nm = m[1];
-      if (nm === 'i' || defined.has(nm)) continue;
-      add(idx + 1, raw.indexOf('$' + nm) + 1, 'W', `\`$${nm}\` 没有 \`let\` / \`each\` 定过；若它来自 \`hxs --data\` 的表就忽略这条`);
     }
   });
+  for (const [ch, idx, offset] of stack) add(idx, offset, `Unclosed \`${ch}\``);
 
-  return findings.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2].localeCompare(b[2]) || a[3].localeCompare(b[3]));
+  return findings.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[3].localeCompare(b[3]));
 }
 
 const CASES = [
@@ -190,7 +149,23 @@ const CASES = [
   ['字上写 opacity', 'text (0,0) "a" opacity=0.5;\n', 'E'],
   ['公式越界', 'math (0,0) "\\text{hi}";\n', 'E'],
   ['括号不配对', 'circle (0,0 r=10;\n', 'E'],
-  ['变量未定', 'line ($cx, 0) (0,0);\n', 'W'],
+  ['dollar reference', 'line ($cx, 0) (0,0);\n', 'E'],
+  ['dollar expression', 'circle (0,0) r=$(1 + 2);', 'E'],
+  ['old binding', 'group { let r = 1; }', 'E'],
+  ['old loop', 'each $x in 1, 2 { point ($x, 0) name=p$x; }', 'E'],
+  ['let as a name', '3 as @let; circle (0,0) r=@let;', null],
+  ['quoted strings', 'text (0,0) \'$a; " // \\ \'; text (0,0) q(\\) // " $x);', null],
+  ['multiline string', 'text (0,0) "hello\n# $foo [\nworld";', null],
+  ['method calls', 'range(3)\n | map(i => @i + 1) as @radii;', null],
+  ['multiline figure', 'circle (0,0)\n  r=1 fill=\n  #ff0080;', null],
+  ['unsupported length', 'point (a ! 2mm ! b) name=d;', 'E'],
+  ['length on a line', 'point (a ! 1cm ! b) name=d;', null],
+  ['comparisons', 'text (0,0) if(@width==2 and @r:opacity == 1,"a","b");', null],
+  ['input field', 'each @t as @r { text (@r:x,0) @r:label; }', null],
+  ['unknown external names', 'circle (@x,0) r=@半径;', null],
+  ['unclosed string', 'text (0,0) q(unfinished;', 'E'],
+  ['raw text', 'text (0,0) q([foo]);', 'E'],
+  ['single quotes', "math (0,0) '\\text{hi}';", 'E'],
   ['缺分号', 'circle (0,0) r=10\n', 'E'],
   ['方括号未转义', 'text (0,0) "区间 [0, 1] 没转义";\n', 'E'],
   ['方括号已转义', 'text (0,0) "区间 \\[0, 1] 合法";\n', null],
@@ -200,9 +175,9 @@ const CASES = [
   ['文字没有箭头（空格）', 'text (0,0) "a" arrow = none;\n', null],
   ['文字没有箭头', 'text (0,0) "a" arrow=none;\n', null],
   ['同一行的后续路径', 'text (0,0) "a"; line (0,0) (10,0) stroke=warm;\n', null],
-  ['正常', 'let r = 10;\ncircle (0,0) r=$r fill=warm@0.2;\n', null],
-  ['正常 each', 'each $x in 1, 2 { point ($x, 0) name=p$x; }\n', null],
-  ['CRLF 行尾', 'let r = 10;\r\ncircle (0,0) r=$r;\r\n', null],
+  ['binding', '10 as @r;\ncircle (0,0) r=@r fill=warm@0.2;\n', null],
+  ['loop', 'each [[1,2],[3,4]] as [@x,@y] { point (@x,@y) dot; }', null],
+  ['CRLF', '10 as @r;\r\ncircle (0,0) r=@r;\r\n', null],
 ];
 
 function selfTest() {
@@ -217,6 +192,12 @@ function selfTest() {
       bad++;
     } else console.log(`  ok ${label}`);
   }
+  const start = "text (0,0) '🧬'; ";
+  const [found] = lintText(start + 'let x = 1;');
+  if (found?.[1] !== [...start].length + 1) {
+    console.error('Expected a Unicode column for the old binding');
+    bad++;
+  }
   return bad ? 1 : 0;
 }
 
@@ -228,15 +209,12 @@ function main() {
     return 2;
   }
   let errors = 0;
-  let warnings = 0;
   for (const path of args) {
     const items = lintText(readFileSync(path, 'utf8'));
     for (const [no, col, kind, msg] of items) console.log(`${basename(path)}:${no}:${col}  [${kind}] ${msg}`);
     errors += items.filter((i) => i[2] === 'E').length;
-    warnings += items.filter((i) => i[2] === 'W').length;
   }
-  console.log(`—— ${errors} 个 E，${warnings} 个 W。这是启发式检查，不是编译器；`);
-  console.log('   没有 E 不等于能编译，请用 tools/render.mjs 真正编译一次。');
+  console.log(`${errors} errors. Compile with tools/render.mjs to check the full drawing.`);
   return errors ? 1 : 0;
 }
 

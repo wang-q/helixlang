@@ -9,15 +9,15 @@
 
 | # | 现象（诊断原文片段） | 原因 | 改法 |
 | --- | --- | --- | --- |
-| 1 | ``A coordinate is written `(x, y)`; the two numbers need a comma between them``（常和 ``Unknown character `*` `` 一起出现） | 坐标分量写了算式：`($cx + 46, $cy)`、`(2*$n, 0)` | 每个分量单独包：`($( $cx + 46 ), $( $cy + 14 ))`。这条最容易反复踩 |
+| 1 | `` Use `@name` for a variable `` | 坐标里使用旧式 `$cx` 或 `$(…)` | 用 `250 as @cx;` 绑定数值，坐标直接写 `(@cx + 46,0)` |
 | 2 | `` `size=` takes exactly one point…got 2 coordinates `` | `rect (角) (角) size=(w,h)` 两种写法混用 | 二选一：`rect (角) (角) 键…` 或 `rect (点) size=(w,h) [anchor=]` |
 | 3 | `` `size=` is for `rect`: a circle's size is just `r=` `` | 在 `circle` 上写 `size=12` 想改字号 | 形状里的字号是 **`font=`**；`size=` 只管 `rect`/`ellipse` 的盒子 |
 | 4 | `` `shading=radial` requires a two-color `fill=a..b` `` | 只写了一个颜色 | `fill=warm..bg shading=radial`（球面 `shading=ball` 才收单色） |
 | 5 | `Formulas cannot contain line breaks here` 或 `… environment is not supported in formulas` | 在环境外分行，使用 `\cr` 或未支持的环境 | 在矩阵、`cases` 或 `aligned` 中用 `\\` 分行，独立公式各写一条 `math` |
-| 6 | 字符串里的 `each` 被误认为循环 | 旧版文本层没有跳过字符串 | 当前版本已修复；文字里可以直接写 `each`，无需改文案 |
+| 6 | `Expected a number, got list` | 用点数组或一整列数充当横坐标 | 画多个点用 `each @xs as @x { circle (@x,0) r=2; }`，连折线用 `line @curve;` |
 | 7 | `Layer numbers must increase by one: currently on layer 0, cannot jump to layer 2` | 跳层 | 层号从 0 连续加；按"墨 / 字"分两摞最省事 |
-| 8 | `` `$i` is the copy number, not a record `` | 在 `each` 块里用 `$i` 当行号 | `each` 没有 `$i`；把行位标当成一个值写进那组（`("外显子", 0.94, "accent", 250)`） |
-| 9 | `同一条错误重复 N 次` | `each` 展开成 N 份，每份各报一次 | 只改一次，别当 N 个问题 |
+| 8 | `` Unknown name or function at `@i` `` | 循环里没有隐含序号，或在循环外使用了局部名字 | `each range(count(@rows)) as @i { item(@rows,@i) as @row; … }` |
+| 9 | `` `each` item 1 requires an array of exactly 2 elements `` | 循环的第一个元素与两个目标不匹配 | 核对输入，把一项写成 `[20,"A"]`，或只绑定一个 `@row` 后再读字段 |
 | 10 | `` `[0, 1]` must be followed by `{…}` to say how these words are styled `` | `text` 里字面的 `[` 被当成行内样式的起点（合法写法是 `[字]{color=墨}`） | 字面方括号写 `\[`：`"裁到 \[-1, 2]"`。`math` 不用转义（`\left[ … \right]` 正常）。`tools/lint.mjs` 能抓这一条 |
 
 ## 二、编译得过、但要人看的（最贵的一类）
@@ -47,7 +47,7 @@
 | --- | --- | --- |
 | 几何 | 角弧要两边都落在实线上 | 先画一条 0° 参考虚线，弧才有落脚 |
 | 统计 | 轴刻度与柱中心对齐 | 柱中心 = 左边缘 + 半个柱宽，写进 `each` 的值里 |
-| 热图 | 二维网格 | `each` 不能嵌套、没有 `$i` → 一行一条 `each`，左边缘写在值里 |
+| 热图 | 二维网格 | 外层 `each` 绑定行，内层绑定列；需要行列下标时分别遍历 `range(行数)` 和 `range(列数)` |
 | 流程图 | 菱形里的字 | `rect (点) size=(w,h) shape=diamond text="…" font=12` |
 | 状态机 | 自环与标签 | 自环使用同一形状名与两个方向（#12）；转移写到形状名上（#13），标签用路径取点（#14） |
 | 甘特 | 刻度间距 | 间距直接算成数（66.7 = (520−120)/6），别指望自动均分 |

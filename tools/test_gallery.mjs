@@ -1,5 +1,6 @@
 // Exercise the packaged editor, highlighting and both worker entry points in Node.
 import assert from 'node:assert/strict';
+import { lintText } from '../skills/helixlang/tools/lint.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
@@ -56,6 +57,7 @@ assert.equal(bad.diagnostics[0].col, [..."text (0,0) '🧬'; circle ("].length +
 let count = 0;
 for (const page of window.HELIX_DATA.pages) {
   for (const fig of page.figs) {
+    assert.deepEqual(lintText(fig.code), [], fig.id);
     const res = draw(fig.code, fig.data, true);
     assert.equal(res.plain_svg.trim(), fig.svg.trim(), fig.id);
     count++;
