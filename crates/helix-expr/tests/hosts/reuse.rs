@@ -132,6 +132,71 @@ mod concurrent {
     }
 
     #[test]
+    fn workers_share_literal_members_but_keep_their_own_patterns() {
+        let keys = (0..128)
+            .rev()
+            .map(|i| i.to_string())
+            .collect::<Vec<_>>()
+            .join(",");
+        let source = format!(
+            "[contains([{keys}],@n),filter_index(['1','2','3','4'],x=>regex_match(@x,@p))]"
+        );
+        let expr = parse(&source).unwrap();
+        together(|id| {
+            let p = if id % 2 == 0 {
+                expr.bind(&["n", "p"]).unwrap().optimized()
+            } else {
+                expr.bind(&["p", "n"]).unwrap()
+            };
+            for n in [id, 128 + id, 127, 0].into_iter().cycle().take(32) {
+                let mut input = [Int(n), Text(id.to_string().into())];
+                if id % 2 != 0 {
+                    input.reverse();
+                }
+                let wanted = List([Bool(n < 128), List([Int(id - 1)].into())].into());
+                assert_eq!(p.eval(&input), Ok(Some(wanted)));
+            }
+        });
+    }
+
+    #[test]
+    fn first_optimization_shares_only_script_data_across_workers() {
+        let src = "if(@ok,[upper('shared'),fmt('id=%()',@v)],int(@v))";
+        let tree = parse(src).unwrap();
+        let prepared = std::sync::OnceLock::new();
+        together(|id| {
+            let label = format!("worker-{id}");
+            let mut columns = ["ok", "v"];
+            let mut input = [Bool(true), Int(id)];
+            if id % 2 == 0 {
+                columns.reverse();
+                input.reverse();
+            }
+            let plain = tree
+                .clone()
+                .with_source_id(label.as_str())
+                .bind(&columns)
+                .unwrap();
+            let p = plain.optimized();
+            let Some(List(values)) = p.eval(&input).unwrap() else {
+                panic!()
+            };
+            let expected = [Text("SHARED".into()), Text(format!("id={id}").into())];
+            assert_eq!(values.as_slice(), expected);
+            assert_eq!(plain.eval(&input), Ok(Some(List(expected.into()))));
+            let Text(shared) = &values[0] else { panic!() };
+            let first = prepared.get_or_init(|| shared.clone());
+            assert_eq!(first.as_ptr(), shared.as_ptr());
+            let detail = p
+                .eval_detailed(&[Text("".into()), Text("".into())])
+                .unwrap_err();
+            assert_eq!(detail.source_id.as_deref(), Some(label.as_str()));
+            assert_eq!(detail.error.kind, Kind::Type);
+            assert_eq!(&src[detail.error.span], "int");
+        });
+    }
+
+    #[test]
     fn cached_patterns_keep_matches_and_errors_local_to_each_evaluation() {
         let src = "probe(@id) as @v; [regex_extract(@s,'^([0-9]+):',1),\
                    if(@fail,regex_match(@s,'('),true),@v]";
@@ -227,5 +292,41 @@ mod concurrent {
                 Ok(Some(Int(id + 10)))
             );
         });
+    }
+}
+
+#[test]
+fn constant_replay_is_opt_in_across_independent_layouts_and_labels() {
+    use helixexpr::{Value, parse};
+    let expr = parse("if(@ok,upper('same'),int(@value))").unwrap();
+    let first = expr
+        .clone()
+        .with_source_id("a")
+        .bind(&["ok", "value"])
+        .unwrap();
+    let second = expr.with_source_id("b").bind(&["value", "ok"]).unwrap();
+    let input = [Bool(true), Text("x".into())];
+    let reversed = [input[1].clone(), input[0].clone()];
+    let optimized = first.optimized();
+    let other = second.optimized();
+    let value = |p: &helixexpr::Program<'_>, row: &[Value]| {
+        let Some(Text(s)) = p.eval(row).unwrap() else {
+            unreachable!()
+        };
+        assert_eq!(s.as_str(), "SAME");
+        s
+    };
+    let a = value(&optimized, &input);
+    let b = value(&other, &reversed);
+    assert_eq!(a.as_ptr(), b.as_ptr());
+    assert_ne!(a.as_ptr(), value(&first, &input).as_ptr());
+    assert_ne!(a.as_ptr(), value(&second, &reversed).as_ptr());
+    for (program, args, label) in [
+        (optimized, [Bool(false), Text("x".into())], "a"),
+        (other, [Text("x".into()), Bool(false)], "b"),
+    ] {
+        let detail = program.eval_detailed(&args).unwrap_err();
+        assert_eq!(detail.source_id.as_deref(), Some(label));
+        assert_eq!((detail.error.kind, detail.error.span), (Kind::Type, 21..24));
     }
 }

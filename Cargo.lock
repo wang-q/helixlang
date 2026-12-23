@@ -486,14 +486,10 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "helixexpr"
-version = "0.0.0"
+version = "0.1.1"
 dependencies = [
- "base64",
  "chrono",
- "chumsky",
- "md5",
- "regex",
- "sha2",
+ "helixlang",
  "test-case",
 ]
 
@@ -501,11 +497,14 @@ dependencies = [
 name = "helixlang"
 version = "0.3.2"
 dependencies = [
+ "base64",
+ "chrono",
  "chumsky",
  "clap",
  "flate2",
  "kurbo",
  "linesweeper",
+ "md5",
  "pdf-writer",
  "ratex-font",
  "ratex-katex-fonts",
@@ -513,8 +512,11 @@ dependencies = [
  "ratex-parser",
  "ratex-svg",
  "ratex-types",
+ "regex",
+ "sha2",
  "subsetter",
  "terminal_size",
+ "test-case",
  "tiny-skia",
  "ttf-parser",
  "unicode-width",

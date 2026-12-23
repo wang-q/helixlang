@@ -14,9 +14,11 @@ mod tva_names;
 
 mod ast;
 mod binary;
+mod blocks;
 mod builder;
 mod chains;
 mod composition;
+mod destructuring;
 mod diagnostics;
 mod display;
 mod expr;

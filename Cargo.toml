@@ -27,8 +27,13 @@ tiny-skia = { version = "0.12", optional = true }
 unicode-width = { version = "0.2", optional = true }
 terminal_size = { version = "0.4", optional = true }
 clap = { version = "4.6", features = ["derive"], optional = true }
-# PEG-style parser for the statement language and arithmetic grammar.
+# Drawing grammar and the bundled HelixExpr v0.1.1 library.
 chumsky = "0.14.2"
+regex = "1.9.1"
+md5 = "0.8.0"
+sha2 = "0.10"
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
 # A face's own tables (`head`, `hhea`, `cmap`, `hmtx`) so text can be measured
 # from the font bytes a caller hands in, instead of a generated table per face.
 ttf-parser = "0.25"
@@ -51,6 +56,9 @@ subsetter = { version = "0.2", features = ["variable-fonts"] }
 # Boolean operations on closed cubic paths.
 kurbo = "0.13"
 linesweeper = "0.3"
+
+[dev-dependencies]
+test-case = "3.3"
 
 [[bin]]
 name = "hxs"

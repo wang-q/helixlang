@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
-import tomllib
+import sys
 
 import check_tva_expr
 
@@ -69,27 +69,7 @@ path = "{source.as_posix()}"
 
 
 def check_snapshot():
-    snapshot = root / "crates/helix-expr"
-    # Each project owns its workspace. Only the standalone one includes hxe.
-    manifest = tomllib.loads((expr / "Cargo.toml").read_text(encoding="utf-8"))
-    manifest.pop("workspace")
-    if tomllib.loads((snapshot / "Cargo.toml").read_text(encoding="utf-8")) != manifest:
-        raise SystemExit("Library manifest differs from helixexpr")
-    # These documents are compile-time inputs for doctests and registry checks.
-    expected = {Path(name) for name in (
-        "README.md", "docs/functions/README.md", "docs/spec/cases.md",
-        "docs/host/README.md", "docs/host/rows.md", "docs/host/functions.md",
-    )}
-    for directory in ("src", "tests"):
-        expected.update(path.relative_to(expr)
-                        for path in (expr / directory).rglob("*") if path.is_file())
-    actual = {path.relative_to(snapshot) for path in snapshot.rglob("*") if path.is_file()}
-    different = (expected | {Path("Cargo.toml")}) ^ actual
-    if different:
-        raise SystemExit(f"Check snapshot files: {sorted(map(str, different))}")
-    for path in sorted(expected):
-        if (snapshot / path).read_bytes() != (expr / path).read_bytes():
-            raise SystemExit(f"Snapshot differs from helixexpr: {path}")
+    subprocess.run([sys.executable, root / "tools/sync_helixexpr.py"], check=True)
     subprocess.run(["cargo", "test", "--locked", "-p", "helixexpr", "--lib",
                     "--test", "conformance", "--", "--quiet"], cwd=expr, check=True)
 

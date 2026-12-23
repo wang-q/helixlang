@@ -1,6 +1,18 @@
 use helixexpr::{Error, Kind, Value, Value::*, parse, parse_with_functions};
 use test_case::test_case;
 
+#[test_case("{ emit(1); emit(2); }", Null, vec![1,2]; "block discards its last value")]
+#[test_case("{ emit(1); { emit(2); emit(3) } as @x; emit(@x+1) }", Int(4), vec![1,2,3,4]; "nested block bound once")]
+#[test_case("if({ emit(1); false }, { emit(2); 3 }, { emit(4); 5 })", Int(5), vec![1,4]; "selected block only")]
+#[test_case("emit(1) | if(true, { emit(2); 3 }, { emit(_); 4 })", Int(3), vec![1,2]; "pipe precedes branches")]
+#[test_case("false and { emit(1); true }", Bool(false), vec![]; "skip right block of and")]
+#[test_case("true or { emit(1); false }", Bool(true), vec![]; "skip right block of or")]
+#[test_case("map([],{ emit(1); x=>{ emit(2); @x } })", List([].into()), vec![1]; "evaluate callback block only")]
+#[test_case("any([0,1,2],x=>{ emit(@x); @x==1 })", Bool(true), vec![0,1]; "short circuit callback blocks")]
+#[test_case("[1,2,3] | map(x=>{ emit(@x*2); }) | sum()", Int(0), vec![2,4,6]; "discard each return value")]
+#[test_case("[1,2,3] | map(x=>{ emit(@x*2) }) | sum()", Int(12), vec![2,4,6]; "sum each return value")]
+#[test_case("[emit(1),emit(2)] as [@x,@y]; @x+@y", Int(3), vec![1,2]; "destructure evaluates input once")]
+#[test_case("any([[2,5],[1]], [x,y]=>emit(@x)==2)", Bool(true), vec![2]; "stop before a malformed row")]
 #[test_case("emit(1) | max(_,_,emit(2))", Int(2), vec![1,2]; "one left value")]
 #[test_case("emit(1) | if(true,emit(2),_)", Int(2), vec![1,2]; "unused placeholder")]
 #[test_case("emit(0) and emit(1)", Bool(false), vec![0]; "short circuit and")]
@@ -16,13 +28,25 @@ use test_case::test_case;
 #[test_case("[['x',emit(1)],['x',emit(2)]]:x", Int(1), vec![1,2]; "duplicate values are evaluated")]
 #[test_case("lookup([[str(emit(1)),emit(2)]],str(emit(1)))", Int(2), vec![1,2,1]; "computed keys in order")]
 #[test_case("[['1',emit(1)]] as @r; assoc(@r,str(emit(2)))", Null, vec![1,2]; "key evaluated on miss")]
+#[test_case("map([[['qty',null],['qty',emit(3)]],[],[['qty',0]]], \
+    r=>if(is_null(assoc(@r,'qty') as @hit),emit(1),last(@hit)))",
+    List([Null,Int(1),Int(0)].into()), vec![3,1]; "only a missing key evaluates the fallback")]
 #[test_case("if(false,lookup([1],'x'),emit(1))", Int(1), vec![1]; "skip malformed association list")]
 #[test_case("first([(a,b)=>[@a,@b]]) as @f; emit(1) | @f(emit(2))", List([Int(1),Int(2)].into()), vec![1,2]; "dynamic implicit pipe")]
 #[test_case("first([(a,b)=>[@a,@b]]) as @f; emit(1) | @f(emit(2),_)", List([Int(2),Int(1)].into()), vec![1,2]; "dynamic explicit pipe")]
 #[test_case("sort_by([3,1,2],x=>emit(@x))", List([Int(1),Int(2),Int(3)].into()), vec![3,1,2]; "keys in original order")]
 #[test_case("group_by([2,1,2],x=>str(emit(@x))) | map(g=>last(@g))", List([List([Int(2),Int(2)].into()),List([Int(1)].into())].into()), vec![2,1,2]; "one key per original item")]
+#[test_case("collect_by(null,emit(1))", Null, vec![1]; "null input evaluates collect_by argument")]
 #[test_case("group_by(null,emit(1))", Null, vec![1]; "null still evaluates key expression")]
+#[test_case("chunk_by(null,emit(1))", Null, vec![1]; "null still evaluates chunk callback argument")]
+#[test_case("window(null,emit(1)) | map(emit(2))", Null, vec![1,2]; "missing windows evaluate width then callback argument")]
+#[test_case("window([emit(1),emit(2),emit(3)],emit(2)) | map(w=>emit(sum(@w)))", List([Int(3),Int(5)].into()), vec![1,2,3,2,3,5]; "windows evaluate input once before width and callbacks")]
+#[test_case("window([emit(5),emit(6),emit(7)],emit(1),emit(2)) | map(w=>emit(first(@w)))", List([Int(5),Int(7)].into()), vec![5,6,7,1,2,5,7]; "step evaluated once after the entire input and width")]
+#[test_case("window(null,emit(1),emit(2)) | map(emit(3))", Null, vec![1,2,3]; "missing input still evaluates step before callback")]
+#[test_case("zip([emit(1),emit(2)],[emit(3)],[emit(4)]) | map(last([emit(5),p=>emit(sum(@p))]))", List([Int(8)].into()), vec![1,2,3,4,5,8]; "zip evaluates complete columns once before the callback")]
+#[test_case("zip([emit(1),emit(2)],[emit(3),emit(4)]) | any(p=>emit(last(@p)))", Bool(true), vec![1,2,3,4,3]; "short circuit skips callbacks only")]
 #[test_case("take_while([1,0,2],x=>emit(@x))", List([Int(1)].into()), vec![1,0]; "stop on first false")]
+#[test_case("take_until([1,3,2],x=>emit(@x)>=3)", List([Int(1),Int(3)].into()), vec![1,3]; "retain first match")]
 #[test_case("map(null,emit(8) as @x); @x", Int(8), vec![8]; "bind callback argument even on null")]
 #[test_case("filter(null,emit(2))", Null, vec![2]; "filter on null")]
 #[test_case("null | map(emit(2))", Null, vec![2]; "implicit pipe on null")]
@@ -40,6 +64,38 @@ use test_case::test_case;
 #[test_case("scan([1,2],emit(3),last([emit(8),(a,x)=>emit(@a+@x)]))", List([Int(4),Int(6)].into()), vec![3,8,4,6]; "scan seed callback and steps")]
 #[test_case("scan(null,emit(1),last([emit(2),(a,x)=>emit(3)]))", Null, vec![1,2]; "null scan skips body after seed and callback")]
 #[test_case("scan([],emit(1),last([emit(2),(a,x)=>emit(3)]))", List([].into()), vec![1,2]; "empty scan evaluates seed and callback")]
+#[test_case("scan([emit(1),emit(2),emit(99)],emit(0),{ emit(8); (s,x)=>emit(@s+@x) }) \
+    | take_until({ emit(9); x=>emit(-@x)<=-3 })", List([Int(1),Int(3)].into()),
+    vec![1,2,99,0,8,9,1,-1,3,-3]; "prepare both calls once then interleave")]
+#[test_case("take_while(scan([1,2,99],0,(s,x)=>emit(@s+@x)),s=>emit(-@s)>-3)",
+    List([Int(1)].into()), vec![1,-1,3,-3]; "direct scan stops before tail")]
+#[test_case("scan([1,2,99],0,(s,x)=>emit(@s+@x)) | take_until(_,s=>emit(-@s)<=-3)",
+    List([Int(1),Int(3)].into()), vec![1,-1,3,-3]; "sole first argument placeholder can stop the scan")]
+#[test_case("scan([1,2,99],0,(s,x)=>emit(@s+@x)) | take_while(_,s=>emit(-@s)>-count(_))",
+    List([Int(1)].into()), vec![1,3,102,-1,-3]; "extra placeholder reads the complete scan")]
+#[test_case("scan(null,emit(1),emit(2)) | take_until(emit(3))", Null,
+    vec![1,2,3]; "missing scan still prepares the predicate once")]
+#[test_case("scan([],emit(1),{ emit(2); (s,x)=>emit(8) }) | take_while({ emit(3); x=>emit(9) })",
+    List([].into()), vec![1,2,3]; "empty scan only prepares callbacks")]
+#[test_case("[emit(1),emit(2),emit(99)] \
+    | map({ emit(10); x=>emit(@x) }) | filter(_, { emit(20); x=>emit(-@x)%2==0 }) \
+    | scan(emit(0),{ emit(30); (s,x)=>emit(@s+@x) }) \
+    | take_until(_, { emit(40); s=>emit(-10*@s)<=-20 })", List([Int(2)].into()),
+    vec![1,2,99,10,20,0,30,40,1,-1,2,-2,2,-20]; "prepare linked callbacks then visit one item at a time")]
+#[test_case("[1,2] | flat_map(x=>[emit(@x*10),emit(@x*10+1)]) \
+    | flat_map(x=>[emit(@x*10),emit(@x*10+1)]) | take_until(x=>emit(-@x)<=-101)",
+    List([Int(100),Int(101)].into()), vec![10,11,100,101,-100,-101]; "cutoff inside nested expansions")]
+#[test_case("[1,2,3] | map(x=>emit(@x)) | filter(x=>emit(-@x))",
+    List([Int(1),Int(2),Int(3)].into()), vec![1,2,3,-1,-2,-3]; "no cutoff means each step still finishes first")]
+#[test_case("[1,2,3] | map(x=>emit(@x)) | filter(_,x=>@x==count(_)) | take_until(x=>emit(@x))",
+    List([Int(3)].into()), vec![1,2,3,3]; "a second placeholder forces a complete upstream value")]
+#[test_case("[1,2,3] | map(x=>emit(@x)) | take(1)",
+    List([Int(1)].into()), vec![1,2,3]; "an ordinary consumer keeps evaluating the full map")]
+#[test_case("[1,2] | map(x=>emit(@x)) | take_until(x=>emit(-@x)>0)",
+    List([Int(1),Int(2)].into()), vec![1,-1,2,-2]; "without a matching stop the stages still interleave")]
+#[test_case("[1,2,3] | map(x=>emit(@x)) | take_until(x=>@x==2) \
+    | map(x=>emit(-@x)) | take_while(x=>false)",
+    List([].into()), vec![1,2,-1]; "the first cutoff returns its own array before the next")]
 #[test_case("any([0,1,2],x=>emit(@x))", Bool(true),vec![0,1]; "any stops after the first true")]
 #[test_case("all([1,0,2],first([x=>emit(@x)]))", Bool(false),vec![1,0]; "dynamic all stops after the first false")]
 #[test_case("any([emit(1),emit(2)],last([emit(3),x=>emit(@x+3)]))", Bool(true),vec![1,2,3,4]; "any evaluates all arguments before the first callback")]
@@ -67,6 +123,8 @@ fn grouping_and_order(plain: &str, explicit: &str, expected: Value, order: &[i64
 
 // Multiplication may preserve a sign numerically while changing which
 // operation fails and whether the right operand has even been evaluated.
+#[test_case("map([1], 值 => {emit(@值); @值 + '坏'; emit(7)})", Kind::Type, "+", &[1]; "block stops before tail")]
+#[test_case("map([],{ emit(9); (x,y)=>@x })", Kind::Arity, "map", &[9]; "check computed callback after effects")]
 #[test_case("+null * emit(2)", Kind::Type, "+", &[]; "unary plus before product")]
 #[test_case("+(null * emit(2))", Kind::Type, "*", &[2]; "product before unary plus")]
 #[test_case("- -9223372036854775808 * emit(0)", Kind::Overflow, "-", &[]; "negation before product")]
@@ -74,6 +132,26 @@ fn grouping_and_order(plain: &str, explicit: &str, expected: Value, order: &[i64
 #[test_case("'🧭'; emit(2) ** [emit(3)]:键", Kind::Type, "键", &[2,3]; "field before exponentiation")]
 #[test_case("(emit(0) and emit(1)) + emit(2)", Kind::Type, "+", &[0,2]; "short circuit inside arithmetic")]
 #[test_case("'中'; emit(1) + int('bad') * emit(3) ** emit(2)", Kind::Type, "int", &[1]; "first failing operand")]
+#[test_case("[['数量',emit(2)],['数量']] as @r; \
+    if(is_null(assoc(@r,'数量') as @hit),emit(1),emit(last(@hit)))",
+    Kind::Type, "assoc", &[2]; "invalid pair after a hit prevents both branches")]
+#[test_case("(([x,y],n)=>emit(3))([emit(1)],emit(2))", Kind::Type, "[x,y]", &[1,2]; "evaluate both arguments before destructuring")]
+#[test_case("first([([x,y],n)=>emit(3)])([emit(1)],emit(2))", Kind::Type, "[x,y]", &[1,2]; "stored function checks arguments before body")]
+#[test_case("(([x,y],n)=>emit(3)) as @f; [emit(1)] | @f(emit(2))", Kind::Type, "[x,y]", &[1,2]; "implicit pipeline checks after written arguments")]
+#[test_case("[emit(1)] as [@x,@y]; emit(2)", Kind::Type, "[@x,@y]", &[1]; "failed destructuring stops statements")]
+#[test_case("map([[2,5],[3],[4,6]],[x,y]=>emit(@x))", Kind::Type, "[x,y]", &[2]; "only complete rows enter the callback")]
+#[test_case("'中'; scan([1,'bad'],0,(s,x)=>emit(@s+int(@x))) | take_while(s=>emit(-@s)>-3)",
+    Kind::Type, "int", &[1,-1]; "step fails before next predicate")]
+#[test_case("'中'; scan([1,2,'bad'],0,(s,x)=>emit(@s+@x)) | take_until(s=>emit(@s)+int('bad'))",
+    Kind::Type, "int", &[1,1]; "predicate fails before the next step")]
+#[test_case("scan([1],0,(s,x)=>emit(@x)) | take_until({ emit(8); int('bad') })",
+    Kind::Type, "int", &[8]; "predicate preparation can fail before any step")]
+#[test_case("'中'; [1,2,3] | map(x=>emit(@x)) | filter(x=>emit(-@x)>-2 or int('坏')) \
+    | take_while(x=>emit(@x))", Kind::Type, "int", &[1,-1,1,2,-2]; "first reached upstream error follows earlier downstream visits")]
+#[test_case("[1,2] | map(x=>emit(@x)) | take_until(x=>emit(-@x)+int('bad'))",
+    Kind::Type, "int", &[1,-1]; "predicate failure leaves the upstream tail alone")]
+#[test_case("[1,2] | map(x=>emit(@x)) | filter({ emit(8); int('bad') }) \
+    | take_until({ emit(9); x=>true })", Kind::Type, "int", &[8]; "invalid preparation skips traversals and later arguments")]
 fn grouping_and_first_error(source: &str, kind: Kind, token: &str, order: &[i64]) {
     check_event_error(source, kind, token, order);
 }
@@ -260,8 +338,11 @@ fn extrema_check_types_after_argument_evaluation(
 #[test_case("flat_map")]
 #[test_case("partition")]
 #[test_case("take_while")]
+#[test_case("take_until")]
 #[test_case("sort_by")]
 #[test_case("group_by")]
+#[test_case("collect_by")]
+#[test_case("chunk_by")]
 #[test_case("reduce")]
 #[test_case("scan")]
 #[test_case("any")]
@@ -292,9 +373,21 @@ fn null_input_rebinds_the_closure_on_each_iteration(name: &str) {
 #[test_case("reduce(null,int('bad'),emit(2))", Kind::Type, "int", vec![]; "initial value fails before callback")]
 #[test_case("'中'; null | reduce(emit(1),int('bad')); emit(2)", Kind::Type, "int", vec![1]; "callback failure after initial value")]
 #[test_case("map(null,range(1000001))", Kind::Limit, "range", vec![]; "callback construction exceeds budget")]
+#[test_case("any(window(range(2000),1000),emit(1))", Kind::Limit, "window", vec![]; "all windows must fit before callback construction")]
+#[test_case("any(window(null,emit(1),emit(0)),emit(2))", Kind::Domain, "window", vec![1,0]; "invalid step before callback construction")]
+#[test_case("window([],emit(0),int('bad')) | map(emit(3))", Kind::Type, "int", vec![0]; "step expression fails before width validation")]
+#[test_case("'中'; any(zip([],1,[emit(2)]),emit(3))", Kind::Type, "zip", vec![2]; "validate all columns before callback construction")]
+#[test_case("map(zip([emit(1)],null,[emit(2)]),emit(3))", Kind::Type, "map", vec![1,2,3]; "missing column still checks the callback")]
+#[test_case("reduce(zip(emit(1),int('bad')),emit(2),emit(3))", Kind::Type, "int", vec![1]; "evaluate columns before type checks and seed")]
+#[test_case("any(zip(range(200000),range(200000)),emit(1))", Kind::Limit, "zip", vec![]; "all pairs must fit before callback construction")]
 #[test_case("null | map(emit(1)+int('坏')); emit(2)", Kind::Type, "int", vec![1]; "pipe reports failure inside callback argument")]
 #[test_case("group_by([1,2,3],x=>if(emit(@x)==2,null,'key'))", Kind::Type,"group_by",vec![1,2]; "stop at a nontext key")]
+#[test_case("map([1,2,3],x=>if(emit(@x)==2,[y=>@y],@x)) | sort_by(k=>@k)",
+    Kind::Type, "sort_by", vec![1,2,3]; "precomputed keys finish before sorting checks them")]
 #[test_case("group_by([1,2,3],first([x=>if(emit(@x)==2,int('bad'),'key')]))", Kind::Type,"int",vec![1,2]; "preserve dynamic callback error")]
+#[test_case("chunk_by([1,2,3],x=>if(emit(@x)==2,[y=>@y],1))", Kind::Type,"chunk_by",vec![1,2]; "stop at first invalid chunk key")]
+#[test_case("collect_by([1,2,3],first([x=>if(emit(@x)==2,int('bad'),1)]))", Kind::Type, "int", vec![1,2]; "stop at grouping callback error")]
+#[test_case("chunk_by([1,2,3],first([x=>if(emit(@x)==2,int('bad'),1)]))", Kind::Type,"int",vec![1,2]; "stop at chunk callback error")]
 #[test_case("map([],emit(1))", Kind::Type, "map", vec![1]; "empty array validates callback after evaluating it")]
 #[test_case("reduce([],emit(1),last([emit(2),x=>@x]))", Kind::Arity, "reduce", vec![1,2]; "empty array validates reducer arity")]
 #[test_case("map(emit(1),emit(2))", Kind::Type, "map", vec![1,2]; "evaluate callback before input type check")]
@@ -310,6 +403,7 @@ fn null_input_rebinds_the_closure_on_each_iteration(name: &str) {
 #[test_case("reduce(emit(1),emit(2),(a,x)=>emit(3))", Kind::Type, "reduce", vec![1,2]; "invalid input skips reducer body")]
 #[test_case("emit(1) | reduce(emit(2),emit(3),emit(_+3))", Kind::Type, "reduce", vec![1,2,3,4]; "pipe left precedes invalid input and both later arguments")]
 #[test_case("map(emit(1),filter(emit(2),emit(3))); emit(4)", Kind::Type, "filter", vec![1,2,3]; "inner call rejects input first")]
+#[test_case("'中'; collect_by([1,2,3],x=>if(emit(@x)==2,[[y=>@y]],@x))", Kind::Type, "collect_by", vec![1,2]; "stop on invalid key")]
 #[test_case("map(1,range(1000001))", Kind::Limit, "range", vec![]; "callback budget precedes input type check")]
 #[test_case("scan(emit(1),emit(2),emit(3))", Kind::Type,"scan",vec![1,2,3]; "scan input type after all arguments")]
 #[test_case("scan(null,int('bad'),emit(3))", Kind::Type,"int",vec![]; "scan seed fails before callback")]

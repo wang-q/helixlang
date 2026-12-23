@@ -115,10 +115,46 @@ fn comparisons_by_value(op: &str) {
     });
 }
 
+#[test]
+fn repeated_literal_membership_uses_exact_keys_across_bindings() {
+    let numbers = (1..=128)
+        .map(|i| (i * 37 % 129).to_string())
+        .collect::<Vec<_>>()
+        .join(",");
+    let source =
+        format!("contains([{numbers},null,true,0,1.0,NaN,9007199254740993,'中'],@key)");
+    let expr = parse(&source).unwrap();
+    let left = expr.bind(&["key", "unused"]).unwrap();
+    let right = expr.bind(&["unused", "key"]).unwrap().optimized();
+    for _ in 0..32 {
+        assert_eq!(left.eval(&[Int(129), Null]), Ok(Some(Bool(false))));
+    }
+    for (key, found) in [
+        (Float(-0.0), true),
+        (Float(1.0), true),
+        (Int(37), true),
+        (Float(f64::NAN), true),
+        (Int(9_007_199_254_740_993), true),
+        (Float(9_007_199_254_740_992.0), false),
+        (Bool(true), true),
+        (Bool(false), false),
+        (Null, true),
+        (Text("中".into()), true),
+        (Text("1".into()), false),
+        (List([Int(1)].into()), false),
+    ] {
+        let expected = Ok(Some(Bool(found)));
+        assert_eq!(left.eval(&[key.clone(), Null]), expected);
+        assert_eq!(right.eval(&[Null, key]), expected);
+    }
+}
+
 #[test_case(false; "top level")]
 #[test_case(true; "inside a shared sublist")]
 fn keys_distinguish_equality_membership_and_stable_order(nested: bool) {
-    let source = "[@a==@b,contains([@a],@b),unique([@a,@b]),sort([@a,@b]),sort_by([@a,@b],x=>@x)]";
+    let source = "[@a==@b,contains([@a],@b),unique([@a,@b]),sort([@a,@b]),\
+         sort_by([@a,@b],x=>@x),chunk_by([@a,@b],x=>@x),frequency([@a,@b]),\
+         collect_by([@a,@b],x=>@x)]";
     let p = parse(source).unwrap().bind(&["a", "b"]).unwrap();
     let optimized = p.optimized();
     let wrap = |v: &Value| {
@@ -142,6 +178,25 @@ fn keys_distinguish_equality_membership_and_stable_order(nested: bool) {
             sorted.reverse();
         }
         let sorted = List(sorted.into());
+        let chunks = if order.is_eq() {
+            List([List(args.clone().into())].into())
+        } else {
+            List(args.clone().map(|v| List([v].into())).into())
+        };
+        let counts = if order.is_eq() {
+            List([List([args[0].clone(), Int(2)].into())].into())
+        } else {
+            List(args.clone().map(|v| List([v, Int(1)].into())).into())
+        };
+        let collected = if order.is_eq() {
+            List([List([args[0].clone(), List(args.clone().into())].into())].into())
+        } else {
+            List(
+                args.clone()
+                    .map(|v| List([v.clone(), List([v].into())].into()))
+                    .into(),
+            )
+        };
         let expected = List(
             [
                 Bool(equal),
@@ -149,6 +204,9 @@ fn keys_distinguish_equality_membership_and_stable_order(nested: bool) {
                 distinct,
                 sorted.clone(),
                 sorted,
+                chunks,
+                counts,
+                collected,
             ]
             .into(),
         );
@@ -172,8 +230,11 @@ fn keys_distinguish_equality_membership_and_stable_order(nested: bool) {
 #[test_case("contains([],@r)", "contains"; "empty haystack")]
 #[test_case("contains([2,@r],2)", "contains"; "already found")]
 #[test_case("unique([@r])", "unique"; "single distinct item")]
+#[test_case("frequency([@r])", "frequency"; "single counted item")]
 #[test_case("sort([@r])", "sort"; "nothing to reorder")]
 #[test_case("sort_by([1],n=>@r)", "sort_by"; "invalid projected key")]
+#[test_case("chunk_by([1],n=>@r)", "chunk_by"; "invalid key even for a single item")]
+#[test_case("collect_by([1],n=>@r)", "collect_by"; "invalid first group key")]
 fn nested_functions_in_keys(expression: &str, token: &str) {
     let source = format!("['甲',[[x=>@x]]] as @r; {expression}");
     fails_on(&source, Eval, Kind::Type, token);

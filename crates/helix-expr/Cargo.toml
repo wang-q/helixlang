@@ -1,17 +1,13 @@
 [package]
 name = "helixexpr"
-version = "0.0.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.97.1"
 publish = false
 
 [dependencies]
-chumsky = "0.14.2"
-regex = "1.9.1"
-md5 = "0.8.0"
-sha2 = "0.10"
-base64 = "0.22"
-chrono = { version = "0.4", default-features = false, features = ["std"] }
+helixlang = { path = "../..", default-features = false }
 
 [dev-dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
 test-case = "3.3"

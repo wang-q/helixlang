@@ -6,8 +6,10 @@ mod errors;
 mod support;
 
 mod bindings;
+mod blocks;
 mod branches;
 mod comparisons;
+mod destructuring;
 mod diagnostics;
 mod integer_math;
 mod limits;

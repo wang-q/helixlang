@@ -132,20 +132,47 @@ circle (@x, 0) r=2;
 
 2026 年 12 月 23 日发布的 [HelixExpr v0.1.1](https://github.com/wang-q/helixexpr/releases/tag/v0.1.1)
 对应 `6b37971`。其 [README](https://github.com/wang-q/helixexpr/blob/v0.1.1/README.md)
-指定从 GitHub 标签分发，清单设置 `publish = false`。本仓库的 `crates/helix-expr` 仍是
-`0.0.0` 快照。`expr-check` 在快照和 v0.1.1 源码上各通过 18 项绘图联测。
-后者在临时副本中改用同级仓库，调整单位圆样例的引用路径后运行。生产入口尚未切换。
+指定从 GitHub 标签分发，清单设置 `publish = false`。HelixLang 要继续通过 crates.io 发行。
+生产包随附 [MIT 许可](../../vendor/helixexpr/LICENSE)和固定版本的源码。单独的 Git 依赖无法通过
+现有的 `cargo package --locked -p helixlang` 检查，要求使用者在同级目录检出另一个仓库也无法独立安装。
 
-开发联测可固定标签并核对锁文件中的提交。生产依赖还需满足 HelixLang 的发行要求。
+`vendor/helixexpr/src` 作为 `helixlang::expr` 模块编译。原工作区的表达式依赖移到根包。
+`crates/helix-expr` 仅供上游测试和文档示例使用，它从根包重新导出同一份实现。
+`crates/expr-check` 检查绘图宿主。常规构建和测试均不读取同级仓库。
 
-| 选择 | 发布前要验证的条件 |
-| --- | --- |
-| 保留 HelixLang 的 crates.io 发行，由上游发布库包 | 需要上游改变发行决定，在干净环境按版本构建下游 |
-| 保留 crates.io 发行，随包携带固定来源的实现 | 核对许可、来源、更新流程和实际打包文件，验证解包后无需同级仓库即可编译 |
-| 生产直接使用 Git 标签 | 需先决定是否放弃现有 crates.io 发行，修改安装说明和 CI，核对新环境从标签安装 |
+### 同步上游
 
-当前 CI 运行 `cargo package --locked -p helixlang`。单独添加 Git 依赖无法满足 crates.io
-对生产依赖的要求。发行路径未定前保留现有打包检查，不把本地路径联测当成发布验证。
+在同级的 `helixexpr` 仓库中准备目标标签，核对标签指向的完整提交号。
+更新 [同步脚本](../../tools/sync_helixexpr.py) 的 `REV` 与测试包版本。先检查新版本的许可和依赖，
+再从 HelixLang 根目录执行以下命令。
+
+```console
+python3 tools/sync_helixexpr.py --write
+cargo fmt --all
+python3 tools/sync_helixexpr.py
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --locked
+cargo package --locked -p helixlang
+```
+
+脚本从指定提交的 Git 归档读取文件，忽略上游工作区的未提交改动。源码中的 crate 路径改为模块路径，
+文档测试与函数表的引用改到随包位置。公共文法、求值代码和测试预期沿用上游版本。
+不带 `--write` 时只比对文件。上游删去的文件由维护者核对后移除。
+依赖发生变化时还要在 WASM 子包更新锁文件，再做[构建组合检查](../../tools/check_features.py)。
+
+### 切换前基线
+
+在 Linux x86_64、rustc 1.100.1 上从 `dae0aec` 的 Git 归档解包，使用空的目标目录，
+依次执行下列命令。第一次构建原生程序用时 105.48 秒，文件大小为 15,779,952 字节。
+随后构建 WASM 用时 148.76 秒，文件大小为 7,863,603 字节。两次使用同一目标目录，
+构建时间包含编译依赖，只用于同机对照。
+
+```console
+cargo build --offline --locked --release -p helixlang
+cargo build --offline --locked --release --manifest-path skills/helixlang/maintain/wasm/Cargo.toml --target wasm32-unknown-unknown
+cargo test --offline --locked -p expr-check
+cargo test --offline --locked -p helixlang --test golden --test topics --test tutorials --test pdf
+```
 
 ## 实施与验收顺序
 

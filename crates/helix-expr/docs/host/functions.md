@@ -73,7 +73,7 @@ fn main() {
 ## 调用函数值
 
 反过来，表达式可以生成供 Rust 调用的函数。下例让表达式捕获偏移量 3，等程序释放后再从 Rust 传入位置 10。
-从 `Value::Lambda` 取出的 `Function` 持有共享代码和[捕获的值](../spec/functions.md#闭包)。捕获文本或数组时共享定义处的内容，后续同名绑定不影响这个函数。先用 `arity()` 查询参数个数，再用 `call` 传入参数。
+从 `Value::Lambda` 取出的 `Function` 持有共享代码和[捕获的值](../spec/functions.md#闭包)。捕获文本或数组时共享定义处的内容，后续同名绑定不影响这个函数。先用 `arity()` 查询参数个数，再用 `call` 传入参数。`[price,qty] => @price * @qty` 的 `arity()` 是 1，调用时传入一个含两项的 `Value::List`。`(total,[price,qty]) => …` 则需要两个实参。
 
 ```rust
 use helixexpr::{parse, Value::{Int, Lambda}};
@@ -109,7 +109,11 @@ fn main() {
 
 对同一个静态可知的一元 Lambda，`capture` 和 `eval` 按相同的规则计算创建闭包的开销，只保存函数体可能读取的外部值。
 若函数体内还要调用宿主函数，使用 `call_with` 在调用时提供回调。
-程序有结果表达式时，`capture` 会先执行所有语句，期间没有宿主回调。若这些语句也需要宿主函数，用 `eval_with` 取得 `Value::Lambda`。
+程序有结果表达式时，`capture` 先执行顶层的前置语句，再检查结果能否静态确定为一元 Lambda。没有结果表达式时直接报 `Type`，不执行语句。要在前置语句中调用宿主函数，用 `eval_with` 取得 `Value::Lambda`。
+
+`{ x => @x+1 }` 和 `x => { 0; @x+1 }` 都可以用 `capture`。前者只包住一个已知函数，后者在调用时才进入块。
+`{ (x => @x+1) as @f }` 也能直接取得函数。若改用 `@__f`，该绑定需要执行，应用应改用 `eval`。
+`{ 0; x => @x+1 }` 则需要执行整个块才能得到函数，应使用 `eval`。例如 `{ item([],0); x => @x }` 用 `eval` 会在 `item` 报 `Bounds`，用 `capture` 会直接在 `{` 报 `Type`。
 
 每次从 Rust 调用 `call` 或 `call_with` 都会获得[新的求值额度](../spec/diagnostics.md#工作量和容量)，先检查完整实参。即使数组里多个位置共享同一段文本，接收参数时也按出现次数计。
 例如 `x=>nth(@x,1)` 只读第二项，但数组中的大文本也计入输入。实参超限时返回 `Limit`，函数体内的回调不会执行。
@@ -188,6 +192,7 @@ fn main() {
 
 `Session::eval_once_with_reason` 和 `Session::eval_fields_with_reason` 返回 `EvaluationError`。其中 `error` 保留普通入口的类别和源码范围，`reason` 可按 `EvaluationReason` 区分模板、数值转换、调用目标、字段准备和资源限制。没有已知原因时为 `None`。
 例如 `2(3+4)` 在左括号报 `Type`，原因是 `Some(EvaluationReason::NotCallable("int"))`。高阶函数检查回调时也会报告实际类型。
+解构标量时，`ExpectedList` 给出实际类型名。数组项数不符时，`ListLength { expected, actual }` 给出要求和实际的项数。两种错误都指向[完整的方括号范围](../spec/diagnostics.md#位置)。
 这两个入口不收集调用路径或实参内容。字段入口像 `eval_fields_with_parser` 一样接收字段解析回调，列号按当前输入的物理顺序从 1 开始。
 
 模板错误可以附上 `template_offset`，表示求值后的模板中该占位符的百分号位置，从零按 UTF-8 字节计数。这个偏移可用于定位模板值。脚本源码仍由 `error.span` 定位。

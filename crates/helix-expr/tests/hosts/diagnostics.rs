@@ -16,6 +16,8 @@ use test_case::test_case;
     EvaluationReason::NumericConversion { target: NumericTarget::Integer, problem: NumericError::InvalidText };
     "conversion precedes invalid format"
 )]
+#[test_case("[2] as [@x,@y]", Kind::Type, 7..14, EvaluationReason::ListLength { expected: 2, actual: 1 }; "list binding width")]
+#[test_case("([价,量]=>0)(3)", Kind::Type, 1..10, EvaluationReason::ExpectedList("int"); "non-list argument")]
 #[test_case("('中')(2)", Kind::Type, 7..8, EvaluationReason::NotCallable("string"); "unicode literal before application")]
 #[test_case("null()", Kind::Type, 4..5, EvaluationReason::NotCallable("null"); "null call target")]
 #[test_case("[1,2](0)", Kind::Type, 5..6, EvaluationReason::NotCallable("list"); "array as a function")]
@@ -185,9 +187,12 @@ fn frame(
     }
 }
 
-#[test]
-fn a_callback_error_adds_the_zero_based_index_to_the_original_error() {
-    let source = r#"map(["1","bad"],x=>int(@x))"#;
+#[test_case(r#"map(["1","bad"],x=>int(@x))"#, 19..22; "single expression")]
+#[test_case(r#"map(["1","bad"],值=>{ @值; int(@值); 7 })"#, 29..32; "statement inside a block")]
+fn a_callback_error_adds_the_zero_based_index_to_the_original_error(
+    source: &str,
+    span: Range<usize>,
+) {
     let p = parse(source)
         .unwrap()
         .with_source_id("prices")
@@ -200,7 +205,7 @@ fn a_callback_error_adds_the_zero_based_index_to_the_original_error() {
             DetailedError {
                 error: Error {
                     kind: Kind::Type,
-                    span: 19..22
+                    span: span.clone()
                 },
                 source_id: Some("prices".into()),
                 frames: vec![frame("prices", 0..3, Some(("map", 1)))],
@@ -612,6 +617,8 @@ fn direct_rust_calls_preserve_their_definition_and_callback_frames() {
 }
 
 #[test_case("group_by(['ok',1],@key)","group_by", "x=>@x",1; "group key type belongs to caller")]
+#[test_case("collect_by([1,2],@key)", "collect_by", "x=>if(@x==2,[[y=>@y]],@x)",1; "nested grouping key type belongs to caller")]
+#[test_case("chunk_by([1,2],@key)", "chunk_by", "x=>if(@x==2,y=>@y,@x)",1; "chunk key type belongs to caller")]
 #[test_case("sort_by([1,2],@key)", "sort_by", "x=>if(@x==2,y=>@y,@x)",1; "sort key type belongs to caller")]
 fn invalid_key_from_a_foreign_function_is_rejected_at_the_operation(
     source: &str,
@@ -752,11 +759,14 @@ fn an_overdeep_value_is_rejected_at_construction_before_commit() {
 #[test_case("filter_index", "x", "true")]
 #[test_case("flat_map", "x", "[]")]
 #[test_case("group_by", "x", "'中'")]
+#[test_case("collect_by", "x", "['中']")]
+#[test_case("chunk_by", "x", "'中'")]
 #[test_case("map", "x", "@x")]
 #[test_case("partition", "x", "false")]
 #[test_case("reduce", "(a,x)", "@a+@x")]
 #[test_case("scan", "(a,x)", "@a+@x")]
 #[test_case("sort_by", "x", "@x")]
+#[test_case("take_until", "x", "false")]
 #[test_case("take_while", "x", "true")]
 fn foreign_callback_failure_keeps_both_sources(name: &str, params: &str, result: &str) {
     let definition = format!("'定义'; {params}=>if(record(@x),{result},null)");
@@ -806,6 +816,159 @@ fn foreign_callback_failure_keeps_both_sources(name: &str, params: &str, result:
                 expected
             );
             assert_eq!(seen, [Int(8), Int(9), Int(8), Int(9)]);
+        }
+    }
+}
+
+#[test_case(
+    "'调用'; scan([1,'坏',99],0,@f) | take_until(x=>@x>=3)",
+    "(s,x)=>@s+int(@x)", "scan"; "the second step fails"
+)]
+#[test_case(
+    "'调用'; scan([1,2,99],0,(s,x)=>@s+@x) | take_until(@f)",
+    "x=>if(@x==1,false,int('坏'))", "take_until"; "the second predicate fails"
+)]
+#[test_case(
+    "'调用'; filter([0,1,'坏',99],x=>@x!=0) | map(_, @f) | take_until(x=>false)",
+    "x=>int(@x)", "map"; "the map index excludes filtered items"
+)]
+#[test_case(
+    "'调用'; flat_map([[1,'坏'],[99]],x=>@x) | filter(@f) | take_until(x=>false)",
+    "x=>int(@x)>0", "filter"; "the filter index includes expanded items"
+)]
+fn prefix_pipeline_preserves_the_failing_callback_origin(
+    source: &str,
+    definition: &str,
+    name: &str,
+) {
+    let start = definition.find("int").unwrap();
+    let site = source.find(name).unwrap();
+    let expected = DetailedError {
+        error: Error {
+            kind: Kind::Type,
+            span: start..start + 3,
+        },
+        source_id: Some("definition".into()),
+        frames: vec![frame("caller", site..site + name.len(), Some((name, 1)))],
+        limit_reason: None,
+        truncated: false,
+    };
+    let p = parse(source)
+        .unwrap()
+        .with_source_id("caller")
+        .bind(&["f"])
+        .unwrap();
+    for optimize_definition in [false, true] {
+        let args = [external_function(
+            definition,
+            Some("definition"),
+            optimize_definition,
+        )];
+        for program in [&p, &p.optimized()] {
+            assert_eq!(program.eval(&args).unwrap_err(), expected.error);
+            assert_eq!(program.eval_detailed(&args).unwrap_err(), expected);
+        }
+    }
+}
+
+#[test_case("abs(mark(1))", &[1]; "one argument")]
+#[test_case("default(mark(1),mark(2))", &[1,2]; "eager second argument")]
+#[test_case("default(mark(1),mark(2))", &[1]; "failure before second argument")]
+#[test_case("concat(mark(1),mark(2),mark(3))", &[1,2,3]; "variadic fallback")]
+fn eager_builtin_stops_at_the_first_failing_argument(source: &str, expected: &[i64]) {
+    let p = parse_with_functions(source, &[("mark", 1)])
+        .unwrap()
+        .bind(&[])
+        .unwrap();
+    let start = source
+        .match_indices("mark")
+        .nth(expected.len() - 1)
+        .unwrap()
+        .0;
+    for q in [&p, &p.optimized()] {
+        let mut calls = Vec::new();
+        let report = q
+            .eval_detailed_with(&[], &mut |_, args| {
+                let [Int(n)] = args else { unreachable!() };
+                calls.push(*n);
+                if calls.len() == expected.len() {
+                    Err(Kind::Domain)
+                } else {
+                    Ok(Int(*n))
+                }
+            })
+            .unwrap_err();
+        assert_eq!(calls, expected);
+        assert_eq!(
+            report.error,
+            Error {
+                kind: Kind::Domain,
+                span: start..start + 4
+            }
+        );
+        assert!(report.frames.is_empty());
+    }
+}
+
+#[test_case("中%% %(:.90)", "x", Kind::Limit, EvaluationReason::Limit(LimitReason::Work); "precision after literal output")]
+#[test_case("中%% %(:90)", "x", Kind::Limit, EvaluationReason::Limit(LimitReason::Work); "width after literal output")]
+#[test_case("中%% %(:90.q!)", "x", Kind::Limit, EvaluationReason::Limit(LimitReason::Work); "width before malformed precision")]
+#[test_case("中%% %(:X)", "x", Kind::Type, EvaluationReason::Format{problem:FormatError::UnsupportedSpecifier("string"), template_offset:Some(6)}; "type failure at decoded byte offset")]
+fn literal_formats_check_current_budget_and_values_after_a_successful_row(
+    template: &str,
+    field: &str,
+    kind: Kind,
+    reason: EvaluationReason,
+) {
+    let source = format!("len(@1); fmt('{template}',@2)");
+    let expression = parse(&source).unwrap();
+    for optimized in [false, true] {
+        let mut s = Session::new(&expression, &["", ""], &[]).unwrap();
+        if optimized {
+            s = s.optimized();
+        }
+        let first = s.eval_fields(&[b"warm", b"42"], 1, "");
+        if template.contains('!') {
+            assert_eq!(first.unwrap_err().kind, Kind::Syntax);
+        } else {
+            assert!(first.is_ok(), "{first:?}");
+        }
+        let long = "a".repeat(999_900);
+        let failure = s
+            .eval_fields_with_reason(
+                &[long.as_bytes(), field.as_bytes()],
+                2,
+                "",
+                |_, s| Value::parse_field(s),
+                &mut |_, _| unreachable!(),
+            )
+            .unwrap_err();
+        assert_eq!((failure.error.kind, failure.error.span), (kind, 9..12));
+        assert_eq!(failure.reason, Some(reason));
+    }
+}
+
+#[test]
+fn a_foreign_parameter_mismatch_points_to_the_definition_and_the_callers_row() {
+    let p = parse("map([[2,5],[3]],@f)")
+        .unwrap()
+        .with_source_id("caller")
+        .bind(&["f"])
+        .unwrap();
+    for optimized in [false, true] {
+        let inputs = [external_function("[价,量]=>0", Some("prices"), optimized)];
+        for program in [&p, &p.optimized()] {
+            let detail = program.eval_detailed(&inputs).unwrap_err();
+            assert_eq!(detail.source_id.as_deref(), Some("prices"));
+            assert_eq!(
+                detail.error,
+                Error {
+                    kind: Kind::Type,
+                    span: 0..9
+                }
+            );
+            assert_eq!(detail.frames, [frame("caller", 0..3, Some(("map", 1)))]);
+            assert_eq!(program.eval(&inputs), Err(detail.error));
         }
     }
 }

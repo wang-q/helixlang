@@ -9,6 +9,8 @@
 pub mod chart;
 mod compile;
 mod data;
+#[path = "../vendor/helixexpr/src/lib.rs"]
+pub mod expr;
 mod geometry;
 pub mod ir;
 pub mod palette;

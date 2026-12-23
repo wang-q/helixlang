@@ -1,0 +1,1148 @@
+use crate::expr::{
+    Error, Expression, Kind, Value,
+    ast::{self, BinaryOp, Precedence, UnaryOp},
+    builtin::{Resolved, Special},
+    diagnostic::MAX_DEPTH,
+    format,
+    plan::ArrayInput,
+    program::{Call, Code, Id, Input, Lambda, ListParam, Node, Persistent},
+};
+use chumsky::prelude::*;
+use scope::{Binding, Scope};
+use std::{
+    collections::BTreeSet,
+    ops::{Range, RangeInclusive},
+};
+
+mod scope;
+
+/// Parse and check static calls using only built-ins. To enable the standard
+/// environment, use [parse_with_registry] with [crate::expr::standard::arity].
+pub fn parse(source: &str) -> Result<Expression<'_>, Error> {
+    parse_with_functions(source, &[])
+}
+
+/// Register host call signatures. Explicit hosts take precedence over built-ins.
+pub fn parse_with_functions<'s>(
+    source: &'s str,
+    functions: &[(&str, usize)],
+) -> Result<Expression<'s>, Error> {
+    parse_with_registry(source, |name| {
+        functions
+            .iter()
+            .find(|(n, _)| *n == name)
+            .map(|&(_, n)| n..=n)
+    })
+}
+
+/// Resolve host functions at parse time. The range includes both endpoints.
+/// Return None for names that should use the built-in implementation.
+/// Each named call site is resolved once. For `if` the lookup precedes its
+/// arguments, since only the built-in conditional gives each branch its own scope.
+pub fn parse_with_registry(
+    source: &str,
+    lookup: impl Fn(&str) -> Option<RangeInclusive<usize>>,
+) -> Result<Expression<'_>, Error> {
+    let code = read_program(source, Some(&lookup), None)?;
+    Ok(Expression::new(source, code))
+}
+
+/// Resolve calls as in [parse_with_registry] and collect the syntax of the
+/// result expression in the same pass. A statements-only program has no such
+/// tree. A braced result retains the statements inside the braces.
+/// The tree preserves aliases, pipes and explicit arguments under the
+/// registry's scope rules, including a host override of `if`.
+///
+/// All statements undergo the same checks as in [parse_with_registry]. The
+/// additional written depth limit applies to the result tree, including any
+/// statements inside it. To inspect the full syntax tree without checking
+/// calls, use [ast::parse].
+pub fn parse_with_result_ast(
+    source: &str,
+    lookup: impl Fn(&str) -> Option<RangeInclusive<usize>>,
+) -> Result<(Expression<'_>, Option<ast::Expr>), Error> {
+    let mut tree = ast::Builder::result_only();
+    let code = read_program(source, Some(&lookup), Some(&mut tree))?;
+    let tree = code.result.map(|_| tree.finish(true)).transpose()?;
+    Ok((Expression::new(source, code), tree))
+}
+
+pub(super) fn read_syntax(source: &str) -> Result<ast::Expr, Error> {
+    let mut tree = ast::Builder::default();
+    let code = read_program(source, None, Some(&mut tree))?;
+    tree.finish(code.result.is_some())
+}
+
+type Registry<'a> = dyn Fn(&str) -> Option<RangeInclusive<usize>> + 'a;
+
+#[derive(Clone, Copy)]
+struct Token<'s> {
+    word: &'s str,
+    start: usize,
+}
+
+impl Token<'_> {
+    fn span(&self) -> Range<usize> {
+        self.start..self.start + self.word.len()
+    }
+}
+
+// Chumsky collects directly from the token iterator. Discard comments
+// before they ever take up space in the vector.
+struct Tokens<'s>(Vec<Token<'s>>);
+
+impl<'s> FromIterator<Token<'s>> for Tokens<'s> {
+    fn from_iter<T: IntoIterator<Item = Token<'s>>>(iter: T) -> Self {
+        Self(
+            iter.into_iter()
+                .filter(|token| !token.word.starts_with("//"))
+                .collect(),
+        )
+    }
+}
+
+fn read_program(
+    source: &str,
+    lookup: Option<&Registry<'_>>,
+    tree: Option<&mut ast::Builder>,
+) -> Result<Code, Error> {
+    let digits = one_of('0'..='9').repeated().at_least(1);
+    let decimal = digits
+        .clone()
+        .then(just('.').then(digits.clone()).or_not())
+        .then(
+            one_of("eE")
+                .then(one_of("+-").or_not())
+                .then(digits.clone())
+                .or_not(),
+        )
+        .to_slice();
+    let name = any()
+        .filter(|c: &char| c.is_alphabetic() || *c == '_')
+        .then(
+            any()
+                .filter(|c: &char| c.is_alphanumeric() || *c == '_')
+                .repeated(),
+        )
+        .to_slice();
+    let quoted = choice((
+        just("'")
+            .then(none_of("'").repeated())
+            .then(just("'"))
+            .to_slice(),
+        just('"')
+            .then(none_of("\"").repeated())
+            .then(just('"'))
+            .to_slice(),
+    ));
+    let token =
+        choice((
+            decimal,
+            just('@')
+                .then(choice((name, digits.to_slice(), quoted)))
+                .to_slice(),
+            just("q(")
+                .then(
+                    choice((
+                        just('\\').then(one_of("()\\")).ignored(),
+                        none_of("()").ignored(),
+                    ))
+                    .repeated(),
+                )
+                .then(just(')'))
+                .to_slice(),
+            quoted,
+            just("//").then(none_of("\n").repeated()).to_slice(),
+            // A malformed q literal cannot turn into a host call.
+            just("q(").not().ignore_then(name),
+            choice((
+                // Reserved for HXS path syntax.
+                just("++"),
+                just("--"),
+                just("**"),
+                just("=="),
+                just("!="),
+                just("<="),
+                just(">="),
+                just("=>"),
+            ))
+            .to_slice(),
+            one_of("!().%+-*/<>=;,[]{}|:").to_slice(),
+        ))
+        .map_with(
+            |word,
+             e: &mut chumsky::input::MapExtra<
+                '_,
+                '_,
+                &str,
+                extra::Err<Simple<char>>,
+            >| {
+                let span: SimpleSpan = e.span();
+                Token {
+                    word,
+                    start: span.start,
+                }
+            },
+        )
+        .padded();
+    let Tokens(tokens) = token
+        .repeated()
+        .collect::<Tokens>()
+        .then_ignore(end())
+        .parse(source)
+        .into_result()
+        .map_err(|errors| {
+            let span = errors[0].span();
+            Error {
+                kind: Kind::Syntax,
+                span: span.start..span.end,
+            }
+        })?;
+    let mut pairs = Vec::new();
+    let mut opens = Vec::new();
+    for (i, token) in tokens.iter().enumerate() {
+        match token.word {
+            // Recognize a stray dot as a whole token so a failed fractional
+            // part points to the dot, not the character after it.
+            "." => {
+                return Err(Error {
+                    kind: Kind::Syntax,
+                    span: token.span(),
+                });
+            }
+            "(" | "[" | "{" => {
+                if pairs.is_empty() {
+                    pairs.resize(tokens.len(), 0);
+                }
+                opens.push(i);
+            }
+            ")" | "]" | "}" => {
+                if let Some(start) = opens.pop()
+                    && matches!(
+                        (tokens[start].word, token.word),
+                        ("(", ")") | ("[", "]") | ("{", "}")
+                    )
+                {
+                    pairs[start] = i;
+                }
+            }
+            _ => {}
+        }
+    }
+    Reader {
+        registry: lookup,
+        tree,
+        tokens,
+        pairs,
+        i: 0,
+        pipe: Pipe::Outside,
+        scope: Scope::default(),
+        source,
+        code: Code::default(),
+    }
+    .program()
+}
+
+pub(super) fn ident(s: &str) -> bool {
+    !s.starts_with("q(")
+        && !matches!(
+            s,
+            "Inf" | "NaN" | "true" | "false" | "null" | "and" | "or" | "not" | "as"
+        )
+        && s.starts_with(|c: char| c.is_alphabetic() || c == '_')
+}
+
+#[derive(Clone, Copy)]
+enum Pipe {
+    Outside,
+    Implicit,
+    Explicit { slot: usize, single: bool },
+}
+
+enum Callee<'s> {
+    Value(Id),
+    List,
+    // Resolve before parsing the arguments, but check arity after them.
+    If(Option<RangeInclusive<usize>>),
+    Named(&'s str),
+}
+
+// The infix and postfix operators that can follow a complete operand.
+enum Operator {
+    Binary(BinaryOp),
+    Apply,
+    Field,
+    Pipe,
+    Bind,
+}
+
+impl Operator {
+    fn from_symbol(symbol: &str) -> Option<Self> {
+        Some(match symbol {
+            "(" => Self::Apply,
+            ":" => Self::Field,
+            "|" => Self::Pipe,
+            "as" => Self::Bind,
+            _ => Self::Binary(BinaryOp::from_symbol(symbol)?),
+        })
+    }
+
+    fn precedence(&self) -> Precedence {
+        match self {
+            Self::Apply | Self::Field => Precedence::Postfix,
+            Self::Pipe | Self::Bind => Precedence::Pipeline,
+            Self::Binary(op) => op.binding_power().0,
+        }
+    }
+}
+
+struct Reader<'s, 'f> {
+    tree: Option<&'f mut ast::Builder>,
+    registry: Option<&'f Registry<'f>>,
+    tokens: Vec<Token<'s>>,
+    pairs: Vec<usize>,
+    i: usize,
+    pipe: Pipe,
+    scope: Scope<'s>,
+    source: &'s str,
+    code: Code,
+}
+impl<'s> Reader<'s, '_> {
+    fn program(mut self) -> Result<Code, Error> {
+        (self.code.statements, self.code.result) = self.sequence("", 0)?;
+        Ok(self.code)
+    }
+
+    // Both a script and a braced program require a first expression.
+    // Only a top-level semicolon can discard a result-only syntax tree.
+    fn sequence(
+        &mut self,
+        end: &str,
+        depth: usize,
+    ) -> Result<(Vec<Id>, Option<Id>), Error> {
+        let mut statements = Vec::new();
+        loop {
+            let root = self.read(Precedence::End, depth)?;
+            if self.word() == end {
+                return Ok((statements, Some(root)));
+            }
+            self.expect(";")?;
+            if end.is_empty()
+                && let Some(tree) = &mut self.tree
+            {
+                tree.end_top_level_statement();
+            }
+            if self.registry.is_some() || !end.is_empty() {
+                statements.push(root);
+            }
+            if self.word() == end {
+                return Ok((statements, None));
+            }
+        }
+    }
+
+    fn compound(&mut self, span: Range<usize>, depth: usize) -> Result<Id, Error> {
+        let before = self.scope.len();
+        let (mut items, result) = self.sequence("}", depth + 1)?;
+        self.expect("}")?;
+        self.scope.truncate(before);
+
+        let count = items.len() + usize::from(result.is_some());
+        self.compose(count, &span, |tree| tree.compound(count, result.is_some()))?;
+        if self.registry.is_none() {
+            return Ok(0);
+        }
+
+        // Preserve known lambdas and literal templates, but never expose
+        // an inner binding as a top-level session target.
+        if items.is_empty()
+            && let Some(id) = result
+            && !matches!(self.code[id].node, Node::Bind(..) | Node::Unpack(..))
+        {
+            return Ok(id);
+        }
+        items.extend(result);
+        self.emit(
+            Node::Compound {
+                items,
+                has_result: result.is_some(),
+            },
+            span,
+        )
+    }
+
+    fn word(&self) -> &'s str {
+        self.tokens.get(self.i).map_or("", |token| token.word)
+    }
+    fn field_name(&self) -> Result<&'s str, Error> {
+        let key = self.word();
+        if key.starts_with(['\'', '"']) {
+            Ok(&key[1..key.len() - 1])
+        } else if ident(key) {
+            Ok(key)
+        } else {
+            Err(self.err(Kind::Syntax))
+        }
+    }
+    fn span(&self) -> Range<usize> {
+        let end = self.source.len();
+        self.tokens.get(self.i).map_or(end..end, Token::span)
+    }
+    fn err(&self, kind: Kind) -> Error {
+        Error {
+            kind,
+            span: self.span(),
+        }
+    }
+    fn expect(&mut self, s: &str) -> Result<(), Error> {
+        if self.word() != s {
+            return Err(self.err(Kind::Syntax));
+        }
+        self.i += 1;
+        Ok(())
+    }
+    fn compose(
+        &mut self,
+        count: usize,
+        span: &Range<usize>,
+        build: impl FnOnce(&mut ast::Builder) -> ast::Expr,
+    ) -> Result<(), Error> {
+        if let Some(tree) = &mut self.tree {
+            tree.compose(count, span, build)?;
+        }
+        Ok(())
+    }
+
+    fn literal(&mut self, value: Value, span: Range<usize>) -> Result<Id, Error> {
+        if let Some(tree) = &mut self.tree {
+            tree.literal(&value);
+        }
+        self.emit(Node::Literal(value), span)
+    }
+
+    // In syntax-only mode the operand stack is sufficient. No executable
+    // node will read the placeholder ID or retain the source.
+    fn emit(&mut self, node: Node, span: Range<usize>) -> Result<Id, Error> {
+        if self.registry.is_some() {
+            self.code.push(node, span)
+        } else {
+            Ok(0)
+        }
+    }
+
+    fn host_arity(&self, name: &str) -> Option<RangeInclusive<usize>> {
+        self.registry.and_then(|lookup| lookup(name))
+    }
+
+    fn call(
+        &mut self,
+        name: &'s str,
+        span: Range<usize>,
+        pipe_input: Option<Id>,
+        depth: usize,
+    ) -> Result<Id, Error> {
+        // Arguments may shadow the callee for subsequent expressions.
+        let scope = self.scope.len();
+        let value = if name.starts_with('@') {
+            Some(self.reference(name, span.clone(), scope, false)?)
+        } else {
+            None
+        };
+        let (callee, close) = if name == "[" {
+            (Callee::List, "]")
+        } else {
+            self.expect("(")?;
+            let callee = match value {
+                Some(id) => Callee::Value(id),
+                None if name == Special::If.name() => Callee::If(self.host_arity(name)),
+                None => Callee::Named(name),
+            };
+            (callee, ")")
+        };
+        let outer = self.pipe;
+        let mut args = Vec::new();
+        if let Some(left) = pipe_input {
+            args.push(left);
+            self.pipe = Pipe::Implicit;
+        }
+        let conditional = matches!(callee, Callee::If(None));
+        // In a piped if, two written arguments are branches. With three, the
+        // first is the condition even when the placeholder occurs later.
+        let written_condition = conditional && pipe_input.is_some() && {
+            let mut nesting = 0i32;
+            let mut commas = 0;
+            for token in &self.tokens[self.i..] {
+                match token.word {
+                    ")" if nesting == 0 => break,
+                    "(" | "[" | "{" => nesting += 1,
+                    ")" | "]" | "}" => nesting -= 1,
+                    "," if nesting == 0 => commas += 1,
+                    _ => {}
+                }
+            }
+            commas == 2
+        };
+        self.arguments(
+            &mut args,
+            close,
+            depth,
+            conditional.then_some(1 + usize::from(written_condition)),
+        )?;
+        let pipe = pipe_input.map(|_| std::mem::replace(&mut self.pipe, outer));
+        self.compose(args.len(), &span, |tree| {
+            tree.call(
+                name,
+                args.len(),
+                pipe.map(|p| matches!(p, Pipe::Explicit { .. })),
+            )
+        })?;
+        if self.registry.is_none() {
+            return Ok(0);
+        }
+        if let Some(Pipe::Explicit { slot, single }) = pipe {
+            let left = args.remove(0);
+            let binding = self.emit(Node::Bind(slot, left), span.clone())?;
+            let mut node = self.call_node(callee, &span, args, scope, false)?;
+            let mut array_first = false;
+            if single && let Node::ArrayCall(operation, input, args) = &mut node {
+                // A sole placeholder in the array position won't read the
+                // complete result in a later argument or callback.
+                if matches!(self.code[args[0]].node, Node::Slot(i) if i == slot) {
+                    if matches!(
+                        self.code.array_input(left, *operation),
+                        ArrayInput::PrefixPipeline
+                    ) {
+                        *input = ArrayInput::PrefixPipeline;
+                        args[0] = left;
+                        return self.emit(node, span);
+                    }
+                    array_first = operation.produces_items();
+                }
+            }
+            let call = self.emit(node, span.clone())?;
+            return self.emit(
+                Node::Call(Call::Pipe { array_first }, vec![binding, call]),
+                span,
+            );
+        }
+        let node = self.call_node(callee, &span, args, scope, pipe_input.is_some())?;
+        self.emit(node, span)
+    }
+
+    fn arguments(
+        &mut self,
+        args: &mut Vec<Id>,
+        close: &str,
+        depth: usize,
+        branches: Option<usize>,
+    ) -> Result<(), Error> {
+        if self.word() != close {
+            loop {
+                let before = self.scope.len();
+                args.push(self.read(Precedence::End, depth + 1)?);
+                if branches.is_some_and(|n| args.len() > n) {
+                    self.scope.truncate(before);
+                }
+                if self.word() != "," {
+                    break;
+                }
+                self.i += 1;
+            }
+        }
+        self.expect(close)?;
+        Ok(())
+    }
+
+    fn apply_node(
+        &self,
+        id: Id,
+        span: &Range<usize>,
+        mut args: Vec<Id>,
+        implicit_pipe: bool,
+    ) -> Result<Node, Error> {
+        if self.registry.is_some()
+            && let Node::Lambda(lambda) = self.code[id].node
+            && lambda.arity != args.len()
+        {
+            return Err(Error {
+                kind: Kind::Arity,
+                span: span.clone(),
+            });
+        }
+        args.insert(0, id);
+        let op = if implicit_pipe {
+            Call::PipeApply
+        } else {
+            Call::Apply
+        };
+        Ok(Node::Call(op, args))
+    }
+
+    fn call_node(
+        &mut self,
+        callee: Callee<'s>,
+        span: &Range<usize>,
+        args: Vec<Id>,
+        scope: usize,
+        implicit_pipe: bool,
+    ) -> Result<Node, Error> {
+        let (name, host_arity) = match callee {
+            Callee::Value(id) => return self.apply_node(id, span, args, implicit_pipe),
+            Callee::List => return Ok(Node::Call(Call::List, args)),
+            Callee::If(arity) => (Special::If.name(), arity),
+            Callee::Named(name) => (name, self.host_arity(name)),
+        };
+        if let Some(arity) = host_arity {
+            if !arity.contains(&args.len()) {
+                return Err(Error {
+                    kind: Kind::Arity,
+                    span: span.clone(),
+                });
+            }
+            return Ok(Node::Host(name.into(), args));
+        }
+        let call = Resolved::lookup(name).ok_or_else(|| Error {
+            kind: Kind::UnknownName,
+            span: span.clone(),
+        })?;
+        if !call.arity().contains(&args.len()) {
+            return Err(Error {
+                kind: Kind::Arity,
+                span: span.clone(),
+            });
+        }
+        let node = match call {
+            Resolved::Ordinary(op) => self.code.builtin(op, args),
+            Resolved::Regex(op) => self.code.regex(op, args),
+            Resolved::Special(Special::If) => Node::Call(Call::If, args),
+            Resolved::Special(Special::Fmt) => self.format_call(args, span, scope)?,
+            Resolved::Array(operation) => {
+                let signature = operation.signature();
+                // Check known callbacks before short-circuiting or null propagation.
+                if let Node::Lambda(lambda) =
+                    self.code[args[signature.callback_index]].node
+                    && lambda.arity != signature.callback_arity
+                {
+                    return Err(Error {
+                        kind: Kind::Arity,
+                        span: span.clone(),
+                    });
+                }
+                Node::ArrayCall(
+                    operation,
+                    self.code.array_input(args[0], operation),
+                    args,
+                )
+            }
+        };
+        Ok(node)
+    }
+
+    fn format_call(
+        &mut self,
+        mut args: Vec<Id>,
+        span: &Range<usize>,
+        scope: usize,
+    ) -> Result<Node, Error> {
+        let explicit = args.len();
+        if let Node::Literal(Value::Text(template)) = &self.code[args[0]].node
+            && template.contains('@')
+        {
+            let literal = self.code[args[0]].span.clone();
+            let template = template.clone();
+            // Escapes can change byte offsets but never insert or remove an @.
+            let mut markers = self.source[literal.clone()].match_indices('@');
+            let mut scanned = 0;
+            for (pos, key) in format::captures(&template) {
+                let name = &key[1..];
+                let numeric =
+                    !name.is_empty() && name.bytes().all(|c| c.is_ascii_digit());
+                if !numeric
+                    && !(name.starts_with(|c: char| c.is_alphabetic() || c == '_')
+                        && name.chars().all(|c| c.is_alphanumeric() || c == '_'))
+                {
+                    return Err(Error {
+                        kind: Kind::Syntax,
+                        span: span.clone(),
+                    });
+                }
+                let skipped = template[scanned..pos].matches('@').count();
+                let start = literal.start + markers.nth(skipped).unwrap().0;
+                scanned = pos + 1;
+                let at = start..start + key.len();
+                args.push(self.reference(&self.source[at.clone()], at, scope, false)?);
+            }
+        }
+        let cache = matches!(self.code[args[0]].node, Node::Literal(Value::Text(_)))
+            .then(Default::default);
+        Ok(Node::Format {
+            args,
+            explicit,
+            cache,
+        })
+    }
+
+    fn input(
+        &mut self,
+        input: Input,
+        span: Range<usize>,
+        written: bool,
+    ) -> Result<Id, Error> {
+        if written && let Some(tree) = &mut self.tree {
+            tree.leaf(match &input {
+                Input::Column(i) => ast::Expr::col_idx(*i),
+                Input::Name(name) if name.starts_with("__") => {
+                    ast::Expr::GlobalVar(name.clone())
+                }
+                Input::Name(name) | Input::QuotedColumn(name) => {
+                    ast::Expr::col_name(name)
+                }
+            });
+        }
+        if self.registry.is_none() {
+            return Ok(0);
+        }
+        self.code.input(input, span)
+    }
+
+    fn reference(
+        &mut self,
+        word: &'s str,
+        span: Range<usize>,
+        scope: usize,
+        written: bool,
+    ) -> Result<Id, Error> {
+        if word.as_bytes()[1].is_ascii_digit() {
+            if word.starts_with("@0") && word.len() > 2 {
+                return Err(Error {
+                    kind: Kind::Syntax,
+                    span,
+                });
+            }
+            // A word operator must not consume a suffix of a column number.
+            if self.span().start == span.end
+                && self
+                    .word()
+                    .starts_with(|c: char| c.is_alphanumeric() || c == '_')
+            {
+                return Err(self.err(Kind::Syntax));
+            }
+            let index = word[1..].parse().map_err(|_| Error {
+                kind: Kind::Overflow,
+                span: span.clone(),
+            })?;
+            return self.input(Input::Column(index), span, written);
+        }
+        let name = if word[1..].starts_with(['\'', '"']) {
+            &word[2..word.len() - 1]
+        } else {
+            &word[1..]
+        };
+        // Quoted stream-like names refer to physical columns, even after a binding.
+        if name.starts_with("__") && !word.starts_with("@__") {
+            return self.input(Input::QuotedColumn(name.into()), span, written);
+        }
+        let Some(binding) = self.scope.lookup(name, scope) else {
+            return self.input(Input::Name(name.into()), span, written);
+        };
+        if written && let Some(tree) = &mut self.tree {
+            tree.leaf(match binding {
+                Binding::Parameter(_) => ast::Expr::LambdaParam(name.into()),
+                _ => ast::Expr::Variable(name.into()),
+            });
+        }
+        match binding {
+            Binding::Lambda(id) => Ok(id),
+            Binding::Parameter(slot) | Binding::Slot(slot) => {
+                self.emit(Node::Slot(slot), span)
+            }
+        }
+    }
+
+    // Brackets in a pattern contain a nonempty list of names, never expressions.
+    // The caller supplies the spelling and scope rules for each name.
+    fn list_pattern(
+        &mut self,
+        mut read_name: impl FnMut(&mut Self) -> Result<(), Error>,
+    ) -> Result<Range<usize>, Error> {
+        let start = self.span().start;
+        self.expect("[")?;
+        loop {
+            read_name(self)?;
+            if self.word() != "," {
+                break;
+            }
+            self.i += 1;
+        }
+        let end = self.span().end;
+        self.expect("]")?;
+        Ok(start..end)
+    }
+
+    fn parameter(&mut self, seen: Option<&mut BTreeSet<&'s str>>) -> Result<(), Error> {
+        let name = self.word();
+        if !ident(name) {
+            return Err(self.err(Kind::Syntax));
+        }
+        if let Some(seen) = seen
+            && !seen.insert(name)
+        {
+            return Err(self.err(Kind::Duplicate));
+        }
+        self.scope
+            .push((name, Binding::Parameter(self.code.local())));
+        self.i += 1;
+        Ok(())
+    }
+
+    fn lambda(&mut self, depth: usize) -> Result<Id, Error> {
+        let span = self.span();
+        let slot = self.code.locals;
+        let before = self.scope.len();
+        let mut lists = Vec::new();
+        let mut arity = 0;
+        let paren = self.word() == "(";
+        if paren {
+            self.i += 1;
+        }
+        if !paren || self.word() != ")" {
+            let mut seen = BTreeSet::new();
+            loop {
+                if self.word() == "[" {
+                    let first = self.code.locals;
+                    let span = self.list_pattern(|r| r.parameter(Some(&mut seen)))?;
+                    lists.push(ListParam {
+                        argument: arity,
+                        width: self.code.locals - first,
+                        span,
+                    });
+                } else {
+                    // A bare name is necessarily the only parameter.
+                    self.parameter(paren.then_some(&mut seen))?;
+                }
+                arity += 1;
+                if !paren || self.word() != "," {
+                    break;
+                }
+                self.i += 1;
+            }
+        }
+        if paren {
+            self.expect(")")?;
+        }
+        self.expect("=>")?;
+        let end = self.scope.len();
+        let body = self.read(Precedence::End, depth + 1)?;
+        if let Some(tree) = &mut self.tree {
+            tree.compose(1, &span, |tree| {
+                let mut names = self.scope.names(before, end).map(str::to_owned);
+                let params = ListParam::by_argument(&lists, arity)
+                    .map(|list| {
+                        if let Some(list) = list {
+                            ast::Pattern::List(names.by_ref().take(list.width).collect())
+                        } else {
+                            ast::Pattern::Name(names.next().expect("parameter"))
+                        }
+                    })
+                    .collect();
+                tree.lambda(params)
+            })?;
+        }
+        self.scope.truncate(before);
+        let index = self.code.list_params.len();
+        if self.registry.is_some() {
+            self.code.list_params.push(lists.into_boxed_slice());
+        }
+        self.emit(
+            Node::Lambda(Lambda {
+                slot,
+                arity,
+                body,
+                index,
+            }),
+            span,
+        )
+    }
+
+    fn primary(&mut self, depth: usize) -> Result<Id, Error> {
+        let word = self.word();
+        let span = self.span();
+        if word.is_empty() {
+            return Err(self.err(Kind::Syntax));
+        }
+        // Check the arrow after the matching delimiter, before interpreting
+        // any names inside the brackets as expressions.
+        let followed_by_arrow =
+            |i: usize| self.tokens.get(i + 1).is_some_and(|t| t.word == "=>");
+        let lambda = match word {
+            "(" | "[" => {
+                self.pairs[self.i] != 0 && followed_by_arrow(self.pairs[self.i])
+            }
+            "_" if !matches!(self.pipe, Pipe::Outside) => false,
+            _ => followed_by_arrow(self.i) && ident(word),
+        };
+        if lambda {
+            return self.lambda(depth);
+        }
+        self.i += 1;
+        Ok(match word {
+            "(" => {
+                // Collapse redundant parentheses without recursing once per pair.
+                let mut n = 1;
+                while self.word() == "("
+                    && self.pairs[self.i] + 1 == self.pairs[self.i - 1]
+                {
+                    n += 1;
+                    self.i += 1
+                }
+                let inner = self.read(Precedence::End, depth + 1)?;
+                for _ in 0..n {
+                    self.expect(")")?
+                }
+                inner
+            }
+            "{" => self.compound(span, depth)?,
+            "[" => self.call(word, span, None, depth)?,
+            // Only a direct operand of unary minus can spell i64::MIN.
+            // Power and postfix operations need the positive operand first.
+            "-" if self.word().trim_start_matches('0') == "9223372036854775808"
+                && !self
+                    .tokens
+                    .get(self.i + 1)
+                    .and_then(|next| Operator::from_symbol(next.word))
+                    .is_some_and(|op| op.precedence() >= UnaryOp::Neg.operand_min()) =>
+            {
+                let end = self.span().end;
+                self.i += 1;
+                self.literal(Value::Int(i64::MIN), span.start..end)?
+            }
+            "-" | "+" | "not" => {
+                let op = UnaryOp::from_symbol(word);
+                let x = self.read(op.operand_min(), depth + 1)?;
+                self.compose(1, &span, |tree| tree.unary(op))?;
+                self.emit(Node::Call(Call::Unary(op), vec![x]), span)?
+            }
+            "Inf" => self.literal(Value::Float(f64::INFINITY), span)?,
+            "NaN" => self.literal(Value::Float(f64::NAN), span)?,
+            "true" | "false" => self.literal(Value::Bool(word == "true"), span)?,
+            "null" => self.literal(Value::Null, span)?,
+            _ if word.starts_with(['"', '\'']) || word.starts_with("q(") => {
+                let raw = word.starts_with("q(");
+                let mut chars = word[1 + usize::from(raw)..word.len() - 1].chars();
+                let mut s = String::new();
+                while let Some(c) = chars.next() {
+                    if c != '\\' {
+                        s.push(c);
+                        continue;
+                    }
+                    match chars.next() {
+                        Some('\\') => s.push('\\'),
+                        Some(c @ ('(' | ')')) if raw => s.push(c),
+                        Some('n') if !raw => s.push('\n'),
+                        Some('t') if !raw => s.push('\t'),
+                        Some('r') if !raw => s.push('\r'),
+                        Some(c @ ('"' | '\'')) if !raw => s.push(c),
+                        Some(c) => {
+                            s.push('\\');
+                            s.push(c)
+                        }
+                        None => s.push('\\'),
+                    }
+                }
+                self.literal(Value::Text(s.into()), span)?
+            }
+            "_" if !matches!(self.pipe, Pipe::Outside) => {
+                let (slot, single) = match self.pipe {
+                    Pipe::Explicit { slot, .. } => (slot, false),
+                    _ => (self.code.local(), true),
+                };
+                self.pipe = Pipe::Explicit { slot, single };
+                if let Some(tree) = &mut self.tree {
+                    tree.leaf(ast::Expr::Underscore);
+                }
+                self.emit(Node::Slot(slot), span)?
+            }
+            _ if word.as_bytes()[0].is_ascii_digit() => {
+                let v = if word.contains(['.', 'e', 'E']) {
+                    let x = word.parse().map_err(|_| Error {
+                        kind: Kind::Syntax,
+                        span: span.clone(),
+                    })?;
+                    Value::Float(x)
+                } else {
+                    Value::Int(word.parse().map_err(|_| Error {
+                        kind: Kind::Overflow,
+                        span: span.clone(),
+                    })?)
+                };
+                self.literal(v, span)?
+            }
+            _ if word.starts_with('@') && self.word() == "(" => {
+                self.call(word, span, None, depth)?
+            }
+            _ if word.starts_with('@') => {
+                self.reference(word, span, self.scope.len(), true)?
+            }
+            _ if ident(word) && self.word() == "(" => {
+                self.call(word, span, None, depth)?
+            }
+            _ => {
+                return Err(Error {
+                    kind: Kind::Syntax,
+                    span,
+                });
+            }
+        })
+    }
+
+    fn read(&mut self, min: Precedence, depth: usize) -> Result<Id, Error> {
+        if depth > MAX_DEPTH {
+            return Err(self.err(Kind::Limit));
+        }
+        let mut left = self.primary(depth)?;
+        let mut previous = Precedence::End;
+        let mut bound = false;
+        while let Some(op) = Operator::from_symbol(self.word()) {
+            let level = op.precedence();
+            if level < min {
+                break;
+            }
+            if previous.requires_group_before(level)
+                || (bound && matches!(op, Operator::Bind))
+            {
+                return Err(self.err(Kind::Syntax));
+            }
+            previous = level;
+            let at = self.span();
+            self.i += 1;
+            left = match op {
+                Operator::Binary(binary) => {
+                    let before = self.scope.len();
+                    let (_, right_min) = binary.binding_power();
+                    let rhs = self.read(right_min, depth + 1)?;
+                    if matches!(binary, BinaryOp::And | BinaryOp::Or) {
+                        self.scope.truncate(before);
+                    }
+                    self.compose(2, &at, |tree| tree.binary(binary))?;
+                    self.emit(Node::Call(Call::Binary(binary), vec![left, rhs]), at)?
+                }
+                Operator::Apply => {
+                    let mut args = vec![];
+                    self.arguments(&mut args, ")", depth, None)?;
+                    self.compose(1 + args.len(), &at, |tree| tree.apply(args.len()))?;
+                    let node = self.apply_node(left, &at, args, false)?;
+                    self.emit(node, at)?
+                }
+                Operator::Field => {
+                    let key = self.field_name()?;
+                    self.compose(1, &self.span(), |tree| tree.field(key))?;
+                    let id = self.emit(Node::Field(left, key.into()), self.span())?;
+                    self.i += 1;
+                    id
+                }
+                Operator::Pipe => {
+                    let name = self.word();
+                    let loc = self.span();
+                    if !(ident(name) || name.starts_with('@')) {
+                        return Err(self.err(Kind::Syntax));
+                    }
+                    self.i += 1;
+                    self.call(name, loc, Some(left), depth)?
+                }
+                Operator::Bind => {
+                    bound = true;
+                    self.bind(left, at)?
+                }
+            };
+        }
+        Ok(left)
+    }
+
+    fn binding_name(&mut self) -> Result<&'s str, Error> {
+        let name = self
+            .word()
+            .strip_prefix('@')
+            .filter(|s| s.starts_with(|c: char| c.is_alphabetic() || c == '_'))
+            .ok_or_else(|| self.err(Kind::Syntax))?;
+        self.i += 1;
+        Ok(name)
+    }
+
+    fn bind_slot(&mut self, root: Id, name: &'s str, span: Range<usize>) {
+        let slot = self.code.local();
+        if self.registry.is_some() && name.starts_with("__") {
+            self.code.persistent.push(Persistent { root, slot, span });
+        }
+        self.scope.push((name, Binding::Slot(slot)));
+    }
+
+    fn bind(&mut self, left: Id, at: Range<usize>) -> Result<Id, Error> {
+        if self.word() == "[" {
+            let mut targets = Vec::new();
+            let mut seen = BTreeSet::new();
+            let span = self.list_pattern(|r| {
+                let span = r.span();
+                let name = r.binding_name()?;
+                if !seen.insert(name) {
+                    return Err(Error {
+                        kind: Kind::Duplicate,
+                        span,
+                    });
+                }
+                targets.push((name, span));
+                Ok(())
+            })?;
+            self.compose(1, &span, |tree| {
+                tree.bind(ast::Pattern::List(
+                    targets.iter().map(|(n, _)| n.to_string()).collect(),
+                ))
+            })?;
+            let first = self.code.locals;
+            let id =
+                self.emit(Node::Unpack(first..first + targets.len(), left), span)?;
+            for (name, span) in targets {
+                self.bind_slot(id, name, span);
+            }
+            return Ok(id);
+        }
+        let span = self.span();
+        let name = self.binding_name()?;
+        self.compose(1, &at, |tree| tree.bind(ast::Pattern::Name(name.into())))?;
+        if self.registry.is_some()
+            && !name.starts_with("__")
+            && matches!(self.code[left].node, Node::Lambda(..))
+        {
+            self.scope.push((name, Binding::Lambda(left)));
+            Ok(left)
+        } else {
+            let id = self.emit(Node::Bind(self.code.locals, left), at)?;
+            self.bind_slot(id, name, span);
+            Ok(id)
+        }
+    }
+}
+
+/// Caller-owned cache of successful parses, independent of row bindings.
+/// Sources are borrowed for the lifetime of the cache.
+#[derive(Default)]
+pub struct ParseCache<'s> {
+    entries: std::collections::BTreeMap<&'s str, Expression<'s>>,
+}
+impl<'s> ParseCache<'s> {
+    pub fn parse(&mut self, source: &'s str) -> Result<&Expression<'s>, Error> {
+        use std::collections::btree_map::Entry;
+        Ok(match self.entries.entry(source) {
+            Entry::Occupied(e) => e.into_mut(),
+            Entry::Vacant(e) => e.insert(parse(source)?),
+        })
+    }
+    pub fn clear(&mut self) {
+        self.entries.clear()
+    }
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+}

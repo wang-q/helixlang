@@ -176,6 +176,64 @@ fn seed_validation_and_read_only_inputs() {
 }
 
 #[test]
+fn fixed_seeds_and_writes_share_the_same_retention_limit() {
+    use helixexpr::{Error, LimitReason};
+
+    let source = "@first as @__a; @last as @__z; @__a";
+    let expr = parse(source).unwrap().with_source_id("retention");
+    // Each text costs one unit plus its bytes, leaving two units for writes.
+    let seed = Text("中".repeat(166_666).into());
+    let initial = [
+        ("__m", seed.clone()),
+        ("__n", seed.clone()),
+        ("__z", Int(0)),
+    ];
+    for optimized in [false, true] {
+        let mut s = Session::new(&expr, &["first", "last"], &initial).unwrap();
+        if optimized {
+            s = s.optimized();
+        }
+        assert_eq!(s.eval("", &[Int(1), Int(2)], 1, "a"), Ok(Some(Int(1))));
+        let at = source.rfind("@__a").unwrap();
+        let error = s
+            .eval_detailed("", &[Int(3), Text("x".into())], 2, "a")
+            .unwrap_err();
+        assert_eq!(
+            error.error,
+            Error {
+                kind: Kind::Limit,
+                span: at..source.len()
+            }
+        );
+        assert_eq!(error.limit_reason, Some(LimitReason::Retained));
+        assert_eq!(error.source_id.as_deref(), Some("retention"));
+        assert_eq!(s.get("__a"), Some(&Int(1)));
+        assert_eq!(s.get("__z"), Some(&Int(2)));
+        assert_eq!(s.get("__m"), Some(&seed));
+        assert_eq!(s.get("__n"), Some(&seed));
+        s.rebind(&["last", "first"]).unwrap();
+        assert_eq!(s.eval("", &[Int(5), Int(4)], 3, "b"), Ok(Some(Int(4))));
+        s.reset();
+        assert_eq!(s.get("__a"), Some(&Null));
+        assert_eq!(s.get("__z"), Some(&Int(0)));
+        assert_eq!(s.eval("", &[Int(7), Int(6)], 1, "c"), Ok(Some(Int(6))));
+    }
+}
+
+#[test]
+fn a_read_only_session_can_use_the_full_retention_limit_at_creation() {
+    let expression = parse("1").unwrap();
+    let seed = Text("a".repeat(999_999).into());
+    let mut s = Session::new(&expression, &[], &[("__full", seed.clone())]).unwrap();
+    assert_eq!(s.eval("", &[], 1, "a"), Ok(Some(Int(1))));
+    assert_eq!(s.get("__full"), Some(&seed));
+    let error = Session::new(&expression, &[], &[("__full", seed), ("__extra", Null)])
+        .err()
+        .unwrap();
+    assert_eq!((error.kind, error.span), (Kind::Limit, 0..1));
+}
+
+#[test]
 fn closures_read_the_binding_visible_at_definition() {
     let expr =
         parse("(x=>@x+@__sum) as @f; @__sum+20 as @__sum; [@f(1),@__sum]").unwrap();
@@ -190,6 +248,42 @@ fn closures_read_the_binding_visible_at_definition() {
                 Ok(Some(List([Int(old + 1), Int(old + 20)].into())))
             );
             assert_eq!(s.get("__sum"), Some(&Int(old + 20)));
+        }
+    }
+}
+
+#[test]
+fn escaped_row_functions_keep_their_values_after_retries_and_rebinds() {
+    let e =
+        parse("@name as @local; default(@__n,0)+int(@n) as @__n; () => [@local,@__n]")
+            .unwrap();
+    for optimized in [false, true] {
+        let mut s = Session::new(&e, &["name", "n"], &[]).unwrap();
+        if optimized {
+            s = s.optimized();
+        }
+        let Some(Lambda(first)) = s.eval_fields(&[b"first", b"2"], 1, "a").unwrap()
+        else {
+            panic!("expected function");
+        };
+        assert_eq!(
+            s.eval_fields(&[b"discard", b"bad"], 2, "a")
+                .unwrap_err()
+                .kind,
+            Kind::Type,
+        );
+        assert_eq!(s.get("__n"), Some(&Int(2)));
+        s.rebind(&["n", "name"]).unwrap();
+        let Some(Lambda(next)) = s.eval_fields(&[b"5", b"next"], 2, "b").unwrap() else {
+            panic!("expected function");
+        };
+        s.reset();
+        assert_eq!(s.get("__n"), Some(&Null));
+        for (f, text, sum) in [(first, "first", 2), (next, "next", 7)] {
+            assert_eq!(
+                f.call(vec![]),
+                Ok(List([Text(text.into()), Int(sum)].into()))
+            );
         }
     }
 }
@@ -280,12 +374,170 @@ fn rebind_anonymous_fields_and_keep_state() {
     }
 }
 
-#[test]
-fn unrepresentable_width_is_an_error() {
+#[test_case::test_case(usize::MAX; "adding the stream inputs overflows")]
+#[test_case::test_case(usize::MAX - 3; "the physical slots cannot fit in a slice")]
+#[test_case::test_case(isize::MAX as usize; "extras take the layout past isize max")]
+fn unrepresentable_width_is_an_error(width: usize) {
     let e = parse("1").unwrap();
     let mut s = Session::new(&e, &[], &[]).unwrap();
-    assert_eq!(
-        s.rebind_with_width(&[], usize::MAX).unwrap_err().kind,
-        Kind::Limit
-    );
+    let err = s.rebind_with_width(&[], width).unwrap_err();
+    assert_eq!((err.kind, err.span), (Kind::Limit, 0..1));
+    assert_eq!(s.eval_fields(&[], 1, ""), Ok(Some(Int(1))));
+    let missing = parse("@missing").unwrap();
+    let err = Session::new_with_width(&missing, &[], width, &[])
+        .err()
+        .unwrap();
+    assert_eq!((err.kind, err.span), (Kind::Limit, 0..8));
+}
+
+#[test_case::test_case("len(map(range(1000),x=>@x))", false; "direct")]
+#[test_case::test_case("(x=>@x) as @f; len(map(range(1000),@f))", false; "static alias")]
+#[test_case::test_case("if(@1>0,x=>@x,x=>@x) as @f; len(map(range(1000),@f))", true; "stored")]
+fn only_stored_calls_charge_the_full_definition_layout(source: &str, stored: bool) {
+    let expr = parse(source).unwrap();
+    for optimized in [false, true] {
+        let mut session = Session::new_with_width(&expr, &[], 2, &[]).unwrap();
+        if optimized {
+            session = session.optimized();
+        }
+        for width in [2, 1024, 2] {
+            session.rebind_with_width(&[], width).unwrap();
+            let mut fields = vec![Int(7); width];
+            fields[0] = Int(42);
+            let result = session.eval("", &fields, 1, "");
+            if stored && width == 1024 {
+                let error = result.unwrap_err();
+                assert_eq!((error.kind, error.span), (Kind::Limit, 11..13));
+            } else {
+                assert_eq!(result, Ok(Some(Int(1000))));
+            }
+        }
+    }
+}
+
+#[test]
+fn closures_keep_their_own_layout_when_two_input_references_stop_aliasing() {
+    let e = parse("x=>[@x,@name,@1]").unwrap();
+    for optimized in [false, true] {
+        let mut session = Session::new(&e, &["name", "other"], &[]).unwrap();
+        if optimized {
+            session = session.optimized();
+        }
+        let mut capture = |names: &[&str], a, b| {
+            session.rebind(names).unwrap();
+            let Some(Lambda(f)) = session.eval("", &[a, b], 1, "").unwrap() else {
+                unreachable!()
+            };
+            f
+        };
+        let first = capture(&["name", "other"], Int(1), Int(2));
+        let second = capture(&["other", "name"], Int(3), Int(4));
+        let third = capture(&["name", "name"], Null, Int(5));
+        for (f, a, b) in [
+            (first, Int(1), Int(1)),
+            (second, Int(4), Int(3)),
+            (third, Null, Null),
+        ] {
+            assert_eq!(f.call(vec![Int(9)]), Ok(List([Int(9), a, b].into())));
+        }
+    }
+}
+
+#[test]
+fn destructured_targets_commit_together_after_the_last_step() {
+    let source = "[default(@__sum,0)+@1, default(@__n,0)+1] as [@__sum,@__n]; int(@2); [@__sum,@__n]";
+    let expr = parse(source).unwrap();
+    let session = || Session::new(&expr, &["price", "valid"], &[]).unwrap();
+    for mut s in [session(), session().optimized()] {
+        assert_eq!(
+            s.eval_fields(&[b"10", b"1"], 1, "a"),
+            Ok(Some(List([Int(10), Int(1)].into())))
+        );
+        let error = s.eval_fields(&[b"20", b"bad"], 2, "a").unwrap_err();
+        let start = source.find("int").unwrap();
+        assert_eq!((error.kind, error.span), (Kind::Type, start..start + 3));
+        assert_eq!(s.get("__sum"), Some(&Int(10)));
+        assert_eq!(s.get("__n"), Some(&Int(1)));
+        assert_eq!(
+            s.eval_fields(&[b"30", b"1"], 3, "a"),
+            Ok(Some(List([Int(40), Int(2)].into())))
+        );
+    }
+}
+
+#[test]
+fn a_bad_list_width_rolls_back_earlier_statements_and_allows_retry() {
+    let source = "default(@__n,0)+1 as @__n; @pair as [@__low,@__high]";
+    let expr = parse(source).unwrap();
+    let session = || Session::new(&expr, &["pair"], &[]).unwrap();
+    let start = source.find('[').unwrap();
+    for mut s in [session(), session().optimized()] {
+        let initial = List([Int(1), Int(7)].into());
+        assert_eq!(
+            s.eval("", std::slice::from_ref(&initial), 1, "a"),
+            Ok(Some(initial))
+        );
+        let err = s.eval("", &[List([Int(2)].into())], 2, "a").unwrap_err();
+        assert_eq!((err.kind, err.span), (Kind::Type, start..source.len()));
+        assert_eq!(s.get("__n"), Some(&Int(1)));
+        assert_eq!(s.get("__low"), Some(&Int(1)));
+        assert_eq!(s.get("__high"), Some(&Int(7)));
+        let retry = List([Int(2), Int(8)].into());
+        assert_eq!(
+            s.eval("", std::slice::from_ref(&retry), 2, "a"),
+            Ok(Some(retry))
+        );
+        assert_eq!(s.get("__n"), Some(&Int(2)));
+        assert_eq!(s.get("__low"), Some(&Int(2)));
+        assert_eq!(s.get("__high"), Some(&Int(8)));
+    }
+}
+
+#[test]
+fn mixed_targets_export_only_the_last_outer_binding_of_each_name() {
+    let source =
+        "1 as @__b; [2,3,4] as [@__a,@x,@__b]; 5 as @__a; [6,7] as [@__c,@__b] | sum();";
+    let expr = parse(source).unwrap();
+    let session = || Session::new(&expr, &[], &[]).unwrap();
+    for mut s in [session(), session().optimized()] {
+        assert_eq!(s.eval_fields(&[], 1, "a"), Ok(None));
+        assert_eq!(s.get("__a"), Some(&Int(5)));
+        assert_eq!(s.get("__b"), Some(&Int(4)));
+        assert_eq!(s.get("__c"), None);
+        assert_eq!(s.get("x"), None);
+    }
+}
+
+#[test_case::test_case("[1,2] as [@x,@__index]", 13..21; "outer index")]
+#[test_case::test_case("[1,2] as [@x,@__file] | sum()", 13..20; "nested file")]
+fn reserved_list_target_points_to_the_name(source: &str, span: std::ops::Range<usize>) {
+    let expr = parse(source).unwrap();
+    let err = Session::new(&expr, &[], &[]).err().unwrap();
+    assert_eq!((err.kind, err.span), (Kind::Duplicate, span));
+}
+
+#[test]
+fn over_capacity_rolls_back_all_destructured_targets_across_rebinds() {
+    let source = "[@first,@last] as [@__a,@__z]; @__a";
+    let expr = parse(source).unwrap();
+    let seed = Text("中".repeat(166_666).into());
+    let initial = [("__m", seed.clone()), ("__n", seed), ("__z", Int(0))];
+    let session = || Session::new(&expr, &["first", "last"], &initial).unwrap();
+    for mut s in [session(), session().optimized()] {
+        assert_eq!(s.eval("", &[Int(1), Int(2)], 1, "a"), Ok(Some(Int(1))));
+        let e = s
+            .eval_detailed("", &[Int(3), Text("x".into())], 2, "a")
+            .unwrap_err();
+        assert_eq!(e.error.kind, Kind::Limit);
+        assert_eq!(e.error.span, source.rfind("@__a").unwrap()..source.len());
+        assert_eq!(e.limit_reason, Some(helixexpr::LimitReason::Retained));
+        assert_eq!(s.get("__a"), Some(&Int(1)));
+        assert_eq!(s.get("__z"), Some(&Int(2)));
+        s.rebind(&["last", "first"]).unwrap();
+        assert_eq!(s.eval("", &[Int(5), Int(4)], 3, "b"), Ok(Some(Int(4))));
+        assert_eq!(s.get("__z"), Some(&Int(5)));
+        s.reset();
+        assert_eq!(s.get("__a"), Some(&Null));
+        assert_eq!(s.get("__z"), Some(&Int(0)));
+    }
 }

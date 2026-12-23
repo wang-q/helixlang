@@ -1,13 +1,13 @@
 # 在 Rust 中接入和复用 HelixExpr
 
-[文档目录](../README.md) · [第一个程序](#一次绑定多次求值) · [错误处理](#定位输入错误) · [共享值](#构造和共享文本与数组) · [读取结果](#读取和比较值) · [复用与缓存](#语法树和解析缓存) · [表格与会话](rows.md) · [宿主函数](functions.md)
+[文档目录](../README.md) · [第一个程序](#一次绑定多次求值) · [错误处理](#定位输入错误) · [共享值](#构造和共享文本与数组) · [读取结果](#读取和比较值) · [复用与缓存](#语法树和解析缓存) · [表格与会话](rows.md) · [宿主函数](functions.md) · [嵌入 HXS](#嵌入-hxs)
 
-[入门教程](../examples/tutorial.md#第一条表达式)把起点写在表达式里。这里由 Rust 传入起点和位置。先对两组输入复用同一条规则，再试试改变输入顺序、处理错误和预览表头。
+[位置差示例](../spec/README.md#读懂一条管道)把起点写在表达式里。这里由 Rust 传入起点和位置。先对两组输入复用同一条规则，再试试改变输入顺序、处理错误和预览表头。
 本指南的每个 Rust 代码块都可以单独作为 `src/main.rs` 运行。成功时断言通过，程序没有输出。
 
 ## 从本地源码引入
 
-HelixExpr 的 Cargo 包名和 Rust 引用名都是 `helixexpr`。库尚未发布，下面通过本地路径引入。
+HelixExpr 的 Cargo 包名和 Rust 引用名都是 `helixexpr`。下面通过本地路径引入，也可[按已发布的 Git 标签引入](#通过-git-标签引入)。
 假设应用和 `helixexpr` 目录同级。还没有应用时，在这两个目录的父目录中运行 `cargo new --bin offsets`，然后进入 `offsets`。
 在应用的 `Cargo.toml` 中加入下列依赖。已有 `[dependencies]` 时只添加第二行。
 
@@ -15,6 +15,19 @@ HelixExpr 的 Cargo 包名和 Rust 引用名都是 `helixexpr`。库尚未发布
 [dependencies]
 helixexpr = { path = "../helixexpr" }
 ```
+
+### 通过 Git 标签引入
+
+远端已有发布标签时，也可以按标签固定版本。下面的 `vX.Y.Z` 是占位符，替换为仓库已有的标签。Cargo 会把对应提交写入锁文件。
+
+```toml
+helixexpr = { git = "https://github.com/wang-q/helixexpr.git", tag = "vX.Y.Z" }
+```
+
+## 核心与宿主的职责
+
+HelixExpr 负责解析、绑定和求值。宿主负责提供输入、处理输出与诊断，以及决定是否启用[标准环境](functions.md#注册标准环境)和[会话](rows.md#连续求值环境)。
+例如 hxe 用 HelixTSV 读取表格，按输入顺序求值。绘图宿主可在求值后把结果转换为坐标，需要时再检查有效范围与精度。Rust 接口不要求输入来自文件或表格。各项目的开发分工见[维护文档](../maintenance/README.md#项目分工)。
 
 ## 一次绑定，多次求值
 
@@ -85,7 +98,15 @@ fn main() {
 在 `if(true,2 as @x,@x); @x` 中，语法树把后两处 `@x` 都归为列引用。宿主注册三参 `if` 后，
 两个引用都能读到第二个实参引入的 `2`，`references()` 只列出宿主调用，`bind(&[])` 即可成功。
 
-`Expression::regex_warnings()` 尝试编译内置正则调用的字面量模式。`Expression::format_warnings()` 检查内置 `fmt` 的字面量模板，每个调用最多返回一个 `FormatWarning`。其中 `error.span` 是带定界符的字面量在源码中的字节范围，`template_offset` 是解码后的模板中出问题的 `%` 的字节位置，`problem` 提供具体原因。两种查询各自按源码顺序返回提示，跳过动态值和同名宿主函数，无需求值。参见 [hxe 检查报告](../cli/options.md#查看引用和检查列名)。
+以下查询独立运行，各自按源码顺序返回提示，跳过动态值和同名宿主函数。它们也检查未选分支，无需绑定或求值。每次调用最多返回一条提示，范围包括字面量的定界符。
+
+| 查询 | 可发现的问题 |
+| --- | --- |
+| `Expression::regex_warnings()` | 内置正则调用的字面量模式无法编译，返回 `Error` |
+| `Expression::format_warnings()` | 内置 `fmt` 的字面量模板有误。`FormatWarning::problem` 提供原因，`template_offset` 指出解码后模板里出问题的 `%` 的字节位置 |
+| `Expression::date_warnings()` | 内置 `strptime` 或 `strftime` 的格式有误。`DateWarning::problem` 区分无效说明符 `DateFormatError::InvalidSpecifier` 和用 `%Z` 解析时区名的 `DateFormatError::TimezoneName` |
+
+后两种提示的 `error.span` 都是原始源码中的 UTF-8 字节范围。参见 [hxe 检查报告](../cli/options.md#查看引用和检查列名)。
 
 ## 定位输入错误
 
@@ -212,7 +233,7 @@ Rust 的 `Display` 把空值写成 `null`，对数组使用调试格式。`expre
 
 ## 换输入顺序时重新绑定
 
-两批数据都含有 `position` 和 `start`，只是顺序不同。缓存只保存同一段源码的解析结果，每种输入布局各自绑定。
+两批数据都含有 `position` 和 `start`，只是顺序不同。同一份解析结果可以分别绑定到两种输入布局。
 下面故意对两个程序传入同一组值，以便看出输入顺序的影响。
 
 ```rust
@@ -236,13 +257,20 @@ fn main() {
 ```
 
 `ParseCache::default()` 创建空缓存。`len` 给出缓存的表达式数，`clear` 清空缓存，已经绑定的程序仍可继续使用。
+同一个 `Expression` 的各次绑定共享可执行代码。内置正则的字面量模式和 `fmt` 的字面量模板在首次使用时才准备。
+内置 `contains(["A","B"],@key)` 也可以复用成功构造的字面量数组。更换输入布局或用 `with_source_id` 区分两处调用，仍可使用这些准备结果。
+这类复用无须调用 `optimized()`。脚本不会缓存宿主传入的数组或动态正则模式。各次求值的输入、输出和错误仍各自独立。
+程序、会话和返回给宿主的函数值也会持有代码。长期处理大量不同脚本时，要一起考虑这些对象和解析缓存的生存期。
 `cache.parse` 使用普通 `parse` 的函数环境。
 应用注册过自己的函数时，用 [parse_with_registry](functions.md#让宿主函数接受不同数量的参数) 或 [parse_with_functions](functions.md#宿主调用) 解析，按实际使用的函数环境保存结果。
 
 ## 预先计算常量
 
-`Program::optimized()` 返回新程序。预计算时，所有分支的常量共用一份独立的工作量额度。
-额度不足的表达式留到执行时计算。每次 `eval` 仍有完整额度，使用缓存也要扣除原表达式的开销。
+`Program::optimized()` 返回新程序，原程序继续按原表达式求值。
+第一次请求优化时，常量准备共用一份独立的工作量额度。`if`、`and` 和 `or` 的条件如果是字面量，可以跳过已确定不会执行的分支。
+条件需要求值时，两侧仍可能准备常量。同名宿主函数按普通调用处理。静态检查、引用查询和字面量提示也仍会检查各个分支。
+从同一个 `Expression` 绑定的程序再次请求优化，或优化后的 `Session` 更换表头时，都复用已经算好的常量和对应开销。
+预计算失败或额度不足的表达式留到执行时计算。每次 `eval` 仍有完整额度，使用缓存也要扣除原表达式的开销。
 可以把新程序和原程序放在相同的输入下运行，核对结果和错误。
 例如关闭换算时，未选分支中的错误不应提前出现。打开换算后，两种程序都应在 `int` 报错。
 
@@ -265,6 +293,28 @@ fn main() {
 
 ## 不执行脚本也能取得列名
 
+如果应用既要检查并执行脚本，也要按原写法生成表头，用 `parse_with_result_ast` 一次取得可绑定的程序和结果表达式。
+前面的语句仍然参与检查和执行。[源码树深度](../spec/diagnostics.md#深度)只检查返回的树，包括结果块里的语句。
+只有语句时第二项为 `None`，最后写了 `null` 则为 `Some(ast::Expr::Null)`。
+`{ 1; }` 有结果表达式，第二项是 `Some(ast::Expr::Compound(…))`，求值得到 `Some(Value::Null)`。把分号移到块外，`{ 1 };` 的这两项结果都是 `None`。
+
+```rust
+use helixexpr::{parse_with_result_ast, Value::Int};
+
+fn main() {
+    let source = "@price * 2 as @cost; @cost | abs() as @total";
+    let (expr, result) = parse_with_result_ast(source, |_| None).unwrap();
+    let result = result.unwrap();
+    assert_eq!(result.header_names(&[]), ["total"]);
+    assert_eq!(result.get_mutate_target().as_deref(), Some("total"));
+    let program = expr.bind(&["price"]).unwrap();
+    assert_eq!(program.eval(&[Int(-4)]), Ok(Some(Int(8))));
+}
+```
+
+这里的 `|_| None` 表示只启用内置函数。也可像 `parse_with_registry` 一样传入宿主的注册表。两项结果使用同一套作用域规则，包括宿主覆盖 `if` 时的规则。
+需要完整的语句树或在函数注册之前预览源码时，改用下面的 `ast::parse`。
+
 `ast::parse` 返回独立的语法树，区分普通调用和管道，保留占位符和绑定名。它只检查语法，允许宿主稍后解析函数名。
 例如下面的应用能先预览输出的两列，再指出 `shift` 还没有注册。
 
@@ -276,6 +326,8 @@ fn main() {
     let tree = ast::parse(source).unwrap();
     let headers = ["id".to_owned(), "position".to_owned()];
     assert_eq!(tree.header_names(&headers), ["id", "offset"]);
+    assert_eq!(ast::input_header_name("a\tb\r", false), "a\\tb\r");
+    assert_eq!(ast::input_header_name("a\tb\r", true), r"a\tb\r");
     assert_eq!(tree.get_mutate_target(), None);
     assert_eq!(parse(source).unwrap_err().kind, Kind::UnknownName);
 
@@ -285,6 +337,13 @@ fn main() {
     let sizes = ast::parse(r#"[1e0, len("\n"), len("\\n")]"#).unwrap();
     assert_eq!(sizes.format(), r#"[1.0, len("\n"), len("\\n")]"#);
     assert_eq!(sizes.header_names(&[]), ["1.0", r#"len("\n")"#, r#"len("\\n")"#]);
+
+    let pair = ast::parse("[2,5] as [@price,@qty]").unwrap();
+    let ast::Expr::Bind { target, .. } = &pair else { panic!() };
+    assert!(matches!(target, ast::Pattern::List(_)));
+    assert_eq!(target.names(), ["price", "qty"]);
+    assert_eq!(pair.header_names(&headers), ["price", "qty"]);
+    assert_eq!(pair.get_mutate_target(), None);
 
     let update = ast::parse("@position + 1 as @position").unwrap();
     assert_eq!(update.get_mutate_target().as_deref(), Some("position"));
@@ -304,16 +363,33 @@ fn main() {
 
 `statements()` 按源码顺序列出每条语句中的表达式，`result_expr()` 单独给出可选的结果表达式。`last_expr()` 则取源码中最后一个顶层表达式，它可能属于一条语句。
 只有语句时，语法树是 `Expr::Statements`。语句后还有结果表达式时是 `Expr::Block`。只有结果表达式时，直接返回它的语法树。
+
+花括号在语法树中保留为 `Expr::Compound(Box<Expr>)`，内部程序也按这三种形式表示。穷举匹配 `Expr` 的代码需要增加 `Expr::Compound(body)` 分支。
+例如 `{ 1; 2 }` 的外层没有前置语句。对 `body` 调用 `statements()` 得到整数 1 对应的语句，调用 `result_expr()` 得到整数 2 对应的结果表达式。
+块内绑定只在这层程序中可见，分析外部依赖时可以直接用 `Expression::references()`。
+
 `header_names` 和 hxe 一样[按结果表达式生成列名](../cli/output.md#表头怎样生成)，[实际结果的列数](../cli/output.md#让结果列数和表头一致)仍取决于值。
-`get_mutate_target` 要求返回的表达式本身是绑定，所以数组中的 `as @offset` 只提供列名。
+`get_mutate_target` 要求结果最外层是 `as @name`。数组中的 `as @offset` 和最外层的 `as [@price,@qty]` 只提供列名。
+
+`Expr::Bind` 的 `target` 和 `Expr::Lambda` 的每个 `params` 元素都是 `ast::Pattern`。`Pattern::Name` 绑定整个值，`Pattern::List` 要求实参或左侧值是[定长数组](../spec/evaluation.md#定长数组解构)。`names()` 按声明顺序返回名字，均省略 `@`。统计实参时用 `params.len()`，统计引入的名字时再逐个展开。
 
 `format()` 显示最后一个表达式，保留影响分组的括号。例如 `1+(2*3)` 显示为 `1 + 2 * 3`，`(1+2)*3` 则显示为 `(1 + 2) * 3`。
-若最后一项是语句，显示时保留末尾分号。字面量保留类型和值，写法可能改变。例如 `1e0` 显示为 `1.0`，`q(a"b)` 显示为 `'a"b'`。
+若最后一项是语句，显示时保留末尾分号。花括号内的语句全部保留，例如 `0; { 1; 2; };` 显示为 `{ 1; 2; };`。字面量保留类型和值，写法可能改变。例如 `1e0` 显示为 `1.0`，`q(a"b)` 显示为 `'a"b'`。
 
 `header_name()` 和 `header_names()` 还会转义表达式列名里的控制字符。比如同时含有两种引号和换行的文本，`format()` 在 `q(...)` 中保留实际换行，列名则用可见的 `\n` 替代它。
 直接投影表头中已有的名字时，只转义制表符、换行和整行末尾的回车。单独调用 `header_name()` 时按最后一列处理。
+宿主自行保留输入列时，用 `ast::input_header_name(name, last)` 生成同样的 TSV 列名。仅在该列是输出表头的最后一列时传入 `true`。无需转义时，返回的 `Cow<str>` 直接借用原名。
 表达式里的引号名字按原文解析，`format()` 保留其中的反斜杠，生成表头时才把一个写成两个。直接沿用的输入列名保留原有反斜杠。
 显示文本省略此前的语句和注释。要重新执行或标出错误位置，请保留原始源码。
 
 要让刚才的 `shift` 真正参与计算，继续[注册自己的函数](functions.md#宿主调用)。需要按表头读取位置时，见[表格输入](rows.md#表格输入)。
 要查完整的类型和方法签名，在 HelixExpr 仓库根目录运行 `cargo doc --locked -p helixexpr --no-deps --open`。
+
+## 嵌入 HXS
+
+HXS 以兼容 HelixExpr 表达式为设计目标。以下是两种语法交接时的约定，现有 HXS 实现的对照结果按版本记录在[维护文档](../maintenance/test-sources.md#hxs-语法对照)。
+
+1. **从表达式位置读完整的表达式。** 坐标、属性和 `let` 的表达式可包含调用、数组、Lambda、管道、`as` 和块。先识别文本、注释和配对符号，再判断分隔符归属。例如 `let v={ [["x",2]] as @r; @r:x };` 的第一个分号结束块内语句，第二个结束绘图语句，右侧表达式的值为整数 2。`q(a,b)` 中的逗号属于文本。
+2. **由语法位置区分绘图符号。** 坐标修饰可以用方括号，绘图组可以用花括号。表达式位置的 `[x,y] => @x*@y` 是[数组形参](../spec/functions.md#数组形参)，`{ 1; 2 }` 是[复合语句](../spec/evaluation.md#复合语句)。`!`、`++`、`--` 和 `..` 可供绘图语法使用，表达式用 `not` 表示逻辑非，`!=` 是一个比较运算符。
+3. **先保留语义，再转换宿主值。** 用同一输入、函数环境和资源条件，比较独立求值与嵌入求值的[分组、结果和首次错误](../spec/README.md#如何判定一致)。位置量纲和精度由宿主判断。例如公共 `sin` 用弧度，要按度计算可用 [`sin_deg`](../functions/numbers.md#三角函数)。
+4. **按源码片段转换诊断位置。** 将相对于表达式的 [UTF-8 字节范围](../spec/diagnostics.md#位置)平移到宿主源码。表达式起始字节为 12 时，`"中文" + 1` 的错误 `9..10` 对应宿主源码的 `21..22`。跨片段调用用[源码标识](functions.md#定位回调和定义源码)区分各层范围。

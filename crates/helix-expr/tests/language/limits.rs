@@ -4,6 +4,18 @@ use test_case::test_case;
 use crate::errors::{Stage::*, fails_at};
 use crate::support::check;
 
+#[test]
+fn short_circuit_with_exactly_enough_work_for_the_first_item() {
+    check("any(range(999995),x=>true)", Bool(true));
+}
+
+#[test_case(999996, 21..25; "first callback body")]
+#[test_case(999997, 0..3; "first visit")]
+#[test_case(1000000, 4..9; "complete range before iteration")]
+fn short_circuit_still_pays_for_the_full_range(n: usize, span: std::ops::Range<usize>) {
+    fails_at(&format!("any(range({n}),x=>true)"), Eval, Limit, span);
+}
+
 #[test_case("1+".repeat(200) + "1", 193..194; "term depth")]
 #[test_case("- ".repeat(150) + "1", 194..195; "prefix depth")]
 fn depth_limit(source: String, span: std::ops::Range<usize>) {
@@ -120,11 +132,28 @@ fn bounded_access_to_deep_shared_values(tail: &str, expected: i64) {
     check(&source, Int(expected));
 }
 
+#[test_case("window([1,@deep,2],1,2)==[[1],[2]]"; "gap between full windows")]
+#[test_case("last(window([1,2,@deep],2,2))==[1,2]"; "tail after a full window")]
+#[test_case("(window([1,@deep],1,2) | map(w=>first(@w)))==[1]"; "skipped item before mapping")]
+#[test_case("is_empty(window([@deep],2,2))"; "no full window")]
+#[test_case("last(zip([1,@deep],[2]))==[1,2]"; "zip ignores the deep tail of the first column")]
+#[test_case("(zip([1],[2,3],[4,@deep]) | map(p=>sum(@p)))==[7]"; "zip ignores the deep tail of the last column")]
+#[test_case("is_empty(zip([@deep],null))"; "no complete rows")]
+#[test_case("(window([1,@deep,2],1,2) | map([x]=>@x))==[1,2]"; "unpack skipped windows")]
+#[test_case("(zip([1,@deep],[2]) | map([x,y]=>@x+@y))==[3]"; "unpack only the common prefix")]
+fn skipped_items_do_not_increase_result_depth(tail: &str) {
+    let source = format!("reduce(range(95),null,(a,x)=>[@a]) as @deep; {tail}");
+    check(&source, Bool(true));
+}
+
 #[test_case("@a == @a", "=="; "equality")]
 #[test_case("str(@a)", "str"; "render")]
 #[test_case("sort(@a)", "sort"; "sort keys")]
 #[test_case("sort_by(@a,x=>@x)", "sort_by"; "callback keys")]
+#[test_case("collect_by(@a,x=>@x)", "collect_by"; "nested grouping keys")]
+#[test_case("chunk_by(@a,x=>@x)", "chunk_by"; "adjacent keys")]
 #[test_case("unique(@a)", "unique"; "unique keys")]
+#[test_case("frequency(@a)", "frequency"; "frequency keys")]
 #[test_case("contains(@a,1)", "contains"; "membership")]
 fn full_traversals_stop_before_expanding_shared_values(tail: &str, token: &str) {
     let source = format!("reduce(range(80),1,(a,x)=>[@a,@a]) as @a; {tail}");
@@ -134,6 +163,13 @@ fn full_traversals_stop_before_expanding_shared_values(tail: &str, token: &str) 
 
 #[test_case("reduce(range(97),null,(a,x)=>[@a])", "["; "grow one level per iteration")]
 #[test_case("scan(range(96),null,(a,x)=>[@a])", "scan"; "scan adds a result level")]
+#[test_case("collect_by(reduce(range(96),null,(a,x)=>[@a]),x=>1)", "collect_by"; "groups add two result levels")]
+#[test_case("chunk_by(reduce(range(96),null,(a,x)=>[@a]),x=>1)", "chunk_by"; "chunks add a result level")]
+#[test_case("window(reduce(range(96),null,(a,x)=>[@a]),1)", "window"; "window add a result level")]
+#[test_case("zip([0],reduce(range(96),null,(a,x)=>[@a]))", "zip"; "zip adds a result level")]
+#[test_case("frequency(reduce(range(96),null,(a,x)=>[@a]))", "frequency"; "counted pairs add a result level")]
+#[test_case("window(reduce(range(96),null,(a,x)=>[@a]),1) | map([x]=>0)", "window"; "window depth before unpacking")]
+#[test_case("zip([0],reduce(range(96),null,(a,x)=>[@a])) | any([x,y]=>true)", "zip"; "zip depth before unpacking")]
 fn construction_obeys_value_depth_even_without_recursive_calls(
     source: &str,
     token: &str,
@@ -175,4 +211,26 @@ fn validation_before_a_scan_keeps_the_first_error(call: &str, kind: helixexpr::K
     let source = format!("{prefix}{call}");
     let start = prefix.len();
     fails_at(&source, Eval, kind, start..start + call.find('(').unwrap());
+}
+
+#[test_case("abs(", ")", "@x"; "one argument")]
+#[test_case("default(0,", ")", "0"; "two arguments")]
+fn eager_calls_reach_the_depth_limit_without_losing_the_innermost_span(
+    prefix: &str,
+    suffix: &str,
+    token: &str,
+) {
+    let n = helixexpr::MAX_DEPTH;
+    let source = format!("{}@x{}", prefix.repeat(n), suffix.repeat(n));
+    let p = parse(&source).unwrap().bind(&["x"]).unwrap();
+    for q in [&p, &p.optimized()] {
+        assert_eq!(q.eval(&[Int(1)]), Ok(Some(Int(1))));
+    }
+    let deeper = format!("{prefix}{source}{suffix}");
+    let error = parse(&deeper).unwrap_err();
+    let start = deeper.rfind(token).unwrap();
+    assert_eq!(
+        (error.kind, error.span),
+        (Limit, start..start + token.len())
+    );
 }

@@ -11,10 +11,10 @@
   例如 `'中' + 1` 中的 `+` 占 `6..7`，汉字占三个字节。
 - 读取 Markdown 源文件时，把表格内的 `\|` 还原为 `|`。这条规则同时适用于源码和预期文本。
 
-[一致性测试](../../tests/conformance/main.rs)直接读取各组的表格。组号对应测试名中的 `ch01` 至 `ch10`。
+[一致性测试](../../tests/conformance/main.rs)直接读取各组的表格。组号对应测试名中的 `ch01` 至 `ch12`。
 需要观察语法树、调用次序或多次输入时，另见[语法](../../tests/conformance/syntax.rs)、[求值](../../tests/conformance/evaluation.rs)和[宿主](../../tests/conformance/hosts.rs)测试。
 
-[01 词法](#01-词法) · [02 文法](#02-文法) · [03 值与类型](#03-值与类型) · [04 名称与绑定](#04-名称与绑定) · [05 求值](#05-求值) · [06 运算符](#06-运算符) · [07 函数](#07-函数) · [08 错误](#08-错误) · [09 资源限制](#09-资源限制) · [10 宿主与扩展](#10-宿主与扩展)
+[01 词法](#01-词法) · [02 文法](#02-文法) · [03 值与类型](#03-值与类型) · [04 名称与绑定](#04-名称与绑定) · [05 求值](#05-求值) · [06 运算符](#06-运算符) · [07 函数](#07-函数) · [08 错误](#08-错误) · [09 资源限制](#09-资源限制) · [10 宿主与扩展](#10-宿主与扩展) · [11 定长数组解构](#11-定长数组解构) · [12 复合语句](#12-复合语句)
 
 ## 01 词法
 
@@ -53,8 +53,8 @@
 | `x=>@x as @a as @b` | 语法 | Syntax | `12..14` |
 | `[1,]` | 语法 | Syntax | `3..4` |
 | `(a,a)=>1` | 语法 | Duplicate | `3..4` |
-| `{}` | 语法 | Syntax | `0..1` |
-| `{中:1,中:2}` | 语法 | Syntax | `0..1` |
+| `{}` | 语法 | Syntax | `1..2` |
+| `{中:1,中:2}` | 语法 | Syntax | `1..4` |
 | `@r:@key` | 语法 | Syntax | `3..7` |
 | `[["null",1]]:"null"` | 结果 | int | `1` |
 | `[1,2] \| sum() as @n; @n` | 结果 | int | `3` |
@@ -141,6 +141,12 @@
 | `[1,2] \| map(_,x=>@x+count(_)) == [3,4]` | 语法 | Syntax | `30..32` |
 | `([1,2] \| map(_,x=>@x+count(_))) == [3,4]` | 结果 | bool | `true` |
 | `[1,2] \| map(x=>@x+count(_))` | 检查 | Arity | `8..11` |
+| `(scan([1,2,"bad"],0,(a,x)=>@a+int(@x)) \| take_while(x=>@x<3))==[1]` | 结果 | bool | `true` |
+| `([1,2,"bad"] \| scan(_,0,(a,x)=>@a+int(@x)) \| take_until(_,x=>@x>=3))==[1,3]` | 结果 | bool | `true` |
+| `"中"; scan([1,2,"bad"],0,(a,x)=>@a+int(@x)) as @states; @states \| take_while(x=>@x<3)` | 求值 | Type | `36..39` |
+| `([1,2,3,"bad"] \| map(x=>int(@x)) \| filter(_,x=>@x%2!=0) \| scan(0,(s,x)=>@s+@x) \| take_until(s=>@s>=4))==[1,4]` | 结果 | bool | `true` |
+| `take_while(flat_map([1,"bad"],x=>[int(@x),@x*10]),x=>@x<10)==[1]` | 结果 | bool | `true` |
+| `"中"; [1,2,"bad"] \| map(x=>int(@x)) as @values; @values \| take_until(x=>@x==2)` | 求值 | Type | `28..31` |
 
 ## 06 运算符
 
@@ -276,6 +282,54 @@
 | `"中"; nth([10,20,30],-0.9)` | 求值 | Domain | `7..10` |
 | `[10,20,30] \| slice(0,1.7)` | 求值 | Domain | `13..18` |
 | `grouped(null,1.7)` | 求值 | Domain | `0..7` |
+| `chunk_by([1,1,2,1],x=>@x)==[[1,1],[2],[1]]` | 结果 | bool | `true` |
+| `chunk_by([1,1.0,true,null,null],x=>@x)==[[1,1.0],[true],[null,null]]` | 结果 | bool | `true` |
+| `chunk_by([],x=>int("bad"))==[]` | 结果 | bool | `true` |
+| `chunk_by(null,x=>@x)` | 结果 | null | `null` |
+| `chunk_by([1],x=>[y=>@y])` | 求值 | Type | `0..8` |
+| `chunk_by([1],(x,y)=>@x)` | 检查 | Arity | `0..8` |
+| `window([1,2,3,4],3)==[[1,2,3],[2,3,4]]` | 结果 | bool | `true` |
+| `window([null],1.0)==[[null]]` | 结果 | bool | `true` |
+| `window([1],2)==[]` | 结果 | bool | `true` |
+| `window(null,2)` | 结果 | null | `null` |
+| `window(null,0)` | 求值 | Domain | `0..6` |
+| `window([],1.5)` | 求值 | Domain | `0..6` |
+| `window([1,2,3,4,5,6],3,2)==[[1,2,3],[3,4,5]]` | 结果 | bool | `true` |
+| `window([1,2,3,4,5],2,2)==[[1,2],[3,4]]` | 结果 | bool | `true` |
+| `last(window([1,2,3,4,5],2,3.0))==[4,5]` | 结果 | bool | `true` |
+| `window(null,2,0)` | 求值 | Domain | `0..6` |
+| `"中"; window([],1,-1)` | 求值 | Domain | `7..13` |
+| `window([1],1,1.5)` | 求值 | Domain | `0..6` |
+| `window([1],1,null)` | 求值 | Type | `0..6` |
+| `frequency(["b","a","b"])==[["b",2],["a",1]]` | 结果 | bool | `true` |
+| `frequency([1.0,1,true,null,null])==[[1.0,2],[true,1],[null,2]]` | 结果 | bool | `true` |
+| `is_float(first(first(frequency([1.0,1]))))` | 结果 | bool | `true` |
+| `last(first(frequency([NaN,NaN])))` | 结果 | int | `2` |
+| `frequency([])==[]` | 结果 | bool | `true` |
+| `frequency(null)` | 结果 | null | `null` |
+| `frequency([[x=>@x]])` | 求值 | Type | `0..9` |
+| `zip([1,2],[3],[null,4])==[[1,3,null]]` | 结果 | bool | `true` |
+| `count(zip(null,[1]))` | 结果 | int | `0` |
+| `"中"; first(zip(null,[],1))` | 求值 | Type | `13..16` |
+| `(zip([1,2],[3,4]) \| map(p=>sum(@p)))==[4,6]` | 结果 | bool | `true` |
+| `collect_by([1,2,1.0],x=>@x)==[[1,[1,1.0]],[2,[2]]]` | 结果 | bool | `true` |
+| `type(first(first(collect_by([1.0,1],x=>@x))))` | 结果 | string | `"float"` |
+| `(collect_by([[1,null],["1",null],[1.0,null]],x=>@x) \| map(g=>count(last(@g)))) == [2,1]` | 结果 | bool | `true` |
+| `((x=>@x%2) \| collect_by([3,2,1,0],_)) == [[1,[3,1]],[0,[2,0]]]` | 结果 | bool | `true` |
+| `count(collect_by([null,"",null],x=>@x))` | 结果 | int | `2` |
+| `count(collect_by([float("NaN"),float("NaN")],x=>[@x]))` | 结果 | int | `1` |
+| `count(collect_by([9007199254740993,9007199254740992.0],x=>@x))` | 结果 | int | `2` |
+| `collect_by([],x=>int("bad"))==[]` | 结果 | bool | `true` |
+| `collect_by(null,1)` | 结果 | null | `null` |
+| `if(false,collect_by([],(x,y)=>@x),1)` | 检查 | Arity | `9..19` |
+| `"中"; collect_by([0,1],x=>if(@x,[y=>@y],0))` | 求值 | Type | `7..17` |
+| `collect_by([1,2],x=>if(@x==2,int("bad"),0))` | 求值 | Type | `29..32` |
+| `lookup(collect_by(["a",1],x=>@x),"a")` | 求值 | Type | `0..6` |
+| `take_until([3,1],x=>@x>=3)==[3]` | 结果 | bool | `true` |
+| `take_until([1,2],x=>@x>=3)==[1,2]` | 结果 | bool | `true` |
+| `take_until([1,null,2],x=>is_null(@x))==[1,null]` | 结果 | bool | `true` |
+| `take_until(null,1)` | 结果 | null | `null` |
+| `take_until([],1)` | 求值 | Type | `0..10` |
 
 ## 08 错误
 
@@ -336,6 +390,9 @@
 | `len(reduce(range(96),null,(a,x)=>[@a]))` | 结果 | int | `1` |
 | `len(reduce(range(97),null,(a,x)=>[@a]))` | 求值 | Limit | `33..34` |
 | `len(scan(range(96),null,(a,x)=>[@a]))` | 求值 | Limit | `4..8` |
+| `first(window(range(2000),1000))` | 求值 | Limit | `6..12` |
+| `count(zip(range(199998),range(199998)))` | 结果 | int | `199998` |
+| `first(zip(range(199999),range(199999)))` | 求值 | Limit | `6..9` |
 
 ## 10 宿主与扩展
 
@@ -358,3 +415,73 @@
 | `@missing;` | 绑定 | UnknownName | `0..8` |
 | `int("bad");` | 求值 | Type | `0..3` |
 | `if(true,2 as @x,@x); @x` | 绑定 | UnknownName | `16..18` |
+
+## 11 定长数组解构
+
+[形参与绑定目标](syntax.md#名字形参和调用) · [定长数组解构](evaluation.md#定长数组解构) · [Lambda 参数](functions.md#lambda-参数)
+
+| 源码 | 阶段 | 类型或错误 | 值或范围 |
+| --- | --- | --- | --- |
+| `map([[2,5]], [x,y]=>@x*@y) == [10]` | 结果 | bool | `true` |
+| `[2,5] as [@x,@y]; @x*@y` | 结果 | int | `10` |
+| `[null,2] as [@x,@y]; is_null(@x) and @y==2` | 结果 | bool | `true` |
+| `[2,5] as [@x,@y] \| sum()` | 结果 | int | `7` |
+| `if(true,1,[3] as [@x,@y])` | 结果 | int | `1` |
+| `any([[2,5],[1]], [x,y]=>@x==2)` | 结果 | bool | `true` |
+| `[]=>0` | 语法 | Syntax | `1..2` |
+| `[1] as [@x,]` | 语法 | Syntax | `11..12` |
+| `[1] as [@1]` | 语法 | Syntax | `8..10` |
+| `((n,[x,n])=>0)(1,[2,3])` | 语法 | Duplicate | `7..8` |
+| `if(true,1,[1,2] as [@x,@x])` | 语法 | Duplicate | `23..25` |
+| `map([[2,5]], (x,y)=>@x*@y)` | 检查 | Arity | `0..3` |
+| `if(true,1,([x,y]=>@missing)([3]))` | 绑定 | UnknownName | `18..26` |
+| `map([[2]], [价,量]=>0)` | 求值 | Type | `11..20` |
+| `["茶"] as [@品名,@数量]` | 求值 | Type | `11..28` |
+| `[2,5,8] as [@x,@y]` | 求值 | Type | `11..18` |
+| `null as [@x,@y]` | 求值 | Type | `8..15` |
+| `([x,y]=>0)(3)` | 求值 | Type | `1..6` |
+| `([x,y]=>@x*@y)([null,2])` | 求值 | Type | `10..11` |
+| `(([x,y],n)=>0)([1],int("bad"))` | 求值 | Type | `19..22` |
+
+## 12 复合语句
+
+[文法](syntax.md#程序) · [复合语句](evaluation.md#复合语句) · [闭包](functions.md#闭包)
+
+| 源码 | 阶段 | 类型或错误 | 值或范围 |
+| --- | --- | --- | --- |
+| `{1}` | 结果 | int | `1` |
+| `{ 1; 2 }` | 结果 | int | `2` |
+| `{ 1; 2; }` | 结果 | null | `null` |
+| `{ 1; 2 };` | 结果 | 无返回值 | `—` |
+| `1 + { 2; 3 } * 4` | 结果 | int | `13` |
+| `[1,{ 2; },3] == [1,null,3]` | 结果 | bool | `true` |
+| `{ 1; } \| is_null()` | 结果 | bool | `true` |
+| `{ [["id",7]] }:id` | 结果 | int | `7` |
+| `10 as @x; { @x+1 as @x; @x } + @x` | 结果 | int | `21` |
+| `{ 2 as @x; [@x,@x+1] } as [@a,@b]; @a*@b` | 结果 | int | `6` |
+| `{ 2 as @a; x => @x + @a }(3)` | 结果 | int | `5` |
+| `map([2],x=>{ @x+1 as @y; @y*@y }) == [9]` | 结果 | bool | `true` |
+| `if(true,7,{"x":"y"})` | 结果 | int | `7` |
+| `2 as @x; fmt({ "%(@x)" })` | 结果 | string | `"2"` |
+| `{ ; }` | 语法 | Syntax | `2..3` |
+| `{ 1;; 2 }` | 语法 | Syntax | `4..5` |
+| `{ 1` | 语法 | Syntax | `3..3` |
+| `if(true,1,{})` | 语法 | Syntax | `11..12` |
+| `if(true,3,{ abs() })` | 检查 | Arity | `12..15` |
+| `if(false,map([],{ (x,y) => @x }),42)` | 检查 | Arity | `9..12` |
+| `{ 1 as @x; }; @x` | 绑定 | UnknownName | `14..16` |
+| `if(true,3,{ @missing })` | 绑定 | UnknownName | `12..20` |
+| `fmt({ 2 as @x; "%(@x)" })` | 求值 | Syntax | `0..3` |
+| `{"x":"y"}` | 求值 | Type | `5..8` |
+| `{ "中"; 1+"坏"; 7 }` | 求值 | Type | `10..11` |
+| `1 as @x; [(2 as @x),@x] == [2,2]` | 结果 | bool | `true` |
+| `1 as @x; [{2 as @x},@x] == [2,1]` | 结果 | bool | `true` |
+| `(x => { @x } + 1)(2)` | 结果 | int | `3` |
+| `(x => { @x }) as @f; @f(2)` | 结果 | int | `2` |
+| `x=>{@x} as @f; @f(2)` | 绑定 | UnknownName | `15..17` |
+| `true \| if({ 1; 2 },3)` | 结果 | int | `2` |
+| `0 \| if(true,{ _+1 },3)` | 结果 | int | `1` |
+| `1 \| if({ _; 1 },2)` | 检查 | Arity | `4..6` |
+| `map([1,2,"bad"],x=>int(@x)) \| take_until({_},x=>@x==2) == [1,2]` | 语法 | Syntax | `55..57` |
+| `(map([1,2,"bad"],x=>int(@x)) \| take_until({_},x=>@x==2)) == [1,2]` | 结果 | bool | `true` |
+| `map([1,2,"bad"],x=>int(@x)) \| take_until({0; _},x=>@x==2)` | 求值 | Type | `19..22` |

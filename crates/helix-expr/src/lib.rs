@@ -1,53 +1,5 @@
-//! Expressions with UTF-8 byte ranges and reusable positional bindings.
-//!
-//! Bind with `as @name` and read with `@name`. Pass input names
-//! without the prefix to [Expression::bind] in the order used by [Program::eval].
-//! Each semicolon ends a statement. A program runs its [statements](ast::Expr::statements)
-//! in order, then evaluates its optional [result expression](ast::Expr::result_expr).
-//!
-//! ```
-//! use helixexpr::{parse, Value::Int};
-//! let tree = parse("[['x',@start]] as @row; reduce([2,3],@row:x,(s,x)=>@s+@x)").unwrap();
-//! let program = tree.bind(&["start"]).unwrap();
-//! assert_eq!(program.eval(&[Int(10)]), Ok(Some(Int(15))));
-//! let steps = parse("1 as @x; @x + 2;").unwrap().bind(&[]).unwrap();
-//! assert!(!steps.returns_value());
-//! assert_eq!(steps.eval(&[]), Ok(None));
-//! ```
-#![forbid(unsafe_code)]
-
-pub mod ast;
-mod builtin;
-mod diagnostic;
-mod eval;
-mod format;
-mod function;
-mod higher_order;
-mod inspect;
-mod parser;
-mod program;
-mod session;
-mod shared;
-pub mod standard;
-mod transform;
-mod value;
-pub use builtin::builtin_arity;
-pub use diagnostic::{
-    CallFrame, Callback, DetailedError, Error, EvaluationError, EvaluationReason,
-    FormatError, Kind, LimitReason, MAX_DEPTH, NumericError, NumericTarget,
-};
-pub use eval::{Host, eval_row};
-pub use function::{Closure, Function};
-pub use inspect::{FormatWarning, Reference, ReferenceKind};
-pub use parser::{ParseCache, parse, parse_with_functions, parse_with_registry};
-pub use program::{Expression, Program};
-pub use session::Session;
-pub use shared::{SharedList, SharedText};
-pub use value::Value;
-pub use value::Value as Number;
-
-#[cfg(test)]
-mod handbook;
+//! Run upstream examples against the packaged module.
+pub use helixlang::expr::*;
 
 // Keep each reported snippet location relative to its source document.
 #[cfg(doctest)]

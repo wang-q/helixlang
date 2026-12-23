@@ -9,7 +9,7 @@ HelixExpr 从 TVA 的表达式引擎迁出。表格脚本由 `hxe` 执行。HXS 
 | 入口 | 当前状态 |
 | --- | --- |
 | HXS | 生产入口仍用 `$名字` 和自己的求值器。[绘图联测](../../crates/expr-check/tests/drawing.rs)用图稿中的算式验证公共库，尚未把完整的 HelixExpr 语法接入图稿解析器 |
-| HelixExpr | 工作区[快照](#独立建仓的五项判据)对应 `03b2764`，Cargo 包和 Rust 导入都写 `helixexpr`。普通调用和管道均可用。分号结束的语句没有返回值 |
+| HelixExpr | [随包源码](23-hxs-expressions.md#依赖与发行)对应 v0.1.1，Rust 库从 `helixlang::expr` 导出。普通调用和管道均可用。分号结束的语句没有返回值 |
 | 表格脚本 | [命令行联测](../../tools/check_tva_expr.py)用 TVA `5cd509f` 的手册示例和数据对照 hxe。TVA 的 `expr`、`extend`、`mutate` 和 Rust 接口保持原样 |
 
 从[验证命令](#验证命令与交接记录)复测。生产入口的进度见 [P5](#p5-图稿接入与表格联测)。公共规则见 [HelixExpr 规范](https://github.com/wang-q/helixexpr/blob/v0.1.1/docs/spec/README.md)，现有图稿仍按 [HXS 手册](../HELIXLANG.md)书写。
@@ -545,7 +545,7 @@ HXS 联测只替换坐标算式，带 `gap@0.55` 和 `math` 的图稿与旧版 S
 
 本地独立仓库 `../helixexpr` 的首个提交为 `7a57f68`。独立离线测试通过 29 项。用该仓库复跑 HelixLang 的 11 项和 tva 的 2 项联测均通过。换序后两行价格翻倍再累计得 420。两个宿主仍使用原求值器。
 
-公共库在独立仓库维护。为使单独检出 HelixLang 时仍能运行工作区测试，`crates/helix-expr/` 保留公共库快照。
+公共库在独立仓库维护。以下记录独立建仓时 `crates/helix-expr/` 保存快照的方式。当前步骤见[同步上游](23-hxs-expressions.md#同步上游)。
 快照从 `2f3be95` 更新到 `03b2764`。同步时保留以下文件，联测逐文件核对。
 
 - 库的 `Cargo.toml` 去掉 `[workspace]`，两个仓库各自管理工作区和锁文件。hxe 只在独立仓库构建。
@@ -661,7 +661,7 @@ cargo test --workspace --locked
 ```
 
 
-同级目录有 `helixexpr` 和 `tva` 时，从 HelixLang 根目录运行以下命令。联测脚本使用 Python 3.11 的 `tomllib` 核对包配置，再核对源码、测试和编译时读入的文档。独立仓库的工作区内容应与快照一致。脚本在临时目录解包 TVA `5cd509f`，编译原版命令和当前 hxe，调用 `check_tva_expr.py` 比较输出字节、表头、退出状态与首个错误。TVA 的工作区和当前分支不影响对照。
+同级目录有 `helixexpr` 和 `tva` 时，从 HelixLang 根目录运行以下命令。联测脚本使用 Python 3.11 的 `tomllib` 核对包配置，再核对源码、测试和编译时读入的文档。源码比对使用固定提交。要让联测也运行这一版，独立仓库应检出相同版本。脚本在临时目录解包 TVA `5cd509f`，编译原版命令和当前 hxe，调用 `check_tva_expr.py` 比较输出字节、表头、退出状态与首个错误。TVA 的工作区和当前分支不影响对照。
 
 ```console
 cargo test --locked --manifest-path ../helixexpr/Cargo.toml
