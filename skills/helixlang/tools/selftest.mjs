@@ -106,6 +106,9 @@ const exact = compiler.compile(
 );
 const atOne = compiler.compile('circle (1,0) r=3;');
 say(exact.ok && atOne.ok && exact.svg === atOne.svg, 'Preserve exact integer offsets in records');
+const exactLabel = compiler.compile('text (0,0) @n decimals=0;', '{"vars":{"n":9007199254740993}}');
+say(exactLabel.ok && exactLabel.svg.includes('>9007199254740993</text>'),
+  'Preserve integer labels beyond JavaScript safe integers');
 const nested = compiler.compile(
   "each @empty as @n { circle (@n,0) r=9; } line @points; text (0,0) item(@labels,1):id;",
   { vars: { empty: [], points: [[0,0],[4,1]], labels: [null,{id:'001'},false,''] } }

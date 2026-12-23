@@ -145,3 +145,32 @@ fn a_hole_can_keep_its_places_the_way_a_dial_does() {
     let too_fine = interpolate("{half:.7}", &bag).expect_err("finer than a figure");
     assert!(too_fine.contains("six digits"), "{too_fine}");
 }
+
+#[test]
+fn typed_scalar_inputs_keep_their_precision_in_explicit_templates() {
+    use crate::expr::Value;
+    let vars = vars(&[
+        ("n", Value::Int(9_007_199_254_740_993).into()),
+        ("a", Value::Float(0.5).into()),
+        ("s", Value::Text("001".into()).into()),
+        ("null", Value::Null.into()),
+    ]);
+    assert_eq!(
+        interpolate("{s} {n:0} {n:bits} {a:.2}", &vars).unwrap(),
+        "001 9007199254740993 +9007199254740993.00 0.50"
+    );
+    assert!(interpolate("{null}", &vars).is_err());
+}
+
+#[test]
+fn scientific_labels_keep_whole_zeroes_and_format_subnormal_values() {
+    for (value, expected) in [
+        (100., "100"),
+        (-120., "-120"),
+        (0.0012, "0.0012"),
+        (f64::from_bits(1), "4.9e-324"),
+        (f64::MAX, "1.8e308"),
+    ] {
+        assert_eq!(printed(value, "sci"), expected);
+    }
+}

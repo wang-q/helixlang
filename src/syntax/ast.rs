@@ -837,32 +837,13 @@ pub(crate) fn parse_hex(digits: &str) -> Option<Rgba> {
     }
 }
 
-/// The number a `text` statement prints, already written the way it says.
-///
-/// A label is often a measurement or an index — a measured number, a signed
-/// contribution, a row named `L01` — and spelling it into a string first would
-/// make the *caller* the one that knows how many places the drawing shows. So the
-/// text slot takes a bare number and the statement states its form, all five
-/// keys consumed here:
-///
-/// - `decimals=` places after the point, two by default — the same default a
-///   sentence's `{name}` has, so a label and the prose beside it agree; trailing
-///   zeros go, because a width is what the number meant (`0.40` is `0.4`);
-/// - `fixed=` the same, except the places stay. A dial reads `0.00` and not `0.0`
-///   — a column of readings that drop a zero per row is a column of different
-///   widths — so the statement says so instead of the caller printing it. It is
-///   also a sentence's `{name:.2}`;
-/// - `pad=` digits in front, so `decimals=0 pad=2` writes `01`;
-/// - `prefix=` what goes before the number, such as `"+"` or a row's letter;
-/// - `format=` one of `p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` /
-///   `bits` / `score` / `tally` (`vars::FORMATS`), for a number that belongs to a
-///   quantity rather than to a width. It decides the places itself, so
-///   `decimals=` beside it is an error rather than a tie.
-///
-/// The five keys are consumed even when the value turns out to be a string: one
-/// row can be blank until its number is known, and the statement that prints it
-/// is the same statement every row.
-pub(crate) fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, String> {
+/// Consume formatting keys for both numbers and strings. A column can have
+/// blank labels, and they must stay blank even when a prefix is specified.
+pub(crate) fn printed_label(
+    body: crate::expr::Value,
+    keys: &mut Vec<Key>,
+) -> Result<String, String> {
+    use crate::{expr::Value as Input, vars::Spec};
     // A label with a billion zeros to its left is a typo, not a drawing, and
     // `format!` would allocate the zeros anyway.
     const MOST_PLACES: f64 = 20.0;
@@ -935,16 +916,16 @@ pub(crate) fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, Stri
             "`decimals=` and `fixed=` mean the same thing; write only one".to_owned(),
         );
     }
-    let Some(at) = keys.iter().position(|k| k.name == "__num") else {
-        return Ok(None);
+    let spec = match (form.as_deref(), fixed) {
+        (Some(name), _) => Spec::Form(name),
+        (None, Some(n)) => Spec::Fixed(n),
+        (None, None) => Spec::Digits(digits),
     };
-    let Some(Value::Num(value)) = keys.remove(at).value else {
-        return Ok(None);
-    };
-    let mut text = match (&form, fixed) {
-        (Some(name), _) => crate::vars::printed(value, name),
-        (None, Some(digits)) => crate::vars::placed(value, digits),
-        (None, None) => crate::vars::spell(value, digits),
+    let mut text = match body {
+        Input::Text(text) => return Ok(text.to_string()),
+        Input::Int(i) => spec.integer(i),
+        Input::Float(n) => spec.float(n),
+        _ => return Err("A label requires text or a finite number".into()),
     };
     if pad > 0 {
         let (whole, tail) = match text.split_once('.') {
@@ -959,7 +940,7 @@ pub(crate) fn printed_number(keys: &mut Vec<Key>) -> Result<Option<String>, Stri
         let zeros = pad.saturating_sub(body.chars().count());
         text = format!("{sign}{}{body}{tail}", "0".repeat(zeros));
     }
-    Ok(Some(format!("{prefix}{text}")))
+    Ok(format!("{prefix}{text}"))
 }
 
 /// Statement names, for the "did you mean" hint.

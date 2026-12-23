@@ -4,6 +4,7 @@ use super::{
     spacing::resolve_spacing, svg_path,
 };
 use crate::ast::{Coord, Key, Leg, Op, RowPiece, Step, Stmt, Value, Walk};
+use crate::expr::Value as ExprValue;
 use chumsky::prelude::*;
 
 enum LinePart {
@@ -18,13 +19,8 @@ struct EdgeArm {
     line: u32,
 }
 
-enum TextBody {
-    String(String),
-    Number { value: f64, byte: usize },
-}
-
 enum TextPart {
-    Body(TextBody),
+    Body(ExprValue),
     Key(Key),
 }
 
@@ -170,11 +166,11 @@ pub(super) fn grammar<'src>(
             None => name,
         });
     let expression = slots::expression(drawing);
-    let number_raw = expression
+    let number = expression
         .clone()
         .try_map(|v, span| eval::number(&v).map_err(|msg| Rich::custom(span, msg)))
+        .padded_by(space)
         .boxed();
-    let number = number_raw.clone().padded_by(space).boxed();
     let shift_opener = just('[')
         .try_map(move |_, span: SimpleSpan| {
             let offset = drawing.original(span.start);
@@ -516,23 +512,18 @@ pub(super) fn grammar<'src>(
         .collect::<Vec<_>>()
         .delimited_by(just('(').padded_by(space), just(')').padded_by(space))
         .map(|items| Value::List(items.into_iter().map(|item| item as f32).collect()));
-    let text_body = choice((
-        quoted.clone().map(TextBody::String),
-        number_raw.map_with(
-            |value,
-             extra: &mut chumsky::input::MapExtra<
-                '_,
-                '_,
-                &'src str,
-                ParseError<'src>,
-            >| {
-                TextBody::Number {
-                    value,
-                    byte: extra.span().start,
-                }
-            },
-        ),
-    ));
+    let text_body = expression
+        .clone()
+        .try_map(|v, span| match v {
+            ExprValue::Text(_) | ExprValue::Int(_) => Ok(v),
+            ExprValue::Float(n) if n.is_finite() => Ok(v),
+            _ => Err(Rich::custom(
+                span,
+                format!("Expected text or a finite number, got {}", v.type_name()),
+            )),
+        })
+        .padded_by(space)
+        .boxed();
     let value = recursive(|value| {
         let nested_key = dotted_ident
             .clone()
@@ -672,22 +663,7 @@ pub(super) fn grammar<'src>(
             col,
         }
     });
-    let number_key = one_of("-0123456789")
-        .rewind()
-        .ignore_then(number.clone())
-        .map_with(|value, extra| {
-            let byte = extra.span().start;
-            let (line, col) = extra.state().position(byte);
-            Key {
-                name: "__num".to_owned(),
-                value: Some(Value::Num(value)),
-                line,
-                col,
-            }
-        });
-    let key = choice((named_key, color_key, number_key))
-        .padded_by(space)
-        .boxed();
+    let key = choice((named_key, color_key)).padded_by(space).boxed();
     let shape_parts = choice((
         coord_or_relative.clone().map(LinePart::Coord),
         key.clone().map(LinePart::Key),
@@ -1825,11 +1801,14 @@ pub(super) fn grammar<'src>(
                 for part in parts {
                     match part {
                         TextPart::Body(part) if body.is_none() => body = Some(part),
-                        TextPart::Body(_) => {
-                            return Err(Rich::custom(
-                                extra.span(),
-                                "A text or math statement can contain only one string or number.",
-                            ));
+                        TextPart::Body(part) => {
+                            let mixed = matches!(body, Some(ExprValue::Text(_))) != matches!(part, ExprValue::Text(_));
+                            let msg = if mixed {
+                                "A text statement cannot contain both a string and a number."
+                            } else {
+                                "A text or math statement can contain only one string or number."
+                            };
+                            return Err(Rich::custom(extra.span(), msg));
                         }
                         TextPart::Key(key) => keys.push(key),
                     }
@@ -1840,46 +1819,8 @@ pub(super) fn grammar<'src>(
                         "A text or math statement requires one string or number.",
                     ));
                 };
-                let body = match body {
-                    TextBody::String(text) => {
-                        match crate::ast::printed_number(&mut keys) {
-                            Ok(None) => text,
-                            Ok(Some(_)) => {
-                                return Err(Rich::custom(
-                                    extra.span(),
-                                    "A text statement cannot contain both a string and a number.",
-                                ));
-                            }
-                            Err(message) => {
-                                return Err(Rich::custom(extra.span(), message));
-                            }
-                        }
-                    }
-                    TextBody::Number { value, byte } => {
-                        let (number_line, number_col) = extra.state().position(byte);
-                        keys.insert(
-                            0,
-                            Key {
-                                name: "__num".to_owned(),
-                                value: Some(Value::Num(value)),
-                                line: number_line,
-                                col: number_col,
-                            },
-                        );
-                        match crate::ast::printed_number(&mut keys) {
-                            Ok(Some(text)) => text,
-                            Ok(None) => {
-                                return Err(Rich::custom(
-                                    extra.span(),
-                                    "The numeric text value could not be formatted.",
-                                ));
-                            }
-                            Err(message) => {
-                                return Err(Rich::custom(extra.span(), message));
-                            }
-                        }
-                    }
-                };
+                let body = crate::ast::printed_label(body, &mut keys)
+                    .map_err(|msg| Rich::custom(extra.span(), msg))?;
                 if keys.iter().any(|key| key.name == "opacity") {
                     return Err(Rich::custom(
                         extra.span(),

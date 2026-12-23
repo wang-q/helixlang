@@ -41,6 +41,9 @@ each @xs as @x {
   `Var::Value` accepts an expression value. `Figure::bindings` replaces `lets`.
   `Figure::number` is still available. `vars::interpolate` remains an explicit
   Rust helper for standalone templates.
+- Integer labels keep all digits, including values outside the exact range
+  of a double. Scientific labels retain trailing zeros in whole numbers
+  and handle subnormal inputs.
 - `SourceOrigin` includes an optional `usepic` call site. Use `SourceOrigin::leaf`
   or set `usepic: None` for a statement outside a picture. Traced SVGs retain
   the definition line and record the invocation and its loop iteration.

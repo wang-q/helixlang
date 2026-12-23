@@ -1,6 +1,7 @@
 //! Numeric labels and explicit formatting helpers for Rust callers.
 
 use super::{Var, Vars};
+use crate::expr::Value;
 
 fn number(n: f64) -> String {
     if !n.is_finite() {
@@ -125,20 +126,16 @@ pub fn printed(value: f64, form: &str) -> String {
                 return "0".to_owned();
             }
             let magnitude = value.abs();
-            let sign = if value.is_sign_negative() { "-" } else { "" };
-            let exponent = magnitude.log10().floor() as i32;
-            if (-3..=2).contains(&exponent) {
-                let places = (2 - exponent).max(0) as usize;
-                let mut text = format!("{magnitude:.places$}");
-                while text.ends_with('0') {
-                    text.pop();
+            if (0.001..1000.).contains(&magnitude) {
+                let places = (2 - magnitude.log10().floor() as i32).max(0) as usize;
+                let text = format!("{value:.places$}");
+                if places > 0 {
+                    text.trim_end_matches('0').trim_end_matches('.').to_owned()
+                } else {
+                    text
                 }
-                if text.ends_with('.') {
-                    text.pop();
-                }
-                format!("{sign}{text}")
             } else {
-                format!("{sign}{:.1}e{exponent}", magnitude / 10f64.powi(exponent))
+                format!("{value:.1e}")
             }
         }
         "si" => {
@@ -240,20 +237,18 @@ pub fn interpolate(text: &str, vars: &Vars) -> Result<String, String> {
                 "has a `{{{name}}}` hole that is not a variable name"
             ));
         }
+        let spec = spec.unwrap_or(Spec::Digits(2));
         match vars.get(name) {
-            Some(Var::Num(n)) => {
+            Some(Var::Num(n) | Var::Value(Value::Float(n))) => {
                 if !n.is_finite() {
                     return Err(format!(
                         "has a `{{{name}}}` hole that must be a finite number"
                     ));
                 }
-                out.push_str(&match spec {
-                    Some(Spec::Form(form)) => printed(*n, form),
-                    Some(Spec::Fixed(digits)) => placed(*n, digits),
-                    Some(Spec::Digits(digits)) => spell(*n, digits),
-                    None => spell(*n, 2),
-                });
+                out.push_str(&spec.float(*n));
             }
+            Some(Var::Value(Value::Int(i))) => out.push_str(&spec.integer(*i)),
+            Some(Var::Value(Value::Text(text))) => out.push_str(text),
             Some(Var::Text(text)) | Some(Var::Word(text)) => out.push_str(text),
             Some(_) => {
                 return Err(format!(
@@ -272,12 +267,47 @@ pub fn interpolate(text: &str, vars: &Vars) -> Result<String, String> {
     Ok(out)
 }
 
-/// How a sentence's hole writes the number it names: a count of places, or one
-/// of the four forms above.
-enum Spec<'a> {
+/// Shared number formatting for drawing labels and explicit templates.
+pub(crate) enum Spec<'a> {
     /// `{x:2}` — at most this many places; trailing zeros drop.
     Digits(usize),
     /// `{x:.2}` — exactly this many; a dial reads `0.00`.
     Fixed(usize),
     Form(&'a str),
+}
+
+impl Spec<'_> {
+    pub(crate) fn float(self, n: f64) -> String {
+        match self {
+            Self::Form(name) => printed(n, name),
+            Self::Fixed(digits) => placed(n, digits),
+            Self::Digits(digits) => spell(n, digits),
+        }
+    }
+
+    pub(crate) fn integer(self, n: i64) -> String {
+        // Preserve all digits of an integer, including the minimum signed value.
+        // Only scaled and scientific formats intentionally round the magnitude.
+        let (signed, places) = match self {
+            Self::Digits(digits) => (false, digits.min(1)),
+            Self::Fixed(digits) => (false, digits),
+            Self::Form("signed") => (true, 3),
+            Self::Form("bits") => (true, 2),
+            Self::Form("score") => (true, 1),
+            Self::Form("tally") => (true, 0),
+            Self::Form("num" | "plain") => (false, 0),
+            Self::Form("p") if n > 0 => (false, 0),
+            Self::Form(name) => return printed(n as f64, name),
+        };
+        let mut text = if signed {
+            format!("{n:+}")
+        } else {
+            n.to_string()
+        };
+        if places != 0 {
+            text.push('.');
+            text.push_str(&"0".repeat(places));
+        }
+        text
+    }
 }

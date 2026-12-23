@@ -151,7 +151,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/HELIXLANG.md",
-   "line": 1678,
+   "line": 1680,
    "lock": "spec",
    "statements": [
     "circle"
@@ -173,7 +173,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1585,
+   "line": 1587,
    "lock": "spec",
    "statements": [
     "style",
@@ -798,13 +798,13 @@
    "covers": "layer",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.11，行 2252「2.11 图层」"
+   "spec": "references/spec/HELIXLANG.md §2.11，行 2256「2.11 图层」"
   },
   {
    "covers": "tree",
    "kind": "see-also",
    "file": "templates/ex-phylogeny.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.6，行 1871「2.6 树」"
+   "spec": "references/spec/HELIXLANG.md §2.6，行 1873「2.6 树」"
   },
   {
    "covers": "trim",
