@@ -629,3 +629,85 @@ fn cached_binding_programs_preserve_exports_and_the_original_error_excerpt() {
     assert!(error.msg.contains("`each` item 2"), "{error}");
     assert!(!error.msg.contains("[@value]"), "{error}");
 }
+
+#[test]
+fn unicode_space_is_allowed_at_both_edges_of_a_drawing_expression() {
+    let src = "　2　as　@宽;\r\n\tcircle　(　@宽　+\u{2002}1　,\u{00a0}2　) r=　2　;";
+    assert_eq!(circles(&drawing(src)), [(3., 2., 2.)]);
+    let error = invalid("　1 as @宽;\n　circle (　@宽　+　@缺,0) r=1;");
+    assert_eq!((error.line, error.col), (2, 16), "{error}");
+    assert!(error.msg.contains("@缺"));
+}
+
+#[test]
+fn list_valued_calls_and_fields_end_before_the_following_point() {
+    for point in [
+        "[1,2]",
+        "([1,2])",
+        "item([[1,2]],0)",
+        "first([[1,2]])",
+        "if(true,[1,2],null)",
+        "@record:p",
+        "@record:'p'",
+        "@f (1,2)",
+        "((x,y)=>[@x,@y]) (1,2)",
+        "{ (x,y)=>[@x,@y] } (1,2)",
+    ] {
+        let src = format!(
+            "[['p',[1,2]]] as @record; ((x,y)=>[@x,@y]) as @f;
+             line {point} (3,4) (5,6);"
+        );
+        let stmts = drawing(&src);
+        let [Stmt::Line { pts, .. }] = stmts.as_slice() else {
+            panic!("expected a line from {point}");
+        };
+        assert_eq!(
+            pts,
+            &[Coord::Abs(1., 2.), Coord::Abs(3., 4.), Coord::Abs(5., 6.)],
+            "{point}"
+        );
+    }
+    let figure = helixlang::compile(
+        "point (3,4) name=end; rect item([[1,2]],0) // keep the name\n (end) fill=warm;",
+    )
+    .unwrap();
+    assert!(
+        matches!(figure.items.last(), Some(helixlang::Item::Rect { min, max, .. }) if min.x == 1. && max.y == 4.)
+    );
+}
+
+#[test]
+fn whitespace_does_not_cancel_a_postfix_call_or_turn_not_into_a_flag() {
+    for radius in [
+        "{ n => @n + 2 } (1)",
+        "if(true, n => @n + 2, null) (1)",
+        "([['f',n => @n + 2]]):f (1)",
+        "([['f',n => @n + 2]]):'f' (1)",
+    ] {
+        let src = format!("circle (0,0) r={radius};");
+        assert_eq!(circles(&drawing(&src)), [(0., 0., 3.)], "{src}");
+    }
+    let d = invalid("circle (0,0) r=not (1);");
+    assert!(d.msg.contains("bool"), "{d}");
+    let d = invalid("circle (0,0) r=missing (1);");
+    assert_eq!(d.col, 16, "{d}");
+    assert!(d.msg.contains("missing"), "{d}");
+    drawing("rect fill=warm (0,0) (2,2); rect fit (a) (b); circle r=1 (2,3);");
+}
+
+#[test]
+fn reserved_sign_pairs_in_numeric_slots_report_the_public_syntax_error() {
+    for expr in ["1++2", "1--2", "1 ++ 2", "1 -- 2", "++2", "--2"] {
+        let err = expr::parse(expr).unwrap_err();
+        for (left, right) in [("circle (", ",0) r=1;"), ("circle (0,0) r=", ";")] {
+            let d = invalid(&format!("{left}{expr}{right}"));
+            assert_eq!(
+                d.col as usize,
+                left.len() + err.span.start + 1,
+                "{expr}: {d}"
+            );
+            assert!(d.msg.contains("Syntax"), "{expr}: {d}");
+        }
+    }
+    drawing("[1,2] as @a; line @a ++(3,4) +[2,1] ++@a;");
+}

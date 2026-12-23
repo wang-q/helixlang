@@ -43,7 +43,7 @@ pub(super) fn grammar<'src>(
     drawing: &'src Drawing<'src>,
 ) -> impl Parser<'src, &'src str, Vec<Stmt>, ParseError<'src>> {
     let space = choice((
-        one_of(" \t\r\n").ignored(),
+        any().filter(|c: &char| c.is_whitespace()).ignored(),
         just("//").ignore_then(none_of('\n').repeated()).ignored(),
     ))
     .repeated()
@@ -165,7 +165,8 @@ pub(super) fn grammar<'src>(
             Some(suffix) => format!("{name}.{suffix}"),
             None => name,
         });
-    let expression = slots::expression(drawing);
+    let expression = slots::expression(drawing, slots::Site::Value);
+    let point_expression = slots::expression(drawing, slots::Site::Point);
     let number = expression
         .clone()
         .try_map(|v, span| eval::number(&v).map_err(|msg| Rich::custom(span, msg)))
@@ -451,7 +452,7 @@ pub(super) fn grammar<'src>(
     })
     .delimited_by(just('(').padded_by(space), just(')').padded_by(space))
     .boxed();
-    let point = expression
+    let point = point_expression
         .clone()
         .try_map(|v, span| slots::point(&v).map_err(|msg| Rich::custom(span, msg)))
         .padded_by(space)
@@ -681,8 +682,7 @@ pub(super) fn grammar<'src>(
     ))
     .padded_by(space);
 
-    let line_points = expression
-        .clone()
+    let line_points = point_expression
         .try_map(|value, span| {
             slots::points(value)
                 .map(|pts| pts.into_iter().map(LinePart::Coord).collect::<Vec<_>>())

@@ -10,56 +10,69 @@ use std::{cell::RefCell, collections::HashMap};
 
 type Plans<'s> = HashMap<(usize, usize), Result<eval::Plan<'s>, eval::Fault>>;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Site {
+    Point,
+    Value,
+}
+
 pub(super) type Slot = (usize, Result<Value, eval::Fault>);
 
 impl<'s> Drawing<'s> {
-    fn slot(&self, byte: usize, plans: &mut Plans<'s>) -> Option<Slot> {
+    fn slot(&self, byte: usize, site: Site, plans: &mut Plans<'s>) -> Option<Slot> {
         let f = self.fragment(byte)?;
         let offset = self.original(byte);
         let i = self
             .tokens
             .binary_search_by_key(&offset, |t| t.start)
             .ok()?;
-        // A list immediately before a separate drawing point is already a
-        // complete coordinate. A function reference may still take arguments.
-        let first = self.tokens[i];
-        let end = if let Some(name) = first.word.strip_prefix('@')
-            && matches!(f.scope.get(name), Some(Value::List(_)))
-            && self
-                .tokens
-                .get(i + 1)
-                .is_some_and(|t| t.word == "(" && t.start > first.end())
-        {
-            first.end()
-        } else {
-            tokens::expression_end(&self.tokens, i)?
+        let mut evaluate = |end| {
+            let src = &self.source[offset..end];
+            if let Some(n) = direct_number(src) {
+                Ok(n)
+            } else if let Some(text) = direct_string(src) {
+                Ok(Value::Text(text.into()))
+            } else if let Some(name) = src.strip_prefix('@')
+                && self.tokens[i].end() == end
+                && tokens::name(name)
+                && let Some(value) = f.scope.get(name)
+            {
+                Ok(value.clone())
+            } else if f.copy.is_some() {
+                plans
+                    .entry((offset, end))
+                    .or_insert_with(|| eval::Plan::parse(src, offset, &f.scope))
+                    .as_ref()
+                    .map_err(Clone::clone)
+                    .and_then(|plan| plan.value(&f.scope, self.font))
+            } else {
+                eval::Plan::parse(src, offset, &f.scope)
+                    .and_then(|plan| plan.value(&f.scope, self.font))
+            }
         };
+        // A separate point can follow an array-valued call or field. A lambda
+        // in the same position keeps the following parenthesized arguments.
+        let mut point = None;
+        let end = tokens::expression_end(
+            &self.tokens,
+            i,
+            numeric_key(key_name(self, byte)),
+            |end| {
+                if site != Site::Point {
+                    return false;
+                }
+                if let Ok(v @ Value::List(_)) = evaluate(end) {
+                    point = Some(v);
+                    return true;
+                }
+                false
+            },
+        )?;
         let src = &self.source[offset..end];
         if !self.text[byte..].starts_with(src) {
             return None;
         }
-        let result = if let Some(n) = direct_number(src) {
-            Ok(n)
-        } else if let Some(text) = direct_string(src) {
-            Ok(Value::Text(text.into()))
-        } else if let Some(name) = src.strip_prefix('@')
-            && self.tokens[i].end() == end
-            && tokens::name(name)
-            && let Some(value) = f.scope.get(name)
-        {
-            Ok(value.clone())
-        } else if f.copy.is_some() {
-            plans
-                .entry((offset, end))
-                .or_insert_with(|| eval::Plan::parse(src, offset, &f.scope))
-                .as_ref()
-                .map_err(Clone::clone)
-                .and_then(|plan| plan.value(&f.scope, self.font))
-        } else {
-            eval::Plan::parse(src, offset, &f.scope)
-                .and_then(|plan| plan.value(&f.scope, self.font))
-        };
-        Some((src.len(), result))
+        Some((src.len(), point.map_or_else(|| evaluate(end), Ok)))
     }
 }
 
@@ -119,6 +132,7 @@ fn direct_string(src: &str) -> Option<&str> {
 
 pub(super) fn expression<'s>(
     drawing: &'s Drawing<'s>,
+    site: Site,
 ) -> impl Parser<'s, &'s str, Value, ParseError<'s>> + Clone {
     let plans = RefCell::new(Plans::new());
     custom(
@@ -130,7 +144,7 @@ pub(super) fn expression<'s>(
                 .state()
                 .slots
                 .entry(byte)
-                .or_insert_with(|| drawing.slot(byte, &mut plans.borrow_mut()))
+                .or_insert_with(|| drawing.slot(byte, site, &mut plans.borrow_mut()))
                 .clone();
             let Some((length, value)) = slot else {
                 return Err(<Rich<char> as LabelError<&str, _>>::expected_found(
@@ -198,13 +212,8 @@ fn key_name<'a>(drawing: &'a Drawing, start: usize) -> &'a str {
     }
 }
 
-pub(super) fn key_value(
-    value: Value,
-    drawing: &Drawing,
-    start: usize,
-) -> Result<ast::Value, String> {
-    let key = key_name(drawing, start);
-    if matches!(
+fn numeric_key(key: &str) -> bool {
+    matches!(
         key,
         "r" | "inner"
             | "outer"
@@ -214,8 +223,16 @@ pub(super) fn key_value(
             | "opacity"
             | "scale"
             | "font"
-    ) && value.as_f64().is_none()
-    {
+    )
+}
+
+pub(super) fn key_value(
+    value: Value,
+    drawing: &Drawing,
+    start: usize,
+) -> Result<ast::Value, String> {
+    let key = key_name(drawing, start);
+    if numeric_key(key) && value.as_f64().is_none() {
         return Err(format!(
             "`{key}=` requires a number, got {}",
             value.type_name()
@@ -269,5 +286,79 @@ pub(super) fn key_value(
         Value::List(_) => point(&value).map(ast::Value::Coord),
         Value::Bool(b) => Ok(ast::Value::Ident(b.to_string())),
         _ => eval::number(&value).map(ast::Value::Num),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Font, Vars, expr};
+
+    #[test]
+    fn the_public_parser_receives_the_complete_written_expression() {
+        for source in [
+            "max(10, -2**2+7)",
+            "(1 + 2) * -2**-3",
+            "not (false or true) and 1 != 0",
+            "map([1,2], x => @x * 2)",
+            "[1,2] | map(n => [@n, @n+1]) | item(-1)",
+            "max(1, // ; ) }\r\n　2)",
+            "{ [[\"键\",7]] as @行; @行:键 }",
+            "([x,y] => @x - @y)([5,2])",
+            "[[1,4],[5,3]] | map([x,y] => @x + @y)",
+            "{ 1 as @n; [@n, 2] as [@a,@b]; @a + @b }",
+            "concat(q(中 // ，;), '文')",
+            "'a' lt 'b'",
+        ] {
+            let text = format!("// 字节\n  circle ({source}, 0) r=1;");
+            let drawing =
+                Drawing::prepare(&text, &Vars::new(), Font::builtin()).unwrap();
+            let at = drawing.text.find('(').unwrap() + 1;
+            let (length, value) =
+                drawing.slot(at, Site::Value, &mut Plans::new()).unwrap();
+            let start = drawing.original(at);
+            let embedded = &text[start..start + length];
+            assert_eq!(embedded, source);
+            let (expr, tree) = expr::parse_with_result_ast(source, |_| None).unwrap();
+            let (_, in_hxs) =
+                expr::parse_with_result_ast(embedded, eval::arity).unwrap();
+            assert_eq!(tree, in_hxs, "{source}");
+            let plan = expr.bind(&[]).unwrap();
+            let got = Some(value.unwrap());
+            assert_eq!(got, plan.eval(&[]).unwrap(), "{source}");
+            assert_eq!(got, plan.optimized().eval(&[]).unwrap(), "{source}");
+        }
+    }
+
+    #[test]
+    fn expression_errors_retain_the_range_quoted_by_the_public_evaluator() {
+        for source in [
+            "max(1,\n @缺失)",
+            "1++2",
+            "1--2",
+            "item([1],3)",
+            "if(true, 1, @unknown)",
+            "1+int('bad')",
+            "@1",
+            "[1] as [@a,@b]",
+        ] {
+            let text = format!("// 字节\n  circle ({source}, 0) r=1;");
+            let drawing =
+                Drawing::prepare(&text, &Vars::new(), Font::builtin()).unwrap();
+            let at = drawing.text.find('(').unwrap() + 1;
+            let (_, result) = drawing.slot(at, Site::Value, &mut Plans::new()).unwrap();
+            let fault = result.unwrap_err();
+            let e = expr::parse(source)
+                .and_then(|tree| tree.bind(&[]))
+                .and_then(|p| p.eval(&[]))
+                .unwrap_err();
+            let start = drawing.original(at);
+            assert_eq!(
+                fault.span,
+                start + e.span.start..start + e.span.end,
+                "{source}"
+            );
+            assert_eq!(text[fault.span], source[e.span]);
+        }
     }
 }

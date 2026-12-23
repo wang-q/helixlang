@@ -169,9 +169,17 @@ fn pair(tokens: &[Token], open: usize) -> bool {
 
 /// Operators can continue a slot across spaces and comments. Stop before a
 /// drawing key, another point, a path operation, or a polar separator.
-pub(super) fn expression_end(tokens: &[Token], start: usize) -> Option<usize> {
+pub(super) fn expression_end(
+    tokens: &[Token],
+    start: usize,
+    numeric_key: bool,
+    mut ends_point: impl FnMut(usize) -> bool,
+) -> Option<usize> {
     let first = tokens.get(start)?;
     let word = |i| tokens.get(i).map_or("", |t: &Token| t.word);
+    if matches!(first.word, "++" | "--") {
+        return Some(first.end());
+    }
     if !literal(first.word)
         && !matches!(first.word, "+" | "-" | "not" | "(" | "[" | "{")
         && !(name(first.word) && matches!(word(start + 1), "(" | "=>"))
@@ -180,6 +188,10 @@ pub(super) fn expression_end(tokens: &[Token], start: usize) -> Option<usize> {
     }
     // Bare drawing flags can precede a parenthesized point, as in `rect fit (a)`.
     if name(first.word)
+        && first.word != "not"
+        && !literal(first.word)
+        && !numeric_key
+        && first.parent.is_none_or(|i| word(i) != "(")
         && word(start + 1) == "("
         && first.end() != tokens[start + 1].start
         && crate::expr::builtin_arity(first.word).is_none()
@@ -205,6 +217,18 @@ pub(super) fn expression_end(tokens: &[Token], start: usize) -> Option<usize> {
     let mut operand = true;
     while let Some(t) = tokens.get(i) {
         let next = word(i + 1);
+        if matches!(t.word, "++" | "--") {
+            // In a path, ++ advances by a coordinate. In arithmetic, pass
+            // both reserved characters to the public syntax diagnostic.
+            if !operand
+                && t.word == "++"
+                && (matches!(next, "(" | "[" | "{") || next.starts_with('@'))
+                && ends_point(tokens[i - 1].end())
+            {
+                break;
+            }
+            return Some(t.end());
+        }
         if operand {
             match t.word {
                 "+" | "-" | "not" => {}
@@ -225,17 +249,26 @@ pub(super) fn expression_end(tokens: &[Token], start: usize) -> Option<usize> {
                     operand = true
                 }
                 "+" if next == "(" && pair(tokens, i + 1) => break,
+                "+" if (next == "[" || next.starts_with('@'))
+                    && ends_point(tokens[i - 1].end()) =>
+                {
+                    break;
+                }
                 "+" | "-" | "**" | "*" | "/" | "%" | "==" | "!=" | "<" | ">" | "<="
                 | ">=" | "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "and" | "or"
                 | "|" | "as" | "=>" => operand = true,
                 "(" if t.after > i + 1 => {
                     let previous = tokens[i - 1];
-                    if previous.end() != t.start
-                        && !name(previous.word)
-                        && !previous.word.starts_with('@')
-                        && previous.word != ")"
-                    {
-                        break;
+                    if previous.end() != t.start {
+                        let field = i >= 2 && word(i - 2) == ":";
+                        let callable = field
+                            || previous.word.starts_with('@')
+                            || matches!(previous.word, ")" | "}");
+                        if (callable && ends_point(previous.end()))
+                            || (!callable && !name(previous.word))
+                        {
+                            break;
+                        }
                     }
                 }
                 _ => break,

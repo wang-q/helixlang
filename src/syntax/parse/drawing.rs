@@ -109,7 +109,7 @@ impl<'s> Drawing<'s> {
     }
 
     pub fn diag(&self, fault: Fault) -> Diag {
-        let (line, col) = self.index.position(fault.byte.min(self.source.len()));
+        let (line, col) = self.index.position(fault.span.start.min(self.source.len()));
         Diag {
             line,
             col,

@@ -11,14 +11,14 @@ pub(crate) type Bindings = BTreeMap<String, Value>;
 
 #[derive(Clone, Debug)]
 pub(super) struct Fault {
-    pub byte: usize,
+    pub span: std::ops::Range<usize>,
     pub msg: String,
 }
 
 impl Fault {
     pub fn new(byte: usize, msg: impl Into<String>) -> Self {
         Self {
-            byte,
+            span: byte..byte,
             msg: msg.into(),
         }
     }
@@ -49,7 +49,11 @@ impl Fault {
             let excerpt: String = source[start..].chars().take(64).collect();
             message.push_str(&format!(" in `{}`", excerpt.trim()));
         }
-        Self::new(offset + e.span.start.min(source.len()), message)
+        Self {
+            span: offset + e.span.start.min(source.len())
+                ..offset + e.span.end.min(source.len()),
+            msg: message,
+        }
     }
 }
 
