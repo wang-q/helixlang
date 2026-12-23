@@ -286,3 +286,27 @@ fn an_embedded_error_points_into_the_same_token_as_the_standalone_parser() {
         );
     }
 }
+
+#[test]
+fn a_computed_anchor_is_a_name_within_coordinate_operations() {
+    let source = r#"
+        point (9,4) name=t_Homo;
+        point (12,7) name=col;
+        "Homo" as @genus;
+        point (col |- fmt("t_%(@genus)")) name=label;
+    "#;
+    let figure = helixlang::compile(source).unwrap();
+    assert!(
+        matches!(figure.names["label"],helixlang::Place::Point(p) if p.x==12. && p.y==4.)
+    );
+}
+
+#[test]
+fn parsed_statements_retain_original_lines_across_loop_expansion() {
+    let source =
+        "3 as @n;\n\neach range(@n) as @x {\n  circle (@x,0) r=2;\n}\ntext (0,2) 'end';";
+    assert_eq!(
+        drawing(source).iter().map(Stmt::line).collect::<Vec<_>>(),
+        [4, 4, 4, 6]
+    );
+}

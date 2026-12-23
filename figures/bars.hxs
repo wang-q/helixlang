@@ -13,29 +13,29 @@ style lattice = stroke=border width=1 dash=2,4;
 grid (90, 60) (550, 340) step=(46, 56) phase=corner style=lattice;
 
 // 一条单位线：60 px 的底，2.8 px 一个单位，100 个单位就是框顶。
-let base = 60;
-let unit = 2.8;
+60 as @base;
+2.8 as @unit;
 
 layer 1;
-rect (99, 60) (127, $( $base + 42 * $unit )) fill=track;
-rect (145, 60) (173, $( $base + 68 * $unit )) fill=track;
-rect (191, 60) (219, $( $base + 55 * $unit )) fill=track;
-rect (237, 60) (265, $( $base + 91 * $unit )) fill=track stroke=warm width=1.2;
-rect (283, 60) (311, $( $base + 74 * $unit )) fill=track;
-rect (329, 60) (357, $( $base + 38 * $unit )) fill=track;
-rect (375, 60) (403, $( $base + 62 * $unit )) fill=track;
-rect (421, 60) (449, $( $base + 85 * $unit )) fill=track;
-rect (467, 60) (495, $( $base + 49 * $unit )) fill=track;
-rect (513, 60) (541, $( $base + 70 * $unit )) fill=track;
+rect (99, 60) (127, @base + 42 * @unit) fill=track;
+rect (145, 60) (173, @base + 68 * @unit) fill=track;
+rect (191, 60) (219, @base + 55 * @unit) fill=track;
+rect (237, 60) (265, @base + 91 * @unit) fill=track stroke=warm width=1.2;
+rect (283, 60) (311, @base + 74 * @unit) fill=track;
+rect (329, 60) (357, @base + 38 * @unit) fill=track;
+rect (375, 60) (403, @base + 62 * @unit) fill=track;
+rect (421, 60) (449, @base + 85 * @unit) fill=track;
+rect (467, 60) (495, @base + 49 * @unit) fill=track;
+rect (513, 60) (541, @base + 70 * @unit) fill=track;
 
 layer 2;
 // 刻度：写在框外，右对齐到框的左沿。
 text (80, 60) "0" anchor=base_east size=11 color=text_dim;
-text (80, $( $base + 20 * $unit )) "20" anchor=base_east size=11 color=text_dim;
-text (80, $( $base + 40 * $unit )) "40" anchor=base_east size=11 color=text_dim;
-text (80, $( $base + 60 * $unit )) "60" anchor=base_east size=11 color=text_dim;
-text (80, $( $base + 80 * $unit )) "80" anchor=base_east size=11 color=text_dim;
-text (80, $( $base + 100 * $unit )) "100" anchor=base_east size=11 color=text_dim;
+text (80, @base + 20 * @unit) "20" anchor=base_east size=11 color=text_dim;
+text (80, @base + 40 * @unit) "40" anchor=base_east size=11 color=text_dim;
+text (80, @base + 60 * @unit) "60" anchor=base_east size=11 color=text_dim;
+text (80, @base + 80 * @unit) "80" anchor=base_east size=11 color=text_dim;
+text (80, @base + 100 * @unit) "100" anchor=base_east size=11 color=text_dim;
 
 // 样本名：柱心就是格子中心（框左沿 + 半格）。
 text (113, 44) "S1" anchor=base size=11 color=text_dim;
@@ -50,7 +50,7 @@ text (481, 44) "S9" anchor=base size=11 color=text_dim;
 text (527, 44) "S10" anchor=base size=11 color=text_dim;
 
 // 最高的那根有一圈暖色描边，值写在柱顶。
-text (251, $( $base + 91 * $unit + 8 )) "91" anchor=base size=12 color=warm;
+text (251, @base + 91 * @unit + 8) "91" anchor=base size=12 color=warm;
 
 text (90, 378) "每个样本的读段数" size=16 color=text;
 text (550, 378) "单位：百万条" anchor=base_east size=11 color=text_dim;

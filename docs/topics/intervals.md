@@ -5,7 +5,7 @@
 
 ## 从 GFF3 取四列
 
-在 HelixLang 仓库根目录运行下面的命令，假定 intspan 与它在同一目录下。输出文件名决定表名 `$intervals`。
+在 HelixLang 仓库根目录运行下面的命令，假定 intspan 与它在同一目录下。输出文件名决定表名 `@intervals`。
 这份样本每条 gene 记录都有一个 Name 属性，正链记作 1，负链记作 −1。
 
 ```sh
@@ -30,18 +30,20 @@ GFF3 的首尾碱基都计入长度。起点减一得到左边界，终点就是
 rect (0,0) (620,225) fill=bg;
 text (82,204) "NC_007942   /   kb" anchor=west size=13;
 text (452,204) "Gene span   /   bp" anchor=west size=13;
-each $k in (0,2,4,6,8,10) {
-  line ($(82 + 34 * $k),22) ($(82 + 34 * $k),184) stroke=border;
-  text ($(82 + 34 * $k),12) $k size=11;
+each [0,2,4,6,8,10] as @k {
+  line (82 + 34 * @k,22) (82 + 34 * @k,184) stroke=border;
+  text (82 + 34 * @k,12) @k size=11;
 }
-let y = 197 - 27 * $i for $intervals;
-let span = $intervals:end - $intervals:start + 1 for $intervals;
-let mid = 82 + ($intervals:start - 1 + $intervals:end) * 0.017 for $intervals;
-let half = $intervals:strand * $span * 0.017 for $intervals;
-text (12,$y) $intervals:gene anchor=west size=12;
-line ($( $mid - $half ),$y) ($( $mid + $half ),$y) stroke=accent width=2 arrow=end;
-rect (452,$( $y - 4 )) ($(452 + $span * 0.04),$( $y + 4 )) fill=warm stroke=none;
-text (605,$y) $span decimals=0 anchor=east size=12;
+each zip_strict(range(len(@intervals)), @intervals) as [@i,@row] {
+  170 - 27 * @i as @y;
+  @row:end - @row:start + 1 as @span;
+  82 + (@row:start - 1 + @row:end) * 0.017 as @mid;
+  @row:strand * @span * 0.017 as @half;
+  text (12,@y) @row:gene anchor=west size=12;
+  line (@mid - @half,@y) (@mid + @half,@y) stroke=accent width=2 arrow=end;
+  rect (452,@y - 4) (452 + @span * 0.04,@y + 4) fill=warm stroke=none;
+  text (605,@y) @span decimals=0 anchor=east size=12;
+}
 ```
 
 <!-- fig gene-spans -->
@@ -62,34 +64,34 @@ text (605,$y) $span decimals=0 anchor=east size=12;
 <path d="M 422 -22 L 422 -184" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <text x="422" y="-12" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">10.0</text>
 <text x="12" y="-165.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">psbA</text>
-<text x="12" y="-138.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">trnK-UUU</text>
-<text x="12" y="-111.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">matK</text>
-<text x="12" y="-84.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">rbcL</text>
-<text x="12" y="-57.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">atpB</text>
-<text x="12" y="-30.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">atpE</text>
 <path d="M 128.78 -170 L 95.06 -170" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 92.68 -170 L 102.68 -165.8 L 102.68 -174.2 Z" fill="#73d9ff"/>
+<rect x="452" y="-174" width="42.48" height="8" rx="0" fill="#ffb861"/>
+<text x="605" y="-165.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">1062</text>
+<text x="12" y="-138.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">trnK-UUU</text>
 <path d="M 227.72 -143 L 140.04 -143" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 137.66 -143 L 147.66 -138.8 L 147.66 -147.2 Z" fill="#73d9ff"/>
+<rect x="452" y="-147" width="105.96" height="8" rx="0" fill="#ffb861"/>
+<text x="605" y="-138.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">2649</text>
+<text x="12" y="-111.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">matK</text>
 <path d="M 201.95 -116 L 152.72 -116" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 150.34 -116 L 160.34 -111.8 L 160.34 -120.2 Z" fill="#73d9ff"/>
+<rect x="452" y="-120" width="60.72" height="8" rx="0" fill="#ffb861"/>
+<text x="605" y="-111.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">1518</text>
+<text x="12" y="-84.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">rbcL</text>
 <path d="M 311.13 -89 L 264.95 -89" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 262.57 -89 L 272.57 -84.8 L 272.57 -93.2 Z" fill="#73d9ff"/>
+<rect x="452" y="-93" width="57.12" height="8" rx="0" fill="#ffb861"/>
+<text x="605" y="-84.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">1428</text>
+<text x="12" y="-57.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">atpB</text>
 <path d="M 337.71 -62 L 386.23 -62" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 388.61 -62 L 378.61 -66.2 L 378.61 -57.8 Z" fill="#73d9ff"/>
+<rect x="452" y="-66" width="59.88" height="8" rx="0" fill="#ffb861"/>
+<text x="605" y="-57.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">1497</text>
+<text x="12" y="-30.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">atpE</text>
 <path d="M 388.48 -35 L 399.87 -35" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 402.25 -35 L 392.25 -39.2 L 392.25 -30.8 Z" fill="#73d9ff"/>
-<rect x="452" y="-174" width="42.48" height="8" rx="0" fill="#ffb861"/>
-<rect x="452" y="-147" width="105.96" height="8" rx="0" fill="#ffb861"/>
-<rect x="452" y="-120" width="60.72" height="8" rx="0" fill="#ffb861"/>
-<rect x="452" y="-93" width="57.12" height="8" rx="0" fill="#ffb861"/>
-<rect x="452" y="-66" width="59.88" height="8" rx="0" fill="#ffb861"/>
 <rect x="452" y="-39" width="16.2" height="8" rx="0" fill="#ffb861"/>
-<text x="605" y="-165.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">1062</text>
-<text x="605" y="-138.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">2649</text>
-<text x="605" y="-111.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">1518</text>
-<text x="605" y="-84.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">1428</text>
-<text x="605" y="-57.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">1497</text>
 <text x="605" y="-30.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">405</text>
 </svg>
 <!-- /fig -->
@@ -109,16 +111,16 @@ text (605,$y) $span decimals=0 anchor=east size=12;
 rect (0,0) (530,156) fill=bg;
 text (16,110) "trnK-UUU" anchor=west size=12;
 text (16,62) "matK" anchor=west size=12;
-let trna = item($intervals,1);
-let mat = item($intervals,2);
-let start = 83 + ($trna:start-1601)*0.15;
-let end = 83 + ($trna:end-1600)*0.15;
-line ($end,110) ($start,110) name=gene stroke=accent;
-rect ($start,102) ($(83 + (1672-1600)*0.15),118) fill=accent stroke=none;
-rect ($(83 + (4250-1601)*0.15),102) ($end,118) fill=accent stroke=none;
-line ($(83 + ($mat:end-1600)*0.15),62) ($(83 + ($mat:start-1601)*0.15),62) width=6 stroke=warm arrow=end;
-each $p in (1600,2200,2800,3400,4000) {
- text ($(83 + ($p-1600)*0.15),28) $p decimals=0 size=11;
+item(@intervals,1) as @trna;
+item(@intervals,2) as @mat;
+83 + (@trna:start-1601)*0.15 as @start;
+83 + (@trna:end-1600)*0.15 as @end;
+line (@end,110) (@start,110) name=gene stroke=accent;
+rect (@start,102) (83 + (1672-1600)*0.15,118) fill=accent stroke=none;
+rect (83 + (4250-1601)*0.15,102) (@end,118) fill=accent stroke=none;
+line (83 + (@mat:end-1600)*0.15,62) (83 + (@mat:start-1601)*0.15,62) width=6 stroke=warm arrow=end;
+each [1600,2200,2800,3400,4000] as @p {
+ text (83 + (@p-1600)*0.15,28) @p decimals=0 size=11;
 }
 text (485,28) "bp" size=11;
 ```

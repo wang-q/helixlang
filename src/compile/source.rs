@@ -1,4 +1,4 @@
-//! Source origins and remapping after variable expansion.
+//! Preserve source origins across drawing blocks and loop iterations.
 
 use crate::{Diag, Figure};
 
@@ -46,52 +46,31 @@ impl SourceOrigin {
     }
 }
 
-/// Puts diagnostics back on the lines the author wrote.
-///
-/// `each` copies a body, so the text the parser sees is longer than the file.
-/// The expansion pass keeps a line table; this walks the diagnostics through it.
-/// An empty table means nothing was copied, and the numbers are already right.
-pub(super) fn remap(
-    diags: Vec<Diag>,
-    map: &[u32],
-    columns: &[Option<Vec<(u32, u32)>>],
-) -> Vec<Diag> {
-    if map.is_empty() {
-        return diags;
-    }
-    diags
-        .into_iter()
-        .map(|d| {
-            let at = (d.line as usize).checked_sub(1);
-            let line = at.and_then(|i| map.get(i)).copied().unwrap_or(d.line);
-            let pos = at
-                .and_then(|i| columns.get(i))
-                .and_then(Option::as_ref)
-                .and_then(|cols| {
-                    d.col.checked_sub(1).and_then(|col| cols.get(col as usize))
-                })
-                .copied()
-                .unwrap_or((line, d.col));
-            Diag {
-                line: pos.0,
-                col: pos.1,
-                ..d
-            }
-        })
-        .collect()
-}
-pub(super) struct SourceTables {
-    pub(super) lines: Vec<u32>,
-    pub(super) each_copies: Vec<Option<usize>>,
-}
+pub(super) struct SourceTables(pub Vec<crate::parse::SourceLine>);
 
 impl SourceTables {
-    pub(super) fn at_line(&self, expanded_line: u32) -> SourceOrigin {
-        let index = expanded_line.saturating_sub(1) as usize;
-        SourceOrigin::leaf(
-            self.lines.get(index).copied().unwrap_or(expanded_line),
-            self.each_copies.get(index).copied().flatten(),
-        )
+    fn get(&self, line: u32) -> Option<&crate::parse::SourceLine> {
+        self.0.get(line.checked_sub(1)? as usize)
+    }
+
+    pub(super) fn remap(&self, mut diags: Vec<Diag>) -> Vec<Diag> {
+        for diag in &mut diags {
+            if let Some(origin) = self.get(diag.line) {
+                diag.line = origin.line;
+                diag.col += origin.col - 1;
+                if let Some(n) = origin.copy {
+                    diag.msg.push_str(&format!(" in `each` item {n}"));
+                }
+            }
+        }
+        diags
+    }
+
+    pub(super) fn at_line(&self, line: u32) -> SourceOrigin {
+        match self.get(line) {
+            Some(origin) => SourceOrigin::leaf(origin.line, origin.copy),
+            None => SourceOrigin::leaf(line, None),
+        }
     }
 }
 
@@ -101,22 +80,17 @@ mod source_trace_tests {
 
     fn traced(source: &str) -> (Figure, Vec<SourceOrigin>) {
         let font = Font::builtin();
-        let expanded = crate::vars::substitute_lets_mapped_columns(
-            source,
-            &vars::Vars::new(),
-            font,
-        )
-        .expect("source expansion should succeed");
-        let stmts =
-            crate::parse::parse_subset(&expanded.0).expect("source should parse");
-        compile_stmts(expanded, stmts, font, &vars::Vars::new(), true)
+        let parsed =
+            crate::parse::prepare(source, &vars::Vars::new(), font, BTreeMap::new())
+                .expect("source should parse");
+        compile_stmts(source, parsed, font, &vars::Vars::new(), true)
             .expect("source should compile")
     }
 
     #[test]
     fn each_copy_and_shadow_items_keep_their_source_origin() {
         let (figure, sources) =
-            traced("each $x in (10, 20) {\n  circle ($x, 0) r=2 shadow;\n}");
+            traced("each [10, 20] as @x {\n  circle (@x, 0) r=2 shadow;\n}");
         assert_eq!(figure.items.len(), 4);
         assert_eq!(
             sources,
@@ -130,9 +104,9 @@ mod source_trace_tests {
     }
 
     #[test]
-    fn scalar_substitution_keeps_the_original_statement_line() {
+    fn binding_keeps_the_original_statement_line() {
         let (figure, sources) =
-            traced("let radius = 10;\ncircle (0, 0) r=$radius shadow;");
+            traced("10 as @radius;\ncircle (0, 0) r=@radius shadow;");
         assert_eq!(figure.items.len(), 2);
         assert_eq!(sources.len(), figure.items.len());
         assert!(

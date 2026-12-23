@@ -3,8 +3,7 @@
 //! A figure is a picture of some numbers, and the numbers usually already exist
 //! as a table somewhere. `hxs --data a.tsv` is the shortest path from that table
 //! to a [`Var::Records`]: one row becomes one [`Record`], one column becomes one
-//! field, and the statement form the language already has (`$t:depth`, `for`,
-//! `count`, `sort`, `item`) does the rest.
+//! field. Use `each @t as @row { ... }` to draw one item per row.
 //!
 //! Three decisions are worth stating here, because they are what the reader will
 //! hit first:
@@ -16,7 +15,7 @@
 //!   reads as a number, the column is numbers; otherwise it is text. A column
 //!   that is *mostly* numbers and then has `n/a` is an error, not a text column:
 //!   falling back to text would move the failure twenty lines away, to the first
-//!   `$( $t:depth * 2 )` that meets a string.
+//!   `@row:depth * 2` that meets a string.
 //!   A nonzero literal too small for `f64` is also an error rather than zero.
 //! * **No scaling, no fitting.** Imported numbers have no unit; the place they
 //!   are used determines their meaning. Mapping `0..3.0 kb` onto `80..600 px`
@@ -33,7 +32,7 @@ pub struct Table {
     /// The header, in the order it was written. A `Record` is a map and would
     /// sort these; a diagnostic quotes them in the reader's order.
     pub columns: Vec<String>,
-    /// The rows, as the run of records a statement walks with `$name:field`.
+    /// An array of records with fields accessible as `@row:field`.
     pub rows: Var,
 }
 
@@ -136,7 +135,7 @@ pub fn read(text: &str) -> Result<Table, TableError> {
                 header_line,
                 cell_col(&names, i),
                 format!(
-                    "Column {} is named `{name}`, which is not an identifier: field names must match `[A-Za-z_][A-Za-z0-9_]*`; refer to it as `$table:field` in the figure",
+                    "Column {} is named `{name}`, which is not an identifier: field names must match `[A-Za-z_][A-Za-z0-9_]*`; use `@row:field` inside `each @table as @row`",
                     i + 1
                 ),
             ));
@@ -232,11 +231,7 @@ pub fn read(text: &str) -> Result<Table, TableError> {
     })
 }
 
-/// A cell that is a number this language can carry, or `None`.
-///
-/// `inf` and `NaN` parse as `f64` and then poison every coordinate they touch, so
-/// they are not numbers here either — the same line `$( … )` draws at its own
-/// poles (`docs/HELIXLANG.md` §2.9.1).
+/// Accept only finite numbers as numeric cells.
 fn number(cell: &str) -> Option<f64> {
     let value: f64 = cell.trim().parse().ok()?;
     value.is_finite().then_some(value)
@@ -259,7 +254,7 @@ fn overflow(cell: &str) -> bool {
         && cell.parse::<f64>().is_ok_and(|value| value.is_infinite())
 }
 
-/// A column name that can be written as `$table:name`.
+/// A column name that can be written as `@row:name`.
 fn is_field(name: &str) -> bool {
     let mut chars = name.chars();
     match chars.next() {

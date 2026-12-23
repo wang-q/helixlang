@@ -1825,18 +1825,18 @@ paths name=c fillrule=evenodd stroke=none {
     circle (300,65) r=22;
 };
 group clip=a {
-    each $x in (0,12,24,36,48,60,72,84,96,108,120) {
-        line ($x,0) ++(60,130) stroke=accent width=5;
+    each [0,12,24,36,48,60,72,84,96,108,120] as @x {
+        line (@x,0) ++(60,130) stroke=accent width=5;
     }
 }
 group clip=b {
-    each $x in (84,96,108,120,132,144,156,168,180,192,204,216,228) {
-        line ($x,0) ++(60,130) stroke=warm width=5;
+    each [84,96,108,120,132,144,156,168,180,192,204,216,228] as @x {
+        line (@x,0) ++(60,130) stroke=warm width=5;
     }
 }
 group clip=c {
-    each $x in (204,216,228,240,252,264,276,288,300,312,324,336,348) {
-        line ($x,0) ++(60,130) stroke=accent width=5;
+    each [204,216,228,240,252,264,276,288,300,312,324,336,348] as @x {
+        line (@x,0) ++(60,130) stroke=accent width=5;
     }
 }
 ```
@@ -2082,8 +2082,8 @@ boolean difference a b fill=accent stroke=none;
   管到整页的那种没有；径向的两支（`circle with fuzzy edge`、`fuzzy ring`）也没有。
 - **`shading` 的其余铺法**：`axis` / `radial` / `ball` 三个名字收了（「三种坡」）；库里其余
   的铺法（`color wheel`、bilinear 那一族）与内外两层色的键（`inner color=` 一类）没有。
-- **`let` 操作**：手册的 `let \p1=(a) in` 是路径里的临时寄存器，只在那一句里有效；这里的
-  `let` 是一条语句（§2.9.1），管到它所在的块结束。
+- **`let` 操作**：手册的 `let \p1=(a) in` 是路径里的临时寄存器，只在那一句里有效。
+  HXS 用 `as` 绑定变量（§2.9），名字从绑定处到所在块末尾可见。
 
 ## 透明组中的过点曲线
 

@@ -288,23 +288,15 @@ fn parses_every_topic_figure() {
         let vars = page_vars(&path);
         let figs = scan(&page).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         for fig in figs {
-            let (expanded, _) = helixlang::vars::substitute_lets(&fig.code, &vars)
-                .unwrap_or_else(|diags| {
+            helixlang::parse::parse_with(&fig.code, &vars, helixlang::Font::builtin())
+                .unwrap_or_else(|errors| {
                     panic!(
-                        "{}:{} ({}) failed during expansion: {diags:?}",
+                        "{}:{} ({}) failed to parse: {errors:?}",
                         path.display(),
                         fig.line,
                         fig.slug
                     )
                 });
-            helixlang::parse::parse_subset(&expanded).unwrap_or_else(|errors| {
-                panic!(
-                    "{}:{} ({}) failed to parse: {errors:?}",
-                    path.display(),
-                    fig.line,
-                    fig.slug
-                )
-            });
         }
     }
 }

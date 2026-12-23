@@ -1,7 +1,4 @@
-//! The Chumsky parser for the figure DSL.
-//!
-//! It reads expanded source text (after variable substitution and `each`
-//! expansion) and constructs the statement AST consumed by the compiler.
+//! Parse HXS statements and evaluate value positions with HelixExpr.
 
 mod diagnostic;
 mod drawing;
@@ -15,45 +12,74 @@ mod svg_path;
 mod tests;
 mod tokens;
 
-use crate::ast::{Diag, Stmt, Walk};
+use crate::{
+    Font, Vars,
+    ast::{Diag, Stmt, Walk},
+};
 use chumsky::prelude::*;
 use diagnostic::{
     MAX_NESTING_DEPTH, SourceIndex, nesting_limit_exceeded, unknown_statement_at,
 };
 use drawing::Drawing;
 use grammar::grammar;
+use std::collections::BTreeMap;
 
 type ParseError<'src> =
     extra::Full<Rich<'src, char>, extra::SimpleState<SourceIndex>, ()>;
 
 const DEFAULT_SPACING: Walk = Walk::Axes(crate::ast::ASIDE, crate::ast::ASIDE);
 
-/// Parse the currently supported statement slice and return existing `Stmt`s.
+/// Parse a drawing using the built-in font and no external inputs.
 pub fn parse_subset(source: &str) -> Result<Vec<Stmt>, Vec<Diag>> {
-    with_pics(source, Default::default())
+    parse_with(source, &Vars::new(), Font::builtin())
 }
 
-pub(crate) fn with_pics(
-    source: &str,
-    pics: std::collections::BTreeMap<String, Vec<Stmt>>,
-) -> Result<Vec<Stmt>, Vec<Diag>> {
-    read(&Drawing::plain(source), pics)
-}
-
-/// Parse an HXS drawing with typed expressions and lexical bindings.
+/// Parse a drawing with typed inputs and return statements in source coordinates.
 pub fn parse_with(
     source: &str,
-    vars: &crate::Vars,
-    font: &crate::Font,
+    vars: &Vars,
+    font: &Font,
 ) -> Result<Vec<Stmt>, Vec<Diag>> {
     let drawing = Drawing::prepare(source, vars, font)?;
-    read(&drawing, Default::default())
+    let mut index = SourceIndex::new(&drawing.text);
+    index.origins = index.origins_of(&drawing);
+    read(&drawing, index)
 }
 
-fn read(
-    drawing: &Drawing,
-    pics: std::collections::BTreeMap<String, Vec<Stmt>>,
-) -> Result<Vec<Stmt>, Vec<Diag>> {
+/// A virtual line is unique for each statement and each loop iteration.
+/// Its text is an unchanged substring of one original line.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct SourceLine {
+    pub line: u32,
+    pub col: u32,
+    pub copy: Option<usize>,
+}
+
+pub(crate) struct Program {
+    pub stmts: Vec<Stmt>,
+    pub bindings: eval::Bindings,
+    pub lines: Vec<SourceLine>,
+}
+
+pub(crate) fn prepare(
+    source: &str,
+    vars: &Vars,
+    font: &Font,
+    pics: BTreeMap<String, Vec<Stmt>>,
+) -> Result<Program, Vec<Diag>> {
+    let drawing = Drawing::prepare(source, vars, font)?;
+    let mut index = SourceIndex::new(&drawing.text);
+    index.pics = pics;
+    let lines = index.origins_of(&drawing);
+    let stmts = read(&drawing, index)?;
+    Ok(Program {
+        stmts,
+        bindings: drawing.bindings,
+        lines,
+    })
+}
+
+fn read(drawing: &Drawing, index: SourceIndex) -> Result<Vec<Stmt>, Vec<Diag>> {
     let source = drawing.text.as_str();
     if let Some((line, col)) = nesting_limit_exceeded(source) {
         return Err(vec![Diag {
@@ -64,8 +90,7 @@ fn read(
             ),
         }]);
     }
-    let mut source_index = extra::SimpleState(SourceIndex::new(source));
-    source_index.pics = pics;
+    let mut source_index = extra::SimpleState(index);
     let (output, errors) = grammar(drawing)
         .parse_with_state(source, &mut source_index)
         .into_output_errors();

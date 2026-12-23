@@ -1,29 +1,29 @@
 // 出处：examples/stress/01-geometry.hxs（本地示例：编译通过，没有金样锁定；结构可抄，数值与版面要自己核）
 // 压力测试 01 / 几何与三角：圆、内接六边形（点由角度算出来）、角弧、切线、公式卡
-let W = 560;
-let H = 360;
-let cx = 176;
-let cy = 168;
-let r = 104;
+560 as @W;
+360 as @H;
+176 as @cx;
+168 as @cy;
+104 as @r;
 
 layer 0;
-rect (0, 0) ($W, $H) fill=bg;
-circle ($cx, $cy) r=$r stroke=accent width=1.6;
-circle ($cx, $cy) r=3 fill=accent;
+rect (0, 0) (@W, @H) fill=bg;
+circle (@cx, @cy) r=@r stroke=accent width=1.6;
+circle (@cx, @cy) r=3 fill=accent;
 
 // 内接六边形：六个点都在圆上，弦由 each 一条一条画
-each $a, $b in (0, 60), (60, 120), (120, 180), (180, 240), (240, 300), (300, 360) {
-	line ($( $cx + $r * cos($a) ), $( $cy + $r * sin($a) )) ($( $cx + $r * cos($b) ), $( $cy + $r * sin($b) )) stroke=text_dim width=1;
+each [[0, 60], [60, 120], [120, 180], [180, 240], [240, 300], [300, 360]] as [@a, @b] {
+	line (@cx + @r * cos_deg(@a), @cy + @r * sin_deg(@a)) (@cx + @r * cos_deg(@b), @cy + @r * sin_deg(@b)) stroke=text_dim width=1;
 }
 
 // 60° 那一条半径、角弧、切线
-let px = $( $cx + $r * cos(60) );
-let py = $( $cy + $r * sin(60) );
-line ($cx, $cy) ($px, $py) stroke=warm width=2;
-line ($cx, $cy) ($( $cx + 62 ), $cy) stroke=text_dim width=1 dash=densely-dashed;
-arc center=($cx, $cy) r=38 from=0 to=60 stroke=warm width=1.6;
-line ($px, $py) ($( $px - 40 * sin(60) ), $( $py + 40 * cos(60) )) stroke=miss width=2;
-line ($px, $py) ($( $px + 40 * sin(60) ), $( $py - 40 * cos(60) )) stroke=miss width=2;
+@cx + @r * cos_deg(60) as @px;
+@cy + @r * sin_deg(60) as @py;
+line (@cx, @cy) (@px, @py) stroke=warm width=2;
+line (@cx, @cy) (@cx + 62, @cy) stroke=text_dim width=1 dash=densely-dashed;
+arc center=(@cx, @cy) r=38 from=0 to=60 stroke=warm width=1.6;
+line (@px, @py) (@px - 40 * sin_deg(60), @py + 40 * cos_deg(60)) stroke=miss width=2;
+line (@px, @py) (@px + 40 * sin_deg(60), @py - 40 * cos_deg(60)) stroke=miss width=2;
 
 // 右侧公式卡
 rect (300, 96) (536, 264) fill=neutral..bg stroke=border width=1 corner=12;
@@ -31,8 +31,8 @@ layer 1;
 text (24, 330) "圆与它的六边形" size=18 color=text;
 text (24, 306) "六个点全部由角度算出来，没有手写坐标" size=10 color=text_dim;
 
-math ($( $cx + 46 ), $( $cy + 14 )) "60^\circ" size=13 color=warm anchor=base_west;
-math ($( $cx + 30 ), $( $cy + 22 )) "r" size=14 color=warm anchor=base_west;
+math (@cx + 46, @cy + 14) "60^\circ" size=13 color=warm anchor=base_west;
+math (@cx + 30, @cy + 22) "r" size=14 color=warm anchor=base_west;
 
 math (318, 226) "x^2 + y^2 = r^2" size=16 color=text anchor=base_west;
 math (318, 190) "\tan 60^\circ = \sqrt{3}" size=14 color=miss anchor=base_west;

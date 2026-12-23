@@ -31,18 +31,22 @@ diff docs/topics/synt.tsv out/synt.tsv
 
 ```hxs
 rect (0,0) (550,186) fill=bg;
-let x = 108;
-let k = 0.26;
-line ($x,46) (524,46) stroke=text_dim;
-line ($x,134) (524,134) stroke=text_dim;
-line ($( $x + $synt:a * $k ),134) ($( $x + $synt:b * $k ),134)
-     ($( $x + $synt:d * $k ),46) ($( $x + $synt:c * $k ),46)
-     close fill=pick($synt:round > 100,accent,warm) opacity=0.65 stroke=bg;
+108 as @x;
+0.26 as @k;
+line (@x,46) (524,46) stroke=text_dim;
+line (@x,134) (524,134) stroke=text_dim;
+each @synt as @row {
+  line (@x + @row:a * @k,134) (@x + @row:b * @k,134)
+       (@x + @row:d * @k,46) (@x + @row:c * @k,46)
+       close fill=if(@row:round > 100,"accent","warm") opacity=0.65 stroke=bg;
+}
 text (16,134) "small_1" anchor=west size=13;
 text (16,46) "small_2" anchor=west size=13;
-text ($( $x + ($synt:a + $synt:b)*0.13 ),90) $synt:id decimals=0 color=bg size=14;
-each $iPos in (0,400,800,1200,1600) {
-  text ($(108 + $iPos*0.26),151) $iPos decimals=0 size=11;
+each @synt as @row {
+  text (@x + (@row:a + @row:b) * 0.13,90) @row:id decimals=0 color=bg size=14;
+}
+each [0,400,800,1200,1600] as @iPos {
+  text (108 + @iPos*0.26,151) @iPos decimals=0 size=11;
 }
 text (180,18) "Round 501" color=accent size=12;
 text (395,18) "Round 11" color=warm size=12;

@@ -151,7 +151,7 @@ fn a_turned_basis_is_a_turned_group() {
 ///
 /// A tangent point is a fold of four numbers. With `u = (P - C)/d` and
 /// `d = |P - C|` it is `C + (r²/d)·u ± (r·√(d² - r²)/d)·u⊥`; the manual's `P`
-/// and `C` are fixed, so the two points are two `$( ... )` and no coordinate
+/// and `C` are fixed, so the two points are two expressions and no coordinate
 /// system has to be added.
 ///
 /// `r` is 20pt plus half a line width, because TikZ takes the tangent on the
@@ -162,13 +162,13 @@ fn a_turned_basis_is_a_turned_group() {
 #[test]
 fn a_tangent_from_a_point_to_a_circle_is_two_folds() {
     let fig = ok(
-        "let cx = 60; let cy = 60; let r = 42.6;
-         let dx = 120; let dy = 60;
-         let d = $( sqrt($dx*$dx + $dy*$dy) );
-         let along = $( $r*$r / $d );
-         let side = $( $r * sqrt($d*$d - $r*$r) / $d );
-         point ($( $cx + $along*$dx/$d - $side*$dy/$d ), $( $cy + $along*$dy/$d + $side*$dx/$d )) name=t1;
-         point ($( $cx + $along*$dx/$d + $side*$dy/$d ), $( $cy + $along*$dy/$d - $side*$dx/$d )) name=t2;",
+        "60 as @cx; 60 as @cy; 42.6 as @r;
+         120 as @dx; 60 as @dy;
+         sqrt(@dx*@dx + @dy*@dy) as @d;
+         @r*@r / @d as @along;
+         @r * sqrt(@d*@d - @r*@r) / @d as @side;
+         point (@cx + @along*@dx/@d - @side*@dy/@d, @cy + @along*@dy/@d + @side*@dx/@d) name=t1;
+         point (@cx + @along*@dx/@d + @side*@dy/@d, @cy + @along*@dy/@d - @side*@dx/@d) name=t2;",
     );
     let t1 = named(&fig, "t1");
     let t2 = named(&fig, "t2");
@@ -202,7 +202,7 @@ fn a_tangent_from_a_point_to_a_circle_is_two_folds() {
 /// The barycentric diagram on manual page 140 (`pgfmanual-en-tikz-coordinates.tex:341-350`):
 /// three corners at polar positions and ten labels at weighted averages of them.
 /// A barycentric point is `(a1*v1+...)/(a1+...)`; the corners are three fixed numbers,
-/// so each label is two `$( ... )` folds away. The picture is drawn with `point` and
+/// so each label is two expressions away. The picture is drawn with `point` and
 /// `text` plus a closed `line`: no coordinate system has to be added.
 ///
 /// The ten positions are checked against the PDF's vector text boxes on page 140:
@@ -212,23 +212,23 @@ fn a_tangent_from_a_point_to_a_circle_is_two_folds() {
 #[test]
 fn a_barycentric_diagram_is_ten_weighted_averages() {
     let fig = ok(
-        "let cx = 0; let cy = 180;
-         let sx = $( 180 * cos(210) ); let sy = $( 180 * sin(210) );
-         let fx = $( 180 * cos(-30) ); let fy = $( 180 * sin(-30) );
-         point ($cx, $cy) name=content;
-         point ($sx, $sy) name=structure;
-         point ($fx, $fy) name=form;
+        "0 as @cx; 180 as @cy;
+         180 * cos_deg(210) as @sx; 180 * sin_deg(210) as @sy;
+         180 * cos_deg(-30) as @fx; 180 * sin_deg(-30) as @fy;
+         point (@cx, @cy) name=content;
+         point (@sx, @sy) name=structure;
+         point (@fx, @fy) name=form;
          line (content) (structure) (form) close stroke=text_dim width=2;
-         point ($( (0.5*$cx + 0.1*$sx + 1*$fx)/1.6 ), $( (0.5*$cy + 0.1*$sy + 1*$fy)/1.6 )) name=postscript;
-         point ($( (1*$cx + 0*$sx + 0.4*$fx)/1.4 ), $( (1*$cy + 0*$sy + 0.4*$fy)/1.4 )) name=dvi;
-         point ($( (0.5*$cx + 0.5*$sx + 1*$fx)/2 ), $( (0.5*$cy + 0.5*$sy + 1*$fy)/2 )) name=pdf;
-         point ($( (0*$cx + 0.25*$sx + 1*$fx)/1.25 ), $( (0*$cy + 0.25*$sy + 1*$fy)/1.25 )) name=css;
-         point ($( (0.5*$cx + 1*$sx + 0*$fx)/1.5 ), $( (0.5*$cy + 1*$sy + 0*$fy)/1.5 )) name=xml;
-         point ($( (0.5*$cx + 1*$sx + 0.4*$fx)/1.9 ), $( (0.5*$cy + 1*$sy + 0.4*$fy)/1.9 )) name=html;
-         point ($( (1*$cx + 0.2*$sx + 0.8*$fx)/2 ), $( (1*$cy + 0.2*$sy + 0.8*$fy)/2 )) name=tex;
-         point ($( (1*$cx + 0.6*$sx + 0.8*$fx)/2.4 ), $( (1*$cy + 0.6*$sy + 0.8*$fy)/2.4 )) name=latex;
-         point ($( (0.8*$cx + 0.8*$sx + 1*$fx)/2.6 ), $( (0.8*$cy + 0.8*$sy + 1*$fy)/2.6 )) name=word;
-         point ($( (1*$cx + 0.05*$sx + 0.05*$fx)/1.1 ), $( (1*$cy + 0.05*$sy + 0.05*$fy)/1.1 )) name=ascii;",
+         point ((0.5*@cx + 0.1*@sx + 1*@fx)/1.6, (0.5*@cy + 0.1*@sy + 1*@fy)/1.6) name=postscript;
+         point ((1*@cx + 0*@sx + 0.4*@fx)/1.4, (1*@cy + 0*@sy + 0.4*@fy)/1.4) name=dvi;
+         point ((0.5*@cx + 0.5*@sx + 1*@fx)/2, (0.5*@cy + 0.5*@sy + 1*@fy)/2) name=pdf;
+         point ((0*@cx + 0.25*@sx + 1*@fx)/1.25, (0*@cy + 0.25*@sy + 1*@fy)/1.25) name=css;
+         point ((0.5*@cx + 1*@sx + 0*@fx)/1.5, (0.5*@cy + 1*@sy + 0*@fy)/1.5) name=xml;
+         point ((0.5*@cx + 1*@sx + 0.4*@fx)/1.9, (0.5*@cy + 1*@sy + 0.4*@fy)/1.9) name=html;
+         point ((1*@cx + 0.2*@sx + 0.8*@fx)/2, (1*@cy + 0.2*@sy + 0.8*@fy)/2) name=tex;
+         point ((1*@cx + 0.6*@sx + 0.8*@fx)/2.4, (1*@cy + 0.6*@sy + 0.8*@fy)/2.4) name=latex;
+         point ((0.8*@cx + 0.8*@sx + 1*@fx)/2.6, (0.8*@cy + 0.8*@sy + 1*@fy)/2.6) name=word;
+         point ((1*@cx + 0.05*@sx + 0.05*@fx)/1.1, (1*@cy + 0.05*@sy + 0.05*@fy)/1.1) name=ascii;",
     );
     close(named(&fig, "content"), P::new(0.0, 180.0));
     close(named(&fig, "structure"), P::new(-155.8846, -90.0));

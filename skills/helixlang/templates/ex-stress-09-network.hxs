@@ -1,10 +1,10 @@
 // 出处：examples/stress/09-network.hxs（本地示例：编译通过，没有金样锁定；结构可抄，数值与版面要自己核）
 // 压力测试 09 / 网络图：edges 一臂一条、跨层连线用 bend、节点自带标签
-let W = 560;
-let H = 400;
+560 as @W;
+400 as @H;
 
 layer 0;
-rect (0, 0) ($W, $H) fill=bg;
+rect (0, 0) (@W, @H) fill=bg;
 
 // 五个节点：两层 + 一个旁支
 circle (110, 300) r=34 fill=neutral stroke=accent width=1.6 text="采集" font=11;

@@ -11,21 +11,25 @@ GC 在 50% 到 55% 之间的窗口有 1114 个，对应最高的一根柱。B �
 rect (0,0) (536,356) fill=bg;
 text (18,333) "A    Window count" anchor=west size=14;
 text (18,162) "B    Cumulative count" anchor=west size=14;
-each $v in (0,400,800,1200) {
- line (62,$( 190 + $v*0.1 )) (512,$( 190 + $v*0.1 )) stroke=border;
- text (53,$( 190 + $v*0.1 )) $v decimals=0 anchor=east size=11;
+each [0,400,800,1200] as @v {
+ line (62,190 + @v*0.1) (512,190 + @v*0.1) stroke=border;
+ text (53,190 + @v*0.1) @v decimals=0 anchor=east size=11;
 }
-each $v in (0,2000,4000,6000) {
- line (62,$( 48 + $v*0.015 )) (512,$( 48 + $v*0.015 )) stroke=border;
- text (53,$( 48 + $v*0.015 )) $v decimals=0 anchor=east size=11;
+each [0,2000,4000,6000] as @v {
+ line (62,48 + @v*0.015) (512,48 + @v*0.015) stroke=border;
+ text (53,48 + @v*0.015) @v decimals=0 anchor=east size=11;
 }
-let x = 62 + $histogram:lower * 6 for $histogram;
-let y = 190 + $histogram:count * 0.1 for $histogram;
-let total = 48 + $histogram:cumulative * 0.015 for $histogram;
-rect ($x,190) ($( $x+30 ),$y) fill=accent stroke=bg width=0.7;
-line ($x,$( $total - $histogram:count*0.015 )) -| ($( $x+30 ),$total) stroke=warm width=2;
-each $v in (0,10,20,30,40,50,60,70) {
- text ($( 62 + $v*6 ),30) $v decimals=0 size=11;
+each @histogram as @bin {
+  62 + @bin:lower * 6 as @x;
+  rect (@x,190) (@x+30,190 + @bin:count * 0.1) fill=accent stroke=bg width=0.7;
+}
+each @histogram as @bin {
+  62 + @bin:lower * 6 as @x;
+  48 + @bin:cumulative * 0.015 as @total;
+  line (@x,@total - @bin:count * 0.015) -| (@x+30,@total) stroke=warm width=2;
+}
+each [0,10,20,30,40,50,60,70] as @v {
+ text (62 + @v*6,30) @v decimals=0 size=11;
 }
 text (287,11) "GC (%)" size=11;
 ```
@@ -74,7 +78,7 @@ text (287,11) "GC (%)" size=11;
 <path d="M 212 -68.07 L 242 -68.07 L 242 -80.71" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 242 -80.71 L 272 -80.71 L 272 -91.74" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 272 -91.74 L 302 -91.74 L 302 -96.5" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 302 -96.49 L 332 -96.49 L 332 -100.57" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 302 -96.5 L 332 -96.5 L 332 -100.57" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 332 -100.57 L 362 -100.57 L 362 -112.69" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 362 -112.69 L 392 -112.69 L 392 -129.4" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 392 -129.4 L 422 -129.4 L 422 -140.24" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>

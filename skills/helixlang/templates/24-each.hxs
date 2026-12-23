@@ -8,17 +8,17 @@ paths name=c fillrule=evenodd stroke=none {
     circle (300,65) r=22;
 };
 group clip=a {
-    each $x in (0,12,24,36,48,60,72,84,96,108,120) {
-        line ($x,0) ++(60,130) stroke=accent width=5;
+    each [0,12,24,36,48,60,72,84,96,108,120] as @x {
+        line (@x,0) ++(60,130) stroke=accent width=5;
     }
 }
 group clip=b {
-    each $x in (84,96,108,120,132,144,156,168,180,192,204,216,228) {
-        line ($x,0) ++(60,130) stroke=warm width=5;
+    each [84,96,108,120,132,144,156,168,180,192,204,216,228] as @x {
+        line (@x,0) ++(60,130) stroke=warm width=5;
     }
 }
 group clip=c {
-    each $x in (204,216,228,240,252,264,276,288,300,312,324,336,348) {
-        line ($x,0) ++(60,130) stroke=accent width=5;
+    each [204,216,228,240,252,264,276,288,300,312,324,336,348] as @x {
+        line (@x,0) ++(60,130) stroke=accent width=5;
     }
 }

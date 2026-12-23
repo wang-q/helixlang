@@ -211,7 +211,7 @@ fn the_manuals_two_patterns_are_both_drawable() {
 /// 一句只有一种面，所以这是两条语句、两个同尺寸的框。
 #[test]
 fn a_pattern_lays_over_a_flat_fill_in_a_second_statement() {
-    let src = "rect (60, -30) (120, 30) fill=mix(#000000, #ffffff, 0.5) stroke=none;\n\
+    let src = "rect (60, -30) (120, 30) fill=mix('#000000', '#ffffff', 0.5) stroke=none;\n\
                rect (60, -30) (120, 30) pattern=bricks patterncolor=#ffffff stroke=none;\n\
                line (62.11, -30) (62.11, 30) width=2.11;\n\
                line (-60, 0) (60, 0) width=6 stroke=#ff0000;";

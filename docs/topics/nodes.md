@@ -1471,7 +1471,7 @@ usepic sample at=(trace,0.75) scale=2;
 
 ## 让记号沿切向排列
 
-图块的尖端在原点，朝向横坐标增加的方向。`let … for 5` 把路径按弧长分成五段，每段中点放一个记号。五个尖端从右往左依次落在路径弧长的 10%、30%、50%、70% 和 90% 处。
+图块的尖端在原点，朝向横坐标增加的方向。`range(5)` 提供从 0 到 4 的序号，`(@i + 0.5) / 5` 计算每段中点的弧长比例。`each` 在这些位置各放一个记号。五个尖端从右往左依次落在路径弧长的 10%、30%、50%、70% 和 90% 处。
 `sloped` 让横轴沿切向旋转。路径向左走时，`upsidedown` 保留原方向，省略它会把尖端转向右边。
 
 ```hxs
@@ -1479,8 +1479,10 @@ pic chevron {
   line (-5,-5) (0,0) (-5,5) stroke=warm width=2;
 }
 curve (180,15) (130,120) (60,-30) (10,75) name=trace stroke=accent;
-let t = ($i - 0.5) / 5 for 5;
-usepic chevron at=(trace,$t) sloped upsidedown;
+range(5) | map(i => (@i + 0.5) / 5) as @positions;
+each @positions as @t {
+  usepic chevron at=(trace,@t) sloped upsidedown;
+}
 ```
 
 <!-- fig pic-sloped -->

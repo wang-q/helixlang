@@ -8,35 +8,35 @@
 // 好看靠三件事：同心结构（所有线都指向同一个圆心）、克制的配色（只用一个主色，
 // 其余是点缀）、以及线宽的三级（0.8 分界 / 1.0 环 / 1.4 图形）。
 
-let W = 1080;
-let H = 1040;
-let cx = 420;
-let cy = 520;
+1080 as @W;
+1040 as @H;
+420 as @cx;
+520 as @cy;
 
 layer 0;
-rect (0, 0) ($W, $H) fill=bg;
+rect (0, 0) (@W, @H) fill=bg;
 
 // ── 放射光：24 条极淡的线，从核心边缘指向刻度环 ──────────
-each $a in 0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345 {
-	line ($( $cx + 120 * cos($a) ), $( $cy + 120 * sin($a) )) ($( $cx + 264 * cos($a) ), $( $cy + 264 * sin($a) )) stroke=accent@0.06 width=0.8;
+each [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345] as @a {
+	line (@cx + 120 * cos_deg(@a), @cy + 120 * sin_deg(@a)) (@cx + 264 * cos_deg(@a), @cy + 264 * sin_deg(@a)) stroke=accent@0.06 width=0.8;
 }
 
 // ── 三条同心环 ──────────────────────────────────────────
-circle ($cx, $cy) r=264 stroke=border width=1;
-circle ($cx, $cy) r=200 stroke=border width=0.8;
-circle ($cx, $cy) r=120 stroke=accent@0.25 width=1;
+circle (@cx, @cy) r=264 stroke=border width=1;
+circle (@cx, @cy) r=200 stroke=border width=0.8;
+circle (@cx, @cy) r=120 stroke=accent@0.25 width=1;
 
 // ── 刻度：24 格，每 90° 一根长的 ────────────────────────
-each $a in 0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345 {
-	line ($( $cx + 264 * cos($a) ), $( $cy + 264 * sin($a) )) ($( $cx + 276 * cos($a) ), $( $cy + 276 * sin($a) )) stroke=text_dim width=1;
+each [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345] as @a {
+	line (@cx + 264 * cos_deg(@a), @cy + 264 * sin_deg(@a)) (@cx + 276 * cos_deg(@a), @cy + 276 * sin_deg(@a)) stroke=text_dim width=1;
 }
-each $a in 0, 90, 180, 270 {
-	line ($( $cx + 252 * cos($a) ), $( $cy + 252 * sin($a) )) ($( $cx + 276 * cos($a) ), $( $cy + 276 * sin($a) )) stroke=accent@0.7 width=1.4;
+each [0, 90, 180, 270] as @a {
+	line (@cx + 252 * cos_deg(@a), @cy + 252 * sin_deg(@a)) (@cx + 276 * cos_deg(@a), @cy + 276 * sin_deg(@a)) stroke=accent@0.7 width=1.4;
 }
 
 // ── 八个扇区的分界线 ────────────────────────────────────
-each $a in 0, 45, 90, 135, 180, 225, 270, 315 {
-	line ($( $cx + 120 * cos($a) ), $( $cy + 120 * sin($a) )) ($( $cx + 264 * cos($a) ), $( $cy + 264 * sin($a) )) stroke=border width=0.8;
+each [0, 45, 90, 135, 180, 225, 270, 315] as @a {
+	line (@cx + 120 * cos_deg(@a), @cy + 120 * sin_deg(@a)) (@cx + 264 * cos_deg(@a), @cy + 264 * sin_deg(@a)) stroke=border width=0.8;
 }
 
 // ── 八个方框 ────────────────────────────────────────────
@@ -50,18 +50,18 @@ rect (390, 325) (450, 385) fill=lift@0.06 stroke=lift@0.55 width=1.2 corner=8;
 rect (507, 373) (567, 433) fill=gap@0.10 stroke=gap@0.55 width=1.2 corner=8;
 
 // 1 散点
-each $x, $y in (566, 510), (578, 528), (590, 502), (601, 532), (572, 538) {
-	circle ($x, $y) r=3 fill=accent stroke=none;
+each [[566, 510], [578, 528], [590, 502], [601, 532], [572, 538]] as [@x, @y] {
+	circle (@x, @y) r=3 fill=accent stroke=none;
 }
 // 2 热图：3×3
-each $x, $v in (510, 0.85), (528, 0.35), (546, 0.12) {
-	rect ($x, 646) ($( $x + 18 ), 664) fill=mix( neutral, positive, $v ) stroke=bg width=1;
+each [[510, 0.85], [528, 0.35], [546, 0.12]] as [@x, @v] {
+	rect (@x, 646) (@x + 18, 664) fill=mix("neutral", "positive", @v ) stroke=bg width=1;
 }
-each $x, $v in (510, 0.30), (528, 0.72), (546, 0.22) {
-	rect ($x, 628) ($( $x + 18 ), 646) fill=mix( neutral, positive, $v ) stroke=bg width=1;
+each [[510, 0.30], [528, 0.72], [546, 0.22]] as [@x, @v] {
+	rect (@x, 628) (@x + 18, 646) fill=mix("neutral", "positive", @v ) stroke=bg width=1;
 }
-each $x, $v in (510, 0.10), (528, 0.45), (546, 0.92) {
-	rect ($x, 610) ($( $x + 18 ), 628) fill=mix( neutral, positive, $v ) stroke=bg width=1;
+each [[510, 0.10], [528, 0.45], [546, 0.92]] as [@x, @v] {
+	rect (@x, 610) (@x + 18, 628) fill=mix("neutral", "positive", @v ) stroke=bg width=1;
 }
 // 3 树
 line (394, 682) (408, 682) (408, 700) (426, 700) (444, 700) stroke=match width=1.4;
@@ -79,19 +79,19 @@ math (420, 342) "\int_0^1 x^2\,dx" size=13 color=text anchor=center;
 grid (512, 378) (562, 428) step=17 phase=corner stroke=gap@0.55 width=0.9;
 
 // ── 核心 ────────────────────────────────────────────────
-circle ($cx, $cy) r=108 fill=bg stroke=accent@0.45 width=1.4;
-circle ($cx, $cy) r=78 stroke=accent@0.18 width=1 dash=densely-dashed;
-text ($cx, 524) "8" size=44 color=accent anchor=center;
-text ($cx, 486) "种图元" size=11 color=text_secondary anchor=center;
-text ($cx, 462) "一个坐标系" size=9 color=text_secondary anchor=center;
+circle (@cx, @cy) r=108 fill=bg stroke=accent@0.45 width=1.4;
+circle (@cx, @cy) r=78 stroke=accent@0.18 width=1 dash=densely-dashed;
+text (@cx, 524) "8" size=44 color=accent anchor=center;
+text (@cx, 486) "种图元" size=11 color=text_secondary anchor=center;
+text (@cx, 462) "一个坐标系" size=9 color=text_secondary anchor=center;
 
 // ── 右侧八条说明：四行一组，编号与圆周顺时针一一对应 ────
-each $y, $n, $t, $s, $d in (740, "1", "散点", "circle · each", "点由算式定位；一列值写进 each，就展开成 N 个点"), (682, "2", "热图", "rect · mix", "颜色不是写死的，按数值混出来：mix(底, 顶, v)"), (624, "3", "树", "line · 直角分叉", "一根线接一根线，直角接直角——树没有专门的语句"), (566, "4", "曲线", "spline", "过点平滑，控制点自动算；点越密越像测量值"), (508, "5", "扇形", "wedge", "内外半径加起止角，环形图的每一格砖"), (450, "6", "弧", "arc", "圆心、半径、起止角，末端可带箭头"), (392, "7", "公式", "math", "LaTeX 子集，一行一段；多行环境一律不认"), (334, "8", "网格", "grid", "一格一步，相角可对齐角或原点") {
-	circle (740, $( $y + 14 )) r=9 fill=accent@0.14 stroke=accent width=1;
-	text (740, $( $y + 11 )) "$n" size=8 color=accent anchor=center;
-	text (762, $( $y + 16 )) "$t" size=12 color=text;
-	text (762, $( $y + 2 )) "$s" size=8 color=accent;
-	text (762, $( $y - 12 )) "$d" size=8 color=text_dim;
+each [[740, "1", "散点", "circle · each", "点由算式定位；一列值写进 each，就展开成 N 个点"], [682, "2", "热图", "rect · mix", "颜色不是写死的，按数值混出来：mix(底, 顶, v)"], [624, "3", "树", "line · 直角分叉", "一根线接一根线，直角接直角——树没有专门的语句"], [566, "4", "曲线", "spline", "过点平滑，控制点自动算；点越密越像测量值"], [508, "5", "扇形", "wedge", "内外半径加起止角，环形图的每一格砖"], [450, "6", "弧", "arc", "圆心、半径、起止角，末端可带箭头"], [392, "7", "公式", "math", "LaTeX 子集，一行一段；多行环境一律不认"], [334, "8", "网格", "grid", "一格一步，相角可对齐角或原点"]] as [@y, @n, @t, @s, @d] {
+	circle (740, @y + 14) r=9 fill=accent@0.14 stroke=accent width=1;
+	text (740, @y + 11) @n size=8 color=accent anchor=center;
+	text (762, @y + 16) @t size=12 color=text;
+	text (762, @y + 2) @s size=8 color=accent;
+	text (762, @y - 12) @d size=8 color=text_dim;
 }
 
 // ── 标题与脚注 ──────────────────────────────────────────

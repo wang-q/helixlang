@@ -1,5 +1,8 @@
-//! HXS behavior at the scalar and drawing precision boundaries.
-use helixlang::{Item, Var, Vars, compile, compile_with};
+//! Expression and drawing precision at the public compiler boundary.
+use helixlang::{
+    Font, Item, Var, Vars, compile, compile_with,
+    expr::{self, Value},
+};
 
 #[test]
 fn coordinates_before_and_after_normalization() {
@@ -11,7 +14,8 @@ fn coordinates_before_and_after_normalization() {
         vars.insert("values".into(), Var::Nums(vec![position as f32]));
         vars.insert("local".into(), Var::Num(position - 180000000.0));
         let src = format!(
-            "let v=item($values,0); let a={position} - 180000000; let b=$position - $start; let c=$v - $start; circle ($local,0) r=1;"
+            "item(@values,0) as @v; {position} - 180000000 as @a;
+             @position - @start as @b; @v - @start as @c; circle (@local,0) r=1;"
         );
         let fig = compile_with(&src, &vars).unwrap();
         assert_eq!(fig.number("c"), Some(rounded));
@@ -26,77 +30,120 @@ fn coordinates_before_and_after_normalization() {
 }
 
 #[test]
-fn host_semantics() {
-    let fig = compile("let angle=sin(90); let ratio=10/3;").unwrap();
-    assert_eq!(fig.number("angle"), Some(1.));
-    assert_eq!(fig.number("ratio"), Some(10.0 / 3.));
-    assert!(
-        compile("let flag=0 && (1 / 0);")
-            .unwrap_err()
-            .iter()
-            .any(|e| e.to_string().to_lowercase().contains("zero"))
-    );
+fn public_functions_and_types_survive_binding() {
+    for source in [
+        "sin(90)",
+        "sin_deg(90)",
+        "10 / 3",
+        "1 < 2",
+        "false and int('bad')",
+        "1 or int('bad')",
+        "9007199254740993",
+        "null",
+        "{1;}",
+        "'001'",
+        "''",
+        "[null, [1, true], 'abc']",
+        "map([1,2,3], x => @x**2)",
+        "if(true, 3, (2 as @hidden))",
+        "zip([1],[2,3])",
+    ] {
+        let program = expr::parse(source).unwrap().bind(&[]).unwrap();
+        let expected = program.eval(&[]).unwrap().unwrap();
+        assert_eq!(
+            Some(&expected),
+            program.optimized().eval(&[]).unwrap().as_ref()
+        );
+        let fig = compile(&format!("{source} as @result;")).unwrap();
+        assert_eq!(fig.bindings.get("result"), Some(&expected), "{source}");
+        assert_eq!(fig.number("result"), expected.as_f64());
+        assert_eq!(fig.bindings.len(), 1);
+    }
+    for old in [
+        "let r = 10;",
+        "circle ($x, 0) r=1;",
+        "circle ($(2 + 3),0) r=2;",
+        "each $x in (1,2) { circle ($x,0) r=1; }",
+        "1++2 as @a;",
+        "1--2 as @a;",
+    ] {
+        assert!(compile(old).is_err(), "{old}");
+    }
 }
 
 #[test]
-fn formatted_inputs_keep_digits() {
-    let vars: Vars = [
+fn text_is_literal_until_explicitly_formatted() {
+    let vars = Vars::from([
         ("label".into(), Var::Text("001 {position:0}".into())),
         ("position".into(), Var::Num(180000003.0)),
-    ]
-    .into_iter()
-    .collect();
-    let figure = compile_with("let measured=width($label,10);", &vars).unwrap();
-    let expected = helixlang::font::Font::builtin().width("001 180000003", 10.);
+    ]);
+    let figure = compile_with(
+        r#"
+        width(@label,10) as @measured;
+        text (0,0) @label;
+        text (0,20) fmt("001 %(@position:.0)");
+        text (0,40) "$10 {value}";
+    "#,
+        &vars,
+    )
+    .unwrap();
+    let expected = Font::builtin().width("001 {position:0}", 10.);
     assert_eq!(figure.number("measured"), Some(f64::from(expected)));
+    let labels = figure
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(labels, ["001 {position:0}", "001 180000003", "$10 {value}"]);
 }
 
-// Same two rows and offsets as helix-expr/tests/hosts/inputs.rs.
 #[test]
 fn hxs_expression_inputs() {
-    let vars: Vars = [("label".into(), Var::Text("abc".into()))]
-        .into_iter()
-        .collect();
-    let fig=compile_with("point (0,0) name=a; point (100,0) name=b; point (a ! 1cm ! b) name=unit;\nlet 宽=width($label,10);\neach $x in (2), (5) { let 偏移=$( $x + 3 ); circle ($( $偏移 * 2 ),60) r=1; }",&vars).unwrap();
+    let vars = Vars::from([("label".into(), Var::Text("abc".into()))]);
+    let fig = compile_with(
+        "point (0,0) name=a; point (100,0) name=b; point (a ! 1cm ! b) name=unit;
+        width(@label,10) as @宽;
+        each [2,5] as @x { @x+3 as @偏移; circle (@偏移*2,60) r=1; }",
+        &vars,
+    )
+    .unwrap();
     assert!(
         matches!(fig.names.get("unit"),Some(helixlang::Place::Point(p)) if (p.x - 60.).abs() < 0.00001)
     );
     assert_eq!(
         fig.number("宽"),
-        Some(f64::from(
-            helixlang::font::Font::builtin().width("abc", 10.)
-        ))
+        Some(f64::from(Font::builtin().width("abc", 10.)))
     );
     let centers: Vec<_> = fig
         .items
         .iter()
-        .filter_map(|i| {
-            if let Item::Circle { center, .. } = i {
-                Some((center.x, center.y))
-            } else {
-                None
-            }
+        .filter_map(|i| match i {
+            Item::Circle { center, .. } => Some((center.x, center.y)),
+            _ => None,
         })
         .collect();
     assert_eq!(centers, [(10., 60.), (16., 60.)]);
+    assert!(!fig.bindings.contains_key("偏移"));
 }
 
 #[test]
 fn unit_circle_matches_direct_evaluation() {
     let source = include_str!("../docs/tutorials/01-a-unit-circle.hxs");
     let fig = compile(source).unwrap();
-    for line in source.lines().filter_map(|line| line.strip_prefix("let ")) {
-        let (name, rhs) = line.split_once(" = ").unwrap();
-        let expr = rhs.split_once(';').unwrap().0;
-        let value = helixlang::calc::eval(
-            expr,
-            helixlang::Font::builtin(),
-            &mut |key, _| Ok(fig.number(key).unwrap() as f32),
-            &mut |_, _| unreachable!(),
-        )
-        .unwrap();
+    let rad = 30f64.to_radians();
+    for (name, expected) in [
+        ("cx", 250.),
+        ("cy", 270.),
+        ("px", 250. + 130. * rad.cos()),
+        ("py", 270. + 130. * rad.sin()),
+        ("tx", 380.),
+        ("ty", 270. + 130. * rad.tan()),
+    ] {
         assert!(
-            (fig.number(name).unwrap() as f32 - value).abs() < 0.0001,
+            (fig.number(name).unwrap() - expected).abs() < 1e-10,
             "{name}"
         );
     }
@@ -104,49 +151,57 @@ fn unit_circle_matches_direct_evaluation() {
 
 #[test]
 fn expression_character_positions() {
-    for (expr, token, message) in [
-        ("$宽 + $( 1 / 0 )", "/", "Division by zero"),
-        ("$宽 + sqrt(-1)", "sqrt", "negative"),
-        ("$宽 + $未知", "$未知", "未知"),
-        ("$宽 + width($标题,-1)", "width", "nonnegative"),
-        ("$宽 + width($未知,10)", "未知", "未知"),
-        ("1 || ($宽 / 0)", "/", "Division by zero"),
+    for (expression, token, message) in [
+        ("@宽 + int('bad')", "int", "Type"),
+        ("@宽 + @未知", "@未知", "未知"),
+        ("@宽 + width(@标题,-1)", "width", "nonnegative"),
+        ("@宽 + width(@未知,10)", "@未知", "未知"),
+        ("1 or (@宽 / @未知)", "@未知", "未知"),
     ] {
-        let prefix = "let 结果 = ";
-        let src = format!("let 宽=2;\n{prefix}{expr};");
+        let src = format!("2 as @宽;\n{expression} as @结果;");
         let diag = &compile_with(
             &src,
-            &[("标题".into(), Var::Text("abc".into()))]
-                .into_iter()
-                .collect(),
+            &Vars::from([("标题".into(), Var::Text("abc".into()))]),
         )
         .unwrap_err()[0];
-        let col = prefix.chars().count()
-            + expr.split_once(token).unwrap().0.chars().count()
-            + 1;
-        assert_eq!((diag.line, diag.col), (2, col as u32), "{expr}: {diag}");
+        let col = expression.split_once(token).unwrap().0.chars().count() + 1;
+        assert_eq!(
+            (diag.line, diag.col),
+            (2, col as u32),
+            "{expression}: {diag}"
+        );
         assert!(diag.msg.contains(message), "{diag}");
     }
 }
 
 #[test]
-fn arithmetic_range_is_checked_per_level() {
-    let huge = "300000000000000000000000000000000000000";
-    for expr in [
-        format!("{huge} * 2 * 0"),
-        format!("{huge} + {huge} - {huge}"),
-    ] {
-        assert!(compile(&format!("let x={expr};")).is_ok(), "{expr}");
-    }
-    for expr in [
-        format!("({huge} * 2) * 0"),
-        format!("({huge} + {huge}) - {huge}"),
-    ] {
+fn arithmetic_is_narrowed_only_when_drawn() {
+    let fig = compile(
+        "(3e38 * 2) * 0 as @x; 3e38 + 3e38 as @large;
+        (@large - 3e38) as @y; circle (@x,0) r=1;",
+    )
+    .unwrap();
+    assert_eq!(fig.number("x"), Some(0.));
+    assert_eq!(fig.number("y"), Some(3e38));
+    assert!(compile("circle (3e38 + 3e38, 0) r=1;").is_err());
+    let fig = compile("1/0 as @inf; sqrt(-1) as @bad;").unwrap();
+    assert!(fig.number("inf").unwrap().is_infinite());
+    assert!(fig.number("bad").unwrap().is_nan());
+    assert!(compile("1/0 as @x; circle (@x,0) r=1;").is_err());
+}
+
+#[test]
+fn host_inputs_and_inner_scopes_are_not_drawing_exports() {
+    let vars = Vars::from([("x".into(), Value::Int(4).into())]);
+    let source = "@x+1 as @x; group { 8 as @x; @x*2 as @y; circle (@y,0) r=2; }
+        circle (@x,0) r=3;";
+    for _ in 0..2 {
+        let figure = compile_with(source, &vars).unwrap();
+        assert_eq!(figure.bindings.len(), 1);
+        assert_eq!(figure.bindings["x"], Value::Int(5));
+        assert_eq!(vars["x"], Var::Value(Value::Int(4)));
         assert!(
-            compile(&format!("let x={expr};")).unwrap_err()[0]
-                .msg
-                .contains("finite"),
-            "{expr}"
+            matches!(figure.items.as_slice(), [Item::Circle{center:a,..},Item::Circle{center:b,..}] if a.x == 16. && b.x == 5.)
         );
     }
 }

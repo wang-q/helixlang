@@ -4,5 +4,7 @@ pic chevron {
   line (-5,-5) (0,0) (-5,5) stroke=warm width=2;
 }
 curve (180,15) (130,120) (60,-30) (10,75) name=trace stroke=accent;
-let t = ($i - 0.5) / 5 for 5;
-usepic chevron at=(trace,$t) sloped upsidedown;
+range(5) | map(i => (@i + 0.5) / 5) as @positions;
+each @positions as @t {
+  usepic chevron at=(trace,@t) sloped upsidedown;
+}

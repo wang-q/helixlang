@@ -6,24 +6,20 @@
 
 ## 从两列数据得到一条路径
 
-`let … for $data` 每行算一个数。横坐标每 kb 增加 50，纵坐标每倍增加 0.4。
-`points($xs, $ys)` 按行配对，要求两列都是等长的有限数列。点的顺序与输入相同。
+`map` 按行计算点数组 `@curve`。横坐标每 kb 增加 50，纵坐标每倍增加 0.4。
+`line @curve` 按表中各行的顺序连接这些点。
 按深度排序只用于找峰值，折线仍按原表的位置顺序绘制。
 
 ```hxs
 rect (0,0) (360,170) fill=bg;
 grid (30,20) (330,140) step=(50,40) phase=corner stroke=border;
-let xs = 30 + $data:pos * 50 for $data;
-let ys = 20 + $data:depth * 0.4 for $data;
-let curve = points($xs, $ys);
-line $curve stroke=accent width=2;
-let n = count($data);
-let ordered = sort($data, depth);
-let peak = item($ordered, $n - 1);
-let px = 30 + $peak:pos * 50;
-let py = 20 + $peak:depth * 0.4;
-point ($px,$py) name=peak dot fill=warm;
-text ($px,$( $py + 10 )) $peak:depth decimals=0 anchor=base size=12 color=warm;
+map(@data, r => [30 + @r:pos * 50, 20 + @r:depth * 0.4]) as @curve;
+line @curve stroke=accent width=2;
+@data | sort_by(r => @r:depth) | item(-1) as @peak;
+30 + @peak:pos * 50 as @px;
+20 + @peak:depth * 0.4 as @py;
+point (@px,@py) name=peak dot fill=warm;
+text (@px,@py + 10) @peak:depth decimals=0 anchor=base size=12 color=warm;
 text (30,5) "0" anchor=base size=11;
 text (330,5) "6 kb" anchor=base_east size=11;
 ```
@@ -51,8 +47,8 @@ text (330,5) "6 kb" anchor=base_east size=11;
 <!-- /fig -->
 
 第三行的位置是 2.5 kb，深度是 235 倍。图中峰顶的坐标为 (155, 114)，橙色数字取自
-`$peak:depth`。把纵向比例从 0.4 改为 0.2 时，峰顶降到纵坐标 67，读数仍为 235。
-完整图把两个方向的比例各存成一个 `let`，改变框的宽度或高度时不用改表。
+`@peak:depth`。把纵向比例从 0.4 改为 0.2 时，峰顶降到纵坐标 67，读数仍为 235。
+完整图把两个方向的比例分别绑定到 `@sx` 和 `@sy`，改变框的宽度或高度时不用改表。
 
 ## 编译完整图
 

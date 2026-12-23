@@ -1,4 +1,4 @@
-//! Compare drawing expressions with the shared evaluator without changing HXS.
+//! Compare production HXS with the standalone evaluator, including its optimized plan.
 use helixexpr::{
     Kind,
     Value::{self, *},
@@ -41,41 +41,35 @@ fn width_is_lazy_and_called_once() {
 
 #[test]
 fn original_expression_spans() {
-    let vars: Vars = [
+    let vars = Vars::from([
         ("行".into(), Var::Record(record([("数", Var::Num(3.))]))),
         ("偏移".into(), Var::Num(2.)),
         ("label".into(), Var::Text("abc".into())),
-    ]
-    .into_iter()
-    .collect();
+    ]);
     for expr in [
-        "$行:数 + $偏移",
-        "$行:数 / $偏移",
-        "$行:数 / 0",
-        "width($label,10)",
-        "$行:数 - $行:数 + $偏移",
+        "@行:数 + @偏移",
+        "@行:数 / @偏移",
+        "width(@label,10)",
+        "@行:数 - @行:数 + @偏移",
     ] {
         let src =
-            format!("point (0,0) name=a;\nlet 结果 = {expr};\ncircle ($结果,0) r=1;");
-        let old = compile_with(&src, &vars);
-        let new = hxs_eval(expr, &vars);
-        match (old, new) {
-            (Ok(fig), Ok(Float(x))) => {
-                assert_eq!(fig.number("结果"), Some(x));
-                assert!(
-                    matches!(fig.items[0],Item::Circle{center,..} if center.x==x as f32)
-                );
-            }
-            (Err(diags), Ok(Float(x))) => {
-                assert_eq!(x, f64::INFINITY);
-                assert_eq!(diags[0].msg, "Division by zero");
-                let col = "let 结果 = ".chars().count()
-                    + expr[..expr.find('/').unwrap()].chars().count()
-                    + 1;
-                assert_eq!((diags[0].line, diags[0].col), (2, col as u32));
-            }
-            other => panic!("{other:?}"),
-        }
+            format!("point (0,0) name=a;\n{expr} as @结果;\ncircle (@结果,0) r=1;");
+        let fig = compile_with(&src, &vars).unwrap();
+        let x = standalone(expr, &vars).unwrap().as_f64().unwrap();
+        assert_eq!(fig.number("结果"), Some(x));
+        assert!(matches!(fig.items[0],Item::Circle{center,..} if center.x==x as f32));
+    }
+    for expr in [
+        "@行:数 + @缺失",
+        "@行:数 + item([1],3)",
+        "int('中文') + 1",
+        "max(@偏移,@行:数)++2",
+    ] {
+        let src = format!("point (0,0) name=a;\ncircle ({expr}, 0) r=1;");
+        let e = standalone(expr, &vars).unwrap_err();
+        let d = &compile_with(&src, &vars).unwrap_err()[0];
+        let col = 9 + expr[..e.span.start].chars().count() as u32;
+        assert_eq!((d.line, d.col), (2, col), "{expr}: {d:?}");
     }
 }
 
@@ -91,15 +85,14 @@ fn separate_marker_instances() {
         let Int(r) = radius.call(Int(size)).unwrap() else {
             panic!("expected radius")
         };
-        let body = helixlang::substitute_with(
-            include_str!("marker.hxs"),
-            &[("radius".into(), Var::Num(r as f64))]
-                .into_iter()
-                .collect(),
-            Font::builtin(),
-        )
-        .unwrap();
-        library.register_pic(name, &body).unwrap();
+        library
+            .register_pic_with(
+                name,
+                include_str!("marker.hxs"),
+                &Vars::from([("radius".into(), Var::Num(r as f64))]),
+                Font::builtin(),
+            )
+            .unwrap();
     }
     for (first, second, radii) in [
         ("small", "large", [4., 8.]),
@@ -112,7 +105,7 @@ fn separate_marker_instances() {
         let fig = library
             .compile(&source, &Vars::new(), Font::builtin())
             .unwrap();
-        assert!(fig.number("scale").is_none());
+        assert!(fig.bindings.is_empty());
         for (i, item) in fig.items.iter().enumerate() {
             assert!(
                 matches!(item,Item::Circle{center,r,..} if center.x==[10.,40.][i]&&*r==radii[i])
@@ -127,7 +120,15 @@ fn separate_marker_instances() {
 fn nested_records_follow_hxs_key_order() {
     let child = Var::Record(record([("id", Var::Text("001".into()))]));
     let row = Var::Record(record([("子", child), ("a", Var::Num(2.))]));
-    let inputs = [input(&row, &Vars::new())];
+    let inputs = [input(&row)];
+    let fig = compile_with(
+        "text (0,0) @r:子:id; text (0,10) lookup(@r,'子'):id;",
+        &Vars::from([("r".into(), row)]),
+    )
+    .unwrap();
+    assert!(
+        matches!(&fig.items[..],[Item::Text{text:a,..},Item::Text{text:b,..}] if a=="001" && a==b)
+    );
     let program = helixexpr::parse("[first(@r),@r:子:id,lookup(@r,'子'):id]")
         .unwrap()
         .bind(&["r"])
@@ -153,14 +154,12 @@ fn ordered_records() {
         |x, id: &str| record([("位置", Var::Num(x)), ("id", Var::Text(id.into()))]);
     let rows = vec![row(2., "003"), row(1., "002"), row(1., "001")];
     let vars: Vars = [("rows".into(), Var::Records(rows))].into_iter().collect();
-    let fig=compile_with("let ordered=sort($rows,位置); let n=count($ordered); let first=item($ordered,0); text (0,0) $first:id;",&vars).unwrap();
-    let Var::Records(sorted) = &fig.lets["ordered"] else {
-        panic!("expected records")
-    };
-    let ids = sorted
+    let fig=compile_with("@rows | sort_by(r=>@r:位置) as @ordered; count(@ordered) as @n; each @ordered as @r { text (0,0) @r:id; }",&vars).unwrap();
+    let ids = fig
+        .items
         .iter()
-        .map(|r| match &r["id"] {
-            Var::Text(s) => Text(s.clone().into()),
+        .map(|item| match item {
+            Item::Text { text, .. } => Text(text.as_str().into()),
             _ => panic!("expected identifier"),
         })
         .collect::<Vec<_>>();
@@ -171,7 +170,7 @@ fn ordered_records() {
     .unwrap()
     .bind(&["rows"])
     .unwrap();
-    let args = [input(&vars["rows"], &vars)];
+    let args = [input(&vars["rows"])];
     assert_eq!(fig.number("n"), Some(3.));
     assert_eq!(
         ids,
@@ -185,81 +184,61 @@ fn ordered_records() {
     );
 }
 
-fn input(v: &Var, vars: &Vars) -> Value {
+fn input(v: &Var) -> Value {
     let row = |r: &Vars| {
         List(
             r.iter()
-                .map(|(k, v)| List([Text(k.clone().into()), input(v, vars)].into()))
+                .map(|(k, v)| List([Text(k.clone().into()), input(v)].into()))
                 .collect(),
         )
     };
     match v {
         Var::Num(n) => Float(*n),
-        Var::Text(s) => Text(helixlang::interpolate(s, vars).unwrap().into()),
+        Var::Text(s) => Text(s.as_str().into()),
         Var::Record(r) => row(r),
         Var::Records(rows) => List(rows.iter().map(row).collect()),
         _ => panic!("unsupported input"),
     }
 }
 
-// Only the dollar before a group changes the byte offsets of later tokens.
-fn hxs_eval(source: &str, vars: &Vars) -> Result<Value, helixexpr::Error> {
-    helixlang::calc_syntax::parse(source).unwrap();
-    let mut mapped = String::new();
-    let mut offsets = vec![0];
-    let values: Vec<_> = vars.values().map(|v| input(v, vars)).collect();
+// Recreate the drawing-only functions used by the independent reference program.
+// Common functions, in particular the radian trigonometric functions, are untouched.
+fn standalone(source: &str, vars: &Vars) -> Result<Value, helixexpr::Error> {
+    let values: Vec<_> = vars.values().map(input).collect();
     let names: Vec<_> = vars.keys().map(String::as_str).collect();
-    for (start, ch) in source.char_indices() {
-        if ch == '$' && source[start..].starts_with("$(") {
-            *offsets.last_mut().unwrap() = start + 1;
-            continue;
+    let program =
+        parse_with_functions(source, &[("width", 2), ("cos_deg", 1), ("tan_deg", 1)])?
+            .bind(&names)?;
+    let mut host = |name: &str, args: &[Value]| match (name, args) {
+        ("width", [Text(label), Int(size)]) => {
+            Ok(Float(f64::from(Font::builtin().width(label, *size as f32))))
         }
-        mapped.push(if ch == '$' { '@' } else { ch });
-        offsets.extend(start + 1..=start + ch.len_utf8());
-    }
-    parse_with_functions(&mapped, &[("width", 2), ("sin", 1), ("cos", 1), ("tan", 1)])
-        .and_then(|tree| tree.bind(&names))
-        .and_then(|p| {
-            let mut host = |name: &str, args: &[Value]| match (name, args) {
-                ("width", [Text(s), Int(size)]) => {
-                    Ok(Float(f64::from(Font::builtin().width(s, *size as f32))))
-                }
-                ("sin", [x]) => {
-                    Ok(Float(x.as_f64().ok_or(Kind::Type)?.to_radians().sin()))
-                }
-                ("cos", [x]) => {
-                    Ok(Float(x.as_f64().ok_or(Kind::Type)?.to_radians().cos()))
-                }
-                ("tan", [x]) => {
-                    let (s, c) = x.as_f64().ok_or(Kind::Type)?.to_radians().sin_cos();
-                    if c.abs() < 1e-6 {
-                        Err(Kind::Domain)
-                    } else {
-                        Ok(Float(s / c))
-                    }
-                }
-                _ => Err(Kind::Type),
-            };
-            let result = p.eval_with(&values, &mut host);
-            assert_eq!(
-                result,
-                p.optimized().eval_with(&values, &mut host),
-                "{source}"
-            );
-            result.map(|v| v.expect("HXS requires a value"))
-        })
-        .map_err(|mut e| {
-            e.span = offsets[e.span.start]..offsets[e.span.end];
-            e
-        })
+        ("cos_deg", [x]) => Ok(Float(x.as_f64().ok_or(Kind::Type)?.to_radians().cos())),
+        ("tan_deg", [x]) => {
+            let a = x.as_f64().ok_or(Kind::Type)?.to_radians();
+            if a.cos().abs() < 1e-6 {
+                Err(Kind::Domain)
+            } else {
+                Ok(Float(a.tan()))
+            }
+        }
+        _ => Err(Kind::Type),
+    };
+    let result = program.eval_with(&values, &mut host);
+    assert_eq!(
+        result,
+        program.optimized().eval_with(&values, &mut host),
+        "{source}"
+    );
+    result.map(|v| v.expect("a value expression"))
 }
 
 #[test]
 fn each_interpolation_and_units() {
-    let local = "$( $x + 3 )";
-    let position = "$( $偏移 * 2 )";
+    let local = "@x + 3";
+    let position = "@偏移 * 2";
     let src = format!(
-        "point (0,0) name=a; point (100,0) name=b; point (a ! 1cm ! b) name=unit;\neach $x in (2), (5) {{ let 偏移={local}; circle ({position},60) r=1; }}"
+        "point (0,0) name=a; point (100,0) name=b; point (a ! 1cm ! b) name=unit;\neach [2,5] as @x {{ {local} as @偏移; circle ({position},60) r=1; }}"
     );
     let fig = compile_with(&src, &Vars::new()).unwrap();
     let helixlang::Place::Point(unit) = fig.names["unit"] else {
@@ -267,11 +246,11 @@ fn each_interpolation_and_units() {
     };
     for (i, x) in [2., 5.].into_iter().enumerate() {
         let mut vars: Vars = [("x".into(), Var::Num(x))].into_iter().collect();
-        let Float(offset) = hxs_eval(local, &vars).unwrap() else {
+        let Float(offset) = standalone(local, &vars).unwrap() else {
             panic!("expected a number")
         };
         vars.insert("偏移".into(), Var::Num(offset));
-        let Float(x) = hxs_eval(position, &vars).unwrap() else {
+        let Float(x) = standalone(position, &vars).unwrap() else {
             panic!("expected a coordinate")
         };
         let Item::Circle { center, .. } = fig.items[i] else {
@@ -289,27 +268,23 @@ fn unit_circle_bindings() {
     let fig = compile_with(source, &vars).unwrap();
     let mut resolved = String::new();
     for line in source.lines() {
-        let Some(binding) = line.strip_prefix("let ") else {
+        // This tutorial has one numeric binding per line before the drawing.
+        let statement = line.split("//").next().unwrap().trim_end();
+        let Some((expr, name)) = statement
+            .strip_suffix(';')
+            .and_then(|s| s.split_once(" as @"))
+        else {
             resolved.push_str(line);
             resolved.push('\n');
             continue;
         };
-        let (name, rhs) = binding.split_once(" = ").unwrap();
-        // This tutorial has one numeric binding per line, with optional comments.
-        let expr = rhs
-            .split("//")
-            .next()
-            .unwrap()
-            .trim_end()
-            .strip_suffix(';')
-            .unwrap();
-        let value = match hxs_eval(expr, &vars).unwrap() {
+        let value = match standalone(expr, &vars).unwrap() {
             Int(i) => i as f64,
             Float(x) => x,
             other => panic!("{name}: {other:?}"),
         };
         assert_eq!(fig.number(name), Some(value), "{line}");
-        resolved.push_str(&format!("let {name} = {value};\n"));
+        resolved.push_str(&format!("{value} as @{name};\n"));
         vars.insert(name.into(), Var::Num(value));
     }
     assert_eq!(vars.len(), 28);
@@ -321,46 +296,41 @@ fn unit_circle_bindings() {
 }
 
 #[test]
-fn numeric_truth_and_eager_operands_are_host_rules() {
+fn truth_values_and_laziness_are_shared() {
     let vars = Vars::new();
-    let fig = compile_with("let n=(2 < 3) * 4; let f=2 && -1; let cmp=1 != 2;", &vars)
-        .unwrap();
-    assert_eq!(fig.number("n"), Some(4.));
-    assert_eq!(fig.number("f"), Some(1.));
-    assert_eq!(fig.number("cmp"), Some(1.));
-    let eval = |expr: &str| helixexpr::parse(expr).unwrap().bind(&[]).unwrap().eval(&[]);
-    assert_eq!(eval("(2 < 3) * 4").unwrap_err().kind, Kind::Type);
-    assert_eq!(eval("2 and -1"), Ok(Some(Bool(true))));
-    assert_eq!(eval("1 != 2"), Ok(Some(Bool(true))));
-    let expr = "(1 > 2) && (1 / 0 > 0)";
-    assert!(
-        compile_with(&format!("let x={expr};"), &vars).unwrap_err()[0]
-            .msg
-            .contains("Division by zero")
-    );
-    assert_eq!(
-        helixexpr::parse(&expr.replace("&&", "and"))
-            .unwrap()
-            .bind(&[])
-            .unwrap()
-            .eval(&[]),
-        Ok(Some(Bool(false)))
-    );
+    for (expr, expected) in [
+        ("2 and -1", true),
+        ("1 != 2", true),
+        ("(1>2) and int('bad')", false),
+    ] {
+        assert_eq!(standalone(expr, &vars), Ok(Bool(expected)));
+        let fig = compile_with(&format!("{expr} as @v;"), &vars).unwrap();
+        assert_eq!(fig.bindings["v"], helixlang::expr::Value::Bool(expected));
+        assert_eq!(fig.number("v"), None);
+    }
+    for expr in ["(2<3)*4", "2 && -1", "false or @unbound"] {
+        let error = standalone(expr, &vars).unwrap_err();
+        let diagnostic = &compile_with(&format!("{expr} as @n;"), &vars).unwrap_err()[0];
+        assert_eq!(
+            diagnostic.col as usize,
+            expr[..error.span.start].chars().count() + 1,
+            "{expr}: {diagnostic:?}"
+        );
+    }
 }
 
 #[test]
-fn second_copy_reports_the_original_operator() {
-    let expr = "$宽 + 10 / $宽";
-    let prefix = "  circle ($( ";
-    let src = format!("each $宽 in (2), (0) {{\n{prefix}{expr} ),0) r=1;\n}}");
+fn second_copy_reports_the_original_call() {
+    let expr = "@宽 + item([10],@宽)";
+    let prefix = "  circle (";
+    let src = format!("each [0,2] as @宽 {{\n{prefix}{expr},0) r=1;\n}}");
     let diags = compile_with(&src, &Vars::new()).unwrap_err();
     assert_eq!(diags.len(), 1);
-    assert_eq!(diags[0].msg, "Division by zero");
-    let row = |n| [("宽".into(), Var::Num(n))].into_iter().collect();
-    assert_eq!(hxs_eval(expr, &row(2.)), Ok(Float(7.)));
-    assert_eq!(hxs_eval(expr, &row(0.)), Ok(Float(f64::INFINITY)));
-    let col =
-        prefix.chars().count() + expr[..expr.find('/').unwrap()].chars().count() + 1;
+    let row = |n| Vars::from([("宽".into(), Var::Num(n))]);
+    assert_eq!(standalone(expr, &row(0.)), Ok(Float(10.)));
+    let e = standalone(expr, &row(2.)).unwrap_err();
+    assert_eq!(e.kind, Kind::Bounds);
+    let col = prefix.chars().count() + expr[..e.span.start].chars().count() + 1;
     assert_eq!((diags[0].line, diags[0].col), (2, col as u32));
 }
 
@@ -374,20 +344,23 @@ fn genomic_offsets_before_coordinate_conversion() {
         ("start".into(), Var::Num(180000000.)),
     ]
     .into();
-    let fig =
-        compile_with("circle ($( $rows:position - $start ),0) r=1;", &vars).unwrap();
+    let fig = compile_with(
+        "each @rows as @r { circle (@r:position - @start,0) r=1; }",
+        &vars,
+    )
+    .unwrap();
     let positions = helixexpr::parse("map(@rows,r=>@r:position)")
         .unwrap()
         .bind(&["rows"])
         .unwrap()
-        .eval(&[input(&vars["rows"], &vars)])
+        .eval(&[input(&vars["rows"])])
         .unwrap()
         .expect("positions");
     let p = helixexpr::parse("@positions | map(p => @p - @start)")
         .unwrap()
         .bind(&["positions", "start"])
         .unwrap();
-    let xs = p.eval(&[positions, input(&vars["start"], &vars)]).unwrap();
+    let xs = p.eval(&[positions, input(&vars["start"])]).unwrap();
     assert_eq!(xs, Some(List([Float(0.), Float(3.), Float(10.)].into())));
     assert_eq!(fig.items.len(), 3);
     for (item, x) in fig.items.iter().zip([0., 3., 10.]) {
@@ -402,7 +375,7 @@ fn table_inference_precedes_expression_binding() {
         .unwrap()
         .rows;
     shared::check(
-        input(&rows, &Vars::new()),
+        input(&rows),
         [Float(1.), Text("".into()), Float(9007199254740992.)],
         Float(2.),
     );
@@ -413,22 +386,23 @@ mod shared;
 #[test]
 fn expression_boundary_preserves_opacity_and_math() {
     let vars: Vars = [("x".into(), Var::Num(3.))].into();
-    let source = r#"line (0,0) ($( $x * 2 ),0) stroke=gap@0.55;
-math ($x,10) "y=2x" size=12;"#;
+    let source = r#"line (0,0) (@x * 2,0) stroke=gap@0.55;
+math (@x,10) "y=2x" size=12;"#;
     let old = compile_with(source, &vars).unwrap();
     let p = helixexpr::parse("@x * 2").unwrap().bind(&["x"]).unwrap();
-    let Some(Float(end)) = p.eval(&[input(&vars["x"], &vars)]).unwrap() else {
+    let Some(Float(end)) = p.eval(&[input(&vars["x"])]).unwrap() else {
         panic!("expected a coordinate")
     };
-    let resolved = source.replace("$( $x * 2 )", &end.to_string());
+    let resolved = source.replace("@x * 2", &end.to_string());
     let new = compile_with(&resolved, &vars).unwrap();
     assert_eq!(helixlang::svg::to_svg(&old), helixlang::svg::to_svg(&new));
 }
 
 #[test]
-fn drawing_host_can_combine_standard_and_geometry_functions() {
+fn standalone_host_can_opt_into_io_but_drawing_cannot() {
     use helixexpr::{parse_with_registry, standard};
     let source = "print(version(),width('abc',10))";
+    assert!(helixlang::compile(&format!("{source} as @x;")).is_err());
     let p = parse_with_registry(source, |name| match name {
         "width" => Some(2..=2),
         _ => standard::arity(name),
@@ -469,20 +443,20 @@ fn adjacent_signs_in_arithmetic_and_paths() {
         ("1 - -2", 3),
     ] {
         let vars = Vars::new();
-        // HXS still reads adjacent unary signs. The shared grammar reserves
-        // both pairs and points at the pair, even in a longer run.
+        let drawing =
+            format!("{src} as @x; circle (@x,0) r=1; line (0,0) ++(@x,0) ++(0,1);");
         if let Some(at) = src.find("++").or_else(|| src.find("--")) {
-            let error = hxs_eval(src, &vars).unwrap_err();
+            let error = standalone(src, &vars).unwrap_err();
             assert_eq!(
                 (error.kind, error.span),
                 (Kind::Syntax, at..at + 2),
                 "{src}"
             );
-        } else {
-            assert_eq!(hxs_eval(src, &vars), Ok(Int(want)), "{src}");
+            let d = &compile_with(&drawing, &vars).unwrap_err()[0];
+            assert_eq!(d.col as usize, at + 1, "{src}: {d:?}");
+            continue;
         }
-        let drawing =
-            format!("let x = {src}; circle ($x,0) r=1; line (0,0) ++($x,0) ++(0,1);");
+        assert_eq!(standalone(src, &vars), Ok(Int(want)), "{src}");
         let fig = compile_with(&drawing, &vars).unwrap();
         let Item::Circle { center, .. } = fig.items[0] else {
             panic!("expected circle")
@@ -492,13 +466,13 @@ fn adjacent_signs_in_arithmetic_and_paths() {
 }
 
 #[test]
-fn let_terminator_is_outside_the_value_expression() {
+fn binding_terminator_is_outside_the_value_expression() {
     let rhs = "max(2,3)";
-    let src = format!("let x = {rhs}; circle ($x,0) r=1;");
+    let src = format!("{rhs} as @x; circle (@x,0) r=1;");
     let fig = compile_with(&src, &Vars::new()).unwrap();
     assert_eq!(fig.number("x"), Some(3.));
-    assert_eq!(hxs_eval(rhs, &Vars::new()), Ok(Int(3)));
-    assert!(helixlang::calc_syntax::parse("max(2,3);").is_err());
+    assert_eq!(standalone(rhs, &Vars::new()), Ok(Int(3)));
+    assert!(helixlang::compile("circle (max(2,3);,0) r=1;").is_err());
     for (source, expected) in [
         ("max(2,3)", Some(Int(3))),
         ("max(2,3);", None),
@@ -515,17 +489,19 @@ fn let_terminator_is_outside_the_value_expression() {
 #[test]
 fn nested_arguments_stay_inside_their_coordinate() {
     let vars: Vars = [("宽".into(), Var::Num(5.))].into();
-    let x = "$( max($宽, min(8, 10)) )";
-    let y = "$( min(6, max(2, $宽)) )";
+    let x = "max(@宽, min(8, 10))";
+    let y = "min(6, max(2, @宽))";
     let src = format!("circle ({x},{y}) r=1;");
     let fig = compile_with(&src, &vars).unwrap();
     let Item::Circle { center, .. } = fig.items[0] else {
         panic!("expected circle")
     };
     assert_eq!((center.x, center.y), (8., 5.));
-    assert_eq!(hxs_eval(x, &vars), Ok(Int(8)));
-    assert_eq!(hxs_eval(y, &vars), Ok(Float(5.)));
-    // Text literals belong to HelixExpr. HXS only sees the resolved coordinates.
+    assert_eq!(standalone(x, &vars), Ok(Int(8)));
+    assert_eq!(standalone(y, &vars), Ok(Float(5.)));
+    let raw = compile_with("circle (len(q(abc,defg)), min(6,max(2,@宽))) r=1;", &vars)
+        .unwrap();
+    assert_eq!(helixlang::svg::to_svg(&raw), helixlang::svg::to_svg(&fig));
     let p =
         helixexpr::parse("[['宽',@宽]] as @r; [len(q(abc,defg)), min(6,max(2,@r:宽))]")
             .unwrap()
@@ -548,14 +524,21 @@ fn nested_arguments_stay_inside_their_coordinate() {
 }
 
 #[test]
-fn degree_overrides_apply_to_literals_and_variables() {
+fn radians_and_explicit_degrees_agree_with_the_reference() {
     let vars: Vars = [("角".into(), Var::Num(90.))].into();
-    for expr in ["sin(90)", "sin($角)", "cos(0)", "tan(45)"] {
-        let fig = compile_with(&format!("let n = {expr};"), &vars).unwrap();
-        let Float(n) = hxs_eval(expr, &vars).unwrap() else {
+    for expr in [
+        "sin(90)",
+        "sin(@角)",
+        "cos(0)",
+        "tan(45)",
+        "tan_deg(45)",
+        "cos_deg(@角)",
+        "sin_deg(@角)",
+    ] {
+        let fig = compile_with(&format!("{expr} as @n;"), &vars).unwrap();
+        let Float(n) = standalone(expr, &vars).unwrap() else {
             panic!("expected angle result")
         };
-        assert!((n - 1.).abs() < 1e-12, "{expr}");
         assert_eq!(fig.number("n"), Some(n), "{expr}");
     }
     let p = helixexpr::parse("sin(90)").unwrap().bind(&[]).unwrap();
@@ -565,18 +548,18 @@ fn degree_overrides_apply_to_literals_and_variables() {
 #[test]
 fn grouped_chinese_coordinate_reports_the_original_call() {
     let mut vars: Vars = [("宽".into(), Var::Num(2.))].into();
-    let expr = "$( $宽 + tan($角) )";
+    let expr = "(@宽 + tan_deg(@角))";
     let prefix = "  circle (";
-    let src = format!("each $角 in (0), (90) {{\n{prefix}{expr},0) r=1;\n}}");
+    let src = format!("each [0,90] as @角 {{\n{prefix}{expr},0) r=1;\n}}");
     let diagnostics = compile_with(&src, &vars).unwrap_err();
     assert_eq!(diagnostics.len(), 1);
-    assert!(diagnostics[0].msg.contains("`tan` is undefined"));
+    assert!(diagnostics[0].msg.contains("`tan_deg` is undefined"));
     vars.insert("角".into(), Var::Num(0.));
-    assert_eq!(hxs_eval(expr, &vars), Ok(Float(2.)));
+    assert_eq!(standalone(expr, &vars), Ok(Float(2.)));
     vars.insert("角".into(), Var::Num(90.));
-    let error = hxs_eval(expr, &vars).unwrap_err();
+    let error = standalone(expr, &vars).unwrap_err();
     let at = expr.find("tan").unwrap();
-    assert_eq!((error.kind, error.span), (Kind::Domain, at..at + 3));
+    assert_eq!((error.kind, error.span), (Kind::Domain, at..at + 7));
     let col = prefix.chars().count() + expr[..at].chars().count() + 1;
     assert_eq!((diagnostics[0].line, diagnostics[0].col), (2, col as u32));
 }

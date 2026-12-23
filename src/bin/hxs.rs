@@ -119,10 +119,10 @@ struct Cli {
     #[arg(long, value_name = "PATH")]
     italic_font: Option<PathBuf>,
 
-    /// Read a tab-separated table into `$name`, where `name` is the file's stem.
+    /// Read a tab-separated table into `@name`, where `name` is the file's stem.
     ///
-    /// The header gives the fields (`pos` is read as `$t:pos`), one row is one
-    /// record, and a column is numbers when every cell of it is a number.
+    /// Each row is a record. Read `@row:pos` inside `each @name as @row { ... }`.
+    /// A column is numeric when every cell is a finite number.
     /// Repeat the flag for more than one table; two tables with one name is an
     /// error.
     #[arg(long, value_name = "PATH")]
@@ -440,7 +440,7 @@ fn tables(cli: &Cli) -> Result<Vars, String> {
 /// identifier.
 ///
 /// A file named `2x.tsv` or `coverage-2024.tsv` has no name the language can
-/// spell (`$2x` is not a reference, `$coverage-2024` reads as a subtraction), so
+/// spell (`@2x` is not a reference, `@coverage-2024` reads as a subtraction), so
 /// the file is refused rather than renamed: the figure and the file should be
 /// able to say the same word.
 fn table_name(path: &Path) -> Result<String, String> {
@@ -454,7 +454,7 @@ fn table_name(path: &Path) -> Result<String, String> {
         Ok(stem.to_string())
     } else {
         Err(format!(
-            "{}: file name `{stem}` is not an identifier (a table name must start with an ASCII letter or `_`); refer to it as `$table:field` in the figure",
+            "{}: file name `{stem}` is not an identifier (a table name must start with an ASCII letter or `_`); use `each @table as @row` in the figure",
             path.display()
         ))
     }

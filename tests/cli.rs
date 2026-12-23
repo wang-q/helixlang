@@ -315,7 +315,11 @@ fn html_extension_selects_a_page() {
 fn a_data_file_becomes_a_table_the_figure_can_read() {
     let dir = scratch("data");
     fs::write(dir.join("t.tsv"), "pos\tdepth\n0\t12.5\n").unwrap();
-    fs::write(dir.join("fig.hxs"), "text (0, 0) $t:depth;\n").unwrap();
+    fs::write(
+        dir.join("fig.hxs"),
+        "each @t as @r { text (0, 0) @r:depth; }\n",
+    )
+    .unwrap();
 
     let out = run(&dir, &["fig.hxs", "--data", "t.tsv", "-o", "fig.svg"]);
     assert!(out.status.success(), "{out:?}");
@@ -329,7 +333,11 @@ fn a_data_file_becomes_a_table_the_figure_can_read() {
 fn a_broken_table_stops_before_the_figure() {
     let dir = scratch("bad-table");
     fs::write(dir.join("t.tsv"), "pos\tdepth\n0\t12\n1\n").unwrap();
-    fs::write(dir.join("fig.hxs"), "text (0, 0) $t:depth;\n").unwrap();
+    fs::write(
+        dir.join("fig.hxs"),
+        "each @t as @r { text (0, 0) @r:depth; }\n",
+    )
+    .unwrap();
 
     let out = run(&dir, &["fig.hxs", "--data", "t.tsv"]);
     assert!(!out.status.success(), "表坏了就不该出图");

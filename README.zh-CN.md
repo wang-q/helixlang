@@ -27,7 +27,7 @@
 
 HelixLang 是一门小的声明式作图语言。一份 `.hxs` 文件列出坐标、形状、文字和公式，`hxs` 把它编译成 SVG、HTML、PDF 或 PNG。公式经 [ratex](https://crates.io/crates/ratex-layout) 排版后写成路径，所以输出不依赖 TeX、KaTeX 或网页字体。
 
-这个 crate 不认识任何应用。它没有窗口、没有 GPU，也没有应用层：几何、字宽和行的摆放都来自文件自己的 `let`，以及调用方传入的数据。
+这个 crate 不认识任何应用。它没有窗口、没有 GPU，也没有应用层：几何、字宽和行的摆放都来自文件自己的 `as` 绑定，以及调用方传入的数据。
 
 ## 图例
 
@@ -39,7 +39,7 @@ HelixLang 是一门小的声明式作图语言。一份 `.hxs` 文件列出坐�
     <td width="50%"><a href="docs/tutorials/02-a-petri-net.md"><img src="docs/tutorials/02-a-petri-net.png" alt="两张圆角底板上的 Petri 网，中间一条蛇形箭头，说明文字是 replacement of the capacity by two places"></a></td>
   </tr>
   <tr>
-    <td><b>单位圆</b> · <code>let</code>、网格、扇形、公式</td>
+    <td><b>单位圆</b> · <code>as</code>、网格、扇形、公式</td>
     <td><b>Petri 网</b> · 节点、弯边、令牌、<code>wave=</code></td>
   </tr>
   <tr>
@@ -63,19 +63,19 @@ HelixLang 是一门小的声明式作图语言。一份 `.hxs` 文件列出坐�
 下例用圆心、半径和角度算出圆周上的点，改写自[`01-a-unit-circle.hxs`](docs/tutorials/01-a-unit-circle.hxs)：
 
 ```text
-let cx = 250;
-let cy = 270;
-let r = 130;
-let deg = 30;
-let c = $( cos($deg) );
-let s = $( sin($deg) );
-let px = $( $cx + $r * $c );            // 圆上 30° 那一点的横坐标
-let py = $( $cy + $r * $s );
+250 as @cx;
+270 as @cy;
+130 as @r;
+30 as @deg;
+cos_deg(@deg) as @c;
+sin_deg(@deg) as @s;
+@cx + @r * @c as @px;            // 圆上 30° 那一点的横坐标
+@cy + @r * @s as @py;
 
-point ($cx, $cy) name=o;
-point ($px, $py) name=p;
-point ($px, $cy) name=f;
-circle (o) r=$r stroke=text_secondary width=1.2;
+point (@cx, @cy) name=o;
+point (@px, @py) name=p;
+point (@px, @cy) name=f;
+circle (o) r=@r stroke=text_secondary width=1.2;
 line (o) (f) stroke=accent width=3 cap=round;      // 余弦
 line (f) (p) stroke=miss width=3 cap=round;        // 正弦
 math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
@@ -85,17 +85,30 @@ math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_wes
 
 ## 工作方式
 
-| 输入 | 展开与求值 | 解析 | 编译 | 写出 |
-| --- | --- | --- | --- | --- |
-| `.hxs` 与可选数据 | `vars` 与 `calc` | `parse` → 语句 | `compile` → 扁平 IR | SVG、HTML、PDF、PNG 或终端字符 |
+| 输入 | 解析与求值 | 编译 | 写出 |
+| --- | --- | --- | --- |
+| `.hxs` 与可选数据 | `parse` 与 HelixExpr → 语句 | `compile` → 扁平 IR | SVG、HTML、PDF、PNG 或终端字符 |
 
-`vars` 展开变量和 `each` 块，调用 `calc` 对 `let` 右侧的算式和 `$( … )` 求值。
-`parse` 读取展开后的语句，`compile` 解析样式、名字和锚点。三个输出格式共用同一份 IR。
+HXS 嵌入 [HelixExpr v0.1.1](https://github.com/wang-q/helixexpr/tree/v0.1.1)。
+`30 as @angle;` 绑定角度，后面的表达式用 `@angle` 读这个数。
+`sin`、`cos` 和 `tan` 按弧度计算，`sin_deg`、`cos_deg` 和 `tan_deg` 按度数计算。
+数组可以一次传给 `line` 画出一条路径，也可以用 `each` 逐项绘图。
+
+```text
+[[10,10],[40,30],[70,20]] as @curve;
+line @curve stroke=accent;
+each @curve as @p {
+    circle @p r=3 fill=warm;
+}
+```
+
+原来用 `let`、美元符号引用和隐式重复的图稿见[迁移指南](docs/design/24-hxs-migration.md)。
+`compile` 解析样式、名字和锚点，写出端共用同一份 IR。
 编译器从字体文件量取字宽，调用 ratex 排版公式。放置公式时，宽度、上高与下深已经确定。
 
 ## 安装
 
-当前版本：0.3.2。需要 Rust 1.97.1 或更新。
+当前版本：0.3.2。本文示例使用开发中的 0.4 语法，发布前请从本地源码安装。需要 Rust 1.97.1 或更新。
 
 ```console
 $ cargo install helixlang     # `hxs` 命令
@@ -158,7 +171,7 @@ $ node ~/.claude/skills/helixlang/tools/shot.mjs fig.hxs     # → fig.svg 与 2
 $ node ~/.claude/skills/helixlang/tools/lint.mjs fig.hxs     # 编译前的快速检查
 ```
 
-skill 与 `hxs` 共用 SVG 写出端。运行 `node ~/.claude/skills/helixlang/tools/render.mjs fig.hxs --data samples.tsv` 时，图稿用 `$samples` 引用表。见[覆盖度图](docs/topics/data.md)和[分类树教程](docs/tutorials/nwr-common.md)。
+skill 与 `hxs` 共用 SVG 写出端。运行 `node ~/.claude/skills/helixlang/tools/render.mjs fig.hxs --data samples.tsv` 时，图稿用 `@samples` 引用表。见[覆盖度图](docs/topics/data.md)和[分类树教程](docs/tutorials/nwr-common.md)。
 
 <details>
 <summary>skill 里有什么，以及怎样与 crate 保持同步</summary>
@@ -302,7 +315,9 @@ let svg = to_svg(&figure);
 let page = to_pdf(&figure).expect("the figure has a PDF");
 ```
 
-有 `$变量` 要填，调 `compile_with(source, &vars)`；还要用自己的字体量字宽，调 `compile_with_font(source, &vars, &font)`。三个函数是一级套一级的：`compile` 就是 `compile_with(source, &Vars::new())`，`compile_with` 就是 `compile_with_font(…, Font::builtin())`，不用变量也不换字体的调用方不必提到它们。`compile` 返回 `Result<Figure, Vec<Diag>>`：要么是图，要么是编译停止前收集到的诊断。解析恢复不保证列出所有错误。
+`compile_with(source, &vars)` 读取调用方传入的变量。要指定字体，调用 `compile_with_font(source, &vars, &font)`。
+`Var::Value` 可直接传入 `helixlang::expr::Value`。编译结果的 `bindings` 字段保存图稿的顶层绑定，
+`figure.number("angle")` 读取其中的数值。编译失败时返回带行列号的诊断列表。
 
 ## 字体
 
@@ -330,7 +345,7 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 <details>
 <summary>源码、例子、测试与工具</summary>
 
-- `src/syntax/parse/mod.rs`：DSL 解析器；`src/syntax/ast.rs`：语句 AST 与共用小工具；`src/syntax/calc_syntax.rs`：`$( … )` 语法检查；`src/syntax/calc.rs`：算式求值；`src/syntax/vars/mod.rs`：`$name` 变量与句中替换；`src/compile/`：生成 IR；`src/render/svg/mod.rs`：SVG 与 HTML 写出端；`src/render/pdf/mod.rs`：直接从 IR 写 PDF；`src/render/png.rs` 与 `src/render/terminal.rs` 分别负责 PNG 和终端字符输出。
+- `src/syntax/parse/mod.rs`：DSL 解析器；`src/syntax/ast.rs`：语句 AST 与共用小工具；`vendor/helixexpr/src/` 提供公共表达式，`src/syntax/vars/` 转换调用方输入。`src/compile/`：生成 IR；`src/render/svg/mod.rs`：SVG 与 HTML 写出端；`src/render/pdf/mod.rs`：直接从 IR 写 PDF；`src/render/png.rs` 与 `src/render/terminal.rs` 分别负责 PNG 和终端字符输出。
 - `src/text/math.rs`：经 ratex 排公式；`src/data/newick.rs` / `src/tree/mod.rs`：树与树的布局；`src/geometry/geom/mod.rs`：路径与箭头；`src/data/table.rs`：`--data` 背后的 TSV 读取。
 - `figures/*.hxs`：示例（`coverage.hxs` 读 `coverage.tsv`）；`tests/golden/*.svg` 与 `tests/golden/pdf/*.pdf`：SVG 与 PDF 的逐字节基线，PDF 场景在 `tests/pdf.rs`。
 - `tools/svg2png.py`：经无头浏览器把图出成 PNG；`tools/svg2pdf.py`：同一张图出成 PDF；`tools/preview.py`：把一页专题的图摆在一张纸上；`tools/manual.py`：渲染 TikZ 手册的一页作对照（它读 `ref/` 下的手册，本仓库不带）；`tools/figures.py`、`tools/shot.py`、`tools/resvg.py`、`tools/svgpdf.py` 与 `tools/paper.py` 是它们共用的模块；`tools/make_font_subset.py`：重切内置字体；`tools/svg-pdf/`：krilla 写出端，一个单独的 crate。

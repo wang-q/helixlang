@@ -71,8 +71,8 @@ fn repeated_marks_turn_on_a_curve() {
     let f = compile(
         "pic tip { circle (4,0) r=1; }
 curve (0,0) (0,80) (80,80) (80,0) name=track;
-each $t in (0,0.5,1) {
-  usepic tip at=(track,$t) sloped upsidedown;
+each [0,0.5,1] as @t {
+  usepic tip at=(track,@t) sloped upsidedown;
 }",
     )
     .unwrap();

@@ -19,14 +19,10 @@ fn parses_every_skill_template() {
     for path in paths {
         let source = std::fs::read_to_string(&path)
             .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-        let (expanded, _) = helixlang::vars::substitute_lets(&source, &Vars::new())
+        helixlang::parse::parse_with(&source, &Vars::new(), helixlang::Font::builtin())
             .unwrap_or_else(|errors| {
-                panic!("{} failed during expansion: {errors:?}", path.display())
+                panic!("{} failed to parse: {errors:?}", path.display())
             });
-
-        helixlang::parse::parse_subset(&expanded).unwrap_or_else(|errors| {
-            panic!("{} failed to parse: {errors:?}", path.display())
-        });
         compile(&source).unwrap_or_else(|errors| {
             panic!("{} failed to compile: {errors:?}", path.display())
         });
@@ -49,14 +45,10 @@ fn parses_every_figure_and_tutorial_source() {
     for path in paths {
         let source = std::fs::read_to_string(&path)
             .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-        let (expanded, _) = helixlang::vars::substitute_lets(&source, &vars)
+        helixlang::parse::parse_with(&source, &vars, helixlang::Font::builtin())
             .unwrap_or_else(|errors| {
-                panic!("{} failed during expansion: {errors:?}", path.display())
+                panic!("{} failed to parse: {errors:?}", path.display())
             });
-
-        helixlang::parse::parse_subset(&expanded).unwrap_or_else(|errors| {
-            panic!("{} failed to parse: {errors:?}", path.display())
-        });
         compile_with(&source, &vars).unwrap_or_else(|errors| {
             panic!("{} failed to compile: {errors:?}", path.display())
         });
@@ -64,7 +56,7 @@ fn parses_every_figure_and_tutorial_source() {
 }
 
 #[test]
-fn parses_public_variable_expansion_shapes() {
+fn parses_typed_host_inputs() {
     let mut point_runs = Vars::new();
     point_runs.insert(
         "at".to_owned(),
@@ -74,7 +66,10 @@ fn parses_public_variable_expansion_shapes() {
         "name".to_owned(),
         helixlang::Var::Words(vec!["first".to_owned(), "second".to_owned()]),
     );
-    assert_parses_and_compiles("point $at name=$name dot;", &point_runs);
+    assert_parses_and_compiles(
+        "each zip_strict(@at,@name) as [@p,@n] { point @p name=@n dot; }",
+        &point_runs,
+    );
 
     let mut rows = Vars::new();
     rows.insert(
@@ -93,12 +88,12 @@ fn parses_public_variable_expansion_shapes() {
         ]),
     );
     assert_parses_and_compiles(
-        "let ordered = sort($rows, x);\n\
-         let curve = points($ordered, x, y);\n\
-         let count = count($ordered);\n\
-         let first = item($ordered, 0);\n\
-         line $curve stroke=accent;\n\
-         text (0, $count) $first:label size=12;",
+        "sort_by(@rows, r => @r:x) as @ordered;\n\
+         map(@ordered, r => [@r:x,@r:y]) as @curve;\n\
+         len(@ordered) as @count;\n\
+         item(@ordered, 0) as @first;\n\
+         line @curve stroke=accent;\n\
+         text (0, @count) @first:label size=12;",
         &rows,
     );
 
@@ -107,14 +102,14 @@ fn parses_public_variable_expansion_shapes() {
         "curve".to_owned(),
         helixlang::Var::Polyline(vec![(0.0, 0.0), (20.0, 30.0), (40.0, 0.0)]),
     );
-    assert_parses_and_compiles("line $curve stroke=accent;", &polyline);
+    assert_parses_and_compiles("line @curve stroke=accent;", &polyline);
 
     let mut labels = Vars::new();
     labels.insert(
         "caption".to_owned(),
         helixlang::Var::Text("数据标签".to_owned()),
     );
-    assert_parses_and_compiles("text (0, 0) $caption size=12;", &labels);
+    assert_parses_and_compiles("text (0, 0) @caption size=12;", &labels);
 }
 
 #[test]
@@ -123,7 +118,7 @@ fn parses_grammar_manual_examples() {
     let examples = fenced_examples(manual, "hxs");
     assert_eq!(
         examples.len(),
-        28,
+        37,
         "the grammar manual's hxs block count changed"
     );
     let table =
@@ -370,7 +365,7 @@ fn diagnostics_map_back_through_caller_variables() {
         helixlang::Var::Text("a much longer caption".to_owned()),
     );
 
-    let source = "point $at name=;";
+    let source = "each @at as @p { point @p name=; }";
     let expected_col = source.find(';').unwrap() as u32 + 1;
     let errors = compile_with(source, &vars).unwrap_err();
     assert_eq!(errors.len(), 2, "{errors:?}");
@@ -381,7 +376,7 @@ fn diagnostics_map_back_through_caller_variables() {
         "{errors:?}"
     );
 
-    let source = "text (0,0) \"中文\";\npoint $at name=;";
+    let source = "text (0,0) \"中文\";\neach @at as @p { point @p name=; }";
     let expected_col = source.lines().nth(1).unwrap().find(';').unwrap() as u32 + 1;
     let errors = compile_with(source, &vars).unwrap_err();
     assert!(
@@ -391,7 +386,7 @@ fn diagnostics_map_back_through_caller_variables() {
         "{errors:?}"
     );
 
-    let source = "text (0,0) $caption size=;";
+    let source = "text (0,0) @caption size=;";
     let expected_col = source.find(';').unwrap() as u32 + 1;
     let errors = compile_with(source, &vars).unwrap_err();
     assert_eq!(
@@ -400,10 +395,7 @@ fn diagnostics_map_back_through_caller_variables() {
         "{errors:?}"
     );
 
-    for source in [
-        "point ($(1 + 2), 0) name=;",
-        "point ($(123456 + 2), 0) name=;",
-    ] {
+    for source in ["point (1 + 2, 0) name=;", "point (123456 + 2, 0) name=;"] {
         let expected_col = source.find(';').unwrap() as u32 + 1;
         let errors = compile(source).unwrap_err();
         assert_eq!(
@@ -414,8 +406,8 @@ fn diagnostics_map_back_through_caller_variables() {
     }
 
     for source in [
-        "rect (0,0) (10,10) fill=pick(1, accent, gap) opacity=;",
-        "rect (0,0) (10,10) fill=mix(bg, accent, 0.5) opacity=;",
+        "rect (0,0) (10,10) fill=if(1, 'accent', 'gap') opacity=;",
+        "rect (0,0) (10,10) fill=mix('bg', 'accent', 0.5) opacity=;",
     ] {
         let expected_col = source.find(';').unwrap() as u32 + 1;
         let errors = compile(source).unwrap_err();
@@ -436,7 +428,7 @@ fn diagnostics_map_back_through_caller_variables() {
             )]),
         ]),
     )]);
-    let source = "text (0,0) $rows:label size=;";
+    let source = "each @rows as @row { text (0,0) @row:label size=; }";
     let expected_col = source.find(';').unwrap() as u32 + 1;
     let errors = compile_with(source, &rows).unwrap_err();
     assert_eq!(errors.len(), 2, "{errors:?}");
@@ -457,7 +449,7 @@ fn diagnostics_map_back_through_caller_variables() {
             ),
         ])]),
     )]);
-    let source = "text (0,0) $captions[target]:label size=;";
+    let source = "text (0,0) row_by_key(@captions,'target'):label size=;";
     let expected_col = source.find(';').unwrap() as u32 + 1;
     let errors = compile_with(source, &indexed_rows).unwrap_err();
     assert_eq!(
@@ -475,8 +467,8 @@ fn column_mapping_survives_neighboring_statements() {
     )]);
 
     for source in [
-        "point $at name=p$i; point (0,0) name=;",
-        "point (0,0) name=; point $at name=p$i;",
+        "each zip_strict(@at,['a','b']) as [@p,@n] { point @p name=@n; } point (0,0) name=;",
+        "point (0,0) name=; each zip_strict(@at,['a','b']) as [@p,@n] { point @p name=@n; }",
     ] {
         let expected_col = source.find("name=;").unwrap() as u32 + 6;
         let errors = compile_with(source, &vars).unwrap_err();
@@ -561,13 +553,10 @@ fn empty_statements_are_ignored() {
 }
 
 fn assert_parses_and_compiles(source: &str, vars: &Vars) {
-    let (expanded, _) =
-        helixlang::vars::substitute_lets(source, vars).unwrap_or_else(|errors| {
-            panic!("source expansion failed:\n{source}\n{errors:?}")
+    helixlang::parse::parse_with(source, vars, helixlang::Font::builtin())
+        .unwrap_or_else(|errors| {
+            panic!("source failed to parse:\n{source}\n{errors:?}")
         });
-    helixlang::parse::parse_subset(&expanded).unwrap_or_else(|errors| {
-        panic!("expanded AST failed to parse:\n{expanded}\n{errors:?}")
-    });
     compile_with(source, vars).unwrap_or_else(|errors| {
         panic!("source failed to compile:\n{source}\n{errors:?}")
     });

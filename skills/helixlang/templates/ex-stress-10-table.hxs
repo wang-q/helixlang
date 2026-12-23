@@ -1,30 +1,30 @@
 // 出处：examples/stress/10-table.hxs（本地示例：编译通过，没有金样锁定；结构可抄，数值与版面要自己核）
 // 压力测试 10 / 表格：表头底、斑马行、三种对齐、一列数字右对齐、合计行
-let W = 560;
-let H = 340;
-let x0 = 40;
-let x1 = 520;
-let yh = 268;
+560 as @W;
+340 as @H;
+40 as @x0;
+520 as @x1;
+268 as @yh;
 
 layer 0;
-rect (0, 0) ($W, $H) fill=bg;
+rect (0, 0) (@W, @H) fill=bg;
 
 // 表头与斑马行：行高 34
-rect ($x0, $yh) ($x1, $( $yh + 26 )) fill=neutral stroke=border width=1;
-each $y in 226, 158, 90 {
-	rect ($x0, $y) ($x1, $( $y + 34 )) fill=text@0.03 stroke=none;
+rect (@x0, @yh) (@x1, @yh + 26) fill=neutral stroke=border width=1;
+each [226, 158, 90] as @y {
+	rect (@x0, @y) (@x1, @y + 34) fill=text@0.03 stroke=none;
 }
 
 // 横线与竖线
-each $y in 268, 234, 200, 166, 132, 98, 64 {
-	line ($x0, $y) ($x1, $y) stroke=border width=1;
+each [268, 234, 200, 166, 132, 98, 64] as @y {
+	line (@x0, @y) (@x1, @y) stroke=border width=1;
 }
-each $x in 40, 236, 380, 452, 520 {
-	line ($x, 64) ($x, 294) stroke=border width=1;
+each [40, 236, 380, 452, 520] as @x {
+	line (@x, 64) (@x, 294) stroke=border width=1;
 }
 
 // 合计行底
-rect ($x0, 64) ($x1, 98) fill=accent@0.10 stroke=border width=1;
+rect (@x0, 64) (@x1, 98) fill=accent@0.10 stroke=border width=1;
 
 layer 1;
 text (24, 314) "一张表：三种对齐与一列右对齐的数" size=18 color=text;
@@ -37,11 +37,11 @@ text (392, 276) "深度" size=10 color=text_secondary;
 text (508, 276) "读数" size=10 color=text_secondary anchor=base_east;
 
 // 四行数据：文本左对齐，数字右对齐
-each $y, $site, $kind, $depth, $val in (246, "S-0142", "外显子", "38", "0.94"), (212, "S-0217", "内含子", "24", "0.71"), (178, "S-0331", "UTR", "61", "0.58"), (144, "S-0402", "外显子", "12", "0.88") {
-	text (52, $y) "$site" size=10 color=text;
-	text (248, $y) "$kind" size=10 color=text_secondary;
-	text (392, $y) "$depth" size=10 color=text_secondary;
-	text (508, $y) "$val" size=10 color=text anchor=base_east;
+each [[246, "S-0142", "外显子", "38", "0.94"], [212, "S-0217", "内含子", "24", "0.71"], [178, "S-0331", "UTR", "61", "0.58"], [144, "S-0402", "外显子", "12", "0.88"]] as [@y, @site, @kind, @depth, @val] {
+	text (52, @y) @site size=10 color=text;
+	text (248, @y) @kind size=10 color=text_secondary;
+	text (392, @y) @depth size=10 color=text_secondary;
+	text (508, @y) @val size=10 color=text anchor=base_east;
 }
 
 // 合计行

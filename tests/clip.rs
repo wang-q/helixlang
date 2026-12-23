@@ -255,7 +255,7 @@ fn the_region_is_a_mask_and_the_group_is_wrapped() {
 #[test]
 fn a_shape_is_a_window_for_a_picture() {
     let fig = ok(
-        "circle (60, 60) r=60 fill=mix(#ffffff, #0000ff, 0.1) stroke=#0000ff
+        "circle (60, 60) r=60 fill=mix('#ffffff', '#0000ff', 0.1) stroke=#0000ff
              width=thick name=c;
          group clip=c {
              line (0, 0) (120, 120) width=1.7;

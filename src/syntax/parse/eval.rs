@@ -39,10 +39,17 @@ impl Fault {
         } else {
             format!(" at `{at}`")
         };
-        Self::new(
-            offset + e.span.start.min(source.len()),
-            format!("{hint}{token} ({:?})", e.kind),
-        )
+        let mut message = format!("{hint}{token} ({:?})", e.kind);
+        if e.kind == Kind::Type && !at.is_empty() && source != at {
+            let start = source[..e.span.start]
+                .char_indices()
+                .rev()
+                .nth(31)
+                .map_or(0, |(i, _)| i);
+            let excerpt: String = source[start..].chars().take(64).collect();
+            message.push_str(&format!(" in `{}`", excerpt.trim()));
+        }
+        Self::new(offset + e.span.start.min(source.len()), message)
     }
 }
 
@@ -173,7 +180,8 @@ fn call(font: &Font, name: &str, args: &[Value]) -> Result<Value, String> {
             f64::from(Face::Ui.width(font, Cut::Plain, text, size as f32))
         }
         ("mix", [Text(a), Text(b), amount]) => {
-            let (a, b) = (ink(a)?, ink(b)?);
+            let a = ink(a).map_err(|e| format!("Invalid first color in `mix`. {e}"))?;
+            let b = ink(b).map_err(|e| format!("Invalid second color in `mix`. {e}"))?;
             let t = numeric(amount)?.clamp(0., 1.) as f32;
             let at = |a: f32, b: f32| a + (b - a) * t;
             let rgba =

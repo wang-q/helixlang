@@ -1,6 +1,6 @@
 {
  "generated_by": "maintain/extract.py",
- "source_repo": "wang-q/helixlang v0.3.2",
+ "source_repo": "wang-q/helixlang v0.4.0",
  "lock": {
   "golden": "上游 tests/topics.rs 逐字节锁定；同名 .svg 是金样",
   "spec": "规范里的例子；编得过，出图没有锁定",
@@ -151,7 +151,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/HELIXLANG.md",
-   "line": 1677,
+   "line": 1678,
    "lock": "spec",
    "statements": [
     "circle"
@@ -173,7 +173,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1584,
+   "line": 1585,
    "lock": "spec",
    "statements": [
     "style",
@@ -257,8 +257,8 @@
    ]
   },
   {
-   "file": "templates/22-let.hxs",
-   "covers": "let",
+   "file": "templates/22-as.hxs",
+   "covers": "as",
    "source": "docs/topics/nodes.md",
    "line": 1478,
    "lock": "golden",
@@ -266,7 +266,8 @@
     "pic",
     "line",
     "curve",
-    "let",
+    "as",
+    "each",
     "usepic"
    ]
   },
@@ -305,11 +306,12 @@
   {
    "file": "templates/25-math.hxs",
    "covers": "math",
-   "source": "docs/topics/nodes.md",
-   "line": 1381,
-   "lock": "golden",
+   "source": "docs/HELIXLANG.md",
+   "line": 2134,
+   "lock": "spec",
    "statements": [
-    "rect",
+    "as",
+    "text",
     "math"
    ]
   },
@@ -383,7 +385,7 @@
    "statements": [
     "layer",
     "rect",
-    "let",
+    "as",
     "style",
     "grid",
     "point",
@@ -489,7 +491,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "grid",
@@ -507,7 +509,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "each",
@@ -528,7 +530,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "grid",
@@ -546,7 +548,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "line",
@@ -563,7 +565,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "line",
@@ -582,7 +584,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "grid",
@@ -603,7 +605,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "circle",
@@ -621,7 +623,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "grid",
@@ -637,7 +639,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "each",
@@ -652,7 +654,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "line",
@@ -667,7 +669,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "circle",
@@ -684,7 +686,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "each",
@@ -700,7 +702,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "text",
@@ -714,7 +716,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "line",
@@ -730,7 +732,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "circle",
@@ -746,7 +748,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "each",
@@ -761,7 +763,7 @@
    "line": 1,
    "lock": "example",
    "statements": [
-    "let",
+    "as",
     "layer",
     "rect",
     "line",
@@ -781,19 +783,19 @@
    "covers": "layer",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.11，行 2531「2.11 图层」"
+   "spec": "references/spec/HELIXLANG.md §2.11，行 2240「2.11 图层」"
   },
   {
    "covers": "tree",
    "kind": "see-also",
    "file": "templates/ex-phylogeny.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.6，行 1875「2.6 树」"
+   "spec": "references/spec/HELIXLANG.md §2.6，行 1872「2.6 树」"
   },
   {
    "covers": "chart",
    "kind": "see-also",
    "file": null,
-   "spec": "references/spec/HELIXLANG.md §2.13，行 2595「2.13 数据图表」"
+   "spec": "references/spec/HELIXLANG.md §2.13，行 2288「2.13 数据图表」"
   },
   {
    "covers": "trim",

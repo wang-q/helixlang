@@ -155,7 +155,7 @@ fn the_first_tutorial_teaches_what_it_says() {
     // §5 讲的就是这一句：七个刻度是两条 `each`，不是十四条手写语句。正文引了它，
     // 源文件里要是没有了，那一节就成了讲一个不存在的例子。
     assert!(
-        source.contains("each $x, $t in") && source.contains("each $y, $t in"),
+        source.contains("as [@x, @t] {") && source.contains("as [@y, @t] {"),
         "正文 §5 讲 `each`，源文件里得真用它画刻度"
     );
 

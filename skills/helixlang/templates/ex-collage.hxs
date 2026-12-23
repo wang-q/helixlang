@@ -11,11 +11,11 @@
 //   下排  F 小倍数(40–480) G 剂量(492–900)   H 流程(912–1400)
 //   底排  I 读法(40–700)   J 关键数(712–1400)
 
-let W = 1440;
-let H = 1000;
+1440 as @W;
+1000 as @H;
 
 layer 0;
-rect (0, 0) ($W, $H) fill=bg;
+rect (0, 0) (@W, @H) fill=bg;
 
 // ── 十块底板 ────────────────────────────────────────────
 rect (40, 560) (660, 910) fill=neutral stroke=border width=1 corner=8;
@@ -34,23 +34,23 @@ grid (86, 604) (500, 870) step=32 phase=corner stroke=border width=0.5;
 line (86, 604) (500, 604) stroke=text_dim width=1 arrow=end;
 line (86, 604) (86, 870) stroke=text_dim width=1 arrow=end;
 
-each $dx, $dy in (-16, 8), (4, 15), (17, -3), (-7, -13), (3, 2), (21, 11), (-21, -5), (11, -9) {
-	circle ($( 140 + $dx ), $( 800 + $dy )) r=4 fill=accent stroke=none;
+each [[-16, 8], [4, 15], [17, -3], [-7, -13], [3, 2], [21, 11], [-21, -5], [11, -9]] as [@dx, @dy] {
+	circle (140 + @dx, 800 + @dy) r=4 fill=accent stroke=none;
 }
-each $dx, $dy in (-16, 8), (4, 15), (17, -3), (-7, -13), (3, 2), (21, 11), (-21, -5), (11, -9) {
-	circle ($( 240 + $dx ), $( 838 + $dy )) r=4 fill=warm stroke=none;
+each [[-16, 8], [4, 15], [17, -3], [-7, -13], [3, 2], [21, 11], [-21, -5], [11, -9]] as [@dx, @dy] {
+	circle (240 + @dx, 838 + @dy) r=4 fill=warm stroke=none;
 }
-each $dx, $dy in (-16, 8), (4, 15), (17, -3), (-7, -13), (3, 2), (21, 11), (-21, -5), (11, -9) {
-	circle ($( 330 + $dx ), $( 768 + $dy )) r=4 fill=match stroke=none;
+each [[-16, 8], [4, 15], [17, -3], [-7, -13], [3, 2], [21, 11], [-21, -5], [11, -9]] as [@dx, @dy] {
+	circle (330 + @dx, 768 + @dy) r=4 fill=match stroke=none;
 }
-each $dx, $dy in (-16, 8), (4, 15), (17, -3), (-7, -13), (3, 2), (21, 11), (-21, -5), (11, -9) {
-	circle ($( 200 + $dx ), $( 660 + $dy )) r=4 fill=base_u stroke=none;
+each [[-16, 8], [4, 15], [17, -3], [-7, -13], [3, 2], [21, 11], [-21, -5], [11, -9]] as [@dx, @dy] {
+	circle (200 + @dx, 660 + @dy) r=4 fill=base_u stroke=none;
 }
-each $dx, $dy in (-16, 8), (4, 15), (17, -3), (-7, -13), (3, 2), (21, 11), (-21, -5), (11, -9) {
-	circle ($( 380 + $dx ), $( 690 + $dy )) r=4 fill=base_c stroke=none;
+each [[-16, 8], [4, 15], [17, -3], [-7, -13], [3, 2], [21, 11], [-21, -5], [11, -9]] as [@dx, @dy] {
+	circle (380 + @dx, 690 + @dy) r=4 fill=base_c stroke=none;
 }
-each $dx, $dy in (-16, 8), (4, 15), (17, -3), (-7, -13), (3, 2), (21, 11), (-21, -5), (11, -9) {
-	circle ($( 462 + $dx ), $( 792 + $dy )) r=4 fill=base_a stroke=none;
+each [[-16, 8], [4, 15], [17, -3], [-7, -13], [3, 2], [21, 11], [-21, -5], [11, -9]] as [@dx, @dy] {
+	circle (462 + @dx, 792 + @dy) r=4 fill=base_a stroke=none;
 }
 
 text (140, 827) "C1" size=8 color=text_dim anchor=center;
@@ -60,9 +60,9 @@ text (200, 687) "C4" size=8 color=text_dim anchor=center;
 text (380, 717) "C5" size=8 color=text_dim anchor=center;
 text (462, 819) "C6" size=8 color=text_dim anchor=center;
 
-each $y, $c, $n in (878, "accent", "C1 3,102"), (860, "warm", "C2 2,744"), (842, "match", "C3 4,318"), (824, "base_u", "C4 1,905"), (806, "base_c", "C5 3,660"), (788, "base_a", "C6 2,128") {
-	circle (548, $y) r=3 fill=$c stroke=none;
-	text (558, $( $y - 3 )) "$n" size=8 color=text_secondary anchor=base_west;
+each [[878, "accent", "C1 3,102"], [860, "warm", "C2 2,744"], [842, "match", "C3 4,318"], [824, "base_u", "C4 1,905"], [806, "base_c", "C5 3,660"], [788, "base_a", "C6 2,128"]] as [@y, @c, @n] {
+	circle (548, @y) r=3 fill=@c stroke=none;
+	text (558, @y - 3) @n size=8 color=text_secondary anchor=base_west;
 }
 text (54, 590) "8 例合并，未做批次对齐；点径 8，抽样 1/300" size=7 color=text_dim;
 text (54, 578) "双细胞估计 4.1%，已从 C6 的 8.6% 里扣掉一半" size=7 color=text_dim;
@@ -72,64 +72,64 @@ grid (700, 800) (1046, 896) step=24 phase=corner stroke=border width=0.5;
 spline (700, 810) (780, 824) (860, 860) (940, 884) (1046, 894) stroke=accent width=1.8;
 spline (700, 808) (780, 812) (860, 826) (940, 852) (1046, 874) stroke=warm width=1.8;
 spline (700, 806) (780, 818) (860, 838) (940, 868) (1046, 886) stroke=miss width=1.5 dash=dashed;
-each $x, $t in (700, "D0"), (872, "D7"), (1046, "D21") {
-	text ($x, 790) "$t" size=7 color=text_dim anchor=base;
+each [[700, "D0"], [872, "D7"], [1046, "D21"]] as [@x, @t] {
+	text (@x, 790) @t size=7 color=text_dim anchor=base;
 }
 text (700, 774) "细胞数（蓝）、富集（橙）、凋亡比例（红，虚线）" size=7 color=text_dim;
 
 // ── C  表格 ────────────────────────────────────────────
-each $y, $l, $m, $r in (872, "簇", "细胞数", "G2M"), (859, "C1", "3,102", "31%"), (846, "C2", "2,744", "28%"), (833, "C3", "4,318", "35%"), (820, "C4", "1,905", "22%"), (807, "C5", "3,660", "40%"), (794, "C6", "2,128", "46%") {
-	text (1086, $y) "$l" size=8 color=text_secondary anchor=base_west;
-	text (1206, $y) "$m" size=8 color=text_dim anchor=base_east;
-	text (1330, $y) "$r" size=8 color=text_dim anchor=base_east;
+each [[872, "簇", "细胞数", "G2M"], [859, "C1", "3,102", "31%"], [846, "C2", "2,744", "28%"], [833, "C3", "4,318", "35%"], [820, "C4", "1,905", "22%"], [807, "C5", "3,660", "40%"], [794, "C6", "2,128", "46%"]] as [@y, @l, @m, @r] {
+	text (1086, @y) @l size=8 color=text_secondary anchor=base_west;
+	text (1206, @y) @m size=8 color=text_dim anchor=base_east;
+	text (1330, @y) @r size=8 color=text_dim anchor=base_east;
 }
 line (1082, 865) (1340, 865) stroke=border width=1;
-each $y in 852, 839, 826, 813, 800, 788 {
-	line (1082, $y) (1340, $y) stroke=border width=0.5;
+each [852, 839, 826, 813, 800, 788] as @y {
+	line (1082, @y) (1340, @y) stroke=border width=0.5;
 }
 
 // ── D  热图 ────────────────────────────────────────────
-each $x, $v in (700, 0.92), (742, 0.78), (784, 0.16), (826, 0.10), (868, 0.06), (910, 0.14), (952, 0.08) {
-	rect ($x, 712) ($( $x + 42 ), 740) fill=mix( neutral, positive, $v ) stroke=bg width=1.5;
+each [[700, 0.92], [742, 0.78], [784, 0.16], [826, 0.10], [868, 0.06], [910, 0.14], [952, 0.08]] as [@x, @v] {
+	rect (@x, 712) (@x + 42, 740) fill=mix("neutral", "positive", @v ) stroke=bg width=1.5;
 }
-each $x, $v in (700, 0.12), (742, 0.16), (784, 0.88), (826, 0.74), (868, 0.05), (910, 0.11), (952, 0.13) {
-	rect ($x, 684) ($( $x + 42 ), 712) fill=mix( neutral, positive, $v ) stroke=bg width=1.5;
+each [[700, 0.12], [742, 0.16], [784, 0.88], [826, 0.74], [868, 0.05], [910, 0.11], [952, 0.13]] as [@x, @v] {
+	rect (@x, 684) (@x + 42, 712) fill=mix("neutral", "positive", @v ) stroke=bg width=1.5;
 }
-each $x, $v in (700, 0.22), (742, 0.11), (784, 0.07), (826, 0.14), (868, 0.90), (910, 0.86), (952, 0.16) {
-	rect ($x, 656) ($( $x + 42 ), 684) fill=mix( neutral, positive, $v ) stroke=bg width=1.5;
+each [[700, 0.22], [742, 0.11], [784, 0.07], [826, 0.14], [868, 0.90], [910, 0.86], [952, 0.16]] as [@x, @v] {
+	rect (@x, 656) (@x + 42, 684) fill=mix("neutral", "positive", @v ) stroke=bg width=1.5;
 }
-each $x, $v in (700, 0.48), (742, 0.62), (784, 0.34), (826, 0.29), (868, 0.19), (910, 0.24), (952, 0.81) {
-	rect ($x, 628) ($( $x + 42 ), 656) fill=mix( neutral, positive, $v ) stroke=bg width=1.5;
+each [[700, 0.48], [742, 0.62], [784, 0.34], [826, 0.29], [868, 0.19], [910, 0.24], [952, 0.81]] as [@x, @v] {
+	rect (@x, 628) (@x + 42, 656) fill=mix("neutral", "positive", @v ) stroke=bg width=1.5;
 }
-each $x, $v in (700, 0.05), (742, 0.08), (784, 0.06), (826, 0.11), (868, 0.16), (910, 0.12), (952, 0.88) {
-	rect ($x, 600) ($( $x + 42 ), 628) fill=mix( neutral, positive, $v ) stroke=bg width=1.5;
+each [[700, 0.05], [742, 0.08], [784, 0.06], [826, 0.11], [868, 0.16], [910, 0.12], [952, 0.88]] as [@x, @v] {
+	rect (@x, 600) (@x + 42, 628) fill=mix("neutral", "positive", @v ) stroke=bg width=1.5;
 }
-each $y, $g in (726, "CD3E"), (698, "NKG7"), (670, "LYZ"), (642, "MKI67"), (614, "HBB") {
-	text (692, $y) "$g" size=8 color=text_secondary anchor=base_east;
+each [[726, "CD3E"], [698, "NKG7"], [670, "LYZ"], [642, "MKI67"], [614, "HBB"]] as [@y, @g] {
+	text (692, @y) @g size=8 color=text_secondary anchor=base_east;
 }
-each $x, $n in (721, "C1"), (763, "C2"), (805, "C3"), (847, "C4"), (889, "C5"), (931, "C6"), (973, "C7") {
-	text ($x, 592) "$n" size=7 color=text_dim anchor=base;
+each [[721, "C1"], [763, "C2"], [805, "C3"], [847, "C4"], [889, "C5"], [931, "C6"], [973, "C7"]] as [@x, @n] {
+	text (@x, 592) @n size=7 color=text_dim anchor=base;
 }
 rect (1000, 600) (1012, 740) fill=positive..bg stroke=border width=1;
-each $y, $t in (740, "2.0"), (670, "0.5"), (600, "-1.0") {
-	line (1012, $y) (1016, $y) stroke=text_dim width=1;
-	text (1018, $( $y - 2 )) "$t" size=7 color=text_dim anchor=base_west;
+each [[740, "2.0"], [670, "0.5"], [600, "-1.0"]] as [@y, @t] {
+	line (1012, @y) (1016, @y) stroke=text_dim width=1;
+	text (1018, @y - 2) @t size=7 color=text_dim anchor=base_west;
 }
 
 // ── E  条形 ────────────────────────────────────────────
-each $y, $v, $c, $n in (726, 168, "accent", "G1"), (698, 92, "warm", "S"), (670, 128, "match", "G2M"), (642, 61, "gap", "M"), (614, 44, "miss", "G0"), (586, 31, "base_u", "凋亡") {
-	rect (1178, $y) (1340, $( $y + 16 )) fill=$c@0.16 stroke=none;
-	rect (1178, $y) ($( 1178 + $v ), $( $y + 16 )) fill=$c@0.85 stroke=none;
-	text (1170, $( $y + 4 )) "$n" size=8 color=text_secondary anchor=base_east;
-	text (1352, $( $y + 4 )) "$v" size=8 color=text_dim anchor=base_west;
+each [[726, 168, "accent", "G1"], [698, 92, "warm", "S"], [670, 128, "match", "G2M"], [642, 61, "gap", "M"], [614, 44, "miss", "G0"], [586, 31, "base_u", "凋亡"]] as [@y, @v, @c, @n] {
+	rect (1178, @y) (1340, @y + 16) fill=fmt("%(@c)@0.16") stroke=none;
+	rect (1178, @y) (1178 + @v, @y + 16) fill=fmt("%(@c)@0.85") stroke=none;
+	text (1170, @y + 4) @n size=8 color=text_secondary anchor=base_east;
+	text (1352, @y + 4) @v decimals=0 size=8 color=text_dim anchor=base_west;
 }
 text (1178, 566) "六个时相；G0 与凋亡是同一批细胞的两个读法" size=7 color=text_dim;
 
 // ── F  小倍数：四个剂量点各一条曲线，50% 值写在标签里 ────
-each $x, $y, $l in (76, 450, "D0  0.5 μM · EC50 0.11"), (266, 450, "D7  1 μM · 0.74"), (76, 358, "D14  5 μM · 2.1"), (266, 358, "D21  20 μM · 8.6") {
-	line ($x, $y) ($( $x + 168 ), $y) stroke=border width=0.8;
-	line ($x, $y) ($x, $( $y + 52 )) stroke=border width=0.8;
-	text ($x, $( $y + 62 )) "$l" size=7 color=text_secondary;
+each [[76, 450, "D0  0.5 μM · EC50 0.11"], [266, 450, "D7  1 μM · 0.74"], [76, 358, "D14  5 μM · 2.1"], [266, 358, "D21  20 μM · 8.6"]] as [@x, @y, @l] {
+	line (@x, @y) (@x + 168, @y) stroke=border width=0.8;
+	line (@x, @y) (@x, @y + 52) stroke=border width=0.8;
+	text (@x, @y + 62) @l size=7 color=text_secondary;
 }
 
 spline (76, 456) (140, 468) (200, 492) (244, 498) stroke=accent width=1.6;
@@ -148,26 +148,26 @@ spline (540, 364) (680, 372) (760, 404) (820, 460) (886, 476) stroke=warm width=
 spline (540, 363) (720, 368) (800, 380) (850, 420) (886, 452) stroke=match width=1.8;
 spline (540, 362) (760, 366) (840, 374) (868, 396) (886, 424) stroke=miss width=1.8;
 
-each $x, $t in (540, "-3"), (620, "-2"), (700, "-1"), (780, "0"), (886, "1") {
-	line ($x, 360) ($x, 354) stroke=text_dim width=1;
-	text ($x, 346) "$t" size=7 color=text_dim anchor=base;
+each [[540, "-3"], [620, "-2"], [700, "-1"], [780, "0"], [886, "1"]] as [@x, @t] {
+	line (@x, 360) (@x, 354) stroke=text_dim width=1;
+	text (@x, 346) @t size=7 color=text_dim anchor=base;
 }
-each $y, $t in (360, "0"), (430, "50"), (500, "100") {
-	text (534, $( $y - 3 )) "$t" size=7 color=text_dim anchor=base_east;
+each [[360, "0"], [430, "50"], [500, "100"]] as [@y, @t] {
+	text (534, @y - 3) @t size=7 color=text_dim anchor=base_east;
 }
 text (540, 330) "log10 剂量（μM）" size=7 color=text_dim;
 text (700, 522) "四条曲线，EC50 跨 78 倍" size=8 color=text_dim;
 
 // ── H  流程：五步，框内三行 ────────────────────────────
 text (930, 508) "五步串行，任何一步失败都要从头再来" size=7 color=text_dim;
-each $x, $n, $d, $t in (930, "TIS", "取样", "0 h"), (1022, "DIS", "解离", "3 h"), (1114, "TRD", "转导", "21 h"), (1206, "SEL", "筛选", "7 d"), (1298, "SEQ", "测序", "14 d") {
-	rect ($x, 410) ($( $x + 80 ), 496) fill=accent@0.10 stroke=accent@0.5 width=1 corner=6;
-	text ($( $x + 40 ), 480) "$n" size=10 color=text anchor=center;
-	text ($( $x + 40 ), 456) "$d" size=8 color=text_dim anchor=center;
-	text ($( $x + 40 ), 432) "$t" size=7 color=accent anchor=center;
+each [[930, "TIS", "取样", "0 h"], [1022, "DIS", "解离", "3 h"], [1114, "TRD", "转导", "21 h"], [1206, "SEL", "筛选", "7 d"], [1298, "SEQ", "测序", "14 d"]] as [@x, @n, @d, @t] {
+	rect (@x, 410) (@x + 80, 496) fill=accent@0.10 stroke=accent@0.5 width=1 corner=6;
+	text (@x + 40, 480) @n size=10 color=text anchor=center;
+	text (@x + 40, 456) @d size=8 color=text_dim anchor=center;
+	text (@x + 40, 432) @t size=7 color=accent anchor=center;
 }
-each $x in 1010, 1102, 1194, 1286 {
-	line ($x, 453) ($( $x + 12 ), 453) stroke=accent@0.6 width=1.2 arrow=end;
+each [1010, 1102, 1194, 1286] as @x {
+	line (@x, 453) (@x + 12, 453) stroke=accent@0.6 width=1.2 arrow=end;
 }
 text (930, 390) "每步的产物就是下一步的输入；退回一步要重做两步。耗时合计 21 天。" size=7 color=text_dim;
 text (930, 376) "TIS 与 SEQ 之间隔着 14 天，是全流程里最长的一段等待。" size=7 color=text_dim;
@@ -190,12 +190,12 @@ text (54, 106) "数据：示例，非真实测量。" size=8 color=text_dim;
 
 // ── J  关键数 ──────────────────────────────────────────
 text (726, 288) "J  四个能写的数" size=10 color=text_secondary;
-each $x, $v, $c, $l in (760, "8.4×", "miss", "富集（含深度偏差）"), (940, "4.4×", "match", "打折后的富集"), (1120, "92%", "warm", "解离后活率"), (1300, "8", "base_c", "簇数") {
-	text ($x, 232) "$v" size=26 color=$c;
-	text ($x, 202) "$l" size=8 color=text_dim;
+each [[760, "8.4×", "miss", "富集（含深度偏差）"], [940, "4.4×", "match", "打折后的富集"], [1120, "92%", "warm", "解离后活率"], [1300, "8", "base_c", "簇数"]] as [@x, @v, @c, @l] {
+	text (@x, 232) @v size=26 color=@c;
+	text (@x, 202) @l size=8 color=text_dim;
 }
-each $x in 900, 1080, 1260 {
-	line ($x, 186) ($x, 274) stroke=border width=1;
+each [900, 1080, 1260] as @x {
+	line (@x, 186) (@x, 274) stroke=border width=1;
 }
 line (726, 170) (1386, 170) stroke=border width=1;
 text (726, 144) "第一个数是最容易写错的：它把测序深度的贡献算进了生物学效应。" size=8 color=text_dim;

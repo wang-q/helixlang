@@ -4,11 +4,14 @@ use std::{fs, path::Path};
 use helixlang::{Var, Vars, compile_with, record, table};
 
 const SEEDS: &[&str] = &[
+    "map([1,2], x => [@x, @x**2]) as @pts; line @pts;",
+    "each [[1,'a'], [2,'文']] as [@x,@s] { text (@x,0) @s; }",
+    "1 as @x; circle ({2 as @n; @n+@x},0) r=len(q(a,b));",
     "rect (0,0) (80,40) fill=paper; line (0,0) (80,40) stroke=accent;",
     "group rotate=15 { point (0,0) name=a dot; edges (a.east) { (20,0); ++(10,0) angle=35; } }",
-    "each $x in (10,20,30) { circle ($x,0) r=4; }",
+    "each [10,20,30] as @x { circle (@x,0) r=4; }",
     "paths fill=paper { rect (0,0) (40,20); circle (20,10) r=5; }",
-    "point ($(1+2),0) name=p; text (0,10) \"label\" size=12;",
+    "point (1+2,0) name=p; text (0,10) \"label\" size=12;",
     "math (0,0) \"x^2\" size=12; row (0,20) { \"a\"; math \"b\"; }",
     "line (0,0) (10,20) label=\"caption\"north; grid (0,0) (20,20) step=10;",
 ];
@@ -53,7 +56,7 @@ fn bounded_source_mutations_return_results_without_panicking() {
         }
     }
 
-    assert_eq!(checked, 2724, "the systematic mutation corpus changed");
+    assert_eq!(checked, 3642, "the systematic mutation corpus changed");
 }
 
 #[test]
@@ -152,7 +155,7 @@ fn large_each_expansion_compiles_every_statement() {
         .map(|value| value.to_string())
         .collect::<Vec<_>>()
         .join(",");
-    let source = format!("each $x in ({values}) {{ circle ($x,0) r=1; }}");
+    let source = format!("each [{values}] as @x {{ circle (@x,0) r=1; }}");
     let figure =
         compile_with(&source, &Vars::new()).expect("large expansion should compile");
     assert_eq!(figure.items.len(), 4096);
@@ -178,7 +181,7 @@ fn large_record_run_compiles_every_row() {
         .map(|x| record([("x", Var::Num(f64::from(x)))]))
         .collect();
     let vars = Vars::from([(String::from("items"), Var::Records(rows))]);
-    let figure = compile_with("circle ($items:x,0) r=1;", &vars)
+    let figure = compile_with("each @items as @r { circle (@r:x,0) r=1; }", &vars)
         .expect("large record run should compile");
     assert_eq!(figure.items.len(), 4096);
 }

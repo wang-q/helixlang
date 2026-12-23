@@ -7,11 +7,11 @@
 // 比例是唯一撑得住的地方：轮径 136、轴距 270（真车约 0.5），鸟身 92 宽——
 // 鸟必须比轮小、屁股必须压在坐垫上，否则一眼就"悬空"。
 
-let W = 640;
-let H = 460;
+640 as @W;
+460 as @H;
 
 layer 0;
-rect (0, 0) ($W, $H) fill=bg;
+rect (0, 0) (@W, @H) fill=bg;
 line (40, 62) (600, 62) stroke=border width=1;
 ellipse (320, 64) size=(300, 12) fill=gap@0.18 stroke=none;
 
@@ -19,16 +19,16 @@ ellipse (320, 64) size=(300, 12) fill=gap@0.18 stroke=none;
 circle (185, 130) r=68 stroke=text_secondary width=3;
 circle (185, 130) r=59 stroke=border width=1;
 circle (185, 130) r=6 fill=text_secondary;
-each $a in 0, 45, 90, 135 {
-	line ($( 185 + 59 * cos($a) ), $( 130 + 59 * sin($a) )) ($( 185 - 59 * cos($a) ), $( 130 - 59 * sin($a) )) stroke=border width=1;
+each [0, 45, 90, 135] as @a {
+	line (185 + 59 * cos_deg(@a), 130 + 59 * sin_deg(@a)) (185 - 59 * cos_deg(@a), 130 - 59 * sin_deg(@a)) stroke=border width=1;
 }
 
 // ── 前轮 ────────────────────────────────────────────────
 circle (455, 130) r=68 stroke=text_secondary width=3;
 circle (455, 130) r=59 stroke=border width=1;
 circle (455, 130) r=6 fill=text_secondary;
-each $a in 0, 45, 90, 135 {
-	line ($( 455 + 59 * cos($a) ), $( 130 + 59 * sin($a) )) ($( 455 - 59 * cos($a) ), $( 130 - 59 * sin($a) )) stroke=border width=1;
+each [0, 45, 90, 135] as @a {
+	line (455 + 59 * cos_deg(@a), 130 + 59 * sin_deg(@a)) (455 - 59 * cos_deg(@a), 130 - 59 * sin_deg(@a)) stroke=border width=1;
 }
 
 // ── 车架：钻石结构的七根管 ──────────────────────────────

@@ -67,7 +67,7 @@
 
 **当前状态**：活跃开发 | **主要语言**：Rust（无 `unsafe`）
 
-HelixLang 将声明式图稿 `.hxs` 编译成扁平 IR，支持 SVG、HTML、PDF、PNG 和终端字符输出。几何、字宽、行的摆放都来自文件自己的 `let` 与调用方传入的数据；crate 不认识任何应用层，也没有窗口与 GPU。
+HelixLang 将声明式图稿 `.hxs` 编译成扁平 IR，支持 SVG、HTML、PDF、PNG 和终端字符输出。几何、字宽、行的摆放都来自文件自己的 `as` 绑定与调用方传入的数据；crate 不认识任何应用层，也没有窗口与 GPU。
 
 - 公式经 `math` 语句交给 ratex 引擎，排成路径，不依赖 TeX / KaTeX / 网页字体。
 - 字宽从 TTF 的 `head` / `hhea` / `cmap` / `hmtx` 里量，不模拟 kerning；找不到的字按 1em 估（ascii 0.55）。
@@ -108,10 +108,10 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 ## 架构
 
-数据流：`.hxs` → `vars`（含 `calc` 求值）→ `parse` → `compile` → `ir` → `svg` / `pdf` / `png` / `terminal`（HTML 是 SVG 的页面外壳）。
+数据流：`.hxs` → `vars`（带类型的输入）→ `parse`（含 HelixExpr 求值） → `compile` → `ir` → `svg` / `pdf` / `png` / `terminal`（HTML 是 SVG 的页面外壳）。
 
 - `src/lib.rs`：公开模块与类型的导出，目录分组不改变公开路径。
-- `src/syntax/`：AST、算式、变量展开与 Chumsky 解析器。
+- `src/syntax/`：AST、宿主输入与 Chumsky 绘图解析器。公共表达式由 `vendor/helixexpr/` 提供，按 `docs/design/23-hxs-expressions.md` 同步。
 - `src/compile/`：AST → IR。入口与共享状态在 `mod.rs`，分工见 `docs/DESIGN.md`「源码的分工」。
 - `src/geometry/`：路径几何、形状与锚点。`src/path/`：箭头尖与路径记号。
 - `src/ir/`：扁平图元、样式与几何数据，纵坐标向上，单位为逻辑像素。

@@ -3,7 +3,7 @@
 //
 // 这张图是第 1 篇教程的终点，也是 pgfmanual 第一张图的对照：
 // 同一个角，三条线各量一次。它只用 `line` / `circle` / `wedge` / `text` /
-// `math` 和 `let`，没有循环、没有相对坐标，每个坐标都能在纸上算出来。
+// `math`、`as` 绑定和 `each`。两组刻度各用一个数组。
 //
 // 版面 800×540，左边是图，右边是一段话。半径 130 px，网格每 65 px 一格——
 // 正好是 r/2，所以 1/2 的刻度落在网格线上，读图和读数对得上。
@@ -11,53 +11,53 @@
 layer 0;
 rect (0, 0) (800, 540) fill=bg;
 
-let cx = 250;
-let cy = 270;
-let r = 130;
-let h = $( $r / 2 );                    // 一格 = 半个半径
-let deg = 30;
-let c = $( cos($deg) );
-let s = $( sin($deg) );
-let px = $( $cx + $r * $c );            // 圆上 30° 那一点的横坐标
-let py = $( $cy + $r * $s );
-let tx = $( $cx + $r );                 // 切线与 x 轴的交点
-let ty = $( $cy + $r * tan($deg) );
+250 as @cx;
+270 as @cy;
+130 as @r;
+@r / 2 as @h;                    // 一格 = 半个半径
+30 as @deg;
+cos_deg(@deg) as @c;
+sin_deg(@deg) as @s;
+@cx + @r * @c as @px;            // 圆上 30° 那一点的横坐标
+@cy + @r * @s as @py;
+@cx + @r as @tx;                 // 切线与 x 轴的交点
+@cy + @r * tan_deg(@deg) as @ty;
 
-let gl = $( $cx - 3 * $h );             // 网格的四角：±1.5
-let gr = $( $cx + 3 * $h );
-let gb = $( $cy - 3 * $h );
-let gt = $( $cy + 3 * $h );
-let x1 = $( $cx - 2 * $h );             // 四个刻度：±1、±1/2
-let xm = $( $cx - $h );
-let x2 = $( $cx + 2 * $h );
-let y1 = $( $cy - 2 * $h );
-let ym = $( $cy - $h );
-let yn = $( $cy + $h );
-let y2 = $( $cy + 2 * $h );
-let dn = $( $cy - 6 );                  // 刻线的一半、数字的落点
-let up = $( $cy + 6 );
-let lf = $( $cx - 6 );
-let rt = $( $cx + 6 );
-let nx = $( $cx - 16 );
-let lab = $( $cy - 20 );                 // x 刻度的落点：按最高的那个盒留位
+@cx - 3 * @h as @gl;             // 网格的四角：±1.5
+@cx + 3 * @h as @gr;
+@cy - 3 * @h as @gb;
+@cy + 3 * @h as @gt;
+@cx - 2 * @h as @x1;             // 四个刻度：±1、±1/2
+@cx - @h as @xm;
+@cx + 2 * @h as @x2;
+@cy - 2 * @h as @y1;
+@cy - @h as @ym;
+@cy + @h as @yn;
+@cy + 2 * @h as @y2;
+@cy - 6 as @dn;                  // 刻线的一半、数字的落点
+@cy + 6 as @up;
+@cx - 6 as @lf;
+@cx + 6 as @rt;
+@cx - 16 as @nx;
+@cy - 20 as @lab;                 // x 刻度的落点：按最高的那个盒留位
 
 // 网格：±1.5 圈住整圆，每 0.5 一格。0 那两条与轴重合，轴画在后面盖住。
 style grid = stroke=border width=0.8;
-grid ($gl, $gb) ($gr, $gt) step=$h phase=corner style=grid;
+grid (@gl, @gb) (@gr, @gt) step=@h phase=corner style=grid;
 
 // 圆先于轴、也先于刻度：源码里的次序是网格、圆、轴、刻度（`\draw (0,0) circle`
 // 写在两条 `\draw[->]` 前面）。刻度数字的白底要压住圆周，就得画在圆的后头 ——
 // 这条次序不是排版偏好，是"后画的压在上面"直接给出来的。
-point ($cx, $cy) name=o;
-point ($px, $py) name=p;
-point ($px, $cy) name=f;
-point ($tx, $ty) name=t;
-circle (o) r=$r stroke=text_secondary width=1.2;
+point (@cx, @cy) name=o;
+point (@px, @py) name=p;
+point (@px, @cy) name=f;
+point (@tx, @ty) name=t;
+circle (o) r=@r stroke=text_secondary width=1.2;
 
 // 两条轴，各长出去半格，箭头只挂在有端点的 path 上。
 style axis = stroke=text_secondary width=1.4 cap=round arrow=end;
-line (50, $cy) (470, $cy) style=axis;
-line ($cx, 55) ($cx, 490) style=axis;
+line (50, @cy) (470, @cy) style=axis;
+line (@cx, 55) (@cx, 490) style=axis;
 
 // 刻度：短线在轴上，数字在轴外。`bg=bg` 给这一行字垫一块底色，
 // 让穿过刻度点的网格线停在字的边上，而不是从数字中间划过去。
@@ -65,37 +65,37 @@ style tick = stroke=text_secondary width=1.2;
 
 // 刻度与刻度上的字是同一个东西的两个部分，所以它们一起重复：`each` 的值是
 // 一对（位置、写法），块体里的两句各取一个。源码在这里是两个 `\foreach`。
-each $x, $t in ($x1, "-1"), ($xm, "-\frac{1}{2}"), ($x2, "1") {
-  line ($x, $dn) ($x, $up) style=tick;
-  math ($x, $lab) "$t" size=13 color=text_secondary anchor=base bg=bg;
+each [[@x1, "-1"], [@xm, "-\frac{1}{2}"], [@x2, "1"]] as [@x, @t] {
+  line (@x, @dn) (@x, @up) style=tick;
+  math (@x, @lab) @t size=13 color=text_secondary anchor=base bg=bg;
 }
-each $y, $t in ($y1, "-1"), ($ym, "-\frac{1}{2}"), ($yn, "\frac{1}{2}"), ($y2, "1") {
-  line ($lf, $y) ($rt, $y) style=tick;
-  math ($nx, $( $y - 5 )) "$t" size=13 color=text_secondary anchor=base_east bg=bg;
+each [[@y1, "-1"], [@ym, "-\frac{1}{2}"], [@yn, "\frac{1}{2}"], [@y2, "1"]] as [@y, @t] {
+  line (@lf, @y) (@rt, @y) style=tick;
+  math (@nx, @y - 5) @t size=13 color=text_secondary anchor=base_east bg=bg;
 }
 
 // 轴名。`x` 落在箭头右侧、与轴同高；`y` 在箭头顶上。
-math (480, $( $cy - 8 )) "x" size=14 color=text_secondary anchor=base_west;
-math ($cx, 500) "y" size=14 color=text_secondary anchor=base;
+math (480, @cy - 8) "x" size=14 color=text_secondary anchor=base_west;
+math (@cx, 500) "y" size=14 color=text_secondary anchor=base;
 
 layer 1;
 // 扇形从圆心起，半径 r/2.6；`inner=0` 就是实心的那块，不是环。
 // 原图的角是绿的（`anglecolor` = green!50!black），橙留给了正切线 —— 两条
 // 都暖的话，读者分不清哪块是角、哪条是线。
-wedge center=(o) inner=0 outer=$( $r / 2.6 ) from=0 to=$deg fill=match@0.16 stroke=match width=1;
+wedge center=(o) inner=0 outer=@r / 2.6 from=0 to=@deg fill=match@0.16 stroke=match width=1;
 
 // 先射线、后三条彩色线：射线是辅助线，压在下面。
 line (o) (t) stroke=text_dim width=1;
 line (o) (f) stroke=accent width=3 cap=round;      // 余弦
 line (f) (p) stroke=miss width=3 cap=round;        // 正弦
-line (t) ($tx, $cy) stroke=warm width=3 cap=round; // 正切
+line (t) (@tx, @cy) stroke=warm width=3 cap=round; // 正切
 
 layer 2;
 // 三条线的名字贴着线放，各自带一块底色压住网格。
-math ($( $px - 8 ), $( ($cy + $py) / 2 - 4 )) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
-math ($( ($cx + $px) / 2 ), $( $cy - 18 )) "\cos\alpha" size=14 color=accent anchor=base bg=bg;
-math ($( $tx + 8 ), $( $cy + 24 )) "\tan\alpha" size=14 color=warm anchor=base_west bg=bg;
-math ($( $cx + 30 ), $( $cy + 7 )) "\alpha" size=14 color=match anchor=base;
+math (@px - 8, (@cy + @py) / 2 - 4) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
+math ((@cx + @px) / 2, @cy - 18) "\cos\alpha" size=14 color=accent anchor=base bg=bg;
+math (@tx + 8, @cy + 24) "\tan\alpha" size=14 color=warm anchor=base_west bg=bg;
+math (@cx + 30, @cy + 7) "\alpha" size=14 color=match anchor=base;
 
 // 右侧的信息卡：一块淡红底，三行公式各用自己的线色。
 rect (500, 175) (760, 485) corner=14 fill=miss@0.09 stroke=miss@0.28 width=1;

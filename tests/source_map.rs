@@ -7,7 +7,7 @@ fn leaf(line: u32, each_copy: Option<usize>) -> SourceOrigin {
 #[test]
 fn source_map_tracks_each_copies_and_shadow_items() {
     let source =
-        "let radius = 2;\neach $x in (10, 20) {\n  circle ($x, 0) r=$radius shadow;\n}";
+        "2 as @radius;\neach [10, 20] as @x {\n  circle (@x, 0) r=@radius shadow;\n}";
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
         .expect("source should compile");
 
@@ -24,17 +24,17 @@ fn source_map_tracks_each_copies_and_shadow_items() {
 }
 
 #[test]
-fn source_map_keeps_original_lines_after_consecutive_let_bindings() {
+fn source_map_keeps_original_lines_after_consecutive_bindings() {
     let source = concat!(
         "// Controls\n",
         "line (0, 0) (4, 0);\n",
         "line (0, 0) (0, 4);\n",
         "\n",
-        "let radius = 4;\n",
-        "let offset = 2;\n",
+        "4 as @radius;\n",
+        "2 as @offset;\n",
         "\n",
-        "circle (0, 0) r=$radius;\n",
-        "line (0, 0) ($offset, 0);",
+        "circle (0, 0) r=@radius;\n",
+        "line (0, 0) (@offset, 0);",
     );
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
         .expect("source should compile");
@@ -61,11 +61,11 @@ fn source_map_tracks_default_playground_lines() {
         "line (-132, 0) (132, 0) style=axis;\n",
         "line (0, -118) (0, 118) style=axis;\n",
         "\n",
-        "let r = 84;\n",
-        "let deg = 42;\n",
+        "84 as @r;\n",
+        "42 as @deg;\n",
         "\n",
-        "wedge center=(0,0) inner=0 outer=$r from=0 to=$deg style=slice;\n",
-        "circle (0, 0) r=$r stroke=accent width=1.6;\n",
+        "wedge center=(0,0) inner=0 outer=@r from=0 to=@deg style=slice;\n",
+        "circle (0, 0) r=@r stroke=accent width=1.6;\n",
         "\n",
         "math (-64, 46) \"\\sin\\theta\" size=16 color=accent;",
     );
@@ -213,8 +213,8 @@ fn clip_children_keep_each_copy_numbers() {
     let source = concat!(
         "rect (0, 0) (20, 20) name=window fill=none stroke=none;\n",
         "clip (window);\n",
-        "each $x in (2, 8) {\n",
-        "  circle ($x, 5) r=1;\n",
+        "each [2, 8] as @x {\n",
+        "  circle (@x, 5) r=1;\n",
         "}",
     );
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
@@ -266,8 +266,8 @@ fn traced_svg_rejects_a_map_with_missing_clip_children() {
 fn grouped_copies_keep_their_origins_inside_compound_clips() {
     let source = concat!(
         "paths name=p { circle (0,0) r=20; circle (0,0) r=5; };\n",
-        "group clip=p { each $y in (5,10) {\n",
-        "    line (0,$y) (20,$y);\n",
+        "group clip=p { each [5,10] as @y {\n",
+        "    line (0,@y) (20,@y);\n",
         "} }\n",
         "circle (10,20) r=2;",
     );

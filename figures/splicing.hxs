@@ -10,8 +10,8 @@ curve (108,138) (160,70) (360,70) (412,138)
 rect (24,136) (108,164) fill=accent;
 rect (222,136) (298,164) fill=warm;
 rect (412,136) (496,164) fill=accent;
-each $x, $label in (66,"1"), (260,"2"), (454,"3") {
-    text ($x,150) "Exon $label" size=13 color=bg anchor=center;
+each [[66,"1"], [260,"2"], [454,"3"]] as [@x, @label] {
+    text (@x,150) fmt("Exon %(@label)") size=13 color=bg anchor=center;
 }
 text (24,36) "Spliced RNA" size=12 color=text_dim anchor=west;
 rect (175,22) (259,50) fill=accent;

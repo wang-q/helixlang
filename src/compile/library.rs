@@ -1,9 +1,9 @@
 //! Data-only definitions local to one host-provided library.
-use super::{compile_stmts, remap};
+use super::compile_stmts;
 use crate::{
     Figure, Font, Vars,
     ast::{Coord, Diag, Stmt},
-    parse, vars,
+    parse,
 };
 use std::collections::BTreeMap;
 
@@ -31,8 +31,21 @@ fn check(name: &str, duplicate: bool) -> Result<(), Vec<Diag>> {
 impl Library {
     /// Register a literal group body, parsed once. The host supplies no callbacks.
     pub fn register_pic(&mut self, name: &str, body: &str) -> Result<(), Vec<Diag>> {
+        self.register_pic_with(name, body, &Vars::new(), Font::builtin())
+    }
+
+    /// Evaluate a reusable drawing with its own inputs and font at registration.
+    /// Subsequent instances share the parsed statements and have separate names.
+    pub fn register_pic_with(
+        &mut self,
+        name: &str,
+        body: &str,
+        vars: &Vars,
+        font: &Font,
+    ) -> Result<(), Vec<Diag>> {
         check(name, self.pics.contains_key(name))?;
-        self.pics.insert(name.into(), parse::parse_subset(body)?);
+        self.pics
+            .insert(name.into(), parse::parse_with(body, vars, font)?);
         Ok(())
     }
     /// Resolve an expression against each drawing's names, including forward references.
@@ -52,16 +65,16 @@ impl Library {
         vars: &Vars,
         font: &Font,
     ) -> Result<Figure, Vec<Diag>> {
-        let expanded = vars::substitute_lets_mapped_columns(src, vars, font)?;
-        let mut stmts = parse::with_pics(&expanded.0, self.pics.clone())
-            .map_err(|diags| remap(diags, &expanded.2, &expanded.3))?;
-        stmts.extend(self.coordinates.iter().map(|(name, at)| Stmt::Point {
-            at: at.clone(),
-            name: name.clone(),
-            dot: false,
-            keys: Vec::new(),
-            line: 1,
-        }));
-        compile_stmts(expanded, stmts, font, vars, false).map(|(figure, _)| figure)
+        let mut program = parse::prepare(src, vars, font, self.pics.clone())?;
+        program
+            .stmts
+            .extend(self.coordinates.iter().map(|(name, at)| Stmt::Point {
+                at: at.clone(),
+                name: name.clone(),
+                dot: false,
+                keys: Vec::new(),
+                line: 1,
+            }));
+        compile_stmts(src, program, font, vars, false).map(|(figure, _)| figure)
     }
 }

@@ -1,10 +1,10 @@
 // 出处：examples/stress/04-flowchart.hxs（本地示例：编译通过，没有金样锁定；结构可抄，数值与版面要自己核）
 // 压力测试 04 / 流程图：圆角框、菱形判断、分支标签、回退箭头
-let W = 560;
-let H = 400;
+560 as @W;
+400 as @H;
 
 layer 0;
-rect (0, 0) ($W, $H) fill=bg;
+rect (0, 0) (@W, @H) fill=bg;
 
 // 三个框与一个菱形
 rect (172, 322) size=(152, 44) corner=22 fill=accent@0.16 stroke=accent width=1.4 text="读入数据" font=12;

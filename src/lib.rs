@@ -26,7 +26,7 @@ pub use geometry::{geom, shape};
 pub(crate) use path::mark;
 pub use path::tips;
 pub use render::{pdf, svg};
-pub use syntax::{ast, calc, calc_syntax, parse, vars};
+pub use syntax::{ast, parse, vars};
 pub use text::{font, math, runs};
 
 #[doc(no_inline)]
@@ -47,7 +47,4 @@ pub use render::{png, terminal};
 #[doc(no_inline)]
 pub use shape::{ANCHORS, Shape, ShapeKind};
 #[doc(no_inline)]
-pub use vars::{
-    Record, Var, Vars, font_vars_of, interpolate, printed, record, spell,
-    substitute_lets_with, substitute_with,
-};
+pub use vars::{Record, Var, Vars, font_vars_of, interpolate, printed, record, spell};

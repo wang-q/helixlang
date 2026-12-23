@@ -308,10 +308,10 @@ fn grouped_panels_share_plot_edges_with_different_label_widths() {
             .rows,
     )]);
     let source = format!(
-        "let left = 62; let right = 420;\n{}",
+        "62 as @left; 420 as @right;\n{}",
         source
-            .replace("chart (62,", "chart ($left,")
-            .replace(" (420,", " ($right,")
+            .replace("chart (62,", "chart (@left,")
+            .replace(" (420,", " (@right,")
     );
     let source = source.replace("step=100}}", "step=100 suffix=\" bp\"}}");
     let fig = compile_with(&source, &data).unwrap();

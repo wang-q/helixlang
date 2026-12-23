@@ -1,7 +1,5 @@
-//! Language syntax, expressions and source expansion.
+//! Drawing syntax, typed inputs and parsing.
 
 pub mod ast;
-pub mod calc;
-pub mod calc_syntax;
 pub mod parse;
 pub mod vars;

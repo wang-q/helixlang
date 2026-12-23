@@ -1,4 +1,5 @@
 //! Character positions and diagnostic checks surrounding the grammar.
+use super::{SourceLine, drawing::Drawing};
 use crate::ast::Stmt;
 
 pub(super) const MAX_NESTING_DEPTH: usize = 16;
@@ -7,6 +8,7 @@ pub(super) const MAX_NESTING_DEPTH: usize = 16;
 pub(super) struct SourceIndex {
     pub(super) pics: std::collections::BTreeMap<String, Vec<Stmt>>,
     pub(super) slots: std::collections::HashMap<usize, Option<super::slots::Slot>>,
+    pub(super) origins: Vec<SourceLine>,
     lines: Vec<(usize, usize)>,
     wide_chars: Vec<(usize, usize)>,
 }
@@ -28,9 +30,24 @@ impl SourceIndex {
         Self {
             lines,
             wide_chars,
+            origins: Vec::new(),
             pics: Default::default(),
             slots: Default::default(),
         }
+    }
+
+    pub(super) fn origins_of(&self, drawing: &Drawing) -> Vec<SourceLine> {
+        self.lines
+            .iter()
+            .map(|&(start, _)| {
+                let (line, col) = drawing.index.position(drawing.original(start));
+                SourceLine {
+                    line,
+                    col,
+                    copy: drawing.fragment(start).and_then(|f| f.copy),
+                }
+            })
+            .collect()
     }
 
     pub(super) fn position(&self, byte: usize) -> (u32, u32) {
@@ -42,10 +59,11 @@ impl SourceIndex {
             .map_or(0, |entry| entry.1);
         let chars = byte.saturating_sub(corrected_bytes);
         let line_chars = self.lines[line_at].1;
-        (
-            line_at as u32 + 1,
-            chars.saturating_sub(line_chars) as u32 + 1,
-        )
+        let offset = chars.saturating_sub(line_chars) as u32;
+        match self.origins.get(line_at) {
+            Some(origin) => (origin.line, origin.col + offset),
+            None => (line_at as u32 + 1, offset + 1),
+        }
     }
 }
 

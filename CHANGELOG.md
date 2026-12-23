@@ -2,6 +2,44 @@
 
 ## Unreleased - ReleaseDate
 
+### Breaking changes for 0.4
+
+HXS now embeds HelixExpr v0.1.1. The following 0.3 drawing used a binding,
+a one-based counter and implicit repetition.
+
+```text
+let x = 10 * $i for 3;
+circle ($x,0) r=2 fill=accent;
+```
+
+The equivalent 0.4 drawing uses an explicit loop. Both draw three circles
+at horizontal positions 10, 20 and 30.
+
+```hxs
+range(3) | map(i => 10 * (@i + 1)) as @xs;
+each @xs as @x {
+    circle (@x,0) r=2 fill=accent;
+}
+```
+
+- Bind with `as @name`, read `@name` and write expressions directly. Use `fmt`
+  for formatted text, `if` for selection and quoted color arguments in `mix`.
+  Input text is literal. The compiler rejects the old variable syntax.
+- Use `map` to construct point arrays and `each` to repeat statements.
+  `zip` stops at the shortest input. `zip_strict` checks all lengths first.
+  Use `row_by_key` for the first matching text key.
+- Trigonometric functions take radians. For degree arguments use `sin_deg`,
+  `cos_deg`, `tan_deg` or `atan2_deg`. Comparisons return booleans. Logical
+  operators short-circuit. Drawing positions reject non-finite results.
+- In Rust, replace `calc` and `calc_syntax` with `helixlang::expr`. The
+  `substitute*` functions are removed. Pass typed inputs to `parse::parse_with`,
+  `compile_with`, `compile_with_font` or `Library::register_pic_with`.
+  `Var::Value` accepts an expression value. `Figure::bindings` replaces `lets`.
+  `Figure::number` is still available. `vars::interpolate` remains an explicit
+  Rust helper for standalone templates.
+- The [migration guide](docs/design/24-hxs-migration.md) covers table rows,
+  source positions, numeric precision and array-to-path conversion.
+
 ## 0.3.2 - 2026-12-17
 
 ### Output formats

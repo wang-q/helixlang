@@ -41,7 +41,7 @@ Matrices, `cases` and `aligned` support multiple rows separated by `\\`.
 
 The crate knows nothing about any application. It has no window, no GPU and no
 application layer: geometry, text widths and line placement all come from the
-file's own `let`s and from the data a caller passes in.
+file's own `as` bindings and from the data a caller passes in.
 
 ## Gallery
 
@@ -54,7 +54,7 @@ by `tools/svg2png.py`; `tests/tutorials.rs` keeps every one of them compiling.
     <td width="50%"><a href="docs/tutorials/02-a-petri-net.md"><img src="docs/tutorials/02-a-petri-net.png" alt="Two Petri nets on rounded panels joined by a snaked arrow captioned: replacement of the capacity by two places"></a></td>
   </tr>
   <tr>
-    <td><b>Unit circle</b> · <code>let</code>, grid, wedge, formulas</td>
+    <td><b>Unit circle</b> · <code>as</code>, grid, wedge, formulas</td>
     <td><b>Petri net</b> · nodes, bent edges, tokens, <code>wave=</code></td>
   </tr>
   <tr>
@@ -80,19 +80,19 @@ on its circumference. This example is adapted from
 [`01-a-unit-circle.hxs`](docs/tutorials/01-a-unit-circle.hxs):
 
 ```text
-let cx = 250;
-let cy = 270;
-let r = 130;
-let deg = 30;
-let c = $( cos($deg) );
-let s = $( sin($deg) );
-let px = $( $cx + $r * $c );            // the point at 30° on the circle
-let py = $( $cy + $r * $s );
+250 as @cx;
+270 as @cy;
+130 as @r;
+30 as @deg;
+cos_deg(@deg) as @c;
+sin_deg(@deg) as @s;
+@cx + @r * @c as @px;            // the point at 30° on the circle
+@cy + @r * @s as @py;
 
-point ($cx, $cy) name=o;
-point ($px, $py) name=p;
-point ($px, $cy) name=f;
-circle (o) r=$r stroke=text_secondary width=1.2;
+point (@cx, @cy) name=o;
+point (@px, @py) name=p;
+point (@px, @cy) name=f;
+circle (o) r=@r stroke=text_secondary width=1.2;
 line (o) (f) stroke=accent width=3 cap=round;      // cosine
 line (f) (p) stroke=miss width=3 cap=round;        // sine
 math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
@@ -103,12 +103,26 @@ Coordinates are logical pixels with y pointing up. `accent`, `miss` and
 
 ## How it works
 
-| Source | Expand and evaluate | Parse | Compile | Write |
-| --- | --- | --- | --- | --- |
-| `.hxs` + optional data | `vars` and `calc` | `parse` → statements | `compile` → flat IR | SVG, HTML, PDF, PNG or terminal text |
+| Source | Parse and evaluate | Compile | Write |
+| --- | --- | --- | --- |
+| `.hxs` + optional data | `parse` + HelixExpr → statements | `compile` → flat IR | SVG, HTML, PDF, PNG or terminal text |
 
-`vars` expands variables and `each` blocks, calling `calc` to evaluate `let`
-expressions and `$( … )`. The parser reads the expanded statements. The
+HXS embeds [HelixExpr v0.1.1](https://github.com/wang-q/helixexpr/tree/v0.1.1).
+Bind a value with `30 as @angle;` and use `@angle` in later expressions.
+`sin`, `cos` and `tan` take radians. Use `sin_deg`, `cos_deg` and `tan_deg` for degrees.
+An array supplies a single value. A line can take an entire array of points,
+and `each` draws a group of statements for every element.
+
+```text
+[[10,10],[40,30],[70,20]] as @curve;
+line @curve stroke=accent;
+each @curve as @p {
+    circle @p r=3 fill=warm;
+}
+```
+
+See the [migration guide](docs/design/24-hxs-migration.md) for drawings written
+with `let`, dollar references or implicit repetition. The
 compiler resolves styles, names and anchors before the writers read the IR.
 Text is measured from the font's own tables, and
 formulas are set by ratex while the figure compiles, so a formula's width,
@@ -116,7 +130,9 @@ ascent and descent are known when it is placed.
 
 ## Installation
 
-Current release: 0.3.2, on crates.io. The crate needs Rust 1.97.1 or newer.
+Current release: 0.3.2, on crates.io. The examples in this branch use the
+0.4 development syntax. Install from the checkout to run them before release.
+The crate needs Rust 1.97.1 or newer.
 
 ```console
 $ cargo install helixlang     # the `hxs` command
@@ -207,7 +223,7 @@ $ node ~/.claude/skills/helixlang/tools/lint.mjs fig.hxs     # quick checks befo
 
 The skill uses the same SVG writer as `hxs`. Pass a TSV file with
 `node ~/.claude/skills/helixlang/tools/render.mjs fig.hxs --data samples.tsv`.
-The figure can read the table as `$samples`. See the [coverage example](docs/topics/data.md)
+The figure can read the table as `@samples`. See the [coverage example](docs/topics/data.md)
 and the [Newick tutorial](docs/tutorials/nwr-common.md).
 
 <details>
@@ -434,14 +450,12 @@ let svg = to_svg(&figure);
 let page = to_pdf(&figure).expect("the figure has a PDF");
 ```
 
-With `$variables` to fill in, call `compile_with(source, &vars)`; to measure in
-your own face as well, `compile_with_font(source, &vars, &font)`. Those are the
-whole ladder — `compile` is `compile_with(source, &Vars::new())` and
-`compile_with` is `compile_with_font(…, Font::builtin())` — so a caller that
-never touches variables or faces does not have to mention them. `compile`
-returns `Result<Figure, Vec<Diag>>`: a figure or the diagnostics collected
-before compilation stopped. Parser recovery does not guarantee that every error
-is reported.
+Use `compile_with(source, &vars)` for typed inputs such as `@samples`. Use
+`compile_with_font(source, &vars, &font)` for custom font metrics.
+`Var::Value` passes any `helixlang::expr::Value` directly. Read top-level
+bindings from `figure.bindings` or call `figure.number("angle")` for a number.
+`compile` uses an empty input map and the built-in font. On failure the compiler
+returns a list of diagnostics with source locations.
 
 For source-linked viewers, `compile_with_source_map(source, &vars, &font)`
 returns a `SourceMappedFigure`: `origins()` has one `SourceOrigin` per top-level
@@ -496,8 +510,8 @@ shapes differ.
 <summary>Source, examples, tests and tools</summary>
 
 - `src/syntax/parse/mod.rs` — the DSL parser, `src/syntax/ast.rs` — its AST and shared
-  helpers, `src/syntax/calc_syntax.rs` — `$( … )` grammar and `src/syntax/calc.rs` — its
-  evaluation, `src/syntax/vars/mod.rs` — variables and sentence holes,
+  helpers, `vendor/helixexpr/src/` for shared expressions and
+  `src/syntax/vars/mod.rs` for typed inputs,
   `src/compile/` — IR building, `src/render/svg/mod.rs` — SVG and HTML,
   `src/render/pdf/mod.rs` — PDF and `src/render/png.rs` — PNG,
   with terminal output in `src/render/terminal.rs`.

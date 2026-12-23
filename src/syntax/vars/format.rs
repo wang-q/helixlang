@@ -1,30 +1,8 @@
-//! Format numbers and interpolate text.
+//! Numeric labels and explicit formatting helpers for Rust callers.
 
-use super::{Var, Vars, valid_name};
+use super::{Var, Vars};
 
-/// A number a caller computed, written as itself.
-///
-/// The shortest decimal that reads back as the same `f64`, so the lexer gives
-/// the drawing — and any label it prints — the value the caller had. [`number`]
-/// keeps six places, which is enough for a length and no use at all to a number
-/// that is about to be rounded to two: `0.045` sits on one side of that tie or
-/// the other depending on the bits past the sixth place.
-pub(super) fn exact(n: f64) -> Result<String, String> {
-    if !n.is_finite() {
-        return Err("must be a finite number".to_string());
-    }
-    // `Display` for `f64` prints the shortest round-tripping decimal and never
-    // an exponent, which is exactly what the lexer reads.
-    let text = format!("{n}");
-    Ok(if text == "-0" { "0".to_string() } else { text })
-}
-
-/// A length as the DSL writes it: plain decimal, no exponent, six places.
-///
-/// The lexer takes digits and one dot, so `1e-3` is not a number it can read.
-/// Six places is finer than a logical pixel matters and coarse enough that a
-/// coordinate computed from a division does not walk out to seventeen digits.
-pub(super) fn number(n: f64) -> String {
+fn number(n: f64) -> String {
     if !n.is_finite() {
         return "0".to_string();
     }
@@ -39,18 +17,7 @@ pub(super) fn number(n: f64) -> String {
     }
 }
 
-/// A number as a sentence writes it: `digits` places after the point, trailing
-/// zeroes dropped, and one place kept so a zero still reads `0.0` rather than
-/// `0.` — which is what `fst::show` used to do in Rust.
-///
-/// Two places is the default because that is what a reader expects: `0.14` is a
-/// reading, `0.1428571` is a number the reader has to round in their head.
-/// A number at a fixed count of places, trailing zeros and all.
-///
-/// The counterpart of [`spell`], and the difference is the whole point: a
-/// reading on a dial is `0.00`, not `0.0`, because a column of readings that
-/// drops a zero per row is a column of different widths. A width is what
-/// `spell` means; a dial is what this means.
+/// Print exactly `digits` places after the decimal point.
 pub fn placed(value: f64, digits: usize) -> String {
     if !value.is_finite() {
         return number(value);
@@ -58,6 +25,7 @@ pub fn placed(value: f64, digits: usize) -> String {
     format!("{:.*}", digits, value)
 }
 
+/// Trim trailing zeroes while retaining a fractional digit when requested.
 pub fn spell(value: f64, digits: usize) -> String {
     if !value.is_finite() {
         return number(value);
@@ -72,45 +40,10 @@ pub fn spell(value: f64, digits: usize) -> String {
     text
 }
 
-/// 图上共有几种"印法"，报错时整串说出来。
-///
-/// 每个名字对应一类量：`p` 是一个概率，`sci` 是一个期望次数，`si` 是一个计数，
-/// `bases` 是一个以 Mb / Gb / Tb 计的量，`plain` 是一项普通测量值。这些不是内容，
-/// 是"这个数印成什么样"的规则，所以归语言而不是调用方。`num`、`signed`、`tally`
-/// 是三种"差额"：量出来的小数、带符号的份额、带符号的计数。`score` 与 `bits`
-/// 是同一件事的两种位数：半位分与整位分。
+/// Recognized `format=` values in numeric labels.
 pub const FORMATS: &str = "p/sci/si/bases/plain/num/signed/bits/score/tally";
 
-/// 一个数按 `format=` 说的印法写出来。
-///
-/// 五种都比 `spell` 多知道一件事：这个数属于哪一类数量级。
-///
-/// - `p`：四舍五入到四位后去尾零；小于 `0.0001` 时四位会印成 `0`，那读起来
-///   像"一个检验都没有"，所以改走指数（`1e-6`）。
-/// - `sci`：`10^-3 ≤ |x| < 10^3` 平写，小数位按指数定（越小的数印得越细），范围外
-///   `1.1e-6`。这是"一个期望次数"：`0.0034` 有三位有效数字，`1.1e-6` 不必。
-/// - `si`：`1.2M`、`12k`——一个计数写短，只到千与百万。
-/// - `bases`：`1.5 Tb`、`800 Mb`——按 Mb/Gb/Tb，整数不带 `.0`。
-/// - `plain`：两位去尾零，整数不带点：`6`、`32.5`、`0.2`。一项测量值用它——
-///   它不是 `p`，因为这里没有小到要换指数的那一类数，也不是 `spell`，因为
-///   `6.0` 该读成 `6`。
-/// - `num`：和 `plain` 同一件事，四位：一张表按概率加权相加出来的分数
-///   （`0.0625`、`-0.5`、`0`）。两位会把这个数印成 `0.06`，而 `spell` 会把
-///   整整一格（`-1`）印成 `-1.0`——它是量出来的，不是仪表读数。
-/// - `signed`：三位，**符号常在**：`+0.250`、`-0.180`、`+0.000`。量出来的份额
-///   用它：那个数"往哪边差"是它的一半意思，三位是份额的写法（`decimals=3` 的
-///   正数没有加号，负号只在负的时候出现）。
-/// - `score`：一位，**符号常在**：`+0.9`、`-2.1`、`+0.0`。一个对数几率分数用它：
-///   看的是"比随机多多少"，所以符号是它的一半意思，而两位小数在这个量上没有
-///   意义（分数本来就只有一位）。没有分数可印时那一格是文案里的 `-inf`，不经过
-///   这里。
-/// - `tally`：整数，**正号常在**：`+1`、`+0`、`-2`。一个计数之差用它："偏好哪
-///   一边"比差多少更要说，而它没有小数位可留（`signed` 会把它印成 `+1.000`）。
-///   零照 `{:+}` 的规矩印成 `+0`。
-/// - `bits`：两位，**符号常在**：`+2.06`、`-0.26`、`+0.00`。一个以位计的分数用
-///   它：一位太小、三位比它的来源更准，而符号是它的一半意思——这一列多给还是
-///   少给。它与 `score` 是同一个意思的两种位数：`score` 是半位分，`bits` 是
-///   整位分。
+/// Format a number using one of the named drawing formats in [FORMATS].
 pub fn printed(value: f64, form: &str) -> String {
     match form {
         "p" => {
@@ -257,9 +190,8 @@ pub fn printed(value: f64, form: &str) -> String {
 /// inserted as they stand: a sentence may name another sentence, and the inner
 /// one is not opened a second time.
 ///
-/// This is the same pass a `Var::Text` gets when it enters the figure, so a
-/// sentence and the marks it talks about are spelled from one bag of values;
-/// A caller that prints the same sentence outside a figure can call it directly.
+/// This is an explicit Rust helper. HXS uses HelixExpr's `fmt`, and all input
+/// strings remain literal when passed to the drawing.
 pub fn interpolate(text: &str, vars: &Vars) -> Result<String, String> {
     if !text.contains('{') {
         return Ok(text.to_owned());
@@ -301,7 +233,9 @@ pub fn interpolate(text: &str, vars: &Vars) -> Result<String, String> {
             }
             None => (hole, None),
         };
-        if !valid_name(name) {
+        if !name.starts_with(|c: char| c.is_alphabetic() || c == '_')
+            || !name.chars().all(|c| c.is_alphanumeric() || c == '_')
+        {
             return Err(format!(
                 "has a `{{{name}}}` hole that is not a variable name"
             ));

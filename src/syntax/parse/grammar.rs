@@ -336,6 +336,12 @@ pub(super) fn grammar<'src>(
             .map(|step| Coord::Turn {
                 step: Box::new(step),
             });
+        let named_value = expression.clone().try_map(|v, span| {
+            match v {
+                crate::expr::Value::Text(text) if !text.is_empty() => Ok(Coord::Named(text.to_string())),
+                _ => Err(Rich::custom(span, "Expected a point name")),
+            }
+        });
         let atom = choice((
             turn,
             pair.clone(),
@@ -344,7 +350,8 @@ pub(super) fn grammar<'src>(
             aside,
             anchor,
             ident.clone().map(Coord::Named),
-        ));
+            named_value,
+        )).boxed();
         let nested = coord
             .clone()
             .delimited_by(just('(').padded_by(space), just(')').padded_by(space));

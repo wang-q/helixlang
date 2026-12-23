@@ -198,8 +198,7 @@ fn an_unknown_statement_is_rejected() {
 /// lets `cut=bold-italic` name one of four cuts. TikZ never faces the question —
 /// a pgfkeys value runs from `=` to the next comma, hyphen and all — and cetz
 /// inherits Typst's identifiers, which may hold one. Between two letters is
-/// where the join stops: in front of a digit a hyphen still opens a number, and
-/// the figure language's arithmetic lives in `$( … )`, read before this lexer.
+/// where the join stops. HelixExpr handles subtraction in expressions.
 #[test]
 fn a_hyphen_between_letters_belongs_to_its_word() {
     ok(r#"rect (0, 0) text="x" cut=bold-italic;"#);
@@ -871,23 +870,21 @@ fn a_column_counts_characters() {
 
 use helixlang::{Var, Vars, compile_with};
 
-/// A `let` and a `$()` fold before parsing, so the parser only ever reads a
-/// number — which is what keeps the IR, the diagnostics and the font subset
-/// exactly where they were.
+/// The rectangle receives the numeric result of the binding.
 #[test]
-fn a_let_folds_into_the_number_the_statement_writes() {
-    let fig = ok("let bar = (100 - 20) / 2;\nrect (0, 0) ($( $bar ), 10) fill=gap;");
+fn a_binding_supplies_the_number_the_statement_writes() {
+    let fig = ok("(100 - 20) / 2 as @bar;\nrect (0, 0) (@bar, 10) fill=gap;");
     let Item::Rect { max, .. } = &fig.items[0] else {
         panic!("应该是一个矩形");
     };
     assert_eq!(max.x, 40.0);
 }
 
-/// 一行一份：`let … for n` 是一串数，语句按它复制，`$i` 是这一份的号。
+/// Each iteration calculates its own row from a zero-based index.
 #[test]
-fn a_run_of_rows_is_one_let_and_one_statement() {
-    let fig = ok("let row = 100 - ( $i - 1 ) * 30 for 3;\n\
-         rect (0, $row) (10, $( $row + 1 )) fill=gap;");
+fn a_loop_binds_one_vertical_position_per_row() {
+    let fig = ok("each range(3) as @i { 100 - @i * 30 as @row;\n\
+         rect (0, @row) (10, @row + 1) fill=gap; }");
     let tops: Vec<f32> = fig
         .items
         .iter()
@@ -914,7 +911,7 @@ fn the_number_of_copies_can_come_from_the_caller() {
         ),
     );
     let fig = compile_with(
-        "let row = 400 - ( $i - 1 ) * 20 for $rows;\ntext (0, $row) $names size=12 anchor=west;",
+        "each zip_strict(range(@rows),@names) as [@i,@label] { text (0,400-@i*20) @label size=12 anchor=west; }",
         &vars,
     )
     .expect("应该编译得过");
@@ -925,27 +922,27 @@ fn the_number_of_copies_can_come_from_the_caller() {
 fn an_empty_run_removes_only_the_statement_that_uses_it() {
     let mut vars = Vars::new();
     vars.insert("radii".to_string(), Var::Nums(Vec::new()));
-    let fig = compile_with("circle (0, 0) r=$radii;\ncircle (20, 0) r=5;", &vars)
-        .expect("空序列只应省略引用它的语句");
+    let fig = compile_with(
+        "each @radii as @r { circle (0, 0) r=@r; }\ncircle (20, 0) r=5;",
+        &vars,
+    )
+    .expect("空序列只应省略引用它的语句");
     assert_eq!(fig.items.len(), 1);
     assert!(matches!(fig.items[0], Item::Circle { r: 5.0, .. }));
 }
 
-/// 一列有几项，是这一列自己的事：`count( $列 )`。
-///
-/// 调用方交了一列，就不该再交一次它的长度——两处说的同一个数，迟早有一处忘改，
-/// 而图的错误是"画到数据外面去"。
+/// The caller supplies one array. Its length controls the layout.
 #[test]
 fn a_count_is_the_length_of_the_run_it_names() {
     let mut vars = Vars::new();
     vars.insert("tops".to_string(), Var::Nums(vec![100.0, 70.0, 40.0]));
     let fig = compile_with(
-        "let n = count( $tops );\nlet row = $( $n * 10 ) for $n;\nrect (0, $row) (10, $( $row + 1 )) fill=gap;",
+        "count(@tops) as @n; each @tops as @top { @n * 10 as @row; rect (0, @row) (10, @row+1) fill=gap; }",
         &vars,
     )
     .expect("应该编译得过");
     assert_eq!(fig.items.len(), 3, "三行，与那一列一样长");
-    // 第一个矩形画在 `$n * 10` 上——`count` 是 3，不是 30。
+    // All three rectangles start at count(@tops) * 10.
     let tops: Vec<f32> = fig
         .items
         .iter()
@@ -954,7 +951,7 @@ fn a_count_is_the_length_of_the_run_it_names() {
             _ => None,
         })
         .collect();
-    assert_eq!(tops.len(), 3);
+    assert_eq!(tops, [30.; 3]);
 }
 
 /// 一列可以按其中一项重排，再一条条取回来——标签"由左到右"就是这件事。
@@ -972,13 +969,13 @@ fn a_run_sorts_by_a_field_and_reads_back_row_by_row() {
         Var::Records(vec![row(2.0, "c"), row(1.0, "a"), row(1.0, "b")]),
     );
     let fig = compile_with(
-        "let ordered = sort( $rows, at );\n\
-         let first = item( $ordered, 0 );\n\
-         let second = item( $ordered, 1 );\n\
-         let third = item( $ordered, 2 );\n\
-         text (0, 0) $first:name;\n\
-         text (0, 10) $second:name;\n\
-         text (0, 20) $third:name;",
+        "sort_by(@rows, r => @r:at) as @ordered;\n\
+         item(@ordered, 0) as @first;\n\
+         item(@ordered, 1) as @second;\n\
+         item(@ordered, 2) as @third;\n\
+         text (0, 0) @first:name;\n\
+         text (0, 10) @second:name;\n\
+         text (0, 20) @third:name;",
         &vars,
     )
     .expect("应该编译得过");
@@ -994,29 +991,22 @@ fn a_run_sorts_by_a_field_and_reads_back_row_by_row() {
     assert_eq!(names, vec!["a", "b", "c"]);
 }
 
-/// `count` 只认整条右端是一列的名字；算式不收，也不会悄悄吞掉别的写法。
+/// Counting can be composed with arithmetic.
 #[test]
-fn a_count_of_an_expression_is_refused() {
+fn a_count_can_be_part_of_an_expression() {
     let mut vars = Vars::new();
     vars.insert("tops".to_string(), Var::Nums(vec![100.0, 70.0, 40.0]));
-    let diags = compile_with("let n = count( $tops ) + 1;\ntext (0, 0) $n;", &vars)
-        .expect_err("`+ 1` 不是一列的长度");
-    assert!(
-        diags.iter().any(|d| d.to_string().contains("count")),
-        "诊断要点名 `count`：{diags:?}"
-    );
+    let fig = compile_with("count(@tops) + 1 as @n; text (0, 0) @n;", &vars).unwrap();
+    assert_eq!(fig.number("n"), Some(4.));
 }
 
-/// 份数也可以直接写成一摞值：一列有几个，就复制几份。
-///
-/// 文件里已经有这一列时，再让调用方另交一个「几项」是同一个数说两遍；`for` 收一摞
-/// 值就是在说「一列一列地来」，和语句那边的规则是一样的。
+/// Each input element contributes one output rectangle.
 #[test]
 fn the_number_of_copies_can_be_a_run_itself() {
     let mut vars = Vars::new();
     vars.insert("tops".to_string(), Var::Nums(vec![100.0, 70.0, 40.0]));
     let fig = compile_with(
-        "let row = $( $tops + 5 ) for $tops;\nrect (0, $row) (10, $( $row + 1 )) fill=gap;",
+        "each @tops as @top { @top+5 as @row; rect (0,@row) (10,@row+1) fill=gap; }",
         &vars,
     )
     .expect("应该编译得过");
@@ -1038,9 +1028,9 @@ fn a_compiled_figure_hands_back_the_numbers_it_defined() {
     let mut vars = Vars::new();
     vars.insert("radius".to_string(), Var::Num(200.0));
     let fig = compile_with(
-        "let inner = $( 0.100 * $radius );\nlet outer = $( 0.245 * $radius );\n\
-         let rows = $( $i * 10 ) for 4;\n\
-         circle (0, 0) r=$outer fill=gap;",
+        "0.100 * @radius as @inner;\n0.245 * @radius as @outer;\n\
+         map(range(4), i => (@i+1)*10) as @rows;\n\
+         circle (0, 0) r=@outer fill=gap;",
         &vars,
     )
     .expect("应该编译得过");
@@ -1052,10 +1042,10 @@ fn a_compiled_figure_hands_back_the_numbers_it_defined() {
     assert_eq!(fig.number("nothing"), None);
 }
 
-/// `$i` 在一份里就是这一份的号，从头数起是 1。
+/// One-based indexing is explicit and the loop variable is local.
 #[test]
-fn the_copy_number_starts_at_one() {
-    let fig = ok("let n = $i for 3;\nrect (0, $n) (1, $( $n + 100 )) fill=gap;");
+fn one_based_row_numbers_use_an_explicit_offset() {
+    let fig = ok("each range(3) as @i { @i+1 as @n; rect (0,@n) (1,@n+100) fill=gap; }");
     let bottoms: Vec<f32> = fig
         .items
         .iter()
@@ -1065,7 +1055,8 @@ fn the_copy_number_starts_at_one() {
         })
         .collect();
     assert_eq!(bottoms, vec![101.0, 102.0, 103.0]);
-    let fig = ok("let n = $i;\ncircle ($n, 0) r=1;");
+    assert!(err("circle (@i,0) r=1;").contains("@i"));
+    let fig = ok("1 as @i; circle (@i, 0) r=1;");
     let Item::Circle { center, .. } = &fig.items[0] else {
         panic!("应该是一个圆");
     };
@@ -1378,10 +1369,10 @@ fn numeric_format_places_have_limits_and_truncate() {
 /// 一条 p 值轴、一条期望次数轴、一条深度轴都按十进位等距：位置要 `log10` 才成比例。
 #[test]
 fn logarithms_and_exponents_are_part_of_the_arithmetic() {
-    let fig = ok("text (0, 0) $( log10(1000) ) decimals=0;\n\
-         text (0, 10) $( log10(0.001) ) decimals=0;\n\
-         text (0, 20) $( ln(exp(2)) ) decimals=0;\n\
-         text (0, 30) $( exp(0) ) decimals=0;");
+    let fig = ok("text (0, 0) log10(1000) decimals=0;\n\
+         text (0, 10) log10(0.001) decimals=0;\n\
+         text (0, 20) ln(exp(2)) decimals=0;\n\
+         text (0, 30) exp(0) decimals=0;");
     let printed: Vec<&str> = fig
         .items
         .iter()
@@ -1391,10 +1382,10 @@ fn logarithms_and_exponents_are_part_of_the_arithmetic() {
         })
         .collect();
     assert_eq!(printed, vec!["3", "-3", "2", "1"]);
-    // 对数只对正数：0 与负数报错，不返回一个读不出来的数。
-    assert!(err("text (0, 0) $( ln(0) );").contains("ln"));
-    assert!(err("text (0, 0) $( log10(-1) );").contains("log10"));
-    assert!(err("text (0, 0) $( exp(1000) );").contains("exp"));
+    // These values are representable in expressions and invalid in geometry.
+    for call in ["ln(0)", "log10(-1)", "exp(1000)"] {
+        assert!(err(&format!("point ({call},0) name=p;")).contains("finite"));
+    }
 }
 
 /// 一串数里有的行还是空：`""` 照旧，`decimals`/`prefix` 不会漏给编译器。
@@ -1419,34 +1410,34 @@ fn a_text_slot_needs_something_to_print() {
     );
 }
 
-/// `let` 不留给解析器，但行号要留住：错在第 4 行就得说第 4 行。
+/// A binding occupies its original line in source diagnostics.
 #[test]
 fn a_definition_keeps_the_lines_under_it_where_they_were() {
-    let msg = err("let a = 1;\nlet b = 2;\nlet c = 3;\ncircle (0, 0) r=1 missing=1;");
+    let msg = err("1 as @a;\n2 as @b;\n3 as @c;\ncircle (0, 0) r=1 missing=1;");
     assert!(msg.starts_with("4:"), "{msg}");
 }
 
 /// 名字只在这一张图里，错了要说清楚错在哪个名字。
 #[test]
 fn a_definition_is_checked_when_it_is_written() {
-    assert!(err("let a = $nope + 1;").contains("`nope`"));
-    assert!(err("let a = 1;\nlet a = 2;").contains("already defined earlier"));
-    assert!(err("let i = 1;").contains("is reserved"));
-    assert!(err("let = 1;").contains("is not a name"));
-    assert!(err("let a = 1 / 0;").contains("Division by zero"));
-    assert!(err("let a = 1 for -1;").contains("number of copies"));
+    assert!(err("@nope + 1 as @a;").contains("nope"));
+    assert_eq!(ok("1 as @a; @a + 1 as @a;").number("a"), Some(2.));
+    assert_eq!(ok("1 as @i;").number("i"), Some(1.));
+    assert!(compile("1 as ;").is_err());
+    assert!(ok("1 / 0 as @a;").number("a").unwrap().is_infinite());
+    assert!(compile("let a = 1 for -1;").is_err());
 }
 
-/// 算式里只能有一个数：一串值要靠 `$i` 一份一份拿，不能整个进算式。
+/// Array multiplication requires an explicit map.
 #[test]
 fn an_expression_takes_one_number_and_not_a_column() {
     let mut vars = Vars::new();
     vars.insert("run".to_string(), Var::Nums(vec![1.0, 2.0]));
-    let msg = match compile_with("let a = $run * 2;", &vars) {
+    let msg = match compile_with("@run * 2 as @a;", &vars) {
         Ok(_) => panic!("应该报错"),
         Err(diags) => diags.iter().map(|d| d.to_string()).collect::<String>(),
     };
-    assert!(msg.contains("is a run"), "{msg}");
+    assert!(msg.contains("Type"), "{msg}");
 }
 
 /// The flat colour a shape was filled with. A shade has two ends and no single
@@ -1459,13 +1450,10 @@ fn ink(p: Option<helixlang::Paint>) -> Option<helixlang::Rgba> {
     }
 }
 
-/// 值位置上可以取一：`pick( 条件, 这一个, 那一个 )`。
-///
-/// 这是"图需要挑一个名字"的唯一写法。条件是一条算式，所以 `>`、`&&` 都能写；
-/// 两臂是名字，于是颜色不必先在调用方那里挑好再当一列交上来。
+/// A conditional can select a palette name.
 #[test]
 fn a_value_can_be_chosen_between_two_names() {
-    let fig = ok("rect (0, 0) (10, 10) fill=pick( 1 < 2, accent, gap );");
+    let fig = ok("rect (0, 0) (10, 10) fill=if(1 < 2, 'accent', 'gap');");
     let Item::Rect { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是矩形");
     };
@@ -1474,7 +1462,7 @@ fn a_value_can_be_chosen_between_two_names() {
         Some(helixlang::palette::get("accent").expect("a colour"))
     );
 
-    let fig = ok("rect (0, 0) (10, 10) fill=pick( 2 < 1, accent, gap );");
+    let fig = ok("rect (0, 0) (10, 10) fill=if(2 < 1, 'accent', 'gap');");
     let Item::Rect { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是矩形");
     };
@@ -1484,7 +1472,7 @@ fn a_value_can_be_chosen_between_two_names() {
     );
 }
 
-/// 两臂里也能有 `$`，所以一条按行取色的语句不必先在调用方那里摊成两列。
+/// The selected color depends on the current row.
 #[test]
 fn a_chosen_arm_is_spelled_like_any_other_name() {
     let mut vars = helixlang::Vars::new();
@@ -1500,7 +1488,7 @@ fn a_chosen_arm_is_spelled_like_any_other_name() {
         ]),
     );
     let figure = match helixlang::compile_with(
-        "rect (0, 0) (10, 10) fill=pick( $rows:n > 0.5, accent, gap );",
+        "each @rows as @row { rect (0,0) (10,10) fill=if(@row:n > 0.5, 'accent', 'gap'); }",
         &vars,
     ) {
         Ok(figure) => figure,
@@ -1525,10 +1513,10 @@ fn a_chosen_arm_is_spelled_like_any_other_name() {
     assert_ne!(fills[0], fills[1], "the two rows take two colours");
 }
 
-/// 一条 `pick` 里再嵌一条：两个判断就是一个四选一。
+/// A conditional can be nested inside another one.
 #[test]
-fn a_pick_can_be_an_arm_of_a_pick() {
-    let fig = ok("rect (0, 0) (10, 10) fill=pick( 1, pick( 0, warm, match ), miss );");
+fn a_conditional_can_be_a_branch_of_another() {
+    let fig = ok("rect (0, 0) (10, 10) fill=if(1, if(0, 'warm', 'match'), 'miss');");
     let Item::Rect { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是矩形");
     };
@@ -1538,12 +1526,12 @@ fn a_pick_can_be_an_arm_of_a_pick() {
     );
 }
 
-/// `pick` 是个名字，不是算式里的函数：参数少一个就报错，报在它自己身上。
+/// Arity is checked in calls. Quoted text remains literal.
 #[test]
-fn a_pick_says_how_many_things_it_needs() {
-    let message = err("rect (0, 0) (10, 10) fill=pick( 1, accent );");
-    assert!(message.contains("takes three things"), "{message}");
-    // 字符串里那个词还是字：`"pick( … )"` 不会被当成取一。
+fn a_conditional_checks_the_arity() {
+    let message = err("rect (0, 0) (10, 10) fill=if(1, 'accent', 'gap', 'extra');");
+    assert!(message.contains("Arity"), "{message}");
+    // The former spelling is legal in a text literal.
     let fig = ok("text (0, 0) \"pick( 1, accent )\" size=12 color=text;");
     let Item::Text { text, .. } = &fig.items[0] else {
         panic!("第一个图元应该是字");
@@ -1551,14 +1539,10 @@ fn a_pick_says_how_many_things_it_needs() {
     assert_eq!(text, "pick( 1, accent )");
 }
 
-/// `pick` 取出的那个名字不带两边的空白——`… )@0.45` 紧跟着写的透明度还算数。
-///
-/// 名字后面写 `@` 是"这个名字淡一点"，而解析器只在数字紧跟词尾时把 `@` 粘上去；
-/// 取一的某一臂一旦把 `)` 前的空格一起交出来，`accent @0.45` 就成了两个记号，
-/// 报的是"不认识字符 @"。两臂都是名字，所以交出去之前先掐掉空白。
+/// Encoded opacity travels with the selected palette name.
 #[test]
 fn a_picked_name_carries_no_blanks() {
-    let figure = ok("rect (0, 0) (10, 10) fill=pick( 0, warm, accent )@0.45;");
+    let figure = ok("rect (0, 0) (10, 10) fill=if(0, 'warm', 'accent@0.45');");
     let Item::Rect { style, .. } = &figure.items[0] else {
         panic!("第一个图元应该是矩形");
     };
@@ -1572,7 +1556,7 @@ fn a_picked_name_carries_no_blanks() {
 /// 一点"的唯一写法。
 #[test]
 fn a_colour_can_be_mixed_from_two() {
-    let fig = ok("rect (0, 0) (10, 10) fill=mix( bg, accent, 0.5 );");
+    let fig = ok("rect (0, 0) (10, 10) fill=mix( 'bg', 'accent', 0.5 );");
     let Item::Rect { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是矩形");
     };
@@ -1595,7 +1579,8 @@ fn a_colour_can_be_mixed_from_two() {
 /// `:116`）这样写出来就是同一个圆、同一个色，所以账里算能画。
 #[test]
 fn a_mix_spells_xcolors_red_at_twenty() {
-    let fig = ok("circle (0, 0) r=10 fill=mix( #ffffff, #ff0000, 0.2 ) stroke=none;");
+    let fig =
+        ok("circle (0, 0) r=10 fill=mix( '#ffffff', '#ff0000', 0.2 ) stroke=none;");
     let Item::Circle { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是圆");
     };
@@ -1607,7 +1592,7 @@ fn a_mix_spells_xcolors_red_at_twenty() {
 #[test]
 fn a_mix_amount_is_clamped() {
     let figure = |amount: &str| {
-        let src = format!("rect (0, 0) (10, 10) fill=mix( bg, accent, {amount} );");
+        let src = format!("rect (0, 0) (10, 10) fill=mix( 'bg', 'accent', {amount} );");
         match compile(&src) {
             Ok(figure) => match &figure.items[0] {
                 Item::Rect { style, .. } => style.fill,
@@ -1636,7 +1621,7 @@ fn a_mix_takes_its_amount_from_the_bag() {
         ]),
     );
     let figure = match helixlang::compile_with(
-        "rect (0, 0) (10, 10) fill=mix( bg, accent, $rows:t );",
+        "each @rows as @row { rect (0,0) (10,10) fill=mix('bg', 'accent', @row:t); }",
         &vars,
     ) {
         Ok(figure) => figure,
@@ -1677,25 +1662,28 @@ fn a_mix_takes_its_amount_from_the_bag() {
 /// 写错一个颜色名要说清楚是甲色还是乙色，缺参数也要说。
 #[test]
 fn a_mix_says_which_ink_it_cannot_read() {
-    let message = err("rect (0, 0) (10, 10) fill=mix( bg, acent, 0.5 );");
+    let message = err("rect (0, 0) (10, 10) fill=mix( 'bg', 'acent', 0.5 );");
     assert!(message.contains("second color"), "{message}");
     assert!(message.contains("accent"), "{message}");
-    let message = err("rect (0, 0) (10, 10) fill=mix( bg, accent );");
-    assert!(message.contains("`mix` takes three"), "{message}");
+    let message = err("rect (0, 0) (10, 10) fill=mix( 'bg', 'accent' );");
+    assert!(
+        message.contains("Arity") && message.contains("mix"),
+        "{message}"
+    );
 }
 
 /// 零号字就是不画：`net` 用 `width()` 量出名字比条宽，把字号乘成 0。
 #[test]
 fn a_zero_size_text_is_not_written() {
     let fig = ok(
-        "let wide = 0;\ntext (0, 0) \"A1 860\" size=$( 15 * $wide );\nrect (0, 0) (10, 10) fill=accent;",
+        "0 as @wide;\ntext (0, 0) \"A1 860\" size=15 * @wide;\nrect (0, 0) (10, 10) fill=accent;",
     );
     assert_eq!(fig.items.len(), 1, "零号字不留在 IR 里");
     let svg = helixlang::svg::to_svg(&fig);
     assert!(!svg.contains("<text"), "{svg}");
     assert!(svg.contains("<rect"), "别的照写：{svg}");
 
-    let fig = ok("let wide = 1;\ntext (0, 0) \"A1 860\" size=$( 15 * $wide );");
+    let fig = ok("1 as @wide;\ntext (0, 0) \"A1 860\" size=15 * @wide;");
     assert!(helixlang::svg::to_svg(&fig).contains("font-size=\"15\""));
 }
 
@@ -2178,504 +2166,353 @@ fn direct_decimal_literals_require_an_integer_part() {
     }
     assert!(err("point (.5,0) name=p;").contains("."));
     let fig =
-        ok("point (-0.5,0) name=p; point ($( -.5 ),0) name=q; point (1.0,0) name=r;");
+        ok("point (-0.5,0) name=p; point (-1 / 2,0) name=q; point (1.0,0) name=r;");
     assert_eq!(fig.names.get("p"), fig.names.get("q"));
 }
 
 #[test]
-fn folded_coordinates_reject_overflow_hidden_by_comparison_or_min() {
-    let huge = "300000000000000000000000000000000000000";
-    for expression in [format!("{huge} * 2 > 0"), format!("min({huge} * 2, 1)")] {
-        assert!(err(&format!("point ($( {expression} ),0) name=p;")).contains("finite"));
-    }
+fn coordinate_range_is_checked_after_evaluation() {
+    assert!(err("point (3e38 * 2,0) name=p;").contains("finite"));
+    let figure = ok("point (min(3e38 * 2,1),0) name=p;");
+    assert!(matches!(figure.names["p"],helixlang::Place::Point(p) if p.x == 1.));
+    assert!(err("point (3e38 * 2 > 0,0) name=p;").contains("number"));
 }
 
 #[test]
-fn logical_operators_evaluate_both_sides() {
-    for expression in ["0 && (1 / 0)", "1 || (1 / 0)"] {
-        assert!(
-            err(&format!("point ($( {expression} ),0) name=p;"))
-                .contains("Division by zero")
-        );
+fn logical_operators_short_circuit_after_binding() {
+    ok("false and item([],0) as @a; true or item([],0) as @b;");
+    for expression in ["true and item([],0)", "false or item([],0)"] {
+        assert!(err(&format!("{expression} as @v;")).contains("Bounds"));
     }
+    assert!(err("true or @missing as @v;").contains("missing"));
 }
 
 #[test]
-fn pick_checks_bindings_before_evaluating_only_the_selected_arm() {
-    ok("rect (0,0) (10,10) fill=pick(1, accent, mix(bg,accent,$(1/0)));");
-    ok("rect (0,0) (10,10) fill=pick(0, mix(bg,accent,$(1/0)), accent);");
+fn a_condition_binds_both_branches_and_only_evaluates_the_selected_one() {
+    ok("rect (0,0) (10,10) fill=if(1, 'accent', mix('bg','accent',1/0));");
+    ok("rect (0,0) (10,10) fill=if(0, mix('bg','accent',1/0), 'accent');");
     assert!(
-        err("rect (0,0) (10,10) fill=pick(0, accent, mix(bg,accent,$(1/0)));")
-            .contains("Division by zero")
+        err("rect (0,0) (10,10) fill=if(0, 'accent', mix('bg','accent',1/0));")
+            .contains("finite")
     );
     for source in [
-        "rect (0,0) (10,10) fill=pick(1, accent, $missing);",
-        "rect (0,0) (10,10) fill=pick(0, $missing, accent);",
+        "rect (0,0) (10,10) fill=if(1, 'accent', @missing);",
+        "rect (0,0) (10,10) fill=if(0, @missing, 'accent');",
     ] {
         assert!(err(source).contains("missing"));
     }
 }
 
 #[test]
-fn width_measures_interpolated_text_in_definitions_and_statements() {
-    use helixlang::{Var, Vars};
-    let vars: Vars = [
-        ("label".into(), Var::Text("n={n:0}".into())),
+fn width_measures_formatted_text_and_keeps_input_text_literal() {
+    let vars = Vars::from([
+        ("label".into(), Var::Text("n={missing}".into())),
         ("n".into(), Var::Num(12.0)),
-    ]
-    .into_iter()
-    .collect();
-    let figure = helixlang::compile_with(
-        "let measured = width($label,10); point ($(width($label,10)),0) name=p; text (0,0) $label size=10;",
+    ]);
+    let figure = compile_with(
+        "fmt('n=%(@n:.0)') as @s; width(@s,10) as @measured;
+         point (width(@s,10),0) name=p; text (0,0) @s size=10;
+         width(@label,10) as @literal; text (0,10) @label;",
         &vars,
-    ).unwrap();
-    let expected = f64::from(helixlang::font::Font::builtin().width("n=12", 10.0));
-    match figure.lets.get("measured") {
-        Some(Var::Num(value)) => assert!((value - expected).abs() < 0.0001),
-        other => panic!("没有测得字宽：{other:?}"),
-    }
-    match figure.names.get("p") {
-        Some(helixlang::Place::Point(point)) => {
-            assert!((f64::from(point.x) - expected).abs() < 0.0001)
-        }
-        other => panic!("没有测得坐标：{other:?}"),
-    }
-    let missing: Vars = [("label".into(), Var::Text("n={missing}".into()))]
-        .into_iter()
-        .collect();
+    )
+    .unwrap();
+    let font = helixlang::font::Font::builtin();
+    let expected = font.width("n=12", 10.);
+    assert_eq!(figure.number("measured"), Some(expected.into()));
+    assert!(matches!(figure.names["p"],helixlang::Place::Point(p) if p.x == expected));
+    assert_eq!(
+        figure.number("literal"),
+        Some(font.width("n={missing}", 10.).into())
+    );
+    assert!(matches!(&figure.items[1],Item::Text{text,..} if text == "n={missing}"));
     for source in [
-        "let measured = width($label,10);",
-        "point ($(width($label,10)),0) name=p;",
+        "width(fmt('n=%(@missing)'),10) as @measured;",
+        "point (width(fmt('n=%(@missing)'),10),0) name=p;",
     ] {
-        assert!(
-            helixlang::compile_with(source, &missing)
-                .unwrap_err()
-                .iter()
-                .any(|d| d.msg.contains("missing"))
-        );
+        assert!(err(source).contains("missing"));
     }
 }
 
 #[test]
-fn copy_index_fields_are_rejected_in_all_numeric_contexts() {
+fn iteration_indices_do_not_supply_record_fields() {
     for source in [
-        "let values = $i:field for 2;",
-        "let value = $i:field;",
-        "point ($( $i:field ),0) name=p;",
-        "point ($i:field,0) name=p;",
+        "map(range(2), i => @i:field) as @values;",
+        "1 as @i; @i:field as @value;",
+        "1 as @i; point (@i:field,0) name=p;",
+        "each range(2) as @i { point (@i:field,0) name=p; }",
     ] {
-        assert!(err(source).contains("not a record"), "{source}");
+        assert!(compile(source).is_err(), "{source}");
     }
-    ok("let values = $i for 2; circle ($values,0) r=1;");
-    ok("point ($( $i ),0) name=p;");
+    ok("each range(2) as @i { circle (@i,0) r=1; }");
+    ok("0 as @i; point (@i,0) name=p;");
 }
 
 #[test]
 fn variable_declarations_require_a_letter_or_underscore_first() {
     for name in ["1x", "١x", "²x"] {
         for source in [
-            format!("let {name} = 1;"),
-            format!("each ${name} in (1,2) {{ circle (0,0) r=1; }}"),
+            format!("1 as @{name};"),
+            format!("each [1,2] as @{name} {{ circle (0,0) r=1; }}"),
         ] {
-            assert!(helixlang::compile(&source).is_err(), "{source}");
+            assert!(compile(&source).is_err(), "{source}");
         }
     }
     for name in ["位置", "_x", "x١", "x²"] {
-        ok(&format!("let {name} = 1; circle (${name},0) r=1;"));
+        ok(&format!("1 as @{name}; circle (@{name},0) r=1;"));
         ok(&format!(
-            "each ${name} in (1,2) {{ circle (${name},0) r=1; }}"
+            "each [1,2] as @{name} {{ circle (@{name},0) r=1; }}"
         ));
     }
 }
 
 #[test]
 fn referenced_variable_names_follow_identifier_rules() {
-    use helixlang::{Var, Vars};
     for name in ["1x", "١x", "²x"] {
-        let vars: Vars = [
+        let vars = Vars::from([
             (name.into(), Var::Num(2.0)),
             ("label".into(), Var::Text(format!("{{{name}}}"))),
-        ]
-        .into_iter()
-        .collect();
+        ]);
         for source in [
-            format!("circle (${name},0) r=1;"),
-            format!("circle ($( ${name} ),0) r=1;"),
-            format!("let value = ${name};"),
-            "text (0,0) $label;".into(),
+            format!("circle (@{name},0) r=1;"),
+            format!("circle ((@{name}),0) r=1;"),
+            format!("@{name} as @value;"),
         ] {
-            assert!(helixlang::compile_with(&source, &vars).is_err(), "{source}");
+            assert!(compile_with(&source, &vars).is_err(), "{source}");
         }
-        assert!(helixlang::compile_with("circle (0,0) r=1;", &vars).is_ok());
+        assert!(compile_with("circle (0,0) r=1; text (0,0) @label;", &vars).is_ok());
     }
 }
 
 #[test]
 fn sort_rejects_fields_on_non_record_runs() {
-    use helixlang::{Var, Vars};
     for value in [
         Var::Nums(vec![2.0, 1.0]),
         Var::Texts(vec!["b".into(), "a".into()]),
         Var::Words(vec!["b".into(), "a".into()]),
     ] {
-        let vars: Vars = [("values".into(), value)].into_iter().collect();
+        let vars = Vars::from([("values".into(), value)]);
         let diagnostics =
-            helixlang::compile_with("let ordered = sort($values, field);", &vars)
+            compile_with("sort_by(@values,v => @v:field) as @ordered;", &vars)
                 .unwrap_err();
-        assert!(diagnostics.iter().any(|d| d.msg.contains("run of records")));
-        assert!(helixlang::compile_with("let ordered = sort($values);", &vars).is_ok());
+        assert!(
+            diagnostics.iter().any(|d| d.msg.contains("Type")),
+            "{diagnostics:?}"
+        );
+        assert!(compile_with("sort(@values) as @ordered;", &vars).is_ok());
     }
 }
 
 #[test]
-fn record_operations_validate_field_names_before_reading_rows() {
-    use helixlang::{Record, Var, Vars};
+fn field_syntax_is_checked_even_when_the_table_is_empty() {
     for field in ["bad.field", "bad-field", "1bad"] {
-        let row: Record = [(field.into(), Var::Num(1.0)), ("y".into(), Var::Num(2.0))]
-            .into_iter()
-            .collect();
+        let row = helixlang::record([(field, Var::Num(1.)), ("y", Var::Num(2.))]);
         for rows in [vec![row], vec![]] {
-            let vars: Vars = [("rows".into(), Var::Records(rows))].into_iter().collect();
+            let vars = Vars::from([("rows".into(), Var::Records(rows))]);
             for source in [
-                format!("let ordered = sort($rows,{field});"),
-                format!("let path = points($rows,{field},y);"),
+                format!("sort_by(@rows,r => @r:{field}) as @ordered;"),
+                format!("map(@rows,r => [@r:{field},@r:y]) as @path;"),
+                format!("row_by_key(@rows,item(@rows,0):{field}) as @v;"),
             ] {
-                let diagnostics = helixlang::compile_with(&source, &vars).unwrap_err();
-                assert!(
-                    diagnostics
-                        .iter()
-                        .any(|d| d.msg.contains("is not a field name")),
-                    "{source}: {diagnostics:?}"
-                );
+                assert!(compile_with(&source, &vars).is_err(), "{source}");
             }
         }
-        let keys: Record = [(field.into(), Var::Word("open".into()))]
-            .into_iter()
-            .collect();
-        let text: Record = [
-            ("key".into(), Var::Word("open".into())),
-            ("text".into(), Var::Text("label".into())),
-        ]
-        .into_iter()
-        .collect();
-        let vars: Vars = [
-            ("keys".into(), Var::Records(vec![keys])),
-            ("table".into(), Var::Records(vec![text])),
-        ]
-        .into_iter()
-        .collect();
-        let diagnostics = helixlang::compile_with(
-            &format!("text (0,0) $table[$keys:{field}]:text;"),
-            &vars,
-        )
-        .unwrap_err();
-        assert!(
-            diagnostics
-                .iter()
-                .any(|d| d.msg.contains("is not a field name"))
-        );
     }
-    let row: Record = [
-        ("位置".into(), Var::Num(1.0)),
-        ("y_2".into(), Var::Num(2.0)),
-    ]
-    .into_iter()
-    .collect();
-    let vars: Vars = [("rows".into(), Var::Records(vec![row]))]
-        .into_iter()
-        .collect();
-    assert!(
-        helixlang::compile_with(
-            "let ordered = sort($rows,位置); let path = points($rows,位置,y_2);",
-            &vars
-        )
-        .is_ok()
-    );
+    let row = helixlang::record([("位置", Var::Num(1.)), ("y_2", Var::Num(2.))]);
+    let vars = Vars::from([("rows".into(), Var::Records(vec![row]))]);
+    compile_with("sort_by(@rows,r => @r:位置) as @ordered; map(@ordered,r => [@r:位置,@r:y_2]) as @path; circle item(@path,0) r=1;", &vars).unwrap();
 }
 
 #[test]
 fn sorting_preserves_input_order_for_signed_zero_ties() {
-    use helixlang::{Record, Var, Vars};
-    let rows: Vec<Record> = [(0.0, "first"), (-0.0, "second"), (0.0, "third")]
+    use helixlang::expr::Value;
+    let rows = [(0.0, "first"), (-0.0, "second"), (0.0, "third")]
         .into_iter()
-        .map(|(value, id)| {
-            [
-                ("value".into(), Var::Num(value)),
-                ("id".into(), Var::Word(id.into())),
-            ]
-            .into_iter()
-            .collect()
+        .map(|(v, id)| {
+            helixlang::record([("value", Var::Num(v)), ("id", Var::Word(id.into()))])
         })
         .collect();
-    let vars: Vars = [
+    let vars = Vars::from([
         ("rows".into(), Var::Records(rows)),
         ("numbers".into(), Var::Nums(vec![0.0, -0.0, 0.0])),
-    ]
-    .into_iter()
-    .collect();
-    let figure = helixlang::compile_with(
-        "let ordered = sort($rows,value); let numbers_sorted = sort($numbers);",
+    ]);
+    let figure = compile_with(
+        "sort_by(@rows,r => @r:value) | map(r => @r:id) as @ids; sort(@numbers) as @sorted;",
         &vars,
-    )
-    .unwrap();
-    match figure.lets.get("ordered") {
-        Some(Var::Records(rows)) => {
-            let ids: Vec<_> = rows
-                .iter()
-                .map(|row| row.get("id").unwrap().clone())
-                .collect();
-            assert_eq!(
-                ids,
-                [
-                    Var::Word("first".into()),
-                    Var::Word("second".into()),
-                    Var::Word("third".into())
-                ]
-            );
-        }
-        other => panic!("没有排序结果：{other:?}"),
-    }
-    match figure.lets.get("numbers_sorted") {
-        Some(Var::Nums(values)) => assert_eq!(
-            values
-                .iter()
-                .map(|value| value.to_bits())
-                .collect::<Vec<_>>(),
-            [0.0f32.to_bits(), (-0.0f32).to_bits(), 0.0f32.to_bits()]
-        ),
-        other => panic!("没有排序结果：{other:?}"),
-    }
+    ).unwrap();
+    let ids = ["first", "second", "third"].map(|id| Value::Text(id.into()));
+    assert_eq!(figure.bindings["ids"], Value::List(ids.into()));
+    let Value::List(values) = &figure.bindings["sorted"] else {
+        panic!()
+    };
+    assert_eq!(
+        values
+            .iter()
+            .map(|v| v.as_f64().unwrap().to_bits())
+            .collect::<Vec<_>>(),
+        [0.0f64.to_bits(), (-0.0f64).to_bits(), 0.0f64.to_bits()]
+    );
 }
 
 #[test]
 fn nonfinite_caller_values_are_not_silently_replaced_by_zero() {
-    use helixlang::{Var, Vars};
     for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         for (source, bad) in [
-            ("circle ($value,0) r=1;", Var::Num(value)),
-            ("circle $value r=1;", Var::Point(value as f32, 0.0)),
+            ("circle (@value,0) r=1;", Var::Num(value)),
+            ("circle @value r=1;", Var::Point(value as f32, 0.0)),
             (
-                "line $value;",
-                Var::Polyline(vec![(0.0, 0.0), (value as f32, 1.0)]),
+                "line @value;",
+                Var::Polyline(vec![(0., 0.), (value as f32, 1.)]),
             ),
-            ("circle ($value,0) r=1;", Var::Nums(vec![value as f32])),
             (
-                "circle ($value:n,0) r=1;",
-                Var::Record([("n".into(), Var::Num(value))].into_iter().collect()),
+                "circle (item(@value,0),0) r=1;",
+                Var::Nums(vec![value as f32]),
+            ),
+            (
+                "circle (@value:n,0) r=1;",
+                Var::Record(helixlang::record([("n", Var::Num(value))])),
             ),
         ] {
-            let vars: Vars = [("value".into(), bad)].into_iter().collect();
-            let diagnostics = helixlang::compile_with(source, &vars).unwrap_err();
+            let vars = Vars::from([("value".into(), bad)]);
+            let diagnostics = compile_with(source, &vars).unwrap_err();
             assert!(
                 diagnostics.iter().any(|d| d.msg.contains("finite")),
                 "{source}: {diagnostics:?}"
             );
-            assert!(helixlang::compile_with("circle (0,0) r=1;", &vars).is_ok());
+            assert!(compile_with("circle (0,0) r=1;", &vars).is_ok());
         }
         for template in ["{value}", "{value:.2}", "{value:sci}"] {
-            let vars: Vars = [
+            let vars = Vars::from([
                 ("value".into(), Var::Num(value)),
                 ("label".into(), Var::Text(template.into())),
-            ]
-            .into_iter()
-            .collect();
-            assert!(helixlang::compile_with("text (0,0) $label;", &vars).is_err());
+            ]);
+            assert!(compile_with("text (0,0) @label;", &vars).is_ok());
             assert!(helixlang::vars::interpolate(template, &vars).is_err());
         }
     }
 }
 
 #[test]
-fn item_requires_a_run_and_an_exact_nonnegative_index() {
-    use helixlang::{Var, Vars};
-    let vars: Vars = [
+fn item_requires_an_array_and_an_exact_in_bounds_index() {
+    let vars = Vars::from([
         ("values".into(), Var::Nums(vec![10.0, 20.0, 30.0])),
         ("scalar".into(), Var::Num(5.0)),
-    ]
-    .into_iter()
-    .collect();
-    for index in ["-.1", ".5", "1.5", "-1", "3", "100000000000000000000"] {
+    ]);
+    for index in ["-.1", ".5", "1.5", "-4", "3", "100000000000000000000"] {
         assert!(
-            helixlang::compile_with(
-                &format!("let picked = item($values,{index});"),
-                &vars
-            )
-            .is_err(),
+            compile_with(&format!("item(@values,{index}) as @picked;"), &vars).is_err(),
             "{index}"
         );
     }
     for index in ["0", "2"] {
         assert!(
-            helixlang::compile_with(
-                &format!("let picked = item($scalar,{index});"),
-                &vars
-            )
-            .is_err()
+            compile_with(&format!("item(@scalar,{index}) as @picked;"), &vars).is_err()
         );
     }
-    let figure =
-        helixlang::compile_with("let picked = item($values,1+1);", &vars).unwrap();
-    assert_eq!(figure.lets.get("picked"), Some(&Var::Num(30.0)));
-    let figure =
-        helixlang::compile_with("let picked = item($values, $i - 1);", &vars).unwrap();
-    assert_eq!(figure.lets.get("picked"), Some(&Var::Num(10.0)));
-    let vars: Vars = [("values".into(), Var::Nums(vec![7.0; 5002]))]
-        .into_iter()
-        .collect();
-    let figure =
-        helixlang::compile_with("let picked = item($values,5000);", &vars).unwrap();
-    assert_eq!(figure.lets.get("picked"), Some(&Var::Num(7.0)));
+    for (index, expected) in [("1+1", 30.), ("-1", 30.), ("0", 10.), ("-3", 10.)] {
+        let figure =
+            compile_with(&format!("item(@values,{index}) as @picked;"), &vars).unwrap();
+        assert_eq!(figure.number("picked"), Some(expected));
+    }
+    let vars = Vars::from([("values".into(), Var::Nums(vec![7.; 5002]))]);
+    let figure = compile_with("item(@values,5000) as @picked;", &vars).unwrap();
+    assert_eq!(figure.number("picked"), Some(7.));
 }
 
 #[test]
-fn run_operations_reject_nonfinite_numeric_inputs_before_returning_results() {
-    use helixlang::{Record, Var, Vars};
-    for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-        let row: Record = [("x".into(), Var::Num(value)), ("y".into(), Var::Num(1.0))]
-            .into_iter()
-            .collect();
-        let vars: Vars = [
+fn nonfinite_array_values_are_rejected_at_the_drawing_boundary() {
+    for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, f64::MAX] {
+        let row = helixlang::record([("x", Var::Num(value)), ("y", Var::Num(1.))]);
+        let vars = Vars::from([
             ("rows".into(), Var::Records(vec![row])),
             ("numbers".into(), Var::Nums(vec![value as f32])),
-        ]
-        .into_iter()
-        .collect();
+        ]);
         for source in [
-            "let ordered = sort($rows,x);",
-            "let ordered = sort($numbers);",
-            "let path = points($rows,x,y);",
+            "sort_by(@rows,r => @r:x) as @ordered; circle (item(@ordered,0):x,0) r=1;",
+            "sort(@numbers) as @ordered; circle (item(@ordered,0),0) r=1;",
+            "map(@rows,r => [@r:x,@r:y]) as @path; circle item(@path,0) r=1;",
         ] {
-            let diagnostics = helixlang::compile_with(source, &vars).unwrap_err();
+            let diagnostics = compile_with(source, &vars).unwrap_err();
             assert!(
                 diagnostics.iter().any(|d| d.msg.contains("finite")),
                 "{source}: {diagnostics:?}"
             );
         }
-        assert!(helixlang::compile_with("let ordered = sort($rows,y);", &vars).is_ok());
+        assert!(compile_with("sort_by(@rows,r => @r:y) as @ordered;", &vars).is_ok());
     }
-    let row: Record = [
-        ("x".into(), Var::Num(f64::MAX)),
-        ("y".into(), Var::Num(1.0)),
-    ]
-    .into_iter()
-    .collect();
-    let vars: Vars = [("rows".into(), Var::Records(vec![row]))]
-        .into_iter()
-        .collect();
-    assert!(helixlang::compile_with("let path = points($rows,x,y);", &vars).is_err());
-    assert!(helixlang::compile_with("let ordered = sort($rows,x);", &vars).is_ok());
 }
 
 #[test]
 fn keyed_lookup_distinguishes_wrong_key_types_and_preserves_first_match() {
-    use helixlang::{Record, Var, Vars};
-    {
-        let key = Var::Num(1.0);
-        let row: Record = [
-            ("key".into(), key),
-            ("text".into(), Var::Text("label".into())),
-        ]
-        .into_iter()
-        .collect();
-        let vars: Vars = [("rows".into(), Var::Records(vec![row]))]
-            .into_iter()
-            .collect();
-        let diagnostics =
-            helixlang::compile_with("text (0,0) $rows[open]:text;", &vars).unwrap_err();
+    let source = "text (0,0) row_by_key(@rows,'open'):text;";
+    for row in [
+        helixlang::record([("key", Var::Num(1.))]),
+        helixlang::Record::new(),
+    ] {
+        let vars = Vars::from([("rows".into(), Var::Records(vec![row]))]);
+        let diagnostics = compile_with(source, &vars).unwrap_err();
         assert!(
             diagnostics
                 .iter()
-                .any(|d| d.msg.contains("Row 1 has a `key`")
-                    && d.msg.contains("not a word")),
+                .any(|d| d.msg.contains("Row 1") && d.msg.contains("text")),
             "{diagnostics:?}"
         );
     }
-    let rows: Vec<Record> = ["first", "second"]
-        .into_iter()
-        .map(|text| {
-            [
-                (
-                    "key".into(),
-                    if text == "first" {
-                        Var::Text("open".into())
-                    } else {
-                        Var::Word("open".into())
-                    },
-                ),
-                ("text".into(), Var::Text(text.into())),
-            ]
-            .into_iter()
-            .collect()
-        })
-        .collect();
-    let vars: Vars = [("rows".into(), Var::Records(rows))].into_iter().collect();
-    let result =
-        helixlang::vars::substitute("text (0,0) $rows[open]:text;", &vars).unwrap();
-    assert_eq!(result, "text (0,0) \"first\";");
+    let rows = [
+        ("first", Var::Text("open".into())),
+        ("second", Var::Word("open".into())),
+    ]
+    .into_iter()
+    .map(|(text, key)| {
+        helixlang::record([("key", key), ("text", Var::Text(text.into()))])
+    })
+    .collect();
+    let vars = Vars::from([("rows".into(), Var::Records(rows))]);
+    let figure = compile_with(source, &vars).unwrap();
+    assert!(matches!(&figure.items[0], Item::Text {text,..} if text=="first"));
 }
 
 #[test]
 fn record_sort_uses_full_f64_precision_and_unicode_string_order() {
-    use helixlang::{Record, Var, Vars};
-    let rows: Vec<Record> = [(1.0 + f64::EPSILON, "upper", "A"), (1.0, "lower", "a")]
+    use helixlang::expr::Value;
+    let rows = [(1.0 + f64::EPSILON, "upper"), (1., "lower")]
         .into_iter()
-        .map(|(value, id, label)| {
-            [
-                ("value".into(), Var::Num(value)),
-                ("id".into(), Var::Word(id.into())),
-                ("label".into(), Var::Text(label.into())),
-            ]
-            .into_iter()
-            .collect()
+        .map(|(v, id)| {
+            helixlang::record([("value", Var::Num(v)), ("id", Var::Word(id.into()))])
         })
         .collect();
-    let mut vars: Vars = [("rows".into(), Var::Records(rows))].into_iter().collect();
-    vars.insert(
-        "strings".into(),
-        Var::Texts(vec![
-            "é".into(),
-            "中".into(),
-            "a".into(),
-            "e\u{301}".into(),
-            "A".into(),
-        ]),
-    );
-    let figure = helixlang::compile_with(
-        "let numeric = sort($rows,value); let lexical = sort($strings);",
-        &vars,
-    )
-    .unwrap();
-    match figure.lets.get("numeric") {
-        Some(Var::Records(rows)) => assert_eq!(
-            rows.iter().map(|row| row["id"].clone()).collect::<Vec<_>>(),
-            [Var::Word("lower".into()), Var::Word("upper".into())]
+    let strings = ["é", "中", "a", "e\u{301}", "A"];
+    let vars = Vars::from([
+        ("rows".into(), Var::Records(rows)),
+        (
+            "strings".into(),
+            Var::Texts(strings.map(String::from).into()),
         ),
-        other => panic!("{other:?}"),
-    }
+    ]);
+    let figure = compile_with(
+        "sort_by(@rows,r => @r:value) | map(r => @r:id) as @numeric; sort(@strings) as @lexical;",
+        &vars,
+    ).unwrap();
+    let texts =
+        |xs: &[&str]| Value::List(xs.iter().map(|&s| Value::Text(s.into())).collect());
+    assert_eq!(figure.bindings["numeric"], texts(&["lower", "upper"]));
     assert_eq!(
-        figure.lets.get("lexical"),
-        Some(&Var::Texts(
-            vec!["A", "a", "e\u{301}", "é", "中"]
-                .into_iter()
-                .map(str::to_string)
-                .collect()
-        ))
+        figure.bindings["lexical"],
+        texts(&["A", "a", "e\u{301}", "é", "中"])
     );
 }
 
 #[test]
 fn rounded_negative_zero_is_written_as_the_zero_coordinate() {
-    let figure = helixlang::compile("circle ($( round(-0.2) ),0) r=1;").unwrap();
+    let figure = ok("circle (round(-0.2),0) r=1;");
     let output = helixlang::svg::to_svg(&figure);
     assert!(output.contains("cx=\"0\""), "{output}");
     assert!(!output.contains("cx=\"-0\""), "{output}");
 }
 
 #[test]
-fn a_run_definition_cannot_hide_one_iteration_overflow_inside_min() {
-    let source =
-        "let values = min(100000000000000000000000000000000000000 * $i * $i, 1) for 3;";
-    let diagnostics = helixlang::compile(source).expect_err("某次迭代溢出必须拒绝整列");
+fn one_iteration_overflow_reports_the_failing_copy() {
+    let source = "each [1,2,3] as @i { circle (@i * 2e38,0) r=1; }";
+    let diagnostics = compile(source).unwrap_err();
     assert!(
         diagnostics.iter().any(|diag| diag.msg.contains("finite")),
         "{diagnostics:?}"

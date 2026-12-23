@@ -48,12 +48,6 @@ impl<'s> Drawing<'s> {
         }
     }
 
-    pub fn plain(source: &'s str) -> Self {
-        let mut drawing = Self::new(source, Font::builtin());
-        drawing.emit(0..source.len(), &Rc::default(), None);
-        drawing
-    }
-
     pub fn prepare(
         source: &'s str,
         vars: &Vars,

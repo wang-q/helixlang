@@ -8,11 +8,11 @@
 // 排布：轴 y=550；上排卡 y 620–770（段 1/3/5），下排卡 y 310–460（段 2/4/6）。
 // 交替是为了让六段共用一条轴而不横向挤在一起。
 
-let W = 1440;
-let H = 900;
+1440 as @W;
+900 as @H;
 
 layer 0;
-rect (0, 0) ($W, $H) fill=bg;
+rect (0, 0) (@W, @H) fill=bg;
 
 // ── 页眉 ────────────────────────────────────────────────
 line (40, 790) (1400, 790) stroke=border width=1;
@@ -27,10 +27,10 @@ text (1338, 853) "引用" size=8 color=text_dim;
 
 // ── 轴 ──────────────────────────────────────────────────
 line (80, 550) (1390, 550) stroke=text_dim width=1.4 arrow=end;
-each $x, $d in (180, "D0"), (400, "D1"), (620, "D3"), (840, "D7"), (1060, "D14"), (1280, "D21") {
-	line ($x, 543) ($x, 557) stroke=text_dim width=1;
-	circle ($x, 550) r=5 fill=bg stroke=accent width=1.6;
-	text ($x, 531) "$d" size=8 color=text_dim anchor=base;
+each [[180, "D0"], [400, "D1"], [620, "D3"], [840, "D7"], [1060, "D14"], [1280, "D21"]] as [@x, @d] {
+	line (@x, 543) (@x, 557) stroke=text_dim width=1;
+	circle (@x, 550) r=5 fill=bg stroke=accent width=1.6;
+	text (@x, 531) @d size=8 color=text_dim anchor=base;
 }
 
 // ── 六条引线：轴点 → 卡边 ──────────────────────────────
@@ -49,8 +49,8 @@ rect (80, 620) (280, 770) fill=neutral stroke=border width=1 corner=10;
 circle (94, 752) r=3 fill=accent;
 text (104, 748) "01 取样" size=11 color=text_secondary;
 text (266, 750) "1.2×10⁶" size=15 color=accent anchor=base_east;
-each $cx, $cy in (100, 668), (114, 682), (126, 662), (140, 676), (154, 690), (168, 664), (182, 678), (196, 688), (210, 666), (224, 680) {
-	circle ($cx, $cy) r=5 fill=accent@0.35 stroke=accent width=1;
+each [[100, 668], [114, 682], [126, 662], [140, 676], [154, 690], [168, 664], [182, 678], [196, 688], [210, 666], [224, 680]] as [@cx, @cy] {
+	circle (@cx, @cy) r=5 fill=accent@0.35 stroke=accent width=1;
 }
 text (94, 638) "8 例，冷缺血 < 30 min" size=8 color=text_dim;
 
@@ -66,8 +66,8 @@ rect (960, 620) (1160, 770) fill=neutral stroke=border width=1 corner=10;
 circle (974, 752) r=3 fill=match;
 text (984, 748) "05 测序" size=11 color=text_secondary;
 text (1146, 750) "4.1 亿" size=15 color=match anchor=base_east;
-each $x, $h in (980, 38), (1002, 52), (1024, 30), (1046, 56), (1068, 44), (1090, 48), (1112, 34), (1134, 58) {
-	line ($x, 660) ($x, $( 660 + $h )) stroke=match width=7;
+each [[980, 38], [1002, 52], [1024, 30], [1046, 56], [1068, 44], [1090, 48], [1112, 34], [1134, 58]] as [@x, @h] {
+	line (@x, 660) (@x, 660 + @h) stroke=match width=7;
 }
 text (974, 638) "每簇 4.1 亿 reads" size=8 color=text_dim;
 
@@ -76,8 +76,8 @@ rect (300, 310) (500, 460) fill=neutral stroke=border width=1 corner=10;
 circle (314, 442) r=3 fill=warm;
 text (324, 438) "02 解离" size=11 color=text_secondary;
 text (486, 440) "92%" size=15 color=warm anchor=base_east;
-each $x, $h in (366, 28), (406, 36), (446, 18), (486, 24) {
-	rect ($x, 348) ($( $x + 30 ), $( 348 + $h )) fill=warm@0.6 stroke=none;
+each [[366, 28], [406, 36], [446, 18], [486, 24]] as [@x, @h] {
+	rect (@x, 348) (@x + 30, 348 + @h) fill=warm@0.6 stroke=none;
 }
 text (314, 328) "活率逐级下降：92 → 78" size=8 color=text_dim;
 
@@ -93,8 +93,8 @@ rect (1180, 310) (1380, 460) fill=neutral stroke=border width=1 corner=10;
 circle (1194, 442) r=3 fill=base_c;
 text (1204, 438) "06 分析" size=11 color=text_secondary;
 text (1366, 440) "8 簇" size=15 color=base_c anchor=base_east;
-each $cx, $cy in (1200, 368), (1212, 382), (1226, 360), (1240, 374), (1252, 388), (1266, 362), (1280, 376), (1294, 386), (1308, 364), (1320, 378) {
-	circle ($cx, $cy) r=5 fill=base_c@0.35 stroke=base_c width=1;
+each [[1200, 368], [1212, 382], [1226, 360], [1240, 374], [1252, 388], [1266, 362], [1280, 376], [1294, 386], [1308, 364], [1320, 378]] as [@cx, @cy] {
+	circle (@cx, @cy) r=5 fill=base_c@0.35 stroke=base_c width=1;
 }
 text (1194, 328) "两处混入，见底部读法" size=8 color=text_dim;
 

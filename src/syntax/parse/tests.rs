@@ -90,8 +90,8 @@ fn parses_and_compiles_the_real_grammar_primer() {
 }
 
 #[test]
-fn compiles_a_figure_with_a_let_and_nested_groups() {
-    let source = "let right = 40; // bound before parsing\nrect (2, 3) ($( 20 + 20 ), 60) fill=paper name=frame label=60:\"Box\";\ngroup at=(10, 20) rotate=15 {\n  line (0, 0) ($right, 30) stroke=accent width=2;\n  group scale=0.5 { line (0, 0) (30:50) (frame.west -| 100, 100); }\n}";
+fn compiles_a_figure_with_a_binding_and_nested_groups() {
+    let source = "40 as @right; // bound before parsing\nrect (2, 3) (20 + 20, 60) fill=paper name=frame label=60:\"Box\";\ngroup at=(10, 20) rotate=15 {\n  line (0, 0) (@right, 30) stroke=accent width=2;\n  group scale=0.5 { line (0, 0) (30:50) (frame.west -| 100, 100); }\n}";
     let _ = crate::compile(source).unwrap();
 }
 
@@ -152,7 +152,7 @@ fn a_trailing_beside_separator_is_not_accepted_as_a_complete_statement() {
 #[test]
 fn diagnostics_map_back_through_each_expansion() {
     let source =
-        "each $x in (\"a\", \"longer Unicode 中文\") {\n  text (0,0) \"$x\" size=;\n}";
+        "each [\"a\", \"longer Unicode 中文\"] as @x {\n  text (0,0) @x size=;\n}";
     let errors = crate::compile(source).unwrap_err();
     let original_line = source.lines().nth(1).unwrap();
     let expected_col = original_line.find(';').unwrap() as u32 + 1;
@@ -162,8 +162,7 @@ fn diagnostics_map_back_through_each_expansion() {
             && error.msg.starts_with("Invalid syntax here: expected")
     }));
 
-    let source =
-        "each $x in (\"a\nb\", \"longer 中文\") {\n  text (0,0) \"$x\" size=;\n}";
+    let source = "each [\"a\nb\", \"longer 中文\"] as @x {\n  text (0,0) @x size=;\n}";
     let errors = crate::compile(source).unwrap_err();
     let original_line = source.lines().nth(2).unwrap();
     let expected_col = original_line.find(';').unwrap() as u32 + 1;
@@ -173,7 +172,7 @@ fn diagnostics_map_back_through_each_expansion() {
             && error.msg.starts_with("Invalid syntax here: expected")
     }));
 
-    let source = "each $x in (\"a\", \"longer 中文\") {\n  text (0,0) \"$x\";\n}\ntext (0,0) \"bad\" size=;";
+    let source = "each [\"a\", \"longer 中文\"] as @x {\n  text (0,0) @x;\n}\ntext (0,0) \"bad\" size=;";
     let errors = crate::compile(source).unwrap_err();
     let original_line = source.lines().nth(3).unwrap();
     let expected_col = original_line.find(';').unwrap() as u32 + 1;
@@ -182,14 +181,11 @@ fn diagnostics_map_back_through_each_expansion() {
 
 #[test]
 fn expression_diagnostics_use_the_new_parser() {
-    for (source, marker) in [
-        ("let value = 2 +;", ';'),
-        ("point ($(2 +), 0) name=p;", ')'),
-    ] {
+    for (source, marker) in [("2 +;", ';'), ("point ((2 +), 0) name=p;", ')')] {
         let errors = crate::compile(source).unwrap_err();
         let expected_col = source.find(marker).unwrap() as u32 + 1;
         assert_eq!((errors[0].line, errors[0].col), (1, expected_col));
-        assert!(errors[0].msg.starts_with("Expected"), "{}", errors[0].msg);
+        assert!(errors[0].msg.contains("Syntax"), "{}", errors[0].msg);
     }
 }
 

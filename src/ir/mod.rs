@@ -46,16 +46,8 @@ pub struct Figure {
     /// drawing. Empty for a file that never says `layer`, which is
     /// almost every file.
     pub splits: Vec<usize>,
-    /// The numbers the file defined for itself, by the name it gave them.
-    ///
-    /// `let ring0_in = $( 0.100 * $radius );` is a decision the *drawing* made:
-    /// where a band starts, how tall a row is. A caller that has to agree with
-    /// the picture — a hit test on a wheel, say — should ask the picture rather
-    /// than keep a second copy of the number, so the table comes back with the
-    /// figure. Only this file's own `let`s are here: the font's metrics and the
-    /// caller's bag are not the page's, and a caller reading one back would be
-    /// reading its own handwriting.
-    pub lets: BTreeMap<String, crate::vars::Var>,
+    /// Final top-level bindings, excluding caller inputs and nested scopes.
+    pub bindings: BTreeMap<String, crate::expr::Value>,
     /// The UI face, including optional bold and italic siblings.
     ///
     /// UI text widths use the requested cut; UI vertical metrics use the plain
@@ -71,7 +63,7 @@ impl Default for Figure {
             names: BTreeMap::new(),
             bounds: Bounds::default(),
             splits: Vec::new(),
-            lets: BTreeMap::new(),
+            bindings: BTreeMap::new(),
             font: Font::builtin_arc(),
         }
     }
@@ -83,18 +75,10 @@ impl Figure {
         self.bounds.size()
     }
 
-    /// The number the file bound to `name` for itself, if it bound one.
-    ///
-    /// A caller that asks for a name the file never defined — or defined as a
-    /// run of them, or as a word — gets `None` and has to decide what that
-    /// means. It is deliberately not a panic and not a zero: a missing number
-    /// is the caller's assumption being wrong, and only the caller can say
-    /// whether that is a build bug or a state the figure may be in.
+    /// Read a numeric drawing binding as an `f64`.
+    /// Use [Self::bindings] for the exact integer or a nonnumeric value.
     pub fn number(&self, name: &str) -> Option<f64> {
-        match self.lets.get(name) {
-            Some(crate::vars::Var::Num(n)) => Some(*n),
-            _ => None,
-        }
+        self.bindings.get(name)?.as_f64()
     }
 
     /// The drawing cut into layers, back to front.

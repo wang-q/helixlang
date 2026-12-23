@@ -11,8 +11,8 @@ mod style;
 
 pub(crate) use layout::bounds::item_bounds;
 pub use library::Library;
+use source::SourceTables;
 pub use source::{SourceMappedFigure, SourceOrigin};
-use source::{SourceTables, remap};
 pub use style::KEY_NAMES;
 
 use crate::ast::{Diag, Key, Stmt, Value};
@@ -21,7 +21,7 @@ use crate::compile::resolve::coords::Xf;
 use crate::font::Font;
 use crate::ir::{Bounds, Figure, FillRule, Item, P, Place};
 use crate::shape::ShapeKind;
-use crate::{geom, vars};
+use crate::{geom, parse, vars};
 pub use layout::bounds::bounds_of;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -34,12 +34,7 @@ pub fn compile(src: &str) -> Result<Figure, Vec<Diag>> {
     compile_with(src, &vars::Vars::new())
 }
 
-/// Compiles a figure source with every `$name` filled in from `vars`.
-///
-/// The binding happens on the source, before the parser sees it — a variable
-/// is a name for a literal, not an expression (see [`crate::vars`]). Line
-/// numbers survive it, so a diagnostic still points where the author was
-/// looking.
+/// Compile with typed host inputs available as `@name` in expressions.
 pub fn compile_with(src: &str, vars: &vars::Vars) -> Result<Figure, Vec<Diag>> {
     compile_with_font(src, vars, Font::builtin())
 }
@@ -54,10 +49,8 @@ pub fn compile_with_font(
     vars: &vars::Vars,
     font: &Font,
 ) -> Result<Figure, Vec<Diag>> {
-    let expanded = crate::vars::substitute_lets_mapped_columns(src, vars, font)?;
-    let stmts = crate::parse::parse_subset(&expanded.0)
-        .map_err(|diags| remap(diags, &expanded.2, &expanded.3))?;
-    compile_stmts(expanded, stmts, font, vars, false).map(|(figure, _)| figure)
+    let program = parse::prepare(src, vars, font, BTreeMap::new())?;
+    compile_stmts(src, program, font, vars, false).map(|(figure, _)| figure)
 }
 
 /// Compiles a figure and records the source line for each top-level IR item.
@@ -69,32 +62,28 @@ pub fn compile_with_source_map(
     vars: &vars::Vars,
     font: &Font,
 ) -> Result<SourceMappedFigure, Vec<Diag>> {
-    let expanded = crate::vars::substitute_lets_mapped_columns(src, vars, font)?;
-    let stmts = crate::parse::parse_subset(&expanded.0)
-        .map_err(|diags| remap(diags, &expanded.2, &expanded.3))?;
-    let (figure, origins) = compile_stmts(expanded, stmts, font, vars, true)?;
+    let program = parse::prepare(src, vars, font, BTreeMap::new())?;
+    let (figure, origins) = compile_stmts(src, program, font, vars, true)?;
     Ok(SourceMappedFigure { figure, origins })
 }
 
 fn compile_stmts(
-    expanded: vars::Expansion,
-    stmts: Vec<Stmt>,
+    src: &str,
+    program: parse::Program,
     font: &Font,
     data: &vars::Vars,
     trace_sources: bool,
 ) -> Result<(Figure, Vec<SourceOrigin>), Vec<Diag>> {
-    let (src, lets, map, columns, each_copies) = expanded;
-    // A figure that never writes `ink` has no reason to pay for measuring it,
-    // and the word is written nowhere else in the language. The test is on the
-    // text rather than on the parse tree because a coordinate may arrive through
-    // a `let` or a style, and both are in the text by then.
+    let parse::Program {
+        stmts,
+        bindings,
+        lines,
+    } = program;
+    let sources = SourceTables(lines);
     let mut compiler = Compiler {
         data: Some(data),
         ink_wanted: src.contains(INK),
-        source_tables: trace_sources.then(|| SourceTables {
-            lines: map.clone(),
-            each_copies: each_copies.clone(),
-        }),
+        source_tables: trace_sources.then_some(&sources),
         item_sources: trace_sources.then(Vec::new),
         ..Compiler::default()
     };
@@ -140,7 +129,7 @@ fn compile_stmts(
         });
     }
     if !compiler.diags.is_empty() {
-        return Err(remap(compiler.diags, &map, &columns));
+        return Err(sources.remap(compiler.diags));
     }
     compiler.sort_depths();
     let figure = Figure {
@@ -148,7 +137,7 @@ fn compile_stmts(
         names: compiler.names,
         bounds,
         splits: compiler.splits,
-        lets,
+        bindings,
         font: Arc::new(font.clone()),
     };
     Ok((figure, compiler.item_sources.unwrap_or_default()))
@@ -179,7 +168,7 @@ pub fn figure_of_with(items: Vec<Item>, font: &Font) -> Figure {
         splits: Vec::new(),
         // Items a caller built itself have no page behind them, so there is
         // nothing to read back.
-        lets: BTreeMap::new(),
+        bindings: BTreeMap::new(),
         font: Arc::new(font.clone()),
     }
 }
@@ -282,7 +271,7 @@ struct Compiler<'a> {
     has_path_anchors: bool,
     depths: BTreeMap<usize, f32>,
     floating: std::collections::BTreeSet<usize>,
-    source_tables: Option<SourceTables>,
+    source_tables: Option<&'a SourceTables>,
     item_sources: Option<Vec<SourceOrigin>>,
     active_source: Option<SourceOrigin>,
     diags: Vec<Diag>,

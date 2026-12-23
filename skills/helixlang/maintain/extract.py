@@ -77,7 +77,7 @@ TARGETS = [
     ("tree", "tree", None),
     ("chart", "chart", None),
     ("ellipse", "ellipse", None),
-    ("let", "let", None),
+    ("as", None, " as @"),
     ("bbox", "bbox", None),
     ("trim", "trim", None),
     ("each", "each", None),
@@ -99,7 +99,7 @@ SEE_ALSO = {
     "math": ("templates/full-01-a-unit-circle.hxs", "2.5", "两种公式形式"),
     "layer": ("templates/full-01-a-unit-circle.hxs", "2.11", "### 2.11"),
     "each": ("templates/ex-stress-02-chart.hxs", "2.10.2", "### 2.10.2"),
-    "let": ("templates/full-01-a-unit-circle.hxs", "2.9.1", "### 2.9.1"),
+    "as": ("templates/full-01-a-unit-circle.hxs", "2.9", "### 2.9"),
     "row": (None, "2.5", "一行里排几段"),
     "tree": ("templates/ex-phylogeny.hxs", "2.6", "### 2.6"),
     "chart": (None, "2.13", "### 2.13"),
@@ -119,6 +119,10 @@ def statements_of(code):
     for raw in code.splitlines():
         line = raw.split("//")[0].strip()
         if not line:
+            continue
+        if not line.startswith("each ") and re.search(r"\bas\s+(?:@|\[)", line):
+            if "as" not in out:
+                out.append("as")
             continue
         m = re.match(r"[A-Za-z_]+", line)
         if m and m.group(0) not in out:
@@ -524,6 +528,9 @@ def main():
     exs = collect_examples(examples) if examples else []
     if examples is None:
         kept = [r for r in old_index if r.get("lock") == "example" and (SKILL / r["file"]).exists()]
+        for row in kept:
+            code = (SKILL / row["file"]).read_text(encoding="utf-8")
+            row["statements"] = statements_of(code)
         index.extend(kept)
         print("没有示例目录：保留 skill 里现有的 ex-* %d 份" % len(kept))
     for path, name, origin in exs:

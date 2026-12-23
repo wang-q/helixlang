@@ -10,26 +10,26 @@
 // 图层只有两摞：0 是墨，1 是字——层号必须从 0 逐个加上去，跳层会报错。
 // 两块面板用 fill=neutral..bg 的竖向渐变；暗底上这一点差别就是"有厚度"与"贴纸"的区别。
 
-let W = 1000;
-let H = 700;
+1000 as @W;
+700 as @H;
 
 // ── 版面：layer 0 是墨
 layer 0;
-rect (0, 0) ($W, $H) fill=bg;
+rect (0, 0) (@W, @H) fill=bg;
 rect (60, 96) (600, 528) fill=neutral..bg stroke=border width=1 corner=14;
 rect (628, 96) (940, 528) fill=neutral..bg stroke=border width=1 corner=14;
 grid (76, 112) (584, 512) step=32 phase=corner stroke=border width=0.8;
 line (60, 556) (940, 556) stroke=border width=1;
 
 // ── 左：系统发育树
-let tx = 96;
-let ty = 340;
-let depth = 300;
-let gap = 44;
+96 as @tx;
+340 as @ty;
+300 as @depth;
+44 as @gap;
 
 style br = stroke=text_secondary width=1.2;
 
-tree ($tx, $ty) "(('Homo sapiens':0.05,'Pan paniscus':0.06)97:0.04,('Mus musculus':0.08,'Rattus norvegicus':0.07)88:0.05,('Danio rerio':0.12,'Xenopus laevis':0.14):0.03);" depth=$depth gap=$gap size=12 support=9 style=br color=text_secondary;
+tree (@tx, @ty) "(('Homo sapiens':0.05,'Pan paniscus':0.06)97:0.04,('Mus musculus':0.08,'Rattus norvegicus':0.07)88:0.05,('Danio rerio':0.12,'Xenopus laevis':0.14):0.03);" depth=@depth gap=@gap size=12 support=9 style=br color=text_secondary;
 
 // 枝长标尺：0.05 替换/位点。深度 depth 对应 0.17，所以 0.05 是 88 px
 line (96, 500) (184, 500) stroke=text_dim width=1.2;
@@ -40,24 +40,24 @@ line (184, 495) (184, 505) stroke=text_dim width=1.2;
 brace (100, 204) (455, 204) amp=16 mirror stroke=match width=1.4;
 
 // ── 右：环形读数
-let cx = 784;
-let cy = 420;
-let r = 72;
+784 as @cx;
+420 as @cy;
+72 as @r;
 
-wedge center=($cx, $cy) inner=$( $r - 16 ) outer=$r from=-90 to=246 fill=accent@0.22 stroke=accent width=2;
-wedge center=($cx, $cy) inner=$( $r - 16 ) outer=$r from=246 to=270 fill=track stroke=border width=1;
+wedge center=(@cx, @cy) inner=@r - 16 outer=@r from=-90 to=246 fill=accent@0.22 stroke=accent width=2;
+wedge center=(@cx, @cy) inner=@r - 16 outer=@r from=246 to=270 fill=track stroke=border width=1;
 
-each $a in 0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330 {
-	line ($( $cx + ($r + 6) * cos($a) ), $( $cy + ($r + 6) * sin($a) )) ($( $cx + ($r + 11) * cos($a) ), $( $cy + ($r + 11) * sin($a) )) stroke=border width=1;
+each [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330] as @a {
+	line (@cx + (@r + 6) * cos_deg(@a), @cy + (@r + 6) * sin_deg(@a)) (@cx + (@r + 11) * cos_deg(@a), @cy + (@r + 11) * sin_deg(@a)) stroke=border width=1;
 }
 
 // ── 右：三条一致性
-let bx = 656;
-let bw = 216;
+656 as @bx;
+216 as @bw;
 
-each $name, $v, $c, $y in ("外显子", 0.94, "accent", 300), ("内含子", 0.71, "warm", 264), ("UTR", 0.58, "match", 228) {
-	rect ($bx, $( $y - 20 )) ($( $bx + $bw ), $( $y - 14 )) fill=track stroke=none;
-	rect ($bx, $( $y - 20 )) ($( $bx + $bw * $v ), $( $y - 14 )) fill=$c stroke=none;
+each [["外显子", 0.94, "accent", 300], ["内含子", 0.71, "warm", 264], ["UTR", 0.58, "match", 228]] as [@name, @v, @c, @y] {
+	rect (@bx, @y - 20) (@bx + @bw, @y - 14) fill=track stroke=none;
+	rect (@bx, @y - 20) (@bx + @bw * @v, @y - 14) fill=@c stroke=none;
 }
 
 // ── 图例
@@ -75,12 +75,12 @@ text (192, 496) "0.05 替换/位点" size=9 color=text_dim;
 text (76, 138) "枝长按每位点替换数计；比例尺见左上角" size=9 color=text_dim;
 text (76, 122) "支持度为示例值，只标在非根的内部节点上" size=9 color=text_dim;
 
-math ($cx, $cy) "0.92" size=34 color=text anchor=center;
-text ($cx, $( $cy - 30 )) "位点一致性" size=10 color=text_dim anchor=center;
+math (@cx, @cy) "0.92" size=34 color=text anchor=center;
+text (@cx, @cy - 30) "位点一致性" size=10 color=text_dim anchor=center;
 
-each $name, $v, $c, $y in ("外显子", 0.94, "accent", 300), ("内含子", 0.71, "warm", 264), ("UTR", 0.58, "match", 228) {
-	text ($bx, $y) "$name" size=11 color=text_secondary;
-	text ($( $bx + $bw ), $y) "$v" size=11 color=$c anchor=base_east;
+each [["外显子", 0.94, "accent", 300], ["内含子", 0.71, "warm", 264], ["UTR", 0.58, "match", 228]] as [@name, @v, @c, @y] {
+	text (@bx, @y) @name size=11 color=text_secondary;
+	text (@bx + @bw, @y) @v size=11 color=@c anchor=base_east;
 }
 
 text (692, 168) "填充 = 一致性读数" size=9 color=text_dim anchor=mid_west;

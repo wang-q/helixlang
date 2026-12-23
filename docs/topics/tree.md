@@ -7,15 +7,15 @@
 表里 Danio 排第一，图里 Vertebrates 仍在最下一行。
 
 `name=t` 给每个带标签的节点登记一个点。`(col |- t_Danio)` 取列首的横坐标与 Danio 的纵坐标。
-`$tree[Danio]:division` 按名字查表，找不到就报错，重复时取第一行。
+`row_by_key(@tree,"Danio"):division` 按名字查表，找不到就报错，重复时取第一行。
 
 ```hxs
 rect (0,0) (420,180) fill=bg;
 tree (20,90) "((((Homo,Pan)Homininae,Mus)Euarchontoglires,Danio)Euteleostomi)root;"
      name=t depth=220 gap=40 size=14 stroke=accent width=1.6;
 point (310,0) name=col;
-each $genus in "Homo", "Pan", "Mus", "Danio" {
-    text (col |- t_$genus) $tree[$genus]:division size=14 anchor=base_west color=text;
+each ["Homo", "Pan", "Mus", "Danio"] as @genus {
+    text (col |- fmt("t_%(@genus)")) row_by_key(@tree, @genus):division size=14 anchor=base_west color=text;
 }
 ```
 

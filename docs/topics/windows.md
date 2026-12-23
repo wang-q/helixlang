@@ -30,12 +30,14 @@ chart (70,105) (510,196)
  y-axis={min=15 max=35 ticks={step=5 suffix="%"} grid}
  line={data=windows x=pos y=gc stroke=accent width=2};
 text (20,59) "B" size=14;
-let x = 70 + $windows:pos * 5 for $windows;
-rect ($( $x - 9 ),51) ($( $x + 9 ),67) fill=mix(border,accent,$( ($windows:gc - 15)/20 )) stroke=none;
+each @windows as @row {
+  70 + @row:pos * 5 as @x;
+  rect (@x - 9,51) (@x + 9,67) fill=mix("border","accent",(@row:gc - 15)/20) stroke=none;
+}
 text (70,21) "Window start relative to 3626461 (bp)" anchor=west size=11;
-each $v in (15,20,25,30,35) {
-  rect ($( $v * 8 + 168 ),16) ($( $v * 8 + 208 ),26) fill=mix(border,accent,$( ($v - 15)/20 )) stroke=none;
-  text ($( $v * 8 + 188 ),35) $v size=9 decimals=0;
+each [15,20,25,30,35] as @v {
+  rect (@v * 8 + 168,16) (@v * 8 + 208,26) fill=mix("border", "accent", (@v - 15)/20) stroke=none;
+  text (@v * 8 + 188,35) @v size=9 decimals=0;
 }
 text (504,21) "%" size=10;
 ```
