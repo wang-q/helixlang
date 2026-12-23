@@ -251,3 +251,35 @@ fn label_type_errors_name_the_expression_value() {
         assert!(error.msg.contains(message), "{src}: {error}");
     }
 }
+
+#[test]
+fn state_transitions_keep_their_text_and_color_when_iterating_rows() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("skills/helixlang/templates/ex-stress-05-states.hxs");
+    let source = std::fs::read_to_string(path).unwrap();
+    let fig = compile(&source).unwrap();
+    for (label, x, y, ink) in [
+        ("提交", 240., 262., "accent"),
+        ("退回", 240., 152., "miss"),
+        ("通过", 402., 216., "warm"),
+    ] {
+        let hits = fig
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                Item::Text {
+                    text, pos, color, ..
+                } if text == label => Some((*pos, *color)),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            hits,
+            [(
+                helixlang::P::new(x, y),
+                helixlang::palette::get(ink).unwrap()
+            )],
+            "{label}"
+        );
+    }
+}

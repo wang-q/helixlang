@@ -26,6 +26,10 @@ layer 1;
 text (24, 332) "三个状态，三条转移" size=18 color=text;
 text (24, 310) "转移写在形状名上，端点由边框给出；两条相反的转移各绕一侧" size=10 color=text_dim;
 
-math (240, 262) "提交" size=10 color=accent anchor=base bg=bg;
-math (240, 152) "退回" size=10 color=miss anchor=base bg=bg;
-math (402, 216) "通过" size=10 color=warm anchor=base bg=bg;
+each [
+  [[240,262], "提交", "accent"],
+  [[240,152], "退回", "miss"],
+  [[402,216], "通过", "warm"]
+] as [@at,@label,@ink] {
+  text @at @label size=10 color=@ink anchor=base bg=bg;
+}

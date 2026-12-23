@@ -250,3 +250,9 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 `histogram` 的一个纵坐标从 96.49 变为 96.50，来自表达式精度和最终舍入。
 这四张图用原生 `--png` 以两倍分辨率重画，PNG 均逐字节相同。另加一张
 [采样正弦图](../topics/chart.md)验证数组表达式直接生成图表列。
+
+另用能覆盖图中文字的字体核对原生 PDF。常规文字使用 Noto Sans CJK 的正体和粗体，
+时间轴含上标 ⁶，另用 AR PL UMing。两版本有 29 份 PDF 逐字节相同。
+[状态机模板](../../skills/helixlang/templates/ex-stress-05-states.hxs)原先用公式排三条中文标注，
+两版本都缺少公式字体 `CJK-Regular`。后续把位置、标签和颜色合成三行，逐行用 `text` 排版。
+这份模板的 SVG 随之改变，标注坐标和颜色不变。提供对应的中文字体后，原生 PDF 和 PNG 均可写出。
