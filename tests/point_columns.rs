@@ -15,6 +15,64 @@ fn pairs_two_computed_columns_into_one_path() {
 }
 
 #[test]
+fn curves_consume_point_arrays_in_written_order() {
+    let draw = |src| svg::to_svg(&helixlang::compile(src).expect(src));
+    for (src, spelled) in [
+        (
+            "spline map(range(4), n => [@n*20,@n**2]) width=2;",
+            "spline (0,0) (20,1) (40,4) (60,9) width=2;",
+        ),
+        (
+            "[[20,40],[40,40]] as @middle; spline (0,0) @middle (60,0) close;",
+            "spline (0,0) (20,40) (40,40) (60,0) close;",
+        ),
+        (
+            "spline [[0,0],[20,40]] ++[20,0] +(20,-40) hobby;",
+            "spline (0,0) (20,40) (40,40) (60,0) hobby;",
+        ),
+        (
+            "curve (0,0) [[10,20],[20,20],[30,0]] [[40,-20],[50,-20],[60,0]];",
+            "curve (0,0) (10,20) (20,20) (30,0) (40,-20) (50,-20) (60,0);",
+        ),
+        (
+            "each [0,20] as @y {
+                 curve zip_strict([0,10,20,30], [@y,@y+10,@y+10,@y]);
+             }",
+            "curve (0,0) (10,10) (20,10) (30,0);
+             curve (0,20) (10,30) (20,30) (30,20);",
+        ),
+    ] {
+        assert_eq!(draw(src), draw(spelled), "{src}");
+    }
+}
+
+#[test]
+fn check_path_arity_after_expanding_arrays() {
+    for (src, cause) in [
+        ("spline [[1,2]];", "at least two coordinates; found 1"),
+        ("curve [[0,0],[1,2],[3,4]];", "found 3"),
+        ("curve (0,0) [[1,2],[3,4],[5,6],[7,8]];", "found 5"),
+        ("spline [[0,0],[1]];", "Point 2"),
+        ("curve [[0,1],[2,3],[4,Inf],[5,6]];", "Point 3"),
+        ("spline [];", "nonempty"),
+        ("line [null,[1,2]];", "Point 1"),
+        ("curve [0,[10,0],[20,0],[30,0]];", "Point 1"),
+        ("spline (0,0) [] (1,1);", "nonempty"),
+        ("spline (0,0) ++[[1,2],[3,4]];", "number"),
+        ("circle [[0,0],[1,2]] r=1;", "number"),
+    ] {
+        let err = helixlang::compile(src).expect_err(src);
+        assert!(err[0].msg.contains(cause), "{src}: {err:?}");
+    }
+    let err = helixlang::compile(
+        "each [2,1] as @n {\n  spline map(range(@n), i => [@i,@i]);\n}",
+    )
+    .unwrap_err();
+    assert_eq!(err[0].line, 2);
+    assert!(err[0].msg.contains("item 2"), "{err:?}");
+}
+
+#[test]
 fn invalid_columns_are_rejected_at_the_pairing_or_drawing_site() {
     for (y, message) in [
         (Var::Nums(vec![1.]), "length"),

@@ -682,22 +682,28 @@ pub(super) fn grammar<'src>(
     ))
     .padded_by(space);
 
-    let line_points = point_expression
+    let point_array = point_expression
         .try_map(|value, span| {
-            slots::points(value)
-                .map(|pts| pts.into_iter().map(LinePart::Coord).collect::<Vec<_>>())
-                .map_err(|msg| Rich::custom(span, msg))
+            slots::points(value).map_err(|msg| Rich::custom(span, msg))
         })
         .padded_by(space)
         .boxed();
+    let path_coord = relative_coord.clone().or(drawing_coord);
+    let curve_group = path_coord.clone().map(|c| vec![c]).or(point_array.clone());
+    let curve_points = curve_group
+        .clone()
+        .foldl(curve_group.repeated(), |mut pts, more| {
+            pts.extend(more);
+            pts
+        })
+        .boxed();
+    let line_points =
+        point_array.map(|pts| pts.into_iter().map(LinePart::Coord).collect::<Vec<_>>());
     let statement = recursive(|statement| {
         let line_stmt = statement_word("line")
             .ignore_then(
                 choice((
-                    relative_coord
-                        .clone()
-                        .or(drawing_coord.clone())
-                        .map(|c| vec![LinePart::Coord(c)]),
+                    path_coord.clone().map(|c| vec![LinePart::Coord(c)]),
                     path_leg.map(|leg| vec![LinePart::Leg(leg)]),
                     line_points.clone(),
                     key.clone().map(|key| vec![LinePart::Key(key)]),
@@ -950,16 +956,19 @@ pub(super) fn grammar<'src>(
             })
             .boxed();
         let spline_stmt = statement_word("spline")
-            .ignore_then(
-                coord_or_relative
-                    .clone()
-                    .repeated()
-                    .at_least(2)
-                    .collect::<Vec<_>>(),
-            )
+            .ignore_then(curve_points.clone())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
             .try_map_with(|(pts, mut keys), extra| {
+                if pts.len() < 2 {
+                    return Err(Rich::custom(
+                        extra.span(),
+                        format!(
+                            "`spline` requires at least two coordinates; found {}.",
+                            pts.len()
+                        ),
+                    ));
+                }
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
                 if let Some(key) = keys
@@ -989,7 +998,7 @@ pub(super) fn grammar<'src>(
             })
             .boxed();
         let curve_stmt = statement_word("curve")
-            .ignore_then(coord_or_relative.clone().repeated().at_least(1).collect::<Vec<_>>())
+            .ignore_then(curve_points.clone())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
             .try_map_with(|(pts, keys), extra| {

@@ -62,8 +62,9 @@ TARGETS = [
     ("rect", "rect", "corner="),
     ("wedge", "wedge", None),
     ("arc", "arc", None),
-    ("curve", "curve", None),
-    ("spline", "spline", None),
+    # Both templates compare a point array with its control polygon or interpolant.
+    ("curve", "curve", "curve @"),
+    ("spline", "spline", "spline @"),
     ("bend", "bend", None),
     ("brace", "brace", None),
     ("parabola", "parabola", None),

@@ -173,14 +173,17 @@ pub(super) fn point(value: &Value) -> Result<Coord, String> {
 }
 
 pub(super) fn points(value: Value) -> Result<Vec<Coord>, String> {
-    if let Value::List(items) = &value
-        && items.first().is_some_and(|v| matches!(v, Value::List(_)))
-    {
-        return items
-            .iter()
-            .enumerate()
-            .map(|(i, v)| point(v).map_err(|e| format!("Point {}: {e}", i + 1)))
-            .collect();
+    if let Value::List(items) = &value {
+        if items.is_empty() {
+            return Err("Expected a nonempty array of points".into());
+        }
+        if items.iter().any(|v| matches!(v, Value::List(_))) {
+            return items
+                .iter()
+                .enumerate()
+                .map(|(i, v)| point(v).map_err(|e| format!("Point {}: {e}", i + 1)))
+                .collect();
+        }
     }
     point(&value).map(|p| vec![p])
 }

@@ -115,7 +115,9 @@ point (@px,@py) name=peak dot fill=warm;
 text (@px,@py + 14) @peak:depth decimals=1 anchor=base size=11 color=warm;
 ```
 
-`line` 把点列画成一条折线。要给每个采样点加圆标，在上例末尾加
+`line` 把点列画成一条折线。要画经过所有采样点的曲线，改用 `spline @curve;`。
+`curve` 的点列包含控制点，见[点数组](../HELIXLANG.md#2101-序列长度索引与点列)。
+要给每个采样点加圆标，在上例末尾加
 `each @curve as @p { circle @p r=2 fill=accent; }`。
 
 用 v0.1.1 对原表的数值行独立求值，得到 53 个点，首尾分别为 `[80,80.8]` 和 `[600,86.3]`。

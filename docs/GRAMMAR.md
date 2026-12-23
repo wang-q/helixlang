@@ -68,7 +68,8 @@ coord-op    := across | down | advance-step | non-advance-step | interpolation
 `line (0,0) ++(max(10,@x),sqrt(36));` 里 `++` 是相对步进，内层逗号分开函数实参。
 `line` 支持直线、`sin`、`cos`、`-|` 与 `|-` 步进，每步只允许一种走法。
 
-在点的位置，含两个数的数组给出一个点，点数组可以给出一条路径。
+在点的位置，含两个数的数组给出一个点。`slots::points` 把 `line`、`spline` 和 `curve`
+中的非空点数组按原次序展开，语句按展开后的点数检查。相对步进的位移仍只收一个点。
 `line item(@points,0) (3,4);` 中前一个调用的结果若为数组，后面的括号另起一个点。
 若返回的是函数，同一对括号表示调用实参。`tokens::expression_end` 与 `slots::Site::Point`
 在这处边界检查已经求出的值。半径等数值位置没有这条规则。

@@ -151,14 +151,14 @@ line (144, 14) (206, 14) (206, 76) (144, 76) width=10 stroke=text close;
 
 ### 四个点
 
-`curve` 的四个点是一次三次贝塞尔：从第一个点到第四个点，第一段朝第二个点出发，末段从
-第三个点的方向进来。两个中间点是控制点，决定方向与鼓起的程度，曲线本身不经过它们。
+`curve` 从数组的第一个点画到第四个点。第二个点控制出发的方向，第三个点控制到达的方向。
 手册写作 `.. controls (c) and (d) ..`，`and` 后面那一点不写时 `d` 与 `c` 相同。
 
 ```hxs
 rect (0, 0) (240, 90) fill=bg;
-line (20, 16) (80, 80) (160, 80) (220, 16) stroke=text_dim dash=4,4;
-curve (20, 16) (80, 80) (160, 80) (220, 16) width=6 stroke=text;
+[[20,16],[80,80],[160,80],[220,16]] as @points;
+line @points stroke=text_dim dash=4,4;
+curve @points width=6 stroke=text;
 ```
 
 <!-- fig controls -->
@@ -197,14 +197,14 @@ curve (16, 18) (76, 78) (76, 78) (240, 18) (300, 18) (300, 78) (240, 78) width=2
 
 ### 过点曲线
 
-`curve` 的两个中间点是控制点，曲线不经过它们。要找一条经过一列点的曲线，控制点得另外算：
-`spline` 收这列点，每个点都落在曲线上，相邻两点之间一段三次，控制点按两边的邻点取，作者
-不写。
+`spline` 经过点数组里的每个点。相邻两点之间是一段三次贝塞尔，控制点由邻点算出。
+这里用同一组点画折线和过点曲线。
 
 ```hxs
 rect (0, 0) (240, 90) fill=bg;
-line (24, 16) (76, 74) (132, 22) (200, 66) stroke=text_dim dash=4,4;
-spline (24, 16) (76, 74) (132, 22) (200, 66) width=5 stroke=text;
+[[24,16],[76,74],[132,22],[200,66]] as @points;
+line @points stroke=text_dim dash=4,4;
+spline @points width=5 stroke=text;
 ```
 
 <!-- fig spline -->
@@ -2073,7 +2073,7 @@ boolean difference a b fill=accent stroke=none;
 手册这两章还有几项，这里不实现：
 
 - 手册中的 `plot` 在路径里按公式采样。HXS 可用 `map(range(100),x => [@x,sin_deg(@x)]) as @curve;`
-  生成采样点，再用 `line @curve;` 按序连接。也可以用一条 `parabola` 或几段 `sin`、`cos`。
+  生成采样点，再用 `line @curve;` 画折线或 `spline @curve;` 画过点曲线。
 - **`double equal sign distance`**：按等号两条横线的间距取数，TikZ 用它模仿等号；它是一套
   字号与间距的换算，不是这里的一个数。
 - **整页的淡出**：第 15 章其余的动作。裁切这一层已经有三处：`group clip=` 裁一组图元，

@@ -81,10 +81,11 @@
    "file": "templates/07-curve.hxs",
    "covers": "curve",
    "source": "docs/topics/paths.md",
-   "line": 159,
+   "line": 158,
    "lock": "golden",
    "statements": [
     "rect",
+    "as",
     "line",
     "curve"
    ]
@@ -93,10 +94,11 @@
    "file": "templates/08-spline.hxs",
    "covers": "spline",
    "source": "docs/topics/paths.md",
-   "line": 205,
+   "line": 204,
    "lock": "golden",
    "statements": [
     "rect",
+    "as",
     "line",
     "spline"
    ]
@@ -798,7 +800,7 @@
    "covers": "layer",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.11，行 2265「2.11 图层」"
+   "spec": "references/spec/HELIXLANG.md §2.11，行 2268「2.11 图层」"
   },
   {
    "covers": "tree",

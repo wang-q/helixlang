@@ -30,6 +30,7 @@ each @xs as @x {
   `\\\\` inside a string for a matrix row separator. The Rust markup parser
   `runs::parse` now splits decoded lines on newline characters.
 - Use `map` to construct point arrays and `each` to repeat statements.
+  `line`, `spline` and `curve` accept point arrays alongside individual points.
   `zip` stops at the shortest input. `zip_strict` checks all lengths first.
   Use `row_by_key` for the first matching text key.
 - Trigonometric functions take radians. For degree arguments use `sin_deg`,

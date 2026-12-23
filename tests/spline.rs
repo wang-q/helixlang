@@ -178,7 +178,11 @@ fn an_open_tip_stops_the_spline_short() {
 #[test]
 fn one_point_is_not_a_spline() {
     let d = err("spline (0, 0);");
-    assert!(d[0].msg.contains("Invalid syntax here"), "{}", d[0]);
+    assert!(
+        d[0].msg.contains("at least two coordinates; found 1"),
+        "{}",
+        d[0]
+    );
     assert_eq!(d[0].line, 1);
 }
 
