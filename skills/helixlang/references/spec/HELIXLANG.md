@@ -2028,7 +2028,7 @@ math (120, 10) "d_N/d_S = 1.42" size=14 color=text_dim anchor=base_west;
 
 图稿使用 HelixExpr v0.1.1 的表达式。写 `表达式 as @名字;` 绑定一个值，后面用 `@名字` 读取。
 `as` 返回左侧的值，分号丢弃本条结果，已经引入的名字仍可使用。旧图稿的改写见
-[语法对照](design/24-hxs-migration.md)。
+[语法对照](../syntax.md#6-数与算式)。
 
 ```hxs
 10 as @x;
@@ -2165,7 +2165,7 @@ circle (60,0) r=10 fill=mix("#ffffff","#ff0000",0.2);
 
 `hxs figures/coverage.hxs --data figures/coverage.tsv` 把表格交给 `@coverage`。
 每行是一条记录。要对每行的深度加倍，写 `map(@coverage,r => @r:depth * 2)`。
-同一图稿可以反复换表编译，见[数据与折线](../syntax.md)。
+同一图稿可以反复换表编译，见[数据与折线](../syntax.md#6-数与算式)。
 
 - 按制表符分列，第一行有效内容是表头，至少要有一行数据。
   跳过空白行和第一个非空白字符为 `#` 的行。接受 LF、CRLF、CR 和文件开头的 BOM，
@@ -2194,7 +2194,7 @@ text (10,10) @row:depth decimals=0;
 
 `row_by_key` 从头检查记录中名为 `key` 的文本字段。重复键取先遇到的记录。
 检查到缺少该字段或字段类型不符的记录时报错。查完整张表都没有匹配项也报错。
-上例显示 25。按键查表的完整图见[树与注释表](topics/tree.md)。
+上例显示 25。按键查表的完整图见[树与注释表](../syntax.md#6-数与算式)。
 
 ### 2.10.1 序列长度、索引与点列
 
@@ -2905,10 +2905,10 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 @coverage（�
 - `-o` 指定的路径以 `.svg`、`.html`、`.pdf`、`.png`、`.txt` 或 `.ansi` 结尾时，按扩展名选择文件格式，忽略大小写。
   其他路径按目录处理。目录输出默认生成 SVG，可用 `-H`、`--pdf` 或 `--png` 指定格式。
   例如 `sample.v1.hxs` 配合 `--png -o out` 得到 `out/sample.v1.png`。格式与扩展名冲突时会报错，例如 `-H -o tree.pdf`。
-- PNG 的 `--scale` 取正整数，默认 2。像素尺寸与字体要求见 [PNG 导出](design/16-png.md)。
+- PNG 的 `--scale` 取正整数，默认 2。像素尺寸与字体要求见 [PNG 导出](https://github.com/wang-q/helixlang/blob/main/docs/design/16-png.md)。
 - `--terminal` 将单幅图以纯文本写到标准输出，不能与 `-s` 或 `-o` 同用。保存到文件时用 `-o cube.txt` 输出纯文本，
   或用 `-o cube.ansi` 保留颜色。默认用 Unicode 字符绘图，`--ascii` 要求标签也只含 ASCII 字符。
-  终端无法排版公式，标签重叠或超宽时会报错。绘制规则见[终端字符绘图](design/21-terminal.md)。
+  终端无法排版公式，标签重叠或超宽时会报错。绘制规则见[终端字符绘图](https://github.com/wang-q/helixlang/blob/main/docs/design/21-terminal.md)。
 - 终端输出的 `--cols` 和 `--rows` 分别指定列数和行数。正整数表示格数，带小数点且大于 0、不超过 1 的数表示比例。
   例如 `--cols 1` 指一列，`--cols 1.0` 指全部列。比例乘以基准尺寸后四舍五入，至少取一格。
   预览时分别从 `COLUMNS` 和 `LINES` 取基准值，缺省时使用检测到的终端尺寸，无法检测时用 80 列、24 行。

@@ -79,7 +79,7 @@ say(goldenOk === golden && golden > 0, `金样逐字节：${goldenOk}/${golden}`
 
 // Pass raw JSON so the host cannot normalize malformed numbers.
 const numberFigure = (token) =>
-  compiler.compile('line (0,0) ($x,1);', `{"vars":{"x":${token}}}`);
+  compiler.compile('line (0,0) (@x,1);', `{"vars":{"x":${token}}}`);
 for (const token of ['012', '-01', '-.5', '1.', '1.e2', '1e', '1e+']) {
   const result = numberFigure(token);
   say(!result.ok && result.diagnostics.some((d) => d.msg.includes('invalid number')),
@@ -88,6 +88,23 @@ for (const token of ['012', '-01', '-.5', '1.', '1.e2', '1e', '1e+']) {
 for (const token of ['0', '-12', '0.25', '-1.2E+2', '3e-1']) {
   say(numberFigure(token).ok, `Accept JSON number ${token}`);
 }
+
+// Raw JSON keeps the two integer tokens distinct beyond JS safe integers.
+const exact = compiler.compile(
+  'each @rows as @row { circle (@row:pos - @start,0) r=if(@row:on,3,1); }',
+  '{"vars":{"start":9007199254740992,"rows":[{"pos":9007199254740993,"on":true}]}}'
+);
+const atOne = compiler.compile('circle (1,0) r=3;');
+say(exact.ok && atOne.ok && exact.svg === atOne.svg, 'Preserve exact integer offsets in records');
+const nested = compiler.compile(
+  "each @empty as @n { circle (@n,0) r=9; } line @points; text (0,0) item(@labels,1):id;",
+  { vars: { empty: [], points: [[0,0],[4,1]], labels: [null,{id:'001'},false,''] } }
+);
+const plain = compiler.compile("line (0,0) (4,1); text (0,0) '001';");
+say(nested.ok && plain.ok && nested.svg === plain.svg, 'Preserve nested arrays, empty arrays and literal text');
+const unknown = compiler.compile('1 as @宽;\ncircle (@宽 + @缺失,0) r=2;');
+say(!unknown.ok && unknown.diagnostics[0].line === 2 && unknown.diagnostics[0].col === 14,
+  'Map expression diagnostics to the original Unicode column');
 
 // A table read through the data envelope must match the native compiler's
 // `hxs figures/coverage.hxs --data figures/coverage.tsv` output, which
@@ -101,12 +118,12 @@ if ([covSrc, covTsv, covGold].every(existsSync)) {
     tables: { coverage: readFileSync(covTsv, 'utf8') },
   });
   if (!res.ok) {
-    say(false, `带 $coverage 的图编不过：${res.diagnostics.map((d) => `${d.line}:${d.col} ${d.msg}`).join(' | ')}`);
+    say(false, `带 @coverage 的图编不过：${res.diagnostics.map((d) => `${d.line}:${d.col} ${d.msg}`).join(' | ')}`);
   } else {
     say(res.svg === readFileSync(covGold, 'utf8'), '数据表逐字节：figures/coverage');
   }
 } else {
-  const res = compiler.compile('circle ($t:x, $t:y) r=2;', {
+  const res = compiler.compile('each @t as @row { circle (@row:x,@row:y) r=2; }', {
     tables: { t: 'x\ty\n3\t4\n' },
   });
   const plain = compiler.compile('circle (3, 4) r=2;');

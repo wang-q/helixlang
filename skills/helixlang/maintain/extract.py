@@ -38,7 +38,11 @@ SKILL = HERE.parent
 SPEC = "references/spec/HELIXLANG.md"
 SPEC_REDIRECTS = {
     "topics/projection.md#在坐标平面上画路径": "https://github.com/wang-q/helixlang/blob/main/docs/topics/projection.md#在坐标平面上画路径",
-    "topics/data.md": "../syntax.md",
+    "topics/data.md": "../syntax.md#6-数与算式",
+    "topics/tree.md": "../syntax.md#6-数与算式",
+    "design/24-hxs-migration.md": "../syntax.md#6-数与算式",
+    "design/16-png.md": "https://github.com/wang-q/helixlang/blob/main/docs/design/16-png.md",
+    "design/21-terminal.md": "https://github.com/wang-q/helixlang/blob/main/docs/design/21-terminal.md",
     "tutorials/01-a-unit-circle.md": "../syntax.md",
     "tutorials/README.md": "../syntax.md",
 }
@@ -304,24 +308,15 @@ def build_templates(src, blocks, spec_text):
         if token and token not in b["code"]:
             return None
         n = len(strip_code(b["code"]))
-        if not (MIN_LINES <= n <= MAX_LINES):
+        if n > RELAXED:
             return None
-        return (0 if b["lock"] == "golden" else 1, n, i)
+        # A short topic still has a checked SVG. Keep it ahead of a manual
+        # fragment even when only the latter fits the preferred length.
+        outside = not (MIN_LINES <= n <= MAX_LINES)
+        return (b["lock"] != "golden", outside, n, i)
 
     for label, stmt, token in TARGETS:
         candidates = [r for r in (rank(b, i, stmt, token) for i, b in enumerate(blocks)) if r]
-        if not candidates:  # relax the length window rather than drop the row
-            candidates = []
-            for i, b in enumerate(blocks):
-                if i in used:
-                    continue
-                if stmt and not has_statement(b["code"], stmt):
-                    continue
-                if token and token not in b["code"]:
-                    continue
-                n = len(strip_code(b["code"]))
-                if n <= RELAXED:
-                    candidates.append((0 if b["lock"] == "golden" else 1, n, i))
         if not candidates:
             see_also = SEE_ALSO.get(label)
             if see_also:
@@ -362,8 +357,8 @@ def build_templates(src, blocks, spec_text):
                 )
             continue
         best = min(candidates)
-        used.add(best[2])
-        picked.append((label, blocks[best[2]]))
+        used.add(best[-1])
+        picked.append((label, blocks[best[-1]]))
     # Pick the mixed example before math, but preserve the published template numbers.
     picked.sort(key=lambda pick: {"row": 1, "svg": 2, "boolean": 3, "project": 4, "pic": 5}.get(pick[0], 0))
     return picked, seealso

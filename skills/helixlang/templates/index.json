@@ -306,12 +306,11 @@
   {
    "file": "templates/25-math.hxs",
    "covers": "math",
-   "source": "docs/HELIXLANG.md",
-   "line": 2134,
-   "lock": "spec",
+   "source": "docs/topics/nodes.md",
+   "line": 1381,
+   "lock": "golden",
    "statements": [
-    "as",
-    "text",
+    "rect",
     "math"
    ]
   },

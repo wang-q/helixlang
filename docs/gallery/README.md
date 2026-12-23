@@ -131,9 +131,12 @@ wasm 编译在 Web Worker 里执行，页面线程可以继续编辑和导航；
   带进来），而 ABI 本身是纯 C。`play-worker.js` 用两个存根命名空间满足导入；编译路径不会调用
   JS 互操作函数。实例化或编译出错时会在页面上报出来。
 - 数据包是一段受限 JSON：`{"tables":{"名字":"TSV 文本"},"vars":{…}}`。`tables` 用
-  `helixlang::table::read` 读成 `$名字:字段`；`vars` 里数字是 `Var::Num`、字符串是 `Var::Text`，
-  数组按元素推断为数列、文字列、`[x,y]` 点列或记录列，`{"word":"accent"}`、`{"point":[x,y]}`、
-  `{"polyline":[[x,y],…]}` 单独标出这几类。`docs/topics/` 里某页旁边放同名 `.tsv`
+  `helixlang::table::read` 读取。`each @t as @row { … }` 逐行处理，字段写成 `@row:depth`。
+  `vars` 接受空值、布尔值、带符号 64 位整数、浮点数、文本、数组和记录。数组可以为空或嵌套。
+  JSON 整数字面量按整数读取，带小数点或指数的数按浮点数读取。超过 JavaScript 安全整数范围时，
+  直接传原始 JSON 文本，避免 `JSON.stringify` 之前就丢失精度。输入表和变量不能重名。
+  原有 `{"word":"accent"}`、`{"point":[x,y]}` 和 `{"polyline":[[x,y],…]}` 标签仍按绘图类型读取。
+  `docs/topics/` 里某页旁边放同名 `.tsv`
   （如 `chart.tsv`），`gallery.py` 会把这张表挂在该页每张卡片的 `data` 上；画廊与在线编译器
   按是否追踪源码选择 `hxs_compile_with_data` 或 `hxs_compile_traced_with_data`。没有数据包时
   使用 `hxs_compile` 或 `hxs_compile_traced`。

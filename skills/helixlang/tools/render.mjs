@@ -7,7 +7,7 @@
  *   $ node <skill>/tools/render.mjs fig.hxs                 # writes fig.svg
  *   $ node <skill>/tools/render.mjs fig.hxs -o out/fig.svg
  *   $ node <skill>/tools/render.mjs a.hxs b.hxs             # a.svg, b.svg
- *   $ node <skill>/tools/render.mjs fig.hxs --data t.tsv     # reads t.tsv as $t
+ *   $ node <skill>/tools/render.mjs fig.hxs --data t.tsv     # reads t.tsv as @t
  *   $ node <skill>/tools/render.mjs fig.hxs --json          # {file, ok, svg, w, h, diagnostics}
  *
  * Also importable: `loadCompiler()` returns `{ path, compile(src, data) → {ok,
@@ -151,7 +151,7 @@ function parseArgs(argv) {
 
 function dataFromFiles(paths) {
   if (!paths.length) return null;
-  const tables = {};
+  const tables = Object.create(null);
   for (const path of paths) {
     const name = basename(path).replace(/\.[^.]+$/, '');
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) fail(`数据文件名不能作表名：${path}`);

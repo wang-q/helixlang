@@ -15,34 +15,52 @@
 //!
 //! The `_with_data` entries take a second buffer holding a restricted JSON
 //! envelope: `{"tables":{"name":"tsv…"},"vars":{…}}`. Tables are read with
-//! [`helixlang::table::read`] under their key; variables accept numbers,
-//! strings, runs (`["a","b"]`, `[1,2]`, or `[[x,y],…]`), and the tagged objects
-//! `{"word":"accent"}`, `{"polyline":[[x,y],…]}`, and `{"point":[x,y]}`.
+//! [`helixlang::table::read`] under their key. Variables preserve nulls,
+//! booleans, integers, floats, text, nested arrays and records. The existing
+//! word, point and polyline tags remain available for drawing inputs.
 
-use std::alloc::{alloc, dealloc, Layout};
+use std::cell::RefCell;
+use std::collections::BTreeMap;
 
-use helixlang::{Font, Vars, Var, compile_with_font, compile_with_source_map, svg};
+use helixlang::{
+    compile_with_font, compile_with_source_map, expr::Value, svg, Font, Record, Var,
+    Vars,
+};
 
 const HEADER: usize = 4;
-const ALIGN: usize = 8;
+// JS writes directly to a live allocation. Moving a Vec into this list keeps
+// its byte storage at the same address. Only the allocating instance owns it.
+thread_local! {
+    static BUFFERS: RefCell<Vec<Vec<u8>>> = const { RefCell::new(Vec::new()) };
+}
+
+fn store(mut bytes: Vec<u8>) -> *mut u8 {
+    let ptr = bytes.as_mut_ptr();
+    BUFFERS.with_borrow_mut(|list| list.push(bytes));
+    ptr
+}
 
 #[no_mangle]
 pub extern "C" fn hxs_alloc(len: usize) -> *mut u8 {
-    if len == 0 {
+    let mut bytes = Vec::new();
+    if len == 0 || bytes.try_reserve_exact(len).is_err() {
         return std::ptr::null_mut();
     }
-    let layout = Layout::from_size_align(len, ALIGN).expect("layout");
-    unsafe { alloc(layout) }
+    bytes.resize(len, 0);
+    store(bytes)
 }
 
-/// `len` is the whole allocation (header included), the same number passed in.
+/// Release a previously returned allocation, including its header if present.
 #[no_mangle]
 pub extern "C" fn hxs_free(ptr: *mut u8, len: usize) {
-    if ptr.is_null() || len == 0 {
-        return;
-    }
-    let layout = Layout::from_size_align(len, ALIGN).expect("layout");
-    unsafe { dealloc(ptr, layout) }
+    BUFFERS.with_borrow_mut(|list| {
+        if let Some(i) = list
+            .iter()
+            .position(|b| b.as_ptr() == ptr && b.len() == len)
+        {
+            list.swap_remove(i);
+        }
+    });
 }
 
 /// Compiles one source. Returns `[len][json]`, or null if allocation failed.
@@ -51,14 +69,14 @@ pub extern "C" fn hxs_free(ptr: *mut u8, len: usize) {
 /// `{"ok":false,"diagnostics":[{"line":…,"col":…,"msg":"…"}]}`.
 #[no_mangle]
 pub extern "C" fn hxs_compile(ptr: *const u8, len: usize) -> *mut u8 {
-    compile_entry(ptr, len, false)
+    compile_data_entry(ptr, len, std::ptr::null(), 0, false)
 }
 
 /// Compiles one source and tags SVG items with their source line and `each` copy.
 /// Returns `[len][json]`, or null if allocation failed.
 #[no_mangle]
 pub extern "C" fn hxs_compile_traced(ptr: *const u8, len: usize) -> *mut u8 {
-    compile_entry(ptr, len, true)
+    compile_data_entry(ptr, len, std::ptr::null(), 0, true)
 }
 
 /// [`hxs_compile`] with variables and tables read from a JSON data buffer.
@@ -83,12 +101,19 @@ pub extern "C" fn hxs_compile_traced_with_data(
     compile_data_entry(ptr, len, data_ptr, data_len, true)
 }
 
-fn compile_entry(ptr: *const u8, len: usize, traced: bool) -> *mut u8 {
-    let src = match source(ptr, len) {
-        Ok(src) => src,
-        Err(json) => return out(&json),
-    };
-    finish(src, &Vars::new(), traced)
+fn input<'a>(
+    buffers: &'a [Vec<u8>],
+    ptr: *const u8,
+    len: usize,
+    kind: &str,
+) -> Result<&'a str, String> {
+    let bytes = buffers
+        .iter()
+        .find(|b| b.as_ptr() == ptr)
+        .and_then(|b| b.get(..len))
+        .ok_or_else(|| format!("Invalid {kind} buffer"))?;
+    std::str::from_utf8(bytes)
+        .map_err(|e| format!("Invalid UTF-8 in {kind} buffer: {e}"))
 }
 
 fn compile_data_entry(
@@ -98,45 +123,22 @@ fn compile_data_entry(
     data_len: usize,
     traced: bool,
 ) -> *mut u8 {
-    let src = match source(ptr, len) {
-        Ok(src) => src,
-        Err(json) => return out(&json),
-    };
-    let vars = if data_len == 0 {
-        Vars::new()
-    } else {
-        if data_ptr.is_null() {
-            return out(&error_json("The data buffer is null"));
-        }
-        let raw = unsafe { std::slice::from_raw_parts(data_ptr, data_len) };
-        let text = match std::str::from_utf8(raw) {
-            Ok(text) => text,
-            Err(e) => {
-                return out(&error_json(&format!(
-                    "Data is not valid UTF-8: {e}"
-                )))
-            }
+    let result: Result<String, String> = BUFFERS.with_borrow(|list| {
+        let src = input(list, ptr, len, "source")?;
+        let vars = if data_len == 0 {
+            Vars::new()
+        } else {
+            let text = input(list, data_ptr, data_len, "data")?;
+            vars_from_json(text).map_err(|e| format!("Data: {e}"))?
         };
-        match vars_from_json(text) {
-            Ok(vars) => vars,
-            Err(msg) => return out(&error_json(&format!("Data: {msg}"))),
-        }
-    };
-    finish(src, &vars, traced)
+        Ok(finish(src, &vars, traced))
+    });
+    out(&result.unwrap_or_else(|e| error_json(&e)))
 }
 
-fn source<'a>(ptr: *const u8, len: usize) -> Result<&'a str, String> {
-    if ptr.is_null() {
-        return Err(error_json("The source buffer is null"));
-    }
-    let raw = unsafe { std::slice::from_raw_parts(ptr, len) };
-    std::str::from_utf8(raw)
-        .map_err(|e| error_json(&format!("Source is not valid UTF-8: {e}")))
-}
-
-fn finish(src: &str, vars: &Vars, traced: bool) -> *mut u8 {
-    let body = if traced {
-        match compile_with_source_map(src, vars, &Font::builtin()) {
+fn finish(src: &str, vars: &Vars, traced: bool) -> String {
+    if traced {
+        match compile_with_source_map(src, vars, Font::builtin()) {
             Ok(mapped) => {
                 let fig = mapped.figure();
                 let (w, h) = fig.size();
@@ -152,7 +154,7 @@ fn finish(src: &str, vars: &Vars, traced: bool) -> *mut u8 {
             Err(diags) => diagnostics_json(&diags),
         }
     } else {
-        match compile_with_font(src, vars, &Font::builtin()) {
+        match compile_with_font(src, vars, Font::builtin()) {
             Ok(fig) => {
                 let (w, h) = fig.size();
                 format!(
@@ -162,8 +164,7 @@ fn finish(src: &str, vars: &Vars, traced: bool) -> *mut u8 {
             }
             Err(diags) => diagnostics_json(&diags),
         }
-    };
-    out(&body)
+    }
 }
 
 fn diagnostics_json(diags: &[helixlang::Diag]) -> String {
@@ -189,17 +190,16 @@ fn error_json(msg: &str) -> String {
 }
 
 fn out(body: &str) -> *mut u8 {
-    let bytes = body.as_bytes();
-    let total = HEADER + bytes.len();
-    let dst = hxs_alloc(total);
-    if dst.is_null() {
-        return dst;
+    let mut bytes = Vec::new();
+    let Ok(len) = u32::try_from(body.len()) else {
+        return std::ptr::null_mut();
+    };
+    if bytes.try_reserve_exact(HEADER + body.len()).is_err() {
+        return std::ptr::null_mut();
     }
-    unsafe {
-        std::ptr::copy_nonoverlapping((bytes.len() as u32).to_le_bytes().as_ptr(), dst, HEADER);
-        std::ptr::copy_nonoverlapping(bytes.as_ptr(), dst.add(HEADER), bytes.len());
-    }
-    dst
+    bytes.extend_from_slice(&len.to_le_bytes());
+    bytes.extend_from_slice(body.as_bytes());
+    store(bytes)
 }
 
 /// Minimal JSON string escaping: quotes, backslash and control characters.
@@ -223,26 +223,28 @@ fn esc(s: &str) -> String {
 
 #[derive(Debug)]
 enum Json {
-    Null,
-    Bool(bool),
-    Num(f64),
+    Scalar(Value),
     Str(String),
     Arr(Vec<Json>),
-    Obj(Vec<(String, Json)>),
+    Obj(BTreeMap<String, Json>),
 }
 
 fn vars_from_json(text: &str) -> Result<Vars, String> {
     let value = JsonParser::new(text).parse()?;
     let fields = match value {
         Json::Obj(fields) => fields,
-        _ => return Err("expected a JSON object with optional `tables` and `vars`".into()),
+        _ => {
+            return Err("expected a JSON object with optional `tables` and `vars`".into())
+        }
     };
     let mut vars = Vars::new();
     for (key, value) in fields {
         match key.as_str() {
             "tables" => {
                 let Json::Obj(tables) = value else {
-                    return Err("`tables` must be an object mapping names to TSV text".into());
+                    return Err(
+                        "`tables` must be an object mapping names to TSV text".into()
+                    );
                 };
                 for (name, value) in tables {
                     let Json::Str(tsv) = value else {
@@ -252,15 +254,18 @@ fn vars_from_json(text: &str) -> Result<Vars, String> {
                     };
                     let table = helixlang::table::read(&tsv)
                         .map_err(|e| format!("table `{name}`: {e}"))?;
-                    vars.insert(name, table.rows);
+                    insert(&mut vars, name, table.rows)?;
                 }
             }
             "vars" => {
                 let Json::Obj(entries) = value else {
-                    return Err("`vars` must be an object mapping names to values".into());
+                    return Err(
+                        "`vars` must be an object mapping names to values".into()
+                    );
                 };
                 for (name, value) in entries {
-                    vars.insert(name.clone(), to_var(&name, &value)?);
+                    let value = to_var(&name, value)?;
+                    insert(&mut vars, name, value)?;
                 }
             }
             other => {
@@ -273,170 +278,94 @@ fn vars_from_json(text: &str) -> Result<Vars, String> {
     Ok(vars)
 }
 
-fn to_var(name: &str, value: &Json) -> Result<Var, String> {
+fn insert(vars: &mut Vars, name: String, value: Var) -> Result<(), String> {
+    if vars.contains_key(&name) {
+        return Err(format!("Duplicate input `{name}`"));
+    }
+    vars.insert(name, value);
+    Ok(())
+}
+
+fn to_record(fields: BTreeMap<String, Json>) -> Result<Record, String> {
+    fields
+        .into_iter()
+        .map(|(name, value)| {
+            let var = to_var(&name, value)?;
+            Ok((name, var))
+        })
+        .collect()
+}
+
+fn to_var(name: &str, value: Json) -> Result<Var, String> {
     Ok(match value {
-        Json::Num(n) => Var::Num(*n),
-        Json::Str(s) => Var::Text(s.clone()),
-        Json::Bool(value) => {
-            return Err(format!(
-                "variable `{name}` is the boolean `{value}`; the language has no boolean slot"
-            ));
+        Json::Scalar(v) => Var::Value(v),
+        Json::Str(s) => Var::Text(s),
+        // Keep record columns accessible to the chart host as well.
+        Json::Arr(items)
+            if !items.is_empty() && items.iter().all(|v| matches!(v, Json::Obj(_))) =>
+        {
+            let mut rows = Vec::with_capacity(items.len());
+            for item in items {
+                let Json::Obj(fields) = item else {
+                    unreachable!()
+                };
+                rows.push(to_record(fields)?);
+            }
+            Var::Records(rows)
         }
         Json::Arr(items) => {
-            if items.is_empty() {
-                return Err(format!(
-                    "variable `{name}` is an empty array; its type cannot be inferred"
-                ));
+            let mut values = Vec::with_capacity(items.len());
+            for item in items {
+                values.push(Value::from(&to_var(name, item)?));
             }
-            if items.iter().all(|item| matches!(item, Json::Num(_))) {
-                Var::Nums(numbers(name, items)?)
-            } else if items.iter().all(|item| matches!(item, Json::Str(_))) {
-                Var::Texts(
-                    items
-                        .iter()
-                        .map(|item| match item {
-                            Json::Str(s) => s.clone(),
-                            _ => unreachable!(),
-                        })
-                        .collect(),
-                )
-            } else if items.iter().all(|item| matches!(item, Json::Arr(pair) if pair.len() == 2 && pair.iter().all(|p| matches!(p, Json::Num(_)))))
-            {
-                Var::Points(points(name, items)?)
-            } else if items.iter().all(|item| matches!(item, Json::Obj(_))) {
-                let mut rows = Vec::new();
-                for item in items {
-                    let Json::Obj(fields) = item else {
-                        unreachable!()
-                    };
-                    let mut row = std::collections::BTreeMap::new();
-                    for (field, value) in fields {
-                        row.insert(field.clone(), to_field(name, field, value)?);
-                    }
-                    rows.push(row);
-                }
-                Var::Records(rows)
-            } else {
-                return Err(format!(
-                    "variable `{name}` is an array that is neither all numbers, all strings, all [x,y] pairs, nor all records"
-                ));
-            }
+            Var::Value(Value::List(values.into()))
         }
-        Json::Obj(fields) => {
-            if fields.len() != 1 {
-                return Err(format!(
-                    "variable `{name}` is an object; write one of `{{\"word\":…}}`, `{{\"point\":[x,y]}}`, or `{{\"polyline\":[[x,y],…]}}`"
-                ));
-            }
-            let (tag, value) = &fields[0];
-            match tag.as_str() {
-                "word" => match value {
-                    Json::Str(s) => Var::Word(s.clone()),
-                    _ => return Err(format!("`word` in variable `{name}` must be a string")),
-                },
-                "point" => {
-                    let pair = as_pair(name, value)?;
-                    Var::Point(pair.0, pair.1)
-                }
-                "polyline" => {
-                    let Json::Arr(items) = value else {
+        Json::Obj(mut fields) => {
+            if fields.len() == 1 {
+                if let Some(word) = fields.remove("word") {
+                    let Json::Str(text) = word else {
                         return Err(format!(
-                            "`polyline` in variable `{name}` must be an array of [x,y] pairs"
+                            "`word` in variable `{name}` must be a string"
                         ));
                     };
-                    if !items.iter().all(
-                        |item| matches!(item, Json::Arr(pair) if pair.len() == 2 && pair.iter().all(|p| matches!(p, Json::Num(_)))),
-                    ) {
-                        return Err(format!(
-                            "`polyline` in variable `{name}` must be an array of [x,y] pairs"
-                        ));
-                    }
-                    Var::Polyline(points(name, items)?)
+                    return Ok(Var::Word(text));
                 }
-                other => {
-                    return Err(format!(
-                        "unknown tagged variable `{other}` in `{name}`: expected `word`, `point`, or `polyline`"
+                if let Some(point) = fields.remove("point") {
+                    let (x, y) = as_pair(name, &point)?;
+                    return Ok(Var::Point(x, y));
+                }
+                if let Some(line) = fields.remove("polyline") {
+                    let Json::Arr(points) = line else {
+                        return Err(format!("`polyline` in variable `{name}` requires an array of points"));
+                    };
+                    return Ok(Var::Polyline(
+                        points
+                            .iter()
+                            .map(|p| as_pair(name, p))
+                            .collect::<Result<_, _>>()?,
                     ));
                 }
             }
-        }
-        other => {
-            return Err(format!(
-                "variable `{name}` has an unsupported value ({})",
-                json_kind(other)
-            ));
+            Var::Record(to_record(fields)?)
         }
     })
 }
 
-fn to_field(name: &str, field: &str, value: &Json) -> Result<Var, String> {
-    match value {
-        Json::Num(n) => Ok(Var::Num(*n)),
-        Json::Str(s) => Ok(Var::Text(s.clone())),
-        Json::Obj(fields) if fields.len() == 1 && fields[0].0 == "word" => {
-            match &fields[0].1 {
-                Json::Str(s) => Ok(Var::Word(s.clone())),
-                _ => Err(format!(
-                    "`word` in field `{field}` of variable `{name}` must be a string"
-                )),
-            }
-        }
-        _ => Err(format!(
-            "field `{field}` in record variable `{name}` must be a number, a string, or {{\"word\":…}}"
-        )),
-    }
-}
-
-fn numbers(name: &str, items: &[Json]) -> Result<Vec<f32>, String> {
-    let mut out = Vec::with_capacity(items.len());
-    for item in items {
-        let Json::Num(n) = item else {
-            unreachable!()
-        };
-        let f = *n as f32;
-        if !f.is_finite() {
-            return Err(format!(
-                "variable `{name}` holds a number that does not fit a 32-bit float"
-            ));
-        }
-        out.push(f);
-    }
-    Ok(out)
-}
-
-fn points(name: &str, items: &[Json]) -> Result<Vec<(f32, f32)>, String> {
-    let mut out = Vec::with_capacity(items.len());
-    for item in items {
-        out.push(as_pair(name, item)?);
-    }
-    Ok(out)
-}
-
 fn as_pair(name: &str, value: &Json) -> Result<(f32, f32), String> {
+    let error = || format!("variable `{name}` expects a finite [x,y] pair");
     let Json::Arr(pair) = value else {
-        return Err(format!("variable `{name}` expects [x, y] pairs"));
+        return Err(error());
     };
-    let [Json::Num(x), Json::Num(y)] = pair.as_slice() else {
-        return Err(format!("variable `{name}` expects [x, y] pairs"));
+    let [Json::Scalar(x), Json::Scalar(y)] = pair.as_slice() else {
+        return Err(error());
     };
-    let (x, y) = (*x as f32, *y as f32);
-    if !x.is_finite() || !y.is_finite() {
-        return Err(format!(
-            "variable `{name}` holds a number that does not fit a 32-bit float"
-        ));
-    }
-    Ok((x, y))
-}
-
-fn json_kind(value: &Json) -> &'static str {
-    match value {
-        Json::Null => "null",
-        Json::Bool(_) => "boolean",
-        Json::Num(_) => "number",
-        Json::Str(_) => "string",
-        Json::Arr(_) => "array",
-        Json::Obj(_) => "object",
-    }
+    let coordinate = |v: &Value| {
+        v.as_f64()
+            .map(|n| n as f32)
+            .filter(|n| n.is_finite())
+            .ok_or_else(error)
+    };
+    Ok((coordinate(x)?, coordinate(y)?))
 }
 
 struct JsonParser<'a> {
@@ -453,10 +382,13 @@ impl<'a> JsonParser<'a> {
     }
 
     fn parse(mut self) -> Result<Json, String> {
-        let value = self.value()?;
+        let value = self.value(0)?;
         self.space();
         if self.at != self.bytes.len() {
-            return Err(format!("unexpected text after the JSON value at byte {}", self.at));
+            return Err(format!(
+                "unexpected text after the JSON value at byte {}",
+                self.at
+            ));
         }
         Ok(value)
     }
@@ -478,30 +410,31 @@ impl<'a> JsonParser<'a> {
             self.at += 1;
             Ok(())
         } else {
-            Err(format!(
-                "expected `{}` at byte {}",
-                byte as char, self.at
-            ))
+            Err(format!("expected `{}` at byte {}", byte as char, self.at))
         }
     }
 
-    fn value(&mut self) -> Result<Json, String> {
+    fn value(&mut self, depth: usize) -> Result<Json, String> {
+        // The envelope and input map surround the expression value.
+        if depth > helixlang::expr::MAX_DEPTH + 2 {
+            return Err(format!("JSON nesting limit exceeded at byte {}", self.at));
+        }
         self.space();
         match self.peek() {
-            Some(b'{') => self.object(),
-            Some(b'[') => self.array(),
+            Some(b'{') => self.object(depth + 1),
+            Some(b'[') => self.array(depth + 1),
             Some(b'"') => Ok(Json::Str(self.string()?)),
             Some(b't') => {
                 self.literal("true")?;
-                Ok(Json::Bool(true))
+                Ok(Json::Scalar(Value::Bool(true)))
             }
             Some(b'f') => {
                 self.literal("false")?;
-                Ok(Json::Bool(false))
+                Ok(Json::Scalar(Value::Bool(false)))
             }
             Some(b'n') => {
                 self.literal("null")?;
-                Ok(Json::Null)
+                Ok(Json::Scalar(Value::Null))
             }
             Some(b'-' | b'0'..=b'9') => self.number(),
             Some(other) => Err(format!(
@@ -555,12 +488,18 @@ impl<'a> JsonParser<'a> {
         }
         let text = std::str::from_utf8(&self.bytes[start..self.at])
             .map_err(|_| "invalid number".to_string())?;
-        let n = text
-            .parse::<f64>()
-            .ok()
-            .filter(|n| n.is_finite())
-            .ok_or_else(|| format!("invalid number `{text}` at byte {start}"))?;
-        Ok(Json::Num(n))
+        let invalid = || format!("invalid number `{text}` at byte {start}");
+        let value = if text.contains(['.', 'E', 'e']) {
+            let n = text
+                .parse::<f64>()
+                .ok()
+                .filter(|n| n.is_finite())
+                .ok_or_else(invalid)?;
+            Value::Float(n)
+        } else {
+            Value::Int(text.parse::<i64>().map_err(|_| invalid())?)
+        };
+        Ok(Json::Scalar(value))
     }
 
     fn string(&mut self) -> Result<String, String> {
@@ -651,7 +590,7 @@ impl<'a> JsonParser<'a> {
         Ok(value)
     }
 
-    fn array(&mut self) -> Result<Json, String> {
+    fn array(&mut self, depth: usize) -> Result<Json, String> {
         self.expect(b'[')?;
         let mut items = Vec::new();
         self.space();
@@ -660,7 +599,7 @@ impl<'a> JsonParser<'a> {
             return Ok(Json::Arr(items));
         }
         loop {
-            items.push(self.value()?);
+            items.push(self.value(depth)?);
             self.space();
             match self.peek() {
                 Some(b',') => self.at += 1,
@@ -673,9 +612,9 @@ impl<'a> JsonParser<'a> {
         }
     }
 
-    fn object(&mut self) -> Result<Json, String> {
+    fn object(&mut self, depth: usize) -> Result<Json, String> {
         self.expect(b'{')?;
-        let mut fields = Vec::new();
+        let mut fields = BTreeMap::new();
         self.space();
         if self.peek() == Some(b'}') {
             self.at += 1;
@@ -686,8 +625,10 @@ impl<'a> JsonParser<'a> {
             let key = self.string()?;
             self.space();
             self.expect(b':')?;
-            let value = self.value()?;
-            fields.push((key, value));
+            let value = self.value(depth)?;
+            if fields.insert(key.clone(), value).is_some() {
+                return Err(format!("Duplicate JSON key `{key}`"));
+            }
             self.space();
             match self.peek() {
                 Some(b',') => self.at += 1,
@@ -712,3 +653,5 @@ fn utf8_width(byte: u8) -> usize {
         4
     }
 }
+#[cfg(test)]
+mod tests;

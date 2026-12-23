@@ -31,7 +31,8 @@ $ rustup target add wasm32-unknown-unknown
 $ python tools/package_wasm.py
 ```
 
-脚本按 `maintain/wasm/Cargo.lock` 构建一次，核对专题图和数据表，再重建 `target/wasm-dist/`。
+输入适配器的本机测试用 `cargo test --locked --manifest-path skills/helixlang/maintain/wasm/Cargo.toml`。
+打包脚本按 `maintain/wasm/Cargo.lock` 构建一次，核对专题图、数据表、嵌套数组和整数精度，再重建 `target/wasm-dist/`。
 
 | 产物 | 用途 |
 | --- | --- |
