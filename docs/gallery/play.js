@@ -23,8 +23,7 @@
   var runEl = $("run");
   var dirtyEl = $("dirty");
 
-  // 默认示例：两个旋钮（r、deg），各自只有一个来源。
-  // 刻意不放"改某个数字"之类的句子——文字里的数不会被替换，写了只会误导。
+  // The two controls are top-level bindings in the editable drawing.
   var DEFAULT_SRC = [
     '// 改 r 和 deg 这两个数，图形会跟着变',
     'layer 0;',
@@ -36,11 +35,11 @@
     'line (-132, 0) (132, 0) style=axis;',
     'line (0, -118) (0, 118) style=axis;',
     '',
-    'let r = 84;      // 圆和扇形的半径',
-    'let deg = 42;    // 扇形张开到多少度',
+    '84 as @r;      // 圆和扇形的半径',
+    '42 as @deg;    // 扇形张开到多少度',
     '',
-    'wedge center=(0,0) inner=0 outer=$r from=0 to=$deg style=slice;',
-    'circle (0, 0) r=$r stroke=accent width=1.6;',
+    'wedge center=(0,0) inner=0 outer=@r from=0 to=@deg style=slice;',
+    'circle (0, 0) r=@r stroke=accent width=1.6;',
     '',
     'math (-64, 46) "\\sin\\theta" size=16 color=accent;'
   ].join("\n");
@@ -72,51 +71,34 @@
   }
 
 
-  /* ---------- 词法着色 ----------
-   *
-   * 画廊卡片也用这一份（通过 window.HelixHL），所以它必须在这里就绪：
-   * app.js 晚于本文件加载，首屏渲染时直接调用。
-   *
-   * 只分类：注释、字符串、数字、语句名、属性名、$变量。不解释语义——
-   * 「这个值是颜色还是长度」要查符号表，那是编译器的事；在这里猜错了，
-   * 会把画错的行显示成对的，比不着色更糟。
-   */
-
-  // 取自 src/syntax/ast.rs 的 STATEMENTS，外加赋值关键字 let。
-  var HL_WORDS = (
+  // The gallery cards share this lexical highlighter with the editor.
+  // Leave validation and expression binding to the compiler.
+  var HL_KEYWORD = new Set((
     "line curve spline bend parabola brace row arc wedge rect circle ellipse grid " +
-    "text math point meet tree chart group style layer spacing edges bbox trim clip paths svg let"
-  ).split(" ");
+    "text math point meet tree chart group style layer spacing edges bbox trim clip paths svg " +
+    "boolean project pic usepic each as and or not true false null if"
+  ).split(" "));
 
-  var HL_KEYWORD = {};
-  HL_WORDS.forEach(function (w) { HL_KEYWORD[w] = 1; });
+  // The closing delimiter can be absent while editing. Opaque strings keep
+  // both comments and variable references literal inside a text or math run.
+  var HL_TOKEN = new RegExp([
+    /\/\/[^\n]*/.source,
+    /q\((?:[^\\)]|\\[\s\S])*\)?/.source,
+    /"[^"]*"?|'[^']*'?/.source,
+    /@(?:[\p{L}_][\p{L}\p{N}_]*|"[^"]*"?|'[^']*'?)/u.source,
+    /-?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?/.source,
+    /[\p{L}_][\p{L}\p{N}_]*(?:-\p{L}[\p{L}\p{N}_]*)*/u.source
+  ].join("|"), "gu");
 
-  // 顺序即优先级：注释和字符串先吃掉，里面的 // 与数字才不会被拆开。
-  var HL_TOKEN = new RegExp(
-    [
-      "//[^\\n]*",                        // 注释
-      // 结尾的引号可选：正在输入半个字符串时也不能让整个模式失败，
-      // 否则每敲一个引号就可能退化成逐字符重扫。
-      '"(?:[^"\\\\\\n]|\\\\.)*"?',        // 字符串
-      "-?\\d+(?:\\.\\d+)?",               // 数字
-      "\\$[A-Za-z_][\\w-]*",              // $变量
-      "[A-Za-z_][\\w-]*(?=\\s*=)",        // 属性名 / 赋值目标
-      "[A-Za-z_][\\w-]*"                  // 其余标识符
-    ].join("|"),
-    "g"
-  );
-
-  // 只看词本身分不出「属性名」和「普通标识符」，得回看它后面是不是等号。
   function hlClassOf(tok, src, end) {
     var c = tok.charAt(0);
     if (c === "/") return "t-c";
-    if (c === '"') return "t-s";
-    if (c === "$") return "t-v";
+    if (c === '"' || c === "'" || tok.startsWith("q(")) return "t-s";
+    if (c === "@") return "t-v";
     if (c === "-" || (c >= "0" && c <= "9")) return "t-n";
-    // 先判属性名：`style=axis` 里的 style 是键，`style axis = …` 里的 style 是语句
-    if (/^\s*=/.test(src.slice(end, end + 8))) return "t-k";
-    if (HL_KEYWORD[tok]) return "t-w";
-    return ""; // 普通标识符：不上色，留给正文色
+    if (/^\s*=(?!=|>)/.test(src.slice(end))) return "t-k";
+    if (HL_KEYWORD.has(tok)) return "t-w";
+    return "";
   }
 
   function highlightHelix(src) {
@@ -288,7 +270,7 @@
     }
 
     loading = true;
-    setStatus("正在加载编译器… 6.1 MiB", "busy");
+    setStatus("正在加载编译器…", "busy");
     metricsEl.textContent = "只取一次，之后全在本地跑";
 
     loadWasmModule()
@@ -443,7 +425,7 @@
     var at = srcEl.selectionStart;
     var before = srcEl.value.slice(0, at);
     var line = before.split("\n").length;
-    var col = at - before.lastIndexOf("\n");
+    var col = Array.from(before.slice(before.lastIndexOf("\n") + 1)).length + 1;
     caretLine = line;
     caretEl.textContent = "第 " + line + " 行 · 第 " + col + " 列";
     updateTraceHighlight();
@@ -472,7 +454,7 @@
     var offset = 0;
     for (var i = 0; i < line - 1 && i < lines.length; i++) offset += lines[i].length + 1;
     var row = lines[line - 1] || "";
-    offset += Math.max(0, Math.min(col - 1, row.length));
+    offset += Array.from(row).slice(0, Math.max(0, col - 1)).join("").length;
     srcEl.focus();
     srcEl.setSelectionRange(offset, offset);
     syncGutter();

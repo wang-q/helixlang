@@ -79,7 +79,7 @@
     );
   }
 
-  // 案例一：两份源码直接铺开。左栏 991 行塞满并渐隐，右栏 11 行留白。
+  // Keep the source row count in sync with the displayed code.
   function codeRows(code) {
     return code
       .split("\n")

@@ -48,6 +48,11 @@ $ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验
 
 站点地址：`https://<owner>.github.io/helixlang/gallery/`。
 
+打包时 `tools/test_gallery.mjs` 加载实际的编辑器脚本和 Web Worker，核对默认图稿、变量着色、
+错误位置以及每张卡片追踪来源前后的 SVG。横评与代码量页面保留原有的示意图。
+其中 `bar.tsv`、`gwas.tsv`、`bases.tsv` 和 `corr.tsv` 没有随快照提供，测试用同字段的小表
+编译对应代码。黄金角螺旋的 987 个点由图稿直接计算，另与页面上的 SVG 逐字节比对。
+
 ## 地址与视图
 
 `shell.js` 只认 hash，`index.html` 里四个 `<section class="view">` 靠它切换：
@@ -94,7 +99,7 @@ $ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验
 
 ## 代码高亮
 
-`play.js` 里的 `highlightHelix()` 只做词法：注释、字符串、数字、语句名、属性名、`$变量`。**不解释语义**——
+`play.js` 里的 `highlightHelix()` 只做词法：注释、字符串、数字、语句名、属性名、`@变量`。**不解释语义**——
 `fill=bg` 里的 `bg` 是颜色还是长度要查符号表，那是编译器的事；在这里猜错会把画错的行显示成对的。
 
 实现是两层叠在一起：`<pre class="hl">` 在下画颜色，`<textarea>` 在上只留光标与选区

@@ -147,6 +147,8 @@ def collect(src):
     """
     blocks, problems = [], []
     for md in sorted((src / "docs/topics").glob("*.md")):
+        if md.name == "README.md":
+            continue
         text = md.read_text(encoding="utf-8")
         codes = [(m.start(), m.group(1)) for m in FENCE.finditer(text)]
         figs = list(FIG.finditer(text))

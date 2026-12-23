@@ -58,6 +58,7 @@ def main():
         page = pages / "gallery" / filename
         page.write_bytes(page.read_bytes().replace(b"__WASM_VERSION__", version.encode()))
 
+    subprocess.run(["node", "tools/test_gallery.mjs", pages / "gallery"], check=True)
     with tempfile.TemporaryDirectory() as tmp, ZipFile(archive) as bundle:
         bundle.extractall(tmp)
         env = os.environ.copy()

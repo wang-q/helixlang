@@ -3,7 +3,7 @@
 
 The Markdown stays the source of truth: topic page figures are byte-locked by
 tests/topics.rs. README.md is a rule page whose example SVG is a placeholder;
-its code is copied too but only compile-checked. Nothing is compiled here, so
+the Rust test compiles it separately. Nothing is compiled here, so
 this script runs on a machine with no Rust toolchain.
 
     $ python docs/gallery/tools/gallery.py --src docs/topics
@@ -23,16 +23,13 @@ H1 = re.compile(r"^#\s+(.+?)\s*$", re.M)
 SCRIPT = re.compile(r"<script\b.*?</script>", re.S)
 
 # Learning order first; the rest alphabetical. A page not listed goes last.
-ORDER = ["coordinates", "paths", "nodes", "arrows", "data", "intervals", "synt", "windows", "gaps", "groups", "boxes", "histogram", "composition", "chart", "tree", "projection", "readme"]
+ORDER = ["coordinates", "paths", "nodes", "arrows", "data", "intervals", "synt", "windows", "gaps", "groups", "boxes", "histogram", "composition", "chart", "tree", "projection"]
 
 STATEMENTS = set(
     """line curve spline bend parabola brace row arc wedge rect circle ellipse grid
        text math point meet tree chart group style layer spacing edges bbox trim clip paths svg
-       boolean project pic usepic let""".split()
+       boolean project pic usepic each""".split()
 )
-
-# Statements that draw something; used for the filter chips to stay meaningful.
-DRAWS = STATEMENTS - {"let", "style", "layer", "spacing", "bbox"}
 
 
 def statements_of(code):
@@ -41,6 +38,10 @@ def statements_of(code):
     for raw in code.splitlines():
         line = raw.split("//")[0].strip()
         if not line:
+            continue
+        if not line.startswith("each ") and re.search(r"\bas\s+(?:@|\[)", line):
+            if "as" not in seen:
+                seen.append("as")
             continue
         m = re.match(r"[A-Za-z_]+", line)
         if m and m.group(0) in STATEMENTS and m.group(0) not in seen:
@@ -64,6 +65,8 @@ def build(src):
     pages, problems = [], []
     total = 0
     for md in sorted(Path(src).glob("*.md"), key=lambda p: slug_order(p.stem.lower())):
+        if md.name == "README.md":
+            continue
         text = md.read_text(encoding="utf-8")
         codes = FENCE.findall(text)
         figs = FIG.findall(text)
