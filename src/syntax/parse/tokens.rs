@@ -5,6 +5,8 @@
 pub(super) struct Token<'s> {
     pub word: &'s str,
     pub start: usize,
+    /// Enclosing opener. A closing delimiter points to its own opener.
+    pub parent: Option<usize>,
     /// Index after this token, or after the matching close for an opener.
     pub after: usize,
 }
@@ -115,6 +117,7 @@ pub(super) fn lex(source: &str) -> Result<Vec<Token<'_>>, usize> {
         };
         let word = &s[..len];
         let index = tokens.len();
+        let parent = stack.last().copied();
         if matches!(ch, '(' | '[' | '{') {
             if stack.len() == MAX_DELIMITERS {
                 return Err(start);
@@ -133,6 +136,7 @@ pub(super) fn lex(source: &str) -> Result<Vec<Token<'_>>, usize> {
         tokens.push(Token {
             word,
             start,
+            parent,
             after: index + 1,
         });
         start += len;
@@ -222,7 +226,8 @@ pub(super) fn expression_end(tokens: &[Token], start: usize) -> Option<usize> {
                 }
                 "+" if next == "(" && pair(tokens, i + 1) => break,
                 "+" | "-" | "**" | "*" | "/" | "%" | "==" | "!=" | "<" | ">" | "<="
-                | ">=" | "and" | "or" | "|" | "as" | "=>" => operand = true,
+                | ">=" | "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "and" | "or"
+                | "|" | "as" | "=>" => operand = true,
                 "(" if t.after > i + 1 => {
                     let previous = tokens[i - 1];
                     if previous.end() != t.start

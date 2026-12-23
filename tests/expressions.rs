@@ -443,3 +443,135 @@ fn excessive_delimiters_are_rejected_at_their_original_position() {
     assert!(d.msg.contains("maximum depth"), "{d}");
     assert_eq!((d.line, d.col), (2, 122), "{d}");
 }
+
+#[test]
+fn a_radius_reports_the_expression_type_and_original_column() {
+    for (expression, kind) in [
+        ("[1,2]", "list"),
+        ("[1,2,3]", "list"),
+        ("[]", "list"),
+        ("true", "bool"),
+        ("'3'", "string"),
+        ("{2;}", "null"),
+        ("{[1,2]}", "list"),
+        ("1 eq 1", "bool"),
+        ("1 ne 2", "bool"),
+        ("1 gt 2", "bool"),
+        ("1 lt 2", "bool"),
+        ("1 ge 2", "bool"),
+        ("1 le 2", "bool"),
+        ("@pair", "list"),
+        ("[[3,4],[1,2]]", "list"),
+        ("map([1,2], n => @n)", "list"),
+    ] {
+        let source = format!("[1,2] as @pair;\n  circle (0,0) r={expression};");
+        let error = invalid(&source);
+        assert_eq!((error.line, error.col), (2, 18), "{source}: {error}");
+        assert!(
+            error.msg.contains("r=")
+                && error.msg.contains("number")
+                && error.msg.contains(kind),
+            "{source}: {error}"
+        );
+    }
+}
+
+#[test]
+fn expression_blocks_and_arrays_keep_the_inner_error() {
+    for expression in [
+        "{@missing}",
+        "{sqrt(@missing)}",
+        "[1,@missing]",
+        "[1,2] | item(@missing)",
+        "bogus(1)",
+    ] {
+        let source = format!("circle (0,0) r={expression};");
+        let e = expr::parse(expression)
+            .and_then(|e| e.bind(&[]))
+            .unwrap_err();
+        let error = invalid(&source);
+        assert_eq!(
+            error.col as usize,
+            16 + expression[..e.span.start].chars().count(),
+            "{source}: {error}"
+        );
+        assert!(error.msg.contains("UnknownName"), "{source}: {error}");
+    }
+    let d = invalid("circle (0,0) r={sqrt(-1)};");
+    assert!(d.msg.contains("finite"), "{d}");
+}
+
+#[test]
+fn expression_keys_use_the_same_drawing_types_as_constant_keys() {
+    let svg = |source| {
+        let f =
+            helixlang::compile(source).unwrap_or_else(|err| panic!("{source}: {err:?}"));
+        helixlang::svg::to_svg(&f)
+    };
+    for (written, constant) in [
+        (
+            r##"circle (0,0) r=3 fill="#0000ff" stroke=('warm');"##,
+            "circle (0,0) r=3 fill=#0000ff stroke=warm;",
+        ),
+        (
+            r#"circle (0,0) r=3 label=[color=warm]q(A) labelmath=q(\alpha);"#,
+            r#"circle (0,0) r=3 label=[color=warm]"A" labelmath="\alpha";"#,
+        ),
+        (
+            r#""A" as @s; circle (0,0) r=3 label=[color=warm]@s;"#,
+            r#"circle (0,0) r=3 label=[color=warm]"A";"#,
+        ),
+        (
+            r#"'-Stealth' as @tip; line (0,0) (40,0) arrow=@tip;"#,
+            r#"line (0,0) (40,0) arrow="-Stealth";"#,
+        ),
+        (
+            "line (0,0) (40,0) dash=[2,1,3,2];",
+            "line (0,0) (40,0) dash=(2,1,3,2);",
+        ),
+        (
+            r#"'north' as @pos; 'hi' as @label; circle (0,0) r=3 label=@pos:@label;"#,
+            r#"circle (0,0) r=3 label=north:"hi";"#,
+        ),
+        (
+            "project view=[20,30,0] line={p=[0,0,0] p=[1,2,3]};",
+            "project view=(20,30,0) line={p=(0,0,0) p=(1,2,3)};",
+        ),
+        (
+            "paths anchors={p=[1,0] r=[1,2]} { line (0,0) (10,10); } circle (p) r=1;",
+            "paths anchors={p=(1,0) r=(1,2)} { line (0,0) (10,10); } circle (p) r=1;",
+        ),
+        (
+            "line (0,0) (10,0) (10,10) (0,10) close corner=[1,2,2,0];",
+            "line (0,0) (10,0) (10,10) (0,10) close corner=(1,2,2,0);",
+        ),
+        (
+            "[10,20] as @s; rect (0,0) size=@s;",
+            "rect (0,0) size=(10,20);",
+        ),
+        (
+            "[10,20] as @p; group at=@p { circle (0,0) r=1; }",
+            "group at=(10,20) { circle (0,0) r=1; }",
+        ),
+        (
+            "[1,0,0,1,10,20] as @m; paths affine=@m { rect (0,0) (2,3); }",
+            "paths affine=(1,0,0,1,10,20) { rect (0,0) (2,3); }",
+        ),
+    ] {
+        assert_eq!(svg(written), svg(constant), "{written}");
+    }
+}
+
+#[test]
+fn a_point_reference_before_a_coordinate_is_not_a_function_call() {
+    let result = drawing("[1,2] as @p; line @p (3,4); line @p ++(1,0); line @p +(1,0);");
+    let Stmt::Line { pts, .. } = &result[0] else {
+        panic!()
+    };
+    assert!(matches!(
+        pts.as_slice(),
+        [Coord::Abs(1., 2.), Coord::Abs(3., 4.)]
+    ));
+    let result = drawing("((x,y) => @x+@y) as @f; circle (@f (1,2),0) r=@f (2,3);");
+    assert_eq!(circles(&result), [(3., 0., 5.)]);
+}

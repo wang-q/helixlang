@@ -161,7 +161,7 @@
    "file": "templates/14-group.hxs",
    "covers": "group",
    "source": "docs/topics/paths.md",
-   "line": 2093,
+   "line": 2092,
    "lock": "golden",
    "statements": [
     "group",
@@ -782,7 +782,7 @@
    "covers": "layer",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.11，行 2247「2.11 图层」"
+   "spec": "references/spec/HELIXLANG.md §2.11，行 2252「2.11 图层」"
   },
   {
    "covers": "tree",
@@ -794,7 +794,7 @@
    "covers": "chart",
    "kind": "see-also",
    "file": null,
-   "spec": "references/spec/HELIXLANG.md §2.13，行 2295「2.13 数据图表」"
+   "spec": "references/spec/HELIXLANG.md §2.13，行 2300「2.13 数据图表」"
   },
   {
    "covers": "trim",

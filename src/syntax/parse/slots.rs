@@ -17,7 +17,20 @@ impl Drawing<'_> {
             .tokens
             .binary_search_by_key(&offset, |t| t.start)
             .ok()?;
-        let end = tokens::expression_end(&self.tokens, i)?;
+        // A list immediately before a separate drawing point is already a
+        // complete coordinate. A function reference may still take arguments.
+        let first = self.tokens[i];
+        let end = if let Some(name) = first.word.strip_prefix('@')
+            && matches!(f.scope.get(name), Some(Value::List(_)))
+            && self
+                .tokens
+                .get(i + 1)
+                .is_some_and(|t| t.word == "(" && t.start > first.end())
+        {
+            first.end()
+        } else {
+            tokens::expression_end(&self.tokens, i)?
+        };
         let src = &self.source[offset..end];
         if !self.text[byte..].starts_with(src) {
             return None;
@@ -37,6 +50,40 @@ impl Drawing<'_> {
         };
         Some((src.len(), result))
     }
+}
+
+/// Options and grouped drawing keys start with a bare name, a color or the
+/// closing delimiter. Avoid consuming the opener of a public list or block
+/// on a speculative parse, which would hide its inner expression diagnostic.
+pub(super) fn key_opener<'s>(
+    drawing: &'s Drawing<'s>,
+    delimiter: char,
+) -> impl Parser<'s, &'s str, char, ParseError<'s>> + Clone {
+    just(delimiter).try_map(move |ch, span: SimpleSpan| {
+        let at = drawing.original(span.start);
+        let i = drawing.tokens.partition_point(|t| t.start <= at);
+        let first = drawing.tokens.get(i).map_or("", |t| t.word);
+        let next = drawing.tokens.get(i + 1).map_or("", |t| t.word);
+        if matches!(first, "#" | "}")
+            || (matches!(first, "[" | "]")
+                && matches!(
+                    key_name(drawing, span.start),
+                    "label" | "labelmath" | "pin" | "pinmath"
+                ))
+            || (tokens::name(first)
+                && !tokens::literal(first)
+                && first != "not"
+                && !matches!(next, "(" | "=>"))
+        {
+            Ok(ch)
+        } else {
+            Err(<Rich<char> as LabelError<&str, _>>::expected_found(
+                ["drawing options"],
+                Some(ch.into()),
+                span,
+            ))
+        }
+    })
 }
 
 // Common, exact literals do not need a program or a copy of the input table.
@@ -112,31 +159,76 @@ pub(super) fn points(value: Value) -> Result<Vec<Coord>, String> {
     point(&value).map(|p| vec![p])
 }
 
+/// Find the owning key even when an annotation has its own option list.
+fn key_name<'a>(drawing: &'a Drawing, start: usize) -> &'a str {
+    let offset = drawing.original(start);
+    let tokens = &drawing.tokens;
+    let mut i = tokens.partition_point(|t| t.start < offset);
+    if i > 0
+        && tokens[i - 1].word == "]"
+        && let Some(open) = tokens[i - 1].parent
+    {
+        i = open;
+    }
+    // Keys in `anchors={...}` are author-defined names, including names
+    // that are numeric options elsewhere (such as `r`).
+    if let Some(open) = tokens.get(i).and_then(|t| t.parent)
+        && open >= 2
+        && tokens[open - 2].word == "anchors"
+        && tokens[open - 1].word == "="
+    {
+        return "anchors";
+    }
+    match i.checked_sub(1).map(|j| tokens[j].word) {
+        Some(":") => ":",
+        Some("=") if i >= 2 => tokens[i - 2].word,
+        _ => "",
+    }
+}
+
 pub(super) fn key_value(
     value: Value,
     drawing: &Drawing,
     start: usize,
 ) -> Result<ast::Value, String> {
+    let key = key_name(drawing, start);
+    if matches!(
+        key,
+        "r" | "inner"
+            | "outer"
+            | "from"
+            | "to"
+            | "rotate"
+            | "opacity"
+            | "scale"
+            | "font"
+    ) && value.as_f64().is_none()
+    {
+        return Err(format!(
+            "`{key}=` requires a number, got {}",
+            value.type_name()
+        ));
+    }
     match value {
         Value::Text(text) => {
-            let offset = drawing.original(start);
-            let i = drawing.tokens.partition_point(|t| t.start < offset);
-            let prev = |n| i.checked_sub(n).map_or("", |j| drawing.tokens[j].word);
-            if drawing.text[start..].starts_with(['\'', '"'])
-                || prev(1) == ":"
-                || matches!(
-                    prev(2),
-                    "text"
-                        | "math"
-                        | "mark"
-                        | "label"
-                        | "pin"
-                        | "lower"
-                        | "lowermath"
-                        | "prefix"
-                        | "suffix"
-                )
-            {
+            let words = matches!(
+                key,
+                "text"
+                    | "math"
+                    | "mark"
+                    | "label"
+                    | "labelmath"
+                    | "pin"
+                    | "pinmath"
+                    | "lower"
+                    | "lowermath"
+                    | "prefix"
+                    | "suffix"
+                    | ":"
+            ) || (key == "arrow"
+                && !matches!(&text[..], "start" | "end" | "both" | "none"))
+                || (key == "fading" && text.contains(' '));
+            if words {
                 Ok(ast::Value::Str(text.to_string()))
             } else if let Some(digits) = text.strip_prefix('#') {
                 ast::parse_hex(digits)
@@ -145,6 +237,19 @@ pub(super) fn key_value(
             } else {
                 Ok(ast::Value::Ident(text.to_string()))
             }
+        }
+        Value::List(items)
+            if items.len() != 2
+                && matches!(
+                    key,
+                    "dash" | "corner" | "affine" | "viewport" | "p" | "view"
+                ) =>
+        {
+            items
+                .iter()
+                .map(|item| eval::number(item).map(|n| n as f32))
+                .collect::<Result<Vec<_>, _>>()
+                .map(ast::Value::List)
         }
         Value::List(_) => point(&value).map(ast::Value::Coord),
         Value::Bool(b) => Ok(ast::Value::Ident(b.to_string())),

@@ -17,7 +17,7 @@
 | `fading` | 名字：裸词 `south` / `north` / `east` / `west`（这个方向的边上淡到全无）、引号里的 `"circle with fuzzy edge 10 percent"` / `"…15 percent"` / `"…20 percent"` / `"fuzzy ring 15 percent"`（径向：中间实、边上淡掉，或边上留一道窄环），或 `none`（不淡）：这一句自己的墨照这条坡淡掉，TikZ 的 `path fading`（见下「`fading=` 淡的是这一句自己的墨」）。`text` / `math` / `row` / `point` 写了报错 | 不写即不淡 | 707 |
 | `fadingangle` | 度（仅 `fading=` 的四个方向词）：整条坡绕框心转多少，与 `rotate=` 一样逆时针量，TikZ 的 `fading angle`；不写 `fading=`、写 `fading=none` 或径向淡出时都报错 | `0` | 708 |
 | `width` | 非负数（逻辑像素），或一个名字：`ultra-thin` `very-thin` `thin` `semithick` `thick` `very-thick` `ultra-thick`，依次是 0.1 到 1.6pt，TikZ 的七个命名线宽 | `1.0` | 709 |
-| `dash` | 非负长度，偶数个、最多四对，交替画与不画（`a,b` 或 `(a,b,c,d)`）；画段长度至少有一个大于 0。也可写名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案 | `solid` | 710 |
+| `dash` | 非负长度，偶数个、最多四对，交替画与不画（`a,b`、`(a,b,c,d)` 或数组 `[a,b,c,d]`）；画段长度至少有一个大于 0。也可写名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案 | `solid` | 710 |
 | `dashphase` | 数：虚线图案从第几段开始，TikZ 的 `dash phase`；SVG 的 `stroke-dashoffset` 数的也是这个距离，数照抄。没有有效虚线时不起作用 | `0` | 711 |
 | `dashexpand` | 裸标志（仅虚线，且图案是一段画、一段空；多子路径的 `paths` 不收）：空档伸缩，图案正好铺满整条路径，TikZ 的 `dash expand off`。短划保持写下的长度，开头与末尾各留一段空档 | 不写即图案原样重复，末段被路径的尽头切短 | 712 |
 | `angle` | 有符号角度（仅 `bend`）：两端对称的弓形，等于 `out=angle in=180−angle`，即 TikZ 的 `bend left=angle`；正数往行进方向的左侧，负数往右侧；不限制在一周内，按角度计算 | `30` | 713 |
@@ -47,7 +47,7 @@
 | `core` | 非负数：双线中间那道芯的宽度，TikZ 的 `double distance`；整条 `2 × width + core` 宽，两边边框各一个 `width`。没有 `double=` 时报错 | 等于 `width` | 737 |
 | `centers` | 数：双线的两条线中心之间隔多远，TikZ 的 `double distance between line centers`；芯厚是它减 `width`，所以必须比线宽大。与 `core=` 同写是矛盾 | 无（芯等于 `width`） | 738 |
 | `shadeangle` | 度（仅直坡：`fill=a..b` 或 `shading=axis`）：这层过渡朝哪边走，零度是上到下、`90` 是左到右，TikZ 的 `shading angle`。平涂、`radial` 与 `ball` 都没有方向可转，写了报错 | `0` | 739 |
-| `corner` | 非负数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写一列数，一个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` | 740 |
+| `corner` | 非负数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写数值数组，每个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` | 740 |
 | `opacity` | 数：小于 0 按 0、大于 1 按 1，其余保留 | `1`（`text` / `math` / `row` 没有这个键：淡写把 alpha 放在 `color=名字@0.4` 上，不出现就交空串） | 741 |
 | `anchor` | 这个点指的是盒子的哪个点：`center` / `north` / `south` / `east` / `west` / 四个角，基线的三种 `base` / `base_west` / `base_east`，中线的三种 `mid` / `mid_west` / `mid_east`。`text`、`math` 收这十五个；`rect`、`ellipse` 在 `size=` 或字确定盒子时收这十五个，`fit` 不收。`circle` 的坐标固定指圆心，不收 `anchor=`；圆周上的点写 `(名字.方位)`（§2.4） | `base_west`（形状是 `center`） | 742 |
 | `size` | 非负数（仅 `text` `math` `row` 与 `tree`，字号；`text` / `math` / `row` 的 `0` 不输出，`tree` 的 `0` 不画叶名）；一个数或非负的 `(宽, 高)`（仅 `rect` `ellipse`，盒子的尺寸，`rect (点) size=…` 那一种写法） | `12`；`rect` `ellipse` 无 | 743 |

@@ -314,7 +314,7 @@ line (136, 20) (184, 68) (232, 20) corner=16 width=6 stroke=text;
 
 一个角一个数：手册 386 页那条 `[rounded corners=10pt] -- (1,1) -- (2,1) [sharp corners]
 -- (2,0) [rounded corners=5pt] -- cycle` 把开关挪了两次，四个角依次是 5、10、10 尖。这里把
-这三个数按线宽放大成 10、20、20，末尾添一个 0 给那个尖角。
+这三个数按线宽放大成 10、20、20，末尾添一个 0 给那个尖角。也可用数组写成 `corner=[10,20,20,0]`。
 
 ```hxs
 rect (0, 0) (240, 90) fill=bg;
@@ -2072,9 +2072,8 @@ boolean difference a b fill=accent stroke=none;
 
 手册这两章还有几项，这里不实现：
 
-- **`plot`**：按公式
-  采样，坐标槽里放自由变量，要画的曲线走数据（`points()`）、一条 `parabola`，或者几段
-  `sin` / `cos`。
+- 手册中的 `plot` 在路径里按公式采样。HXS 可用 `map(range(100),x => [@x,sin_deg(@x)]) as @curve;`
+  生成采样点，再用 `line @curve;` 按序连接。也可以用一条 `parabola` 或几段 `sin`、`cos`。
 - **`double equal sign distance`**：按等号两条横线的间距取数，TikZ 用它模仿等号；它是一套
   字号与间距的换算，不是这里的一个数。
 - **整页的淡出**：第 15 章其余的动作。裁切这一层已经有三处：`group clip=` 裁一组图元，

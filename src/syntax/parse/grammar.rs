@@ -586,24 +586,34 @@ pub(super) fn grammar<'src>(
             .collect::<Vec<_>>();
         let grouped = nested_keys
             .clone()
-            .delimited_by(just('{').padded_by(space), just('}').padded_by(space))
+            .delimited_by(
+                slots::key_opener(drawing, '{').padded_by(space),
+                just('}').padded_by(space),
+            )
             .map(Value::Keys)
             .boxed();
         let opts = nested_keys
-            .delimited_by(just('[').padded_by(space), just(']').padded_by(space))
+            .delimited_by(
+                slots::key_opener(drawing, '[').padded_by(space),
+                just(']').padded_by(space),
+            )
             .then(value.clone())
             .map(|(keys, value)| Value::Opts(keys, Box::new(value)))
             .boxed();
+        let numeric_pair = computed
+            .clone()
+            .then_ignore(just(',').padded_by(space))
+            .then(number.clone())
+            .try_map(|(first, second), span| match first {
+                Value::Num(first) => Ok(Value::Pair(first as f32, second as f32)),
+                _ => Err(Rich::custom(span, "Expected a pair of numbers")),
+            });
         let scalar = choice((
             list.clone(),
-            number
-                .clone()
-                .then_ignore(just(',').padded_by(space))
-                .then(number.clone())
-                .map(|(a, b)| Value::Pair(a as f32, b as f32)),
-            coord.clone().map(Value::Coord),
+            numeric_pair,
             color,
             computed.clone(),
+            drawing_coord.clone().map(Value::Coord),
             dotted_ident.clone().map(Value::Ident),
         ))
         .boxed();

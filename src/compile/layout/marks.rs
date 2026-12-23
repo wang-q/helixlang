@@ -107,7 +107,7 @@ pub(in crate::compile) fn mark_value(k: &Key) -> Result<Mark, String> {
     };
     let seat = match &**at {
         Value::Num(deg) => Seat::Ray(*deg as f32),
-        Value::Ident(word) => seat_word(word).ok_or_else(|| {
+        Value::Ident(word) | Value::Str(word) => seat_word(word).ok_or_else(|| {
             format!(
                 "The position of `{}` takes a finite angle in degrees (periodic modulo 360°) or one of nine anchor names (the manual's `above` is `north` here); `{word}` is not one",
                 k.name
