@@ -28,13 +28,28 @@ use std::sync::Arc;
 
 /// Compiles a figure source into the IR. Reports every error it finds.
 ///
-/// A figure with no variables is compiled as it stands; one that names values
-/// the caller has to supply goes through [`compile_with`].
+/// Top-level bindings are available in [`Figure::bindings`]. To provide
+/// additional values from the caller, use [`compile_with`].
 pub fn compile(src: &str) -> Result<Figure, Vec<Diag>> {
     compile_with(src, &vars::Vars::new())
 }
 
 /// Compile with typed host inputs available as `@name` in expressions.
+///
+/// Inputs are read-only. A drawing can shadow them with `as`, and only its
+/// own top-level bindings are kept in the returned [`Figure`].
+///
+/// ```
+/// use helixlang::{Var, Vars, compile_with, expr::Value};
+///
+/// let inputs = Vars::from([("xs".into(), Var::Nums(vec![10., 25., 50.]))]);
+/// let source = "count(@xs) as @n; each @xs as @x { circle (@x,0) r=3; }";
+/// let figure = compile_with(source, &inputs).unwrap();
+/// assert_eq!(figure.items.len(), 3);
+/// assert_eq!(figure.bindings["n"], Value::Int(3));
+/// assert!(!figure.bindings.contains_key("xs"));
+/// assert!(!figure.bindings.contains_key("x"));
+/// ```
 pub fn compile_with(src: &str, vars: &vars::Vars) -> Result<Figure, Vec<Diag>> {
     compile_with_font(src, vars, Font::builtin())
 }
@@ -55,8 +70,10 @@ pub fn compile_with_font(
 
 /// Compiles a figure and records the source line for each top-level IR item.
 ///
-/// This opt-in path adds source tracking during compilation; [`compile_with_font`]
-/// remains the lower-overhead API when the mapping is not needed.
+/// Each [`SourceOrigin`] records the statement and the innermost loop
+/// iteration, if any. For a picture instance, [`SourceOrigin::usepic`]
+/// also identifies the call that produced it. [`compile_with_font`] skips
+/// collecting these origins.
 pub fn compile_with_source_map(
     src: &str,
     vars: &vars::Vars,

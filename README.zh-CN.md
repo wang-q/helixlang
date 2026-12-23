@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/hero.zh-CN.svg" width="100%" alt="HelixLang：用几行文字描述一张图，得到排好公式的 SVG，不用装 TeX。标题旁边是五行 .hxs 源码和它们画出的单位圆。">
+  <img src="assets/readme/hero.zh-CN.svg" width="100%" alt="HelixLang 生成带排版公式的 SVG。左边五行 HXS 画出圆与余弦、正弦、正切三段，右边是完整的单位圆示意图。">
 </p>
 
 <p align="center">
@@ -62,7 +62,7 @@ HelixLang 是一门小的声明式作图语言。一份 `.hxs` 文件列出坐�
 
 下例用圆心、半径和角度算出圆周上的点，改写自[`01-a-unit-circle.hxs`](docs/tutorials/01-a-unit-circle.hxs)：
 
-```text
+```hxs
 250 as @cx;
 270 as @cy;
 130 as @r;
@@ -94,7 +94,7 @@ HXS 嵌入 [HelixExpr v0.1.1](https://github.com/wang-q/helixexpr/tree/v0.1.1)�
 `sin`、`cos` 和 `tan` 按弧度计算，`sin_deg`、`cos_deg` 和 `tan_deg` 按度数计算。
 数组可以一次传给 `line` 画出一条路径，也可以用 `each` 逐项绘图。
 
-```text
+```hxs
 [[10,10],[40,30],[70,20]] as @curve;
 line @curve stroke=accent;
 each @curve as @p {
@@ -318,6 +318,12 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 `compile_with(source, &vars)` 读取调用方传入的变量。要指定字体，调用 `compile_with_font(source, &vars, &font)`。
 `Var::Value` 可直接传入 `helixlang::expr::Value`。编译结果的 `bindings` 字段保存图稿的顶层绑定，
 `figure.number("angle")` 读取其中的数值。编译失败时返回带行列号的诊断列表。
+
+需要从图元定位到图稿时，用 `compile_with_source_map(source, &vars, &font)`。
+返回值的 `origins()` 与顶层图元一一对应，记录源码行号和所在的最内层 `each` 序号。
+图块中的图元保留定义行，另用 `usepic` 记录调用位置。裁切组和透明度组还包含各自的子图元来源。
+调用 `svg::to_svg_with_source_map(mapped.figure(), mapped.origins())` 将这些位置写入 SVG。
+普通 `svg::to_svg` 省略来源属性。
 
 ## 字体
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="350" viewBox="0 0 1200 350" role="img" aria-labelledby="title desc">
   <title id="title">How HelixLang turns a .hxs file into a picture</title>
-  <desc id="desc">A .hxs file goes through parse, calc and compile into one flat IR, which the writer turns into SVG or HTML. Compile measures text from the font's own tables and sets formulas with ratex as paths. The SVG then becomes a PNG through tools/svg2png.py or a PDF through tools/svg2pdf.py.</desc>
+  <desc id="desc">The HXS parser evaluates expressions with HelixExpr and produces statements. The compiler measures text, typesets formulas with ratex and builds one flat IR for all writers.</desc>
 
   <defs>
     <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
@@ -39,15 +39,15 @@
     <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#F2F7FF">
       <text x="144" y="173">.hxs</text>
       <text x="334" y="173">parse</text>
-      <text x="514" y="173">calc</text>
+      <text x="514" y="173">Stmt</text>
       <text x="704" y="173">compile</text>
       <text x="894" y="173" fill="#73D9FF">IR</text>
       <text x="1070" y="173">SVG</text>
     </g>
     <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="18" fill="#808CA6">
       <text x="144" y="201">a text file</text>
-      <text x="334" y="201">statements</text>
-      <text x="514" y="201">let · $( … )</text>
+      <text x="334" y="201">HelixExpr</text>
+      <text x="514" y="201">typed values</text>
       <text x="704" y="201">shapes · names</text>
       <text x="894" y="201">flat · y-up</text>
       <text x="1070" y="201">or HTML</text>
@@ -70,7 +70,7 @@
     <text x="748" y="303" text-anchor="middle" fill="#B8C4DB"><tspan fill="#FFB861" font-weight="700">PNG</tspan>  tools/svg2png.py</text>
     <rect x="908" y="272" width="228" height="48" rx="12" fill="#0A1019" stroke="#FFB861" stroke-opacity="0.45"/>
     <text x="1022" y="303" text-anchor="middle" fill="#B8C4DB"><tspan fill="#FFB861" font-weight="700">PDF</tspan>  tools/svg2pdf.py</text>
-    <text x="64" y="292" font-size="18" fill="#808CA6">hxs writes SVG and HTML.</text>
-    <text x="64" y="318" font-size="18" fill="#808CA6">PNG and PDF come from a browser, or resvg / krilla on CI.</text>
+    <text x="64" y="292" font-size="18" fill="#808CA6">hxs writes SVG, HTML, PNG and PDF directly.</text>
+    <text x="64" y="318" font-size="18" fill="#808CA6">The tools on the right can also convert an existing SVG.</text>
   </g>
 </svg>

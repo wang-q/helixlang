@@ -187,7 +187,7 @@ pub fn viewport(data: Bounds, page: Bounds) -> Result<[f32; 6], String> {
     Ok(m)
 }
 
-/// Apply [a,b,c,d,e,f] to all knots and controls without changing stroke width.
+/// Apply `[a,b,c,d,e,f]` to all knots and controls without changing stroke width.
 pub fn transform_path(
     path: &Subpath,
     [a, b, c, d, e, f]: [f32; 6],

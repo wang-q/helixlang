@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="350" viewBox="0 0 1200 350" role="img" aria-labelledby="title desc">
   <title id="title">一份 .hxs 怎样变成一张图</title>
-  <desc id="desc">.hxs 文件经过 parse、calc、compile 变成一份扁平的 IR，写出端把它写成 SVG 或 HTML。compile 从字体自己的表里量字宽，公式交给 ratex 排成路径。SVG 再经 tools/svg2png.py 转成 PNG，或经 tools/svg2pdf.py 转成 PDF。</desc>
+  <desc id="desc">HXS 解析器用 HelixExpr 求值，生成绘图语句。编译器按字体文件量字宽，用 ratex 排公式，将语句编译成扁平 IR。写出端共用这份 IR。</desc>
 
   <defs>
     <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
@@ -39,15 +39,15 @@
     <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#F2F7FF">
       <text x="144" y="173">.hxs</text>
       <text x="334" y="173">parse</text>
-      <text x="514" y="173">calc</text>
+      <text x="514" y="173">Stmt</text>
       <text x="704" y="173">compile</text>
       <text x="894" y="173" fill="#73D9FF">IR</text>
       <text x="1070" y="173">SVG</text>
     </g>
     <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#808CA6">
       <text x="144" y="201">一份文本</text>
-      <text x="334" y="201">读成语句</text>
-      <text x="514" y="201">let · $( … )</text>
+      <text x="334" y="201">HelixExpr</text>
+      <text x="514" y="201">已求值的参数</text>
       <text x="704" y="201">样式 · 名字</text>
       <text x="894" y="201">扁平 · y 向上</text>
       <text x="1070" y="201">或 HTML</text>
@@ -70,7 +70,7 @@
     <text x="748" y="303" text-anchor="middle" fill="#B8C4DB"><tspan fill="#FFB861" font-weight="700">PNG</tspan>  tools/svg2png.py</text>
     <rect x="908" y="272" width="228" height="48" rx="12" fill="#0A1019" stroke="#FFB861" stroke-opacity="0.45"/>
     <text x="1022" y="303" text-anchor="middle" fill="#B8C4DB"><tspan fill="#FFB861" font-weight="700">PDF</tspan>  tools/svg2pdf.py</text>
-    <text x="64" y="292" font-size="18" fill="#808CA6">hxs 只写 SVG 与 HTML。</text>
-    <text x="64" y="318" font-size="18" fill="#808CA6">PNG、PDF 由浏览器转出，CI 上用 resvg / krilla。</text>
+    <text x="64" y="292" font-size="18" fill="#808CA6">hxs 可直接写出 SVG、HTML、PNG 和 PDF。</text>
+    <text x="64" y="318" font-size="18" fill="#808CA6">也可以用右侧两个工具转换已有的 SVG。</text>
   </g>
 </svg>

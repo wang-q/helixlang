@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/hero.svg" width="100%" alt="HelixLang: describe a figure in a few lines of text and get an SVG with typeset math, no TeX. Beside the title, five lines of .hxs source and the unit-circle figure they draw.">
+  <img src="assets/readme/hero.svg" width="100%" alt="HelixLang draws SVG figures with typeset math. Five lines of HXS draw a circle and its cosine, sine and tangent segments, shown beside the full unit-circle illustration.">
 </p>
 
 <p align="center">
@@ -79,7 +79,7 @@ The unit circle uses the center, radius and angle to calculate the point
 on its circumference. This example is adapted from
 [`01-a-unit-circle.hxs`](docs/tutorials/01-a-unit-circle.hxs):
 
-```text
+```hxs
 250 as @cx;
 270 as @cy;
 130 as @r;
@@ -113,7 +113,7 @@ Bind a value with `30 as @angle;` and use `@angle` in later expressions.
 An array supplies a single value. A line can take an entire array of points,
 and `each` draws a group of statements for every element.
 
-```text
+```hxs
 [[10,10],[40,30],[70,20]] as @curve;
 line @curve stroke=accent;
 each @curve as @p {
@@ -458,15 +458,16 @@ bindings from `figure.bindings` or call `figure.number("angle")` for a number.
 returns a list of diagnostics with source locations.
 
 For source-linked viewers, `compile_with_source_map(source, &vars, &font)`
-returns a `SourceMappedFigure`: `origins()` has one `SourceOrigin` per top-level
-IR item, carrying the one-based source line and the `each` copy when a loop
-produced it, and a clip origin has one child origin per item inside the clip.
-Pass the origins to `svg::to_svg_with_source_map(&figure, origins)` to wrap each
-item in `<g data-hxs-line="…">` (plus `data-hxs-each-copy` when a loop made it),
-including items inside clips. Tracking is opt-in and allocates a parallel origin
-table; `compile` and `compile_with_font` keep their lower overhead, and
-`svg::to_svg` output carries no source attributes and is unchanged byte for
-byte.
+returns a `SourceMappedFigure`. Its `origins()` has one `SourceOrigin` per
+top-level IR item. Each origin gives the one-based source line and the
+innermost `each` iteration. A picture instance retains the definition line
+and records the invocation in `usepic`. Clips and opacity groups also have
+one child origin per enclosed item.
+
+Use `svg::to_svg_with_source_map(mapped.figure(), mapped.origins())` to
+write these locations as `data-hxs-line`, `data-hxs-each-copy`,
+`data-hxs-usepic-line` and `data-hxs-usepic-each-copy` where applicable.
+Ordinary `svg::to_svg` output omits the tracking attributes.
 
 ## Fonts
 

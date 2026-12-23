@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" role="img" aria-labelledby="title desc">
   <title id="title">HelixLang</title>
-  <desc id="desc">HelixLang, a declarative figure language: describe a figure in a few lines of text and get an SVG with typeset math. On the left, five lines of .hxs source; on the right, the unit-circle figure from tutorial 1 that they draw, with the cosine, sine and tangent lines in the colours the source names.</desc>
+  <desc id="desc">Five lines of HXS draw a circle and three colored segments. The full illustration from tutorial 1 shows the cosine in blue, sine in red and tangent in orange.</desc>
 
   <!-- Palette from src/palette.rs: bg, text, text_secondary, text_dim, accent, miss, warm, match, border. -->
   <rect width="1200" height="500" rx="20" fill="#04060A"/>
@@ -13,15 +13,15 @@
     <text x="64" y="248" font-size="26" fill="#B8C4DB">Get an SVG with typeset math — no TeX.</text>
   </g>
 
-  <!-- ============ Source card: real lines of docs/tutorials/01-a-unit-circle.hxs ============ -->
+  <!-- Standalone HXS for the circle and its three colored segments. -->
   <g id="source" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
     <rect x="64" y="290" width="548" height="184" rx="14" fill="#0A1019" stroke="#B3D9FF" stroke-opacity="0.18"/>
-    <text xml:space="preserve" x="88" y="320" font-size="16" fill="#808CA6">docs/tutorials/01-a-unit-circle.hxs</text>
-    <text xml:space="preserve" x="88" y="354" font-size="19" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">let</tspan> r = 130;  <tspan fill="#F2F7FF" font-weight="700">let</tspan> deg = 30;</text>
-    <text xml:space="preserve" x="88" y="380" font-size="19" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">circle</tspan> (o) r=$r;</text>
-    <text xml:space="preserve" x="88" y="406" font-size="19" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">line</tspan> (o) (f) stroke=<tspan fill="#73D9FF">accent</tspan>; <tspan fill="#808CA6">// cos</tspan></text>
-    <text xml:space="preserve" x="88" y="432" font-size="19" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">line</tspan> (f) (p) stroke=<tspan fill="#FF8C73">miss</tspan>;   <tspan fill="#808CA6">// sin</tspan></text>
-    <text xml:space="preserve" x="88" y="458" font-size="19" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">line</tspan> (t) ($tx, $cy) stroke=<tspan fill="#FFB861">warm</tspan>; <tspan fill="#808CA6">// tan</tspan></text>
+    <text xml:space="preserve" x="88" y="320" font-size="16" fill="#808CA6">Unit circle · 01-a-unit-circle.hxs, simplified</text>
+    <text xml:space="preserve" x="88" y="354" font-size="18" fill="#B8C4DB">130 <tspan fill="#F2F7FF" font-weight="700">as</tspan> @r; 30 <tspan fill="#F2F7FF" font-weight="700">as</tspan> @a; @r*cos_deg(@a) <tspan fill="#F2F7FF" font-weight="700">as</tspan> @x;</text>
+    <text xml:space="preserve" x="88" y="380" font-size="18" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">circle</tspan> (0,0) r=@r; @r*tan_deg(@a) <tspan fill="#F2F7FF" font-weight="700">as</tspan> @y;</text>
+    <text xml:space="preserve" x="88" y="406" font-size="18" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">line</tspan> (0,0) (@x,0) stroke=<tspan fill="#73D9FF">accent</tspan>; <tspan fill="#808CA6">// cos</tspan></text>
+    <text xml:space="preserve" x="88" y="432" font-size="18" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">line</tspan> (@x,0) (@a:@r) stroke=<tspan fill="#FF8C73">miss</tspan>; <tspan fill="#808CA6">// sin</tspan></text>
+    <text xml:space="preserve" x="88" y="458" font-size="18" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">line</tspan> (@r,0) (@r,@y) stroke=<tspan fill="#FFB861">warm</tspan>; <tspan fill="#808CA6">// tan</tspan></text>
   </g>
 
   <!-- ============ Figure: centre (890, 255), r = 130, grid step r/2 = 65, angle 30° ============ -->

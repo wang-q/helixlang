@@ -136,6 +136,20 @@ fn parses_grammar_manual_examples() {
 }
 
 #[test]
+fn both_readmes_have_standalone_drawings() {
+    for doc in [
+        include_str!("../README.md"),
+        include_str!("../README.zh-CN.md"),
+    ] {
+        let examples = fenced_examples(doc, "hxs");
+        assert_eq!(examples.len(), 2);
+        for example in examples {
+            assert_parses_and_compiles(&example, &Vars::new());
+        }
+    }
+}
+
+#[test]
 fn migration_guide_examples_run_in_the_documented_host() {
     use helixlang::expr::{self, Value::*};
 
