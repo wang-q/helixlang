@@ -368,3 +368,78 @@ fn text_layout_breaks_on_decoded_newlines_and_keeps_literal_backslashes() {
         );
     }
 }
+
+#[test]
+fn loop_targets_are_separate_from_the_array_expressions_final_binding() {
+    let stmts = drawing(
+        r#"
+        [50] as @copy;
+        each [1,2] as @copy as @n { circle (@n,0) r=1; }
+        each [1,2] as @xs | map(n => @n + count(@xs))
+             as @n { circle (@n,0) r=2; }
+        circle (item(@copy,0),0) r=3;
+    "#,
+    );
+    assert_eq!(
+        circles(&stmts),
+        [
+            (1., 0., 1.),
+            (2., 0., 1.),
+            (3., 0., 2.),
+            (4., 0., 2.),
+            (50., 0., 3.)
+        ]
+    );
+    let diag = invalid("each [1] as @x as x { circle (0,0) r=1; }");
+    assert_eq!((diag.line, diag.col), (1, 19), "{diag}");
+    invalid("each [] as [@x,@x] {}");
+    invalid("each [] as @x { let r = 4; }");
+    invalid("each [] as @x { circle (0,0) r=$r; }");
+    invalid("each [] as @x { broken (0,0); }");
+    assert!(drawing("each [] as @x { circle (@x,0) r=item([],0); }").is_empty());
+}
+
+#[test]
+fn only_unquoted_drawing_delimiters_count_towards_nesting() {
+    let fragment = "(".repeat(50);
+    let text = format!(
+        "text (0,0) '{fragment}'; text (0,0) q({});",
+        r"\(".repeat(50)
+    );
+    assert_eq!(drawing(&text).len(), 2);
+    let nested = format!("{}1{}", "abs(".repeat(22), ")".repeat(22));
+    assert!(expr::parse(&nested).is_ok());
+    let source = format!("1 as @顶;\n  circle ({nested},0) r={nested};");
+    assert_eq!(circles(&drawing(&source)), [(1., 0., 1.)]);
+    let excessive = format!("\n  {}{}", "group {".repeat(17), "}".repeat(17));
+    let d = invalid(&excessive);
+    assert_eq!((d.line, d.col), (2, 121), "{d}");
+}
+
+#[test]
+fn a_later_binding_error_does_not_mask_an_earlier_drawing_error() {
+    let d = invalid("1 as @x;\ncircle (@missing,0) r=2;\n@later as @y;");
+    assert_eq!((d.line, d.col), (2, 9), "{d}");
+    assert!(d.msg.contains("@missing"), "{d}");
+    let d = invalid("each [1,2] as @n {\n   group { @missing as @x; }\n}");
+    assert_eq!((d.line, d.col), (2, 12), "{d}");
+    assert!(d.msg.contains("item 1"));
+}
+
+#[test]
+fn drawing_type_errors_and_syntax_errors_include_the_iteration() {
+    let d = invalid("each [1,2] as @i {\n  circle (0,0) r=if(@i==2,1/0,1);\n}");
+    assert_eq!((d.line, d.col), (2, 18), "{d}");
+    assert!(d.msg.contains("item 2"), "{d}");
+    let d = invalid("each [3] as @n {\n  invalid (1,0);\n}");
+    assert_eq!((d.line, d.col), (2, 3), "{d}");
+    assert!(d.msg.contains("item 1"), "{d}");
+}
+
+#[test]
+fn excessive_delimiters_are_rejected_at_their_original_position() {
+    let source = format!("3 as @宽;\n  circle ({},0) r=2;", "(".repeat(200));
+    let d = invalid(&source);
+    assert!(d.msg.contains("maximum depth"), "{d}");
+    assert_eq!((d.line, d.col), (2, 122), "{d}");
+}

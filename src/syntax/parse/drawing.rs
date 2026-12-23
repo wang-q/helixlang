@@ -2,7 +2,7 @@
 //! No input value is ever inserted into the source of a drawing statement.
 
 use super::{
-    diagnostic::{MAX_NESTING_DEPTH, SourceIndex},
+    diagnostic::{MAX_NESTING_DEPTH, SourceIndex, unknown_statement_at},
     eval::{self, Bindings, Fault},
     tokens::{self, Token},
 };
@@ -31,37 +31,51 @@ pub(super) struct Drawing<'s> {
     pub text: String,
     pub fragments: Vec<Fragment>,
     pub bindings: Bindings,
+    pub pending: Option<Diag>,
     copies: usize,
 }
 
 impl<'s> Drawing<'s> {
-    fn new(source: &'s str, font: &'s Font) -> Self {
-        Self {
-            source,
-            font,
-            tokens: tokens::lex(source),
-            index: SourceIndex::new(source),
-            text: String::new(),
-            fragments: Vec::new(),
-            bindings: Bindings::new(),
-            copies: 0,
-        }
-    }
-
     pub fn prepare(
         source: &'s str,
         vars: &Vars,
         font: &'s Font,
     ) -> Result<Self, Vec<Diag>> {
-        let mut drawing = Self::new(source, font);
+        let index = SourceIndex::new(source);
+        let tokens = tokens::lex(source).map_err(|at| {
+            let (line, col) = index.position(at);
+            vec![Diag {
+                line,
+                col,
+                msg: format!(
+                    "Source nesting exceeds the maximum depth of {} delimiters.",
+                    tokens::MAX_DELIMITERS
+                ),
+            }]
+        })?;
+        let mut drawing = Self {
+            source,
+            font,
+            tokens,
+            index,
+            text: String::new(),
+            fragments: Vec::new(),
+            bindings: Bindings::new(),
+            pending: None,
+            copies: 0,
+        };
         let mut scope: Bindings = vars::font_vars_of(font)
             .iter()
             .map(|(name, v)| (name.clone(), v.into()))
             .collect();
         scope.extend(vars.iter().map(|(name, v)| (name.clone(), v.into())));
-        drawing
-            .block(0..drawing.tokens.len(), Rc::new(scope), None, 0)
-            .map_err(|e| vec![drawing.diag(e)])?;
+        // Earlier drawing expressions have yet to be parsed. Retain the
+        // prefix even if evaluation of a subsequent binding failed.
+        if let Err(fault) =
+            drawing.block(0..drawing.tokens.len(), Some(Rc::new(scope)), None, 0)
+        {
+            drawing.pending = Some(drawing.diag(fault));
+        }
         Ok(drawing)
     }
 
@@ -100,7 +114,7 @@ impl<'s> Drawing<'s> {
     fn block(
         &mut self,
         range: Range<usize>,
-        mut scope: Rc<Bindings>,
+        mut scope: Option<Rc<Bindings>>,
         copy: Option<usize>,
         depth: usize,
     ) -> Result<(), Fault> {
@@ -119,7 +133,7 @@ impl<'s> Drawing<'s> {
                 ));
             }
             if head == "each" {
-                i = self.each(i, range.end, &scope, depth)?;
+                i = self.each(i, range.end, scope.as_deref(), depth)?;
                 continue;
             }
             let mut end = i;
@@ -149,13 +163,31 @@ impl<'s> Drawing<'s> {
                     ));
                 }
                 let close = self.tokens[open.after - 1];
+                let limit = if matches!(head, "row" | "edges") {
+                    open.after
+                } else {
+                    end
+                };
+                self.check_dollars(i..limit)?;
                 if matches!(head, "row" | "edges") {
-                    self.emit(first.start..close.end(), &scope, copy);
+                    if let Some(scope) = &scope {
+                        self.emit(first.start..close.end(), scope, copy);
+                    }
                 } else {
                     check_depth(open.start, depth)?;
-                    self.emit(first.start..open.end(), &scope, copy);
-                    self.block(end + 1..open.after - 1, scope.clone(), copy, depth + 1)?;
-                    self.emit(close.start..close.end(), &scope, copy);
+                    if let Some(scope) = &scope {
+                        self.emit(first.start..open.end(), scope, copy);
+                    }
+                    let result = self.block(
+                        end + 1..open.after - 1,
+                        scope.clone(),
+                        copy,
+                        depth + 1,
+                    );
+                    if let Some(scope) = &scope {
+                        self.emit(close.start..close.end(), scope, copy);
+                    }
+                    result?;
                 }
                 i = open.after;
                 continue;
@@ -168,12 +200,7 @@ impl<'s> Drawing<'s> {
                         || eval::arity(head).is_some()))
                 || (head == "trim"
                     && self.tokens.get(i + 1).is_some_and(|t| t.word == "("));
-            if let Some(t) = self.tokens[i..end].iter().find(|t| t.word == "$") {
-                return Err(Fault::new(
-                    t.start,
-                    "Use `@name` for a variable and write expressions directly without `$(...)`",
-                ));
-            }
+            self.check_dollars(i..end)?;
             if is_expression {
                 if end == range.end {
                     return Err(Fault::new(
@@ -181,22 +208,47 @@ impl<'s> Drawing<'s> {
                         "Expected `;` after expression",
                     ));
                 }
-                let updates = self.statement(i..end, &scope)?;
-                if !updates.is_empty() {
-                    if depth == 0 {
-                        self.bindings.extend(updates.clone());
+                if let Some(scope) = &mut scope {
+                    let updates = self.statement(i..end, scope)?;
+                    if !updates.is_empty() {
+                        if depth == 0 {
+                            self.bindings.extend(updates.clone());
+                        }
+                        Rc::make_mut(scope).extend(updates);
                     }
-                    Rc::make_mut(&mut scope).extend(updates);
+                } else {
+                    let source = &self.source[first.start..self.tokens[end].end()];
+                    expr::parse_with_registry(source, eval::arity)
+                        .map_err(|e| Fault::expression(first.start, source, e))?;
                 }
-            } else {
+            } else if let Some(scope) = &scope {
                 let last = if end < range.end {
                     self.tokens[end].end()
                 } else {
                     self.tokens[end - 1].end()
                 };
-                self.emit(first.start..last, &scope, copy);
+                self.emit(first.start..last, scope, copy);
+            } else if let Some(msg) =
+                unknown_statement_at(&self.source[first.start..], 0)
+            {
+                return Err(Fault::new(first.start, msg));
+            } else if end == range.end {
+                return Err(Fault::new(
+                    self.tokens[end - 1].end(),
+                    "Expected `;` after statement",
+                ));
             }
             i = end + 1;
+        }
+        Ok(())
+    }
+
+    fn check_dollars(&self, range: Range<usize>) -> Result<(), Fault> {
+        if let Some(t) = self.tokens[range].iter().find(|t| t.word == "$") {
+            return Err(Fault::new(
+                t.start,
+                "Use `@name` for a variable and write expressions directly without `$(...)`",
+            ));
         }
         Ok(())
     }
@@ -274,7 +326,7 @@ impl<'s> Drawing<'s> {
         &mut self,
         first: usize,
         end: usize,
-        scope: &Rc<Bindings>,
+        scope: Option<&Bindings>,
         depth: usize,
     ) -> Result<usize, Fault> {
         let at = self.tokens[first].start;
@@ -306,13 +358,23 @@ impl<'s> Drawing<'s> {
             return Err(Fault::new(at, "Unclosed `each` body"));
         }
         let origin = self.tokens[first + 1].start;
-        let header = &self.source[origin..open.start];
-        let Expr::Bind { target, .. } = expr::ast::parse(header)
-            .map_err(|e| Fault::expression(origin, header, e))?
+        // The last outer `as` belongs to HXS. Validate its target with the
+        // public grammar without joining it to a second `as` in the input.
+        let separator = self.tokens[bind].start;
+        let header = format!("0 {}", &self.source[separator..open.start]);
+        let Expr::Bind { target, .. } = expr::ast::parse(&header)
+            .map_err(|e| Fault::expression(separator - 2, &header, e))?
         else {
             return Err(invalid());
         };
-        let expr = &self.source[origin..self.tokens[bind].start];
+        let expr = &self.source[origin..separator];
+        let body = i + 1..open.after - 1;
+        let Some(scope) = scope else {
+            expr::parse_with_registry(expr, eval::arity)
+                .map_err(|e| Fault::expression(origin, expr, e))?;
+            self.block(body, None, None, depth + 1)?;
+            return Ok(open.after);
+        };
         let items = eval::value(expr, origin, scope, self.font)?;
         let Value::List(items) = items else {
             return Err(Fault::new(
@@ -326,9 +388,15 @@ impl<'s> Drawing<'s> {
                 "`each` exceeds 4096 items per loop or 65536 iterations per drawing",
             ));
         }
+        // An empty loop still has a syntactic body. Walk its statement
+        // boundaries without binding the item or evaluating expressions.
+        if items.is_empty() {
+            self.block(body, None, None, depth + 1)?;
+            return Ok(open.after);
+        }
         self.copies += items.len();
         for (n, value) in items.iter().enumerate() {
-            let mut local = (**scope).clone();
+            let mut local = scope.clone();
             match &target {
                 Pattern::Name(name) => {
                     local.insert(name.clone(), value.clone());
@@ -350,16 +418,11 @@ impl<'s> Drawing<'s> {
                     local.extend(names.iter().cloned().zip(values.iter().cloned()));
                 }
             }
-            self.block(
-                i + 1..open.after - 1,
-                Rc::new(local),
-                Some(n + 1),
-                depth + 1,
-            )
-            .map_err(|mut e| {
-                e.msg.push_str(&format!(" in `each` item {}", n + 1));
-                e
-            })?;
+            self.block(body.clone(), Some(Rc::new(local)), Some(n + 1), depth + 1)
+                .map_err(|mut e| {
+                    e.msg.push_str(&format!(" in `each` item {}", n + 1));
+                    e
+                })?;
         }
         Ok(open.after)
     }

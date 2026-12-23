@@ -57,7 +57,12 @@ fn raw(s: &str) -> usize {
     s.len()
 }
 
-pub(super) fn lex(source: &str) -> Vec<Token<'_>> {
+// A drawing block can contain an expression at its full public depth.
+// Guard malformed input before invoking recursive delimiter recovery.
+pub(super) const MAX_DELIMITERS: usize =
+    super::diagnostic::MAX_NESTING_DEPTH + crate::expr::MAX_DEPTH;
+
+pub(super) fn lex(source: &str) -> Result<Vec<Token<'_>>, usize> {
     let mut tokens: Vec<Token<'_>> = Vec::new();
     let mut stack = Vec::new();
     let mut start = 0;
@@ -111,6 +116,9 @@ pub(super) fn lex(source: &str) -> Vec<Token<'_>> {
         let word = &s[..len];
         let index = tokens.len();
         if matches!(ch, '(' | '[' | '{') {
+            if stack.len() == MAX_DELIMITERS {
+                return Err(start);
+            }
             stack.push(index);
         } else if matches!(ch, ')' | ']' | '}')
             && let Some(&open) = stack.last()
@@ -129,7 +137,7 @@ pub(super) fn lex(source: &str) -> Vec<Token<'_>> {
         });
         start += len;
     }
-    tokens
+    Ok(tokens)
 }
 
 pub(super) fn name(word: &str) -> bool {

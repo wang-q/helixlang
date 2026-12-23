@@ -54,6 +54,17 @@ assert.match(window.HelixHL.highlight('q(a // b)'),/class="t-s">q\(a \/\/ b\)</)
 const bad = compile("text (0,0) '🧬'; circle (@缺失,0) r=1;");
 assert.equal(bad.diagnostics[0].col, [..."text (0,0) '🧬'; circle ("].length + 1);
 
+// Drawing blocks and expressions have separate depth budgets. The worker
+// must return a diagnostic for excessive input and accept the next drawing.
+const nested = (depth) => 'abs('.repeat(depth) + '1' + ')'.repeat(depth);
+draw('circle (0,0) r=' + nested(96) + ';');
+const tooDeep = compile('3 as @宽;\n  circle (' + '('.repeat(200) + ',0) r=1;');
+assert.equal(tooDeep.ok, false);
+assert.equal(tooDeep.diagnostics[0].line, 2);
+assert.equal(tooDeep.diagnostics[0].col, 122);
+const loop = draw('each [1,2] as @xs | map(n => @n+1) as @r { circle (0,0) r=@r; }');
+assert.equal(loop.svg.match(/<circle /g)?.length, 2);
+
 let count = 0;
 for (const page of window.HELIX_DATA.pages) {
   for (const fig of page.figs) {

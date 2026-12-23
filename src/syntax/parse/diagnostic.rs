@@ -1,6 +1,7 @@
 //! Character positions and diagnostic checks surrounding the grammar.
 use super::{SourceLine, drawing::Drawing};
-use crate::ast::Stmt;
+use crate::ast::{Diag, Stmt};
+use chumsky::error::{Rich, RichPattern, RichReason};
 
 pub(super) const MAX_NESTING_DEPTH: usize = 16;
 
@@ -67,77 +68,6 @@ impl SourceIndex {
     }
 }
 
-pub(super) fn nesting_limit_exceeded(source: &str) -> Option<(u32, u32)> {
-    let mut open = Vec::new();
-    let mut line = 1u32;
-    let mut col = 1u32;
-    let mut quoted = false;
-    let mut comment = false;
-    let mut chars = source.chars().peekable();
-
-    while let Some(ch) = chars.next() {
-        if comment {
-            if ch == '\n' {
-                comment = false;
-                line += 1;
-                col = 1;
-            } else {
-                col += 1;
-            }
-            continue;
-        }
-        if quoted {
-            if ch == '"' {
-                quoted = false;
-            }
-            if ch == '\n' {
-                line += 1;
-                col = 1;
-            } else {
-                col += 1;
-            }
-            continue;
-        }
-        if ch == '/' && chars.peek() == Some(&'/') {
-            chars.next();
-            col += 2;
-            comment = true;
-            continue;
-        }
-        if ch == '"' {
-            quoted = true;
-            col += 1;
-            continue;
-        }
-        match ch {
-            '(' | '[' | '{' => {
-                open.push(ch);
-                if open.len() > MAX_NESTING_DEPTH {
-                    return Some((line, col));
-                }
-            }
-            ')' | ']' | '}' => {
-                let expected = match ch {
-                    ')' => '(',
-                    ']' => '[',
-                    '}' => '{',
-                    _ => unreachable!(),
-                };
-                if open.last() == Some(&expected) {
-                    open.pop();
-                }
-            }
-            '\n' => {
-                line += 1;
-                col = 0;
-            }
-            _ => {}
-        }
-        col += 1;
-    }
-    None
-}
-
 pub(super) fn unknown_statement_at(source: &str, byte: usize) -> Option<String> {
     let before = source.get(..byte)?.trim_end();
     if before
@@ -161,4 +91,67 @@ pub(super) fn unknown_statement_at(source: &str, byte: usize) -> Option<String> 
     Some(format!(
         "Unknown statement `{word}`; expected a supported statement name such as `line`, `rect`, `point`, `text`, or `group`.{hint}"
     ))
+}
+
+/// Map the inner expression failure when it produced the reported error.
+/// Speculative alternatives can have inspected other slots at the same byte.
+pub(super) fn render(
+    error: &Rich<'_, char>,
+    drawing: &Drawing,
+    index: &SourceIndex,
+) -> Diag {
+    let byte = error.span().start;
+    let mut diag = if let Some(Some((_, Err(fault)))) = index.slots.get(&byte)
+        && let RichReason::Custom(msg) = error.reason()
+        && msg == &fault.msg
+    {
+        drawing.diag(fault.clone())
+    } else {
+        let (line, col) = drawing.index.position(drawing.original(byte));
+        let msg = match error.reason() {
+            RichReason::Custom(msg) => msg.clone(),
+            _ if error.found().is_none() => {
+                "Unexpected end of input; check for an incomplete statement or an unclosed block.".to_owned()
+            }
+            _ => unknown_statement_at(&drawing.text, byte)
+                .unwrap_or_else(|| expected(error)),
+        };
+        Diag { line, col, msg }
+    };
+    if let Some(n) = drawing.fragment(byte).and_then(|f| f.copy) {
+        diag.msg.push_str(&format!(" in `each` item {n}"));
+    }
+    diag
+}
+
+fn expected(error: &Rich<'_, char>) -> String {
+    let found = error.found().map_or_else(
+        || "end of input".to_owned(),
+        |ch| format!("`{}`", ch.escape_debug()),
+    );
+    let mut choices = Vec::new();
+    for pattern in error.expected().take(5) {
+        let item = match pattern {
+            RichPattern::Token(token) => format!("`{}`", token.escape_debug()),
+            RichPattern::Label(label) => label.to_string(),
+            RichPattern::Identifier(name) => format!("`{name}`"),
+            RichPattern::Any => "any character".to_owned(),
+            RichPattern::SomethingElse => "something else".to_owned(),
+            RichPattern::EndOfInput => "end of input".to_owned(),
+            _ => "valid syntax".to_owned(),
+        };
+        if !choices.contains(&item) {
+            choices.push(item);
+        }
+    }
+    if choices.is_empty() {
+        choices.push("valid syntax".to_owned());
+    }
+    if error.expected().len() > 5 {
+        choices.push("or another valid token".to_owned());
+    }
+    format!(
+        "Invalid syntax here: expected {}, but found {found}.",
+        choices.join(", ")
+    )
 }
