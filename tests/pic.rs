@@ -113,3 +113,60 @@ line (0,0) (0,80) name=track;",
         matches!(f.items[0],Item::Circle{center,..} if center.x==0. && center.y==44.)
     );
 }
+
+#[test]
+fn picture_bindings_capture_the_definition_and_do_not_leak_between_calls() {
+    let definitions = "
+        2 as @x;
+        pic dot { @x+1 as @radius; @radius+1 as @x; circle (@x,0) r=@radius; }
+        9 as @radius;
+        20 as @x;
+    ";
+    for (a, b) in [(10, 30), (30, 10)] {
+        let source = format!(
+            "{definitions}
+             usepic dot at=({a},0) name=a;
+             usepic dot at=({b},0) name=b;
+             circle (@x,0) r=@radius;"
+        );
+        for _ in 0..2 {
+            let figure = compile(&source).unwrap();
+            assert_eq!(figure.bindings.len(), 2);
+            assert_eq!(figure.number("x"), Some(20.));
+            assert_eq!(figure.number("radius"), Some(9.));
+            assert_eq!(figure.items.len(), 3);
+            for (item, (x, radius)) in figure.items.iter().zip([
+                ((a + 4) as f32, 3.),
+                ((b + 4) as f32, 3.),
+                (20., 9.),
+            ]) {
+                assert!(
+                    matches!(item, Item::Circle {center, r, .. } if center.x == x && *r == radius)
+                );
+            }
+        }
+    }
+    assert!(
+        compile("pic dot { 3 as @local; } usepic dot; circle (0,0) r=@local;").is_err()
+    );
+}
+
+#[test]
+fn a_registered_picture_owns_its_inputs() {
+    use helixlang::{Font, Library, Var, Vars};
+    let mut lib = Library::default();
+    let mut vars = Vars::from([("size".into(), Var::Num(3.))]);
+    let font = Font::builtin();
+    lib.register_pic_with("dot", "@size+1 as @r; circle (0,0) r=@r;", &vars, font)
+        .unwrap();
+    for x in [10., 22.] {
+        vars.insert("size".into(), Var::Num(x));
+        let fig = lib
+            .compile("usepic dot at=(@size,0);", &vars, font)
+            .unwrap();
+        assert!(fig.bindings.is_empty());
+        assert!(
+            matches!(fig.items.as_slice(), [Item::Circle { center, r: 4., .. }] if center.x == x as f32)
+        );
+    }
+}

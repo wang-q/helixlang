@@ -16,41 +16,32 @@ grid (90, 60) (550, 340) step=(46, 56) phase=corner style=lattice;
 60 as @base;
 2.8 as @unit;
 
+[42, 68, 55, 91, 74, 38, 62, 85, 49, 70] as @values;
+range(count(@values)) as @indices;
+zip_strict(@indices, @values) as @bars;
+// Keep the last sample in a tie and use it for both the outline and the label.
+@bars | sort_by([i,v] => @v) | item(-1) as [@winner,@peak];
+
 layer 1;
-rect (99, 60) (127, @base + 42 * @unit) fill=track;
-rect (145, 60) (173, @base + 68 * @unit) fill=track;
-rect (191, 60) (219, @base + 55 * @unit) fill=track;
-rect (237, 60) (265, @base + 91 * @unit) fill=track stroke=warm width=1.2;
-rect (283, 60) (311, @base + 74 * @unit) fill=track;
-rect (329, 60) (357, @base + 38 * @unit) fill=track;
-rect (375, 60) (403, @base + 62 * @unit) fill=track;
-rect (421, 60) (449, @base + 85 * @unit) fill=track;
-rect (467, 60) (495, @base + 49 * @unit) fill=track;
-rect (513, 60) (541, @base + 70 * @unit) fill=track;
+each @bars as [@i,@v] {
+  99 + 46 * @i as @left;
+  rect (@left, @base) (@left + 28, @base + @v * @unit)
+    fill=track stroke=if(@i == @winner, "warm", "none") width=1.2;
+}
 
 layer 2;
-// 刻度：写在框外，右对齐到框的左沿。
-text (80, 60) "0" anchor=base_east size=11 color=text_dim;
-text (80, @base + 20 * @unit) "20" anchor=base_east size=11 color=text_dim;
-text (80, @base + 40 * @unit) "40" anchor=base_east size=11 color=text_dim;
-text (80, @base + 60 * @unit) "60" anchor=base_east size=11 color=text_dim;
-text (80, @base + 80 * @unit) "80" anchor=base_east size=11 color=text_dim;
-text (80, @base + 100 * @unit) "100" anchor=base_east size=11 color=text_dim;
+// Tick labels line up with the six horizontal grid lines.
+each range(6) as @i {
+  @i * 20 as @tick;
+  text (80, @base + @tick * @unit) @tick decimals=0 anchor=base_east size=11 color=text_dim;
+}
 
-// 样本名：柱心就是格子中心（框左沿 + 半格）。
-text (113, 44) "S1" anchor=base size=11 color=text_dim;
-text (159, 44) "S2" anchor=base size=11 color=text_dim;
-text (205, 44) "S3" anchor=base size=11 color=text_dim;
-text (251, 44) "S4" anchor=base size=11 color=text_dim;
-text (297, 44) "S5" anchor=base size=11 color=text_dim;
-text (343, 44) "S6" anchor=base size=11 color=text_dim;
-text (389, 44) "S7" anchor=base size=11 color=text_dim;
-text (435, 44) "S8" anchor=base size=11 color=text_dim;
-text (481, 44) "S9" anchor=base size=11 color=text_dim;
-text (527, 44) "S10" anchor=base size=11 color=text_dim;
+each @indices as @i {
+  @i + 1 as @sample;
+  text (113 + 46 * @i, 44) fmt("S%(@sample)") anchor=base size=11 color=text_dim;
+}
 
-// 最高的那根有一圈暖色描边，值写在柱顶。
-text (251, @base + 91 * @unit + 8) "91" anchor=base size=12 color=warm;
+text (113 + 46 * @winner, @base + @peak * @unit + 8) @peak decimals=0 anchor=base size=12 color=warm;
 
 text (90, 378) "每个样本的读段数" size=16 color=text;
 text (550, 378) "单位：百万条" anchor=base_east size=11 color=text_dim;
