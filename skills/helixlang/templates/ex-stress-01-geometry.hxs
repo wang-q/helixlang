@@ -35,6 +35,6 @@ math (@cx + 46, @cy + 14) "60^\circ" size=13 color=warm anchor=base_west;
 math (@cx + 30, @cy + 22) "r" size=14 color=warm anchor=base_west;
 
 math (318, 226) "x^2 + y^2 = r^2" size=16 color=text anchor=base_west;
-math (318, 190) "\tan 60^\circ = \sqrt{3}" size=14 color=miss anchor=base_west;
+math (318, 190) q(\tan 60^\circ = \sqrt{3}) size=14 color=miss anchor=base_west;
 math (318, 156) "\cos 60^\circ = \frac{1}{2}" size=14 color=accent anchor=base_west;
 text (318, 126) "切线与半径垂直：两段的斜率相乘为 −1" size=9 color=text_dim;

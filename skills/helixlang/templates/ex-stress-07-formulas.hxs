@@ -11,19 +11,19 @@ layer 1;
 text (24, 344) "六条公式，一条一条试边界" size=18 color=text;
 text (24, 322) "math 只收 LaTeX 的一个子集：越界的写法会被拒绝，不静默降级" size=10 color=text_dim;
 
-math (48, 264) "\frac{\partial u}{\partial t} = \alpha \nabla^2 u" size=20 color=text anchor=base_west;
+math (48, 264) "\frac{\partial u}{\partial t} = \alpha \\nabla^2 u" size=20 color=text anchor=base_west;
 text (48, 240) "偏微分：分式 + 希腊字母 + 上标" size=9 color=text_dim;
 
 math (48, 208) "\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}" size=20 color=accent anchor=base_west;
 text (48, 184) "积分：上下限 + 根式 + 常数" size=9 color=text_dim;
 
-math (48, 152) "\sum_{i=1}^{n} w_i x_i \geq \theta" size=20 color=warm anchor=base_west;
+math (48, 152) "\sum_{i=1}^{n} w_i x_i \geq \\theta" size=20 color=warm anchor=base_west;
 text (48, 128) "求和：下标上标 + 关系符" size=9 color=text_dim;
 
 math (330, 264) "\binom{n}{k} = \frac{n!}{k!(n-k)!}" size=16 color=match anchor=base_west;
 text (330, 240) "组合数：括号 + 阶乘" size=9 color=text_dim;
 
-math (330, 208) "\begin{pmatrix}a&b\\c&d\end{pmatrix}" size=13 color=text anchor=base_west;
+math (330, 208) "\begin{pmatrix}a&b\\\\c&d\end{pmatrix}" size=13 color=text anchor=base_west;
 text (330, 184) "矩阵：两行两列，圆括号随行高伸展" size=9 color=text_dim;
 
 math (330, 144) "f(x) = \sqrt{1 + x^2}" size=16 color=text_secondary anchor=base_west;

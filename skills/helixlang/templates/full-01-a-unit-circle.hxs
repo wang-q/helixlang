@@ -94,7 +94,7 @@ layer 2;
 // 三条线的名字贴着线放，各自带一块底色压住网格。
 math (@px - 8, (@cy + @py) / 2 - 4) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
 math ((@cx + @px) / 2, @cy - 18) "\cos\alpha" size=14 color=accent anchor=base bg=bg;
-math (@tx + 8, @cy + 24) "\tan\alpha" size=14 color=warm anchor=base_west bg=bg;
+math (@tx + 8, @cy + 24) q(\tan\alpha) size=14 color=warm anchor=base_west bg=bg;
 math (@cx + 30, @cy + 7) "\alpha" size=14 color=match anchor=base;
 
 // 右侧的信息卡：一块淡红底，三行公式各用自己的线色。
@@ -106,7 +106,7 @@ math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_wes
 text (526, 366) "红线的长度" size=11 color=text_dim;
 math (526, 320) "\cos 30^\circ = \frac{\sqrt{3}}{2}" size=18 color=accent anchor=base_west;
 text (526, 300) "蓝线的长度" size=11 color=text_dim;
-math (526, 254) "\tan 30^\circ = \frac{1}{\sqrt{3}}" size=18 color=warm anchor=base_west;
+math (526, 254) q(\tan 30^\circ = \frac{1}{\sqrt{3}}) size=18 color=warm anchor=base_west;
 text (526, 234) "橙线的长度" size=11 color=text_dim;
 
 text (526, 200) "所有长度都按 r = 130 px 量" size=11 color=text_dim;

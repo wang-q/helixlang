@@ -23,7 +23,7 @@
 | `` Options before a coordinate accept only `shift=` / `xshift=` / `yshift=`, not `x=` `` | `src/syntax/parse/` | 方括号里写了别的东西 | `([shift=(10, 0)] 1, 1)` |
 | `` A direction takes no `t`: `(name.direction)` is already a point `` | `src/syntax/parse/` | 把锚点当路径用 `(c.north, 0.5)` | 路径参数只给**路径**名；锚点直接就是点 |
 | `` `!3mm!` uses an unknown unit. `!…!` has only two forms: a fraction `!0.5!`, or a length `!1cm!` (1cm = 60px) `` | `src/syntax/parse/` | `!…!` 只认比例或 `…cm` | TikZ 的单位换成数：1mm = 6 |
-| `… is missing its closing delimiter`（如 `{what} is missing its closing delimiter`；`{ … }`、`( … )`） | `src/syntax/parse/` | 括号/引号不配对（字符串里的 `\n` 不算换行） | 数一数括号；`each` 的块最容易漏 `}` |
+| `… is missing its closing delimiter`（如 `{what} is missing its closing delimiter`；`{ … }`、`( … )`） | `src/syntax/parse/` | 括号/引号不配对（引号里的 `\n` 不会改变源码行号） | 数一数括号；`each` 的块最容易漏 `}` |
 | `` `line` needs at least two coordinates; here there is only 1 `` | `src/syntax/parse/` | 只写了一个点 | 两个点起步；或用 `turn` 那种从上一笔接着走 |
 | `` `edges` needs at least one arm: write `(end) keys…;` inside the block `` | `src/syntax/parse/` | 块里没有任何边 | 至少写一个终点和它的键 |
 | `` `row`'s `{ }` accepts only "…" and math "…", separated by `;` `` | `src/syntax/parse/` | 在 `row` 块里写了别的语句 | 只放字符串段与 `math "…"` |

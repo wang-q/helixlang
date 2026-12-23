@@ -598,7 +598,7 @@ impl Compiler<'_> {
                     continue;
                 }
             };
-            if words.contains("\\n") {
+            if words.contains(['\n', '\r']) {
                 self.diags.push(Diag {
                     line: k.line,
                     col: k.col,

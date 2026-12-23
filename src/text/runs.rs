@@ -9,7 +9,7 @@
 //!
 //! The markup is three things, all inside the string:
 //!
-//! - `\n` breaks the line;
+//! - a decoded newline breaks the line;
 //! - `[words]{color=ink}` sets the colour of `words`;
 //! - `[words]{cut=bold}`, `{cut=italic}`, `{cut=bold-italic}` set their cut,
 //!   and the two axes can be written together: `{color=warm cut=bold}`.
@@ -23,9 +23,8 @@
 //! coloured phrase inside it, and that phrase is still italic. A span that says
 //! nothing about one axis leaves that axis as the sentence had it.
 //!
-//! A literal `[` is `\[` and a literal backslash is `\\`. Anything else after a
-//! backslash is kept as written, so a string that already had a backslash in it
-//! still reads the way it did.
+//! Only `\[` is special to inline markup. HelixExpr has already decoded
+//! string escapes, including literal backslashes and newlines.
 //!
 //! Parsing stops at [`Run`]s: an ink is a *name* here, and resolving it is the
 //! caller's job, because that is where the palette and the diagnostic live.
@@ -138,25 +137,13 @@ fn lex(cs: &[char]) -> Result<Vec<Piece>, Bad> {
         let ch = cs[i];
         i += 1;
         match ch {
-            '\\' => {
-                let Some(&next) = cs.get(i) else {
-                    buf.push('\\');
-                    break;
-                };
+            '\n' => {
+                pour(&mut out, &mut buf);
+                out.push(Piece::Newline);
+            }
+            '\\' if cs.get(i) == Some(&'[') => {
+                buf.push('[');
                 i += 1;
-                match next {
-                    'n' => {
-                        pour(&mut out, &mut buf);
-                        out.push(Piece::Newline);
-                    }
-                    '[' => buf.push('['),
-                    '\\' => buf.push('\\'),
-                    // Nothing else is an escape: keep what was written.
-                    other => {
-                        buf.push('\\');
-                        buf.push(other);
-                    }
-                }
             }
             '[' => {
                 // Find the `]` that closes this one, skipping escaped pairs so
@@ -166,7 +153,7 @@ fn lex(cs: &[char]) -> Result<Vec<Piece>, Bad> {
                 let mut j = i;
                 while j < cs.len() {
                     match cs[j] {
-                        '\\' => j += 2,
+                        '\\' if cs.get(j + 1) == Some(&'[') => j += 2,
                         '[' => {
                             depth += 1;
                             j += 1;
@@ -344,8 +331,8 @@ mod tests {
     }
 
     #[test]
-    fn a_backslash_n_breaks_the_line() {
-        let lines = parse(r"a\nb").unwrap();
+    fn a_newline_breaks_the_line() {
+        let lines = parse("a\nb").unwrap();
         assert_eq!(lines.len(), 2);
         assert_eq!(lines[0][0].text, "a");
         assert_eq!(lines[1][0].text, "b");
@@ -496,7 +483,7 @@ mod tests {
 
     #[test]
     fn a_blank_line_is_a_line() {
-        let lines = parse(r"a\n\nb").unwrap();
+        let lines = parse("a\n\nb").unwrap();
         assert_eq!(lines.len(), 3);
         assert_eq!(lines[1].len(), 0);
     }

@@ -310,3 +310,61 @@ fn parsed_statements_retain_original_lines_across_loop_expansion() {
         [4, 4, 4, 6]
     );
 }
+
+#[test]
+fn literals_and_bound_text_follow_the_same_escape_rules() {
+    for literal in [r#""a\nb\tc\rd\\e\'""#, r#"'a\nb\"'"#, r"q(\n\(\)\\)"] {
+        let program = expr::parse(literal).unwrap().bind(&[]).unwrap();
+        let Some(Value::Text(expected)) = program.eval(&[]).unwrap() else {
+            panic!()
+        };
+        let stmts = drawing(&format!(
+            "{literal} as @s; text (0,0) {literal}; text (0,0) @s;"
+        ));
+        for stmt in stmts {
+            let Stmt::Text { text, .. } = stmt else {
+                panic!()
+            };
+            assert_eq!(&text[..], &expected[..], "{literal}");
+        }
+    }
+}
+
+#[test]
+fn text_layout_breaks_on_decoded_newlines_and_keeps_literal_backslashes() {
+    let figure = helixlang::compile(
+        r#"
+        text (0,0) "first\nsecond";
+        text (0,0) q(first\nsecond);
+        text (0,0) "first\\nsecond";
+        text (0,0) "a\\\\b";
+        math (0,0) q(\tan\theta);
+        math (0,0) "\\tan\\theta";
+    "#,
+    )
+    .unwrap();
+    let text: Vec<_> = figure
+        .items
+        .iter()
+        .filter_map(|it| match it {
+            helixlang::Item::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        text,
+        [
+            "first",
+            "second",
+            r"first\nsecond",
+            r"first\nsecond",
+            r"a\\b"
+        ]
+    );
+    assert_eq!(figure.items.len(), 7);
+    for it in &figure.items[5..] {
+        assert!(
+            matches!(it, helixlang::Item::Math {latex, ..} if latex == r"\tan\theta")
+        );
+    }
+}

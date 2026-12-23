@@ -501,7 +501,7 @@ line (150, 60) (p) stroke=warm dash=4,4;
 
 ### 两行
 
-`text=` 里的 `\n` 断行，用的是一对字符与一个行距：与一条 `text` 语句一样，行距 1.2 个字。
+`text=` 和 `text` 都按换行符断行，行距 1.2 个字号。引号里的 `\n` 会产生换行符，`q(\n)` 保留这两个字符。
 框按行数长高：宽取最宽的一行，高在首行的上伸与末行的下伸之外，每多一行加一个行距。
 
 整块围在框心，几行靠哪一边由 `align=` 说，值收 `left`、`center`（默认）、`right`。对齐的
@@ -1374,12 +1374,12 @@ text (p,0.5) "n = [24]{color=warm}\nsamples" size=15 anchor=center sloped above=
 
 ## 分段函数
 
-`cases` 左边的大括号跨两行。`&` 后写条件，`\\` 后写下一行。等式按等号对齐时用
+`cases` 左边的大括号跨两行。`&` 后写条件，字符串里的 `\\\\` 传给公式引擎时变成 `\\`，从这里开始下一行。等式按等号对齐时用
 `aligned`，矩阵用 `pmatrix` 等环境，分行和分列的写法相同。
 
 ```hxs
 rect (0,0) (260,120) fill=bg;
-math (130,60) "|x|=\begin{cases}x & x\ge 0\\-x & x<0\end{cases}" size=24 anchor=center color=text;
+math (130,60) "|x|=\begin{cases}x & x\ge 0\\\\-x & x<0\end{cases}" size=24 anchor=center color=text;
 ```
 
 <!-- fig absolute-value -->

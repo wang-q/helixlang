@@ -413,7 +413,7 @@ fn the_box_does_not_accept_colour_or_size_commands() {
     assert!(message.contains("\\color"), "{message}");
     let message = err("math (0, 0) \"\\Huge x\";");
     assert!(message.contains("\\Huge"), "{message}");
-    let message = err("math (0, 0) \"a \\\\ b\";");
+    let message = err(r#"math (0, 0) "a \\\\ b";"#);
     assert!(message.contains("cannot contain line breaks"), "{message}");
 }
 

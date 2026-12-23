@@ -67,7 +67,7 @@ fn source_map_tracks_default_playground_lines() {
         "wedge center=(0,0) inner=0 outer=@r from=0 to=@deg style=slice;\n",
         "circle (0, 0) r=@r stroke=accent width=1.6;\n",
         "\n",
-        "math (-64, 46) \"\\sin\\theta\" size=16 color=accent;",
+        "math (-64, 46) \"\\sin\\\\theta\" size=16 color=accent;",
     );
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
         .expect("source should compile");

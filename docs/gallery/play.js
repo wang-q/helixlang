@@ -41,7 +41,7 @@
     'wedge center=(0,0) inner=0 outer=@r from=0 to=@deg style=slice;',
     'circle (0, 0) r=@r stroke=accent width=1.6;',
     '',
-    'math (-64, 46) "\\sin\\theta" size=16 color=accent;'
+    'math (-64, 46) "\\sin\\\\theta" size=16 color=accent;'
   ].join("\n");
 
   var wasmModule = null;

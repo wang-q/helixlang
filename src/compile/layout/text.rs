@@ -713,11 +713,8 @@ pub(in crate::compile) fn part_in(
             });
             return None;
         };
-        // The two characters a `text` statement breaks lines on, and the same
-        // line gap between the baselines. The spaces beside a break are not set:
-        // a manual that writes `This is a\\ demonstration` means an indent only
-        // if the author drew one, and TeX drops them too.
-        let parts: Vec<&str> = body.split("\\n").collect();
+        // Use the same decoded line breaks as a standalone text statement.
+        let parts: Vec<&str> = body.split('\n').collect();
         let last = parts.len() - 1;
         let texts: Vec<String> = parts
             .iter()

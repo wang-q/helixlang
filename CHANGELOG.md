@@ -25,6 +25,10 @@ each @xs as @x {
 - Bind with `as @name`, read `@name` and write expressions directly. Use `fmt`
   for formatted text, `if` for selection and quoted color arguments in `mix`.
   Input text is literal. The compiler rejects the old variable syntax.
+- Quoted strings follow HelixExpr escape rules. For TeX commands beginning
+  with `\n`, `\r` or `\t`, use `q(\tan\theta)` or `"\\tan\\theta"`. Write
+  `\\\\` inside a string for a matrix row separator. The Rust markup parser
+  `runs::parse` now splits decoded lines on newline characters.
 - Use `map` to construct point arrays and `each` to repeat statements.
   `zip` stops at the shortest input. `zip_strict` checks all lengths first.
   Use `row_by_key` for the first matching text key.

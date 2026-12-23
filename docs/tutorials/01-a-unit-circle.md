@@ -238,7 +238,7 @@ math (@x2, @lab) "1" size=13 color=text_secondary anchor=base bg=bg;
 ```hxs
 math (@px - 8, (@cy + @py) / 2 - 4) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
 math ((@cx + @px) / 2, @cy - 18) "\cos\alpha" size=14 color=accent anchor=base bg=bg;
-math (@tx + 8, @cy + 24) "\tan\alpha" size=14 color=warm anchor=base_west bg=bg;
+math (@tx + 8, @cy + 24) q(\tan\alpha) size=14 color=warm anchor=base_west bg=bg;
 math (@cx + 30, @cy + 7) "\alpha" size=14 color=match anchor=base;
 ```
 
@@ -262,6 +262,8 @@ text (526, 366) "红线的长度" size=11 color=text_dim;
 ```
 
 `text` 与 `math` 都以**基线**定位，y 是基线的高度；`anchor` 决定 `(x, y)` 是这句话的左端、中心还是右端。`text` 不自动折行：一条语句一段，要分行就在字符串里写 `\n`，行距 1.2 个字号；行内换色与字面写在方括号里（`[字]{color=miss}`、`[字]{cut=bold}`），中文与公式混排要另写一条 `row`（§2.5）。卡里的"公式 + 说明"仍是两组语句，组内行距 20、组间 46 都是手给的——排版器不替你算段距。
+
+这里的 `q(\tan\alpha)` 把 `\tan\alpha` 传给公式引擎。用双引号时写 `"\\tan\\alpha"`，避免 `\t` 变成制表符。
 
 `math` 收 LaTeX 的一个子集：`\alpha`、`\sin`、`\circ`、`\sqrt{3}`、`\frac` 都在其中。公式由 ratex 排成路径，输出不依赖 KaTeX 或 Web 字体；代价是语法边界由 ratex 决定，不是完整的 LaTeX。`\text{}`、`\color{}`、`\Huge` 这类会越出公式盒子的命令会被拒绝：颜色和字号属于图，不属于公式。
 
@@ -356,7 +358,7 @@ layer 2;
 // 三条线的名字贴着线放，各自带一块底色压住网格。
 math (@px - 8, (@cy + @py) / 2 - 4) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
 math ((@cx + @px) / 2, @cy - 18) "\cos\alpha" size=14 color=accent anchor=base bg=bg;
-math (@tx + 8, @cy + 24) "\tan\alpha" size=14 color=warm anchor=base_west bg=bg;
+math (@tx + 8, @cy + 24) q(\tan\alpha) size=14 color=warm anchor=base_west bg=bg;
 math (@cx + 30, @cy + 7) "\alpha" size=14 color=match anchor=base;
 
 // 右侧的信息卡：一块淡红底，三行公式各用自己的线色。
@@ -368,7 +370,7 @@ math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_wes
 text (526, 366) "红线的长度" size=11 color=text_dim;
 math (526, 320) "\cos 30^\circ = \frac{\sqrt{3}}{2}" size=18 color=accent anchor=base_west;
 text (526, 300) "蓝线的长度" size=11 color=text_dim;
-math (526, 254) "\tan 30^\circ = \frac{1}{\sqrt{3}}" size=18 color=warm anchor=base_west;
+math (526, 254) q(\tan 30^\circ = \frac{1}{\sqrt{3}}) size=18 color=warm anchor=base_west;
 text (526, 234) "橙线的长度" size=11 color=text_dim;
 
 text (526, 200) "所有长度都按 r = 130 px 量" size=11 color=text_dim;

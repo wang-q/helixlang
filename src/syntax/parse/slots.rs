@@ -56,7 +56,7 @@ fn direct_string(src: &str) -> Option<&str> {
         return None;
     }
     let inner = src[1..].strip_suffix(&src[..1])?;
-    (!inner.contains(&src[..1])).then_some(inner)
+    (!inner.contains('\\') && !inner.contains(&src[..1])).then_some(inner)
 }
 
 pub(super) fn expression<'s>(
