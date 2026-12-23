@@ -46,6 +46,8 @@
         '<div class="cmp-card-h"><span class="cmp-dot cmp-dot-' + route.key + '"></span>' +
           '<span>' + esc(route.name) + '</span><span class="cmp-who">' + esc(route.who) + '</span></div>' +
         '<div class="cmp-fig">' + prepare(route.svg, prefix) + '</div>' +
+        (route.table ? '<p class="sz-way">六行数据来自同页 TikZ 示例。' +
+          '<a download href="tables/' + encodeURIComponent(route.table) + '">下载 ' + esc(route.table) + '</a></p>' : "") +
         '<details class="cmp-src"><summary>查看源码（' + lang + '）</summary>' +
           '<pre><code>' + esc(src) + '</code></pre></details>' +
       '</div>'
@@ -95,9 +97,9 @@
       ["流程 / 架构图",
        "三者都能胜任。TikZ 的节点加箭头最经典；helixlang 用 name 锚点与 edges 改线最省力；SVG 写法直白，改布局要重算坐标。"],
       ["数学函数 / 几何",
-       "TikZ 的 plot 最强；helixlang 用 spline 过采样点、meet 求交点（注意 sin / cos 是沿连线画拱形的操作数，不是函数图像）；SVG 要手算采样点。"],
+       "TikZ 用 plot 画函数。helixlang 用 spline 连接采样点。表达式里的 sin 和 cos 按弧度求值。直接写 SVG 要给出采样点。"],
       ["数据可视化",
-       "helixlang 的 --data 读 TSV 加 points() 最强；TikZ 靠 foreach 加 datavisualization；SVG 全靠脚本预生成。"],
+       "helixlang 用 --data 读 TSV，each 逐行绘制柱形，map 生成趋势线的点列。TikZ 用 foreach 遍历。直接写 SVG 要先算出每个图元的位置。"],
       ["图标 / 装饰图形",
        "SVG 最直接，渐变与 filter 随意；TikZ 够用但啰嗦；helixlang 生态薄。这一列 SVG 占优。"],
       ["复杂多交联图",

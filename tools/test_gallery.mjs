@@ -80,24 +80,45 @@ for (const page of window.HELIX_DATA.pages) {
 }
 assert.equal(count, window.HELIX_DATA.total);
 
-// External tables used by the comparison pages are not part of the snapshot.
-// Use small schema-compatible inputs to check every published HXS example.
-const tables = {
-  bar: 'cat\tA\tB\tC\terr\ttx\tty\ttr\nS1\t22\t13\t34\t1\t215\t159\t0.1\nS2\t19\t44\t27\t2\t365\t208\t0.2\n',
-  gwas: 'x\ty\tv\tchr\n40\t100\t2\t1\n60\t200\t8\t2\n',
-  bases: 'x\ta\tb\tc\n10\t0.25\t0.25\t0.25\n',
-  corr: 'x\ty\tv\n2\t3\t-0.5\n24\t3\t0.5\n',
-};
-for (const group of window.COMPARE_DATA.groups) {
-  draw(group.routes.find((route) => route.key === 'hxs').code, { tables });
+// Rebuild each comparison from the same source and downloadable TSV as the page.
+const downloads = [];
+function compare(route, label) {
+  assert.deepEqual(lintText(route.code), [], label);
+  const name = route.table;
+  let data;
+  if (name) {
+    assert.match(name, /^[a-z]+\.tsv$/);
+    const table = file('tables/' + name).toString();
+    assert.ok(route.code.includes('--data ' + name), name);
+    data = { tables: { [name.slice(0, -4)]: table } };
+    downloads.push(name);
+  }
+  const result = draw(route.code, data, true);
+  assert.equal(result.plain_svg.trim(), route.svg.trim(), label);
+  return result.plain_svg;
 }
-for (const { hxs } of window.SIZE_DATA.cases) {
-  const rendered = draw(hxs.code, { tables });
+for (const group of window.COMPARE_DATA.groups) {
+  compare(group.routes.find((route) => route.key === 'hxs'), group.title);
+}
+for (const { hxs, title } of window.SIZE_DATA.cases) {
+  const svg = compare(hxs, title);
   assert.equal(hxs.chars, [...hxs.code].length);
   assert.equal(hxs.lines, hxs.code.split('\n').length);
   if (hxs.code.includes('range(987)')) {
-    assert.equal(rendered.svg.match(/<circle /g)?.length, 987);
-    assert.equal(rendered.svg.trim(), hxs.svg.trim());
+    assert.equal(svg.match(/<circle /g)?.length, 987);
   }
 }
+assert.deepEqual(downloads.sort(), ['bar.tsv', 'bases.tsv', 'corr.tsv', 'gwas.tsv']);
+
+const links = [];
+for (const [view, list] of [['compare', 'cmp-list'], ['size', 'sz-list']]) {
+  const panel = document.getElementById(list);
+  panel.querySelectorAll = () => [];
+  window.HelixShell.onChange = (activate) => activate({ view });
+  runInNewContext(file(view + '.js').toString(), { window, document });
+  for (const match of panel.innerHTML.matchAll(/<a download href="tables\/([^"]+)"/g)) {
+    links.push(match[1]);
+  }
+}
+assert.deepEqual(links.sort(), downloads);
 console.log('Verified the editor, ' + count + ' traced figures and all comparison samples.');

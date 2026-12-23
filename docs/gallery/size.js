@@ -52,7 +52,9 @@
           '<span>' + esc(label) + '</span>' +
           '<span class="cmp-who">' + num(route.lines) + " 行 · " + num(route.chars) + " 字符</span></div>" +
         '<div class="cmp-fig">' + prepare(route.svg, prefix) + "</div>" +
-        '<p class="sz-way">' + route.note + "</p>" +
+        '<p class="sz-way">' + esc(route.note) +
+          (route.table ? ' <a download href="tables/' + encodeURIComponent(route.table) + '">下载 ' + esc(route.table) + '</a>' : "") +
+          "</p>" +
         '<details class="cmp-src"><summary>查看源码（' + esc(label) + "）</summary>" +
           "<pre><code>" + src + "</code></pre></details>" +
       "</div>"

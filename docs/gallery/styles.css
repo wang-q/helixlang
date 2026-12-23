@@ -1191,6 +1191,8 @@ html[data-theme="light"] .cmp-scores .r1 { color: #0d8a58; }
   line-height: 1.55;
 }
 
+.sz-way a { color: var(--accent); }
+
 .sz-ratio {
   display: flex;
   align-items: center;
