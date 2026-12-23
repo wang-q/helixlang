@@ -711,3 +711,70 @@ fn reserved_sign_pairs_in_numeric_slots_report_the_public_syntax_error() {
     }
     drawing("[1,2] as @a; line @a ++(3,4) +[2,1] ++@a;");
 }
+
+#[test]
+fn a_local_function_failure_reports_definition_and_call() {
+    let source = "1 as @宽;\n(n => @宽 + int(@n)) as @f;\n\n  circle (0,0) r=@f('bad');";
+    let error = invalid(source);
+    assert_eq!((error.line, error.col), (2, 12), "{error}");
+    assert!(
+        error.msg.contains("int") && error.msg.contains("line 4"),
+        "{error}"
+    );
+}
+
+#[test]
+fn a_host_function_cannot_borrow_a_position_in_an_unrelated_drawing() {
+    let other = helixlang::compile("(x => int('bad')) as @failed;").unwrap();
+    let mut functions = vec![other.bindings["failed"].clone()];
+    for label in [None, Some("0"), Some("9876543"), Some("other program")] {
+        let mut expression = expr::parse("arg => int('bad')").unwrap();
+        if let Some(label) = label {
+            expression = expression.with_source_id(label);
+        }
+        functions.push(expression.bind(&[]).unwrap().eval(&[]).unwrap().unwrap());
+    }
+    for function in functions {
+        let vars = Vars::from([("f".into(), Var::Value(function))]);
+        for (source, marker) in [
+            ("circle (0,0) r=@f(1);", "@f"),
+            ("circle (0,0) r=sum(map([1,2],@f));", "map"),
+        ] {
+            let src = format!("1 as @宽;\n\n  {source}");
+            let errors = parse_with(&src, &vars, Font::builtin()).unwrap_err();
+            let d = &errors[0];
+            assert_eq!(
+                (d.line, d.col),
+                (3, 3 + source.find(marker).unwrap() as u32),
+                "{d}"
+            );
+            assert!(
+                d.msg.contains("external function") && d.msg.contains("Type"),
+                "{d}"
+            );
+            if marker == "map" {
+                assert!(d.msg.contains("`map` item 1"), "{d}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_nested_failure_includes_the_drawing_statement_that_triggered_it() {
+    let source =
+        "(n => int(@n)) as @f;\n(n => @f(@n)) as @g;\n  circle (0,0) r=@g('bad');";
+    let error = invalid(source);
+    assert_eq!((error.line, error.col), (1, 7), "{error}");
+    assert!(error.msg.contains("line 3, column 18"), "{error}");
+
+    let other = helixlang::compile("(x => tan_deg(@x)) as @angle;").unwrap();
+    let vars = Vars::from([("f".into(), Var::Value(other.bindings["angle"].clone()))]);
+    let source = "(n => @f(@n)) as @g;\n  circle (0,0) r=@g(90);";
+    let error = parse_with(source, &vars, Font::builtin())
+        .unwrap_err()
+        .remove(0);
+    assert_eq!((error.line, error.col), (1, 7), "{error}");
+    for expected in ["external function", "tan_deg", "line 2, column 18"] {
+        assert!(error.msg.contains(expected), "{error}");
+    }
+}

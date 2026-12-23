@@ -39,6 +39,7 @@ pub(super) struct Fragment {
 pub(super) struct Drawing<'s> {
     pub source: &'s str,
     pub font: &'s Font,
+    pub sources: eval::Sources,
     pub tokens: Vec<Token<'s>>,
     pub index: SourceIndex,
     pub text: String,
@@ -76,6 +77,7 @@ impl<'s> Drawing<'s> {
         let mut drawing = Self {
             source,
             font,
+            sources: eval::Sources::default(),
             tokens,
             index,
             text: String::new(),
@@ -301,7 +303,7 @@ impl<'s> Drawing<'s> {
         if let Some((targets, plan)) =
             loops.as_ref().and_then(|p| p.statements.get(&offset))
         {
-            return exports(targets, plan.run(scope, self.font)?, offset);
+            return exports(targets, plan.run(scope, self)?, offset);
         }
         let source = &self.source[offset..self.tokens[range.end].end()];
         let mut targets = BTreeSet::new();
@@ -355,13 +357,13 @@ impl<'s> Drawing<'s> {
                 let text = loops.sources[&range.end].get_or_init(|| program);
                 let tree = expr::parse_with_registry(text, eval::arity)
                     .map_err(|e| Fault::expression(offset, source, e))?;
-                let plan = eval::Plan::bind(tree, &text[..source.len()], offset, scope)?;
-                let updates = exports(&names, plan.run(scope, self.font)?, offset)?;
+                let plan = self.bind(tree, source, offset, scope)?;
+                let updates = exports(&names, plan.run(scope, self)?, offset)?;
                 loops.statements.insert(offset, (names, plan));
                 return Ok(updates);
             }
-            let plan = eval::Plan::bind(tree, source, offset, scope)?;
-            return exports(&names, plan.run(scope, self.font)?, offset);
+            let plan = self.bind(tree, source, offset, scope)?;
+            return exports(&names, plan.run(scope, self)?, offset);
         }
     }
 
@@ -422,10 +424,10 @@ impl<'s> Drawing<'s> {
         let plan = match loops.headers.entry(origin) {
             std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
             std::collections::hash_map::Entry::Vacant(e) => {
-                e.insert(eval::Plan::parse(expr, origin, scope)?)
+                e.insert(self.plan(expr, origin, scope)?)
             }
         };
-        let items = plan.value(scope, self.font)?;
+        let items = plan.value(scope, self)?;
         let Value::List(items) = items else {
             return Err(Fault::new(
                 origin,

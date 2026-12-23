@@ -41,13 +41,13 @@ impl<'s> Drawing<'s> {
             } else if f.copy.is_some() {
                 plans
                     .entry((offset, end))
-                    .or_insert_with(|| eval::Plan::parse(src, offset, &f.scope))
+                    .or_insert_with(|| self.plan(src, offset, &f.scope))
                     .as_ref()
                     .map_err(Clone::clone)
-                    .and_then(|plan| plan.value(&f.scope, self.font))
+                    .and_then(|plan| plan.value(&f.scope, self))
             } else {
-                eval::Plan::parse(src, offset, &f.scope)
-                    .and_then(|plan| plan.value(&f.scope, self.font))
+                self.plan(src, offset, &f.scope)
+                    .and_then(|plan| plan.value(&f.scope, self))
             }
         };
         // A separate point can follow an array-valued call or field. A lambda

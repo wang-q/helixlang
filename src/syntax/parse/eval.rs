@@ -1,17 +1,23 @@
 //! Evaluation at a drawing boundary. Only pure drawing calls extend the registry.
 
+use super::drawing::Drawing;
 use crate::{
     Cut, Face, Font, Rgba, ast,
     expr::{self, Kind, Value, Value::*},
     palette,
 };
-use std::{collections::BTreeMap, ops::RangeInclusive};
+use std::{
+    cell::RefCell,
+    collections::BTreeMap,
+    ops::{Range, RangeInclusive},
+    sync::Arc,
+};
 
 pub(crate) type Bindings = BTreeMap<String, Value>;
 
 #[derive(Clone, Debug)]
 pub(super) struct Fault {
-    pub span: std::ops::Range<usize>,
+    pub span: Range<usize>,
     pub msg: String,
 }
 
@@ -67,36 +73,59 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
     })
 }
 
+/// HelixExpr closures retain their original source label. Text alone cannot
+/// identify a drawing: an input function may also have been labelled "0".
+#[derive(Default)]
+pub(super) struct Sources(RefCell<Vec<(Arc<str>, Range<usize>)>>);
+
+impl Sources {
+    fn register(&self, span: Range<usize>) -> Arc<str> {
+        let mut sources = self.0.borrow_mut();
+        let id: Arc<str> = sources.len().to_string().into();
+        sources.push((id.clone(), span));
+        id
+    }
+
+    fn span(&self, id: Option<&Arc<str>>) -> Option<Range<usize>> {
+        let id = id?;
+        let sources = self.0.borrow();
+        let (known, span) = sources.get(id.parse::<usize>().ok()?)?;
+        Arc::ptr_eq(id, known).then(|| span.clone())
+    }
+}
+
 /// A lexical expression site has the same free names in every loop iteration.
 /// Its inputs, including captured functions, are always read from the current scope.
 pub(super) struct Plan<'s> {
     program: expr::Program<'s>,
     names: Vec<String>,
-    source: &'s str,
     offset: usize,
 }
 
-impl<'s> Plan<'s> {
-    pub fn parse(
+impl Drawing<'_> {
+    pub fn plan<'s>(
+        &self,
         source: &'s str,
         offset: usize,
         vars: &Bindings,
-    ) -> Result<Self, Fault> {
+    ) -> Result<Plan<'s>, Fault> {
         let tree = expr::parse_with_registry(source, arity)
             .map_err(|e| Fault::expression(offset, source, e))?;
-        Self::bind(tree, source, offset, vars)
+        self.bind(tree, source, offset, vars)
     }
 
-    pub fn bind(
+    pub fn bind<'s>(
+        &self,
         tree: expr::Expression<'s>,
-        source: &'s str,
+        source: &str,
         offset: usize,
         vars: &Bindings,
-    ) -> Result<Self, Fault> {
+    ) -> Result<Plan<'s>, Fault> {
         use expr::ReferenceKind::{Name, QuotedColumn};
         // Let the public binder report missing names and row references in its
         // own order. Unrelated table inputs need no slot in this expression.
-        let tree = tree.with_source_id(offset.to_string());
+        let tree =
+            tree.with_source_id(self.sources.register(offset..offset + source.len()));
         let mut names = tree
             .references()
             .into_iter()
@@ -111,60 +140,84 @@ impl<'s> Plan<'s> {
             .bind(&names)
             .map_err(|e| Fault::expression(offset, source, e))?;
         let names = names.into_iter().map(str::to_owned).collect();
-        Ok(Self {
+        Ok(Plan {
             program,
             names,
-            source,
             offset,
         })
     }
 
-    pub fn value(&self, vars: &Bindings, font: &Font) -> Result<Value, Fault> {
-        self.run(vars, font)?.ok_or_else(|| {
+    fn expression_fault(
+        &self,
+        offset: usize,
+        error: expr::DetailedError,
+        message: Option<String>,
+    ) -> Fault {
+        let definition = self.sources.span(error.source_id.as_ref());
+        let mut callers = error.frames.iter().filter_map(|frame| {
+            let span = self.sources.span(frame.source_id.as_ref())?;
+            Some(span.start + frame.span.start..span.start + frame.span.end)
+        });
+        let mut fault = if let Some(span) = definition {
+            let mut fault =
+                Fault::expression(span.start, &self.source[span], error.error);
+            if let Some(msg) = message {
+                fault.msg = msg;
+            }
+            fault
+        } else {
+            // For foreign code only the nearest local call is meaningful,
+            // even if the old byte offset would fit this source.
+            let mut msg = format!("Error in external function ({:?})", error.error.kind);
+            if let Some(reason) = message {
+                msg.push_str(&format!(". {reason}"));
+            }
+            Fault {
+                span: callers.next().unwrap_or(offset..offset),
+                msg,
+            }
+        };
+        if let Some(call) = callers.next_back()
+            && !fault.span.contains(&call.start)
+        {
+            let (line, col) = self.index.position(call.start);
+            fault
+                .msg
+                .push_str(&format!(" called on line {line}, column {col}"));
+        }
+        for frame in &error.frames {
+            if let Some(cb) = &frame.callback {
+                fault
+                    .msg
+                    .push_str(&format!(" in `{}` item {}", cb.name, cb.index + 1));
+            }
+        }
+        fault
+    }
+}
+
+impl Plan<'_> {
+    pub fn value(&self, vars: &Bindings, drawing: &Drawing) -> Result<Value, Fault> {
+        self.run(vars, drawing)?.ok_or_else(|| {
             Fault::new(self.offset, "A drawing expression must return a value")
         })
     }
 
-    pub fn run(&self, vars: &Bindings, font: &Font) -> Result<Option<Value>, Fault> {
-        let source = self.source;
-        let offset = self.offset;
+    pub fn run(
+        &self,
+        vars: &Bindings,
+        drawing: &Drawing,
+    ) -> Result<Option<Value>, Fault> {
         let values: Vec<_> = self.names.iter().map(|name| vars[name].clone()).collect();
         let mut message = None;
         self.program
             .eval_detailed_with(&values, &mut |name, args| {
-                call(font, name, args).map_err(|msg| {
+                call(drawing.font, name, args).map_err(|msg| {
                     message = Some(msg);
                     Kind::Domain
                 })
             })
-            .map_err(|e| {
-                let origin = e
-                    .source_id
-                    .as_deref()
-                    .and_then(|id| id.parse::<usize>().ok())
-                    .unwrap_or(offset);
-                let mut fault = if origin == offset {
-                    Fault::expression(offset, source, e.error)
-                } else {
-                    Fault::new(
-                        origin.saturating_add(e.error.span.start),
-                        format!("Expression error in function ({:?})", e.error.kind),
-                    )
-                };
-                if let Some(msg) = message {
-                    fault.msg = msg;
-                }
-                for frame in &e.frames {
-                    if let Some(cb) = &frame.callback {
-                        fault.msg.push_str(&format!(
-                            " in `{}` item {}",
-                            cb.name,
-                            cb.index + 1
-                        ));
-                    }
-                }
-                fault
-            })
+            .map_err(|e| drawing.expression_fault(self.offset, e, message))
     }
 }
 
