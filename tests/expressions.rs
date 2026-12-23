@@ -58,6 +58,25 @@ fn lexical_bindings_cross_statements_and_closures_keep_their_captures() {
 }
 
 #[test]
+fn bare_lambda_parameters_can_share_a_drawing_statement_name() {
+    for name in helixlang::STATEMENTS
+        .into_iter()
+        .chain(["let", "each", "x", "行", "_"])
+    {
+        let src = format!("{name} // parameter\n => {{ @{name} + 1 }};");
+        let program = expr::parse(&src).unwrap().bind(&[]).unwrap();
+        assert_eq!(program.eval(&[]), Ok(None));
+        let figure = helixlang::compile(&src).expect(&src);
+        assert!(figure.items.is_empty() && figure.bindings.is_empty());
+    }
+
+    let src = "each [1,2] as @i { group => @group + @i; circle (@i,0) r=1; }";
+    assert_eq!(circles(&drawing(src)), [(1., 0., 1.), (2., 0., 1.)]);
+    assert!(invalid("let x = 1;").msg.contains("as @name"));
+    assert!(invalid("let => ;").msg.contains("Syntax"));
+}
+
+#[test]
 fn observing_bindings_does_not_change_the_public_work_or_depth_limits() {
     for (expression, name) in [
         (r#"len(fmt("%(:999974)中中",0))"#, "count"),

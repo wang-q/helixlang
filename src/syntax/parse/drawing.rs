@@ -139,13 +139,16 @@ impl<'s> Drawing<'s> {
                 i += 1;
                 continue;
             }
-            if head == "let" {
+            // Statement names are also valid single-parameter lambda names.
+            let next = self.tokens.get(i + 1).map(|t| t.word);
+            let lambda = next == Some("=>");
+            if head == "let" && !lambda {
                 return Err(Fault::new(
                     first.start,
                     "Use `expression as @name;` instead of `let` (for example `10 as @r;`)",
                 ));
             }
-            if head == "each" {
+            if head == "each" && !lambda {
                 i = self.each(i, range.end, scope.as_deref(), depth, loops)?;
                 continue;
             }
@@ -158,6 +161,7 @@ impl<'s> Drawing<'s> {
                     break;
                 }
                 if t.word == "{"
+                    && !lambda
                     && matches!(head, "pic" | "group" | "edges" | "paths" | "row")
                     && !tokens::expects_operand(&self.tokens[i..end])
                 {
@@ -206,14 +210,14 @@ impl<'s> Drawing<'s> {
                 i = open.after;
                 continue;
             }
-            let is_expression = tokens::literal(head)
+            let is_expression = lambda
+                || tokens::literal(head)
                 || matches!(head, "+" | "-" | "[" | "(" | "{" | "not")
                 || (!STATEMENTS.contains(&head)
                     && (binding
                         || expr::builtin_arity(head).is_some()
                         || eval::arity(head).is_some()))
-                || (head == "trim"
-                    && self.tokens.get(i + 1).is_some_and(|t| t.word == "("));
+                || (head == "trim" && next == Some("("));
             self.check_dollars(i..end)?;
             if is_expression {
                 if end == range.end {
