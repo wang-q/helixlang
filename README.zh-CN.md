@@ -87,7 +87,7 @@ math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_wes
 
 | 输入 | 展开与求值 | 解析 | 编译 | 写出 |
 | --- | --- | --- | --- | --- |
-| `.hxs` 与可选数据 | `vars` 与 `calc` | `parse` → 语句 | `compile` → 扁平 IR | SVG、HTML、PDF 或 PNG |
+| `.hxs` 与可选数据 | `vars` 与 `calc` | `parse` → 语句 | `compile` → 扁平 IR | SVG、HTML、PDF、PNG 或终端字符 |
 
 `vars` 展开变量和 `each` 块，调用 `calc` 对 `let` 右侧的算式和 `$( … )` 求值。
 `parse` 读取展开后的语句，`compile` 解析样式、名字和锚点。三个输出格式共用同一份 IR。
@@ -181,6 +181,14 @@ $ python tools/package_wasm.py                         # 构建、核对并打�
 压缩包写入 `target/wasm-dist/helixlang-skill.zip`。`cargo test` 不覆盖 skill。
 
 </details>
+
+## 终端预览
+
+```console
+$ hxs figures/cube.hxs --terminal --cols 80 --rows 24
+```
+
+用 `-o cube.txt` 保存纯文本，或用 `-o cube.ansi` 保留颜色。[终端后端](docs/design/21-terminal.md)遇到公式或标签重叠时会报错。
 
 ## PNG
 
@@ -322,7 +330,7 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 <details>
 <summary>源码、例子、测试与工具</summary>
 
-- `src/syntax/parse/mod.rs`：DSL 解析器；`src/syntax/ast.rs`：语句 AST 与共用小工具；`src/syntax/calc_syntax.rs`：`$( … )` 语法检查；`src/syntax/calc.rs`：算式求值；`src/syntax/vars/mod.rs`：`$name` 变量与句中替换；`src/compile/`：生成 IR；`src/render/svg/mod.rs`：SVG 与 HTML 写出端；`src/render/pdf/mod.rs`：直接从 IR 写 PDF。
+- `src/syntax/parse/mod.rs`：DSL 解析器；`src/syntax/ast.rs`：语句 AST 与共用小工具；`src/syntax/calc_syntax.rs`：`$( … )` 语法检查；`src/syntax/calc.rs`：算式求值；`src/syntax/vars/mod.rs`：`$name` 变量与句中替换；`src/compile/`：生成 IR；`src/render/svg/mod.rs`：SVG 与 HTML 写出端；`src/render/pdf/mod.rs`：直接从 IR 写 PDF；`src/render/png.rs` 与 `src/render/terminal.rs` 分别负责 PNG 和终端字符输出。
 - `src/text/math.rs`：经 ratex 排公式；`src/data/newick.rs` / `src/tree/mod.rs`：树与树的布局；`src/geometry/geom/mod.rs`：路径与箭头；`src/data/table.rs`：`--data` 背后的 TSV 读取。
 - `figures/*.hxs`：示例（`coverage.hxs` 读 `coverage.tsv`）；`tests/golden/*.svg` 与 `tests/golden/pdf/*.pdf`：SVG 与 PDF 的逐字节基线，PDF 场景在 `tests/pdf.rs`。
 - `tools/svg2png.py`：经无头浏览器把图出成 PNG；`tools/svg2pdf.py`：同一张图出成 PDF；`tools/preview.py`：把一页专题的图摆在一张纸上；`tools/manual.py`：渲染 TikZ 手册的一页作对照（它读 `ref/` 下的手册，本仓库不带）；`tools/figures.py`、`tools/shot.py`、`tools/resvg.py`、`tools/svgpdf.py` 与 `tools/paper.py` 是它们共用的模块；`tools/make_font_subset.py`：重切内置字体；`tools/svg-pdf/`：krilla 写出端，一个单独的 crate。

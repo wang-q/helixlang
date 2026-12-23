@@ -1,7 +1,7 @@
 # HelixLang 语言规范
 
 HelixLang 用 `.hxs` 文件描述图形。命令行工具 `hxs` 和 Rust 库共用解析器与编译器，
-可输出 SVG、HTML、PDF 或 PNG。公式由 ratex 排版。
+可输出 SVG、HTML、PDF 或 PNG，也可在终端预览。公式由 ratex 排版。
 
 本文规定允许的写法及其语义。遇到未定义的写法时，实现应当报错。实现与规范有出入时以规范为准，
 规则变更另行说明。
@@ -27,7 +27,7 @@ HelixLang 用 `.hxs` 文件描述图形。命令行工具 `hxs` 和 Rust 库共�
 1. `vars` 替换变量，计算 `let` 与 `$( … )` 中的算式，按序列和 `each` 展开语句。
 2. `parse` 解析展开后的文本，生成由 `ast::Stmt` 组成的语法树。
 3. `compile` 解析名字和坐标，计算路径、文字位置与画框，生成扁平的中间表示（IR）。
-4. SVG、PDF 和 PNG 写出端读取同一份 IR。HTML 将 SVG 嵌入网页。下文的渲染端指读取 IR 的外部渲染器。
+4. SVG、PDF、PNG 和终端字符输出共用同一份 IR。HTML 将 SVG 嵌入网页。下文的渲染端指读取 IR 的外部渲染器。
 
 例如，标注放在路径中点时，图稿只需写明路径名和比例。修改路径后，编译器重新计算标注位置。
 测试可以直接核对 IR 中的坐标，无需打开窗口或使用 GPU。
@@ -3196,6 +3196,7 @@ hxs figures/tree.hxs --svg-embed      # 嵌入字体，保留可选中的文字
 hxs figures/tree.hxs --svg-outline    # 文字转路径，查看时无需安装字体
 hxs figures/tree.hxs --pdf            # 直接写 PDF，文件名跟输入走
 hxs figures/*.hxs -o out              # 每个输入一个文件，目录自动建
+hxs figures/cube.hxs --terminal --cols 80 --rows 24
 hxs figures/tree.hxs -s > tree.svg    # 写到标准输出，只配一个输入
 hxs figures/tree.hxs --font faces/noto.ttf   # 量字改用它，不再用内置的 ASCII 面
 hxs figures/tree.hxs --font normal.otf --bold-font medium.otf   # 粗体用同族的另一份
@@ -3214,9 +3215,17 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   中文正体与粗体都进 PDF。`face=serif` 仍是内置的 ASCII 衬线面。内置面也是 `compile` /
   `compile_with` 的默认：不交字体的库调用方量到的就是它。
 
-- `-o` 的路径带 `.svg` / `.html` / `.pdf` / `.png` 扩展名时按扩展名选择文件格式，否则当目录——`hxs *.hxs -o out` 因此
-  不必再要一个"这是目录"的开关。
-- 目录输出默认生成 SVG，可用 `-H`、`--pdf` 或 `--png` 指定格式。PNG 的 `--scale` 取正整数，默认 2。单文件可直接写 `-o tree.png` 或 `-o tree.html`。
+- `-o` 指定的路径以 `.svg`、`.html`、`.pdf`、`.png`、`.txt` 或 `.ansi` 结尾时，按扩展名选择文件格式，忽略大小写。
+  其他路径按目录处理。目录输出默认生成 SVG，可用 `-H`、`--pdf` 或 `--png` 指定格式。
+  例如 `sample.v1.hxs` 配合 `--png -o out` 得到 `out/sample.v1.png`。格式与扩展名冲突时会报错，例如 `-H -o tree.pdf`。
+- PNG 的 `--scale` 取正整数，默认 2。像素尺寸与字体要求见 [PNG 导出](design/16-png.md)。
+- `--terminal` 将单幅图以纯文本写到标准输出，不能与 `-s` 或 `-o` 同用。保存到文件时用 `-o cube.txt` 输出纯文本，
+  或用 `-o cube.ansi` 保留颜色。默认用 Unicode 字符绘图，`--ascii` 要求标签也只含 ASCII 字符。
+  终端无法排版公式，标签重叠或超宽时会报错。绘制规则见[终端字符绘图](design/21-terminal.md)。
+- 终端输出的 `--cols` 和 `--rows` 分别指定列数和行数。正整数表示格数，带小数点且大于 0、不超过 1 的数表示比例。
+  例如 `--cols 1` 指一列，`--cols 1.0` 指全部列。比例乘以基准尺寸后四舍五入，至少取一格。
+  预览时分别从 `COLUMNS` 和 `LINES` 取基准值，缺省时使用检测到的终端尺寸，无法检测时用 80 列、24 行。
+  文件输出的基准固定为 80 列、24 行。
 - 批量输入时若指定 `-o`，它要给目录；若多个输入会落到同一输出路径，命令在写出前报错，避免
   后一张覆盖前一张。冲突检查会跟随已有目录或文件符号链接，并解析符号链接后的 `..`；失效链接的
   目标也参与比较。
@@ -3225,10 +3234,8 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
   PDF 写出错误带输入名，文件读写错误给出相关路径。这条与 `-s` 只配一个输入、`-o *.html -H` 出一页，
   都由 `tests/cli.rs` 跑真二进制验证；`src/bin/hxs.rs` 的单测检查输出路径推导与规范化。输出冲突
   在读取输入前预检；每张图先检查所有数据文件名是否重名，再读取表内容。
-- 基准文件就是它自己的输出：`hxs figures/tree.hxs -o tests/golden/tree.svg` 出基准，
-  `cargo test -p helixlang` 比对。六张样例分工写在 `tests/golden.rs` 顶上（`tree` 管布局、
-  `primer` 管写出端、`bars` 管数据框与 `grid`、`callout` 管注释线与圆角、`coverage` 管数据：
-  `--data` 与 `points()`、`splicing` 管路径上的重复图案），`figures/` 与 `golden/` 两个集合必须相等。
+- 用 `hxs figures/tree.hxs -o tests/golden/tree.svg` 重生成这幅图的 SVG 基准，再运行 `cargo test --test golden` 比对。
+  各样例的测试范围见 `tests/golden.rs`。
 - `--data` 只做一件事：把一张 TSV 读成 `$文件名`（§2.9 的"一张表从文件里来"）。表坏了就
   停在表上——文件名、行号、列号都带上，图的输出文件一个字节都不写。库不读文件，所以
   `compile_with` 仍是纯函数；`--data` 是调用方那一侧的事，`hxs` 只是其中之一的调用方。
@@ -3237,10 +3244,6 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 $coverage（�
 - `--svg-subset` 按实际字重嵌入用到的 TrueType 字形并保留字符映射。Rust 用 `svg::to_svg_with_subsets` 或 `svg::to_html_with_subsets`。缺字、禁止裁剪或非 TrueType 轮廓时报错。复杂文字整形与可变轴不保留。
 - `--svg-embed`、`--svg-subset` 与 `--svg-outline` 互斥。三者都适用于 SVG 与 `-H`，也可配合 `--stdout`。不能与 PDF 或 PNG 输出合用。
 - `--pdf` 与 `-o *.pdf` 是同一个出口：页面就是图的包围盒，字体嵌在文件里，字能选中。
-  最终输出文件在 `-H` 时以 `.html` 结尾，在 `--pdf` 时以 `.pdf` 结尾；`-o` 带已知扩展名时是文件，
-  否则是目录，命令会在目录下用输入文件名与所选格式拼出输出名。指定的输出文件若与所选格式不符则报错。
-  例如 `sample.v1.hxs` 配合 `--png -o out` 得到 `out/sample.v1.png`。
-  `-H -o *.pdf` 是格式冲突，会在写出前报错。
 - PDF 输出可用 `--pdf-title`、`--pdf-author`、`--pdf-subject` 分别指定标题、作者和主题。
   例如 `hxs figures/tree.hxs --pdf --pdf-title "四叶树" --pdf-author "李明"` 只写标题和作者。
   批量输出的每份 PDF 使用同一组字段。省略全部字段时不写文档信息字典。

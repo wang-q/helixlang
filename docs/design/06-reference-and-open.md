@@ -1,6 +1,6 @@
 # 参考实现与语言边界
 
-本文比较 TikZ、CeTZ 和 HelixLang 的实现。现行语法见[语言规范](../HELIXLANG.md)，待办事项见[计划](../PLAN.md#剩余工作)。
+本文比较 TikZ、CeTZ 和 HelixLang 的实现。现行语法见[语言规范](../HELIXLANG.md)，待办事项见[计划](../PLAN.md)。
 
 ## 与两家参照的分歧
 

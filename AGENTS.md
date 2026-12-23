@@ -67,7 +67,7 @@
 
 **当前状态**：活跃开发 | **主要语言**：Rust（无 `unsafe`）
 
-HelixLang：`.hxs` 声明式作图语言 → IR → SVG、HTML 或直接写出的 PDF。三个写出端都读同一份 IR。几何、字宽、行的摆放都来自文件自己的 `let` 与调用方传入的数据；crate 不认识任何应用层，也没有窗口与 GPU。
+HelixLang 将声明式图稿 `.hxs` 编译成扁平 IR，支持 SVG、HTML、PDF、PNG 和终端字符输出。几何、字宽、行的摆放都来自文件自己的 `let` 与调用方传入的数据；crate 不认识任何应用层，也没有窗口与 GPU。
 
 - 公式经 `math` 语句交给 ratex 引擎，排成路径，不依赖 TeX / KaTeX / 网页字体。
 - 字宽从 TTF 的 `head` / `hhea` / `cmap` / `hmtx` 里量，不模拟 kerning；找不到的字按 1em 估（ascii 0.55）。
@@ -108,7 +108,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 ## 架构
 
-数据流：`.hxs` → `vars`（含 `calc` 求值）→ `parse` → `compile` → `ir` → `svg` / `pdf`（HTML 是 SVG 的页面外壳）。
+数据流：`.hxs` → `vars`（含 `calc` 求值）→ `parse` → `compile` → `ir` → `svg` / `pdf` / `png` / `terminal`（HTML 是 SVG 的页面外壳）。
 
 - `src/lib.rs`：公开模块与类型的导出，目录分组不改变公开路径。
 - `src/syntax/`：AST、算式、变量展开与 Chumsky 解析器。
@@ -118,7 +118,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 - `src/text/`：字体、富文本与公式排版。
 - `src/data/`：Newick 与 TSV 解析。`src/tree/`：树布局。
 - `src/palette.rs` 与 `src/units.rs`：颜色名与长度换算。
-- `src/render/`：SVG、HTML 与 PDF 写出端。
+- `src/render/`：SVG、HTML、PDF、PNG 与终端字符输出。
 - `src/bin/hxs.rs`：命令行。
 - `tests/`：每条能力一个文件；`tests/topics.rs` 与 `tests/tutorials.rs` 管文档里的图。
 - `tools/`：出图与核对脚本（`preview.py`、`svg2png.py`、`svg2pdf.py`、`manual.py`，共用模块 `figures.py`、`shot.py`、`resvg.py`、`svgpdf.py`、`paper.py`）。
@@ -131,7 +131,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 - 新加一张卡先写空的一对 `<!-- fig 名字 -->` 与 `<!-- /fig -->`：少写收尾，测试会一路找到下下张图的收尾，把中间的块吞掉。
 - `docs/tutorials/`、`figures/` 的 `.png` 由 `tools/svg2png.py` 从同一 stem 的 `.hxs` 生成，不单独保存别的版本。
 - 一个 PNG 只能有一个来源：默认走浏览器（读者所见）；`--engine resvg` 给没有桌面环境的机器，几何一致、字不一致，不要混着出。
-- PDF 用 `tools/svg2pdf.py`，不把 PDF 当金样：页面尺寸随引擎变，逐像素比的是 PNG。默认走浏览器；`--engine krilla` 顺带页面尺寸精确、中文是 CID。
+- 预览用 `tools/svg2pdf.py`，页面尺寸随引擎变，脚本生成的 PDF 不作金样。默认走浏览器；`--engine krilla` 顺带页面尺寸精确、中文是 CID。
 - 出图不是每轮必修课：改动真动了画面（几何、字宽、写出端、图里的字）才重出 PNG / PDF 核对，一两张说得清就够。
 
 ### 字体
@@ -177,7 +177,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 - 每条能力一个测试文件（`tests/<name>.rs`），含正例、错例和一条真实图。
 - `tests/topics.rs` 管 `docs/topics/*.md` 里的图：抽出 `hxs` 块编译，逐字节比 SVG。
 - `tests/tutorials.rs` 管 `docs/tutorials/` 三件套（`.md` / `.hxs` / `.png`）的配对。
-- 金样在 `tests/golden/*.svg`：逐字节比，改基线时说明原因。
+- 原生写出端的金样在 `tests/golden/*.svg` 和 `tests/golden/pdf/*.pdf`：逐字节比，改基线时说明原因。
 - 行尾一律 LF：`.gitattributes` 写死了 `eol=lf`。改 `docs/` 的 python 脚本用 `newline="\n"`，否则整份文件写成 CRLF，而 `tests/topics.rs` 逐字节比图，报出来的是「两边一样长，却比不相等（行尾的空白？）」。
 - `cargo test` 全绿才算完成。
 

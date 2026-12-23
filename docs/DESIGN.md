@@ -81,9 +81,10 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 
 `src/geometry/` 放路径几何与形状锚点。`src/path/` 读箭头和记号的写法，`Tip` 与
 `Place` 等供调用方读取的数据留在 `src/ir/`。`src/text/` 负责字体、富文本与公式，
-`src/data/` 读 TSV 和 Newick，树布局在 `src/tree/`。
+`src/data/` 读 TSV 和 Newick，树布局在 `src/tree/`，数据图表在 `src/chart.rs`。
 
-两个写出端共用 IR。`src/render/svg/` 处理 SVG、HTML、字形轮廓与嵌入字体。
+各写出端共用 IR。`src/render/png.rs` 直接绘制 PNG，`src/render/terminal.rs` 将图形映射到字符格。
+`src/render/svg/` 处理 SVG、HTML、字形轮廓与嵌入字体。
 `src/render/pdf/` 的入口管理页面资源和图元分派，`font` 收集并嵌入字体，`text` 写文字
 和公式，`path` 写路径与箭头，`paint` 写图案、渐变和蒙版，`validate` 检查数值。
 
