@@ -6,11 +6,14 @@ use crate::{
     expr::Value,
 };
 use chumsky::{label::LabelError, prelude::*};
+use std::{cell::RefCell, collections::HashMap};
+
+type Plans<'s> = HashMap<(usize, usize), Result<eval::Plan<'s>, eval::Fault>>;
 
 pub(super) type Slot = (usize, Result<Value, eval::Fault>);
 
-impl Drawing<'_> {
-    fn slot(&self, byte: usize) -> Option<Slot> {
+impl<'s> Drawing<'s> {
+    fn slot(&self, byte: usize, plans: &mut Plans<'s>) -> Option<Slot> {
         let f = self.fragment(byte)?;
         let offset = self.original(byte);
         let i = self
@@ -45,8 +48,16 @@ impl Drawing<'_> {
             && let Some(value) = f.scope.get(name)
         {
             Ok(value.clone())
+        } else if f.copy.is_some() {
+            plans
+                .entry((offset, end))
+                .or_insert_with(|| eval::Plan::parse(src, offset, &f.scope))
+                .as_ref()
+                .map_err(Clone::clone)
+                .and_then(|plan| plan.value(&f.scope, self.font))
         } else {
-            eval::value(src, offset, &f.scope, self.font)
+            eval::Plan::parse(src, offset, &f.scope)
+                .and_then(|plan| plan.value(&f.scope, self.font))
         };
         Some((src.len(), result))
     }
@@ -109,6 +120,7 @@ fn direct_string(src: &str) -> Option<&str> {
 pub(super) fn expression<'s>(
     drawing: &'s Drawing<'s>,
 ) -> impl Parser<'s, &'s str, Value, ParseError<'s>> + Clone {
+    let plans = RefCell::new(Plans::new());
     custom(
         move |input: &mut chumsky::input::InputRef<'s, '_, &'s str, ParseError<'s>>| {
             let before = input.cursor();
@@ -118,7 +130,7 @@ pub(super) fn expression<'s>(
                 .state()
                 .slots
                 .entry(byte)
-                .or_insert_with(|| drawing.slot(byte))
+                .or_insert_with(|| drawing.slot(byte, &mut plans.borrow_mut()))
                 .clone();
             let Some((length, value)) = slot else {
                 return Err(<Rich<char> as LabelError<&str, _>>::expected_found(

@@ -63,67 +63,105 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
     })
 }
 
-pub(super) fn run(
-    tree: expr::Expression<'_>,
-    source: &str,
+/// A lexical expression site has the same free names in every loop iteration.
+/// Its inputs, including captured functions, are always read from the current scope.
+pub(super) struct Plan<'s> {
+    program: expr::Program<'s>,
+    names: Vec<String>,
+    source: &'s str,
     offset: usize,
-    vars: &Bindings,
-    font: &Font,
-) -> Result<Option<Value>, Fault> {
-    let names: Vec<_> = vars.keys().map(String::as_str).collect();
-    let program = tree
-        .with_source_id(offset.to_string())
-        .bind(&names)
-        .map_err(|e| Fault::expression(offset, source, e))?;
-    let values: Vec<_> = vars.values().cloned().collect();
-    let mut message = None;
-    program
-        .eval_detailed_with(&values, &mut |name, args| {
-            call(font, name, args).map_err(|msg| {
-                message = Some(msg);
-                Kind::Domain
-            })
-        })
-        .map_err(|e| {
-            let origin = e
-                .source_id
-                .as_deref()
-                .and_then(|id| id.parse::<usize>().ok())
-                .unwrap_or(offset);
-            let mut fault = if origin == offset {
-                Fault::expression(offset, source, e.error)
-            } else {
-                Fault::new(
-                    origin.saturating_add(e.error.span.start),
-                    format!("Expression error in function ({:?})", e.error.kind),
-                )
-            };
-            if let Some(msg) = message {
-                fault.msg = msg;
-            }
-            for frame in &e.frames {
-                if let Some(cb) = &frame.callback {
-                    fault.msg.push_str(&format!(
-                        " in `{}` item {}",
-                        cb.name,
-                        cb.index + 1
-                    ));
-                }
-            }
-            fault
-        })
 }
 
-pub(super) fn value(
-    source: &str,
-    offset: usize,
-    vars: &Bindings,
-    font: &Font,
-) -> Result<Value, Fault> {
-    let tree = expr::parse_with_registry(source, arity)
-        .map_err(|e| Fault::expression(offset, source, e))?;
-    run(tree, source, offset, vars, font)?
-        .ok_or_else(|| Fault::new(offset, "A drawing expression must return a value"))
+impl<'s> Plan<'s> {
+    pub fn parse(
+        source: &'s str,
+        offset: usize,
+        vars: &Bindings,
+    ) -> Result<Self, Fault> {
+        let tree = expr::parse_with_registry(source, arity)
+            .map_err(|e| Fault::expression(offset, source, e))?;
+        Self::bind(tree, source, offset, vars)
+    }
+
+    pub fn bind(
+        tree: expr::Expression<'s>,
+        source: &'s str,
+        offset: usize,
+        vars: &Bindings,
+    ) -> Result<Self, Fault> {
+        use expr::ReferenceKind::{Name, QuotedColumn};
+        // Let the public binder report missing names and row references in its
+        // own order. Unrelated table inputs need no slot in this expression.
+        let tree = tree.with_source_id(offset.to_string());
+        let mut names = tree
+            .references()
+            .into_iter()
+            .filter_map(|r| match r.kind {
+                Name(n) | QuotedColumn(n) if vars.contains_key(n) => Some(n),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        names.sort_unstable();
+        names.dedup();
+        let program = tree
+            .bind(&names)
+            .map_err(|e| Fault::expression(offset, source, e))?;
+        let names = names.into_iter().map(str::to_owned).collect();
+        Ok(Self {
+            program,
+            names,
+            source,
+            offset,
+        })
+    }
+
+    pub fn value(&self, vars: &Bindings, font: &Font) -> Result<Value, Fault> {
+        self.run(vars, font)?.ok_or_else(|| {
+            Fault::new(self.offset, "A drawing expression must return a value")
+        })
+    }
+
+    pub fn run(&self, vars: &Bindings, font: &Font) -> Result<Option<Value>, Fault> {
+        let source = self.source;
+        let offset = self.offset;
+        let values: Vec<_> = self.names.iter().map(|name| vars[name].clone()).collect();
+        let mut message = None;
+        self.program
+            .eval_detailed_with(&values, &mut |name, args| {
+                call(font, name, args).map_err(|msg| {
+                    message = Some(msg);
+                    Kind::Domain
+                })
+            })
+            .map_err(|e| {
+                let origin = e
+                    .source_id
+                    .as_deref()
+                    .and_then(|id| id.parse::<usize>().ok())
+                    .unwrap_or(offset);
+                let mut fault = if origin == offset {
+                    Fault::expression(offset, source, e.error)
+                } else {
+                    Fault::new(
+                        origin.saturating_add(e.error.span.start),
+                        format!("Expression error in function ({:?})", e.error.kind),
+                    )
+                };
+                if let Some(msg) = message {
+                    fault.msg = msg;
+                }
+                for frame in &e.frames {
+                    if let Some(cb) = &frame.callback {
+                        fault.msg.push_str(&format!(
+                            " in `{}` item {}",
+                            cb.name,
+                            cb.index + 1
+                        ));
+                    }
+                }
+                fault
+            })
+    }
 }
 
 pub(super) fn number(v: &Value) -> Result<f64, String> {

@@ -14,7 +14,20 @@ use crate::{
     },
     vars,
 };
-use std::{collections::BTreeSet, ops::Range, rc::Rc};
+use std::{
+    cell::OnceCell,
+    collections::{BTreeSet, HashMap},
+    ops::Range,
+    rc::Rc,
+};
+
+/// Plans borrow the source strings retained until block expansion is finished.
+/// A repeated statement can include a list of probes for its exported names.
+struct Loops<'s, 'temp> {
+    sources: &'temp HashMap<usize, OnceCell<String>>,
+    statements: HashMap<usize, (Vec<String>, eval::Plan<'temp>)>,
+    headers: HashMap<usize, eval::Plan<'s>>,
+}
 
 pub(super) struct Fragment {
     pub start: usize,
@@ -72,9 +85,23 @@ impl<'s> Drawing<'s> {
             pending: None,
             copies: 0,
         };
+        let sources = drawing
+            .tokens
+            .iter()
+            .enumerate()
+            .skip_while(|(_, t)| t.word != "each")
+            .filter(|(_, t)| t.word == ";" && t.parent.is_some())
+            .map(|(i, _)| (i, OnceCell::new()))
+            .collect();
+        let mut loops = Loops {
+            sources: &sources,
+            statements: HashMap::new(),
+            headers: HashMap::new(),
+        };
         // Earlier drawing expressions have yet to be parsed. Retain the
         // prefix even if evaluation of a subsequent binding failed.
-        if let Err(fault) = drawing.block(0..drawing.tokens.len(), Some(inputs), None, 0)
+        if let Err(fault) =
+            drawing.block(0..drawing.tokens.len(), Some(inputs), None, 0, &mut loops)
         {
             drawing.pending = Some(drawing.diag(fault));
         }
@@ -119,6 +146,7 @@ impl<'s> Drawing<'s> {
         mut scope: Option<Rc<Bindings>>,
         copy: Option<usize>,
         depth: usize,
+        loops: &mut Loops<'s, '_>,
     ) -> Result<(), Fault> {
         let mut i = range.start;
         while i < range.end {
@@ -135,7 +163,7 @@ impl<'s> Drawing<'s> {
                 ));
             }
             if head == "each" {
-                i = self.each(i, range.end, scope.as_deref(), depth)?;
+                i = self.each(i, range.end, scope.as_deref(), depth, loops)?;
                 continue;
             }
             let mut end = i;
@@ -185,6 +213,7 @@ impl<'s> Drawing<'s> {
                         scope.clone(),
                         copy,
                         depth + 1,
+                        loops,
                     );
                     if let Some(scope) = &scope {
                         self.emit(close.start..close.end(), scope, copy);
@@ -211,7 +240,11 @@ impl<'s> Drawing<'s> {
                     ));
                 }
                 if let Some(scope) = &mut scope {
-                    let updates = self.statement(i..end, scope)?;
+                    let updates = self.statement(
+                        i..end,
+                        scope,
+                        copy.is_some().then_some(&mut *loops),
+                    )?;
                     if !updates.is_empty() {
                         if depth == 0 {
                             self.bindings.extend(updates.clone());
@@ -262,8 +295,14 @@ impl<'s> Drawing<'s> {
         &self,
         range: Range<usize>,
         scope: &Bindings,
+        loops: Option<&mut Loops<'s, '_>>,
     ) -> Result<Bindings, Fault> {
         let offset = self.tokens[range.start].start;
+        if let Some((targets, plan)) =
+            loops.as_ref().and_then(|p| p.statements.get(&offset))
+        {
+            return exports(targets, plan.run(scope, self.font)?, offset);
+        }
         let source = &self.source[offset..self.tokens[range.end].end()];
         let mut targets = BTreeSet::new();
         for i in range.clone().filter(|&i| self.tokens[i].word == "as") {
@@ -309,18 +348,20 @@ impl<'s> Drawing<'s> {
                     continue;
                 }
             }
-            let values = eval::run(tree, source, offset, scope, self.font)?;
-            return match values {
-                Some(Value::List(values)) if values.len() == targets.len() => {
-                    Ok(targets
-                        .into_iter()
-                        .map(str::to_owned)
-                        .zip(values.iter().cloned())
-                        .collect())
-                }
-                None if targets.is_empty() => Ok(Bindings::new()),
-                _ => Err(Fault::new(offset, "Invalid expression binding result")),
-            };
+            let names = targets.into_iter().map(str::to_owned).collect::<Vec<_>>();
+            if let Some(loops) = loops {
+                // Borrow the final program from storage outside the loop. Its
+                // frame is rebuilt per item, never cached with the code.
+                let text = loops.sources[&range.end].get_or_init(|| program);
+                let tree = expr::parse_with_registry(text, eval::arity)
+                    .map_err(|e| Fault::expression(offset, source, e))?;
+                let plan = eval::Plan::bind(tree, &text[..source.len()], offset, scope)?;
+                let updates = exports(&names, plan.run(scope, self.font)?, offset)?;
+                loops.statements.insert(offset, (names, plan));
+                return Ok(updates);
+            }
+            let plan = eval::Plan::bind(tree, source, offset, scope)?;
+            return exports(&names, plan.run(scope, self.font)?, offset);
         }
     }
 
@@ -330,6 +371,7 @@ impl<'s> Drawing<'s> {
         end: usize,
         scope: Option<&Bindings>,
         depth: usize,
+        loops: &mut Loops<'s, '_>,
     ) -> Result<usize, Fault> {
         let at = self.tokens[first].start;
         check_depth(at, depth)?;
@@ -374,10 +416,16 @@ impl<'s> Drawing<'s> {
         let Some(scope) = scope else {
             expr::parse_with_registry(expr, eval::arity)
                 .map_err(|e| Fault::expression(origin, expr, e))?;
-            self.block(body, None, None, depth + 1)?;
+            self.block(body, None, None, depth + 1, loops)?;
             return Ok(open.after);
         };
-        let items = eval::value(expr, origin, scope, self.font)?;
+        let plan = match loops.headers.entry(origin) {
+            std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
+            std::collections::hash_map::Entry::Vacant(e) => {
+                e.insert(eval::Plan::parse(expr, origin, scope)?)
+            }
+        };
+        let items = plan.value(scope, self.font)?;
         let Value::List(items) = items else {
             return Err(Fault::new(
                 origin,
@@ -393,7 +441,7 @@ impl<'s> Drawing<'s> {
         // An empty loop still has a syntactic body. Walk its statement
         // boundaries without binding the item or evaluating expressions.
         if items.is_empty() {
-            self.block(body, None, None, depth + 1)?;
+            self.block(body, None, None, depth + 1, loops)?;
             return Ok(open.after);
         }
         self.copies += items.len();
@@ -420,13 +468,35 @@ impl<'s> Drawing<'s> {
                     local.extend(names.iter().cloned().zip(values.iter().cloned()));
                 }
             }
-            self.block(body.clone(), Some(Rc::new(local)), Some(n + 1), depth + 1)
-                .map_err(|mut e| {
-                    e.msg.push_str(&format!(" in `each` item {}", n + 1));
-                    e
-                })?;
+            self.block(
+                body.clone(),
+                Some(Rc::new(local)),
+                Some(n + 1),
+                depth + 1,
+                loops,
+            )
+            .map_err(|mut e| {
+                e.msg.push_str(&format!(" in `each` item {}", n + 1));
+                e
+            })?;
         }
         Ok(open.after)
+    }
+}
+
+fn exports(
+    targets: &[String],
+    result: Option<Value>,
+    offset: usize,
+) -> Result<Bindings, Fault> {
+    match result {
+        Some(Value::List(values)) if values.len() == targets.len() => Ok(targets
+            .iter()
+            .cloned()
+            .zip(values.iter().cloned())
+            .collect()),
+        None if targets.is_empty() => Ok(Bindings::new()),
+        _ => Err(Fault::new(offset, "Invalid expression binding result")),
     }
 }
 

@@ -575,3 +575,57 @@ fn a_point_reference_before_a_coordinate_is_not_a_function_call() {
     let result = drawing("((x,y) => @x+@y) as @f; circle (@f (1,2),0) r=@f (2,3);");
     assert_eq!(circles(&result), [(3., 0., 5.)]);
 }
+
+#[test]
+fn repeated_slots_observe_local_functions_quoted_inputs_and_per_item_values() {
+    let source = r#"
+        each [1,3] as @row {
+            (i => @row * 10 + @i) as @offset;
+            each range(@row) as @i {
+                @offset(@i) as @n;
+                circle (@n + @"base x", @offset(@row)) r=if(@i==0, 2, 4);
+                text (@n,0) fmt("x=%(@n)");
+            }
+        }
+    "#;
+    for base in [5., 50.] {
+        let inputs = Vars::from([("base x".to_string(), Var::Num(base))]);
+        let stmts = parse_with(source, &inputs, Font::builtin()).unwrap();
+        assert_eq!(stmts.len(), 8);
+        for (pair, (x, y, r)) in stmts.as_chunks::<2>().0.iter().zip([
+            (10., 11., 2.),
+            (30., 33., 2.),
+            (31., 33., 4.),
+            (32., 33., 4.),
+        ]) {
+            assert_eq!(circles(&pair[..1]), [((x + base) as f32, y, r)]);
+            assert!(
+                matches!(&pair[1], Stmt::Text {text,..} if text == &format!("x={x}"))
+            );
+        }
+    }
+}
+
+#[test]
+fn repeated_slots_do_not_share_errors_or_masks() {
+    let error =
+        invalid("each [1,0,2] as @n {\n  circle (0,0) r=if(@n,1,item([],0));\n}");
+    assert_eq!((error.line, error.col), (2, 26));
+    assert!(error.msg.contains("`each` item 2"), "{error}");
+    let error = invalid("each [3,4] as @x { circle (@1 + @missing,0) r=1; }");
+    assert!(error.msg.contains("Bounds"), "{error}");
+}
+
+#[test]
+fn cached_binding_programs_preserve_exports_and_the_original_error_excerpt() {
+    let src = "each [1,4] as @i {
+        [@i as @x, @i+1] as [@left,@right];
+        { @x+2 as @x; @x } as @local;
+        circle (@left + @x, @right) r=@local;
+    }";
+    assert_eq!(circles(&drawing(src)), [(2., 2., 3.), (8., 5., 6.)]);
+    let error = invalid("each [1,'x'] as @i {\n    @i + 3 as @value;\n}");
+    assert_eq!((error.line, error.col), (2, 8));
+    assert!(error.msg.contains("`each` item 2"), "{error}");
+    assert!(!error.msg.contains("[@value]"), "{error}");
+}
