@@ -97,7 +97,7 @@
       ["流程 / 架构图",
        "三者都能胜任。TikZ 的节点加箭头最经典；helixlang 用 name 锚点与 edges 改线最省力；SVG 写法直白，改布局要重算坐标。"],
       ["数学函数 / 几何",
-       "TikZ 用 plot 画函数。helixlang 用 spline 连接采样点。表达式里的 sin 和 cos 按弧度求值。直接写 SVG 要给出采样点。"],
+       "TikZ 用 plot 画函数。helixlang 用 map 采样，再用 spline 连接采样点。表达式里的 sin 和 cos 按弧度求值。直接写 SVG 要给出采样点。"],
       ["数据可视化",
        "helixlang 用 --data 读 TSV，each 逐行绘制柱形，map 生成趋势线的点列。TikZ 用 foreach 遍历。直接写 SVG 要先算出每个图元的位置。"],
       ["图标 / 装饰图形",
