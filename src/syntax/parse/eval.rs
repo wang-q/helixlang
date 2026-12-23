@@ -196,28 +196,42 @@ impl Drawing<'_> {
     }
 }
 
-impl Plan<'_> {
+impl<'s> Plan<'s> {
     pub fn value(&self, vars: &Bindings, drawing: &Drawing) -> Result<Value, Fault> {
-        self.run(vars, drawing)?.ok_or_else(|| {
+        self.run(vars, drawing, |values, host| {
+            self.program.eval_detailed_with(values, host)
+        })?
+        .ok_or_else(|| {
             Fault::new(self.offset, "A drawing expression must return a value")
         })
     }
 
-    pub fn run(
+    pub fn bindings(
+        &self,
+        exports: &expr::Exports<'s>,
+        vars: &Bindings,
+        drawing: &Drawing,
+    ) -> Result<Bindings, Fault> {
+        self.run(vars, drawing, |values, host| {
+            exports.eval(&self.program, values, host)
+        })
+    }
+
+    fn run<T>(
         &self,
         vars: &Bindings,
         drawing: &Drawing,
-    ) -> Result<Option<Value>, Fault> {
+        eval: impl FnOnce(&[Value], &mut expr::Host<'_>) -> Result<T, expr::DetailedError>,
+    ) -> Result<T, Fault> {
         let values: Vec<_> = self.names.iter().map(|name| vars[name].clone()).collect();
         let mut message = None;
-        self.program
-            .eval_detailed_with(&values, &mut |name, args| {
-                call(drawing.font, name, args).map_err(|msg| {
-                    message = Some(msg);
-                    Kind::Domain
-                })
+        eval(&values, &mut |name, args| {
+            call(drawing.font, name, args).map_err(|msg| {
+                message = Some(msg);
+                Kind::Domain
             })
-            .map_err(|e| drawing.expression_fault(self.offset, e, message))
+        })
+        .map_err(|e| drawing.expression_fault(self.offset, e, message))
     }
 }
 

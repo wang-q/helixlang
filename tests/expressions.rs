@@ -58,6 +58,56 @@ fn lexical_bindings_cross_statements_and_closures_keep_their_captures() {
 }
 
 #[test]
+fn observing_bindings_does_not_change_the_public_work_or_depth_limits() {
+    for (expression, name) in [
+        (r#"len(fmt("%(:999974)中中",0))"#, "count"),
+        ("reduce(range(96),null,(a,x)=>[@a])", "nested"),
+    ] {
+        let program = expr::parse(expression).unwrap().bind(&[]).unwrap();
+        let expected = program.eval(&[]).unwrap().unwrap();
+        let src = format!("{expression} as @{name};");
+        let stmt = expr::parse(&src).unwrap().bind(&[]).unwrap();
+        assert_eq!(stmt.eval(&[]), Ok(None));
+        let fig = helixlang::compile(&src).expect(&src);
+        assert_eq!(fig.bindings[name], expected);
+        let repeated = format!("each [1,2] as @i {{ {src} circle (@i,0) r=1; }}");
+        assert_eq!(circles(&drawing(&repeated)).len(), 2);
+    }
+    for src in [
+        r#"len(fmt("%(:999975)中中",0)) as @count;"#,
+        "reduce(range(97),null,(a,x)=>[@a]) as @nested;",
+    ] {
+        let err = expr::parse(src)
+            .unwrap()
+            .bind(&[])
+            .unwrap()
+            .eval(&[])
+            .unwrap_err();
+        assert_eq!(err.kind, expr::Kind::Limit);
+        let diag = invalid(src);
+        assert!(diag.msg.contains("(Limit)"), "{diag}");
+        assert_eq!(diag.col as usize, 1 + src[..err.span.start].chars().count());
+    }
+}
+
+#[test]
+fn only_final_visible_targets_escape_a_statement() {
+    let src = "
+        [1 as @x, (n => @n+@x) as @f, 2 as @x, { 3 as @x; @x }] as @all;
+        if(true, 4 as @local, null);
+        false or (5 as @branch);
+        n => @n as @hidden;
+        circle (@x,@f(8)) r=item(@all,3);";
+    let fig = helixlang::compile(src).unwrap();
+    assert_eq!(fig.bindings.keys().collect::<Vec<_>>(), ["all", "f", "x"]);
+    assert_eq!(fig.bindings["x"], Value::Int(2));
+    assert_eq!(circles(&drawing(src)), [(2., 9., 3.)]);
+    let repeated = format!("each [1,2] as @i {{ {src} }}");
+    assert_eq!(circles(&drawing(&repeated)), [(2., 9., 3.); 2]);
+    assert!(helixlang::compile(&repeated).unwrap().bindings.is_empty());
+}
+
+#[test]
 fn blocks_and_argument_lists_obey_helixexpr_scopes() {
     let source = "10 as @x;
         group { 3 as @x; circle (@x, 0) r=1; }

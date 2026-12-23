@@ -95,10 +95,14 @@ circle (@x, 0) r=2;
 ```
 
 [语句处理](../../src/syntax/parse/drawing.rs)把分号之前的整条表达式连同分号交给公共解析器。
-为取得语句之后仍然可见的名字，解析器暂时在分号后附上由绑定目标组成的数组，
-例如 `10 as @x;[@x]`。若末尾的 `@x` 仍被公共解析器判为外部引用，说明本条语句没有导出它。
-去掉这些名字后只求值一次，按返回的数组更新当前作用域。块内的同名变量不会覆盖外层。
+嵌入的解析器在语句结束时保留仍然可见的绑定。[取回绑定](../../src/syntax/expr_bindings.rs)时，
+按出现顺序登记名字。同名时取最后一个，块、分支和 Lambda 的局部名字已经退出作用域。
+语句只求值一次。普通绑定直接读求值结果，后文要调用的 Lambda 保留定义时的值。
 图元读取它所在位置的环境，图稿只把顶层的最终结果写入 `Figure::bindings`。
+
+例如 `len(fmt("%(:999974)中中",0)) as @n;` 在公共库的工作量上限内，`@n` 为 999976。
+取回 `@n` 时若再求值 `[@n]`，就会越过上限。深度达到 96 的数组也不能再套一层。
+[边界测试](../../tests/expressions.rs)分别在图稿顶层和 `each` 中核对这两种情况。
 
 同一条绘图语句在多轮循环中复用已绑定的程序。每轮重新提供当前值，闭包照常捕获定义时的值。
 绑定目标检查、循环头与坐标分量的具体入口见[语法结构图](../GRAMMAR.md)。
@@ -187,6 +191,11 @@ cargo package --locked -p helixlang
 脚本从指定提交的 Git 归档读取文件，忽略上游工作区的未提交改动。源码中的 crate 路径改为模块路径，
 文档测试与函数表的引用改到随包位置。保留同一目录树下可用的相对链接，
 未随包的手册页指向固定提交。公共文法、求值代码和测试预期沿用上游版本。
+
+同步脚本的 `drawing_scope` 让内部解析入口同时返回程序与末尾的作用域。
+脚本另将作用域中的绑定表开放给[宿主适配模块](../../src/syntax/expr_bindings.rs)，
+该模块仅供本 crate 使用。升级时若这些入口变化，先复查同名遮蔽、解构、闭包和作用域退出，
+再运行[宿主对照测试](../../crates/expr-check/tests/corpus.rs)。
 不带 `--write` 时只比对文件。上游删去的文件由维护者核对后移除。
 依赖发生变化时还要在 WASM 子包更新锁文件，再做[构建组合检查](../../tools/check_features.py)。
 
@@ -244,6 +253,12 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 | 文档 | [示例](../../tests/parse.rs)、[教程](../../tests/tutorials.rs)、[专题](../../tests/topics.rs) | 直接编译原文，专题图逐字节比 SVG |
 | 写出 | [SVG 金样](../../tests/golden.rs)、[PDF](../../tests/pdf.rs)、[网页编辑器](../../tools/test_gallery.mjs) | 核对普通 SVG 与来源标记、字体和文件结构，网页工作线程编译每张专题图 |
 | 分发 | `python3 tools/check_features.py`、`cargo package --locked -p helixlang`、`python3 tools/package_wasm.py` | 检查命令行、库、PNG 和 WASM 构建，独立解包编译，复测站点和技能包 |
+
+[公共规范](../../crates/helix-expr/docs/spec/cases.md)有 12 组共 386 条用例。
+[图稿入口](../../crates/expr-check/tests/corpus.rs)直接读取这些表格。
+202 条成功用例核对语句、返回值和类型，有数值或文本时再放进对应的绘图位置。
+184 条错误用例核对首错类别、行列和原文片段。语法错误按带分号的源码比较，
+其他错误放在同一个表达式块中，让块内语句共用一次求值的工作量上限。
 
 在 `dae0aec` 和 `4c25bab` 上用相同的数据分别编译教程、`figures/` 和 `ex-*.hxs`，
 30 份图稿的 SVG 均逐字节相同。原有 177 张专题图中 173 张 SVG 不变。

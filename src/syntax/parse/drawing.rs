@@ -14,18 +14,11 @@ use crate::{
     },
     vars,
 };
-use std::{
-    cell::OnceCell,
-    collections::{BTreeSet, HashMap},
-    ops::Range,
-    rc::Rc,
-};
+use std::{collections::HashMap, ops::Range, rc::Rc};
 
-/// Plans borrow the source strings retained until block expansion is finished.
-/// A repeated statement can include a list of probes for its exported names.
-struct Loops<'s, 'temp> {
-    sources: &'temp HashMap<usize, OnceCell<String>>,
-    statements: HashMap<usize, (Vec<String>, eval::Plan<'temp>)>,
+#[derive(Default)]
+struct Loops<'s> {
+    statements: HashMap<usize, (expr::Exports<'s>, eval::Plan<'s>)>,
     headers: HashMap<usize, eval::Plan<'s>>,
 }
 
@@ -87,19 +80,7 @@ impl<'s> Drawing<'s> {
             pending: None,
             copies: 0,
         };
-        let sources = drawing
-            .tokens
-            .iter()
-            .enumerate()
-            .skip_while(|(_, t)| t.word != "each")
-            .filter(|(_, t)| t.word == ";" && t.parent.is_some())
-            .map(|(i, _)| (i, OnceCell::new()))
-            .collect();
-        let mut loops = Loops {
-            sources: &sources,
-            statements: HashMap::new(),
-            headers: HashMap::new(),
-        };
+        let mut loops = Loops::default();
         // Earlier drawing expressions have yet to be parsed. Retain the
         // prefix even if evaluation of a subsequent binding failed.
         if let Err(fault) =
@@ -148,7 +129,7 @@ impl<'s> Drawing<'s> {
         mut scope: Option<Rc<Bindings>>,
         copy: Option<usize>,
         depth: usize,
-        loops: &mut Loops<'s, '_>,
+        loops: &mut Loops<'s>,
     ) -> Result<(), Fault> {
         let mut i = range.start;
         while i < range.end {
@@ -290,81 +271,27 @@ impl<'s> Drawing<'s> {
         Ok(())
     }
 
-    // Ask the public parser which of the written targets are still visible
-    // after the semicolon. A probe that resolves as a free input is local to
-    // a block, lambda or branch. Only the final program is ever evaluated.
     fn statement(
         &self,
         range: Range<usize>,
         scope: &Bindings,
-        loops: Option<&mut Loops<'s, '_>>,
+        loops: Option<&mut Loops<'s>>,
     ) -> Result<Bindings, Fault> {
         let offset = self.tokens[range.start].start;
-        if let Some((targets, plan)) =
+        if let Some((exports, plan)) =
             loops.as_ref().and_then(|p| p.statements.get(&offset))
         {
-            return exports(targets, plan.run(scope, self)?, offset);
+            return plan.bindings(exports, scope, self);
         }
         let source = &self.source[offset..self.tokens[range.end].end()];
-        let mut targets = BTreeSet::new();
-        for i in range.clone().filter(|&i| self.tokens[i].word == "as") {
-            let next = self.tokens[i + 1];
-            if next.word == "[" {
-                for t in &self.tokens[i + 2..next.after.max(i + 2)] {
-                    if let Some(s) = t.word.strip_prefix('@') {
-                        targets.insert(s);
-                    }
-                }
-            } else if let Some(s) = next.word.strip_prefix('@') {
-                targets.insert(s);
-            }
+        let (tree, exports) = expr::Exports::parse(source, eval::arity)
+            .map_err(|e| Fault::expression(offset, source, e))?;
+        let plan = self.bind(tree, source, offset, scope)?;
+        let updates = plan.bindings(&exports, scope, self)?;
+        if let Some(loops) = loops {
+            loops.statements.insert(offset, (exports, plan));
         }
-        let mut program = source.to_owned();
-        loop {
-            program.truncate(source.len());
-            if !targets.is_empty() {
-                program.push('[');
-                for (i, name) in targets.iter().enumerate() {
-                    if i != 0 {
-                        program.push(',');
-                    }
-                    program.push('@');
-                    program.push_str(name);
-                }
-                program.push(']');
-            }
-            let tree = expr::parse_with_registry(&program, eval::arity)
-                .map_err(|e| Fault::expression(offset, source, e))?;
-            if !targets.is_empty() {
-                let before = targets.len();
-                for r in tree
-                    .references()
-                    .into_iter()
-                    .filter(|r| r.span.start >= source.len())
-                {
-                    if let expr::ReferenceKind::Name(name) = r.kind {
-                        targets.remove(name);
-                    }
-                }
-                if before != targets.len() {
-                    continue;
-                }
-            }
-            let names = targets.into_iter().map(str::to_owned).collect::<Vec<_>>();
-            if let Some(loops) = loops {
-                // Borrow the final program from storage outside the loop. Its
-                // frame is rebuilt per item, never cached with the code.
-                let text = loops.sources[&range.end].get_or_init(|| program);
-                let tree = expr::parse_with_registry(text, eval::arity)
-                    .map_err(|e| Fault::expression(offset, source, e))?;
-                let plan = self.bind(tree, source, offset, scope)?;
-                let updates = exports(&names, plan.run(scope, self)?, offset)?;
-                loops.statements.insert(offset, (names, plan));
-                return Ok(updates);
-            }
-            let plan = self.bind(tree, source, offset, scope)?;
-            return exports(&names, plan.run(scope, self)?, offset);
-        }
+        Ok(updates)
     }
 
     fn each(
@@ -373,7 +300,7 @@ impl<'s> Drawing<'s> {
         end: usize,
         scope: Option<&Bindings>,
         depth: usize,
-        loops: &mut Loops<'s, '_>,
+        loops: &mut Loops<'s>,
     ) -> Result<usize, Fault> {
         let at = self.tokens[first].start;
         check_depth(at, depth)?;
@@ -483,22 +410,6 @@ impl<'s> Drawing<'s> {
             })?;
         }
         Ok(open.after)
-    }
-}
-
-fn exports(
-    targets: &[String],
-    result: Option<Value>,
-    offset: usize,
-) -> Result<Bindings, Fault> {
-    match result {
-        Some(Value::List(values)) if values.len() == targets.len() => Ok(targets
-            .iter()
-            .cloned()
-            .zip(values.iter().cloned())
-            .collect()),
-        None if targets.is_empty() => Ok(Bindings::new()),
-        _ => Err(Fault::new(offset, "Invalid expression binding result")),
     }
 }
 

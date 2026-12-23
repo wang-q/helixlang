@@ -17,7 +17,7 @@ const ABSENT: usize = usize::MAX;
 
 #[derive(Default)]
 pub(super) struct Scope<'s> {
-    stack: Vec<(&'s str, Binding)>,
+    pub(super) stack: Vec<(&'s str, Binding)>,
     index: Option<Box<Index<'s>>>,
     scanned: usize,
 }

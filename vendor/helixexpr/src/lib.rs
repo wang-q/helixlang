@@ -45,6 +45,7 @@ pub use diagnostic::{
 pub use eval::{Host, eval_row};
 pub use function::{Closure, Function};
 pub use inspect::{DateWarning, FormatWarning, Reference, ReferenceKind};
+pub(crate) use parser::drawing_bindings::Exports;
 pub use parser::{
     ParseCache, parse, parse_with_functions, parse_with_registry, parse_with_result_ast,
 };

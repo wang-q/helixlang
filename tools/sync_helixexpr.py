@@ -35,6 +35,20 @@ def manual_links(name, data, archive):
     return re.sub(r"\]\(([^():#\s]+\.md|LICENSE)(?=[)#])", resolve, text).encode("utf-8")
 
 
+def drawing_scope(data):
+    """Keep the scope returned by the same parser that built the expression."""
+    for old, new, count in [
+        (b"let code = read_program(", b"let (code, _) = read_program(", 3),
+        (b"fn read_program(\n    source: &str,", b"fn read_program<'s>(\n    source: &'s str,", 1),
+        (b"-> Result<Code, Error>", b"-> Result<(Code, Scope<'s>), Error>", 2),
+        (b"Ok(self.code)", b"Ok((self.code, self.scope))", 1),
+    ]:
+        if data.count(old) != count:
+            raise SystemExit(f"Review HelixExpr scope adapter at {old!r}")
+        data = data.replace(old, new)
+    return data
+
+
 def snapshot(folder):
     archive = subprocess.check_output([
         "git", "archive", "--format=zip", REV, "src", "tests", "LICENSE",
@@ -65,6 +79,13 @@ def snapshot(folder):
                                      b"pub use helixlang::expr::*;\n\n"
                                      b"// Keep each reported snippet" + guide)
                     data = data.rstrip() + b"\n"
+                    data = data.replace(b"pub use parser::{",
+                                        b"pub(crate) use parser::drawing_bindings::Exports;\n"
+                                        b"pub use parser::{", 1)
+                elif name == "src/parser.rs":
+                    data = drawing_scope(data)
+                elif name == "src/parser/scope.rs":
+                    data = data.replace(b"    stack: Vec<", b"    pub(super) stack: Vec<", 1)
             if name == "tests/functions/dispatch.rs":
                 data = data.replace(b"../../docs/functions/README.md",
                                     b"../../../../vendor/helixexpr/docs/functions/README.md")
@@ -76,6 +97,10 @@ def snapshot(folder):
     subprocess.run(["rustfmt", "--edition", "2024", "--config-path", ROOT,
                     folder / LIB / "src/lib.rs", folder / TESTS / "tests/functions/dispatch.rs"],
                    check=True)
+    # The local adapter lives outside the temporary upstream tree.
+    with (folder / LIB / "src/parser.rs").open("ab") as parser:
+        parser.write(b'\n#[path = "../../../src/syntax/expr_bindings.rs"]\n'
+                     b'pub(super) mod drawing_bindings;\n')
 
 
 def main():
