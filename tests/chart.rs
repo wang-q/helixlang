@@ -433,3 +433,111 @@ fn signed_stacks_and_vertical_labels() {
     );
     assert!(compile_with(&src.replace("bar=", "scatter="), &data).is_err());
 }
+
+#[test]
+fn explicit_arrays_tables_and_legacy_names_produce_the_same_chart() {
+    use helixlang::expr::Value::{self, Float, Int, List};
+
+    let vars = rows("a\tb\n-1\t-2\n0\t2\n3\t0");
+    let expected = svg::to_svg(&compile_with(PLOT, &vars).unwrap());
+    let body = |src: &str| PLOT.replace("data=t x=a y=b", src);
+    let columns = Vars::from([
+        (
+            "xs".into(),
+            Var::Value(List([Int(-1), Int(0), Int(3)].into())),
+        ),
+        (
+            "ys".into(),
+            Var::Value(List([Float(-2.), Int(2), Int(0)].into())),
+        ),
+        ("rows".into(), Var::Value(Value::from(&vars["t"]))),
+    ]);
+    for source in [
+        body("x=xs y=ys"),
+        body("x=@xs y=@ys"),
+        body("data=rows x=a y=b"),
+        body("data=@rows x=a y=b"),
+        body("x=[-1,0,3] y=[-2,2,0]"),
+        body("x=map(@rows,r => @r:a) y=map(@rows,r => @r:b)"),
+        body("data=map(@rows,r => @r) x=a y=b"),
+        format!("[] as @rows; {}", body("data=rows x=a y=b")),
+        format!("[-2,2,0] as @s; {} [99] as @s;", body("x=@xs y=@s")),
+    ] {
+        let f = compile_with(&source, &columns)
+            .unwrap_or_else(|d| panic!("{source}: {d:?}"));
+        assert_eq!(svg::to_svg(&f), expected, "{source}");
+        assert!(pdf::to_pdf(&f).is_ok());
+    }
+}
+
+#[test]
+fn series_can_sample_without_an_external_table_and_keep_double_precision() {
+    let source = "range(3) as @i;
+        chart (0,0) (200,100) line={x=map(@i,n => @n+16777216) y=map(@i,n => @n**2)};";
+    let figure = helixlang::compile(source).unwrap();
+    assert!(figure.items.iter().any(|it| matches!(it,Item::Line {pts,..}
+        if pts==&[P::new(0.,0.),P::new(100.,25.),P::new(200.,100.)])));
+}
+
+#[test]
+fn categorical_labels_error_bands_and_bins_accept_arrays() {
+    let categories = helixlang::compile(
+        r#"chart (0,0) (300,100) x-axis={categorical}
+        bar={x=["001",9007199254740993] y=[1,2] fill=warm};"#,
+    )
+    .unwrap();
+    for name in ["001", "9007199254740993"] {
+        assert!(
+            categories
+                .items
+                .iter()
+                .any(|it| matches!(it, Item::Text {text,..} if text==name))
+        );
+    }
+    for (source, literal, input) in [
+        (
+            "chart (0,0) (300,100) x-axis={categorical} bar={data=t x=a y=b fill=warm};",
+            r#"x=["S1","S2"] y=[2,3]"#,
+            "a\tb\nS1\t2\nS2\t3",
+        ),
+        (
+            "chart (0,0) (300,100) line={data=t x=a y=b error=c fill=warm};",
+            "x=[1,2] y=[2,3] error=[0.1,0.2]",
+            "a\tb\tc\n1\t2\t0.1\n2\t3\t0.2",
+        ),
+        (
+            "chart (0,0) (300,100) histogram={data=t x=a y=b upper=c fill=warm};",
+            "x=[0,2] y=[2,3] upper=[2,4]",
+            "a\tb\tc\n0\t2\t2\n2\t3\t4",
+        ),
+    ] {
+        let expected = compile_with(source, &rows(input)).unwrap();
+        let start = source.find("data=t").unwrap();
+        let end = source.find(" fill=").unwrap();
+        let s = format!("{}{}{}", &source[..start], literal, &source[end..]);
+        let actual = helixlang::compile(&s).unwrap_or_else(|e| panic!("{s}: {e:?}"));
+        assert_eq!(svg::to_svg(&actual), svg::to_svg(&expected));
+    }
+}
+
+#[test]
+fn series_reject_malformed_rows_and_columns_without_truncation() {
+    for (keys, want) in [
+        ("x=[0,1] y=[2]", "equal length"),
+        ("x=[] y=[]", "empty"),
+        ("x=[0,1] y=[1,true]", "row 2"),
+        ("x=[0,1] y=[1,null]", "row 2"),
+        ("x=[0,1] y=[1,1/0]", "row 2"),
+        ("x=[0,1] y=[1,2] error=[1,-1]", "row 2"),
+        ("data=[1] x=a y=b", "row 1"),
+        ("data=[[['a',1],['b',2],42]] x=a y=b", "row 1"),
+        ("data=[[['a',1],['b',2]]] x=a y=[2,3]", "equal length"),
+    ] {
+        let s = format!("chart (0,0) (300,100)\n  line={{{keys}}};");
+        let d = helixlang::compile(&s).unwrap_err();
+        assert!(
+            d.iter().any(|e| e.line == 2 && e.msg.contains(want)),
+            "{s}: {d:?}"
+        );
+    }
+}

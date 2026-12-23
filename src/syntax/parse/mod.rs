@@ -19,6 +19,7 @@ use crate::{
 use chumsky::prelude::*;
 use diagnostic::SourceIndex;
 use drawing::Drawing;
+pub(crate) use eval::Bindings;
 use grammar::grammar;
 use std::collections::BTreeMap;
 
@@ -55,7 +56,8 @@ pub(crate) struct SourceLine {
 
 pub(crate) struct Program {
     pub stmts: Vec<Stmt>,
-    pub bindings: eval::Bindings,
+    pub bindings: Bindings,
+    pub inputs: std::rc::Rc<Bindings>,
     pub lines: Vec<SourceLine>,
 }
 
@@ -73,6 +75,7 @@ pub(crate) fn prepare(
     Ok(Program {
         stmts,
         bindings: drawing.bindings,
+        inputs: drawing.inputs,
         lines,
     })
 }

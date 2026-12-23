@@ -267,6 +267,8 @@ pub enum Value {
     /// a key whose value is a fact about each corner of a path (`corner=`), and
     /// there the count has a meaning that only the statement knows.
     List(Vec<f32>),
+    /// A chart table or column kept at expression precision until axis mapping.
+    Array(crate::expr::SharedList),
     /// A coordinate.
     Coord(Coord),
     /// `#rrggbb` or `#rrggbbaa`.

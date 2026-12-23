@@ -128,6 +128,8 @@ each @labels as [@x,@label] {
 - `hxs fig.hxs --data t.tsv` 和 `render.mjs fig.hxs --data t.tsv` 都把表读成行数组 `@t`。
   `map(@t, r => [30 + @r:pos * 50,@r:depth]) as @curve;` 生成点数组，
   `line @curve;` 按行序画一条折线。若要每个点再画一个圆，另写 `each @curve as [@x,@y] { circle (@x,@y) r=2; }`。
+- `chart` 里的 `line={data=t x=a y=b}` 按列名读外部表。用 `data=@rows` 读局部行数组，
+  或省去 `data`，直接给 `x=@xs y=@ys`。列须非空且等长。例见 `templates/31-chart.hxs`。
 - 读取多张表时重复 `--data`，文件主名须互异。其他输入用导入接口
   `const compiler = await loadCompiler()`、`compiler.compile(src, {vars: {v: 1.25}})` 传入。
 

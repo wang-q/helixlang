@@ -8,11 +8,13 @@ use crate::compile::{
 };
 use crate::{
     ast::{Diag, Key, Stmt, Value},
+    expr::Value as Input,
     font::{Cut, Face, Font},
     geom,
     ir::{Anchor, Item, P, Paint, Rgba, Style},
     mark, palette,
-    vars::{self, Var, Vars},
+    parse::Bindings,
+    vars,
 };
 
 use crate::chart::nice;
@@ -98,53 +100,88 @@ struct Series {
 }
 
 type Categories = std::collections::BTreeMap<String, usize>;
+
+// A bare name always reads the original host input. An explicit array has
+// already captured the lexical environment at this particular series.
+fn array<'a>(k: &'a Key, inputs: &'a Bindings) -> Result<&'a [Input], Diag> {
+    let values = if let Some(Value::Array(items)) = &k.value {
+        items
+    } else {
+        let name = word(k)?;
+        let Some(Input::List(items)) = inputs.get(name) else {
+            let what = if k.name == "data" { "table" } else { "column" };
+            return Err(err(k, format!("Expected a {what} named `{name}`")));
+        };
+        items
+    };
+    if values.is_empty() {
+        return Err(err(k, "Chart data is empty"));
+    }
+    Ok(values)
+}
+
+fn column(
+    k: &Key,
+    table: Option<&[Input]>,
+    inputs: &Bindings,
+    mut convert: impl FnMut(&Input) -> Option<f64>,
+) -> Result<Vec<f64>, Diag> {
+    let (values, field) = match table {
+        Some(rows) if !matches!(k.value, Some(Value::Array(_))) => {
+            (rows, Some(word(k)?))
+        }
+        _ => (array(k, inputs)?, None),
+    };
+    if let Some(rows) = table
+        && rows.len() != values.len()
+    {
+        return Err(err(
+            k,
+            format!(
+                "Chart columns must have equal length: table has {}, `{}` has {}",
+                rows.len(),
+                k.name,
+                values.len()
+            ),
+        ));
+    }
+    let name = field.unwrap_or(&k.name);
+    let detail = if k.name == "error" {
+        " (expected a finite nonnegative error)"
+    } else {
+        ""
+    };
+    let mut column = Vec::with_capacity(values.len());
+    for (index, row) in values.iter().enumerate() {
+        let value = match field {
+            Some(name) => vars::field(row, name),
+            None => Some(row),
+        };
+        let Some(n) = value.and_then(&mut convert) else {
+            let row = index + 1;
+            let msg = format!(
+                "Missing or invalid value in column `{name}` at data row {row}{detail}"
+            );
+            return Err(err(k, msg));
+        };
+        column.push(n);
+    }
+    Ok(column)
+}
+
 fn samples(
     categories: Option<&mut Categories>,
-    data: &Vars,
+    data: &Bindings,
     keys: &mut Keys,
     key: &Key,
 ) -> Result<Vec<Sample>, Diag> {
-    let table = if let Some(k) = keys.take("data") {
-        let name = word(&k)?;
-        match data.get(name) {
-            Some(Var::Records(rows)) => Some(rows),
-            _ => return Err(err(&k, format!("Expected a table named `{name}`"))),
-        }
-    } else {
-        None
-    };
-    let column = |k: &Key| -> Result<Vec<f64>, Diag> {
-        let name = word(k)?;
-        let values: Vec<f64> =
-            if let Some(rows) = table {
-                rows.iter().enumerate().map(|(i,r)|match r.get(name){
- Some(Var::Num(v)) if v.is_finite()=>Ok(*v),
- _=>Err(err(k,format!("Missing or invalid numeric column `{name}` at data row {}",i+1)))
- }).collect::<Result<_,_>>()?
-            } else {
-                let Some(Var::Nums(ns)) = data.get(name) else {
-                    return Err(err(
-                        k,
-                        format!("Expected a numeric column named `{name}`"),
-                    ));
-                };
-                ns.iter().map(|v| f64::from(*v)).collect()
-            };
-        if values.is_empty() {
-            return Err(err(k, "Chart data is empty"));
-        }
-        for (i, v) in values.iter().enumerate() {
-            if !v.is_finite() || (k.name == "error" && *v < 0.) {
-                return Err(err(
-                    k,
-                    format!(
-                        "Expected a finite value and nonnegative error in `{name}` at data row {}",
-                        i + 1
-                    ),
-                ));
-            }
-        }
-        Ok(values)
+    let source = keys.take("data");
+    let table = source.as_ref().map(|k| array(k, data)).transpose()?;
+    let numbers = |k: &Key| {
+        column(k, table, data, |v| {
+            v.as_f64()
+                .filter(|x| x.is_finite() && (k.name != "error" || *x >= 0.))
+        })
     };
     let x = keys
         .take("x")
@@ -153,30 +190,41 @@ fn samples(
         .take("y")
         .ok_or_else(|| err(key, "Missing chart column `y`"))?;
     let xs = if let Some(labels) = categories {
-        let rows = table.ok_or_else(|| err(&x, "Categorical x requires a table"))?;
-        let name = word(&x)?;
-        let mut xs = Vec::with_capacity(rows.len());
-        for (i, row) in rows.iter().enumerate() {
-            let label = match row.get(name) {
-                Some(Var::Text(v) | Var::Word(v)) if !v.trim().is_empty() => v.clone(),
-                Some(Var::Num(v)) if v.is_finite() => v.to_string(),
-                _ => return Err(err(&x, format!("Invalid category at row {}", i + 1))),
+        column(&x, table, data, |v| {
+            let label = match v {
+                Input::Text(s) if !s.trim().is_empty() => s.to_string(),
+                Input::Int(n) => n.to_string(),
+                Input::Float(n) if n.is_finite() => n.to_string(),
+                _ => return None,
             };
             let next = labels.len();
-            xs.push(*labels.entry(label).or_insert(next) as f64);
-        }
-        xs
+            Some(*labels.entry(label).or_insert(next) as f64)
+        })?
     } else {
-        column(&x)?
+        numbers(&x)?
     };
-    let ys = column(&y)?;
+    let ys = numbers(&y)?;
     if xs.len() != ys.len() {
-        return Err(err(&y, "Chart columns must have equal length"));
+        return Err(err(
+            &y,
+            format!(
+                "Chart columns must have equal length: x has {}, y has {}",
+                xs.len(),
+                ys.len()
+            ),
+        ));
     }
     let errors = if let Some(k) = keys.take("error") {
-        let e = column(&k)?;
+        let e = numbers(&k)?;
         if e.len() != xs.len() {
-            return Err(err(&k, "Chart columns must have equal length"));
+            return Err(err(
+                &k,
+                format!(
+                    "Chart columns must have equal length: x has {}, error has {}",
+                    xs.len(),
+                    e.len()
+                ),
+            ));
         }
         for (i, (&y, &delta)) in ys.iter().zip(&e).enumerate() {
             if !(y.abs() + delta).is_finite() {

@@ -7,7 +7,7 @@ use crate::{
 };
 use std::{collections::BTreeMap, ops::RangeInclusive};
 
-pub(super) type Bindings = BTreeMap<String, Value>;
+pub(crate) type Bindings = BTreeMap<String, Value>;
 
 #[derive(Clone, Debug)]
 pub(super) struct Fault {
@@ -218,16 +218,7 @@ fn call(font: &Font, name: &str, args: &[Value]) -> Result<Value, String> {
 fn row_by_key(rows: &[Value], key: &str) -> Result<Value, String> {
     let mut names = Vec::new();
     for (i, row) in rows.iter().enumerate() {
-        let List(fields) = row else {
-            return Err(format!("Expected a row at item {}", i + 1));
-        };
-        let found = fields.iter().find_map(|field| match field {
-            List(pair) => match pair.as_slice() {
-                [Text(k), v] if k.as_str() == "key" => Some(v),
-                _ => None,
-            },
-            _ => None,
-        });
+        let found = crate::vars::field(row, "key");
         let Some(Text(name)) = found else {
             return Err(format!("Row {} requires a text `key` field", i + 1));
         };

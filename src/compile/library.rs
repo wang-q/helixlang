@@ -75,6 +75,6 @@ impl Library {
                 keys: Vec::new(),
                 line: 1,
             }));
-        compile_stmts(src, program, font, vars, false).map(|(figure, _)| figure)
+        compile_stmts(src, program, font, false).map(|(figure, _)| figure)
     }
 }

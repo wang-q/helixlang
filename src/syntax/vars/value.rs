@@ -107,3 +107,24 @@ impl From<&Var> for crate::expr::Value {
         }
     }
 }
+
+/// Read a drawing input as an association list. As in HelixExpr field access,
+/// the first matching key wins and every entry must be a text-keyed pair.
+pub(crate) fn field<'a>(
+    row: &'a crate::expr::Value,
+    key: &str,
+) -> Option<&'a crate::expr::Value> {
+    use crate::expr::Value::{List, Text};
+    let List(fields) = row else { return None };
+    let mut found = None;
+    for pair in fields {
+        let List(pair) = pair else { return None };
+        let [Text(k), value] = pair.as_slice() else {
+            return None;
+        };
+        if found.is_none() && k.as_str() == key {
+            found = Some(value);
+        }
+    }
+    found
+}

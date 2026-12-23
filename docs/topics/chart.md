@@ -192,3 +192,61 @@ chart (30,30) (330,170) x-axis={categorical}
 <text x="372" y="-136.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Observed</text>
 </svg>
 <!-- /fig -->
+
+## 从两个数组画正弦曲线
+
+`range(37)` 从 0 数到 36。把每项乘以 10，得到从 0° 到 360° 的 37 个横坐标。
+`map` 对每个角度求正弦，生成同样长的纵坐标数组。缺少任何一项都会使两列长度不一致，图表会报错。
+
+```hxs
+range(37) | map(n => @n * 10) as @angles;
+[90,270] as @peaks;
+rect (-10,-10) (400,220) fill=bg;
+chart (40,30) (360,190)
+  x-axis={ticks={step=90 suffix=" deg"} grid}
+  y-axis={min=-1 max=1 ticks={step=0.5} grid}
+  line={x=@angles y=map(@angles,a => sin_deg(@a)) stroke=accent width=2}
+  scatter={x=@peaks y=map(@peaks,a => sin_deg(@a)) mark=Diamond stroke=warm width=2};
+```
+
+<!-- fig sampled-sine -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -220 410 230" width="410" height="230">
+<rect x="-10" y="-220" width="410" height="230" rx="0" fill="#04060a"/>
+<path d="M 40 -30 L 40 -25" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="40" y="-10" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0 deg</text>
+<path d="M 120 -30 L 120 -190" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 120 -30 L 120 -25" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="120" y="-10" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">90 deg</text>
+<path d="M 200 -30 L 200 -190" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 200 -30 L 200 -25" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="200" y="-10" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">180 deg</text>
+<path d="M 280 -30 L 280 -190" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 280 -30 L 280 -25" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="280" y="-10" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">270 deg</text>
+<path d="M 360 -30 L 360 -190" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 360 -30 L 360 -25" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="360" y="-10" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">360 deg</text>
+<path d="M 40 -30 L 360 -30" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 40 -30 L 35 -30" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="31" y="-25.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">-1.0</text>
+<path d="M 40 -70 L 360 -70" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 40 -70 L 35 -70" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="31" y="-65.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">-0.5</text>
+<path d="M 40 -110 L 360 -110" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 40 -110 L 35 -110" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="31" y="-105.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.0</text>
+<path d="M 40 -150 L 360 -150" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 40 -150 L 35 -150" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="31" y="-145.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.5</text>
+<path d="M 40 -190 L 360 -190" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 40 -190 L 35 -190" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="31" y="-185.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1.0</text>
+<path d="M 40 -30 L 40 -190" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 40 -110 L 48.89 -123.89 L 57.78 -137.36 L 66.67 -150 L 75.56 -161.42 L 84.44 -171.28 L 93.33 -179.28 L 102.22 -185.18 L 111.11 -188.78 L 120 -190 L 128.89 -188.78 L 137.78 -185.18 L 146.67 -179.28 L 155.56 -171.28 L 164.44 -161.42 L 173.33 -150 L 182.22 -137.36 L 191.11 -123.89 L 200 -110 L 208.89 -96.11 L 217.78 -82.64 L 226.67 -70 L 235.56 -58.58 L 244.44 -48.72 L 253.33 -40.72 L 262.22 -34.82 L 271.11 -31.22 L 280 -30 L 288.89 -31.22 L 297.78 -34.82 L 306.67 -40.72 L 315.56 -48.72 L 324.44 -58.58 L 333.33 -70 L 342.22 -82.64 L 351.11 -96.11 L 360 -110" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 125 -190 L 120 -194 L 115 -190 L 120 -186 Z" fill="#ffb861"/>
+<path d="M 285 -30 L 280 -34 L 275 -30 L 280 -26 Z" fill="#ffb861"/>
+</svg>
+<!-- /fig -->
+
+折线在 180° 处穿过纵坐标为 0 的网格线。两个菱形只用 `@peaks` 里的两个角度，
+分别落在 90° 的最高点和 270° 的最低点。

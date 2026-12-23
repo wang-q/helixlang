@@ -50,7 +50,7 @@ pub fn compile_with_font(
     font: &Font,
 ) -> Result<Figure, Vec<Diag>> {
     let program = parse::prepare(src, vars, font, BTreeMap::new())?;
-    compile_stmts(src, program, font, vars, false).map(|(figure, _)| figure)
+    compile_stmts(src, program, font, false).map(|(figure, _)| figure)
 }
 
 /// Compiles a figure and records the source line for each top-level IR item.
@@ -63,7 +63,7 @@ pub fn compile_with_source_map(
     font: &Font,
 ) -> Result<SourceMappedFigure, Vec<Diag>> {
     let program = parse::prepare(src, vars, font, BTreeMap::new())?;
-    let (figure, origins) = compile_stmts(src, program, font, vars, true)?;
+    let (figure, origins) = compile_stmts(src, program, font, true)?;
     Ok(SourceMappedFigure { figure, origins })
 }
 
@@ -71,17 +71,17 @@ fn compile_stmts(
     src: &str,
     program: parse::Program,
     font: &Font,
-    data: &vars::Vars,
     trace_sources: bool,
 ) -> Result<(Figure, Vec<SourceOrigin>), Vec<Diag>> {
     let parse::Program {
         stmts,
+        inputs,
         bindings,
         lines,
     } = program;
     let sources = SourceTables(lines);
     let mut compiler = Compiler {
-        data: Some(data),
+        data: Some(&inputs),
         ink_wanted: src.contains(INK),
         source_tables: trace_sources.then_some(&sources),
         item_sources: trace_sources.then(Vec::new),
@@ -256,7 +256,7 @@ struct NamedPath {
 #[derive(Default)]
 struct Compiler<'a> {
     repeating: bool,
-    data: Option<&'a vars::Vars>,
+    data: Option<&'a parse::Bindings>,
     names: BTreeMap<String, Place>,
     /// Named world-space geometry and region rules. Path and position names
     /// occupy separate namespaces; `(name, t)` selects the path table.

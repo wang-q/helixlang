@@ -30,6 +30,7 @@ pub(super) struct Drawing<'s> {
     pub index: SourceIndex,
     pub text: String,
     pub fragments: Vec<Fragment>,
+    pub inputs: Rc<Bindings>,
     pub bindings: Bindings,
     pub pending: Option<Diag>,
     copies: usize,
@@ -53,6 +54,12 @@ impl<'s> Drawing<'s> {
                 ),
             }]
         })?;
+        let mut scope: Bindings = vars::font_vars_of(font)
+            .iter()
+            .map(|(name, v)| (name.clone(), v.into()))
+            .collect();
+        scope.extend(vars.iter().map(|(name, v)| (name.clone(), v.into())));
+        let inputs = Rc::new(scope);
         let mut drawing = Self {
             source,
             font,
@@ -60,19 +67,14 @@ impl<'s> Drawing<'s> {
             index,
             text: String::new(),
             fragments: Vec::new(),
+            inputs: inputs.clone(),
             bindings: Bindings::new(),
             pending: None,
             copies: 0,
         };
-        let mut scope: Bindings = vars::font_vars_of(font)
-            .iter()
-            .map(|(name, v)| (name.clone(), v.into()))
-            .collect();
-        scope.extend(vars.iter().map(|(name, v)| (name.clone(), v.into())));
         // Earlier drawing expressions have yet to be parsed. Retain the
         // prefix even if evaluation of a subsequent binding failed.
-        if let Err(fault) =
-            drawing.block(0..drawing.tokens.len(), Some(Rc::new(scope)), None, 0)
+        if let Err(fault) = drawing.block(0..drawing.tokens.len(), Some(inputs), None, 0)
         {
             drawing.pending = Some(drawing.diag(fault));
         }

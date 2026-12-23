@@ -83,8 +83,7 @@ mod source_trace_tests {
         let parsed =
             crate::parse::prepare(source, &vars::Vars::new(), font, BTreeMap::new())
                 .expect("source should parse");
-        compile_stmts(source, parsed, font, &vars::Vars::new(), true)
-            .expect("source should compile")
+        compile_stmts(source, parsed, font, true).expect("source should compile")
     }
 
     #[test]

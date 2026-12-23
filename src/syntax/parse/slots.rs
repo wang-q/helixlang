@@ -238,6 +238,9 @@ pub(super) fn key_value(
                 Ok(ast::Value::Ident(text.to_string()))
             }
         }
+        Value::List(items) if matches!(key, "data" | "x" | "y" | "error" | "upper") => {
+            Ok(ast::Value::Array(items))
+        }
         Value::List(items)
             if items.len() != 2
                 && matches!(

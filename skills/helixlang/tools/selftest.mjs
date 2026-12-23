@@ -112,6 +112,15 @@ const nested = compiler.compile(
 );
 const plain = compiler.compile("line (0,0) (4,1); text (0,0) '001';");
 say(nested.ok && plain.ok && nested.svg === plain.svg, 'Preserve nested arrays, empty arrays and literal text');
+const series = (keys, data) =>
+  compiler.compile(`chart (0,0) (200,100) line={${keys}};`, data);
+const inputs = { vars: { xs: [0, 1, 2], ys: [-1, 0, 3],
+  rows: [{x:0, y:-1}, {x:1, y:0}, {x:2, y:3}] } };
+const baseline = series('data=t x=x y=y', { tables: { t: 'x\ty\n0\t-1\n1\t0\n2\t3' } });
+for (const keys of ['x=xs y=ys', 'x=@xs y=@ys', 'data=rows x=x y=y', 'data=@rows x=x y=y']) {
+  const actual = series(keys, inputs);
+  say(baseline.ok && actual.ok && actual.svg === baseline.svg, `Match TSV chart with ${keys}`);
+}
 const unknown = compiler.compile('1 as @宽;\ncircle (@宽 + @缺失,0) r=2;');
 say(!unknown.ok && unknown.diagnostics[0].line === 2 && unknown.diagnostics[0].col === 14,
   'Map expression diagnostics to the original Unicode column');

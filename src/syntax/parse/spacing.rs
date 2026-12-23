@@ -145,6 +145,7 @@ fn resolve_value(value: &mut Value, spacing: Walk) {
         | Value::Str(_)
         | Value::Pair(_, _)
         | Value::List(_)
+        | Value::Array(_)
         | Value::Color(_) => {}
     }
 }

@@ -38,9 +38,9 @@ SKILL = HERE.parent
 SPEC = "references/spec/HELIXLANG.md"
 SPEC_REDIRECTS = {
     "topics/projection.md#在坐标平面上画路径": "https://github.com/wang-q/helixlang/blob/main/docs/topics/projection.md#在坐标平面上画路径",
-    "topics/data.md": "../syntax.md#6-数与算式",
-    "topics/tree.md": "../syntax.md#6-数与算式",
-    "design/24-hxs-migration.md": "../syntax.md#6-数与算式",
+    "topics/data.md": "../syntax.md#6-表达式与数组",
+    "topics/tree.md": "../syntax.md#6-表达式与数组",
+    "design/24-hxs-migration.md": "../syntax.md#6-表达式与数组",
     "design/16-png.md": "https://github.com/wang-q/helixlang/blob/main/docs/design/16-png.md",
     "design/21-terminal.md": "https://github.com/wang-q/helixlang/blob/main/docs/design/21-terminal.md",
     "tutorials/01-a-unit-circle.md": "../syntax.md",
@@ -79,7 +79,6 @@ TARGETS = [
     ("layer", "layer", None),
     ("meet", "meet", None),
     ("tree", "tree", None),
-    ("chart", "chart", None),
     ("ellipse", "ellipse", None),
     ("as", None, " as @"),
     ("bbox", "bbox", None),
@@ -90,6 +89,7 @@ TARGETS = [
     ("boolean", "boolean", None),
     ("project", "project", None),
     ("pic", "pic", "usepic"),
+    ("chart", "chart", None),
 ]
 
 MIN_LINES, MAX_LINES, RELAXED = 3, 24, 45
@@ -106,7 +106,6 @@ SEE_ALSO = {
     "as": ("templates/full-01-a-unit-circle.hxs", "2.9", "### 2.9"),
     "row": (None, "2.5", "一行里排几段"),
     "tree": ("templates/ex-phylogeny.hxs", "2.6", "### 2.6"),
-    "chart": (None, "2.13", "### 2.13"),
     "trim": (None, "2.2", "| `trim` |"),
 }
 
@@ -303,6 +302,9 @@ def build_templates(src, blocks, spec_text):
     picked, seealso, used = [], [], set()
 
     def rank(b, i, stmt, token):
+        # Nested series have drawing-like names, such as `line=`.
+        if stmt != "chart" and has_statement(b["code"], "chart"):
+            return None
         if i in used:
             return None
         if stmt and not has_statement(b["code"], stmt):
@@ -362,7 +364,7 @@ def build_templates(src, blocks, spec_text):
         used.add(best[-1])
         picked.append((label, blocks[best[-1]]))
     # Pick the mixed example before math, but preserve the published template numbers.
-    picked.sort(key=lambda pick: {"row": 1, "svg": 2, "boolean": 3, "project": 4, "pic": 5}.get(pick[0], 0))
+    picked.sort(key=lambda pick: {"row": 1, "svg": 2, "boolean": 3, "project": 4, "pic": 5, "chart": 6}.get(pick[0], 0))
     return picked, seealso
 
 
@@ -457,13 +459,16 @@ def main():
     palette_text, ncols = palette_md((src / "src/palette.rs").read_text(encoding="utf-8"))
     print("键表 %d 行（KEY_NAMES %d 个），调色板 %d 个名字" % (nrows, nkeys, ncols))
 
-    # Standalone templates have no companion table. The wasm golden check
-    # still compiles every table-backed topic with its TSV.
-    standalone = [
-        b for b in blocks
-        if not (src / b["source"]).with_suffix(".tsv").is_file()
-        and not has_statement(b["code"], "chart")
-    ]
+    # A chart can generate both series from local bindings. Its topic may
+    # also contain other examples that read a companion table.
+    def standalone_example(block):
+        path = (src / block["source"]).with_suffix(".tsv")
+        code = block["code"]
+        if has_statement(code, "chart"):
+            return not re.search(r"\bdata\s*=", code) and "@" + path.stem not in code
+        return not path.is_file()
+
+    standalone = [b for b in blocks if standalone_example(b)]
     picked, seealso = build_templates(src, standalone, spec)
     index, drift = [], []
 

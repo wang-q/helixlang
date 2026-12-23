@@ -375,6 +375,22 @@
    ]
   },
   {
+   "file": "templates/31-chart.hxs",
+   "covers": "chart",
+   "source": "docs/topics/chart.md",
+   "line": 202,
+   "lock": "golden",
+   "statements": [
+    "as",
+    "rect",
+    "chart",
+    "x",
+    "y",
+    "line",
+    "scatter"
+   ]
+  },
+  {
    "file": "templates/full-01-a-unit-circle.hxs",
    "covers": "整份版面",
    "source": "docs/tutorials/01-a-unit-circle.hxs",
@@ -789,12 +805,6 @@
    "kind": "see-also",
    "file": "templates/ex-phylogeny.hxs",
    "spec": "references/spec/HELIXLANG.md §2.6，行 1871「2.6 树」"
-  },
-  {
-   "covers": "chart",
-   "kind": "see-also",
-   "file": null,
-   "spec": "references/spec/HELIXLANG.md §2.13，行 2300「2.13 数据图表」"
   },
   {
    "covers": "trim",
