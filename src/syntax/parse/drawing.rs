@@ -178,7 +178,7 @@ impl<'s> Drawing<'s> {
                 }
                 if t.word == "{"
                     && matches!(head, "pic" | "group" | "edges" | "paths" | "row")
-                    && self.tokens[end - 1].word != "="
+                    && !tokens::expects_operand(&self.tokens[i..end])
                 {
                     block = true;
                     break;

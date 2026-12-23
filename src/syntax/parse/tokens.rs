@@ -167,6 +167,25 @@ fn pair(tokens: &[Token], open: usize) -> bool {
     false
 }
 
+fn infix(word: &str) -> bool {
+    matches!(word, "+" | "-" | "**" | "*" | "/" | "%")
+        || matches!(word, "==" | "!=" | "<" | ">" | "<=" | ">=")
+        || matches!(word, "eq" | "ne" | "lt" | "le" | "gt" | "ge")
+        || matches!(word, "and" | "or" | "|" | "as" | "=>")
+}
+
+/// A brace after an operator starts its operand. A word like `and` can
+/// instead end a header as a picture name, bare key value or field name.
+pub(super) fn expects_operand(header: &[Token]) -> bool {
+    let [.., before, last] = header else {
+        return false;
+    };
+    if name(last.word) && (header.len() == 2 || matches!(before.word, "=" | ":")) {
+        return false;
+    }
+    matches!(last.word, "=" | "not") || infix(last.word)
+}
+
 /// Operators can continue a slot across spaces and comments. Stop before a
 /// drawing key, another point, a path operation, or a polar separator.
 pub(super) fn expression_end(
@@ -217,16 +236,16 @@ pub(super) fn expression_end(
     let mut operand = true;
     while let Some(t) = tokens.get(i) {
         let next = word(i + 1);
+        // A computed point can be followed by either relative step.
+        // At numeric sites the public parser still sees both signs of ++.
+        if !operand
+            && matches!(t.word, "+" | "++")
+            && (matches!(next, "(" | "[" | "{") || next.starts_with('@') || name(next))
+            && ends_point(tokens[i - 1].end())
+        {
+            break;
+        }
         if matches!(t.word, "++" | "--") {
-            // In a path, ++ advances by a coordinate. In arithmetic, pass
-            // both reserved characters to the public syntax diagnostic.
-            if !operand
-                && t.word == "++"
-                && (matches!(next, "(" | "[" | "{") || next.starts_with('@'))
-                && ends_point(tokens[i - 1].end())
-            {
-                break;
-            }
             return Some(t.end());
         }
         if operand {
@@ -249,14 +268,7 @@ pub(super) fn expression_end(
                     operand = true
                 }
                 "+" if next == "(" && pair(tokens, i + 1) => break,
-                "+" if (next == "[" || next.starts_with('@'))
-                    && ends_point(tokens[i - 1].end()) =>
-                {
-                    break;
-                }
-                "+" | "-" | "**" | "*" | "/" | "%" | "==" | "!=" | "<" | ">" | "<="
-                | ">=" | "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "and" | "or"
-                | "|" | "as" | "=>" => operand = true,
+                op if infix(op) => operand = true,
                 "(" if t.after > i + 1 => {
                     let previous = tokens[i - 1];
                     if previous.end() != t.start {

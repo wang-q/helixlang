@@ -12,6 +12,12 @@ fn drawing(source: &str) -> Vec<Stmt> {
         .unwrap_or_else(|e| panic!("{source}: {e:?}"))
 }
 
+fn svg(source: &str) -> String {
+    let figure =
+        helixlang::compile(source).unwrap_or_else(|e| panic!("{source}: {e:?}"));
+    helixlang::svg::to_svg(&figure)
+}
+
 fn invalid(source: &str) -> helixlang::Diag {
     parse_with(source, &Vars::new(), Font::builtin())
         .expect_err(source)
@@ -503,11 +509,6 @@ fn expression_blocks_and_arrays_keep_the_inner_error() {
 
 #[test]
 fn expression_keys_use_the_same_drawing_types_as_constant_keys() {
-    let svg = |source| {
-        let f =
-            helixlang::compile(source).unwrap_or_else(|err| panic!("{source}: {err:?}"));
-        helixlang::svg::to_svg(&f)
-    };
     for (written, constant) in [
         (
             r##"circle (0,0) r=3 fill="#0000ff" stroke=('warm');"##,
@@ -776,5 +777,67 @@ fn a_nested_failure_includes_the_drawing_statement_that_triggered_it() {
     assert_eq!((error.line, error.col), (1, 7), "{error}");
     for expected in ["external function", "tan_deg", "line 2, column 18"] {
         assert!(error.msg.contains(expected), "{error}");
+    }
+}
+
+#[test]
+fn expression_blocks_in_headers_end_before_the_drawing_body() {
+    for (source, expanded) in [
+        (
+            "group scale=1 + {2 as @n; @n} { circle (0,0) r=2; }",
+            "group scale=3 { circle (0,0) r=2; }",
+        ),
+        (
+            "group rotate=-{30} { circle (8,0) r=3; }",
+            "group rotate=-30 { circle (8,0) r=3; }",
+        ),
+        (
+            "row (0,0) size=2 ** {3} { 'ok'; }",
+            "row (0,0) size=8 { 'ok'; }",
+        ),
+        (
+            "edges (0,0) width=6 / {3} { (5,6); }",
+            "edges (0,0) width=2 { (5,6); }",
+        ),
+        (
+            "paths width=1+{2} { circle (0,0) r=1; }",
+            "paths width=3 { circle (0,0) r=1; }",
+        ),
+        (
+            "group scale=1+{2} rotate=4*{5} { 7 as @n; circle (@n,0) r=2; }",
+            "group scale=3 rotate=20 { circle (7,0) r=2; }",
+        ),
+    ] {
+        assert_eq!(svg(source), svg(expanded), "{source}");
+    }
+    for name in ["and", "eq", "not", "as"] {
+        drawing(&format!(
+            "group name={name} {{ 2 as @r; circle (0,0) r=@r; }}"
+        ));
+        drawing(&format!(
+            "pic {name} {{ circle (0,0) r=2; }} usepic {name} at=(0,0);"
+        ));
+    }
+    let err = invalid("group scale=2 + {\n  @missing\n} { circle (0,0) r=1; }");
+    assert_eq!((err.line, err.col), (2, 3), "{err}");
+}
+
+#[test]
+fn relative_steps_accept_the_same_computed_endpoints_as_absolute_ones() {
+    for op in ["+", "++"] {
+        let expected = svg(&format!("line (1,2) {op}(3,4) +(1,0);"));
+        for point in [
+            "[3,4]",
+            "@p",
+            "(@p)",
+            "{[3,4]}",
+            "item([[3,4]],0)",
+            "if(true,@p,[7,8])",
+        ] {
+            for start in ["(1,2)", "[1,2]", "first([[1,2]])"] {
+                let src = format!("[3,4] as @p; line {start} {op}{point} +(1,0);");
+                assert_eq!(svg(&src), expected, "{src}");
+            }
+        }
     }
 }
