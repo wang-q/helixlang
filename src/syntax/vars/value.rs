@@ -14,6 +14,8 @@ pub type Record = BTreeMap<String, Var>;
 /// One value a figure may be given.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Var {
+    /// A typed HelixExpr input, including integers, nulls and nested arrays.
+    Value(crate::expr::Value),
     /// A number: a coordinate component, a radius, a size — and the reading a
     /// sentence prints. Kept as `f64` so a value a caller computed is the value
     /// the language writes out: narrowing it to `f32` on the way in would move
@@ -147,6 +149,7 @@ impl Var {
     /// after parsing, so the longer spelling costs the drawing nothing.
     pub(super) fn literal(&self, vars: &Vars) -> Result<String, String> {
         match self {
+            Var::Value(_) => Err("Typed inputs require the expression parser".into()),
             Var::Num(n) => exact(*n),
             Var::Point(x, y) if !x.is_finite() || !y.is_finite() => {
                 Err("Coordinates must be finite numbers".to_string())
@@ -317,4 +320,43 @@ pub(super) fn quoted(text: &str) -> Result<String, String> {
         );
     }
     Ok(format!("\"{text}\""))
+}
+
+impl From<crate::expr::Value> for Var {
+    fn from(value: crate::expr::Value) -> Self {
+        Var::Value(value)
+    }
+}
+
+impl From<&Var> for crate::expr::Value {
+    fn from(var: &Var) -> Self {
+        use crate::expr::Value::{Float, List, Text};
+        let point =
+            |&(x, y): &(f32, f32)| List([Float(x.into()), Float(y.into())].into());
+        let row = |fields: &Record| {
+            List(
+                fields
+                    .iter()
+                    .map(|(key, value)| {
+                        List([Text(key.as_str().into()), Self::from(value)].into())
+                    })
+                    .collect(),
+            )
+        };
+        match var {
+            Var::Value(value) => value.clone(),
+            Var::Num(n) => Float(*n),
+            Var::Text(s) | Var::Word(s) => Text(s.as_str().into()),
+            Var::Point(x, y) => point(&(*x, *y)),
+            Var::Record(fields) => row(fields),
+            Var::Nums(values) => List(values.iter().map(|&n| Float(n.into())).collect()),
+            Var::Texts(values) | Var::Words(values) => {
+                List(values.iter().map(|s| Text(s.as_str().into())).collect())
+            }
+            Var::Points(points) | Var::Polyline(points) => {
+                List(points.iter().map(point).collect())
+            }
+            Var::Records(rows) => List(rows.iter().map(row).collect()),
+        }
+    }
 }

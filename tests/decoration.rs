@@ -272,7 +272,7 @@ line (20,30) (260,30) decorate={coil segments=8 amplitude=12} stroke=warm;",
 fn coils_reject_an_unsplittable_ring_and_nonfinite_handles() {
     for src in [
         "line (0,0) (40,0) (40,40) close decorate={coil segments=1 amplitude=3};",
-        "line (0,0) (40,0) decorate={coil segments=1 amplitude=300000000000000000000000000000000000000};",
+        "line (0,0) (40,0) decorate={coil segments=1 amplitude=3e38};",
     ] {
         let errors = compile(src).unwrap_err();
         assert!(

@@ -287,9 +287,9 @@ fn negative_group_scale_keeps_radial_sizes_positive() {
 #[test]
 fn a_written_bbox_does_not_hide_overflowing_radii() {
     for source in [
-        "bbox (0, 0) (100, 100); group scale=2 { circle (0, 0) r=200000000000000000000000000000000000000; }",
-        "bbox (0, 0) (100, 100); group scale=2 { arc center=(0, 0) r=200000000000000000000000000000000000000 from=0 to=90; }",
-        "bbox (0, 0) (100, 100); group scale=2 { wedge center=(0, 0) inner=1 outer=200000000000000000000000000000000000000 from=0 to=90; }",
+        "bbox (0, 0) (100, 100); group scale=2 { circle (0, 0) r=2e38; }",
+        "bbox (0, 0) (100, 100); group scale=2 { arc center=(0, 0) r=2e38 from=0 to=90; }",
+        "bbox (0, 0) (100, 100); group scale=2 { wedge center=(0, 0) inner=1 outer=2e38 from=0 to=90; }",
     ] {
         let message = err(source);
         assert!(message.contains("The scaled radius of"), "{message}");
@@ -299,7 +299,7 @@ fn a_written_bbox_does_not_hide_overflowing_radii() {
 #[test]
 fn nested_group_scales_must_stay_finite() {
     let message = err("group scale=2 {\n\
-         group scale=200000000000000000000000000000000000000 {\n\
+         group scale=2e38 {\n\
          line (0, 0) (1, 0);\n\
          }\n\
          }");
@@ -314,7 +314,7 @@ fn nested_group_scales_must_stay_finite() {
 #[test]
 fn transformed_coordinates_must_stay_finite() {
     let message = err("group scale=2 {\n\
-         line (200000000000000000000000000000000000000, 0) (0, 0);\n\
+         line (2e38, 0) (0, 0);\n\
          }");
     assert!(
         message.contains(

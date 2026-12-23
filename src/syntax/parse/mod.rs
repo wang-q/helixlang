@@ -4,18 +4,23 @@
 //! expansion) and constructs the statement AST consumed by the compiler.
 
 mod diagnostic;
+mod drawing;
+mod eval;
 mod grammar;
 pub(crate) mod project;
+mod slots;
 mod spacing;
 mod svg_path;
 #[cfg(test)]
 mod tests;
+mod tokens;
 
 use crate::ast::{Diag, Stmt, Walk};
 use chumsky::prelude::*;
 use diagnostic::{
     MAX_NESTING_DEPTH, SourceIndex, nesting_limit_exceeded, unknown_statement_at,
 };
+use drawing::Drawing;
 use grammar::grammar;
 
 type ParseError<'src> =
@@ -32,6 +37,24 @@ pub(crate) fn with_pics(
     source: &str,
     pics: std::collections::BTreeMap<String, Vec<Stmt>>,
 ) -> Result<Vec<Stmt>, Vec<Diag>> {
+    read(&Drawing::plain(source), pics)
+}
+
+/// Parse an HXS drawing with typed expressions and lexical bindings.
+pub fn parse_with(
+    source: &str,
+    vars: &crate::Vars,
+    font: &crate::Font,
+) -> Result<Vec<Stmt>, Vec<Diag>> {
+    let drawing = Drawing::prepare(source, vars, font)?;
+    read(&drawing, Default::default())
+}
+
+fn read(
+    drawing: &Drawing,
+    pics: std::collections::BTreeMap<String, Vec<Stmt>>,
+) -> Result<Vec<Stmt>, Vec<Diag>> {
+    let source = drawing.text.as_str();
     if let Some((line, col)) = nesting_limit_exceeded(source) {
         return Err(vec![Diag {
             line,
@@ -43,7 +66,7 @@ pub(crate) fn with_pics(
     }
     let mut source_index = extra::SimpleState(SourceIndex::new(source));
     source_index.pics = pics;
-    let (output, errors) = grammar(source)
+    let (output, errors) = grammar(drawing)
         .parse_with_state(source, &mut source_index)
         .into_output_errors();
     if errors.is_empty() {
@@ -59,7 +82,16 @@ pub(crate) fn with_pics(
         .into_iter()
         .map(|error| {
                     let byte = error.span().start;
-                    let (line, col) = source_index.position(byte);
+                    let (line, col) = drawing.index.position(drawing.original(byte));
+                    if let Some(Some((_, Err(fault)))) = source_index.slots.get(&byte)
+                        && let chumsky::error::RichReason::Custom(msg) = error.reason()
+                        && msg == &fault.msg {
+                        let mut diag = drawing.diag(fault.clone());
+                        if let Some(n) = drawing.fragment(byte).and_then(|f| f.copy) {
+                            diag.msg.push_str(&format!(" in `each` item {n}"));
+                        }
+                        return diag;
+                    }
                     let found = error
                         .found()
                         .map_or_else(|| "end of input".to_owned(), |ch| format!("`{ch}`"));

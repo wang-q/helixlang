@@ -1,0 +1,261 @@
+//! Evaluation at a drawing boundary. Only pure drawing calls extend the registry.
+
+use crate::{
+    Cut, Face, Font, Rgba, ast,
+    expr::{self, Kind, Value, Value::*},
+    palette,
+};
+use std::{collections::BTreeMap, ops::RangeInclusive};
+
+pub(super) type Bindings = BTreeMap<String, Value>;
+
+#[derive(Clone, Debug)]
+pub(super) struct Fault {
+    pub byte: usize,
+    pub msg: String,
+}
+
+impl Fault {
+    pub fn new(byte: usize, msg: impl Into<String>) -> Self {
+        Self {
+            byte,
+            msg: msg.into(),
+        }
+    }
+
+    pub fn expression(offset: usize, source: &str, e: expr::Error) -> Self {
+        let at = source.get(e.span.clone()).unwrap_or("");
+        let hint = match e.kind {
+            Kind::UnknownName => "Unknown name or function",
+            Kind::Bounds => "Index, field or destructuring pattern out of bounds",
+            Kind::Syntax => "Invalid expression syntax",
+            Kind::Type => "Wrong operand type",
+            Kind::Arity => "Wrong number of arguments",
+            Kind::Limit => "Expression resource limit exceeded",
+            _ => "Expression error",
+        };
+        let token = if at.is_empty() {
+            String::new()
+        } else {
+            format!(" at `{at}`")
+        };
+        Self::new(
+            offset + e.span.start.min(source.len()),
+            format!("{hint}{token} ({:?})", e.kind),
+        )
+    }
+}
+
+pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
+    Some(match name {
+        "cos_deg" | "tan_deg" => 1..=1,
+        "width" | "atan2_deg" | "row_by_key" => 2..=2,
+        "mix" | "clamp" => 3..=3,
+        "zip_strict" => 2..=usize::MAX,
+        _ => return None,
+    })
+}
+
+pub(super) fn run(
+    tree: expr::Expression<'_>,
+    source: &str,
+    offset: usize,
+    vars: &Bindings,
+    font: &Font,
+) -> Result<Option<Value>, Fault> {
+    let names: Vec<_> = vars.keys().map(String::as_str).collect();
+    let program = tree
+        .with_source_id(offset.to_string())
+        .bind(&names)
+        .map_err(|e| Fault::expression(offset, source, e))?;
+    let values: Vec<_> = vars.values().cloned().collect();
+    let mut message = None;
+    program
+        .eval_detailed_with(&values, &mut |name, args| {
+            call(font, name, args).map_err(|msg| {
+                message = Some(msg);
+                Kind::Domain
+            })
+        })
+        .map_err(|e| {
+            let origin = e
+                .source_id
+                .as_deref()
+                .and_then(|id| id.parse::<usize>().ok())
+                .unwrap_or(offset);
+            let mut fault = if origin == offset {
+                Fault::expression(offset, source, e.error)
+            } else {
+                Fault::new(
+                    origin.saturating_add(e.error.span.start),
+                    format!("Expression error in function ({:?})", e.error.kind),
+                )
+            };
+            if let Some(msg) = message {
+                fault.msg = msg;
+            }
+            for frame in &e.frames {
+                if let Some(cb) = &frame.callback {
+                    fault.msg.push_str(&format!(
+                        " in `{}` item {}",
+                        cb.name,
+                        cb.index + 1
+                    ));
+                }
+            }
+            fault
+        })
+}
+
+pub(super) fn value(
+    source: &str,
+    offset: usize,
+    vars: &Bindings,
+    font: &Font,
+) -> Result<Value, Fault> {
+    let tree = expr::parse_with_registry(source, arity)
+        .map_err(|e| Fault::expression(offset, source, e))?;
+    run(tree, source, offset, vars, font)?
+        .ok_or_else(|| Fault::new(offset, "A drawing expression must return a value"))
+}
+
+pub(super) fn number(v: &Value) -> Result<f64, String> {
+    let n = v
+        .as_f64()
+        .ok_or_else(|| format!("Expected a number, got {}", v.type_name()))?;
+    if !n.is_finite() || !(n as f32).is_finite() {
+        return Err(
+            "Number is outside the drawable range. Expected a finite number.".into(),
+        );
+    }
+    Ok(n)
+}
+
+fn call(font: &Font, name: &str, args: &[Value]) -> Result<Value, String> {
+    let numeric = |v: &Value| {
+        v.as_f64()
+            .filter(|n| n.is_finite())
+            .ok_or_else(|| format!("`{name}` requires finite numbers"))
+    };
+    let result = match (name, args) {
+        ("cos_deg", [angle]) => numeric(angle)?.to_radians().cos(),
+        ("tan_deg", [angle]) => {
+            let rad = numeric(angle)?.to_radians();
+            if rad.cos().abs() < 1e-6 {
+                return Err(
+                    "`tan_deg` is undefined at an odd multiple of 90 degrees".into()
+                );
+            }
+            rad.tan()
+        }
+        ("atan2_deg", [y, x]) => {
+            let (y, x) = (numeric(y)?, numeric(x)?);
+            if x == 0. && y == 0. {
+                return Err("`atan2_deg(0,0)` has no direction".into());
+            }
+            y.atan2(x).to_degrees()
+        }
+        ("clamp", [v, min, max]) => {
+            let (v, min, max) = (numeric(v)?, numeric(min)?, numeric(max)?);
+            if min > max {
+                return Err("`clamp` lower bound exceeds upper bound".into());
+            }
+            v.clamp(min, max)
+        }
+        ("width", [Text(text), size]) => {
+            let size = number(size)?;
+            if size < 0. {
+                return Err("`width` requires a nonnegative font size".into());
+            }
+            if text.contains(['\n', '\r']) {
+                return Err("`width` measures a single line".into());
+            }
+            f64::from(Face::Ui.width(font, Cut::Plain, text, size as f32))
+        }
+        ("mix", [Text(a), Text(b), amount]) => {
+            let (a, b) = (ink(a)?, ink(b)?);
+            let t = numeric(amount)?.clamp(0., 1.) as f32;
+            let at = |a: f32, b: f32| a + (b - a) * t;
+            let rgba =
+                Rgba::with_alpha(at(a.r, b.r), at(a.g, b.g), at(a.b, b.b), at(a.a, b.a));
+            return Ok(Text(rgba.hex().into()));
+        }
+        ("zip_strict", [List(first), _, ..]) => {
+            let cols = args
+                .iter()
+                .map(|v| match v {
+                    List(values) => Ok(values.as_slice()),
+                    _ => Err("`zip_strict` requires arrays"),
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            if cols.iter().any(|c| c.len() != first.len()) {
+                let sizes = cols.iter().map(|c| c.len().to_string()).collect::<Vec<_>>();
+                return Err(format!(
+                    "`zip_strict` requires equal lengths, got {}",
+                    sizes.join(", ")
+                ));
+            }
+            return Ok(List(
+                (0..first.len())
+                    .map(|i| List(cols.iter().map(|c| c[i].clone()).collect()))
+                    .collect(),
+            ));
+        }
+        ("row_by_key", [List(rows), Text(key)]) => return row_by_key(rows, key),
+        _ => return Err(format!("Invalid arguments for drawing function `{name}`")),
+    };
+    Ok(Float(result))
+}
+
+fn row_by_key(rows: &[Value], key: &str) -> Result<Value, String> {
+    let mut names = Vec::new();
+    for (i, row) in rows.iter().enumerate() {
+        let List(fields) = row else {
+            return Err(format!("Expected a row at item {}", i + 1));
+        };
+        let found = fields.iter().find_map(|field| match field {
+            List(pair) => match pair.as_slice() {
+                [Text(k), v] if k.as_str() == "key" => Some(v),
+                _ => None,
+            },
+            _ => None,
+        });
+        let Some(Text(name)) = found else {
+            return Err(format!("Row {} requires a text `key` field", i + 1));
+        };
+        if name.as_str() == key {
+            return Ok(row.clone());
+        }
+        if names.len() < 8 {
+            names.push(name.as_str());
+        }
+    }
+    Err(format!(
+        "Table has no row `{key}` (available: {})",
+        names.join(", ")
+    ))
+}
+
+fn ink(text: &str) -> Result<Rgba, String> {
+    let (name, opacity) = text
+        .split_once('@')
+        .map_or((text, None), |(name, a)| (name, Some(a)));
+    let mut color = if let Some(hex) = name.strip_prefix('#') {
+        ast::parse_hex(hex).ok_or_else(|| format!("Invalid color `{name}`"))?
+    } else {
+        palette::get(name).ok_or_else(|| {
+            let hint = ast::nearest(name, &palette::NAMES)
+                .map(|s| format!(" (did you mean `{s}`?)"))
+                .unwrap_or_default();
+            format!("No color named `{name}`{hint}")
+        })?
+    };
+    if let Some(a) = opacity {
+        color.a = a
+            .parse::<f32>()
+            .ok()
+            .filter(|a| (0.0..=1.0).contains(a))
+            .ok_or_else(|| format!("`@{a}` must be an opacity between 0 and 1"))?;
+    }
+    Ok(color)
+}

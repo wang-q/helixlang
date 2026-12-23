@@ -1,0 +1,234 @@
+//! Locate complete expression slices without interpreting their operators.
+//! The HelixExpr parser checks each slice, including names and precedence.
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Token<'s> {
+    pub word: &'s str,
+    pub start: usize,
+    /// Index after this token, or after the matching close for an opener.
+    pub after: usize,
+}
+
+impl Token<'_> {
+    pub fn end(self) -> usize {
+        self.start + self.word.len()
+    }
+}
+
+fn name_len(s: &str) -> usize {
+    s.find(|c: char| !c.is_alphanumeric() && c != '_')
+        .unwrap_or(s.len())
+}
+
+fn digits(s: &str) -> usize {
+    s.bytes().take_while(u8::is_ascii_digit).count()
+}
+
+fn decimal(s: &str) -> usize {
+    let mut n = digits(s);
+    if s[n..].starts_with('.') && digits(&s[n + 1..]) > 0 {
+        n += 1 + digits(&s[n + 1..]);
+    }
+    if s[n..].starts_with(['e', 'E']) {
+        let start = n + 1 + usize::from(s[n + 1..].starts_with(['+', '-']));
+        let len = digits(&s[start..]);
+        if len > 0 {
+            n = start + len;
+        }
+    }
+    n
+}
+
+fn quoted(s: &str) -> usize {
+    s[1..].find(&s[..1]).map_or(s.len(), |i| i + 2)
+}
+
+fn raw(s: &str) -> usize {
+    let mut bytes = s.as_bytes().iter().enumerate().skip(2);
+    while let Some((i, &byte)) = bytes.next() {
+        match byte {
+            b'\\' => {
+                bytes.next();
+            }
+            b')' => return i + 1,
+            _ => {}
+        }
+    }
+    s.len()
+}
+
+pub(super) fn lex(source: &str) -> Vec<Token<'_>> {
+    let mut tokens: Vec<Token<'_>> = Vec::new();
+    let mut stack = Vec::new();
+    let mut start = 0;
+    while start < source.len() {
+        let s = &source[start..];
+        let ch = s.chars().next().unwrap();
+        if ch.is_whitespace() {
+            start += ch.len_utf8();
+            continue;
+        }
+        if s.starts_with("//") {
+            start += s.find('\n').unwrap_or(s.len());
+            continue;
+        }
+        let len = if s.starts_with("q(") {
+            raw(s)
+        } else if ch == '"' || ch == '\'' {
+            quoted(s)
+        } else if ch == '@' {
+            let tail = &s[1..];
+            1 + if tail.starts_with(['\'', '"']) {
+                quoted(tail)
+            } else if tail.starts_with(|c: char| c.is_ascii_digit()) {
+                digits(tail)
+            } else {
+                name_len(tail)
+            }
+        } else if ch.is_ascii_digit() {
+            decimal(s)
+        } else if ch.is_alphabetic() || ch == '_' {
+            name_len(s)
+        } else if matches!(
+            s.get(..2),
+            Some(
+                "++" | "--"
+                    | "-|"
+                    | "|-"
+                    | ".."
+                    | "**"
+                    | "=="
+                    | "!="
+                    | "<="
+                    | ">="
+                    | "=>"
+            )
+        ) {
+            2
+        } else {
+            ch.len_utf8()
+        };
+        let word = &s[..len];
+        let index = tokens.len();
+        if matches!(ch, '(' | '[' | '{') {
+            stack.push(index);
+        } else if matches!(ch, ')' | ']' | '}')
+            && let Some(&open) = stack.last()
+            && matches!(
+                (tokens[open].word, ch),
+                ("(", ')') | ("[", ']') | ("{", '}')
+            )
+        {
+            tokens[open].after = index + 1;
+            stack.pop();
+        }
+        tokens.push(Token {
+            word,
+            start,
+            after: index + 1,
+        });
+        start += len;
+    }
+    tokens
+}
+
+pub(super) fn name(word: &str) -> bool {
+    word.starts_with(|c: char| c.is_alphabetic() || c == '_')
+}
+
+pub(super) fn literal(word: &str) -> bool {
+    word.starts_with(['@', '\'', '"'])
+        || word.starts_with("q(")
+        || word.starts_with(|c: char| c.is_ascii_digit())
+        || matches!(word, "null" | "true" | "false" | "Inf" | "NaN")
+}
+
+fn pair(tokens: &[Token], open: usize) -> bool {
+    let end = tokens[open].after - 1;
+    let mut i = open + 1;
+    while i < end {
+        if tokens[i].word == "," {
+            return true;
+        }
+        i = tokens[i].after;
+    }
+    false
+}
+
+/// Operators can continue a slot across spaces and comments. Stop before a
+/// drawing key, another point, a path operation, or a polar separator.
+pub(super) fn expression_end(tokens: &[Token], start: usize) -> Option<usize> {
+    let first = tokens.get(start)?;
+    let word = |i| tokens.get(i).map_or("", |t: &Token| t.word);
+    if !literal(first.word)
+        && !matches!(first.word, "+" | "-" | "not" | "(" | "[" | "{")
+        && !(name(first.word) && matches!(word(start + 1), "(" | "=>"))
+    {
+        return None;
+    }
+    // Bare drawing flags can precede a parenthesized point, as in `rect fit (a)`.
+    if name(first.word)
+        && word(start + 1) == "("
+        && first.end() != tokens[start + 1].start
+        && crate::expr::builtin_arity(first.word).is_none()
+        && super::eval::arity(first.word).is_none()
+    {
+        return None;
+    }
+    if first.word == "(" && word(first.after) != "=>" {
+        let inner = word(start + 1);
+        if pair(tokens, start)
+            || (name(inner)
+                && !literal(inner)
+                && inner != "not"
+                && !matches!(word(start + 2), "(" | "=>"))
+        {
+            return None;
+        }
+    }
+    if matches!(first.word, "+" | "-") && word(start + 1) == "." {
+        return None;
+    }
+    let mut i = start;
+    let mut operand = true;
+    while let Some(t) = tokens.get(i) {
+        let next = word(i + 1);
+        if operand {
+            match t.word {
+                "+" | "-" | "not" => {}
+                "(" | "[" | "{" => {
+                    if t.after == i + 1 {
+                        break;
+                    }
+                    operand = false;
+                }
+                s if literal(s) || name(s) => operand = false,
+                _ => break,
+            }
+        } else {
+            match t.word {
+                ":" if (name(next) || next.starts_with(['\'', '"']))
+                    && !tokens[i - 1].word.starts_with(|c: char| c.is_ascii_digit()) =>
+                {
+                    operand = true
+                }
+                "+" if next == "(" && pair(tokens, i + 1) => break,
+                "+" | "-" | "**" | "*" | "/" | "%" | "==" | "!=" | "<" | ">" | "<="
+                | ">=" | "and" | "or" | "|" | "as" | "=>" => operand = true,
+                "(" if t.after > i + 1 => {
+                    let previous = tokens[i - 1];
+                    if previous.end() != t.start
+                        && !name(previous.word)
+                        && !previous.word.starts_with('@')
+                        && previous.word != ")"
+                    {
+                        break;
+                    }
+                }
+                _ => break,
+            }
+        }
+        i = t.after;
+    }
+    (i > start).then(|| tokens[i - 1].end())
+}

@@ -29,8 +29,8 @@ fn close(a: f32, b: f32) -> bool {
 
 #[test]
 fn an_unrepresentable_page_extent_is_rejected() {
-    let source = "line (-300000000000000000000000000000000000000, 0) \
-                 (300000000000000000000000000000000000000, 0);";
+    let source = "line (-3e38, 0) \
+                 (3e38, 0);";
     let message = match compile(source) {
         Ok(_) => panic!("包围盒宽度溢出时应该报错"),
         Err(diags) => diags
@@ -49,8 +49,8 @@ fn an_unrepresentable_page_extent_is_rejected() {
 fn a_written_bbox_does_not_hide_non_finite_ellipse_geometry() {
     let source = "bbox (0, 0) (100, 100);\n\
                  group scale=2 {\n\
-                   ellipse (0, 0) size=(300000000000000000000000000000000000000, \
-                                       300000000000000000000000000000000000000);\n\
+                   ellipse (0, 0) size=(3e38, \
+                                       3e38);\n\
                  }";
     let message = match compile(source) {
         Ok(_) => panic!("固定包围盒不能遮住无穷椭圆半轴"),
@@ -83,8 +83,8 @@ fn a_partial_arc_does_not_take_its_centre_into_the_box() {
 #[test]
 fn a_written_bbox_does_not_hide_overflowing_double_strokes() {
     let source = "bbox (0, 0) (100, 100);\n\
-                 line (10, 10) (90, 90) width=200000000000000000000000000000000000000 \
-                 double=text core=200000000000000000000000000000000000000;";
+                 line (10, 10) (90, 90) width=2e38 \
+                 double=text core=2e38;";
     let message = match compile(source) {
         Ok(_) => panic!("双线的外宽溢出时应该报错"),
         Err(diags) => diags
@@ -102,8 +102,8 @@ fn a_written_bbox_does_not_hide_overflowing_double_strokes() {
 #[test]
 fn a_written_bbox_does_not_hide_overflowing_arrow_tips() {
     let source = "bbox (0, 0) (100, 100);\n\
-                 line (300000000000000000000000000000000000000, 0) \
-                      (310000000000000000000000000000000000000, 0) \
+                 line (3e38, 0) \
+                      (3.1e38, 0) \
                       arrow=\"{Stealth[length=300000000000000000000000000000000000000]}-\";";
     let message = match compile(source) {
         Ok(_) => panic!("箭头轮廓溢出时应该报错"),
@@ -123,9 +123,9 @@ fn a_written_bbox_does_not_hide_overflowing_arrow_tips() {
 fn a_written_bbox_does_not_hide_overflowing_shadow_or_text_bounds() {
     for source in [
         "bbox (0, 0) (100, 100);\n\
-         rect (0, 0) (10, 10) shadow shadowscale=200000000000000000000000000000000000000;",
+         rect (0, 0) (10, 10) shadow shadowscale=2e38;",
         "bbox (0, 0) (100, 100);\n\
-         text (0, 0) size=300000000000000000000000000000000000000 \"WWWWWWWWWW\";",
+         text (0, 0) size=3e38 \"WWWWWWWWWW\";",
     ] {
         let message = match compile(source) {
             Ok(_) => panic!("派生绘制边界溢出时应该报错"),
@@ -146,11 +146,11 @@ fn a_written_bbox_does_not_hide_overflowing_shadow_or_text_bounds() {
 fn a_written_bbox_does_not_hide_non_finite_path_lengths_used_by_decorations() {
     for source in [
         "bbox (0, 0) (100, 100);\n\
-         line (0, 0) (300000000000000000000000000000000000000, \
-                      300000000000000000000000000000000000000) arrow=end;",
+         line (0, 0) (3e38, \
+                      3e38) arrow=end;",
         "bbox (0, 0) (100, 100);\n\
-         line (0, 0) (300000000000000000000000000000000000000, \
-                      300000000000000000000000000000000000000) dash=(2, 2) dashexpand;",
+         line (0, 0) (3e38, \
+                      3e38) dash=(2, 2) dashexpand;",
     ] {
         let message = match compile(source) {
             Ok(_) => panic!("依赖路径弧长的计算溢出时应该报错"),

@@ -362,11 +362,10 @@ fn compiles_rows_with_text_and_math() {
 
 #[test]
 fn parses_and_compiles_text_and_math_statements() {
-    let source = "text (10, 20) \"A label\" size=12 color=accent anchor=center;\nmath (30, 40) \"x^2\" size=14 color=warm;\ntext (10, 50) 0.083333 decimals=2;\ntext (10, 30) 1 decimals=0 pad=2 prefix=\"L\";\nmath (10, 10) 3.14159 decimals=2;\ntext (0, 0) 1267650600228229401496703205376 format=tally;\ntext (0, 10) -1267650600228229401496703205376 format=tally;\ntext (0, 0) size=300 \"WWWWWWWWWW\";\nmath (0, 10) color=warm \"z\" size=12;";
+    let source = "text (10, 20) \"A label\" size=12 color=accent anchor=center;\nmath (30, 40) \"x^2\" size=14 color=warm;\ntext (10, 50) 0.083333 decimals=2;\ntext (10, 30) 1 decimals=0 pad=2 prefix=\"L\";\nmath (10, 10) 3.14159 decimals=2;\ntext (0, 0) 1267650600228229401496703205376.0 format=tally;\ntext (0, 10) -1267650600228229401496703205376.0 format=tally;\ntext (0, 0) size=300 \"WWWWWWWWWW\";\nmath (0, 10) color=warm \"z\" size=12;";
     parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     let _ = crate::compile(source).unwrap();
-    let large_finite_size =
-        "text (0, 0) size=300000000000000000000000000000000000000 \"WWWWWWWWWW\";";
+    let large_finite_size = "text (0, 0) size=3e38 \"WWWWWWWWWW\";";
     parse_subset(large_finite_size)
         .unwrap_or_else(|errors| panic!("{large_finite_size}: {errors:?}"));
 }
@@ -399,7 +398,7 @@ fn rejects_numbers_outside_the_drawable_range() {
 
 #[test]
 fn accepts_oversized_but_finite_f32_text_size() {
-    let source = "bbox (0, 0) (100, 100); text (0, 0) size=300000000000000000000000000000000000000 \"WWWWWWWWWW\";";
+    let source = "bbox (0, 0) (100, 100); text (0, 0) size=3e38 \"WWWWWWWWWW\";";
     parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
 }
 

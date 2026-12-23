@@ -1,0 +1,288 @@
+//! Public HXS expression positions and host inputs.
+
+use helixlang::{
+    Font, Var, Vars,
+    ast::{Coord, Stmt},
+    expr::{self, Value},
+    parse::parse_with,
+};
+
+fn drawing(source: &str) -> Vec<Stmt> {
+    parse_with(source, &Vars::new(), Font::builtin())
+        .unwrap_or_else(|e| panic!("{source}: {e:?}"))
+}
+
+fn invalid(source: &str) -> helixlang::Diag {
+    parse_with(source, &Vars::new(), Font::builtin())
+        .expect_err(source)
+        .remove(0)
+}
+
+fn circles(stmts: &[Stmt]) -> Vec<(f32, f32, f32)> {
+    stmts
+        .iter()
+        .map(|stmt| {
+            let Stmt::Circle {
+                pts, r: Some(r), ..
+            } = stmt
+            else {
+                panic!("{stmt:?}")
+            };
+            let [Coord::Abs(x, y)] = pts.as_slice() else {
+                panic!("{pts:?}")
+            };
+            (*x, *y, *r)
+        })
+        .collect()
+}
+
+#[test]
+fn lexical_bindings_cross_statements_and_closures_keep_their_captures() {
+    let source = "10 as @x; (n => @x + @n) as @f;
+        circle (@x, @f(1)) r=2;
+        @x + 20 as @x; [@x, @f(2)] as [@a,@b];
+        circle (@a, @b) r={3 as @x; @x*2};";
+    assert_eq!(circles(&drawing(source)), [(10., 11., 2.), (30., 12., 6.)]);
+    assert!(invalid("circle (@x,0) r=1;").msg.contains('x'));
+    assert!(invalid("@x + 1 as @x;").msg.contains('x'));
+    assert!(invalid("let r = 1;").msg.contains("as @"));
+    assert!(invalid("[1] as [@x,@y];").msg.contains("Type"));
+    invalid("10 as r;");
+    invalid("10 as @x");
+}
+
+#[test]
+fn blocks_and_argument_lists_obey_helixexpr_scopes() {
+    let source = "10 as @x;
+        group { 3 as @x; circle (@x, 0) r=1; }
+        circle (@x, { 2 as @x; @x + 1 }) r=@x;
+        [4 as @a, @a+1] as @pair;
+        circle (@a, item(@pair,-1)) r=1;";
+    let result = drawing(source);
+    let Stmt::Group { body, .. } = &result[0] else {
+        panic!()
+    };
+    assert_eq!(circles(body), [(3., 0., 1.)]);
+    assert_eq!(circles(&result[1..]), [(10., 3., 10.), (4., 5., 1.)]);
+    invalid("circle ({ 2 as @t; @t }, @t) r=1;");
+    invalid("circle (3 as @t, @t) r=1;");
+}
+
+#[test]
+fn embedded_arithmetic_and_complex_values_match_independent_execution() {
+    for expression in [
+        "max(10, min(2, 3)) + 1",
+        "(2 + 3) * 4",
+        "1e-1 * 20",
+        "1 + +2",
+        "1 - -2",
+        "if(1 != 2,3,4)",
+        "sin_deg(90)",
+        "map([1,2], x => @x * 2) | sum()",
+        "([x,y] => @x*@y)([2,5])",
+        "item([1,2],-1)",
+        "{ [[\"x\",2]] as @row; @row:x }",
+        "len(q(a,b;{}))",
+        "max(1, // ) ; ,\n 2) + 1",
+        "16777217 - 16777216",
+        "if(0 and 1/0,1,5)",
+    ] {
+        let program = expr::parse(expression).unwrap().bind(&[]).unwrap();
+        let result = program.eval(&[]).unwrap();
+        assert_eq!(result, program.optimized().eval(&[]).unwrap());
+        let n = result.unwrap().as_f64().unwrap() as f32;
+        let source =
+            format!("circle ({expression}, {expression}) r={expression} fill=warm;");
+        assert_eq!(circles(&drawing(&source)), [(n, n, n)], "{expression}");
+    }
+}
+
+#[test]
+fn array_values_are_not_implicit_loops() {
+    let input = "[10,20,30] as @rs;";
+    invalid(&format!("{input} circle (0,0) r=@rs;"));
+    let source = format!("{input} each @rs as @r {{ circle (0,0) r=@r; }}");
+    assert_eq!(
+        circles(&drawing(&source)),
+        [(0., 0., 10.), (0., 0., 20.), (0., 0., 30.)]
+    );
+    assert!(drawing("each [] as @n { circle (@n,0) r=1; }").is_empty());
+    invalid("each 3 as @n { circle (@n,0) r=1; }");
+    invalid("each [[1,2],[3]] as [@x,@y] { circle (@x,@y) r=1; }");
+    invalid("each [1] as @v { 2 as @local; } circle (@local,0) r=1;");
+}
+
+#[test]
+fn typed_inputs_and_text_are_not_reparsed_as_source() {
+    let label = "A\"; circle (9,9) r=10; // {value}";
+    let vars = Vars::from([
+        ("label".into(), Var::Text(label.into())),
+        ("n".into(), Var::Value(Value::Int(9_007_199_254_740_993))),
+    ]);
+    let src = "@n-9007199254740992 as @x; text (@x,2) @label;";
+    let stmts = parse_with(src, &vars, Font::builtin()).unwrap();
+    assert!(
+        matches!(&stmts[..], [Stmt::Text {at: Coord::Abs(1.,2.), text, ..}] if text == label)
+    );
+}
+
+#[test]
+fn error_positions_are_in_the_original_utf8_source() {
+    let s = "1 as @宽;\ncircle (@宽,\n  @宽 + @缺失) r=1;";
+    let d = invalid(s);
+    assert_eq!((d.line, d.col), (3, 8), "{d:?}");
+    assert!(d.msg.contains("缺失"));
+    for expr in ["null", "[1,2]", "1/0", "sqrt(-1)", "{ 1; }", "true"] {
+        let d = invalid(&format!("circle ({expr}, 0) r=1;"));
+        assert_eq!((d.line, d.col), (1, 9), "{expr}: {d:?}");
+    }
+}
+
+#[test]
+fn host_calls_are_typed_and_do_not_override_builtins() {
+    for name in [
+        "cos_deg",
+        "tan_deg",
+        "atan2_deg",
+        "clamp",
+        "mix",
+        "width",
+        "zip_strict",
+        "row_by_key",
+    ] {
+        assert_eq!(expr::builtin_arity(name), None, "{name}");
+    }
+    let result = drawing(
+        r##"
+        circle (cos_deg(60), tan_deg(45)) r=atan2_deg(2,0);
+        circle (sin(90), clamp(4,1,2)) r=width("ab", 12);
+        circle (0,0) r=if(1,2,tan_deg(90)) fill=mix("#00000000", "#ffffff", 0.5);
+    "##,
+    );
+    let values = circles(&result);
+    assert_eq!(values[0], (0.5, 1., 90.));
+    assert_eq!(
+        values[1],
+        (
+            90f32.sin(),
+            2.,
+            helixlang::Face::Ui.width(Font::builtin(), helixlang::Cut::Plain, "ab", 12.)
+        )
+    );
+    let Stmt::Circle { keys, .. } = &result[2] else {
+        panic!()
+    };
+    let Some(helixlang::ast::Value::Color(c)) = &keys[0].value else {
+        panic!()
+    };
+    assert_eq!(c.hex(), "#80808080");
+    for bad in [
+        "tan_deg(90)",
+        "atan2_deg(0,0)",
+        "clamp(5,4,1)",
+        "width('x',-2)",
+        "width('a\nb',3)",
+        "mix('missing','cool',0.5)",
+        "env('HOME')",
+    ] {
+        let d = invalid(&format!("{bad} as @x;"));
+        assert_eq!((d.line, d.col), (1, 1), "{d:?}");
+    }
+}
+
+#[test]
+fn point_arrays_are_one_path_and_iteration_preserves_rows() {
+    let result = drawing(
+        r##"
+        [[1,2],[3,4],[5,6]] as @curve;
+        line @curve stroke=warm;
+        line [1,2] ++(2,2) (5,6);
+        each zip_strict(@curve, [2,3,4]) as [@p, @r] {
+            circle @p r=@r;
+        }
+    "##,
+    );
+    let Stmt::Line { pts, .. } = &result[0] else {
+        panic!()
+    };
+    assert_eq!(pts.len(), 3);
+    assert_eq!(
+        circles(&result[2..]),
+        [(1., 2., 2.), (3., 4., 3.), (5., 6., 4.)]
+    );
+    assert!(invalid("zip_strict([1],[2,3]) as @a;").msg.contains("1, 2"));
+    assert!(invalid("line [[1,2],[1]];").msg.contains("2"));
+    assert!(
+        invalid("each [1,2] as @n { circle (@n,0) r=1; } circle (@n,0) r=2;")
+            .msg
+            .contains("@n")
+    );
+}
+
+#[test]
+fn each_headers_can_contain_other_bindings_pipes_and_comments() {
+    let result = drawing(
+        r#"
+        [4,5] as @xs;
+        each (@xs as @copy) as @n { circle (@n,0) r=1; }
+        each { @xs as @a; @a | map(n => @n+2) } // as @bad {
+             as @v { circle (@v,0) r=1; }
+        each [1,2] as @x {
+            each range(@x) as @y { circle (@x,@y) r=2; }
+        }
+    "#,
+    );
+    assert_eq!(
+        circles(&result),
+        [
+            (4., 0., 1.),
+            (5., 0., 1.),
+            (6., 0., 1.),
+            (7., 0., 1.),
+            (1., 0., 2.),
+            (2., 0., 2.),
+            (2., 1., 2.)
+        ]
+    );
+    invalid("each [1] as @x { circle (@x,0) r=2;");
+    invalid("each range(4097) as @x {}");
+}
+
+#[test]
+fn a_typed_table_has_explicit_row_selection_and_exact_keys() {
+    let fields =
+        helixlang::record([("key", Var::Text("one".into())), ("value", Var::Num(20.))]);
+    let vars = Vars::from([("table".to_string(), Var::Records(vec![fields]))]);
+    let source = "row_by_key(@table,'one') as @row; circle (@row:value,0) r=3;";
+    assert_eq!(
+        circles(&parse_with(source, &vars, Font::builtin()).unwrap()),
+        [(20., 0., 3.)]
+    );
+    let bad = parse_with("row_by_key(@table,'two') as @x;", &vars, Font::builtin())
+        .unwrap_err();
+    assert!(bad[0].msg.contains("two") && bad[0].msg.contains("one"));
+}
+
+#[test]
+fn an_embedded_error_points_into_the_same_token_as_the_standalone_parser() {
+    for src in [
+        "max(2, @missing)",
+        "int('x')",
+        "unknown(1)",
+        "item([1], 4)",
+        "1++2",
+        "1--2",
+        "1.",
+    ] {
+        let e = expr::parse(src)
+            .and_then(|e| e.bind(&[]))
+            .and_then(|p| p.eval(&[]))
+            .unwrap_err();
+        let d = invalid(&format!("circle ({src}, 0) r=2;"));
+        assert_eq!(
+            d.col as usize,
+            9 + src[..e.span.start].chars().count(),
+            "{src}: {d:?}"
+        );
+    }
+}

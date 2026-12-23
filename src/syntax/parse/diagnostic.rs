@@ -6,6 +6,7 @@ pub(super) const MAX_NESTING_DEPTH: usize = 16;
 #[derive(Clone, Debug)]
 pub(super) struct SourceIndex {
     pub(super) pics: std::collections::BTreeMap<String, Vec<Stmt>>,
+    pub(super) slots: std::collections::HashMap<usize, Option<super::slots::Slot>>,
     lines: Vec<(usize, usize)>,
     wide_chars: Vec<(usize, usize)>,
 }
@@ -28,6 +29,7 @@ impl SourceIndex {
             lines,
             wide_chars,
             pics: Default::default(),
+            slots: Default::default(),
         }
     }
 

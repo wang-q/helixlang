@@ -1,5 +1,8 @@
 //! Chumsky combinators for a complete drawing.
-use super::{DEFAULT_SPACING, ParseError, project, spacing::resolve_spacing, svg_path};
+use super::{
+    DEFAULT_SPACING, ParseError, drawing::Drawing, eval, project, slots,
+    spacing::resolve_spacing, svg_path,
+};
 use crate::ast::{Coord, Key, Leg, Op, RowPiece, Step, Stmt, Value, Walk};
 use chumsky::prelude::*;
 
@@ -41,7 +44,7 @@ fn keep_first_keys(keys: &mut Vec<Key>, names: &[&str]) {
 }
 
 pub(super) fn grammar<'src>(
-    _source: &'src str,
+    drawing: &'src Drawing<'src>,
 ) -> impl Parser<'src, &'src str, Vec<Stmt>, ParseError<'src>> {
     let space = choice((
         one_of(" \t\r\n").ignored(),
@@ -104,15 +107,42 @@ pub(super) fn grammar<'src>(
             )
             .to_slice(),
     );
-    let ident = ident_base.then(opacity.or_not()).map(
-        |(word, opacity): (String, Option<&str>)| {
+    let ident = ident_base
+        .filter(|word| {
+            !matches!(word.as_str(), "null" | "true" | "false" | "Inf" | "NaN")
+        })
+        .then(opacity.or_not())
+        .map(|(word, opacity): (String, Option<&str>)| {
             format!(
                 "{word}{}{}",
                 if opacity.is_some() { "@" } else { "" },
                 opacity.unwrap_or_default()
             )
-        },
-    );
+        })
+        .try_map_with(
+            |name: String,
+             extra: &mut chumsky::input::MapExtra<
+                '_,
+                '_,
+                &'src str,
+                ParseError<'src>,
+            >| {
+                let span = extra.span();
+                if let Some(Some((len, _))) = extra.state().slots.get(&span.start)
+                    && *len > name.len()
+                {
+                    return Err(
+                    <Rich<char> as chumsky::label::LabelError<&str, _>>::expected_found(
+                        ["expression"],
+                        name.chars().next().map(Into::into),
+                        span,
+                    ),
+                );
+                }
+                Ok(name)
+            },
+        )
+        .boxed();
     let statement_guard = |word: &'static str| {
         ident
             .clone()
@@ -120,6 +150,7 @@ pub(super) fn grammar<'src>(
             .rewind()
             .ignored()
             .padded_by(space)
+            .boxed()
     };
     let dotted_ident = ident
         .clone()
@@ -138,30 +169,34 @@ pub(super) fn grammar<'src>(
             Some(suffix) => format!("{name}.{suffix}"),
             None => name,
         });
-    let number_raw = {
-        let digits = one_of('0'..='9').repeated();
-        let magnitude = one_of('0'..='9')
-            .repeated()
-            .at_least(1)
-            .then(just('.').then(digits).or_not())
-            .to_slice();
-        just('-').or_not().then(magnitude).to_slice().try_map_with(
-            |text: &str, extra| {
-                // The grammar only spells digits and an optional decimal point,
-                // so a parse failure here is out of range rather than malformed;
-                // the finiteness check below reports it as such.
-                let value = text.parse::<f64>().unwrap_or(f64::INFINITY);
-                if !value.is_finite() || !(value as f32).is_finite() {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        "Number is outside the drawable range.",
-                    ));
-                }
-                Ok(value)
-            },
-        )
-    };
-    let number = number_raw.clone().padded_by(space);
+    let expression = slots::expression(drawing);
+    let number_raw = expression
+        .clone()
+        .try_map(|v, span| eval::number(&v).map_err(|msg| Rich::custom(span, msg)))
+        .boxed();
+    let number = number_raw.clone().padded_by(space).boxed();
+    let shift_opener = just('[')
+        .try_map(move |_, span: SimpleSpan| {
+            let offset = drawing.original(span.start);
+            let i = drawing.tokens.partition_point(|t| t.start <= offset);
+            if drawing
+                .tokens
+                .get(i)
+                .is_some_and(|t| super::tokens::name(t.word))
+                && drawing.tokens.get(i + 1).is_some_and(|t| t.word == "=")
+            {
+                Ok('[')
+            } else {
+                Err(
+                    <Rich<char> as chumsky::label::LabelError<&str, _>>::expected_found(
+                        ["shift option"],
+                        Some('['.into()),
+                        span,
+                    ),
+                )
+            }
+        })
+        .boxed();
     let coord = recursive(|coord| {
         let pair = number
             .clone()
@@ -295,7 +330,7 @@ pub(super) fn grammar<'src>(
                     Coord::Abs(x as f32, y as f32)
                 })
             });
-        let turn = just("turn")
+        let turn = ident.clone().filter(|word| word == "turn")
             .padded_by(space)
             .ignore_then(turn_step)
             .map(|step| Coord::Turn {
@@ -332,7 +367,7 @@ pub(super) fn grammar<'src>(
         .separated_by(just(',').padded_by(space))
         .at_least(1)
         .collect::<Vec<_>>()
-        .delimited_by(just('[').padded_by(space), just(']').padded_by(space))
+        .delimited_by(shift_opener.clone().padded_by(space), just(']').padded_by(space))
         .try_map_with(|mut moves, extra| {
             if moves.len() != 1 {
                 return Err(Rich::custom(extra.span(), "A coordinate can have only one shift option."));
@@ -411,7 +446,15 @@ pub(super) fn grammar<'src>(
                 }
             })
     })
-    .delimited_by(just('(').padded_by(space), just(')').padded_by(space));
+    .delimited_by(just('(').padded_by(space), just(')').padded_by(space))
+    .boxed();
+    let point = expression
+        .clone()
+        .try_map(|v, span| slots::point(&v).map_err(|msg| Rich::custom(span, msg)))
+        .padded_by(space)
+        .boxed();
+    let drawing_coord = coord.clone();
+    let coord = coord.or(point).boxed();
     let relative_coord = choice((just("++").to(true), just('+').to(false)))
         .then(coord.clone())
         .map(|(advance, step)| Coord::Rel {
@@ -419,12 +462,28 @@ pub(super) fn grammar<'src>(
             advance,
         })
         .boxed();
-    let coord_or_relative = choice((relative_coord, coord.clone())).boxed();
-    let quoted = just('"')
+    let coord_or_relative = choice((relative_coord.clone(), coord.clone())).boxed();
+    let quoted_literal = just('"')
         .ignore_then(none_of('"').repeated().to_slice())
         .then_ignore(just('"'))
         .map(|text: &str| text.to_owned());
-    let string = quoted.map(Value::Str);
+    let quoted = expression
+        .clone()
+        .try_map(|v, span| match v {
+            crate::expr::Value::Text(text) => Ok(text.to_string()),
+            _ => Err(Rich::custom(
+                span,
+                format!("Expected text, got {}", v.type_name()),
+            )),
+        })
+        .boxed();
+    let computed = expression
+        .clone()
+        .try_map(move |value, span: SimpleSpan| {
+            slots::key_value(value, drawing, span.start)
+                .map_err(|msg| Rich::custom(span, msg))
+        })
+        .boxed();
     let color = just('#')
         .ignore_then(
             one_of("0123456789abcdefABCDEF")
@@ -451,7 +510,7 @@ pub(super) fn grammar<'src>(
         .delimited_by(just('(').padded_by(space), just(')').padded_by(space))
         .map(|items| Value::List(items.into_iter().map(|item| item as f32).collect()));
     let text_body = choice((
-        quoted.map(TextBody::String),
+        quoted.clone().map(TextBody::String),
         number_raw.map_with(
             |value,
              extra: &mut chumsky::input::MapExtra<
@@ -537,8 +596,7 @@ pub(super) fn grammar<'src>(
                 .map(|(a, b)| Value::Pair(a as f32, b as f32)),
             coord.clone().map(Value::Coord),
             color,
-            string,
-            number.clone().map(Value::Num),
+            computed.clone(),
             dotted_ident.clone().map(Value::Ident),
         ))
         .boxed();
@@ -597,23 +655,29 @@ pub(super) fn grammar<'src>(
             col,
         }
     });
-    let number_key = number.clone().map_with(|value, extra| {
-        let byte = extra.span().start;
-        let (line, col) = extra.state().position(byte);
-        Key {
-            name: "__num".to_owned(),
-            value: Some(Value::Num(value)),
-            line,
-            col,
-        }
-    });
-    let key = choice((named_key, color_key, number_key)).padded_by(space);
+    let number_key = one_of("-0123456789")
+        .rewind()
+        .ignore_then(number.clone())
+        .map_with(|value, extra| {
+            let byte = extra.span().start;
+            let (line, col) = extra.state().position(byte);
+            Key {
+                name: "__num".to_owned(),
+                value: Some(Value::Num(value)),
+                line,
+                col,
+            }
+        });
+    let key = choice((named_key, color_key, number_key))
+        .padded_by(space)
+        .boxed();
     let shape_parts = choice((
         coord_or_relative.clone().map(LinePart::Coord),
         key.clone().map(LinePart::Key),
     ))
     .repeated()
-    .collect::<Vec<_>>();
+    .collect::<Vec<_>>()
+    .boxed();
     let path_leg = choice((
         ident
             .clone()
@@ -624,13 +688,26 @@ pub(super) fn grammar<'src>(
     ))
     .padded_by(space);
 
+    let line_points = expression
+        .clone()
+        .try_map(|value, span| {
+            slots::points(value)
+                .map(|pts| pts.into_iter().map(LinePart::Coord).collect::<Vec<_>>())
+                .map_err(|msg| Rich::custom(span, msg))
+        })
+        .padded_by(space)
+        .boxed();
     let statement = recursive(|statement| {
         let line_stmt = statement_word("line")
             .ignore_then(
                 choice((
-                    coord_or_relative.clone().map(LinePart::Coord),
-                    path_leg.map(LinePart::Leg),
-                    key.clone().map(LinePart::Key),
+                    relative_coord
+                        .clone()
+                        .or(drawing_coord.clone())
+                        .map(|c| vec![LinePart::Coord(c)]),
+                    path_leg.map(|leg| vec![LinePart::Leg(leg)]),
+                    line_points.clone(),
+                    key.clone().map(|key| vec![LinePart::Key(key)]),
                 ))
                 .repeated()
                 .at_least(1)
@@ -645,7 +722,7 @@ pub(super) fn grammar<'src>(
                 let mut keys = Vec::new();
                 let mut next = Leg::Line;
                 let mut step_was_set = false;
-                for part in parts {
+                for part in parts.into_iter().flatten() {
                     match part {
                         LinePart::Coord(coord) => {
                             if !pts.is_empty() {
@@ -1476,7 +1553,7 @@ pub(super) fn grammar<'src>(
             .boxed();
         let tree_stmt = statement_word("tree")
             .ignore_then(coord_or_relative.clone())
-            .then(quoted)
+            .then(quoted.clone())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
             .map_with(|((at, newick), keys), extra| {
@@ -1503,10 +1580,11 @@ pub(super) fn grammar<'src>(
             just(r"\\").to(RowPiece::Break),
             just("math")
                 .padded_by(space)
-                .ignore_then(quoted.padded_by(space))
+                .ignore_then(quoted.clone().padded_by(space))
                 .then(piece_keys.clone())
                 .map(|(s, k)| RowPiece::Math(s, k)),
             quoted
+                .clone()
                 .padded_by(space)
                 .then(piece_keys)
                 .map(|(s, k)| RowPiece::Text(s, k)),
@@ -1516,7 +1594,7 @@ pub(super) fn grammar<'src>(
         .map(Some)
         .recover_with(skip_until(
             choice((
-                quoted.ignored(),
+                quoted_literal.ignored(),
                 nested_delimiters('{', '}', [('(', ')'), ('[', ']')], |_| ()).ignored(),
                 nested_delimiters('(', ')', [('{', '}'), ('[', ']')], |_| ()).ignored(),
                 nested_delimiters('[', ']', [('{', '}'), ('(', ')')], |_| ()).ignored(),
@@ -1866,7 +1944,7 @@ pub(super) fn grammar<'src>(
             })
             .boxed();
         let svg_stmt = statement_word("svg")
-            .ignore_then(quoted.validate(|data, extra, emitter| {
+            .ignore_then(quoted.clone().validate(|data, extra, emitter| {
                 let start = extra.span().start + 1;
                 svg_path::parse(&data).unwrap_or_else(|(offset, message)| {
                     let at = start + offset;
@@ -1937,7 +2015,7 @@ pub(super) fn grammar<'src>(
                 })
                 .recover_with(skip_until(
                     choice((
-                        quoted.ignored(),
+                        quoted_literal.ignored(),
                         nested_delimiters('{', '}', [('(', ')'), ('[', ']')], |_| ()).ignored(),
                         nested_delimiters('(', ')', [('{', '}'), ('[', ']')], |_| ()).ignored(),
                         nested_delimiters('[', ']', [('{', '}'), ('(', ')')], |_| ()).ignored(),
@@ -2057,7 +2135,7 @@ pub(super) fn grammar<'src>(
         ))
         .recover_with(skip_until(
             choice((
-                quoted.ignored(),
+                quoted_literal.ignored(),
                 nested_delimiters('{', '}', [('(', ')'), ('[', ']')], |_| ()).ignored(),
                 nested_delimiters('(', ')', [('{', '}'), ('[', ']')], |_| ()).ignored(),
                 nested_delimiters('[', ']', [('{', '}'), ('(', ')')], |_| ()).ignored(),
