@@ -136,6 +136,42 @@ fn parses_grammar_manual_examples() {
 }
 
 #[test]
+fn migration_guide_examples_run_in_the_documented_host() {
+    use helixlang::expr::{self, Value::*};
+
+    let integration = include_str!("../docs/design/23-hxs-expressions.md");
+    let guide = include_str!("../docs/design/24-hxs-migration.md");
+    let coverage =
+        helixlang::table::read(include_str!("../figures/coverage.tsv")).unwrap();
+    let inputs = Vars::from([("coverage".into(), coverage.rows)]);
+    for (document, count) in [(integration, 2), (guide, 5)] {
+        let drawings = fenced_examples(document, "hxs");
+        assert_eq!(drawings.len(), count);
+        for source in drawings {
+            assert_parses_and_compiles(&source, &inputs);
+        }
+    }
+
+    let mut results = Vec::new();
+    for document in [integration, guide] {
+        for source in fenced_examples(document, "helixexpr") {
+            let program = expr::parse(&source).unwrap().bind(&[]).unwrap();
+            let value = program.eval(&[]).unwrap().unwrap();
+            assert_eq!(program.optimized().eval(&[]), Ok(Some(value.clone())));
+            results.push(value);
+        }
+    }
+    assert_eq!(
+        results,
+        [
+            List([Int(12), Int(6)].into()),
+            Int(11),
+            Text("Depth: 1.250".into())
+        ]
+    );
+}
+
+#[test]
 fn parses_documented_geometry_alternatives() {
     for step in ["", "sin ", "cos ", "-| ", "|- "] {
         let source = format!("line (0, 0) {step}(10, 10);");

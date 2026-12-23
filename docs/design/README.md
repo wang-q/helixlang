@@ -27,8 +27,8 @@
 | [19-feature-audit.md](19-feature-audit.md) | 平面、图层与输出的功能复审 | 审计 |
 | [20-tikzdevice.md](20-tikzdevice.md) | tikzDevice 回调、R 接口与位图实测 | 审计 |
 | [22-expressions.md](22-expressions.md) | HelixExpr 原型、联测记录与切换判据 | 记录 |
-| [23-hxs-expressions.md](23-hxs-expressions.md) | HXS 接入 HelixExpr 与变量迁移 | 方案 |
-| [24-hxs-migration.md](24-hxs-migration.md) | HXS 与 HelixExpr 的语法对照及旧图稿迁移 | 方案 |
+| [23-hxs-expressions.md](23-hxs-expressions.md) | HXS 接入 HelixExpr 与变量迁移 | 记录 |
+| [24-hxs-migration.md](24-hxs-migration.md) | HXS 与 HelixExpr 的语法对照及旧图稿迁移 | 指南 |
 
 本仓库的源码行号对应各篇写作时的提交。代码变动后可按函数名定位。
 参考实现的路径相对于 `ref/`，省略目录时可按文件名查找。

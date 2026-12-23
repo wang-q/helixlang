@@ -82,9 +82,9 @@ $ quarto render report.qmd
 
 ## GitHub Actions 批量生成
 
-下面的 workflow 下载固定版本的 Linux x86_64 预编译程序，编译普通图和读取 TSV 的图，再把 SVG 作为 workflow artifact 保存。首次使用或切换版本时，将 `HXS_VERSION` 改成要用的已发布 tag。
-
-保存为 `.github/workflows/render-figures.yml`：
+工作流要使用能读懂图稿语法的编译器。0.3.x 的发布包无法编译使用 `as` 绑定的图稿。
+下面的 `.github/workflows/render-figures.yml` 适用于包含 HelixLang 源码和图稿的检出目录。
+它按当前提交的锁文件编译 `hxs`，再分别处理普通图稿和带 TSV 的图稿。
 
 ```yaml
 name: Render figures
@@ -100,19 +100,13 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-24.04
-    env:
-      HXS_VERSION: v0.3.0
     steps:
       - uses: actions/checkout@v7
-
-      - name: Install hxs
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - name: Build hxs
         run: |
-          curl --fail --location --silent --show-error \
-            "https://github.com/wang-q/helixlang/releases/download/${HXS_VERSION}/hxs-x86_64-unknown-linux-gnu.tar.gz" \
-            --output "$RUNNER_TEMP/hxs.tar.gz"
-          mkdir -p "$RUNNER_TEMP/hxs"
-          tar -xzf "$RUNNER_TEMP/hxs.tar.gz" -C "$RUNNER_TEMP/hxs"
-          echo "$RUNNER_TEMP/hxs" >> "$GITHUB_PATH"
+          cargo build --locked --release -p helixlang --bin hxs
+          echo "$GITHUB_WORKSPACE/target/release" >> "$GITHUB_PATH"
 
       - name: Compile figures
         run: |
@@ -125,4 +119,6 @@ jobs:
           path: out/figures/*.svg
 ```
 
-该程序包由仓库的发布 workflow 生成。输入路径和 `--data` 表名沿用本地 `hxs` 的规则；若其中一个图编译失败，命令会返回非零状态，workflow 会失败。GitHub artifact 用于下载构建结果，不会自动提交或发布到站点。
+只存图稿的仓库可以在安装步骤中使用与图稿版本匹配的预编译程序。
+输入路径和 `--data` 表名沿用本地 `hxs` 的规则。任意一幅图编译失败时，命令以非零状态退出。
+GitHub artifact 用于下载构建结果，不会自动提交或发布到站点。

@@ -13,7 +13,7 @@ TikZ 的 `--`、`..` 是宏。它跑在 TeX 上，能用 catcode 把字符流重
 代码块，Typst 先求值出一组 element 再交给它（`ref/cetz-0.5.3/manual.typ:105`、`:155`）。
 draw 函数在 canvas 内导入，因为 `line` 这类名字会盖住 Typst 自带的函数。
 
-HXS 自行解析绘图语句。`each` 在编译时展开。接入 HelixExpr 后，条件选择和 Lambda 遵循[表达式规则](../DESIGN.md#hxs-与-helixexpr-的关系)。
+HXS 自行解析绘图语句。`each` 在编译时展开。条件选择和 Lambda 遵循[表达式规则](../DESIGN.md#hxs-与-helixexpr-的关系)。
 
 ### 状态：寄存器、一个字典、`Compiler`
 
@@ -34,7 +34,7 @@ TikZ 的坐标在解析期算成寄存器里的点，`(a -| b)`、`(a.north)`、
 TikZ 的 `($(a)!0.5!(b)$)` 解析时已是点，CeTZ 的 `(a, 0.5, b)` 是数组，等 `_resolve-system`
 认出来才成为点。
 
-这里的算子在 parser 里，`let` 只给数，不给新的坐标系。
+坐标算子由绘图解析器识别，HelixExpr 提供数值、点和点数组。
 
 ### 样式：键表、三层字典、编译期展开
 
@@ -126,8 +126,8 @@ CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲
 | 单位 `cm`/`pt`/`em` | 坐标就是逻辑 px；单位会让每个数都带换算上下文。名字表内部按 pt 换成 px（`width=thin`），但 `width=` 与 `dash=` 的值仍是一个数或一个名字，DSL 里不出现单位 |
 | 三维曲面与光照 | `project` 收点、折线和凸面，曲面由调用方采样并拆面 |
 | `x=` / `y=` / `z=` 与 `xyz` 坐标系 | 数是像素，`(a, b)` 已经是 `a·(1, 0) + b·(0, 1)`，基向量恒为单位阵；改基、三个分量、单位算术都是同一张图的另一种写法（第 137–139 页那六例量过），见下 |
-| `barycentric cs:` | 重心坐标是 `(α₁v₁+…)/(α₁+…)`；手册第 140 页那张图的三个角是定数，十个标签的坐标因此都是能在 `let` 里折出的数，写成 `$( … )$` 就是同一张图（十个位置逐个量过，见 `12-pgf-check.md`）。要它收名字当向量、在建形状以后按权重取点，是一条坐标算术的新规则；没有第二张图要它 |
-| `tangent cs:` | 过圆外一点作圆的切线，切点是闭式：`C + (r²/d)·u ± (r·√(d²−r²)/d)·u⊥`，`u = (P−C)/d`，正负各是一个解。手册第 143 页那一例的点、圆心与半径都是定数，两个切点就是两次 `$( … )$` 折出来的数，加上一条 `line … close` 就是那张图（量过，见 `12-pgf-check.md`）。收它要在坐标层按形状名取点、解一支二次方程，与 `barycentric` 同一条路，没有第二张图要它 |
+| `barycentric cs:` | 重心坐标是 `(α₁v₁+…)/(α₁+…)`；手册第 140 页那张图的三个角是定数，十个标签的坐标因此都能用算术表达式算出（十个位置逐个量过，见 `12-pgf-check.md`）。要它收名字当向量、在建形状以后按权重取点，是一条坐标算术的新规则；没有第二张图要它 |
+| `tangent cs:` | 过圆外一点作圆的切线，切点是闭式：`C + (r²/d)·u ± (r·√(d²−r²)/d)·u⊥`，`u = (P−C)/d`，正负各是一个解。手册第 143 页那一例的点、圆心与半径都是定数，两个切点可分别按上式算出，加上一条 `line … close` 就是那张图（量过，见 `12-pgf-check.md`）。收它要在坐标层按形状名取点、解一支二次方程，与 `barycentric` 同一条路，没有第二张图要它 |
 | 正文里的 `$...$`、富文本 | `row` 是一行里并排几段，公式要显式写 `math "…"`；`text` 不偷偷解析 `$` |
 | `tabular` 表格环境 | 列宽由各列最宽的一格定，要 LaTeX 的 `\halign`；这里把每格写在它该在的位置上：手册第 233 页那张四词的表是一个框加四条 `text … anchor=center`，同一张图，见 `02-shapes.md` 的「`textwidth=`：列宽是写下的，断点是算出来的」 |
 | `execute at begin/end node` | 在节点的字前后接一段代码，要 LaTeX 的展开期；手册第 227 页那例把 `A` `B` `C` `D` 接成一行 "ABCD"，一条 `text "ABCD"` 就是同一张图。键本身不进语言，与 `foreach` 同类 |
@@ -310,7 +310,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 | 布局 | `positioning`、`fit`、`matrix`、`chains`、`trees`、`mindmap`、`graphs`、`automata`、`petri`、`er`、`circuits`、`folding`、`rdf` | 用 `fit` 围住已有形状，用相对坐标安排相邻节点。[矩阵与节点](../topics/nodes.md)和[树布局](../topics/tree.md)由编译器计算位置。 |
 | 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | `(名字,t)` 按弧长取点，`mark=` 放置记号，`decorate=` 重复锯齿、正弦波、方波或[弹簧](../topics/paths.md#弹簧的伸长量)。`wave=` 单独处理两点间的开口线段。 |
 | 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 三样：线性两色（`fill=a..b`）、径向两色与球面（`shading=radial` / `ball`，见「三种坡」）；`patterns` 里的五块瓦片收了（`pattern=`，见「图案」），其余十五种与带参数的 `patterns.meta` 没有收；`shadows` 只收了 `circular drop shadow` 一支（`shadow=`，见「影子」），`drop shadow` / `copy shadow` / `circular glow` 没有图要；`color wheel`、bilinear 那几支与污点渐变也没有（`shadings` 库的其余声明） |
-| 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 调用方提供采样列。`points()` 将两列组成点列，`spline` 生成插值曲线。[数据图表](../topics/chart.md)支持折线、散点与误差带。 |
+| 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 调用方或图稿提供采样列。`zip_strict` 将两列组成点列，`spline` 生成插值曲线。[数据图表](../topics/chart.md)支持折线、散点与误差带。 |
 | 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那四条（`diamond`、`isosceles triangle`、`dart`、`trapezium`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在 `02-shapes.md` 的「盒子里的多边形」与「边框自己的角」；`trapezium` 的两个角度键还没有，写死 60° |
 | 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` 的引号是 `label=` 与路径上 `text` 的另一种拼法，不收（见「标注自己的选项」）；`angles` 要它时按锚点写；`svg.path` 的路径数据写在 `svg` 语句里 |
 | 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 编译器把[三维坐标](../topics/projection.md)投影到二维，写出端仍读取二维 IR。相机参数和遮挡处理见[投影设计](15-projection.md)。 |

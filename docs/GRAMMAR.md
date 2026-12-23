@@ -1,43 +1,49 @@
 # 语法结构图
 
-本文说明 `.hxs` 输入如何经过变量展开、算式求值与语句解析，供维护解析器时查阅。
-语法和语义的规范以 [`HELIXLANG.md`](HELIXLANG.md) 为准；这里描述当前实现，不另立一套规则。
-
-解析器是 `src/syntax/parse/mod.rs` 的 `parse_subset`，用 Chumsky 文法把展开后的源码读成
-`src/syntax/ast.rs` 里的 `Stmt`。算式语法由 `src/syntax/calc_syntax.rs` 检查，`src/syntax/calc.rs` 负责求值。
-`src/syntax/vars/` 在语句解析前查找和替换变量、展开 `each`。
+本文说明 `.hxs` 输入如何变成绘图语句，供维护解析器时查阅。写法与语义见
+[语言规范](HELIXLANG.md)。表达式文法由随包的 HelixExpr v0.1.1 提供，
+跨语句绑定的实现见[接入记录](design/23-hxs-expressions.md#绑定结果和可见范围)。
 
 ## 输入经过的阶段
 
 ```text
-.hxs 源码
-  → vars：绑定变量、展开 let 与 each、记录源行列映射
-  → calc_syntax / calc：检查算式语法并求值
-  → parse：语句与块变成 ast::Stmt
-  → compile：按语义解释键、名字、坐标和样式
-  → IR
+.hxs + Vars + Font
+  → tokens.rs           识别记号、范围和配对的分隔符
+  → drawing.rs          处理绑定与 each，保留绘图原文、作用域和来源
+  → grammar.rs          用 Chumsky 解析语句、块、坐标和键
+      → slots.rs        选出各参数的表达式，检查绘图位置需要的类型
+      → eval.rs         调用 HelixExpr，提供字宽、混色和其他绘图函数
+  → ast::Stmt           表达式已求值，图形名留待解析
+  → compile             解析图形名、坐标和样式，写出 IR
 ```
 
-`let`、变量和算式先在 `vars` 中处理，所以解析器收到的通常已是具体数值与已展开的语句。
-`math "…"` 与 `tree "…"` 的字符串内容分别交给公式排版器和 Newick 解析器，不由解析器拆开。
+这些模块在 [src/syntax/parse/](../src/syntax/parse/) 下。`parse::parse_with`
+接收原文、`&Vars` 和 `&Font`，返回原图稿行号下的 `Vec<Stmt>`。
+`parse::parse_subset` 使用内置字体和空的外部输入。编译器调用同一目录的 `prepare`，
+同时取得顶层绑定、原始输入和行号映射。`src/syntax/vars/` 提供输入转换和标签格式。
 
 ## 词法与语句
 
-文法的终结符是普通字符序列，不另走一套分词表。空白分隔记号，`//` 到行尾是注释，双引号
-字符串保持为一个整体；字符串内的标点不参与外层语法。数字超出有限 `f32` 绘图范围时报错；
-`|` 只能组成 `-|` 或 `|-`，`#` 只用于颜色，不是注释符。
+`tokens::lex` 记录每个记号的 UTF-8 字节位置、所在分组和跳过该分组后的下标。
+字符串、`q(…)` 和 `//` 行尾注释中的分隔符不参与配对。`#` 可以引出颜色。
+`|` 在表达式内连接管道，在路径上可与 `-` 合写成 `-|` 或 `|-`。
 
 文件由语句组成。普通语句以分号结束，块语句以右花括号结束，语句可以跨行或同行连写；多余的分号
 （空语句）忽略。`paths` 块至少需要一条路径，空块报专门的错误。
 语句名见 `src/syntax/ast.rs` 的 `STATEMENTS`，各语句的写法见 `HELIXLANG.md` §2.2。
 语句名与 `Stmt` 变体不一一对应。`chart`、`boolean`、`svg` 分别生成 `Stmt::Chart`、
 `Stmt::Boolean`、`Stmt::SvgPath`。`project` 把三维几何投影后展开为二维语句。
-`each` 在解析前由 `vars` 展开。
+`Drawing::block` 依次处理表达式语句和绘图语句。前者由公共库解析、绑定和求值。
+后者保留原文和当前位置的绑定表。每次重新绑定时，先前语句持有的表仍然有效。
+例如 `1 as @x; circle (@x,0) r=2; 3 as @x;` 中的圆心横坐标为 1。
+传入的文字、路径点和数组都以值传递，文字中的分号不会生成新的绘图语句。
 
-主要块语句：
+下表列出主要的块语句。
+
 
 | 块 | 块体 | 解析结果 |
 | --- | --- | --- |
+| `each 数组表达式 as 目标 { … }` | 每项执行一次的语句 | 循环头最后一个外层 `as` 给出目标，块体逐项展开，进入语法树的只有块内绘图语句 |
 | `pic 名字 { … }` | 文件开头的图块定义 | 登记到解析器的图块表，`usepic` 展开为 `Stmt::Group` |
 | `group … { … }` | 通用语句 | 一个带嵌套语句的 `Stmt::Group` |
 | `paths … { … }` | 可并成一条复合路径的形状语句 | 一个 `Stmt::Paths` |
@@ -46,12 +52,11 @@
 
 `edges` 接受坐标或 `+` / `++` 相对端点，合并共享键与每臂键后展开成 `line` 或 `bend`。
 `row` 块只收文字格与 `math "…"` 格，按源顺序构成 `RowPiece`，换行记为 `RowPiece::Break`。`text` / `math` 收字符串
-或数值标签，数值格式（`decimals`、`fixed`、`pad`、`prefix`、`format`）与数字词共用
-`ast::printed_number`。
+或数值标签，`ast::printed_label` 处理 `decimals`、`fixed`、`pad`、`prefix`、`format`。
 
 ## 坐标、步进与键值
 
-坐标由括号包围，先写一个坐标原子，再按从左到右的顺序写坐标算子：
+括号坐标由一个坐标原子和零个或多个坐标算子组成，按从左到右的顺序计算。
 
 ```text
 coord       := "(" coord-atom coord-op* ")"
@@ -59,9 +64,14 @@ coord-atom  := pair | polar | name | anchor | relative-placement | projection
 coord-op    := across | down | advance-step | non-advance-step | interpolation
 ```
 
-原子与算子的参数约束见 `HELIXLANG.md` §2.1–2.2。坐标内的括号属于坐标语法；数值计算要写
-`$(…)`，不能把任意算术直接写入坐标。`line` 支持直线、`sin`、`cos`、`-|` 与 `|-` 步进，
-每步只允许一种走法。
+原子与算子的参数约束见 [§2.1](HELIXLANG.md#21-总体形状)。数值分量直接收表达式。
+`line (0,0) ++(max(10,@x),sqrt(36));` 里 `++` 是相对步进，内层逗号分开函数实参。
+`line` 支持直线、`sin`、`cos`、`-|` 与 `|-` 步进，每步只允许一种走法。
+
+在点的位置，含两个数的数组给出一个点，点数组可以给出一条路径。
+`line item(@points,0) (3,4);` 中前一个调用的结果若为数组，后面的括号另起一个点。
+若返回的是函数，同一对括号表示调用实参。`tokens::expression_end` 与 `slots::Site::Point`
+在这处边界检查已经求出的值。半径等数值位置没有这条规则。
 
 键通常以空格分开，写作 `key` 或 `key=value`；逗号不是键分隔符。值可以是数字、裸词（含
 `text@0.3` 透明度后缀）、文字、颜色字面量、数对、三项以上的数值列表、范围或旁注形式，
@@ -69,14 +79,17 @@ coord-op    := across | down | advance-step | non-advance-step | interpolation
 透明度写在颜色值上。同一解析阶段出现重复键时保留第一项，后来的值不覆盖它；具体哪些键
 接受哪类值由编译阶段校验。
 
-## 算式与外部文本
+## 表达式与外部文本
 
-`$(…)` 是 `vars` 阶段识别的算式边界。`calc_syntax::located` 解析算式，保留各项在源码中的字节位置。
-`calc::evaluate_tree` 直接在这棵树上求值。遇到求值错误，`vars` 把字节位置换成字符列。
-`let` 的数值算式也走这条路径。公开的 `calc_syntax::parse` 从同一棵树生成不带位置的 `Expr`。
+`slots::key_opener` 区分数组与标注选项、表达式块与键组。`slots::expression` 取出
+原文中的整个表达式。普通数值字面量、无转义的引号文本和已知变量可直接取值。
+其余表达式由 `expr::parse_with_registry` 解析，`eval::Plan` 按自由引用绑定输入。
+同一循环中的重复位置可以复用解析与绑定结果。各轮的值和闭包分别求出。
+`eval::number` 在绘图边界检查数值与有限性。图表的数据列保留公共数组，映射到坐标时再转换。
 
-引号字符串在外层是一个整体。公式字符串交给 ratex；树字符串交给 Newick 解析器；普通文字
-保持字符串，之后由编译阶段的文本与标注处理解释其内部标记。这些子语言各有自己的边界与错误来源。
+字符串先按[公共转义规则](HELIXLANG.md#292-字符串插值与数字格式)解码。
+公式文字交给 ratex，树文字交给 Newick 解析器，普通文字在排版时解释富文本标记。
+例如 `q(\tan)` 把反斜杠和后三个字母交给公式引擎。
 
 ## 错误与恢复
 
@@ -89,16 +102,14 @@ coord-op    := across | down | advance-step | non-advance-step | interpolation
 因此解析器可以一次报告多条诊断，但结构错误可能改变后续分隔符的归属，不保证列出全部错误。
 未闭合块在输入结束处报告，缺少分号定位到遇到的块边界。
 
-诊断使用原文行号与字符列。`vars` 展开会改变文本长度和行数，因此通过行表与逐列来源映射
-把解析器报告的位置映回输入文件。覆盖范围包括标量文本、不同长度的运行列、记录字段按列
-展开与按键选行、折叠算式、`pick` / `mix` 生成值、中文前置行，以及 `each` 的多份长短值、
-多字节字符、多行替换值和循环后的语句；同一行里列宽变化的展开语句与普通语句前后相接时
-也映回原文。
+诊断使用原文行号与字符列。每个保留的语句片段记下原文起点和循环序号。
+同一条语句展开多次时，解析器按不同的内部行号区分各份。`pictures.rs` 为图块实例补记
+定义处和调用处。`compile/source.rs` 在生成诊断和图元来源时把行号换回原文件位置。
+函数报错时，`eval::Sources` 核对定义是否属于本次编译，避免把外部函数的偏移套到当前图稿上。
 
 ## 测试
 
-生产入口 `compile` 只走 `parse`，没有第二套解析器。`tests/parse.rs` 在
-`figures/`、教程、skill 模板、主题页代码块和 `HELIXLANG.md` 的 `hxs` 示例上检查展开后的源码
-能被解析并编译，并覆盖诊断列映射、重复键首项规则与错误恢复位置。`src/syntax/parse/tests.rs` 的单元
-测试覆盖各语句分支、坐标链、键值边界与恢复行为；`src/syntax/calc_syntax.rs` 与 `tests/calc.rs` 覆盖
-算式语法。
+[解析测试](../tests/parse.rs)编译仓库图稿、教程、技能包模板、规范和迁移指南中的示例。
+[专题测试](../tests/topics.rs)另外按字节核对 SVG。[表达式测试](../tests/expressions.rs)
+覆盖嵌入边界、作用域、类型、原文位置和错误恢复。`slots.rs` 的单元测试对照独立解析和嵌入解析
+的语法树、结果与首错范围。

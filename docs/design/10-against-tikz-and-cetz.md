@@ -24,7 +24,7 @@
 | 相对坐标 | `+` 与 `++`，后者更新保存点（`pgfmanual-en-tikz-coordinates.tex:915-1019`） | `rel`、`to`、`update`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:52-66`） | `+` 与 `++`，保存点在一条路径内（`HELIXLANG.md` §2.1、`01-coordinates.md` 的「相对坐标在一条路径里」） |
 | 极坐标 | `(30:2)`（`pgfmanual-en-tikz-coordinates.tex:82`） | `(angle, radius)`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:91`） | 一套，负半径报错（`01-coordinates.md` 的「极坐标：只有一套」） |
 | 直角折线 | `-\|`、`\|-`（`frontendlayer/tikz/tikz.code.tex:5419`） | `("a","\|-","b")`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:257`） | `-\|`、`\|-`（`HELIXLANG.md` §2.1） |
-| 坐标算式 | calc 库的 `($…$)` 与 `let … in`（`frontendlayer/tikz/libraries/tikzlibrarycalc.code.tex:20`、`:91`） | 没有坐标算式，用 Typst 自己算好再传 | `let` 与 `$( … )`，解析前折成数（`HELIXLANG.md` §2.9.1） |
+| 坐标算式 | calc 库的 `($…$)` 与 `let … in`（`frontendlayer/tikz/libraries/tikzlibrarycalc.code.tex:20`、`:91`） | 没有坐标算式，用 Typst 自己算好再传 | HelixExpr 提供表达式与 `as` 绑定（`HELIXLANG.md` §2.9.1） |
 | 插值与投影 | calc 的三种 `!` 修饰符：比例、长度、垂足（`pgfmanual-en-tikz-coordinates.tex:1156-1313`） | `(a, 0.5, b)`、`(project: …)`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:300`、`:381`） | `!…!` 一个记号三种用法：比例、长度、垂足（`01-coordinates.md` 的「`!…!`」） |
 | 形状锚点作坐标 | `(node.anchor)`（`frontendlayer/tikz/tikz.code.tex:5383`） | `"name.anchor"`（`ref/cetz-0.5.3/docs/basics/coordinate-systems.mdx:161`、`ref/cetz-0.5.3/docs/basics/anchors.mdx:9`） | `(名字.方位)`、`(名字.30)`、`(名字 below 42)`（`DESIGN.md`） |
 | 两条线的交点 | `(intersection of a--b and c--d)`（`frontendlayer/tikz/tikz.code.tex:5474`） | 用 `line-line`、`line-cubic` 与 `path-path`（`ref/cetz-0.5.3/src/intersection.typ:16-149`） | `meet` 只算画出的部分，直段联立求解，三次段用求根或细分（`01-coordinates.md` 的「`meet`」） |
@@ -109,10 +109,10 @@
 
 | 能力 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
-| 循环 | `\foreach`（`pgfmanual-en-pgffor.tex:23`） | Typst 的 `for` | `each`，文件里的一次循环（`HELIXLANG.md` §2.10.2） |
-| 小图复用 | `pic`（`pgfmanual-en-tikz-pics.tex:11`） | 没有 | 没有 |
-| 数据图 | datavisualization 库（`pgfmanual-en-dv-main.tex:11`） | 没有 | `--data` 读 TSV，`points()`（`HELIXLANG.md` §2.9.4） |
-| 定点算术 | fpu 与 fixedpointarithmetic 库（`libraries/pgflibraryfpu.code.tex:47`） | Typst 的数 | 没有定点数运算；表达式用 `f64` 求值并在解析前折叠（`HELIXLANG.md` §2.9.1、§2.9.3） |
+| 循环 | `\foreach`（`pgfmanual-en-pgffor.tex:23`） | Typst 的 `for` | `each` 按数组迭代，允许嵌套（`HELIXLANG.md` §2.10.2） |
+| 小图复用 | `pic`（`pgfmanual-en-tikz-pics.tex:11`） | 没有 | `pic` 定义图块，`usepic` 复用 |
+| 数据图 | datavisualization 库（`pgfmanual-en-dv-main.tex:11`） | 没有 | `--data` 读 TSV，`map` 把行映射到点（`HELIXLANG.md` §2.9.4、§2.10.1） |
+| 定点算术 | fpu 与 fixedpointarithmetic 库（`libraries/pgflibraryfpu.code.tex:47`） | Typst 的数 | 表达式用 `i64`、`f64` 求值，进入绘图位置时检查范围（`HELIXLANG.md` §2.9.1、§2.9.3） |
 
 ### 1.9 3D 与动画
 
@@ -139,7 +139,7 @@
 | --- | --- | --- | --- |
 | 输入 | TeX 字符流；catcode 让路径语法内嵌，`label` 里的 `:` 在解析时单独当 active 字符（`frontendlayer/tikz/tikz.code.tex:690-695`） | Typst 函数调用，`canvas` 收一个代码块，先求值成 element（`ref/cetz-0.5.3/manual.typ:105`） | `.hxs` 文本，`src/syntax/parse/grammar.rs` 的 Chumsky 文法把源码读成 `src/syntax/ast.rs` 的 `Stmt`（`HELIXLANG.md` §2） |
 | 中间状态 | 寄存器加 `/tikz` 键表；scope 结束由 TeX group 恢复，线宽与颜色另行显式存取（`basiclayer/pgfcorescopes.code.tex:48-65`） | 一个 `ctx` 字典：`length`、`prev`、`style`、`transform`、`nodes`、`groups`、`marks`（`ref/cetz-0.5.3/src/canvas.typ:43-71`） | `Parser` 保存 `spacing`；`Compiler` 保存 `carry`、名字与样式表，并把图元收集进 IR（`06-reference-and-open.md` 的「状态」） |
-| 坐标求值 | 解析期算成寄存器里的点，`(a -\| b)` 与 `(a.north)` 都是语法的一部分 | 值是字典或数组，`_resolve-system` 按键名或类型分派，自定义解析器先跑（`ref/cetz-0.5.3/src/coordinate.typ:283`、`src/draw/util.typ:45`） | 算子在 parser 里，`let` 只给数（`06-reference-and-open.md` 的「坐标」） |
+| 坐标求值 | 解析期算成寄存器里的点，`(a -\| b)` 与 `(a.north)` 都是语法的一部分 | 值是字典或数组，`_resolve-system` 按键名或类型分派，自定义解析器先跑（`ref/cetz-0.5.3/src/coordinate.typ:283`、`src/draw/util.typ:45`） | 绘图解析器处理坐标算子，HelixExpr 可给出数值或点数组（`06-reference-and-open.md` 的「坐标」） |
 | 样式 | `pgfkeys` 键表，后写覆盖先写，`.style` 起名 | 三层字典逐键合并，`auto` 取父值，`none` 直接生效（`ref/cetz-0.5.3/src/styles.typ:203-220`、`:269-345`） | 编译期展开，次序固定（`06-reference-and-open.md` 的「样式」） |
 | 元素与组 | `\draw` 立刻写进当前 picture，收不回来；要取盒另建节点 | draw 返回闭包，canvas 统一收集、按 `z-index` 排序后写出（`ref/cetz-0.5.3/src/canvas.typ:100-206`） | 先收集成 IR 再写出（`06-reference-and-open.md` 的「元素与组」） |
 | 路径几何 | soft path 是待解释的 token 串，缓冲满就换缓冲，`\pgfusepath` 才交给驱动（`systemlayer/pgfsyssoftpath.code.tex:13-36`） | 路径是 `(origin, closed, segments)`，段只有直线与三次（`ref/cetz-0.5.3/src/path-util.typ:235-257`） | IR 是值，`geom` 统一解析路径几何（`HELIXLANG.md` §3.1） |
