@@ -2,7 +2,7 @@
 
 [![Build](https://github.com/wang-q/helixexpr/actions/workflows/build.yml/badge.svg)](https://github.com/wang-q/helixexpr/actions/workflows/build.yml)
 [![Playground](https://github.com/wang-q/helixexpr/actions/workflows/pages.yml/badge.svg)](https://github.com/wang-q/helixexpr/actions/workflows/pages.yml)
-[![License](https://img.shields.io/github/license/wang-q/helixexpr)](LICENSE)
+[![License](https://img.shields.io/github/license/wang-q/helixexpr)](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/LICENSE)
 [![Latest tag](https://img.shields.io/github/v/tag/wang-q/helixexpr?sort=semver)](https://github.com/wang-q/helixexpr/tags)
 
 HelixExpr is a small Rust expression engine for transforming structured data.
@@ -96,8 +96,8 @@ Process a file and add a calculated column:
 hxe -HaE '@price / @carat as @unit' docs/data/diamonds-example.tsv
 ```
 
-Use [`--inspect`](docs/cli/options.md#查看引用和检查列名) to check references,
-column names and warnings without executing the script. The [CLI guide](docs/cli/README.md)
+Use [`--inspect`](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/cli/options.md#查看引用和检查列名) to check references,
+column names and warnings without executing the script. The [CLI guide](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/cli/README.md)
 describes input selection, headers, output modes and protected output paths.
 
 ## Embed in Rust
@@ -132,15 +132,15 @@ for braced programs. The body retains all its statements.
 
 ## Documentation
 
-[Documentation index](docs/README.md) · [Online manual](https://wang-q.github.io/helixexpr/library.html#manual)
+[Documentation index](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/README.md) · [Online manual](https://wang-q.github.io/helixexpr/library.html#manual)
 
-- [Examples](docs/examples/README.md#按主题选示例) · [Word frequency](docs/examples/text-and-groups.md#word-frequency) · [Run-length encoding](docs/examples/text-and-groups.md#run-length-encoding) · [Pascal's triangle](docs/examples/stepwise-algorithms.md#pascals-triangle)
-- [TSV workflows](docs/examples/README.md#记录查询与统计)
-- [Language specification](docs/spec/README.md) · [Quick reference](docs/spec/quick.md)
-- [Function index](docs/functions/README.md)
-- [CLI guide](docs/cli/README.md)
+- [Examples](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/examples/README.md#按主题选示例) · [Word frequency](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/examples/text-and-groups.md#word-frequency) · [Run-length encoding](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/examples/text-and-groups.md#run-length-encoding) · [Pascal's triangle](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/examples/stepwise-algorithms.md#pascals-triangle)
+- [TSV workflows](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/examples/README.md#记录查询与统计)
+- [Language specification](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/README.md) · [Quick reference](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/quick.md)
+- [Function index](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/functions/README.md)
+- [CLI guide](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/cli/README.md)
 - [Rust host guide](docs/host/README.md)
-- [Design rationale and language comparisons](docs/design/README.md)
+- [Design rationale and language comparisons](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/design/README.md)
 
 ## Local development
 
@@ -165,7 +165,7 @@ python3 tools/regressions.py
 python3 -m http.server 8000 --bind 127.0.0.1 --directory target/pages
 ```
 
-The [maintenance guide](docs/maintenance/README.md) documents conformance
+The [maintenance guide](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/maintenance/README.md) documents conformance
 checks, host compatibility, release preparation and GitHub tag workflows.
 
 ## Project status
@@ -174,8 +174,8 @@ Current release: 0.1.1
 
 HelixExpr is an active development project. The current branch is prepared for
 GitHub-tagged releases. GitHub Actions tests the workspace and builds the
-browser playground. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+browser playground. See [CHANGELOG.md](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/CHANGELOG.md) for release notes.
 
 ## License
 
-HelixExpr is available under the [MIT License](LICENSE).
+HelixExpr is available under the [MIT License](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/LICENSE).

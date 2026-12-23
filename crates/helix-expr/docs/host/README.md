@@ -1,8 +1,8 @@
 # 在 Rust 中接入和复用 HelixExpr
 
-[文档目录](../README.md) · [第一个程序](#一次绑定多次求值) · [错误处理](#定位输入错误) · [共享值](#构造和共享文本与数组) · [读取结果](#读取和比较值) · [复用与缓存](#语法树和解析缓存) · [表格与会话](rows.md) · [宿主函数](functions.md) · [嵌入 HXS](#嵌入-hxs)
+[文档目录](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/README.md) · [第一个程序](#一次绑定多次求值) · [错误处理](#定位输入错误) · [共享值](#构造和共享文本与数组) · [读取结果](#读取和比较值) · [复用与缓存](#语法树和解析缓存) · [表格与会话](rows.md) · [宿主函数](functions.md) · [嵌入 HXS](#嵌入-hxs)
 
-[位置差示例](../spec/README.md#读懂一条管道)把起点写在表达式里。这里由 Rust 传入起点和位置。先对两组输入复用同一条规则，再试试改变输入顺序、处理错误和预览表头。
+[位置差示例](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/README.md#读懂一条管道)把起点写在表达式里。这里由 Rust 传入起点和位置。先对两组输入复用同一条规则，再试试改变输入顺序、处理错误和预览表头。
 本指南的每个 Rust 代码块都可以单独作为 `src/main.rs` 运行。成功时断言通过，程序没有输出。
 
 ## 从本地源码引入
@@ -27,7 +27,7 @@ helixexpr = { git = "https://github.com/wang-q/helixexpr.git", tag = "vX.Y.Z" }
 ## 核心与宿主的职责
 
 HelixExpr 负责解析、绑定和求值。宿主负责提供输入、处理输出与诊断，以及决定是否启用[标准环境](functions.md#注册标准环境)和[会话](rows.md#连续求值环境)。
-例如 hxe 用 HelixTSV 读取表格，按输入顺序求值。绘图宿主可在求值后把结果转换为坐标，需要时再检查有效范围与精度。Rust 接口不要求输入来自文件或表格。各项目的开发分工见[维护文档](../maintenance/README.md#项目分工)。
+例如 hxe 用 HelixTSV 读取表格，按输入顺序求值。绘图宿主可在求值后把结果转换为坐标，需要时再检查有效范围与精度。Rust 接口不要求输入来自文件或表格。各项目的开发分工见[维护文档](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/maintenance/README.md#项目分工)。
 
 ## 一次绑定，多次求值
 
@@ -71,7 +71,7 @@ fn main() {
 ```
 
 需要值的宿主可以在调用前检查 `Expression::returns_value()` 或 `Program::returns_value()`，避免先执行脚本再发现缺少结果。
-这项检查依据解析后有没有[结果表达式](../spec/syntax.md#多步计算和注释)。文本和注释中的分号不影响判断，执行时仍可能出错。
+这项检查依据解析后有没有[结果表达式](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/syntax.md#多步计算和注释)。文本和注释中的分号不影响判断，执行时仍可能出错。
 
 ## 在绑定前查看引用
 
@@ -106,7 +106,7 @@ fn main() {
 | `Expression::format_warnings()` | 内置 `fmt` 的字面量模板有误。`FormatWarning::problem` 提供原因，`template_offset` 指出解码后模板里出问题的 `%` 的字节位置 |
 | `Expression::date_warnings()` | 内置 `strptime` 或 `strftime` 的格式有误。`DateWarning::problem` 区分无效说明符 `DateFormatError::InvalidSpecifier` 和用 `%Z` 解析时区名的 `DateFormatError::TimezoneName` |
 
-后两种提示的 `error.span` 都是原始源码中的 UTF-8 字节范围。参见 [hxe 检查报告](../cli/options.md#查看引用和检查列名)。
+后两种提示的 `error.span` 都是原始源码中的 UTF-8 字节范围。参见 [hxe 检查报告](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/cli/options.md#查看引用和检查列名)。
 
 ## 定位输入错误
 
@@ -133,9 +133,9 @@ fn main() {
 }
 ```
 
-`Error.kind` 适合程序判断，`Error.span` 用于标出原文。这里两次错误都来自同一段源码，可以直接按 [UTF-8 字节范围](../spec/diagnostics.md#位置)截取。
+`Error.kind` 适合程序判断，`Error.span` 用于标出原文。这里两次错误都来自同一段源码，可以直接按 [UTF-8 字节范围](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/diagnostics.md#位置)截取。
 若实参中含有从另一段程序取得的[函数值](functions.md#把函数传给另一段程序)，函数体内的错误指向定义它的源码。应用要保留相应原文。用 [`with_source_id` 和 `eval_detailed`](functions.md#定位回调和定义源码) 可以定位定义源码和出错的回调下标。
-错误所在的[阶段](../spec/diagnostics.md#失败阶段)由调用的操作确定，需要区分解析、绑定和求值时，在各步分别处理 `Result`。
+错误所在的[阶段](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/diagnostics.md#失败阶段)由调用的操作确定，需要区分解析、绑定和求值时，在各步分别处理 `Result`。
 
 ## 构造和共享文本与数组
 
@@ -162,23 +162,23 @@ fn main() {
 后者在独占时复用已有存储。两种方法都保留元素内部的共享关系。
 
 Rust 的 `.into()` 负责包装数据，可以创建超过求值深度的数组。求值器接收宿主值、构造数组或闭包时，以及 Rust 的 `Value::concat` 产生新数组时，
-都检查 [`helixexpr::MAX_DEPTH` 的 96 层上限](../spec/diagnostics.md#深度)。普通标量占 0 层，每层数组和闭包各加 1，超过上限返回 `Kind::Limit`。
+都检查 [`helixexpr::MAX_DEPTH` 的 96 层上限](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/diagnostics.md#深度)。普通标量占 0 层，每层数组和闭包各加 1，超过上限返回 `Kind::Limit`。
 
 ## 读取和比较值
 
-要确认返回的类型，用 `match` 匹配 `Value` 的变体，或用 `type_name()` 取得和 [`type`](../spec/values.md#类型判断) 相同的名字。
+要确认返回的类型，用 `match` 匹配 `Value` 的变体，或用 `type_name()` 取得和 [`type`](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/values.md#类型判断) 相同的名字。
 要把结果交给下游计算，先分清各方法会做哪些转换。
 
 | Rust 方法 | 读取规则 |
 | --- | --- |
 | `as_float()` | 只读取 `Float`。对 `Int(3)` 返回 `None` |
 | `as_f64()` | 接受 `Float` 和 `Int`。整数转成浮点数时可能损失精度 |
-| `as_int()` | 按 [`int`](../functions/numbers.md#int-和-float) 转换，也接受布尔值和数字文本。空值、转换失败或越界都返回 `None` |
-| `as_bool()` | 按[条件的真假](../spec/operators.md#真假)判断。例如文本 `"0"` 为真 |
-| `pow(&exponent)` | 使用 [`**` 运算符](../spec/operators.md#算术)的规则，可能得到整数。表达式中的 [`pow` 函数](../functions/numbers.md#幂和对数)有数值结果时总是返回浮点数 |
+| `as_int()` | 按 [`int`](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/functions/numbers.md#int-和-float) 转换，也接受布尔值和数字文本。空值、转换失败或越界都返回 `None` |
+| `as_bool()` | 按[条件的真假](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/operators.md#真假)判断。例如文本 `"0"` 为真 |
+| `pow(&exponent)` | 使用 [`**` 运算符](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/operators.md#算术)的规则，可能得到整数。表达式中的 [`pow` 函数](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/functions/numbers.md#幂和对数)有数值结果时总是返回浮点数 |
 
-Rust 的 `==` 区分 `Value` 变体，`compare` 使用[排序键的顺序](../functions/higher-order.md#排序键的顺序)。
-需要表达式的[相等规则](../spec/operators.md#比较)时，直接对两个输入求值。
+Rust 的 `==` 区分 `Value` 变体，`compare` 使用[排序键的顺序](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/functions/higher-order.md#排序键的顺序)。
+需要表达式的[相等规则](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/operators.md#比较)时，直接对两个输入求值。
 
 ```rust
 use helixexpr::{parse, Value::{Bool, Float, Int, Text}};
@@ -200,7 +200,7 @@ fn main() {
 
 ## 显示求值结果
 
-应用可以对 `Value` 直接做模式匹配。需要显示结果时，用 `expression_text()` 取得表达式 [`str` 的紧凑文本](../spec/values.md#文本表示)。
+应用可以对 `Value` 直接做模式匹配。需要显示结果时，用 `expression_text()` 取得表达式 [`str` 的紧凑文本](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/values.md#文本表示)。
 例如返回数组的场合，下例保留了文本的引号，也保留了数值的类型。
 
 ```rust
@@ -214,9 +214,9 @@ fn main() {
 ```
 
 Rust 的 `Display` 把空值写成 `null`，对数组使用调试格式。`expression_text()` 把单独的空值写成空文本，遇到函数写成 `<lambda>`，不执行函数体。
-每次调用 `expression_text()` 都有独立的 1,000,000 字节额度（`Value::EXPRESSION_TEXT_LIMIT`），超限返回 `Kind::Limit`。表达式里的 `str` 使用[本次求值的剩余额度](../spec/diagnostics.md#工作量和容量)。
+每次调用 `expression_text()` 都有独立的 1,000,000 字节额度（`Value::EXPRESSION_TEXT_LIMIT`），超限返回 `Kind::Limit`。表达式里的 `str` 使用[本次求值的剩余额度](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/diagnostics.md#工作量和容量)。
 多个位置可以引用同一个子数组，完整展开后的文本可能很大。Rust 的 `Display` 和 `Debug` 没有这项输出上限。处理用户脚本返回的数组时，优先用 `expression_text()`。
-如果要模拟 hxe 逐列写出，还要遵循[顶层数组和空值的输出规则](../cli/output.md#输出文本和各模式)。
+如果要模拟 hxe 逐列写出，还要遵循[顶层数组和空值的输出规则](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/cli/output.md#输出文本和各模式)。
 
 ## 语法树和解析缓存
 
@@ -289,12 +289,12 @@ fn main() {
 }
 ```
 
-[优化约束](../spec/evaluation.md#优化约束)还要求保持宿主调用次数和顺序。需要读取哪些列可以查 [input_indices](rows.md#保留字段类型和附加输入)。
+[优化约束](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/evaluation.md#优化约束)还要求保持宿主调用次数和顺序。需要读取哪些列可以查 [input_indices](rows.md#保留字段类型和附加输入)。
 
 ## 不执行脚本也能取得列名
 
 如果应用既要检查并执行脚本，也要按原写法生成表头，用 `parse_with_result_ast` 一次取得可绑定的程序和结果表达式。
-前面的语句仍然参与检查和执行。[源码树深度](../spec/diagnostics.md#深度)只检查返回的树，包括结果块里的语句。
+前面的语句仍然参与检查和执行。[源码树深度](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/diagnostics.md#深度)只检查返回的树，包括结果块里的语句。
 只有语句时第二项为 `None`，最后写了 `null` 则为 `Some(ast::Expr::Null)`。
 `{ 1; }` 有结果表达式，第二项是 `Some(ast::Expr::Compound(…))`，求值得到 `Some(Value::Null)`。把分号移到块外，`{ 1 };` 的这两项结果都是 `None`。
 
@@ -368,10 +368,10 @@ fn main() {
 例如 `{ 1; 2 }` 的外层没有前置语句。对 `body` 调用 `statements()` 得到整数 1 对应的语句，调用 `result_expr()` 得到整数 2 对应的结果表达式。
 块内绑定只在这层程序中可见，分析外部依赖时可以直接用 `Expression::references()`。
 
-`header_names` 和 hxe 一样[按结果表达式生成列名](../cli/output.md#表头怎样生成)，[实际结果的列数](../cli/output.md#让结果列数和表头一致)仍取决于值。
+`header_names` 和 hxe 一样[按结果表达式生成列名](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/cli/output.md#表头怎样生成)，[实际结果的列数](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/cli/output.md#让结果列数和表头一致)仍取决于值。
 `get_mutate_target` 要求结果最外层是 `as @name`。数组中的 `as @offset` 和最外层的 `as [@price,@qty]` 只提供列名。
 
-`Expr::Bind` 的 `target` 和 `Expr::Lambda` 的每个 `params` 元素都是 `ast::Pattern`。`Pattern::Name` 绑定整个值，`Pattern::List` 要求实参或左侧值是[定长数组](../spec/evaluation.md#定长数组解构)。`names()` 按声明顺序返回名字，均省略 `@`。统计实参时用 `params.len()`，统计引入的名字时再逐个展开。
+`Expr::Bind` 的 `target` 和 `Expr::Lambda` 的每个 `params` 元素都是 `ast::Pattern`。`Pattern::Name` 绑定整个值，`Pattern::List` 要求实参或左侧值是[定长数组](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/evaluation.md#定长数组解构)。`names()` 按声明顺序返回名字，均省略 `@`。统计实参时用 `params.len()`，统计引入的名字时再逐个展开。
 
 `format()` 显示最后一个表达式，保留影响分组的括号。例如 `1+(2*3)` 显示为 `1 + 2 * 3`，`(1+2)*3` 则显示为 `(1 + 2) * 3`。
 若最后一项是语句，显示时保留末尾分号。花括号内的语句全部保留，例如 `0; { 1; 2; };` 显示为 `{ 1; 2; };`。字面量保留类型和值，写法可能改变。例如 `1e0` 显示为 `1.0`，`q(a"b)` 显示为 `'a"b'`。
@@ -387,9 +387,9 @@ fn main() {
 
 ## 嵌入 HXS
 
-HXS 以兼容 HelixExpr 表达式为设计目标。以下是两种语法交接时的约定，现有 HXS 实现的对照结果按版本记录在[维护文档](../maintenance/test-sources.md#hxs-语法对照)。
+HXS 以兼容 HelixExpr 表达式为设计目标。以下是两种语法交接时的约定，现有 HXS 实现的对照结果按版本记录在[维护文档](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/maintenance/test-sources.md#hxs-语法对照)。
 
 1. **从表达式位置读完整的表达式。** 坐标、属性和 `let` 的表达式可包含调用、数组、Lambda、管道、`as` 和块。先识别文本、注释和配对符号，再判断分隔符归属。例如 `let v={ [["x",2]] as @r; @r:x };` 的第一个分号结束块内语句，第二个结束绘图语句，右侧表达式的值为整数 2。`q(a,b)` 中的逗号属于文本。
-2. **由语法位置区分绘图符号。** 坐标修饰可以用方括号，绘图组可以用花括号。表达式位置的 `[x,y] => @x*@y` 是[数组形参](../spec/functions.md#数组形参)，`{ 1; 2 }` 是[复合语句](../spec/evaluation.md#复合语句)。`!`、`++`、`--` 和 `..` 可供绘图语法使用，表达式用 `not` 表示逻辑非，`!=` 是一个比较运算符。
-3. **先保留语义，再转换宿主值。** 用同一输入、函数环境和资源条件，比较独立求值与嵌入求值的[分组、结果和首次错误](../spec/README.md#如何判定一致)。位置量纲和精度由宿主判断。例如公共 `sin` 用弧度，要按度计算可用 [`sin_deg`](../functions/numbers.md#三角函数)。
-4. **按源码片段转换诊断位置。** 将相对于表达式的 [UTF-8 字节范围](../spec/diagnostics.md#位置)平移到宿主源码。表达式起始字节为 12 时，`"中文" + 1` 的错误 `9..10` 对应宿主源码的 `21..22`。跨片段调用用[源码标识](functions.md#定位回调和定义源码)区分各层范围。
+2. **由语法位置区分绘图符号。** 坐标修饰可以用方括号，绘图组可以用花括号。表达式位置的 `[x,y] => @x*@y` 是[数组形参](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/functions.md#数组形参)，`{ 1; 2 }` 是[复合语句](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/evaluation.md#复合语句)。`!`、`++`、`--` 和 `..` 可供绘图语法使用，表达式用 `not` 表示逻辑非，`!=` 是一个比较运算符。
+3. **先保留语义，再转换宿主值。** 用同一输入、函数环境和资源条件，比较独立求值与嵌入求值的[分组、结果和首次错误](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/README.md#如何判定一致)。位置量纲和精度由宿主判断。例如公共 `sin` 用弧度，要按度计算可用 [`sin_deg`](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/functions/numbers.md#三角函数)。
+4. **按源码片段转换诊断位置。** 将相对于表达式的 [UTF-8 字节范围](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/diagnostics.md#位置)平移到宿主源码。表达式起始字节为 12 时，`"中文" + 1` 的错误 `9..10` 对应宿主源码的 `21..22`。跨片段调用用[源码标识](functions.md#定位回调和定义源码)区分各层范围。

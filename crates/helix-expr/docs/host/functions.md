@@ -7,7 +7,7 @@
 
 ## 宿主调用
 
-[函数注册规则](../spec/functions.md#核心和注册表)规定同名函数的选择顺序，以及签名检查和实际调用各自发生的时机。
+[函数注册规则](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/functions.md#核心和注册表)规定同名函数的选择顺序，以及签名检查和实际调用各自发生的时机。
 
 下面给输入的整数位置加上应用提供的偏移量。把代码放进[示例应用](README.md#从本地源码引入)，运行 `cargo run`。
 解析时用 `parse_with_functions` 声明 `shift` 需要一个实参。求值时 `eval_with` 把函数名和已经求出的值交给 Rust 回调。
@@ -73,7 +73,7 @@ fn main() {
 ## 调用函数值
 
 反过来，表达式可以生成供 Rust 调用的函数。下例让表达式捕获偏移量 3，等程序释放后再从 Rust 传入位置 10。
-从 `Value::Lambda` 取出的 `Function` 持有共享代码和[捕获的值](../spec/functions.md#闭包)。捕获文本或数组时共享定义处的内容，后续同名绑定不影响这个函数。先用 `arity()` 查询参数个数，再用 `call` 传入参数。`[price,qty] => @price * @qty` 的 `arity()` 是 1，调用时传入一个含两项的 `Value::List`。`(total,[price,qty]) => …` 则需要两个实参。
+从 `Value::Lambda` 取出的 `Function` 持有共享代码和[捕获的值](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/functions.md#闭包)。捕获文本或数组时共享定义处的内容，后续同名绑定不影响这个函数。先用 `arity()` 查询参数个数，再用 `call` 传入参数。`[price,qty] => @price * @qty` 的 `arity()` 是 1，调用时传入一个含两项的 `Value::List`。`(total,[price,qty]) => …` 则需要两个实参。
 
 ```rust
 use helixexpr::{parse, Value::{Int, Lambda}};
@@ -115,7 +115,7 @@ fn main() {
 `{ (x => @x+1) as @f }` 也能直接取得函数。若改用 `@__f`，该绑定需要执行，应用应改用 `eval`。
 `{ 0; x => @x+1 }` 则需要执行整个块才能得到函数，应使用 `eval`。例如 `{ item([],0); x => @x }` 用 `eval` 会在 `item` 报 `Bounds`，用 `capture` 会直接在 `{` 报 `Type`。
 
-每次从 Rust 调用 `call` 或 `call_with` 都会获得[新的求值额度](../spec/diagnostics.md#工作量和容量)，先检查完整实参。即使数组里多个位置共享同一段文本，接收参数时也按出现次数计。
+每次从 Rust 调用 `call` 或 `call_with` 都会获得[新的求值额度](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/diagnostics.md#工作量和容量)，先检查完整实参。即使数组里多个位置共享同一段文本，接收参数时也按出现次数计。
 例如 `x=>nth(@x,1)` 只读第二项，但数组中的大文本也计入输入。实参超限时返回 `Limit`，函数体内的回调不会执行。
 只需要一项时，可以先在 Rust 取出该项，再传给处理单个值的函数。
 
@@ -145,7 +145,7 @@ fn main() {
 }
 ```
 
-`Error` 只给出类别和[字节范围](../spec/diagnostics.md#位置)，不带源码标识。这里的 `7..12` 属于定义，已经超过调用方源码的总长度。
+`Error` 只给出类别和[字节范围](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/diagnostics.md#位置)，不带源码标识。这里的 `7..12` 属于定义，已经超过调用方源码的总长度。
 应用需要记录函数来源，并在回调中检查允许执行的函数和实参。需要自动关联定义和调用位置时，可以开启详细诊断。
 
 ### 定位回调和定义源码
@@ -186,20 +186,20 @@ fn main() {
 
 直接选择所需入口即可。每次调用只执行一次，不收集实参和字段内容。失败的会话行不提交，已发生的宿主输出仍会保留。
 
-发生 `Kind::Limit` 时，可查 `limit_reason`。求值器能区分深度（`Depth`）、工作量（`Work`）、会话保留量（`Retained`）、正则编译大小（`RegexSize`）和浮点格式精度（`Precision`）。宿主函数只返回 `Kind::Limit` 时原因是 `None`。具体限额见[资源限制](../spec/diagnostics.md#资源限制)。
+发生 `Kind::Limit` 时，可查 `limit_reason`。求值器能区分深度（`Depth`）、工作量（`Work`）、会话保留量（`Retained`）、正则编译大小（`RegexSize`）和浮点格式精度（`Precision`）。宿主函数只返回 `Kind::Limit` 时原因是 `None`。具体限额见[资源限制](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/diagnostics.md#资源限制)。
 
 ### 取得失败原因
 
 `Session::eval_once_with_reason` 和 `Session::eval_fields_with_reason` 返回 `EvaluationError`。其中 `error` 保留普通入口的类别和源码范围，`reason` 可按 `EvaluationReason` 区分模板、数值转换、调用目标、字段准备和资源限制。没有已知原因时为 `None`。
 例如 `2(3+4)` 在左括号报 `Type`，原因是 `Some(EvaluationReason::NotCallable("int"))`。高阶函数检查回调时也会报告实际类型。
-解构标量时，`ExpectedList` 给出实际类型名。数组项数不符时，`ListLength { expected, actual }` 给出要求和实际的项数。两种错误都指向[完整的方括号范围](../spec/diagnostics.md#位置)。
+解构标量时，`ExpectedList` 给出实际类型名。数组项数不符时，`ListLength { expected, actual }` 给出要求和实际的项数。两种错误都指向[完整的方括号范围](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/diagnostics.md#位置)。
 这两个入口不收集调用路径或实参内容。字段入口像 `eval_fields_with_parser` 一样接收字段解析回调，列号按当前输入的物理顺序从 1 开始。
 
 模板错误可以附上 `template_offset`，表示求值后的模板中该占位符的百分号位置，从零按 UTF-8 字节计数。这个偏移可用于定位模板值。脚本源码仍由 `error.span` 定位。
 
 ## 注册标准环境
 
-普通 `parse` 在检查源码里的环境函数调用时会报 `UnknownName`。需要[标准环境函数](../functions/README.md#标准环境)时，用 `parse_with_registry(source, standard::arity)` 注册名字和参数数量，用 `eval_with` 传入 `standard::Environment` 的 `call`。原生环境可以读取进程变量，只应向可信表达式开放。宿主也可以只注册部分函数，或在求值回调中替换时钟和输出。
+普通 `parse` 在检查源码里的环境函数调用时会报 `UnknownName`。需要[标准环境函数](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/functions/README.md#标准环境)时，用 `parse_with_registry(source, standard::arity)` 注册名字和参数数量，用 `eval_with` 传入 `standard::Environment` 的 `call`。原生环境可以读取进程变量，只应向可信表达式开放。宿主也可以只注册部分函数，或在求值回调中替换时钟和输出。
 
 ```rust
 use helixexpr::{parse_with_registry, standard, Value};
@@ -249,7 +249,7 @@ fn main() {
 
 ## 控制调用开销
 
-假设一次请求需要逐行运行 100 次，并允许脚本输出调试信息。三个[资源上限](../spec/diagnostics.md#工作量和容量)的计数周期不同，应用要分别选择复用哪些对象。
+假设一次请求需要逐行运行 100 次，并允许脚本输出调试信息。三个[资源上限](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/diagnostics.md#工作量和容量)的计数周期不同，应用要分别选择复用哪些对象。
 
 - 在每行上调用 `Program::eval_with`，每次都有新的求值额度。递归调用共用本次额度。要限制整次请求，还需由应用控制记录数和总用时。
 - 把[上例](#只启用输出函数)的 `Environment::new` 放在行循环外，所有行共享输出额度。放在循环内，每行重新计数。hxe 采用后一种做法。

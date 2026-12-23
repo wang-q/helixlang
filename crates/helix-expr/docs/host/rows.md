@@ -18,7 +18,7 @@
 
 ## 表格输入
 
-单行求值时，`eval_row` 用 `None` 表示没有表头，按实际字段数绑定[列号](../spec/rows.md#表格输入)。
+单行求值时，`eval_row` 用 `None` 表示没有表头，按实际字段数绑定[列号](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/rows.md#表格输入)。
 传入 `Some(headers)` 时先按表头长度绑定，绑定成功后再核对字段数。即使只读第一列，多传或少传字段也会报 `Arity`。
 
 ```rust
@@ -53,7 +53,7 @@ fn main() {
 ```
 
 两次调用分别返回 `["010",20]` 和 `["15",30]`。`@0` 保留原字段的拼写，`@price` 读到的是整数。
-`eval_row` 只转换用到的列，规则与 `Value::parse_field` 相同。参见[字段转换的时机和顺序](../spec/rows.md#字段什么时候变成值)。
+`eval_row` 只转换用到的列，规则与 `Value::parse_field` 相同。参见[字段转换的时机和顺序](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/rows.md#字段什么时候变成值)。
 要保留前导零，也可以把编号作为 `Value::Text` 传给 `eval`。
 
 ## 保留字段类型和附加输入
@@ -82,7 +82,7 @@ fn main() {
 
 ## 传入关联列表
 
-把[关联列表](../spec/values.md#关联列表)的每项构造成包含两个值的 `Value::List`，首项为 `Value::Text`。按源顺序收集各项，保留重名键。
+把[关联列表](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/values.md#关联列表)的每项构造成包含两个值的 `Value::List`，首项为 `Value::Text`。按源顺序收集各项，保留重名键。
 例如输入两次位置时，按键取到第一个，按下标仍能取到第二个。
 
 ```rust
@@ -126,20 +126,20 @@ fn main() {
 }
 ```
 
-上例由应用决定跳过坏记录并继续处理。[hxe 遇到错误](../cli/output.md#退出码)会停止。
+上例由应用决定跳过坏记录并继续处理。[hxe 遇到错误](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/cli/output.md#退出码)会停止。
 `reset` 恢复会话初值，列顺序仍是 `value`、`id`。用同一个程序处理两个互不相关的数据流时，可以各建一个会话。
 
 在浏览器中运行[首行基准示例](https://wang-q.github.io/helixexpr/#row-baseline)，可以看到后续记录怎样使用第一行保存的值。
 
 上面的 `Session::new` 用空切片表示不提供初值。如果初值参数是 `&[("__sum", Int(100))]`，第一行累计到 110，判断结果变为真，`reset` 也会恢复到 100。
-传给 `new` 和 `get` 的名字都省略 `@`。[会话的提交规则](../spec/rows.md#会话)规定哪些名字可以保存、何时补初值和更新状态。
+传给 `new` 和 `get` 的名字都省略 `@`。[会话的提交规则](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/rows.md#会话)规定哪些名字可以保存、何时补初值和更新状态。
 最外层的 `as [@__sum,@current,@__n]` 同时更新 `__sum` 和 `__n`。`current` 只在本行可见。整行求值和容量检查都成功后，才能用 `get` 读到两个新值。
 普通 `bind` 和 `bind_row` 不启用会话，也不会为 `default(@__sum,0)` 自动提供 `__sum`。
 
 以分号结束的程序也会提交跨行绑定。例如 `default(@__sum,0)+@price as @__sum;` 每行成功时返回 `Ok(None)`，仍可用 `rows.get("__sum")` 读取累计值。
 
 字段已定型时，用 `Session::eval` 依次传入整行原文、按表头排列的值、行号和文件名。`eval_with` 还可接收宿主回调。
-行号和文件名分别传给 `@__index` 和 `@__file`。表头里有同名列时，以 `@"__index"` 读取原始列，详见[查找顺序](../spec/rows.md#列名和会话变量重名时)。
+行号和文件名分别传给 `@__index` 和 `@__file`。表头里有同名列时，以 `@"__index"` 读取原始列，详见[查找顺序](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/rows.md#列名和会话变量重名时)。
 
 无数据行时，宿主可用 `Session::eval_once_with` 将 `@0` 置为空文本、`@__index` 和 `@__file` 置为 `null`，并按顶层绑定目标补初值。
 这个入口只返回本次结果，不提交跨行状态。需要在下一次调用中读取更新值时，保留同一个 `Session`。
@@ -169,7 +169,7 @@ fn main() {
 
 `Session::eval_fields` 接受按列分开的字节切片、全局行号和文件名。`eval_fields_with` 另外接受宿主回调。
 字段数必须等于绑定宽度。想避免解码整行时，按列取值并省去 `@0`。转换失败时仍可用 `get` 读取上次提交的值。
-哪些字段需要解码、何时报 `Type` 或 `Overflow`，见[字段转换](../spec/rows.md#字段什么时候变成值)。
+哪些字段需要解码、何时报 `Type` 或 `Overflow`，见[字段转换](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/spec/rows.md#字段什么时候变成值)。
 
 下面两次都传入相同的非法字节。只取第二列时，求值器可以跳过第一列。改为读取整行时，错误指向 `@0`。
 
@@ -188,7 +188,7 @@ fn main() {
 }
 ```
 
-上述字节入口严格检查 UTF-8。hxe 使用下文的 `TextRow`，在取字段或保留原列时按[字段转换规则](../cli/input.md#字段转换)替换非法序列。
+上述字节入口严格检查 UTF-8。hxe 使用下文的 `TextRow`，在取字段或保留原列时按[字段转换规则](https://github.com/wang-q/helixexpr/blob/6b379717ebb80a075ee615bf4de843340b9a982e/docs/cli/input.md#字段转换)替换非法序列。
 
 需要逐列控制类型时，用 `eval_fields_with_parser`。字段解析函数依次接收从 1 开始的物理列号和解码后的文本，同一列只处理一次。只有 `@0` 用到的字段只解码。空字段传入空串，返回的错误指向该列的引用并阻止本行提交。
 
