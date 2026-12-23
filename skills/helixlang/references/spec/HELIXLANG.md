@@ -2838,10 +2838,17 @@ baseline = ascent + (line_height − ascent − descent) / 2
 | --- | --- |
 | `line` | 原始图稿的行号，从 1 开始 |
 | `each_copy` | 最内层 `each` 的迭代序号，从 1 开始 |
-| `children` | 裁切容器内各图元的来源，顺序与容器内的图元一致 |
+| `usepic` | 图块实例的调用位置 `Some(PicCall { line, each_copy })`，普通语句为 `None` |
+| `children` | 裁切或透明度组内各图元的来源，顺序与容器内的图元一致 |
 
-`svg::to_svg_with_source_map(&figure, origins)` 给顶层和裁切容器内的每个图元包一层
+图块中的图元保留定义体内的行号和迭代序号，`usepic` 另记调用行和调用所在循环的序号。
+同一图块在两行分别放置时，点选定义行可以找到两份图元，点选调用行只找到该行放置的图元。
+图块内的绘图错误指向定义处，同时报告调用行。通过 `Library` 注册的图块另有一份源码，
+图稿内的诊断指向调用处，消息里给出注册时的正文行号。
+
+`svg::to_svg_with_source_map(&figure, origins)` 给顶层和容器内的每个图元包一层
 `<g data-hxs-line="…">`。由 `each` 展开的图元另带 `data-hxs-each-copy="…"`。
+图块实例另带 `data-hxs-usepic-line`，在循环中调用时还带 `data-hxs-usepic-each-copy`。
 常规的 `compile`、`compile_with_font` 与 `to_svg` 调用不添加来源属性。
 
 ## 6. 错误与诊断

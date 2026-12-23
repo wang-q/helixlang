@@ -4,6 +4,7 @@ mod diagnostic;
 mod drawing;
 mod eval;
 mod grammar;
+mod pictures;
 pub(crate) mod project;
 mod slots;
 mod spacing;
@@ -42,7 +43,7 @@ pub fn parse_with(
     let drawing = Drawing::prepare(source, vars, font)?;
     let mut index = SourceIndex::new(&drawing.text);
     index.origins = index.origins_of(&drawing);
-    read(&drawing, index)
+    read(&drawing, index).map(|(stmts, _)| stmts)
 }
 
 /// A virtual line is unique for each statement and each loop iteration.
@@ -52,6 +53,9 @@ pub(crate) struct SourceLine {
     pub line: u32,
     pub col: u32,
     pub copy: Option<usize>,
+    /// Virtual line of the invocation, if this line comes from a picture.
+    pub call: Option<u32>,
+    pub registered: bool,
 }
 
 pub(crate) struct Program {
@@ -69,9 +73,10 @@ pub(crate) fn prepare(
 ) -> Result<Program, Vec<Diag>> {
     let drawing = Drawing::prepare(source, vars, font)?;
     let mut index = SourceIndex::new(&drawing.text);
-    index.pics = pics;
-    let lines = index.origins_of(&drawing);
-    let stmts = read(&drawing, index)?;
+    index.registered = pics;
+    index.origins = index.origins_of(&drawing);
+    index.virtual_lines = true;
+    let (stmts, lines) = read(&drawing, index)?;
     Ok(Program {
         stmts,
         bindings: drawing.bindings,
@@ -80,7 +85,10 @@ pub(crate) fn prepare(
     })
 }
 
-fn read(drawing: &Drawing, index: SourceIndex) -> Result<Vec<Stmt>, Vec<Diag>> {
+fn read(
+    drawing: &Drawing,
+    index: SourceIndex,
+) -> Result<(Vec<Stmt>, Vec<SourceLine>), Vec<Diag>> {
     let source = drawing.text.as_str();
     let mut source_index = extra::SimpleState(index);
     let (output, errors) = grammar(drawing)
@@ -90,13 +98,14 @@ fn read(drawing: &Drawing, index: SourceIndex) -> Result<Vec<Stmt>, Vec<Diag>> {
         if let Some(diag) = &drawing.pending {
             return Err(vec![diag.clone()]);
         }
-        return output.ok_or_else(|| {
+        let stmts = output.ok_or_else(|| {
             vec![Diag {
                 line: source_index.position(source.len()).0,
                 col: source_index.position(source.len()).1,
                 msg: "The parser produced no syntax tree.".to_owned(),
             }]
-        });
+        })?;
+        return Ok((stmts, source_index.0.origins));
     }
     Err(errors
         .into_iter()

@@ -128,6 +128,7 @@ fn top_level_clip_keeps_child_origins() {
             SourceOrigin {
                 line: 3,
                 each_copy: None,
+                usepic: None,
                 children: vec![leaf(4, None), leaf(5, None)],
             },
         ]
@@ -159,6 +160,7 @@ fn group_clip_keeps_child_origins_and_shadow_copies() {
             SourceOrigin {
                 line: 2,
                 each_copy: None,
+                usepic: None,
                 children: vec![leaf(3, None), leaf(4, None), leaf(4, None)],
             },
         ]
@@ -191,11 +193,13 @@ fn nested_clips_keep_each_level_origins() {
             SourceOrigin {
                 line: 3,
                 each_copy: None,
+                usepic: None,
                 children: vec![
                     leaf(4, None),
                     SourceOrigin {
                         line: 5,
                         each_copy: None,
+                        usepic: None,
                         children: vec![leaf(6, None)],
                     },
                 ],
@@ -227,6 +231,7 @@ fn clip_children_keep_each_copy_numbers() {
             SourceOrigin {
                 line: 2,
                 each_copy: None,
+                usepic: None,
                 children: vec![leaf(4, Some(1)), leaf(4, Some(2))],
             },
         ]
@@ -277,4 +282,81 @@ fn grouped_copies_keep_their_origins_inside_compound_clips() {
         [leaf(3, Some(1)), leaf(3, Some(2))]
     );
     assert_eq!(mapped.origins()[2], leaf(5, None));
+}
+
+#[test]
+fn traces_distinguish_picture_definitions_calls_and_both_loops() {
+    let src = concat!(
+        "2 as @r;\n",
+        "pic pair {\n",
+        "  each [0,5] as @offset {\n",
+        "    circle (@offset,0) r=@r;\n",
+        "  }\n",
+        "}\n",
+        "each [20,40] as @x {\n",
+        "  usepic pair at=(@x,0);\n",
+        "}\n",
+        "usepic pair at=(60,0);",
+    );
+    let mapped = compile_with_source_map(src, &Vars::new(), Font::builtin()).unwrap();
+    assert_eq!(mapped.origins().len(), 6);
+    let traced = svg::to_svg_with_source_map(mapped.figure(), mapped.origins()).unwrap();
+    for (i, origin) in mapped.origins().iter().enumerate() {
+        assert_eq!(origin.line, 4);
+        assert_eq!(origin.each_copy, Some(1 + i % 2));
+    }
+    assert_eq!(traced.matches("data-hxs-usepic-line=\"8\"").count(), 4);
+    assert_eq!(traced.matches("data-hxs-usepic-line=\"10\"").count(), 2);
+    assert_eq!(traced.matches("data-hxs-usepic-each-copy=\"1\"").count(), 2);
+    assert_eq!(traced.matches("data-hxs-usepic-each-copy=\"2\"").count(), 2);
+    let plain = svg::to_svg(mapped.figure());
+    assert_eq!(plain, svg::to_svg(&compile(src).unwrap()));
+    assert!(!plain.contains("data-hxs"));
+}
+
+#[test]
+fn duplicate_names_quote_the_original_line_of_the_first_declaration() {
+    for statement in ["point (0,0) name=p;", "line (0,0) (2,0) name=p;"] {
+        let src = format!("// title\n\n1 as @x;\n{statement}\n{statement}");
+        let errors = compile(&src).unwrap_err();
+        assert_eq!(errors[0].line, 5);
+        assert!(errors[0].msg.contains("on line 4"), "{errors:?}");
+    }
+}
+
+#[test]
+fn picture_diagnostics_relate_body_keys_to_their_instances() {
+    let source = concat!(
+        "3 as @w;\n\n",
+        "pic bad {\n",
+        "  group {\n",
+        "    circle (0,0) r=@w\n",
+        "      fill=not_an_ink;\n",
+        "  }\n",
+        "}\n",
+        "each [1,2] as @x {\n",
+        "  usepic bad at=(@x,0);\n",
+        "}",
+    );
+    let errors = compile(source).unwrap_err();
+    assert_eq!(errors.len(), 2);
+    for (i, e) in errors.iter().enumerate() {
+        assert_eq!(e.line, 6);
+        assert!(e.msg.contains("`usepic` on line 10"), "{e}");
+        assert!(e.msg.contains(&format!("`each` item {}", i + 1)), "{e}");
+    }
+}
+
+#[test]
+fn registered_body_lines_never_alias_lines_in_the_calling_file() {
+    let mut lib = helixlang::Library::default();
+    lib.register_pic("bad", "\n\ncircle (0,0) r=2 fill=unknown;")
+        .unwrap();
+    let src = "1 as @r;\n\n\n   usepic bad;\nline (0,0) (1,1);\nline (2,2) (3,3);";
+    let errors = lib.compile(src, &Vars::new(), Font::builtin()).unwrap_err();
+    assert_eq!((errors[0].line, errors[0].col), (4, 4));
+    assert!(
+        errors[0].msg.contains("registered pic") && errors[0].msg.contains("line 3"),
+        "{errors:?}"
+    );
 }

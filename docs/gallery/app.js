@@ -112,6 +112,10 @@
 
     if (!traceToggle) return;
 
+    function targetLine(item) {
+      return +(item.getAttribute("data-hxs-usepic-line") || item.getAttribute("data-hxs-line"));
+    }
+
     function setActiveLine(line) {
       if (!card.classList.contains("source-linked")) return;
       Array.prototype.forEach.call(card.querySelectorAll(".ln[data-l]"), function (row) {
@@ -119,7 +123,8 @@
         else row.removeAttribute("data-hxs-active");
       });
       Array.prototype.forEach.call(fig.querySelectorAll("[data-hxs-line]"), function (item) {
-        if (+item.getAttribute("data-hxs-line") === line) item.setAttribute("data-hxs-active", "");
+        if (+item.getAttribute("data-hxs-line") === line || targetLine(item) === line)
+          item.setAttribute("data-hxs-active", "");
         else item.removeAttribute("data-hxs-active");
       });
     }
@@ -140,7 +145,7 @@
         fig.querySelectorAll("[data-hxs-line]").forEach(function (item) {
           item.setAttribute("tabindex", "0");
           item.setAttribute("role", "button");
-          item.setAttribute("aria-label", "定位到源码第 " + item.getAttribute("data-hxs-line") + " 行");
+          item.setAttribute("aria-label", "定位到源码第 " + targetLine(item) + " 行");
         });
       } else {
         fig.innerHTML = prepare(source.svg, card.dataset.prefix);
@@ -160,7 +165,7 @@
     function traceLineFrom(target) {
       if (!card.classList.contains("source-linked")) return 0;
       var item = target.closest("[data-hxs-line]");
-      return item && fig.contains(item) ? +item.getAttribute("data-hxs-line") : 0;
+      return item && fig.contains(item) ? targetLine(item) : 0;
     }
 
     traceToggle.addEventListener("click", function () {

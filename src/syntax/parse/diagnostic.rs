@@ -8,6 +8,8 @@ pub(super) const MAX_NESTING_DEPTH: usize = 16;
 #[derive(Clone, Debug)]
 pub(super) struct SourceIndex {
     pub(super) pics: std::collections::BTreeMap<String, Vec<Stmt>>,
+    pub(super) registered: std::collections::BTreeMap<String, Vec<Stmt>>,
+    pub(super) virtual_lines: bool,
     pub(super) slots: std::collections::HashMap<usize, Option<super::slots::Slot>>,
     pub(super) origins: Vec<SourceLine>,
     lines: Vec<(usize, usize)>,
@@ -33,6 +35,8 @@ impl SourceIndex {
             wide_chars,
             origins: Vec::new(),
             pics: Default::default(),
+            registered: Default::default(),
+            virtual_lines: false,
             slots: Default::default(),
         }
     }
@@ -46,6 +50,8 @@ impl SourceIndex {
                     line,
                     col,
                     copy: drawing.fragment(start).and_then(|f| f.copy),
+                    call: None,
+                    registered: false,
                 }
             })
             .collect()
@@ -62,8 +68,8 @@ impl SourceIndex {
         let line_chars = self.lines[line_at].1;
         let offset = chars.saturating_sub(line_chars) as u32;
         match self.origins.get(line_at) {
-            Some(origin) => (origin.line, origin.col + offset),
-            None => (line_at as u32 + 1, offset + 1),
+            Some(origin) if !self.virtual_lines => (origin.line, origin.col + offset),
+            _ => (line_at as u32 + 1, offset + 1),
         }
     }
 }

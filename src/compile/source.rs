@@ -21,17 +21,28 @@ impl SourceMappedFigure {
     }
 }
 
+/// An invocation of a picture, possibly inside a drawing loop.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PicCall {
+    /// One-based source line of the `usepic` statement.
+    pub line: u32,
+    /// One-based copy of the loop containing the call.
+    pub each_copy: Option<usize>,
+}
+
 /// The source statement and optional `each` copy that produced an IR item.
 ///
-/// A clip owns a nested origin for each item inside it; every other item has
-/// `children` empty.
+/// Clips and opacity groups also have one child origin per enclosed item.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SourceOrigin {
     /// One-based line number in the original source.
     pub line: u32,
     /// One-based `each` body copy, if the item came from an `each` statement.
     pub each_copy: Option<usize>,
-    /// Origins of the items inside a clip, in item order.
+    /// For a picture body, `line` and `each_copy` describe its definition.
+    /// This field identifies the corresponding call in the drawing.
+    pub usepic: Option<PicCall>,
+    /// Origins of items inside a clip or opacity group, in item order.
     pub children: Vec<SourceOrigin>,
 }
 
@@ -41,6 +52,7 @@ impl SourceOrigin {
         SourceOrigin {
             line,
             each_copy,
+            usepic: None,
             children: Vec::new(),
         }
     }
@@ -53,13 +65,39 @@ impl SourceTables {
         self.0.get(line.checked_sub(1)? as usize)
     }
 
+    fn context(&self, source: &crate::parse::SourceLine) -> String {
+        let mut context = String::new();
+        if let Some(n) = source.copy {
+            context.push_str(&format!(" in `each` item {n}"));
+        }
+        if let Some(call) = source.call.and_then(|line| self.get(line)) {
+            context.push_str(&format!(" from `usepic` on line {}", call.line));
+            if let Some(n) = call.copy {
+                context.push_str(&format!(" in `each` item {n}"));
+            }
+        }
+        context
+    }
+
     pub(super) fn remap(&self, mut diags: Vec<Diag>) -> Vec<Diag> {
         for diag in &mut diags {
             if let Some(origin) = self.get(diag.line) {
-                diag.line = origin.line;
-                diag.col += origin.col - 1;
-                if let Some(n) = origin.copy {
-                    diag.msg.push_str(&format!(" in `each` item {n}"));
+                if origin.registered
+                    && let Some(call) = origin.call.and_then(|line| self.get(line))
+                {
+                    diag.line = call.line;
+                    diag.col = call.col;
+                    diag.msg.push_str(&format!(
+                        " in registered pic on line {}",
+                        origin.line
+                    ));
+                    if let Some(n) = call.copy {
+                        diag.msg.push_str(&format!(" in `each` item {n}"));
+                    }
+                } else {
+                    diag.line = origin.line;
+                    diag.col += origin.col - 1;
+                    diag.msg.push_str(&self.context(origin));
                 }
             }
         }
@@ -67,9 +105,35 @@ impl SourceTables {
     }
 
     pub(super) fn at_line(&self, line: u32) -> SourceOrigin {
-        match self.get(line) {
-            Some(origin) => SourceOrigin::leaf(origin.line, origin.copy),
-            None => SourceOrigin::leaf(line, None),
+        let Some(origin) = self.get(line) else {
+            return SourceOrigin::leaf(line, None);
+        };
+        let mut item = SourceOrigin::leaf(origin.line, origin.copy);
+        if let Some(call) = origin.call.and_then(|line| self.get(line)) {
+            item.usepic = Some(PicCall {
+                line: call.line,
+                each_copy: call.copy,
+            });
+        }
+        item
+    }
+}
+
+impl super::Compiler<'_> {
+    /// Diagnostics that quote an earlier declaration need its original location
+    /// before the message is built, independently of the current error location.
+    pub(super) fn declaration_line(&self, line: u32) -> String {
+        if let Some(sources) = self.source_tables
+            && let Some(origin) = sources.get(line)
+        {
+            let context = sources.context(origin);
+            let line = origin.line;
+            if origin.registered {
+                return format!("{line} in registered pic{context}");
+            }
+            format!("{line}{context}")
+        } else {
+            line.to_string()
         }
     }
 }

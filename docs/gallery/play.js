@@ -431,6 +431,10 @@
     updateTraceHighlight();
   }
 
+  function targetLine(item) {
+    return +(item.getAttribute("data-hxs-usepic-line") || item.getAttribute("data-hxs-line"));
+  }
+
   function updateTraceHighlight(line) {
     if (!traceEl || !traceEl.checked) {
       figEl.classList.remove("source-linked");
@@ -444,7 +448,8 @@
       else gutterLines[i].removeAttribute("data-hxs-active");
     }
     figEl.querySelectorAll("[data-hxs-line]").forEach(function (item) {
-      if (+item.getAttribute("data-hxs-line") === active) item.setAttribute("data-hxs-active", "");
+      if (+item.getAttribute("data-hxs-line") === active || targetLine(item) === active)
+        item.setAttribute("data-hxs-active", "");
       else item.removeAttribute("data-hxs-active");
     });
   }
@@ -520,7 +525,7 @@
   figEl.addEventListener("pointerover", function (e) {
     var item = e.target.closest("[data-hxs-line]");
     if (!item || !figEl.contains(item)) return;
-    hoverLine = +item.getAttribute("data-hxs-line");
+    hoverLine = targetLine(item);
     updateTraceHighlight(hoverLine);
   });
 
@@ -534,7 +539,7 @@
   figEl.addEventListener("click", function (e) {
     var item = e.target.closest("[data-hxs-line]");
     if (!item || !figEl.contains(item)) return;
-    jumpTo(+item.getAttribute("data-hxs-line"), 1);
+    jumpTo(targetLine(item), 1);
   });
 
   liveEl.addEventListener("change", function () {

@@ -41,6 +41,9 @@ each @xs as @x {
   `Var::Value` accepts an expression value. `Figure::bindings` replaces `lets`.
   `Figure::number` is still available. `vars::interpolate` remains an explicit
   Rust helper for standalone templates.
+- `SourceOrigin` includes an optional `usepic` call site. Use `SourceOrigin::leaf`
+  or set `usepic: None` for a statement outside a picture. Traced SVGs retain
+  the definition line and record the invocation and its loop iteration.
 - The [migration guide](docs/design/24-hxs-migration.md) covers table rows,
   source positions, numeric precision and array-to-path conversion.
 

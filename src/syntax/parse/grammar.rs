@@ -1937,12 +1937,9 @@ pub(super) fn grammar<'src>(
             .try_map_with(|(name, keys), extra| {
                 let span = extra.span();
                 let line = extra.state().position(span.start).0;
-                let body = extra
-                    .state()
-                    .pics
-                    .get(&name)
-                    .ok_or_else(|| Rich::custom(span, format!("Unknown pic `{name}`")))?
-                    .clone();
+                let body = extra.state().instance(&name, line).ok_or_else(|| {
+                    Rich::custom(span, format!("Unknown pic `{name}`"))
+                })?;
                 Ok(vec![Stmt::Group { body, keys, line }])
             })
             .boxed();
@@ -2184,11 +2181,12 @@ pub(super) fn grammar<'src>(
         .collect::<Vec<_>>()
         .try_map_with(|defs, extra| {
             for (name, body) in defs {
-                if extra
-                    .state()
-                    .pics
-                    .insert(name.clone(), body.into_iter().flatten().collect())
-                    .is_some()
+                if extra.state().registered.contains_key(&name)
+                    || extra
+                        .state()
+                        .pics
+                        .insert(name.clone(), body.into_iter().flatten().collect())
+                        .is_some()
                 {
                     return Err(Rich::custom(
                         extra.span(),

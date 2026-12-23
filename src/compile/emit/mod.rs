@@ -32,7 +32,9 @@ impl Compiler<'_> {
 
     fn emit(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
         let previous = self.active_source.clone();
-        if let Some(tables) = &self.source_tables {
+        if self.item_sources.is_some()
+            && let Some(tables) = &self.source_tables
+        {
             self.active_source = Some(tables.at_line(stmt.line()));
         }
         self.emit_stmt(stmt, xf, font);

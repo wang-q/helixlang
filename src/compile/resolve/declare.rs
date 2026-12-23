@@ -35,7 +35,8 @@ impl Compiler<'_> {
                         line: stmt.line(),
                         col: 1,
                         msg: format!(
-                            "Path name `{name}` is already taken by a path on line {first_line}"
+                            "Path name `{name}` is already taken by a path on line {}",
+                            self.declaration_line(*first_line)
                         ),
                     });
                 } else {
@@ -129,7 +130,8 @@ impl Compiler<'_> {
                 line: line_no,
                 col: 1,
                 msg: format!(
-                    "Name `{name}` is already taken by `{first}` on line {line}"
+                    "Name `{name}` is already taken by `{first}` on line {}",
+                    self.declaration_line(*line)
                 ),
             }),
             None => {

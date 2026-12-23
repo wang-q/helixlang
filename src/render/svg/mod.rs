@@ -140,6 +140,12 @@ fn write_origin_group(out: &mut String, origin: &crate::SourceOrigin) {
     if let Some(copy) = origin.each_copy {
         out.push_str(&format!(" data-hxs-each-copy=\"{copy}\""));
     }
+    if let Some(call) = origin.usepic {
+        out.push_str(&format!(" data-hxs-usepic-line=\"{}\"", call.line));
+        if let Some(copy) = call.each_copy {
+            out.push_str(&format!(" data-hxs-usepic-each-copy=\"{copy}\""));
+        }
+    }
     out.push_str(">\n");
 }
 

@@ -808,7 +808,8 @@ impl Compiler<'_> {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "Name `{name}` is already taken by `{what}` on line {line}"
+                            "Name `{name}` is already taken by `{what}` on line {}",
+                            self.declaration_line(*line)
                         ),
                     });
                 } else {

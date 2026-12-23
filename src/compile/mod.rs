@@ -12,7 +12,7 @@ mod style;
 pub(crate) use layout::bounds::item_bounds;
 pub use library::Library;
 use source::SourceTables;
-pub use source::{SourceMappedFigure, SourceOrigin};
+pub use source::{PicCall, SourceMappedFigure, SourceOrigin};
 pub use style::KEY_NAMES;
 
 use crate::ast::{Diag, Key, Stmt, Value};
@@ -83,7 +83,7 @@ fn compile_stmts(
     let mut compiler = Compiler {
         data: Some(&inputs),
         ink_wanted: src.contains(INK),
-        source_tables: trace_sources.then_some(&sources),
+        source_tables: Some(&sources),
         item_sources: trace_sources.then(Vec::new),
         ..Compiler::default()
     };
