@@ -1261,11 +1261,12 @@ SVG 和 PDF 保留矢量图元，PNG 每层透明组额外使用一幅透明画�
     TikZ 在 `tikzlibrarytopaths.code.tex:252-345` 里就是这么放两端的。
 - **重名报错。** 点、形状同在一张表里，一个词只能是一个东西：`point [0,0] name=frame` 与
   `rect … name=frame` 同图时，在第二个上报 “Name `frame` is already taken by `point` on line N”。TikZ 在这里直接覆盖，前一个名字悄悄消失——那正是“改错一个名字只能靠眼睛找”。
-- **`ink` 是唯一不由作者起的名字。** `anchor("ink","方位")` 是"到这一句为止"的图框：它上面画过的每一条
-  图元合成的矩形，十五个锚点与一个起了名的 `rect` 同一张表，`"ink"` 是框心。它不进名字表
-  （那张表收的是写下来的名字），答它的是编译器自己的一个盒子，因为每一句都在动。这一句自己
-  画的东西不在里面；写过 `bbox` 之后答的是那个框，不再长；`trim` 切的是纸，不动它。一条图元
-  都没画时用它是错的，报 “`ink` is the box up to here: nothing has been drawn before this statement”。
+- `"ink"` 是本条语句开始前的图框中心。`anchor("ink","north")` 取上边的中点，十五个锚点与
+  具名矩形相同。名字按表达式的结果判断。写 `fmt("%()k","in") as @box;` 后，
+  `anchor(@box,"north")` 与直接写出名字等效。调用方也可以传入同一个文本。
+  先把锚点绑定为 `@p`，再在不同语句中使用 `@p`，每次都取使用处的图框（§2.9.1）。
+  本条语句画的东西不在自己的图框里。写过 `bbox` 之后图框固定，`trim` 不影响它。
+  还没有图框时使用它报 “`ink` is the box up to here: nothing has been drawn before this statement”。
   - 用 `anchor("ink",…)` 定角的形状可以 `name=`，名字在那一句写完以后才进表（与 `group name=` 同
     一条），所以只给写在它下面的语句用。
   - `ink` 是留着的：位置名或路径名都不能写 `ink`；`rect … name=ink` 与

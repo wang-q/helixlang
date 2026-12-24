@@ -8,7 +8,7 @@ use crate::compile::style::Ink;
 use crate::font::Font;
 use crate::ir::{Arrow, Heads, Item, P};
 
-impl Compiler<'_> {
+impl<'a> Compiler<'a> {
     pub(super) fn emit_meet(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
         let Stmt::Meet {
             a, b, take, line, ..
@@ -19,7 +19,7 @@ impl Compiler<'_> {
         let _ = self.meet_at(a, b, *take, At::writing(xf, *line));
     }
 
-    pub(super) fn emit_paths(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
+    pub(super) fn emit_paths(&mut self, stmt: &Stmt, xf: Xf, font: &'a Font) {
         let (word, body, keys, mut subpaths) = match stmt {
             Stmt::Paths { body, keys, .. } => {
                 ("paths", body.as_slice(), keys, Vec::new())

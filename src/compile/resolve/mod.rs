@@ -80,7 +80,10 @@ impl Compiler<'_> {
     /// and its name — if it carries one — is registered there.
     pub(in crate::compile) fn place_of(&self, name: &str) -> Option<Place> {
         if name == INK {
-            return self.frame.or(self.ink).map(|b| Place::Shape(box_shape(b)));
+            return self
+                .frame
+                .or_else(|| self.ink_bounds())
+                .map(|b| Place::Shape(box_shape(b)));
         }
         self.names.get(name).copied()
     }
@@ -92,7 +95,7 @@ impl Compiler<'_> {
     /// box is the page's own: PGF's `local bounding box` collects the canvas
     /// coordinates of a scope (`pgfmoduleshapes.code.tex:1147`) and makes a
     /// `rectangle` of them with an identity transform, so the node is never
-    /// turned by the scope's. `panel.north` is therefore the top of the box on
+    /// turned by the scope's. `anchor("panel","north")` is therefore the top of the box on
     /// the page even when the group is turned; a direction in the group's own
     /// frame comes from a shape the group drew.
     pub(in crate::compile) fn name_group(
@@ -118,12 +121,9 @@ impl Compiler<'_> {
 
     /// Registers a shape's name when the collect pass could not.
     ///
-    /// A box whose corners read `(ink.…)` is only measurable while it is being
-    /// written, so its name reaches the table at the end of its own statement —
-    /// the rule `group name=` already follows. A statement *above* it still
-    /// cannot see the name, and that is the honest answer: the box did not
-    /// exist yet. Everything else was already registered by `collect_pass`, and
-    /// this leaves it alone.
+    /// A box using `"ink"` is measurable only during emission. As for
+    /// `group name=`, its name is available after its statement. Preserve
+    /// any earlier registration made by `collect_pass`.
     pub(in crate::compile) fn name_late(&mut self, name: Option<&str>, shape: Shape) {
         let Some(name) = name else {
             return;

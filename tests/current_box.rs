@@ -2,9 +2,8 @@
 //!
 //! TikZ calls it `current bounding box`
 //! (`pgfmanual-en-tikz-actions.tex:1056-1074`): a `rectangle` node whose two
-//! corners are the picture's running minimum and maximum. A coordinate here
-//! cannot hold a space, so the word is `ink` — four letters, and the fifteen
-//! anchors a `rect` answers with come with it. (`tests/ink.rs` is the other
+//! corners are the picture's running minimum and maximum. The reserved name
+//! `ink` provides the fifteen anchors of a `rect`. (`tests/ink.rs` is the other
 //! `ink`: the default paint a statement with no ink key gets.)
 //!
 //! The keepers of this file are the three edges of that box: what a statement
@@ -72,6 +71,84 @@ fn ink_is_what_was_drawn_above_the_statement() {
     let fig = ok("circle [0, 0] r=10;\ncircle [80, 40] r=20;\n\
                   rect anchor('ink','south_west') anchor('ink','north_east');");
     assert!(same(rect_at(&fig, 2), (-10.5, -10.5, 100.5, 60.5)));
+}
+
+#[test]
+fn computed_box_names_use_the_same_geometry_as_literals() {
+    let src = r#"
+        fmt("%()k","in") as @box;
+        circle [10,20] r=10;
+        anchor(@box,"north_east") as @corner;
+        rect anchor(@box,"south_west") @corner;
+        circle [50,30] r=5;
+        point @corner name=updated;
+        rect fit @box pad=0;
+    "#;
+    let fig = ok(src);
+    assert!(same(rect_at(&fig, 1), (-0.5, 9.5, 20.5, 30.5)));
+    assert!(same(rect_at(&fig, 3), (-1., 9., 55.5, 35.5)));
+    assert_eq!(fig.names["updated"].at(), helixlang::P::new(55.5, 35.5));
+    let before = err(r#"circle anchor(fmt("%()k","in"),"north") r=1;"#);
+    assert!(before.contains("nothing has been drawn"), "{before}");
+}
+
+#[test]
+fn a_caller_supplied_box_name_works_in_a_group_and_a_clip() {
+    use helixlang::{Font, Var, Vars, compile_with_source_map};
+    let src = r#"
+        rect [0,0] [40,20] fill=bg;
+        group name=outline {
+            rect anchor(@box,"south_west") anchor(@box,"north_east") fill=warm;
+        }
+        clip @box;
+        circle [30,10] r=30;
+    "#;
+    let inputs = Vars::from([("box".into(), Var::Text("ink".into()))]);
+    let mapped = compile_with_source_map(src, &inputs, Font::builtin()).unwrap();
+    let fig = mapped.figure();
+    assert!(same(rect_at(fig, 1), (0., 0., 40., 20.)));
+    assert!(matches!(fig.items[2], Item::Clip { .. }));
+    assert!(close(shape_of(fig, "outline").u.0, 20.));
+}
+
+#[test]
+fn a_registered_picture_can_read_the_box_of_the_drawing() {
+    use helixlang::{Font, Library, Vars};
+    let mut library = Library::default();
+    library
+        .register_pic("frame", r#"rect fit "ink" pad=2;"#)
+        .unwrap();
+    let fig = library
+        .compile(
+            "circle [0,0] r=10; usepic frame;",
+            &Vars::new(),
+            Font::builtin(),
+        )
+        .unwrap();
+    assert!(same(rect_at(&fig, 1), (-12.5, -12.5, 12.5, 12.5)));
+}
+
+#[test]
+fn a_cached_box_tracks_changes_in_visibility_and_grouping() {
+    let fig = ok(r#"
+        fmt("%()k","in") as @box;
+        rect [0,0] [20,20] fill=bg;
+        group floating {
+            rect [80,80] [90,90] fill=warm;
+            point anchor(@box,"north_east") name=inside;
+        }
+        point anchor(@box,"north_east") name=outside;
+        group opacity=0.5 {
+            rect [20,20] [30,30] fill=warm;
+            point anchor(@box,"north_east") name=first;
+            rect [30,30] [40,40] fill=warm;
+        }
+        rect fit @box pad=0;
+    "#);
+    assert_eq!(fig.names["inside"].at(), helixlang::P::new(90., 90.));
+    assert_eq!(fig.names["outside"].at(), helixlang::P::new(20., 20.));
+    assert_eq!(fig.names["first"].at(), helixlang::P::new(30., 30.));
+    assert!(same(rect_at(&fig, 3), (0., 0., 40., 40.)));
 }
 
 #[test]

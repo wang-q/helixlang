@@ -86,6 +86,6 @@ impl Library {
                 keys: Vec::new(),
                 line: 1,
             }));
-        compile_stmts(src, program, font, false).map(|(execution, _)| execution)
+        compile_stmts(program, font, false).map(|(execution, _)| execution)
     }
 }

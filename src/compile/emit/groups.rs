@@ -9,14 +9,14 @@ use crate::font::Font;
 use crate::geom;
 use crate::ir::P;
 
-impl Compiler<'_> {
+impl<'a> Compiler<'a> {
     pub(super) fn emit_group(
         &mut self,
         keys: &[crate::ast::Key],
         body: &[Stmt],
         line: u32,
         xf: Xf,
-        font: &Font,
+        font: &'a Font,
     ) {
         let mut keys = self.keys(keys.to_vec());
         let at = keys.coord("at", &mut self.diags);
@@ -214,8 +214,6 @@ impl Compiler<'_> {
         if clipped {
             let (_, region, source) = self.clips.pop().expect("active group clip");
             self.fold_clip(start, region, source);
-            self.ink = None;
-            self.ink_upto = 0;
             self.carry = None;
         }
         if let Some(name) = name {
@@ -242,8 +240,6 @@ impl Compiler<'_> {
                 },
                 origin,
             );
-            self.ink = None;
-            self.ink_upto = 0;
         }
         if let Some(d) = depth {
             for i in start..self.items.len() {
@@ -252,8 +248,11 @@ impl Compiler<'_> {
         }
         if floating {
             self.floating.extend(start..self.items.len());
-            self.ink = None;
-            self.ink_upto = 0;
+        }
+        if clipped || opacity.is_some() || floating {
+            // The group's items were folded or excluded after a possible
+            // lookup inside the group, even if the item count stayed the same.
+            self.ink_cache.take();
         }
     }
 }

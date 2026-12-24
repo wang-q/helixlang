@@ -23,6 +23,7 @@ use crate::ir::{Bounds, Figure, FillRule, Item, P, Place};
 use crate::shape::ShapeKind;
 use crate::{geom, parse, vars};
 pub use layout::bounds::bounds_of;
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -116,7 +117,7 @@ pub fn execute_with_row(
         values: row,
     };
     let program = parse::prepare(src, vars, font, BTreeMap::new(), Some(row))?;
-    compile_stmts(src, program, font, false).map(|(execution, _)| execution)
+    compile_stmts(program, font, false).map(|(execution, _)| execution)
 }
 
 /// Run a program with typed inputs and a caller-supplied UI font.
@@ -126,7 +127,7 @@ pub fn execute_with_font(
     font: &Font,
 ) -> Result<Execution, Vec<Diag>> {
     let program = parse::prepare(src, vars, font, BTreeMap::new(), None)?;
-    compile_stmts(src, program, font, false).map(|(execution, _)| execution)
+    compile_stmts(program, font, false).map(|(execution, _)| execution)
 }
 
 /// Compiles a figure source into the IR. Reports every error it finds.
@@ -183,12 +184,11 @@ pub fn compile_with_source_map(
     font: &Font,
 ) -> Result<SourceMappedFigure, Vec<Diag>> {
     let program = parse::prepare(src, vars, font, BTreeMap::new(), None)?;
-    let (execution, origins) = compile_stmts(src, program, font, true)?;
+    let (execution, origins) = compile_stmts(program, font, true)?;
     Ok(SourceMappedFigure { execution, origins })
 }
 
 fn compile_stmts(
-    src: &str,
     program: parse::Program,
     font: &Font,
     trace_sources: bool,
@@ -202,7 +202,6 @@ fn compile_stmts(
     } = program;
     let sources = SourceTables(lines);
     let mut compiler = Compiler {
-        ink_wanted: src.contains(INK),
         source_tables: Some(&sources),
         item_sources: trace_sources.then(Vec::new),
         ..Compiler::default()
@@ -362,14 +361,9 @@ fn poly_grow(kind: ShapeKind, w: f32, h: f32) -> (f32, f32) {
     }
 }
 
-/// The one word a coordinate may use that the file did not name: `anchor("ink","north")`
-/// is the picture's box as it stands when that statement is read.
-///
-/// TikZ spells it `current bounding box` — a node, so it has a `rectangle`'s
-/// anchors and a size that is always the picture's own
-/// (`modules/pgfmoduleshapes.code.tex:1116-1123`). A coordinate here cannot
-/// hold a space, and the word is a box of ink rather than a page, so it is
-/// `ink`.
+/// The running picture bounds, equivalent to TikZ's `current bounding box`
+/// (`modules/pgfmoduleshapes.code.tex:1116-1123`). The name is reserved even
+/// when it comes from a computed expression or a host input.
 const INK: &str = "ink";
 
 #[derive(Clone, PartialEq)]
@@ -419,17 +413,12 @@ struct Compiler<'a> {
     /// drawn when it was read, plus its own two corners. `None` — the usual
     /// case — means the frame is simply the ink.
     frame: Option<Bounds>,
-    /// The ink of every item written above the statement being read, for
-    /// `anchor("ink","north")`. Grown one statement at a time by [`Compiler::grow_ink`],
-    /// because a figure's box at a point in the file is only known once the
-    /// statements above it have been written.
-    ink: Option<Bounds>,
-    /// How many items [`Compiler::ink`] has taken in; the rest arrived during
-    /// the statement now being read and are not part of its answer.
-    ink_upto: usize,
-    /// Whether the file says `ink` anywhere. Measuring every item twice is the
-    /// price of `(ink.…)`, and a figure that never asks does not pay it.
-    ink_wanted: bool,
+    /// The font and number of items present when the current statement began.
+    /// Collection has no running picture bounds.
+    ink_before: Option<(&'a Font, usize)>,
+    /// Prefix length and ink bounds already measured by `place_of`. Only a
+    /// lookup of the reserved name needs this cache.
+    ink_cache: Cell<(usize, Option<Bounds>)>,
     /// Where `trim left=` / `trim right=` cut that frame.
     trim: Trim,
     /// Open top-level and group clips: their starting item index and region.

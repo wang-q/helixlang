@@ -164,7 +164,6 @@ impl Compiler<'_> {
         let mut probe = Compiler {
             names,
             paths: self.paths.clone(),
-            ink_wanted: self.ink_wanted,
             ..Compiler::default()
         };
         probe.emit_all(stmts, xf, font);

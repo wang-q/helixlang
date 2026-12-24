@@ -72,9 +72,8 @@ pub(in crate::compile) fn span_shape(
 /// `local bounding box` and the `current bounding box` node a `rectangle` out
 /// of picture coordinates with an identity transform
 /// (`modules/pgfmoduleshapes.code.tex:1147`, `:1116-1123`), so a turned group
-/// never turns it. One reader for the two, so the box `(ink.…)` answers with
-/// and the box `group name=` hands out cannot disagree about which corners
-/// they are.
+/// never turns it. Both `anchor("ink","north")` and the anchors of a named
+/// group use the same page-aligned corners.
 pub(in crate::compile) fn box_shape(b: Bounds) -> Shape {
     let center = P::new((b.min.x + b.max.x) / 2.0, (b.min.y + b.max.y) / 2.0);
     let half = ((b.max.x - b.min.x) / 2.0, (b.max.y - b.min.y) / 2.0);

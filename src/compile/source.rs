@@ -159,7 +159,7 @@ mod source_trace_tests {
         )
         .expect("source should parse");
         let (execution, origins) =
-            compile_stmts(source, parsed, font, true).expect("source should compile");
+            compile_stmts(parsed, font, true).expect("source should compile");
         (execution.figure, origins)
     }
 

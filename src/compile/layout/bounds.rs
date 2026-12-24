@@ -47,19 +47,15 @@ impl Compiler<'_> {
 }
 
 fn measure<'a>(items: impl Iterator<Item = &'a Item>, font: &Font) -> Option<Bounds> {
-    let mut bounds: Option<Bounds> = None;
-    for item in items {
-        if let Some(b) = item_bounds(item, font) {
-            match &mut bounds {
-                Some(acc) => {
-                    acc.include(b.min);
-                    acc.include(b.max);
-                }
-                None => bounds = Some(b),
-            }
-        }
-    }
-    bounds
+    items
+        .filter_map(|item| item_bounds(item, font))
+        .reduce(union)
+}
+
+fn union(mut a: Bounds, b: Bounds) -> Bounds {
+    a.include(b.min);
+    a.include(b.max);
+    a
 }
 
 /// The ink one item puts on the page.
@@ -609,64 +605,29 @@ pub(in crate::compile) fn mask_style() -> Style {
 }
 
 impl Compiler<'_> {
-    /// Takes in the items written since the last statement, so `anchor("ink","north")` has
-    /// a box to answer with.
-    ///
-    /// Updated once per statement rather than per coordinate. Pending clips
-    /// measure the prefix and outer region; otherwise new items extend the
-    /// cached bounds. What a statement draws itself
-    /// is not part of its own answer, which is why this runs before the
-    /// statement rather than after it.
-    pub(in crate::compile) fn grow_ink(&mut self, font: &Font) {
-        if !self.ink_wanted {
-            return;
+    /// Measure on lookup so a name supplied by a caller or an expression is
+    /// indistinguishable from the literal `"ink"`. The cache only describes the
+    /// visible prefix. An open clip contributes its outer region separately.
+    pub(in crate::compile) fn ink_bounds(&self) -> Option<Bounds> {
+        let (font, before) = self.ink_before?;
+        let clip = self.clips.first();
+        let end = clip.map_or(before, |(at, _, _)| *at);
+        let (mut start, mut bounds) = self.ink_cache.get();
+        if start > end {
+            start = 0;
+            bounds = None;
         }
-        if let Some((at, region, _)) = self.clips.first() {
-            // Pending clips have not yet been folded into items.
-            // Only the prefix and the outer region contribute to the bounds.
-            self.ink = None;
-            for b in self.items[..*at]
+        if start < end {
+            let added = self.items[..end]
                 .iter()
                 .enumerate()
+                .skip(start)
                 .filter(|(i, _)| !self.floating.contains(i))
-                .filter_map(|(_, item)| item_bounds(item, font))
-                .chain(geometry_bounds(region, font))
-            {
-                match &mut self.ink {
-                    Some(ink) => {
-                        ink.include(b.min);
-                        ink.include(b.max);
-                    }
-                    None => self.ink = Some(b),
-                }
-            }
-            self.ink_upto = self.items.len();
-            return;
+                .filter_map(|(_, item)| item_bounds(item, font));
+            bounds = bounds.into_iter().chain(added).reduce(union);
+            self.ink_cache.set((end, bounds));
         }
-        // Removed items invalidate bounds already measured from the list.
-        // A folded clip counts its region geometry instead of its children.
-        if self.items.len() < self.ink_upto {
-            self.ink = None;
-            self.ink_upto = 0;
-        }
-        if self.ink_upto == self.items.len() {
-            return;
-        }
-        for (i, item) in self.items.iter().enumerate().skip(self.ink_upto) {
-            if self.floating.contains(&i) {
-                continue;
-            }
-            let Some(b) = item_bounds(item, font) else {
-                continue;
-            };
-            match &mut self.ink {
-                Some(ink) => {
-                    ink.include(b.min);
-                    ink.include(b.max);
-                }
-                None => self.ink = Some(b),
-            }
-        }
-        self.ink_upto = self.items.len();
+        let region = clip.and_then(|(_, region, _)| geometry_bounds(region, font));
+        bounds.into_iter().chain(region).reduce(union)
     }
 }

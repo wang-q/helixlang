@@ -19,8 +19,13 @@ use crate::geom;
 use crate::ir::{Item, Place};
 use std::collections::BTreeMap;
 
-impl Compiler<'_> {
-    pub(in crate::compile) fn emit_all(&mut self, stmts: &[Stmt], xf: Xf, font: &Font) {
+impl<'a> Compiler<'a> {
+    pub(in crate::compile) fn emit_all(
+        &mut self,
+        stmts: &[Stmt],
+        xf: Xf,
+        font: &'a Font,
+    ) {
         self.styles.push(BTreeMap::new());
         self.depth += 1;
         for stmt in stmts {
@@ -30,21 +35,21 @@ impl Compiler<'_> {
         self.styles.pop();
     }
 
-    fn emit(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
+    fn emit(&mut self, stmt: &Stmt, xf: Xf, font: &'a Font) {
         let previous = self.active_source.clone();
         if self.item_sources.is_some()
             && let Some(tables) = &self.source_tables
         {
             self.active_source = Some(tables.at_line(stmt.line()));
         }
+        // A reference to the running box excludes the statement's own items.
+        let before = self.ink_before.replace((font, self.items.len()));
         self.emit_stmt(stmt, xf, font);
+        self.ink_before = before;
         self.active_source = previous;
     }
 
-    fn emit_stmt(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
-        // `(ink.…)` answers with what was drawn *above* this statement, so the
-        // box is brought up to date before the statement adds anything.
-        self.grow_ink(font);
+    fn emit_stmt(&mut self, stmt: &Stmt, xf: Xf, font: &'a Font) {
         match stmt {
             Stmt::Style { name, keys, .. } => {
                 self.styles
@@ -116,9 +121,9 @@ impl Compiler<'_> {
         }
     }
 }
-impl Compiler<'_> {
+impl<'a> Compiler<'a> {
     /// Draws one statement: the frame, then one arm per kind.
-    fn emit_shape(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
+    fn emit_shape(&mut self, stmt: &Stmt, xf: Xf, font: &'a Font) {
         // A `line` or a `curve` reads the end the statement before it left, so
         // its pair is not cleared until after its points are read — and an `arc`
         // written without `center=` reads it too, since that is where it starts.
