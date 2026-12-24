@@ -393,9 +393,7 @@ pub(super) fn draw(
         "group" | "paths" => graphic.group(keys, block, index, at, depth)?,
         "usepic" => {
             let pic = string(&graphic.fields["pic"])?;
-            let body = index
-                .instance(pic, line)
-                .ok_or_else(|| format!("Unknown pic `{pic}`"))?;
+            let body = index.instance(pic, line, depth)?;
             Stmt::Group { body, keys, line }
         }
         "row" => graphic.row(keys, index, at)?,

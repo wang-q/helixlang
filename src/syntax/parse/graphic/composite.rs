@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{
     ast::{Leg, RowPiece},
-    parse::diagnostic::MAX_NESTING_DEPTH,
+    parse::diagnostic::check_drawing_depth,
 };
 
 impl Graphic<'_> {
@@ -26,11 +26,7 @@ impl Graphic<'_> {
         at: (u32, u32),
         depth: usize,
     ) -> Result<Stmt, String> {
-        if depth >= MAX_NESTING_DEPTH {
-            return Err(format!(
-                "Drawing nesting exceeds the maximum depth of {MAX_NESTING_DEPTH}."
-            ));
-        }
+        check_drawing_depth(depth)?;
         let line = at.0;
         let polygon = self.kind == "paths" && self.fields.contains_key("sides");
         let body = match (&self.fields["children"], block) {

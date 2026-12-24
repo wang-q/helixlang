@@ -1,14 +1,38 @@
 //! Preserve the definition and call site of each copy of a picture.
 
-use super::{SourceIndex, SourceLine};
+use super::{SourceIndex, SourceLine, diagnostic::check_drawing_depth};
 use crate::ast::{Key, RowPiece, Stmt, Value};
 
+// An instance adds a group around an already lowered body. Count its
+// nested scopes at the call site, including any previously expanded pictures.
+fn check_instance(body: &[Stmt], depth: usize) -> Result<(), String> {
+    check_drawing_depth(depth)?;
+    for stmt in body {
+        if let Stmt::Group { body, .. } | Stmt::Paths { body, .. } = stmt {
+            check_instance(body, depth + 1)?;
+        }
+    }
+    Ok(())
+}
+
 impl SourceIndex {
-    pub(super) fn instance(&mut self, name: &str, call: u32) -> Option<Vec<Stmt>> {
-        let (mut body, registered) = match self.pics.get(name) {
-            Some(body) => (body.clone(), false),
-            None => (self.registered.get(name)?.clone(), true),
+    pub(super) fn instance(
+        &mut self,
+        name: &str,
+        call: u32,
+        depth: usize,
+    ) -> Result<Vec<Stmt>, String> {
+        let (body, registered) = match self.pics.get(name) {
+            Some(body) => (body, false),
+            None => (
+                self.registered
+                    .get(name)
+                    .ok_or_else(|| format!("Unknown pic `{name}`"))?,
+                true,
+            ),
         };
+        check_instance(body, depth)?;
+        let mut body = body.clone();
         // The public AST always reports the original definition lines. The
         // compiler needs a separate line per instance even during name lookup,
         // which runs before entering the group that represents the call.
@@ -31,7 +55,7 @@ impl SourceIndex {
                 *line = self.origins.len() as u32;
             });
         }
-        Some(body)
+        Ok(body)
     }
 }
 

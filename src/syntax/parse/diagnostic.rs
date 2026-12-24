@@ -6,6 +6,15 @@ pub(super) const MAX_NESTING_DEPTH: usize = 16;
 pub(super) const MAX_ITEMS: usize = 4096;
 pub(super) const MAX_COPIES: usize = 65_536;
 
+pub(super) fn check_drawing_depth(depth: usize) -> Result<(), String> {
+    if depth >= MAX_NESTING_DEPTH {
+        return Err(format!(
+            "Drawing nesting exceeds the maximum depth of {MAX_NESTING_DEPTH}."
+        ));
+    }
+    Ok(())
+}
+
 #[derive(Clone, Debug)]
 pub(super) struct SourceIndex {
     pub(super) pics: std::collections::BTreeMap<String, Vec<Stmt>>,

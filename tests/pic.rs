@@ -91,16 +91,20 @@ each [0,0.5,1] as @t {
 
 #[test]
 fn sloped_marks_require_a_path_and_one_rotation() {
-    for keys in [
-        "sloped",
-        "| at([1,2]) | sloped()",
-        "upsidedown",
-        "| at(on_path('track',0.5)) | sloped() | rotate(20)",
+    for (keys, expected) in [
+        ("| sloped()", "`sloped` requires `at(on_path"),
+        ("| at([1,2]) | sloped()", "`sloped` requires `at(on_path"),
+        ("| upsidedown()", "`upsidedown` requires `sloped`"),
+        (
+            "| at(on_path('track',0.5)) | sloped() | rotate(20)",
+            "`sloped` and `rotate`",
+        ),
     ] {
         let src = format!(
             "pic tip {{ draw circle([4,0],1); }} draw line([0,0],[10,0]) | name('track'); draw usepic('tip') {keys};"
         );
-        assert!(compile(&src).is_err(), "{keys}");
+        let ds = compile(&src).expect_err(&src);
+        assert!(ds[0].msg.contains(expected), "{src}: {ds:?}");
     }
 }
 
@@ -175,5 +179,36 @@ fn a_registered_picture_owns_its_inputs() {
         assert!(
             matches!(fig.items.as_slice(), [Item::Circle { center, r: 4., .. }] if center.x == x as f32)
         );
+    }
+}
+
+#[test]
+fn expanded_pictures_share_the_group_nesting_limit() {
+    use helixlang::{Font, Library, Vars, parse::parse_subset};
+    let body = "draw group([circle([0,0],2)]);";
+    let mut lib = Library::default();
+    lib.register_pic("dot", body).unwrap();
+    let compile_registered = |s: &str| lib.compile(s, &Vars::new(), Font::builtin());
+    for blocks in [0, 6, 14] {
+        let nested = |layers: usize| {
+            let n = layers - blocks;
+            format!(
+                "{}draw {}usepic('dot'){};{}",
+                "draw group() {".repeat(blocks),
+                "group([".repeat(n),
+                "])".repeat(n),
+                "}".repeat(blocks)
+            )
+        };
+        let inline = |n| format!("pic dot {{ {body} }}\n{}", nested(n));
+        assert_eq!(compile(&inline(14)).unwrap().items.len(), 1);
+        assert_eq!(compile_registered(&nested(14)).unwrap().items.len(), 1);
+        for ds in [
+            parse_subset(&inline(15)).unwrap_err(),
+            compile(&inline(15)).unwrap_err(),
+            compile_registered(&nested(15)).unwrap_err(),
+        ] {
+            assert!(ds[0].msg.contains("depth of 16"), "{ds:?}");
+        }
     }
 }
