@@ -19,14 +19,15 @@ import { fileURLToPath } from 'node:url';
 const UNIT = /(?<![\p{L}\p{N}_.$])\d+(?:\.\d+)?(?:mm|cm|pt|in)\b/gu;
 const TIKZ =
   /\\(?:draw|node|foreach|begin\s*\{tikzpicture\}|end\s*\{tikzpicture\}|path|fill|clip|coordinate|usetikzlibrary)\b/g;
-// Statements whose ink is a line of type, not a path: no pen, no face.
-const TEXTY = new Set(['text', 'math', 'row']);
-const DRAWING = new Set((
+const DIRECTIVES = new Set('draw style layer spacing bbox trim clip'.split(' '));
+const SHAPES = new Set((
   'line curve spline bend parabola brace arc wedge rect circle ellipse chart grid ' +
-  'text draw math point meet tree style layer spacing bbox trim clip svg usepic project boolean'
+  'text math point meet tree group paths edges row svg usepic project boolean'
 ).split(' '));
-const NO_INK =
-  /\b(?:stroke|fill|width|dash|dashphase|dashexpand|pattern|patterncolor|cap|join|miterlimit|tips|shading|shadeangle|shadow|shadowscale|fading|fadingangle|double|core|centers)\s*=(?![=>])|\barrow\s*=(?![=>]|\s*none\b)/g;
+const NO_INK = new Set((
+  'stroke fill width dash dashphase dashexpand pattern patterncolor cap line_join miterlimit ' +
+  'tips shading shadeangle shadow shadowscale fading fadingangle double core centers'
+).split(' '));
 const MATH_NOT_ALLOWED = /\\(text|textbf|color|huge|Huge|LARGE|Large|large|small|footnotesize|scriptsize|tiny)(?!\p{L})/u;
 // Keep UTF-16 offsets for matching against the original line. Only q(...)
 // escapes its delimiter. Ordinary quotes end at the next matching quote.
@@ -63,6 +64,57 @@ function stripLine(line, close) {
   return { code, close, strings };
 }
 
+function checkLabels(masked, strings, report) {
+  // Restrict literal and ink checks to an identifiable text receiver.
+  // Skip computed labels, arguments of other functions and node captions.
+  for (const m of masked.matchAll(/(?:^|[;{}])\s*draw\s+([^;{}]+)/g)) {
+    const body = m[1];
+    const base = m.index + m[0].length - body.length;
+    let depth = 0, receiver, lastArg;
+    for (const token of body.matchAll(/@?\w+|"[^"]*"|[^\s]/g)) {
+      const word = token[0], i = token.index;
+      if (depth === 0 && SHAPES.has(word) && /^\s*\(/.test(body.slice(i + word.length))) {
+        if (receiver) break;
+        // On a bound shape, text() can be a caption modifier.
+        if (i > 0 && !body.startsWith('[') && !body.startsWith('"')) break;
+        receiver = word;
+        if (!['text', 'math', 'row'].includes(receiver)) break;
+        lastArg = 0;
+      }
+      if (!depth && receiver && word.startsWith('@')) break;
+      if (!depth && receiver && i > 0) {
+        if (NO_INK.has(word) && /^\s*\(/.test(body.slice(i + word.length)))
+          report(base + i, `\`${word}\` does not apply to \`${receiver}\``);
+        if (word === 'opacity')
+          report(base + i, 'Set text opacity with `color(alpha("text_dim",0.4))`');
+      }
+      if (word === ',' && depth === 1 && lastArg !== undefined) lastArg = i + 1;
+      if ('(['.includes(word)) {
+        if (!depth && receiver && lastArg === 0) lastArg = i + 1;
+        depth++;
+      }
+      if (')]'.includes(word)) {
+        if (--depth !== 0 || !receiver || lastArg === undefined) continue;
+        const arg = body.slice(lastArg, i);
+        lastArg = undefined;
+        if (!/^\s*"[^"]*"\s*$/.test(arg)) continue;
+        const offset = base + i - arg.length + arg.indexOf('"');
+        const label = strings.get(offset);
+        if (!label) continue;
+        const pos = offset + (label.raw ? 2 : 1);
+        if (receiver === 'math') {
+          const formula = label.raw ? label.value : label.value.replace(/\\\\|\\t/g, s => s === '\\t' ? '  ' : ' \\');
+          const command = formula.match(MATH_NOT_ALLOWED);
+          if (command) report(pos + command.index, `Unsupported formula command \`${command[0]}\``);
+        } else if (receiver === 'text') {
+          for (const br of label.value.matchAll(/(?<!\\)\[[^\]]*\](?!\{)/g))
+            report(pos + br.index, 'Escape literal brackets as `\\[` or add an inline style such as `[word]{color=warm}`');
+        }
+      }
+    }
+  }
+}
+
 export function lintText(text) {
   const findings = [];
   const lines = text.split(/\r?\n/);
@@ -74,25 +126,52 @@ export function lintText(text) {
     quoted = result.close;
     return result;
   });
+  const masked = scanned.map(({ code }) => code).join('\n');
   const last = scanned.findLastIndex(({ code }) => code.trim());
   if (quoted) add(lines.length - 1, lines.at(-1).length, 'Unclosed string');
   else if (last >= 0 && !/[;{}]$/.test(scanned[last].code.trim())) {
     // A final expression returns a value. Only flag clear drawing statements.
-    const tail = scanned.map(({ code }) => code).join('\n').split(/[;}]/).at(-1).trimStart();
+    const tail = masked.split(/[;}]/).at(-1).trimStart();
     const head = tail.match(/^([\p{L}_][\p{L}\p{N}_]*)\s*/u);
-    if (head && DRAWING.has(head[1])) {
+    if (head && DIRECTIVES.has(head[1])) {
       const rest = tail.slice(head[0].length);
-      const call = (head[1] === 'trim' || head[1] === 'text') && rest.startsWith('(');
+      const call = ['trim', 'style', 'clip'].includes(head[1]) && rest.startsWith('(');
       if (!rest.startsWith('=>') && !call) {
         add(last, scanned[last].code.trimEnd().length, 'Expected `;` at the end of the statement');
       }
     }
   }
 
+  // Use the masked source so a call or separator inside a string is inert.
+  // Keep line offsets in UTF-16 units until add() converts to code points.
+  const starts = [];
+  const strings = new Map();
+  let at = 0;
+  for (const line of scanned) {
+    starts.push(at);
+    for (const token of line.strings) strings.set(at + token.start - (token.raw ? 2 : 1), token);
+    at += line.code.length + 1;
+  }
+  const report = (offset, msg) => {
+    const idx = starts.findLastIndex(start => start <= offset);
+    add(idx, offset - starts[idx], msg);
+  };
+  for (const m of masked.matchAll(/(?:^|[;{}])\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?=\S)/gu)) {
+    if (!SHAPES.has(m[1]) || /^(?:\(|=>)/.test(masked.slice(m.index + m[0].length))) continue;
+    report(m.index + m[0].indexOf(m[1]), `Use \`draw ${m[1]}(...);\` and pipe options into the drawing`);
+  }
+  for (const m of masked.matchAll(/(?<![=!<>])=(?![=>])/g)) {
+    const before = masked.slice(0, m.index);
+    if (/(?:^|[;{}])\s*(?:style|let)\s+[\p{L}\p{N}_.-]+\s*$/u.test(before)) continue;
+    report(m.index, 'Set options with a call such as `| fill("warm")`');
+  }
+
+  checkLabels(masked, strings, report);
+
   let previous = ';';
   const stack = [];
   const pairs = { ')': '(', '}': '{', ']': '[' };
-  scanned.forEach(({ code, strings }, idx) => {
+  scanned.forEach(({ code }, idx) => {
     if (!code.trim()) return;
     const begins = ';{}'.includes(previous);
     // A block expression can be the left operand of a remainder.
@@ -106,46 +185,16 @@ export function lintText(text) {
     for (const m of code.matchAll(/\$/g)) {
       add(idx, m.index, 'Use `@name` or a direct expression in this position');
     }
-    for (const m of code.matchAll(/=\s*[\p{L}_][\p{L}\p{N}_]*@\d+\.\d+/gu)) {
+    for (const m of code.matchAll(/\b[\p{L}_][\p{L}\p{N}_]*@\d+\.\d+/gu)) {
       add(idx, m.index + m[0].indexOf('@'), 'Set color opacity with `alpha("warm",0.5)`');
     }
-    const legacy = code.match(/^\s*(?:circle|ellipse|point|line|grid|rect|curve|spline|text|math|row|bbox|chart|edges)\s+\(\s*[+-]?\d+(?:\.\d+)?\s*,/);
-    if (legacy) add(idx, legacy[0].indexOf('('), 'Write a point as `[x,y]`');
+    const legacy = code.match(/\b(?:circle|ellipse|point|line|grid|rect|curve|spline|text|math|row|chart|edges)\s*\(\s*\(\s*[+-]?\d+(?:\.\d+)?\s*,/);
+    if (legacy) add(idx, legacy.index + legacy[0].lastIndexOf('('), 'Write a point as `[x,y]`');
     for (const m of code.matchAll(UNIT)) {
       add(idx, m.index, `Use pixels instead of \`${m[0]}\` in an expression (1 cm = 60)`);
     }
     for (const m of code.matchAll(TIKZ)) {
       add(idx, m.index, `\`${m[0]}\` is a TikZ command (see references/syntax.md §3)`);
-    }
-
-    // Check the first statement only. Function arguments can contain literal
-    // brackets and math commands without becoming drawing text themselves.
-    const kw = begins && code.match(/^\s*([A-Za-z_]+)/)?.[1];
-    if (TEXTY.has(kw)) {
-      const statement = code.split(';', 1)[0];
-      for (const m of statement.matchAll(NO_INK)) {
-        add(idx, m.index, `\`${m[0]}\` has no effect on \`${kw}\``);
-      }
-      for (const m of statement.matchAll(/\bopacity\s*=(?![=>])/g)) {
-        add(idx, m.index, 'Set text opacity with `color=alpha("text_dim",0.4)`');
-      }
-      for (const { start, end, raw, value } of strings) {
-        if (start > statement.length || !/(?:[)\]}"]|@[\p{L}\p{N}_]+)\s*"\s*$/u.test(code.slice(0, start))) continue;
-        // A string in a pipeline or a continued expression is not the label.
-        if (!/^\s*(?:;|[a-z_]\w*\b)/i.test(code.slice(end + 1))) continue;
-        if (kw === 'math') {
-          // In ordinary quotes \t is a tab, while \\t starts a command.
-          // Mask escapes without changing the offsets of later commands.
-          const formula = raw ? value : value.replace(/\\\\|\\t/g, (s) => s === '\\t' ? '  ' : ' \\');
-          const m = formula.match(MATH_NOT_ALLOWED);
-          if (m) add(idx, start + m.index, `Unsupported formula command \`${m[0]}\``);
-        }
-        if (kw === 'text') {
-          for (const br of value.matchAll(/(?<!\\)\[[^\]]*\](?!\{)/g)) {
-            add(idx, start + br.index, 'Escape literal brackets as `\\[` or add an inline style such as `[word]{color=warm}`');
-          }
-        }
-      }
     }
 
     for (let i = 0; i < code.length; i++) {
@@ -166,73 +215,90 @@ export function lintText(text) {
 }
 
 const CASES = [
-  ['SVG path', 'svg "M0 0\nH15 V5 Z" fill=accent;\n', null],
-  ['# 注释', 'circle [0,0] r=10;\n# 注释\n', 'E'],
-  ['单位', 'line [0,0] [5mm,0];\n', 'E'],
+  ['SVG path', 'draw svg("M0 0\nH15 V5 Z") | fill("accent");\n', null],
+  ['# comment', 'draw circle([0,0],10);\n# comment\n', 'E'],
+  ['unit', 'draw line([0,0],[5mm,0]);\n', 'E'],
   ['TikZ', '\\draw (0,0) -- (1,0);\n', 'E'],
-  ['字上写 fill', 'text [0,0] "a" fill=bg;\n', 'E'],
-  ['字上写 opacity', 'text [0,0] "a" opacity=0.5;\n', 'E'],
-  ['formula command', String.raw`math [0,0] "\\text{hi}";`, 'E'],
-  ['raw formula command', String.raw`math [0,0] q(\text{hi});`, 'E'],
-  ['quoted tab', String.raw`math [0,0] "\text{hi}";`, null],
-  ['quoted tab then command', String.raw`math [0,0] "\tiny + \\text{hi}";`, 'E'],
-  ['括号不配对', 'circle [0,0 r=10;\n', 'E'],
-  ['dollar reference', 'line [$cx, 0] [0,0];\n', 'E'],
-  ['dollar expression', 'circle [0,0] r=$(1 + 2);', 'E'],
-  ['old binding', 'group { let r = 1; }', 'E'],
+  ['fill on text', 'draw text([0,0],"a") | fill("bg");\n', 'E'],
+  ['text opacity', 'draw text([0,0],"a") | opacity(0.5);\n', 'E'],
+  ['piped text opacity', 'draw [0,0]\n | text("a")\n | opacity(0.5);', 'E'],
+  ['formula command', String.raw`draw math([0,0],"\\text{hi}");`, 'E'],
+  ['raw formula command', String.raw`draw math([0,0],q(\text{hi}));`, 'E'],
+  ['quoted tab', String.raw`draw math([0,0],"\text{hi}");`, null],
+  ['quoted tab then command', String.raw`draw math([0,0],"\tiny + \\text{hi}");`, 'E'],
+  ['unmatched brackets', 'draw circle([0,0,10);\n', 'E'],
+  ['dollar reference', 'draw line([$cx,0],[0,0]);\n', 'E'],
+  ['dollar expression', 'draw circle([0,0],$(1+2));', 'E'],
+  ['old binding', 'draw group() { let r = 1; }', 'E'],
   ['old loop', 'each $x in 1, 2 { point [$x, 0] name=p$x; }', 'E'],
-  ['let as a name', '3 as @let; circle [0,0] r=@let;', null],
-  ['quoted strings', 'text [0,0] \'$a; " // \\ \'; text [0,0] q(\\) // " $x);', null],
-  ['multiline string', 'text [0,0] "hello\n# $foo [\nworld";', null],
+  ['let as a name', '3 as @let; draw circle([0,0],@let);', null],
+  ['quoted strings', 'draw text([0,0],\'$a; " // \\ \'); draw text([0,0],q(\\) // " $x));', null],
+  ['multiline string', 'draw text([0,0],"hello\n# $foo [\nworld");', null],
   ['method calls', 'range(3)\n | map(i => @i + 1) as @radii;', null],
-  ['remainder after a block', 'circle [0,0] r={10}\n% 3;', null],
-  ['text pipeline', 'text [0,0] "[a]" | len();', null],
+  ['remainder after a block', 'draw circle([0,0],{10}\n% 3);', null],
+  ['text pipeline', 'draw text([0,0],"[a]" | len());', null],
   ['returned label', 'text([0,0],"abc") | bg()', null],
+  ['name with constructor prefix', 'group_by(["a","b"],x=>@x)', null],
+  ['lambda returns a different shape', 'draw text([0,0],"A") | @box() | fill("warm");', null],
+  ['caption on a bound shape', 'draw @node | text("label") | fill("warm");', null],
+  ['returned shape', 'circle([0,0],4) | fill("warm")', null],
+  ['returned group', 'group([rect([0,0],[1,2])])', null],
+  ['returned style', 'style(@g,"name")', null],
+  ['returned clip', 'clip(@g,"window")', null],
   ['label in a drawing', 'text ([0,0],"x") as @t; draw @t | bg();', null],
   ['unterminated draw', 'draw [0,0] | text("x") | bg()', 'E'],
   ['draw parameter', 'draw => @draw', null],
-  ['multiline text pipeline', 'text [0,0] q([a])\n | len();', null],
-  ['formula pipeline', String.raw`math [0,0] q(\text{x}) | len();`, null],
-  ['multiline figure', 'circle [0,0]\n  r=1 fill=\n  #ff0080;', null],
-  ['unsupported length', 'point toward("a","b",2mm) name=d;', 'E'],
-  ['unsupported compact length', 'point (a!2mm!b) name=d;', 'E'],
-  ['standalone length', 'circle [0,0] r=1cm;', 'E'],
-  ['old length', 'point (a ! 1cm ! b) name=d;', 'E'],
-  ['length on a line', 'point toward("a","b",60) name=d;', null],
-  ['negative length', 'point toward("a","b",-60) name=d;', null],
-  ['computed length', 'point toward("a","b",2*0.5*60) name=d;', null],
-  ['continued length', 'point toward("a","b",2*0.5\n *60) name=d;', null],
-  ['named place', 'text "a" "[foo]";', 'E'],
-  ['legacy alpha', 'circle [0,0] r=2 fill=warm@0.4;', 'E'],
-  ['old point', 'circle (1,2) r=3;', 'E'],
-  ['grouped call', 'circle (polar(30,4)) r=2;', null],
-  ['quoted punctuation', 'text [0,0] "color=warm@0.4";', null],
-  ['name ending in a unit', '1 as @宽2mm; circle [0,0] r=@宽2mm;', null],
-  ['comparisons', 'text [0,0] if(@width==2 and @r:opacity == 1,"a","b");', null],
-  ['input field', 'each @t as @r { text [@r:x,0] @r:label; }', null],
-  ['unknown external names', 'circle [@x,0] r=@半径;', null],
-  ['unclosed string', 'text [0,0] q(unfinished;', 'E'],
-  ['raw text', 'text [0,0] q([foo]);', 'E'],
-  ['single quotes', String.raw`math [0,0] '\text{hi}';`, null],
-  ['缺分号', 'circle [0,0] r=10\n', 'E'],
-  ['missing terminator after a block', 'group {} line [0,0] [1,1]', 'E'],
+  ['multiline text pipeline', 'draw text([0,0],q([a])\n | len());', null],
+  ['formula pipeline', String.raw`draw math([0,0],q(\text{x}) | len());`, null],
+  ['multiline figure', 'draw circle([0,0],1)\n  | fill(\n  "#ff0080");', null],
+  ['unsupported length', 'draw point(toward("a","b",2mm),"d");', 'E'],
+  ['unsupported compact length', 'draw point((a!2mm!b),"d");', 'E'],
+  ['standalone length', 'draw circle([0,0],1cm);', 'E'],
+  ['old length', 'draw point((a ! 1cm ! b),"d");', 'E'],
+  ['length on a line', 'draw point(toward("a","b",60),"d");', null],
+  ['negative length', 'draw point(toward("a","b",-60),"d");', null],
+  ['computed length', 'draw point(toward("a","b",2*0.5*60),"d");', null],
+  ['continued length', 'draw point(toward("a","b",2*0.5\n *60),"d");', null],
+  ['named place', 'draw text("a","[foo]");', 'E'],
+  ['legacy alpha', 'draw circle([0,0],2) | fill(warm@0.4);', 'E'],
+  ['old point', 'draw circle((1,2),3);', 'E'],
+  ['grouped call', 'draw circle((polar(30,4)),2);', null],
+  ['quoted punctuation', 'draw text([0,0],"color=warm@0.4");', null],
+  ['name ending in a unit', '1 as @宽2mm; draw circle([0,0],@宽2mm);', null],
+  ['comparisons', 'draw text([0,0],if(@width==2 and @r:opacity == 1,"a","b"));', null],
+  ['input field', 'each @t as @r { draw text([@r:x,0],@r:label); }', null],
+  ['unknown external names', 'draw circle([@x,0],@半径);', null],
+  ['unclosed string', 'draw text([0,0],q(unfinished);', 'E'],
+  ['raw text', 'draw text([0,0],q([foo]));', 'E'],
+  ['single quotes', String.raw`draw math([0,0],'\text{hi}');`, null],
+  ['missing terminator', 'draw circle([0,0],10)\n', 'E'],
+  ['missing terminator after block', 'draw group() {} draw line([0,0],[1,1])', 'E'],
   ['result', '10 as @x; @x + 2 // ;', null],
-  ['multi-line result', 'circle [0,0] r=3;\nrange(3)\n| map(x => @x*2)', null],
+  ['multi-line result', 'draw circle([0,0],3);\nrange(3)\n| map(x => @x*2)', null],
   ['binding as result', '1 as @x', null],
   ['keyword lambda', 'circle\n=> @circle', null],
   ['trim call', 'trim (" x ")', null],
   ['block before result', 'each [] as @i {} [1,2]', null],
-  ['方括号未转义', 'text [0,0] "区间 [0, 1] 没转义";\n', 'E'],
-  ['方括号已转义', 'text [0,0] "区间 \\[0, 1] 合法";\n', null],
-  ['行内样式', 'text [0,0] "前 [关键]{color=warm} 后";\n', null],
-  ['math 里的方括号', String.raw`math [0,0] q(\left[ x \right]);`, null],
-  ['正文里的 LaTeX 字面量', 'text [0,0] "\\Huge";\n', null],
-  ['文字没有箭头（空格）', 'text [0,0] "a" arrow = none;\n', null],
-  ['文字没有箭头', 'text [0,0] "a" arrow=none;\n', null],
-  ['同一行的后续路径', 'text [0,0] "a"; line [0,0] [10,0] stroke=warm;\n', null],
-  ['binding', '10 as @r;\ncircle [0,0] r=@r fill=alpha("warm",0.2);\n', null],
-  ['loop', 'each [[1,2],[3,4]] as [@x,@y] { point [@x,@y] dot; }', null],
-  ['CRLF', '10 as @r;\r\ncircle [0,0] r=@r;\r\n', null],
+  ['literal brackets', 'draw text([0,0],"区间 [0, 1] 没转义");\n', 'E'],
+  ['escaped brackets', 'draw text([0,0],"区间 \\[0, 1] 合法");\n', null],
+  ['inline style', 'draw text([0,0],"前 [关键]{color=warm} 后");\n', null],
+  ['math brackets', String.raw`draw math([0,0],q(\left[ x \right]));`, null],
+  ['literal LaTeX', 'draw text([0,0],"\\Huge");\n', null],
+  ['no arrow', 'draw text([0,0],"a") | arrow("none");\n', null],
+  ['second path', 'draw text([0,0],"a"); draw line([0,0],[10,0]) | stroke("warm");\n', null],
+  ['binding', '10 as @r;\ndraw circle([0,0],@r) | fill(alpha("warm",0.2));\n', null],
+  ['loop', 'each [[1,2],[3,4]] as [@x,@y] { draw point([@x,@y],"p") | dot(); }', null],
+  ['CRLF', '10 as @r;\r\ndraw circle([0,0],@r);\r\n', null],
+  ['old shape', 'rect [1,2] [3,4];', 'E'],
+  ['old block', 'group { draw circle([0,0],2); }', 'E'],
+  ['old key', 'draw circle([0,0],2) fill=warm;', 'E'],
+  ['old style keys', 'style edge = stroke=warm;', 'E'],
+  ['label on a shape', 'draw circle([0,0],2) | text("A") | fill("warm");', null],
+  ['nested width', 'draw text([0,0],width("abc",12)) | size(width("x",10));', null],
+  ['nested options', 'draw text([0,0],"abc") | label(options() | fill("warm"));', null],
+  ['style definition', 'style line-edge = options() | width(2);', null],
+  ['multiline style definition', 'style frame\n = options() | fill("warm");', null],
+  ['arrow payload', 'draw line([0,0],[10,0]) | arrow("-{Stealth[length=3]}");', null],
 ];
 
 function selfTest() {
@@ -240,14 +306,14 @@ function selfTest() {
   for (const [label, src, want] of CASES) {
     const got = new Set(lintText(src).map((f) => f[2]));
     if (want === null && got.size) {
-      console.log(`  x ${label}: 不该报，报了 ${[...got].sort()}`);
+      console.log(`  x ${label}: unexpected ${[...got].sort()}`);
       bad++;
     } else if (want !== null && !got.has(want)) {
-      console.log(`  x ${label}: 该报 ${want}，只报了 ${[...got].sort().join(',') || '无'}`);
+      console.log(`  x ${label}: expected ${want}, got ${[...got].sort().join(',') || 'none'}`);
       bad++;
     } else console.log(`  ok ${label}`);
   }
-  const start = "text [0,0] '🧬'; ";
+  const start = "draw text([0,0],'🧬'); ";
   const [found] = lintText(start + 'let x = 1;');
   if (found?.[1] !== [...start].length + 1) {
     console.error('Expected a Unicode column for the old binding');
@@ -260,7 +326,7 @@ function main() {
   const args = process.argv.slice(2);
   if (args.includes('--self-test')) return selfTest();
   if (!args.length) {
-    console.error('用法：node tools/lint.mjs <a.hxs> [b.hxs…] | --self-test');
+    console.error('Usage: node tools/lint.mjs <a.hxs> [b.hxs...] | --self-test');
     return 2;
   }
   let errors = 0;

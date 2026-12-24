@@ -7,19 +7,19 @@
 
 | 规则 | 写法 | 规范 |
 | --- | --- | --- |
-| 后缀 `.hxs`，可跨行，普通语句以 `;` 结尾，块语句的 `}` 后可加一个 `;` | `circle [0,0] r=10;` | §2.1 |
+| 后缀 `.hxs`，可跨行，普通语句以 `;` 结尾，块语句的 `}` 后可加一个 `;` | `draw circle([0,0],10);` | §2.1 |
 | 文件末尾的结果表达式不带分号 | `10 as @x; @x + 1` 返回整数 11 | §2.9 |
-| 行尾注释以 `//` 开头。`#` 在颜色值中引出 `#rrggbb` 或 `#rrggbbaa`，用它写注释会报语法错误 | `// 说明` | §2.1 |
-| 标识符以 Unicode 字母或 `_` 开头，后续可为字母、数字、`_`；`-` 可连接以字母开头的词段。变量名不收连字符。小数点两边都要有数字，可写 `1.2e-3` | `left-node`、`r=12.5` | §2.1 |
+| 行尾注释以 `//` 开头。十六进制颜色也写成文本，如 `"#cc8844"` | `// 说明` | §2.1 |
+| 标识符以 Unicode 字母或 `_` 开头，后续可为字母、数字、`_`；`-` 可连接以字母开头的词段。变量名不收连字符。小数点两边都要有数字，可写 `1.2e-3` | `left-node`、`r(12.5)` | §2.1 |
 | 表达式中的长度用逻辑像素。1cm = 60，1mm = 6，1pt ≈ 2.11，1in = 152.4。写长度时先换算成数值 | TikZ 的 `5mm` → 写 `30` | §2.1 |
 | y **向上**，与世界空间一致（写出 SVG 时才翻一次） | 图的上方 y 更大 | §2.1 |
-| 中文可以写在字符串里；数学用 `math` 走 LaTeX 子集 | `text [0,0] "单位圆";` | §2.5 |
+| 中文可以写在字符串里；数学用 `math` 走 LaTeX 子集 | `draw text([0,0],"单位圆");` | §2.5 |
 
 ## 2 坐标
 
 点用两项数组 `[x,y]`。横坐标在前，纵坐标在后。`[12,40] as @p;` 之后，
-`circle @p r=2;` 和 `circle [12,40] r=2;` 画出同一个圆。
-`"a"` 引用图稿中 `name=a` 的对象，`@a` 读取表达式的绑定。自动裁边仍适用于命名图形。
+`draw circle(@p,2);` 和 `draw circle([12,40],2);` 画出同一个圆。
+`"a"` 引用图稿中 `name("a")` 的对象，`@a` 读取表达式的绑定。自动裁边仍适用于命名图形。
 
 | 表达式 | 含义 |
 | --- | --- |
@@ -34,94 +34,102 @@
 | `foot("a","b","c")` | 从 a 向直线 bc 作垂线，取垂足 |
 
 - 数值点计算得到的数组可用 `as [@x,@y]` 解构。涉及形状名、路径位置和步进的记录用 `as @p` 整体绑定，
-  解构取到的是 `op` 和 `args` 两个字段。要保留切向，写 `text @p "A" sloped above=5;`，其中 `@p` 是 `on_path` 的结果。
+  解构取到的是 `op` 和 `args` 两个字段。要保留切向，写 `draw text(@p,"A") | sloped() | above(5);`，其中 `@p` 是 `on_path` 的结果。
   `offset` 按坐标轴移动点，结果不带切向。
 - 管道 `|` 默认把左值传给右边调用的第一项。`"a" | xy("b")` 取 a 的横坐标和 b 的纵坐标。
   本层有 `_` 时只传到占位处，`"a" | xy("b",_)` 等价于 `xy("b","a")`。多步取点见[标注模板](../templates/34-pipe.hxs)。
-- `line [0,0] relative([20,0]) advance([0,10]);` 的终点为 `[0,10]`。`relative` 保留参考点，
+- `draw line([0,0],relative([20,0]),advance([0,10]));` 的终点为 `[0,10]`。`relative` 保留参考点，
   `advance` 更新参考点。这两个函数都需要路径已有起点。`polar(45,20) | turn()` 按到达方向转弯，
   写在 `line` 开头时接着上一笔的末端画。
-- `line [0,0] cosine [30,40];` 画四分之一周期。`cos(0)` 仍是公共余弦函数。
-- 圆括号用于分组与调用。后一个参数以 `(`、`+`、`-` 开头时用表达式块分开，例如 `text @p {-1};`。
+- `draw line([0,0],cosine([30,40]));` 画四分之一周期。`cos(0)` 仍是公共余弦函数。
+- 圆括号用于分组与调用。实参用逗号分开，例如 `draw text(@p,-1);`。
 
 管道也能调用自己定义的函数（§2.9）。下面的 `@raise` 把路径中点向上移 8，文字的基线中点落在 `[40,8]`。
 
 ```hxs
 ((p,dy) => offset(@p,[0,@dy])) as @raise;
-line [0,0] [80,0] name=s;
-text on_path("s",0.5) | @raise(8) "50%" anchor=base;
+draw line([0,0],[80,0]) | name("s");
+draw on_path("s",0.5) | @raise(8) | text("50%") | anchor("base");
 ```
 
-## 3 语句（34 条，全表在 §2.2）
+## 3 图形与指令
 
-| 语句 | 最短写法 | 规范 |
+图形构造函数返回值。`[12,8] | circle(5) | fill("warm")` 可以绑定到 `@dot`，用作参数或放进数组。
+`draw @dot;` 才画出这个圆。以下表达式加上 `draw` 和末尾分号即可绘制，引用的名字要预先定义。
+
+| 构造函数 | 图元表达式 | 用法 |
 | --- | --- | --- |
-| `line` | `line <坐标> <坐标>… [close] 键…;` 两坐标间可写 `sine`/`cosine`/`hv`/`vh` | §2.2 |
-| `curve` | 三次贝塞尔，4 个点起，之后每 3 个一段 | §2.2 |
-| `spline` | 过点曲线，控制点自动算，≥2 点 | §2.2 |
-| `bend` | `bend <起> <终> [angle=\|out= in=] 键…;` | §2.2 |
-| `parabola` | `parabola <起> <终> [apex=\|bendpos= height=] 键…;` | §2.2 |
-| `brace` | 区间括号：`amp=` 尖离弦多远（**必须 > 0**），尖朝起点到终点的左法向；从左向右时朝上，`mirror` 换到另一侧 | §2.2 |
-| `edges` | `edges <起> [公用键] { <终> 键…; … }`，至少一臂；空块报错 | §2.2 |
-| `arc` | `arc [center=] r= from= to= 键…;` | §2.2 |
-| `wedge` | `wedge center= inner= outer= from= to= 键…;` 环形扇区 | §2.2 |
-| `rect` | `rect <角> <角> 键…;` / `rect <点> size=[w,h] [anchor=]` / `rect fit <坐标>… [pad=]` | §2.2 |
-| `ellipse` | `ellipse <中心> size=[w,h] [anchor=]` / `ellipse fit …` | §2.2 |
-| `chart` | `chart <角> <角> 键…;` 线性或 `logarithmic` 轴，折线的 `error=` 加 `fill=` 画误差带，`gap=` 限定相邻点的最大横坐标间距 | §2.13 |
-| `grid` | `grid <角> <角> step=<n或[w,h]> [phase=origin\|corner] 键…;` | §2.2 |
-| `circle` | `circle <心> r=<n>` / `circle <心> through=<名>` / `circle fit <坐标>… [pad=]` | §2.2 |
-| `meet` | `meet "<名>" "<名>" [take=above\|below\|left\|right] name=…;` | §2.2 |
-| `text` | `text <位置> <字符串或数> 键…;` | §2.2 |
-| `draw` | `draw text([0,0],"A") \| bg() \| inset(4);` 绘制一个文字图元。可先用 `as` 绑定再[多次绘制](../templates/35-draw.hxs) | §2.9.1 |
-| `math` | `math <位置> <公式字符串或数> [inline\|display] 键…;` | §2.2 |
-| `boolean` | `boolean difference "a" "b" fill=accent;` 两个区域名都用文本表达式。另有 union、intersection、xor | §2.2 |
-| `project` | `project view=[20,30,0] line={p=[0,0,0] p=[1,2,3]};` | §2.2 |
-| `pic` | `pic dot { circle [0,0] r=2; }` 在开头定义 | §2.2 |
-| `usepic` | `usepic dot at=[20,30];` 按组变换放置，`at=on_path("p",0.1) sloped upsidedown step=24 stop=0.9 above=10` 沿路径等距重复 | §2.2 |
-| `row` | `row <左端> 键… { "文" ; math "式" ; … }` 每行共用基线，`\\` 换行，`matrix` 对齐各列。引号后的 `{size=18 color=warm}` 只改这一段，正文段还收 `face=` 和 `cut=` | §2.2 |
-| `point` | `point <位置> name=<名> [dot] 键…;` 不可见坐标 | §2.2 |
-| `tree` | `tree <位置> "Newick" depth=<n> [name=<节点前缀>] 键…;`。计时树用 `mode=chronogram`，带框树用 `mode=tidy`，`depth=` 为父子框横向间隔，`gap=` 为子树纵向间隔 | §2.6 |
-| `group` | `group [style= at= rotate= sloped upsidedown scale= clip= name=] { … }` 作用域 + 变换 | §2.2 |
-| `svg` | `svg "M0 0 H40 V20 Z" fill=accent;` 纵坐标向下，路径数据可跨行，也可用文本表达式 | §4.3 |
-| `paths` | `paths 键… { <形状>; … }` 几段子路径合成**一条**路径，只填/描一次，`name=` 供后续裁切 | §2.2 |
-| `style` | `style <名> = 键…;` 命名样式 | §2.2 |
-| `layer` | `layer <整数>;` 层号从 0 连续增加，每层须有图元（包括最后一层） | §2.2 |
-| `spacing` | `spacing <n>;` 或 `spacing [dx,dy];` 相对摆放的默认距离（起始为 `[60,60]`，两轴各 60；单数在斜向按斜长量） | §2.2 |
-| `bbox` | `bbox <角> <角>;` 定纸，**只能一条**，不画东西 | §2.2 |
-| `trim` | `trim left=<x> [right=<x>];` 切纸的左右 | §2.2 |
-| `clip` | `clip "<名字>";` 管它**下面**的语句，只在顶层 | §2.2 |
+| `line` | `line([0,0],hv([40,20]),[90,20])` | 折线。`hv` 先横后竖，`vh` 先竖后横，`sine` 和 `cosine` 各画四分之一周期。`close()` 收口，`corner(4)` 磨圆顶角。 |
+| `curve` | `curve([0,0],[0,20],[30,20],[30,0])` | 三次贝塞尔曲线。第一段给起点、两个控制点和终点，之后每段再给两个控制点和终点。 |
+| `spline` | `spline([[0,0],[24,36],[60,8]])` | 过点曲线。至少两个点，按邻点计算控制点。`hobby()` 和 `via("arc")` 另选算法。 |
+| `bend` | `bend([0,0],[60,0]) \| angle(30)` | 弯曲的边。`angle` 默认 30°，也可分别指定 `out(30) \| in(150)`。`looseness` 调两臂长度。 |
+| `parabola` | `parabola([0,0],[60,0]) \| apex([30,18])` | 抛物线。可用 `bendpos(0.5) \| height(18)` 代替 `apex` 指定顶点。 |
+| `brace` | `brace([0,0],[60,0]) \| amp(8) \| mirror()` | 区间括号。`amp` 是正的尖高，默认 10。`aspect` 取尖在弦上的比例，默认 0.5。`mirror()` 把尖翻到另一侧。 |
+| `edges` | `edges([0,0],[[40,0],arm([40,30]) \| angle(20)])` | 从同一起点画多条边。数组至少一项。每臂可单独命名，带 `angle` 的臂画成 `bend`。 |
+| `arc` | `arc([0,0]) \| r(30) \| from(0) \| to(90)` | 圆弧。半径须为正数。终角大于起角时逆时针画。省略圆心的 `arc()` 从上一笔末端起笔。 |
+| `wedge` | `wedge([0,0]) \| inner(8) \| outer(30) \| from(0) \| to(90)` | 环形扇区。内半径可为零，须小于外半径。 |
+| `rect` | `rect([0,0],[60,30]) \| corner(4)` | 矩形。也可用 `rect([30,15]) \| size([60,30])`，或用 `rect(@points) \| fit()` 包住一组点。 |
+| `ellipse` | `ellipse([30,15]) \| size([60,30])` | 椭圆。由外接盒、内文或 `fit()` 确定大小。 |
+| `chart` | `chart([0,0],[200,100]) \| line(options() \| x([0,1]) \| y([3,4]))` | 两角定坐标框。`x_axis`、`y_axis` 和系列都接收选项组。折线、散点、条形图和直方图见 §2.13。 |
+| `grid` | `grid([0,0],[80,60],[20,10])` | 网格。步长可用一个数或 `[dx,dy]`，也可写在 `step` 里。`phase("corner")` 从给定框角起算。 |
+| `circle` | `circle([0,0],12) \| name("a")` | 圆。半径也可以写成 `r(12)`。`through("p")` 让圆经过命名点，`fit()` 包住一组点。 |
+| `meet` | `meet("a","b") \| take_side("above") \| name("c")` | 求两个命名对象的交点。只有一个交点时可省去 `take_side`。 |
+| `text` | `text([0,0],"读入") \| bg() \| inset(4)` | 正文。可直接传数值。默认锚点 `base_west` 是基线左端，颜色用 `color`。 |
+| `math` | `math([0,0],q(\alpha)) \| display()` | 用 LaTeX 子集排公式。`inline()` 和 `display()` 二选一，字号、颜色、方位与旋转同 `text`。 |
+| `usepic` | `usepic("dot") \| at([20,30])` | 放置命名图块，变换同 `group`。按路径放置可用 `at(on_path("p",0.1)) \| sloped() \| step(24)`。 |
+| `project` | `project() \| view([20,30,0]) \| line(options() \| p([0,0,0]) \| p([10,20,30]))` | 三维投影。`point`、`line`、`face`、`text` 各接收一组选项。每次 `p` 添加一个三维点。 |
+| `boolean` | `boolean("difference","a","b") \| fill("accent")` | 两个闭合区域做差。还可取 `"union"`、`"intersection"`、`"xor"`。 |
+| `row` | `row([0,0],["值 ",formula("x"),newline(),span("A") \| size(18)])` | 一行内各段共用基线。`newline()` 换行，`matrix()` 对齐各列。`gap` 给出段间距。 |
+| `point` | `point([0,0],"p") \| dot()` | 登记命名坐标。省略 `dot()` 时只登记位置。也可写 `point([0,0]) \| name("p")`。 |
+| `tree` | `tree([0,50],"(A,B);") \| depth(100) \| gap(24)` | Newick 树。`mode("chronogram")` 画计时树，`mode("tidy")` 画带框树，布局见 §2.6。 |
+| `group` | `group(@items) \| at([16,8]) \| scale(2)` | 图元数组共用坐标系。用 `draw group() { … }` 写局部语句和绑定。 |
+| `svg` | `svg("M0 0 H40 V20 Z") \| fill("accent")` | 读入 SVG 路径的 `d` 文本。纵坐标向下，数据可跨行，命令见 §4.3。 |
+| `paths` | `paths([rect([0,0],[30,20]),circle([30,10],10)]) \| fill("warm")` | 把各子路径合成一条路径，统一填充和描边。也可写 `draw paths() { … }`。 |
 
-`表达式 as @名字;` 绑定一个值（§2.9）。`each 数组 as @项 { … }` 按数组顺序执行块内的绘图语句，
-右花括号后不要求分号（§2.10.2）。组内或循环内的绑定在离开该组或本轮时失效。
+下列九条指令决定何时绘制、如何展开以及图稿环境。绑定写 `表达式 as @名字;`。
 
-## 4 键：先问「这一句有没有笔画、有没有面」
+| 指令 | 写法 | 作用 |
+| --- | --- | --- |
+| `draw` | `draw [0,0] \| circle(10) \| fill("warm");` | 在当前坐标系绘制一个图元值。`group` 和 `paths` 还可以带语句块。 |
+| `each` | `each [8,24] as @x { draw circle([@x,0],4); }` | 按数组顺序执行语句块。每轮的局部绑定在离开该轮时失效。 |
+| `style` | `style edge = options() \| stroke("accent") \| width(2);` | 定义命名样式。用 `style("edge")` 引用，图元自己的选项优先。 |
+| `pic` | `pic dot { draw circle([0,0],3); }` | 在文件开头定义图块，放置时写 `draw usepic("dot");`。 |
+| `layer` | `layer 0;` | 层号从零连续增加。显式分层时每层至少有一个图元。 |
+| `spacing` | `spacing [90,30];` | `beside` 的默认距离，初值 `[60,60]`。给一个数时沿指定方向量，给两个数时分别沿横轴和纵轴量。 |
+| `bbox` | `bbox [[0,0],[120,80]];` | 用两个角和此前画过的内容定下纸张范围。只可在顶层写一次。 |
+| `trim` | `trim options() \| left(0) \| right(120);` | 按横坐标裁纸。至少指定一侧。公共函数 `trim(" a ")` 仍处理文本。 |
+| `clip` | `clip "window";` | 顶层裁切后续内容。组内裁切写 `draw group() \| clip("window") { … }`。 |
 
-开口直线或直角折线、`curve`、开口 `spline` 可写 `startborder=a endborder=b`，用命名闭合路径裁短两端（§2.3）。曲线沿相邻控制点或插值点的方向求交。
+## 4 图形选项
 
-- 有笔画/有面：`stroke= fill= width= dash= opacity= pattern= shadow= fading= …`（全表 `references/keys.md`）。
-- 只有字：`text` / `math` / `row` 共用 `color=`（墨）、`size=`（字号）、`anchor=`（`text`/`math`）、
-  `rotate=`（绕盒心）、`sloped`/`along`/`above=`/`below=`（`text`）、`bg=`+`inset=`（`text`/`math`）、`gap=`（`row`）。
-  写了 `stroke=` / `fill=` / `width=` / `tips=` 报「has no stroke」「has no face」「has no path」（§2.5）。
-- `text`、`math`、`row`、`point`、`tree` 没有箭头端点：`arrow=none` 可取消继承的箭头，启用箭头时报错（§2.3）。
-- **淡写不写 `opacity=`**：`color=alpha("text_dim",0.4)`。`text`/`math`/`row` 写 `opacity=` 直接报错（§2.5「一行字收哪几个键」）。
-- 颜色：28 个名字（`references/palette.md`）、`alpha("warm",0.5)`、`#rrggbb`、`#rrggbbaa`；渐变 `fill=["warm","accent"]`。
-- 标注用 `label=["east","A"]`、`pin=[60,"A"]`，带选项写 `label={position="east" text="A" color="warm"}`。
-- `width=` / `dash=` 也收名字：`width=thick`、`dash=dashed`（§2.3 键表尾部）。
-- 键只写在**有落点**的语句上；`style=` 里的键照样按落点检查（§2.5）。
+管道把图元传给下一个函数。`fill(@dot,"warm")` 与 `@dot | fill("warm")` 得到同一个新值。
+原值保持不变。重复设置同一项时后一次生效。`label`、`pin`、`mark`、图表系列等可以重复追加。
+[选项表](keys.md)按用途列出参数和默认值。
+
+- 描边可用 `stroke("accent") | width("thick") | dash("dashed")`，填色可用 `fill("#cc8844")`。
+  渐变写 `fill(["warm","accent"])`，透明色写 `fill(alpha("warm",0.5))`。颜色名见[调色板](palette.md)。
+- `line`、`curve` 和开口 `spline` 的两端可用 `startborder("a") | endborder("b")`
+  裁到命名闭合路径。曲线沿相邻控制点或插值点的方向求交。
+- 文字、公式和文字行使用 `color` 和 `size`。淡色文字写 `color(alpha("text_dim",0.4))`。
+  这三类图元没有描边、填充面和箭头。`arrow("none")` 可以取消继承的箭头。
+- 标注用 `label(["east","A"])`、`pin([60,"A"])`，带选项写
+  `label(options() | position("east") | text("A") | color("warm"))`。
+- 公共函数名留给 HelixExpr。描边连接用 `line_join`，分隔圆用 `split_node` 和 `lower_text`，
+  取交点用 `take_side`，尺寸和轴界用 `minimum`、`maximum`，误差带的上界用 `upper_data`。
 
 ## 5 文字与公式
 
 - `text` 不自动折行：换行写 `\n`，行距写死 1.2 倍字号（教程 01 与 §2.5）。
-- 公式可用 `math [0,0] q(\tan\theta);`。单双引号里的 `\t`、`\n`、`\r` 会转义，写 `"\\tan\\theta"` 才保留命令。
+- 公式可用 `draw math([0,0],q(\tan\theta));`。单双引号里的 `\t`、`\n`、`\r` 会转义，写 `"\\tan\\theta"` 才保留命令。
   矩阵两行之间的 `\\` 在图稿里写成 `\\\\`。`q(…)` 里遇圆括号时用 `\(` 和 `\)`。
 - `math` 收的是 **LaTeX 子集**，`\text{}`、`\color{}`、`\Huge` 会被**拒绝**（§2.5）。
-  在一行里混排正文与公式用 `row [0,0] { "正文"; math q(\alpha); }`。两段都可写返回文本的表达式（§2.5）。
-- `anchor=` 说这个点落在字盒的哪个方位：15 个词，`base_west` 是 `text` 的默认、`center` 是形状的默认。
-- `text` 支持**行内样式**：`[字]{color=warm}`、`[字]{cut=bold}`，一段话里能给关键词单独上色或加粗
-  （实测会拆成多个 `<text>` 元素，按 `textLength` 累加排下去）。代价是字面的 `[` 必须写 `\[`，
-  否则报「must be followed by `{…}` to say how these words are styled」——这条 lint 现在能抓。`math` 不受影响，`\left[ … \right]` 正常。
-- `bg=bg` 合法：左边键、右边颜色名，垫一块压住穿过它的线；**`rotate=`/`sloped`/`along` 与 `bg=` 同写报错**（§2.5）。
-- 形状里的字用 `rect [x,y] size=… text="…"`（写下 `size=` 是精确尺寸；省略它才由字撑开，`minw=`/`minh=` 托底），§2.5。
+  在一行里混排正文与公式用 `draw row([0,0],["正文",formula(q(\alpha))]);`。两段都可写返回文本的表达式（§2.5）。
+- `anchor` 说这个点落在字盒的哪个方位：15 个词，`base_west` 是 `text` 的默认、`center` 是形状的默认。
+- 正文字符串里的行内样式仍写 `[字]{color=warm}`、`[字]{cut=bold}`。字面的 `[` 写成 `\[`。
+  公式里的 `\left[ … \right]` 不受影响。
+- `bg()` 使用调色板的 `"bg"` 色，`bg("warm")` 另选颜色。带底色的标签不能旋转或沿路径排字。
+- 形状内文写 `draw rect([30,20]) | text("读入");`。`size([60,30])` 给定精确尺寸，
+  省略时由文字确定大小，`minw` 和 `minh` 限定下界。
 
 ## 6 表达式与数组
 
@@ -130,7 +138,7 @@ text on_path("s",0.5) | @raise(8) "50%" anchor=base;
 
 ```hxs
 [10,20] as @radii;
-each @radii as @r { circle [0,0] r=@r; }
+each @radii as @r { draw circle([0,0],@r); }
 sum(@radii)
 ```
 
@@ -143,8 +151,8 @@ sum(@radii)
 ```hxs
 [[0,"A"],[40,"B"],[80,"C"]] as @labels;
 each @labels as [@x,@label] {
-    circle [@x,0] r=3 fill=if(@x > 0,"warm","accent");
-    text [@x,10] @label anchor=base;
+    draw circle([@x,0],3) | fill(if(@x > 0,"warm","accent"));
+    draw text([@x,10],@label) | anchor("base");
 }
 ```
 
@@ -157,24 +165,23 @@ each @labels as [@x,@label] {
 - 两列等长才能配对时用 `zip_strict(@xs,@ys)`。公共 `zip` 只保留较短一列的项数。
 - `sin`、`cos`、`tan` 用弧度。角度用 `sin_deg`、`cos_deg`、`tan_deg`、`atan2_deg(y,x)`。
   `width("标题",14)` 以 UI 正体量单行纯文本宽度。`mix("warm","accent",0.5)` 返回颜色。
-- 单引号、双引号中的变量名原样显示。写 `text [0,0] fmt("Depth: %(@v:.3)");` 可保留三位小数。
-  直接给数值标签时，`fixed=3` 保留三位，`decimals=3` 删去多余末尾零。
+- 单引号、双引号中的变量名原样显示。写 `draw text([0,0],fmt("Depth: %(@v:.3)"));` 可保留三位小数。
+  直接给数值标签时，`fixed(3)` 保留三位，`decimals(3)` 删去多余末尾零。
 - `hxs fig.hxs --data t.tsv` 和 `render.mjs fig.hxs --data t.tsv` 都把表读成行数组 `@t`。
-  `line @t | map(r => [30 + @r:pos * 50,@r:depth]);` 按行序画折线。换成 `spline` 可画过点曲线，
+  `draw @t | map(r => [30 + @r:pos * 50,@r:depth]) | line();` 按行序画折线。换成 `spline` 可画过点曲线，
   `curve` 的点列还要包含控制点。若要给每个点再画一个圆，先把点列绑定到 `@curve`，
-  再写 `line @curve;` 和 `each @curve as @p { circle @p r=2; }`。
-- `chart` 里的 `line={data=@t x="a" y="b"}` 按列名读当前可见的表。也可用 `data=@rows` 读其他行数组，
-  或省去 `data`，直接给 `x=@xs y=@ys`。列须非空且等长。例见 `templates/31-chart.hxs`。
+  再写 `draw line(@curve);` 和 `each @curve as @p { draw circle(@p,2); }`。
+- `chart` 里的 `line(options() | data(@t) | x("a") | y("b"))` 按列名读当前可见的表。也可用 `data(@rows)` 读其他行数组，
+  或省去 `data`，直接给 `x(@xs) | y(@ys)`。列须非空且等长。例见 `templates/31-chart.hxs`。
 - 读取多张表时重复 `--data`，文件主名须互异。其他输入用导入接口
   `const compiler = await loadCompiler()`、`compiler.compile(src, {vars: {v: 1.25}})` 传入。
 - Rust 的 `execute_with_row` 可以传入一条当前行，`@0` 取原行，`@1` 取第一列。
-  命令行的 `--data` 把整张表传给图稿。要逐行取字段，写 `each @t as @r { text [0,@r:y] @r:label; }`。
+  命令行的 `--data` 把整张表传给图稿。要逐行取字段，写 `each @t as @r { draw text([0,@r:y],@r:label); }`。
 
-## 7 次序与纸
+## 7 次序与纸张
 
-- **后画的压住先画的**；页面靠 `layer` 分层（`layer 0;` 在底、`layer 1;` 在上一摞），
-  不写 layer 就都在 0 层（§2.11）。
-- 一条语句画**一条路径**；断开就另写一句（两段各自描边，相接处不是拐角）；`close` 才收口（§2.2）。
-- 纸的大小由**墨**量出来；要固定尺寸写 `bbox [0,0] [800,540];`（一条就够，第二条报错），
-  `trim left= right=` 切左右；墨盒可读回：`anchor("ink","north_east")`（§2.2）。
-- `clip "名";` 只管它下面的语句、只在顶层；组里要裁写 `group clip=名 { … }`（§2.2）。
+- 同一层后画的内容盖住先画的内容。未指定 `layer` 时都在第 0 层。
+- 一条路径中的直角与两次独立描边不同。折线收口写 `close()`。
+- 默认按图形占用范围定纸。`bbox [[0,0],[800,540]];` 固定纸张范围。
+  `trim options() | left(10);` 裁去左边，`anchor("ink","north_east")` 读取已画范围的右上角。
+- 顶层 `clip "window";` 只影响后面的语句。组内裁切用 `draw group() | clip("window") { … }`。
