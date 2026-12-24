@@ -78,8 +78,12 @@ draw point([@px, @cy],"f");
 draw circle("o",@r) | stroke("text_secondary") | width(1.2);
 draw line("o","f") | stroke("accent") | width(3) | cap("round");      // 余弦
 draw line("f","p") | stroke("miss") | width(3) | cap("round");        // 正弦
-draw math([526, 386],"\sin 30^\circ = \frac{1}{2}") | size(18) | color("miss") | anchor("base_west");
+draw math([526,386],q(\sin 30^\circ = \frac{1}{2}))
+    | size(18) | color("miss") | anchor("base_west");
 ```
+
+`circle`、`line` 和 `math` 构造图元，`draw` 把图元画在当前页。
+管道把图元传给下一个函数，`| width(3)` 设置线宽，`| cap("round")` 让路径两端呈圆形。
 
 坐标是逻辑像素，纵坐标向上。`accent`、`miss`、`text_secondary` 是内置调色板里的颜色名。
 
@@ -102,14 +106,22 @@ Rust 程序可以通过 `helixlang::expr` 与图稿传递值和闭包。
 ```hxs
 [[10,10],[40,30],[70,20]] as @curve;
 draw line(@curve) | name("profile") | stroke("accent");
+circle([0,0],3) | fill("warm") as @dot;
 each @curve as @p {
-    draw circle(@p,3) | fill("warm");
+    draw @dot | at(@p);
 }
-draw "profile" | on_path(0.5) | offset([0,12]) | text("50%") | anchor("base");
+draw "profile"
+    | on_path(0.5)
+    | offset([0,12])
+    | text("50%")
+    | anchor("base");
 ```
 
-[管道](docs/HELIXLANG.md#绘图参数里的管道)把路径的弧长中点传给 `offset` 作为第一项。
-标注的基线中点在它上方 12 像素处。
+循环在三个位置复用 `@dot`。每次调用 `at` 都返回位置不同的新圆。
+最后一条[管道](docs/HELIXLANG.md#绘图参数里的管道)取路径的弧长中点，向上移动 12 像素，
+构造文字图元，再把文字的基线中点放在算出的位置。
+
+旧式图形语句需要加 `draw`，选项改为函数调用。具体对照见[图形迁移表](docs/design/29-drawing-values.md#旧图稿怎么改)。
 
 原来用 `let`、美元符号引用和隐式重复的图稿见[迁移指南](docs/design/24-hxs-migration.md)。
 `compile` 解析样式、名字和锚点，写出端共用同一份 IR。
@@ -153,7 +165,7 @@ $ hxs --help
 
 - 从[单位圆](docs/tutorials/01-a-unit-circle.md)开始画一张完整的图。每篇[教程](docs/tutorials/README.md)都附有 `.hxs` 源文件和 PNG 预览。
 - 在[专题示例](docs/topics/README.md)中对照代码和图形，查看坐标、样式或数据列如何影响画面。
-- 查写法和默认值，见语言规范的[语句](docs/HELIXLANG.md#22-语句)和[键表](docs/HELIXLANG.md#23-键)。
+- 查写法和默认值，见语言规范的[图形与指令](docs/HELIXLANG.md#22-语句)和[键表](docs/HELIXLANG.md#23-键)。
 - 在其他项目中使用 HelixLang，见[接入示例](docs/INTEGRATIONS.md)和[兼容性说明](docs/COMPATIBILITY.md)。
 - 查实现位置以及与 TikZ、CeTZ 的差异，见[设计依据](docs/DESIGN.md)。
 
@@ -190,7 +202,7 @@ skill 与 `hxs` 共用 SVG 写出端。运行 `node ~/.claude/skills/helixlang/t
 <summary>skill 里有什么，以及怎样与 crate 保持同步</summary>
 
 - `SKILL.md`：工作流程。挑模板、写、编译、读 SVG 里的数、看截图、如实报告。
-- `templates/`：多数语句有短例子；没有独立短例子的语句由索引指向整图或规范段落。标为 `golden` 的例子带有来自 `docs/topics` 的同名 `.svg`，规范例子只检查能否编译。目录里还有教程，以及按门类整理的整图示例：柱状图、热图、流程图、状态机、甘特图、表格、通路图、树。
+- `templates/`：索引按构造函数与指令指向短例子、整图或规范段落。标为 `golden` 的例子带有来自 `docs/topics` 的同名 `.svg`，规范例子只检查能否编译。目录里还有教程，以及按门类整理的整图示例：柱状图、热图、流程图、状态机、甘特图、表格、通路图、树。
 - `references/`：语法、诊断与改法、作图时实测出的坑、键表、调色板，以及 `docs/HELIXLANG.md` 的逐字副本，引用的行号在 skill 里都查得到。
 - `tools/`：`render.mjs`、`shot.mjs`、`lint.mjs`、`selftest.mjs`。
 - `maintain/`：从本仓库重新生成 skill，以及构建 wasm 的 crate。助手作图时用不到。
@@ -282,8 +294,8 @@ $ hxs slides.hxs --pdf --font SourceHanSansSC-Normal.otf \
     --bold-font SourceHanSansSC-Medium.otf --italic-font LXGWWenKai-Regular.ttf
 ```
 
-粗斜体使用传入的斜体文件；未传斜体时使用传入的粗体文件。`face=serif` 与
-`face=mono` 仍用内置 ASCII 字面。SVG 写出端把传入字体的 family 放在字体栈前面，
+粗斜体使用传入的斜体文件；未传斜体时使用传入的粗体文件。`face("serif")` 与
+`face("mono")` 仍用内置 ASCII 字面。SVG 写出端把传入字体的 family 放在字体栈前面，
 浏览器需要装有对应字体才能按该文件显示；PDF 的字体随文件嵌入。
 
 直接写 PDF 目前支持 TrueType `glyf` 轮廓与 CFF 轮廓。CFF2 或没有这两种轮廓的字体仍可用于量字和
@@ -369,7 +381,7 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 <details>
 <summary>源码、例子、测试与工具</summary>
 
-- `src/syntax/parse/mod.rs`：DSL 解析器；`src/syntax/ast.rs`：语句 AST 与共用小工具；`helixlang::expr` 重新导出公共表达式库，`src/syntax/vars/` 转换调用方输入。`src/compile/`：生成 IR；`src/render/svg/mod.rs`：SVG 与 HTML 写出端；`src/render/pdf/mod.rs`：直接从 IR 写 PDF；`src/render/png.rs` 与 `src/render/terminal.rs` 分别负责 PNG 和终端字符输出。
+- `src/syntax/parse/`：指令解析与图元值；`src/syntax/ast.rs`：语句 AST 与共用小工具；`helixlang::expr` 重新导出公共表达式库，`src/syntax/vars/` 转换调用方输入。`src/compile/`：生成 IR；`src/render/svg/mod.rs`：SVG 与 HTML 写出端；`src/render/pdf/mod.rs`：直接从 IR 写 PDF；`src/render/png.rs` 与 `src/render/terminal.rs` 分别负责 PNG 和终端字符输出。
 - `src/text/math.rs`：经 ratex 排公式；`src/data/newick.rs` / `src/tree/mod.rs`：树与树的布局；`src/geometry/geom/mod.rs`：路径与箭头；`src/data/table.rs`：`--data` 背后的 TSV 读取。
 - `figures/*.hxs`：示例（`coverage.hxs` 读 `coverage.tsv`）；`tests/golden/*.svg` 与 `tests/golden/pdf/*.pdf`：SVG 与 PDF 的逐字节基线，PDF 场景在 `tests/pdf.rs`。
 - `tools/svg2png.py`：经无头浏览器把图出成 PNG；`tools/svg2pdf.py`：同一张图出成 PDF；`tools/preview.py`：把一页专题的图摆在一张纸上；`tools/manual.py`：渲染 TikZ 手册的一页作对照（它读 `ref/` 下的手册，本仓库不带）；`tools/figures.py`、`tools/shot.py`、`tools/resvg.py`、`tools/svgpdf.py` 与 `tools/paper.py` 是它们共用的模块；`tools/make_font_subset.py`：重切内置字体；`tools/svg-pdf/`：krilla 写出端，一个单独的 crate。

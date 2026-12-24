@@ -31,7 +31,7 @@ layer 0;
 draw rect([0, 0],[800, 540]) | fill("bg");
 ```
 
-`rect` 的两个坐标是左下角和右上角。`fill=bg` 用调色板里的背景色。HelixLang 的包围盒由可见图元决定，所以这个矩形同时决定了输出的 `viewBox`：图正好是 800×540，不会因为右边的卡片多出几像素而变形。
+`rect` 的两个坐标是左下角和右上角。`fill("bg")` 用调色板里的背景色。HelixLang 的包围盒由可见图元决定，所以这个矩形同时决定了输出的 `viewBox`：图正好是 800×540，不会因为右边的卡片多出几像素而变形。
 
 再加两条轴：
 
@@ -44,7 +44,7 @@ draw line([50, @cy],[470, @cy]) | style("axis");
 draw line([@cx, 55],[@cx, 490]) | style("axis");
 ```
 
-`style` 是一组命名的绘制属性；`style=axis` 把它贴到一条 `line` 上。`arrow=end` 只对开放路径有意义，所以轴是 `line`，不是 `rect`。`cap=round` 让线端在箭头旁边不显得被切断。
+`style` 是一组命名的绘制属性；`style("axis")` 把它贴到一条 `line` 上。`arrow("end")` 只对开放路径有意义，所以轴是 `line`，不是 `rect`。`cap("round")` 让线端在箭头旁边不显得被切断。
 
 轴比圆长出去半格，四周都留了余地：图不是从画布边缘开始的，边距属于版面，不属几何。
 
@@ -67,7 +67,7 @@ draw grid([@gl, @gb],[@gr, @gt],@h) | phase("corner") | style("grid");
 一条语句发十二根线，IR 里还是十二个 `Item::Line`——`grid` 是写法，不是新图元。它每一根线各自起 dash 相位，所以虚线网格也不会在角上被切断；这张图用实线，理由只是原图用实线。
 
 **步长是 `r/2`，不是随便一个好看的数。** 这张图的网格要能被读成刻度：一格是 0.5，两格就是 1，所以 `1`、`1/2` 这些数字正好落在线上。TikZ 那张图的网格从 `-1.4` 起排、步长 `0.5`，线落在 `-1.4, -0.9, -0.4, …` 上，和刻度的 `-1, -0.5, 0` 差着 0.1，读者得自己把网格和数字分开看。这里把框的四角放在 `cx ± 3h`，离圆心整数个格，
-相位用 `phase=corner` 挂在框角上，于是 `cx` 与 `cy` 都落在格点上：
+相位用 `phase("corner")` 挂在框角上，于是 `cx` 与 `cy` 都落在格点上：
 
 | 网格线 | 读数 |
 | --- | --- |
@@ -141,7 +141,7 @@ draw math([@px - 8, 300],"\sin\alpha") | anchor("base_east");
 图上的余弦公式放在中点下方 18 像素处。
 
 ```hxs
-draw "o" | lerp("f",0.5) | offset([0,-18]) | math("\cos\alpha") | size(14) | color("accent") | anchor("base") | bg("bg");
+draw "o" | lerp("f",0.5) | offset([0,-18]) | math("\cos\alpha") | size(14) | color("accent") | anchor("base") | bg();
 ```
 
 管道左边的点是 `offset` 的第一项，右边只写位移。整段管道给出 `math` 的位置，
@@ -161,7 +161,7 @@ draw circle("o",@r) | stroke("text_secondary") | width(1.2);
 draw wedge("o") | inner(0) | outer(@r / 2.6) | from(0) | to(@deg) | fill(alpha("match",0.16)) | stroke("match") | width(1);
 ```
 
-`wedge` 是环形扇区：内半径到外半径之间的那一条。`inner=0` 时洞退化成一个点，带子就是**从圆心起的整块扇形**——这张图要的就是这一块。`from=0 to=30` 是逆时针的度数，0° 指向 x 轴正方向。`alpha("match",0.16)` 使用调色板中的绿色，不透明度为 16%。
+`wedge` 是环形扇区：内半径到外半径之间的那一条。`inner(0)` 时洞退化成一个点，带子就是**从圆心起的整块扇形**——这张图要的就是这一块。`from(0) | to(30)` 是逆时针的度数，0° 指向 x 轴正方向。`alpha("match",0.16)` 使用调色板中的绿色，不透明度为 16%。
 
 原图这里用 `\colorlet{anglecolor}{green!50!black}`：角是绿的，橙留给正切那条线。这里照这个分工，
 `match` 给扇形和 `α`，`warm` 只给正切线——两个都暖的话，读者一眼看不出哪块是角、哪条是线。
@@ -178,12 +178,12 @@ draw line("f","p") | stroke("miss") | width(3) | cap("round");      // sine
 draw line("t",@tanBase) | stroke("warm") | width(3) | cap("round"); // tangent
 ```
 
-颜色用调色板名字，不用 `#ff0000`：`miss` 是红，`accent` 是蓝，`warm` 是橙。名字说的是"这条东西表示什么"，换主题时整张图可以一起换色。需要精确色值时也可以写 `#rrggbb` 或 `#rrggbbaa`，但教程里的图用名字（扇形那支绿是借来的，见上）。
+颜色用调色板名字，不用 `"#ff0000"`：`miss` 是红，`accent` 是蓝，`warm` 是橙。名字说的是"这条东西表示什么"，换主题时整张图可以一起换色。需要精确色值时也可以写 `"#rrggbb"` 或 `"#rrggbbaa"`，但教程里的图用名字（扇形那支绿是借来的，见上）。
 
 从圆心 `o` 到 `t` 的辅助线经过圆上的点 `p`。它对应 TikZ 源码里的 `\draw (0,0) -- (t);`。
 辅助线先画，后画的三条彩色线在交点处盖住它。圆与切线的切点是横轴上的 `@tanBase`。
 
-源码的 `important line` 是 `very thick`（1.2pt），这里用 `width=3` 近似；源码默认线宽 `thin` 是 0.4pt，这里用 `width=1` 近似，两组数都保持三倍关系。这里圆 1、轴 1.4、彩色线 3——轴比圆略重一格，是因为它要压过网格才看得清；原图的圆与轴都是 0.4pt，彩色线是 1.2pt。
+源码的 `important line` 是 `very thick`（1.2pt），这里用 `width(3)` 近似；源码默认线宽 `thin` 是 0.4pt，这里用 `width(1)` 近似，两组数都保持三倍关系。这里圆 1、轴 1.4、彩色线 3——轴比圆略重一格，是因为它要压过网格才看得清；原图的圆与轴都是 0.4pt，彩色线是 1.2pt。
 
 ## 5. 刻度与底色
 
@@ -194,7 +194,7 @@ x 轴三个刻度、y 轴四个，和原图一样：`-1`、`-1/2`、`1` 与 `-1`
 style tick = options() | stroke("text_secondary") | width(1.2);
 each [[@x1, "-1"], [@xm, "-\frac{1}{2}"], [@x2, "1"]] as [@x, @t] {
   draw line([@x, @dn],[@x, @up]) | style("tick");
-  draw math([@x, @lab],@t) | size(13) | color("text_secondary") | anchor("base") | bg("bg");
+  draw math([@x, @lab],@t) | size(13) | color("text_secondary") | anchor("base") | bg();
 }
 ```
 
@@ -204,16 +204,16 @@ each [[@x1, "-1"], [@xm, "-\frac{1}{2}"], [@x2, "1"]] as [@x, @t] {
 
 `@dn` 与 `@up` 是 `cy ∓ 6`，所以刻线关于轴对称，换半径也不用改。x 轴数字的基线在
 `cy - 20`，那个 20 是按最高的一个盒定的：`-\frac{1}{2}` 的分子比 `1` 高出一截，若只留
-16，`bg=` 的白框就顶到轴上、把轴切出一道缺口。原图用 `node[below,fill=white]`，框顶贴轴，
+16，`bg` 的白框就顶到轴上、把轴切出一道缺口。原图用 `node[below,fill=white]`，框顶贴轴，
 每个数字的顶对齐；我们只有基线，所以按最高的盒留位，`-1` 比原图往下一点点。
 
-数字落在轴上，可是**网格线也落在轴上**——`1` 的位置正是 `cx + 2h`，一条竖线从那里穿过去。原图用 `node[fill=white]` 解决，这里用 `bg=`。展开之后，那七行各自长这样（拿 `1` 那个说）：
+数字落在轴上，可是**网格线也落在轴上**——`1` 的位置正是 `cx + 2h`，一条竖线从那里穿过去。原图用 `node[fill=white]` 解决，这里用 `bg`。展开之后，那七行各自长这样（拿 `1` 那个说）：
 
 ```hxs
-draw math([@x2, @lab],"1") | size(13) | color("text_secondary") | anchor("base") | bg("bg");
+draw math([@x2, @lab],"1") | size(13) | color("text_secondary") | anchor("base") | bg();
 ```
 
-`bg=bg` 是"拿调色板的 `bg` 这个色当底"：键名与颜色名撞在一起，读作一件东西。编译期在这一行**之前**插一块同色矩形，尺寸是字的墨盒再各加 `inset=`（默认 2）。于是网格线停在字的边上，而不是从数字中间划过去。
+`bg()` 取调色板里的 `"bg"`，等价于 `bg("bg")`。使用别的底色可写 `bg("warm")`。编译器在字下面加一个填色矩形，四周各留一份 `inset`，默认 2 像素。图里网格线停在字的边上。
 
 不过底色只挡得住**画在它之前**的东西。源码里这两行的先后就是答案：
 
@@ -230,22 +230,22 @@ draw math([@x2, @lab],"1") | size(13) | color("text_secondary") | anchor("base")
 
 文字背景框与坐标轴平行，使用时有三项限制。
 
-- `rotate=` 或 `sloped=` 与 `bg=` 同写时报错。
-- `inset` 控制文字四周的留白，和 `width=`、`corner=` 一样，不随 `scale` 改变。
+- `rotate` 或 `sloped` 与 `bg` 同写时报错。
+- `inset` 控制文字四周的留白，和 `width`、`corner` 一样，不随 `scale` 改变。
 - 每个背景框只按对应文字的范围计算。需要给整段文字加统一背景时，先画一个 `rect`。
 
-`anchor=base` 是按**公式盒**居中：`-\frac{1}{2}` 的盒宽含负号和分数，所以负号在左、分数在右，视觉重心略偏右。原图也是这个排法——这不是偏移，是公式的形状。
+`anchor("base")` 是按**公式盒**居中：`-\frac{1}{2}` 的盒宽含负号和分数，所以负号在左、分数在右，视觉重心略偏右。原图也是这个排法——这不是偏移，是公式的形状。
 
 ## 6. 三条线的名字与右侧的卡
 
 `sin α` / `cos α` / `tan α` 贴着各自的线放，同样带底色：
 
 ```hxs
-draw "f" | lerp("p",0.5) | offset([-8,-4]) | math("\sin\alpha") | size(14) | color("miss") | anchor("base_east") | bg("bg");
+draw "f" | lerp("p",0.5) | offset([-8,-4]) | math("\sin\alpha") | size(14) | color("miss") | anchor("base_east") | bg();
 draw "o" | lerp("f",0.5) | offset([0,-18]) | math("\cos\alpha") | size(14) | color("accent")
-    | anchor("base") | bg("bg");
+    | anchor("base") | bg();
 draw @tanBase | offset([8,24]) | math(q(\tan\alpha)) | size(14) | color("warm") | anchor("base_west")
-    | bg("bg");
+    | bg();
 draw "o" | offset([30,7]) | math("\alpha") | size(14) | color("match") | anchor("base");
 ```
 
@@ -261,7 +261,7 @@ draw text([526, 452],"单位圆上的 30°") | size(18) | color("text");
 draw text([526, 426],"同一个角，三条线各量一次") | size(12) | color("text_secondary");
 ```
 
-`corner=14` 是四个角沿两边各让出 14 px，两个切点之间补一条贝塞尔。它是**内缩量**，不是半径——直角时两者同为 14，别的角度就只有 14 这一个数说得清。轴对齐时它落在 SVG 的 `<rect rx>` 上。
+`corner(14)` 是四个角沿两边各让出 14 px，两个切点之间补一条贝塞尔。它是**内缩量**，不是半径——直角时两者同为 14，别的角度就只有 14 这一个数说得清。轴对齐时它落在 SVG 的 `<rect rx>` 上。
 
 卡里的公式各用自己的线色，读者不必回头找哪条线是哪个：
 
@@ -333,7 +333,7 @@ style axis = options() | stroke("text_secondary") | width(1.4) | cap("round") | 
 draw line([50, @cy],[470, @cy]) | style("axis");
 draw line([@cx, 55],[@cx, 490]) | style("axis");
 
-// 刻度：短线在轴上，数字在轴外。`bg=bg` 给这一行字垫一块底色，
+// 刻度：短线在轴上，数字在轴外。`bg()` 给这一行字垫一块底色，
 // 让穿过刻度点的网格线停在字的边上，而不是从数字中间划过去。
 style tick = options() | stroke("text_secondary") | width(1.2);
 
@@ -341,11 +341,11 @@ style tick = options() | stroke("text_secondary") | width(1.2);
 // 一对（位置、写法），块体里的两句各取一个。源码在这里是两个 `\foreach`。
 each [[@x1, "-1"], [@xm, "-\frac{1}{2}"], [@x2, "1"]] as [@x, @t] {
   draw line([@x, @dn],[@x, @up]) | style("tick");
-  draw math([@x, @lab],@t) | size(13) | color("text_secondary") | anchor("base") | bg("bg");
+  draw math([@x, @lab],@t) | size(13) | color("text_secondary") | anchor("base") | bg();
 }
 each [[@y1, "-1"], [@ym, "-\frac{1}{2}"], [@yn, "\frac{1}{2}"], [@y2, "1"]] as [@y, @t] {
   draw line([@lf, @y],[@rt, @y]) | style("tick");
-  draw math([@nx, @y - 5],@t) | size(13) | color("text_secondary") | anchor("base_east") | bg("bg");
+  draw math([@nx, @y - 5],@t) | size(13) | color("text_secondary") | anchor("base_east") | bg();
 }
 
 // 轴名。`x` 落在箭头右侧、与轴同高；`y` 在箭头顶上。
@@ -353,7 +353,7 @@ draw math([480, @cy - 8],"x") | size(14) | color("text_secondary") | anchor("bas
 draw math([@cx, 500],"y") | size(14) | color("text_secondary") | anchor("base");
 
 layer 1;
-// 扇形从圆心起，半径 r/2.6；`inner=0` 就是实心的那块，不是环。
+// 扇形从圆心起，半径 r/2.6；`inner(0)` 就是实心的那块，不是环。
 // 原图的角是绿的（`anglecolor` = green!50!black），橙留给了正切线 —— 两条
 // 都暖的话，读者分不清哪块是角、哪条是线。
 draw wedge("o") | inner(0) | outer(@r / 2.6) | from(0) | to(@deg) | fill(alpha("match",0.16))
@@ -368,11 +368,11 @@ draw line("t",@tanBase) | stroke("warm") | width(3) | cap("round"); // tangent
 layer 2;
 // Measure the label offsets from the two midpoints and the point of tangency.
 draw "f" | lerp("p",0.5) | offset([-8,-4]) | math("\sin\alpha") | size(14) | color("miss")
-    | anchor("base_east") | bg("bg");
+    | anchor("base_east") | bg();
 draw "o" | lerp("f",0.5) | offset([0,-18]) | math("\cos\alpha") | size(14) | color("accent")
-    | anchor("base") | bg("bg");
+    | anchor("base") | bg();
 draw @tanBase | offset([8,24]) | math(q(\tan\alpha)) | size(14) | color("warm") | anchor("base_west")
-    | bg("bg");
+    | bg();
 draw "o" | offset([30,7]) | math("\alpha") | size(14) | color("match") | anchor("base");
 
 // 右侧的信息卡：一块淡红底，三行公式各用自己的线色。
@@ -406,9 +406,9 @@ $ hxs docs/tutorials/01-a-unit-circle.hxs -o out/circle.html -H
 右侧三条公式和标题都写成了固定文本。可以用 `fmt("%(@deg)°")` 让标题中的角度随变量更新。
 公式的分数和根式仍需按图中要说明的等式填写。
 
-再改一个结构：把 `wedge` 的 `inner=0` 改成 `30`。扇形变成一条细带，`α` 就悬在洞里——这正是 `wedge` 与 `arc` 的分工：要一条弧线用 `arc`，要一块带子用 `wedge`，要一整块扇形就让内径归零。
+再改一个结构：把 `wedge` 的 `inner(0)` 改成 `30`。扇形变成一条细带，`α` 就悬在洞里——这正是 `wedge` 与 `arc` 的分工：要一条弧线用 `arc`，要一块带子用 `wedge`，要一整块扇形就让内径归零。
 
-删掉一个刻度的 `bg=bg` 后，网格线会穿过数字。恢复背景后，`inset` 在数字四周留出 2 像素。
+删掉一个刻度的 `bg()` 后，网格线会穿过数字。恢复背景后，`inset` 在数字四周留出 2 像素。
 
 验证这张图没有被改坏：
 
@@ -428,20 +428,20 @@ $ cargo test --test tutorials
 | 命名点与 `"名字"` | `o`、`p`、`f`、`t` | 正常；名字全局，写在使用之后也行 |
 | 坐标函数 `xy`、`offset`、`lerp` | 垂足和三条线的标注 | 取中点再平移用管道连接 |
 | 形状锚点 `anchor("名字","方位")` | （这张图没用；`figures/callout.hxs` 用） | 正常；九个方位，圆的落在圆上 |
-| `style` 与逐条覆盖 | `grid`、`axis`、`tick` | 正常；`style=` 是起点，不是锁死 |
+| `style` 与逐条覆盖 | `grid`、`axis`、`tick` | 正常；`style` 是起点，不是锁死 |
 | `layer` | 0 坐标系、1 扇形与三条线、2 文字 | 正常；`splits` 记录了边界 |
 | `as` / `@名字` / 三角函数 | 圆心、半径、网格与刻度的落点 | 带 `_deg` 的三角函数按度计算 |
 | `each` | 七个刻度（三横四竖），两条语句各写一次 | 每次取一个位置和一段公式 |
-| `grid` | 整张网格，一条语句 | 正常；相位挂在框角（`phase=corner`），步长是几何 |
+| `grid` | 整张网格，一条语句 | 正常；相位挂在框角（`phase("corner")`），步长是几何 |
 | `circle` | 单位圆 | 正常 |
-| `wedge` | 30° 的实心扇形（`inner=0`） | 正常；`from`/`to` 逆时针 |
+| `wedge` | 30° 的实心扇形（`inner(0)`） | 正常；`from`/`to` 逆时针 |
 | `text` / `math` | 刻度、标注、卡里的公式与说明 | 正常；公式是路径，不依赖 Web 字体 |
-| `bg=` / `inset=` | 七个刻度数字、三个线名 | 正常；底色是编译期插的一块 `Rect` |
+| `bg` / `inset` | 七个刻度数字、三个线名 | 正常；底色是编译期插的一块 `Rect` |
 | 调色板与不透明度 | `alpha("match",0.16)`、`border`、`alpha("miss",0.09)` | 正常 |
-| `rect corner=` | 信息卡的圆角 | 正常；轴对齐时落在 `<rect rx>` |
+| `corner` | 信息卡的圆角 | 正常；轴对齐时落在 `<rect rx>` |
 | `cap` / `arrow` | 轴与彩色线的端头 | 正常；`arrow` 只对开放路径 |
 | `group` / `at` / `rotate` | 另见 [`figures/primer.hxs`](../../figures/primer.hxs) | 局部坐标随组旋转 |
-| `rect size=` / `anchor=` / `fit` | （这张图没用；`figures/callout.hxs` 用） | 正常；框由围住的东西算出来 |
+| `size` / `anchor` / `fit` | （这张图没用；`figures/callout.hxs` 用） | 正常；框由围住的东西算出来 |
 
 这张图还用到几条规则。
 
@@ -452,7 +452,7 @@ $ cargo test --test tutorials
 - `tan_deg` 在 90° 的奇数倍处报错。
 
 - **文字不自动折行**：卡里的四行是四条 `text`，一条语句也可以带 `\n` 排成整块，但断点仍由作者写；中文与公式混排用 `row`。摆位靠 `anchor`，一行的宽度由字体量出来，不是写进去的。
-- **`bg=` 只给不转的字**：底框轴对齐，`rotate=` / `sloped=` 与它同写会报错。要斜排又带底的标签，写一个 `rect … text=… fill=bg rotate=`：框跟着字转，底也在框里。
+- `bg` 只给水平的字垫底色。底框轴对齐，`rotate` 或 `sloped` 与 `bg` 同写会报错。斜排的标签可写 `rect(@p) | text("A") | fill("bg") | rotate(30)`，底色随框一起转。
 - **调色板是深色的**：不铺 `bg` 时，`text` 的近白色在白色页面上几乎看不见。教程第一步就铺背景，一半原因在此。
 - **公式是同一层里的 `<g>`**：整份文件只有一个 `<svg>`。以前是嵌套视口，只认扁平 SVG 的工具会丢公式；现在不会了。
 
@@ -460,7 +460,7 @@ $ cargo test --test tutorials
 
 TikZ 的 tutorial 教的是一个通用绘图语言：相对坐标、极坐标、`foreach`、样式继承、交点、裁剪，十八节逐步加码。HelixLang 的目标窄得多：它把"一张数据图"写成声明式的 IR，坐标、文字宽度、公式盒都在编译时算好，公式排成路径；正文仍是 `<text>`，字形最终由字体栈决定，但不依赖 TeX/KaTeX。
 
-所以这篇教程只教 HelixLang 真正支持的那条路：坐标（绝对、极坐标、`relative` 和 `advance`）、`as`、`each`、命名点、显式图层、显式文字。TikZ 那种写进状态的 `\clip` 没有，裁切说在语句的边界上：组里是 `group clip=<名字>`，顶层是 `clip "名字";`；`scale` 也不藏起来。读完之后，你应该知道：
+裁切一组图元用 `draw group() | clip("窗") { … }`。顶层的 `clip "窗";` 从这一句开始作用到文件末尾。下面这些写法都用到了前面的例子。
 
 - 怎样用 `as` 为几个坐标共用的数值命名；
 - 为什么这个网格是一个 `grid`，而刻度那几根短线是一个 `each`；

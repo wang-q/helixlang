@@ -89,7 +89,7 @@ draw meet("around_a","around_b") | take_side("above") | name("D");
 line AB… and construct the equilateral triangle DAB on it."（§1 引的那句）
 
 这里照原话作：两个圆各过对方的圆心，交点就是第三个顶点。三行换一行，多出来的两行是**两个不画
-出来的圆**，`stroke=none`——它拿走的是墨，不是几何：圆照样有名字、有半径、能被 `meet` 相交。
+出来的圆**，`stroke("none")`——它拿走的是墨，不是几何：圆照样有名字、有半径、能被 `meet` 相交。
 
 TikZ 手册自己也承认这条捷径是"省事"：那一节的小标题叫 *Using Partway Calculations for the
 Construction of D*，正文说"要重画这些圆太麻烦了"。**麻烦是真的，所以更要看它省掉的是什么。**
@@ -111,7 +111,7 @@ draw line("D",lerp("D","B",3.75)) | name("ray_b") | style("help");
 `DG ≈ 197`，`DA ≈ 71`，所以倍率要大于 `197 / 71 ≈ 2.76`。TikZ 选了 `3.75`，这里照抄——照抄的
 好处是两张图能叠在一起比。
 
-两行末尾都带 `name=`：一条线起了名字，才可以被 `meet` 拿来相交（下一节）。
+两行末尾都带 `name`：一条线起了名字，才可以被 `meet` 拿来相交（下一节）。
 
 ## 5. 圆与一条线：`meet` 收两个名字，其中可以有一条线
 
@@ -127,9 +127,9 @@ draw meet("H","ray_b") | name("G");
 \path [name intersections={of=H and B--F}] coordinate (G) at (intersection-1);
 ```
 
-TikZ 的做法是给那条线一个 `name path`，然后 `of=H and B--F`。这里一模一样：`line … name=ray_b`
-把这条线放进路径表，`meet "H" "ray_b"` 拿它当另一边。**`meet` 没有多一个参数**——它收的仍然
-是两个名字，只是名字底下可以是一个圆，也可以是一条线。
+TikZ 用 `name path` 给路径起名，再用 `of=H and B--F` 取交点。
+这里用 `line("D",lerp("D","B",3.75)) | name("ray_b")` 把线放进路径表。
+`meet("H","ray_b") | name("G")` 取圆和这条路径的交点，给它起名 G。
 
 解也不用采样：一段直线与一个圆是**一元二次**，两个根都是闭式。`rim_stroke` 把每一段都代入
 `|a + t·e − c|² = r²`，只有落在 `0 ≤ t ≤ 1` 的根算数。
@@ -138,8 +138,8 @@ TikZ 的做法是给那条线一个 `name path`，然后 `of=H and B--F`。这�
 也照这个意思：`ray_b` 从 `D` 出发、到 `F` 为止，圆 `H` 只穿它**一次**。另一半（在 `D` 那一侧
 的交点）不在这一段上，所以不算。
 
-一次，就不必说 `take=`。这是上一篇定下的那条规矩的另一半：两个交点要说话，**一个交点不用**。要是
-换成一条穿过圆心的弦，两个交点都在段上，那就得写 `take=right` 或 `take=left`——`tests/meet.rs`
+一次，就不必说 `take_side`。这是上一篇定下的那条规矩的另一半：两个交点要说话，**一个交点不用**。要是
+换成一条穿过圆心的弦，两个交点都在段上，那就得写 `take_side("right")` 或 `take_side("left")`——`tests/meet.rs`
 里两边都有。
 
 顺便说清两件它**不**做的事（都有测试）：
@@ -147,7 +147,7 @@ TikZ 的做法是给那条线一个 `name path`，然后 `of=H and B--F`。这�
 | 写什么 | 结果 |
 | --- | --- |
 | 圆与 `bend` 或 `arc` | 报错，圆只与另一个圆或直段求交 |
-| `meet "A" "ray_b"`：一个点 | 报错"`…` 是一个点"——点不是边，没有东西可穿 |
+| `meet("A","ray_b")`：一个点 | 报错"`…` 是一个点"——点不是边，没有东西可穿 |
 
 ## 6. 第二个圆，以及为什么 `L` 也只有一个
 
@@ -158,7 +158,7 @@ draw meet("K","ray_a") | name("L");
 
 `K` 是"以 `D` 为心、过 `G`"的圆——半径又是两点之间的距离，不是数。它与 `ray_a`（`D` 经 `A`
 到 `E` 的那一段）只有一个交点：`D` 是圆心，`A` 在里面（`DA ≈ 71 < 197`），`E` 在外面
-（`DE = 3.75 · 71 ≈ 268 > 197`）。所以 `L` 也不用 `take=`。
+（`DE = 3.75 · 71 ≈ 268 > 197`）。所以 `L` 也不用 `take_side`。
 
 到这里为止，图里每一个字母都齐了，而**只用到了四样东西**：写下来的（`A` `B` `C`）、
 两点距离撑出来的圆（`H` `K`）、交点（`D` `G` `L`）、倍数（`E` `F`）。
@@ -181,18 +181,18 @@ draw "K" | anchor("north_west") | offset([-6, 6]) | math("$K$") | size(17) | anc
 分开，因为「朝盒角」与「朝纸上的 135°」不是一条射线。
 
 `| offset([-6,6])` 从这个交点向左、向上各移 6，沿半径向外移了约 8.5 像素。
-`anchor=center` 把字的中心放在平移后的点上。去掉位移，圆弧就会穿过字母。
+`anchor("center")` 把字的中心放在平移后的点上。去掉位移，圆弧就会穿过字母。
 
 其余八个字母标的是点，没有边框：
 
 | 源码 | 这里 |
 | --- | --- |
-| `label=left:\A` | `offset("A",[-11,0])`，`anchor=east` |
-| `label=right:\B` / `\G` | `offset("B",[11,0])` / `offset("G",[11,0])`，`anchor=west` |
-| `label=above:\C` / `\D` | `offset("C",[0,12])` / `offset("D",[-10,10])`，`anchor=center` |
-| `label=-135:\E` | `on_path("ray_a",1)`，`anchor=east` |
-| `label=-45:\F` | `on_path("ray_b",1)`，`anchor=west` |
-| `label=below:\L` | `offset("L",[-13,-5])`，`anchor=east` |
+| `label=left:\A` | `offset("A",[-11,0])`，`anchor("east")` |
+| `label=right:\B` / `\G` | `offset("B",[11,0])` / `offset("G",[11,0])`，`anchor("west")` |
+| `label=above:\C` / `\D` | `offset("C",[0,12])` / `offset("D",[-10,10])`，`anchor("center")` |
+| `label=-135:\E` | `on_path("ray_a",1)`，`anchor("east")` |
+| `label=-45:\F` | `on_path("ray_b",1)`，`anchor("west")` |
+| `label=below:\L` | `offset("L",[-13,-5])`，`anchor("east")` |
 
 `on_path("ray_a",1)` 和 `on_path("ray_b",1)` 分别取两条路径的终点。
 把 `lerp` 的比例从 3.75 改成别的数，E 和 F 就跟着移动。
@@ -223,9 +223,8 @@ draw text([520, 410],"Let [A]{color=warm} be the given point, and [BC]{color=acc
 有十来个字母要换色。它不是图，是文章；抄进来要再多二十来条 `text`，而推导本身在这个页面里
 讲比在图上讲清楚（§1 末尾引的那句"therefore `AL` also equals `BC`"就是它的结论）。
 
-对齐与断行也没有：`text` 的宽度是量出来的结果，不是输入，所以"折到这一栏宽"这件事没有
-（手册 §2.5）。形状里的多行能按 `align=` 靠左、居中、靠右，那管的是一块字里面几行怎么并，
-不是折行。断点全是作者写的——这里恰好每行都不到 400 像素，右栏有 470，看起来像是排过。
+右栏宽 470 像素。每一行说明都用独立的 `text` 放置，行宽不到 400 像素。需要让文字自动折行时，
+可以放进形状，用 `textwidth` 指定列宽，`align("justify")` 做两端对齐（[两端对齐](../topics/nodes.md#两端对齐)）。
 
 `[A]{color=warm}[L]{color=miss}` 这两个方括号是**挨着的**，中间没有空格：源码写的是 `\A\L`，
 A 是橙的、L 是红的，所以这里也是两段，不是一段。
@@ -272,7 +271,7 @@ $ hxs docs/tutorials/03b-euclids-second.hxs -o /tmp/euclid2.svg
 $ python tools/svg2png.py docs/tutorials/03b-euclids-second.hxs
 ```
 
-把 `point [290, 372] name=C;` 换成下面这条语句，`C` 下移 42，线段 `BC` 相应缩短。
+把 `draw point([290, 372],"C");` 换成下面这条语句，`C` 下移 42，线段 `BC` 相应缩短。
 
 ```hxs
 draw point([290, 330],"C");
@@ -287,10 +286,10 @@ draw point([290, 330],"C");
 
 照抄的：
 
-- **`circle through=(C)`** → `circle "B" through=C`。半径都是"到那个点的距离"。
+- **`circle through=(C)`** → `circle("B") | through("C")`。半径都是"到那个点的距离"。
 - **`$(D)!3.75!(A)$`** → `lerp("D","A",3.75)`。从 D 朝 A 走 3.75 个 DA。
-- **`name path` + `name intersections`** → 给线起 `name=`，`meet "H" "ray_b"` 直接取。
-- **`label=left` / `=right` / `=above`** → 点加偏移配 `anchor=`。
+- **`name path` + `name intersections`** → 给线起 `name`，`meet("H","ray_b")` 直接取。
+- **`label=left` / `=right` / `=above`** → 点加偏移配 `anchor`。
 
 换写法的：
 
@@ -299,21 +298,21 @@ draw point([290, 330],"C");
   只是让字不压在弧上；TikZ 的 `label` 默认往外让 `0.3cm`，同一个意思。
 - **抖动量写下来，不用 `rand`。** 见 §2。
 
-没做的：
+图稿中未采用的写法有以下几处。
 
-- **`!{sin(60)*2}!90:(B)`：中点再转 90°。** `!90: b` 的转法已经有了（§2.1），缺的是前面那个
-  算出来的比例：`!` 两边只收数，不在里面排算式。
+- TikZ 的 `!{sin(60)*2}!90:(B)` 先把射线转 90°，再按给定比例取点。这里可以写成
+  `lerp("A","B",0.5) | lerp("B",sin_deg(60)*2,90)`，第一步取中点，第二步从中点量到 D。
 - **`text width` 自动断行与两端对齐。** 见 §8。
 - **`\A` 这样的宏。** 源码用 `\def\A{\textcolor{orange}{$A$}}` 把"橙 A"包起来，整张图用了
   十四次；这里 A 在图上是一处 `math`，在正文里是 `[A]{color=warm}` 那样的一段——换色改这两处。
-- **`\clip`。** 这一章没有；写 `group clip=<名字> { … }` 是同一个意思，见 `HELIXLANG.md` 的
+- **`\clip`。** 这一章没有；写 `draw group() | clip("窗") { … }` 是同一个意思，见 `HELIXLANG.md` 的
   §2.4 与 [`topics/paths.md`](../topics/paths.md)。
 
 ## 12. 这一篇验证了什么
 
 `tests/meet.rs` 覆盖本篇用的三类交点：两圆（闭式）、圆与一段线（一元二次，一头在圆内的
-线段只穿一次、穿过圆心的弦穿两次且 `take=` 分左右、闭合的角与折线都找到同一个交点、
-`stroke=none` 的线照样能算）、两条线（一次方程，平行与没碰上各自报错）。不肯猜的几条：画在
+线段只穿一次、穿过圆心的弦穿两次且 `take_side` 分左右、闭合的角与折线都找到同一个交点、
+`stroke("none")` 的线照样能算）、两条线（一次方程，平行与没碰上各自报错）。不肯猜的几条：画在
 圆外的段不算"延长后会相交"、报错里给出圆心到这一段的最近距离、圆与曲线不收、点不是边、组挪动时
 两者一起挪。
 
@@ -323,5 +322,5 @@ draw point([290, 330],"C");
 不斜。
 
 参考：[`docs/HELIXLANG.md`](../HELIXLANG.md) §2.1（`lerp`）、§2.2（`meet` 语句）、
-§2.3（`through=` 与 `take=`）、§2.4（名字与方位）、[`docs/DESIGN.md`](../DESIGN.md)（`meet` 的另一半：只算这一段、
+§2.3（`through` 与 `take_side`）、§2.4（名字与方位）、[`docs/DESIGN.md`](../DESIGN.md)（`meet` 的另一半：只算这一段、
 闭合线的收口边、"作"与"算"）。

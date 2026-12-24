@@ -40,8 +40,8 @@ terminal/.style={rounded rectangle, minimum size=6mm, very thick,
  vh path/.style={to path={|- (\tikztotarget)}}]
 ```
 
-`red!50!black!50` 是**先**把红掺一半黑（`#800000`），**再**把那个掺一半白（`#C08080`）；
-下沿的 `red!50!black!20` 是 `#E6CCCC`。`black!50` 是 `#808080`，`black!20` 是 `#CCCCCC`。
+`red!50!black!50` 是**先**把红掺一半黑（`"#800000"`），**再**把那个掺一半白（`"#C08080"`）；
+下沿的 `red!50!black!20` 是 `"#E6CCCC"`。`black!50` 是 `"#808080"`，`black!20` 是 `"#CCCCCC"`。
 注意连线与终结符的边框是**同一个**灰——`draw=black!50` 在图的选项里，样式只是再说一遍。
 
 矩阵是三行：
@@ -87,13 +87,13 @@ skip loop/.style={to path={-- ++(0,#1) -| (\tikztotarget)}}
 | 量到的 | 值（pt） | 源码里是哪一句 | 图里写成 |
 | --- | --- | --- | --- |
 | 框高 | 17.00 | `minimum size=6mm` | 51 |
-| 第一个框 | 77.04 × 17 | 字 + `inner sep` | `size=[231, 51]` |
-| `digit` | 34.54 × 17 | 五个等宽字 | `size=[104, 51]` |
-| 端子圆 | ⌀17 | `minimum size` 同时管宽高 | `r=25.5` |
+| 第一个框 | 77.04 × 17 | 字 + `inner sep` | `size([231, 51])` |
+| `digit` | 34.54 × 17 | 五个等宽字 | `size([104, 51])` |
+| 端子圆 | ⌀17 | `minimum size` 同时管宽高 | `r(25.5)` |
 | 支撑点间距 | 11.94 | `column sep=4mm` | 36 |
-| 边框 | 1.1955 | `very thick`（1.2pt） | `width=3.6` |
-| 连线 | 0.797 | `thick`（0.8pt） | `width=2.4` |
-| 折角 | 4 | `rounded corners` | `corner=12` |
+| 边框 | 1.1955 | `very thick`（1.2pt） | `width(3.6)` |
+| 连线 | 0.797 | `thick`（0.8pt） | `width(2.4)` |
+| 折角 | 4 | `rounded corners` | `corner(12)` |
 | 分支圆 | 中线上下 18.2 | 行距 | ±55 |
 | 三个环 | 17、17、31.2 | `skip loop=±6mm` / `-11mm` | 51、51、93 |
 
@@ -106,19 +106,19 @@ skip loop/.style={to path={-- ++(0,#1) -| (\tikztotarget)}}
 ### 3.1 用两种颜色填充一个面
 
 TikZ 用 `top color=` 和 `bottom color=` 分别给出上沿和下沿的颜色。HelixLang 把两种颜色放进一个数组。
-第一个框的 `fill=[alpha("text",0.30),alpha("miss",0.45)]` 让上沿从不透明度 30% 的正文色
-逐渐过渡到下沿不透明度 45% 的红色。只给一种颜色，如 `fill=alpha("miss",0.45)`，整个框就用同一种颜色。
+第一个框的 `fill([alpha("text",0.30),alpha("miss",0.45)])` 让上沿从不透明度 30% 的正文色
+逐渐过渡到下沿不透明度 45% 的红色。只给一种颜色，如 `fill(alpha("miss",0.45))`，整个框就用同一种颜色。
 
 编译器把平涂存成 `Paint::Solid`，把线性渐变存成 `Paint::Shade`。渐变的 `angle` 来自
-`shadeangle=`，默认从上沿走到下沿。SVG 把它写成 `<linearGradient>`，放在 `<defs>` 里。
+`shadeangle`，默认从上沿走到下沿。SVG 把它写成 `<linearGradient>`，放在 `<defs>` 里。
 
-### 3.2 `face=`：形状里的字有三种字面
+### 3.2 `face`：形状里的字有三种字面
 
 源码里非终结符是 `font=\itshape`（衬线斜体），终结符是 `font=\ttfamily`（等宽）。形状在这里
-没有自己的字体，所以这是一个键：`face=sans`（默认）/ `mono` / `serif`，与 `cut=` 各管一件事——
+没有自己的字体，所以这是一个键：`face("sans")`（默认）/ `mono` / `serif`，与 `cut` 各管一件事——
 `face` 是"哪一份字"，`cut` 是"这一份字的哪个切面"。
 
-`mono` 这个旧写法还在（`text … "16" mono`），它读作 `face=mono`：两种写法落成同一份图。
+`text(@p,"16") | mono()` 与 `text(@p,"16") | face("mono")` 都把数字排成等宽。
 
 字号两边不同：源码两边都是 10pt，但这两份字面每 em 的宽度不同（"unsigned integer" 在衬线里
 8.10 em、在无衬线里 7.38 em、等宽是一格 0.6 em），要让框落在量出来的 231 与 104 上，
@@ -126,8 +126,8 @@ TikZ 用 `top color=` 和 `bottom color=` 分别给出上沿和下沿的颜色�
 
 ## 4. 七条线的折点
 
-`line "a" hv "b";` 先横后竖，`vh` 先竖后横。两种走法各生成一个折点。
-`corner=` 只能磨圆写出来的顶点，与这两种走法互斥（§2.2）。
+`draw line("a",hv("b"));` 先横后竖，`vh` 先竖后横。两种走法各生成一个折点。
+`corner` 只能磨圆写出来的顶点，与这两种走法互斥（§2.2）。
 图中四段绕行线各有一个折点，写三个点。三个环各有两个折点，写四个点。
 
 ```hxs
@@ -137,7 +137,7 @@ draw line("plus",offset("p8",[0, 55]),"p8") | style("wire") | arrow("end");
 ```
 
 最后那个点写的是**形状的名字**，不是坐标：端点落在名字上就裁到边框，这就是 `shorten >=-1pt`
-在这张图里的位置。`corner=12` 写在 `wire` 样式里——源码的 `every join/.style={rounded corners}`
+在这张图里的位置。`corner(12)` 写在 `wire` 样式里——源码的 `every join/.style={rounded corners}`
 本来就是"每条 join 都磨角"，不是逐条写。
 
 三个环各两个折角：
@@ -151,7 +151,7 @@ draw line("p6",[709, 37],[1257, 37],"p9") | style("wire") | arrow("end");       
 中间那条与底下那条的落点写的是 79 与 37：这两个数是从 PDF 上量的（§2 那张表），写成
 `offset("p4",[0,-51])` 是同一处（51 是框高），这里留量到的数。
 
-箭头是 `arrow=end`，尺寸由线宽定：`6 + 2·width`，2.4 的线给 10.8px，正好是源码里
+箭头是 `arrow("end")`，尺寸由线宽定：`6 + 2·width`，2.4 的线给 10.8px，正好是源码里
 `Stealth` 的 3.6pt。**但形状不一样**：我们画的是三角形，`Stealth` 的背是凹进去的燕尾。
 这一点没补——它要的是"箭头有几种头"，不是"箭头大一点"。
 
@@ -161,23 +161,22 @@ draw line("p6",[709, 37],[1257, 37],"p9") | style("wire") | arrow("end");       
   TeX 每次抖得一样，我们还没有这个约定。振幅 0.15pt 在屏幕上不到半个像素。
 - **`\matrix` 与 `\graph`。** 这一章后半教的就是这两样自动摆位，也正是 [`DESIGN.md`](../DESIGN.md)
   「刻意不跟」里的第一条：节点位置我们直接写坐标，不要一个隐式的布局算法。
-- 手册用白纸，教程在 `layer 0;` 上铺 `fill=bg` 的深底。非终结符的边框用 `stroke=alpha("miss",0.55)`，
-  框内的渐变用 `fill=[alpha("text",0.30),alpha("miss",0.45)]`，下沿的红色比边框浅。
+- 手册用白纸，教程在 `layer 0;` 上铺 `fill("bg")` 的深底。非终结符的边框用 `stroke(alpha("miss",0.55))`，
+  框内的渐变用 `fill([alpha("text",0.30),alpha("miss",0.45)])`，下沿的红色比边框浅。
 
-## 6. 顺手修掉的一个真 bug
+## 6. 框的尺寸下限
 
-做这一篇时想用 `min=52` 当那个 6mm 的下限，结果发现**它从加进来那天起就没生效过**：
+文字撑开的框用 `minimum(52)` 指定宽高下限。旧版编译器曾在排文字时提前取走这个值，下面一行是当时的写法。
 
 ```rust
 // 错的样子：`min` 在盒子读它之前，被当成"标签自己的键"取走了
 for name in ["text", "math", "font", "inset", "min"] { let _ = keys.take(name); }
 ```
 
-`node_in` 从不看 `min`（它只管字），`min` 是盒子的事；这一行把它提前取走，`BoxKeys.min`
-永远是 `None`。圆的路径上还有第二处：`report_leftovers` 跑在盒子之前，会先报 "cannot be used on this statement"。
-两处都改了，`tests/nodes.rs` 补了三条——此前**没有任何测试写过 `min=`**，所以两年没人发现。
+`min` 是内部键名。旧实现读到它时就从选项里取走了，计算框的宽高时 `BoxKeys.min` 一直是 `None`。
+画圆时还会在计算外框前报告有未用的选项。这两处都已修正，测试在 `tests/nodes.rs`。
 
-这一篇最后没用上 `min=`（框的宽高都是从 PDF 上量的，写死更准），但那三条测试留下来了。
+图中各框的尺寸按手册 PDF 实测，用 `size` 和 `r` 直接给出。
 
 ## 7. 完整文件
 
@@ -195,16 +194,16 @@ for name in ["text", "math", "font", "inset", "min"] { let _ = keys.take(name); 
 //
 // 逐处的对照（这里写的 → 源码里的那一处）：
 //
-//   `size=[231,51]` scales a 77 × 17 pt box by three.
+//   `size([231,51])` scales a 77 × 17 pt box by three.
 //   The TikZ minimum size of 6 mm sets the height.
-//   `corner=12`               `rounded corners`（`every join`）：4pt
-//   `face=serif cut=italic`   `font=\itshape`：非终结符用衬线斜体
-//   `face=mono`               `font=\ttfamily`：终结符（`.` `digit` `E` `+` `-`）用等宽
-//   `fill=[alpha("text",0.30),alpha("miss",0.45)]` gives the two stops.
+//   `corner(12)`               `rounded corners`（`every join`）：4pt
+//   `face("serif") | cut("italic")`   `font=\itshape`：非终结符用衬线斜体
+//   `face("mono")`               `font=\ttfamily`：终结符（`.` `digit` `E` `+` `-`）用等宽
+//   `fill([alpha("text",0.30),alpha("miss",0.45)])` gives the two stops.
 //   The first color is at the top, the second at the bottom.
-//   `stroke=alpha("miss",0.55)` uses the red outline on a dark background.
-//   `width=3.6` / `width=2.4` `very thick` / `thick`
-//   `arrow=end`               `>={Stealth[round]}` 与 `tip/.style={->,shorten >=1pt}`
+//   `stroke(alpha("miss",0.55))` uses the red outline on a dark background.
+//   `width(3.6)` / `width(2.4)` `very thick` / `thick`
+//   `arrow("end")`               `>={Stealth[round]}` 与 `tip/.style={->,shorten >=1pt}`
 //
 // 三处没跟：`random steps` 的抖动（第一张图才有）、`\matrix` 与 `\graph`（这一章后半
 // 教的两样自动摆位）、以及纸张的白底（这一套图共用深底，见讲解 §6）。
@@ -285,11 +284,11 @@ cargo run --bin hxs -- docs/tutorials/04-diagrams-as-simple-graphs.hxs -o out/04
 
 几处可以试的改动：
 
-- 把 `fill=[alpha("text",0.30),alpha("miss",0.45)]` 换成 `fill=alpha("miss",0.45)`，整块就都用渐变下沿的颜色。
-- `face=serif` → `face=sans`：非终结符的框会窄一点（衬线更宽），字也换了骨头。
-- `corner=12` → `corner=0`：十个折角全变尖（四条绕行线各一个、三个环各两个），`every join`
+- 把 `fill([alpha("text",0.30),alpha("miss",0.45)])` 换成 `fill(alpha("miss",0.45))`，整块就都用渐变下沿的颜色。
+- `face("serif")` → `face("sans")`：非终结符的框会窄一点（衬线更宽），字也换了骨头。
+- `corner(12)` → `corner(0)`：十个折角全变尖（四条绕行线各一个、三个环各两个），`every join`
   那条就没了。
-- `width=3.6` → `width=2.4`：`very thick` 变 `thick`，边框与连线一样粗——源码里这两处本来
+- `width(3.6)` → `width(2.4)`：`very thick` 变 `thick`，边框与连线一样粗——源码里这两处本来
   就是两个粗细，一样粗就分不出"框"与"线"。
 
 ## 9. 和 TikZ 的关系
@@ -301,7 +300,7 @@ cargo run --bin hxs -- docs/tutorials/04-diagrams-as-simple-graphs.hxs -o out/04
 | 字符 | 1771 | 1367 |
 
 语句比它多六条，多在两处：`style` 三行（TikZ 写在 `\tikzset` 里，算在样式那一段）、
-以及每个节点要自己写 `size=`/`font=`/`face=`（TikZ 一句 `[nonterminal]` 就带上了）。
+以及每个节点要自己写 `size`/`font`/`face`（TikZ 一句 `[nonterminal]` 就带上了）。
 行数反而少，因为 TikZ 的 `\matrix` 一行一个格子地摆，我们一行一个节点。
 
 真正的差别不在数量，在**这张图证明了什么**：一个带渐变的、两种字面的、有七个绕行节点的图，
@@ -310,7 +309,7 @@ cargo run --bin hxs -- docs/tutorials/04-diagrams-as-simple-graphs.hxs -o out/04
 
 ## 10. 这一篇验证了什么
 
-- `fill=["text","miss"]` 画出两色渐变，`shadeangle=` 只转动渐变，形状保持原方向（`tests/shade.rs`）。
-- `face=serif` / `face=mono` 真的换字面，框的宽跟着变（`tests/cut.rs`）。
-- `mono` 与 `face=mono` 是同一份图（同上）。
+- `fill(["text","miss"])` 画出两色渐变，`shadeangle` 只转动渐变，形状保持原方向（`tests/shade.rs`）。
+- `face("serif")` / `face("mono")` 真的换字面，框的宽跟着变（`tests/cut.rs`）。
+- `mono` 与 `face("mono")` 是同一份图（同上）。
 - 这张图的十三个箭头、四个圆、两个框、一个胶囊、三条环的高度（`tests/tutorials.rs`）。

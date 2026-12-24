@@ -472,7 +472,7 @@ draw point([50, 50],"B");
 draw point([50, 90],"C");
 draw line("D",lerp("D","B",3.75)) | name("ray");   // 从 D 朝 B 走 3.75 倍
 draw circle("B") | through("C") | name("H");        // 心 B，过 C
-draw meet("H","ray") | name("G");              // 只有一个交点，不必写 take=
+draw meet("H","ray") | name("G");              // One intersection, so take_side is optional.
 ```
 
 一段直线与一个圆是一元二次：`|a + t·e − c|² = r²`，两个根都是闭式，落在 `0 ≤ t ≤ 1` 的才算。

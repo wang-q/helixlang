@@ -25,7 +25,8 @@ $ nwr common Homo Pan Mus Danio
 
 ```sh
 nwr common Homo Pan Mus Danio > genera.nwk
-printf 'tree (28,122) "%s" depth=480 gap=48 size=15 support=11 stroke=accent width=1.6 cap=round;\n' "$(cat genera.nwk)" > genera.hxs
+printf 'draw tree([28,122],"%s") | depth(480) | gap(48) | size(15) | support(11) | stroke("accent") | width(1.6) | cap("round");\n' \
+    "$(cat genera.nwk)" > genera.hxs
 hxs genera.hxs -o genera.svg
 hxs docs/tutorials/nwr-common.hxs -o genera.pdf
 ```
@@ -35,7 +36,7 @@ hxs docs/tutorials/nwr-common.hxs -o genera.pdf
 
 ## 核对枝与标注
 
-这份输入省略了枝长，每条枝按 1 计。根到最远的叶子经过四条枝，`depth=480`
+这份输入省略了枝长，每条枝按 1 计。根到最远的叶子经过四条枝，`depth(480)`
 让每条横枝长 120 像素。图中的横向距离只表示这份输入保留的层数，不能用来推算分化时间。
-`gap=48` 控制相邻两片叶子的纵坐标差。`support=11` 显示非根内部节点的名字，
+`gap(48)` 控制相邻两片叶子的纵坐标差。`support(11)` 显示非根内部节点的名字，
 这里给的是分类名。输入若带数值枝长，见[带枝长的树](../../figures/tree.hxs)。

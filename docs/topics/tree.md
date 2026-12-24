@@ -6,7 +6,7 @@
 [注释表](tree.tsv)取自 `nwr info --tsv Danio Homo Mus Pan`，用学名作 `key`，保留 `division` 列。
 表里 Danio 排第一，图里 Vertebrates 仍在最下一行。
 
-`name=t` 给每个带标签的节点登记一个点。`xy("col","t_Danio")` 取列首的横坐标与 Danio 的纵坐标。
+`name("t")` 给每个带标签的节点登记一个点。`xy("col","t_Danio")` 取列首的横坐标与 Danio 的纵坐标。
 `row_by_key(@tree,"Danio"):division` 按名字查表，找不到就报错，重复时取第一行。
 
 ```hxs
@@ -47,7 +47,7 @@ each ["Homo", "Pan", "Mus", "Danio"] as @genus {
 ## 句法树的节点框
 
 句子 “The swallows cross the Atlantic” 的主语是 NP，谓语是 VP。
-`mode=tidy` 把根 Sentence 的中心放在 (45,140)。内部节点用 12 像素的字，叶子用 16 像素的字。
+`mode("tidy")` 把根 Sentence 的中心放在 (45,140)。内部节点用 12 像素的字，叶子用 16 像素的字。
 从 VP 框的东边到 cross 框的西边相距 40，The 和 swallows 两框之间留 16。
 橙框用 `fit` 包住 Object 和它下面两个词的框，宽度随 Atlantic 的字宽变化。
 

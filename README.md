@@ -95,8 +95,13 @@ draw point([@px, @cy],"f");
 draw circle("o",@r) | stroke("text_secondary") | width(1.2);
 draw line("o","f") | stroke("accent") | width(3) | cap("round");      // cosine
 draw line("f","p") | stroke("miss") | width(3) | cap("round");        // sine
-draw math([526, 386],"\sin 30^\circ = \frac{1}{2}") | size(18) | color("miss") | anchor("base_west");
+draw math([526,386],q(\sin 30^\circ = \frac{1}{2}))
+    | size(18) | color("miss") | anchor("base_west");
 ```
+
+`circle`, `line` and `math` construct values. Each `draw` places a value on
+the page. A pipe passes the value to the next function, so `| width(3)`
+sets the stroke width and `| cap("round")` rounds the ends.
 
 Coordinates are logical pixels with y pointing up. `accent`, `miss` and
 `text_secondary` are names from the built-in palette.
@@ -124,14 +129,25 @@ from parenthesized coordinates to arrays and drawing functions.
 ```hxs
 [[10,10],[40,30],[70,20]] as @curve;
 draw line(@curve) | name("profile") | stroke("accent");
+circle([0,0],3) | fill("warm") as @dot;
 each @curve as @p {
-    draw circle(@p,3) | fill("warm");
+    draw @dot | at(@p);
 }
-draw "profile" | on_path(0.5) | offset([0,12]) | text("50%") | anchor("base");
+draw "profile"
+    | on_path(0.5)
+    | offset([0,12])
+    | text("50%")
+    | anchor("base");
 ```
 
-The [pipe](docs/HELIXLANG.md#绘图参数里的管道) passes the midpoint of the path
-to `offset` as its first argument. The label sits 12 pixels above that point.
+The loop reuses `@dot` at three positions. Each call to `at` returns a new
+circle. The last [pipeline](docs/HELIXLANG.md#绘图参数里的管道) finds the
+midpoint of the path, moves up 12 pixels, creates a label and centers its
+baseline on that point.
+
+Older drawings need an explicit `draw` and function calls for options.
+The [drawing migration table](docs/design/29-drawing-values.md#旧图稿怎么改)
+covers shape constructors, styles, annotations, rows and groups.
 
 See the [migration guide](docs/design/24-hxs-migration.md) for drawings written
 with `let`, dollar references or implicit repetition. The
@@ -190,7 +206,7 @@ The guides and reference pages are in Chinese.
 
 - Start with the [unit circle](docs/tutorials/01-a-unit-circle.md). Each [tutorial](docs/tutorials/README.md) pairs a complete `.hxs` file with a PNG preview.
 - Browse [short examples](docs/topics/README.md) to see how a coordinate, style, or data column changes the drawing.
-- Look up [statements](docs/HELIXLANG.md#22-语句) and [keys](docs/HELIXLANG.md#23-键) in the language reference.
+- Look up [constructors and directives](docs/HELIXLANG.md#22-语句) and [modifiers](docs/HELIXLANG.md#23-键) in the language reference.
 - For use in other projects, see [integration examples](docs/INTEGRATIONS.md) and [compatibility notes](docs/COMPATIBILITY.md).
 - Read the [design notes](docs/DESIGN.md) for implementation details and comparisons with TikZ and CeTZ.
 
@@ -247,7 +263,7 @@ and the [Newick tutorial](docs/tutorials/nwr-common.md).
 
 - `SKILL.md` — the workflow: pick a template, write, compile, read the numbers
   in the SVG, look at a screenshot, report honestly.
-- `templates/` — short examples for many statements, with index pointers to a
+- `templates/` — examples of constructors and directives, with index pointers to a
   larger example or specification passage when there is no standalone one.
   Examples marked `golden` have a matching `.svg` from `docs/topics`; the
   specification examples are compile-checked only. The directory also holds
@@ -369,9 +385,9 @@ The page is the figure, with no margin: a logical pixel is 1/60 cm, so a 640×40
 figure becomes a 302×189 pt page and `\includegraphics` needs no scaling. One
 figure, one page; several figures, several files, as with the PNG step.
 
-A face is chosen per cut. `--font` is the plain face; `--bold-font` and
-`--italic-font` are the files `cut=bold` and `cut=italic` are measured and
-embedded in. A CJK family that publishes one weight per file is set that way:
+`--font` supplies the regular face. `--bold-font` and `--italic-font` supply
+the faces used to measure and embed runs styled with `cut("bold")` and
+`cut("italic")`. A CJK family may provide one weight per file.
 
 ```console
 $ hxs slides.hxs --pdf --font SourceHanSansSC-Normal.otf \
@@ -533,7 +549,7 @@ shapes differ.
 <details>
 <summary>Source, examples, tests and tools</summary>
 
-- `src/syntax/parse/mod.rs` — the DSL parser, `src/syntax/ast.rs` — its AST and shared
+- `src/syntax/parse/` for directives and drawing values, `src/syntax/ast.rs` for the AST and shared
   helpers, `helixlang::expr` for shared expressions and
   `src/syntax/vars/mod.rs` for typed inputs,
   `src/compile/` — IR building, `src/render/svg/mod.rs` — SVG and HTML,

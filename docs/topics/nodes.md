@@ -9,14 +9,13 @@
 
 ## 一个节点
 
-节点是形状与字一个对象：手册的 `\node[draw]{abc}` 画出来的框由字撑开，框与字一起摆。这里是
-同一个语句上的两件事：形状语句给出框，`text=` 或 `math=` 给出框里的字。写了 `size=` 就有精确
-的框，不写就由字撑开。
+手册中的 `\node[draw]{abc}` 让文字撑开外框，两者一起摆放。HelixLang 用 `rect`、`circle` 或 `ellipse` 生成形状，
+再用 `text` 或 `math` 把文字放进框里。矩形与椭圆可以用 `size` 指定宽高，圆可以用 `r` 指定半径。
 
 ### 一条语句里的框与字
 
-`rect [60, 60] size=[100, 40] text="abc"` 画一个框，字排在框心。`circle` 与
-`ellipse` 是同一套：字撑开的写法不写 `size=`、`r=`，写了就按写下的数。
+`draw rect([60,60]) | size([100,40]) | text("abc");` 画一个框，字排在框心。`circle` 与
+`ellipse` 是同一套：字撑开的写法不写 `size`、`r`，写了就按写下的数。
 
 ```hxs
 draw rect([0, 0],[240, 120]) | fill("bg");
@@ -33,7 +32,7 @@ draw rect([180, 60]) | size([100, 40]) | stroke("text_dim");
 </svg>
 <!-- /fig -->
 
-右边那个框没有 `text=`，是一个空框；两个框的尺寸一样，字写在形状上，不写在框旁边。
+右边那个框没有 `text`，是一个空框；两个框的尺寸一样，字写在形状上，不写在框旁边。
 
 ### 三种形状
 
@@ -61,7 +60,7 @@ draw ellipse([196, 60]) | text("abc") | stroke("text_dim");
 
 ### 四条边、三条边与一只飞镖
 
-`shape=` 换的是边框，`size=`、字撑开、`anchor=` 与 `rotate=` 都不动。`diamond` 是盒子四条边的
+`shape` 换的是边框，`size`、字撑开、`anchor` 与 `rotate` 都不动。`diamond` 是盒子四条边的
 中点连起来，`triangle` 是上边的中点与两个下角，`dart` 是东沿中点那个尖加西边两个角、中间一个
 凹口；方位词落在边上，三角形的 `east` 落在横射线与斜边相交处，飞镖的 `west` 落在凹口上。
 
@@ -91,7 +90,7 @@ draw rect([180, 55]) | shape("dart") | text("abc") | rotate(45) | stroke("text_d
 
 ### 转边框，不动字
 
-`borderrotate=` 只转边框那条多边形，字留在原处。第四只飞镖另加了 `rotate=`，两个角叠着走：
+`borderrotate` 只转边框那条多边形，字留在原处。第四只飞镖另加了 `rotate`，两个角叠着走：
 边框转了 45° 又和整个形状一起转了 45°。盒子不变，转出去的边框可以越出盒子。
 
 ```hxs
@@ -121,7 +120,7 @@ draw rect([180, 55]) | shape("dart") | text("d") | rotate(45) | borderrotate(45)
 
 ### 第五条边框：梯形
 
-`shape=trapezium` 的两条边各斜 60°，上边是盒子的宽、高是盒子的高，下边因此比上边宽
+`shape("trapezium")` 的两条边各斜 60°，上边是盒子的宽、高是盒子的高，下边因此比上边宽
 `2·半高·cot 60°`，落在盒子外面；它另有八个词，四个角与四条边的中点。上边与下边的中点既是
 `top_side` / `bottom_side`，也是 `north` / `south`。
 
@@ -168,7 +167,7 @@ draw "b" | anchor("left_side") | circle(2) | fill("accent");
 
 ### 拆开的圆：一道弦，两段字
 
-`split` 把圆分成两半：上半段是 `text=` / `math=`，下半段是 `lower=` / `lowermath=`。弦在正中、
+`split_node` 把圆分成两半：上半段是 `text` / `math`，下半段是 `lower_text` / `lowermath`。弦在正中、
 两端落在圆上，两段各在自己那半的正中；框按高的那半长，宽取较宽的那一行。
 
 左边那只的上半段是斜体、下半段小一号，右边那只的下半段换了颜色。字号、切面、字面、颜色各有
@@ -198,8 +197,8 @@ draw circle([180, 56]) | split_node() | stroke("text") | math("q_1") | lowermath
 
 ### 框怎么画
 
-`stroke=` 画边、`fill=` 铺面、`width=` 是边线的粗细、`corner=` 把矩形的角磨圆。四个键各管
-一件事，同一个框上可以一起写；`corner=` 只给 `rect`。
+`stroke` 画边、`fill` 铺面、`width` 是边线的粗细、`corner` 把矩形的角磨圆。四个键各管
+一件事，同一个框上可以一起写；`corner` 只给 `rect`。
 
 ```hxs
 draw rect([0, 0],[240, 120]) | fill("bg");
@@ -223,7 +222,7 @@ draw rect([185, 60]) | size([60, 36]) | text("abc") | corner(12) | stroke("text_
 
 ### 字撑开框
 
-不写尺寸时，框的宽是字的墨盒宽加两边的 `inset=`，高是这一行的上伸与下伸加两边的 `inset=`。
+不写尺寸时，框的宽是字的墨盒宽加两边的 `inset`，高是这一行的上伸与下伸加两边的 `inset`。
 `circle` 的半径取这个框的半对角线（`pgfmoduleshapes.code.tex:1198-1250`），`ellipse` 的
 两条半轴取字框的 `√2` 倍（`pgflibraryshapes.geometric.code.tex:39-40`）：两种取法都让字框的
 四个角落在边框里，取半宽会切掉宽字的角。
@@ -247,18 +246,18 @@ draw ellipse([250, 70]) | text("椭圆") | rotate(-20) | stroke("warm");
 </svg>
 <!-- /fig -->
 
-圆的半径比字的半宽大，因为要够到字的角。椭圆的 `rotate=` 转的是整个形状：边、方位词与字一
+圆的半径比字的半宽大，因为要够到字的角。椭圆的 `rotate` 转的是整个形状：边、方位词与字一
 起转（`coordinates.md` 的「形状自己转」）。TikZ 的 `transform shape` 是同一个角，只是它从外层
-来：那里外层的 `rotate=` 只转坐标，要它落到节点上才写这个键，落下来就是把两个角加起来，所以
-这里写一个和。缩放同理，`scale=` 写进 `size=` 与 `font=`。
+来：那里外层的 `rotate` 只转坐标，要它落到节点上才写这个键，落下来就是把两个角加起来，所以
+这里写一个和。缩放同理，`scale` 写进 `size` 与 `font`。
 
 ### 下限
 
-`min=` 是尺寸的下限，TikZ 的 `minimum size`。字小的时候框不缩过它；字撑开一个比它大的框时
+`minimum` 是尺寸的下限，TikZ 的 `minimum size`。字小的时候框不缩过它；字撑开一个比它大的框时
 这个键不起作用。对圆它是直径下限，半径至少为这个数的一半；对椭圆它是外接盒宽高的下限，
 两个半轴至少为这个数的一半。
 
-`min=`、`minw=` 与 `minh=` 只用于由文字撑开的尺寸，不能和精确尺寸 `size=`、`r=` 或 `fit` 同写。
+`minimum`、`minw` 与 `minh` 只用于由文字撑开的尺寸，不能和精确尺寸 `size`、`r` 或 `fit` 同写。
 
 ```hxs
 draw rect([0, 0],[240, 170]) | fill("bg");
@@ -282,12 +281,12 @@ draw circle([140, 45]) | math("p_{10}") | minimum(26) | stroke("text_dim");
 </svg>
 <!-- /fig -->
 
-上一排没写下限，`p` 与 `p_10` 撑出两个不一样的圆；下一排写了 `min=26`，两个圆一样大。
+上一排没写下限，`p` 与 `p_10` 撑出两个不一样的圆；下一排写了 `minimum(26)`，两个圆一样大。
 
 ### 只托一边
 
-`minw=` 与 `minh=` 在矩形和椭圆上各托一边，TikZ 的 `minimum width` 与 `minimum height`。只给高的时候，
-宽仍是字撑出来的那一列；与 `min=` 一起写取大的。圆只有一个半径，这两个键都作为直径下限，取较大的值。
+`minw` 与 `minh` 在矩形和椭圆上各托一边，TikZ 的 `minimum width` 与 `minimum height`。只给高的时候，
+宽仍是字撑出来的那一列；与 `minimum` 一起写取大的。圆只有一个半径，这两个键都作为直径下限，取较大的值。
 
 ```hxs
 draw rect([0, 0],[240, 150]) | fill("bg");
@@ -311,12 +310,12 @@ draw rect([150, 40]) | text("a") | stroke("text_dim");
 </svg>
 <!-- /fig -->
 
-上排两个框的字一样高，左边写了 `minh=44` 就撑高了；下排两个框的字一样宽，左边写 `minw=64`
+上排两个框的字一样高，左边写了 `minh(44)` 就撑高了；下排两个框的字一样宽，左边写 `minw(64)`
 就撑宽了。
 
 ### 写下的尺寸
 
-`size=[宽,高]` 与 `r=` 是精确尺寸。字放不下时报错，并给出它要多少——TikZ 的
+`size([@w,@h])` 与 `r` 是精确尺寸。字放不下时报错，并给出它要多少——TikZ 的
 `minimum width` 是取大，写下的数与画出来的数在那边可以不一样。
 
 ```hxs
@@ -339,7 +338,7 @@ draw rect([180, 60]) | size([100, 36]) | text("abcde") | stroke("text_dim");
 
 ### 内边距
 
-`inset=` 是字到框边的距离，TikZ 的 `inner sep`，写在形状上默认 3。字撑开的框按它长大一圈，
+`inset` 是字到框边的距离，TikZ 的 `inner sep`，写在形状上默认 3。字撑开的框按它长大一圈，
 圆心与框心不动。
 
 ```hxs
@@ -361,11 +360,11 @@ draw rect([196, 60]) | inset(18) | text("abc") | font(16) | stroke("text_dim");
 </svg>
 <!-- /fig -->
 
-三个框里的字一样大，`inset=` 0、6、18，框各宽 36。
+三个框里的字一样大，`inset` 0、6、18，框各宽 36。
 
 ### 锚点在边框外面
 
-`outersep=` 说锚点在边框外面多远，TikZ 的 `outer sep`。画出来的框不动：动的是锚点、
+`outersep` 说锚点在边框外面多远，TikZ 的 `outer sep`。画出来的框不动：动的是锚点、
 `fit` 围出来的盒子，与停到边框上的路径。
 
 ```hxs
@@ -426,8 +425,8 @@ draw circle([210, 75],40) | text("影子") | stroke("text") | fill("#1b2230") | 
 
 ### 围住几个形状
 
-`rect fit` 与 `circle fit` 后面的坐标不是角，是要围住的东西：一个带名字的形状（四条边都
-算）、一个命名点，或一个字面坐标。`pad=` 往四周各推开多少，默认 0，可为负。包围盒取
+`rect(@points) | fit()` 与 `circle(@points) | fit()` 围住数组里的所有对象。可以放入带名字的形状（四条边都
+算）、一个命名点，或一个字面坐标。`pad` 往四周各推开多少，默认 0，可为负。包围盒取
 `center ± u ± v` 的四个角，转过 30° 的框也盖得住，框外面会多出一点空隙
 （TikZ 取四个方位锚点，转过之后框会切掉两个角，`pgfmanual-en-library-fit.tex:57`）。
 
@@ -452,11 +451,11 @@ draw rect(["a","b","c"]) | fit() | pad(12) | stroke("warm");
 </svg>
 <!-- /fig -->
 
-围的是三个形状的边界，不是中心：`pad=12` 是框到最外那条边留的缝。
+围的是三个形状的边界，不是中心：`pad(12)` 是框到最外那条边留的缝。
 
 ### 圆的围法
 
-`circle fit` 的圆心是包围盒的中心，半径取半对角线加 `pad`（`pgfmoduleshapes.code.tex:1187-1250`）。
+`circle(@points) | fit()` 的圆心是包围盒的中心，半径取半对角线加 `pad`（`pgfmoduleshapes.code.tex:1187-1250`）。
 
 ```hxs
 draw rect([0, 0],[240, 180]) | fill("bg");
@@ -476,8 +475,8 @@ draw circle("box") | fit() | stroke("warm");
 
 ### 圆过点或形状中心
 
-`through=` 给一个名字：点取那个点，形状取它的中心。半径是圆心到这个位置的距离，TikZ 的
-`circle through`。与 `r=`、`fit`、`text=`、`min=`、`minw=`、`minh=` 同写报错：半径由两点距离定，
+`through` 给一个名字：点取那个点，形状取它的中心。半径是圆心到这个位置的距离，TikZ 的
+`circle through`。与 `r`、`fit`、`text`、`minimum`、`minw`、`minh` 同写报错：半径由两点距离定，
 不能再给它尺寸或下限。
 
 ```hxs
@@ -498,19 +497,19 @@ draw line([150, 60],"p") | stroke("warm") | dash([4,4]);
 
 ## 框里的字
 
-字号由 `font=` 给，默认 12。框按这个数去量字，所以字号变了，字撑开的框跟着变。框由坐标或
-字撑开的形状不能放进 `scale=` 的 `group`：框跟着缩、字不缩，两边会差一个倍数（§2.4）。
-`size=` 定的框不随组缩，字也不缩，可以放。
+字号由 `font` 给，默认 12。框按这个数去量字，所以字号变了，字撑开的框跟着变。框由坐标或
+字撑开的形状不能放进 `scale` 的 `group`：框跟着缩、字不缩，两边会差一个倍数（§2.4）。
+`size` 定的框不随组缩，字也不缩，可以放。
 
 用 [`--svg-embed`](../HELIXLANG.md#41-元素与属性) 导出时，字体随图保存，框里的字仍可选中。导出后用 `tools/subset_svg.py --woff2` 裁剪并压缩字体，文字仍留在 SVG 中。用 `--svg-outline` 时，字转为路径。两种方式都保留框的大小与锚点位置。
 
 ### 两行
 
-`text=` 和 `text` 都按换行符断行，行距 1.2 个字号。引号里的 `\n` 会产生换行符，`q(\n)` 保留这两个字符。
+`text` 和 `text` 都按换行符断行，行距 1.2 个字号。引号里的 `\n` 会产生换行符，`q(\n)` 保留这两个字符。
 框按行数长高：宽取最宽的一行，高在首行的上伸与末行的下伸之外，每多一行加一个行距。
 
-整块围在框心，几行靠哪一边由 `align=` 说，值收 `left`、`center`（默认）、`right`。对齐的
-是字的墨盒，不是框：`min=` 把框撑大时，几行字仍围在框心。断行前后的空格不算。
+整块围在框心，几行靠哪一边由 `align` 说，值收 `left`、`center`（默认）、`right`。对齐的
+是字的墨盒，不是框：`minimum` 把框撑大时，几行字仍围在框心。断行前后的空格不算。
 
 ```hxs
 draw rect([0, 0],[240, 120]) | fill("bg");
@@ -534,13 +533,13 @@ draw rect([200, 60]) | text("框里的字\n两行") | font(13) | inset(6) | alig
 </svg>
 <!-- /fig -->
 
-三个框里是同一句，第二条只有两个字。`align=` 换一下，那两个字落到墨盒的左端、中间、右端，
+三个框里是同一句，第二条只有两个字。`align` 换一下，那两个字落到墨盒的左端、中间、右端，
 框的宽窄与位置不变。
 
 ### 写下的高与深
 
-`textheight=` 与 `textdepth=` 换掉的是字盒的高与深（TikZ 的 `text height` / `text depth`），
-框再按新盒子加四边的 `inset=`。它和 `minh=` 不是一件事：`minh=` 托的是框，字仍在框里居中；
+`textheight` 与 `textdepth` 换掉的是字盒的高与深（TikZ 的 `text height` / `text depth`），
+框再按新盒子加四边的 `inset`。它和 `minh` 不是一件事：`minh` 托的是框，字仍在框里居中；
 写下的高是字盒的高，字坐在盒子的下沿。
 
 ```hxs
@@ -566,8 +565,8 @@ draw rect([196, 60]) | text("y") | textheight(21) | textdepth(0) | stroke("text_
 
 ### 折到多宽
 
-`textwidth=` 是这一列排多宽（TikZ 的 `text width`）。同一句给三个宽度，行数跟着变；框宽是
-写下的宽度加两边各一份 `inset=`，与最长那一行有多长无关。
+`textwidth` 是这一列排多宽（TikZ 的 `text width`）。同一句给三个宽度，行数跟着变；框宽是
+写下的宽度加两边各一份 `inset`，与最长那一行有多长无关。
 
 ```hxs
 draw rect([0, 0],[240, 220]) | fill("bg");
@@ -618,7 +617,7 @@ draw rect([120, 60]) | textwidth(110) | text("一个节点是一个形状加一�
 
 ### 两端对齐
 
-`align=justify` 把每一行撑到列的两边，撑开的是词与词之间的空档。下面两个框装同一句、同一个
+`align("justify")` 把每一行撑到列的两边，撑开的是词与词之间的空档。下面两个框装同一句、同一个
 列宽，断点也一样：上框每行的右端不齐，下框除了最后一行，每一行都顶到框的内边。多出来的宽度
 平分给这一行的每一个空档，字母的间距不动——TeX 拉的是词间胶。
 
@@ -655,13 +654,13 @@ draw rect([120, 56]) | textwidth(176) | inset(12)
 <!-- /fig -->
 
 最后一行留着不齐的右沿，写下的 `\n` 断出来的行也一样：这两处后面还有空档吃不掉的余量。
-没有 `textwidth=` 就没有折行，一行字也就没有"哪一边"，`justify` 与 `left` 这时都把它搁在框心；
+没有 `textwidth` 就没有折行，一行字也就没有"哪一边"，`justify` 与 `left` 这时都把它搁在框心；
 写了列宽而字只有一行，两者都贴着列的左沿（TikZ 的条目说"没有断行时 `justify` 与 `left` 相
 同"）。一个词独占一行、或一行全是汉字（没有空档），也没有可撑的地方。
 
 ### 切面
 
-`cut=` 说框里的字用哪个切面：`plain`（默认）、`bold`、`italic`、`bold-italic`。加粗换同一族
+`cut` 说框里的字用哪个切面：`plain`（默认）、`bold`、`italic`、`bold-italic`。加粗换同一族
 的 700，斜体换另一族字（Arimo 与 Tinos，与 Arial / Times New Roman 逐字同宽）。
 
 ```hxs
@@ -687,7 +686,7 @@ draw rect([192, 60]) | text("abc") | cut("italic") | stroke("text_dim");
 
 ### 字面
 
-`face=` 说用哪一份字：`sans`（默认）、`mono`、`serif`。同一个字号换一份字，字的宽与框的宽
+`face` 说用哪一份字：`sans`（默认）、`mono`、`serif`。同一个字号换一份字，字的宽与框的宽
 都跟着变。
 
 ```hxs
@@ -711,7 +710,7 @@ draw rect([190, 60]) | text("abc") | face("serif") | stroke("text_dim");
 
 ### 字号
 
-`font=` 写在形状上，框里每个字都是这个字号。
+`font` 写在形状上，框里每个字都是这个字号。
 
 ```hxs
 draw rect([0, 0],[240, 120]) | fill("bg");
@@ -734,7 +733,7 @@ draw circle([196, 60]) | font(24) | text("p") | stroke("text_dim");
 
 ### 公式
 
-`math=` 与 `text=` 只能写一个：一个形状装一段字。公式按行内排（`\textstyle`），不按展示排，
+`math` 与 `text` 只能写一个：一个形状装一段字。公式按行内排（`\textstyle`），不按展示排，
 所以它不会把框撑到两行高。
 
 ```hxs
@@ -753,13 +752,13 @@ draw rect([185, 65]) | size([56, 44]) | math("\frac{a}{b}") | font(14) | stroke(
 </svg>
 <!-- /fig -->
 
-左边那个圆没有 `r=`，半径由公式撑开；右边写了 `size=`，公式排在框心。`cut=` 只管
-`text=`，写在 `math=` 上报错：公式里哪个字母斜由公式自己决定。
+左边那个圆没有 `r`，半径由公式撑开；右边写了 `size`，公式排在框心。`cut` 只管
+`text`，写在 `math` 上报错：公式里哪个字母斜由公式自己决定。
 
 ## 字落在哪一点
 
-`anchor=` 说这个点指的是字盒的哪一边。九个方位与形状读同一张表：`anchor("b","north")` 是框的北边中点，
-`text anchor("b","north") "…" anchor=south` 就把字的底边放在那个点上，不必先算半个字高。另有三种只有
+`anchor` 说这个点指的是字盒的哪一边。九个方位与形状读同一张表：`anchor("b","north")` 是框的北边中点，
+`draw "b" | anchor("north") | text("A") | anchor("south");` 就把字的底边放在那个点上，不必先算半个字高。另有三种只有
 一行字才有：`base` 是基线居中，`base_west` 与 `base_east` 是基线的两端。不写是 `base_west`。
 
 ### 同一个点，三种锚
@@ -841,9 +840,9 @@ draw "b" | anchor("south_east") | point("q9") | dot();
 </svg>
 <!-- /fig -->
 
-九个点都是 `anchor("b","方位")` 能读到的同一个点。每个字用相反的锚把自己摆在框外：`anchor=south`
-在北边点上、`anchor=north` 在南边点上，角上的字把那个角贴在自己的角上；只有中心的那个用
-`anchor=center` 压在点上。
+九个点都是 `anchor("b","方位")` 能读到的同一个点。每个字用相反的锚把自己摆在框外：`anchor("south")`
+在北边点上、`anchor("north")` 在南边点上，角上的字把那个角贴在自己的角上；只有中心的那个用
+`anchor("center")` 压在点上。
 
 ### 框边当坐标
 
@@ -877,7 +876,7 @@ draw "b" | anchor("north_west") | point("nwb") | dot();
 ### 框也有一条基线
 
 装字的框记着自己那行字的基线，所以 `base` / `base_west` / `base_east` 在框上也收，
-与九个方位读同一张表。挂一个框时写 `anchor=base_west`，基线西端就落在那个坐标上，
+与九个方位读同一张表。挂一个框时写 `anchor("base_west")`，基线西端就落在那个坐标上，
 框从这里往上、往右长。
 
 ```hxs
@@ -914,7 +913,7 @@ draw rect(@cWest) | size([60, 40]) | text("d") | anchor("base_west") | name("c")
 
 `mid` 是基线上面半个小写 `x` 的高度，也就是字母 `x` 的中间。它与 `base` 平行，差的那半个
 `x` 由字号与字体给出：字号 36 的框里差 9.8，字号 12 的框里差 3.3。挂框时写
-`anchor=mid_west`，这条线的西端落在坐标上。
+`anchor("mid_west")`，这条线的西端落在坐标上。
 
 字号一样时两条线给出的排法相同——差的是一个常量。字号不同才看得出它们不是一回事：
 `base` 让两行字的底边对齐，`mid` 让 `x` 的中部对齐。
@@ -956,18 +955,18 @@ draw line(anchor("c","mid_east"),anchor("d","mid_west")) | stroke("match") | das
 
 ## 标注
 
-手册把标注挂在 node 上（`label=`、`pin=`，`pgfmanual-en-tikz-shapes.tex:2133`），位置、距离、字
-都从 node 算。这里有两条路：形状语句上的 `label=` / `pin=`，或者另写一条 `text` 自己摆。
-`label=` 与 `pin=` 按位置挑选字盒朝向形状的那条边。要给某一处标注单独设置样式，
-用下文「标注自己的样子」里的键组。位置写 `"center"` 时标注落在形状中心。
+手册把标注挂在 node 上（`label`、`pin`，`pgfmanual-en-tikz-shapes.tex:2133`），位置、距离、字
+都从 node 算。这里有两条路：形状语句上的 `label` / `pin`，或者另写一条 `text` 自己摆。
+`label` 与 `pin` 按位置挑选字盒朝向形状的那条边。要给某一处标注单独设置样式，
+用下文「标注自己的样子」里的`options()`。位置写 `"center"` 时标注落在形状中心。
 
 ### 字自己朝外
 
-`label=["north","A"]` 把 A 放在上方。数组第一项可以是任意有限角度（度，按 360° 周期计算），也可以是九个方位名之一。
+`label(["north","A"])` 把 A 放在上方。数组第一项可以是任意有限角度（度，按 360° 周期计算），也可以是九个方位名之一。
 字的锚是背对形状的那一边：0° 用
 `west`、90° 用 `south`、45° 用 `south_west`。四段字于是各贴在圆外。
-`center` 把字放在形状中心；没有外向方向，所以 `labeldistance=` 与 `pindistance=` 都不产生位移，
-`pin=["center","A"]` 的引线长度为零。
+`center` 把字放在形状中心；没有外向方向，所以 `labeldistance` 与 `pindistance` 都不产生位移，
+`pin(["center","A"])` 的引线长度为零。
 
 ```hxs
 draw rect([0, 0],[300, 170]) | fill("bg");
@@ -987,14 +986,14 @@ draw circle([150, 82],42) | text("my") | fill("neutral") | stroke("text_dim") | 
 </svg>
 <!-- /fig -->
 
-写公式换一个键，`labelmath=`，与 `text=` / `math=` 是同一对。位置不写就是 `north`（手册的
+写公式换一个键，`labelmath`，与 `text` / `math` 是同一对。位置不写就是 `north`（手册的
 `label position=above`，它写成 `label=$s$`）。
 
 ### 两度那一跳
 
 主方向左右两度以内用那个方向，出了两度用角：`2` 用 `west`（字的西边中点贴着边框），`3` 用
 `south_west`（字的西南角贴着边框）。同一处的两段字因此一上一下错开，手册把它叫 "jump"。
-角度可以用变量给出。图中 `@a` 的值是 2，`label=[@a,"2°"]` 把第一段字放在 2° 的位置。
+角度可以用变量给出。图中 `@a` 的值是 2，`label([@a,"2°"])` 把第一段字放在 2° 的位置。
 
 ```hxs
 draw rect([0, 0],[260, 150]) | fill("bg");
@@ -1015,7 +1014,7 @@ draw circle([80, 75],40) | text("c") | font(16) | fill("neutral") | stroke("text
 
 ### 方位名是角，角度是射线
 
-`label=["north_east","ne"]` 读的是框的那个角，`label=[45,"45"]` 读的是射线从边上出去的地方。宽框与椭圆上这是两处：
+`label(["north_east","ne"])` 读的是框的那个角，`label([45,"45"])` 读的是射线从边上出去的地方。宽框与椭圆上这是两处：
 45° 的射线落在边上，离角还有一段。圆上没有这个分别，两条都落在同一点。
 
 ```hxs
@@ -1036,8 +1035,8 @@ draw rect([150, 62]) | size([210, 60]) | text("box") | fill("neutral") | stroke(
 
 ### 引脚
 
-`pin=` 与 `label=` 同一个位置、同一段字，另画一条从边框到字的细线。线长由 `pindistance=`
-说，默认三个 x 高（`3ex`：字号 12 时 19.5，字号 36 时 58.6）；`labeldistance=` 是 `label=`
+`pin` 与 `label` 同一个位置、同一段字，另画一条从边框到字的细线。线长由 `pindistance`
+说，默认三个 x 高（`3ex`：字号 12 时 19.5，字号 36 时 58.6）；`labeldistance` 是 `label`
 那侧的对应键，默认 0，写个数就把字推出去，负数是往里挪。`pindistance` 为负时，字端也移进
 形状。
 
@@ -1066,15 +1065,15 @@ draw circle([250, 62],26) | text("x") | fill("neutral") | stroke("text_dim") | p
 </svg>
 <!-- /fig -->
 
-标注与形状里的字同一副脸：`font=` `cut=` `face=` `color=` 一起过去。字要有颜色，不能写 `color=none`。
+标注与形状里的字同一副脸：`font` `cut` `face` `color` 一起过去。字要有颜色，不能写 `color("none")`。
 
 ### 标注自己的样子
 
-给标注指定选项时，写 `label={position="north" text="X" color="warm"}`，对应 TikZ 的
-`label={[red]above:X}`（`pgfmanual-en-tikz-shapes.tex:2170`）。`text=` 给出标注文字，
-`position=` 省略时取 `north`。`anchor=` 指定字盒的锚点，`name=` 给字盒命名，
-后面的语句可以从 `anchor("名字","方位")` 起笔。引脚另收 `pindistance=`
-与 `pinedge={…}`，后者收线条样式键（如 `stroke=`、`width=`、`dash=`、`cap=`、`arrow=`），不展开语句级的 `style=`；另有 `shorten=` 控制靠形状那头的线起点：正数往字端缩，负数移进形状；超过 `pindistance` 时起点越过字端，线段反向。
+给标注指定选项时，写 `label(options() | position("north") | text("X") | color("warm"))`，对应 TikZ 的
+`label={[red]above:X}`（`pgfmanual-en-tikz-shapes.tex:2170`）。`text` 给出标注文字，
+`position` 省略时取 `north`。`anchor` 指定字盒的锚点，`name` 给字盒命名，
+后面的语句可以从 `anchor("名字","方位")` 起笔。引脚另收 `pindistance`
+与 `pinedge(options() | width(1))`，后者收线条样式键（如 `stroke`、`width`、`dash`、`cap`、`arrow`），不展开语句级的 `style`；另有 `shorten` 控制靠形状那头的线起点：正数往字端缩，负数移进形状；超过 `pindistance` 时起点越过字端，线段反向。
 
 ```hxs
 draw rect([0, 0],[340, 175]) | fill("bg");
@@ -1106,12 +1105,12 @@ draw circle([255, 92],30) | text("q") | fill("neutral") | stroke("text_dim")
 </svg>
 <!-- /fig -->
 
-左边的圆上，顶上的「亮」用 `color=warm` 换色，西边的`贴`把自己的顶边贴在边框点上（不写这一
+左边的圆上，顶上的「亮」用 `color("warm")` 换色，西边的`贴`把自己的顶边贴在边框点上（不写这一
 条时贴的是它的东边，整段字挂在圆外），45° 那份起了名字，线从那个盒子起笔。右边的圆上，东边
-那支引脚的线是 `warm`、四个像素宽，北边那支仍是默认的灰细线：`pinedge=` 只管写它的那一支。
+那支引脚的线是 `warm`、四个像素宽，北边那支仍是默认的灰细线：`pinedge` 只管写它的那一支。
 
-引脚那条细线还能写成波浪：`pinedge={snake prelength=…}` 把直线换成正弦，周期 10pt、振幅
-2.5pt（PGF 的 `snake` 初值），`prelength=` 是起头留直的非负像素数；超过引脚长度时整条保持直线
+引脚那条细线还能写成波浪：`pinedge(options() | snake() | prelength(8))` 把直线换成正弦，周期 10pt、振幅
+2.5pt（PGF 的 `snake` 初值），`prelength` 是起头留直的非负像素数；超过引脚长度时整条保持直线
 （手册第 252 页写 `pre length=4pt`，约 8.44）。三条引脚各写一遍，尖仍落在边框那一头：
 
 ```hxs
@@ -1141,11 +1140,11 @@ draw circle([60, 52],34) | text("my circle") | fill("neutral") | stroke("text_di
 
 ### 标注也能有自己的框
 
-`draw` 给这段字画一圈框：字盒子四边各留三分之一字号，`inset=` 换掉这个数，`width=` 换线宽。
-框的墨跟着字走，所以 `color=warm draw` 两样都是暖色。写了框，字往里让一个 `inset`，框的近边才
+`outline()` 给这段字画一圈框：字盒子四边各留三分之一字号，`inset` 换掉这个数，`width` 换线宽。
+框的墨跟着字走，所以 `color("warm") | outline()` 两样都是暖色。写了框，字往里让一个 `inset`，框的近边才
 落在边框点上——挂上去的是一整个 node，不是一段字。
 
-标注自己站得直：形状写 `rotate=`，转的是边框与框里的字，标注只换位置。手册 251 页那张
+标注自己站得直：形状写 `rotate`，转的是边框与框里的字，标注只换位置。手册 251 页那张
 `[red]center:R` 的红 R 就是正的，印出来量过。要它按纸面的方向摆，写 `absolute`：右图那一段
 与左图同一条语句，多这一个词，标注就从"转过的那一边"换到"纸上的正东"。
 
@@ -1174,12 +1173,12 @@ draw rect([250, 112]) | size([70, 24]) | text("main node") | fill("neutral") | s
 
 ## 自己写一条 text
 
-`label=` 只替作者挑锚。要两行、要单独上色、要给它起个名字，就另写一条 `text`：位置是形状的
+`label` 只替作者挑锚。要两行、要单独上色、要给它起个名字，就另写一条 `text`：位置是形状的
 方位加一个距离，锚自己说。
 
 ### 字在框外
 
-`text beside("b","right",10)` 从 `b` 的东边起步走 10（§2.1 的相对摆放），`anchor=base_west` 说字从这一点往右
+`beside("b","right",10) | text("A")` 从 `b` 的东边起步走 10（§2.1 的相对摆放），`anchor("base_west")` 说字从这一点往右
 排。方位词换成 `above`、`below`、`left` 就是另外三边。
 
 ```hxs
@@ -1203,8 +1202,8 @@ draw "b" | beside("above",8) | text("above") | anchor("base");
 
 ### 四边各一个
 
-每个字用自己的锚贴在框外：上边用 `anchor=south`（字的底落在框的北边）、下边用 `anchor=north`、
-左右用 `east` / `west`（字在框的两侧竖直居中）。四个方位词与 `anchor=` 是同一张表。
+每个字用自己的锚贴在框外：上边用 `anchor("south")`（字的底落在框的北边）、下边用 `anchor("north")`、
+左右用 `east` / `west`（字在框的两侧竖直居中）。四个方位词与 `anchor` 是同一张表。
 
 ```hxs
 draw rect([0, 0],[240, 120]) | fill("bg");
@@ -1231,7 +1230,7 @@ draw "b" | beside("left",10) | text("左") | anchor("east");
 
 ### 底纸
 
-`bg=` 在字下面垫一块框，`inset=` 是垫出来的边，默认 2。字压在网格或路径上时用它。
+`bg` 在字下面垫一块框，`inset` 是垫出来的边，默认 2。字压在网格或路径上时用它。
 
 ```hxs
 draw rect([0, 0],[240, 120]) | fill("bg");
@@ -1295,11 +1294,11 @@ draw "l" | on_path(0.75) | text("3/4") | above(8);
 </svg>
 <!-- /fig -->
 
-`above=8` 是沿法线抬起的距离，所以三个字与直线的距离一样。
+`above(8)` 是沿法线抬起的距离，所以三个字与直线的距离一样。
 
 ### 顺着路径斜过来
 
-`sloped` 把字转到路径在那一点的切向上，与 `rotate=` 互斥。切向朝左的那一段先把方向转过来，
+`sloped` 把字转到路径在那一点的切向上，与 `rotate` 互斥。切向朝左的那一段先把方向转过来，
 所以字总是从左往右读。
 
 ```hxs
@@ -1382,12 +1381,12 @@ draw "b" | on_path(0.5) | text("默认") | above(10) | anchor("base") | sloped()
 </svg>
 <!-- /fig -->
 
-`above=` 也跟着那一下转：同写 `above=10`，上一条落在线的下面，下一条落在上面。
+`above` 也跟着那一下转：同写 `above(10)`，上一条落在线的下面，下一条落在上面。
 
 
 ## 斜线上的两行字
 
-两个圆的描边宽 8，`outersep=auto` 让连线停在描边外沿。两行文字一起沿连线转动，
+两个圆的描边宽 8，`outersep("auto")` 让连线停在描边外沿。两行文字一起沿连线转动，
 第一行的数字换了颜色，第二行仍与第一行居中对齐。
 
 ```hxs
@@ -1434,7 +1433,8 @@ draw math([130,60],"|x|=\begin{cases}x & x\ge 0\\\\-x & x<0\end{cases}") | size(
 斜线向右走 120，向上走 60，倾角约为 26.565°。斜线上方的 `row` 把粗体的 Slope
 和蓝色分式排在同一条基线上，再绕整行中心转过这个角。分式的字号是 22，正文仍是 14。
 右边的纵坐标差单独用 `math` 排，绕公式中心转 90°。
-`row` 的两段都接收文本表达式。把 `"Slope"` 绑定给 `@label` 后，正文段可写 `@label {cut=bold}`。公式绑定给 `@formula` 后，公式段写 `math @formula {size=22 color=accent}`，图中的字和位置都不变。
+`row` 的两段都接收文本表达式。把 `"Slope"` 绑定给 `@label` 后，正文段可写 `span(@label) | cut("bold")`。
+把分式绑定给 `@formula` 后，公式段写 `formula(@formula) | size(22) | color("accent")`，图中的字和位置都不变。
 
 ```hxs
 draw rect([0,0],[360,200]) | fill("bg");
@@ -1468,10 +1468,10 @@ draw math([264,110],"\Delta y=60") | size(15) | anchor("center") | color("warm")
 
 两个公式的左边缘对齐。第一列按较宽的 Resistance 留宽，第二行从第一行盒底往下留 8 像素。外框包住整组。
 
-`group name=panel` 给整组起名，外框用这个名字取得组的范围。组名也可以写成 `not`，
-它与[表达式中的取反](../HELIXLANG.md#291-算术)按所在位置区分。
+`group() | name("panel")` 给整组起名，外框用这个名字取得组的范围。`name("not")` 也可以给组取名，
+引号里的文字与[表达式中的取反](../HELIXLANG.md#291-算术)写法不同。
 
-若要让标注随组绘制，同时保持外层自动画框不变，可用 `group floating { … }` 包住标注。标注超出画框时，需用 `bbox` 留出纸面。
+若要让标注随组绘制，同时保持外层自动画框不变，可用 `draw group() | floating() { … }` 包住标注。标注超出画框时，需用 `bbox` 留出纸面。
 
 ```hxs
 draw rect([0,28],[194,117]) | fill("bg");
@@ -1634,11 +1634,11 @@ draw @label
   （上文「标注自己的样子」）。
 - 块排版：`tabular` 要一张表，`\matrix` 要一串节点，`node halign header` 要一个表头。
   宽度与两端对齐已经能写（上面「折到多宽」与「两端对齐」），`flush left` / `flush right` /
-  `flush center` 就是 `align=` 加宽度。
-- 多部分节点：圆只支持一道弦分成上下两段（`split` / `lower=`，见上文），下半段可单独设字号、切面、字面与颜色；方块的 `rectangle split` 和三段以上的节点还没有。
+  `flush center` 就是 `align` 加宽度。
+- 多部分节点：圆只支持一道弦分成上下两段（`split_node` / `lower_text`，见上文），下半段可单独设字号、切面、字面与颜色；方块的 `rectangle split` 和三段以上的节点还没有。
 - 形状库的其余几样：`shape aspect` 与 `shape border uses incircle` 改的是尺寸，写
-  `size=` / `inset=` 就是同一张图；梯形的两个角度键写死 60°；飞镖自己那几个锚点（`tip`、
-  两条尾）还没有。四条边框与 `borderrotate=` 本身都有了。
+  `size` / `inset` 就是同一张图；梯形的两个角度键写死 60°；飞镖自己那几个锚点（`tip`、
+  两条尾）还没有。四条边框与 `borderrotate` 本身都有了。
 - 摆放的其余几样：`text` 那个锚点（形状的原点，这里没有原点这个东西）。量中心写
   `anchor("名字","center") | beside("below",60)`，见[量中心](coordinates.md#量中心)；
   角上一个数沿斜边、一对数按轴，见那一页的「从边界量起的距离」。

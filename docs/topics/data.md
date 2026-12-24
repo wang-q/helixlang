@@ -7,14 +7,14 @@
 ## 从两列数据得到一条路径
 
 `@toPoint` 把一行记录换算成一个点。横坐标每 kb 增加 50，纵坐标每倍增加 0.4。
-`line @data | map(@toPoint)` 让 `map` 按原表顺序对每行调用这个函数，`line` 连接得到的点。
+`@data | map(@toPoint) | line()` 让 `map` 按原表顺序对每行调用这个函数，`line` 连接得到的点。
 另一条管道按深度从小到大排序，取末行作为 `@peak`。用同一个函数计算峰值标记的位置。
 
 ```hxs
 draw rect([0,0],[360,170]) | fill("bg");
 draw grid([30,20],[330,140],[50,40]) | phase("corner") | stroke("border");
 (r => [30 + @r:pos * 50, 20 + @r:depth * 0.4]) as @toPoint;
-draw line(@data | map(@toPoint)) | stroke("accent") | width(2);
+draw @data | map(@toPoint) | line() | stroke("accent") | width(2);
 @data | sort_by(r => @r:depth) | item(-1) as @peak;
 draw point(@toPoint(@peak),"peak") | dot() | fill("warm");
 draw "peak" | offset([0,10]) | text(@peak:depth) | decimals(0) | anchor("base") | size(12)
