@@ -1929,14 +1929,25 @@ fn a_step_needs_a_point_in_front_of_it() {
     let message = err("line ++(10, 0) (20, 0);");
     assert!(message.contains("previous point"), "{message}");
 
-    let message = err("circle ++(10, 0) r=5;");
-    assert!(
-        message.contains("allowed only at coordinate positions"),
-        "{message}"
-    );
+    let errors = compile("circle ++(10, 0) r=5;").unwrap_err();
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    let message = &errors[0].msg;
+    assert!(message.contains("absolute coordinate"), "{message}");
 
     let message = err("point (0, 0) name=p;\nline (0, 0) ++(p);");
     assert!(message.contains("pair of numbers"), "{message}");
+}
+
+#[test]
+fn path_endpoints_can_be_relative_steps() {
+    for source in [
+        "spline (0,0) ++(5,1) +(10,2);",
+        "parabola (0,0) ++(10,10);",
+        "brace (0,0) +(10,10);",
+        "edges (0,0) { ++(10,10); }",
+    ] {
+        ok(source);
+    }
 }
 
 /// `(turn -45: 60)`：转的是**刚走过那一截**的朝向，不是纸上的横轴。手册那张

@@ -150,6 +150,8 @@ fn a_projection_lands_on_the_line() {
          point (b ! (a) ! (c)) name=foot;",
     );
     close(named(&fig, "foot"), P::new(30.0, 30.0));
+    let message = err("point ((b) ! (a) ! (c)) name=foot;");
+    assert!(message.contains("Invalid syntax here"), "{message}");
 }
 
 /// The line, not the segment: a foot beyond the far end is an answer, not a

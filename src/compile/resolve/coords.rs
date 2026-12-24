@@ -1425,14 +1425,12 @@ impl Compiler<'_> {
         Some(out)
     }
 
-    /// A `++` or `+` where no path runs. It names a step, and a step needs the
-    /// point written before it, so outside `line`, `curve` and `bend` there is
-    /// nothing for it to be measured from.
+    /// A relative step in a position that has no reference point.
     pub(in crate::compile) fn rel_here(&mut self, line: u32) -> P {
         self.diags.push(Diag {
             line,
             col: 1,
-            msg: "`++` and `+` measure from the previous point, and none is available here: they are allowed only at coordinate positions in `line`, `curve`, and `bend`"
+            msg: "`++` and `+` measure from the previous point, and none is available here. Use an absolute coordinate such as `(10, 0)`."
                 .to_string(),
         });
         P::new(0.0, 0.0)
@@ -1821,8 +1819,10 @@ impl Compiler<'_> {
         if at.quiet {
             self.silent_local(c, at.xf)
         } else {
+            // A failed lookup must not supply a point for subsequent geometry.
+            let before = self.diags.len();
             let p = self.local_point(c, at.xf, at.line);
-            Some(p)
+            (self.diags.len() == before).then_some(p)
         }
     }
 }

@@ -50,6 +50,24 @@ fn named_radius(fig: &helixlang::Figure, name: &str) -> f32 {
     }
 }
 
+#[test]
+fn a_missing_point_does_not_supply_a_placeholder_center_or_radius() {
+    for source in [
+        "circle (missing) r=10;",
+        "circle (0,0) through=missing;",
+        "circle fit (missing);",
+    ] {
+        let errors = compile(source).unwrap_err();
+        assert_eq!(errors.len(), 1, "{source}: {errors:?}");
+        assert!(errors[0].msg.contains("No point named `missing`"));
+    }
+
+    let source = "circle (a) r=10; circle (b) r=10;";
+    let errors = compile(source).unwrap_err();
+    assert_eq!(errors.len(), 2, "{errors:?}");
+    assert_eq!((errors[0].col, errors[1].col), (1, 18));
+}
+
 /// 3-4-5: the circle around A through B has radius 5, and no `r=5` was written.
 #[test]
 fn the_radius_is_the_distance_to_the_other_point() {
