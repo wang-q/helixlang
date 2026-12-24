@@ -9,10 +9,7 @@ use super::{
 };
 use crate::{
     Diag, Font, STATEMENTS, Vars,
-    expr::{
-        self, Value,
-        ast::{Expr, Pattern},
-    },
+    expr::{self, Value, ast::Pattern},
     vars,
 };
 use std::{collections::HashMap, ops::Range, rc::Rc};
@@ -37,6 +34,7 @@ pub(super) struct Drawing<'s> {
     pub font: &'s Font,
     pub row: Option<InputRow<'s>>,
     pub sources: eval::Sources,
+    pub expressions: expr::embed::Source<'s>,
     pub tokens: Vec<Token<'s>>,
     pub index: SourceIndex,
     pub text: String,
@@ -79,6 +77,7 @@ impl<'s> Drawing<'s> {
             font,
             row,
             sources: eval::Sources::default(),
+            expressions: expr::embed::Source::new(source),
             tokens: Vec::new(),
             index: SourceIndex::new(source),
             text: String::new(),
@@ -94,7 +93,7 @@ impl<'s> Drawing<'s> {
         // including its limit on paired delimiters. Never retry a failed
         // binding or evaluation as a drawing.
         if depth == 0
-            && let Ok(tree) = expr::parse_with_registry(source, eval::arity)
+            && let Ok(tree) = drawing.expressions.program_with_registry(eval::arity)
         {
             let out = drawing
                 .bind(tree, source, 0, &scope)
@@ -104,7 +103,7 @@ impl<'s> Drawing<'s> {
             drawing.result = out.result;
             return Ok(drawing);
         }
-        drawing.tokens = tokens::lex(source).map_err(|at| {
+        drawing.tokens = tokens::lex(source, &drawing.expressions).map_err(|at| {
             let (line, col) = drawing.index.position(at);
             vec![Diag {
                 line,
@@ -455,15 +454,25 @@ impl<'s> Drawing<'s> {
             return Err(Fault::new(at, "Unclosed `each` body"));
         }
         let origin = self.tokens[first + 1].start;
-        // The last outer `as` belongs to HXS. Validate its target with the
-        // public grammar without joining it to a second `as` in the input.
+        // The last outer `as` belongs to HXS. The target follows the same
+        // grammar and uses the same byte offsets as a public binding.
         let separator = self.tokens[bind].start;
-        let header = format!("0 {}", &self.source[separator..open.start]);
-        let Expr::Bind { target, .. } = expr::ast::parse(&header)
-            .map_err(|e| Fault::expression(separator - 2, &header, e))?
-        else {
-            return Err(invalid());
-        };
+        let (target, end) = self
+            .expressions
+            .binding_target(self.tokens[bind].end())
+            .map_err(|e| Fault::expression(0, self.source, e))?;
+        if end != self.tokens[i - 1].end() {
+            let extra = self.tokens.partition_point(|t| t.start < end);
+            let t = self.tokens[extra];
+            return Err(Fault::expression(
+                0,
+                self.source,
+                expr::Error {
+                    kind: expr::Kind::Syntax,
+                    span: t.start..t.end(),
+                },
+            ));
+        }
         let expr = &self.source[origin..separator];
         let body = i + 1..open.after - 1;
         let Some(scope) = scope else {

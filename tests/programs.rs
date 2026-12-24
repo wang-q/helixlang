@@ -387,3 +387,35 @@ fn repeated_drawing_positions_use_lexical_values_and_the_original_column() {
         }
     }
 }
+
+#[test]
+fn redundant_parentheses_also_collapse_around_embedded_expressions() {
+    let wrap = |text: &str| format!("{}{text}{}", "(".repeat(512), ")".repeat(512));
+    let x = wrap("4");
+    let y = wrap("@x * 3");
+    let src = format!("{x} as @x; circle ({x},{y}) r={x}; {y}");
+    let output = execute(&src).unwrap();
+    assert_eq!(output.result, Some(Int(12)));
+    assert_eq!(output.bindings()["x"], Int(4));
+    assert!(matches!(&output.figure.items[0], Item::Circle {center, ..}
+        if center.x == 4. && center.y == 12.));
+    let src = format!("circle ({},0) r=1;", wrap("@missing"));
+    let err = execute(&src).unwrap_err();
+    assert_eq!(err[0].col, 521);
+    assert!(err[0].msg.contains("UnknownName"));
+}
+
+#[test]
+fn loop_targets_keep_their_spelling_and_reject_trailing_tokens() {
+    for (target, token, kind) in [
+        ("[@项, @项]", "@项", "Duplicate"),
+        ("@项 extra", "extra", "Syntax"),
+        ("[@项, 1]", "1", "Syntax"),
+    ] {
+        let text = format!("each [] as {target} {{ }}");
+        let err = execute(&text).unwrap_err();
+        let pos = text.rfind(token).unwrap();
+        assert_eq!(err[0].col, text[..pos].chars().count() as u32 + 1, "{text}");
+        assert!(err[0].msg.contains(kind), "{text}: {err:?}");
+    }
+}

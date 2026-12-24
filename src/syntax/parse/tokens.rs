@@ -1,6 +1,8 @@
 //! Locate complete expression slices without interpreting their operators.
 //! The HelixExpr parser checks each slice, including names and precedence.
 
+use crate::expr::embed;
+
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Token<'s> {
     pub word: &'s str,
@@ -19,117 +21,39 @@ impl Token<'_> {
     }
 }
 
-fn name_len(s: &str) -> usize {
-    s.find(|c: char| !c.is_alphanumeric() && c != '_')
-        .unwrap_or(s.len())
-}
-
-fn digits(s: &str) -> usize {
-    s.bytes().take_while(u8::is_ascii_digit).count()
-}
-
-fn decimal(s: &str) -> usize {
-    let mut n = digits(s);
-    if s[n..].starts_with('.') && digits(&s[n + 1..]) > 0 {
-        n += 1 + digits(&s[n + 1..]);
-    }
-    if s[n..].starts_with(['e', 'E']) {
-        let start = n + 1 + usize::from(s[n + 1..].starts_with(['+', '-']));
-        let len = digits(&s[start..]);
-        if len > 0 {
-            n = start + len;
-        }
-    }
-    n
-}
-
-fn quoted(s: &str) -> usize {
-    s[1..].find(&s[..1]).map_or(s.len(), |i| i + 2)
-}
-
-fn raw(s: &str) -> usize {
-    let mut bytes = s.as_bytes().iter().enumerate().skip(2);
-    while let Some((i, &byte)) = bytes.next() {
-        match byte {
-            b'\\' => {
-                bytes.next();
-            }
-            b')' => return i + 1,
-            _ => {}
-        }
-    }
-    s.len()
-}
-
 // A drawing block can contain an expression at its full public depth.
 // Reject deeper input before entering the recursive drawing grammar.
 pub(super) const MAX_DELIMITERS: usize =
     super::diagnostic::MAX_NESTING_DEPTH + crate::expr::MAX_DEPTH;
 
-pub(super) fn lex(source: &str) -> Result<Vec<Token<'_>>, usize> {
-    let mut tokens: Vec<Token<'_>> = Vec::new();
+pub(super) fn lex<'s>(
+    source: &'s str,
+    expressions: &embed::Source<'s>,
+) -> Result<Vec<Token<'s>>, usize> {
+    let mut words = expressions.tokens().peekable();
+    let mut tokens: Vec<Token<'_>> = Vec::with_capacity(words.len());
     let mut stack = Vec::new();
-    let mut start = 0;
-    while start < source.len() {
-        let s = &source[start..];
-        let ch = s.chars().next().unwrap();
-        if ch.is_whitespace() {
-            start += ch.len_utf8();
-            continue;
+    let mut deep = false;
+    while let Some((start, mut word)) = words.next() {
+        // Only adjacent path operators and drawing ranges need joining.
+        if matches!(word, "-" | "|" | ".")
+            && let Some((next, tail)) = words.peek()
+            && *next == start + 1
+            && matches!((word, *tail), ("-", "|") | ("|", "-") | (".", "."))
+        {
+            word = &source[start..start + 2];
+            words.next();
         }
-        if s.starts_with("//") {
-            start += s.find('\n').unwrap_or(s.len());
-            continue;
-        }
-        let len = if s.starts_with("q(") {
-            raw(s)
-        } else if ch == '"' || ch == '\'' {
-            quoted(s)
-        } else if ch == '@' {
-            let tail = &s[1..];
-            1 + if tail.starts_with(['\'', '"']) {
-                quoted(tail)
-            } else if tail.starts_with(|c: char| c.is_ascii_digit()) {
-                digits(tail)
-            } else {
-                name_len(tail)
-            }
-        } else if ch.is_ascii_digit() {
-            decimal(s)
-        } else if ch.is_alphabetic() || ch == '_' {
-            name_len(s)
-        } else if matches!(
-            s.get(..2),
-            Some(
-                "++" | "--"
-                    | "-|"
-                    | "|-"
-                    | ".."
-                    | "**"
-                    | "=="
-                    | "!="
-                    | "<="
-                    | ">="
-                    | "=>"
-            )
-        ) {
-            2
-        } else {
-            ch.len_utf8()
-        };
-        let word = &s[..len];
         let index = tokens.len();
         let parent = stack.last().copied();
-        if matches!(ch, '(' | '[' | '{') {
-            if stack.len() == MAX_DELIMITERS {
-                return Err(start);
-            }
+        if matches!(word, "(" | "[" | "{") {
             stack.push(index);
-        } else if matches!(ch, ')' | ']' | '}')
+            deep |= stack.len() > MAX_DELIMITERS;
+        } else if matches!(word, ")" | "]" | "}")
             && let Some(&open) = stack.last()
             && matches!(
-                (tokens[open].word, ch),
-                ("(", ')') | ("[", ']') | ("{", '}')
+                (tokens[open].word, word),
+                ("(", ")") | ("[", "]") | ("{", "}")
             )
         {
             tokens[open].after = index + 1;
@@ -142,19 +66,44 @@ pub(super) fn lex(source: &str) -> Result<Vec<Token<'_>>, usize> {
             after: index + 1,
             drawing_body: false,
         });
-        start += len;
+    }
+    if deep {
+        check_depth(&tokens)?;
     }
     Ok(tokens)
+}
+
+// HelixExpr collapses concentric grouping parentheses. Count them only
+// after matching both ends, so an unclosed opener still consumes depth.
+fn check_depth(tokens: &[Token]) -> Result<(), usize> {
+    let mut depths = vec![0; tokens.len()];
+    for (i, t) in tokens.iter().enumerate() {
+        if !matches!(t.word, "(" | "[" | "{") {
+            continue;
+        }
+        let redundant = t.word == "("
+            && t.after > i + 1
+            && t.parent.is_some_and(|p| {
+                p + 1 == i && tokens[p].word == "(" && tokens[p].after == t.after + 1
+            });
+        depths[i] = t.parent.map_or(0, |p| depths[p]) + usize::from(!redundant);
+        if depths[i] > MAX_DELIMITERS {
+            return Err(t.start);
+        }
+    }
+    Ok(())
 }
 
 /// Map a byte in decoded SVG data to its literal, or to the start of a
 /// computed expression whose result has no corresponding source bytes.
 pub(super) fn svg_offset(src: &str, offset: usize) -> usize {
-    if src.starts_with("q(") && raw(src) == src.len() {
-        return 2 + offset;
-    }
-    if !src.starts_with(['\'', '"']) || quoted(src) != src.len() {
+    if !(src.starts_with("q(") || src.starts_with(['\'', '"']))
+        || embed::Source::new(src).tokens().next() != Some((0, src))
+    {
         return 0;
+    }
+    if src.starts_with("q(") {
+        return 2 + offset;
     }
     // A valid path prefix is ASCII. Only \n, \r and \t can be escaped in it.
     let mut at = 1;
@@ -193,10 +142,7 @@ fn pair(tokens: &[Token], open: usize) -> bool {
 }
 
 fn infix(word: &str) -> bool {
-    matches!(word, "+" | "-" | "**" | "*" | "/" | "%")
-        || matches!(word, "==" | "!=" | "<" | ">" | "<=" | ">=")
-        || matches!(word, "eq" | "ne" | "lt" | "le" | "gt" | "ge")
-        || matches!(word, "and" | "or" | "|" | "as" | "=>")
+    word == "=>" || embed::is_infix(word)
 }
 
 /// A trig call can begin a computed point. A coordinate pair after a path
