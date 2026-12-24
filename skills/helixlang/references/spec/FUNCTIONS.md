@@ -3,11 +3,11 @@
 用 10 个函数画两个节点和一条连线。
 
 ```hxs
-draw rect([0,0]) | size([64,32]) | text("解析")
-    | fill("track") | stroke("accent") | name("parse");
+draw rect([0,0]) | size([64,32]) | text("Parse")
+    | fill("cold") | stroke("accent") | name("parse");
 draw circle([108,0],18) | text("IR")
-    | fill("track") | stroke("accent") | name("ir");
-draw line("parse","ir") | stroke("warm") | width(2) | arrow("end");
+    | fill("cold") | stroke("accent") | name("ir");
+draw line("parse","ir") | stroke("hot") | width(2) | arrow("end");
 ```
 
 - `rect` 画矩形，`size` 定宽高。`circle` 画圆，第二个参数是半径。`text` 在图形里放字。

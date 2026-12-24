@@ -813,6 +813,9 @@ fn function_index_covers_the_host_and_runs_each_example() {
         .execute(intro, &Vars::new(), Font::builtin())
         .unwrap();
     assert!(!out.figure.items.is_empty());
+    crate::pdf::to_pdf(&out.figure).expect("starter drawing uses the bundled fonts");
+    #[cfg(feature = "png")]
+    crate::png::to_png(&out.figure, 2).expect("starter drawing renders to PNG");
 
     for entry in index.split("\n#### `").skip(1) {
         let (name, body) = entry.split_once("`\n").expect(entry);
