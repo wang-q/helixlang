@@ -1,10 +1,5 @@
-// 出处：docs/topics/nodes.md:1482（图 pic-sloped）
+// 出处：docs/topics/nodes.md:981（图 label-jump）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-pic chevron {
-  line (-5,-5) (0,0) (-5,5) stroke=warm width=2;
-}
-curve (180,15) (130,120) (60,-30) (10,75) name=trace stroke=accent;
-range(5) | map(i => (@i + 0.5) / 5) as @positions;
-each @positions as @t {
-  usepic chevron at=(trace,@t) sloped upsidedown;
-}
+rect (0, 0) (260, 150) fill=bg;
+2 as @a;
+circle (80, 75) r=40 text="c" font=16 fill=neutral stroke=text_dim label=@a:"2°" label=3:"3°";

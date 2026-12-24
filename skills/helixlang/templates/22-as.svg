@@ -1,8 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="9.5 -75.5 171 61" width="171" height="61">
-<path d="M 180 -15 C 130 -120, 60 30, 10 -75" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 176.51 -31.93 L 169.53 -33.05 L 168.41 -26.07" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 140.66 -59.03 L 135.35 -54.36 L 140.02 -49.05" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 97.93 -51.44 L 95 -45 L 101.44 -42.07" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 59.96 -40.31 L 54.65 -35.64 L 59.32 -30.33" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 27.45 -55.82 L 20.47 -56.95 L 19.35 -49.97" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -150 260 150" width="260" height="150">
+<rect x="0" y="-150" width="260" height="150" rx="0" fill="#04060a"/>
+<circle cx="80" cy="-75" r="40" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<text x="80" y="-68.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">c</text>
+<text x="119.98" y="-70" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="start">2°</text>
+<text x="119.95" y="-80.29" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="start">3°</text>
 </svg>

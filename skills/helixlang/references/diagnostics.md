@@ -19,6 +19,7 @@
 | `` Unknown key `widthq` (did you mean `width`?) `` | §6 | 键名拼错，编辑距离不超过 2 时给出建议 | 查 `references/keys.md` |
 | `` but found `%` `` 或 `` but found `#` `` | §2.1 | 行首用 `%` 或 `#` 写注释 | 注释以 `//` 开头 |
 | `` but found `r` `` | §2.1 | 在坐标括号里写了 `r=` | `circle (1,3) r=2;` |
+| `Polar radius cannot be negative` | §2.1 | 极坐标或 `turn` 的半径小于零 | 要反向时给角度加 180°，用正半径。例如把 `(30:-5)` 写成 `(210:5)` |
 | `` Use `@name` for a variable `` | §2.9 | 坐标里仍写 `$n` 或 `$(…)` | `10 as @n;` 之后直接写 `(2 * @n,0)` |
 | `` but found `1` `` | §2.1 | `(a + 10)` 的平移量缺少括号和纵坐标分量 | `(a + (10,0))` 或 `(a + (2 * @dx,0))` |
 | `` but found `)` `` | §2.1 | `(a -\| )`、`(a !0.2! )` 缺少右侧坐标 | `(a -\| b)`、`(a !0.2! b)` |
@@ -58,6 +59,7 @@
 | --- | --- | --- | --- |
 | `` Use `expression as @name;` instead of `let` `` | §2.9 | 使用了旧绑定 | `10 as @r;` |
 | `` Invalid expression syntax at `r` `` | §2.9 | `10 as r;` 的目标缺少 `@` | `10 as @r;` |
+| `` Wrong number of arguments at `@f` (Arity) `` | §2.9 | 已定义 `(x => @x) as @f;`，调用时少写实参。空循环也检查这种调用 | 把 `@f()` 写成 `@f(1)`，或传入当前循环项 |
 | `` Unknown name or function at `@i` `` | §2.9 | 没有绑定该名字，或引用处在定义的组、循环之外 | 先在引用所在的作用域中绑定。需要序号时写 `each range(3) as @i { … }` |
 | `` `tan_deg` is undefined at an odd multiple of 90 degrees `` | §2.9.1 | 余弦的绝对值小于 `1e-6` | 换一个角度，或直接用两点确定竖直方向 |
 | `Number is outside the drawable range` | §2.9.1 | 把无穷大、非数值或超过绘图精度范围的数交给坐标或长度 | 先检查除数、开方的参数和比例尺 |

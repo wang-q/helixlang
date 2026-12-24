@@ -125,6 +125,16 @@ const fields = compiler.compile(
   { vars: { rows: [{polyline:[[0,0],[4,1]]}, {point:[0,0]}, {word:'001'}, null] } }
 );
 say(fields.ok && plain.ok && fields.svg === plain.svg, 'Preserve record fields named like drawing tags in mixed arrays');
+const polar = compiler.compile(
+  'each @rows as @r { circle (@r:angle:@r:radius) r=2 label=@r:angle:@r:text; }',
+  { vars: { rows: [{angle:90, radius:4, text:'x'}] } }
+);
+const labeled = compiler.compile("circle (90:4) r=2 label=90:'x';");
+say(polar.ok && labeled.ok && polar.svg === labeled.svg,
+  'Read record fields on both sides of coordinate and label separators');
+const skipped = compiler.compile('(x => @x) as @f;\neach [] as @i { circle (0,0) r=@f(); }');
+say(!skipped.ok && skipped.diagnostics[0].line === 2 && skipped.diagnostics[0].msg.includes('Arity'),
+  'Check calls to enclosing functions in empty loops');
 const series = (keys, data) =>
   compiler.compile(`chart (0,0) (200,100) line={${keys}};`, data);
 const inputs = { vars: { xs: [0, 1, 2], ys: [-1, 0, 3],
