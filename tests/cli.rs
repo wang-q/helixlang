@@ -105,6 +105,53 @@ fn mixed_programs_send_only_the_requested_payload_to_stdout() {
 }
 
 #[test]
+fn drawings_between_expressions_keep_results_and_diagnostics_separate() {
+    let dir = scratch("expression-ranges");
+    let path = dir.join("mixed.hxs");
+    let image = dir.join("mixed.svg");
+    let source = "10 as @x; (n => @x + @n) as @f;
+        circle (@x,0) r=2; 30 as @x;
+        circle (@x,0) r=2; [@f(1),@x]";
+    fs::write(&path, source).unwrap();
+    let out = run(&dir, &["mixed.hxs"]);
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(out.stdout, b"[11,30]\n");
+    let svg = fs::read_to_string(&image).unwrap();
+    assert_eq!(svg.matches("<circle ").count(), 2);
+    for (src, kind, position) in [
+        (
+            "(n=>@n) as @f;\ncircle (0,0) r=1;\nif(true,1,@f())",
+            "Arity",
+            "3:11",
+        ),
+        (
+            "item([],0);\ncircle (0,0) r=1;\n@缺失",
+            "UnknownName",
+            "3:1",
+        ),
+        (
+            "each [] as @项 {\n  circle (@项,0) r=abs();\n}",
+            "Arity",
+            "2:19",
+        ),
+    ] {
+        fs::write(&path, src).unwrap();
+        let out = run(&dir, &["mixed.hxs"]);
+        assert!(
+            !out.status.success() && out.stdout.is_empty(),
+            "{src}: {out:?}"
+        );
+        let err = String::from_utf8(out.stderr).unwrap();
+        assert!(
+            err.contains(kind) && err.contains(&format!("mixed.hxs:{position} ")),
+            "{err}"
+        );
+        assert_eq!(fs::read_to_string(&image).unwrap(), svg);
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn failed_returns_do_not_overwrite_drawings_or_print_a_partial_value() {
     let dir = scratch("failed-result");
     fs::write(dir.join("bad.svg"), "keep").unwrap();

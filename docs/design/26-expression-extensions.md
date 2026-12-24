@@ -123,3 +123,19 @@ HelixExpr 的 `f8d3a6a` 提供共享词法和按原文位置读取单个表达�
 HelixLang 的[程序测试](../../tests/programs.rs)逐行核对上面的混合程序。
 [表达式测试](../../tests/expressions.rs)把相同的语句放进空数组和单项数组的循环，
 核对错误类别、行列和图元，也覆盖函数调用、管道与相邻坐标共用圆括号的情况。
+
+复查一次联调时，在 HelixLang 仓库根目录依次运行下列命令。第一条覆盖库、命令行、图稿、
+专题图和[公共规范语料](23-hxs-expressions.md#实施与验收顺序)。第二条检查原生库、命令行、PNG 和 WASM 的依赖。
+第三条另需同级的 `tva` 仓库。最后两条分别核对打包后的编辑器与技能包、浏览器工作线程的重复编译。
+
+```console
+cargo test --locked
+python3 tools/check_features.py
+python3 tools/check_expr_hosts.py
+python3 tools/package_wasm.py
+python3 tools/check_worker_memory.py
+```
+
+[命令行测试](../../tests/cli.rs)还会检查计算失败后原有 SVG 是否保持原样。
+[编辑器测试](../../tools/test_gallery.mjs)同时运行普通编译和带来源的编译，比较返回值、
+点的坐标和出错的行列。浏览器内存用量的读法见[测量记录](23-hxs-expressions.md#浏览器内存)。

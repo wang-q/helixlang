@@ -57,6 +57,9 @@ for (const row of cases) {
     assert.deepEqual(lintText(src), [], src);
     assert.equal(plain.has_drawing, false, src);
     assert.deepEqual(traced.result, plain.result, src);
+    const mixed = draw('circle (0,0) r=1;\n' + src);
+    assert.equal(mixed.has_drawing, true, src);
+    assert.deepEqual(mixed.result, plain.result, src);
   }
 }
 const initial = elements.src.value;
@@ -91,6 +94,26 @@ for (const traced of [false, true]) {
   assert.equal(out.svg, draw(mixed + ';', data, traced).svg);
   assert.match(compile('item([],0); @missing', undefined, traced).diagnostics[0].msg, /UnknownName/);
   assert.match(compile('range(200000)', undefined, traced).diagnostics[0].msg, /Limit/);
+  const lexical = draw('10 as @x; (n=>@x+@n) as @f; circle (@x,0) r=1; 20 as @x; [@f(1),@x]', undefined, traced);
+  assert.equal(lexical.result.text, '[11,20]');
+  const path = draw("line (0,0) ('x') | len() | range(3);", undefined, traced);
+  assert.equal(path.svg, draw('line (0,0) (1,2);', undefined, traced).svg);
+  const empty = draw('each [] as @项 { circle (@项,0) r=item([],0); } 7', undefined, traced);
+  assert.equal(empty.result.text, '7');
+  assert.doesNotMatch(empty.svg, /<circle /);
+  for (const [src, cause, line, col] of [
+    ['(n=>@n) as @f;\ncircle (0,0) r=1;\nif(true,1,@f())', /Arity/, 3, 11],
+    ['item([],0);\ncircle (0,0) r=1;\n@缺失', /UnknownName/, 3, 1],
+    ['each [] as @项 {\n  circle (@项,0) r=abs();\n}', /Arity/, 2, 19],
+    ['each [] as @项 {\n  circle (@项+,0) r=1;\n}', /Syntax/, 2, 14],
+    ['count(range(520000));\ncircle (0,0) r=1;\ncount(range(520000))', /Limit/, 3, 7],
+  ]) {
+    const error = compile(src, undefined, traced);
+    assert.equal(error.ok, false, src);
+    const d = error.diagnostics[0];
+    assert.match(d.msg, cause, src);
+    assert.deepEqual([d.line, d.col], [line, col], src);
+  }
 }
 assert.match(first.svg, /data-hxs-line="14"/);
 assert.notEqual(first.plain_svg, draw(initial.replace('84 as @r', '60 as @r')).svg);

@@ -1,5 +1,5 @@
 //! Feed the public conformance programs through the production drawing host.
-use helixexpr::{Value, ast, parse};
+use helixexpr::{Value, ast, embed::Source, parse};
 use helixlang::{
     ast::{Coord, Stmt},
     compile, execute,
@@ -13,7 +13,9 @@ fn cases() -> impl Iterator<Item = (&'static str, &'static str)> {
         .map(|row| row.split_once('\t').expect(row))
 }
 
-fn same_value(expected: &Value, actual: &Value, src: &str) {
+const DRAWING: &str = "\ncircle (0,0) r=1;\n";
+
+fn same_value(expected: &Value, actual: &Value, src: &str, inserted: Option<usize>) {
     match (expected, actual) {
         (Value::Float(a), Value::Float(b)) if a.is_nan() && b.is_nan() => {}
         (Value::Float(a), Value::Float(b)) => {
@@ -23,12 +25,19 @@ fn same_value(expected: &Value, actual: &Value, src: &str) {
         (Value::Lambda(a), Value::Lambda(b)) => {
             assert_eq!(a.arity(), b.arity(), "{src}");
             let args = vec![Value::Int(3); a.arity()];
-            assert_eq!(a.call(args.clone()), b.call(args), "{src}");
+            let call = a.call(args.clone()).map_err(|mut error| {
+                if inserted.is_some_and(|at| at <= error.span.start) {
+                    error.span.start += DRAWING.len();
+                    error.span.end += DRAWING.len();
+                }
+                error
+            });
+            assert_eq!(call, b.call(args), "{src}");
         }
         (Value::List(a), Value::List(b)) => {
             assert_eq!(a.len(), b.len(), "{src}");
             for (left, right) in a.iter().zip(b.iter()) {
-                same_value(left, right, src);
+                same_value(left, right, src, inserted);
             }
         }
         _ => assert_eq!(expected, actual, "{src}"),
@@ -46,17 +55,36 @@ fn original_programs_keep_their_values_types_and_bindings() {
             .unwrap()
             .eval_bindings(&[])
             .unwrap();
-        let actual = execute(src).expect(src);
-        assert!(!actual.has_drawing(), "{src}");
+        let compare = |program: &str, inserted: Option<usize>| {
+            let actual = execute(program).expect(program);
+            let drawn = inserted.is_some();
+            assert_eq!(actual.has_drawing(), drawn, "{program}");
+            assert_eq!(actual.figure.items.len(), usize::from(drawn), "{program}");
+            assert_eq!(
+                expected.bindings.len(),
+                actual.bindings().len(),
+                "{program}"
+            );
+            for (name, value) in &expected.bindings {
+                same_value(value, &actual.bindings()[name], program, inserted);
+            }
+            match (&expected.result, &actual.result) {
+                (Some(a), Some(b)) => same_value(a, b, program, inserted),
+                (None, None) => {}
+                _ => panic!("result presence differs for {program}"),
+            }
+        };
+        compare(src, None);
         assert!(compile(src).expect(src).items.is_empty(), "{src}");
-        assert_eq!(expected.bindings.len(), actual.bindings().len(), "{src}");
-        for (name, value) in &expected.bindings {
-            same_value(value, &actual.bindings()[name], src);
-        }
-        match (&expected.result, &actual.result) {
-            (Some(a), Some(b)) => same_value(a, b, src),
-            (None, None) => {}
-            _ => panic!("result presence differs for {src}"),
+        // Insert a drawing at every complete statement boundary, including
+        // the beginning. The public parser excludes semicolons inside blocks.
+        let source = Source::new(src);
+        let ends = source.tokens().filter_map(|(at, word)| {
+            (word == ";" && ast::parse(&src[..=at]).is_ok()).then_some(at + 1)
+        });
+        for at in std::iter::once(0).chain(ends) {
+            let (before, after) = src.split_at(at);
+            compare(&format!("{before}{DRAWING}{after}"), Some(at));
         }
     }
     assert_eq!(count, 202);
@@ -122,6 +150,7 @@ fn original_and_embedded_errors_keep_their_kind_and_location() {
     for (src, stage) in cases().filter(|(_, s)| *s != "结果") {
         count += 1;
         check_error(src, src, 1, 0);
+        check_error(src, &format!("{DRAWING}{src}"), 3, 0);
         // An incomplete expression can fail at a different token in a drawing.
         let (prefix, src, suffix) = if stage == "语法" {
             ("  ", format!("{src};"), "")
