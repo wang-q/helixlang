@@ -50,7 +50,15 @@ fn descriptor(value: &Value) -> Option<(&str, &[Value])> {
 }
 
 fn scalar(v: &Value) -> Result<f32, String> {
-    number(v).map(|n| n as f32)
+    narrow(number(v)?)
+}
+
+fn narrow(n: f64) -> Result<f32, String> {
+    let component = n as f32;
+    if component == 0. && n != 0. {
+        return Err("Coordinate argument is outside the drawable range. A nonzero number would round to zero.".into());
+    }
+    Ok(component)
 }
 
 fn pair(value: &Value) -> Result<(f32, f32), String> {
@@ -155,7 +163,10 @@ fn operation(name: &str, args: &[Value]) -> Result<Coord, String> {
             if !(0.0..=1.0).contains(&t) {
                 return Err("Path parameter must be between 0 and 1".into());
             }
-            Coord::OnPath { name, t: t as f32 }
+            Coord::OnPath {
+                name,
+                t: narrow(t)?,
+            }
         }
         ("beside", [base, direction, rest @ ..]) if rest.len() <= 1 => {
             beside(position(base)?, text(direction)?, rest.first())?

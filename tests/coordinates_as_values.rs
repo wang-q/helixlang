@@ -145,6 +145,7 @@ fn geometry_rejects_wrong_types_shapes_and_undefined_directions() {
         ("beside('a','left',[1,2])", "axis"),
         ("beside('a','right',-1)", "negative"),
         ("on_path('a',1.1)", "between"),
+        ("on_path('a',1.000000001)", "between"),
         ("xy(relative([1,2]),[0,0])", "step"),
     ] {
         let err = execute(call).expect_err(call);
@@ -260,4 +261,43 @@ fn deferred_records_and_direct_calls_share_finite_number_checks() {
     ] {
         assert!(execute(source).is_err(), "{source}");
     }
+}
+
+#[test]
+fn selecting_one_axis_cannot_hide_an_invalid_named_position() {
+    for (p, call) in [
+        ("[3e38,0]", "xy([1,2],offset('a',[3e38,0]))"),
+        ("[0,3e38]", "xy(offset('a',[0,3e38]),[1,2])"),
+        ("[0,3e38]", "xy(lerp([0,0],'a',2),[1,2])"),
+        ("[3e38,0]", "xy([1,2],beside('a','right',3e38))"),
+    ] {
+        let src = format!("point {p} name=a;\n{call} as @p;\ncircle @p r=2;");
+        let errors = execute(&src).unwrap_err();
+        assert!(
+            errors
+                .iter()
+                .any(|d| d.line == 3 && d.msg.contains("finite numeric range")),
+            "{src}: {errors:?}"
+        );
+    }
+}
+
+#[test]
+fn coordinate_inputs_cannot_lose_a_nonzero_value_when_narrowed() {
+    assert_eq!(result("1e-60"), Value::Float(1e-60));
+    for call in [
+        "circle [1e-60,0] r=1;",
+        "polar(0,-1e-60)",
+        "on_path('axis',1e-60)",
+        "beside('a','left',-1e-60)",
+        "spacing [1,-1e-60];",
+        "offset([0,0],[0,1e-60])",
+    ] {
+        let errors = execute(call).unwrap_err();
+        assert!(
+            errors[0].msg.contains("drawable range"),
+            "{call}: {errors:?}"
+        );
+    }
+    assert_eq!(result("polar(0,-0.0)"), result("[0.0,0.0]"));
 }

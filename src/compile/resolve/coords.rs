@@ -991,10 +991,14 @@ impl Compiler<'_> {
                 let mut p = self.silent_local(base, xf)?;
                 for op in ops {
                     p = self.silent_op(op, p, xf)?;
+                    if !p.is_finite() {
+                        return None;
+                    }
                 }
                 Some(p)
             }
         }
+        .filter(|p| p.is_finite())
     }
 
     pub(in crate::compile) fn silent_op(&self, op: &ast::Op, p: P, xf: Xf) -> Option<P> {
@@ -1237,11 +1241,15 @@ impl Compiler<'_> {
             Coord::Rel { .. } => self.rel_here(line),
             Coord::Turn { .. } => self.turn_here(line),
         };
-        if !point.x.is_finite() || !point.y.is_finite() {
+        self.checked_point(point, line, "after the coordinate transform")
+    }
+
+    fn checked_point(&mut self, point: P, line: u32, context: &str) -> P {
+        if !point.is_finite() {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "A point exceeds the finite numeric range after the coordinate transform".into(),
+                msg: format!("A point exceeds the finite numeric range {context}"),
             });
             P::new(0.0, 0.0)
         } else {
@@ -1510,7 +1518,7 @@ impl Compiler<'_> {
     }
 
     pub(in crate::compile) fn local_point(&mut self, c: &Coord, xf: Xf, line: u32) -> P {
-        match c {
+        let point = match c {
             Coord::Abs(x, y) => P::new(*x, *y),
             Coord::Polar { angle, radius } => polar(*angle, *radius),
             Coord::Named(name) => match self.place_of(name) {
@@ -1586,6 +1594,9 @@ impl Compiler<'_> {
                             }
                         }
                     };
+                    if !p.is_finite() {
+                        break;
+                    }
                 }
                 p
             }
@@ -1620,7 +1631,10 @@ impl Compiler<'_> {
                     }
                 }
             }
-        }
+        };
+        // A parent such as `xy` may read only one axis, so validate each
+        // intermediate point before it can discard an invalid component.
+        self.checked_point(point, line, "in local coordinates")
     }
 
     /// One of a shape's common or shape-specific anchors or an angle in world
