@@ -8,7 +8,6 @@ use crate::{
 };
 use std::{
     borrow::Cow,
-    cell::RefCell,
     collections::BTreeMap,
     ops::{Range, RangeInclusive},
     sync::Arc,
@@ -30,7 +29,7 @@ impl Fault {
         }
     }
 
-    pub fn expression(offset: usize, source: &str, e: expr::Error) -> Self {
+    pub fn expression(source: &str, e: expr::Error) -> Self {
         let at = source.get(e.span.clone()).unwrap_or("");
         let hint = match e.kind {
             Kind::UnknownName => "Unknown name or function",
@@ -57,8 +56,7 @@ impl Fault {
             message.push_str(&format!(" in `{}`", excerpt.trim()));
         }
         Self {
-            span: offset + e.span.start.min(source.len())
-                ..offset + e.span.end.min(source.len()),
+            span: e.span,
             msg: message,
         }
     }
@@ -76,29 +74,6 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
     expr::builtin_arity(name).is_none().then_some(range)
 }
 
-/// HelixExpr closures retain their original source label. Text alone cannot
-/// identify a drawing: an input function may also have been labelled "0".
-#[derive(Default)]
-pub(super) struct Sources(RefCell<Vec<(Arc<str>, Origin)>>);
-
-type Origin = Range<usize>;
-
-impl Sources {
-    fn register(&self, origin: Origin) -> Arc<str> {
-        let mut sources = self.0.borrow_mut();
-        let id: Arc<str> = sources.len().to_string().into();
-        sources.push((id.clone(), origin));
-        id
-    }
-
-    fn origin(&self, id: Option<&Arc<str>>) -> Option<Origin> {
-        let id = id?;
-        let sources = self.0.borrow();
-        let (known, origin) = sources.get(id.parse::<usize>().ok()?)?;
-        Arc::ptr_eq(id, known).then(|| origin.clone())
-    }
-}
-
 /// A lexical expression site has the same free names in every loop iteration.
 /// Its inputs, including captured functions, are always read from the current scope.
 pub(super) struct Plan<'s> {
@@ -108,26 +83,15 @@ pub(super) struct Plan<'s> {
     offset: usize,
 }
 
-impl Drawing<'_> {
-    pub fn plan<'s>(
-        &self,
-        source: &'s str,
-        offset: usize,
-        vars: &Scope,
-    ) -> Result<Plan<'s>, Fault> {
-        let tree = expr::parse_with_registry(source, arity)
-            .map_err(|e| Fault::expression(offset, source, e))?;
-        self.bind(tree, source, offset, vars)
-    }
-
-    pub fn bind<'s>(
+impl<'s> Drawing<'s> {
+    pub fn bind(
         &self,
         tree: expr::Expression<'s>,
-        source: &'s str,
         offset: usize,
         vars: &Scope,
     ) -> Result<Plan<'s>, Fault> {
         use expr::ReferenceKind::{Name, QuotedColumn};
+        let tree = tree.with_source_id(self.source_id.clone());
         let mut inputs = Vec::new();
         let mut locals = Vec::new();
         for r in tree.references() {
@@ -144,12 +108,9 @@ impl Drawing<'_> {
             names.sort_unstable();
             names.dedup();
         }
-        let id = self.sources.register(offset..offset + source.len());
         let program = tree
-            .clone()
-            .with_source_id(id)
             .bind_scoped(self.row.map(|r| r.headers), &inputs, &locals)
-            .map_err(|e| Fault::expression(offset, source, e))?;
+            .map_err(|e| Fault::expression(self.source, e))?;
         Ok(Plan {
             program,
             inputs: inputs.into_iter().map(str::to_owned).collect(),
@@ -164,14 +125,19 @@ impl Drawing<'_> {
         error: expr::DetailedError,
         message: Option<String>,
     ) -> Fault {
-        let definition = self.sources.origin(error.source_id.as_ref());
-        let mut callers = error.frames.iter().filter_map(|frame| {
-            let origin = self.sources.origin(frame.source_id.as_ref())?;
-            Some(origin.start + frame.span.start..origin.start + frame.span.end)
-        });
-        let mut fault = if let Some(origin) = definition {
-            let mut fault =
-                Fault::expression(origin.start, &self.source[origin], error.error);
+        // A foreign closure may use the same label. Only this drawing's
+        // allocation identifies a frame whose spans address our source.
+        let local = |id: &Option<Arc<str>>| {
+            id.as_ref()
+                .is_some_and(|id| Arc::ptr_eq(id, &self.source_id))
+        };
+        let mut callers = error
+            .frames
+            .iter()
+            .filter(|frame| local(&frame.source_id))
+            .map(|frame| frame.span.clone());
+        let mut fault = if local(&error.source_id) {
+            let mut fault = Fault::expression(self.source, error.error);
             if let Some(msg) = message {
                 fault.msg = msg;
             }

@@ -9,10 +9,16 @@ use crate::{
     ast::{self, Coord},
     expr::Value,
 };
-use chumsky::{label::LabelError, prelude::*};
+use chumsky::{input::MapExtra, label::LabelError, prelude::*};
 use std::{cell::RefCell, collections::HashMap};
 
-type Plans<'s> = HashMap<(usize, usize), Result<eval::Plan<'s>, eval::Fault>>;
+#[derive(Default)]
+struct Plans<'s> {
+    // A point and a callable can occupy the same loop variable on different
+    // iterations. Reuse a parsed extent only if no value decided its end.
+    fixed: HashMap<usize, usize>,
+    bound: HashMap<(usize, usize), Result<eval::Plan<'s>, eval::Fault>>,
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Site {
@@ -25,21 +31,25 @@ pub(super) type Slot = (usize, Result<Option<Value>, eval::Fault>);
 impl<'s> Drawing<'s> {
     fn slot(&self, byte: usize, site: Site, plans: &mut Plans<'s>) -> Option<Slot> {
         let f = self.fragment(byte)?;
-        let offset = self.original(byte);
-        let i = self
-            .tokens
-            .binary_search_by_key(&offset, |t| t.start)
-            .ok()?;
-        if !tokens::candidate(&self.tokens, i, numeric_key(key_name(self, byte))) {
-            return None;
-        }
+        let offset = f.original + (byte - f.start);
         let mut evaluate = |end, tree: Option<crate::expr::Expression<'s>>| {
-            let bind = || match tree {
-                Some(tree) => self.bind(tree, self.source, 0, &f.scope),
-                None => self.plan(&self.source[offset..end], offset, &f.scope),
+            let bind = || {
+                let tree = match tree {
+                    Some(tree) => tree,
+                    None => self
+                        .expressions
+                        .sequence_in(
+                            std::slice::from_ref(&(offset..end)),
+                            |n| f.scope.arity(n),
+                            eval::arity,
+                        )
+                        .map_err(|e| eval::Fault::expression(self.source, e))?,
+                };
+                self.bind(tree, offset, &f.scope)
             };
             if f.copy.is_some() {
                 plans
+                    .bound
                     .entry((offset, end))
                     .or_insert_with(bind)
                     .as_ref()
@@ -49,6 +59,17 @@ impl<'s> Drawing<'s> {
                 bind().and_then(|plan| plan.value(&f.scope.values, self))
             }
         };
+        if let Some(&end) = plans.fixed.get(&offset) {
+            return Some((end - offset, evaluate(end, None).map(Some)));
+        }
+        let i = self
+            .tokens
+            .binary_search_by_key(&offset, |t| t.start)
+            .ok()?;
+        if !tokens::candidate(&self.tokens, i, numeric_key(key_name(self, byte))) {
+            return None;
+        }
+        let mut dynamic = false;
         let mut point = None;
         let parsed = self.expressions.prefix_in(
             offset,
@@ -62,6 +83,7 @@ impl<'s> Drawing<'s> {
                     if self.stage != Stage::Run {
                         return tokens::starts_step(&self.tokens, j);
                     }
+                    dynamic = true;
                     if let Ok(v) = evaluate(self.tokens[j - 1].end(), None)
                         && (matches!(v, Value::List(_))
                             || (self.tokens[i].word == "("
@@ -94,18 +116,23 @@ impl<'s> Drawing<'s> {
                 } else {
                     first.word.len()
                 };
-                return Some((len, Err(eval::Fault::expression(0, self.source, e))));
+                return Some((len, Err(eval::Fault::expression(self.source, e))));
             }
         };
         if !self.text[byte..].starts_with(&self.source[offset..end]) {
             return None;
         }
         let result = match self.stage {
-            Stage::Run => point
-                .map_or_else(|| evaluate(end, Some(tree)), Ok)
-                .map(Some),
+            Stage::Run => {
+                if !dynamic && f.copy.is_some() {
+                    plans.fixed.insert(offset, end);
+                }
+                point
+                    .map_or_else(|| evaluate(end, Some(tree)), Ok)
+                    .map(Some)
+            }
             Stage::Syntax => Ok(None),
-            Stage::Bind => self.bind(tree, self.source, 0, &f.scope).map(|_| None),
+            Stage::Bind => self.bind(tree, offset, &f.scope).map(|_| None),
         };
         Some((end - offset, result))
     }
@@ -116,22 +143,26 @@ impl<'s> Drawing<'s> {
 pub(super) fn coord_opener<'s>(
     drawing: &'s Drawing<'s>,
 ) -> impl Parser<'s, &'s str, char, ParseError<'s>> + Clone {
-    just('(').try_map_with(move |ch, extra: &mut chumsky::input::MapExtra<'s, '_, &'s str, ParseError<'s>>| {
-        let span = extra.span();
-        if let Some(Some((length, _))) = extra.state().slots.get(&span.start) {
-            let at = drawing.original(span.start);
-            let i = drawing.tokens.partition_point(|t| t.start < at);
-            if let Some(open) = drawing.tokens.get(i)
-                && open.after > i + 1
-                && at + length > drawing.tokens[open.after - 1].end()
-            {
-                return Err(<Rich<char> as LabelError<&str, _>>::expected_found(
-                    ["expression"], Some(ch.into()), span,
-                ));
+    just('(').try_map_with(
+        move |ch, extra: &mut MapExtra<'s, '_, &'s str, ParseError<'s>>| {
+            let span = extra.span();
+            if let Some(Some((length, _))) = extra.state().slots.get(&span.start) {
+                let at = drawing.original(span.start);
+                let i = drawing.tokens.partition_point(|t| t.start < at);
+                if let Some(open) = drawing.tokens.get(i)
+                    && open.after > i + 1
+                    && at + length > drawing.tokens[open.after - 1].end()
+                {
+                    return Err(<Rich<char> as LabelError<&str, _>>::expected_found(
+                        ["expression"],
+                        Some(ch.into()),
+                        span,
+                    ));
+                }
             }
-        }
-        Ok(ch)
-    })
+            Ok(ch)
+        },
+    )
 }
 
 /// Options and grouped drawing keys start with a bare name, a color or the
@@ -169,7 +200,7 @@ pub(super) fn expression<'s>(
     drawing: &'s Drawing<'s>,
     site: Site,
 ) -> impl Parser<'s, &'s str, Value, ParseError<'s>> + Clone {
-    let plans = RefCell::new(Plans::new());
+    let plans = RefCell::new(Plans::default());
     custom(
         move |input: &mut chumsky::input::InputRef<'s, '_, &'s str, ParseError<'s>>| {
             let before = input.cursor();
@@ -355,8 +386,9 @@ mod tests {
                 Drawing::prepare(&text, &Vars::new(), Font::builtin(), Root::File(None))
                     .unwrap();
             let at = drawing.text.find('(').unwrap() + 1;
-            let (length, value) =
-                drawing.slot(at, Site::Value, &mut Plans::new()).unwrap();
+            let (length, value) = drawing
+                .slot(at, Site::Value, &mut Plans::default())
+                .unwrap();
             let start = drawing.original(at);
             let embedded = &text[start..start + length];
             assert_eq!(embedded, source);
@@ -388,7 +420,9 @@ mod tests {
                 Drawing::prepare(&text, &Vars::new(), Font::builtin(), Root::File(None))
                     .unwrap();
             let at = drawing.text.find('(').unwrap() + 1;
-            let (_, result) = drawing.slot(at, Site::Value, &mut Plans::new()).unwrap();
+            let (_, result) = drawing
+                .slot(at, Site::Value, &mut Plans::default())
+                .unwrap();
             let fault = result.unwrap_err();
             let e = expr::parse(source)
                 .and_then(|tree| tree.bind(&[]))

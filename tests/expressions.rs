@@ -742,6 +742,63 @@ fn repeated_slots_observe_local_functions_quoted_inputs_and_per_item_values() {
 }
 
 #[test]
+fn repeated_points_keep_value_dependent_call_boundaries() {
+    for (items, order) in [
+        ("[1,2], ((x,y)=>[@x*2,@y]), [7,8]", [0, 1, 2]),
+        ("((x,y)=>[@x*2,@y]), [7,8], [1,2]", [1, 2, 0]),
+    ] {
+        let source = format!("each [{items}] as @p {{ line @p (3,4) (5,6); }}");
+        let stmts = drawing(&source);
+        let expected = [
+            vec![Coord::Abs(1., 2.), Coord::Abs(3., 4.), Coord::Abs(5., 6.)],
+            vec![Coord::Abs(6., 4.), Coord::Abs(5., 6.)],
+            vec![Coord::Abs(7., 8.), Coord::Abs(3., 4.), Coord::Abs(5., 6.)],
+        ];
+        assert_eq!(stmts.len(), 3);
+        for (stmt, i) in stmts.iter().zip(order) {
+            let Stmt::Line { pts, .. } = stmt else {
+                panic!()
+            };
+            assert_eq!(pts, &expected[i], "{source}");
+        }
+    }
+}
+
+#[test]
+fn a_reused_point_call_keeps_both_original_locations() {
+    let src = "each [1,2] as @数 {
+        line (0,0) { x => [@数,int(@x)] }
+            (if(@数 == 1,4,'bad')) (3,4);
+    }";
+    let error = invalid(src);
+    assert_eq!((error.line, error.col), (2, 31), "{error}");
+    for expected in ["int", "line 3, column 13", "`each` item 2"] {
+        assert!(error.msg.contains(expected), "{error}");
+    }
+}
+
+#[test]
+fn a_checked_empty_loop_can_later_draw_and_fail_per_item() {
+    let src = "each [[],[],[2],[],[4,0],[]] as @xs {
+        each @xs as @x {
+            (@x + 2) as @y;
+            circle (@x,@y) r=if(@x,1,item([],0));
+        }
+    }";
+    let error = invalid(src);
+    assert_eq!((error.line, error.col), (4, 38), "{error}");
+    assert!(
+        error.msg.contains("Bounds") && error.msg.contains("`each` item 2"),
+        "{error}"
+    );
+    let ok = src.replace("[4,0]", "[4,6]");
+    assert_eq!(
+        circles(&drawing(&ok)),
+        [(2., 4., 1.), (4., 6., 1.), (6., 8., 1.)]
+    );
+}
+
+#[test]
 fn repeated_slots_do_not_share_errors_or_masks() {
     let error =
         invalid("each [1,0,2] as @n {\n  circle (0,0) r=if(@n,1,item([],0));\n}");
@@ -862,7 +919,13 @@ fn a_local_function_failure_reports_definition_and_call() {
 fn a_host_function_cannot_borrow_a_position_in_an_unrelated_drawing() {
     let other = helixlang::compile("(x => int('bad')) as @failed;").unwrap();
     let mut functions = vec![other.bindings["failed"].clone()];
-    for label in [None, Some("0"), Some("9876543"), Some("other program")] {
+    for label in [
+        None,
+        Some("0"),
+        Some("hxs"),
+        Some("9876543"),
+        Some("other program"),
+    ] {
         let mut expression = expr::parse("arg => int('bad')").unwrap();
         if let Some(label) = label {
             expression = expression.with_source_id(label);

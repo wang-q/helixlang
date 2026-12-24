@@ -12,7 +12,7 @@ use crate::{
     expr::{self, Value, ast::Pattern},
     vars,
 };
-use std::{collections::BTreeMap, ops::Range, rc::Rc};
+use std::{collections::BTreeMap, ops::Range, rc::Rc, sync::Arc};
 
 #[derive(Clone, Default)]
 pub(super) struct Scope {
@@ -51,6 +51,7 @@ enum Part<'s> {
         bind: usize,
         target: Pattern,
         code: Option<Box<Calculation<'s>>>,
+        checked_empty: bool,
         body: Block<'s>,
     },
 }
@@ -79,7 +80,7 @@ pub(super) struct Drawing<'s> {
     pub source: &'s str,
     pub font: &'s Font,
     pub row: Option<InputRow<'s>>,
-    pub sources: eval::Sources,
+    pub source_id: Arc<str>,
     pub expressions: expr::embed::Source<'s>,
     pub tokens: Vec<Token<'s>>,
     pub index: SourceIndex,
@@ -123,7 +124,7 @@ impl<'s> Drawing<'s> {
             source,
             font,
             row,
-            sources: eval::Sources::default(),
+            source_id: Arc::from("hxs"),
             expressions: expr::embed::Source::new(source),
             tokens: Vec::new(),
             index: SourceIndex::new(source),
@@ -143,7 +144,7 @@ impl<'s> Drawing<'s> {
             && let Ok(tree) = drawing.expressions.program_with_registry(eval::arity)
         {
             let out = drawing
-                .bind(tree, source, 0, &scope)
+                .bind(tree, 0, &scope)
                 .and_then(|plan| plan.evaluate(&scope.values, &drawing))
                 .map_err(|fault| vec![drawing.diag(fault)])?;
             drawing.bindings = out.bindings;
@@ -274,6 +275,7 @@ impl<'s> Drawing<'s> {
                     bind,
                     target,
                     code: None,
+                    checked_empty: false,
                     body,
                 });
                 i = after;
@@ -443,12 +445,11 @@ impl<'s> Drawing<'s> {
         let (target, end) = self
             .expressions
             .binding_target(self.tokens[bind].end())
-            .map_err(|e| Fault::expression(0, self.source, e))?;
+            .map_err(|e| Fault::expression(self.source, e))?;
         if end != self.tokens[i - 1].end() {
             let extra = self.tokens.partition_point(|t| t.start < end);
             let t = self.tokens[extra];
             return Err(Fault::expression(
-                0,
                 self.source,
                 expr::Error {
                     kind: expr::Kind::Syntax,
@@ -471,12 +472,12 @@ impl<'s> Drawing<'s> {
                 let tree = self
                     .expressions
                     .sequence_in(ranges, |n| scope.arity(n), eval::arity)
-                    .map_err(|e| Fault::expression(0, self.source, e))?;
+                    .map_err(|e| Fault::expression(self.source, e))?;
                 cached.insert(Box::new(Calculation { tree, plan: None }))
             }
         };
         if self.stage != Stage::Syntax && code.plan.is_none() {
-            code.plan = Some(self.bind(code.tree.clone(), self.source, 0, scope)?);
+            code.plan = Some(self.bind(code.tree.clone(), ranges[0].start, scope)?);
         }
         Ok(code)
     }
@@ -593,6 +594,7 @@ impl<'s> Drawing<'s> {
                     bind,
                     target,
                     code,
+                    checked_empty,
                     body,
                 } => {
                     let input = self.tokens[*first + 1].start..self.tokens[*bind].start;
@@ -614,6 +616,10 @@ impl<'s> Drawing<'s> {
                             self.each(*first, *bind, target, body, &scope, &items)?;
                             continue;
                         }
+                        // Outer iterations change values, never declarations.
+                        if *checked_empty {
+                            continue;
+                        }
                     }
                     let mut local = (*scope).clone();
                     local
@@ -625,6 +631,7 @@ impl<'s> Drawing<'s> {
                         self.check(Stage::Syntax, |this| {
                             this.block(body, Rc::new(local), None)
                         })?;
+                        *checked_empty = true;
                     }
                 }
             }
