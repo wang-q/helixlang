@@ -34,6 +34,16 @@ struct Block<'s> {
     top: bool,
 }
 
+impl Block<'_> {
+    fn contains_drawing(&self) -> bool {
+        self.parts.iter().any(|part| match part {
+            Part::Expressions(_) => false,
+            Part::Each { body, .. } => body.contains_drawing(),
+            Part::Drawing(_) | Part::Group { .. } => true,
+        })
+    }
+}
+
 struct Calculation<'s> {
     tree: expr::Expression<'s>,
     plan: Option<eval::Plan<'s>>,
@@ -66,6 +76,7 @@ pub(super) struct Fragment {
     pub original: usize,
     pub scope: Rc<Scope>,
     pub copy: Option<usize>,
+    pub empty_body: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -222,6 +233,7 @@ impl<'s> Drawing<'s> {
             original: range.start,
             scope: scope.clone(),
             copy,
+            empty_body: false,
         });
         self.text.push_str(&self.source[range]);
     }
@@ -586,8 +598,14 @@ impl<'s> Drawing<'s> {
                     if !run {
                         self.check_tokens(header.clone(), true)?;
                     }
+                    let start = self.fragments.len();
                     self.emit(self.tokens[header.start].start..open.end(), &scope, copy);
                     let result = self.block(body, scope.clone(), copy);
+                    // A failed expansion leaves a partial body. Binding also
+                    // checks loops separately, without emitting their drawings.
+                    self.fragments[start].empty_body = result.is_ok()
+                        && self.fragments.len() == start + 1
+                        && (self.stage != Stage::Bind || !body.contains_drawing());
                     let close = self.tokens[open.after - 1];
                     self.emit(close.start..close.end(), &scope, copy);
                     result?;

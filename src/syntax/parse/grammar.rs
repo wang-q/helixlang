@@ -17,7 +17,7 @@ use chumsky::{input::InputRef, prelude::*};
 // geometry belongs to emission only. Keep token guards in both modes.
 trait Build<'s, T>: Parser<'s, &'s str, T, ParseError<'s>> + Sized + 's {
     // Structural checks need to count a parsed item even when the item
-    // itself (a coordinate, a key value, or a statement) has no value yet.
+    // itself (a coordinate or a key value) has no value yet.
     fn when_run(self, check: bool) -> Boxed<'s, 's, &'s str, Option<T>, ParseError<'s>>
     where
         T: 's,
@@ -1543,25 +1543,21 @@ fn grammar<'src>(
         let paths_stmt = statement_word("paths")
             .ignore_then(key_for("paths").repeated().collect::<Vec<_>>())
             .then_ignore(just('{').padded_by(space))
-            .then(
-                statement
-                    .clone()
-                    .when_run(check)
-                    .repeated()
-                    .collect::<Vec<_>>(),
-            )
-            .then_ignore(just('}').padded_by(space))
-            .try_map(|(keys, nested), span| {
-                if nested.is_empty() && !keys.iter().any(|k| k.name == "sides") {
+            .try_map(move |keys, span: SimpleSpan| {
+                if drawing.fragment(span.start).is_some_and(|f| f.empty_body)
+                    && !keys.iter().any(|k| k.name == "sides")
+                {
                     return Err(Rich::custom(
                         span,
                         "`paths` requires at least one path inside its braces.",
                     ));
                 }
-                Ok((keys, nested))
+                Ok(keys)
             })
+            .then(statement.clone().repeated().collect::<Vec<_>>())
+            .then_ignore(just('}').padded_by(space))
             .map_with(|(keys, nested), extra| {
-                let body = nested.into_iter().flatten().flatten().collect();
+                let body = nested.into_iter().flatten().collect();
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
                 vec![Stmt::Paths { body, keys, line }]

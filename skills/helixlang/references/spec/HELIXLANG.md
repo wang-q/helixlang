@@ -2348,6 +2348,9 @@ each @curve as @p {
 `paths sides=@n r=5 {}` 用 `sides=` 生成多边形，块体可留空。`line @points;` 的参数可能给出整列点，
 要等到执行时才检查展开后的点数。半径是否为正、形状名能否找到也在执行时检查。
 
+`paths { each @points as @p { circle @p r=3; } }` 在 `@points` 为空数组时缺少子路径。
+若 `@points` 未绑定，循环无法展开，诊断指向 `@points`。
+
 数组出现在半径等数值位置时直接报类型错误，不会自动复制语句。
 
 ```hxs

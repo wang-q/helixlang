@@ -52,6 +52,63 @@ fn an_empty_block_has_the_same_diagnostic_in_a_skipped_iteration() {
 }
 
 #[test]
+fn an_unexpanded_loop_does_not_make_a_path_empty() {
+    let paths = "paths { each [1] as @i { circle [@i,0] r=1; } }";
+    assert!(!compile(paths).unwrap().items.is_empty());
+    for (src, message, line, col) in [
+        (format!("{paths}\n@missing"), "UnknownName", 2, 1),
+        (
+            "paths {\n  each @missing as @i { circle [@i,0] r=1; }\n}".into(),
+            "UnknownName",
+            2,
+            8,
+        ),
+        (
+            "paths {\n  @missing as @p; circle @p r=1;\n}".into(),
+            "UnknownName",
+            2,
+            3,
+        ),
+        (
+            "paths { each [] as @i {\n  line [0,0] hv;\n} }".into(),
+            "must be followed by a coordinate",
+            2,
+            3,
+        ),
+        (
+            "each [1,2] as @n { paths {\n  each item([],0) as @i { line @i; }\n} }"
+                .into(),
+            "Bounds",
+            2,
+            8,
+        ),
+    ] {
+        let errors = parse_subset(&src).expect_err(&src);
+        assert_eq!(errors.len(), 1, "{src}: {errors:?}");
+        let d = &errors[0];
+        assert!(d.msg.contains(message), "{src}: {d}");
+        assert_eq!((d.line, d.col), (line, col), "{src}: {d}");
+    }
+}
+
+#[test]
+fn an_empty_path_still_reports_its_own_error() {
+    for src in [
+        "paths { each [] as @i { circle [@i,0] r=1; } }",
+        "paths { } @missing",
+        "paths { each [1] as @i { 1 as @x; } } @missing",
+        "paths { }\npaths { each @missing as @i { line @i; } }",
+    ] {
+        let errors = parse_subset(src).expect_err(src);
+        assert!(
+            errors[0].msg.contains("requires at least one path"),
+            "{src}: {errors:?}"
+        );
+        assert_eq!((errors[0].line, errors[0].col), (1, 1));
+    }
+}
+
+#[test]
 fn point_lists_and_valid_blocks_are_checked_without_reading_inputs() {
     let body = "line @points;
         line @points width=2 hv close @more;
