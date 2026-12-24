@@ -9,7 +9,7 @@
 默认画框包含描边。描边以路径为中线，向两侧各延伸半个线宽。路径端点有箭头时，
 画框还需包含箭头的轮廓。
 
-例如 `rect (0, 0) (120, 120) width=24;` 的描边在四边各向外延伸 12 像素。
+例如 `rect [0,0] [120,120] width=24;` 的描边在四边各向外延伸 12 像素。
 画框的宽高均为 144 像素，转换到 SVG 的纵轴方向后，`viewBox` 为 `-12 -132 144 144`。
 
 PGF 在计算包围盒时为描边预留 `0.5\pgflinewidth`（`basiclayer/pgfcorepathusage.code.tex:121–127`）。
@@ -24,7 +24,7 @@ PGF 在计算包围盒时为描边预留 `0.5\pgflinewidth`（`basiclayer/pgfcor
 
 ### 纸是墨
 
-没有描边、填充或影子的图元只是被走过：`rect (0, 0) (40, 40) stroke=none;` 没有描边也没有填充，
+没有描边、填充或影子的图元只是被走过：`rect [0,0] [40,40] stroke=none;` 没有描边也没有填充，
 纸里就没有它。判据是 `shape_bounds` 一处：描边、填充、影子三样都是空的，这个图元返回 `None`，
 `item_bounds` 只剩它自己那份尖的墨。边界按描边、填充或文字内容是否存在来量，不按 alpha 裁掉；
 `opacity=0` 或 `color=accent@0` 仍保留图元的几何范围。
@@ -143,20 +143,19 @@ scale(半宽, 半高)`。
 （`modules/pgfmoduleshapes.code.tex:1116-1123`），所以它没有自己的尺寸，量的是读它那一刻的
 图。
 
-在这里它是一个坐标，写作 `(ink.方位)`：`ink` 是"到这一句为止的墨"，十五个锚点与一个起了名的
-`rect` 同一张表，`(ink)` 自己就是框心。名字用一个词是坐标不允许空格，用 `ink` 不用 `paper` 是
-因为它量的是画出来的东西，而不是纸——纸是 `bbox` 与 `trim` 说的事。它不进名字表：那条表收的是
-作者起的名字（`Figure::names`），而 `ink` 每一句都在动，所以它由编译器自己的一个盒子回答。
+`"ink"` 在坐标位置给出到这一句为止的图框中心。`anchor("ink","north")` 取图框上边的
+中点，十五个锚点与具名矩形共用同一张表。图框会随绘图进度改变，由编译器单独维护。
+作者所起的名字记在 `Figure::names` 中。
 
-**量在语句之前。** 这一句自己画的东西不算在里面，否则 `rect (ink.south_west)
-(ink.north_east)` 会把自己也框进去——它此时还没画。做法是把量过的图元数记下来，每读一句之前把
+**量在语句之前。** 这一句自己画的东西不算在里面，否则 `rect anchor("ink","south_west")
+anchor("ink","north_east");` 会把自己也框进去——它此时还没画。做法是把量过的图元数记下来，每读一句之前把
 新画的那几条并进盒子（`Compiler::grow_ink`），于是每条图元只量一次，一个从不写 `ink` 的图连
 这一次都不做（源文本里没有这个词就不量）。
 
 三处边界：
 
 - **`bbox` 之后它就冻住了。** PGF 在写下框的那条路径末尾停止计数（`:78`），`\pgf@picminx` 此
-  后不动，节点答的还是那个框。所以写过 `bbox` 的图里 `(ink.…)` 是那个框，哪怕后来画到了框外。
+  后不动，节点答的还取该框上边的中点。所以写过 `bbox` 的图里 `anchor("ink","north")` 取该框上边的中点，哪怕后来画到了框外。
 - **`trim` 不动它。** `trim` 切的是纸的左右两边，墨还在原处；`ink` 量的是墨。
 - **一条 `group clip=` 之后从头量。** 裁切把组里的东西折成一条图元，先前量进去的墨里可能有被
   藏起来的那一部分，而裁掉的不进图的尺寸（上一节），所以那一步把盒子清了重量。
@@ -164,7 +163,7 @@ scale(半宽, 半高)`。
   后续图元和后续裁切区域都不扩大它。`tests/page_clip.rs` 的
   `ink_during_top_level_clipping_uses_the_outer_region` 覆盖了嵌套窗口与窗口外溢出图元。
 
-一个用 `(ink.…)` 定角的框可以 `name=`：它的尺寸要到写出这一句才量得出，名字因此在那一句末尾
+一个用 `anchor("ink",…)` 定角的框可以 `name=`：它的尺寸要到写出这一句才量得出，名字因此在那一句末尾
 才进表——与 `group name=` 同一条规矩（`01-coordinates.md` 的「组也是一个形状」），所以它只给写在下面的语句用。
 `ink` 本身是留着的词，`rect … name=ink` 报 "`ink` is reserved for the box up to here"。
 
@@ -175,7 +174,7 @@ scale(半宽, 半高)`。
 **`current path bounding box` 不收。** 它量的是正在构造的那一条路径自己的框：PGF 的
 `southwest` / `northeast` 读 `\pgf@pathminx` 那一族，随路径累积，不是整幅图的框
 （`modules/pgfmoduleshapes.code.tex:1126-1133`）。13–17 章没有一张 `codeexample` 用它，唯一那张
-框住红圆的图写的是 `current bounding box`，也就是这里的 `(ink.方位)`。它在这几章里只出现在两处
+框住红圆的图写的是 `current bounding box`，也就是这里的 `anchor("ink",…)`。它在这几章里只出现在两处
 定义段（`pgfmanual-en-base-nodes.tex:672-675`、`pgfmanual-en-tikz-actions.tex:1060-1061`）与
 path picture 的正文里，两处用途都有等价写法：影子的缩放中心写作 `(current path
 bounding box.center)`（`tikzlibraryshadows.code.tex:28`），这里的 `shadow` 绕自己的框心放大
@@ -185,7 +184,7 @@ bounding box.center)`（`tikzlibraryshadows.code.tex:28`），这里的 `shadow`
 
 ### 默认墨
 
-`circle (60, 45) r=20;` 的作者意思是"画一个圆"。这句话里没有墨，谁来补，两家参照答得不一样。
+`circle [60,45] r=20;` 的作者意思是"画一个圆"。这句话里没有墨，谁来补，两家参照答得不一样。
 
 TikZ 把答案放在动词上。`\draw` 就是 `\path[draw]`（`frontendlayer/tikz/tikz.code.tex:1951`），
 `\fill`、`\filldraw`、`\clip` 同理（`:1953-1957`）。路径读完选项，Step 10 把开关拼成一条
@@ -209,7 +208,7 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 
 - 只写 `fill=` 的语句不出边框。语料里 59 条这样写（`fill=bg` 铺底、实心圆点、树里的叶子），
   无条件补描边等于把 `\fill` 改成 `\filldraw`。
-- `line (0, 0) (30, 0) arrow=end;` 从此能画。TikZ 的 `\draw[->]` 本来如此：箭头画在 `\draw`
+- `line [0,0] [30,0] arrow=end;` 从此能画。TikZ 的 `\draw[->]` 本来如此：箭头画在 `\draw`
   开出来的那条描边上。`stroke=none` 拿走的是那条线，尖照画，纸里只剩尖——尖自己是一份墨，
   见「尖是独一份的墨」。
 - `rect … text="x"` 不补描边。它是 `\node {x}`：字是内容，框是形状，只写字不画框。
@@ -220,7 +219,7 @@ root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），
 ### 名字是数
 
 `width=thick` 与 `width=1.68695` 画出来是同一条线，`dash=dashed` 与
-`dash=6.32626,6.32626` 画出来是同一条虚线。名字给出的是数：七个线宽是 0.1 到 1.6pt
+`dash=[6.32626,6.32626]` 画出来是同一条虚线。名字给出的是数：七个线宽是 0.1 到 1.6pt
 （`tikz.code.tex:1577-1583`），十三个虚线图案是若干段 `on` 与 `off` 的长度（`:1584-1601`）。
 两样都换成本书的像素，靠一个常数：1cm = 60px，TeX 的 1pt 是 1/72.27 inch。
 
@@ -249,11 +248,11 @@ TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种�
 见 `12-pgf-check.md`），宽高不等时那个圆被拉成椭圆，与 `fading=` 的径向同一个做法；`ball` 的灯在框心
 往左上各 10bp（半宽的 2/5），五个停点是同一个颜色与白、黑相混，最外一站纯黑。写成 SVG 是
 两条 `<radialGradient>`：`radial` 用 `r="0.5"` 让外圈落在边中点上，`ball` 用 `r="1"` 把
-50bp 的外圈放进去、`fx` / `fy` 留在 0.3 上，于是灯偏左上。前两个的两端仍是 `fill=a..b`
+50bp 的外圈放进去、`fx` / `fy` 留在 0.3 上，于是灯偏左上。前两个的两端仍是 `fill=["warm","accent"]`
 给的那两个色（第一个在框心），球只要一个色，`fill=` 给了两个就报错。
 
 颜色不另开 `inner color=` / `outer color=` / `ball color=` 那一套键：它们与 `fill=` 说的是
-同一个面，收进来就是给一句话添第二种说法，与 `top color=` 被并进 `fill=a..b` 是同一条
+同一个面，收进来就是给一句话添第二种说法，与 `top color=` 被并进 `fill=["warm","accent"]` 是同一条
 理由。三个名字不写 `fill=` 时用的是 PGF 的起手色（灰到白、灰到白、蓝），所以 `shading=`
 自己也说得完一个面；TikZ 的 `shade` / `shadedraw` 两个动词仍不收——它们是"把填充换成默认
 那条坡"的开关，而这里要坡就写坡的名字（`shading=axis` 就是那条默认的）。
@@ -374,5 +373,5 @@ PGF 的算法四步（`tikz.code.tex:154-186`）：相位换成 `max(on − phas
 就画完了（`:2230`），选项要到第 5' 步才执行（`:2286`），跟的只有外层作用域当时设下的那一层。
 两边的行为一样，`HELIXLANG.md` 仍把这一句写出来，免得读者以为影子会跟着淡。
 
-影子进图的框。副本比原形大，画布因此比原形宽一圈，`(ink.方位)` 也算它，因为它是画出来的
+影子进图的框。副本比原形大，画布因此比原形宽一圈，`"ink"` 也算它，因为它是画出来的
 东西；TikZ 的 preaction 路径同样进 `\pgfpic` 的框。

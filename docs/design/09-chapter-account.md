@@ -1,9 +1,8 @@
 # 手册 13–17 章：逐例的账
 
-状态：记录。判「同一张图能不能画出来」，记的是现在能画多少，不再拿来定下一项做什么；做法与
-三张表在 [`docs/topics/`](../topics/)，判过的取舍在 `06-reference-and-open.md` 的「刻意不跟
-TikZ 的地方」与 `06-reference-and-open.md` 的「还没有的」。这一篇只记现在的数：每章的数在它自己的表里，段里写的是那一节
-现在的数。
+本篇记录核对时各章能用 HelixLang 画出的例数，保留了当时的语法。`(x,y)`、`!t!`、
+`label=[#ff0000]north:"X"` 等旧写法见[迁移对照表](27-array-coordinates.md)。
+现行图稿见[专题](../topics/)，取舍见[与参考实现的差异](06-reference-and-open.md)。
 
 ## 数法
 

@@ -93,7 +93,7 @@ Times New Roman，九十五个可打印字符一个不差）：量宽用的是�
 
 TikZ 的 `anchor=` 只有一套词，九个方位加 `base`（`pgfmanual-en-tikz-shapes.tex` 的
 "Positioning Nodes"）；这里另收 `mid` 三种（见下）。一个词说"盒子的哪个点落在坐标上"，
-两个维一起说。这是我们要的：同一个 `anchor=north` 在框上、在形状上、在 `(a.north)` 里都是
+两个维一起说。这是我们要的：同一个 `anchor=north` 在框上、在形状上、在 `anchor("a","north")` 里都是
 同一个点。
 
 所以 `anchor=` 收`center` / `north` / `south` / `east` / `west` 与四个角，`text` `math` 另收
@@ -113,7 +113,7 @@ TikZ 的 `anchor=` 只有一套词，九个方位加 `base`（`pgfmanual-en-tikz
    `center`、`top` → `north`、`bottom` → `south`），不静默翻译。`center` 与 `valign=middle`
    是同一条边中点，`north` / `south` 与 `top` / `bottom` 也是。
 3. **词形用 `_`，不用 TikZ 的空格。** `anchor=base west` 在这门语言的键值里是两个词，读键值
-   的那一层不认；`base_west` 与 `north_east` 同一个写法，与 `(a.north_east)` 一致。
+   的那一层不认；`base_west` 与 `north_east` 同一个写法，与 `anchor("a","north_east")` 一致。
 
 代价是 `anchor=west` / `east` / `center` 的旧图会动：它们的纵向从基线挪到了边中点。全仓库只有
 `03b` 的十个字母，而那篇正文本来就写着"`anchor=center` 把字的中心放在坐标上"——图一直是错的，
@@ -140,7 +140,7 @@ TikZ 的 `anchor=` 只有一套词，九个方位加 `base`（`pgfmanual-en-tikz
 它的 `text=`，而 `bg=` 只是那块平色。
 
 `apply_style_keys` 不认识句子的种类，它把这十来个键全读进一个 `Style`。这三句拿到 `Style`
-之后只看一件事：有没有端点（`arrow=`，由 `no_ends` 说话）。于是 `text (0, 0) "x" width=4;` 与
+之后只看一件事：有没有端点（`arrow=`，由 `no_ends` 说话）。于是 `text [0,0] "x" width=4;` 与
 不写它画出来一模一样，而写的人以为线宽改了。`point` 用的是同一套做法（一颗点的墨）：写下的
 键先留一份，样式读完再逐个对，落不到纸上的按笔、面、路径三族各报一句。
 
@@ -188,7 +188,7 @@ drawn"）。CeTZ 没有窄的写法：`anchor("p", (1, 1))` 只要名字与位�
 
 一句话里夹一个公式，比如"半径 `r` 的圆面积是 `πr²`"，是四段：正文、公式、正文、公式。写成四条
 `text` / `math` 要多给三个坐标，而那三个坐标取决于前一段多宽——宽度是排版的结果，作者算不出来。
-所以整行写成一条语句：`row (x, y) size=… gap=… { "…" ; math "…" ; … }`。
+所以整行写成一条语句：`row [0,0] size=16 gap=4 { "A"; math "x"; }`。
 
 三个决定跟着来：
 

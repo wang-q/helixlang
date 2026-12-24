@@ -6,7 +6,7 @@
 
 CeTZ 的 `src/draw/shapes.typ` 中，`element-line-intersection` 在全图坐标系里求交，取最靠近线段另一端的点。
 `startborder` 与 `endborder` 显式选择闭合路径，用 `meet` 的段求交。直角折线用端点到折角的线段。`curve` 与 `spline` 沿用形状边界的方向，分别取相邻控制点与插值点。两个端点都从原来的线段计算，路径收集与写出共用结果的计算方法。
-`(link,0)` 与 `(link,1)` 就是两个交点，可以用 `point` 给它们命名。
+`on_path("link",0)` 与 `on_path("link",1)` 就是两个交点，可以用 `point` 给它们命名。
 
 PGF 的 `pgflibrarydecorations.markings.code.tex` 用 `between positions … and … step …` 给出记号范围。
 这里复用 `at=` 的起点与已有的 `stop` 比例，步长按全图弧长计算。图例见[连接线](../topics/nodes.md#闭合路径之间的连接线)。
@@ -45,8 +45,8 @@ PGF 的 `pgflibrarydecorations.markings.code.tex` 用 `between positions … and
 上的键：一条语句一个值，与 `corner=` 同一种挂法。
 
 两个键都在拐角上，动的地方不同。`corner=` 换路径：顶点沿两条边各退一段，填色与描边都走
-新路径，几何真的变了。`join=` 不碰路径，只决定描边的外沿怎么连，所以 `rect (…) join=round`
-是方盒子、圆外角，`rect (…) corner=8` 是圆盒子。TikZ 那边也是一样：`rounded corners` 进
+新路径，几何真的变了。`join=` 不碰路径，只决定描边的外沿怎么连，所以 `rect [0,0] size=40 join=round;`
+是方盒子、圆外角，`rect [0,0] size=40 corner=8;` 是圆盒子。TikZ 那边也是一样：`rounded corners` 进
 路径构造，`line join` 进图形状态。
 
 上限也可以改。尖的倍数 `1 / sin(半角)` 超过它就从 miter 改画 bevel；TikZ 的 `miter limit`
