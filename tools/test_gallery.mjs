@@ -98,6 +98,8 @@ for (const traced of [false, true]) {
   assert.equal(lexical.result.text, '[11,20]');
   const path = draw("line (0,0) ('x') | len() | range(3);", undefined, traced);
   assert.equal(path.svg, draw('line (0,0) (1,2);', undefined, traced).svg);
+  const polar = draw("90 as @a; circle (@a:abs(-4)) r=true or 1:key | if(2,4) label=@a:'x';", undefined, traced);
+  assert.equal(polar.svg, draw("circle (90:4) r=2 label=90:'x';", undefined, traced).svg);
   const empty = draw('each [] as @项 { circle (@项,0) r=item([],0); } 7', undefined, traced);
   assert.equal(empty.result.text, '7');
   assert.doesNotMatch(empty.svg, /<circle /);
@@ -105,6 +107,7 @@ for (const traced of [false, true]) {
     ['(n=>@n) as @f;\ncircle (0,0) r=1;\nif(true,1,@f())', /Arity/, 3, 11],
     ['item([],0);\ncircle (0,0) r=1;\n@缺失', /UnknownName/, 3, 1],
     ['each [] as @项 {\n  circle (@项,0) r=abs();\n}', /Arity/, 2, 19],
+    ['each [] as @项 {\n  circle (90:abs()) r=1;\n}', /Arity/, 2, 14],
     ['each [] as @项 {\n  circle (@项+,0) r=1;\n}', /Syntax/, 2, 14],
     ['count(range(520000));\ncircle (0,0) r=1;\ncount(range(520000))', /Limit/, 3, 7],
   ]) {

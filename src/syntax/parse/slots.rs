@@ -7,7 +7,7 @@ use super::{
 };
 use crate::{
     ast::{self, Coord},
-    expr::Value,
+    expr::{Value, embed},
 };
 use chumsky::{input::MapExtra, label::LabelError, prelude::*};
 use std::{cell::RefCell, collections::HashMap};
@@ -20,9 +20,10 @@ struct Plans<'s> {
     bound: HashMap<(usize, usize), Result<eval::Plan<'s>, eval::Fault>>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum Site {
     Point,
+    Component,
     Value,
 }
 
@@ -66,34 +67,69 @@ impl<'s> Drawing<'s> {
             .tokens
             .binary_search_by_key(&offset, |t| t.start)
             .ok()?;
-        if !tokens::candidate(&self.tokens, i, numeric_key(key_name(self, byte))) {
+        let key = key_name(self, byte);
+        if !tokens::candidate(&self.tokens, i, numeric_key(key)) {
             return None;
         }
+        let mut separator = None;
         let mut dynamic = false;
-        let mut point = None;
+        let mut prefix = None;
         let parsed = self.expressions.prefix_in(
             offset,
             |n| f.scope.arity(n),
             eval::arity,
             |at| {
                 tokens::boundary(&self.tokens, i, at, |j| {
-                    if site != Site::Point {
-                        return false;
+                    let check = self.stage != Stage::Run;
+                    match (site, self.tokens[j].word) {
+                        (Site::Component, ":") => {
+                            if let Some(k) = *separator.get_or_insert_with(|| {
+                                tokens::component_separator(
+                                    &self.tokens,
+                                    i,
+                                    j,
+                                    check.then_some(&self.expressions),
+                                )
+                            }) {
+                                return k == j;
+                            }
+                        }
+                        (Site::Value, ":") if annotation(key) => {
+                            let next = self.tokens.get(j + 1).map_or("", |t| t.word);
+                            if tokens::literal_angle(&self.tokens, i)
+                                || embed::field_key(next).is_none()
+                            {
+                                return true;
+                            }
+                        }
+                        (_, ":") => return false,
+                        (Site::Point, _) => {}
+                        _ => return false,
                     }
-                    if self.stage != Stage::Run {
-                        return tokens::starts_step(&self.tokens, j);
+                    if check {
+                        return site == Site::Point
+                            && tokens::starts_step(&self.tokens, j);
                     }
                     dynamic = true;
-                    if let Ok(v) = evaluate(self.tokens[j - 1].end(), None)
-                        && (matches!(v, Value::List(_))
-                            || (self.tokens[i].word == "("
-                                && self.tokens[i].after == j
-                                && matches!(v, Value::Text(_))))
-                    {
-                        point = Some(v);
-                        return true;
+                    let Ok(v) = evaluate(self.tokens[j - 1].end(), None) else {
+                        return false;
+                    };
+                    let finished = match site {
+                        Site::Component => v.as_f64().is_some(),
+                        Site::Value => {
+                            v.as_f64().is_some() || matches!(v, Value::Text(_))
+                        }
+                        Site::Point => {
+                            matches!(v, Value::List(_))
+                                || (self.tokens[i].word == "("
+                                    && self.tokens[i].after == j
+                                    && matches!(v, Value::Text(_)))
+                        }
+                    };
+                    if finished {
+                        prefix = Some(v);
                     }
-                    false
+                    finished
                 })
             },
         );
@@ -127,7 +163,7 @@ impl<'s> Drawing<'s> {
                 if !dynamic && f.copy.is_some() {
                     plans.fixed.insert(offset, end);
                 }
-                point
+                prefix
                     .map_or_else(|| evaluate(end, Some(tree)), Ok)
                     .map(Some)
             }
@@ -146,19 +182,20 @@ pub(super) fn coord_opener<'s>(
     just('(').try_map_with(
         move |ch, extra: &mut MapExtra<'s, '_, &'s str, ParseError<'s>>| {
             let span = extra.span();
-            if let Some(Some((length, _))) = extra.state().slots.get(&span.start) {
-                let at = drawing.original(span.start);
-                let i = drawing.tokens.partition_point(|t| t.start < at);
-                if let Some(open) = drawing.tokens.get(i)
-                    && open.after > i + 1
-                    && at + length > drawing.tokens[open.after - 1].end()
-                {
-                    return Err(<Rich<char> as LabelError<&str, _>>::expected_found(
-                        ["expression"],
-                        Some(ch.into()),
-                        span,
-                    ));
-                }
+            let at = drawing.original(span.start);
+            let i = drawing.tokens.partition_point(|t| t.start < at);
+            if let Some(open) = drawing.tokens.get(i)
+                && open.after > i + 1
+                && extra
+                    .state()
+                    .slots_at(span.start)
+                    .any(|(len, _)| at + len > drawing.tokens[open.after - 1].end())
+            {
+                return Err(<Rich<char> as LabelError<&str, _>>::expected_found(
+                    ["expression"],
+                    Some(ch.into()),
+                    span,
+                ));
             }
             Ok(ch)
         },
@@ -178,11 +215,7 @@ pub(super) fn key_opener<'s>(
         let first = drawing.tokens.get(i).map_or("", |t| t.word);
         let next = drawing.tokens.get(i + 1).map_or("", |t| t.word);
         if matches!(first, "#" | "}")
-            || (matches!(first, "[" | "]")
-                && matches!(
-                    key_name(drawing, span.start),
-                    "label" | "labelmath" | "pin" | "pinmath"
-                ))
+            || (matches!(first, "[" | "]") && annotation(key_name(drawing, span.start)))
             || tokens::bare_name(first, next)
         {
             Ok(ch)
@@ -209,7 +242,7 @@ pub(super) fn expression<'s>(
             let slot = input
                 .state()
                 .slots
-                .entry(byte)
+                .entry((byte, site))
                 .or_insert_with(|| drawing.slot(byte, site, &mut plans.borrow_mut()))
                 .clone();
             let Some((length, value)) = slot else {
@@ -282,6 +315,10 @@ fn key_name<'a>(drawing: &'a Drawing, start: usize) -> &'a str {
     }
 }
 
+fn annotation(key: &str) -> bool {
+    matches!(key, "label" | "labelmath" | "pin" | "pinmath")
+}
+
 fn numeric_key(key: &str) -> bool {
     matches!(
         key,
@@ -310,22 +347,20 @@ pub(super) fn key_value(
     }
     match value {
         Value::Text(text) => {
-            let words = matches!(
-                key,
-                "text"
-                    | "math"
-                    | "mark"
-                    | "label"
-                    | "labelmath"
-                    | "pin"
-                    | "pinmath"
-                    | "lower"
-                    | "lowermath"
-                    | "prefix"
-                    | "suffix"
-                    | ":"
-            ) || (key == "arrow"
-                && !matches!(&text[..], "start" | "end" | "both" | "none"))
+            let words = annotation(key)
+                || matches!(
+                    key,
+                    "text"
+                        | "math"
+                        | "mark"
+                        | "lower"
+                        | "lowermath"
+                        | "prefix"
+                        | "suffix"
+                        | ":"
+                )
+                || (key == "arrow"
+                    && !matches!(&text[..], "start" | "end" | "both" | "none"))
                 || (key == "fading" && text.contains(' '));
             if words {
                 Ok(ast::Value::Str(text.to_string()))
@@ -371,6 +406,9 @@ mod tests {
             "max(10, -2**2+7)",
             "(1 + 2) * -2**-3",
             "not (false or true) and 1 != 0",
+            "true or 1:foo",
+            "true or 1:\"a b\"",
+            "true or 1 + (a,b)=>@a",
             "map([1,2], x => @x * 2)",
             "[1,2] | map(n => [@n, @n+1]) | item(-1)",
             "max(1, // ; ) }\r\n　2)",

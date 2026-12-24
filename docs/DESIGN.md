@@ -62,8 +62,9 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 源码按职责分目录。公开模块由 `src/lib.rs` 导出，调用方仍用 `helixlang::parse`、
 `helixlang::geom`、`helixlang::svg` 等路径。目录名只在 crate 内使用。
 
-`src/syntax/vars/` 将宿主输入转换为表达式值。`src/syntax/parse/` 的 `tokens.rs` 标出字符串、
-注释和外层分隔符，`drawing.rs` 记录绑定的可见范围、每次循环的输入和原文位置。
+`src/syntax/vars/` 将宿主输入转换为表达式值。HelixExpr 对整份图稿分词，识别字符串和注释。
+`src/syntax/parse/` 的 `tokens.rs` 在这些记号上标出绘图分隔符和分组位置。
+`drawing.rs` 记录绑定的可见范围、每次循环的输入和原文位置。
 `slots.rs` 取出绘图语句中的值，`eval.rs` 调用 `helixlang::expr` 并提供绘图函数。
 绘图语句共用 `grammar.rs` 中的 Chumsky 组合子。间距和诊断分别在 `spacing.rs` 与 `diagnostic.rs`。
 

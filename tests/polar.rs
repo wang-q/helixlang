@@ -94,11 +94,18 @@ fn an_angle_may_wrap_or_count_backwards() {
 /// negative one is nearly always a mistake in that computation.
 #[test]
 fn a_negative_radius_is_refused_with_the_angle_that_replaces_it() {
-    let message = err("line (0, 0) (30:-5);");
-    assert!(
-        message.contains("Invalid syntax here"),
-        "报错要说明半径不能为负，并给出加 180° 的写法，实际是：{message}"
-    );
+    for source in [
+        "line (0, 0) (30:-5);",
+        "30 as @a; circle (@a:-abs(5)) r=1;",
+        "30 as @a; line (0,0) (10,0) (turn @a:-abs(5));",
+    ] {
+        let message = err(source);
+        assert!(
+            message.contains("Polar radius cannot be negative")
+                && message.contains("180"),
+            "{source}: {message}"
+        );
+    }
 }
 
 /// A polar coordinate is an atom like any other, so it may sit on the right of

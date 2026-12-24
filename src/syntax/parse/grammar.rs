@@ -191,8 +191,10 @@ fn grammar<'src>(
                 ParseError<'src>,
             >| {
                 let span = extra.span();
-                if let Some(Some((len, _))) = extra.state().slots.get(&span.start)
-                    && *len > name.len()
+                if extra
+                    .state()
+                    .slots_at(span.start)
+                    .any(|(len, _)| *len > name.len())
                 {
                     return Err(
                     <Rich<char> as chumsky::label::LabelError<&str, _>>::expected_found(
@@ -234,13 +236,16 @@ fn grammar<'src>(
         });
     let expression = slots::expression(drawing, slots::Site::Value);
     let point_expression = slots::expression(drawing, slots::Site::Point);
-    let number = expression
-        .clone()
-        .build(check, |v, span| {
-            eval::number(&v).map_err(|msg| Rich::custom(span, msg))
-        })
-        .padded_by(space)
-        .boxed();
+    let numeric = |site| {
+        slots::expression(drawing, site)
+            .build(check, |v, span| {
+                eval::number(&v).map_err(|msg| Rich::custom(span, msg))
+            })
+            .padded_by(space)
+            .boxed()
+    };
+    let number = numeric(slots::Site::Value);
+    let component = numeric(slots::Site::Component);
     let shift_opener = just('[')
         .try_map(move |_, span: SimpleSpan| {
             let offset = drawing.original(span.start);
@@ -264,22 +269,24 @@ fn grammar<'src>(
         })
         .boxed();
     let coord = recursive(|coord| {
-        let pair = number
+        let coordinates = component
             .clone()
-            .then_ignore(just(',').padded_by(space))
+            .then(one_of(",:").padded_by(space))
             .then(number.clone())
-            .map(|(x, y)| Coord::Abs(x as f32, y as f32));
-        let polar = number
-            .clone()
-            .then_ignore(just(':').padded_by(space))
-            .then(number.clone())
-            .build_with(check, |(angle, radius), extra| {
-                if radius < 0.0 {
-                    return Err(Rich::custom(extra.span(), "Polar radius cannot be negative."));
+            .build(check, |((first, separator), second), span| {
+                if separator == ',' {
+                    return Ok(Coord::Abs(first as f32, second as f32));
+                }
+                if second < 0.0 {
+                    return Err(Rich::custom(
+                        span,
+                        "Polar radius cannot be negative. To reverse direction, \
+                         add 180 degrees to the angle and use a positive radius.",
+                    ));
                 }
                 Ok(Coord::Polar {
-                    angle: angle as f32,
-                    radius: radius as f32,
+                    angle: first as f32,
+                    radius: second as f32,
                 })
             });
         let on_path = ident
@@ -371,38 +378,13 @@ fn grammar<'src>(
             .then_ignore(just('.'))
             .then(anchor_component)
             .map(|(name, anchor)| Coord::Anchor { name, anchor });
-        let turn_step = number
-            .clone()
-            .then(
-                just(':')
-                    .padded_by(space)
-                    .ignore_then(number.clone())
-                    .map(|radius| (true, radius))
-                    .or(just(',')
-                        .padded_by(space)
-                        .ignore_then(number.clone())
-                        .map(|y| (false, y))),
-            )
-            .build_with(check, |(x, (polar, y)), extra| {
-                if polar && y < 0.0 {
-                    return Err(Rich::custom(extra.span(), "Polar radius cannot be negative."));
-                }
-                Ok(if polar {
-                    Coord::Polar {
-                        angle: x as f32,
-                        radius: y as f32,
-                    }
-                } else {
-                    Coord::Abs(x as f32, y as f32)
-                })
-            });
         let turn = ident.clone().filter(|word| word == "turn")
             .padded_by(space)
-            .ignore_then(turn_step)
+            .ignore_then(coordinates.clone())
             .map(|step| Coord::Turn {
                 step: Box::new(step),
             });
-        let named_value = expression.clone().build(check, |v, span| {
+        let named_value = slots::expression(drawing, slots::Site::Component).build(check, |v, span| {
             match v {
                 crate::expr::Value::Text(text) if !text.is_empty() => Ok(Coord::Named(text.to_string())),
                 _ => Err(Rich::custom(span, "Expected a point name")),
@@ -410,8 +392,7 @@ fn grammar<'src>(
         });
         let atom = choice((
             turn,
-            pair.clone(),
-            polar,
+            coordinates,
             on_path,
             aside,
             anchor,
@@ -459,17 +440,15 @@ fn grammar<'src>(
                     },
                     None => at,
                 });
-        let offset =
-            just('+')
-                .padded_by(space)
-                .ignore_then(pair.clone().delimited_by(
-                    just('(').padded_by(space),
-                    just(')').padded_by(space),
-                ))
-                .map(|coord| match coord {
-                    Coord::Abs(dx, dy) => Op::Offset(dx, dy),
-                    _ => unreachable!("pair grammar produces absolute coordinates"),
-                });
+        let offset = just('+')
+            .padded_by(space)
+            .ignore_then(
+                number.clone()
+                    .then_ignore(just(',').padded_by(space))
+                    .then(number.clone())
+                    .delimited_by(just('(').padded_by(space), just(')').padded_by(space)),
+            )
+            .map(|(dx, dy)| Op::Offset(dx as f32, dy as f32));
         let across = just("-|")
             .padded_by(space)
             .ignore_then(atom.clone())
@@ -490,7 +469,7 @@ fn grammar<'src>(
             .then(just("cm").padded_by(space).or_not())
             .then_ignore(just('!').padded_by(space))
             .then(
-                number
+                component
                     .clone()
                     .then_ignore(just(':').padded_by(space))
                     .or_not(),

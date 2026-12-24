@@ -1131,6 +1131,113 @@ fn short_circuited_calls_keep_their_arguments_across_whitespace() {
 }
 
 #[test]
+fn field_selectors_survive_short_circuiting_in_drawing_arguments() {
+    for key in ["value", "'a b'", "\"null\"", "value (1,2)"] {
+        let expr = format!("true or 1:{key}");
+        for (template, expected) in [
+            ("circle (E | if(5,6),0) r=1;", "circle (5,0) r=1;"),
+            ("circle (0,0) r=E | if(5,6);", "circle (0,0) r=5;"),
+            ("line (0,0) E | if([1,2],[3,4]);", "line (0,0) (1,2);"),
+            ("text (0,0) E | if('x','y');", "text (0,0) 'x';"),
+        ] {
+            let direct = template.replace('E', &expr);
+            assert_eq!(svg(&direct), svg(expected), "{direct}");
+            assert!(drawing(&format!("each [] as @i {{ {direct} }}")).is_empty());
+        }
+    }
+    for src in [
+        "circle (@r:@bad,0) r=1;",
+        "circle (0,0) r=@r:@bad;",
+        "circle (0,0) r=1:@bad;",
+        "text (0,0) @r:@bad;",
+    ] {
+        let error = invalid(src);
+        assert!(
+            error.msg.contains("Syntax") && error.msg.contains("@bad"),
+            "{src}: {error}"
+        );
+    }
+    let error = invalid("circle (0,0) r=1:foo;");
+    assert!(error.msg.contains("Type"), "{error}");
+}
+
+#[test]
+fn computed_angles_end_before_radius_calls_labels_and_turn_targets() {
+    for (body, expected) in [
+        ("circle (@a:abs(-3)) r=1;", "circle (90:3) r=1;"),
+        ("circle (@r:angle:abs(-3)) r=1;", "circle (90:3) r=1;"),
+        ("circle (@r:angle:@r:radius) r=1;", "circle (90:3) r=1;"),
+        (
+            "circle (0,0) r=2 label=@a:'x';",
+            "circle (0,0) r=2 label=90:'x';",
+        ),
+        (
+            "circle (0,0) r=2 label=@a:q(x);",
+            "circle (0,0) r=2 label=90:'x';",
+        ),
+        (
+            "circle (0,0) r=2 pin=@r:angle:concat('x','y');",
+            "circle (0,0) r=2 pin=90:'xy';",
+        ),
+        (
+            "line (0,0) (10,0) (turn @a:abs(-2));",
+            "line (0,0) (10,0) (turn 90:2);",
+        ),
+        (
+            "line (0,0) (10,0) (turn @r:abs(1)+1:4);",
+            "line (0,0) (10,0) (turn 12:4);",
+        ),
+        (
+            "line (0,0) (10,0) (turn @r:pos(1) | item(0),2);",
+            "line (0,0) (10,0) (turn 1,2);",
+        ),
+        (
+            "line (0,0) (10,0) (turn @r:abs(1):abs(-2));",
+            "line (0,0) (10,0) (turn 11:2);",
+        ),
+        (
+            "line (0,0) (10,0) (turn @a:abs(-2)+@r:radius);",
+            "line (0,0) (10,0) (turn 90:5);",
+        ),
+        (
+            "line (0,0) (10,0) (turn 90:abs(-2)+@r:f(1));",
+            "line (0,0) (10,0) (turn 90:4);",
+        ),
+        (
+            "line (0,0) (10,0) (turn @a:abs(-2)+@r:f(1));",
+            "line (0,0) (10,0) (turn 90:4);",
+        ),
+        (
+            "line (0,0) (10,0) (turn @r:f(1)+2:abs(-4));",
+            "line (0,0) (10,0) (turn 4:4);",
+        ),
+        (
+            "line (0,0) (0,0 ! 0.5 ! @a:1,3);",
+            "line (0,0) (0,0 ! 0.5 ! 90:1,3);",
+        ),
+        ("line (a) (a ! 0.5 ! @a:b);", "line (a) (a ! 0.5 ! 90:b);"),
+        ("line (a) (a -| @r:name(1));", "line (a) (a -| b);"),
+        (
+            "line (a) (a ! 0.5 ! @r:name(1));",
+            "line (a) (a ! 0.5 ! b);",
+        ),
+        ("circle (@r:abs(2),0) r=1;", "circle (12,0) r=1;"),
+        ("circle (@r:pos(3)) r=1;", "circle (3,4) r=1;"),
+    ] {
+        let defs = "90 as @a;
+            [['angle',90],['radius',3],['abs',n=>@n+10],
+             ['pos',n=>[@n,4]],['f',n=>@n+1],['name',n=>'b']] as @r;
+            point (0,0) name=a; point (10,0) name=b;";
+        assert_eq!(
+            svg(&format!("{defs} {body}")),
+            svg(&format!("{defs} {expected}")),
+            "{body}"
+        );
+        assert!(drawing(&format!("each [] as @i {{ {defs} {body} }}")).is_empty());
+    }
+}
+
+#[test]
 fn grouped_expressions_and_postfix_calls_take_precedence_over_point_names() {
     for value in [
         "('x') | len() | if([1,2],[3,4])",
@@ -1181,6 +1288,16 @@ fn skipped_arguments_still_check_expression_syntax_and_calls() {
     for (body, word, kind) in [
         ("circle (1+,0) r=1;", ",", "Syntax"),
         ("circle (0,0) r=abs();", "abs", "Arity"),
+        ("circle (90:abs()) r=1;", "abs", "Arity"),
+        ("[1,2] as @p; line @p (90:abs());", "abs", "Arity"),
+        ("circle (-30:missing(1)) r=1;", "missing", "UnknownName"),
+        ("circle (0,0) r=1 label=90:abs();", "abs", "Arity"),
+        ("line (0,0) (1,1) (turn 90:abs());", "abs", "Arity"),
+        (
+            "90 as @a; line (0,0) (1,1) (turn @a:abs());",
+            "abs",
+            "Arity",
+        ),
         ("circle (0,0) r={1+};", "}", "Syntax"),
         (
             "circle (0,0) r=if(true,1,missing());",

@@ -206,6 +206,14 @@ pub(super) fn expects_operand(
     matches!(last.word, "=" | "not") || infix(last.word)
 }
 
+/// A signed number at the start of an angle cannot be a record. A later
+/// number, for example the right operand in `true or 1:key`, can be skipped.
+pub(super) fn literal_angle(tokens: &[Token], start: usize) -> bool {
+    let word = |i| tokens.get(i).map_or("", |t: &Token| t.word);
+    let n = start + usize::from(matches!(word(start), "+" | "-"));
+    word(n).starts_with(|c: char| c.is_ascii_digit()) && word(n + 1) == ":"
+}
+
 /// Avoid consuming drawing names, coordinate pairs and path punctuation
 /// when the drawing grammar tries a public expression at the same byte.
 pub(super) fn candidate(tokens: &[Token], start: usize, numeric_key: bool) -> bool {
@@ -249,7 +257,9 @@ pub(super) fn candidate(tokens: &[Token], start: usize, numeric_key: bool) -> bo
     }
     if first.word == "("
         && word(first.after) != "=>"
-        && (pair(tokens, start) || bare_name(word(start + 1), word(start + 2)))
+        && (pair(tokens, start)
+            || literal_angle(tokens, start + 1)
+            || bare_name(word(start + 1), word(start + 2)))
     {
         return false;
     }
@@ -265,7 +275,7 @@ pub(super) fn boundary(
     tokens: &[Token],
     start: usize,
     at: usize,
-    mut ends_point: impl FnMut(usize) -> bool,
+    mut ends_value: impl FnMut(usize) -> bool,
 ) -> bool {
     let Ok(i) = tokens.binary_search_by_key(&at, |t| t.start) else {
         return false;
@@ -275,17 +285,21 @@ pub(super) fn boundary(
     let next = tokens.get(i + 1).map_or("", |t| t.word);
     match t.word {
         "-|" | "|-" | ".." => true,
-        ":" => {
-            previous.word.starts_with(|c: char| c.is_ascii_digit())
-                || !(name(next) || next.starts_with(['\'', '"']))
+        ":" => ends_value(i),
+        "+" if next == "("
+            && pair(tokens, i + 1)
+            && tokens
+                .get(tokens[i + 1].after)
+                .is_none_or(|t| t.word != "=>") =>
+        {
+            true
         }
-        "+" if next == "(" && pair(tokens, i + 1) => true,
         "+" | "++"
             if matches!(next, "(" | "[" | "{")
                 || next.starts_with('@')
                 || name(next) =>
         {
-            ends_point(i)
+            ends_value(i)
         }
         "(" if previous.end() < at => {
             // A literal key can be followed by a coordinate, as in
@@ -295,10 +309,54 @@ pub(super) fn boundary(
                 && tokens[start - 1].word == "="
                 && !previous.word.starts_with('@')
                 && literal(previous.word);
-            (literal_key && (pair(tokens, i) || name(next))) || ends_point(i)
+            (literal_key && (pair(tokens, i) || name(next))) || ends_value(i)
         }
         _ => false,
     }
+}
+
+/// Resolve separators at the top level of one coordinate atom. A comma
+/// fixes a Cartesian pair, except after `!` where the target may be a pair.
+/// Only `turn` requires a pair or a polar coordinate. Elsewhere a field
+/// call may itself yield a point name. If two calls compete for the radius
+/// in a skipped turn, let the public reader check the later one first.
+pub(super) fn component_separator(
+    tokens: &[Token],
+    start: usize,
+    colon: usize,
+    check: Option<&embed::Source>,
+) -> Option<usize> {
+    let before = start.checked_sub(1).map_or("", |i| tokens[i].word);
+    let check = check.filter(|_| before == "turn");
+    let mut definite = literal_angle(tokens, start).then_some(colon);
+    let mut call = None;
+    let mut i = colon;
+    while let Some(t) = tokens.get(i) {
+        match t.word {
+            "," if before != "!" => return Some(i),
+            ")" | "," | "!" | "-|" | "|-" | ";" | "}" => break,
+            ":" if definite.is_none() => {
+                let next = tokens.get(i + 1);
+                if next.and_then(|t| embed::field_key(t.word)).is_none() {
+                    definite = Some(i);
+                } else if let (Some(doc), Some(name), Some(args)) =
+                    (check, next, tokens.get(i + 2))
+                    && args.word == "("
+                    && (call.is_none()
+                        || doc
+                            .prefix_with(name.start, super::eval::arity, |at| {
+                                at >= tokens[args.after - 1].end()
+                            })
+                            .is_ok())
+                {
+                    call = Some(i);
+                }
+            }
+            _ => {}
+        }
+        i = t.after;
+    }
+    definite.or(call)
 }
 
 /// Without values, leave possible postfix arguments to the shared parser.
@@ -313,13 +371,15 @@ pub(super) fn starts_step(tokens: &[Token], at: usize) -> bool {
         return false;
     }
     let mut i = open + 1;
-    if bare_name(word(i), word(i + 1)) || (word(i) == "[" && word(i + 2) == "=") {
+    if literal_angle(tokens, i)
+        || bare_name(word(i), word(i + 1))
+        || (word(i) == "[" && word(i + 2) == "=")
+    {
         return true;
     }
     while i + 1 < tokens[open].after {
         if matches!(word(i), "!" | "-|" | "|-")
-            || (word(i) == ":"
-                && !(name(word(i + 1)) || word(i + 1).starts_with(['\'', '"'])))
+            || (word(i) == ":" && embed::field_key(word(i + 1)).is_none())
         {
             return true;
         }

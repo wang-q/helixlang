@@ -88,6 +88,8 @@ coord       := "(" shift-option? coord-atom coord-op* ")"
 coord-atom  := pair | polar | name | on-path | anchor | relative-placement | turn | name-expression
 coord-op    := ("-|" | "|-") coord-atom | "+" "(" pair ")" | along | foot
 pair        := number-expression "," number-expression
+polar       := number-expression ":" number-expression
+turn        := "turn" (pair | polar)
 along       := "!" number-expression "cm"? "!" (number-expression ":")? coord-atom
 foot        := "!" coord "!" coord
 ```
@@ -104,6 +106,18 @@ foot        := "!" coord "!" coord
 在这处边界检查已经求出的值。半径等数值位置没有这条规则。
 括号内的表达式可以继续参与调用和管道。`slots::coord_opener` 在表达式越过右括号后
 阻止解析器把前半段当成一个点名。例如 `('x') | missing()` 在 `missing` 处报错。
+
+`pair`、`polar` 和 `turn` 共用首个分量的读取规则。`tokens::component_separator` 跳过内层分组，
+用外层逗号确定直角坐标。`embed::field_key` 判断冒号后面的记号能否作字段名。
+在 `(@row:angle:@row:radius)` 中，第一个和第三个冒号读取字段，第二个冒号后面是变量，
+在这里分开两个分量。在 `(@a:abs(-4))` 中，若 `@a` 是数，`abs(-4)` 给出半径。
+若 `@a` 是记录，也可以调用字段 `abs` 中的函数，由它返回一个点。
+标注的角度或方位名后面可以接冒号和文字。普通键值中的冒号归公共表达式解析。
+
+空循环不读取 `@a` 的值。单写 `(@a:abs())` 时，字段调用仍有可能成立。
+`(90:abs())` 的首项已经是数，`(turn @a:abs())` 又必须给出两个分量，两处都在 `abs` 处报 `Arity`。
+解析器按原文位置和 `slots::Site` 缓存结果。尝试点、坐标首项和普通值时各用自己的边界，
+诊断通过 `SourceIndex::slots_at` 找到原来出错的表达式。
 
 键通常以空格分开，写作 `key` 或 `key=value`；逗号不是键分隔符。值可以是数字、裸词（含
 `text@0.3` 透明度后缀）、文字、颜色字面量、数对、三项以上的数值列表、范围或旁注形式，
