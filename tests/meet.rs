@@ -177,8 +177,7 @@ fn meet_arity_diagnostic_names_geometric_objects_not_only_circles() {
     assert!(message.contains("Invalid syntax here"), "{message}");
 }
 
-/// The statement wants two names, not two expressions: a crossing is of two
-/// shapes, and a shape is a word.
+/// A point on a shape cannot stand in for the name of that shape.
 #[test]
 fn meet_wants_two_names() {
     let message = err("circle [0, 0] r=10 name=d;\n\

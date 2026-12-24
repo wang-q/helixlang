@@ -237,11 +237,7 @@ pub(in crate::compile) fn text_dim() -> Rgba {
 }
 
 impl Compiler<'_> {
-    /// A name as a face: the shape or the path it stands for.
-    ///
-    /// One lookup for the two ways a window is written — `group clip=名字` and
-    /// `clip "name"` — because both name the same two tables and a difference
-    /// between them would be a second answer to one question.
+    /// Resolve the shared shape and path names for clips and boolean operands.
     pub(in crate::compile) fn region_named(
         &mut self,
         name: &str,
@@ -254,7 +250,7 @@ impl Compiler<'_> {
                 line,
                 col: 1,
                 msg: format!(
-                    "`{name}` is both a place name and a path name: `clip` requires a non-conflicting shape or path name"
+                    "`{name}` is both a place name and a path name: a region name must be unambiguous"
                 ),
             });
             return None;
@@ -274,14 +270,14 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: format!("`{name}` is a point and encloses no face to clip to"),
+                    msg: format!("`{name}` is a point and encloses no area"),
                 });
                 None
             }
             None => match self.paths.get(name) {
                 Some(path) => match region_of_path(&path.geometry) {
                     Ok(mut region) => {
-                        region.style_mut().expect("clip region has style").fillrule =
+                        region.style_mut().expect("path region has style").fillrule =
                             path.fillrule;
                         Some(region)
                     }
@@ -289,7 +285,7 @@ impl Compiler<'_> {
                         self.diags.push(Diag {
                             line,
                             col: 1,
-                            msg: format!("`{name}` cannot be a clip region: {why}"),
+                            msg: format!("`{name}` cannot be used as a region: {why}"),
                         });
                         None
                     }
@@ -298,7 +294,7 @@ impl Compiler<'_> {
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: format!("No shape or path named `{name}`, so `clip=` cannot clip to it"),
+                        msg: format!("No shape or path named `{name}`"),
                     });
                     None
                 }

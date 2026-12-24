@@ -2058,12 +2058,13 @@ group at=[0,256] {
 
 ## 两个圆的差集
 
-从左圆中扣去右圆，月牙的内弧沿右圆的边界。两个圆的轮廓用细笔保留。
+`difference` 从第一个区域扣去第二个区域。两个名字都用文本给出，先写左圆的 `"a"`，再写右圆的 `"b"`。
+图中月牙的内弧沿右圆的边界。两个圆的轮廓用细笔保留。
 
 ```hxs
 circle [60,60] r=48 name=a stroke=text_dim;
 circle [94,70] r=42 name=b stroke=text_dim;
-boolean difference a b fill=accent stroke=none;
+boolean difference "a" "b" fill=accent stroke=none;
 ```
 
 <!-- fig boolean-crescent -->

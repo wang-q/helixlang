@@ -71,7 +71,7 @@ text on_path("s",0.5) | @raise(8) "50%" anchor=base;
 | `meet` | `meet "<名>" "<名>" [take=above\|below\|left\|right] name=…;` | §2.2 |
 | `text` | `text <位置> <字符串或数> 键…;` | §2.2 |
 | `math` | `math <位置> <公式字符串或数> [inline\|display] 键…;` | §2.2 |
-| `boolean` | `boolean difference a b fill=accent;` 另有 union、intersection、xor | §2.2 |
+| `boolean` | `boolean difference "a" "b" fill=accent;` 两个区域名都用文本表达式。另有 union、intersection、xor | §2.2 |
 | `project` | `project view=[20,30,0] line={p=[0,0,0] p=[1,2,3]};` | §2.2 |
 | `pic` | `pic dot { circle [0,0] r=2; }` 在开头定义 | §2.2 |
 | `usepic` | `usepic dot at=[20,30];` 按组变换放置，`at=on_path("p",0.1) sloped upsidedown step=24 stop=0.9 above=10` 沿路径等距重复 | §2.2 |

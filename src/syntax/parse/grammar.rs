@@ -289,6 +289,23 @@ fn grammar<'src>(
             )),
         })
         .boxed();
+    let object_name = |message: &'static str| {
+        expression
+            .clone()
+            .map_err(|error| match error.reason() {
+                chumsky::error::RichReason::Custom(_) => error,
+                _ => Rich::custom(
+                    *error.span(),
+                    "Invalid syntax here. Expected a quoted name or a text expression.",
+                ),
+            })
+            .build(check, move |value, span| match value {
+                ExprValue::Text(name) if !name.is_empty() => Ok(name.to_string()),
+                _ => Err(Rich::custom(span, message)),
+            })
+            .padded_by(space)
+            .boxed()
+    };
     let computed = expression
         .clone()
         .build(check, move |value, span: SimpleSpan| {
@@ -1079,18 +1096,12 @@ fn grammar<'src>(
             })
             .boxed();
         let clip_stmt = statement_word("clip")
-            .ignore_then(coord.clone())
+            .ignore_then(object_name("`clip` requires the name of a shape or path."))
             .then_ignore(just(';').padded_by(space))
-            .build_with(check, |coord, extra| {
-                let Coord::Named(name) = coord else {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        "`clip` requires the name of a shape or path.",
-                    ));
-                };
+            .map_with(|name, extra| {
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
-                Ok(vec![Stmt::Clip { name, line }])
+                vec![Stmt::Clip { name, line }]
             })
             .boxed();
         let trim_stmt = statement_word("trim")
@@ -1135,9 +1146,13 @@ fn grammar<'src>(
                 Ok(vec![Stmt::Trim { left, right, line }])
             })
             .boxed();
+        let crossable =
+            object_name("`meet` takes two names. Each must be nonempty text.")
+                .map(Coord::Named)
+                .when_run(check);
         let meet_stmt = statement_word("meet")
-            .ignore_then(coord.clone().when_run(check))
-            .then(coord.clone().when_run(check))
+            .ignore_then(crossable.clone())
+            .then(crossable)
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
             .try_map(|((a, b), mut keys), span| {
@@ -1431,11 +1446,16 @@ fn grammar<'src>(
                 Ok(vec![statement])
             })
             .boxed();
-        let word = ident_base.padded_by(space);
+        let region = object_name("`boolean` requires two nonempty text region names.");
+        let operation = ident_base.try_map(|op, span| {
+            crate::ast::boolean_operation(&op)
+                .map(|_| op)
+                .map_err(|msg| Rich::custom(span, msg))
+        });
         let boolean_stmt = statement_word("boolean")
-            .ignore_then(word)
-            .then(word)
-            .then(word)
+            .ignore_then(operation.padded_by(space))
+            .then(region.clone())
+            .then(region)
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
             .map_with(|(((op, a), b), keys), extra| {

@@ -141,7 +141,7 @@ HelixLang 沿用 TikZ 对坐标、路径、样式和作用域的划分。`hxs` �
 | `pic` | `pic 名字 { … }` | 在文件开头定义图块 |
 | `usepic` | `usepic 名字 键…;` | 按组的变换放置图块 |
 | `project` | `project [mode=ortho] [view=[0,0,0]] 键…;` | 点、折线、面与标签的三维投影 |
-| `boolean` | `boolean 运算 名字甲 名字乙 键…;` | 两个闭合区域生成一条复合路径 |
+| `boolean` | `boolean 运算 <区域名表达式> <区域名表达式> 键…;` | 两个闭合区域生成一条复合路径 |
 | `row` | `row <左端> 键… { "文本" ; math "LaTeX" ; … }` | 每行横排若干段，正文与公式混着来；各段继承整行的字号与颜色，`gap=` 定段间距，段宽量出来接着排（§2.5「一行里排几段」）。笔、面、尖那些键同样落不到它上面 |
 | `point` | `point <位置> name=<名字> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，默认 `fill=text`。点的墨只认 `fill=` / `stroke=` / `opacity=`；`arrow=none` 可取消继承的箭头，不画尖。`width=` / `dash=` / `pattern=` 一类报"has nowhere to apply"；不写 `dot` 就没有那颗点，这三个墨键写了不是 `none` 的也报一句（`color=` 是字的墨，点没有字，见 §2.5「一行字收哪几个键」） |
 | `tree` | `tree <位置> "Newick" depth=<数> 键…;` | 一棵树；`tidy` 以根中心定位，其他模式下 `<位置>` 的横坐标是根的横坐标，纵坐标是首尾叶子的中点；`size=` 控制叶名字号，`support=` 控制内部节点标注字号 |
@@ -162,8 +162,10 @@ HelixLang 沿用 TikZ 对坐标、路径、样式和作用域的划分。`hxs` �
 
 #### 区域布尔
 
-`boolean difference outer inner name=ring fill=accent;` 从 outer 中扣除 inner。还可写
+`boolean difference "outer" "inner" name=ring fill=accent;` 从 outer 中扣除 inner。还可写
 `union`（并集）、`intersection`（交集）与 `xor`（只属于一边的部分）。
+运算名直接写出，两个区域名各取一个非空文本表达式。例如 `["outer","inner"] as [@a,@b];` 之后，
+`boolean difference @a @b name=ring fill=accent;` 画出相同的环。交换两个名字会改变差集。
 操作数沿用裁切的名字表，先画出命名形状、闭合路径或复合路径。隐藏输入可写 `stroke=none fill=none`。
 输入各按自己的 `fillrule=` 计数，坐标已含所在组变换。结果沿用 `paths` 的样式和命名，可继续裁切或参加运算。
 开放子路径、自交轮廓、零面积与空结果报错。相切处没有交集面积，求交时报空结果。
@@ -1194,8 +1196,8 @@ SVG 和 PDF 保留矢量图元，PNG 每层透明组额外使用一幅透明画�
   `rect … name=x` 与 `line … name=x` 可并存，`anchor("x","north")` 取形状、`on_path("x",0.5)` 取路径。两张表一起收，
   同样可以向后写：路径的端点可以是写在下面的命名点，`on_path("名字",t)` 也可以出现在路径上面。
   路径表内重名报错，不能让第二条路径覆盖第一条。命名几何包含端点裁切、`corner=` 与 `wave=`，在 `decorate=`、`zigzag`、箭头缩短和影子处理前登记；绘制阶段补登记也遵守此规则。
-- `meet` 与 `clip` 用文本给出的名字从两张表里找对象：一个名字若同时在位置表与路径表中，两句都报歧义；
-  给形状或点、路径分别起不同的名字。
+- `meet`、`clip` 和 `boolean` 语句各用非空文本表达式给出对象名。`clip "a";` 引用 `name=a` 的形状或路径，
+  有绑定时也可写 `clip @id;`。一个名字若同时在位置表与路径表中，三种语句都报歧义。
 - **闭合的 `line` 也是路径，名字走的是一圈。** `t` 从写下的第一个点起、沿书写方向按周长量，
   `on_path("l",0)` 与 `on_path("l",1)` 落在同一点——这不是特例，是 `at` 对闭合路径的定义（§3.1）。
   也不是我们独有的读法：TikZ 的 `name path`（`intersections` 库）直接收闭合图形——手册讲

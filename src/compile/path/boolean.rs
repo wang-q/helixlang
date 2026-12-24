@@ -76,13 +76,7 @@ pub(in crate::compile) fn combine(
     a: &Item,
     b: &Item,
 ) -> Result<Vec<Subpath>, String> {
-    let test: fn(bool, bool) -> bool = match op {
-        "union" => |a, b| a || b,
-        "intersection" => |a, b| a && b,
-        "difference" => |a, b| a && !b,
-        "xor" => |a, b| a != b,
-        _ => return Err(format!("Unknown boolean operation `{op}`")),
-    };
+    let test = crate::ast::boolean_operation(op)?;
     let inside = |w: i32, rule: FillRule| match rule {
         FillRule::EvenOdd => w % 2 != 0,
         FillRule::NonZero => w != 0,

@@ -755,6 +755,17 @@ impl Stmt {
     }
 }
 
+/// Evaluate membership in a boolean result from membership in its two inputs.
+pub(crate) fn boolean_operation(op: &str) -> Result<fn(bool, bool) -> bool, String> {
+    match op {
+        "union" => Ok(|a, b| a || b),
+        "intersection" => Ok(|a, b| a && b),
+        "difference" => Ok(|a, b| a && !b),
+        "xor" => Ok(|a, b| a != b),
+        _ => Err(format!("Unknown boolean operation `{op}`")),
+    }
+}
+
 pub(crate) fn parse_hex(digits: &str) -> Option<Rgba> {
     // Below the length test: `digits[0..2]` would split a multi-byte character
     // in half, and a name after `#` is whatever the caller typed.

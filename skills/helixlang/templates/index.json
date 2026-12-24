@@ -153,7 +153,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/HELIXLANG.md",
-   "line": 1671,
+   "line": 1673,
    "lock": "spec",
    "statements": [
     "circle"
@@ -163,7 +163,7 @@
    "file": "templates/14-group.hxs",
    "covers": "group",
    "source": "docs/topics/paths.md",
-   "line": 2098,
+   "line": 2099,
    "lock": "golden",
    "statements": [
     "group",
@@ -175,7 +175,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1578,
+   "line": 1580,
    "lock": "spec",
    "statements": [
     "style",
@@ -339,7 +339,7 @@
    "file": "templates/28-boolean.hxs",
    "covers": "boolean",
    "source": "docs/topics/paths.md",
-   "line": 2064,
+   "line": 2065,
    "lock": "golden",
    "statements": [
     "circle",
@@ -391,7 +391,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 2365,
+   "line": 2367,
    "lock": "spec",
    "statements": [
     "layer",
@@ -404,7 +404,7 @@
    "file": "templates/33-tree.hxs",
    "covers": "tree",
    "source": "docs/HELIXLANG.md",
-   "line": 1873,
+   "line": 1875,
    "lock": "spec",
    "statements": [
     "style",

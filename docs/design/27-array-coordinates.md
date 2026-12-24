@@ -31,6 +31,7 @@ circle @end r=3 fill="warm";
 | `(10,20)` | `[10,20]` | 一个直角坐标 |
 | `(@r:angle:@r:radius)` | `polar(@r:angle,@r:radius)` | 两个冒号都只读字段 |
 | `(a)` | `"a"` | 在点的位置按名字找图形，保留路径端点自动裁边 |
+| `boolean difference a b;` | `boolean difference "a" "b";` | 从区域 a 中扣除区域 b。两个名字也可由变量、字段或管道给出 |
 | `(a.west)`、`(a.30)` | `anchor("a","west")`、`anchor("a",30)` | 相应的锚点 |
 | `(s,0.5)` | `on_path("s",0.5)` | 按路径弧长取中点，保留切向 |
 | `(a below left 10,20)` | `beside("a","below left",[10,20])` | 由边界向左 10、向下 20，省略距离时沿用 `spacing` |
