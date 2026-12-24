@@ -1,6 +1,10 @@
 //! Chumsky adapters for expression values in drawing positions.
 
-use super::{ParseError, drawing::Drawing, eval, tokens};
+use super::{
+    ParseError,
+    drawing::{Drawing, Stage},
+    eval, tokens,
+};
 use crate::{
     ast::{self, Coord},
     expr::Value,
@@ -16,7 +20,7 @@ pub(super) enum Site {
     Value,
 }
 
-pub(super) type Slot = (usize, Result<Value, eval::Fault>);
+pub(super) type Slot = (usize, Result<Option<Value>, eval::Fault>);
 
 impl<'s> Drawing<'s> {
     fn slot(&self, byte: usize, site: Site, plans: &mut Plans<'s>) -> Option<Slot> {
@@ -40,23 +44,37 @@ impl<'s> Drawing<'s> {
                     .or_insert_with(bind)
                     .as_ref()
                     .map_err(Clone::clone)
-                    .and_then(|plan| plan.value(&f.scope, self))
+                    .and_then(|plan| plan.value(&f.scope.values, self))
             } else {
-                bind().and_then(|plan| plan.value(&f.scope, self))
+                bind().and_then(|plan| plan.value(&f.scope.values, self))
             }
         };
         let mut point = None;
-        let parsed = self.expressions.prefix_with(offset, eval::arity, |at| {
-            tokens::boundary(&self.tokens, i, at, |end| {
-                if site == Site::Point
-                    && let Ok(v @ Value::List(_)) = evaluate(end, None)
-                {
-                    point = Some(v);
-                    return true;
-                }
-                false
-            })
-        });
+        let parsed = self.expressions.prefix_in(
+            offset,
+            |n| f.scope.arity(n),
+            eval::arity,
+            |at| {
+                tokens::boundary(&self.tokens, i, at, |j| {
+                    if site != Site::Point {
+                        return false;
+                    }
+                    if self.stage != Stage::Run {
+                        return tokens::starts_step(&self.tokens, j);
+                    }
+                    if let Ok(v) = evaluate(self.tokens[j - 1].end(), None)
+                        && (matches!(v, Value::List(_))
+                            || (self.tokens[i].word == "("
+                                && self.tokens[i].after == j
+                                && matches!(v, Value::Text(_))))
+                    {
+                        point = Some(v);
+                        return true;
+                    }
+                    false
+                })
+            },
+        );
         let (tree, end) = match parsed {
             Ok(parsed) => parsed,
             Err(e) => {
@@ -82,11 +100,38 @@ impl<'s> Drawing<'s> {
         if !self.text[byte..].starts_with(&self.source[offset..end]) {
             return None;
         }
-        Some((
-            end - offset,
-            point.map_or_else(|| evaluate(end, Some(tree)), Ok),
-        ))
+        let result = match self.stage {
+            Stage::Run => point
+                .map_or_else(|| evaluate(end, Some(tree)), Ok)
+                .map(Some),
+            Stage::Syntax => Ok(None),
+            Stage::Bind => self.bind(tree, self.source, 0, &f.scope).map(|_| None),
+        };
+        Some((end - offset, result))
     }
+}
+
+/// A grouped expression can continue with a call or a pipe. A shorter
+/// coordinate fallback would discard its result or its diagnostic.
+pub(super) fn coord_opener<'s>(
+    drawing: &'s Drawing<'s>,
+) -> impl Parser<'s, &'s str, char, ParseError<'s>> + Clone {
+    just('(').try_map_with(move |ch, extra: &mut chumsky::input::MapExtra<'s, '_, &'s str, ParseError<'s>>| {
+        let span = extra.span();
+        if let Some(Some((length, _))) = extra.state().slots.get(&span.start) {
+            let at = drawing.original(span.start);
+            let i = drawing.tokens.partition_point(|t| t.start < at);
+            if let Some(open) = drawing.tokens.get(i)
+                && open.after > i + 1
+                && at + length > drawing.tokens[open.after - 1].end()
+            {
+                return Err(<Rich<char> as LabelError<&str, _>>::expected_found(
+                    ["expression"], Some(ch.into()), span,
+                ));
+            }
+        }
+        Ok(ch)
+    })
 }
 
 /// Options and grouped drawing keys start with a bare name, a color or the
@@ -150,6 +195,7 @@ pub(super) fn expression<'s>(
         },
     )
     .try_map(|result, span| result.map_err(|fault| Rich::custom(span, fault.msg)))
+    .map(|value| value.expect("only executed slots produce values"))
     .boxed()
 }
 
@@ -319,7 +365,7 @@ mod tests {
                 expr::parse_with_result_ast(embedded, eval::arity).unwrap();
             assert_eq!(tree, in_hxs, "{source}");
             let plan = expr.bind(&[]).unwrap();
-            let got = Some(value.unwrap());
+            let got = value.unwrap();
             assert_eq!(got, plan.eval(&[]).unwrap(), "{source}");
             assert_eq!(got, plan.optimized().eval(&[]).unwrap(), "{source}");
         }

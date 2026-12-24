@@ -11,7 +11,7 @@
   → HelixExpr           能解析完整程序时直接绑定并求值，保留结果和顶层绑定
   ↓ 含绘图扩展时
   → tokens.rs           识别记号、范围和配对的分隔符
-  → drawing.rs          交给 HelixExpr 求值，取得绑定和可选的程序返回值
+  → drawing.rs          划分绘图块，同一层的计算交给 HelixExpr 作为一个程序执行
                         展开 each，保留绘图原文、作用域和来源
   → grammar.rs          用 Chumsky 解析语句、块、坐标和键
       → slots.rs        选出各参数的表达式，检查绘图位置需要的类型
@@ -45,9 +45,11 @@
 语句名见 `src/syntax/ast.rs` 的 `STATEMENTS`，各语句的写法见 `HELIXLANG.md` §2.2。
 语句名与 `Stmt` 变体不一一对应。`chart`、`boolean`、`svg` 分别生成 `Stmt::Chart`、
 `Stmt::Boolean`、`Stmt::SvgPath`。`project` 把三维几何投影后展开为二维语句。
-`Drawing::expression_run` 将相邻的表达式语句连同末尾的结果表达式作为一个程序交给公共库。
-绘图语句、绘图块边界和空语句分开两段计算。每条绘图语句保留原文和当前位置的绑定表。
-每次重新绑定时，先前语句持有的表仍然有效。
+`Drawing::split` 为每个作用域建立一个 `Block`。相邻的表达式语句由 `expression_run`
+记为一段。同层各段的原文范围一起交给 `Source::sequence_in`，按一个程序检查调用、绑定输入和计算工作量。
+`Expression::declarations` 给出各段新增和替换的名字以及已知的函数参数个数。
+`Program::eval_segments_with` 依次给出这些名字的值，最后一段还可给出程序返回值。
+`Drawing::expand` 按原次序把绑定交给各条绘图语句。后来重绑同名变量时，先前语句持有的表仍然有效。
 例如 `1 as @x; circle (@x,0) r=2; 3 as @x;` 中的圆心横坐标为 1。
 传入的文字、路径点和数组都以值传递，文字中的分号不会生成新的绘图语句。
 
@@ -66,7 +68,12 @@
 `tokens::expects_operand` 区分参数里的表达式块和绘图块。遇到 `key=not {…}` 时，
 它调用 `Source::prefix_with` 查找表达式的末尾。例如 `edges (0,0) tips=not {false} shadow { (5,6); }`
 中，`shadow` 是下一个选项。`group name=not { circle (0,0) r=1; } {1};` 中，`not` 是组名，
-`{1};` 是下一条语句。`Drawing::block` 标出绘图块的左花括号，解析参数时沿用这个边界。
+`{1};` 是下一条语句。`Drawing::split` 标出绘图块的左花括号，解析参数时沿用这个边界。
+
+空循环使用同一套语句文法。此时 `Stage::Syntax` 只传递名字和已知的参数个数。
+`grammar::parse` 通过 Chumsky 的 `check_with_state` 检查语法，跳过取值、类型转换与几何构造。
+如果同层程序绑定输入失败，`Stage::Bind` 还会检查错误位置之前的绘图参数能否绑定，
+以便先报告前文缺失的输入。正常执行时 `Stage::Run` 才给出参数值和绘图语法树。
 
 `edges` 接受坐标或 `+` / `++` 相对端点，合并共享键与每臂键后展开成 `line` 或 `bend`。
 `row` 中的正文和 `math` 段都要求表达式返回文本，按源顺序构成 `RowPiece`，换行记为 `RowPiece::Break`。`text` / `math` 收字符串
@@ -95,6 +102,8 @@ foot        := "!" coord "!" coord
 `line item(@points,0) (3,4);` 中前一个调用的结果若为数组，后面的括号另起一个点。
 若返回的是函数，同一对括号表示调用实参。`tokens::boundary` 与 `slots::Site::Point`
 在这处边界检查已经求出的值。半径等数值位置没有这条规则。
+括号内的表达式可以继续参与调用和管道。`slots::coord_opener` 在表达式越过右括号后
+阻止解析器把前半段当成一个点名。例如 `('x') | missing()` 在 `missing` 处报错。
 
 键通常以空格分开，写作 `key` 或 `key=value`；逗号不是键分隔符。值可以是数字、裸词（含
 `text@0.3` 透明度后缀）、文字、颜色字面量、数对、三项以上的数值列表、范围或旁注形式，
@@ -105,7 +114,8 @@ foot        := "!" coord "!" coord
 ## 表达式与外部文本
 
 `slots::key_opener` 区分数组与标注选项、表达式块与键组。`tokens::candidate` 排除绘图裸词和坐标对。
-`slots::expression` 用 `Source::prefix_with` 从原文读一个表达式，取得最后一个记号的末尾位置。
+`slots::expression` 用 `Source::prefix_in` 传入外层函数的参数个数，从原文读一个表达式，
+取得最后一个记号的末尾位置。
 公共解析器在读完外层操作数时询问 `tokens::boundary` 是否遇到极坐标、路径操作等绘图分隔符。
 调用实参、数组、分组和块的内部由公共文法读完。已出现运算符时，缺操作数直接报错。
 `eval::Plan` 按自由引用绑定输入。同一循环中的重复位置可以复用绑定结果。各轮的值和闭包分别求出。

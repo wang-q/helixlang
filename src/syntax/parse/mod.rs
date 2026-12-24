@@ -21,7 +21,6 @@ use chumsky::prelude::*;
 use diagnostic::SourceIndex;
 use drawing::{Drawing, Root};
 pub(crate) use eval::Bindings;
-use grammar::grammar;
 use std::collections::BTreeMap;
 
 type ParseError<'src> =
@@ -120,9 +119,7 @@ fn read(
     }
     let source = drawing.text.as_str();
     let mut source_index = extra::SimpleState(index);
-    let (output, errors) = grammar(drawing)
-        .parse_with_state(source, &mut source_index)
-        .into_output_errors();
+    let (output, errors) = grammar::parse(drawing, &mut source_index);
     if errors.is_empty() {
         if let Some(diag) = &drawing.pending {
             return Err(vec![diag.clone()]);
@@ -138,7 +135,7 @@ fn read(
     }
     Err(errors
         .into_iter()
-        .map(|error| diagnostic::render(&error, drawing, &source_index))
+        .map(|fault| drawing.diag(fault))
         .chain(drawing.pending.clone())
         .collect())
 }

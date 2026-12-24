@@ -419,3 +419,161 @@ fn loop_targets_keep_their_spelling_and_reject_trailing_tokens() {
         assert!(err[0].msg.contains(kind), "{text}: {err:?}");
     }
 }
+
+#[test]
+fn drawings_preserve_the_shared_programs_first_error_and_budget() {
+    for (before, after, kind, offending) in [
+        ("(n => @n) as @f;", "if(true,1,@f())", "Arity", "@f"),
+        (
+            "((x,y) => @y) as @f;",
+            "if(true,0,map([], @f))",
+            "Arity",
+            "map",
+        ),
+        ("item([],0);", "@missing", "UnknownName", "@missing"),
+        ("item([],0);", "abs()", "Arity", "abs"),
+        (
+            "count(range(520000));",
+            "count(range(520000))",
+            "Limit",
+            "range",
+        ),
+    ] {
+        for drawing in [
+            "",
+            "circle (0,0) r=1;",
+            "group { circle (2,3) r=4; }",
+            "each [] as @n {}",
+        ] {
+            let src = format!("{before}\n{drawing}\n  {after}");
+            let err = execute(&src).expect_err(&src);
+            let col = 3 + after[..after.find(offending).unwrap()].chars().count() as u32;
+            assert_eq!((err[0].line, err[0].col), (3, col), "{src}: {err:?}");
+            assert!(err[0].msg.contains(kind), "{src}: {err:?}");
+        }
+    }
+}
+
+#[test]
+fn mixed_programs_keep_dynamic_calls_and_lexical_rebindings() {
+    for assignment in [
+        "(n => @n) as @__f;",
+        "[(n => @n)] as [@__f];",
+        "if(true,n => @n,null) as @__f;",
+    ] {
+        let src = format!("{assignment} circle (0,0) r=1; if(true,1,@__f())");
+        assert_eq!(execute(&src).expect(&src).result, Some(Int(1)));
+    }
+    let src = "1 as @x; (n=>@x+@n) as @f; circle (@f(2),0) r=1;
+        @f as @old; 3 as @x; (n=>@x+@n) as @f;
+        circle (@f(2),0) r=1; [@old(2),@f(2),@x]";
+    let output = execute(src).unwrap();
+    assert_eq!(output.result, Some(List([Int(3), Int(5), Int(3)].into())));
+    assert_eq!(output.figure.items.len(), 2);
+    for (item, x) in output.figure.items.iter().zip([3., 5.]) {
+        assert!(matches!(item, Item::Circle {center,..} if center.x == x));
+    }
+}
+
+#[test]
+fn each_iteration_has_a_single_independent_expression_budget() {
+    let src = "each [1,2] as @i {
+        count(range(520000)) as @n;
+        circle (@i,0) r=1;
+        @n + @i as @k;
+    }";
+    assert_eq!(execute(src).unwrap().figure.items.len(), 2);
+    let err = execute(&src.replace("@n + @i", "count(range(520000))")).unwrap_err();
+    assert_eq!((err[0].line, err[0].col), (4, 15));
+    assert!(
+        err[0].msg.contains("Limit") && err[0].msg.contains("item 1"),
+        "{err:?}"
+    );
+}
+
+#[test]
+fn a_known_name_cannot_be_used_before_its_binding_in_the_same_scope() {
+    for src in [
+        "@later; circle (0,0) r=1; 3 as @later;",
+        "circle (@later,0) r=1; 3 as @later;",
+        "group { circle (0,0) r=1; 3 as @later; } @later",
+    ] {
+        let err = execute(src).unwrap_err();
+        assert!(
+            err[0].msg.contains("@later") && err[0].msg.contains("UnknownName"),
+            "{src}: {err:?}"
+        );
+    }
+}
+
+#[test]
+fn static_local_calls_are_checked_in_parameters_and_nested_scopes() {
+    for body in [
+        "circle (if(true,2,@f()),0) r=1;",
+        "circle (0,0) r=if(true,1,@f());",
+        "text (0,0) if(true,'x',@f());",
+        "each if(true,[1],@f()) as @n {}",
+        "group { @f as @alias; if(true,0,@alias()); }",
+        "each [2] as @x { if(true,@x,@f()); }",
+        "each [] as @x { if(true,@x,@f()); }",
+    ] {
+        let src = format!("(n=>@n) as @f;\n{body}");
+        let err = execute(&src).expect_err(&src);
+        assert_eq!(err[0].line, 2, "{body}: {err:?}");
+        assert!(err[0].msg.contains("Arity"), "{body}: {err:?}");
+    }
+    for body in [
+        "circle (if(true,2,@__f()),0) r=1;",
+        "group { 3 as @f; if(true,0,@f()); }",
+        "each [1] as @f { circle (0,0) r=if(true,@f,@f()); }",
+        "each [1] as @x { [@f] as [@g]; if(true,@x,@g()); }",
+    ] {
+        let src = format!("(n=>@n) as @f; @f as @__f;\n{body}");
+        execute(&src).expect(&src);
+    }
+}
+
+#[test]
+fn a_late_static_error_does_not_run_an_earlier_calculation_or_hide_an_earlier_missing_input()
+ {
+    for (draw, expected) in [
+        ("circle (@x,0) r=1;", "@later"),
+        ("circle (@x,@missing) r=1;", "@missing"),
+        ("circle (item([],0),0) r=1;", "@later"),
+        ("circle (@missing,0) r=1;", "@missing"),
+        ("group { circle (@x,@missing) r=1; }", "@missing"),
+        ("group scale=@missing { circle (0,0) r=1; }", "@missing"),
+        ("group { @missing as @value; }", "@missing"),
+        ("each @missing as @i { circle (@i,0) r=1; }", "@missing"),
+        ("each [] as @i { circle (@missing,0) r=1; }", "@later"),
+        ("each [1] as @i { circle (@i,0) r=abs(); }", "abs"),
+    ] {
+        let src = format!("item([],0) as @x;\n{draw}\n@later");
+        let d = &execute(&src).unwrap_err()[0];
+        assert!(
+            d.msg.contains(expected)
+                && d.msg.contains(if expected == "abs" {
+                    "Arity"
+                } else {
+                    "UnknownName"
+                }),
+            "{src}: {d}"
+        );
+    }
+}
+
+#[test]
+fn inserted_drawings_do_not_force_unused_closures_or_shift_the_last_unit_of_work() {
+    for drawn in ["circle (0,0) r=1;", "circle (@n,0) r=1;"] {
+        let vars = Vars::from([("n".into(), Var::from(Int(2)))]);
+        let hidden =
+            format!(r#"(n => @n) as @f; {drawn} len(fmt("%(:999974)中中",0)) as @f;"#);
+        let run = execute_with(&hidden, &vars).unwrap();
+        assert_eq!(run.bindings()["f"], Int(999976));
+        let visible =
+            format!(r#"(n => @n) as @f; {drawn} len(fmt("%(:999974)中中",0));"#);
+        let err = execute_with(&visible, &vars).unwrap_err();
+        assert_eq!((err[0].line, err[0].col), (1, 2), "{err:?}");
+        assert!(err[0].msg.contains("Limit"), "{err:?}");
+    }
+}

@@ -1,11 +1,54 @@
 //! Chumsky combinators for a complete drawing.
 use super::{
-    DEFAULT_SPACING, ParseError, drawing::Drawing, eval, project, slots,
-    spacing::resolve_spacing, svg_path, tokens,
+    DEFAULT_SPACING, ParseError,
+    diagnostic::{self, SourceIndex},
+    drawing::{Drawing, Stage},
+    eval::{self, Fault},
+    project, slots,
+    spacing::resolve_spacing,
+    svg_path, tokens,
 };
 use crate::ast::{Coord, Key, Leg, Op, RowPiece, Step, Stmt, Value, Walk};
 use crate::expr::Value as ExprValue;
 use chumsky::{input::InputRef, prelude::*};
+
+// Chumsky runs try_map in both check and emit mode. The shape of a
+// statement depends on its syntax, but converting its values and building
+// geometry belongs to emission only. Keep token guards in both modes.
+trait Build<'s, T>: Parser<'s, &'s str, T, ParseError<'s>> + Sized + 's {
+    fn build_with<U: 's>(
+        self,
+        check: bool,
+        f: impl Fn(
+            T,
+            &mut chumsky::input::MapExtra<'s, '_, &'s str, ParseError<'s>>,
+        ) -> Result<U, Rich<'s, char>>
+        + 's,
+    ) -> Boxed<'s, 's, &'s str, U, ParseError<'s>>
+    where
+        T: 's,
+    {
+        if check {
+            self.map(|_| unreachable!("syntax checks produce no AST"))
+                .boxed()
+        } else {
+            self.try_map_with(f).boxed()
+        }
+    }
+
+    fn build<U: 's>(
+        self,
+        check: bool,
+        f: impl Fn(T, SimpleSpan) -> Result<U, Rich<'s, char>> + 's,
+    ) -> Boxed<'s, 's, &'s str, U, ParseError<'s>>
+    where
+        T: 's,
+    {
+        self.build_with(check, move |value, extra| f(value, extra.span()))
+    }
+}
+
+impl<'s, T, P: Parser<'s, &'s str, T, ParseError<'s>> + 's> Build<'s, T> for P {}
 
 enum LinePart {
     Coord(Coord),
@@ -39,9 +82,33 @@ fn keep_first_keys(keys: &mut Vec<Key>, names: &[&str]) {
     });
 }
 
-pub(super) fn grammar<'src>(
+/// Keep the grammar's value conversions and the parser mode in sync.
+pub(super) fn parse(
+    drawing: &Drawing,
+    state: &mut extra::SimpleState<SourceIndex>,
+) -> (Option<Vec<Stmt>>, Vec<Fault>) {
+    let parser = grammar(drawing);
+    let (output, errors) = if drawing.stage == Stage::Run {
+        parser
+            .parse_with_state(&drawing.text, state)
+            .into_output_errors()
+    } else {
+        let (_, errors) = parser
+            .check_with_state(&drawing.text, state)
+            .into_output_errors();
+        (None, errors)
+    };
+    let faults = errors
+        .iter()
+        .map(|error| diagnostic::fault(error, drawing, state))
+        .collect();
+    (output, faults)
+}
+
+fn grammar<'src>(
     drawing: &'src Drawing<'src>,
 ) -> impl Parser<'src, &'src str, Vec<Stmt>, ParseError<'src>> {
+    let check = drawing.stage != Stage::Run;
     let space = choice((
         any().filter(|c: &char| c.is_whitespace()).ignored(),
         just("//").ignore_then(none_of('\n').repeated()).ignored(),
@@ -169,7 +236,9 @@ pub(super) fn grammar<'src>(
     let point_expression = slots::expression(drawing, slots::Site::Point);
     let number = expression
         .clone()
-        .try_map(|v, span| eval::number(&v).map_err(|msg| Rich::custom(span, msg)))
+        .build(check, |v, span| {
+            eval::number(&v).map_err(|msg| Rich::custom(span, msg))
+        })
         .padded_by(space)
         .boxed();
     let shift_opener = just('[')
@@ -204,7 +273,7 @@ pub(super) fn grammar<'src>(
             .clone()
             .then_ignore(just(':').padded_by(space))
             .then(number.clone())
-            .try_map_with(|(angle, radius), extra| {
+            .build_with(check, |(angle, radius), extra| {
                 if radius < 0.0 {
                     return Err(Rich::custom(extra.span(), "Polar radius cannot be negative."));
                 }
@@ -250,7 +319,7 @@ pub(super) fn grammar<'src>(
                     )
                     .or_not(),
             )
-            .try_map_with(|(((name, first_word), second_word), written), extra| {
+            .build_with(check, |(((name, first_word), second_word), written), extra| {
                 let first =
                     direction_of_name_str(&first_word).expect("filtered direction");
                 let second = second_word.as_deref().and_then(direction_of_name_str);
@@ -314,7 +383,7 @@ pub(super) fn grammar<'src>(
                         .ignore_then(number.clone())
                         .map(|y| (false, y))),
             )
-            .try_map_with(|(x, (polar, y)), extra| {
+            .build_with(check, |(x, (polar, y)), extra| {
                 if polar && y < 0.0 {
                     return Err(Rich::custom(extra.span(), "Polar radius cannot be negative."));
                 }
@@ -333,7 +402,7 @@ pub(super) fn grammar<'src>(
             .map(|step| Coord::Turn {
                 step: Box::new(step),
             });
-        let named_value = expression.clone().try_map(|v, span| {
+        let named_value = expression.clone().build(check, |v, span| {
             match v {
                 crate::expr::Value::Text(text) if !text.is_empty() => Ok(Coord::Named(text.to_string())),
                 _ => Err(Rich::custom(span, "Expected a point name")),
@@ -372,7 +441,7 @@ pub(super) fn grammar<'src>(
         .at_least(1)
         .collect::<Vec<_>>()
         .delimited_by(shift_opener.clone().padded_by(space), just(']').padded_by(space))
-        .try_map_with(|mut moves, extra| {
+        .build_with(check, |mut moves, extra| {
             if moves.len() != 1 {
                 return Err(Rich::custom(extra.span(), "A coordinate can have only one shift option."));
             }
@@ -450,15 +519,17 @@ pub(super) fn grammar<'src>(
                 }
             })
     })
-    .delimited_by(just('(').padded_by(space), just(')').padded_by(space))
+    .delimited_by(slots::coord_opener(drawing).padded_by(space), just(')').padded_by(space))
     .boxed();
     let point = point_expression
         .clone()
-        .try_map(|v, span| slots::point(&v).map_err(|msg| Rich::custom(span, msg)))
+        .build(check, |v, span| {
+            slots::point(&v).map_err(|msg| Rich::custom(span, msg))
+        })
         .padded_by(space)
         .boxed();
     let drawing_coord = coord.clone();
-    let coord = coord.or(point).boxed();
+    let coord = point.or(coord).boxed();
     let relative_coord = choice((just("++").to(true), just('+').to(false)))
         .then(coord.clone())
         .map(|(advance, step)| Coord::Rel {
@@ -481,7 +552,7 @@ pub(super) fn grammar<'src>(
     .boxed();
     let quoted = expression
         .clone()
-        .try_map(|v, span| match v {
+        .build(check, |v, span| match v {
             crate::expr::Value::Text(text) => Ok(text.to_string()),
             _ => Err(Rich::custom(
                 span,
@@ -491,7 +562,7 @@ pub(super) fn grammar<'src>(
         .boxed();
     let computed = expression
         .clone()
-        .try_map(move |value, span: SimpleSpan| {
+        .build(check, move |value, span: SimpleSpan| {
             slots::key_value(value, drawing, span.start)
                 .map_err(|msg| Rich::custom(span, msg))
         })
@@ -523,7 +594,7 @@ pub(super) fn grammar<'src>(
         .map(|items| Value::List(items.into_iter().map(|item| item as f32).collect()));
     let text_body = expression
         .clone()
-        .try_map(|v, span| match v {
+        .build(check, |v, span| match v {
             ExprValue::Text(_) | ExprValue::Int(_) => Ok(v),
             ExprValue::Float(n) if n.is_finite() => Ok(v),
             _ => Err(Rich::custom(
@@ -604,7 +675,7 @@ pub(super) fn grammar<'src>(
             .clone()
             .then_ignore(just(',').padded_by(space))
             .then(number.clone())
-            .try_map(|(first, second), span| match first {
+            .build(check, |(first, second), span| match first {
                 Value::Num(first) => Ok(Value::Pair(first as f32, second as f32)),
                 _ => Err(Rich::custom(span, "Expected a pair of numbers")),
             });
@@ -697,13 +768,16 @@ pub(super) fn grammar<'src>(
     .padded_by(space);
 
     let point_array = point_expression
-        .try_map(|value, span| {
+        .build(check, |value, span| {
             slots::points(value).map_err(|msg| Rich::custom(span, msg))
         })
         .padded_by(space)
         .boxed();
-    let path_coord = relative_coord.clone().or(drawing_coord);
-    let curve_group = path_coord.clone().map(|c| vec![c]).or(point_array.clone());
+    let curve_group = choice((
+        relative_coord.clone().map(|c| vec![c]),
+        point_array.clone(),
+        drawing_coord.clone().map(|c| vec![c]),
+    ));
     let curve_points = curve_group
         .clone()
         .foldl(curve_group.repeated(), |mut pts, more| {
@@ -717,9 +791,10 @@ pub(super) fn grammar<'src>(
         let line_stmt = statement_word("line")
             .ignore_then(
                 choice((
-                    path_coord.clone().map(|c| vec![LinePart::Coord(c)]),
+                    relative_coord.clone().map(|c| vec![LinePart::Coord(c)]),
                     path_leg.map(|leg| vec![LinePart::Leg(leg)]),
                     line_points.clone(),
+                    drawing_coord.clone().map(|c| vec![LinePart::Coord(c)]),
                     key.clone().map(|key| vec![LinePart::Key(key)]),
                 ))
                 .repeated()
@@ -727,7 +802,7 @@ pub(super) fn grammar<'src>(
                 .collect::<Vec<_>>(),
             )
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|parts, extra| {
+            .build_with(check, |parts, extra| {
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
                 let mut pts = Vec::new();
@@ -805,7 +880,7 @@ pub(super) fn grammar<'src>(
         let rect_stmt = statement_word("rect")
             .ignore_then(shape_parts.clone())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|parts, extra| {
+            .build_with(check, |parts, extra| {
                 let (mut pts, mut keys) = (Vec::new(), Vec::new());
                 for part in parts {
                     match part {
@@ -839,7 +914,7 @@ pub(super) fn grammar<'src>(
         let circle_stmt = statement_word("circle")
             .ignore_then(shape_parts.clone())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|parts, extra| {
+            .build_with(check, |parts, extra| {
                 let (mut pts, mut keys) = (Vec::new(), Vec::new());
                 for part in parts {
                     match part {
@@ -938,7 +1013,7 @@ pub(super) fn grammar<'src>(
         let ellipse_stmt = statement_word("ellipse")
             .ignore_then(shape_parts.clone())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|parts, extra| {
+            .build_with(check, |parts, extra| {
                 let (mut pts, mut keys) = (Vec::new(), Vec::new());
                 for part in parts {
                     match part {
@@ -973,7 +1048,7 @@ pub(super) fn grammar<'src>(
             .ignore_then(curve_points.clone())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|(pts, mut keys), extra| {
+            .build_with(check, |(pts, mut keys), extra| {
                 if pts.len() < 2 {
                     return Err(Rich::custom(
                         extra.span(),
@@ -1015,7 +1090,7 @@ pub(super) fn grammar<'src>(
             .ignore_then(curve_points.clone())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|(pts, keys), extra| {
+            .build_with(check, |(pts, keys), extra| {
                 if pts.len() < 4 || (pts.len() - 1) % 3 != 0 {
                     return Err(Rich::custom(
                         extra.span(),
@@ -1040,7 +1115,7 @@ pub(super) fn grammar<'src>(
             )
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|(coords, mut keys), extra| {
+            .build_with(check, |(coords, mut keys), extra| {
                 if coords.len() != 2 {
                     return Err(Rich::custom(
                         extra.span(),
@@ -1144,7 +1219,7 @@ pub(super) fn grammar<'src>(
             .ignore_then(coord_or_relative.clone().repeated().at_least(1).collect::<Vec<_>>())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|(coords, mut keys), extra| {
+            .build_with(check, |(coords, mut keys), extra| {
                 if coords.len() != 2 {
                     return Err(Rich::custom(
                         extra.span(),
@@ -1225,7 +1300,7 @@ pub(super) fn grammar<'src>(
             )
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|(coords, mut keys), extra| {
+            .build_with(check, |(coords, mut keys), extra| {
                 if coords.len() != 2 {
                     return Err(Rich::custom(
                         extra.span(),
@@ -1295,7 +1370,7 @@ pub(super) fn grammar<'src>(
         let arc_stmt = statement_word("arc")
             .ignore_then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|mut keys, extra| {
+            .build_with(check, |mut keys, extra| {
                 let mut center = None;
                 let mut radius = None;
                 let mut from = None;
@@ -1355,7 +1430,7 @@ pub(super) fn grammar<'src>(
         let wedge_stmt = statement_word("wedge")
             .ignore_then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|mut keys, extra| {
+            .build_with(check, |mut keys, extra| {
                 let mut center = None;
                 let mut inner = None;
                 let mut outer = None;
@@ -1432,7 +1507,7 @@ pub(super) fn grammar<'src>(
         let bbox_stmt = statement_word("bbox")
             .ignore_then(coord_or_relative.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|coords, extra| {
+            .build_with(check, |coords, extra| {
                 if coords.len() != 2 {
                     return Err(Rich::custom(
                         extra.span(),
@@ -1454,7 +1529,7 @@ pub(super) fn grammar<'src>(
         let clip_stmt = statement_word("clip")
             .ignore_then(coord_or_relative.clone())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|coord, extra| {
+            .build_with(check, |coord, extra| {
                 let Coord::Named(name) = coord else {
                     return Err(Rich::custom(
                         extra.span(),
@@ -1469,7 +1544,7 @@ pub(super) fn grammar<'src>(
         let trim_stmt = statement_word("trim")
             .ignore_then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|mut keys, extra| {
+            .build_with(check, |mut keys, extra| {
                 let (mut left, mut right) = (None, None);
                 let mut wrong = None;
                 keep_first_keys(&mut keys, &["left", "right"]);
@@ -1518,7 +1593,7 @@ pub(super) fn grammar<'src>(
             .then(coord_or_relative.clone())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|((a, b), mut keys), extra| {
+            .build_with(check, |((a, b), mut keys), extra| {
                 let (mut take, mut name) = (None, None);
                 keep_first_keys(&mut keys, &["name", "take"]);
                 for key in &keys {
@@ -1618,7 +1693,7 @@ pub(super) fn grammar<'src>(
                     .repeated()
                     .collect::<Vec<_>>()
                     .then_ignore(just('}').padded_by(space))
-                    .try_map_with(|pieces, extra| {
+                    .build_with(check, |pieces, extra| {
                         // A recovered piece already has a diagnostic.
                         if pieces.is_empty() {
                             Err(Rich::custom(
@@ -1651,7 +1726,7 @@ pub(super) fn grammar<'src>(
                     .or_not(),
             )
             .then_ignore(just(';').padded_by(space).or_not())
-            .try_map_with(|(x, y), extra| {
+            .build_with(check, |(x, y), extra| {
                 if x < 0.0 || y.is_some_and(|y| y < 0.0) {
                     return Err(Rich::custom(
                         extra.span(),
@@ -1679,7 +1754,7 @@ pub(super) fn grammar<'src>(
         let layer_stmt = statement_word("layer")
             .ignore_then(number.clone())
             .then_ignore(just(';').padded_by(space).or_not())
-            .try_map_with(|n, extra| {
+            .build_with(check, |n, extra| {
                 if n < 0.0 || n.fract() != 0.0 || n > u32::MAX as f64 {
                     return Err(Rich::custom(
                         extra.span(),
@@ -1695,7 +1770,7 @@ pub(super) fn grammar<'src>(
             .ignore_then(coord_or_relative.clone())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|(at, mut keys), extra| {
+            .build_with(check, |(at, mut keys), extra| {
                 keep_first_keys(&mut keys, &["name"]);
                 let name = keys.iter().find_map(|key| {
                     if key.name == "name" {
@@ -1742,7 +1817,7 @@ pub(super) fn grammar<'src>(
             .ignore_then(coord_or_relative.clone().repeated().at_least(1).collect::<Vec<_>>())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|(coords, mut keys), extra| {
+            .build_with(check, |(coords, mut keys), extra| {
                 let mut step = None;
                 let mut wrong = None;
                 keep_first_keys(&mut keys, &["step"]);
@@ -1805,7 +1880,7 @@ pub(super) fn grammar<'src>(
             .then(coord_or_relative.clone())
             .then(text_parts)
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|((is_text, at), parts), extra| {
+            .build_with(check, |((is_text, at), parts), extra| {
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
                 let mut body = None;
@@ -1879,7 +1954,7 @@ pub(super) fn grammar<'src>(
         let project_stmt = statement_word("project")
             .ignore_then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|keys, extra| {
+            .build_with(check, |keys, extra| {
                 project::expand(keys).map_err(|msg| Rich::custom(extra.span(), msg))
             })
             .boxed();
@@ -1887,7 +1962,7 @@ pub(super) fn grammar<'src>(
             .ignore_then(ident_base.padded_by(space))
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .try_map_with(|(name, keys), extra| {
+            .build_with(check, |(name, keys), extra| {
                 let span = extra.span();
                 let line = extra.state().position(span.start).0;
                 let body = extra.state().instance(&name, line).ok_or_else(|| {
@@ -1911,17 +1986,24 @@ pub(super) fn grammar<'src>(
             })
             .boxed();
         let svg_stmt = statement_word("svg")
-            .ignore_then(quoted.clone().validate(|data, extra, emitter| {
-                svg_path::parse(&data).unwrap_or_else(|(offset, message)| {
-                    let at =
-                        extra.span().start + tokens::svg_offset(extra.slice(), offset);
-                    emitter.emit(Rich::custom(
-                        (at..at).into(),
-                        format!("SVG path: {message}"),
-                    ));
-                    Vec::new()
-                })
-            }))
+            .ignore_then(if check {
+                quoted.clone().to(Vec::new()).boxed()
+            } else {
+                quoted
+                    .clone()
+                    .validate(|data, extra, emitter| {
+                        svg_path::parse(&data).unwrap_or_else(|(offset, message)| {
+                            let at = extra.span().start
+                                + tokens::svg_offset(extra.slice(), offset);
+                            emitter.emit(Rich::custom(
+                                (at..at).into(),
+                                format!("SVG path: {message}"),
+                            ));
+                            Vec::new()
+                        })
+                    })
+                    .boxed()
+            })
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
             .map_with(|(subpaths, keys), extra| {
@@ -1941,7 +2023,7 @@ pub(super) fn grammar<'src>(
             .then_ignore(just(';').padded_by(space).repeated())
             .then_ignore(just('}').padded_by(space))
             .then_ignore(just(';').padded_by(space).repeated())
-            .try_map_with(|(keys, nested), extra| {
+            .build_with(check, |(keys, nested), extra| {
                 if nested.is_empty() && !keys.iter().any(|k| k.name == "sides") {
                     return Err(Rich::custom(
                         extra.span(),
@@ -1984,7 +2066,7 @@ pub(super) fn grammar<'src>(
                 .repeated()
                 .collect::<Vec<_>>()
                 .then_ignore(just('}').padded_by(space))
-                .try_map_with(|arms, extra| {
+                .build_with(check, |arms, extra| {
                     if arms.is_empty() {
                         Err(Rich::custom(
                             extra.span(),
@@ -1996,7 +2078,7 @@ pub(super) fn grammar<'src>(
                 }),
             )
             .then_ignore(just(';').padded_by(space).repeated())
-            .try_map_with(|((from, shared), arms), extra| {
+            .build_with(check, |((from, shared), arms), extra| {
                 if shared.iter().any(|key| key.name == "name") {
                     return Err(Rich::custom(
                         extra.span(),
@@ -2109,7 +2191,7 @@ pub(super) fn grammar<'src>(
         .then_ignore(just('}').padded_by(space))
         .repeated()
         .collect::<Vec<_>>()
-        .try_map_with(|defs, extra| {
+        .build_with(check, |defs, extra| {
             for (name, body) in defs {
                 if extra.state().registered.contains_key(&name)
                     || extra

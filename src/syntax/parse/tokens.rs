@@ -128,7 +128,7 @@ pub(super) fn bare_name(word: &str, next: &str) -> bool {
     name(word) && !literal(word) && word != "not" && !matches!(next, "(" | "=>")
 }
 
-fn pair(tokens: &[Token], open: usize) -> bool {
+pub(super) fn pair(tokens: &[Token], open: usize) -> bool {
     let end = tokens[open].after - 1;
     let mut i = open + 1;
     while i < end {
@@ -216,9 +216,11 @@ pub(super) fn candidate(tokens: &[Token], start: usize, numeric_key: bool) -> bo
     }
     // A bare flag, key or drawing body after `name=not` cannot be its operand.
     if first.word == "not"
+        && !numeric_key
         && start > 0
         && word(start - 1) == "="
-        && (tokens.get(start + 1).is_some_and(|t| t.drawing_body)
+        && (matches!(word(start + 1), ";" | "}" | "]" | "")
+            || tokens.get(start + 1).is_some_and(|t| t.drawing_body)
             || bare_name(word(start + 1), word(start + 2)))
     {
         return false;
@@ -283,7 +285,7 @@ pub(super) fn boundary(
                 || next.starts_with('@')
                 || name(next) =>
         {
-            ends_point(previous.end())
+            ends_point(i)
         }
         "(" if previous.end() < at => {
             // A literal key can be followed by a coordinate, as in
@@ -293,9 +295,35 @@ pub(super) fn boundary(
                 && tokens[start - 1].word == "="
                 && !previous.word.starts_with('@')
                 && literal(previous.word);
-            (literal_key && (pair(tokens, i) || name(next)))
-                || ends_point(previous.end())
+            (literal_key && (pair(tokens, i) || name(next))) || ends_point(i)
         }
         _ => false,
     }
+}
+
+/// Without values, leave possible postfix arguments to the shared parser.
+/// Split only at punctuation or names that belong to drawing coordinates.
+pub(super) fn starts_step(tokens: &[Token], at: usize) -> bool {
+    let word = |i| tokens.get(i).map_or("", |t: &Token| t.word);
+    if word(at) == "++" {
+        return true;
+    }
+    let open = at + usize::from(word(at) == "+");
+    if word(open) != "(" {
+        return false;
+    }
+    let mut i = open + 1;
+    if bare_name(word(i), word(i + 1)) || (word(i) == "[" && word(i + 2) == "=") {
+        return true;
+    }
+    while i + 1 < tokens[open].after {
+        if matches!(word(i), "!" | "-|" | "|-")
+            || (word(i) == ":"
+                && !(name(word(i + 1)) || word(i + 1).starts_with(['\'', '"'])))
+        {
+            return true;
+        }
+        i = tokens[i].after;
+    }
+    false
 }

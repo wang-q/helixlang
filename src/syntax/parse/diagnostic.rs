@@ -1,6 +1,6 @@
 //! Character positions and diagnostic checks surrounding the grammar.
-use super::{SourceLine, drawing::Drawing};
-use crate::ast::{Diag, Stmt};
+use super::{SourceLine, drawing::Drawing, eval::Fault};
+use crate::ast::Stmt;
 use chumsky::error::{Rich, RichPattern, RichReason};
 
 pub(super) const MAX_NESTING_DEPTH: usize = 16;
@@ -92,20 +92,19 @@ pub(super) fn unknown_statement(source: &str) -> Option<String> {
 
 /// Map the inner expression failure when it produced the reported error.
 /// Speculative alternatives can have inspected other slots at the same byte.
-pub(super) fn render(
+pub(super) fn fault(
     error: &Rich<'_, char>,
     drawing: &Drawing,
     index: &SourceIndex,
-) -> Diag {
+) -> Fault {
     let byte = error.span().start;
     let fragment = drawing.fragment(byte);
-    let mut diag = if let Some(Some((_, Err(fault)))) = index.slots.get(&byte)
+    let mut fault = if let Some(Some((_, Err(fault)))) = index.slots.get(&byte)
         && let RichReason::Custom(msg) = error.reason()
         && msg == &fault.msg
     {
-        drawing.diag(fault.clone())
+        fault.clone()
     } else {
-        let (line, col) = drawing.index.position(drawing.original(byte));
         let msg = match error.reason() {
             RichReason::Custom(msg) => msg.clone(),
             _ if error.found().is_none() => {
@@ -117,12 +116,12 @@ pub(super) fn render(
                 .and_then(|_| unknown_statement(&drawing.text[byte..]))
                 .unwrap_or_else(|| expected(error)),
         };
-        Diag { line, col, msg }
+        Fault::new(drawing.original(byte), msg)
     };
     if let Some(n) = fragment.and_then(|f| f.copy) {
-        diag.msg.push_str(&format!(" in `each` item {n}"));
+        fault.msg.push_str(&format!(" in `each` item {n}"));
     }
-    diag
+    fault
 }
 
 fn expected(error: &Rich<'_, char>) -> String {

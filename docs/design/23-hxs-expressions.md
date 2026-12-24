@@ -95,9 +95,10 @@ circle (@x, 0) r=2;
 circle (@x, 0) r=2;
 ```
 
-[语句处理](../../src/syntax/parse/drawing.rs)将一段连续计算的原文交给公共解析器。
-[求值入口](../../src/syntax/parse/eval.rs)对这一段调用 `Program::eval_bindings_with` 一次。
-末尾分号使 `result` 为 `None`，`bindings` 仍含这段结束时可见的新绑定。
+[语句处理](../../src/syntax/parse/drawing.rs)把同层各段计算的原文范围一起交给公共解析器。
+[求值入口](../../src/syntax/parse/eval.rs)对混合程序调用 `Program::eval_segments_with`，
+每段结束时取得该段新增和替换的绑定。纯计算文件直接调用 `Program::eval_bindings_with`。
+末尾分号使 `result` 为 `None`，`bindings` 仍含顶层绑定。
 同名时取最后一个。块、分支和 Lambda 的局部名字已退出作用域，闭包保留定义时捕获的值。
 图元读取它所在位置的环境。顶层的最终绑定写入 `Figure::bindings`，程序返回值见
 [完整程序](25-programs.md)。

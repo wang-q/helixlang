@@ -1,6 +1,6 @@
 //! Evaluation at a drawing boundary. Only pure drawing calls extend the registry.
 
-use super::drawing::Drawing;
+use super::drawing::{Drawing, Scope};
 use crate::{
     Cut, Face, Font, Rgba, ast,
     expr::{self, Kind, Value, Value::*},
@@ -113,7 +113,7 @@ impl Drawing<'_> {
         &self,
         source: &'s str,
         offset: usize,
-        vars: &Bindings,
+        vars: &Scope,
     ) -> Result<Plan<'s>, Fault> {
         let tree = expr::parse_with_registry(source, arity)
             .map_err(|e| Fault::expression(offset, source, e))?;
@@ -125,14 +125,14 @@ impl Drawing<'_> {
         tree: expr::Expression<'s>,
         source: &'s str,
         offset: usize,
-        vars: &Bindings,
+        vars: &Scope,
     ) -> Result<Plan<'s>, Fault> {
         use expr::ReferenceKind::{Name, QuotedColumn};
         let mut inputs = Vec::new();
         let mut locals = Vec::new();
         for r in tree.references() {
             match r.kind {
-                Name(n) if vars.contains_key(n) => locals.push(n),
+                Name(n) if vars.names.contains_key(n) => locals.push(n),
                 QuotedColumn(_) if self.row.is_some() => {}
                 Name(n) | QuotedColumn(n) if self.inputs.contains_key(n) => {
                     inputs.push(n)
@@ -224,6 +224,17 @@ impl Plan<'_> {
     ) -> Result<expr::Evaluation, Fault> {
         self.run(vars, drawing, |program, values, host| {
             program.eval_bindings_with(values, host)
+        })
+    }
+
+    pub fn segments(
+        &self,
+        vars: &Bindings,
+        drawing: &Drawing,
+        outputs: &mut Vec<expr::Evaluation>,
+    ) -> Result<(), Fault> {
+        self.run(vars, drawing, |program, values, host| {
+            program.eval_segments_with(values, host, |part| outputs.push(part))
         })
     }
 

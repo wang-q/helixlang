@@ -1066,3 +1066,131 @@ fn short_circuited_calls_keep_their_arguments_across_whitespace() {
     }
     assert_eq!(svg("circle r=1 (2,3);"), svg("circle (2,3) r=1;"));
 }
+
+#[test]
+fn grouped_expressions_and_postfix_calls_take_precedence_over_point_names() {
+    for value in [
+        "('x') | len() | if([1,2],[3,4])",
+        "('x') as @name | len() | if([1,2],[3,4])",
+        "([[1,2]] | first() as [@x,@y]) | if(true,_,null)",
+        "(true or 1 (2)) | if([1,2],-1)",
+        "true or 1 (2) | if([1,2],-1)",
+        "(x => [@x,2]) (1)",
+        "if(true,x => [@x,2],null) (1) | if(true,_,null)",
+    ] {
+        for stmt in ["circle P r=1;", "line (0,0) P;", "line P (30:40);"] {
+            let direct = stmt.replace('P', value);
+            let bound = format!("({value}) as @p; {}", stmt.replace('P', "@p"));
+            assert_eq!(svg(&direct), svg(&bound), "{value}");
+            assert!(drawing(&format!("each [] as @i {{ {direct} }}")).is_empty());
+        }
+    }
+    for body in [
+        "point (1,2) name=a; line (0,0) ('a') (3,4);",
+        "point (1,2) name=a; 'a' as @n; line (0,0) (@n) +(3,4);",
+    ] {
+        assert_eq!(
+            svg(body),
+            svg(&body.replace("('a')", "(a)").replace("(@n)", "(a)"))
+        );
+    }
+}
+
+#[test]
+fn a_point_name_cannot_hide_a_longer_expression_error() {
+    for (value, word, kind) in [
+        ("('x') | missing()", "missing", "UnknownName"),
+        ("(true or 1) | abs(1,2)", "abs", "Arity"),
+        ("('x') | if(@missing,[3,4])", "@missing", "UnknownName"),
+        ("('x') | if(item([],0),[3,4])", "item", "Bounds"),
+        ("(x => [@x,2]) (2,3)", "(2,3)", "Arity"),
+        ("(@f) (2,3)", "(2,3)", "Arity"),
+    ] {
+        let src = format!("(x => [@x,2]) as @f; line (0,0) {value};");
+        let d = invalid(&src);
+        assert_eq!(d.col, src.rfind(word).unwrap() as u32 + 1, "{src}: {d}");
+        assert!(d.msg.contains(kind), "{src}: {d}");
+    }
+}
+
+#[test]
+fn skipped_arguments_still_check_expression_syntax_and_calls() {
+    for (body, word, kind) in [
+        ("circle (1+,0) r=1;", ",", "Syntax"),
+        ("circle (0,0) r=abs();", "abs", "Arity"),
+        ("circle (0,0) r={1+};", "}", "Syntax"),
+        (
+            "circle (0,0) r=if(true,1,missing());",
+            "missing",
+            "UnknownName",
+        ),
+        ("circle (0,0) r=if(true,1,@f());", "@f", "Arity"),
+        ("text (0,0) concat('文', 1+);", ")", "Syntax"),
+        ("line (0,0) [1,abs()];", "abs", "Arity"),
+        ("group scale=abs() { circle (0,0) r=1; }", "abs", "Arity"),
+        (
+            "group { each [1] as @n { circle (@n,0) r=abs(); } }",
+            "abs",
+            "Arity",
+        ),
+        ("row (0,0) { fmt('a',abs()); }", "abs", "Arity"),
+        ("edges (0,0) { (abs(),1); }", "abs", "Arity"),
+        ("circle (0,0) r=1+;", ";", "Syntax"),
+        ("line @f (1,2) (3,4);", "@f", "Arity"),
+        ("line @'f' (1,2) (3,4);", "@'f'", "Arity"),
+        ("line (0,0) ('x') | missing();", "missing", "UnknownName"),
+        ("line (0,0) (@f) (1,2);", "(", "Arity"),
+        ("circle (0,0) r=not;", ";", "Syntax"),
+    ] {
+        for items in ["[]", "[1]"] {
+            let src = format!("(x => @x) as @f; each {items} as @项 {{\n  {body}\n}}");
+            let d = invalid(&src);
+            let col = body[..body.rfind(word).unwrap()].chars().count() as u32 + 3;
+            assert_eq!((d.line, d.col), (2, col), "{src}: {d}");
+            assert!(d.msg.contains(kind), "{src}: {d}");
+        }
+    }
+}
+
+#[test]
+fn skipped_arguments_do_not_read_inputs_or_execute_their_expressions() {
+    let body = "each [] as @i {
+        circle (@i,@missing) r=item([],0);
+        text (0,0) q(,; // not a comment);
+        group scale=item([],0) { circle (0,0) r=width(10,'x'); }
+        each @missing as @x { row (0,0) { fmt('%s',@x); } }
+        line (0,0) cos (20,10) ++(2,3);
+        line @p (3,4) +(5,6);
+    }";
+    assert!(drawing(body).is_empty());
+    let err = invalid("each [1] as @i { circle (@i,0) r=item([],0); }");
+    assert!(
+        err.msg.contains("Bounds") && err.msg.contains("item 1"),
+        "{err}"
+    );
+    let src = "each [[],[3],[4],[]] as @xs {
+        each @xs as @n {
+            @n + 1 as @y;
+            circle (@n,@y) r=1;
+        }
+    }";
+    assert_eq!(circles(&drawing(src)), [(3., 4., 1.), (4., 5., 1.)]);
+}
+
+#[test]
+fn skipped_drawings_keep_path_and_style_punctuation() {
+    for body in [
+        "circle (0:2) r=3 fill=warm@0.25 stroke=text@0.6;",
+        "line (0,0) ++([shift=(90:10)] 10,0) dash=densely-dashed;",
+        "point (1,2) name=not; line (not) (3,4);",
+        "style not = color=warm; row (0,0) style=not { 'A'; }",
+        "line (0,0) (1,1) width=very-thick decorate={zigzag segment-length=1};",
+        "circle (0,0) r=abs (-2) fill=#aabbcc;",
+        "[1,2] as @p; line @p (90:5) +(90:3);",
+        "[1,2] as @p; line @p +(90:3) ++@p;",
+        "[1,2] as @p; line @p +[2,1] ++@p;",
+    ] {
+        assert!(!drawing(body).is_empty());
+        assert!(drawing(&format!("each [] as @项 {{ {body} }}")).is_empty());
+    }
+}

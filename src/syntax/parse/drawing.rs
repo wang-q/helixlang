@@ -12,10 +12,48 @@ use crate::{
     expr::{self, Value, ast::Pattern},
     vars,
 };
-use std::{collections::HashMap, ops::Range, rc::Rc};
+use std::{collections::BTreeMap, ops::Range, rc::Rc};
 
-// Each loop header and statement has a distinct byte offset in the source.
-type LoopPlans<'s> = HashMap<usize, eval::Plan<'s>>;
+#[derive(Clone, Default)]
+pub(super) struct Scope {
+    pub names: BTreeMap<String, Option<usize>>,
+    pub values: Bindings,
+}
+
+impl Scope {
+    pub fn arity(&self, name: &str) -> Option<usize> {
+        self.names.get(name).copied().flatten()
+    }
+}
+
+// Keep lexical boundaries independent of the number of loop iterations.
+struct Block<'s> {
+    parts: Vec<Part<'s>>,
+    ranges: Vec<Range<usize>>,
+    code: Option<Box<Calculation<'s>>>,
+    top: bool,
+}
+
+struct Calculation<'s> {
+    tree: expr::Expression<'s>,
+    plan: Option<eval::Plan<'s>>,
+}
+
+enum Part<'s> {
+    Expressions(usize),
+    Drawing(Range<usize>),
+    Group {
+        header: Range<usize>,
+        body: Block<'s>,
+    },
+    Each {
+        first: usize,
+        bind: usize,
+        target: Pattern,
+        code: Option<Box<Calculation<'s>>>,
+        body: Block<'s>,
+    },
+}
 
 pub(super) enum Root<'s> {
     File(Option<InputRow<'s>>),
@@ -25,11 +63,19 @@ pub(super) enum Root<'s> {
 pub(super) struct Fragment {
     pub start: usize,
     pub original: usize,
-    pub scope: Rc<Bindings>,
+    pub scope: Rc<Scope>,
     pub copy: Option<usize>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Stage {
+    Run,
+    Syntax,
+    Bind,
+}
+
 pub(super) struct Drawing<'s> {
+    pub stage: Stage,
     pub source: &'s str,
     pub font: &'s Font,
     pub row: Option<InputRow<'s>>,
@@ -71,8 +117,9 @@ impl<'s> Drawing<'s> {
                 inputs.remove(name);
             }
         }
-        let scope = Rc::new(Bindings::new());
+        let scope = Rc::new(Scope::default());
         let mut drawing = Self {
+            stage: Stage::Run,
             source,
             font,
             row,
@@ -97,7 +144,7 @@ impl<'s> Drawing<'s> {
         {
             let out = drawing
                 .bind(tree, source, 0, &scope)
-                .and_then(|plan| plan.evaluate(&scope, &drawing))
+                .and_then(|plan| plan.evaluate(&scope.values, &drawing))
                 .map_err(|fault| vec![drawing.diag(fault)])?;
             drawing.bindings = out.bindings;
             drawing.result = out.result;
@@ -114,16 +161,10 @@ impl<'s> Drawing<'s> {
                 ),
             }]
         })?;
-        let mut loops = LoopPlans::new();
-        // Earlier drawing expressions have yet to be parsed. Retain the
-        // prefix even if evaluation of a subsequent binding failed.
-        if let Err(fault) = drawing.block(
-            0..drawing.tokens.len(),
-            Some(scope),
-            None,
-            depth,
-            &mut loops,
-        ) {
+        let mut block = drawing
+            .split(0..drawing.tokens.len(), depth)
+            .map_err(|fault| vec![drawing.diag(fault)])?;
+        if let Err(fault) = drawing.block(&mut block, scope, None) {
             drawing.pending = Some(drawing.diag(fault));
         }
         Ok(drawing)
@@ -171,7 +212,7 @@ impl<'s> Drawing<'s> {
         ""
     }
 
-    fn emit(&mut self, range: Range<usize>, scope: &Rc<Bindings>, copy: Option<usize>) {
+    fn emit(&mut self, range: Range<usize>, scope: &Rc<Scope>, copy: Option<usize>) {
         if !self.text.is_empty() {
             self.text.push('\n');
         }
@@ -184,14 +225,9 @@ impl<'s> Drawing<'s> {
         self.text.push_str(&self.source[range]);
     }
 
-    fn block(
-        &mut self,
-        range: Range<usize>,
-        mut scope: Option<Rc<Bindings>>,
-        copy: Option<usize>,
-        depth: usize,
-        loops: &mut LoopPlans<'s>,
-    ) -> Result<(), Fault> {
+    fn split(&mut self, range: Range<usize>, depth: usize) -> Result<Block<'s>, Fault> {
+        let mut parts = Vec::new();
+        let mut ranges = Vec::new();
         let mut i = range.start;
         while i < range.end {
             let first = self.tokens[i];
@@ -202,7 +238,7 @@ impl<'s> Drawing<'s> {
             }
             let end = self.expression_run(i, range.end);
             if end > i {
-                self.check_tokens(i..end, scope.is_none())?;
+                self.check_tokens(i..end, false)?;
                 if depth != 0 && self.tokens[end - 1].word != ";" {
                     return Err(Fault::new(
                         self.tokens[end - 1].end(),
@@ -217,24 +253,8 @@ impl<'s> Drawing<'s> {
                 } else {
                     self.tokens[end - 1].end()
                 };
-                if let Some(scope) = &mut scope {
-                    let out = self.evaluate(
-                        start..stop,
-                        scope,
-                        copy.is_some().then_some(&mut *loops),
-                    )?;
-                    if !out.bindings.is_empty() && end < range.end {
-                        Rc::make_mut(scope).extend(out.bindings.clone());
-                    }
-                    if depth == 0 {
-                        self.result = out.result;
-                        self.bindings.extend(out.bindings);
-                    }
-                } else {
-                    let source = &self.source[start..stop];
-                    expr::parse_with_registry(source, eval::arity)
-                        .map_err(|e| Fault::expression(start, source, e))?;
-                }
+                parts.push(Part::Expressions(ranges.len()));
+                ranges.push(start..stop);
                 i = end;
                 continue;
             }
@@ -246,7 +266,17 @@ impl<'s> Drawing<'s> {
                 ));
             }
             if head == "each" {
-                i = self.each(i, range.end, scope.as_deref(), depth, loops)?;
+                let (bind, open, target) = self.each_header(i, range.end, depth)?;
+                let after = self.tokens[open].after;
+                let body = self.split(open + 1..after - 1, depth + 1)?;
+                parts.push(Part::Each {
+                    first: i,
+                    bind,
+                    target,
+                    code: None,
+                    body,
+                });
+                i = after;
                 continue;
             }
             let mut end = i;
@@ -279,61 +309,32 @@ impl<'s> Drawing<'s> {
                         "Unexpected end of input; check for an unclosed block.",
                     ));
                 }
-                let close = self.tokens[open.after - 1];
-                let limit = if matches!(head, "row" | "edges") {
-                    open.after
-                } else {
-                    end
-                };
-                self.check_tokens(i..limit, scope.is_none())?;
                 if matches!(head, "row" | "edges") {
-                    if let Some(scope) = &scope {
-                        self.emit(first.start..close.end(), scope, copy);
-                    }
+                    self.check_tokens(i..open.after, false)?;
+                    parts.push(Part::Drawing(i..open.after));
                 } else {
                     check_depth(open.start, depth)?;
-                    if let Some(scope) = &scope {
-                        self.emit(first.start..open.end(), scope, copy);
-                    }
-                    let result = self.block(
-                        end + 1..open.after - 1,
-                        scope.clone(),
-                        copy,
-                        depth + 1,
-                        loops,
-                    );
-                    if let Some(scope) = &scope {
-                        self.emit(close.start..close.end(), scope, copy);
-                    }
-                    result?;
+                    self.check_tokens(i..end, false)?;
+                    let body = self.split(end + 1..open.after - 1, depth + 1)?;
+                    parts.push(Part::Group {
+                        header: i..end + 1,
+                        body,
+                    });
                 }
                 i = open.after;
                 continue;
             }
-            self.check_tokens(i..end, scope.is_none())?;
-            if let Some(scope) = &scope {
-                let last = if end < range.end {
-                    self.tokens[end].end()
-                } else {
-                    self.tokens[end - 1].end()
-                };
-                self.emit(first.start..last, scope, copy);
-            } else if let Some(msg) = unknown_statement(&self.source[first.start..]) {
-                return Err(Fault::new(first.start, msg));
-            } else if !tokens::name(head) {
-                return Err(Fault::new(
-                    first.start,
-                    format!("Unexpected `{head}` at statement start"),
-                ));
-            } else if end == range.end {
-                return Err(Fault::new(
-                    self.tokens[end - 1].end(),
-                    "Expected `;` after statement",
-                ));
-            }
-            i = end + 1;
+            self.check_tokens(i..end, false)?;
+            let after = (end + 1).min(range.end);
+            parts.push(Part::Drawing(i..after));
+            i = after;
         }
-        Ok(())
+        Ok(Block {
+            parts,
+            ranges,
+            code: None,
+            top: depth == 0,
+        })
     }
 
     fn check_tokens(&self, range: Range<usize>, skipped: bool) -> Result<(), Fault> {
@@ -344,7 +345,6 @@ impl<'s> Drawing<'s> {
                     "Use `@name` for a variable and write expressions directly without `$(...)`",
                 ));
             }
-            // An empty loop never sends its drawing statements to the grammar.
             // A matched pair has the same successor at both ends.
             if skipped
                 && matches!(t.word, ")" | "]" | "}")
@@ -389,8 +389,8 @@ impl<'s> Drawing<'s> {
             })
     }
 
-    /// Consecutive expressions share one binder and one evaluation budget.
-    /// A drawing statement, block boundary or extra semicolon ends the run.
+    /// One segment of public statements ends at the next host statement,
+    /// an empty host statement or the end of the enclosing block.
     fn expression_run(&self, mut i: usize, limit: usize) -> usize {
         while i < limit && self.tokens[i].word != ";" && self.starts_expression(i, limit)
         {
@@ -404,32 +404,12 @@ impl<'s> Drawing<'s> {
         i
     }
 
-    fn evaluate(
+    fn each_header(
         &self,
-        range: Range<usize>,
-        scope: &Bindings,
-        loops: Option<&mut LoopPlans<'s>>,
-    ) -> Result<expr::Evaluation, Fault> {
-        let offset = range.start;
-        if let Some(plan) = loops.as_ref().and_then(|p| p.get(&offset)) {
-            return plan.evaluate(scope, self);
-        }
-        let plan = self.plan(&self.source[range], offset, scope)?;
-        let out = plan.evaluate(scope, self)?;
-        if let Some(loops) = loops {
-            loops.insert(offset, plan);
-        }
-        Ok(out)
-    }
-
-    fn each(
-        &mut self,
         first: usize,
         end: usize,
-        scope: Option<&Bindings>,
         depth: usize,
-        loops: &mut LoopPlans<'s>,
-    ) -> Result<usize, Fault> {
+    ) -> Result<(usize, usize, Pattern), Fault> {
         let at = self.tokens[first].start;
         check_depth(at, depth)?;
         let invalid = || {
@@ -458,10 +438,8 @@ impl<'s> Drawing<'s> {
         if open.after <= i + 1 || open.after > end {
             return Err(Fault::new(at, "Unclosed `each` body"));
         }
-        let origin = self.tokens[first + 1].start;
         // The last outer `as` belongs to HXS. The target follows the same
         // grammar and uses the same byte offsets as a public binding.
-        let separator = self.tokens[bind].start;
         let (target, end) = self
             .expressions
             .binding_target(self.tokens[bind].end())
@@ -478,45 +456,228 @@ impl<'s> Drawing<'s> {
                 },
             ));
         }
-        let expr = &self.source[origin..separator];
-        let body = i + 1..open.after - 1;
-        let Some(scope) = scope else {
-            expr::parse_with_registry(expr, eval::arity)
-                .map_err(|e| Fault::expression(origin, expr, e))?;
-            self.block(body, None, None, depth + 1, loops)?;
-            return Ok(open.after);
-        };
-        let plan = match loops.entry(origin) {
-            std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
-            std::collections::hash_map::Entry::Vacant(e) => {
-                e.insert(self.plan(expr, origin, scope)?)
+        Ok((bind, i, target))
+    }
+
+    fn calculation<'a>(
+        &self,
+        cached: &'a mut Option<Box<Calculation<'s>>>,
+        ranges: &[Range<usize>],
+        scope: &Scope,
+    ) -> Result<&'a Calculation<'s>, Fault> {
+        let code = match cached {
+            Some(code) => code,
+            None => {
+                let tree = self
+                    .expressions
+                    .sequence_in(ranges, |n| scope.arity(n), eval::arity)
+                    .map_err(|e| Fault::expression(0, self.source, e))?;
+                cached.insert(Box::new(Calculation { tree, plan: None }))
             }
         };
-        let items = plan.value(scope, self)?;
-        let Value::List(items) = items else {
+        if self.stage != Stage::Syntax && code.plan.is_none() {
+            code.plan = Some(self.bind(code.tree.clone(), self.source, 0, scope)?);
+        }
+        Ok(code)
+    }
+
+    fn check(
+        &mut self,
+        stage: Stage,
+        prepare: impl FnOnce(&mut Self) -> Result<(), Fault>,
+    ) -> Result<(), Fault> {
+        let text = std::mem::take(&mut self.text);
+        let fragments = std::mem::take(&mut self.fragments);
+        let previous = std::mem::replace(&mut self.stage, stage);
+        let result = prepare(self).and_then(|()| self.check_syntax());
+        self.stage = previous;
+        self.text = text;
+        self.fragments = fragments;
+        result
+    }
+
+    fn check_syntax(&self) -> Result<(), Fault> {
+        if self.text.is_empty() {
+            return Ok(());
+        }
+        let mut state = chumsky::extra::SimpleState(SourceIndex::new(&self.text));
+        let (_, faults) = super::grammar::parse(self, &mut state);
+        faults.into_iter().next().map_or(Ok(()), Err)
+    }
+
+    fn block(
+        &mut self,
+        block: &mut Block<'s>,
+        scope: Rc<Scope>,
+        copy: Option<usize>,
+    ) -> Result<(), Fault> {
+        let mut outputs = Vec::new();
+        let mut pending = Ok(());
+        if !block.ranges.is_empty() {
+            let code = match self.calculation(&mut block.code, &block.ranges, &scope) {
+                Ok(code) => code,
+                Err(fault) => {
+                    // An unbound program still has declarations. Check drawings
+                    // before its first missing input without running any code.
+                    if self.stage == Stage::Run && block.code.is_some() {
+                        self.check(Stage::Bind, |this| {
+                            this.expand(block, scope, None, outputs, fault.span.start)
+                        })?;
+                    }
+                    return Err(fault);
+                }
+            };
+            if self.stage == Stage::Run {
+                let plan = code.plan.as_ref().expect("bound block");
+                pending = plan.segments(&scope.values, self, &mut outputs);
+            }
+        }
+        self.expand(block, scope, copy, outputs, self.source.len())?;
+        pending
+    }
+
+    fn expand(
+        &mut self,
+        block: &mut Block<'s>,
+        mut scope: Rc<Scope>,
+        copy: Option<usize>,
+        outputs: Vec<expr::Evaluation>,
+        until: usize,
+    ) -> Result<(), Fault> {
+        let run = self.stage == Stage::Run;
+        let mut outputs = outputs.into_iter();
+        for part in &mut block.parts {
+            match part {
+                Part::Expressions(i) => {
+                    if block.ranges[*i].end > until {
+                        break;
+                    }
+                    let tree = &block.code.as_ref().expect("parsed segment").tree;
+                    let scope = Rc::make_mut(&mut scope);
+                    scope.names.extend(
+                        tree.declarations(*i)
+                            .map(|(name, arity)| (name.to_owned(), arity)),
+                    );
+                    if run {
+                        let Some(out) = outputs.next() else {
+                            break;
+                        };
+                        if block.top {
+                            self.result = out.result;
+                            self.bindings.extend(out.bindings.clone());
+                        }
+                        scope.values.extend(out.bindings);
+                    }
+                }
+                Part::Drawing(range) => {
+                    if !run {
+                        self.skipped(range.clone())?;
+                    }
+                    let start = self.tokens[range.start].start;
+                    let end = self.tokens[range.end - 1].end();
+                    self.emit(start..end, &scope, copy);
+                }
+                Part::Group { header, body } => {
+                    let open = self.tokens[header.end - 1];
+                    if !run {
+                        self.check_tokens(header.clone(), true)?;
+                    }
+                    self.emit(self.tokens[header.start].start..open.end(), &scope, copy);
+                    let result = self.block(body, scope.clone(), copy);
+                    let close = self.tokens[open.after - 1];
+                    self.emit(close.start..close.end(), &scope, copy);
+                    result?;
+                }
+                Part::Each {
+                    first,
+                    bind,
+                    target,
+                    code,
+                    body,
+                } => {
+                    let input = self.tokens[*first + 1].start..self.tokens[*bind].start;
+                    let calc =
+                        self.calculation(code, std::slice::from_ref(&input), &scope)?;
+                    if run {
+                        let plan = calc.plan.as_ref().expect("bound loop");
+                        let value = plan.value(&scope.values, self)?;
+                        let Value::List(items) = value else {
+                            return Err(Fault::new(
+                                input.start,
+                                format!(
+                                    "`each` requires an array, got {}",
+                                    value.type_name()
+                                ),
+                            ));
+                        };
+                        if !items.is_empty() {
+                            self.each(*first, *bind, target, body, &scope, &items)?;
+                            continue;
+                        }
+                    }
+                    let mut local = (*scope).clone();
+                    local
+                        .names
+                        .extend(target.names().iter().cloned().map(|n| (n, None)));
+                    if self.stage == Stage::Syntax {
+                        self.block(body, Rc::new(local), None)?;
+                    } else {
+                        self.check(Stage::Syntax, |this| {
+                            this.block(body, Rc::new(local), None)
+                        })?;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn skipped(&self, range: Range<usize>) -> Result<(), Fault> {
+        self.check_tokens(range.clone(), true)?;
+        let first = self.tokens[range.start];
+        let last = self.tokens[range.end - 1];
+        if let Some(msg) = unknown_statement(&self.source[first.start..]) {
+            return Err(Fault::new(first.start, msg));
+        }
+        if !tokens::name(first.word) {
             return Err(Fault::new(
-                origin,
-                format!("`each` requires an array, got {}", items.type_name()),
+                first.start,
+                format!("Unexpected `{}` at statement start", first.word),
             ));
-        };
+        }
+        if last.word != ";"
+            && !(last.word == "}" && matches!(first.word, "row" | "edges"))
+        {
+            return Err(Fault::new(last.end(), "Expected `;` after statement"));
+        }
+        Ok(())
+    }
+
+    fn each(
+        &mut self,
+        first: usize,
+        bind: usize,
+        target: &Pattern,
+        body: &mut Block<'s>,
+        scope: &Scope,
+        items: &[Value],
+    ) -> Result<(), Fault> {
+        let at = self.tokens[first].start;
         if items.len() > 4096 || self.copies + items.len() > 65_536 {
             return Err(Fault::new(
                 at,
                 "`each` exceeds 4096 items per loop or 65536 iterations per drawing",
             ));
         }
-        // An empty loop still has a syntactic body. Walk its statement
-        // boundaries without binding the item or evaluating expressions.
-        if items.is_empty() {
-            self.block(body, None, None, depth + 1, loops)?;
-            return Ok(open.after);
-        }
         self.copies += items.len();
         for (n, value) in items.iter().enumerate() {
             let mut local = scope.clone();
-            match &target {
+            local
+                .names
+                .extend(target.names().iter().cloned().map(|n| (n, None)));
+            match target {
                 Pattern::Name(name) => {
-                    local.insert(name.clone(), value.clone());
+                    local.values.insert(name.clone(), value.clone());
                 }
                 Pattern::List(names) => {
                     let values = match value {
@@ -532,22 +693,18 @@ impl<'s> Drawing<'s> {
                             ));
                         }
                     };
-                    local.extend(names.iter().cloned().zip(values.iter().cloned()));
+                    local
+                        .values
+                        .extend(names.iter().cloned().zip(values.iter().cloned()));
                 }
             }
-            self.block(
-                body.clone(),
-                Some(Rc::new(local)),
-                Some(n + 1),
-                depth + 1,
-                loops,
-            )
-            .map_err(|mut e| {
-                e.msg.push_str(&format!(" in `each` item {}", n + 1));
-                e
-            })?;
+            self.block(body, Rc::new(local), Some(n + 1))
+                .map_err(|mut e| {
+                    e.msg.push_str(&format!(" in `each` item {}", n + 1));
+                    e
+                })?;
         }
-        Ok(open.after)
+        Ok(())
     }
 }
 
