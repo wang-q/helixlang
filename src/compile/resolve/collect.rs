@@ -390,6 +390,7 @@ impl Compiler<'_> {
                 // them must not cut the chain a `turn` follows.
                 Stmt::Point { dot: false, .. }
                 | Stmt::Meet { .. }
+                | Stmt::Page { .. }
                 | Stmt::Layer { .. } => continue,
                 // Everything else draws, and draws something closed (a shape,
                 // a grid, a tree) or without a direction (text, math).

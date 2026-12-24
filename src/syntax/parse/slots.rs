@@ -116,6 +116,11 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
             value.type_name()
         ));
     }
+    if matches!(key, "left" | "right") {
+        let n = eval::number(&value)?;
+        super::coordinates::narrow(n)?;
+        return Ok(ast::Value::Num(n));
+    }
     if matches!(key, "center" | "at" | "apex") {
         return point(&value)
             .map(ast::Value::Coord)

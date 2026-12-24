@@ -30,6 +30,14 @@ class DrawingTags(unittest.TestCase):
         code = "clip(group([circle([0,0],5)]),'w') as @g; draw @g;"
         self.assertEqual(statements_of(code), ["group", "circle", "as", "draw"])
 
+    def test_page_options_and_trim_are_not_directives(self):
+        code = """options() | bbox([[0,0],[8,3]]) as @paper;
+        page @paper | left(1);
+        trim(" x ") as @label;
+        draw group() | spacing(5) { draw text([1,2],@label); }
+        page => @page"""
+        self.assertEqual(statements_of(code), ["as", "page", "draw", "group", "text"])
+
     def test_opaque_tokens_are_not_tags(self):
         code = r'''// draw circle([0,0],4);
         q(rect\(\) ; each []) as @v;

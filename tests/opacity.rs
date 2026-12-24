@@ -2,7 +2,7 @@ use helixlang::{compile, parse::parse_subset, pdf, svg};
 
 #[test]
 fn isolated_vector_group() {
-    let f=compile("bbox [[0,0],[30,10]]; draw group() | opacity(0.5) {draw rect([0,0],[20,10]) | fill('accent') | stroke('none'); draw rect([10,0],[30,10]) | fill('accent') | stroke('none');}").unwrap();
+    let f=compile("page options() | bbox([[0,0],[30,10]]); draw group() | opacity(0.5) {draw rect([0,0],[20,10]) | fill('accent') | stroke('none'); draw rect([10,0],[30,10]) | fill('accent') | stroke('none');}").unwrap();
     assert!(svg::to_svg(&f).contains("<g opacity=\"0.5\">"));
     let bytes = pdf::to_pdf(&f).unwrap();
     let s = String::from_utf8_lossy(&bytes);

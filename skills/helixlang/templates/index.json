@@ -165,7 +165,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split_node",
    "source": "docs/HELIXLANG.md",
-   "line": 1769,
+   "line": 1772,
    "lock": "spec",
    "statements": [
     "draw",
@@ -176,7 +176,7 @@
    "file": "templates/14-group.hxs",
    "covers": "group",
    "source": "docs/topics/paths.md",
-   "line": 2111,
+   "line": 2112,
    "lock": "golden",
    "statements": [
     "draw",
@@ -189,7 +189,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1675,
+   "line": 1678,
    "lock": "spec",
    "statements": [
     "as",
@@ -296,10 +296,10 @@
    "file": "templates/23-bbox.hxs",
    "covers": "bbox",
    "source": "docs/topics/paths.md",
-   "line": 1715,
+   "line": 1716,
    "lock": "golden",
    "statements": [
-    "bbox",
+    "page",
     "draw",
     "rect",
     "grid",
@@ -353,7 +353,7 @@
    "file": "templates/27-svg.hxs",
    "covers": "svg",
    "source": "docs/topics/paths.md",
-   "line": 2015,
+   "line": 2016,
    "lock": "golden",
    "statements": [
     "draw",
@@ -365,7 +365,7 @@
    "file": "templates/28-boolean.hxs",
    "covers": "boolean",
    "source": "docs/topics/paths.md",
-   "line": 2078,
+   "line": 2079,
    "lock": "golden",
    "statements": [
     "draw",
@@ -416,7 +416,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 2546,
+   "line": 2549,
    "lock": "spec",
    "statements": [
     "layer",
@@ -430,7 +430,7 @@
    "file": "templates/33-tree.hxs",
    "covers": "tree",
    "source": "docs/HELIXLANG.md",
-   "line": 1974,
+   "line": 1977,
    "lock": "spec",
    "statements": [
     "as",
@@ -890,10 +890,10 @@
    "spec": "references/spec/HELIXLANG.md §2.2，行 156「wedge」"
   },
   {
-   "covers": "trim",
+   "covers": "page",
    "kind": "see-also",
-   "file": null,
-   "spec": "references/spec/HELIXLANG.md §2.2，行 183「trim」"
+   "file": "templates/23-bbox.hxs",
+   "spec": "references/spec/HELIXLANG.md §2.2，行 185「page」"
   }
  ]
 }

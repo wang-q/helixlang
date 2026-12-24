@@ -46,14 +46,15 @@
 
 `src/syntax/ast.rs` 的 `STATEMENTS` 列出绘图指令。`CONSTRUCTORS` 列出可生成图元的函数。
 两类名字与 `Stmt` 变体的对应关系见[规范 §2.2](HELIXLANG.md#22-语句)。
-`Drawing::starts_expression` 先识别形参、公共函数和构造函数调用。在混合程序中也要区分下列情况。
+`Drawing::starts_expression` 先识别形参和表达式起始记号。四条指令后面的圆括号可以给参数分组。
 
 | 原文 | 解析 |
 | --- | --- |
 | `circle => @circle + 1;` | 定义函数并丢弃结果 |
 | `circle([0,0],3);` | 构造图元并丢弃结果 |
 | `draw circle([0,0],3);` | 绘制一个圆 |
-| `trim(" a ")`、`trim options() \| left(10);` | 前者调用公共函数，后者调用裁边指令 |
+| `trim(" a ")`、`" a " \| trim()` | 都调用 HelixExpr 的字符串函数 |
+| `options() \| left(10) as @paper;`、`page @paper;` | 先绑定选项，执行 `page` 时再设置纸张左边界 |
 | `options() \| width(2) as @edge;`、`style(@g,@edge)` | 绑定选项值，调用函数给图元设置默认选项 |
 | `clip(@g,"a")`、`@g \| clip("a")` | 两种调用都把组裁到名为 `a` 的区域内 |
 

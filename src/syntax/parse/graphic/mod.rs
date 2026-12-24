@@ -293,27 +293,34 @@ pub(super) fn call<'a>(name: &'a str, args: &'a [Value]) -> Result<Value, String
     Ok(graphic.value())
 }
 
-fn options(value: &Value, line: u32, col: u32) -> Result<Vec<Key>, String> {
+pub(super) fn page(value: &Value, line: u32, col: u32) -> Result<Stmt, String> {
     if kind(value) != Some("options") {
-        return Err("Expected an options value from `options()`.".into());
+        return Err("`page` requires an options value from `options()`.".into());
     }
-    Graphic::read(value)?.keys(line, col)
-}
-
-pub(super) fn trim(value: &Value, line: u32, col: u32) -> Result<Stmt, String> {
-    let mut keys = options(value, line, col)?;
+    let mut keys = Graphic::read(value)?.keys(line, col)?;
+    let bbox = take_key(&mut keys, "bbox").map(|key| {
+        let Some(ast::Value::Corners(pair)) = key.value else {
+            unreachable!("validated page corners")
+        };
+        *pair
+    });
     let left = paths::number(&mut keys, "left")?;
     let right = paths::number(&mut keys, "right")?;
     if let Some(key) = keys.first() {
         return Err(format!(
-            "`trim` accepts only `left` and `right`. Unknown option `{}`.",
+            "`page` accepts only `bbox`, `left` and `right`. Unexpected option `{}`.",
             key.name
         ));
     }
-    if left.is_none() && right.is_none() {
-        return Err("`trim` requires `left` or `right`.".into());
+    if bbox.is_none() && left.is_none() && right.is_none() {
+        return Err("`page` requires `bbox`, `left` or `right`.".into());
     }
-    Ok(Stmt::Trim { left, right, line })
+    Ok(Stmt::Page {
+        bbox,
+        left,
+        right,
+        line,
+    })
 }
 
 pub(super) enum DrawError {

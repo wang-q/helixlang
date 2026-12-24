@@ -53,7 +53,11 @@ fn resolve_stmt_coords(statement: &mut Stmt, spacing: Walk) {
         | Stmt::Math { at, .. }
         | Stmt::Point { at, .. }
         | Stmt::Tree { at, .. } => resolve_coord(at, spacing),
-        Stmt::Chart { a, b, .. } | Stmt::Grid { a, b, .. } | Stmt::Bbox { a, b, .. } => {
+        Stmt::Chart { a, b, .. }
+        | Stmt::Grid { a, b, .. }
+        | Stmt::Page {
+            bbox: Some([a, b]), ..
+        } => {
             resolve_coord(a, spacing);
             resolve_coord(b, spacing);
         }
@@ -72,7 +76,7 @@ fn resolve_stmt_coords(statement: &mut Stmt, spacing: Walk) {
         | Stmt::SvgPath { .. }
         | Stmt::Paths { .. }
         | Stmt::Layer { .. }
-        | Stmt::Trim { .. } => {}
+        | Stmt::Page { bbox: None, .. } => {}
     }
     if let Stmt::Row { pieces, .. } = statement {
         for piece in pieces {
@@ -111,10 +115,7 @@ fn stmt_keys_mut(statement: &mut Stmt) -> Option<&mut Vec<Key>> {
         | Stmt::Boolean { keys, .. }
         | Stmt::SvgPath { keys, .. }
         | Stmt::Paths { keys, .. } => Some(keys),
-        Stmt::Meet { .. }
-        | Stmt::Layer { .. }
-        | Stmt::Bbox { .. }
-        | Stmt::Trim { .. } => None,
+        Stmt::Meet { .. } | Stmt::Layer { .. } | Stmt::Page { .. } => None,
     }
 }
 
@@ -129,6 +130,11 @@ fn resolve_keys(keys: &mut [Key], spacing: Walk) {
 fn resolve_value(value: &mut Value, spacing: Walk) {
     match value {
         Value::Coord(coord) => resolve_coord(coord, spacing),
+        Value::Corners(pair) => {
+            for coord in pair.iter_mut() {
+                resolve_coord(coord, spacing);
+            }
+        }
         Value::Range(a, b) | Value::Beside(a, b) => {
             resolve_value(a, spacing);
             resolve_value(b, spacing);

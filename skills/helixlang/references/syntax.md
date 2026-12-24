@@ -93,8 +93,7 @@ draw on_path("s",0.5) | @raise(8) | text("50%") | anchor("base");
 | `draw` | `draw [0,0] \| circle(10) \| fill("warm");` | 在当前坐标系绘制一个图元值。`group` 和 `paths` 还可以带语句块。 |
 | `each` | `each [8,24] as @x { draw circle([@x,0],4); }` | 按数组顺序执行语句块。每轮的局部绑定在离开该轮时失效。 |
 | `layer` | `layer 0;` | 层号从零连续增加。显式分层时每层至少有一个图元。 |
-| `bbox` | `bbox [[0,0],[120,80]];` | 用两个角和此前画过的内容定下纸张范围。只可在顶层写一次。 |
-| `trim` | `trim options() \| left(0) \| right(120);` | 按横坐标裁纸。至少指定一侧。公共函数 `trim(" a ")` 仍处理文本。 |
+| `page` | `page options() \| bbox([[0,0],[120,80]]) \| left(10);` | 在顶层应用纸张设置。`bbox` 定画框，`left` 和 `right` 裁纸。至少给一项。 |
 
 图块用 `group([circle([0,0],3)]) as @dot;` 保存，用 `draw @dot | at([20,30]);` 放置。
 `usepic` 只查找 Rust 库注册的图块，技能包和网页编辑器都用变量复用图块。
@@ -187,6 +186,6 @@ each @labels as [@x,@label] {
 
 - 同一层后画的内容盖住先画的内容。未指定 `layer` 时都在第 0 层。
 - 一条路径中的直角与两次独立描边不同。折线收口写 `close()`。
-- 默认按图形占用范围定纸。`bbox [[0,0],[800,540]];` 固定纸张范围。
-  `trim options() | left(10);` 裁去左边，`anchor("ink","north_east")` 读取已画范围的右上角。
+- 默认按图形占用范围定纸。`page options() | bbox([[0,0],[800,540]]);` 在开始绘图前固定纸张范围。
+  `page options() | left(10);` 把左边界裁到横坐标 10。`anchor("ink","north_east")` 读取裁纸前的画框右上角。
 - `draw group(@items) | clip("window");` 只裁切这一组图元。多条语句可写 `draw group() | clip("window") { … }`。

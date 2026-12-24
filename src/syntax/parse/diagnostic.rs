@@ -94,6 +94,12 @@ impl SourceIndex<'_> {
 
 pub(super) fn unknown_statement(word: &str) -> String {
     use crate::ast::{CONSTRUCTORS, STATEMENTS, nearest};
+    if word == "bbox" {
+        return "Set the frame with `page options() | bbox([[0,0],[120,80]]);`.".into();
+    }
+    if word == "trim" {
+        return "Set page limits with `page options() | left(0) | right(120);`. Use `trim(text)` for strings.".into();
+    }
     if word == "spacing" {
         return "Set the default distance with `draw group() | spacing([90,30]) { … }` or pass a distance to `beside`.".into();
     }

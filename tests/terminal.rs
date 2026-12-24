@@ -6,7 +6,7 @@ use helixlang::{
 #[test]
 fn preview() {
     let f =
-        compile(r#"bbox [[0,0],[100,50]]; draw line([0,0],[100,50]); draw text([50,25],"label");"#)
+        compile(r#"page options() | bbox([[0,0],[100,50]]); draw line([0,0],[100,50]); draw text([50,25],"label");"#)
             .unwrap();
     let mut opt = Options {
         cols: 40,

@@ -101,7 +101,7 @@ TARGETS = [
 # in the reference table, without a separately numbered template.
 SEE_ALSO = {
     "wedge": "templates/full-01-a-unit-circle.hxs",
-    "trim": None,
+    "page": "templates/23-bbox.hxs",
 }
 
 

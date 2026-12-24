@@ -12,7 +12,7 @@
 图形、路径和组合图都已改用构造函数与选项管道。`draw` 读取一个图元值。
 旧语句与图稿改写见[图形迁移表](design/29-drawing-values.md#旧图稿怎么改)。
 [样式和图块](design/30-reuse.md)已改用 `as` 绑定选项值和组。生成一列图元可用 `map` 与 `group`，逐项执行语句块保留 `each`。
-[绘图指令](design/31-directives.md)分三步迁移。先限定裁切的范围，再把间距交给组，最后用 `page` 设置纸张。
+[绘图指令](design/31-directives.md)已减为 `draw`、`each`、`layer`、`page`。组上的 `clip` 限定裁切范围，`spacing` 设置默认间距。
 [更新依赖](design/23-hxs-expressions.md#更新依赖)时同步原生和 WASM 两份锁文件。
 发布前按[迁移指南](design/24-hxs-migration.md)复查图稿、宿主接口和输出。
 

@@ -205,7 +205,7 @@ TikZ 的 `([turn]-45:1cm)` 是坐标上的一个选项（`/tikz/turn`，`pgfmanu
 
 哪些语句留下这一对是显式定的：`line`（开口的）、`curve`、`spline`、`bend`、`parabola`、`brace`、`arc`
 留；闭合的 `line`、`rect`、`circle`、`ellipse`、`grid`、`wedge`、`tree`、文本、`math`、`row`
-清掉；`point`（不带 `dot`）、`meet`、`layer` 不画东西，留着。`clip` 组的两边都清：
+清掉；`point`（不带 `dot`）、`meet`、`layer` 和 `page` 不画东西，留着。`clip` 组的两边都清：
 组里的末端可能落在裁掉的地方，组外的一笔也接不进一个只显示一块面的区域。清掉是"报错"，不是
 "接更早的一笔"——越过一条没有末端的语句去接上一笔，画出来的图会与读源码时的直觉相反。
 

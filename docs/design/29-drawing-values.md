@@ -48,9 +48,9 @@ draw group(@dots) | at([12,48]) | opacity(0.5);
 块内有绑定、循环或局部设置时保留语句块，块头使用图元表达式。图块通过 `group`
 构造，用 `as` 绑定。`usepic` 读取 Rust 调用方注册的图块。文字行与一组边用数组保留各段、各臂的顺序。
 
-`layer`、`bbox`、`trim` 改变图稿状态，
-`each` 控制执行。样式写 `options() | stroke("accent") | width(2) as @edge;`，
-裁边写 `trim options() | left(0) | right(96);`，界框写 `bbox [[0,0],[96,64]];`。
+`layer` 和 `page` 设置图层和纸张，`each` 控制执行。
+样式写 `options() | stroke("accent") | width(2) as @edge;`。
+纸张选项可以合写，例如 `page options() | bbox([[0,0],[96,64]]) | left(8) | right(88);`。
 纯表达式不改变画面或绘图环境。
 
 ## 切换语法
@@ -96,8 +96,8 @@ draw group(@dots) | at([12,48]) | opacity(0.5);
 | `chart [0,0] [200,120] line={x=[0,1] y=[3,4]};` | `draw chart([0,0],[200,120]) \| line(options() \| x([0,1]) \| y([3,4]));` |
 | `project point={p=[1,2,3] r=3};` | `draw project() \| point(options() \| p([1,2,3]) \| r(3));` |
 | `style edge = stroke=warm width=2;` | `options() \| stroke("warm") \| width(2) as @edge;` |
-| `bbox [0,0] [100,60];` | `bbox [[0,0],[100,60]];` |
-| `trim left=10;` | `trim options() \| left(10);` |
+| `bbox [0,0] [100,60];` | `page options() \| bbox([[0,0],[100,60]]);` |
+| `trim left=10;` | `page options() \| left(10);` |
 
 标注、引线、装饰、图表轴与系列、投影对象使用嵌套的选项组。下面的图将相同的标注样式
 用于不同位置。`position` 和 `text` 的第二次调用只改变新值，先画出的标注仍在圆的北侧。

@@ -132,10 +132,11 @@ fn charts_trees_and_projection() {
 #[test]
 fn directives_accept_one_expression() {
     let new = "options() | stroke('warm') | width(2) as @edge;
-        bbox [[0,0],[90,90]];
+        page options() | bbox([[0,0],[90,90]]);
         draw line([0,0],[90,90]) | style(@edge);
-        trim options() | left(10) | right(80);";
-    let direct = "bbox [[0,0],[90,90]]; draw line([0,0],[90,90]) | stroke('warm') | width(2); trim options() | left(10) | right(80);";
+        page options() | left(10) | right(80);";
+    let direct = "page options() | bbox([[0,0],[90,90]]) | left(10) | right(80);
+        draw line([0,0],[90,90]) | stroke('warm') | width(2);";
     assert_eq!(svg(new), svg(direct));
 }
 
@@ -156,8 +157,8 @@ fn malformed_composites_and_bounds() {
             "draw line([0,0],[1,1]) | style(circle([0,0],1));",
             "options",
         ),
-        ("bbox [[1,2]];", "two"),
-        ("trim options();", "left"),
+        ("page options() | bbox([[1,2]]);", "two"),
+        ("page options();", "left"),
         (
             "draw group(map(range(4097), i => circle([@i,0],1)));",
             "4096",

@@ -75,7 +75,7 @@ fn origins(svg: &str) -> Vec<f32> {
 fn spacing_matches_pdf_and_preserves_spaces() {
     for face in ["sans", "serif", "mono"] {
         let source = format!(
-            r#"bbox [[0,0],[300,200]]; draw text([150,100],"H H") | anchor('base') | size(20) | face('{face}');"#
+            r#"page options() | bbox([[0,0],[300,200]]); draw text([150,100],"H H") | anchor('base') | size(20) | face('{face}');"#
         );
         let mut fig = compile(&source).unwrap();
         let Item::Text {
@@ -141,7 +141,7 @@ fn multi_colour_rotation_and_clip_survive_outlining() {
 #[test]
 fn outline_golden() {
     let fig = compile(
-        r#"bbox [[0,0],[70,40]]; draw text([35,20],"OO") | size(20) | rotate(15) | color('accent');"#,
+        r#"page options() | bbox([[0,0],[70,40]]); draw text([35,20],"OO") | size(20) | rotate(15) | color('accent');"#,
     )
     .unwrap();
     let out = svg::to_svg_with_options(&fig, OUTLINE).unwrap();
@@ -154,7 +154,7 @@ fn single_glyph_uses_the_supplied_face_and_ignores_spacing() {
         "../assets/fonts/NotoSerifSC-ascii-bold.ttf"
     ))
     .unwrap();
-    let source = r#"bbox [[0,0],[100,100]]; draw text([50,50],"W") | anchor('base');"#;
+    let source = r#"page options() | bbox([[0,0],[100,100]]); draw text([50,50],"W") | anchor('base');"#;
     let mut fig =
         helixlang::compile_with_font(source, &helixlang::Vars::new(), &font).unwrap();
     let custom = svg::to_svg_with_options(&fig, OUTLINE).unwrap();

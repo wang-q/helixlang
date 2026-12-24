@@ -242,7 +242,7 @@ fn a_written_bbox_freezes_ink() {
     // so the node answers with that frame from then on, however much is drawn
     // afterwards.
     let fig = ok("draw circle([0, 0],10);
- bbox [[0, 0],[100, 100]];
+ page options() | bbox([[0, 0],[100, 100]]);
  draw circle([200, 0],10);
  draw rect(anchor('ink','south_west'),anchor('ink','north_east')) | stroke('none');");
     assert!(same(rect_at(&fig, 2), (-10.5, -10.5, 100.0, 100.0)));
@@ -250,10 +250,9 @@ fn a_written_bbox_freezes_ink() {
 
 #[test]
 fn a_trim_does_not_move_ink() {
-    // `trim` is the page's edge, not the ink's: the box still ends where the
-    // last stroke reached.
+    // The horizontal page limits leave the measured ink unchanged.
     let fig = ok("draw line([-40, 0],[60, 0]);
-trim options() | left(0);
+page options() | left(0);
  draw rect(anchor('ink','south_west'),anchor('ink','north_east')) | stroke('none');");
     assert!(same(rect_at(&fig, 1), (-40.5, -0.5, 60.5, 0.5)));
 }

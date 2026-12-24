@@ -237,6 +237,8 @@ pub enum Value {
     Coord(Coord),
     /// A group default for omitted `beside` distances.
     Walk(Walk),
+    /// The two absolute positions passed to `bbox`.
+    Corners(Box<[Coord; 2]>),
     /// An evaluated color, e.g. `"#rrggbb"` or `"#rrggbbaa"`.
     Color(Rgba),
     /// The two color stops of a gradient.
@@ -643,24 +645,13 @@ pub enum Stmt {
         /// Line the `layer` word is on, for diagnostics about it.
         line: u32,
     },
-    /// `bbox [[0,0],[120,80]];`
+    /// `page options() | bbox([[0,0],[120,80]]) | left(5);`
     ///
-    /// The picture's frame, written down instead of measured: TikZ's
-    /// `\useasboundingbox`. Nothing is drawn and nothing after it is counted,
-    /// so a line that runs off the box is shown cut at the edge of the page.
-    Bbox {
-        /// One corner.
-        a: Coord,
-        /// The other corner.
-        b: Coord,
-        /// Line the statement starts on, for diagnostics.
-        line: u32,
-    },
-    /// `trim options() | left(0);` / `trim options() | left(0) | right(120);`
-    ///
-    /// Where the frame stops on the page: TikZ's `trim left` and `trim right`,
-    /// which cut the picture down to a column whichever side is written.
-    Trim {
+    /// With `bbox` the frame is the union of two corners and all prior ink.
+    /// Horizontal limits apply to the final page and leave the ink unchanged.
+    Page {
+        /// The two corners, if this statement fixes the frame.
+        bbox: Option<[Coord; 2]>,
         /// Where the left edge stops, as an x coordinate.
         left: Option<f32>,
         /// Where the right edge stops.
@@ -732,11 +723,10 @@ impl Stmt {
             | Stmt::Tree { line, .. }
             | Stmt::Group { line, .. }
             | Stmt::Layer { line, .. }
-            | Stmt::Bbox { line, .. }
             | Stmt::SvgPath { line, .. }
             | Stmt::Boolean { line, .. }
             | Stmt::Paths { line, .. }
-            | Stmt::Trim { line, .. } => *line,
+            | Stmt::Page { line, .. } => *line,
         }
     }
 }
@@ -901,7 +891,7 @@ pub(crate) const ANCHORS_TEXT: [&str; 15] = [
 ];
 
 /// Reserved drawing directives. Function calls are expressions.
-pub const STATEMENTS: [&str; 5] = ["draw", "each", "layer", "bbox", "trim"];
+pub const STATEMENTS: [&str; 4] = ["draw", "each", "layer", "page"];
 
 /// Constructors that can produce a complete drawing.
 pub(crate) const CONSTRUCTORS: [&str; 26] = [

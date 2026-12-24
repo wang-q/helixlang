@@ -109,7 +109,8 @@ fn a_program_can_return_a_closure_and_shadow_an_input() {
     };
     assert_eq!(f.call(vec![Int(3)]), Ok(Int(9007199254740997)));
     for arg in [
-        "each", "let", "trim", "group", "row", "paths", "pic", "edges",
+        "draw", "each", "layer", "page", "bbox", "let", "trim", "group", "row", "paths",
+        "pic", "edges",
     ] {
         let src = format!("{arg} => @{arg}");
         let Some(Lambda(f)) = execute(&src).expect(&src).result else {

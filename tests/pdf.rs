@@ -655,7 +655,7 @@ fn compound_shadows_preserve_evenodd_holes() {
 fn text_length_keeps_the_written_anchor_when_spacing_changes() {
     for (anchor, start) in [("base_west", 150.0), ("base", 90.0), ("base_east", 30.0)] {
         let mut fig = figure(&format!(
-            "bbox [[0,0],[300,200]]; draw text([150,100],\"Hello\") | size(12) | anchor('{anchor}');"
+            "page options() | bbox([[0,0],[300,200]]); draw text([150,100],\"Hello\") | size(12) | anchor('{anchor}');"
         ));
         let Item::Text { text_length, .. } = &mut fig.items[0] else {
             panic!("没有文字");

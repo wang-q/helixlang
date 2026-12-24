@@ -85,6 +85,10 @@ draw math([526,386],q(\sin 30^\circ = \frac{1}{2}))
 `circle`、`line` 和 `math` 构造图元，`draw` 把图元画在当前页。
 管道把图元传给下一个函数，`| width(3)` 设置线宽，`| cap("round")` 让路径两端呈圆形。
 
+绘图指令有四条。`draw` 绘制图元，`each` 重复执行语句块，`layer` 开始一层，`page` 应用纸张设置。
+例如绘图前写 `page options() | bbox([[0,0],[240,140]]);`，就把纸张定为宽 240、高 140。
+纸张、裁切和组内间距的旧写法见[迁移说明](docs/design/31-directives.md)。
+
 坐标是逻辑像素，纵坐标向上。`accent`、`miss`、`text_secondary` 是内置调色板里的颜色名。
 
 ## 工作方式

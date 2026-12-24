@@ -394,7 +394,7 @@ fn named_clip_paths_keep_their_fill_rule_through_compilation() {
     for prefix in [
         "draw line([0,30],[18,-24],[-29,9],[29,9],[-18,-24]) | close() | name('hole') | fillrule('evenodd') | stroke('none');",
         "options() | fillrule('evenodd') as @odd; draw line([0,30],[18,-24],[-29,9],[29,9],[-18,-24]) | close() | name('hole') | style(@odd) | stroke('none');",
-        "bbox [[-40,-40],[40,40]]; draw line(anchor('ink','north'),[18,-24],[-29,9],[29,9],[-18,-24]) | close() | name('hole') | fillrule('evenodd') | stroke('none');",
+        "page options() | bbox([[-40,-40],[40,40]]); draw line(anchor('ink','north'),[18,-24],[-29,9],[29,9],[-18,-24]) | close() | name('hole') | fillrule('evenodd') | stroke('none');",
     ] {
         for suffix in [
             "draw group() | clip('hole') { draw rect([-40,-40],[40,40]) | fill('accent'); }",

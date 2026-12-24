@@ -438,8 +438,7 @@ fn rejects_numbers_outside_the_drawable_range() {
 
 #[test]
 fn accepts_oversized_but_finite_f32_text_size() {
-    let source =
-        "bbox [[0, 0],[100, 100]]; draw text([0, 0],\"WWWWWWWWWW\") | size(3e38);";
+    let source = "page options() | bbox([[0, 0],[100, 100]]); draw text([0, 0],\"WWWWWWWWWW\") | size(3e38);";
     parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
 }
 
@@ -575,14 +574,14 @@ fn parses_arcs_and_wedges() {
 
 #[test]
 fn parses_picture_frame_statements() {
-    let source = "bbox [[0, 0],[80, 60]];\ndraw rect([0, 0],[80, 60]) | name('window') | fill('paper');\ndraw group([rect([-10, -10],[90, 70]) | fill('accent')]) | clip('window');\ntrim options() | left(0) | right(80);";
+    let source = "page options() | bbox([[0, 0],[80, 60]]);\ndraw rect([0, 0],[80, 60]) | name('window') | fill('paper');\ndraw group([rect([-10, -10],[90, 70]) | fill('accent')]) | clip('window');\npage options() | left(0) | right(80);";
     parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     let _ = crate::compile(source).unwrap();
     for source in [
-        "bbox [0, 0];",
+        "page options() | bbox([0, 0]);",
         "clip [0, 0];",
-        "trim;",
-        "trim options() | middle(20);",
+        "page;",
+        "page options() | middle(20);",
     ] {
         assert!(parse_subset(source).is_err(), "{source}");
     }
@@ -706,7 +705,6 @@ fn every_documented_drawing_call_and_directive_compiles() {
                     "draw circle([20,20],10) | name('a');
                                        draw circle([30,20],10) | name('b');"
                 }
-                "trim" => "draw rect([0,0],[100,60]) | name('window');",
                 _ => "",
             };
             let source = if draw {

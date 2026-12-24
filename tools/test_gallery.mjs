@@ -67,6 +67,8 @@ const slots = [
   [v => regions + `draw boolean("difference",${v},"b");`, ' | if("a","b")'],
   [v => regions + `draw boolean("union","a",${v});`, ' | if("a","b")'],
   [v => circles + `draw line([0,10],[20,10]) | name("s"); draw meet(${v},"s") | name("p") | take_side("left"); draw circle("p",1);`, ' | if("a","b")'],
+  [v => `page options() | bbox(${v});`, ' | if([[0,0],[12,8]],[[0,0],[24,16]])'],
+  [v => `page ${v};`, ' | if(1,2) | left(options() | bbox([[0,0],[8,6]]),_)'],
   [v => `draw point([0,0],"p"); draw group([circle(beside("p","right"),1)]) | spacing(${v});`, ' | if(10,20)'],
   [v => regions + `draw group([rect([0,0],[8,8])]) | clip(${v});`, ' | if("a","b")'],
   [v => `draw circle([0,0],3) | opacity(${v});`, ' | if(0,1)'],
@@ -212,6 +214,10 @@ for (const traced of [false, true]) {
     assert.equal(pure.result.text, text, src);
     assert.equal(draw(src + ';', undefined, traced).result, null, src);
   }
+  const page = draw('options() | bbox([[0,0],[20,10]]) as @paper; page @paper | left(1); trim(" a ")', undefined, traced);
+  assert.equal(page.has_drawing, true);
+  assert.match(page.svg, /viewBox="1 -10 19 10"/);
+  assert.equal(page.result.text, 'a');
   const mixed = 'draw circle([@n,0],3); @n*2';
   const data = {vars: {n: 4}};
   const out = draw(mixed, data, traced);
@@ -258,6 +264,10 @@ for (const traced of [false, true]) {
     ['draw row([0,0],["甲",\n  span(mean([1,2]))]);', /Expected text, got float/, 2, 3],
     ['draw boolean("union",a,b);', /Syntax/, 1, 22],
     ['circle [0,0] r=3;', /draw circle\(/, 1, 1],
+    ['each [] as @v { bbox @v; }', /page options\(\) \| bbox\(/, 1, 17],
+    ['each [] as @v { trim @v; }', /page options\(\) \| left\(/, 1, 17],
+    ['page options();', /requires `bbox`/, 1, 6],
+    ['page options() | bbox([[0,0]]);', /two corner coordinates/, 1, 18],
     ['each [] as @s { spacing @s; }', /group\(\) \| spacing\(/, 1, 17],
     ['each [] as @w { clip @w; }', /group\(\) \| clip\(/, 1, 17],
     ['pic dot { draw circle([0,0],3); }', /group\(\[.*as @dot/, 1, 1],

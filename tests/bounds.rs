@@ -46,7 +46,7 @@ fn an_unrepresentable_page_extent_is_rejected() {
 
 #[test]
 fn a_written_bbox_does_not_hide_non_finite_ellipse_geometry() {
-    let source = "bbox [[0, 0],[100, 100]];
+    let source = "page options() | bbox([[0, 0],[100, 100]]);
  draw group() | scale(2) {
  draw ellipse([0, 0]) | size([3e38,  3e38]);
  }";
@@ -80,7 +80,7 @@ fn a_partial_arc_does_not_take_its_centre_into_the_box() {
 
 #[test]
 fn a_written_bbox_does_not_hide_overflowing_double_strokes() {
-    let source = "bbox [[0, 0],[100, 100]];
+    let source = "page options() | bbox([[0, 0],[100, 100]]);
  draw line([10, 10],[90, 90]) | width(2e38) | double('text') | core(2e38);";
     let message = match compile(source) {
         Ok(_) => panic!("双线的外宽溢出时应该报错"),
@@ -98,7 +98,7 @@ fn a_written_bbox_does_not_hide_overflowing_double_strokes() {
 
 #[test]
 fn a_written_bbox_does_not_hide_overflowing_arrow_tips() {
-    let source = "bbox [[0, 0],[100, 100]];
+    let source = "page options() | bbox([[0, 0],[100, 100]]);
  draw line([3e38, 0],[3.1e38, 0]) | arrow(\"{Stealth[length=300000000000000000000000000000000000000]}-\");";
     let message = match compile(source) {
         Ok(_) => panic!("箭头轮廓溢出时应该报错"),
@@ -117,9 +117,9 @@ fn a_written_bbox_does_not_hide_overflowing_arrow_tips() {
 #[test]
 fn a_written_bbox_does_not_hide_overflowing_shadow_or_text_bounds() {
     for source in [
-        "bbox [[0, 0],[100, 100]];
+        "page options() | bbox([[0, 0],[100, 100]]);
  draw rect([0, 0],[10, 10]) | shadow() | shadowscale(2e38);",
-        "bbox [[0, 0],[100, 100]];
+        "page options() | bbox([[0, 0],[100, 100]]);
  draw text([0, 0],\"WWWWWWWWWW\") | size(3e38);",
     ] {
         let message = match compile(source) {
@@ -140,9 +140,9 @@ fn a_written_bbox_does_not_hide_overflowing_shadow_or_text_bounds() {
 #[test]
 fn a_written_bbox_does_not_hide_non_finite_path_lengths_used_by_decorations() {
     for source in [
-        "bbox [[0, 0],[100, 100]];
+        "page options() | bbox([[0, 0],[100, 100]]);
  draw line([0, 0],[3e38,  3e38]) | arrow('end');",
-        "bbox [[0, 0],[100, 100]];
+        "page options() | bbox([[0, 0],[100, 100]]);
  draw line([0, 0],[3e38,  3e38]) | dash([2, 2]) | dashexpand();",
     ] {
         let message = match compile(source) {

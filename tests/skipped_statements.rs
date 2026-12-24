@@ -52,8 +52,8 @@ fn expression_syntax_is_checked_before_inputs_are_read() {
         "draw row(@p,['text',formula(@x) | size(1+)]);",
         "draw text([0,0],'hi') | color(accent);",
         "draw circle(@p,@r)",
-        "trim options() | left(1+);",
-        "bbox [[1,2],];",
+        "page options() | left(1+);",
+        "page options() | bbox([[1,2],]);",
     ] {
         same_error(body, "Syntax");
     }
@@ -174,9 +174,9 @@ fn a_skipped_expression_does_not_construct_or_validate_a_drawing() {
 #[test]
 fn skipped_directives_do_not_require_a_runtime_value() {
     for body in [
-        "trim options();",
-        "trim options() | width(10);",
-        "bbox [[0,0]];",
+        "page options();",
+        "page options() | width(10);",
+        "page options() | bbox([[0,0]]);",
     ] {
         parse_subset(&format!("each [] as @i {{ {body} }}")).unwrap();
         assert!(parse_subset(&format!("each [1] as @i {{ {body} }}")).is_err());

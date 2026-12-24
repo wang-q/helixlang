@@ -20,7 +20,7 @@ Expression    = HelixExpr.Expression ;
 一个分号。`1;; 2`、`{ 1;; 2 }` 和 `layer 1;;` 中的空语句都报错。
 
 公共程序中可以用指令名和构造函数名做形参。`circle => @circle + 1` 是一个函数，`trim(" x ")` 调用
-公共函数。`draw circle([0,0],2);` 和 `trim options() | left(0);` 各是一条指令。
+公共函数。`draw circle([0,0],2);` 和 `page options() | left(0);` 各是一条指令。
 绘图语句只出现在允许语句的绘图位置。`if` 的分支、`map` 的函数体与数组元素都按公共表达式解析。
 例如用 `map` 计算点列，再用 `line` 画一条路径。需要逐项记录绘图位置时用 `each`，组合成一个图形时可用 `map` 和 `group`。
 

@@ -330,10 +330,10 @@ fn runtime_named_paths_match_collected_paths_before_postprocessing() {
     ] {
         for parameter in [0.25, 0.5, 0.75, 1.0] {
             let runtime = compile_ok(&format!(
-                "bbox [[0,0],[100,100]]; draw line(anchor('ink','center'),[200,50]) | name('edge') {decoration}; draw point(on_path('edge',{parameter}),'mark');"
+                "page options() | bbox([[0,0],[100,100]]); draw line(anchor('ink','center'),[200,50]) | name('edge') {decoration}; draw point(on_path('edge',{parameter}),'mark');"
             ));
             let collected = compile_ok(&format!(
-                "bbox [[0,0],[100,100]]; draw line([50,50],[200,50]) | name('edge') {decoration}; draw point(on_path('edge',{parameter}),'mark');"
+                "page options() | bbox([[0,0],[100,100]]); draw line([50,50],[200,50]) | name('edge') {decoration}; draw point(on_path('edge',{parameter}),'mark');"
             ));
             assert_eq!(
                 runtime.names.get("mark"),

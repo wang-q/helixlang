@@ -301,9 +301,9 @@ fn negative_group_scale_keeps_radial_sizes_positive() {
 #[test]
 fn a_written_bbox_does_not_hide_overflowing_radii() {
     for source in [
-        "bbox [[0, 0],[100, 100]]; draw group() | scale(2) { draw circle([0, 0],2e38); }",
-        "bbox [[0, 0],[100, 100]]; draw group() | scale(2) { draw arc([0, 0]) | r(2e38) | from(0) | to(90); }",
-        "bbox [[0, 0],[100, 100]]; draw group() | scale(2) { draw wedge([0, 0]) | inner(1) | outer(2e38) | from(0) | to(90); }",
+        "page options() | bbox([[0, 0],[100, 100]]); draw group() | scale(2) { draw circle([0, 0],2e38); }",
+        "page options() | bbox([[0, 0],[100, 100]]); draw group() | scale(2) { draw arc([0, 0]) | r(2e38) | from(0) | to(90); }",
+        "page options() | bbox([[0, 0],[100, 100]]); draw group() | scale(2) { draw wedge([0, 0]) | inner(1) | outer(2e38) | from(0) | to(90); }",
     ] {
         let message = err(source);
         assert!(message.contains("The scaled radius of"), "{message}");

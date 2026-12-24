@@ -99,7 +99,7 @@ fn zero_size_rows_emit_no_items_and_need_no_glyphs() {
         "draw row([0,0],[\"字\"]) | size(0);",
         "draw row([0,0],[\"[字]{cut=bold color=warm}\",formula(\"x^2\")]) | size(0);",
     ] {
-        let source = format!("bbox [[0,0],[100,100]]; {source}");
+        let source = format!("page options() | bbox([[0,0],[100,100]]); {source}");
         let figure = compile(&source).unwrap_or_else(|diags| panic!("{diags:?}"));
         assert!(figure.items.is_empty(), "{source}: {:?}", figure.items);
         assert!(!svg::to_svg(&figure).contains("<text"));

@@ -3,7 +3,7 @@ use helixlang::{Bounds, Item, P, Paint, Rgba, Style, compile, pdf, png, svg};
 use std::fs;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut f = compile(
-        r#"bbox [[0,0],[360,240]];
+        r#"page options() | bbox([[0,0],[360,240]]);
 draw rect([0,0],[360,240]) | fill('#ffffff') | stroke('none');
 draw text([40,216],"Base composition") | color('#111111');
 draw text([15,180],"G") | color('#111111');

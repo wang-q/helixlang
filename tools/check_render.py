@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageChops
 
-SOURCE = """bbox [[0,0],[240,160]];
+SOURCE = """page options() | bbox([[0,0],[240,160]]);
 draw rect([0,0],[240,160]) | stroke("none") | fill("#ffffff");
 draw rect([10,10],[90,90]) | stroke("none") | fill(["#ff0000","#0000ff"]);
 draw rect([110,10],[190,90]) | stroke("none") | name("window");

@@ -81,10 +81,7 @@ fn statements(body: &mut [Stmt], visit: &mut impl FnMut(&mut u32)) {
                 visit(line);
                 visit_keys(keys, visit);
             }
-            Meet { line, .. }
-            | Layer { line, .. }
-            | Bbox { line, .. }
-            | Trim { line, .. } => visit(line),
+            Meet { line, .. } | Layer { line, .. } | Page { line, .. } => visit(line),
         }
     }
 }

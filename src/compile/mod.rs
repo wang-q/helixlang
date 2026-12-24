@@ -403,7 +403,7 @@ struct Compiler<'a> {
     /// world space, for a `turn` that opens the next `line`. `None` after a
     /// statement with no end, so a `turn` cannot reach past it.
     carry: Option<Carry>,
-    /// The frame the picture was given by a `bbox` statement: what had been
+    /// The frame the picture was given by the `bbox` option: what had been
     /// drawn when it was read, plus its own two corners. `None` — the usual
     /// case — means the frame is simply the ink.
     frame: Option<Bounds>,
@@ -433,12 +433,8 @@ struct Carry {
     dir: (f32, f32),
 }
 
-/// Where a `trim` statement cuts the frame, and where it was written.
-///
-/// One side at a time, later statements over earlier ones: the two sides are
-/// independent, and a file that says `trim options() | left(0);` after `trim options() | left(40);` means
-/// the zero. `line` is carried so a cut that leaves nothing can point at the
-/// statement that made it.
+/// Horizontal limits for the final page. Each side is independently
+/// replaceable. Keep the last update for diagnostics about an empty page.
 #[derive(Clone, Copy, Debug, Default)]
 struct Trim {
     left: Option<f32>,

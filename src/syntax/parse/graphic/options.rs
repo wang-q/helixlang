@@ -184,6 +184,24 @@ fn option(
                 "`take_side` requires `above`, `below`, `left`, or `right`.".into()
             );
         }
+        "bbox" => {
+            if owner != "options" {
+                return Err(
+                    "Use `bbox` in `page options() | bbox([[0,0],[120,80]]);`.".into()
+                );
+            }
+            let message = "`bbox` requires two corner coordinates.";
+            let Value::List(pair) = value else {
+                return Err(message.into());
+            };
+            let [a, b] = pair.as_slice() else {
+                return Err(message.into());
+            };
+            Some(ast::Value::Corners(Box::new([
+                coordinates::position(a)?,
+                coordinates::position(b)?,
+            ])))
+        }
         "spacing" => {
             if !matches!(owner, "group" | "usepic" | "options") {
                 return Err(

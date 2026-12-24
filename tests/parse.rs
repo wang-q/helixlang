@@ -241,6 +241,7 @@ fn migration_guide_examples_run_in_the_documented_host() {
         (coordinates, 2),
         (drawings, 3),
         (include_str!("../docs/design/30-reuse.md"), 4),
+        (include_str!("../docs/design/31-directives.md"), 3),
     ] {
         let drawings = fenced_examples(document, "hxs");
         assert_eq!(drawings.len(), count);
@@ -422,7 +423,7 @@ fn parse_matches_key_precedence_and_annotation_options() {
         ("draw circle([0,0])", "| r(20)", "| r(30)"),
         ("draw point([0,0]) | dot()", "| name('a')", "| name('b')"),
         (
-            "bbox [[0,0],[100,100]]; trim options()",
+            "page options() | bbox([[0,0],[100,100]]); page options()",
             "| left(10) | right(90)",
             "| left(20) | right(80)",
         ),
@@ -549,7 +550,7 @@ fn parse_matches_key_precedence_and_annotation_options() {
         "draw wedge([0,0]) | inner('bad') | inner(10) | outer(30) | from(0) | to(90);",
         "draw grid([0,0],[100,100],'bad') | step(20);",
         "draw circle([0,0]) | through(5) | through('p');",
-        "trim options() | left('bad') | left(0);",
+        "page options() | left('bad') | left(0);",
         "draw meet('a','b') | take_side('north') | take_side('above') | name('p');",
     ] {
         assert!(

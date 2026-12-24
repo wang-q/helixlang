@@ -103,6 +103,12 @@ draw math([526,386],q(\sin 30^\circ = \frac{1}{2}))
 the page. A pipe passes the value to the next function, so `| width(3)`
 sets the stroke width and `| cap("round")` rounds the ends.
 
+Four directives control a drawing. `draw` places a graphic, `each` repeats a
+block, `layer` starts a layer and `page` applies paper settings. Use
+`page options() | bbox([[0,0],[240,140]]);` before drawing for a fixed canvas.
+The [migration guide](docs/design/31-directives.md) covers page options,
+clipping and group spacing.
+
 Coordinates are logical pixels with y pointing up. `accent`, `miss` and
 `text_secondary` are names from the built-in palette.
 

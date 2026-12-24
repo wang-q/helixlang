@@ -53,7 +53,7 @@ fn scalar(v: &Value) -> Result<f32, String> {
     narrow(number(v)?)
 }
 
-fn narrow(n: f64) -> Result<f32, String> {
+pub(super) fn narrow(n: f64) -> Result<f32, String> {
     let component = n as f32;
     if component == 0. && n != 0. {
         return Err("Coordinate argument is outside the drawable range. A nonzero number would round to zero.".into());

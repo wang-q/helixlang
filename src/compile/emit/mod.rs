@@ -65,8 +65,14 @@ impl<'a> Compiler<'a> {
     fn emit_stmt(&mut self, stmt: &Stmt, xf: Xf, font: &'a Font) {
         match stmt {
             Stmt::Layer { n, line, .. } => self.switch_layer(*n, *line),
-            Stmt::Bbox { a, b, line } => self.set_frame(a, b, xf, *line, font),
-            Stmt::Trim { left, right, line } => self.cut_frame(*left, *right, *line),
+            Stmt::Page {
+                bbox,
+                left,
+                right,
+                line,
+            } => {
+                self.apply_page(bbox.as_ref(), *left, *right, xf, *line, font);
+            }
             Stmt::Group { keys, body, .. } => {
                 self.emit_group(keys, body, stmt.line(), xf, font)
             }
@@ -179,8 +185,7 @@ impl<'a> Compiler<'a> {
             | Stmt::Point { .. }
             | Stmt::Layer { .. }
             // Page settings were applied by `emit_stmt`.
-            | Stmt::Bbox { .. }
-            | Stmt::Trim { .. }
+            | Stmt::Page { .. }
             => {}
         }
         if let Some((name, path)) = pending_path {

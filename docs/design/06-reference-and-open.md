@@ -77,7 +77,7 @@ TikZ 的 system layer 把 dvips、dvipdfm、pdftex 的差别包起来
 参数，按内容伸缩（`manual.typ:159`）。
 
 SVG、HTML 与 PDF 从同一份 IR 写出。`Figure.bounds` 决定 SVG 的视框与直接写出的 PDF 页面大小，
-`bbox` 和 `trim` 可以改变图的边界。HTML 把 SVG 放入页面。
+`page` 用 `bbox` 固定画框，`left` 和 `right` 调整输出的左右边界。HTML 把 SVG 放入页面。
 
 ### 3D 与重活
 

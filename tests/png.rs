@@ -3,7 +3,7 @@ use helixlang::{compile, png::to_png};
 #[test]
 fn scaled_clip() {
     let f = compile(
-        "bbox [[10,10],[30,30]];
+        "page options() | bbox([[10,10],[30,30]]);
 draw rect([12,12],[20,20]) | name('c') | stroke('none');
 draw rect([14,10],[25,25]) | name('d') | stroke('none');
 draw group() | clip('c') {draw group() | clip('d') {
@@ -38,7 +38,7 @@ fn missing_glyph() {
 fn gradients_and_arrows() {
     use helixlang::{Paint, Rgba};
     let mut f = compile(
-        "bbox [[0,0],[40,40]];
+        "page options() | bbox([[0,0],[40,40]]);
 draw rect([0,0],[40,20]) | stroke('none') | fill('#ff0000');
 draw line([3,30],[36,30]) | width(2) | arrow('end') | stroke('#ff0000');",
     )
@@ -70,7 +70,7 @@ draw line([3,30],[36,30]) | width(2) | arrow('end') | stroke('#ff0000');",
 fn patterns_and_masks() {
     use helixlang::{Fading, Paint, Rgba, Side, Tile};
     let mut f =
-        compile("bbox [[0,0],[60,60]]; draw rect([0,0],[60,60]) | stroke('none') | fill('accent');")
+        compile("page options() | bbox([[0,0],[60,60]]); draw rect([0,0],[60,60]) | stroke('none') | fill('accent');")
             .unwrap();
     for tile in [
         Tile::Dots,
@@ -117,7 +117,7 @@ fn dense_layers() {
         P, Rgba,
         png::{Layer, render},
     };
-    let f = compile("bbox [[0,0],[10,10]];").unwrap();
+    let f = compile("page options() | bbox([[0,0],[10,10]]);").unwrap();
     let grid = Layer::Raster {
         bounds: f.bounds,
         width: 1,
@@ -156,7 +156,7 @@ fn clipped_points_match_individual_circles() {
         Bounds, Item, P, Paint, Rgba, Style,
         png::{Layer, render},
     };
-    let mut f = compile("bbox [[0,0],[20,20]];").unwrap();
+    let mut f = compile("page options() | bbox([[0,0],[20,20]]);").unwrap();
     let color = Rgba::with_alpha(0.2, 0.5, 0.9, 0.5);
     let centers = [P::new(4.25, 8.5), P::new(6.5, 8.75), P::new(15.75, 9.25)];
     let clip = Bounds {
@@ -208,7 +208,7 @@ fn clipped_points_match_individual_circles() {
 #[test]
 fn isolated_opacity() {
     use helixlang::png::{Layer, render};
-    let f=compile("bbox [[0,0],[30,10]]; draw rect([0,0],[20,10]) | fill('accent') | stroke('none'); draw rect([10,0],[30,10]) | fill('accent') | stroke('none');").unwrap();
+    let f=compile("page options() | bbox([[0,0],[30,10]]); draw rect([0,0],[20,10]) | fill('accent') | stroke('none'); draw rect([10,0],[30,10]) | fill('accent') | stroke('none');").unwrap();
     let export = |opacity| {
         render(
             &f,

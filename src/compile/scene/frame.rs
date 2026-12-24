@@ -7,19 +7,13 @@ use crate::font::Font;
 use crate::ir::{Bounds, P};
 
 impl Compiler<'_> {
-    /// `bbox [[0,0],[120,80]];`: the frame the author wrote down.
-    ///
-    /// PGF stops counting *after* the path that says so: the flag is cleared at
-    /// the end of `\pgfusepath` (`basiclayer/pgfcorepathusage.code.tex:78`) and
-    /// the size update above it has already run (`:116`), so the box is this
-    /// path plus everything drawn before it, and every later statement is drawn
-    /// but not measured. That is why a second `bbox` cannot move the frame: at
-    /// that point nothing is counted any more, and the way to move it is
-    /// `\pgfresetboundingbox`, which this language does not have.
-    pub(in crate::compile) fn set_frame(
+    /// Apply a page value at its position in the drawing. Only `bbox`
+    /// freezes the current ink. The horizontal limits remain independent.
+    pub(in crate::compile) fn apply_page(
         &mut self,
-        a: &Coord,
-        b: &Coord,
+        bbox: Option<&[Coord; 2]>,
+        left: Option<f32>,
+        right: Option<f32>,
         xf: Xf,
         line: u32,
         font: &Font,
@@ -28,17 +22,35 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`bbox` is only allowed at top level: in PGF it only applies to the end of its group, and does not crop this layer here"
-                    .to_string(),
+                msg: "`page` is only allowed at top level.".into(),
             });
             return;
         }
+        if let Some([a, b]) = bbox {
+            self.set_frame(a, b, xf, line, font);
+        }
+        if left.is_some() || right.is_some() {
+            self.trim.left = left.or(self.trim.left);
+            self.trim.right = right.or(self.trim.right);
+            self.trim.line = line;
+        }
+    }
+
+    /// `page options() | bbox([[0,0],[120,80]]);`
+    ///
+    /// PGF stops counting *after* the path that says so: the flag is cleared at
+    /// the end of `\pgfusepath` (`basiclayer/pgfcorepathusage.code.tex:78`) and
+    /// the size update above it has already run (`:116`), so the box is this
+    /// path plus everything drawn before it, and every later statement is drawn
+    /// but not measured. That is why a second `bbox` cannot move the frame: at
+    /// that point nothing is counted any more, and the way to move it is
+    /// `\pgfresetboundingbox`, which this language does not have.
+    fn set_frame(&mut self, a: &Coord, b: &Coord, xf: Xf, line: u32, font: &Font) {
         if self.frame.is_some() {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "The figure box is already set by the earlier `bbox`: PGF stops counting after the first statement, so a second one cannot change it"
-                    .to_string(),
+                msg: "The frame is already set by the earlier `bbox`. Only one `page` statement can set the frame.".into(),
             });
             return;
         }
@@ -55,37 +67,7 @@ impl Compiler<'_> {
         self.frame = Some(frame);
     }
 
-    /// `trim options() | left(0) | right(120);`: where the frame stops, side by side.
-    ///
-    /// The two sides are independent, and a later statement overrides an
-    /// earlier one on the side it writes. Nothing is drawn and no item changes:
-    /// what is left of the cut is still painted, and the page's own edge is
-    /// what hides it — the same division TikZ makes when TeX clips the box.
-    pub(in crate::compile) fn cut_frame(
-        &mut self,
-        left: Option<f32>,
-        right: Option<f32>,
-        line: u32,
-    ) {
-        if self.depth > 1 {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: "`trim` is only allowed at top level: it describes the paper of the whole figure".to_string(),
-            });
-            return;
-        }
-        if let Some(l) = left {
-            self.trim.left = Some(l);
-        }
-        if let Some(r) = right {
-            self.trim.right = Some(r);
-        }
-        self.trim.line = line;
-    }
-
-    /// The frame the figure ends up with: the one a `bbox` wrote down, or else
-    /// the ink; then cut where `trim` says.
+    /// Use the fixed frame or the measured ink, then apply page limits.
     ///
     /// Written once, here, rather than in each consumer: the SVG `viewBox`, the
     /// PNG's page and `Figure::size()` all read the same rectangle, which is
@@ -109,7 +91,7 @@ impl Compiler<'_> {
                 line: self.trim.line,
                 col: 1,
                 msg: format!(
-                    "`trim` removes the whole figure: the left edge stops at {} and the right edge at {}, so the right edge is at or left of the left edge",
+                    "`page` removes the whole figure. The left edge ({}) must be left of the right edge ({}).",
                     b.min.x, b.max.x
                 ),
             });

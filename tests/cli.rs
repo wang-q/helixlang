@@ -819,7 +819,7 @@ fn png_extension_and_batch_scale() {
     for name in ["a.hxs", "b.hxs"] {
         fs::write(
             dir.join(name),
-            "bbox [[0,0],[10,20]]; draw circle([5,5],2) | fill('accent');",
+            "page options() | bbox([[0,0],[10,20]]); draw circle([5,5],2) | fill('accent');",
         )
         .unwrap();
     }

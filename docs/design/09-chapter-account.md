@@ -188,12 +188,12 @@ corners=10pt` / `sharp corners` / `rounded corners=5pt`，写成 `corner=(10.54,
 
 ### `Establishing a Bounding Box`
 
-6 例全画得出。手册前两例的纸都是写下来的：第一例写成 `bbox (120, 0) (180, 60);` 加一条同角
-的 `rect`，两句各管一件（框与墨）；第二例的矩形不画，就是那一句 `bbox`。第四、五、六例是
-`trim left` / `trim right`：一条 `grid` 从 -1 画到 3，左边切到零之后纸短一截，四个三角形那
-一例的两张图因此对齐在零点上。最后一例要「此刻的框」的两个角（`04-ink.md`），`(ink.方位)` 收了：两个红圆
-之后写一句 `rect (ink.south_west) (ink.north_east)` 就是那道细框，再画一个红圆之后同样的一
-句就是那道粗框——它把细框也围了进去（§2.4、`04-ink.md` 的「此刻的框」）。
+6 例都可绘制。第一例用 `page options() | bbox([[120,0],[180,60]]);` 定画框，
+再用相同的两个角画 `rect`。第二例只设画框。第四至六例的 `trim left` 和 `trim right`
+对应 `page` 的 `left` 和 `right`。网格从 −1 画到 3，左边裁到零之后纸张变窄，
+四个三角形那一例中的两张图由此对齐在零点上。最后一例在两个红圆之后画
+`draw rect(anchor("ink","south_west"),anchor("ink","north_east"));` 得到细框。
+再画一个红圆后取相同的锚点画粗框，范围包括前面的细框（见[此刻的框](04-ink.md#此刻的框)）。
 
 ### `Doing Multiple Actions on a Path`
 

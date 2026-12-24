@@ -354,23 +354,18 @@ impl<'s> Drawing<'s> {
     fn starts_expression(&self, i: usize) -> bool {
         let head = self.tokens[i].word;
         let next = self.tokens.get(i + 1);
-        // A statement name is legal as a lambda parameter. A public function
-        // such as trim keeps its call syntax even beside a drawing.
+        // A directive name is legal as a lambda parameter.
         if next.is_some_and(|t| t.word == "=>")
             || tokens::literal(head)
             || matches!(head, "+" | "-" | "[" | "(" | "{" | "not")
         {
             return true;
         }
-        if !tokens::name(head) {
-            return false;
-        }
-        if next.is_some_and(|t| t.word == "(") {
-            return !STATEMENTS.contains(&head) || expr::builtin_arity(head).is_some();
-        }
-        !STATEMENTS.contains(&head)
-            && head != "let"
-            && expr::builtin_arity(head).is_some()
+        // A bare function name cannot start a HelixExpr expression.
+        // Parentheses after a directive can group its argument.
+        tokens::name(head)
+            && next.is_some_and(|t| t.word == "(")
+            && !STATEMENTS.contains(&head)
     }
 
     /// Stop before a drawing statement or the end of the enclosing block.

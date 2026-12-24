@@ -52,7 +52,6 @@ each @xs as @x {
   Apply it with `draw line([0,0],hv([20,30])) | style(@edge);`.
   Nested defaults capture the value at binding time. The `style name = ...`
   declaration, string lookup and `ast::Stmt::Style` have been removed.
-  `bbox` takes an array of two corners. `trim` takes an option list.
 - Pass arrays to `edges` and `row`. Use `arm` for a styled edge, `span` for
   styled text, `formula` for a formula and `newline()` for a line break.
   `group` and `paths` also accept arrays or a block of drawing statements.
@@ -66,8 +65,8 @@ each @xs as @x {
   Use `alpha("warm",0.5)` for opacity and
   `label(options() | text("A") | color("warm"))` for label options.
   In Rust, replace `ast::Value::Pair` with `ast::Value::Coord(Coord::Abs(x,y))`
-  and `ast::Value::Opts` with `ast::Value::Keys`. `STATEMENTS` lists only drawing
-  directives.
+  and `ast::Value::Opts` with `ast::Value::Keys`. `STATEMENTS` lists the four
+  drawing directives `draw`, `each`, `layer` and `page`.
 - Clip a group with `draw group(@items) | clip("window");`. The old
   top-level `clip` directive and `Stmt::Clip` are removed. Nest clipped
   groups to intersect windows, or reuse a window in different layers.
@@ -75,6 +74,12 @@ each @xs as @x {
   A group origin uses its parent's spacing. Bound groups and registered
   pictures inherit distances at each placement. Replace `Stmt::Spacing`
   with the group option `ast::Value::Walk`.
+- Apply paper settings with `page options() | bbox([[0,0],[120,80]]) | left(5);`
+  or bind options and write `page @paper;`. The frame includes prior ink.
+  Later `page` statements can update each side independently. The old
+  `bbox` and `trim` directives are removed. `trim(text)` keeps its HelixExpr
+  meaning. In Rust, match `Stmt::Page` in place of `Stmt::Bbox` and
+  `Stmt::Trim`. The `bbox` option uses `ast::Value::Corners`.
 - Supply nonempty text for `name`, `through` and `clip`. Pass the operation
   and both region names as text in `draw boolean("difference","a","b");`.
 - Opacity outside the inclusive range 0 to 1 is an error, including in
@@ -83,7 +88,7 @@ each @xs as @x {
 - Chart inputs follow lexical scope. Use `data(@rows) | x("time")` for a
   table, or `x(@xs) | y(@ys)` for separate columns. Bind an input to
   another name before shadowing it if the original table is still needed.
-- End ordinary statements, including `layer`, with a semicolon.
+- End ordinary statements, including `layer` and `page`, with a semicolon.
   A drawing block accepts one optional trailing semicolon. Remove empty
   statements. Separate arguments with commas, as in `draw text([0,0],-1);`.
 - Quoted strings follow HelixExpr escape rules. For TeX commands beginning

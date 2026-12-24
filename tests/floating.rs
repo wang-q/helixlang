@@ -16,6 +16,6 @@ fn annotation_keeps_drawing() {
 }
 #[test]
 fn clipped_group_does_not_expand_frame() {
-    let f=compile("draw rect([0,0],[100,100]) | name('w') | stroke('none') | fill('none'); draw group() | clip('w') | floating() {draw circle([50,50],20);} bbox [[0,0],[20,20]];").unwrap();
+    let f=compile("draw rect([0,0],[100,100]) | name('w') | stroke('none') | fill('none'); draw group() | clip('w') | floating() {draw circle([50,50],20);} page options() | bbox([[0,0],[20,20]]);").unwrap();
     assert_eq!(f.size(), (20., 20.));
 }

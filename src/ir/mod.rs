@@ -31,11 +31,9 @@ pub struct Figure {
     /// Named places — points and the shapes that carry anchors — kept for tests
     /// and for callers that need to line things up.
     pub names: BTreeMap<String, Place>,
-    /// The picture's frame: the geometric bounds of painted items, or the box a
-    /// `bbox` statement wrote down, cut on the sides a `trim` statement names.
-    ///
-    /// Usually just the ink. The two exceptions are the author's, so this is
-    /// the field the SVG `viewBox` and `Figure::size()` both read.
+    /// Frame shared by SVG `viewBox` and `Figure::size()`. It starts
+    /// with the measured ink or the frame fixed by `bbox`. The page
+    /// limits `left` and `right` can reduce its width.
     pub bounds: Bounds,
     /// Where a new layer begins, as indices into `items`. Ascending, never 0.
     ///

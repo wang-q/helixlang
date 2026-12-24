@@ -6,7 +6,8 @@ use helixlang::{
 };
 #[test]
 fn heatmap() {
-    let f = compile("bbox [[0,0],[40,20]]; draw text([28,10],\"A\");").unwrap();
+    let f = compile("page options() | bbox([[0,0],[40,20]]); draw text([28,10],\"A\");")
+        .unwrap();
     let data = [255, 0, 0, 255, 0, 0, 255, 255];
     let image = || Raster::from_rgba(f.bounds, 2, 1, &data).unwrap();
     let draw = |r: &Raster| {

@@ -106,32 +106,29 @@ scale(半宽, 半高)`。
 
 ### 图的框由作者定
 
-图的大小平时是量出来的，见上一节。有时要的不是量出来的那个数：几个图按同一条竖线摆齐，或者
-一条线要伸出纸外。TikZ 有三样：`use as bounding box`（这条路径的框成为图的框，此后的不算）、
-`trim left` / `trim right`（把纸的左右两边切到某个横坐标）、`current bounding box`（一个盒子
-形状的节点，范围是此刻的框）。三样都收了：前两样是两句不画东西的语句，`bbox (0, 0)
-(120, 80);` 与 `trim left=0 right=120;`；第三样是一个坐标 `(ink.方位)`，写在这一节末尾。
+图的尺寸默认由墨决定。几张图要沿同一条竖线对齐时，可以用 `page` 指定画框和纸张的左右边界。
+`page options() | bbox([[0,0],[120,80]]) | left(5) | right(115);` 同时应用这三项设置。
+它们分别对应 TikZ 的 `use as bounding box`、`trim left` 和 `trim right`。
+读取当前画框用 `anchor("ink","north_east")` 等坐标表达式，对应 TikZ 的 `current bounding box`。
 
-**`bbox` 收的是写到它为止的墨。** 这句的两个角，加上它之前画过的每一条图元，合成框；写在它
-后面的语句照常画、照常进 `items`，只是不进 `bounds`。PGF 的开关在 `\pgfusepath` 的末尾才关
+执行带 `bbox` 的 `page` 时，两个角与此前已画出的图元共同定下画框。
+后面的语句照常绘制，图元进入 `items`，不再扩大 `bounds`。PGF 的开关在 `\pgfusepath` 的末尾才关
 （`basiclayer/pgfcorepathusage.code.tex:78`），尺寸那一遍在同一个函数里、在它上面（`:116`），
 所以读这一条路径时还在数，之后不再数。`\useasboundingbox` 就是 `\path[use as bounding box]`
 （`frontendlayer/tikz/tikz.code.tex:1959`），不描边，只有两个角进框；这里的 `bbox` 与它是同一
 件事，不画东西，也就没有半个线宽要算。
 
-第二条 `bbox` 报错。PGF 在第一条之后就停止计数，改框要 `\pgfresetboundingbox`，这里没有那
-一条；静默收下会让作者以为框动了，实际没动。组里也不收：PGF 的 `use as bounding box` 在 scope
-里只到 scope 的末尾，这里一个文件只有一个框。
+带 `bbox` 的 `page` 只能执行一次。PGF 在第一次之后停止计数，再改框需要 `\pgfresetboundingbox`。
+PGF 的 `use as bounding box` 在作用域结束时失效。HXS 的纸张设置用于整个文件，只能写在顶层。
 
-`trim` 切的是左右两边。TikZ 只有 `left` 与 `right` 两个方向
+`page` 用 `left` 和 `right` 裁切纸张的左右两侧。TikZ 也只有这两个方向
 （`pgfmanual-en-tikz-actions.tex:1088`、`:1141`）：写一个横坐标，纸的边就从那里开始，外边那一
 截不进图的尺寸。竖直方向在 TikZ 里归 `baseline` 管，那是基线与纸的对齐关系，不是把纸切短，
 所以这里不收 `top` / `bottom`。切掉的部分照画，落在纸外的由画布挡住：SVG 的根元素默认裁到视
 口，与 TikZ 把这一截交给 TeX 裁是同一件事。
 
-两侧各写各的，后写的盖前写的，一句里两个都写是常见的写法（手册 `trim left, trim right=2cm`
-那例）。`trim` 只在 `bounds` 上动手，一条图元都不改，所以同一份文件去掉这一句，SVG 里的画一字
-不变，变的只有 `viewBox`。切完什么都不剩（左沿与右沿重合或越过右沿）报错，不出一张零宽的图。
+两侧分别取最后一次设置的横坐标。裁切只影响 `bounds`，因此改动左右边界后，SVG 沿用原有图元，
+输出的 `viewBox` 和宽度随之改变。左沿与右沿重合或越过右沿时报错。
 
 `docs/topics/paths.md` 的「纸比墨小」有一张：线从纸外穿进来，两端都切在纸边上。
 
@@ -148,14 +145,14 @@ scale(半宽, 半高)`。
 作者所起的名字记在 `Figure::names` 中。
 
 写出一条语句前，编译器记下当前图元数。遇到名字 `"ink"` 时，`Compiler::ink_bounds` 量到
-这个位置为止。例如 `rect anchor("ink","south_west") anchor("ink","north_east");` 两个角
+这个位置为止。例如 `draw rect(anchor("ink","south_west"),anchor("ink","north_east"));` 两个角
 都取自前面已画好的图元。名字可以由表达式算出，也可以来自调用方或注册的图块。
 编译器按使用处实际取到的名字判断是否需要测量。
 
 两次读取之间只需量新增的图元。下列操作会改变可见范围。
 
 - 写下 `bbox` 后，图框固定，之后画到框外也不会扩大它。PGF 也在建立图框后停止更新
-  `\pgf@picminx`（`:78`）。`trim` 只切输出页面的左右两边。
+  `\pgf@picminx`（`:78`）。`left` 和 `right` 只裁切输出页面的左右两边。
 - 在裁切组内，图框取裁切前的墨和最外层裁切区域的几何。后续裁切
   与图元都不再扩大它。嵌套裁切的例子见 `tests/clip_bounds.rs`。
 - 退出带裁切或不透明度的组后，组内图元合成一项。退出 `floating` 组后，外层图框跳过组内

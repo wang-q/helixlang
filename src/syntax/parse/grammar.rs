@@ -2,7 +2,7 @@
 //! Expressions, including constructor arguments, are parsed only by HelixExpr.
 
 use super::{
-    SourceIndex, coordinates,
+    SourceIndex,
     diagnostic::unknown_statement,
     drawing::{Drawing, Fragment},
     eval::{self, Fault},
@@ -122,20 +122,7 @@ fn directive(head: &str, value: Value, line: u32, col: u32) -> Result<Stmt, Stri
             }
             Stmt::Layer { n: n as u32, line }
         }
-        "bbox" => {
-            let Value::List(pair) = value else {
-                return Err("`bbox` requires two corner coordinates.".into());
-            };
-            let [a, b] = pair.as_slice() else {
-                return Err("`bbox` requires two corner coordinates.".into());
-            };
-            Stmt::Bbox {
-                a: coordinates::position(a)?,
-                b: coordinates::position(b)?,
-                line,
-            }
-        }
-        "trim" => graphic::trim(&value, line, col)?,
+        "page" => graphic::page(&value, line, col)?,
         _ => unreachable!("the splitter handles each"),
     })
 }
