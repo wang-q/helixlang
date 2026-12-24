@@ -129,8 +129,11 @@ pub(super) fn expects_operand(
     open: usize,
 ) -> bool {
     let header = &tokens[start..open];
+    // Both statements need a point before any drawing keys or body. Its
+    // expression may itself be a block, or start with a unary operator.
+    let needs_point = matches!(tokens[start].word, "row" | "edges");
     let [.., before, last] = header else {
-        return false;
+        return needs_point;
     };
     // In `key=not {…}`, scan the whole candidate expression. A sign or a
     // call after the brace can continue the operand or start a new statement.
@@ -160,7 +163,9 @@ pub(super) fn expects_operand(
             && body_end
             && (matches!(then, ";" | "(" | ":") || infix(then)));
     }
-    if name(last.word) && (header.len() == 2 || matches!(before.word, "=" | ":")) {
+    if name(last.word)
+        && ((!needs_point && header.len() == 2) || matches!(before.word, "=" | ":"))
+    {
         return false;
     }
     matches!(last.word, "=" | "not") || infix(last.word)

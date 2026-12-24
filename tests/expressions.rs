@@ -989,6 +989,36 @@ fn a_nested_failure_includes_the_drawing_statement_that_triggered_it() {
 }
 
 #[test]
+fn a_required_header_point_can_start_with_a_block() {
+    for (source, expanded) in [
+        ("row {[1,2]} { 'hello'; }", "row [1,2] { 'hello'; }"),
+        (
+            "edges { [1,2] as @p; @p } { [3,4]; }",
+            "edges [1,2] { [3,4]; }",
+        ),
+        (
+            "row // point\n {[1,2]} | offset([2,3]) size=8 { {'ok'}; }",
+            "row [3,5] size=8 { 'ok'; }",
+        ),
+        (
+            "edges not {false} | if([1,2],[3,4]) width=1 { {[5,6]}; }",
+            "edges [1,2] width=1 { [5,6]; }",
+        ),
+        (
+            "each [1,2] as @i { group { row {[@i,2]} { 'a'; } } }",
+            "row [1,2] { 'a'; } row [2,2] { 'a'; }",
+        ),
+    ] {
+        assert_eq!(svg(source), svg(expanded), "{source}");
+    }
+    drawing("each [] as @i { row {[@i,2]} { 'a'; } edges {[@i,0]} { [4,5]; } }");
+    let e = invalid("row {\n  [1,@missing]\n} { 'a'; }");
+    assert_eq!((e.line, e.col), (2, 6), "{e}");
+    let e = invalid("each [] as @i { edges {abs()} { [1,2]; } }");
+    assert!(e.msg.contains("Arity"), "{e}");
+}
+
+#[test]
 fn expression_blocks_in_headers_end_before_the_drawing_body() {
     for (source, expanded) in [
         (
