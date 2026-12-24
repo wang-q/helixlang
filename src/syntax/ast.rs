@@ -122,7 +122,7 @@ pub enum Coord {
         /// The thing this starts from.
         base: String,
         /// An explicit start anchor. For example,
-        /// `beside(anchor("w1","center"),"below",42)` measures from the center
+        /// `anchor("w1","center") | beside("below",42)` measures from the center
         /// as in TikZ's `on grid` (`tikzlibrarypositioning.code.tex:98-110`).
         /// With `None` the starting point lies on the edge in direction `dir`.
         anchor: Option<String>,
@@ -136,7 +136,7 @@ pub enum Coord {
         inherited: bool,
     },
     /// A coordinate operation that needs layout. For example,
-    /// `offset(xy("a","b"),[0,6])` shifts a point with a's x and b's y.
+    /// `xy("a","b") | offset([0,6])` shifts a point with a's x and b's y.
     /// The parser folds operations on purely numeric points before layout.
     Derived {
         /// Where the chain starts.
@@ -144,7 +144,7 @@ pub enum Coord {
         /// What is done to it, in order.
         ops: Vec<Op>,
     },
-    /// `turn(polar(-45,60))` or `turn([1,1])` uses the incoming tangent
+    /// `polar(-45,60) | turn()` or `turn([1,1])` uses the incoming tangent
     /// as the positive x axis (TikZ's `([turn]…:…)`).
     ///
     /// At the start of a `line`, use the previous path's endpoint and

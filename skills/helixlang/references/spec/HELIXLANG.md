@@ -107,7 +107,7 @@ HelixLang 沿用 TikZ 对坐标、路径、样式和作用域的划分。`hxs` �
 射线逆时针转 90°，再走 60。`toward` 的两点重合或 `foot` 的后两点重合时无法确定方向，报错。
 路径步进 `relative`、`advance` 与 `turn` 见 §2.2。
 
-每个实参可以是表达式。`30 as @step;` 之后，`offset(xy("b","a"),[0,1.5*@step])` 取 b 的
+连续取点可以用[管道](#绘图参数里的管道)。`30 as @step;` 之后，`xy("b","a") | offset([0,1.5*@step])` 取 b 的
 横坐标和 a 的纵坐标，再向上移 45。坐标运算在使用它的语句所属的坐标系中进行，随后应用组变换。
 给出数值点时，计算结果仍是两项数组。引用形状、路径或步进基准时，先保留实参，等布局到达
 绘图位置再取点（§2.9.1）。可以在函数中返回这样的值，也可以把它放进点列。
@@ -249,13 +249,13 @@ paths fill=accent shadow { rect [0, 0] [60, 120]; circle [60, 120] r=30; };
 参考点。`relative([1,0])` 走相同的距离，保留原参考点（TikZ 的 `++` 与 `+`，
 `pgfmanual-en-tikz-coordinates.tex:919`）。`line [0,0] relative([10,0]) advance([0,5]);`
 的终点是 `[0,5]`。把 `relative` 换成 `advance` 后终点是 `[10,5]`。位移也可由
-`advance(polar(30,70))` 给出。从命名形状起步时，参考点取形状中心（同文件 `:441`）。
+`polar(30,70) | advance()` 给出。从命名形状起步时，参考点取形状中心（同文件 `:441`）。
 
 `line` 和 `spline` 从第二个点起可写相对步进。`bend`、`parabola`、`brace` 的终点与 `edges`
 每臂的终点都从起点量。路径的第一个点、圆心、矩形的角和文字位置没有步进基准。
 
 `curve` 的两个控制点和终点各有基准。第一个控制点从起点量，第二个从终点量，终点从起点量
-（同文件 `:945`）。例如 `relative(polar(30,70))` 用在第二个控制点时，从终点沿 30° 方向量 70。
+（同文件 `:945`）。例如 `polar(30,70) | relative()` 用在第二个控制点时，从终点沿 30° 方向量 70。
 
 头四个坐标画一段三次。后面每写两个控制点和一个终点，就多一段三次，从上一段的终点起笔，
 三条基准按各段自己的两端量。整条是一条路径：接缝按 `join=` 补角，端头平头收口，不像
@@ -292,10 +292,10 @@ text on_path("profile",0.5) "轮廓" sloped;   // t 按总弧长走，字顺着�
 一步。形状的中心因此只是"点在哪儿"的写法，曲线上看见的落点是边界。闭合的没有端点可裁，
 名字写的点就是曲线经过的点。
 
-`turn(polar(-45,60))` 从上一个点出发，按到达方向顺时针转 45°，再走 60
+`polar(-45,60) | turn()` 从上一个点出发，按到达方向顺时针转 45°，再走 60
 （TikZ 的 `([turn]-45:60)`，同文件 `:974`）。`turn([10,4])` 顺着到达方向走 10，再向左走 4。
 
-写在一句 `line` 的**第一个点**上时，它读的是**上一条语句**留下的末端与切向：`line turn(polar(0,60))
+写在一句 `line` 的**第一个点**上时，它读的是**上一条语句**留下的末端与切向：`line turn([60,0])
 …` 从上一笔画到的地方起笔，`turn` 给出的是这一句的第二个点，两点之间那一段也画出来；只写
 这一个点时，这一句就画这一段。末端和切向取自后处理前的路径：形状端点裁切、磨角和蛇形已生效，
 `zigzag`、箭头缩短与影子不改变这对值。`bend`、`curve`、`arc` 各按自己的收尾方向接上。
@@ -319,7 +319,7 @@ text on_path("profile",0.5) "轮廓" sloped;   // t 按总弧长走，字顺着�
 （`pgfcorepathconstruct.code.tex:274-276`）；手册第 147 页那条三瓣的图三个圆心一个也没有写。
 
 两条同半径、从接缝处接着转的弧因此落在同一个圆上，接缝处也只有一个切向。弧后面接
-`line turn(polar(0,60));` 或 `curve` 的控制点，读的是弧收尾的切向，与接在任何一笔后面一样。前面没有
+`line turn([60,0]);` 或 `curve` 的控制点，读的是弧收尾的切向，与接在任何一笔后面一样。前面没有
 留下末端的一笔时报错：第一条语句、`circle` 与 `rect` 之后都没有，写 `center=` 是那一条出路。
 `from=` 与 `to=` 仍按本句框里的角度读，外层组转过的角照旧加上（`docs/topics/coordinates.md`
 的「三瓣」）。
@@ -517,13 +517,13 @@ TikZ 的开关管的是被走到那个角：`-- (1,1) [rounded corners]` 里 `(1
 `text … anchor=north` 与 `anchor("b","north")` 指的是同一种点。贴着一个盒子再摆一个盒子，只需要写那条缝：
 
 ```hxs
-rect [140, 208] size=[160, 56] name=load;                        // 盒子中心在 (140, 208)
-rect beside("load","right",40) size=[160, 56] anchor=west name=clean;      // 缝 40，宽度不用除以二
-rect beside(anchor("clean","east"),"right",40) size=[160, 56] anchor=west name=write; // 从 clean 的右边再留 40
+rect [140, 208] size=[160, 56] name=load;
+rect beside("load","right",40) size=[160, 56] anchor=west name=clean;
+rect anchor("clean","east") | offset([40,0]) size=[160, 56] anchor=west name=write;
 ```
 
-第二行没有 `260` 这样的数：位置是第一个盒子的右边缘加一条缝，宽度只说一次，盒子长宽改了也
-不用重算（`beside("load","right",40)` 与 `offset(anchor("load","east"),[40,0])` 是同一个点）。TikZ 这里写
+第二行从 `load` 的右边界向右量 40。第三行先取 `clean` 右边的中点，再向右移 40。
+两个新框都把左边中点放在算出的位置。改变框宽，两道间隙仍各宽 40。TikZ 这里写
 `right=40 of load`（`pgfmanual-en-tikz-shapes.tex:1467`），因为它的节点没有坐标可写，位置
 只能从别的节点算。我们的坐标本来就是表达式，所以方向也写成坐标，不收方向键——`left=` /
 `right=` 已经按「同一件事只有一个说法」挡下来一次（`DESIGN.md`），同一个理由挡第二次。
@@ -660,7 +660,7 @@ rect beside("c1","left",60) size=[24, 24] name=e1;
 
 ```hxs
 circle [180, 60] r=18 name=p;
-circle beside(anchor("p","center"),"below",60) r=18 name=q;
+circle anchor("p","center") | beside("below",60) r=18 name=q;
 ```
 
 - 方向取 `above`、`below`、`left`、`right` 之一，或从两个轴各取一个词。
@@ -673,7 +673,7 @@ circle beside(anchor("p","center"),"below",60) r=18 name=q;
   `spacing [90,20];` 使横向间距为 90，纵向为 20。`spacing 60;` 使斜向的间距为 60，
   每根轴各量约 42.4。设置只影响后续语句，组内设置只在组内有效。
 - 被引用的形状或点必须已登记。方向在语句自己的坐标系中读取。
-  组旋转 90° 后，`beside(anchor("p","center"),"below",30)` 从 p 的中心朝组的下方量 30。
+  组旋转 90° 后，`anchor("p","center") | beside("below",30)` 从 p 的中心朝组的下方量 30。
 
 ### 2.3 键
 
@@ -1332,8 +1332,8 @@ SVG 和 PDF 保留矢量图元，PNG 每层透明组额外使用一幅透明画�
 `base_west` 与 `base_east` 是基线的两端；`mid` 是基线上面半个小写 `x` 那一条的中点，
 `mid_west` 与 `mid_east` 是它的两端。不写 `anchor=` 就是 `base_west`，点在基线的左端，
 与从前一样。`base` 那三个与 `mid` 那三个在 `rect` 和 `ellipse` 上都是框里那行字的线（§2.4），
-所以一条链可以只写缝：`rect beside(anchor("a","base_east"),"right",40) text="p" anchor=base_west` 两行字就
-落在一起。`mid` 差的是半个 `x`，比 `base` 高一点；字号一样的两行字挂在哪一条上都排得平，
+例如 `rect anchor("a","base_east") | beside("right",40) text="p" anchor=base_west;` 把新框的基线
+与 a 的基线对齐。`mid` 比 `base` 高半个小写 `x`。字号一样的两行字挂在哪一条上都排得平，
 字号不同时 `base` 让底边对齐、`mid` 让 `x` 的中部对齐。
 
 ```hxs
@@ -2173,6 +2173,30 @@ HelixLang 在公共函数之外提供下列绘图函数。
 点的分量、坐标函数的数值实参和 `spacing` 转为单精度时，非零值若会变成零也报错。
 例如 `1e-60` 可以作为表达式结果返回，写成 `circle [1e-60,0] r=1;` 时横坐标超出可表示范围。
 嵌套计算逐点检查，`xy` 即使只取第一个点的横坐标，该点的纵坐标也必须有限。
+
+#### 绘图参数里的管道
+
+HelixExpr 的 `|` 把左边的值传给右边的调用。默认传入第一项，例如
+`@p | offset([0,8])` 等价于 `offset(@p,[0,8])`。调用里写了本层的 `_` 时，左值只传到占位处。
+`"a" | xy("b",_)` 取 b 的横坐标和 a 的纵坐标。去掉第二项写成 `"a" | xy("b")`，得到另一个拐角。
+
+```hxs
+point [20,40] name=a;
+point [100,80] name=b;
+"a" | xy("b",_) as @corner;
+line "a" @corner "b";
+text "a" | lerp(@corner,0.5)
+         | offset([0,8])
+     "AB" anchor=base;
+```
+
+第一条管道把拐角绑定为 `@corner`，折线与标注共用这个点。第二条管道是 `text` 的位置参数。
+从 a 到拐角的中点是 `[60,40]`，向上移 8 得到 `[60,48]`。`"AB"` 是下一个参数。
+换行只影响排版，写在同一行得到相同的图。
+
+管道右边的调用要写圆括号。左值是唯一实参时写 `polar(30,60) | advance()`。
+检查实参数量时计入管道传来的值，例如 `@p | offset(@p,[0,8])` 给了三项，会报 `Arity`。
+单步调用、嵌套调用和管道都可以用在绘图参数中。
 
 ### 2.9.2 字符串插值与数字格式
 

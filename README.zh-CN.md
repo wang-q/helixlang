@@ -101,11 +101,15 @@ Rust 程序可以通过 `helixlang::expr` 与图稿传递值和闭包。
 
 ```hxs
 [[10,10],[40,30],[70,20]] as @curve;
-line @curve stroke=accent;
+line @curve name=profile stroke=accent;
 each @curve as @p {
     circle @p r=3 fill=warm;
 }
+text on_path("profile",0.5) | offset([0,12]) "50%" anchor=base;
 ```
+
+[管道](docs/HELIXLANG.md#绘图参数里的管道)把路径的弧长中点传给 `offset` 作为第一项。
+标注的基线中点在它上方 12 像素处。
 
 原来用 `let`、美元符号引用和隐式重复的图稿见[迁移指南](docs/design/24-hxs-migration.md)。
 `compile` 解析样式、名字和锚点，写出端共用同一份 IR。

@@ -123,11 +123,15 @@ from parenthesized coordinates to arrays and drawing functions.
 
 ```hxs
 [[10,10],[40,30],[70,20]] as @curve;
-line @curve stroke=accent;
+line @curve name=profile stroke=accent;
 each @curve as @p {
     circle @p r=3 fill=warm;
 }
+text on_path("profile",0.5) | offset([0,12]) "50%" anchor=base;
 ```
+
+The [pipe](docs/HELIXLANG.md#绘图参数里的管道) passes the midpoint of the path
+to `offset` as its first argument. The label sits 12 pixels above that point.
 
 See the [migration guide](docs/design/24-hxs-migration.md) for drawings written
 with `let`, dollar references or implicit repetition. The

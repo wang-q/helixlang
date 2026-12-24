@@ -52,7 +52,7 @@ circle offset(@p,[120,-84]) r=4 fill=warm;
 
 `advance([60,0])` 从参考点向右走 60，终点成为新的参考点。`relative([60,0])` 也向右走 60，
 保留原参考点。左边三步连着走，画出三边。右边三步都从起点量，第二步落在起点正上方，
-第三步落在起点左边。步长也可以是极坐标，`advance(polar(30,70))` 朝 30° 走 70。
+第三步落在起点左边。步长也可以是极坐标，`polar(30,70) | advance()` 朝 30° 走 70。
 
 从形状名起步时，位移从中心量。`line "r" advance([0,50]);` 的终点在中心上方 50，
 路径本身仍从边界出发。
@@ -410,9 +410,11 @@ grid [0, 0] [240, 180] step=30 stroke=border;
 30 as @a;
 line [0, 0] polar(@a,abs(-120)) stroke=accent width=1.6;
 circle [0, 0] r=4 fill=warm;
-line polar(30,120) xy(polar(30,120),[0, 0]) stroke=text_dim dash=[3,3];
-line [0, 0] xy(polar(30,120),[0, 0]) stroke=text_dim dash=[3,3];
-circle polar(30,120) r=4 fill=warm;
+polar(30,120) as @p;
+@p | xy([0,0]) as @foot;
+line @p @foot stroke=text_dim dash=[3,3];
+line [0, 0] @foot stroke=text_dim dash=[3,3];
+circle @p r=4 fill=warm;
 ```
 
 <!-- fig polar -->
@@ -600,8 +602,8 @@ line "a" xy("a","b") "b" stroke=accent width=1.6;
 ### 加一段位移
 
 `offset` 把位移数组的两个分量分别加到点的横坐标和纵坐标上。
-`offset(xy("b","a"),[0,1.5 * @step])` 先取 b 的横坐标和 a 的纵坐标，再向上移一个半网格。
-第二项也能调用函数，例如 `[0,max (30,1.5 * @step)]`。函数名后的空格不影响调用。
+先用 `xy("b","a")` 取 b 的横坐标和 a 的纵坐标，再把这个交点向上移一个半网格。
+写成 `"a" | xy("b",_)` 时，`_` 把 a 放在第二项，得到同一个交点。
 图中每格 30，蓝点在绿点上方 45。位移可直接写成 `[0,45]`。
 
 ```hxs
@@ -610,11 +612,13 @@ rect [0, 0] [240, 180] fill=bg;
 grid [0, 0] [240, 180] step=@step stroke=border;
 point [60, 45] name=a dot fill=warm;
 point [180, 150] name=b dot fill=warm;
-line "a" xy("b","a") stroke=text_dim dash=[3,3];
-line "b" xy("b","a") stroke=text_dim dash=[3,3];
-circle xy("b","a") r=4 fill=match;
-line xy("b","a") offset(xy("b","a"),[0, 1.5 * @step]) stroke=accent width=1.6;
-circle offset(xy("b","a"),[0, 1.5 * @step]) r=5 fill=accent;
+"a" | xy("b",_) as @cross;
+@cross | offset([0, 1.5 * @step]) as @top;
+line "a" @cross stroke=text_dim dash=[3,3];
+line "b" @cross stroke=text_dim dash=[3,3];
+circle @cross r=4 fill=match;
+line @cross @top stroke=accent width=1.6;
+circle @top r=5 fill=accent;
 ```
 
 <!-- fig offset -->
@@ -686,7 +690,7 @@ circle offset([150, 150],polar(-30,50)) r=4 fill=accent;
 白线从 `[30,30]` 到 `[150,150]`。橙线的起点相同，终点从 `[150,150]` 向右平移 60，
 落在两格以外。蓝点也从 `[150,150]` 量起，位移为 `polar(-30,50)`，所以落在白线终点的右下方。
 
-步进中也可计算位移。`advance(offset(polar(30,100),polar(135,18)))` 把两段位移相加，
+步进中也可计算位移。`polar(30,100) | offset(polar(135,18)) | advance()` 把两段位移相加，
 从参考点出发走一步。`offset` 的第二项必须是两个数，给出形状名会报错。
 
 ### 从边界量起的距离
@@ -745,7 +749,7 @@ circle beside("r","right above",[60, 20]) r=4 fill=warm;
 
 ### 量中心
 
-`beside(anchor("a","center"),"below",60)` 从 `a` 的中心向下量 60。两个框的高度分别为 30 和 40，
+`anchor("a","center") | beside("below",60)` 从 `a` 的中心向下量 60。两个框的高度分别为 30 和 40，
 两边的间隙为 60 − 15 − 20 = 25。改成 `beside("a","below",60)` 就从 `a` 的下边起步，第二个框的中心
 会再向下移 15。图中的两个中心都落在格点上，TikZ 的
 `on grid` 这个名字说的是这件事。TikZ 把它写成键，把两边的锚都换成 `center`
@@ -755,10 +759,11 @@ circle beside("r","right above",[60, 20]) r=4 fill=warm;
 rect [0, 0] [240, 180] fill=bg;
 grid [0, 0] [240, 180] step=30 stroke=border;
 rect [55, 105] [125, 135] name=a corner=6 fill=track stroke=text_dim width=1;
-rect beside(anchor("a","center"),"below",60) size=[50, 40] name=b corner=6 fill=track stroke=text_dim width=1;
-line anchor("a","center") anchor("b","center") stroke=text_dim dash=[3,3];
-circle anchor("a","center") r=4 fill=accent;
-circle anchor("b","center") r=4 fill=match;
+anchor("a","center") as @center;
+rect @center | beside("below",60) size=[50, 40] name=b corner=6 fill=track stroke=text_dim width=1;
+line @center anchor("b","center") stroke=text_dim dash=[3,3];
+circle @center r=4 fill=accent;
+circle "b" r=4 fill=match;
 ```
 
 <!-- fig centres -->
@@ -799,29 +804,21 @@ rect [0, 0] [300, 420] fill=bg;
 grid [0, 0] [300, 420] step=30 stroke=border;
 text [14, 404] "spacing 60;" anchor=west;
 text [14, 204] q(spacing \[60,60];) anchor=west;
+["left","right","above","below"] as @axes;
+["above left","above right","below left","below right"] as @corners;
 group at=[150, 330] {
   spacing 60;
   circle [0, 0] r=9 name=u fill=track;
-  circle beside(anchor("u","center"),"left") r=6 fill=accent;
-  circle beside(anchor("u","center"),"right") r=6 fill=accent;
-  circle beside(anchor("u","center"),"above") r=6 fill=accent;
-  circle beside(anchor("u","center"),"below") r=6 fill=accent;
-  circle beside(anchor("u","center"),"above left") r=6 fill=warm;
-  circle beside(anchor("u","center"),"above right") r=6 fill=warm;
-  circle beside(anchor("u","center"),"below left") r=6 fill=warm;
-  circle beside(anchor("u","center"),"below right") r=6 fill=warm;
+  anchor("u","center") as @center;
+  each @axes as @dir { circle beside(@center,@dir) r=6 fill=accent; }
+  each @corners as @dir { circle beside(@center,@dir) r=6 fill=warm; }
 }
 group at=[150, 110] {
   spacing [60, 60];
   circle [0, 0] r=9 name=v fill=track;
-  circle beside(anchor("v","center"),"left") r=6 fill=accent;
-  circle beside(anchor("v","center"),"right") r=6 fill=accent;
-  circle beside(anchor("v","center"),"above") r=6 fill=accent;
-  circle beside(anchor("v","center"),"below") r=6 fill=accent;
-  circle beside(anchor("v","center"),"above left") r=6 fill=warm;
-  circle beside(anchor("v","center"),"above right") r=6 fill=warm;
-  circle beside(anchor("v","center"),"below left") r=6 fill=warm;
-  circle beside(anchor("v","center"),"below right") r=6 fill=warm;
+  anchor("v","center") as @center;
+  each @axes as @dir { circle beside(@center,@dir) r=6 fill=accent; }
+  each @corners as @dir { circle beside(@center,@dir) r=6 fill=warm; }
 }
 ```
 
@@ -973,6 +970,37 @@ circle lerp("a","b",0.75) r=4 fill=accent;
 </svg>
 <!-- /fig -->
 
+### 用管道放置标注
+
+管道 `|` 把上一步的结果传给下一个函数。下面的 `text` 从形状名 `"load"` 开始，
+`anchor` 取右边中点，`lerp` 取它与拐角之间的中点，`offset` 再把这个点向上移 8。
+这三步合起来给出一个坐标，后面的 `"解析"` 是文字。
+
+```hxs
+rect [0, 0] [240, 120] fill=bg;
+rect [48, 76] size=[64, 32] name=load text="读入" corner=5 fill=track stroke=border;
+point [200, 76] name=elbow1;
+line "load" "elbow1" [200, 20] stroke=accent width=1.6 arrow=end;
+text "load" | anchor("east")
+            | lerp("elbow1",0.5)
+            | offset([0,8])
+     "解析" anchor=base;
+```
+
+<!-- fig pipe-label -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
+<rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
+<rect x="16" y="-92" width="64" height="32" rx="5" fill="#73d9ff29" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<text x="48" y="-71.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">读入</text>
+<path d="M 80 -76 L 200 -76 L 200 -21.9" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 200 -20 L 203.86 -29.2 L 196.14 -29.2 Z" fill="#73d9ff"/>
+<text x="140" y="-84" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">解析</text>
+</svg>
+<!-- /fig -->
+
+横段从 `[80,76]` 到 `[200,76]`。「解析」的基线中点在 `[140,84]`。
+把框宽从 64 改成 80，右边界向右移 8，标注随中点向右移 4。
+
 ### 按长度走
 
 `toward("a","b",60)` 从 a 沿着 b 的方向走 60 像素。`lerp("a","b",0.5)` 走全程的一半。
@@ -1064,8 +1092,8 @@ circle toward("a","b",60,-90) r=5 fill=warm;
 
 ### 拐过来的下一步
 
-前面的几种框都是固定的：纸的横轴、两点连成的射线、组转过的角度。折返、螺旋、闪电要的是
-`turn(polar(-45,60))` 从上一点出发，把到达该点的方向顺时针转 45° 再走 60。
+`polar(-45,60) | turn()` 从上一点出发，把到达该点的方向顺时针转 45° 再走 60。
+管道把极坐标给出的位移传给 `turn`，所以它的圆括号里不再写实参。
 手册将它定义为把原点移到上一个点，把横轴转到那一截的切向上（`pgfmanual-en-tikz-coordinates.tex:974`）。
 
 它要两个点，所以在同一条 `line` 里写在第二个点之后才有位置与朝向。下图前两点是写好的
@@ -1075,7 +1103,10 @@ circle toward("a","b",60,-90) r=5 fill=warm;
 ```hxs
 rect [0, 0] [260, 200] fill=bg;
 grid [0, 0] [260, 200] step=20 stroke=border;
-line [30, 30] [110, 110] turn(polar(-45,60)) turn(polar(-30,60)) stroke=accent width=1.6;
+line [30, 30] [110, 110]
+    polar(-45,60) | turn()
+    polar(-30,60) | turn()
+    stroke=accent width=1.6;
 arc center=[110, 110] r=34 from=0 to=45 stroke=warm width=1;
 arc center=[170, 110] r=34 from=-30 to=0 stroke=warm width=1;
 circle [30, 30] r=4 fill=text_dim;
@@ -1140,7 +1171,7 @@ rect [0, 0] [240, 180] fill=bg;
 grid [0, 0] [240, 180] step=20 stroke=border;
 line [80, 60] [80, 120] stroke=warm width=1 dash=[3,3];
 arc center=[80, 60] r=60 from=0 to=90 stroke=accent width=1.6;
-line turn(polar(0,40)) [20, 120] stroke=accent width=1.6;
+line turn([40,0]) [20, 120] stroke=accent width=1.6;
 circle [80, 120] r=4 fill=text_dim;
 text [86, 96] "半径" size=10 color=warm;
 text [44, 132] "切向" size=10 color=accent;
@@ -1184,15 +1215,15 @@ text [44, 132] "切向" size=10 color=accent;
 ### 勾回来
 
 `curve` 的控制点也能写 `turn`，读的仍是接上来的那一截：一段的三个控制点读同一个方向。
-下图画一条折线，折线末端顺着来向再走一段，曲线从那里起笔；两个 `turn(polar(0,50))` 顺着接上来的
-方向摆控制点，`turn(polar(-90,50))` 把终点摆到它右边，曲线在顶上回头，端点在折线末端的右侧。
+下图画一条折线，折线末端顺着来向再走一段，曲线从那里起笔。两个 `turn([50,0])` 顺着接上来的
+方向摆控制点，`polar(-90,50) | turn()` 把终点摆到它右边，曲线在顶上回头，端点在折线末端的右侧。
 第一段的三个控制点读上一条语句的收尾方向，接成几段的 `curve` 从第二段起读上一段末两点连的弦。
 
 ```hxs
 rect [0, 0] [240, 180] fill=bg;
 grid [0, 0] [240, 180] step=20 stroke=border;
 line [50, 30] [140, 30] [140, 60] turn([50, 50]) stroke=accent width=1.6;
-curve [90, 110] turn(polar(0,50)) turn(polar(0,50)) turn(polar(-90,50)) stroke=accent width=1.6;
+curve [90, 110] turn([50,0]) turn([50,0]) polar(-90,50) | turn() stroke=accent width=1.6;
 circle [90, 110] r=4 fill=text_dim;
 circle [54.64, 145.36] r=4 fill=warm;
 circle [125.36, 145.36] r=4 fill=warm;
@@ -1252,11 +1283,11 @@ group at=[290, 70] {
   line [-90, 51.96] [-38.04, 81.96] stroke=warm width=1 dash=[3,3];
   line [-141.96, 81.96] [-60, 103.92] stroke=warm width=1 dash=[3,3];
   arc center=[-60, 0] r=60 from=0 to=30 stroke=accent width=1.6;
-  line turn(polar(0,60)) stroke=accent width=1.6;
+  line turn([60,0]) stroke=accent width=1.6;
   arc r=60 from=30 to=60 stroke=accent width=1.6;
-  line turn(polar(0,60)) stroke=accent width=1.6;
+  line turn([60,0]) stroke=accent width=1.6;
   arc r=60 from=60 to=90 stroke=accent width=1.6;
-  line turn(polar(30,60)) stroke=accent width=1.6;
+  line polar(30,60) | turn() stroke=accent width=1.6;
   circle [-60, 0] r=3 fill=warm;
   circle [-90, 51.96] r=3 fill=warm;
   circle [-141.96, 81.96] r=3 fill=warm;

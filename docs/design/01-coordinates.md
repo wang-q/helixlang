@@ -29,7 +29,7 @@ TikZ 手册 `pgfmanual-en-tikz-coordinates.tex:686–720` 介绍正交坐标组�
 比例、定距和投影运算参考 TikZ 的 `calc` 库，见同一手册第 1159–1316 行及
 `libraries/tikzlibrarycalc.code.tex:271,288`。
 
-把一次计算的结果交给下一个函数。例如 `offset(xy("p","o"),[0,6])` 先取 p 的横坐标与 o 的
+把一次计算的结果交给下一个函数。例如 `xy("p","o") | offset([0,6])` 先取 p 的横坐标与 o 的
 纵坐标，再向上平移 6。运算在使用处的局部坐标系中完成，随后应用 `group` 变换。
 在转过 90° 的组里，这次平移在画布上向左 6。
 
@@ -70,16 +70,16 @@ TikZ 的 `below=of` 同时指定起点和新形状的锚点，这里用 `anchor=
   这条语句影响之后省略距离的坐标，组内的设置到组尾为止。
 
 `beside` 的结果可以直接用于 `rect`、`line`，也可以继续计算。
-例如 `offset(beside("load","right",40),[0,10])` 从 load 的右边向右 40，再向上 10。
+例如 `beside("load","right",40) | offset([0,10])` 从 load 的右边向右 40，再向上 10。
 
 ### 从指定锚点量距离
 
 TikZ 的 `on grid` 把 `… of` 两端的锚点都换成 `center`
 （`tikzlibrarypositioning.code.tex:98-110`，`pgfmanual-en-tikz-shapes.tex:1498`）。
-这里在第一个实参里给出起点。`beside(anchor("w1","center"),"below",60)` 从中心向下量 60，
+这里用管道把锚点传给 `beside`。`anchor("w1","center") | beside("below",60)` 从中心向下量 60，
 `beside("w1","below",60)` 从下边量 60。新形状的 `anchor=` 仍单独指定。
 
-`beside(anchor("w1","north"),"above",42)` 与 `beside("w1","above",42)` 同点，
+`anchor("w1","north") | beside("above",42)` 与 `beside("w1","above",42)` 同点，
 两种写法都从上边的中点量起。未知锚点在 `anchor` 处报错。
 
 `on grid` 的另一半——角上的距离怎么读——跟了：一个数沿斜边、一对数按轴，见上一节。与
@@ -101,7 +101,7 @@ TikZ 只有一处不同：它的 `A and B` 在源码里把 `and` 之后那个数
 跟着走，不必再过一遍变换。转过 90° 的框，`anchor("a","base_east")` 落在转过之后那道边上、那个高度。
 
 一条用法上的后果：`anchor=base_west` 在框上也收。原来 `anchor=` 只有九个方位，因为
-"框没有基线"；现在它读的是同一张表，`rect beside(anchor("a","base_east"),"right",40) text="p" anchor=base_west;`
+"框没有基线"。现在它读的是同一张表，`rect anchor("a","base_east") | beside("right",40) text="p" anchor=base_west;`
 就把两行字放在一条基线上，框各长各的。挂的时候要当心一点：基线离中心多远由字说，
 框有多高由 `min=` / 椭圆那个 `√2` 说，两者不是一回事——所以 `Hang` 把词留着，等框的
 高度定下来再折成"半个高度的几倍"（`BoxKeys::hang_pair`）。
@@ -172,7 +172,7 @@ TikZ 的 `([turn]-45:1cm)` 是坐标上的一个选项（`/tikz/turn`，`pgfmanu
 它在局部把原点挪到上一个点、把 x 轴转到那一截的切向上，再照常读极坐标。这一手在 TikZ 里成立，
 因为坐标是**在路径里**读的，"上一个点"就是解析器手里那个当前位置。
 
-`turn(polar(-45,60))` 从上一个点出发，相对于到达方向顺时针转 45°，再走 60。
+`polar(-45,60) | turn()` 从上一个点出发，相对于到达方向顺时针转 45°，再走 60。
 `turn([10,4])` 沿到达方向走 10，再向左走 4。两者都要用到路径的末端与切向。
 用在 `line` 的开头时，取上一笔留下的末端与切向，见下一节。
 

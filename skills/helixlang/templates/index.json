@@ -142,7 +142,7 @@
    "file": "templates/12-text.hxs",
    "covers": "text",
    "source": "docs/topics/nodes.md",
-   "line": 1152,
+   "line": 1156,
    "lock": "golden",
    "statements": [
     "rect",
@@ -235,7 +235,7 @@
    "file": "templates/20-meet.hxs",
    "covers": "meet",
    "source": "docs/topics/coordinates.md",
-   "line": 1359,
+   "line": 1390,
    "lock": "golden",
    "statements": [
     "rect",
@@ -262,7 +262,7 @@
    "file": "templates/22-as.hxs",
    "covers": "as",
    "source": "docs/topics/nodes.md",
-   "line": 981,
+   "line": 985,
    "lock": "golden",
    "statements": [
     "rect",
@@ -289,7 +289,7 @@
    "file": "templates/24-each.hxs",
    "covers": "each",
    "source": "docs/topics/nodes.md",
-   "line": 1486,
+   "line": 1490,
    "lock": "golden",
    "statements": [
     "pic",
@@ -304,7 +304,7 @@
    "file": "templates/25-math.hxs",
    "covers": "math",
    "source": "docs/topics/nodes.md",
-   "line": 1383,
+   "line": 1387,
    "lock": "golden",
    "statements": [
     "rect",
@@ -315,7 +315,7 @@
    "file": "templates/26-row.hxs",
    "covers": "row",
    "source": "docs/topics/nodes.md",
-   "line": 1402,
+   "line": 1406,
    "lock": "golden",
    "statements": [
     "rect",
@@ -363,7 +363,7 @@
    "file": "templates/30-pic.hxs",
    "covers": "pic",
    "source": "docs/topics/nodes.md",
-   "line": 1464,
+   "line": 1468,
    "lock": "golden",
    "statements": [
     "pic",
@@ -391,7 +391,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 2325,
+   "line": 2349,
    "lock": "spec",
    "statements": [
     "layer",

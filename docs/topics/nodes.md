@@ -871,10 +871,14 @@ point anchor("b","north_west") name=nwb dot;
 ```hxs
 rect [0, 0] [340, 140] fill=bg;
 rect [80, 84] size=[80, 56] text="Xy" name=a stroke=text_dim;
-line anchor("a","base_east") beside(anchor("a","base_east"),"right",30) stroke=accent dash=[2,2] width=1;
-rect beside(anchor("a","base_east"),"right",30) size=[60, 40] text="p" anchor=base_west name=b stroke=text_dim;
-line anchor("b","base_east") beside(anchor("b","base_east"),"right",30) stroke=accent dash=[2,2] width=1;
-rect beside(anchor("b","base_east"),"right",30) size=[60, 40] text="d" anchor=base_west name=c stroke=text_dim;
+anchor("a","base_east") as @aEast;
+@aEast | beside("right",30) as @bWest;
+line @aEast @bWest stroke=accent dash=[2,2] width=1;
+rect @bWest size=[60, 40] text="p" anchor=base_west name=b stroke=text_dim;
+anchor("b","base_east") as @bEast;
+@bEast | beside("right",30) as @cWest;
+line @bEast @cWest stroke=accent dash=[2,2] width=1;
+rect @cWest size=[60, 40] text="d" anchor=base_west name=c stroke=text_dim;
 ```
 
 <!-- fig baseline-chain -->
@@ -891,8 +895,8 @@ rect beside(anchor("b","base_east"),"right",30) size=[60, 40] text="d" anchor=ba
 </svg>
 <!-- /fig -->
 
-两段虚线接在框与框的缝里，两端都在基线上。第一个框比另外两个高，字却坐在同一条线上：
-`anchor("a","base_east")` 取的是那个框的东边、基线那个高度，不是东边的中点，也不是框的底。
+第一段虚线从框 a 的基线右端 `@aEast` 向右延伸 30。虚线的终点和框 b 的基线左端都用 `@bWest`。
+第二段从框 b 的基线右端接到框 c。第一个框比后两个高，三个字的基线仍然对齐。
 
 ### 字的中线：`mid`
 
@@ -908,10 +912,10 @@ rect [0, 0] [210, 170] fill=bg;
 text [20, 128] "base" anchor=west;
 text [20, 48] "mid" anchor=west;
 rect [105, 128] text="X" font=36 name=a stroke=text_dim;
-rect beside(anchor("a","base_east"),"right",40) text="p" anchor=base_west name=b stroke=text_dim;
+rect anchor("a","base_east") | beside("right",40) text="p" anchor=base_west name=b stroke=text_dim;
 line anchor("a","base_east") anchor("b","base_west") stroke=accent dash=[2,2] width=1;
 rect [105, 48] text="X" font=36 name=c stroke=text_dim;
-rect beside(anchor("c","mid_east"),"right",40) text="p" anchor=mid_west name=d stroke=text_dim;
+rect anchor("c","mid_east") | beside("right",40) text="p" anchor=mid_west name=d stroke=text_dim;
 line anchor("c","mid_east") anchor("d","mid_west") stroke=match dash=[2,2] width=1;
 ```
 
@@ -1555,5 +1559,5 @@ text [178,35] "180 px" size=12;
   `size=` / `inset=` 就是同一张图；梯形的两个角度键写死 60°；飞镖自己那几个锚点（`tip`、
   两条尾）还没有。四条边框与 `borderrotate=` 本身都有了。
 - 摆放的其余几样：`text` 那个锚点（形状的原点，这里没有原点这个东西）。量中心写
-  `beside(anchor("名字","center"),"below",60)`，见 `coordinates.md` 的「量中心」；
+  `anchor("名字","center") | beside("below",60)`，见[量中心](coordinates.md#量中心)；
   角上一个数沿斜边、一对数按轴，见那一页的「从边界量起的距离」。

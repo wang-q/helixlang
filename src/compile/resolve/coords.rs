@@ -340,15 +340,15 @@ impl TurnMiss {
             }
             TurnMiss::Flat => "The segment `turn` would turn from has the same point at both ends, so it has no heading".to_string(),
             TurnMiss::Step => {
-                "A `turn` step requires a displacement such as `turn(polar(0,60))` or `turn([1,1])`"
+                "A `turn` step requires a displacement such as `turn([1,1])` or `polar(-45,60) | turn()`"
                     .to_string()
             }
         }
     }
 }
 
-/// `(turn -45: 60)` with the piece arriving at `base` pulling it round: `dir` is
-/// that piece's heading in world space, `base` its far end.
+/// For `polar(-45,60) | turn()`, `dir` is the incoming segment's heading
+/// in world space and `base` is its endpoint.
 ///
 /// The heading is pulled back into the statement's own frame, and the step is
 /// turned there too. Both halves matter: a group's `rotate=` turns the piece and
@@ -1362,7 +1362,7 @@ impl Compiler<'_> {
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: "A relative step requires a displacement such as `advance([1,0])` or `relative(polar(30,60))`"
+                        msg: "A relative step requires a displacement such as `advance([1,0])` or `polar(30,60) | relative()`"
                             .to_string(),
                     });
                     base

@@ -16,7 +16,7 @@
 `anchor=` 指定矩形上与给定坐标重合的点，默认取 `center`。可选九个方位锚点，
 以及 `base`、`mid` 两条水平线上各三个锚点。
 
-例如，`rect offset(anchor("a","east"),[24,0]) size=[160,56] anchor=west;` 将新矩形的左边中点放在
+例如，`rect anchor("a","east") | offset([24,0]) size=[160,56] anchor=west;` 将新矩形的左边中点放在
 `anchor("a","east")` 右侧 24 像素处。间距写在坐标中，因此无需另设 `right=24 of a`。
 
 `size=` 可以写在 `style=` 里，所以**收集期也要认样式作用域**：收集期跑在写出期之前，若不压一个
