@@ -11,7 +11,7 @@ fn points(src: &str) -> (Vec<P>, bool) {
 #[test]
 fn repeat_spacing_and_alternating_amplitudes() {
     let (p, closed) = points(
-        "draw line([0,0],[100,0]) | decorate(options() | zigzag() | amplitude([2,4,6]) | start(0.1) | stop(0.85) | segment_length(30));",
+        "draw line([0,0],[100,0]) | decorate(options() | zigzag() | amplitude([2,4,6]) | start(0.1) | stop(0.85) | step(30));",
     );
     assert!(!closed);
     assert_eq!(p.len(), 11);
@@ -28,6 +28,21 @@ fn repeat_spacing_and_alternating_amplitudes() {
         assert!(
             (p[i].x - x).abs() < 0.001 && (p[i].y - y).abs() < 0.001,
             "{p:?}"
+        );
+    }
+}
+
+#[test]
+fn a_fixed_step_and_an_exact_period_count_agree() {
+    for kind in ["wave", "zigzag", "square", "coil"] {
+        let pattern = format!(
+            "draw line([0,0],[120,0]) | decorate(options() | {kind}() | amplitude(4) | step(20));"
+        );
+        let count = pattern.replace("step(20)", "segments(6)");
+        assert_eq!(
+            svg::to_svg(&compile(&pattern).unwrap()),
+            svg::to_svg(&compile(&count).unwrap()),
+            "{kind}"
         );
     }
 }
@@ -80,8 +95,11 @@ fn reject_ambiguous_patterns_and_excessive_sampling() {
         "| wave() | amplitude(1) | segments(0)",
         "| zigzag() | amplitude(1) | segments(2.5)",
         "| wave() | amplitude(1) | segments(999999999)",
-        "| wave() | amplitude(1) | segment_length(101)",
-        "| wave() | amplitude(1) | segments(2) | segment_length(3)",
+        "| wave() | amplitude(1) | step(101)",
+        "| wave() | amplitude(1) | step(0)",
+        "| wave() | amplitude(1) | step(-1)",
+        "| wave() | amplitude(1) | step([4,2])",
+        "| wave() | amplitude(1) | segments(2) | step(3)",
         "| wave() | amplitude(1) | segments(1) | stop(0.5) | start(0.6)",
         "| wave() | segments(3) | amplitude([2,-1])",
         "| wave() | segments(1) | amplitude(2) | rest('bad')",
@@ -136,7 +154,7 @@ fn exon_skipping_renders_in_both_writers() {
 #[test]
 fn decimal_interval_fits_three_full_cycles() {
     let (p, _) = points(
-        "draw line([0,0],[100,0]) | decorate(options() | zigzag() | amplitude(3) | start(0.1) | stop(0.7) | segment_length(20) | rest('none'));",
+        "draw line([0,0],[100,0]) | decorate(options() | zigzag() | amplitude(3) | start(0.1) | stop(0.7) | step(20) | rest('none'));",
     );
     assert_eq!(p.len(), 13);
     assert_eq!(p[12].x, 70.);
@@ -164,7 +182,7 @@ fn square_switches_at_midpoint_and_returns_to_baseline() {
 #[test]
 fn square_follows_the_left_normal_and_leaves_the_remainder() {
     let (pts, _) = points(
-        "draw line([0,0],[0,100]) | decorate(options() | square() | segment_length(40) | amplitude(4) | start(0.1) | rest('none'));",
+        "draw line([0,0],[0,100]) | decorate(options() | square() | step(40) | amplitude(4) | start(0.1) | rest('none'));",
     );
     assert_eq!(pts.len(), 10);
     for (p, (x, y)) in pts.iter().zip([
@@ -236,7 +254,7 @@ fn single_coil_is_one_arch_with_exact_peak() {
 fn coil_reverses_under_each_interior_join_and_keeps_leads() {
     use helixlang::Seg::*;
     let path = spring(
-        "draw line([0,0],[100,0]) | decorate(options() | coil() | segment_length(40) | start(0.1) | amplitude([6,3]));",
+        "draw line([0,0],[100,0]) | decorate(options() | coil() | step(40) | start(0.1) | amplitude([6,3]));",
     );
     let [
         Line(a),

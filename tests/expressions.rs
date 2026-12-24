@@ -1562,7 +1562,7 @@ fn skipped_drawings_keep_path_and_style_punctuation() {
         "draw line([0,0],advance(offset([10,0],polar(90,10)))) | dash('densely-dashed');",
         "draw point([1,2],'not'); draw line('not',[3,4]);",
         "options() | color('warm') as @not; draw row([0,0],['A']) | style(@not);",
-        "draw line([0,0],[1,1]) | width('very-thick') | decorate(options() | zigzag() | segment_length(1));",
+        "draw line([0,0],[1,1]) | width('very-thick') | decorate(options() | zigzag() | step(1));",
         "draw circle([0,0],abs (-2)) | fill('#aabbcc');",
         "[1,2] as @p; draw line(@p,polar(90,5),relative(polar(90,3)));",
         "[1,2] as @p; draw line(@p,relative(polar(90,3)),advance(@p));",

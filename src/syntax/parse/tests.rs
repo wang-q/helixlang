@@ -857,7 +857,7 @@ fn function_index_covers_the_host_and_runs_each_example() {
 fn completion_hints_include_geometry_and_use_public_call_names() {
     for (typo, correct) in [
         ("amplitud", "amplitude"),
-        ("segmnt_length", "segment_length"),
+        ("segmnts", "segments"),
         ("line_jon", "line_join"),
     ] {
         let src = format!("draw brace([0,0],[4,5]) | {typo}();");
@@ -876,6 +876,7 @@ fn merged_modifiers_are_no_longer_host_functions() {
         "amp",
         "mirror",
         "shadowscale",
+        "segment_length",
         "labeldistance",
         "pindistance",
         "rowsep",

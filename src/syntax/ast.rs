@@ -292,7 +292,6 @@ pub(crate) const MODIFIER_NAMES: &[(&str, &str)] = &[
     ("outline", "draw"),
     ("x_axis", "x-axis"),
     ("y_axis", "y-axis"),
-    ("segment_length", "segment-length"),
 ];
 
 pub(crate) fn modifier_name(key: &str) -> &str {

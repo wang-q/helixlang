@@ -15,7 +15,7 @@ draw line("parse","ir") | stroke("warm") | width(2) | arrow("end");
 - `name` 给两个节点命名。`line` 用名字连接它们，`arrow("end")` 在终点画箭头。
   调整圆的位置或半径，连线仍然从矩形边框出发，指向圆的边框。
 
-本页按作图任务列出 HelixLang 提供的 180 个函数名，同名用法放在一起。
+本页按作图任务列出 HelixLang 提供的 179 个函数名，同名用法放在一起。
 旧函数的替换写法见[图形函数迁移](design/32-functions.md)。
 `draw`、`each`、`layer` 和 `page` 见[绘图指令](HELIXLANG.md#绘图指令)。
 HelixExpr 的公共函数见该项目的文档。
@@ -494,6 +494,13 @@ draw group([circle([0,0],2)])
     | at(on_path("s",0))
     | sloped()
     | step(20);
+```
+
+在路径装饰中，步长是一个完整周期的长度。下例的 80 像素能排下四个周期。
+
+```hxs
+draw line([0,0],[80,0])
+    | decorate(options() | wave() | amplitude(3) | step(20));
 ```
 
 在图表的刻度选项中指定主刻度步长。
@@ -1070,20 +1077,11 @@ draw line([0,0],[80,0])
 
 #### `segments`
 
-指定路径装饰的完整周期数。
+指定路径装饰的完整周期数。要固定每个周期的长度，用 [`step`](#step)。
 
 ```hxs
 draw line([0,0],[80,0])
     | decorate(options() | wave() | amplitude(3) | segments(4));
-```
-
-#### `segment_length`
-
-指定路径装饰每个周期的长度。
-
-```hxs
-draw line([0,0],[80,0])
-    | decorate(options() | wave() | amplitude(3) | segment_length(20));
 ```
 
 #### `start`

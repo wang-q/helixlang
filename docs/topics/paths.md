@@ -1906,7 +1906,7 @@ draw group() | clip("c") {
 ## 沿弧长重复图案
 
 上方曲线从弧长的十分之一到十分之九排十个周期，左侧波峰高 3，右侧波峰高 6。
-下方直线在同一比例范围内长 256，能排下八个长 30 的周期。
+下方直线在同一比例范围内长 256。`step(30)` 指定每个周期长 30，能排下八个完整周期。
 `rest("none")` 留空两端和剩下的 16，所以锯齿从横坐标 52 画到 292。
 [外显子跳跃图](../../figures/splicing.hxs)把波形用在两段内含子上，弯箭头用锯齿。
 
@@ -1916,7 +1916,7 @@ draw curve([20,90],[100,165],[260,165],[340,90])
     | decorate(options() | wave() | amplitude([3,6]) | segments(10) | start(0.1) | stop(0.9))
     | stroke("accent") | width(2) | arrow("end");
 draw line([20,38],[340,38])
-    | decorate(options() | zigzag() | amplitude(7) | segment_length(30) | start(0.1) | stop(0.9) | rest("none"))
+    | decorate(options() | zigzag() | amplitude(7) | step(30) | start(0.1) | stop(0.9) | rest("none"))
     | stroke("warm") | width(2);
 ```
 

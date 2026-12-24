@@ -37,8 +37,8 @@ fn point_lists_steps_and_decorations() {
             "draw line([0,0],[20,8],[40,0],advance([8,6]),relative([10,0])) | stroke('warm');",
         ),
         (
-            "[0,0] | line([100,0]) | decorate(options() | wave() | amplitude(4) | segment_length(10))",
-            "draw line([0,0],[100,0]) | decorate(options() | wave() | amplitude(4) | segment_length(10));",
+            "[0,0] | line([100,0]) | decorate(options() | wave() | amplitude(4) | step(10))",
+            "draw line([0,0],[100,0]) | decorate(options() | wave() | amplitude(4) | step(10));",
         ),
         (
             "[0,0] | line([100,0]) | mark('0.5:Circle[length=8,width=8]')",

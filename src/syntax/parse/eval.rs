@@ -68,6 +68,7 @@ fn replacement(name: &str) -> Option<&'static str> {
         "rowsep" => {
             "Use `gap(horizontal,vertical)` on the row. The default horizontal gap is 6."
         }
+        "segment_length" => "Use `step(length)` in `decorate`.",
         "shadowscale" => "Use `shadow(scale)`.",
         _ => return None,
     })

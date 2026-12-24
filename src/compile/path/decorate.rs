@@ -585,8 +585,8 @@ fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
                     return Err("`amplitude` requires positive finite numbers".into());
                 }
             }
-            "segments" | "segment-length" if pitch.is_some() => {
-                return Err("choose either `segments` or `segment_length`".into());
+            "segments" | "step" if pitch.is_some() => {
+                return Err("choose either `segments` or `step`".into());
             }
             "segments" => {
                 let Some(Value::Num(n)) = value else {
@@ -597,10 +597,10 @@ fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
                 }
                 pitch = Some(geom::Pitch::Count(*n as usize));
             }
-            "segment-length" => {
+            "step" => {
                 let len = number()?;
                 if len <= 0.0 {
-                    return Err("`segment_length` must be positive".into());
+                    return Err("`step` must be positive".into());
                 }
                 pitch = Some(geom::Pitch::Length(len));
             }
@@ -620,7 +620,7 @@ fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
     Ok(geom::Pattern {
         kind: kind.ok_or("choose `wave`, `zigzag`, `square` or `coil`")?,
         amplitudes: amplitudes.ok_or("missing `amplitude`")?,
-        pitch: pitch.ok_or("missing `segments` or `segment_length`")?,
+        pitch: pitch.ok_or("missing `segments` or `step`")?,
         start,
         stop,
         connect,
