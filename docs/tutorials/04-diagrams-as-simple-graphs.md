@@ -110,7 +110,7 @@ TikZ 用 `top color=` 和 `bottom color=` 分别给出上沿和下沿的颜色�
 逐渐过渡到下沿不透明度 45% 的红色。只给一种颜色，如 `fill(alpha("miss",0.45))`，整个框就用同一种颜色。
 
 编译器把平涂存成 `Paint::Solid`，把线性渐变存成 `Paint::Shade`。渐变的 `angle` 来自
-`shadeangle`，默认从上沿走到下沿。SVG 把它写成 `<linearGradient>`，放在 `<defs>` 里。
+`shading("axis",角度)` 的第二个参数，默认从上沿走到下沿。SVG 把它写成 `<linearGradient>`，放在 `<defs>` 里。
 
 ### 3.2 `face`：形状里的字有三种字面
 
@@ -309,6 +309,6 @@ cargo run --bin hxs -- docs/tutorials/04-diagrams-as-simple-graphs.hxs -o out/04
 
 ## 10. 这一篇验证了什么
 
-- `fill(["text","miss"])` 画出两色渐变，`shadeangle` 只转动渐变，形状保持原方向（`tests/shade.rs`）。
+- `fill(["text","miss"])` 画出两色渐变，`shading("axis",90)` 只转动渐变，形状保持原方向（`tests/shade.rs`）。
 - `face("serif")` / `face("mono")` 真的换字面，框的宽跟着变（`tests/cut.rs`）。
 - 这张图的十三个箭头、四个圆、两个框、一个胶囊、三条环的高度（`tests/tutorials.rs`）。

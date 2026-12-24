@@ -66,7 +66,7 @@ PGF 为此专门留了一个分支：既不描也不填、但 `tips` 要尖时�
 
 `fading=` 是 TikZ 的 `path fading`：这一句自己的墨沿一个方向淡掉，填充与描边一起。四个方向
 `north` / `south` / `east` / `west` 读的是 fadings 库那四支坡
-（`libraries/pgflibraryfadings.code.tex:18-38`）；`fadingangle=` 是它的 `fading angle`。
+（`libraries/pgflibraryfadings.code.tex:18-38`）；`fading` 的第二个参数对应 `fading angle`。
 
 **坡铺在这句的墨的框上，不是涂在某个颜色上。** 所以写出端给这一句罩一层 `<mask>`：图元照常
 画，白留黑走。不能改成"把 alpha 乘进填充"：描边没有透明度的渐变，图案也没有，一句描边加填充
@@ -100,7 +100,7 @@ scale(半宽, 半高)`。
 到 1 又是全无——一道贴着边的窄环。手册第 188 页那两个按钮靠它做"边上有光泽"。
 
 径向的淡出没有 `fading angle`：坡铺在椭圆上，转一个角要另一套几何，而手册那两节没有一例
-要它，所以 `fadingangle=` 与径向的名字一起写时报错，不悄悄丢掉。名字照库里的写法带空格、
+要它，所以 给径向淡出指定角度时报错。名字照库里的写法带空格、
 末尾是数，裸词写不成一个记号，所以 `fading=` 收引号里的那一串——与 `arrow=` 收 TikZ 样式
 是同一条路（`HELIXLANG.md` §2.3）。
 
@@ -307,8 +307,7 @@ PGF 的算法四步（`tikz.code.tex:154-186`）：相位换成 `max(on − phas
 
 **后两块自带颜色。** 库里它们是用 `\pgfdeclarepatterninherentlycolored` 声明的：小图里画的
 不只是几道墨，还有一整块底（`blue!10` 与 `blue!15` 的两条带、`light steel blue` 的一片）。
-所以 `patterncolor=` 对它们没有意义，写了报错而不是悄悄丢掉——一个能改颜色的键在那里改不
-动任何东西。`Paint::Pattern` 因此仍带一个颜色：只给前三种用，后两种只用它的 alpha，
+因此这两种图案不接受第二个参数。`Paint::Pattern` 因此仍带一个颜色：只给前三种用，后两种只用它的 alpha，
 `opacity=` 淡的是瓦片里所有的墨，自带的底色一起淡。要问"这块瓦片是什么颜色"的地方（尖取
 `pgffillcolor`、一个点的圆点）答的是那片底色，`Tile::backdrop` 一处给。
 
@@ -332,7 +331,7 @@ PGF 的算法四步（`tikz.code.tex:154-186`）：相位换成 `max(on − phas
 再铺图案"是两句写在同一个形状上的语句（`:746-751`），这里照做，`pattern=` 的瓦片不带底色
 正好让下面那层透出来。
 
-**颜色从哪来。** 不写 `patterncolor=` 时用的是默认墨，不是 TikZ 的黑色：黑线在深底上什么
+**颜色从哪来。** `pattern` 省略颜色时用的是默认墨，不是 TikZ 的黑色：黑线在深底上什么
 也看不见。`opacity=` 淡的是瓦片里那道墨；前三种瓦片没有底色，所以淡墨就是淡整块面。
 `fill=pgffillcolor` 的尖取的是这个颜色，与 `Paint::at` 给一个面拣的那一个色相同。
 

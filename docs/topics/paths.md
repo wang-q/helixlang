@@ -392,7 +392,7 @@ draw arc([176, 45]) | r(34) | angle([0,-90]) | width(5) | stroke("hot") | arrow(
 `grid` 的两个角定框，`step` 定格子的边长，一个数或一对数。横向步长 40、纵向步长 60 写成 `step([40,60])`。线落在步长的整数倍处：
 相位挂在语句自己的原点上，和 TikZ 的 `\pgfpathgrid` 一样
 （`pgfmanual-en-tikz-paths.tex:669`）。框的角不是步长的整数倍时，那一边就没有线。
-网格只画开放线段，不接受 `fill`、`pattern`、`shading`、`shadeangle` 或 `fillrule`；要底色另画一个形状。
+网格只画开放线段，不接受 `fill`、`pattern`、`shading` 或 `fillrule`；要底色另画一个形状。
 
 ```hxs
 draw rect([0, 0],[240, 90]) | fill("bg");
@@ -1298,14 +1298,14 @@ draw line([30, 18],[200, 18]) | dash([8,6]) | arrow("both") | stroke("text") | w
 
 ### 渐变
 
-`fill(["warm","accent"])` 让颜色从上沿的 `warm` 过渡到下沿的 `accent`。`shadeangle` 转的是这层
-过渡，不看形状（TikZ 的 `shading angle` 也这么写，`pgfmanual-en-tikz-actions.tex:988`）：
+`fill(["warm","accent"])` 让颜色从上沿的 `warm` 过渡到下沿的 `accent`。`shading("axis",角度)` 指定
+渐变方向，对应 TikZ 的 `shading angle`（`pgfmanual-en-tikz-actions.tex:988`）。
 零度是上到下，`90` 是左到右，`45` 从左上角走到右下角。
 
 ```hxs
 draw rect([0, 0],[240, 90]) | fill("bg");
 draw rect([16, 15],[116, 75]) | fill(["accent","track"]) | stroke("text_dim");
-draw rect([136, 15],[236, 75]) | fill(["accent","track"]) | shadeangle(90) | stroke("text_dim");
+draw rect([136, 15],[236, 75]) | fill(["accent","track"]) | shading("axis",90) | stroke("text_dim");
 ```
 
 <!-- fig shade-angle -->
@@ -1360,12 +1360,12 @@ draw circle([206, 45],30) | shading("ball") | fill("accent") | stroke("text_dim"
 一个面也可以是一块瓦片铺满。`pattern` 写瓦片的名字，这里收了五种：`dots`（3pt 见方一颗
 点）、`fivepointed-stars`（3mm 见方一颗五角星）、`bricks`（4mm 见方两排砖），以及自带底色的
 `horizontal-lines-light-blue` 与 `crosshatch-dots-light-steel-blue`。前三种瓦片本身不带底色，
-画的只有它自己的墨，墨色由 `patterncolor` 给；不写就是默认墨。手册的 `pattern color`
-也是同一个键（`pgfmanual-en-tikz-actions.tex:735`）。
+画的只有它自己的墨，墨色由 `pattern` 的第二个参数给出。省略时使用默认墨。手册里对应的是
+`pattern color`（`pgfmanual-en-tikz-actions.tex:735`）。
 
 ```hxs
 draw rect([0, 0],[240, 90]) | fill("bg");
-draw circle([56, 45],32) | pattern("dots") | patterncolor("warm") | stroke("text_dim");
+draw circle([56, 45],32) | pattern("dots","warm") | stroke("text_dim");
 draw rect([112, 15],[236, 75]) | fill("track") | stroke("none");
 draw rect([112, 15],[236, 75]) | pattern("bricks") | stroke("text_dim");
 ```
@@ -1424,8 +1424,8 @@ draw line([182, 79],[162, 17.5],[214.3, 55.5],[149.7, 55.5],[202, 17.5]) | fill(
 
 `fading` 让这一句自己的墨沿着一个方向淡掉，TikZ 的 `path fading`：`fading("south")` 是往下
 淡，上沿全实、下沿全无、正中一半。方向有四个：`south`、`north`、`east`、`west`，读的是
-fadings 库那四支坡（`libraries/pgflibraryfadings.code.tex:18-38`）。`fadingangle` 把整条坡
-绕框心转过去，与 `rotate` 一样逆时针量；不写 `fading` 只写角度报错，没有坡可转。
+fadings 库那四支坡（`libraries/pgflibraryfadings.code.tex:18-38`）。`fading("south",45)` 把向下的
+淡出方向绕框心逆时针旋转 45°。
 
 坡铺在这一句的框上，框量的是**墨**：写了描边就往外各算半个线宽，与 PGF 给描过的路径铺
 淡出时算的是同一个框（`pgfcoretransparency.code.tex:215-240`）。淡的是整句的墨，填充与描边
@@ -1435,7 +1435,7 @@ fadings 库那四支坡（`libraries/pgflibraryfadings.code.tex:18-38`）。`fad
 ```hxs
 draw rect([0, 0],[240, 90]) | fill("bg");
 draw rect([16, 15],[116, 75]) | fill("warm") | fading("south") | stroke("text_dim");
-draw rect([136, 15],[236, 75]) | fill("warm") | fading("south") | fadingangle(45) | stroke("text_dim");
+draw rect([136, 15],[236, 75]) | fill("warm") | fading("south",45) | stroke("text_dim");
 ```
 
 <!-- fig fading -->

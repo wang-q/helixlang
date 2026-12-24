@@ -89,3 +89,18 @@ draw on_path("s",0.5) | text("A") | sloped() | offset(-12);
 draw circle([100,0],4) | pindistance(40)
     | pin(["east",text("B") | pinedge(options() | snake(8))]);
 ```
+
+## 图案和渐变
+
+- `pattern("dots") | patterncolor("warm")` 写成 `pattern("dots","warm")`。
+- `shadeangle(90)` 写成 `shading("axis",90)`。已有 `shading("axis")` 时，直接加上角度。
+- `fading("east") | fadingangle(30)` 写成 `fading("east",30)`。
+
+第二个参数和第一个参数一起保存、一起替换。原来在样式里选图案、在图元上换颜色时，
+可以把图案名绑定为 `@tile`，图元上写 `pattern(@tile,"warm")`。
+
+```hxs
+draw rect([0,0],[60,30]) | pattern("dots","warm");
+draw rect([70,0],[130,30]) | fill(["warm","accent"])
+    | shading("axis",90) | fading("east",30);
+```

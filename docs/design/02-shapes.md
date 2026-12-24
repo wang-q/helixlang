@@ -192,8 +192,7 @@ TikZ 的 `\nodepart{lower}` 标出下半段的开头（`pgfmanual-en-tikz-shapes
   意义的键，等于把一句话拆成三句。IR 里 `Style.fill` 因此是 `Option<Paint>`（平涂 / 渐变），
   不是 `Option<Rgba>`——平涂成了特例，而不是另一种东西。两端都得是颜色：一头 `none` 的渐变不是
   "更淡"，是没答完，报错。方向是同一层漆的第三个事实，所以 `angle` 在 `Paint::Shade` 里，
-  `shadeangle=` 落在它上面：`fill=` 说"怎么上色"，`shadeangle=` 说"朝哪边"，两个键都在答同一个
-  面的问题，而平涂不写它。TikZ 的 `shading angle` 也是"转渐变不转形状"
+  `shading("axis",角度)` 的第二个参数写入这个字段。TikZ 的 `shading angle` 也是"转渐变不转形状"
   （`pgfmanual-en-tikz-actions.tex:988`）。数按 SVG 的框算：方向是 `(sin θ, cos θ)`，梯度轴穿过
   框心、长度取单位方框在这个方向的跨度 `|sin θ| + |cos θ|`，所以零度是 `(0.5, 0)→(0.5, 1)`、
   90° 是 `(0, 0.5)→(1, 0.5)`、45° 从一个角到对角。SVG 的 `objectBoundingBox` 会把渐变拉成框的

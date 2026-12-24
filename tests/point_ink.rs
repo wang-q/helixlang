@@ -123,7 +123,7 @@ fn a_key_that_complains_about_its_value_is_not_named_twice() {
         "draw point([10, 10],'p') | double(4) | dot();",
         "draw point([10, 10],'p') | core(2) | dot();",
         "draw point([10, 10],'p') | dashexpand() | dot();",
-        "draw point([10, 10],'p') | patterncolor('accent') | dot();",
+        "draw point([10, 10],'p') | pattern('dots','none') | dot();",
         "draw point([10, 10],'p') | width('x') | dot();",
     ] {
         assert_eq!(count(src), 1, "{src} 只该报一句：{}", message(src));

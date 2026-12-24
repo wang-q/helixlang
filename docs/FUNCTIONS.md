@@ -1,6 +1,6 @@
 # HelixLang 函数索引
 
-本页按作图任务列出 HelixLang 提供的 190 个函数名。
+本页按作图任务列出 HelixLang 提供的 187 个函数名。
 同名函数的用法放在一起，每种写法各有一段示例。
 HelixExpr 的公共函数见该项目的文档。
 `draw`、`each`、`layer` 和 `page` 见[绘图指令](HELIXLANG.md#绘图指令)。
@@ -964,57 +964,32 @@ draw line([0,0],[60,0]) | double("track") | centers(6);
 
 #### `shading`
 
-选择线性、径向或球面渐变。
+选择线性、径向或球面渐变。线性渐变可给出角度，默认从上到下，90° 时从左到右。
+
+```hxs
+draw rect([0,0],[60,30])
+    | fill(["warm","accent"])
+    | shading("axis",90);
+```
 
 ```hxs
 draw circle([0,0],20) | fill("accent") | shading("ball");
 ```
 
-#### `shadeangle`
-
-逆时针旋转线性渐变的方向，单位为度。
-
-```hxs
-draw rect([0,0],[60,30])
-    | fill(["warm","accent"])
-    | shadeangle(90);
-```
-
 #### `pattern`
 
-用指定图案填充区域。
+用指定图案填充区域。点、星和砖纹可给出颜色，省略时使用正文色。
 
 ```hxs
-draw rect([0,0],[60,30]) | pattern("dots");
-```
-
-#### `patterncolor`
-
-指定可换色图案的颜色。
-
-```hxs
-draw rect([0,0],[60,30])
-    | pattern("dots")
-    | patterncolor("accent");
+draw rect([0,0],[60,30]) | pattern("dots","accent");
 ```
 
 #### `fading`
 
-让图元的不透明度沿指定方向或径向变化。
+让图元的不透明度沿指定方向或径向变化。方向名后可以给出逆时针旋转的角度。
 
 ```hxs
-draw circle([0,0],18) | fill("warm") | fading("east");
-```
-
-#### `fadingangle`
-
-逆时针旋转线性淡出的方向，单位为度。
-
-```hxs
-draw circle([0,0],18)
-    | fill("warm")
-    | fading("east")
-    | fadingangle(30);
+draw circle([0,0],18) | fill("warm") | fading("east",30);
 ```
 
 #### `shadow`

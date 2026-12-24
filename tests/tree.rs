@@ -313,9 +313,9 @@ fn tree_branches_reject_styles_that_need_a_filled_face() {
     for key in [
         "| fill('accent')",
         "| pattern('dots')",
-        "| patterncolor('accent')",
+        "| pattern('dots','accent')",
         "| shading('axis')",
-        "| shadeangle(45)",
+        "| shading('axis',45)",
         "| fillrule('evenodd')",
     ] {
         let source = format!("draw tree([0, 0],\"(A:1,B:1);\") | depth(100) {key};");

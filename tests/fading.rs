@@ -111,15 +111,13 @@ fn none_turns_the_ramp_off() {
 /// The angle increases counterclockwise, as it does for `rotate`.
 #[test]
 fn the_angle_is_a_number_of_degrees() {
-    let (side, angle) = straight(
-        "draw rect([0, 0],[40, 40]) | fill('text') | fading('south') | fadingangle(45);",
-    );
+    let (side, angle) =
+        straight("draw rect([0, 0],[40, 40]) | fill('text') | fading('south',45);");
     assert_eq!(side, Side::South);
     assert!(close(angle, 45.0), "{angle}");
-    // The angle can be set before `fading`.
-    let (side, angle) = straight(
-        "draw rect([0, 0],[40, 40]) | fill('text') | fadingangle(-30) | fading('east');",
-    );
+    // Negative angles turn the opposite way.
+    let (side, angle) =
+        straight("draw rect([0, 0],[40, 40]) | fill('text') | fading('east',-30);");
     assert_eq!(side, Side::East);
     assert!(close(angle, -30.0), "{angle}");
 }
@@ -149,9 +147,8 @@ fn the_ramp_reaches_both_edges_of_the_box() {
 #[test]
 fn a_turned_ramp_runs_corner_to_corner() {
     // 40 见方的框，转 45° 之后半步在每根轴上是 20 × sin45 = 14.14。
-    let [x1, y1, x2, y2] = ramp(
-        "draw rect([0, 0],[40, 40]) | fill('text') | fading('south') | fadingangle(45);",
-    );
+    let [x1, y1, x2, y2] =
+        ramp("draw rect([0, 0],[40, 40]) | fill('text') | fading('south',45);");
     let off = 20.0 * std::f32::consts::FRAC_1_SQRT_2;
     assert!(close(x1, 20.0 - off) && close(x2, 20.0 + off), "{x1} {x2}");
     assert!(
@@ -164,9 +161,8 @@ fn a_turned_ramp_runs_corner_to_corner() {
 #[test]
 fn a_wide_box_stretches_the_turned_ramp() {
     // 200 宽、40 高的框，`east` 转 90° 之后坡改成竖着走：半宽 100 变成半高 20。
-    let [x1, y1, x2, y2] = ramp(
-        "draw rect([0, 0],[200, 40]) | fill('text') | fading('east') | fadingangle(90);",
-    );
+    let [x1, y1, x2, y2] =
+        ramp("draw rect([0, 0],[200, 40]) | fill('text') | fading('east',90);");
     assert!(close(x1, 100.0) && close(x2, 100.0), "竖着的坡：{x1} {x2}");
     assert!(close(y1, 0.0) && close(y2, -40.0), "整条高：{y1} {y2}");
 }
@@ -205,30 +201,27 @@ fn an_unknown_side_is_refused() {
     assert!(m.contains("`south`") && m.contains("`none`"), "{m}");
 }
 
-/// 只写角度不写坡：没有东西可转，报错。
+/// The direction is required even with an angle.
 #[test]
 fn the_angle_needs_a_ramp() {
-    let m = message("draw rect([0, 0],[40, 40]) | fill('text') | fadingangle(45);");
-    assert!(m.contains("`fadingangle` requires `fading`"), "{m}");
+    let m = message("draw rect([0, 0],[40, 40]) | fill('text') | fading(45);");
+    assert!(m.contains("`fading` requires a text name"), "{m}");
 }
 
 /// `none` names the absence of a ramp, so there is nothing for its angle to turn.
 #[test]
 fn a_fading_angle_cannot_rotate_no_fading() {
-    let m = message(
-        "draw rect([0, 0],[40, 40]) | fill('text') | fading('none') | fadingangle(45);",
-    );
-    assert!(m.contains("`fadingangle`"), "{m}");
-    assert!(m.contains("has no fade to rotate"), "{m}");
+    let m = message("draw rect([0, 0],[40, 40]) | fill('text') | fading('none',45);");
+    assert!(m.contains("`fading('none')` has no fade to rotate"), "{m}");
 }
 
 /// 角度要一个数。
 #[test]
 fn the_angle_takes_a_number() {
     let m = message(
-        "draw rect([0, 0],[40, 40]) | fill('text') | fading('south') | fadingangle('sideways');",
+        "draw rect([0, 0],[40, 40]) | fill('text') | fading('south','sideways');",
     );
-    assert!(m.contains("`fadingangle` requires an angle"), "{m}");
+    assert!(m.contains("`fading` requires a numeric angle"), "{m}");
 }
 
 /// 没有形状的语句不收：一句字、一个公式、一排字、一个点都没有可罩的边框。
@@ -249,9 +242,9 @@ fn a_run_of_text_has_no_shape_to_fade() {
 /// TikZ 里那是两个 `postaction`，在这里是两句同坐标的 `paths`（`DESIGN.md`「淡出」）。
 #[test]
 fn the_manual_page_189_figure() {
-    let src = "draw paths() | fill(['#000000','#ff0000']) | shadeangle(90) | stroke('#ffffff') | width(12)  { draw rect([0, 0],[60, 120]); draw circle([60, 120],30); };
+    let src = "draw paths() | fill(['#000000','#ff0000']) | shading('axis',90) | stroke('#ffffff') | width(12)  { draw rect([0, 0],[60, 120]); draw circle([60, 120],30); };
  draw paths() | fill('#ffffff') | fading('south') { draw rect([0, 0],[60, 120]); draw circle([60, 120],30); };
- draw paths() | fill('#0000ff80') | fading('south') | fadingangle(45)  { draw rect([0, 0],[60, 120]); draw circle([60, 120],30); };";
+ draw paths() | fill('#0000ff80') | fading('south',45)  { draw rect([0, 0],[60, 120]); draw circle([60, 120],30); };";
     let fig = ok(src);
     assert_eq!(fig.items.len(), 3, "三层各一句");
     // 整条路径的框是 (0,0)–(90,150)：矩形 60×120，圆心在它的右上角、半径 30。
@@ -263,7 +256,7 @@ fn the_manual_page_189_figure() {
     assert!(close(y1, -150.0) && close(y2, 0.0), "{y1} {y2}");
     // 转 45° 那一层：半步各是 45·sin45 与 75·sin45。
     let [x1, y1, x2, y2] = ramp(
-        "draw paths() | fill('#0000ff80') | fading('south') | fadingangle(45)  { draw rect([0, 0],[60, 120]); draw circle([60, 120],30); };",
+        "draw paths() | fill('#0000ff80') | fading('south',45)  { draw rect([0, 0],[60, 120]); draw circle([60, 120],30); };",
     );
     assert!(
         close(x1, 45.0 - 45.0 * std::f32::consts::FRAC_1_SQRT_2),
@@ -427,12 +420,9 @@ fn the_ring_is_gone_on_both_sides_of_a_thin_band() {
 #[test]
 fn a_circular_ramp_takes_no_angle() {
     let m = message(
-        "draw rect([0, 0],[40, 40]) | fill('text') | fading(\"fuzzy ring 15 percent\") | fadingangle(45);",
+        "draw rect([0, 0],[40, 40]) | fill('text') | fading(\"fuzzy ring 15 percent\",45);",
     );
-    assert!(
-        m.contains("`fadingangle` only turns the linear ramp"),
-        "{m}"
-    );
+    assert!(m.contains("Only a directional `fading`"), "{m}");
 }
 
 /// 不认识的名字要报错，并把径向的四个名字一起说出来。
@@ -457,12 +447,12 @@ fn a_name_the_fadings_library_does_not_have_is_refused() {
 fn the_manual_page_188_buttons() {
     let src = " draw circle([138, 54],68) | fill('#000000') | fading(\"circle with fuzzy edge 20 percent\") | opacity(0.5);
  draw circle([132, 60],68) | pattern('horizontal-lines-light-blue') | fading(\"circle with fuzzy edge 15 percent\");
- draw circle([132, 60],68) | fill(['#ffffff','#808080']) | shadeangle(45) | fading(\"circle with fuzzy edge 15 percent\") | opacity(0.2);
- draw circle([132, 60],68) | fill(['#f2f2f2','#333333']) | shadeangle(45) | fading(\"fuzzy ring 15 percent\");
+ draw circle([132, 60],68) | fill(['#ffffff','#808080']) | shading('axis',45) | fading(\"circle with fuzzy edge 15 percent\") | opacity(0.2);
+ draw circle([132, 60],68) | fill(['#f2f2f2','#333333']) | shading('axis',45) | fading(\"fuzzy ring 15 percent\");
  draw circle([66, 84],51) | fill('#000000') | fading(\"circle with fuzzy edge 20 percent\") | opacity(0.5);
  draw circle([60, 90],51) | pattern('crosshatch-dots-light-steel-blue') | fading(\"circle with fuzzy edge 15 percent\");
- draw circle([60, 90],51) | fill(['#ffffff','#808080']) | shadeangle(45) | fading(\"circle with fuzzy edge 15 percent\") | opacity(0.2);
- draw circle([60, 90],51) | fill(['#f2f2f2','#333333']) | shadeangle(45) | fading(\"fuzzy ring 15 percent\");";
+ draw circle([60, 90],51) | fill(['#ffffff','#808080']) | shading('axis',45) | fading(\"circle with fuzzy edge 15 percent\") | opacity(0.2);
+ draw circle([60, 90],51) | fill(['#f2f2f2','#333333']) | shading('axis',45) | fading(\"fuzzy ring 15 percent\");";
     let fig = ok(src);
     assert_eq!(fig.items.len(), 8, "两个按钮各四层");
     // 影子是同一颗圆挪了 1mm，填黑、半透明。

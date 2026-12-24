@@ -97,7 +97,7 @@ fn visit_keys(options: &mut [Key], visit: &mut impl FnMut(&mut u32)) {
 
 fn value(v: &mut Value, visit: &mut impl FnMut(&mut u32)) {
     match v {
-        Value::Range(a, b) | Value::Beside(a, b) => {
+        Value::Args(a, b) | Value::Range(a, b) | Value::Beside(a, b) => {
             value(a, visit);
             value(b, visit);
         }

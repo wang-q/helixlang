@@ -161,7 +161,7 @@ BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
   写成 identity：identity 会让 6.33 IR 的格子变成 6.33pt，正好大一倍。瓦片内容按 `Tile` 的几何
   在 y 向上写，五种各自画：`dots` 四角各一颗 0.5pt 的点，`fivepointed-stars` 按五个角，`bricks`
   五段 0.8pt 的线，`horizontal-lines-light-blue` 的两条带连底色，`crosshatch-dots-light-steel-blue`
-  的底色与两对点；后两种自带颜色，`patterncolor` 只给前三种。图案挂在图的原点，不随 `rotate=`
+  的底色与两对点；后两种自带颜色，`pattern` 的颜色参数只给前三种。图案挂在图的原点，不随 `rotate=`
   转，与 SVG 的 `userSpaceOnUse` 同口径。
 - `Clip`：`q`、区域路径 `W n`、子项、`Q`。区域是任意 `Item`，按 `Item::Clip` 的顺序递归。
 - 其余：`d` 写虚线（数组与 `dashphase`），`J`/`j`/`M` 写端头、折角与 miter，`w` 写线宽，

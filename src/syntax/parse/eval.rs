@@ -55,6 +55,9 @@ fn replacement(name: &str) -> Option<&'static str> {
         "below" => "Use `offset(-d)` on the text or sloped group.",
         "bendpos" => "Use `aspect(t)` on a parabola.",
         "prelength" => "Use `snake(length)` in `pinedge`.",
+        "patterncolor" => "Use `pattern(name,color)`.",
+        "shadeangle" => "Use `shading('axis',angle)`.",
+        "fadingangle" => "Use `fading(side,angle)`.",
         "shadowscale" => "Use `shadow(scale)`.",
         _ => return None,
     })

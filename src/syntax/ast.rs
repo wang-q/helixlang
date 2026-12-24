@@ -241,6 +241,9 @@ pub enum Value {
     Corners(Box<[Coord; 2]>),
     /// An evaluated color, e.g. `"#rrggbb"` or `"#rrggbbaa"`.
     Color(Rgba),
+    /// Two arguments of a modifier such as `pattern("dots","warm")`.
+    /// They travel together when a local key overrides an inherited one.
+    Args(Box<Value>, Box<Value>),
     /// The two color stops of a gradient.
     Range(Box<Value>, Box<Value>),
     /// The two components of a positional label or pin.

@@ -101,12 +101,12 @@ fn the_colours_stay_the_fill_keys() {
     );
 }
 
-/// `shading("axis")` names the linear gradient and still honors `shadeangle`.
+/// The second argument to `shading("axis")` rotates the gradient.
 #[test]
 fn axis_is_the_ramp_a_pair_of_colours_already_draws() {
-    let Some(Paint::Shade { angle, .. }) = fill(
-        "draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shading('axis') | shadeangle(90);",
-    ) else {
+    let Some(Paint::Shade { angle, .. }) =
+        fill("draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shading('axis',90);")
+    else {
         panic!("`fill(['warm','accent'])` 本来就是一个渐变");
     };
     assert_eq!(angle, 90.0);
@@ -201,16 +201,10 @@ fn a_shading_refuses_to_undo_what_was_written() {
         bare.contains("`fill('none')` in the same statement removed it"),
         "{bare}"
     );
-    let turned = err("draw rect([0, 0],[10, 10]) | shading('radial') | shadeangle(90);");
-    assert!(
-        turned.contains("radial shade is the same in every direction"),
-        "{turned}"
-    );
-    let ball = err("draw circle([0, 0],10) | shading('ball') | shadeangle(90);");
-    assert!(
-        ball.contains("radial shade is the same in every direction"),
-        "{ball}"
-    );
+    let turned = err("draw rect([0, 0],[10, 10]) | shading('radial',90);");
+    assert!(turned.contains("Only `shading(\"axis\")`"), "{turned}");
+    let ball = err("draw circle([0, 0],10) | shading('ball',90);");
+    assert!(ball.contains("Only `shading(\"axis\")`"), "{ball}");
 }
 
 /// 尖要一个颜色，所以坡不能当 `pgffillcolor` 的来源。

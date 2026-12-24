@@ -121,19 +121,20 @@ fn bricks_repeat_the_two_courses_and_their_joints() {
     assert!(out.contains("fill=\"none\""), "{out}");
 }
 
-/// With no `patterncolor` the tiles use the default body ink.
+/// Without a second argument the tiles use the default body ink.
 #[test]
 fn the_tile_is_drawn_in_the_body_ink_until_a_colour_says_otherwise() {
     let (_, colour) = tile("draw rect([0, 0],[10, 10]) | pattern('dots');");
     assert_eq!(colour, helixlang::palette::text());
 }
 
-/// `patterncolor` changes the tile ink on either side of `pattern`.
+/// A pattern and its optional color are one value, including in a style.
 #[test]
-fn pattern_color_recolours_the_tile_whichever_side_it_is_written() {
+fn a_pattern_carries_its_colour_through_variables_and_styles() {
     for src in [
-        "draw rect([0, 0],[10, 10]) | pattern('dots') | patterncolor('accent');",
-        "draw rect([0, 0],[10, 10]) | patterncolor('accent') | pattern('dots');",
+        "draw rect([0, 0],[10, 10]) | pattern('dots','accent');",
+        "options() | pattern('dots','accent') as @dots; draw rect([0,0],[10,10]) | style(@dots);",
+        "draw rect([0,0],[10,10]) | pattern(['dots','accent']);",
     ] {
         let (_, colour) = tile(src);
         assert_eq!(colour, accent(), "{src}");
@@ -214,7 +215,7 @@ fn the_manuals_two_patterns_are_both_drawable() {
 #[test]
 fn a_pattern_lays_over_a_flat_fill_in_a_second_statement() {
     let src = "draw rect([60, -30],[120, 30]) | fill(mix('#000000', '#ffffff', 0.5)) | stroke('none');
- draw rect([60, -30],[120, 30]) | pattern('bricks') | patterncolor('#ffffff') | stroke('none');
+ draw rect([60, -30],[120, 30]) | pattern('bricks','#ffffff') | stroke('none');
  draw line([62.11, -30],[62.11, 30]) | width(2.11);
  draw line([-60, 0],[60, 0]) | width(6) | stroke('#ff0000');";
     let out = svg(src);
@@ -310,11 +311,11 @@ fn the_steel_blue_dots_bring_their_own_colours() {
     assert!(def.contains("fill=\"#8a919a\""), "{def}");
 }
 
-/// Inherently colored tiles reject `patterncolor`.
+/// Inherently colored tiles reject a second argument.
 #[test]
 fn a_tile_with_its_own_colours_refuses_pattern_colour() {
     let msg = message(
-        "draw rect([0, 0],[10, 10]) | pattern('crosshatch-dots-light-steel-blue') | patterncolor('accent');",
+        "draw rect([0, 0],[10, 10]) | pattern('crosshatch-dots-light-steel-blue','accent');",
     );
     assert!(msg.contains("This tile has its own color"), "{msg}");
 }
@@ -336,13 +337,33 @@ fn the_pattern_modifier_requires_an_argument() {
     assert!(msg.contains("Arity") && msg.contains("pattern"), "{msg}");
 }
 
-/// `patterncolor` requires a pattern and a color other than `"none"`.
+/// Replacing a pattern drops its old color as well.
 #[test]
-fn pattern_color_needs_a_pattern_and_a_colour() {
-    let msg =
-        message("draw rect([0, 0],[10, 10]) | fill('accent') | patterncolor('accent');");
-    assert!(msg.contains("this statement must have `pattern`"), "{msg}");
-    let msg =
-        message("draw rect([0, 0],[10, 10]) | pattern('dots') | patterncolor('none');");
-    assert!(msg.contains("`patterncolor` requires a color"), "{msg}");
+fn a_local_pattern_replaces_the_whole_paint() {
+    for src in [
+        "draw rect([0,0],[10,10]) | pattern('dots','warm') | pattern('bricks');",
+        "draw rect([0,0],[10,10]) | style(options() | pattern('dots','warm')) | pattern('bricks');",
+    ] {
+        assert_eq!(
+            tile(src),
+            (Tile::Bricks, helixlang::palette::text()),
+            "{src}"
+        );
+    }
+    let expected = helixlang::Rgba::with_alpha(1., 0., 0., 0.5);
+    assert_eq!(
+        tile("draw rect([0,0],[10,10]) | pattern('dots',[1,0,0,0.5]);").1,
+        expected
+    );
+}
+
+/// A colored tile needs a real ink.
+#[test]
+fn a_pattern_requires_valid_ink() {
+    for ink in ["'none'", "1", "[1,0,0]", "'bad-color'"] {
+        let msg = message(&format!(
+            "draw rect([0,0],[10,10]) | pattern('dots',{ink});"
+        ));
+        assert!(msg.contains("color"), "{msg}");
+    }
 }

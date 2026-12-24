@@ -470,9 +470,7 @@ fn a_ball_is_five_stops() {
 
 #[test]
 fn a_pattern_is_a_tiling_pattern() {
-    let out = bytes(
-        r#"draw rect([10, 10],[70, 70]) | pattern('dots') | patterncolor('warm');"#,
-    );
+    let out = bytes(r#"draw rect([10, 10],[70, 70]) | pattern('dots','warm');"#);
     let text = String::from_utf8_lossy(&out);
     assert!(text.contains("/PatternType 1"), "面要落成瓦片：{text}");
     assert!(text.contains("/PaintType 1"), "瓦片画自己的墨：{text}");
@@ -548,7 +546,7 @@ draw text([10, 60],"Hi") | size(12);
 #[test]
 fn patterns_match_their_golden_file() {
     let src = r#"draw rect([10, 10],[110, 70]) | fill('bg');
-draw rect([20, 20],[60, 60]) | pattern('dots') | patterncolor('warm');
+draw rect([20, 20],[60, 60]) | pattern('dots','warm');
 draw rect([70, 20],[110, 60]) | pattern('bricks');
 "#;
     let out = pdf::to_pdf(&figure(src)).expect("PDF 应当能写出");

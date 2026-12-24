@@ -135,7 +135,7 @@ fn resolve_value(value: &mut Value, spacing: Walk) {
                 resolve_coord(coord, spacing);
             }
         }
-        Value::Range(a, b) | Value::Beside(a, b) => {
+        Value::Args(a, b) | Value::Range(a, b) | Value::Beside(a, b) => {
             resolve_value(a, spacing);
             resolve_value(b, spacing);
         }

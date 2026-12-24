@@ -1,7 +1,7 @@
 /// All drawing fields, including geometry and nested options. The host
 /// exposes each through `ast::modifier_name`. Diagnostics use this list
 /// to distinguish a misplaced option from a misspelling.
-pub const KEY_NAMES: [&str; 145] = [
+pub const KEY_NAMES: [&str; 142] = [
     "plane",
     "offset",
     "anchors",
@@ -42,7 +42,6 @@ pub const KEY_NAMES: [&str; 145] = [
     "stroke",
     "fill",
     "pattern",
-    "patterncolor",
     "shading",
     "width",
     "dash",
@@ -54,7 +53,6 @@ pub const KEY_NAMES: [&str; 145] = [
     "double",
     "core",
     "centers",
-    "shadeangle",
     "fillrule",
     "opacity",
     "anchor",
@@ -130,7 +128,6 @@ pub const KEY_NAMES: [&str; 145] = [
     "shorten",
     "shadow",
     "fading",
-    "fadingangle",
     "draw",
     "absolute",
     "amplitude",

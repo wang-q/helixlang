@@ -115,8 +115,7 @@ pub(super) fn paint_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Paint>> 
     if let Some(Value::Range(top, bottom)) = &k.value {
         let top = shade_end(top, k, diags)?;
         let bottom = shade_end(bottom, k, diags)?;
-        // The direction is `shadeangle`'s business, read after this key;
-        // straight down is the way a shade runs when nothing says otherwise.
+        // A linear gradient runs straight down until `shading` turns it.
         return Some(Some(Paint::Shade {
             top,
             bottom,
@@ -199,7 +198,13 @@ pub(super) fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
 /// grey to white from the top, grey in the middle out to white, and a blue
 /// ball), which is what lets `shading` mean "shade this shape" the way TikZ's
 /// own key does without a second set of colour keys.
-pub(super) fn shading_of(k: &Key, style: &mut Style, bare: bool, diags: &mut Vec<Diag>) {
+pub(super) fn shading_of(
+    k: &Key,
+    angle: Option<f32>,
+    style: &mut Style,
+    bare: bool,
+    diags: &mut Vec<Diag>,
+) {
     let name = match &k.value {
         Some(Value::Ident(name)) => name.as_str(),
         _ => {
@@ -226,17 +231,20 @@ pub(super) fn shading_of(k: &Key, style: &mut Style, bare: bool, diags: &mut Vec
         )
     };
     match name {
-        "axis" => match style.fill {
+        "radial" | "ball" if angle.is_some() => diags.push(Diag {
+            line: k.line,
+            col: k.col,
+            msg: r#"Only `shading("axis")` takes an angle."#.into(),
+        }),
+        "axis" => match &mut style.fill {
             None => {
                 style.fill = Some(Paint::Shade {
                     top: SHADE_GREY,
                     bottom: SHADE_WHITE,
-                    angle: 0.0,
+                    angle: angle.unwrap_or(0.),
                 });
             }
-            // The two colours of `fill(['a','b'])` are already this ramp; the word only
-            // names it, which is what TikZ writes when it means the default one.
-            Some(Paint::Shade { .. }) => {}
+            Some(Paint::Shade {angle: rotation, ..}) => *rotation = angle.unwrap_or(0.),
             Some(_) => diags.push(Diag {
                 line: k.line,
                 col: k.col,
@@ -393,7 +401,7 @@ pub(super) const SHADOW_GREY: Rgba = Rgba::rgb(0.5, 0.5, 0.5);
 /// face (`fill`, `pattern`) and the two ends of a path (`tips`). A line of
 /// type has none of the three — its ink is `color`, and the patch behind it is
 /// `bg` — so the key has nowhere to land. The rest of the style keys never
-/// reach this table: `opacity`, `zigzag`, `shadow`, `fading`, `fadingangle` and
+/// reach this table: `opacity`, `zigzag`, `shadow`, `fading` and
 /// `shading` are taken by their own refusals before the style is read, and
 /// `arrow` is the one a line of type answers.
 const WORD_WANTS: [(&str, &[&str]); 3] = [
@@ -413,10 +421,7 @@ const WORD_WANTS: [(&str, &[&str]); 3] = [
             "miterlimit",
         ],
     ),
-    (
-        "has no face",
-        &["fill", "fillrule", "pattern", "patterncolor", "shadeangle"],
-    ),
+    ("has no face", &["fill", "fillrule", "pattern"]),
     ("has no path", &["tips"]),
 ];
 
@@ -833,16 +838,14 @@ impl Compiler<'_> {
     /// would carry them to an item that draws its ink some other way and the
     /// ramp would be dropped without a word.
     pub(super) fn no_fading(&mut self, keys: &mut Keys, subject: &str) {
-        for name in ["fading", "fadingangle"] {
-            if let Some(k) = keys.take(name) {
-                self.diags.push(Diag {
+        if let Some(k) = keys.take("fading") {
+            self.diags.push(Diag {
                     line: k.line,
                     col: k.col,
                     msg: format!(
                         "{subject} has no shape to cover; `fading` fills this statement's own border"
                     ),
                 });
-            }
         }
         if let Some(k) = keys.take("shading") {
             self.diags.push(Diag {

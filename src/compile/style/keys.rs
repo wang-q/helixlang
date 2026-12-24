@@ -10,6 +10,18 @@ use crate::compile::style::{Keys, color_of};
 use crate::font::{Cut, Face};
 use crate::ir::Rgba;
 
+impl Key {
+    // Split only after style precedence has selected the complete call.
+    pub(in crate::compile) fn arguments(mut self) -> (Self, Option<Value>) {
+        if let Some(Value::Args(first, second)) = self.value {
+            self.value = Some(*first);
+            (self, Some(*second))
+        } else {
+            (self, None)
+        }
+    }
+}
+
 impl Keys {
     pub(in crate::compile) fn new(items: Vec<Key>) -> Self {
         let wrote_ink = items.iter().any(|k| {
@@ -54,6 +66,29 @@ impl Keys {
         });
         found
     }
+    pub(in crate::compile) fn with_number(
+        &mut self,
+        name: &str,
+        diags: &mut Vec<Diag>,
+    ) -> Option<(Key, Option<f32>)> {
+        let (key, extra) = self.take(name)?.arguments();
+        match extra {
+            None => Some((key, None)),
+            Some(Value::Num(n)) => Some((key, Some(n as f32))),
+            _ => {
+                diags.push(Diag {
+                    line: key.line,
+                    col: key.col,
+                    msg: format!(
+                        "`{}` requires a numeric second argument",
+                        modifier_name(name)
+                    ),
+                });
+                None
+            }
+        }
+    }
+
     /// Every key with one of these names, in the order they were written.
     ///
     /// TikZ adds labels and pins in the order given (`\node[...]` with three

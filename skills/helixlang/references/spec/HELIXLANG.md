@@ -662,7 +662,7 @@ angle`）。这里的盒子是写下的，所以同四条边框是一个词，�
 - **每条线各自起 dash 相位**。TikZ 的网格是一条路径，dash 一路数下去，角上的虚线段会被切断；
   这里十二条线是十二个图元，每条都从一个实段开始——虚线网格因此更整齐。
 
-`fill`、`pattern`、`shading`、`shadeangle`、`fillrule`、`name` 都被拒：一组开放线段没有面可填、
+`fill`、`pattern`、`shading`、`fillrule`、`name` 都被拒：一组开放线段没有面可填、
 铺坡或计数，也没有单一的路径名。`arrow` 只收 `none`，用于取消继承的箭头；启用箭头时报没有端点。`step` 的
 每一项要么是正数，要么是 0，0 表示那一向不画（TikZ 的 `grid [ystep=0]`，
 `pgfmanual-en-tikz-paths.tex:656`）；负的步长没有意义，报错。落不到两条线（框里连一个格
@@ -713,6 +713,8 @@ draw "p" | anchor("center") | beside("below",60) | circle(18) | name("q");
 
 选项函数返回新值。普通选项重复调用时后一次替换前一次，包括构造时已给的值。
 例如 `circle([0,0],8) | r(12)` 的半径是 12。`fill` 与 `pattern` 也相互替换。
+有两个参数的选项整体替换。例如 `pattern("dots","warm") | pattern("bricks")`
+使用默认颜色画砖纹。宿主传入图元记录时，`pattern("dots","warm")` 的字段值为 `["dots","warm"]`。
 标注、路径记号、树的折叠与入枝、图表系列、三维投影中的对象及其顶点按调用次序追加。
 直接设置的选项优先于 `style` 提供的选项，见 §2.4。
 
@@ -734,14 +736,12 @@ draw rect([50,10],[80,30]) | @outline() | corner(4);
 | 键 | 取值 | 默认 |
 | --- | --- | --- |
 | `stroke` | 颜色或 `none` | `none`；语句一个墨键都没写时补一条 `stroke("text")`（见下，`design/04-ink.md` 的「默认墨」） |
-| `fill` | 颜色、`[上色,下色]`（两色渐变，方向由 `shadeangle` 转）或 `none` | `none` |
-| `shading` | `axis` / `radial` / `ball`：这层坡往哪儿铺——从上沿到下沿、从框心到框边、还是拿一个颜色调出五个停点从左上照亮（见下「`shading` 说这层坡怎么铺」）。颜色仍取 `fill`：前两个要 `["warm","accent"]`、球要一个色；不写 `fill` 时用 PGF 的默认（灰到白、灰到白、蓝），显式写 `fill("none")` 与它冲突。`text` / `math` / `row` / `point` 没有面；`tree` 的枝条也是开放线段，没有面可填 | 不写即按 `fill` 自己的意思 |
+| `fill` | 颜色、`[上色,下色]`（两色渐变，用 `shading("axis",角度)` 转向）或 `none` | `none` |
+| `shading` | `"axis"` 线性渐变、`"radial"` 径向渐变或 `"ball"` 球面渐变。只有 `shading("axis",90)` 这类线性渐变可给角度，逆时针为正。前两种接收两色 `fill`，球面接收单色。见下文「`shading` 说这层坡怎么铺」 | 按 `fill` 决定 |
 | `fillrule` | `nonzero` / `evenodd`：一条自己穿过自己的闭合路径，面怎么数圈（见下「数圈」）；TikZ 是两个不带值的开关 `nonzero rule` / `even odd rule`。树枝是开放线段，没有面可填，写了报错 | `nonzero` |
-| `pattern` | 名字：`dots` / `fivepointed-stars` / `bricks` / `horizontal-lines-light-blue` / `crosshatch-dots-light-steel-blue`：这个面是一块瓦片铺满，而不是一种颜色（见下「图案」）。后两块自带颜色，`patterncolor` 换不掉它们。与 `fill` 同时出现时，最后调用的生效。树枝是开放线段，没有面可填，写了报错 | 无 |
-| `patterncolor` | 颜色：瓦片自己那道墨的颜色，TikZ 的 `pattern color`；写在 `pattern` 前后都一样。`pattern` 是自带颜色的那两块时报错 | `text`（默认墨） |
+| `pattern` | `"dots"`、`"fivepointed-stars"`、`"bricks"` 可带第二个参数指定颜色。`"horizontal-lines-light-blue"` 和 `"crosshatch-dots-light-steel-blue"` 自带颜色。与 `fill` 同时出现时，最后调用的生效 | 不画图案，启用时默认用 `text` 色 |
 | `shadow` | 在形状下方画阴影。`shadow()` 用默认缩放倍数，`shadow(1.3)` 指定倍数，须为正数。见下文「影子」 | 不画阴影，启用时默认放大 1.1 倍 |
-| `fading` | 文本。方向名 `south` / `north` / `east` / `west`（这个方向的边上淡到全无）、引号里的 `"circle with fuzzy edge 10 percent"` / `"…15 percent"` / `"…20 percent"` / `"fuzzy ring 15 percent"`（径向：中间实、边上淡掉，或边上留一道窄环），或 `none`（不淡）：这一句自己的墨照这条坡淡掉，TikZ 的 `path fading`（见下「`fading` 淡的是这一句自己的墨」）。`text` / `math` / `row` / `point` 写了报错 | 不写即不淡 |
-| `fadingangle` | 度（仅 `fading` 的四个方向词）：整条坡绕框心转多少，与 `rotate` 一样逆时针量，TikZ 的 `fading angle`；不写 `fading`、写 `fading("none")` 或径向淡出时都报错 | `0` |
+| `fading` | `"south"`、`"north"`、`"east"`、`"west"` 指定淡出方向，可带第二个参数指定逆时针角度。径向淡出和 `"none"` 不接收角度，见下文 | 不淡出 |
 | `width` | 非负数（逻辑像素），或一个名字：`ultra-thin` `very-thin` `thin` `semithick` `thick` `very-thick` `ultra-thick`，依次是 0.1 到 1.6pt，TikZ 的七个命名线宽 | `1.0` |
 | `dash` | 非负长度，偶数个、最多四对，交替画与不画（如 `[4,2]` 或 `[4,2,1,2]`）；画段长度至少有一个大于 0。也可写名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案 | `solid` |
 | `dashphase` | 数：虚线图案从第几段开始，TikZ 的 `dash phase`；SVG 的 `stroke-dashoffset` 数的也是这个距离，数照抄。没有有效虚线时不起作用 | `0` |
@@ -767,7 +767,6 @@ draw rect([50,10],[80,30]) | @outline() | corner(4);
 | `double` | 颜色或 `none`：给这条描边一个芯，`stroke` 的颜色成边框；`none` 关闭双线（见下「双线」） | 无（单线） |
 | `core` | 非负数：双线中间那道芯的宽度，TikZ 的 `double distance`；整条 `2 × width + core` 宽，两边边框各一个 `width`。没有 `double` 时报错 | 等于 `width` |
 | `centers` | 数：双线的两条线中心之间隔多远，TikZ 的 `double distance between line centers`；芯厚是它减 `width`，所以必须比线宽大。与 `core` 同写是矛盾 | 无（芯等于 `width`） |
-| `shadeangle` | 度（仅直坡：`fill(["warm","accent"])` 或 `shading("axis")`）：这层过渡朝哪边走，零度是上到下、`90` 是左到右，TikZ 的 `shading angle`。平涂、`radial` 与 `ball` 都没有方向可转，写了报错 | `0` |
 | `corner` | 非负数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写数值数组，每个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` |
 | `opacity` | 不透明度。取 0 到 1，含两端，越界报错。`text`、`math`、`row` 不收这个键，可写 `color(alpha("text_dim",0.4))` | `1` |
 | `anchor` | 这个点指的是盒子的哪个点：`center` / `north` / `south` / `east` / `west` / 四个角，基线的三种 `base` / `base_west` / `base_east`，中线的三种 `mid` / `mid_west` / `mid_east`。`text`、`math` 收这十五个；`rect`、`ellipse` 在 `size` 或字确定盒子时收这十五个，`fit` 不收。`circle` 的坐标固定指圆心，不收 `anchor`；圆周上的点写 `anchor("名字","方位")`（§2.4） | `base_west`（形状是 `center`） |
@@ -882,18 +881,17 @@ draw rect([50,10],[80,30]) | @outline() | corner(4);
 同一条语句中，`shading` 与 `fill("none")` 冲突。显式指定颜色时，`axis` 和 `radial` 需要两个颜色，
 `ball` 需要一个颜色，数量不符时报错。
 
-**`shadeangle` 转的是渐变，不是形状。** 零度从上沿走到下沿，`90` 从左沿走到右沿，`45` 从
+`shading("axis",角度)` 设置线性渐变的方向。零度从上沿走到下沿，`90` 从左沿走到右沿，`45` 从
 左上角走到右下角；角度是按形状自己的框算的，所以宽高不等的框上斜着的渐变会被拉伸，
 TikZ 的 `shading angle` 也把渐变铺满外接矩形，两边的变形一样（`pgfmanual-en-tikz-actions.tex:988`）。
-它只跟直坡一起写：`fill` 是平涂、没写，或者 `shading` 是径向或球面的时候都报错，这几种都没有
-方向可转。
+省略 `fill` 时使用默认的灰白渐变。平涂、径向渐变和球面渐变都不能指定方向。
 
 **`fading` 淡的是这一句自己的墨。** 写 `fading("south")` 之后，这句画的填充与描边一起往下淡：
 上沿全在，下沿全无，正中一半。四个方向 `south` / `north` / `east` / `west` 取自 fadings 库的
 四支坡（`libraries/pgflibraryfadings.code.tex:18-38`），名字指的是**淡掉的那一边**；`none` 是
 这一句不淡。坡铺在这句里所有墨合起来的框上，写了描边就往外各算半个线宽；`tree` 是复合语句，
-枝条各自铺坡，标签不在坡下（§2.6）；`fadingangle` 把
-整条坡绕框心转过去，与 `rotate` 一样逆时针量，斜着写在宽高不等的框上会被拉歪。它管的是
+枝条各自铺坡，标签不在坡下（§2.6）；`fading("south",45)` 把
+淡出方向绕框心逆时针旋转 45°，斜着写在宽高不等的框上会被拉歪。它管的是
 一整句的墨，所以"渐变铺面、再淡一层白"要两句同坐标的语句，手册第 189 页那个形状就是三层
 这样叠出来的。`text` / `math` / `row` / `point` 没有可罩的形状，写了报错。
 
@@ -908,7 +906,7 @@ draw circle([180, 60],40) | fill("warm") | fading("fuzzy ring 15 percent");
 径向淡出的范围是包围盒的内接椭圆。百分数表示淡出区域占半径的比例。
 `20 percent`、`15 percent` 和 `10 percent` 分别从半径的 80%、85% 和 90% 处开始淡出。
 
-径向淡出不接受 `fadingangle`，指定该键时报错。
+径向淡出不接受第二个参数，指定角度时报错。
 
 **一点上的尖。** 一条开路径的坐标全落在一处时（两端重合的 `line`、起角与终角相同的
 `arc`、两点重合的 `bend`、四点重合的 `curve`），它没有长度，也就没有切向。TikZ 在这里仍把尖
@@ -1131,9 +1129,9 @@ bevel。上限是 `miterlimit`，TikZ 的 `miter limit`，初始值 10，要一�
 `dots` 是 3pt 见方一颗点，`fivepointed-stars` 是 3mm 见方一颗半径 1mm 的五角星，
 `bricks` 是 4mm 见方两排砖，`horizontal-lines-light-blue` 是 100pt 宽、4pt 高的两条淡蓝横带，
 `crosshatch-dots-light-steel-blue` 是 8pt 见方一块钢青底上两对凹点。前三条瓦片本身不带底色，
-画的只有它自己的墨，颜色由 `patterncolor` 给（TikZ 的 `pattern color`，`:735`），不写就是
+画的只有它自己的墨，颜色由 `pattern` 的第二个参数给出（TikZ 的 `pattern color`，`:735`），不写就是
 默认墨；后两条是库里 `inherently colored` 的那一族，底色与几道墨都写在瓦片自己里，
-`patterncolor` 写了报错。图案库另有十五种，这五章的例子里没有一例用到，没有收；写别的
+给出颜色时报错。图案库另有十五种，这五章的例子里没有一例用到，没有收；写别的
 名字报错并列出这五种。
 
 `fill("warm") | pattern("dots")` 只铺圆点，调换顺序只填暖色。需要两层时对同一图元
@@ -1639,7 +1637,7 @@ draw math([@px-8,300],q(\sin\alpha)) | size(14) | color("miss") | anchor("base_e
 | 键 | 报的句子 |
 | --- | --- |
 | `stroke` `width` `dash` `dashphase` `dashexpand` `double` `core` `centers` `cap` `line_join` `miterlimit` | `has no stroke` |
-| `fill` `fillrule` `pattern` `patterncolor` `shadeangle` | `has no face` |
+| `fill` `fillrule` `pattern` | `has no face` |
 | `tips` | `has no path` |
 
 `opacity`、`zigzag`、`shadow`、`fading`、`shading` 在这三句上各有各的句子（§2.3 的键表）。
@@ -2014,7 +2012,7 @@ draw tree([40,150],"(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 
 `size` 与 `color` 管叶名和支持度。透明度与 `fading` 分别作用于每条枝条，`shadow` 也逐枝生成；
 叶名和支持度是独立文本，不受这些枝条样式影响。
-树枝是开放线段，没有可填的面，写 `fill`、`pattern`、`patterncolor`、`shading`、`shadeangle` 或 `fillrule` 都报错。
+树枝是开放线段，没有可填的面，写 `fill`、`pattern`、`shading` 或 `fillrule` 都报错。
 叶名与支持度共用一个颜色，所以支持度靠字号区分轻重，不靠颜色。
 
 三种布局都只产出 `line` 与 `text` 两种图元。按枝长或层级排树时，组缩放改变枝的 `depth` 与叶间距 `gap`，不改变字号、
@@ -2039,7 +2037,7 @@ draw tree([40,150],"(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 - 一条路径画两遍：`preaction` / `postaction` 不收，同一条路径要第二种样式时写两条语句，角与
   尺寸相同，谁写在前面谁在下面。TikZ 那条"一个矩形加一个圆"的路径是 `paths`（§2.2），回头
   再描一遍仍是两条语句。`path fading` 的八支都收了（`fading`，§2.3）：四支直坡与四个径向
-  的名字；径向的淡出没有 `fadingangle`。
+  的名字；径向淡出不接收角度。
 - 装饰：`mark` 放置记号，`decorate` 重复锯齿、正弦波、方波或弹簧（§2.3）。引脚上的蛇形用
   `pinedge(options() | snake())`（§2.5）。不支持 TikZ 的通用装饰状态机与自定义图案。箭头库的
   `/.tip`（给一支尖起名字）不收——十八支现成的形收了，自定义的没收，见 §2.3「箭头样式」。

@@ -47,7 +47,7 @@
 | `parabola` | `pgfmanual-en-tikz-paths.tex:691-785`、`basiclayer/pgfcorepathconstruct.code.tex:1261-1310` | 顶点默认在旧的当前点（`bend pos` 是 0），`parabola height` 是 `bend pos=.5` 加一个向上的偏移；两半各一条三次，系数 `.1125` / `.225` 是试出来的，这里换成精确的二次弧 |
 | 淡出的四支 | `libraries/pgflibraryfadings.code.tex:18-38` | `east` / `west` 是横向、`north` / `south` 是竖向的两色图，0bp 到 100bp；`south` 在 0bp（下沿）是 `pgftransparent!100`、75bp 起 `!0` |
 | 淡出铺开时的框与次序 | `basiclayer/pgfcoretransparency.code.tex:176-206`、`:219-252` | 先挪到框心、再按 `w/50`、`h/50` 放大、`#2`（`fading angle` 的 rotate）在放大之内；描过的那一支把框各边多算一个线宽。注释写明"没有变换时路径的左下角落在 25bp、右上角落在 75bp" |
-| 淡出是图状态 | `frontendlayer/tikz/tikz.code.tex:2247-2261`、`:553-581` | `path fading` 记的是名字与一个模式位，描边时走 `forcurrentpathstroked`；`fadingangle` 就是 `fading transform={rotate=…}` |
+| 淡出是图状态 | `frontendlayer/tikz/tikz.code.tex:2247-2261`、`:553-581` | `path fading` 记的是名字与一个模式位，描边时走 `forcurrentpathstroked`；`fading` 的角度参数对应 `fading transform={rotate=…}` |
 | 径向的四支 | `libraries/pgflibraryfadings.code.tex:39-57` | `circle with fuzzy edge 10 / 15 / 20 percent` 是中心 0bp 到 25bp 的径向坡，停点在 22.5 / 21.25 / 20bp 与 25bp；`fuzzy ring 15 percent` 在 21.25bp 与 25bp 之间夹一个 23.125bp 的实点。四条都写到 50bp（外圈），所以 25bp 那个圆正是框的边缘 |
 | 三种坡的名字与停点 | `frontendlayer/tikz/tikz.code.tex:628-650` | `shading=` 只选名字；`axis` 是竖着的五个停点（0/25bp 是 `bottom`、50bp 是 `middle`、75/100bp 是 `top`），起手 `top = gray`、`middle = gray!50!white`、`bottom = white`；`radial` 是 0bp `inner`、25bp 与 50bp `outer`，起手 `gray` 与白；`ball` 的灯在 `(-10bp, 10bp)`，五站是 `ball!15!white` / `!75!white` / `!70!black` / `!50!black` / `black`，球色起手 `blue` |
 | 这三种坡铺到框上 | `basiclayer/pgfcoreshade.code.tex:886-906` | `\pgfshadepath` 把路径的框铺在着色图的 25bp…75bp 之间（"the lower left corner of the path will lie on (25bp, 25bp)"），所以径向的 25bp 圆正是框的边中点；球的外圈 50bp 是它的两倍，`r="1"`，灯因此落在半宽的五分之二处 |

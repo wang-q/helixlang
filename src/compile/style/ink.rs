@@ -27,78 +27,31 @@ fn style_paint(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 bare = c.is_none();
                 style.fill = c;
             }
-        } else if let Some(tile) = tile_of(&k, diags) {
-            style.fill = Some(Paint::Pattern {
-                tile,
-                // TikZ's `pattern color` starts out black; here it starts out
-                // as the ink a statement that writes none of its own gets, or a
-                // pattern on the dark background would be invisible.
-                color: palette::text(),
-            });
+        } else {
+            let (k, color) = k.arguments();
+            if let Some(tile) = tile_of(&k, diags) {
+                let color = match color {
+                    None => palette::text(),
+                    Some(Value::Color(c)) if tile.backdrop().is_none() => c,
+                    _ => {
+                        diags.push(Diag {
+                            line: k.line,
+                            col: k.col,
+                            msg: if tile.backdrop().is_some() {
+                                "This tile has its own color. Omit the second argument to `pattern`."
+                            } else {
+                                "The second argument to `pattern` must be a color."
+                            }.into(),
+                        });
+                        palette::text()
+                    }
+                };
+                style.fill = Some(Paint::Pattern { tile, color });
+            }
         }
     }
-    if let Some(k) = keys.take("patterncolor") {
-        // TikZ stores the colour and hands it to the pattern when the options
-        // run, so it does not matter which side of `pattern` it is written on;
-        // here both orders land in the same place for the same reason.
-        match color_of(&k, diags) {
-            Some(Some(c)) => match &mut style.fill {
-                Some(Paint::Pattern { tile, .. }) if tile.backdrop().is_some() => {
-                    diags.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: "This tile has its own color (the library's `inherently colored` tiles), so `patterncolor` cannot change it; use `dots` or `bricks` for a single-color pattern"
-                            .to_string(),
-                    });
-                }
-                Some(Paint::Pattern { color, .. }) => *color = c,
-                _ => diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`patterncolor` sets a pattern color, so this statement must have `pattern`"
-                        .to_string(),
-                }),
-            },
-            Some(None) => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`patterncolor` requires a color; for no pattern, write `fill('none')`".to_string(),
-            }),
-            // `color_of` has already said what is wrong with the value.
-            None => {}
-        }
-    }
-    if let Some(k) = keys.take("shading") {
-        shading_of(&k, style, bare, diags);
-    }
-    if let Some(k) = keys.take("shadeangle") {
-        // TikZ's `shading angle` turns the shading, not the shape. It only
-        // means something under a gradient that has a direction, so a solid
-        // fill, and a ramp that runs outwards, are refused rather than left
-        // looking set.
-        match k.value {
-            Some(Value::Num(n)) => match &mut style.fill {
-                Some(Paint::Shade { angle, .. }) => *angle = n as f32,
-                Some(Paint::Radial { .. } | Paint::Ball(_)) => diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg:
-                        "`shadeangle` describes the direction of a linear shade: a radial shade is the same in every direction and has none to turn"
-                            .to_string(),
-                }),
-                _ => diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`shadeangle` requires a gradient `fill`: it says which way this shade runs"
-                        .to_string(),
-                }),
-            },
-            _ => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`shadeangle` requires an angle in degrees; 90 runs from left to right".to_string(),
-            }),
-        }
+    if let Some((k, angle)) = keys.with_number("shading", diags) {
+        shading_of(&k, angle, style, bare, diags);
     }
     if let Some(k) = keys.take("double")
         && let Some(c) = color_of(&k, diags)
@@ -456,43 +409,20 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if let Some(scale) = keys.num("shadow", diags) {
         style.shadow = Some(scale);
     }
-    // `fading` is TikZ's `path fading`: the four straight names of the fadings
-    // library, the four circular ones, or `none`; `fadingangle` is its `fading
-    // angle`. Both are read here and both are refused where they would change
-    // nothing: a ramp needs a shape to be fitted over, and an angle needs a
-    // straight ramp to turn.
-    let angle_key = keys.take("fadingangle");
-    let mut angle = 0.0;
-    let mut angle_ok = false;
-    if let Some(k) = &angle_key {
+    if let Some((k, angle)) = keys.with_number("fading", diags) {
         match k.value {
-            Some(Value::Num(n)) => {
-                angle = n as f32;
-                angle_ok = true;
-            }
-            _ => diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`fadingangle` requires an angle in degrees, measured counterclockwise like `rotate`"
-                    .to_string(),
-            }),
-        }
-    }
-    match keys.take("fading") {
-        Some(k) => match k.value {
             Some(Value::Ident(ref word)) if word == "none" => {
-                if let Some(k) = angle_key.filter(|_| angle_ok) {
+                if angle.is_some() {
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "`fadingangle` only applies to a directional `fading`: `none` has no fade to rotate"
-                            .to_string(),
+                        msg: "`fading('none')` has no fade to rotate.".into(),
                     });
                 }
             }
             Some(Value::Ident(ref word)) => {
                 if let Some(side) = Side::of(word) {
-                    style.fading = Some(Fading::Side { side, angle });
+                    style.fading = Some(Fading::Side { side, angle: angle.unwrap_or(0.) });
                 } else {
                     diags.push(Diag {
                         line: k.line,
@@ -512,11 +442,11 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     // A circular ramp is fitted to the box's two half-axes; a
                     // turned one would want another ellipse, and no example
                     // asks for it, so the key is refused instead of ignored.
-                    if let Some(k) = angle_key.filter(|_| angle_ok) {
+                    if angle.is_some() {
                         diags.push(Diag {
                             line: k.line,
                             col: k.col,
-                            msg: "`fadingangle` only turns the linear ramp written with the four direction words; a radial fading fills the box's inscribed ellipse and has no turn here"
+                            msg: "Only a directional `fading` takes an angle."
                                 .to_string(),
                         });
                     }
@@ -537,16 +467,6 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 msg: "`fading` requires a text name, one of `south`, `north`, `east`, `west`, or `none`, or one of the four radial names quoted as the library spells them (\"circle with fuzzy edge 15 percent\", \"fuzzy ring 15 percent\")"
                     .to_string(),
             }),
-        },
-        None => {
-            if let Some(k) = angle_key.filter(|_| angle_ok) {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`fadingangle` requires `fading`: it only says which way that fade turns"
-                        .to_string(),
-                });
-            }
         }
     }
     if let Some(a) = keys.num("opacity", diags) {

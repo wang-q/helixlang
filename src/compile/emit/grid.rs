@@ -37,14 +37,7 @@ impl Compiler<'_> {
         // shading, or a fill rule. These keys are expanded from `style` too;
         // reading them here prevents a style from carrying them into a `Line`
         // where they would have no effect.
-        for name in [
-            "fill",
-            "pattern",
-            "patterncolor",
-            "shading",
-            "shadeangle",
-            "fillrule",
-        ] {
+        for name in ["fill", "pattern", "shading", "fillrule"] {
             while let Some(k) = keys.take(name) {
                 let msg = if name == "fillrule" {
                     "`grid` is a set of open segments, with no face for `fillrule` to count"

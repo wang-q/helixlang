@@ -202,7 +202,7 @@ corners=10pt` / `sharp corners` / `rounded corners=5pt`，写成 `corner=(10.54,
 的阴影与渐变、第 189 页第二个的三层叠在同一组坐标上、第 188 页第四个那颗按钮。前两例写成
 一句 `paths`（一条语句、整条填一次，相交的那一弯只有一层）：影子是同一组坐标挪 1mm 的一份、
 填 `#000000@0.5`，渐变与星纹各按并集的盒子铺一遍。第二个是渐变加 2mm 白描边的一句、白面
-`path fading=south` 的第二句、半透明蓝转 45° 的第三句（`fill=左..右 shadeangle=90`、
+`path fading=south` 的第二句、半透明蓝转 45° 的第三句（`fill(["warm","accent"]) | shading("axis",90)`、
 `opacity=.5` 是 `#0000ff80`、`postaction` 就是「后一句、同坐标」）。按钮是一条路径叠四遍：
 影子（黑、半透明、挪 1mm、`circle with fuzzy edge 20 percent`）、图案（自带颜色的瓦片 +
 `circle with fuzzy edge 15 percent`）、亮面（白到灰、45°、两成透明）、边环（`fuzzy ring 15
@@ -230,7 +230,7 @@ percent` 加黑到更黑的坡），再加一条 `text`；两个按钮各四句�
   对过面板（`tests/shading.rs` 的 `the_three_panels_on_page_183_are_one_figure` 钉着三条
   定义，量法在 `04-ink.md` 的「三种坡」与 `12-pgf-check.md`）。
 - `Fill Pattern` 3 例（第 180 页）画得出：前两例是同一个圆铺点子、同一个矩形铺五角星，第二
-  例换成 `patterncolor=` 的两种颜色。第三例的路径是「左壁、半圆顶、右壁」再加一条底边，
+  例用 `pattern` 的第二个参数指定两种颜色。第三例的路径是「左壁、半圆顶、右壁」再加一条底边，
   一条语句装不下（`arc` 是独立的一句，不在 `line` 的步子表里），但那张画的面本来就是「矩形
   加半圆」两块，写成 `rect` 与 `wedge` 各一句、再按同一个相位各铺一遍砖，接缝看不出来；
   一句只有一种面。三个名字按这一层的规矩写成横线（`fivepointed-stars`）。

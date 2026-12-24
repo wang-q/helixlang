@@ -142,19 +142,19 @@ fn the_middle_of_a_shade_is_between_its_ends() {
     assert_eq!(Paint::Solid(Rgba::rgb(0.2, 0.3, 0.4)).at(0.9).g, 0.3);
 }
 
-/// `shadeangle` turns the gradient. At 90° it runs left to right and at 45°
+/// The axis angle turns the gradient. At 90° it runs left to right and at 45°
 /// it spans two corners (`pgfmanual-en-tikz-actions.tex:988`).
 #[test]
 fn an_angle_turns_the_gradient_not_the_shape() {
     let Some(Paint::Shade { angle, .. }) =
-        fill("draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shadeangle(90);")
+        fill("draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shading('axis',90);")
     else {
         panic!("还是渐变");
     };
     assert_eq!(angle, 90.0);
 
     let page = svg::to_svg(&ok(
-        "draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shadeangle(90);",
+        "draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shading('axis',90);",
     ));
     assert!(
         page.contains("x1=\"0\" y1=\"0.5\" x2=\"1\" y2=\"0.5\""),
@@ -167,7 +167,7 @@ fn an_angle_turns_the_gradient_not_the_shape() {
     );
 
     let page = svg::to_svg(&ok(
-        "draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shadeangle(45);",
+        "draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shading('axis',45);",
     ));
     assert!(
         page.contains("x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\""),
@@ -175,19 +175,19 @@ fn an_angle_turns_the_gradient_not_the_shape() {
     );
 }
 
-/// `shadeangle` needs a gradient fill.
+/// An axis angle can use the default stops, or a pair of colors.
 #[test]
 fn an_angle_needs_a_gradient_to_turn() {
     assert!(
-        err("draw rect([0, 0],[10, 10]) | fill('bg') | shadeangle(90);")
-            .contains("requires a gradient `fill`")
+        err("draw rect([0, 0],[10, 10]) | fill('bg') | shading('axis',90);")
+            .contains("requires a two-color `fill([")
     );
+    assert!(matches!(
+        fill("draw rect([0,0],[10,10]) | shading('axis',90);"),
+        Some(Paint::Shade { angle: 90., .. })
+    ));
     assert!(
-        err("draw rect([0, 0],[10, 10]) | shadeangle(90);")
-            .contains("requires a gradient `fill`")
-    );
-    assert!(
-        err("draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shadeangle('down');")
-            .contains("requires an angle")
+        err("draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shading('axis','down');")
+            .contains("requires a numeric angle")
     );
 }

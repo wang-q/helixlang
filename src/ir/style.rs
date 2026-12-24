@@ -119,8 +119,7 @@ pub enum FillRule {
 ///
 /// The last two bring their own colours — the library declares them with
 /// `\pgfdeclarepatterninherentlycolored`, and the picture inside them paints a
-/// backdrop as well as its marks. `patterncolor` has nothing to recolour on
-/// those, and the compiler says so rather than quietly ignoring it.
+/// backdrop as well as its marks. These tiles reject a second argument to `pattern`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tile {
     /// A dot at every lattice point, three points apart: `pattern("dots")`.
@@ -189,8 +188,7 @@ pub enum Paint {
     /// (`pgfcoreshade.code.tex:886-900`: the path's box lands on the middle
     /// half of the shading, so a stop at 25bp is the halfway line).
     ///
-    /// No angle travels with it: a ramp with no direction has nothing for
-    /// `shadeangle` to turn, and the compiler says so rather than dropping it.
+    /// A radial ramp has no direction and rejects a rotation angle.
     Radial {
         /// The colour at the middle.
         center: Rgba,
@@ -202,8 +200,8 @@ pub enum Paint {
     /// rim, at the five radii PGF declares, with the light up and to the left
     /// of the middle (`tikz.code.tex:639-645`).
     Ball(Rgba),
-    /// A tile repeated over the shape, drawn in one colour: TikZ's
-    /// `pattern` with `patterncolor`. A form-only tile's own background is
+    /// A tile repeated over the shape with `pattern(name,color)`.
+    /// A form-only tile's own background is
     /// empty, which is what lets a shape be filled with a colour and paved over
     /// in a second statement. The two tiles that bring their own colours ignore
     /// `color`, except for its alpha.

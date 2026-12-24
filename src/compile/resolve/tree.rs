@@ -129,14 +129,7 @@ impl Compiler<'_> {
             });
         }
         // Branches are open strokes, including those between tidy frames.
-        for name in [
-            "fill",
-            "pattern",
-            "patterncolor",
-            "shading",
-            "shadeangle",
-            "fillrule",
-        ] {
+        for name in ["fill", "pattern", "shading", "fillrule"] {
             while let Some(k) = keys.take(name) {
                 let msg = if name == "fillrule" {
                     "`tree` branches are open segments, with no face for `fillrule` to count"

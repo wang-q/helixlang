@@ -103,10 +103,11 @@ fn the_face_keys_have_no_border_to_cover() {
             assert!(said.contains("has no face"), "`{src}` 该说这一句：{said}");
         }
     }
-    let said =
-        message("draw text([0, 0],\"x\") | fill(['accent','text']) | shadeangle(30);");
+    let said = message(
+        "draw text([0, 0],\"x\") | fill(['accent','text']) | shading('axis',30);",
+    );
     assert_eq!(
-        count("draw text([0, 0],\"x\") | fill(['accent','text']) | shadeangle(30);"),
+        count("draw text([0, 0],\"x\") | fill(['accent','text']) | shading('axis',30);"),
         2,
         "{said}"
     );
@@ -138,7 +139,7 @@ fn a_key_that_complains_about_its_value_is_not_named_twice() {
     for key in [
         "| width('x')",
         "| fill('white')",
-        "| shadeangle(30)",
+        "| shading('axis',30)",
         "| core(2)",
         "| dash('rainbow')",
     ] {

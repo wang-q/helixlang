@@ -242,7 +242,7 @@ fn migration_guide_examples_run_in_the_documented_host() {
         (drawings, 3),
         (include_str!("../docs/design/30-reuse.md"), 4),
         (include_str!("../docs/design/31-directives.md"), 4),
-        (include_str!("../docs/design/32-functions.md"), 5),
+        (include_str!("../docs/design/32-functions.md"), 6),
     ] {
         let drawings = fenced_examples(document, "hxs");
         assert_eq!(drawings.len(), count);

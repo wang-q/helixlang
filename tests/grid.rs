@@ -216,7 +216,11 @@ fn a_grid_has_no_face_and_no_name() {
         err("options() | fill('warm') as @face; draw grid([0,0],[10,10],5) | style(@face);")
             .contains("has no face to fill")
     );
-    for key in ["| pattern('dots')", "| shading('axis')", "| shadeangle(30)"] {
+    for key in [
+        "| pattern('dots')",
+        "| shading('axis')",
+        "| shading('axis',30)",
+    ] {
         assert!(
             err(&format!("draw grid([0,0],[10,10],5) {key};"))
                 .contains("has no face to fill"),

@@ -154,10 +154,7 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
             ))
         }
         Value::List(_)
-            if matches!(
-                key,
-                "color" | "stroke" | "fill" | "bg" | "patterncolor" | "double"
-            ) =>
+            if matches!(key, "color" | "stroke" | "fill" | "bg" | "double") =>
         {
             eval::ink(&value).map(ast::Value::Color)
         }

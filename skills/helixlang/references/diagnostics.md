@@ -53,8 +53,8 @@
 | 消息 | 出处 | 为什么 | 怎么改 |
 | --- | --- | --- | --- |
 | `has no stroke` | `src/compile/style/mod.rs` | 在 `text` / `math` / `row` 上写了 `stroke`、`width`、`dash`、`cap`、`line_join`… | 字没有描边；要框就写 `draw rect([0,0]) \| size([50,24]) \| text("A");` |
-| `has no face` | `src/compile/style/mod.rs` | 同一批语句上写了 `fill`、`pattern`、`shadeangle` | 单条 `text` 或 `math` 可用 `bg()` 垫色。`row` 需要另画矩形 |
-| `` `tree` branches are open segments and have no face to fill `` | `src/compile/resolve/tree.rs` | 树枝是开路径，不接受面填充、图案或绕数规则 | 删除 `fill`、`pattern`、`patterncolor`、`shading`、`shadeangle`、`fillrule` |
+| `has no face` | `src/compile/style/mod.rs` | 同一批语句上写了 `fill`、`pattern`、`shading` | 单条 `text` 或 `math` 可用 `bg()` 垫色。`row` 需要另画矩形 |
+| `` `tree` branches are open segments and have no face to fill `` | `src/compile/resolve/tree.rs` | 树枝是开路径，不接受面填充、图案或绕数规则 | 删除 `fill`、`pattern`、`shading`、`fillrule` |
 | `` `page` removes the whole figure `` | `src/compile/scene/frame.rs` | 左沿在右沿右边，或与右沿重合 | 让 `left < right`，保留正宽的纸张 |
 | `` Text and math do not accept `opacity` `` | `src/syntax/parse/` | 字没有 `opacity` 这个键 | 写成 `color(alpha("text",0.5))` |
 | `` No color named `lime` `` | `src/compile/style/mod.rs` | 颜色名拼错，接近已知名字时会提示 | 对着 `references/palette.md` 的 28 个名字用 |

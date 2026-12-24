@@ -1,5 +1,5 @@
 //! Drawing modifiers use ordinary host calls. A flag has just the implicit
-//! receiver, and a parameter takes one more expression.
+//! receiver. A modifier with two arguments stores them together in an array.
 
 use super::{
     Graphic, Key, RangeInclusive, Text, Value, ast, coordinates, entry, eval, kind,
@@ -42,6 +42,10 @@ fn flag(key: &str) -> bool {
     )
 }
 
+fn optional_second(key: &str) -> bool {
+    matches!(key, "pattern" | "shading" | "fading")
+}
+
 pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
     if name == "draw" {
         return None;
@@ -49,6 +53,7 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
     let key = key_name(name);
     Some(match key {
         "bg" | "wave" | "tips" | "shadow" | "snake" => 1..=2,
+        _ if optional_second(key) => 2..=3,
         _ if flag(key) => 1..=1,
         _ if crate::KEY_NAMES.contains(&key) => 2..=2,
         _ => return None,
@@ -73,6 +78,9 @@ impl<'a> Graphic<'a> {
             [] if key == "bg" => Text("bg".into()),
             [] if flag(key) || matches!(key, "wave" | "tips") => Value::Bool(true),
             [v] if !flag(key) => v.clone(),
+            [first, second] if optional_second(key) => {
+                Value::List([first.clone(), second.clone()].into())
+            }
             _ => return Err(format!("Invalid arguments for `{name}`")),
         };
         if super::required(self.kind)?.contains(&key) {
@@ -242,6 +250,32 @@ fn number_or_pair(key: &str, value: &Value) -> Result<ast::Value, String> {
     Ok(ast::Value::Coord(ast::Coord::Abs(a, b)))
 }
 
+// Validate both direct calls and arrays supplied by the host.
+fn arguments(key: &str, value: &Value) -> Result<ast::Value, String> {
+    let Value::List(items) = value else {
+        return slots::option_value(key, value.clone());
+    };
+    let name = ast::modifier_name(key);
+    let [first, second] = items.as_slice() else {
+        return Err(format!("`{name}` requires a name or a pair of arguments."));
+    };
+    let first = slots::option_value(key, first.clone())?;
+    let second = match key {
+        "pattern" => ast::Value::Color(
+            eval::ink(second)
+                .map_err(|why| format!("Invalid `pattern` color. {why}"))?,
+        ),
+        "shading" | "fading" => {
+            let angle = eval::number(second).map_err(|why| {
+                format!("`{name}` requires a numeric angle in degrees. {why}")
+            })?;
+            ast::Value::Num(angle)
+        }
+        _ => unreachable!("optional second argument"),
+    };
+    Ok(ast::Value::Args(Box::new(first), Box::new(second)))
+}
+
 fn option(
     owner: &str,
     key: &str,
@@ -261,6 +295,7 @@ fn option(
             }
             None
         }
+        _ if optional_second(key) => Some(arguments(key, value)?),
         "label" | "pin" | "split" => {
             Some(placed_content(key, value, line, col, depth + 1)?)
         }
@@ -399,7 +434,7 @@ fn option(
         "bg" | "color" | "stroke" | "fill" => Some(ast::Value::Color(eval::ink(value)?)),
         "line" | "point" | "face" | "text" | "scatter" | "bar" | "histogram"
         | "x-axis" | "y-axis" | "ticks" | "pinedge" | "decorate" | "branch"
-        | "collapse" | "style" | "fading"
+        | "collapse" | "style"
             if kind(value) == Some("options") =>
         {
             Some(ast::Value::Keys(Graphic::read(value)?.options(
