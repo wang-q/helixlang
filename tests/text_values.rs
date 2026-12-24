@@ -149,9 +149,13 @@ fn a_grouped_position_keeps_its_own_diagnostics() {
         let diag = error(&source, cause);
         assert_eq!((diag.line, diag.col), (1, 21), "{diag}");
     }
-    for args in ["()", "([0,0])", "([0,0],'a','b')"] {
+    for (args, reason) in [
+        ("()", "Arity"),
+        ("([0,0])", "Expected text"),
+        ("([0,0],'a','b')", "Arity"),
+    ] {
         let source = format!("draw point([0,0],'p');\ndraw text{args} | bg();");
-        let diag = error(&source, "Arity");
+        let diag = error(&source, reason);
         assert_eq!((diag.line, diag.col), (2, 6), "{diag}");
     }
 }
@@ -280,7 +284,7 @@ fn invalid_arguments_report_the_offending_function() {
         assert_eq!((d.line, d.col), (2, 5), "{source}: {d}");
     }
     for (source, hint) in [
-        ("draw text([0,0]);", "Arity"),
+        ("draw text([0,0]);", "Expected text, got list"),
         ("draw text([0,0],null);", "text"),
         ("text([0,0],NaN)", "finite"),
         ("draw text([1],2);", "[x,y]"),

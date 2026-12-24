@@ -420,7 +420,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw row(@p,["A",formula("x")]);`
+    /// `draw row(@p,["A",math("x")]);`
     Row {
         /// Where the row's baseline starts, at its left end.
         at: Coord,

@@ -40,3 +40,17 @@ draw rect([0,0]) | text("A") | minimum([64,24]) | name("a");
 draw wedge([128,0]) | r([6,20]) | angle([-90,90]) | fill("warm");
 draw bend("a",[128,0]) | angle([45,-135]) | looseness([1.5,1]) | arrow("end");
 ```
+
+## 混排的内容
+
+`span("A")` 改成 `text("A")`，`formula("x")` 改成 `math("x")`。
+单参数形式返回选项组，分别等于 `options() | text("A")` 和 `options() | math("x")`。
+单独绘制时给出位置，如 `draw math([0,0],"x");`。
+
+`row` 数组中单独一项 `"\n"` 代替 `newline()`。不带样式的正文可直接给字符串。
+从宿主传入段数组时，也用上述选项组或字符串。
+
+```hxs
+math("x^2") | color("warm") as @term;
+draw row([0,60],["平方",@term,"\n",text("根") | cut("bold"),math("x")]) | matrix();
+```

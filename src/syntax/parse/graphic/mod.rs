@@ -76,10 +76,9 @@ fn required(kind: &str) -> Result<&'static [&'static str], String> {
         "bend" | "parabola" | "brace" | "grid" | "meet" | "chart" => &["a", "b"],
         "boolean" => &["op", "a", "b"],
         "svg" => &["d"],
-        "options" | "arc" | "wedge" | "project" | "newline" => &[],
+        "options" | "arc" | "wedge" | "project" => &[],
         "tree" => &["at", "newick"],
         "row" => &["at", "pieces"],
-        "span" | "formula" => &["text"],
         "edges" => &["at", "arms"],
         "arm" => &["at"],
         "group" | "paths" => &["children"],
@@ -179,9 +178,6 @@ impl<'a> Graphic<'a> {
             "svg" => {
                 string(&self.fields["d"])?;
             }
-            "span" | "formula" => {
-                string(&self.fields["text"])?;
-            }
             _ => {}
         }
         Ok(())
@@ -217,14 +213,14 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
     Some(match name {
         "circle" | "rect" | "point" => 1..=2,
         "ellipse" => 1..=1,
-        "text" | "math" => 2..=2,
-        "options" | "project" | "newline" => 0..=0,
+        "text" | "math" => 1..=2,
+        "options" | "project" => 0..=0,
         "line" | "curve" | "spline" => 1..=usize::MAX,
         "hv" | "vh" | "sine" | "cosine" | "svg" => 1..=1,
         "bend" | "parabola" | "brace" | "meet" | "chart" | "tree" | "row" | "edges" => {
             2..=2
         }
-        "span" | "formula" | "arm" | "usepic" => 1..=1,
+        "arm" | "usepic" => 1..=1,
         "boolean" => 3..=3,
         "grid" => 1..=3,
         "arc" | "wedge" | "group" | "paths" => 0..=1,
@@ -234,9 +230,7 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
 
 pub(super) fn call<'a>(name: &'a str, args: &'a [Value]) -> Result<Value, String> {
     let graphic = match (name, args) {
-        ("options" | "arc" | "wedge" | "project" | "newline", []) => {
-            Graphic::new(name, &[])
-        }
+        ("options" | "arc" | "wedge" | "project", []) => Graphic::new(name, &[]),
         ("group" | "paths", []) => Graphic::new(name, &[("children", &Value::Null)]),
         ("group" | "paths", [children @ List(_)]) => {
             Graphic::new(name, &[("children", children)])
@@ -245,7 +239,10 @@ pub(super) fn call<'a>(name: &'a str, args: &'a [Value]) -> Result<Value, String
         ("usepic", [pic]) => Graphic::new(name, &[("pic", pic)]),
         ("row", [at, pieces]) => Graphic::new(name, &[("at", at), ("pieces", pieces)]),
         ("edges", [at, arms]) => Graphic::new(name, &[("at", at), ("arms", arms)]),
-        ("span" | "formula", [text]) => Graphic::new(name, &[("text", text)]),
+        ("text" | "math", [body]) => {
+            string(body)?;
+            Graphic::new("options", &[(name, body)])
+        }
         ("arm", [at]) => Graphic::new(name, &[("at", at)]),
         ("arc" | "wedge", [center]) => Graphic::new(name, &[("at", center)]),
         ("line" | "curve" | "spline", [first, ..])
@@ -372,9 +369,6 @@ pub(super) fn draw(
     }
     let statement = match graphic.kind {
         "options" => return Err("An options record cannot be drawn by itself".into()),
-        "span" | "formula" | "newline" => {
-            return Err("A row piece belongs in a `row`.".into());
-        }
         "arm" => return Err("An arm belongs in `edges`.".into()),
         "svg" => {
             let d = string(&graphic.fields["d"])?;

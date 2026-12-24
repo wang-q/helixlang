@@ -165,7 +165,7 @@ draw line("a","b") | arrow("end");
 | `usepic` | `usepic("dot") \| at([20,30])` | 放置 Rust 库注册的图块，变换同 `group`。按路径放置可用 `at(on_path("p",0.1)) \| sloped() \| step(24)`。 |
 | `project` | `project() \| view([20,30,0]) \| line(options() \| p([0,0,0]) \| p([10,20,30]))` | 三维投影。`point`、`line`、`face`、`text` 各接收一组选项。每次 `p` 添加一个三维点。 |
 | `boolean` | `boolean("difference","a","b") \| fill("accent")` | 两个闭合区域做差。还可取 `"union"`、`"intersection"`、`"xor"`。 |
-| `row` | `row([0,0],["值 ",formula("x"),newline(),span("A") \| size(18)])` | 一行内各段共用基线。`newline()` 换行，`matrix()` 对齐各列。`gap` 给出段间距。 |
+| `row` | `row([0,0],["值 ",math("x"),"\n",text("A") \| size(18)])` | 一行内各段共用基线。`"\n"` 换行，`matrix()` 对齐各列。`gap` 给出段间距。 |
 | `point` | `point([0,0],"p") \| dot()` | 登记命名坐标。省略 `dot()` 时只登记位置。也可写 `point([0,0]) \| name("p")`。 |
 | `tree` | `tree([0,50],"(A,B);") \| depth(100) \| gap(24)` | Newick 树。`mode("chronogram")` 画计时树，`mode("tidy")` 画带框树，布局见 §2.6。 |
 | `group` | `group(@items) \| at([16,8]) \| scale(2)` | 图元数组共用坐标系。用 `draw group() { … }` 写局部语句和绑定。 |
@@ -1408,7 +1408,7 @@ SVG 和 PDF 保留矢量图元，PNG 每层透明组额外使用一幅透明画�
 
 `text(@p,"A")` 在点 `@p` 排正文，支持中文。`rotate` 转动整个字盒。
 `math(@p,"x")` 在同一点排公式，公式内容是 LaTeX 子集。两者都需要 `draw` 才会出现在图中。
-同一行里混排正文与公式用 `row` 和 `formula`，在形状内排公式用 `math` 选项。
+同一行里混排正文与公式用 `row` 和 `math`，在形状内排公式用 `math` 选项。
 `text` 的正文里不识别 `$…$`。
 
 **一条 `text` 可以不只一行，也不只一个颜色、不只一套字面**，但换行、换色、加粗、倾斜都是作者
@@ -1528,14 +1528,14 @@ SVG 对含首尾或连续空格的文字写 `white-space="pre"`，避免默认�
 `row` 把正文与公式从同一个起点依次向右排，段与段共用基线。
 
 ```hxs
-draw row([60,240],["半径 ",formula("r")," 的圆面积是 ",formula(q(\pi r^2))]) | size(15) | gap(5);
+draw row([60,240],["半径 ",math("r")," 的圆面积是 ",math(q(\pi r^2))]) | size(15) | gap(5);
 ```
 
-`row` 的第一项是这一行的左端，第二项是段数组。字符串直接排正文，`span("速度")`
-还可接本段的选项。`formula("v")` 排行内公式。正文与公式都接受文本表达式，
-数值先转为文本，例如 `draw row([0,0],[max(2,3) | str(),formula(q(\alpha))]);`。
+`row` 的第一项是这一行的左端，第二项是段数组。字符串直接排正文，`text("速度")`
+还可接本段的选项。`math("v")` 排行内公式。正文与公式都接受文本表达式，
+数值先转为文本，例如 `draw row([0,0],[max(2,3) | str(),math(q(\alpha))]);`。
 
-每一段可单独设置选项，如 `[span("速度") | face("serif") | cut("bold"),formula("v") | size(20) | color("warm")]`。
+每一段可单独设置选项，如 `[text("速度") | face("serif") | cut("bold"),math("v") | size(20) | color("warm")]`。
 各段的 `size` 和 `color` 覆盖整行的默认值，只管这一段。正文还可用 `face` 覆盖整行字体，
 用 `cut` 指定字面，行内标记优先。公式段不收字体与字面。段内写 `gap`、`rotate` 或未知键报错。
 
@@ -1548,14 +1548,14 @@ draw row([60,240],["半径 ",formula("r")," 的圆面积是 ",formula(q(\pi r^2)
 
 整行的 `rotate` 绕行盒中心逆时针转，行宽包含段间距，上高与下深各取所有段里的最大值。
 独立的 `math` 绕公式盒中心转，旋转时不能加 `bg`。外层 `rotate` 只移动这两种语句的坐标。
-在两段之间插入 `newline()` 换行，例如 `draw row([0,60],["R",formula("U/I"),newline(),"P",formula("UI")]) | matrix();`。
+在两段之间插入 `"\n"` 换行，例如 `draw row([0,60],["R",math("U/I"),"\n","P",math("UI")]) | matrix();`。
 第一行从给定坐标开始，后续行向下排。默认基线间距取行距与上下两行所需高度中的较大值。
 写 `rowsep(8)` 时两行盒之间留 8 像素。写 `matrix()` 时每段占一格，各行格数相同，列宽取该列最宽的一格。
 多行一起绕整个盒心旋转。空行或正文段里的 `\n` 报错。`size(0)` 不生成图元，仍检查语法、颜色与公式。
 
 #### 值：一句话，或一个数
 
-`text` 与 `math` 的内容可以是字符串或有限数。给出数时，解析器先按下面五个键把数写成字符串。
+带坐标的 `text` 与 `math` 的内容可以是字符串或有限数。给出数时，解析器先按下面五个键把数写成字符串。
 `text` 把结果当正文排，`math` 把结果交给公式排版器。例如 `draw math([0,0],3.12) | fixed(1);` 排出 `3.1`。
 整数按原值排印。`draw text([0,0],9007199254740993) | decimals(0);` 的末位仍是 3。
 `sci`、`si` 和 `bases` 会按数量级缩放或舍入。需要保留编号开头的零时，直接传入文本。
@@ -1926,7 +1926,7 @@ draw text([@bar / 2,10],@label) | size(if(width(@label,12) + 8 <= @bar,12,0)) | 
 **一行里只要有一个数学符号，这一行就交给 `math`**——`r² = 0.87` 整条是数学。
 
 同一条判据也管上下标：**`text` 没有 `sub` / `sup` 键，也不会加。** `V_{max}` 写
-`formula("V_{max}")`。理由不是省事，而是上下标的位置与缩比只有排版引擎算得准——自己给一个
+`math("V_{max}")`。理由不是省事，而是上下标的位置与缩比只有排版引擎算得准——自己给一个
 "上标抬 0.42 em、缩到 0.7"的常数，同一个式子里的 `\frac` 一深就会露出两套比例。文字层
 只负责"这行字用哪个字体、多大、什么颜色、从哪儿开始排"。
 
@@ -2353,7 +2353,6 @@ draw on_path("route",0.5)
 | --- | --- |
 | `circle`、`ellipse`、`rect`、`point`、`arm`、`hv`、`vh`、`sine`、`cosine` | `at`。两角矩形与围住多个对象的形状把点列放在这一项 |
 | `text`、`math` | `at`、`text` |
-| `span`、`formula` | `text` |
 | `line`、`curve`、`spline` | `points` |
 | `bend`、`parabola`、`brace`、`grid`、`meet`、`chart` | `a`、`b` |
 | `boolean` | `op`、`a`、`b` |
@@ -2362,7 +2361,10 @@ draw on_path("route",0.5)
 | `row`、`edges` | `at` 与相应的 `pieces` 或 `arms` |
 | `group`、`paths` | `children`。带语句块或省略多边形子路径时为 `null` |
 | `usepic` | `pic` |
-| `arc`、`wedge`、`project`、`options`、`newline` | 无 |
+| `arc`、`wedge`、`project`、`options` | 无 |
+
+省略位置的 `text("A")` 和 `math("x")` 构造 `options` 记录，分别带一个 `text` 或 `math` 字段。
+两种记录均可放在 `row` 的 `pieces` 里。直接用 `draw` 绘制时要给出位置。
 
 其余字段保存显式设置的选项。[按调用次序追加的选项](#23-键)一律写在 `items` 数组里，即使只有一项也不能写在记录顶层。
 例如 `label("A") | pin("B")` 对应 `["items",[["label","A"],["pin","B"]]]`。在这个图元上继续调用 `label("C")`，C 排在 B 后面。

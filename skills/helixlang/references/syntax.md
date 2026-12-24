@@ -79,7 +79,7 @@ draw on_path("s",0.5) | @raise(8) | text("50%") | anchor("base");
 | `usepic` | `usepic("dot") \| at([20,30])` | 放置 Rust 库注册的图块，变换同 `group`。按路径放置可用 `at(on_path("p",0.1)) \| sloped() \| step(24)`。 |
 | `project` | `project() \| view([20,30,0]) \| line(options() \| p([0,0,0]) \| p([10,20,30]))` | 三维投影。`point`、`line`、`face`、`text` 各接收一组选项。每次 `p` 添加一个三维点。 |
 | `boolean` | `boolean("difference","a","b") \| fill("accent")` | 两个闭合区域做差。还可取 `"union"`、`"intersection"`、`"xor"`。 |
-| `row` | `row([0,0],["值 ",formula("x"),newline(),span("A") \| size(18)])` | 一行内各段共用基线。`newline()` 换行，`matrix()` 对齐各列。`gap` 给出段间距。 |
+| `row` | `row([0,0],["值 ",math("x"),"\n",text("A") \| size(18)])` | 一行内各段共用基线。`"\n"` 换行，`matrix()` 对齐各列。`gap` 给出段间距。 |
 | `point` | `point([0,0],"p") \| dot()` | 登记命名坐标。省略 `dot()` 时只登记位置。也可写 `point([0,0]) \| name("p")`。 |
 | `tree` | `tree([0,50],"(A,B);") \| depth(100) \| gap(24)` | Newick 树。`mode("chronogram")` 画计时树，`mode("tidy")` 画带框树，布局见 §2.6。 |
 | `group` | `group(@items) \| at([16,8]) \| scale(2)` | 图元数组共用坐标系。用 `draw group() { … }` 写局部语句和绑定。 |
@@ -127,7 +127,7 @@ draw on_path("s",0.5) | @raise(8) | text("50%") | anchor("base");
 - 公式可用 `draw math([0,0],q(\tan\theta));`。单双引号里的 `\t`、`\n`、`\r` 会转义，写 `"\\tan\\theta"` 才保留命令。
   矩阵两行之间的 `\\` 在图稿里写成 `\\\\`。`q(…)` 里遇圆括号时用 `\(` 和 `\)`。
 - `math` 收的是 **LaTeX 子集**，`\text{}`、`\color{}`、`\Huge` 会被**拒绝**（§2.5）。
-  在一行里混排正文与公式用 `draw row([0,0],["正文",formula(q(\alpha))]);`。两段都可写返回文本的表达式（§2.5）。
+  在一行里混排正文与公式用 `draw row([0,0],["正文",math(q(\alpha))]);`。两段都可写返回文本的表达式（§2.5）。
 - `anchor` 说这个点落在字盒的哪个方位：15 个词，`base_west` 是 `text` 的默认、`center` 是形状的默认。
 - 正文字符串里的行内样式仍写 `[字]{color=warm}`、`[字]{cut=bold}`。字面的 `[` 写成 `\[`。
   公式里的 `\left[ … \right]` 不受影响。

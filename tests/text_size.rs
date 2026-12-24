@@ -97,7 +97,7 @@ fn zero_size_text_still_rejects_a_rotated_backdrop() {
 fn zero_size_rows_emit_no_items_and_need_no_glyphs() {
     for source in [
         "draw row([0,0],[\"字\"]) | size(0);",
-        "draw row([0,0],[\"[字]{cut=bold color=warm}\",formula(\"x^2\")]) | size(0);",
+        "draw row([0,0],[\"[字]{cut=bold color=warm}\",math(\"x^2\")]) | size(0);",
     ] {
         let source = format!("page options() | bbox([[0,0],[100,100]]); {source}");
         let figure = compile(&source).unwrap_or_else(|diags| panic!("{diags:?}"));
@@ -112,7 +112,7 @@ fn zero_size_rows_still_validate_their_contents() {
     for source in [
         r#"draw row([0,0],["[x]{color=nosuch}"]) | size(0);"#,
         r#"draw row([0,0],["a\nb"]) | size(0);"#,
-        r#"draw row([0,0],[formula("\color{red}x")]) | size(0);"#,
+        r#"draw row([0,0],[math("\color{red}x")]) | size(0);"#,
     ] {
         assert!(compile(source).is_err(), "{source}");
     }

@@ -87,7 +87,7 @@ draw group(@dots) | at([12,48]) | opacity(0.5);
 | `boolean difference "u" "v";` | `draw boolean("difference","u","v");` |
 | `text on_path("s",0.5) "解析" bg=bg;` | `draw "s" \| on_path(0.5) \| text("解析") \| bg();` |
 | `math [0,0] "x" size=18;` | `draw math([0,0],"x") \| size(18);` |
-| `row [0,0] { "值"; math "x"; }` | `draw row([0,0],["值",formula("x")]);` |
+| `row [0,0] { "值"; math "x"; }` | `draw row([0,0],["值",math("x")]);` |
 | `edges "a" { "b"; "c" angle=20; }` | `draw edges("a",["b",arm("c") \| angle(20)]);` |
 | `group at=[12,8] { circle [0,0] r=3; }` | `draw group() \| at([12,8]) { draw circle([0,0],3); }` |
 | `paths merge { line "a" "b"; line "b" "c"; }` | `draw paths() \| merge() { draw line("a","b"); draw line("b","c"); }` |

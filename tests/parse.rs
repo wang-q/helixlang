@@ -242,7 +242,7 @@ fn migration_guide_examples_run_in_the_documented_host() {
         (drawings, 3),
         (include_str!("../docs/design/30-reuse.md"), 4),
         (include_str!("../docs/design/31-directives.md"), 4),
-        (include_str!("../docs/design/32-functions.md"), 2),
+        (include_str!("../docs/design/32-functions.md"), 3),
     ] {
         let drawings = fenced_examples(document, "hxs");
         assert_eq!(drawings.len(), count);
@@ -800,7 +800,7 @@ fn reject_empty_statements_and_unterminated_commands() {
         "draw row([0,0],['a',;,'b']);",
         "draw edges([0,0],[,[1,2]]);",
         "draw edges([0,0],[[1,2],,[2,3]]);",
-        "draw row([0,0],['x',formula('y')]);;",
+        "draw row([0,0],['x',math('y')]);;",
         "draw edges([0,0],[[1,1]]);;",
         "layer 1",
         "draw group([circle([0,0],2)]) | spacing(20)",

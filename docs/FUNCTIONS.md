@@ -1,6 +1,6 @@
 # HelixLang 函数索引
 
-本页按作图任务列出 HelixLang 提供的 206 个函数名。
+本页按作图任务列出 HelixLang 提供的 203 个函数名。
 同名函数的用法放在一起，每种写法各有一段示例。
 HelixExpr 的公共函数见该项目的文档。
 `draw`、`each`、`layer` 和 `page` 见[绘图指令](HELIXLANG.md#绘图指令)。
@@ -1172,6 +1172,12 @@ draw text([0,0],"A");
 draw rect([0,0]) | text("A");
 ```
 
+只给正文时返回一段可以带样式的文字，例如混排中的第二段。
+
+```hxs
+draw row([0,0],["A",text("B") | color("warm")]);
+```
+
 在标注的选项中设置标注文字。
 
 ```hxs
@@ -1191,6 +1197,12 @@ draw project()
 
 ```hxs
 draw math([0,0],"x^2");
+```
+
+只给公式时返回一段可混排的内容。
+
+```hxs
+draw row([0,0],["面积",math("πr^2")]);
 ```
 
 接在形状后面时，把公式排在形状内。
@@ -1268,34 +1280,10 @@ draw text([0,0],"A") | bg("track") | inset(5);
 
 #### `row`
 
-把文字、公式和换行排在一起，同一行共用基线。
+把文字和公式排在一起，同一行共用基线。单独一项 `"\n"` 表示换行。
 
 ```hxs
-draw row([0,0],["半径",formula("r"),newline(),"直径",formula("2r")]);
-```
-
-#### `span`
-
-给 `row` 中的一段正文单独设置样式。
-
-```hxs
-draw row([0,0],["A",span("B") | color("warm")]);
-```
-
-#### `formula`
-
-在 `row` 中插入一段公式。
-
-```hxs
-draw row([0,0],["面积",formula("πr^2")]);
-```
-
-#### `newline`
-
-在 `row` 中换行。
-
-```hxs
-draw row([0,0],["A",newline(),"B"]);
+draw row([0,0],["半径",math("r"),"\n","直径",math("2r")]);
 ```
 
 #### `gap`
@@ -1325,7 +1313,7 @@ draw chart([0,0],[160,90])
 指定 `row` 中相邻两行字盒的间距。
 
 ```hxs
-draw row([0,0],["A",newline(),"B"]) | rowsep(8);
+draw row([0,0],["A","\n","B"]) | rowsep(8);
 ```
 
 #### `matrix`
@@ -1333,7 +1321,7 @@ draw row([0,0],["A",newline(),"B"]) | rowsep(8);
 让 `row` 中同一列的各段左端对齐。
 
 ```hxs
-draw row([0,0],["A","1",newline(),"ABC","2"]) | matrix();
+draw row([0,0],["A","1","\n","ABC","2"]) | matrix();
 ```
 
 ### 形状内的文字

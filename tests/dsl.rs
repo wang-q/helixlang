@@ -1469,7 +1469,7 @@ fn a_text_slot_takes_a_string_and_consumes_the_number_keys() {
 #[test]
 fn a_text_slot_needs_something_to_print() {
     let msg = err("draw text([0, 0]) | size(10);");
-    assert!(msg.contains("Arity") && msg.contains("text"), "{msg}");
+    assert!(msg.contains("Expected text, got list"), "{msg}");
     let both = err("draw text([0, 0],\"a\",1) | decimals(0);");
     assert!(both.contains("Arity") && both.contains("text"), "{both}");
 }

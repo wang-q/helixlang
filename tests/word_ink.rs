@@ -190,7 +190,7 @@ fn bg_belongs_to_a_line_of_type_not_a_row() {
 fn a_figure_that_sets_three_kinds_of_words_still_sets_them() {
     let fig = ok("draw text([20, 60],\"$x$\") | color('accent') | bg('bg');
  draw math([20, 30],\"x^2 + 1\") | color('accent');
- draw row([20, 0],[\"so\",formula(\"x\")]) | color('accent') | gap(8);
+ draw row([20, 0],[\"so\",math(\"x\")]) | color('accent') | gap(8);
 ");
     let texts = fig
         .items

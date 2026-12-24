@@ -2,7 +2,7 @@
 //! site. Statements in a braced body retain their individual source lines.
 
 use super::{
-    Graphic, Key, SourceIndex, Stmt, Text, Value, coordinates, draw, kind, paths, string,
+    Graphic, Key, SourceIndex, Stmt, Text, Value, coordinates, draw, kind, paths,
 };
 use crate::{
     ast::{Leg, RowPiece},
@@ -74,29 +74,24 @@ impl Graphic<'_> {
         let mut pieces = vec![];
         for (i, part) in self.children("pieces", index)?.iter().enumerate() {
             if let Text(s) = part {
-                pieces.push(RowPiece::Text(s.to_string(), vec![]));
+                pieces.push(if s.as_str() == "\n" {
+                    RowPiece::Break
+                } else {
+                    RowPiece::Text(s.to_string(), vec![])
+                });
                 continue;
             }
-            if !matches!(kind(part), Some("span" | "formula" | "newline")) {
-                return Err(format!(
-                    "Row piece {} requires text, `span`, `formula` or `newline`.",
-                    i + 1
-                ));
-            }
-            let piece = Graphic::read(part)?;
-            let opts = piece.keys(line, col)?;
-            if piece.kind == "newline" {
-                if !opts.is_empty() {
-                    return Err("`newline` takes no options.".into());
-                }
-                pieces.push(RowPiece::Break);
-                continue;
-            }
-            let body = string(&piece.fields["text"])?.to_owned();
-            pieces.push(if piece.kind == "span" {
-                RowPiece::Text(body, opts)
+            let (body, opts) =
+                super::options::content(part, line, col, 0).map_err(|e| {
+                    format!("Row piece {} requires text or `math`. {e}", i + 1)
+                })?;
+            let Some(crate::ast::Value::Str(words)) = body.value else {
+                unreachable!("validated text or formula")
+            };
+            pieces.push(if body.name == "text" {
+                RowPiece::Text(words, opts)
             } else {
-                RowPiece::Math(body, opts)
+                RowPiece::Math(words, opts)
             });
         }
         if pieces.is_empty() {

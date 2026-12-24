@@ -147,6 +147,31 @@ impl<'a> Graphic<'a> {
     }
 }
 
+// An unpositioned text or math call is an options record. Validate records
+// from the host just like records returned by those calls.
+pub(super) fn content(
+    value: &Value,
+    line: u32,
+    col: u32,
+    depth: usize,
+) -> Result<(Key, Vec<Key>), String> {
+    if kind(value) != Some("options") {
+        return Err("Expected a `text` or `math` value without a position.".into());
+    }
+    let mut keys = Graphic::read(value)?.options(line, col, depth)?;
+    let body = match (
+        super::take_key(&mut keys, "text"),
+        super::take_key(&mut keys, "math"),
+    ) {
+        (Some(body), None) | (None, Some(body)) => body,
+        _ => return Err("Expected exactly one of `text` and `math`.".into()),
+    };
+    if !matches!(body.value, Some(ast::Value::Str(_))) {
+        return Err(format!("`{}` requires a string.", body.name));
+    }
+    Ok((body, keys))
+}
+
 fn number_or_pair(key: &str, value: &Value) -> Result<ast::Value, String> {
     if value.as_f64().is_some() {
         return eval::number(value).map(ast::Value::Num);

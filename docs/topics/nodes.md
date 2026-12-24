@@ -1435,8 +1435,8 @@ draw math([130,60],"|x|=\begin{cases}x & x\ge 0\\\\-x & x<0\end{cases}") | size(
 斜线向右走 120，向上走 60，倾角约为 26.565°。斜线上方的 `row` 把粗体的 Slope
 和蓝色分式排在同一条基线上，再绕整行中心转过这个角。分式的字号是 22，正文仍是 14。
 右边的纵坐标差单独用 `math` 排，绕公式中心转 90°。
-`row` 的两段都接收文本表达式。把 `"Slope"` 绑定给 `@label` 后，正文段可写 `span(@label) | cut("bold")`。
-把分式绑定给 `@formula` 后，公式段写 `formula(@formula) | size(22) | color("accent")`，图中的字和位置都不变。
+`row` 的两段都接收文本表达式。把 `"Slope"` 绑定给 `@label` 后，正文段可写 `text(@label) | cut("bold")`。
+把分式绑定给 `@formula` 后，公式段写 `math(@formula) | size(22) | color("accent")`，图中的字和位置都不变。
 
 ```hxs
 draw rect([0,0],[360,200]) | fill("bg");
@@ -1444,7 +1444,7 @@ draw line([28,30],[336,30]) | arrow("end") | stroke("text_dim");
 draw line([28,30],[28,185]) | arrow("end") | stroke("text_dim");
 draw line([28,30],[308,170]) | stroke("accent") | width(2);
 draw line([128,80],[248,80],[248,140]) | stroke("warm");
-draw row([96,123],[span("Slope") | cut("bold"),formula("m=\frac{1}{2}") | size(22) | color("accent")])
+draw row([96,123],[text("Slope") | cut("bold"),math("m=\frac{1}{2}") | size(22) | color("accent")])
     | size(14) | rotate(26.565) | gap(5);
 draw math([188,63],"\Delta x=120") | size(15) | anchor("center") | color("warm");
 draw math([264,110],"\Delta y=60") | size(15) | anchor("center") | color("warm") | rotate(90);
@@ -1479,8 +1479,8 @@ draw math([264,110],"\Delta y=60") | size(15) | anchor("center") | color("warm")
 draw rect([0,28],[194,117]) | fill("bg");
 draw group() | name("panel") {
   draw row([20,80],[
-    "Resistance",formula("R=U/I"),newline(),
-    "Power",formula("P=UI")
+    "Resistance",math("R=U/I"),"\n",
+    "Power",math("P=UI")
   ]) | matrix() | rowsep(8) | gap(16) | size(16);
 }
 draw rect("panel") | fit() | pad(8) | stroke("accent");

@@ -5,7 +5,7 @@ draw line([28,30],[336,30]) | arrow("end") | stroke("text_dim");
 draw line([28,30],[28,185]) | arrow("end") | stroke("text_dim");
 draw line([28,30],[308,170]) | stroke("accent") | width(2);
 draw line([128,80],[248,80],[248,140]) | stroke("warm");
-draw row([96,123],[span("Slope") | cut("bold"),formula("m=\frac{1}{2}") | size(22) | color("accent")])
+draw row([96,123],[text("Slope") | cut("bold"),math("m=\frac{1}{2}") | size(22) | color("accent")])
     | size(14) | rotate(26.565) | gap(5);
 draw math([188,63],"\Delta x=120") | size(15) | anchor("center") | color("warm");
 draw math([264,110],"\Delta y=60") | size(15) | anchor("center") | color("warm") | rotate(90);

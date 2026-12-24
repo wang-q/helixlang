@@ -12,7 +12,7 @@ const SEEDS: &[&str] = &[
     "each [10,20,30] as @x { draw circle([@x,0],4); }",
     "draw paths() | fill('paper') { draw rect([0,0],[40,20]); draw circle([20,10],5); }",
     "draw point([1+2,0],'p'); draw text([0,10],\"label\") | size(12);",
-    "draw math([0,0],\"x^2\") | size(12); draw row([0,20],[\"a\",formula(\"b\")]);",
+    "draw math([0,0],\"x^2\") | size(12); draw row([0,20],[\"a\", math(\"b^2\")]);",
     "draw circle([0,0],3) | label(['north','caption']); draw grid([0,0],[20,20],10);",
     "draw line([0,0],hv(advance([5,6])),relative(polar(90,3))) | name('p'); draw text(on_path('p',0.3),'A');",
     "draw rect([0,0]) | size([8,4]) | fill([alpha('warm',0.4),'accent']) | pin(options() | position(30) | text('x'));",

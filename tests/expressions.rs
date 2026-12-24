@@ -734,17 +734,13 @@ fn path_legs_are_calls_even_with_a_gap_before_the_arguments() {
 }
 
 #[test]
-fn row_pieces_keep_expression_errors_inside_span_and_formula() {
+fn row_pieces_keep_expression_errors_inside_text_and_math() {
     for (expression, word, kind) in [
-        ("span(map([1], x=>@x))", "span", "Expected text, got list"),
-        (
-            "formula(mean([1,2]))",
-            "formula",
-            "Expected text, got float",
-        ),
+        ("text(map([1], x=>@x))", "text", "Expected text, got list"),
+        ("math(mean([1,2]))", "math", "Expected text, got float"),
         ("max(@missing, 1)", "@missing", "UnknownName"),
         ("mean([item([],0)])", "item", "Bounds"),
-        ("span(mathx=>@mathx)", "span", "Expected text, got lambda"),
+        ("text(mathx=>@mathx)", "text", "Expected text, got lambda"),
     ] {
         let src = format!("draw row([0,0],['甲',\n  {expression}]);");
         let d = invalid(&src);
@@ -758,7 +754,7 @@ fn row_pieces_keep_expression_errors_inside_span_and_formula() {
         for (name, kind) in [
             ("map", "Arity"),
             ("mathx", "UnknownName"),
-            ("math", "Arity"),
+            ("width", "Arity"),
         ] {
             for items in ["[1]", "[]"] {
                 let src = format!(
@@ -774,7 +770,7 @@ fn row_pieces_keep_expression_errors_inside_span_and_formula() {
 
 #[test]
 fn row_formula_takes_a_text_expression() {
-    let expected = svg("draw row([0,0],['3',formula('x')]);");
+    let expected = svg("draw row([0,0],['3',math('x')]);");
     for formula in [
         "'x'",
         "{('x')}",
@@ -782,7 +778,7 @@ fn row_formula_takes_a_text_expression() {
         "// formula\n @f",
     ] {
         let src =
-            format!("'x' as @f; draw row([0,0],[max(2,3) | str(),formula({formula})]);");
+            format!("'x' as @f; draw row([0,0],[max(2,3) | str(),math({formula})]);");
         assert_eq!(svg(&src), expected, "{src}");
     }
 }

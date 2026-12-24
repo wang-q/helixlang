@@ -39,7 +39,7 @@
 | `Color channels and opacity must be between 0 and 1` | §2.3 | `opacity(1.1)` 或 `alpha("warm",1.1)` 超出范围 | 取 0 到 1，含两端。要限制输入可写 `opacity(@a \| clamp(0,1))` |
 | `` `line` requires at least two coordinates. Found 1. `` | §2.2 | 只写了一个绝对坐标 | 再给一个终点，如 `draw line([1,1],[3,4]);` |
 | `` `edges` requires at least one valid arm `` | §2.2 | 终点数组为空 | `draw edges([0,0],[[10,10]]);` |
-| `` `row` requires at least one text or math piece `` | §2.5 | 段落数组为空 | `draw row([0,0],["正文",formula(q(\alpha))]);` |
+| `` `row` requires at least one text or math piece `` | §2.5 | 段落数组为空 | `draw row([0,0],["正文",math(q(\alpha))]);` |
 | `Row piece 1 requires text` | §2.5 | 给 `row` 的段直接传了整数 | `3 as @n; draw row([0,0],[str(@n)]);` |
 | `SVG path: expected a number` | §4.3、§6 | 路径命令缺少数值参数 | 对照 `draw svg("M0 0 L2 3");` 检查坐标对。若位置指向 `@d`，检查该变量保存的路径文本 |
 | `` `each` requires an array, got int `` | §2.10.2 | 把次数直接交给循环 | `each range(3) as @i { … }` 得到 0、1、2 |

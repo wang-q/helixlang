@@ -67,11 +67,11 @@ fn blocks_keep_bindings_local_and_map_group_items_to_draw() {
 fn row_and_edges_keep_each_childs_own_settings() {
     assert_eq!(
         svg(
-            "draw row([10,10],['A',span('B') | color('warm'),formula('x') | size(20),newline(),'C']) | size(14) | gap(3);"
+            "draw row([10,10],['A',text('B') | color('warm'),math('x') | size(20),'\\n','C']) | size(14) | gap(3);"
         ),
-        svg("color(span('B'),'warm') as @highlight;
-            size(formula('x'),20) as @power;
-            [span('A'),@highlight,@power,newline(),span('C')] as @words;
+        svg("color(text('B'),'warm') as @highlight;
+            size(math('x'),20) as @power;
+            [text('A'),@highlight,@power,'\\n',text('C')] as @words;
             draw [10,10] | row(@words) | size(14) | gap(3);")
     );
     assert_eq!(
@@ -200,5 +200,33 @@ fn constructor_argument_types_are_checked_before_drawing() {
     ] {
         let d = &execute(src).expect_err(src)[0];
         assert!(d.msg.contains(expected), "{src}: {d}");
+    }
+}
+
+#[test]
+fn text_and_math_without_a_position_are_reusable_options() {
+    for f in ["text", "math"] {
+        let short = format!("{f}('x') | color('warm')");
+        let explicit = format!("options() | {f}('x') | color('warm')");
+        assert_eq!(
+            execute(&short).unwrap().result,
+            execute(&explicit).unwrap().result
+        );
+        assert_eq!(
+            svg(&format!("{short} as @p; draw row([0,0],[@p]);")),
+            svg(&format!("draw row([0,0],[{explicit}]);"))
+        );
+        assert!(compile(&format!("draw {short};")).is_err());
+    }
+    for part in [
+        "options()",
+        "text('a') | math('b')",
+        "text([1,2],'a')",
+        "options() | math(2)",
+    ] {
+        assert!(
+            compile(&format!("draw row([0,0],[{part}]);")).is_err(),
+            "{part}"
+        );
     }
 }

@@ -40,6 +40,9 @@ fn replacement(name: &str) -> Option<&'static str> {
         "minw" | "minh" => {
             "Use `minimum([width,height])`. Set an unconstrained side to zero."
         }
+        "span" => "Use `text(value)` for a styled text fragment.",
+        "formula" => "Use `math(value)` for an inline formula.",
+        "newline" => "Use `'\\n'` as a separate item in `row`.",
         "shadowscale" => "Use `shadow(scale)`.",
         _ => return None,
     })

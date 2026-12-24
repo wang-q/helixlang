@@ -261,7 +261,7 @@ for (const traced of [false, true]) {
     ['draw circle([0,0],3) | name(123);', /nonempty text/, 1, 24],
     ['each [] as @项 {\n  draw line([0,0],hv());\n}', /Arity/, 2, 19],
     ['draw paths() { each [1] as @项 { draw circle([@项,0],1); } }\n@缺失', /UnknownName/, 2, 1],
-    ['draw row([0,0],["甲",\n  span(mean([1,2]))]);', /Expected text, got float/, 2, 3],
+    ['draw row([0,0],["甲",\n  text(mean([1,2]))]);', /Expected text, got float/, 2, 3],
     ['draw boolean("union",a,b);', /Syntax/, 1, 22],
     ['circle [0,0] r=3;', /draw circle\(/, 1, 1],
     ['each [] as @v { bbox @v; }', /page options\(\) \| bbox\(/, 1, 17],

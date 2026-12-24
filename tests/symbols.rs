@@ -116,7 +116,7 @@ fn a_comma_separates_a_leading_sign_or_group_from_the_previous_argument() {
         assert_eq!(svg(literal), svg(bound));
     }
     for (source, kind) in [
-        ("draw text([0,0] -1);", "Arity"),
+        ("draw text([0,0] -1);", "Type"),
         ("draw line([0,0] ([1,2]));", "Type"),
     ] {
         let d = compile(source).expect_err(source);

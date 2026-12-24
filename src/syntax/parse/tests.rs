@@ -25,7 +25,7 @@ fn parses_line_and_rect_statements() {
         "draw ellipse([172, 45]) | size([104, 58]) | fill('track') | stroke('text_dim');",
         "draw spline([24, 16],[76, 74],[132, 22],[200, 66]) | width(5) | stroke('text');",
         "draw spline([62, 104],[96, 70],[62, 36],[28, 70]) | close() | width(5) | stroke('text_dim');",
-        "draw row([10, 50],[\"半径\",formula(\"r\"),\"是 5\"]) | gap(8);",
+        "draw row([10, 50],[\"半径\",math(\"r\"),\"是 5\"]) | gap(8);",
         "draw rect([0, 0],[80, 40]) | text(\"A label\") | size(12) | fill(['paper','accent']);",
         "draw rect([0, 0],[80, 40]) | size([30,20]) | label([60,\"north\"]);",
         "draw line([0, 0],polar(30,50),xy([20, 40],'origin'));",
@@ -249,7 +249,7 @@ fn recovery_skips_whole_literals_comments_and_nested_expressions() {
 fn a_failed_expression_is_not_an_empty_drawing_block() {
     for stmt in [
         "draw row([0,0],[@missing]);",
-        "draw row([0,0],[formula(@missing)]);",
+        "draw row([0,0],[math(@missing)]);",
         "draw edges([0,0],[[@missing,1]]);",
         "draw edges([0,0],[arm([0,1]) | width(@missing)]);",
         "draw paths() { draw line([0,0],[@missing,1]); }",
@@ -393,7 +393,7 @@ fn compiles_relative_edges() {
 
 #[test]
 fn compiles_rows_with_text_and_math() {
-    let source = "draw row([10, 50],[\"半径\",formula(\"r\"),\"是 5\"]) | gap(8);";
+    let source = "draw row([10, 50],[\"半径\",math(\"r\"),\"是 5\"]) | gap(8);";
     let _ = crate::compile(source).unwrap();
 }
 
@@ -416,7 +416,7 @@ fn assert_parse_error(source: &str, expected: &str) {
 fn rejects_empty_or_non_text_row_pieces() {
     assert_parse_error("draw row([0, 0],[]);", "`row` requires at least one");
     assert_parse_error("draw row([0, 0],[[1, 2]]);", "Row piece 1 requires text");
-    assert_parse_error("draw row([0, 0],[formula(3)]);", "Expected text, got int");
+    assert_parse_error("draw row([0, 0],[math(3)]);", "Expected text, got int");
     assert_parse_error("draw row([0, 0],[\"unclosed]);", "at `\"` (Syntax)");
 }
 
@@ -854,6 +854,9 @@ fn merged_modifiers_are_no_longer_host_functions() {
         "amp",
         "mirror",
         "shadowscale",
+        "span",
+        "formula",
+        "newline",
         "out",
         "in",
         "inloose",

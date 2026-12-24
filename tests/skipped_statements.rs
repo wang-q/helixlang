@@ -21,14 +21,17 @@ fn constructor_arity_is_checked_in_skipped_and_live_statements() {
         same_error(&format!("draw line([0,0],{leg}([1,2],[3,4]));"), "Arity");
     }
     for stmt in [
-        "bend", "brace", "parabola", "chart", "meet", "edges", "row", "tree", "math",
-        "text",
+        "bend", "brace", "parabola", "chart", "meet", "edges", "row", "tree",
     ] {
         same_error(&format!("draw {stmt}(@p);"), "Arity");
         same_error(&format!("draw {stmt}(@p,@q,@r);"), "Arity");
     }
     for statement in [
         "draw line() | width(2) | close();",
+        "draw text();",
+        "draw text(@p,@q,@s);",
+        "draw math();",
+        "draw math(@p,@q,@s);",
         "draw group() { each [1] as @k { draw line([@k,0],hv()); } }",
         "draw point(@p) | name();",
         "draw circle(@p) | r();",
@@ -36,7 +39,7 @@ fn constructor_arity_is_checked_in_skipped_and_live_statements() {
         "draw group() { draw point([0,0]) | name(); }",
         "draw text([0,0],'x') | size();",
         "draw edges([0,0],[arm()]);",
-        "draw row([0,0],[formula()]);",
+        "draw row([0,0],[math()]);",
         "options() | width() as @edge;",
     ] {
         same_error(statement, "Arity");
@@ -49,7 +52,7 @@ fn expression_syntax_is_checked_before_inputs_are_read() {
         "draw circle([0,0],);",
         "draw line([0,0],hv([1,2]),, [1,2]);",
         "draw group() | at([1,2]) { draw circle(@p) | fill(warm); }",
-        "draw row(@p,['text',formula(@x) | size(1+)]);",
+        "draw row(@p,['text',math(@x) | size(1+)]);",
         "draw text([0,0],'hi') | color(accent);",
         "draw circle(@p,@r)",
         "page options() | left(1+);",

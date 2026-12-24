@@ -123,9 +123,9 @@
 `graphic::draw` 在使用处重新校验记录，包括从 `Vars` 传入的值。
 `shapes.rs` 处理形状、点、文字和公式，`paths.rs` 处理路径、网格和区域。
 `composite.rs` 展开子图元数组、文字行与各臂。每个 `edges` 的臂生成 `Stmt::Line`
-或 `Stmt::Bend`，臂的选项优先于共用选项。`row` 把正文、`span`、`formula` 和
-`newline()` 转成 `RowPiece`。`project.rs` 把三维对象投影到二维。
-`text` 和 `math` 接受字符串或数值，`ast::printed_label` 处理数值格式。
+或 `Stmt::Bend`，臂的选项优先于共用选项。`row` 把字符串、`text` 与 `math` 选项组
+和单独的 `"\n"` 转成 `RowPiece`。`project.rs` 把三维对象投影到二维。
+带坐标的 `text` 和 `math` 接受字符串或数值，`ast::printed_label` 处理数值格式。
 
 ## 表达式与外部文本
 
