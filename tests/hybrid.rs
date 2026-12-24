@@ -34,6 +34,12 @@ fn print_and_overlay() {
     ] {
         assert!(s.contains(key), "{key}");
     }
+    let layers = [(1, &r), (f.items.len(), &r)];
+    let bytes = pdf::to_pdf_with_rasters(&f, &layers).unwrap();
+    let doc = String::from_utf8_lossy(&bytes);
+    let (_, after_first) = doc.split_once("/Im0 Do").unwrap();
+    let (label, _) = after_first.split_once("/Im1 Do").unwrap();
+    assert!(label.contains("\nBT\n") && label.contains("\nET\n"));
     assert!(pdf::to_pdf_with_rasters(&f, &[(9, &r)]).is_err());
     assert!(svg::to_print_svg(&f, &[(9, &r)]).is_err());
     assert_eq!(

@@ -283,7 +283,7 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 | 图稿 | [作用域](../../tests/expressions.rs)、[图块](../../tests/pic.rs)、[数据图](../../tests/point_columns.rs) | 覆盖同名遮蔽、捕获、解构、空数组、等长约束、重复调用和错误位置 |
 | 文档 | [示例](../../tests/parse.rs)、[教程](../../tests/tutorials.rs)、[专题](../../tests/topics.rs) | 直接编译原文，专题图逐字节比 SVG |
 | 写出 | [SVG 金样](../../tests/golden.rs)、[PDF](../../tests/pdf.rs)、[网页编辑器](../../tools/test_gallery.mjs) | 核对普通 SVG 与来源标记、字体和文件结构，网页工作线程编译每张专题图 |
-| 分发 | `python3 tools/check_features.py`、`cargo package --locked`、`python3 tools/package_wasm.py` | 检查命令行、库、PNG 和 WASM 构建，独立解包编译，复测站点和技能包 |
+| 分发 | `python3 tools/check_features.py`、`cargo package --locked`、`python3 tools/package_wasm.py` | 检查命令行、库、PNG 和 WASM 构建，核对两种无命令行的原生配置能编译测试，独立解包编译，复测站点和技能包 |
 
 [公共规范](https://github.com/wang-q/helixexpr/blob/v0.1.2/docs/spec/cases.md)有 12 组共 386 条用例。
 [图稿入口](../../tests/expr_host/corpus.rs)读取每条用例的源码和阶段，

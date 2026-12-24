@@ -7,6 +7,8 @@
 //! Every case works in its own directory under the system temp dir, so the
 //! tests can run in parallel and leave no files behind.
 
+#![cfg(feature = "cli")]
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

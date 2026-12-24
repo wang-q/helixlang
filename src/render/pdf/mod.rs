@@ -213,13 +213,14 @@ pub fn to_pdf_document(
                 mask: None,
             }),
         };
-        for (_index, item) in figure.items.iter().enumerate() {
+        // The last position accepts images after all vector items.
+        for index in 0..=figure.items.len() {
             #[cfg(feature = "png")]
-            insert_images(spec.images, _index, &mut ctx)?;
-            ctx.item(item)?;
+            insert_images(spec.images, index, &mut ctx)?;
+            if let Some(item) = figure.items.get(index) {
+                ctx.item(item)?;
+            }
         }
-        #[cfg(feature = "png")]
-        insert_images(spec.images, figure.items.len(), &mut ctx)?;
         content.restore_state();
         if alt.is_some() {
             content.end_marked_content();

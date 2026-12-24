@@ -12,6 +12,8 @@ for options, cli, raster in [
     (wasm, False, False),
 ]:
     subprocess.run(["cargo", "build", "--locked", *options], check=True)
+    if "--no-default-features" in options:
+        subprocess.run(["cargo", "check", "--locked", "--tests", *options], check=True)
     tree = subprocess.check_output(["cargo", "tree", "--locked", "--edges", "normal",
                                     "--prefix", "none", *options], text=True)
     packages = [line.split() for line in tree.splitlines() if line.strip()]

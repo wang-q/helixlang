@@ -7,7 +7,6 @@
 //! run was measured in.
 
 use std::fs;
-use std::process::Command;
 
 use helixlang::{Cut, Face, Font, Vars, compile_with_font};
 
@@ -198,7 +197,10 @@ fn a_mono_run_keeps_the_mono_stack() {
 }
 
 #[test]
+#[cfg(feature = "cli")]
 fn the_cli_takes_a_face_per_cut() {
+    use std::process::Command;
+
     let dir = std::env::temp_dir().join(format!("hxs-faces-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("建不了临时目录");

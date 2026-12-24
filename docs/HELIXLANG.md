@@ -2914,6 +2914,7 @@ tree.hxs:16:1   Formula typesetting failed: `\Huge` is not allowed in a formula;
 | 层 | 测什么 | 在哪 |
 | --- | --- | --- |
 | 语法 / 语义 | 文本 → IR：坐标、形状锚点、重名、样式优先级、作用域、键的报错 | `tests/dsl.rs`，以及各能力的 `tests/<能力>.rs` |
+| 表达式 | 对照 HelixExpr 独立求值与图稿内求值，核对绑定、作用域、数组、图表列和错误位置 | `tests/expr_host/main.rs`、`tests/expressions.rs`、`tests/chart.rs` |
 | 几何 | 弧长、切线、端点、零长段（§3.1）与箭头落点 | `tests/geom.rs`、`tests/arrows.rs` |
 | 字宽与排版 | 字盒与字面、公式的量法、一串尖的尺寸、行宽与折行 | `tests/metrics.rs`、`tests/cut.rs`、`tests/math.rs`、`tests/tips.rs`、`tests/row.rs` |
 | 写出端 | IR → SVG：公式无嵌套视口或 `id`、公式定位、线帽与连接、填充规则、弧方向、空格保留 | `tests/svg.rs` |
@@ -2925,7 +2926,9 @@ tree.hxs:16:1   Formula typesetting failed: `\Huge` is not allowed in a formula;
 
 `svg` 语句只读路径数据（§4.3）。完整 SVG 文件的往返测试等文件读入端落地后再定（§9）。
 
-**全部不需要 GPU。** 语言层不碰渲染，这是最大的回报：改一条语法，`cargo test` 就能判断对不对。
+`cargo test --locked` 按默认配置测试库和命令行。只测库时用 `cargo test --locked --no-default-features`，
+加 `--features png` 可同时测试 PNG、终端和混合图输出。调用 `hxs` 的测试只在启用 `cli` 时运行。
+这些测试都不需要 GPU。
 
 ### 7.1 命令行 `hxs`
 

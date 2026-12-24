@@ -23,8 +23,7 @@ exclude = [
 
 [features]
 default = ["cli"]
-# The `hxs` binary. Switched off only for library consumers that do not want a
-# command-line parser linked in; the repository always builds with it.
+# The `hxs` binary and its argument parser. Library builds can enable PNG alone.
 cli = ["dep:terminal_size", "dep:clap", "png"]
 png = ["dep:unicode-width", "dep:tiny-skia", "dep:flate2"]
 
