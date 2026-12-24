@@ -135,15 +135,19 @@ fn invalid_names_fail_at_the_call_and_preserve_expression_errors() {
             assert_eq!(d.col, col, "{src}: {d}");
         }
     }
-    for src in [
-        "draw boolean('union') | a() | b();",
-        "draw boolean('union','a') | b();",
-        "draw boolean('union','b') | a();",
-        "draw boolean('union','a',b);",
-        "draw boolean('union','a');",
-        "each [] as @i { draw boolean('union') | a() | b(); }",
+    for (src, expected) in [
+        ("draw boolean('union',a,b);", "at `a` (Syntax)"),
+        ("draw boolean('union','a',b);", "at `b` (Syntax)"),
+        ("draw boolean('union',a,'b');", "at `a` (Syntax)"),
+        ("draw boolean(union,'a','b');", "at `union` (Syntax)"),
+        ("draw boolean('union','a');", "at `boolean` (Arity)"),
+        (
+            "each [] as @i { draw boolean('union',a,b); }",
+            "at `a` (Syntax)",
+        ),
     ] {
-        parse_subset(src).expect_err(src);
+        let errors = parse_subset(src).expect_err(src);
+        assert!(errors[0].msg.contains(expected), "{src}: {errors:?}");
     }
     parse_subset("each [] as @i { draw boolean('union',@missing,item([],0)); }")
         .unwrap();

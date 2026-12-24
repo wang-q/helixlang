@@ -169,9 +169,9 @@ fn the_key_without_a_pattern_is_refused() {
     );
 }
 
-/// 裸标志：不写值。
+/// A flag takes only the pipeline receiver.
 #[test]
 fn a_value_on_the_flag_is_refused() {
     let d = diags("draw line([0, 0],[100, 0]) | dash([20,10]) | dashexpand('on');");
-    assert!(d[0].msg.contains("Arity"), "说的是裸标志：{}", d[0].msg);
+    assert!(d[0].msg.contains("at `dashexpand` (Arity)"), "{}", d[0]);
 }

@@ -157,7 +157,7 @@ fn a_path_with_no_length_keeps_its_points() {
     assert_eq!(pts.len(), 2);
 }
 
-/// 三个错法各一句。
+/// Reject extra arguments and flags on pathless drawings, including via a style.
 #[test]
 fn zigzag_is_a_flag_and_wants_a_path() {
     assert!(message("draw line([0, 0],[60, 0]) | zigzag(2);").contains("Arity"));
@@ -167,7 +167,7 @@ fn zigzag_is_a_flag_and_wants_a_path() {
     assert!(
         message("draw math([0, 0],\"x\") | zigzag();").contains("`math` has no path")
     );
-    // `row` 的语法不收裸标志，这条路只剩样式这一条。
+    assert!(message("draw row([0, 0],['x']) | zigzag();").contains("`row` has no path"));
     assert!(
         message(
             "style zz = options() | zigzag();

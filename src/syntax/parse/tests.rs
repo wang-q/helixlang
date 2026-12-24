@@ -407,32 +407,32 @@ fn parses_and_compiles_text_and_math_statements() {
         .unwrap_or_else(|errors| panic!("{large_finite_size}: {errors:?}"));
 }
 
+fn assert_parse_error(source: &str, expected: &str) {
+    let errors = parse_subset(source).expect_err(source);
+    assert!(errors[0].msg.contains(expected), "{source}: {errors:?}");
+}
+
 #[test]
 fn rejects_empty_or_non_text_row_pieces() {
-    for source in [
-        "draw row([0, 0],[]);",
-        "draw row([0, 0],[[1, 2]]);",
-        "draw row([0, 0],[formula(;)]);",
-        "draw row([0, 0],[\",unclosed]);",
-    ] {
-        assert!(parse_subset(source).is_err(), "{source}");
-    }
+    assert_parse_error("draw row([0, 0],[]);", "`row` requires at least one");
+    assert_parse_error("draw row([0, 0],[[1, 2]]);", "Row piece 1 requires text");
+    assert_parse_error("draw row([0, 0],[formula(3)]);", "Expected text, got int");
+    assert_parse_error("draw row([0, 0],[\"unclosed]);", "at `\"` (Syntax)");
 }
 
 #[test]
 fn rejects_numbers_without_an_integer_part() {
-    let source = "draw text([0, 0],.,5);";
-    assert!(parse_subset(source).is_err());
+    assert_parse_error("draw text([0, 0],.5);", "at `.` (Syntax)");
 }
 
 #[test]
 fn rejects_numbers_outside_the_drawable_range() {
     for sign in ["", "-"] {
         let source = format!(
-            "draw text([0, 0],{sign},{}) | format('tally');",
+            "draw text([0, 0],{sign}{}) | format('tally');",
             "9".repeat(50)
         );
-        assert!(parse_subset(&source).is_err(), "{source}");
+        assert_parse_error(&source, "(Overflow)");
     }
 }
 
@@ -593,13 +593,15 @@ fn parses_intersections_and_trees() {
     let source = "draw circle([0, 0],20) | name('a');\ndraw circle([20, 0],20) | name('b');\ndraw meet('a','b') | take_side('above') | name('c');\ndraw tree([120, 40],\"(A:1,B:1);\") | depth(80) | color('accent');";
     parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     let _ = crate::compile(source).unwrap();
-    for source in [
-        "draw meet((a),(b)) | take_side('above');",
-        "draw meet((a),(b)) | take_side('north') | name('c');",
-        "draw meet((a),(b)) | name();",
-    ] {
-        assert!(parse_subset(source).is_err(), "{source}");
-    }
+    assert_parse_error(
+        "draw meet('a','b') | take_side('above');",
+        "`meet` requires a name",
+    );
+    assert_parse_error(
+        "draw meet('a','b') | take_side('north') | name('c');",
+        "`take_side` requires",
+    );
+    assert_parse_error("draw meet('a','b') | name();", "at `name` (Arity)");
 }
 
 #[test]
@@ -614,25 +616,35 @@ fn parses_shift_turn_interpolation_and_projection_coordinates() {
     let source = "draw point([0, 0],'a');\ndraw point([100, 0],'b');\ndraw point([50, 40],'c');\ndraw line(lerp('a','b',0.5),toward('a','b',60),toward('a','b',60,90)) | stroke('accent');\ndraw line(foot('c','b','a'),'c') | stroke('warm');\ndraw line([0, 0],[20, 0],turn(polar(45,20)),turn([1, 1])) | stroke('text');\ndraw point(offset([0, 0],[10, 0]),'s');\ndraw point(offset([0, 0],[10,0]),'x');\ndraw point(offset([0, 0],[0,10]),'y');";
     parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     let _ = crate::compile(source).unwrap();
-    for source in [
+    assert_parse_error(
         "draw point(polar(30,-2),'p');",
-        "draw point(offset([0, 0],(1, 0), xshift=2),'p');",
-        "draw point([[scale=2] 0, 0],'p');",
-    ] {
-        assert!(parse_subset(source).is_err(), "{source}");
-    }
+        "Polar radius cannot be negative",
+    );
+    assert_parse_error(
+        "draw point(offset([0, 0],[1, 0], xshift=2),'p');",
+        "at `xshift` (Syntax)",
+    );
+    assert_parse_error("draw point([[scale=2] 0, 0],'p');", "at `scale` (Syntax)");
 }
 
 #[test]
 fn rejects_invalid_aside_distances() {
-    for source in [
+    assert_parse_error(
         "draw circle(beside('a','below',[10, 20]),2);",
+        "cannot take a pair",
+    );
+    assert_parse_error(
         "draw circle(beside('a','below',-10),2);",
+        "distance cannot be negative",
+    );
+    assert_parse_error(
         "draw circle(beside('a','above below'),2);",
-        "draw circle([[0, 0],-20]) | r() | text(\"x\");",
-    ] {
-        assert!(parse_subset(source).is_err(), "{source}");
-    }
+        "A corner needs",
+    );
+    assert_parse_error(
+        "draw circle(beside('a','above left',[-20, 10]),2);",
+        "distance cannot be negative",
+    );
 }
 
 #[test]

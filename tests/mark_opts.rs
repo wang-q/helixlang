@@ -585,7 +585,7 @@ fn a_frame_turns_with_the_picture() {
     );
 }
 
-/// 框的三样各有自己的话：没有 `draw` 就没有框；`draw` 是裸标志。
+/// Frame options require `outline()`, which takes no extra arguments.
 #[test]
 fn a_frame_key_without_a_frame_is_reported() {
     let inset = err(

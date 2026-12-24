@@ -128,10 +128,7 @@ fn words_use_color_alpha_instead_of_opacity() {
     for src in lines("| opacity(0.5)") {
         let said = message(&src);
         assert!(said.contains("opacity"), "`{src}` 该点出这个键：{said}");
-        assert!(
-            said.contains("color(alpha(") || said.contains("color="),
-            "要给出可用的写法：{said}"
-        );
+        assert!(said.contains("color(alpha("), "要给出可用的写法：{said}");
     }
 }
 

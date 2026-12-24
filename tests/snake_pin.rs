@@ -181,7 +181,7 @@ fn three_snake_pins_around_a_circle() {
     assert!(north.0.iter().any(|p| p.x < -0.8 * AMP));
 }
 
-/// 错了就说在哪儿：`prelength` 不能没有 `snake`，`snake` 是裸标志。
+/// A lead length requires `snake()`, which takes no extra arguments.
 #[test]
 fn bad_snake_keys_are_reported() {
     let orphan = err(

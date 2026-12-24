@@ -157,16 +157,15 @@ fn the_four_values_are_read_and_tips_defaults_to_true() {
 
 #[test]
 fn a_value_that_is_not_one_of_the_four_is_named() {
-    let d = diags("draw line([0, 0],[100, 0]) | tips('on') | outline();");
-    let msg = d
-        .iter()
-        .map(|d| d.to_string())
-        .collect::<Vec<_>>()
-        .join("\n");
-    assert!(
-        msg.contains("tips=on") || msg.contains("Unknown"),
-        "`on draw` 是 TikZ 的两个词，这里收不住：{msg}"
-    );
+    for word in ["on", "on draw", "on proper draw"] {
+        let src = format!("draw line([0,0],[100,0]) | tips('{word}');");
+        let d = diags(&src);
+        assert_eq!(d.len(), 1, "{src}: {d:?}");
+        assert!(
+            d[0].msg.contains(&format!("Unknown `tips('{word}')`")),
+            "{src}: {d:?}"
+        );
+    }
 }
 
 /// The manual's fifth example, written as two statements: the first subpath
