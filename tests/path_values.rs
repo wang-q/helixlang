@@ -1,0 +1,151 @@
+//! Coordinates, path steps and region references survive binding and reuse.
+
+use helixlang::{compile, execute, svg::to_svg};
+
+fn svg(src: &str) -> String {
+    to_svg(&compile(src).unwrap_or_else(|d| panic!("{src}: {d:?}")))
+}
+
+fn path(expr: &str, old: &str) {
+    let expected = svg(old);
+    assert!(
+        !execute(expr)
+            .unwrap_or_else(|d| panic!("{expr}: {d:?}"))
+            .has_drawing()
+    );
+    for source in [
+        format!("draw {expr};"),
+        format!("{expr} as @path; draw @path;"),
+    ] {
+        assert_eq!(svg(&source), expected, "{source}");
+    }
+}
+
+#[test]
+fn point_lists_steps_and_decorations() {
+    for (expr, old) in [
+        (
+            "line([0,0],hv([20,8]),vh([40,0])) | line_join('round') | width(2) | arrow('end') | tips()",
+            "line [0,0] hv [20,8] vh [40,0] join=round width=2 arrow=end tips;",
+        ),
+        (
+            "[[0,0],sine([20,10]),cosine([40,0])] | line() | close() | fill('track')",
+            "line [0,0] sine [20,10] cosine [40,0] close fill=track;",
+        ),
+        (
+            "line([0,0],[[20,8],[40,0]],advance([8,6]),relative([10,0])) | stroke('warm')",
+            "line [0,0] [20,8] [40,0] advance([8,6]) relative([10,0]) stroke=warm;",
+        ),
+        (
+            "line([0,0],[100,0]) | decorate(options() | wave() | amplitude(4) | segment_length(10))",
+            "line [0,0] [100,0] decorate={wave amplitude=4 segment-length=10};",
+        ),
+        (
+            "line([0,0],[100,0]) | mark('0.5:Circle[length=8,width=8]')",
+            "line [0,0] [100,0] mark='0.5:Circle[length=8,width=8]';",
+        ),
+        (
+            "curve([0,0],[2,10],[20,15],[40,0]) | width(2)",
+            "curve [0,0] [2,10] [20,15] [40,0] width=2;",
+        ),
+        (
+            "spline([[0,0],[10,12],[22,0]]) | close() | hobby()",
+            "spline [0,0] [10,12] [22,0] close hobby;",
+        ),
+        (
+            "svg('M0 0 L40 8 Z') | stroke('accent')",
+            "svg 'M0 0 L40 8 Z' stroke=accent;",
+        ),
+    ] {
+        path(expr, old);
+    }
+}
+
+#[test]
+fn pairs_arcs_and_sectors() {
+    for (expr, old) in [
+        (
+            "bend([0,0],[90,8]) | angle(30) | looseness(1.3) | arrow('end')",
+            "bend [0,0] [90,8] angle=30 looseness=1.3 arrow=end;",
+        ),
+        (
+            "bend([0,0],[90,8]) | out(70) | in(140) | inloose(1.2) | outloose(1.5) | mindist(10)",
+            "bend [0,0] [90,8] out=70 in=140 inloose=1.2 outloose=1.5 mindist=10;",
+        ),
+        (
+            "parabola([0,0],[90,0]) | height(30) | bendpos(0.4)",
+            "parabola [0,0] [90,0] height=30 bendpos=0.4;",
+        ),
+        (
+            "parabola([0,0],[90,0]) | apex([30,40])",
+            "parabola [0,0] [90,0] apex=[30,40];",
+        ),
+        (
+            "brace([0,0],[90,8]) | amp(8) | aspect(0.66) | mirror()",
+            "brace [0,0] [90,8] amp=8 aspect=0.66 mirror;",
+        ),
+        (
+            "arc([20,10]) | r(30) | from(45) | to(170)",
+            "arc center=[20,10] r=30 from=45 to=170;",
+        ),
+        (
+            "wedge() | center([10,8]) | inner(10) | outer(30) | from(0) | to(270) | fill('accent')",
+            "wedge center=[10,8] inner=10 outer=30 from=0 to=270 fill=accent;",
+        ),
+        (
+            "grid([0,0],[80,60],[20,10]) | stroke('track')",
+            "grid [0,0] [80,60] step=[20,10] stroke=track;",
+        ),
+        (
+            "grid([0,0],[80,60]) | step(20)",
+            "grid [0,0] [80,60] step=20;",
+        ),
+    ] {
+        path(expr, old);
+    }
+}
+
+#[test]
+fn named_intersections_and_boolean_operations_resolve_when_drawn() {
+    let old = "circle [0,0] r=30 name=a; circle [36,0] r=30 name=b;
+        meet 'a' 'b' take=above name=ab;
+        boolean intersection 'a' 'b' fill=track;
+        text 'ab' 'X' bg=bg;";
+    let new = "meet('a','b') | take_side('above') as @top;
+        boolean('intersection','a','b') | fill('track') as @overlap;
+        draw circle([0,0],30) | name('a');
+        draw circle([36,0],30) | name('b');
+        draw @top | name('ab');
+        draw @overlap;
+        draw text('ab','X') | bg();";
+    assert_eq!(svg(new), svg(old));
+}
+
+#[test]
+fn a_malformed_path_reports_its_own_constraint() {
+    for (expr, reason) in [
+        ("line([0,0])", "at least two"),
+        ("line(hv([0,0]),[8,9])", "preceding"),
+        ("line([0,0],vh(hv([8,9])))", "hv"),
+        ("curve([0,0],[1,1],[2,3])", "four"),
+        ("spline([0,0],[1,1]) | wave(4)", "chord"),
+        ("bend([0,0],[1,1]) | angle(30) | out(10)", "both"),
+        ("bend([0,0],[1,1]) | mindist(-1)", "negative"),
+        ("brace([0,0],[1,1]) | amp(0)", "zero"),
+        ("parabola([0,0],[1,1]) | apex([1,2]) | height(1)", "apex"),
+        ("arc() | r(20)", "from"),
+        ("arc() | r(0) | from(0) | to(20)", "positive"),
+        (
+            "wedge([0,0]) | inner(5) | outer(4) | from(0) | to(45)",
+            "smaller",
+        ),
+        ("grid([0,0],[1,1])", "step"),
+        ("svg('M 1')", "SVG path"),
+        ("meet('','b') | name('p')", "nonempty"),
+        ("boolean('typo','a','b')", "typo"),
+        ("vh([0,0])", "line"),
+    ] {
+        let errors = execute(&format!("draw {expr};")).expect_err(expr);
+        assert!(errors[0].msg.contains(reason), "{expr}: {errors:?}");
+    }
+}

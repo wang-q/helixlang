@@ -91,7 +91,7 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
     }
     let key = key_name(name);
     Some(match key {
-        "bg" | "wave" => 1..=2,
+        "bg" | "wave" | "tips" => 1..=2,
         _ if flag(key) => 1..=1,
         _ if known(key) => 2..=2,
         _ => return None,
@@ -113,7 +113,7 @@ impl<'a> Graphic<'a> {
         let key = key_name(name);
         let value = match args {
             [] if key == "bg" => Text("bg".into()),
-            [] if flag(key) || key == "wave" => Value::Bool(true),
+            [] if flag(key) || matches!(key, "wave" | "tips") => Value::Bool(true),
             [v] if !flag(key) => v.clone(),
             _ => return Err(format!("Invalid arguments for `{name}`")),
         };

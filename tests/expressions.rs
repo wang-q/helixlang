@@ -684,27 +684,34 @@ fn trig_calls_are_points_when_the_expression_supplies_a_point() {
 }
 
 #[test]
-fn path_legs_cannot_split_a_call_before_its_arguments() {
+fn path_legs_are_calls_even_with_a_gap_before_the_arguments() {
     for leg in ["hv", "vh", "sine", "cosine"] {
         let expected = svg(&format!("line [0,0] {leg} [10,20];"));
-        for point in [
-            "{([10,20])}",
-            "offset([10,12],[0,8])",
-            "[10,12] | offset([0,8])",
-        ] {
-            let src = format!("line [0,0] {leg} {point};");
-            assert_eq!(svg(&src), expected, "{src}");
-        }
         for gap in ["", " ", " // argument\n  "] {
-            for args in ["([10,20])", "(0) | if([10,20],[30,40])"] {
-                let call = format!("{leg}{gap}{args}");
+            for point in [
+                "{([10,20])}",
+                "offset([10,12],[0,8])",
+                "[10,12] | offset([0,8])",
+            ] {
+                let call = format!("{leg}{gap}({point})");
+                for src in [
+                    format!("draw line([0,0],{call});"),
+                    format!("{call} as @p; draw line([0,0],@p);"),
+                ] {
+                    assert_eq!(svg(&src), expected, "{src}");
+                }
+            }
+            for (call, kind) in [
+                (format!("{leg}{gap}()"), "Arity"),
+                (format!("{leg}x{gap}([10,20])"), "UnknownName"),
+            ] {
                 for source in [
-                    format!("{call} as @p; line [0,0] @p;"),
-                    format!("line [0,0] {call};"),
-                    format!("each [] as @i {{ line [@i,0] {call}; }}"),
+                    format!("{call} as @p; draw line([0,0],@p);"),
+                    format!("draw line([0,0],{call});"),
+                    format!("each [] as @i {{ draw line([@i,0],{call}); }}"),
                 ] {
                     let error = invalid(&source);
-                    assert!(error.msg.contains("UnknownName"), "{source}: {error}");
+                    assert!(error.msg.contains(kind), "{source}: {error}");
                     assert_eq!(error.line, 1, "{source}");
                     assert_eq!(
                         error.col as usize,

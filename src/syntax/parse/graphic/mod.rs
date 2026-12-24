@@ -2,6 +2,7 @@
 //! association list. Only `draw` turns that list into drawing statements.
 
 mod options;
+mod paths;
 mod shapes;
 
 use super::{coordinates, eval, grammar::take_key, slots};
@@ -61,7 +62,12 @@ fn required(kind: &str) -> Result<&'static [&'static str], String> {
     Ok(match kind {
         "circle" | "rect" | "ellipse" | "point" => &["at"],
         "text" | "math" => &["at", "text"],
-        "options" => &[],
+        "line" | "curve" | "spline" => &["points"],
+        "hv" | "vh" | "sine" | "cosine" => &["at"],
+        "bend" | "parabola" | "brace" | "grid" | "meet" => &["a", "b"],
+        "boolean" => &["op", "a", "b"],
+        "svg" => &["d"],
+        "options" | "arc" | "wedge" => &[],
         _ => return Err(format!("Unknown drawing kind `{kind}`")),
     })
 }
@@ -116,6 +122,24 @@ impl<'a> Graphic<'a> {
             "point" => {
                 coordinates::position(&self.fields["at"])?;
             }
+            "hv" | "vh" | "sine" | "cosine" => {
+                self.leg_target()?;
+            }
+            "line" | "curve" | "spline" => {
+                self.path_points()?;
+            }
+            "bend" | "parabola" | "brace" | "grid" => {
+                self.pair()?;
+            }
+            "boolean" | "meet" => {
+                self.names()?;
+                if self.kind == "boolean" {
+                    ast::boolean_operation(string(&self.fields["op"])?)?;
+                }
+            }
+            "svg" => {
+                string(&self.fields["d"])?;
+            }
             _ => {}
         }
         Ok(())
@@ -153,13 +177,34 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
         "ellipse" => 1..=1,
         "text" | "math" => 2..=2,
         "options" => 0..=0,
+        "line" | "curve" | "spline" => 1..=usize::MAX,
+        "hv" | "vh" | "sine" | "cosine" | "svg" => 1..=1,
+        "bend" | "parabola" | "brace" | "meet" => 2..=2,
+        "boolean" => 3..=3,
+        "grid" => 1..=3,
+        "arc" | "wedge" => 0..=1,
         _ => options::arity(name)?,
     })
 }
 
 pub(super) fn call<'a>(name: &'a str, args: &'a [Value]) -> Result<Value, String> {
     let graphic = match (name, args) {
-        ("options", []) => Graphic::new(name, &[]),
+        ("options" | "arc" | "wedge", []) => Graphic::new(name, &[]),
+        ("arc" | "wedge", [center]) => Graphic::new(name, &[("center", center)]),
+        ("line" | "curve" | "spline", [first, ..])
+            if !matches!(kind(first), Some("project" | "chart" | "options")) =>
+        {
+            Graphic::new(name, &[("points", &paths::points(args))])
+        }
+        ("hv" | "vh" | "sine" | "cosine", [at]) => Graphic::new(name, &[("at", at)]),
+        ("bend" | "parabola" | "brace" | "grid" | "meet", [a, b]) => {
+            Graphic::new(name, &[("a", a), ("b", b)])
+        }
+        ("grid", [a, b, step]) => {
+            Graphic::new(name, &[("a", a), ("b", b), ("step", step)])
+        }
+        ("boolean", [op, a, b]) => Graphic::new(name, &[("op", op), ("a", a), ("b", b)]),
+        ("svg", [d]) => Graphic::new(name, &[("d", d)]),
         ("rect", [a, b]) => {
             Graphic::new(name, &[("at", &List([a.clone(), b.clone()].into()))])
         }
@@ -196,7 +241,13 @@ pub(super) fn draw(value: &Value, line: u32, col: u32) -> Result<Vec<Stmt>, Stri
     let keys = graphic.keys(line, col)?;
     let statement = match graphic.kind {
         "options" => return Err("An options record cannot be drawn by itself".into()),
-        _ => graphic.shape(keys, line)?,
+        "hv" | "vh" | "sine" | "cosine" => {
+            return Err(format!("`{}` is a segment of a `line`", graphic.kind));
+        }
+        "circle" | "point" | "rect" | "ellipse" | "math" | "text" => {
+            graphic.shape(keys, line)?
+        }
+        _ => graphic.path(keys, line)?,
     };
     Ok(vec![statement])
 }
