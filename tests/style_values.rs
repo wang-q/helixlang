@@ -118,6 +118,20 @@ fn retired_declarations_give_a_binding_hint_even_in_empty_loops() {
 }
 
 #[test]
+fn the_suggested_style_binding_draws_a_visible_line() {
+    let d = &parse_subset("style edge = options();").unwrap_err()[0];
+    let mut examples = d.msg.split('`').skip(1).step_by(2);
+    let binding = examples.next().unwrap();
+    let modifier = examples.next().unwrap();
+    let fig =
+        compile(&format!("{binding} draw line([0,0],[10,0]) | {modifier};")).unwrap();
+    let Item::Line { style, .. } = &fig.items[0] else {
+        panic!("{d}");
+    };
+    assert!(style.stroke.is_some(), "{d}");
+}
+
+#[test]
 fn bindings_in_each_are_local_and_can_select_different_defaults() {
     let source = "
         options() | stroke('warm') | width(2) as @edge;

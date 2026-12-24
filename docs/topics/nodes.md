@@ -339,7 +339,7 @@ draw rect([180, 60]) | size([100, 36]) | text("abcde") | stroke("text_dim");
 ### 内边距
 
 `inset` 是字到框边的距离，TikZ 的 `inner sep`，写在形状上默认 3。字撑开的框按它长大一圈，
-圆心与框心不动。三个框的字号与描边用同一个 `style`，每个框单独写 `inset`。
+圆心与框心不动。三个框共用 `style(@frame)`，分别写 `inset`。去掉 `@frame` 里的 `stroke("text_dim")` 就只显示文字。
 
 ```hxs
 draw rect([0, 0],[240, 120]) | fill("bg");

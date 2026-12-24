@@ -167,7 +167,7 @@ export function lintText(text) {
     const before = masked.slice(0, m.index);
     if (/(?:^|[;{}])\s*let\s+[\p{L}\p{N}_.-]+\s*$/u.test(before)) continue;
     if (/(?:^|[;{}])\s*style\s+[\p{L}\p{N}_.-]+\s*$/u.test(before)) {
-      report(m.index, 'Bind options with `options() | width(2) as @edge;` and apply them with `style(@edge)`');
+      report(m.index, 'Bind options with `options() | stroke("accent") as @edge;` and apply them with `style(@edge)`');
       continue;
     }
     report(m.index, 'Set options with a call such as `| fill("warm")`');

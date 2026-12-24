@@ -15,9 +15,11 @@ draw line([0,12],[80,12]) | width(4) | style(@edge);
 draw line([0,24],[80,24]) | style(@edge) | width(4);
 ```
 
-三条直线同色，线宽依次为 2、4、4。图元上的线宽优先。若改用
-`(g => @g | stroke("accent") | width(2)) as @paint;`，第二条直线的
-`width(4) | @paint()` 会把线宽改回 2。按调用顺序修改图形时用函数。
+三条直线同色，线宽依次为 2、4、4。图元上的线宽优先。写了 `style` 就不再补[默认描边](../HELIXLANG.md#23-键)。
+如果 `@edge` 只设线宽，三条直线都没有描边。也可以在各条直线上分别设置 `stroke`。
+
+按调用顺序修改图形时用函数。绑定 `(g => @g | stroke("accent") | width(2)) as @paint;` 后，
+把第二条直线改成 `width(4) | @paint()` 会把线宽改回 2。
 
 `options() | style(@edge) | dash("dashed") as @guide;` 保存当时的 `@edge`。
 再次绑定 `@edge` 不影响 `@guide`。同一作用域的后续表达式读取新值，离开组或一轮

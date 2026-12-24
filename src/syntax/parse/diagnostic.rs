@@ -98,7 +98,7 @@ pub(super) fn unknown_statement(word: &str) -> String {
         return "Bind a group with `group([circle([0,0],3)]) as @dot;` and place it with `draw @dot;`.".into();
     }
     if word == "style" {
-        return "Bind options with `options() | width(2) as @edge;` and apply them with `style(@edge)`.".into();
+        return r#"Bind options with `options() | stroke("accent") as @edge;` and apply them with `style(@edge)`."#.into();
     }
     if CONSTRUCTORS.contains(&word) {
         return format!(
