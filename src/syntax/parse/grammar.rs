@@ -1,7 +1,7 @@
 //! Chumsky combinators for a complete drawing.
 use super::{
     DEFAULT_SPACING, ParseError, drawing::Drawing, eval, project, slots,
-    spacing::resolve_spacing, svg_path,
+    spacing::resolve_spacing, svg_path, tokens,
 };
 use crate::ast::{Coord, Key, Leg, Op, RowPiece, Step, Stmt, Value, Walk};
 use crate::expr::Value as ExprValue;
@@ -1909,9 +1909,9 @@ pub(super) fn grammar<'src>(
             .boxed();
         let svg_stmt = statement_word("svg")
             .ignore_then(quoted.clone().validate(|data, extra, emitter| {
-                let start = extra.span().start + 1;
                 svg_path::parse(&data).unwrap_or_else(|(offset, message)| {
-                    let at = start + offset;
+                    let at =
+                        extra.span().start + tokens::svg_offset(extra.slice(), offset);
                     emitter.emit(Rich::custom(
                         (at..at).into(),
                         format!("SVG path: {message}"),

@@ -147,6 +147,23 @@ pub(super) fn lex(source: &str) -> Result<Vec<Token<'_>>, usize> {
     Ok(tokens)
 }
 
+/// Map a byte in decoded SVG data to its literal, or to the start of a
+/// computed expression whose result has no corresponding source bytes.
+pub(super) fn svg_offset(src: &str, offset: usize) -> usize {
+    if src.starts_with("q(") && raw(src) == src.len() {
+        return 2 + offset;
+    }
+    if !src.starts_with(['\'', '"']) || quoted(src) != src.len() {
+        return 0;
+    }
+    // A valid path prefix is ASCII. Only \n, \r and \t can be escaped in it.
+    let mut at = 1;
+    for _ in 0..offset {
+        at += if src.as_bytes()[at] == b'\\' { 2 } else { 1 };
+    }
+    at
+}
+
 pub(super) fn name(word: &str) -> bool {
     word.starts_with(|c: char| c.is_alphabetic() || c == '_')
 }

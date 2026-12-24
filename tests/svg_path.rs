@@ -104,6 +104,48 @@ fn transformed_path_is_a_clip_region() {
 }
 
 #[test]
+fn path_errors_use_source_columns_even_when_the_data_is_computed() {
+    for source in [
+        r#"svg "M0 0\nL2 X";"#,
+        r"svg 'M0\t0\r\nL2 X';",
+        "svg q(M0 0 L2 X);",
+        "svg 'M0 0 L2 X';",
+    ] {
+        let error = &compile(source).unwrap_err()[0];
+        let col = source.find('X').unwrap() as u32 + 1;
+        assert_eq!((error.line, error.col), (1, col), "{source}: {error}");
+        assert!(error.msg.contains("SVG path"), "{error}");
+    }
+    for expression in [
+        "@p",
+        "upper(@p)",
+        "q(M0 0 L2 X) | upper()",
+        "'M0 0 L2 X' | upper()",
+    ] {
+        let source = format!(
+            "'M0 0 L200 200 L2 X' as @p;\n  svg {expression};\ntext (1,2) 'label';"
+        );
+        let errors = compile(&source).unwrap_err();
+        assert_eq!(errors.len(), 1, "{source}: {errors:?}");
+        assert_eq!(
+            (errors[0].line, errors[0].col),
+            (2, 7),
+            "{source}: {errors:?}"
+        );
+        assert!(errors[0].msg.contains("SVG path"), "{errors:?}");
+    }
+    let source = "each ['M1 1 L2 2','M0 0 L200 200 L2 X'] as @p {\n  svg @p;\n}";
+    let errors = compile(source).unwrap_err();
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert_eq!((errors[0].line, errors[0].col), (2, 7), "{errors:?}");
+    assert!(errors[0].msg.contains("`each` item 2"), "{errors:?}");
+
+    let direct = compile("svg q(M0 0 L2 2);").unwrap();
+    let bound = compile("'M0 0 L2 2' as @p; svg @p;").unwrap();
+    assert_eq!(svg::to_svg(&direct), svg::to_svg(&bound));
+}
+
+#[test]
 fn project_icon_layers() {
     let page = include_str!("../docs/topics/paths.md");
     let (before, _) = page.split_once("<!-- fig svg-path -->").unwrap();
