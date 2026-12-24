@@ -1,0 +1,12 @@
+// 出处：docs/topics/coordinates.md:1502（图 pipe-label）
+// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
+rect [0, 0] [240, 120] fill=bg;
+rect [48, 76] size=[64, 32] name=load text="读入"
+     corner=5 fill=track stroke=border;
+point [200, 76] name=elbow1;
+line "load" "elbow1" [200, 20]
+     stroke=accent width=1.6 arrow=end;
+text "load" | anchor("east")
+            | lerp("elbow1",0.5)
+            | offset([0,8])
+     "解析" anchor=base;

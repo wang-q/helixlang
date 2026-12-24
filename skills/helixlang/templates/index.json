@@ -235,7 +235,7 @@
    "file": "templates/20-meet.hxs",
    "covers": "meet",
    "source": "docs/topics/coordinates.md",
-   "line": 1390,
+   "line": 1360,
    "lock": "golden",
    "statements": [
     "rect",
@@ -391,7 +391,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 2349,
+   "line": 2351,
    "lock": "spec",
    "statements": [
     "layer",
@@ -409,6 +409,21 @@
    "statements": [
     "style",
     "tree"
+   ]
+  },
+  {
+   "file": "templates/34-pipe.hxs",
+   "covers": "pipe",
+   "source": "docs/topics/coordinates.md",
+   "line": 1502,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "corner",
+    "point",
+    "line",
+    "stroke",
+    "text"
    ]
   },
   {

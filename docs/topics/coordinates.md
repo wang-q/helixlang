@@ -932,6 +932,7 @@ circle beside("r","right below") r=4 fill=warm;
 
 `lerp("a","b",0.25)` 取从 a 到 b 这条直线的四分之一处。比例可以小于 0 或大于 1，
 例如 1.25 落在 b 之外的延长线上。要沿路径量弧长，用 `on_path("s",t)`，比例限于 0 到 1。
+取中点后再平移的例子见[用管道放置标注](#用管道放置标注)。
 
 ```hxs
 rect [0, 0] [240, 180] fill=bg;
@@ -969,37 +970,6 @@ circle lerp("a","b",0.75) r=4 fill=accent;
 <circle cx="165" cy="-120" r="4" fill="#73d9ff"/>
 </svg>
 <!-- /fig -->
-
-### 用管道放置标注
-
-管道 `|` 把上一步的结果传给下一个函数。下面的 `text` 从形状名 `"load"` 开始，
-`anchor` 取右边中点，`lerp` 取它与拐角之间的中点，`offset` 再把这个点向上移 8。
-这三步合起来给出一个坐标，后面的 `"解析"` 是文字。
-
-```hxs
-rect [0, 0] [240, 120] fill=bg;
-rect [48, 76] size=[64, 32] name=load text="读入" corner=5 fill=track stroke=border;
-point [200, 76] name=elbow1;
-line "load" "elbow1" [200, 20] stroke=accent width=1.6 arrow=end;
-text "load" | anchor("east")
-            | lerp("elbow1",0.5)
-            | offset([0,8])
-     "解析" anchor=base;
-```
-
-<!-- fig pipe-label -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
-<rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
-<rect x="16" y="-92" width="64" height="32" rx="5" fill="#73d9ff29" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<text x="48" y="-71.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">读入</text>
-<path d="M 80 -76 L 200 -76 L 200 -21.9" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
-<path d="M 200 -20 L 203.86 -29.2 L 196.14 -29.2 Z" fill="#73d9ff"/>
-<text x="140" y="-84" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">解析</text>
-</svg>
-<!-- /fig -->
-
-横段从 `[80,76]` 到 `[200,76]`。「解析」的基线中点在 `[140,84]`。
-把框宽从 64 改成 80，右边界向右移 8，标注随中点向右移 4。
 
 ### 按长度走
 
@@ -1521,6 +1491,39 @@ group at=[60, 60] rotate=20 {
 <circle cx="172.76" cy="-101.04" r="5" fill="#73d9ff"/>
 </svg>
 <!-- /fig -->
+
+## 用管道放置标注
+
+管道 `|` 把上一步的结果传给下一个函数。下面的 `text` 从形状名 `"load"` 开始，
+`anchor` 取右边中点，`lerp` 取它与拐角之间的中点，`offset` 再把这个点向上移 8。
+这三步合起来给出一个坐标，后面的 `"解析"` 是文字。
+
+```hxs
+rect [0, 0] [240, 120] fill=bg;
+rect [48, 76] size=[64, 32] name=load text="读入"
+     corner=5 fill=track stroke=border;
+point [200, 76] name=elbow1;
+line "load" "elbow1" [200, 20]
+     stroke=accent width=1.6 arrow=end;
+text "load" | anchor("east")
+            | lerp("elbow1",0.5)
+            | offset([0,8])
+     "解析" anchor=base;
+```
+
+<!-- fig pipe-label -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
+<rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
+<rect x="16" y="-92" width="64" height="32" rx="5" fill="#73d9ff29" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<text x="48" y="-71.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">读入</text>
+<path d="M 80 -76 L 200 -76 L 200 -21.9" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 200 -20 L 203.86 -29.2 L 196.14 -29.2 Z" fill="#73d9ff"/>
+<text x="140" y="-84" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">解析</text>
+</svg>
+<!-- /fig -->
+
+横段从 `[80,76]` 到 `[200,76]`。「解析」的基线中点在 `[140,84]`。
+把框宽从 64 改成 80，右边界向右移 8，标注随中点向右移 4。
 
 ## 没有的
 

@@ -100,6 +100,11 @@ for (const traced of [false, true]) {
   assert.equal(path.svg, draw('line [0,0] [1,2];', undefined, traced).svg);
   const polar = draw("90 as @a; circle polar(@a,abs(-4)) r=true or 1:key | if(2,4) label=[@a,'x'];", undefined, traced);
   assert.equal(polar.svg, draw("circle polar(90,4) r=2 label=[90,'x'];", undefined, traced).svg);
+  const label = 'text [10,20]\n    | xy([30,40],_)\n    | offset([0,8]) "A" anchor=base;';
+  assert.deepEqual(lintText(label), []);
+  const piped = draw(label, undefined, traced);
+  assert.equal(piped.svg, draw('text [30,28] "A" anchor=base;', undefined, traced).svg);
+  if (traced) assert.match(piped.svg, /data-hxs-line="1"/);
   const empty = draw('each [] as @项 { circle [@项,0] r=item([],0); } 7', undefined, traced);
   assert.equal(empty.result.text, '7');
   assert.doesNotMatch(empty.svg, /<circle /);
@@ -108,6 +113,7 @@ for (const traced of [false, true]) {
     ['item([],0);\ncircle [0,0] r=1;\n@缺失', /UnknownName/, 3, 1],
     ['each [] as @项 {\n  circle [@项,0] r=abs();\n}', /Arity/, 2, 19],
     ['each [] as @项 {\n  circle polar(90,abs()) r=1;\n}', /Arity/, 2, 19],
+    ['text [0,0]\n    | lerp([1,2])\n    | offset([0,8]) "A";', /Arity/, 2, 7],
     ['each [] as @项 {\n  circle [@项+,0] r=1;\n}', /Syntax/, 2, 14],
     ['count(range(520000));\ncircle [0,0] r=1;\ncount(range(520000))', /Limit/, 3, 7],
   ]) {
@@ -173,6 +179,11 @@ for (const page of window.HELIX_DATA.pages) {
   }
 }
 assert.equal(count, window.HELIX_DATA.total);
+
+const pipeLabel = window.HELIX_DATA.pages.flatMap((page) => page.figs).find((fig) => fig.label === 'pipe-label');
+assert.ok(file('index.html').includes(`<option value="${pipeLabel.id}">`));
+const wider = draw(pipeLabel.code.replace('size=[64, 32]', 'size=[80, 32]'));
+assert.match(wider.svg, /<text x="144" y="-84"[^>]*>解析<\/text>/);
 
 // Rebuild each comparison from the same source and downloadable TSV as the page.
 const downloads = [];

@@ -95,6 +95,7 @@ TARGETS = [
     ("project", "project", None),
     ("pic", "pic", "usepic"),
     ("chart", "chart", None),
+    ("pipe", "text", "| lerp("),
 ]
 
 MIN_LINES, MAX_LINES, RELAXED = 3, 24, 45
@@ -145,9 +146,9 @@ def has_statement(code, name):
 def collect(src):
     """Every `hxs` block, with its source file, 1-based line and lock status.
 
-    `docs/topics` blocks are golden-locked by `tests/topics.rs`; blocks quoted
-    inside `docs/HELIXLANG.md` are the author's own examples but nothing
-    compiles them, so they are marked `spec` and the template header says so.
+    `tests/topics.rs` checks the SVG for each `docs/topics` block.
+    `tests/parse.rs` compiles the `docs/HELIXLANG.md` blocks without
+    comparing their output, so they are marked `spec`.
     """
     blocks, problems = [], []
     for md in sorted((src / "docs/topics").glob("*.md")):
@@ -370,7 +371,7 @@ def build_templates(src, blocks, spec_text):
         picked.append((label, blocks[best[-1]]))
     # Pick the mixed example before math, but preserve the published template numbers.
     order = {"row": 1, "svg": 2, "boolean": 3, "project": 4, "pic": 5,
-             "chart": 6, "layer": 7, "tree": 8}
+             "chart": 6, "layer": 7, "tree": 8, "pipe": 9}
     picked.sort(key=lambda pick: order.get(pick[0], 0))
     return picked, seealso
 

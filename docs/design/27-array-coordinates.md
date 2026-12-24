@@ -51,14 +51,15 @@ circle @end r=3 fill="warm";
 
 ### 连续的坐标运算
 
-一次取点写成 `xy("b","a")`。继续在这个点上计算时，用 HelixExpr 的管道按计算顺序写。
+一次取点写成 `xy("b","a")`。继续在这个点上计算时，用 HelixExpr 的[管道](../HELIXLANG.md#绘图参数里的管道)按计算顺序写。
 例如 `(a -| b + (0,6))` 写成 `xy("b","a") | offset([0,6])`。
 若从 a 开始读，可写 `"a" | xy("b",_) | offset([0,6])`。占位符把 a 放到第二项，提供纵坐标。
 
 函数的第一项给出这一步要处理的值。`anchor`、`on_path` 接名字，`beside` 接形状名或锚点，
 `offset`、`lerp`、`toward` 接起点，`foot` 接要投影的点。构造位移时 `polar` 先收角度，
 `relative`、`advance`、`turn` 各收一个位移数组。例如 `polar(30,60) | advance()` 只走一步。
-同一个中间点用在几处时，用 `as` 绑定，见[坐标测试](../../tests/coordinates_as_values.rs)。
+同一个中间点用在几处时，用 `as` 绑定。图例见[用管道放置标注](../topics/coordinates.md#用管道放置标注)，
+直接调用、管道和预先绑定的结果对照见[坐标测试](../../tests/coordinates_as_values.rs)。
 
 ### 何时能求出两个数
 
