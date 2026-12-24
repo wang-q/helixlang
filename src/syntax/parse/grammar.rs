@@ -133,18 +133,6 @@ fn directive(head: &str, value: Value, line: u32, col: u32) -> Result<Stmt, Stri
             }
             Stmt::Spacing { walk, line }
         }
-        "clip" => {
-            let Value::Text(name) = value else {
-                return Err("`clip` requires the name of a shape or path.".into());
-            };
-            if name.is_empty() {
-                return Err("`clip` requires the name of a shape or path.".into());
-            }
-            Stmt::Clip {
-                name: name.to_string(),
-                line,
-            }
-        }
         "bbox" => {
             let Value::List(pair) = value else {
                 return Err("`bbox` requires two corner coordinates.".into());

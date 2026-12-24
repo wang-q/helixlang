@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 const UNIT = /(?<![\p{L}\p{N}_.$])\d+(?:\.\d+)?(?:mm|cm|pt|in)\b/gu;
 const TIKZ =
   /\\(?:draw|node|foreach|begin\s*\{tikzpicture\}|end\s*\{tikzpicture\}|path|fill|clip|coordinate|usetikzlibrary)\b/g;
-const DIRECTIVES = new Set('draw layer spacing bbox trim clip'.split(' '));
+const DIRECTIVES = new Set('draw layer spacing bbox trim'.split(' '));
 const SHAPES = new Set((
   'line curve spline bend parabola brace arc wedge rect circle ellipse chart grid ' +
   'text math point meet tree group paths edges row svg usepic project boolean'
@@ -135,7 +135,7 @@ export function lintText(text) {
     const head = tail.match(/^([\p{L}_][\p{L}\p{N}_]*)\s*/u);
     if (head && DIRECTIVES.has(head[1])) {
       const rest = tail.slice(head[0].length);
-      const call = ['trim', 'clip'].includes(head[1]) && rest.startsWith('(');
+      const call = head[1] === 'trim' && rest.startsWith('(');
       if (!rest.startsWith('=>') && !call) {
         add(last, scanned[last].code.trimEnd().length, 'Expected `;` at the end of the statement');
       }
@@ -157,6 +157,9 @@ export function lintText(text) {
     add(idx, offset - starts[idx], msg);
   };
   for (const m of masked.matchAll(/(?:^|[;{}])\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?=\S)/gu)) {
+    if (m[1] === 'clip' && !/^(?:\(|=>)/.test(masked.slice(m.index + m[0].length))) {
+      report(m.index + m[0].indexOf('clip'), 'Clip a group with `draw group() | clip("window") { … }`');
+    }
     if (m[1] === 'pic' && /^[\p{L}_][\p{L}\p{N}_-]*\s*\{/u.test(masked.slice(m.index + m[0].length))) {
       report(m.index + m[0].indexOf('pic'), 'Bind a group with `group([circle([0,0],3)]) as @dot;` and place it with `draw @dot;`');
     }
@@ -251,6 +254,8 @@ const CASES = [
   ['returned shape', 'circle([0,0],4) | fill("warm")', null],
   ['returned group', 'group([rect([0,0],[1,2])])', null],
   ['returned style', 'style(@g,@edge)', null],
+  ['old clip', 'clip "w";', 'E'],
+  ['clip parameter', 'clip => @clip', null],
   ['returned clip', 'clip(@g,"window")', null],
   ['label in a drawing', 'text ([0,0],"x") as @t; draw @t | bg();', null],
   ['unterminated draw', 'draw [0,0] | text("x") | bg()', 'E'],

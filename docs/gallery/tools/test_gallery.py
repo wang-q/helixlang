@@ -26,6 +26,10 @@ class DrawingTags(unittest.TestCase):
         code = "group([circle([0,0],3)]) as @dot; draw @dot; pic => @pic"
         self.assertEqual(statements_of(code), ["group", "circle", "as", "draw"])
 
+    def test_clipping_is_a_group_modifier(self):
+        code = "clip(group([circle([0,0],5)]),'w') as @g; draw @g;"
+        self.assertEqual(statements_of(code), ["group", "circle", "as", "draw"])
+
     def test_opaque_tokens_are_not_tags(self):
         code = r'''// draw circle([0,0],4);
         q(rect\(\) ; each []) as @v;

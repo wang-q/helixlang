@@ -157,7 +157,6 @@ impl Compiler<'_> {
             ..Compiler::default()
         };
         probe.emit_all(stmts, xf, font);
-        probe.close_clips();
 
         let mut declared = Vec::new();
         group_names(stmts, &mut declared);

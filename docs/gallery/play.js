@@ -77,7 +77,7 @@
   // Leave validation and expression binding to the compiler.
   var HL_KEYWORD = new Set((
     "line hv vh sine cosine curve spline bend parabola brace row arc wedge rect circle ellipse grid " +
-    "text draw math point meet tree chart group layer spacing edges bbox trim clip paths svg " +
+    "text draw math point meet tree chart group layer spacing edges bbox trim paths svg " +
     "boolean project usepic each options span formula arm newline as and or not true false null if"
   ).split(" "));
 
@@ -98,7 +98,6 @@
     if (c === '"' || c === "'" || tok.startsWith("q(")) return "t-s";
     if (c === "@") return "t-v";
     if (c === "-" || (c >= "0" && c <= "9")) return "t-n";
-    if (tok === "clip" && /\|\s*$/.test(src.slice(0, end - tok.length))) return "t-k";
     if (HL_KEYWORD.has(tok)) return "t-w";
     if (/^\s*\(/.test(src.slice(end))) return "t-k";
     return "";

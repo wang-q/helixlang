@@ -69,8 +69,7 @@ fn resolve_stmt_coords(statement: &mut Stmt, spacing: Walk) {
         | Stmt::Paths { .. }
         | Stmt::Spacing { .. }
         | Stmt::Layer { .. }
-        | Stmt::Trim { .. }
-        | Stmt::Clip { .. } => {}
+        | Stmt::Trim { .. } => {}
     }
     if let Stmt::Row { pieces, .. } = statement {
         for piece in pieces {
@@ -113,8 +112,7 @@ fn stmt_keys_mut(statement: &mut Stmt) -> Option<&mut Vec<Key>> {
         | Stmt::Layer { .. }
         | Stmt::Spacing { .. }
         | Stmt::Bbox { .. }
-        | Stmt::Trim { .. }
-        | Stmt::Clip { .. } => None,
+        | Stmt::Trim { .. } => None,
     }
 }
 

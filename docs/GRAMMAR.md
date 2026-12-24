@@ -44,7 +44,7 @@
 结果表达式一直写到文件末尾。语句可以跨行或同行连写。绘图块的右花括号后可加一个分号。
 `Drawing::split` 在原文中处理这个分号，单独或连续的分号会报错。
 
-`src/syntax/ast.rs` 的 `STATEMENTS` 列出七条指令。`CONSTRUCTORS` 列出可生成图元的函数。
+`src/syntax/ast.rs` 的 `STATEMENTS` 列出绘图指令。`CONSTRUCTORS` 列出可生成图元的函数。
 两类名字与 `Stmt` 变体的对应关系见[规范 §2.2](HELIXLANG.md#22-语句)。
 `Drawing::starts_expression` 先识别形参、公共函数和构造函数调用。在混合程序中也要区分下列情况。
 
@@ -55,7 +55,7 @@
 | `draw circle([0,0],3);` | 绘制一个圆 |
 | `trim(" a ")`、`trim options() \| left(10);` | 前者调用公共函数，后者调用裁边指令 |
 | `options() \| width(2) as @edge;`、`style(@g,@edge)` | 绑定选项值，调用函数给图元设置默认选项 |
-| `clip (if(@ok,"a","b"));`、`clip(@g,"a")` | 前者设置画面裁切，后者给组设置裁切。只检查外层实参之间的逗号 |
+| `clip(@g,"a")`、`@g \| clip("a")` | 两种调用都把组裁到名为 `a` 的区域内 |
 
 `Drawing::split` 为每个作用域建立一个 `Block`。相邻的表达式语句由 `expression_run`
 记为一段。同层各段的原文范围一起交给 `Source::sequence_in`，按一个程序检查调用、绑定输入和计算工作量。

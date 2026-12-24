@@ -660,18 +660,6 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `clip "hole";`
-    ///
-    /// The rest of the picture is shown only inside the face `hole` stands for:
-    /// TikZ's `\clip`, which is a path in the state and cuts every later
-    /// statement of the scope. The name is a shape or a path the figure already
-    /// has, the same two tables `group() | clip("window")` reads.
-    Clip {
-        /// The shape or path that is the window.
-        name: String,
-        /// Line the statement starts on, for diagnostics.
-        line: u32,
-    },
     /// `draw svg("M0 0 L40 30");` in the local SVG coordinate system.
     SvgPath {
         /// Absolute segments before the vertical flip and group transform.
@@ -738,7 +726,6 @@ impl Stmt {
             | Stmt::Layer { line, .. }
             | Stmt::Spacing { line, .. }
             | Stmt::Bbox { line, .. }
-            | Stmt::Clip { line, .. }
             | Stmt::SvgPath { line, .. }
             | Stmt::Boolean { line, .. }
             | Stmt::Paths { line, .. }
@@ -907,8 +894,7 @@ pub(crate) const ANCHORS_TEXT: [&str; 15] = [
 ];
 
 /// Reserved drawing directives. Function calls are expressions.
-pub const STATEMENTS: [&str; 7] =
-    ["draw", "each", "layer", "spacing", "bbox", "trim", "clip"];
+pub const STATEMENTS: [&str; 6] = ["draw", "each", "layer", "spacing", "bbox", "trim"];
 
 /// Constructors that can produce a complete drawing.
 pub(crate) const CONSTRUCTORS: [&str; 26] = [

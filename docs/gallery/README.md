@@ -129,7 +129,7 @@ $ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验
 两个已知的坑，都已在代码里处理：
 
 - 源码以换行结尾时 `<pre>` 不会多出一行，`textarea` 会——`highlight()` 补一个换行对齐。
-- `clip "window";` 中的 `clip` 按指令着色。管道里的 `clip("window")` 和 `style(@axis)`
+- `clip(@g,"window")`、管道里的 `clip("window")` 和 `style(@axis)`
   按选项函数着色，`@axis` 按变量着色。
 
 颜色全部是 CSS 变量（`--tok-w/k/n/s/v/c`），深浅主题各一套，切换时不需要重画。

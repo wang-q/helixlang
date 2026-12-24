@@ -86,7 +86,7 @@ draw on_path("s",0.5) | @raise(8) | text("50%") | anchor("base");
 | `svg` | `svg("M0 0 H40 V20 Z") \| fill("accent")` | 读入 SVG 路径的 `d` 文本。纵坐标向下，数据可跨行，命令见 §4.3。 |
 | `paths` | `paths([rect([0,0],[30,20]),circle([30,10],10)]) \| fill("warm")` | 把各子路径合成一条路径，统一填充和描边。也可写 `draw paths() { … }`。 |
 
-下列七条指令决定何时绘制、如何展开以及图稿环境。绑定写 `表达式 as @名字;`。
+下列指令决定何时绘制、如何展开以及图稿环境。绑定写 `表达式 as @名字;`。
 
 | 指令 | 写法 | 作用 |
 | --- | --- | --- |
@@ -96,7 +96,6 @@ draw on_path("s",0.5) | @raise(8) | text("50%") | anchor("base");
 | `spacing` | `spacing [90,30];` | `beside` 的默认距离，初值 `[60,60]`。给一个数时沿指定方向量，给两个数时分别沿横轴和纵轴量。 |
 | `bbox` | `bbox [[0,0],[120,80]];` | 用两个角和此前画过的内容定下纸张范围。只可在顶层写一次。 |
 | `trim` | `trim options() \| left(0) \| right(120);` | 按横坐标裁纸。至少指定一侧。公共函数 `trim(" a ")` 仍处理文本。 |
-| `clip` | `clip "window";` | 顶层裁切后续内容。组内裁切写 `draw group() \| clip("window") { … }`。 |
 
 图块用 `group([circle([0,0],3)]) as @dot;` 保存，用 `draw @dot | at([20,30]);` 放置。
 `usepic` 只查找 Rust 库注册的图块，技能包和网页编辑器都用变量复用图块。
@@ -188,4 +187,4 @@ each @labels as [@x,@label] {
 - 一条路径中的直角与两次独立描边不同。折线收口写 `close()`。
 - 默认按图形占用范围定纸。`bbox [[0,0],[800,540]];` 固定纸张范围。
   `trim options() | left(10);` 裁去左边，`anchor("ink","north_east")` 读取已画范围的右上角。
-- 顶层 `clip "window";` 只影响后面的语句。组内裁切用 `draw group() | clip("window") { … }`。
+- `draw group(@items) | clip("window");` 只裁切这一组图元。多条语句可写 `draw group() | clip("window") { … }`。

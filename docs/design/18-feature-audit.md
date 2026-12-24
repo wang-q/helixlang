@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 坐标与求交 | 相对坐标、极坐标、转角、投影、命名路径求交见 polar、turn、meet、geom | 不能注册坐标系。求交遵循本语言的选点规则 |
 | 路径 | 连续三次曲线、圆角、正交折线、正弦段、抛物线、弧与扇形见 curve_chain、corner、orthogonal、sine、parabola、arc_from | `paths` 内各段分别起笔。不能用 TikZ 的路径钩子追加指令 |
-| 填充与裁切 | 填充规则、复合面、组裁切和整页裁切见 paths_stmt、clip、page_clip | 整页裁切与分层限制见规范 §2.11。命名裁切区域与区域布尔可以复用几何 |
+| 填充与裁切 | 填充规则、复合面、嵌套裁切组见 paths_stmt、clip、clip_bounds | 裁切组与分层见规范 §2.11。命名裁切区域与区域布尔可以复用几何 |
 | 颜色与透明度 | 描边和填充各自可带 alpha。渐变、淡出、图案、阴影见 ink、shading、fading、pattern、shadow | 图案限五种。没有整组透明合成 |
 | 箭头与装饰 | 多箭头、弯曲尖、沿路径记号、波浪、锯齿与花括号见 tips、bending、marks、wave、zigzag、brace | 形状和装饰取自固定表，不能载入用户代码 |
 | 节点与连边 | 形状边界、相对定位、包围框、标注、引脚、环与边见 shape、fit、labels、loop、edges | 不能引用另一幅图或宿主页的节点。公式矩阵只排公式，节点网格需另给位置 |

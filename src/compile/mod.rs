@@ -205,7 +205,6 @@ fn compile_stmts(
     compiler.declare(&stmts);
     compiler.collect(&stmts, Xf::IDENTITY, font);
     compiler.emit_all(&stmts, Xf::IDENTITY, font);
-    compiler.close_clips();
     if compiler.diags.is_empty()
         && !compiler.splits.is_empty()
         && compiler.items.len() == compiler.layer_start
@@ -416,9 +415,7 @@ struct Compiler<'a> {
     ink_cache: Cell<(usize, Option<Bounds>)>,
     /// Where `left` / `right` cut that frame.
     trim: Trim,
-    /// Open top-level and group clips: their starting item index and region.
-    /// Group clips close when their body ends; top-level clips close after the
-    /// last statement. The outermost entry also determines pending ink bounds.
+    /// The outermost open group sets the visible bounds during clipping.
     clips: Vec<(usize, Item, Option<SourceOrigin>)>,
     /// Where the pieces of a `paths` block collect while the block is being
     /// built. Set exactly while a statement inside one is being read: those

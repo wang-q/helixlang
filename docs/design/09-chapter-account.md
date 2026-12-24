@@ -249,21 +249,20 @@ percent` 加黑到更黑的坡），再加一条 `text`；两个按钮各四句�
 
 `Clipping and Fading (Soft Clipping)` 那节三例全画得出（186–187 页，`:1208-1248`）：第 186 页
 是 `\draw[clip]` 画出来的圆当窗、红圆只留一弯；第 187 页是 `\clip` 的同一个圆、自己不画；
-第三例是作用域里的 `\fill[clip]`，一直是 `group clip=`。前两例写成顶层的一条 `clip (名字);`：
-窗上面的图元照旧，下面的折进 `Item::Clip`（`01-coordinates.md` 的「裁切说在两个语句之间的边界上」）。
+第三例是作用域里的 `\fill[clip]`。三例都用 `group() | clip("窗")`，组内图元和区域一起写入
+`Item::Clip`（见[裁切组的范围](01-coordinates.md#裁切组的范围)）。
 面板 63.07 与 62.67pt、边框都是 5.77pt，纸是 2cm+0.4pt 与 2cm；`Item::Clip` 的边界取窗自己
-的几何（PGF 在 `pgfcorepathusage.code.tex:172` 停止计数），`tests/page_clip.rs` 钉着两张图与
-四种写错。
+的几何（PGF 在 `pgfcorepathusage.code.tex:172` 停止计数），`tests/clip_bounds.rs` 核对两张图和窗口的边界。
 
 `path picture` 那两例判成假缺口：手册 182 页那一节的例子要「把形状当裁剪面，在里面画东西」，
-`group clip=形状` 就是这件事——形状自己那一句管填与描边，叉画在下一句的组里，超出形状的那
+`group() | clip("形状")` 就是这件事——形状自己那一句管填与描边，叉画在下一句的组里，超出形状的那
 截裁掉；TikZ 的描边在那张画之后，这里的描边与填充同在一句，同色时看不出来。
 `tests/clip.rs` 的 `a_shape_is_a_window_for_a_picture` 钉着这张图。第三例往形状里放的是一张
 外部图片，已判过不做。
 
 `current path bounding box` 0 例：13–17 章没有一张 `codeexample` 用它（`actions.tex:1063-1076`
 那张框住红圆的图写的是 `current bounding box`，这里是 `(ink.方位)`）；它只在两处定义段与
-path picture 正文里出现，两处用途分别由 `shadow`（绕框心放大）与 `group clip=` 覆盖，理由与
+path picture 正文里出现，两处用途分别由 `shadow`（绕框心放大）与 `group() | clip("形状")` 覆盖，理由与
 源码行号在 `04-ink.md` 的「此刻的框」。
 
 ### 不在语言里的

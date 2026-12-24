@@ -24,11 +24,11 @@ impl<'a> Compiler<'a> {
         let sloped = keys.flag("sloped", &mut self.diags);
         let keep = keys.flag("upsidedown", &mut self.diags);
         let depth = keys.num("depth", &mut self.diags);
-        if depth.is_some() && (self.depth != 1 || !self.clips.is_empty()) {
+        if depth.is_some() && self.depth != 1 {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "Group depth requires a top-level group outside page clips".into(),
+                msg: "Group depth requires a top-level group".into(),
             });
             return;
         }

@@ -95,13 +95,12 @@ fn computed_region_names_can_be_reused_in_a_loop_and_a_clip() {
         each [@names] as [@outer,@inner] {
             draw boolean('difference',@outer,@inner) | name('ring') | fill('accent');
         }
-        clip ' ring ' | trim();
-        draw rect([0,0],[60,60]) | fill('warm');";
+        draw group() | clip(' ring ' | trim()) { draw rect([0,0],[60,60]) | fill('warm'); }";
     let direct = "
         draw circle([30,30],20) | name('a') | stroke('none');
         draw circle([30,30],8) | name('b') | stroke('none');
         draw boolean('difference','a','b') | name('ring') | fill('accent');
-        clip 'ring'; draw rect([0,0],[60,60]) | fill('warm');";
+        draw group([rect([0,0],[60,60]) | fill('warm')]) | clip('ring');";
     assert_eq!(
         svg::to_svg(&compile(src).unwrap()),
         svg::to_svg(&compile(direct).unwrap())
@@ -188,7 +187,7 @@ fn boolean_checks_operations_when_the_call_is_evaluated() {
 #[test]
 fn named_operands_accept_expressions_and_reject_invalid_names() {
     for (prefix, tail) in [
-        ("clip ", ";"),
+        ("draw clip(group([circle([0,0],2)]),", ");"),
         ("draw meet('a',", ") | name('p');"),
         ("draw boolean('union','a',", ");"),
     ] {
@@ -199,7 +198,7 @@ fn named_operands_accept_expressions_and_reject_invalid_names() {
         for operand in ["b", "[0,0]", "''", "anchor('a','east')", "item([],0)"] {
             let src = format!("{prefix}{operand}{tail}");
             let d = &parse_subset(&src).expect_err(&src)[0];
-            let col = if prefix == "clip " || matches!(operand, "b" | "item([],0)") {
+            let col = if matches!(operand, "b" | "item([],0)") {
                 prefix.len() + 1
             } else {
                 6

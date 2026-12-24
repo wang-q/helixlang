@@ -101,8 +101,7 @@ fn a_caller_supplied_box_name_works_in_a_group_and_a_clip() {
         draw group() | name('outline') {
             draw rect(anchor(@box,"south_west"),anchor(@box,"north_east")) | fill('warm');
         }
-        clip @box;
-        draw circle([30,10],30);
+        draw group([circle([30,10],30)]) | clip(@box);
     "#;
     let inputs = Vars::from([("box".into(), Var::Text("ink".into()))]);
     let mapped = compile_with_source_map(src, &inputs, Font::builtin()).unwrap();

@@ -235,7 +235,7 @@ fn teeth_would_run_along_the_jump() {
 fn compound_regions_close_each_subpath_and_keep_holes() {
     let region = "draw paths() | name('p') | stroke('none') | fillrule('evenodd') { draw rect([0,0],[60,120]); draw line([10,10],[20,40],[30,10]); };";
     for clip in [
-        "clip 'p'; draw circle([0,0],80);",
+        "draw group([circle([0,0],80)]) | clip('p');",
         "draw group() | clip('p') {draw circle([0,0],80);}",
     ] {
         let fig = ok(&format!("{region} {clip}"));
@@ -256,7 +256,12 @@ fn compound_regions_close_each_subpath_and_keep_holes() {
     assert!(
         err(&format!("{region} draw circle(on_path('p',0.5),1);")).contains("compound")
     );
-    assert!(err(&format!("{region} draw point([1,1],'p'); clip 'p';")).contains("both"));
+    assert!(
+        err(&format!(
+            "{region} draw point([1,1],'p'); draw group([circle([0,0],2)]) | clip('p');"
+        ))
+        .contains("both")
+    );
 }
 
 #[test]

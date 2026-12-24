@@ -85,8 +85,7 @@ fn statements(body: &mut [Stmt], visit: &mut impl FnMut(&mut u32)) {
             | Layer { line, .. }
             | Spacing { line, .. }
             | Bbox { line, .. }
-            | Trim { line, .. }
-            | Clip { line, .. } => visit(line),
+            | Trim { line, .. } => visit(line),
         }
     }
 }

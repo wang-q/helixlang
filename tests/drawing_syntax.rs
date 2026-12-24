@@ -97,11 +97,11 @@ fn a_block_expression_can_supply_the_receiver_of_a_drawing_block() {
 }
 
 #[test]
-fn directive_names_are_also_ordinary_modifier_calls_in_mixed_files() {
+fn style_and_clip_are_ordinary_modifier_calls_in_mixed_files() {
     let setup = "options() | stroke('warm') | width(3) as @frame;
         draw rect([0,0],[30,30]) | name('window');";
     let calls = "style(circle([20,20],16),@frame) as @disk;
-        clip // Only the outer comma marks this as a two-argument call.
+        clip // A comment can separate the name from the arguments.
             (group([@disk]),'window') as @scene;
         draw @scene;";
     let pipeline = "draw group([circle([20,20],16) | style(@frame)]) | clip('window');";
@@ -109,12 +109,29 @@ fn directive_names_are_also_ordinary_modifier_calls_in_mixed_files() {
     let actual = compile(&format!("{setup}{calls}")).unwrap();
     assert_eq!(to_svg(&actual), to_svg(&expected));
 
-    let grouped = "clip (if(true, 'window', 'missing')); draw circle([20,20],16);";
-    let plain = "clip 'window'; draw circle([20,20],16);";
-    assert_eq!(
-        to_svg(&compile(&format!("{setup}{grouped}")).unwrap()),
-        to_svg(&compile(&format!("{setup}{plain}")).unwrap())
-    );
+    let grouped = "draw clip(group([@disk]),if(true, 'window', 'missing'));";
+    let source =
+        format!("{setup} circle([20,20],16) | style(@frame) as @disk; {grouped}");
+    assert_eq!(to_svg(&compile(&source).unwrap()), to_svg(&expected));
+}
+
+#[test]
+fn clip_is_a_function_even_in_skipped_blocks() {
+    for src in ["clip 'w';", "clip @window;", "each [] as @w { clip @w; }"] {
+        let d = &parse_subset(src).expect_err(src)[0];
+        assert!(d.msg.contains("group() | clip("), "{src}: {d}");
+    }
+    for src in [
+        "clip('w');",
+        "clip (if(true, 'w', 'missing'));",
+        "each [] as @w { clip(@w); }",
+    ] {
+        let d = &parse_subset(src).expect_err(src)[0];
+        assert!(d.msg.contains("Arity"), "{src}: {d}");
+    }
+    assert!(!helixlang::STATEMENTS.contains(&"clip"));
+    let out = execute("draw circle([0,0],1); (clip => @clip)(2)").unwrap();
+    assert_eq!(out.result, Some(Value::Int(2)));
 }
 
 #[test]

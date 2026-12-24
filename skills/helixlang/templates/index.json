@@ -165,7 +165,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split_node",
    "source": "docs/HELIXLANG.md",
-   "line": 1779,
+   "line": 1768,
    "lock": "spec",
    "statements": [
     "draw",
@@ -176,7 +176,7 @@
    "file": "templates/14-group.hxs",
    "covers": "group",
    "source": "docs/topics/paths.md",
-   "line": 2115,
+   "line": 2111,
    "lock": "golden",
    "statements": [
     "draw",
@@ -189,7 +189,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1685,
+   "line": 1674,
    "lock": "spec",
    "statements": [
     "as",
@@ -239,7 +239,7 @@
    "file": "templates/19-clip.hxs",
    "covers": "clip",
    "source": "docs/topics/paths.md",
-   "line": 1581,
+   "line": 1580,
    "lock": "golden",
    "statements": [
     "draw",
@@ -247,7 +247,7 @@
     "grid",
     "line",
     "circle",
-    "clip"
+    "group"
    ]
   },
   {
@@ -296,7 +296,7 @@
    "file": "templates/23-bbox.hxs",
    "covers": "bbox",
    "source": "docs/topics/paths.md",
-   "line": 1717,
+   "line": 1715,
    "lock": "golden",
    "statements": [
     "bbox",
@@ -353,7 +353,7 @@
    "file": "templates/27-svg.hxs",
    "covers": "svg",
    "source": "docs/topics/paths.md",
-   "line": 2018,
+   "line": 2015,
    "lock": "golden",
    "statements": [
     "draw",
@@ -365,7 +365,7 @@
    "file": "templates/28-boolean.hxs",
    "covers": "boolean",
    "source": "docs/topics/paths.md",
-   "line": 2081,
+   "line": 2078,
    "lock": "golden",
    "statements": [
     "draw",
@@ -416,7 +416,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 2556,
+   "line": 2545,
    "lock": "spec",
    "statements": [
     "layer",
@@ -430,7 +430,7 @@
    "file": "templates/33-tree.hxs",
    "covers": "tree",
    "source": "docs/HELIXLANG.md",
-   "line": 1984,
+   "line": 1973,
    "lock": "spec",
    "statements": [
     "as",

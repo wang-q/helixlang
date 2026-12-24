@@ -1,18 +1,7 @@
 //! Clip a group to a named region with `group() | clip("window")`.
 //!
-//! TikZ's `\clip` is a path drawn into the state, and everything after it in the
-//! scope is cut by that path. A state that lives between statements is the one
-//! thing this language does not have, so the same thought is said at a boundary:
-//! a group is shown through a region. The top of a picture is one such boundary
-//! too, and there it is a statement of its own — `clip "name";`, which lives in
-//! `tests/page_clip.rs`. The region is a name either way — a shape or a path the
-//! figure already has — because a region is a thing the drawing owns, not a
-//! second way of describing it.
-//!
-//! What this file guards: the held items are held (and only once, in the mask),
-//! the region reads the shape the name stands for including a turned one, the
-//! figure counts the region geometry, and the three names that cannot be a
-//! region say so.
+//! Cover both block and array groups, including transformed windows and fill rules.
+//! The bounds and layer tests are in `tests/clip_bounds.rs`.
 
 use helixlang::{Bounds, Item, P, compile, svg};
 
@@ -153,7 +142,7 @@ fn ellipse_clip_regions_accept_quarter_turns_and_oblique_axes() {
     ] {
         for clipping in [
             "draw group() | clip('e') { draw circle([0, 0],100); }",
-            "clip 'e'; draw circle([0, 0],100);",
+            "draw group([circle([0, 0],100)]) | clip('e');",
         ] {
             let fig = ok(&format!(
                 "draw group() | rotate({angle}) {{ draw ellipse([0, 0]) | size([80, 40]) | name('e') | stroke('none') | fill('none'); }} {clipping}"
@@ -178,7 +167,7 @@ fn ellipse_clip_regions_accept_quarter_turns_and_oblique_axes() {
     for angle in [30, 45, 120] {
         for clipping in [
             "draw group() | clip('e') { draw circle([0, 0],100); }",
-            "clip 'e'; draw circle([0, 0],100);",
+            "draw group([circle([0, 0],100)]) | clip('e');",
         ] {
             let fig = ok(&format!(
                 "draw group() | rotate({angle}) {{ draw ellipse([0, 0]) | size([80, 40]) | name('e') | stroke('none') | fill('none'); }} {clipping}"
@@ -194,7 +183,7 @@ fn ellipse_clip_regions_accept_quarter_turns_and_oblique_axes() {
 #[test]
 fn the_figure_uses_clip_region_geometry() {
     // 圆铺满整个区域还多出去一大圈：纸就是那个窗。窗比其他墨都大的那一头，
-    // 见 `tests/page_clip.rs` 的 187 页那一例。
+    // See the page 187 case in `tests/clip_bounds.rs`.
     let fig = ok(
         "draw rect([0, 0],[100, 100]) | name('frame') | stroke('none') | fill('none');
          draw group() | clip('frame') { draw circle([50, 50],200) | fill('text'); }",
@@ -409,7 +398,7 @@ fn named_clip_paths_keep_their_fill_rule_through_compilation() {
     ] {
         for suffix in [
             "draw group() | clip('hole') { draw rect([-40,-40],[40,40]) | fill('accent'); }",
-            "clip 'hole'; draw rect([-40,-40],[40,40]) | fill('accent');",
+            "draw group([rect([-40,-40],[40,40]) | fill('accent')]) | clip('hole');",
         ] {
             let fig = ok(&format!("{prefix} {suffix}"));
             let region = fig
@@ -495,7 +484,7 @@ fn assert_curve_clip(fig: &helixlang::Figure, count: usize) {
 fn arc_windows_close_with_a_chord() {
     for clip in [
         "draw group() | clip('a') { draw line([0,0],[120,120]); }",
-        "clip 'a'; draw line([0,0],[120,120]);",
+        "draw group([line([0,0],[120,120])]) | clip('a');",
     ] {
         let fig = ok(&format!(
             "draw arc([60,60]) | r(40) | from(0) | to(90) | name('a') | stroke('none'); {clip}"

@@ -66,7 +66,6 @@ impl<'a> Compiler<'a> {
         match stmt {
             Stmt::Layer { n, line, .. } => self.switch_layer(*n, *line),
             Stmt::Bbox { a, b, line } => self.set_frame(a, b, xf, *line, font),
-            Stmt::Clip { name, line } => self.place_clip(name, *line),
             Stmt::Trim { left, right, line } => self.cut_frame(*left, *right, *line),
             Stmt::Group { keys, body, .. } => {
                 self.emit_group(keys, body, stmt.line(), xf, font)
@@ -182,13 +181,10 @@ impl<'a> Compiler<'a> {
             // `spacing` was read while parsing, where the coordinates that obey
             // it are written; nothing is left for the drawing.
             | Stmt::Spacing { .. }
-            // `bbox`, `trim` and `clip` change the frame or the window, neither
-            // of which is an item of its own: `bbox` and `trim` were read in
-            // `emit`, and a `clip` folds the items after it once the last
-            // statement is in.
+            // Page settings were applied by `emit_stmt`.
             | Stmt::Bbox { .. }
             | Stmt::Trim { .. }
-            | Stmt::Clip { .. } => {}
+            => {}
         }
         if let Some((name, path)) = pending_path {
             self.paths.insert(name, path);

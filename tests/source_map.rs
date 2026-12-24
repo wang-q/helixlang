@@ -120,13 +120,13 @@ fn traced_svg_rejects_a_map_with_the_wrong_item_count() {
 }
 
 #[test]
-fn top_level_clip_keeps_child_origins() {
+fn a_clip_after_an_unclipped_item_keeps_child_origins() {
     let source = concat!(
         "draw rect([0, 0],[20, 20]) | name('window') | fill('none') | stroke('none');\n",
         "draw circle([5, 5],2);\n",
-        "clip 'window';\n",
+        "draw group() | clip('window') {\n",
         "draw line([0, 0],[10, 10]);\n",
-        "draw circle([10, 10],1);",
+        "draw circle([10, 10],1); }",
     );
     let plain = compile(source).expect("source should compile");
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
@@ -229,10 +229,10 @@ fn nested_clips_keep_each_level_origins() {
 fn clip_children_keep_each_copy_numbers() {
     let source = concat!(
         "draw rect([0, 0],[20, 20]) | name('window') | fill('none') | stroke('none');\n",
-        "clip 'window';\n",
+        "draw group() | clip('window') {\n",
         "each [2, 8] as @x {\n",
         "  draw circle([@x, 5],1);\n",
-        "}",
+        "} }",
     );
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
         .expect("source should compile");
@@ -259,8 +259,8 @@ fn clip_children_keep_each_copy_numbers() {
 fn traced_svg_rejects_a_map_with_missing_clip_children() {
     let source = concat!(
         "draw rect([0, 0],[20, 20]) | name('window') | fill('none') | stroke('none');\n",
-        "clip 'window';\n",
-        "draw circle([10, 10],1);",
+        "draw group() | clip('window') {\n",
+        "draw circle([10, 10],1); }",
     );
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
         .expect("source should compile");

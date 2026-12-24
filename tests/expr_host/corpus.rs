@@ -130,10 +130,9 @@ fn drawing_slots_keep_their_number_and_text_values() {
                     matches!(&scalar[..], [Stmt::Layer { n, .. }] if *n as f64 == number)
                 );
             } else if let Value::Text(s) = expected {
-                let scalar = parse_subset(&format!("clip {value};")).expect(&value);
-                assert!(
-                    matches!(&scalar[..], [Stmt::Clip{name,..}] if name == s.as_str())
-                );
+                let out = helixlang::execute(&format!("draw circle([0,0],1); {value}"))
+                    .expect(&value);
+                assert_eq!(out.result, Some(Value::Text(s)));
             }
             continue;
         }

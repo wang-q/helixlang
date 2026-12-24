@@ -55,7 +55,7 @@ TikZ 第 13–17 章沿用[逐例记录](09-chapter-account.md)的 384/417。没
 | transformations（8） | 平移、旋转、统一缩放用于组。六参数变换和矩形映射用于路径。原点和起笔通过组位置和路径起点表达。不能对任意文字组施加剪切 | rotate、shift、path_maps |
 | styling（4） | 样式、填充、描边可用，记号类型固定。TikZ 的透明组现有独立实现，支持 SVG、PDF、PNG | style、ink、opacity |
 | shapes（19） | 圆、弧、线、矩形、网格、过三点的圆和弧、三次曲线、过点曲线、Catmull–Rom、单位张力 Hobby、正多边形和星形均有入口。开放路径拼接与复合填充分开。包围框、记号、排版内容和 SVG 路径读取只支持规范子集 | construction、spline、paths_stmt、fit、marks、math、svg_path |
-| boolean、clip（2） | 区域运算、裁切组与整页裁切。整页裁切限制后续切层 | boolean、clip、page_clip |
+| boolean、clip（2） | 区域运算与裁切组。不同层可以复用同一窗口 | boolean、clip、clip_bounds |
 | projection（5） | 正交、透视场景与三个坐标平面。平面路径只做正交投影，复杂交错面仍需拆分 | projection、planes |
 | util（2） | 版本由构建环境管理，自定义坐标解析回调不开放 | 设计范围外 |
 

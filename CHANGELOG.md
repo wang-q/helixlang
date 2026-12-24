@@ -68,6 +68,9 @@ each @xs as @x {
   In Rust, replace `ast::Value::Pair` with `ast::Value::Coord(Coord::Abs(x,y))`
   and `ast::Value::Opts` with `ast::Value::Keys`. `STATEMENTS` now lists the
   seven directives.
+- Clip a group with `draw group(@items) | clip("window");`. The old
+  top-level `clip` directive and `Stmt::Clip` are removed. Nest clipped
+  groups to intersect windows, or reuse a window in different layers.
 - Supply nonempty text for `name`, `through` and `clip`. Pass the operation
   and both region names as text in `draw boolean("difference","a","b");`.
 - Opacity outside the inclusive range 0 to 1 is an error, including in

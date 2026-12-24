@@ -197,16 +197,8 @@ pub enum Item {
         /// Stroke and fill, used only when `dot` is set.
         style: Style,
     },
-    /// Items shown only inside a region: a `group() | clip("window")` or a top-level
-    /// `clip "window";`.
-    ///
-    /// Both are the same thing at two boundaries: a group's body is the rest of
-    /// that scope, and at the top of a picture the rest of the file is what the
-    /// statements below the window wrote. The region is geometry, in an item of
-    /// its own, because the five kinds a region may take — a box, a circle, an
-    /// ellipse, a polyline, a path — are already five items, and a second set of
-    /// shapes to say the same thing would be a second thing to keep in step. Its
-    /// ink is not drawn: only the outline is read, as the mask.
+    /// Items in a `group() | clip("window")`. Only the geometry of the
+    /// named shape or path contributes to the mask and the page bounds.
     Clip {
         /// The region. Only its geometry is used.
         region: Box<Item>,

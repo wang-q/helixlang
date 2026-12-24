@@ -94,6 +94,9 @@ impl SourceIndex<'_> {
 
 pub(super) fn unknown_statement(word: &str) -> String {
     use crate::ast::{CONSTRUCTORS, STATEMENTS, nearest};
+    if word == "clip" {
+        return "Clip a group with `draw group() | clip('window') { … }`.".into();
+    }
     if word == "pic" {
         return "Bind a group with `group([circle([0,0],3)]) as @dot;` and place it with `draw @dot;`.".into();
     }

@@ -7,7 +7,7 @@
 项目尚未承诺 1.0 前的源代码兼容性。公开 Rust 项、`hxs` 命令行选项和 `.hxs` 语法都可能调整；破坏性变化应提高 0.x 的次版本号，并在 `CHANGELOG.md` 说明变化和迁移方法。修复错误行为时，图形或诊断可能随之变化，也应记入变更记录。
 
 0.4 开发版移除了图形名开头的绘图语句、裸标志和 `键=值` 选项。构造函数返回图元，`draw` 才绘制。
-`STATEMENTS` 只列出七条指令。旧图稿见[图形迁移表](design/29-drawing-values.md#旧图稿怎么改)。
+`STATEMENTS` 只列出绘图指令。`Stmt::Clip` 已移除，旧的顶层裁切改用[裁切组](design/31-directives.md#裁切的范围)。旧图稿见[图形迁移表](design/29-drawing-values.md#旧图稿怎么改)。
 `Stmt::Style`、`style 名字 = …` 和 `pic 名字 { … }` 已移除。样式和图块改用[变量绑定](design/30-reuse.md#旧图稿怎么改)。
 `usepic` 只读取 Rust 注册的图块，使用 `Library::compile_with_source_map` 可同时取得正文行号与调用行号。
 点和数值列表改用数组，坐标运算改用宿主函数，见[符号迁移表](design/27-array-coordinates.md)。

@@ -575,7 +575,7 @@ fn parses_arcs_and_wedges() {
 
 #[test]
 fn parses_picture_frame_statements() {
-    let source = "bbox [[0, 0],[80, 60]];\ndraw rect([0, 0],[80, 60]) | name('window') | fill('paper');\nclip 'window';\ndraw rect([-10, -10],[90, 70]) | fill('accent');\ntrim options() | left(0) | right(80);";
+    let source = "bbox [[0, 0],[80, 60]];\ndraw rect([0, 0],[80, 60]) | name('window') | fill('paper');\ndraw group([rect([-10, -10],[90, 70]) | fill('accent')]) | clip('window');\ntrim options() | left(0) | right(80);";
     parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     let _ = crate::compile(source).unwrap();
     for source in [
@@ -699,7 +699,7 @@ fn every_documented_drawing_call_and_directive_compiles() {
                     "draw circle([20,20],10) | name('a');
                                        draw circle([30,20],10) | name('b');"
                 }
-                "clip" | "trim" => "draw rect([0,0],[100,60]) | name('window');",
+                "trim" => "draw rect([0,0],[100,60]) | name('window');",
                 _ => "",
             };
             let source = if draw {

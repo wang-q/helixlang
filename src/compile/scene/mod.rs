@@ -26,16 +26,6 @@ impl Compiler<'_> {
         if n == self.layer {
             return;
         }
-        if !self.clips.is_empty() {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg:
-                    "`layer` cannot be written after `clip`: a clip masks the rest of the whole picture, and layers would cut it into stacks"
-                        .to_string(),
-            });
-            return;
-        }
         if n == self.layer + 1 {
             // A layer with nothing in it is a depth the caller passes and
             // nothing is drawn at: the depth list and the file's layers would

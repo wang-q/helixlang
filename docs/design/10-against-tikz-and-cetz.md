@@ -43,7 +43,7 @@
 | 函数曲线 | `plot`（`pgfmanual-en-tikz-paths.tex:866`）、`parabola`（`:691`）、`sin`/`cos`（`:788`） | 没有 plot 库，0.3.0 移除，改为包外（`ref/cetz-0.5.3/CHANGES.md:149-150`、`:184-185`） | `parabola`、`sin`/`cos`、`wave`、`spline`（`DESIGN.md` 各节） |
 | SVG 路径语法 | 有库解析 SVG path 的 `d`（`frontendlayer/tikz/libraries/tikzlibrarysvg.path.code.tex:21`） | `svg-path` 命令（`ref/cetz-0.5.3/src/draw/shapes.typ:2252`） | `svg "M…";` 读取路径数据，见 `HELIXLANG.md` §4.3 |
 | 路径布尔运算 | 没有通用布尔 | `boolean` 从两个 body 收集路径后做四种运算（`ref/cetz-0.5.3/src/draw/boolean.typ:10-16`、`:40-138`） | 没有 |
-| 裁剪 | `\clip` 与 `scope`（`frontendlayer/tikz/tikz.code.tex:1957`） | `clip`，fill 与 stroke 分开处理（`ref/cetz-0.5.3/src/draw/clip.typ:9-120`） | `group clip=` 与 `clip (名字)`（`01-coordinates.md` 的「裁切」） |
+| 裁剪 | `\clip` 与 `scope`（`frontendlayer/tikz/tikz.code.tex:1957`） | `clip`，fill 与 stroke 分开处理（`ref/cetz-0.5.3/src/draw/clip.typ:9-120`） | `group() \| clip("窗")`（见[裁切组的范围](01-coordinates.md#裁切组的范围)） |
 | 沿路径取点 | 装饰的 markings 能取 | `point-at`、`length`、`shorten-to`（`ref/cetz-0.5.3/src/path-util.typ:190-308`） | `geom` 的任意比例点与切线（`HELIXLANG.md` §3.1） |
 
 ### 1.3 形状与文字

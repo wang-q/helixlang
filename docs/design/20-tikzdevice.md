@@ -13,7 +13,7 @@
 | size、newPage、close | Figure 保存画框和图元。每毫米 6 个逻辑像素，印刷 SVG 和 PDF 按物理尺寸输出。透明底可叠加背景矩形。CLI 可批量分文件，单份 PDF 只有一页。tikzDevice 的 onefile 合并的是 TeX 输出 | frame.rs、cli.rs、hybrid.rs |
 | line、polyline、polygon、circle、rect | 开闭路径、圆、矩形、描边和填充独立着色。支持端帽、接合、斜接限制、虚线与相位。R 线型编码和 lwdUnit 需调用方换算 | path_options.rs、dash_expand.rs、ink.rs |
 | path | 复合路径保留各子路径，nonzero 和 evenodd 均可用。绘制带孔区域时保留子路径，merge 会补线 | paths_stmt.rs、boolean.rs |
-| clip | 参考设备替换矩形窗口。HelixLang 的连续整页裁切取交集，换窗口用并列裁切组。顶层混合位图不能直接插进裁切组 | clip.rs、page_clip.rs、figure_layout.rs |
+| clip | 参考设备替换矩形窗口。HelixLang 的嵌套裁切组取交集，换窗口用并列裁切组。顶层混合位图不能直接插进裁切组 | clip.rs、clip_bounds.rs、figure_layout.rs |
 | metricInfo、strWidth | Font 可查字宽、上伸、下伸、字形覆盖，Face 可按字重和斜体量宽。字体行高与单字实际墨迹边界有区别。无通用复杂文字整形 | metrics.rs、text_height.rs、word_ink.rs |
 | text | 支持旋转、基线、左右和居中对齐、多行、公式。普通 SVG 可由查看器替换字体，印刷 SVG 插入位图时固定使用系统字体模式 | rotate.rs、wrap.rs、math.rs、embed.rs |
 | raster | 支持 RGBA、透明蒙版、缩放、顶层顺序与局部栅格化。位图按轴对齐的正尺寸矩形放置，缺少独立旋转、反射和插值选择 | png.rs、hybrid.rs |
