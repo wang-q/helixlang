@@ -704,6 +704,29 @@ fn a_wedge_needs_both_radii_in_order() {
     );
 }
 
+#[test]
+fn wedge_limits_apply_to_both_directions_of_a_computed_span() {
+    for sign in [1.0, -1.0] {
+        let source = |span: f64| {
+            format!(
+                "{} as @s; wedge center=(0,0) inner=5 outer=10 from=30 to=30+@s;",
+                sign * span
+            )
+        };
+        for span in [0.5, 359.5] {
+            ok(&source(span));
+        }
+        for span in [0.25, 359.75] {
+            let message = err(&source(span));
+            assert!(message.contains("absolute span"), "{message}");
+            assert!(
+                message.contains("0.5°") && message.contains("359.5°"),
+                "{message}"
+            );
+        }
+    }
+}
+
 /// One arc cannot close a ring, and a degenerate path is silently dropped by
 /// the browser — so a full turn is refused at compile time instead.
 #[test]

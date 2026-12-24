@@ -3034,7 +3034,7 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 @coverage（�
 `arc` 的跨度绝对值必须小于 360°。整圆用 `circle`，也可以分成两段 180° 的弧。
 超过一圈时需拆成多条语句。SVG 的 `A` 命令在起终点重合时会省略该段，因此单段无法表示完整的一圈。
 
-`wedge` 的跨度绝对值必须在 0.5° 到 359.5° 之间，包含两个端点，以免扇区退化。
+`wedge` 的跨度绝对值必须在 0.5° 到 359.5° 之间，包含两个端点。`from=30 to=29.5` 顺时针画 0.5°，合法。
 画整环时用两个半环拼合。超过一圈时报跨度超限，恰好一圈时提示分成两块。
 
 编译器在 `src/compile/resolve/coords.rs` 的 `arc_span` 和 `src/compile/emit/lines.rs` 的 `emit_wedge`

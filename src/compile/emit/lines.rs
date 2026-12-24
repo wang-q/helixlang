@@ -456,7 +456,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`wedge` needs a positive span: 0.5° ≤ |to − from| ≤ 359.5°. Combine two pieces for a full turn"
+                msg: "The absolute span of `wedge` must be between 0.5° and 359.5° inclusive. Combine two pieces for a full turn."
                     .into(),
             });
             return;
