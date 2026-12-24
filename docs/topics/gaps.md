@@ -17,15 +17,15 @@ diff docs/topics/gaps.tsv out/gaps.tsv
 省略 `gap` 会从 3 连到 31。空单元格仍按表格的数值列规则报错。
 
 ```hxs
-rect [0,0] [508,218] fill=bg;
-text [18,196] "GC per 100 bp window" anchor=west size=14;
-chart [56,48] [464,172]
- x-axis={min=0 max=34 ticks={step=2}}
- y-axis={min=28 max=31 ticks={step=1 suffix="%"} grid}
- line={data=@gaps x="pos" y="gc" gap=1 stroke=accent width=2}
- scatter={data=@gaps x="pos" y="gc" stroke=accent};
-text [260,108] "No records at 4 to 30 bp" color=warm size=12;
-text [260,12] "Window start relative to 3628165 (bp)" size=11;
+draw rect([0,0],[508,218]) | fill("bg");
+draw text([18,196],"GC per 100 bp window") | anchor("west") | size(14);
+draw chart([56,48],[464,172])
+    | x_axis(options() | minimum(0) | maximum(34) | ticks(options() | step(2)))
+    | y_axis(options() | minimum(28) | maximum(31) | ticks(options() | step(1) | suffix("%")) | grid())
+    | line(options() | data(@gaps) | x("pos") | y("gc") | gap(1) | stroke("accent") | width(2))
+    | scatter(options() | data(@gaps) | x("pos") | y("gc") | stroke("accent"));
+draw text([260,108],"No records at 4 to 30 bp") | color("warm") | size(12);
+draw text([260,12],"Window start relative to 3628165 (bp)") | size(11);
 ```
 
 <!-- fig gaps -->

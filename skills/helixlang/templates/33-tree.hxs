@@ -1,6 +1,6 @@
 // 出处：docs/HELIXLANG.md:1882（规范里的例子）
 // 没有金样锁定：tools/selftest.mjs 只确认它编得过，不核对出图。
-style branch = stroke=accent width=1.4 cap=round;
-tree [40,150] "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
-                 ('Mus musculus':0.09,'Danio rerio':0.13)72:0.04);"
-     style=branch depth=170 gap=60 size=13 support=10;
+style branch = options() | stroke("accent") | width(1.4) | cap("round");
+draw tree([40,150],"(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
+                 ('Mus musculus':0.09,'Danio rerio':0.13)72:0.04);")
+    | style("branch") | depth(170) | gap(60) | size(13) | support(10);

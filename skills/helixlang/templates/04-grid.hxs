@@ -1,5 +1,5 @@
 // 出处：docs/topics/paths.md:397（图 grid-origin）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-rect [0, 0] [240, 90] fill=bg;
-grid [15, 15] [225, 75] step=30 stroke=text_dim;
-rect [15, 15] [225, 75] stroke=accent;
+draw rect([0, 0],[240, 90]) | fill("bg");
+draw grid([15, 15],[225, 75],30) | stroke("text_dim");
+draw rect([15, 15],[225, 75]) | stroke("accent");

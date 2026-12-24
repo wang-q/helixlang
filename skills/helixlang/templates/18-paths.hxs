@@ -1,6 +1,6 @@
 // 出处：docs/topics/paths.md:67（图 one-face）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-rect [0, 0] [270, 100] fill=bg;
-paths fill=alpha("text",0.3) { rect [20, 20] [100, 80]; circle [100, 50] r=30; };
-rect [150, 20] [230, 80] fill=alpha("text",0.3);
-circle [230, 50] r=30 fill=alpha("text",0.3);
+draw rect([0, 0],[270, 100]) | fill("bg");
+draw paths() | fill(alpha("text",0.3)) { draw rect([20, 20],[100, 80]); draw circle([100, 50],30); };
+draw rect([150, 20],[230, 80]) | fill(alpha("text",0.3));
+draw circle([230, 50],30) | fill(alpha("text",0.3));

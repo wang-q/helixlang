@@ -1,8 +1,8 @@
 // 出处：docs/topics/paths.md:2101（图 isolated-curves）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-group opacity=0.5 {
-  circle [50,50] r=32 fill=accent stroke=none;
-  circle [90,50] r=32 fill=accent stroke=none;
+draw group() | opacity(0.5) {
+  draw circle([50,50],32) | fill("accent") | stroke("none");
+  draw circle([90,50],32) | fill("accent") | stroke("none");
 }
-spline [10,60] [70,95] [130,60] via=arc stroke=text;
-spline [10,15] [50,30] [90,5] [130,15] hobby stroke=warm;
+draw spline([10,60],[70,95],[130,60]) | via("arc") | stroke("text");
+draw spline([10,15],[50,30],[90,5],[130,15]) | hobby() | stroke("warm");

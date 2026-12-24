@@ -43,13 +43,13 @@ diff docs/topics/histogram.tsv out/histogram.tsv
 中心在 3950 kb 的区间有 1328 个窗口，中间两个值的平均数是 46.5%。
 
 ```hxs
-rect [0,0] [512,336] fill=bg;
-text [16,313] "GC per 100 bp window" anchor=west size=15;
-line [335,313] [355,313] stroke=warm width=2;
-text [363,313] "Median" anchor=west size=11;
+draw rect([0,0],[512,336]) | fill("bg");
+draw text([16,313],"GC per 100 bp window") | anchor("west") | size(15);
+draw line([335,313],[355,313]) | stroke("warm") | width(2);
+draw text([363,313],"Median") | anchor("west") | size(11);
 each [0,20,40,60,80] as @v {
- line [58,86 + 2.5*@v] [488,86 + 2.5*@v] stroke=border;
- text [48,86 + 2.5*@v] fmt("%(@v)%%") anchor=east size=11;
+ draw line([58,86 + 2.5*@v],[488,86 + 2.5*@v]) | stroke("border");
+ draw text([48,86 + 2.5*@v],fmt("%(@v)%%")) | anchor("east") | size(11);
 }
 each @boxes as @b {
   58 + (@b:kb - 3700) * 0.86 as @x;
@@ -58,16 +58,16 @@ each @boxes as @b {
   86 + 2.5 * @b:q1 as @qone;
   86 + 2.5 * @b:q3 as @qthree;
   86 + 2.5 * @b:median as @med;
-  line [@x,@lo] [@x,@hi] stroke=accent;
-  line [@x - 10,@lo] [@x + 10,@lo] stroke=accent;
-  line [@x - 10,@hi] [@x + 10,@hi] stroke=accent;
-  rect [@x - 22,@qone] [@x + 22,@qthree] fill=#152938 stroke=accent;
-  line [@x - 22,@med] [@x + 22,@med] stroke=warm width=2;
-  text [@x,65] @b:kb decimals=0 size=11;
-  text [@x,42] @b:n decimals=0 size=11 color=accent;
+  draw line([@x,@lo],[@x,@hi]) | stroke("accent");
+  draw line([@x - 10,@lo],[@x + 10,@lo]) | stroke("accent");
+  draw line([@x - 10,@hi],[@x + 10,@hi]) | stroke("accent");
+  draw rect([@x - 22,@qone],[@x + 22,@qthree]) | fill("#152938") | stroke("accent");
+  draw line([@x - 22,@med],[@x + 22,@med]) | stroke("warm") | width(2);
+  draw text([@x,65],@b:kb) | decimals(0) | size(11);
+  draw text([@x,42],@b:n) | decimals(0) | size(11) | color("accent");
 }
-text [48,42] "n" anchor=east size=11 color=accent;
-text [273,15] "Bin center (kb)" size=11;
+draw text([48,42],"n") | anchor("east") | size(11) | color("accent");
+draw text([273,15],"Bin center (kb)") | size(11);
 ```
 
 <!-- fig boxes -->

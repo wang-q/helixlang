@@ -5,31 +5,34 @@
 360 as @H;
 
 layer 0;
-rect [0, 0] [@W, @H] fill=bg;
+draw rect([0, 0],[@W, @H]) | fill("bg");
 
-circle [150, 210] r=42 name=a fill=neutral stroke=accent width=1.6 text="待审" font=12;
-circle [330, 210] r=42 name=b fill=neutral stroke=warm width=1.6 text="在审" font=12;
-circle [470, 120] r=42 name=c fill=neutral stroke=match width=1.6 text="已审" font=12;
+draw circle([150, 210],42) | name("a") | fill("neutral") | stroke("accent") | width(1.6) | text("待审")
+    | font(12);
+draw circle([330, 210],42) | name("b") | fill("neutral") | stroke("warm") | width(1.6) | text("在审")
+    | font(12);
+draw circle([470, 120],42) | name("c") | fill("neutral") | stroke("match") | width(1.6) | text("已审")
+    | font(12);
 
 // 提交：待审 → 在审，向上一侧绕
-bend "a" "b" angle=28 arrow=end stroke=accent width=1.5;
+draw bend("a","b") | angle(28) | arrow("end") | stroke("accent") | width(1.5);
 // 退回：在审 → 待审，向下一侧绕（同一条弦，angle 翻到另一侧）
-bend "b" "a" angle=28 arrow=end stroke=miss width=1.5;
+draw bend("b","a") | angle(28) | arrow("end") | stroke("miss") | width(1.5);
 // 通过：在审 → 已审
-bend "b" "c" angle=26 arrow=end stroke=warm width=1.5;
+draw bend("b","c") | angle(26) | arrow("end") | stroke("warm") | width(1.5);
 
 // 初始标记
-circle [64, 210] r=7 fill=text;
-line [71, 210] [106, 210] stroke=text width=1.4 arrow=end;
+draw circle([64, 210],7) | fill("text");
+draw line([71, 210],[106, 210]) | stroke("text") | width(1.4) | arrow("end");
 
 layer 1;
-text [24, 332] "三个状态，三条转移" size=18 color=text;
-text [24, 310] "转移写在形状名上，端点由边框给出；两条相反的转移各绕一侧" size=10 color=text_dim;
+draw text([24, 332],"三个状态，三条转移") | size(18) | color("text");
+draw text([24, 310],"转移写在形状名上，端点由边框给出；两条相反的转移各绕一侧") | size(10) | color("text_dim");
 
 each [
   [[240,262], "提交", "accent"],
   [[240,152], "退回", "miss"],
   [[402,216], "通过", "warm"]
 ] as [@at,@label,@ink] {
-  text @at @label size=10 color=@ink anchor=base bg=bg;
+  draw text(@at,@label) | size(10) | color(@ink) | anchor("base") | bg();
 }

@@ -4,47 +4,51 @@
 400 as @H;
 
 layer 0;
-rect [0, 0] [@W, @H] fill=bg;
+draw rect([0, 0],[@W, @H]) | fill("bg");
 
 // 一行六个小方块，各试一种面
-rect [40, 240] [110, 310] fill=neutral pattern=dots stroke=border width=1;
-rect [130, 240] [200, 310] fill=["accent","bg"] stroke=border width=1;
-rect [220, 240] [290, 310] fill=["warm","bg"] shading=radial stroke=border width=1;
-rect [310, 240] [380, 310] fill=accent shading=ball stroke=none;
-rect [400, 240] [470, 310] fill=alpha("match",0.5) fading=south stroke=border width=1;
-rect [490, 240] [530, 310] fill=miss shadow stroke=none corner=10;
+draw rect([40, 240],[110, 310]) | fill("neutral") | stroke("border") | width(1);
+draw rect([130, 240],[200, 310]) | fill(["accent","bg"]) | stroke("border") | width(1);
+draw rect([220, 240],[290, 310]) | fill(["warm","bg"]) | shading("radial") | stroke("border")
+    | width(1);
+draw rect([310, 240],[380, 310]) | fill("accent") | shading("ball") | stroke("none");
+draw rect([400, 240],[470, 310]) | fill(alpha("match",0.5)) | fading("south") | stroke("border")
+    | width(1);
+draw rect([490, 240],[530, 310]) | fill("miss") | shadow() | stroke("none") | corner(10);
 
 // 第二行：双线、虚线名、圆角与锯齿
-line [40, 190] [150, 190] stroke=accent width=3 double=bg core=2;
-line [170, 190] [280, 190] stroke=text_secondary width=1.6 dash=dash-dot;
-line [300, 190] [410, 190] stroke=text_secondary width=1.6 dash=densely-dashed;
-line [430, 190] [530, 190] stroke=warm width=1.6 zigzag;
+draw line([40, 190],[150, 190]) | stroke("accent") | width(3) | double("bg") | core(2);
+draw line([170, 190],[280, 190]) | stroke("text_secondary") | width(1.6) | dash("dash-dot");
+draw line([300, 190],[410, 190]) | stroke("text_secondary") | width(1.6) | dash("densely-dashed");
+draw line([430, 190],[530, 190]) | stroke("warm") | width(1.6) | zigzag();
 
 // 第三行：圆角的三种量、一个环形扇区、一个花括号
-rect [40, 100] [110, 150] fill=neutral stroke=border width=1 corner=0;
-rect [130, 100] [200, 150] fill=neutral stroke=border width=1 corner=12;
-rect [220, 100] [290, 150] fill=neutral stroke=border width=1 corner=24;
-wedge center=[350, 125] inner=14 outer=34 from=0 to=240 fill=alpha("accent",0.5) stroke=accent width=1.2;
-brace [400, 110] [520, 110] amp=14 mirror stroke=match width=1.4;
+draw rect([40, 100],[110, 150]) | fill("neutral") | stroke("border") | width(1) | corner(0);
+draw rect([130, 100],[200, 150]) | fill("neutral") | stroke("border") | width(1) | corner(12);
+draw rect([220, 100],[290, 150]) | fill("neutral") | stroke("border") | width(1) | corner(24);
+draw wedge([350, 125]) | inner(14) | outer(34) | from(0) | to(240) | fill(alpha("accent",0.5))
+    | stroke("accent") | width(1.2);
+draw brace([400, 110],[520, 110]) | amp(14) | mirror() | stroke("match") | width(1.4);
 
 layer 1;
-text [24, 372] "六种面，四种线，三种圆角" size=18 color=text;
-text [24, 350] "pattern / 渐变 / radial / ball / fading / shadow；double / dash / zigzag" size=10 color=text_dim;
+draw text([24, 372],"六种面，四种线，三种圆角") | size(18) | color("text");
+draw text([24, 350],"pattern / 渐变 / radial / ball / fading / shadow；double / dash / zigzag") | size(10)
+    | color("text_dim");
 
-text [40, 330] "dots" size=9 color=text_dim;
-text [130, 330] q(\["accent","bg"]) size=9 color=text_dim;
-text [220, 330] "radial" size=9 color=text_dim;
-text [310, 330] "ball" size=9 color=text_dim;
-text [400, 330] "fading" size=9 color=text_dim;
-text [476, 330] "shadow" size=9 color=text_dim;
+draw text([40, 330],"dots") | size(9) | color("text_dim");
+draw text([130, 330],q(\["accent","bg"])) | size(9) | color("text_dim");
+draw text([220, 330],"radial") | size(9) | color("text_dim");
+draw text([310, 330],"ball") | size(9) | color("text_dim");
+draw text([400, 330],"fading") | size(9) | color("text_dim");
+draw text([476, 330],"shadow") | size(9) | color("text_dim");
 
-text [40, 172] "double" size=9 color=text_dim;
-text [170, 172] "dash-dot" size=9 color=text_dim;
-text [300, 172] "densely-dashed" size=9 color=text_dim;
-text [430, 172] "zigzag" size=9 color=text_dim;
+draw text([40, 172],"double") | size(9) | color("text_dim");
+draw text([170, 172],"dash-dot") | size(9) | color("text_dim");
+draw text([300, 172],"densely-dashed") | size(9) | color("text_dim");
+draw text([430, 172],"zigzag") | size(9) | color("text_dim");
 
-text [40, 78] "corner=0" size=9 color=text_dim;
-text [130, 78] "corner=12" size=9 color=text_dim;
-text [220, 78] "corner=24" size=9 color=text_dim;
-text [350, 78] "wedge" size=9 color=text_dim;
-text [400, 78] "brace + mirror" size=9 color=text_dim;
+draw text([40, 78],"corner=0") | size(9) | color("text_dim");
+draw text([130, 78],"corner=12") | size(9) | color("text_dim");
+draw text([220, 78],"corner=24") | size(9) | color("text_dim");
+draw text([350, 78],"wedge") | size(9) | color("text_dim");
+draw text([400, 78],"brace + mirror") | size(9) | color("text_dim");

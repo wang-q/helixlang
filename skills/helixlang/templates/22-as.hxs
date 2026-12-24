@@ -1,5 +1,6 @@
 // 出处：docs/topics/nodes.md:985（图 label-jump）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-rect [0, 0] [260, 150] fill=bg;
+draw rect([0, 0],[260, 150]) | fill("bg");
 2 as @a;
-circle [80, 75] r=40 text="c" font=16 fill=neutral stroke=text_dim label=[@a,"2°"] label=[3,"3°"];
+draw circle([80, 75],40) | text("c") | font(16) | fill("neutral") | stroke("text_dim")
+    | label([@a,"2°"]) | label([3,"3°"]);

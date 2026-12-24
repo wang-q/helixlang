@@ -1,9 +1,9 @@
 // 出处：docs/topics/paths.md:582（图 parabola-bend）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-rect [0, 0] [240, 90] fill=bg;
-line [16, 20] [76, 56] stroke=text_dim dash=[4,4];
-parabola [16, 20] [76, 56] stroke=text width=2;
-line [96, 20] [156, 20] stroke=text_dim dash=[4,4];
-parabola [96, 20] [156, 20] height=42 stroke=accent width=2;
-line [176, 20] [236, 56] stroke=text_dim dash=[4,4];
-parabola [176, 20] [236, 56] apex=[200, 70] stroke=warm width=2;
+draw rect([0, 0],[240, 90]) | fill("bg");
+draw line([16, 20],[76, 56]) | stroke("text_dim") | dash([4,4]);
+draw parabola([16, 20],[76, 56]) | stroke("text") | width(2);
+draw line([96, 20],[156, 20]) | stroke("text_dim") | dash([4,4]);
+draw parabola([96, 20],[156, 20]) | height(42) | stroke("accent") | width(2);
+draw line([176, 20],[236, 56]) | stroke("text_dim") | dash([4,4]);
+draw parabola([176, 20],[236, 56]) | apex([200, 70]) | stroke("warm") | width(2);

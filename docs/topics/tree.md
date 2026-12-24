@@ -10,12 +10,13 @@
 `row_by_key(@tree,"Danio"):division` 按名字查表，找不到就报错，重复时取第一行。
 
 ```hxs
-rect [0,0] [420,180] fill=bg;
-tree [20,90] "((((Homo,Pan)Homininae,Mus)Euarchontoglires,Danio)Euteleostomi)root;"
-     name=t depth=220 gap=40 size=14 stroke=accent width=1.6;
-point [310,0] name=col;
+draw rect([0,0],[420,180]) | fill("bg");
+draw tree([20,90],"((((Homo,Pan)Homininae,Mus)Euarchontoglires,Danio)Euteleostomi)root;")
+    | name("t") | depth(220) | gap(40) | size(14) | stroke("accent") | width(1.6);
+draw point([310,0],"col");
 each ["Homo", "Pan", "Mus", "Danio"] as @genus {
-    text xy("col",fmt("t_%(@genus)")) row_by_key(@tree, @genus):division size=14 anchor=base_west color=text;
+    draw text(xy("col",fmt("t_%(@genus)")),row_by_key(@tree, @genus):division) | size(14)
+        | anchor("base_west") | color("text");
 }
 ```
 
@@ -51,10 +52,11 @@ each ["Homo", "Pan", "Mus", "Danio"] as @genus {
 橙框用 `fit` 包住 Object 和它下面两个词的框，宽度随 Atlantic 的字宽变化。
 
 ```hxs
-rect [0,0] [352,262] fill=bg;
-tree [45,140] "((The,swallows)NP,(cross,(the,Atlantic)Object)VP)Sentence;"
-    mode=tidy depth=40 gap=16 size=16 support=12 name=t stroke=accent color=text;
-rect fit "t_Object" "t_the" "t_Atlantic" pad=6 stroke=warm;
+draw rect([0,0],[352,262]) | fill("bg");
+draw tree([45,140],"((The,swallows)NP,(cross,(the,Atlantic)Object)VP)Sentence;")
+    | mode("tidy") | depth(40) | gap(16) | size(16) | support(12) | name("t") | stroke("accent")
+    | color("text");
+draw rect(["t_Object","t_the","t_Atlantic"]) | fit() | pad(6) | stroke("warm");
 ```
 
 <!-- fig tidy-syntax -->
@@ -103,10 +105,10 @@ rect fit "t_Object" "t_the" "t_Atlantic" pad=6 stroke=warm;
 横轴从根的零时刻起算。X 的入枝用暖色，标签在枝的中点。Y 以下的两个叶子折叠成一个标签，保留 Y 的时间。
 
 ```hxs
-rect [0,32] [274,222] fill=bg;
-tree [20,140] "((A:2,B:2)X:2,(C:1,D:1)Y:3,E:4);"
-  mode=chronogram depth=220 gap=34 size=14 support=12
-  supportpos=0.5 collapse=Y branch={name=X stroke=warm width=3};
+draw rect([0,32],[274,222]) | fill("bg");
+draw tree([20,140],"((A:2,B:2)X:2,(C:1,D:1)Y:3,E:4);")
+    | mode("chronogram") | depth(220) | gap(34) | size(14) | support(12)
+    | supportpos(0.5) | collapse("Y") | branch(options() | name("X") | stroke("warm") | width(3));
 ```
 
 <!-- fig tree-time -->

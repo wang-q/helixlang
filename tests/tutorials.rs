@@ -279,14 +279,20 @@ fn the_second_tutorial_draws_the_whole_petri_net() {
         panic!("02-a-petri-net.hxs 编不过：\n{message}");
     });
 
-    // Check the actual placement calls and edge blocks, not their commentary.
+    // Check the calls in the drawing, excluding its commentary.
+    let source = source
+        .lines()
+        .filter(|l| !l.trim_start().starts_with("//"))
+        .collect::<Vec<_>>()
+        .join("\n");
     assert!(
-        source.contains(r#"edges "e1" style=edge {"#) && source.contains("style=edge {"),
+        source.contains(r#"draw edges("e1",["#)
+            && source.matches(r#"]) | style("edge");"#).count() == 8,
         "正文 §4 讲 `edges`，源文件里得真用它挂边"
     );
     assert!(
-        source.contains(r#"circle beside("w1","below",60)"#)
-            && source.contains(r#"rect beside("c1","left",60)"#),
+        source.contains(r#"draw "w1" | beside("below",60) | circle(18)"#)
+            && source.contains(r#"draw "c1" | beside("left",60) | rect()"#),
         "正文 §3 讲 `beside`，源文件里得真用它定位"
     );
 
@@ -385,12 +391,15 @@ fn the_third_tutorial_constructs_its_point() {
 
     // §3 与 §4 讲的是这两样：半径是两点之间的距离，交点是算出来的。
     assert!(
-        source.contains("through="),
-        "正文 §3 讲 `through=`，源文件里得真用它画圆"
+        source
+            .lines()
+            .any(|s| s.starts_with("draw circle(") && s.contains(" | through(")),
+        "正文 §3 讲 `through(…)`，源文件里得真用它画圆"
     );
     assert!(
-        source.contains(r#"meet "D" "E""#) && source.contains("take=above"),
-        "正文 §4 讲 `meet` 与 `take=`，源文件里得真用它求交点"
+        source.contains(r#"draw meet("D","E")"#)
+            && source.contains(r#"| take_side("above")"#),
+        "正文 §4 讲 `meet` 与 `take_side(…)`，源文件里得真用它求交点"
     );
 
     let (a, b, c) = (
@@ -511,17 +520,20 @@ fn the_second_euclid_tutorial_places_the_length() {
 
     // Both named rays must be extended and intersected in the source.
     assert!(
-        source.contains(r#"line "D" lerp("D","A",3.75)"#)
-            && source.contains(r#"line "D" lerp("D","B",3.75)"#),
+        source.contains(r#"draw line("D",lerp("D","A",3.75))"#)
+            && source.contains(r#"draw line("D",lerp("D","B",3.75))"#),
         "正文 §4 讲 `lerp`，源文件里得真把 DA、DB 延长出去"
     );
     assert!(
-        source.contains(r#"meet "H" "ray_b""#) && source.contains(r#"meet "K" "ray_a""#),
+        source.contains(r#"draw meet("H","ray_b")"#)
+            && source.contains(r#"draw meet("K","ray_a")"#),
         "正文 §5 讲圆与线相交，源文件里得真这么算 G 与 L"
     );
     assert!(
-        source.contains("through="),
-        "两个圆都是 `through=`：半径是到那个点的距离"
+        source
+            .lines()
+            .any(|s| s.starts_with("draw circle(") && s.contains(" | through(")),
+        "两个圆都是 `through(…)`：半径是到那个点的距离"
     );
 
     let (a, b, c) = (

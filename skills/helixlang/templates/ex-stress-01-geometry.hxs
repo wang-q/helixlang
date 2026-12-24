@@ -7,34 +7,35 @@
 104 as @r;
 
 layer 0;
-rect [0, 0] [@W, @H] fill=bg;
-circle [@cx, @cy] r=@r stroke=accent width=1.6;
-circle [@cx, @cy] r=3 fill=accent;
+draw rect([0, 0],[@W, @H]) | fill("bg");
+draw circle([@cx, @cy],@r) | stroke("accent") | width(1.6);
+draw circle([@cx, @cy],3) | fill("accent");
 
 // 内接六边形：六个点都在圆上，弦由 each 一条一条画
 each [[0, 60], [60, 120], [120, 180], [180, 240], [240, 300], [300, 360]] as [@a, @b] {
-	line [@cx + @r * cos_deg(@a), @cy + @r * sin_deg(@a)] [@cx + @r * cos_deg(@b), @cy + @r * sin_deg(@b)] stroke=text_dim width=1;
+	draw line([@cx + @r * cos_deg(@a), @cy + @r * sin_deg(@a)],[@cx + @r * cos_deg(@b), @cy + @r * sin_deg(@b)]) | stroke("text_dim")
+     | width(1);
 }
 
 // 60° 那一条半径、角弧、切线
 @cx + @r * cos_deg(60) as @px;
 @cy + @r * sin_deg(60) as @py;
-line [@cx, @cy] [@px, @py] stroke=warm width=2;
-line [@cx, @cy] [@cx + 62, @cy] stroke=text_dim width=1 dash=densely-dashed;
-arc center=[@cx, @cy] r=38 from=0 to=60 stroke=warm width=1.6;
-line [@px, @py] [@px - 40 * sin_deg(60), @py + 40 * cos_deg(60)] stroke=miss width=2;
-line [@px, @py] [@px + 40 * sin_deg(60), @py - 40 * cos_deg(60)] stroke=miss width=2;
+draw line([@cx, @cy],[@px, @py]) | stroke("warm") | width(2);
+draw line([@cx, @cy],[@cx + 62, @cy]) | stroke("text_dim") | width(1) | dash("densely-dashed");
+draw arc([@cx, @cy]) | r(38) | from(0) | to(60) | stroke("warm") | width(1.6);
+draw line([@px, @py],[@px - 40 * sin_deg(60), @py + 40 * cos_deg(60)]) | stroke("miss") | width(2);
+draw line([@px, @py],[@px + 40 * sin_deg(60), @py - 40 * cos_deg(60)]) | stroke("miss") | width(2);
 
 // 右侧公式卡
-rect [300, 96] [536, 264] fill=["neutral","bg"] stroke=border width=1 corner=12;
+draw rect([300, 96],[536, 264]) | fill(["neutral","bg"]) | stroke("border") | width(1) | corner(12);
 layer 1;
-text [24, 330] "圆与它的六边形" size=18 color=text;
-text [24, 306] "六个点全部由角度算出来，没有手写坐标" size=10 color=text_dim;
+draw text([24, 330],"圆与它的六边形") | size(18) | color("text");
+draw text([24, 306],"六个点全部由角度算出来，没有手写坐标") | size(10) | color("text_dim");
 
-math [@cx + 46, @cy + 14] "60^\circ" size=13 color=warm anchor=base_west;
-math [@cx + 30, @cy + 22] "r" size=14 color=warm anchor=base_west;
+draw math([@cx + 46, @cy + 14],"60^\circ") | size(13) | color("warm") | anchor("base_west");
+draw math([@cx + 30, @cy + 22],"r") | size(14) | color("warm") | anchor("base_west");
 
-math [318, 226] "x^2 + y^2 = r^2" size=16 color=text anchor=base_west;
-math [318, 190] q(\tan 60^\circ = \sqrt{3}) size=14 color=miss anchor=base_west;
-math [318, 156] "\cos 60^\circ = \frac{1}{2}" size=14 color=accent anchor=base_west;
-text [318, 126] "切线与半径垂直：两段的斜率相乘为 −1" size=9 color=text_dim;
+draw math([318, 226],"x^2 + y^2 = r^2") | size(16) | color("text") | anchor("base_west");
+draw math([318, 190],q(\tan 60^\circ = \sqrt{3})) | size(14) | color("miss") | anchor("base_west");
+draw math([318, 156],"\cos 60^\circ = \frac{1}{2}") | size(14) | color("accent") | anchor("base_west");
+draw text([318, 126],"切线与半径垂直：两段的斜率相乘为 −1") | size(9) | color("text_dim");

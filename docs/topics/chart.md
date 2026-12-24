@@ -11,12 +11,12 @@
 `error="sd"` 给出误差线的半长。第三秒的读数是 58%，误差线从 50% 到 66%。
 
 ```hxs
-rect [-10,-10] [460,230] fill=bg;
-chart [40,30] [360,210]
-  x-axis={ticks={about=5 minor=1 suffix=" s"} grid}
-  y-axis={min=0 max=100 ticks={step=20 suffix="%"} grid}
-  line={data=@chart x="time" y="model" stroke=accent width=2 legend="Model"}
-  scatter={data=@chart x="time" y="value" error="sd" mark=Diamond stroke=warm width=1.5 legend="Observed"};
+draw rect([-10,-10],[460,230]) | fill("bg");
+draw chart([40,30],[360,210])
+    | x_axis(options() | ticks(options() | about(5) | minor(1) | suffix(" s")) | grid())
+    | y_axis(options() | minimum(0) | maximum(100) | ticks(options() | step(20) | suffix("%")) | grid())
+    | line(options() | data(@chart) | x("time") | y("model") | stroke("accent") | width(2) | legend("Model"))
+    | scatter(options() | data(@chart) | x("time") | y("value") | error("sd") | mark("Diamond") | stroke("warm") | width(1.5) | legend("Observed"));
 ```
 
 <!-- fig linear-chart -->
@@ -97,12 +97,12 @@ chart [40,30] [360,210]
 上下两段在图中长度不同。误差带按横坐标递增排列，先画上沿，再按相反顺序画下沿。
 
 ```hxs
-rect [0,0] [470,220] fill=bg;
-chart [50,32] [365,196]
- x-axis={ticks={step=2 suffix=" s"}}
- y-axis={logarithmic min=1 max=100 grid ticks={step=1 suffix="%"}}
- line={data=@chart x="time" y="value" error="sd" fill=alpha("accent",0.25) stroke=accent width=2 legend="Observed"}
- line={data=@chart x="time" y="model" stroke=warm dash=[5,3] legend="Model"};
+draw rect([0,0],[470,220]) | fill("bg");
+draw chart([50,32],[365,196])
+    | x_axis(options() | ticks(options() | step(2) | suffix(" s")))
+    | y_axis(options() | logarithmic() | minimum(1) | maximum(100) | grid() | ticks(options() | step(1) | suffix("%")))
+    | line(options() | data(@chart) | x("time") | y("value") | error("sd") | fill(alpha("accent",0.25)) | stroke("accent") | width(2) | legend("Observed"))
+    | line(options() | data(@chart) | x("time") | y("model") | stroke("warm") | dash([5,3]) | legend("Model"));
 ```
 
 <!-- fig log-error-band -->
@@ -147,9 +147,9 @@ chart [50,32] [365,196]
 把采样时刻当作类别，每对柱子的中心对准一个时刻。第三秒处左柱是预测值 52，右柱是实测值 58。此处比较同一时刻的两列数据，横向间距不表示时长。
 
 ```hxs
-chart [30,30] [330,170] x-axis={categorical}
-    bar={data=@chart x="time" y="model" fill=warm legend="Model"}
-    bar={data=@chart x="time" y="value" fill=accent legend="Observed"};
+draw chart([30,30],[330,170]) | x_axis(options() | categorical())
+    | bar(options() | data(@chart) | x("time") | y("model") | fill("warm") | legend("Model"))
+    | bar(options() | data(@chart) | x("time") | y("value") | fill("accent") | legend("Observed"));
 ```
 
 <!-- fig grouped-bars -->
@@ -201,12 +201,12 @@ chart [30,30] [330,170] x-axis={categorical}
 ```hxs
 range(37) | map(n => @n * 10) as @angles;
 [90,270] as @peaks;
-rect [-10,-10] [400,220] fill=bg;
-chart [40,30] [360,190]
-  x-axis={ticks={step=90 suffix=" deg"} grid}
-  y-axis={min=-1 max=1 ticks={step=0.5} grid}
-  line={x=@angles y=map(@angles,a => sin_deg(@a)) stroke=accent width=2}
-  scatter={x=@peaks y=map(@peaks,a => sin_deg(@a)) mark=Diamond stroke=warm width=2};
+draw rect([-10,-10],[400,220]) | fill("bg");
+draw chart([40,30],[360,190])
+    | x_axis(options() | ticks(options() | step(90) | suffix(" deg")) | grid())
+    | y_axis(options() | minimum(-1) | maximum(1) | ticks(options() | step(0.5)) | grid())
+    | line(options() | x(@angles) | y(map(@angles,a => sin_deg(@a))) | stroke("accent") | width(2))
+    | scatter(options() | x(@peaks) | y(map(@peaks,a => sin_deg(@a))) | mark("Diamond") | stroke("warm") | width(2));
 ```
 
 <!-- fig sampled-sine -->

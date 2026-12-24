@@ -311,10 +311,12 @@ fn grouped_panels_share_plot_edges_with_different_label_widths() {
     let source = format!(
         "62 as @left; 420 as @right;\n{}",
         source
-            .replace("chart [62,", "chart [@left,")
-            .replace(" [420,", " [@right,")
+            .replace("chart([62,", "chart([@left,")
+            .replace("],[420,", "],[@right,")
     );
-    let source = source.replace("step=100}}", "step=100 suffix=\" bp\"}}");
+    assert_eq!(source.matches("chart([@left,").count(), 2);
+    assert_eq!(source.matches("],[@right,").count(), 2);
+    let source = source.replace("step(100)))", "step(100) | suffix(\" bp\")))");
     let fig = compile_with(&source, &data).unwrap();
     let series: Vec<_> = fig
         .items
