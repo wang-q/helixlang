@@ -287,7 +287,7 @@ fn each_interpolation_and_units() {
 
 #[test]
 fn unit_circle_bindings() {
-    let source = include_str!("../../../docs/tutorials/01-a-unit-circle.hxs");
+    let source = include_str!("../../docs/tutorials/01-a-unit-circle.hxs");
     let mut vars = Vars::new();
     let fig = compile_with(source, &vars).unwrap();
     let mut resolved = String::new();
@@ -398,14 +398,12 @@ fn table_inference_precedes_expression_binding() {
     let rows = helixlang::table::read(include_str!("inputs.tsv"))
         .unwrap()
         .rows;
-    shared::check(
+    super::shared::check(
         input(&rows),
         [Float(1.), Text("".into()), Float(9007199254740992.)],
         Float(2.),
     );
 }
-
-mod shared;
 
 #[test]
 fn expression_boundary_preserves_opacity_and_math() {

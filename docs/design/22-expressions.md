@@ -8,7 +8,7 @@ HelixExpr 从 TVA 的表达式引擎迁出。表格脚本由 `hxe` 执行。HXS 
 
 | 入口 | 当前状态 |
 | --- | --- |
-| HXS | 0.4.0 开发版用公共库求值，图稿变量只用 `as` 绑定。[绘图联测](../../crates/expr-check/tests/drawing.rs)对照图稿、独立程序和优化程序 |
+| HXS | 0.4.0 开发版用公共库求值，图稿变量只用 `as` 绑定。[绘图联测](../../tests/expr_host/drawing.rs)对照图稿、独立程序和优化程序 |
 | HelixExpr | [crates.io 依赖](23-hxs-expressions.md#依赖与发行)锁定 v0.1.2，由 `helixlang::expr` 重新导出。普通调用和管道均可用。分号结束的语句没有返回值 |
 | 表格脚本 | [命令行联测](../../tools/check_tva_expr.py)用 TVA `5cd509f` 的手册示例和数据对照 hxe。TVA 的 `expr`、`extend`、`mutate` 和 Rust 接口保持原样 |
 
@@ -36,7 +36,7 @@ necom      →  helixlang     （按需调用树图接口）
 | 公开 GitHub 仓库 | 独立维护 HelixExpr 的发布、持续集成和版本，HelixLang 通过 crates.io 引用已发布版本 |
 | 在 HelixLang 的 Cargo workspace 内试做 | 保留根包和现有源码目录，两个包可独立构建。可在同一轮修改中核对语言和绘图行为 |
 
-独立仓库 `helixexpr` 的实现、独立测试和语言说明分别在 `src/`、`tests/` 和 `docs/spec/`。HelixLang 在 `crates/expr-check/` 核对独立求值与图稿中的行为。
+独立仓库 `helixexpr` 的实现、独立测试和语言说明分别在 `src/`、`tests/` 和 `docs/spec/`。HelixLang 的[宿主测试](../../tests/expr_host/main.rs)核对独立求值与图稿中的行为。
 
 原型起初只用标准库和 Chumsky。P4.5 沿用 tva 的 `regex`、`chrono`、`md5`、`sha2` 和 `base64`。`chrono` 只开 `std`。字体、命令行和渲染依赖留在宿主。
 
@@ -418,7 +418,7 @@ P1 对同一程序依次传入真、假、真，再把条件分别写成常量�
 - [x] `tests/expr_baseline.rs` 核对 HXS。源码字面量、外部标量和旧数列在原算式中相减都得到 0、0、16。宿主先用双精度相减，传入图稿后圆心横坐标为 0、3、10。另验编号、模板数字、角度和除零。未改 SVG 金样。
 - [x] 在 tva 仓库运行 `cargo build --locked` 后回本仓库运行 `python3 tools/check_tva_expr.py`。脚本现按迁移目标检查同名遮蔽、交换表头和整数除法。d4486eb 的旧值见上文。目标值见上文。对照 tva 的 `tests/cli_expr_docs.rs` 中的 `test_variable_binding_shadowing`、`runtime/mod.rs` 中的短路测试和 `docs/expr/operators.md`。公共库测试无需安装 tva。
 - [x] 构建基线取自 Linux x86_64、rustc 1.100.1。按 `cargo tree -e normal --prefix none` 去除重复标记后按行去重，含包自身，原生根包 112 项，公共库 12 项，tva 整包 265 项。tva expr 是内部模块，无法单独计包。WASM 子包指定 `--target wasm32-unknown-unknown` 后 93 项，release 的 `target/wasm32-unknown-unknown/release/hxswasm.wasm` 为 7,876,919 字节。以上是依赖与产物基线，冷构建和求值耗时留到 P1。
-- [x] 根包与公共库共用根锁文件，均为默认成员。联测包 `expr-check` 随后也加入默认成员，只通过测试依赖调用工作区内的两个库。WASM 与 PDF 工具保留独立清单和锁文件。CI 打包指定 `-p helixlang`，原型设为 `publish = false`。发布工作流仍读取根包版本，WASM 打包路径保持不变。
+- [x] 根包与公共库共用根锁文件，均为默认成员。当时的联测包 `expr-check` 随后也加入默认成员，只通过测试依赖调用工作区内的两个库。WASM 与 PDF 工具保留独立清单和锁文件。CI 打包指定 `-p helixlang`，原型设为 `publish = false`。发布工作流仍读取根包版本，WASM 打包路径保持不变。
 
 ### P1　接通两个最小调用场景
 
@@ -465,7 +465,7 @@ P1 对同一程序依次传入真、假、真，再把条件分别写成常量�
 
 #### 宿主联测和成本
 
-`cargo test -p expr-check` 在同一个测试中运行 HXS 编译器和独立库。测试适配器先用 HXS 语法检查算式，将数字、文本和记录字段绑定到输入，按字节保存替换前的位置。用 `$行:数 / 0` 核对 HXS 在第二行除号处报错，公共库返回 `Inf`，用 `each` 内两处插值检查局部定义和圆心。这里只验证给定的图稿片段，完整语句展开与诊断仍由 HXS 负责。
+原型联测在同一个测试中运行 HXS 编译器和独立库。测试适配器先用 HXS 语法检查算式，将数字、文本和记录字段绑定到输入，按字节保存替换前的位置。用 `$行:数 / 0` 核对 HXS 在第二行除号处报错，公共库返回 `Inf`，用 `each` 内两处插值检查局部定义和圆心。这里只验证给定的图稿片段，完整语句展开与诊断仍由 HXS 负责。
 
 `parse_with_functions` 接受宿主函数签名，`eval_with` 在执行到调用处时才请求宿主计算。字宽来自 HXS 的 `Font`。宿主函数不参与常量折叠。宿主调用失败时，错误范围覆盖调用名。宿主返回的非有限浮点数可参与后续计算，绘图前须检查结果是否有限。
 
@@ -473,7 +473,7 @@ P1 对同一程序依次传入真、假、真，再把条件分别写成常量�
 
 P4.5 已按 tva 的公开入口核对文本长度和空值。`len("中文")` 得 6，`char_len("中文")` 得 2。`first([])`、`last([])` 和 `sort(null)` 返回空值，`len(null)` 返回 0。
 
-用 `cargo run --release -p expr-check --example expr_cost` 复测。以下为本轮 Linux x86_64 的单次测量，未设为性能门槛。
+现用 `cargo run --locked --release --example expr_cost` 复测。以下为本轮 Linux x86_64 的单次测量，未设为性能门槛。
 
 | 输入 | 观察结果 |
 | --- | --- |
@@ -498,7 +498,7 @@ P4.5 已按 tva 的公开入口核对文本长度和空值。`len("中文")` 得
 - [x] tva 的 Pest 语法按 Perl 的顺序处理 `not`、负号和乘方。原先依赖旧顺序的表达式写成 `(not 1) == 0`、`(-2) ** 2` 和 `(2 ** 3) ** 2`。语法树和命令行分别有回归测试。
 - [x] tva 的 `tests/cli_expr_headers.rs` 用两份真实文件验证四种输出。按名字取价格得到 100、110，按列号得到 100、8。保留原行的三种模式按第一份表头输出，列集合不一致时报错。每份文件将自己的表头交给运行时，命令内继续共享行号与全局变量。文件入口已停用会覆盖局部变量的列号改写和改变除法结果的常量折叠。按名读取仍需逐行扫描表头。
 - [x] HXS 的 `let` 数值算式和 `$(…)` 只解析一次。`calc_syntax` 保留变量、函数和运算符的字节位置，`calc` 直接对语法树求值。公开的 `calc::eval` 保留原来的单精度调用接口和独立解析流程，供对照。两条路径共用数学函数和字宽计算。`tests/expr_baseline.rs` 核对中文变量后的除号、函数与文本参数所在的字符列，以及连乘、连加与括号的数值范围检查。
-- [x] `crates/expr-check/tests/drawing.rs` 逐行读取单位圆教程的 28 条 `let`。宿主按度提供 `sin`、`cos` 和 `tan`，每条算式用公共库此前算出的值绑定变量，核对优化前后结果和 HXS 的双精度结果。另用两次 `each` 展开核对 `$宽 + 10 / $宽`。第一次传入 2 得 7，第二次传入 0，公共库的除号字节位置换成字符列后，与 HXS 报出的第 2 行第 22 列一致。
+- [x] 当时的绘图联测逐行读取单位圆教程的 28 条 `let`。宿主按度提供 `sin`、`cos` 和 `tan`，每条算式用公共库此前算出的值绑定变量，核对优化前后结果和 HXS 的双精度结果。另用两次 `each` 展开核对 `$宽 + 10 / $宽`。第一次传入 2 得 7，第二次传入 0，公共库的除号字节位置换成字符列后，与 HXS 报出的第 2 行第 22 列一致。
 - [x] 在 tva 工作区 `5cd509f` 用已有的 debug 版 `tva expr -E` 读取两行单列文件（10、20）。`map([1,2], x => x+@1)` 仍报列号越界，`@1 as @v; map([1], x => x+@v)` 依次输出 11、21。嵌套 `map` 引用外层参数仍报裸名字错误。`5 == 5.0` 与 `9007199254740993 > 9007199254740992.0` 在 tva 均为假，在公共库均为真。
 - [x] 同一文件上，两个求值器的 `null == null` 均为真，`first([])` 均为空值，`null + 1` 均报类型错误。两个求值器的 `null == 0` 与 `null == ''` 都得假，`len(null)` 都得 0，见 `crates/helix-expr/tests/semantics.rs`。
 P3 时两个宿主各自解析和求值。旧 HXS 的 `(2 < 3) * 4` 得 4，`2 && -1` 得 1，两侧均求值。
@@ -509,7 +509,7 @@ P5 采用公共库的布尔值和短路规则，前者报告类型错误，`2 an
 
 以下各项先写两端共用的测试，再改实现。候选语法通过对应的迁移用例后再写入语言手册。
 
-- [x] 在 HelixExpr 中解析和绑定 `@名字`。先迁移原型测试和 `expr-check`，核对中文名字、关键字前缀、参数遮蔽、未知引用范围及闭包换行后的取值。用同一段相对坐标算式验证两个宿主均得 `[0, 3, 10]`。
+- [x] 在 HelixExpr 中解析和绑定 `@名字`。先迁移原型测试和宿主联测，核对中文名字、关键字前缀、参数遮蔽、未知引用范围及闭包换行后的取值。用同一段相对坐标算式验证两个宿主均得 `[0, 3, 10]`。
 - [x] 用嵌套数组把整行传入公共库。让 HXS 记录与 tva 同字段表格运行相同的排序和映射，核对编号、相等键次序、空值与缺失字段。复测 4096 行排序，检查是否重复复制整列。
 - [x] 按[公共函数表](#数组关联列表与公共函数)先核对已有函数，再补齐切片、归约、基础统计与显式位置参数格式化。每项对照字面量、外部参数和记录字段，检查优化前后的结果类型和错误位置。
 - [x] 分别验证 HXS 图稿和 tva 脚本的迁移。HXS 对照变量、插值、颜色透明度、公式、角度和布尔求值。tva 对照表头换序、列号、旧 Lambda 和跨文件累计。记录必须改写的旧例及原因，明确兼容期。
@@ -519,11 +519,11 @@ P5 采用公共库的布尔值和短路规则，前者报告类型错误，`2 an
 - `crates/helix-expr/tests/functions/arrays.rs` 对照字面量、外部参数和记录字段。切片、归约、统计与位置参数格式化在优化前后分别检查结果、错误类别和字节范围。`mean([9007199254740993, -9007199254740992])` 得 0.5。
 - [关联列表测试](https://github.com/wang-q/helixexpr/blob/v0.1.2/tests/functions/associations.rs)中的 4096 条记录各带 90 字节的无关文本。分别用冒号、`lookup` 和 `assoc` 取键，每种写法调用排序键函数 4096 次。按键读取时共享选中的文本或数组，排序后按序取回 0 至 4095。闭包在两行分别捕获价格，倒序调用时仍读到定义行。
 - 独立试装时，把公共库的 `Cargo.toml`、`src/`、`tests/` 放到工作区外的 `helixexpr/`。单独运行 `cargo test --offline` 通过 29 项。以下两端都在临时副本里通过测试依赖引用 `../helixexpr`，原仓库的生产依赖未变。
-- HelixLang 副本移除工作区配置，运行 `crates/expr-check/tests/drawing.rs` 的 10 个用例。表格位置相减后，公共库与 HXS 圆心横坐标均为 0、3、10。另核对真实字体度量、单位圆和展开后的错误位置。
+- HelixLang 副本移除工作区配置，运行当时的 10 个绘图联测用例。表格位置相减后，公共库与 HXS 圆心横坐标均为 0、3、10。另核对真实字体度量、单位圆和展开后的错误位置。
 - tva 副本取自 `5cd509f`。两份临时 TSV 的表头依次为 `price、id` 和 `id、price`。测试按各自表头重新绑定 `@price * 2`，与 `eval_expr` 的结果一致。保留原始编号文本，把价格作为排序字段，公共库与 HXS 均得到 `002、001、003`。用 tva 返回的整数数组运行相对坐标算式也得到 0、3、10。`tools/check_tva_expr.py` 另用现有命令行复核切片、归约和格式化。
 - 试装中编号取自原始文本。tva 自动推断会将 `001` 读成整数 1。两个宿主的生产入口保持原状。
 
-两端的临时副本还用 `crates/expr-check/tests/inputs.tsv` 运行了同一个表达式 `map(@rows,r=>[@r:id,@r:label,@r:n])`。下表列出第一行数据进入公共库时的值。仓库中的 `drawing.rs` 与 `tools/check_tva_expr.py` 分别复核 HXS 读表和 tva 命令行输出。
+两端的临时副本还用 [同一份表格](../../tests/expr_host/inputs.tsv) 运行了同一个表达式 `map(@rows,r=>[@r:id,@r:label,@r:n])`。下表列出第一行数据进入公共库时的值。仓库中的 `drawing.rs` 与 `tools/check_tva_expr.py` 分别复核 HXS 读表和 tva 命令行输出。
 
 | 原始字段 | HXS 的 `table::read` | tva 的 `eval_expr` |
 | --- | --- | --- |
@@ -533,7 +533,7 @@ P5 采用公共库的布尔值和短路规则，前者报告类型错误，`2 an
 
 联测适配器分别在两个宿主的边界构造关联列表。HXS 保留 `Var::Record` 和 `Var::Records`。它的 `BTreeMap` 已经按键排序，交给表达式时只能保留这个次序，无法还原原始表头顺序和重名列。tva 适配器按位置取值，再按表头次序配对，重名列的值可以不同。日常按列计算仍直接绑定表头，不必先构造整行。
 
-两个宿主的联测共用 `crates/expr-check/tests/shared/mod.rs`。同名参数退出作用域后恢复外层绑定，越界引用参数和捕获未绑定名字均报错。两行闭包倒序调用时分别读到定义行的数值。两个宿主传入的关联列表访问 `@r:missing` 时均得 `null`，读取未绑定的 `@missing` 仍报 `UnknownName`。直接在 tva 里访问不存在的列会报列名错误。
+两个宿主的联测共用[行数据检查](../../tests/expr_host/shared.rs)。同名参数退出作用域后恢复外层绑定，越界引用参数和捕获未绑定名字均报错。两行闭包倒序调用时分别读到定义行的数值。两个宿主传入的关联列表访问 `@r:missing` 时均得 `null`，读取未绑定的 `@missing` 仍报 `UnknownName`。直接在 tva 里访问不存在的列会报列名错误。
 
 读表时丢失的前导零和整数精度无法靠表达式恢复。旧脚本沿用上表的宿主推断规则。需要保留前导零的编号由宿主从原始字段传入文本，需要精确计算的大整数在转浮点数前传入 `Int`。公共库保留传入的空字符串与 `Null`，不根据列名或字符串内容再次推断。
 
@@ -582,7 +582,7 @@ HXS 联测只替换坐标算式，带 `gap@0.55` 和 `math` 的图稿与旧版 S
 `tests/functions/builtins.rs` 验证未注册时报告未知函数，显式注册后按调用方提供的实现执行。
 `tests/hosts/standard.rs` 核对原生环境、短路、逐行调用、输出顺序和错误。网页的 Output 示例分开显示输出和返回值。
 
-`tools/check_expr_hosts.py` 比较 TVA 注册表、函数索引和 `crates/expr-check/tests/shared/tva.rs`。
+`tools/check_expr_hosts.py` 比较 TVA 注册表、函数索引和 [TVA 联测](../../tools/tva_expr/tva.rs)。
 77 个输入覆盖全部 74 个通用函数，分别对比 tva、公共库原程序和优化程序的值与类型。
 这些用例只覆盖共同输入。文本与数字的区别、空值、Unicode 切分、格式参数和错误规则见兼容性决定。
 各宿主的表头、跨文件状态、图稿与诊断另由 CLI 和绘图用例核对。
@@ -598,7 +598,7 @@ Linux x86_64、rustc 1.100.1。用两个独立检出各自的锁文件运行
 网页求值器未压缩时由 `c460145` 的 358,514 字节增至 `1f17de5` 的 1,777,299 字节。
 这是独立演示的大小，当时 HelixLang 生产版尚未链接公共库。
 
-- `cargo run --release -p expr-check --example expr_cost` 复测十万项整数列。
+- 用[计时程序](../../examples/expr_cost.rs)复测十万项整数列。
   `x=>item(@data,@x)` 创建闭包约 1.01 毫秒，调用 100 次约 3.46 微秒。
   一百万个点生成 1,000,026 个图元约 538 毫秒。
 - tva 临时联测包以 debug 构建，运行 `@price*2+1`。tva 解析表达式并定位列号约 305 微秒，
@@ -624,7 +624,7 @@ P5 优先核对 HelixLang 旧图稿的角度、诊断和金样。表格侧从 TV
 - [x] 字符串大小比较沿用 Perl 风格的 `lt`、`le`、`gt`、`ge`，对文本使用 `<`、`<=`、`>`、`>=` 报 `Type`。空分隔符沿用 helixexpr 的规则，`split("中😀","")` 得 `["中","😀"]`，`split("","")` 得 `[]`。非空分隔符保留空字段。
 - [x] [非有限浮点数](https://github.com/wang-q/helixexpr/blob/v0.1.2/tests/language/nonfinite.rs)沿用 tva 的非有限字段，浮点异常按 R 风格处理。`1/0` 得 `Inf`，`0/0` 和 `sqrt(-1)` 得 `NaN`。用 `is_finite`、`is_inf` 和 `is_nan` 筛选。对 NaN 作数值比较只有 `!=` 为真，稳定排序时放在正无穷之后。
 - [x] 数组版 `contains` 和 `unique` 按值匹配，所有 NaN 视为同一值。数组逐层比较，整数和浮点数按数值比较。去重保留第一次出现的值和类型。`NaN == NaN` 仍为假。
-- [x] [双引擎联测](../../crates/expr-check/tests/shared/tva.rs)逐条调用两个公开入口。通用表 896 条，[按行表](https://github.com/wang-q/helixexpr/blob/v0.1.2/tests/fixtures/tva_rows.rs) 505 条。共 1401 条，1061 条成功且类型和值一致，250 条双方都失败，逐条核对类别与可用位置，见[通用诊断](../../crates/expr-check/tests/shared/errors-cases.tsv)和[按行诊断](../../crates/expr-check/tests/shared/errors-rows.tsv)，90 条分别断言两边的不同结果。通用表中的标量浮点结果允许小于 `1e-10` 的绝对误差。旧版内部函数的预期另记在用例旁。
+- [x] [双引擎联测](../../tools/tva_expr/tva.rs)逐条调用两个公开入口。通用表 896 条，[按行表](https://github.com/wang-q/helixexpr/blob/v0.1.2/tests/fixtures/tva_rows.rs) 505 条。共 1401 条，1061 条成功且类型和值一致，250 条双方都失败，逐条核对类别与可用位置，见[通用诊断](../../tools/tva_expr/errors-cases.tsv)和[按行诊断](../../tools/tva_expr/errors-rows.tsv)，90 条分别断言两边的不同结果。通用表中的标量浮点结果允许小于 `1e-10` 的绝对误差。旧版内部函数的预期另记在用例旁。
 - [x] 取整、绝对值、平方根与标量极值按 tva 的转换规则消除 23 条差异。[精度测试](https://github.com/wang-q/helixexpr/blob/v0.1.2/tests/language/numeric.rs)核对超过 `2^53` 的相邻整数、混合比较、溢出与抵消，覆盖字面量、绑定参数和优化后的程序。
 - [x] 核对运行时的 11 个独立测试，新增 41 条表达式，消除 18 条条件差异。`if`、逻辑运算、筛选与 `take_while` 沿用 tva 的真假判据。`partition` 只有布尔值 `true` 进入第一组。公共 `if` 仍只计算选中的分支。
 - [x] 核对数组、字符串和数值的 233 个独立测试，新增 350 条公共表达式和 10 组数值列输入。按 tva 处理空值和标量转换。保留按字符截取文本的规则。原有差异消除 29 条，新用例发现 16 条差异。
@@ -638,14 +638,14 @@ P5 优先核对 HelixLang 旧图稿的角度、诊断和金样。表格侧从 TV
 - [x] 公共库用 `bind_row` 接收原始行、按表头排列的列和附加输入。`@0` 保留原始文本，`@1` 始终读取第一列。`@price*2 as @price; @price+@1` 对第一列 `010` 得 30。`input_indices()` 给出需读取的位置。换表头后重新绑定，闭包按定义时的位置读取列。七个标准环境函数通过 `parse_with_registry` 注册，联测核对 tva 的参数范围和返回值。逐行求值时由 `eval_row_with` 接收回调。
 - [x] 空值与其他类型作相等比较时得假。数组逐层比较，整数与浮点数按数值比较。`type(x=>@x)` 得 `"lambda"`。正则捕获组号要求非负整数值。组号 `1.5` 在 TVA 取第 2 组，hxe 在 `regex_extract` 报 `Domain`。
 - [x] 第 9.1 项允许匿名函数作为参数、返回值、数组元素和关联列表的值。[函数值测试](https://github.com/wang-q/helixexpr/blob/v0.1.2/tests/functions/function_values.rs)核对嵌套捕获、动态参数数量与调用深度。第 9.2 项允许直接调用表达式返回的函数，连续调用从左向右结合。第 9.3 项统一函数的真假判断和显式文本转换。第 9.4 项允许会话跨行保存闭包，捕获定义时的值，超限时整行不提交。32 项兼容性决策均已确认。
-- [x] 第 10 项在 [tva 联测](../../crates/expr-check/tests/shared/tva.rs)中验证。会话只为顶层 `as @__名字` 缺失的输入补 `null`，保留已有值。累计 10、20、30 得 10、30、60，误读 `@__smu` 报 `UnknownName`。第 30 项由公共库的可选 `Session` 实现。hxe 控制行顺序和会话生命周期，切换文件时重新绑定表头。整行成功后统一提交，失败保留旧值。
+- [x] 第 10 项在 [tva 联测](../../tools/tva_expr/tva.rs)中验证。会话只为顶层 `as @__名字` 缺失的输入补 `null`，保留已有值。累计 10、20、30 得 10、30、60，误读 `@__smu` 报 `UnknownName`。第 30 项由公共库的可选 `Session` 实现。hxe 控制行顺序和会话生命周期，切换文件时重新绑定表头。整行成功后统一提交，失败保留旧值。
 - [x] 90 条差异各通过 TVA 的内联行与带表头文件入口复测，合计 180 次命令调用。内联行会去掉字段两端的空白，文件保留空白。按入口核对退出状态、数据行、表头和诊断。
 
 ### P5 图稿接入与表格联测
 
 - [x] 比较过旧图稿专用求值器和公共语义。生产入口统一按公共规则执行。角度函数的迁移、`1++2` 与 `1--2` 的歧义、布尔值和短路规则见[语法对照](24-hxs-migration.md#同一写法可能改变结果)。
 - [x] 用 TVA 原版手册和基准中的 8 条命令处理 `diamonds.tsv` 的 53940 行。五种输出模式和 `extend`、`mutate` 的 3 次别名调用都与 hxe 逐字节一致。另验空值写出、`--text-column` 保留编号、文件换序、累计变量的作用域和首错前已写出的行。
-- [x] 按[切换判据](#何时可以切换)核对[独立程序与图稿](../../crates/expr-check/tests/drawing.rs)、[表达式范围和语法树](../../src/syntax/parse/slots.rs)、[图稿作用域及错误](../../tests/expressions.rs)。[单位圆](../../tests/expr_baseline.rs)、[覆盖度与柱图](../../tests/point_columns.rs)、[图块](../../tests/pic.rs)分别验证角度、点序与重复调用。生产图稿、编辑器和技能包已切换。构建、性能和输出差异见[接入记录](23-hxs-expressions.md#实施与验收顺序)。
+- [x] 按[切换判据](#何时可以切换)核对[独立程序与图稿](../../tests/expr_host/drawing.rs)、[表达式范围和语法树](../../src/syntax/parse/slots.rs)、[图稿作用域及错误](../../tests/expressions.rs)。[单位圆](../../tests/expr_baseline.rs)、[覆盖度与柱图](../../tests/point_columns.rs)、[图块](../../tests/pic.rs)分别验证角度、点序与重复调用。生产图稿、编辑器和技能包已切换。构建、性能和输出差异见[接入记录](23-hxs-expressions.md#实施与验收顺序)。
 
 ### 公共库发布
 
@@ -653,18 +653,17 @@ HelixExpr v0.1.2 已发布到 crates.io。HXS 使用库接口，`hxe` 由同一�
 
 ### 验证命令与交接记录
 
-现有根包按仓库要求运行 `cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 和 `cargo test`。在 HelixLang 工作区另做以下检查。
+HelixLang 从 crates.io 引入 HelixExpr 后，原联测包已并入根包的[集成测试](../../tests/expr_host/main.rs)。
+`cargo test --locked` 包含这些测试。只核对宿主时运行 `cargo test --locked --test expr_host`。
 
 ```console
 cargo tree --locked -i helixexpr
-cargo test --locked -p expr-check
-cargo test --locked -p helixlang
-cargo fmt --all --check
-cargo clippy --workspace --locked --all-targets -- -D warnings
-cargo test --workspace --locked
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
 ```
 
-同级目录有 `tva` 时，从 HelixLang 根目录运行以下命令。脚本通过 `cargo metadata --locked` 找到已下载的 HelixExpr 发布包，核对公共用例并运行包内测试。
+同级目录有 `tva` 时，从 HelixLang 根目录运行以下命令。脚本通过 `cargo metadata --locked` 找到已下载的 HelixExpr 发布包，核对公共用例，在关闭默认特性的 HelixLang 上复跑宿主测试，再运行 HelixExpr 包内测试。
 脚本在临时目录解包 TVA `5cd509f`，用同一版 HelixExpr 运行双引擎联测，再编译原版命令和 `hxe`，调用 `check_tva_expr.py` 比较输出字节、表头、退出状态与首个错误。TVA 的工作区和当前分支不影响对照。
 
 ```console

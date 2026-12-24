@@ -3,8 +3,8 @@ use helixexpr::{Value, parse};
 use helixlang::{Vars, compile, compile_with, svg, table};
 use std::{hint::black_box, time::Instant};
 
-const TSV: &str = include_str!("../../../figures/coverage.tsv");
-const FIGURE: &str = include_str!("../../../figures/coverage.hxs");
+const TSV: &str = include_str!("../figures/coverage.tsv");
+const FIGURE: &str = include_str!("../figures/coverage.hxs");
 const EXPR: &str = "map(@coverage, r => [80 + @r:pos * @sx, 60 + @r:depth * @sy])";
 const LOOP: &str = "each range(1000) as @i {
     circle (@i*2, 50 + sin_deg(@i)*25) r=1 fill=if(@i%2==0,'warm','accent');

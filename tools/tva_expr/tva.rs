@@ -1,4 +1,3 @@
-#[path = "mod.rs"]
 mod shared;
 use helixexpr::Value::*;
 use tva::libs::expr::{eval_expr, runtime::value::Value as T};
@@ -52,7 +51,7 @@ fn duplicate_columns_keep_their_own_values_and_source_order() {
 #[test]
 fn table_inference_precedes_expression_binding() {
     let fields = |s: &str| s.split('\t').map(String::from).collect::<Vec<_>>();
-    let mut lines = include_str!("../inputs.tsv").lines();
+    let mut lines = include_str!("inputs.tsv").lines();
     let names = fields(lines.next().unwrap());
     let rows = lines
         .map(|line| association_row(&names, &fields(line)))

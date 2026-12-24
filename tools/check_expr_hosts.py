@@ -10,7 +10,8 @@ import check_tva_expr
 
 root = Path(__file__).resolve().parents[1]
 tva = root.parent / "tva"
-tests = root / "crates/expr-check/tests"
+tests = root / "tests/expr_host"
+tva_tests = root / "tools/tva_expr"
 target = root / "target/expr-hosts"
 tva_revision = "5cd509f09c506d164b26a2bf8a111ca4e32d8641"
 
@@ -60,7 +61,7 @@ def check_registry(source):
     hosts = registered.intersection(signature.findall(environment))
     if registered - shared != hosts:
         raise SystemExit(f"Check tva and HelixExpr registries: {sorted((registered - shared) ^ hosts)}")
-    fixtures = (tests / "shared/tva.rs").read_text(encoding="utf-8")
+    fixtures = (tva_tests / "tva.rs").read_text(encoding="utf-8")
     examples = fixtures.split("fn shared_functions_match_tva_on_common_inputs()", 1)[1]
     cases = examples.split("for source in [", 1)[1].split("] {", 1)[0]
     covered = set(re.findall(r'"(\w+)\(', cases))
@@ -74,9 +75,11 @@ def check_registry(source):
 
 
 def run_tva(folder):
-    staged = shutil.copytree(tests, folder.parent / "host")
+    staged = shutil.copytree(tva_tests, folder.parent / "host")
+    for name in ("shared.rs", "inputs.tsv"):
+        shutil.copyfile(tests / name, staged / name)
     for name in ("tva_cases.rs", "tva_rows.rs"):
-        shutil.copyfile(expr / "tests/fixtures" / name, staged / "shared" / name)
+        shutil.copyfile(expr / "tests/fixtures" / name, staged / name)
     with (folder / "Cargo.toml").open("a", encoding="utf-8") as out:
         out.write(f"""
 [dev-dependencies.helixexpr]
@@ -85,7 +88,7 @@ default-features = false
 
 [[test]]
 name = "helixexpr"
-path = "../host/shared/tva.rs"
+path = "../host/tva.rs"
 """)
     subprocess.run(["cargo", "test", "--test", "helixexpr", "--target-dir", target],
                    cwd=folder, check=True)
@@ -93,7 +96,8 @@ path = "../host/shared/tva.rs"
 
 expr, version = locked_package()
 check_corpus()
-subprocess.run(["cargo", "test", "--locked", "-p", "expr-check"], cwd=root, check=True)
+subprocess.run(["cargo", "test", "--locked", "--no-default-features",
+                "--test", "expr_host"], cwd=root, check=True)
 subprocess.run(["cargo", "test", "--locked", "--target-dir", target,
                 "--", "--quiet"], cwd=expr, check=True)
 

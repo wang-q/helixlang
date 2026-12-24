@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
-inputs = root / "crates/expr-check/tests/inputs.tsv"
+inputs = root / "tests/expr_host/inputs.tsv"
 
 
 def check_legacy(tva):
@@ -50,7 +50,7 @@ def check_legacy(tva):
             check("[@__index, @__file, default(@__sum,0)+@1 as @__sum]",
                   [f"1\t{a}\t10", f"2\t{a}\t30", f"3\t{b}\t60"], a, b)
 
-    # Compare with table_inference_precedes_expression_binding in expr-check.
+    # Compare with table_inference_precedes_expression_binding in tests/expr_host/drawing.rs.
     check("@id", ["id", "1", "2"], "-H", inputs)
     check("@label", ["label", "null", "xy"], "-H", inputs)
     check("@n", ["n", "9007199254740993", "2.5"], "-H", inputs)

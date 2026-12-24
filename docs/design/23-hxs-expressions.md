@@ -165,35 +165,35 @@ assert!(!figure.bindings.contains_key("size"));
 
 [HelixExpr v0.1.2](https://crates.io/crates/helixexpr/0.1.2) 的发布包对应上游提交
 [`124bfe6`](https://github.com/wang-q/helixexpr/commit/124bfe6b9d780690e458cb2a521bad0eadf4ccaa)。
-[工作区清单](../../Cargo.toml)在 `[workspace.dependencies]` 中写
+[根包清单](../../Cargo.toml)在 `[dependencies]` 中写
 `helixexpr = { version = "0.1.2", default-features = false }`。
-`helixlang` 和 `expr-check` 共用这一项。原生与 WASM 两份锁文件记录了相同的版本与校验和。
+绘图编译器和[宿主测试](../../tests/expr_host/main.rs)共用这一项。原生与 WASM 两份锁文件记录了相同的版本与校验和。
 `hxe` 是这个包启用 `cli` 特性时提供的命令。HXS 只用库接口，构建时不引入表格命令依赖 `helixtsv`。
 
 [库入口](../../src/lib.rs)用 `pub use helixexpr as expr;` 保留 `helixlang::expr` 路径。
-两个路径指向同一个 `Value` 类型。[闭包联测](../../crates/expr-check/tests/drawing.rs)
+两个路径指向同一个 `Value` 类型。[闭包联测](../../tests/expr_host/drawing.rs)
 把独立程序定义的函数传入图稿，在图稿中调用并捕获它，再将新函数交回独立程序求值。
 构建、测试和安装 HelixLang 均可在没有同级仓库的目录中完成。
 
 ### 更新依赖
 
-先核对新版本的库接口、依赖和最低 Rust 版本。修改工作区清单中的版本要求，
+先核对新版本的库接口、依赖和最低 Rust 版本。修改根包清单中的版本要求，
 将下面两条命令里的 `0.1.2` 换成目标版本，分别更新原生与 WASM 锁文件。
 
 ```console
 cargo update -p helixexpr --precise 0.1.2
 cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixexpr --precise 0.1.2
 cargo tree --locked -i helixexpr
-cargo fmt --all --check
-cargo clippy --workspace --locked --all-targets -- -D warnings
-cargo test --workspace --locked
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
 python3 tools/check_features.py
-cargo package --locked -p helixlang
+cargo package --locked
 python3 tools/package_wasm.py
 ```
 
 升级时复查同名遮蔽、解构、闭包和作用域退出。若公共规范增删用例，
-同步[图稿用例](../../crates/expr-check/tests/cases.tsv)的源码和阶段，复核成功与报错的条数。
+同步[图稿用例](../../tests/expr_host/cases.tsv)的源码和阶段，复核成功与报错的条数。
 有同级 `tva` 仓库时，再运行[跨宿主联测](22-expressions.md#验证命令与交接记录)。
 
 ### 原生与 WASM 构建
@@ -252,8 +252,8 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 
 ### 解析、求值和出图
 
-在 `4c25bab` 运行 `cargo run --offline --locked --release -p expr-check --example hxs_cost`。
-[计时程序](../../crates/expr-check/examples/hxs_cost.rs)把表格读取、表达式计算和整图编译分开。
+下表记录 `4c25bab` 的结果。现用 `cargo run --offline --locked --release --example hxs_cost` 复测。
+[计时程序](../../examples/hxs_cost.rs)把表格读取、表达式计算和整图编译分开。
 首次解析单独计一次，其余各项预热后取七组均值的中位数。单次用时如下。
 
 | 操作 | 微秒 |
@@ -278,14 +278,14 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 | 范围 | 复查入口 | 结果 |
 | --- | --- | --- |
 | 公共库 | `cargo tree --locked -i helixexpr` | 核对绘图入口与宿主测试使用同一版发布包 |
-| 表达式 | `cargo test --locked -p expr-check` 和[嵌入位置测试](../../src/syntax/parse/slots.rs) | 对照独立与嵌入解析、原程序与优化程序，保留类型、数值及首错范围 |
+| 表达式 | `cargo test --locked --test expr_host` 和[嵌入位置测试](../../src/syntax/parse/slots.rs) | 对照独立与嵌入解析、原程序与优化程序，保留类型、数值及首错范围 |
 | 图稿 | [作用域](../../tests/expressions.rs)、[图块](../../tests/pic.rs)、[数据图](../../tests/point_columns.rs) | 覆盖同名遮蔽、捕获、解构、空数组、等长约束、重复调用和错误位置 |
 | 文档 | [示例](../../tests/parse.rs)、[教程](../../tests/tutorials.rs)、[专题](../../tests/topics.rs) | 直接编译原文，专题图逐字节比 SVG |
 | 写出 | [SVG 金样](../../tests/golden.rs)、[PDF](../../tests/pdf.rs)、[网页编辑器](../../tools/test_gallery.mjs) | 核对普通 SVG 与来源标记、字体和文件结构，网页工作线程编译每张专题图 |
-| 分发 | `python3 tools/check_features.py`、`cargo package --locked -p helixlang`、`python3 tools/package_wasm.py` | 检查命令行、库、PNG 和 WASM 构建，独立解包编译，复测站点和技能包 |
+| 分发 | `python3 tools/check_features.py`、`cargo package --locked`、`python3 tools/package_wasm.py` | 检查命令行、库、PNG 和 WASM 构建，独立解包编译，复测站点和技能包 |
 
 [公共规范](https://github.com/wang-q/helixexpr/blob/v0.1.2/docs/spec/cases.md)有 12 组共 386 条用例。
-[图稿入口](../../crates/expr-check/tests/corpus.rs)读取每条用例的源码和阶段，
+[图稿入口](../../tests/expr_host/corpus.rs)读取每条用例的源码和阶段，
 [联测脚本](../../tools/check_expr_hosts.py)逐条与锁定版本的规范核对。
 202 条成功用例核对语句、返回值和类型，有数值或文本时再放进对应的绘图位置。
 184 条错误用例核对首错类别、行列和原文片段。语法错误按带分号的源码比较，

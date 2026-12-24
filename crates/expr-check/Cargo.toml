@@ -1,9 +1,0 @@
-[package]
-name = "expr-check"
-version = "0.0.0"
-edition = "2024"
-publish = false
-
-[dev-dependencies]
-helixexpr.workspace = true
-helixlang = { path = "../..", default-features = false }
