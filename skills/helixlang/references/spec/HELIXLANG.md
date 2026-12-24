@@ -2660,7 +2660,8 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 
 箭头端点错误使用语句自己的行号，列为 1；即使 `arrow=` 来自样式，也指向使用它的语句。
 
-**三个出口**
+SVG、外部渲染端与 PDF 共用箭头和路径的几何数据。另两种输出的绘制规则见
+[PNG 导出](https://github.com/wang-q/helixlang/blob/main/docs/design/16-png.md)和[终端字符绘图](https://github.com/wang-q/helixlang/blob/main/docs/design/21-terminal.md)。
 
 - **SVG**：`line`/`curve`/`arc` 的箭头都从 `arrow_ends` 取 tip 与方向，一串尖沿 `−dir` 往后退着摆；
   每支形的轮廓由 `tips::outline` 给（尖在原点、线沿 `−x`），`svg::tip_at` 把它放到端点上并写
@@ -2675,7 +2676,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
   怎么拼是消费方的事，IR 不规定。
 - **PDF**（`src/render/pdf/mod.rs`）：与 SVG 读同一份 IR，页面就是图的包围盒。一逻辑像素是 1/60 cm，
   换成点乘 `72 / 2.54 / 60`；纵坐标不取负，PDF 与 IR 都是 y 向上。弧、曲线、虚线、箭头都从
-  `geom` 与 `tips` 取，不再另写一份几何。字体按本页用到的字形裁成子集嵌入，字形按子集里的 ID
+  `geom` 与 `tips` 取。字体按用到的字形裁成子集嵌入，多页文档中使用同一组字体的页面共用子集。字形按子集里的 ID
   命名并附 `ToUnicode`；不同字符共用字形时，保留各自的字符映射，并用 `ActualText` 保存有歧义段的原文，
   所以书里的字仍能选中、搜索；`Fade`、`Style.fading` 与两端 alpha 不同的渐变都写成
   Luminosity 的 SMask，`shadow` 的影子走 `Fade` 这一条；`Ball` 是五停点的彩色径向坡，透明度

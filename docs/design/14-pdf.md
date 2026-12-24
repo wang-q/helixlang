@@ -8,26 +8,17 @@
 
 ## 依赖
 
-`pdf-writer = "0.15"`，typst 写 PDF 对象、流与 xref 的那一层；
-`subsetter = { version = "0.2", default-features = false }`，typst 的字体子集器，把页面用到的
-字形裁出来。
+`pdf-writer` 写 PDF 对象、流与交叉引用表。`src/render/pdf/` 负责字体、着色、图案和遮罩，
+并安排对象之间的引用。将已有 SVG 转为 PDF 的 `krilla` 在独立的 `tools/svg-pdf` 中使用。
 
-- `pdf-writer` 的依赖树只有少量基础包；`subsetter` 关掉 `variable-fonts` 后只增加
-  `rustc-hash`。`krilla` 还会带入 `skrifa`、`rustybuzz`、`subsetter`、`tiny-skia-path` 与图像
-  编解码库，因此只给 SVG 转 PDF 的工具放在独立 crate。
-- 字宽已由 `src/text/font.rs` 用 `ttf-parser` 量过，这里不 shaping、不 bidi、不做字宽回退。
-  子集器只裁嵌入的那份字节，布局仍用原字体的 advance。
-- 输出字节由我们排，金样才能逐字节比。
-
-字体、着色、图案与遮罩因此自己写。`pdf-writer` 不校验间接引用，也不检查必填字段。
-
-`Cargo.toml` 的 `[dependencies]` 使用 `pdf-writer` 与 `subsetter`；`pdf-writer` 不加 feature，
-`subsetter` 明确关掉 `variable-fonts`，免得把 `skrifa`、`write-fonts`、`kurbo` 一起拉进来。wasm
-目标的体积成了问题再门控。
+PDF 与 SVG 共用[根包清单](../../Cargo.toml)中的 `subsetter`。PDF 调用 `subsetter::subset`
+裁出用到的字形。SVG 写出端在 `src/render/svg/subset.rs` 调用 `subset_with_variations`，
+按 `wght` 轴取指定字重的静态实例，因此清单启用了 `variable-fonts`。
+布局使用 `src/text/font.rs` 通过 `ttf-parser` 量得的原字体字宽，嵌入子集不改变字的位置。
 
 ## 接口
 
-`src/render/pdf/mod.rs` 提供三个写出函数。
+`src/render/pdf/mod.rs` 提供三个单页矢量图入口。
 
 ```rust
 pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String>
@@ -40,8 +31,12 @@ pub fn to_pdf_with_alt(figure: &Figure, metadata: PdfMetadata<'_>, alt: &str) ->
 写出端用 `pdf-writer` 的 `TextStr` 编码提供的字段。三项都为 `None` 时省略 `/Info`，
 输出与 `to_pdf` 逐字节相同。
 
-`src/bin/hxs.rs` 的 `--pdf` 与 `-o` 的 `.pdf` 后缀都调用同一个 PDF 写出端；`destination()` 将
-`.svg`、`.html`、`.pdf` 视为文件名，其他 `-o` 路径视为目录。
+`to_pdf_pages` 按传入顺序写多页图稿。`to_pdf_document` 接收非空的 `PdfPage` 切片和文档信息，
+每页可单独设置替代文字。启用 `png` 特性后，`PdfPage::images` 可插入位图，单页也可用
+`to_pdf_with_rasters` 或 `to_pdf_with_rasters_and_metadata`。调用示例见[位图与分页](17-library.md#位图与分页)。
+
+`hxs --pdf` 与 `-o` 的 `.pdf` 后缀都调用同一个 PDF 写出端。文件名与目录的判定见
+[命令行](../HELIXLANG.md#71-命令行-hxs)。
 
 ## 页面与坐标
 
@@ -61,11 +56,11 @@ pub fn to_pdf_with_alt(figure: &Figure, metadata: PdfMetadata<'_>, alt: &str) ->
 `form_xobject`、`ext_graphics`、`page` 与 `pages`。内容流是 `Chunk::stream` 写的一串字节，
 挂到 `Page::contents`。
 
-内容流不压缩。`pdf-writer` 的说明写着它不替调用方压缩，流按传进去的字节写；要压缩得自己引
-`flate2`。不压缩，金样才能逐字节比。
+页面内容流按原字节写入。位图的颜色和透明度分别用 `flate2` 试压缩。
+当压缩节省的空间足以抵消过滤器条目时，图像流使用 `FlateDecode`。
 
 Resources 只写用得上的：`/Font`（每个用到的 face 与 cut 一份）、`/ExtGState`（每个透明度与蒙版的组合一份）、
-`/Shading`（每种渐变一份）、`/Pattern`（每种瓦片与墨色一份）、`/XObject`（SMask 的 Form）。
+`/Shading`（每种渐变一份）、`/Pattern`（每种瓦片与墨色一份）、`/XObject`（SMask 的 Form 与位图）。
 
 内容算子由 `Content` 生成：`m`/`l`/`c`/`h` 建路径，`f`/`f*`/`S`/`B` 落墨，`q`/`Q` 存栈，
 `w`/`J`/`j`/`M`/`d` 写描边，`rg`/`RG` 给颜色，`gs` 取 ExtGState，`W`/`n` 裁剪，`sh` 填渐变，
@@ -104,7 +99,7 @@ Mono 四种不嵌字体，用 PDF 的 base-14 `Courier`。`src/text/font.rs` 中
 - `/W` 列出用到的字的宽度，`adv = Font::advance(ch) * 1000` 四舍五入；`/DW 1000` 兜底。
 - `/ToUnicode` 给 `bfchar` 表（`UnicodeCmap`），GID 映回字符，字才能选中与搜索。
 
-写文件前，每个 face 按 `entry.chars` 的旧 GID 建 `GlyphRemapper`，调
+使用同一组字体的页面共用字体表。写文件前，每个 face 按 `entry.chars` 的旧 GID 建 `GlyphRemapper`，调
 `subsetter::subset(font.bytes(), 0, &remapper)`。子集删掉 `cmap`，新 GID 从 1 连续编号；
 `Identity-H` 与 `/CIDToGIDMap /Identity` 正好把新 GID 当 CID，`/W` 与 `/ToUnicode` 都按新 GID
 写，内容里的 `Tj` 也从 `Entry.cids` 取新 GID。布局、`font_width` 仍用原字体的 advance，不随
@@ -244,7 +239,7 @@ SMask。两张坡的灰度相乘，与 SVG 里 `<g mask>` 套一个自带 alpha 
 
 已同批改：
 
-- `docs/HELIXLANG.md` 的 §3「三个出口」与 §8 的代码位置；
+- `docs/HELIXLANG.md` 的 §3「IR」与 §8 的代码位置；
 - `README.md` 的 PDF 一节与库示例；
 - `CHANGELOG.md` 的 Unreleased。
 
@@ -257,14 +252,12 @@ SMask。两张坡的灰度相乘，与 SVG 里 `<g mask>` 套一个自带 alpha 
 5. `hxs --pdf` 与 `-o *.pdf`；金样 `tests/golden/pdf/minimal.pdf`、`shades.pdf` 与 `patterns.pdf`。
 6. `Fade`（含 `shadow` 的副本）、渐变两端 alpha、`Style.fading` 走 Luminosity 的 SMask，
    `Ball` 写成五停点的径向坡；五种 `Pattern` 写成 Tiling Pattern。
-7. 字体按页用到的字子集化：`subsetter 0.2`，`default-features = false`。`minimal.pdf` 从
-   114 KB 降到几 KB；TTC 仍只取 index 0。
+7. 字体按实际用到的字形裁成子集，`minimal.pdf` 从 114 KB 降到几 KB。TTC 仍只取 index 0。
 8. `fading=` 与填充自带的坡同用时，用一张隔离的组把两张 SMask 相乘；
    `tests/pdf.rs` 的 `a_fading_mask_multiplies_with_a_gradient_alpha` 钉住这一结构。
 9. CFF 轮廓出 `CIDFontType0`，`/FontFile3` 里是子集容器中取出的裸 `CFF ` 表；
    `tests/fixtures/cff-subset.otf` 是测试字体，`tests/pdf.rs` 钉住字体对象的写法。
-   `subsetter` 对 CFF 的输入回 OpenType 容器，所以写出端要读表目录。`CFF2` 不支持，也不
-   打算做：要实例化就得引 skrifa，中文字体只有字重、没有四切面，收益不抵依赖。
+   `subsetter` 对 CFF 输入返回 OpenType 容器，所以写出端要读表目录。PDF 写出端不支持 `CFF2` 轮廓。
 10. 每个 cut 一份调用方给的脸：`Font` 带同族的粗体与斜体文件，`Cut::face` 按 cut 取；
    命令行 `--bold-font` / `--italic-font`，`tests/faces.rs` 钉住量宽、回退、PDF 嵌入与 SVG
    预览的 family。

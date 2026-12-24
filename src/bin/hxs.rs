@@ -21,7 +21,7 @@ use std::process::ExitCode;
 use clap::Parser;
 use helixlang::{Font, Vars, compile_with_font, pdf, svg};
 
-/// Compile `.hxs` figure sources to SVG, HTML, PDF or PNG.
+/// Compile `.hxs` figures to SVG, HTML, PDF, PNG or terminal text.
 #[derive(Parser)]
 #[command(name = "hxs", version, about, long_about = None)]
 struct Cli {
@@ -29,7 +29,7 @@ struct Cli {
     #[arg(value_name = "INPUT", required = true)]
     inputs: Vec<PathBuf>,
 
-    /// Output file (`tree.svg`, `tree.html`, `tree.pdf`, `tree.png`) or directory.
+    /// Output file (.svg, .html, .pdf, .png, .txt or .ansi) or directory.
     /// Defaults to the input's own directory.
     #[arg(short, long, value_name = "PATH")]
     out: Option<PathBuf>,
@@ -460,9 +460,8 @@ fn table_name(path: &Path) -> Result<String, String> {
     }
 }
 
-/// Where a source writes to. A `-o` with an `.svg` / `.html` / `.pdf` / `.png` extension names the
-/// file; anything else is a directory, which is what makes `hxs *.hxs -o out/`
-/// do the obvious thing.
+/// A recognized extension names a file. Otherwise `-o` gives the directory
+/// in which to write each source under its own stem.
 fn destination(input: &Path, out: Option<&Path>, ext: &str) -> PathBuf {
     let filename = input.file_name().unwrap_or_default();
     match out {
@@ -586,10 +585,13 @@ mod tests {
 
     #[test]
     fn an_out_with_an_extension_names_the_file() {
-        assert_eq!(
-            destination(Path::new("a.hxs"), Some(Path::new("out/a.html")), "html"),
-            PathBuf::from("out/a.html")
-        );
+        use clap::CommandFactory;
+        let help = Cli::command().render_long_help().to_string();
+        for ext in ["svg", "html", "pdf", "png", "txt", "ansi"] {
+            let out = PathBuf::from(format!("out/a.{ext}"));
+            assert_eq!(destination(Path::new("a.hxs"), Some(&out), ext), out);
+            assert!(help.contains(&format!(".{ext}")), "{ext} missing from help");
+        }
     }
 
     #[test]
