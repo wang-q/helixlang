@@ -793,6 +793,27 @@ fn function_index_covers_the_host_and_runs_each_example() {
     library
         .register_pic("dot", "draw circle([0,0],3);")
         .unwrap();
+    let intro = navigation
+        .split_once("```hxs\n")
+        .and_then(|(_, body)| body.split_once("\n```"))
+        .expect("the function index starts with a drawing")
+        .0;
+    let source = crate::expr::embed::Source::new(intro);
+    let words = tokens::lex(&source).unwrap();
+    let used: BTreeSet<_> = words
+        .windows(2)
+        .filter(|p| p[1].word == "(" && missing.contains(p[0].word))
+        .map(|p| p[0].word)
+        .collect();
+    assert!(
+        navigation.contains(&format!("{} 个函数画", used.len())),
+        "{used:?}"
+    );
+    let out = library
+        .execute(intro, &Vars::new(), Font::builtin())
+        .unwrap();
+    assert!(!out.figure.items.is_empty());
+
     for entry in index.split("\n#### `").skip(1) {
         let (name, body) = entry.split_once("`\n").expect(entry);
         assert!(

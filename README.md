@@ -154,6 +154,8 @@ baseline on that point.
 Older drawings need an explicit `draw` and function calls for options.
 The [drawing migration table](docs/design/29-drawing-values.md#旧图稿怎么改)
 covers shape constructors, annotations, rows and groups. Bind [reusable styles and groups](docs/design/30-reuse.md) with `as`.
+For drawings that already use pipelines, see [consolidated functions](docs/design/32-functions.md)
+for changes such as `face("mono")` and `angle([30,150])`.
 
 See the [migration guide](docs/design/24-hxs-migration.md) for drawings written
 with `let`, dollar references or implicit repetition. The

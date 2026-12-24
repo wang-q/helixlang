@@ -343,7 +343,7 @@ $ hxs docs/tutorials/02-a-petri-net.hxs -o out/petri.svg
 没跟的，和为什么：
 
 - TikZ 的 `label=left:$s$` 包含 `inner sep` 和基线调整。这里用单独的 `math`，在 `offset` 里
-  把两侧标签的基线向下移 5 像素。若要把标签写进形状，可以用 `labelmath(["west","s"])`（§2.5）。
+  把两侧标签的基线向下移 5 像素。若要在形状上指定西侧标注，可以用 `label(["west",math("s")])`（§2.5）。
 - `node distance` 在 TikZ 的图选项里设置。这里逐个写了 60。把这些图元放在
   `draw group() | spacing(60) { … }` 里，`beside("w1","below")` 等调用就可以省略距离。
 - `on_path("名字",0.5)` 给出路径中点。TikZ 的 `auto` 和 `swap` 决定文字在弧的哪一侧，

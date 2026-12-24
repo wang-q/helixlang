@@ -1,9 +1,24 @@
 # HelixLang 函数索引
 
-本页按作图任务列出 HelixLang 提供的 180 个函数名。
-同名函数的用法放在一起，每种写法各有一段示例。
-HelixExpr 的公共函数见该项目的文档。
+用 10 个函数画两个节点和一条连线。
+
+```hxs
+draw rect([0,0]) | size([64,32]) | text("解析")
+    | fill("track") | stroke("accent") | name("parse");
+draw circle([108,0],18) | text("IR")
+    | fill("track") | stroke("accent") | name("ir");
+draw line("parse","ir") | stroke("warm") | width(2) | arrow("end");
+```
+
+- `rect` 画矩形，`size` 定宽高。`circle` 画圆，第二个参数是半径。`text` 在图形里放字。
+- `fill` 填色，`stroke` 设描边色。`width` 设线宽，这里只把连线加粗。
+- `name` 给两个节点命名。`line` 用名字连接它们，`arrow("end")` 在终点画箭头。
+  调整圆的位置或半径，连线仍然从矩形边框出发，指向圆的边框。
+
+本页按作图任务列出 HelixLang 提供的 180 个函数名，同名用法放在一起。
+旧函数的替换写法见[图形函数迁移](design/32-functions.md)。
 `draw`、`each`、`layer` 和 `page` 见[绘图指令](HELIXLANG.md#绘图指令)。
+HelixExpr 的公共函数见该项目的文档。
 
 各代码块可单独运行。`usepic` 的示例需要 Rust 调用方先注册图块 `dot`。
 末尾没有分号的表达式返回值。管道把左边的值传给右边的函数，

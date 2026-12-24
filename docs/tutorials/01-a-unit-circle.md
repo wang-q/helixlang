@@ -161,7 +161,8 @@ draw circle("o",@r) | stroke("text_secondary") | width(1.2);
 draw wedge("o") | r(@r / 2.6) | angle([0,@deg]) | fill(alpha("match",0.16)) | stroke("match") | width(1);
 ```
 
-`wedge` 是环形扇区：内半径到外半径之间的那一条。`inner(0)` 时洞退化成一个点，带子就是**从圆心起的整块扇形**——这张图要的就是这一块。`angle([0,30])` 是逆时针的度数，0° 指向 x 轴正方向。`alpha("match",0.16)` 使用调色板中的绿色，不透明度为 16%。
+`wedge` 画扇区。这里只给一个半径 `r(@r / 2.6)`，扇区从圆心铺到外弧。
+`angle([0,30])` 从横轴正向起，逆时针转 30°。`alpha("match",0.16)` 使用调色板中的绿色，不透明度为 16%。
 
 原图这里用 `\colorlet{anglecolor}{green!50!black}`：角是绿的，橙留给正切那条线。这里照这个分工，
 `match` 给扇形和 `α`，`warm` 只给正切线——两个都暖的话，读者一眼看不出哪块是角、哪条是线。
@@ -353,7 +354,7 @@ draw math([480, @cy - 8],"x") | size(14) | color("text_secondary") | anchor("bas
 draw math([@cx, 500],"y") | size(14) | color("text_secondary") | anchor("base");
 
 layer 1;
-// 扇形从圆心起，半径 r/2.6；`inner(0)` 就是实心的那块，不是环。
+// A single radius gives a solid sector from the center.
 // 原图的角是绿的（`anglecolor` = green!50!black），橙留给了正切线 —— 两条
 // 都暖的话，读者分不清哪块是角、哪条是线。
 draw wedge("o") | r(@r / 2.6) | angle([0,@deg]) | fill(alpha("match",0.16))
@@ -406,7 +407,8 @@ $ hxs docs/tutorials/01-a-unit-circle.hxs -o out/circle.html -H
 右侧三条公式和标题都写成了固定文本。可以用 `fmt("%(@deg)°")` 让标题中的角度随变量更新。
 公式的分数和根式仍需按图中要说明的等式填写。
 
-再改一个结构：把 `wedge` 的 `inner(0)` 改成 `30`。扇形变成一条细带，`α` 就悬在洞里——这正是 `wedge` 与 `arc` 的分工：要一条弧线用 `arc`，要一块带子用 `wedge`，要一整块扇形就让内径归零。
+把 `r(@r / 2.6)` 改成 `r([30,@r / 2.6])`，内半径变为 30，扇区变成环形。
+只画外弧时用 `arc`。
 
 删掉一个刻度的 `bg()` 后，网格线会穿过数字。恢复背景后，`inset` 在数字四周留出 2 像素。
 
@@ -434,7 +436,7 @@ $ cargo test --test tutorials
 | `each` | 七个刻度（三横四竖），两条语句各写一次 | 每次取一个位置和一段公式 |
 | `grid` | 整张网格，一条语句 | 正常；相位挂在框角（`phase("corner")`），步长是几何 |
 | `circle` | 单位圆 | 正常 |
-| `wedge` | 30° 的实心扇形（`inner(0)`） | 正常；`from`/`to` 逆时针 |
+| `wedge` | 30° 的实心扇形（`r(@r / 2.6)`） | `angle([0,30])` 逆时针 |
 | `text` / `math` | 刻度、标注、卡里的公式与说明 | 正常；公式是路径，不依赖 Web 字体 |
 | `bg` / `inset` | 七个刻度数字、三个线名 | 正常；底色是编译期插的一块 `Rect` |
 | 调色板与不透明度 | `alpha("match",0.16)`、`border`、`alpha("miss",0.09)` | 正常 |

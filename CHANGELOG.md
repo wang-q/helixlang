@@ -46,14 +46,21 @@ each @xs as @x {
   Labels, pins, path marks, chart series, projected objects and tree
   annotations keep their order. A drawing's own settings override its style.
   Existing HelixExpr calls keep their meanings. Use `line_join`, `split_node`,
-  `take_side`, `minimum`, `maximum`, `lower_text` and `upper_data` on drawings.
+  `take_side`, `minimum`, `maximum` and `upper_data` on drawings.
+- The [function migration guide](docs/design/32-functions.md) lists the
+  drawing names consolidated during 0.4 development. Use `angle([a,b])`
+  for paired angles, `offset(d)` for signed path offsets and
+  `pattern("dots","warm")` for a colored pattern. A later modifier
+  replaces all arguments together. Rust code matching `ast::Value` must
+  handle the new `Args` variant for two-argument modifiers.
 - Use `options()` to start a style or nested option list. For example,
   `options() | stroke("warm") as @edge;` binds a value.
   Apply it with `draw line([0,0],hv([20,30])) | style(@edge);`.
   Nested defaults capture the value at binding time. The `style name = ...`
   declaration, string lookup and `ast::Stmt::Style` have been removed.
-- Pass arrays to `edges` and `row`. Use `arm` for a styled edge, `span` for
-  styled text, `formula` for a formula and `newline()` for a line break.
+- Pass arrays to `edges` and `row`. Use `arm` for a styled edge. In a row,
+  use `text("A")` for styled text, `math("x")` for a formula and `"\n"` for
+  a line break. Labels, pins and `split_node` accept the same fragments.
   `group` and `paths` also accept arrays or a block of drawing statements.
 - Replace inline `pic` declarations with bound groups or functions. For
   example, `group([circle([0,0],3)]) as @dot; draw @dot | at([20,30]);`
@@ -63,7 +70,7 @@ each @xs as @x {
 - Supply arrays for pairs, lists, gradients and positioned labels. Examples
   include `size([20,40])`, `fill(["warm","accent"])` and `label(["north","A"])`.
   Use `alpha("warm",0.5)` for opacity and
-  `label(options() | text("A") | color("warm"))` for label options.
+  `label(text("A") | color("warm"))` for label options.
   In Rust, replace `ast::Value::Pair` with `ast::Value::Coord(Coord::Abs(x,y))`
   and `ast::Value::Opts` with `ast::Value::Keys`. `STATEMENTS` lists the four
   drawing directives `draw`, `each`, `layer` and `page`.

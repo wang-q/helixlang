@@ -80,7 +80,7 @@ draw math([480, @cy - 8],"x") | size(14) | color("text_secondary") | anchor("bas
 draw math([@cx, 500],"y") | size(14) | color("text_secondary") | anchor("base");
 
 layer 1;
-// 扇形从圆心起，半径 r/2.6；`inner(0)` 就是实心的那块，不是环。
+// A single radius gives a solid sector from the center.
 // 原图的角是绿的（`anglecolor` = green!50!black），橙留给了正切线 —— 两条
 // 都暖的话，读者分不清哪块是角、哪条是线。
 draw wedge("o") | r(@r / 2.6) | angle([0,@deg]) | fill(alpha("match",0.16))

@@ -11,7 +11,7 @@ what makes it self-contained — everything the skill reads is copied in here:
 - `templates/ex-*.hxs`: the local example figures (`--examples`), by category;
 - `references/keys.md`, `references/palette.md`: generated from
   `docs/HELIXLANG.md` §2.3 and `src/palette.rs`, so they cannot invent a key;
-- `references/spec/FUNCTIONS.md`: HelixLang calls grouped by drawing task;
+- `references/spec/FUNCTIONS.md` and its migration guide: drawing functions;
 - `references/spec/HELIXLANG.md`: the spec with local links, so every "§x.y:line"
   citation in the references resolves inside the skill.
 
@@ -468,7 +468,12 @@ def main():
         )
     write(SKILL / SPEC, bundled_spec, args.check, drift)
     # Preserve the spec's relative links in the offline bundle.
-    for path in ("FUNCTIONS.md", "topics/chart.md", "topics/chart.tsv"):
+    for path in (
+        "FUNCTIONS.md",
+        "design/32-functions.md",
+        "topics/chart.md",
+        "topics/chart.tsv",
+    ):
         write((SKILL / SPEC).parent / path,
               (src / "docs" / path).read_text(encoding="utf-8"), args.check, drift)
 

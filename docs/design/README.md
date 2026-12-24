@@ -8,7 +8,7 @@
 [表达式迁移](24-hxs-migration.md)，涉及 `(x,y)`、坐标算子和标点的部分见
 [数组坐标迁移表](27-array-coordinates.md)。以图形名开头的语句和 `键=值` 选项见
 [图形迁移表](29-drawing-values.md#旧图稿怎么改)。旧式声明见[样式和图块](30-reuse.md#旧图稿怎么改)，
-组内裁切、间距和纸张见[指令迁移表](31-directives.md)。
+组内裁切、间距和纸张见[指令迁移表](31-directives.md)。已改用管道的图稿见[图形函数迁移](32-functions.md)。
 
 ## 主题索引
 
