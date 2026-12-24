@@ -907,9 +907,8 @@ pub(crate) const ANCHORS_TEXT: [&str; 15] = [
 ];
 
 /// Reserved drawing directives. Function calls are expressions.
-pub const STATEMENTS: [&str; 8] = [
-    "draw", "each", "pic", "layer", "spacing", "bbox", "trim", "clip",
-];
+pub const STATEMENTS: [&str; 7] =
+    ["draw", "each", "layer", "spacing", "bbox", "trim", "clip"];
 
 /// Constructors that can produce a complete drawing.
 pub(crate) const CONSTRUCTORS: [&str; 26] = [

@@ -86,7 +86,7 @@ pub(super) struct Drawing<'s> {
     pub source_id: Arc<str>,
     pub expressions: expr::embed::Source<'s>,
     pub tokens: Vec<Token<'s>>,
-    pub index: SourceIndex,
+    pub index: SourceIndex<'s>,
     pub text: String,
     pub fragments: Vec<Fragment>,
     pub inputs: Bindings,
@@ -104,7 +104,7 @@ impl<'s> Drawing<'s> {
         font: &'s Font,
         root: Root<'s>,
     ) -> Result<Self, Vec<Diag>> {
-        // Registered picture bodies omit the surrounding `pic name { ... }`.
+        // A registered picture is always placed inside an instance group.
         let (row, depth) = match root {
             Root::File(row) => (row, 0),
             Root::Picture => (None, 1),
@@ -288,9 +288,8 @@ impl<'s> Drawing<'s> {
                     break;
                 }
                 if t.word == "{"
-                    && (head == "pic"
-                        || (head == "draw"
-                            && !tokens::expects_operand(&self.tokens[i..end])))
+                    && head == "draw"
+                    && !tokens::expects_operand(&self.tokens[i..end])
                 {
                     self.tokens[end].drawing_body = true;
                     block = true;

@@ -157,6 +157,9 @@ export function lintText(text) {
     add(idx, offset - starts[idx], msg);
   };
   for (const m of masked.matchAll(/(?:^|[;{}])\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?=\S)/gu)) {
+    if (m[1] === 'pic' && /^[\p{L}_][\p{L}\p{N}_-]*\s*\{/u.test(masked.slice(m.index + m[0].length))) {
+      report(m.index + m[0].indexOf('pic'), 'Bind a group with `group([circle([0,0],3)]) as @dot;` and place it with `draw @dot;`');
+    }
     if (!SHAPES.has(m[1]) || /^(?:\(|=>)/.test(masked.slice(m.index + m[0].length))) continue;
     report(m.index + m[0].indexOf(m[1]), `Use \`draw ${m[1]}(...);\` and pipe options into the drawing`);
   }
@@ -296,6 +299,10 @@ const CASES = [
   ['old shape', 'rect [1,2] [3,4];', 'E'],
   ['old block', 'group { draw circle([0,0],2); }', 'E'],
   ['old key', 'draw circle([0,0],2) fill=warm;', 'E'],
+  ['picture declaration', 'pic left-node { draw circle([0,0],2); }', 'E'],
+  ['skipped picture', 'each [] as @i {\n pic dot\n{}\n}', 'E'],
+  ['picture binding', 'group([circle([0,0],3)]) as @dot; draw @dot;', null],
+  ['pic parameter', 'pic => @pic', null],
   ['old style keys', 'style edge = stroke=warm;', 'E'],
   ['label on a shape', 'draw circle([0,0],2) | text("A") | fill("warm");', null],
   ['nested width', 'draw text([0,0],width("abc",12)) | size(width("x",10));', null],

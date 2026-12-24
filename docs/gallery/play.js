@@ -78,7 +78,7 @@
   var HL_KEYWORD = new Set((
     "line hv vh sine cosine curve spline bend parabola brace row arc wedge rect circle ellipse grid " +
     "text draw math point meet tree chart group layer spacing edges bbox trim clip paths svg " +
-    "boolean project pic usepic each options span formula arm newline as and or not true false null if"
+    "boolean project usepic each options span formula arm newline as and or not true false null if"
   ).split(" "));
 
   // The closing delimiter can be absent while editing. Opaque strings keep
@@ -446,7 +446,7 @@
   }
 
   function targetLine(item) {
-    return +(item.getAttribute("data-hxs-usepic-line") || item.getAttribute("data-hxs-line"));
+    return +item.getAttribute("data-hxs-line");
   }
 
   function updateTraceHighlight(line) {
@@ -462,7 +462,7 @@
       else gutterLines[i].removeAttribute("data-hxs-active");
     }
     figEl.querySelectorAll("[data-hxs-line]").forEach(function (item) {
-      if (+item.getAttribute("data-hxs-line") === active || targetLine(item) === active)
+      if (targetLine(item) === active)
         item.setAttribute("data-hxs-active", "");
       else item.removeAttribute("data-hxs-active");
     });

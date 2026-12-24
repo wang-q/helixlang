@@ -3,7 +3,7 @@
 本页供 0.3.x 图稿迁移到 0.4.0 开发版时查阅。公共表达式以 HelixExpr v0.1.3 为兼容基准。
 从源码构建时，所需的公共库版本见[依赖与发行](23-hxs-expressions.md#依赖与发行)。
 `hxs` 示例由[文档测试](../../tests/parse.rs)逐段编译，`helixexpr` 示例可单独求值。
-变量、坐标和图形分别迁移。各类图形与选项见[图形迁移表](29-drawing-values.md#旧图稿怎么改)。
+变量、坐标和图形分别迁移。各类图形与选项见[图形迁移表](29-drawing-values.md#旧图稿怎么改)，旧声明见[样式和图块](30-reuse.md#旧图稿怎么改)。
 语法以[语言规范](../HELIXLANG.md#29-变量)为准。Rust 接口变更见[宿主接口](23-hxs-expressions.md#旧图稿与宿主接口)。
 
 ## 公共表达式与宿主
@@ -55,12 +55,11 @@ Rust 调用方可用 [`execute_with_row`](25-programs.md#输入与宿主) 提供
 
 ```hxs
 [10,20,30] as @radii;
-each @radii as @r {
-    draw circle([0,0],@r);
-}
+draw @radii | map(r => circle([0,0],@r)) | group();
 ```
 
-`each` 写成 `each 数组表达式 as 绑定目标 { 绘图语句 }`。数组表达式在外层求值一次，
+`map` 生成的图元数组可以用 `group` 组合，再一次绘制。逐项执行语句或记录每一轮的来源时，
+用 `each 数组表达式 as 绑定目标 { 绘图语句 }`。数组表达式在外层求值一次，
 按数组顺序为每一项创建局部绑定。空数组执行零次，单项数组执行一次。标量输入报类型错误。
 每轮能读外层名字，轮内新增的绑定在本轮结束时失效。形状和路径名称仍按绘图命名规则检查。
 
@@ -124,7 +123,7 @@ draw "peak" | offset([0,14]) | text(@peak:depth) | decimals(1) | anchor("base") 
 `draw line(@curve);` 把点列画成一条折线。要画经过所有采样点的曲线，改用 `draw spline(@curve);`。
 `curve` 的点列包含控制点，见[点数组](../HELIXLANG.md#2101-序列长度索引与点列)。
 要给每个采样点加圆标，在上例末尾加
-`each @curve as @p { draw circle(@p,2) | fill("accent"); }`。
+`draw @curve | map(p => circle(@p,2) | fill("accent")) | group();`。
 
 用 v0.1.3 对原表的数值行独立求值，得到 53 个点，首尾分别为 `[80,80.8]` 和 `[600,86.3]`。
 峰值深度为 235，位置为 2.538461538 kb，映射后横坐标约为 300，纵坐标为 248。

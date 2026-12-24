@@ -113,7 +113,7 @@
     if (!traceToggle) return;
 
     function targetLine(item) {
-      return +(item.getAttribute("data-hxs-usepic-line") || item.getAttribute("data-hxs-line"));
+      return +item.getAttribute("data-hxs-line");
     }
 
     function setActiveLine(line) {
@@ -123,7 +123,7 @@
         else row.removeAttribute("data-hxs-active");
       });
       Array.prototype.forEach.call(fig.querySelectorAll("[data-hxs-line]"), function (item) {
-        if (+item.getAttribute("data-hxs-line") === line || targetLine(item) === line)
+        if (targetLine(item) === line)
           item.setAttribute("data-hxs-active", "");
         else item.removeAttribute("data-hxs-active");
       });

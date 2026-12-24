@@ -87,7 +87,7 @@ v0.1.3 有 `sin_deg`，没有 `cos_deg`。这里用余角的正弦表示余弦�
 | 指令接收的表达式 | 同一条表达式里后面的实参和选项都能读取前面引入的绑定。指令结束时退出 | `draw circle([2 as @t,@t+1]) \| r(@t);` 的圆心为 `[2,3]`，半径为 2，下一条语句读不到这里的 `@t` |
 | 绘图组 | 可读外层，组内新增名字到组末结束 | 组内遮蔽半径，出组后仍读外层半径 |
 | `each` | 每轮读取同一个外层环境，轮内名字只对本轮有效 | 第二项的闭包捕获第二项的值 |
-| 图块 | 定义时解析并计算块体，`usepic` 复用结果 | 调换两个实例的顺序，再连续编译两次，局部值不串用 |
+| 图块 | 图稿用 `as` 绑定组，`usepic` 放置 Rust 注册的图块 | 调换两个实例的顺序，再连续编译两次，局部值不串用 |
 | 外部输入 | 同名局部绑定可遮蔽，不改调用方传入的数据 | 输入 `x=4`，执行 `@x + 1 as @x;` 后图稿读 5，下次编译仍从 4 开始 |
 
 例如，下面两条绘图语句分别使用 10 和 30。第二次绑定需要在第一条绘图语句之后生效。
@@ -148,7 +148,7 @@ Rust 接口的变化如下。完整类型表见[规范 §2.9](../HELIXLANG.md#29
 | `execute`、`execute_with`、`execute_with_font` | 与对应的 `compile` 接口使用相同参数，返回 `Execution`。库定义可用 `Library::execute`，带来源的编译结果可用 `SourceMappedFigure::execution()` |
 | `execute_with_row` | 在 `execute_with` 的参数之后传入表头和当前行，按[公共库的列序](25-programs.md#输入与宿主)绑定 |
 | `Figure::lets` | 改为 `Figure::bindings`，值类型为 `expr::Value`。`Figure::number` 仍返回 `Option<f64>`，保留大整数原值用 `bindings` |
-| `compile_with_source_map` | `SourceOrigin` 增加 `usepic: Option<PicCall>`，定义与调用分别保留行号和循环序号。普通图元可用 `SourceOrigin::leaf` |
+| `compile_with_source_map` | `SourceOrigin` 增加 `usepic: Option<PicCall>`。`Library::compile_with_source_map` 为注册图块的定义与调用分别保留行号和循环序号。普通图元可用 `SourceOrigin::leaf` |
 | `Library::register_pic` | 保留。需自定输入和字体时用 `register_pic_with`，在注册时求值 |
 | 穷举匹配 `Var` 和 `ast::Value` | 分别补上 `Value(expr::Value)` 和 `Array(expr::SharedList)`。数组保留元素类型，`chart` 读取数值列时转为 `f64`，见[数据图表](../HELIXLANG.md#213-数据图表) |
 | `ast::Value::Pair`、`ast::Value::Opts` | 移除。两项数值用 `Value::Coord(Coord::Abs(x,y))`，带选项的标注用 `Value::Keys`，位置与文字分别放入 `position` 与 `text` 键。直接标注数组仍转成 `Value::Beside` |

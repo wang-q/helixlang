@@ -110,7 +110,7 @@
 | 能力 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
 | 循环 | `\foreach`（`pgfmanual-en-pgffor.tex:23`） | Typst 的 `for` | `each` 按数组迭代，允许嵌套（`HELIXLANG.md` §2.10.2） |
-| 小图复用 | `pic`（`pgfmanual-en-tikz-pics.tex:11`） | 没有 | `pic` 定义图块，`usepic` 复用 |
+| 小图复用 | `pic`（`pgfmanual-en-tikz-pics.tex:11`） | 没有 | `as` 绑定组或函数，`usepic` 放置 Rust 注册的图块 |
 | 数据图 | datavisualization 库（`pgfmanual-en-dv-main.tex:11`） | 没有 | `--data` 读 TSV，`map` 把行映射到点（`HELIXLANG.md` §2.9.4、§2.10.1） |
 | 定点算术 | fpu 与 fixedpointarithmetic 库（`libraries/pgflibraryfpu.code.tex:47`） | Typst 的数 | 表达式用 `i64`、`f64` 求值，进入绘图位置时检查范围（`HELIXLANG.md` §2.9.1、§2.9.3） |
 

@@ -1167,7 +1167,7 @@ fn expression_blocks_in_headers_end_before_the_drawing_body() {
             "draw group() | name('{name}') {{ 2 as @r; draw circle([0,0],@r); }}"
         ));
         drawing(&format!(
-            "pic {name} {{ draw circle([0,0],2); }} draw usepic('{name}') | at([0,0]);"
+            "group([circle([0,0],2)]) as @{name}; draw @{name} | at([0,0]);"
         ));
     }
     let err =
@@ -1245,7 +1245,7 @@ fn bare_not_before_a_drawing_body_keeps_its_name_across_line_breaks() {
         "options() | color('warm') as @not; draw row([0,0],['A']) | style(@not); -1;",
         "options() | opacity(0.5) as @not; draw group() | style(@not) { draw circle([0,0],1); } {1};",
         "options() | stroke('warm') as @not; draw edges([0,0],[[1,2]]) | style(@not);",
-        "pic not { draw circle([0,0],1); } draw usepic('not') | at([1,2]);",
+        "group([circle([0,0],1)]) as @not; draw @not | at([1,2]);",
     ] {
         assert_eq!(svg(source), svg(&source.replace("not", "near")), "{source}");
     }

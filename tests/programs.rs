@@ -180,7 +180,7 @@ fn only_the_file_can_end_in_a_result_expression() {
         "draw group() { 10 as @x }",
         "each [1] as @i { @i }",
         "each [] as @i { @i }",
-        "pic p { 3 }",
+        "draw paths() { 3 }",
         "1 as @x circle [@x,0] r=3;",
         "1 as @x\n2 as @y",
     ] {
@@ -214,7 +214,7 @@ fn library_execution_shares_the_regular_program_boundary() {
 }
 
 #[test]
-fn registered_pictures_require_statements_like_inline_pictures() {
+fn registered_pictures_require_statements_like_drawing_blocks() {
     let mut library = helixlang::Library::default();
     for (body, at) in [
         ("1 as @r", (1, 8)),
@@ -225,7 +225,7 @@ fn registered_pictures_require_statements_like_inline_pictures() {
         let diag = library.register_pic("mark", body).unwrap_err();
         assert_eq!((diag[0].line, diag[0].col), at, "{body}");
         assert!(diag[0].msg.contains("Expected `;`"), "{body}: {diag:?}");
-        assert!(execute(&format!("pic mark {{ {body}\n}}")).is_err());
+        assert!(execute(&format!("draw group() {{ {body}\n}}")).is_err());
     }
     library
         .register_pic("mark", "4 as @r; draw circle([0,0],@r); null;")

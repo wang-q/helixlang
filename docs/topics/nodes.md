@@ -1499,13 +1499,13 @@ draw rect("panel") | fit() | pad(8) | stroke("accent");
 
 ## 复用路径记号
 
-图块的圆心在原点。两次放置分别取路径弧长的四分之一与四分之三，第二个圆的半径是第一个的两倍。
+`@sample` 保存一个组，组里有一个圆心在原点的圆。两次放置分别取路径弧长的四分之一与四分之三，第二个圆的半径是第一个的两倍。
 
 ```hxs
-pic sample { draw circle([0,0],4) | fill("warm") | stroke("none"); }
+group([circle([0,0],4) | fill("warm") | stroke("none")]) as @sample;
 draw curve([10,10],[55,100],[140,10],[180,65]) | name("trace") | stroke("accent");
-draw usepic("sample") | at(on_path("trace",0.25));
-draw usepic("sample") | at(on_path("trace",0.75)) | scale(2);
+draw @sample | at(on_path("trace",0.25));
+draw @sample | at(on_path("trace",0.75)) | scale(2);
 ```
 
 <!-- fig pic-sample -->
@@ -1518,19 +1518,19 @@ draw usepic("sample") | at(on_path("trace",0.75)) | scale(2);
 
 ## 让记号沿切向排列
 
-图块的尖端在原点，朝向横坐标增加的方向。`range(5)` 提供从 0 到 4 的序号，`(@i + 0.5) / 5` 计算每段中点的弧长比例。`each` 在这些位置各放一个记号。五个尖端从右往左依次落在路径弧长的 10%、30%、50%、70% 和 90% 处。
+`@chevron` 的尖端在原点，朝向横坐标增加的方向。`range(5)` 提供从 0 到 4 的序号，`(@i + 0.5) / 5` 计算每段中点的弧长比例。`each` 在这些位置各放一个记号，来源记录保留各自的迭代序号。五个尖端从右往左依次落在路径弧长的 10%、30%、50%、70% 和 90% 处。
 `sloped` 让横轴沿切向旋转。路径向左走时，`upsidedown` 保留原方向，省略它会把尖端转向右边。
 把 `range(5)` 改为 `range(0)`，`@positions` 为空，图中只剩曲线。循环体仍按
 [`each` 的规则](../HELIXLANG.md#2102-用-each-展开语句块)检查语法，五个记号的位置都不求值。
 
 ```hxs
-pic chevron {
-  draw line([-5,-5],[0,0],[-5,5]) | stroke("warm") | width(2);
-}
+group([
+  line([-5,-5],[0,0],[-5,5]) | stroke("warm") | width(2)
+]) as @chevron;
 draw curve([180,15],[130,120],[60,-30],[10,75]) | name("trace") | stroke("accent");
 range(5) | map(i => (@i + 0.5) / 5) as @positions;
 each @positions as @t {
-  draw usepic("chevron") | at(on_path("trace",@t)) | sloped() | upsidedown();
+  draw @chevron | at(on_path("trace",@t)) | sloped() | upsidedown();
 }
 ```
 
@@ -1554,7 +1554,7 @@ each @positions as @t {
 后面的记号间隔 24 像素，最后一个落在弧长的 90% 处。每个尖端都沿法向抬高 10 像素。
 
 ```hxs
-pic tick { draw line([-4,-3],[0,0],[-4,3]) | width(1.6) | stroke("warm"); }
+group([line([-4,-3],[0,0],[-4,3]) | width(1.6) | stroke("warm")]) as @tick;
 draw rect([0,0],[360,118]) | fill("bg");
 draw line([16,20],[88,20],[88,92],[70,92],[70,40],[40,40],[40,92],[16,92]) | close() | name("leftwall")
     | fill("border") | stroke("accent");
@@ -1562,7 +1562,7 @@ draw line([268,56],[308,16],[348,56],[308,96]) | close() | name("rightwall") | f
     | stroke("accent");
 draw line([28,56],[308,56]) | startborder("leftwall") | endborder("rightwall") | arrow("end")
     | name("link") | stroke("text");
-draw usepic("tick") | at(on_path("link",0.1)) | sloped() | step(24) | stop(0.9) | above(10);
+draw @tick | at(on_path("link",0.1)) | sloped() | step(24) | stop(0.9) | above(10);
 draw "link" | on_path(0) | circle(3) | fill("warm") | stroke("none");
 draw text([178,35],"180 px") | size(12);
 ```

@@ -1,10 +1,10 @@
 //! Preserve the definition and call site of each copy of a picture.
 
-use super::{SourceIndex, SourceLine, diagnostic::check_drawing_depth};
+use super::{SourceIndex, diagnostic::check_drawing_depth};
 use crate::ast::{Key, RowPiece, Stmt, Value};
 
 // An instance adds a group around an already lowered body. Count its
-// nested scopes at the call site, including any previously expanded pictures.
+// nested scopes at the call site, including groups in its drawing arrays.
 fn check_instance(body: &[Stmt], depth: usize) -> Result<(), String> {
     check_drawing_depth(depth)?;
     for stmt in body {
@@ -15,46 +15,26 @@ fn check_instance(body: &[Stmt], depth: usize) -> Result<(), String> {
     Ok(())
 }
 
-impl SourceIndex {
+impl SourceIndex<'_> {
     pub(super) fn instance(
         &mut self,
         name: &str,
         call: u32,
         depth: usize,
     ) -> Result<Vec<Stmt>, String> {
-        let (body, registered) = match self.pics.get(name) {
-            Some(body) => (body, false),
-            None => (
-                self.registered
-                    .get(name)
-                    .ok_or_else(|| format!("Unknown pic `{name}`"))?,
-                true,
-            ),
-        };
-        check_instance(body, depth)?;
-        let mut body = body.clone();
-        // The public AST always reports the original definition lines. The
-        // compiler needs a separate line per instance even during name lookup,
-        // which runs before entering the group that represents the call.
-        if self.virtual_lines {
-            statements(&mut body, &mut |line| {
-                let mut source = if registered {
-                    // Registered bodies already use lines local to the library.
-                    SourceLine {
-                        line: *line,
-                        col: 1,
-                        copy: None,
-                        call: None,
-                        registered: true,
-                    }
-                } else {
-                    self.origins[*line as usize - 1]
-                };
-                source.call = Some(call);
-                self.origins.push(source);
-                *line = self.origins.len() as u32;
-            });
-        }
+        let picture = self.registered.and_then(|pics| pics.get(name)).ok_or_else(|| {
+            format!("No picture registered as `{name}`. Use `draw @mark;` for a bound group or register a picture with `Library::register_pic`.")
+        })?;
+        check_instance(&picture.stmts, depth)?;
+        let mut body = picture.stmts.clone();
+        // Each instance needs its own virtual lines during name lookup,
+        // before the compiler enters the group that represents the call.
+        statements(&mut body, &mut |line| {
+            let mut source = picture.lines[*line as usize - 1];
+            source.call = Some(call);
+            self.origins.push(source);
+            *line = self.origins.len() as u32;
+        });
         Ok(body)
     }
 }

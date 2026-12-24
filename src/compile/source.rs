@@ -30,7 +30,7 @@ impl SourceMappedFigure {
 /// An invocation of a picture, possibly inside a drawing loop.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PicCall {
-    /// One-based source line of the `usepic` statement.
+    /// One-based source line of the `draw` that placed the registered picture.
     pub line: u32,
     /// One-based copy of the loop containing the call.
     pub each_copy: Option<usize>,
@@ -88,17 +88,18 @@ impl SourceTables {
     pub(super) fn remap(&self, mut diags: Vec<Diag>) -> Vec<Diag> {
         for diag in &mut diags {
             if let Some(origin) = self.get(diag.line) {
-                if origin.registered
-                    && let Some(call) = origin.call.and_then(|line| self.get(line))
-                {
+                if let Some(call) = origin.call.and_then(|line| self.get(line)) {
                     diag.line = call.line;
                     diag.col = call.col;
                     diag.msg.push_str(&format!(
                         " in registered pic on line {}",
                         origin.line
                     ));
-                    if let Some(n) = call.copy {
+                    if let Some(n) = origin.copy {
                         diag.msg.push_str(&format!(" in `each` item {n}"));
+                    }
+                    if let Some(n) = call.copy {
+                        diag.msg.push_str(&format!(", call in `each` item {n}"));
                     }
                 } else {
                     diag.line = origin.line;
@@ -134,7 +135,7 @@ impl super::Compiler<'_> {
         {
             let context = sources.context(origin);
             let line = origin.line;
-            if origin.registered {
+            if origin.call.is_some() {
                 return format!("{line} in registered pic{context}");
             }
             format!("{line}{context}")
@@ -150,14 +151,8 @@ mod source_trace_tests {
 
     fn traced(source: &str) -> (Figure, Vec<SourceOrigin>) {
         let font = Font::builtin();
-        let parsed = crate::parse::prepare(
-            source,
-            &vars::Vars::new(),
-            font,
-            BTreeMap::new(),
-            None,
-        )
-        .expect("source should parse");
+        let parsed = crate::parse::prepare(source, &vars::Vars::new(), font, None, None)
+            .expect("source should parse");
         let (execution, origins) =
             compile_stmts(parsed, font, true).expect("source should compile");
         (execution.figure, origins)

@@ -8,6 +8,7 @@
 | 直接画图 | `Item`、`Style`、`P`、`figure_of` | 纵坐标向上，每毫米 6 个逻辑像素。使用默认样式补齐未设置的字段 |
 | 字体与布局 | `Font::from_bytes`、`Face::width`、`bounds_of`、`figure_of_with` | 度量和写出使用同一份字体。空图可能没有有效面积，固定版面显式设置 `Figure.bounds` |
 | 语言输入 | `compile`、`compile_with`、`compile_with_font` | 保留编译诊断。手工构造图元不会自动执行语言层的阴影、锯齿与虚线展开 |
+| 注册图块 | `Library::register_pic`、`register_pic_with` | `usepic` 只在当前库查找。`Library::compile_with_source_map` 同时给出[正文和调用位置](../HELIXLANG.md#55-源码位置) |
 | 矢量输出 | `svg::to_svg`、`pdf::to_pdf` | 默认 SVG 由查看器选择字体。PDF 缺字时返回错误 |
 | 密集图层 | `png::render`、`png::Layer`、`png::rasterize` | 仅启用 `png` 即可。显式给出画框和图层顺序，位图不参与自动边界计算 |
 | 印刷输出 | `svg::to_print_svg`、`pdf::to_pdf_with_rasters` | 插入位置对应顶层图元下标。需要标题或整图替代文字时调用 `pdf::to_pdf_with_rasters_and_metadata` |

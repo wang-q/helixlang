@@ -298,33 +298,73 @@ fn grouped_copies_keep_their_origins_inside_compound_clips() {
 }
 
 #[test]
-fn traces_distinguish_picture_definitions_calls_and_both_loops() {
+fn traces_distinguish_registered_pictures_calls_and_both_loops() {
+    let mut library = helixlang::Library::default();
+    library
+        .register_pic(
+            "pair",
+            concat!(
+                "2 as @r;\n",
+                "each [0,5] as @offset {\n",
+                "  draw circle([@offset,0],@r);\n",
+                "}",
+            ),
+        )
+        .unwrap();
     let src = concat!(
-        "2 as @r;\n",
-        "pic pair {\n",
-        "  each [0,5] as @offset {\n",
-        "    draw circle([@offset,0],@r);\n",
-        "  }\n",
-        "}\n",
         "each [20,40] as @x {\n",
         "  draw usepic('pair') | at([@x,0]);\n",
         "}\n",
-        "draw usepic('pair') | at([60,0]);",
+        "draw usepic('pair') | at([60,0]);\n",
+        "42",
     );
-    let mapped = compile_with_source_map(src, &Vars::new(), Font::builtin()).unwrap();
+    let mapped = library
+        .compile_with_source_map(src, &Vars::new(), Font::builtin())
+        .unwrap();
+    assert_eq!(
+        mapped.execution().result,
+        Some(helixlang::expr::Value::Int(42))
+    );
     assert_eq!(mapped.origins().len(), 6);
     let traced = svg::to_svg_with_source_map(mapped.figure(), mapped.origins()).unwrap();
     for (i, origin) in mapped.origins().iter().enumerate() {
-        assert_eq!(origin.line, 4);
+        assert_eq!(origin.line, 3);
         assert_eq!(origin.each_copy, Some(1 + i % 2));
+        let call = origin.usepic.unwrap();
+        assert_eq!(call.line, if i < 4 { 2 } else { 4 });
+        assert_eq!(call.each_copy, (i < 4).then_some(1 + i / 2));
     }
-    assert_eq!(traced.matches("data-hxs-usepic-line=\"8\"").count(), 4);
-    assert_eq!(traced.matches("data-hxs-usepic-line=\"10\"").count(), 2);
+    assert_eq!(traced.matches("data-hxs-usepic-line=\"2\"").count(), 4);
+    assert_eq!(traced.matches("data-hxs-usepic-line=\"4\"").count(), 2);
     assert_eq!(traced.matches("data-hxs-usepic-each-copy=\"1\"").count(), 2);
     assert_eq!(traced.matches("data-hxs-usepic-each-copy=\"2\"").count(), 2);
     let plain = svg::to_svg(mapped.figure());
-    assert_eq!(plain, svg::to_svg(&compile(src).unwrap()));
+    assert_eq!(
+        plain,
+        svg::to_svg(&library.compile(src, &Vars::new(), Font::builtin()).unwrap())
+    );
     assert!(!plain.contains("data-hxs"));
+}
+
+#[test]
+fn map_builds_one_group_while_each_records_individual_iterations() {
+    let points = "[[12,12],[36,12],[60,12]] as @points;\n";
+    let map = "draw @points | map(p => circle(@p,8) | fill('warm')) | group();";
+    let each = "each @points as @p {\n    draw circle(@p,8) | fill('warm');\n}";
+    let run = |s| {
+        compile_with_source_map(&format!("{points}{s}"), &Vars::new(), Font::builtin())
+            .unwrap()
+    };
+    let (grouped, repeated) = (run(map), run(each));
+    assert_eq!(
+        svg::to_svg(grouped.figure()),
+        svg::to_svg(repeated.figure())
+    );
+    assert_eq!(grouped.origins(), vec![leaf(2, None); 3]);
+    assert_eq!(
+        repeated.origins(),
+        [leaf(3, Some(1)), leaf(3, Some(2)), leaf(3, Some(3))]
+    );
 }
 
 #[test]
@@ -342,24 +382,40 @@ fn duplicate_names_quote_the_original_line_of_the_first_declaration() {
 
 #[test]
 fn picture_diagnostics_relate_body_keys_to_their_instances() {
-    let source = concat!(
-        "3 as @w;\n\n",
-        "pic bad {\n",
-        "  draw group() {\n",
-        "    draw circle([0,0],@w)\n",
-        "      | width('wide');\n",
-        "  }\n",
-        "}\n",
-        "each [1,2] as @x {\n",
-        "  draw usepic('bad') | at([@x,0]);\n",
-        "}",
-    );
-    let errors = compile(source).unwrap_err();
-    assert_eq!(errors.len(), 2);
+    let mut library = helixlang::Library::default();
+    library
+        .register_pic(
+            "bad",
+            concat!(
+                "3 as @w;\n",
+                "each [0,8] as @y {\n",
+                "  draw group() {\n",
+                "    draw circle([0,@y],@w)\n",
+                "      | width('wide');\n",
+                "  }\n",
+                "}",
+            ),
+        )
+        .unwrap();
+    let source = "each [1,2] as @x {\n  draw usepic('bad') | at([@x,0]);\n}";
+    let errors = library
+        .compile(source, &Vars::new(), Font::builtin())
+        .unwrap_err();
+    assert_eq!(errors.len(), 4);
     for (i, e) in errors.iter().enumerate() {
-        assert_eq!(e.line, 6);
-        assert!(e.msg.contains("`usepic` on line 10"), "{e}");
-        assert!(e.msg.contains(&format!("`each` item {}", i + 1)), "{e}");
+        assert_eq!((e.line, e.col), (2, 3), "{e}");
+        assert!(
+            e.msg.contains(&format!(
+                "registered pic on line 5 in `each` item {}",
+                i % 2 + 1
+            )),
+            "{e}"
+        );
+        assert!(
+            e.msg
+                .contains(&format!("call in `each` item {}", i / 2 + 1)),
+            "{e}"
+        );
     }
 }
 
@@ -375,4 +431,77 @@ fn registered_body_lines_never_alias_lines_in_the_calling_file() {
         errors[0].msg.contains("registered pic") && errors[0].msg.contains("line 3"),
         "{errors:?}"
     );
+}
+
+#[test]
+fn repeated_internal_names_report_both_placement_sites() {
+    let source = "group([point([1,2],'same')]) as @mark;\n\
+                  draw @mark;\n  draw @mark | at([20,0]);";
+    let d = &compile(source).unwrap_err()[0];
+    assert_eq!((d.line, d.col), (3, 3));
+    assert!(d.msg.contains("on line 2"), "{d}");
+
+    let mut lib = helixlang::Library::default();
+    lib.register_pic("mark", "\n\n\ndraw point([1,2],'same');")
+        .unwrap();
+    let source = "usepic('mark') as @mark;\n\
+                  draw @mark;\n  draw @mark | at([20,0]);";
+    let d = &lib
+        .compile(source, &Vars::new(), Font::builtin())
+        .unwrap_err()[0];
+    assert_eq!((d.line, d.col), (3, 3));
+    assert!(
+        d.msg
+            .contains("line 4 in registered pic from `usepic` on line 2"),
+        "{d}"
+    );
+    assert!(d.msg.ends_with("in registered pic on line 4"), "{d}");
+}
+
+#[test]
+fn a_registered_group_in_an_array_keeps_nested_origins_and_coordinates() {
+    use helixlang::{Library, PicCall, ast::Coord};
+    let mut lib = Library::default();
+    lib.register_coordinate("home", Coord::Abs(30., 10.))
+        .unwrap();
+    lib.register_pic(
+        "dots",
+        "options() | fill('warm') as @s;\n\
+        draw group() | opacity(0.5) {\n\
+            each [2,4] as @r {\n\
+                draw circle([0,0],@r) | style(@s);\n\
+            }\n\
+        }",
+    )
+    .unwrap();
+    let src = "group([usepic('dots')]) as @marks;\n\
+        draw @marks | at('home');\n\
+        draw @marks | at([50,10]);";
+    let mapped = lib
+        .compile_with_source_map(src, &Vars::new(), Font::builtin())
+        .unwrap();
+    assert_eq!(mapped.origins().len(), 2);
+    for (i, container) in mapped.origins().iter().enumerate() {
+        let call = Some(PicCall {
+            line: i as u32 + 2,
+            each_copy: None,
+        });
+        assert_eq!((container.line, container.usepic), (2, call));
+        assert_eq!(container.children.len(), 2);
+        for (j, child) in container.children.iter().enumerate() {
+            assert_eq!(
+                (child.line, child.each_copy, child.usepic),
+                (4, Some(j + 1), call)
+            );
+        }
+    }
+    let direct = compile(
+        "each [30,50] as @x {
+        draw group() | opacity(0.5) {
+            each [2,4] as @r { draw circle([@x,10],@r) | fill('warm'); }
+        }
+    }",
+    )
+    .unwrap();
+    assert_eq!(svg::to_svg(mapped.figure()), svg::to_svg(&direct));
 }

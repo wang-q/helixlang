@@ -99,7 +99,7 @@ draw math([526,386],q(\sin 30^\circ = \frac{1}{2}))
 Rust 程序可以通过 `helixlang::expr` 与图稿传递值和闭包。
 `30 as @angle;` 绑定角度，后面的表达式用 `@angle` 读这个数。
 `sin`、`cos` 和 `tan` 按弧度计算，`sin_deg`、`cos_deg` 和 `tan_deg` 按度数计算。
-一个点用两项数组表示，如 `[10,20]`。把点列传给 `line` 画一条路径，也可以用 `each` 逐项绘图。
+一个点用两项数组表示，如 `[10,20]`。把点列传给 `line` 画一条路径，也可以用 `map` 把每个点变成图元。
 极坐标写作 `polar(30,60)`，路径中点写作 `on_path("s",0.5)`。
 圆括号坐标与其他旧写法的改动见[符号迁移表](docs/design/27-array-coordinates.md)。
 
@@ -107,9 +107,7 @@ Rust 程序可以通过 `helixlang::expr` 与图稿传递值和闭包。
 [[10,10],[40,30],[70,20]] as @curve;
 draw line(@curve) | name("profile") | stroke("accent");
 circle([0,0],3) | fill("warm") as @dot;
-each @curve as @p {
-    draw @dot | at(@p);
-}
+draw @curve | map(p => @dot | at(@p)) | group();
 draw "profile"
     | on_path(0.5)
     | offset([0,12])
@@ -117,11 +115,12 @@ draw "profile"
     | anchor("base");
 ```
 
-循环在三个位置复用 `@dot`。每次调用 `at` 都返回位置不同的新圆。
+`map` 在三个位置复用 `@dot`，`group` 将三个圆组合起来一次绘制。
+要逐项执行语句块或为每个图元保留迭代序号时，用 `each`。
 最后一条[管道](docs/HELIXLANG.md#绘图参数里的管道)取路径的弧长中点，向上移动 12 像素，
 构造文字图元，再把文字的基线中点放在算出的位置。
 
-旧式图形语句需要加 `draw`，选项改为函数调用。具体对照见[图形迁移表](docs/design/29-drawing-values.md#旧图稿怎么改)。
+旧式图形语句需要加 `draw`，选项改为函数调用。样式和图块用 `as` 绑定。具体对照见[复用说明](docs/design/30-reuse.md)和[图形迁移表](docs/design/29-drawing-values.md#旧图稿怎么改)。
 
 原来用 `let`、美元符号引用和隐式重复的图稿见[迁移指南](docs/design/24-hxs-migration.md)。
 `compile` 解析样式、名字和锚点，写出端共用同一份 IR。
@@ -351,7 +350,8 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 
 需要从图元定位到图稿时，用 `compile_with_source_map(source, &vars, &font)`。
 返回值的 `origins()` 与顶层图元一一对应，记录源码行号和所在的最内层 `each` 序号。
-图块中的图元保留定义行，另用 `usepic` 记录调用位置。裁切组和透明度组还包含各自的子图元来源。
+绑定的组内各图元指向放置它们的 `draw`。使用 Rust 注册的图块时，`Library::compile_with_source_map`
+保留定义行，另用 `usepic` 记录调用位置。裁切组和透明度组还包含各自的子图元来源。
 调用 `svg::to_svg_with_source_map(mapped.figure(), mapped.origins())` 将这些位置写入 SVG。
 普通 `svg::to_svg` 省略来源属性。
 

@@ -120,7 +120,7 @@ Rust applications can share values and closures through `helixlang::expr`.
 Bind a value with `30 as @angle;` and use `@angle` in later expressions.
 `sin`, `cos` and `tan` take radians. Use `sin_deg`, `cos_deg` and `tan_deg` for degrees.
 A point is an array such as `[10,20]`. Pass an array of points to `line`
-or use `each` to draw a shape at every point. Use `polar(30,60)` for a
+or use `map` to place a shape at every point. Use `polar(30,60)` for a
 polar offset and `on_path("s",0.5)` for the midpoint of a named path.
 The [migration table](docs/design/27-array-coordinates.md) covers the change
 from parenthesized coordinates to arrays and drawing functions.
@@ -129,9 +129,7 @@ from parenthesized coordinates to arrays and drawing functions.
 [[10,10],[40,30],[70,20]] as @curve;
 draw line(@curve) | name("profile") | stroke("accent");
 circle([0,0],3) | fill("warm") as @dot;
-each @curve as @p {
-    draw @dot | at(@p);
-}
+draw @curve | map(p => @dot | at(@p)) | group();
 draw "profile"
     | on_path(0.5)
     | offset([0,12])
@@ -139,14 +137,16 @@ draw "profile"
     | anchor("base");
 ```
 
-The loop reuses `@dot` at three positions. Each call to `at` returns a new
-circle. The last [pipeline](docs/HELIXLANG.md#绘图参数里的管道) finds the
+`map` places a copy of `@dot` at each of the three positions. `group`
+combines the circles for one `draw`. Use `each` for a block of statements
+or to track the source iteration of each item.
+The last [pipeline](docs/HELIXLANG.md#绘图参数里的管道) finds the
 midpoint of the path, moves up 12 pixels, creates a label and centers its
 baseline on that point.
 
 Older drawings need an explicit `draw` and function calls for options.
 The [drawing migration table](docs/design/29-drawing-values.md#旧图稿怎么改)
-covers shape constructors, styles, annotations, rows and groups.
+covers shape constructors, annotations, rows and groups. Bind [reusable styles and groups](docs/design/30-reuse.md) with `as`.
 
 See the [migration guide](docs/design/24-hxs-migration.md) for drawings written
 with `let`, dollar references or implicit repetition. The
@@ -498,9 +498,11 @@ returns a list of diagnostics with source locations.
 For source-linked viewers, `compile_with_source_map(source, &vars, &font)`
 returns a `SourceMappedFigure`. Its `origins()` has one `SourceOrigin` per
 top-level IR item. Each origin gives the one-based source line and the
-innermost `each` iteration. A picture instance retains the definition line
-and records the invocation in `usepic`. Clips and opacity groups also have
-one child origin per enclosed item.
+innermost `each` iteration. A bound group traces its items to the `draw`
+that places it. Clips and opacity groups also have one child origin per
+enclosed item. For pictures registered with `Library::register_pic`,
+`Library::compile_with_source_map` keeps the definition line and records
+the invocation in `usepic`.
 
 Use `svg::to_svg_with_source_map(mapped.figure(), mapped.origins())` to
 write these locations as `data-hxs-line`, `data-hxs-each-copy`,

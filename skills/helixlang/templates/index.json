@@ -315,13 +315,12 @@
    "line": 1527,
    "lock": "golden",
    "statements": [
-    "pic",
-    "draw",
+    "group",
     "line",
-    "curve",
     "as",
-    "each",
-    "usepic"
+    "draw",
+    "curve",
+    "each"
    ]
   },
   {
@@ -393,11 +392,11 @@
    "line": 1505,
    "lock": "golden",
    "statements": [
-    "pic",
-    "draw",
+    "group",
     "circle",
-    "curve",
-    "usepic"
+    "as",
+    "draw",
+    "curve"
    ]
   },
   {
@@ -894,7 +893,7 @@
    "covers": "trim",
    "kind": "see-also",
    "file": null,
-   "spec": "references/spec/HELIXLANG.md §2.2，行 185「trim」"
+   "spec": "references/spec/HELIXLANG.md §2.2，行 184「trim」"
   }
  ]
 }

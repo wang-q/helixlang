@@ -308,7 +308,7 @@ fn recovery_positions_match_across_nested_statement_blocks() {
 
 #[test]
 fn structural_errors_point_to_the_missing_terminator_or_unexpected_end() {
-    for header in ["draw group()", "draw paths()", "pic symbol"] {
+    for header in ["draw group()", "draw paths()"] {
         let src =
             format!("{header} {{\ndraw line([0,0],[10,10])\n}}\ndraw circle([0,0],1);");
         let errors = parse_subset(&src).unwrap_err();
@@ -694,7 +694,6 @@ fn every_documented_drawing_call_and_directive_compiles() {
             assert!(missing.remove(name), "unexpected or repeated row {name}");
             let code = cells.next().unwrap().trim_matches('`').replace(r"\|", "|");
             let setup = match name {
-                "usepic" => "pic dot { draw circle([0,0],3); }",
                 "group" => "[circle([0,0],3)] as @items;",
                 "meet" | "boolean" => {
                     "draw circle([20,20],10) | name('a');
@@ -710,7 +709,15 @@ fn every_documented_drawing_call_and_directive_compiles() {
                 assert!(code.starts_with(&format!("{name} ")), "{code}");
                 format!("{setup} {code} draw circle([10,10],3);")
             };
-            crate::compile(&source).unwrap_or_else(|d| panic!("{source}: {d:?}"));
+            let mut library = crate::Library::default();
+            if name == "usepic" {
+                library
+                    .register_pic("dot", "draw circle([0,0],3);")
+                    .unwrap();
+            }
+            library
+                .compile(&source, &Vars::new(), Font::builtin())
+                .unwrap_or_else(|d| panic!("{source}: {d:?}"));
         }
         assert!(missing.is_empty(), "undocumented entries {missing:?}");
     }

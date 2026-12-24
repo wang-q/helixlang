@@ -59,14 +59,14 @@ HelixLang 沿用 TikZ 对坐标、路径、样式和作用域的划分。`hxs` �
 - 普通语句以 `;` 结尾，块语句以 `}` 结束。文件末尾还可写一个不带分号的结果表达式（§2.9）。
   语句可以跨行，也可以在同一行连写。绘图块的 `}` 后可以加一个 `;`。空图稿合法，
   单独的 `;` 和连续的 `;;` 报错。`layer 2;` 和 `spacing [10,20];` 也要写分号。
-  `each` 和 `pic` 带语句块。`draw` 读取 `group` 或 `paths` 时也可以带块。文字行和一组边用数组给出各项。
+  `each` 带语句块。`draw` 读取 `group` 或 `paths` 时也可以带块。文字行和一组边用数组给出各项。
 - 引号与 `q` 原文外的 `//` 到行尾是注释。调色板名与十六进制颜色都是文本，例如
   `stroke("warm")` 与 `stroke("#ff0000")`。
-- `group`、`paths`、`pic` 和 `each` 合计最多嵌套 16 层。`usepic` 在放置处算一层组，图块内的组和复合路径继续计层。表达式深度上限为 96。
+- `group`、`paths` 和 `each` 合计最多嵌套 16 层。`usepic` 在放置处算一层组，图块内的组和复合路径继续计层。表达式深度上限为 96。
   混合图稿的分隔符最多嵌套 112 层。连续包住同一段表达式的成对圆括号只计一层，
   未配对的左括号逐个计入。文本和注释里的括号不计入。
-- 图块名可用 `-` 连接多段，如 `left-node`。各段以 Unicode 字母或 `_` 开头，后续可用 Unicode 字母、数字或 `_`。
-  `Library::register_pic` 和 `pic` 使用同一套图块名规则。图形名是文本。
+- `Library::register_pic` 的图块名可用 `-` 连接多段，如 `left-node`。各段以 Unicode 字母或 `_` 开头，后续可用 Unicode 字母、数字或 `_`。
+  图形名是文本。图稿内复用的组按普通变量绑定。
   变量引用写成 `@名字`，变量名不收连字符。`--data` 的表名和列名只收 ASCII 标识符（§2.9.4）。
 - 数值位置接受 HelixExpr 表达式（§2.9.1）。例如 `[2 * @x,0]`、`r(0.5)` 与 `size(max(10,@s))`。
   一个数是一像素，一厘米是六十像素，
@@ -141,7 +141,7 @@ draw line("a","b") | arrow("end");
 #### 图形构造函数
 
 在表中表达式前加 `draw`，末尾加 `;` 即可绘制。`meet` 与 `boolean` 的例子先画两个相交的圆，
-分别命名为 `"a"` 和 `"b"`。`usepic` 需要预先定义图块 `dot`。`@items` 是一列图元。
+分别命名为 `"a"` 和 `"b"`。`usepic` 的例子需要 Rust 调用方先用 `Library::register_pic` 注册 `dot`。`@items` 是一列图元。
 
 | 构造函数 | 图元表达式 | 用法 |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ draw line("a","b") | arrow("end");
 | `meet` | `meet("a","b") \| take_side("above") \| name("c")` | 求两个命名对象的交点。只有一个交点时可省去 `take_side`。 |
 | `text` | `text([0,0],"读入") \| bg() \| inset(4)` | 正文。可直接传数值。默认锚点 `base_west` 是基线左端，颜色用 `color`。 |
 | `math` | `math([0,0],q(\alpha)) \| display()` | 用 LaTeX 子集排公式。`inline()` 和 `display()` 二选一，字号、颜色、方位与旋转同 `text`。 |
-| `usepic` | `usepic("dot") \| at([20,30])` | 放置命名图块，变换同 `group`。按路径放置可用 `at(on_path("p",0.1)) \| sloped() \| step(24)`。 |
+| `usepic` | `usepic("dot") \| at([20,30])` | 放置 Rust 库注册的图块，变换同 `group`。按路径放置可用 `at(on_path("p",0.1)) \| sloped() \| step(24)`。 |
 | `project` | `project() \| view([20,30,0]) \| line(options() \| p([0,0,0]) \| p([10,20,30]))` | 三维投影。`point`、`line`、`face`、`text` 各接收一组选项。每次 `p` 添加一个三维点。 |
 | `boolean` | `boolean("difference","a","b") \| fill("accent")` | 两个闭合区域做差。还可取 `"union"`、`"intersection"`、`"xor"`。 |
 | `row` | `row([0,0],["值 ",formula("x"),newline(),span("A") \| size(18)])` | 一行内各段共用基线。`newline()` 换行，`matrix()` 对齐各列。`gap` 给出段间距。 |
@@ -178,7 +178,6 @@ draw line("a","b") | arrow("end");
 | --- | --- | --- |
 | `draw` | `draw [0,0] \| circle(10) \| fill("warm");` | 在当前坐标系绘制一个图元值。`group` 和 `paths` 还可以带语句块。 |
 | `each` | `each [8,24] as @x { draw circle([@x,0],4); }` | 按数组顺序执行语句块。每轮的局部绑定在离开该轮时失效。 |
-| `pic` | `pic dot { draw circle([0,0],3); }` | 在文件开头定义图块，放置时写 `draw usepic("dot");`。 |
 | `layer` | `layer 0;` | 层号从零连续增加。显式分层时每层至少有一个图元。 |
 | `spacing` | `spacing [90,30];` | `beside` 的默认距离，初值 `[60,60]`。给一个数时沿指定方向量，给两个数时分别沿横轴和纵轴量。 |
 | `bbox` | `bbox [[0,0],[120,80]];` | 用两个角和此前画过的内容定下纸张范围。只可在顶层写一次。 |
@@ -220,8 +219,9 @@ draw line("a","b") | arrow("end");
 其余键按圆、正文、折线或闭合路径解释。文字与点半径保持二维尺寸。相机近平面外的部分裁去，`cull` 只保留逆时针的面。
 近平面裁剪后只剩两个凸面，且双方都显式写了 `stroke("none")` 时，若两个面沿一段交线相互穿过，投影器把第一个面拆成远近两片，第二个面画在中间。其他情况按平均纵深从远到近画，交错面需自行拆分。多面体逐面写，平移整个投影用 `draw group() | at([20,10]) { … }`。
 
-在文件开头写 `pic dot { draw circle([0,0],3) | fill("warm"); }`，用 `draw usepic("dot") | at([20,30]) | name("a");` 放置。
-实例键与 `group` 相同。沿路径排列记号时，可用 `map` 计算一列弧长比例，再用 `each` 逐项放置。定义名在文件内唯一，定义体不能引用图块。体内名字仍在全图生效，重复实例宜在调用处命名。
+图稿内的图块用 `group([circle([0,0],3) | fill("warm")]) as @dot;` 绑定，用 `draw @dot | at([20,30]) | name("a");` 放置。
+需要改变半径时可写 `(r => group([circle([0,0],@r)])) as @mark;`，再调用 `draw @mark(4) | at([20,30]);`。组内的图形名在全图生效，重复放置时宜在每条 `draw` 上分别命名。
+`usepic("dot")` 只查 Rust 库注册的图块。注册时计算正文，正文中不能再放置注册图块。命令行和网页编辑器可用 `@dot` 或 `@mark(4)`。
 
 **纸比墨小的时候写 `bbox`。** 图的尺寸平时是墨量出来的（§5.2）：一条线画到哪里，图就到哪里。
 `bbox [[0, 0],[120, 80]];` 把纸写下来——这两个角与它之前画过的东西合成框，之后的语句照画、
@@ -1390,7 +1390,7 @@ SVG 和 PDF 保留矢量图元，PNG 每层透明组额外使用一幅透明画�
   裁在指定面里，`name` 把它们的包围盒注册为形状（见上面的组名说明）。
 - `group` 和 `usepic` 写 `at(on_path("路径名",@t)) | sloped()` 时，组的横轴与该点的切线平行。切向朝左时转 180°，加 `upsidedown` 保留路径方向。
   `upsidedown` 只能与 `sloped` 同写，`sloped` 与 `rotate` 互斥。方向取自变换后的路径，外层组只再提供缩放的绝对值，本组的负缩放仍转 180°。
-- `draw usepic("tick") | at(on_path("p",0.1)) | sloped() | step(24) | stop(0.9) | above(10);` 从弧长的 10% 处起，每隔 24 逻辑像素放一次图块，最远到 90% 处。步长恰好落在终点时也放置，曲线按 §2.1 的离散弧长计算。
+- `draw @tick | at(on_path("p",0.1)) | sloped() | step(24) | stop(0.9) | above(10);` 从弧长的 10% 处起，每隔 24 逻辑像素放一次图块，最远到 90% 处。步长恰好落在终点时也放置，曲线按 §2.1 的离散弧长计算。
   `step` 必须为正，起止比例在 0 到 1 之间且终点不早于起点。`stop` 默认 1，只能与 `step` 同写。
   法向偏移按翻正后的切向量，间隔与偏移都在全图坐标系里量。组最多放置 2048 次，重复的组和组内图元不能命名，也不能嵌套重复。
 - `group` 的 `at`、`rotate`、`sloped`、`upsidedown`、`scale`、`clip` 也会读它引用的 `style`；语句上同名的键
@@ -2193,7 +2193,7 @@ draw circle([@x,0],3);
 例如 `(n => @n) as @f; draw circle([0,0],if(true,1,@f()));` 中的 `@f()` 缺少实参。
 通过数组解构取得的函数在调用时检查参数个数。短路跳过这类调用时不检查实参数量。
 
-`each` 每轮有独立的绑定。图块体在定义时读取外层变量，局部绑定留在图块内。
+`each` 每轮有独立的绑定。构造组时读取当时的变量值，表达式块和绘图块的局部绑定都在各自的块末失效。
 `draw` 后面的整条表达式有自己的局部作用域。数组各项和函数实参按公共规则从左到右求值。
 `draw circle([1 as @x,@x+1],@x+4);` 的圆心为 `[1,2]`，半径为 5。
 同一条管道后面的选项也能读到 `@x`。这次绑定到本条 `draw` 结束为止。
@@ -2485,13 +2485,12 @@ draw text([10,10],@row:depth) | decimals(0);
 ```hxs
 [[0,10],[30,20],[60,5]] as @curve;
 draw line(@curve) | stroke("accent") | width(2);
-each @curve as @p {
-    draw circle(@p,2) | fill("warm");
-}
+draw @curve | map(p => circle(@p,2) | fill("warm")) | group();
 ```
 
 一对数在坐标位置表示一个点。`line`、`spline` 和 `curve` 按顺序读入一个或多个非空点数组。
-上例画一条折线和三个圆。换成 `draw spline(@curve);` 时，曲线经过三个圆心。
+上例用 `map` 将三个点分别变成圆，`group` 把三个圆组合成一个值交给 `draw`。
+换成 `draw spline(@curve);` 时，曲线经过三个圆心。
 `draw curve([0,0],@curve);` 用原点作起点，数组前两项作控制点，第三项作终点。
 `relative`、`advance` 和 `turn` 的实参每次只收一个位移，不能写成一列位移。
 表格可以直接生成点数组。`draw @coverage | map(r => [80 + @r:pos * @sx,60 + @r:depth * @sy]) | line();`
@@ -2513,6 +2512,7 @@ each @curve as @p {
 
 ### 2.10.2 用 `each` 展开语句块
 
+生成一列图元时可用 `map` 和 `group`。要在每一轮执行多条语句、改变局部设置或记录迭代序号时，用 `each`。
 `each 数组表达式 as 绑定目标 { 绘图语句 }` 在外层求值一次，按数组顺序对每项执行一次块体。
 最后一个外层 `as` 引出每轮的绑定目标。要先在表达式内绑定整个数组，可以写
 `each @items as @copy | map(n => @n + count(@copy)) as @item { … }`。
@@ -3159,17 +3159,19 @@ baseline = ascent + (line_height − ascent − descent) / 2
 | --- | --- |
 | `line` | 原始图稿的行号，从 1 开始 |
 | `each_copy` | 最内层 `each` 的迭代序号，从 1 开始 |
-| `usepic` | 图块实例的调用位置 `Some(PicCall { line, each_copy })`，普通语句为 `None` |
+| `usepic` | 注册图块的调用位置 `Some(PicCall { line, each_copy })`，普通语句为 `None` |
 | `children` | 裁切或透明度组内各图元的来源，顺序与容器内的图元一致 |
 
-图块中的图元保留定义体内的行号和迭代序号，`usepic` 另记调用行和调用所在循环的序号。
-同一图块在两行分别放置时，点选定义行可以找到两份图元，点选调用行只找到该行放置的图元。
-图块内的绘图错误指向定义处，同时报告调用行。通过 `Library` 注册的图块另有一份源码，
-图稿内的诊断指向调用处，消息里给出注册时的正文行号。
+用 `draw @dot;` 绘制绑定的组，组内的图元都指向这条 `draw`。`map` 返回的数组也遵守同一规则。
+用 `draw group() { … }` 写出的子语句各自保留行号。`each` 还会记录每轮的序号。
+
+使用注册图块时，调用 `Library::compile_with_source_map`。图元保留注册正文中的行号和迭代序号，
+`usepic` 另记图稿内的调用行和调用所在循环的序号。图块在绘制时报错，诊断指向调用处，
+消息里给出注册正文行号。正文和调用各有循环时，消息里分别列出两处的迭代序号。
 
 `svg::to_svg_with_source_map(&figure, origins)` 给顶层和容器内的每个图元包一层
 `<g data-hxs-line="…">`。由 `each` 展开的图元另带 `data-hxs-each-copy="…"`。
-图块实例另带 `data-hxs-usepic-line`，在循环中调用时还带 `data-hxs-usepic-each-copy`。
+注册图块实例另带 `data-hxs-usepic-line`，在循环中调用时还带 `data-hxs-usepic-each-copy`。
 常规的 `compile`、`compile_with_font` 与 `to_svg` 调用不添加来源属性。
 
 ## 6. 错误与诊断

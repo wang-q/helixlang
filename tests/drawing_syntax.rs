@@ -149,7 +149,7 @@ fn diagnostics_use_the_names_a_drawing_can_actually_call() {
 #[test]
 fn migration_table_rejects_each_old_form_and_compiles_its_replacement() {
     let setup = r#"
-        pic tick { draw circle([0,0],2); }
+        group([circle([0,0],2)]) as @tick;
         draw point([0,0],"a");
         draw point([60,40],"b");
         draw point([100,20],"c");
@@ -177,5 +177,28 @@ fn migration_table_rejects_each_old_form_and_compiles_its_replacement() {
         compile(&source).unwrap_or_else(|errors| panic!("{statement}: {errors:?}"));
         count += 1;
     }
-    assert_eq!(count, 29, "26 constructors and three changed directives");
+    assert_eq!(count, 29, "29 drawing and binding migrations");
+}
+
+#[test]
+fn reuse_guide_replaces_old_declarations_and_lookups_together() {
+    let mut program = String::new();
+    for line in include_str!("../docs/design/30-reuse.md").lines() {
+        let Some(row) = line.strip_prefix("| `") else {
+            continue;
+        };
+        let (old, new) = row
+            .strip_suffix("` |")
+            .unwrap()
+            .split_once("` | `")
+            .unwrap();
+        let old = old.replace("\\|", "|");
+        compile(&old).expect_err(&old);
+        program.push_str(&new.replace("\\|", "|"));
+        program.push('\n');
+    }
+    let expected =
+        compile("draw line([0,0],[8,0]) | stroke('accent'); draw circle([12,8],3);")
+            .unwrap();
+    assert_eq!(to_svg(&compile(&program).unwrap()), to_svg(&expected));
 }

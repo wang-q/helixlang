@@ -240,7 +240,7 @@ fn migration_guide_examples_run_in_the_documented_host() {
         (guide, 6),
         (coordinates, 2),
         (drawings, 3),
-        (include_str!("../docs/design/30-reuse.md"), 3),
+        (include_str!("../docs/design/30-reuse.md"), 4),
     ] {
         let drawings = fenced_examples(document, "hxs");
         assert_eq!(drawings.len(), count);
@@ -784,7 +784,6 @@ fn drawing_blocks_can_end_with_one_semicolon() {
         "draw group() { draw circle([0,0],1); }",
         "draw paths() { draw line([0,0],[1,1]); }",
         "each [2] as @r { draw circle([0,0],@r); }",
-        "pic test { draw circle([0,0],1); }",
     ] {
         let plain = format!("{source} 42");
         let terminated = format!("{source} // block\n ; 42");

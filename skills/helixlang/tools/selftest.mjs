@@ -82,16 +82,23 @@ for (const [path, text] of [['SKILL.md', intro], ['references/syntax.md', guide]
 // Run the expression column in the quick reference, supplying only
 // the cross-references that depend on previously drawn objects.
 const setup = {
-  usepic: 'pic dot { draw circle([0,0],3); }',
   group: '[circle([0,0],5)] as @items;',
   meet: 'draw circle([0,0],4) | name("a"); draw circle([5,0],4) | name("b");',
   boolean: 'draw rect([0,0],[6,6]) | name("a"); draw rect([3,2],[9,8]) | name("b");',
 };
 const constructors = new Set();
 for (const [, name, expr] of guide.matchAll(/^\| `(\w+)` \| `([a-z]+\([^`]*)` \|/gm)) {
-  const code = (setup[name] ?? '') + 'draw ' + expr.replaceAll('\\|', '|') + ';';
+  // The standalone host can construct a library reference but has no
+  // registered pictures to draw.
+  const value = expr.replaceAll('\\|', '|');
+  const code = name === 'usepic' ? value : (setup[name] ?? '') + 'draw ' + value + ';';
   const result = compiler.compile(code);
   if (!result.ok || lintText(code).length) say(false, 'Invalid reference example: ' + code);
+  if (name === 'usepic') {
+    const placement = compiler.compile('draw ' + value + ';');
+    say(!result.has_drawing && !placement.ok && placement.diagnostics[0].msg.includes('registered'),
+      'Only a registered library can place a usepic value');
+  }
   constructors.add(name);
 }
 say(constructors.size === 26, 'All drawing constructors in references/syntax.md');
@@ -179,7 +186,9 @@ for (const keys of ['x(@xs) | y(@ys)', 'x([0,1,2]) | y([-1,0,3])', 'data(@rows) 
   const actual = series(keys, inputs);
   say(baseline.ok && actual.ok && actual.svg === baseline.svg, `Match TSV chart with ${keys}`);
 }
-for (const code of ['circle [0,0] r=1;', 'draw circle((0,0),1);', 'draw line([0,0] ++[1,2]);', 'draw circle([0,0],1) | fill(warm@0.4);']) {
+for (const code of [
+  'style edge = options();', 'draw circle([0,0],1) | style("edge");',
+  'pic dot { draw circle([0,0],1); }', 'circle [0,0] r=1;', 'draw circle((0,0),1);', 'draw line([0,0] ++[1,2]);', 'draw circle([0,0],1) | fill(warm@0.4);']) {
   say(!compiler.compile(code).ok, 'Reject retired drawing syntax in ' + code);
 }
 const unknown = compiler.compile('1 as @宽;\ndraw circle([@宽 + @缺失,0],2);');

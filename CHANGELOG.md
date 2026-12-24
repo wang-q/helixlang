@@ -56,13 +56,18 @@ each @xs as @x {
 - Pass arrays to `edges` and `row`. Use `arm` for a styled edge, `span` for
   styled text, `formula` for a formula and `newline()` for a line break.
   `group` and `paths` also accept arrays or a block of drawing statements.
+- Replace inline `pic` declarations with bound groups or functions. For
+  example, `group([circle([0,0],3)]) as @dot; draw @dot | at([20,30]);`
+  places a reusable mark. Use `map` and `group` to draw an array, or `each`
+  for per-iteration statements. See the [migration examples](docs/design/30-reuse.md).
+  `usepic` now looks up pictures registered by a Rust `Library`.
 - Supply arrays for pairs, lists, gradients and positioned labels. Examples
   include `size([20,40])`, `fill(["warm","accent"])` and `label(["north","A"])`.
   Use `alpha("warm",0.5)` for opacity and
   `label(options() | text("A") | color("warm"))` for label options.
   In Rust, replace `ast::Value::Pair` with `ast::Value::Coord(Coord::Abs(x,y))`
   and `ast::Value::Opts` with `ast::Value::Keys`. `STATEMENTS` now lists the
-  eight directives.
+  seven directives.
 - Supply nonempty text for `name`, `through` and `clip`. Pass the operation
   and both region names as text in `draw boolean("difference","a","b");`.
 - Opacity outside the inclusive range 0 to 1 is an error, including in
@@ -104,9 +109,11 @@ each @xs as @x {
 - Integer labels keep all digits, including values outside the exact range
   of a double. Scientific labels retain trailing zeros in whole numbers
   and handle subnormal inputs.
-- `SourceOrigin` includes an optional `usepic` call site. Use `SourceOrigin::leaf`
-  or set `usepic: None` for a statement outside a picture. Traced SVGs retain
-  the definition line and record the invocation and its loop iteration.
+- Items in a bound group trace to the `draw` that places it.
+  `Library::compile_with_source_map` preserves the definition line and
+  iteration for registered pictures. `SourceOrigin::usepic` records the
+  corresponding call and its iteration. Use `SourceOrigin::leaf` or set
+  `usepic: None` for ordinary statements.
 - The [migration guide](docs/design/24-hxs-migration.md) covers table rows,
   source positions, numeric precision and array-to-path conversion.
 

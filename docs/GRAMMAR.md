@@ -12,7 +12,7 @@
   → tokens.rs           识别记号、范围和配对的分隔符
   → drawing.rs          划分绘图块，同一层的计算交给 HelixExpr 作为一个程序执行
                         展开 each，保留绘图原文、作用域和来源
-  → grammar.rs          读取指令，处理语句块和图块名
+  → grammar.rs          读取指令和语句块
       → slots.rs        将指令参数作为一个公共表达式读取，按原文位置复用绑定计划
       → eval.rs         提供宿主函数和输入，交给 HelixExpr 求值
       → coordinates.rs  求出数值点或保留延后定位的坐标操作
@@ -44,7 +44,7 @@
 结果表达式一直写到文件末尾。语句可以跨行或同行连写。绘图块的右花括号后可加一个分号。
 `Drawing::split` 在原文中处理这个分号，单独或连续的分号会报错。
 
-`src/syntax/ast.rs` 的 `STATEMENTS` 列出八条指令。`CONSTRUCTORS` 列出可生成图元的函数。
+`src/syntax/ast.rs` 的 `STATEMENTS` 列出七条指令。`CONSTRUCTORS` 列出可生成图元的函数。
 两类名字与 `Stmt` 变体的对应关系见[规范 §2.2](HELIXLANG.md#22-语句)。
 `Drawing::starts_expression` 先识别形参、公共函数和构造函数调用。在混合程序中也要区分下列情况。
 
@@ -73,9 +73,11 @@
 | 块 | 块体 | 解析结果 |
 | --- | --- | --- |
 | `each 数组表达式 as 目标 { … }` | 每项执行一次的语句 | `Source::binding_target` 从循环头最后一个外层 `as` 后读取目标，展开块体 |
-| `pic 名字 { … }` | 文件开头的图块定义 | 登记到解析器的图块表，`draw usepic("名字");` 展开为 `Stmt::Group` |
 | `draw group() { … }` | 局部语句 | 一个带嵌套语句的 `Stmt::Group` |
 | `draw paths() { … }` | 能合成一条复合路径的子路径 | 一个 `Stmt::Paths` |
+
+`group([circle([0,0],3)]) as @dot;` 绑定组。`draw @dot;` 和 `draw usepic("dot");` 都会展开为 `Stmt::Group`。
+前者读取普通变量，后者查找 `Library` 注册的图块。
 
 块头可以是任意图元表达式。`group(@items)` 和 `paths(@items)` 已经接收子图元数组，
 不能再带语句块。`paths() | sides(6) | r(12)` 用边数生成多边形，无需子路径。
@@ -154,7 +156,7 @@ HelixExpr 定位。只要出现错误，入口就不返回部分语法树。
 `graphic/source.rs` 将可见的选项调用对应到语法树中的键。遇到 `svg` 的字符串实参时，
 路径数据的错误位置还要映射回字符串原文。通过变量传入的值只保留使用处的位置。
 诊断使用原文行号与字符列。每个保留的语句片段记下原文起点和循环序号。
-同一条语句展开多次时，解析器按不同的内部行号区分各份。`pictures.rs` 为图块实例补记
+同一条语句展开多次时，解析器按不同的内部行号区分各份。`pictures.rs` 为注册图块的每个实例补记
 定义处和调用处。`compile/source.rs` 在生成诊断和图元来源时把行号换回原文件位置。
 所有表达式共用原图稿中的字节位置和本次编译的 `source_id`。函数报错时通过
 `Arc::ptr_eq` 核对定义是否属于本次编译。外部函数即使使用同名标签，也只定位到图稿中的调用处。

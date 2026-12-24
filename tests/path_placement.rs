@@ -45,9 +45,9 @@ fn reject_missing_open_and_missed_borders() {
 #[test]
 fn marks_use_pixel_spacing_and_left_normal() {
     let fig = compile(
-        "pic dot { draw circle([0,0],1); }
+        "group([circle([0,0],1)]) as @dot;
  draw line([100,0],[0,0]) | name('track');
- draw usepic('dot') | at(on_path('track',0.1)) | sloped() | upsidedown() | above(3) | step(20) | stop(0.7);",
+ draw @dot | at(on_path('track',0.1)) | sloped() | upsidedown() | above(3) | step(20) | stop(0.7);",
     )
     .unwrap();
     assert_eq!(fig.items.len(), 5);

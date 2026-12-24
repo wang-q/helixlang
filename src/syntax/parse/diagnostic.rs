@@ -1,6 +1,5 @@
 //! Character positions and diagnostic checks surrounding the grammar.
-use super::{SourceLine, drawing::Drawing};
-use crate::ast::Stmt;
+use super::{Pictures, SourceLine, drawing::Drawing};
 
 pub(super) const MAX_NESTING_DEPTH: usize = 16;
 pub(super) const MAX_ITEMS: usize = 4096;
@@ -15,10 +14,8 @@ pub(super) fn check_drawing_depth(depth: usize) -> Result<(), String> {
     Ok(())
 }
 
-#[derive(Clone, Debug)]
-pub(super) struct SourceIndex {
-    pub(super) pics: std::collections::BTreeMap<String, Vec<Stmt>>,
-    pub(super) registered: std::collections::BTreeMap<String, Vec<Stmt>>,
+pub(super) struct SourceIndex<'p> {
+    pub(super) registered: Option<&'p Pictures>,
     pub(super) virtual_lines: bool,
     pub(super) origins: Vec<SourceLine>,
     children: usize,
@@ -26,7 +23,7 @@ pub(super) struct SourceIndex {
     wide_chars: Vec<(usize, usize)>,
 }
 
-impl SourceIndex {
+impl SourceIndex<'_> {
     pub(super) fn new(source: &str) -> Self {
         let mut lines = vec![(0, 0)];
         let mut wide_chars = Vec::new();
@@ -45,8 +42,7 @@ impl SourceIndex {
             wide_chars,
             origins: Vec::new(),
             children: 0,
-            pics: Default::default(),
-            registered: Default::default(),
+            registered: None,
             virtual_lines: false,
         }
     }
@@ -74,7 +70,6 @@ impl SourceIndex {
                         .and_then(|f| f.copy)
                         .map(usize::from),
                     call: None,
-                    registered: false,
                 }
             })
             .collect()
@@ -99,6 +94,9 @@ impl SourceIndex {
 
 pub(super) fn unknown_statement(word: &str) -> String {
     use crate::ast::{CONSTRUCTORS, STATEMENTS, nearest};
+    if word == "pic" {
+        return "Bind a group with `group([circle([0,0],3)]) as @dot;` and place it with `draw @dot;`.".into();
+    }
     if word == "style" {
         return "Bind options with `options() | width(2) as @edge;` and apply them with `style(@edge)`.".into();
     }

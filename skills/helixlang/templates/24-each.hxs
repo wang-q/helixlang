@@ -1,10 +1,10 @@
 // 出处：docs/topics/nodes.md:1527（图 pic-sloped）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-pic chevron {
-  draw line([-5,-5],[0,0],[-5,5]) | stroke("warm") | width(2);
-}
+group([
+  line([-5,-5],[0,0],[-5,5]) | stroke("warm") | width(2)
+]) as @chevron;
 draw curve([180,15],[130,120],[60,-30],[10,75]) | name("trace") | stroke("accent");
 range(5) | map(i => (@i + 0.5) / 5) as @positions;
 each @positions as @t {
-  draw usepic("chevron") | at(on_path("trace",@t)) | sloped() | upsidedown();
+  draw @chevron | at(on_path("trace",@t)) | sloped() | upsidedown();
 }

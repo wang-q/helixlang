@@ -116,7 +116,7 @@ pub fn execute_with_row(
         headers,
         values: row,
     };
-    let program = parse::prepare(src, vars, font, BTreeMap::new(), Some(row))?;
+    let program = parse::prepare(src, vars, font, None, Some(row))?;
     compile_stmts(program, font, false).map(|(execution, _)| execution)
 }
 
@@ -126,8 +126,7 @@ pub fn execute_with_font(
     vars: &vars::Vars,
     font: &Font,
 ) -> Result<Execution, Vec<Diag>> {
-    let program = parse::prepare(src, vars, font, BTreeMap::new(), None)?;
-    compile_stmts(program, font, false).map(|(execution, _)| execution)
+    Library::default().execute(src, vars, font)
 }
 
 /// Compiles a figure source into the IR. Reports every error it finds.
@@ -175,17 +174,14 @@ pub fn compile_with_font(
 /// Compiles a figure and records the source line for each top-level IR item.
 ///
 /// Each [`SourceOrigin`] records the statement and the innermost loop
-/// iteration, if any. For a picture instance, [`SourceOrigin::usepic`]
-/// also identifies the call that produced it. [`compile_with_font`] skips
-/// collecting these origins.
+/// iteration, if any. For registered pictures, use
+/// [`Library::compile_with_source_map`]. [`compile_with_font`] skips tracing.
 pub fn compile_with_source_map(
     src: &str,
     vars: &vars::Vars,
     font: &Font,
 ) -> Result<SourceMappedFigure, Vec<Diag>> {
-    let program = parse::prepare(src, vars, font, BTreeMap::new(), None)?;
-    let (execution, origins) = compile_stmts(program, font, true)?;
-    Ok(SourceMappedFigure { execution, origins })
+    Library::default().compile_with_source_map(src, vars, font)
 }
 
 fn compile_stmts(

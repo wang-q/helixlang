@@ -76,7 +76,7 @@ draw on_path("s",0.5) | @raise(8) | text("50%") | anchor("base");
 | `meet` | `meet("a","b") \| take_side("above") \| name("c")` | 求两个命名对象的交点。只有一个交点时可省去 `take_side`。 |
 | `text` | `text([0,0],"读入") \| bg() \| inset(4)` | 正文。可直接传数值。默认锚点 `base_west` 是基线左端，颜色用 `color`。 |
 | `math` | `math([0,0],q(\alpha)) \| display()` | 用 LaTeX 子集排公式。`inline()` 和 `display()` 二选一，字号、颜色、方位与旋转同 `text`。 |
-| `usepic` | `usepic("dot") \| at([20,30])` | 放置命名图块，变换同 `group`。按路径放置可用 `at(on_path("p",0.1)) \| sloped() \| step(24)`。 |
+| `usepic` | `usepic("dot") \| at([20,30])` | 放置 Rust 库注册的图块，变换同 `group`。按路径放置可用 `at(on_path("p",0.1)) \| sloped() \| step(24)`。 |
 | `project` | `project() \| view([20,30,0]) \| line(options() \| p([0,0,0]) \| p([10,20,30]))` | 三维投影。`point`、`line`、`face`、`text` 各接收一组选项。每次 `p` 添加一个三维点。 |
 | `boolean` | `boolean("difference","a","b") \| fill("accent")` | 两个闭合区域做差。还可取 `"union"`、`"intersection"`、`"xor"`。 |
 | `row` | `row([0,0],["值 ",formula("x"),newline(),span("A") \| size(18)])` | 一行内各段共用基线。`newline()` 换行，`matrix()` 对齐各列。`gap` 给出段间距。 |
@@ -86,18 +86,21 @@ draw on_path("s",0.5) | @raise(8) | text("50%") | anchor("base");
 | `svg` | `svg("M0 0 H40 V20 Z") \| fill("accent")` | 读入 SVG 路径的 `d` 文本。纵坐标向下，数据可跨行，命令见 §4.3。 |
 | `paths` | `paths([rect([0,0],[30,20]),circle([30,10],10)]) \| fill("warm")` | 把各子路径合成一条路径，统一填充和描边。也可写 `draw paths() { … }`。 |
 
-下列八条指令决定何时绘制、如何展开以及图稿环境。绑定写 `表达式 as @名字;`。
+下列七条指令决定何时绘制、如何展开以及图稿环境。绑定写 `表达式 as @名字;`。
 
 | 指令 | 写法 | 作用 |
 | --- | --- | --- |
 | `draw` | `draw [0,0] \| circle(10) \| fill("warm");` | 在当前坐标系绘制一个图元值。`group` 和 `paths` 还可以带语句块。 |
 | `each` | `each [8,24] as @x { draw circle([@x,0],4); }` | 按数组顺序执行语句块。每轮的局部绑定在离开该轮时失效。 |
-| `pic` | `pic dot { draw circle([0,0],3); }` | 在文件开头定义图块，放置时写 `draw usepic("dot");`。 |
 | `layer` | `layer 0;` | 层号从零连续增加。显式分层时每层至少有一个图元。 |
 | `spacing` | `spacing [90,30];` | `beside` 的默认距离，初值 `[60,60]`。给一个数时沿指定方向量，给两个数时分别沿横轴和纵轴量。 |
 | `bbox` | `bbox [[0,0],[120,80]];` | 用两个角和此前画过的内容定下纸张范围。只可在顶层写一次。 |
 | `trim` | `trim options() \| left(0) \| right(120);` | 按横坐标裁纸。至少指定一侧。公共函数 `trim(" a ")` 仍处理文本。 |
 | `clip` | `clip "window";` | 顶层裁切后续内容。组内裁切写 `draw group() \| clip("window") { … }`。 |
+
+图块用 `group([circle([0,0],3)]) as @dot;` 保存，用 `draw @dot | at([20,30]);` 放置。
+`usepic` 只查找 Rust 库注册的图块，技能包和网页编辑器都用变量复用图块。
+一列图元用 `map` 和 `group` 组合。每轮要执行多条语句或保留迭代序号时用 `each`。
 
 ## 4 图形选项
 

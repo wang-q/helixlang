@@ -40,12 +40,12 @@ fn arrays_and_drawing_blocks_have_the_same_frame() {
 }
 
 #[test]
-fn blocks_keep_bindings_local_and_map_pictures_to_the_call() {
-    let s = "pic dot {\n draw circle([0,0],8) | fill('warm');\n}
+fn blocks_keep_bindings_local_and_map_group_items_to_draw() {
+    let s = "group([\n circle([0,0],8) | fill('warm')\n]) as @dot;
         7 as @x;
         draw group() | at([10,0]) {
             9 as @x;
-            each [1,2] as @i { draw usepic('dot') | at([@i * @x,0]); }
+            each [1,2] as @i { draw @dot | at([@i * @x,0]); }
         }
         @x";
     let run = compile_with_source_map(s, &Vars::new(), Font::builtin()).unwrap();
@@ -58,9 +58,8 @@ fn blocks_keep_bindings_local_and_map_pictures_to_the_call() {
     );
     assert_eq!(run.origins().len(), 2);
     for (i, origin) in run.origins().iter().enumerate() {
-        assert_eq!(origin.line, 2);
-        let call = origin.usepic.as_ref().unwrap();
-        assert_eq!((call.line, call.each_copy), (7, Some(i + 1)));
+        assert_eq!((origin.line, origin.each_copy), (7, Some(i + 1)));
+        assert!(origin.usepic.is_none());
     }
 }
 

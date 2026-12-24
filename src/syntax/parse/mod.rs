@@ -38,31 +38,25 @@ pub fn parse_with(
     vars: &Vars,
     font: &Font,
 ) -> Result<Vec<Stmt>, Vec<Diag>> {
-    statements(Drawing::prepare(source, vars, font, Root::File(None))?)
+    let drawing = Drawing::prepare(source, vars, font, Root::File(None))?;
+    read(&drawing, None, false).map(|(stmts, _)| stmts)
 }
 
-pub(crate) fn is_name_segment(name: &str) -> bool {
-    let mut chars = name.chars();
-    chars.next().is_some_and(|c| c.is_alphabetic() || c == '_')
-        && chars.all(|c| c.is_alphanumeric() || c == '_')
-}
+pub(crate) type Pictures = BTreeMap<String, Picture>;
 
-pub(crate) fn is_picture_name(name: &str) -> bool {
-    name.split('-').all(is_name_segment)
+pub(crate) struct Picture {
+    stmts: Vec<Stmt>,
+    lines: Vec<SourceLine>,
 }
 
 pub(crate) fn picture_body(
     source: &str,
     vars: &Vars,
     font: &Font,
-) -> Result<Vec<Stmt>, Vec<Diag>> {
-    statements(Drawing::prepare(source, vars, font, Root::Picture)?)
-}
-
-fn statements(drawing: Drawing<'_>) -> Result<Vec<Stmt>, Vec<Diag>> {
-    let mut index = SourceIndex::new(&drawing.text);
-    index.origins = index.origins_of(&drawing);
-    read(&drawing, index).map(|(stmts, _)| stmts)
+) -> Result<Picture, Vec<Diag>> {
+    let drawing = Drawing::prepare(source, vars, font, Root::Picture)?;
+    let (stmts, lines) = read(&drawing, None, true)?;
+    Ok(Picture { stmts, lines })
 }
 
 /// A virtual line is unique for each statement and each loop iteration.
@@ -74,7 +68,6 @@ pub(crate) struct SourceLine {
     pub copy: Option<usize>,
     /// Virtual line of the invocation, if this line comes from a picture.
     pub call: Option<u32>,
-    pub registered: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -95,15 +88,11 @@ pub(crate) fn prepare(
     source: &str,
     vars: &Vars,
     font: &Font,
-    pics: BTreeMap<String, Vec<Stmt>>,
+    pics: Option<&Pictures>,
     row: Option<InputRow<'_>>,
 ) -> Result<Program, Vec<Diag>> {
     let drawing = Drawing::prepare(source, vars, font, Root::File(row))?;
-    let mut index = SourceIndex::new(&drawing.text);
-    index.registered = pics;
-    index.origins = index.origins_of(&drawing);
-    index.virtual_lines = true;
-    let (stmts, lines) = read(&drawing, index)?;
+    let (stmts, lines) = read(&drawing, pics, true)?;
     Ok(Program {
         stmts,
         bindings: drawing.bindings,
@@ -115,8 +104,13 @@ pub(crate) fn prepare(
 
 fn read(
     drawing: &Drawing,
-    mut index: SourceIndex,
+    pics: Option<&Pictures>,
+    virtual_lines: bool,
 ) -> Result<(Vec<Stmt>, Vec<SourceLine>), Vec<Diag>> {
+    let mut index = SourceIndex::new(&drawing.text);
+    index.registered = pics;
+    index.origins = index.origins_of(drawing);
+    index.virtual_lines = virtual_lines;
     if drawing.text.is_empty() {
         if let Some(diag) = &drawing.pending {
             return Err(vec![diag.clone()]);

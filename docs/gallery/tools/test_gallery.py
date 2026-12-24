@@ -22,6 +22,10 @@ class DrawingTags(unittest.TestCase):
         draw rect([1,2],[3,4]) | text("label");"""
         self.assertEqual(statements_of(code), ["as", "draw", "chart", "project", "rect"])
 
+    def test_bound_marks_are_groups_and_pic_can_be_a_parameter(self):
+        code = "group([circle([0,0],3)]) as @dot; draw @dot; pic => @pic"
+        self.assertEqual(statements_of(code), ["group", "circle", "as", "draw"])
+
     def test_opaque_tokens_are_not_tags(self):
         code = r'''// draw circle([0,0],4);
         q(rect\(\) ; each []) as @v;

@@ -257,6 +257,9 @@ for (const traced of [false, true]) {
     ['draw row([0,0],["甲",\n  span(mean([1,2]))]);', /Expected text, got float/, 2, 3],
     ['draw boolean("union",a,b);', /Syntax/, 1, 22],
     ['circle [0,0] r=3;', /draw circle\(/, 1, 1],
+    ['pic dot { draw circle([0,0],3); }', /group\(\[.*as @dot/, 1, 1],
+    ['each [] as @p {\n  style edge = options();\n}', /style\(@edge\)/, 2, 3],
+    ['draw usepic("dot");', /registered/, 1, 1],
     ['draw circle([0,0],3) | opacity(1.00000001);', /between 0 and 1/, 1, 24],
     ['draw line([0,0],[1,1]) | name("p");\ndraw on_path("p",0.5) | offset([0,0]) | text("A") | sloped();', /without the path tangent/, 2, 1],
     ['count(range(520000));\ndraw circle([0,0],1);\ncount(range(520000))', /Limit/, 3, 7],
@@ -270,10 +273,12 @@ for (const traced of [false, true]) {
 }
 assert.match(first.svg, /data-hxs-line="14"/);
 assert.notEqual(first.plain_svg, draw(initial.replace('84 as @r', '60 as @r')).svg);
-const pic = draw('pic dot {\n  draw circle([0,0],3);\n}\neach [5,20] as @x {\n  draw usepic("dot") | at([@x,0]);\n}', undefined, true);
-assert.equal(pic.svg.match(/data-hxs-line="2" data-hxs-usepic-line="5"/g)?.length, 2);
-assert.match(pic.svg, /data-hxs-usepic-each-copy="2"/);
-assert.doesNotMatch(pic.plain_svg, /data-hxs-/);
+const mark = draw('group([circle([0,0],3)]) as @dot;\neach [5,20] as @x {\n  draw @dot | at([@x,0]);\n}', undefined, true);
+assert.equal(mark.svg.match(/data-hxs-line="3"/g)?.length, 2);
+assert.match(mark.svg, /data-hxs-each-copy="2"/);
+assert.doesNotMatch(mark.svg, /data-hxs-usepic/);
+assert.doesNotMatch(mark.plain_svg, /data-hxs-/);
+assert.doesNotMatch(window.HelixHL.highlight('pic => @pic'), /class="t-w">pic</);
 const color = window.HelixHL.highlight("10 as @宽; draw text([0,0],'a // <b>'); draw circle([@宽,0],1) | fill(alpha('warm',0.5));");
 assert.match(color, /class="t-w">as</);
 assert.match(color, /class="t-k">fill</);
