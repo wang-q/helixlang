@@ -49,7 +49,9 @@ impl Fault {
             format!(" at `{at}`")
         };
         let mut message = format!("{hint}{token} ({:?})", e.kind);
-        if e.kind == Kind::UnknownName
+        if e.kind == Kind::UnknownName && at == "valign" {
+            message.push_str(". Use `anchor('base')`, `anchor('center')`, `anchor('north')` or `anchor('south')` for base, middle, top or bottom.");
+        } else if e.kind == Kind::UnknownName
             && !at.is_empty()
             && !at.starts_with('@')
             && source[..e.span.start].trim_end().ends_with('|')

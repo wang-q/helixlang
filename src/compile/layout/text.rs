@@ -1130,48 +1130,6 @@ impl Keys {
         }
     }
 
-    /// `valign` was the vertical half of the anchor, before `anchor` took both
-    /// axes. It still reads, so that an old figure says what to write instead of
-    /// "unknown key", and it maps onto the word that means the same point.
-    pub(in crate::compile) fn valign(
-        &mut self,
-        diags: &mut Vec<Diag>,
-    ) -> Option<VAlign> {
-        let k = self.take("valign")?;
-        let word = match &k.value {
-            Some(Value::Ident(word)) => word.as_str(),
-            _ => "",
-        };
-        let today = match word {
-            "base" => "base",
-            "middle" => "center",
-            "top" => "north",
-            "bottom" => "south",
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`valign` accepts `base`, `middle`, `top`, `bottom`"
-                        .to_string(),
-                });
-                return None;
-            }
-        };
-        diags.push(Diag {
-            line: k.line,
-            col: k.col,
-            msg: format!(
-                "`valign('{word}')` is merged into `anchor`: write `anchor('{today}')` here"
-            ),
-        });
-        Some(match word {
-            "middle" => VAlign::Center,
-            "top" => VAlign::North,
-            "bottom" => VAlign::South,
-            _ => VAlign::Base,
-        })
-    }
-
     /// `anchor` on a box: which of its twelve points the box is hung by.
     pub(in crate::compile) fn hang(&mut self, diags: &mut Vec<Diag>) -> Option<Hang> {
         let k = self.take("anchor")?;

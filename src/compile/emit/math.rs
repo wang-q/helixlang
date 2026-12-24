@@ -24,10 +24,7 @@ impl Compiler<'_> {
         self.no_zigzag(&mut keys, "`math`");
         self.no_shadow(&mut keys, "`math`");
         self.no_fading(&mut keys, "`math`");
-        let (anchor, mut valign) = keys.anchor(&mut self.diags);
-        if let Some(old) = keys.valign(&mut self.diags) {
-            valign = old;
-        }
+        let (anchor, valign) = keys.anchor(&mut self.diags);
         let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
         let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), &mut self.diags);
         let rotate = keys.num("rotate", &mut self.diags).unwrap_or(0.0);

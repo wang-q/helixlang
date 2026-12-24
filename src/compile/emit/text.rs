@@ -23,10 +23,7 @@ impl Compiler<'_> {
         self.no_zigzag(&mut keys, "`text`");
         self.no_shadow(&mut keys, "`text`");
         self.no_fading(&mut keys, "`text`");
-        let (anchor, mut valign) = keys.anchor(&mut self.diags);
-        if let Some(old) = keys.valign(&mut self.diags) {
-            valign = old;
-        }
+        let (anchor, valign) = keys.anchor(&mut self.diags);
         // `size` is a typographic length, not a geometric one: a group's
         // `scale` moves the point the text sits on, never how big it is.
         let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);

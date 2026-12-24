@@ -164,11 +164,19 @@ fn the_three_way_spelling_is_gone() {
     );
 }
 
-/// `valign=` 并进了 `anchor=`，报错里给出今天该写的那一个词。
+/// The removed vertical-only modifier must fail even without a drawing.
 #[test]
 fn valign_says_what_to_write_instead() {
-    let msg = err("draw text([0, 0],\"x\") | valign('middle');");
-    assert!(msg.contains("`anchor('center')`"), "{msg}");
+    for src in [
+        "draw text([0,0],'x') | valign('middle');",
+        "options() | valign('middle')",
+        "valign(text([0,0],'x'),'middle')",
+        "each [] as @p { draw math(@p,'x') | valign('middle'); }",
+    ] {
+        let msg = err(src);
+        assert!(msg.contains("UnknownName"), "{src}: {msg}");
+        assert!(msg.contains("`anchor('center')`"), "{src}: {msg}");
+    }
 }
 
 fn shape<'a>(fig: &'a helixlang::Figure, name: &str) -> &'a helixlang::Shape {
