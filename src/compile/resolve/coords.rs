@@ -2,6 +2,7 @@
 
 use crate::ast::{Coord, Diag, Key, Leg, Value, nearest};
 use crate::compile::{Carry, Compiler, fmt_num};
+use crate::geom::coordinates::{along, foot, polar};
 use crate::ir::{Bounds, Item, P, Place, Seg, Style};
 use crate::shape::{ANCHORS, Shape};
 use crate::{ast, geom};
@@ -301,11 +302,6 @@ pub(in crate::compile) enum Crossable {
     Stroke(geom::Path),
 }
 
-pub(in crate::compile) fn polar(angle: f32, radius: f32) -> P {
-    let (sin, cos) = angle.to_radians().sin_cos();
-    P::new(radius * cos, radius * sin)
-}
-
 /// The centre of an `arc` written without `center=`: the stroke before it
 /// stopped at `start`, and that point sits on the circle at `from` degrees, so
 /// the centre is one radius back along that heading.
@@ -425,57 +421,6 @@ pub(in crate::compile) fn turn_dir(
         [.., prev, last] => Some((last.x - prev.x, last.y - prev.y)),
         _ => carry.map(|c| c.dir),
     }
-}
-
-/// `a ! t ! b`, `a ! 1cm ! b`, `a ! 1cm ! 90: b`: a step out from `a` along
-/// the ray to `b`.
-///
-/// A share of the ray needs no direction — half of an empty ray is the same
-/// point — so `None` is reserved for the one case that really is undefined: a
-/// length along a ray that has none.
-///
-/// The turn is applied to the ray, not to the result, and the length is read
-/// off the unturned ray: `1cm` is a distance whichever way the ray points.
-pub(in crate::compile) fn along(
-    p: P,
-    to: P,
-    step: ast::Step,
-    turn: Option<f32>,
-) -> Option<P> {
-    let (dx, dy) = (to.x - p.x, to.y - p.y);
-    let len = (dx * dx + dy * dy).sqrt();
-    let (dx, dy) = match turn {
-        Some(deg) => {
-            let (sin, cos) = deg.to_radians().sin_cos();
-            (dx * cos - dy * sin, dx * sin + dy * cos)
-        }
-        None => (dx, dy),
-    };
-    let k = match step {
-        ast::Step::Part(t) => t,
-        ast::Step::Length(d) => {
-            if len == 0.0 {
-                return None;
-            }
-            d / len
-        }
-    };
-    Some(P::new(p.x + dx * k, p.y + dy * k))
-}
-
-/// The foot of the perpendicular from `through` on the line `p`–`onto`.
-///
-/// The line, not the segment: TikZ's `($(b)!(a)!(c)$)` drops it on the line
-/// through the two points, so a foot beyond an end is an answer, not an error.
-/// `None` only when the two points that name the line are the same point.
-pub(in crate::compile) fn foot(p: P, through: P, onto: P) -> Option<P> {
-    let (dx, dy) = (onto.x - p.x, onto.y - p.y);
-    let d2 = dx * dx + dy * dy;
-    if d2 == 0.0 {
-        return None;
-    }
-    let t = ((through.x - p.x) * dx + (through.y - p.y) * dy) / d2;
-    Some(P::new(p.x + t * dx, p.y + t * dy))
 }
 
 /// The box a turned run covers: its four corners swung about its own middle.

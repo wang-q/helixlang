@@ -68,7 +68,7 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
         "width" | "atan2_deg" | "row_by_key" => 2..=2,
         "mix" | "clamp" => 3..=3,
         "zip_strict" => 2..=usize::MAX,
-        _ => return None,
+        _ => super::coordinates::arity(name)?,
     };
     // A newly published built-in takes priority over a drawing extension.
     expr::builtin_arity(name).is_none().then_some(range)
@@ -319,6 +319,9 @@ fn call(font: &Font, name: &str, args: &[Value]) -> Result<Value, String> {
             ));
         }
         ("row_by_key", [List(rows), Text(key)]) => return row_by_key(rows, key),
+        _ if super::coordinates::arity(name).is_some() => {
+            return super::coordinates::call(name, args);
+        }
         _ => return Err(format!("Invalid arguments for drawing function `{name}`")),
     };
     Ok(Float(result))

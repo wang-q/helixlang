@@ -6,7 +6,7 @@ use super::{
     eval, tokens,
 };
 use crate::{
-    ast::{self, Coord},
+    ast,
     expr::{Value, embed},
 };
 use chumsky::{input::MapExtra, label::LabelError, prelude::*};
@@ -263,30 +263,7 @@ pub(super) fn expression<'s>(
     .boxed()
 }
 
-pub(super) fn point(value: &Value) -> Result<Coord, String> {
-    if let Value::List(items) = value
-        && let [x, y] = items.as_slice()
-    {
-        return Ok(Coord::Abs(eval::number(x)? as f32, eval::number(y)? as f32));
-    }
-    Err("Expected a point [x,y]".into())
-}
-
-pub(super) fn points(value: Value) -> Result<Vec<Coord>, String> {
-    if let Value::List(items) = &value {
-        if items.is_empty() {
-            return Err("Expected a nonempty array of points".into());
-        }
-        if items.iter().any(|v| matches!(v, Value::List(_))) {
-            return items
-                .iter()
-                .enumerate()
-                .map(|(i, v)| point(v).map_err(|e| format!("Point {}: {e}", i + 1)))
-                .collect();
-        }
-    }
-    point(&value).map(|p| vec![p])
-}
+pub(super) use super::coordinates::{point, points};
 
 /// Find the owning key even when an annotation has its own option list.
 fn key_name<'a>(drawing: &'a Drawing, start: usize) -> &'a str {
@@ -344,6 +321,11 @@ pub(super) fn key_value(
             "`{key}=` requires a number, got {}",
             value.type_name()
         ));
+    }
+    if matches!(key, "center" | "at" | "apex" | "anchors")
+        && matches!(&value, Value::Text(_) | Value::List(_))
+    {
+        return point(&value).map(ast::Value::Coord);
     }
     match value {
         Value::Text(text) => {

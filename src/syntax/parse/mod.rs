@@ -1,5 +1,6 @@
 //! Parse HXS statements and evaluate value positions with HelixExpr.
 
+mod coordinates;
 mod diagnostic;
 mod drawing;
 mod eval;

@@ -9,6 +9,7 @@
 //! flips the axis does so at its own output boundary (`render/svg/mod.rs` for SVG);
 //! nothing here knows about the flip.
 
+pub(crate) mod coordinates;
 pub(crate) mod meet;
 
 use crate::ir::{Item, P, Seg as IrSeg};

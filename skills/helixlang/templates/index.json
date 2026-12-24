@@ -12,7 +12,7 @@
    "file": "templates/01-point.hxs",
    "covers": "point",
    "source": "docs/topics/coordinates.md",
-   "line": 106,
+   "line": 107,
    "lock": "golden",
    "statements": [
     "rect",
@@ -235,7 +235,7 @@
    "file": "templates/20-meet.hxs",
    "covers": "meet",
    "source": "docs/topics/coordinates.md",
-   "line": 1370,
+   "line": 1371,
    "lock": "golden",
    "statements": [
     "rect",
@@ -795,7 +795,7 @@
    "covers": "layer",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.11，行 2320「2.11 图层」"
+   "spec": "references/spec/HELIXLANG.md §2.11，行 2333「2.11 图层」"
   },
   {
    "covers": "tree",
