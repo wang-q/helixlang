@@ -2385,12 +2385,12 @@ draw on_path("route",0.5)
 | `usepic` | `pic` |
 | `arc`、`wedge`、`project`、`options`、`newline` | 无 |
 
-其他字段只保存显式给出的选项。重复项保存在 `items` 数组，每项是一个 `[字段名,值]` 对。
+其余字段保存显式设置的选项。[按调用次序追加的选项](#23-键)一律写在 `items` 数组里，即使只有一项也不能写在记录顶层。
+例如 `label("A") | pin("B")` 对应 `["items",[["label","A"],["pin","B"]]]`。在这个图元上继续调用 `label("C")`，C 排在 B 后面。
 记录字段沿用绘图键名。`line_join`、`split_node`、`take_side`、`minimum`、`maximum`、
 `lower_text`、`upper_data`、`outline` 对应 `join`、`split`、`take`、`min`、`max`、
 `lower`、`upper`、`draw`。`x_axis`、`y_axis`、`segment_length` 对应 `x-axis`、`y-axis`、
-`segment-length`。其余选项使用函数名。调用方可以直接传入这些记录。缺少必需字段、
-未知字段、重复字段、无效值以及同时保存 `fill` 与 `pattern` 都会报错。
+`segment-length`。其余选项使用函数名。缺少必需字段、未知字段、重复字段、无效值以及同时保存 `fill` 与 `pattern` 都会报错。
 
 必需字段说明如何构造值。绘制时还会检查几何条件、适用范围、样式和名字。
 例如 `circle([0,0])` 可以先绑定，再调用 `r(10)` 给出半径，缺少尺寸依据时直接绘制会报错。

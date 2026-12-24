@@ -206,6 +206,31 @@ fn options_and_repeatable_annotations_keep_their_order() {
 }
 
 #[test]
+fn repeated_fields_use_one_order_in_external_records_and_pipelines() {
+    let circle = "['kind','circle'],['at',[0,0]],['r',12]";
+    let labels = format!("[{circle},['items',[['label','A'],['pin','B']]]]");
+    let direct = "draw circle([0,0],12) | label('A') | pin('B') | label('C');";
+    same(&format!("{labels} | label('C')"), direct);
+    let record = execute(&labels).unwrap().result.unwrap();
+    let input = Vars::from([("external".into(), record.into())]);
+    let run = execute_with("draw @external | label('C');", &input).unwrap();
+    assert_eq!(to_svg(&run.figure), svg(direct));
+
+    let mixed = format!("[{circle},['label','A'],['items',[['pin','B']]]]");
+    for source in [
+        format!("draw {mixed};"),
+        format!("{mixed} | label('C')"),
+        format!("draw [{circle},['pin','B']];"),
+        "draw [['kind','project'],['point',options() | p([0,0,0]) | r(2)]];".into(),
+        "draw project() | point([['kind','options'],['p',[0,0,0]],['r',2]]);".into(),
+        "draw [['kind','chart'],['a',[0,0]],['b',[100,50]],['line',options() | x([0,1]) | y([0,1])]];".into(),
+    ] {
+        let ds = execute(&source).expect_err(&source);
+        assert!(ds[0].msg.contains("`items`"), "{source}: {ds:?}");
+    }
+}
+
+#[test]
 fn reusable_shapes_have_no_identity_until_drawn() {
     let source = "(g => @g | fill('track') | width(2)) as @theme;
         circle([0,0],14) | @theme() as @node;

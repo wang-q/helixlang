@@ -136,6 +136,12 @@ impl<'a> Graphic<'a> {
                     }
                     keys.push(option(self.kind, name, v, line, col, depth)?);
                 }
+            } else if repeated(self.kind, key) {
+                // Sorting singleton fields would reorder these relative to `items`.
+                return Err(format!(
+                    "Store `{key}` on `{}` in `items` as a [name,value] pair.",
+                    self.kind
+                ));
             } else {
                 keys.push(option(self.kind, key, value, line, col, depth)?);
             }
