@@ -31,6 +31,7 @@
 | [24-hxs-migration.md](24-hxs-migration.md) | HXS 与 HelixExpr 的语法对照及旧图稿迁移 | 指南 |
 | [25-programs.md](25-programs.md) | 完整程序的执行、返回值、绘图扩展与兼容性验收 | 设计 |
 | [26-expression-extensions.md](26-expression-extensions.md) | 绘图参数的表达式边界、混合程序的作用域和空循环检查 | 设计与联调记录 |
+| [27-array-coordinates.md](27-array-coordinates.md) | 用数组和宿主函数表示坐标，统一参数和标点 | 设计与迁移 |
 
 本仓库的源码行号对应各篇写作时的提交。代码变动后可按函数名定位。
 参考实现的路径相对于 `ref/`，省略目录时可按文件名查找。
