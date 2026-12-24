@@ -47,18 +47,19 @@ fn at(fig: &helixlang::Figure, name: &str) -> P {
 }
 
 /// The two circles of a compass construction, and the crossing above them.
-const TRIANGLE: &str = "\
-point [0, 0] name=a;
-point [75, 15] name=b;
-circle 'a' through=b name=d;
-circle 'b' through=a name=e;
+const TRIANGLE: &str = " draw point([0, 0],'a');
+draw point([75, 15],'b');
+draw circle('a') | through('b') | name('d');
+draw circle('b') | through('a') | name('e');
 ";
 
 /// Euclid's Proposition I: two circles through each other's centre, so the
 /// crossing is the third vertex of an equilateral triangle.
 #[test]
 fn the_crossing_is_equilateral() {
-    let fig = ok(&format!("{TRIANGLE}meet 'd' 'e' take=above name=c;"));
+    let fig = ok(&format!(
+        "{TRIANGLE}draw meet('d','e') | take_side('above') | name('c');"
+    ));
     let (a, b, c) = (at(&fig, "a"), at(&fig, "b"), at(&fig, "c"));
     let side = (b.x - a.x).hypot(b.y - a.y);
     for (from, what) in [(a, "AC"), (b, "BC")] {
@@ -75,8 +76,12 @@ fn the_crossing_is_equilateral() {
 /// `take=below` names it.
 #[test]
 fn the_other_crossing_is_a_mirror() {
-    let up = ok(&format!("{TRIANGLE}meet 'd' 'e' take=above name=c;"));
-    let down = ok(&format!("{TRIANGLE}meet 'd' 'e' take=below name=c;"));
+    let up = ok(&format!(
+        "{TRIANGLE}draw meet('d','e') | take_side('above') | name('c');"
+    ));
+    let down = ok(&format!(
+        "{TRIANGLE}draw meet('d','e') | take_side('below') | name('c');"
+    ));
     let (a, b) = (at(&up, "a"), at(&up, "b"));
     let mid = P::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
     let (p, q) = (at(&up, "c"), at(&down, "c"));
@@ -94,7 +99,9 @@ fn the_other_crossing_is_a_mirror() {
 /// smaller x, whichever the algebra happened to produce first.
 #[test]
 fn a_direction_is_a_side_not_an_index() {
-    let fig = ok(&format!("{TRIANGLE}meet 'd' 'e' take=left name=c;"));
+    let fig = ok(&format!(
+        "{TRIANGLE}draw meet('d','e') | take_side('left') | name('c');"
+    ));
     let c = at(&fig, "c");
     let mid = (at(&fig, "a").x + at(&fig, "b").x) / 2.0;
     assert!(c.x < mid, "`left` 取左边那个：{c:?}");
@@ -104,9 +111,11 @@ fn a_direction_is_a_side_not_an_index() {
 /// choice with it — the same rule a relative placement follows.
 #[test]
 fn a_turned_group_turns_the_choice() {
-    let plain = ok(&format!("{TRIANGLE}meet 'd' 'e' take=above name=c;"));
+    let plain = ok(&format!(
+        "{TRIANGLE}draw meet('d','e') | take_side('above') | name('c');"
+    ));
     let turned = ok(&format!(
-        "group rotate=90 at=[400, 400] {{ {TRIANGLE} meet 'd' 'e' take=above name=c; }}"
+        "draw group() | rotate(90) | at([400, 400]) {{ {TRIANGLE} draw meet('d','e') | take_side('above') | name('c'); }}"
     ));
     let c = at(&turned, "c");
     let p = at(&plain, "c");
@@ -122,7 +131,7 @@ fn a_turned_group_turns_the_choice() {
 /// answer: say so rather than picking one.
 #[test]
 fn two_crossings_need_a_word() {
-    let message = err(&format!("{TRIANGLE}meet 'd' 'e' name=c;"));
+    let message = err(&format!("{TRIANGLE}draw meet('d','e') | name('c');"));
     assert!(
         message.contains("The two circles meet at two points"),
         "{message}"
@@ -133,11 +142,11 @@ fn two_crossings_need_a_word() {
 /// the two numbers that say why.
 #[test]
 fn circles_that_are_apart_do_not_meet() {
-    let message = err("point [0, 0] name=a;\n\
-         point [100, 0] name=b;\n\
-         circle 'a' r=10 name=d;\n\
-         circle 'b' r=10 name=e;\n\
-         meet 'd' 'e' take=above name=c;");
+    let message = err("draw point([0, 0],'a');
+ draw point([100, 0],'b');
+ draw circle('a',10) | name('d');
+ draw circle('b',10) | name('e');
+ draw meet('d','e') | take_side('above') | name('c');");
     assert!(message.contains("do not intersect"), "{message}");
     assert!(message.contains("100"), "圆心距要说出来：{message}");
 }
@@ -145,9 +154,9 @@ fn circles_that_are_apart_do_not_meet() {
 /// One circle inside the other, touching nothing.
 #[test]
 fn one_circle_inside_another_does_not_meet() {
-    let message = err("circle [0, 0] r=40 name=d;\n\
-         circle [5, 0] r=10 name=e;\n\
-         meet 'd' 'e' take=above name=c;");
+    let message = err("draw circle([0, 0],40) | name('d');
+ draw circle([5, 0],10) | name('e');
+ draw meet('d','e') | take_side('above') | name('c');");
     assert!(message.contains("do not intersect"), "{message}");
 }
 
@@ -155,9 +164,9 @@ fn one_circle_inside_another_does_not_meet() {
 /// change the answer.
 #[test]
 fn a_tangent_pair_meets_without_a_word() {
-    let fig = ok("circle [0, 0] r=10 name=d;\n\
-         circle [20, 0] r=10 name=e;\n\
-         meet 'd' 'e' name=c;");
+    let fig = ok("draw circle([0, 0],10) | name('d');
+ draw circle([20, 0],10) | name('e');
+ draw meet('d','e') | name('c');");
     let c = at(&fig, "c");
     assert!((c.x - 10.0).abs() < 1e-3 && c.y.abs() < 1e-3, "{c:?}");
 }
@@ -165,33 +174,36 @@ fn a_tangent_pair_meets_without_a_word() {
 /// A box is not a circle: it has no single radius to intersect with.
 #[test]
 fn a_box_is_not_a_circle() {
-    let message = err("rect [0, 0] [20, 20] name=d;\n\
-         circle [30, 10] r=20 name=e;\n\
-         meet 'd' 'e' take=above name=c;");
+    let message = err("draw rect([0, 0],[20, 20]) | name('d');
+ draw circle([30, 10],20) | name('e');
+ draw meet('d','e') | take_side('above') | name('c');");
     assert!(message.contains("is a box"), "{message}");
 }
 
 #[test]
 fn meet_arity_diagnostic_names_geometric_objects_not_only_circles() {
-    let message = err("circle [0, 0] r=10 name=d; meet 'd' name=c;");
-    assert!(message.contains("Invalid syntax here"), "{message}");
+    let message = err("draw circle([0, 0],10) | name('d'); draw meet('d') | name('c');");
+    assert!(
+        message.contains("Arity") && message.contains("meet"),
+        "{message}"
+    );
 }
 
 /// A point on a shape cannot stand in for the name of that shape.
 #[test]
 fn meet_wants_two_names() {
-    let message = err("circle [0, 0] r=10 name=d;\n\
-         circle [10, 0] r=10 name=e;\n\
-         meet 'd' anchor('d','center') take=above name=c;");
-    assert!(message.contains("takes two names"), "{message}");
+    let message = err("draw circle([0, 0],10) | name('d');
+ draw circle([10, 0],10) | name('e');
+ draw meet('d',anchor('d','center')) | take_side('above') | name('c');");
+    assert!(message.contains("two nonempty text names"), "{message}");
 }
 
 #[test]
 fn meet_rejects_a_name_shared_by_a_place_and_a_path() {
-    let message = err("circle [0, 0] r=10 name=x;\n\
-         line [-20, 0] [20, 0] name=x;\n\
-         circle [0, 10] r=10 name=y;\n\
-         meet 'x' 'y' take=right name=cross;");
+    let message = err("draw circle([0, 0],10) | name('x');
+ draw line([-20, 0],[20, 0]) | name('x');
+ draw circle([0, 10],10) | name('y');
+ draw meet('x','y') | take_side('right') | name('cross');");
     assert!(
         message.contains("is both a place name and a path name"),
         "{message}"
@@ -203,7 +215,7 @@ fn meet_rejects_a_name_shared_by_a_place_and_a_path() {
 #[test]
 fn a_crossing_cannot_take_a_taken_name() {
     let message = err(&format!(
-        "{TRIANGLE}point [0, 0] name=c;\nmeet 'd' 'e' take=above name=c;"
+        "{TRIANGLE}draw point([0, 0],'c');\ndraw meet('d','e') | take_side('above') | name('c');"
     ));
     assert!(message.contains("is already taken"), "{message}");
 }
@@ -211,16 +223,20 @@ fn a_crossing_cannot_take_a_taken_name() {
 /// `take=` is one of the four words, and a typo is told which four.
 #[test]
 fn take_is_one_of_four_words() {
-    let message = err(&format!("{TRIANGLE}meet 'd' 'e' take=up name=c;"));
+    let message = err(&format!(
+        "{TRIANGLE}draw meet('d','e') | take_side('up') | name('c');"
+    ));
     assert!(message.contains("`above`"), "{message}");
 }
 
 /// A compound direction is not a fifth spelling for `take=`.
 #[test]
 fn take_rejects_compound_directions() {
-    let message = err(&format!("{TRIANGLE}meet 'd' 'e' take=above left name=c;"));
+    let message = err(&format!(
+        "{TRIANGLE}draw meet('d','e') | take_side('above') | left(1) | name('c');"
+    ));
     assert!(
-        message.contains("`meet` accepts only `take=` and `name=`"),
+        message.contains("`meet` accepts only `take_side` and `name`"),
         "{message}"
     );
     assert!(message.contains("`left`"), "{message}");
@@ -239,9 +255,9 @@ fn take_rejects_compound_directions() {
 /// statement says nothing about which one it wants.
 #[test]
 fn a_stroke_that_leaves_the_rim_crosses_it_once() {
-    let fig = ok("circle [0, 0] r=10 name=c;\n\
-         line [0, 0] [40, 0] name=ray;\n\
-         meet 'c' 'ray' name=g;");
+    let fig = ok("draw circle([0, 0],10) | name('c');
+ draw line([0, 0],[40, 0]) | name('ray');
+ draw meet('c','ray') | name('g');");
     let g = at(&fig, "g");
     assert!((g.x - 10.0).abs() < 1e-3 && g.y.abs() < 1e-3, "{g:?}");
 }
@@ -250,9 +266,9 @@ fn a_stroke_that_leaves_the_rim_crosses_it_once() {
 /// says nothing about the figure.
 #[test]
 fn the_two_sides_of_a_meet_are_interchangeable() {
-    let fig = ok("circle [0, 0] r=10 name=c;\n\
-         line [0, 0] [40, 0] name=ray;\n\
-         meet 'ray' 'c' name=g;");
+    let fig = ok("draw circle([0, 0],10) | name('c');
+ draw line([0, 0],[40, 0]) | name('ray');
+ draw meet('ray','c') | name('g');");
     let g = at(&fig, "g");
     assert!((g.x - 10.0).abs() < 1e-3 && g.y.abs() < 1e-3, "{g:?}");
 }
@@ -260,10 +276,10 @@ fn the_two_sides_of_a_meet_are_interchangeable() {
 /// A chord through the middle crosses twice, and then the word decides.
 #[test]
 fn a_chord_crosses_twice() {
-    let fig = ok("circle [0, 0] r=10 name=c;\n\
-         line [-20, 0] [20, 0] name=chord;\n\
-         meet 'c' 'chord' take=right name=east;\n\
-         meet 'c' 'chord' take=left name=west;");
+    let fig = ok("draw circle([0, 0],10) | name('c');
+ draw line([-20, 0],[20, 0]) | name('chord');
+ draw meet('c','chord') | take_side('right') | name('east');
+ draw meet('c','chord') | take_side('left') | name('west');");
     let (e, w) = (at(&fig, "east"), at(&fig, "west"));
     assert!((e.x - 10.0).abs() < 1e-3 && e.y.abs() < 1e-3, "{e:?}");
     assert!((w.x + 10.0).abs() < 1e-3 && w.y.abs() < 1e-3, "{w:?}");
@@ -272,9 +288,9 @@ fn a_chord_crosses_twice() {
 /// Two crossings and no word is the one thing `meet` will not guess.
 #[test]
 fn a_chord_without_a_word_says_so() {
-    let message = err("circle [0, 0] r=10 name=c;\n\
-         line [-20, 0] [20, 0] name=chord;\n\
-         meet 'c' 'chord' name=east;");
+    let message = err("draw circle([0, 0],10) | name('c');
+ draw line([-20, 0],[20, 0]) | name('chord');
+ draw meet('c','chord') | name('east');");
     assert!(
         message.contains("The line and the circle meet at two points"),
         "{message}"
@@ -285,9 +301,9 @@ fn a_chord_without_a_word_says_so() {
 /// the rim if it were extended does not reach it.
 #[test]
 fn a_stroke_stops_where_it_stops() {
-    let message = err("circle [100, 0] r=10 name=c;\n\
-         line [0, 0] [40, 0] name=short;\n\
-         meet 'c' 'short' name=g;");
+    let message = err("draw circle([100, 0],10) | name('c');
+ draw line([0, 0],[40, 0]) | name('short');
+ draw meet('c','short') | name('g');");
     assert!(message.contains("do not intersect"), "{message}");
     assert!(message.contains("60"), "最近距离要说出来：{message}");
 }
@@ -296,18 +312,18 @@ fn a_stroke_stops_where_it_stops() {
 /// crossing, not two.
 #[test]
 fn a_vertex_on_the_rim_is_one_crossing() {
-    let fig = ok("circle [0, 0] r=10 name=c;\n\
-         line [0, 0] [10, 0] [10, 30] name=bent;\n\
-         meet 'c' 'bent' name=g;");
+    let fig = ok("draw circle([0, 0],10) | name('c');
+ draw line([0, 0],[10, 0],[10, 30]) | name('bent');
+ draw meet('c','bent') | name('g');");
     let g = at(&fig, "g");
     assert!((g.x - 10.0).abs() < 1e-3 && g.y.abs() < 1e-3, "{g:?}");
 }
 
 #[test]
 fn a_near_endpoint_rim_crossing_snaps_to_the_segment() {
-    let fig = ok("circle [11.00005, 0] r=1 name=rim;\n\
-         line [0, 0] [10, 0] name=segment;\n\
-         meet 'rim' 'segment' name=cross;");
+    let fig = ok("draw circle([11.00005, 0],1) | name('rim');
+ draw line([0, 0],[10, 0]) | name('segment');
+ draw meet('rim','segment') | name('cross');");
     assert_eq!(at(&fig, "cross"), P::new(10.0, 0.0));
 }
 
@@ -318,9 +334,11 @@ fn a_near_endpoint_rim_crossing_snaps_to_the_segment() {
 fn a_closed_stroke_keeps_its_closing_edge() {
     // The rim sits on the hypotenuse `y = x`, 5 from each of the other sides,
     // which miss. Both roots land on the closing edge the statement never wrote.
-    let fig = ok("line [0, 0] [20, 0] [20, 20] close name=hull;\n\
-         circle [5, 5] r=3 name=c;\n\
-         meet 'c' 'hull' take=above name=g;");
+    let fig = ok(
+        "draw line([0, 0],[20, 0],[20, 20]) | close() | name('hull');
+ draw circle([5, 5],3) | name('c');
+ draw meet('c','hull') | take_side('above') | name('g');",
+    );
     let g = at(&fig, "g");
     let d = 3.0 / 2.0f32.sqrt();
     assert!(
@@ -333,9 +351,9 @@ fn a_closed_stroke_keeps_its_closing_edge() {
 /// the geometry, which is how a construction line is named without being seen.
 #[test]
 fn a_stroke_with_no_ink_is_still_a_path() {
-    let fig = ok("circle [0, 0] r=10 name=c;\n\
-         line [0, 0] [40, 0] name=ray stroke=none;\n\
-         meet 'c' 'ray' name=g;");
+    let fig = ok("draw circle([0, 0],10) | name('c');
+ draw line([0, 0],[40, 0]) | name('ray') | stroke('none');
+ draw meet('c','ray') | name('g');");
     let g = at(&fig, "g");
     assert!((g.x - 10.0).abs() < 1e-3, "{g:?}");
 }
@@ -344,20 +362,20 @@ fn a_stroke_with_no_ink_is_still_a_path() {
 /// space by the time `meet` asks.
 #[test]
 fn a_group_shifts_the_rim_and_the_chord_together() {
-    let fig = ok("group at=[100, 0] {\n\
-           circle [0, 0] r=10 name=c;\n\
-           line [-20, 0] [20, 0] name=chord;\n\
-           meet 'c' 'chord' take=right name=g;\n\
-         }");
+    let fig = ok("draw group() | at([100, 0]) {
+ draw circle([0, 0],10) | name('c');
+ draw line([-20, 0],[20, 0]) | name('chord');
+ draw meet('c','chord') | take_side('right') | name('g');
+ }");
     let g = at(&fig, "g");
     assert!((g.x - 110.0).abs() < 1e-3 && g.y.abs() < 1e-3, "{g:?}");
 }
 
 #[test]
 fn circle_against_a_curve_is_still_unsupported() {
-    let message = err("circle [0, 0] r=10 name=c;\n\
-         bend [0, -20] [0, 20] angle=40 name=swell;\n\
-         meet 'c' 'swell' name=g;");
+    let message = err("draw circle([0, 0],10) | name('c');
+ draw bend([0, -20],[0, 20]) | angle(40) | name('swell');
+ draw meet('c','swell') | name('g');");
     assert!(
         message.contains("currently handles only straight segments"),
         "{message}"
@@ -368,9 +386,9 @@ fn circle_against_a_curve_is_still_unsupported() {
 /// itself rather than anything the two lines would do if they were longer.
 #[test]
 fn two_strokes_cross_where_their_pieces_cross() {
-    let fig = ok("line [0, 0] [100, 100] name=up;\n\
-         line [0, 100] [100, 0] name=down;\n\
-         meet 'up' 'down' name=x;");
+    let fig = ok("draw line([0, 0],[100, 100]) | name('up');
+ draw line([0, 100],[100, 0]) | name('down');
+ draw meet('up','down') | name('x');");
     let x = at(&fig, "x");
     assert!(
         (x.x - 50.0).abs() < 1e-3 && (x.y - 50.0).abs() < 1e-3,
@@ -380,9 +398,9 @@ fn two_strokes_cross_where_their_pieces_cross() {
 
 #[test]
 fn a_near_endpoint_stroke_crossing_snaps_to_the_segment() {
-    let fig = ok("line [0, 0] [10, 0] name=a;\n\
-         line [10.00005, -1] [10.00005, 1] name=b;\n\
-         meet 'a' 'b' name=cross;");
+    let fig = ok("draw line([0, 0],[10, 0]) | name('a');
+ draw line([10.00005, -1],[10.00005, 1]) | name('b');
+ draw meet('a','b') | name('cross');");
     assert_eq!(at(&fig, "cross"), P::new(10.0, 0.0));
 }
 
@@ -390,9 +408,9 @@ fn a_near_endpoint_stroke_crossing_snaps_to_the_segment() {
 /// two pieces that would cross if extended do not cross.
 #[test]
 fn two_strokes_that_stop_short_do_not_meet() {
-    let message = err("line [0, 0] [20, 20] name=up;\n\
-         line [60, 20] [80, 0] name=down;\n\
-         meet 'up' 'down' name=x;");
+    let message = err("draw line([0, 0],[20, 20]) | name('up');
+ draw line([60, 20],[80, 0]) | name('down');
+ draw meet('up','down') | name('x');");
     assert!(message.contains("do not intersect"), "{message}");
 }
 
@@ -401,9 +419,9 @@ fn two_strokes_that_stop_short_do_not_meet() {
 /// crossing at all.
 #[test]
 fn parallel_strokes_do_not_meet() {
-    let message = err("line [0, 0] [100, 0] name=a;\n\
-         line [0, 20] [100, 20] name=b;\n\
-         meet 'a' 'b' name=x;");
+    let message = err("draw line([0, 0],[100, 0]) | name('a');
+ draw line([0, 20],[100, 20]) | name('b');
+ draw meet('a','b') | name('x');");
     assert!(message.contains("do not intersect"), "{message}");
 }
 
@@ -411,10 +429,10 @@ fn parallel_strokes_do_not_meet() {
 /// which one the picture wants.
 #[test]
 fn a_polyline_can_cross_twice() {
-    let fig = ok("line [0, 0] [50, 100] [100, 0] name=v;\n\
-         line [0, 50] [100, 50] name=bar;\n\
-         meet 'v' 'bar' take=left name=west;\n\
-         meet 'v' 'bar' take=right name=east;");
+    let fig = ok("draw line([0, 0],[50, 100],[100, 0]) | name('v');
+ draw line([0, 50],[100, 50]) | name('bar');
+ draw meet('v','bar') | take_side('left') | name('west');
+ draw meet('v','bar') | take_side('right') | name('east');");
     let (w, e) = (at(&fig, "west"), at(&fig, "east"));
     assert!(
         (w.x - 25.0).abs() < 1e-3 && (w.y - 50.0).abs() < 1e-3,
@@ -430,12 +448,12 @@ fn a_polyline_can_cross_twice() {
 /// stroke was written first.
 #[test]
 fn the_two_strokes_of_a_meet_are_interchangeable() {
-    let a = ok("line [0, 0] [100, 100] name=up;\n\
-         line [0, 100] [100, 0] name=down;\n\
-         meet 'up' 'down' name=x;");
-    let b = ok("line [0, 0] [100, 100] name=up;\n\
-         line [0, 100] [100, 0] name=down;\n\
-         meet 'down' 'up' name=x;");
+    let a = ok("draw line([0, 0],[100, 100]) | name('up');
+ draw line([0, 100],[100, 0]) | name('down');
+ draw meet('up','down') | name('x');");
+    let b = ok("draw line([0, 0],[100, 100]) | name('up');
+ draw line([0, 100],[100, 0]) | name('down');
+ draw meet('down','up') | name('x');");
     assert_eq!(at(&a, "x"), at(&b, "x"));
 }
 
@@ -445,9 +463,11 @@ fn the_two_strokes_of_a_meet_are_interchangeable() {
 /// asks for the edge that only `close` supplies.
 #[test]
 fn a_loop_crosses_through_its_closing_edge() {
-    let fig = ok("line [0, 0] [100, 0] [100, 100] close name=tri;\n\
-         line [-20, 50] [120, 50] name=bar;\n\
-         meet 'tri' 'bar' take=left name=west;");
+    let fig = ok(
+        "draw line([0, 0],[100, 0],[100, 100]) | close() | name('tri');
+ draw line([-20, 50],[120, 50]) | name('bar');
+ draw meet('tri','bar') | take_side('left') | name('west');",
+    );
     let west = at(&fig, "west");
     assert!(
         (west.x - 50.0).abs() < 1e-3 && (west.y - 50.0).abs() < 1e-3,
@@ -465,9 +485,9 @@ fn a_rim_keeps_all_distinct_crossings_of_a_dense_polyline() {
             format!("[{:.7},{:.7}]", radius * angle.cos(), radius * angle.sin())
         })
         .collect::<Vec<_>>()
-        .join(" ");
+        .join(",");
     let message = err(&format!(
-        "circle [0,0] r=10 name=rim;\nline {points} name=stroke;\nmeet 'rim' 'stroke' name=cross;"
+        "draw circle([0,0],10) | name('rim');\ndraw line({points}) | name('stroke');\ndraw meet('rim','stroke') | name('cross');"
     ));
     assert!(message.contains("meet at 511 points"), "{message}");
 }
@@ -475,9 +495,9 @@ fn a_rim_keeps_all_distinct_crossings_of_a_dense_polyline() {
 /// A point is a place, not an edge: there is nothing there to cross.
 #[test]
 fn a_point_is_not_an_edge() {
-    let message = err("point [0, 0] name=p;\n\
-         line [-20, 0] [20, 0] name=chord;\n\
-         meet 'p' 'chord' name=g;");
+    let message = err("draw point([0, 0],'p');
+ draw line([-20, 0],[20, 0]) | name('chord');
+ draw meet('p','chord') | name('g');");
     assert!(message.contains("is a point"), "{message}");
 }
 
@@ -486,13 +506,13 @@ fn two_long_strokes_are_rejected_before_the_pair_search_exceeds_its_budget() {
     let points_a = (0..1_002)
         .map(|x| format!("[{x},0]"))
         .collect::<Vec<_>>()
-        .join(" ");
+        .join(",");
     let points_b = (0..1_002)
         .map(|x| format!("[{x},100]"))
         .collect::<Vec<_>>()
-        .join(" ");
+        .join(",");
     let source = format!(
-        "line {points_a} name=a;\nline {points_b} name=b;\nmeet 'a' 'b' name=c;"
+        "draw line({points_a}) | name('a');\ndraw line({points_b}) | name('b');\ndraw meet('a','b') | name('c');"
     );
     let diagnostics =
         helixlang::compile(&source).expect_err("pair budget should be enforced");
@@ -517,9 +537,9 @@ fn many_distinct_stroke_crossings_keep_the_multiple_intersection_diagnostic() {
         b.push(format!("[{right},{i}]"));
     }
     let source = format!(
-        "line {} name=a;\nline {} name=b;\nmeet 'a' 'b' name=c;",
-        a.join(" "),
-        b.join(" ")
+        "draw line({}) | name('a');\ndraw line({}) | name('b');\ndraw meet('a','b') | name('c');",
+        a.join(","),
+        b.join(",")
     );
     let diagnostics =
         helixlang::compile(&source).expect_err("the paths cross many times");
@@ -528,16 +548,16 @@ fn many_distinct_stroke_crossings_keep_the_multiple_intersection_diagnostic() {
 
 #[test]
 fn cubic_line_keeps_three_roots_and_clips_the_segment() {
-    let paths = "curve [0,-9] [40,13] [80,-13] [120,9] name=s;
-                 line [0,0] [120,0] name=axis;";
-    let message = err(&format!("{paths} meet 's' 'axis' name=m;"));
+    let paths = "draw curve([0,-9],[40,13],[80,-13],[120,9]) | name('s');
+                 draw line([0,0],[120,0]) | name('axis');";
+    let message = err(&format!("{paths} draw meet('s','axis') | name('m');"));
     assert!(message.contains("3 points"), "{message}");
     let fig = ok(&format!(
         "{paths}
-        meet 's' 'axis' take=left name=l;
-        meet 'axis' 's' take=right name=r;
-        line [50,0] [70,0] name=piece;
-        meet 's' 'piece' name=m;"
+        draw meet('s','axis') | take_side('left') | name('l');
+        draw meet('axis','s') | take_side('right') | name('r');
+        draw line([50,0],[70,0]) | name('piece');
+        draw meet('s','piece') | name('m');"
     ));
     for (name, x) in [("l", 30.), ("m", 60.), ("r", 90.)] {
         assert!((at(&fig, name).x - x).abs() < 1e-3);
@@ -546,11 +566,11 @@ fn cubic_line_keeps_three_roots_and_clips_the_segment() {
 
 #[test]
 fn cubic_tangencies_are_single_hits_even_off_the_midpoint() {
-    let fig = ok("curve [0,10] [30,-10] [60,0] [90,40] name=a;
-                curve [0,-10] [30,10] [60,0] [90,-40] name=b;
-                line [0,0] [90,0] name=c;
-                meet 'a' 'b' name=p;
-                meet 'c' 'a' name=q;");
+    let fig = ok("draw curve([0,10],[30,-10],[60,0],[90,40]) | name('a');
+                draw curve([0,-10],[30,10],[60,0],[90,-40]) | name('b');
+                draw line([0,0],[90,0]) | name('c');
+                draw meet('a','b') | name('p');
+                draw meet('c','a') | name('q');");
     for name in ["p", "q"] {
         let p = at(&fig, name);
         assert!((p.x - 30.).abs() < 1e-3 && p.y.abs() < 1e-3, "{p:?}");
@@ -559,10 +579,10 @@ fn cubic_tangencies_are_single_hits_even_off_the_midpoint() {
 
 #[test]
 fn two_cubics_choose_by_direction_in_either_order() {
-    let fig = ok("curve [0,0] [40,80] [80,80] [120,0] name=a;
-                curve [0,90] [40,10] [80,10] [120,90] name=b;
-                meet 'a' 'b' take=left name=l;
-                meet 'b' 'a' take=right name=r;");
+    let fig = ok("draw curve([0,0],[40,80],[80,80],[120,0]) | name('a');
+                draw curve([0,90],[40,10],[80,10],[120,90]) | name('b');
+                draw meet('a','b') | take_side('left') | name('l');
+                draw meet('b','a') | take_side('right') | name('r');");
     for (name, x) in [("l", 30.), ("r", 90.)] {
         let p = at(&fig, name);
         assert!((p.x - x).abs() < 1e-3 && (p.y - 45.).abs() < 1e-3, "{p:?}");
@@ -572,14 +592,17 @@ fn two_cubics_choose_by_direction_in_either_order() {
 #[test]
 fn shared_cubic_vertices_are_counted_once_and_overlaps_are_diagnosed() {
     let fig = ok(
-        "curve [0,0] [10,20] [20,20] [30,0] [40,-20] [50,-20] [60,0] name=a;
-                line [10,0] [50,0] name=b; meet 'a' 'b' name=m;",
+        "draw curve([0,0],[10,20],[20,20],[30,0],[40,-20],[50,-20],[60,0]) | name('a');
+                draw line([10,0],[50,0]) | name('b'); draw meet('a','b') | name('m');",
     );
     assert_eq!(at(&fig, "m"), P::new(30., 0.));
-    for other in ["line [20,0] [50,0]", "curve [30,0] [20,0] [10,0] [0,0]"] {
+    for other in [
+        "draw line([20,0],[50,0])",
+        "draw curve([30,0],[20,0],[10,0],[0,0])",
+    ] {
         let msg = err(&format!(
-            "curve [0,0] [10,0] [20,0] [30,0] name=a;
-                         {other} name=b; meet 'a' 'b' name=m;"
+            "draw curve([0,0],[10,0],[20,0],[30,0]) | name('a');
+                         {other} | name('b'); draw meet('a','b') | name('m');"
         ));
         assert!(msg.contains("overlap"), "{msg}");
     }
@@ -587,27 +610,27 @@ fn shared_cubic_vertices_are_counted_once_and_overlaps_are_diagnosed() {
 
 #[test]
 fn close_curves_with_overlapping_control_boxes_stay_disjoint() {
-    let msg = err("curve [0,10] [30,-10] [60,0] [90,40] name=a;
-             curve [0,-10.0001] [30,9.9999] [60,-0.0001] [90,-40.0001] name=b;
-             meet 'a' 'b' name=p;");
+    let msg = err("draw curve([0,10],[30,-10],[60,0],[90,40]) | name('a');
+             draw curve([0,-10.0001],[30,9.9999],[60,-0.0001],[90,-40.0001]) | name('b');
+             draw meet('a','b') | name('p');");
     assert!(msg.contains("do not intersect"), "{msg}");
 }
 
 #[test]
 fn equal_paths_are_not_a_finite_set_of_crossings() {
-    let msg = err("curve [0,0] [20,40] [40,-20] [60,0] name=a;
-              meet 'a' 'a' name=p;");
+    let msg = err("draw curve([0,0],[20,40],[40,-20],[60,0]) | name('a');
+              draw meet('a','a') | name('p');");
     assert!(msg.contains("overlap"), "{msg}");
 }
 
 #[test]
 fn oblique_tangent_and_rotated_direction() {
-    let fig = ok("group rotate=90 {
-    curve [0,10] [30,20] [60,60] [90,130] name=a;
-    curve [0,-10] [30,40] [60,60] [90,50] name=b;
-    meet 'a' 'b' name=p;
-    line [0,10] [90,100] name=axis;
-    meet 'axis' 'a' take=right name=q;
+    let fig = ok("draw group() | rotate(90) {
+    draw curve([0,10],[30,20],[60,60],[90,130]) | name('a');
+    draw curve([0,-10],[30,40],[60,60],[90,50]) | name('b');
+    draw meet('a','b') | name('p');
+    draw line([0,10],[90,100]) | name('axis');
+    draw meet('axis','a') | take_side('right') | name('q');
  }");
     let p = at(&fig, "p");
     assert!(
@@ -623,19 +646,21 @@ fn oblique_tangent_and_rotated_direction() {
 
 #[test]
 fn a_self_crossing_has_one_position_for_two_parameters() {
-    let fig = ok("curve [0,-9] [80,13] [80,-13] [0,9] name=loop;
-                line [45,-10] [45,10] name=axis;
-                meet 'loop' 'axis' name=m;");
+    let fig = ok("draw curve([0,-9],[80,13],[80,-13],[0,9]) | name('loop');
+                draw line([45,-10],[45,10]) | name('axis');
+                draw meet('loop','axis') | name('m');");
     let p = at(&fig, "m");
     assert!((p.x - 45.).abs() < 1e-3 && p.y.abs() < 1e-3, "{p:?}");
 }
 
 #[test]
 fn a_closed_cubic_includes_the_straight_return_edge() {
-    let fig = ok("line [0,0] sine [60,60] cosine [120,0] close name=arch;
-                line [60,-10] [60,70] name=axis;
-                meet 'arch' 'axis' take=below name=base;
-                meet 'arch' 'axis' take=above name=peak;");
+    let fig = ok(
+        "draw line([0,0],sine([60,60]),cosine([120,0])) | close() | name('arch');
+                draw line([60,-10],[60,70]) | name('axis');
+                draw meet('arch','axis') | take_side('below') | name('base');
+                draw meet('arch','axis') | take_side('above') | name('peak');",
+    );
     assert_eq!(at(&fig, "base"), P::new(60., 0.));
     assert_eq!(at(&fig, "peak"), P::new(60., 60.));
 }

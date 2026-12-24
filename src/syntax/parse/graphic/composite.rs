@@ -48,8 +48,12 @@ impl Graphic<'_> {
             (_, None) => {
                 let mut body = vec![];
                 for (i, item) in self.children("children", index)?.iter().enumerate() {
-                    let nested = draw(item, None, index, at, depth + 1)
-                        .map_err(|e| format!("{e} in `{}` item {}", self.kind, i + 1))?;
+                    let nested =
+                        draw(item, None, index, at, depth + 1, None).map_err(|e| {
+                            let (super::DrawError::Invalid(msg)
+                            | super::DrawError::Svg(_, msg)) = e;
+                            format!("{msg} in `{}` item {}", self.kind, i + 1)
+                        })?;
                     body.extend(nested);
                 }
                 body
@@ -126,12 +130,9 @@ impl Graphic<'_> {
         for item in self.children("arms", index)? {
             let (to, mut keys) = if kind(item) == Some("arm") {
                 let arm = Graphic::read(item)?;
-                (
-                    coordinates::position(&arm.fields["at"])?,
-                    arm.keys(line, col)?,
-                )
+                (coordinates::point(&arm.fields["at"])?, arm.keys(line, col)?)
             } else {
-                (coordinates::position(item)?, vec![])
+                (coordinates::point(item)?, vec![])
             };
             let angle = paths::number(&mut keys, "angle")?;
             keys.extend(shared.iter().cloned());

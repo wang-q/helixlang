@@ -29,8 +29,7 @@ fn close(a: f32, b: f32) -> bool {
 
 #[test]
 fn an_unrepresentable_page_extent_is_rejected() {
-    let source = "line [-3e38, 0] \
-                 [3e38, 0];";
+    let source = "draw line([-3e38, 0],[3e38, 0]);";
     let message = match compile(source) {
         Ok(_) => panic!("包围盒宽度溢出时应该报错"),
         Err(diags) => diags
@@ -47,11 +46,10 @@ fn an_unrepresentable_page_extent_is_rejected() {
 
 #[test]
 fn a_written_bbox_does_not_hide_non_finite_ellipse_geometry() {
-    let source = "bbox [0, 0] [100, 100];\n\
-                 group scale=2 {\n\
-                   ellipse [0, 0] size=[3e38, \
-                                       3e38];\n\
-                 }";
+    let source = "bbox [[0, 0],[100, 100]];
+ draw group() | scale(2) {
+ draw ellipse([0, 0]) | size([3e38,  3e38]);
+ }";
     let message = match compile(source) {
         Ok(_) => panic!("固定包围盒不能遮住无穷椭圆半轴"),
         Err(diags) => diags
@@ -68,7 +66,7 @@ fn a_written_bbox_does_not_hide_non_finite_ellipse_geometry() {
 
 #[test]
 fn a_partial_arc_does_not_take_its_centre_into_the_box() {
-    let fig = ok("arc center=[0, 0] r=100 from=0 to=30;");
+    let fig = ok("draw arc([0, 0]) | r(100) | from(0) | to(30);");
     let (width, height) = fig.bounds.size();
     assert!(
         close(width, 100.0 * (1.0 - 30f32.to_radians().cos()) + 1.0),
@@ -82,9 +80,8 @@ fn a_partial_arc_does_not_take_its_centre_into_the_box() {
 
 #[test]
 fn a_written_bbox_does_not_hide_overflowing_double_strokes() {
-    let source = "bbox [0, 0] [100, 100];\n\
-                 line [10, 10] [90, 90] width=2e38 \
-                 double=text core=2e38;";
+    let source = "bbox [[0, 0],[100, 100]];
+ draw line([10, 10],[90, 90]) | width(2e38) | double('text') | core(2e38);";
     let message = match compile(source) {
         Ok(_) => panic!("双线的外宽溢出时应该报错"),
         Err(diags) => diags
@@ -101,10 +98,8 @@ fn a_written_bbox_does_not_hide_overflowing_double_strokes() {
 
 #[test]
 fn a_written_bbox_does_not_hide_overflowing_arrow_tips() {
-    let source = "bbox [0, 0] [100, 100];\n\
-                 line [3e38, 0] \
-                      [3.1e38, 0] \
-                      arrow=\"{Stealth[length=300000000000000000000000000000000000000]}-\";";
+    let source = "bbox [[0, 0],[100, 100]];
+ draw line([3e38, 0],[3.1e38, 0]) | arrow(\"{Stealth[length=300000000000000000000000000000000000000]}-\");";
     let message = match compile(source) {
         Ok(_) => panic!("箭头轮廓溢出时应该报错"),
         Err(diags) => diags
@@ -122,10 +117,10 @@ fn a_written_bbox_does_not_hide_overflowing_arrow_tips() {
 #[test]
 fn a_written_bbox_does_not_hide_overflowing_shadow_or_text_bounds() {
     for source in [
-        "bbox [0, 0] [100, 100];\n\
-         rect [0, 0] [10, 10] shadow shadowscale=2e38;",
-        "bbox [0, 0] [100, 100];\n\
-         text [0, 0] size=3e38 \"WWWWWWWWWW\";",
+        "bbox [[0, 0],[100, 100]];
+ draw rect([0, 0],[10, 10]) | shadow() | shadowscale(2e38);",
+        "bbox [[0, 0],[100, 100]];
+ draw text([0, 0],\"WWWWWWWWWW\") | size(3e38);",
     ] {
         let message = match compile(source) {
             Ok(_) => panic!("派生绘制边界溢出时应该报错"),
@@ -145,12 +140,10 @@ fn a_written_bbox_does_not_hide_overflowing_shadow_or_text_bounds() {
 #[test]
 fn a_written_bbox_does_not_hide_non_finite_path_lengths_used_by_decorations() {
     for source in [
-        "bbox [0, 0] [100, 100];\n\
-         line [0, 0] [3e38, \
-                      3e38] arrow=end;",
-        "bbox [0, 0] [100, 100];\n\
-         line [0, 0] [3e38, \
-                      3e38] dash=[2, 2] dashexpand;",
+        "bbox [[0, 0],[100, 100]];
+ draw line([0, 0],[3e38,  3e38]) | arrow('end');",
+        "bbox [[0, 0],[100, 100]];
+ draw line([0, 0],[3e38,  3e38]) | dash([2, 2]) | dashexpand();",
     ] {
         let message = match compile(source) {
             Ok(_) => panic!("依赖路径弧长的计算溢出时应该报错"),
@@ -183,39 +176,39 @@ fn every_stroked_shape_grows_by_half_its_width() {
     for (name, src, want) in [
         (
             "line",
-            "line [0, 0] [40, 0] [40, 40] width=8;",
+            "draw line([0, 0],[40, 0],[40, 40]) | width(8);",
             (-4.0, -4.0, 44.0, 44.0),
         ),
         (
             "curve",
-            "curve [0, 0] [10, 40] [30, 40] [40, 0] width=8;",
+            "draw curve([0, 0],[10, 40],[30, 40],[40, 0]) | width(8);",
             // 两条控制点在 40 的三次只升到 30。
             (-4.0, -4.0, 44.0, 34.0),
         ),
         (
             "arc",
-            "arc center=[20, 20] r=20 from=0 to=180 width=8;",
+            "draw arc([20, 20]) | r(20) | from(0) | to(180) | width(8);",
             // 上半圆：y 从 20 到 40。
             (-4.0, 16.0, 44.0, 44.0),
         ),
         (
             "wedge",
-            "wedge center=[20, 20] inner=0 outer=20 from=0 to=270 width=8;",
+            "draw wedge([20, 20]) | inner(0) | outer(20) | from(0) | to(270) | width(8);",
             (-4.0, -4.0, 44.0, 44.0),
         ),
         (
             "rect",
-            "rect [0, 0] [40, 40] width=8;",
+            "draw rect([0, 0],[40, 40]) | width(8);",
             (-4.0, -4.0, 44.0, 44.0),
         ),
         (
             "circle",
-            "circle [20, 20] r=20 width=8;",
+            "draw circle([20, 20],20) | width(8);",
             (-4.0, -4.0, 44.0, 44.0),
         ),
         (
             "ellipse",
-            "ellipse [20, 20] size=[40, 40] width=8;",
+            "draw ellipse([20, 20]) | size([40, 40]) | width(8);",
             (-4.0, -4.0, 44.0, 44.0),
         ),
     ] {
@@ -236,7 +229,7 @@ fn every_stroked_shape_grows_by_half_its_width() {
 /// 半个线宽按写下的线宽走，不按默认那一个：`width=24` 的框，墨往外 12。
 #[test]
 fn the_half_comes_from_the_width_that_was_written() {
-    let fig = ok("rect [0, 0] [120, 120] width=24;");
+    let fig = ok("draw rect([0, 0],[120, 120]) | width(24);");
     assert_eq!(box_of(&fig), (-12.0, -12.0, 132.0, 132.0));
     let (w, h) = fig.bounds.size();
     assert!(
@@ -248,12 +241,12 @@ fn the_half_comes_from_the_width_that_was_written() {
 /// 不落墨就不占地方：填充停在路径上，一个墨键都不写的形状连纸都不占。
 #[test]
 fn a_shape_without_a_stroke_keeps_its_own_size() {
-    let filled = ok("rect [0, 0] [40, 20] stroke=none fill=accent;");
+    let filled = ok("draw rect([0, 0],[40, 20]) | stroke('none') | fill('accent');");
     assert_eq!(box_of(&filled), (0.0, 0.0, 40.0, 20.0));
 
     // 不描也不填：这条路径只被走过，没有被画过，PGF 也就没把它数进图的框
     //（`docs/DESIGN.md` 的「纸是墨」）。
-    let hollow = ok("circle [20, 20] r=20 stroke=none;");
+    let hollow = ok("draw circle([20, 20],20) | stroke('none');");
     assert_eq!(box_of(&hollow), (0.0, 0.0, 0.0, 0.0));
 }
 
@@ -262,16 +255,17 @@ fn a_shape_without_a_stroke_keeps_its_own_size() {
 #[test]
 fn zero_alpha_paint_still_counts_toward_the_page_bounds() {
     for source in [
-        "line [0, 0] [40, 0] width=8 opacity=0;",
-        "line [0, 0] [40, 0] width=8 stroke=alpha('accent',0);",
+        "draw line([0, 0],[40, 0]) | width(8) | opacity(0);",
+        "draw line([0, 0],[40, 0]) | width(8) | stroke(alpha('accent',0));",
     ] {
         let fig = ok(source);
         assert_eq!(box_of(&fig), (-4.0, -4.0, 44.0, 4.0), "{source}");
     }
-    let filled = ok("rect [0, 0] [40, 20] stroke=none fill=alpha('accent',0);");
+    let filled =
+        ok("draw rect([0, 0],[40, 20]) | stroke('none') | fill(alpha('accent',0));");
     assert_eq!(box_of(&filled), (0.0, 0.0, 40.0, 20.0));
 
-    let text = ok("text [0, 0] \"transparent\" color=alpha('accent',0);");
+    let text = ok("draw text([0, 0],\"transparent\") | color(alpha('accent',0));");
     let (width, height) = text.bounds.size();
     assert!(
         width > 0.0 && height > 0.0,
@@ -282,9 +276,9 @@ fn zero_alpha_paint_still_counts_toward_the_page_bounds() {
 #[test]
 fn zero_size_text_math_and_rows_do_not_grow_the_page() {
     for source in [
-        "text [40, 50] \"x\" size=0;",
-        "math [40, 50] \"x\" size=0;",
-        "row [0, 0] size=0 gap=100 { \"a\"; \"b\"; }",
+        "draw text([40, 50],\"x\") | size(0);",
+        "draw math([40, 50],\"x\") | size(0);",
+        "draw row([0, 0],[\"a\",\"b\"]) | size(0) | gap(100);",
     ] {
         let figure = ok(source);
         assert_eq!(box_of(&figure), (0.0, 0.0, 0.0, 0.0), "{source}");
@@ -294,19 +288,19 @@ fn zero_size_text_math_and_rows_do_not_grow_the_page() {
 /// 双线是同一路径画两遍，第一遍就宽成 `2 · 线宽 + 芯`；包围盒算的是这一遍。
 #[test]
 fn a_doubled_stroke_counts_its_outer_pass() {
-    let fig = ok("line [0, 0] [40, 0] width=2 double=bg core=1;");
+    let fig = ok("draw line([0, 0],[40, 0]) | width(2) | double('bg') | core(1);");
     // 外圈 2 · 2 + 1 = 5，墨往上往下各 2.5。
     assert_eq!(box_of(&fig), (-2.5, -2.5, 42.5, 2.5));
 
     // 不写芯时芯就是线宽：外圈 3 · 2 = 6。
-    let thick = ok("line [0, 0] [40, 0] width=2 double=bg;");
+    let thick = ok("draw line([0, 0],[40, 0]) | width(2) | double('bg');");
     assert_eq!(box_of(&thick), (-3.0, -3.0, 43.0, 3.0));
 }
 
 /// 写出来的 `viewBox` 容得下贴边的描边：120 的框、24 的线，纸是 144，粗边不再被切掉。
 #[test]
 fn the_page_holds_a_border_that_sits_on_its_edge() {
-    let fig = ok("rect [0, 0] [120, 120] width=24;");
+    let fig = ok("draw rect([0, 0],[120, 120]) | width(24);");
     let svg = helixlang::svg::to_svg(&fig);
     assert!(
         svg.contains("viewBox=\"-12 -132 144 144\""),
@@ -318,9 +312,9 @@ fn the_page_holds_a_border_that_sits_on_its_edge() {
 /// 组的名字量的是墨，因此与上面同一条规矩：两个描边的框围出来的盒子各边再外半个线宽。
 #[test]
 fn a_group_box_is_the_ink_of_its_items() {
-    let fig = ok("group name=panel {\n\
-           rect [60, 180] [220, 236] stroke=text width=6;\n\
-         }");
+    let fig = ok("draw group() | name('panel') {
+ draw rect([60, 180],[220, 236]) | stroke('text') | width(6);
+ }");
     let Some(helixlang::Place::Shape(panel)) = fig.names.get("panel") else {
         panic!("`panel` 该是一个形状：{:?}", fig.names);
     };

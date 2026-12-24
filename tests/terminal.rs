@@ -6,7 +6,7 @@ use helixlang::{
 #[test]
 fn preview() {
     let f =
-        compile(r#"bbox [0,0] [100,50]; line [0,0] [100,50]; text [50,25] "label";"#)
+        compile(r#"bbox [[0,0],[100,50]]; draw line([0,0],[100,50]); draw text([50,25],"label");"#)
             .unwrap();
     let mut opt = Options {
         cols: 40,
@@ -25,7 +25,8 @@ fn preview() {
 }
 #[test]
 fn tree() {
-    let f = compile(r#"tree [0,0] "((A,B),(C,D));" depth=160 gap=40;"#).unwrap();
+    let f =
+        compile(r#"draw tree([0,0],"((A,B),(C,D));") | depth(160) | gap(40);"#).unwrap();
     let s = render(&f, &Options::default()).unwrap();
     assert!(s.contains("┤") && s.contains("┌"), "{s}");
     let ascii = render(
@@ -44,7 +45,7 @@ fn tree() {
 
 #[test]
 fn label_width_and_errors() {
-    let mut f = compile(r#"text [0,0] "中文é";"#).unwrap();
+    let mut f = compile(r#"draw text([0,0],"中文é");"#).unwrap();
     let mut opt = Options {
         cols: 5,
         rows: 1,

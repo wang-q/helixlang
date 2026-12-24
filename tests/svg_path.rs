@@ -2,7 +2,7 @@
 use helixlang::{Item, P, Seg, Subpath, compile, pdf, svg};
 
 fn paths(data: &str) -> Vec<Subpath> {
-    let fig = compile(&format!(r#"svg "{data}";"#)).unwrap();
+    let fig = compile(&format!(r#"draw svg("{data}");"#)).unwrap();
     let Item::Path { subpaths, .. } = &fig.items[0] else {
         panic!()
     };
@@ -79,19 +79,19 @@ fn bad_data_points_inside_the_string() {
         "M0 0 H树",
         "M3e38 0h3e38",
     ] {
-        let err = compile(&format!(r#"svg "{d}";"#)).unwrap_err();
+        let err = compile(&format!(r#"draw svg("{d}");"#)).unwrap_err();
         assert!(err[0].msg.contains("SVG"), "{d}: {err:?}");
     }
-    let err = compile("svg \"M0 0\nL2 X\";").unwrap_err();
+    let err = compile("draw svg(\"M0 0\nL2 X\");").unwrap_err();
     assert_eq!((err[0].line, err[0].col), (2, 4));
 }
 
 #[test]
 fn transformed_path_is_a_clip_region() {
     let fig = compile(
-        r#"group at=[10,20] scale=2 {
-            svg "M1 2h10v4z" name=logo fill=accent;
-            group clip=logo {circle [0,0] r=10;}
+        r#"draw group() | at([10,20]) | scale(2) {
+            draw svg("M1 2h10v4z") | name('logo') | fill('accent');
+            draw group() | clip('logo') {draw circle([0,0],10);}
         }"#,
     )
     .unwrap();
@@ -106,10 +106,10 @@ fn transformed_path_is_a_clip_region() {
 #[test]
 fn path_errors_use_source_columns_even_when_the_data_is_computed() {
     for source in [
-        r#"svg "M0 0\nL2 X";"#,
-        r"svg 'M0\t0\r\nL2 X';",
-        "svg q(M0 0 L2 X);",
-        "svg 'M0 0 L2 X';",
+        r#"draw svg("M0 0\nL2 X");"#,
+        r"draw svg('M0\t0\r\nL2 X');",
+        "draw svg(q(M0 0 L2 X));",
+        "draw svg('M0 0 L2 X');",
     ] {
         let error = &compile(source).unwrap_err()[0];
         let col = source.find('X').unwrap() as u32 + 1;
@@ -123,25 +123,29 @@ fn path_errors_use_source_columns_even_when_the_data_is_computed() {
         "'M0 0 L2 X' | upper()",
     ] {
         let source = format!(
-            "'M0 0 L200 200 L2 X' as @p;\n  svg {expression};\ntext [1,2] 'label';"
+            "'M0 0 L200 200 L2 X' as @p;\n  draw svg({expression});\ndraw text([1,2],'label');"
         );
         let errors = compile(&source).unwrap_err();
         assert_eq!(errors.len(), 1, "{source}: {errors:?}");
         assert_eq!(
             (errors[0].line, errors[0].col),
-            (2, 7),
+            (2, 12),
             "{source}: {errors:?}"
         );
         assert!(errors[0].msg.contains("SVG path"), "{errors:?}");
     }
-    let source = "each ['M1 1 L2 2','M0 0 L200 200 L2 X'] as @p {\n  svg @p;\n}";
+    let source = "each ['M1 1 L2 2','M0 0 L200 200 L2 X'] as @p {\n  draw svg(@p);\n}";
     let errors = compile(source).unwrap_err();
     assert_eq!(errors.len(), 1, "{errors:?}");
-    assert_eq!((errors[0].line, errors[0].col), (2, 7), "{errors:?}");
+    assert_eq!((errors[0].line, errors[0].col), (2, 12), "{errors:?}");
     assert!(errors[0].msg.contains("`each` item 2"), "{errors:?}");
 
-    let direct = compile("svg q(M0 0 L2 2);").unwrap();
-    let bound = compile("'M0 0 L2 2' as @p; svg @p;").unwrap();
+    let source = "(x => svg('M?')) as @f; draw svg('甲') | @f();";
+    let error = &compile(source).unwrap_err()[0];
+    assert!(error.msg.contains("SVG path"), "{error}");
+    assert_eq!(error.col as usize, source.find("draw").unwrap() + 1);
+    let direct = compile("draw svg(q(M0 0 L2 2));").unwrap();
+    let bound = compile("'M0 0 L2 2' as @p; draw svg(@p);").unwrap();
     assert_eq!(svg::to_svg(&direct), svg::to_svg(&bound));
 }
 
@@ -158,9 +162,9 @@ fn project_icon_layers() {
 #[test]
 fn compound_styles_and_diagnostics_follow_paths() {
     let fig = compile(
-        r#"paths fillrule=evenodd fill=accent {
-        svg "M0 0 L20 0 20 20 Z M3 2 H5 V3 Z";
-        circle [30,0] r=4;
+        r#"draw paths() | fillrule('evenodd') | fill('accent') {
+        draw svg("M0 0 L20 0 20 20 Z M3 2 H5 V3 Z");
+        draw circle([30,0],4);
     };"#,
     )
     .unwrap();
@@ -169,8 +173,8 @@ fn compound_styles_and_diagnostics_follow_paths() {
     };
     assert_eq!(subpaths.len(), 3);
     assert!(svg::to_svg(&fig).contains("fill-rule=\"evenodd\""));
-    for key in ["arrow=end", "zigzag"] {
-        let errors = compile(&format!(r#"svg "M0 0 L2 4" {key};"#)).unwrap_err();
+    for key in ["| arrow('end')", "| zigzag()"] {
+        let errors = compile(&format!(r#"draw svg("M0 0 L2 4") {key};"#)).unwrap_err();
         assert!(
             errors[0].msg.contains("`svg` does not support"),
             "{errors:?}"

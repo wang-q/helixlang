@@ -72,7 +72,7 @@ fn last_points(svg: &str) -> Vec<(f32, f32)> {
 fn quarter(r: f32, tip: &str) -> String {
     let head = format!("-{{Stealth[scale=3{tip}]}}");
     format!(
-        "arc center=[0, 0] r={r} from=-90 to=0 stroke=text width=2 arrow=\"{head}\";"
+        "draw arc([0, 0]) | r({r}) | from(-90) | to(0) | stroke('text') | width(2) | arrow(\"{head}\");"
     )
 }
 
@@ -194,15 +194,15 @@ fn one_tip_asking_for_the_curve_brings_the_others_along() {
     // (`pgfmanual-en-tikz-arrows.tex:1453-1460`).
     // An end specification is listed from the path outwards, so the last tip
     // written is the first one in the list.
-    let s =
-        mode("line [0, 0] [100, 0] stroke=text arrow=\"-{Stealth[] Stealth[flex]}\";");
+    let s = mode(
+        "draw line([0, 0],[100, 0]) | stroke('text') | arrow(\"-{Stealth[] Stealth[flex]}\");",
+    );
     assert_eq!(
         s,
         TipMode::Flex(1.0),
         "the tip written last is the outer one"
     );
-    let d =
-        "line [0, 0] [100, 0] stroke=text arrow=\"-{Stealth[quick] Stealth[flex]}\";";
+    let d = "draw line([0, 0],[100, 0]) | stroke('text') | arrow(\"-{Stealth[quick] Stealth[flex]}\");";
     let figure = compile(d).expect("读得进来");
     let Item::Line { style, .. } = &figure.items[0] else {
         panic!("expected a line");
@@ -214,7 +214,7 @@ fn one_tip_asking_for_the_curve_brings_the_others_along() {
     );
 
     // The other end is a side of its own.
-    let both = "line [0, 0] [100, 0] stroke=text arrow=\"Stealth[]-Stealth[flex]\";";
+    let both = "draw line([0, 0],[100, 0]) | stroke('text') | arrow(\"Stealth[]-Stealth[flex]\");";
     let figure = compile(both).expect("读得进来");
     let Item::Line { style, .. } = &figure.items[0] else {
         panic!("expected a line");
@@ -225,11 +225,11 @@ fn one_tip_asking_for_the_curve_brings_the_others_along() {
 #[test]
 fn a_straight_line_is_the_same_picture_in_every_mode() {
     let same = svg_of(
-        "line [0, 0] [100, 0] stroke=text width=2 arrow=\"-{Stealth[scale=3]}\";",
+        "draw line([0, 0],[100, 0]) | stroke('text') | width(2) | arrow(\"-{Stealth[scale=3]}\");",
     );
     for want in [", flex", ", flex=0", ", flex'", ", bend"] {
         let src = format!(
-            "line [0, 0] [100, 0] stroke=text width=2 arrow=\"-{{Stealth[scale=3{want}]}}\";"
+            "draw line([0, 0],[100, 0]) | stroke('text') | width(2) | arrow(\"-{{Stealth[scale=3{want}]}}\");"
         );
         assert_eq!(
             svg_of(&src),
@@ -244,7 +244,7 @@ fn a_factor_that_is_not_a_number_says_so() {
     for src in ["flex=x", "flex'=x"] {
         let head = format!("-{{Stealth[{src}]}}");
         let doc = format!(
-            "arc center=[0, 0] r=80 from=-90 to=0 stroke=text arrow=\"{head}\";"
+            "draw arc([0, 0]) | r(80) | from(-90) | to(0) | stroke('text') | arrow(\"{head}\");"
         );
         let d = diags(&doc);
         assert_eq!(d.len(), 1, "{src} → {d:?}");
@@ -256,8 +256,7 @@ fn a_factor_that_is_not_a_number_says_so() {
 fn the_manual_picture_of_a_flexed_open_head() {
     // `pgfmanual-en-tikz-arrows.tex:1163-1170`: a red line ending in a blue open
     // `Stealth[length=1cm]`. In pixels: 30 back, 8 across, 3/4 across the wall.
-    let doc = "curve [-60, -30] [0, -30] [0, 0] [60, 0] stroke=text width=2 \
-               arrow=\"-{Stealth[length=30, width=12, open, flex]}\";";
+    let doc = "draw curve([-60, -30],[0, -30],[0, 0],[60, 0]) | stroke('text') | width(2) | arrow(\"-{Stealth[length=30, width=12, open, flex]}\");";
     let svg = svg_of(doc);
     let points = last_points(&svg);
     // The tip still touches the end of the path; the stroke stops under the

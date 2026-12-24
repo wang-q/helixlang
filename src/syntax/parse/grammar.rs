@@ -1336,8 +1336,9 @@ fn grammar<'src>(
             .map_with(|(name, value), extra| {
                 let span = extra.span();
                 let (line, col) = extra.state().position(span.start);
-                let keys = graphic::options(&value, line, col)
+                let mut keys = graphic::options(&value, line, col)
                     .map_err(|e| Rich::custom(span, e))?;
+                graphic::Site::new(drawing, span.start).keys(extra.state(), &mut keys);
                 Ok(vec![Stmt::Style { name, keys, line }])
             });
         let style_stmt = statement_word("style")
@@ -1437,14 +1438,25 @@ fn grammar<'src>(
                     .collect::<Vec<Vec<Stmt>>>()
                     .delimited_by(just('{').padded_by(space), just('}').padded_by(space))
                     .map(|body| Some(body.into_iter().flatten().collect::<Vec<_>>())),
-            )))
-            .build_with(check, |(value, block), extra| {
-                let span = extra.span();
-                let at = extra.state().position(span.start);
-                let depth = drawing.fragment(span.start).map_or(0, |f| f.depth);
-                graphic::draw(&value, block, extra.state(), at, depth)
-                    .map_err(|msg| Rich::custom(span, msg))
-            });
+            )));
+        let draw_stmt = if check {
+            draw_stmt.map(|_| Vec::<Stmt>::new()).boxed()
+        } else {
+            draw_stmt
+                .validate(|(value, block), extra, emitter| {
+                    let span = extra.span();
+                    let at = extra.state().position(span.start);
+                    let depth = drawing.fragment(span.start).map_or(0, |f| f.depth);
+                    let site = graphic::Site::new(drawing, span.start);
+                    graphic::draw(&value, block, extra.state(), at, depth, Some(&site))
+                        .unwrap_or_else(|error| {
+                            let (pos, msg) = error.location(&site, span.start);
+                            emitter.emit(Rich::custom((pos..pos).into(), msg));
+                            vec![]
+                        })
+                })
+                .boxed()
+        };
         let text_parts = choice((
             text_body.clone().when_run(check).map(Argument::Value),
             key.clone().map(Argument::Key),

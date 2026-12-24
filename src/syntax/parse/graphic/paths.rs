@@ -5,7 +5,6 @@ use super::{
     Graphic, Key, Stmt, Value, ast, coordinates, kind, shapes, string, take_key,
 };
 use crate::ast::{Coord, Leg, Value as OptionValue};
-use crate::parse::svg_path;
 
 // Flatten point arrays at the argument boundary only. A coordinate record,
 // a segment and a single numeric point each occupy one slot.
@@ -97,7 +96,13 @@ impl Graphic<'_> {
                 if !pts.is_empty() {
                     steps.push(Leg::Line);
                 }
-                pts.push(coordinates::point(item)?);
+                if matches!(item, Value::List(values) if values.is_empty()) {
+                    return Err("Expected a nonempty array of points".into());
+                }
+                pts.push(
+                    coordinates::point(item)
+                        .map_err(|e| format!("Point {}: {e}", pts.len() + 1))?,
+                );
             }
         }
         let n = pts.len();
@@ -124,11 +129,12 @@ impl Graphic<'_> {
     }
 
     pub(super) fn names(&self) -> Result<(&str, &str), String> {
-        let (a, b) = (string(&self.fields["a"])?, string(&self.fields["b"])?);
-        if a.is_empty() || b.is_empty() {
-            return Err(format!("`{}` requires two nonempty text names.", self.kind));
+        match (&self.fields["a"], &self.fields["b"]) {
+            (Value::Text(a), Value::Text(b)) if !a.is_empty() && !b.is_empty() => {
+                Ok((a, b))
+            }
+            _ => Err(format!("`{}` requires two nonempty text names.", self.kind)),
         }
-        Ok((a, b))
     }
 
     pub(super) fn path(&self, mut keys: Vec<Key>, line: u32) -> Result<Stmt, String> {
@@ -305,7 +311,7 @@ impl Graphic<'_> {
                     Some(OptionValue::Coord(Coord::Abs(x, y))) => (x, y),
                     _ => {
                         return Err(
-                            "`grid` requires `step` as a number or a pair.".into()
+                            "`grid` requires a number or a pair for its step. Use `| step(40)` or `| step([40,60])`.".into()
                         );
                     }
                 };
@@ -313,17 +319,6 @@ impl Graphic<'_> {
                     a,
                     b,
                     step,
-                    keys,
-                    line,
-                }
-            }
-            "svg" => {
-                let d = string(&self.fields["d"])?;
-                let subpaths = svg_path::parse(d).map_err(|(offset, message)| {
-                    format!("SVG path: {message} (byte {offset})")
-                })?;
-                Stmt::SvgPath {
-                    subpaths,
                     keys,
                     line,
                 }

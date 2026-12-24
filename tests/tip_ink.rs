@@ -72,8 +72,7 @@ fn close(a: f32, b: f32) -> bool {
 fn a_path_with_no_stroke_draws_its_tips_and_nothing_else() {
     // 手册 179 页第一张：`\tikz \path[tips, -{Latex[open,length=10pt,bend]}]
     // (0,0) to[bend left] (1,0);` —— 只有尖，没有线。
-    let src = "bend [0, 0] [60, 0] angle=30 stroke=none \
-               arrow=\"-{Latex[open, length=21, bend]}\";";
+    let src = "draw bend([0, 0],[60, 0]) | angle(30) | stroke('none') | arrow(\"-{Latex[open, length=21, bend]}\");";
     let figure = ok(src);
     assert_eq!(figure.items.len(), 1, "一条语句、一个图元");
     let style = figure.items[0].style().expect("该有一条路径");
@@ -87,8 +86,7 @@ fn a_path_with_no_stroke_draws_its_tips_and_nothing_else() {
 #[test]
 fn a_path_with_a_stroke_draws_both() {
     // 同一页第二张：`\draw[tips, …]` 把线也画出来，两条 path 都落墨。
-    let src = "bend [0, 0] [60, 0] angle=30 stroke=text \
-               arrow=\"-{Latex[open, length=21, bend]}\";";
+    let src = "draw bend([0, 0],[60, 0]) | angle(30) | stroke('text') | arrow(\"-{Latex[open, length=21, bend]}\");";
     let file = out(src);
     assert_eq!(paths(&file).len(), 2, "线一条、尖一条：\n{file}");
     assert_eq!(stroked(&file), 2, "两条都描：\n{file}");
@@ -98,8 +96,7 @@ fn a_path_with_a_stroke_draws_both() {
 fn the_paper_of_a_tip_only_path_is_the_tip() {
     // 那张图画出来只有一枚尖。线是走过的一段弧，它不进纸：不描不填的路径没有
     // 墨，框也就停在尖上（`DESIGN.md` 的「纸是墨」）。
-    let src = "bend [0, 0] [60, 0] angle=30 stroke=none \
-               arrow=\"-{Latex[open, length=21, bend]}\";";
+    let src = "draw bend([0, 0],[60, 0]) | angle(30) | stroke('none') | arrow(\"-{Latex[open, length=21, bend]}\");";
     let figure = ok(src);
     let (w, h) = figure.bounds.size();
     // 尖自己的长宽各是二十来个像素，弧的弦是 60：纸比弦窄得多。
@@ -115,7 +112,7 @@ fn the_paper_of_a_tip_only_path_is_the_tip() {
 fn an_open_tip_leaves_the_line_short_and_the_paper_reaches_the_end() {
     // 空心的尖让线在端点前就停（`shorten`），尖自己长到写下的那个端点上：
     // 纸要跟到那里，不然尖端被画布切掉。
-    let src = "line [0, 0] [100, 0] arrow=\"-{Latex[open]}\";";
+    let src = "draw line([0, 0],[100, 0]) | arrow(\"-{Latex[open]}\");";
     let tipped = ok(src);
     assert!(
         tipped.bounds.max.x > 99.0,
@@ -157,7 +154,7 @@ fn an_open_tip_leaves_the_line_short_and_the_paper_reaches_the_end() {
 fn a_filled_tip_is_inside_the_path_and_still_widens_the_paper() {
     // 实心的尖也裁线：线停在尖里，画的最后一笔就是尖的轮廓，尖的尖端仍是写下的
     // 端点。所以纸的右边只到那里，那条线自己也到不了半根线宽以外去。
-    let fig = ok("line [0, 0] [100, 0] arrow=end;");
+    let fig = ok("draw line([0, 0],[100, 0]) | arrow('end');");
     assert!(close(fig.bounds.max.x, 100.0), "{:?}", fig.bounds);
     assert!(
         fig.bounds.max.y > 1.0 && fig.bounds.min.y < -1.0,
@@ -170,7 +167,8 @@ fn a_filled_tip_is_inside_the_path_and_still_widens_the_paper() {
 fn the_start_end_wears_tips_too() {
     // 起点那一端也画：`{Latex[open]}-` 是止段空着、起段一支尖。它的尖落在
     // x=0 上、身子往路径里长，把纸往上下撑开的正是它的倒钩。
-    let fig = ok("line [0, 0] [100, 0] stroke=none arrow=\"{Latex[open]}-\";");
+    let fig =
+        ok("draw line([0, 0],[100, 0]) | stroke('none') | arrow(\"{Latex[open]}-\");");
     assert!(
         fig.bounds.max.y > 1.0 && fig.bounds.min.y < -1.0,
         "起点的尖也落墨：{:?}",
@@ -186,7 +184,9 @@ fn the_start_end_wears_tips_too() {
 #[test]
 fn tips_never_leaves_no_ink_at_all() {
     // 尖不画、线也不描，这条语句什么都不留，纸是空的。
-    let fig = ok("line [0, 0] [100, 0] stroke=none tips=never arrow=end;");
+    let fig = ok(
+        "draw line([0, 0],[100, 0]) | stroke('none') | tips('never') | arrow('end');",
+    );
     assert!(
         close(fig.bounds.size().0, 0.0) && close(fig.bounds.size().1, 0.0),
         "什么都没有画：{:?}",
@@ -198,7 +198,7 @@ fn tips_never_leaves_no_ink_at_all() {
 fn a_tip_on_a_zero_length_path_stands_up_and_makes_its_own_paper() {
     // 两端同一点：尖画在那一点上、朝上（`pgfmanual-en-tikz-arrows.tex:188-193`），
     // 线不描也不碍它。
-    let fig = ok("line [100, 100] [100, 100] stroke=none arrow=end;");
+    let fig = ok("draw line([100, 100],[100, 100]) | stroke('none') | arrow('end');");
     let (w, h) = fig.bounds.size();
     assert!(w > 0.0 && h > 4.0, "朝上的一枚尖：{w}×{h}");
 }
@@ -206,7 +206,7 @@ fn a_tip_on_a_zero_length_path_stands_up_and_makes_its_own_paper() {
 #[test]
 fn a_closed_path_cannot_wear_tips_even_without_a_stroke() {
     // 收口的路径没有端点，这一条与描边无关：报的是"没有端点"。
-    let message = err("circle [0, 0] r=10 stroke=none arrow=end;");
+    let message = err("draw circle([0, 0],10) | stroke('none') | arrow('end');");
     assert!(
         message.contains("has no endpoints to draw an arrow"),
         "{message}"
@@ -216,8 +216,8 @@ fn a_closed_path_cannot_wear_tips_even_without_a_stroke() {
 #[test]
 fn a_blank_path_is_no_paper_but_a_filled_one_is() {
     // 一个墨键都不写的形状只是被走过：它不进纸。填了的进，描了的也进。
-    let blank = ok("rect [0, 0] [40, 40] stroke=none;");
+    let blank = ok("draw rect([0, 0],[40, 40]) | stroke('none');");
     assert!(close(blank.bounds.size().0, 0.0), "{:?}", blank.bounds);
-    let filled = ok("rect [0, 0] [40, 40] fill=bg stroke=none;");
+    let filled = ok("draw rect([0, 0],[40, 40]) | fill('bg') | stroke('none');");
     assert!(close(filled.bounds.size().0, 40.0), "{:?}", filled.bounds);
 }

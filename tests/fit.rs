@@ -72,8 +72,8 @@ fn same(p: P, x: f32, y: f32) -> bool {
 /// The whole point of `size=`: the same box, said twice, is the same box.
 #[test]
 fn a_sized_box_is_the_box_its_two_corners_describe() {
-    let corners = ok("rect [60, 180] [220, 236] stroke=text;");
-    let sized = ok("rect [140, 208] size=[160, 56] stroke=text;");
+    let corners = ok("draw rect([60, 180],[220, 236]) | stroke('text');");
+    let sized = ok("draw rect([140, 208]) | size([160, 56]) | stroke('text');");
     let (a_min, a_max) = rect(&corners);
     let (b_min, b_max) = rect(&sized);
     assert_eq!((a_min, a_max), (b_min, b_max));
@@ -96,7 +96,7 @@ fn the_anchor_word_says_which_corner_hangs_on_the_point() {
     ];
     for (word, want_min, want_max) in cases {
         let fig = ok(&format!(
-            "rect [40, 10] size=[160, 56] anchor={word} stroke=text;"
+            "draw rect([40, 10]) | size([160, 56]) | anchor('{word}') | stroke('text');"
         ));
         let (min, max) = rect(&fig);
         assert!(
@@ -113,8 +113,8 @@ fn the_anchor_word_says_which_corner_hangs_on_the_point() {
 /// One number is a square, and the pair spelling says the same thing.
 #[test]
 fn one_size_number_is_a_square() {
-    let one = ok("rect [0, 0] size=56 stroke=text;");
-    let pair = ok("rect [0, 0] size=[56, 56] stroke=text;");
+    let one = ok("draw rect([0, 0]) | size(56) | stroke('text');");
+    let pair = ok("draw rect([0, 0]) | size([56, 56]) | stroke('text');");
     assert_eq!(rect(&one), rect(&pair));
 }
 
@@ -122,9 +122,9 @@ fn one_size_number_is_a_square() {
 /// frame moves with it.
 #[test]
 fn a_fitted_frame_holds_the_things_it_names() {
-    let fig = ok("rect [60, 180] [220, 236] name=load;\n\
-                  rect [260, 120] [420, 236] name=clean;\n\
-                  rect fit 'load' 'clean' stroke=text;");
+    let fig = ok("draw rect([60, 180],[220, 236]) | name('load');
+ draw rect([260, 120],[420, 236]) | name('clean');
+ draw rect(['load','clean']) | fit() | stroke('text');");
     let (min, max) = rect(&fig);
     assert!(same(min, 60.0, 120.0), "左边与下边是最小值：{min:?}");
     assert!(same(max, 420.0, 236.0), "右边与上边是最大值：{max:?}");
@@ -138,8 +138,8 @@ fn a_fitted_frame_covers_a_turned_shape_to_its_corners() {
     // A 40×20 box at 30°: its corners reach 40·cos30 + 20·sin30 = 44.64 across
     // and the same down, while its edge midpoints only reach 40·cos30 = 34.64.
     let fig = ok(
-        "group at=[100, 100] rotate=30 { rect [0, 0] [40, 20] name=b; }\n\
-                  rect fit 'b' stroke=text;",
+        "draw group() | at([100, 100]) | rotate(30) { draw rect([0, 0],[40, 20]) | name('b'); }
+ draw rect('b') | fit() | stroke('text');",
     );
     let (min, max) = rect(&fig);
     let (cos, sin) = (30f32.to_radians().cos(), 30f32.to_radians().sin());
@@ -167,11 +167,11 @@ fn a_fitted_frame_covers_a_turned_shape_to_its_corners() {
 /// axes: its corners must come back into that frame before they are boxed.
 #[test]
 fn a_fitted_frame_inside_a_turned_group_stays_on_the_shapes_corners() {
-    let fig = ok("group at=[100, 100] rotate=45 {\n\
-           rect [0, 0] [40, 20] name=r;\n\
-           rect fit 'r' name=f;\n\
-           line anchor('f','west') anchor('f','east');\n\
-         }");
+    let fig = ok("draw group() | at([100, 100]) | rotate(45) {
+ draw rect([0, 0],[40, 20]) | name('r');
+ draw rect('r') | fit() | name('f');
+ draw line(anchor('f','west'),anchor('f','east'));
+ }");
     let Some(Item::Line { pts, .. }) = fig
         .items
         .iter()
@@ -192,18 +192,23 @@ fn a_fitted_frame_inside_a_turned_group_stays_on_the_shapes_corners() {
 /// not a small frame, it is a mistake.
 #[test]
 fn pad_grows_the_frame_and_a_negative_pad_shrinks_it() {
-    let out = ok("rect [0, 0] [100, 50] name=a;\nrect fit 'a' pad=12 stroke=text;");
+    let out = ok(
+        "draw rect([0, 0],[100, 50]) | name('a');\ndraw rect('a') | fit() | pad(12) | stroke('text');",
+    );
     let (min, max) = rect(&out);
     assert!(same(min, -12.0, -12.0), "{min:?}");
     assert!(same(max, 112.0, 62.0), "{max:?}");
 
-    let inn = ok("rect [0, 0] [100, 50] name=a;\nrect fit 'a' pad=-8 stroke=text;");
+    let inn = ok(
+        "draw rect([0, 0],[100, 50]) | name('a');\ndraw rect('a') | fit() | pad(-8) | stroke('text');",
+    );
     let (min, max) = rect(&inn);
     assert!(same(min, 8.0, 8.0), "{min:?}");
     assert!(same(max, 92.0, 42.0), "{max:?}");
 
-    let message =
-        err("rect [0, 0] [100, 50] name=a;\nrect fit 'a' pad=-30 stroke=text;");
+    let message = err(
+        "draw rect([0, 0],[100, 50]) | name('a');\ndraw rect('a') | fit() | pad(-30) | stroke('text');",
+    );
     assert!(message.contains("shrinks the box inside out"), "{message}");
 }
 
@@ -211,7 +216,9 @@ fn pad_grows_the_frame_and_a_negative_pad_shrinks_it() {
 /// shape's corner and a literal alike.
 #[test]
 fn a_fitted_frame_takes_points_as_well_as_shapes() {
-    let fig = ok("rect [0, 0] [10, 10] name=a;\nrect fit 'a' [40, 30] stroke=text;");
+    let fig = ok(
+        "draw rect([0, 0],[10, 10]) | name('a');\ndraw rect(['a',[40, 30]]) | fit() | stroke('text');",
+    );
     let (min, max) = rect(&fig);
     assert!(same(min, 0.0, 0.0), "{min:?}");
     assert!(same(max, 40.0, 30.0), "{max:?}");
@@ -221,8 +228,9 @@ fn a_fitted_frame_takes_points_as_well_as_shapes() {
 /// box that is `hypot(30, 40)/2 = 25`, not 20 and not 15.
 #[test]
 fn a_fitted_circle_is_as_round_as_the_box_it_wraps() {
-    let fig = ok("point [0, 0] name=a;\npoint [30, 40] name=b;\n\
-                  circle fit 'a' 'b' stroke=text;");
+    let fig = ok("draw point([0, 0],'a');
+draw point([30, 40],'b');
+ draw circle(['a','b']) | fit() | stroke('text');");
     let (center, r) = circle(&fig);
     assert!(same(center, 15.0, 20.0), "圆心是盒子的中心：{center:?}");
     assert!(close(r, 25.0), "半径是半对角线：{r}");
@@ -232,9 +240,13 @@ fn a_fitted_circle_is_as_round_as_the_box_it_wraps() {
 /// wraps and leaves the paper margin at 6.
 #[test]
 fn a_scaled_group_does_not_double_the_pad() {
-    let one = ok("rect [0, 0] [40, 30] name=a;\nrect fit 'a' pad=6 stroke=text;");
-    let two = ok("group scale=2 { rect [0, 0] [40, 30] name=a; }\n\
-                  rect fit 'a' pad=6 stroke=text;");
+    let one = ok(
+        "draw rect([0, 0],[40, 30]) | name('a');\ndraw rect('a') | fit() | pad(6) | stroke('text');",
+    );
+    let two = ok(
+        "draw group() | scale(2) { draw rect([0, 0],[40, 30]) | name('a'); }
+ draw rect('a') | fit() | pad(6) | stroke('text');",
+    );
     let (min1, max1) = rect(&one);
     let (min2, max2) = rect(&two);
     assert!(close(min1.x, -6.0) && close(min1.y, -6.0), "{min1:?}");
@@ -249,14 +261,17 @@ fn a_scaled_group_does_not_double_the_pad() {
 /// Three ways to be two things at once, three sentences.
 #[test]
 fn a_box_cannot_be_sized_and_fitted_at_the_same_time() {
-    let message =
-        err("rect [0, 0] size=[10, 10] fit 'w' stroke=text;\npoint [0, 0] name=w;");
+    let message = err(
+        "draw rect([[0, 0],'w']) | size([10, 10]) | fit() | stroke('text');\ndraw point([0, 0],'w');",
+    );
     assert!(message.contains("cannot both be written"), "{message}");
 
-    let message = err("rect fit 'w' anchor=west stroke=text;\npoint [0, 0] name=w;");
+    let message = err(
+        "draw rect('w') | fit() | anchor('west') | stroke('text');\ndraw point([0, 0],'w');",
+    );
     assert!(message.contains("places itself"), "{message}");
 
-    let message = err("rect [0, 0] [10, 10] size=[4, 4] stroke=text;");
+    let message = err("draw rect([0, 0],[10, 10]) | size([4, 4]) | stroke('text');");
     assert!(message.contains("takes exactly one point"), "{message}");
 }
 
@@ -264,8 +279,9 @@ fn a_box_cannot_be_sized_and_fitted_at_the_same_time() {
 /// wrapping its endpoints and calling it a box.
 #[test]
 fn a_line_is_not_something_a_frame_can_wrap() {
-    let message =
-        err("line [0, 0] [40, 40] name=l stroke=text;\nrect fit 'l' stroke=text;");
+    let message = err(
+        "draw line([0, 0],[40, 40]) | name('l') | stroke('text');\ndraw rect('l') | fit() | stroke('text');",
+    );
     assert!(message.contains("is a path with no outer box"), "{message}");
 }
 
@@ -274,10 +290,10 @@ fn a_line_is_not_something_a_frame_can_wrap() {
 /// against a box of no size.
 #[test]
 fn a_size_in_a_style_reaches_the_name_too() {
-    let fig = ok("style card = size=[160, 56];\n\
-                  rect [100, 100] style=card anchor=north_west name=a;\n\
-                  rect offset(anchor('a','south'),[0, -20]) style=card anchor=north name=b;\n\
-                  rect fit 'a' 'b' stroke=text;");
+    let fig = ok("style card = options() | size([160, 56]);
+ draw rect([100, 100]) | style('card') | anchor('north_west') | name('a');
+ draw rect(offset(anchor('a','south'),[0, -20])) | style('card') | anchor('north') | name('b');
+ draw rect(['a','b']) | fit() | stroke('text');");
     let (min, max) = rect(&fig);
     assert!(same(min, 100.0, -32.0), "下边是 b 的底：{min:?}");
     assert!(same(max, 260.0, 100.0), "上边是 a 的顶：{max:?}");
@@ -291,19 +307,19 @@ fn a_size_in_a_style_reaches_the_name_too() {
 fn frames_wrap_a_tree_drawn_by_hand() {
     // Level 30, siblings 57 apart: TikZ's `level distance=8mm` and the default
     // `sibling distance=15mm`, in logical pixels.
-    let fig = ok("rect [0, 0] text=\"root\" name=root;\n\
-                  rect [30, 57] text=\"a\" name=a;\n\
-                  rect [30, 0] text=\"b\" name=b;\n\
-                  rect [30, -57] text=\"c\" name=c;\n\
-                  rect [60, 28] text=\"d\" name=d;\n\
-                  rect [60, -28] text=\"e\" name=e;\n\
-                  ellipse fit 'root' 'b' 'd' 'e' stroke=text;\n\
-                  ellipse fit 'b' 'c' 'e' stroke=text;\n\
-                  line 'root' 'a';\n\
-                  line 'root' 'b';\n\
-                  line 'root' 'c';\n\
-                  line 'b' 'd';\n\
-                  line 'b' 'e';");
+    let fig = ok("draw rect([0, 0]) | text(\"root\") | name('root');
+ draw rect([30, 57]) | text(\"a\") | name('a');
+ draw rect([30, 0]) | text(\"b\") | name('b');
+ draw rect([30, -57]) | text(\"c\") | name('c');
+ draw rect([60, 28]) | text(\"d\") | name('d');
+ draw rect([60, -28]) | text(\"e\") | name('e');
+ draw ellipse(['root','b','d','e']) | fit() | stroke('text');
+ draw ellipse(['b','c','e']) | fit() | stroke('text');
+ draw line('root','a');
+ draw line('root','b');
+ draw line('root','c');
+ draw line('b','d');
+ draw line('b','e');");
     let boxes: Vec<(P, P)> = fig
         .items
         .iter()

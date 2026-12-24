@@ -7,21 +7,11 @@ use super::{
 };
 use crate::syntax::parse::diagnostic::MAX_NESTING_DEPTH;
 
-fn key_name(name: &str) -> &str {
-    match name {
-        "line_join" => "join",
-        "split_node" => "split",
-        "minimum" => "min",
-        "maximum" => "max",
-        "lower_text" => "lower",
-        "upper_data" => "upper",
-        "take_side" => "take",
-        "outline" => "draw",
-        "x_axis" => "x-axis",
-        "y_axis" => "y-axis",
-        "segment_length" => "segment-length",
-        _ => name,
-    }
+pub(super) fn key_name(name: &str) -> &str {
+    ast::MODIFIER_NAMES
+        .iter()
+        .find_map(|&(word, key)| (word == name).then_some(key))
+        .unwrap_or(name)
 }
 
 fn flag(key: &str) -> bool {
@@ -200,7 +190,7 @@ fn option(
             None
         }
         "opacity" if label => {
-            return Err("Set color alpha instead of `opacity` on text or math.".into());
+            return Err("Text and math do not accept `opacity`. Set transparency with `color(alpha('warm',0.4))`.".into());
         }
         "size" | "inset" if label => {
             let n = eval::number(value)?;
@@ -212,6 +202,12 @@ fn option(
         "anchor" if label => match value {
             Text(s) if ast::ANCHORS_TEXT.contains(&s.as_str()) => {
                 Some(ast::Value::Ident(s.to_string()))
+            }
+            Text(s) => {
+                return Err(format!(
+                    "Unknown text anchor `{s}`. Expected one of {}.",
+                    ast::ANCHORS_TEXT.join(" ")
+                ));
             }
             _ => {
                 return Err(format!(

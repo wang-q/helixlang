@@ -3,7 +3,7 @@ use helixlang::{Item, P, Var, Vars, compile_with, pdf, svg, table};
 fn rows(s: &str) -> Vars {
     Vars::from([("t".into(), table::read(s).unwrap().rows)])
 }
-const PLOT: &str = "chart [10,20] [210,120] x-axis={ticks={step=1 minor=1} grid} y-axis={ticks={step=2 decimals=1 suffix=\"%\"}} line={data=@t x=a y=b stroke=accent legend=\"Series\"};";
+const PLOT: &str = "draw chart([10,20],[210,120]) | x_axis(options() | ticks(options() | step(1) | minor(1)) | grid()) | y_axis(options() | ticks(options() | step(2) | decimals(1) | suffix(\"%\"))) | line(options() | data(@t) | x('a') | y('b') | stroke('accent') | legend(\"Series\"));";
 #[test]
 fn maps_in_row_order_and_reacts_to_new_data() {
     let fig = compile_with(PLOT, &rows("a\tb\n-1\t-2\n0\t2\n3\t0")).unwrap();
@@ -21,7 +21,7 @@ fn maps_in_row_order_and_reacts_to_new_data() {
 #[test]
 fn one_sample_and_symmetric_errors() {
     let fig = compile_with(
-        "chart [0,0] [100,80] scatter={data=@t x=a y=b error=d mark=Diamond};",
+        "draw chart([0,0],[100,80]) | scatter(options() | data(@t) | x('a') | y('b') | error('d') | mark('Diamond'));",
         &rows("a\tb\td\n7\t0\t2"),
     )
     .unwrap();
@@ -46,19 +46,23 @@ fn invalid_inputs_have_locations() {
             ("b".into(), Var::Nums(y)),
         ]);
         assert!(
-            compile_with(&PLOT.replace("data=@t x=a y=b", "x=@a y=@b"), &vars).is_err()
+            compile_with(
+                &PLOT.replace("| data(@t) | x('a') | y('b')", "| x(@a) | y(@b)"),
+                &vars
+            )
+            .is_err()
         );
     }
     for bad in [
-        "step=0",
-        "step=0.00001",
-        "minor=-1",
-        "about=0",
-        "step=1 about=3",
+        "| step(0)",
+        "| step(0.00001)",
+        "| minor(-1)",
+        "| about(0)",
+        "| step(1) | about(3)",
     ] {
         assert!(
             compile_with(
-                &PLOT.replace("step=1 minor=1", bad),
+                &PLOT.replace("| step(1) | minor(1)", bad),
                 &rows("a\tb\n0\t1\n2\t0")
             )
             .is_err()
@@ -68,10 +72,10 @@ fn invalid_inputs_have_locations() {
 
 #[test]
 fn zero_aligned_ticks_skip_crowded_labels_but_keep_minor_ticks() {
-    let src = r#"chart [0,0] [60,100]
- x-axis={ticks={step=1 minor=1 prefix="Very long label "}}
- y-axis={ticks={step=1000 format=sci decimals=1}}
- line={x=@a y=@b};"#;
+    let src = r#"draw chart([0,0],[60,100])
+ | x_axis(options() | ticks(options() | step(1) | minor(1) | prefix("Very long label ")))
+ | y_axis(options() | ticks(options() | step(1000) | format('sci') | decimals(1)))
+ | line(options() | x(@a) | y(@b));"#;
     let data = Vars::from([
         ("a".into(), Var::Nums(vec![-1., 2.])),
         ("b".into(), Var::Nums(vec![0., 2000.])),
@@ -96,7 +100,7 @@ fn zero_aligned_ticks_skip_crowded_labels_but_keep_minor_ticks() {
 
 #[test]
 fn rotated_frame_scales_the_data_but_keeps_tick_length() {
-    let src = "group at=[100,50] rotate=90 scale=2 {chart [0,0] [20,10] line={data=@t x=a y=b};}";
+    let src = "draw group() | at([100,50]) | rotate(90) | scale(2) {draw chart([0,0],[20,10]) | line(options() | data(@t) | x('a') | y('b'));}";
     let fig = compile_with(src, &rows("a\tb\n0\t0\n1\t1")).unwrap();
     for end in [P::new(80., 90.), P::new(105., 50.)] {
         assert!(fig.items.iter().any(|i|matches!(i,Item::Line{pts,..} if pts[0]==P::new(100.,50.)&&(pts[1].x-end.x).abs()<0.001&&(pts[1].y-end.y).abs()<0.001)));
@@ -106,13 +110,15 @@ fn rotated_frame_scales_the_data_but_keeps_tick_length() {
 #[test]
 fn rejects_bad_ranges_errors_and_series_keys() {
     for bad in [
-        "x-axis={min=1 max=1}",
-        "y-axis={max=1}",
-        "scatter={data=@t x=a y=b error=d}",
-        "scatter={data=@t x=a y=b mark=Oops}",
-        "line={data=@t x=a y=b arrow=Stealth}",
+        "| x_axis(options() | minimum(1) | maximum(1))",
+        "| y_axis(options() | maximum(1))",
+        "| scatter(options() | data(@t) | x('a') | y('b') | error('d'))",
+        "| scatter(options() | data(@t) | x('a') | y('b') | mark('Oops'))",
+        "| line(options() | data(@t) | x('a') | y('b') | arrow('Stealth'))",
     ] {
-        let src = format!("chart [0,0] [100,100] {bad} line={{data=@t x=a y=b}};");
+        let src = format!(
+            "draw chart([0,0],[100,100],{bad}) | line(options() | data(@t) | x('a') | y('b'));"
+        );
         assert!(
             compile_with(&src, &rows("a\tb\td\n1\t2\t-1")).is_err(),
             "{src}"
@@ -122,7 +128,7 @@ fn rejects_bad_ranges_errors_and_series_keys() {
 
 #[test]
 fn fractional_steps_have_clean_zero_and_endpoints() {
-    let fig=compile_with("chart [0,0] [400,100] x-axis={ticks={about=5 suffix=\"s\"}} line={data=@t x=a y=b};",&rows("a\tb\n-0.2\t0\n0.3\t1")).unwrap();
+    let fig=compile_with("draw chart([0,0],[400,100]) | x_axis(options() | ticks(options() | about(5) | suffix(\"s\"))) | line(options() | data(@t) | x('a') | y('b'));",&rows("a\tb\n-0.2\t0\n0.3\t1")).unwrap();
     let labels: Vec<_> = fig
         .items
         .iter()
@@ -136,7 +142,7 @@ fn fractional_steps_have_clean_zero_and_endpoints() {
 
 #[test]
 fn logarithmic_axes_space_decades_and_label_original_values() {
-    let src = "chart [0,0] [240,120] x-axis={logarithmic} y-axis={logarithmic} line={data=@t x=a y=b};";
+    let src = "draw chart([0,0],[240,120]) | x_axis(options() | logarithmic()) | y_axis(options() | logarithmic()) | line(options() | data(@t) | x('a') | y('b'));";
     let fig = compile_with(src, &rows("a\tb\n1\t100\n10\t10\n100\t1")).unwrap();
     assert!(fig.items.iter().any(|i|matches!(i,Item::Line{pts,..} if pts==&[P::new(0.,120.),P::new(120.,60.),P::new(240.,0.)])));
     let svg = svg::to_svg(&fig);
@@ -148,7 +154,7 @@ fn logarithmic_axes_space_decades_and_label_original_values() {
 
 #[test]
 fn filled_errors_form_a_closed_band() {
-    let src = "chart [0,0] [100,100] line={data=@t x=a y=b error=d fill=border stroke=accent};";
+    let src = "draw chart([0,0],[100,100]) | line(options() | data(@t) | x('a') | y('b') | error('d') | fill('border') | stroke('accent'));";
     let fig = compile_with(src, &rows("a\tb\td\n0\t2\t2\n1\t7\t3")).unwrap();
     assert!(fig.items.iter().any(|i|matches!(i,Item::Line{closed:true,pts,style} if style.fill.is_some() && pts==&[P::new(0.,40.),P::new(100.,100.),P::new(100.,40.),P::new(0.,0.)])));
     assert!(pdf::to_pdf(&fig).is_ok());
@@ -157,15 +163,15 @@ fn filled_errors_form_a_closed_band() {
 #[test]
 fn reject_invalid_log_ranges_and_band_inputs() {
     for keys in [
-        "x-axis={logarithmic} line={data=@t x=a y=b}",
-        "y-axis={logarithmic} line={data=@t x=a y=b error=d}",
-        "y-axis={logarithmic min=0} line={data=@t x=a y=b}",
-        "line={data=@t x=a y=b fill=warm}",
-        "line={data=@t x=a y=b error=d fill=warm}",
+        "| x_axis(options() | logarithmic()) | line(options() | data(@t) | x('a') | y('b'))",
+        "| y_axis(options() | logarithmic()) | line(options() | data(@t) | x('a') | y('b') | error('d'))",
+        "| y_axis(options() | logarithmic() | minimum(0)) | line(options() | data(@t) | x('a') | y('b'))",
+        "| line(options() | data(@t) | x('a') | y('b') | fill('warm'))",
+        "| line(options() | data(@t) | x('a') | y('b') | error('d') | fill('warm'))",
     ] {
         assert!(
             compile_with(
-                &format!("chart [0,0] [100,100] {keys};"),
+                &format!("draw chart([0,0],[100,100]) {keys};"),
                 &rows("a\tb\td\n0\t1\t1")
             )
             .is_err(),
@@ -176,13 +182,13 @@ fn reject_invalid_log_ranges_and_band_inputs() {
 
 #[test]
 fn log_ticks_keep_decimal_powers_and_reject_unrepresentable_bounds() {
-    let src = "chart [0,0] [300,100] x-axis={logarithmic ticks={step=1}} line={data=@t x=a y=b};";
+    let src = "draw chart([0,0],[300,100]) | x_axis(options() | logarithmic() | ticks(options() | step(1))) | line(options() | data(@t) | x('a') | y('b'));";
     let fig = compile_with(src, &rows("a\tb\n0.001\t1\n0.1\t2")).unwrap();
     assert!(svg::to_svg(&fig).contains(">0.001<"));
     assert!(compile_with(src, &rows("a\tb\n1e308\t1")).is_err());
     assert!(
         compile_with(
-            &src.replace("step=1", "step=0.5"),
+            &src.replace("| step(1)", "| step(0.5)"),
             &rows("a\tb\n1\t1\n10\t2")
         )
         .is_err()
@@ -191,7 +197,7 @@ fn log_ticks_keep_decimal_powers_and_reject_unrepresentable_bounds() {
 
 #[test]
 fn bands_require_ordered_samples() {
-    let src = "chart [0,0] [100,80] line={data=@t x=a y=b error=e fill=accent};";
+    let src = "draw chart([0,0],[100,80]) | line(options() | data(@t) | x('a') | y('b') | error('e') | fill('accent'));";
     for last in [1, 2] {
         assert!(
             compile_with(src, &rows(&format!("a\tb\te\n2\t3\t1\n{last}\t4\t2")))
@@ -203,7 +209,7 @@ fn bands_require_ordered_samples() {
 #[test]
 fn window_gaps_split_the_line_and_keep_one_legend() {
     let data = rows(include_str!("../docs/topics/gaps.tsv"));
-    let src = "chart [0,0] [340,100] line={data=@t x=pos y=gc gap=1 legend=\"GC\"};";
+    let src = "draw chart([0,0],[340,100]) | line(options() | data(@t) | x('pos') | y('gc') | gap(1) | legend(\"GC\"));";
     let f = compile_with(src, &data).unwrap();
     let spans: Vec<_> = f
         .items
@@ -216,7 +222,7 @@ fn window_gaps_split_the_line_and_keep_one_legend() {
     assert_eq!(spans, [(0., 30.), (310., 340.)]);
     assert_eq!(svg::to_svg(&f).matches(">GC<").count(), 1);
     assert!(pdf::to_pdf(&f).is_ok());
-    let continuous = compile_with(&src.replace("gap=1", ""), &data).unwrap();
+    let continuous = compile_with(&src.replace("| gap(1)", ""), &data).unwrap();
     assert!(
         continuous
             .items
@@ -228,7 +234,7 @@ fn window_gaps_split_the_line_and_keep_one_legend() {
 #[test]
 fn gap_splits_bands_and_keeps_isolated_points() {
     let data = rows("a\tb\td\n0\t2\t1\n1\t3\t1\n4\t2\t1\n5\t3\t1");
-    let src = "chart [0,0] [100,80] line={data=@t x=a y=b error=d stroke=warm fill=accent gap=1};";
+    let src = "draw chart([0,0],[100,80]) | line(options() | data(@t) | x('a') | y('b') | error('d') | stroke('warm') | fill('accent') | gap(1));";
     let f = compile_with(src, &data).unwrap();
     assert_eq!(
         f.items
@@ -239,10 +245,10 @@ fn gap_splits_bands_and_keeps_isolated_points() {
     );
     let isolated = rows("a\tb\td\n0\t2\t1\n1\t3\t1\n4\t2\t1");
     assert!(compile_with(src, &isolated).is_err());
-    let f = compile_with(&src.replace("fill=accent", ""), &isolated).unwrap();
+    let f = compile_with(&src.replace("| fill('accent')", ""), &isolated).unwrap();
     assert!(f.items.iter().any(|i| matches!(i, Item::Path { .. })));
-    for bad in ["gap=0", "gap=-1", "gap=bad"] {
-        assert!(compile_with(&src.replace("gap=1", bad), &data).is_err());
+    for bad in ["| gap(0)", "| gap(-1)", "| gap('bad')"] {
+        assert!(compile_with(&src.replace("| gap(1)", bad), &data).is_err());
     }
 }
 
@@ -250,7 +256,7 @@ fn gap_splits_bands_and_keeps_isolated_points() {
 fn error_overflow_names_the_data_row() {
     let data = rows("a\tb\td\n0\t1\t1\n1\t1e308\t1e308");
     let errors = compile_with(
-        "chart [0,0] [100,80] scatter={data=@t x=a y=b error=d};",
+        "draw chart([0,0],[100,80]) | scatter(options() | data(@t) | x('a') | y('b') | error('d'));",
         &data,
     )
     .unwrap_err();
@@ -265,14 +271,14 @@ fn error_overflow_names_the_data_row() {
 #[test]
 fn band_fill_does_not_replace_the_center_stroke() {
     let data = rows("a\tb\td\n0\t2\t1\n1\t3\t1");
-    let src = "chart [0,0] [100,90] line={data=@t x=a y=b error=d fill=accent};";
+    let src = "draw chart([0,0],[100,90]) | line(options() | data(@t) | x('a') | y('b') | error('d') | fill('accent'));";
     for fill in ["accent", "none"] {
         let f = compile_with(&src.replace("accent", fill), &data).unwrap();
         assert!(f.items.iter().any(|i|matches!(i,Item::Line{pts,style,..} if style.stroke.is_some() && pts==&[P::new(0.,30.),P::new(100.,60.)])));
     }
     assert!(
         compile_with(
-            &src.replace("fill=accent", "fill=accent stroke=none"),
+            &src.replace("| fill('accent')", "| fill('accent') | stroke('none')"),
             &data
         )
         .is_err()
@@ -281,8 +287,7 @@ fn band_fill_does_not_replace_the_center_stroke() {
 
 #[test]
 fn fractional_gaps_use_input_units_even_on_a_reversed_log_series() {
-    let src =
-        "chart [0,0] [200,100] x-axis={logarithmic} line={data=@t x=a y=b gap=0.1};";
+    let src = "draw chart([0,0],[200,100]) | x_axis(options() | logarithmic()) | line(options() | data(@t) | x('a') | y('b') | gap(0.1));";
     let data = rows("a\tb\n0.8\t1\n0.7\t2\n0.6\t3\n0.2\t1\n0.1\t2");
     let f = compile_with(src, &data).unwrap();
     assert!(
@@ -290,7 +295,7 @@ fn fractional_gaps_use_input_units_even_on_a_reversed_log_series() {
             |i| matches!(i,Item::Line{pts,..} if pts.len()==3 && pts[0].x>pts[2].x)
         )
     );
-    assert!(compile_with(&src.replace("line=", "scatter="), &data).is_err());
+    assert!(compile_with(&src.replace("line(", "scatter("), &data).is_err());
 }
 
 #[test]
@@ -342,7 +347,7 @@ fn grouped_panels_share_plot_edges_with_different_label_widths() {
 
 #[test]
 fn category_centres() {
-    let src = "chart [0,0] [300,100] x-axis={categorical grid} line={data=@t x=a y=b};";
+    let src = "draw chart([0,0],[300,100]) | x_axis(options() | categorical() | grid()) | line(options() | data(@t) | x('a') | y('b'));";
     let f = compile_with(src, &rows("a\tb\nZ\t1\nA\t2\nQ\t3\nZ\t4")).unwrap();
     for (name, x) in [("Z", 50.), ("A", 150.), ("Q", 250.)] {
         assert!(
@@ -355,7 +360,11 @@ fn category_centres() {
         |i| matches!(i,Item::Line{pts,..} if pts.len()==4&&pts[0].x==50.&&pts[3].x==50.)
     ));
     assert!(
-        compile_with(&src.replace("grid", "min=0"), &rows("a\tb\nZ\t1\nA\t2")).is_err()
+        compile_with(
+            &src.replace("| grid()", "| minimum(0)"),
+            &rows("a\tb\nZ\t1\nA\t2")
+        )
+        .is_err()
     );
     assert!(pdf::to_pdf(&f).is_ok());
     assert!(svg::to_svg(&f).contains(">Z<"));
@@ -366,7 +375,7 @@ fn category_centres() {
 #[test]
 fn bars_and_bins() {
     let data = rows("a\tb\tc\nA\t-2\t1\nB\t2\t-1");
-    let src = "chart [0,0] [200,100] x-axis={categorical} bar={data=@t x=a y=b fill=warm} bar={data=@t x=a y=c fill=accent};";
+    let src = "draw chart([0,0],[200,100]) | x_axis(options() | categorical()) | bar(options() | data(@t) | x('a') | y('b') | fill('warm')) | bar(options() | data(@t) | x('a') | y('c') | fill('accent'));";
     let f = compile_with(src, &data).unwrap();
     let bars: Vec<_> = f
         .items
@@ -386,8 +395,8 @@ fn bars_and_bins() {
     assert_eq!(bars[0][0], P::new(10., 50.));
     assert_eq!(bars[0][2], P::new(50., 0.));
     assert_eq!(bars[2][0], P::new(50., 50.));
-    assert!(compile_with(&src.replace("categorical", ""), &data).is_err());
-    let hist = "chart [0,0] [300,100] histogram={data=@t x=a upper=c y=b fill=accent};";
+    assert!(compile_with(&src.replace("| categorical()", ""), &data).is_err());
+    let hist = "draw chart([0,0],[300,100]) | histogram(options() | data(@t) | x('a') | upper_data('c') | y('b') | fill('accent'));";
     let f = compile_with(hist, &rows("a\tb\tc\n0\t1\t1\n1\t2\t3")).unwrap();
     assert!(f.items.iter().any(
         |i| matches!(i,Item::Line{pts,closed:true,..} if pts[0].x==100.&&pts[2].x==300.)
@@ -401,7 +410,7 @@ fn bars_and_bins() {
 #[test]
 fn crowded_categories_are_reported() {
     let bad = compile_with(
-        "chart [0,0] [30,100] x-axis={categorical} scatter={data=@t x=a y=b};",
+        "draw chart([0,0],[30,100]) | x_axis(options() | categorical()) | scatter(options() | data(@t) | x('a') | y('b'));",
         &rows("a\tb\nLongLabelA\t1\nLongLabelB\t3"),
     );
     assert!(bad.is_err());
@@ -409,7 +418,7 @@ fn crowded_categories_are_reported() {
 
 #[test]
 fn signed_stacks_and_vertical_labels() {
-    let src = "chart [0,0] [100,100] stacked x-axis={categorical autorotate} bar={data=@t x=a y=b fill=warm} bar={data=@t x=a y=c fill=accent};";
+    let src = "draw chart([0,0],[100,100]) | stacked() | x_axis(options() | categorical() | autorotate()) | bar(options() | data(@t) | x('a') | y('b') | fill('warm')) | bar(options() | data(@t) | x('a') | y('c') | fill('accent'));";
     let data = rows("a\tb\tc\nVeryLongNameA\t2\t3\nVeryLongNameB\t-3\t-2");
     let f = compile_with(src, &data).unwrap();
     let bars: Vec<_> = f
@@ -434,7 +443,7 @@ fn signed_stacks_and_vertical_labels() {
             .iter()
             .any(|i| matches!(i,Item::Text{rotate,..} if rotate.abs()==90.))
     );
-    assert!(compile_with(&src.replace("bar=", "scatter="), &data).is_err());
+    assert!(compile_with(&src.replace("bar(", "scatter("), &data).is_err());
 }
 
 #[test]
@@ -443,7 +452,7 @@ fn expressions_and_named_inputs_produce_the_same_chart() {
 
     let vars = rows("a\tb\n-1\t-2\n0\t2\n3\t0");
     let expected = svg::to_svg(&compile_with(PLOT, &vars).unwrap());
-    let body = |src: &str| PLOT.replace("data=@t x=a y=b", src);
+    let body = |src: &str| PLOT.replace("| data(@t) | x('a') | y('b')", src);
     let columns = Vars::from([
         (
             "xs".into(),
@@ -456,18 +465,18 @@ fn expressions_and_named_inputs_produce_the_same_chart() {
         ("rows".into(), Var::Value(Value::from(&vars["t"]))),
     ]);
     for source in [
-        body("x=@'xs' y=@'ys'"),
-        body("x=@xs y=@ys"),
-        body("data=@'rows' x='a' y='b'"),
-        body("data=@rows x=a y=b"),
-        body("x=[-1,0,3] y=[-2,2,0]"),
-        body("x=map(@rows,r => @r:a) y=map(@rows,r => @r:b)"),
-        body("data=map(@rows,r => @r) x=a y=b"),
+        body("| x(@'xs') | y(@'ys')"),
+        body("| x(@xs) | y(@ys)"),
+        body("| data(@'rows') | x('a') | y('b')"),
+        body("| data(@rows) | x('a') | y('b')"),
+        body("| x([-1,0,3]) | y([-2,2,0])"),
+        body("| x(map(@rows,r => @r:a)) | y(map(@rows,r => @r:b))"),
+        body("| data(map(@rows,r => @r)) | x('a') | y('b')"),
         format!(
             "@rows as @original; [] as @rows; {}",
-            body("data=@original x='a' y='b'")
+            body("| data(@original) | x('a') | y('b')")
         ),
-        format!("[-2,2,0] as @s; {} [99] as @s;", body("x=@xs y=@s")),
+        format!("[-2,2,0] as @s; {} [99] as @s;", body("| x(@xs) | y(@s)")),
     ] {
         let f = compile_with(&source, &columns)
             .unwrap_or_else(|d| panic!("{source}: {d:?}"));
@@ -479,7 +488,7 @@ fn expressions_and_named_inputs_produce_the_same_chart() {
 #[test]
 fn series_can_sample_without_an_external_table_and_keep_double_precision() {
     let source = "range(3) as @i;
-        chart [0,0] [200,100] line={x=map(@i,n => @n+16777216) y=map(@i,n => @n**2)};";
+        draw chart([0,0],[200,100]) | line(options() | x(map(@i,n => @n+16777216)) | y(map(@i,n => @n**2)));";
     let figure = helixlang::compile(source).unwrap();
     assert!(figure.items.iter().any(|it| matches!(it,Item::Line {pts,..}
         if pts==&[P::new(0.,0.),P::new(100.,25.),P::new(200.,100.)])));
@@ -490,19 +499,21 @@ fn subtracting_an_integer_origin_before_chart_conversion_preserves_unit_steps() 
     let figure = helixlang::compile(
         "[9007199254740992,9007199254740993,9007199254740994] as @times;
          first(@times) as @start;
-         chart [0,0] [200,100] line={x=map(@times,t => @t - @start) y=[0,1,0]};",
+         draw chart([0,0],[200,100]) | line(options() | x(map(@times,t => @t - @start)) | y([0,1,0]));",
     )
     .unwrap();
-    let expected =
-        helixlang::compile("chart [0,0] [200,100] line={x=[0,1,2] y=[0,1,0]};").unwrap();
+    let expected = helixlang::compile(
+        "draw chart([0,0],[200,100]) | line(options() | x([0,1,2]) | y([0,1,0]));",
+    )
+    .unwrap();
     assert_eq!(svg::to_svg(&figure), svg::to_svg(&expected));
 }
 
 #[test]
 fn categorical_labels_error_bands_and_bins_accept_arrays() {
     let categories = helixlang::compile(
-        r#"chart [0,0] [300,100] x-axis={categorical}
-        bar={x=["001",9007199254740993] y=[1,2] fill=warm};"#,
+        r#"draw chart([0,0],[300,100]) | x_axis(options() | categorical())
+        | bar(options() | x(["001",9007199254740993]) | y([1,2]) | fill('warm'));"#,
     )
     .unwrap();
     for name in ["001", "9007199254740993"] {
@@ -515,24 +526,24 @@ fn categorical_labels_error_bands_and_bins_accept_arrays() {
     }
     for (source, literal, input) in [
         (
-            "chart [0,0] [300,100] x-axis={categorical} bar={data=@t x=a y=b fill=warm};",
-            r#"x=["S1","S2"] y=[2,3]"#,
+            "draw chart([0,0],[300,100]) | x_axis(options() | categorical()) | bar(options() | data(@t) | x('a') | y('b') | fill('warm'));",
+            r#"| x(["S1","S2"]) | y([2,3])"#,
             "a\tb\nS1\t2\nS2\t3",
         ),
         (
-            "chart [0,0] [300,100] line={data=@t x=a y=b error=c fill=warm};",
-            "x=[1,2] y=[2,3] error=[0.1,0.2]",
+            "draw chart([0,0],[300,100]) | line(options() | data(@t) | x('a') | y('b') | error('c') | fill('warm'));",
+            "| x([1,2]) | y([2,3]) | error([0.1,0.2])",
             "a\tb\tc\n1\t2\t0.1\n2\t3\t0.2",
         ),
         (
-            "chart [0,0] [300,100] histogram={data=@t x=a y=b upper=c fill=warm};",
-            "x=[0,2] y=[2,3] upper=[2,4]",
+            "draw chart([0,0],[300,100]) | histogram(options() | data(@t) | x('a') | y('b') | upper_data('c') | fill('warm'));",
+            "| x([0,2]) | y([2,3]) | upper_data([2,4])",
             "a\tb\tc\n0\t2\t2\n2\t3\t4",
         ),
     ] {
         let expected = compile_with(source, &rows(input)).unwrap();
-        let start = source.find("data=@t").unwrap();
-        let end = source.find(" fill=").unwrap();
+        let start = source.find("| data(@t)").unwrap();
+        let end = source.find(" | fill(").unwrap();
         let s = format!("{}{}{}", &source[..start], literal, &source[end..]);
         let actual = helixlang::compile(&s).unwrap_or_else(|e| panic!("{s}: {e:?}"));
         assert_eq!(svg::to_svg(&actual), svg::to_svg(&expected));
@@ -542,17 +553,20 @@ fn categorical_labels_error_bands_and_bins_accept_arrays() {
 #[test]
 fn series_reject_malformed_rows_and_columns_without_truncation() {
     for (keys, want) in [
-        ("x=[0,1] y=[2]", "equal length"),
-        ("x=[] y=[]", "empty"),
-        ("x=[0,1] y=[1,true]", "row 2"),
-        ("x=[0,1] y=[1,null]", "row 2"),
-        ("x=[0,1] y=[1,1/0]", "row 2"),
-        ("x=[0,1] y=[1,2] error=[1,-1]", "row 2"),
-        ("data=[1] x=a y=b", "row 1"),
-        ("data=[[['a',1],['b',2],42]] x=a y=b", "row 1"),
-        ("data=[[['a',1],['b',2]]] x=a y=[2,3]", "equal length"),
+        ("| x([0,1]) | y([2])", "equal length"),
+        ("| x([]) | y([])", "empty"),
+        ("| x([0,1]) | y([1,true])", "row 2"),
+        ("| x([0,1]) | y([1,null])", "row 2"),
+        ("| x([0,1]) | y([1,1/0])", "row 2"),
+        ("| x([0,1]) | y([1,2]) | error([1,-1])", "row 2"),
+        ("| data([1]) | x('a') | y('b')", "row 1"),
+        ("| data([[['a',1],['b',2],42]]) | x('a') | y('b')", "row 1"),
+        (
+            "| data([[['a',1],['b',2]]]) | x('a') | y([2,3])",
+            "equal length",
+        ),
     ] {
-        let s = format!("chart [0,0] [300,100]\n  line={{{keys}}};");
+        let s = format!("draw chart([0,0],[300,100])\n  | line(options() {keys});");
         let d = helixlang::compile(&s).unwrap_err();
         assert!(
             d.iter().any(|e| e.line == 2 && e.msg.contains(want)),
@@ -566,12 +580,13 @@ fn chart_sources_require_values_and_observe_lexical_shadowing() {
     let mut vars = rows("a\tb\n-1\t-2\n0\t2\n3\t0");
     vars.insert("xs".into(), Var::Nums(vec![-1., 0., 3.]));
     vars.insert("ys".into(), Var::Nums(vec![-2., 2., 0.]));
-    let draw = |args: &str| format!("chart [10,20] [210,120] line={{{args}}};");
+    let draw =
+        |args: &str| format!("draw chart([10,20],[210,120]) | line(options() {args});");
     for args in [
-        "data=t x=a y=b",
-        "data='t' x=a y=b",
-        "x=xs y=ys",
-        "x='xs' y=@ys",
+        "| data('t') | x('a') | y('b')",
+        "| data(q(t)) | x('a') | y('b')",
+        "| x('xs') | y('ys')",
+        "| x('xs') | y(@ys)",
     ] {
         let src = draw(args);
         let d = compile_with(&src, &vars).expect_err(&src);
@@ -580,14 +595,18 @@ fn chart_sources_require_values_and_observe_lexical_shadowing() {
             "{d:?}"
         );
     }
-    let direct = draw("data=@t x='a' y='b'");
+    let direct = draw("| data(@t) | x('a') | y('b')");
     let expected = svg::to_svg(&compile_with(&direct, &vars).unwrap());
-    for args in ["data=@t x=a y=b", "data=@'t' x=a y=b", "x=@'xs' y=@'ys'"] {
+    for args in [
+        "| data(@t) | x('a') | y('b')",
+        "| data(@'t') | x('a') | y('b')",
+        "| x(@'xs') | y(@'ys')",
+    ] {
         let src = format!("[] as @t; [] as @xs; [] as @ys; {}", draw(args));
         let d = compile_with(&src, &vars).unwrap_err();
         assert!(d[0].msg.contains("empty"), "{src}: {d:?}");
     }
-    for args in ["data=@copy x=@field y='b'", "x=@x y=@y"] {
+    for args in ["| data(@copy) | x(@field) | y('b')", "| x(@x) | y(@y)"] {
         let src = format!(
             "@t as @copy; 'a' as @field; [@xs,@ys] as [@x,@y]; [] as @t; [] as @xs; [] as @ys; {}",
             draw(args)
@@ -601,9 +620,11 @@ fn chart_sources_require_values_and_observe_lexical_shadowing() {
 #[test]
 fn chart_column_names_are_text_even_if_they_look_like_colors() {
     let src = r##"[ [["#value",1],["score",10]], [["#value",2],["score",12]] ] as @t;
-        chart [0,0] [80,40] line={data=@t x="#value" y="score"};"##;
+        draw chart([0,0],[80,40]) | line(options() | data(@t) | x("#value") | y("score"));"##;
     let actual = helixlang::compile(src).unwrap();
-    let expected =
-        helixlang::compile("chart [0,0] [80,40] line={x=[1,2] y=[10,12]};").unwrap();
+    let expected = helixlang::compile(
+        "draw chart([0,0],[80,40]) | line(options() | x([1,2]) | y([10,12]));",
+    )
+    .unwrap();
     assert_eq!(svg::to_svg(&actual), svg::to_svg(&expected));
 }

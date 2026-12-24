@@ -40,17 +40,17 @@ fn fill(src: &str) -> Option<Paint> {
 fn a_flat_fill_is_still_one_colour() {
     let accent = palette::get("accent").expect("a colour");
     assert_eq!(
-        fill("rect [0, 0] [10, 10] fill=accent;"),
+        fill("draw rect([0, 0],[10, 10]) | fill('accent');"),
         Some(Paint::Solid(accent))
     );
-    assert_eq!(fill("rect [0, 0] [10, 10];"), None);
-    assert_eq!(fill("rect [0, 0] [10, 10] fill=none;"), None);
+    assert_eq!(fill("draw rect([0, 0],[10, 10]);"), None);
+    assert_eq!(fill("draw rect([0, 0],[10, 10]) | fill('none');"), None);
 }
 
 #[test]
 fn a_shade_keeps_both_ends() {
     let Some(Paint::Shade { top, bottom, .. }) =
-        fill("rect [0, 0] [10, 10] fill=['bg','accent'];")
+        fill("draw rect([0, 0],[10, 10]) | fill(['bg','accent']);")
     else {
         panic!("expected a gradient for two color stops");
     };
@@ -63,7 +63,7 @@ fn a_shade_keeps_both_ends() {
 /// 渐变是**渲染器**画的，所以 IR 交出去的是一条 `<linearGradient>`，不是一串色。
 #[test]
 fn a_shade_is_written_as_a_gradient() {
-    let page = svg::to_svg(&ok("rect [0, 0] [10, 10] fill=['bg','accent'];"));
+    let page = svg::to_svg(&ok("draw rect([0, 0],[10, 10]) | fill(['bg','accent']);"));
     assert!(page.contains("<defs>"), "{page}");
     assert!(
         page.contains(
@@ -80,7 +80,7 @@ fn a_shade_is_written_as_a_gradient() {
 #[test]
 fn two_shades_are_two_gradients() {
     let page = svg::to_svg(&ok(
-        "rect [0, 0] [10, 10] fill=['bg','accent'];\nrect [20, 0] [30, 10] fill=['accent','bg'];",
+        "draw rect([0, 0],[10, 10]) | fill(['bg','accent']);\ndraw rect([20, 0],[30, 10]) | fill(['accent','bg']);",
     ));
     assert!(page.contains("id=\"shade0\""), "{page}");
     assert!(page.contains("id=\"shade1\""), "{page}");
@@ -93,24 +93,24 @@ fn two_shades_are_two_gradients() {
 /// 平涂的图一个字节没变：没有渐变就不写 `<defs>`，`figures/` 的金样因此不动。
 #[test]
 fn a_page_without_shades_has_no_defs() {
-    let page = svg::to_svg(&ok("rect [0, 0] [10, 10] fill=accent;"));
+    let page = svg::to_svg(&ok("draw rect([0, 0],[10, 10]) | fill('accent');"));
     assert!(!page.contains("<defs>"), "{page}");
 }
 
 #[test]
 fn a_shade_needs_a_colour_at_both_ends() {
-    let message = err("rect [0, 0] [10, 10] fill=['bg','none'];");
+    let message = err("draw rect([0, 0],[10, 10]) | fill(['bg','none']);");
     assert!(message.contains("not `none`"), "{message}");
-    let message = err("rect [0, 0] [10, 10] fill=['bg',12];");
+    let message = err("draw rect([0, 0],[10, 10]) | fill(['bg',12]);");
     assert!(message.contains("Expected a color name"), "{message}");
-    let message = err("rect [0, 0] [10, 10] fill=['bg','nope'];");
+    let message = err("draw rect([0, 0],[10, 10]) | fill(['bg','nope']);");
     assert!(message.contains("No color named `nope`"), "{message}");
 }
 
 /// Two dots have no drawing-specific meaning.
 #[test]
 fn dots_outside_a_value_are_rejected() {
-    let message = err("rect [0, 0] [10, 10] ..;");
+    let message = err("draw rect([[0, 0],[10, 10],.,.]);");
     assert!(message.contains("at `.` (Syntax)"), "{message}");
 }
 
@@ -118,7 +118,7 @@ fn dots_outside_a_value_are_rejected() {
 #[test]
 fn opacity_fades_both_ends() {
     let Some(Paint::Shade { top, bottom, .. }) =
-        fill("rect [0, 0] [10, 10] fill=['bg','accent'] opacity=0.5;")
+        fill("draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | opacity(0.5);")
     else {
         panic!("还是渐变");
     };
@@ -147,14 +147,14 @@ fn the_middle_of_a_shade_is_between_its_ends() {
 #[test]
 fn an_angle_turns_the_gradient_not_the_shape() {
     let Some(Paint::Shade { angle, .. }) =
-        fill("rect [0, 0] [10, 10] fill=['bg','accent'] shadeangle=90;")
+        fill("draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shadeangle(90);")
     else {
         panic!("还是渐变");
     };
     assert_eq!(angle, 90.0);
 
     let page = svg::to_svg(&ok(
-        "rect [0, 0] [10, 10] fill=['bg','accent'] shadeangle=90;",
+        "draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shadeangle(90);",
     ));
     assert!(
         page.contains("x1=\"0\" y1=\"0.5\" x2=\"1\" y2=\"0.5\""),
@@ -167,7 +167,7 @@ fn an_angle_turns_the_gradient_not_the_shape() {
     );
 
     let page = svg::to_svg(&ok(
-        "rect [0, 0] [10, 10] fill=['bg','accent'] shadeangle=45;",
+        "draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shadeangle(45);",
     ));
     assert!(
         page.contains("x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\""),
@@ -179,15 +179,15 @@ fn an_angle_turns_the_gradient_not_the_shape() {
 #[test]
 fn an_angle_needs_a_gradient_to_turn() {
     assert!(
-        err("rect [0, 0] [10, 10] fill=bg shadeangle=90;")
+        err("draw rect([0, 0],[10, 10]) | fill('bg') | shadeangle(90);")
             .contains("requires a gradient `fill=`")
     );
     assert!(
-        err("rect [0, 0] [10, 10] shadeangle=90;")
+        err("draw rect([0, 0],[10, 10]) | shadeangle(90);")
             .contains("requires a gradient `fill=`")
     );
     assert!(
-        err("rect [0, 0] [10, 10] fill=['bg','accent'] shadeangle=down;")
+        err("draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shadeangle('down');")
             .contains("requires an angle")
     );
 }

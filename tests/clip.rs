@@ -59,11 +59,13 @@ fn close(a: P, b: P) {
 /// 组里的东西一个不少地进了裁切，而描在外面的是那个区域，不是它们。
 #[test]
 fn a_group_is_shown_through_its_region() {
-    let fig = ok("rect [20, 20] [120, 80] name=frame stroke=none fill=none;
-         group clip=frame {
-             line [0, 0] [160, 100] stroke=text;
-             circle [60, 50] r=20 fill=text;
-         }");
+    let fig = ok(
+        "draw rect([20, 20],[120, 80]) | name('frame') | stroke('none') | fill('none');
+         draw group() | clip('frame') {
+             draw line([0, 0],[160, 100]) | stroke('text');
+             draw circle([60, 50],20) | fill('text');
+         }",
+    );
     let mask = fig
         .items
         .iter()
@@ -88,8 +90,10 @@ fn a_group_is_shown_through_its_region() {
 /// 自己的那种。
 #[test]
 fn a_circle_region_stays_a_circle() {
-    let fig = ok("circle [70, 60] r=40 name=hole stroke=none fill=none;
-         group clip=hole { line [0, 0] [200, 120] stroke=text; }");
+    let fig = ok(
+        "draw circle([70, 60],40) | name('hole') | stroke('none') | fill('none');
+         draw group() | clip('hole') { draw line([0, 0],[200, 120]) | stroke('text'); }",
+    );
     let region = fig
         .items
         .iter()
@@ -110,8 +114,8 @@ fn a_circle_region_stays_a_circle() {
 #[test]
 fn a_turned_box_region_is_the_box_that_was_drawn() {
     let fig = ok(
-        "group rotate=90 { rect [0, 0] [100, 40] name=r stroke=none fill=none; }
-         group clip=r { line [-20, -20] [120, 120] stroke=text; }",
+        "draw group() | rotate(90) { draw rect([0, 0],[100, 40]) | name('r') | stroke('none') | fill('none'); }
+         draw group() | clip('r') { draw line([-20, -20],[120, 120]) | stroke('text'); }",
     );
     let region = fig
         .items
@@ -148,11 +152,11 @@ fn ellipse_clip_regions_accept_quarter_turns_and_oblique_axes() {
         (270, (20.0, 40.0)),
     ] {
         for clipping in [
-            "group clip=e { circle [0, 0] r=100; }",
-            "clip 'e'; circle [0, 0] r=100;",
+            "draw group() | clip('e') { draw circle([0, 0],100); }",
+            "clip 'e'; draw circle([0, 0],100);",
         ] {
             let fig = ok(&format!(
-                "group rotate={angle} {{ ellipse [0, 0] size=[80, 40] name=e stroke=none fill=none; }} {clipping}"
+                "draw group() | rotate({angle}) {{ draw ellipse([0, 0]) | size([80, 40]) | name('e') | stroke('none') | fill('none'); }} {clipping}"
             ));
             let region = fig
                 .items
@@ -173,11 +177,11 @@ fn ellipse_clip_regions_accept_quarter_turns_and_oblique_axes() {
     }
     for angle in [30, 45, 120] {
         for clipping in [
-            "group clip=e { circle [0, 0] r=100; }",
-            "clip 'e'; circle [0, 0] r=100;",
+            "draw group() | clip('e') { draw circle([0, 0],100); }",
+            "clip 'e'; draw circle([0, 0],100);",
         ] {
             let fig = ok(&format!(
-                "group rotate={angle} {{ ellipse [0, 0] size=[80, 40] name=e stroke=none fill=none; }} {clipping}"
+                "draw group() | rotate({angle}) {{ draw ellipse([0, 0]) | size([80, 40]) | name('e') | stroke('none') | fill('none'); }} {clipping}"
             ));
             assert_curve_clip(&fig, 4);
         }
@@ -191,8 +195,10 @@ fn ellipse_clip_regions_accept_quarter_turns_and_oblique_axes() {
 fn the_figure_uses_clip_region_geometry() {
     // 圆铺满整个区域还多出去一大圈：纸就是那个窗。窗比其他墨都大的那一头，
     // 见 `tests/page_clip.rs` 的 187 页那一例。
-    let fig = ok("rect [0, 0] [100, 100] name=frame stroke=none fill=none;
-         group clip=frame { circle [50, 50] r=200 fill=text; }");
+    let fig = ok(
+        "draw rect([0, 0],[100, 100]) | name('frame') | stroke('none') | fill('none');
+         draw group() | clip('frame') { draw circle([50, 50],200) | fill('text'); }",
+    );
     let want = Bounds {
         min: P::new(0.0, 0.0),
         max: P::new(100.0, 100.0),
@@ -210,8 +216,10 @@ fn the_figure_uses_clip_region_geometry() {
 /// 一条起了名字的线也能当区域，收口由裁切自己加。
 #[test]
 fn a_named_path_can_be_the_region() {
-    let fig = ok("line [10, 10] [90, 10] [90, 60] stroke=none name=wedge;
-         group clip=wedge { line [0, 0] [120, 90] stroke=text; }");
+    let fig = ok(
+        "draw line([10, 10],[90, 10],[90, 60]) | stroke('none') | name('wedge');
+         draw group() | clip('wedge') { draw line([0, 0],[120, 90]) | stroke('text'); }",
+    );
     let region = fig
         .items
         .iter()
@@ -235,8 +243,8 @@ fn a_named_path_can_be_the_region() {
 #[test]
 fn the_region_is_a_mask_and_the_group_is_wrapped() {
     let out = draft(
-        "rect [0, 0] [100, 80] name=f stroke=none fill=none;
-         group clip=f { line [0, 0] [100, 80] stroke=text; }",
+        "draw rect([0, 0],[100, 80]) | name('f') | stroke('none') | fill('none');
+         draw group() | clip('f') { draw line([0, 0],[100, 80]) | stroke('text'); }",
     );
     assert_eq!(out.matches("<clipPath").count(), 1, "{out}");
     assert!(out.contains("clip-path=\"url(#clip1)\""), "{out}");
@@ -255,17 +263,17 @@ fn the_region_is_a_mask_and_the_group_is_wrapped() {
 #[test]
 fn a_shape_is_a_window_for_a_picture() {
     let fig = ok(
-        "circle [60, 60] r=60 fill=mix('#ffffff', '#0000ff', 0.1) stroke=#0000ff
-             width=thick name=c;
-         group clip=c {
-             line [0, 0] [120, 120] width=1.7;
-             line [120, 0] [0, 120] width=1.7;
+        "draw circle([60, 60],60) | fill(mix('#ffffff', '#0000ff', 0.1)) | stroke('#0000ff')
+             | width('thick') | name('c');
+         draw group() | clip('c') {
+             draw line([0, 0],[120, 120]) | width(1.7);
+             draw line([120, 0],[0, 120]) | width(1.7);
          }
-         line [120, 0] [180, 120] [180, 0] fill=['#ff0000','#ffffff'] stroke=#ff0000
-             width=thick name=t;
-         group clip=t {
-             line [120, 0] [180, 120] width=1.7;
-             line [180, 0] [120, 120] width=1.7;
+         draw line([120, 0],[180, 120],[180, 0]) | fill(['#ff0000','#ffffff']) | stroke('#ff0000')
+             | width('thick') | name('t');
+         draw group() | clip('t') {
+             draw line([120, 0],[180, 120]) | width(1.7);
+             draw line([180, 0],[120, 120]) | width(1.7);
          }",
     );
     let regions: Vec<&Item> = fig
@@ -307,25 +315,28 @@ fn a_shape_is_a_window_for_a_picture() {
 /// 三种名字当不了区域：一个点、不认识的名字、带圆弧的路径。
 #[test]
 fn three_names_that_cannot_be_a_region() {
-    let message = err("point [10, 10] name=p;
-         group clip=p { line [0, 0] [50, 50] stroke=text; }");
+    let message = err("draw point([10, 10],'p');
+         draw group() | clip('p') { draw line([0, 0],[50, 50]) | stroke('text'); }");
     assert!(message.contains("is a point"), "{message}");
 
-    let message = err("group clip=nope { line [0, 0] [50, 50] stroke=text; }");
+    let message = err(
+        "draw group() | clip('nope') { draw line([0, 0],[50, 50]) | stroke('text'); }",
+    );
     assert!(
         message.contains("No shape or path named `nope`"),
         "{message}"
     );
 
-    let message = err("group clip=42 { line [0, 0] [50, 50] stroke=text; }");
+    let message =
+        err("draw group() | clip(42) { draw line([0, 0],[50, 50]) | stroke('text'); }");
     assert!(message.contains("requires a name"), "{message}");
 }
 
 #[test]
 fn a_clip_rejects_a_name_shared_by_a_place_and_a_path() {
-    let message = err("rect [0, 0] [10, 10] name=x;\n\
-         line [20, 20] [30, 20] [30, 30] [20, 30] close name=x;\n\
-         group clip=x { rect [-10, -10] [40, 40] fill=accent; }");
+    let message = err("draw rect([0, 0],[10, 10]) | name('x');
+ draw line([20, 20],[30, 20],[30, 30],[20, 30]) | close() | name('x');
+ draw group() | clip('x') { draw rect([-10, -10],[40, 40]) | fill('accent'); }");
     assert!(
         message.contains("is both a place name and a path name"),
         "{message}"
@@ -335,7 +346,7 @@ fn a_clip_rejects_a_name_shared_by_a_place_and_a_path() {
 #[test]
 fn svg_clipping_uses_region_fillrule_even_without_region_ink() {
     let mut fig = ok(
-        "paths fill=accent fillrule=evenodd { circle [0,0] r=20; circle [0,0] r=10; };",
+        "draw paths() | fill('accent') | fillrule('evenodd') { draw circle([0,0],20); draw circle([0,0],10); };",
     );
     let mut region = fig.items.remove(0);
     if let Item::Path { style, .. } = &mut region {
@@ -343,7 +354,7 @@ fn svg_clipping_uses_region_fillrule_even_without_region_ink() {
     }
     fig.items = vec![Item::Clip {
         region: Box::new(region),
-        items: ok("rect [-30,-30] [30,30] fill=accent;").items,
+        items: ok("draw rect([-30,-30],[30,30]) | fill('accent');").items,
     }];
     let output = svg::to_svg(&fig);
     let clip = output
@@ -365,16 +376,16 @@ fn svg_clipping_uses_region_fillrule_even_without_region_ink() {
 #[test]
 fn clipping_region_arrowheads_do_not_change_the_svg_window() {
     for source in [
-        "line [0,0] [100,0] [100,100] arrow=end;",
-        "curve [0,0] [50,0] [100,50] [100,100] arrow=end;",
-        "spline [0,0] [50,50] [100,100] arrow=end;",
-        "arc center=[0,0] r=100 from=0 to=90 arrow=end;",
+        "draw line([0,0],[100,0],[100,100]) | arrow('end');",
+        "draw curve([0,0],[50,0],[100,50],[100,100]) | arrow('end');",
+        "draw spline([0,0],[50,50],[100,100]) | arrow('end');",
+        "draw arc([0,0]) | r(100) | from(0) | to(90) | arrow('end');",
     ] {
         let mut fig = ok(source);
         let region = fig.items.remove(0);
         fig.items = vec![Item::Clip {
             region: Box::new(region),
-            items: ok("rect [-10,-10] [120,120] fill=accent;").items,
+            items: ok("draw rect([-10,-10],[120,120]) | fill('accent');").items,
         }];
         let mut plain = fig.clone();
         if let Item::Clip { region, .. } = &mut plain.items[0] {
@@ -392,13 +403,13 @@ fn clipping_region_arrowheads_do_not_change_the_svg_window() {
 #[test]
 fn named_clip_paths_keep_their_fill_rule_through_compilation() {
     for prefix in [
-        "line [0,30] [18,-24] [-29,9] [29,9] [-18,-24] close name=hole fillrule=evenodd stroke=none;",
-        "style odd=fillrule=evenodd; line [0,30] [18,-24] [-29,9] [29,9] [-18,-24] close name=hole style=odd stroke=none;",
-        "bbox [-40,-40] [40,40]; line anchor('ink','north') [18,-24] [-29,9] [29,9] [-18,-24] close name=hole fillrule=evenodd stroke=none;",
+        "draw line([0,30],[18,-24],[-29,9],[29,9],[-18,-24]) | close() | name('hole') | fillrule('evenodd') | stroke('none');",
+        "style odd= options() | fillrule('evenodd'); draw line([0,30],[18,-24],[-29,9],[29,9],[-18,-24]) | close() | name('hole') | style('odd') | stroke('none');",
+        "bbox [[-40,-40],[40,40]]; draw line(anchor('ink','north'),[18,-24],[-29,9],[29,9],[-18,-24]) | close() | name('hole') | fillrule('evenodd') | stroke('none');",
     ] {
         for suffix in [
-            "group clip=hole { rect [-40,-40] [40,40] fill=accent; }",
-            "clip 'hole'; rect [-40,-40] [40,40] fill=accent;",
+            "draw group() | clip('hole') { draw rect([-40,-40],[40,40]) | fill('accent'); }",
+            "clip 'hole'; draw rect([-40,-40],[40,40]) | fill('accent');",
         ] {
             let fig = ok(&format!("{prefix} {suffix}"));
             let region = fig
@@ -421,9 +432,9 @@ fn named_clip_paths_keep_their_fill_rule_through_compilation() {
 #[test]
 fn ink_after_a_clip_group_uses_the_region_for_every_child_count() {
     for count in 1..=3 {
-        let body = "circle [1000,0] r=10 fill=accent;".repeat(count);
+        let body = "draw circle([1000,0],10) | fill('accent');".repeat(count);
         let fig = ok(&format!(
-            "rect [0,0] [100,100] name=window stroke=none fill=none; group clip=window {{ {body} }} point anchor('ink','center') name=seen;"
+            "draw rect([0,0],[100,100]) | name('window') | stroke('none') | fill('none'); draw group() | clip('window') {{ {body} }} draw point(anchor('ink','center'),'seen');"
         ));
         let Some(helixlang::Place::Point(point)) = fig.names.get("seen") else {
             panic!("没有 ink 坐标");
@@ -434,19 +445,21 @@ fn ink_after_a_clip_group_uses_the_region_for_every_child_count() {
 
 #[test]
 fn ink_inside_nested_clip_groups_and_after_exit_tracks_active_regions() {
-    let fig = ok("rect [0,0] [100,100] name=outer stroke=none fill=none;
-         rect [20,20] [40,40] name=inner stroke=none fill=none;
-         group clip=outer {
-             circle [1000,0] r=10;
-             point anchor('ink','center') name=inside;
-             group clip=inner {
-                 circle [-1000,0] r=10;
-                 point anchor('ink','center') name=nested;
+    let fig = ok(
+        "draw rect([0,0],[100,100]) | name('outer') | stroke('none') | fill('none');
+         draw rect([20,20],[40,40]) | name('inner') | stroke('none') | fill('none');
+         draw group() | clip('outer') {
+             draw circle([1000,0],10);
+             draw point(anchor('ink','center'),'inside');
+             draw group() | clip('inner') {
+                 draw circle([-1000,0],10);
+                 draw point(anchor('ink','center'),'nested');
              }
-             point anchor('ink','center') name=restored;
+             draw point(anchor('ink','center'),'restored');
          }
-         circle [200,50] r=10 stroke=none fill=accent;
-         point anchor('ink','center') name=after;");
+         draw circle([200,50],10) | stroke('none') | fill('accent');
+         draw point(anchor('ink','center'),'after');",
+    );
     for (name, expected) in [
         ("inside", P::new(50.0, 50.0)),
         ("nested", P::new(50.0, 50.0)),
@@ -481,11 +494,11 @@ fn assert_curve_clip(fig: &helixlang::Figure, count: usize) {
 #[test]
 fn arc_windows_close_with_a_chord() {
     for clip in [
-        "group clip=a { line [0,0] [120,120]; }",
-        "clip 'a'; line [0,0] [120,120];",
+        "draw group() | clip('a') { draw line([0,0],[120,120]); }",
+        "clip 'a'; draw line([0,0],[120,120]);",
     ] {
         let fig = ok(&format!(
-            "arc center=[60,60] r=40 from=0 to=90 name=a stroke=none; {clip}"
+            "draw arc([60,60]) | r(40) | from(0) | to(90) | name('a') | stroke('none'); {clip}"
         ));
         assert_curve_clip(&fig, 1);
     }

@@ -199,7 +199,7 @@ fn a_single_taxon_is_a_label_and_nothing_else() {
 #[test]
 fn the_statement_puts_the_root_where_it_was_asked_to() {
     let figure = helixlang::compile(
-        "tree [100, 50] \"((A:1,B:1):1,C:2);\" depth=200 gap=40 size=12;",
+        "draw tree([100, 50],\"((A:1,B:1):1,C:2);\") | depth(200) | gap(40) | size(12);",
     )
     .expect("compiles");
     let labels: Vec<P> = figure
@@ -224,7 +224,7 @@ fn the_statement_puts_the_root_where_it_was_asked_to() {
 #[test]
 fn a_group_scales_a_tree_with_it() {
     let figure = helixlang::compile(
-        "group at=[200, 0] scale=2 { tree [0, 0] \"(A:1,B:1);\" depth=100 gap=20 size=10; }",
+        "draw group() | at([200, 0]) | scale(2) { draw tree([0, 0],\"(A:1,B:1);\") | depth(100) | gap(20) | size(10); }",
     )
     .expect("compiles");
     let texts: Vec<(P, f32)> = figure
@@ -255,30 +255,33 @@ fn a_group_scales_a_tree_with_it() {
 
 #[test]
 fn what_a_tree_cannot_be_told_says_so() {
-    let err = helixlang::compile("tree [0, 0] \"(A,B);\" depth=100;");
+    let err = helixlang::compile("draw tree([0, 0],\"(A,B);\") | depth(100);");
     assert!(err.is_ok(), "sanity: this one is fine");
 
-    let missing =
-        helixlang::compile("tree [0, 0] \"(A,B);\" gap=20;").expect_err("no depth");
+    let missing = helixlang::compile("draw tree([0, 0],\"(A,B);\") | gap(20);")
+        .expect_err("no depth");
     assert!(missing[0].msg.contains("depth="), "{}", missing[0].msg);
 
-    let broken =
-        helixlang::compile("tree [0, 0] \"(A,B;\" depth=100;").expect_err("bad");
+    let broken = helixlang::compile("draw tree([0, 0],\"(A,B;\") | depth(100);")
+        .expect_err("bad");
     assert!(
         broken[0].msg.contains("Could not read this tree"),
         "{}",
         broken[0].msg
     );
 
-    let mode = helixlang::compile("tree [0, 0] \"(A,B);\" depth=100 mode=radial;")
-        .expect_err("bad");
+    let mode = helixlang::compile(
+        "draw tree([0, 0],\"(A,B);\") | depth(100) | mode('radial');",
+    )
+    .expect_err("bad");
     assert!(mode[0].msg.contains("cladogram"), "{}", mode[0].msg);
 }
 
 #[test]
 fn tree_label_sizes_cannot_be_negative() {
     for key in ["size", "support"] {
-        let source = format!("tree [0, 0] \"(A:1,B:1);\" depth=100 {key}=-1;");
+        let source =
+            format!("draw tree([0, 0],\"(A:1,B:1);\") | depth(100) | {key}(-1);");
         let message = helixlang::compile(&source)
             .expect_err("树的字号不能为负")
             .iter()
@@ -294,26 +297,28 @@ fn tree_label_sizes_cannot_be_negative() {
 
 #[test]
 fn tree_labels_require_a_colour() {
-    let message = helixlang::compile("tree [0, 0] \"(A:1,B:1);\" depth=100 color=none;")
-        .expect_err("树的标注不能用 none 当颜色")
-        .iter()
-        .map(|diag| diag.to_string())
-        .collect::<Vec<_>>()
-        .join("\n");
-    assert!(message.contains("`color=none` makes no sense"), "{message}");
+    let message = helixlang::compile(
+        "draw tree([0, 0],\"(A:1,B:1);\") | depth(100) | color('none');",
+    )
+    .expect_err("树的标注不能用 none 当颜色")
+    .iter()
+    .map(|diag| diag.to_string())
+    .collect::<Vec<_>>()
+    .join("\n");
+    assert!(message.contains("Text needs a color"), "{message}");
 }
 
 #[test]
 fn tree_branches_reject_styles_that_need_a_filled_face() {
     for key in [
-        "fill=accent",
-        "pattern=dots",
-        "patterncolor=accent",
-        "shading=axis",
-        "shadeangle=45",
-        "fillrule=evenodd",
+        "| fill('accent')",
+        "| pattern('dots')",
+        "| patterncolor('accent')",
+        "| shading('axis')",
+        "| shadeangle(45)",
+        "| fillrule('evenodd')",
     ] {
-        let source = format!("tree [0, 0] \"(A:1,B:1);\" depth=100 {key};");
+        let source = format!("draw tree([0, 0],\"(A:1,B:1);\") | depth(100) {key};");
         let message = helixlang::compile(&source)
             .expect_err("每条树枝都是没有面的开路径")
             .iter()
@@ -327,7 +332,7 @@ fn tree_branches_reject_styles_that_need_a_filled_face() {
     }
 
     let message = helixlang::compile(
-        "style paint=fill=accent; tree [0, 0] \"(A:1,B:1);\" depth=100 style=paint;",
+        "style paint= options() | fill('accent'); draw tree([0, 0],\"(A:1,B:1);\") | depth(100) | style('paint');",
     )
     .expect_err("样式带来的面键也不能静默落在树枝上")
     .iter()
@@ -342,8 +347,9 @@ fn tree_branches_reject_styles_that_need_a_filled_face() {
 
 #[test]
 fn tree_shadows_are_drawn_per_branch_without_touching_labels() {
-    let fig = helixlang::compile("tree [0, 0] \"(A:1,B:1);\" depth=100 shadow;")
-        .expect("树枝各自投影");
+    let fig =
+        helixlang::compile("draw tree([0, 0],\"(A:1,B:1);\") | depth(100) | shadow();")
+            .expect("树枝各自投影");
     let branch_styles: Vec<_> = fig
         .items
         .iter()
@@ -382,7 +388,7 @@ fn tree_shadows_are_drawn_per_branch_without_touching_labels() {
 #[test]
 fn tree_opacity_and_fading_apply_to_branches_not_labels() {
     let fig = helixlang::compile(
-        "tree [0, 0] \"(A:1,B:1);\" depth=100 color=hot opacity=0.4 fading=south;",
+        "draw tree([0, 0],\"(A:1,B:1);\") | depth(100) | color('hot') | opacity(0.4) | fading('south');",
     )
     .expect("枝条样式有效");
     let branches: Vec<_> = fig
@@ -421,9 +427,9 @@ fn tree_opacity_and_fading_apply_to_branches_not_labels() {
 fn tree_layout_distances_cannot_be_negative() {
     for key in ["gap", "depth"] {
         let source = if key == "gap" {
-            "tree [0, 0] \"(A:1,B:1);\" depth=100 gap=-1;".to_string()
+            "draw tree([0, 0],\"(A:1,B:1);\") | depth(100) | gap(-1);".to_string()
         } else {
-            "tree [0, 0] \"(A:1,B:1);\" depth=-1 gap=20;".to_string()
+            "draw tree([0, 0],\"(A:1,B:1);\") | depth(-1) | gap(20);".to_string()
         };
         let message = helixlang::compile(&source)
             .expect_err("树的距离不能为负")
@@ -436,7 +442,7 @@ fn tree_layout_distances_cannot_be_negative() {
             "{message}"
         );
     }
-    helixlang::compile("tree [0, 0] \"(A:1,B:1);\" depth=0 gap=0;")
+    helixlang::compile("draw tree([0, 0],\"(A:1,B:1);\") | depth(0) | gap(0);")
         .expect("零距离仍可用于压扁或重叠布局");
 }
 
@@ -525,12 +531,12 @@ fn positive_branch_lengths_keep_their_ratios_at_small_scales() {
 fn group_scaling_preserves_tree_annotation_distances_and_sizes() {
     for scale in [0.5_f32, 2.0, -2.0] {
         let flat = helixlang::compile(&format!(
-            "tree [100,50] \"((A:1,B:2)90:3,C:1);\" depth={} gap={} size=12 support=10;",
+            "draw tree([100,50],\"((A:1,B:2)90:3,C:1);\") | depth({}) | gap({}) | size(12) | support(10);",
             100.0 * scale.abs(),
             50.0 * scale.abs()
         ))
         .unwrap();
-        let grouped = helixlang::compile(&format!("group at=[100,50] scale={scale} {{ tree [0,0] \"((A:1,B:2)90:3,C:1);\" depth=100 gap=50 size=12 support=10; }}")).unwrap();
+        let grouped = helixlang::compile(&format!("draw group() | at([100,50]) | scale({scale}) {{ draw tree([0,0],\"((A:1,B:2)90:3,C:1);\") | depth(100) | gap(50) | size(12) | support(10); }}")).unwrap();
         if scale > 0.0 {
             assert_eq!(
                 helixlang::svg::to_svg(&flat),
@@ -563,7 +569,7 @@ fn branch_length_underflow_is_reported_instead_of_becoming_zero() {
         let error = newick::parse(&source).expect_err("非零枝长不能静默变成零");
         assert!(error.contains("is too small"), "{error}");
         assert!(error.contains(value), "{error}");
-        let dsl = format!("tree [0,0] \"{source}\" depth=100;");
+        let dsl = format!("draw tree([0,0],\"{source}\") | depth(100);");
         let diags = helixlang::compile(&dsl).expect_err("DSL 入口也应报告下溢");
         assert!(diags.iter().any(|diag| diag.msg.contains("is too small")));
         let source = format!("(A:-{value},B:1);");
@@ -580,11 +586,12 @@ fn branch_length_underflow_is_reported_instead_of_becoming_zero() {
 
 #[test]
 fn finite_large_branch_lengths_normalize_without_cumulative_overflow() {
-    let normal =
-        helixlang::compile("tree [0,0] \"((A:2,B:1):2,C:1);\" depth=200 gap=40;")
-            .unwrap();
+    let normal = helixlang::compile(
+        "draw tree([0,0],\"((A:2,B:1):2,C:1);\") | depth(200) | gap(40);",
+    )
+    .unwrap();
     let large = helixlang::compile(
-        "tree [0,0] \"((A:2e38,B:1e38):2e38,C:1e38);\" depth=200 gap=40;",
+        "draw tree([0,0],\"((A:2e38,B:1e38):2e38,C:1e38);\") | depth(200) | gap(40);",
     )
     .expect("枝长本身有限，归一后的布局也应有限");
     assert_eq!(
@@ -610,9 +617,9 @@ fn comments_stay_between_tokens_and_brackets_in_quotes_are_literal() {
 fn named_tree_nodes_are_forward_references_in_world_space() {
     let fig = helixlang::compile(
         r#"
-        line 't_A' 't_R' 't_B';
-        group at=[100,50] rotate=90 scale=2 {
-            tree [0,0] "(A:1,B:2)R;" name=t depth=40 gap=10 size=0;
+        draw line('t_A','t_R','t_B');
+        draw group() | at([100,50]) | rotate(90) | scale(2) {
+            draw tree([0,0],"(A:1,B:2)R;") | name('t') | depth(40) | gap(10) | size(0);
         }
     "#,
     )
@@ -627,12 +634,12 @@ fn named_tree_nodes_are_forward_references_in_world_space() {
 
 #[test]
 fn node_names_are_opt_in_and_must_be_unambiguous() {
-    helixlang::compile(r#"tree [0,0] "(A,A);" depth=40;"#).unwrap();
+    helixlang::compile(r#"draw tree([0,0],"(A,A);") | depth(40);"#).unwrap();
     for src in [
-        r#"tree [0,0] "(A,A);" depth=40 name=t;"#,
-        r#"point [1,2] name=t_A; tree [0,0] "(A,B);" depth=40 name=t;"#,
-        r#"tree [0,0] "('A B',C);" depth=40 name=t;"#,
-        r#"tree [0,0] "(A,B);" depth=40 name=42;"#,
+        r#"draw tree([0,0],"(A,A);") | depth(40) | name('t');"#,
+        r#"draw point([1,2],'t_A'); draw tree([0,0],"(A,B);") | depth(40) | name('t');"#,
+        r#"draw tree([0,0],"('A B',C);") | depth(40) | name('t');"#,
+        r#"draw tree([0,0],"(A,B);") | depth(40) | name(42);"#,
     ] {
         let errors = helixlang::compile(src).unwrap_err();
         assert!(
@@ -648,9 +655,9 @@ fn node_names_are_opt_in_and_must_be_unambiguous() {
 fn tree_at_runtime_ink_registers_points_for_later_statements() {
     let fig = helixlang::compile(
         r#"
-        rect [0,0] [100,100] fill=accent;
-        tree anchor('ink','center') "(A,B);" name=t depth=40 gap=20;
-        line 't_A' 't_B';
+        draw rect([0,0],[100,100]) | fill('accent');
+        draw tree(anchor('ink','center'),"(A,B);") | name('t') | depth(40) | gap(20);
+        draw line('t_A','t_B');
     "#,
     )
     .unwrap();
@@ -673,11 +680,11 @@ fn tidy_points(src: &str) -> Vec<P> {
 fn tidy_packs_measured_frames_and_preserves_forward_anchors() {
     let p = tidy_points(
         r#"
-        line anchor('t_R','center') anchor('t_R','east') anchor('t_I','west') anchor('t_I','east') anchor('t_LongWord','west')
-             anchor('t_LongWord','east') anchor('t_I','south') anchor('t_B','north') anchor('t_B','west') anchor('t_B','east')
-             anchor('t_I','north') anchor('t_B','south');
-        style hierarchy=mode=tidy depth=24 gap=9 size=12 support=20;
-        tree [30,40] "((LongWord:400)I:1,B:0)R;" name=t style=hierarchy;
+        draw line(anchor('t_R','center'),anchor('t_R','east'),anchor('t_I','west'),anchor('t_I','east'),anchor('t_LongWord','west'),
+             anchor('t_LongWord','east'),anchor('t_I','south'),anchor('t_B','north'),anchor('t_B','west'),anchor('t_B','east'),
+             anchor('t_I','north'),anchor('t_B','south'));
+        style hierarchy= options() | mode('tidy') | depth(24) | gap(9) | size(12) | support(20);
+        draw tree([30,40],"((LongWord:400)I:1,B:0)R;") | name('t') | style('hierarchy');
     "#,
     );
     assert_eq!(p[0], P::new(30., 40.));
@@ -693,9 +700,9 @@ fn tidy_packs_measured_frames_and_preserves_forward_anchors() {
 fn tidy_turns_anchors_with_frames_and_scales_only_spacing() {
     let p = tidy_points(
         r#"
-        line anchor('t_R','west') anchor('t_R','east') anchor('t_A','west') anchor('t_A','east');
-        group at=[50,60] rotate=90 scale=2 {
-            tree [0,0] "(A)R;" mode=tidy depth=18 size=14 name=t;
+        draw line(anchor('t_R','west'),anchor('t_R','east'),anchor('t_A','west'),anchor('t_A','east'));
+        draw group() | at([50,60]) | rotate(90) | scale(2) {
+            draw tree([0,0],"(A)R;") | mode('tidy') | depth(18) | size(14) | name('t');
         }
     "#,
     );
@@ -706,7 +713,7 @@ fn tidy_turns_anchors_with_frames_and_scales_only_spacing() {
 
 #[test]
 fn tidy_syntax_tree_has_root_labels_and_works_in_both_writers() {
-    let fig = helixlang::compile(r#"tree [30,100] "((Birds)NP,(fly)VP)S;" mode=tidy depth=28 gap=12 size=16 support=12;"#).unwrap();
+    let fig = helixlang::compile(r#"draw tree([30,100],"((Birds)NP,(fly)VP)S;") | mode('tidy') | depth(28) | gap(12) | size(16) | support(12);"#).unwrap();
     assert_eq!(
         fig.items
             .iter()
@@ -717,10 +724,10 @@ fn tidy_syntax_tree_has_root_labels_and_works_in_both_writers() {
     assert!(helixlang::svg::to_svg(&fig).contains(">S</text>"));
     assert!(helixlang::pdf::to_pdf(&fig).unwrap().starts_with(b"%PDF"));
     for src in [
-        r#"tree [0,0] "(A,A)R;" mode=tidy depth=20 name=t;"#,
-        r#"tree [0,0] "(A,B)R;" mode=tidy depth=-1;"#,
-        r#"tree [0,0] "(A,B)R;" mode=tidy;"#,
-        r#"point [0,0] name=t_R; tree [0,0] "(A,B)R;" mode=tidy name=t depth=10;"#,
+        r#"draw tree([0,0],"(A,A)R;") | mode('tidy') | depth(20) | name('t');"#,
+        r#"draw tree([0,0],"(A,B)R;") | mode('tidy') | depth(-1);"#,
+        r#"draw tree([0,0],"(A,B)R;") | mode('tidy');"#,
+        r#"draw point([0,0],'t_R'); draw tree([0,0],"(A,B)R;") | mode('tidy') | name('t') | depth(10);"#,
     ] {
         assert!(helixlang::compile(src).is_err(), "{src}");
     }
@@ -764,7 +771,7 @@ fn tidy_preserves_clearance_past_short_siblings() {
 fn tidy_hidden_labels_remain_points_and_lengths_do_not_affect_layout() {
     let points = |tree: &str| {
         tidy_points(&format!(
-            r#"line 't_R' 't_A' 't_B'; tree [0,0] "{tree}" name=t depth=20 gap=10 size=0 mode=tidy;"#
+            r#"draw line('t_R','t_A','t_B'); draw tree([0,0],"{tree}") | name('t') | depth(20) | gap(10) | size(0) | mode('tidy');"#
         ))
     };
     let p = points("(A:0,B:100)R;");
@@ -776,8 +783,8 @@ fn tidy_hidden_labels_remain_points_and_lengths_do_not_affect_layout() {
 fn tidy_negative_scale_turns_the_baseline_with_the_frame() {
     let fig = helixlang::compile(
         r#"
-        line anchor('t_R','base') anchor('t_R','east');
-        group scale=-1 {tree [0,0] "R;" mode=tidy depth=20 name=t;}
+        draw line(anchor('t_R','base'),anchor('t_R','east'));
+        draw group() | scale(-1) {draw tree([0,0],"R;") | mode('tidy') | depth(20) | name('t');}
     "#,
     )
     .unwrap();
@@ -801,7 +808,7 @@ fn deep_comb_and_wide_star() {
     assert!(!tree::draw(&root, &opt(Mode::Phylogram)).is_empty());
     assert!(newick::parse(&comb[..comb.len() - 2]).is_err());
     helixlang::compile(&format!(
-        r#"tree [0,0] "{comb}" depth=800 gap=15 collapse=X;"#
+        r#"draw tree([0,0],"{comb}") | depth(800) | gap(15) | collapse('X');"#
     ))
     .unwrap();
     let star = format!("({}Z);", "A,".repeat(n));

@@ -61,7 +61,7 @@ fn same(p: P, x: f32, y: f32) -> bool {
 /// `C1 = (95.52, 0)`, `C2 = (100, 4.48)`.
 #[test]
 fn a_right_angle_comes_out_as_a_quarter_circle() {
-    let fig = ok("line [0,0] [100,0] [100,60] corner=10 stroke=text;");
+    let fig = ok("draw line([0,0],[100,0],[100,60]) | corner(10) | stroke('text');");
     let (start, segs, closed) = path(&fig);
     assert!(same(start, 0.0, 0.0), "开放折线的头不切：{start:?}");
     assert!(!closed);
@@ -87,7 +87,9 @@ fn a_right_angle_comes_out_as_a_quarter_circle() {
 /// coordinates and the same ten-pixel cut.
 #[test]
 fn the_inset_does_not_follow_scale() {
-    let fig = ok("group scale=2 { line [0,0] [100,0] [100,60] corner=10 stroke=text; }");
+    let fig = ok(
+        "draw group() | scale(2) { draw line([0,0],[100,0],[100,60]) | corner(10) | stroke('text'); }",
+    );
     let (_, segs, _) = path(&fig);
     let Seg::Line(to) = segs[0] else {
         panic!("第一段是直线：{:?}", segs[0]);
@@ -105,7 +107,7 @@ fn the_inset_does_not_follow_scale() {
 #[test]
 fn a_shallow_corner_is_still_cut_by_the_same_amount() {
     // (0,0) → (100,0) → (100 + 60·cos60°, 60·sin60°) = (130, 51.96)
-    let fig = ok("line [0,0] [100,0] [130,51.96] corner=10 stroke=text;");
+    let fig = ok("draw line([0,0],[100,0],[130,51.96]) | corner(10) | stroke('text');");
     let (_, segs, _) = path(&fig);
     let Seg::Line(to) = segs[0] else {
         panic!("第一段是直线：{:?}", segs[0]);
@@ -120,7 +122,9 @@ fn a_shallow_corner_is_still_cut_by_the_same_amount() {
 
 #[test]
 fn a_closed_line_rounds_every_corner_and_starts_on_a_cut_point() {
-    let fig = ok("line [0,0] [100,0] [100,60] [0,60] close corner=10 stroke=text;");
+    let fig = ok(
+        "draw line([0,0],[100,0],[100,60],[0,60]) | close() | corner(10) | stroke('text');",
+    );
     let (start, segs, closed) = path(&fig);
     assert!(closed);
     assert_eq!(segs.len(), 8, "四边四角");
@@ -136,7 +140,7 @@ fn a_closed_line_rounds_every_corner_and_starts_on_a_cut_point() {
 /// cut, so a 30 inset fits on two 40- and 50-pixel segments.
 #[test]
 fn the_two_ends_are_cut_once_each() {
-    let fig = ok("line [0,0] [40,0] [40,50] corner=30 stroke=text;");
+    let fig = ok("draw line([0,0],[40,0],[40,50]) | corner(30) | stroke('text');");
     let (start, segs, _) = path(&fig);
     assert!(same(start, 0.0, 0.0), "{start:?}");
     assert_eq!(segs.len(), 3);
@@ -147,7 +151,8 @@ fn the_two_ends_are_cut_once_each() {
 /// (`pgfmanual-en-tikz-paths.tex:421`).
 #[test]
 fn a_corner_too_big_for_its_segment_is_reported() {
-    let message = err("line [0,0] [60,0] [60,20] [100,20] corner=15 stroke=text;");
+    let message =
+        err("draw line([0,0],[60,0],[60,20],[100,20]) | corner(15) | stroke('text');");
     assert!(
         message.contains("(60, 0)"),
         "要指出这一段的两个顶点：{message}"
@@ -159,7 +164,8 @@ fn a_corner_too_big_for_its_segment_is_reported() {
 
 #[test]
 fn a_negative_corner_is_refused() {
-    let message = err("line [0,0] [100,0] [100,60] corner=-4 stroke=text;");
+    let message =
+        err("draw line([0,0],[100,0],[100,60]) | corner(-4) | stroke('text');");
     assert!(message.contains("cannot be negative"), "{message}");
 }
 
@@ -175,8 +181,8 @@ fn the_three_rounded_corner_examples_on_page_158() {
     // 10pt = 21.09px, 25pt = 52.71px, 40pt = 84.34px; the guide circle sits
     // at (10pt, 15pt) = (21.09, 31.63).
     let fig = ok(
-        "circle [21.09, 31.63] r=21.09 stroke=border width=0.4 fill=none;\n\
-         line [0,0] [0,52.71] [84.34,52.71] corner=21.09 stroke=text;",
+        "draw circle([21.09, 31.63],21.09) | stroke('border') | width(0.4) | fill('none');
+ draw line([0,0],[0,52.71],[84.34,52.71]) | corner(21.09) | stroke('text');",
     );
     let (_, segs, _) = path(&fig);
     assert_eq!(segs.len(), 3, "直线、直角的一段弧、直线");
@@ -195,9 +201,9 @@ fn the_three_rounded_corner_examples_on_page_158() {
     // and the rounded rectangle. Both already have a keeper below; writing
     // the manual's numbers here pins them to the same three-example panel.
     let _ = ok(
-        "line [0,0] [60,60] [120,60] [120,0] close corner=[10.54, 21.09, 21.09, 0] stroke=text;",
+        "draw line([0,0],[60,60],[120,60],[120,0]) | close() | corner([10.54, 21.09, 21.09, 0]) | stroke('text');",
     );
-    let _ = ok("rect [0,0] [42.17, 17] corner=8.5 stroke=text;");
+    let _ = ok("draw rect([0,0],[42.17, 17]) | corner(8.5) | stroke('text');");
 }
 
 /// The first `rounded corners` example on page 157, `(0,0) -- (1,1) -- (2,0)
@@ -212,11 +218,9 @@ fn a_line_to_curve_join_is_one_curve_chain() {
     // The bare `rounded corners` inset is 4pt = 8.44px (`tikz.code.tex:282`);
     // κ = 0.5522847 (`pgfcorepathprocessing.code.tex:404,411`). The first peak
     // (1,1) and the valley (2,0) each cut 8.44/√2 = 5.96 along their edges.
-    let fig = ok("curve [0,0] [18.01,18.01] [36.02,36.02] [54.04,54.04] \
-         [57.33,57.33] [62.67,57.33] [65.96,54.04] \
-         [82.35,37.66] [99.69,21.31] [114.04,5.96] \
-         [117.33,2.67] [122.67,2.67] [125.96,5.96] \
-         [180,60] [180,60] [240,0] stroke=text;");
+    let fig = ok(
+        "draw curve([0,0],[18.01,18.01],[36.02,36.02],[54.04,54.04],[57.33,57.33],[62.67,57.33],[65.96,54.04],[82.35,37.66],[99.69,21.31],[114.04,5.96],[117.33,2.67],[122.67,2.67],[125.96,5.96],[180,60],[180,60],[240,0]) | stroke('text');",
+    );
     let (start, segs, closed) = path(&fig);
     assert!(!closed);
     assert!(same(start, 0.0, 0.0));
@@ -258,7 +262,7 @@ fn a_line_to_curve_join_is_one_curve_chain() {
 #[test]
 fn a_list_rounds_each_corner_by_its_own_number() {
     let fig = ok(
-        "line [0,100] [100,0] [200,0] [200,100] close corner=[5, 10, 10, 0] stroke=text;",
+        "draw line([0,100],[100,0],[200,0],[200,100]) | close() | corner([5, 10, 10, 0]) | stroke('text');",
     );
     let (_, segs, closed) = path(&fig);
     assert!(closed, "`close` 收口");
@@ -285,9 +289,12 @@ fn a_list_rounds_each_corner_by_its_own_number() {
 /// A two-element array rounds two interior vertices independently.
 #[test]
 fn two_numbers_in_brackets_are_two_corners() {
-    let fig = ok("line [0,0] [100,0] [100,100] [0,100] corner=[20, 0] stroke=text;");
-    let bound =
-        ok("[20,0] as @r; line [0,0] [100,0] [100,100] [0,100] corner=@r stroke=text;");
+    let fig = ok(
+        "draw line([0,0],[100,0],[100,100],[0,100]) | corner([20, 0]) | stroke('text');",
+    );
+    let bound = ok(
+        "[20,0] as @r; draw line([0,0],[100,0],[100,100],[0,100]) | corner(@r) | stroke('text');",
+    );
     let (_, segs, _) = path(&fig);
     assert_eq!(segs, path(&bound).1);
     assert_eq!(segs.len(), 4, "一个圆角、三个直段：{segs:?}");
@@ -303,12 +310,14 @@ fn two_numbers_in_brackets_are_two_corners() {
 /// refused where it is written, and the message says both numbers.
 #[test]
 fn a_list_must_have_one_number_per_corner() {
-    let message = err("line [0,0] [100,0] [100,60] corner=[4, 6] stroke=text;");
+    let message =
+        err("draw line([0,0],[100,0],[100,60]) | corner([4, 6]) | stroke('text');");
     assert!(message.contains("got 2 numbers"), "{message}");
     assert!(message.contains("1 corners"), "开口两端不是角：{message}");
 
-    let message =
-        err("line [0,0] [100,0] [100,60] [0,60] close corner=[4, 6, 8] stroke=text;");
+    let message = err(
+        "draw line([0,0],[100,0],[100,60],[0,60]) | close() | corner([4, 6, 8]) | stroke('text');",
+    );
     assert!(message.contains("got 3 numbers"), "{message}");
     assert!(
         message.contains("4 corners"),
@@ -319,7 +328,7 @@ fn a_list_must_have_one_number_per_corner() {
 #[test]
 fn a_negative_number_in_a_list_is_blamed_by_its_place() {
     let message = err(
-        "line [0,0] [100,0] [100,60] [0,60] close corner=[4, -6, 8, 8] stroke=text;",
+        "draw line([0,0],[100,0],[100,60],[0,60]) | close() | corner([4, -6, 8, 8]) | stroke('text');",
     );
     assert!(message.contains("The number 2 of `corner=`"), "{message}");
     assert!(message.contains("cannot be negative"), "{message}");
@@ -329,7 +338,8 @@ fn a_negative_number_in_a_list_is_blamed_by_its_place() {
 /// refused with the way to say what it meant rather than rounded the wrong way.
 #[test]
 fn a_box_takes_one_number_only() {
-    let message = err("rect [0,0] [100,60] corner=[8, 8, 0, 0] stroke=text;");
+    let message =
+        err("draw rect([0,0],[100,60]) | corner([8, 8, 0, 0]) | stroke('text');");
     assert!(message.contains("The four corners of `rect`"), "{message}");
 }
 
@@ -339,8 +349,8 @@ fn a_box_takes_one_number_only() {
 #[test]
 fn corner_zero_is_the_plain_polyline() {
     for src in [
-        "line [0,0] [100,0] [100,60] corner=0 stroke=text;",
-        "line [0,0] [100,0] [100,60] stroke=text;",
+        "draw line([0,0],[100,0],[100,60]) | corner(0) | stroke('text');",
+        "draw line([0,0],[100,0],[100,60]) | stroke('text');",
     ] {
         let fig = ok(src);
         assert!(
@@ -355,13 +365,15 @@ fn corner_zero_is_the_plain_polyline() {
 /// attribute. A turned one has no such attribute and becomes a path.
 #[test]
 fn a_box_keeps_rect_until_it_is_turned() {
-    let fig = ok("rect [0,0] [100,60] corner=8 stroke=text;");
+    let fig = ok("draw rect([0,0],[100,60]) | corner(8) | stroke('text');");
     let Some(Item::Rect { radius, .. }) = fig.items.first() else {
         panic!("轴对齐的 rect 还是 Item::Rect");
     };
     assert!(close(*radius, 8.0), "{radius}");
 
-    let fig = ok("group rotate=15 { rect [0,0] [100,60] corner=8 stroke=text; }");
+    let fig = ok(
+        "draw group() | rotate(15) { draw rect([0,0],[100,60]) | corner(8) | stroke('text'); }",
+    );
     let (_, segs, closed) = path(&fig);
     assert!(closed);
     assert_eq!(segs.len(), 8, "四边四角");
@@ -375,8 +387,8 @@ fn a_box_keeps_rect_until_it_is_turned() {
 #[test]
 fn a_named_rounded_path_can_still_be_walked() {
     let fig = ok(
-        "line [0,0] [100,0] [100,60] corner=10 stroke=text name=elbow;\n\
-                  text on_path('elbow',0.5) \"mid\" color=text;",
+        "draw line([0,0],[100,0],[100,60]) | corner(10) | stroke('text') | name('elbow');
+ draw text(on_path('elbow',0.5),\"mid\") | color('text');",
     );
     let Some(Item::Text { pos, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Text { .. }))
@@ -390,25 +402,26 @@ fn a_named_rounded_path_can_still_be_walked() {
 #[test]
 fn zero_corner_preserves_paths_and_polygons_that_cannot_be_rounded() {
     for source in [
-        "line [0,0] [100,0] wave=[3,10]",
-        "line [0,0] sine [100,50]",
-        "line [0,0] cosine [100,50]",
-        "line [0,0] hv [100,50]",
-        "rect [0,0] size=[100,80] shape=diamond",
-        "rect [0,0] size=[100,80] shape=triangle",
-        "rect [0,0] size=[100,80] shape=dart",
-        "rect [0,0] size=[100,80] shape=trapezium",
+        "draw line([0,0],[100,0]) | wave([3,10])",
+        "draw line([0,0],sine([100,50]))",
+        "draw line([0,0],cosine([100,50]))",
+        "draw line([0,0],hv([100,50]))",
+        "draw rect([0,0]) | size([100,80]) | shape('diamond')",
+        "draw rect([0,0]) | size([100,80]) | shape('triangle')",
+        "draw rect([0,0]) | size([100,80]) | shape('dart')",
+        "draw rect([0,0]) | size([100,80]) | shape('trapezium')",
     ] {
         let plain = helixlang::svg::to_svg(&ok(&format!("{source};")));
-        let values: &[&str] = if source.starts_with("line ") {
+        let values: &[&str] = if source.starts_with("draw line(") {
             &["0", "[0,0]"]
         } else {
             &["0"]
         };
         for value in values {
-            let zero = helixlang::svg::to_svg(&ok(&format!("{source} corner={value};")));
-            assert_eq!(zero, plain, "{source} corner={value}");
+            let zero =
+                helixlang::svg::to_svg(&ok(&format!("{source} | corner({value});")));
+            assert_eq!(zero, plain, "{source} | corner({value})");
         }
     }
-    assert!(compile("spline [0,0] [100,50] corner=0;").is_err());
+    assert!(compile("draw spline([0,0],[100,50]) | corner(0);").is_err());
 }

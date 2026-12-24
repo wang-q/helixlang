@@ -698,7 +698,10 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("{subject} {why}: `{name}` has nowhere to apply"),
+                msg: format!(
+                    "{subject} {why}: `{}` has nowhere to apply",
+                    crate::ast::modifier_name(name)
+                ),
             });
         }
     }
@@ -952,7 +955,7 @@ impl Compiler<'_> {
                 col: k.col,
                 msg: format!(
                     "{subject} only takes the ink of a dot: `{}` has nowhere to apply",
-                    k.name
+                    crate::ast::modifier_name(&k.name)
                 ),
             });
         }

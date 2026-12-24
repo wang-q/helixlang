@@ -3,7 +3,7 @@ use helixlang::{Bounds, P, compile, pdf, png, svg};
 #[test]
 fn print_and_overlay() {
     let f = compile(
-        "bbox [0,0] [360,240]; rect [0,0] [360,240] fill=bg; text [20,40] \"Label\";",
+        "bbox [[0,0],[360,240]]; draw rect([0,0],[360,240]) | fill('bg'); draw text([20,40],\"Label\");",
     )
     .unwrap();
     let b = Bounds {
@@ -50,7 +50,7 @@ fn print_and_overlay() {
 
 #[test]
 fn noisy_opaque_image_keeps_raw_rgb() {
-    let f = compile("bbox [0,0] [64,64];").unwrap();
+    let f = compile("bbox [[0,0],[64,64]];").unwrap();
     let mut seed = 42u32;
     let mut rgba = Vec::new();
     for _ in 0..4096 {
@@ -75,7 +75,7 @@ fn noisy_opaque_image_keeps_raw_rgb() {
 
 #[test]
 fn accessible_heatmap() {
-    let f = compile("bbox [0,0] [40,40]; text [5,10] \"GC\";").unwrap();
+    let f = compile("bbox [[0,0],[40,40]]; draw text([5,10],\"GC\");").unwrap();
     let img = png::rasterize(
         &f,
         f.bounds,

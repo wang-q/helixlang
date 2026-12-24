@@ -5,6 +5,9 @@ mod composite;
 mod options;
 mod paths;
 mod shapes;
+mod source;
+
+pub(super) use source::Site;
 
 use super::{SourceIndex, coordinates, eval, grammar::take_key, project, slots};
 use crate::{
@@ -127,7 +130,10 @@ impl<'a> Graphic<'a> {
                 coordinates::position(&self.fields["at"])?;
                 check_body(&self.fields["text"])?;
             }
-            "point" | "row" | "edges" | "arm" | "tree" => {
+            "arm" => {
+                coordinates::point(&self.fields["at"])?;
+            }
+            "point" | "row" | "edges" | "tree" => {
                 coordinates::position(&self.fields["at"])?;
             }
             "hv" | "vh" | "sine" | "cosine" => {
@@ -285,28 +291,70 @@ pub(super) fn trim(value: &Value, line: u32, col: u32) -> Result<Stmt, String> {
     Ok(Stmt::Trim { left, right, line })
 }
 
+pub(super) enum DrawError {
+    Invalid(String),
+    Svg(usize, String),
+}
+
+impl From<String> for DrawError {
+    fn from(msg: String) -> Self {
+        Self::Invalid(msg)
+    }
+}
+
+impl From<&str> for DrawError {
+    fn from(msg: &str) -> Self {
+        Self::Invalid(msg.to_owned())
+    }
+}
+
+impl DrawError {
+    pub(super) fn location(self, site: &Site, byte: usize) -> (usize, String) {
+        match self {
+            Self::Invalid(msg) => (byte, msg),
+            Self::Svg(offset, msg) => (site.svg_byte(offset), msg),
+        }
+    }
+}
+
 pub(super) fn draw(
     value: &Value,
     block: Option<Vec<Stmt>>,
     index: &mut SourceIndex,
     at: (u32, u32),
     depth: usize,
-) -> Result<Vec<Stmt>, String> {
+    site: Option<&Site>,
+) -> Result<Vec<Stmt>, DrawError> {
     let graphic = Graphic::read(value)?;
     let (line, col) = at;
     if block.is_some() && !matches!(graphic.kind, "group" | "paths") {
         return Err(format!(
             "Only `group` and `paths` accept a drawing block. Found `{}`.",
             graphic.kind
-        ));
+        )
+        .into());
     }
-    let keys = graphic.keys(line, col)?;
+    let mut keys = graphic.keys(line, col)?;
+    if let Some(site) = site {
+        site.keys(index, &mut keys);
+    }
     let statement = match graphic.kind {
         "options" => return Err("An options record cannot be drawn by itself".into()),
         "span" | "formula" | "newline" => {
             return Err("A row piece belongs in a `row`.".into());
         }
         "arm" => return Err("An arm belongs in `edges`.".into()),
+        "svg" => {
+            let d = string(&graphic.fields["d"])?;
+            let subpaths = super::svg_path::parse(d).map_err(|(offset, msg)| {
+                DrawError::Svg(offset, format!("SVG path: {msg} (byte {offset})"))
+            })?;
+            Stmt::SvgPath {
+                subpaths,
+                keys,
+                line,
+            }
+        }
         "tree" => Stmt::Tree {
             at: coordinates::position(&graphic.fields["at"])?,
             newick: string(&graphic.fields["newick"])?.into(),
@@ -326,10 +374,10 @@ pub(super) fn draw(
             Stmt::Group { body, keys, line }
         }
         "row" => graphic.row(keys, index, at)?,
-        "edges" => return graphic.edges(keys, index, at),
-        "project" => return project::expand(keys),
+        "edges" => return Ok(graphic.edges(keys, index, at)?),
+        "project" => return Ok(project::expand(keys)?),
         "hv" | "vh" | "sine" | "cosine" => {
-            return Err(format!("`{}` is a segment of a `line`", graphic.kind));
+            return Err(format!("`{}` is a segment of a `line`", graphic.kind).into());
         }
         "circle" | "point" | "rect" | "ellipse" | "math" | "text" => {
             graphic.shape(keys, line)?

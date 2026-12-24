@@ -62,12 +62,14 @@ fn frame(src: &str) -> (f32, f32, usize) {
 /// 写下的宽度就是框的宽度，行数由字自己决定。
 #[test]
 fn a_written_width_is_the_frame_width() {
-    let (w, _, lines) =
-        frame("rect [0, 0] textwidth=120 text=\"A node grows from its words.\";");
+    let (w, _, lines) = frame(
+        "draw rect([0, 0]) | textwidth(120) | text(\"A node grows from its words.\");",
+    );
     assert!((w - 126.0).abs() < 1e-3, "框宽 {w}，应为 120 + 2×3");
     assert!(lines > 1, "这一句在 120 里排不下，应该断成几行：{lines}");
-    let (w, _, one) =
-        frame("rect [0, 0] textwidth=200 text=\"A node grows from its words.\";");
+    let (w, _, one) = frame(
+        "draw rect([0, 0]) | textwidth(200) | text(\"A node grows from its words.\");",
+    );
     assert!((w - 206.0).abs() < 1e-3, "{w}");
     assert_eq!(one, 1, "够宽就不折");
 }
@@ -75,7 +77,9 @@ fn a_written_width_is_the_frame_width() {
 /// 断在空格之后，空格不排出来：把几行接起来，正是那句去掉空格。
 #[test]
 fn latin_breaks_after_a_space_and_drops_it() {
-    let fig = ok("rect [0, 0] textwidth=70 text=\"A node grows from its words.\";");
+    let fig = ok(
+        "draw rect([0, 0]) | textwidth(70) | text(\"A node grows from its words.\");",
+    );
     let lines = words(&fig);
     assert!(lines.len() >= 3, "{lines:?}");
     for line in &lines {
@@ -89,7 +93,7 @@ fn latin_breaks_after_a_space_and_drops_it() {
 /// A hyphen is kept at the end of the line where the break happens.
 #[test]
 fn english_can_break_after_a_hyphen() {
-    let fig = ok("rect [0, 0] textwidth=52 text=\"helix-language\";");
+    let fig = ok("draw rect([0, 0]) | textwidth(52) | text(\"helix-language\");");
     let lines = words(&fig);
     assert!(lines.len() > 1, "{lines:?}");
     assert!(lines[0].ends_with('-'), "{lines:?}");
@@ -99,7 +103,9 @@ fn english_can_break_after_a_hyphen() {
 /// 中文没有空格，断在字与字之间；句号跟着上一行。
 #[test]
 fn chinese_breaks_between_characters_and_keeps_the_stop() {
-    let fig = ok("rect [0, 0] textwidth=84 text=\"一个节点是一个形状加一段字。\";");
+    let fig = ok(
+        "draw rect([0, 0]) | textwidth(84) | text(\"一个节点是一个形状加一段字。\");",
+    );
     let lines = words(&fig);
     assert!(lines.len() > 1, "{lines:?}");
     assert!(lines.last().expect("至少一行").ends_with('。'), "{lines:?}");
@@ -117,8 +123,8 @@ fn chinese_breaks_between_characters_and_keeps_the_stop() {
 #[test]
 fn a_written_break_survives_and_each_paragraph_wraps_alone() {
     let fig = ok(
-        "rect [0, 0] textwidth=70 text=\"A node grows from its words.\\n\\
-         一个节点是一个形状加一段字。\";",
+        "draw rect([0, 0]) | textwidth(70) | text(\"A node grows from its words.\\n\\
+         一个节点是一个形状加一段字。\");",
     );
     let lines = words(&fig);
     assert!(lines.len() >= 4, "{lines:?}");
@@ -129,7 +135,7 @@ fn a_written_break_survives_and_each_paragraph_wraps_alone() {
 #[test]
 fn align_sets_each_line_against_the_written_column() {
     let left = ok(
-        "rect [120, 0] textwidth=84 align=left text=\"一个节点是一个形状加一段字。\";",
+        "draw rect([120, 0]) | textwidth(84) | align('left') | text(\"一个节点是一个形状加一段字。\");",
     );
     let xs: Vec<f32> = left
         .items
@@ -150,7 +156,7 @@ fn align_sets_each_line_against_the_written_column() {
 /// 一个词比整列还宽：报出来，说清它要多少。
 #[test]
 fn a_word_wider_than_the_column_is_reported() {
-    let msg = err("rect [0, 0] textwidth=20 text=\"demonstration\";");
+    let msg = err("draw rect([0, 0]) | textwidth(20) | text(\"demonstration\");");
     assert!(
         msg.contains("`textwidth=` cannot fit `demonstration`"),
         "{msg}"
@@ -164,20 +170,22 @@ fn a_word_wider_than_the_column_is_reported() {
 /// 宽度要一个正数；公式不折行。
 #[test]
 fn the_width_has_to_be_positive_and_text_only() {
-    let msg = err("rect [0, 0] size=[60, 20] textwidth=0 text=\"x\";");
+    let msg = err("draw rect([0, 0]) | size([60, 20]) | textwidth(0) | text(\"x\");");
     assert!(
         msg.contains("`textwidth=` requires a positive number"),
         "{msg}"
     );
-    let msg = err("rect [0, 0] math=\"\\frac{1}{2}\" textwidth=80;");
+    let msg = err("draw rect([0, 0]) | math(\"\\frac{1}{2}\") | textwidth(80);");
     assert!(
         msg.contains("`textwidth=` applies only to `text=`"),
         "{msg}"
     );
-    let msg = err("rect [0, 0] textwidth=wide text=\"x\";");
+    let msg = err("draw rect([0, 0]) | textwidth('wide') | text(\"x\");");
     assert!(msg.contains("`textwidth=` requires a number"), "{msg}");
     let tiny = format!("0.{}1", "0".repeat(100));
-    let msg = err(&format!("rect [0, 0] textwidth={tiny} text=\"x\";"));
+    let msg = err(&format!(
+        "draw rect([0, 0]) | textwidth({tiny}) | text(\"x\");"
+    ));
     assert!(
         msg.contains("`textwidth=` requires a positive number"),
         "{msg}"
@@ -187,10 +195,10 @@ fn the_width_has_to_be_positive_and_text_only() {
 /// 一条真实的图：同一个句子三种列宽，框跟着列宽走。
 #[test]
 fn three_columns_of_the_same_sentence() {
-    let fig = ok("rect [0, 0] [300, 200] fill=bg;\n\
-                  rect [150, 160] textwidth=200 text=\"A node grows from its words.\" stroke=text_dim;\n\
-                  rect [150, 90] textwidth=120 text=\"A node grows from its words.\" stroke=text_dim;\n\
-                  rect [150, 30] textwidth=70 text=\"A node grows from its words.\" stroke=text_dim;");
+    let fig = ok("draw rect([0, 0],[300, 200]) | fill('bg');
+ draw rect([150, 160]) | textwidth(200) | text(\"A node grows from its words.\") | stroke('text_dim');
+ draw rect([150, 90]) | textwidth(120) | text(\"A node grows from its words.\") | stroke('text_dim');
+ draw rect([150, 30]) | textwidth(70) | text(\"A node grows from its words.\") | stroke('text_dim');");
     let widths: Vec<f32> = fig
         .items
         .iter()
@@ -217,13 +225,15 @@ fn punctuation_constraints_apply_across_spaces_and_after_hyphens() {
         (36, "甲（ 乙丙", vec!["甲", "（ 乙", "丙"]),
         (24, "甲　乙丙", vec!["甲", "乙丙"]),
     ] {
-        let fig = ok(&format!("rect [0,0] textwidth={width} text=\"{body}\";"));
+        let fig = ok(&format!(
+            "draw rect([0,0]) | textwidth({width}) | text(\"{body}\");"
+        ));
         assert_eq!(words(&fig), expected, "{body}");
     }
 }
 
 #[test]
 fn an_unbreakable_punctuation_group_is_reported_as_a_whole() {
-    let msg = err("rect [0,0] textwidth=12 text=\"甲 。\";");
+    let msg = err("draw rect([0,0]) | textwidth(12) | text(\"甲 。\");");
     assert!(msg.contains("`textwidth=` cannot fit `甲 。`"), "{msg}");
 }

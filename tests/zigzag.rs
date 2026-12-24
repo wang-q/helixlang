@@ -56,7 +56,8 @@ fn close(a: f32, b: f32) -> bool {
 /// 一条 600 长、朝东的线：第一个齿在四分之一段处、偏上（行进方向的左边）。
 #[test]
 fn the_first_tooth_sits_a_quarter_segment_in() {
-    let (pts, closed) = polyline("line [0, 0] [600, 0] zigzag stroke=text;");
+    let (pts, closed) =
+        polyline("draw line([0, 0],[600, 0]) | zigzag() | stroke('text');");
     assert!(!closed);
     assert!(close(pts[0].0, 0.0) && close(pts[0].1, 0.0), "起笔在路径上");
     assert!(close(pts[1].0, 0.25 * SEG), "{:?}", pts[1]);
@@ -66,7 +67,7 @@ fn the_first_tooth_sits_a_quarter_segment_in() {
 /// 齿距是一段，方向左右交替。
 #[test]
 fn every_tooth_is_one_segment_from_the_last() {
-    let (pts, _) = polyline("line [0, 0] [600, 0] zigzag stroke=text;");
+    let (pts, _) = polyline("draw line([0, 0],[600, 0]) | zigzag() | stroke('text');");
     // 减去起笔、收口那两点与端点，剩下的才是齿。
     for i in 2..pts.len() - 2 {
         assert!(
@@ -82,7 +83,7 @@ fn every_tooth_is_one_segment_from_the_last() {
 /// 600 长放得下 56 个齿，剩的那半段回到路径上，再走到端点。
 #[test]
 fn a_half_tooth_comes_back_to_the_path() {
-    let (pts, _) = polyline("line [0, 0] [600, 0] zigzag stroke=text;");
+    let (pts, _) = polyline("draw line([0, 0],[600, 0]) | zigzag() | stroke('text');");
     assert_eq!(pts.len(), 1 + 56 + 2);
     let n = pts.len();
     assert!(close(pts[n - 2].0, 56.0 * 0.5 * SEG) && close(pts[n - 2].1, 0.0));
@@ -92,7 +93,8 @@ fn a_half_tooth_comes_back_to_the_path() {
 /// 闭合的路径走满一圈，回来的那一段由 `closed` 收口。
 #[test]
 fn a_closed_path_is_walked_all_the_way_round() {
-    let (pts, closed) = polyline("rect [0, 0] [180, 120] zigzag stroke=text;");
+    let (pts, closed) =
+        polyline("draw rect([0, 0],[180, 120]) | zigzag() | stroke('text');");
     assert!(closed);
     assert!(
         close(pts[0].0, 0.0) && close(pts[0].1, 0.0),
@@ -119,7 +121,8 @@ fn a_closed_path_is_walked_all_the_way_round() {
 /// 圆上的齿沿半径往外，一里一外交替。
 #[test]
 fn a_circle_wears_its_teeth_on_the_radius() {
-    let (pts, closed) = polyline("circle [60, 60] r=40 zigzag stroke=text;");
+    let (pts, closed) =
+        polyline("draw circle([60, 60],40) | zigzag() | stroke('text');");
     assert!(closed);
     // 起笔、回到路径上的那半齿与端点都不是齿。
     for (i, p) in pts.iter().enumerate().take(pts.len() - 2) {
@@ -133,7 +136,7 @@ fn a_circle_wears_its_teeth_on_the_radius() {
 /// 齿进包围盒：矩形两边各长出振幅那么多。
 #[test]
 fn the_teeth_count_into_the_paper() {
-    let fig = ok("rect [0, 0] [180, 120] zigzag stroke=text;");
+    let fig = ok("draw rect([0, 0],[180, 120]) | zigzag() | stroke('text');");
     assert!(close(fig.bounds.min.x, -AMP - 0.5), "{:?}", fig.bounds);
     assert!(
         close(fig.bounds.max.x, 180.0 + AMP + 0.5),
@@ -150,21 +153,25 @@ fn the_teeth_count_into_the_paper() {
 /// 零长的路径没有方向可撒齿，照原样留着，也不报错。
 #[test]
 fn a_path_with_no_length_keeps_its_points() {
-    let (pts, _) = polyline("line [10, 10] [10, 10] zigzag stroke=text;");
+    let (pts, _) = polyline("draw line([10, 10],[10, 10]) | zigzag() | stroke('text');");
     assert_eq!(pts.len(), 2);
 }
 
 /// 三个错法各一句。
 #[test]
 fn zigzag_is_a_flag_and_wants_a_path() {
-    assert!(message("line [0, 0] [60, 0] zigzag=2;").contains("is a bare flag"));
-    assert!(message("text [0, 0] \"x\" zigzag;").contains("`text` has no path"));
-    assert!(message("math [0, 0] \"x\" zigzag;").contains("`math` has no path"));
+    assert!(message("draw line([0, 0],[60, 0]) | zigzag(2);").contains("Arity"));
+    assert!(
+        message("draw text([0, 0],\"x\") | zigzag();").contains("`text` has no path")
+    );
+    assert!(
+        message("draw math([0, 0],\"x\") | zigzag();").contains("`math` has no path")
+    );
     // `row` 的语法不收裸标志，这条路只剩样式这一条。
     assert!(
         message(
-            "style zz = zigzag;
-row [0, 0] style=zz { \"x\"; \"y\" }"
+            "style zz = options() | zigzag();
+draw row([0, 0],[\"x\",\"y\"]) | style('zz');"
         )
         .contains("`row` has no path")
     );

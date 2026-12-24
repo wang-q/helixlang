@@ -54,10 +54,10 @@ fn same(p: P, x: f32, y: f32) -> bool {
 /// including the half-width of each stroke.
 #[test]
 fn a_group_name_is_the_box_around_its_items() {
-    let fig = ok("group name=panel {\n\
-           rect [60, 180] [220, 236] stroke=text;\n\
-           rect [260, 120] [420, 236] stroke=text;\n\
-         }");
+    let fig = ok("draw group() | name('panel') {
+ draw rect([60, 180],[220, 236]) | stroke('text');
+ draw rect([260, 120],[420, 236]) | stroke('text');
+ }");
     let panel = shape(&fig, "panel");
     // 并集：x 从 60 到 420，y 从 120 到 236；描边再各外移 0.5。
     assert!(same(panel.center, 240.0, 178.0), "中心 {:?}", panel.center);
@@ -79,19 +79,19 @@ fn a_group_name_is_the_box_around_its_items() {
 
 #[test]
 fn a_group_body_also_ends_its_statements_with_semicolons() {
-    let missing = err("group name=g {\n  line [0, 0] [1, 1]\n}");
+    let missing = err("draw group() | name('g') {\n  draw line([0, 0],[1, 1])\n}");
     assert!(missing.contains("Invalid syntax here"), "{missing}");
 }
 
 /// 组自己不画：图元只有里面那两条，盒子不进 `items`，也不改图的边界。
 #[test]
 fn a_named_group_draws_nothing_of_its_own() {
-    let plain = ok("rect [60, 180] [220, 236] stroke=text;\n\
-         rect [260, 120] [420, 236] stroke=text;");
-    let wrapped = ok("group name=panel at=[30, 40] {\n\
-           rect [60, 180] [220, 236] stroke=text;\n\
-           rect [260, 120] [420, 236] stroke=text;\n\
-         }");
+    let plain = ok("draw rect([60, 180],[220, 236]) | stroke('text');
+ draw rect([260, 120],[420, 236]) | stroke('text');");
+    let wrapped = ok("draw group() | name('panel') | at([30, 40]) {
+ draw rect([60, 180],[220, 236]) | stroke('text');
+ draw rect([260, 120],[420, 236]) | stroke('text');
+ }");
     assert_eq!(wrapped.items.len(), plain.items.len(), "组不添图元");
     let (a, b) = (wrapped.bounds, plain.bounds);
     assert!(close(a.min.x, b.min.x + 30.0), "平移只动坐标");
@@ -101,10 +101,10 @@ fn a_named_group_draws_nothing_of_its_own() {
 #[test]
 fn a_named_clipped_group_uses_the_clip_region_for_its_box() {
     let fig = ok(
-        "rect [20, 30] [80, 70] name=window stroke=none fill=none;\n\
-         group name=panel clip=window {\n\
-           rect [-100, -100] [200, 200] stroke=text;\n\
-         }",
+        "draw rect([20, 30],[80, 70]) | name('window') | stroke('none') | fill('none');
+ draw group() | name('panel') | clip('window') {
+ draw rect([-100, -100],[200, 200]) | stroke('text');
+ }",
     );
     let panel = shape(&fig, "panel");
     assert!(same(panel.anchor("south_west").unwrap(), 20.0, 30.0));
@@ -116,9 +116,11 @@ fn a_named_clipped_group_uses_the_clip_region_for_its_box() {
 /// `rect` 画成一条闭合路径，墨比顶点各宽半个线宽（默认 1），盒子量的是墨。
 #[test]
 fn a_turned_group_is_measured_on_the_page() {
-    let fig = ok("group name=panel at=[100, 100] rotate=30 {\n\
-           rect [0, 0] [40, 20] stroke=text;\n\
-         }");
+    let fig = ok(
+        "draw group() | name('panel') | at([100, 100]) | rotate(30) {
+ draw rect([0, 0],[40, 20]) | stroke('text');
+ }",
+    );
     let panel = shape(&fig, "panel");
     let (cos, sin) = (30f32.to_radians().cos(), 30f32.to_radians().sin());
     let half = 0.5;
@@ -154,9 +156,9 @@ fn a_turned_group_is_measured_on_the_page() {
 /// 描边不在那层变换里。
 #[test]
 fn a_scaled_group_scales_its_box() {
-    let fig = ok("group name=panel at=[50, 50] scale=2 {\n\
-           rect [0, 0] [40, 20] stroke=text;\n\
-         }");
+    let fig = ok("draw group() | name('panel') | at([50, 50]) | scale(2) {
+ draw rect([0, 0],[40, 20]) | stroke('text');
+ }");
     let panel = shape(&fig, "panel");
     assert!(
         same(panel.anchor("south_west").unwrap(), 49.5, 49.5),
@@ -174,9 +176,9 @@ fn a_scaled_group_scales_its_box() {
 /// collected, as they do when the group is written.
 #[test]
 fn a_group_style_transforms_forward_names() {
-    let fig = ok("style shifted=at=[100, 40] rotate=90 scale=2;\n\
-         group style=shifted { rect [0, 0] [20, 10] name=r stroke=none fill=none; }\n\
-         line anchor('r','east') advance([10, 0]);");
+    let fig = ok("style shifted= options() | at([100, 40]) | rotate(90) | scale(2);
+ draw group() | style('shifted') { draw rect([0, 0],[20, 10]) | name('r') | stroke('none') | fill('none'); }
+ draw line(anchor('r','east'),advance([10, 0]));");
     let shape = shape(&fig, "r");
     assert!(
         same(shape.center, 90.0, 60.0),
@@ -188,10 +190,10 @@ fn a_group_style_transforms_forward_names() {
 /// 组里再写组：内层匿名也一起算，内层自己有名就各算各的。
 #[test]
 fn an_inner_group_contributes_its_items_to_the_outer_box() {
-    let fig = ok("group name=outer {\n\
-           rect [0, 0] [40, 20] stroke=text;\n\
-           group at=[100, 0] { rect [0, 0] [40, 20] stroke=text; }\n\
-         }");
+    let fig = ok("draw group() | name('outer') {
+ draw rect([0, 0],[40, 20]) | stroke('text');
+ draw group() | at([100, 0]) { draw rect([0, 0],[40, 20]) | stroke('text'); }
+ }");
     let outer = shape(&fig, "outer");
     assert!(
         same(outer.anchor("east").unwrap(), 140.5, 10.0),
@@ -199,10 +201,10 @@ fn an_inner_group_contributes_its_items_to_the_outer_box() {
         outer.anchor("east")
     );
 
-    let nested = ok("group name=outer {\n\
-           rect [0, 0] [40, 20] stroke=text;\n\
-           group name=inner at=[100, 0] { rect [0, 0] [40, 20] stroke=text; }\n\
-         }");
+    let nested = ok("draw group() | name('outer') {
+ draw rect([0, 0],[40, 20]) | stroke('text');
+ draw group() | name('inner') | at([100, 0]) { draw rect([0, 0],[40, 20]) | stroke('text'); }
+ }");
     let inner = shape(&nested, "inner");
     assert!(same(inner.anchor("west").unwrap(), 99.5, 10.0), "内层自己");
     let outer = shape(&nested, "outer");
@@ -213,11 +215,11 @@ fn an_inner_group_contributes_its_items_to_the_outer_box() {
 /// An explicit `anchor("panel","north")` already sits on its border.
 #[test]
 fn the_box_is_a_shape_other_statements_can_use() {
-    let fig = ok("group name=panel at=[100, 100] {\n\
-           rect [0, 0] [40, 20] stroke=text;\n\
-         }\n\
-         rect fit 'panel' pad=6 stroke=accent;\n\
-         line anchor('panel','north') advance([0, 40]) arrow=\"-{Stealth}\" stroke=text;");
+    let fig = ok("draw group() | name('panel') | at([100, 100]) {
+ draw rect([0, 0],[40, 20]) | stroke('text');
+ }
+ draw rect('panel') | fit() | pad(6) | stroke('accent');
+ draw line(anchor('panel','north'),advance([0, 40])) | arrow(\"-{Stealth}\") | stroke('text');");
     // `fit` 的框：盒子的边各外移 6，盒子的边是描边的外沿（99.5 … 140.5）。
     let Some(Item::Rect { min, max, .. }) = fig
         .items
@@ -241,8 +243,10 @@ fn the_box_is_a_shape_other_statements_can_use() {
 /// 名字重了：与点、形状同一张表，第二个的位置上报。
 #[test]
 fn a_name_taken_twice_is_reported_on_the_second() {
-    let msg = err("rect [0, 0] [40, 20] name=panel stroke=text;\n\
-         group name=panel { rect [0, 0] [40, 20] stroke=text; }");
+    let msg = err(
+        "draw rect([0, 0],[40, 20]) | name('panel') | stroke('text');
+ draw group() | name('panel') { draw rect([0, 0],[40, 20]) | stroke('text'); }",
+    );
     assert!(msg.contains("Name `panel` is already taken"), "{msg}");
     assert!(msg.contains("on line 1"), "{msg}");
 }
@@ -250,49 +254,50 @@ fn a_name_taken_twice_is_reported_on_the_second() {
 /// A later group name must not leak backward from the probe into collection.
 #[test]
 fn a_group_name_is_not_available_above_its_group() {
-    let msg = err("text anchor('panel','north') \"x\";\n\
-         group name=panel { rect [0, 0] [40, 20] stroke=text; }");
+    let msg = err("draw text(anchor('panel','north'),\"x\");
+ draw group() | name('panel') { draw rect([0, 0],[40, 20]) | stroke('text'); }");
     assert!(msg.contains("No point named `panel`"), "{msg}");
 }
 
 /// 空组：没有图元就没有盒子，名字要求一个形状。
 #[test]
 fn an_empty_group_has_no_box() {
-    let msg = err("group name=panel { }");
+    let msg = err("draw group() | name('panel') { }");
     assert!(msg.contains("Nothing in the group has an extent"), "{msg}");
 }
 
 /// 只有不占地方的东西：不打点的 `point` 与 `meet` 都是零墨。
 #[test]
 fn a_group_of_marks_that_draw_nothing_has_no_box() {
-    let msg = err("point [0, 0] name=a;\n\
-         point [10, 10] name=b;\n\
-         group name=panel { point [5, 5] name=c; }");
+    let msg = err("draw point([0, 0],'a');
+ draw point([10, 10],'b');
+ draw group() | name('panel') { draw point([5, 5],'c'); }");
     assert!(msg.contains("Nothing in the group has an extent"), "{msg}");
 }
 
 /// `name=` 要一个标识，不是数。
 #[test]
 fn name_wants_a_word() {
-    let msg = err("group name=3 { rect [0, 0] [40, 20] stroke=text; }");
+    let msg =
+        err("draw group() | name(3) { draw rect([0, 0],[40, 20]) | stroke('text'); }");
     assert!(msg.contains("`name=` requires an identifier"), "{msg}");
 }
 
 #[test]
-fn a_group_syntax_error_lists_style_as_an_option() {
-    let msg = err("group [0, 0] { }");
-    assert!(msg.contains("Invalid syntax here"), "{msg}");
+fn a_group_cannot_take_both_an_array_and_a_block() {
+    let msg = err("draw group([0, 0]) { }");
+    assert!(msg.contains("both an array and a drawing block"), "{msg}");
 }
 
 #[test]
-fn ignored_duplicate_styles_do_not_transform_forward_names() {
-    let prefix = "style first=rotate=0; style ignored=at=[100,40] scale=2;
-        line anchor('r','center') [50,50];";
+fn only_the_last_style_transforms_forward_names() {
+    let prefix = "style first= options() | rotate(0); style ignored= options() | at([100,40]) | scale(2);
+        draw line(anchor('r','center'),[50,50]);";
     let single = ok(&format!(
-        "{prefix} group style=first {{ rect [0,0] [20,10] name=r; }}"
+        "{prefix} draw group() | style('first') {{ draw rect([0,0],[20,10]) | name('r'); }}"
     ));
     let duplicate = ok(&format!(
-        "{prefix} group style=first style=ignored {{ rect [0,0] [20,10] name=r; }}"
+        "{prefix} draw group() | style('ignored') | style('first') {{ draw rect([0,0],[20,10]) | name('r'); }}"
     ));
     assert_eq!(
         helixlang::svg::to_svg(&single),
@@ -303,17 +308,17 @@ fn ignored_duplicate_styles_do_not_transform_forward_names() {
 #[test]
 fn nested_group_origins_are_transformed_once() {
     let nested = ok(
-        "line anchor('c','center') [0,0]; group at=[100,0] { group at=[10,0] { circle [0,0] r=5 name=c; } }",
+        "draw line(anchor('c','center'),[0,0]); draw group() | at([100,0]) { draw group() | at([10,0]) { draw circle([0,0],5) | name('c'); } }",
     );
     let flat = ok(
-        "line anchor('c','center') [0,0]; group at=[110,0] { circle [0,0] r=5 name=c; }",
+        "draw line(anchor('c','center'),[0,0]); draw group() | at([110,0]) { draw circle([0,0],5) | name('c'); }",
     );
     assert_eq!(
         helixlang::svg::to_svg(&nested),
         helixlang::svg::to_svg(&flat)
     );
     let named = ok(
-        "point [30,40] name=p; group at=[100,0] rotate=90 scale=2 { group at='p' { circle [0,0] r=5 name=c; } }",
+        "draw point([30,40],'p'); draw group() | at([100,0]) | rotate(90) | scale(2) { draw group() | at('p') { draw circle([0,0],5) | name('c'); } }",
     );
     assert!(same(shape(&named, "c").center, 30.0, 40.0));
 }

@@ -72,18 +72,21 @@ fn ok(src: &str) {
 #[test]
 fn a_closed_shape_has_no_ends_to_hang_an_arrow_on() {
     for (src, shape) in [
-        ("rect [0, 0] [10, 10] arrow=end;", "`rect`"),
-        ("circle [5, 5] r=5 arrow=end;", "`circle`"),
+        ("draw rect([0, 0],[10, 10]) | arrow('end');", "`rect`"),
+        ("draw circle([5, 5],5) | arrow('end');", "`circle`"),
         (
-            "wedge center=[0, 0] inner=4 outer=8 from=0 to=90 arrow=end;",
+            "draw wedge([0, 0]) | inner(4) | outer(8) | from(0) | to(90) | arrow('end');",
             "`wedge`",
         ),
-        ("point [1, 1] name=p dot arrow=end;", "`point`"),
-        ("text [0, 0] \"x\" arrow=end;", "`text`"),
-        ("math [0, 0] \"x^2\" arrow=end;", "`math`"),
-        ("tree [0, 0] \"(A,B);\" depth=100 arrow=end;", "`tree`"),
+        ("draw point([1, 1],'p') | dot() | arrow('end');", "`point`"),
+        ("draw text([0, 0],\"x\") | arrow('end');", "`text`"),
+        ("draw math([0, 0],\"x^2\") | arrow('end');", "`math`"),
         (
-            "line [0, 0] [10, 0] [10, 10] close arrow=end;",
+            "draw tree([0, 0],\"(A,B);\") | depth(100) | arrow('end');",
+            "`tree`",
+        ),
+        (
+            "draw line([0, 0],[10, 0],[10, 10]) | close() | arrow('end');",
             "A closed `line`",
         ),
     ] {
@@ -101,7 +104,9 @@ fn a_closed_shape_has_no_ends_to_hang_an_arrow_on() {
 
 #[test]
 fn an_arrow_inherited_from_a_style_is_still_reported() {
-    let d = diags("style f = arrow=end;\nrect [0, 0] [10, 10] style=f;");
+    let d = diags(
+        "style f = options() | arrow('end');\ndraw rect([0, 0],[10, 10]) | style('f');",
+    );
     assert_eq!(d.len(), 1, "{d:?}");
     assert!(d[0].msg.contains("`rect`"), "{}", d[0].msg);
     assert_eq!(
@@ -117,10 +122,10 @@ fn an_arrow_inherited_from_a_style_is_still_reported() {
 #[test]
 fn an_arrow_on_a_path_with_no_length_is_not_an_error() {
     for src in [
-        "line [0, 0] [0, 0] arrow=end;",
-        "arc center=[0, 0] r=10 from=0 to=0 arrow=end;",
-        "curve [0, 0] [0, 0] [0, 0] [0, 0] arrow=end;",
-        "bend [0, 0] [0, 0] angle=45 arrow=end;",
+        "draw line([0, 0],[0, 0]) | arrow('end');",
+        "draw arc([0, 0]) | r(10) | from(0) | to(0) | arrow('end');",
+        "draw curve([0, 0],[0, 0],[0, 0],[0, 0]) | arrow('end');",
+        "draw bend([0, 0],[0, 0]) | angle(45) | arrow('end');",
     ] {
         ok(src);
     }
@@ -130,29 +135,29 @@ fn an_arrow_on_a_path_with_no_length_is_not_an_error() {
 /// 径」同一条口径，细节钉在 `tests/tip_ink.rs`。
 #[test]
 fn an_arrow_needs_no_stroke_to_be_drawn() {
-    ok("line [0, 0] [10, 0] arrow=end stroke=none;");
-    ok("bend [0, 0] [10, 0] angle=30 arrow=both stroke=none;");
+    ok("draw line([0, 0],[10, 0]) | arrow('end') | stroke('none');");
+    ok("draw bend([0, 0],[10, 0]) | angle(30) | arrow('both') | stroke('none');");
 }
 
 #[test]
 fn arrows_on_open_paths_are_accepted() {
-    ok("line [0, 0] [10, 0] arrow=end;");
-    ok("line [0, 0] [10, 0] arrow=end stroke=text;");
-    ok("line [0, 0] [10, 0] [0, 0] arrow=both stroke=text;");
-    ok("curve [0, 0] [3, 3] [7, 3] [10, 0] arrow=end stroke=text;");
-    ok("spline [0, 0] [5, 8] [10, 0] arrow=end stroke=text;");
-    ok("arc center=[0, 0] r=10 from=0 to=90 arrow=end stroke=text;");
-    ok("bend [0, 0] [10, 0] angle=30 arrow=both stroke=text;");
-    ok("parabola [0, 0] [10, 0] height=4 arrow=end stroke=text;");
-    ok("brace [0, 0] [10, 0] amp=4 arrow=end stroke=text;");
+    ok("draw line([0, 0],[10, 0]) | arrow('end');");
+    ok("draw line([0, 0],[10, 0]) | arrow('end') | stroke('text');");
+    ok("draw line([0, 0],[10, 0],[0, 0]) | arrow('both') | stroke('text');");
+    ok("draw curve([0, 0],[3, 3],[7, 3],[10, 0]) | arrow('end') | stroke('text');");
+    ok("draw spline([0, 0],[5, 8],[10, 0]) | arrow('end') | stroke('text');");
+    ok("draw arc([0, 0]) | r(10) | from(0) | to(90) | arrow('end') | stroke('text');");
+    ok("draw bend([0, 0],[10, 0]) | angle(30) | arrow('both') | stroke('text');");
+    ok("draw parabola([0, 0],[10, 0]) | height(4) | arrow('end') | stroke('text');");
+    ok("draw brace([0, 0],[10, 0]) | amp(4) | arrow('end') | stroke('text');");
     // A loop with no chord is not the zero-length case either: only its start
     // is blind, and `at` still has a heading there.
-    ok("curve [0, 0] [0, 0] [100, 100] [0, 0] arrow=both stroke=text;");
+    ok("draw curve([0, 0],[0, 0],[100, 100],[0, 0]) | arrow('both') | stroke('text');");
 }
 
 #[test]
 fn an_arrow_that_cannot_fit_its_endpoint_segment_is_rejected() {
-    let src = "line [0, 0] [10, 0] arrow=\"-{Stealth[length=40, open]}\";";
+    let src = "draw line([0, 0],[10, 0]) | arrow(\"-{Stealth[length=40, open]}\");";
     let d = diags(src);
     assert_eq!(d.len(), 1, "{src} → {d:?}");
     assert!(
@@ -166,7 +171,7 @@ fn an_arrow_that_cannot_fit_its_endpoint_segment_is_rejected() {
 #[test]
 fn a_polyline_arrow_can_cut_back_across_its_last_segment() {
     let f = compile_ok(
-        "line [0, 0] [100, 0] [101, 0] arrow=\"-{Stealth[length=10, open]}\";",
+        "draw line([0, 0],[100, 0],[101, 0]) | arrow(\"-{Stealth[length=10, open]}\");",
     );
     let helixlang::Item::Line { pts, .. } = &f.items[0] else {
         panic!("expected a polyline");
@@ -177,7 +182,7 @@ fn a_polyline_arrow_can_cut_back_across_its_last_segment() {
 #[test]
 fn two_arrow_stacks_that_overlap_are_rejected() {
     let d = diags(
-        "line [0, 0] [10, 0] arrow=\"Stealth[length=10, open]-Stealth[length=10, open]\";",
+        "draw line([0, 0],[10, 0]) | arrow(\"Stealth[length=10, open]-Stealth[length=10, open]\");",
     );
     assert_eq!(d.len(), 1, "{d:?}");
     assert!(d[0].msg.contains("path length"), "{}", d[0].msg);
@@ -189,7 +194,7 @@ fn two_arrow_stacks_that_overlap_are_rejected() {
 #[test]
 fn a_looping_curve_head_does_not_collapse() {
     let svg = helixlang::svg::to_svg(&compile_ok(
-        "curve [0, 0] [0, 0] [100, 100] [0, 0] arrow=both stroke=text;",
+        "draw curve([0, 0],[0, 0],[100, 100],[0, 0]) | arrow('both') | stroke('text');",
     ));
     let heads = head_vectors(&svg);
     assert_eq!(heads.len(), 2, "{svg}");
@@ -208,7 +213,7 @@ fn a_curve_arrow_follows_the_tangent_and_lands_on_the_flipped_side() {
     // 120°, so the end tangent is (0.5, −0.866) — 60° below the chord. In SVG
     // that is down-right, not the chord's straight right.
     let svg = helixlang::svg::to_svg(&compile_ok(
-        "bend [0, 0] [10, 0] angle=60 arrow=end stroke=text;",
+        "draw bend([0, 0],[10, 0]) | angle(60) | arrow('end') | stroke('text');",
     ));
     let heads = head_vectors(&svg);
     assert_eq!(heads.len(), 1, "one head, got {heads:?}\n{svg}");
@@ -225,7 +230,7 @@ fn a_curve_arrow_follows_the_tangent_and_lands_on_the_flipped_side() {
 #[test]
 fn an_arc_gets_a_head_along_its_end_tangent() {
     let svg = helixlang::svg::to_svg(&compile_ok(
-        "arc center=[0, 0] r=10 from=0 to=90 arrow=end stroke=text;",
+        "draw arc([0, 0]) | r(10) | from(0) | to(90) | arrow('end') | stroke('text');",
     ));
     let heads = head_vectors(&svg);
     assert_eq!(heads.len(), 1, "an arc used to get no head at all\n{svg}");
@@ -237,7 +242,7 @@ fn an_arc_gets_a_head_along_its_end_tangent() {
 #[test]
 fn both_ends_of_a_line_get_a_head() {
     let svg = helixlang::svg::to_svg(&compile_ok(
-        "line [0, 0] [10, 0] arrow=both stroke=text;",
+        "draw line([0, 0],[10, 0]) | arrow('both') | stroke('text');",
     ));
     assert_eq!(head_vectors(&svg).len(), 2);
 }
@@ -246,8 +251,9 @@ fn both_ends_of_a_line_get_a_head() {
 /// aim a head at — the same line as an arrow on a `rect` (docs, §10.3).
 #[test]
 fn an_arc_cannot_be_filled_and_arrowed() {
-    let d =
-        diags("arc center=[0, 0] r=10 from=0 to=90 fill=accent arrow=end stroke=text;");
+    let d = diags(
+        "draw arc([0, 0]) | r(10) | from(0) | to(90) | fill('accent') | arrow('end') | stroke('text');",
+    );
     assert_eq!(d.len(), 1, "{d:?}");
     assert!(
         d[0].msg.contains("`fill`") && d[0].msg.contains("`arrow`"),
@@ -256,25 +262,27 @@ fn an_arc_cannot_be_filled_and_arrowed() {
     );
     // Either one alone is fine: a filled arc is a segment, a stroked one is a
     // line with two ends.
-    ok("arc center=[0, 0] r=10 from=0 to=90 fill=accent;");
-    ok("arc center=[0, 0] r=10 from=0 to=90 arrow=end stroke=text;");
+    ok("draw arc([0, 0]) | r(10) | from(0) | to(90) | fill('accent');");
+    ok("draw arc([0, 0]) | r(10) | from(0) | to(90) | arrow('end') | stroke('text');");
 }
 
 #[test]
 fn arrow_none_disables_inherited_heads_on_paths_without_ends() {
     for statement in [
-        "rect [0,0] [20,10]",
-        "circle [0,0] r=10",
-        "ellipse [0,0] size=[20,10]",
-        "line [0,0] [20,0] [20,10] close",
-        "spline [0,0] [10,10] [20,0] close",
-        "arc center=[0,0] r=10 from=0 to=90 fill=accent",
-        "grid [0,0] [20,20] step=10",
-        "text [0,0] \"label\"",
+        "draw rect([0,0],[20,10])",
+        "draw circle([0,0],10)",
+        "draw ellipse([0,0]) | size([20,10])",
+        "draw line([0,0],[20,0],[20,10]) | close()",
+        "draw spline([0,0],[10,10],[20,0]) | close()",
+        "draw arc([0,0]) | r(10) | from(0) | to(90) | fill('accent')",
+        "draw grid([0,0],[20,20],10)",
+        "draw text([0,0],\"label\")",
     ] {
         ok(&format!(
-            "style tipped=arrow=end; {statement} style=tipped arrow=none;"
+            "style tipped= options() | arrow('end'); {statement} | style('tipped') | arrow('none');"
         ));
     }
-    ok("style tipped=arrow=end; paths style=tipped arrow=none { circle [0,0] r=10; };");
+    ok(
+        "style tipped= options() | arrow('end'); draw paths() | style('tipped') | arrow('none') { draw circle([0,0],10); };",
+    );
 }

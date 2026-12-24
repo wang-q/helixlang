@@ -41,8 +41,9 @@ fn centre(fig: &helixlang::Figure, name: &str) -> P {
 /// A step of 42 below a circle of radius 20 leaves the centre 62 lower, not 42.
 #[test]
 fn the_step_starts_at_the_edge_not_the_centre() {
-    let fig =
-        ok("circle [100, 100] r=20 name=a;\ncircle beside('a','below',42) r=20 name=b;");
+    let fig = ok(
+        "draw circle([100, 100],20) | name('a');\ndraw circle(beside('a','below',42),20) | name('b');",
+    );
     let b = centre(&fig, "b");
     assert!((b.x - 100.0).abs() < 1e-3, "同一列：{b:?}");
     assert!((b.y - 38.0).abs() < 1e-3, "100 − 20 − 42 = 38：{b:?}");
@@ -51,8 +52,9 @@ fn the_step_starts_at_the_edge_not_the_centre() {
 /// No number means one centimetre, the figure's own `node distance`.
 #[test]
 fn the_default_step_is_one_centimetre() {
-    let fig =
-        ok("circle [100, 100] r=20 name=a;\ncircle beside('a','below') r=20 name=b;");
+    let fig = ok(
+        "draw circle([100, 100],20) | name('a');\ndraw circle(beside('a','below'),20) | name('b');",
+    );
     let b = centre(&fig, "b");
     assert!((b.y - 20.0).abs() < 1e-3, "100 − 20 − 60 = 20：{b:?}");
 }
@@ -63,9 +65,9 @@ fn the_default_step_is_one_centimetre() {
 /// (`pgfmanual-en-tikz-shapes.tex:1330-1334`). Either order reads the same.
 #[test]
 fn a_corner_splits_one_number_along_the_diagonal() {
-    let fig = ok("circle [100, 100] r=20 name=a;\n\
-         circle beside('a','above left',30) r=5 name=b;\n\
-         circle beside('a','left above',30) r=5 name=c;");
+    let fig = ok("draw circle([100, 100],20) | name('a');
+ draw circle(beside('a','above left',30),5) | name('b');
+ draw circle(beside('a','left above',30),5) | name('c');");
     // 圆没有角：`above left` 从 135° 的弧上起步，再沿斜边走 30。
     let s = 20.0 * std::f32::consts::FRAC_1_SQRT_2;
     let c = 30.0 * std::f32::consts::FRAC_1_SQRT_2;
@@ -84,8 +86,8 @@ fn a_corner_splits_one_number_along_the_diagonal() {
 /// (`tikzlibrarypositioning.code.tex:59-91`).
 #[test]
 fn a_corner_takes_a_pair_one_number_per_axis() {
-    let fig = ok("circle [100, 100] r=20 name=a;\n\
-                  circle beside('a','above left',[30, 20]) r=5 name=b;");
+    let fig = ok("draw circle([100, 100],20) | name('a');
+ draw circle(beside('a','above left',[30, 20]),5) | name('b');");
     let s = 20.0 * std::f32::consts::FRAC_1_SQRT_2;
     let b = centre(&fig, "b");
     assert!((b.x - (100.0 - s - 30.0)).abs() < 1e-3, "{b:?}");
@@ -96,8 +98,9 @@ fn a_corner_takes_a_pair_one_number_per_axis() {
 /// then never read. That is a mistake, not a fallback.
 #[test]
 fn a_pair_on_a_side_says_it_has_nowhere_to_go() {
-    let message =
-        err("circle [100, 100] r=20 name=a;\ncircle beside('a','below',[30, 20]) r=5;");
+    let message = err(
+        "draw circle([100, 100],20) | name('a');\ndraw circle(beside('a','below',[30, 20]),5);",
+    );
     assert!(
         message.contains("cannot take a pair of distances"),
         "{message}"
@@ -108,8 +111,9 @@ fn a_pair_on_a_side_says_it_has_nowhere_to_go() {
 /// the corner of a bounding circle.
 #[test]
 fn a_box_is_met_on_its_side() {
-    let fig =
-        ok("rect [0, 0] [100, 40] name=r;\ncircle beside('r','right',10) r=5 name=c;");
+    let fig = ok(
+        "draw rect([0, 0],[100, 40]) | name('r');\ndraw circle(beside('r','right',10),5) | name('c');",
+    );
     let c = centre(&fig, "c");
     assert!((c.x - 110.0).abs() < 1e-3, "100 + 10 = 110：{c:?}");
     assert!((c.y - 20.0).abs() < 1e-3, "沿中线的右端：{c:?}");
@@ -121,10 +125,10 @@ fn a_box_is_met_on_its_side() {
 /// and the number after them is split along the diagonal.
 #[test]
 fn a_pair_of_words_meets_a_box_at_its_corner() {
-    let fig = ok("rect [0, 0] [70, 50] name=r;\n\
-         point beside('r','right above',0) name=step;\n\
-         point anchor('r','north_east') name=anchor;\n\
-         circle beside('r','right above',40) r=5 name=c;");
+    let fig = ok("draw rect([0, 0],[70, 50]) | name('r');
+ draw point(beside('r','right above',0),'step');
+ draw point(anchor('r','north_east'),'anchor');
+ draw circle(beside('r','right above',40),5) | name('c');");
     assert_eq!(
         fig.names.get("step"),
         fig.names.get("anchor"),
@@ -142,10 +146,10 @@ fn a_pair_of_words_meets_a_box_at_its_corner() {
 /// hair off zero after the turn.
 #[test]
 fn a_turned_box_is_still_met_on_its_side() {
-    let fig = ok("group at=[100, 50] rotate=90 {\n\
-                    rect [0, 0] size=[60, 40] name=r;\n\
-                  }\n\
-                  circle beside('r','right',10) r=5 name=c;");
+    let fig = ok("draw group() | at([100, 50]) | rotate(90) {
+ draw rect([0, 0]) | size([60, 40]) | name('r');
+ }
+ draw circle(beside('r','right',10),5) | name('c');");
     let c = centre(&fig, "c");
     assert!(
         (c.x - 130.0).abs() < 1e-3,
@@ -159,10 +163,10 @@ fn a_turned_box_is_still_met_on_its_side() {
 /// `(1, 0)`.
 #[test]
 fn a_turned_group_turns_the_step() {
-    let fig = ok("group rotate=90 {\n\
-                    circle [60, 60] r=10 name=p;\n\
-                    circle beside('p','below',30) r=10 name=q;\n\
-                  }");
+    let fig = ok("draw group() | rotate(90) {
+ draw circle([60, 60],10) | name('p');
+ draw circle(beside('p','below',30),10) | name('q');
+ }");
     let q = centre(&fig, "q");
     assert!(
         (q.x + 20.0).abs() < 1e-3,
@@ -175,7 +179,7 @@ fn a_turned_group_turns_the_step() {
 /// so, with the name in it.
 #[test]
 fn a_name_that_is_not_there_says_so() {
-    let message = err("circle beside('ghost','below',20) r=5;");
+    let message = err("draw circle(beside('ghost','below',20),5);");
     assert!(message.contains("ghost"), "{message}");
 }
 
@@ -183,7 +187,9 @@ fn a_name_that_is_not_there_says_so() {
 /// there is no edge to start from.
 #[test]
 fn a_point_steps_from_itself() {
-    let fig = ok("point [100, 100] name=p;\ncircle beside('p','below',30) r=5 name=c;");
+    let fig = ok(
+        "draw point([100, 100],'p');\ndraw circle(beside('p','below',30),5) | name('c');",
+    );
     let c = centre(&fig, "c");
     assert!((c.y - 70.0).abs() < 1e-3, "{c:?}");
 }
@@ -191,9 +197,9 @@ fn a_point_steps_from_itself() {
 /// `beside("a","left",0)` lands on `anchor("a","west")`.
 #[test]
 fn a_cardinal_step_lands_where_the_anchor_does() {
-    let fig = ok("circle [100, 100] r=20 name=a;\n\
-         point anchor('a','west') name=w;\n\
-         point beside('a','left',0) name=l;");
+    let fig = ok("draw circle([100, 100],20) | name('a');
+ draw point(anchor('a','west'),'w');
+ draw point(beside('a','left',0),'l');");
     assert_eq!(fig.names.get("w"), fig.names.get("l"));
 }
 
@@ -201,8 +207,9 @@ fn a_cardinal_step_lands_where_the_anchor_does() {
 /// other, and the step does not add a second thing to the picture.
 #[test]
 fn a_placed_shape_is_still_one_item() {
-    let fig =
-        ok("circle [100, 100] r=20 name=a;\ncircle beside('a','below',42) r=20 name=b;");
+    let fig = ok(
+        "draw circle([100, 100],20) | name('a');\ndraw circle(beside('a','below',42),20) | name('b');",
+    );
     let circles = fig
         .items
         .iter()
@@ -216,15 +223,15 @@ fn a_placed_shape_is_still_one_item() {
 /// it.
 #[test]
 fn spacing_moves_the_default_step() {
-    let fig = ok("circle [100, 100] r=20 name=a;\n\
-                  spacing 90;\n\
-                  circle beside('a','below') r=5 name=b;");
+    let fig = ok("draw circle([100, 100],20) | name('a');
+ spacing 90;
+ draw circle(beside('a','below'),5) | name('b');");
     let b = centre(&fig, "b");
     assert!((b.y - (-10.0)).abs() < 1e-3, "100 − 20 − 90 = −10：{b:?}");
-    let fig = ok("circle [100, 100] r=20 name=a;\n\
-                  spacing [90, 30];\n\
-                  circle beside('a','below') r=5 name=b;\n\
-                  circle beside('a','right') r=5 name=c;");
+    let fig = ok("draw circle([100, 100],20) | name('a');
+ spacing [90, 30];
+ draw circle(beside('a','below'),5) | name('b');
+ draw circle(beside('a','right'),5) | name('c');");
     let b = centre(&fig, "b");
     assert!((b.y - 50.0).abs() < 1e-3, "纵向读书写里的第二个数：{b:?}");
     let c = centre(&fig, "c");
@@ -237,7 +244,7 @@ fn spacing_moves_the_default_step() {
 #[test]
 fn the_default_corner_walks_a_centimetre_each_way() {
     let fig = ok(
-        "circle [100, 100] r=20 name=a;\ncircle beside(anchor('a','center'),'above left') r=5 name=b;",
+        "draw circle([100, 100],20) | name('a');\ndraw circle(beside(anchor('a','center'),'above left'),5) | name('b');",
     );
     let b = centre(&fig, "b");
     assert!((b.x - 40.0).abs() < 1e-3, "100 − 60 = 40：{b:?}");
@@ -249,11 +256,11 @@ fn the_default_corner_walks_a_centimetre_each_way() {
 /// (`pgfmanual-en-tikz-shapes.tex:1601-1614`).
 #[test]
 fn one_spacing_number_is_a_distance_along_the_way() {
-    let fig = ok("circle [100, 100] r=20 name=a;\n\
-                  spacing 60;\n\
-                  circle beside(anchor('a','center'),'above left') r=5 name=b;\n\
-                  spacing [60, 60];\n\
-                  circle beside(anchor('a','center'),'above right') r=5 name=c;");
+    let fig = ok("draw circle([100, 100],20) | name('a');
+ spacing 60;
+ draw circle(beside(anchor('a','center'),'above left'),5) | name('b');
+ spacing [60, 60];
+ draw circle(beside(anchor('a','center'),'above right'),5) | name('c');");
     let each = 60.0 * std::f32::consts::FRAC_1_SQRT_2;
     let b = centre(&fig, "b");
     assert!((b.x - (100.0 - each)).abs() < 1e-3, "{b:?}");
@@ -267,9 +274,9 @@ fn one_spacing_number_is_a_distance_along_the_way() {
 /// 90 both ways.
 #[test]
 fn a_corner_reads_both_numbers() {
-    let fig = ok("circle [100, 100] r=20 name=a;\n\
-                  spacing [90, 30];\n\
-                  circle beside('a','below right') r=5 name=b;");
+    let fig = ok("draw circle([100, 100],20) | name('a');
+ spacing [90, 30];
+ draw circle(beside('a','below right'),5) | name('b');");
     let b = centre(&fig, "b");
     let s = 20.0 * std::f32::consts::FRAC_1_SQRT_2;
     assert!((b.x - (100.0 + s + 90.0)).abs() < 1e-3, "{b:?}");
@@ -279,9 +286,9 @@ fn a_corner_reads_both_numbers() {
 /// A written distance is not the default and is not touched by `spacing`.
 #[test]
 fn a_written_distance_ignores_spacing() {
-    let fig = ok("circle [100, 100] r=20 name=a;\n\
-                  spacing 200;\n\
-                  circle beside('a','below',10) r=5 name=b;");
+    let fig = ok("draw circle([100, 100],20) | name('a');
+ spacing 200;
+ draw circle(beside('a','below',10),5) | name('b');");
     let b = centre(&fig, "b");
     assert!((b.y - 70.0).abs() < 1e-3, "100 − 20 − 10 = 70：{b:?}");
 }
@@ -290,10 +297,10 @@ fn a_written_distance_ignores_spacing() {
 /// reads top-down, and a setting is not a rewinding.
 #[test]
 fn spacing_does_not_reach_backwards() {
-    let fig = ok("circle [100, 100] r=20 name=a;\n\
-                  circle beside('a','below') r=5 name=before;\n\
-                  spacing 200;\n\
-                  circle beside('a','below') r=5 name=after;");
+    let fig = ok("draw circle([100, 100],20) | name('a');
+ draw circle(beside('a','below'),5) | name('before');
+ spacing 200;
+ draw circle(beside('a','below'),5) | name('after');");
     let before = centre(&fig, "before");
     assert!((before.y - 20.0).abs() < 1e-3, "{before:?}");
     let after = centre(&fig, "after");
@@ -304,12 +311,12 @@ fn spacing_does_not_reach_backwards() {
 /// it: the statement after the block reads the old number again.
 #[test]
 fn a_group_keeps_its_own_spacing() {
-    let fig = ok("circle [100, 100] r=20 name=a;\n\
-                  group {\n\
-                    spacing 200;\n\
-                    circle beside('a','below') r=5 name=inside;\n\
-                  }\n\
-                  circle beside('a','below') r=5 name=outside;");
+    let fig = ok("draw circle([100, 100],20) | name('a');
+ draw group() {
+ spacing 200;
+ draw circle(beside('a','below'),5) | name('inside');
+ }
+ draw circle(beside('a','below'),5) | name('outside');");
     let inside = centre(&fig, "inside");
     assert!((inside.y - (-120.0)).abs() < 1e-3, "{inside:?}");
     let outside = centre(&fig, "outside");
@@ -336,9 +343,9 @@ fn a_negative_spacing_says_so() {
 #[test]
 fn negative_written_distances_are_rejected() {
     for source in [
-        "circle [0, 0] r=20 name=a; circle beside('a','below',-5) r=5;",
-        "circle [0, 0] r=20 name=a; circle beside('a','below',-1) r=5;",
-        "circle [0, 0] r=20 name=a; circle beside('a','below left',[10, -5]) r=5;",
+        "draw circle([0, 0],20) | name('a'); draw circle(beside('a','below',-5),5);",
+        "draw circle([0, 0],20) | name('a'); draw circle(beside('a','below',-1),5);",
+        "draw circle([0, 0],20) | name('a'); draw circle(beside('a','below left',[10, -5]),5);",
     ] {
         let message = err(source);
         assert!(message.contains("distance cannot be negative"), "{message}");
@@ -349,15 +356,21 @@ fn negative_written_distances_are_rejected() {
 /// active `spacing` when it leaves the distance out.
 #[test]
 fn a_placement_in_a_key_uses_the_active_spacing() {
-    let group = ok("spacing 20;\npoint [50, 50] name=a;\n\
-         group at=beside('a','below') {\n  circle [0, 0] r=5 name=b;\n}");
+    let group = ok("spacing 20;
+draw point([50, 50],'a');
+ draw group() | at(beside('a','below')) {
+  draw circle([0, 0],5) | name('b');
+}");
     let b = centre(&group, "b");
     assert!((b.x - 50.0).abs() < 1e-3, "同一列：{b:?}");
     assert!((b.y - 30.0).abs() < 1e-3, "50 − 20 = 30：{b:?}");
 
-    let styled = ok("spacing 20;\npoint [50, 50] name=a;\n\
-         style s=at=beside('a','below');\n\
-         group style=s {\n  circle [0, 0] r=5 name=b;\n}");
+    let styled = ok("spacing 20;
+draw point([50, 50],'a');
+ style s= options() | at(beside('a','below'));
+ draw group() | style('s') {
+  draw circle([0, 0],5) | name('b');
+}");
     let b = centre(&styled, "b");
     assert!((b.x - 50.0).abs() < 1e-3, "同一列：{b:?}");
     assert!((b.y - 30.0).abs() < 1e-3, "50 − 20 = 30：{b:?}");
@@ -368,7 +381,7 @@ fn a_placement_in_a_key_uses_the_active_spacing() {
 #[test]
 fn a_written_anchor_starts_the_step_there() {
     let fig = ok(
-        "circle [100, 100] r=20 name=a;\ncircle beside(anchor('a','center'),'below',42) r=20 name=b;",
+        "draw circle([100, 100],20) | name('a');\ndraw circle(beside(anchor('a','center'),'below',42),20) | name('b');",
     );
     let b = centre(&fig, "b");
     assert!((b.y - 58.0).abs() < 1e-3, "100 − 42 = 58：{b:?}");
@@ -380,7 +393,7 @@ fn a_written_anchor_starts_the_step_there() {
 #[test]
 fn the_default_step_starts_on_the_centre_too() {
     let fig = ok(
-        "circle [100, 100] r=20 name=a;\ncircle beside(anchor('a','center'),'below') r=20 name=b;",
+        "draw circle([100, 100],20) | name('a');\ndraw circle(beside(anchor('a','center'),'below'),20) | name('b');",
     );
     let b = centre(&fig, "b");
     assert!((b.y - 40.0).abs() < 1e-3, "100 − 60 = 40：{b:?}");
@@ -392,7 +405,7 @@ fn the_default_step_starts_on_the_centre_too() {
 #[test]
 fn a_corner_from_the_centre_walks_the_diagonal() {
     let fig = ok(
-        "circle [100, 100] r=20 name=a;\ncircle beside(anchor('a','center'),'above left',30) r=5 name=b;",
+        "draw circle([100, 100],20) | name('a');\ndraw circle(beside(anchor('a','center'),'above left',30),5) | name('b');",
     );
     let b = centre(&fig, "b");
     let each = 30.0 * std::f32::consts::FRAC_1_SQRT_2;
@@ -405,11 +418,11 @@ fn a_corner_from_the_centre_walks_the_diagonal() {
 /// answer for the old one.
 #[test]
 fn an_anchor_on_the_border_lands_where_the_plain_step_does() {
-    let fig = ok("rect [0, 0] [70, 50] name=r;\n\
-         point beside(anchor('r','north'),'above',0) name=n;\n\
-         point beside('r','above',0) name=up;\n\
-         point beside(anchor('r','north_east'),'right above',0) name=c;\n\
-         point beside('r','right above',0) name=corner;");
+    let fig = ok("draw rect([0, 0],[70, 50]) | name('r');
+ draw point(beside(anchor('r','north'),'above',0),'n');
+ draw point(beside('r','above',0),'up');
+ draw point(beside(anchor('r','north_east'),'right above',0),'c');
+ draw point(beside('r','right above',0),'corner');");
     assert_eq!(
         fig.names.get("n"),
         fig.names.get("up"),
@@ -426,10 +439,10 @@ fn an_anchor_on_the_border_lands_where_the_plain_step_does() {
 /// frame: a quarter turn takes `(0, −1)` to `(1, 0)` whatever the start is.
 #[test]
 fn a_turned_group_turns_the_step_from_an_anchor() {
-    let fig = ok("group rotate=90 {\n\
-                    circle [60, 60] r=10 name=p;\n\
-                    circle beside(anchor('p','center'),'below',30) r=10 name=q;\n\
-                  }");
+    let fig = ok("draw group() | rotate(90) {
+ draw circle([60, 60],10) | name('p');
+ draw circle(beside(anchor('p','center'),'below',30),10) | name('q');
+ }");
     let q = centre(&fig, "q");
     assert!(
         (q.x + 30.0).abs() < 1e-3,
@@ -443,7 +456,7 @@ fn a_turned_group_turns_the_step_from_an_anchor() {
 #[test]
 fn a_word_that_is_not_an_anchor_says_so() {
     let message = err(
-        "circle [100, 100] r=20 name=a;\ncircle beside(anchor('a','middle'),'below',42) r=5 name=b;",
+        "draw circle([100, 100],20) | name('a');\ndraw circle(beside(anchor('a','middle'),'below',42),5) | name('b');",
     );
     assert!(message.contains("middle"), "{message}");
     assert!(message.contains("has no anchor"), "{message}");
@@ -453,7 +466,7 @@ fn a_word_that_is_not_an_anchor_says_so() {
 #[test]
 fn a_point_has_no_anchor_to_start_from() {
     let message = err(
-        "point [100, 100] name=p;\ncircle beside(anchor('p','center'),'below',30) r=5;",
+        "draw point([100, 100],'p');\ndraw circle(beside(anchor('p','center'),'below',30),5);",
     );
     assert!(message.contains("is a point"), "{message}");
 }
@@ -462,9 +475,11 @@ fn a_point_has_no_anchor_to_start_from() {
 /// the words make each box: the numbers a box would need are not written down.
 #[test]
 fn a_chain_of_centres_keeps_one_spacing() {
-    let fig = ok("rect [0, 0] [80, 40] name=one;\n\
-                  rect beside(anchor('one','center'),'below',70) size=[100, 30] name=two;\n\
-                  rect beside(anchor('two','center'),'below',70) size=[60, 50] name=three;");
+    let fig = ok(
+        "draw rect([0, 0],[80, 40]) | name('one');
+ draw rect(beside(anchor('one','center'),'below',70)) | size([100, 30]) | name('two');
+ draw rect(beside(anchor('two','center'),'below',70)) | size([60, 50]) | name('three');",
+    );
     let (one, two, three) = (
         centre(&fig, "one"),
         centre(&fig, "two"),

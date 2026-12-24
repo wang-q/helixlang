@@ -58,7 +58,7 @@ fn dot_of(fig: &helixlang::Figure) -> &helixlang::Style {
 /// 三个墨色键落在点上，点就画成那个颜色与那个透明度。
 #[test]
 fn a_dot_keeps_the_colour_keys() {
-    let fig = ok("point [10, 10] name=p dot fill=accent opacity=0.5;");
+    let fig = ok("draw point([10, 10],'p') | dot() | fill('accent') | opacity(0.5);");
     assert_eq!(fig.items.len(), 1, "{:?}", fig.items);
     let style = dot_of(&fig);
     let fill = style.fill.expect("点要有墨").at(1.0);
@@ -77,10 +77,14 @@ fn a_dot_keeps_the_colour_keys() {
 /// A point has no ends, but it can still cancel an arrow inherited from a style.
 #[test]
 fn arrow_none_only_cancels_an_inherited_arrow() {
-    for dot in ["", " dot"] {
-        let ink = if dot.is_empty() { "" } else { " fill=accent" };
+    for dot in ["", "| dot()"] {
+        let ink = if dot.is_empty() {
+            ""
+        } else {
+            "| fill('accent')"
+        };
         let fig = ok(&format!(
-            "style tipped = arrow=end; point [10, 10] name=p{dot}{ink} style=tipped arrow=none;"
+            "style tipped = options() | arrow('end'); draw point([10, 10],'p') {dot} | style('tipped') | arrow('none') {ink};"
         ));
         if dot.is_empty() {
             assert!(fig.items.is_empty(), "不写 dot 的点不画图元");
@@ -95,19 +99,19 @@ fn arrow_none_only_cancels_an_inherited_arrow() {
 #[test]
 fn the_keys_a_dot_cannot_use_are_named() {
     for key in [
-        "width=5",
-        "dash=dashed",
-        "dashphase=2",
-        "cap=round",
-        "join=round",
-        "miterlimit=3",
-        "pattern=dots",
-        "fillrule=evenodd",
-        "tips=never",
+        "| width(5)",
+        "| dash('dashed')",
+        "| dashphase(2)",
+        "| cap('round')",
+        "| line_join('round')",
+        "| miterlimit(3)",
+        "| pattern('dots')",
+        "| fillrule('evenodd')",
+        "| tips('never')",
     ] {
-        let src = format!("point [10, 10] name=p {key} dot;");
+        let src = format!("draw point([10, 10],'p') | dot() {key};");
         let said = message(&src);
-        let name = key.split('=').next().unwrap();
+        let name = key.trim_start_matches("| ").split('(').next().unwrap();
         assert!(
             said.contains("only takes the ink of a dot"),
             "`{key}` 该说这一句：{said}"
@@ -120,11 +124,11 @@ fn the_keys_a_dot_cannot_use_are_named() {
 #[test]
 fn a_key_that_complains_about_its_value_is_not_named_twice() {
     for src in [
-        "point [10, 10] name=p double=4 dot;",
-        "point [10, 10] name=p core=2 dot;",
-        "point [10, 10] name=p dashexpand dot;",
-        "point [10, 10] name=p patterncolor=accent dot;",
-        "point [10, 10] name=p width=x dot;",
+        "draw point([10, 10],'p') | double(4) | dot();",
+        "draw point([10, 10],'p') | core(2) | dot();",
+        "draw point([10, 10],'p') | dashexpand() | dot();",
+        "draw point([10, 10],'p') | patterncolor('accent') | dot();",
+        "draw point([10, 10],'p') | width('x') | dot();",
     ] {
         assert_eq!(count(src), 1, "{src} 只该报一句：{}", message(src));
     }
@@ -134,8 +138,8 @@ fn a_key_that_complains_about_its_value_is_not_named_twice() {
 #[test]
 fn a_dot_with_no_ink_left_is_refused() {
     for src in [
-        "point [10, 10] name=p dot stroke=none;",
-        "point [10, 10] name=p dot fill=none;",
+        "draw point([10, 10],'p') | dot() | stroke('none');",
+        "draw point([10, 10],'p') | dot() | fill('none');",
     ] {
         let said = message(src);
         assert!(said.contains("this statement has no ink"), "{said}");
@@ -146,7 +150,8 @@ fn a_dot_with_no_ink_left_is_refused() {
 /// 不带 `dot` 的 `point` 什么都不画，它是 `\coordinate`：`stroke=none` 也没拿走什么。
 #[test]
 fn a_point_that_draws_nothing_takes_a_name_and_no_ink() {
-    let fig = ok("point [10, 10] name=a stroke=none;\nline 'a' [60, 60];\n");
+    let fig =
+        ok("draw point([10, 10],'a') | stroke('none');\ndraw line('a',[60, 60]);\n");
     assert_eq!(fig.items.len(), 1, "{:?}", fig.items);
     assert!(
         matches!(fig.items[0], Item::Line { .. }),
@@ -158,10 +163,10 @@ fn a_point_that_draws_nothing_takes_a_name_and_no_ink() {
 /// 没有那颗点，三个墨键都没有落点：各报一句，说的是 `dot`。
 #[test]
 fn a_point_without_a_dot_names_the_ink_it_cannot_use() {
-    for key in ["fill=accent", "stroke=accent", "opacity=0.5"] {
-        let src = format!("point [10, 10] name=p {key};");
+    for key in ["| fill('accent')", "| stroke('accent')", "| opacity(0.5)"] {
+        let src = format!("draw point([10, 10],'p') {key};");
         let said = message(&src);
-        let name = key.split('=').next().unwrap();
+        let name = key.trim_start_matches("| ").split('(').next().unwrap();
         assert!(
             said.contains("without `dot` has no dot"),
             "`{key}` 该说这一句：{said}"
@@ -175,8 +180,8 @@ fn a_point_without_a_dot_names_the_ink_it_cannot_use() {
 #[test]
 fn a_point_may_say_it_has_no_ink() {
     for src in [
-        "point [10, 10] name=p fill=none;\nline 'p' [60, 60];\n",
-        "point [10, 10] name=p stroke=none;\nline 'p' [60, 60];\n",
+        "draw point([10, 10],'p') | fill('none');\ndraw line('p',[60, 60]);\n",
+        "draw point([10, 10],'p') | stroke('none');\ndraw line('p',[60, 60]);\n",
     ] {
         let fig = ok(src);
         assert_eq!(fig.items.len(), 1, "{src}: {:?}", fig.items);
@@ -186,7 +191,7 @@ fn a_point_may_say_it_has_no_ink() {
 /// `style=` 里带过来的墨也一样：`fill=` 落到一个不画点的 `point` 上，报的还是那句。
 #[test]
 fn ink_from_a_style_reaches_a_point_without_a_dot() {
-    let src = "style s = fill=accent;\npoint [10, 10] name=p style=s;\n";
+    let src = "style s = options() | fill('accent');\ndraw point([10, 10],'p') | style('s');\n";
     let said = message(src);
     assert!(said.contains("without `dot` has no dot"), "{said}");
     assert!(said.contains("`fill`"), "{said}");
@@ -196,8 +201,8 @@ fn ink_from_a_style_reaches_a_point_without_a_dot() {
 #[test]
 fn color_belongs_to_words_not_to_a_point() {
     for src in [
-        "point [10, 10] name=p color=accent;",
-        "point [10, 10] name=p dot color=accent;",
+        "draw point([10, 10],'p') | color('accent');",
+        "draw point([10, 10],'p') | dot() | color('accent');",
     ] {
         let said = message(src);
         assert!(

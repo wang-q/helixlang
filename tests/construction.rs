@@ -55,7 +55,7 @@ fn projected_symbols() {
     assert_eq!(plane.start, P::new(18., 14.));
     let item = |p: Subpath| Item::Path {
         subpaths: vec![p],
-        style: *helixlang::compile("circle [0,0] r=2 fill=accent;")
+        style: *helixlang::compile("draw circle([0,0],2) | fill('accent');")
             .unwrap()
             .items[0]
             .style()
@@ -75,14 +75,14 @@ fn projected_symbols() {
 #[test]
 fn language_paths() {
     for code in [
-        "paths merge {line [0,0] [10,0]; line [10,0] [10,10];}",
-        "spline [0,0] [10,20] [30,0] hobby;",
-        "spline [0,0] [10,20] [30,0] via=arc;",
-        "spline [0,0] [10,20] [30,0] via=bezier;",
-        "spline [0,0] [10,20] [30,0] via=circle;",
+        "draw paths() | merge() {draw line([0,0],[10,0]); draw line([10,0],[10,10]);}",
+        "draw spline([0,0],[10,20],[30,0]) | hobby();",
+        "draw spline([0,0],[10,20],[30,0]) | via('arc');",
+        "draw spline([0,0],[10,20],[30,0]) | via('bezier');",
+        "draw spline([0,0],[10,20],[30,0]) | via('circle');",
     ] {
         let f = helixlang::compile(code).unwrap();
         assert!(matches!(&f.items[0],Item::Path{subpaths,..} if subpaths.len()==1));
     }
-    assert!(helixlang::compile("spline [0,0] [10,20] via=arc;").is_err());
+    assert!(helixlang::compile("draw spline([0,0],[10,20]) | via('arc');").is_err());
 }

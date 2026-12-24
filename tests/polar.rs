@@ -51,8 +51,8 @@ fn close(a: P, b: P) {
 #[test]
 fn an_angle_is_degrees_counterclockwise_from_x() {
     let fig = ok(
-        "point polar(0,60) name=e; point polar(90,60) name=n; point polar(180,60) name=w;
-                  point polar(270,60) name=s;",
+        "draw point(polar(0,60),'e'); draw point(polar(90,60),'n'); draw point(polar(180,60),'w');
+                  draw point(polar(270,60),'s');",
     );
     close(named(&fig, "e"), P::new(60.0, 0.0));
     close(named(&fig, "n"), P::new(0.0, 60.0));
@@ -64,7 +64,7 @@ fn an_angle_is_degrees_counterclockwise_from_x() {
 /// ninety puts the point three quarters of the way out on both axes.
 #[test]
 fn the_radius_is_the_distance_from_the_origin() {
-    let fig = ok("point polar(30,90) name=p; point polar(0,0) name=o;");
+    let fig = ok("draw point(polar(30,90),'p'); draw point(polar(0,0),'o');");
     close(named(&fig, "p"), P::new(77.942, 45.0));
     close(named(&fig, "o"), P::new(0.0, 0.0));
 }
@@ -73,7 +73,8 @@ fn the_radius_is_the_distance_from_the_origin() {
 /// angle counts backwards instead of being refused.
 #[test]
 fn an_angle_may_wrap_or_count_backwards() {
-    let fig = ok("point polar(390,60) name=round; point polar(-330,60) name=back;");
+    let fig =
+        ok("draw point(polar(390,60),'round'); draw point(polar(-330,60),'back');");
     close(named(&fig, "round"), P::new(51.9615, 30.0));
     close(named(&fig, "back"), P::new(51.9615, 30.0));
 }
@@ -85,9 +86,9 @@ fn an_angle_may_wrap_or_count_backwards() {
 #[test]
 fn a_negative_radius_is_refused_with_the_angle_that_replaces_it() {
     for source in [
-        "line [0, 0] polar(30,-5);",
-        "30 as @a; circle polar(@a,-abs(5)) r=1;",
-        "30 as @a; line [0,0] [10,0] turn(polar(@a,-abs(5)));",
+        "draw line([0, 0],polar(30,-5));",
+        "30 as @a; draw circle(polar(@a,-abs(5)),1);",
+        "30 as @a; draw line([0,0],[10,0],turn(polar(@a,-abs(5))));",
     ] {
         let message = err(source);
         assert!(
@@ -101,7 +102,7 @@ fn a_negative_radius_is_refused_with_the_angle_that_replaces_it() {
 /// `xy(polar(30,60),[0,0])` projects the endpoint onto the x axis.
 #[test]
 fn a_polar_coordinate_is_an_operand_like_any_other() {
-    let fig = ok("line [0, 0] xy(polar(30,60),[0, 0]) name=l;");
+    let fig = ok("draw line([0, 0],xy(polar(30,60),[0, 0])) | name('l');");
     let Item::Line { pts, .. } = &fig.items[0] else {
         panic!("应该是一条线，实际是 {:?}", fig.items[0]);
     };
@@ -111,7 +112,7 @@ fn a_polar_coordinate_is_an_operand_like_any_other() {
 /// `group rotate=90` rotates `polar(0,60)` to `[0,60]`.
 #[test]
 fn a_turned_group_turns_the_ray() {
-    let fig = ok("group rotate=90 { point polar(0,60) name=p; }");
+    let fig = ok("draw group() | rotate(90) { draw point(polar(0,60),'p'); }");
     close(named(&fig, "p"), P::new(0.0, 60.0));
 }
 
@@ -119,7 +120,7 @@ fn a_turned_group_turns_the_ray() {
 /// just its end.
 #[test]
 fn the_ray_starts_at_the_statements_origin() {
-    let fig = ok("group at=[100, 100] { point polar(0,60) name=p; }");
+    let fig = ok("draw group() | at([100, 100]) { draw point(polar(0,60),'p'); }");
     close(named(&fig, "p"), P::new(160.0, 100.0));
 }
 
@@ -134,9 +135,9 @@ fn the_ray_starts_at_the_statements_origin() {
 /// basis would buy, so the two spellings have to agree to the last digit.
 #[test]
 fn a_turned_basis_is_a_turned_group() {
-    let turned = ok("group rotate=90 { point polar(30,60) name=p; }");
+    let turned = ok("draw group() | rotate(90) { draw point(polar(30,60),'p'); }");
     close(named(&turned, "p"), P::new(-30.0, 51.9615));
-    let written = ok("point [-30, 51.9615] name=p;");
+    let written = ok("draw point([-30, 51.9615],'p');");
     close(named(&written, "p"), P::new(-30.0, 51.9615));
 }
 
@@ -162,8 +163,8 @@ fn a_tangent_from_a_point_to_a_circle_is_two_folds() {
          sqrt(@dx*@dx + @dy*@dy) as @d;
          @r*@r / @d as @along;
          @r * sqrt(@d*@d - @r*@r) / @d as @side;
-         point [@cx + @along*@dx/@d - @side*@dy/@d, @cy + @along*@dy/@d + @side*@dx/@d] name=t1;
-         point [@cx + @along*@dx/@d + @side*@dy/@d, @cy + @along*@dy/@d - @side*@dx/@d] name=t2;",
+         draw point([@cx + @along*@dx/@d - @side*@dy/@d, @cy + @along*@dy/@d + @side*@dx/@d],'t1');
+         draw point([@cx + @along*@dx/@d + @side*@dy/@d, @cy + @along*@dy/@d - @side*@dx/@d],'t2');",
     );
     let t1 = named(&fig, "t1");
     let t2 = named(&fig, "t2");
@@ -210,20 +211,20 @@ fn a_barycentric_diagram_is_ten_weighted_averages() {
         "0 as @cx; 180 as @cy;
          180 * cos_deg(210) as @sx; 180 * sin_deg(210) as @sy;
          180 * cos_deg(-30) as @fx; 180 * sin_deg(-30) as @fy;
-         point [@cx, @cy] name=content;
-         point [@sx, @sy] name=structure;
-         point [@fx, @fy] name=form;
-         line 'content' 'structure' 'form' close stroke=text_dim width=2;
-         point [(0.5*@cx + 0.1*@sx + 1*@fx)/1.6, (0.5*@cy + 0.1*@sy + 1*@fy)/1.6] name=postscript;
-         point [(1*@cx + 0*@sx + 0.4*@fx)/1.4, (1*@cy + 0*@sy + 0.4*@fy)/1.4] name=dvi;
-         point [(0.5*@cx + 0.5*@sx + 1*@fx)/2, (0.5*@cy + 0.5*@sy + 1*@fy)/2] name=pdf;
-         point [(0*@cx + 0.25*@sx + 1*@fx)/1.25, (0*@cy + 0.25*@sy + 1*@fy)/1.25] name=css;
-         point [(0.5*@cx + 1*@sx + 0*@fx)/1.5, (0.5*@cy + 1*@sy + 0*@fy)/1.5] name=xml;
-         point [(0.5*@cx + 1*@sx + 0.4*@fx)/1.9, (0.5*@cy + 1*@sy + 0.4*@fy)/1.9] name=html;
-         point [(1*@cx + 0.2*@sx + 0.8*@fx)/2, (1*@cy + 0.2*@sy + 0.8*@fy)/2] name=tex;
-         point [(1*@cx + 0.6*@sx + 0.8*@fx)/2.4, (1*@cy + 0.6*@sy + 0.8*@fy)/2.4] name=latex;
-         point [(0.8*@cx + 0.8*@sx + 1*@fx)/2.6, (0.8*@cy + 0.8*@sy + 1*@fy)/2.6] name=word;
-         point [(1*@cx + 0.05*@sx + 0.05*@fx)/1.1, (1*@cy + 0.05*@sy + 0.05*@fy)/1.1] name=ascii;",
+         draw point([@cx, @cy],'content');
+         draw point([@sx, @sy],'structure');
+         draw point([@fx, @fy],'form');
+         draw line('content','structure','form') | close() | stroke('text_dim') | width(2);
+         draw point([(0.5*@cx + 0.1*@sx + 1*@fx)/1.6, (0.5*@cy + 0.1*@sy + 1*@fy)/1.6],'postscript');
+         draw point([(1*@cx + 0*@sx + 0.4*@fx)/1.4, (1*@cy + 0*@sy + 0.4*@fy)/1.4],'dvi');
+         draw point([(0.5*@cx + 0.5*@sx + 1*@fx)/2, (0.5*@cy + 0.5*@sy + 1*@fy)/2],'pdf');
+         draw point([(0*@cx + 0.25*@sx + 1*@fx)/1.25, (0*@cy + 0.25*@sy + 1*@fy)/1.25],'css');
+         draw point([(0.5*@cx + 1*@sx + 0*@fx)/1.5, (0.5*@cy + 1*@sy + 0*@fy)/1.5],'xml');
+         draw point([(0.5*@cx + 1*@sx + 0.4*@fx)/1.9, (0.5*@cy + 1*@sy + 0.4*@fy)/1.9],'html');
+         draw point([(1*@cx + 0.2*@sx + 0.8*@fx)/2, (1*@cy + 0.2*@sy + 0.8*@fy)/2],'tex');
+         draw point([(1*@cx + 0.6*@sx + 0.8*@fx)/2.4, (1*@cy + 0.6*@sy + 0.8*@fy)/2.4],'latex');
+         draw point([(0.8*@cx + 0.8*@sx + 1*@fx)/2.6, (0.8*@cy + 0.8*@sy + 1*@fy)/2.6],'word');
+         draw point([(1*@cx + 0.05*@sx + 0.05*@fx)/1.1, (1*@cy + 0.05*@sy + 0.05*@fy)/1.1],'ascii');",
     );
     close(named(&fig, "content"), P::new(0.0, 180.0));
     close(named(&fig, "structure"), P::new(-155.8846, -90.0));

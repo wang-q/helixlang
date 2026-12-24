@@ -25,13 +25,13 @@ fn glyphs(parts: &[MathPart]) -> Vec<(char, f32, f32, f32)> {
 fn deeply_nested_formulas_return_a_diagnostic_at_the_math_statement() {
     let nested =
         |depth: usize| format!("{}x{}", r"\sqrt{".repeat(depth), "}".repeat(depth));
-    let supported = format!("math [0,0] \"{}\";", nested(32));
+    let supported = format!("draw math([0,0],\"{}\");", nested(32));
     assert!(
         helixlang::compile(&supported).is_ok(),
         "32 nested roots should typeset"
     );
 
-    let excessive = format!("math [0,0] \"{}\";", nested(64));
+    let excessive = format!("draw math([0,0],\"{}\");", nested(64));
     let diagnostics =
         helixlang::compile(&excessive).expect_err("engine recursion is bounded");
     assert_eq!(diagnostics[0].line, 1);
@@ -287,8 +287,9 @@ fn a_sum_stacks_its_limits_only_when_it_stands_alone() {
     // Display style puts the limits over and under the operator; text style
     // pushes them to its right. So the standing formula is taller and the
     // inline one is wider — the same formula, two shapes.
-    let display = boxed(r#"math [0, 0] "\sum_{i=1}^{n} x_{i}" size=20;"#);
-    let inline = boxed(r#"math [0, 0] "\sum_{i=1}^{n} x_{i}" inline size=20;"#);
+    let display = boxed(r#"draw math([0, 0],"\sum_{i=1}^{n} x_{i}") | size(20);"#);
+    let inline =
+        boxed(r#"draw math([0, 0],"\sum_{i=1}^{n} x_{i}") | inline() | size(20);"#);
     assert!(
         display.ascent > inline.ascent + 2.0,
         "display {} vs inline {}",
@@ -305,8 +306,8 @@ fn a_sum_stacks_its_limits_only_when_it_stands_alone() {
 
 #[test]
 fn a_fraction_is_full_size_when_display_and_cramped_when_inline() {
-    let display = boxed(r#"math [0, 0] "\frac{a}{b}" size=20;"#);
-    let inline = boxed(r#"math [0, 0] "\frac{a}{b}" inline size=20;"#);
+    let display = boxed(r#"draw math([0, 0],"\frac{a}{b}") | size(20);"#);
+    let inline = boxed(r#"draw math([0, 0],"\frac{a}{b}") | inline() | size(20);"#);
     assert!(
         display.ascent > inline.ascent + 1.0,
         "display {} vs inline {}",
@@ -325,19 +326,19 @@ fn a_fraction_is_full_size_when_display_and_cramped_when_inline() {
 fn a_formula_stands_alone_unless_it_asks_for_inline() {
     // The default is display, which is the opposite of TeX's own default: a
     // figure has no prose line to sit inside.
-    let plain = boxed(r#"math [0, 0] "\sum_{i=1}^{n} x_{i}";"#);
-    let explicit = boxed(r#"math [0, 0] "\sum_{i=1}^{n} x_{i}" display;"#);
+    let plain = boxed(r#"draw math([0, 0],"\sum_{i=1}^{n} x_{i}");"#);
+    let explicit = boxed(r#"draw math([0, 0],"\sum_{i=1}^{n} x_{i}") | display();"#);
     assert!((plain.ascent - explicit.ascent).abs() < 1e-6);
     assert!((plain.descent - explicit.descent).abs() < 1e-6);
     assert!((plain.width - explicit.width).abs() < 1e-6);
-    let inline = boxed(r#"math [0, 0] "\sum_{i=1}^{n} x_{i}" inline;"#);
+    let inline = boxed(r#"draw math([0, 0],"\sum_{i=1}^{n} x_{i}") | inline();"#);
     assert!(plain.ascent > inline.ascent + 2.0);
 }
 
 #[test]
 fn inline_and_display_together_are_named() {
-    let diags =
-        helixlang::compile(r#"math [0, 0] "x" inline display;"#).expect_err("both");
+    let diags = helixlang::compile(r#"draw math([0, 0],"x") | inline() | display();"#)
+        .expect_err("both");
     assert!(
         diags
             .iter()
@@ -348,12 +349,9 @@ fn inline_and_display_together_are_named() {
 
 #[test]
 fn a_flag_with_a_value_is_not_a_key() {
-    let diags =
-        helixlang::compile(r#"math [0, 0] "x" inline=true;"#).expect_err("value");
-    assert!(
-        diags.iter().any(|d| d.msg.contains("is a bare flag")),
-        "{diags:?}"
-    );
+    let diags = helixlang::compile(r#"draw math([0, 0],"x") | inline(true);"#)
+        .expect_err("value");
+    assert!(diags.iter().any(|d| d.msg.contains("Arity")), "{diags:?}");
 }
 
 #[test]
@@ -388,7 +386,7 @@ fn special_alphabets_resolve_to_embedded_glyphs() {
             }
         }
         assert!(count > 0, "{latex}");
-        let src = format!(r#"math [0, 0] "{latex}";"#);
+        let src = format!(r#"draw math([0, 0],"{latex}");"#);
         let fig = helixlang::compile(&src).expect("formula compiles");
         assert!(helixlang::pdf::to_pdf(&fig).is_ok(), "{latex}");
         assert!(helixlang::svg::to_svg(&fig).contains("<path"), "{latex}");

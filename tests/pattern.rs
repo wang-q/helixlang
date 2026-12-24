@@ -69,7 +69,7 @@ fn count(hay: &str, needle: &str) -> usize {
 /// `pattern=dots`: 3pt 的方格，正中一颗半点的圆，四角各一份，所以瓦片里四个。
 #[test]
 fn dots_draws_a_circle_at_every_corner_of_the_tile() {
-    let out = svg("circle [0, 0] r=40 pattern=dots;");
+    let out = svg("draw circle([0, 0],40) | pattern('dots');");
     assert!(out.contains("<pattern id=\"pat0\""), "{out}");
     assert!(out.contains("patternUnits=\"userSpaceOnUse\""), "{out}");
     // 3pt = 6.33, 半点 = 1.05（1pt = 60 × 2.54 ÷ 72.27）。
@@ -92,7 +92,7 @@ fn dots_draws_a_circle_at_every_corner_of_the_tile() {
 /// `pattern=fivepointed-stars`: 3mm 的方块，星心在离角 1mm 处，五个顶点按 PGF 的角度。
 #[test]
 fn stars_sit_on_a_three_millimetre_square() {
-    let out = svg("rect [0, 0] [200, 60] pattern=fivepointed-stars;");
+    let out = svg("draw rect([0, 0],[200, 60]) | pattern('fivepointed-stars');");
     assert!(out.contains("width=\"18\" height=\"18\""), "{out}");
     // 五个点加一次收口，一条路径就够：星整个落在瓦片里，不要邻瓦补。
     assert_eq!(count(&out, "<path "), 1, "{out}");
@@ -103,7 +103,7 @@ fn stars_sit_on_a_three_millimetre_square() {
 /// 星的一个顶点朝上：`90°` 那一点在 `(1mm, 2mm)`，翻过来是瓦片高度减它。
 #[test]
 fn the_star_points_up_and_is_flipped_into_svgs_frame() {
-    let out = svg("rect [0, 0] [200, 60] pattern=fivepointed-stars;");
+    let out = svg("draw rect([0, 0],[200, 60]) | pattern('fivepointed-stars');");
     // 星心 (6, 6)，半径 6：90° 那一点是 (6, 12)，SVG 里是 18 − 12 = 6。
     assert!(out.contains("L 6 6"), "{out}");
 }
@@ -111,7 +111,7 @@ fn the_star_points_up_and_is_flipped_into_svgs_frame() {
 /// `pattern=bricks`：4mm 的方块，两排砖，竖缝落在下排的中间；四份写在四个角上。
 #[test]
 fn bricks_repeat_the_two_courses_and_their_joints() {
-    let out = svg("rect [0, 0] [200, 60] pattern=bricks;");
+    let out = svg("draw rect([0, 0],[200, 60]) | pattern('bricks');");
     assert!(out.contains("width=\"24\" height=\"24\""), "{out}");
     assert_eq!(count(&out, "<path "), 4, "{out}");
     // 五段线：两条横缝、三道竖缝，写在四个角上就是二十段。
@@ -124,7 +124,7 @@ fn bricks_repeat_the_two_courses_and_their_joints() {
 /// 不写 `patterncolor=` 时图案用的是默认墨，不是黑的：深底上黑线看不见。
 #[test]
 fn the_tile_is_drawn_in_the_body_ink_until_a_colour_says_otherwise() {
-    let (_, colour) = tile("rect [0, 0] [10, 10] pattern=dots;");
+    let (_, colour) = tile("draw rect([0, 0],[10, 10]) | pattern('dots');");
     assert_eq!(colour, helixlang::palette::text());
 }
 
@@ -132,8 +132,8 @@ fn the_tile_is_drawn_in_the_body_ink_until_a_colour_says_otherwise() {
 #[test]
 fn pattern_color_recolours_the_tile_whichever_side_it_is_written() {
     for src in [
-        "rect [0, 0] [10, 10] pattern=dots patterncolor=accent;",
-        "rect [0, 0] [10, 10] patterncolor=accent pattern=dots;",
+        "draw rect([0, 0],[10, 10]) | pattern('dots') | patterncolor('accent');",
+        "draw rect([0, 0],[10, 10]) | patterncolor('accent') | pattern('dots');",
     ] {
         let (_, colour) = tile(src);
         assert_eq!(colour, accent(), "{src}");
@@ -142,18 +142,19 @@ fn pattern_color_recolours_the_tile_whichever_side_it_is_written() {
 
 /// `fill=` 与 `pattern=` 说同一件事，写在前面的那个算，样式里的排在后面。
 #[test]
-fn the_first_paint_wins_and_a_statement_beats_its_style() {
-    let (t, _) = tile("rect [0, 0] [10, 10] pattern=dots fill=accent;");
+fn the_last_paint_wins_and_a_statement_beats_its_style() {
+    let (t, _) = tile("draw rect([0, 0],[10, 10]) | fill('accent') | pattern('dots');");
     assert_eq!(t, Tile::Dots);
-    let fig = ok("rect [0, 0] [10, 10] fill=accent pattern=dots;");
+    let fig = ok("draw rect([0, 0],[10, 10]) | pattern('dots') | fill('accent');");
     let Some(Item::Rect { style, .. }) = fig.items.first() else {
         panic!("应该画出一个框");
     };
     assert_eq!(style.fill, Some(Paint::Solid(accent())));
 
     // 样式里的 `pattern=` 盖不住这句自己的 `fill=`。
-    let fig =
-        ok("style paved = pattern=dots;\nrect [0, 0] [10, 10] fill=accent style=paved;");
+    let fig = ok(
+        "style paved = options() | pattern('dots');\ndraw rect([0, 0],[10, 10]) | fill('accent') | style('paved');",
+    );
     let Some(Item::Rect { style, .. }) = fig.items.first() else {
         panic!("应该画出一个框");
     };
@@ -163,8 +164,9 @@ fn the_first_paint_wins_and_a_statement_beats_its_style() {
 /// 两处各铺一次，两处各有一份 `<pattern>`：名字按出现的次序起，互不干扰。
 #[test]
 fn every_paved_shape_gets_its_own_pattern() {
-    let out =
-        svg("rect [0, 0] [10, 10] pattern=dots;\nrect [20, 0] [30, 10] pattern=bricks;");
+    let out = svg(
+        "draw rect([0, 0],[10, 10]) | pattern('dots');\ndraw rect([20, 0],[30, 10]) | pattern('bricks');",
+    );
     assert!(out.contains("id=\"pat0\""), "{out}");
     assert!(out.contains("id=\"pat1\""), "{out}");
     assert!(out.contains("fill=\"url(#pat0)\""), "{out}");
@@ -174,7 +176,7 @@ fn every_paved_shape_gets_its_own_pattern() {
 /// `opacity=` 淡的是瓦片里的墨：瓦片自己的底是空的，淡墨就是淡整块面。
 #[test]
 fn opacity_fades_the_tiles_ink() {
-    let out = svg("rect [0, 0] [10, 10] pattern=dots opacity=0.5;");
+    let out = svg("draw rect([0, 0],[10, 10]) | pattern('dots') | opacity(0.5);");
     // 默认墨 #f2f7ff 的半透明：八位十六进制的最后两位是 alpha。
     assert!(out.contains("fill=\"#f2f7ff80\""), "{out}");
 }
@@ -183,7 +185,7 @@ fn opacity_fades_the_tiles_ink() {
 #[test]
 fn a_tip_taking_the_paths_fill_gets_the_patterns_ink() {
     let out = svg(
-        "line [0, 0] [100, 0] pattern=dots stroke=text arrow=\"-{Stealth[fill=pgffillcolor]}\";",
+        "draw line([0, 0],[100, 0]) | pattern('dots') | stroke('text') | arrow(\"-{Stealth[fill=pgffillcolor]}\");",
     );
     assert!(out.contains("fill=\"#f2f7ff\""), "{out}");
 }
@@ -191,8 +193,8 @@ fn a_tip_taking_the_paths_fill_gets_the_patterns_ink() {
 /// 手册第 180 页第一例：一个铺点子的圆、一个铺五角星的矩形。
 #[test]
 fn the_manuals_two_patterns_are_both_drawable() {
-    let fig = ok("circle [0, 0] r=60 pattern=dots;\n\
-                  rect [0, 0] [180, 60] pattern=fivepointed-stars;");
+    let fig = ok("draw circle([0, 0],60) | pattern('dots');
+ draw rect([0, 0],[180, 60]) | pattern('fivepointed-stars');");
     let kinds: Vec<Tile> = fig
         .items
         .iter()
@@ -211,10 +213,10 @@ fn the_manuals_two_patterns_are_both_drawable() {
 /// 一句只有一种面，所以这是两条语句、两个同尺寸的框。
 #[test]
 fn a_pattern_lays_over_a_flat_fill_in_a_second_statement() {
-    let src = "rect [60, -30] [120, 30] fill=mix('#000000', '#ffffff', 0.5) stroke=none;\n\
-               rect [60, -30] [120, 30] pattern=bricks patterncolor=#ffffff stroke=none;\n\
-               line [62.11, -30] [62.11, 30] width=2.11;\n\
-               line [-60, 0] [60, 0] width=6 stroke=#ff0000;";
+    let src = "draw rect([60, -30],[120, 30]) | fill(mix('#000000', '#ffffff', 0.5)) | stroke('none');
+ draw rect([60, -30],[120, 30]) | pattern('bricks') | patterncolor('#ffffff') | stroke('none');
+ draw line([62.11, -30],[62.11, 30]) | width(2.11);
+ draw line([-60, 0],[60, 0]) | width(6) | stroke('#ff0000');";
     let out = svg(src);
     assert!(out.contains("<rect x=\"60\" y=\"-30\" width=\"60\" height=\"60\" rx=\"0\" fill=\"#808080\"/>"), "{out}");
     assert!(
@@ -228,16 +230,18 @@ fn a_pattern_lays_over_a_flat_fill_in_a_second_statement() {
 /// TikZ 的 `\pattern` 也是一句 `\path`，画的是面，不是边。
 #[test]
 fn a_paved_shape_has_no_outline_unless_it_asks_for_one() {
-    let out = svg("rect [0, 0] [10, 10] pattern=dots;");
+    let out = svg("draw rect([0, 0],[10, 10]) | pattern('dots');");
     assert!(!out.contains("stroke=\""), "{out}");
-    let out = svg("rect [0, 0] [10, 10] pattern=dots stroke=text;");
+    let out = svg("draw rect([0, 0],[10, 10]) | pattern('dots') | stroke('text');");
     assert!(out.contains("stroke=\"#f2f7ff\""), "{out}");
 }
 
 /// 图案跟着填充走，所以闭合的路径一样铺：一条自己穿过自己的五角星。
 #[test]
 fn any_path_with_a_face_can_be_paved() {
-    let out = svg("line [0, 20] [10, 0] [20, 20] [0, 8] [20, 8] close pattern=dots;");
+    let out = svg(
+        "draw line([0, 20],[10, 0],[20, 20],[0, 8],[20, 8]) | close() | pattern('dots');",
+    );
     assert!(out.contains("fill=\"url(#pat0)\""), "{out}");
     assert!(out.contains(" Z\""), "{out}");
 }
@@ -245,7 +249,7 @@ fn any_path_with_a_face_can_be_paved() {
 /// 名字收窄成五种，别的一律报错并列出这五个。
 #[test]
 fn an_unknown_tile_is_refused_by_name() {
-    let msg = message("rect [0, 0] [10, 10] pattern=grid;");
+    let msg = message("draw rect([0, 0],[10, 10]) | pattern('grid');");
     assert!(msg.contains("No pattern named `grid`"), "{msg}");
     assert!(msg.contains("`dots`"), "{msg}");
     assert!(msg.contains("`fivepointed-stars`"), "{msg}");
@@ -257,14 +261,14 @@ fn an_unknown_tile_is_refused_by_name() {
 /// 差一个字母时给出一个候选，与颜色名的「是不是」是同一条。
 #[test]
 fn a_near_miss_gets_a_candidate() {
-    let msg = message("rect [0, 0] [10, 10] pattern=brick;");
+    let msg = message("draw rect([0, 0],[10, 10]) | pattern('brick');");
     assert!(msg.contains("did you mean `bricks`?"), "{msg}");
 }
 
 /// `pattern=none` 不是"不铺"，是没写：要空着写 `fill=none`。
 #[test]
 fn pattern_none_points_at_fill_none() {
-    let msg = message("rect [0, 0] [10, 10] pattern=none;");
+    let msg = message("draw rect([0, 0],[10, 10]) | pattern('none');");
     assert!(msg.contains("For no pattern, leave the key out"), "{msg}");
     assert!(msg.contains("`fill=none`"), "{msg}");
 }
@@ -275,7 +279,8 @@ fn pattern_none_points_at_fill_none() {
 /// 补上，所以规律是两份，不是四份：两条带都横贯整个瓦片，左右不需要邻瓦。
 #[test]
 fn the_light_blue_lines_are_two_bands_on_a_hundred_point_tile() {
-    let out = svg("rect [0, 0] [60, 60] pattern=horizontal-lines-light-blue;");
+    let out =
+        svg("draw rect([0, 0],[60, 60]) | pattern('horizontal-lines-light-blue');");
     // 100pt = 210.88，4pt = 8.44。
     assert!(out.contains("width=\"210.88\" height=\"8.44\""), "{out}");
     let def = out.split("</pattern>").next().unwrap_or("");
@@ -288,7 +293,8 @@ fn the_light_blue_lines_are_two_bands_on_a_hundred_point_tile() {
 /// `crosshatch dots light steel blue`：8pt 见方，钢青的底、两对凹进去的点。
 #[test]
 fn the_steel_blue_dots_bring_their_own_colours() {
-    let out = svg("rect [0, 0] [60, 60] pattern=crosshatch-dots-light-steel-blue;");
+    let out =
+        svg("draw rect([0, 0],[60, 60]) | pattern('crosshatch-dots-light-steel-blue');");
     // 8pt = 16.87。
     assert!(out.contains("width=\"16.87\" height=\"16.87\""), "{out}");
     let def = out.split("</pattern>").next().unwrap_or("");
@@ -308,7 +314,7 @@ fn the_steel_blue_dots_bring_their_own_colours() {
 #[test]
 fn a_tile_with_its_own_colours_refuses_pattern_colour() {
     let msg = message(
-        "rect [0, 0] [10, 10] pattern=crosshatch-dots-light-steel-blue patterncolor=accent;",
+        "draw rect([0, 0],[10, 10]) | pattern('crosshatch-dots-light-steel-blue') | patterncolor('accent');",
     );
     assert!(msg.contains("This tile has its own color"), "{msg}");
 }
@@ -316,24 +322,27 @@ fn a_tile_with_its_own_colours_refuses_pattern_colour() {
 /// `opacity=` 淡的是瓦片里所有的墨，自带的底色也一样。
 #[test]
 fn opacity_fades_a_tile_that_paints_its_own_backdrop() {
-    let out =
-        svg("rect [0, 0] [10, 10] pattern=horizontal-lines-light-blue opacity=0.5;");
+    let out = svg(
+        "draw rect([0, 0],[10, 10]) | pattern('horizontal-lines-light-blue') | opacity(0.5);",
+    );
     assert!(out.contains("fill=\"#e6e6ff80\""), "{out}");
     assert!(out.contains("fill=\"#d9d9ff80\""), "{out}");
 }
 
 /// 不带名字的 `pattern` 没有"上一层"可继承。
 #[test]
-fn a_bare_pattern_asks_for_a_name() {
-    let msg = message("rect [0, 0] [10, 10] pattern;");
-    assert!(msg.contains("`pattern=` requires a name"), "{msg}");
+fn the_pattern_modifier_requires_an_argument() {
+    let msg = message("draw rect([0, 0],[10, 10]) | pattern();");
+    assert!(msg.contains("Arity") && msg.contains("pattern"), "{msg}");
 }
 
 /// `patterncolor=` 只在有图案时有意义；图案的颜色也不能是 `none`。
 #[test]
 fn pattern_color_needs_a_pattern_and_a_colour() {
-    let msg = message("rect [0, 0] [10, 10] fill=accent patterncolor=accent;");
+    let msg =
+        message("draw rect([0, 0],[10, 10]) | fill('accent') | patterncolor('accent');");
     assert!(msg.contains("this statement must have `pattern=`"), "{msg}");
-    let msg = message("rect [0, 0] [10, 10] pattern=dots patterncolor=none;");
+    let msg =
+        message("draw rect([0, 0],[10, 10]) | pattern('dots') | patterncolor('none');");
     assert!(msg.contains("`patterncolor=` requires a color"), "{msg}");
 }

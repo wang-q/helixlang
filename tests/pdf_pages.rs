@@ -2,8 +2,8 @@ use helixlang::{compile, pdf::*};
 
 #[test]
 fn shared_fonts_and_tags() {
-    let a = compile("text [0,0] \"Alpha\";").unwrap();
-    let b = compile("text [0,0] \"Beta\";").unwrap();
+    let a = compile("draw text([0,0],\"Alpha\");").unwrap();
+    let b = compile("draw text([0,0],\"Beta\");").unwrap();
     let mut pages = [PdfPage::new(&a), PdfPage::new(&b), PdfPage::new(&a)];
     pages[0].alt = Some("First");
     pages[2].alt = Some("Last");
@@ -23,7 +23,7 @@ fn shared_fonts_and_tags() {
 #[cfg(feature = "png")]
 #[test]
 fn image_on_second_page() {
-    let f = compile("bbox [0,0] [120,60]; text [10,30] \"Report\";").unwrap();
+    let f = compile("bbox [[0,0],[120,60]]; draw text([10,30],\"Report\");").unwrap();
     let r =
         helixlang::png::Raster::from_rgba(f.bounds, 1, 1, &[200, 0, 0, 255]).unwrap();
     let mut pages = [PdfPage::new(&f), PdfPage::new(&f)];
@@ -49,8 +49,8 @@ fn image_on_second_page() {
 
 #[test]
 fn separate_font_sets() {
-    let a = compile(r#"text [0,0] "Alpha";"#).unwrap();
-    let mut b = compile(r#"text [0,0] "Beta";"#).unwrap();
+    let a = compile(r#"draw text([0,0],"Alpha");"#).unwrap();
+    let mut b = compile(r#"draw text([0,0],"Beta");"#).unwrap();
     b.font = helixlang::Font::builtin_serif().clone().into();
     let bytes = to_pdf_pages(&[&a, &b, &a]).unwrap();
     assert_eq!(

@@ -90,11 +90,18 @@ pub(super) fn svg_offset(src: &str, offset: usize) -> usize {
         return 0;
     }
     if src.starts_with("q(") {
-        return 2 + offset;
+        return if offset <= src.len() - 3 {
+            2 + offset
+        } else {
+            0
+        };
     }
     // A valid path prefix is ASCII. Only \n, \r and \t can be escaped in it.
     let mut at = 1;
     for _ in 0..offset {
+        if at >= src.len() - 1 {
+            return 0;
+        }
         at += if src.as_bytes()[at] == b'\\' { 2 } else { 1 };
     }
     at

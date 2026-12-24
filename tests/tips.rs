@@ -15,7 +15,8 @@ fn style(src: &str) -> Style {
 /// The same, on a line of a given width: a cap wears the line's width, so its
 /// own size changes with it.
 fn style_at(width: f32, src: &str) -> Style {
-    let doc = format!("line [0, 0] [100, 0] stroke=text width={width} {src};");
+    let doc =
+        format!("draw line([0, 0],[100, 0]) | stroke('text') | width({width}) {src};");
     let figure = match compile(&doc) {
         Ok(f) => f,
         Err(d) => panic!(
@@ -44,7 +45,8 @@ fn svg_of(body: &str) -> String {
 }
 
 fn svg_at(width: f32, body: &str) -> String {
-    let doc = format!("line [0, 0] [100, 0] stroke=text width={width} {body};");
+    let doc =
+        format!("draw line([0, 0],[100, 0]) | stroke('text') | width({width}) {body};");
     match compile(&doc) {
         Ok(f) => helixlang::svg::to_svg(&f),
         Err(d) => panic!(
@@ -116,7 +118,7 @@ fn stroke_start(svg: &str) -> f32 {
 
 #[test]
 fn the_default_head_is_the_triangle_this_language_always_drew() {
-    let s = style("arrow=end");
+    let s = style("| arrow('end')");
     assert_eq!(s.arrow, Arrow::End);
     assert_eq!(s.heads.nend, 0, "no tip was named");
     // 6 + 2w long, and as wide as the old head: `2 · length · 0.42`.
@@ -144,7 +146,7 @@ fn the_default_head_is_not_the_triangle_the_library_names() {
     // 合成一支会换掉每一张画了裸 `arrow=end` 的图，判过不合并（`docs/DESIGN.md`
     // 的「默认那一支」）；这一条把两套数都钉住，免得以后悄悄漂。
     let plain = helixlang::Tip::head(1.0);
-    let named = style("arrow=\"-Triangle\"").heads.end[0];
+    let named = style("| arrow(\"-Triangle\")").heads.end[0];
     let apex = |t: &helixlang::Tip| 2.0 * (0.5 * t.width / t.length).atan().to_degrees();
     assert!((apex(&plain) - 45.56).abs() < 0.05, "end: {}", apex(&plain));
     assert!(
@@ -161,16 +163,16 @@ fn the_default_head_is_not_the_triangle_the_library_names() {
 
 #[test]
 fn a_quoted_spec_says_which_ends_and_which_shape() {
-    let s = style("arrow=\"-Stealth\"");
+    let s = style("| arrow(\"-Stealth\")");
     assert_eq!(s.arrow, Arrow::End);
     assert_eq!(s.heads.nend, 1);
     assert_eq!(s.heads.end[0].kind, TipKind::Stealth);
 
-    let s = style("arrow=\"Stealth[]-\"");
+    let s = style("| arrow(\"Stealth[]-\")");
     assert_eq!(s.arrow, Arrow::Start);
     assert_eq!(s.heads.nstart, 1);
 
-    let s = style("arrow=\"Stealth[]-Stealth[]\"");
+    let s = style("| arrow(\"Stealth[]-Stealth[]\")");
     assert_eq!(s.arrow, Arrow::Both);
     assert_eq!(s.heads.nstart, 1);
     assert_eq!(s.heads.nend, 1);
@@ -184,7 +186,7 @@ fn the_four_old_words_still_work() {
         ("both", Arrow::Both),
         ("none", Arrow::No),
     ] {
-        assert_eq!(style(&format!("arrow={word}")).arrow, want, "{word}");
+        assert_eq!(style(&format!("| arrow('{word}')")).arrow, want, "{word}");
     }
 }
 
@@ -192,7 +194,7 @@ fn the_four_old_words_still_work() {
 /// around the line's end rather than in front of its own point.
 #[test]
 fn to_is_the_old_barb_drawn_around_the_line_s_end() {
-    let s = style("arrow=\"-to\"");
+    let s = style("| arrow(\"-to\")");
     let tip = s.heads.end[0];
     assert_eq!(tip.kind, TipKind::To);
     assert!(tip.is_open(), "a barb is two strokes, not a fill");
@@ -224,7 +226,7 @@ fn to_is_the_old_barb_drawn_around_the_line_s_end() {
         tip.shorten(1.0)
     );
 
-    let svg = svg_of("arrow=\"-to\"");
+    let svg = svg_of("| arrow(\"-to\")");
     let end = stroke_end(&svg);
     assert!(
         (end - (100.0 - tip.shorten(1.0))).abs() < 1e-2,
@@ -237,20 +239,20 @@ fn to_is_the_old_barb_drawn_around_the_line_s_end() {
 fn a_length_moves_the_width_with_it_unless_the_width_was_written() {
     // `Stealth`'s `width'` is .75 of its length, so a written length brings the
     // width along (`pgfmanual-en-tikz-arrows.tex:450-458`).
-    let s = style("arrow=\"-{Stealth[length=20]}\"");
+    let s = style("| arrow(\"-{Stealth[length=20]}\")");
     assert!((s.heads.end[0].length - 20.0).abs() < 1e-4);
     assert!((s.heads.end[0].width - 15.0).abs() < 1e-4);
 
     // A written `width=` in the same list is the one that stays.
-    let s = style("arrow=\"-{Stealth[length=20, width=5]}\"");
+    let s = style("| arrow(\"-{Stealth[length=20, width=5]}\")");
     assert!((s.heads.end[0].width - 5.0).abs() < 1e-4);
 
     // `width'` is a multiple of the length, so it moves with it.
-    let s = style("arrow=\"-{Stealth[width'=0 0.5, length=10]}\"");
+    let s = style("| arrow(\"-{Stealth[width'=0 0.5, length=10]}\")");
     assert!((s.heads.end[0].width - 5.0).abs() < 1e-4);
 
     // A barb's width is a dimension plus line widths, and takes no part in it.
-    let s = style("arrow=\"-{to[length=20]}\"");
+    let s = style("| arrow(\"-{to[length=20]}\")");
     assert!((s.heads.end[0].length - 20.0).abs() < 1e-4);
     assert!(
         (s.heads.end[0].width - 7.1237).abs() < 1e-3,
@@ -260,11 +262,11 @@ fn a_length_moves_the_width_with_it_unless_the_width_was_written() {
 
     // `angle` sets both, from one dimension: the walk goes half the angle off
     // the axis, so the length is that cosine and the width twice that sine.
-    let s = style("arrow=\"-{Stealth[angle=60:10]}\"");
+    let s = style("| arrow(\"-{Stealth[angle=60:10]}\")");
     assert!((s.heads.end[0].length - 8.660_254).abs() < 1e-3);
     assert!((s.heads.end[0].width - 10.0).abs() < 1e-3);
     // `angle'` keeps the length and turns the width.
-    let s = style("arrow=\"-{Stealth[length=10, angle'=90]}\"");
+    let s = style("| arrow(\"-{Stealth[length=10, angle'=90]}\")");
     assert!((s.heads.end[0].width - 20.0).abs() < 1e-3);
 }
 
@@ -277,7 +279,7 @@ fn three_tips_are_sized_as_the_library_declares_them() {
 
     // `Latex`: `length = +3pt 4.5 .8`, `width' = +0pt .75`
     // (`libraries/pgflibraryarrows.meta.code.tex:812-813`).
-    let s = style("arrow=\"-Latex\"");
+    let s = style("| arrow(\"-Latex\")");
     let t = s.heads.end[0];
     assert!((t.length - (3.0 * PT + 4.5)).abs() < 1e-3, "{}", t.length);
     assert!((t.width - 0.75 * t.length).abs() < 1e-3, "{}", t.width);
@@ -285,42 +287,42 @@ fn three_tips_are_sized_as_the_library_declares_them() {
     // `Triangle` is `Stealth[inset=0, angle=60:2.7pt 3.6]` (`:1593`): the walk
     // is a hypotenuse, so the depth is its cosine of thirty degrees and the
     // span all of it.
-    let s = style("arrow=\"-Triangle\"");
+    let s = style("| arrow(\"-Triangle\")");
     let t = s.heads.end[0];
     let d = 2.7 * PT + 3.6;
     assert!((t.length - 0.866_025_4 * d).abs() < 1e-3, "{}", t.length);
     assert!((t.width - d).abs() < 1e-3, "{}", t.width);
     assert_eq!(t.inset, 0.0, "`angle` cuts nothing in");
     // The walk sets the width itself, so a written `length=` leaves it.
-    let s = style("arrow=\"-{Triangle[length=20]}\"");
+    let s = style("| arrow(\"-{Triangle[length=20]}\")");
     assert!((s.heads.end[0].width - d).abs() < 1e-3);
 
     // `Bar` and `Bracket` are one `Tee Barb` at two lengths: `width = +3pt 4`
     // for both, and the bracket's `inset' = +0pt 1` puts its bar on the very
     // end of its arms (`:443`、`:1596-1597`).
-    let s = style("arrow=\"-Bar\"");
+    let s = style("| arrow(\"-Bar\")");
     assert!((s.heads.end[0].width - (3.0 * PT + 4.0)).abs() < 1e-3);
-    let s = style("arrow=\"-Bracket\"");
+    let s = style("| arrow(\"-Bracket\")");
     let t = s.heads.end[0];
     assert!((t.length - (0.75 * PT + 1.0)).abs() < 1e-3, "{}", t.length);
     assert!((t.width - (3.0 * PT + 4.0)).abs() < 1e-3, "{}", t.width);
     assert!((t.inset - t.length).abs() < 1e-4, "the bar is at the tip");
     // A written length drags the inset with it, the way `inset'` says.
-    let s = style("arrow=\"-{Bracket[length=20]}\"");
+    let s = style("| arrow(\"-{Bracket[length=20]}\")");
     assert!((s.heads.end[0].inset - 20.0).abs() < 1e-3);
 }
 
 #[test]
 fn scale_multiplies_the_sizes_and_not_the_pen() {
-    let s = style("arrow=\"-{Stealth[scale=2]}\"");
+    let s = style("| arrow(\"-{Stealth[scale=2]}\")");
     let big = s.heads.end[0];
-    let s = style("arrow=\"-{Stealth}\"");
+    let s = style("| arrow(\"-{Stealth}\")");
     let small = s.heads.end[0];
     assert!((big.length - 2.0 * small.length).abs() < 1e-4);
     assert!((big.width - 2.0 * small.width).abs() < 1e-4);
     assert!((big.inset - 2.0 * small.inset).abs() < 1e-4);
 
-    let s = style("arrow=\"-{Stealth[scale length=2]}\"");
+    let s = style("| arrow(\"-{Stealth[scale length=2]}\")");
     let long = s.heads.end[0];
     assert!((long.length - 2.0 * small.length).abs() < 1e-4);
     assert!((long.width - small.width).abs() < 1e-4);
@@ -331,15 +333,15 @@ fn scale_multiplies_the_sizes_and_not_the_pen() {
 #[test]
 fn the_outer_factor_picks_which_of_a_doubled_lines_widths_counts() {
     // width 1, core 3: the stroke covers 5 across, and the pen is 1.
-    let total = style("double=bg core=3 arrow=\"-{Latex[length=0 3 0]}\"");
+    let total = style("| double('bg') | core(3) | arrow(\"-{Latex[length=0 3 0]}\")");
     assert!((total.heads.end[0].length - 15.0).abs() < 1e-3);
-    let outer = style("double=bg core=3 arrow=\"-{Latex[length=0 3 1]}\"");
+    let outer = style("| double('bg') | core(3) | arrow(\"-{Latex[length=0 3 1]}\")");
     assert!((outer.heads.end[0].length - 3.0).abs() < 1e-3);
 }
 
 #[test]
 fn an_open_tip_stops_the_line_inside_its_own_ink() {
-    let s = style("arrow=\"-{Stealth[open, length=20]}\"");
+    let s = style("| arrow(\"-{Stealth[open, length=20]}\")");
     let tip = s.heads.end[0];
     assert_eq!(tip.fill, TipFill::Open);
     // `length=20` moves the width too: a `Stealth`'s `width'` is three quarters
@@ -354,7 +356,7 @@ fn an_open_tip_stops_the_line_inside_its_own_ink() {
         tip.shorten(1.0)
     );
 
-    let svg = svg_of("arrow=\"-{Stealth[open, length=20]}\"");
+    let svg = svg_of("| arrow(\"-{Stealth[open, length=20]}\")");
     // The line stops inside the head, past its notch; the tip itself still
     // reaches the end.
     let stop = stroke_end(&svg);
@@ -373,7 +375,7 @@ fn an_open_tip_stops_the_line_inside_its_own_ink() {
 /// a quarter width inside that edge, where its stroke covers it.
 #[test]
 fn a_flat_backed_triangle_keeps_a_quarter_width_of_the_line() {
-    let s = style("arrow=\"-{Triangle[open, length=20, width'=0 1]}\"");
+    let s = style("| arrow(\"-{Triangle[open, length=20, width'=0 1]}\")");
     let tip = s.heads.end[0];
     assert_eq!(tip.inset, 0.0);
     assert!(
@@ -389,14 +391,14 @@ fn a_flat_backed_triangle_keeps_a_quarter_width_of_the_line() {
 /// corners, a closed round end keeps half its rim, a hook a quarter of its arc.
 #[test]
 fn the_other_open_tips_stop_under_their_own_ink() {
-    let s = style("arrow=\"-{Latex[open]}\"");
+    let s = style("| arrow(\"-{Latex[open]}\")");
     assert!(
         (s.heads.end[0].shorten(1.0) - 10.3264).abs() < 1e-3,
         "{}",
         s.heads.end[0].shorten(1.0)
     );
 
-    let s = style("arrow=\"-{Kite[open]}\"");
+    let s = style("| arrow(\"-{Kite[open]}\")");
     assert!(
         (s.heads.end[0].shorten(1.0) - 12.2844).abs() < 1e-3,
         "{}",
@@ -408,7 +410,7 @@ fn the_other_open_tips_stop_under_their_own_ink() {
     // width and loses another one there, which leaves exactly four lengths
     // (`libraries/pgflibraryarrows.meta.code.tex:223-250`). The line stops a
     // quarter width inside the cusp (`:285-289`).
-    let s = style("arrow=\"-Hooks\"");
+    let s = style("| arrow(\"-Hooks\")");
     let hook = s.heads.end[0];
     assert!((hook.length - 2.3316).abs() < 1e-3, "{}", hook.length);
     assert!(
@@ -422,14 +424,14 @@ fn the_other_open_tips_stop_under_their_own_ink() {
         hook.shorten(1.0)
     );
 
-    let s = style("arrow=\"-{Circle[open, length=20]}\"");
+    let s = style("| arrow(\"-{Circle[open, length=20]}\")");
     assert!((s.heads.end[0].shorten(1.0) - 19.5).abs() < 1e-3);
 
     // The bar and the bracket are strokes across the point: the line stops a
     // quarter width behind the stroke, and the stroke reaches half a width
     // forward of it.
     for spec in ["-Bar", "-Bracket"] {
-        let s = style(&format!("arrow=\"{spec}\""));
+        let s = style(&format!("| arrow(\"{spec}\")"));
         assert!((s.heads.end[0].shorten(1.0) - 0.75).abs() < 1e-3, "{spec}");
     }
 }
@@ -441,15 +443,15 @@ fn the_other_open_tips_stop_under_their_own_ink() {
 /// (`:1267-1269`) — so `length` is the diameter the eye sees.
 #[test]
 fn a_circle_is_a_disc_a_length_across() {
-    let s = style("arrow=\"-Circle\"");
+    let s = style("| arrow(\"-Circle\")");
     let tip = s.heads.end[0];
     assert!((tip.length - 8.2391).abs() < 1e-2, "{}", tip.length);
     assert!((tip.width - tip.length).abs() < 1e-3, "width' is one");
     // A written length carries the width with it, as a `Stealth`'s does.
-    let long = style("arrow=\"-{Circle[length=20]}\"");
+    let long = style("| arrow(\"-{Circle[length=20]}\")");
     assert!((long.heads.end[0].width - 20.0).abs() < 1e-3);
 
-    let svg = svg_of("arrow=\"-Circle\"");
+    let svg = svg_of("| arrow(\"-Circle\")");
     let pts = points(&heads(&svg)[0]);
     let back = pts.iter().map(|p| p.0).fold(f32::INFINITY, f32::min);
     let front = pts.iter().map(|p| p.0).fold(f32::NEG_INFINITY, f32::max);
@@ -477,9 +479,9 @@ fn a_circle_is_a_disc_a_length_across() {
 /// (`libraries/pgflibraryarrows.meta.code.tex:307-312`).
 #[test]
 fn a_hook_is_two_arcs_meeting_behind_the_line() {
-    let s = style("arrow=\"-Hooks\"");
+    let s = style("| arrow(\"-Hooks\")");
     let (length, width) = (s.heads.end[0].length, s.heads.end[0].width);
-    let svg = svg_of("arrow=\"-Hooks\"");
+    let svg = svg_of("| arrow(\"-Hooks\")");
     let pts = points(&heads(&svg)[0]);
     let back = pts.iter().map(|p| p.0).fold(f32::INFINITY, f32::min);
     let front = pts.iter().map(|p| p.0).fold(f32::NEG_INFINITY, f32::max);
@@ -517,7 +519,7 @@ fn a_hook_is_two_arcs_meeting_behind_the_line() {
     // A shallow arc never reaches the widest point of the ellipse, and its tip
     // end comes back with it, so its ink still lands on the end of the path
     // (`libraries/pgflibraryarrows.meta.code.tex:262-265`).
-    let shallow = svg_of("arrow=\"-{Hooks[arc=60]}\"");
+    let shallow = svg_of("| arrow(\"-{Hooks[arc=60]}\")");
     let shallow_front = points(&heads(&shallow)[0])
         .iter()
         .map(|p| p.0)
@@ -530,10 +532,10 @@ fn a_hook_is_two_arcs_meeting_behind_the_line() {
 
 #[test]
 fn a_colour_inside_the_brackets_paints_the_tip_and_nothing_else() {
-    let s = style("arrow=\"-{Stealth[#ff0000]}\"");
+    let s = style("| arrow(\"-{Stealth[#ff0000]}\")");
     let tip = s.heads.end[0];
     assert_eq!(tip.ink, Some(helixlang::Rgba::rgb(1.0, 0.0, 0.0)));
-    let svg = svg_of("arrow=\"-{Stealth[#ff0000]}\"");
+    let svg = svg_of("| arrow(\"-{Stealth[#ff0000]}\")");
     assert!(svg.contains("fill=\"#ff0000\""), "{svg}");
     assert_eq!(heads(&svg).len(), 1, "one stroke and one head:\n{svg}");
 }
@@ -541,10 +543,10 @@ fn a_colour_inside_the_brackets_paints_the_tip_and_nothing_else() {
 /// path what its own fill is (`pgmanual-en-tikz-arrows.tex:846-855`).
 #[test]
 fn pgffillcolor_asks_the_path_what_its_fill_is() {
-    let s = style("arrow=\"-{Stealth[fill=pgffillcolor]}\"");
+    let s = style("| arrow(\"-{Stealth[fill=pgffillcolor]}\")");
     assert_eq!(s.heads.end[0].fill, TipFill::Path);
 
-    let svg = svg_of("fill=#ff8080 arrow=\"-{Stealth[fill=pgffillcolor]}\"");
+    let svg = svg_of("| fill('#ff8080') | arrow(\"-{Stealth[fill=pgffillcolor]}\")");
     let head = &heads(&svg)[0];
     assert!(
         head.contains("fill=\"#ff8080\""),
@@ -557,7 +559,7 @@ fn pgffillcolor_asks_the_path_what_its_fill_is() {
 /// anyway.
 #[test]
 fn pgffillcolor_with_no_fill_of_its_own_takes_the_stroke() {
-    let svg = svg_of("arrow=\"-{Stealth[fill=pgffillcolor]}\"");
+    let svg = svg_of("| arrow(\"-{Stealth[fill=pgffillcolor]}\")");
     let ink = helixlang::palette::text().hex();
     let head = &heads(&svg)[0];
     assert!(head.contains(&format!("fill=\"{ink}\"")), "{svg}");
@@ -568,7 +570,7 @@ fn pgffillcolor_with_no_fill_of_its_own_takes_the_stroke() {
 #[test]
 fn a_gradient_has_no_single_colour_to_give_a_tip() {
     let d = diags(
-        "line [0, 0] [100, 0] fill=['#ff0000','#0000ff'] arrow=\"-{Stealth[fill=pgffillcolor]}\";",
+        "draw line([0, 0],[100, 0]) | fill(['#ff0000','#0000ff']) | arrow(\"-{Stealth[fill=pgffillcolor]}\");",
     );
     let msg = d
         .iter()
@@ -581,10 +583,10 @@ fn a_gradient_has_no_single_colour_to_give_a_tip() {
 
 #[test]
 fn a_spec_may_stack_tips_and_the_first_one_sits_at_the_end() {
-    let s = style("arrow=\"->>\"");
+    let s = style("| arrow(\"->>\")");
     assert_eq!(s.heads.nend, 2);
     let (outer, inner) = (s.heads.end[0], s.heads.end[1]);
-    let svg = svg_of("arrow=\"->>\"");
+    let svg = svg_of("| arrow(\"->>\")");
     let heads = heads(&svg);
     assert_eq!(heads.len(), 2, "{svg}");
     // The second barb sits one padded footprint behind the first, and hangs by
@@ -610,7 +612,7 @@ fn a_spec_may_stack_tips_and_the_first_one_sits_at_the_end() {
 
     // A written end specification is listed from the path outwards: the last
     // tip written is the one at the very end.
-    let s = style("arrow=\"-{Stealth[] Latex[]}\"");
+    let s = style("| arrow(\"-{Stealth[] Latex[]}\")");
     assert_eq!(s.heads.end[0].kind, TipKind::Latex);
     assert_eq!(s.heads.end[1].kind, TipKind::Stealth);
     let _ = inner;
@@ -621,8 +623,8 @@ fn a_spec_may_stack_tips_and_the_first_one_sits_at_the_end() {
 /// (`pgfmanual-en-tikz-arrows.tex:103-109`).
 #[test]
 fn the_less_than_sign_is_the_barb_seen_from_the_other_side() {
-    let left = svg_of("arrow=\"<-\"");
-    let right = svg_of("arrow=\"->\"");
+    let left = svg_of("| arrow(\"<-\")");
+    let right = svg_of("| arrow(\"->\")");
     // A barb hangs its *ink* on the end of the path, so its point sits half its
     // pen inside and its two arms reach back from there. The start one
     // therefore points left, with its ink at `0` and its arms reaching into the
@@ -635,7 +637,7 @@ fn the_less_than_sign_is_the_barb_seen_from_the_other_side() {
                 (lo.min(x), hi.max(x))
             })
     };
-    let s = style("arrow=\"<-\"");
+    let s = style("| arrow(\"<-\")");
     let tip = s.heads.start[0];
     let (lead, arm) = (tip.lead(1.0), tip.length);
     let (lo, hi) = span(&left);
@@ -654,12 +656,12 @@ fn the_less_than_sign_is_the_barb_seen_from_the_other_side() {
 
     // In an end specification it is the barb turned round, so its point is at
     // the back of the tip rather than at the path's own end.
-    let s = style("arrow=\"-<\"");
+    let s = style("| arrow(\"-<\")");
     assert!(s.heads.end[0].reversed);
-    let s = style("arrow=\"<-\"");
+    let s = style("| arrow(\"<-\")");
     assert!(!s.heads.start[0].reversed);
     // Stacked, both sides read three barbs.
-    let s = style("arrow=\"<<<->>>\"");
+    let s = style("| arrow(\"<<<->>>\")");
     assert_eq!((s.heads.nstart, s.heads.nend), (3, 3));
 }
 
@@ -669,13 +671,13 @@ fn the_less_than_sign_is_the_barb_seen_from_the_other_side() {
 /// (`pgflibraryarrows.meta.code.tex:1589-1602`、`pgfmanual-en-tikz-arrows.tex:2065`).
 #[test]
 fn a_capital_letter_is_a_different_tip_and_a_missing_one_is_refused() {
-    let s = style("arrow=\"-To\"");
+    let s = style("| arrow(\"-To\")");
     assert_eq!(s.heads.end[0].kind, TipKind::CmRight);
     assert!(s.heads.end[0].line > 0.0, "it is drawn with a pen");
 
     // `Straight Barb` is the archetypal two-straight-line barb, which nothing
     // here draws; `to` is a barb of a different shape.
-    let d = diags("line [0, 0] [100, 0] arrow=\"-Straight Barb\";");
+    let d = diags("draw line([0, 0],[100, 0]) | arrow(\"-Straight Barb\");");
     let msg = d
         .iter()
         .map(|d| d.to_string())
@@ -689,8 +691,8 @@ fn a_capital_letter_is_a_different_tip_and_a_missing_one_is_refused() {
 #[test]
 fn a_dot_stops_the_line_at_the_tip_it_names() {
     // No dot: the line reaches the outermost barb, so all three are threaded.
-    let plain = svg_of("arrow=\"<<<-\"");
-    let s = style("arrow=\"<<<-\"");
+    let plain = svg_of("| arrow(\"<<<-\")");
+    let s = style("| arrow(\"<<<-\")");
     assert_eq!(s.heads.nstart, 3);
     let outer = s.heads.start[0];
     let full = stroke_start(&plain);
@@ -703,8 +705,8 @@ fn a_dot_stops_the_line_at_the_tip_it_names() {
     // A dot after the first one written leaves the line at the second: shorter
     // by the third barb, the room between them, and the ink the outer one
     // reaches forward with.
-    let dotted = svg_of("arrow=\"<.<<-\"");
-    let s = style("arrow=\"<.<<-\"");
+    let dotted = svg_of("| arrow(\"<.<<-\")");
+    let s = style("| arrow(\"<.<<-\")");
     assert_eq!(
         s.heads.nstart, 3,
         "the tips outside the dot are still drawn"
@@ -727,9 +729,9 @@ fn a_dot_stops_the_line_at_the_tip_it_names() {
 /// reach, and it stops behind the whole stack.
 #[test]
 fn a_dot_in_front_of_every_tip_stops_the_line_behind_them_all() {
-    let s = style("arrow=\"-{.>>>}\"");
+    let s = style("| arrow(\"-{.>>>}\")");
     assert_eq!(s.heads.nend, 3);
-    let svg = svg_of("arrow=\"-{.>>>}\"");
+    let svg = svg_of("| arrow(\"-{.>>>}\")");
     let stop = stroke_end(&svg);
     let last = s.heads.end[2];
     // Every tip here is threaded, so each costs its own length and the ink in
@@ -748,9 +750,9 @@ fn a_dot_in_front_of_every_tip_stops_the_line_behind_them_all() {
 /// tip the dot names: the picture keeps its shape, the `d` string does not.
 #[test]
 fn a_dot_between_filled_tips_moves_the_line_inside_one_of_them() {
-    let s = style("arrow=\"-{Stealth[] . Stealth[] Stealth[]}\"");
-    let plain = svg_of("arrow=\"-{Stealth[] Stealth[] Stealth[]}\"");
-    let dotted = svg_of("arrow=\"-{Stealth[] . Stealth[] Stealth[]}\"");
+    let s = style("| arrow(\"-{Stealth[] . Stealth[] Stealth[]}\")");
+    let plain = svg_of("| arrow(\"-{Stealth[] Stealth[] Stealth[]}\")");
+    let dotted = svg_of("| arrow(\"-{Stealth[] . Stealth[] Stealth[]}\")");
     assert_ne!(plain, dotted, "the dot moves the end of the line");
     // The dot names the tip on the path's own side of it, which for an end is
     // the last one written — here the innermost. The two outside it are
@@ -769,26 +771,28 @@ fn a_dot_between_filled_tips_moves_the_line_inside_one_of_them() {
 #[test]
 fn a_spec_that_cannot_be_drawn_says_so() {
     for (src, want) in [
-        ("arrow=\"-Stelth\"", "Unknown"),
+        ("| arrow(\"-Stelth\")", "Unknown"),
         // A cap's name has a space in it; TikZ splits it the same way.
-        ("arrow=\"-ButtCap\"", "Unknown"),
+        ("| arrow(\"-ButtCap\")", "Unknown"),
         (
-            "arrow=\"-{Stealth[] Stealth[] Stealth[] Stealth[] Stealth[]}\"",
+            "| arrow(\"-{Stealth[] Stealth[] Stealth[] Stealth[] Stealth[]}\")",
             "at most",
         ),
-        ("arrow=\"-{Stealth[length=5}\"", "no closing"),
+        ("| arrow(\"-{Stealth[length=5}\")", "no closing"),
         // Two dots would name two ends for one line.
-        ("arrow=\"-{>.>.}\"", "only one"),
+        ("| arrow(\"-{>.>.}\")", "only one"),
         // A name and a dot run into each other: TikZ needs the brackets.
-        ("arrow=\"-Stealth.\"", "separate it"),
-        ("arrow=\"-{Stealth[line cap=flat]}\"", "line cap"),
-        ("arrow=\"-{Stealth[line join=bevel]}\"", "line join"),
-        ("arrow=\"-{Stealth[line cap]}\"", "line cap"),
-        ("arrow=\"-{Stealth[open=true]}\"", "is a bare flag"),
-        ("arrow=\"-{Stealth[round=false]}\"", "is a bare flag"),
-        ("arrow=\"-{Stealth[color]}\"", "requires a color"),
+        ("| arrow(\"-Stealth.\")", "separate it"),
+        ("| arrow(\"-{Stealth[line cap=flat]}\")", "line cap"),
+        ("| arrow(\"-{Stealth[line join=bevel]}\")", "line join"),
+        ("| arrow(\"-{Stealth[line cap]}\")", "line cap"),
+        ("| arrow(\"-{Stealth[open=true]}\")", "is a bare flag"),
+        ("| arrow(\"-{Stealth[round=false]}\")", "is a bare flag"),
+        ("| arrow(\"-{Stealth[color]}\")", "requires a color"),
     ] {
-        let d = diags(&format!("line [0, 0] [100, 0] stroke=text {src};"));
+        let d = diags(&format!(
+            "draw line([0, 0],[100, 0]) | stroke('text') {src};"
+        ));
         assert_eq!(d.len(), 1, "{src} → {d:?}");
         assert!(
             d[0].msg.contains(want),
@@ -800,24 +804,29 @@ fn a_spec_that_cannot_be_drawn_says_so() {
 
 #[test]
 fn the_arrow_pen_can_be_fixed_or_follow_its_length() {
-    let fixed = style("arrow=\"-{Stealth[line width=2]}\"").heads.end[0];
+    let fixed = style("| arrow(\"-{Stealth[line width=2]}\")").heads.end[0];
     assert_eq!(fixed.line, 2.0);
 
-    let following = style("arrow=\"-{Stealth[line width'=0 0.1]}\"").heads.end[0];
+    let following = style("| arrow(\"-{Stealth[line width'=0 0.1]}\")")
+        .heads
+        .end[0];
     assert!((following.line - following.length * 0.1).abs() < 1e-4);
 
-    let later_fixed = style("arrow=\"-{Stealth[line width'=0 0.1, line width=2]}\"")
+    let later_fixed = style("| arrow(\"-{Stealth[line width'=0 0.1, line width=2]}\")")
         .heads
         .end[0];
     assert_eq!(later_fixed.line, 2.0);
 
-    let later_following = style("arrow=\"-{Stealth[line width=2, line width'=0 0.1]}\"")
-        .heads
-        .end[0];
+    let later_following =
+        style("| arrow(\"-{Stealth[line width=2, line width'=0 0.1]}\")")
+            .heads
+            .end[0];
     assert!((later_following.line - later_following.length * 0.1).abs() < 1e-4);
 
-    let unscaled = style("arrow=\"-{Stealth[line width'=0 0.1]}\"").heads.end[0];
-    let scaled = style("arrow=\"-{Stealth[line width'=0 0.1, scale=2]}\"")
+    let unscaled = style("| arrow(\"-{Stealth[line width'=0 0.1]}\")")
+        .heads
+        .end[0];
+    let scaled = style("| arrow(\"-{Stealth[line width'=0 0.1, scale=2]}\")")
         .heads
         .end[0];
     assert!((scaled.length - unscaled.length * 2.0).abs() < 1e-4);
@@ -829,25 +838,25 @@ fn the_arrow_pen_can_be_fixed_or_follow_its_length() {
 
 #[test]
 fn curved_modes_mix_within_one_end_but_stay_separate_between_ends() {
-    let side = style("arrow=\"-{Stealth[quick] Latex[flex=0.5]}\"")
+    let side = style("| arrow(\"-{Stealth[quick] Latex[flex=0.5]}\")")
         .heads
         .end;
     assert_eq!(side[0].mode, TipMode::Flex(0.5));
     assert!(matches!(side[1].mode, TipMode::Flex(value) if value == 1.0));
 
-    let ends = style("arrow=\"{Stealth[quick]}-{Latex[bend]}\"").heads;
+    let ends = style("| arrow(\"{Stealth[quick]}-{Latex[bend]}\")").heads;
     assert_eq!(ends.start[0].mode, TipMode::Quick);
     assert_eq!(ends.end[0].mode, TipMode::Bend);
 }
 
 #[test]
 fn line_cap_and_join_options_take_their_documented_choices() {
-    let round = style("arrow=\"-{Stealth[line cap=round, line join=round]}\"")
+    let round = style("| arrow(\"-{Stealth[line cap=round, line join=round]}\")")
         .heads
         .end[0];
     assert!(round.cap_round && round.join_round);
 
-    let square = style("arrow=\"-{Stealth[line cap=butt, line join=miter]}\"")
+    let square = style("| arrow(\"-{Stealth[line cap=butt, line join=miter]}\")")
         .heads
         .end[0];
     assert!(!square.cap_round && !square.join_round);
@@ -855,33 +864,33 @@ fn line_cap_and_join_options_take_their_documented_choices() {
 
 #[test]
 fn a_bare_fill_uses_the_tip_ink() {
-    let tip = style("arrow=\"-{Stealth[open, fill]}\"").heads.end[0];
+    let tip = style("| arrow(\"-{Stealth[open, fill]}\")").heads.end[0];
     assert_eq!(tip.fill, TipFill::Ink);
 
-    let tip = style("arrow=\"-{Stealth[fill=none]}\"").heads.end[0];
+    let tip = style("| arrow(\"-{Stealth[fill=none]}\")").heads.end[0];
     assert_eq!(tip.fill, TipFill::Open);
 }
 
 #[test]
 fn reversed_turns_the_shape_round_but_leaves_it_at_the_same_end() {
-    let s = style("arrow=\"-{Stealth[reversed]}\"");
+    let s = style("| arrow(\"-{Stealth[reversed]}\")");
     assert!(s.heads.end[0].reversed);
-    let svg = svg_of("arrow=\"-{Stealth[reversed]}\"");
+    let svg = svg_of("| arrow(\"-{Stealth[reversed]}\")");
     let head = &heads(&svg)[0];
     // A reversed Stealth points back along the line: its tip is the *leftmost*
     // point of the shape, not the rightmost one.
     assert!(head.contains("M 100 "), "{head}");
 
     // Twice is no reversal at all.
-    let s = style("arrow=\"-{Stealth[reversed, reversed]}\"");
+    let s = style("| arrow(\"-{Stealth[reversed, reversed]}\")");
     assert!(!s.heads.end[0].reversed);
 }
 
 #[test]
 fn harpoon_keeps_half_and_swap_changes_which_half() {
-    let full = svg_of("arrow=\"-Stealth\"");
-    let left = svg_of("arrow=\"-{Stealth[left]}\"");
-    let right = svg_of("arrow=\"-{Stealth[right]}\"");
+    let full = svg_of("| arrow(\"-Stealth\")");
+    let left = svg_of("| arrow(\"-{Stealth[left]}\")");
+    let right = svg_of("| arrow(\"-{Stealth[right]}\")");
     let count = |svg: &str| heads(svg)[0].matches('L').count();
     assert_eq!(count(&full), 3, "the full outline is four points");
     assert_eq!(count(&left), 2, "a harpoon is a sliver: half a head");
@@ -889,7 +898,7 @@ fn harpoon_keeps_half_and_swap_changes_which_half() {
     // A filled shape closes along the axis. `Triangle` has no midpoint on its
     // back in the full form, so a half of it has to add one: closing back to
     // the apex would leave two points and no area at all.
-    let tri = svg_of("arrow=\"-{Triangle[harpoon]}\"");
+    let tri = svg_of("| arrow(\"-{Triangle[harpoon]}\")");
     assert_eq!(
         points(&heads(&tri)[0]).len(),
         3,
@@ -902,7 +911,7 @@ fn harpoon_keeps_half_and_swap_changes_which_half() {
 /// (`1286`、`1335`、`1377`、`1423`、`1453`), all off the same `length = +0pt .5`.
 #[test]
 fn a_cap_is_as_thick_as_the_line_it_ends() {
-    let s = style_at(10.0, "arrow=\"-Butt Cap\"");
+    let s = style_at(10.0, "| arrow(\"-Butt Cap\")");
     let tip = s.heads.end[0];
     assert_eq!(tip.kind, TipKind::ButtCap);
     assert!(tip.is_cap());
@@ -919,7 +928,7 @@ fn a_cap_is_as_thick_as_the_line_it_ends() {
     assert_eq!(tip.sep, 0.0, "caps sit edge to edge");
 
     // A fast cap is that much again, because its inset is another half.
-    let s = style_at(10.0, "arrow=\"-Fast Round\"");
+    let s = style_at(10.0, "| arrow(\"-Fast Round\")");
     let tip = s.heads.end[0];
     assert!((tip.length - 10.0).abs() < 1e-4, "{}", tip.length);
     assert!((tip.inset - 5.0).abs() < 1e-4, "{}", tip.inset);
@@ -927,9 +936,9 @@ fn a_cap_is_as_thick_as_the_line_it_ends() {
     // The tail a plain cap wears is not part of its length, so a later
     // `length=` still means the body (TikZ's `length=.5ex` in the manual's
     // samples leaves the tail where it was).
-    let s = style_at(10.0, "arrow=\"-{Round Cap[length=20]}\"");
+    let s = style_at(10.0, "| arrow(\"-{Round Cap[length=20]}\")");
     assert!((s.heads.end[0].length - 20.0).abs() < 1e-4);
-    let svg = svg_at(10.0, "arrow=\"-{Round Cap[length=20]}\"");
+    let svg = svg_at(10.0, "| arrow(\"-{Round Cap[length=20]}\")");
     let (lo, hi) = span_of(&heads(&svg)[0]);
     assert!(
         (hi - 100.0).abs() < 1e-3 && (lo - (100.0 - 20.0 - 7.5)).abs() < 1e-3,
@@ -942,7 +951,7 @@ fn a_cap_is_as_thick_as_the_line_it_ends() {
 /// (`pgflibraryarrows.meta.code.tex:1341`).
 #[test]
 fn the_stroke_stops_under_a_cap() {
-    let svg = svg_at(10.0, "cap=round arrow=\"-Butt Cap\"");
+    let svg = svg_at(10.0, "| cap('round') | arrow(\"-Butt Cap\")");
     // One line width back, so the round ink reaches the cap's body and no
     // further.
     let stop = stroke_end(&svg);
@@ -973,7 +982,7 @@ fn the_stroke_stops_under_a_cap() {
 /// (`pgflibraryarrows.meta.code.tex:1300-1320`、`:1390-1420`).
 #[test]
 fn the_plain_caps_are_a_half_ellipse_and_a_wedge() {
-    let round = svg_at(10.0, "arrow=\"-Round Cap\"");
+    let round = svg_at(10.0, "| arrow(\"-Round Cap\")");
     let head = &heads(&round)[0];
     assert_eq!(head.matches('C').count(), 2, "two quarter curves: {head}");
     assert_eq!(
@@ -982,7 +991,7 @@ fn the_plain_caps_are_a_half_ellipse_and_a_wedge() {
         "along the top, then back along the tail"
     );
 
-    let wedge = svg_at(10.0, "arrow=\"-Triangle Cap\"");
+    let wedge = svg_at(10.0, "| arrow(\"-Triangle Cap\")");
     let head = &heads(&wedge)[0];
     assert!(!head.contains('C'), "a wedge is straight edges: {head}");
     let apex = points(head)
@@ -1004,7 +1013,10 @@ fn the_plain_caps_are_a_half_ellipse_and_a_wedge() {
 /// `-{Round Cap[]. Fast Round[] Fast Round[]}`, `pgfmanual-en-tikz-arrows.tex:2422`).
 #[test]
 fn caps_stack_edge_to_edge_so_the_end_reads_as_one() {
-    let svg = svg_at(10.0, "arrow=\"-{Round Cap[] . Fast Round[] Fast Round[]}\"");
+    let svg = svg_at(
+        10.0,
+        "| arrow(\"-{Round Cap[] . Fast Round[] Fast Round[]}\")",
+    );
     let stack = heads(&svg);
     assert_eq!(stack.len(), 3, "{svg}");
     // From the outermost inwards: two bumps one line width each, then the
@@ -1026,7 +1038,7 @@ fn caps_stack_edge_to_edge_so_the_end_reads_as_one() {
     );
 
     // A fast cap alone leaves its scoop open at the back.
-    let fast = svg_at(10.0, "arrow=\"-Fast Triangle\"");
+    let fast = svg_at(10.0, "| arrow(\"-Fast Triangle\")");
     let head = &heads(&fast)[0];
     assert_eq!(
         points(head).len(),
@@ -1044,7 +1056,7 @@ fn caps_stack_edge_to_edge_so_the_end_reads_as_one() {
 /// not six hex digits, and used to be sliced into three pairs of bytes.
 #[test]
 fn a_hex_colour_that_is_not_hex_is_reported() {
-    let found = diags("line [0, 0] [1, 1] arrow=\"-{Stealth[#中文]}\";");
+    let found = diags("draw line([0, 0],[1, 1]) | arrow(\"-{Stealth[#中文]}\");");
     let text = found
         .iter()
         .map(|d| d.to_string())
@@ -1061,9 +1073,9 @@ fn a_hex_colour_that_is_not_hex_is_reported() {
 fn the_cut_a_path_owes_its_tips_reads_from_outside() {
     for body in [
         // The same tip on both ends.
-        "arrow=\"<->\"",
+        "| arrow(\"<->\")",
         // A dot on the start side, so the two ends give up different amounts.
-        "arrow=\"<.<<-Stealth[]\"",
+        "| arrow(\"<.<<-Stealth[]\")",
     ] {
         let s = style(body);
         let (start, end) = helixlang::tips::shortening(&s.heads, s.arrow, s.width);

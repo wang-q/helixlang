@@ -62,7 +62,7 @@ fn math(fig: &helixlang::Figure, i: usize) -> (f32, f32) {
 /// 第二段起在第一段的右边缘，第三段起在第二段的右边缘：位移是量出来的。
 #[test]
 fn a_row_lays_its_pieces_one_after_the_other() {
-    let fig = ok(r#"row [10, 50] gap=8 { "半径" ; math "r" ; "是 5" ; }"#);
+    let fig = ok(r#"draw row([10, 50],["半径",formula("r"),"是 5"]) | gap(8);"#);
     let (x0, w0) = text(&fig, 0);
     let (x1, w1) = math(&fig, 1);
     let (x2, _) = text(&fig, 2);
@@ -85,8 +85,8 @@ fn a_row_lays_its_pieces_one_after_the_other() {
 /// 段末的空格不是字，是一段空白：字还是那么宽，下一段却被推远。
 #[test]
 fn a_space_at_the_end_of_a_piece_is_a_gap_too() {
-    let tight = ok(r#"row [10, 50] gap=8 { "半径" ; math "r" ; }"#);
-    let spaced = ok(r#"row [10, 50] gap=8 { "半径 " ; math "r" ; }"#);
+    let tight = ok(r#"draw row([10, 50],["半径",formula("r")]) | gap(8);"#);
+    let spaced = ok(r#"draw row([10, 50],["半径 ",formula("r")]) | gap(8);"#);
     let (t0, tw) = text(&tight, 0);
     let (s0, sw) = text(&spaced, 0);
     let (t1, _) = math(&tight, 1);
@@ -104,8 +104,8 @@ fn a_space_at_the_end_of_a_piece_is_a_gap_too() {
 /// 间距是整行的：`gap=` 变大，后面的段就整体右移那么多。
 #[test]
 fn the_gap_is_the_same_between_every_pair() {
-    let tight = ok(r#"row [10, 50] gap=0 { "甲" ; "乙" ; "丙" ; }"#);
-    let loose = ok(r#"row [10, 50] gap=24 { "甲" ; "乙" ; "丙" ; }"#);
+    let tight = ok(r#"draw row([10, 50],["甲","乙","丙"]) | gap(0);"#);
+    let loose = ok(r#"draw row([10, 50],["甲","乙","丙"]) | gap(24);"#);
     let (t0, tw) = text(&tight, 0);
     let (l0, _) = text(&loose, 0);
     let (t1, _) = text(&tight, 1);
@@ -127,7 +127,8 @@ fn the_gap_is_the_same_between_every_pair() {
 /// 字号与颜色写在整行上，正文与公式都照办。
 #[test]
 fn one_size_and_one_colour_run_through_the_whole_line() {
-    let fig = ok(r#"row [10, 50] size=20 color=warm { "面积" ; math "S" ; }"#);
+    let fig =
+        ok(r#"draw row([10, 50],["面积",formula("S")]) | size(20) | color('warm');"#);
     let warm = helixlang::palette::get("warm").expect("调色板里有 warm");
     for item in &fig.items {
         match item {
@@ -147,7 +148,7 @@ fn one_size_and_one_colour_run_through_the_whole_line() {
 /// 一段里可以有两种颜色：拆成两个 run，位置照样接着量。
 #[test]
 fn a_piece_may_hold_more_than_one_ink() {
-    let fig = ok(r#"row [10, 50] gap=6 { "[半径]{color=warm}r" ; " 是 5" ; }"#);
+    let fig = ok(r#"draw row([10, 50],["[半径]{color=warm}r"," 是 5"]) | gap(6);"#);
     let (x0, w0) = text(&fig, 0);
     let (x1, _) = text(&fig, 1);
     let warm = helixlang::palette::get("warm").expect("调色板里有 warm");
@@ -164,38 +165,33 @@ fn a_piece_may_hold_more_than_one_ink() {
     );
 }
 
-/// `{ }` 里只收两样东西，别的一律说出来。
+/// The row constructor takes exactly one position and an array of pieces.
 #[test]
 fn a_row_says_what_it_cannot_hold() {
-    let empty = err(r#"row [10, 50] { }"#);
-    assert!(
-        empty.contains("requires at least one text or math piece"),
-        "{empty}"
-    );
-    let no_brace = err(r#"row [10, 50] ;"#);
-    assert!(no_brace.contains("Invalid syntax here"), "{no_brace}");
-    let stray_word = err(r#"row [10, 50] "甲";"#);
-    assert!(stray_word.contains("Invalid syntax here"), "{stray_word}");
-    let kept_open = err(r#"row [10, 50] { "甲" ;"#);
-    assert!(kept_open.contains("Unexpected end of input"), "{kept_open}");
-    let stray = err(r#"row [10, 50] { [1, 2] ; }"#);
-    assert!(stray.contains("1:16  Expected text, got list"), "{stray}");
-    let two_lines = err(r#"row [10, 50] { "甲\n乙" ; }"#);
-    assert!(two_lines.contains("is a single line"), "{two_lines}");
-    let no_quote = err(r#"row [10, 50] { math ; }"#);
-    assert!(no_quote.contains("1:21  Invalid syntax here"), "{no_quote}");
-    let number = err("row [0,0] { 3; }");
-    assert!(number.contains("1:13  Expected text, got int"), "{number}");
-    let no_start = err(r#"row size=12 { "甲" ; }"#);
-    assert!(no_start.contains("Invalid syntax here"), "{no_start}");
-    let two_starts = err(r#"row [10, 50] [20, 50] { "甲" ; }"#);
-    assert!(two_starts.contains("Invalid syntax here"), "{two_starts}");
+    for (source, expected) in [
+        (
+            "draw row([10,50],[]);",
+            "requires at least one text or math piece",
+        ),
+        ("draw row([10,50]);", "Arity"),
+        ("draw row([10,50],'甲');", "array of pieces"),
+        ("draw row([10,50],['甲'", "Syntax"),
+        ("draw row([10,50],[[1,2]]);", "Row piece 1 requires text"),
+        ("draw row([10,50],['甲\\n乙']);", "is a single line"),
+        ("draw row([10,50],[formula()]);", "Arity"),
+        ("draw row([0,0],['first',3]);", "Row piece 2 requires text"),
+        ("draw row(['甲']) | size(12);", "Arity"),
+        ("draw row([10,50],[20,50],['甲']);", "Arity"),
+    ] {
+        let error = err(source);
+        assert!(error.contains(expected), "{source}: {error}");
+    }
 }
 
 #[test]
 fn local_keys_measure_pieces_and_restore_defaults() {
     let fig = ok(
-        r#"row [0,0] size=12 gap=3 { "A" {size=24 face=serif cut=bold}; math "x" {size=18 color=warm}; "B" }"#,
+        r#"draw row([0,0],[span("A") | size(24) | face('serif') | cut('bold'),formula("x") | size(18) | color('warm'),"B"]) | size(12) | gap(3);"#,
     );
     let Item::Text {
         size,
@@ -239,22 +235,24 @@ fn local_keys_measure_pieces_and_restore_defaults() {
 
 #[test]
 fn reject_invalid_piece_options() {
-    for body in [
-        r#""a" {size=-1}"#,
-        r#"math "x" {face=mono}"#,
-        r#""a" {gap=2}"#,
-        r#"math "x" {color=none}"#,
-        r#""a" {rotate=1}"#,
+    for (piece, expected) in [
+        ("span('a') | size(-1)", "negative"),
+        ("formula('x') | face('mono')", "face"),
+        ("span('a') | gap(2)", "gap"),
+        ("formula('x') | color('none')", "color"),
+        ("span('a') | rotate(1)", "rotate"),
     ] {
-        err(&format!("row [0,0] {{ {body} }}"));
+        let message = err(&format!("draw row([0,0],[{piece}]);"));
+        assert!(message.contains(expected), "{piece}: {message}");
     }
-    err(r#"math [0,0] "x" rotate=20 bg=warm;"#);
+    err(r#"draw math([0,0],"x") | rotate(20) | bg('warm');"#);
 }
 
 #[test]
 fn rotated_formula_swaps_bounds_and_uses_both_writers() {
-    let a = ok(r#"math [30,40] "x+y" size=20 anchor=center;"#);
-    let b = ok(r#"math [30,40] "x+y" size=20 anchor=center rotate=90;"#);
+    let a = ok(r#"draw math([30,40],"x+y") | size(20) | anchor('center');"#);
+    let b =
+        ok(r#"draw math([30,40],"x+y") | size(20) | anchor('center') | rotate(90);"#);
     assert!(
         (a.bounds.max.x - a.bounds.min.x - b.bounds.max.y + b.bounds.min.y).abs()
             < 0.001
@@ -279,7 +277,9 @@ fn rotated_formula_swaps_bounds_and_uses_both_writers() {
 
 #[test]
 fn turned_row_shares_one_pivot() {
-    let fig = ok(r#"row [10,30] rotate=90 {math "x" {size=24}; math "x" {size=24}}"#);
+    let fig = ok(
+        r#"draw row([10,30],[formula("x") | size(24),formula("x") | size(24)]) | rotate(90);"#,
+    );
     let Item::Math {
         pos: a,
         rotate,
@@ -300,7 +300,7 @@ fn turned_row_shares_one_pivot() {
 #[test]
 fn stacked_mixed_rows_share_baselines_and_reserve_tall_formulas() {
     let fig = ok(
-        r#"row [10,100] size=12 rowsep=5 { "Slope"; math "m"; \\ "Ratio"; math "\frac{a}{b}" {size=36}; }"#,
+        r#"draw row([10,100],["Slope",formula("m"),newline(),"Ratio",formula("\frac{a}{b}") | size(36)]) | size(12) | rowsep(5);"#,
     );
     let [
         Item::Text { pos: a, .. },
@@ -330,7 +330,7 @@ fn stacked_mixed_rows_share_baselines_and_reserve_tall_formulas() {
 fn a_matrix_shares_column_origins_and_one_rotation() {
     for angle in [0, 90] {
         let fig = ok(&format!(
-            r#"row [12,100] matrix rotate={angle} {{ "V"; math "V"; \\ "Resistance"; math "V"; }}"#
+            r#"draw row([12,100],["V",formula("V"),newline(),"Resistance",formula("V")]) | matrix() | rotate({angle});"#
         ));
         let [
             Item::Text { .. },
@@ -354,11 +354,11 @@ fn a_matrix_shares_column_origins_and_one_rotation() {
 #[test]
 fn broken_rows_are_diagnosed() {
     for src in [
-        r#"row [0,0] { \\ "x"; }"#,
-        r#"row [0,0] { "x"; \\ }"#,
-        r#"row [0,0] { "x"; \\ \\ "y" }"#,
-        r#"row [0,0] matrix { "a"; "b"; \\ "x" }"#,
-        r#"row [0,0] rowsep=-1 { "x"; \\ "y" }"#,
+        r#"draw row([0,0],[newline(),"x"]);"#,
+        r#"draw row([0,0],["x",newline()]);"#,
+        r#"draw row([0,0],["x",newline(),newline(),"y"]);"#,
+        r#"draw row([0,0],["a","b",newline(),"x"]) | matrix();"#,
+        r#"draw row([0,0],["x",newline(),"y"]) | rowsep(-1);"#,
     ] {
         err(src);
     }
@@ -367,7 +367,7 @@ fn broken_rows_are_diagnosed() {
 #[test]
 fn named_matrix_fits_a_frame() {
     let f = ok(
-        r#"group name=panel { row [0,50] matrix { "R"; math "U/I"; \\ "Power"; math "UI"; } } rect fit 'panel' pad=6;"#,
+        r#"draw group() | name('panel') { draw row([0,50],["R",formula("U/I"),newline(),"Power",formula("UI")]) | matrix(); } draw rect('panel') | fit() | pad(6);"#,
     );
     assert_eq!(f.items.len(), 5);
 }

@@ -15,7 +15,8 @@
 use helixlang::{Arrow, Item, Style, Tip, TipKind, compile};
 
 fn style_at(width: f32, body: &str) -> Style {
-    let doc = format!("line [0, 0] [100, 0] stroke=text width={width} {body};");
+    let doc =
+        format!("draw line([0, 0],[100, 0]) | stroke('text') | width({width}) {body};");
     let figure = compile(&doc).unwrap_or_else(|d| {
         panic!(
             "{}",
@@ -32,7 +33,8 @@ fn style_at(width: f32, body: &str) -> Style {
 }
 
 fn svg_of(width: f32, body: &str) -> String {
-    let doc = format!("line [0, 0] [100, 0] stroke=text width={width} {body};");
+    let doc =
+        format!("draw line([0, 0],[100, 0]) | stroke('text') | width({width}) {body};");
     match compile(&doc) {
         Ok(f) => helixlang::svg::to_svg(&f),
         Err(d) => panic!(
@@ -86,7 +88,7 @@ fn stroke_end(svg: &str) -> f32 {
 
 #[test]
 fn the_older_head_is_sized_from_the_librarys_numbers() {
-    let s = style_at(1.0, r#"arrow="-{Classical TikZ Rightarrow}""#);
+    let s = style_at(1.0, r#"| arrow("-{Classical TikZ Rightarrow}")"#);
     let t = tip(&s);
     assert_eq!(t.kind, TipKind::ClassicalRight);
     // `line width = 0pt 0.8 1` — a pen of 0.8 of the path's width.
@@ -99,7 +101,7 @@ fn the_older_head_is_sized_from_the_librarys_numbers() {
 
 #[test]
 fn the_newer_head_is_sized_from_the_librarys_numbers() {
-    let s = style_at(1.0, r#"arrow="-{Computer Modern Rightarrow}""#);
+    let s = style_at(1.0, r#"| arrow("-{Computer Modern Rightarrow}")"#);
     let t = tip(&s);
     assert_eq!(t.kind, TipKind::CmRight);
     assert!((t.line - 1.0).abs() < 1e-4, "pen {}", t.line);
@@ -115,7 +117,7 @@ fn the_printed_length_counts_the_pen_at_both_ends() {
         ("Classical TikZ Rightarrow", 1.05, 1.925, 0.8),
         ("Computer Modern Rightarrow", 1.6, 2.2, 1.0),
     ] {
-        let s = style_at(4.0, &format!(r#"arrow="-{{{name}}}""#));
+        let s = style_at(4.0, &format!(r#"| arrow("-{{{name}}}")"#));
         let t = tip(&s);
         let painted = dim * pt + lwf * 4.0;
         assert!(
@@ -132,7 +134,7 @@ fn a_later_length_moves_the_width_with_it() {
     // `5mm` is thirty pixels. `width'` is a late option in TikZ, so the width
     // follows the length unless the width is named itself
     // (`pgfmanual-en-tikz-arrows.tex:450-458`).
-    let s = style_at(1.0, r#"arrow="-{Classical TikZ Rightarrow[length=30]}""#);
+    let s = style_at(1.0, r#"| arrow("-{Classical TikZ Rightarrow[length=30]}")"#);
     let t = tip(&s);
     assert!((t.length - 29.2).abs() < 1e-3, "length {}", t.length);
     assert!((t.width - 57.711).abs() < 1e-2, "width {}", t.width);
@@ -140,7 +142,7 @@ fn a_later_length_moves_the_width_with_it() {
     // Naming the pen as well leaves the width alone.
     let s = style_at(
         1.0,
-        r#"arrow="-{Classical TikZ Rightarrow[length=30, width=20]}""#,
+        r#"| arrow("-{Classical TikZ Rightarrow[length=30, width=20]}")"#,
     );
     let t = tip(&s);
     assert!((t.width - 20.0).abs() < 1e-3, "width {}", t.width);
@@ -151,14 +153,14 @@ fn the_line_stops_a_fraction_of_a_pen_behind_the_drawn_point() {
     // `line end` is `.5` of a pen behind the point for the newer head and
     // `.6` for the older one; the join reaches half a pen in front of it
     // (`pgflibraryarrows.meta.code.tex:552-560`、`:692-700`).
-    let wide = svg_of(6.0, r#"arrow="-{Computer Modern Rightarrow}""#);
+    let wide = svg_of(6.0, r#"| arrow("-{Computer Modern Rightarrow}")"#);
     assert!(
         (stroke_end(&wide) - 94.0).abs() < 1e-3,
         "{}",
         stroke_end(&wide)
     );
 
-    let old = svg_of(6.0, r#"arrow="-{Classical TikZ Rightarrow}""#);
+    let old = svg_of(6.0, r#"| arrow("-{Classical TikZ Rightarrow}")"#);
     // lead 0.5·4.8 plus cut 0.6·4.8.
     assert!(
         (stroke_end(&old) - 94.72).abs() < 1e-3,
@@ -174,7 +176,7 @@ fn a_miter_join_reaches_further_out_than_a_round_one() {
     // (`pgflibraryarrows.meta.code.tex:540-551`).
     let s = style_at(
         6.0,
-        r#"arrow="-{Classical TikZ Rightarrow[line join=miter]}""#,
+        r#"| arrow("-{Classical TikZ Rightarrow[line join=miter]}")"#,
     );
     let t = tip(&s);
     // painted 13.764, pen 4.8, drawn part 8.964, inner 21.68.
@@ -182,13 +184,13 @@ fn a_miter_join_reaches_further_out_than_a_round_one() {
     assert!((miter - 6.789).abs() < 1e-2, "miter {miter}");
     assert!((t.lead(6.0) - miter).abs() < 1e-2, "lead {}", t.lead(6.0));
 
-    let round = style_at(6.0, r#"arrow="-{Classical TikZ Rightarrow}""#);
+    let round = style_at(6.0, r#"| arrow("-{Classical TikZ Rightarrow}")"#);
     assert!((tip(&round).lead(6.0) - 2.4).abs() < 1e-3);
 }
 
 #[test]
 fn the_point_of_the_shape_is_the_paths_end() {
-    let svg = svg_of(6.0, r#"arrow="-{Computer Modern Rightarrow}""#);
+    let svg = svg_of(6.0, r#"| arrow("-{Computer Modern Rightarrow}")"#);
     let head = paths(&svg).pop().expect("a head");
     let n = numbers(&head);
     // The drawn point sits half a pen before the written end, and the curve
@@ -209,7 +211,7 @@ fn the_point_of_the_shape_is_the_paths_end() {
 
 #[test]
 fn both_default_to_a_round_cap_and_a_round_join() {
-    let svg = svg_of(6.0, r#"arrow="-{Computer Modern Rightarrow}""#);
+    let svg = svg_of(6.0, r#"| arrow("-{Computer Modern Rightarrow}")"#);
     let head = paths(&svg).pop().unwrap();
     assert!(head.contains(r#"stroke-linecap="round""#), "{head}");
     assert!(head.contains(r#"stroke-linejoin="round""#), "{head}");
@@ -219,14 +221,14 @@ fn both_default_to_a_round_cap_and_a_round_join() {
     // `line cap=butt` takes the cap away and leaves the join round.
     let svg = svg_of(
         6.0,
-        r#"arrow="-{Computer Modern Rightarrow[line cap=butt]}""#,
+        r#"| arrow("-{Computer Modern Rightarrow[line cap=butt]}")"#,
     );
     let head = paths(&svg).pop().unwrap();
     assert!(!head.contains("stroke-linecap"), "{head}");
     assert!(head.contains(r#"stroke-linejoin="round""#), "{head}");
 
     // `sharp` takes both away, and the miter ceiling comes with it.
-    let svg = svg_of(6.0, r#"arrow="-{Computer Modern Rightarrow[sharp]}""#);
+    let svg = svg_of(6.0, r#"| arrow("-{Computer Modern Rightarrow[sharp]}")"#);
     let head = paths(&svg).pop().unwrap();
     assert!(!head.contains("stroke-linecap"), "{head}");
     assert!(!head.contains("stroke-linejoin"), "{head}");
@@ -242,7 +244,7 @@ fn flex_leaves_them_on_the_tangent() {
     for mode in ["", ", flex"] {
         let s = style_at(
             6.0,
-            &format!(r#"arrow="-{{Computer Modern Rightarrow[{mode}]}}""#),
+            &format!(r#"| arrow("-{{Computer Modern Rightarrow[{mode}]}}")"#),
         );
         assert_eq!(tip(&s).visual(), 0.0, "mode `{mode}`");
     }
@@ -250,13 +252,12 @@ fn flex_leaves_them_on_the_tangent() {
 
 #[test]
 fn the_six_line_styling_examples_are_six_drawings() {
-    let src = "\
-line [0, 0] [60, 0] width=12 arrow=\"-{Computer Modern Rightarrow[line cap=butt]}\";
-line [0, 40] [60, 40] width=12 arrow=\"-{Computer Modern Rightarrow[line cap=round]}\";
-line [0, 80] [60, 80] width=12 arrow=\"-{Computer Modern Rightarrow[line join=miter]}\";
-line [0, 120] [60, 120] width=12 arrow=\"-{Computer Modern Rightarrow[line join=round]}\";
-line [0, 160] [60, 160] width=12 arrow=\"-{Computer Modern Rightarrow[round]}\";
-line [0, 200] [60, 200] width=12 arrow=\"-{Computer Modern Rightarrow[sharp]}\";
+    let src = " draw line([0, 0],[60, 0]) | width(12) | arrow(\"-{Computer Modern Rightarrow[line cap=butt]}\");
+draw line([0, 40],[60, 40]) | width(12) | arrow(\"-{Computer Modern Rightarrow[line cap=round]}\");
+draw line([0, 80],[60, 80]) | width(12) | arrow(\"-{Computer Modern Rightarrow[line join=miter]}\");
+draw line([0, 120],[60, 120]) | width(12) | arrow(\"-{Computer Modern Rightarrow[line join=round]}\");
+draw line([0, 160],[60, 160]) | width(12) | arrow(\"-{Computer Modern Rightarrow[round]}\");
+draw line([0, 200],[60, 200]) | width(12) | arrow(\"-{Computer Modern Rightarrow[sharp]}\");
 ";
     let figure = compile(src).unwrap_or_else(|d| {
         panic!(
@@ -299,7 +300,7 @@ fn a_name_that_is_not_one_is_still_an_error() {
         "Computer Modern",
         "Rightarrow",
     ] {
-        let doc = format!(r#"line [0, 0] [10, 0] arrow="-{{{bad}}}";"#);
+        let doc = format!(r#"draw line([0, 0],[10, 0]) | arrow("-{{{bad}}}");"#);
         let err = match compile(&doc) {
             Ok(_) => panic!("`{bad}` should not be a name"),
             Err(d) => d
@@ -312,7 +313,7 @@ fn a_name_that_is_not_one_is_still_an_error() {
     }
     // The library's own spelling, in either case.
     for good in ["computer modern rightarrow", "Classical TikZ Rightarrow"] {
-        let doc = format!(r#"line [0, 0] [10, 0] arrow="-{{{good}}}";"#);
+        let doc = format!(r#"draw line([0, 0],[10, 0]) | arrow("-{{{good}}}");"#);
         assert!(compile(&doc).is_ok(), "`{good}` should be a name");
     }
 }

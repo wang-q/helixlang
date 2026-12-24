@@ -263,6 +263,28 @@ pub struct Key {
     pub col: u32,
 }
 
+// Modifier names keep expression built-ins and non-identifier keys distinct.
+pub(crate) const MODIFIER_NAMES: &[(&str, &str)] = &[
+    ("line_join", "join"),
+    ("split_node", "split"),
+    ("minimum", "min"),
+    ("maximum", "max"),
+    ("lower_text", "lower"),
+    ("upper_data", "upper"),
+    ("take_side", "take"),
+    ("outline", "draw"),
+    ("x_axis", "x-axis"),
+    ("y_axis", "y-axis"),
+    ("segment_length", "segment-length"),
+];
+
+pub(crate) fn modifier_name(key: &str) -> &str {
+    MODIFIER_NAMES
+        .iter()
+        .find_map(|&(name, k)| (key == k).then_some(name))
+        .unwrap_or(key)
+}
+
 /// One atom inside a statement: things are collected first, then interpreted by
 /// the statement, which is what lets `line` take a variable number of points.
 #[derive(Clone, Debug, PartialEq)]

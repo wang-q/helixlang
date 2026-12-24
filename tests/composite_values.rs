@@ -82,6 +82,14 @@ fn row_and_edges_keep_each_childs_own_settings() {
 }
 
 #[test]
+fn relative_arms_use_the_common_start() {
+    assert_eq!(
+        svg("draw edges([8,4],[advance([10,0]),arm(relative([0,10])) | angle(35)]);"),
+        svg("draw line([8,4],[18,4]); draw bend([8,4],[8,14]) | angle(35);")
+    );
+}
+
+#[test]
 fn charts_trees_and_projection() {
     assert_eq!(
         svg("options() | x([0,1,2]) as @data;

@@ -16,13 +16,12 @@ fn vars() -> Vars {
     vars
 }
 
-const FIGURE: &str = "\
-rect [0, 0] [360, 160] fill=bg;
-line [40, 40] [40, 140] stroke=border width=1;
-line [40, 40] [340, 40] stroke=border width=1;
-line @curve stroke=accent width=2 cap=round;
-text [40, 24] \"0\" anchor=base size=11 color=text_dim;
-text [340, 24] \"3.0\" anchor=base size=11 color=text_dim;
+const FIGURE: &str = " draw rect([0, 0],[360, 160]) | fill('bg');
+draw line([40, 40],[40, 140]) | stroke('border') | width(1);
+draw line([40, 40],[340, 40]) | stroke('border') | width(1);
+draw line(@curve) | stroke('accent') | width(2) | cap('round');
+draw text([40, 24],\"0\") | anchor('base') | size(11) | color('text_dim');
+draw text([340, 24],\"3.0\") | anchor('base') | size(11) | color('text_dim');
 ";
 
 fn curve(figure: &helixlang::Figure) -> (&[P], bool) {
@@ -69,7 +68,7 @@ fn points_in_an_explicit_loop_have_distinct_names() {
     );
     // 复制出来的每条都要有自己的名字：一个名字只对应一个地方。
     let figure = compile_with(
-        "each zip_strict(@p,@w) as [@at,@name] { point @at name=@name dot; }",
+        "each zip_strict(@p,@w) as [@at,@name] { draw point(@at,@name) | dot(); }",
         &vars,
     )
     .expect("三个点应该画得出来");
@@ -80,7 +79,8 @@ fn points_in_an_explicit_loop_have_distinct_names() {
 /// An array cannot fill a radius slot.
 #[test]
 fn a_polyline_cannot_stand_where_a_number_belongs() {
-    let diags = compile_with("circle [10, 10] r=@curve;", &vars()).expect_err("要报错");
+    let diags =
+        compile_with("draw circle([10, 10],@curve);", &vars()).expect_err("要报错");
     let message = diags
         .iter()
         .map(|d| d.to_string())
@@ -94,7 +94,8 @@ fn a_polyline_cannot_stand_where_a_number_belongs() {
 fn a_polyline_of_one_point_is_still_a_broken_line() {
     let mut vars = Vars::new();
     vars.insert("lonely".to_string(), Var::Polyline(vec![(1.0, 2.0)]));
-    let diags = compile_with("line @lonely stroke=text;", &vars).expect_err("要报错");
+    let diags =
+        compile_with("draw line(@lonely) | stroke('text');", &vars).expect_err("要报错");
     assert!(
         diags[0]
             .msg
@@ -147,7 +148,7 @@ fn complained(source: &str) -> String {
 #[test]
 fn two_columns_become_one_stroke() {
     let figure = compile_with(
-        "map(@t, r => [@r:pos,@r:depth]) as @curve;\nline @curve stroke=accent;",
+        "map(@t, r => [@r:pos,@r:depth]) as @curve;\ndraw line(@curve) | stroke('accent');",
         &table(),
     )
     .expect("应该画得出来");
@@ -157,8 +158,9 @@ fn two_columns_become_one_stroke() {
 #[test]
 fn a_sorted_table_draws_a_sorted_line() {
     let figure = compile_with(
-        "sort_by(@t, r => @r:depth) as @s;\nmap(@s, r => [@r:pos,@r:depth]) as @curve;\n\
-         line @curve stroke=accent;",
+        "sort_by(@t, r => @r:depth) as @s;
+map(@s, r => [@r:pos,@r:depth]) as @curve;
+ draw line(@curve) | stroke('accent');",
         &table(),
     )
     .expect("应该画得出来");
@@ -167,14 +169,15 @@ fn a_sorted_table_draws_a_sorted_line() {
 
 #[test]
 fn missing_fields_return_null_and_cannot_form_a_point() {
-    let message = complained("map(@t, r => [@r:pos,@r:depht]) as @curve; line @curve;");
+    let message =
+        complained("map(@t, r => [@r:pos,@r:depht]) as @curve; draw line(@curve);");
     assert!(message.contains("null"), "{message}");
     assert!(message.contains("Point 1"), "{message}");
 }
 
 #[test]
 fn a_column_of_words_is_not_a_coordinate() {
-    let message = complained("line map(@t, r => [@r:pos,@r:name]);");
+    let message = complained("draw line(map(@t, r => [@r:pos,@r:name]));");
     assert!(message.contains("string"), "{message}");
     assert!(message.contains("Point 1"), "{message}");
 }
@@ -182,7 +185,7 @@ fn a_column_of_words_is_not_a_coordinate() {
 #[test]
 fn array_arithmetic_uses_public_type_rules() {
     let message =
-        complained("map(@t, r => [@r:pos,@r:depth]) + 1 as @curve; line @curve;");
+        complained("map(@t, r => [@r:pos,@r:depth]) + 1 as @curve; draw line(@curve);");
     assert!(message.contains("Type"), "{message}");
 }
 
@@ -190,7 +193,7 @@ fn array_arithmetic_uses_public_type_rules() {
 #[test]
 fn a_call_on_a_missing_table_says_the_name_is_unbound() {
     let diags = compile_with(
-        "map(@coverage, r => [@r:pos,@r:depth]) as @curve;\nline @curve stroke=accent;",
+        "map(@coverage, r => [@r:pos,@r:depth]) as @curve;\ndraw line(@curve) | stroke('accent');",
         &Vars::new(),
     )
     .expect_err("要报错");

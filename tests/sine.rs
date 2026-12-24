@@ -1,5 +1,5 @@
 //! `sine` and `cosine` are the quarter-wave legs of a `line`. For example,
-//! `line [0,0] sine [1,1] cosine [2,0];` joins two cubics continuously.
+//! `draw line([0,0],sine([1,1]),cosine([2,0]));` joins two cubics continuously.
 //! Use the PGF control points (`pgfmanual-en-tikz-paths.tex:788-819`).
 //! The expression functions `sin` and `cos` still take radians.
 
@@ -56,7 +56,7 @@ fn at(p0: P, c1: P, c2: P, p3: P, t: f32) -> P {
 /// The `sine` leg starts steeper than its chord and ends horizontally.
 #[test]
 fn a_sine_leg_starts_steep_and_ends_level() {
-    let fig = ok("line [0, 0] sine [100, 60] stroke=text;");
+    let fig = ok("draw line([0, 0],sine([100, 60])) | stroke('text');");
     let (start, segs) = path(&fig);
     assert!(close(start, 0.0, 0.0), "{start:?}");
     assert_eq!(segs.len(), 1, "一个步子一段：{segs:?}");
@@ -76,7 +76,7 @@ fn a_sine_leg_starts_steep_and_ends_level() {
 /// The `cosine` leg starts horizontally and ends steeper than its chord.
 #[test]
 fn a_cosine_leg_starts_level_and_ends_steep() {
-    let fig = ok("line [0, 0] cosine [100, 60] stroke=text;");
+    let fig = ok("draw line([0, 0],cosine([100, 60])) | stroke('text');");
     let (_, segs) = path(&fig);
     let Seg::Curve { c1, c2, to } = segs[0] else {
         panic!("应该是一段三次曲线：{:?}", segs[0]);
@@ -94,7 +94,7 @@ fn a_cosine_leg_starts_level_and_ends_steep() {
 #[test]
 fn alternating_steps_make_one_wave() {
     let fig = ok(
-        "line [0, 0] sine [100, 60] cosine [200, 0] sine [300, -60] cosine [400, 0] stroke=text;",
+        "draw line([0, 0],sine([100, 60]),cosine([200, 0]),sine([300, -60]),cosine([400, 0])) | stroke('text');",
     );
     let (start, segs) = path(&fig);
     assert_eq!(segs.len(), 4, "四个步子四段：{segs:?}");
@@ -120,7 +120,7 @@ fn alternating_steps_make_one_wave() {
 /// The midpoint of this cubic is within 2.5 pixels of the exact sine.
 #[test]
 fn the_approximation_stays_near_the_curve() {
-    let fig = ok("line [0, 0] sine [100, 100] stroke=text;");
+    let fig = ok("draw line([0, 0],sine([100, 100])) | stroke('text');");
     let (start, segs) = path(&fig);
     let Seg::Curve { c1, c2, to } = segs[0] else {
         panic!("应该是一段三次曲线：{:?}", segs[0]);
@@ -138,7 +138,7 @@ fn the_approximation_stays_near_the_curve() {
 /// A straight leg and a `sine` leg can share a `line`.
 #[test]
 fn a_straight_step_can_sit_before_a_sine() {
-    let fig = ok("line [0, 0] [40, 0] sine [140, 60] stroke=text;");
+    let fig = ok("draw line([0, 0],[40, 0],sine([140, 60])) | stroke('text');");
     let (_, segs) = path(&fig);
     assert_eq!(segs.len(), 2, "{segs:?}");
     assert_eq!(segs[0], Seg::Line(P::new(40.0, 0.0)), "第一段是直的");
@@ -151,7 +151,9 @@ fn a_straight_step_can_sit_before_a_sine() {
 /// `close` adds a straight segment back to the start.
 #[test]
 fn a_closed_wave_comes_back() {
-    let fig = ok("line [0, 0] sine [100, 60] cosine [200, 0] close stroke=text;");
+    let fig = ok(
+        "draw line([0, 0],sine([100, 60]),cosine([200, 0])) | close() | stroke('text');",
+    );
     let (start, segs) = path(&fig);
     assert_eq!(segs.len(), 3, "两步再收口：{segs:?}");
     assert_eq!(segs[2], Seg::Line(start), "最后一截回到起点");
@@ -161,7 +163,7 @@ fn a_closed_wave_comes_back() {
 #[test]
 fn a_wave_is_one_path_like_any_other() {
     let fig = ok(
-        "line [0, 0] sine [100, 60] cosine [200, 0] name=wave; point on_path('wave',0.5) name=mid;",
+        "draw line([0, 0],sine([100, 60]),cosine([200, 0])) | name('wave'); draw point(on_path('wave',0.5),'mid');",
     );
     let Some(place) = fig.names.get("mid") else {
         panic!("点了名就该在名字表里：{:?}", fig.names.keys());
@@ -169,7 +171,7 @@ fn a_wave_is_one_path_like_any_other() {
     let pos = place.at();
     assert!(close(pos, 100.0, 60.0), "一半处落在第一个峰上：{pos:?}");
 
-    let fig = ok("line [0, 0] sine [100, 60] arrow=end stroke=text;");
+    let fig = ok("draw line([0, 0],sine([100, 60])) | arrow('end') | stroke('text');");
     let Some(Item::Path { style, .. }) = fig.items.first() else {
         panic!("波形是一条路径：{:?}", fig.items.first());
     };
@@ -179,7 +181,7 @@ fn a_wave_is_one_path_like_any_other() {
 /// `wave=` decorates a straight segment and cannot be applied to `sine`.
 #[test]
 fn a_wave_and_a_sine_step_are_one_too_many() {
-    let message = err("line [0, 0] sine [100, 60] wave=[6, 20];");
+    let message = err("draw line([0, 0],sine([100, 60])) | wave([6, 20]);");
     assert!(message.contains("wave"), "{message}");
     assert!(message.contains("sin"), "{message}");
 }
@@ -187,14 +189,14 @@ fn a_wave_and_a_sine_step_are_one_too_many() {
 /// `corner=` needs two straight segments to round a corner.
 #[test]
 fn a_corner_and_a_sine_step_are_one_too_many() {
-    let message = err("line [0, 0] sine [100, 60] corner=12;");
+    let message = err("draw line([0, 0],sine([100, 60])) | corner(12);");
     assert!(message.contains("corner"), "{message}");
 }
 
 /// A `sine` leg needs a starting point.
 #[test]
 fn a_sine_step_needs_a_point_before_it() {
-    let message = err("line sine [100, 60] [200, 0];");
+    let message = err("draw line(sine([100, 60]),[200, 0]);");
     assert!(
         message.contains("`sine` has no preceding coordinate"),
         "{message}"
@@ -204,9 +206,9 @@ fn a_sine_step_needs_a_point_before_it() {
 /// A `sine` leg needs an endpoint.
 #[test]
 fn a_sine_step_needs_a_point_after_it() {
-    let message = err("line [0, 0] sine;");
+    let message = err("draw line([0,0],sine());");
     assert!(
-        message.contains("`sine` must be followed by a coordinate"),
+        message.contains("Arity") && message.contains("sine"),
         "{message}"
     );
 }
@@ -214,7 +216,7 @@ fn a_sine_step_needs_a_point_after_it() {
 /// Each segment has a single leg type.
 #[test]
 fn one_step_is_one_curve() {
-    let message = err("line [0, 0] sine cosine [100, 60];");
+    let message = err("draw line([0,0],sine(cosine([100,60])));");
     assert!(
         message.contains("A path segment cannot use both `sine` and `cosine`"),
         "{message}"

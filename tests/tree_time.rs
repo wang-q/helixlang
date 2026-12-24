@@ -2,8 +2,8 @@ use helixlang::{Item, compile, pdf, svg};
 
 #[test]
 fn elapsed_time_axis_and_branch_annotations() {
-    let f=compile(r#"tree [20,100] "((A:2,B:2)X:2,C:4);" mode=chronogram depth=200 gap=40 size=12 support=10 supportpos=0.5 branch={name=X stroke=warm width=3} name=t;
-circle 't_X' r=2;"#).unwrap();
+    let f=compile(r#"draw tree([20,100],"((A:2,B:2)X:2,C:4);") | mode('chronogram') | depth(200) | gap(40) | size(12) | support(10) | supportpos(0.5) | branch(options() | name('X') | stroke('warm') | width(3)) | name('t');
+draw circle('t_X',2);"#).unwrap();
     assert!(
         f.items
             .iter()
@@ -23,8 +23,8 @@ circle 't_X' r=2;"#).unwrap();
 
 #[test]
 fn collapsing_a_clade_removes_only_its_descendants() {
-    let src = r#"circle 't_X' r=2;
- tree [10,60] "((A:2,B:2)X:2,C:4);" depth=200 gap=40 name=t collapse=X;"#;
+    let src = r#"draw circle('t_X',2);
+ draw tree([10,60],"((A:2,B:2)X:2,C:4);") | depth(200) | gap(40) | name('t') | collapse('X');"#;
     let f = compile(src).unwrap();
     assert!(matches!(f.items[0], Item::Circle{center,..} if center.x==110.));
     assert!(
@@ -32,23 +32,26 @@ fn collapsing_a_clade_removes_only_its_descendants() {
             .iter()
             .any(|i| matches!(i,Item::Text{text,..} if text=="X"))
     );
-    assert!(compile(&format!("{src} circle 't_A' r=2;")).is_err());
+    assert!(compile(&format!("{src} draw circle('t_A',2);")).is_err());
 }
 
 #[test]
 fn invalid_tree_annotations_fail() {
     for opts in [
-        "collapse=A",
-        "collapse=unknown",
-        "supportpos=2",
-        "branch={name=Q stroke=warm}",
-        "branch={name=A fill=warm}",
-        "branch={name=A width=3} branch={name=A width=1}",
-        "mode=tidy supportpos=0.5",
-        "mode=chronogram",
+        "| collapse('A')",
+        "| collapse('unknown')",
+        "| supportpos(2)",
+        "| branch(options() | name('Q') | stroke('warm'))",
+        "| branch(options() | name('A') | fill('warm'))",
+        "| branch(options() | name('A') | width(3)) | branch(options() | name('A') | width(1))",
+        "| mode('tidy') | supportpos(0.5)",
+        "| mode('chronogram')",
     ] {
-        let src = format!(r#"tree [0,0] "(A,B);" depth=120 {opts};"#);
+        let src = format!(r#"draw tree([0,0],"(A,B);") | depth(120) {opts};"#);
         assert!(compile(&src).is_err(), "{src}");
     }
-    assert!(compile(r#"tree [0,0] "(A:0,B:0);" mode=chronogram depth=100;"#).is_err());
+    assert!(
+        compile(r#"draw tree([0,0],"(A:0,B:0);") | mode('chronogram') | depth(100);"#)
+            .is_err()
+    );
 }

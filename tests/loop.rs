@@ -50,8 +50,9 @@ fn close(a: P, x: f32, y: f32) -> bool {
 /// `loop above` on a circle: out of 105°, back into 75°.
 #[test]
 fn a_loop_leaves_and_returns_on_the_border() {
-    let fig =
-        ok("circle [100, 100] r=50 name=q;\nbend 'q' 'q' out=105 in=75 looseness=8;");
+    let fig = ok(
+        "draw circle([100, 100],50) | name('q');\ndraw bend('q','q') | out(105) | in(75) | looseness(8);",
+    );
     let (p0, c1, c2, p3) = curve(&fig);
     assert!(close(p0, 87.06, 148.30), "起点在 105° 的边框上：{p0:?}");
     assert!(close(p3, 112.94, 148.30), "终点在 75° 的边框上：{p3:?}");
@@ -78,8 +79,9 @@ fn a_loop_leaves_and_returns_on_the_border() {
 /// The same statement mirrored: the loop hangs under the circle.
 #[test]
 fn a_loop_below_hangs_under_the_shape() {
-    let fig =
-        ok("circle [100, 100] r=50 name=q;\nbend 'q' 'q' out=285 in=255 looseness=8;");
+    let fig = ok(
+        "draw circle([100, 100],50) | name('q');\ndraw bend('q','q') | out(285) | in(255) | looseness(8);",
+    );
     let (p0, c1, c2, p3) = curve(&fig);
     assert!(close(p0, 112.94, 51.70), "起点在 285° 的边框上：{p0:?}");
     assert!(close(p3, 87.06, 51.70), "终点在 255° 的边框上：{p3:?}");
@@ -93,8 +95,9 @@ fn a_loop_below_hangs_under_the_shape() {
 /// A box has a border too: both ends land on its top edge.
 #[test]
 fn a_loop_on_a_box_leaves_from_its_top_edge() {
-    let fig =
-        ok("rect [0, 0] [200, 120] name=b;\nbend 'b' 'b' out=105 in=75 looseness=8;");
+    let fig = ok(
+        "draw rect([0, 0],[200, 120]) | name('b');\ndraw bend('b','b') | out(105) | in(75) | looseness(8);",
+    );
     let (p0, _, _, p3) = curve(&fig);
     assert!((p0.y - 120.0).abs() < 1e-3, "起点在上边：{p0:?}");
     assert!((p3.y - 120.0).abs() < 1e-3, "终点也在上边：{p3:?}");
@@ -104,7 +107,9 @@ fn a_loop_on_a_box_leaves_from_its_top_edge() {
 /// A loop has to leave by one direction and come back by another.
 #[test]
 fn a_loop_with_one_angle_at_both_ends_is_reported() {
-    let d = diags("circle [100, 100] r=50 name=q;\nbend 'q' 'q' angle=90;");
+    let d = diags(
+        "draw circle([100, 100],50) | name('q');\ndraw bend('q','q') | angle(90);",
+    );
     assert_eq!(d.len(), 1, "{d:?}");
     assert!(d[0].msg.contains("`out=`"), "{}", d[0].msg);
     assert_eq!(d[0].line, 2);
@@ -114,7 +119,7 @@ fn a_loop_with_one_angle_at_both_ends_is_reported() {
 /// stays the one point it was — the zero-length rule of §3.1, not a loop.
 #[test]
 fn two_points_on_one_spot_stay_the_point_they_were() {
-    let fig = ok("bend [10, 10] [10, 10] out=105 in=75;");
+    let fig = ok("draw bend([10, 10],[10, 10]) | out(105) | in(75);");
     let (p0, c1, c2, p3) = curve(&fig);
     for p in [p0, c1, c2, p3] {
         assert!(close(p, 10.0, 10.0), "四个点都在原处：{p:?}");
@@ -125,7 +130,7 @@ fn two_points_on_one_spot_stay_the_point_they_were() {
 #[test]
 fn an_arrow_on_a_loop_arrives_at_the_border() {
     let fig = ok(
-        "circle [100, 100] r=50 name=q;\nbend 'q' 'q' out=105 in=75 looseness=8 arrow=end;",
+        "draw circle([100, 100],50) | name('q');\ndraw bend('q','q') | out(105) | in(75) | looseness(8) | arrow('end');",
     );
     let Some(Item::Curve { style, .. }) = fig
         .items

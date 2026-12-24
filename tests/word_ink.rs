@@ -44,9 +44,9 @@ fn count(src: &str) -> usize {
 /// 三条语句都写同一行字：`text` 一段正文、`math` 一条公式、`row` 一段正文。
 fn lines(key: &str) -> [String; 3] {
     [
-        format!("text [0, 0] \"x\" {key};"),
-        format!("math [0, 0] \"x^2\" {key};"),
-        format!("row [0, 0] {key} {{ \"x\"; }}"),
+        format!("draw text([0, 0],\"x\") {key};"),
+        format!("draw math([0, 0],\"x^2\") {key};"),
+        format!("draw row([0, 0],[\"x\"]) {key};"),
     ]
 }
 
@@ -54,18 +54,18 @@ fn lines(key: &str) -> [String; 3] {
 #[test]
 fn the_pen_keys_have_no_stroke_to_land_on() {
     for key in [
-        "stroke=accent",
-        "width=5",
-        "dash=dashed",
-        "dashphase=2",
-        "double=accent",
-        "cap=round",
-        "join=round",
-        "miterlimit=3",
+        "| stroke('accent')",
+        "| width(5)",
+        "| dash('dashed')",
+        "| dashphase(2)",
+        "| double('accent')",
+        "| cap('round')",
+        "| line_join('round')",
+        "| miterlimit(3)",
     ] {
         for src in lines(key) {
             let said = message(&src);
-            let name = key.split('=').next().unwrap();
+            let name = key.trim_start_matches("| ").split('(').next().unwrap();
             assert!(said.contains("has no stroke"), "`{src}` 该说这一句：{said}");
             assert!(said.contains(name), "要指到是哪个键：{said}");
         }
@@ -76,12 +76,16 @@ fn the_pen_keys_have_no_stroke_to_land_on() {
 #[test]
 fn each_key_of_a_pair_is_named() {
     for (key, names) in [
-        ("dash=dashed dashexpand", ["dash", "dashexpand"]),
-        ("double=accent core=2", ["double", "core"]),
-        ("double=accent centers=4", ["double", "centers"]),
+        ("| dash('dashed') | dashexpand()", ["dash", "dashexpand"]),
+        ("| double('accent') | core(2)", ["double", "core"]),
+        ("| double('accent') | centers(4)", ["double", "centers"]),
     ] {
-        let said = message(&format!("text [0, 0] \"x\" {key};"));
-        assert_eq!(count(&format!("text [0, 0] \"x\" {key};")), 2, "{said}");
+        let said = message(&format!("draw text([0, 0],\"x\") {key};"));
+        assert_eq!(
+            count(&format!("draw text([0, 0],\"x\") {key};")),
+            2,
+            "{said}"
+        );
         for name in names {
             assert!(said.contains(&format!("`{name}`")), "少了 `{name}`：{said}");
         }
@@ -91,15 +95,20 @@ fn each_key_of_a_pair_is_named() {
 /// 面上的键：一行字底下那块是 `bg=`，不是一块可以上色的面。
 #[test]
 fn the_face_keys_have_no_border_to_cover() {
-    for key in ["fill=accent", "fillrule=evenodd", "pattern=dots"] {
+    for key in [
+        "| fill('accent')",
+        "| fillrule('evenodd')",
+        "| pattern('dots')",
+    ] {
         for src in lines(key) {
             let said = message(&src);
             assert!(said.contains("has no face"), "`{src}` 该说这一句：{said}");
         }
     }
-    let said = message("text [0, 0] \"x\" fill=['accent','text'] shadeangle=30;");
+    let said =
+        message("draw text([0, 0],\"x\") | fill(['accent','text']) | shadeangle(30);");
     assert_eq!(
-        count("text [0, 0] \"x\" fill=['accent','text'] shadeangle=30;"),
+        count("draw text([0, 0],\"x\") | fill(['accent','text']) | shadeangle(30);"),
         2,
         "{said}"
     );
@@ -108,7 +117,7 @@ fn the_face_keys_have_no_border_to_cover() {
 /// 尖挂在一条路径的两头：这三句没有路径。
 #[test]
 fn the_tip_keys_have_no_path_to_sit_on() {
-    for src in lines("tips=never") {
+    for src in lines("| tips('never')") {
         let said = message(&src);
         assert!(said.contains("has no path"), "`{src}` 该说这一句：{said}");
         assert!(said.contains("tips"), "{said}");
@@ -118,12 +127,11 @@ fn the_tip_keys_have_no_path_to_sit_on() {
 /// Text, formulas and rows carry alpha in `color=`, so none accepts `opacity=`.
 #[test]
 fn words_use_color_alpha_instead_of_opacity() {
-    for src in lines("opacity=0.5") {
+    for src in lines("| opacity(0.5)") {
         let said = message(&src);
         assert!(said.contains("opacity"), "`{src}` 该点出这个键：{said}");
         assert!(
-            said.contains("put transparency on the color value")
-                || said.contains("color="),
+            said.contains("color(alpha(") || said.contains("color="),
             "要给出可用的写法：{said}"
         );
     }
@@ -133,13 +141,13 @@ fn words_use_color_alpha_instead_of_opacity() {
 #[test]
 fn a_key_that_complains_about_its_value_is_not_named_twice() {
     for key in [
-        "width=x",
-        "fill=white",
-        "shadeangle=30",
-        "core=2",
-        "dash=rainbow",
+        "| width('x')",
+        "| fill('white')",
+        "| shadeangle(30)",
+        "| core(2)",
+        "| dash('rainbow')",
     ] {
-        let src = format!("text [0, 0] \"x\" {key};");
+        let src = format!("draw text([0, 0],\"x\") {key};");
         assert_eq!(count(&src), 1, "{src} 只该报一句：{}", message(&src));
     }
 }
@@ -147,7 +155,7 @@ fn a_key_that_complains_about_its_value_is_not_named_twice() {
 /// `style=` 里带过来的笔键也算这一句的：它落不到这一行字上。
 #[test]
 fn a_pen_key_from_a_style_is_named_too() {
-    let src = "style edge = width=3 dash=dashed;\ntext [0, 0] \"x\" style=edge;\n";
+    let src = "style edge = options() | width(3) | dash('dashed');\ndraw text([0, 0],\"x\") | style('edge');\n";
     let said = message(src);
     assert!(said.contains("has no stroke"), "{said}");
     assert!(said.contains("`width`"), "{said}");
@@ -156,38 +164,39 @@ fn a_pen_key_from_a_style_is_named_too() {
 /// `arrow` 是唯一一句这三句答得上来的：`none` 说的是"这条线没有端点"。
 #[test]
 fn the_one_end_word_a_line_of_type_answers() {
-    assert_eq!(ok("text [0, 0] \"x\" arrow=none;").items.len(), 1);
-    let said = message("text [0, 0] \"x\" arrow=end;");
+    assert_eq!(
+        ok("draw text([0, 0],\"x\") | arrow('none');").items.len(),
+        1
+    );
+    let said = message("draw text([0, 0],\"x\") | arrow('end');");
     assert!(said.contains("has no endpoints to draw an arrow"), "{said}");
 }
 
 #[test]
 fn words_require_a_colour_instead_of_none() {
-    for src in lines("color=none") {
+    for src in lines("| color('none')") {
         let said = message(&src);
-        assert!(
-            said.contains("`color=none` makes no sense"),
-            "{src}: {said}"
-        );
+        assert!(said.contains("Text needs a color"), "{src}: {said}");
     }
 }
 
 /// `bg=` 只有 `text` 与 `math` 有：`row` 写它是这一句不认这个键，不是"没有面"。
 #[test]
 fn bg_belongs_to_a_line_of_type_not_a_row() {
-    let fig = ok("text [0, 0] \"Hi\" color=accent bg=bg;\n");
+    let fig = ok("draw text([0, 0],\"Hi\") | color('accent') | bg('bg');\n");
     assert!(matches!(fig.items[0], Item::Rect { .. }), "{:?}", fig.items);
     assert!(matches!(fig.items[1], Item::Text { .. }), "{:?}", fig.items);
-    let said = message("row [0, 0] bg=bg { \"x\"; }");
+    let said = message("draw row([0, 0],[\"x\"]) | bg('bg');");
     assert!(said.contains("cannot be used on this statement"), "{said}");
 }
 
 /// 一条真实的图：三条语句各写一句，墨与底色照旧。
 #[test]
 fn a_figure_that_sets_three_kinds_of_words_still_sets_them() {
-    let fig = ok("text [20, 60] \"$x$\" color=accent bg=bg;\n\
-                  math [20, 30] \"x^2 + 1\" color=accent;\n\
-                  row [20, 0] color=accent gap=8 { \"so\"; math \"x\"; }\n");
+    let fig = ok("draw text([20, 60],\"$x$\") | color('accent') | bg('bg');
+ draw math([20, 30],\"x^2 + 1\") | color('accent');
+ draw row([20, 0],[\"so\",formula(\"x\")]) | color('accent') | gap(8);
+");
     let texts = fig
         .items
         .iter()

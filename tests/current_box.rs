@@ -68,8 +68,9 @@ fn shape_of<'a>(fig: &'a Figure, name: &str) -> &'a helixlang::Shape {
 fn ink_is_what_was_drawn_above_the_statement() {
     // The manual's figure: two circles, then a rectangle around what they cover.
     // The box is the ink, so each circle brings half a line width of stroke.
-    let fig = ok("circle [0, 0] r=10;\ncircle [80, 40] r=20;\n\
-                  rect anchor('ink','south_west') anchor('ink','north_east');");
+    let fig = ok("draw circle([0, 0],10);
+draw circle([80, 40],20);
+ draw rect(anchor('ink','south_west'),anchor('ink','north_east'));");
     assert!(same(rect_at(&fig, 2), (-10.5, -10.5, 100.5, 60.5)));
 }
 
@@ -77,18 +78,18 @@ fn ink_is_what_was_drawn_above_the_statement() {
 fn computed_box_names_use_the_same_geometry_as_literals() {
     let src = r#"
         fmt("%()k","in") as @box;
-        circle [10,20] r=10;
+        draw circle([10,20],10);
         anchor(@box,"north_east") as @corner;
-        rect anchor(@box,"south_west") @corner;
-        circle [50,30] r=5;
-        point @corner name=updated;
-        rect fit @box pad=0;
+        draw rect(anchor(@box,"south_west"),@corner);
+        draw circle([50,30],5);
+        draw point(@corner,'updated');
+        draw rect(@box) | fit() | pad(0);
     "#;
     let fig = ok(src);
     assert!(same(rect_at(&fig, 1), (-0.5, 9.5, 20.5, 30.5)));
     assert!(same(rect_at(&fig, 3), (-1., 9., 55.5, 35.5)));
     assert_eq!(fig.names["updated"].at(), helixlang::P::new(55.5, 35.5));
-    let before = err(r#"circle anchor(fmt("%()k","in"),"north") r=1;"#);
+    let before = err(r#"draw circle(anchor(fmt("%()k","in"),"north"),1);"#);
     assert!(before.contains("nothing has been drawn"), "{before}");
 }
 
@@ -96,12 +97,12 @@ fn computed_box_names_use_the_same_geometry_as_literals() {
 fn a_caller_supplied_box_name_works_in_a_group_and_a_clip() {
     use helixlang::{Font, Var, Vars, compile_with_source_map};
     let src = r#"
-        rect [0,0] [40,20] fill=bg;
-        group name=outline {
-            rect anchor(@box,"south_west") anchor(@box,"north_east") fill=warm;
+        draw rect([0,0],[40,20]) | fill('bg');
+        draw group() | name('outline') {
+            draw rect(anchor(@box,"south_west"),anchor(@box,"north_east")) | fill('warm');
         }
         clip @box;
-        circle [30,10] r=30;
+        draw circle([30,10],30);
     "#;
     let inputs = Vars::from([("box".into(), Var::Text("ink".into()))]);
     let mapped = compile_with_source_map(src, &inputs, Font::builtin()).unwrap();
@@ -116,11 +117,11 @@ fn a_registered_picture_can_read_the_box_of_the_drawing() {
     use helixlang::{Font, Library, Vars};
     let mut library = Library::default();
     library
-        .register_pic("frame", r#"rect fit "ink" pad=2;"#)
+        .register_pic("frame", r#"draw rect("ink") | fit() | pad(2);"#)
         .unwrap();
     let fig = library
         .compile(
-            "circle [0,0] r=10; usepic frame;",
+            "draw circle([0,0],10); draw usepic('frame');",
             &Vars::new(),
             Font::builtin(),
         )
@@ -132,18 +133,18 @@ fn a_registered_picture_can_read_the_box_of_the_drawing() {
 fn a_cached_box_tracks_changes_in_visibility_and_grouping() {
     let fig = ok(r#"
         fmt("%()k","in") as @box;
-        rect [0,0] [20,20] fill=bg;
-        group floating {
-            rect [80,80] [90,90] fill=warm;
-            point anchor(@box,"north_east") name=inside;
+        draw rect([0,0],[20,20]) | fill('bg');
+        draw group() | floating() {
+            draw rect([80,80],[90,90]) | fill('warm');
+            draw point(anchor(@box,"north_east"),'inside');
         }
-        point anchor(@box,"north_east") name=outside;
-        group opacity=0.5 {
-            rect [20,20] [30,30] fill=warm;
-            point anchor(@box,"north_east") name=first;
-            rect [30,30] [40,40] fill=warm;
+        draw point(anchor(@box,"north_east"),'outside');
+        draw group() | opacity(0.5) {
+            draw rect([20,20],[30,30]) | fill('warm');
+            draw point(anchor(@box,"north_east"),'first');
+            draw rect([30,30],[40,40]) | fill('warm');
         }
-        rect fit @box pad=0;
+        draw rect(@box) | fit() | pad(0);
     "#);
     assert_eq!(fig.names["inside"].at(), helixlang::P::new(90., 90.));
     assert_eq!(fig.names["outside"].at(), helixlang::P::new(20., 20.));
@@ -156,8 +157,8 @@ fn a_statement_is_not_in_its_own_box() {
     // The rectangle that reads the box is written after the box is measured, so
     // its own stroke is not in it: the four numbers are the first rectangle's,
     // half a line width out.
-    let fig = ok("rect [0, 0] [40, 20];\n\
-                  rect anchor('ink','south_west') anchor('ink','north_east') stroke=none;");
+    let fig = ok("draw rect([0, 0],[40, 20]);
+ draw rect(anchor('ink','south_west'),anchor('ink','north_east')) | stroke('none');");
     assert!(same(rect_at(&fig, 1), (-0.5, -0.5, 40.5, 20.5)));
 }
 
@@ -165,11 +166,11 @@ fn a_statement_is_not_in_its_own_box() {
 fn the_box_grows_as_the_file_goes_on() {
     // The manual's second box: it takes in the third circle *and* the first
     // rectangle, which is by then just another thing drawn.
-    let fig = ok("circle [0, 0] r=10;\n\
-                  circle [80, 40] r=20;\n\
-                  rect anchor('ink','south_west') anchor('ink','north_east');\n\
-                  circle [140, -40] r=10;\n\
-                  rect anchor('ink','south_west') anchor('ink','north_east') width=3;");
+    let fig = ok("draw circle([0, 0],10);
+ draw circle([80, 40],20);
+ draw rect(anchor('ink','south_west'),anchor('ink','north_east'));
+ draw circle([140, -40],10);
+ draw rect(anchor('ink','south_west'),anchor('ink','north_east')) | width(3);");
     assert!(same(rect_at(&fig, 4), (-11.0, -50.5, 150.5, 61.0)));
 }
 
@@ -177,10 +178,10 @@ fn the_box_grows_as_the_file_goes_on() {
 fn ink_is_a_shape_with_fifteen_anchors() {
     // One word, the same table a named box uses: `north`, a corner and the two
     // side midpoints all answer.
-    let fig = ok("rect [0, 0] [60, 40] fill=bg;\n\
-                  text anchor('ink','north') \"上\" anchor=south;\n\
-                  text anchor('ink','south_east') \"角\" anchor=north_east;\n\
-                  line anchor('ink','west') anchor('ink','east');");
+    let fig = ok("draw rect([0, 0],[60, 40]) | fill('bg');
+ draw text(anchor('ink','north'),\"上\") | anchor('south');
+ draw text(anchor('ink','south_east'),\"角\") | anchor('north_east');
+ draw line(anchor('ink','west'),anchor('ink','east'));");
     let Item::Line { pts, .. } = &fig.items[3] else {
         panic!("第四条不是线");
     };
@@ -200,7 +201,9 @@ fn ink_is_a_shape_with_fifteen_anchors() {
 fn ink_can_be_fitted_around() {
     // `fit` reads a named shape's four corners, and `ink` is a shape for that
     // purpose: the ellipse wraps the box and adds its own `pad=`.
-    let fig = ok("rect [10, 10] [60, 40] fill=bg;\nellipse fit 'ink' pad=5 name=wrap;");
+    let fig = ok(
+        "draw rect([10, 10],[60, 40]) | fill('bg');\ndraw ellipse('ink') | fit() | pad(5) | name('wrap');",
+    );
     let s = shape_of(&fig, "wrap");
     assert!(close(s.center.x, 35.0) && close(s.center.y, 25.0), "{s:?}");
     assert!(close(s.u.0, 30.0) && close(s.v.1, 20.0), "{s:?}");
@@ -210,9 +213,9 @@ fn ink_can_be_fitted_around() {
 fn a_box_measured_from_ink_can_be_named() {
     // Its size is only known while it is written, so the name lands at the end
     // of that statement — the rule `group name=` follows.
-    let fig = ok("circle [0, 0] r=10;\n\
-                  rect anchor('ink','south_west') anchor('ink','north_east') name=all;\n\
-                  text anchor('all','north') \"整体\" anchor=south;");
+    let fig = ok("draw circle([0, 0],10);
+ draw rect(anchor('ink','south_west'),anchor('ink','north_east')) | name('all');
+ draw text(anchor('all','north'),\"整体\") | anchor('south');");
     let s = shape_of(&fig, "all");
     assert!(close(s.center.x, 0.0) && close(s.center.y, 0.0), "{s:?}");
     assert!(close(s.u.0, 10.5) && close(s.v.1, 10.5), "{s:?}");
@@ -222,7 +225,8 @@ fn a_box_measured_from_ink_can_be_named() {
 fn a_line_from_ink_stops_at_its_border() {
     // A bare `"ink"` is the middle of the box, and an end that names a shape is
     // trimmed to its border like any other: the line leaves the east side.
-    let fig = ok("rect [0, 0] [40, 40] fill=bg;\nline 'ink' [200, 20];");
+    let fig =
+        ok("draw rect([0, 0],[40, 40]) | fill('bg');\ndraw line('ink',[200, 20]);");
     let Item::Line { pts, .. } = &fig.items[1] else {
         panic!("第二条不是线");
     };
@@ -238,10 +242,10 @@ fn a_written_bbox_freezes_ink() {
     // PGF stops counting at the end of the path that says `use as bounding box`,
     // so the node answers with that frame from then on, however much is drawn
     // afterwards.
-    let fig = ok("circle [0, 0] r=10;\n\
-                  bbox [0, 0] [100, 100];\n\
-                  circle [200, 0] r=10;\n\
-                  rect anchor('ink','south_west') anchor('ink','north_east') stroke=none;");
+    let fig = ok("draw circle([0, 0],10);
+ bbox [[0, 0],[100, 100]];
+ draw circle([200, 0],10);
+ draw rect(anchor('ink','south_west'),anchor('ink','north_east')) | stroke('none');");
     assert!(same(rect_at(&fig, 2), (-10.5, -10.5, 100.0, 100.0)));
 }
 
@@ -249,14 +253,15 @@ fn a_written_bbox_freezes_ink() {
 fn a_trim_does_not_move_ink() {
     // `trim` is the page's edge, not the ink's: the box still ends where the
     // last stroke reached.
-    let fig = ok("line [-40, 0] [60, 0];\ntrim left=0;\n\
-                  rect anchor('ink','south_west') anchor('ink','north_east') stroke=none;");
+    let fig = ok("draw line([-40, 0],[60, 0]);
+trim options() | left(0);
+ draw rect(anchor('ink','south_west'),anchor('ink','north_east')) | stroke('none');");
     assert!(same(rect_at(&fig, 1), (-40.5, -0.5, 60.5, 0.5)));
 }
 
 #[test]
 fn ink_before_anything_is_drawn_is_refused() {
-    let msg = err("text anchor('ink','north') \"x\";");
+    let msg = err("draw text(anchor('ink','north'),\"x\");");
     assert!(
         msg.contains("nothing has been drawn before this statement"),
         "{msg}"
@@ -265,13 +270,13 @@ fn ink_before_anything_is_drawn_is_refused() {
 
 #[test]
 fn the_word_is_not_the_author_s() {
-    let msg = err("rect [0, 0] [40, 20] name=ink;");
+    let msg = err("draw rect([0, 0],[40, 20]) | name('ink');");
     assert!(msg.contains("is reserved for the box up to here"), "{msg}");
 }
 
 #[test]
 fn ink_is_not_a_path() {
-    let msg = err("rect [0, 0] [40, 20];\ntext on_path('ink',0.5) \"x\";");
+    let msg = err("draw rect([0, 0],[40, 20]);\ndraw text(on_path('ink',0.5),\"x\");");
     assert!(
         msg.contains("has anchors but no endpoints or path parameter"),
         "{msg}"

@@ -56,9 +56,9 @@ fn size(b: Bounds) -> (f32, f32) {
 /// 圆，红的圆只留下落在里面的那一弯。画出来的圆在窗上面，所以它不算被裁的那一份。
 #[test]
 fn the_rest_of_the_picture_shows_only_inside_the_window() {
-    let fig = ok("circle [0, 0] r=50 width=4 name=c;
+    let fig = ok("draw circle([0, 0],50) | width(4) | name('c');
          clip 'c';
-         circle [50, 0] r=50 fill=#ff0000;");
+         draw circle([50, 0],50) | fill('#ff0000');");
     assert_eq!(fig.items.len(), 2, "圆与那个窗：{:?}", fig.items);
     let Item::Circle { center, r, .. } = windows(&fig)[0] else {
         panic!("窗该是那个圆：{:?}", windows(&fig)[0]);
@@ -79,9 +79,9 @@ fn the_rest_of_the_picture_shows_only_inside_the_window() {
 /// 停止计数（`pgfcorepathusage.code.tex:172`），窗自己进尺寸，窗里进的墨不进。
 #[test]
 fn the_paper_is_the_window_not_what_shows_through_it() {
-    let fig = ok("circle [0, 0] r=56.9 name=c stroke=none;
+    let fig = ok("draw circle([0, 0],56.9) | name('c') | stroke('none');
          clip 'c';
-         circle [56.9, 0] r=56.9 fill=#ff0000;");
+         draw circle([56.9, 0],56.9) | fill('#ff0000');");
     let (w, h) = size(fig.bounds);
     assert!(
         (w - 113.8).abs() < 1e-3 && (h - 113.8).abs() < 1e-3,
@@ -102,10 +102,10 @@ fn the_paper_is_the_window_not_what_shows_through_it() {
 /// 窗只管它下面的语句：上面画过的东西照旧落在纸里，哪怕它远在窗外面。
 #[test]
 fn ink_above_the_window_is_not_cut() {
-    let fig = ok("line [100, 0] [200, 0] width=1;
-         rect [0, 0] [40, 40] name=w stroke=none;
+    let fig = ok("draw line([100, 0],[200, 0]) | width(1);
+         draw rect([0, 0],[40, 40]) | name('w') | stroke('none');
          clip 'w';
-         line [0, 40] [40, 80] width=1;");
+         draw line([0, 40],[40, 80]) | width(1);");
     let (w, h) = size(fig.bounds);
     assert!((fig.bounds.min.x).abs() < 1e-3, "{:?}", fig.bounds);
     assert!(
@@ -124,11 +124,11 @@ fn ink_above_the_window_is_not_cut() {
 /// PGF 的裁切是累加的（`pgfmanual-en-tikz-actions.tex:1202-1206`）。
 #[test]
 fn two_windows_intersect() {
-    let fig = ok("rect [0, 0] [100, 100] name=a stroke=none;
-         rect [20, 20] [60, 60] name=b stroke=none;
+    let fig = ok("draw rect([0, 0],[100, 100]) | name('a') | stroke('none');
+         draw rect([20, 20],[60, 60]) | name('b') | stroke('none');
          clip 'a';
          clip 'b';
-         line [0, 0] [100, 100] width=2;");
+         draw line([0, 0],[100, 100]) | width(2);");
     let Item::Clip { region, items } = &fig.items[2] else {
         panic!("第三件该是外面那个窗：{:?}", fig.items[2]);
     };
@@ -166,9 +166,11 @@ fn two_windows_intersect() {
 /// 一条起了名字的路径也能当窗，收口由裁切自己加。
 #[test]
 fn a_named_path_is_a_window_too() {
-    let fig = ok("line [0, 0] [100, 0] [100, 60] stroke=none name=w;
+    let fig = ok(
+        "draw line([0, 0],[100, 0],[100, 60]) | stroke('none') | name('w');
          clip 'w';
-         circle [50, 30] r=40 fill=#ff0000;");
+         draw circle([50, 30],40) | fill('#ff0000');",
+    );
     let Item::Line { pts, closed, .. } = windows(&fig)[0] else {
         panic!("窗该是那条折线：{:?}", windows(&fig)[0]);
     };
@@ -185,7 +187,7 @@ fn five_windows_that_cannot_be_written() {
         "{message}"
     );
 
-    let message = err("rect [0, 0] [10, 10] name=a; clip 'a' 'a';");
+    let message = err("draw rect([0, 0],[10, 10]) | name('a'); clip 'a' 'a';");
     assert!(message.contains("Invalid syntax here"), "{message}");
 
     let message = err("clip 'nope';");
@@ -194,18 +196,19 @@ fn five_windows_that_cannot_be_written() {
         "{message}"
     );
 
-    let message = err("point [10, 10] name=p; clip 'p';");
+    let message = err("draw point([10, 10],'p'); clip 'p';");
     assert!(message.contains("is a point"), "{message}");
 
-    let message = err("rect [0, 0] [10, 10] name=a; group { clip 'a'; }");
+    let message =
+        err("draw rect([0, 0],[10, 10]) | name('a'); draw group() { clip 'a'; }");
     assert!(message.contains("only allowed at top level"), "{message}");
 }
 
 /// 窗与图层画不到一起：裁的是整幅画剩下的部分，图层把它切成几摞就说不清裁谁了。
 #[test]
 fn a_window_and_a_layer_do_not_mix() {
-    let message = err("rect [0, 0] [10, 10] name=a;
-         line [0, 0] [10, 10];
+    let message = err("draw rect([0, 0],[10, 10]) | name('a');
+         draw line([0, 0],[10, 10]);
          layer 1;
          clip 'a';");
     assert!(
@@ -213,8 +216,8 @@ fn a_window_and_a_layer_do_not_mix() {
         "{message}"
     );
 
-    let message = err("rect [0, 0] [10, 10] name=a;
-         line [0, 0] [10, 10];
+    let message = err("draw rect([0, 0],[10, 10]) | name('a');
+         draw line([0, 0],[10, 10]);
          clip 'a';
          layer 1;");
     assert!(message.contains("after `clip`"), "{message}");
@@ -222,32 +225,36 @@ fn a_window_and_a_layer_do_not_mix() {
 
 #[test]
 fn repeating_the_current_layer_does_not_conflict_with_clipping() {
-    let before = ok("rect [0, 0] [10, 10] name=a; line [0, 0] [10, 10];\
-         layer 0; clip 'a'; line [10, 0] [0, 10];");
+    let before = ok(
+        "draw rect([0, 0],[10, 10]) | name('a'); draw line([0, 0],[10, 10]); layer 0; clip 'a'; draw line([10, 0],[0, 10]);",
+    );
     assert_eq!(before.layers().len(), 1);
 
-    let after = ok("rect [0, 0] [10, 10] name=a; line [0, 0] [10, 10];\
-         clip 'a'; layer 0; line [10, 0] [0, 10];");
+    let after = ok(
+        "draw rect([0, 0],[10, 10]) | name('a'); draw line([0, 0],[10, 10]); clip 'a'; layer 0; draw line([10, 0],[0, 10]);",
+    );
     assert_eq!(after.layers().len(), 1);
 }
 
 /// 带键、以及带一个字符串，都是把窗当成了形状：它只收一个名字。
 #[test]
 fn a_window_takes_no_keys() {
-    let message = err("rect [0, 0] [10, 10] name=a; clip 'a' width=2;");
+    let message = err("draw rect([0, 0],[10, 10]) | name('a'); clip 'a' width=2;");
     assert!(message.contains("Invalid syntax here"), "{message}");
 
-    let message = err("rect [0, 0] [10, 10] name=a; clip 'a' \"x\";");
+    let message = err("draw rect([0, 0],[10, 10]) | name('a'); clip 'a' \"x\";");
     assert!(message.contains("Invalid syntax here"), "{message}");
 }
 
 /// 窗里的图元不是“不见了”，而是照着窗的几何写进 `<clipPath>`：文件里各出现一次。
 #[test]
 fn the_window_is_one_mask_and_one_wrapper() {
-    let out = svg::to_svg(&ok("rect [0, 0] [80, 40] name=w stroke=none;
+    let out = svg::to_svg(&ok(
+        "draw rect([0, 0],[80, 40]) | name('w') | stroke('none');
          clip 'w';
-         line [0, 0] [80, 40] width=2;
-         circle [40, 20] r=10 fill=#ff0000;"));
+         draw line([0, 0],[80, 40]) | width(2);
+         draw circle([40, 20],10) | fill('#ff0000');",
+    ));
     assert_eq!(out.matches("<clipPath").count(), 1, "{out}");
     assert_eq!(out.matches("<g ").count(), 1, "只该包一层：{out}");
     // 窗里的两件都在那一层里面。
@@ -259,17 +266,20 @@ fn the_window_is_one_mask_and_one_wrapper() {
 fn ink_during_top_level_clipping_uses_the_outer_region() {
     for (prefix, center) in [
         ("", 50.0),
-        ("circle [-100,50] r=10 stroke=none fill=accent;", -5.0),
+        (
+            "draw circle([-100,50],10) | stroke('none') | fill('accent');",
+            -5.0,
+        ),
     ] {
         for extra in ["", "clip 'inner';"] {
             let fig = ok(&format!(
                 "{prefix}
-             rect [0,0] [100,100] name=window stroke=none fill=none;
-             rect [20,20] [40,40] name=inner stroke=none fill=none;
+             draw rect([0,0],[100,100]) | name('window') | stroke('none') | fill('none');
+             draw rect([20,20],[40,40]) | name('inner') | stroke('none') | fill('none');
              clip 'window';
              {extra}
-             group {{ circle [1000,0] r=10; }}
-             point anchor('ink','center') name=seen;"
+             draw group() {{ draw circle([1000,0],10); }}
+             draw point(anchor('ink','center'),'seen');"
             ));
             let Some(helixlang::Place::Point(point)) = fig.names.get("seen") else {
                 panic!("missing point");
