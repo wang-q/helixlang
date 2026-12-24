@@ -45,6 +45,7 @@ SPEC_REDIRECTS = {
     "design/27-array-coordinates.md#何时能求出两个数": "../syntax.md#2-坐标",
     "design/29-drawing-values.md#旧图稿怎么改": "../syntax.md#3-图形与指令",
     "design/30-reuse.md": "../syntax.md#4-图形选项",
+    "design/31-directives.md": "../syntax.md#7-次序与纸张",
     "design/24-hxs-migration.md": "../syntax.md#6-表达式与数组",
     "design/25-programs.md": "../syntax.md#6-表达式与数组",
     "design/25-programs.md#输入与宿主": "../syntax.md#6-表达式与数组",

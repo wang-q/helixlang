@@ -10,7 +10,7 @@ HelixLang 在 HelixExpr 上增加图元值、绘图函数和少量指令。`.hxs
 ## 目录
 
 初次作图可从[单位圆](tutorials/01-a-unit-circle.md)开始，其他完整图稿见[教程索引](tutorials/README.md)。
-旧图稿的迁移分两步，先换成[数组坐标](design/27-array-coordinates.md)，再按[图形迁移表](design/29-drawing-values.md#旧图稿怎么改)改写绘图语句。
+旧图稿按改动查阅[变量绑定](design/24-hxs-migration.md)、[数组坐标](design/27-array-coordinates.md)、[图形语句](design/29-drawing-values.md#旧图稿怎么改)、[样式和图块](design/30-reuse.md)与[裁切、间距和纸张](design/31-directives.md)。
 
 | 要做的事 | 相关章节 |
 | --- | --- |

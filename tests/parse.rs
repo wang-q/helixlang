@@ -241,7 +241,7 @@ fn migration_guide_examples_run_in_the_documented_host() {
         (coordinates, 2),
         (drawings, 3),
         (include_str!("../docs/design/30-reuse.md"), 4),
-        (include_str!("../docs/design/31-directives.md"), 3),
+        (include_str!("../docs/design/31-directives.md"), 4),
     ] {
         let drawings = fenced_examples(document, "hxs");
         assert_eq!(drawings.len(), count);
@@ -271,6 +271,46 @@ fn migration_guide_examples_run_in_the_documented_host() {
             Text("Depth: 1.250".into())
         ]
     );
+}
+
+#[test]
+fn the_four_directives_draw_the_same_half_disks_with_each_and_map() {
+    use helixlang::{Font, Item, compile_with_source_map, expr::Value};
+    let guide = include_str!("../docs/design/31-directives.md");
+    let example = fenced_examples(guide, "hxs").pop().unwrap();
+    let traced =
+        compile_with_source_map(&example, &Vars::new(), Font::builtin()).unwrap();
+    let figure = traced.figure();
+    assert_eq!(figure.size(), (144., 96.));
+    assert_eq!(figure.splits, [1]);
+    assert_eq!(traced.execution().result, Some(Value::Int(4)));
+    let Item::Clip { items, .. } = &figure.items[1] else {
+        panic!("the second layer must contain the clipped marks");
+    };
+    let centers: Vec<_> = items
+        .iter()
+        .map(|item| {
+            let Item::Circle { center, r: 10., .. } = item else {
+                panic!("expected a disk with radius 10");
+            };
+            (center.x, center.y)
+        })
+        .collect();
+    assert_eq!(centers, [(24., 48.), (136., 48.), (80., 80.), (80., 16.)]);
+    let copies: Vec<_> = traced.origins()[1]
+        .children
+        .iter()
+        .map(|s| s.each_copy)
+        .collect();
+    assert_eq!(copies, [Some(1), Some(2), Some(3), Some(4)]);
+
+    let (setup, _) = example.split_once("draw group()").unwrap();
+    let alternative = guide
+        .split('`')
+        .find(|s| s.starts_with("draw @dirs | map("))
+        .unwrap();
+    let mapped = compile(&format!("{setup}{alternative}")).unwrap();
+    assert_eq!(svg::to_svg(figure), svg::to_svg(&mapped));
 }
 
 #[test]

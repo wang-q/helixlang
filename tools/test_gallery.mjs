@@ -306,6 +306,11 @@ const calls = window.HelixHL.highlight('options() | stroke("warm") as @s; draw @
 assert.doesNotMatch(calls, /class="t-w">style</);
 assert.equal(calls.match(/class="t-v">@s</g)?.length, 2);
 assert.match(calls, /class="t-k">style</);
+const scope = window.HelixHL.highlight('page options() | bbox([[0,0],[8,5]]); draw @g | clip("w") | spacing(2); trim(" x ")');
+assert.match(scope, /class="t-w">page</);
+for (const name of ['bbox', 'clip', 'spacing', 'trim']) {
+  assert.ok(scope.includes('class="t-k">' + name + '<'), name);
+}
 const columns = window.HelixHL.highlight('draw line([@1,@2],hv([3,4]),sine([5,6]));');
 assert.equal(columns.match(/class="t-v">@\d</g)?.length, 2);
 assert.match(columns, /class="t-w">hv</);

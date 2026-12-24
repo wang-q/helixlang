@@ -187,5 +187,7 @@ each @labels as [@x,@label] {
 - 同一层后画的内容盖住先画的内容。未指定 `layer` 时都在第 0 层。
 - 一条路径中的直角与两次独立描边不同。折线收口写 `close()`。
 - 默认按图形占用范围定纸。`page options() | bbox([[0,0],[800,540]]);` 在开始绘图前固定纸张范围。
+  `bbox` 也会计入执行 `page` 前已画出的内容，一份图稿只能执行一次带 `bbox` 的 `page`。
   `page options() | left(10);` 把左边界裁到横坐标 10。`anchor("ink","north_east")` 读取裁纸前的画框右上角。
 - `draw group(@items) | clip("window");` 只裁切这一组图元。多条语句可写 `draw group() | clip("window") { … }`。
+  组内 `beside` 的默认间距写在同一条管道上，如 `draw group(@items) | spacing([56,32]) | clip("window");`。

@@ -4,6 +4,7 @@
 从源码构建时，所需的公共库版本见[依赖与发行](23-hxs-expressions.md#依赖与发行)。
 `hxs` 示例由[文档测试](../../tests/parse.rs)逐段编译，`helixexpr` 示例可单独求值。
 变量、坐标和图形分别迁移。各类图形与选项见[图形迁移表](29-drawing-values.md#旧图稿怎么改)，旧声明见[样式和图块](30-reuse.md#旧图稿怎么改)。
+使用 `clip`、`spacing`、`bbox` 和 `trim` 指令的图稿见[组的范围与纸张设置](31-directives.md)。
 语法以[语言规范](../HELIXLANG.md#29-变量)为准。Rust 接口变更见[宿主接口](23-hxs-expressions.md#旧图稿与宿主接口)。
 
 ## 公共表达式与宿主
