@@ -98,7 +98,7 @@ $ HXS_FILL=1 cargo test --test topics           # 改完 topics 的图，写回�
 krilla 要先 `cargo build --manifest-path tools/svg-pdf/Cargo.toml`。
 
 CI 在 `.github/workflows/`：`build.yml` 每次 push / PR 在 Linux、macOS、Windows 跑 `cargo test`；
-Ubuntu job 另跑 `cargo package`、gallery 数据一致性检查与 MSRV 检查；`publish.yml` 在推 `v*` tag 时
+Ubuntu job 另跑 `cargo package`、解包后的测试、gallery 数据一致性检查与 MSRV 检查；`publish.yml` 在推 `v*` tag 时
 先跑测试，再上传 Linux x86_64、macOS arm64、Windows x86_64 三平台二进制、WASM 与技能包到 Release；
 `pages.yml` 验证画廊和技能包，主分支更新时部署站点；
 `codecov.yml` 在 push 到 `main` 时跑 tarpaulin 传覆盖率；`.github/dependabot.yml` 每周把依赖与

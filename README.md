@@ -188,7 +188,8 @@ with a `SKILL.md` that an agent loads when a request mentions HelixLang or
 how to write a `.hxs` file, compile it, look at the result and fix it. Like
 `docs/`, its text is in Chinese.
 
-The crates.io package excludes `skills/`.
+Of the files under `skills/`, only the `.hxs` templates ship in the crates.io package.
+The integration tests compile these templates.
 
 Download `helixlang-skill.zip` from a [release](https://github.com/wang-q/helixlang/releases)
 that includes it. The archive bundles the compiler as `bin/hxswasm.wasm`.

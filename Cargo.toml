@@ -11,8 +11,15 @@ repository = "https://github.com/wang-q/helixlang"
 readme = "README.md"
 keywords = ["svg", "graphics", "typesetting", "dsl"]
 categories = ["graphics", "text-processing"]
-# Keep skill sources, local gallery builds and logo assets out of the crate.
-exclude = ["skills/", "docs/gallery/hxswasm.wasm", "assets/logo/"]
+# The packaged integration tests read the skill's HXS templates.
+exclude = [
+    "skills/**",
+    "!skills/helixlang/",
+    "!skills/helixlang/templates/",
+    "!skills/helixlang/templates/*.hxs",
+    "docs/gallery/hxswasm.wasm",
+    "assets/logo/",
+]
 
 [features]
 default = ["cli"]

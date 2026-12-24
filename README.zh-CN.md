@@ -149,7 +149,7 @@ $ hxs --help
 
 [仓库中的 `skills/helixlang/` 目录](https://github.com/wang-q/helixlang/tree/main/skills/helixlang) 是一份 Claude Code 的 skill：一个带 `SKILL.md` 的目录。请求里提到 HelixLang、`.hxs`，或者要用文字语言写一张图时，助手会加载它。它告诉助手怎样写 `.hxs`、编译、看结果、再改。
 
-crates.io 发布包不包含 `skills/`。
+`skills/` 中只有集成测试使用的 `.hxs` 模板随 crates.io 包分发。
 
 从 [Releases](https://github.com/wang-q/helixlang/releases) 中选择带 `helixlang-skill.zip` 的版本下载。压缩包内含 `bin/hxswasm.wasm`，有 Node 22 或更新版本就能离线编译。截图另需 Chrome、Edge 或 Chromium。源码目录不含编译器，自己构建见[维护说明](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md)。
 
