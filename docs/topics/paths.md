@@ -826,7 +826,7 @@ rect (0, 0) (180, 120) zigzag stroke=warm width=1.6;
 ```hxs
 rect (0, 0) (240, 90) fill=bg;
 rect (14, 20) (62, 70) fill=accent;
-rect (70, 20) (118, 70) fill=accent@0.5;
+rect (70, 20) (118, 70) fill=alpha("accent",0.5);
 rect (126, 20) (174, 70) fill=accent stroke=text width=2;
 rect (182, 20) (230, 70) fill=accent stroke=text width=2 opacity=0.5;
 ```
@@ -1311,8 +1311,8 @@ line (30, 18) (200, 18) dash=8,6 arrow=both stroke=text width=2;
 
 ```hxs
 rect (0, 0) (240, 90) fill=bg;
-rect (16, 15) (116, 75) fill=accent..track stroke=text_dim;
-rect (136, 15) (236, 75) fill=accent..track shadeangle=90 stroke=text_dim;
+rect (16, 15) (116, 75) fill=["accent","track"] stroke=text_dim;
+rect (136, 15) (236, 75) fill=["accent","track"] shadeangle=90 stroke=text_dim;
 ```
 
 <!-- fig shade-angle -->

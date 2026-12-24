@@ -733,14 +733,26 @@ fn grammar<'src>(
     let path_leg = choice((
         ident
             .clone()
-            .filter(|name| matches!(name.as_str(), "sin" | "cos"))
+            .filter(|name| {
+                matches!(
+                    name.as_str(),
+                    "hv" | "vh" | "sine" | "cosine" | "sin" | "cos"
+                )
+            })
             .map_with(|name, extra| (name, extra.span().start))
-            .filter(move |(_, byte)| {
+            .filter(move |(name, byte)| {
                 let at = drawing.original(*byte);
                 let open = drawing.tokens.partition_point(|t| t.start <= at);
-                !tokens::continues_call(&drawing.tokens, open)
+                !matches!(name.as_str(), "sin" | "cos")
+                    || !tokens::continues_call(&drawing.tokens, open)
             })
-            .map(|(name, _)| if name == "sin" { Leg::Sin } else { Leg::Cos }),
+            .map(|(name, _)| match name.as_str() {
+                "sine" | "sin" => Leg::Sin,
+                "cosine" | "cos" => Leg::Cos,
+                "hv" => Leg::Across,
+                "vh" => Leg::Down,
+                _ => unreachable!(),
+            }),
         just("-|").padded_by(space).to(Leg::Across),
         just("|-").padded_by(space).to(Leg::Down),
     ))
@@ -1697,7 +1709,7 @@ fn grammar<'src>(
             })
             .boxed();
         let spacing_stmt = statement_word("spacing")
-            .ignore_then(number.clone())
+            .ignore_then(expression.clone().padded_by(space))
             .then(
                 just(',')
                     .padded_by(space)
@@ -1705,7 +1717,22 @@ fn grammar<'src>(
                     .or_not(),
             )
             .then_ignore(just(';').padded_by(space).or_not())
-            .build_with(check, |(x, y), extra| {
+            .build_with(check, |(value, y), extra| {
+                let (x, y) = match &value {
+                    ExprValue::List(items) if items.len() == 2 && y.is_none() => (
+                        eval::number(&items[0])
+                            .map_err(|e| Rich::custom(extra.span(), e))?,
+                        Some(
+                            eval::number(&items[1])
+                                .map_err(|e| Rich::custom(extra.span(), e))?,
+                        ),
+                    ),
+                    _ => (
+                        eval::number(&value)
+                            .map_err(|e| Rich::custom(extra.span(), e))?,
+                        y,
+                    ),
+                };
                 if x < 0.0 || y.is_some_and(|y| y < 0.0) {
                     return Err(Rich::custom(
                         extra.span(),

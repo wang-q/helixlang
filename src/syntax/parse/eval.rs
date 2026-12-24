@@ -65,7 +65,7 @@ impl Fault {
 pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
     let range = match name {
         "cos_deg" | "tan_deg" => 1..=1,
-        "width" | "atan2_deg" | "row_by_key" => 2..=2,
+        "width" | "atan2_deg" | "row_by_key" | "alpha" => 2..=2,
         "mix" | "clamp" => 3..=3,
         "zip_strict" => 2..=usize::MAX,
         _ => super::coordinates::arity(name)?,
@@ -288,7 +288,16 @@ fn call(font: &Font, name: &str, args: &[Value]) -> Result<Value, String> {
             }
             f64::from(Face::Ui.width(font, Cut::Plain, text, size as f32))
         }
-        ("mix", [Text(a), Text(b), amount]) => {
+        ("alpha", [color, amount]) => {
+            let color = ink(color)?;
+            let a = channel(amount)?;
+            return Ok(List(
+                [color.r, color.g, color.b, a]
+                    .map(|x| Float(x.into()))
+                    .into(),
+            ));
+        }
+        ("mix", [a, b, amount]) => {
             let a = ink(a).map_err(|e| format!("Invalid first color in `mix`. {e}"))?;
             let b = ink(b).map_err(|e| format!("Invalid second color in `mix`. {e}"))?;
             let t = numeric(amount)?.clamp(0., 1.) as f32;
@@ -347,7 +356,28 @@ fn row_by_key(rows: &[Value], key: &str) -> Result<Value, String> {
     ))
 }
 
-fn ink(text: &str) -> Result<Rgba, String> {
+fn channel(v: &Value) -> Result<f32, String> {
+    v.as_f64()
+        .filter(|x| (0.0..=1.0).contains(x))
+        .map(|x| x as f32)
+        .ok_or_else(|| "Color channels and opacity must be between 0 and 1".into())
+}
+
+pub(super) fn ink(value: &Value) -> Result<Rgba, String> {
+    if let List(channels) = value
+        && let [r, g, b, a] = channels.as_slice()
+    {
+        return Ok(Rgba::with_alpha(
+            channel(r)?,
+            channel(g)?,
+            channel(b)?,
+            channel(a)?,
+        ));
+    }
+    let Text(text) = value else {
+        return Err("Expected a color name, hex color or [r,g,b,a]".into());
+    };
+    let text = text.as_str();
     let (name, opacity) = text
         .split_once('@')
         .map_or((text, None), |(name, a)| (name, Some(a)));

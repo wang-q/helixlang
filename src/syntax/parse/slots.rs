@@ -354,6 +354,45 @@ pub(super) fn key_value(
                 Ok(ast::Value::Ident(text.to_string()))
             }
         }
+        Value::List(items) if annotation(key) => {
+            let [position, Value::Text(label)] = items.as_slice() else {
+                return Err(format!("`{key}=` requires [position,text]"));
+            };
+            let seat = match position {
+                Value::Text(word) => ast::Value::Ident(word.to_string()),
+                value => ast::Value::Num(eval::number(value)?),
+            };
+            Ok(ast::Value::Beside(
+                Box::new(seat),
+                Box::new(ast::Value::Str(label.to_string())),
+            ))
+        }
+        Value::List(ref items) if key == "fill" && items.len() == 2 => {
+            let stop = |v: &Value| match v {
+                Value::Text(s) if !s.starts_with('#') => {
+                    Ok(ast::Value::Ident(s.to_string()))
+                }
+                _ => eval::ink(v).map(ast::Value::Color),
+            };
+            Ok(ast::Value::Range(
+                Box::new(stop(&items[0])?),
+                Box::new(stop(&items[1])?),
+            ))
+        }
+        Value::List(_)
+            if matches!(
+                key,
+                "color"
+                    | "stroke"
+                    | "fill"
+                    | "bg"
+                    | "lowercolor"
+                    | "patterncolor"
+                    | "double"
+            ) =>
+        {
+            eval::ink(&value).map(ast::Value::Color)
+        }
         Value::List(items) if matches!(key, "data" | "x" | "y" | "error" | "upper") => {
             Ok(ast::Value::Array(items))
         }

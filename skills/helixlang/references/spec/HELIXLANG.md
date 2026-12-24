@@ -174,6 +174,9 @@ HelixLang 沿用 TikZ 对坐标、路径、样式和作用域的划分。`hxs` �
 | `trim` | `trim left=<数> [right=<数>];` | 把纸的左右两边切到这两个 x 上；切掉的那部分照画，纸外看不见 |
 | `clip` | `clip (<名字>);` | 这一句**下面**的语句只显示在那个名字围出的面里，上面画过的不动；面外那部分不显示；写出文件仍保留图元与裁切区域 |
 
+路径步进 `hv`、`vh` 分别先横后竖、先竖后横，`sine`、`cosine` 分别走四分之一正弦、余弦。
+`spacing [90,20];` 分别给出横向和纵向间距。
+
 `line` 至少两个坐标，单个 `turn` 从上一笔末端起笔时除外。每段可选 `sin`、`cos`、`-|` 或 `|-`。
 `line`、`spline` 和 `curve` 可以在坐标之间插入[点数组](#2101-序列长度索引与点列)，展开后计数。
 `curve` 至少四个坐标，头四个之后每三个一段。`spline` 至少两个。`bend` 与 `parabola` 恰好两个。
@@ -1711,6 +1714,9 @@ circle (210, 70) split stroke=text text="state" lower="output" cut=italic lowerf
 
 #### 标注：`label=` 与 `pin=`
 
+`label=["north","A"]` 把文字 A 放在北侧。写成 `label={position="north" text="A" color="warm"}` 还可以给字换色。
+`position` 可以是角度，省略时取北侧。`pin`、`labelmath` 和 `pinmath` 同样接受这两种写法。
+
 TikZ 把标注挂在 node 上：`label=60:$60^\circ$` 再排一段字，`pin=right:X` 多一条从边界射出的
 细线。这里是同一个形状语句上的键：
 
@@ -2165,6 +2171,7 @@ HelixLang 在公共函数之外提供下列绘图函数。
 | `atan2_deg(y,x)` | 从横轴正向到向量 `(x,y)` 的有向角，单位为度。两个分量都为零时报错 |
 | `clamp(v,lo,hi)` | 把数限制在闭区间内，`lo > hi` 报错 |
 | `width(s,size)` | 用当前 UI 正体量单行纯文本的宽度，单位为逻辑像素。字号须非负，不接受换行 |
+| `alpha(color,a)` | 把颜色的不透明度设为 a，返回 `[r,g,b,a]`，四个通道都在 0 到 1 之间 |
 | `mix(a,b,t)` | 两个颜色之间的插值，见 §2.9.3 |
 | `row_by_key(rows,key)` | 按名为 `key` 的字段查找一行，见 §2.10 |
 | `zip_strict(a,b,…)` | 至少两列，先核对各列长度，再按位置配对，见 §2.10.1 |
@@ -2232,6 +2239,7 @@ circle (60,0) r=10 fill=mix("#ffffff","#ff0000",0.2);
 ```
 
 第一个圆用透明度为 0.45 的 `accent`，第二个圆用 `warm`，第三个圆的填色是 `#ffcccc`。
+`fill=["warm",alpha("accent",0.45)]` 把两个颜色作为渐变的两端。
 直接指定颜色时可写 `fill=accent`、`fill="accent"` 或 `fill=#ff0000`。函数实参中的颜色用文本表示。
 `mix` 将比例限制在 0 到 1 之间，0 取第一色，1 取第二色。红、绿、蓝和透明度四个通道
 分别线性插值，结果按每通道八位写成十六进制颜色。

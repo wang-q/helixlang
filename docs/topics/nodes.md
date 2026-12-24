@@ -975,12 +975,12 @@ circle (150, 82) r=42 text="my" fill=neutral stroke=text_dim label=east:"east" l
 
 主方向左右两度以内用那个方向，出了两度用角：`2` 用 `west`（字的西边中点贴着边框），`3` 用
 `south_west`（字的西南角贴着边框）。同一处的两段字因此一上一下错开，手册把它叫 "jump"。
-角度可以用变量给出。图中 `@a` 的值是 2，`label=@a:"2°"` 把第一段字放在 2° 的位置。
+角度可以用变量给出。图中 `@a` 的值是 2，`label=[@a,"2°"]` 把第一段字放在 2° 的位置。
 
 ```hxs
 rect (0, 0) (260, 150) fill=bg;
 2 as @a;
-circle (80, 75) r=40 text="c" font=16 fill=neutral stroke=text_dim label=@a:"2°" label=3:"3°";
+circle (80, 75) r=40 text="c" font=16 fill=neutral stroke=text_dim label=[@a,"2°"] label=[3,"3°"];
 ```
 
 <!-- fig label-jump -->

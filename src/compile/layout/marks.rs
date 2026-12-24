@@ -87,7 +87,25 @@ pub(in crate::compile) fn mark_value(k: &Key) -> Result<Mark, String> {
             k.name
         ));
     };
+    let grouped;
     let (opts, value): (Vec<Key>, &Value) = match value {
+        Value::Keys(options) => {
+            let mut keys = Keys::new(options.clone());
+            let Some(Value::Str(words)) = keys.take("text").and_then(|k| k.value) else {
+                return Err(format!("`{}=` requires `text=` with a string", k.name));
+            };
+            let text = Value::Str(words);
+            grouped = match keys.take("position") {
+                None => text,
+                Some(position) => {
+                    let at = position
+                        .value
+                        .ok_or("`position=` requires an angle or anchor name")?;
+                    Value::Beside(Box::new(at), Box::new(text))
+                }
+            };
+            (keys.items, &grouped)
+        }
         Value::Opts(opts, rest) => (opts.clone(), rest),
         other => (Vec::new(), other),
     };
